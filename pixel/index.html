@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}
 #upd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:999;padding:11px 18px;border-radius:14px;border:2px solid #f3c79a;background:#d4763c;color:#1c120a;font:700 14px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.5)}</style>
-<script>window.__VER="20261129-232047"</script>
+<script>window.__VER="20261129-233025"</script>
 </head>
 <body>
 <title>공룡 상단 픽셀</title>
@@ -2870,7 +2870,7 @@ function showWorld() {
 }
 function hideWorld(v) { if (B && v !== 'party') return;   // in a fight only the caravan menu opens (bag, crew, skills, shop); the fight carries on behind it
   worldOn = false; $('app').classList.remove('wo'); $('battle').hidden = true; save(); setView(v || 'party'); resizeBattle(); }
-function walkTo(x, y, label) { if (!W) initWorld(); W.target = null; W.lead.tx = clamp(x, 10, WW - 10); W.lead.ty = clamp(y, 10, WH - 10); W.dest = label ? { x: W.lead.tx, y: W.lead.ty, label } : null; if (label) toast(`${label}(으)로 가는 중 · 땅을 누르면 멈춰요`); }
+function walkTo(x, y, label) { if (!W) initWorld(); W.target = null; W.lead.tx = clamp(x, 10, WW - 10); W.lead.ty = clamp(y, 10, WH - 10); W.dest = label ? { x: W.lead.tx, y: W.lead.ty, label } : null; W.trip = W.dest; if (label) toast(`${label}(으)로 가는 중 · 땅을 누르면 멈춰요`); }
 function updField() {
   if (!W || B) return; const t = inTown(), L = W.lead, g = groundAt(L.x, L.y), z = zoneAt(L.x, L.y);
   $('fNearest').textContent = t ? '사냥터' : '사냥'; W.badges = spotBadges(); updPots(); cookMeal(); fieldRevive(); autoEat(); updAuto(); updStrip(); updGoal();
@@ -2887,7 +2887,7 @@ function worldTap(px, py) {
   const x = VO.x + px / PSZ, y = VO.y + py / PSZ, L = W.lead;
   let best = null, bd = 34 * 34;
   for (const p of W.packs) { if (p.dead > 0 || d2(p.cx, p.cy, x, y) > 260 * 260) continue; for (const m of p.mons) { const d = d2(x, y, m.x, m.y - m.len * 0.2); if (d < Math.max(bd, (m.len * 0.5) ** 2) && (!best || d < bd)) { bd = d; best = p; } } }
-  W.dest = null;
+  W.dest = null; W.trip = null;
   { const tz = nearTown(x, y, TOWN_R + 40); if (tz) for (const [k, n, dx, dy] of TD[tz].spots) { const T = TOWNS[tz]; if (d2(x, y, T.x + dx, T.y + dy - (k === 'arena' ? 34 : 14)) < (k === 'arena' ? 62 * 62 : 30 * 30)) { if (inTown() === tz && d2(L.x, L.y, T.x + dx, T.y + dy) < 110 * 110) openTown(k); else { walkTo(T.x + dx, T.y + dy + (k === 'arena' ? 74 : 28), `${ZONES[tz].n} ${n}`); W.dest.open = k; } return; } } }
   for (let i = 0; i < W.npcs.length; i++) { const m = W.npcs[i].mem[0]; if (d2(x, y, m.x, m.y - 10) < 26 * 26) { if (d2(L.x, L.y, m.x, m.y) > 170 * 170) { toast(`${W.npcs[i].name}: 가까이 오면 거래할 수 있어요`); L.tx = m.x; L.ty = m.y + 30; W.target = null; } else npcModal(i); return; } }
   if (best) { W.target = best; sfx('tap'); return; }
@@ -2921,13 +2921,14 @@ function afterBattle(opt) {
     syncCrew(); for (const c of W.crew) { c.x = L.x; c.y = L.y; } toast(`상단이 쓰러져 ${ZONES[z].n} 정착지로 실려 왔어요${lost ? ` · 가진 돈 ${lost} 크레딧을 잃었어요 (전장에 맡긴 돈은 안전해요)` : ''}`, 'warn'); W.here = '';
   } else { L.x = W.crew[0].x; L.y = W.crew[0].y; L.a = W.crew[0].a; if (!opt.won) { const p = opt.packs[0], a = Math.atan2(L.y - p.cy, L.x - p.cx); L.tx = clamp(L.x + Math.cos(a) * 130, 10, WW - 10); L.ty = clamp(L.y + Math.sin(a) * 130, 10, WH - 10); } }
   L.moving = false; S.pos = { x: L.x, y: L.y };
+  if (W.trip && !W.dest) { const tr = W.trip; if (opt.won && W.crew.length && opt.kind === 'hunt') { W.target = null; L.tx = tr.x; L.ty = tr.y; W.dest = tr; toast(`${tr.label}(으)로 다시 가는 중`); } else W.trip = null; }   // a fight on the way does not cancel where you were headed
   $('bfoot').hidden = true; $('ffoot').hidden = false; $('bSel').hidden = true; $('bTip').hidden = true; $('joy').hidden = false; W.here = ''; updField(); renderHeader(); save();
 }
 function stepWalker(o, dt, speed) { o.wait -= dt; if (o.wait <= 0 && !o.moving) { o.tx = o.hx + rand(-o.roam, o.roam); o.ty = o.hy + rand(-o.roam, o.roam); o.wait = rand(4, 10); } const d = Math.hypot(o.tx - o.x, o.ty - o.y); o.moving = d > 3; if (o.moving) { o.a = Math.atan2(o.ty - o.y, o.tx - o.x); o.x += Math.cos(o.a) * speed * dt; o.y += Math.sin(o.a) * speed * dt; } }
 function updWorld(dt) {
   const L = W.lead; W.t += dt; autoPotion();
   if (!B) {
-    if (JOY.on && Math.hypot(JOY.x, JOY.y) > 0.18) { W.target = null; W.dest = null; L.tx = clamp(L.x + JOY.x * 70, 10, WW - 10); L.ty = clamp(L.y + JOY.y * 70, 10, WH - 10); } else if (JOY.on) L.tx = null;
+    if (JOY.on && Math.hypot(JOY.x, JOY.y) > 0.18) { W.target = null; W.dest = null; W.trip = null; L.tx = clamp(L.x + JOY.x * 70, 10, WW - 10); L.ty = clamp(L.y + JOY.y * 70, 10, WH - 10); } else if (JOY.on) L.tx = null;
     if (W.target) { if (W.target.dead > 0 || !W.target.mons.length) W.target = null; else { const m = W.target.mons[0]; L.tx = m.x; L.ty = m.y; } }
     L.moving0 = L.moving; L.moving = false;
     if (L.tx !== null && W.crew.length) {
@@ -2945,7 +2946,7 @@ function updWorld(dt) {
           else if (p.loot && !(W.looted[p.loot] > W.t) && d2(L.x, L.y, p.x, p.y) < 22 * 22) openCrate(p);
         }
         L.x = clamp(L.x, 10, WW - 10); L.y = clamp(L.y, 10, WH - 10);
-      } else if (W.target) { engage(W.target); return; } else { L.tx = null; if (W.dest) { const o = W.dest.open; if (!o) toast(`${W.dest.label}에 도착했어요`, 'good'); W.dest = null; if (o && inTown()) { S.zone = inTown(); openTown(o); } } }
+      } else if (W.target) { engage(W.target); return; } else { L.tx = null; if (W.dest) { const o = W.dest.open; if (!o) toast(`${W.dest.label}에 도착했어요`, 'good'); W.dest = null; W.trip = null; if (o && inTown()) { S.zone = inTown(); openTown(o); } } }
     }
     let px = L.x, py = L.y;
     W.fetchT = (W.fetchT || 0) - dt;   // porters trot off to nearby crates and bring the contents back
@@ -3080,7 +3081,7 @@ function startRaid(paid) {
   const k = raidBoss(), lv = raidLv(), cx = L.x, cy = L.y - 160, BO = BOSSES[k];
   const foes = [{ type: BO.base, lv, boss: k }], mons = [{ f: foes[0], x: cx, y: cy, a: Math.PI / 2, len: Math.round((UNITS[BO.base].size || 11) * 2.4 * BO.size * 1.25) }];
   const keep = S.units.map(u => [u, u.hp, u.ko]);
-  showWorld(); L.tx = null; W.target = null; W.dest = null; sfx('roar');
+  showWorld(); L.tx = null; W.target = null; W.dest = null; W.trip = null; sfx('roar');
   startBattle({ kind: 'raid', raid: k, zone: S.zone, tier: 3, foes, mons, boss: k, packs: [{ z: S.zone, g: 3, cx, cy, mons, temp: true }], keep });
   const bo = B.units.find(u => u.side === 1); const nh = UNITS.trex.hp * BOSSES.origin.hp / (UNITS[BO.base].hp * BO.hp), na = UNITS.trex.atk * BOSSES.origin.atk / (UNITS[BO.base].atk * BO.atk); bo.max *= RAID_HP * nh; bo.hp = bo.max; bo.atk *= RAID_ATK * na; bo.def *= UNITS.trex.def / Math.max(1, UNITS[BO.base].def);   // every day's giant is as tough as the others, whatever it is built from
   bo.size *= 1.25; bo.raid = true;
@@ -3277,13 +3278,13 @@ function tourLive() {   // three matches "going on right now": they change every
 function tourWatch(g, r, an, bn) {   // sit in the stands: both caravans are run by the game
   if (B) return; const L = W.lead, A = tourTeam(g, r), T2 = tourTeam(g, r); A.forEach((u, i) => { u.id = -(i + 11); });
   const mons = T2.map((u, i) => ({ f: { type: u.type, lv: u.lv }, x: L.x + (i - 2) * 30, y: L.y - 170, a: Math.PI / 2, len: 30 }));
-  showWorld(); L.tx = null; W.target = null; W.dest = null; sfx('horn');
+  showWorld(); L.tx = null; W.target = null; W.dest = null; W.trip = null; sfx('horn');
   startBattle({ kind: 'pvp', zone: S.zone, tier: 0, foes: mons.map(m => m.f), mons, boss: null, packs: [], pvp: T2, watch: A, names: [an, bn], title: `관전 · ${TOUR[g][0]} 등급 ${TOUR_ROUND[r]} · ${an} vs ${bn}` });
 }
 function tourMatch() {
   const T = S.tour; if (!T || B || !W.crew.length) return; if (T.third) { T.br = 34; delete T.third; } const g = T.g, round = T.br ? TOUR_FIN - 1 : T.r, theirs = tourTeam(g, round), L = W.lead, name = pick(TOUR_NAMES);
   const mons = theirs.map((u, i) => ({ f: { type: u.type, lv: u.lv }, x: L.x + (i - 2) * 30, y: L.y - 170, a: Math.PI / 2, len: 30 }));
-  showWorld(); L.tx = null; W.target = null; W.dest = null; sfx('horn');
+  showWorld(); L.tx = null; W.target = null; W.dest = null; W.trip = null; sfx('horn');
   startBattle({ kind: 'pvp', zone: S.zone, tier: 0, foes: mons.map(m => m.f), mons, boss: null, packs: [], pvp: theirs, tour: 1, names: [S.name ? S.name + ' 상단' : '내 상단', name], title: `${TOUR[g][0]} 등급 대회 · ${tourStage(T)} · ${name}` });
 }
 function tourResult(win) {   // seven places are paid: the semi-final losers play for third, the quarter-final losers play on for fifth to eighth
@@ -3310,7 +3311,7 @@ function startTrial() {   // one floor of the tower: a set fight at the floor's 
   if (bossK) foes[0] = { type: BOSSES[bossK].base, lv: f, boss: bossK };
   const mons = foes.map((fo, i) => ({ f: fo, x: cx + (i - (n - 1) / 2) * 30, y: cy - (i % 2) * 26, a: Math.PI / 2, len: Math.round((UNITS[fo.type].size || 11) * 2.4 * (fo.boss ? BOSSES[fo.boss].size : 1)) }));
   const pk = { z: S.zone, g: 3, cx, cy, mons, temp: true };
-  showWorld(); L.tx = null; W.target = null; W.dest = null; sfx(bossK ? 'roar' : 'horn');
+  showWorld(); L.tx = null; W.target = null; W.dest = null; W.trip = null; sfx(bossK ? 'roar' : 'horn');
   startBattle({ kind: 'trial', zone: S.zone, tier: 3, foes, mons, boss: null, packs: [pk], trial: f, trialBoss: bossK });
 }
 const ACH = [   // goals with five steps each
@@ -3555,7 +3556,7 @@ $('fNearest').onclick = () => {
   if (!W || B) return; const L = W.lead;
   if (inTown()) { openTown('hunt'); return; }
   const near = W.packs.filter(p => !(p.dead > 0) && p.mons.length && !p.boss).sort((a, b) => d2(a.cx, a.cy, L.x, L.y) - d2(b.cx, b.cy, L.x, L.y))[0];
-  if (near) { W.target = near; W.dest = null; sfx('tap'); }
+  if (near) { const tr = W.dest || W.trip; W.target = near; W.dest = null; W.trip = tr; sfx('tap'); }
 };
 $('bcv').addEventListener('wheel', e => { e.preventDefault(); bZoom = clamp(bZoom * (e.deltaY < 0 ? 1.1 : 0.9), 0.9, 3); }, { passive: false });
 function makePortraits() {
@@ -4171,7 +4172,7 @@ document.body.addEventListener('click', e => {
   else if (act === 'tourJoin') { const g = +b.dataset.k, fee = TOUR[g] && TOUR[g][1]; if (!fee || S.tour || S.money < fee || B) return; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `${fmt(fee)} 내기`; b.classList.add('primary'); return; } S.money -= fee; S.tour = { g, r: 0 }; save(); closeModal(); tourMatch(); return; }
   else if (act === 'tourNext') { if (!S.tour) return; if (B) closeBattle(); closeModal(); setTimeout(tourMatch, 60); return; }
   else if (act === 'ach') { const i = ACH.findIndex(a => a[0] === b.dataset.k), A = ACH[i], t = S.ach[A[0]] || 0; if (t >= 5 || A[2]() < A[3][t]) return; const pz = achPrize(i, t); S.money += pz; S.ach[A[0]] = t + 1; sfx('win'); toast(`업적 달성: ${A[1]} ${t + 1}단계 · 상금 ${fmt(pz)} 크레딧`, 'good'); }
-  else if (act === 'coach') { const zt = b.dataset.z, c = coachCost(zt); if (B || !inTown() || !S.seen[zt] || S.money < c) return; S.money -= c; const T = TOWNS[zt]; W.lead.x = T.x; W.lead.y = T.y + 60; W.lead.tx = null; W.dest = null; W.target = null; for (const cr of W.crew) { cr.x = T.x; cr.y = T.y + 60; } W.cam.x = T.x; W.cam.y = T.y; S.pos = { x: T.x, y: T.y + 60 }; S.zone = zt; W.here = ''; flash(0.8); sfx('march'); toast(`역마차로 ${ZONES[zt].n}에 도착했어요`, 'good'); showWorld(); return; }
+  else if (act === 'coach') { const zt = b.dataset.z, c = coachCost(zt); if (B || !inTown() || !S.seen[zt] || S.money < c) return; S.money -= c; const T = TOWNS[zt]; W.lead.x = T.x; W.lead.y = T.y + 60; W.lead.tx = null; W.dest = null; W.trip = null; W.target = null; for (const cr of W.crew) { cr.x = T.x; cr.y = T.y + 60; } W.cam.x = T.x; W.cam.y = T.y; S.pos = { x: T.x, y: T.y + 60 }; S.zone = zt; W.here = ''; flash(0.8); sfx('march'); toast(`역마차로 ${ZONES[zt].n}에 도착했어요`, 'good'); showWorld(); return; }
   else if (act === 'asc') { const u = S.units.find(x => x.id === +b.dataset.id); if (!u || (u.asc || 0) >= ASC.length || u.lv < ASC[u.asc || 0] || S.money < ascCost(u)) return; S.money -= ascCost(u); u.asc = (u.asc || 0) + 1; u.hp = maxHp(u); u.ko = false; sfx('win'); flash(0.7); toast(`${unitName(u)} · 초월 ${u.asc}단계!`, 'good'); checkRank(); save(); renderAll(); unitModal(u.id); return; }
   else if (act === 'pickClass') { S.cls = b.dataset.k; applyClass(); const u = S.units.find(x => x.type === 'leader'); if (u) { u.hp = maxHp(u); u.ko = false; } if (S.cls === 'merchant') S.money = Math.max(S.money, 550); if (S.cls === 'tamer') S.darts += 3; closeModal(); if (W) { W.crew = []; syncCrew(); } sfx('win'); toast(`${CLASSES[S.cls].n} 대장으로 시작해요 · 정착지 가까이의 작은 공룡부터 사냥하세요`, 'good'); save(); renderAll(); return; }
   else if (act === 'newGame') { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '정말 처음부터? 한 번 더'; b.classList.add('primary'); return; } try { localStorage.removeItem(SAVE); } catch (e) { /* nothing stored */ } S = null; location.reload(); return; }
@@ -4191,7 +4192,7 @@ document.body.addEventListener('click', e => {
   }
   else if (act === 'pot') { const n = +b.dataset.n, cost = potPrice() * n; if (S.money < cost) return; S.money -= cost; S.pots += n; sfx('coin'); }
   else if (act === 'stone') { if (S.money < 60) return; S.money -= 60; S.stones++; sfx('coin'); }
-  else if (act === 'recall') { if (S.stones < 1 || B) return; S.stones--; const near = nearestTown(), T = TOWNS[near.z]; W.lead.x = T.x; W.lead.y = T.y + 60; W.lead.tx = null; W.dest = null; W.target = null; for (const c of W.crew) { c.x = T.x; c.y = T.y + 60; } W.cam.x = T.x; W.cam.y = T.y; S.pos = { x: T.x, y: T.y + 60 }; flash(0.8); sfx('arrive'); showWorld(); return; }
+  else if (act === 'recall') { if (S.stones < 1 || B) return; S.stones--; const near = nearestTown(), T = TOWNS[near.z]; W.lead.x = T.x; W.lead.y = T.y + 60; W.lead.tx = null; W.dest = null; W.trip = null; W.target = null; for (const c of W.crew) { c.x = T.x; c.y = T.y + 60; } W.cam.x = T.x; W.cam.y = T.y; S.pos = { x: T.x, y: T.y + 60 }; flash(0.8); sfx('arrive'); showWorld(); return; }
   else if (act === 'dart') { const n = +b.dataset.n, cost = n === 5 ? 165 : 35; if (S.money < cost) return; S.money -= cost; S.darts += n; sfx('coin'); }
   else if (act === 'walk') { walkTo(+b.dataset.x, +b.dataset.y, b.dataset.l); showWorld(); return; }
   else if (act === 'toggle') { const u = S.units.find(x => x.id === +b.dataset.id); if (!u) return; if (!u.inParty && !slotFree(u.type)) { toast(isDino(u) ? `공룡은 ${DINO_CAP}마리까지 데리고 다닐 수 있어요` : `지금은 대장 포함 ${partyCap()}명까지예요. 상단 레벨을 올리면 늘어나요 (최대 12명)`); return; } u.inParty = !u.inParty; if (cargoUsed() > capacity()) toast('무게 한도가 모자라요. 출발 전에 짐을 줄이세요', 'warn'); }
@@ -4399,7 +4400,7 @@ requestAnimationFrame(frame);
 <button id="upd" hidden>새 패치가 있어요 · 눌러서 적용</button>
 <script>
 (function () {
-  var VER = "20261129-232047";
+  var VER = "20261129-233025";
   if (!/^https?:$/.test(location.protocol)) return;
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   var btn = document.getElementById('upd');
