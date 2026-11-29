@@ -268,6 +268,10 @@ h2 { margin-top: 2px; } h2 small { display: block; margin: 3px 0 0; line-height:
 .cbtns { display: flex; justify-content: flex-end; align-items: center; gap: 6px; flex-wrap: wrap; } .cnote { margin-right: auto; color: var(--amber); font-size: 11px; }
 .cpiece { padding-top: 8px; border-top: 1px dashed #5a4330; display: flex; flex-direction: column; gap: 7px; } .cpiece.own { opacity: .75; }
 .csrc { display: flex; flex-direction: column; gap: 5px; } .csrc div { display: flex; gap: 8px; align-items: baseline; font-size: 11.5px; line-height: 1.45; color: #e0cfae; } .csrc i { flex: none; width: 48px; text-align: center; font-style: normal; font-size: 10.5px; font-weight: 700; color: #2a1606; background: #d9a94a; border-radius: 4px; padding: 1px 0; }
+.qchs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 4px 0 8px; } .qch { display: flex; flex-direction: column; gap: 2px; padding: 6px 6px 5px; border-radius: 8px; background: linear-gradient(#33251a, #20160e); border: 1px solid #5a4330; min-width: 0; opacity: .7; }
+.qch b { font: 400 14px var(--f-display); color: #f3e3bf; } .qch small { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .qch i { display: block; height: 5px; border-radius: 3px; background: #17100a; overflow: hidden; margin-top: 2px; } .qch u { display: block; height: 100%; background: var(--amber); } .qch em { font-style: normal; font-size: 9.5px; color: #cdb892; }
+.qch.on { opacity: 1; border-color: #ffd27a; box-shadow: 0 0 8px rgba(255,200,90,.45); } .qch.done { opacity: 1; border-color: #4a8a48; } .qch.done u { background: #7ee07a; } .qch.done b::after { content: ' ✓'; color: #7ee07a; }
+.qrow.done { opacity: .55; } .qrow.now b { color: #ffd27a; } .qrow:not(.now):not(.done) { opacity: .8; }
 .attg { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .att { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 1px 3px; border-radius: 7px; background: linear-gradient(#3a2b1d, #261b12); border: 1px solid #5a4330; min-width: 0; }
 .att em { font-style: normal; font-size: 9.5px; color: var(--muted); line-height: 1; }
@@ -3173,6 +3177,7 @@ function offlineGain(mins) {   // the caravan keeps hunting slowly while the gam
   return { money: Math.round(kills * (10 + 2.2 * L)), xp: Math.round(kills * xpKill(L) / Math.sqrt(ours.length)), cxp: Math.round(kills * xpKill(L) / 6), kills: Math.round(kills) };
 }
 function welcomeBack() {
+  questMigrate();
   const mins = Math.floor(AWAY0 / 60000); let g = null;
   if (S.cls && mins >= OFF_MIN && !offDone) g = offlineGain(Math.min(OFF_MAX, mins));
   offDone = true;
@@ -3199,25 +3204,84 @@ function attPopup() {
 // A short chain of goals that shows a new player what to do next. Each pays out once.
 const goSpot = k => { const z = nearestTown().z, T = TOWNS[z], sp = TD[z].spots.find(q => q[0] === k); walkTo(T.x + sp[2], T.y + sp[3] + (k === 'arena' ? 74 : 28), `${ZONES[z].n} ${sp[1]}`); W.dest.open = k; showWorld(); };
 const goGround = (z, q) => { walkTo(GROUNDS[z][q][0], GROUNDS[z][q][1], HUNT_NAMES[z][q]); showWorld(); };
+const goTown = z => { walkTo(TOWNS[z].x, TOWNS[z].y + 60, `${ZONES[z].n} 정착지`); showWorld(); };
+const leadU = () => S.units.find(u => u.type === 'leader') || { lv: 1 }, anyEq = f => S.units.some(u => Object.values(u.eq || {}).some(it => it && f(it)));
+const QCH = ['첫걸음 (Lv1~5)', '상단 꾸리기 (Lv5~10)', '넓은 세상 (Lv10~20)', '정예 상단 (Lv20~30)'];
+// The growth quests: one line from the first hunt to level 30 and the second promotion. Each pays out once; x lists extra rewards.
 const GOALS = [
-  { t: '작은 공룡 3마리 사냥하기', p: () => S.stats.kills || 0, n: 3, r: 100, go: () => goGround('plain', 0) },
-  { t: '시장에서 전리품 팔기', p: () => S.stats.trades, n: 1, r: 100, go: () => goSpot('market') },
-  { t: '대장 레벨 3 만들기', p: () => (S.units.find(u => u.type === 'leader') || {}).lv || 1, n: 3, r: 150, go: () => goGround('plain', 0) },
-  { t: '고용소에서 첫 동료 고용하기', p: () => S.units.length, n: 2, r: 200, go: () => goSpot('hire') },
-  { t: '능력치 포인트 나눠 주기 (상단 → 관리)', p: () => S.units.some(u => u.st && u.st.a + u.st.h + u.st.d > 0) ? 1 : 0, n: 1, r: 100, go: () => hideWorld('party') },
-  { t: '대원 3명 모으기', p: () => party().length, n: 3, r: 300, go: () => goSpot('hire') },
-  { t: '시련의 탑 3층 오르기', p: () => S.tower || 0, n: 3, r: 300, go: () => goSpot('trial') },
-  { t: '의뢰 1건 끝내기', p: () => S.stats.quests || 0, n: 1, r: 300, go: () => goSpot('quest') },
-  { t: '대원 5명 모으기', p: () => party().length, n: 5, r: 600, go: () => goSpot('hire') },
-  { t: '평원의 우두머리 쓰러뜨리기', p: () => S.bossKills.trikeKing ? 1 : 0, n: 1, r: 1500, go: () => goGround('plain', 4) },
-  { t: '무너진 도시 정착지 찾아가기', p: () => S.seen.city ? 1 : 0, n: 1, r: 800, go: () => { walkTo(TOWNS.city.x, TOWNS.city.y + 60, '무너진 도시 정착지'); showWorld(); } },
-  { t: '대원 한 명 1차 전직 시키기 (재료 10개)', p: () => S.units.some(u => (u.tier || 0) >= 1 && !u.famed) ? 1 : 0, n: 1, r: 2000, go: () => hideWorld('party') },
+  { c: 0, t: '작은 공룡 3마리 사냥하기', p: () => S.stats.kills || 0, n: 3, r: 100, x: [{ k: 'pots', n: 3 }], go: () => goGround('plain', 0) },
+  { c: 0, t: '시장에서 전리품 팔기', p: () => S.stats.trades, n: 1, r: 100, go: () => goSpot('market') },
+  { c: 0, t: '대장 레벨 3 만들기', p: () => leadU().lv, n: 3, r: 150, go: () => goGround('plain', 0) },
+  { c: 0, t: '고용소에서 첫 동료 고용하기', p: () => S.units.length, n: 2, r: 200, go: () => goSpot('hire') },
+  { c: 0, t: '능력치 포인트 나눠 주기 (상단 → 대원)', p: () => S.units.some(u => u.st && u.st.a + u.st.h + u.st.d > 0) ? 1 : 0, n: 1, r: 100, go: () => hideWorld('party') },
+  { c: 0, t: '공룡 20마리 사냥하기', p: () => S.stats.kills || 0, n: 20, r: 200, x: [{ k: 'pots', n: 3 }], go: () => goGround('plain', 0) },
+  { c: 0, t: '대장 레벨 5 만들기', p: () => leadU().lv, n: 5, r: 300, x: [{ k: 'item', r: 1, lv: 5 }], go: () => goGround('plain', 1) },
+  { c: 0, t: '장비 하나 착용하기 (상단 → 대원을 눌러요)', p: () => anyEq(() => true) ? 1 : 0, n: 1, r: 200, go: () => hideWorld('party') },
+  { c: 0, t: '대원 3명 모으기', p: () => party().length, n: 3, r: 300, go: () => goSpot('hire') },
+  { c: 1, t: '시련의 탑 3층 오르기', p: () => S.tower || 0, n: 3, r: 300, go: () => goSpot('trial') },
+  { c: 1, t: '의뢰 1건 끝내기', p: () => S.stats.quests || 0, n: 1, r: 300, go: () => goSpot('quest') },
+  { c: 1, t: '출석 보상 받기 (상단 → 일일)', p: () => (S.att || {}).n || 0, n: 1, r: 200, go: () => { partySec = 'daily'; hideWorld('party'); } },
+  { c: 1, t: '오늘의 임무 1개 끝내고 보상 받기', p: () => S.stats.dms || 0, n: 1, r: 300, go: () => { partySec = 'daily'; hideWorld('party'); } },
+  { c: 1, t: '평원의 세 번째 사냥터까지 정리하기', p: () => S.cleared.plain || 0, n: 3, r: 500, go: () => goGround('plain', Math.min(2, S.cleared.plain || 0)) },
+  { c: 1, t: '대장 레벨 8 만들기', p: () => leadU().lv, n: 8, r: 500, x: [{ k: 'pots', n: 5 }], go: () => goGround('plain', 2) },
+  { c: 1, t: '대원 5명 모으기', p: () => party().length, n: 5, r: 600, go: () => goSpot('hire') },
+  { c: 1, t: '평원의 우두머리 쓰러뜨리기', p: () => S.bossKills.trikeKing ? 1 : 0, n: 1, r: 1500, x: [{ k: 'item', r: 2, lv: 8 }], go: () => goGround('plain', 4) },
+  { c: 1, t: '대장 레벨 10 만들기', p: () => leadU().lv, n: 10, r: 800, x: [{ k: 'promo', t: 0, n: 5 }], go: () => goGround('plain', 3) },
+  { c: 1, t: '대원 한 명 1차 전직 시키기 (재료 10개)', p: () => S.units.some(u => (u.tier || 0) >= 1 && !u.famed) ? 1 : 0, n: 1, r: 2000, go: () => hideWorld('party') },
+  { c: 2, t: '무너진 도시 정착지 찾아가기', p: () => S.seen.city ? 1 : 0, n: 1, r: 800, go: () => goTown('city') },
+  { c: 2, t: '공방에서 물건 만들기 (메뉴 → 제작)', p: () => S.stats.crafts || 0, n: 1, r: 500, go: () => { partySec = 'craft'; hideWorld('party'); } },
+  { c: 2, t: '상단 스킬 하나 배우기 (메뉴 → 스킬)', p: () => Object.values(S.skills || {}).reduce((a, b) => a + b, 0), n: 1, r: 500, go: () => { partySec = 'skill'; hideWorld('party'); } },
+  { c: 2, t: '장비 하나 +3까지 강화하기', p: () => Math.max(0, ...S.units.flatMap(u => Object.values(u.eq || {}).map(it => (it && it.en) || 0))), n: 3, r: 1000, go: () => hideWorld('party') },
+  { c: 2, t: '대장 레벨 13 만들기', p: () => leadU().lv, n: 13, r: 1000, x: [{ k: 'pots', n: 5 }], go: () => goGround('city', 1) },
+  { c: 2, t: '도시의 우두머리 외눈 랩터 쓰러뜨리기', p: () => S.bossKills.oneEye ? 1 : 0, n: 1, r: 2500, x: [{ k: 'item', r: 2, lv: 13 }], go: () => goGround('city', 4) },
+  { c: 2, t: '오늘의 토벌 도전하기 (상단 → 일일)', p: () => S.stats.raids || 0, n: 1, r: 1000, x: [{ k: 'gems', n: 10 }], go: () => { partySec = 'daily'; hideWorld('party'); } },
+  { c: 2, t: '시련의 탑 10층 오르기 (공룡 알을 줘요)', p: () => S.tower || 0, n: 10, r: 1500, go: () => goSpot('trial') },
+  { c: 2, t: '공룡 알을 깨워 함께 다니기 (고용소 부화장)', p: () => S.units.some(u => isDino(u)) ? 1 : 0, n: 1, r: 1000, go: () => goSpot('hire') },
+  { c: 2, t: '썩은 늪지 정착지 찾아가기', p: () => S.seen.swamp ? 1 : 0, n: 1, r: 1200, go: () => goTown('swamp') },
+  { c: 2, t: '대장 레벨 17 만들기', p: () => leadU().lv, n: 17, r: 1500, x: [{ k: 'pots', n: 5 }], go: () => goGround('swamp', 1) },
+  { c: 2, t: '대원 7명 모으기', p: () => party().length, n: 7, r: 1500, go: () => goSpot('hire') },
+  { c: 2, t: '늪의 폭군 쓰러뜨리기', p: () => S.bossKills.swampKing ? 1 : 0, n: 1, r: 4000, x: [{ k: 'item', r: 3, lv: 18 }], go: () => goGround('swamp', 4) },
+  { c: 3, t: '대장 레벨 20 만들기', p: () => leadU().lv, n: 20, r: 2500, x: [{ k: 'pots', n: 10 }], go: () => goGround('waste', 0) },
+  { c: 3, t: '붉은 황야 정착지 찾아가기', p: () => S.seen.waste ? 1 : 0, n: 1, r: 2000, go: () => goTown('waste') },
+  { c: 3, t: '대원 한 명의 스킬 수련 3단계 (대원 정보 창)', p: () => Math.max(0, ...S.units.map(u => u.skLv || 0)), n: 3, r: 2000, go: () => hideWorld('party') },
+  { c: 3, t: '투기장 토너먼트에 나가 보기', p: () => (S.stats.tours || 0) + (S.tour ? 1 : 0), n: 1, r: 2000, go: () => goSpot('arena') },
+  { c: 3, t: '대장 레벨 24 만들기', p: () => leadU().lv, n: 24, r: 3000, x: [{ k: 'pots', n: 10 }], go: () => goGround('waste', 2) },
+  { c: 3, t: '황야의 거대 스테고사우루스 쓰러뜨리기', p: () => S.bossKills.ironHorn ? 1 : 0, n: 1, r: 6000, x: [{ k: 'item', r: 3, lv: 24 }], go: () => goGround('waste', 4) },
+  { c: 3, t: '시련의 탑 20층 오르기', p: () => S.tower || 0, n: 20, r: 3000, go: () => goSpot('trial') },
+  { c: 3, t: '얼어붙은 항구 정착지 찾아가기', p: () => S.seen.snow ? 1 : 0, n: 1, r: 3000, go: () => goTown('snow') },
+  { c: 3, t: '대장 레벨 27 만들기', p: () => leadU().lv, n: 27, r: 4000, x: [{ k: 'pots', n: 10 }], go: () => goGround('snow', 1) },
+  { c: 3, t: '대장 레벨 30 만들기', p: () => leadU().lv, n: 30, r: 6000, x: [{ k: 'promo', t: 1, n: 5 }, { k: 'gems', n: 30 }], go: () => goGround('snow', 2) },
+  { c: 3, t: '대원 한 명 2차 전직 시키기', p: () => S.units.some(u => (u.tier || 0) >= 2) ? 1 : 0, n: 1, r: 10000, x: [{ k: 'item', r: 3, lv: 30 }, { k: 'egg', n: 1 }], go: () => hideWorld('party') },
 ];
+const qxText = x => x.k === 'item' ? `${RAR[x.r].n} 장비 1개` : x.k === 'promo' ? `대장 ${x.t + 1}차 전직 재료 ${x.n}개` : `${RW_N[x.k]} ${x.n}개`;
+const questRw = g => [`${fmt(g.r)} 크레딧`, ...(g.x || []).map(qxText)].join(' · ');
+function questGrant(g) {
+  S.money += g.r; S.stats.earned += g.r;
+  for (const x of g.x || []) {
+    if (x.k === 'item') { if (invFree()) S.items.push(rollItem(Math.max(x.lv, leadU().lv), 0, x.r)); else S.money += 500 * (x.r + 1); }
+    else if (x.k === 'promo') { const k = 'leader-' + (S.cls || 'gunner') + ':' + x.t; S.promo[k] = (S.promo[k] || 0) + x.n; }
+    else if (x.k === 'pots') { S.pots += x.n; updPots(); } else if (x.k === 'gems') S.gems += x.n; else if (x.k === 'egg') S.eggBag.egg = (S.eggBag.egg || 0) + x.n;
+  }
+}
+function questMigrate() {   // the quest line grew: players from before are moved onto it, paid at once for every step they have already done
+  if (S.goalV === 2 || !S.cls) return; S.goalV = 2; if (!S.stats.battles) { S.goal = 0; return; }
+  let i = 0, m0 = S.money; while (GOALS[i] && GOALS[i].p() >= GOALS[i].n) { questGrant(GOALS[i]); i++; } S.goal = i;
+  if (i) setTimeout(() => toast(`성장 퀘스트가 새로 생겼어요 · 이미 해낸 ${i}단계 보상 ${fmt(S.money - m0)} 크레딧과 물품을 받았어요`, 'good'), 2600);
+}
 function updGoal() {
+  if (S.cls && S.goalV !== 2) questMigrate();
   const el = $('goal'), g = GOALS[S.goal || 0]; if (!g || !S.cls) { el.hidden = true; return; }
   const v = Math.min(g.n, g.p());
-  if (v >= g.n) { S.goal = (S.goal || 0) + 1; S.money += g.r; sfx('loot'); toast(`목표 달성: ${g.t} · 보상 ${fmt(g.r)} 크레딧`, 'good'); renderHeader(); updGoal(); return; }
+  if (v >= g.n) { S.goal = (S.goal || 0) + 1; questGrant(g); sfx('loot'); toast(`퀘스트 완료: ${g.t} · 보상 ${questRw(g)}`, 'good'); const nx = GOALS[S.goal]; if (nx && nx.c !== g.c) setTimeout(() => { toast(`${g.c + 1}장 '${QCH[g.c].split(' (')[0]}' 완료! 다음 장: ${QCH[nx.c]}`, 'good'); sfx('win'); flash(0.4, '#ffd27a'); }, 1400); else if (!nx) setTimeout(() => { toast('성장 퀘스트를 모두 끝냈어요! 이제 더 깊은 땅과 영웅 장비에 도전해 보세요', 'good'); sfx('win'); flash(0.5, '#ffd27a'); }, 1400); renderHeader(); updGoal(); return; }
   el.hidden = false; el.title = g.t; el.innerHTML = `${g.t}${g.n > 1 ? ` (${v}/${g.n})` : ''}<span><u style="width:${v / g.n * 100}%"></u></span>`;
+}
+function questHtml() {
+  const cur = S.goal || 0, g = GOALS[cur], cc = g ? g.c : QCH.length;
+  const chips = QCH.map((n, c) => { const all = GOALS.filter(q => q.c === c), done = all.filter(q => GOALS.indexOf(q) < cur).length; return `<div class="qch${c === cc ? ' on' : ''}${done === all.length ? ' done' : ''}"><b>${c + 1}장</b><small>${n.split(' (')[0]}</small><i><u style="width:${done / all.length * 100}%"></u></i><em>${done}/${all.length}</em></div>`; }).join('');
+  if (!g) return `<h2>성장 퀘스트<small>모든 퀘스트를 끝냈어요</small></h2><div class="qchs">${chips}</div>`;
+  const list = GOALS.map((q, i) => ({ q, i })).filter(o => o.q.c === cc).sort((a, b) => (a.i < cur ? 1 : 0) - (b.i < cur ? 1 : 0) || a.i - b.i).map(({ q, i }) => { const done = i < cur, now = i === cur, v = now ? Math.min(q.n, q.p()) : 0;
+    return `<div class="row qrow${done ? ' done' : now ? ' now' : ''}"><span class="num${done ? ' done' : ''}">${done ? '✓' : i + 1}</span><div class="info"><b>${q.t}</b>${now ? `<div class="bar"><i style="width:${v / q.n * 100}%;background:var(--amber)"></i></div>` : ''}<small>${now && q.n > 1 ? `${v}/${q.n} · ` : ''}보상 ${questRw(q)}</small></div>${now ? `<button class="btn small primary" data-act="qgo" ${B ? 'disabled' : ''}>바로 가기</button>` : ''}</div>`; }).join('');
+  return `<h2>성장 퀘스트<small>레벨 30과 2차 전직까지 차근차근 안내해요 · 조건을 채우면 보상이 바로 들어와요 · ${cur}/${GOALS.length} 완료</small></h2><div class="qchs">${chips}</div><div class="card">${list}</div>`;
 }
 $('goal').onclick = () => { const g = GOALS[S.goal || 0]; if (g && g.go && !B) { sfx('tap'); g.go(); } };
 $('menuClose').onclick = () => { sfx('tap'); showWorld(); };
@@ -3952,7 +4016,7 @@ function renderParty() {
       ${u.inParty ? `<span class="ord"><button class="btn small" data-act="ord" data-id="${u.id}" data-d="-1" aria-label="앞으로">▲</button><button class="btn small" data-act="ord" data-id="${u.id}" data-d="1" aria-label="뒤로">▼</button></span>` : ''}
       ${u.type === 'leader' ? '<span class="tag on">대장</span>' : `<button class="btn small ${u.inParty ? '' : 'primary'}" data-act="toggle" data-id="${u.id}">${u.inParty ? '대기' : '참전'}</button>`}</div>`; };
   const reserve = S.units.filter(u => !u.inParty);
-  const psecs = [['crew', '대원', S.units.filter(u => u.inParty && u.pts > 0).length], ['rank', '순위'], ['ach', '업적', achReady()], ['bag', '가방', S.items.length], ['dex', '도감'], ['skill', '스킬', S.sp], ['craft', '제작'], ['daily', '일일', dailyReady()], ['cash', '캐시샵'], ['opt', '설정']];
+  const psecs = [['crew', '대원', S.units.filter(u => u.inParty && u.pts > 0).length], ['rank', '순위'], ['ach', '퀘스트', achReady()], ['bag', '가방', S.items.length], ['dex', '도감'], ['skill', '스킬', S.sp], ['craft', '제작'], ['daily', '일일', dailyReady()], ['cash', '캐시샵'], ['opt', '설정']];
   el.innerHTML = `${B && !B.over ? `<div id="fightBar"><span id="fightTxt">전투 중 · 적 ${alive(1).length}마리 남음</span><button data-act="backFight">전투로 돌아가기</button></div>` : ''}<div class="card"><div class="row"><div class="info"><b>상단 Lv${S.clv} · 용병 ${mercs().length}/${partyCap()}명 · 공룡 ${dinos().length}/${DINO_CAP}마리</b><div class="bar"><i style="width:${S.cxp / cxpNeed(S.clv) * 100}%;background:var(--amber)"></i></div><small>상단 경험치 ${S.cxp}/${cxpNeed(S.clv)} · 장사, 사냥, 의뢰로 올라요 · 레벨마다 인원 +1(최대 12)</small><small>무게 ${cargoUsed()}/${capacity()} · 전투 ${S.stats.battles}</small></div></div><div class="row" style="justify-content:flex-end;gap:6px;flex-wrap:wrap"><button class="btn small" data-act="snd">${['소리 끔', '효과음만', '소리 켬'][S.snd]}</button><button class="btn small primary" data-act="statAll">능력치 전원 자동 분배</button><button class="btn small" data-act="psec" data-k="opt">설정</button></div></div>${chips(psecs, partySec, 'psec')}
     ${partySec === 'crew' ? `<h2>자동 설정</h2><div class="card">${[['skill', '스킬 자동 사용', '대원이 준비된 스킬을 알아서 써요 · 끄면 전투 중에 스킬 버튼이 나와요'], ['pot', '회복약 자동 사용', '누군가 체력 30% 아래로 떨어지면 알아서 마셔요 (전투 중 15초에 한 번)'], ['hunt', '자동 사냥', '가까운 무리를 계속 찾아가 사냥해요']].map(([k, n, d]) => `<div class="row"><div class="info"><b>${n}</b><small>${d}</small></div><button class="btn small ${S.auto[k] ? 'primary' : ''}" data-act="auto" data-k="${k}">${S.auto[k] ? '켜짐' : '꺼짐'}</button></div>`).join('')}<div class="row" style="flex-wrap:wrap"><div class="info" style="flex:1 1 100%"><b>자동 사냥 범위</b><small>자동 사냥을 켠 자리를 중심으로 이 거리 안의 무리만 잡아요 · 켜져 있으면 필드에 점선 원으로 보여요</small></div><div class="chips" style="position:static;flex:1 1 100%;margin:0;padding:4px 0 0;background:none;box-shadow:none">${AUTO_RANGE.map(([n, r], q) => `<button class="chip${(S.auto.range === undefined ? 1 : S.auto.range) === q ? ' on' : ''}" data-act="autoRange" data-k="${q}">${n}</button>`).join('')}</div></div></div><h2>진형<small>${FORMS[S.form].ds}</small></h2>${chips(Object.entries(FORMS).map(([k, f]) => [k, f.n]), S.form, 'form')}<h2>출전 대원</h2><div class="sub" style="margin:0">▲▼로 줄 서는 순서를 바꿔요. 대장도 옮길 수 있고, 맨 위 대원이 앞장서요. 전투 중에는 대원을 끌어서 자리를 정할 수 있고, 그 자리는 다음 전투에도 기억돼요.${S.units.some(u => u.pos) ? ' <button class="btn small" data-act="resetPos" style="margin-left:6px">배치 초기화</button>' : ''}</div><h2 style="display:none"><small>${''}</small></h2><div class="sub" style="margin:0">상단 전투력 ${fmt(partyPower())} · 용병 일당 하루 ${fmt(wages())}${S.unpaid ? ' <b style="color:var(--bad)">(밀림 · 공격 -20%)</b>' : ''}</div><div class="card">${P.map(row).join('')}</div>
     <h2>대기 대원<small>정착지 우리에서 쉬어요</small></h2><div class="card">${reserve.length ? reserve.map(row).join('') : '<div class="row"><div class="info"><small>없어요. 사냥터에서 공룡을 포획하거나 고용소에서 대원을 구하세요</small></div></div>'}</div>` : ''}
@@ -3962,7 +4026,7 @@ function renderParty() {
     ${partySec === 'opt' ? `<h2>설정<small>이 기기에서만 적용돼요</small></h2><div class="card"><div class="row"><div class="info"><b>소리</b><small>배경 음악과 효과음 · 누를 때마다 바뀌어요</small></div><button class="btn small ${S.snd ? 'primary' : ''}" data-act="snd">${['소리 끔', '효과음만', '소리 켬'][S.snd]}</button></div>${[['vib', '진동', '치명타, 큰 기술, 승리 때 폰이 짧게 떨려요 (지원하는 기기만)', 0], ['noShake', '화면 흔들림', '큰 기술을 맞을 때 화면이 흔들려요', 1], ['noNum', '피해 숫자', '전투 중 피해와 회복 숫자를 띄워요', 1], ['eco', '절전 모드', '화면을 초당 30번만 그려 배터리를 아껴요 · 움직임이 조금 덜 부드러워져요', 0]].map(([k, n, d, inv]) => { const on = inv ? !(S.opt || {})[k] : !!(S.opt || {})[k]; return `<div class="row"><div class="info"><b>${n}</b><small>${d}</small></div><button class="btn small ${on ? 'primary' : ''}" data-act="opt" data-k="${k}">${on ? '켜짐' : '꺼짐'}</button></div>`; }).join('')}</div>
       <h2>계정</h2><div class="card"><div class="row"><div class="info"><b>저장 코드</b><small>다른 기기로 옮기거나 백업할 때 써요</small></div><button class="btn small" data-act="saveCode">열기</button></div><div class="row"><div class="info"><b>쿠폰</b><small>받은 쿠폰 코드를 넣어요</small></div><button class="btn small" data-act="coupon">입력</button></div><div class="row"><div class="info"><b>새 게임</b><small>지금 진행을 지우고 처음부터 시작해요</small></div><button class="btn small" data-act="newGame">새 게임</button></div></div>
       <h2>도움말<small>궁금한 항목을 눌러 펼쳐 보세요</small></h2><div class="card guide">${GUIDE.map(([t, d]) => `<details><summary>${t}</summary><p>${d}</p></details>`).join('')}</div>` : ''}
-    ${partySec === 'ach' ? `<h2>업적<small>단계를 채우면 상금을 받아요</small></h2><div class="card">${ACH.map(([k, n, fn, th, unit], i) => { const t = S.ach[k] || 0, v = fn(), done = t >= 5, ok = !done && v >= th[t];
+    ${partySec === 'ach' ? `${questHtml()}<h2>업적<small>단계를 채우면 상금을 받아요</small></h2><div class="card">${ACH.map(([k, n, fn, th, unit], i) => { const t = S.ach[k] || 0, v = fn(), done = t >= 5, ok = !done && v >= th[t];
       return `<div class="row"><span class="num${done ? ' done' : ''}">${done ? '★' : t + 1}</span><div class="info"><b>${n}</b>${done ? '<small>모든 단계를 마쳤어요</small>' : `<div class="bar"><i style="width:${Math.min(100, v / th[t] * 100)}%;background:var(--amber)"></i></div><small>${fmt(Math.min(v, th[t]))}/${fmt(th[t])} ${unit} · 상금 ${fmt(achPrize(i, t))}</small>`}</div><button class="btn small ${ok ? 'primary' : ''}" data-act="ach" data-k="${k}" ${ok ? '' : 'disabled'}>${done ? '완료' : '받기'}</button></div>`; }).join('')}</div>` : ''}
     ${partySec === 'rank' ? (() => { const me = partyPower(), list = [...RANKS.map(r => [r[0], r[1], 0]), ['내 상단', me, 1]].sort((a, b) => b[1] - a[1]), up = list[list.findIndex(r => r[2]) - 1];
       return `<h2>상단 순위<small>출전 대원의 전투력 합계로 겨뤄요 · 한 계단 오를 때마다 상금을 받아요</small></h2><div class="card">${list.map((r, i) => `<div class="row"><span class="num${r[2] ? ' done' : ''}">${i + 1}</span><div class="info"><b style="${r[2] ? 'color:var(--amber)' : ''}">${r[0]}</b><small>전투력 ${fmt(r[1])}</small></div></div>`).join('')}</div>
@@ -4124,9 +4188,10 @@ document.body.addEventListener('click', e => {
   else if (act === 'ctab') { craftTab = b.dataset.k; craftSel = null; sfx('tap'); }
   else if (act === 'cmat') { craftTab = 'mat'; craftSel = b.dataset.g; sfx('tap'); save(); renderAll(); const el = $('mat-' + craftSel); if (el) el.scrollIntoView({ block: 'center' }); return; }
   else if (act === 'cgo') { if (B) return; const zz = b.dataset.z, T = TOWNS[zz], sp = TD[zz].spots.find(q => q[0] === 'shop'); if (!T || !sp) return; sfx('tap'); walkTo(T.x + sp[2], T.y + sp[3] + 28, `${ZONES[zz].n} 공방`); W.dest.open = 'shop'; showWorld(); return; }
+  else if (act === 'qgo') { const g = GOALS[S.goal || 0]; if (g && g.go && !B) { sfx('tap'); g.go(); } return; }
   else if (act === 'offGet') { closeModal(); setTimeout(attPopup, 250); return; }
   else if (act === 'attGet') { const r = attClaim(); if (!r) return; sfx('win'); flash(0.35, '#ffd27a'); toast(`출석 보상 · ${rwText(r)}`, 'good'); renderHeader(); if (b.dataset.pop) { closeModal(); return; } }
-  else if (act === 'dmGet') { const m = DM.find(q => q[0] === b.dataset.k), D = dmNow(); if (!m || D.got[m[0]] || dmProg(m) < m[2]) return; D.got[m[0]] = 1; grant(m[3]); sfx('coin'); toast(`임무 완료 · ${rwText(m[3])}`, 'good'); }
+  else if (act === 'dmGet') { const m = DM.find(q => q[0] === b.dataset.k), D = dmNow(); if (!m || D.got[m[0]] || dmProg(m) < m[2]) return; D.got[m[0]] = 1; S.stats.dms = (S.stats.dms || 0) + 1; grant(m[3]); sfx('coin'); toast(`임무 완료 · ${rwText(m[3])}`, 'good'); }
   else if (act === 'dmBonus') { const D = dmNow(); if (D.bonus || !DM.every(m => D.got[m[0]])) return; D.bonus = true; for (const r of DM_BONUS) grant(r); sfx('win'); flash(0.4, '#ffd27a'); toast(`보너스 상자 · ${DM_BONUS.map(rwText).join(', ')}`, 'good'); }
   else if (act === 'opt') { S.opt = S.opt || {}; const k = b.dataset.k; S.opt[k] = !S.opt[k]; sfx('tap'); if (k === 'vib' && S.opt.vib && navigator.vibrate) try { navigator.vibrate(40); } catch (e) { /* not supported */ } }
   else if (act === 'couponGo') {   // gift codes are checked on the device for now; they belong on a server once there is one
@@ -4150,7 +4215,7 @@ document.body.addEventListener('click', e => {
   else if (act === 'resetPos') { for (const u of S.units) delete u.pos; sfx('tap'); toast('전투 배치를 초기화했어요'); }
   else if (act === 'trial') { closeModal(); startTrial(); return; }
   else if (act === 'tourWatch') { if (B) return; closeModal(); tourWatch(+b.dataset.k, +b.dataset.r, b.dataset.a, b.dataset.b); return; }
-  else if (act === 'tourJoin') { const g = +b.dataset.k, fee = TOUR[g] && TOUR[g][1]; if (!fee || S.tour || S.money < fee || B) return; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `${fmt(fee)} 내기`; b.classList.add('primary'); return; } S.money -= fee; S.tour = { g, r: 0 }; save(); closeModal(); tourMatch(); return; }
+  else if (act === 'tourJoin') { const g = +b.dataset.k, fee = TOUR[g] && TOUR[g][1]; if (!fee || S.tour || S.money < fee || B) return; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `${fmt(fee)} 내기`; b.classList.add('primary'); return; } S.money -= fee; S.stats.tours = (S.stats.tours || 0) + 1; S.tour = { g, r: 0 }; save(); closeModal(); tourMatch(); return; }
   else if (act === 'tourNext') { if (!S.tour) return; if (B) closeBattle(); closeModal(); setTimeout(tourMatch, 60); return; }
   else if (act === 'ach') { const i = ACH.findIndex(a => a[0] === b.dataset.k), A = ACH[i], t = S.ach[A[0]] || 0; if (t >= 5 || A[2]() < A[3][t]) return; const pz = achPrize(i, t); S.money += pz; S.ach[A[0]] = t + 1; sfx('win'); toast(`업적 달성: ${A[1]} ${t + 1}단계 · 상금 ${fmt(pz)} 크레딧`, 'good'); }
   else if (act === 'coach') { const zt = b.dataset.z, c = coachCost(zt); if (B || !inTown() || !S.seen[zt] || S.money < c) return; S.money -= c; const T = TOWNS[zt]; W.lead.x = T.x; W.lead.y = T.y + 60; W.lead.tx = null; W.dest = null; W.trip = null; W.target = null; for (const cr of W.crew) { cr.x = T.x; cr.y = T.y + 60; } W.cam.x = T.x; W.cam.y = T.y; S.pos = { x: T.x, y: T.y + 60 }; S.zone = zt; W.here = ''; flash(0.8); sfx('march'); toast(`역마차로 ${ZONES[zt].n}에 도착했어요`, 'good'); showWorld(); return; }
@@ -4196,7 +4261,7 @@ document.body.addEventListener('click', e => {
     const R = RECIPES[b.dataset.r], n = +b.dataset.n; if (S.jobs[z] || n < 1) return;
     if (S.money < R.fee * n || !Object.entries(R.in).every(([g, k]) => (S.cargo[g] || 0) >= k * n)) return;
     for (const [g, k] of Object.entries(R.in)) { S.cargo[g] -= k * n; if (!S.cargo[g]) delete S.cargo[g]; }
-    S.money -= R.fee * n; S.jobs[z] = { r: b.dataset.r, left: n, total: n, t: 0 }; sfx('tap'); toast(`${R.n} ${n}회를 맡겼어요`);
+    S.money -= R.fee * n; S.jobs[z] = { r: b.dataset.r, left: n, total: n, t: 0 }; S.stats.crafts = (S.stats.crafts || 0) + 1; sfx('tap'); toast(`${R.n} ${n}회를 맡겼어요`);
   }
   else if (act === 'collect') {
     const o = S.out[z] || {}; let left = 0;
