@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}
 #upd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:999;padding:11px 18px;border-radius:14px;border:2px solid #f3c79a;background:#d4763c;color:#1c120a;font:700 14px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.5)}</style>
-<script>window.__VER="20261129-234151"</script>
+<script>window.__VER="20261129-235355"</script>
 </head>
 <body>
 <title>공룡 상단 픽셀</title>
@@ -287,6 +287,11 @@ h2 { margin-top: 2px; } h2 small { display: block; margin: 3px 0 0; line-height:
 .cbtns { display: flex; justify-content: flex-end; align-items: center; gap: 6px; flex-wrap: wrap; } .cnote { margin-right: auto; color: var(--amber); font-size: 11px; }
 .cpiece { padding-top: 8px; border-top: 1px dashed #5a4330; display: flex; flex-direction: column; gap: 7px; } .cpiece.own { opacity: .75; }
 .csrc { display: flex; flex-direction: column; gap: 5px; } .csrc div { display: flex; gap: 8px; align-items: baseline; font-size: 11.5px; line-height: 1.45; color: #e0cfae; } .csrc i { flex: none; width: 48px; text-align: center; font-style: normal; font-size: 10.5px; font-weight: 700; color: #2a1606; background: #d9a94a; border-radius: 4px; padding: 1px 0; }
+.qtag { align-self: center; text-align: center; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: #2a1606; background: linear-gradient(#ffe08a, #d8922a); border-radius: 10px; padding: 2px 12px; margin: 0 auto 4px; width: max-content; max-width: 100%; } .qtag.done { background: linear-gradient(#b8f0a8, #4a9a48); }
+.qtalk { display: flex; gap: 10px; align-items: flex-start; margin: 6px 0 10px; } .qtalk canvas { flex: none; width: 78px; height: 60px; border-radius: 8px; border: 1px solid var(--gold); background: #17100a; image-rendering: pixelated; }
+.qsay { flex: 1; min-width: 0; position: relative; padding: 8px 11px; border-radius: 4px 12px 12px 12px; background: #f3e6c8; color: #2a1c0e; box-shadow: 0 2px 0 #a8905a; } .qsay b { display: block; font-size: 11.5px; color: #8a4a12; margin-bottom: 2px; } .qsay p { margin: 0; font-size: 13px; line-height: 1.55; }
+.qchend { text-align: center; margin: 2px 0 10px; padding: 9px; border-radius: 10px; font: 400 17px var(--f-display); color: #ffd27a; background: linear-gradient(90deg, transparent, #4a3212 20%, #4a3212 80%, transparent); text-shadow: 0 0 10px rgba(255,200,90,.6); } .qchend small { display: block; font: 12px var(--f-body); color: #e0cfae; margin-top: 2px; text-shadow: none; }
+#goal em { display: block; font-style: normal; font-size: 9.5px; color: #ffd27a; letter-spacing: .02em; } #goal.new { border-color: #ffd27a; animation: attGlow 1s ease-in-out infinite alternate; } #goal.fin { border-color: #7ee07a; animation: attGlow 1s ease-in-out infinite alternate; }
 .qchs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 4px 0 8px; } .qch { display: flex; flex-direction: column; gap: 2px; padding: 6px 6px 5px; border-radius: 8px; background: linear-gradient(#33251a, #20160e); border: 1px solid #5a4330; min-width: 0; opacity: .7; }
 .qch b { font: 400 14px var(--f-display); color: #f3e3bf; } .qch small { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .qch i { display: block; height: 5px; border-radius: 3px; background: #17100a; overflow: hidden; margin-top: 2px; } .qch u { display: block; height: 100%; background: var(--amber); } .qch em { font-style: normal; font-size: 9.5px; color: #cdb892; }
 .qch.on { opacity: 1; border-color: #ffd27a; box-shadow: 0 0 8px rgba(255,200,90,.45); } .qch.done { opacity: 1; border-color: #4a8a48; } .qch.done u { background: #7ee07a; } .qch.done b::after { content: ' ✓'; color: #7ee07a; }
@@ -3225,7 +3230,7 @@ const goSpot = k => { const z = nearestTown().z, T = TOWNS[z], sp = TD[z].spots.
 const goGround = (z, q) => { walkTo(GROUNDS[z][q][0], GROUNDS[z][q][1], HUNT_NAMES[z][q]); showWorld(); };
 const goTown = z => { walkTo(TOWNS[z].x, TOWNS[z].y + 60, `${ZONES[z].n} 정착지`); showWorld(); };
 const leadU = () => S.units.find(u => u.type === 'leader') || { lv: 1 }, anyEq = f => S.units.some(u => Object.values(u.eq || {}).some(it => it && f(it)));
-const QCH = ['첫걸음 (Lv1~5)', '상단 꾸리기 (Lv5~10)', '넓은 세상 (Lv10~20)', '정예 상단 (Lv20~30)'];
+const QCH = ['잿빛 평원의 새내기 (Lv1~5)', '상단의 이름 (Lv5~10)', '무너진 도시 너머 (Lv10~20)', '붉은 황야의 시험 (Lv20~30)'];
 // The growth quests: one line from the first hunt to level 30 and the second promotion. Each pays out once; x lists extra rewards.
 const GOALS = [
   { c: 0, t: '작은 공룡 3마리 사냥하기', p: () => S.stats.kills || 0, n: 3, r: 100, x: [{ k: 'pots', n: 3 }], go: () => goGround('plain', 0) },
@@ -3282,34 +3287,107 @@ function questGrant(g) {
     else if (x.k === 'pots') { S.pots += x.n; updPots(); } else if (x.k === 'gems') S.gems += x.n; else if (x.k === 'egg') S.eggBag.egg = (S.eggBag.egg || 0) + x.n;
   }
 }
-function questMigrate() {   // the quest line grew: players from before are moved onto it, paid at once for every step they have already done
-  if (S.goalV === 2 || !S.cls) return; S.goalV = 2; if (!S.stats.battles) { S.goal = 0; return; }
-  let i = 0, m0 = S.money; while (GOALS[i] && GOALS[i].p() >= GOALS[i].n) { questGrant(GOALS[i]); i++; } S.goal = i;
-  if (i) setTimeout(() => toast(`성장 퀘스트가 새로 생겼어요 · 이미 해낸 ${i}단계 보상 ${fmt(S.money - m0)} 크레딧과 물품을 받았어요`, 'good'), 2600);
+// The main quest: a story told by the people of the settlements. Each entry lines up with GOALS: [title, who gives it, what they say, what they say when it is done].
+const QNPC = { rohan: ['안내인 로한', 'scout'], maya: ['시장 상인 마야', 'porter'], bark: ['고용소장 바르크', 'gladiator'], ella: ['의뢰소 서기 엘라', 'hunter'], nua: ['탑지기 누아', 'shaman'], tom: ['공방장 톰', 'mechanic'], lily: ['여관 주인 릴리', 'medic'], kai: ['조련사 카이', 'tamer'] };
+const QTXT = [
+  ['첫 사냥', 'rohan', '살아서 여기까지 왔군. 이 평원에선 사냥을 못 하면 굶어. 정착지 바로 앞 마른 강바닥에 작은 공룡들이 있으니, 세 마리만 잡아 와 봐.', '제법인데? 손이 떨리지 않는 걸 보니 소질이 있어.'],
+  ['전리품은 돈이 된다', 'maya', '어머, 새 얼굴이네! 방금 잡은 고기랑 가죽, 그냥 들고만 다닐 거야? 시장에 가져오면 값을 쳐줄게.', '좋은 거래였어. 값은 정착지마다 다르니 잘 기억해 둬.'],
+  ['몸부터 만들어라', 'rohan', '한두 번 이겼다고 우쭐하지 마. 레벨 3이 될 때까지 평원에서 몸을 풀어.', '이제 좀 사냥꾼 같아 보이네.'],
+  ['혼자서는 멀리 못 간다', 'bark', '혼자 다니는 대장은 오래 못 버텨. 고용소에 쓸 만한 녀석들이 있으니 한 명 데려가.', '잘 골랐어. 동료는 레벨 1부터 직접 키워야 한다는 것만 잊지 마.'],
+  ['힘을 다듬는 법', 'rohan', '레벨이 오르면 능력치 포인트가 생겨. 쌓아만 두면 아무 소용 없어. 상단 창에서 대원에게 나눠 줘.', '그래, 그렇게 조금씩 강해지는 거야.'],
+  ['평원의 사냥꾼', 'rohan', '이제 본격적으로 해 보자. 공룡 스무 마리야. 자동 사냥을 켜 두면 알아서 근처 무리를 찾아다녀.', '스무 마리라… 이제 평원 녀석들이 네 냄새를 알아볼걸.'],
+  ['더 깊은 곳으로', 'rohan', '강바닥은 이제 시시하지? 레벨 5가 되면 쓸 만한 장비를 하나 주지.', '약속한 장비야. 아끼지 말고 바로 써.'],
+  ['장비는 입어야 장비다', 'tom', '가방에 넣어 둔 장비는 고철이나 마찬가지야. 대원을 눌러서 직접 입혀 줘.', '훨씬 낫군. 좋은 장비는 사냥터 깊은 곳에서 나와.'],
+  ['세 명의 상단', 'bark', '둘로는 아직 모자라. 셋은 돼야 진형이라는 걸 짤 수 있지.', '이제야 상단 같아 보이는군.'],
+  ['시련의 탑', 'nua', '저 탑이 보이니? 옛 사람들이 남긴 시험장이란다. 3층까지 올라 보렴. 층마다 상금이 있단다.', '탑은 200층까지 이어진단다. 10층마다 무언가 기다리고 있지.'],
+  ['의뢰 게시판', 'ella', '상단이라면 의뢰를 받아야죠. 게시판에 매일 새 일이 올라와요. 하나만 끝내 주세요.', '깔끔하네요. 의뢰는 상단 경험치도 많이 줘요.'],
+  ['매일의 약속', 'lily', '매일 얼굴을 비추는 상단에겐 작은 선물을 줘. 상단 창의 일일 탭에서 출석 보상을 받아 가.', '내일도 꼭 와. 7일째엔 특별한 게 있어.'],
+  ['오늘 할 일', 'lily', '일일 탭에는 오늘의 임무도 있어. 하나만 끝내고 보상을 받아 봐.', '다섯 개를 다 하면 보너스 상자도 열려.'],
+  ['평원 정리', 'rohan', '평원 안쪽 사냥터일수록 경험치와 전리품이 좋아. 세 번째 사냥터까지 길을 뚫어.', '길이 뚫렸군. 다른 상단들도 고마워할 거야.'],
+  ['우두머리의 그림자', 'rohan', '평원 끝에 늙은 우두머리 트리케라톱스가 있어. 지금은 무리야. 레벨 8까지 올리고 다시 얘기하자.', '눈빛이 달라졌어. 거의 준비됐군.'],
+  ['다섯 명의 진형', 'bark', '우두머리를 잡으려면 다섯은 있어야 해. 앞을 막을 녀석과 치료할 녀석을 꼭 넣어.', '좋아, 이 정도면 덤벼 볼 만하지.'],
+  ['늙은 우두머리', 'rohan', '때가 됐어. 평원의 늙은 우두머리를 쓰러뜨려. 녀석 때문에 잃은 상단이 한둘이 아니야.', '해냈구나…! 오늘부터 이 정착지에서 네 이름을 모르는 사람은 없을 거야.'],
+  ['전직의 문턱', 'bark', '레벨 10이 되면 전직할 수 있어. 대장 전직 재료 절반은 내가 구해 두지.', '여기 재료 다섯 개. 나머지는 사냥하면서 모아.'],
+  ['첫 전직', 'bark', '재료 열 개를 모아 1차 전직을 해. 겉모습도, 기술도 달라질 거야.', '훌륭해! 이제 새내기 딱지는 뗐군.'],
+  ['무너진 도시로', 'maya', '평원 물건은 동쪽 무너진 도시에서 비싸게 팔려. 길이 험하지만 가 볼 만해.', '도시는 부품과 탄약이 싸. 사서 다른 데 팔아 봐.'],
+  ['공방의 기술', 'tom', '재료를 그냥 파는 건 초보나 하는 짓이지. 공방에 맡겨 가공품으로 만들어 봐. 메뉴의 제작에서 한눈에 볼 수 있어.', '가공품은 원재료보다 훨씬 비싸게 팔려.'],
+  ['상단의 기술', 'ella', '상단 레벨이 오르면 스킬 포인트가 생겨요. 거래든 수집이든 하나 배워 보세요.', '좋은 선택이에요.'],
+  ['강화의 맛', 'tom', '장비는 강화할 수 있어. +3까지는 실패해도 잃는 게 없으니 겁내지 마.', '+3이군. 그 위는… 운도 실력이야.'],
+  ['골목의 사냥꾼', 'rohan', '도시 골목은 랩터 무리 차지야. 빠르고 영리하지. 레벨 13까지 버텨 봐.', '랩터 상대로 살아남았다면 어디서든 통해.'],
+  ['외눈 랩터', 'rohan', '도시 깊은 곳에 외눈 랩터가 있어. 무리를 이끄는 놈이지. 끝내고 와.', '외눈을 잡다니. 도시 사람들이 이제 밤에 잠을 자겠군.'],
+  ['오늘의 토벌', 'nua', '요일마다 거수가 깨어난단다. 일일 탭의 토벌에서 60초 동안 힘껏 싸워 보렴. 쓰러져도 잃는 건 없단다.', '등급이 높을수록 귀한 것을 얻는단다.'],
+  ['탑의 열 번째 층', 'nua', '10층은 우두머리가 지키고 있단다. 이기면 공룡 알을 얻을 수 있지.', '알을 얻었구나. 조련사 카이에게 가 보렴.'],
+  ['알에서 깨어난 친구', 'kai', '알을 가져왔군요! 고용소 부화장에 맡기면 10분 뒤 깨어나요. 무엇이 나올지는 깨 봐야 알죠.', '귀엽죠? 진화할수록 늠름한 성체가 돼요.'],
+  ['썩은 늪지', 'maya', '북쪽 늪지는 약초와 독샘이 나는 곳이야. 냄새는 고약해도 돈 냄새도 나지.', '늪에선 치료약을 만들 수 있어.'],
+  ['늪을 걷는 법', 'rohan', '늪의 공룡은 독을 써. 레벨 17까지 올리면서 의사를 꼭 데리고 다녀.', '독에도 익숙해졌군.'],
+  ['일곱 명의 상단', 'bark', '이제 큰 사냥을 할 때야. 일곱 명을 채워.', '이 정도면 어느 땅에 가도 얕보이지 않아.'],
+  ['늪의 폭군', 'rohan', '늪 한가운데 폭군 티라노사우루스가 있어. 지금까지와는 급이 달라. 준비됐으면 가.', '폭군을… 정말로 잡았군. 이제 서쪽 황야로 갈 자격이 있어.'],
+  ['황야의 문턱', 'rohan', '붉은 황야는 갑옷 두른 공룡들의 땅이야. 레벨 20부터 시작해.', '황야가 널 기다린다.'],
+  ['붉은 황야', 'maya', '황야 정착지는 물이 금값이야. 가는 김에 물을 좀 싣고 가 봐.', '봤지? 장사는 이런 맛이야.'],
+  ['기술을 갈고닦다', 'bark', '대원의 스킬은 수련으로 강해져. 한 명을 골라 3단계까지 올려.', '수련한 기술은 배신하지 않지.'],
+  ['콜로세움', 'bark', '콜로세움에서 토너먼트가 열려. 다른 상단과 5대5로 겨루는 거야. 한 번 나가 봐.', '이기든 지든, 싸워 본 자만 강해져.'],
+  ['철갑의 땅', 'rohan', '황야 깊은 곳 공룡은 가시와 철갑투성이야. 레벨 24까지 올려.', '네 상단도 이제 철갑 같군.'],
+  ['녹슨 산맥의 거수', 'rohan', '녹슨 산맥에 거대 스테고사우루스가 있어. 꼬리 한 방에 마차가 날아가지.', '산맥이 조용해졌어. 대단해.'],
+  ['스무 번째 층', 'nua', '탑의 20층까지 오르렴. 높이 오를수록 너 자신이 보인단다.', '아직 180층이 남았단다. 천천히 오르렴.'],
+  ['얼어붙은 항구', 'maya', '북쪽 끝 얼어붙은 항구엔 옛 창고의 탄약이 남아 있대. 길을 열어 줘.', '여기까지 오는 상단은 드물어.'],
+  ['얼음 위의 사냥', 'rohan', '항구의 사냥꾼 공룡은 떼 지어 덤벼. 레벨 27까지 올려.', '거의 다 왔어.'],
+  ['서른의 벽', 'bark', '레벨 30이 되면 2차 전직이야. 재료 절반과 선물을 준비해 두지.', '약속한 재료야. 그리고 이건… 수고했다는 뜻이야.'],
+  ['정예의 증표', 'bark', '2차 전직을 마쳐. 그러면 더는 가르칠 게 없어.', "정예 상단의 탄생이군. 불타는 고원 너머 '공룡의 요람'에 태초의 폭군이 있다는 소문이 있어. 언젠가 네가 그 끝을 보게 되겠지."],
+];
+GOALS.forEach((g, i) => { const [nm, who, a, z] = QTXT[i]; g.nm = nm; g.who = who; g.a = a; g.z = z; });
+const qIsHunt = g => /goGround/.test(String(g.go)), qDone = g => g.p() >= g.n;
+// S.qst: 0 the giver is waiting to talk, 1 accepted and under way, 2 done and waiting for the reward
+function questMigrate() {   // players from before the story are moved onto it and paid at once for every step already done
+  if (S.goalV === 3 || !S.cls) return; const old = S.goalV; S.goalV = 3;
+  if (old === 2) { S.qst = (S.goal || 0) > 0 ? 1 : 0; return; }
+  S.qst = 0; if (!S.stats.battles) { S.goal = 0; return; }
+  let i = 0, m0 = S.money; while (GOALS[i] && qDone(GOALS[i])) { questGrant(GOALS[i]); i++; } S.goal = i;
+  if (i) setTimeout(() => toast(`메인 퀘스트가 새로 생겼어요 · 이미 해낸 ${i}개 보상 ${fmt(S.money - m0)} 크레딧과 물품을 받았어요`, 'good'), 2600);
+}
+const qTalkHtml = (g, text) => `<div class="qtalk"><canvas data-u="${QNPC[g.who][1]}" data-t="0" width="104" height="80"></canvas><div class="qsay"><b>${QNPC[g.who][0]}</b><p>${text}</p></div></div>`;
+function questTalk() {   // the giver speaks: accept and set off, or leave it for later
+  const i = S.goal || 0, g = GOALS[i]; if (!g || B) return; if (W) { W.qPend = 0; W.qLater = -1; }
+  showModal(`<div class="qtag">메인 퀘스트 · ${g.c + 1}장 ${QCH[g.c].split(' (')[0]}</div><h3>${g.nm}</h3>${qTalkHtml(g, g.a)}
+    <div class="card"><div class="row"><span class="num">!</span><div class="info"><b>${g.t}</b><small>보상 ${questRw(g)}</small></div></div></div>
+    <div class="mbtns"><button class="btn" data-act="qlater">나중에</button><button class="btn primary" data-act="qaccept">수락하고 출발</button></div>`); sfx('open');
+}
+function questGo() { const g = GOALS[S.goal || 0]; if (!g || !g.go) return; if (B) { W.qGo = true; return; } W.qGo = false; const hunt = qIsHunt(g); if (!hunt && W.qHunting && S.auto.hunt) { S.auto.hunt = false; updAuto(); } g.go(); W.qHunt = hunt; W.qHunting = hunt; }
+function questFinish() {   // the reward window; quests already done before they were even given are swept up with it
+  const i = S.goal || 0, g = GOALS[i]; if (!g || B) return; if (W) { W.qPend = 0; if (W.qHunting && S.auto.hunt) { S.auto.hunt = false; W.target = null; updAuto(); } }   // the hunt this quest started stops here, so no fight breaks out behind the window
+  let n = i + 1, extra = 0; questGrant(g); const m0 = S.money; while (GOALS[n] && qDone(GOALS[n])) { questGrant(GOALS[n]); n++; extra++; }
+  const nx = GOALS[n], chEnd = !nx || nx.c !== g.c; S.goal = n; S.qst = 0; save(); renderHeader(); sfx('win'); flash(chEnd ? 0.5 : 0.3, '#ffd27a');
+  showModal(`<div class="qtag done">퀘스트 완료</div><h3>${g.nm}</h3>${qTalkHtml(g, g.z)}
+    <div class="card"><div class="row"><i class="rwi chest"></i><div class="info"><b style="color:var(--amber)">보상</b><small style="color:var(--text)">${questRw(g)}</small>${extra ? `<small>이미 해낸 다음 퀘스트 ${extra}개의 보상(${fmt(S.money - m0)} 크레딧과 물품)도 함께 받았어요</small>` : ''}</div></div></div>
+    ${chEnd ? `<div class="qchend">${nx ? `${g.c + 1}장 '${QCH[g.c].split(' (')[0]}' 완료<small>다음 장 · ${QCH[nx.c]}</small>` : `메인 퀘스트 완료<small>이제 더 깊은 땅과 영웅 전용 장비에 도전해 보세요</small>`}</div>` : ''}
+    <div class="mbtns"><button class="btn primary" data-act="qnext">${nx ? '다음 이야기' : '확인'}</button></div>`);
 }
 function updGoal() {
-  if (S.cls && S.goalV !== 2) questMigrate();
+  if (S.cls && S.goalV !== 3) questMigrate();
   const el = $('goal'), g = GOALS[S.goal || 0]; if (!g || !S.cls) { el.hidden = true; return; }
-  const v = Math.min(g.n, g.p());
-  if (v >= g.n) { S.goal = (S.goal || 0) + 1; questGrant(g); sfx('loot'); toast(`퀘스트 완료: ${g.t} · 보상 ${questRw(g)}`, 'good'); if (W) W.qPend = performance.now() + 1800; const nx = GOALS[S.goal]; if (nx && nx.c !== g.c) setTimeout(() => { toast(`${g.c + 1}장 '${QCH[g.c].split(' (')[0]}' 완료! 다음 장: ${QCH[nx.c]}`, 'good'); sfx('win'); flash(0.4, '#ffd27a'); }, 1400); else if (!nx) setTimeout(() => { toast('성장 퀘스트를 모두 끝냈어요! 이제 더 깊은 땅과 영웅 장비에 도전해 보세요', 'good'); sfx('win'); flash(0.5, '#ffd27a'); }, 1400); renderHeader(); updGoal(); return; }
-  el.hidden = false; el.title = g.t; el.innerHTML = `${g.t}${g.n > 1 ? ` (${v}/${g.n})` : ''}<span><u style="width:${v / g.n * 100}%"></u></span>`;
+  if (S.qst === 1 && qDone(g)) { S.qst = 2; sfx('loot'); toast(`퀘스트 목표 달성: ${g.nm}`, 'good'); if (W) W.qPend = performance.now() + 1500; }
+  const st = S.qst || 0, v = Math.min(g.n, g.p());
+  el.hidden = false; el.title = g.t; el.className = st === 0 ? 'new' : st === 2 ? 'fin' : '';
+  el.innerHTML = `<em>메인 · ${g.nm}</em>${st === 0 ? `${QNPC[g.who][0]} · 눌러서 대화하기` : st === 2 ? '목표 달성! 눌러서 보상 받기' : `${g.t}${g.n > 1 ? ` (${v}/${g.n})` : ''}`}<span><u style="width:${st === 2 ? 100 : st === 0 ? 0 : v / g.n * 100}%"></u></span>`;
 }
-function questAuto() {   // quests chain on their own: the moment one is done the caravan sets off for the next, and hunts by itself when the next one is a hunt
-  W.qPend = 0; const g = GOALS[S.goal || 0]; if (!g || !g.go || S.qauto === false || B) return;
-  const hunt = /goGround/.test(String(g.go));
-  if (!hunt && W.qHunting && S.auto.hunt) { S.auto.hunt = false; updAuto(); }
-  g.go(); W.qHunt = hunt; W.qHunting = hunt;
-  toast(`다음 퀘스트: ${g.t}${hunt ? ' · 사냥터로 가서 자동으로 사냥해요' : ''}`);
+function questTick(now) {   // called from the frame loop: opens the talk or the reward by itself when the field is quiet
+  if (!W || B || !worldOn || !S.cls || !$('modal').hidden || !$('boot').hidden) return; const g = GOALS[S.goal || 0]; if (!g) return;
+  if (W.qGo && S.qst === 1) { questGo(); return; }
+  if (W.qPend === undefined) W.qPend = now + 2500; if (!W.qPend || now < W.qPend) return;
+  if ((S.qst || 0) === 0) { if (W.qLater === (S.goal || 0)) { W.qPend = 0; return; } questTalk(); }
+  else if (S.qst === 2) questFinish(); else W.qPend = 0;
 }
 function questHtml() {
-  const cur = S.goal || 0, g = GOALS[cur], cc = g ? g.c : QCH.length;
+  const cur = S.goal || 0, g = GOALS[cur], cc = g ? g.c : QCH.length, st = S.qst || 0;
   const chips = QCH.map((n, c) => { const all = GOALS.filter(q => q.c === c), done = all.filter(q => GOALS.indexOf(q) < cur).length; return `<div class="qch${c === cc ? ' on' : ''}${done === all.length ? ' done' : ''}"><b>${c + 1}장</b><small>${n.split(' (')[0]}</small><i><u style="width:${done / all.length * 100}%"></u></i><em>${done}/${all.length}</em></div>`; }).join('');
-  if (!g) return `<h2>성장 퀘스트<small>모든 퀘스트를 끝냈어요</small></h2><div class="qchs">${chips}</div>`;
-  const list = GOALS.map((q, i) => ({ q, i })).filter(o => o.q.c === cc).sort((a, b) => (a.i < cur ? 1 : 0) - (b.i < cur ? 1 : 0) || a.i - b.i).map(({ q, i }) => { const done = i < cur, now = i === cur, v = now ? Math.min(q.n, q.p()) : 0;
-    return `<div class="row qrow${done ? ' done' : now ? ' now' : ''}"><span class="num${done ? ' done' : ''}">${done ? '✓' : i + 1}</span><div class="info"><b>${q.t}</b>${now ? `<div class="bar"><i style="width:${v / q.n * 100}%;background:var(--amber)"></i></div>` : ''}<small>${now && q.n > 1 ? `${v}/${q.n} · ` : ''}보상 ${questRw(q)}</small></div>${now ? `<button class="btn small primary" data-act="qgo" ${B ? 'disabled' : ''}>바로 가기</button>` : ''}</div>`; }).join('');
-  return `<h2>성장 퀘스트<small>레벨 30과 2차 전직까지 차근차근 안내해요 · 조건을 채우면 보상이 바로 들어와요 · ${cur}/${GOALS.length} 완료</small></h2><div class="card"><div class="row"><div class="info"><b>퀘스트 자동 진행</b><small>하나를 끝내면 다음 퀘스트 장소로 알아서 이동해요 · 사냥 퀘스트는 도착해서 자동 사냥까지 해요 · 땅을 누르거나 조이스틱을 움직이면 멈춰요</small></div><button class="btn small ${S.qauto === false ? '' : 'primary'}" data-act="qauto">${S.qauto === false ? '꺼짐' : '켜짐'}</button></div></div><div class="qchs">${chips}</div><div class="card">${list}</div>`;
+  if (!g) return `<h2>메인 퀘스트<small>모든 이야기를 끝냈어요</small></h2><div class="qchs">${chips}</div>`;
+  const v = Math.min(g.n, g.p());
+  const nowCard = `<div class="ccard can"><div class="qtag">${g.c + 1}장 ${QCH[g.c]}</div>${qTalkHtml(g, st === 2 ? g.z : g.a)}<div class="row" style="padding:0"><span class="num${st === 2 ? ' done' : ''}">${st === 2 ? '✓' : '!'}</span><div class="info"><b style="color:#ffd27a">${g.nm}</b><small style="color:var(--text)">${g.t}${g.n > 1 ? ` (${v}/${g.n})` : ''}</small><div class="bar"><i style="width:${v / g.n * 100}%;background:var(--amber)"></i></div><small>보상 ${questRw(g)}</small></div></div>
+    <div class="cbtns"><button class="btn small primary" data-act="qgo" ${B ? 'disabled' : ''}>${st === 0 ? '대화하기' : st === 2 ? '보상 받기' : '바로 가기'}</button></div></div>`;
+  const list = GOALS.map((q, i) => ({ q, i })).filter(o => o.q.c === cc && o.i !== cur).sort((a, b) => (a.i < cur ? 1 : 0) - (b.i < cur ? 1 : 0) || a.i - b.i).map(({ q, i }) => { const done = i < cur;
+    return `<div class="row qrow${done ? ' done' : ''}"><span class="num${done ? ' done' : ''}">${done ? '✓' : i + 1}</span><div class="info"><b>${done ? q.nm : '???'}</b><small>${done ? q.t : `${QNPC[q.who][0]}의 다음 이야기`}</small></div></div>`; }).join('');
+  return `<h2>메인 퀘스트<small>정착지 사람들의 이야기를 따라 레벨 30과 2차 전직까지 가요 · ${cur}/${GOALS.length} 완료</small></h2><div class="qchs">${chips}</div>${nowCard}<div class="card"><div class="row"><div class="info"><b>퀘스트 자동 진행</b><small>수락하면 퀘스트 장소로 알아서 이동해요 · 사냥 퀘스트는 도착해서 자동 사냥까지 해요 · 땅을 누르거나 조이스틱을 움직이면 멈춰요</small></div><button class="btn small ${S.qauto === false ? '' : 'primary'}" data-act="qauto">${S.qauto === false ? '꺼짐' : '켜짐'}</button></div></div>${list ? `<div class="card">${list}</div>` : ''}`;
 }
-$('goal').onclick = () => { const g = GOALS[S.goal || 0]; if (g && g.go && !B) { sfx('tap'); const hunt = /goGround/.test(String(g.go)); g.go(); if (W && S.qauto !== false) { W.qHunt = hunt; W.qHunting = hunt; } } };
+$('goal').onclick = () => { const g = GOALS[S.goal || 0]; if (!g || B) return; sfx('tap'); const st = S.qst || 0; if (st === 0) { if (!worldOn) showWorld(); questTalk(); } else if (st === 2) { if (!worldOn) showWorld(); questFinish(); } else questGo(); };
 $('menuClose').onclick = () => { sfx('tap'); showWorld(); };
 $('tmT').onclick = () => { sfx('tap'); $('tmenu').classList.toggle('open'); };
 $('stripT').onclick = () => { sfx('tap'); S.hudStrip = !S.hudStrip; $('hudL').classList.toggle('showStrip', !!S.hudStrip); };
@@ -4216,6 +4294,9 @@ document.body.addEventListener('click', e => {
   else if (act === 'cgo') { if (B) return; const zz = b.dataset.z, T = TOWNS[zz], sp = TD[zz].spots.find(q => q[0] === 'shop'); if (!T || !sp) return; sfx('tap'); walkTo(T.x + sp[2], T.y + sp[3] + 28, `${ZONES[zz].n} 공방`); W.dest.open = 'shop'; showWorld(); return; }
   else if (act === 'qauto') { S.qauto = S.qauto === false; sfx('tap'); }
   else if (act === 'qgo') { $('goal').onclick(); return; }
+  else if (act === 'qaccept') { S.qst = 1; closeModal(); save(); renderHeader(); if (S.qauto !== false) questGo(); else toast('퀘스트를 받았어요 · 왼쪽 위 퀘스트를 누르면 이동해요'); return; }
+  else if (act === 'qlater') { if (W) W.qLater = S.goal || 0; closeModal(); return; }
+  else if (act === 'qnext') { closeModal(); if (W) W.qPend = performance.now() + 500; return; }
   else if (act === 'offGet') { closeModal(); setTimeout(attPopup, 250); return; }
   else if (act === 'attGet') { const r = attClaim(); if (!r) return; sfx('win'); flash(0.35, '#ffd27a'); toast(`출석 보상 · ${rwText(r)}`, 'good'); renderHeader(); if (b.dataset.pop) { closeModal(); return; } }
   else if (act === 'dmGet') { const m = DM.find(q => q[0] === b.dataset.k), D = dmNow(); if (!m || D.got[m[0]] || dmProg(m) < m[2]) return; D.got[m[0]] = 1; S.stats.dms = (S.stats.dms || 0) + 1; grant(m[3]); sfx('coin'); toast(`임무 완료 · ${rwText(m[3])}`, 'good'); }
@@ -4354,7 +4435,7 @@ function frame(now) {
   if (W && worldLive()) { if (bcv.width !== Math.round(bcv.clientWidth * dpr)) resizeBattle(); updWorld(dt); renderWorld(dt); }
   uiAcc += dt;
   if (B && B.over && $('modal').hidden) { B.idleOver = (B.idleOver || 0) + dt; if (B.idleOver > 2.5) closeBattle(); }   // a finished fight whose result box is gone never leaves the game stuck
-  if (W && W.qPend && now > W.qPend && !B && worldOn && $('modal').hidden) questAuto();
+  questTick(now);
   if (uiAcc > 0.5) { uiAcc = 0; const t0 = performance.now(); renderHeader(); { const fb = $('fightBar'); if (fb) { if (B && !B.over) $('fightTxt').textContent = `전투 중 · 적 ${alive(1).length}마리 남음`; else { fb.querySelector('span').textContent = '전투가 끝났어요'; } } } if (W && worldLive() && !B) { if (W.crew.length !== party().filter(u => !u.ko).length) syncCrew(); updField(); } PERF.ui += performance.now() - t0; PERF.uiN++; }
   saveAcc += dt; if (saveAcc > 5) { saveAcc = 0; const t0 = performance.now(); save(); PERF.save += performance.now() - t0; PERF.saveN++; }
 }
@@ -4474,7 +4555,7 @@ requestAnimationFrame(frame);
 <button id="upd" hidden>새 패치가 있어요 · 눌러서 적용</button>
 <script>
 (function () {
-  var VER = "20261129-234151";
+  var VER = "20261129-235355";
   if (!/^https?:$/.test(location.protocol)) return;
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   var btn = document.getElementById('upd');
