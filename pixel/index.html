@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}
 #upd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:999;padding:11px 18px;border-radius:14px;border:2px solid #f3c79a;background:#d4763c;color:#1c120a;font:700 14px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.5)}</style>
-<script>window.__VER="20261129-233808"</script>
+<script>window.__VER="20261129-234151"</script>
 </head>
 <body>
 <title>공룡 상단 픽셀</title>
@@ -2950,7 +2950,7 @@ function updWorld(dt) {
           else if (p.loot && !(W.looted[p.loot] > W.t) && d2(L.x, L.y, p.x, p.y) < 22 * 22) openCrate(p);
         }
         L.x = clamp(L.x, 10, WW - 10); L.y = clamp(L.y, 10, WH - 10);
-      } else if (W.target) { engage(W.target); return; } else { L.tx = null; if (W.dest) { const o = W.dest.open; if (!o) toast(`${W.dest.label}에 도착했어요`, 'good'); W.dest = null; W.trip = null; if (o && inTown()) { S.zone = inTown(); openTown(o); } } }
+      } else if (W.target) { engage(W.target); return; } else { L.tx = null; if (W.dest) { const o = W.dest.open; if (!o) toast(`${W.dest.label}에 도착했어요`, 'good'); if (W.qHunt) { W.qHunt = false; if (!inTown()) { S.auto.hunt = true; autoAnchor(); updAuto(); } } W.dest = null; W.trip = null; if (o && inTown()) { S.zone = inTown(); openTown(o); } } }
     }
     let px = L.x, py = L.y;
     W.fetchT = (W.fetchT || 0) - dt;   // porters trot off to nearby crates and bring the contents back
@@ -3291,8 +3291,15 @@ function updGoal() {
   if (S.cls && S.goalV !== 2) questMigrate();
   const el = $('goal'), g = GOALS[S.goal || 0]; if (!g || !S.cls) { el.hidden = true; return; }
   const v = Math.min(g.n, g.p());
-  if (v >= g.n) { S.goal = (S.goal || 0) + 1; questGrant(g); sfx('loot'); toast(`퀘스트 완료: ${g.t} · 보상 ${questRw(g)}`, 'good'); const nx = GOALS[S.goal]; if (nx && nx.c !== g.c) setTimeout(() => { toast(`${g.c + 1}장 '${QCH[g.c].split(' (')[0]}' 완료! 다음 장: ${QCH[nx.c]}`, 'good'); sfx('win'); flash(0.4, '#ffd27a'); }, 1400); else if (!nx) setTimeout(() => { toast('성장 퀘스트를 모두 끝냈어요! 이제 더 깊은 땅과 영웅 장비에 도전해 보세요', 'good'); sfx('win'); flash(0.5, '#ffd27a'); }, 1400); renderHeader(); updGoal(); return; }
+  if (v >= g.n) { S.goal = (S.goal || 0) + 1; questGrant(g); sfx('loot'); toast(`퀘스트 완료: ${g.t} · 보상 ${questRw(g)}`, 'good'); if (W) W.qPend = performance.now() + 1800; const nx = GOALS[S.goal]; if (nx && nx.c !== g.c) setTimeout(() => { toast(`${g.c + 1}장 '${QCH[g.c].split(' (')[0]}' 완료! 다음 장: ${QCH[nx.c]}`, 'good'); sfx('win'); flash(0.4, '#ffd27a'); }, 1400); else if (!nx) setTimeout(() => { toast('성장 퀘스트를 모두 끝냈어요! 이제 더 깊은 땅과 영웅 장비에 도전해 보세요', 'good'); sfx('win'); flash(0.5, '#ffd27a'); }, 1400); renderHeader(); updGoal(); return; }
   el.hidden = false; el.title = g.t; el.innerHTML = `${g.t}${g.n > 1 ? ` (${v}/${g.n})` : ''}<span><u style="width:${v / g.n * 100}%"></u></span>`;
+}
+function questAuto() {   // quests chain on their own: the moment one is done the caravan sets off for the next, and hunts by itself when the next one is a hunt
+  W.qPend = 0; const g = GOALS[S.goal || 0]; if (!g || !g.go || S.qauto === false || B) return;
+  const hunt = /goGround/.test(String(g.go));
+  if (!hunt && W.qHunting && S.auto.hunt) { S.auto.hunt = false; updAuto(); }
+  g.go(); W.qHunt = hunt; W.qHunting = hunt;
+  toast(`다음 퀘스트: ${g.t}${hunt ? ' · 사냥터로 가서 자동으로 사냥해요' : ''}`);
 }
 function questHtml() {
   const cur = S.goal || 0, g = GOALS[cur], cc = g ? g.c : QCH.length;
@@ -3300,9 +3307,9 @@ function questHtml() {
   if (!g) return `<h2>성장 퀘스트<small>모든 퀘스트를 끝냈어요</small></h2><div class="qchs">${chips}</div>`;
   const list = GOALS.map((q, i) => ({ q, i })).filter(o => o.q.c === cc).sort((a, b) => (a.i < cur ? 1 : 0) - (b.i < cur ? 1 : 0) || a.i - b.i).map(({ q, i }) => { const done = i < cur, now = i === cur, v = now ? Math.min(q.n, q.p()) : 0;
     return `<div class="row qrow${done ? ' done' : now ? ' now' : ''}"><span class="num${done ? ' done' : ''}">${done ? '✓' : i + 1}</span><div class="info"><b>${q.t}</b>${now ? `<div class="bar"><i style="width:${v / q.n * 100}%;background:var(--amber)"></i></div>` : ''}<small>${now && q.n > 1 ? `${v}/${q.n} · ` : ''}보상 ${questRw(q)}</small></div>${now ? `<button class="btn small primary" data-act="qgo" ${B ? 'disabled' : ''}>바로 가기</button>` : ''}</div>`; }).join('');
-  return `<h2>성장 퀘스트<small>레벨 30과 2차 전직까지 차근차근 안내해요 · 조건을 채우면 보상이 바로 들어와요 · ${cur}/${GOALS.length} 완료</small></h2><div class="qchs">${chips}</div><div class="card">${list}</div>`;
+  return `<h2>성장 퀘스트<small>레벨 30과 2차 전직까지 차근차근 안내해요 · 조건을 채우면 보상이 바로 들어와요 · ${cur}/${GOALS.length} 완료</small></h2><div class="card"><div class="row"><div class="info"><b>퀘스트 자동 진행</b><small>하나를 끝내면 다음 퀘스트 장소로 알아서 이동해요 · 사냥 퀘스트는 도착해서 자동 사냥까지 해요 · 땅을 누르거나 조이스틱을 움직이면 멈춰요</small></div><button class="btn small ${S.qauto === false ? '' : 'primary'}" data-act="qauto">${S.qauto === false ? '꺼짐' : '켜짐'}</button></div></div><div class="qchs">${chips}</div><div class="card">${list}</div>`;
 }
-$('goal').onclick = () => { const g = GOALS[S.goal || 0]; if (g && g.go && !B) { sfx('tap'); g.go(); } };
+$('goal').onclick = () => { const g = GOALS[S.goal || 0]; if (g && g.go && !B) { sfx('tap'); const hunt = /goGround/.test(String(g.go)); g.go(); if (W && S.qauto !== false) { W.qHunt = hunt; W.qHunting = hunt; } } };
 $('menuClose').onclick = () => { sfx('tap'); showWorld(); };
 $('tmT').onclick = () => { sfx('tap'); $('tmenu').classList.toggle('open'); };
 $('stripT').onclick = () => { sfx('tap'); S.hudStrip = !S.hudStrip; $('hudL').classList.toggle('showStrip', !!S.hudStrip); };
@@ -4207,7 +4214,8 @@ document.body.addEventListener('click', e => {
   else if (act === 'ctab') { craftTab = b.dataset.k; craftSel = null; sfx('tap'); }
   else if (act === 'cmat') { craftTab = 'mat'; craftSel = b.dataset.g; sfx('tap'); save(); renderAll(); const el = $('mat-' + craftSel); if (el) el.scrollIntoView({ block: 'center' }); return; }
   else if (act === 'cgo') { if (B) return; const zz = b.dataset.z, T = TOWNS[zz], sp = TD[zz].spots.find(q => q[0] === 'shop'); if (!T || !sp) return; sfx('tap'); walkTo(T.x + sp[2], T.y + sp[3] + 28, `${ZONES[zz].n} 공방`); W.dest.open = 'shop'; showWorld(); return; }
-  else if (act === 'qgo') { const g = GOALS[S.goal || 0]; if (g && g.go && !B) { sfx('tap'); g.go(); } return; }
+  else if (act === 'qauto') { S.qauto = S.qauto === false; sfx('tap'); }
+  else if (act === 'qgo') { $('goal').onclick(); return; }
   else if (act === 'offGet') { closeModal(); setTimeout(attPopup, 250); return; }
   else if (act === 'attGet') { const r = attClaim(); if (!r) return; sfx('win'); flash(0.35, '#ffd27a'); toast(`출석 보상 · ${rwText(r)}`, 'good'); renderHeader(); if (b.dataset.pop) { closeModal(); return; } }
   else if (act === 'dmGet') { const m = DM.find(q => q[0] === b.dataset.k), D = dmNow(); if (!m || D.got[m[0]] || dmProg(m) < m[2]) return; D.got[m[0]] = 1; S.stats.dms = (S.stats.dms || 0) + 1; grant(m[3]); sfx('coin'); toast(`임무 완료 · ${rwText(m[3])}`, 'good'); }
@@ -4346,6 +4354,7 @@ function frame(now) {
   if (W && worldLive()) { if (bcv.width !== Math.round(bcv.clientWidth * dpr)) resizeBattle(); updWorld(dt); renderWorld(dt); }
   uiAcc += dt;
   if (B && B.over && $('modal').hidden) { B.idleOver = (B.idleOver || 0) + dt; if (B.idleOver > 2.5) closeBattle(); }   // a finished fight whose result box is gone never leaves the game stuck
+  if (W && W.qPend && now > W.qPend && !B && worldOn && $('modal').hidden) questAuto();
   if (uiAcc > 0.5) { uiAcc = 0; const t0 = performance.now(); renderHeader(); { const fb = $('fightBar'); if (fb) { if (B && !B.over) $('fightTxt').textContent = `전투 중 · 적 ${alive(1).length}마리 남음`; else { fb.querySelector('span').textContent = '전투가 끝났어요'; } } } if (W && worldLive() && !B) { if (W.crew.length !== party().filter(u => !u.ko).length) syncCrew(); updField(); } PERF.ui += performance.now() - t0; PERF.uiN++; }
   saveAcc += dt; if (saveAcc > 5) { saveAcc = 0; const t0 = performance.now(); save(); PERF.save += performance.now() - t0; PERF.saveN++; }
 }
@@ -4465,7 +4474,7 @@ requestAnimationFrame(frame);
 <button id="upd" hidden>새 패치가 있어요 · 눌러서 적용</button>
 <script>
 (function () {
-  var VER = "20261129-233808";
+  var VER = "20261129-234151";
   if (!/^https?:$/.test(location.protocol)) return;
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   var btn = document.getElementById('upd');
