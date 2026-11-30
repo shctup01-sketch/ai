@@ -28,7 +28,7 @@ const JOB_SKILL = { woodcutter: 'body', forager: 'sense', scavenger: 'sense', fa
 const NODE = { tree: { r: 'wood', amt: 10, per: 6, carry: 4, n: '나무' }, bush: { r: 'food', amt: 6, per: 5, carry: 5, n: '열매 덤불' }, scrap: { r: 'scrap', amt: 18, per: 7, carry: 4, n: '고철 더미' }, ore: { r: 'iron', amt: 30, per: 9, carry: 3, n: '철광석 바위' } };
 const SURN = ['김', '이', '박', '최', '정', '강', '조', '윤', '장', '임', '한', '오'], NAME_M = ['민수', '준서', '도현', '성훈', '태윤', '지호', '영철', '상우', '현우', '동건'], NAME_F = ['하늘', '서연', '지민', '수아', '은지', '미영', '정자', '유나', '소희', '다은'];
 const TRAITS = ['부지런함', '느긋함', '용감함', '겁 많음', '다정함', '무뚝뚝함', '손재주', '튼튼함'];
-const WALK = 1.5, RUNTIME_KEYS = ['users', 'busy', 'nav', 'navK', 'doorT'];
+const WALK = 1.25, RUNTIME_KEYS = ['users', 'busy', 'nav', 'navK', 'doorT'];
 
 function rng(S) { S.seed = (S.seed * 1664525 + 1013904223) >>> 0; return S.seed / 4294967296; }
 const rr = (S, a, b) => a + rng(S) * (b - a), pk = (S, a) => a[Math.floor(rng(S) * a.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -136,6 +136,7 @@ function choose(S, p) {
   if (isEvening(S) && N.social < 70 && fire) return { k: 'chat', b: fire.id, t: rr(S, 25, 60), ph: 0 };
   if (N.hunger < 55 && eatAt && S.stock.meal > 0 && h > 11.5 && h < 13.5) return { k: 'eat', b: eatAt.id, ph: 0 };
   const sc = done(S, 'school')[0]; if (sc && p.studyDay !== dayOf(S) && h >= 9 + p.id % 6 && h < 17 && p.skill[JOB_SKILL[p.job] || 'body'] < 10) return { k: 'study', b: sc.id, ph: 0, t: 35 };
+  if (S.stock.food + S.stock.meal < S.people.length && p.job !== 'forager' && p.job !== 'farmer' && p.job !== 'cook' && p.job !== 'guard') { const f = work(S, p, 'forager'); if (f) { p.hungryWork = 1; return f; } }   // when the stores are nearly empty everyone who can goes out to pick food
   return work(S, p, p.job) || (p.job !== 'builder' && p.job !== 'cook' ? work(S, p, 'builder') : null) || work(S, p, 'hauler') || { k: 'idle', t: rr(S, 6, 14), x: (fire ? fire.x : 0) + rr(S, -5, 5), z: (fire ? fire.z : 0) + rr(S, -5, 5), ph: 0 }; }
 function work(S, p, job) {
   const store = nearest(done(S, 'storage'), p); if (!store) return null;
@@ -159,18 +160,18 @@ function act(S, p, dt) {
   const t = p.task, N = p.needs; p.moving = false; p.pose = 'idle';
   const B = t.b ? S.buildings.find(b => b.id === t.b) : null; if (t.b && !B) { dropTask(S, p); return; }
   if (t.k === 'fight') { const o = S.zombies.find(x => x.id === t.z && x.hp > 0); if (!o) { p.task = null; return; } const d = dist(o, p);
-    if (d > 1.3) { p.thought = '좀비에게 달려드는 중'; const g = p.id * 2.4; walkTo(p, o.x + Math.cos(g) * 0.95, o.z + Math.sin(g) * 0.95, WALK * 1.3 * dt); }   // each comes at it from their own side instead of piling onto one spot
+    if (d > 1.3) { p.thought = '좀비에게 달려드는 중'; const g = p.id * 2.4; walkTo(p, o.x + Math.cos(g) * 0.95, o.z + Math.sin(g) * 0.95, WALK * 2.2 * dt); }   // each comes at it from their own side instead of piling onto one spot
     else { p.thought = '좀비와 싸우는 중'; p.pose = 'fight'; p.a = Math.atan2(o.x - p.x, o.z - p.z); t.cd -= dt; if (t.cd <= 0) { t.cd = 1.15; const c = combatOf(p); o.hp -= (8 + c.lv * 2.5 + p.skill.body * 0.5) * rr(S, 0.8, 1.2) * (tech(S, 'weapons') ? 1.25 : 1); o.hit = S.t; o.tgt = p.id; gainXp(S, p, 4);
         if (o.hp <= 0) { killZ(S, p, o); p.task = null; } } } }
-  else if (t.k === 'flee') { const f = nearest(done(S, 'fire'), p) || { x: 0, z: 0 }; p.thought = '좀비를 피해 초소로 달아나는 중'; walkTo(p, f.x + 2.5, f.z + 3.5, WALK * 1.35 * dt); }
+  else if (t.k === 'flee') { const f = nearest(done(S, 'fire'), p) || { x: 0, z: 0 }; p.thought = '좀비를 피해 초소로 달아나는 중'; walkTo(p, f.x + 2.5, f.z + 3.5, WALK * 2.4 * dt); }
   else if (t.k === 'equip') { p.thought = `장비 창고에서 ${TOOLS[t.tool]}을(를) 가지러 가는 중`; const f = front(B); if (go(p, f.x, f.z, dt)) { p.tool = t.tool; p.task = null; } }
   else if (t.k === 'craft') { const st = S.buildings.find(b => b.id === t.from) || nearest(done(S, 'storage'), p), T = TOOLS[t.tool];
     if (t.ph === 0) { p.thought = `${T} 만들 재료를 가지러 가는 중`; if (!st) { dropTask(S, p); return; } const f = loc(st, 0, 2.15); if (go(p, f.x, f.z, dt)) { if (S.stock.wood < 1 || (S.stock.iron || 0) < 2) { dropTask(S, p); return; } S.stock.wood--; S.stock.iron -= 2; p.carry = { r: 'iron', n: 2 }; t.ph = 1; } }
     else if (t.ph === 1) { p.thought = '재료를 대장간으로 나르는 중'; const f = front(B); if (go(p, f.x, f.z, dt)) { p.carry = null; t.ph = 2; } }
-    else if (t.ph === 2) { p.thought = `${T}을(를) 벼리는 중`; p.pose = 'build'; p.a = Math.atan2(B.x - p.x, B.z - p.z); B.busy = S.t; t.w += dt * workRate(p); if (t.w >= 30) { B.user = 0; p.carry = { r: 'tool', n: 1 }; t.ph = 3; } }
+    else if (t.ph === 2) { p.thought = `${T}을(를) 벼리는 중`; p.pose = 'smith'; p.a = Math.atan2(B.x - p.x, B.z - p.z); B.busy = S.t; t.w += dt * workRate(p); if (t.w >= 30) { B.user = 0; p.carry = { r: 'tool', n: 1 }; t.ph = 3; } }
     else { const ar = nearest(done(S, 'armory'), p); p.thought = `다 만든 ${T}을(를) 장비 창고로 가져가는 중`; const f = ar ? front(ar) : null; if (!ar || go(p, f.x, f.z, dt)) { S.tools[t.tool]++; S.stats.tools = (S.stats.tools || 0) + 1; note(S, `${p.name}이(가) ${T}을(를) 한 자루 만들었다.`, 'good'); p.carry = null; p.task = null; } } }
   else if (t.k === 'research') { const T = TECH[S.tech.cur]; if (!T) { dropTask(S, p); return; } if (t.ph === 0) { p.thought = '연구소로 가는 중'; const f = front(B); if (go(p, f.x, f.z, dt)) t.ph = 1; }
-    else { p.thought = `${T.n}을(를) 연구하는 중`; p.pose = 'cook'; p.a = Math.atan2(B.x - p.x, B.z - p.z); S.tech.pts += dt * workRate(p); t.t -= dt; if (S.tech.pts >= T.cost) { S.tech.done[S.tech.cur] = 1; S.tech.cur = null; S.tech.pts = 0; note(S, `연구 완료: ${T.n} (${T.ds})`, 'good'); dropTask(S, p); } else if (t.t <= 0) dropTask(S, p); } }
+    else { p.thought = `${T.n}을(를) 연구하는 중`; p.pose = 'lab'; p.a = Math.atan2(B.x - p.x, B.z - p.z); S.tech.pts += dt * workRate(p); t.t -= dt; if (S.tech.pts >= T.cost) { S.tech.done[S.tech.cur] = 1; S.tech.cur = null; S.tech.pts = 0; note(S, `연구 완료: ${T.n} (${T.ds})`, 'good'); dropTask(S, p); } else if (t.t <= 0) dropTask(S, p); } }
   else if (t.k === 'study') { if (t.ph === 0) { p.thought = '학교로 가는 중'; const f = loc(B, ((p.id % 4) - 1.5) * 1.0, ((p.id >> 2) % 2) * 1.3 - 0.9); if (go(p, f.x, f.z, dt, B.id)) t.ph = 1; }
     else { p.thought = '학교에서 배우는 중'; t.t -= dt; if (t.t <= 0) { p.studyDay = dayOf(S); const k = JOB_SKILL[p.job] || 'body'; p.learn = (p.learn || 0) + 0.34; if (p.learn >= 1 && p.skill[k] < 10) { p.learn -= 1; p.skill[k]++; note(S, `${p.name}이(가) 학교에서 배워 ${{ body: '힘', hand: '손재주', sense: '눈썰미' }[k]}이(가) 올랐다 (${p.skill[k]}).`, 'good'); } p.task = null; } } }
   else if (t.k === 'watch') { if (t.ph === 0) { p.thought = '감시탑으로 가는 중'; const f = front(B); if (go(p, f.x, f.z, dt)) { t.ph = 1; p.x = B.x; p.z = B.z; p.y = 3.05; p.up = true; } }
@@ -190,7 +191,7 @@ function act(S, p, dt) {
     else { p.thought = `${BUILD[B.kind].n}을(를) 짓는 중`; p.pose = 'build'; p.a = Math.atan2(B.x - p.x, B.z - p.z); B.prog += dt * workRate(p); if (B.prog >= BUILD[B.kind].work) { B.done = true; B.workers = 0; delete B.coming; S.stats.built++; note(S, `${BUILD[B.kind].n}이(가) 완성됐다.`, 'build'); for (const q of S.people) if (q.task && q.task.k === 'build' && q.task.b === B.id) q.task = null; } } }
   else if (t.k === 'cook') { const st = S.buildings.find(b => b.id === t.from);
     if (t.ph === 0) { p.thought = '식재료를 가지러 가는 중'; if (!st) { dropTask(S, p); return; } if (go(p, loc(st, 0, 2.15).x, loc(st, 0, 2.15).z, dt)) { const n = Math.min(4, S.stock.food); if (n < 2) { dropTask(S, p); return; } S.stock.food -= n; p.carry = { r: 'food', n }; t.ph = 1; } }
-    else if (t.ph === 1) { p.thought = '식재료를 취사장으로 나르는 중'; if (go(p, loc(B, 1.45, 0.5).x, loc(B, 1.45, 0.5).z, dt)) { t.n = p.carry.n; p.carry = null; t.ph = 2; } }
+    else if (t.ph === 1) { p.thought = '식재료를 취사장으로 나르는 중'; if (go(p, loc(B, 0.98, 0).x, loc(B, 0.98, 0).z, dt, B.id)) { t.n = p.carry.n; p.carry = null; t.ph = 2; } }
     else { p.thought = '밥을 짓는 중'; p.pose = 'cook'; p.a = Math.atan2(B.x - p.x, B.z - p.z); t.w += dt * workRate(p); if (t.w >= 18) { const made = Math.round(t.n * 1.5); S.stock.meal += made; S.stats.meals += made; S.cooking = 0; p.task = null; } } }
   else if (t.k === 'farm') { const c = B.crop; if (t.ph === 0) { p.thought = '텃밭으로 가는 중'; if (go(p, B.x, B.z + footprint(B).d / 2 - 0.4, dt, B.id)) t.ph = 1; }
     else { p.pose = 'tend'; p.a = Math.atan2(B.x - p.x, B.z - p.z); t.w += dt * workRate(p); if (c.st === 'ripe') { p.thought = '다 익은 작물을 거두는 중'; if (t.w >= 20) { { const n = tech(S, 'compost') ? 18 : 12; p.carry = { r: 'food', n }; c.st = 'empty'; c.g = 0; B.user = 0; p.task = { k: 'gather', ph: 2, got: n }; } note(S, `${p.name}이(가) 텃밭에서 작물을 거뒀다.`, 'farm'); } }
@@ -225,14 +226,14 @@ function spawnZombie(S, x, z, raid) { const hp = Math.min(90, 40 + dayOf(S) * 2)
 function hurt(S, p, dmg) { p.health = clamp(p.health - dmg * (1 - Math.min(0.5, (combatOf(p).lv - 1) * 0.05)), 0, 100); p.hurtT = S.t; p.mood = clamp(p.mood - 1.5, 0, 100); if (p.task && p.task.k === 'sleep') dropTask(S, p); }
 function stepZombies(S, dt) { const Z = S.zombies || (S.zombies = []), day = dayOf(S), night = isNight(S), home = done(S, 'fire')[0] || { x: 0, z: 0 };
   S.zt = (S.zt || 0) - dt; if (S.zt <= 0) { S.zt = rr(S, 45, 95); const want = Math.min(10, 3 + Math.floor(day * 0.5)) + (night ? 2 : 0); if (Z.filter(o => o.hp > 0 && o.st === 'roam').length < want) { const a = rr(S, 0, 6.283), r = rr(S, 50, 60); spawnZombie(S, home.x + Math.cos(a) * r, home.z + Math.sin(a) * r, false); } }
-  if (day >= 1 && hourOf(S) >= 22.5 && S.raidDay !== day) { S.raidDay = day; const n = Math.min(7, 1 + Math.floor(day * 0.6)), a = rr(S, 0, 6.283); for (let i = 0; i < n; i++) { const b = a + rr(S, -0.2, 0.2), r = rr(S, 44, 54); spawnZombie(S, home.x + Math.cos(b) * r, home.z + Math.sin(b) * r, true); } note(S, `밤이 깊어지자 좀비 ${n}마리가 초소 쪽으로 다가온다.`, 'bad'); }
+  if (day >= 1 && hourOf(S) >= 22.5 && S.raidDay !== day) { S.raidDay = day; const n = Math.min(6, 1 + Math.floor(day * 0.5)), a = rr(S, 0, 6.283); for (let i = 0; i < n; i++) { const b = a + rr(S, -0.2, 0.2), r = rr(S, 44, 54); spawnZombie(S, home.x + Math.cos(b) * r, home.z + Math.sin(b) * r, true); } note(S, `밤이 깊어지자 좀비 ${n}마리가 초소 쪽으로 다가온다.`, 'bad'); }
   let close = false; const spikes = S.buildings.filter(b => b.done && b.kind === 'spike').map(b => rectOf(b, 0.95));
   for (const o of Z) { if (o.hp <= 0) { o.dead = (o.dead || 0) + dt; continue; }
     if (spikes.some(r => inRect(r, o.x, o.z))) { o.hp -= 7 * dt; if (S.t - (o.hit || 0) > 0.6) o.hit = S.t; if (o.hp <= 0) { killZ(S, null, o); continue; } } o.cd = Math.max(0, o.cd - dt); o.moving = false; o.pose = 'idle'; if (dist(o, home) < 15) close = true;
     let tg = o.tgt ? S.people.find(p => p.id === o.tgt) : null; if (tg && (hidden(tg) || dist(tg, o) > 24)) tg = null;
     o.lk = (o.lk || 0) - dt; if (!tg || o.lk <= 0) { o.lk = 1; let bd = tg ? dist(tg, o) - 1.5 : o.st === 'raid' ? 13 : 10; for (const p of S.people) { if (hidden(p)) continue; const d = dist(p, o); if (d < bd) { bd = d; tg = p; } } }
     o.tgt = tg ? tg.id : 0;
-    if (tg) { if (dist(tg, o) > 1.05) { walkTo(o, tg.x, tg.z, Z_CHASE * dt); o.chase = 1; } else { o.a = Math.atan2(tg.x - o.x, tg.z - o.z); o.pose = 'attack'; if (o.cd <= 0) { o.cd = 1.7; o.swing = S.t; hurt(S, tg, rr(S, 5, 9)); } } }
+    if (tg) { if (dist(tg, o) > 1.05) { walkTo(o, tg.x, tg.z, Z_CHASE * dt); o.chase = 1; } else { o.a = Math.atan2(tg.x - o.x, tg.z - o.z); o.pose = 'attack'; if (o.cd <= 0) { o.cd = 1.7; o.swing = S.t; hurt(S, tg, rr(S, 4, 7.5)); } } }
     else { o.chase = 0; o.wt -= dt; if (o.wt <= 0 || o.wx === undefined) { o.wt = rr(S, 14, 32); const a = rr(S, 0, 6.283), r = o.st === 'raid' ? (o.arr ? rr(S, 4, 11) : 3) : night ? rr(S, 14, 46) : rr(S, 20, 56); o.wx = home.x + Math.cos(a) * r; o.wz = home.z + Math.sin(a) * r; }
       if (walkTo(o, o.wx, o.wz, Z_ROAM * (o.st === 'raid' && !o.arr ? 1.7 : 1) * dt)) { if (o.st === 'raid') { if (!o.arr) o.wt = 0; o.arr = 1; } } } }
   if (close && S.t - (S.alarm || -999) > 90) { S.alarm = S.t; note(S, '좀비가 초소 가까이 들어왔다!', 'bad'); } if (close) S.alarmT = S.t;
@@ -246,7 +247,7 @@ function threat(S, p) { const Z = S.zombies; if (!Z || !Z.length || p.away || p.
   const home = nearest(done(S, 'fire'), p), nearHome = home && dist(home, p) < 11, timid = p.trait === '겁 많음' && p.job !== 'guard';
   const fight = p.health < 28 ? bd < 1.5 : timid ? bd < 1.8 || (nearHome && bd < 4) : brave || nearHome || bd < 2.4, want = fight ? 'fight' : 'flee';
   if (k === want) { if (fight) t.z = z.id; return; } if (k === 'flee' && !fight) return;
-  dropTask(S, p); p.carry = null; p.task = fight ? { k: 'fight', z: z.id, cd: 0.5 } : { k: 'flee' }; }
+  dropTask(S, p); p.carry = null; p.busyT = 0; p.task = fight ? { k: 'fight', z: z.id, cd: 0.5 } : { k: 'flee' }; }
 // two people near each other warm to one another a little; this is what later grows into friendship and more
 function meet(S, p, range, gain) { for (const q of S.people) { if (q === p || dist(p, q) > range) continue; p.rel[q.id] = clamp((p.rel[q.id] || 0) + gain * (p.trait === '다정함' ? 1.4 : p.trait === '무뚝뚝함' ? 0.7 : 1), -100, 100); } }
 
@@ -257,7 +258,9 @@ function step(S, dt) {
     N.hunger = clamp(N.hunger - dt * 100 / (0.62 * DAY) * (asleep ? 0.45 : 1), 0, 100); if (!asleep) N.energy = clamp(N.energy - dt * 100 / (0.9 * DAY), 0, 100); N.social = clamp(N.social - dt * 100 / (1.3 * DAY), 0, 100);
     if (N.hunger <= 0) { p.health = clamp(p.health - dt * 100 / (1.5 * DAY), 0, 100); if (!p.starveNote) { p.starveNote = 1; note(S, `${p.name}이(가) 굶주리고 있다.`, 'bad'); } } else { p.starveNote = 0; if (p.health < 100 && N.hunger > 50) p.health = clamp(p.health + dt * 100 / (3 * DAY) * (asleep ? (p.task.clinic ? 7 : 3) * (tech(S, 'medicine') ? 1.5 : 1) : 1), 0, 100); }
     const target = clamp(20 + N.hunger * 0.3 + N.energy * 0.2 + N.social * 0.2 + (p.bed ? 8 : 0) + (p.health - 100) * 0.3, 0, 100); p.mood += (target - p.mood) * Math.min(1, dt / 60);
-    threat(S, p); if (!p.task) p.task = choose(S, p); if (p.task) act(S, p, dt);
+    threat(S, p); const had = !!p.carry;
+    if (p.busyT > 0) { p.busyT -= dt; p.moving = false; p.pose = p.busyPose; }   // a moment to bend and pick the load up or set it down
+    else { if (!p.task) p.task = choose(S, p); if (p.task) act(S, p, dt); if (!!p.carry !== had && !p.away && !p.up) { p.busyT = 1.1; p.busyPose = p.carry ? 'take' : 'put'; } }
     if (p.task && p.task.k !== 'sleep' && p.task.k !== 'eat' && p.task.k !== 'scout' && p.task.k !== 'follow' && p.task.k !== 'fight' && p.task.k !== 'flee' && N.hunger < 18 && (S.stock.meal > 0 || S.stock.food > 0) && !p.carry) dropTask(S, p);   // hunger interrupts work
     if (p.task && p.task.k !== 'sleep' && p.task.k !== 'eat' && p.task.k !== 'scout' && p.task.k !== 'follow' && p.task.k !== 'fight' && p.task.k !== 'flee' && N.energy < 6 && !p.carry) dropTask(S, p); }
   for (const b of S.buildings) if (b.crop && b.crop.st === 'grow') { const winter = seasonOf(S) === 3; if (!winter) b.crop.g += dt * (b.crop.care > 0 ? 1 : 0.4); b.crop.care = Math.max(0, (b.crop.care || 0) - dt / (0.45 * DAY)); if (b.crop.g >= 1.2 * DAY) b.crop.st = 'ripe'; }
