@@ -18,7 +18,7 @@ const JOB_SKILL = { woodcutter: 'body', forager: 'sense', scavenger: 'sense', fa
 const NODE = { tree: { r: 'wood', amt: 10, per: 6, carry: 4, n: '나무' }, bush: { r: 'food', amt: 6, per: 5, carry: 5, n: '열매 덤불' }, scrap: { r: 'scrap', amt: 18, per: 7, carry: 4, n: '고철 더미' } };
 const SURN = ['김', '이', '박', '최', '정', '강', '조', '윤', '장', '임', '한', '오'], NAME_M = ['민수', '준서', '도현', '성훈', '태윤', '지호', '영철', '상우', '현우', '동건'], NAME_F = ['하늘', '서연', '지민', '수아', '은지', '미영', '정자', '유나', '소희', '다은'];
 const TRAITS = ['부지런함', '느긋함', '용감함', '겁 많음', '다정함', '무뚝뚝함', '손재주', '튼튼함'];
-const WALK = 1.5, RUNTIME_KEYS = ['users'];
+const WALK = 1.5, RUNTIME_KEYS = ['users', 'busy'];
 
 function rng(S) { S.seed = (S.seed * 1664525 + 1013904223) >>> 0; return S.seed / 4294967296; }
 const rr = (S, a, b) => a + rng(S) * (b - a), pk = (S, a) => a[Math.floor(rng(S) * a.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -98,8 +98,8 @@ function act(S, p, dt) {
   const B = t.b ? S.buildings.find(b => b.id === t.b) : null; if (t.b && !B) { dropTask(S, p); return; }
   if (t.k === 'idle') { p.thought = '잠깐 쉬는 중'; if (go(p, t.x, t.z, dt)) { t.t -= dt; if (t.t <= 0) p.task = null; } }
   else if (t.k === 'gather') { const n = t.ph === 2 ? null : S.nodes.find(x => x.id === t.node), D = n && NODE[n.kind]; if (t.ph !== 2 && !n) { p.task = null; return; }
-    if (t.ph === 0) { p.thought = `${D.n}${n.kind === 'scrap' ? '로' : n.kind === 'tree' ? '를 베러' : '을 따러'} 가는 중`; if (go(p, n.x + 0.9, n.z, dt)) t.ph = 1; }
-    else if (t.ph === 1) { p.thought = { tree: '나무를 베는 중', bush: '열매를 따는 중', scrap: '쓸 만한 고철을 고르는 중' }[n.kind]; p.pose = n.kind === 'tree' ? 'chop' : 'pick'; p.a = Math.atan2(n.x - p.x, n.z - p.z); t.w += dt * workRate(p); if (t.w >= D.per) { t.w = 0; if (n.amt > 0) { n.amt--; t.got++; } if (t.got >= D.carry || n.amt <= 0) { n.users = Math.max(0, (n.users || 0) - 1); t.node2 = t.node; t.node = null; if (n.amt <= 0) { n.grow = 0; } p.carry = t.got ? { r: D.r, n: t.got } : null; t.ph = 2; } } }
+    if (t.ph === 0) { p.thought = `${D.n}${n.kind === 'scrap' ? '로' : n.kind === 'tree' ? '를 베러' : '을 따러'} 가는 중`; const off = { tree: 0.8, bush: 0.72, scrap: 1.55 }[n.kind]; if (go(p, n.x + off, n.z + off, dt)) t.ph = 1; }   // on the side the camera looks from, so the work can be seen
+    else if (t.ph === 1) { p.thought = { tree: '나무를 베는 중', bush: '열매를 따는 중', scrap: '쓸 만한 고철을 고르는 중' }[n.kind]; p.pose = n.kind === 'tree' ? 'chop' : n.kind === 'bush' ? 'reach' : 'rummage'; n.busy = S.t; p.a = Math.atan2(n.x - p.x, n.z - p.z); t.w += dt * workRate(p); if (t.w >= D.per) { t.w = 0; if (n.amt > 0) { n.amt--; t.got++; } if (t.got >= D.carry || n.amt <= 0) { n.users = Math.max(0, (n.users || 0) - 1); t.node2 = t.node; t.node = null; if (n.amt <= 0) { n.grow = 0; } p.carry = t.got ? { r: D.r, n: t.got } : null; t.ph = 2; } } }
     else { const st = nearest(done(S, 'storage'), p); if (!st || !p.carry) { p.task = null; return; } p.thought = `${RES[p.carry.r]}을(를) 창고로 나르는 중`; if (go(p, st.x, st.z + 2.1, dt)) { S.stock[p.carry.r] = (S.stock[p.carry.r] || 0) + p.carry.n; S.stats.gathered[p.carry.r] = (S.stats.gathered[p.carry.r] || 0) + p.carry.n; p.carry = null; p.task = null; } } }
   else if (t.k === 'haul') { const st = S.buildings.find(b => b.id === t.from) || nearest(done(S, 'storage'), p); if (!st) { dropTask(S, p); return; }
     if (t.ph === 0) { p.thought = `${BUILD[B.kind].n}에 쓸 ${RES[t.r]}을(를) 가지러 가는 중`; if (go(p, st.x, st.z + 2.1, dt)) { const n = Math.min(t.n, S.stock[t.r] || 0); if (n <= 0) { dropTask(S, p); return; } S.stock[t.r] -= n; B.coming[t.r] = Math.max(0, (B.coming[t.r] || 0) - (t.n - n)); t.n = n; p.carry = { r: t.r, n }; t.ph = 1; } }
@@ -111,7 +111,7 @@ function act(S, p, dt) {
     else if (t.ph === 1) { p.thought = '식재료를 취사장으로 나르는 중'; if (go(p, B.x + 1.3, B.z + 0.4, dt)) { t.n = p.carry.n; p.carry = null; t.ph = 2; } }
     else { p.thought = '밥을 짓는 중'; p.pose = 'cook'; p.a = Math.atan2(B.x - p.x, B.z - p.z); t.w += dt * workRate(p); if (t.w >= 18) { const made = Math.round(t.n * 1.5); S.stock.meal += made; S.stats.meals += made; S.cooking = 0; p.task = null; } } }
   else if (t.k === 'farm') { const c = B.crop; if (t.ph === 0) { p.thought = '텃밭으로 가는 중'; if (go(p, B.x + rr(S, -1, 1) * 0, B.z + footprint(B).d / 2 - 0.4, dt)) t.ph = 1; }
-    else { p.pose = 'pick'; t.w += dt * workRate(p); if (c.st === 'ripe') { p.thought = '다 익은 작물을 거두는 중'; if (t.w >= 20) { p.carry = { r: 'food', n: 12 }; c.st = 'empty'; c.g = 0; B.user = 0; p.task = { k: 'gather', ph: 2, got: 12 }; note(S, `${p.name}이(가) 텃밭에서 작물을 거뒀다.`, 'farm'); } }
+    else { p.pose = 'tend'; p.a = Math.atan2(B.x - p.x, B.z - p.z); t.w += dt * workRate(p); if (c.st === 'ripe') { p.thought = '다 익은 작물을 거두는 중'; if (t.w >= 20) { p.carry = { r: 'food', n: 12 }; c.st = 'empty'; c.g = 0; B.user = 0; p.task = { k: 'gather', ph: 2, got: 12 }; note(S, `${p.name}이(가) 텃밭에서 작물을 거뒀다.`, 'farm'); } }
       else if (c.st === 'empty') { p.thought = '씨를 뿌리는 중'; if (t.w >= 14) { c.st = 'grow'; c.g = 0; c.care = 1; B.user = 0; p.task = null; } }
       else { p.thought = '밭을 돌보는 중'; if (t.w >= 10) { c.care = 1; B.user = 0; p.task = null; } } } }
   else if (t.k === 'scout') {
