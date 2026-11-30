@@ -5,7 +5,7 @@ name: Deploy game
 on:
   push:
     branches: [main, ccr-7c6b1095-v7y1gf]
-    paths: ['pixel/**', 'dino/models/**', '.github/workflows/deploy-game.yml']
+    paths: ['pixel/**', 'dino/models/**', 'zombie/**', '.github/workflows/deploy-game.yml']
   workflow_dispatch:
 
 permissions:
@@ -29,6 +29,7 @@ jobs:
           cp pixel/index.html pixel/version.json pixel/sw.js pixel/manifest.webmanifest pixel/privacy.html pixel/terms.html pixel/*.png site/
           cp dino/models/*.b64.txt dino/models/props.json dino/models/LICENSE-*.txt site/models/
           cp -r pixel/art site/art
+          cp -r zombie site/zombie
           touch site/.nojekyll
       - name: Publish to gh-pages
         run: |

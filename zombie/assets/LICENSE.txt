@@ -1,0 +1,3 @@
+Character models (zv_male*.glb, zv_female.glb, zv_hair_*.glb): Quaternius "Universal Base Characters" (standard version), CC0 1.0. https://quaternius.com
+Animations (zv_anims.glb): Quaternius "Universal Animation Library" (standard version), CC0 1.0.
+Textures were resized, one model was simplified, and unused animations were removed for this prototype.
