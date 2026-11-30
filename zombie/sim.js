@@ -1,0 +1,149 @@
+/* 초소 시뮬레이션의 규칙. 화면과 무관해서 브라우저와 Node 양쪽에서 돈다.
+   The rules of the outpost: people with needs who decide for themselves what to do next, resources that someone has to
+   fetch and carry, buildings the player places. Nothing here draws anything. */
+(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.SIM = factory(); })(typeof self !== 'undefined' ? self : this, function () {
+'use strict';
+const DAY = 480, HOUR = DAY / 24;                       // one day is eight minutes at normal speed
+const DAYS_PER_YEAR = 4;                                // one day a season: a child is grown in about ten hours of play
+const SEASONS = ['봄', '여름', '가을', '겨울'];
+const RES = { wood: '나무', scrap: '고철', food: '식재료', meal: '식사' };
+const BUILD = {
+  fire:    { n: '모닥불 취사장', w: 3, d: 3, cost: { wood: 4 }, work: 12, ds: '밥을 짓고, 저녁에 모여 앉는 곳' },
+  storage: { n: '창고', w: 4, d: 3, cost: { wood: 10 }, work: 30, ds: '모은 자원을 쌓아 두는 곳' },
+  shelter: { n: '숙소', w: 5, d: 2.6, cost: { wood: 16, scrap: 8 }, work: 70, beds: 4, ds: '잠자리 네 개 · 맨바닥보다 훨씬 잘 쉰다' },
+  farm:    { n: '텃밭', w: 5, d: 4, cost: { wood: 6 }, work: 24, ds: '농부가 씨를 뿌려 식재료를 거둔다 · 겨울에는 쉰다' },
+};
+const JOBS = { woodcutter: '나무꾼', forager: '채집꾼', scavenger: '고철 수집꾼', farmer: '농부', builder: '건설꾼', cook: '요리사', hauler: '짐꾼' };
+const JOB_SKILL = { woodcutter: 'body', forager: 'sense', scavenger: 'sense', farmer: 'hand', builder: 'hand', cook: 'hand', hauler: 'body' };
+const NODE = { tree: { r: 'wood', amt: 10, per: 6, carry: 4, n: '나무' }, bush: { r: 'food', amt: 6, per: 5, carry: 5, n: '열매 덤불' }, scrap: { r: 'scrap', amt: 18, per: 7, carry: 4, n: '고철 더미' } };
+const SURN = ['김', '이', '박', '최', '정', '강', '조', '윤', '장', '임', '한', '오'], NAME_M = ['민수', '준서', '도현', '성훈', '태윤', '지호', '영철', '상우', '현우', '동건'], NAME_F = ['하늘', '서연', '지민', '수아', '은지', '미영', '정자', '유나', '소희', '다은'];
+const TRAITS = ['부지런함', '느긋함', '용감함', '겁 많음', '다정함', '무뚝뚝함', '손재주', '튼튼함'];
+const WALK = 1.5, RUNTIME_KEYS = ['users'];
+
+function rng(S) { S.seed = (S.seed * 1664525 + 1013904223) >>> 0; return S.seed / 4294967296; }
+const rr = (S, a, b) => a + rng(S) * (b - a), pk = (S, a) => a[Math.floor(rng(S) * a.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+function newPerson(S, o) { const sex = o.sex || (rng(S) < 0.5 ? 'm' : 'f');
+  return Object.assign({ id: S.nextId++, name: pk(S, SURN) + pk(S, sex === 'm' ? NAME_M : NAME_F), sex, age: o.age || Math.round(rr(S, 20, 42)), job: 'hauler', x: rr(S, -3, 3), z: rr(S, 2, 5), a: 0,
+    needs: { hunger: rr(S, 60, 90), energy: rr(S, 65, 95), social: rr(S, 50, 80) }, mood: 60, health: 100, carry: null, task: null, thought: '', trait: pk(S, TRAITS),
+    skill: { body: Math.round(rr(S, 2, 8)), hand: Math.round(rr(S, 2, 8)), sense: Math.round(rr(S, 2, 8)) }, rel: {}, bed: null, look: Math.floor(rng(S) * 1e6) }, o, { sex }); }
+
+function create(seed) {
+  const S = { v: 1, seed: (seed || 12345) >>> 0, t: 7 * HOUR, nextId: 1, people: [], buildings: [], nodes: [], stock: { wood: 12, scrap: 6, food: 10, meal: 6 }, log: [], speed: 1, stats: { gathered: {}, built: 0, meals: 0 } };
+  addBuilding(S, 'fire', 0, 0, 0, true); addBuilding(S, 'storage', 6, -3, 0, true); addBuilding(S, 'shelter', -6.5, -2.5, 0, true);
+  const jobs = ['woodcutter', 'forager', 'forager', 'scavenger', 'builder', 'cook'], sexes = ['m', 'f', 'm', 'f', 'm', 'f'];
+  jobs.forEach((j, i) => S.people.push(newPerson(S, { job: j, sex: sexes[i] })));
+  const used = new Set(); for (const p of S.people) { while (used.has(p.name)) p.name = pk(S, SURN) + pk(S, p.sex === 'm' ? NAME_M : NAME_F); used.add(p.name); }
+  // the land around: stands of trees, berry bushes nearer in, wrecks and scrap further out
+  for (let c = 0; c < 9; c++) { const a = rr(S, 0, 6.283), r = rr(S, 20, 42), cx = Math.cos(a) * r, cz = Math.sin(a) * r, k = Math.round(rr(S, 5, 10)); for (let i = 0; i < k; i++) addNode(S, 'tree', cx + rr(S, -6, 6), cz + rr(S, -6, 6)); }
+  for (let i = 0; i < 16; i++) { const a = rr(S, 0, 6.283), r = rr(S, 13, 34); addNode(S, 'bush', Math.cos(a) * r, Math.sin(a) * r); }
+  for (let i = 0; i < 7; i++) { const a = rr(S, 0, 6.283), r = rr(S, 24, 44); addNode(S, 'scrap', Math.cos(a) * r, Math.sin(a) * r); }
+  note(S, '컨테이너 두 개와 모닥불 하나. 여섯 명이 이곳을 초소로 삼았다.');
+  return S; }
+function addNode(S, kind, x, z) { if (Math.hypot(x, z) < 11) return null; const n = { id: S.nextId++, kind, x, z, amt: NODE[kind].amt, grow: 0 }; S.nodes.push(n); return n; }
+// picks the right particle for the word before it: 나무을(를) -> 나무를, 숙소이(가) -> 숙소가
+function josa(text) { return String(text).replace(/([가-힣])(\([^)]*\))?(을\(를\)|이\(가\)|은\(는\))/g, (m, ch, paren, j) => { const fin = (ch.charCodeAt(0) - 0xAC00) % 28 !== 0; return ch + (paren || '') + { '을(를)': fin ? '을' : '를', '이(가)': fin ? '이' : '가', '은(는)': fin ? '은' : '는' }[j]; }); }
+function note(S, text, kind) { text = josa(text); S.log.push({ t: S.t, text, kind: kind || '' }); if (S.log.length > 200) S.log.shift(); }
+
+/* ---- time ---- */
+const dayOf = S => Math.floor(S.t / DAY), hourOf = S => (S.t % DAY) / HOUR, seasonOf = S => dayOf(S) % DAYS_PER_YEAR, yearOf = S => Math.floor(dayOf(S) / DAYS_PER_YEAR) + 1;
+const isNight = S => { const h = hourOf(S); return h >= 21.5 || h < 5.5; }, isEvening = S => { const h = hourOf(S); return h >= 18 && h < 21.5; };
+const clock = S => { const h = hourOf(S); return `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor(h % 1 * 6) * 10).padStart(2, '0')}`; };
+
+/* ---- buildings ---- */
+function addBuilding(S, kind, x, z, rot, done) { const B = BUILD[kind]; if (!B) return null; const b = { id: S.nextId++, kind, x, z, rot: rot || 0, done: !!done, prog: done ? B.work : 0, got: {}, beds: B.beds ? Array(B.beds).fill(0) : null, crop: kind === 'farm' ? { st: 'empty', g: 0 } : null }; S.buildings.push(b); return b; }
+const footprint = (b) => { const B = BUILD[b.kind], q = Math.abs(Math.sin(b.rot)) > 0.7; return { w: q ? B.d : B.w, d: q ? B.w : B.d }; };
+function canPlace(S, kind, x, z, rot) { const B = BUILD[kind]; if (!B) return '없는 건물이에요'; if (Math.hypot(x, z) > 60) return '초소에서 너무 멀어요'; const f = footprint({ kind, rot: rot || 0 });
+  for (const b of S.buildings) { const g = footprint(b); if (Math.abs(b.x - x) < (f.w + g.w) / 2 + 0.6 && Math.abs(b.z - z) < (f.d + g.d) / 2 + 0.6) return '다른 건물과 겹쳐요'; }
+  for (const n of S.nodes) if (n.amt > 0 && Math.abs(n.x - x) < f.w / 2 + 0.8 && Math.abs(n.z - z) < f.d / 2 + 0.8) return `${NODE[n.kind].n}가 있는 자리예요`; return ''; }
+function place(S, kind, x, z, rot) { const why = canPlace(S, kind, x, z, rot); if (why) return { ok: false, why }; const b = addBuilding(S, kind, x, z, rot, false); note(S, `${BUILD[kind].n} 자리를 정했다.`, 'build'); return { ok: true, b }; }
+function demolish(S, id) { const i = S.buildings.findIndex(b => b.id === id); if (i < 0) return { ok: false, why: '없는 건물이에요' }; const b = S.buildings[i], B = BUILD[b.kind];
+  if (b.done && S.buildings.filter(x => x.kind === b.kind && x.done).length <= 1 && (b.kind === 'fire' || b.kind === 'storage')) return { ok: false, why: `하나뿐인 ${B.n}은(는) 철거할 수 없어요` };
+  const back = {}; for (const [r, n] of Object.entries(B.cost)) { const k = Math.floor((b.done ? n : (b.got[r] || 0)) * (b.done ? 0.5 : 1)); if (k) { S.stock[r] = (S.stock[r] || 0) + k; back[r] = k; } }
+  for (const p of S.people) { if (p.bed === b.id) p.bed = null; if (p.task && p.task.b === b.id) dropTask(S, p); }
+  S.buildings.splice(i, 1); note(S, `${B.n}을(를) 철거했다.`, 'build'); return { ok: true, back }; }
+const sites = S => S.buildings.filter(b => !b.done), done = (S, kind) => S.buildings.filter(b => b.done && b.kind === kind);
+const nearest = (list, p) => { let best = null, bd = 1e9; for (const o of list) { const d = dist(o, p); if (d < bd) { bd = d; best = o; } } return best; };
+function siteNeeds(b) { const B = BUILD[b.kind]; for (const [r, n] of Object.entries(B.cost)) if ((b.got[r] || 0) + (b.coming && b.coming[r] || 0) < n) return r; return null; }
+const siteReady = b => Object.entries(BUILD[b.kind].cost).every(([r, n]) => (b.got[r] || 0) >= n);
+
+/* ---- people: what to do next ---- */
+function setJob(S, id, job) { const p = S.people.find(x => x.id === id); if (!p || !JOBS[job]) return false; if (p.job !== job) { p.job = job; dropTask(S, p); note(S, `${p.name}에게 ${JOBS[job]} 일을 맡겼다.`); } return true; }
+function dropTask(S, p) { const t = p.task; if (!t) return; if (t.node) { const n = S.nodes.find(x => x.id === t.node); if (n) n.users = Math.max(0, (n.users || 0) - 1); } if (t.k === 'haul' && t.b && !p.carry) { const b = S.buildings.find(x => x.id === t.b); if (b && b.coming) b.coming[t.r] = Math.max(0, (b.coming[t.r] || 0) - t.n); }
+  if (t.k === 'farm') { const b = S.buildings.find(x => x.id === t.b); if (b) b.user = 0; } if (t.k === 'cook') S.cooking = 0; p.task = null; }
+function go(p, x, z, dt) { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), sp = WALK * (p.carry ? 0.85 : 1) * (p.needs.energy < 15 ? 0.7 : 1) * dt; if (d <= Math.max(0.35, sp)) { p.x = x; p.z = z; p.moving = false; return true; } p.x += dx / d * sp; p.z += dz / d * sp; p.a = Math.atan2(dx, dz); p.moving = true; return false; }
+const workRate = p => (0.7 + p.skill[JOB_SKILL[p.job] || 'body'] * 0.06) * (p.mood < 30 ? 0.75 : p.mood > 75 ? 1.1 : 1) * (p.needs.hunger < 20 ? 0.7 : 1);
+const spot = (b, i, r) => ({ x: b.x + Math.cos(i * 2.4) * r, z: b.z + Math.sin(i * 2.4) * r });
+
+function choose(S, p) {
+  const N = p.needs, fire = nearest(done(S, 'fire'), p), store = nearest(done(S, 'storage'), p);
+  if (N.hunger < 35 && fire && (S.stock.meal > 0 || S.stock.food > 0)) return { k: 'eat', b: fire.id, ph: 0 };
+  if (N.energy < 14 || (isNight(S) && N.energy < 92)) return { k: 'sleep', ph: 0 };
+  if (isEvening(S) && N.social < 70 && fire) return { k: 'chat', b: fire.id, t: rr(S, 25, 60), ph: 0 };
+  if (N.hunger < 55 && fire && S.stock.meal > 0 && hourOf(S) > 11.5 && hourOf(S) < 13.5) return { k: 'eat', b: fire.id, ph: 0 };
+  return work(S, p, p.job) || (p.job !== 'builder' && p.job !== 'cook' ? work(S, p, 'builder') : null) || work(S, p, 'hauler') || { k: 'idle', t: rr(S, 6, 14), x: (fire ? fire.x : 0) + rr(S, -5, 5), z: (fire ? fire.z : 0) + rr(S, -5, 5), ph: 0 }; }
+function work(S, p, job) {
+  const store = nearest(done(S, 'storage'), p); if (!store) return null;
+  if (job === 'woodcutter' || job === 'forager' || job === 'scavenger') { const kind = { woodcutter: 'tree', forager: 'bush', scavenger: 'scrap' }[job], n = nearest(S.nodes.filter(n => n.kind === kind && n.amt > 0 && (n.users || 0) < 1), p); if (!n) return null; n.users = (n.users || 0) + 1; return { k: 'gather', node: n.id, ph: 0, w: 0, got: 0 }; }
+  if (job === 'builder' || job === 'hauler') { for (const b of sites(S).sort((a, c) => a.id - c.id)) { const r = siteNeeds(b); if (r && S.stock[r] > 0) { const n = Math.min(4, S.stock[r], BUILD[b.kind].cost[r] - (b.got[r] || 0) - (b.coming && b.coming[r] || 0)); if (n > 0) { b.coming = b.coming || {}; b.coming[r] = (b.coming[r] || 0) + n; return { k: 'haul', b: b.id, r, n, ph: 0, from: store.id }; } } }
+    if (job === 'builder') for (const b of sites(S)) if (siteReady(b) && (b.workers || 0) < 2) return { k: 'build', b: b.id, ph: 0 }; return null; }
+  if (job === 'cook') { const fire = nearest(done(S, 'fire'), p); if (!fire || S.cooking || S.stock.food < 2 || S.stock.meal >= S.people.length * 3) return null; S.cooking = p.id; return { k: 'cook', b: fire.id, from: store.id, ph: 0, w: 0 }; }
+  if (job === 'farmer') { const winter = seasonOf(S) === 3; const f = S.buildings.find(b => b.done && b.kind === 'farm' && !b.user && (b.crop.st === 'ripe' || (b.crop.st === 'empty' && !winter) || (b.crop.st === 'grow' && b.crop.care < 1))); if (!f) return null; f.user = p.id; return { k: 'farm', b: f.id, ph: 0, w: 0 }; }
+  return null; }
+
+function act(S, p, dt) {
+  const t = p.task, N = p.needs; p.moving = false; p.pose = 'idle';
+  const B = t.b ? S.buildings.find(b => b.id === t.b) : null; if (t.b && !B) { dropTask(S, p); return; }
+  if (t.k === 'idle') { p.thought = '잠깐 쉬는 중'; if (go(p, t.x, t.z, dt)) { t.t -= dt; if (t.t <= 0) p.task = null; } }
+  else if (t.k === 'gather') { const n = t.ph === 2 ? null : S.nodes.find(x => x.id === t.node), D = n && NODE[n.kind]; if (t.ph !== 2 && !n) { p.task = null; return; }
+    if (t.ph === 0) { p.thought = `${D.n}${n.kind === 'scrap' ? '로' : n.kind === 'tree' ? '를 베러' : '을 따러'} 가는 중`; if (go(p, n.x + 0.9, n.z, dt)) t.ph = 1; }
+    else if (t.ph === 1) { p.thought = { tree: '나무를 베는 중', bush: '열매를 따는 중', scrap: '쓸 만한 고철을 고르는 중' }[n.kind]; p.pose = n.kind === 'tree' ? 'chop' : 'pick'; p.a = Math.atan2(n.x - p.x, n.z - p.z); t.w += dt * workRate(p); if (t.w >= D.per) { t.w = 0; if (n.amt > 0) { n.amt--; t.got++; } if (t.got >= D.carry || n.amt <= 0) { n.users = Math.max(0, (n.users || 0) - 1); t.node2 = t.node; t.node = null; if (n.amt <= 0) { n.grow = 0; } p.carry = t.got ? { r: D.r, n: t.got } : null; t.ph = 2; } } }
+    else { const st = nearest(done(S, 'storage'), p); if (!st || !p.carry) { p.task = null; return; } p.thought = `${RES[p.carry.r]}을(를) 창고로 나르는 중`; if (go(p, st.x, st.z + 2.1, dt)) { S.stock[p.carry.r] = (S.stock[p.carry.r] || 0) + p.carry.n; S.stats.gathered[p.carry.r] = (S.stats.gathered[p.carry.r] || 0) + p.carry.n; p.carry = null; p.task = null; } } }
+  else if (t.k === 'haul') { const st = S.buildings.find(b => b.id === t.from) || nearest(done(S, 'storage'), p); if (!st) { dropTask(S, p); return; }
+    if (t.ph === 0) { p.thought = `${BUILD[B.kind].n}에 쓸 ${RES[t.r]}을(를) 가지러 가는 중`; if (go(p, st.x, st.z + 2.1, dt)) { const n = Math.min(t.n, S.stock[t.r] || 0); if (n <= 0) { dropTask(S, p); return; } S.stock[t.r] -= n; B.coming[t.r] = Math.max(0, (B.coming[t.r] || 0) - (t.n - n)); t.n = n; p.carry = { r: t.r, n }; t.ph = 1; } }
+    else { p.thought = `${RES[t.r]}을(를) ${BUILD[B.kind].n} 터로 나르는 중`; if (go(p, B.x, B.z + footprint(B).d / 2 + 0.8, dt)) { B.got[t.r] = (B.got[t.r] || 0) + t.n; B.coming[t.r] = Math.max(0, (B.coming[t.r] || 0) - t.n); p.carry = null; p.task = null; } } }
+  else if (t.k === 'build') { if (B.done) { p.task = null; return; } if (t.ph === 0) { p.thought = `${BUILD[B.kind].n}을(를) 지으러 가는 중`; const s = spot(B, p.id, Math.max(footprint(B).w, footprint(B).d) / 2 + 0.7); if (go(p, s.x, s.z, dt)) { t.ph = 1; B.workers = (B.workers || 0) + 1; } }
+    else { p.thought = `${BUILD[B.kind].n}을(를) 짓는 중`; p.pose = 'build'; p.a = Math.atan2(B.x - p.x, B.z - p.z); B.prog += dt * workRate(p); if (B.prog >= BUILD[B.kind].work) { B.done = true; B.workers = 0; delete B.coming; S.stats.built++; note(S, `${BUILD[B.kind].n}이(가) 완성됐다.`, 'build'); for (const q of S.people) if (q.task && q.task.k === 'build' && q.task.b === B.id) q.task = null; } } }
+  else if (t.k === 'cook') { const st = S.buildings.find(b => b.id === t.from);
+    if (t.ph === 0) { p.thought = '식재료를 가지러 가는 중'; if (!st) { dropTask(S, p); return; } if (go(p, st.x, st.z + 2.1, dt)) { const n = Math.min(4, S.stock.food); if (n < 2) { dropTask(S, p); return; } S.stock.food -= n; p.carry = { r: 'food', n }; t.ph = 1; } }
+    else if (t.ph === 1) { p.thought = '식재료를 취사장으로 나르는 중'; if (go(p, B.x + 1.3, B.z + 0.4, dt)) { t.n = p.carry.n; p.carry = null; t.ph = 2; } }
+    else { p.thought = '밥을 짓는 중'; p.pose = 'cook'; p.a = Math.atan2(B.x - p.x, B.z - p.z); t.w += dt * workRate(p); if (t.w >= 18) { const made = Math.round(t.n * 1.5); S.stock.meal += made; S.stats.meals += made; S.cooking = 0; p.task = null; } } }
+  else if (t.k === 'farm') { const c = B.crop; if (t.ph === 0) { p.thought = '텃밭으로 가는 중'; if (go(p, B.x + rr(S, -1, 1) * 0, B.z + footprint(B).d / 2 - 0.4, dt)) t.ph = 1; }
+    else { p.pose = 'pick'; t.w += dt * workRate(p); if (c.st === 'ripe') { p.thought = '다 익은 작물을 거두는 중'; if (t.w >= 20) { p.carry = { r: 'food', n: 12 }; c.st = 'empty'; c.g = 0; B.user = 0; p.task = { k: 'gather', ph: 2, got: 12 }; note(S, `${p.name}이(가) 텃밭에서 작물을 거뒀다.`, 'farm'); } }
+      else if (c.st === 'empty') { p.thought = '씨를 뿌리는 중'; if (t.w >= 14) { c.st = 'grow'; c.g = 0; c.care = 1; B.user = 0; p.task = null; } }
+      else { p.thought = '밭을 돌보는 중'; if (t.w >= 10) { c.care = 1; B.user = 0; p.task = null; } } } }
+  else if (t.k === 'eat') { if (t.ph === 0) { p.thought = '밥 먹으러 가는 중'; const s = spot(B, p.id, 2.1); if (go(p, s.x, s.z, dt)) { if (S.stock.meal > 0) { S.stock.meal--; t.good = 1; } else if (S.stock.food > 0) { S.stock.food--; t.good = 0; } else { p.task = null; return; } t.ph = 1; t.t = 10; } }
+    else { p.thought = t.good ? '따뜻한 밥을 먹는 중' : '날것을 씹는 중'; p.pose = 'sit'; p.a = Math.atan2(B.x - p.x, B.z - p.z); t.t -= dt; if (t.t <= 0) { N.hunger = clamp(N.hunger + (t.good ? 70 : 36), 0, 100); p.mood = clamp(p.mood + (t.good ? 3 : -4), 0, 100); meet(S, p, 4, 2); p.task = null; } } }
+  else if (t.k === 'chat') { if (t.ph === 0) { p.thought = '모닥불가로 가는 중'; const s = spot(B, p.id, 2.3); if (go(p, s.x, s.z, dt)) t.ph = 1; } else { p.thought = '모닥불가에서 이야기하는 중'; p.pose = 'sit'; p.a = Math.atan2(B.x - p.x, B.z - p.z); N.social = clamp(N.social + dt * 0.9, 0, 100); t.t -= dt; if (t.t <= 0 || N.social > 96) { meet(S, p, 4, 3); p.task = null; } } }
+  else if (t.k === 'sleep') { if (t.ph === 0) { if (!p.bed || !S.buildings.find(b => b.id === p.bed && b.done)) { p.bed = null; for (const b of done(S, 'shelter')) { const i = b.beds.indexOf(0); if (i >= 0) { b.beds[i] = p.id; p.bed = b.id; break; } } }
+      const b = p.bed && S.buildings.find(x => x.id === p.bed), f = nearest(done(S, 'fire'), p), i = b ? b.beds.indexOf(p.id) : 0, tx = b ? b.x + (i - 1.5) * 1.05 : (f ? f.x : 0) + Math.cos(p.id * 1.7) * 3.2, tz = b ? b.z : (f ? f.z : 0) + Math.sin(p.id * 1.7) * 3.2; p.thought = b ? '자러 가는 중' : '잘 곳이 없어 모닥불 곁에 눕는 중'; if (go(p, tx, tz, dt)) { t.ph = 1; t.bed = !!b; } }
+    else { p.thought = t.bed ? '자는 중' : '맨바닥에서 자는 중'; p.pose = 'sleep'; N.energy = clamp(N.energy + dt * 100 / (0.3 * DAY) * (t.bed ? 1 : 0.62), 0, 100); if (!t.bed) p.mood = clamp(p.mood - dt * 0.012, 0, 100); if (N.energy >= 99 || (!isNight(S) && N.energy > 60) || N.hunger < 12) p.task = null; } }
+}
+// two people near each other warm to one another a little; this is what later grows into friendship and more
+function meet(S, p, range, gain) { for (const q of S.people) { if (q === p || dist(p, q) > range) continue; p.rel[q.id] = clamp((p.rel[q.id] || 0) + gain * (p.trait === '다정함' ? 1.4 : p.trait === '무뚝뚝함' ? 0.7 : 1), -100, 100); } }
+
+/* ---- one tick ---- */
+function step(S, dt) {
+  const d0 = dayOf(S); S.t += dt;
+  for (const p of S.people) { const N = p.needs, asleep = p.task && p.task.k === 'sleep' && p.task.ph === 1;
+    N.hunger = clamp(N.hunger - dt * 100 / (0.62 * DAY) * (asleep ? 0.45 : 1), 0, 100); if (!asleep) N.energy = clamp(N.energy - dt * 100 / (0.9 * DAY), 0, 100); N.social = clamp(N.social - dt * 100 / (1.3 * DAY), 0, 100);
+    if (N.hunger <= 0) { p.health = clamp(p.health - dt * 100 / (1.5 * DAY), 0, 100); if (!p.starveNote) { p.starveNote = 1; note(S, `${p.name}이(가) 굶주리고 있다.`, 'bad'); } } else { p.starveNote = 0; if (p.health < 100 && N.hunger > 50) p.health = clamp(p.health + dt * 100 / (3 * DAY), 0, 100); }
+    const target = clamp(20 + N.hunger * 0.3 + N.energy * 0.2 + N.social * 0.2 + (p.bed ? 8 : 0) + (p.health - 100) * 0.3, 0, 100); p.mood += (target - p.mood) * Math.min(1, dt / 60);
+    if (!p.task) p.task = choose(S, p); if (p.task) act(S, p, dt);
+    if (p.task && p.task.k !== 'sleep' && p.task.k !== 'eat' && N.hunger < 18 && (S.stock.meal > 0 || S.stock.food > 0) && !p.carry) dropTask(S, p);   // hunger interrupts work
+    if (p.task && p.task.k !== 'sleep' && p.task.k !== 'eat' && N.energy < 6 && !p.carry) dropTask(S, p); }
+  for (const b of S.buildings) if (b.crop && b.crop.st === 'grow') { const winter = seasonOf(S) === 3; if (!winter) b.crop.g += dt * (b.crop.care > 0 ? 1 : 0.4); b.crop.care = Math.max(0, (b.crop.care || 0) - dt / (0.45 * DAY)); if (b.crop.g >= 1.2 * DAY) b.crop.st = 'ripe'; }
+  if (dayOf(S) !== d0) newDay(S);
+  const dead = S.people.filter(p => p.health <= 0); for (const p of dead) { dropTask(S, p); for (const b of S.buildings) if (b.beds) b.beds = b.beds.map(x => x === p.id ? 0 : x); note(S, `${p.name}(${p.age}세)이(가) 굶주림 끝에 숨을 거뒀다.`, 'death'); S.people.splice(S.people.indexOf(p), 1); (S.graves = S.graves || []).push({ name: p.name, age: p.age, day: dayOf(S) + 1, why: '굶주림' }); }
+}
+function newDay(S) { const d = dayOf(S), s = seasonOf(S);
+  if (s === 0 && d > 0) { for (const p of S.people) p.age++; note(S, `${yearOf(S)}년째 봄이 왔다. 모두 한 살을 먹었다.`, 'time'); } else note(S, `${SEASONS[s]}이(가) 됐다.`, 'time');
+  for (const n of S.nodes) { if (n.kind === 'bush' && s !== 3 && n.amt < NODE.bush.amt) n.amt = Math.min(NODE.bush.amt, n.amt + 3); if (n.kind === 'tree' && n.amt <= 0) { n.grow = (n.grow || 0) + 1; if (n.grow >= 8) { n.amt = NODE.tree.amt; n.grow = 0; } } } }
+function run(S, seconds, dt) { dt = dt || 0.5; for (let t = 0; t < seconds; t += dt) step(S, dt); return S; }
+// a save keeps the facts and drops the scratch work; people simply decide again what to do when it is loaded
+function save(S) { return JSON.stringify(S, (k, v) => k === 'task' ? null : RUNTIME_KEYS.includes(k) || k === 'coming' || k === 'workers' || k === 'user' || k === 'moving' || k === 'pose' ? undefined : v); }
+function load(str) { const S = JSON.parse(str); S.cooking = 0; for (const p of S.people) { p.task = null; p.carry = null; } return S; }
+
+return { josa, DAY, HOUR, DAYS_PER_YEAR, SEASONS, RES, BUILD, JOBS, NODE, create, step, run, place, canPlace, demolish, setJob, save, load, dayOf, hourOf, seasonOf, yearOf, isNight, isEvening, clock, footprint, sites, siteReady, note };
+});
