@@ -13,8 +13,8 @@ const BUILD = {
   shelter: { n: '숙소', w: 5, d: 2.6, cost: { wood: 16, scrap: 8 }, work: 70, beds: 4, ds: '잠자리 네 개 · 맨바닥보다 훨씬 잘 쉰다' },
   farm:    { n: '텃밭', w: 5, d: 4, cost: { wood: 6 }, work: 24, ds: '농부가 씨를 뿌려 식재료를 거둔다 · 겨울에는 쉰다' },
 };
-const JOBS = { woodcutter: '나무꾼', forager: '채집꾼', scavenger: '고철 수집꾼', farmer: '농부', builder: '건설꾼', cook: '요리사', hauler: '짐꾼' };
-const JOB_SKILL = { woodcutter: 'body', forager: 'sense', scavenger: 'sense', farmer: 'hand', builder: 'hand', cook: 'hand', hauler: 'body' };
+const JOBS = { woodcutter: '나무꾼', forager: '채집꾼', scavenger: '고철 수집꾼', farmer: '농부', builder: '건설꾼', cook: '요리사', scout: '탐색꾼', hauler: '짐꾼' };
+const JOB_SKILL = { woodcutter: 'body', forager: 'sense', scavenger: 'sense', farmer: 'hand', builder: 'hand', cook: 'hand', scout: 'sense', hauler: 'body' };
 const NODE = { tree: { r: 'wood', amt: 10, per: 6, carry: 4, n: '나무' }, bush: { r: 'food', amt: 6, per: 5, carry: 5, n: '열매 덤불' }, scrap: { r: 'scrap', amt: 18, per: 7, carry: 4, n: '고철 더미' } };
 const SURN = ['김', '이', '박', '최', '정', '강', '조', '윤', '장', '임', '한', '오'], NAME_M = ['민수', '준서', '도현', '성훈', '태윤', '지호', '영철', '상우', '현우', '동건'], NAME_F = ['하늘', '서연', '지민', '수아', '은지', '미영', '정자', '유나', '소희', '다은'];
 const TRAITS = ['부지런함', '느긋함', '용감함', '겁 많음', '다정함', '무뚝뚝함', '손재주', '튼튼함'];
@@ -32,7 +32,7 @@ function newPerson(S, o) { const sex = o.sex || (rng(S) < 0.5 ? 'm' : 'f');
 function create(seed) {
   const S = { v: 1, seed: (seed || 12345) >>> 0, t: 7 * HOUR, nextId: 1, people: [], buildings: [], nodes: [], stock: { wood: 12, scrap: 6, food: 10, meal: 6 }, log: [], speed: 1, stats: { gathered: {}, built: 0, meals: 0 } };
   addBuilding(S, 'fire', 0, 0, 0, true); addBuilding(S, 'storage', 6, -3, 0, true); addBuilding(S, 'shelter', -6.5, -2.5, 0, true);
-  const jobs = ['woodcutter', 'forager', 'forager', 'scavenger', 'builder', 'cook'], sexes = ['m', 'f', 'm', 'f', 'm', 'f'];
+  const jobs = ['woodcutter', 'forager', 'scout', 'scavenger', 'builder', 'cook'], sexes = ['m', 'f', 'm', 'f', 'm', 'f'];
   jobs.forEach((j, i) => S.people.push(newPerson(S, { job: j, sex: sexes[i] })));
   const used = new Set(); for (const p of S.people) { while (used.has(p.name)) p.name = pk(S, SURN) + pk(S, p.sex === 'm' ? NAME_M : NAME_F); used.add(p.name); }
   // the land around: stands of trees, berry bushes nearer in, wrecks and scrap further out
@@ -88,6 +88,7 @@ function work(S, p, job) {
   if (job === 'woodcutter' || job === 'forager' || job === 'scavenger') { const kind = { woodcutter: 'tree', forager: 'bush', scavenger: 'scrap' }[job], n = nearest(S.nodes.filter(n => n.kind === kind && n.amt > 0 && (n.users || 0) < 1), p); if (!n) return null; n.users = (n.users || 0) + 1; return { k: 'gather', node: n.id, ph: 0, w: 0, got: 0 }; }
   if (job === 'builder' || job === 'hauler') { for (const b of sites(S).sort((a, c) => a.id - c.id)) { const r = siteNeeds(b); if (r && S.stock[r] > 0) { const n = Math.min(4, S.stock[r], BUILD[b.kind].cost[r] - (b.got[r] || 0) - (b.coming && b.coming[r] || 0)); if (n > 0) { b.coming = b.coming || {}; b.coming[r] = (b.coming[r] || 0) + n; return { k: 'haul', b: b.id, r, n, ph: 0, from: store.id }; } } }
     if (job === 'builder') for (const b of sites(S)) if (siteReady(b) && (b.workers || 0) < 2) return { k: 'build', b: b.id, ph: 0 }; return null; }
+  if (job === 'scout') { const h = hourOf(S); if (h < 6 || h > 14.5 || p.needs.hunger < 55 || p.needs.energy < 55) return null; const a = rr(S, 0, 6.283); return { k: 'scout', ph: 0, x: Math.cos(a) * 62, z: Math.sin(a) * 62 }; }
   if (job === 'cook') { const fire = nearest(done(S, 'fire'), p); if (!fire || S.cooking || S.stock.food < 2 || S.stock.meal >= S.people.length * 3) return null; S.cooking = p.id; return { k: 'cook', b: fire.id, from: store.id, ph: 0, w: 0 }; }
   if (job === 'farmer') { const winter = seasonOf(S) === 3; const f = S.buildings.find(b => b.done && b.kind === 'farm' && !b.user && (b.crop.st === 'ripe' || (b.crop.st === 'empty' && !winter) || (b.crop.st === 'grow' && b.crop.care < 1))); if (!f) return null; f.user = p.id; return { k: 'farm', b: f.id, ph: 0, w: 0 }; }
   return null; }
@@ -113,6 +114,14 @@ function act(S, p, dt) {
     else { p.pose = 'pick'; t.w += dt * workRate(p); if (c.st === 'ripe') { p.thought = '다 익은 작물을 거두는 중'; if (t.w >= 20) { p.carry = { r: 'food', n: 12 }; c.st = 'empty'; c.g = 0; B.user = 0; p.task = { k: 'gather', ph: 2, got: 12 }; note(S, `${p.name}이(가) 텃밭에서 작물을 거뒀다.`, 'farm'); } }
       else if (c.st === 'empty') { p.thought = '씨를 뿌리는 중'; if (t.w >= 14) { c.st = 'grow'; c.g = 0; c.care = 1; B.user = 0; p.task = null; } }
       else { p.thought = '밭을 돌보는 중'; if (t.w >= 10) { c.care = 1; B.user = 0; p.task = null; } } } }
+  else if (t.k === 'scout') {
+    if (t.ph === 0) { p.thought = '초소 밖으로 탐색을 떠나는 중'; if (go(p, t.x, t.z, dt)) { t.ph = 1; t.t = rr(S, 0.2, 0.34) * DAY; p.away = true; } }
+    else if (t.ph === 1) { p.thought = '초소 밖을 탐색하는 중'; t.t -= dt; if (t.t <= 0) { p.away = false; const kind = pk(S, ['scrap', 'scrap', 'food', 'wood']), n = Math.round(rr(S, 5, 9) * (0.8 + p.skill.sense * 0.05)); p.carry = { r: kind, n }; t.ph = 2; S.stats.trips = (S.stats.trips || 0) + 1;
+        const chance = S.people.length < 8 ? 0.3 : S.people.length < 16 ? 0.18 : S.people.length < 30 ? 0.08 : 0;   // now and then someone is found out there and walks back with the scout
+        if (rng(S) < chance) { const q = newPerson(S, { age: Math.round(rr(S, 16, 52)), x: p.x + 1, z: p.z + 1 }); q.needs.hunger = rr(S, 15, 40); q.needs.energy = rr(S, 25, 55); q.task = { k: 'follow', who: p.id }; q.from = '탐색'; S.people.push(q); t.found = q.id; } } }
+    else { const st = nearest(done(S, 'storage'), p); p.thought = t.found ? '만난 생존자와 함께 초소로 돌아오는 중' : `탐색에서 구한 ${RES[p.carry ? p.carry.r : 'scrap']}을(를) 들고 돌아오는 중`; if (!st || go(p, st.x, st.z + 2.1, dt)) { if (p.carry) { S.stock[p.carry.r] = (S.stock[p.carry.r] || 0) + p.carry.n; S.stats.gathered[p.carry.r] = (S.stats.gathered[p.carry.r] || 0) + p.carry.n; }
+        const q = t.found && S.people.find(x => x.id === t.found); note(S, q ? `${p.name}이(가) 탐색에서 만난 생존자 ${q.name}(${q.age}세)을(를) 데려왔다. 초소 식구가 ${S.people.length}명이 됐다.` : `${p.name}이(가) 탐색에서 ${RES[p.carry.r]} ${p.carry.n}개를 구해 돌아왔다.`, q ? 'join' : ''); if (q) { p.rel[q.id] = 25; q.rel[p.id] = 40; q.task = null; } p.carry = null; p.task = null; } } }
+  else if (t.k === 'follow') { const who = S.people.find(x => x.id === t.who); if (!who || !who.task || who.task.k !== 'scout') { p.task = null; return; } p.thought = '낯선 초소로 따라가는 중'; go(p, who.x - Math.sin(who.a) * 1.2, who.z - Math.cos(who.a) * 1.2, dt); }
   else if (t.k === 'eat') { if (t.ph === 0) { p.thought = '밥 먹으러 가는 중'; const s = spot(B, p.id, 2.1); if (go(p, s.x, s.z, dt)) { if (S.stock.meal > 0) { S.stock.meal--; t.good = 1; } else if (S.stock.food > 0) { S.stock.food--; t.good = 0; } else { p.task = null; return; } t.ph = 1; t.t = 10; } }
     else { p.thought = t.good ? '따뜻한 밥을 먹는 중' : '날것을 씹는 중'; p.pose = 'sit'; p.a = Math.atan2(B.x - p.x, B.z - p.z); t.t -= dt; if (t.t <= 0) { N.hunger = clamp(N.hunger + (t.good ? 70 : 36), 0, 100); p.mood = clamp(p.mood + (t.good ? 3 : -4), 0, 100); meet(S, p, 4, 2); p.task = null; } } }
   else if (t.k === 'chat') { if (t.ph === 0) { p.thought = '모닥불가로 가는 중'; const s = spot(B, p.id, 2.3); if (go(p, s.x, s.z, dt)) t.ph = 1; } else { p.thought = '모닥불가에서 이야기하는 중'; p.pose = 'sit'; p.a = Math.atan2(B.x - p.x, B.z - p.z); N.social = clamp(N.social + dt * 0.9, 0, 100); t.t -= dt; if (t.t <= 0 || N.social > 96) { meet(S, p, 4, 3); p.task = null; } } }
@@ -131,8 +140,8 @@ function step(S, dt) {
     if (N.hunger <= 0) { p.health = clamp(p.health - dt * 100 / (1.5 * DAY), 0, 100); if (!p.starveNote) { p.starveNote = 1; note(S, `${p.name}이(가) 굶주리고 있다.`, 'bad'); } } else { p.starveNote = 0; if (p.health < 100 && N.hunger > 50) p.health = clamp(p.health + dt * 100 / (3 * DAY), 0, 100); }
     const target = clamp(20 + N.hunger * 0.3 + N.energy * 0.2 + N.social * 0.2 + (p.bed ? 8 : 0) + (p.health - 100) * 0.3, 0, 100); p.mood += (target - p.mood) * Math.min(1, dt / 60);
     if (!p.task) p.task = choose(S, p); if (p.task) act(S, p, dt);
-    if (p.task && p.task.k !== 'sleep' && p.task.k !== 'eat' && N.hunger < 18 && (S.stock.meal > 0 || S.stock.food > 0) && !p.carry) dropTask(S, p);   // hunger interrupts work
-    if (p.task && p.task.k !== 'sleep' && p.task.k !== 'eat' && N.energy < 6 && !p.carry) dropTask(S, p); }
+    if (p.task && p.task.k !== 'sleep' && p.task.k !== 'eat' && p.task.k !== 'scout' && p.task.k !== 'follow' && N.hunger < 18 && (S.stock.meal > 0 || S.stock.food > 0) && !p.carry) dropTask(S, p);   // hunger interrupts work
+    if (p.task && p.task.k !== 'sleep' && p.task.k !== 'eat' && p.task.k !== 'scout' && p.task.k !== 'follow' && N.energy < 6 && !p.carry) dropTask(S, p); }
   for (const b of S.buildings) if (b.crop && b.crop.st === 'grow') { const winter = seasonOf(S) === 3; if (!winter) b.crop.g += dt * (b.crop.care > 0 ? 1 : 0.4); b.crop.care = Math.max(0, (b.crop.care || 0) - dt / (0.45 * DAY)); if (b.crop.g >= 1.2 * DAY) b.crop.st = 'ripe'; }
   if (dayOf(S) !== d0) newDay(S);
   const dead = S.people.filter(p => p.health <= 0); for (const p of dead) { dropTask(S, p); for (const b of S.buildings) if (b.beds) b.beds = b.beds.map(x => x === p.id ? 0 : x); note(S, `${p.name}(${p.age}세)이(가) 굶주림 끝에 숨을 거뒀다.`, 'death'); S.people.splice(S.people.indexOf(p), 1); (S.graves = S.graves || []).push({ name: p.name, age: p.age, day: dayOf(S) + 1, why: '굶주림' }); }
@@ -143,7 +152,7 @@ function newDay(S) { const d = dayOf(S), s = seasonOf(S);
 function run(S, seconds, dt) { dt = dt || 0.5; for (let t = 0; t < seconds; t += dt) step(S, dt); return S; }
 // a save keeps the facts and drops the scratch work; people simply decide again what to do when it is loaded
 function save(S) { return JSON.stringify(S, (k, v) => k === 'task' ? null : RUNTIME_KEYS.includes(k) || k === 'coming' || k === 'workers' || k === 'user' || k === 'moving' || k === 'pose' ? undefined : v); }
-function load(str) { const S = JSON.parse(str); S.cooking = 0; for (const p of S.people) { p.task = null; p.carry = null; } return S; }
+function load(str) { const S = JSON.parse(str); S.cooking = 0; for (const p of S.people) { p.task = null; p.carry = null; p.away = false; } return S; }
 
 return { josa, DAY, HOUR, DAYS_PER_YEAR, SEASONS, RES, BUILD, JOBS, NODE, create, step, run, place, canPlace, demolish, setJob, save, load, dayOf, hourOf, seasonOf, yearOf, isNight, isEvening, clock, footprint, sites, siteReady, note };
 });
