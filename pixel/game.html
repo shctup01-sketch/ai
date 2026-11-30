@@ -259,6 +259,9 @@ h2 { margin-top: 2px; } h2 small { display: block; margin: 3px 0 0; line-height:
 .guide summary { list-style: none; cursor: pointer; padding: 11px 22px 11px 2px; font-weight: 700; font-size: 13.5px; color: #f3e3bf; position: relative; } .guide summary::-webkit-details-marker { display: none; }
 .guide summary::after { content: '+'; position: absolute; right: 4px; top: 8px; font: 700 18px/1 var(--f-body); color: var(--amber); } .guide details[open] summary::after { content: '−'; }
 .guide p { margin: 0 2px 12px; font-size: 12.5px; line-height: 1.6; color: #d9c8a8; }
+.chatbox { padding: 8px !important; gap: 8px !important; } .chatlog { height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding: 4px; border-radius: 8px; background: #17100a; border: 1px solid #3a2c1e; }
+.chatlog div { font-size: 12.5px; line-height: 1.45; word-break: break-word; } .chatlog b { color: #ffd27a; margin-right: 4px; } .chatlog i { font-style: normal; font-size: 10px; color: var(--muted); margin-right: 6px; } .chatlog .me b { color: #8fe4ff; } .chatlog small { color: var(--muted); margin: auto; }
+.chatin { display: flex; gap: 6px; } .chatin input { flex: 1; min-width: 0; height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--gold); background: #17110b; color: #fff3d6; font: 14px var(--f-body); }
 .ctabs { display: flex; gap: 4px; margin: 2px 0 8px; padding: 3px; border-radius: 9px; background: #17100a; border: 1px solid #4a3828; } .ctabs button { flex: 1; height: 34px; border-radius: 6px; font: 700 12.5px var(--f-body); color: #b9a686; background: none; border: 0; } .ctabs button.on { background: linear-gradient(#ffe08a, #d8922a); color: #2a1606; box-shadow: 0 1px 3px rgba(0,0,0,.5); }
 .ccard { margin: 0 0 9px; padding: 10px 11px; border-radius: 10px; background: linear-gradient(#33251a, #20160e); border: 1px solid #5a4330; box-shadow: 0 0 0 1px var(--ink); display: flex; flex-direction: column; gap: 8px; } .ccard.can { border-color: #c99a45; } .ccard.sel { border-color: #ffd27a; box-shadow: 0 0 0 1px #ffd27a, 0 0 12px rgba(255,200,90,.5); }
 .chead { display: flex; align-items: center; gap: 10px; } .chead .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .chead b { font-size: 14px; } .chead b small { color: var(--amber); font-size: 12px; } .chead .info > small { color: var(--muted); font-size: 11px; line-height: 1.4; }
@@ -1096,7 +1099,83 @@ const INV_EXTRA = 60, invCost = n => Math.round(2000 * Math.pow(1.12, n) / 100) 
   invMax = () => 40 + (S.cash && S.cash.wagon ? 20 : 0) + (S.invX || 0), invUsed = () => Object.keys(S.cargo).length + (S.items || []).length + Object.keys(S.promo || {}).length, invFree = () => invUsed() < invMax(), canTake = g => (S.cargo[g] > 0 || invFree()) && cargoUsed() < capacity();
 function load() { try { const r = localStorage.getItem(SAVE); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
 function save() { if (!S || !SESSION) return;   // nothing is kept until someone has signed in or started as a guest
-  S.lastT = Date.now(); try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) { /* storage unavailable */ } }
+  S.lastT = Date.now(); try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) { /* storage unavailable */ } netSave(); }
+
+
+/* ================================================================
+   ONLINE (Firebase over plain REST: accounts, cloud saves, ranking, chat, friendly duels)
+   Everything here is switched off until FB carries a project's keys; the game then plays exactly as before.
+   ================================================================ */
+const FB = Object.assign({ apiKey: '', projectId: '' }, window.__FB || {});
+const NET = { on: !!(FB.apiKey && FB.projectId), tok: null, uid: null, exp: 0, saveT: 0, rankT: 0, ranks: null, ranksAt: 0, chat: [], chatAt: 0, err: '', busy: false };
+const NET_KEY = 'dino-pixel-net', NET_SAVE_EVERY = 180, NET_CHAT_EVERY = 6;
+const FB_AUTH = FB.auth || 'https://identitytoolkit.googleapis.com/v1', FB_TOK = FB.tok || 'https://securetoken.googleapis.com/v1', FB_DB = (FB.db || 'https://firestore.googleapis.com/v1') + `/projects/${FB.projectId}/databases/(default)/documents`;
+const netStore = () => { try { return JSON.parse(localStorage.getItem(NET_KEY)) || {}; } catch (e) { return {}; } }, netKeep = o => { try { localStorage.setItem(NET_KEY, JSON.stringify(o)); } catch (e) { /* storage unavailable */ } };
+const netEmail = id => id + '@dinosangdan.game', netPw = (id, pw) => 'dp:' + id + ':' + pw;
+async function netFetch(url, opt = {}, ms = 9000) { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), ms); try { const r = await fetch(url, Object.assign({ signal: ac.signal }, opt)), j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error((j.error && j.error.message) || 'HTTP ' + r.status); e.code = (j.error && j.error.message) || String(r.status); throw e; } return j; } finally { clearTimeout(tm); } }
+const netPost = (url, body, tok) => netFetch(url, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, tok ? { Authorization: 'Bearer ' + tok } : {}), body: JSON.stringify(body) });
+async function netAuth(kind, id, pw) {   // kind: signUp or signInWithPassword
+  const j = await netPost(`${FB_AUTH}/accounts:${kind}?key=${FB.apiKey}`, { email: netEmail(id), password: netPw(id, pw), returnSecureToken: true });
+  NET.tok = j.idToken; NET.uid = j.localId; NET.exp = Date.now() + (+j.expiresIn || 3600) * 1000 - 60000; const st = netStore(); st[id] = { r: j.refreshToken, u: j.localId }; netKeep(st); return j;
+}
+async function netToken() {   // a fresh token for whoever is signed in on this device, or null (guest, offline, never linked)
+  if (!NET.on || !SESSION || SESSION === 'guest') return null; if (NET.tok && Date.now() < NET.exp) return NET.tok;
+  const st = netStore(), me = st[SESSION]; if (!me || !me.r) return null;
+  try { const j = await netPost(`${FB_TOK}/token?key=${FB.apiKey}`, { grant_type: 'refresh_token', refresh_token: me.r }); NET.tok = j.id_token; NET.uid = j.user_id; NET.exp = Date.now() + (+j.expires_in || 3600) * 1000 - 60000; me.r = j.refresh_token || me.r; netKeep(st); return NET.tok; } catch (e) { NET.err = e.code || 'net'; return null; }
+}
+// Firestore speaks in typed values; these turn plain objects into them and back
+const fv = v => v === null || v === undefined ? { nullValue: null } : typeof v === 'string' ? { stringValue: v } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : Array.isArray(v) ? { arrayValue: { values: v.map(fv) } } : { mapValue: { fields: ff(v) } };
+const ff = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, fv(v)]));
+const fu = v => 'stringValue' in v ? v.stringValue : 'integerValue' in v ? +v.integerValue : 'doubleValue' in v ? v.doubleValue : 'booleanValue' in v ? v.booleanValue : 'arrayValue' in v ? (v.arrayValue.values || []).map(fu) : 'mapValue' in v ? fo(v.mapValue.fields || {}) : null;
+const fo = f => Object.fromEntries(Object.entries(f || {}).map(([k, v]) => [k, fu(v)]));
+async function fsGet(path) { const t = await netToken(); if (!t) return null; try { const j = await netFetch(`${FB_DB}/${path}`, { headers: { Authorization: 'Bearer ' + t } }); return fo(j.fields); } catch (e) { if (e.code === '404' || /NOT_FOUND/.test(e.code)) return null; throw e; } }
+async function fsSet(path, obj, keepalive) { const t = await netToken(); if (!t) return false; await netFetch(`${FB_DB}/${path}`, { method: 'PATCH', keepalive: !!keepalive, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ fields: ff(obj) }) }, 15000); return true; }
+async function fsAdd(col, obj) { const t = await netToken(); if (!t) return false; await netPost(`${FB_DB}/${col}`, { fields: ff(obj) }, t); return true; }
+async function fsTop(col, field, n) { const t = await netToken(); if (!t) return null; const j = await netPost(`${FB_DB}:runQuery`, { structuredQuery: { from: [{ collectionId: col }], orderBy: [{ field: { fieldPath: field }, direction: 'DESCENDING' }], limit: n } }, t); return (Array.isArray(j) ? j : []).filter(r => r.document).map(r => Object.assign(fo(r.document.fields), { id: r.document.name.split('/').pop() })); }
+// what other players see of this caravan, and fight in a friendly duel: the first five in marching order
+const PVP_LEAD = { gunner: 'gunner', warrior: 'gladiator', archer: 'hunter', tamer: 'tamer', merchant: 'crossbow' };
+function netTeam() { return party().slice(0, 5).map(u => { const o = { type: u.type === 'leader' ? PVP_LEAD[S.cls] || 'gunner' : u.type, lv: u.lv, tier: u.tier || 0 }; if (u.type === 'leader') { o.lead = S.cls; o.famed = true; o.name = (S.name || '대장') + ' 대장'; } for (const k of ['st', 'eq', 'hset', 'hsetEn', 'skLv', 'wins', 'grade', 'elite']) if (u[k]) o[k] = u[k]; if (u.famed) { o.famed = true; o.name = u.name; } return o; }); }
+async function netSave(force, keepalive) {   // the whole save goes up as one document; ranking and duel team ride along
+  if (!NET.on || !S || !S.cls || !SESSION || SESSION === 'guest' || NET.busy) return false; const now = Date.now(); if (!force && now - NET.saveT < NET_SAVE_EVERY * 1000) return false;
+  const d = JSON.stringify(S); if (d.length > 900000) { NET.err = 'big'; return false; }
+  NET.busy = true; NET.saveT = now;
+  try { const t = await netToken(); if (!t) return false; const ld = S.units.find(u => u.type === 'leader') || { lv: 1 };
+    await fsSet('saves/' + NET.uid, { d, t: now, n: S.name || '', v: 1 }, keepalive);
+    await fsSet('ranks/' + NET.uid, { n: (S.name || '이름 없는 대장').slice(0, 10), c: S.cls, lv: ld.lv, p: partyPower(), tw: S.tower || 0, t: now, team: JSON.stringify(netTeam()).slice(0, 20000) }, keepalive);
+    NET.err = ''; S.cloudT = now; return true; } catch (e) { NET.err = e.code || 'net'; return false; } finally { NET.busy = false; }
+}
+async function netLoadSave() { const o = await fsGet('saves/' + NET.uid); return o && o.d ? { S: JSON.parse(o.d), t: o.t || 0 } : null; }
+async function netRanks(force) { if (!NET.on) return null; if (!force && NET.ranks && Date.now() - NET.ranksAt < 60000) return NET.ranks; try { const r = await fsTop('ranks', 'p', 50); if (r) { NET.ranks = r; NET.ranksAt = Date.now(); } } catch (e) { NET.err = e.code || 'net'; } return NET.ranks; }
+async function netChat() { if (!NET.on) return; try { const r = await fsTop('chat', 't', 40); if (r) { NET.chat = r.reverse(); NET.chatAt = Date.now(); } } catch (e) { NET.err = e.code || 'net'; } }
+async function netSay(text) { text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (!text) return false; if (Date.now() - (NET.sayT || 0) < 3000) { toast('조금 천천히 보내 주세요', 'warn'); return false; } NET.sayT = Date.now();
+  try { const ok = await fsAdd('chat', { u: NET.uid, n: (S.name || '대장').slice(0, 10), m: text, t: Date.now(), lv: (S.units.find(u => u.type === 'leader') || { lv: 1 }).lv }); if (ok) await netChat(); return ok; } catch (e) { NET.err = e.code || 'net'; toast('메시지를 보내지 못했어요', 'warn'); return false; } }
+const netLinked = () => NET.on && SESSION && SESSION !== 'guest' && !!(netStore()[SESSION] || {}).r;
+const netState = () => !NET.on ? '서버 준비 중' : !SESSION || SESSION === 'guest' ? '게스트는 온라인 기능을 쓸 수 없어요 · 계정을 만들어 주세요' : !netLinked() ? '이 계정은 아직 서버에 연결되지 않았어요 · 로그아웃 후 다시 로그인하면 연결돼요' : NET.err ? '서버 연결이 불안정해요' : '온라인';
+let onlineTab = 'rank';
+function netDuel(id) {   // a friendly five-against-five with another player's saved caravan: nothing is won or lost
+  const r = (NET.ranks || []).find(x => x.id === id); if (!r || B || !W.crew.length) return; let theirs; try { theirs = JSON.parse(r.team); } catch (e) { theirs = null; } if (!theirs || !theirs.length) { toast('이 상단은 아직 대전 정보를 올리지 않았어요', 'warn'); return; }
+  theirs = theirs.filter(u => UNITS[u.type]).slice(0, 5); const L = W.lead, mons = theirs.map((u, i) => ({ f: { type: u.type, lv: u.lv }, x: L.x + (i - 2) * 30, y: L.y - 170, a: Math.PI / 2, len: 30 }));
+  showWorld(); L.tx = null; W.target = null; W.dest = null; W.trip = null; sfx('horn');
+  startBattle({ kind: 'pvp', zone: S.zone, tier: 0, foes: mons.map(m => m.f), mons, boss: null, packs: [], pvp: theirs, friendly: 1, names: [S.name ? S.name + ' 상단' : '내 상단', r.n + ' 상단'], title: `친선전 · ${r.n} 상단` });
+}
+function onlineHtml() {
+  const me = partyPower(), ok = netLinked(), tabs = `<div class="ctabs">${[['rank', '순위'], ['chat', '채팅'], ['npc', '상단 순위(연습)']].map(([k, n]) => `<button class="${onlineTab === k ? 'on' : ''}" data-act="otab" data-k="${k}">${n}</button>`).join('')}</div>`;
+  const head = `<h2>온라인<small>${netState()}${ok && S.cloudT ? ` · 서버 저장 ${Math.max(0, Math.round((Date.now() - S.cloudT) / 60000))}분 전` : ''}</small></h2>${tabs}`;
+  if (onlineTab === 'npc' || !ok) { const list = [...RANKS.map(r => [r[0], r[1], 0]), ['내 상단', me, 1]].sort((a, b) => b[1] - a[1]), up = list[list.findIndex(r => r[2]) - 1];
+    return `${head}${ok ? '' : `<div class="card"><div class="row"><div class="info"><b>온라인 기능</b><small>${netState()}</small><small>연결되면 실제 유저 순위, 전체 채팅, 친선전, 서버 저장(다른 기기에서 이어 하기)을 쓸 수 있어요</small></div></div></div>`}<div class="card">${list.map((r, i) => `<div class="row"><span class="num${r[2] ? ' done' : ''}">${i + 1}</span><div class="info"><b style="${r[2] ? 'color:var(--amber)' : ''}">${r[0]}</b><small>전투력 ${fmt(r[1])}</small></div></div>`).join('')}</div>
+      <div class="sub">${up ? `${up[0]}까지 전투력 ${fmt(up[1] - me + 1)} 남았어요 · 한 계단 오를 때마다 상금을 받아요` : '모든 상단을 제쳤어요'}</div>`; }
+  if (onlineTab === 'chat') return `${head}<div class="card chatbox"><div class="chatlog" id="chatlog">${NET.chat.length ? NET.chat.map(c => `<div class="${c.u === NET.uid ? 'me' : ''}"><b>${esc(c.n)}</b><i>Lv${c.lv || 1}</i><span>${esc(c.m)}</span></div>`).join('') : '<small>아직 대화가 없어요 · 첫 인사를 남겨 보세요</small>'}</div><div class="chatin"><input id="chatIn" maxlength="80" placeholder="메시지 (80자까지)" autocomplete="off" enterkeyhint="send"><button class="btn small primary" data-act="osay">보내기</button></div></div><div class="sub">모두가 보는 전체 채팅이에요 · 몇 초마다 새로 불러와요 · 욕설과 개인정보는 올리지 말아 주세요</div>`;
+  const rs = NET.ranks, mine = rs ? rs.findIndex(r => r.id === NET.uid) : -1;
+  return `${head}<div class="card"><div class="row"><div class="info"><b style="color:var(--amber)">${S.name || '내 상단'} · 전투력 ${fmt(me)}</b><small>${mine >= 0 ? `지금 ${mine + 1}위` : rs ? '50위 밖이거나 아직 집계 전이에요' : '순위를 불러오는 중…'} · 순위는 서버에 저장될 때(약 3분마다) 갱신돼요</small></div><button class="btn small" data-act="orefresh">새로 고침</button></div></div>
+    <div class="card">${rs ? (rs.length ? rs.map((r, i) => `<div class="row"><span class="num${r.id === NET.uid ? ' done' : ''}">${i + 1}</span><div class="info"><b style="${r.id === NET.uid ? 'color:var(--amber)' : ''}">${esc(r.n)} <span class="tag">${(CLASSES[r.c] || CLASSES.gunner).n} Lv${r.lv || 1}</span></b><small>전투력 ${fmt(r.p || 0)} · 탑 ${r.tw || 0}층</small></div>${r.id === NET.uid ? '' : `<button class="btn small" data-act="oduel" data-id="${r.id}" ${B ? 'disabled' : ''}>친선전</button>`}</div>`).join('') : '<div class="row"><div class="info"><small>아직 순위에 오른 상단이 없어요</small></div></div>') : '<div class="row"><div class="info"><small>불러오는 중…</small></div></div>'}</div>
+    <div class="sub">친선전은 상대가 마지막으로 저장한 상단(앞의 5명)과 5대5로 겨뤄요 · 이기든 지든 잃거나 얻는 것은 없어요</div>`;
+}
+const esc = t => String(t === undefined || t === null ? '' : t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+function netTick(now) {   // quiet upkeep from the frame loop: keep the open list or chat fresh
+  if (!NET.on || !netLinked() || worldOn || partySec !== 'rank' || NET.poll) return;
+  const due = onlineTab === 'chat' ? Date.now() - NET.chatAt > NET_CHAT_EVERY * 1000 : onlineTab === 'rank' ? !NET.ranks || Date.now() - NET.ranksAt > 60000 : false; if (!due) return;
+  NET.poll = true; (onlineTab === 'chat' ? netChat() : netRanks(true)).finally(() => { NET.poll = false; NET.ranksAt = NET.ranksAt || Date.now(); if (!worldOn && partySec === 'rank' && !(document.activeElement && document.activeElement.id === 'chatIn')) { const sc = $('chatlog'), bottom = !sc || sc.scrollHeight - sc.scrollTop - sc.clientHeight < 40; renderParty(); const s2 = $('chatlog'); if (s2 && bottom) s2.scrollTop = s2.scrollHeight; } });
+}
 
 /* market: zone price × daily drift × buying/selling pressure */
 const zp = (z, g) => ZONES[z].price[g] ?? (GOODS[g].zp ? GOODS[g].zp[z] ?? 1.3 : 1);
@@ -1411,7 +1490,7 @@ function lvUps(u, lines) {
 function endBattle(win) {
   if (B.over) return;
   if (B.opt.raid) { raidEnd(); return; }
-  if (B.opt.pvp) { const opt0 = B.opt; B.over = true; B.opt.won = win; B.opt.pvpEnd = { t: B.t, mine: alive(0).filter(u => u.ref).length, theirs: alive(1).length }; for (const bu of B.units) if (bu.ref && bu.side === 0 && !B.opt.watch) { bu.ref.hp = maxHp(bu.ref); bu.ref.ko = false; } sfx(win ? 'win' : 'lose'); if (B.arena) { B.arena.cheer = 5; B.arena.conf = 6; } if (opt0.tour) setTimeout(() => tourResult(win), 700); else if (opt0.watch) setTimeout(() => { if (B) showModal(`<h3>경기 종료</h3><div class="sub">${$('bTitle').textContent}</div><div class="card"><div class="row"><div class="info"><small style="color:var(--text)">${opt0.names[win ? 0 : 1]}의 승리 · 경기 시간 ${Math.round(B.t)}초</small></div></div></div><div class="mbtns"><button class="btn primary" data-act="closeBattle">나가기</button></div>`); }, 900); return; } B.over = true; S.stats.battles++; S.food = Math.max(0, S.food - 1.5); B.opt.won = win; B.opt.endPos = B.units.filter(u => u.ref && u.hp > 0).map(u => [u.ref.id, { x: u.x, y: u.y, a: u.a }]);
+  if (B.opt.pvp) { const opt0 = B.opt; B.over = true; B.opt.won = win; B.opt.pvpEnd = { t: B.t, mine: alive(0).filter(u => u.ref).length, theirs: alive(1).length }; for (const bu of B.units) if (bu.ref && bu.side === 0 && !B.opt.watch) { bu.ref.hp = maxHp(bu.ref); bu.ref.ko = false; } sfx(win ? 'win' : 'lose'); if (B.arena) { B.arena.cheer = 5; B.arena.conf = 6; } if (opt0.tour) setTimeout(() => tourResult(win), 700); else if (opt0.friendly) setTimeout(() => { if (B) showModal(`<h3>${win ? '친선전 승리' : '친선전 패배'}</h3><div class="sub">${opt0.names[1]} · 경기 시간 ${Math.round(B.t)}초</div><div class="card"><div class="row"><div class="info"><small style="color:var(--text)">친선전은 잃거나 얻는 것이 없어요 · 대원들의 체력도 그대로예요</small></div></div></div><div class="mbtns"><button class="btn primary" data-act="closeBattle">확인</button></div>`); }, 900); else if (opt0.watch) setTimeout(() => { if (B) showModal(`<h3>경기 종료</h3><div class="sub">${$('bTitle').textContent}</div><div class="card"><div class="row"><div class="info"><small style="color:var(--text)">${opt0.names[win ? 0 : 1]}의 승리 · 경기 시간 ${Math.round(B.t)}초</small></div></div></div><div class="mbtns"><button class="btn primary" data-act="closeBattle">나가기</button></div>`); }, 900); return; } B.over = true; S.stats.battles++; S.food = Math.max(0, S.food - 1.5); B.opt.won = win; B.opt.endPos = B.units.filter(u => u.ref && u.hp > 0).map(u => [u.ref.id, { x: u.x, y: u.y, a: u.a }]);
   const opt = B.opt;
   if (opt.trial) S.stats.trials = (S.stats.trials || 0) + 1;
   for (const bu of B.units) if (bu.ref) { bu.ref.hp = Math.max(0, Math.round(bu.hp)); bu.ref.ko = bu.hp <= 0; }
@@ -3791,7 +3870,7 @@ function sndInit() {
     applySnd(); setInterval(sndTick, 100);
   } catch (e) { SND.ctx = null; }
 }
-function applySnd() { if (!SND.ctx) return; const t = SND.ctx.currentTime, m = S.snd; SND.music.gain.setTargetAtTime(m === 2 ? 0.5 : 0, t, 0.3); SND.fx.gain.setTargetAtTime(m ? 0.8 : 0, t, 0.05); SND.amb.gain.setTargetAtTime(m === 2 ? 1 : 0, t, 0.3); }
+function applySnd() { if (!SND.ctx || !S) return; const t = SND.ctx.currentTime, m = S.snd; SND.music.gain.setTargetAtTime(m === 2 ? 0.5 : 0, t, 0.3); SND.fx.gain.setTargetAtTime(m ? 0.8 : 0, t, 0.05); SND.amb.gain.setTargetAtTime(m === 2 ? 1 : 0, t, 0.3); }
 function tone(f, dur, o = {}) { const C = SND.ctx; if (!C) return; const t = C.currentTime + (o.at || 0), osc = C.createOscillator(), g = C.createGain(); osc.type = o.type || 'sine'; osc.frequency.setValueAtTime(f, t); if (o.slide) osc.frequency.exponentialRampToValueAtTime(Math.max(20, f * o.slide), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol || 0.1, t + (o.attack || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); osc.connect(g).connect(o.dest || SND.fx); osc.start(t); osc.stop(t + dur + 0.05); }
 function noiseHit(dur, o = {}) { const C = SND.ctx; if (!C) return; const t = C.currentTime + (o.at || 0), src = C.createBufferSource(), f = C.createBiquadFilter(), g = C.createGain(); src.buffer = SND.noise; f.type = o.type || 'bandpass'; f.frequency.value = o.freq || 2000; f.Q.value = o.q || 1; if (o.sweep) f.frequency.exponentialRampToValueAtTime(o.sweep, t + dur); g.gain.setValueAtTime(o.vol || 0.2, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); src.connect(f).connect(g).connect(o.dest || SND.fx); src.start(t, Math.random()); src.stop(t + dur + 0.05); }
 const SFX = {
@@ -3920,7 +3999,7 @@ const SFX = {
   });
 }
 const VIB = { crit: 18, crunchBig: 30, win: [40, 60, 40], capture: 25, roar: 35, deny: 12 };
-function sfx(n, throttle = 0) { if (S && S.opt && S.opt.vib && VIB[n] && navigator.vibrate) { const now = performance.now(); if (now - (SND.vibT || 0) > 150) { SND.vibT = now; try { navigator.vibrate(VIB[n]); } catch (e) { /* not supported */ } } } if (!SND.ctx || !S.snd) return; const now = performance.now(); if (throttle && now - (SND.last[n] || 0) < throttle) return; SND.last[n] = now; try { SFX[n](); } catch (e) { /* ignore */ } }
+function sfx(n, throttle = 0) { if (S && S.opt && S.opt.vib && VIB[n] && navigator.vibrate) { const now = performance.now(); if (now - (SND.vibT || 0) > 150) { SND.vibT = now; try { navigator.vibrate(VIB[n]); } catch (e) { /* not supported */ } } } if (!SND.ctx || !S || !S.snd) return; const now = performance.now(); if (throttle && now - (SND.last[n] || 0) < throttle) return; SND.last[n] = now; try { SFX[n](); } catch (e) { /* ignore */ } }
 // wasteland score: low drones and a slow pentatonic guitar-like pluck in town; pounding drums in battle
 // One synth voice: an oscillator (or two, detuned) through a low-pass that can close as the note decays, with optional vibrato.
 function synth(f, dur, o = {}) {
@@ -3974,7 +4053,7 @@ const AMB = {
   abyss: () => { const r = Math.random(), f = 1500 + Math.random() * 1400; if (r < 0.55) [0, 0.13, 0.26].forEach((a, q) => synth(f * (q === 1 ? 1.2 : 1), 0.1, { type: 'sine', slide: q % 2 ? 0.85 : 1.25, vol: 0.016, at: a, dest: SND.amb })); else if (r < 0.85) for (let q = 0; q < 14; q++) synth(5200, 0.025, { type: 'sine', vol: 0.006, at: q * 0.045, dest: SND.amb }); else synth(420, 0.5, { type: 'triangle', slide: 0.6, vol: 0.014, dest: SND.amb }); },
 };
 function sndTick() {
-  const C = SND.ctx; if (!C || S.snd < 2) return;
+  const C = SND.ctx; if (!C || !S || S.snd < 2) return;
   const mood = curMood(), M = MUS[mood] || MUS.plain;
   if (mood !== SND.cur) { SND.cur = mood; SND.step = 0; SND.next = C.currentTime + 0.5; if (SND.wind) { SND.wind.gain.setTargetAtTime({ snow: 0.12, waste: 0.1, plain: 0.07, volcano: 0.07, town: 0.02 }[mood] || 0.04, C.currentTime, 0.8); SND.windF.frequency.setTargetAtTime({ snow: 900, volcano: 160, swamp: 260 }[mood] || 380, C.currentTime, 0.8); } }
   if (!B && AMB[mood] && (SND.ambNext || 0) < C.currentTime) { SND.ambNext = C.currentTime + 2.5 + Math.random() * 6; try { AMB[mood](); } catch (e) { /* ignore */ } }
@@ -4113,7 +4192,7 @@ function renderParty() {
       ${u.inParty ? `<span class="ord"><button class="btn small" data-act="ord" data-id="${u.id}" data-d="-1" aria-label="앞으로">▲</button><button class="btn small" data-act="ord" data-id="${u.id}" data-d="1" aria-label="뒤로">▼</button></span>` : ''}
       ${u.type === 'leader' ? '<span class="tag on">대장</span>' : `<button class="btn small ${u.inParty ? '' : 'primary'}" data-act="toggle" data-id="${u.id}">${u.inParty ? '대기' : '참전'}</button>`}</div>`; };
   const reserve = S.units.filter(u => !u.inParty);
-  const psecs = [['crew', '대원', S.units.filter(u => u.inParty && u.pts > 0).length], ['rank', '순위'], ['ach', '퀘스트', achReady()], ['bag', '가방', S.items.length], ['dex', '도감'], ['skill', '스킬', S.sp], ['craft', '제작'], ['daily', '일일', dailyReady()], ['cash', '캐시샵'], ['opt', '설정']];
+  const psecs = [['crew', '대원', S.units.filter(u => u.inParty && u.pts > 0).length], ['rank', '온라인'], ['ach', '퀘스트', achReady()], ['bag', '가방', S.items.length], ['dex', '도감'], ['skill', '스킬', S.sp], ['craft', '제작'], ['daily', '일일', dailyReady()], ['cash', '캐시샵'], ['opt', '설정']];
   el.innerHTML = `${B && !B.over ? `<div id="fightBar"><span id="fightTxt">전투 중 · 적 ${alive(1).length}마리 남음</span><button data-act="backFight">전투로 돌아가기</button></div>` : ''}<div class="card"><div class="row"><div class="info"><b>상단 Lv${S.clv} · 용병 ${mercs().length}/${partyCap()}명 · 공룡 ${dinos().length}/${DINO_CAP}마리</b><div class="bar"><i style="width:${S.cxp / cxpNeed(S.clv) * 100}%;background:var(--amber)"></i></div><small>상단 경험치 ${S.cxp}/${cxpNeed(S.clv)} · 장사, 사냥, 의뢰로 올라요 · 레벨마다 인원 +1(최대 12)</small><small>무게 ${cargoUsed()}/${capacity()} · 전투 ${S.stats.battles}</small></div></div><div class="row" style="justify-content:flex-end;gap:6px;flex-wrap:wrap"><button class="btn small" data-act="snd">${['소리 끔', '효과음만', '소리 켬'][S.snd]}</button><button class="btn small primary" data-act="statAll">능력치 전원 자동 분배</button><button class="btn small" data-act="psec" data-k="opt">설정</button></div></div>${chips(psecs, partySec, 'psec')}
     ${partySec === 'crew' ? `<h2>자동 설정</h2><div class="card">${[['skill', '스킬 자동 사용', '대원이 준비된 스킬을 알아서 써요 · 끄면 전투 중에 스킬 버튼이 나와요'], ['pot', '회복약 자동 사용', '누군가 체력 30% 아래로 떨어지면 알아서 마셔요 (전투 중 15초에 한 번)'], ['hunt', '자동 사냥', '가까운 무리를 계속 찾아가 사냥해요']].map(([k, n, d]) => `<div class="row"><div class="info"><b>${n}</b><small>${d}</small></div><button class="btn small ${S.auto[k] ? 'primary' : ''}" data-act="auto" data-k="${k}">${S.auto[k] ? '켜짐' : '꺼짐'}</button></div>`).join('')}<div class="row" style="flex-wrap:wrap"><div class="info" style="flex:1 1 100%"><b>자동 사냥 범위</b><small>자동 사냥을 켠 자리를 중심으로 이 거리 안의 무리만 잡아요 · 켜져 있으면 필드에 점선 원으로 보여요</small></div><div class="chips" style="position:static;flex:1 1 100%;margin:0;padding:4px 0 0;background:none;box-shadow:none">${AUTO_RANGE.map(([n, r], q) => `<button class="chip${(S.auto.range === undefined ? 1 : S.auto.range) === q ? ' on' : ''}" data-act="autoRange" data-k="${q}">${n}</button>`).join('')}</div></div></div><h2>진형<small>${FORMS[S.form].ds}</small></h2>${chips(Object.entries(FORMS).map(([k, f]) => [k, f.n]), S.form, 'form')}<h2>출전 대원</h2><div class="sub" style="margin:0">▲▼로 줄 서는 순서를 바꿔요. 대장도 옮길 수 있고, 맨 위 대원이 앞장서요. 전투 중에는 대원을 끌어서 자리를 정할 수 있고, 그 자리는 다음 전투에도 기억돼요.${S.units.some(u => u.pos) ? ' <button class="btn small" data-act="resetPos" style="margin-left:6px">배치 초기화</button>' : ''}</div><h2 style="display:none"><small>${''}</small></h2><div class="sub" style="margin:0">상단 전투력 ${fmt(partyPower())} · 용병 일당 하루 ${fmt(wages())}${S.unpaid ? ' <b style="color:var(--bad)">(밀림 · 공격 -20%)</b>' : ''}</div><div class="card">${P.map(row).join('')}</div>
     <h2>대기 대원<small>정착지 우리에서 쉬어요</small></h2><div class="card">${reserve.length ? reserve.map(row).join('') : '<div class="row"><div class="info"><small>없어요. 사냥터에서 공룡을 포획하거나 고용소에서 대원을 구하세요</small></div></div>'}</div>` : ''}
@@ -4125,9 +4204,7 @@ function renderParty() {
       <h2>도움말<small>궁금한 항목을 눌러 펼쳐 보세요</small></h2><div class="card guide">${GUIDE.map(([t, d]) => `<details><summary>${t}</summary><p>${d}</p></details>`).join('')}</div>` : ''}
     ${partySec === 'ach' ? `${questHtml()}<h2>업적<small>단계를 채우면 상금을 받아요</small></h2><div class="card">${ACH.map(([k, n, fn, th, unit], i) => { const t = S.ach[k] || 0, v = fn(), done = t >= 5, ok = !done && v >= th[t];
       return `<div class="row"><span class="num${done ? ' done' : ''}">${done ? '★' : t + 1}</span><div class="info"><b>${n}</b>${done ? '<small>모든 단계를 마쳤어요</small>' : `<div class="bar"><i style="width:${Math.min(100, v / th[t] * 100)}%;background:var(--amber)"></i></div><small>${fmt(Math.min(v, th[t]))}/${fmt(th[t])} ${unit} · 상금 ${fmt(achPrize(i, t))}</small>`}</div><button class="btn small ${ok ? 'primary' : ''}" data-act="ach" data-k="${k}" ${ok ? '' : 'disabled'}>${done ? '완료' : '받기'}</button></div>`; }).join('')}</div>` : ''}
-    ${partySec === 'rank' ? (() => { const me = partyPower(), list = [...RANKS.map(r => [r[0], r[1], 0]), ['내 상단', me, 1]].sort((a, b) => b[1] - a[1]), up = list[list.findIndex(r => r[2]) - 1];
-      return `<h2>상단 순위<small>출전 대원의 전투력 합계로 겨뤄요 · 한 계단 오를 때마다 상금을 받아요</small></h2><div class="card">${list.map((r, i) => `<div class="row"><span class="num${r[2] ? ' done' : ''}">${i + 1}</span><div class="info"><b style="${r[2] ? 'color:var(--amber)' : ''}">${r[0]}</b><small>전투력 ${fmt(r[1])}</small></div></div>`).join('')}</div>
-      <div class="sub">${up ? `${up[0]}까지 전투력 ${fmt(up[1] - me + 1)} 남았어요 · 레벨, 능력치 포인트, 전직, 장비, 숙련도·친밀도가 모두 전투력을 올려요` : '모든 상단을 제쳤어요'}</div>`; })() : ''}
+    ${partySec === 'rank' ? onlineHtml() : ''}
     ${partySec === 'dex' ? (() => { const dinos = Object.keys(UNITS).filter(t => UNITS[t].cls === 'dino'), men = Object.keys(UNITS).filter(t => UNITS[t].cls === 'human');
       const tabs = chips([['dino', '공룡', 0], ['human', '용병', 0], ['boss', '우두머리', 0], ['item', '아이템', 0]], dexTab, 'dtab');
       if (dexTab === 'boss') { const bs = Object.keys(BOSSES), seen = k => S.bossKills[k] || (S.bossSeen || {})[k]; return `<h2>일러스트 도감<small>우두머리 ${bs.filter(k => S.bossKills[k]).length} / ${bs.length} 처치 · 마주친 우두머리만 그림이 보여요</small></h2>${tabs}<div class="artg">${bs.map(k => { const st = seen(k), zn = Object.keys(ZONES).find(z => ZONES[z].boss === k); return `<div class="artc${st ? '' : ' unk'}${S.bossKills[k] ? ' own' : ''}">${ARTIMG['boss:' + k] ? `<img src="${artSrc('boss:' + k)}" alt="">` : `<canvas data-u="${BOSSES[k].base}" data-art="${st ? 1 : 'unk'}"></canvas>`}<b>${st ? BOSSES[k].n : '???'}</b><small>${zn ? ZONES[zn].n : ''}${S.bossKills[k] ? ` · ${S.bossKills[k] === true ? '' : S.bossKills[k] + '번 '}처치` : st ? ' · 아직 쓰러뜨리지 못했어요' : ' · 아직 만나지 못했어요'}</small></div>`; }).join('')}</div>`; }
@@ -4282,6 +4359,10 @@ document.body.addEventListener('click', e => {
   else if (act === 'coupon') { showModal(`<h3>쿠폰</h3><div class="sub">받은 쿠폰 코드를 입력하세요 · 대소문자와 띄어쓰기는 상관없어요</div><div class="card"><div class="row"><input id="couponIn" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: HERO-SET-2026" style="flex:1;min-width:0;height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--gold);background:#17110b;color:#fff3d6;font:700 15px var(--f-body);letter-spacing:.04em"></div></div><div class="mbtns"><button class="btn" data-act="closeModal">닫기</button><button class="btn primary" data-act="couponGo">받기</button></div>`); setTimeout(() => { const el = $('couponIn'); if (el) el.focus(); }, 60); return; }
   else if (act === 'closeModal') { closeModal(); return; }
   else if (act === 'raid') { if (B) return; startRaid(!!b.dataset.paid); return; }
+  else if (act === 'otab') { onlineTab = b.dataset.k; sfx('tap'); if (onlineTab === 'chat') { NET.chatAt = 0; setTimeout(() => { const sc = $('chatlog'); if (sc) sc.scrollTop = sc.scrollHeight; }, 0); } }
+  else if (act === 'orefresh') { sfx('tap'); NET.ranksAt = 0; netSave(true).then(() => netRanks(true)).then(() => { if (!worldOn && partySec === 'rank') renderParty(); }); return; }
+  else if (act === 'osay') { const el = $('chatIn'), v = el ? el.value : ''; if (el) el.value = ''; netSay(v).then(() => { if (!worldOn && partySec === 'rank') { renderParty(); const sc = $('chatlog'); if (sc) sc.scrollTop = sc.scrollHeight; } }); return; }
+  else if (act === 'oduel') { if (B) return; netDuel(b.dataset.id); return; }
   else if (act === 'ctab') { craftTab = b.dataset.k; craftSel = null; sfx('tap'); }
   else if (act === 'cmat') { craftTab = 'mat'; craftSel = b.dataset.g; sfx('tap'); save(); renderAll(); const el = $('mat-' + craftSel); if (el) el.scrollIntoView({ block: 'center' }); return; }
   else if (act === 'cgo') { if (B) return; const zz = b.dataset.z, T = TOWNS[zz], sp = TD[zz].spots.find(q => q[0] === 'shop'); if (!T || !sp) return; sfx('tap'); walkTo(T.x + sp[2], T.y + sp[3] + 28, `${ZONES[zz].n} 공방`); W.dest.open = 'shop'; showWorld(); return; }
@@ -4412,7 +4493,7 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('button');
 document.addEventListener('pointerdown', sndInit);
 $('modal').addEventListener('click', e => { if (e.target.id === 'modal' && !$('mcard').querySelector('[data-act="closeBattle"]') && !$('mcard').querySelector('[data-act="pickClass"]')) closeModal(); });
 window.addEventListener('resize', () => { if (worldLive()) resizeBattle(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); netSave(true, true); } });
 
 /* ================================================================
    LOOP
@@ -4428,7 +4509,7 @@ function frame(now) {
   if (W && worldLive()) { if (bcv.width !== Math.round(bcv.clientWidth * dpr)) resizeBattle(); updWorld(dt); renderWorld(dt); }
   uiAcc += dt;
   if (B && B.over && $('modal').hidden) { B.idleOver = (B.idleOver || 0) + dt; if (B.idleOver > 2.5) closeBattle(); }   // a finished fight whose result box is gone never leaves the game stuck
-  questTick(now);
+  questTick(now); netTick(now);
   if (uiAcc > 0.5) { uiAcc = 0; const t0 = performance.now(); renderHeader(); { const fb = $('fightBar'); if (fb) { if (B && !B.over) $('fightTxt').textContent = `전투 중 · 적 ${alive(1).length}마리 남음`; else { fb.querySelector('span').textContent = '전투가 끝났어요'; } } } if (W && worldLive() && !B) { if (W.crew.length !== party().filter(u => !u.ko).length) syncCrew(); updField(); } PERF.ui += performance.now() - t0; PERF.uiN++; }
   saveAcc += dt; if (saveAcc > 5) { saveAcc = 0; const t0 = performance.now(); save(); PERF.save += performance.now() - t0; PERF.saveN++; }
 }
@@ -4486,7 +4567,7 @@ function titleScreen() {
         <button class="btn primary big" data-b="go">게임 시작</button>
         <div class="row2"><button class="btn" data-b="notice">공지</button><button class="btn" data-b="code">저장 코드 불러오기</button></div>
         <div class="row2">${guest ? '<button class="btn" data-b="link">계정 만들기</button>' : '<button class="btn" data-b="logout">로그아웃</button>'}${has() ? '<button class="btn" data-b="new">새로 시작</button>' : guest ? '<button class="btn" data-b="tologin">계정으로 로그인</button>' : ''}</div>
-        <div class="note" id="btMsg">${guest ? '게스트 저장은 이 기기에만 있어요 · 계정을 만들면 지금 저장을 그대로 이어받아요' : '계정과 저장은 이 기기에 보관돼요 · 서버 계정은 준비 중이에요'}</div>`;
+        <div class="note" id="btMsg">${guest ? '게스트 저장은 이 기기에만 있어요 · 계정을 만들면 지금 저장을 그대로 이어받아요' : NET.on ? (netLinked() ? '저장은 서버에도 보관돼요 · 다른 기기에서 같은 아이디로 로그인하면 이어서 할 수 있어요' : '이 계정은 아직 서버에 연결되지 않았어요 · 로그아웃 후 다시 로그인하면 연결돼요') : '계정과 저장은 이 기기에 보관돼요 · 서버 계정은 준비 중이에요'}</div>`;
     } else if (view === 'login' || view === 'join' || view === 'link') {
       const join = view !== 'login';
       menu.innerHTML = `${view === 'link' ? '<div class="who"><b>계정 만들기</b><br>지금 게스트 저장을 새 계정으로 옮겨요</div>' : `<div class="tabs2"><button data-b="tab-login" class="${join ? '' : 'on'}">로그인</button><button data-b="tab-join" class="${join ? 'on' : ''}">계정 만들기</button></div>`}
@@ -4495,7 +4576,7 @@ function titleScreen() {
         ${join ? `<input id="btPw2" type="password" maxlength="30" placeholder="비밀번호 확인" autocomplete="new-password">${view === 'join' ? '<input id="btName" maxlength="10" placeholder="대장 이름 (2~10자)" autocomplete="off">' : ''}${agree}` : '<label class="chk"><input type="checkbox" id="btAuto" checked><span>자동 로그인</span></label>'}
         <button class="btn primary big" data-b="${join ? 'dojoin' : 'dologin'}">${join ? '계정 만들기' : '로그인'}</button>
         ${view === 'link' ? '<button class="btn" data-b="home">돌아가기</button>' : '<div class="row2"><button class="btn" data-b="guest">게스트로 시작</button><button class="btn" data-b="notice">공지</button></div>'}
-        <div class="note" id="btMsg">계정은 이 기기에 보관돼요 · 다른 기기로 옮길 때는 저장 코드를 쓰세요</div>`;
+        <div class="note" id="btMsg">${NET.on ? '계정과 저장은 서버에 보관돼요 · 어느 기기에서나 같은 아이디로 이어서 해요' : '계정은 이 기기에 보관돼요 · 다른 기기로 옮길 때는 저장 코드를 쓰세요'}</div>`;
     } else if (view === 'guest') {
       const old = has();
       menu.innerHTML = `<div class="who"><b>게스트로 시작</b><br>${old ? `이 기기에 게스트 저장이 있어요 · ${S.name || '이름 없는 대장'} Lv${lead().lv}` : '가입 없이 바로 시작해요'}</div>
@@ -4515,17 +4596,29 @@ function titleScreen() {
     else if (k === 'home' || k === 'notice' || k === 'code' || k === 'guest' || k === 'link') { view = k; draw(); }
     else if (k === 'tologin' || k === 'tab-login') { view = 'login'; draw(); }
     else if (k === 'tab-join') { view = 'join'; draw(); }
-    else if (k === 'dologin') { const id = val('btId').toLowerCase(), a = ACC.ids[id]; if (!a) return msg('없는 아이디예요. 이 기기에서 만든 계정만 로그인할 수 있어요', 1); if (await hashPw(id, $('btPw').value, a.salt) !== a.hash) return msg('비밀번호가 맞지 않아요', 1); setSession(id, $('btAuto').checked); restart(); }
+    else if (k === 'dologin') { const id = val('btId').toLowerCase(), pw = $('btPw').value, a = ACC.ids[id];
+      if (!a) {   // not on this device: with a server, the account and its save can come from there
+        if (!NET.on) return msg('없는 아이디예요. 이 기기에서 만든 계정만 로그인할 수 있어요', 1); if (!/^[a-z0-9]{4,12}$/.test(id)) return msg('아이디는 영문과 숫자로 4~12자예요', 1);
+        msg('서버에서 계정을 찾는 중…');
+        try { await netAuth('signInWithPassword', id, pw); } catch (x) { return msg(/EMAIL_NOT_FOUND|INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|INVALID_EMAIL/.test(x.code || '') ? '아이디나 비밀번호가 맞지 않아요' : '서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요', 1); }
+        let cs = null; try { SESSION = id; cs = await netLoadSave(); } catch (x) { SESSION = null; return msg('서버 저장을 불러오지 못했어요. 잠시 뒤 다시 해 주세요', 1); }
+        const salt = Math.random().toString(36).slice(2) + Date.now().toString(36); ACC.ids[id] = { salt, hash: await hashPw(id, pw, salt), name: (cs && cs.S.name) || '', at: Date.now() };
+        if (cs) { try { localStorage.setItem(SAVE0 + ':' + id, JSON.stringify(cs.S)); } catch (x) { /* storage unavailable */ } }
+        S = null; setSession(id, $('btAuto').checked); return restart(); }
+      if (await hashPw(id, pw, a.salt) !== a.hash) return msg('비밀번호가 맞지 않아요', 1);
+      if (NET.on && !(netStore()[id] || {}).r) { msg('서버에 연결하는 중…'); try { await netAuth('signInWithPassword', id, pw); } catch (x) { if (/EMAIL_NOT_FOUND|INVALID_LOGIN_CREDENTIALS/.test(x.code || '')) { try { await netAuth('signUp', id, pw); } catch (y) { /* stays a device-only account for now */ } } } }
+      setSession(id, $('btAuto').checked); restart(); }
     else if (k === 'dojoin') { const id = val('btId').toLowerCase(), pw = $('btPw').value, name = view === 'link' ? (S.name || '') : val('btName');
       if (!/^[a-z0-9]{4,12}$/.test(id)) return msg('아이디는 영문과 숫자로 4~12자예요', 1); if (id === 'guest' || ACC.ids[id]) return msg('이미 있는 아이디예요', 1);
       if (pw.length < 4) return msg('비밀번호는 4자 이상이에요', 1); if (pw !== $('btPw2').value) return msg('비밀번호 확인이 서로 달라요', 1);
       if (view === 'join' && name.length < 2) return msg('대장 이름을 2자 이상 적어 주세요', 1); if (!$('btAgree').checked) return msg('약관에 동의해야 만들 수 있어요', 1);
+      if (NET.on) { msg('서버에 계정을 만드는 중…'); try { await netAuth('signUp', id, pw); } catch (x) { if (/EMAIL_EXISTS/.test(x.code || '')) return msg('이미 있는 아이디예요', 1); /* no connection: the account starts on this device and joins the server at the next sign-in */ } }
       const salt = Math.random().toString(36).slice(2) + Date.now().toString(36); ACC.ids[id] = { salt, hash: await hashPw(id, pw, salt), name: name.slice(0, 10), at: Date.now() };
       if (view === 'link') { save(); try { localStorage.setItem(SAVE0 + ':' + id, JSON.stringify(S)); localStorage.removeItem(SAVE0); } catch (x) { /* storage unavailable */ } }
       setSession(id, true); restart(); }
     else if (k === 'doguest') { if (!has()) { const n = val('btName'); if (n.length < 2) return msg('대장 이름을 2자 이상 적어 주세요', 1); if (!$('btAgree').checked) return msg('약관에 동의해야 시작할 수 있어요', 1); S.name = n.slice(0, 10); }
       setSession('guest', true); if (SAVE !== SAVE0) return restart(); SESSION = 'guest'; save(); enter(); }
-    else if (k === 'logout') { save(); setSession(null); restart(); }
+    else if (k === 'logout') { save(); msg('서버에 저장하는 중…'); try { await netSave(true); } catch (x) { /* offline */ } setSession(null); restart(); }
     else if (k === 'new') { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '저장을 지우고 새로? 한 번 더'; b.classList.add('primary'); return; } try { localStorage.removeItem(SAVE); } catch (x) { /* nothing stored */ } restart(); }
     else if (k === 'load') { try { const o = readCode($('btCode').value); if (SESSION && SESSION !== 'guest') o.name = o.name || ACC.ids[SESSION].name; localStorage.setItem(SAVE, JSON.stringify(o)); restart(); } catch (x) { msg('코드를 읽지 못했어요. 처음부터 끝까지 빠짐없이 붙여 넣었는지 확인해 주세요', 1); } }
   };
