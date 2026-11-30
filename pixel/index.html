@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}
 #upd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:999;padding:11px 18px;border-radius:14px;border:2px solid #f3c79a;background:#d4763c;color:#1c120a;font:700 14px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.5)}</style>
-<script>window.__VER="20261129-235355"</script>
+<script>window.__VER="20261130-000118"</script>
 </head>
 <body>
 <title>공룡 상단 픽셀</title>
@@ -928,7 +928,14 @@ const skName = (k, t) => SKN[k][Math.min(2, t || 0)], skDesc = (k, t) => SKX[k][
 const JOBS = { leader: ['상단 대장', '행수', '대행수'], hunter: ['사냥꾼', '명사수', '신궁'], spear: ['창잡이', '중갑 창병', '철벽 수호자'], sniper: ['저격수', '명저격수', '유령 저격수'], mechanic: ['정비공', '기술자', '병기 장인'], medic: ['의사', '군의관', '명의'], porter: ['짐꾼', '보부상', '거상'], scout: ['척후병', '추적자', '그림자 추적자'], shield: ['방패병', '중장 방패병', '움직이는 성벽'], gladiator: ['검투사', '투사', '검투왕'], crossbow: ['석궁수', '연발 석궁수', '관통 사수'], gunner: ['총잡이', '쌍권총', '속사왕'], bomber: ['폭파병', '공병', '파괴 전문가'], tamer: ['조련사', '수석 조련사', '공룡 조련 대가'], cook: ['요리사', '주방장', '전설의 요리장'], smith: ['대장장이', '숙련 대장장이', '명장'], shaman: ['주술사', '대주술사', '정령 주술사'], venomer: ['독침술사', '독술사', '역병술사'] };
 const skillOf = type => SK_OF[type] || SK_MODEL[MODEL_FILES[type]] || null;
 function skHit(u, t, mult, crit) { const def = Math.max(0, t.def * (t.guardT > 0 ? 2 : 1) - t.shred * 2.5), dmg = u.atk * (u.roarT > 0 ? 1.25 : 1) * mult * lvEdge(u, t) * (1 + 0.08 * (u.skLv || 0)) * (u.plv >= 15 ? 1.2 : 1) * defMul(def) * pvpDmg(); t.hp -= dmg; t.ds = (t.ds || 0) + dmg; t.hitT = 0.2; num(t, Math.round(dmg) + '!', '#ffd870'); burst(t.x, t.y, 10, 7, '#ffd870', { spd: 65, life: 0.4, r: 2.6 }); if (t.hp <= 0) onKill(u, t); }
-const fxAdd = (kind, t, o) => { if (B && B.fx.length < 140) B.fx.push(Object.assign({ kind, t, t0: t }, o)); };
+// Sprite-sheet effects (CodeManu's Free Pixel Effects Pack, public domain): [frame size, frames, columns, loops]
+const FXS = { flamelash: [56, 23, 8, 0], phantom: [82, 16, 8, 1], nebula: [86, 21, 8, 1], freezing: [88, 29, 8, 0], magickahit: [66, 20, 8, 0], weaponhit: [44, 15, 8, 0], magicbubbles: [66, 21, 8, 1], sunburn: [70, 21, 8, 1], casting: [56, 24, 8, 0], midnight: [66, 21, 8, 1], felspell: [76, 31, 8, 0], firespin: [52, 21, 8, 1], vortex: [84, 21, 8, 1], magicspell: [54, 25, 8, 0], protectioncircle: [48, 21, 8, 1] };
+const FXIMG = {}; for (const k of Object.keys(FXS)) { const im = new Image(); im.onload = () => { FXIMG[k] = im; }; im.src = 'art/fx-' + k + '.webp'; }
+// which sheet rides along with which of the game's own effects: [sheet, radius (x the effect's r, or world units when it has none), seconds, height off the ground]
+const FX_WITH = { blast: ['flamelash', 1.5, 0.75, 14], fireball: ['sunburn', 1.1, 0.8, 16], cloud: ['felspell', 1.5, 1.5, 10], stun: ['nebula', 20, 0.5, 22], pillar: ['casting', 24, 1, 14], cross: ['magicbubbles', 22, 0.9, 16], rise: ['midnight', 26, 0.9, 14], xslash: ['phantom', 1.9, 0.32, 12], claw: ['phantom', 22, 0.28, 12], spark: ['weaponhit', 20, 0.4, 12], splash: ['magickahit', 1.1, 0.6, 16], hex: ['protectioncircle', 1.9, 0.9, 10], reticle: ['vortex', 26, 0.6, 12], dustring: ['firespin', 0.9, 0.6, 6] };
+const fxSheet = (s, x, y, r, t, o) => { if (B && B.fx.length < 150 && !(S.opt && S.opt.noSheet)) B.fx.push(Object.assign({ kind: 'sheet', s, x, y, t, t0: t }, o, { r: Math.min(r, FX_CAP[(o && o.s) || s] || 44) })); };
+const FX_CAP = { phantom: 26, felspell: 40, weaponhit: 22, protectioncircle: 30, nebula: 24 };
+const fxAdd = (kind, t, o) => { if (B && B.fx.length < 140) { B.fx.push(Object.assign({ kind, t, t0: t }, o)); const w = FX_WITH[kind]; if (w) fxSheet(w[0], o.x2 !== undefined && kind === 'claw' ? o.x2 : o.x, o.y2 !== undefined && kind === 'claw' ? o.y2 : o.y, o.r && w[1] < 5 ? o.r * w[1] : w[1] < 5 ? 22 * w[1] : w[1], kind === 'spark' && o.big ? 0.6 : w[2], { delay: o.delay, h: w[3], s: kind === 'spark' && o.big ? 'magickahit' : w[0] }); } };
 const SK_COL = { volley: '255,216,112', multishot: '255,216,112', snipe: '255,120,90', grenade: '255,150,60', firstaid: '150,240,130', mist: '170,220,70', acid: '200,235,80', charge: '248,232,138', boom: '248,232,138', roar: '255,130,90', stomp: '220,196,150', tail: '255,236,200', pounce: '255,244,226', guard: '159,208,255' };
 function skillFx(k, u, t, T) {
   const foes = alive(1), mates = alive(0), col = SK_COL[k] || '255,216,112', some = (list, n) => list.slice(0, n);
@@ -1006,7 +1013,7 @@ function castHero(u) {
     for (const f of foes) if (d2(f.x, f.y, u.x, u.y) < (R + f.size) ** 2) { for (let q = 0; q < n; q++) hit(f, M, q * 0.12); if (H.stun) fxAdd('stun', 0.7, { x: f.x, y: f.y, delay: 0.2 }); } SHAKE = Math.max(SHAKE, 1); sfx('crunchBig'); }
   else if (H.pat === 'plague') { fxAdd('wave', 1, { x: u.x, y: u.y, r: 260, col }); for (const f of foes) { fxAdd('cloud', 2.2, { x: f.x, y: f.y, r: 30, col }); fxAdd('bubbles', 1.8, { x: f.x, y: f.y, r: 22, col }); fxAdd('splash', 0.6, { x: f.x, y: f.y, r: 34, col, delay: 0.1 }); hit(f, M, 0.1); if (H.stun) fxAdd('stun', 0.7, { x: f.x, y: f.y, delay: 0.25 }); } sfx('spit'); }
   if (H.pat === 'heal' || H.pat === 'ward' || H.guard || H.buff) {   // the parts that look after your own side
-    if (H.revive && !pvpOn()) for (const m of B.units) if (m.side === u.side && m.ref && m.hp <= 0 && !m.turret) { m.hp = m.max * 0.5; m.deadT = 0; m.stun = 0; m.ref.ko = false; m.ref.hp = Math.round(m.hp); num(m, '소생!', hex); fxAdd('pillar', 1.3, { x: m.x, y: m.y, col }); }
+    if (H.revive && !pvpOn()) for (const m of B.units) if (m.side === u.side && m.ref && m.hp <= 0 && !m.turret) { m.hp = m.max * 0.5; m.deadT = 0; m.stun = 0; m.ref.ko = false; m.ref.hp = Math.round(m.hp); num(m, '소생!', hex); fxAdd('pillar', 1.3, { x: m.x, y: m.y, col }); fxSheet('magicspell', m.x, m.y, 30, 1.2, { h: 18 }); }
     for (const m of alive(u.side)) { if (H.heal) { const h = Math.min(m.max - m.hp, m.max * H.heal); m.hp += h; if (h > 1) num(m, '+' + Math.round(h), '#8fbf6a'); fxAdd('cross', 1, { x: m.x, y: m.y, delay: 0.1 }); }
       if (H.guard) { m.guardT = Math.max(m.guardT, H.guard); fxAdd('hex', 0.9, { x: m.x, y: m.y, r: m.size * 1.2, col }); }
       if (H.buff) m.roarT = Math.max(m.roarT, H.buff);
@@ -1248,7 +1255,7 @@ function bStep(dt) {
       if (rv) { u.rvCd = (u.rvCd === undefined ? 6 : u.rvCd) - dt;
         if (u.rvCd <= 0) { const m = B.units.find(o => o.side === 0 && o.ref && o.hp <= 0 && (o.deadT || 0) > 0.8 && (UNITS[o.type] || {}).cls === rv);
           if (m) { u.rvCd = [30, 24, 18][Math.min(2, u.tier || 0)]; m.hp = m.max * [0.3, 0.45, 0.6][Math.min(2, u.tier || 0)]; m.deadT = 0; m.stun = 0; m.hitT = 0; m.ref.ko = false; m.ref.hp = Math.round(m.hp);
-            B.fx.push({ t: 0.5, kind: 'heal', x: m.x, y: m.y }, { t: 0.3, kind: 'bullet', x: u.x, y: u.y, x2: m.x, y2: m.y }); ringFx(m.x, m.y, rv === 'dino' ? '#f0c060' : '#8fd36a', m.size * 1.8, 0.8); burst(m.x, m.y, 6, 14, rv === 'dino' ? '#ffd27a' : '#a8f08a', { spd: 30, up: 80, g: 0, life: 1 });
+            fxSheet('magicbubbles', m.x, m.y, 18, 0.7, { h: 16 }); B.fx.push({ t: 0.5, kind: 'heal', x: m.x, y: m.y }, { t: 0.3, kind: 'bullet', x: u.x, y: u.y, x2: m.x, y2: m.y }); ringFx(m.x, m.y, rv === 'dino' ? '#f0c060' : '#8fd36a', m.size * 1.8, 0.8); burst(m.x, m.y, 6, 14, rv === 'dino' ? '#ffd27a' : '#a8f08a', { spd: 30, up: 80, g: 0, life: 1 });
             num(m, '소생!', rv === 'dino' ? '#ffd27a' : '#8fbf6a'); sfx('heal'); toast(`${unitName(u.ref)}${rv === 'dino' ? '가 휘파람으로' : '가 응급 처치로'} ${unitName(m.ref)}를 일으켜 세웠어요`, 'good'); }
           else u.rvCd = 0.5; } }
     }
@@ -1369,13 +1376,13 @@ function drawPX(c) {
   if (FLASH > 0.01) { c.fillStyle = `rgba(${FLASHC},${FLASH})`; c.fillRect(0, 0, bcv.width, bcv.height); }
 }
 function shakeCam(cam) { if (SHAKE > 0.01 && !(S.opt && S.opt.noShake)) { cam.position.x += (Math.random() - 0.5) * SHAKE * 9; cam.position.y += (Math.random() - 0.5) * SHAKE * 6; } }
-function num(t, s, col) { if (S.opt && S.opt.noNum && !/[가-힣]/.test(String(s))) return; const str = String(s), big = str.endsWith('!') && col === '#e3a843', word = /[가-힣]/.test(str); B.nums.push({ x: t.x + rand(-6, 6), y: t.y - t.size * 0.6, y0: t.y, s, col, t: big || word ? 1.05 : 0.8, t0: big || word ? 1.05 : 0.8, big, word, vx: rand(-9, 9) }); }
+function num(t, s, col) { if (S.opt && S.opt.noNum && !/[가-힣]/.test(String(s))) return; const str = String(s), big = str.endsWith('!') && col === '#e3a843', word = /[가-힣]/.test(str); if (big) fxSheet('weaponhit', t.x, t.y, Math.max(16, t.size * 1.1), 0.4, { h: 14 }); B.nums.push({ x: t.x + rand(-6, 6), y: t.y - t.size * 0.6, y0: t.y, s, col, t: big || word ? 1.05 : 0.8, t0: big || word ? 1.05 : 0.8, big, word, vx: rand(-9, 9) }); }
 function onKill(u, t) {
   t.hp = 0; if (B.arena) B.arena.cheer = Math.max(B.arena.cheer, 1.6); sfx(t.size > 25 ? 'crunchBig' : 'crunch', 60);
   if (B.fx.length < 140) { B.fx.push({ kind: 'poof', t: 0.7, t0: 0.7, x: t.x, y: t.y, r: t.size }); if (t.boss) B.fx.push({ kind: 'fireball', t: 0.9, t0: 0.9, x: t.x, y: t.y, r: t.size * 2.2 }, { kind: 'wave', t: 0.7, t0: 0.7, x: t.x, y: t.y, r: t.size * 4, col: '255,240,210' }); }
   { const big = t.size > 25; burst(t.x, t.y, 2, big ? 22 : 12, '#c9b48a', { spd: big ? 75 : 50, up: 30, life: 0.8, r: big ? 4.5 : 3.2, g: 60 }); ringFx(t.x, t.y, 'rgba(210,190,150,.9)', big ? 46 : 26, 0.55);
     if (t.side === 1 && UNITS[t.type] && UNITS[t.type].cls === 'dino') sfx(big ? 'cryBig' : 'cry', 250);
-    if (t.boss) { SHAKE = 1; flash(0.55); } else if (big) SHAKE = Math.max(SHAKE, 0.6);
+    if (t.boss) { SHAKE = 1; flash(0.55); fxSheet('flamelash', t.x, t.y, t.size * 2.2, 0.9, { h: 16 }); fxSheet('vortex', t.x, t.y, t.size * 1.6, 1.2, { h: 10 }); } else if (big) SHAKE = Math.max(SHAKE, 0.6);
     if (t.side === 0) { flash(0.25, '212,87,60'); sfx('down', 300); } }
   if (t.side === 1) {
     S.stats.kills = (S.stats.kills || 0) + 1;
@@ -2313,6 +2320,11 @@ function drawFx(c) {
     } else if (k === 'beam') {
       const al = 1 - pr; c.strokeStyle = `rgba(255,216,112,${al * 0.35})`; c.lineWidth = 12 * al + 2; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); c.strokeStyle = `rgba(255,255,255,${al})`; c.lineWidth = 3 * al + 0.6; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
       c.fillStyle = `rgba(255,255,255,${al})`; c.beginPath(); for (let q = 0; q < 12; q++) { const an = q / 12 * 6.283, r = (q % 2 ? 5 : 20) * Z * (0.5 + pr); c.lineTo(b.x + Math.cos(an) * r, b.y - 6 + Math.sin(an) * r); } c.fill();
+    } else if (k === 'sheet') {
+      const M = FXS[f.s], im = FXIMG[f.s]; if (!M || !im) continue;
+      const age = f.t0 - f.t, n = M[1], i = M[3] ? Math.floor(age * 18) % n : Math.min(n - 1, Math.floor(pr * n)), g0 = toScreen(f.x, f.h || 12, f.y), d = Math.max(10, f.r * 2 * Z);
+      c.globalAlpha = (M[3] ? Math.min(1, age / 0.08, (1 - pr) / 0.3) : pr > 0.85 ? (1 - pr) / 0.15 : 1) * (f.s === 'felspell' ? 0.7 : 1); c.imageSmoothingEnabled = false;
+      c.drawImage(im, (i % M[2]) * M[0], Math.floor(i / M[2]) * M[0], M[0], M[0], Math.round(g0.x - d / 2), Math.round(g0.y - d / 2), Math.round(d), Math.round(d)); c.globalAlpha = 1;
     } else if (k === 'fireball') {
       const r = f.r * Z * (0.25 + 0.75 * Math.sqrt(pr)), al = 1 - pr; const gr = c.createRadialGradient(a.x, a.y - 6, 0, a.x, a.y - 6, r); gr.addColorStop(0, `rgba(255,250,210,${al})`); gr.addColorStop(0.35, `rgba(255,170,60,${al * 0.95})`); gr.addColorStop(0.7, `rgba(190,60,20,${al * 0.7})`); gr.addColorStop(1, 'rgba(40,30,26,0)'); c.fillStyle = gr; c.beginPath(); c.arc(a.x, a.y - 6, r, 0, 7); c.fill();
       for (let q = 0; q < 7; q++) { const an = q * 0.9 + f.x, rr2 = r * (0.5 + pr * 0.7); c.fillStyle = `rgba(60,50,46,${al * 0.55})`; c.beginPath(); c.arc(a.x + Math.cos(an) * rr2, a.y - 6 + Math.sin(an) * rr2 * 0.7 - pr * 16 * Z, (5 + q % 3 * 2) * Z * (0.6 + pr), 0, 7); c.fill(); }
@@ -4127,7 +4139,7 @@ function renderParty() {
     ${partySec === 'bag' ? bagHtml() : ''}
     ${partySec === 'daily' ? dailyHtml() : ''}
     ${partySec === 'craft' ? craftHtml() : ''}
-    ${partySec === 'opt' ? `<h2>설정<small>이 기기에서만 적용돼요</small></h2><div class="card"><div class="row"><div class="info"><b>소리</b><small>배경 음악과 효과음 · 누를 때마다 바뀌어요</small></div><button class="btn small ${S.snd ? 'primary' : ''}" data-act="snd">${['소리 끔', '효과음만', '소리 켬'][S.snd]}</button></div>${[['vib', '진동', '치명타, 큰 기술, 승리 때 폰이 짧게 떨려요 (지원하는 기기만)', 0], ['noShake', '화면 흔들림', '큰 기술을 맞을 때 화면이 흔들려요', 1], ['noNum', '피해 숫자', '전투 중 피해와 회복 숫자를 띄워요', 1], ['eco', '절전 모드', '화면을 초당 30번만 그려 배터리를 아껴요 · 움직임이 조금 덜 부드러워져요', 0]].map(([k, n, d, inv]) => { const on = inv ? !(S.opt || {})[k] : !!(S.opt || {})[k]; return `<div class="row"><div class="info"><b>${n}</b><small>${d}</small></div><button class="btn small ${on ? 'primary' : ''}" data-act="opt" data-k="${k}">${on ? '켜짐' : '꺼짐'}</button></div>`; }).join('')}</div>
+    ${partySec === 'opt' ? `<h2>설정<small>이 기기에서만 적용돼요</small></h2><div class="card"><div class="row"><div class="info"><b>소리</b><small>배경 음악과 효과음 · 누를 때마다 바뀌어요</small></div><button class="btn small ${S.snd ? 'primary' : ''}" data-act="snd">${['소리 끔', '효과음만', '소리 켬'][S.snd]}</button></div>${[['vib', '진동', '치명타, 큰 기술, 승리 때 폰이 짧게 떨려요 (지원하는 기기만)', 0], ['noShake', '화면 흔들림', '큰 기술을 맞을 때 화면이 흔들려요', 1], ['noNum', '피해 숫자', '전투 중 피해와 회복 숫자를 띄워요', 1], ['noSheet', '화려한 기술 효과', '기술을 쓸 때 불꽃, 얼음, 마법진 같은 그림 효과를 덧입혀요 · 느린 기기에서는 꺼 보세요', 1], ['eco', '절전 모드', '화면을 초당 30번만 그려 배터리를 아껴요 · 움직임이 조금 덜 부드러워져요', 0]].map(([k, n, d, inv]) => { const on = inv ? !(S.opt || {})[k] : !!(S.opt || {})[k]; return `<div class="row"><div class="info"><b>${n}</b><small>${d}</small></div><button class="btn small ${on ? 'primary' : ''}" data-act="opt" data-k="${k}">${on ? '켜짐' : '꺼짐'}</button></div>`; }).join('')}</div>
       <h2>계정</h2><div class="card"><div class="row"><div class="info"><b>저장 코드</b><small>다른 기기로 옮기거나 백업할 때 써요</small></div><button class="btn small" data-act="saveCode">열기</button></div><div class="row"><div class="info"><b>쿠폰</b><small>받은 쿠폰 코드를 넣어요</small></div><button class="btn small" data-act="coupon">입력</button></div><div class="row"><div class="info"><b>새 게임</b><small>지금 진행을 지우고 처음부터 시작해요</small></div><button class="btn small" data-act="newGame">새 게임</button></div></div>
       <h2>도움말<small>궁금한 항목을 눌러 펼쳐 보세요</small></h2><div class="card guide">${GUIDE.map(([t, d]) => `<details><summary>${t}</summary><p>${d}</p></details>`).join('')}</div>` : ''}
     ${partySec === 'ach' ? `${questHtml()}<h2>업적<small>단계를 채우면 상금을 받아요</small></h2><div class="card">${ACH.map(([k, n, fn, th, unit], i) => { const t = S.ach[k] || 0, v = fn(), done = t >= 5, ok = !done && v >= th[t];
@@ -4555,7 +4567,7 @@ requestAnimationFrame(frame);
 <button id="upd" hidden>새 패치가 있어요 · 눌러서 적용</button>
 <script>
 (function () {
-  var VER = "20261129-235355";
+  var VER = "20261130-000118";
   if (!/^https?:$/.test(location.protocol)) return;
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   var btn = document.getElementById('upd');
