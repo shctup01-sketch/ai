@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}
 #upd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:999;padding:11px 18px;border-radius:14px;border:2px solid #f3c79a;background:#d4763c;color:#1c120a;font:700 14px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.5)}</style>
-<script>window.__VER="20261130-002720"</script>
+<script>window.__VER="20261130-004826"</script>
 </head>
 <body>
 <title>공룡 상단 픽셀</title>
@@ -274,6 +274,7 @@ h2 { margin-top: 2px; } h2 small { display: block; margin: 3px 0 0; line-height:
 .raidcard { border-color: #c9583a !important; } .raidart { width: 96px; height: 77px; object-fit: cover; border-radius: 8px; border: 1px solid #c9583a; flex: none; }
 .raidcut { display: flex; gap: 4px; } .raidcut span { flex: 1; text-align: center; font-size: 10.5px; padding: 3px 0; border-radius: 6px; background: #1d150e; border: 1px solid #4a3828; } .raidcut b { display: block; font: 400 16px/1.1 var(--f-display); }
 .raidweek { display: flex; gap: 3px; margin: 6px 0 4px; } .raidweek span { flex: 1; min-width: 0; text-align: center; font-size: 9.5px; color: var(--muted); padding: 3px 1px; border-radius: 6px; background: #1d150e; border: 1px solid #3a2c1e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .raidweek span.on { color: #2a1606; background: linear-gradient(#ffe08a, #d8922a); border-color: #fff0b8; } .raidweek b { display: block; font-size: 11px; }
+.odds { display: flex; flex-direction: column; gap: 3px; margin: 0 2px 8px; } .odds div { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; padding: 4px 8px; border-radius: 5px; background: #1a120b; color: #d9c8a8; } .odds b { color: #fff3d6; font-weight: 700; text-align: right; }
 .guide { gap: 0 !important; padding-block: 4px !important; } .guide details { border-bottom: 1px solid #4a3828; } .guide details:last-child { border-bottom: 0; }
 .guide summary { list-style: none; cursor: pointer; padding: 11px 22px 11px 2px; font-weight: 700; font-size: 13.5px; color: #f3e3bf; position: relative; } .guide summary::-webkit-details-marker { display: none; }
 .guide summary::after { content: '+'; position: absolute; right: 4px; top: 8px; font: 700 18px/1 var(--f-body); color: var(--amber); } .guide details[open] summary::after { content: '−'; }
@@ -1125,6 +1126,7 @@ function save() { if (!S || !SESSION) return;   // nothing is kept until someone
    ONLINE (Firebase over plain REST: accounts, cloud saves, ranking, chat, friendly duels)
    Everything here is switched off until FB carries a project's keys; the game then plays exactly as before.
    ================================================================ */
+const TEST_BUILD = true;   // set to false for the store release: the free-gem button and the test coupons go away
 const FB = Object.assign({ apiKey: '', projectId: '' }, window.__FB || {});
 const NET = { on: !!(FB.apiKey && FB.projectId), tok: null, uid: null, exp: 0, saveT: 0, rankT: 0, ranks: null, ranksAt: 0, chat: [], chatAt: 0, err: '', busy: false };
 const NET_KEY = 'dino-pixel-net', NET_SAVE_EVERY = 180, NET_CHAT_EVERY = 6;
@@ -1194,6 +1196,47 @@ function netTick(now) {   // quiet upkeep from the frame loop: keep the open lis
   if (!NET.on || !netLinked() || worldOn || partySec !== 'rank' || NET.poll) return;
   const due = onlineTab === 'chat' ? Date.now() - NET.chatAt > NET_CHAT_EVERY * 1000 : onlineTab === 'rank' ? !NET.ranks || Date.now() - NET.ranksAt > 60000 : false; if (!due) return;
   NET.poll = true; (onlineTab === 'chat' ? netChat() : netRanks(true)).finally(() => { NET.poll = false; NET.ranksAt = NET.ranksAt || Date.now(); if (!worldOn && partySec === 'rank' && !(document.activeElement && document.activeElement.id === 'chatIn')) { const sc = $('chatlog'), bottom = !sc || sc.scrollHeight - sc.scrollTop - sc.clientHeight < 40; renderParty(); const s2 = $('chatlog'); if (s2 && bottom) s2.scrollTop = s2.scrollHeight; } });
+}
+
+
+/* ================================================================
+   STORE: gem packs through Google Play Billing (Digital Goods API, available when the game runs as an installed Play Store app),
+   the things gems buy, and the odds page that paid random items need.
+   ================================================================ */
+const PLAY_BILLING = 'https://play.google.com/billing';
+const GEM_SKU = [['gems_100', 100], ['gems_550', 550], ['gems_1200', 1200], ['gems_6500', 6500]];   // product ids to register in the Play Console
+const PAY = { svc: null, price: {}, ready: false, busy: false, why: '' };
+async function payInit() {
+  if (PAY.ready) return; PAY.ready = true;
+  if (!('getDigitalGoodsService' in window)) { PAY.why = '스토어에서 설치한 앱에서만 결제할 수 있어요'; return; }
+  try { PAY.svc = await window.getDigitalGoodsService(PLAY_BILLING); const ds = await PAY.svc.getDetails(GEM_SKU.map(x => x[0])); for (const d of ds) PAY.price[d.itemId] = new Intl.NumberFormat('ko-KR', { style: 'currency', currency: d.price.currency }).format(d.price.value);
+    for (const pu of await PAY.svc.listPurchases()) await payGrant(pu.itemId, pu.purchaseToken);   // anything paid for but not yet handed over (the app closed mid-purchase)
+  } catch (e) { PAY.svc = null; PAY.why = '스토어 결제를 불러오지 못했어요'; }
+  if (!worldOn && partySec === 'cash') renderParty();
+}
+async function payGrant(sku, token) {   // hand the gems over once per purchase token, then tell the store it is used up so the pack can be bought again
+  const pk = GEM_SKU.find(x => x[0] === sku); if (!pk || !token) return false; S.pay = S.pay || { tok: {}, log: [] };
+  if (!S.pay.tok[token]) { S.pay.tok[token] = 1; S.gems += pk[1]; S.pay.log.unshift({ sku, n: pk[1], t: Date.now(), id: token.slice(0, 12) }); S.pay.log = S.pay.log.slice(0, 50); save(); netSave(true); }
+  try { await PAY.svc.consume(token); } catch (e) { /* tried again at the next start */ } return true;
+}
+async function payBuy(sku) {
+  if (!PAY.svc || PAY.busy) return; PAY.busy = true;
+  try { const req = new PaymentRequest([{ supportedMethods: PLAY_BILLING, data: { sku } }], { total: { label: '합계', amount: { currency: 'KRW', value: '0' } } }), resp = await req.show(), tok = resp.details && (resp.details.purchaseToken || resp.details.token);
+    const ok = await payGrant(sku, tok); await resp.complete(ok ? 'success' : 'fail');
+    if (ok) { sfx('win'); flash(0.5, '143,228,255'); toast(`보석 ${fmt(GEM_SKU.find(x => x[0] === sku)[1])}개를 받았어요 · 고맙습니다`, 'good'); } else toast('결제를 확인하지 못했어요 · 결제됐다면 다음 실행 때 자동으로 들어와요', 'warn');
+  } catch (e) { if (e && e.name !== 'AbortError') toast('결제가 끝나지 않았어요', 'warn'); }
+  PAY.busy = false; renderHeader(); if (!worldOn && partySec === 'cash') renderParty();
+}
+const BOOST_GEMS = 40, BOOST_MIN = 60, BOOST_X = 1.5, HATCH_GEMS = 20;
+const boostOn = () => (S.boostT || 0) > Date.now();
+function oddsHtml() {   // every random outcome that can be reached with gems or matters to them, straight from the numbers the game itself uses
+  const W = RAR.reduce((a, x) => a + x.w, 0), pc = v => (v * 100).toFixed(v * 100 < 1 ? 2 : 1).replace(/\.0$/, '') + '%', dn = Object.keys(UNITS).filter(t => UNITS[t].cls === 'dino'), pool = dn.reduce((a, t) => a + (UNITS[t].rare ? 1 : 3), 0), rare = dn.filter(t => UNITS[t].rare).length;
+  const row = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`;
+  return `<details><summary>공룡 알 부화</summary><div class="odds">${RAR.map(R => row(`<span style="color:${R.c}">${R.n} 등급</span>`, pc(R.w / W))).join('')}${row(`일반 종 (${dn.length - rare}종, 종마다)`, pc(3 / pool))}${row(`희귀 종 (${rare}종, 종마다)`, pc(1 / pool))}</div><p>종과 등급은 따로 정해져요. 보석으로 "바로 깨우기"를 해도 확률은 같아요.</p></details>
+    <details><summary>일반 장비 강화 (크레딧)</summary><div class="odds">${Array.from({ length: ENH_MAX }, (x, n) => row(`+${n} → +${n + 1}`, pc(Math.max(0.3, 1 - n * 0.08)))).join('')}</div><p>실패해도 장비는 남아요. 대장장이가 상단에 있으면 성공률이 10~20%p 올라요.</p></details>
+    <details><summary>영웅 전용 장비 강화 (강화석)</summary><div class="odds">${HSET_ENH.map((v, n) => row(`+${n} → +${n + 1}`, pc(v) + (n >= HSET_SAFE ? ' · 실패 시 증발' : ''))).join('')}</div><p>+${HSET_SAFE}부터는 실패하면 그 장비가 사라져요. 대장장이가 있으면 성공률이 5~10%p 올라요.</p></details>
+    <details><summary>사냥 전리품</summary><div class="odds">${row('장비 등급 (기본 비율)', RAR.map(R => `${R.n} ${pc(R.w / W)}`).join(' · '))}${row('공룡 알 (전투 승리마다)', `${pc(0.0004)} · 희귀종 포함 ${pc(0.0015)} · 우두머리 ${pc(0.006)}`)}${row('강화석 (Lv40+ 한 마리마다)', `${pc(0.0008)} · 우두머리 ${pc(0.1)}`)}${row('태고의 정수 (Lv70+ 한 마리마다)', `${pc(0.0005)} · Lv50+ 우두머리 ${pc(0.08)}`)}${PROMO_DROP.map(([lv, ch], t) => row(`${t + 1}차 전직 재료 (Lv${lv}+ 한 마리마다)`, `${pc(ch)} · 우두머리 ${pc(Math.min(1, ch * 8))}`)).join('')}</div><p>깊은 사냥터와 희귀종은 높은 등급 장비가 더 잘 나와요. 보석으로는 전리품 확률을 올릴 수 없어요.</p></details>
+    <details><summary>오늘의 토벌 보상</summary><div class="odds">${row('강화석 (Lv40+)', 'A등급 10% · S등급 25% · 처치 50%')}${row('태고의 정수 (Lv50+)', 'S등급 5% · 처치 15%')}</div><p>보석으로 한 번 더 도전해도 확률은 같아요.</p></details>`;
 }
 
 /* market: zone price × daily drift × buying/selling pressure */
@@ -1531,7 +1574,7 @@ function endBattle(win) {
     }
     if (opt.kind === 'hunt') for (const q of S.quests[opt.zone] || []) if (q.type === 'hunt' && !q.done && q.prog < q.n) q.prog++;
     const ours = party();
-    const share = Math.round(B.xp / Math.max(1, Math.sqrt(ours.length)));
+    const share = Math.round(B.xp * (boostOn() ? BOOST_X : 1) / Math.max(1, Math.sqrt(ours.length)));
     for (const u of ours) {
       { const elv = opt.foes.reduce((s, f) => s + f.lv, 0) / opt.foes.length, got = Math.max(1, Math.round(share * xpDiff(elv - u.lv))); u.xp += u.ko ? Math.round(got * 0.3) : got; }
       if (!u.ko) { const m0 = mastery(u); u.wins = (u.wins || 0) + 1; if (mastery(u) > m0) lines.push(`${unitName(u)}의 ${UNITS[u.type].cls === 'dino' ? '친밀도' : '숙련도'}가 '${MAST_N[mastery(u)]}'(으)로 올랐어요 · 공격 +3%, 체력 +2%`); }
@@ -4163,7 +4206,7 @@ function renderTown() {
     ${townSec === 'hire' ? `<h2>희귀 영웅<small>어느 정착지에서나 만날 수 있어요 · 한 명씩만 있어요 · 레벨 1로 합류하지만 체력·공격이 2배, 방어가 1.5배이고 1차 전직을 마친 상태예요 · 영웅마다 자기만의 전용 스킬을 써요</small></h2>
     <div class="card">${HEROES.map((h, i) => { const got = S.heroes[h.name], c = heroCost(h); return `<div class="row"><canvas data-u="${h.type}" data-t="1" width="104" height="80"></canvas><div class="info"><b style="color:var(--amber)">${h.name}</b><small>${JOBS[h.type][1]} · Lv${1}로 합류 · 체력·공격 2배, 방어 1.5배</small><small style="color:var(--amber)">전용 스킬 ${HERO_SK[h.name].n}: ${HERO_SK[h.name].ds}</small></div><button class="btn small ${got ? '' : 'primary'}" data-act="famed" data-i="${i}" ${got || S.money < c ? 'disabled' : ''}>${got ? '고용함' : fmt(c)}</button></div>`; }).join('')}</div>
     <h2>부화장<small>사냥하다 아주 드물게 줍는 공룡 알을 맡기는 곳 · 무엇이 나올지, 어떤 등급일지는 깨어 봐야 알아요 · 공룡은 용병 자리와 별도로 ${DINO_CAP}마리까지 함께 다녀요</small></h2>
-    <div class="card">${S.eggs.map((e, i) => `<div class="row">${ic('egg')}<div class="info"><b>품고 있는 알</b><div class="bar"><i style="width:${(1 - Math.max(0, e.t) / EGG_T) * 100}%;background:var(--amber)"></i></div><small>${e.t > 0 ? `부화까지 ${Math.ceil(e.t / 60)}분 · 다른 곳에 다녀와도 계속 품어요` : '껍질에 금이 갔어요'}</small></div><button class="btn small primary" data-act="hatch" data-i="${i}" ${e.t > 0 ? 'disabled' : ''}>깨우기</button></div>`).join('')}
+    <div class="card">${S.eggs.map((e, i) => `<div class="row">${ic('egg')}<div class="info"><b>품고 있는 알</b><div class="bar"><i style="width:${(1 - Math.max(0, e.t) / EGG_T) * 100}%;background:var(--amber)"></i></div><small>${e.t > 0 ? `부화까지 ${Math.ceil(e.t / 60)}분 · 다른 곳에 다녀와도 계속 품어요` : '껍질에 금이 갔어요'}</small></div>${e.t > 0 ? `<button class="btn small" data-act="gemHatch" data-i="${i}" ${S.gems >= HATCH_GEMS ? '' : 'disabled'}><span class="gem">${HATCH_GEMS}</span> 바로</button>` : ''}<button class="btn small primary" data-act="hatch" data-i="${i}" ${e.t > 0 ? 'disabled' : ''}>깨우기</button></div>`).join('')}
       ${Object.entries(S.eggBag).filter(([, k]) => k > 0).map(([ez, k]) => `<div class="row">${ic('egg')}<div class="info"><b>공룡 알 ${k}개</b><small>부화장 자리 ${S.eggs.length}/3 · 맡기면 ${EGG_T / 60}분 뒤에 깨어나요</small></div><button class="btn small" data-act="incubate" data-z="${ez}" ${S.eggs.length >= 3 ? 'disabled' : ''}>맡기기</button></div>`).join('')}
       ${S.eggs.length || Object.values(S.eggBag).some(k => k > 0) ? '' : '<div class="row"><div class="info"><small>알이 없어요 · 전투에서 이기면 아주 드물게 주워요 (우두머리는 조금 더 잘 떨어뜨려요)</small></div></div>'}</div>
     <h2>고용소<small>어느 정착지에서나 같은 값에 고용해요 · 모두 레벨 1로 합류해서 직접 키워야 해요</small></h2>
@@ -4216,7 +4259,7 @@ function renderParty() {
     ${partySec === 'crew' ? `<h2>자동 설정</h2><div class="card">${[['skill', '스킬 자동 사용', '대원이 준비된 스킬을 알아서 써요 · 끄면 전투 중에 스킬 버튼이 나와요'], ['pot', '회복약 자동 사용', '누군가 체력 30% 아래로 떨어지면 알아서 마셔요 (전투 중 15초에 한 번)'], ['hunt', '자동 사냥', '가까운 무리를 계속 찾아가 사냥해요']].map(([k, n, d]) => `<div class="row"><div class="info"><b>${n}</b><small>${d}</small></div><button class="btn small ${S.auto[k] ? 'primary' : ''}" data-act="auto" data-k="${k}">${S.auto[k] ? '켜짐' : '꺼짐'}</button></div>`).join('')}<div class="row" style="flex-wrap:wrap"><div class="info" style="flex:1 1 100%"><b>자동 사냥 범위</b><small>자동 사냥을 켠 자리를 중심으로 이 거리 안의 무리만 잡아요 · 켜져 있으면 필드에 점선 원으로 보여요</small></div><div class="chips" style="position:static;flex:1 1 100%;margin:0;padding:4px 0 0;background:none;box-shadow:none">${AUTO_RANGE.map(([n, r], q) => `<button class="chip${(S.auto.range === undefined ? 1 : S.auto.range) === q ? ' on' : ''}" data-act="autoRange" data-k="${q}">${n}</button>`).join('')}</div></div></div><h2>진형<small>${FORMS[S.form].ds}</small></h2>${chips(Object.entries(FORMS).map(([k, f]) => [k, f.n]), S.form, 'form')}<h2>출전 대원</h2><div class="sub" style="margin:0">▲▼로 줄 서는 순서를 바꿔요. 대장도 옮길 수 있고, 맨 위 대원이 앞장서요. 전투 중에는 대원을 끌어서 자리를 정할 수 있고, 그 자리는 다음 전투에도 기억돼요.${S.units.some(u => u.pos) ? ' <button class="btn small" data-act="resetPos" style="margin-left:6px">배치 초기화</button>' : ''}</div><h2 style="display:none"><small>${''}</small></h2><div class="sub" style="margin:0">상단 전투력 ${fmt(partyPower())} · 용병 일당 하루 ${fmt(wages())}${S.unpaid ? ' <b style="color:var(--bad)">(밀림 · 공격 -20%)</b>' : ''}</div><div class="card">${P.map(row).join('')}</div>
     <h2>대기 대원<small>정착지 우리에서 쉬어요</small></h2><div class="card">${reserve.length ? reserve.map(row).join('') : '<div class="row"><div class="info"><small>없어요. 사냥터에서 공룡을 포획하거나 고용소에서 대원을 구하세요</small></div></div>'}</div>` : ''}
     ${partySec === 'bag' ? bagHtml() : ''}
-    ${partySec === 'daily' ? dailyHtml() : ''}
+    ${partySec === 'cash' && !PAY.ready ? (payInit(), '') : ''}${partySec === 'daily' ? dailyHtml() : ''}
     ${partySec === 'craft' ? craftHtml() : ''}
     ${partySec === 'opt' ? `<h2>설정<small>이 기기에서만 적용돼요</small></h2><div class="card"><div class="row"><div class="info"><b>소리</b><small>배경 음악과 효과음 · 누를 때마다 바뀌어요</small></div><button class="btn small ${S.snd ? 'primary' : ''}" data-act="snd">${['소리 끔', '효과음만', '소리 켬'][S.snd]}</button></div>${[['vib', '진동', '치명타, 큰 기술, 승리 때 폰이 짧게 떨려요 (지원하는 기기만)', 0], ['noShake', '화면 흔들림', '큰 기술을 맞을 때 화면이 흔들려요', 1], ['noNum', '피해 숫자', '전투 중 피해와 회복 숫자를 띄워요', 1], ['noSheet', '화려한 기술 효과', '기술을 쓸 때 불꽃, 얼음, 마법진 같은 그림 효과를 덧입혀요 · 느린 기기에서는 꺼 보세요', 1], ['eco', '절전 모드', '화면을 초당 30번만 그려 배터리를 아껴요 · 움직임이 조금 덜 부드러워져요', 0]].map(([k, n, d, inv]) => { const on = inv ? !(S.opt || {})[k] : !!(S.opt || {})[k]; return `<div class="row"><div class="info"><b>${n}</b><small>${d}</small></div><button class="btn small ${on ? 'primary' : ''}" data-act="opt" data-k="${k}">${on ? '켜짐' : '꺼짐'}</button></div>`; }).join('')}</div>
       <h2>계정</h2><div class="card"><div class="row"><div class="info"><b>저장 코드</b><small>다른 기기로 옮기거나 백업할 때 써요</small></div><button class="btn small" data-act="saveCode">열기</button></div><div class="row"><div class="info"><b>쿠폰</b><small>받은 쿠폰 코드를 넣어요</small></div><button class="btn small" data-act="coupon">입력</button></div><div class="row"><div class="info"><b>새 게임</b><small>지금 진행을 지우고 처음부터 시작해요</small></div><button class="btn small" data-act="newGame">새 게임</button></div></div>
@@ -4236,9 +4279,16 @@ function renderParty() {
     ${partySec === 'skill' ? `<h2>상단 스킬<small>남은 포인트 ${S.sp}</small></h2><div class="card">${Object.entries(SKILLS).map(([k, K]) => { const lv = sk(k); return `<div class="row"><div class="info"><b>${K.n} Lv${lv}</b><small>${lv ? K.ds(lv) : '아직 배우지 않았어요'}${lv < SKILL_MAX ? ` → ${K.ds(lv + 1)}` : ''}</small></div><button class="btn small primary" data-act="skill" data-k="${k}" ${S.sp < 1 || lv >= SKILL_MAX ? 'disabled' : ''}>${lv >= SKILL_MAX ? '최고' : '배우기'}</button></div>`; }).join('')}</div>` : ''}
     ${partySec === 'cash' ? `<h2>캐시샵<small>보유 보석 <span class="gem">${fmt(S.gems)}</span>개 · 한 번 사면 계속 써요</small></h2>
       <div class="card cashcard">${Object.entries(CASH).map(([k, C]) => `<div class="row"><canvas data-u="${CASH_LOOK[k]}" data-t="0" width="208" height="160" style="width:84px;height:66px"></canvas><div class="info"><b style="color:#8fe4ff">${C.n}</b><small>${C.ds}</small>${k === 'runner' && S.cash.runner ? `<small>보유 ${S.cash.runner}/${RUNNER_MAX}명 · ${S.cash.runnerOff ? '쉬는 중이에요' : (S.cash.trips || []).some(Boolean) ? S.cash.trips.map((tr, q) => tr ? `${q + 1}호: ${tripName(tr)} ${tr.n}개 → ${ZONES[tr.z].n} ${Math.ceil(tr.t)}초` : '').filter(Boolean).join(' · ') : '팔 물건이 3개 이상 모이면 떠나요 · 식량 6개와 의뢰 납품에 쓸 물건은 남겨요'}</small>` : ''}<small style="color:#8fe4ff">대원 자리를 차지하지 않아요</small>${k === 'runner' && S.cash.runner ? `<small style="color:#fff3d6;margin-top:4px">장비도 팔아 오기 (가까운 정착지로): ${(S.cash.gearSell === undefined ? -1 : S.cash.gearSell) < 0 ? '안 함' : RAR[S.cash.gearSell].n + ' 등급 이하'}</small><div class="chips" style="position:static;margin:2px 0 0;padding:0;background:none;box-shadow:none">${[[-1, '안 함'], [0, '일반'], [1, '고급'], [2, '희귀'], [3, '영웅']].map(([v, n]) => `<button class="chip${(S.cash.gearSell === undefined ? -1 : S.cash.gearSell) === v ? ' on' : ''}" style="height:30px;font-size:12px" data-act="gearSell" data-k="${v}">${n}</button>`).join('')}</div>` : ''}</div><div style="display:flex;flex-direction:column;gap:5px;flex:none">${k === 'runner' ? `${(S.cash.runner || 0) < RUNNER_MAX ? `<button class="btn small primary" data-act="cashBuy" data-k="runner" ${S.gems < C.cost ? 'disabled' : ''}>보석 ${C.cost}</button>` : '<span class="tag" style="color:#8fe4ff">3명 보유</span>'}${S.cash.runner ? `<button class="btn small" data-act="runnerToggle">${S.cash.runnerOff ? '일 시키기' : '쉬게 하기'}</button>` : ''}` : S.cash[k] ? '<span class="tag" style="color:#8fe4ff">보유 중</span>' : `<button class="btn small primary" data-act="cashBuy" data-k="${k}" ${S.gems < C.cost ? 'disabled' : ''}>보석 ${C.cost}</button>`}</div></div>`).join('')}</div>
-      <h2>보석 충전<small>실제 결제는 스토어에 등록한 뒤에 열려요</small></h2>
-      <div class="card">${GEM_PACKS.map(([n, won]) => `<div class="row"><div class="info"><b class="gem">보석 ${fmt(n)}개</b><small>${won}</small></div><button class="btn small" disabled>결제 준비 중</button></div>`).join('')}
-        <div class="row"><div class="info"><b>시험용 보석</b><small>출시 전 시험용이에요 · 출시할 때 이 버튼은 없애야 해요</small></div><button class="btn small" data-act="gemTest">보석 1,000 받기</button></div></div>` : ''}`;
+      <h2>보석으로 할 수 있는 일<small>편의 기능이에요 · 전투력을 직접 올리는 상품은 팔지 않아요</small></h2>
+      <div class="card"><div class="row"><i class="rwi star"></i><div class="info"><b>성장 촉진제</b><small>${BOOST_MIN}분 동안 전투 경험치 +${Math.round((BOOST_X - 1) * 100)}%${boostOn() ? ` · <span style="color:#7ee07a">남은 시간 ${Math.ceil((S.boostT - Date.now()) / 60000)}분</span>` : ''}</small></div><button class="btn small ${S.gems >= BOOST_GEMS ? 'primary' : ''}" data-act="gemBoost" ${S.gems >= BOOST_GEMS ? '' : 'disabled'}><span class="gem">${BOOST_GEMS}</span></button></div>
+        <div class="row">${ic('egg')}<div class="info"><b>알 바로 깨우기</b><small>부화장에서 품고 있는 알을 기다리지 않고 깨워요 · 고용소 부화장에서 써요 · 알 하나에 보석 ${HATCH_GEMS}개</small></div></div>
+        <div class="row"><i class="rwi chest"></i><div class="info"><b>토벌 한 번 더</b><small>오늘의 토벌을 하루 한 번 더 도전해요 · 일일 탭에서 써요 · 보석 ${RAID_GEMS}개</small></div></div></div>
+      <h2>보석 충전<small>${PAY.svc ? '구글 플레이로 결제해요 · 부가세 포함' : PAY.why || '결제를 준비하는 중…'}</small></h2>
+      <div class="card">${GEM_SKU.map(([sku, n], q) => `<div class="row"><i class="rwi gemi"></i><div class="info"><b class="gem">보석 ${fmt(n)}개</b><small>${PAY.price[sku] || GEM_PACKS[q][1]}</small></div><button class="btn small ${PAY.svc ? 'primary' : ''}" data-act="payBuy" data-k="${sku}" ${PAY.svc && !PAY.busy ? '' : 'disabled'}>${PAY.svc ? '구매' : '준비 중'}</button></div>`).join('')}
+        ${TEST_BUILD ? `<div class="row"><div class="info"><b>시험용 보석</b><small>출시 전 시험용이에요 · 출시 빌드에서는 사라져요</small></div><button class="btn small" data-act="gemTest">보석 1,000 받기</button></div>` : ''}</div>
+      <div class="sub">보석은 구매 즉시 지급되는 디지털 상품이에요 · 쓰지 않은 보석은 구매 후 7일 안에 환불을 요청할 수 있어요 · 미성년자가 법정대리인 동의 없이 결제한 경우 취소할 수 있어요 · 자세한 내용은 이용약관을 봐 주세요</div>
+      ${(S.pay && S.pay.log.length) ? `<h2>구매 내역</h2><div class="card">${S.pay.log.slice(0, 10).map(l => `<div class="row"><div class="info"><b class="gem">보석 ${fmt(l.n)}개</b><small>${new Date(l.t).toLocaleString('ko-KR')} · 주문 ${l.id}…</small></div></div>`).join('')}</div>` : ''}
+      <h2>확률 정보<small>보석과 관련이 있거나 무작위로 정해지는 것들의 실제 확률이에요</small></h2><div class="card guide">${oddsHtml()}</div>` : ''}`;
   el.querySelectorAll('canvas[data-u]').forEach(cv => portrait(cv, cv.dataset.u));
 }
 function itemModal(uid, slot) {
@@ -4397,6 +4447,7 @@ document.body.addEventListener('click', e => {
   else if (act === 'opt') { S.opt = S.opt || {}; const k = b.dataset.k; S.opt[k] = !S.opt[k]; sfx('tap'); if (k === 'vib' && S.opt.vib && navigator.vibrate) try { navigator.vibrate(40); } catch (e) { /* not supported */ } }
   else if (act === 'couponGo') {   // gift codes are checked on the device for now; they belong on a server once there is one
     const code = (($('couponIn') || {}).value || '').replace(/\s+/g, '').replace(/[‐‑‒–—―ー－_]/g, '-').toUpperCase(); if (!code) { toast('코드를 입력해 주세요', 'warn'); return; } S.coupons = S.coupons || {}; closeModal();   // typed in the game's own box: browser prompts do not open everywhere
+    if (!TEST_BUILD) { toast('없는 쿠폰이에요', 'warn'); sfx('deny'); return; }
     if (code === 'ALL-HEROES-2026') {   // every hero at level 1, each already in their own full set
       if (S.coupons[code]) { toast('이미 사용한 쿠폰이에요', 'warn'); sfx('deny'); return; } S.coupons[code] = 1; let added = 0, dressed = 0;
       for (const h of HEROES) { let u = S.units.find(x => x.famed && x.name === h.name); if (!u) { u = addUnit(h.type, 1, slotFree(h.type)); u.name = h.name; u.famed = true; u.tier = 1; S.heroes[h.name] = 1; added++; } else dressed++;
@@ -4451,7 +4502,10 @@ document.body.addEventListener('click', e => {
   else if (act === 'cashBuy') { const k = b.dataset.k, C = CASH[k]; if (!C || S.gems < C.cost || (k === 'runner' ? (S.cash.runner || 0) >= RUNNER_MAX : S.cash[k])) return; S.gems -= C.cost; S.cash[k] = (S.cash[k] || 0) + 1; sfx('win'); flash(0.5, '120,216,255'); toast(`${C.n}을(를) 들였어요`, 'good'); }
   else if (act === 'gearSell') { S.cash.gearSell = +b.dataset.k; if (S.cash.gearSell < 0) delete S.cash.gearSell; S.cash.wait = 0; sfx('tap'); }
   else if (act === 'runnerToggle') { S.cash.runnerOff = !S.cash.runnerOff; sfx('tap'); }
-  else if (act === 'gemTest') { S.gems += 1000; sfx('coin'); toast('시험용 보석 1,000개를 받았어요', 'good'); }
+  else if (act === 'payBuy') { payBuy(b.dataset.k); return; }
+  else if (act === 'gemBoost') { if (S.gems < BOOST_GEMS) return; S.gems -= BOOST_GEMS; S.boostT = Math.max(Date.now(), S.boostT || 0) + BOOST_MIN * 60000; sfx('win'); toast(`성장 촉진제 · ${BOOST_MIN}분 동안 전투 경험치 +${Math.round((BOOST_X - 1) * 100)}%`, 'good'); }
+  else if (act === 'gemHatch') { const e = S.eggs[+b.dataset.i]; if (!e || e.t <= 0 || S.gems < HATCH_GEMS) return; S.gems -= HATCH_GEMS; e.t = 0; sfx('coin'); toast('알이 바로 깨어날 준비가 됐어요', 'good'); }
+  else if (act === 'gemTest') { if (!TEST_BUILD) return; S.gems += 1000; sfx('coin'); toast('시험용 보석 1,000개를 받았어요', 'good'); }
   else if (act === 'dtab') { dexTab = b.dataset.k; sfx('tap'); }
   else if (act === 'quest') {
     const q = S.quests[z][+b.dataset.i]; if (!q) return;
@@ -4660,7 +4714,7 @@ requestAnimationFrame(frame);
 <button id="upd" hidden>새 패치가 있어요 · 눌러서 적용</button>
 <script>
 (function () {
-  var VER = "20261130-002720";
+  var VER = "20261130-004826";
   if (!/^https?:$/.test(location.protocol)) return;
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   var btn = document.getElementById('upd');
