@@ -5,3 +5,4 @@ More animations (zv_anims2.glb): Quaternius "Universal Animation Library 2" (sta
 Trees, bushes, rocks, grass, flowers (zv_nature.glb): Quaternius "Stylized Nature MegaKit" (standard version), CC0 1.0. Textures resized, normal maps dropped.
 Cars (zv_car_*.glb): Quaternius "Realistic Car Pack", CC0 1.0. Converted from OBJ.
 Ground textures (zv_t_grass*.jpg, zv_t_dirt.jpg, zv_t_rock*.jpg): ambientCG Ground037 and Rock023 (https://ambientcg.com), CC0 1.0, taken from the Terrain3D demo assets. Re-encoded; zv_t_dirt.jpg is Ground037 recoloured to bare soil.
+Buildings (zv_village.glb): Quaternius "Medieval Village MegaKit" (standard version), CC0 1.0. A selection of pieces; textures resized.
