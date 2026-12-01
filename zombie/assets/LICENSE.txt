@@ -6,5 +6,4 @@ Trees, bushes, rocks, grass, flowers (zv_nature.glb): Quaternius "Stylized Natur
 Cars (zv_car_*.glb): Quaternius "Realistic Car Pack", CC0 1.0. Converted from OBJ.
 Ground textures (zv_t_grass*.jpg, zv_t_dirt.jpg, zv_t_rock*.jpg): ambientCG Ground037 and Rock023 (https://ambientcg.com), CC0 1.0, taken from the Terrain3D demo assets. Re-encoded; zv_t_dirt.jpg is Ground037 recoloured to bare soil.
 Buildings (zv_village.glb): Quaternius "Medieval Village MegaKit" (standard version), CC0 1.0. A selection of pieces; textures resized.
-Tractor and truck (zv_tractor.glb, zv_truck_flat.glb): Kenney (https://www.kenney.nl) Car Kit, CC0 1.0, via the @netforge/asset-library-files package.
 Farm buildings and animals (zv_f_*.glb, zv_a_*.glb): Quaternius "Farm Buildings" and "Low Poly Animated Animals", CC0 1.0. Converted from OBJ.
