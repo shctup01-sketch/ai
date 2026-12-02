@@ -111,7 +111,7 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
-<script src="sim.js?v=1202q"></script>
+<script src="sim.js?v=1202r"></script>
 <script>
 'use strict';
 /* The outpost, stage one: the rules live in sim.js; this file only shows them and passes the player's taps along.
@@ -448,7 +448,19 @@ function herdStep(b, v) { const H = v.g.userData.herd, Y = v.g.userData.yard, n 
     s.pitch += (wantPitch - s.pitch) * Math.min(1, dt * 5); s.sink += (wantSink - s.sink) * Math.min(1, dt * 2.2);
     const inner = a.children[0] && a.children.length === 1 ? a.children[0] : null; a.position.set(s.x, (moving ? Math.abs(Math.sin(s.ph)) * K.bob : 0) - s.sink * sc, s.z); a.rotation.set(s.pitch, s.a, 0, 'YXZ'); if (inner) inner.rotation.z = moving ? Math.sin(s.ph) * (kind === 'pig' ? 0.05 : 0.03) : s.sink > 0.02 ? 0.12 * s.sink / K.lie : 0; } }
 let laneG = null, laneK = '';
-function syncLanes() { const L = SIM.lanes(S), k = L.map(r => r.map(n => Math.round(n * 2)).join(',')).join('|'); if (k === laneK) return; laneK = k; if (laneG) scene.remove(laneG); laneG = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: 0x6b5a45, roughness: 1, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); for (const r of L) { const w = r[1] - r[0] - 0.8, d = r[3] - r[2] - 0.8, q = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); q.rotation.x = -Math.PI / 2; q.position.set((r[0] + r[1]) / 2, 0.04, (r[2] + r[3]) / 2); q.receiveShadow = true; laneG.add(q); } scene.add(laneG); }
+function roadTex(base, spread) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = base; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 2600; i++) { const v = Math.floor(Math.random() * spread) - spread / 2; x.fillStyle = v > 0 ? `rgba(255,255,255,${v / 255})` : `rgba(0,0,0,${-v / 255})`; x.fillRect(Math.random() * 128, Math.random() * 128, 1 + Math.random() * 2, 1 + Math.random() * 2); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; return t; }
+function syncLanes() { const L = SIM.lanes(S), k = L.map(r => r.map(n => Math.round(n * 2)).join(',')).join('|'); if (k === laneK) return; laneK = k; if (laneG) scene.remove(laneG); laneG = new THREE.Group(); const T = S.truck, R = L[0], Y = L[1];
+  const mat = (tex, rx, rz, lift) => { const t = tex.clone(); t.needsUpdate = true; t.repeat.set(rx, rz); return new THREE.MeshStandardMaterial({ map: t, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 - lift, polygonOffsetUnits: -2 - lift }); }, gravel = roadTex('#8d806c', 70), tar = roadTex('#4f4b46', 46);
+  const slab = (m, x0, x1, z0, z1, y) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), m); q.rotation.x = -Math.PI / 2; q.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); q.receiveShadow = true; laneG.add(q); return q; };
+  const zc = (R[2] + R[3]) / 2, hw = 4.1, x0 = R[0] + 0.6, x1 = R[1];
+  slab(mat(gravel, (x1 - x0) / 3, 3.3, 0), x0 - 0.5, x1, zc - hw - 0.75, zc + hw + 0.75, 0.03);                 /* gravel shoulders */
+  slab(mat(gravel, 3, 2.2, 0), Y[0] + 0.4, Y[1] - 0.3, Y[2] - 0.2, Y[3] - 0.4, 0.03);                             /* the turning yard */
+  slab(mat(tar, (x1 - x0) / 3, 2.7, 1), x0, x1, zc - hw, zc + hw, 0.045);                                         /* the carriageway */
+  const white = new THREE.MeshStandardMaterial({ color: 0xd9d4c4, roughness: 1, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
+  for (let x = x0 + 2.2; x < x1 - 2; x += 4.4) slab(white, x, x + 2, zc - 0.07, zc + 0.07, 0.06);                 /* broken centre line */
+  for (const z of [zc - hw + 0.22, zc + hw - 0.22]) slab(white, x0 + 0.2, x1, z - 0.05, z + 0.05, 0.06);          /* edge lines */
+  { const B = SIM.busOf(S), post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.3, 6), VM.steel), sign = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.05), M.paintY || VM.cream); post.position.set(B.sx + 3.4, 1.15, zc - hw - 0.4); sign.position.set(B.sx + 3.4, 2.1, zc - hw - 0.4); post.castShadow = sign.castShadow = true; laneG.add(post, sign); }
+  scene.add(laneG); }
 const machV = {};
 function syncMach() { const L = SIM.machines(S); for (const m of L) { let g = machV[m.id]; if (!g) { g = machV[m.id] = makeTractor(); g.userData.harrow.visible = m.kind === 'tr'; g.userData.trailer.visible = m.kind === 'cart'; g.userData.cargo.forEach(c => { c.visible = false; }); g.userData.crates.forEach(c => { c.visible = false; }); scene.add(g); } const q = m.by && S.people.find(q => q.id === m.by), on = !!(q && q.task && q.task.on); g.visible = !on; if (!on) { g.position.set(m.x + Math.sin(m.a) * 0.72, 0, m.z + Math.cos(m.a) * 0.72); g.rotation.y = m.a; } } for (const id in machV) if (!L.some(m => m.id === +id)) { scene.remove(machV[id]); delete machV[id]; } }
 function syncTruck() { const T = S.truck; if (!T) return; if (!truckV) { const g = makeTruck(); const crates = []; for (let i = 0; i < 12; i++) { const c = mesh(new THREE.BoxGeometry(0.74, 0.5, 0.74), i % 3 ? M.wood : M.mat, ((i % 2) - 0.5) * 0.86, 1.29 + Math.floor(i / 6) * 0.52, -0.55 - (Math.floor(i / 2) % 3) * 0.86, g); c.rotation.y = (i * 0.37) % 0.3 - 0.15; crates.push(c); } g.userData.crates = crates; scene.add(g); truckV = g; truckV.vx = T.x; truckV.vz = T.z; }
