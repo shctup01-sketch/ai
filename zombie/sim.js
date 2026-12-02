@@ -48,7 +48,7 @@ const BUILD = {
   fold:    { n: '양 우리', w: 5, d: 5, cost: { wood: 20, scrap: 8 }, work: 50, ds: '양 6마리까지 · 적게 먹고 값비싼 양털을 준다' },
   cold:    { n: '저온 창고', w: 4, d: 3, cost: { wood: 20, scrap: 16, iron: 4 }, work: 60, ds: '작물과 축산물이 상하는 기한이 두 배로 늘어난다 · 시세가 오를 때까지 기다릴 수 있다' },
   plant:   { n: '가공 공장', w: 10, d: 7, cost: { wood: 40, scrap: 30, iron: 10 }, work: 140, ds: '생산 라인을 설치해 작물과 축산물을 가공한다 · 라인마다 세척·가공·포장 세 공정 · 공장 직원이 공정을 맡고 짐꾼이 원료와 완성품을 나른다' },
-  farm:    { n: '밭', w: 12, d: 9, cost: { wood: 24, scrap: 6 }, work: 48, ds: '넓은 밭 · 고른 작물을 농부가 심고 거둔다 · 씨앗 값이 든다 · 트랙터가 있으면 훨씬 빠르다 · 둘레에 농로 3칸을 비워야 한다 · 겨울에는 쉰다' },
+  farm:    { n: '밭', w: 16, d: 7, cost: { wood: 24, scrap: 6 }, work: 48, ds: '넓은 밭 · 고른 작물을 농부가 심고 거둔다 · 씨앗 값이 든다 · 트랙터가 있으면 훨씬 빠르다 · 둘레에 농로 3칸을 비워야 한다 · 겨울에는 쉰다' },
 };
 // what a field can grow: when it may be sown, how long it takes, what a harvest brings and what the seed costs
 const CROPS = { veg: { n: '채소', r: 'food', seed: 20, days: 1.3, yield: 24, seasons: [0, 1, 2], ds: '일꾼들이 먹는 식재료 · 남으면 판다' }, potato: { n: '감자', r: 'potato', seed: 30, days: 1.7, yield: 30, seasons: [0, 2], ds: '봄·가을 · 값은 싸도 많이 난다' }, wheat: { n: '밀', r: 'wheat', seed: 35, days: 2.0, yield: 34, seasons: [0, 1, 2], ds: '봄~가을 · 꾸준한 돈벌이' },
@@ -93,7 +93,7 @@ function create(seed) {
   // the land around: stands of trees, berry bushes nearer in, wrecks and scrap further out
   for (let c = 0; c < 9; c++) { const a = rr(S, 0, 6.283), r = rr(S, 20, 42), cx = Math.cos(a) * r, cz = Math.sin(a) * r, k = Math.round(rr(S, 5, 10)); for (let i = 0; i < k; i++) addNode(S, 'tree', cx + rr(S, -6, 6), cz + rr(S, -6, 6)); }
   for (let i = 0; i < 22; i++) { const a = rr(S, 0, 6.283), r = rr(S, 13, 34); addNode(S, 'bush', Math.cos(a) * r, Math.sin(a) * r); }
-  { const o = S.people[0]; o.owner = 1; o.wage = 0; o.age = Math.max(o.age, 28); o.skill.body = Math.max(o.skill.body, 5); o.skill.hand = Math.max(o.skill.hand, 5); } addBuilding(S, 'farm', -2, 9, 0, true); rollPrices(S); newApplicants(S); S.offers = []; S.loan = 0; S.credit = 50; S.fame = 0; S.contracts = []; S.age = {}; S.prev = {}; S.pxh = {};
+  { const o = S.people[0]; o.owner = 1; o.wage = 0; o.age = Math.max(o.age, 28); o.skill.body = Math.max(o.skill.body, 5); o.skill.hand = Math.max(o.skill.hand, 5); } addBuilding(S, 'farm', -4, 11, 0, true); rollPrices(S); newApplicants(S); S.offers = []; S.loan = 0; S.credit = 50; S.fame = 0; S.contracts = []; S.age = {}; S.prev = {}; S.pxh = {};
   note(S, '물려받은 낡은 집 한 채와 밭 한 뙈기. 혼자서 농장을 시작한다.');
   return S; }
 function addOre(S) { for (let i = 0; i < 7; i++) { const a = rr(S, 0, 6.283), r = rr(S, 30, 48); addNode(S, 'ore', Math.cos(a) * r, Math.sin(a) * r); } }
@@ -125,7 +125,7 @@ function canPlace(S, kind, x, z, rot) { const B = BUILD[kind]; if (!B) return '�
   for (const b of S.buildings) { const g = footprint(b); if (Math.abs(b.x - x) < (f.w + g.w) / 2 + 0.6 && Math.abs(b.z - z) < (f.d + g.d) / 2 + 0.6) return '다른 건물과 겹쳐요'; if ((kind === 'farm' || b.kind === 'farm') && Math.abs(b.x - x) < (f.w + g.w) / 2 + FARM_LANE && Math.abs(b.z - z) < (f.d + g.d) / 2 + FARM_LANE) return '밭 둘레에는 트랙터가 다닐 농로를 3칸 비워 두세요'; } if (S.truck && onLane(S, x, z, f.w, f.d)) return '트럭과 버스가 다니는 길이에요 · 길은 비워 두세요';
   return ''; }
 // nothing grows back through a field or a floor: stumps and saplings under a building are grubbed out for good
-function lanes(S) { const T = truckOf(S), B = busOf(S); return [[T.px - 4.6, ROAD_X + 4, T.pz - 7.2, T.pz + 2.3], [T.px + 1.5, T.px + 10.5, T.pz - 10, T.pz - 7.2], [B.sx - 6, B.sx + 9, T.pz + 2.3, T.pz + 5.2]]; }   /* the track, the visitors' lay-by and the bus bay */
+function lanes(S) { const T = truckOf(S), B = busOf(S); return [[T.px - 4.6, ROAD_X + 4, T.pz - 7.2, T.pz + 2.3], [T.px + 1.5, T.px + 10.5, T.pz - 10, T.pz - 7.2], [B.sx - 6, B.sx + 9, T.pz + 2.3, T.pz + 6.9]]; }   /* the track, the visitors' lay-by and the bus bay */
 const onLane = (S, x, z, w, d) => lanes(S).some(L => x + w / 2 > L[0] && x - w / 2 < L[1] && z + d / 2 > L[2] && z - d / 2 < L[3]);
 function clearLanes(S) { const LL = lanes(S); for (let i = S.nodes.length - 1; i >= 0; i--) { const n = S.nodes[i]; if (LL.some(L => n.x > L[0] - 0.6 && n.x < L[1] + 0.6 && n.z > L[2] - 0.6 && n.z < L[3] + 0.6)) { n.amt = 0; n.gone = 1; S.nodes.splice(i, 1); } } }
 function pruneNodes(S) { for (const b of S.buildings) { if (b.cleared === false || BUILD[b.kind].slot) continue; const f = footprint(b); for (let i = S.nodes.length - 1; i >= 0; i--) { const n = S.nodes[i]; if (Math.abs(n.x - b.x) < f.w / 2 + 0.5 && Math.abs(n.z - b.z) < f.d / 2 + 0.5) { n.amt = 0; n.gone = 1; S.nodes.splice(i, 1); } } } }
@@ -152,8 +152,8 @@ function rectOf(b, pad) { const d0 = SOLID[b.kind], d = d0 && b.len ? [b.len, d0
 const inRect = (r, x, z) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1;
 function segHits(ax, az, bx, bz, r) { let t0 = 0, t1 = 1; const dx = bx - ax, dz = bz - az; for (const [pp, q] of [[-dx, ax - r.x0], [dx, r.x1 - ax], [-dz, az - r.z0], [dz, r.z1 - az]]) { if (Math.abs(pp) < 1e-9) { if (q <= 0) return false; } else { const t = q / pp; if (pp < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; } } } return t1 - t0 > 1e-4; }
 const doorPts = b => { const d = b.done && DOOR[b.kind]; return d ? { in: loc(b, d[0], d[1] - 0.75), out: loc(b, d[0], d[1] + 0.85) } : null; };
-function route(S, ax, az, bx, bz, enter, zomb) {   // enter: the one building this walk is allowed to end inside (a bed, a farm row)
-  const rects = S.buildings.filter(b => !BUILD[b.kind].slot || (zomb ? standing(b) : b.kind !== 'gate')).map(b => rectOf(b, PAD)).filter(Boolean); let pre = [], post = []; let goal = { x: bx, z: bz };
+function route(S, ax, az, bx, bz, enter, zomb, veh) {   // enter: the one building this walk is allowed to end inside (a bed, a farm row)
+  const rects = veh ? S.buildings.filter(b => !BUILD[b.kind].slot).map(b => { const f = footprint(b), w = f.w / 2 + 1.2, h = f.d / 2 + 1.2; return { x0: b.x - w, x1: b.x + w, z0: b.z - h, z1: b.z + h, b: { id: b.id, kind: b.kind, done: false } }; }) : S.buildings.filter(b => !BUILD[b.kind].slot || (zomb ? standing(b) : b.kind !== 'gate')).map(b => rectOf(b, PAD)).filter(Boolean); let pre = [], post = []; let goal = { x: bx, z: bz };
   for (const r of rects) { if (r.b.id === enter || !inRect(r, bx, bz)) continue; const dl = bx - r.x0, dr = r.x1 - bx, dn = bz - r.z0, df = r.z1 - bz, m = Math.min(dl, dr, dn, df); if (m === dl) bx = r.x0 - 0.1; else if (m === dr) bx = r.x1 + 0.1; else if (m === dn) bz = r.z0 - 0.1; else bz = r.z1 + 0.1; goal = { x: bx, z: bz }; }   // a spot inside a wall is not a place to stand: stop just outside it
   for (const r of rects) { const a = inRect(r, ax, az), g = inRect(r, bx, bz), d = doorPts(r.b); if (a && g) return [goal];
     if (a) { if (d) { pre = [d.in, d.out]; ax = d.out.x; az = d.out.z; } else r.skip = 1; }
@@ -172,7 +172,7 @@ function setJob(S, id, job) { const p = S.people.find(x => x.id === id); if (!p 
 function dropTask(S, p) { const t = p.task; if (!t) return; if (t.k === 'rescue') { const q = S.people.find(x => x.id === t.who); if (q) q.rescuer = 0; } if (t.k === 'corpse') { const o = S.zombies.find(x => x.id === t.z); if (o) o.by = 0; } if (t.k === 'make') { const b = S.buildings.find(x => x.id === t.b); if (b) { b.user = 0; b.making = null; } if (t.took) { for (const [r, n] of Object.entries(PRODUCTS[t.item].cost)) S.stock[r] = (S.stock[r] || 0) + n; S.orders.unshift(t.item); } } if (t.k === 'scout' && t.car) { S.vehOut = Math.max(0, S.vehOut - 1); t.car = 0; } if (t.node) { const n = S.nodes.find(x => x.id === t.node); if (n) n.users = Math.max(0, (n.users || 0) - 1); } if (t.k === 'haul' && t.b) { const b = S.buildings.find(x => x.id === t.b); if (b && b.coming) b.coming[t.r] = Math.max(0, (b.coming[t.r] || 0) - t.n); }
   p.bowl = 0; if (t.k === 'repair' || t.k === 'farm' || t.k === 'craft' || t.k === 'research' || t.k === 'cook' || t.k === 'maintain' || t.k === 'desk') { const b = S.buildings.find(x => x.id === t.b); if (b) b.user = 0; } if (t.k === 'equip') S.tools[t.tool]++; if (t.k === 'watch') { const b = S.buildings.find(x => x.id === t.b); leaveTower(p, b); } p.task = null; }
 function go(p, x, z, dt, enter) { return walkTo(p, x, z, WALK * (p.carry && !(p.tool === 'cart' && hasTool(p)) ? 0.85 : 1) * (p.needs.energy < 15 ? 0.7 : 1) * dt, enter); }
-function walkTo(p, x, z, sp, enter) { const key = Math.round(x * 3) + ',' + Math.round(z * 3), zomb = p.st !== undefined; if ((p.navK !== key || !p.nav || !p.nav.length) && !(zomb && p.nav && p.nav.length && CUR.t < (p.navT || 0))) { p.navK = key; p.navT = CUR.t + 0.8; p.nav = route(CUR, p.x, p.z, x, z, enter, zomb); if (!p.nav) { p.nav = []; p.navK = null; p.blocked = 1; p.reT = 4; p.moving = false; return false; } }
+function walkTo(p, x, z, sp, enter) { const key = Math.round(x * 3) + ',' + Math.round(z * 3), zomb = p.st !== undefined; if ((p.navK !== key || !p.nav || !p.nav.length) && !(zomb && p.nav && p.nav.length && CUR.t < (p.navT || 0))) { p.navK = key; p.navT = CUR.t + 0.8; p.nav = route(CUR, p.x, p.z, x, z, enter, zomb, !zomb && p.task && p.task.on && !p.task.off && (p.task.tr || p.task.veh)); if (!p.nav) { p.nav = []; p.navK = null; p.blocked = 1; p.reT = 4; p.moving = false; return false; } }
   while (p.nav.length) { const w = p.nav[0], last = p.nav.length === 1, tx = w.x, tz = w.z, dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz); if (d <= (last ? Math.max(0.35, sp) : sp)) { p.x = tx; p.z = tz; sp -= d; p.nav.shift(); if (last) { p.navK = null; p.moving = false; return true; } continue; } p.x += dx / d * sp; p.z += dz / d * sp; p.a = Math.atan2(dx, dz); p.moving = true; return false; }
   p.navK = null; p.moving = false; return true; }
 const CAPPED = ['wood', 'scrap', 'iron', 'food', 'meat'], capOf = S => Math.max(120, S.buildings.reduce((a, b) => a + (b.done && b.kind === 'storage' ? 120 * (b.lv || 1) : 0), 0));
@@ -218,6 +218,7 @@ function choose1(S, p) {
   const eatAt = nearest(done(S, 'diner'), p) || fire, h = hourOf(S);
   if (N.hunger < 35 && eatAt && (S.stock.meal > 0 || S.stock.food > 0)) return { k: 'eat', b: eatAt.id, ph: 0 };
   if (p.job === 'child') return childChoose(S, p, N, fire, eatAt, h);
+  if (p.away && !p.owner) return { k: 'home', ph: 1 };
   if (!p.owner && (h >= 19 || h < 6 || onLeave(S, p)) && !p.carry) return { k: 'home', ph: 0, leave: onLeave(S, p) && h >= 6 && h < 19 ? 1 : 0 };   // hired hands go home for the night
   { const carrier = j => j === 'hauler' || j === 'nurse' || j === 'doctor', anyCarrier = S.people.some(q => carrier(q.job) && !q.down && !q.away); let best = null, bd = carrier(p.job) || !anyCarrier ? 90 : 14; for (const q of S.people) if (q.down && !q.rescuer) { const d = dist(q, p); if (d < bd) { bd = d; best = q; } } if (best && p.health >= 30) { best.rescuer = p.id; return { k: 'rescue', who: best.id, ph: 0 }; } }
   const cl = S.buildings.find(b => b.done && b.kind === 'clinic' && clinicIn(S, b) < clinicCap(b));
@@ -356,16 +357,16 @@ function act(S, p, dt) {
   else if (t.k === 'collect') { const L = B.lines && B.lines[t.li], st = nearest(stores(S), p); if (!L || !st) { if (p.carry) { S.stock[p.carry.r] = (S.stock[p.carry.r] || 0) + p.carry.n; p.carry = null; } p.task = null; return; }
     if (t.ph === 0) { const f = lineSpot(B, t.li, 4.3, 0.62); p.thought = `다 만든 ${RES[L.r]}을(를) 가지러 가는 중`; if (go(p, f.x, f.z, dt, B.id)) { const n = Math.min(hasTool(p) && p.tool === 'cart' ? 20 : 10, L.out); if (n < 1) { p.task = null; return; } L.out -= n; p.carry = { r: L.r, n }; t.ph = 1; } }
     else { p.thought = `${RES[p.carry.r]}을(를) 창고로 나르는 중`; const f = loc(st, 0, 2.15); if (go(p, f.x, f.z, dt)) { S.stock[p.carry.r] = (S.stock[p.carry.r] || 0) + p.carry.n; S.stats.gathered[p.carry.r] = (S.stats.gathered[p.carry.r] || 0) + p.carry.n; fx(S, p, `+${p.carry.n} ${RES[p.carry.r]}`); p.carry = null; p.task = null; } } }
-  else if (t.k === 'home') { const h = hourOf(S), B0 = busOf(S), day = h >= 6 && h < 19, dx = B0.sx + 2.3, dz = B0.sz + 1.11, qx = dx + ((p.id % 3) - 1) * 0.9, qz = dz + 1.7 + (p.id % 2) * 0.8, atStop = B0.st === 'wait';
+  else if (t.k === 'home') { const h = hourOf(S), B0 = busOf(S), day = h >= 6 && h < 19, dx = B0.sx + 2.3, dz = B0.sz + 1.11, qx = dx + ((p.id % 3) - 1) * 0.9, qz = dz + 1.0 + (p.id % 2) * 0.7, atStop = B0.st === 'wait';
     if (t.ph === 0 && t.leave && !onLeave(S, p)) { p.task = null; return; } if (t.ph === 0 && t.leave) { p.thought = '겨울이라 밭일이 없어 집으로 가는 중'; if (go(p, 58, B0.sz, dt) || dist({ x: 58, z: B0.sz }, p) < 2.5) { p.away = true; t.ph = 1; } return; }
     if (t.ph === 0) { if (day && !t.at) { p.task = null; return; }
-      if (!t.at) { p.thought = '일을 마치고 버스 타러 가는 중'; if (go(p, qx, qz, dt)) { t.at = 1; t.w = 0; } }
+      if (!t.at) { p.thought = '일을 마치고 버스 타러 가는 중'; if (go(p, qx, qz, dt) || dist({ x: qx, z: qz }, p) < 1.5 || (t.w0 = (t.w0 || 0) + dt) > 80) { t.at = 1; t.w = 0; } }
       else if (t.at === 1) { p.thought = '통근 버스를 기다리는 중'; p.a = Math.atan2(dx - p.x, dz - p.z); t.w += dt; if (atStop && B0.mode === 'pm' && S.t >= (B0.gateT || 0)) { B0.gateT = S.t + 1.4; t.at = 2; } else if (t.w > 150) { p.away = true; t.ph = 1; } }   // one at a time through the door
-      else if (t.at === 2) { p.thought = '버스에 오르는 중'; if (walkTo(p, dx, dz + 0.45, WALK * dt)) t.at = 3; }
-      else { p.thought = '버스에 오르는 중'; if (walkTo(p, dx, dz - 0.55, WALK * 0.8 * dt) || dist({ x: dx, z: dz - 0.55 }, p) < 0.2) { p.away = true; t.ph = 1; } } }
+      else if (t.at === 2) { p.thought = '버스에 오르는 중'; if (walkTo(p, dx, dz + 0.45, WALK * dt) || (t.w1 = (t.w1 || 0) + dt) > 7) t.at = 3; }
+      else { p.thought = '버스에 오르는 중'; if (walkTo(p, dx, dz - 0.55, WALK * 0.8 * dt) || dist({ x: dx, z: dz - 0.55 }, p) < 0.2 || (t.w2 = (t.w2 || 0) + dt) > 6) { p.away = true; t.ph = 1; } } }
     else if (t.ph === 1 && onLeave(S, p)) { p.thought = '겨울 휴업 중 · 품삯 절반'; N.energy = 95; N.hunger = Math.max(N.hunger, 70); }
     else if (t.ph === 1) { p.thought = '집에서 쉬는 중'; N.energy = Math.min(100, N.energy + dt * 100 / (0.1 * DAY)); if (day && ((atStop && B0.mode === 'am' && S.t >= (B0.gateT || 0)) || h >= 8.5)) { B0.gateT = S.t + 1.3; p.away = false; p.x = dx; p.z = dz - 0.5; p.a = 0; N.energy = Math.max(N.energy, 92); N.hunger = Math.max(N.hunger, 75); t.ph = 2; } }
-    else { p.thought = '버스에서 내려 출근하는 중'; if (walkTo(p, qx, qz + 0.8, WALK * dt)) p.task = null; } }
+    else { p.thought = '버스에서 내려 출근하는 중'; if (walkTo(p, qx, qz + 0.8, WALK * dt) || (t.w3 = (t.w3 || 0) + dt) > 4) p.task = null; } }
   else if (t.k === 'unload') { const D = S.dock, st = nearest(stores(S), p); if (!st || (!p.carry && (!D || D.n <= 0))) { p.task = null; return; }
     if (t.ph === 0) { p.thought = '짐칸에서 짐을 내리러 가는 중'; if (go(p, D.x - 0.9 + (p.id % 3) * 0.5, D.z - 2.6 + (p.id % 2) * 0.6, dt)) { const n = Math.min(8, D.n); if (n <= 0) { p.task = null; return; } D.n -= n; p.carry = { r: D.r, n }; t.ph = 1; } }
     else { p.thought = `${RES[p.carry.r]}을(를) 창고에 들여놓는 중`; const f = loc(st, 0, 2.15); if (go(p, f.x, f.z, dt)) { S.stock[p.carry.r] = (S.stock[p.carry.r] || 0) + p.carry.n; fx(S, p, `+${p.carry.n} ${RES[p.carry.r]}`); p.carry = null; p.task = null; } } }
