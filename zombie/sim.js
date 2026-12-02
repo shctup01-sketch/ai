@@ -93,7 +93,7 @@ function create(seed) {
   // the land around: stands of trees, berry bushes nearer in, wrecks and scrap further out
   for (let c = 0; c < 9; c++) { const a = rr(S, 0, 6.283), r = rr(S, 20, 42), cx = Math.cos(a) * r, cz = Math.sin(a) * r, k = Math.round(rr(S, 5, 10)); for (let i = 0; i < k; i++) addNode(S, 'tree', cx + rr(S, -6, 6), cz + rr(S, -6, 6)); }
   for (let i = 0; i < 22; i++) { const a = rr(S, 0, 6.283), r = rr(S, 13, 34); addNode(S, 'bush', Math.cos(a) * r, Math.sin(a) * r); }
-  { const o = S.people[0]; o.owner = 1; o.wage = 0; o.age = Math.max(o.age, 28); o.skill.body = Math.max(o.skill.body, 5); o.skill.hand = Math.max(o.skill.hand, 5); } addBuilding(S, 'farm', -4, 11, 0, true); rollPrices(S); newApplicants(S); S.offers = []; S.loan = 0; S.credit = 50; S.fame = 0; S.contracts = []; S.age = {}; S.prev = {}; S.pxh = {};
+  { const o = S.people[0]; o.owner = 1; o.wage = 0; o.age = Math.max(o.age, 28); o.skill.body = Math.max(o.skill.body, 5); o.skill.hand = Math.max(o.skill.hand, 5); } addBuilding(S, 'farm', -17, 13.5, 0, true); pruneNodes(S); rollPrices(S); newApplicants(S); S.offers = []; S.loan = 0; S.credit = 50; S.fame = 0; S.contracts = []; S.age = {}; S.prev = {}; S.pxh = {};
   note(S, '물려받은 낡은 집 한 채와 밭 한 뙈기. 혼자서 농장을 시작한다.');
   return S; }
 function addOre(S) { for (let i = 0; i < 7; i++) { const a = rr(S, 0, 6.283), r = rr(S, 30, 48); addNode(S, 'ore', Math.cos(a) * r, Math.sin(a) * r); } }
