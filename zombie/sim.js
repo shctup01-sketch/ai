@@ -20,7 +20,7 @@ const PRODUCTS = { spear: { n: '창', cost: { wood: 2, iron: 2 }, work: 25 }, ar
 const BUILD = {
   fire:    { n: '농가 마당', w: 3, d: 3, cost: { wood: 4 }, work: 12, ds: '화덕에서 밥을 짓고, 저녁이면 평상에 모여 앉는 곳' },
   storage: { n: '창고', w: 4, d: 3, cost: { wood: 10 }, work: 30, ds: '모은 자원을 쌓아 두는 곳' },
-  shelter: { n: '일꾼 숙소', w: 5, d: 2.6, cost: { wood: 16, scrap: 8 }, work: 70, beds: 4, ds: '잠자리 네 개 · 맨바닥보다 훨씬 잘 쉰다 · 빈 잠자리와 식량이 넉넉하면 생존자가 찾아온다' },
+  shelter: { n: '농장주의 집', w: 5, d: 2.6, cost: { wood: 16, scrap: 8 }, work: 70, beds: 4, ds: '농장주가 사는 집 · 일꾼들은 저녁에 퇴근했다가 아침에 출근한다' },
   diner:   { n: '식당', w: 7, d: 4, cost: { wood: 24, scrap: 8 }, work: 70, ds: '요리사가 주방에서 요리하고, 일꾼은 줄 서서 받아 식탁에서 먹는다 · 여덟 자리' },
   smithy:  { n: '대장간', w: 4, d: 3, cost: { wood: 14, scrap: 12 }, work: 60, ds: '대장장이가 도끼·곡괭이(나무 1, 철광석 2), 활(나무 2, 고철 1), 화살을 만든다 · 장비 창고가 있어야 한다' },
   armory:  { n: '농기구 창고', w: 3, d: 3, cost: { wood: 12, scrap: 4 }, work: 30, ds: '만든 도구를 한 곳에 열여섯 개까지, 화살도 보관 · 도구는 쓰면 닳고, 부러지면 여기서 새로 꺼낸다' },
@@ -57,7 +57,7 @@ const SELL = { food: 7, potato: 10, wheat: 12, corn: 19, tomato: 27, strawberry:
 const ANIMALS = { chicken: { n: '닭', home: 'coop', cost: 70, feed: 0.6, r: 'egg', per: 1.2, dung: 0.25 }, pig: { n: '돼지', home: 'sty', cost: 320, feed: 2.2, r: 'meat', per: 3.2, dung: 1.4 }, cow: { n: '젖소', home: 'barn', cost: 750, feed: 3.2, r: 'milk', per: 3.4, dung: 2.2 }, sheep: { n: '양', home: 'fold', cost: 380, feed: 1.6, r: 'wool', per: 0.55, dung: 0.9 } };
 const HOME_OF = { coop: 'chicken', sty: 'pig', barn: 'cow', fold: 'sheep' }, PEN_CAP = { coop: 8, sty: 5, barn: 4, fold: 6 }, FEEDS = ['corn', 'wheat', 'potato', 'food'];
 const penCap = b => Math.round(PEN_CAP[b.kind] * (1 + 0.5 * ((b.lv || 1) - 1)));
-const OFF_BUILD = ['wall', 'gate', 'spike', 'tower', 'incinerator', 'radio', 'lodge', 'factory', 'clinic', 'school', 'hall', 'firehouse', 'weather'], OFF_JOBS = ['guard', 'scout', 'scavenger', 'miner', 'hunter', 'forager', 'doctor', 'nurse', 'teacher', 'clerk', 'firefighter', 'observer'];
+const OFF_BUILD = ['wall', 'gate', 'spike', 'tower', 'incinerator', 'radio', 'lodge', 'factory', 'clinic', 'school', 'hall', 'firehouse', 'weather', 'shelter'], OFF_JOBS = ['guard', 'scout', 'scavenger', 'miner', 'hunter', 'forager', 'doctor', 'nurse', 'teacher', 'clerk', 'firefighter', 'observer'];
 const JOBS = { driver: '운전기사', rancher: '목축꾼', woodcutter: '나무꾼', forager: '채집꾼', scavenger: '고철 수집꾼', farmer: '농부', builder: '건설꾼', cook: '요리사', miner: '광부', hunter: '사냥꾼', smith: '대장장이', engineer: '엔지니어', researcher: '연구원', doctor: '의사', nurse: '간호사', teacher: '교사', clerk: '서기', firefighter: '소방관', observer: '관측사', scout: '탐색꾼', guard: '경비', hauler: '짐꾼', child: '아이' };
 const JOB_SKILL = { woodcutter: 'body', forager: 'sense', scavenger: 'sense', farmer: 'hand', builder: 'hand', cook: 'hand', miner: 'body', hunter: 'sense', smith: 'hand', engineer: 'hand', researcher: 'sense', doctor: 'hand', nurse: 'hand', teacher: 'sense', clerk: 'sense', firefighter: 'body', observer: 'sense', scout: 'sense', guard: 'body', hauler: 'body' };
 const NODE = { tree: { r: 'wood', amt: 10, per: 6, carry: 4, n: '나무' }, bush: { r: 'food', amt: 6, per: 5, carry: 5, n: '열매 덤불' }, scrap: { r: 'scrap', amt: 18, per: 7, carry: 4, n: '고철 더미' }, ore: { r: 'iron', amt: 30, per: 9, carry: 3, n: '철광석 바위' } };
@@ -96,7 +96,7 @@ function fx(S, at, text, k) { (S.fx = S.fx || []).push({ x: at.x, z: at.z, text,
 
 /* ---- time ---- */
 // The clock does not run evenly: the eight night hours (21:30-05:30) pass in a fifth of the real time, so days are long and nights short.
-const NIGHT_SHARE = 0.2, WARP = [[0, 0], [5.5 / 8 * NIGHT_SHARE, 5.5], [5.5 / 8 * NIGHT_SHARE + 1 - NIGHT_SHARE, 21.5], [1, 24]];
+const NIGHT_SHARE = 0.12, WARP = [[0, 0], [5.5 / 8 * NIGHT_SHARE, 5.5], [5.5 / 8 * NIGHT_SHARE + 1 - NIGHT_SHARE, 21.5], [1, 24]];
 const warp = f => { for (let i = 0; i < 3; i++) if (f <= WARP[i + 1][0]) return WARP[i][1] + (f - WARP[i][0]) / (WARP[i + 1][0] - WARP[i][0]) * (WARP[i + 1][1] - WARP[i][1]); return 24; };
 const timeAt = h => { for (let i = 0; i < 3; i++) if (h <= WARP[i + 1][1]) return (WARP[i][0] + (h - WARP[i][1]) / (WARP[i + 1][1] - WARP[i][1]) * (WARP[i + 1][0] - WARP[i][0])) * DAY; return DAY; };
 const dayOf = S => Math.floor(S.t / DAY), hourOf = S => warp((S.t % DAY) / DAY), seasonOf = S => Math.floor(dayOf(S) / SEASON_DAYS) % 4, yearOf = S => Math.floor(dayOf(S) / (SEASON_DAYS * 4)) + 1;
@@ -203,6 +203,7 @@ function choose1(S, p) {
   const eatAt = nearest(done(S, 'diner'), p) || fire, h = hourOf(S);
   if (N.hunger < 35 && eatAt && (S.stock.meal > 0 || S.stock.food > 0)) return { k: 'eat', b: eatAt.id, ph: 0 };
   if (p.job === 'child') return childChoose(S, p, N, fire, eatAt, h);
+  if (!p.owner && (h >= 19 || h < 6) && !p.carry) return { k: 'home', ph: 0 };   // hired hands go home for the night
   { const carrier = j => j === 'hauler' || j === 'nurse' || j === 'doctor', anyCarrier = S.people.some(q => carrier(q.job) && !q.down && !q.away); let best = null, bd = carrier(p.job) || !anyCarrier ? 90 : 14; for (const q of S.people) if (q.down && !q.rescuer) { const d = dist(q, p); if (d < bd) { bd = d; best = q; } } if (best && p.health >= 30) { best.rescuer = p.id; return { k: 'rescue', who: best.id, ph: 0 }; } }
   const cl = S.buildings.find(b => b.done && b.kind === 'clinic' && clinicIn(S, b) < clinicCap(b));
   if ((p.health < (cl ? 60 : 45) || (p.sick > 0 && cl)) && N.hunger > 30) return { k: 'sleep', ph: 0, hurt: 1, clinic: cl ? cl.id : 0 };
@@ -313,6 +314,8 @@ function act(S, p, dt) {
     else { const f = loc(B, 0, footprint({ kind: B.kind, rot: 0 }).d / 2 - 0.3); if (t.ph === 0) { p.thought = `${BUILD[B.kind].n} 터의 풀을 베러 가는 중`; if (go(p, f.x, f.z, dt, B.id)) { t.ph = 1; t.w = 0; } } else { p.thought = '풀을 베고 터를 고르는 중'; p.pose = 'harvest'; p.a = Math.atan2(B.x - p.x, B.z - p.z); B.busy = S.t; t.w += dt * workRate(p); if (t.w >= 7) { B.cleared = true; B.clear = []; p.task = null; } } } }
   else if (t.k === 'drive') { const T = truckOf(S); if (t.ph === 0) { if (T.st !== 'ready') { T.driver = 0; p.task = null; return; } p.thought = '납품 트럭을 몰러 가는 중'; if (go(p, T.px + 1.6, T.pz + 1.1, dt)) { t.ph = 1; T.st = 'leave'; T.a = Math.PI / 2; note(S, `${p.name}이(가) 트럭을 몰고 시장으로 떠났다. ${truckLoad(S)}개, ${T.value}원어치.`, '', T); } }
     else { p.pose = 'sit'; p.moving = false; p.x = T.x; p.z = T.z; p.a = T.a; p.away = T.st === 'away'; p.thought = T.st === 'return' ? '빈 트럭을 몰고 돌아오는 중' : '트럭을 몰고 시장에 가는 중'; if (T.st === 'idle' || T.st === 'load' || T.st === 'ready') { p.away = false; p.x = T.px + 1.6; p.z = T.pz + 1.1; T.driver = 0; p.task = null; } } }
+  else if (t.k === 'home') { const h = hourOf(S), T = truckOf(S), gx = 58, gz = clamp((T.pz || 0) + ((p.id % 5) - 2) * 1.2, -40, 40); if (t.ph === 0) { p.thought = '일을 마치고 퇴근하는 중'; if (h >= 6 && h < 19) { p.task = null; return; } if (go(p, gx, gz, dt) || dist({ x: gx, z: gz }, p) < 2.5) { t.ph = 1; p.away = true; } }
+    else { p.thought = '집에서 쉬는 중'; N.energy = Math.min(100, N.energy + dt * 100 / (0.1 * DAY)); if (h >= 6 && h < 19) { p.away = false; p.x = gx; p.z = gz; N.energy = Math.max(N.energy, 92); N.hunger = Math.max(N.hunger, 75); p.thought = '출근하는 중'; p.task = null; } } }
   else if (t.k === 'unload') { const D = S.dock, st = nearest(stores(S), p); if (!st || (!p.carry && (!D || D.n <= 0))) { p.task = null; return; }
     if (t.ph === 0) { p.thought = '짐칸에서 짐을 내리러 가는 중'; if (go(p, D.x - 0.9 + (p.id % 3) * 0.5, D.z - 2.6 + (p.id % 2) * 0.6, dt)) { const n = Math.min(8, D.n); if (n <= 0) { p.task = null; return; } D.n -= n; p.carry = { r: D.r, n }; t.ph = 1; } }
     else { p.thought = `${RES[p.carry.r]}을(를) 창고에 들여놓는 중`; const f = loc(st, 0, 2.15); if (go(p, f.x, f.z, dt)) { S.stock[p.carry.r] = (S.stock[p.carry.r] || 0) + p.carry.n; fx(S, p, `+${p.carry.n} ${RES[p.carry.r]}`); p.carry = null; p.task = null; } } }
