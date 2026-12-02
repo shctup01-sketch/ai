@@ -62,7 +62,7 @@ const penCap = b => Math.round(PEN_CAP[b.kind] * (1 + 0.5 * ((b.lv || 1) - 1)));
 // what a factory line turns into what: inputs for one unit, seconds at the three stations (wash, make, pack), cost to install
 const RECIPES = { jam: { in: { strawberry: 2 }, t: [4, 9, 5], cost: 900 }, cream: { in: { strawberry: 1, milk: 1 }, t: [4, 8, 5], cost: 1100 }, flour: { in: { wheat: 2 }, t: [3, 6, 4], cost: 500 }, bread: { in: { wheat: 2, egg: 1 }, t: [4, 10, 4], cost: 800 }, chips: { in: { potato: 3 }, t: [5, 8, 4], cost: 600 }, cancorn: { in: { corn: 2 }, t: [4, 7, 5], cost: 700 }, ketchup: { in: { tomato: 2 }, t: [4, 9, 5], cost: 800 },
   pie: { in: { pumpkin: 1, wheat: 1, egg: 1 }, t: [5, 12, 5], cost: 1200 }, cheese: { in: { milk: 3 }, t: [3, 12, 5], cost: 1100 }, butter: { in: { milk: 2 }, t: [3, 8, 4], cost: 800 }, cloth: { in: { wool: 1 }, t: [5, 10, 5], cost: 1000 }, sausage: { in: { meat: 2 }, t: [4, 8, 5], cost: 700 }, pickle: { in: { food: 3 }, t: [5, 6, 4], cost: 400 } };
-const STATION = ['세척', '가공', '포장'], LINE_IN = 12, LINE_OUT = 20, HEAP_CAP = 180, FIELD_MULT = 1.8, BIG_W = 12, bigField = b => (b.fw || 5) >= BIG_W, fieldMult = b => bigField(b) ? FIELD_MULT : 1;
+const STATION = ['세척', '가공', '포장'], LINE_IN = 12, LINE_OUT = 20, HEAP_CAP = 540, FIELD_MULT = 5.4, BIG_W = 12, bigField = b => (b.fw || 5) >= BIG_W, fieldMult = b => bigField(b) ? FIELD_MULT : 3;
 // how many days a thing keeps before it starts to rot (a year is twelve days); what is not listed keeps for good
 const SHELF = { strawberry: 2, tomato: 3, milk: 2.5, egg: 5, meat: 3, food: 4, corn: 7, pumpkin: 9, potato: 10, wheat: 16, cream: 6, bread: 4, butter: 12 };
 const FIRMS = [['읍내 반찬가게', '김씨네 식당', '동네 빵집', '시장 청과상', '마을 급식소'], ['한솔 식품', '초록 마트', '새벽 유통', '온누리 급식'], ['대한 식품', '미래 유통', '푸른들 마트 체인'], ['세계 식품 그룹', '한빛 무역', '전국 마트 연합']], FAME_NAME = ['이름 없는 농장', '동네에 알려진 농장', '읍내에서 알아주는 농장', '지역의 큰 농장', '전국에 이름난 농장'];
@@ -709,7 +709,7 @@ const queued = (S, k) => (S.shipQ && S.shipQ[k]) || 0, freeStock = (S, k) => Mat
 function sell(S, k, n) { if (!SELL[k]) return { ok: false, why: '시장에서 받지 않는 물건이에요' }; n = Math.min(n, freeStock(S, k)); if (n <= 0) return { ok: false, why: '팔 것이 없어요' }; S.shipQ = S.shipQ || {}; S.shipQ[k] = queued(S, k) + n; const est = n * sellPrice(S, k); note(S, `${RES[k]} ${n}개를 납품하기로 했다. 일꾼들이 트럭에 싣는다.`, '', truckOf(S)); return { ok: true, got: est, n, queued: true }; }
 function unsell(S, k) { if (!queued(S, k)) return false; S.shipQ[k] = 0; return true; }
 // the farm's truck: parked by the storehouse, loaded by hand, driven to market and back; the money comes when it gets there
-const ROAD_X = 64, TRUCK_HOLD = 60;
+const ROAD_X = 64, TRUCK_HOLD = 180;
 // the works bus: brings the hands in at six, takes them home at seven
 const BUS_R = 4.1;
 function busOf(S) { if (!S.bus) S.bus = { st: 'away', x: ROAD_X, mode: 'am' }; const B = S.bus, T = truckOf(S); B.sx = T.px + 15; B.sz = T.pz + 3.2; if (B.z === undefined || B.st === 'away') { B.z = B.sz - 2 * BUS_R; B.x = ROAD_X; B.a = -Math.PI / 2; } return B; }
