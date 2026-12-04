@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>기사 훈련장</title>
+<style>
+  :root { --ink: #e8e2cc; --dim: #a8a28c; --bg: #1c2016; --btn: rgba(30, 34, 24, .72); --edge: rgba(232, 226, 204, .35); --accent: #b8ff3a; --gold: #ffd870; }
+  html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: var(--ink); }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .hud { position: fixed; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 8px) 12px 0; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; gap: 8px; }
+  .panel { background: var(--btn); border: 1px solid var(--edge); border-radius: 8px; padding: 6px 10px; font-size: 13px; line-height: 1.45; }
+  .panel b { color: var(--gold); font-variant-numeric: tabular-nums; }
+  .tools { display: flex; gap: 6px; pointer-events: auto; flex-wrap: wrap; justify-content: flex-end; }
+  .tools button { background: var(--btn); color: var(--ink); border: 1px solid var(--edge); border-radius: 8px; font-size: 12px; padding: 7px 9px; font-family: inherit; }
+  .pad { position: fixed; bottom: calc(env(safe-area-inset-bottom) + 22px); right: 18px; width: 190px; height: 170px; pointer-events: none; }
+  .pad button { position: absolute; pointer-events: auto; border-radius: 50%; border: 2px solid var(--edge); background: var(--btn); color: var(--ink); font-family: inherit; font-weight: 700; touch-action: none; }
+  .pad button:active, .pad button.on { background: rgba(232, 226, 204, .25); }
+  #atk { width: 92px; height: 92px; right: 0; bottom: 0; font-size: 17px; }
+  #skl { width: 68px; height: 68px; right: 104px; bottom: 6px; font-size: 13px; overflow: hidden; }
+  #skl .cd { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, .55); pointer-events: none; }
+  #skl span { position: relative; }
+  #skl.ready { border-color: var(--gold); color: var(--gold); }
+  .hint { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 8px); transform: translateX(-50%); font-size: 11px; color: var(--dim); pointer-events: none; white-space: nowrap; }
+  #revive { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); display: none; background: var(--btn); color: var(--gold); border: 2px solid var(--gold); border-radius: 10px; font-size: 18px; padding: 12px 26px; font-family: inherit; font-weight: 700; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud">
+  <div class="panel" id="stats">콤보 <b id="combo">0</b><br>누적 피해 <b id="total">0</b><br>초당 피해 <b id="dps">0</b></div>
+  <div class="tools"><button id="tHit">피격 보기</button><button id="tDie">사망 보기</button><button id="tReset">기록 초기화</button></div>
+</div>
+<div class="pad"><button id="skl"><div class="cd" id="cd"></div><span>강타</span></button><button id="atk">공격</button></div>
+<div class="hint" id="hint">왼쪽 아래를 끌어 이동 · 많이 밀면 달리기</div>
+<button id="revive">부활</button>
+<script>
+(() => {
+// ---------- sprites: 80px cells; knight atlas rows = animation*8 + direction, columns = 8 frames ----------
+const CELL = 80, AX = 40, AY = 61, YS = 0.55;   // anchor = ground point in the cell; YS = how much the ground is squashed vertically by the camera tilt
+const ANIM = { idle: 0, walk: 1, run: 2, atk1: 3, atk2: 4, atk3: 5, skill: 6, hit: 7, death: 8 };
+const MS = { idle: 210, walk: 166, run: 116, atk1: 62, atk2: 72, atk3: 140, skill: 175, hit: 55, death: 260 };   // ms per frame, from the source clip lengths
+const LOOP = { idle: 1, walk: 1, run: 1 };
+// when (frame) each swing connects, how far it reaches (world px, ~30px = 1 m), how wide (deg), and how hard
+const SWING = { atk1: [{ f: 3, dmg: 12 }], atk2: [{ f: 4, dmg: 14 }], atk3: [{ f: 2, dmg: 10 }, { f: 5, dmg: 18 }], skill: [{ f: 3, dmg: 42, big: 1 }] };
+const REACH = { atk1: 54, atk2: 54, atk3: 58, skill: 74 }, ARC = { atk1: 75, atk2: 75, atk3: 85, skill: 120 };
+const img = s => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = s; });
+
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let SC = 2, VW = 200, VH = 300;
+function resize() { SC = Math.max(2, Math.min(4, Math.floor(Math.min(innerWidth, innerHeight) / 180))); VW = Math.ceil(innerWidth / SC); VH = Math.ceil(innerHeight / SC); cv.width = VW; cv.height = VH; ctx.imageSmoothingEnabled = false; }
+addEventListener('resize', resize); resize();
+
+// ---------- the arena: a clearing in the blighted wood, drawn once as pixels ----------
+const AW = 420, AH = 340;   // world size; on screen the depth axis is AH*YS tall
+let ground;
+function rnd(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+function buildGround() {
+  const W = AW + 120, H = Math.ceil(AH * YS) + 120, g = document.createElement('canvas'); g.width = W; g.height = H; const c = g.getContext('2d'), R = rnd(7);
+  const base = [[58, 66, 46], [54, 62, 42], [62, 70, 48], [50, 58, 40]];
+  const d = c.createImageData(W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const n = Math.sin(x * 0.07 + Math.sin(y * 0.11) * 2) + Math.sin(y * 0.09 - x * 0.03) + R() * 0.9, b = base[n > 1.2 ? 2 : n > 0.2 ? 0 : n > -0.8 ? 1 : 3], i = (y * W + x) * 4; d.data[i] = b[0]; d.data[i + 1] = b[1]; d.data[i + 2] = b[2]; d.data[i + 3] = 255; }
+  c.putImageData(d, 0, 0);
+  // trodden dirt ring where recruits practise
+  const cx = W / 2, cy = H / 2;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const r = Math.hypot((x - cx) / 1, (y - cy) / YS); if (r < 118 + Math.sin(x * 0.3 + y) * 3 && R() < 0.55 + (118 - r) / 140) { c.fillStyle = R() < 0.5 ? '#4e4a34' : '#565238'; c.fillRect(x, y, 1, 1); } }
+  // tufts, pebbles and a few blight-lit sprouts
+  for (let i = 0; i < 260; i++) { const x = R() * W | 0, y = R() * H | 0; c.fillStyle = R() < 0.5 ? '#6e7a50' : '#424c30'; c.fillRect(x, y, 1, 2); c.fillRect(x + 1, y - 1, 1, 2); c.fillRect(x - 1, y + 1, 1, 1); }
+  for (let i = 0; i < 70; i++) { const x = R() * W | 0, y = R() * H | 0; c.fillStyle = '#6a6858'; c.fillRect(x, y, 2, 1); c.fillStyle = '#3a3a2c'; c.fillRect(x, y + 1, 2, 1); }
+  for (let i = 0; i < 14; i++) { const x = R() * W | 0, y = R() * H | 0; c.fillStyle = '#2c3418'; c.fillRect(x, y, 1, 3); c.fillStyle = '#b8ff3a'; c.fillRect(x, y - 1, 1, 1); }
+  // low fence around the yard
+  const ox = 60, oy = 60, ah = Math.ceil(AH * YS);
+  const post = (x, y) => { c.fillStyle = '#2a2016'; c.fillRect(x - 2, y - 13, 5, 15); c.fillStyle = '#5a4028'; c.fillRect(x - 1, y - 12, 3, 13); c.fillStyle = '#7a5a38'; c.fillRect(x - 1, y - 12, 1, 12); };
+  const rail = (x0, y0, x1, y1) => { const n = Math.hypot(x1 - x0, y1 - y0) | 0; for (let k = 0; k <= n; k++) { const x = Math.round(x0 + (x1 - x0) * k / n), y = Math.round(y0 + (y1 - y0) * k / n); c.fillStyle = '#2a2016'; c.fillRect(x, y - 10, 1, 4); c.fillStyle = '#6a4c30'; c.fillRect(x, y - 9, 1, 2); } };
+  rail(ox, oy, ox + AW, oy); for (let x = ox; x <= ox + AW; x += 30) post(x, oy);
+  g.fence = { rail, post, ox, oy, ah }; ground = g;
+}
+// the near fence is drawn over the actors so they can walk behind it
+function drawNearFence() { const { ox, oy, ah } = ground.fence; const X = ox - cam.x + 0, Y = oy + ah - cam.y; ctx.save(); ctx.translate(-60, -60); const c = ctx; for (let x = 0; x <= AW; x += 2) { const sx = Math.round(X + x), sy = Math.round(Y); c.fillStyle = '#2a2016'; c.fillRect(sx, sy - 10, 2, 4); c.fillStyle = '#6a4c30'; c.fillRect(sx, sy - 9, 2, 2); } for (let x = 0; x <= AW; x += 30) { const sx = Math.round(X + x), sy = Math.round(Y); c.fillStyle = '#2a2016'; c.fillRect(sx - 2, sy - 13, 5, 15); c.fillStyle = '#5a4028'; c.fillRect(sx - 1, sy - 12, 3, 13); } for (const sx0 of [X, X + AW]) for (let y = 0; y <= ah; y += 16) { const sx = Math.round(sx0), sy = Math.round(oy - cam.y + y); c.fillStyle = '#2a2016'; c.fillRect(sx - 2, sy - 13, 5, 15); c.fillStyle = '#5a4028'; c.fillRect(sx - 1, sy - 12, 3, 13); } ctx.restore(); }
+
+// ---------- actors ----------
+const K = { x: AW / 2, y: AH / 2 + 95, dir: 4, anim: 'idle', t: 0, frame: 0, done: {}, queue: null, dead: false };
+const dummies = [{ x: AW / 2, y: AH / 2 - 30 }, { x: AW / 2 - 75, y: AH / 2 + 35 }, { x: AW / 2 + 75, y: AH / 2 + 35 }].map(p => Object.assign(p, { hitT: -1, flip: false, flash: 0 }));
+const fx = [], nums = [];
+let SHEET, SCARE, SCAREW, cam = { x: 0, y: 0 }, shake = 0, stop = 0, skillCD = 0, combo = 0, comboT = 0, total = 0, log = [];
+
+function play(a) { K.anim = a; K.t = 0; K.frame = 0; K.done = {}; }
+function busy() { return !LOOP[K.anim] && !(K.anim === 'death'); }
+function attack() { if (K.dead) return; const a = K.anim; if (a === 'idle' || a === 'walk' || a === 'run') return play('atk1'); if (a === 'atk1') K.queue = 'atk2'; else if (a === 'atk2') K.queue = 'atk3'; }
+function skill() { if (K.dead || skillCD > 0 || K.anim === 'skill' || K.anim === 'hit') return; play('skill'); skillCD = 4; }
+
+// direction k: 0 faces the camera (down), then clockwise on screen: 1 down-right, 2 right, 3 up-right, 4 up, 5 up-left, 6 left, 7 down-left
+function dirOf(dx, dy) { const a = Math.atan2(dx, dy); return ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8; }
+function facing(k) { const a = k * Math.PI / 4; return [Math.sin(a), Math.cos(a)]; }
+
+function strike(s) {
+  const [fx0, fy0] = facing(K.dir), reach = REACH[K.anim], arc = ARC[K.anim] * Math.PI / 180; let any = false;
+  for (const d of dummies) { const dx = d.x - K.x, dy = d.y - K.y, r = Math.hypot(dx, dy); if (r > reach + 10) continue; const ang = Math.acos(Math.max(-1, Math.min(1, (dx * fx0 + dy * fy0) / (r || 1)))); if (r > 16 && ang > arc / 2) continue;
+    any = true; const crit = Math.random() < 0.15, dmg = Math.round(s.dmg * (0.9 + Math.random() * 0.2) * (crit ? 1.6 : 1)); d.hitT = 0; d.flip = dx < 0; d.flash = 1; total += dmg; log.push([performance.now(), dmg]); combo++; comboT = 2.2;
+    nums.push({ x: d.x + (Math.random() - 0.5) * 10, y: d.y, h: 52, v: 38, t: 0, txt: String(dmg), crit, big: s.big });
+    for (let i = 0; i < (s.big ? 22 : 10); i++) { const a = Math.random() * Math.PI * 2, sp = 30 + Math.random() * (s.big ? 90 : 55); fx.push({ x: d.x, y: d.y, h: 30 + Math.random() * 16, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6, vh: 20 + Math.random() * 50, t: 0, life: 0.35 + Math.random() * 0.25, c: s.big ? (Math.random() < 0.5 ? '#ffd870' : '#fff4c8') : (Math.random() < 0.6 ? '#e8dca0' : '#b89a50') }); }
+  }
+  if (s.big) { fx.push({ ring: 1, x: K.x + fx0 * 26, y: K.y + fy0 * 26, t: 0, life: 0.45 }); shake = Math.max(shake, 5); }
+  if (any) { stop = s.big ? 0.09 : 0.05; shake = Math.max(shake, s.big ? 5 : 2); }
+}
+
+// ---------- input: drag anywhere on the left part of the screen for a floating stick; buttons on the right ----------
+const stick = { id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
+cv.addEventListener('pointerdown', e => { if (stick.id !== null || e.clientX > innerWidth * 0.62) return; stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.dx = stick.dy = 0; cv.setPointerCapture(e.pointerId); document.getElementById('hint').style.display = 'none'; });
+cv.addEventListener('pointermove', e => { if (e.pointerId !== stick.id) return; let dx = e.clientX - stick.ox, dy = e.clientY - stick.oy; const r = Math.hypot(dx, dy), M = 60; if (r > M) { dx *= M / r; dy *= M / r; } stick.dx = dx / M; stick.dy = dy / M; });
+const up = e => { if (e.pointerId === stick.id) { stick.id = null; stick.dx = stick.dy = 0; } }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+const btn = (id, fn) => { const b = document.getElementById(id); b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); fn(); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => b.classList.remove('on')); };
+btn('atk', attack); btn('skl', skill);
+document.getElementById('tHit').onclick = () => { if (!K.dead) play('hit'); };
+document.getElementById('tDie').onclick = () => { if (!K.dead) { K.dead = true; play('death'); setTimeout(() => document.getElementById('revive').style.display = 'block', 1600); } };
+document.getElementById('revive').onclick = () => { K.dead = false; play('idle'); document.getElementById('revive').style.display = 'none'; };
+document.getElementById('tReset').onclick = () => { total = 0; log = []; combo = 0; };
+const keys = {}; addEventListener('keydown', e => { keys[e.code] = 1; if (e.code === 'KeyJ' || e.code === 'Space') attack(); if (e.code === 'KeyK') skill(); }); addEventListener('keyup', e => keys[e.code] = 0);
+
+// ---------- update ----------
+function update(dt) {
+  skillCD = Math.max(0, skillCD - dt); comboT -= dt; if (comboT <= 0) combo = 0;
+  for (const d of dummies) { if (d.hitT >= 0) { d.hitT += dt; if (d.hitT > 0.95) d.hitT = -1; } d.flash = Math.max(0, d.flash - dt * 9); }
+  // movement intent
+  let ix = stick.dx, iy = stick.dy; if (keys.KeyA || keys.ArrowLeft) ix = -1; if (keys.KeyD || keys.ArrowRight) ix = 1; if (keys.KeyW || keys.ArrowUp) iy = -1; if (keys.KeyS || keys.ArrowDown) iy = 1;
+  let mag = Math.min(1, Math.hypot(ix, iy)); if ((keys.KeyA || keys.KeyD || keys.KeyW || keys.KeyS || keys.ArrowLeft || keys.ArrowRight || keys.ArrowUp || keys.ArrowDown)) mag = keys.ShiftLeft ? 1 : 0.5;
+  const moving = mag > 0.18 && !K.dead;
+  if (!busy() && !K.dead) { if (moving) { K.dir = dirOf(ix, iy); const run = mag > 0.68, want = run ? 'run' : 'walk'; if (K.anim !== want) { const keepT = K.t; play(want); K.t = keepT; } const sp = run ? 105 : 44, l = Math.hypot(ix, iy) || 1; moveBy(ix / l * sp * dt, iy / l * sp * dt / YS * YS); } else if (K.anim !== 'idle') play('idle'); }
+  else if (moving && /atk|skill/.test(K.anim) && K.frame < 2) K.dir = dirOf(ix, iy);   // can still aim the opening of a swing
+  if (/atk|skill/.test(K.anim) && K.frame >= 2 && K.frame <= 5) { const [a, b] = facing(K.dir); moveBy(a * 16 * dt, b * 16 * dt); }   // small step into each swing
+  // animation clock
+  K.t += dt * 1000; const per = MS[K.anim]; let f = Math.floor(K.t / per);
+  if (LOOP[K.anim]) f %= 8; else if (f > 7) { f = 7; if (K.anim !== 'death') { const q = K.queue; K.queue = null; if (q) play(q); else play('idle'); return; } }
+  K.frame = f;
+  for (const s of SWING[K.anim] || []) if (f >= s.f && !K.done[s.f]) { K.done[s.f] = 1; strike(s); }
+  // effects
+  for (const p of fx) { p.t += dt; if (!p.ring) { p.x += p.vx * dt; p.y += p.vy * dt; p.h += p.vh * dt; p.vh -= 160 * dt; } }
+  for (let i = fx.length - 1; i >= 0; i--) if (fx[i].t > fx[i].life) fx.splice(i, 1);
+  for (const n of nums) { n.t += dt; n.h += n.v * dt; n.v *= 0.9; } for (let i = nums.length - 1; i >= 0; i--) if (nums[i].t > 0.9) nums.splice(i, 1);
+  shake *= 0.82;
+}
+function moveBy(dx, dy) { let nx = Math.max(12, Math.min(AW - 12, K.x + dx)), ny = Math.max(14, Math.min(AH - 10, K.y + dy)); for (const d of dummies) { const ex = nx - d.x, ey = (ny - d.y), r = Math.hypot(ex, ey); if (r < 16) { nx = d.x + ex / (r || 1) * 16; ny = d.y + ey / (r || 1) * 16; } } K.x = nx; K.y = ny; }
+
+// ---------- draw ----------
+function draw() {
+  const tx = K.x - VW / 2, ty = K.y * YS - VH * 0.52;
+  cam.x = Math.max(-60, Math.min(AW + 60 - VW, tx)); cam.y = Math.max(-60, Math.min(AH * YS + 60 - VH, ty)); if (AW + 120 < VW) cam.x = (AW - VW) / 2; if (AH * YS + 120 < VH) cam.y = (AH * YS - VH) / 2;
+  const sx = shake > 0.3 ? Math.round((Math.random() - 0.5) * shake) : 0, sy = shake > 0.3 ? Math.round((Math.random() - 0.5) * shake) : 0;
+  ctx.fillStyle = '#262c1c'; ctx.fillRect(0, 0, VW, VH);
+  ctx.save(); ctx.translate(Math.round(-cam.x) + sx, Math.round(-cam.y) + sy);
+  ctx.drawImage(ground, -60, -60);
+  // skill shockwave on the ground, under everyone
+  for (const p of fx) if (p.ring) { const k = p.t / p.life, r = 10 + k * 46; ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#ffd870'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(Math.round(p.x), Math.round(p.y * YS), r, r * YS, 0, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1; }
+  // actors sorted by depth
+  const list = dummies.map(d => ({ y: d.y, draw: () => drawDummy(d) })); list.push({ y: K.y, draw: drawKnight }); list.sort((a, b) => a.y - b.y); for (const a of list) a.draw();
+  for (const p of fx) if (!p.ring) { ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y * YS - p.h), 1, 1); }
+  ctx.restore();
+  drawNearFence();
+  ctx.save(); ctx.translate(Math.round(-cam.x) + sx, Math.round(-cam.y) + sy);
+  ctx.textAlign = 'center'; for (const n of nums) { const a = Math.min(1, (0.9 - n.t) * 4); ctx.globalAlpha = a; ctx.font = `bold ${n.big || n.crit ? 11 : 8}px monospace`; const X = Math.round(n.x), Y = Math.round(n.y * YS - n.h); ctx.fillStyle = '#16120e'; for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(n.txt, X + ox, Y + oy); ctx.fillStyle = n.big ? '#ffd870' : n.crit ? '#ff8a4a' : '#f4f0e0'; ctx.fillText(n.txt, X, Y); } ctx.globalAlpha = 1;
+  ctx.restore();
+}
+function drawKnight() { const row = ANIM[K.anim] * 8 + K.dir; ctx.drawImage(SHEET, K.frame * CELL, row * CELL, CELL, CELL, Math.round(K.x - AX), Math.round(K.y * YS - AY), CELL, CELL); }
+function drawDummy(d) {
+  const hit = d.hitT >= 0, f = hit ? Math.min(7, Math.floor(d.hitT / 0.95 * 8)) : Math.floor(performance.now() / 260) % 8, X = Math.round(d.x - AX), Y = Math.round(d.y * YS - AY), src = d.flash > 0.45 ? SCAREW : SCARE;
+  ctx.save(); if (d.flip) { ctx.translate(X + CELL, Y); ctx.scale(-1, 1); } else ctx.translate(X, Y);
+  ctx.drawImage(src, f * CELL, (hit ? 1 : 0) * CELL, CELL, CELL, 0, 0, CELL, CELL); ctx.restore();
+}
+
+// ---------- HUD ----------
+const $ = id => document.getElementById(id);
+function hud() { $('combo').textContent = combo; $('total').textContent = total; const now = performance.now(); log = log.filter(l => now - l[0] < 5000); const s = log.reduce((a, l) => a + l[1], 0), span = log.length ? Math.max(1, (now - log[0][0]) / 1000) : 1; $('dps').textContent = log.length ? Math.round(s / Math.max(span, 1)) : 0; $('cd').style.height = (skillCD / 4 * 100) + '%'; $('skl').classList.toggle('ready', skillCD <= 0); }
+
+let last = 0;
+function loop(t) { const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t; if (stop > 0) stop -= dt; else update(dt); draw(); hud(); requestAnimationFrame(loop); }
+Promise.all([img('knight.png?v=1'), img('scarecrow.png?v=1')]).then(([a, b]) => {
+  SHEET = a; SCARE = b; SCAREW = document.createElement('canvas'); SCAREW.width = b.width; SCAREW.height = b.height; const w = SCAREW.getContext('2d'); w.drawImage(b, 0, 0); w.globalCompositeOperation = 'source-atop'; w.fillStyle = '#fff8e0'; w.fillRect(0, 0, b.width, b.height);
+  buildGround(); requestAnimationFrame(loop);
+});
+})();
+</script>
+</body>
+</html>
