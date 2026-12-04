@@ -198,7 +198,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 'use strict';
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 16;
+const CELL = 80, AX = 40, AY = 60, V = 17;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3, wolf: 1.05 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -309,7 +309,7 @@ function updatePlayer(dt) {
       if (d > reach) { mvx = dx / d; mvz = dz / d; }
       else { P.dir = dirOf(dx, dz); if (P.wantSkill) { const s = SK[P.wantSkill]; if (s.t <= 0 && P.mp >= s.mp) { P.mp -= s.mp; s.t = s.cd; startSwing(P.wantSkill); P.cool = 1.25; } P.wantSkill = null; } else if (P.cool <= 0) { startSwing('atk'); P.cool = 1.3; } }
     } else if (P.wantSkill === 's2') { const s = SK.s2; if (P.mp >= s.mp) { P.mp -= s.mp; s.t = s.cd; startSwing('s2'); P.cool = 1.25; } P.wantSkill = null; }
-    if (mvx || mvz) { P.dir = dirOf(mvx, mvz); if (P.anim !== 'walk') { P.anim = 'walk'; P.t = 0; } if (!moveEnt(P, mvx * 2.1 * dt, mvz * 2.1 * dt, P.r) && P.goal) P.goal = null; P.wms = walkMs(mvx, mvz); }
+    if (mvx || mvz) { P.dir = dirOf(mvx, mvz); if (P.anim !== 'walk') { P.anim = 'walk'; P.t = 0; } if (!moveEnt(P, mvx * WSPD * dt, mvz * WSPD * dt, P.r) && P.goal) P.goal = null; P.wms = walkMs(mvx, mvz); }
     else if (P.anim === 'walk') { P.anim = 'idle'; P.t = 0; }
   }
   if (P.anim === 'walk') { P.wph = ((P.wph || 0) + dt * 1000 / (P.wms || 118)) % KA.walk.n; P.f = Math.floor(P.wph); } else P.wph = 0;
@@ -413,6 +413,7 @@ function draw() {
 const HC = 256, HS = 1.3 * SZ.hero;
 // walk frame time from the move direction: one 12-frame cycle covers the same screen distance as the body moves at 2.1 m/s, so the planted foot stays put
 const WALK_D = [[0.1, -54.9], [-72.6, -38.4], [-102.6, 1.3], [-72.5, 41], [-0.1, 57.5], [72.4, 41.1], [102.6, 1.4], [72.7, -38.4]];   // planted-foot drift per walk cycle in each direction's sprite (px in a 256px cell), measured from the render
+const WSPD = 2.3; // move speed; walk frames keep the 2.1 cadence so each step covers a little more ground
 function walkMs(mx, mz) { const D = WALK_D[dirOf(mx, mz)], a = Math.hypot(D[0], D[1]) * CELL * HS / HC, b = Math.hypot(PPM * mx, PPM * SP * mz) * 2.1; return a / b * 1000 / KA.walk.n; }
 function drawHero() { const r = KA[P.anim].r, W = CELL * HS, X = Math.round((sx(P.x) - AX * HS) * K) / K, Y = Math.round((sy(P.z) - AY * HS) * K) / K;
   g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(IMG['kn_' + r], Math.min(P.f, (KA[P.anim].n || 8) - 1) * HC, P.dir * HC, HC, HC, X, Y, W, W); g.restore(); g.imageSmoothingEnabled = false; }
