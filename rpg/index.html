@@ -119,6 +119,8 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 .dlg .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 .btn { min-width: 84px; height: 38px; border-radius: 6px; border: 1px solid #000; background: linear-gradient(#5a4628, #2a2012); box-shadow: inset 0 0 0 1px var(--edge2), inset 0 1px 0 rgba(255,255,255,.15); color: var(--ink); font-weight: 900; font-size: 14px; font-family: inherit; padding: 0 14px; }
 .btn.pri { background: linear-gradient(#2f74d8, #173f86); box-shadow: inset 0 0 0 1px #8ab8ff; }
+.dlg .stat6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-bottom: 6px; } .dlg .stat6.two { grid-template-columns: repeat(4, 1fr); } .dlg .stat6 span { background: rgba(0,0,0,.35); border-radius: 5px; padding: 4px 2px; text-align: center; font-size: 11px; color: #cdbb94; box-shadow: inset 0 0 0 1px #3a2e1c; } .dlg .stat6 b { display: block; font-size: 15px; color: #fff2c8; }
+.dlg .sm { font-size: 12px; margin: 4px 0 8px; color: #cdbb94; } .dlg .eqs { max-height: 38vh; overflow-y: auto; } .dlg .eq { padding: 5px 8px; margin-bottom: 5px; font-size: 12px; } .dlg .eq b { display: block; font-size: 13px; } .dlg .safe { color: #8fae6a; } .dlg .btn.off { opacity: .45; }
 .dlg .item { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 6px; background: rgba(0,0,0,.3); margin-bottom: 8px; box-shadow: inset 0 0 0 1px #3a2e1c; }
 .dlg .item svg { width: 36px; height: 36px; flex: none; }
 .dlg .item div { flex: 1; font-size: 13px; }
@@ -151,7 +153,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 <canvas id="fx"></canvas>
 <div class="hud" id="hud">
   <div class="me">
-    <div class="port"><i><img id="portImg" alt=""></i><div class="lv stroke"><b>+</b>Lv. <span id="lvT">45</span></div></div>
+    <div class="port tap"><i><img id="portImg" alt=""></i><div class="lv stroke"><b>+</b>Lv. <span id="lvT">45</span></div></div>
     <div class="bars">
       <div class="bar hp"><i id="hpB"></i><span class="stroke"><em>HP</em><em class="num" id="hpT"></em></span></div>
       <div class="bar mp"><i id="mpB"></i><span class="stroke"><em>MP</em><em class="num" id="mpT"></em></span></div>
@@ -198,7 +200,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 'use strict';
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 26;
+const CELL = 80, AX = 40, AY = 60, V = 27;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3, wolf: 1.05 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -215,12 +217,23 @@ const dirOf = (dx, dz) => ((Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) % 8) 
 
 // ================= game state =================
 const SAVE_KEY = 'rpg-village-v1';
-const S = { lv: 45, exp: 0, gold: 1245730, gem: 320, pot: 25, kills: 0, qGoal: 20, qDone: 0, names: 1 };
-try { Object.assign(S, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) {}
+const S = { lv: 45, exp: 0, gold: 1245730, gem: 320, pot: 25, kills: 0, qGoal: 20, qDone: 0, names: 1, st: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, en: { wpn: 7, helm: 5, armor: 5, shield: 5, cloak: 5, gloves: 5, boots: 5 }, scrW: 0, scrA: 0 };
+try { const L = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); Object.assign(S, L, { st: Object.assign(S.st, L.st || {}), en: Object.assign(S.en, L.en || {}) }); } catch (e) {}
 const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} };
 const need = lv => 3200 + (lv - 45) * 450;
 const P = { x: -1, z: -0.5, r: 0.3, dir: 0, anim: 'idle', t: 0, f: 0, hp: 0, mp: 0, target: null, engage: false, auto: false, wantSkill: null, cool: 0, done: {}, dead: false, goal: null, talk: null, buff: 0, hurtT: 0, swing: null };
-const stats = () => { const lv = S.lv; return { maxHp: 935 + lv * 7, maxMp: 230 + lv * 2, atk: 300 + lv * 2.2 }; };
+// ---- attack / defence: armour class (AC, lower is better), to-hit rolls, weapon dice, enchant levels ----
+// weapon dice: [count, sides, bonus] against small and large targets; armour: base AC, damage reduction, safe enchant level
+const EQ = { wpn: { name: '기사단 장검', small: [1, 12, 0], large: [1, 12, 3], hit: 2, safe: 6 }, helm: { name: '강철 투구', ac: 2, safe: 4 }, armor: { name: '기사의 판금 갑옷', ac: 7, dr: 2, safe: 4 }, shield: { name: '기사단 방패', ac: 2, safe: 4 }, cloak: { name: '여행자의 망토', ac: 1, safe: 4 }, gloves: { name: '가죽 장갑', ac: 1, safe: 4 }, boots: { name: '강철 장화', ac: 2, safe: 4 } };
+const strBonus = str => Math.max(0, Math.floor((str - 8) / 3)); // melee hit and damage from STR
+const stats = () => { const lv = S.lv, st = S.st, en = S.en, sb = strBonus(st.str); let ac = 10, dr = 0;
+  for (const k in EQ) if (EQ[k].ac != null) { ac -= EQ[k].ac + en[k]; dr += EQ[k].dr || 0; }
+  ac -= Math.floor(lv / (st.dex >= 15 ? 6 : st.dex >= 12 ? 7 : 8)); // DEX: AC that comes with levels
+  return { maxHp: 150 + lv * (st.con >= 18 ? 15 : st.con >= 15 ? 13 : 11), maxMp: 230 + lv * 2, hit: lv + sb + EQ.wpn.hit, dmg: sb + en.wpn, ac, dr, sb }; };
+const dice = (n, sd) => { let t = 0; for (let i = 0; i < n; i++) t += 1 + Math.floor(Math.random() * sd); return t; };
+const chance = v => Math.max(0.05, Math.min(0.95, v));
+const pcHitChance = m => chance(0.55 + (ST.hit + (P.buff > 0 ? 5 : 0) - m.lv) * 0.01 + m.ac * 0.02);   // a target with lower AC is harder to hit
+const mobHitChance = m => chance(0.55 + (m.lv + (m.hitB || 0) - S.lv) * 0.01 + ST.ac * 0.008);
 let ST = stats(); P.hp = ST.maxHp; P.mp = ST.maxMp;
 const SK = { s1: { name: '강타', mp: 30, cd: 5, t: 0 }, s2: { name: '회전 베기', mp: 60, cd: 9, t: 0 }, s3: { name: '전투의 함성', mp: 40, cd: 20, t: 0 }, pot: { cd: 1.5, t: 0 } };
 const mobs = [], npcs = [], fx = [], nums = [], coins = [];
@@ -244,8 +257,8 @@ function bump(e, x, z) { for (const o of solids()) { if (o === e) continue; cons
 function moveEnt(e, dx, dz, r) { const nx = e.x + dx, nz = e.z + dz; if (!blocked(nx, nz, r) && !bump(e, nx, nz)) { e.x = nx; e.z = nz; return true; } if (dx && !blocked(nx, e.z, r) && !bump(e, nx, e.z)) { e.x = nx; return true; } if (dz && !blocked(e.x, nz, r) && !bump(e, e.x, nz)) { e.z = nz; return true; } return false; }
 
 // ================= world setup =================
-function spawnWolf(home) { return { kind: 'wolf', name: '늑대', lv: 12, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp: 2600, max: 2600, r: 0.38, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
-function spawnScare(p) { return { kind: 'scare', name: '허수아비', lv: 1, x: p[0], z: p[1], home: p, dir: 0, anim: 'scare', t: Math.random() * 1000, f: 0, hp: 9000, max: 9000, r: 0.34, dead: false, deadT: 0, flash: 0, flip: false }; }
+function spawnWolf(home) { return { kind: 'wolf', name: '늑대', size: 'small', ac: -2, hitB: 12, dmg: [3, 10, 10], lv: 35, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp: 140, max: 140, r: 0.38, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
+function spawnScare(p) { return { kind: 'scare', name: '허수아비', size: 'large', ac: 10, lv: 1, x: p[0], z: p[1], home: p, dir: 0, anim: 'scare', t: Math.random() * 1000, f: 0, hp: 400, max: 400, r: 0.34, dead: false, deadT: 0, flash: 0, flip: false }; }
 function free(p) { let [x, z] = p; for (let k = 0; k < 40 && blocked(x, z, 0.5); k++) { x += (Math.random() - 0.5) * 1.5; z += (Math.random() - 0.5) * 1.5; } return [x, z]; }
 function setup() {
   if (MAP.spawn) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; for (const h of S2.wolves) mobs.push(spawnWolf(free(h))); for (const p of S2.scare) mobs.push(spawnScare(free(p)));
@@ -256,9 +269,14 @@ function setup() {
 }
 
 // ================= combat =================
-function dmgRoll(mult) { const crit = Math.random() < 0.15, base = ST.atk * (0.9 + Math.random() * 0.2) * (mult || 1) * (P.buff > 0 ? 1.3 : 1); return { v: Math.round(base * (crit ? 1.6 : 1)), crit }; }
+function dmgRoll(m, sk) { const d = m.size === 'large' ? EQ.wpn.large : EQ.wpn.small, crit = Math.random() < 0.05;
+  let v = (crit ? d[0] * d[1] : dice(d[0], d[1])) + d[2] + ST.dmg + (P.buff > 0 ? 5 : 0);
+  if (sk === 's1') v += dice(2, 12) + 10; else if (sk === 's2') v += dice(1, 10);
+  return { v: crit ? Math.round(v * 1.5) : v, crit }; }
 function hurtMob(m, mult, kind) {
-  if (m.dead) return; const r = dmgRoll(mult); m.hp -= r.v; m.hitT = 0.35; addNum(m, r.v, r.crit ? 'crit' : kind === 'skill' ? 'skill' : 'hit'); addFx({ t: 'spark', x: m.x, z: m.z, h: m.kind === 'wolf' ? 0.55 : 1.15, life: 0.22, big: r.crit || kind === 'skill' });
+  if (m.dead) return; const sk = mult >= 2 ? 's1' : mult > 1 ? 's2' : '';
+  if (!sk && Math.random() > pcHitChance(m)) { addNum(m, 0, 'miss'); if (m.kind === 'wolf') m.state = 'chase'; return; }
+  const r = dmgRoll(m, sk); m.hp -= r.v; m.hitT = 0.35; addNum(m, r.v, r.crit ? 'crit' : kind === 'skill' ? 'skill' : 'hit'); addFx({ t: 'spark', x: m.x, z: m.z, h: m.kind === 'wolf' ? 0.55 : 1.15, life: 0.22, big: r.crit || kind === 'skill' });
   if (m.kind === 'scare') { m.anim = 'scareHit'; m.t = 0; m.flip = m.x < P.x; m.flash = 1; } else if (m.anim !== 'atk') { m.anim = 'hit'; m.t = 0; }
   if (m.kind === 'wolf') m.state = 'chase';
   if (m.hp <= 0) killMob(m);
@@ -272,6 +290,8 @@ function killMob(m) {
   save(); renderQuest();
 }
 function gainExp(v) { S.exp += v; log(`경험치를 획득했습니다. (${v})`); while (S.exp >= need(S.lv)) { S.exp -= need(S.lv); S.lv++; ST = stats(); P.hp = ST.maxHp; P.mp = ST.maxMp; log(`레벨이 올랐습니다! (Lv. ${S.lv})`); toast('LEVEL UP!'); addFx({ t: 'lvup', x: P.x, z: P.z, life: 1.4 }); } save(); }
+function mobAttack(m) { if (Math.random() > mobHitChance(m)) { addNum(P, 0, 'miss'); return; }
+  let v = dice(m.dmg[0], m.dmg[1]) + m.dmg[2]; if (ST.ac < 0) v -= Math.floor(Math.random() * (Math.floor(-ST.ac / 4) + 1)); v -= ST.dr; hurtPlayer(Math.max(1, v), m); }
 function hurtPlayer(v, from) {
   if (P.dead) return; P.hp -= v; P.hurtT = 4; addNum(P, v, 'taken'); if (P.anim === 'idle' || P.anim === 'walk') { P.anim = 'hit'; P.t = 0; }
   if ((!P.target || P.target.dead) && from && !from.dead && !P.goal) { P.target = from; P.engage = true; }
@@ -283,9 +303,9 @@ function nearestMob(maxD, wolvesOnly) { let best = null, bd = maxD; for (const m
 function attackBtn() { if (P.dead) return; if (!P.target || P.target.dead) P.target = nearestMob(9); if (P.target) { P.goal = null; P.engage = true; } else log('주변에 공격할 대상이 없습니다.'); }
 function useSkill(id) {
   if (P.dead) return; const s = SK[id]; if (s.t > 0) return;
-  if (id === 'pot') { if (S.pot <= 0) { log('체력 물약이 없습니다.'); return; } if (P.hp >= ST.maxHp) return; S.pot--; s.t = s.cd; const h = Math.round(ST.maxHp * 0.35); P.hp = Math.min(ST.maxHp, P.hp + h); addNum(P, h, 'heal'); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7 }); save(); return; }
+  if (id === 'pot') { if (S.pot <= 0) { log('체력 물약이 없습니다.'); return; } if (P.hp >= ST.maxHp) return; S.pot--; s.t = s.cd; const h = 45 + Math.floor(Math.random() * 16); P.hp = Math.min(ST.maxHp, P.hp + h); addNum(P, h, 'heal'); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7 }); save(); return; }
   if (P.mp < s.mp) { log('MP가 부족합니다.'); return; }
-  if (id === 's3') { P.mp -= s.mp; s.t = s.cd; P.buff = 10; addFx({ t: 'cry', x: P.x, z: P.z, life: 0.9 }); log('전투의 함성! 10초간 공격력이 30% 오릅니다.'); return; }
+  if (id === 's3') { P.mp -= s.mp; s.t = s.cd; P.buff = 10; addFx({ t: 'cry', x: P.x, z: P.z, life: 0.9 }); log('전투의 함성! 10초간 명중 +5, 추가 대미지 +5.'); return; }
   if (!P.target || P.target.dead) P.target = nearestMob(9);
   if (!P.target) { if (id === 's1') { log('대상이 없습니다.'); return; } }
   P.wantSkill = id; P.engage = true; P.goal = null;
@@ -295,7 +315,7 @@ function startSwing(kind) { const T = P.target; if (T) P.dir = dirOf(T.x - P.x, 
 function updatePlayer(dt) {
   P.cool = Math.max(0, P.cool - dt); P.buff = Math.max(0, P.buff - dt); P.hurtT = Math.max(0, P.hurtT - dt);
   for (const k in SK) SK[k].t = Math.max(0, SK[k].t - dt);
-  if (!P.dead) { P.mp = Math.min(ST.maxMp, P.mp + dt * 5); if (P.hurtT <= 0) P.hp = Math.min(ST.maxHp, P.hp + dt * 12); }
+  if (!P.dead) { P.mp = Math.min(ST.maxMp, P.mp + dt * 5); if (P.hurtT <= 0) P.hp = Math.min(ST.maxHp, P.hp + dt * 5); }
   // auto battle: pick targets, fire skills, drink when low
   if (P.auto && !P.dead && !P.goal) {
     if (!P.target || P.target.dead) { P.target = nearestMob(16, true); if (P.target) P.engage = true; }
@@ -348,7 +368,7 @@ function updateMobs(dt) {
       else if (m.anim === 'walk') { m.anim = 'idle'; m.t = 0; }
     }
     const A = m.anim === 'walk' ? { r: 0, ms: m.walkMs || 120, loop: 1 } : WA[m.anim], [f, end] = frameOf(A, m.t); m.f = f;
-    if (m.anim === 'atk' && f >= 4 && !m.done[4]) { m.done[4] = 1; if (Math.hypot(P.x - m.x, P.z - m.z) < 1.9 + m.r) hurtPlayer(Math.round(38 + Math.random() * 20), m); }
+    if (m.anim === 'atk' && f >= 4 && !m.done[4]) { m.done[4] = 1; if (Math.hypot(P.x - m.x, P.z - m.z) < 1.9 + m.r) mobAttack(m); }
     if (end) { m.anim = 'idle'; m.t = 0; }
   }
   for (const n of npcs) n.t += dt * 1000;
@@ -483,9 +503,9 @@ function drawFx() {
   }
   if (P.buff > 0) { const [X, Y] = toScr(P.x, P.z, 0); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35 + Math.sin(clock * 6) * 0.1; c.beginPath(); c.ellipse(X, Y, 0.7 * PPM * z, 0.7 * PPM * z * SP, 0, 0, 7); c.strokeStyle = '#ffd36a'; c.lineWidth = 3; c.shadowColor = '#ffc040'; c.shadowBlur = 12; c.stroke(); c.restore(); }
   // damage numbers
-  for (const n of nums) { const [X, Y0] = toScr(n.x, n.z, n.h), Y = Y0 - n.age * 34 + (n.kind === 'taken' ? 10 : 0), a = Math.min(1, (1.1 - n.age) * 3), pop = n.age < 0.12 ? 1.5 - n.age * 4 : 1; const size = (n.kind === 'crit' ? 30 : n.kind === 'skill' ? 28 : n.kind === 'taken' || n.kind === 'heal' ? 20 : 24) * pop * Math.max(0.8, z / 2.2);
-    c.save(); c.globalAlpha = a; c.font = `${size}px "Black Han Sans"`; c.textAlign = 'center'; const t = (n.kind === 'heal' ? '+' : '') + n.v.toLocaleString(); c.lineWidth = Math.max(3, size / 6); c.strokeStyle = '#1a0c04'; c.lineJoin = 'round'; c.strokeText(t, X, Y);
-    const gr = c.createLinearGradient(0, Y - size, 0, Y); const cs = { crit: ['#fff0a0', '#ff4a1a'], skill: ['#e8f8ff', '#3a9aff'], taken: ['#ffb0a0', '#e0281a'], heal: ['#d0ffc0', '#2ac040'], hit: ['#fff2a0', '#ff9a1a'] }[n.kind]; gr.addColorStop(0, cs[0]); gr.addColorStop(1, cs[1]);
+  for (const n of nums) { const [X, Y0] = toScr(n.x, n.z, n.h), Y = Y0 - n.age * 34 + (n.kind === 'taken' ? 10 : 0), a = Math.min(1, (1.1 - n.age) * 3), pop = n.age < 0.12 ? 1.5 - n.age * 4 : 1; const size = (n.kind === 'crit' ? 30 : n.kind === 'skill' ? 28 : n.kind === 'taken' || n.kind === 'heal' || n.kind === 'miss' ? 20 : 24) * pop * Math.max(0.8, z / 2.2);
+    c.save(); c.globalAlpha = a; c.font = `${size}px "Black Han Sans"`; c.textAlign = 'center'; const t = n.kind === 'miss' ? 'MISS' : (n.kind === 'heal' ? '+' : '') + n.v.toLocaleString(); c.lineWidth = Math.max(3, size / 6); c.strokeStyle = '#1a0c04'; c.lineJoin = 'round'; c.strokeText(t, X, Y);
+    const gr = c.createLinearGradient(0, Y - size, 0, Y); const cs = { crit: ['#fff0a0', '#ff4a1a'], skill: ['#e8f8ff', '#3a9aff'], taken: ['#ffb0a0', '#e0281a'], heal: ['#d0ffc0', '#2ac040'], miss: ['#f0f0f0', '#8a8a8a'], hit: ['#fff2a0', '#ff9a1a'] }[n.kind]; gr.addColorStop(0, cs[0]); gr.addColorStop(1, cs[1]);
     c.fillStyle = gr; c.fillText(t, X, Y); if (n.kind === 'crit') { c.font = `900 ${size * 0.42}px "Noto Sans KR"`; c.lineWidth = 3; c.strokeText('치명타', X, Y - size * 0.95); c.fillStyle = '#ffdf6a'; c.fillText('치명타', X, Y - size * 0.95); } c.restore(); }
 }
 
@@ -506,8 +526,8 @@ const fmt = n => Math.floor(n).toLocaleString();
 let lastHud = '';
 function hud() {
   $('hpB').style.width = P.hp / ST.maxHp * 100 + '%'; $('mpB').style.width = P.mp / ST.maxMp * 100 + '%';
-  const key = [Math.ceil(P.hp), Math.floor(P.mp), S.lv, S.gold, S.gem, S.exp, S.pot].join();
-  if (key !== lastHud) { lastHud = key; $('hpT').textContent = `${fmt(Math.ceil(P.hp))} / ${fmt(ST.maxHp)}`; $('mpT').textContent = `${fmt(P.mp)} / ${fmt(ST.maxMp)}`; $('lvT').textContent = S.lv; $('goldT').textContent = fmt(S.gold); $('gemT').textContent = fmt(S.gem); $('powT').textContent = fmt(ST.atk * 28 + ST.maxHp * 2 + S.lv * 12); $('expB').style.width = (S.exp / need(S.lv) * 100) + '%'; $('expT').textContent = `EXP ${(S.exp / need(S.lv) * 100).toFixed(2)}%`; $('potT').textContent = S.pot; }
+  const key = [Math.ceil(P.hp), Math.floor(P.mp), S.lv, S.gold, S.gem, S.exp, S.pot, ST.ac, ST.dmg].join();
+  if (key !== lastHud) { lastHud = key; $('hpT').textContent = `${fmt(Math.ceil(P.hp))} / ${fmt(ST.maxHp)}`; $('mpT').textContent = `${fmt(P.mp)} / ${fmt(ST.maxMp)}`; $('lvT').textContent = S.lv; $('goldT').textContent = fmt(S.gold); $('gemT').textContent = fmt(S.gem); $('powT').textContent = fmt(Math.round(ST.hit * 40 + (ST.dmg + 7) * 150 + (10 - ST.ac) * 160 + ST.maxHp * 3 + ST.dr * 200)); $('expB').style.width = (S.exp / need(S.lv) * 100) + '%'; $('expT').textContent = `EXP ${(S.exp / need(S.lv) * 100).toFixed(2)}%`; $('potT').textContent = S.pot; }
   for (const id of ['s1', 's2', 's3', 'pot']) { const b = $(id === 'pot' ? 'bPot' : 'b' + id.toUpperCase()), s = SK[id], p = s.t / s.cd; b.querySelector('.cd').style.background = p > 0 ? `conic-gradient(rgba(0,0,0,.66) ${p * 360}deg, transparent 0)` : 'none'; const ct = b.querySelector('.cdt'); if (ct) ct.textContent = s.t > 0 ? Math.ceil(s.t) : ''; b.classList.toggle('dis', id === 'pot' ? S.pot <= 0 : P.mp < s.mp); }
 }
 const LOG = [];
@@ -521,11 +541,23 @@ $('tP').onclick = () => { tab = 'p'; $('tP').classList.add('on'); $('tQ').classL
 function syncAuto() { $('bAuto').classList.toggle('on', P.auto); }
 
 // ----- dialogs: guard quest, merchant shop, menus -----
+const ICON_SCROLL = '<svg viewBox="0 0 36 36"><rect x="7" y="6" width="22" height="24" rx="2" fill="#e8d8a8" stroke="#4a3418" stroke-width="1.6"/><rect x="5" y="4" width="26" height="5" rx="2.5" fill="#a8743a" stroke="#4a3418" stroke-width="1.4"/><rect x="5" y="27" width="26" height="5" rx="2.5" fill="#a8743a" stroke="#4a3418" stroke-width="1.4"/><path d="M11 14h14M11 18h14M11 22h9" stroke="#8a6a3a" stroke-width="1.6"/></svg>';
 const ICON_POT = '<svg viewBox="0 0 36 36"><path d="M14 4h8v6c6 2 9 7 8 13-1 7-6 10-12 10S7 30 6 23c-1-6 2-11 8-13z" fill="#c8202a" stroke="#3a0608" stroke-width="1.6"/><path d="M8 20c4 3 16 3 20 0" stroke="#ff8a8a" stroke-width="2" fill="none"/><rect x="13" y="2" width="10" height="4" rx="1" fill="#9a6a3a" stroke="#3a2008"/><ellipse cx="13" cy="17" rx="2" ry="4" fill="#ffd0d0" opacity=".7"/></svg>';
+// enchanting: always succeeds up to the safe level; past it the chance drops with each level and a failure destroys the item (a plain +0 one replaces it)
+function enchant(slot) { const w = slot === 'wpn', e = EQ[slot], n = S.en[slot]; if (w ? !S.scrW : !S.scrA) { toast('강화 주문서가 없습니다'); return; }
+  if (w) S.scrW--; else S.scrA--; const p = n < e.safe ? 1 : Math.max(0.1, 0.55 - (n - e.safe) * 0.12);
+  if (Math.random() < p) { S.en[slot] = n + 1; log(`+${n} ${e.name}이(가) 한 순간 푸르게 빛납니다. (+${n + 1})`); toast(`강화 성공! +${n + 1}`); }
+  else { S.en[slot] = 0; log(`+${n} ${e.name}이(가) 강렬하게 빛나더니 사라졌습니다… 예비 장비(+0)를 착용합니다.`); toast('강화 실패…'); }
+  ST = stats(); P.hp = Math.min(P.hp, ST.maxHp); save(); openDlg('char'); }
 function openDlg(kind) {
   const d = $('dlg'); let h = '';
   if (kind === 'guard') { const done = S.qDone >= S.qGoal; h = done ? `<h3>마을 경비병</h3><p>정말 고맙소, 용사여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.</p><div class="row"><button class="btn pri" data-a="reward">보상 받기 (5,000 골드 · 경험치 2,000)</button></div>` : `<h3>마을 경비병</h3><p>숲에서 내려온 늑대들이 다리 건너 동쪽 들판을 어슬렁거리고 있소. 늑대 ${S.qGoal}마리를 처치해 주시오. (${S.qDone}/${S.qGoal})</p><div class="row"><button class="btn" data-a="close">알겠소</button><button class="btn pri" data-a="go">사냥터로 이동</button></div>`; }
-  else if (kind === 'merchant' || kind === 'shop') h = `<h3>마을 상인</h3><p>어서 오세요! 여행에 필요한 물건이 있답니다. (보유 골드 ${fmt(S.gold)})</p><div class="item">${ICON_POT}<div><b>하급 체력 물약</b>최대 체력의 35% 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">50 골드</button></div><div class="item">${ICON_POT}<div><b>하급 체력 물약 ×10</b>묶음으로 사면 조금 더 싸요.</div><button class="btn" data-a="buy10">450 골드</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'merchant' || kind === 'shop') h = `<h3>마을 상인</h3><p>어서 오세요! 여행에 필요한 물건이 있답니다. (보유 골드 ${fmt(S.gold)})</p><div class="item">${ICON_POT}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">50 골드</button></div><div class="item">${ICON_POT}<div><b>하급 체력 물약 ×10</b>묶음으로 사면 조금 더 싸요.</div><button class="btn" data-a="buy10">450 골드</button></div><div class="item">${ICON_SCROLL}<div><b>무기 강화 주문서</b>무기 +1 · 안전 강화 이후엔 실패하면 무기가 사라져요 · 보유 ${S.scrW}장</div><button class="btn" data-a="buyW">30,000 골드</button></div><div class="item">${ICON_SCROLL}<div><b>방어구 강화 주문서</b>방어구 +1 (AC -1) · 보유 ${S.scrA}장</div><button class="btn" data-a="buyA">15,000 골드</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'menu' || kind === 'char') { const st = S.st, W = EQ.wpn, dd = d => `${d[0]}d${d[1]}${d[2] ? '+' + d[2] : ''}`;
+    const rows = Object.keys(EQ).map(k => { const e = EQ[k], n = S.en[k], w = k === 'wpn', has = w ? S.scrW : S.scrA; return `<div class="item eq"><div><b>+${n} ${e.name}</b>${w ? `소형 ${dd(e.small)} · 대형 ${dd(e.large)} · 명중 +${e.hit}` : `AC ${e.ac + n}${e.dr ? ` · 대미지 감소 ${e.dr}` : ''}`} <span class="safe">안전 +${e.safe}</span></div><button class="btn${has ? '' : ' off'}" data-a="en_${k}">강화</button></div>`; }).join('');
+    h = `<h3>캐릭터 정보</h3><div class="stat6">${['str', 'dex', 'con', 'int', 'wis', 'cha'].map(k => `<span>${k.toUpperCase()}<b>${st[k]}</b></span>`).join('')}</div>
+      <div class="stat6 two"><span>AC<b>${ST.ac}</b></span><span>대미지 감소<b>${ST.dr}</b></span><span>근거리 명중<b>+${ST.hit - S.lv}</b></span><span>추가 대미지<b>+${ST.dmg}</b></span></div>
+      <p class="sm">강화 주문서: 무기 ${S.scrW}장 · 방어구 ${S.scrA}장 (상인에게서 구입)</p><div class="eqs">${rows}</div><div class="row"><button class="btn" data-a="close">닫기</button></div>`; }
   else if (kind === 'bag') h = `<h3>가방</h3><div class="item">${ICON_POT}<div><b>하급 체력 물약</b>${S.pot}개</div></div><p>골드 ${fmt(S.gold)} · 다이아 ${fmt(S.gem)}<br>처치한 늑대 ${S.kills}마리</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">진행 상황 초기화 <button class="btn" data-a="reset">초기화</button></div><div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
   else h = `<h3>${{ event: '이벤트', gems: '다이아 충전', menu: '메뉴' }[kind] || '알림'}</h3><p>아직 준비 중인 기능이에요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
@@ -537,11 +569,14 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'go') { closeDlg(); questGo(); }
   else if (k === 'reward') { S.gold += 5000; S.qDone = 0; S.qGoal += 5; closeDlg(); toast('퀘스트 보상 획득!'); log('골드를 획득했습니다. (+5,000)'); gainExp(2000); renderQuest(); }
   else if (k === 'buy1' || k === 'buy10') { const n = k === 'buy1' ? 1 : 10, cost = n === 1 ? 50 : 450; if (S.gold >= cost) { S.gold -= cost; S.pot += n; log(`하급 체력 물약 ${n}개를 구입했습니다.`); save(); openDlg('shop'); } }
+  else if (k === 'buyW' || k === 'buyA') { const cost = k === 'buyW' ? 30000 : 15000; if (S.gold >= cost) { S.gold -= cost; if (k === 'buyW') S.scrW++; else S.scrA++; log(`${k === 'buyW' ? '무기' : '방어구'} 강화 주문서를 구입했습니다.`); save(); openDlg('shop'); } else toast('골드가 부족합니다'); }
+  else if (k.startsWith('en_')) enchant(k.slice(3));
   else if (k === 'names') { S.names = S.names ? 0 : 1; save(); openDlg('settings'); }
   else if (k === 'reset') { try { localStorage.removeItem(SAVE_KEY); } catch (err) {} location.reload(); } });
+document.querySelector('.port').addEventListener('click', () => openDlg('char'));
 $('modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') closeDlg(); });
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
-$('revive').onclick = () => { P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; P.x = -1; P.z = -0.5; P.anim = 'idle'; P.t = 0; P.goal = null; P.target = null; $('revive').style.display = 'none'; log('마을에서 부활했습니다.'); };
+$('revive').onclick = () => { P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; if (MAP.spawn) [P.x, P.z] = MAP.spawn.hero; else { P.x = -1; P.z = -0.5; } P.anim = 'idle'; P.t = 0; P.goal = null; P.target = null; $('revive').style.display = 'none'; log('마을에서 부활했습니다.'); };
 
 // ================= input: joystick, taps, buttons =================
 const joy = { on: false, id: null, cx: 0, cy: 0, dx: 0, dy: 0 }, JR = 50;
