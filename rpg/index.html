@@ -198,7 +198,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 'use strict';
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 24;
+const CELL = 80, AX = 40, AY = 60, V = 25;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3, wolf: 1.05 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -229,7 +229,9 @@ let cam = { x: 0, y: 0 }, shake = 0, tapMark = null, lastT = 0, clock = 0;
 // ================= collision =================
 let COL, RIVER, RW, BR;
 function segD(px, pz, ax, az, bx, bz) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(px - ax - dx * t, pz - az - dz * t); }
+let GRID = null, GM = null;
 function blocked(x, z, r) {
+  if (GRID) { const c = GM.CELLM, q = r * 0.7; for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [q, q], [-q, q], [q, -q], [-q, -q]]) { const i = Math.floor((x + a - GM.Xmin) / c), j = Math.floor((z + b - GM.Zmin) / c); if (i < 0 || j < 0 || i >= GM.GW || j >= GM.GH || GRID[j * GM.GW + i]) return true; } return false; }
   if (x < X0 + 0.7 || x > -X0 - 0.7 || z < -14.0 || z > 16.0) return true;
   for (const c of COL) { if (c.t === 'rect') { if (x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return true; } else if (c.t === 'circ') { if (c.r > 0 && Math.hypot(x - c.x, z - c.z) < c.r + r) return true; } else if (c.t === 'seg') { if (segD(x, z, c.x0, c.z0, c.x1, c.z1) < c.r + r) return true; } }
   // river, except on the bridge deck
@@ -246,6 +248,8 @@ function spawnWolf(home) { return { kind: 'wolf', name: '늑대', lv: 12, x: hom
 function spawnScare(p) { return { kind: 'scare', name: '허수아비', lv: 1, x: p[0], z: p[1], home: p, dir: 0, anim: 'scare', t: Math.random() * 1000, f: 0, hp: 9000, max: 9000, r: 0.34, dead: false, deadT: 0, flash: 0, flip: false }; }
 function free(p) { let [x, z] = p; for (let k = 0; k < 40 && blocked(x, z, 0.5); k++) { x += (Math.random() - 0.5) * 1.5; z += (Math.random() - 0.5) * 1.5; } return [x, z]; }
 function setup() {
+  if (MAP.spawn) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; for (const h of S2.wolves) mobs.push(spawnWolf(free(h))); for (const p of S2.scare) mobs.push(spawnScare(free(p)));
+    npcs.push({ kind: 'npc', id: 'guard', name: '마을 경비병', x: S2.guard[0], z: S2.guard[1], anim: 'guard', t: 0, r: 0.35 }, { kind: 'npc', id: 'merchant', name: '마을 상인', x: S2.merchant[0], z: S2.merchant[1], anim: 'merchant', t: 600, r: 0.35 }); return; }
   for (const h of [[6.2, 6.4], [9.4, 10.4], [13.2, 7.6], [16.6, 11.2], [18.4, 3.8], [11.6, 13.8], [3.8, 12.2], [14.5, 1.0]]) mobs.push(spawnWolf(free(h)));
   for (const p of [[-15.6, 7.0], [-11.4, 7.0], [-13.5, 10.2]]) mobs.push(spawnScare(p));
   npcs.push({ kind: 'npc', id: 'guard', name: '마을 경비병', x: -7.7, z: -6.3, anim: 'guard', t: 0, r: 0.35 }, { kind: 'npc', id: 'merchant', name: '마을 상인', x: -11.7, z: -7.0, anim: 'merchant', t: 600, r: 0.35 });
@@ -378,6 +382,26 @@ function resize() {
 addEventListener('resize', resize);
 const toScr = (x, z, h) => [(sx(x) - cam.x) * SC, (sy(z, h) - cam.y) * SC];
 
+// ---- town: ground tiles (loaded around the view), sprites cut in vertical runs that each carry their own depth key ----
+const TILES = {};
+function drawGround() { if (!MAP.tiles) { g.drawImage(IMG.ground, 0, 0, MAP.W, MAP.H); return; } const T = MAP.tiles.T;
+  for (const [tx, ty] of MAP.tiles.list) { const x = tx * T, y = ty * T, k = tx + '_' + ty; if (x + T < cam.x - T || x > cam.x + VW + T || y + T < cam.y - T || y > cam.y + VH + T) continue; let im = TILES[k]; if (!im) { im = TILES[k] = new Image(); im.src = `town/t_${k}.webp?v=${V}`; }
+    if (x + T < cam.x || x > cam.x + VW || y + T < cam.y || y > cam.y + VH) continue; if (im.complete && im.naturalWidth) g.drawImage(im, x, y, T, T); } }
+const inPoly = (x, z, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
+let INSIDE = -1;
+function townList(L) { const vis = s => !(s[5] + s[3] / s[7] < cam.x || s[5] > cam.x + VW || s[6] + s[4] / s[7] < cam.y || s[6] > cam.y + VH);
+  for (const u of MAP.units) { const s = MAP.spr[u.s]; if (!vis(s)) continue; for (const r of u.r) L.push({ z: r[2], s, r }); }
+  INSIDE = -1; for (let i = 0; i < MAP.blds.length; i++) if (inPoly(P.x, P.z, MAP.blds[i].inside)) { INSIDE = i; break; }
+  for (let i = 0; i < MAP.blds.length; i++) { const b = MAP.blds[i]; if (!b.walls) continue; const s = MAP.spr[b.walls.s]; if (!vis(s) && !(b.roof && vis(MAP.spr[b.roof.s]))) continue; const ins = i === INSIDE;
+    if (b.int != null) L.push({ z: b.back - 0.05, s: MAP.spr[b.int] });
+    for (const r of b.walls.r) L.push({ z: ins ? b.back - 0.04 : r[2], s, r, a: ins ? 0.35 : 1 });
+    if (!ins && b.roof) { const sr = MAP.spr[b.roof.s]; for (const r of b.roof.r) L.push({ z: r[2] + 1e-4, s: sr, r }); }
+    if (b.door) { const open = ins || Math.hypot(P.x - b.door.X, P.z - b.door.Z) < 2.0; if (open && b.doorO != null) L.push({ z: b.door.Z - 0.08, s: MAP.spr[b.doorO], a: 1 }); else if (b.doorC != null) L.push({ z: ins ? b.back - 0.03 : b.dk, s: MAP.spr[b.doorC], a: ins ? 0.35 : 1 }); } } }
+const PG = [];
+function pageImg(i) { let im = PG[i]; if (!im) { im = PG[i] = new Image(); im.src = `town/a${i}.webp?v=${V}`; } return im.complete && im.naturalWidth ? im : null; }
+function drawSp(it) { const s = it.s, pg = pageImg(s[0]); if (!pg) return; if (it.a != null && it.a < 1) g.globalAlpha = it.a;
+  if (it.r) { const a = it.r[0], b = it.r[1]; g.drawImage(pg, s[1] + a, s[2], b - a, s[4], s[5] + a / s[7], s[6], (b - a) / s[7], s[4] / s[7]); } else g.drawImage(pg, s[1], s[2], s[3], s[4], s[5], s[6], s[3] / s[7], s[4] / s[7]);
+  g.globalAlpha = 1; }
 function draw() {
   const px = sx(P.x), py = sy(P.z);
   // smooth camera: follows with a little lag, snapped to whole device pixels
@@ -387,18 +411,20 @@ function draw() {
   const kx = shake > 0.4 ? Math.round((Math.random() - 0.5) * shake) : 0, ky = shake > 0.4 ? Math.round((Math.random() - 0.5) * shake) : 0;
   g.setTransform(K, 0, 0, K, Math.round((-cam.x + kx) * K), Math.round((-cam.y + ky) * K)); g.fillStyle = '#1d2a12'; g.fillRect(cam.x - 4, cam.y - 4, VW + 8, VH + 8);
   g.imageSmoothingEnabled = false; // ground, props and sprites share one pixel size (~0.68 map units per art pixel)
-  g.drawImage(IMG.ground, 0, 0, MAP.W, MAP.H);
+  drawGround();
   drawWater();
   // selection ring + tap marker on the ground
   if (P.target && !P.target.dead) ring(P.target.x, P.target.z, (P.target.r || 0.35) + 0.25, P.engage ? '#ff5a3a' : '#ffd36a');
   if (tapMark && tapMark.age < 0.6) ring(tapMark.x, tapMark.z, 0.25 + tapMark.age * 0.6, '#ffe9a0');
   // depth-sorted props and actors
   const L = [];
-  for (const p of MAP.props) if (p.x + p.w > cam.x && p.x < cam.x + VW && p.y + p.h > cam.y && p.y < cam.y + VH) L.push({ z: p.key, p });
+  if (MAP.props) for (const p of MAP.props) if (p.x + p.w > cam.x && p.x < cam.x + VW && p.y + p.h > cam.y && p.y < cam.y + VH) L.push({ z: p.key, p });
+  if (MAP.units) townList(L);
   for (const m of mobs) L.push({ z: m.z, m }); for (const n of npcs) L.push({ z: n.z, n }); L.push({ z: P.z, me: 1 });
   L.sort((a, b) => a.z - b.z); g.imageSmoothingEnabled = false;
   for (const it of L) {
-    if (it.p) { const p = it.p; g.drawImage(IMG.props, p.ax, p.ay, p.aw, p.ah, p.x, p.y, p.w, p.h); }
+    if (it.s) drawSp(it);
+    else if (it.p) { const p = it.p; g.drawImage(IMG.props, p.ax, p.ay, p.aw, p.ah, p.x, p.y, p.w, p.h); }
     else if (it.me) drawHero();
     else if (it.n) { const n = it.n, [f] = frameOf(NA[n.anim], n.t); spr(IMG.npc, NA[n.anim].r, f, n.x, n.z, 1, false, SZ.npc); }
     else { const m = it.m;
@@ -468,7 +494,7 @@ function drawMini() {
   const mc = $('mini'), m = mc.getContext('2d'), W = mc.width, H = mc.height, k = 0.3 * DPR; // map px -> minimap canvas px
   const cx = sx(P.x) * k - W / 2, cy = sy(P.z) * k - H / 2;
   m.fillStyle = '#1a2410'; m.fillRect(0, 0, W, H); m.imageSmoothingEnabled = true;
-  m.drawImage(IMG.minimap, -cx, -cy, MAP.W * k, MAP.H * k);
+  m.drawImage(IMG.minimap, -cx, -cy, MAP.W * k, MAP.H * k); if (INSIDE >= 0) { m.fillStyle = 'rgba(0,0,0,.25)'; m.fillRect(0, 0, W, H); }
   const dot = (x, z, col, r) => { m.fillStyle = col; m.beginPath(); m.arc(sx(x) * k - cx, sy(z) * k - cy, r * DPR, 0, 7); m.fill(); m.strokeStyle = 'rgba(0,0,0,.7)'; m.lineWidth = DPR; m.stroke(); };
   for (const o of mobs) if (!o.dead) dot(o.x, o.z, o.kind === 'wolf' ? '#ff4a3a' : '#e0a040', 2.4); for (const n of npcs) dot(n.x, n.z, '#5ab0ff', 2.6);
   m.save(); m.translate(W / 2, H / 2); m.fillStyle = '#ffe14a'; m.strokeStyle = '#3a2a00'; m.lineWidth = DPR; m.beginPath(); for (let i = 0; i < 10; i++) { const r = (i % 2 ? 2.6 : 6) * DPR, a = i * Math.PI / 5 - Math.PI / 2; m.lineTo(Math.cos(a) * r, Math.sin(a) * r); } m.closePath(); m.fill(); m.stroke(); m.restore();
@@ -564,14 +590,19 @@ function frame(t) {
   draw(); drawMini(); hud(); requestAnimationFrame(frame);
 }
 
-Promise.all([fetch('map.json?v=' + V).then(r => r.json()), loadImg('ground', 'ground.webp'), loadImg('props', 'props.webp'), ...[0, 1, 2, 3, 4, 5].map(r => loadImg(`kn_${r}`, `kn/${r}.webp`)), loadImg('wolf', 'wolf.webp'), loadImg('npc', 'npc.webp'), loadImg('minimap', 'minimap.png'), document.fonts ? Promise.race([document.fonts.load('24px "Black Han Sans"'), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0]).then(([map]) => {
+const loadGrid = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data, G2 = new Uint8Array(c.width * c.height); for (let i = 0; i < G2.length; i++) G2[i] = d[i * 4] > 127 ? 1 : 0; GRID = G2; ok(); }; im.onerror = () => no(src); im.src = src + '?v=' + V; });
+fetch('town/town.json?v=' + V).then(r => r.json()).then(town => Promise.all([town, loadGrid('town/grid.png'), ...[0, 1, 2, 3, 4, 5].map(r => loadImg(`kn_${r}`, `kn/${r}.webp`)), loadImg('wolf', 'wolf.webp'), loadImg('npc', 'npc.webp'), loadImg('minimap', 'town/minimap.webp'), document.fonts ? Promise.race([document.fonts.load('24px "Black Han Sans"'), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0])).then(([map]) => {
+  GM = map.grid; map.col = []; map.river = []; map.rw = 0; map.bridge = { at: [0, 0], len: 0, w: 0 }; map.bridgeYaw = 0;
+  // closed door: drawn just after the wall run it sits in
+  for (const b of map.blds) if (b.door && b.walls) { const s = map.spr[b.walls.s], dX = (b.door.X - map.X0) * map.PPM; let k = b.door.Z; for (const r of b.walls.r) { const x0 = s[5] + r[0] / s[7], x1 = s[5] + r[1] / s[7]; if (dX >= x0 - 20 && dX <= x1 + 20) k = Math.max(k, r[2]); } b.dk = k + 0.002; }
   MAP = map; PPM = map.PPM; SP = Math.sin(map.PITCH); CP = Math.cos(map.PITCH); X0 = map.X0; TOP = map.TOP; COL = map.col; RIVER = map.river; RW = map.rw; BR = Object.assign({}, map.bridge, { c: Math.cos(map.bridgeYaw), s: Math.sin(map.bridgeYaw) });
   // white flash copies for hit feedback
   const white = im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(255,250,235,.85)'; x.fillRect(0, 0, c.width, c.height); return c; };
   IMG.npcW = white(IMG.npc); IMG.wolfW = white(IMG.wolf);
   $('portImg').src = 'kn_port.webp?v=' + V;
-  setup(); resize(); paintButtons(); renderQuest(); syncAuto(); log('용사의 마을에 오신 것을 환영합니다.'); log('늑대나 허수아비를 터치하면 공격해요.');
+  setup(); resize(); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) pageImg(s[0]); } paintButtons(); renderQuest(); syncAuto(); log('용사의 마을에 오신 것을 환영합니다.'); log('늑대나 허수아비를 터치하면 공격해요.');
   $('load').style.display = 'none'; requestAnimationFrame(frame);
+  window.__town = MAP; window.__blocked = blocked;
   window.__rpg = { P, mobs, npcs, S, SK, cam: () => cam, SC: () => SC, sx, sy };   // handle for automated checks
 }).catch(e => { $('load').textContent = '불러오기 실패: ' + e; });
 })();

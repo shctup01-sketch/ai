@@ -56,5 +56,10 @@ R("""  R.render(scene, cam);
   if (qn('xwall', 0) && qn('xmix', 0)) { const A = new Image(); A.src = window.OUT; await new Promise(r => A.onload = r); for (const B of BLD) if (B.bid === qn('xray', -1)) B.gS.traverse(m => { if (m.isMesh && m.userData.layer === 'shell') { m.material = m.material.clone(); m.material.colorWrite = false; m.material.depthWrite = false; } }); R.render(scene, cam); const X = new Image(); X.src = R.domElement.toDataURL('image/png'); await new Promise(r => X.onload = r); const cvm = document.createElement('canvas'); cvm.width = A.width; cvm.height = A.height; const cm = cvm.getContext('2d'); cm.drawImage(X, 0, 0); cm.globalAlpha = qn('xmix', 0.35); cm.drawImage(A, 0, 0); window.OUT = cvm.toDataURL('image/png'); }""")
 
 R("if (qn('norm', 0)) { gm.visible = false;", "if (qn('norm', 0)) { gm.visible = false; scene.traverse(o => { if (o.isMesh && o.material && o.material.colorWrite === false) o.visible = false; });")
+
+R("""  R.render(scene, cam);
+  window.OUT = R.domElement.toDataURL('image/png');""", """  window.EXPCTX = { THREE, scene, R, G, BLD, gm, WS, YAW, PITCH, sun }; if (qn('exp_only', 0)) { window.OUT = 'data:,'; window.DONE = true; return; }
+  R.render(scene, cam);
+  window.OUT = R.domElement.toDataURL('image/png');""")
 open('vill2.html','w').write(s)
 print('ok', len(s))
