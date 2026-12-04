@@ -198,7 +198,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 'use strict';
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 18;
+const CELL = 80, AX = 40, AY = 60, V = 19;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3, wolf: 1.05 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -207,7 +207,7 @@ const loadImg = (k, s) => new Promise((ok, no) => { const i = new Image(); i.onl
 const sx = x => (x - X0) * PPM, sy = (z, h) => (TOP + z * SP - (h || 0) * CP) * PPM;
 
 // ================= animation tables (rows in the sheets: anim*8 + direction) =================
-const KA = { idle: { r: 0, ms: 210, loop: 1 }, walk: { r: 1, ms: 118, loop: 1, n: 12 }, atk: { r: 2, ms: [55, 60, 70, 110, 40, 35, 45, 70, 90, 85, 80, 90], n: 12 }, skill: { r: 3, ms: 100, n: 12 }, hit: { r: 4, ms: 55 }, death: { r: 5, ms: 230, hold: 1 } };
+const KA = { idle: { r: 0, ms: 210, loop: 1 }, walk: { r: 1, ms: 118, loop: 1, n: 12 }, atk: { r: 2, ms: [55, 60, 70, 110, 40, 35, 45, 70, 90, 85, 80, 90], n: 12, s: 1.25 }, skill: { r: 3, ms: 100, n: 12 }, hit: { r: 4, ms: 55 }, death: { r: 5, ms: 230, hold: 1 } };
 const WA = { walk: { r: 0, ms: 120, loop: 1 }, idle: { r: 1, ms: 230, loop: 1 }, atk: { r: 2, ms: 85 }, hit: { r: 3, ms: 55 }, die: { r: 4, ms: 140, hold: 1 } };
 const NA = { scare: { r: 0, ms: 260, loop: 1 }, scareHit: { r: 1, ms: 105 }, guard: { r: 2, ms: 320, loop: 1 }, merchant: { r: 3, ms: 330, loop: 1 } };
 function frameOf(A, t) { const n = A.n || 8; if (Array.isArray(A.ms)) { let f = 0, acc = A.ms[0]; while (f < n - 1 && t >= acc) { f++; acc += A.ms[f]; } return [f, t >= acc]; } const f = Math.floor(t / A.ms); if (A.loop) return [f % n, false]; return [Math.min(n - 1, f), f > n - 1]; }
@@ -416,7 +416,7 @@ const WALK_D = [[0.1, -54.9], [-72.6, -38.4], [-102.6, 1.3], [-72.5, 41], [-0.1,
 const WSPD = 2.3; // move speed; walk frames keep the 2.1 cadence so each step covers a little more ground
 function walkMs(mx, mz) { const D = WALK_D[dirOf(mx, mz)], a = Math.hypot(D[0], D[1]) * CELL * HS / HC, b = Math.hypot(PPM * mx, PPM * SP * mz) * 2.1; return a / b * 1000 / KA.walk.n; }
 function drawHero() { const r = KA[P.anim].r, W = CELL * HS, X = Math.round((sx(P.x) - AX * HS) * K) / K, Y = Math.round((sy(P.z) - AY * HS) * K) / K;
-  g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(IMG['kn_' + r], Math.min(P.f, (KA[P.anim].n || 8) - 1) * HC, P.dir * HC, HC, HC, X, Y, W, W); g.restore(); g.imageSmoothingEnabled = false; }
+  g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; /* the attack sheet is rendered with a 1.25x wider camera (room for the raised sword); drawn 1.25x larger about the cell centre so the body matches */ const ks = KA[P.anim].s || 1, Wk = W * ks, o = (Wk - W) / 2; g.drawImage(IMG['kn_' + r], Math.min(P.f, (KA[P.anim].n || 8) - 1) * HC, P.dir * HC, HC, HC, X - o, Y - o, Wk, Wk); g.restore(); g.imageSmoothingEnabled = false; }
 // ---- atmosphere: glints on the river, drifting cloud shadows, warm light motes ----
 let GLINTS = null, CLOUD = null, camDt = 0.016;
 function drawWater() {
