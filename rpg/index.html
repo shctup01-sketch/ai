@@ -198,7 +198,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 'use strict';
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 13;
+const CELL = 80, AX = 40, AY = 60, V = 14;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3, wolf: 1.05 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -207,10 +207,10 @@ const loadImg = (k, s) => new Promise((ok, no) => { const i = new Image(); i.onl
 const sx = x => (x - X0) * PPM, sy = (z, h) => (TOP + z * SP - (h || 0) * CP) * PPM;
 
 // ================= animation tables (rows in the sheets: anim*8 + direction) =================
-const KA = { idle: { r: 0, ms: 210, loop: 1 }, walk: { r: 1, ms: 118, loop: 1 }, atk: { r: 2, ms: [60, 90, 200, 45, 70, 150, 110, 80] }, skill: { r: 3, ms: 150 }, hit: { r: 4, ms: 55 }, death: { r: 5, ms: 230, hold: 1 } };
+const KA = { idle: { r: 0, ms: 210, loop: 1 }, walk: { r: 1, ms: 118, loop: 1, n: 12 }, atk: { r: 2, ms: [38, 46, 57, 117, 99, 29, 40, 52, 95, 81, 70, 80], n: 12 }, skill: { r: 3, ms: 100, n: 12 }, hit: { r: 4, ms: 55 }, death: { r: 5, ms: 230, hold: 1 } };
 const WA = { walk: { r: 0, ms: 120, loop: 1 }, idle: { r: 1, ms: 230, loop: 1 }, atk: { r: 2, ms: 85 }, hit: { r: 3, ms: 55 }, die: { r: 4, ms: 140, hold: 1 } };
 const NA = { scare: { r: 0, ms: 260, loop: 1 }, scareHit: { r: 1, ms: 105 }, guard: { r: 2, ms: 320, loop: 1 }, merchant: { r: 3, ms: 330, loop: 1 } };
-function frameOf(A, t) { if (Array.isArray(A.ms)) { let f = 0, acc = A.ms[0]; while (f < 7 && t >= acc) { f++; acc += A.ms[f]; } return [f, t >= acc]; } const f = Math.floor(t / A.ms); if (A.loop) return [f % 8, false]; return [Math.min(7, f), f > 7]; }
+function frameOf(A, t) { const n = A.n || 8; if (Array.isArray(A.ms)) { let f = 0, acc = A.ms[0]; while (f < n - 1 && t >= acc) { f++; acc += A.ms[f]; } return [f, t >= acc]; } const f = Math.floor(t / A.ms); if (A.loop) return [f % n, false]; return [Math.min(n - 1, f), f > n - 1]; }
 const dirOf = (dx, dz) => ((Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) % 8) + 8) % 8;
 
 // ================= game state =================
@@ -309,12 +309,13 @@ function updatePlayer(dt) {
       if (d > reach) { mvx = dx / d; mvz = dz / d; }
       else { P.dir = dirOf(dx, dz); if (P.wantSkill) { const s = SK[P.wantSkill]; if (s.t <= 0 && P.mp >= s.mp) { P.mp -= s.mp; s.t = s.cd; startSwing(P.wantSkill); P.cool = 1.25; } P.wantSkill = null; } else if (P.cool <= 0) { startSwing('atk'); P.cool = 1.3; } }
     } else if (P.wantSkill === 's2') { const s = SK.s2; if (P.mp >= s.mp) { P.mp -= s.mp; s.t = s.cd; startSwing('s2'); P.cool = 1.25; } P.wantSkill = null; }
-    if (mvx || mvz) { P.dir = dirOf(mvx, mvz); if (P.anim !== 'walk') { P.anim = 'walk'; P.t = 0; } if (!moveEnt(P, mvx * 2.1 * dt, mvz * 2.1 * dt, P.r) && P.goal) P.goal = null; }
+    if (mvx || mvz) { P.dir = dirOf(mvx, mvz); if (P.anim !== 'walk') { P.anim = 'walk'; P.t = 0; } if (!moveEnt(P, mvx * 2.1 * dt, mvz * 2.1 * dt, P.r) && P.goal) P.goal = null; P.wms = walkMs(mvx, mvz); }
     else if (P.anim === 'walk') { P.anim = 'idle'; P.t = 0; }
   }
-  P.t += dt * 1000; const [f, end] = frameOf(KA[P.anim], P.t); P.f = f;
-  if (P.anim === 'atk' && f >= 4 && !P.done[4]) { P.done[4] = 1; const T = P.target; if (T && !T.dead && Math.hypot(T.x - P.x, T.z - P.z) < 2.6 + (T.r || 0)) { if (P.swing === 's1') { hurtMob(T, 2.4, 'skill'); addFx({ t: 'crescent', x: T.x, z: T.z, life: 0.32 }); shake = 4; } else hurtMob(T, 1); } }
-  if (P.anim === 'skill') for (const hf of [1, 3]) if (f >= hf && !P.done[hf]) { P.done[hf] = 1; addFx({ t: 'whirl', x: P.x, z: P.z, life: 0.38 }); shake = 3; for (const m of mobs) if (!m.dead && Math.hypot(m.x - P.x, m.z - P.z) < 2.7) hurtMob(m, 1.5, 'skill'); }
+  if (P.anim === 'walk') { P.wph = ((P.wph || 0) + dt * 1000 / (P.wms || 118)) % KA.walk.n; P.f = Math.floor(P.wph); } else P.wph = 0;
+  P.t += dt * 1000; const [f0, end] = frameOf(KA[P.anim], P.t), f = P.anim === 'walk' ? P.f : f0; P.f = f;
+  if (P.anim === 'atk' && f >= 6 && !P.done[4]) { P.done[4] = 1; const T = P.target; if (T && !T.dead && Math.hypot(T.x - P.x, T.z - P.z) < 2.6 + (T.r || 0)) { if (P.swing === 's1') { hurtMob(T, 2.4, 'skill'); addFx({ t: 'crescent', x: T.x, z: T.z, life: 0.32 }); shake = 4; } else hurtMob(T, 1); } }
+  if (P.anim === 'skill') for (const hf of [2, 5]) if (f >= hf && !P.done[hf]) { P.done[hf] = 1; addFx({ t: 'whirl', x: P.x, z: P.z, life: 0.38 }); shake = 3; for (const m of mobs) if (!m.dead && Math.hypot(m.x - P.x, m.z - P.z) < 2.7) hurtMob(m, 1.5, 'skill'); }
   if (end && P.anim !== 'death') { P.anim = 'idle'; P.t = 0; }
 }
 const keys = {};
@@ -409,9 +410,12 @@ function draw() {
   drawFx();
 }
 // ---- the hero: the paladin's HD sprite (256px cells, one sheet per animation, 8 direction rows) ----
-const HC = 256, HS = 1.3 * SZ.hero;   // HC: source cell px; HS: on-screen size vs the old 80px knight
+const HC = 256, HS = 1.3 * SZ.hero;
+// walk frame time from the move direction: one 12-frame cycle covers the sprite's stride (1.2 m, drawn 81.96 px/m across and 49.6 px/m in depth per 256px cell)
+// over the same distance on screen as the body moves at 2.1 m/s (PPM across, PPM*SP in depth)
+function walkMs(mx, mz) { const k = CELL * HS / HC, a = Math.hypot(81.96 * mx * k, 49.6 * mz * k), b = Math.hypot(PPM * mx, PPM * SP * mz) * 2.1; return 1.2 * a / b * 1000 / KA.walk.n; }   // HC: source cell px; HS: on-screen size vs the old 80px knight
 function drawHero() { const r = KA[P.anim].r, W = CELL * HS, X = Math.round((sx(P.x) - AX * HS) * K) / K, Y = Math.round((sy(P.z) - AY * HS) * K) / K;
-  g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(IMG['kn_' + r], P.f * HC, P.dir * HC, HC, HC, X, Y, W, W); g.restore(); g.imageSmoothingEnabled = false; }
+  g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(IMG['kn_' + r], Math.min(P.f, (KA[P.anim].n || 8) - 1) * HC, P.dir * HC, HC, HC, X, Y, W, W); g.restore(); g.imageSmoothingEnabled = false; }
 // ---- atmosphere: glints on the river, drifting cloud shadows, warm light motes ----
 let GLINTS = null, CLOUD = null, camDt = 0.016;
 function drawWater() {
