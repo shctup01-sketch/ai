@@ -123,6 +123,11 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 .dlg .item svg { width: 36px; height: 36px; flex: none; }
 .dlg .item div { flex: 1; font-size: 13px; }
 .dlg .item b { display: block; font-size: 14px; }
+.dlg { max-height: 92vh; overflow-y: auto; }
+.dlg .set { margin: -2px 0 8px; font-size: 13px; color: #ff9a7a; font-weight: 700; } .dlg .set b { color: #ffd76a; }
+.dlg .gi { width: 44px; height: 44px; flex: none; border-radius: 6px; background: url(cr_icons.webp?v=8) 0 0 / 500% 100% no-repeat, radial-gradient(circle at 50% 40%, #5a1a14, #1a0806 75%); box-shadow: inset 0 0 0 1px #8a3a20, 0 0 0 1px #000; }
+.dlg .item.gear.on { box-shadow: inset 0 0 0 1px #e0a040; background: rgba(120,30,10,.28); }
+.dlg .item em { font-style: normal; color: #8dff7a; }
 .dlg .toggle { display: flex; justify-content: space-between; align-items: center; padding: 8px 2px; font-size: 14px; border-bottom: 1px solid #3a2e1c; }
 .toast { position: fixed; left: 50%; top: 24%; transform: translate(-50%, -50%); font-size: 30px; color: #ffe08a; pointer-events: none; opacity: 0; transition: opacity .3s, transform .3s; z-index: 4; white-space: nowrap; }
 .toast.on { opacity: 1; transform: translate(-50%, -70%); }
@@ -196,7 +201,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 'use strict';
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 7;
+const CELL = 80, AX = 40, AY = 60, V = 8;
 let MAP, PPM, SP, CP, X0, TOP;
 const IMG = {}, $ = id => document.getElementById(id);
 const loadImg = (k, s) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[k] = i; ok(); }; i.onerror = () => no(s); i.src = s + '?v=' + V; });
@@ -211,12 +216,20 @@ const dirOf = (dx, dz) => ((Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) % 8) 
 
 // ================= game state =================
 const SAVE_KEY = 'rpg-village-v1';
-const S = { lv: 45, exp: 0, gold: 1245730, gem: 320, pot: 25, kills: 0, qGoal: 20, qDone: 0, names: 1 };
-try { Object.assign(S, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) {}
+const S = { lv: 45, exp: 0, gold: 1245730, gem: 320, pot: 25, kills: 0, qGoal: 20, qDone: 0, names: 1, eq: {} };
+try { Object.assign(S, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) {} if (!S.eq || typeof S.eq !== 'object') S.eq = {};
+// crimson dragon set: each piece is its own HD sprite layer drawn over the body
+const GEAR = [
+  { k: 'helm', name: '크림슨 드래곤로드 투구', icon: 0, hp: 180, atk: 0, h: 1.75, txt: '최대 체력 +180' },
+  { k: 'chest', name: '크림슨 드래곤플레이트 흉갑', icon: 1, hp: 420, atk: 0, h: 1.35, txt: '최대 체력 +420' },
+  { k: 'gloves', name: '크림슨 드래곤플레이트 건틀릿', icon: 2, hp: 0, atk: 60, h: 1.0, txt: '공격력 +60' },
+  { k: 'legs', name: '크림슨 드래곤플레이트 각반', icon: 3, hp: 260, atk: 0, h: 0.8, txt: '최대 체력 +260' },
+  { k: 'boots', name: '크림슨 드래곤플레이트 그리브', icon: 4, hp: 140, atk: 15, h: 0.3, txt: '최대 체력 +140 · 공격력 +15' }];
+const LAYERS = ['legs', 'boots', 'chest', 'gloves', 'helm'], EQA = {}, EQQ = [];   // EQA: piece -> {t, on} while it animates; EQQ: queued equips
 const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} };
 const need = lv => 3200 + (lv - 45) * 450;
 const P = { x: -1, z: -0.5, r: 0.3, dir: 0, anim: 'idle', t: 0, f: 0, hp: 0, mp: 0, target: null, engage: false, auto: false, wantSkill: null, cool: 0, done: {}, dead: false, goal: null, talk: null, buff: 0, hurtT: 0, swing: null };
-const stats = () => { const lv = S.lv; return { maxHp: 935 + lv * 7, maxMp: 230 + lv * 2, atk: 300 + lv * 2.2 }; };
+const stats = () => { const lv = S.lv; let hp = 0, at = 0; for (const it of GEAR) if (S.eq[it.k]) { hp += it.hp; at += it.atk; } return { maxHp: 935 + lv * 7 + hp, maxMp: 230 + lv * 2, atk: 300 + lv * 2.2 + at }; };
 let ST = stats(); P.hp = ST.maxHp; P.mp = ST.maxMp;
 const SK = { s1: { name: '강타', mp: 30, cd: 5, t: 0 }, s2: { name: '회전 베기', mp: 60, cd: 9, t: 0 }, s3: { name: '전투의 함성', mp: 40, cd: 20, t: 0 }, pot: { cd: 1.5, t: 0 } };
 const mobs = [], npcs = [], fx = [], nums = [], coins = [];
@@ -347,7 +360,7 @@ function updateMobs(dt) {
 
 // ================= effects =================
 function addFx(o) { o.age = 0; fx.push(o); }
-function addNum(e, v, kind) { nums.push({ x: e.x + (Math.random() - 0.5) * 0.4, z: e.z, h: e === P ? 2.1 : e.kind === 'wolf' ? 1.25 : 2.0, v, kind, age: 0 }); }
+function addNum(e, v, kind) { nums.push({ x: e.x + (Math.random() - 0.5) * 0.4, z: e.z, h: e === P ? 2.5 : e.kind === 'wolf' ? 1.25 : 2.0, v, kind, age: 0 }); }
 function updateFx(dt) {
   for (const o of fx) o.age += dt; for (let i = fx.length - 1; i >= 0; i--) if (fx[i].age > fx[i].life) fx.splice(i, 1);
   for (const n of nums) n.age += dt; for (let i = nums.length - 1; i >= 0; i--) if (nums[i].age > 1.1) nums.splice(i, 1);
@@ -393,7 +406,7 @@ function draw() {
   L.sort((a, b) => a.z - b.z); g.imageSmoothingEnabled = false;
   for (const it of L) {
     if (it.p) { const p = it.p; g.imageSmoothingEnabled = true; g.drawImage(IMG.props, p.ax, p.ay, p.aw, p.ah, p.x, p.y, p.w, p.h); g.imageSmoothingEnabled = false; }
-    else if (it.me) spr(IMG.knight, KA[P.anim].r * 8 + P.dir, P.f, P.x, P.z, 1);
+    else if (it.me) drawHero();
     else if (it.n) { const n = it.n, [f] = frameOf(NA[n.anim], n.t); spr(IMG.npc, NA[n.anim].r, f, n.x, n.z, 1); }
     else { const m = it.m;
       if (m.kind === 'scare') { if (m.dead && m.deadT > 0.5) continue; const a = m.dead ? Math.max(0, 1 - m.deadT * 2) : 1; spr(m.flash > 0.4 ? IMG.npcW : IMG.npc, NA[m.anim].r, m.f, m.x, m.z, a, m.flip); }
@@ -403,6 +416,31 @@ function draw() {
   drawClouds();
   drawFx();
 }
+// ---- the hero: body layer + every worn armour layer; a piece being put on drops in, glowing white-hot, and cools to its colours ----
+const HC = 256, HS = 1.3, HT = document.createElement('canvas'); HT.width = HT.height = HC; const ht = HT.getContext('2d');   // HC: source cell px; HS: on-screen size vs the old 80px knight
+const ease = t => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
+function drawHero() { const r = KA[P.anim].r, sx0 = P.f * HC, sy0 = P.dir * HC, W = CELL * HS, X = Math.round((sx(P.x) - AX * HS) * K) / K, Y = Math.round((sy(P.z) - AY * HS) * K) / K;
+  g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(IMG['cr_body_' + r], sx0, sy0, HC, HC, X, Y, W, W);
+  for (const k of LAYERS) { const A = EQA[k], im = IMG[`cr_${k}_${r}`]; if (!A && !S.eq[k]) continue;
+    if (!A) { g.drawImage(im, sx0, sy0, HC, HC, X, Y, W, W); continue; }
+    // on: falls in with an ease, white-hot then cooling; off: lifts and fades
+    const u = A.t / (A.on ? 0.55 : 0.4), e = ease(u), dy = A.on ? -(1 - e) * 14 : -e * 8, a = A.on ? Math.min(1, u * 2.2) : 1 - e, heat = A.on ? Math.max(0, 1 - Math.max(0, A.t - 0.25) / 0.6) : e;
+    ht.clearRect(0, 0, HC, HC); ht.globalCompositeOperation = 'source-over'; ht.drawImage(im, sx0, sy0, HC, HC, 0, 0, HC, HC);
+    if (heat > 0) { ht.globalCompositeOperation = 'source-atop'; ht.fillStyle = `rgba(255,236,190,${(heat * 0.9).toFixed(3)})`; ht.fillRect(0, 0, HC, HC); }
+    g.globalAlpha = a; g.drawImage(HT, X, Y + dy, W, W);
+    if (heat > 0.05) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = heat * 0.55 * a; g.drawImage(HT, X - 1, Y + dy - 1, W + 2, W + 2); g.globalCompositeOperation = 'source-over'; }
+    g.globalAlpha = 1; }
+  g.restore(); g.imageSmoothingEnabled = false; }
+function equip(k, on) { if (!!S.eq[k] === on && !EQA[k]) return; const it = GEAR.find(x => x.k === k); EQA[k] = { t: 0, on }; if (on) S.eq[k] = 1; else delete S.eq[k];
+  const hp0 = ST.maxHp; ST = stats(); P.hp = Math.min(ST.maxHp, P.hp + Math.max(0, ST.maxHp - hp0)); save(); lastHud = '';
+  if (on) { addFx({ t: 'equip', x: P.x, z: P.z, h: it.h, life: 1.3 }); log(`${it.name}을(를) 착용했습니다. (${it.txt})`); } else log(`${it.name}을(를) 해제했습니다.`);
+  syncPortrait(); }
+function equipAll(on) { EQQ.length = 0; for (const it of (on ? [...GEAR].reverse() : GEAR)) if (!!S.eq[it.k] !== on) EQQ.push([it.k, on]); EQQ.wait = 0; }
+function updateEquip(dt) { for (const k in EQA) { EQA[k].t += dt; const A = EQA[k];
+    if (A.on && !A.landed && A.t > 0.4) { A.landed = 1; shake = Math.max(shake, 3); const it = GEAR.find(x => x.k === k); addFx({ t: 'spark', x: P.x, z: P.z + 0.01, h: it.h, big: 1, life: 0.35 }); toast(it.name.replace('크림슨 ', '')); }
+    if (A.t > (A.on ? 1.0 : 0.4)) delete EQA[k]; }
+  if (EQQ.length) { EQQ.wait -= dt; if (EQQ.wait <= 0) { const [k, on] = EQQ.shift(); equip(k, on); EQQ.wait = on ? 0.75 : 0.25; if (!EQQ.length && on && LAYERS.every(x => S.eq[x])) setTimeout(() => { toast('세트 효과 발동!'); addFx({ t: 'lvup', x: P.x, z: P.z, life: 1.4 }); log('크림슨 드래곤 세트 5부위를 모두 착용했습니다.'); }, 650); } } }
+function syncPortrait() { $('portImg').src = (S.eq.helm ? 'cr_port1.webp' : 'cr_port0.webp') + '?v=' + V; }
 // ---- atmosphere: glints on the river, drifting cloud shadows, warm light motes ----
 let GLINTS = null, CLOUD = null, camDt = 0.016;
 function drawWater() {
@@ -429,7 +467,7 @@ function drawFx() {
   const c = f2; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, innerWidth, innerHeight); const z = SC;
   const plate = (e, name, col, h, bar, barCol, lv) => { const [X, Y] = toScr(e.x, e.z, h); c.font = `900 ${Math.round(9 + z * 1.6)}px "Noto Sans KR"`; c.textAlign = 'center'; c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = 'rgba(0,0,0,.85)'; const t = lv ? `Lv.${lv} ${name}` : name; c.strokeText(t, X, Y); c.fillStyle = col; c.fillText(t, X, Y);
     if (bar != null) { const w = 26 + z * 12, hh = 2 + z * 1.3; c.fillStyle = 'rgba(0,0,0,.85)'; c.fillRect(X - w / 2 - 1, Y + 3, w + 2, hh + 2); c.fillStyle = '#2a0c08'; c.fillRect(X - w / 2, Y + 4, w, hh); const gr = c.createLinearGradient(0, Y + 4, 0, Y + 4 + hh); gr.addColorStop(0, barCol[0]); gr.addColorStop(1, barCol[1]); c.fillStyle = gr; c.fillRect(X - w / 2, Y + 4, w * Math.max(0, bar), hh); } };
-  if (S.names) { plate(P, '용사', '#ffffff', 2.15, P.hp / ST.maxHp, ['#8ae86a', '#2a8a20']); for (const n of npcs) plate(n, n.name, '#fff2c8', 2.1); for (const m of mobs) if (!m.dead && (m === P.target || m.hp < m.max)) plate(m, m.name, '#ffd0c0', m.kind === 'wolf' ? 1.3 : 2.05, m.hp / m.max, ['#ff6a4a', '#a8160c'], m.kind === 'wolf' ? m.lv : 0); }
+  if (S.names) { plate(P, '용사', '#ffffff', 2.6, P.hp / ST.maxHp, ['#8ae86a', '#2a8a20']); for (const n of npcs) plate(n, n.name, '#fff2c8', 2.1); for (const m of mobs) if (!m.dead && (m === P.target || m.hp < m.max)) plate(m, m.name, '#ffd0c0', m.kind === 'wolf' ? 1.3 : 2.05, m.hp / m.max, ['#ff6a4a', '#a8160c'], m.kind === 'wolf' ? m.lv : 0); }
   // quest marker over the guard
   const gd = npcs[0]; if (gd) { const [X, Y] = toScr(gd.x, gd.z, 2.75); const by = Math.sin(clock * 4) * 3, done = S.qDone >= S.qGoal, ch = done ? '?' : '!'; const fs = Math.round(18 + z * 4); c.font = `${fs}px "Black Han Sans"`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = '#1a1006'; c.strokeText(ch, X, Y + by); const gr = c.createLinearGradient(0, Y + by - fs * 0.8, 0, Y + by); gr.addColorStop(0, '#fff7b0'); gr.addColorStop(1, '#f0a820'); c.fillStyle = gr; c.fillText(ch, X, Y + by); }
   for (const o of fx) {
@@ -437,6 +475,11 @@ function drawFx() {
     if (o.t === 'spark') { const [X, Y] = toScr(o.x, o.z, o.h); const R = (o.big ? 34 : 22) * (0.6 + k) * z / 2; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - k; const gr = c.createRadialGradient(X, Y, 0, X, Y, R); gr.addColorStop(0, '#fffbe0'); gr.addColorStop(0.3, '#ffcf4a'); gr.addColorStop(1, 'rgba(255,120,20,0)'); c.fillStyle = gr; c.beginPath(); c.arc(X, Y, R, 0, 7); c.fill(); c.strokeStyle = '#fff2b0'; c.lineWidth = 2; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.3, r1 = R * 0.3, r2 = R * (1.1 + (i % 2) * 0.5); c.beginPath(); c.moveTo(X + Math.cos(a) * r1, Y + Math.sin(a) * r1); c.lineTo(X + Math.cos(a) * r2, Y + Math.sin(a) * r2); c.stroke(); } c.restore(); }
     else if (o.t === 'crescent') { const [X, Y] = toScr(o.x, o.z, 0.9); const R = 46 * z / 2 * (0.8 + k * 0.4), a0 = -2.4 + k * 1.2; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - k * k; c.translate(X, Y); c.scale(1, 0.75); for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(0, 0, R - i * 5, a0, a0 + 2.6); c.strokeStyle = i ? 'rgba(90,170,255,.55)' : '#e8f6ff'; c.lineWidth = (i ? 9 : 4) * z / 2; c.shadowColor = '#4aa8ff'; c.shadowBlur = 14; c.stroke(); } c.restore(); }
     else if (o.t === 'whirl') { const [X, Y] = toScr(o.x, o.z, 0.7); const R = (1.2 + k * 1.6) * PPM * z; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - k; c.translate(X, Y); c.scale(1, SP); c.rotate(k * 5); for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(0, 0, R * (1 - i * 0.12), i * 2.1, i * 2.1 + 1.9); c.strokeStyle = i ? 'rgba(110,190,255,.6)' : '#eaf8ff'; c.lineWidth = 7 * z / 2; c.shadowColor = '#4aa8ff'; c.shadowBlur = 16; c.stroke(); } c.restore(); }
+    else if (o.t === 'equip') { const [X, Y] = toScr(o.x, o.z, 0), [, Yp] = toScr(o.x, o.z, o.h); c.save(); c.globalCompositeOperation = 'lighter';
+      const fade = k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85, ww = (16 + 10 * (1 - k)) * z, top = Y - 95 * z; const gr = c.createLinearGradient(0, top, 0, Y); gr.addColorStop(0, 'rgba(255,80,40,0)'); gr.addColorStop(0.6, `rgba(255,120,60,${(0.35 * fade).toFixed(3)})`); gr.addColorStop(1, `rgba(255,200,120,${(0.6 * fade).toFixed(3)})`); c.fillStyle = gr; c.fillRect(X - ww / 2, top, ww, Y - top);
+      const R = (0.35 + k * 1.3) * PPM * z; c.globalAlpha = Math.max(0, 1 - k * 1.2); c.beginPath(); c.ellipse(X, Y, R, R * SP, 0, 0, 7); c.strokeStyle = '#ff6a3a'; c.lineWidth = 3; c.shadowColor = '#ff3a1a'; c.shadowBlur = 16; c.stroke();
+      const g2 = c.createRadialGradient(X, Yp, 0, X, Yp, 26 * z * (1 - k * 0.5)); g2.addColorStop(0, `rgba(255,240,200,${(0.9 * fade).toFixed(3)})`); g2.addColorStop(0.4, `rgba(255,90,40,${(0.45 * fade).toFixed(3)})`); g2.addColorStop(1, 'rgba(255,40,20,0)'); c.globalAlpha = 1; c.shadowBlur = 0; c.fillStyle = g2; c.fillRect(X - 30 * z, Yp - 30 * z, 60 * z, 60 * z);
+      for (let i = 0; i < 16; i++) { const a = i * 2.4 + o.age * 3, rr = (8 + (i % 4) * 5) * z, hh = ((o.age * 70 + i * 9) % 90) * z; c.fillStyle = i % 3 ? `rgba(255,${120 + (i % 5) * 25},60,${fade.toFixed(3)})` : `rgba(255,240,190,${fade.toFixed(3)})`; c.fillRect(X + Math.cos(a) * rr, Y - hh, 2.5, 2.5); } c.restore(); }
     else if (o.t === 'cry' || o.t === 'heal' || o.t === 'lvup') { const [X, Y] = toScr(o.x, o.z, 0); const col = o.t === 'heal' ? '120,255,140' : '255,210,90'; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - k; const R = (0.5 + k * 1.6) * PPM * z; c.beginPath(); c.ellipse(X, Y, R, R * SP, 0, 0, 7); c.strokeStyle = `rgb(${col})`; c.lineWidth = 4; c.shadowColor = `rgb(${col})`; c.shadowBlur = 18; c.stroke();
       if (o.t === 'lvup') { const hh = 70 * z, ww = 26 * z; const gr = c.createLinearGradient(0, Y - hh, 0, Y); gr.addColorStop(0, 'rgba(255,220,120,0)'); gr.addColorStop(1, 'rgba(255,220,120,.6)'); c.fillStyle = gr; c.fillRect(X - ww / 2, Y - hh, ww, hh); }
       for (let i = 0; i < 10; i++) { const a = i * 0.63 + o.age * 2, rr = 14 * z, hh = (k * 60 + i * 5) * z / 2; c.fillStyle = `rgba(${col},${1 - k})`; c.fillRect(X + Math.cos(a) * rr, Y - hh, 3, 3); } c.restore(); }
@@ -486,7 +529,7 @@ function openDlg(kind) {
   const d = $('dlg'); let h = '';
   if (kind === 'guard') { const done = S.qDone >= S.qGoal; h = done ? `<h3>마을 경비병</h3><p>정말 고맙소, 용사여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.</p><div class="row"><button class="btn pri" data-a="reward">보상 받기 (5,000 골드 · 경험치 2,000)</button></div>` : `<h3>마을 경비병</h3><p>숲에서 내려온 늑대들이 다리 건너 동쪽 들판을 어슬렁거리고 있소. 늑대 ${S.qGoal}마리를 처치해 주시오. (${S.qDone}/${S.qGoal})</p><div class="row"><button class="btn" data-a="close">알겠소</button><button class="btn pri" data-a="go">사냥터로 이동</button></div>`; }
   else if (kind === 'merchant' || kind === 'shop') h = `<h3>마을 상인</h3><p>어서 오세요! 여행에 필요한 물건이 있답니다. (보유 골드 ${fmt(S.gold)})</p><div class="item">${ICON_POT}<div><b>하급 체력 물약</b>최대 체력의 35% 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">50 골드</button></div><div class="item">${ICON_POT}<div><b>하급 체력 물약 ×10</b>묶음으로 사면 조금 더 싸요.</div><button class="btn" data-a="buy10">450 골드</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
-  else if (kind === 'bag') h = `<h3>가방</h3><div class="item">${ICON_POT}<div><b>하급 체력 물약</b>${S.pot}개</div></div><p>골드 ${fmt(S.gold)} · 다이아 ${fmt(S.gem)}<br>처치한 늑대 ${S.kills}마리</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'bag') { const n = GEAR.filter(x => S.eq[x.k]).length; h = `<h3>가방 · 장비</h3><div class="set">크림슨 드래곤 세트 <b>${n}/5</b>${n === 5 ? ' · 세트 효과 발동 중' : ''}</div>` + GEAR.map(it => `<div class="item gear${S.eq[it.k] ? ' on' : ''}"><i class="gi" style="background-position:${it.icon * 25}% 0, 0 0"></i><div><b>${it.name}</b>${it.txt}${S.eq[it.k] ? ' · <em>착용 중</em>' : ''}</div><button class="btn${S.eq[it.k] ? '' : ' pri'}" data-a="eq" data-k="${it.k}">${S.eq[it.k] ? '해제' : '착용'}</button></div>`).join('') + `<div class="item">${ICON_POT}<div><b>하급 체력 물약</b>${S.pot}개</div></div><div class="row"><button class="btn" data-a="uneqall">모두 해제</button><button class="btn pri" data-a="eqall">모두 착용</button><button class="btn" data-a="close">닫기</button></div>`; }
   else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">진행 상황 초기화 <button class="btn" data-a="reset">초기화</button></div><div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
   else h = `<h3>${{ event: '이벤트', gems: '다이아 충전', menu: '메뉴' }[kind] || '알림'}</h3><p>아직 준비 중인 기능이에요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   d.innerHTML = h; $('modal').classList.add('on');
@@ -495,6 +538,8 @@ const closeDlg = () => $('modal').classList.remove('on');
 $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a;
   if (k === 'close') closeDlg();
   else if (k === 'go') { closeDlg(); questGo(); }
+  else if (k === 'eq') { const key = a.dataset.k; closeDlg(); EQQ.length = 0; equip(key, !S.eq[key]); }
+  else if (k === 'eqall' || k === 'uneqall') { closeDlg(); equipAll(k === 'eqall'); }
   else if (k === 'reward') { S.gold += 5000; S.qDone = 0; S.qGoal += 5; closeDlg(); toast('퀘스트 보상 획득!'); log('골드를 획득했습니다. (+5,000)'); gainExp(2000); renderQuest(); }
   else if (k === 'buy1' || k === 'buy10') { const n = k === 'buy1' ? 1 : 10, cost = n === 1 ? 50 : 450; if (S.gold >= cost) { S.gold -= cost; S.pot += n; log(`하급 체력 물약 ${n}개를 구입했습니다.`); save(); openDlg('shop'); } }
   else if (k === 'names') { S.names = S.names ? 0 : 1; save(); openDlg('settings'); }
@@ -546,17 +591,17 @@ function paintButtons() {
 function frame(t) {
   const dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t; clock += dt; camDt = dt;
   if (P.talk && !P.goal) { const n = P.talk; P.talk = null; if (Math.hypot(n.x - P.x, n.z - P.z) < 2.6) openDlg(n.id); }
-  updatePlayer(dt); updateMobs(dt); updateFx(dt); if (tapMark) tapMark.age += dt;
+  updatePlayer(dt); updateMobs(dt); updateFx(dt); updateEquip(dt); if (tapMark) tapMark.age += dt;
   draw(); drawMini(); hud(); requestAnimationFrame(frame);
 }
 
-Promise.all([fetch('map.json?v=' + V).then(r => r.json()), loadImg('ground', 'ground.jpg'), loadImg('props', 'props.webp'), loadImg('knight', 'knight.png'), loadImg('wolf', 'wolf.png'), loadImg('npc', 'npc.png'), loadImg('minimap', 'minimap.png'), document.fonts ? Promise.race([document.fonts.load('24px "Black Han Sans"'), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0]).then(([map]) => {
+Promise.all([fetch('map.json?v=' + V).then(r => r.json()), loadImg('ground', 'ground.jpg'), loadImg('props', 'props.webp'), ...['body', 'legs', 'boots', 'chest', 'gloves', 'helm'].flatMap(l => [0, 1, 2, 3, 4, 5].map(r => loadImg(`cr_${l}_${r}`, `cr/${l}_${r}.webp`))), loadImg('wolf', 'wolf.png'), loadImg('npc', 'npc.png'), loadImg('minimap', 'minimap.png'), document.fonts ? Promise.race([document.fonts.load('24px "Black Han Sans"'), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0]).then(([map]) => {
   MAP = map; PPM = map.PPM; SP = Math.sin(map.PITCH); CP = Math.cos(map.PITCH); X0 = map.X0; TOP = map.TOP; COL = map.col; RIVER = map.river; RW = map.rw; BR = Object.assign({}, map.bridge, { c: Math.cos(map.bridgeYaw), s: Math.sin(map.bridgeYaw) });
   // white flash copies for hit feedback
   const white = im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(255,250,235,.85)'; x.fillRect(0, 0, c.width, c.height); return c; };
   IMG.npcW = white(IMG.npc); IMG.wolfW = white(IMG.wolf);
-  $('portImg').src = 'portrait.png?v=' + V;
-  setup(); resize(); paintButtons(); renderQuest(); syncAuto(); log('용사의 마을에 오신 것을 환영합니다.'); log('늑대나 허수아비를 터치하면 공격해요.');
+  syncPortrait();
+  setup(); resize(); paintButtons(); renderQuest(); syncAuto(); log('용사의 마을에 오신 것을 환영합니다.'); log('늑대나 허수아비를 터치하면 공격해요.'); if (!LAYERS.some(k => S.eq[k])) log('가방에서 크림슨 드래곤 세트를 착용해 보세요.');
   $('load').style.display = 'none'; requestAnimationFrame(frame);
   window.__rpg = { P, mobs, npcs, S, SK, cam: () => cam, SC: () => SC, sx, sy };   // handle for automated checks
 }).catch(e => { $('load').textContent = '불러오기 실패: ' + e; });
