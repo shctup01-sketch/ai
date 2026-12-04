@@ -75,6 +75,15 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 .mini header { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 12px; font-weight: 700; padding: 1px 10px 4px; white-space: nowrap; font-family: "Nanum Myeongjo", serif; color: var(--dim); }
 .mini header .zone { color: #a8c88a; display: flex; align-items: center; gap: 4px; }
 .mini header .zone svg { width: 11px; height: 11px; }
+.mini header .zone.war { color: #e08a6a; } .mini header .zone.war path { fill: #c0503a; }
+.zban { position: fixed; left: 50%; top: 17%; transform: translate(-50%, -6px); text-align: center; pointer-events: none; opacity: 0; transition: opacity .6s, transform .6s; z-index: 4; white-space: nowrap; }
+.zban.on { opacity: 1; transform: translate(-50%, 0); }
+.zban b { display: block; font-family: "Nanum Myeongjo", serif; font-weight: 800; font-size: calc(26px * var(--u, 1)); color: #efe2c0; letter-spacing: .14em; text-shadow: 0 0 2px #000, 0 2px 6px #000, 0 0 22px rgba(0,0,0,.8); }
+.zban i { display: block; font-style: normal; font-family: "Noto Sans KR", sans-serif; font-size: calc(12px * var(--u, 1)); color: #b8a888; margin-top: 2px; text-shadow: 0 0 2px #000, 0 1px 3px #000; }
+.zban i.war { color: #e0907a; } .zban i.safe { color: #a8c88a; }
+.zban:before, .zban:after { content: ""; display: block; height: 1px; margin: 4px auto; width: 70%; background: linear-gradient(90deg, transparent, rgba(200,170,110,.75), transparent); }
+.dps { position: fixed; left: 50%; top: calc(64px * var(--u, 1)); transform: translateX(-50%); padding: 4px 12px; font-size: calc(12px * var(--u, 1)); color: #e8dcc0; background: rgba(12,9,7,.78); border: 1px solid rgba(160,130,80,.55); box-shadow: inset 0 0 0 1px rgba(0,0,0,.6); pointer-events: none; opacity: 0; transition: opacity .4s; z-index: 3; white-space: nowrap; font-family: "Noto Sans KR", sans-serif; }
+.dps.on { opacity: 1; } .dps b { font-family: "Cinzel", serif; color: #f0c870; font-size: 1.15em; margin: 0 2px; } .dps span { color: #8a7a60; margin: 0 6px; }
 .mini canvas { position: static; width: 158px; height: 104px; border: 1px solid #000; box-shadow: 0 0 0 1px rgba(160,132,82,.35); filter: saturate(.75) brightness(.92); }
 .mini .xy { position: absolute; right: 9px; bottom: 7px; font-size: 10.5px; color: var(--dim); }
 /* ---------- chat / system log ---------- */
@@ -123,6 +132,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 .dlg { position: relative; width: min(420px, 88vw); background: linear-gradient(180deg, #1b1916, #0b0a09); border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(160,132,82,.6), inset 0 0 0 3px #000, inset 0 0 0 4px rgba(160,132,82,.18), inset 0 0 40px rgba(0,0,0,.8), 0 12px 40px rgba(0,0,0,.8); padding: 16px 18px 14px; }
 .dlg::before { content: ""; position: absolute; left: 50%; top: -1px; width: 60px; height: 3px; transform: translateX(-50%); background: var(--blood); box-shadow: 0 0 8px rgba(200,40,20,.6); }
 .dlg h3 { margin: 0 0 10px; padding-bottom: 8px; font-size: 17px; color: var(--brass2); display: flex; align-items: center; gap: 8px; font-family: "Nanum Myeongjo", serif; font-weight: 800; border-bottom: 1px solid rgba(160,132,82,.25); letter-spacing: .02em; }
+.dlg .qbox { border: 1px solid rgba(160,132,82,.35); background: rgba(40,28,16,.35); padding: 8px 10px 4px; margin-bottom: 10px; } .dlg .qbox > b { display: block; color: #f0c870; font-family: "Nanum Myeongjo", serif; font-size: 14px; margin-bottom: 4px; } .dlg .qbox p { margin-bottom: 6px; } .dlg .qbox .row { margin: 4px 0 6px; }
 .dlg p { margin: 0 0 12px; font-size: 13.5px; line-height: 1.65; font-weight: 500; color: #d6ccb6; }
 .dlg .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 .btn { min-width: 84px; height: 36px; border: 1px solid #000; background: linear-gradient(#34302b, #141210); box-shadow: inset 0 0 0 1px rgba(160,132,82,.6), inset 0 1px 0 rgba(255,240,210,.08); color: var(--bone); font-weight: 700; font-size: 13.5px; font-family: "Nanum Myeongjo", serif; padding: 0 14px; }
@@ -145,6 +155,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 /* ---------- short landscape phones: keep the skill cluster clear of the minimap ---------- */
 @media (orientation: landscape) and (max-height: 440px) {
   .mini canvas { height: 84px; }
+  .dlg .qbox { padding: 5px 9px 2px; margin-bottom: 6px; } .dlg .qbox p { font-size: 12.5px; line-height: 1.5; margin-bottom: 3px; } .dlg .qbox .row { margin: 2px 0 4px; } .dlg .qbox > b { font-size: 13px; margin-bottom: 2px; }
   .dlg { padding: 10px 14px 10px; } .dlg h3 { margin-bottom: 6px; padding-bottom: 5px; font-size: 15px; } .dlg .stat6 span { padding: 2px; } .dlg .stat6 b { font-size: 13px; } .dlg .sm { margin: 2px 0 5px; } .dlg .eqs { max-height: calc(100vh - 230px); } .dlg .eq { margin-bottom: 4px; padding: 3px 8px; } .dlg .eq .btn { height: 30px; } .dlg p { margin-bottom: 8px; } .dlg .item { padding: 5px 8px; margin-bottom: 5px; }
 }
 /* ---------- portrait phones: tighter layout ---------- */
@@ -187,7 +198,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
     <button class="burger tap" data-open="menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="#d4b77a" stroke-width="2" stroke-linecap="square"/></svg></button>
   </div>
   <div class="mini plate rivet">
-    <header class="stroke"><span class="zone"><svg viewBox="0 0 16 16"><path d="M8 1C3 4 2 9 4 14c1-4 3-6 7-8-3 3-4 5-5 9 6-1 9-7 2-14z" fill="#8aa86a"/></svg>평화지역</span><span>채널1</span></header>
+    <header class="stroke"><span class="zone" id="zoneT"><svg viewBox="0 0 16 16"><path d="M8 1C3 4 2 9 4 14c1-4 3-6 7-8-3 3-4 5-5 9 6-1 9-7 2-14z" fill="#8aa86a"/></svg><em style="font-style:normal">평화지역</em></span><span>채널1</span></header>
     <canvas id="mini"></canvas><span class="xy num stroke" id="xyT"></span>
   </div>
   <div class="chat"><div class="bub"><svg viewBox="0 0 24 24"><path d="M5 5h14v10H10l-4 4v-4H5z" fill="none" stroke="#a08452" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.5 9h7M8.5 12h4" stroke="#a08452" stroke-width="1.4"/></svg></div><div class="log stroke" id="log"></div></div>
@@ -204,14 +215,14 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
   <button class="btn pri tap" id="revive">마을에서 부활</button>
 </div>
 <div class="modal" id="modal"><div class="dlg" id="dlg"></div></div>
-<div class="toast num stroke" id="toast"></div>
+<div class="toast num stroke" id="toast"></div><div class="zban" id="zban"><b></b><i></i></div><div class="dps" id="dps"></div>
 <div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span></div>
 <script>
 (() => {
 'use strict';
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 30;
+const CELL = 80, AX = 40, AY = 60, V = 31;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3, wolf: 1.05 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -228,7 +239,7 @@ const dirOf = (dx, dz) => ((Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) % 8) 
 
 // ================= game state =================
 const SAVE_KEY = 'rpg-village-v1';
-const S = { lv: 45, exp: 0, gold: 1245730, gem: 320, pot: 25, kills: 0, qGoal: 20, qDone: 0, names: 1, st: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, en: { wpn: 7, helm: 5, armor: 5, shield: 5, cloak: 5, gloves: 5, boots: 5 }, scrW: 0, scrA: 0 };
+const S = { lv: 45, exp: 0, gold: 1245730, gem: 320, pot: 25, kills: 0, qGoal: 20, qDone: 0, qi: 0, qa: 0, qn: 0, names: 1, st: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, en: { wpn: 7, helm: 5, armor: 5, shield: 5, cloak: 5, gloves: 5, boots: 5 }, scrW: 0, scrA: 0 };
 try { const L = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); Object.assign(S, L, { st: Object.assign(S.st, L.st || {}), en: Object.assign(S.en, L.en || {}) }); } catch (e) {}
 const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} };
 const need = lv => 3200 + (lv - 45) * 450;
@@ -268,12 +279,21 @@ function bump(e, x, z) { const t = o => { if (o === e) return false; const rr = 
 function moveEnt(e, dx, dz, r) { const nx = e.x + dx, nz = e.z + dz; if (!blocked(nx, nz, r) && !bump(e, nx, nz)) { e.x = nx; e.z = nz; return true; } if (dx && !blocked(nx, e.z, r) && !bump(e, nx, e.z)) { e.x = nx; return true; } if (dz && !blocked(e.x, nz, r) && !bump(e, e.x, nz)) { e.z = nz; return true; } return false; }
 
 // ================= world setup =================
-function spawnWolf(home) { return { kind: 'wolf', name: '늑대', size: 'small', ac: -2, hitB: 12, dmg: [3, 10, 10], lv: 35, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp: 140, max: 140, r: 0.38, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
+// monster kinds: one wolf sheet, recoloured and scaled per kind
+const MT = {
+  young: { name: '어린 늑대', lv: 3, hp: 60, ac: 7, hitB: 0, dmg: [1, 4, 0], sc: 0.8, aggro: 0, exp: 40, gold: [8, 22], pot: 0.08, re: 7, tint: [['soft-light', '#f4c070', 1], ['screen', '#3a2a10', 0.5]] },
+  grey: { name: '회색 늑대', lv: 12, hp: 120, ac: 3, hitB: 4, dmg: [2, 6, 2], sc: 1, aggro: 3.0, exp: 90, gold: [30, 75], pot: 0.15, re: 8, tint: [['color', '#8c8c8c', 0.85]] },
+  hungry: { name: '굶주린 늑대', lv: 35, hp: 140, ac: -2, hitB: 12, dmg: [3, 10, 10], sc: 1, aggro: 3.2, exp: 120, gold: [80, 170], pot: 0.3, re: 9, tint: [['multiply', '#6a5652', 0.9]] },
+  boss: { name: '잿빛 송곳니', lv: 25, hp: 1200, ac: -6, hitB: 10, dmg: [3, 8, 8], sc: 1.4, aggro: 4.2, exp: 1500, gold: [1500, 2600], pot: 1, re: 60, boss: 1, tint: [['color', '#9aa0b0', 0.9], ['multiply', '#8a8a94', 1]] } };
+function spawnMob(type, home) { const T = MT[type]; return { kind: 'wolf', type, name: T.name, size: T.boss ? 'large' : 'small', ac: T.ac, hitB: T.hitB, dmg: T.dmg, lv: T.lv, sc: T.sc, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp: T.hp, max: T.hp, r: 0.38 * T.sc, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
+function spawnWolf(home) { return spawnMob('hungry', home); }
+function spawnWolfOld(home) { return { kind: 'wolf', name: '늑대', size: 'small', ac: -2, hitB: 12, dmg: [3, 10, 10], lv: 35, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp: 140, max: 140, r: 0.38, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
 function spawnScare(p) { return { kind: 'scare', name: '허수아비', size: 'large', ac: 10, lv: 1, x: p[0], z: p[1], home: p, dir: 0, anim: 'scare', t: Math.random() * 1000, f: 0, hp: 400, max: 400, r: 0.34, dead: false, deadT: 0, flash: 0, flip: false }; }
 function free(p) { let [x, z] = p; for (let k = 0; k < 40 && blocked(x, z, 0.5); k++) { x += (Math.random() - 0.5) * 1.5; z += (Math.random() - 0.5) * 1.5; } return [x, z]; }
 function setup() {
-  if (MAP.spawn) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; for (const h of S2.wolves) mobs.push(spawnWolf(free(h))); for (const p of S2.scare) mobs.push(spawnScare(free(p)));
-    npcs.push({ kind: 'npc', id: 'guard', name: '마을 경비병', x: S2.guard[0], z: S2.guard[1], anim: 'guard', t: 0, r: 0.35 }, { kind: 'npc', id: 'merchant', name: '마을 상인', x: S2.merchant[0], z: S2.merchant[1], anim: 'merchant', t: 600, r: 0.35 }); return; }
+  if (MAP.spawn) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; for (const h of S2.wolves) mobs.push(spawnMob('hungry', free(h))); for (const h of S2.young || []) mobs.push(spawnMob('young', free(h))); for (const h of S2.grey || []) mobs.push(spawnMob('grey', free(h))); if (S2.boss) mobs.push(spawnMob('boss', free(S2.boss))); for (const p of S2.scare) mobs.push(spawnScare(p));
+    npcs.push({ kind: 'npc', id: 'guard', name: '마을 경비병', x: S2.guard[0], z: S2.guard[1], anim: 'guard', t: 0, r: 0.35 }, { kind: 'npc', id: 'merchant', name: '마을 상인', x: S2.merchant[0], z: S2.merchant[1], anim: 'merchant', t: 600, r: 0.35 });
+    if (S2.instructor) npcs.push({ kind: 'npc', id: 'instructor', name: '훈련 교관', x: S2.instructor[0], z: S2.instructor[1], anim: 'guard', t: 200, r: 0.35 }); if (S2.hunter) npcs.push({ kind: 'npc', id: 'hunter', name: '사냥꾼 에드릭', x: S2.hunter[0], z: S2.hunter[1], anim: 'merchant', t: 900, r: 0.35 }); return; }
   for (const h of [[6.2, 6.4], [9.4, 10.4], [13.2, 7.6], [16.6, 11.2], [18.4, 3.8], [11.6, 13.8], [3.8, 12.2], [14.5, 1.0]]) mobs.push(spawnWolf(free(h)));
   for (const p of [[-15.6, 7.0], [-11.4, 7.0], [-13.5, 10.2]]) mobs.push(spawnScare(p));
   npcs.push({ kind: 'npc', id: 'guard', name: '마을 경비병', x: -7.7, z: -6.3, anim: 'guard', t: 0, r: 0.35 }, { kind: 'npc', id: 'merchant', name: '마을 상인', x: -11.7, z: -7.0, anim: 'merchant', t: 600, r: 0.35 });
@@ -287,16 +307,17 @@ function dmgRoll(m, sk) { const d = m.size === 'large' ? EQ.wpn.large : EQ.wpn.s
 function hurtMob(m, mult, kind) {
   if (m.dead) return; const sk = mult >= 2 ? 's1' : mult > 1 ? 's2' : '';
   if (!sk && Math.random() > pcHitChance(m)) { addNum(m, 0, 'miss'); if (m.kind === 'wolf') m.state = 'chase'; return; }
-  const r = dmgRoll(m, sk); m.hp -= r.v; m.hitT = 0.35; addNum(m, r.v, r.crit ? 'crit' : kind === 'skill' ? 'skill' : 'hit'); addFx({ t: 'spark', x: m.x, z: m.z, h: m.kind === 'wolf' ? 0.55 : 1.15, life: 0.22, big: r.crit || kind === 'skill' });
+  const r = dmgRoll(m, sk); m.hp -= r.v; m.hitT = 0.35; addNum(m, r.v, r.crit ? 'crit' : kind === 'skill' ? 'skill' : 'hit'); if (m.kind === 'scare') { train(r.v); if (m.hp <= 0) m.hp = m.max; } addFx({ t: 'spark', x: m.x, z: m.z, h: m.kind === 'wolf' ? 0.55 * m.sc : 1.15, life: 0.22, big: r.crit || kind === 'skill' });
   if (m.kind === 'scare') { m.anim = 'scareHit'; m.t = 0; m.flip = m.x < P.x; m.flash = 1; } else if (m.anim !== 'atk') { m.anim = 'hit'; m.t = 0; }
   if (m.kind === 'wolf') m.state = 'chase';
   if (m.hp <= 0) killMob(m);
 }
 function killMob(m) {
   m.dead = true; m.deadT = 0; m.hp = 0; if (P.target === m) P.target = null;
-  if (m.kind === 'wolf') { m.anim = 'die'; m.t = 0; gainExp(120); const g = 80 + Math.floor(Math.random() * 90); S.gold += g; for (let i = 0; i < 5; i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 2.4, vz: (Math.random() - 0.5) * 1.6, vh: 2.5 + Math.random() * 1.5, t: 0 }); log(`골드를 획득했습니다. (+${g.toLocaleString()})`);
-    if (Math.random() < 0.3) { S.pot++; log('아이템을 획득했습니다. (하급 체력 물약)'); }
-    if (S.qDone < S.qGoal) { S.qDone++; if (S.qDone === S.qGoal) { toast('퀘스트 완료!'); log('[마을을 지켜라] 완료 — 경비병에게 보고하세요.'); } } S.kills++; }
+  if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; gainExp(T.exp); const g = T.gold[0] + Math.floor(Math.random() * (T.gold[1] - T.gold[0])); S.gold += g; for (let i = 0; i < 5; i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 2.4, vz: (Math.random() - 0.5) * 1.6, vh: 2.5 + Math.random() * 1.5, t: 0 }); log(`골드를 획득했습니다. (+${g.toLocaleString()})`);
+    if (Math.random() < T.pot) { const n = T.boss ? 5 : 1; S.pot += n; log(`아이템을 획득했습니다. (하급 체력 물약${n > 1 ? ' ×' + n : ''})`); }
+    if (T.boss) { S.scrA++; log('아이템을 획득했습니다. (방어구 강화 주문서)'); if (Math.random() < 0.5) { S.scrW++; log('아이템을 획득했습니다. (무기 강화 주문서)'); } toast('잿빛 송곳니 처치!'); shake = 6; }
+    qEvent(m.type); S.kills++; }
   else { m.anim = 'scareHit'; m.t = 0; gainExp(30); log('허수아비를 쓰러뜨렸습니다.'); }
   save(); renderQuest();
 }
@@ -310,7 +331,7 @@ function hurtPlayer(v, from) {
 }
 
 // ================= player actions =================
-function nearestMob(maxD, wolvesOnly) { let best = null, bd = maxD; for (const m of mobs) { if (m.dead || (wolvesOnly && m.kind !== 'wolf')) continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < bd) { bd = d; best = m; } } return best; }
+function nearestMob(maxD, wolvesOnly, pref) { let best = null, bd = maxD; for (const m of mobs) { if (m.dead || (wolvesOnly && m.kind !== 'wolf')) continue; const d = Math.hypot(m.x - P.x, m.z - P.z) * (pref && m.type !== pref ? 3 : 1); if (d < bd) { bd = d; best = m; } } return best; }
 function attackBtn() { if (P.dead) return; if (!P.target || P.target.dead) P.target = nearestMob(9); if (P.target) { P.goal = null; P.engage = true; } else log('주변에 공격할 대상이 없습니다.'); }
 function useSkill(id) {
   if (P.dead) return; const s = SK[id]; if (s.t > 0) return;
@@ -329,22 +350,22 @@ function updatePlayer(dt) {
   if (!P.dead) { P.mp = Math.min(ST.maxMp, P.mp + dt * 5); if (P.hurtT <= 0) P.hp = Math.min(ST.maxHp, P.hp + dt * 5); }
   // auto battle: pick targets, fire skills, drink when low
   if (P.auto && !P.dead && !P.goal) {
-    if (!P.target || P.target.dead) { P.target = nearestMob(16, true); if (P.target) P.engage = true; }
+    if (!P.target || P.target.dead) { const q = curQ(), pref = S.qa && q && q.ev !== 'scare' ? q.ev : null; P.target = nearestMob(16, true, pref); if (P.target) P.engage = true; }
     if (P.target && P.engage) { const near = mobs.filter(m => !m.dead && Math.hypot(m.x - P.x, m.z - P.z) < 3).length; if (!P.wantSkill) { if (SK.s2.t <= 0 && P.mp >= SK.s2.mp && near >= 2) P.wantSkill = 's2'; else if (SK.s1.t <= 0 && P.mp >= SK.s1.mp + 20) P.wantSkill = 's1'; } if (SK.s3.t <= 0 && P.mp >= SK.s3.mp + 60 && near >= 1) useSkill('s3'); }
   }
   if (P.auto && !P.dead && P.hp < ST.maxHp * 0.4) useSkill('pot');
   const j = joy.on ? [joy.dx, joy.dy] : keyVec(), manual = Math.hypot(j[0], j[1]) > 0.15 && !P.dead, free = P.anim === 'idle' || P.anim === 'walk';
-  if (manual) { P.engage = false; P.wantSkill = null; P.goal = null; P.talk = null; }
+  if (manual) { P.engage = false; P.wantSkill = null; P.goal = null; P.path = null; P.talk = null; }
   if (!P.dead && free) {
     let mvx = 0, mvz = 0;
     if (manual) { const a = Math.round(Math.atan2(j[0], j[1]) / (Math.PI / 4)) * (Math.PI / 4); mvx = Math.sin(a); mvz = Math.cos(a); }   // stick input moves in the sprite's 8 directions so the feet never slide sideways
-    else if (P.goal) { const dx = P.goal[0] - P.x, dz = P.goal[1] - P.z, d = Math.hypot(dx, dz); if (d < 0.15) P.goal = null; else { mvx = dx / d; mvz = dz / d; } }
+    else if (P.goal) { const dx = P.goal[0] - P.x, dz = P.goal[1] - P.z, d = Math.hypot(dx, dz); if (d < (P.path && P.path.length ? 0.45 : 0.15)) P.goal = P.path && P.path.length ? P.path.shift() : null; else { mvx = dx / d; mvz = dz / d; } }
     else if (P.target && !P.target.dead && P.engage) {
       const T = P.target, dx = T.x - P.x, dz = T.z - P.z, d = Math.hypot(dx, dz), reach = (P.wantSkill === 's2' ? 1.8 : 1.45) + (T.r || 0.3);
       if (d > reach) { mvx = dx / d; mvz = dz / d; }
       else { P.dir = dirOf(dx, dz); if (P.wantSkill) { const s = SK[P.wantSkill]; if (s.t <= 0 && P.mp >= s.mp) { P.mp -= s.mp; s.t = s.cd; startSwing(P.wantSkill); P.cool = 1.25; } P.wantSkill = null; } else if (P.cool <= 0) { startSwing('atk'); P.cool = 1.3; } }
     } else if (P.wantSkill === 's2') { const s = SK.s2; if (P.mp >= s.mp) { P.mp -= s.mp; s.t = s.cd; startSwing('s2'); P.cool = 1.25; } P.wantSkill = null; }
-    if (mvx || mvz) { P.dir = dirOf(mvx, mvz); if (P.anim !== 'walk') { P.anim = 'walk'; P.t = 0; } if (!moveEnt(P, mvx * WSPD * dt, mvz * WSPD * dt, P.r) && P.goal) P.goal = null; P.wms = walkMs(mvx, mvz); }
+    if (mvx || mvz) { P.dir = dirOf(mvx, mvz); if (P.anim !== 'walk') { P.anim = 'walk'; P.t = 0; } if (!moveEnt(P, mvx * WSPD * dt, mvz * WSPD * dt, P.r) && P.goal) { P.stuck = (P.stuck || 0) + dt; if (P.stuck > 0.6) { P.goal = null; P.path = null; P.stuck = 0; } } else P.stuck = 0; P.wms = walkMs(mvx, mvz); }
     else if (P.anim === 'walk') { P.anim = 'idle'; P.t = 0; }
   }
   if (P.anim === 'walk') { P.wph = ((P.wph || 0) + dt * 1000 / (P.wms || KA.walk.ms)) % KA.walk.n; P.f = Math.floor(P.wph); } else P.wph = 0;
@@ -363,15 +384,15 @@ function updateMobs(dt) {
   for (let i = 0; i < mobs.length; i++) {
     const m = mobs[i];
     m.t += dt * 1000; m.hitT = Math.max(0, (m.hitT || 0) - dt);
-    if (m.kind === 'scare') { m.flash = Math.max(0, m.flash - dt * 8); const [f, end] = frameOf(NA[m.anim], m.t); m.f = f; if (end) { m.anim = 'scare'; m.t = 0; } if (m.dead) { m.deadT += dt; if (m.deadT > 3) mobs[i] = spawnScare(m.home); } continue; }
-    if (m.dead) { m.deadT += dt; m.f = frameOf(WA.die, m.t)[0]; if (m.deadT > 9) { mobs[i] = spawnWolf(free(m.home)); mobs[i].spawnT = 0.8; } continue; }
+    if (m.kind === 'scare') { m.flash = Math.max(0, m.flash - dt * 8); const [f, end] = frameOf(NA[m.anim], m.t); m.f = f; if (end) { m.anim = 'scare'; m.t = 0; }  continue; }
+    if (m.dead) { m.deadT += dt; m.f = frameOf(WA.die, m.t)[0]; if (m.deadT > MT[m.type].re) { mobs[i] = spawnMob(m.type, free(m.home)); mobs[i].spawnT = 0.8; if (m.type === 'boss' && Math.hypot(m.x - P.x, m.z - P.z) < 60) { toast('잿빛 송곳니 출현'); log('초원 깊은 곳에서 잿빛 송곳니의 울음소리가 들립니다.'); } } continue; }
     if (m.spawnT) m.spawnT = Math.max(0, m.spawnT - dt);
     m.cool = Math.max(0, m.cool - dt); const dP = Math.hypot(P.x - m.x, P.z - m.z), busy = m.anim === 'atk' || m.anim === 'hit';
-    if (m.state !== 'chase' && m.state !== 'home' && dP < 3.2 && !P.dead) m.state = 'chase';
-    if (m.state === 'chase' && (P.dead || Math.hypot(m.x - m.home[0], m.z - m.home[1]) > 13)) { m.state = 'home'; m.hp = m.max; }
+    const T = MT[m.type]; if (m.state !== 'chase' && m.state !== 'home' && dP < T.aggro && !P.dead && !ZN.safe) m.state = 'chase';
+    if (m.state === 'chase' && (P.dead || ZN.safe || Math.hypot(m.x - m.home[0], m.z - m.home[1]) > (T.boss ? 16 : 13))) { m.state = 'home'; m.hp = m.max; }
     let mv = 0, vx = 0, vz = 0;
     if (!busy) {
-      if (m.state === 'chase') { const dx = P.x - m.x, dz = P.z - m.z; if (dP > 1.25 + m.r) { vx = dx / dP; vz = dz / dP; mv = 3.0; } else { m.dir = dirOf(dx, dz); if (m.cool <= 0) { m.anim = 'atk'; m.t = 0; m.done = {}; m.cool = 1.7 + Math.random() * 0.5; } } }
+      if (m.state === 'chase') { const dx = P.x - m.x, dz = P.z - m.z; if (dP > 0.9 + m.r + P.r) { vx = dx / dP; vz = dz / dP; mv = T.boss ? 3.3 : 3.0; } else { m.dir = dirOf(dx, dz); if (m.cool <= 0) { m.anim = 'atk'; m.t = 0; m.done = {}; m.cool = 1.7 + Math.random() * 0.5; } } }
       else if (m.state === 'home') { const dx = m.home[0] - m.x, dz = m.home[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.5) m.state = 'idle'; else { vx = dx / d; vz = dz / d; mv = 2.2; } }
       else if (m.state === 'wander') { const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.3) { m.state = 'idle'; m.wait = 2 + Math.random() * 4; } else { vx = dx / d; vz = dz / d; mv = 0.9; } }
       else { m.wait -= dt; if (m.wait <= 0) { const a = Math.random() * 6.28, r = 1 + Math.random() * 3; m.wt = [m.home[0] + Math.cos(a) * r, m.home[1] + Math.sin(a) * r]; m.state = blocked(m.wt[0], m.wt[1], 0.5) ? 'idle' : 'wander'; m.wait = 1; } }
@@ -379,7 +400,7 @@ function updateMobs(dt) {
       else if (m.anim === 'walk') { m.anim = 'idle'; m.t = 0; }
     }
     const A = m.anim === 'walk' ? { r: 0, ms: m.walkMs || 120, loop: 1 } : WA[m.anim], [f, end] = frameOf(A, m.t); m.f = f;
-    if (m.anim === 'atk' && f >= 4 && !m.done[4]) { m.done[4] = 1; if (Math.hypot(P.x - m.x, P.z - m.z) < 1.9 + m.r) mobAttack(m); }
+    if (m.anim === 'atk' && f >= 4 && !m.done[4]) { m.done[4] = 1; if (Math.hypot(P.x - m.x, P.z - m.z) < 1.5 + m.r + P.r) mobAttack(m); }
     if (end) { m.anim = 'idle'; m.t = 0; }
   }
   for (const n of npcs) n.t += dt * 1000;
@@ -387,7 +408,7 @@ function updateMobs(dt) {
 
 // ================= effects =================
 function addFx(o) { o.age = 0; fx.push(o); }
-function addNum(e, v, kind) { nums.push({ x: e.x + (Math.random() - 0.5) * 0.4, z: e.z, h: e === P ? 2.5 * SZ.hero : e.kind === 'wolf' ? 1.25 * SZ.wolf : 2.0 * SZ.npc, v, kind, age: 0 }); }
+function addNum(e, v, kind) { nums.push({ x: e.x + (Math.random() - 0.5) * 0.4, z: e.z, h: e === P ? 2.5 * SZ.hero : e.kind === 'wolf' ? 1.25 * SZ.wolf * e.sc : 2.0 * SZ.npc, v, kind, age: 0 }); }
 function updateFx(dt) {
   for (const o of fx) o.age += dt; for (let i = fx.length - 1; i >= 0; i--) if (fx[i].age > fx[i].life) fx.splice(i, 1);
   for (const n of nums) n.age += dt; for (let i = nums.length - 1; i >= 0; i--) if (nums[i].age > 1.1) nums.splice(i, 1);
@@ -487,7 +508,7 @@ function draw() {
   L.sort((a, b) => a.z - b.z);
   // hero body rect, to tell when a building or tree hides him
   const HW = CELL * HS, hx0 = sx(P.x) - AX * HS + HW * 0.3, hx1 = hx0 + HW * 0.4, hy0 = sy(P.z) - AY * HS + HW * 0.2, hy1 = sy(P.z);
-  let covered = false;
+  let covered = false; const GM2 = [];
   let U = null;   // runs of one wall drawn together, then one pass over their joint rect
   for (let li = 0; li < L.length; li++) { const it = L[li]; let R;
     if (it.s) { drawSp(it); const r = rectOf(it.s, it.r); U = U ? [Math.min(U[0], r[0]), Math.max(U[1], r[1]), Math.min(U[2], r[2]), Math.max(U[3], r[3])] : r; const nx = L[li + 1]; if (nx && nx.s && nx.z === it.z) continue; R = U; U = null; }
@@ -496,14 +517,16 @@ function draw() {
     else if (it.n) { const n = it.n, [f] = frameOf(NA[n.anim], n.t); spr(IMG.npc, NA[n.anim].r, f, n.x, n.z, 1, false, SZ.npc); R = sprRect(n.x, n.z, SZ.npc); }
     else { const m = it.m;
       if (m.kind === 'scare') { if (m.dead && m.deadT > 0.5) continue; const a = m.dead ? Math.max(0, 1 - m.deadT * 2) : 1; spr(m.flash > 0.4 ? IMG.npcW : IMG.npc, NA[m.anim].r, m.f, m.x, m.z, a, m.flip, SZ.npc); R = sprRect(m.x, m.z, SZ.npc); }
-      else { const a = m.dead ? Math.max(0, Math.min(1, (9 - m.deadT) / 1.5)) : 1 - (m.spawnT || 0); spr(m.hitT > 0.25 ? IMG.wolfW : IMG.wolf, WA[m.anim].r * 8 + m.dir, m.f, m.x, m.z, a, false, SZ.wolf); R = sprRect(m.x, m.z, SZ.wolf); } }
+      else { const a = m.dead ? Math.max(0, Math.min(1, (4 - m.deadT) / 1.5)) : 1 - (m.spawnT || 0); if (a <= 0) continue; const sc = SZ.wolf * m.sc, row = WA[m.anim].r * 8 + m.dir; if (m.hitT > 0.25) spr(IMG.wolfW, row, m.f, m.x, m.z, a, false, sc); else sprTint(m.type, row, m.f, m.x, m.z, a, sc); R = sprRect(m.x, m.z, sc); } }
     // every static run in front of this one, drawn again over it, clipped to its rect (snapped to device pixels so the clip edge stays hard)
     if (R[1] < cam.x || R[0] > cam.x + VW || R[3] < cam.y || R[2] > cam.y + VH) continue;
     const O = query(R[0], R[1], R[2], R[3], it.z, 1); if (!O.length) continue;
     const cx0 = Math.floor(R[0] * K) / K, cy0 = Math.floor(R[2] * K) / K; g.save(); g.beginPath(); g.rect(cx0, cy0, Math.ceil(R[1] * K) / K - cx0, Math.ceil(R[3] * K) / K - cy0); g.clip();
-    for (const o of O) { drawSp(o); if (it.me && !covered && o.x1 > hx0 && o.x0 < hx1 && o.y1 > hy0 && o.y0 < hy1 && occl(o, hx0, hx1, hy0, hy1)) covered = true; }
+    const gm = it.m && !it.m.dead && it.m.kind === 'wolf' && (it.m === P.target || it.m.type === 'boss' || it.m.state === 'chase') ? it.m : null, w4 = (R[1] - R[0]) * 0.3, mx0 = R[0] + w4, mx1 = R[1] - w4, my0 = R[2] + (R[3] - R[2]) * 0.45, my1 = R[3] - (R[3] - R[2]) * 0.2; let mc = false;
+    for (const o of O) { drawSp(o); if (it.me && !covered && o.x1 > hx0 && o.x0 < hx1 && o.y1 > hy0 && o.y0 < hy1 && occl(o, hx0, hx1, hy0, hy1)) covered = true; if (gm && !mc && o.x1 > mx0 && o.x0 < mx1 && o.y1 > my0 && o.y0 < my1 && occl(o, mx0, mx1, my0, my1)) { mc = true; GM2.push(gm); } }
     g.restore();
   }
+  for (const m of GM2) { const sc = SZ.wolf * m.sc; sprTint(m.type, WA[m.anim].r * 8 + m.dir, m.f, m.x, m.z, 0.55, sc); }
   if (covered) ghostHero();
   for (const c of coins) { const X = Math.round(sx(c.x)), Y = Math.round(sy(c.z, c.h)); g.fillStyle = '#5a3a06'; g.fillRect(X - 2, Y - 2, 4, 4); g.fillStyle = (c.t * 12 | 0) % 2 ? '#ffe27a' : '#f2b62a'; g.fillRect(X - 1, Y - 1, 2, 2); }
   drawClouds();
@@ -540,16 +563,22 @@ function drawClouds() {
   g.restore();
 }
 function spr(im, row, f, x, z, alpha, flip, sc) { sc = sc || 1; const C = im.width / 8, D = CELL * sc, /* sheets are 8 frames wide; source cell size follows the sheet */ X = Math.round((sx(x) - AX * sc) * K) / K, Y = Math.round((sy(z) - AY * sc) * K) / K; g.globalAlpha = alpha; if (flip) { g.save(); g.translate(X + D, Y); g.scale(-1, 1); g.drawImage(im, f * C, row * C, C, C, 0, 0, D, D); g.restore(); } else g.drawImage(im, f * C, row * C, C, C, X, Y, D, D); g.globalAlpha = 1; }
+// a recoloured wolf cell: the sheet cell is copied to a small canvas, tinted there, then drawn like any sprite
+const TC = document.createElement('canvas'), TX = TC.getContext('2d');
+function sprTint(type, row, f, x, z, alpha, sc) { const im = IMG.wolf, C = im.width / 8; if (TC.width !== C) { TC.width = TC.height = C; } TX.globalCompositeOperation = 'source-over'; TX.globalAlpha = 1; TX.clearRect(0, 0, C, C); TX.drawImage(im, f * C, row * C, C, C, 0, 0, C, C);
+  for (const [op, col, a] of MT[type].tint) { TX.globalCompositeOperation = op; TX.globalAlpha = a; TX.fillStyle = col; TX.fillRect(0, 0, C, C); } TX.globalAlpha = 1; TX.globalCompositeOperation = 'destination-in'; TX.drawImage(im, f * C, row * C, C, C, 0, 0, C, C); TX.globalCompositeOperation = 'source-over';
+  const D = CELL * sc, X = Math.round((sx(x) - AX * sc) * K) / K, Y = Math.round((sy(z) - AY * sc) * K) / K; g.globalAlpha = alpha; g.drawImage(TC, 0, 0, C, C, X, Y, D, D); g.globalAlpha = 1; }
 function ring(x, z, r, col) { const X = sx(x), Y = sy(z), t = clock * 2; g.fillStyle = col; for (let a = 0; a < 40; a++) { if (a % 10 > 6) continue; const q = a / 40 * Math.PI * 2 + t; g.fillRect(Math.round(X + Math.cos(q) * r * PPM), Math.round(Y + Math.sin(q) * r * PPM * SP), 1, 1); } }
 
 // crisp layer: name plates, HP bars, numbers, slashes, sparks (drawn at device resolution)
 function drawFx() {
   const c = f2; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, innerWidth, innerHeight); const z = SC;
+  const lvCol = m => { if (m.type === 'boss') return '#f0b048'; const d = m.lv - S.lv; return d >= 5 ? '#ff6a50' : d >= -2 ? '#f0e0a0' : d >= -9 ? '#9ad070' : '#a8a49c'; };
   const plate = (e, name, col, h, bar, barCol, lv) => { const [X, Y] = toScr(e.x, e.z, h); c.font = `800 ${Math.round(9 + z * 1.6)}px "Nanum Myeongjo", serif`; c.textAlign = 'center'; c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = 'rgba(0,0,0,.85)'; const t = lv ? `Lv.${lv} ${name}` : name; c.strokeText(t, X, Y); c.fillStyle = col; c.fillText(t, X, Y);
     if (bar != null) { const w = 26 + z * 12, hh = 2 + z * 1.3; c.fillStyle = 'rgba(0,0,0,.85)'; c.fillRect(X - w / 2 - 1, Y + 3, w + 2, hh + 2); c.fillStyle = '#140806'; c.fillRect(X - w / 2, Y + 4, w, hh); const gr = c.createLinearGradient(0, Y + 4, 0, Y + 4 + hh); gr.addColorStop(0, barCol[0]); gr.addColorStop(1, barCol[1]); c.fillStyle = gr; c.fillRect(X - w / 2, Y + 4, w * Math.max(0, bar), hh); } };
-  if (S.names) { plate(P, '용사', '#efe6d2', 2.6 * SZ.hero, P.hp / ST.maxHp, ['#86b860', '#2c4e1a']); for (const n of npcs) plate(n, n.name, '#d8c08a', 2.1 * SZ.npc); for (const m of mobs) if (!m.dead && (m === P.target || m.hp < m.max)) plate(m, m.name, '#e0a090', m.kind === 'wolf' ? 1.3 * SZ.wolf : 2.05 * SZ.npc, m.hp / m.max, ['#d04a36', '#6a0e08'], m.kind === 'wolf' ? m.lv : 0); }
+  if (S.names) { plate(P, '용사', '#efe6d2', 2.6 * SZ.hero, P.hp / ST.maxHp, ['#86b860', '#2c4e1a']); for (const n of npcs) plate(n, n.name, '#d8c08a', 2.1 * SZ.npc); for (const m of mobs) { if (m.dead || m.kind !== 'wolf') continue; const near = Math.hypot(m.x - P.x, m.z - P.z); if (m === P.target || m.hp < m.max || near < (m.type === 'boss' ? 14 : 6)) plate(m, m.name, lvCol(m), 1.3 * SZ.wolf * m.sc, m === P.target || m.hp < m.max || m.type === 'boss' ? m.hp / m.max : null, ['#d04a36', '#6a0e08'], m.lv); } }
   // quest marker over the guard
-  const gd = npcs[0]; if (gd) { const [X, Y] = toScr(gd.x, gd.z, 3.55); const by = Math.sin(clock * 4) * 3, done = S.qDone >= S.qGoal, ch = done ? '?' : '!'; const fs = Math.round(18 + z * 4); c.font = `${fs}px "Black Han Sans"`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = '#1a1006'; c.strokeText(ch, X, Y + by); const gr = c.createLinearGradient(0, Y + by - fs * 0.8, 0, Y + by); gr.addColorStop(0, '#f8e0a0'); gr.addColorStop(1, '#c87818'); c.fillStyle = gr; c.fillText(ch, X, Y + by); }
+  const q = curQ(), gd = q && npcs.find(n => n.id === q.giver), mk = q && (!S.qa || S.qn >= qGoal()); if (gd && mk) { const [X, Y] = toScr(gd.x, gd.z, 3.55); const by = Math.sin(clock * 4) * 3, ch = S.qa ? '?' : '!'; const fs = Math.round(18 + z * 4); c.font = `${fs}px "Black Han Sans"`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = '#1a1006'; c.strokeText(ch, X, Y + by); const gr = c.createLinearGradient(0, Y + by - fs * 0.8, 0, Y + by); gr.addColorStop(0, '#f8e0a0'); gr.addColorStop(1, '#c87818'); c.fillStyle = gr; c.fillText(ch, X, Y + by); }
   for (const o of fx) {
     const k = o.age / o.life;
     if (o.t === 'spark') { const [X, Y] = toScr(o.x, o.z, o.h); const R = (o.big ? 34 : 22) * (0.6 + k) * z / 2; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - k; const gr = c.createRadialGradient(X, Y, 0, X, Y, R); gr.addColorStop(0, '#fffbe0'); gr.addColorStop(0.3, '#ffcf4a'); gr.addColorStop(1, 'rgba(255,120,20,0)'); c.fillStyle = gr; c.beginPath(); c.arc(X, Y, R, 0, 7); c.fill(); c.strokeStyle = '#fff2b0'; c.lineWidth = 2; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.3, r1 = R * 0.3, r2 = R * (1.1 + (i % 2) * 0.5); c.beginPath(); c.moveTo(X + Math.cos(a) * r1, Y + Math.sin(a) * r1); c.lineTo(X + Math.cos(a) * r2, Y + Math.sin(a) * r2); c.stroke(); } c.restore(); }
@@ -574,7 +603,7 @@ function drawMini() {
   m.fillStyle = '#1a2410'; m.fillRect(0, 0, W, H); m.imageSmoothingEnabled = true;
   m.drawImage(IMG.minimap, -cx, -cy, MAP.W * k, MAP.H * k); if (INSIDE >= 0) { m.fillStyle = 'rgba(0,0,0,.25)'; m.fillRect(0, 0, W, H); }
   const dot = (x, z, col, r) => { m.fillStyle = col; m.beginPath(); m.arc(sx(x) * k - cx, sy(z) * k - cy, r * DPR, 0, 7); m.fill(); m.strokeStyle = 'rgba(0,0,0,.7)'; m.lineWidth = DPR; m.stroke(); };
-  for (const o of mobs) if (!o.dead) dot(o.x, o.z, o.kind === 'wolf' ? '#ff4a3a' : '#e0a040', 2.4); for (const n of npcs) dot(n.x, n.z, '#5ab0ff', 2.6);
+  for (const o of mobs) if (!o.dead) { if (o.type === 'boss') dot(o.x, o.z, '#d070ff', 3.4); else dot(o.x, o.z, o.kind === 'wolf' ? (o.type === 'young' ? '#ff9a6a' : '#ff4a3a') : '#e0a040', o.kind === 'wolf' ? 2.2 : 1.8); } const cq = curQ(); for (const n of npcs) dot(n.x, n.z, cq && n.id === cq.giver && (!S.qa || S.qn >= qGoal()) ? '#ffd040' : '#5ab0ff', 2.6);
   m.save(); m.translate(W / 2, H / 2); m.fillStyle = '#ffe14a'; m.strokeStyle = '#3a2a00'; m.lineWidth = DPR; m.beginPath(); for (let i = 0; i < 10; i++) { const r = (i % 2 ? 2.6 : 6) * DPR, a = i * Math.PI / 5 - Math.PI / 2; m.lineTo(Math.cos(a) * r, Math.sin(a) * r); } m.closePath(); m.fill(); m.stroke(); m.restore();
   setv('xy', `(${Math.round(P.x * 2 + 110)}, ${Math.round(P.z * 2 + 60)})`, v => $('xyT').textContent = v);
 }
@@ -597,8 +626,76 @@ const LOG = [];
 function log(t) { LOG.push(t); if (LOG.length > 3) LOG.shift(); $('log').innerHTML = LOG.map((l, i) => `<div style="opacity:${(0.55 + 0.45 * (i + 4 - LOG.length) / 3).toFixed(2)}"><b>[시스템]</b> ${l.replace(/</g, '&lt;')}</div>`).join(''); }
 let toastT = 0; function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1600); }
 let tab = 'q';
-function renderQuest() { const b = $('qBody'); if (tab === 'p') { b.innerHTML = '<div class="party stroke">파티원이 없습니다.<br>혼자서도 충분히 강해요.</div>'; return; } const done = S.qDone >= S.qGoal; b.innerHTML = `<button class="qrow tap" id="qGo"><div class="qt stroke">마을을 지켜라</div><div class="qd stroke ${done ? 'done' : ''}">- 늑대 처치 (${S.qDone}/${S.qGoal})${done ? ' 완료' : ''}</div></button>`; $('qGo').onclick = questGo; }
-function questGo() { if (P.dead) return; if (S.qDone >= S.qGoal) { const g2 = npcs[0]; P.goal = [g2.x + 0.2, g2.z + 1.1]; P.talk = g2; P.engage = false; P.target = null; log('경비병에게 이동합니다.'); return; } P.auto = true; syncAuto(); P.target = null; P.goal = [9, 7]; log('늑대 사냥터로 이동합니다. (자동 전투)'); }
+// ---- quest chain: training yard -> hunter's camp -> the meadow -> the boss; then the guard's repeatable hunt ----
+const QD = [
+  { t: '기본기 훈련', d: '허수아비 타격', goal: 15, giver: 'instructor', ev: 'scare', at: [-15.8, 58.6], rw: { gold: 800, exp: 600, pot: 5 },
+    ask: '어서 오게, 신참. 초원에 나가기 전에 몸부터 풀어야지. 훈련장의 허수아비를 15번 제대로 맞혀 보게. 공격 버튼과 스킬을 섞어 써 보는 걸 잊지 말고.', wait: '아직이군. 허수아비는 쓰러지지 않으니 마음껏 두들기게.', done: '좋은 솜씨야! 이 정도면 초원에 나가도 되겠어. 남쪽 길 끝 야영지의 사냥꾼 에드릭을 찾아가 보게.' },
+  { t: '초원의 어린 늑대', d: '어린 늑대 처치', goal: 10, giver: 'hunter', ev: 'young', at: [0, 81], rw: { gold: 1500, exp: 1200, pot: 10 },
+    ask: '교관이 보냈다고? 마침 잘 왔네. 바람결 초원 입구에 어린 늑대들이 너무 불어났어. 녀석들은 먼저 덤비지 않으니 연습 상대로 딱이지. 10마리만 줄여 주게.', wait: '어린 늑대는 야영지 바로 남쪽 풀밭에 몰려 있다네.', done: '깔끔하군! 자, 수고비일세. 물약도 좀 챙겨 가게.' },
+  { t: '회색 늑대 소탕', d: '회색 늑대 처치', goal: 8, giver: 'hunter', ev: 'grey', at: [4, 100], rw: { gold: 3000, exp: 2000, scrA: 1 },
+    ask: '초원 깊은 곳의 회색 늑대들은 사람을 보면 먼저 달려드네. 무너진 성터 근처를 조심하고, 8마리를 처치해 주게.', wait: '회색 늑대는 초원 안쪽, 옛 성터와 바위 사이를 어슬렁거리지.', done: '대단해! 이건 내가 아껴 두던 방어구 강화 주문서라네.' },
+  { t: '잿빛 송곳니', d: '잿빛 송곳니 처치', goal: 1, giver: 'hunter', ev: 'boss', at: [23, 97], rw: { gold: 10000, exp: 5000, scrW: 1 },
+    ask: '늑대들이 이렇게 날뛰는 건 우두머리 때문이야. 동쪽 바위 굴의 잿빛 송곳니… 덩치가 보통 늑대의 두 배는 되지. 준비가 됐다면 녀석을 쓰러뜨려 주게.', wait: '잿빛 송곳니는 초원 동쪽 끝 바위 굴에 산다네. 물약을 넉넉히 챙기게.', done: '정말 해냈군! 초원에 평화가 돌아오겠어. 마을 경비병도 자네를 찾고 있었다네.' },
+  { t: '마을을 지켜라', d: '굶주린 늑대 처치', goal: 20, giver: 'guard', ev: 'hungry', rep: 1, at: [52, 2], rw: { gold: 5000, exp: 2000 },
+    ask: '용사여, 굶주린 늑대들이 동쪽 성벽 밖과 초원 남쪽 끝을 배회하고 있소. 녀석들은 매우 사납소. 처치해 주겠소?', wait: '굶주린 늑대는 동쪽 성벽 바깥에 특히 많소.', done: '정말 고맙소, 용사여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.' } ];
+const curQ = () => QD[Math.min(S.qi, QD.length - 1)];
+const qGoal = () => { const q = curQ(); return q.rep ? S.qGoal : q.goal; };
+const giverName = id => (npcs.find(n => n.id === id) || {}).name || '';
+function qEvent(ev) { const q = curQ(); if (!S.qa || q.ev !== ev || S.qn >= qGoal()) return; S.qn++; if (S.qn >= qGoal()) { toast('퀘스트 완료!'); log(`[${q.t}] 완료 — ${giverName(q.giver)}에게 보고하세요.`); } save(); renderQuest(); }
+function qReward() { const q = curQ(), r = q.rw; S.gold += r.gold; if (r.pot) S.pot += r.pot; if (r.scrA) S.scrA += r.scrA; if (r.scrW) S.scrW += r.scrW;
+  log(`[${q.t}] 보상: 골드 ${fmt(r.gold)}${r.pot ? ` · 물약 ${r.pot}개` : ''}${r.scrA ? ' · 방어구 강화 주문서' : ''}${r.scrW ? ' · 무기 강화 주문서' : ''}`); toast('퀘스트 보상 획득!'); gainExp(r.exp);
+  S.qa = 0; S.qn = 0; if (q.rep) S.qGoal += 5; else S.qi++; save(); renderQuest(); const nq = curQ(); if (!q.rep && nq.giver === q.giver) { openDlg(q.giver); return; } closeDlg(); if (!q.rep) log(`다음 의뢰: ${giverName(nq.giver)}에게 말을 거세요.`); }
+function questDlg(id) { const q = curQ(); if (q.giver !== id) return ''; const g2 = qGoal();
+  if (!S.qa) return `<div class="qbox"><b>${q.t}</b><p>${q.ask.replace('15번', g2 + '번')}</p><p class="sm">목표: ${q.d} ${g2} · 보상: 골드 ${fmt(q.rw.gold)} · 경험치 ${fmt(q.rw.exp)}${q.rw.pot ? ` · 물약 ${q.rw.pot}` : ''}${q.rw.scrA ? ' · 방어구 강화 주문서' : ''}${q.rw.scrW ? ' · 무기 강화 주문서' : ''}</p><div class="row"><button class="btn pri" data-a="qacc">수락</button></div></div>`;
+  if (S.qn >= g2) return `<div class="qbox"><b>${q.t}</b><p>${q.done}</p><div class="row"><button class="btn pri" data-a="qrw">보상 받기 (골드 ${fmt(q.rw.gold)} · 경험치 ${fmt(q.rw.exp)})</button></div></div>`;
+  return `<div class="qbox"><b>${q.t} (${S.qn}/${g2})</b><p>${q.wait}</p><div class="row"><button class="btn pri" data-a="go">${q.ev === 'scare' ? '훈련장으로' : '사냥터로'} 이동</button></div></div>`; }
+function renderQuest() { const b = $('qBody'); if (tab === 'p') { b.innerHTML = '<div class="party stroke">파티원이 없습니다.<br>혼자서도 충분히 강해요.</div>'; return; } const q = curQ(), g2 = qGoal(), done = S.qa && S.qn >= g2;
+  const line = !S.qa ? `- ${giverName(q.giver)}와(과) 대화` : `- ${q.d} (${S.qn}/${g2})${done ? ' 완료' : ''}`;
+  b.innerHTML = `<button class="qrow tap" id="qGo"><div class="qt stroke">${S.qa ? '' : '<span style="color:#f0c060">! </span>'}${q.t}</div><div class="qd stroke ${done ? 'done' : ''}">${line}</div></button>`; $('qGo').onclick = questGo; }
+const E2 = (x, z) => { const c = Math.cos(MAP.yaw || 0.7854), s2 = Math.sin(MAP.yaw || 0.7854), w = MAP.ws || 1.4; return [(x * c - z * s2) * w, (x * s2 + z * c) * w]; };
+const T2 = (X, Z) => { const c = Math.cos(MAP.yaw || 0.7854), s2 = Math.sin(MAP.yaw || 0.7854), w = MAP.ws || 1.4; return [(X * c + Z * s2) / w, (-X * s2 + Z * c) / w]; };
+function questGo() { if (P.dead) return; const q = curQ(); P.engage = false; P.target = null;
+  if (!S.qa || S.qn >= qGoal()) { const g2 = npcs.find(n => n.id === q.giver); if (!g2) return; goTo(g2.x + 0.2, g2.z + 1.1); P.talk = g2; log(`${g2.name}에게 이동합니다.`); return; }
+  const [x, z] = E2(q.at[0], q.at[1]); goTo(x, z); if (q.ev !== 'scare') { P.auto = true; syncAuto(); log(`${q.d.replace(' 처치', '')}의 서식지로 이동합니다. (도착하면 자동 전투)`); } else log('훈련장으로 이동합니다.'); }
+// ---- zones: name banner when crossing in, safe areas where monsters give up the chase ----
+const ZONES = [
+  { n: '용사의 마을', sub: '안전 지역', safe: 1, t: (x, z) => Math.abs(x) < 50.5 && Math.abs(z) < 44.5 },
+  { n: '마을 훈련장', sub: '안전 지역 · 허수아비 훈련', safe: 1, t: (x, z) => x > -30 && x < -6 && z > 50.5 && z < 66.5 },
+  { n: '사냥꾼 야영지', sub: '안전 지역 · 사냥꾼 에드릭', safe: 1, t: (x, z) => x > 4 && x < 24 && z > 53 && z < 69 },
+  { n: '잿빛 송곳니의 굴', sub: '위험 · 우두머리 Lv.25', t: (x, z) => Math.hypot(x - 29, z - 103.5) < 10.5 },
+  { n: '바람결 초원', sub: '어린 늑대 Lv.3', t: (x, z) => z >= 69 && z < 91 && Math.abs(x) < 60 },
+  { n: '초원 깊은 곳', sub: '회색 늑대 Lv.12', t: (x, z) => z >= 91 && z < 114.5 && Math.abs(x) < 60 },
+  { n: '굶주린 들판', sub: '굶주린 늑대 Lv.35', t: (x, z) => z >= 114.5 && Math.abs(x) < 60 },
+  { n: '마을 외곽', sub: '굶주린 늑대 출몰', t: () => true } ];
+let ZN = ZONES[0], zbT = 0;
+function zoneTick() { const [x, z] = T2(P.x, P.z), zn = ZONES.find(o => o.t(x, z)); if (zn === ZN) return; ZN = zn; const e = $('zban'); e.querySelector('b').textContent = zn.n; const i = e.querySelector('i'); i.textContent = zn.sub; i.className = zn.safe ? 'safe' : 'war'; e.classList.add('on'); clearTimeout(zbT); zbT = setTimeout(() => e.classList.remove('on'), 2600);
+  const zt = $('zoneT'); zt.querySelector('em').textContent = zn.n; zt.classList.toggle('war', !zn.safe); log(`${zn.n}에 들어섰습니다.${zn.safe ? '' : ' (전투 지역)'}`); }
+// ---- training: damage meter while hitting scarecrows ----
+const TR = { t0: 0, last: -9, dmg: 0, hits: 0, best: 0 }; let trT = 0;
+function train(v) { if (clock - TR.last > 4) { TR.t0 = clock; TR.dmg = 0; TR.hits = 0; } TR.last = clock; TR.dmg += v; TR.hits++; TR.best = Math.max(TR.best, v); qEvent('scare'); trT = 1; }
+function trainHud() { const on = clock - TR.last < 4.5; setv('dpsOn', on, v => $('dps').classList.toggle('on', v)); if (!on) return; const dps = TR.dmg / Math.max(1.3, clock - TR.t0); setv('dps', `${Math.round(dps)}|${TR.hits}|${TR.best}`, () => $('dps').innerHTML = `훈련 기록<span>|</span>초당 대미지<b>${Math.round(dps)}</b><span>|</span>타격<b>${TR.hits}</b><span>|</span>최고<b>${TR.best}</b>`); }
+// ---- paths: A* over a coarse walkability grid (0.5 m cells, body clearance baked in), then pulled tight along clear sight lines ----
+let NAV = null;
+function navInit() { const c = 0.5, x0 = GM.Xmin, z0 = GM.Zmin, W = Math.ceil(GM.GW * GM.CELLM / c), H = Math.ceil(GM.GH * GM.CELLM / c), b = new Uint8Array(W * H);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) b[j * W + i] = blocked(x0 + (i + 0.5) * c, z0 + (j + 0.5) * c, 0.34) ? 1 : 0;
+  NAV = { c, x0, z0, W, H, b, g: new Float32Array(W * H), fr: new Int32Array(W * H), st: new Uint32Array(W * H), cl: new Uint32Array(W * H), stamp: 0, hp: new Int32Array(W * H), hf: new Float32Array(W * H) }; }
+const clearLine = (ax, az, bx, bz) => { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.2); for (let k = 1; k <= n; k++) { const t = k / n; if (blocked(ax + (bx - ax) * t, az + (bz - az) * t, P.r)) return false; } return true; };
+function findPath(ax, az, tx, tz) { if (!GRID || !GM) return null; if (!NAV) navInit(); const N = NAV, { c, W, H, b } = N;
+  const ok = (i, j) => i >= 0 && j >= 0 && i < W && j < H && !b[j * W + i];
+  const near = (i, j) => { if (ok(i, j)) return j * W + i; for (let r = 1; r < 10; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) if (Math.max(Math.abs(di), Math.abs(dj)) === r && ok(i + di, j + dj)) return (j + dj) * W + i + di; return -1; };
+  const s0 = near(Math.floor((ax - N.x0) / c), Math.floor((az - N.z0) / c)), t0 = near(Math.floor((tx - N.x0) / c), Math.floor((tz - N.z0) / c)); if (s0 < 0 || t0 < 0) return null;
+  const st = ++N.stamp, ti = t0 % W, tj = (t0 / W) | 0, hh = i => { const dx = Math.abs(i % W - ti), dz = Math.abs(((i / W) | 0) - tj); return (Math.max(dx, dz) + 0.4142 * Math.min(dx, dz)); };
+  let n = 0; const hp = N.hp, hf = N.hf;
+  const push = (i, f) => { let k = n++; while (k > 0) { const p2 = (k - 1) >> 1; if (hf[p2] <= f) break; hp[k] = hp[p2]; hf[k] = hf[p2]; k = p2; } hp[k] = i; hf[k] = f; };
+  const pop = () => { const top = hp[0], li = hp[--n], lf = hf[n]; let k = 0; for (;;) { let a = 2 * k + 1; if (a >= n) break; if (a + 1 < n && hf[a + 1] < hf[a]) a++; if (hf[a] >= lf) break; hp[k] = hp[a]; hf[k] = hf[a]; k = a; } hp[k] = li; hf[k] = lf; return top; };
+  N.st[s0] = st; N.g[s0] = 0; N.fr[s0] = -1; push(s0, hh(s0)); let found = false, it = 0;
+  while (n && it++ < 160000) { const cur = pop(); if (N.cl[cur] === st) continue; N.cl[cur] = st; if (cur === t0) { found = true; break; } const ci = cur % W, cj = (cur / W) | 0, gc0 = N.g[cur];
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const ni = ci + di, nj = cj + dj; if (!ok(ni, nj)) continue; if (di && dj && (!ok(ci + di, cj) || !ok(ci, cj + dj))) continue;
+      const nx = nj * W + ni, ng = gc0 + (di && dj ? 1.4142 : 1); if (N.cl[nx] === st) continue; if (N.st[nx] !== st || ng < N.g[nx]) { N.st[nx] = st; N.g[nx] = ng; N.fr[nx] = cur; push(nx, ng + hh(nx)); } } }
+  if (!found) return null; const pts = []; for (let k = t0; k >= 0; k = N.fr[k]) pts.push([N.x0 + (k % W + 0.5) * c, N.z0 + (((k / W) | 0) + 0.5) * c]); pts.reverse();
+  if (!blocked(tx, tz, P.r)) pts[pts.length - 1] = [tx, tz];
+  const out = []; let ax2 = ax, az2 = az, k = 0; while (k < pts.length - 1) { let j = k + 1; while (j + 1 < pts.length && clearLine(ax2, az2, pts[j + 1][0], pts[j + 1][1])) j++; out.push(pts[j]); [ax2, az2] = pts[j]; k = j; } if (!out.length) out.push(pts[pts.length - 1]); return out; }
+function goTo(x, z) { P.engage = false; P.wantSkill = null; const path = Math.hypot(x - P.x, z - P.z) > 1.2 && !clearLine(P.x, P.z, x, z) ? findPath(P.x, P.z, x, z) : null; if (path && path.length) { P.goal = path.shift(); P.path = path; } else { P.goal = [x, z]; P.path = null; } }
 $('tQ').onclick = () => { tab = 'q'; $('tQ').classList.add('on'); $('tP').classList.remove('on'); renderQuest(); };
 $('tP').onclick = () => { tab = 'p'; $('tP').classList.add('on'); $('tQ').classList.remove('on'); renderQuest(); };
 function syncAuto() { $('bAuto').classList.toggle('on', P.auto); }
@@ -612,9 +709,13 @@ function enchant(slot) { const w = slot === 'wpn', e = EQ[slot], n = S.en[slot];
   if (Math.random() < p) { S.en[slot] = n + 1; log(`+${n} ${e.name}이(가) 한 순간 푸르게 빛납니다. (+${n + 1})`); toast(`강화 성공! +${n + 1}`); }
   else { S.en[slot] = 0; log(`+${n} ${e.name}이(가) 강렬하게 빛나더니 사라졌습니다… 예비 장비(+0)를 착용합니다.`); toast('강화 실패…'); }
   ST = stats(); P.hp = Math.min(P.hp, ST.maxHp); save(); openDlg('char'); }
+let dlgKind = '';
 function openDlg(kind) {
   const d = $('dlg'); let h = '';
-  if (kind === 'guard') { const done = S.qDone >= S.qGoal; h = done ? `<h3>마을 경비병</h3><p>정말 고맙소, 용사여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.</p><div class="row"><button class="btn pri" data-a="reward">보상 받기 (5,000 골드 · 경험치 2,000)</button></div>` : `<h3>마을 경비병</h3><p>숲에서 내려온 늑대들이 다리 건너 동쪽 들판을 어슬렁거리고 있소. 늑대 ${S.qGoal}마리를 처치해 주시오. (${S.qDone}/${S.qGoal})</p><div class="row"><button class="btn" data-a="close">알겠소</button><button class="btn pri" data-a="go">사냥터로 이동</button></div>`; }
+  if (kind === 'guardOld') { const done = S.qDone >= S.qGoal; h = done ? `<h3>마을 경비병</h3><p>정말 고맙소, 용사여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.</p><div class="row"><button class="btn pri" data-a="reward">보상 받기 (5,000 골드 · 경험치 2,000)</button></div>` : `<h3>마을 경비병</h3><p>숲에서 내려온 늑대들이 다리 건너 동쪽 들판을 어슬렁거리고 있소. 늑대 ${S.qGoal}마리를 처치해 주시오. (${S.qDone}/${S.qGoal})</p><div class="row"><button class="btn" data-a="close">알겠소</button><button class="btn pri" data-a="go">사냥터로 이동</button></div>`; }
+  else if (kind === 'guard') h = `<h3>마을 경비병</h3>${questDlg('guard') || '<p>마을은 내가 지키고 있소. 초원에 나간다면 훈련장 교관과 야영지의 사냥꾼부터 만나 보시오.</p>'}<div class="row"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'instructor') h = `<h3>훈련 교관</h3>${questDlg('instructor') || '<p>허수아비는 언제든 자네를 기다리고 있네. 강타와 회전 베기를 섞어 초당 대미지를 끌어올려 보게.</p>'}<div class="row"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'hunter') h = `<h3>사냥꾼 에드릭</h3>${questDlg('hunter') || '<p>초원은 바람이 좋지. 사냥에 필요한 물약은 여기서도 살 수 있네.</p>'}<div class="item">${ICON_POT}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">50 골드</button></div><div class="item">${ICON_POT}<div><b>하급 체력 물약 ×10</b>야영지 특가</div><button class="btn" data-a="buy10">450 골드</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'merchant' || kind === 'shop') h = `<h3>마을 상인</h3><p>어서 오세요! 여행에 필요한 물건이 있답니다. (보유 골드 ${fmt(S.gold)})</p><div class="item">${ICON_POT}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">50 골드</button></div><div class="item">${ICON_POT}<div><b>하급 체력 물약 ×10</b>묶음으로 사면 조금 더 싸요.</div><button class="btn" data-a="buy10">450 골드</button></div><div class="item">${ICON_SCROLL}<div><b>무기 강화 주문서</b>무기 +1 · 안전 강화 이후엔 실패하면 무기가 사라져요 · 보유 ${S.scrW}장</div><button class="btn" data-a="buyW">30,000 골드</button></div><div class="item">${ICON_SCROLL}<div><b>방어구 강화 주문서</b>방어구 +1 (AC -1) · 보유 ${S.scrA}장</div><button class="btn" data-a="buyA">15,000 골드</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'menu' || kind === 'char') { const st = S.st, W = EQ.wpn, dd = d => `${d[0]}d${d[1]}${d[2] ? '+' + d[2] : ''}`;
     const rows = Object.keys(EQ).map(k => { const e = EQ[k], n = S.en[k], w = k === 'wpn', has = w ? S.scrW : S.scrA; return `<div class="item eq"><div><b>+${n} ${e.name}</b>${w ? `소형 ${dd(e.small)} · 대형 ${dd(e.large)} · 명중 +${e.hit}` : `AC ${e.ac + n}${e.dr ? ` · 대미지 감소 ${e.dr}` : ''}`} <span class="safe">안전 +${e.safe}</span></div><button class="btn${has ? '' : ' off'}" data-a="en_${k}">강화</button></div>`; }).join('');
@@ -624,14 +725,15 @@ function openDlg(kind) {
   else if (kind === 'bag') h = `<h3>가방</h3><div class="item">${ICON_POT}<div><b>하급 체력 물약</b>${S.pot}개</div></div><p>골드 ${fmt(S.gold)} · 다이아 ${fmt(S.gem)}<br>처치한 늑대 ${S.kills}마리</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">진행 상황 초기화 <button class="btn" data-a="reset">초기화</button></div><div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
   else h = `<h3>${{ event: '이벤트', gems: '다이아 충전', menu: '메뉴' }[kind] || '알림'}</h3><p>아직 준비 중인 기능이에요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
-  d.innerHTML = h; $('modal').classList.add('on');
+  d.innerHTML = h; dlgKind = kind; $('modal').classList.add('on');
 }
 const closeDlg = () => $('modal').classList.remove('on');
 $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a;
   if (k === 'close') closeDlg();
   else if (k === 'go') { closeDlg(); questGo(); }
-  else if (k === 'reward') { S.gold += 5000; S.qDone = 0; S.qGoal += 5; closeDlg(); toast('퀘스트 보상 획득!'); log('골드를 획득했습니다. (+5,000)'); gainExp(2000); renderQuest(); }
-  else if (k === 'buy1' || k === 'buy10') { const n = k === 'buy1' ? 1 : 10, cost = n === 1 ? 50 : 450; if (S.gold >= cost) { S.gold -= cost; S.pot += n; log(`하급 체력 물약 ${n}개를 구입했습니다.`); save(); openDlg('shop'); } }
+  else if (k === 'qacc') { S.qa = 1; S.qn = 0; save(); renderQuest(); const q = curQ(); log(`[${q.t}] 수락 — ${q.d} ${qGoal()}`); toast('퀘스트 수락'); openDlg(dlgKind); }
+  else if (k === 'qrw') qReward();
+  else if (k === 'buy1' || k === 'buy10') { const n = k === 'buy1' ? 1 : 10, cost = n === 1 ? 50 : 450; if (S.gold >= cost) { S.gold -= cost; S.pot += n; log(`하급 체력 물약 ${n}개를 구입했습니다.`); save(); openDlg(dlgKind); } else toast('골드가 부족합니다'); }
   else if (k === 'buyW' || k === 'buyA') { const cost = k === 'buyW' ? 30000 : 15000; if (S.gold >= cost) { S.gold -= cost; if (k === 'buyW') S.scrW++; else S.scrA++; log(`${k === 'buyW' ? '무기' : '방어구'} 강화 주문서를 구입했습니다.`); save(); openDlg('shop'); } else toast('골드가 부족합니다'); }
   else if (k.startsWith('en_')) enchant(k.slice(3));
   else if (k === 'names') { S.names = S.names ? 0 : 1; save(); openDlg('settings'); }
@@ -639,7 +741,7 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
 document.querySelector('.port').addEventListener('click', () => openDlg('char'));
 $('modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') closeDlg(); });
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
-$('revive').onclick = () => { P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; if (MAP.spawn) [P.x, P.z] = MAP.spawn.hero; else { P.x = -1; P.z = -0.5; } P.anim = 'idle'; P.t = 0; P.goal = null; P.target = null; $('revive').style.display = 'none'; log('마을에서 부활했습니다.'); };
+$('revive').onclick = () => { P.path = null; P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; if (MAP.spawn) [P.x, P.z] = MAP.spawn.hero; else { P.x = -1; P.z = -0.5; } P.anim = 'idle'; P.t = 0; P.goal = null; P.target = null; $('revive').style.display = 'none'; log('마을에서 부활했습니다.'); };
 
 // ================= input: joystick, taps, buttons =================
 const joy = { on: false, id: null, cx: 0, cy: 0, dx: 0, dy: 0 }, JR = 50;
@@ -647,8 +749,8 @@ const joyEl = $('joy'), knob = $('knob');
 const joyU = () => joyEl.getBoundingClientRect().width / 136 || 1;
 function joyHome() { const r = joyEl.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
 function toWorld(cx, cy) { const X = cx / SC + cam.x, Y = cy / SC + cam.y; return [X / PPM + X0, (Y / PPM - TOP) / SP]; }
-function pick(cx, cy) { const X = cx / SC + cam.x, Y = cy / SC + cam.y; let best = null, bz = -1e9; const tst = (e, w, h) => { const ex = sx(e.x), ey = sy(e.z); if (Math.abs(X - ex) < w && Y > ey - h && Y < ey + 8 && e.z > bz) { best = e; bz = e.z; } }; for (const m of mobs) if (!m.dead) tst(m, m.kind === 'wolf' ? 22 : 16, m.kind === 'wolf' ? 36 : 56); for (const n of npcs) tst(n, 14, 56); return best; }
-function onPick(e) { if (P.dead) return; if (e.kind === 'npc') { P.target = null; P.engage = false; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < 2.4) openDlg(e.id); else { P.goal = [e.x + 0.3, e.z + 1.0]; P.talk = e; } return; } P.target = e; P.engage = true; P.goal = null; P.talk = null; }
+function pick(cx, cy) { const X = cx / SC + cam.x, Y = cy / SC + cam.y; let best = null, bz = -1e9; const tst = (e, w, h) => { const ex = sx(e.x), ey = sy(e.z); if (Math.abs(X - ex) < w && Y > ey - h && Y < ey + 8 && e.z > bz) { best = e; bz = e.z; } }; for (const m of mobs) if (!m.dead) tst(m, m.kind === 'wolf' ? 22 * m.sc : 16, m.kind === 'wolf' ? 36 * m.sc : 56); for (const n of npcs) tst(n, 14, 56); return best; }
+function onPick(e) { if (P.dead) return; if (e.kind === 'npc') { P.target = null; P.engage = false; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < 2.4) openDlg(e.id); else { goTo(e.x + 0.3, e.z + 1.0); P.talk = e; } return; } P.target = e; P.engage = true; P.goal = null; P.talk = null; }
 gc.addEventListener('pointerdown', e => {
   if ($('modal').classList.contains('on')) return;
   const [hx, hy] = joyHome(), nearJoy = Math.hypot(e.clientX - hx, e.clientY - hy) < 90;
@@ -656,7 +758,7 @@ gc.addEventListener('pointerdown', e => {
   const joyZone = nearJoy || (e.clientX < innerWidth * 0.4 && e.clientY > innerHeight * 0.45);
   if (joyZone && !joy.on) { joy.on = true; joy.id = e.pointerId; if (!nearJoy) { const U = joyU(); joyEl.style.left = (e.clientX - 68 * U) + 'px'; joyEl.style.top = (e.clientY - 136 + 68 * U) + 'px'; joyEl.style.bottom = 'auto'; } const [cx, cy] = joyHome(); joy.cx = cx; joy.cy = cy; joyMove(e); try { gc.setPointerCapture(e.pointerId); } catch (err) {} return; }
   // tap the ground: walk there
-  const [wx, wz] = toWorld(e.clientX, e.clientY); if (!P.dead) { P.goal = [wx, wz]; P.engage = false; P.wantSkill = null; P.talk = null; tapMark = { x: wx, z: wz, age: 0 }; }
+  const [wx, wz] = toWorld(e.clientX, e.clientY); if (!P.dead) { goTo(wx, wz); P.engage = false; P.wantSkill = null; P.talk = null; tapMark = { x: wx, z: wz, age: 0 }; }
 });
 gc.addEventListener('pointermove', e => { if (joy.on && e.pointerId === joy.id) joyMove(e); });
 const joyEnd = e => { if (e.pointerId !== joy.id) return; joy.on = false; joy.id = null; joy.dx = joy.dy = 0; knob.style.transform = ''; joyEl.style.left = ''; joyEl.style.top = ''; joyEl.style.bottom = ''; };
@@ -685,8 +787,8 @@ let fno = 0;
 function frame(t) {
   const dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t; clock += dt; camDt = dt;
   if (P.talk && !P.goal) { const n = P.talk; P.talk = null; if (Math.hypot(n.x - P.x, n.z - P.z) < 2.6) openDlg(n.id); }
-  updatePlayer(dt); updateMobs(dt); updateFx(dt); if (tapMark) tapMark.age += dt;
-  draw(); if ((fno++ & 1) === 0) drawMini(); hud(); requestAnimationFrame(frame);   // minimap at half rate
+  zoneTick(); updatePlayer(dt); updateMobs(dt); updateFx(dt); if (tapMark) tapMark.age += dt;
+  draw(); if ((fno++ & 1) === 0) drawMini(); hud(); trainHud(); requestAnimationFrame(frame);   // minimap at half rate
 }
 
 const loadGrid = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data, G2 = new Uint8Array(c.width * c.height); for (let i = 0; i < G2.length; i++) G2[i] = d[i * 4] > 127 ? 1 : 0; GRID = G2; ok(); }; im.onerror = () => no(src); im.src = src + '?v=' + V; });
@@ -699,10 +801,10 @@ fetch('town/town.json?v=' + V).then(r => r.json()).then(town => Promise.all([tow
   const white = im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(255,250,235,.85)'; x.fillRect(0, 0, c.width, c.height); return c; };
   IMG.npcW = white(IMG.npc); IMG.wolfW = white(IMG.wolf);
   $('portImg').src = 'kn_port.webp?v=' + V;
-  buildStatic(); setup(); resize(); setInterval(releasePages, 5000); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) pageImg(s[0]); } paintButtons(); renderQuest(); syncAuto(); log('용사의 마을에 오신 것을 환영합니다.'); log('늑대나 허수아비를 터치하면 공격해요.');
+  buildStatic(); setup(); resize(); setInterval(releasePages, 5000); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) pageImg(s[0]); } paintButtons(); renderQuest(); syncAuto(); log('용사의 마을에 오신 것을 환영합니다.'); log('왼쪽 위 퀘스트를 누르면 목적지까지 자동으로 이동해요.'); { const [x, z] = T2(P.x, P.z); ZN = ZONES.find(o => o.t(x, z)); $('zoneT').querySelector('em').textContent = ZN.n; $('zoneT').classList.toggle('war', !ZN.safe); }
   $('load').style.display = 'none'; requestAnimationFrame(frame);
   window.__town = MAP; window.__blocked = blocked;
-  window.__rpg = { P, mobs, npcs, S, SK, cam: () => cam, SC: () => SC, sx, sy };   // handle for automated checks
+  window.__rpg = { P, mobs, npcs, S, SK, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy };   // handle for automated checks
 }).catch(e => { $('load').querySelector('span').textContent = '불러오기 실패: ' + e; });
 })();
 </script>
