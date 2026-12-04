@@ -94,7 +94,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 .joy .ar.r { top: 62px; right: 9px; border-left: 8px solid #b8a37a; border-right: 0; }
 .knob { position: absolute; left: 40px; top: 40px; width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #6e665c, #36312c 45%, #141210 78%); box-shadow: 0 0 0 1px #000, 0 0 0 3px rgba(160,132,82,.55), 0 0 0 4px #000, 0 5px 10px rgba(0,0,0,.8), inset 0 2px 2px rgba(255,240,210,.2); }
 /* ---------- action buttons ---------- */
-.act { right: 10px; bottom: 12px; width: 270px; height: 250px; transform: scale(var(--u, 1)); transform-origin: 100% 100%; }
+.act { right: 10px; bottom: 12px; width: 280px; height: 250px; transform: scale(var(--u, 1)); transform-origin: 100% 100%; }
 .act button { position: absolute; border-radius: 50%; border: 0; padding: 0; touch-action: none; }
 .rb { box-shadow: 0 0 0 2px #000, 0 0 0 3px rgba(160,132,82,.7), 0 0 0 5px #15120f, 0 0 0 6px #000, 0 4px 10px rgba(0,0,0,.7); background: #000; overflow: hidden; }
 .rb canvas { position: static; width: 100%; height: 100%; border-radius: 50%; }
@@ -102,14 +102,14 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 .rb .cdt { position: absolute; inset: 0; display: grid; place-items: center; font-size: 17px; pointer-events: none; color: var(--bone); }
 .rb.dis canvas { filter: grayscale(.8) brightness(.5); }
 .rb.press { transform: scale(.94); }
-#bAtk { right: 2px; bottom: 2px; width: 104px; height: 104px; box-shadow: 0 0 0 2px #000, 0 0 0 4px rgba(160,132,82,.8), 0 0 0 7px #15120f, 0 0 0 8px #000, 0 0 20px rgba(200,50,20,.3), 0 6px 14px rgba(0,0,0,.8); }
-#bS1 { right: 116px; bottom: 4px; width: 64px; height: 64px; }
-#bS2 { right: 112px; bottom: 82px; width: 64px; height: 64px; }
-#bS3 { right: 52px; bottom: 124px; width: 64px; height: 64px; }
-#bPot { right: 190px; bottom: 6px; width: 56px; height: 56px; }
+#bAtk { right: 4px; bottom: 4px; width: 104px; height: 104px; box-shadow: 0 0 0 2px #000, 0 0 0 4px rgba(160,132,82,.8), 0 0 0 7px #15120f, 0 0 0 8px #000, 0 0 20px rgba(200,50,20,.3), 0 6px 14px rgba(0,0,0,.8); }
+#bS1 { right: 130px; bottom: 24px; width: 64px; height: 64px; }
+#bS2 { right: 99px; bottom: 99px; width: 64px; height: 64px; }
+#bS3 { right: 24px; bottom: 130px; width: 64px; height: 64px; }
+#bPot { right: 210px; bottom: 22px; width: 56px; height: 56px; }
 #bPot .cnt { position: absolute; right: 5px; bottom: 2px; font-size: 13px; pointer-events: none; color: var(--bone); }
-#bAuto { right: 2px; bottom: 134px; width: 60px; height: 60px; }
-#bAuto .lab { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11.5px; line-height: 1.15; text-align: center; font-weight: 800; pointer-events: none; padding-top: 14px; font-family: "Nanum Myeongjo", serif; color: var(--dim); }
+#bAuto { right: 120px; bottom: 180px; width: 60px; height: 60px; }
+#bAuto .lab { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11.5px; line-height: 1.15; text-align: center; font-weight: 800; pointer-events: none; padding-top: 24px; font-family: "Nanum Myeongjo", serif; color: var(--dim); }
 #bAuto.on { box-shadow: 0 0 0 2px #000, 0 0 0 3px #c8573a, 0 0 0 5px #15120f, 0 0 16px 3px rgba(220,70,30,.55), 0 4px 10px rgba(0,0,0,.7); }
 #bAuto.on .lab { color: #f0b08a; }
 .sk-lab { position: absolute; left: 50%; bottom: -15px; transform: translateX(-50%); font-size: 10.5px; font-weight: 700; white-space: nowrap; pointer-events: none; }
@@ -211,7 +211,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 'use strict';
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 29;
+const CELL = 80, AX = 40, AY = 60, V = 30;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3, wolf: 1.05 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -549,7 +549,7 @@ function drawFx() {
     if (bar != null) { const w = 26 + z * 12, hh = 2 + z * 1.3; c.fillStyle = 'rgba(0,0,0,.85)'; c.fillRect(X - w / 2 - 1, Y + 3, w + 2, hh + 2); c.fillStyle = '#140806'; c.fillRect(X - w / 2, Y + 4, w, hh); const gr = c.createLinearGradient(0, Y + 4, 0, Y + 4 + hh); gr.addColorStop(0, barCol[0]); gr.addColorStop(1, barCol[1]); c.fillStyle = gr; c.fillRect(X - w / 2, Y + 4, w * Math.max(0, bar), hh); } };
   if (S.names) { plate(P, '용사', '#efe6d2', 2.6 * SZ.hero, P.hp / ST.maxHp, ['#86b860', '#2c4e1a']); for (const n of npcs) plate(n, n.name, '#d8c08a', 2.1 * SZ.npc); for (const m of mobs) if (!m.dead && (m === P.target || m.hp < m.max)) plate(m, m.name, '#e0a090', m.kind === 'wolf' ? 1.3 * SZ.wolf : 2.05 * SZ.npc, m.hp / m.max, ['#d04a36', '#6a0e08'], m.kind === 'wolf' ? m.lv : 0); }
   // quest marker over the guard
-  const gd = npcs[0]; if (gd) { const [X, Y] = toScr(gd.x, gd.z, 3.2); const by = Math.sin(clock * 4) * 3, done = S.qDone >= S.qGoal, ch = done ? '?' : '!'; const fs = Math.round(18 + z * 4); c.font = `${fs}px "Black Han Sans"`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = '#1a1006'; c.strokeText(ch, X, Y + by); const gr = c.createLinearGradient(0, Y + by - fs * 0.8, 0, Y + by); gr.addColorStop(0, '#f8e0a0'); gr.addColorStop(1, '#c87818'); c.fillStyle = gr; c.fillText(ch, X, Y + by); }
+  const gd = npcs[0]; if (gd) { const [X, Y] = toScr(gd.x, gd.z, 3.55); const by = Math.sin(clock * 4) * 3, done = S.qDone >= S.qGoal, ch = done ? '?' : '!'; const fs = Math.round(18 + z * 4); c.font = `${fs}px "Black Han Sans"`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = '#1a1006'; c.strokeText(ch, X, Y + by); const gr = c.createLinearGradient(0, Y + by - fs * 0.8, 0, Y + by); gr.addColorStop(0, '#f8e0a0'); gr.addColorStop(1, '#c87818'); c.fillStyle = gr; c.fillText(ch, X, Y + by); }
   for (const o of fx) {
     const k = o.age / o.life;
     if (o.t === 'spark') { const [X, Y] = toScr(o.x, o.z, o.h); const R = (o.big ? 34 : 22) * (0.6 + k) * z / 2; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - k; const gr = c.createRadialGradient(X, Y, 0, X, Y, R); gr.addColorStop(0, '#fffbe0'); gr.addColorStop(0.3, '#ffcf4a'); gr.addColorStop(1, 'rgba(255,120,20,0)'); c.fillStyle = gr; c.beginPath(); c.arc(X, Y, R, 0, 7); c.fill(); c.strokeStyle = '#fff2b0'; c.lineWidth = 2; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.3, r1 = R * 0.3, r2 = R * (1.1 + (i % 2) * 0.5); c.beginPath(); c.moveTo(X + Math.cos(a) * r1, Y + Math.sin(a) * r1); c.lineTo(X + Math.cos(a) * r2, Y + Math.sin(a) * r2); c.stroke(); } c.restore(); }
