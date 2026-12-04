@@ -198,7 +198,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 'use strict';
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 10;
+const CELL = 80, AX = 40, AY = 60, V = 12;
 let MAP, PPM, SP, CP, X0, TOP;
 const IMG = {}, $ = id => document.getElementById(id);
 const loadImg = (k, s) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[k] = i; ok(); }; i.onerror = () => no(s); i.src = s + '?v=' + V; });
@@ -360,13 +360,14 @@ function updateFx(dt) {
 
 // ================= rendering =================
 const gc = $('game'), g = gc.getContext('2d'), fc = $('fx'), f2 = fc.getContext('2d');
-let SC = 2, VW = 0, VH = 0, DPR = 1, K = 4;   // K = device pixels per sprite pixel (a whole number, so pixel-art sprites stay even)
+let SC = 2, VW = 0, VH = 0, DPR = 1, K = 4, ZOOM = 0.5;   // K = device pixels per world pixel
 function resize() {
   DPR = Math.min(3, devicePixelRatio || 1); const land = innerWidth > innerHeight;
   // HUD scale: smaller on phones, anchored to each screen corner
   const u = land ? Math.max(0.66, Math.min(1, innerHeight / 520)) : Math.max(0.7, Math.min(1, innerWidth / 480)), ut = land ? u : Math.max(0.8, Math.min(1, innerWidth / 430));
   document.documentElement.style.setProperty('--u', u.toFixed(3)); document.documentElement.style.setProperty('--ut', ut.toFixed(3));
-  const sc0 = land ? Math.max(1.2, innerHeight / 272) : Math.max(1.2, innerWidth / 300); K = Math.max(2, Math.round(sc0 * DPR)); SC = K / DPR;
+  // world zoom: about half the old close-up, but never so far out that the view runs past the map's edges
+  const want = (land ? Math.max(1.2, innerHeight / 272) : Math.max(1.2, innerWidth / 300)) * ZOOM, fit = MAP ? Math.max(innerWidth / MAP.W, innerHeight / MAP.H) * 1.02 : 0; SC = Math.max(want, fit); K = SC * DPR;
   VW = innerWidth / SC; VH = innerHeight / SC; gc.width = Math.round(innerWidth * DPR); gc.height = Math.round(innerHeight * DPR); gc.style.width = innerWidth + 'px'; gc.style.height = innerHeight + 'px';
   fc.width = Math.round(innerWidth * DPR); fc.height = Math.round(innerHeight * DPR); fc.style.width = innerWidth + 'px'; fc.style.height = innerHeight + 'px';
   const mc = $('mini'); mc.width = Math.round(mc.clientWidth * DPR); mc.height = Math.round(mc.clientHeight * DPR);
