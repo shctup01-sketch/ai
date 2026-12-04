@@ -39,11 +39,11 @@
 // ---------- sprites: 80px cells; knight atlas rows = animation*8 + direction, columns = 8 frames ----------
 const CELL = 80, AX = 40, AY = 61, YS = 0.55;   // anchor = ground point in the cell; YS = how much the ground is squashed vertically by the camera tilt
 const ANIM = { idle: 0, walk: 1, atk: 2, skill: 3, hit: 4, death: 5 };
-const MS = { idle: 210, walk: 166, atk: 118, skill: 165, hit: 55, death: 260 };   // ms per frame, from the source clip lengths
+const MS = { idle: 210, walk: 166, atk: [60, 90, 230, 45, 70, 150, 110, 80], skill: 165, hit: 55, death: 260 };   // atk: hold the wind-up, snap the cut, let the follow-through settle   // ms per frame, from the source clip lengths
 const LOOP = { idle: 1, walk: 1 };
 // when (frame) each swing connects, how far it reaches (world px, ~30px = 1 m), how wide (deg), and how hard
 // classic auto-attack: one swing every ATK_INT seconds on the selected target, alternating two swings; the skill is a separate button with a cooldown
-const SWING = { atk: [{ f: 3, dmg: 14 }], skill: [{ f: 1, dmg: 24, big: 1 }, { f: 3, dmg: 30, big: 1 }] };
+const SWING = { atk: [{ f: 4, dmg: 14 }], skill: [{ f: 1, dmg: 24, big: 1 }, { f: 3, dmg: 30, big: 1 }] };
 const RANGE = 40, ATK_INT = 1.4, SKILL_CD = 6, WALK = 46;
 const img = s => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = s; });
 
@@ -132,7 +132,7 @@ function update(dt) {
       else { K.dir = dirOf(dx, dy); if (K.wantSkill && skillCD <= 0) { K.wantSkill = false; skillCD = SKILL_CD; K.cool = ATK_INT; play('skill'); } else if (K.cool <= 0) { K.cool = ATK_INT; play('atk'); } else if (K.anim !== 'idle') play('idle'); } }
     else if (K.anim !== 'idle') play('idle');
   }
-  K.t += dt * 1000; const per = MS[K.anim]; let f = Math.floor(K.t / per);
+  K.t += dt * 1000; const per = MS[K.anim]; let f; if (Array.isArray(per)) { f = 0; let acc = per[0]; while (f < 8 && K.t >= acc) { f++; acc += per[f] || 0; } } else f = Math.floor(K.t / per);
   if (LOOP[K.anim]) f %= 8; else if (f > 7) { f = 7; if (K.anim !== 'death') { play('idle'); return; } }
   K.frame = f;
   for (const s of SWING[K.anim] || []) if (f >= s.f && !K.done[s.f]) { K.done[s.f] = 1; strike(s); }
@@ -177,7 +177,7 @@ function hud() { $('tgt').textContent = K.target ? `허수아비 ${K.target.hp}/
 window.__yard = { K, stick, dummies, cam: () => cam, SC: () => SC };   // read-only handle for automated checks
 let last = 0;
 function loop(t) { const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t; update(dt); draw(); hud(); requestAnimationFrame(loop); }
-Promise.all([img('knight.png?v=3'), img('scarecrow.png?v=3')]).then(([a, b]) => {
+Promise.all([img('knight.png?v=4'), img('scarecrow.png?v=4')]).then(([a, b]) => {
   SHEET = a; SCARE = b; SCAREW = document.createElement('canvas'); SCAREW.width = b.width; SCAREW.height = b.height; const w = SCAREW.getContext('2d'); w.drawImage(b, 0, 0); w.globalCompositeOperation = 'source-atop'; w.fillStyle = '#fff8e0'; w.fillRect(0, 0, b.width, b.height);
   buildGround(); requestAnimationFrame(loop);
 });
