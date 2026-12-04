@@ -198,7 +198,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 'use strict';
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 9;
+const CELL = 80, AX = 40, AY = 60, V = 10;
 let MAP, PPM, SP, CP, X0, TOP;
 const IMG = {}, $ = id => document.getElementById(id);
 const loadImg = (k, s) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[k] = i; ok(); }; i.onerror = () => no(s); i.src = s + '?v=' + V; });
