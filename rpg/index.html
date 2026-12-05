@@ -307,7 +307,7 @@ const CLS = {
     eq: { wpn: { name: '수정 지팡이', small: [1, 8, 2], large: [1, 8, 2], hit: 3, safe: 6 }, helm: { name: '마법사 두건', ac: 1, safe: 4 }, armor: { name: '마법사 로브', ac: 3, safe: 4 }, cloak: { name: '마력의 망토', ac: 1, safe: 4 }, gloves: { name: '천 장갑', ac: 0, safe: 4 }, boots: { name: '천 신발', ac: 1, safe: 4 } },
     sk: { s1: { name: '화염구', mp: 15, cd: 3 }, s2: { name: '화염 폭풍', mp: 50, cd: 8 }, s3: { name: '마력 집중', mp: 30, cd: 20, msg: '마력 집중! 10초간 명중 +5, 추가 대미지 +5.' } } } };
 const CID = CLS[(S.ch || '').split('_')[0]] ? S.ch.split('_')[0] : 'knight', CC = CLS[CID];
-let EQ = { wpn: { name: '기사단 장검', small: [1, 12, 0], large: [1, 12, 3], hit: 2, safe: 6 }, helm: { name: '강철 투구', ac: 2, safe: 4 }, armor: { name: '기사의 판금 갑옷', ac: 7, dr: 2, safe: 4 }, shield: { name: '기사단 방패', ac: 2, safe: 4 }, cloak: { name: '여행자의 망토', ac: 1, safe: 4 }, gloves: { name: '가죽 장갑', ac: 1, safe: 4 }, boots: { name: '강철 장화', ac: 2, safe: 4 } };
+let EQ = { wpn: { name: '한손검', small: [1, 12, 0], large: [1, 12, 3], hit: 2, safe: 6 }, helm: { name: '강철 투구', ac: 2, safe: 4 }, armor: { name: '기사의 판금 갑옷', ac: 7, dr: 2, safe: 4 }, shield: { name: '나무 원형 방패', ac: 2, safe: 4 }, cloak: { name: '여행자의 망토', ac: 1, safe: 4 }, gloves: { name: '가죽 장갑', ac: 1, safe: 4 }, boots: { name: '강철 장화', ac: 2, safe: 4 } };
 // gear actually worn: slots listed in S.off are unequipped (they sit in the bag); no weapon = bare hands
 const FIST = { name: '맨손', small: [1, 2, 0], large: [1, 2, 0], hit: 0 };
 const worn = () => { const o = {}; for (const k in EQ) if (S.off.indexOf(k) < 0) o[k] = EQ[k]; return o; };
