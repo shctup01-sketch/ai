@@ -20,7 +20,15 @@ const CS = path.join(__dirname, '../charsprite'), REPO = path.join(__dirname, '.
       // weapon items + layer passes (?wl=none|<item>): tools/autorig/weapons.js
       src = sub(src, '<script src="three/examples/js/utils/SkeletonUtils.js"></script>', '<script src="three/examples/js/utils/SkeletonUtils.js"></script><script>window.WPN_REG = ' + JSON.stringify(wreg) + ';</script><script src="/wpn/weapons.js"></script>');
       src = sub(src, 'U.w.rotation.set(...g2.r); scene.add(root);', 'U.w.rotation.set(...g2.r); scene.add(root); await WPN.preload(GL, U.C); WPN.hero2(root, U);');
+      // monsters (?drel=1): a foot counts as planted near its own lowest point (min + 5 % of its lift), not below a fixed 6 cm:
+      // small monsters (frog, goblin) never lift a foot 6 cm, so the whole cycle counted and the drift summed to zero
+      if (process.argv[2].includes('drel=1')) { src = sub(src, 'let sx = 0, sy = 0, n = 0;', 'const GT = [0, 1].map(s => { const h = fr.map(F => F[s][0]), lo = Math.min(...h); return lo + 0.05 * (Math.max(...h) - lo); }); let sx = 0, sy = 0, n = 0;');
+        src = sub(src, 'if (A[s][0] < 0.06 && Bq[s][0] < 0.06)', 'if (A[s][0] <= GT[s] && Bq[s][0] <= GT[s])'); }
       src = sub(src, 'orb.visible = false; scene.add(orb);', 'orb.visible = false; scene.add(orb); WPN.orb(orb);');
+      // flying monster (models.json "fly"): no cast shadow from the air; a soft round shadow on the ground at the foot point instead
+      src = sub(src, 'await WPN.preload(GL, U.C); WPN.hero2(root, U);', 'await WPN.preload(GL, U.C); WPN.hero2(root, U); if (U.C.fly) { root.traverse(n => { if (n.isMesh) n.castShadow = false; }); '
+        + 'const cv = document.createElement("canvas"); cv.width = cv.height = 64; const cx = cv.getContext("2d"), gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(0,0,0,0.4)"); gr.addColorStop(0.55, "rgba(0,0,0,0.26)"); gr.addColorStop(1, "rgba(0,0,0,0)"); cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64); '
+        + 'const bl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false })); bl.rotation.x = -Math.PI / 2; bl.position.y = 0.003; const sr = 2 * (U.C.shadow || 0.35); bl.scale.set(sr, sr, 1); scene.add(bl); }');
       return r.fulfill({ body: src, contentType: 'text/html; charset=utf-8' }); }
     return r.fulfill({ path: path.join(CS, u) }); });
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });

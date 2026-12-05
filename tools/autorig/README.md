@@ -137,11 +137,45 @@ weapons.js from props.json/weapons.json and baked into the NPC sheets (NPCs have
 Sway: `--sway skirt` for tabards/aprons (auto detection can read a backpack, vest back or cape as hair/sleeves: check the log);
 elder and teleporter use auto (robe, sleeves, beard/cape or hair bun).
 
+## Monsters (mobsheets.py)
+
+Monster sheets: `rpg/mobs/<id>/0.webp` idle (12, loop), `1` walk (16, loop), `2` attack (12, `ka.atk.hit` = the frame the
+bite/strike lands or the arrow/spell leaves), `3` hit (8), `4` death (12, hold the last frame) + `port.webp`; 192 px cells, 8
+direction rows, same camera, metres-per-pixel and knight-matched pixel pass as the players (scale 1 = the rig's real size).
+`rpg/mobs/mobs.json`: `{id: {name, dir, port, scale, size {len, height}, ka, walk, [speed], [fly], [cast], [ranged]}}`.
+
+```
+python3 tools/autorig/autorig.py <in.fbx|glb> tools/autorig/models/<id>.glb --name <id> --kind <kind> --height <m> [options]
+node tools/autorig/render.js "?ch=<id>&look=1&rows=idle,atk,death&t=0.9&rk=1.2" look.png   # check (run from tools/charsprite)
+python3 tools/autorig/mobsheets.py <id> --name "<이름>" [--speed 1.2] [--hit 5] [--rk 1.6] [<id> --name ...] [--cast|--ranged]
+```
+`--name/--speed/--hit/--rk/--colors` belong to the id written before them (`--colors 64`: smaller palette for a big, busy monster over ~1.5 MB); `--cast`/`--ranged` mark every id of that call. `--rk 1.6`:
+a large monster (bison, mushroom giant, treant, queen guard) is rendered zoomed out by rk and packed into the normal 192 px cells;
+mobs.json `scale` = rk and the game draws it scaled up (walk drift is already in player-scale px).
+`--no-render` repacks from the raw renders; `--drift` re-measures only the walk drift (walk strips re-rendered, entry otherwise kept).
+Monster walk drift counts a foot as planted near its own lowest point (render.js `drel=1`), so small monsters that never lift a
+foot 6 cm still get a drift. Hit frames: quad/snake/bird/spider clips land on 5 (goat 6); the humanoid
+`Sword_Attack`/punch lands on 3; brute slam / caster release 5; bow loose 6.
+
+Kinds and motions (all procedural except the humanoid ones, which are the UAL library clips or hero2's bow/staff clips):
+
+| kind | used for | options |
+| --- | --- | --- |
+| quad | wolves, rat, otter, hare, ram, sheep, goat, bison, boar, fox, hyenas, turtle, toad/frog, lizard | `--motion normal\|light\|fierce\|small\|heavy\|graze\|rear\|bison\|turtle\|toad\|lizard`, `--gait trot\|bound\|hop`, `--ears`, `--rigid-head`, `--no-turn` (squat toad wider than long), `--tail-straighten` (experimental) |
+| snake | snake, leech | `--motion snake\|leech`; the coils are unrolled straight at rig time (raised front keeps its side profile), jaw from an open mouth |
+| bird | gull, eagle, corpse crow (`--fly <hover m>`), field crow (ground) | `--motion gull\|eagle\|undead\|crow`, `--wing-open` (folded wings: keep <= 0.25 rad, more tears the feathers) |
+| spider | forest spider, venomling | 8 two-bone IK legs traced from the feet back to the body, cephalothorax + abdomen; `--motion spider\|twitchy`. Tetrapod walk, rear-up fang strike, flips onto its back |
+| crab | sand crab | rigid parts, 8 legs, 2 claws, eye stalks |
+| humanoid | goblins, bandits, scarecrow, mushrooms, treant | `--style brawler\|sneak\|brute\|puppet\|caster\|bow\|melee`, `--cap` (hat/mushroom cap rigid on the head), `--drop-poles` (delete a stray pole), `--props sword --item <props.json id>` (monster weapon baked into the sheets: dagger_crimson, axe_rusted) |
+
+Standard straightening (every quad): a head/neck modelled turned to one side is yawed back onto the centre line and applied as the
+rest pose. Flying monsters (`fly` in models.json/mobs.json) cast no body shadow; render.js draws a soft blob shadow at the foot point.
+
 ## Options
 
 | option | meaning |
 | --- | --- |
-| `--kind auto\|humanoid\|quad\|blob` | auto prints what it picked and why (wide T/A silhouette or tall & narrow -> humanoid; long & low on 3-4 ground contacts -> quad; else blob) |
+| `--kind auto\|humanoid\|quad\|blob\|crab\|snake\|bird\|spider` | auto prints what it picked and why (wide T/A silhouette or tall & narrow -> humanoid; long & low on 3-4 ground contacts -> quad; else blob) |
 | `--height` | target height in m (default humanoid 1.8, quad 1.0, blob 0.9). Size to match `rpg/kn`: ~1.7 for a standing knight-sized figure |
 | `--flip` | turn 180 deg after the automatic facing test (if the test got it wrong) |
 | `--style melee\|caster\|bow\|staff` | humanoid attacks. `melee` (default): sword swing + spin slash, embedded. `caster`: spell cast + spinning big cast, embedded. `bow`/`staff`: hero2's own archer/mage clips and weapon (draw-and-shoot / fire orb), exactly like the current archers and mages |
@@ -206,5 +240,4 @@ c2pack for the body and ~0.5 min of pixel pass per layer. add_weapon.py for a kn
 - Quads: tails are found only when they stick out behind the rump (a tail hanging down the hind legs is left on the pelvis);
   wings, extra limbs, long necks (giraffe) and very short legs (lizards) are not handled specially; a jaw is not rigged (bite = head snap).
 - Blobs: the whole body squashes; separate parts (arms of an elemental, a ghost's tail) are not animated on their own.
-- Quad/blob sheets go to `rpg/chars/<id>/` in the player sheet layout; the game's monsters still use the single `wolf.webp`
-  (rows walk, idle, atk, hit, die), so they are not wired into the game yet. `register.py` only accepts humanoids.
+- `register.py` only accepts humanoids.

@@ -163,11 +163,11 @@ def guess_kind(V):
     return 'blob', why + ' -> roundish'
 
 
-def normalise(ob, kind, height, flip):
+def normalise(ob, kind, height, flip, turn=True):
     V = verts(ob); S = surface_points(ob, 120000)
     if kind == 'quad':   # long axis must run front-back (Y); a model standing sideways is turned 90 degrees
         d = V.max(0) - V.min(0)
-        if d[0] > d[1] * 1.15:
+        if turn and d[0] > d[1] * 1.15:
             R = np.array(rot('Z', math.pi / 2)).T; V = V @ R; S = S @ R; log('quad stood along X: turned 90 deg')
     lo, hi = V.min(0), V.max(0); f = height / (hi[2] - lo[2]); V = (V - [0, 0, lo[2]]) * f; S = (S - [0, 0, lo[2]]) * f
     lo, hi = V.min(0), V.max(0); c = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0]); V -= c; S -= c
@@ -175,6 +175,9 @@ def normalise(ob, kind, height, flip):
     if flip: back = not back
     if back:
         V[:, :2] *= -1; S[:, :2] *= -1; log('model faced backwards: turned 180 deg' + (' (forced by --flip)' if flip else ''))
+    if kind == 'quad':   # centre x on the body, not on a tail curled off to one side
+        hi_ = S[:, 2] > 0.35 * height; cx = (np.percentile(S[hi_, 0], 5) + np.percentile(S[hi_, 0], 95)) / 2; V[:, 0] -= cx; S[:, 0] -= cx
+        if abs(cx) > 0.02 * height: log('quad: body centre was %.3f x height off the bounding-box centre: re-centred on the body' % (cx / height))
     if kind == 'humanoid':   # centre on the feet, not on a weapon or a cape
         ft = S[S[:, 2] < 0.06 * height]
         if len(ft): V[:, 1] -= (ft[:, 1].min() + ft[:, 1].max()) / 2
@@ -194,7 +197,7 @@ def facing_backwards(V, kind):
         log('facing test (toe reach front minus back): %.3f m' % sc); return sc < -0.01 * H
     if kind == 'quad':   # head + neck hang out past the front legs much more than rump + tail past the hind legs
         low = V[V[:, 2] < 0.1 * H]; ys = np.sort(low[:, 1]); g = np.diff(ys); ym = ys[np.argmax(g)]
-        yf = ys[0]; yb = ys[-1]; nf = (V[:, 1] < yf).sum(); nb = (V[:, 1] > yb).sum()
+        yf = ys[0]; yb = ys[-1]; hi = V[:, 2] > 0.4 * H; nf = (hi & (V[:, 1] < yf)).sum(); nb = (hi & (V[:, 1] > yb)).sum()   # high surface only: a long tail hangs low
         log('facing test (surface ahead of front legs / behind hind legs): %d / %d' % (nf, nb)); return nb > nf
     return False
 
@@ -518,6 +521,12 @@ def rig_humanoid(ob, H, args):
     arm = build_armature('Armature', HUM, heads, tails)
     deform = [b for b in BONES_H if b != 'root']
 
+    capz = J['Head'][2] + 0.03 * H
+    if getattr(args, 'cap', False):   # the cap's underside: going down from the top, where the slices stop being cap-wide
+        zz = np.arange(V[:, 2].max() - 0.01 * H, J['neck_01'][2] - 0.35 * H, -0.01 * H); hw = np.array([np.percentile(np.abs(V[np.abs(V[:, 2] - q) < 0.006 * H, 0]), 95) if (np.abs(V[:, 2] - q) < 0.006 * H).sum() > 10 else 0 for q in zz])
+        rm = np.maximum.accumulate(hw); cut = np.nonzero((rm > 0.2 * H) & (hw < 0.75 * rm))[0]   # walking down: the first slice much narrower than the cap above it
+        if len(cut): capz = zz[cut[0]] + 0.01 * H; log('cap: %.2f wide, underside at %.2f (x height): everything above rides on the Head' % (2 * rm[cut[0]] / H, capz / H))
+
     def allow(P, names):   # keep legs off the arms/torso top and arms off the legs (heat sometimes bridges touching parts)
         A = np.ones((len(P), len(names))); z = P[:, 2]; ax = np.abs(P[:, 0]); cz = info['crotch'] * H; ap = info['armpit'] * H
         for j, n in enumerate(names):
@@ -525,10 +534,11 @@ def rig_humanoid(ob, H, args):
             if n.startswith(('upperarm', 'lowerarm', 'hand')): A[z < cz - 0.02 * H, j] = 0
             if n.startswith(('lowerarm', 'hand')): A[ax < ap, j] = 0
             if n.startswith(('upperarm', 'lowerarm', 'hand')): A[z > J['Head'][2], j] = 0   # antlers, horns, tall hats are never on the arms
-            if n.startswith(('spine', 'pelvis', 'neck', 'Head', 'clavicle')): A[(ax > ap + 0.03 * H) & (z > cz + args.sleeve_low * H), j] = 0   # wide sleeves stay on the arm
+            if n.startswith(('spine', 'pelvis', 'neck', 'Head', 'clavicle')): A[(ax > ap + 0.03 * H) & (z > cz + args.sleeve_low * H) & (z < J['Head'][2]), j] = 0   # wide sleeves stay on the arm (a hat brim wider than the shoulders stays on the head)
             if n.startswith('upperarm'): A[ax < 0.85 * ap, j] = 0   # a braid or hood down the back is not on the arms
             if n in ('pelvis', 'spine_01', 'spine_02'): A[z > J['neck_01'][2] + 0.02 * H, j] = 0   # hair on the head is never on the lower spine
             if n == 'spine_03': A[z > J['Head'][2] + 0.02 * H, j] = 0
+            if (args.style == 'puppet' or args.cap) and n != 'Head': A[z > capz, j] = 0   # a wide hat brim / mushroom cap rides rigidly on the head only
             if n.endswith('_l'): A[P[:, 0] < -0.01 * H, j] = 0
             if n.endswith('_r'): A[P[:, 0] > 0.01 * H, j] = 0
         return A
@@ -620,6 +630,7 @@ def rig_humanoid(ob, H, args):
         log('hold %s (%s) in the %s hand: fist at %.2f m, item origin at %.2f m' % (hold, kind, sd, fist.z, S.translation.z))
     set_frames(arm, frames); info['mounts'] = mounts_of(arm, mounts)
     if hold: info['mounts'][kind]['item'] = hold
+    if getattr(args, 'item', None) and 'sword' in info['mounts']: info['mounts']['sword']['item'] = args.item   # monster weapon: a props.json item in the sword mount (dagger, axe)
     # every other bone of the library rig (fingers, leaf bones) as a non-deforming bone: hero2's shared clips carry tracks
     # for them, and three.js binds a track whose bone is missing to the model root (which would undo the facing rotation)
     bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT'); eb = arm.data.edit_bones; Sw = {b: frames[b] @ BF[b].inverted() for b in frames}
@@ -675,6 +686,21 @@ def rig_humanoid(ob, H, args):
         # spin slash: the same swing, stretched, with a full turn and a small hop while the blade goes round
         plan['skill'] = clip('Sword_Attack', 48, fn=lambda u: u, spin=lambda u: -2 * math.pi * smooth(0.22, 0.62, u), lift=lambda u: 0.045 * math.sin(math.pi * smooth(0.2, 0.62, u)))
     names = ['idle', 'walk', 'atk', 'skill', 'hit', 'death']
+    if style == 'puppet': plan = puppet_plan(arm, clip, set_arm, armdirs, H)
+    if style in ('brute', 'brawler', 'sneak'): plan = brute_plan(arm, clip, set_arm, armdirs, H, style)
+    if getattr(args, 'cap', False) and style == 'caster':   # mushroom man: the cap sways on the head while idle, stiff waddle walk
+        sub = {b.name: [b.name] + [c.name for c in b.children_recursive] for b in arm.data.bones}
+        def capsway(R, T, u):
+            w = 2 * math.pi * u
+            for b in sub['Head']:
+                if b in R: R[b] = rot('Y', 0.1 * math.sin(w)) @ rot('X', 0.05 * math.sin(2 * w + 1)) @ R[b]
+        def waddle(R, T, u):
+            w = 2 * math.pi * u
+            for b in sub['pelvis']:
+                if b in R and not b.startswith(('thigh', 'calf', 'foot', 'ball')): R[b] = rot('Y', 0.09 * math.sin(w)) @ R[b]
+            for b in sub['Head']:
+                if b in R: R[b] = rot('Y', -0.06 * math.sin(w - 0.6)) @ R[b]
+        plan['idle'] = clip('Idle_Loop', 60, post=capsway, keep_left=False); plan['walk'] = clip('Walk_Loop', 40, post=waddle, keep_left=False)
     if style == 'npc':
         plan, names = npc_plan(args.npc or 'plain', clip, lib, set_arm, armdirs, HOLD, H), ['idle', 'walk', 'talk']
     if style in ('bow', 'staff'):
@@ -688,6 +714,113 @@ def rig_humanoid(ob, H, args):
         if chains: pf = secondary.simulate(arm, chains, deform, n, pf, nm in ('idle', 'walk', 'Idle_Loop', 'Walk_Loop'), FPS, H, J, bones)
         bake(arm, nm, n, pf); info.setdefault('frames', {})[nm] = n
     return arm, info
+
+
+def puppet_plan(arm, clip, set_arm, armdirs, H):
+    """--style puppet (scarecrow golem): stiff, creepy, puppet-like monster clips on the library clips. Arms held out stiffly
+    (drooping T), head lolling; idle sways; walk lurches in jerky steps; atk = both arms flung up and slammed down in front
+    (lands on sampled frame 5 of 12); hit = straw-puff recoil, arms flung out; death = collapses into a heap (hold)."""
+    sub = {b.name: [b.name] + [c.name for c in b.children_recursive] for b in arm.data.bones}
+
+    def turn(R, bone, W):   # rotate a bone and everything it carries (world rotation about the bone's head)
+        for b in sub[bone]:
+            if b in R: R[b] = W @ R[b]
+    def arms(R, dl, w=1.0):   # dl: {bone: dir} for the left arm (+X); the right arm mirrors it
+        for sd, sg in (('l', 1), ('r', -1)):
+            set_arm(R, sd, armdirs({b + sd: Vector((v[0] * sg, v[1], v[2])) for b, v in dl.items()}), w)
+    OUT = {'upperarm_': (1, 0, -0.5), 'lowerarm_': (1, -0.1, -0.62), 'hand_': (1, -0.15, -0.75)}   # stiff drooping T
+    lerp = lambda a, b, t: {k: tuple(a[k][i] * (1 - t) + b[k][i] * t for i in range(3)) for k in a}
+
+    def idle_post(R, T, u):
+        w = 2 * math.pi * u; arms(R, lerp(OUT, {'upperarm_': (1, 0, -0.35), 'lowerarm_': (1, -0.1, -0.5), 'hand_': (1, -0.2, -0.7)}, 0.5 + 0.5 * math.sin(w)))
+        turn(R, 'pelvis', rot('Z', 0.06 * math.sin(w)) @ rot('Y', 0.05 * math.sin(w + 1)))
+        turn(R, 'Head', rot('Y', 0.22 + 0.1 * math.sin(w + 0.5)) @ rot('X', 0.12 + 0.08 * math.sin(2 * w)))   # lolling to one side
+        T['pelvis'] = rot('Z', 0.06 * math.sin(w)) @ T['pelvis']
+
+    def walk_post(R, T, u):
+        w = 2 * math.pi * u; arms(R, lerp(OUT, {'upperarm_': (1, -0.3, -0.45), 'lowerarm_': (1, -0.4, -0.55), 'hand_': (1, -0.4, -0.7)}, 0.5 + 0.5 * math.sin(w)))
+        ro = rot('Y', 0.1 * math.sin(w)) @ rot('X', 0.08); turn(R, 'spine_01', ro)
+        turn(R, 'Head', rot('Y', 0.2 - 0.2 * math.sin(w)) @ rot('X', 0.15))
+    step = lambda u: (math.floor(u * 4) + smooth(0.0, 0.55, (u * 4) % 1.0)) / 4   # 4 jerky lurches per loop (each step snaps, then hangs)
+    RAISE = {'upperarm_': (0.45, 0.1, 1.0), 'lowerarm_': (0.3, 0.0, 1.0), 'hand_': (0.25, -0.1, 1.0)}
+    SLAM = {'upperarm_': (0.2, -1.0, -0.15), 'lowerarm_': (0.1, -1.0, -0.6), 'hand_': (0.05, -0.8, -1.0)}
+
+    def atk_post(R, T, u):
+        up = smooth(0.0, 0.32, u); sl = smooth(0.34, 0.45, u); bk = smooth(0.62, 1.0, u)
+        a = lerp(OUT, RAISE, up) if sl <= 0 else lerp(RAISE, SLAM, sl); a = lerp(a, OUT, bk); arms(R, a)
+        turn(R, 'spine_01', rot('X', (-0.22 * up + 0.7 * sl) * (1 - bk)))
+        turn(R, 'Head', rot('Y', 0.3 * (1 - sl) + 0.1) @ rot('X', 0.25 * sl * (1 - bk)))
+        T['pelvis'] = T['pelvis'] + Vector((0, -0.06 * H * sl * (1 - bk), -0.04 * H * sl * (1 - bk)))
+
+    def hit_post(R, T, u):
+        k = math.sin(math.pi * smooth(0, 0.35, u)) if u < 0.35 else 1 - smooth(0.35, 1, u)
+        arms(R, lerp(OUT, {'upperarm_': (1, 0.3, 0.4), 'lowerarm_': (1, 0.3, 0.6), 'hand_': (0.8, 0.3, 0.8)}, k))
+        turn(R, 'Head', rot('Y', 0.35 - 0.6 * k) @ rot('X', -0.3 * k))
+
+    def death_post(R, T, u):
+        f = smooth(0.15, 0.7, u); j = math.sin(math.pi * smooth(0.0, 0.25, u))
+        arms(R, lerp(lerp(OUT, {'upperarm_': (1, 0.2, 0.5), 'lowerarm_': (1, 0.2, 0.6), 'hand_': (1, 0.2, 0.7)}, j), {'upperarm_': (0.5, -0.5, -1.0), 'lowerarm_': (0.6, -0.8, -0.3), 'hand_': (0.6, -0.8, 0.0)}, f))
+        turn(R, 'spine_01', rot('X', 0.75 * f) @ rot('Y', 0.2 * f)); turn(R, 'Head', rot('Y', 0.6 * f + 0.3 * (1 - f)) @ rot('X', 0.5 * f))
+        T['pelvis'] = T['pelvis'] + Vector((0, 0.03 * H * f, -0.12 * H * f))   # sinks lower than the crouch: the clothes and straw pile up
+    # crouch blend for the heap: the legs fold under it
+    plan = {'idle': clip('Idle_Loop', 60, post=idle_post, keep_left=False), 'walk': clip('Walk_Loop', 40, fn=step, post=walk_post, keep_left=False),
+            'atk': clip('Idle_Loop', 30, fn=lambda u: 0.1, post=atk_post, keep_left=False), 'hit': clip('Hit_Chest', 12, post=hit_post, keep_left=False),
+            'death': clip('Crouch_Idle_Loop', 48, fn=lambda u: 0.0, blend=lambda u: ('Idle_Loop', 0.0, 1 - smooth(0.15, 0.7, u)), post=death_post, keep_left=False)}
+    plan['skill'] = plan['atk']; return plan
+
+
+def brute_plan(arm, clip, set_arm, armdirs, H, variant):
+    """monster humanoids on the library clips. brute (mushroom giant): heavy sway, slow stomp, two-arm overhead slam (lands on
+    sampled frame 5 of 12), topples (Death01). brawler (goblin): hunched half-crouch, claw swipe / punch (Punch_Cross, lands on
+    sampled frame 5). sneak (thief goblin): hunched and shifty, sneaking crouch walk, quick jab (Punch_Jab)."""
+    sub = {b.name: [b.name] + [c.name for c in b.children_recursive] for b in arm.data.bones}
+
+    def turn(R, bone, W):
+        for b in sub[bone]:
+            if b in R: R[b] = W @ R[b]
+
+    def arms(R, dl, w=1.0):
+        for sd, sg in (('l', 1), ('r', -1)):
+            set_arm(R, sd, armdirs({b + sd: Vector((v[0] * sg, v[1], v[2])) for b, v in dl.items()}), w)
+    lerp = lambda a, b, t: {k: tuple(a[k][i] * (1 - t) + b[k][i] * t for i in range(3)) for k in a}
+    DOWN = {'upperarm_': (0.35, -0.1, -1.0), 'lowerarm_': (0.25, -0.5, -0.8), 'hand_': (0.2, -0.5, -0.8)}
+    RAISE = {'upperarm_': (0.35, 0.1, 1.0), 'lowerarm_': (0.2, 0.15, 1.0), 'hand_': (0.15, 0.1, 1.0)}
+    SLAM = {'upperarm_': (0.2, -1.0, -0.2), 'lowerarm_': (0.08, -1.0, -0.7), 'hand_': (0.05, -0.7, -1.0)}
+    hunch = {'brute': 0.12, 'brawler': 0.3, 'sneak': 0.4}[variant]; crouch = {'brute': 0.0, 'brawler': 0.35, 'sneak': 0.45}[variant]
+
+    def idle_post(R, T, u):
+        w = 2 * math.pi * u; turn(R, 'spine_01', rot('X', hunch + 0.03 * math.sin(2 * w)) @ rot('Y', (0.06 if variant == 'brute' else 0.03) * math.sin(w)))
+        if variant == 'sneak': turn(R, 'Head', rot('Z', 0.45 * (smooth(0.2, 0.3, u) - smooth(0.45, 0.55, u)) - 0.45 * (smooth(0.6, 0.7, u) - smooth(0.85, 0.95, u))))   # shifty glances
+        else: turn(R, 'Head', rot('Z', 0.12 * math.sin(w)) @ rot('X', -0.5 * hunch))
+
+    def walk_post(R, T, u):
+        w = 2 * math.pi * u; turn(R, 'spine_01', rot('X', hunch * (0.8 if variant != 'brute' else 1)) @ rot('Y', (0.07 if variant == 'brute' else 0.03) * math.sin(w)))
+        turn(R, 'Head', rot('X', -0.5 * hunch) @ rot('Z', (0.25 * math.sin(w) if variant == 'sneak' else 0)))
+        if variant == 'brute': T['pelvis'] = T['pelvis'] + Vector((0, 0, -0.015 * H * abs(math.cos(w))))
+
+    def slam_post(R, T, u):
+        up = smooth(0.0, 0.32, u); sl = smooth(0.34, 0.45, u); bk = smooth(0.65, 1.0, u)
+        a = lerp(DOWN, RAISE, up) if sl <= 0 else lerp(RAISE, SLAM, sl); a = lerp(a, DOWN, bk); arms(R, a)
+        turn(R, 'spine_01', rot('X', (-0.2 * up + 0.6 * sl) * (1 - bk)))
+        T['pelvis'] = T['pelvis'] + Vector((0, -0.04 * H * sl * (1 - bk), -0.05 * H * sl * (1 - bk)))
+
+    def hunched(post):   # keep the hunch in a library clip (hit)
+        def f(R, T, u):
+            turn(R, 'spine_01', rot('X', hunch * 0.7))
+            if post: post(R, T, u)
+        return f
+    cb = lambda u: ('Crouch_Idle_Loop', 0.0, crouch)   # half-crouch: blend toward the crouch pose
+    if variant == 'brute':
+        plan = {'idle': clip('Idle_Loop', 72, post=idle_post, keep_left=False), 'walk': clip('Walk_Loop', 48, post=walk_post, keep_left=False),
+                'atk': clip('Idle_Loop', 36, fn=lambda u: 0.1, post=slam_post, keep_left=False), 'hit': clip('Hit_Chest', 12, keep_left=False),
+                'death': clip('Death01', 58, keep_left=False, lift=lambda u: 0.2 * smooth(0.25, 0.55, u))}   # a fat body (and a big cap) lies higher than the library's
+    else:
+        jab = 'Punch_Jab' if variant == 'sneak' else 'Punch_Cross'
+        plan = {'idle': clip('Idle_Loop', 60, post=idle_post, blend=cb, keep_left=False),
+                'walk': clip('Crouch_Fwd_Loop', 40, post=hunched(None), keep_left=False) if variant == 'sneak' else clip('Walk_Loop', 36, post=walk_post, blend=lambda u: ('Crouch_Fwd_Loop', u * 2.0, 0.3), keep_left=False),
+                'atk': clip(jab, 26 if variant == 'sneak' else 30, post=hunched(None), keep_left=False), 'hit': clip('Hit_Chest', 10, post=hunched(None), keep_left=False),
+                'death': clip('Death01', 58, keep_left=False)}
+    plan['skill'] = plan['atk']; return plan
 
 
 def sway_setup(ob, arm, V, J, info, H, deform, sway):
@@ -961,6 +1094,14 @@ def mounts_of(arm, M):
 def quad_joints(V):
     H = V[:, 2].max(); x, y, z = V[:, 0], V[:, 1], V[:, 2]; y0, y1 = y.min(), y.max(); L = y1 - y0; J = {}; info = {}
     low = V[z < 0.1 * H]
+    keep = np.zeros(len(low), bool); up = V[z > 0.4 * H]; bw = np.percentile(np.abs(up[:, 0]), 97) if len(up) else H
+    comps = components2d(low[:, :2], 0.02 * max(L, H))
+    for wide in (1.1, 1.8):   # paws: compact and under the body; a tail on the ground is long, or off to the side (a narrow-bodied hyena stands wider: retry looser)
+        keep[:] = False; nk = 0
+        for c in comps:
+            if np.ptp(low[c, 1]) < 0.25 * H and abs(low[c, 0].mean()) < wide * bw and low[c, 1].min() > up[:, 1].min() - 0.05 * H and low[c, 1].max() < up[:, 1].max() + 0.05 * H: keep[c] = True; nk += 1
+        if nk >= 4: break
+    if keep.sum() > 20: low = low[keep]
     ys = np.sort(low[:, 1]); gaps = np.diff(ys); ymid = ys[np.argmax(gaps)] + gaps.max() / 2 if len(ys) > 1 else (y0 + y1) / 2
     paws = {}
     for nm, fm, side in (('fl', True, 1), ('fr', True, -1), ('hl', False, 1), ('hr', False, -1)):
@@ -990,10 +1131,15 @@ def quad_joints(V):
     for yy in np.arange(yh, y1, 0.01 * L):
         k = np.abs(y - yy) < 0.01 * L
         if k.any() and np.ptp(x[k]) < 0.4 * wid and y1 - yy > 0.06 * L: ytail = yy; break
+    hpaw = max(paws['hl'][4], paws['hr'][4]); clear = torso | (y > hpaw + 0.01 * L)   # leave the hind legs out of tail slices
+    if ytail is None:   # bushy tail: as wide as the legs are apart, so measure the body part only (above the belly)
+        for yy in np.arange(yh, y1, 0.01 * L):
+            k = (np.abs(y - yy) < 0.01 * L) & torso
+            if k.sum() > 5 and np.ptp(x[k]) < 0.4 * wid and y1 - yy > 0.15 * L: ytail = yy; break
     if ytail is not None:
         pts = []
         for yy in np.linspace(ytail, y1 - 0.01 * L, 5):
-            k = np.abs(y - yy) < 0.02 * L; pts.append([x[k].mean(), yy, z[k].mean()])
+            k = (np.abs(y - yy) < 0.02 * L) & clear; k = k if k.sum() > 5 else np.abs(y - yy) < 0.02 * L; pts.append([x[k].mean(), yy, z[k].mean()])
         tail = np.array(pts)
     info['tail'] = tail is not None
     # neck + head: the part in front of the front legs, the head pivot ~45% of the way from the snout back to the shoulders
@@ -1059,8 +1205,136 @@ def ik2(Hp, A, B, C, T, bend):
     K = Hp + dn * a + perp * h; return K, Hp + d
 
 
+TAIL_STRAIGHTEN = False   # --tail-straighten (experimental)
+
+
+def trace_tail(ob, H, J, info):
+    """centre line (root first) of a tail lying low / curled to one side: geodesic path over the low surface from behind the rump"""
+    S = surface_points(ob, 150000); belly = info['belly'] * H
+    step = 0.025 * H; R = 0.05 * H
+    legs = [(np.array(J[a]), np.array(J[b])) for a, b in (('thigh_l', 'foot_l'), ('thigh_r', 'foot_r'), ('foot_l', 'ball_l_end'), ('foot_r', 'ball_r_end'),
+                                                         ('upperarm_l', 'hand_l'), ('upperarm_r', 'hand_r'), ('hand_l', 'finger_l_end'), ('hand_r', 'finger_r_end'))]
+    legd = np.min([seg_dist(S, a, b) for a, b in legs], 0); zt = min(0.45 * H, belly + 0.05 * H); S = S[(legd > 0.07 * H) & (S[:, 2] < zt)]   # legs are not tail; only the low (curled) part is unrolled
+    from scipy.sparse.csgraph import dijkstra
+    body = surface_points(ob, 60000); body = body[body[:, 2] > max(belly, zt)]
+    if len(S) < 50 or not len(body): log('straighten: no low tail found'); return
+    S = S[np.random.default_rng(0).permutation(len(S))[:8000]]
+    seed = np.argmin(np.linalg.norm(S - np.array([0, body[:, 1].max(), zt]), axis=1))   # where the tail comes down behind the rump
+    G = cKDTree(S).sparse_distance_matrix(cKDTree(S), 0.03 * H).tocsr(); dist, pred = dijkstra(G, indices=seed, return_predecessors=True)
+    ok = np.isfinite(dist); tip = int(np.argmax(np.where(ok, dist, -1))); path = [tip]
+    while path[-1] != seed and pred[path[-1]] >= 0: path.append(int(pred[path[-1]]))
+    tree = cKDTree(S); raw = S[path[::-1]]; pts = [S[tree.query_ball_point(q, R)].mean(0) for q in raw]   # smooth: local centroids
+    pts = list(secondary._resample(np.array(pts), max(4, int(dist[tip] / step))))
+    return np.array(pts) if len(pts) >= 4 else None
+
+
+def straighten_tail(ob, H, J, info):
+    """a tail curled off to one side: trace its centre line from the root (marching through the surface samples), then unroll it
+    in the top view so it trails straight back on the centre line (+Y), keeping its height profile and thickness."""
+    P = trace_tail(ob, H, J, info); zt = min(0.45 * H, info['belly'] * H + 0.05 * H)
+    if P is None: log('straighten: tail not traced'); return
+    legs = [(np.array(J[a]), np.array(J[b])) for a, b in (('thigh_l', 'foot_l'), ('thigh_r', 'foot_r'), ('foot_l', 'ball_l_end'), ('foot_r', 'ball_r_end'))]
+    dev = np.abs(P[:, 0]).max()
+    if dev < 0.04 * H: log('straighten: tail already centred (%.3f x height off)' % (dev / H)); return
+    seg = np.diff(P[:, :2], axis=0); ln = np.linalg.norm(seg, axis=1); T = seg / np.maximum(ln, 1e-9)[:, None]; s0 = np.r_[0, np.cumsum(ln)]
+    V = verts(ob); best = np.full(len(V), np.inf); bs = np.zeros(len(V)); bo = np.zeros((len(V), 2)); bi = np.zeros(len(V), int)
+    for i in range(len(seg)):
+        a = P[i]; b = P[i + 1]; ab = b - a; t = np.clip(((V - a) @ ab) / max(ab @ ab, 1e-12), 0, 1); q = a + t[:, None] * ab; dd = np.linalg.norm(V - q, axis=1)
+        m = dd < best; best[m] = dd[m]; bs[m] = s0[i] + t[m] * ln[i]; bo[m] = (V[m, :2] - q[m, :2]); bi[m] = i
+    Vl = np.array(V); legv = np.min([seg_dist(Vl, a, b) for a, b in legs], 0)
+    on = (best < 0.045 * H) & (legv > best + 0.02 * H) & (bs > 0.05 * H) & (V[:, 2] < zt + 0.02 * H)
+    if on.mean() > 0.12: log('straighten: tail trace looks wrong (%.0f%% of the mesh would move): tail left as modelled' % (100 * on.mean())); return
+    tt = T[bi]; nx = np.stack([tt[:, 1], -tt[:, 0]], 1); lat = (bo * nx).sum(1); alo = (bo * tt).sum(1)
+    w = np.clip((bs - 0.05 * H) / (0.1 * H), 0, 1)[:, None] * on[:, None]
+    x0 = P[0, 0] * (1 - np.clip(bs / (0.15 * H), 0, 1))   # ease the root onto the centre line
+    new = np.stack([x0 + lat, P[0, 1] + bs + alo], 1)
+    V[:, :2] = V[:, :2] * (1 - w) + new * w; set_verts(ob, V)
+    log('straighten: tail traced (%d steps, %.2f x height long, %.2f x height off centre) and unrolled straight back, %d vertices' % (len(P), s0[-1] / H, dev / H, int(on.sum())))
+
+
+def straighten_quad(ob, H):
+    """a quadruped modelled with the head/neck turned to one side: yaw the neck (about the neck base) and then the head (about the
+    head pivot) back onto the body's centre line, the same as rotating the neck/head bones and applying that pose as the rest pose
+    (done on the mesh before the skeleton is built, so every clip starts from the straight animal). Front legs (below the belly)
+    are left alone. Logs the angles and the torso's own sideways bend (not corrected: report only)."""
+    S = surface_points(ob, 120000); J, info = quad_joints(S); belly = info['belly'] * H; L = np.ptp(S[:, 1])
+
+    def midx(P, yc, zmin):
+        k = (np.abs(P[:, 1] - yc) < 0.02 * L) & (P[:, 2] > zmin)
+        return (np.percentile(P[k, 0], 5) + np.percentile(P[k, 0], 95)) / 2 if k.sum() > 30 else 0.0
+    V = verts(ob); out = []; zh = min(belly + 0.05 * H, 0.25 * H)   # head/neck slices: above the paws (a hunched head hangs below the belly line)
+    tip_y = J['snout'][1] + 0.05 * L
+    for piv, tgt, band in ((J['spine_03'], J['Head'], 0.05 * L), (J['Head'], np.array([0, tip_y, 0]), 0.03 * L)):
+        S = surface_points(ob, 120000); px = midx(S, piv[1], zh)
+        ys = np.linspace(piv[1], tgt[1], 7)[1:]; xs = np.array([midx(S, yy, zh) for yy in ys]) - px; dys = ys - piv[1]
+        m = float((xs @ dys) / max(dys @ dys, 1e-9))   # least-squares slope of the centre line through the pivot (several slices: one slice is noisy)
+        a = float(np.clip(math.atan(m), -math.radians(25), math.radians(25)))
+        V = verts(ob); wy = np.clip((piv[1] + band - V[:, 1]) / (2 * band), 0, 1); wy = wy * wy * (3 - 2 * wy)
+        wz = np.clip((V[:, 2] - zh + 0.04 * H) / (0.08 * H), 0, 1); w = wy * wz * a
+        dx = V[:, 0] - px; dy = V[:, 1] - piv[1]; c, sn = np.cos(w), np.sin(w)
+        V[:, 0] = px + dx * c - dy * sn; V[:, 1] = piv[1] + dx * sn + dy * c; set_verts(ob, V); out.append(math.degrees(a))
+    S = surface_points(ob, 120000); tw = midx(S, J['spine_03'][1], belly + 0.05 * H) - midx(S, J['pelvis'][1], belly + 0.05 * H)
+    log('straighten: neck yaw %.1f deg, head yaw %.1f deg; snout now %.3f off the centre line; shoulders vs hips sideways %.3f (x height, left as is)'
+        % (out[0], out[1], midx(S, tip_y, zh) / H, tw / H))
+    if TAIL_STRAIGHTEN: straighten_tail(ob, H, J, info)   # also a low tail the slice test missed (it is traced over the low surface)
+
+
+def quad_sway(ob, arm, S, J, info, H, deform, ears=False):
+    """spring chains for a quadruped (secondary.py): mane (along the dorsal ridge from behind the ears back over the withers,
+    plates above the neck/spine centre line) and the tail (its vertices moved from the tail bones to a chain that follows them)"""
+    P = verts(ob); W = group_matrix(ob, deform); W /= np.maximum(W.sum(1, keepdims=True), 1e-9); L = np.ptp(S[:, 1]); chains = []
+    cl = [J[b] for b in ('Head', 'neck_01', 'spine_03', 'spine_02', 'spine_01')]; cy = np.array([c[1] for c in cl]); cz = np.array([c[2] for c in cl])
+    czf = lambda y: np.interp(y, cy, cz)
+    y0 = J['Head'][1] + 0.35 * (J['neck_01'][1] - J['Head'][1]); y1 = J['spine_02'][1]; pts = []
+    for yy in np.linspace(y0, y1, 4):
+        k = (np.abs(S[:, 1] - yy) < 0.015 * L) & (np.abs(S[:, 0]) < 0.05 * H); top = S[k, 2].max() if k.any() else czf(yy) + 0.15 * H
+        pts.append([0, yy, czf(yy) + 0.55 * (top - czf(yy))])
+    pts = np.array(pts); topf = lambda y: np.interp(y, pts[:, 1], (pts[:, 2] - czf(pts[:, 1])) / 0.55 + czf(pts[:, 1]))
+    rel = (P[:, 2] - czf(P[:, 1])) / np.maximum(topf(P[:, 1]) - czf(P[:, 1]), 0.02 * H)
+    m = secondary._smooth((rel - 0.35) / 0.25) * secondary._smooth((P[:, 1] - (y0 - 0.02 * L)) / (0.03 * L)) * secondary._smooth((y1 + 0.08 * L - P[:, 1]) / (0.04 * L))
+    if not ears:
+        chains.append({'name': 'sway_mane', 'kind': 'mane', 'parent': 'neck_01', 'pts': pts, 'mask': m})
+        log('sway: mane chain, 3 bones along the ridge y %.2f -> %.2f, %d vertices' % (y0, y1, int((m > 0.05).sum())))
+    else:   # tall ears (hare): one 2-bone chain per ear, from where it leaves the head to the tip
+        hz = J['Head'][2]; near = np.abs(S[:, 1] - J['Head'][1]) < 0.2 * L
+        for sd, sg in (('l', 1), ('r', -1)):
+            E = S[near & (S[:, 2] > hz + 0.1 * H) & (S[:, 0] * sg > 0.005 * H)]
+            if len(E) < 50: log('sway: no %s ear found' % sd); continue
+            lo_ = E[E[:, 2] < np.percentile(E[:, 2], 10)].mean(0); hi_ = E[E[:, 2] > np.percentile(E[:, 2], 95)].mean(0)
+            ep = np.array([lo_, (lo_ + hi_) / 2, hi_]); Pv = P
+            me = ((Pv[:, 2] > lo_[2] - 0.01 * H) & (np.abs(Pv[:, 1] - J['Head'][1]) < 0.2 * L) & (Pv[:, 0] * sg > 0.005 * H)).astype(float)
+            chains.append({'name': 'sway_ear_' + sd, 'kind': 'ear', 'parent': 'Head', 'pts': ep, 'mask': me})
+            log('sway: %s ear chain, 2 bones %.2f -> %.2f (x height), %d vertices' % (sd, lo_[2] / H, hi_[2] / H, int(me.sum())))
+    if info['tail']:   # heat weights tend to leave a bushy tail on the pelvis/thighs: weight it along its joints, legs left out
+        tp = np.array([J['tail_01'], J['tail_02'], J['tail_03'], J['tail_end']]); sv, dv = secondary._along(P, tp)
+        hpaw = max(J['ball_l_end'][1], J['ball_r_end'][1]); clear = (P[:, 2] > info['belly'] * H) | (P[:, 1] > hpaw + 0.01 * L)
+        mt = secondary._smooth((P[:, 1] - (J['tail_01'][1] - 0.01 * L)) / (0.04 * L)) * clear
+        hat = secondary._hats(sv, 3); cols = [deform.index(b) for b in ('pelvis', 'tail_01', 'tail_02', 'tail_03')]
+        Wt = np.zeros_like(W); Wt[:, cols] = hat; W = W * (1 - mt[:, None]) + Wt * mt[:, None]
+        tw = sum(W[:, deform.index(t)] for t in ('tail_01', 'tail_02', 'tail_03'))
+        chains.append({'name': 'sway_tail', 'kind': 'tail', 'parent': 'pelvis', 'pts': np.array([J['tail_01'], J['tail_02'], J['tail_03'], J['tail_end']]), 'mask': np.clip(tw * 1.2, 0, 1)})
+        log('sway: tail chain, 3 bones, %d vertices' % int((tw > 0.05).sum()))
+    secondary.add_bones(arm, chains, bpy)
+    W2, names2 = secondary.weights(P, J, info, H, chains, list(deform), W)
+    idx = np.argsort(-W2, 1)[:, :4]; keep = np.zeros_like(W2, bool); np.put_along_axis(keep, idx, True, 1); W2 = np.where(keep, W2, 0); W2[W2 < 0.01] = 0
+    W2 /= np.maximum(W2.sum(1, keepdims=True), 1e-9)
+    ob.vertex_groups.clear(); G = [ob.vertex_groups.new(name=n) for n in names2]
+    for j, g in enumerate(G):
+        for v in np.nonzero(W2[:, j])[0]: g.add([int(v)], float(W2[v, j]), 'REPLACE')
+    secondary.anchors(P, W, list(deform), chains); return chains
+
+
 def rig_quad(ob, H, args):
-    V = surface_points(ob); J, info = quad_joints(V); L = np.ptp(V[:, 1])
+    global TAIL_STRAIGHTEN
+    TAIL_STRAIGHTEN = getattr(args, 'tail_straighten', False)
+    if not getattr(args, 'no_straighten', False): straighten_quad(ob, H)
+    V = surface_points(ob, 120000); J, info = quad_joints(V); L = np.ptp(V[:, 1])   # same density as the straighten pass (the slice/cluster tests depend on it)
+    if getattr(args, 'motion', '') in ('turtle', 'toad'): info['tail'] = False   # turtle: a stub under the shell rim (a chain would bend the shell); toad/frog: no tail (the trace grabs a hind leg)
+    elif not info['tail']:   # a thick tail curled low to one side escapes the slice test: trace it over the low surface instead
+        tp = trace_tail(ob, H, J, info)
+        if tp is not None and np.linalg.norm(np.diff(tp, axis=0), axis=1).sum() > 0.25 * H:
+            q = secondary._resample(tp, 3); J['tail_01'], J['tail_02'], J['tail_03'], J['tail_end'] = q[0], q[1], q[2], q[3]; info['tail'] = True
+            log('tail traced over the low surface: %.2f x height long' % (np.linalg.norm(np.diff(tp, axis=0), axis=1).sum() / H))
     bones = [('root', None), ('pelvis', 'root'), ('spine_01', 'pelvis'), ('spine_02', 'spine_01'), ('spine_03', 'spine_02'), ('neck_01', 'spine_03'), ('Head', 'neck_01')]
     tails = {'root': [0, 0.1 * H, 0], 'pelvis': J['spine_01'], 'spine_01': J['spine_02'], 'spine_02': J['spine_03'], 'spine_03': J['neck_01'], 'neck_01': J['Head'], 'Head': J['snout']}
     for leg, (a, b, c, d) in QUAD_LEGS.items():
@@ -1070,25 +1344,34 @@ def rig_quad(ob, H, args):
     arm = build_armature('Armature', bones, {b: J[b] for b, _ in bones}, tails)
     deform = [b for b, _ in bones if b != 'root']
 
+    RH = getattr(args, 'rigid_head', 0); SHELL = getattr(args, 'motion', '') == 'turtle'
+
     def allow(P, names):   # legs only below the body; left legs not on the right side; tail only behind the hips
         A = np.ones((len(P), len(names))); z = P[:, 2]; bz = info['belly'] * H
         for j, n in enumerate(names):
-            if n in ('upperarm_l', 'upperarm_r', 'thigh_l', 'thigh_r'): A[z > bz + 0.5 * (J['spine_02'][2] - bz) + 0.05 * H, j] = 0
+            if n in ('upperarm_l', 'upperarm_r', 'thigh_l', 'thigh_r'): A[z > (bz + 0.03 * H if SHELL else bz + 0.5 * (J['spine_02'][2] - bz) + 0.05 * H), j] = 0   # shell: the rim stays on the body
             elif any(n in v for v in QUAD_LEGS.values()): A[z > bz + 0.04 * H, j] = 0
+            if SHELL and any(n in v for v in QUAD_LEGS.values()):   # shell: a leg bone only takes the flipper/leg skin close around it, never the shell rim
+                lg = next(v for v in QUAD_LEGS.values() if n in v); dl = np.min([seg_dist(P, J[x_], J[y_]) for x_, y_ in zip(lg, lg[1:] + (lg[-1] + '_end',))], 0)
+                A[dl > 0.11 * H, j] = 0
             if n.endswith('_l'): A[P[:, 0] < -0.005 * H, j] = 0
             if n.endswith('_r'): A[P[:, 0] > 0.005 * H, j] = 0
             if n.startswith('tail'): A[P[:, 1] < J['pelvis'][1], j] = 0
+            if RH and n != 'Head': A[np.linalg.norm(P - J['Head'], axis=1) < RH * H, j] = 0   # horns ride rigidly on the head
         return A
     skin(ob, arm, deform, H, args.weights, allow)
+    chains = quad_sway(ob, arm, V, J, info, H, deform, getattr(args, 'ears', False)) if args.sway != 'none' else []
     fk = FK(arm); rest = fk.rest; Vh = lambda n: rest[n].translation.copy()
     paws0 = {leg: Vh(QUAD_LEGS[leg][2]) for leg in QUAD_LEGS}   # ankle/wrist rest positions = IK targets
     X = 'X'; leglen = np.mean([(Vh(QUAD_LEGS[l][0]) - paws0[l]).length for l in QUAD_LEGS])
     has_tail = info['tail']
 
     def pose(spine=0.0, spine_yaw=0.0, roll=0.0, head_p=0.0, head_y=0.0, neck_p=0.0, tail_y=0.0, tail_p=0.0, body_t=Vector(), body_pitch=0.0, pivot='hips',
-             feet=None, fk_legs=None, root_r=None, root_t=None):
-        """body_pitch rotates the whole torso about the hips (+ = nose up). feet: {leg: world ankle target} for IK legs."""
+             feet=None, fk_legs=None, root_r=None, root_t=None, retract=0.0):
+        """retract: neck + head slide back along the body by this much (m; < 0 = stretch out), for a turtle pulling its head into the shell.
+        body_pitch rotates the whole torso about the hips (+ = nose up). feet: {leg: world ankle target} for IK legs."""
         loc = {}; PX = lambda v: rot(X, -v)   # + = nose/tail up (the model faces -Y)
+        if MO['shell']: spine = spine_yaw = 0.0   # rigid shell: the torso does not bend
         pv = Vh('pelvis') if pivot == 'hips' else Vh('spine_03')
         Rb = PX(body_pitch) @ rot('Y', roll); loc['pelvis'] = Rb
         loc['spine_01'] = PX(spine * 0.3) @ rot('Z', spine_yaw * 0.3); loc['spine_02'] = PX(spine * 0.3) @ rot('Z', spine_yaw * 0.3); loc['spine_03'] = PX(spine * 0.4) @ rot('Z', spine_yaw * 0.4)
@@ -1102,7 +1385,12 @@ def rig_quad(ob, H, args):
         for leg, (a, b, c, d) in QUAD_LEGS.items():
             if fk_legs and leg in fk_legs:
                 for bn, r in zip((a, b, c, d), fk_legs[leg]): loc[bn] = r
-        Wd, Pd = run_with_pelvis(loc, rt, root_r, ptrans)
+        if retract:
+            for n in ('neck_01', 'Head'): rest[n].translation = rest[n].translation + Vector((0, retract, 0))
+        try: Wd, Pd = run_with_pelvis(loc, rt, root_r, ptrans)
+        finally:
+            if retract:
+                for n in ('neck_01', 'Head'): rest[n].translation = rest[n].translation - Vector((0, retract, 0))
         if feet:
             for leg, tgt in feet.items():
                 a, b, c, d = QUAD_LEGS[leg]; hip = Pd[a]; bend = (Vh(b) - (Vh(a) + Vh(c)) / 2); bend.x = 0
@@ -1110,7 +1398,12 @@ def rig_quad(ob, H, args):
                 K, A = ik2(hip, Vh(a), Vh(b), Vh(c), tgt, bend.normalized())
                 world[a] = swing(Vh(b) - Vh(a), K - hip) @ Matrix.Identity(3); world[b] = swing(Vh(c) - Vh(b), A - K)
                 world[c] = (root_r or Matrix.Identity(3)) @ loc.get(c, Matrix.Identity(3))
-            Wd, Pd = run_with_pelvis(loc, rt, root_r, ptrans, world)
+            if retract:
+                for n in ('neck_01', 'Head'): rest[n].translation = rest[n].translation + Vector((0, retract, 0))
+            try: Wd, Pd = run_with_pelvis(loc, rt, root_r, ptrans, world)
+            finally:
+                if retract:
+                    for n in ('neck_01', 'Head'): rest[n].translation = rest[n].translation - Vector((0, retract, 0))
         return fk.out(Wd, Pd)
 
     def run_with_pelvis(loc, rt, root_r, ptrans, world=None):
@@ -1126,13 +1419,43 @@ def rig_quad(ob, H, args):
         return {leg: paws0[leg] + off.get(leg, Vector()) for leg in QUAD_LEGS}
 
     # idle: breathing, a slow look around, tail sway (2 s loop)
+    # motion style (--motion): light = young animal (smaller bobs, head and tail carried higher), fierce = hunting/starving
+    # (head and neck held low, a deeper crouch and a longer, harder lunge)
+    # small = rodent/hare/otter (sniff bursts, head twitches); heavy = ram (head bob + chewing, headbutt); graze = sheep (head down to
+    # the grass and back, small headbutt)
+    base = dict(nk=0.0, hd=0.0, tl=0.0, bob=1.0, lunge=1.0, crouch=1.0, sniff=0, chew=0, graze=0, butt=0, rear=0, stamp=0, shell=0, breath=0, wig=0)
+    MO = dict(base, **{'normal': {}, 'light': dict(nk=0.06, hd=0.04, tl=0.2, bob=0.65, lunge=0.9, crouch=0.8),
+                       'fierce': dict(nk=-0.3, hd=0.12, tl=-0.15, lunge=1.45, crouch=1.4),
+                       'small': dict(nk=0.03, hd=0.02, tl=0.1, bob=0.7, lunge=1.1, sniff=1),
+                       'heavy': dict(nk=-0.05, bob=1.4, lunge=1.2, crouch=1.2, chew=1, butt=1),
+                       'graze': dict(nk=0.03, hd=0.02, bob=0.8, lunge=0.8, crouch=0.8, graze=1, butt=0.6),
+                       'rear': dict(bob=1.1, lunge=0.6, butt=1, rear=1, stamp=1),   # goat: alert, hoof stamp, rears up and slams down
+                       'lizard': dict(nk=0.05, hd=0.05, bob=0.6, lunge=1.2, crouch=0.6, wig=1),   # lizard: S-wave spine wiggle walk + tail counter-sway, head bobs
+                       'toad': dict(nk=0.05, hd=0.05, bob=1.0, lunge=1.3, crouch=0.6, breath=1),   # toad/frog: throat + body breathing pulse, hops (--gait hop), lunge snap
+                       'turtle': dict(nk=-0.05, bob=0.5, lunge=0.35, crouch=0.4, shell=1),   # rigid shell, neck snaps out, head pulls in when hit
+                       'bison': dict(nk=-0.2, hd=0.05, bob=1.5, lunge=1.1, crouch=1.3, butt=1, chew=0.5, stamp=1)}[getattr(args, 'motion', 'normal')])
+    GAIT = getattr(args, 'gait', 'trot')
+    tw = lambda u, c, w=0.05: math.exp(-((u - c) / w) ** 2)
+
     def idle(i):
         u = i / 60; w = 2 * math.pi * u
-        return pose(spine=0.02 * math.sin(w * 2), head_y=0.25 * math.sin(w), head_p=0.06 * math.sin(w * 2 + 1), neck_p=0.04 * math.sin(w),
-                    tail_y=0.25 * math.sin(w * 1 + 0.5), body_t=Vector((0, 0, 0.006 * H * math.sin(w * 2))), feet=feet_at({}))
+        sn = MO['sniff'] * (0.05 * math.sin(2 * math.pi * 10 * u) * (tw(u, 0.25, 0.08) + tw(u, 0.7, 0.08)))   # sniff bursts
+        hy = 0.12 * math.sin(w) + MO['sniff'] * (0.25 * tw(u, 0.45, 0.04) - 0.2 * tw(u, 0.88, 0.04))   # quick head turns
+        g = MO['graze'] * (smooth(0.12, 0.3, u) - smooth(0.68, 0.86, u)); ch = MO['chew'] * 0.035 * math.sin(2 * math.pi * 6 * u) + g * 0.04 * math.sin(2 * math.pi * 5 * u)
+        if MO['wig']:   # lizard: two quick push-up head bobs, slow look around, lazy tail sweep
+            bb = 0.12 * (tw(u, 0.3, 0.035) + tw(u, 0.38, 0.035) + tw(u, 0.75, 0.035))
+            return pose(spine_yaw=0.06 * math.sin(w), head_y=0.15 * math.sin(w + 1), head_p=MO['hd'] + bb, neck_p=MO['nk'] + 0.6 * bb, tail_y=0.3 * math.sin(w + 0.5), tail_p=MO['tl'],
+                        body_t=Vector((0, 0, 0.04 * H * bb / 0.12)), feet=feet_at({}))
+        return pose(spine=0.02 * math.sin(w * 2) - 0.1 * g, head_y=hy * (1 - g), head_p=MO['hd'] + 0.06 * math.sin(w * 2 + 1) + sn + ch - 0.35 * g + MO['chew'] * 0.05 * math.sin(2 * w),
+                    neck_p=MO['nk'] + 0.04 * math.sin(w) - 0.85 * g, tail_y=0.25 * math.sin(w * 1 + 0.5), tail_p=MO['tl'],
+                    body_t=Vector((0, 0, 0.006 * H * MO['bob'] * math.sin(w * 2) + 0.025 * H * MO['breath'] * max(0.0, math.sin(w * 3)))),
+                    feet=feet_at({'fr': Vector((0, -0.03 * H * MO['stamp'] * (tw(u, 0.55, 0.05) + tw(u, 0.7, 0.05)), 0.07 * H * MO['stamp'] * (tw(u, 0.55, 0.04) + tw(u, 0.7, 0.04))))}))
     clips['idle'] = (60, idle)
     # walk: diagonal (trot-like) gait, one loop; stance feet slide back at constant speed on the ground, swing feet arc forward
     PH = {'fl': 0.0, 'hr': 0.0, 'fr': 0.5, 'hl': 0.5}; duty = 0.6
+
+    if GAIT == 'bound': PH = {'fl': 0.0, 'fr': 0.08, 'hl': 0.5, 'hr': 0.58}; duty = 0.45   # otter: pairs together, the spine flexes
+    if GAIT == 'hop': PH = {'fl': 0.0, 'fr': 0.0, 'hl': 0.3, 'hr': 0.3}; duty = 0.45   # hare: hind feet land past the front feet
 
     def walk(i):
         u = i / 32; off = {}
@@ -1141,17 +1464,43 @@ def rig_quad(ob, H, args):
             if p < duty: q = p / duty; off[leg] = Vector((0, -stride / 2 + stride * q, 0))
             else: q = (p - duty) / (1 - duty); off[leg] = Vector((0, stride / 2 - stride * smooth(0, 1, q), lift * math.sin(math.pi * q)))
         w = 2 * math.pi * u
-        return pose(spine_yaw=0.05 * math.sin(w), roll=0.03 * math.sin(w), head_p=0.05 * math.sin(2 * w), tail_y=0.3 * math.sin(w),
-                    body_t=Vector((0, 0, 0.012 * H * math.cos(4 * math.pi * u))), feet=feet_at(off))
+        if GAIT in ('bound', 'hop'):   # spine undulation + a leap between the front and hind landings
+            fl = 0.15 if GAIT == 'bound' else 0.1; up = max(0.0, math.sin(w + 0.6)) * (0.03 if GAIT == 'bound' else 0.07) * H
+            return pose(spine=fl * math.sin(w), body_pitch=0.06 * math.sin(w + 0.8), head_p=MO['hd'] * 0.6 - 0.6 * fl * math.sin(w), neck_p=MO['nk'] * 0.6,
+                        tail_p=MO['tl'] - 0.25 * math.sin(w), tail_y=0.1 * math.sin(w), body_t=Vector((0, 0, up)), feet=feet_at(off))
+        if MO['wig']:   # lizard: the spine bends side to side with the diagonal pairs, the head stays on line, the tail swings the other way
+            return pose(spine_yaw=0.35 * math.sin(w), roll=0.02 * math.sin(w), head_y=-0.25 * math.sin(w), head_p=MO['hd'] * 0.6, neck_p=MO['nk'] * 0.6, tail_y=-0.45 * math.sin(w + 0.6), tail_p=MO['tl'],
+                        body_t=Vector((0, 0, 0.006 * H * math.cos(4 * math.pi * u))), feet=feet_at(off))
+        return pose(spine_yaw=0.05 * math.sin(w), roll=0.03 * math.sin(w), head_p=MO['hd'] * 0.6 + 0.05 * math.sin(2 * w), neck_p=MO['nk'] * 0.6, tail_y=0.3 * math.sin(w), tail_p=MO['tl'],
+                    body_t=Vector((0, 0, 0.012 * H * MO['bob'] * math.cos(4 * math.pi * u))), feet=feet_at(off))
     clips['walk'] = (32, walk)
 
     # atk: crouch back, lunge forward with the head snapping into a bite, recover (0.9 s)
+    def atk_rear(i):   # rears up on the hind legs (horns high), then slams down head-first into a horn butt (lands on sampled frame 6 of 12)
+        u = i / 27; up = smooth(0.0, 0.38, u) * (1 - smooth(0.4, 0.52, u)); sl = smooth(0.4, 0.52, u) * (1 - smooth(0.7, 1.0, u))
+        fl = {}; Rb = rot(X, -0.5 * up); hip = Vh('pelvis')
+        for leg in ('fl', 'fr'):
+            t = hip + Rb @ (paws0[leg] - hip); t.z = max(t.z, paws0[leg].z); fl[leg] = t - paws0[leg] + Vector((0, -0.08 * L * sl, 0))
+        return pose(body_pitch=0.5 * up - 0.1 * sl, neck_p=0.2 * up - 0.5 * sl, head_p=0.25 * up - 0.45 * sl, tail_p=0.2 * up,
+                    body_t=Vector((0, 0.04 * L * up - 0.12 * L * sl, -0.03 * H * sl)), feet=feet_at(fl))
+
+    def atk_shell(i):   # turtle: neck draws back, then snaps out low and forward into a bite (sampled frame 5 of 12), body rocks after it
+        u = i / 27; back = smooth(0.0, 0.3, u) * (1 - smooth(0.3, 0.44, u)); st = smooth(0.3, 0.44, u) * (1 - smooth(0.62, 1.0, u))
+        bite = math.sin(math.pi * smooth(0.36, 0.56, u))
+        return pose(body_t=Vector((0, 0.03 * L * back - 0.06 * L * st, -0.01 * H * st)), body_pitch=0.03 * back - 0.04 * st, neck_p=0.25 * back - 0.25 * st,
+                    head_p=0.3 * back - 0.1 * st - 0.25 * bite, retract=0.07 * L * back - 0.09 * L * st, feet=feet_at({}))
+
     def atk(i):
+        if MO['rear']: return atk_rear(i)
+        if MO['shell']: return atk_shell(i)
         u = i / 27; back = smooth(0.0, 0.3, u) * (1 - smooth(0.3, 0.45, u)); lunge = smooth(0.3, 0.45, u) * (1 - smooth(0.62, 1.0, u))
-        bt = Vector((0, 0.1 * L * back - 0.22 * L * lunge, -0.06 * H * back + 0.02 * H * lunge))
+        bt = Vector((0, 0.1 * L * back * MO['crouch'] - 0.22 * L * lunge * MO['lunge'], -0.06 * H * back * MO['crouch'] + 0.02 * H * lunge))
         bite = math.sin(math.pi * smooth(0.38, 0.6, u))
-        fl = {'fl': Vector((0, -0.18 * L * lunge, 0.12 * H * math.sin(math.pi * smooth(0.3, 0.6, u)))), 'fr': Vector((0, -0.18 * L * lunge, 0.12 * H * math.sin(math.pi * smooth(0.3, 0.6, u))))}
-        return pose(body_t=bt, body_pitch=0.06 * back - 0.08 * lunge, neck_p=-0.25 * lunge + 0.1 * back, head_p=0.35 * back - 0.25 * bite, tail_p=0.3 * back, feet=feet_at(fl))
+        fl = {s_: Vector((0, -0.18 * L * lunge * MO['lunge'], 0.12 * H * MO['lunge'] * math.sin(math.pi * smooth(0.3, 0.6, u)))) for s_ in ('fl', 'fr')}
+        nk0 = MO['nk'] * (1 - lunge)
+        b_ = MO['butt']   # headbutt: head and neck drop so the horns lead, no bite
+        return pose(body_t=bt, body_pitch=0.06 * back * MO['crouch'] - 0.08 * lunge, neck_p=nk0 - 0.25 * lunge + 0.1 * back - 0.35 * b_ * lunge,
+                    head_p=(0.35 * back - 0.25 * bite * MO['lunge']) * (1 - b_) + b_ * (-0.15 * back - 0.45 * lunge), tail_p=0.3 * back, feet=feet_at(fl))
     clips['atk'] = (27, atk)
 
     # skill: rear up on the hind legs and howl (1.5 s)
@@ -1167,22 +1516,759 @@ def rig_quad(ob, H, args):
     # hit: recoil back, head jerks up, a sideways flinch (0.35 s)
     def hit(i):
         u = i / 10; k = math.sin(math.pi * smooth(0, 0.35, u)) if u < 0.35 else 1 - smooth(0.35, 1, u)
+        if MO['shell']:   # head pulls back into the shell, the shell jolts
+            return pose(body_t=Vector((0, 0.03 * L * k, 0.01 * H * k)), body_pitch=0.05 * k, head_p=0.25 * k, neck_p=0.15 * k, retract=0.13 * L * k, roll=0.04 * k, feet=feet_at({}))
         return pose(body_t=Vector((0, 0.07 * L * k, 0.01 * H * k)), body_pitch=0.08 * k, head_p=0.35 * k, head_y=0.15 * k, roll=0.06 * k, spine=-0.06 * k, feet=feet_at({}))
     clips['hit'] = (10, hit)
 
     # death: legs buckle, the body rolls onto its side and settles; head and tail go limp (1.6 s)
     half = float(np.percentile(np.abs(V[:, 0]), 98))
 
+    def death_shell(i):   # turtle: flippers splay out limp, the shell drops onto the sand and tips a little, head and neck flop down
+        u = i / 48; f = smooth(0.1, 0.6, u); j = math.sin(math.pi * smooth(0.0, 0.2, u))
+        limp = {leg: (rot('Y', (-1 if leg[1] == 'l' else 1) * (0.7 if leg[0] == 'f' else 0.2) * f) @ rot(X, (-0.25 if leg[0] == 'f' else 0.5) * f), rot(X, 0.3 * f), rot(X, 0.2 * f), Matrix.Identity(3)) for leg in QUAD_LEGS}
+        return pose(body_t=Vector((0, 0, 0.02 * H * j - 0.75 * belly_h * f)), roll=0.1 * f, body_pitch=-0.05 * f, neck_p=0.2 * j - 0.45 * f, head_p=0.3 * j - 0.4 * f, head_y=0.35 * f,
+                    retract=-0.03 * L * f, fk_legs=limp)
+
     def death(i):
+        if MO['shell']: return death_shell(i)
         u = i / 48; f = smooth(0.15, 0.7, u); sag = smooth(0.0, 0.3, u)
+        if MO['breath']:   # toad/frog: a short hop up, flips over onto its back, legs splayed up limp (hold)
+            Rr = rot('Y', -math.radians(172) * f); pivot = Vector((-0.55 * half, 0, 0.45 * H)); jump = 0.25 * H * math.sin(math.pi * smooth(0.1, 0.6, u))
+            rt = pivot - Rr @ pivot + Vector((0, 0, jump - 0.08 * H * f))
+            limp = {leg: (rot(X, (0.3 if leg[0] == 'f' else -0.15) * f), rot(X, (-0.3 if leg[0] == 'f' else 0.15) * f), rot(X, 0.2 * f), Matrix.Identity(3)) for leg in QUAD_LEGS}
+            return pose(root_r=Rr, root_t=rt, head_p=-0.3 * f, neck_p=-0.2 * f, spine=-0.05 * f, fk_legs=limp)
         ang = -math.radians(88) * f; Rr = rot('Y', ang)
         pivot = Vector((-half, 0, 0)); rt = pivot - Rr @ pivot - Vector((0, 0, 0.1 * H * sag * (1 - f) - 0.04 * H * f))   # roll onto the -X flank
         limp = {leg: (rot(X, (0.3 if leg[0] == 'f' else -0.3) * f), rot(X, (-0.5 if leg[0] == 'f' else 0.5) * f), rot(X, 0.3 * f), Matrix.Identity(3)) for leg in QUAD_LEGS}
         return pose(root_r=Rr, root_t=rt, head_p=-0.4 * f, neck_p=-0.3 * f, tail_p=-0.3 * f, spine=-0.05 * f, fk_legs=limp)
     belly_h = info['belly'] * H
     clips['death'] = (48, death)
+    bones = order(arm)
     for nm in ('idle', 'walk', 'atk', 'skill', 'hit', 'death'):
-        n, pf = clips[nm]; bake(arm, nm, n, pf)
+        n, pf = clips[nm]
+        if chains: pf = secondary.simulate(arm, chains, deform, n, pf, nm in ('idle', 'walk'), FPS, H, J, bones)
+        bake(arm, nm, n, pf); info.setdefault('frames', {})[nm] = n
+    return arm, info
+
+
+# =====================================================================================================================
+# 7b. crab: shell + 2 claws (arm, forearm, pincer, movable finger) + 8 two-segment legs + 2 eye stalks, rigid per part
+# =====================================================================================================================
+def mesh_islands(ob):
+    """connected parts (UV-seam duplicates merged by position): label per vertex"""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    me = ob.data; E = np.array([e.vertices[:] for e in me.edges]); V = verts(ob)
+    _, inv = np.unique(np.round(V, 5), axis=0, return_inverse=True); inv = inv.ravel()
+    g = coo_matrix((np.ones(len(E)), (inv[E[:, 0]], inv[E[:, 1]])), shape=(inv.max() + 1,) * 2)
+    _, lab = connected_components(g, directed=False); return lab[inv]
+
+
+def rig_crab(ob, H, args):
+    V = verts(ob); lab = mesh_islands(ob); x, y, z = V.T; ids = np.unique(lab); part = np.full(len(V), '', object)
+    cnt = {i: (lab == i).sum() for i in ids}; body = max(ids, key=lambda i: cnt[i]); part[lab == body] = 'body'
+    for i in ids:
+        if i == body: continue
+        k = lab == i; P = V[k]; sd = 'l' if P[:, 0].mean() > 0 else 'r'
+        if P[:, 2].min() > 0.45 * H and cnt[i] < 0.1 * len(V): part[k] = 'eye_' + sd
+        elif P[:, 1].max() < -0.02 * H and P[:, 2].min() < 0.12 * H: part[k] = 'claw_' + sd
+        else: part[k] = 'legisl_%s_%d' % (sd, i)
+    # legs: separate islands, plus legs grown out of the body island (outside the shell's side wall)
+    shell_x = np.percentile(np.abs(x[(part == 'body') & (z > 0.6 * H)]), 98)
+    legs = {'l': [], 'r': []}
+    for sd, sg in (('l', 1), ('r', -1)):
+        k = (part == 'body') & (x * sg > shell_x) & (z < 0.6 * H)
+        if k.sum() > 20:   # split by y into legs: gaps first, else two halves
+            ys = np.sort(y[k]); g = np.diff(ys); cuts = [ys[i] + g[i] / 2 for i in np.argsort(-g)[:3] if g[i] > 0.03 * H]
+            if not cuts and np.ptp(ys) > 0.2 * H: cuts = [np.median(ys)]
+            edges = [-np.inf] + sorted(cuts) + [np.inf]
+            for a, b in zip(edges, edges[1:]):
+                kk = k & (y > a) & (y <= b)
+                if kk.sum() > 10: legs[sd].append(kk)
+        for p in sorted(set(part[(part != '') & np.array([str(q).startswith('legisl_' + sd) for q in part])])): legs[sd].append(part == p)
+        legs[sd].sort(key=lambda kk: y[kk].mean())   # front (-Y) first
+    J = {}; bones = [('root', None), ('pelvis', 'root'), ('Head', 'pelvis')]; tails = {}; allowed = {}
+    cb = V[part == 'body']; J['root'] = np.zeros(3); J['pelvis'] = np.array([0, np.median(cb[:, 1]), np.percentile(cb[:, 2], 60)]); tails['root'] = [0, 0.1 * H, 0]
+    tails['pelvis'] = J['pelvis'] + [0, 0, 0.15 * H]
+    ey = V[np.char.startswith(part.astype(str), 'eye')]; J['Head'] = np.array([0, ey[:, 1].mean() if len(ey) else cb[:, 1].min(), ey[:, 2].min() if len(ey) else J['pelvis'][2]])
+    tails['Head'] = J['Head'] + [0, -0.1 * H, 0]
+    names_leg = []
+    for sd in 'lr':
+        e = part == 'eye_' + sd
+        if e.any():
+            P = V[e]; J['eye_' + sd] = P[np.argsort(P[:, 2])[:5]].mean(0); tails['eye_' + sd] = P[np.argsort(-P[:, 2])[:5]].mean(0)
+            bones.append(('eye_' + sd, 'Head')); allowed['eye_' + sd] = ['eye_' + sd]
+        c = part == 'claw_' + sd
+        if c.any():
+            P = V[c]; ymax = P[:, 1].max(); ymin = P[:, 1].min()
+            root = P[P[:, 1] > ymax - 0.06 * H].mean(0); elbow = P[np.argsort(-P[:, 2])[:8]].mean(0)
+            pin = P[:, 1] < ymin + 0.45 * (elbow[1] - ymin); tip = P[np.argsort(P[:, 1])[:8]].mean(0)
+            wrist = P[pin & (P[:, 1] > np.percentile(P[pin, 1], 85))].mean(0)
+            pz = np.median(P[pin, 2]); fing = pin & (P[:, 2] > pz) & (P[:, 1] < wrist[1] - 0.45 * (wrist[1] - tip[1]))
+            fhead = P[pin & (P[:, 2] > pz) & (np.abs(P[:, 1] - (wrist[1] - 0.45 * (wrist[1] - tip[1]))) < 0.03 * H)]
+            fhead = fhead.mean(0) if len(fhead) else wrist
+            for b, h, t, p in (('claw_%s_a' % sd, root, elbow, 'pelvis'), ('claw_%s_b' % sd, elbow, wrist, 'claw_%s_a' % sd), ('claw_%s_c' % sd, wrist, tip, 'claw_%s_b' % sd), ('finger_' + sd, fhead, tip + [0, 0, 0.02 * H], 'claw_%s_c' % sd)):
+                J[b] = h; tails[b] = t; bones.append((b, p))
+            allowed['claw_' + sd] = ['claw_%s_a' % sd, 'claw_%s_b' % sd, 'claw_%s_c' % sd]
+            fi = np.nonzero(c)[0][fing]; part[fi] = 'finger_' + sd; allowed['finger_' + sd] = ['finger_' + sd, 'claw_%s_c' % sd]
+        for i, kk in enumerate(legs[sd][:4]):
+            P = V[kk]; inner = P[np.argsort(np.abs(P[:, 0]))[:8]].mean(0); tip = P[np.argsort(P[:, 2] - 0.3 * np.abs(P[:, 0]))[:6]].mean(0)
+            knee = P[np.argsort(-P[:, 2] + 0.5 * np.abs(P[:, 0] - (inner[0] + tip[0]) / 2))[:8]].mean(0)
+            a, b = 'leg_%s%d_a' % (sd, i + 1), 'leg_%s%d_b' % (sd, i + 1); J[a] = inner; tails[a] = knee; J[b] = knee; tails[b] = tip
+            bones += [(a, 'pelvis'), (b, a)]; part[kk] = 'leg_%s%d' % (sd, i + 1); allowed['leg_%s%d' % (sd, i + 1)] = [a, b]; names_leg.append((sd, i + 1))
+    allowed['body'] = ['pelvis']
+    part[part == ''] = 'body'; part = np.array([('body' if str(p).startswith('legisl') else p) for p in part], object)
+    # ground-contact leaf bones for the walk-drift measurement (hero2 reads ball_l / ball_r): the lowest leg tip per side
+    for sd in 'lr':
+        lg = [n for n in names_leg if n[0] == sd]
+        if lg:
+            best = min(lg, key=lambda n: tails['leg_%s%d_b' % n][2]); b = 'leg_%s%d_b' % best; J['ball_' + sd] = np.array(tails[b]); tails['ball_' + sd] = J['ball_' + sd] + [0, -0.03 * H, 0]; bones.append(('ball_' + sd, b))
+    arm = build_armature('Armature', bones, {b: J[b] for b, _ in bones}, tails)
+    deform = [b for b, _ in bones if b not in ('root', 'Head', 'ball_l', 'ball_r')]
+    log('crab: %d legs (l %d, r %d), claws %s, eyes %s, shell half-width %.2f' % (len(names_leg), len(legs['l']), len(legs['r']), [s for s in 'lr' if 'claw_%s_a' % s in J], [s for s in 'lr' if 'eye_' + s in J], shell_x / H))
+    labels = part
+
+    def allow(P, names):
+        A = np.zeros((len(P), len(names)))
+        for j, n in enumerate(names):
+            for p, bl in allowed.items():
+                if n in bl: A[labels == p, j] = 1
+        return A
+    skin(ob, arm, deform, H, 'envelope', allow)
+    fk = FK(arm); rest = fk.rest; Vh = lambda n: rest[n].translation.copy()
+    LEGS = [(sd, i) for sd, i in names_leg]; tip0 = {n: Vector(tails['leg_%s%d_b' % n]) for n in LEGS}
+
+    def pose(body_t=Vector(), roll=0.0, pitch=0.0, yaw=0.0, claw=None, eyes=None, feet=None, fk_legs=None, root_r=None):
+        """claw: {side: (arm pitch, arm yaw, forearm pitch, pincer pitch, finger open)} (+ pitch = down); feet: {leg: world tip offset}"""
+        loc = {'pelvis': rot('Z', yaw) @ rot('Y', roll) @ rot('X', pitch)}
+        for sd, (a1, ay, a2, a3, fo) in (claw or {}).items():
+            sg = 1 if sd == 'l' else -1
+            loc['claw_%s_a' % sd] = rot('Z', ay * sg) @ rot('X', a1); loc['claw_%s_b' % sd] = rot('X', a2); loc['claw_%s_c' % sd] = rot('X', a3); loc['finger_' + sd] = rot('X', -fo)
+        for sd, (ex, ez) in (eyes or {}).items(): loc['eye_' + sd] = rot('Z', ez) @ rot('X', ex)
+        if fk_legs:
+            for n, (r1, r2) in fk_legs.items(): loc['leg_%s%d_a' % n] = r1; loc['leg_%s%d_b' % n] = r2
+        Wd, Pd = fk.run(loc, None, root_t=body_t, root_r=root_r)
+        if feet is not None:
+            world = {}
+            for n in LEGS:
+                a, b = 'leg_%s%d_a' % n, 'leg_%s%d_b' % n; hip = Pd[a]; tgt = tip0[n] + feet.get(n, Vector())
+                bend = Vh(b) - (Vh(a) + tip0[n]) / 2
+                if bend.length < 1e-4: bend = Vector((0, 0, 1))
+                K, A = ik2(hip, Vh(a), Vh(b), tip0[n], tgt, bend.normalized())
+                world[a] = swing(Vh(b) - Vh(a), K - hip); world[b] = swing(tip0[n] - Vh(b), A - K)
+            Wd, Pd = fk.run(loc, world, root_t=body_t, root_r=root_r)
+        return fk.out(Wd, Pd)
+    tw = lambda u, c, w=0.04: math.exp(-((u - c) / w) ** 2)   # a quick twitch around time c
+    clips = {}
+
+    def idle(i):   # breathing bob; claws flex and the pincers open/close a little; eye stalks twitch
+        u = i / 60; w = 2 * math.pi * u
+        cl = {sd: (-0.06 + 0.07 * math.sin(w + ph), 0.05 * math.sin(w + ph), 0.05 * math.sin(w + ph), -0.08 + 0.1 * math.sin(2 * w + ph), 0.25 * max(0, math.sin(2 * w + ph)))
+              for sd, ph in (('l', 0), ('r', 1.7))}
+        ey = {'l': (0.3 * tw(u, 0.3) - 0.2 * tw(u, 0.78), 0.35 * tw(u, 0.31)), 'r': (0.3 * tw(u, 0.55), -0.35 * tw(u, 0.56) + 0.3 * tw(u, 0.8))}
+        return pose(body_t=Vector((0, 0, 0.012 * H * math.sin(w * 2))), claw=cl, eyes=ey, feet={})
+    clips['idle'] = (60, idle)
+    stride = 0.16 * H; lift = 0.1 * H; PH = {n: (0.0 if (n[1] + (n[0] == 'r')) % 2 else 0.5) for n in LEGS}
+
+    def walk(i):   # forward scuttle: alternating tetrapod gait (L1 R2 L3 R4 / R1 L2 R3 L4), stance feet slide back, body sways
+        u = i / 20; off = {}
+        for n, ph in PH.items():
+            p = (u + ph) % 1.0
+            if p < 0.5: q = p / 0.5; off[n] = Vector((0, -stride / 2 + stride * q, 0))
+            else: q = (p - 0.5) / 0.5; off[n] = Vector((0, stride / 2 - stride * smooth(0, 1, q), lift * math.sin(math.pi * q)))
+        w = 2 * math.pi * u
+        cl = {sd: (-0.15 + 0.05 * math.sin(2 * w), 0.0, 0.05, -0.05, 0.1) for sd in 'lr'}
+        return pose(body_t=Vector((0.01 * H * math.sin(w), 0, 0.012 * H * math.cos(4 * math.pi * u))), roll=0.04 * math.sin(w), yaw=0.03 * math.sin(w), claw=cl, feet=off)
+    clips['walk'] = (20, walk)
+
+    def atk(i):   # both claws rear up and open, then snap forward and shut (sampled frame 5 of 12), recover
+        u = i / 24; up = smooth(0.0, 0.32, u) * (1 - smooth(0.36, 0.46, u)); hit = smooth(0.36, 0.46, u) * (1 - smooth(0.62, 1.0, u))
+        op = smooth(0.05, 0.3, u) * (1 - smooth(0.4, 0.47, u))
+        cl = {sd: (-0.7 * up + 0.35 * hit, 0.15 * up - 0.2 * hit, -0.3 * up + 0.2 * hit, -0.3 * up + 0.1 * hit, 0.6 * op) for sd in 'lr'}
+        return pose(body_t=Vector((0, 0.05 * H * up - 0.1 * H * hit, 0.03 * H * up)), pitch=-0.1 * up + 0.08 * hit, claw=cl, eyes={'l': (-0.2 * up, 0), 'r': (-0.2 * up, 0)}, feet={})
+    clips['atk'] = (24, atk); clips['skill'] = (24, atk)
+
+    def hit(i):   # recoil: knocked back and up, claws fling up, eyes pull back
+        u = i / 10; k = math.sin(math.pi * smooth(0, 0.35, u)) if u < 0.35 else 1 - smooth(0.35, 1, u)
+        cl = {sd: (-0.4 * k, 0.2 * k, -0.2 * k, -0.2 * k, 0.4 * k) for sd in 'lr'}
+        return pose(body_t=Vector((0, 0.06 * H * k, 0.03 * H * k)), pitch=-0.15 * k, roll=0.05 * k, claw=cl, eyes={'l': (0.4 * k, 0.2 * k), 'r': (0.4 * k, -0.2 * k)}, feet={})
+    clips['hit'] = (10, hit)
+    bz = float(np.percentile(V[labels == 'body', 2], 3))
+
+    def death(i):   # shell drops to the sand, legs curl in under it, claws and eyes droop (hold the last frame)
+        u = i / 36; f = smooth(0.1, 0.6, u); j = math.sin(math.pi * smooth(0.0, 0.25, u)) * (1 - f)
+        legs = {}
+        for n in LEGS:
+            sg = 1 if n[0] == 'l' else -1
+            legs[n] = (rot('Y', 0.45 * f * sg), rot('Y', 1.3 * f * sg))   # tips fold in under the shell
+        cl = {sd: (0.5 * f - 0.3 * j, 0.25 * f, 0.4 * f, 0.3 * f, 0.5 * f) for sd in 'lr'}
+        return pose(body_t=Vector((0, 0, 0.04 * H * j - 0.85 * max(bz, 0.12 * H) * f)), roll=0.12 * f, pitch=0.08 * f, claw=cl, eyes={'l': (0.8 * f, 0.3 * f), 'r': (0.8 * f, -0.3 * f)}, fk_legs=legs)
+    clips['death'] = (36, death)
+    info = {'frames': {}}
+    for nm in ('idle', 'walk', 'atk', 'skill', 'hit', 'death'):
+        n, pf = clips[nm]; bake(arm, nm, n, pf); info['frames'][nm] = n
+    return arm, info
+
+
+# =====================================================================================================================
+# 7c. spider: body (cephalothorax on pelvis, abdomen on its own bone) + 8 two-bone legs traced over the mesh, procedural clips
+# =====================================================================================================================
+def rig_spider(ob, H, args):
+    """8 legs found as the low ground contacts (feet), each traced back to the body by the shortest path over the mesh; vertices near a
+    path (beyond where it leaves the body) ride on that leg (hip -> knee = the path's highest point -> tip). The body splits at the waist
+    into the cephalothorax (pelvis bone, fangs and eyes ride on it) and the abdomen (its own bone, bobs). Base rig for every spider."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import dijkstra
+    V = verts(ob); x, y, z = V.T; me = ob.data
+    from scipy.spatial import cKDTree
+    E = np.array([e.vertices[:] for e in me.edges]); n = len(V)
+    Q = cKDTree(V).query_pairs(0.025 * H, output_type='ndarray')   # plus proximity links: a Meshy mesh can be hundreds of loose islands
+    E = np.r_[E, Q] if len(Q) else E; Ew = np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1) + 1e-6
+    G = coo_matrix((np.r_[Ew, Ew], (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(n, n)).tocsr()
+    # feet: low vertex clusters, the 8 farthest from the body axis (raise the cut until 8 are found: front legs can be held up a little)
+    span = max(np.ptp(x), np.ptp(y))
+    for zc in (0.06, 0.09, 0.12, 0.16, 0.2):
+        low = np.nonzero(z < zc * H)[0]; feet = []
+        for c in components2d(V[low][:, :2], 0.03 * H):
+            P = V[low[c]]; r = np.hypot(P[:, 0].mean(), P[:, 1].mean())
+            if r > 0.22 * span: feet.append((r, low[c][np.argmin(P[:, 2])], P[:, 0].mean(), P[:, 1].mean()))
+        if len(feet) >= 8: break
+    feet = sorted(feet, reverse=True)[:8]
+    if len(feet) < 8: raise SystemExit('spider: found %d feet, need 8' % len(feet))
+    top = int(np.argmax(z - 0.5 * np.abs(x)))   # body top (abdomen or carapace): every leg path ends here
+    D, pred = dijkstra(G, indices=top, return_predecessors=True)
+    # body radius test: the body is the thick part around the centre line; a leg path leaves it where the cross-section gets thin
+    cx = lambda p: abs(V[p, 0])
+    bodyw = np.percentile(np.abs(x[z > 0.45 * H]), 95)
+    legs = []
+    for _, f, fx, fy in feet:
+        path = [f]
+        while pred[path[-1]] >= 0 and path[-1] != top: path.append(pred[path[-1]])
+        P = V[path]   # foot -> top
+        out = np.nonzero(np.abs(P[:, 0]) > 0.7 * bodyw)[0]; hip_i = out.max() if len(out) else len(P) // 2   # last point still outside the body's side wall
+        hip_i = min(hip_i + 1, len(P) - 1); leg = P[:hip_i + 1][::-1]   # hip -> foot
+        k = int(np.argmax(leg[:, 2])); k = int(np.clip(k, 1, len(leg) - 2))
+        legs.append(dict(sd='l' if fx > 0 else 'r', fy=fy, hip=leg[0], knee=leg[k], tip=V[f], path=leg))
+    for sd in 'lr':
+        L = sorted([l for l in legs if l['sd'] == sd], key=lambda l: l['fy'])
+        for i, l in enumerate(L): l['name'] = (sd, i + 1)
+    if sorted(l['name'] for l in legs if 'name' in l) != sorted([(s, i) for s in 'lr' for i in range(1, 5)]): raise SystemExit('spider: legs per side %s' % [l['sd'] for l in legs])
+    # vertex -> leg: near the leg's polyline, outside the body
+    def seg_dist(P, A, B):
+        ab = B - A; t = np.clip(((P - A) @ ab) / max(ab @ ab, 1e-12), 0, 1); return np.linalg.norm(P - (A + t[:, None] * ab), axis=1), t
+    dl = np.full((n, 8), np.inf)
+    for j, l in enumerate(legs):
+        pl = l['path']
+        for a, b in zip(pl[:-1], pl[1:]): dl[:, j] = np.minimum(dl[:, j], seg_dist(V, a, b)[0])
+    rad = 0.07 * H; best = np.argmin(dl, 1); near = dl[np.arange(n), best] < rad
+    hipd = np.array([np.linalg.norm(V - l['hip'], axis=1) for l in legs]).T
+    part = np.full(n, 'body', object)
+    for j, l in enumerate(legs):
+        k = near & (best == j) & ((np.abs(x) > 0.6 * bodyw) | (hipd[:, j] > 0.06 * H)) & (z < l['knee'][2] + 0.05 * H)
+        part[k] = 'leg_%s%d' % l['name']
+    # waist: narrowest body slice between the front and back thirds
+    B = V[part == 'body']; ys = np.linspace(np.percentile(B[:, 1], 25), np.percentile(B[:, 1], 80), 30)
+    wid = [np.ptp(B[np.abs(B[:, 1] - yy) < 0.02 * H, 0]) if (np.abs(B[:, 1] - yy) < 0.02 * H).sum() > 3 else 9 for yy in ys]; yw = ys[int(np.argmin(wid))]
+    ceph = B[B[:, 1] < yw]; abd = B[B[:, 1] >= yw]
+    J = {'root': np.zeros(3), 'pelvis': np.array([0, np.median(ceph[:, 1]), np.percentile(ceph[:, 2], 50)])}
+    J['abdomen'] = np.array([0, yw, np.percentile(abd[:, 2], 40)]); J['Head'] = np.array([0, ceph[:, 1].min() + 0.05 * H, J['pelvis'][2]])
+    tails = {'root': [0, 0.1 * H, 0], 'pelvis': J['pelvis'] + [0, 0, 0.15 * H], 'abdomen': np.array([0, abd[:, 1].max(), J['abdomen'][2] + 0.05 * H]), 'Head': J['Head'] + [0, -0.1 * H, 0]}
+    bones = [('root', None), ('pelvis', 'root'), ('abdomen', 'pelvis'), ('Head', 'pelvis')]
+    allowed = {'body': ['pelvis', 'abdomen']}; names_leg = []
+    for l in legs:
+        a, b = 'leg_%s%d_a' % l['name'], 'leg_%s%d_b' % l['name']; J[a] = l['hip']; tails[a] = l['knee']; J[b] = l['knee']; tails[b] = l['tip']
+        bones += [(a, 'pelvis'), (b, a)]; allowed['leg_%s%d' % l['name']] = [a, b]; names_leg.append(l['name'])
+    for sd in 'lr':   # ground-contact leaf bones for the walk-drift measurement (hero2 reads ball_l / ball_r)
+        b = 'leg_%s2_b' % sd; J['ball_' + sd] = np.array(tails[b]); tails['ball_' + sd] = J['ball_' + sd] + [0, -0.03 * H, 0]; bones.append(('ball_' + sd, 'root'))   # markers under the root: placed on the 2nd legs' IK targets (a foot the IK cannot quite reach still counts as planted)
+    arm = build_armature('Armature', bones, {b: J[b] for b, _ in bones}, tails)
+    deform = [b for b, _ in bones if b not in ('root', 'Head', 'ball_l', 'ball_r')]
+    log('spider: 8 legs (feet at %s), waist at y %.2f, body half-width %.2f (x height), %d leg vertices'
+        % (' '.join('%s%d' % l['name'] for l in sorted(legs, key=lambda l: l['name'])), yw / H, bodyw / H, int((part != 'body').sum())))
+    labels = part
+
+    def allow(P, names):
+        A = np.zeros((len(P), len(names)))
+        for j, nm in enumerate(names):
+            for p, bl in allowed.items():
+                if nm in bl: A[labels == p, j] = 1
+        return A
+    skin(ob, arm, deform, H, 'envelope', allow)
+    fk = FK(arm); rest = fk.rest; Vh = lambda nm: rest[nm].translation.copy()
+    LEGS = names_leg; tip0 = {nm: Vector(tails['leg_%s%d_b' % nm]) for nm in LEGS}
+    MO = {'spider': dict(sp=1.0, tw=0.0, pounce=0), 'twitchy': dict(sp=1.25, tw=1.0, pounce=0), 'pounce': dict(sp=1.0, tw=0.0, pounce=1), 'heavy': dict(sp=0.75, tw=0.0, pounce=0, stab=1)}[getattr(args, 'motion', 'spider') if getattr(args, 'motion', '') in ('spider', 'twitchy', 'pounce', 'heavy') else 'spider']; MO.setdefault('stab', 0)
+
+    def pose(body_t=Vector(), roll=0.0, pitch=0.0, yaw=0.0, abd=0.0, feet=None, fk_legs=None, root_r=None):
+        """pitch + = nose down; abd = abdomen pitch (+ = down); feet: {leg: world tip offset} (IK); fk_legs: {leg: (r1, r2)} local"""
+        loc = {'pelvis': rot('Z', yaw) @ rot('Y', roll) @ rot('X', pitch), 'abdomen': rot('X', abd)}
+        if fk_legs:
+            for nm, (r1, r2) in fk_legs.items(): loc['leg_%s%d_a' % nm] = r1; loc['leg_%s%d_b' % nm] = r2
+        Wd, Pd = fk.run(loc, None, root_t=body_t, root_r=root_r)
+        if feet is not None:
+            world = {}
+            for nm in LEGS:
+                a, b = 'leg_%s%d_a' % nm, 'leg_%s%d_b' % nm; hip = Pd[a]; tgt = tip0[nm] + feet.get(nm, Vector())
+                bend = Vh(b) - (Vh(a) + tip0[nm]) / 2
+                if bend.length < 1e-4: bend = Vector((0, 0, 1))
+                K, A = ik2(hip, Vh(a), Vh(b), tip0[nm], tgt, bend.normalized())
+                world[a] = swing(Vh(b) - Vh(a), K - hip); world[b] = swing(tip0[nm] - Vh(b), A - K)
+            Wd, Pd = fk.run(loc, world, root_t=body_t, root_r=root_r)
+            for sd in 'lr': f2 = feet.get((sd, 2), Vector()); Pd['ball_' + sd] = Vector((tip0[(sd, 2)].x + f2.x, tip0[(sd, 2)].y + f2.y, f2.z))   # on the ground while planted
+        return fk.out(Wd, Pd)
+    tw = lambda u, c, w=0.04: math.exp(-((u - c) / w) ** 2)
+    clips = {}
+
+    def idle(i):   # body bob and abdomen pulse; one leg at a time shuffles (lifts and sets down a little further out), a twitch
+        u = i / 60; w = 2 * math.pi * u; ft = {}
+        for k, (nm, c) in enumerate(((('l', 2), 0.2), (('r', 3), 0.45), (('l', 4), 0.65), (('r', 1), 0.85))):
+            q = tw(u, c, 0.05); ft[nm] = Vector((0.02 * H * q * (1 if nm[0] == 'l' else -1), -0.01 * H * q, 0.05 * H * q))
+        twc = MO['tw'] * (0.06 * tw(u, 0.33, 0.02) - 0.05 * tw(u, 0.7, 0.02))
+        return pose(body_t=Vector((0, 0, 0.01 * H * math.sin(w * 2))), abd=0.04 * math.sin(w * 2 + 0.8), yaw=twc, pitch=0.02 * math.sin(w), feet=ft)
+    clips['idle'] = (60, idle)
+    stride = 0.18 * H; lift = 0.1 * H; PH = {nm: (0.0 if (nm[1] + (nm[0] == 'r')) % 2 else 0.5) for nm in LEGS}
+    nW = max(12, int(round(20 / MO['sp'])))
+
+    def walk(i):   # alternating tetrapod gait (L1 R2 L3 R4 / R1 L2 R3 L4): stance feet slide back, swing feet arc forward; body sways
+        u = i / nW; off = {}
+        for nm, ph in PH.items():
+            p = (u + ph) % 1.0
+            if p < 0.5: q = p / 0.5; off[nm] = Vector((0, -stride / 2 + stride * q, 0))
+            else: q = (p - 0.5) / 0.5; off[nm] = Vector((0, stride / 2 - stride * smooth(0, 1, q), lift * math.sin(math.pi * q)))
+        w = 2 * math.pi * u
+        return pose(body_t=Vector((0.008 * H * math.sin(w), 0, 0.01 * H * math.cos(4 * math.pi * u))), roll=0.03 * math.sin(w), yaw=0.04 * math.sin(w), abd=0.05 * math.sin(2 * w), feet=off)
+    clips['walk'] = (nW, walk)
+
+    def atk_pounce(i):   # hunter: crouches, leaps forward with the front legs reaching, lands on the prey with the fang strike (sampled frame 5 of 12), steps back
+        u = i / 27; cr = smooth(0.0, 0.18, u) * (1 - smooth(0.2, 0.28, u)); fw = smooth(0.2, 0.42, u) * (1 - smooth(0.62, 1.0, u)); air = math.sin(math.pi * smooth(0.2, 0.42, u))
+        st = smooth(0.38, 0.46, u) * (1 - smooth(0.6, 0.9, u)); d = -0.3 * H * fw; ft = {}
+        for nm in LEGS:
+            sg = 1 if nm[0] == 'l' else -1; reach = (0.25 if nm[1] == 1 else 0.1 if nm[1] == 2 else 0.0) * H * air
+            ft[nm] = Vector((0.02 * H * sg * air, d - reach, (0.15 if nm[1] <= 2 else 0.05) * H * air))
+        return pose(body_t=Vector((0, d, -0.05 * H * cr + 0.12 * H * air - 0.03 * H * st)), pitch=0.12 * cr - 0.2 * air + 0.25 * st, abd=0.15 * cr - 0.1 * air, feet=ft)
+
+    def atk(i):   # rears up (front legs lifted high and spread), then drops forward into the fang strike (sampled frame 5 of 12), recovers
+        if MO['pounce']: return atk_pounce(i)
+        u = i / 27; up = smooth(0.0, 0.33, u) * (1 - smooth(0.36, 0.46, u)); st = smooth(0.36, 0.46, u) * (1 - smooth(0.6, 1.0, u))
+        ft = {}
+        for nm in LEGS:
+            sg = 1 if nm[0] == 'l' else -1
+            if nm[1] == 1 and MO['stab']: ft[nm] = Vector((0.03 * H * sg * up - 0.04 * H * sg * st, -0.12 * H * up - 0.3 * H * st, 0.5 * H * up))   # both front legs high, then driven down in front
+            elif nm[1] == 1: ft[nm] = Vector((0.06 * H * sg * up, -0.1 * H * up - 0.12 * H * st, 0.4 * H * up + 0.05 * H * st))
+            elif nm[1] == 2: ft[nm] = Vector((0.02 * H * sg * up, -0.04 * H * up - 0.05 * H * st, 0.12 * H * up))
+            else: ft[nm] = Vector((0, -0.05 * H * st, 0))
+        return pose(body_t=Vector((0, 0.06 * H * up - 0.12 * H * st, 0.08 * H * up - 0.03 * H * st)), pitch=-0.45 * up + 0.2 * st, abd=0.25 * up - 0.1 * st, feet=ft)
+    clips['atk'] = (27, atk); clips['skill'] = (27, atk)
+
+    def hit(i):   # recoil: knocked back, body jerks up, legs splay
+        u = i / 10; k = math.sin(math.pi * smooth(0, 0.35, u)) if u < 0.35 else 1 - smooth(0.35, 1, u)
+        ft = {nm: Vector((0.03 * H * k * (1 if nm[0] == 'l' else -1), 0.02 * H * k, 0.04 * H * k)) for nm in LEGS}
+        return pose(body_t=Vector((0, 0.06 * H * k, 0.04 * H * k)), pitch=-0.2 * k, roll=0.06 * k, abd=-0.15 * k, feet=ft)
+    clips['hit'] = (10, hit)
+    pz = Vh('pelvis').z; ztop = float(V[:, 2].max())
+
+    def death(i):   # spasm, flips over onto its back, legs curl in over the belly (hold the last frame)
+        u = i / 48; f = smooth(0.1, 0.55, u); c = smooth(0.35, 0.9, u); j = math.sin(math.pi * smooth(0.0, 0.3, u))
+        legs = {}
+        for nm in LEGS:
+            hp = Vh('leg_%s%d_a' % nm); d = Vector((hp.x, hp.y - Vh('pelvis').y, 0)).normalized(); ax = d.cross(Vector((0, 0, 1)))   # horizontal, across the leg
+            legs[nm] = (Matrix.Rotation(-0.55 * c, 3, ax), Matrix.Rotation(-0.7 * c, 3, ax))   # femur up toward the belly, tibia folds in
+        rr = rot('Y', math.pi * 0.97 * f); pv = Vector((0, Vh('pelvis').y, pz))
+        rt = pv - rr @ pv + Vector((0, 0, 0.1 * H * j * (1 - f) + (ztop - 2 * pz) * f))
+        return pose(body_t=rt, root_r=rr, abd=0.2 * c, fk_legs=legs)
+    clips['death'] = (48, death)
+    info = {'frames': {}}
+    for nm in ('idle', 'walk', 'atk', 'skill', 'hit', 'death'):
+        k, pf = clips[nm]; bake(arm, nm, k, pf); info['frames'][nm] = k
+    return arm, info
+
+
+# =====================================================================================================================
+# 7b. snake / leech / worm: a spine chain traced along the body, unrolled straight at rig time
+# =====================================================================================================================
+def ptframes(D):
+    """twist-minimal frames (columns side, dir, up) along a chain of directions, starting with up = world Z"""
+    d = Vector(D[0]).normalized(); u = Vector((0, 0, 1)) - d * d.z
+    u = u.normalized() if u.length > 1e-6 else Vector((0, 1, 0)); F = [Matrix((d.cross(u), d, u)).transposed()]
+    for a, b in zip(D, D[1:]): F.append(swing(a, b) @ F[-1])
+    return F
+
+
+def upframe(d):
+    d = Vector(d).normalized(); u = Vector((0, 0, 1)) - d * d.z; u = u.normalized() if u.length > 1e-6 else Vector((0, 1, 0)); return Matrix((d.cross(u), d, u)).transposed()
+
+
+def rig_snake(ob, H, args):
+    """legless body: spine bones sp00 (tail tip) .. spNN by geodesic distance from the tail tip, Head, and a jaw when the mouth is modelled
+    open. Standard straightening: the coils of the part lying on the ground are unrolled straight back along +Y and the raised front keeps
+    its side profile (facing -Y); this is applied as the rest pose. The clips draw the gentle S."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import dijkstra
+    V = verts(ob); lab = mesh_islands(ob); ids, cnt = np.unique(lab, return_counts=True); main = lab == ids[np.argmax(cnt)]
+    me = ob.data; E = np.array([e.vertices[:] for e in me.edges]); _, inv = np.unique(np.round(V, 5), axis=0, return_inverse=True); inv = inv.ravel(); n = inv.max() + 1
+    G = coo_matrix((np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1), (inv[E[:, 0]], inv[E[:, 1]])), shape=(n, n))
+    top = np.argmax(np.where(main, V[:, 2], -9)); dt = dijkstra(G, directed=False, indices=inv[top])[inv]
+    tip = np.argmax(np.where(main & np.isfinite(dt), dt, -1)); s = dijkstra(G, directed=False, indices=inv[tip])[inv]
+    mi = np.nonzero(main & np.isfinite(s))[0]; other = np.setdiff1d(np.arange(len(V)), mi)
+    if len(other): _, nn = cKDTree(V[mi]).query(V[other]); s[other] = s[mi][nn]
+    L = float(s[mi].max()); NB = args.bones; sh = L * (1 - args.head_frac); Sk = np.linspace(0, sh, NB + 1); w = sh / NB * 0.6
+    J = []
+    for k, sk in enumerate(Sk):
+        sel = mi[np.abs(s[mi] - sk) < w] if k else mi[s[mi] < w]
+        J.append(V[sel].mean(0) if len(sel) else (J[-1] if J else V[tip]))
+    J = np.array(J); hd = mi[s[mi] >= sh]; Ph = V[hd]
+    dh = Ph.mean(0) - J[NB]; dh[2] = 0; dh = dh / max(np.linalg.norm(dh), 1e-9)
+    up_ = Ph[Ph[:, 2] >= np.median(Ph[:, 2])]; snout = up_[np.argmax((up_ - J[NB]) @ dh)]
+    # ground part vs raised front
+    zc = (J[:-1, 2] + J[1:, 2]) / 2; zg = np.median(zc[:NB // 2]) * 1.6 + 0.02 * H; ground = zc < zg
+    g0 = int(np.argmin(ground)) if not ground.all() else NB   # first raised bone
+    D = list(J[1:] - J[:-1]); hb = D[max(g0 - 1, 0)].copy(); hb[2] = 0; hb /= max(np.linalg.norm(hb), 1e-9)
+    Dc = []
+    for i, d in enumerate(D + [snout - J[NB]]):
+        hz = np.array([d[0], d[1], 0.0]); f = np.linalg.norm(hz) * (1.0 if (i < g0 or hz @ hb >= 0) else -1.0)   # raised part: side swing folded into the forward reach, height kept
+        c = np.array([0.0, -f, d[2]]); c *= np.linalg.norm(d) / max(np.linalg.norm(c), 1e-9); Dc.append(c)
+    Jc = [np.array([0.0, 0.0, J[0][2]])]
+    for c in Dc: Jc.append(Jc[-1] + c)
+    Jc = np.array(Jc); snout_c = Jc[-1]; Jc = Jc[:-1]
+    Fr = ptframes(D); Fc = ptframes(Dc[:-1]); Fr.append(upframe(snout - J[NB])); Fc.append(upframe(Dc[-1]))
+    Rb = [Fc[i] @ Fr[i].transposed() for i in range(NB + 1)]   # rest -> unrolled rotation per bone (NB = Head)
+    # jaw: an open mouth = a gap between upper and lower jaw in the front slices of the head
+    S_ = surface_points(ob, 120000); _, nn = cKDTree(V).query(S_); Sh = S_[s[nn] >= sh - 0.02 * L]
+    fa = (Sh - J[NB]) @ dh; va = Sh[:, 2]; amax = fa.max(); Lh = max(amax, 1e-6); mouth = []
+    for ac in np.arange(amax - 0.03 * Lh, 0.25 * Lh, -0.04 * Lh):
+        v = np.sort(va[np.abs(fa - ac) < 0.03 * Lh])
+        if len(v) < 10: break
+        g = np.diff(v); k = np.argmax(g)
+        if g[k] < 0.07 * Lh: break
+        mouth.append((ac, (v[k] + v[k + 1]) / 2))
+    jaw = np.zeros(len(V), bool); hinge = None
+    if len(mouth) >= 3 and not args.no_jaw:
+        M_ = np.array(mouth); m_, b_ = np.polyfit(M_[:, 0], M_[:, 1], 1) if len(M_) > 2 else (0, M_[0, 1]); ah = M_[:, 0].min() - 0.05 * Lh
+        a_v = (V - J[NB]) @ dh; jaw = (s >= sh - 0.02 * L) & (a_v > ah) & (V[:, 2] < m_ * a_v + b_)
+        hinge = J[NB] + dh * ah; hinge[2] = m_ * ah + b_; jt = V[jaw][np.argmax(a_v[jaw])]
+        log('snake: open mouth found (%d slices), jaw hinge %.2f of the head length back from the snout, %d jaw vertices' % (len(mouth), (amax - ah) / Lh, jaw.sum()))
+    else: log('snake: no open mouth (no jaw bone)')
+    # weights: by arc position (no bleeding between coils lying side by side), head rigid, jaw rigid
+    nbn = NB + 1 + (hinge is not None); Wt = np.zeros((len(V), nbn)); cen = np.append((Sk[:-1] + Sk[1:]) / 2, sh + 0.02 * L)
+    x = np.clip(np.interp(s, cen, np.arange(NB + 1)), 0, NB); i0 = np.floor(x).astype(int); fr = x - i0; i1 = np.minimum(i0 + 1, NB)
+    Wt[np.arange(len(V)), i0] += 1 - fr; Wt[np.arange(len(V)), i1] += fr
+    if hinge is not None: Wt[jaw] = 0; Wt[jaw, NB + 1] = 1
+    Jr_all = list(J) ; Jc_all = list(Jc); R_all = list(Rb)
+    if hinge is not None: Jr_all.append(hinge); Jc_all.append(Jc[NB] + np.array(Rb[NB] @ Vector(hinge - J[NB]))); R_all.append(Rb[NB])
+    Vn = np.zeros_like(V)
+    for b in range(nbn):
+        k = Wt[:, b] > 0
+        if k.any(): Vn[k] += Wt[k, b, None] * ((V[k] - Jr_all[b]) @ np.array(R_all[b]).T + Jc_all[b])
+    shift = np.array([-np.median(Vn[:, 0]), -(Vn[:, 1].min() + Vn[:, 1].max()) / 2, -Vn[:, 2].min()])
+    Vn += shift; Jc = Jc + shift; snout_c = snout_c + shift; Jc_all = [p + shift for p in Jc_all]; set_verts(ob, Vn)
+    lg = float(np.ptp(Vn[:, 1])); hz_ = float(Vn[:, 2].max())
+    log('snake: arc %.2f m, %d spine bones (%d on the ground, %d raised), unrolled: %.2f m long, front raised %.2f m' % (L, NB, g0, NB - g0, lg, hz_))
+    names = ['sp%02d' % i for i in range(NB)] + ['Head'] + (['jaw'] if hinge is not None else [])
+    bones = [('root', None)] + [(names[i], 'root' if i == 0 else names[i - 1]) for i in range(NB)] + [('Head', names[NB - 1])]
+    heads = {'root': [0, 0, 0]}; tails = {'root': [0, 0.1 * H, 0]}
+    for i in range(NB): heads[names[i]] = Jc[i]; tails[names[i]] = Jc[i + 1] if i + 1 < NB else Jc[NB]
+    heads['Head'] = Jc[NB]; tails['Head'] = snout_c
+    if hinge is not None:
+        bones.append(('jaw', 'Head')); heads['jaw'] = Jc_all[NB + 1]; tails['jaw'] = Jc[NB] + np.array(Rb[NB] @ Vector(jt - J[NB])) + shift
+    for sd, sg in (('l', 1), ('r', -1)): bones.append(('ball_' + sd, 'root')); heads['ball_' + sd] = [0.06 * H * sg, 0, 0]; tails['ball_' + sd] = [0.06 * H * sg, -0.05 * H, 0]
+    arm = build_armature('Armature', bones, heads, tails); deform = names
+    Wt /= np.maximum(Wt.sum(1, keepdims=True), 1e-9); ob.vertex_groups.clear(); Gs = [ob.vertex_groups.new(name=nm) for nm in deform]
+    for j, g in enumerate(Gs):
+        for v in np.nonzero(Wt[:, j] > 1e-3)[0]: g.add([int(v)], float(Wt[v, j]), 'REPLACE')
+    ob.parent = arm; md = ob.modifiers.new('Armature', 'ARMATURE'); md.object = arm
+    # ---- clips
+    fk = FK(arm); rest = fk.rest; sp = names[:NB]; sc = (Sk[:-1] + Sk[1:]) / 2 / sh   # bone position along the body 0 tail .. 1 neck top
+    el = [math.atan2(Jc[i + 1][2] - Jc[i][2], -(Jc[i + 1][1] - Jc[i][1])) for i in range(NB)] + [math.atan2(snout_c[2] - Jc[NB][2], -(snout_c[1] - Jc[NB][1]))]
+    nr = NB - g0; gl = max(g0, 1); r0 = np.array([rest[n].translation for n in sp[:gl]]); c0 = r0.mean(0); z0 = r0[:, 2].min()
+    hd0 = math.atan2(*(lambda v: (v[0], -v[1]))(rest[sp[gl - 1]].translation - rest[sp[0]].translation))
+    mo = args.motion if args.motion in ('snake', 'leech') else 'snake'; leech = mo == 'leech'
+
+    def lean_w(lean):   # forward lean of the raised front, most of it at the bottom of the neck
+        if nr <= 0: return [0.0] * NB
+        wts = np.arange(nr, 0, -1, dtype=float); wts /= wts.sum(); return [0.0] * g0 + list(lean * wts)
+
+    def flat(t=0.05):   # pitch per raised bone that lays the front down (elevation t)
+        p = [0.0] * NB; prev = 0.0
+        for i in range(g0, NB): p[i] = (el[i] - t) - prev; prev = el[i] - t
+        return p, (el[NB] - t) - prev
+
+    def pose(theta=None, pitch=None, neck_yaw=0.0, head_y=0.0, head_p=0.0, head_r=0.0, jaw=0.0, body_t=Vector(), mouth=1.0, balls=None, roll=0.0):
+        theta = list(theta if theta is not None else [0.0] * g0) + [neck_yaw] * nr; pitch = pitch or [0.0] * NB; loc = {}; prev = 0.0
+        for i, n in enumerate(sp):
+            loc[n] = rot('Z', theta[i] - prev) @ rot('X', pitch[i]); prev = theta[i]
+        loc['Head'] = rot('Z', head_y) @ rot('X', head_p) @ rot('Y', head_r)
+        if hinge is not None: loc['jaw'] = rot('X', jaw)
+        W, P = fk.run(loc)
+        q = np.array([P[n] for n in sp[:gl]]); hd1 = math.atan2(*(lambda v: (v[0], -v[1]))(P[sp[gl - 1]] - P[sp[0]]))
+        Rr = rot('Z', hd0 - hd1) @ rot('Y', roll); t = Vector(c0) + body_t - Rr @ Vector(q.mean(0))
+        W, P = fk.run(loc, root_r=Rr, root_t=t); dz = z0 - min(P[n].z for n in sp[:gl])
+        if abs(dz) > 1e-6: W, P = fk.run(loc, root_r=Rr, root_t=t + Vector((0, 0, dz)))
+        R, T, Sc = fk.out(W, P)
+        if balls: T.update(balls)
+        if leech and mouth != 1.0: Sc['Head'] = (mouth, 1.0, mouth)
+        return R, T, Sc
+    tw = lambda u, c, w_=0.04: math.exp(-((u - c) / w_) ** 2)
+    S0 = 0.32 if not leech else 0.18   # heading swing of the gentle S
+    gS = lambda ph, amp=S0, lam=0.75: [amp * math.sin(2 * math.pi * (sc[i] / lam + ph)) * (0.35 + 0.65 * (1 - sc[i] / max(sc[gl - 1], 1e-6))) for i in range(g0)]
+    clips = {}
+
+    def idle(i):
+        u = i / 60; w_ = 2 * math.pi * u
+        th = gS(0.1 * math.sin(w_))
+        if leech:
+            return pose(th, pitch=lean_w(0.15 * math.sin(w_)), neck_yaw=0.28 * math.sin(w_), head_p=-0.1 * math.sin(w_), mouth=1 + 0.12 * math.sin(4 * w_))
+        return pose(th, pitch=lean_w(0.06 * math.sin(2 * w_)), neck_yaw=0.15 * math.sin(w_), head_y=-0.08 * math.sin(w_), head_p=-0.05 * math.sin(2 * w_),
+                    jaw=-0.15 + 0.12 * (tw(u, 0.3, 0.05) + tw(u, 0.75, 0.05)))
+    clips['idle'] = (60, idle)
+    lam = 0.75; travel = lam * sh * (0.55 if leech else 0.8)
+
+    def walk(i):   # snake: lateral undulation, the S wave runs to the tail; leech: a hump wave runs to the tail (inchworm), body drifts forward
+        u = i / 32; balls = {}
+        for sd, ph in (('l', 0.0), ('r', 0.5)):
+            p = (u + ph) % 1.0; sg = 1 if sd == 'l' else -1
+            balls['ball_' + sd] = Vector((0.06 * H * sg, -travel / 2 + travel * p / 0.5, 0)) if p < 0.5 else Vector((0.06 * H * sg, travel / 2 - travel * smooth(0, 1, (p - 0.5) / 0.5), 0.3))
+        if leech:
+            e = [0.35 * max(0.0, math.sin(2 * math.pi * (sc[k] / 0.5 + u))) * (1 - 0.5 * sc[k]) for k in range(g0)]
+            pit = [-(e[k] - (e[k - 1] if k else 0.0)) for k in range(g0)] + lean_w(0.12 * math.sin(4 * math.pi * u))[g0:]
+            return pose(gS(0, 0.08), pitch=pit, neck_yaw=0.1 * math.sin(2 * math.pi * u), head_p=0.1 * math.sin(4 * math.pi * u), mouth=1 + 0.08 * math.sin(4 * math.pi * u), balls=balls)
+        th = [0.55 * math.sin(2 * math.pi * (sc[k] / lam + u)) * (0.3 + 0.7 * (1 - sc[k] / max(sc[gl - 1], 1e-6))) for k in range(g0)]
+        return pose(th, pitch=lean_w(0.15), neck_yaw=-th[-1] * 0.3 if th else 0, head_p=-0.1, jaw=-0.25, balls=balls)
+    clips['walk'] = (32, walk)
+
+    def atk(i):   # coil back, strike forward (lands on sampled frame 5 of 12), jaw snaps / mouth latches, recover
+        u = i / 27; back = smooth(0.0, 0.3, u) * (1 - smooth(0.3, 0.44, u)); st = smooth(0.3, 0.44, u) * (1 - smooth(0.62, 1.0, u))
+        lean = -0.45 * back + 1.05 * st; th = gS(0)
+        if leech:
+            return pose(th, pitch=lean_w(lean), head_p=0.2 * back - 0.55 * st, body_t=Vector((0, 0.04 * H * back - 0.25 * H * st, 0)), mouth=1 + 0.3 * smooth(0.25, 0.42, u) * (1 - smooth(0.5, 0.8, u)) - 0.1 * back)
+        op = smooth(0.1, 0.38, u) * (1 - smooth(0.42, 0.48, u))
+        return pose(th, pitch=lean_w(lean), head_p=0.25 * back - 0.6 * st, jaw=0.3 * op - 0.3 * smooth(0.42, 0.48, u) * (1 - smooth(0.6, 0.9, u)), body_t=Vector((0, 0.05 * H * back - 0.3 * H * st, 0)))
+    clips['atk'] = (27, atk); clips['skill'] = (27, atk)
+
+    def hit(i):   # recoil: the front jerks back and curls, head twists away
+        u = i / 10; k = math.sin(math.pi * smooth(0, 0.35, u)) if u < 0.35 else 1 - smooth(0.35, 1, u)
+        return pose(gS(0, S0 * (1 + 0.6 * k)), pitch=lean_w(-0.6 * k if leech else -0.45 * k), neck_yaw=0.3 * k, head_p=0.35 * k, head_y=0.2 * k, jaw=0.15 * k,
+                    body_t=Vector((0, 0.08 * H * k, 0)), mouth=1 - 0.15 * k)
+    clips['hit'] = (10, hit)
+    pf, hf = flat()
+
+    def death(i):   # rears up in a spasm, then the front flops down to the ground and lies limp, head rolled over (hold the last frame)
+        u = i / 48; j = math.sin(math.pi * smooth(0.0, 0.2, u)); f = smooth(0.15, 0.6, u); b = math.sin(math.pi * smooth(0.55, 0.75, u)) * 0.08
+        pit = [pf[k] * f - (0.3 * j if k >= g0 and k == g0 else 0) - b * (k >= g0) for k in range(NB)]
+        return pose(gS(0, S0 * (1 + 0.5 * f)), pitch=pit, neck_yaw=0.45 * f, head_p=hf * f - 0.3 * j, head_r=0.9 * f, jaw=0.25 * f, mouth=1 - 0.1 * f, roll=0.0)
+    clips['death'] = (48, death)
+    info = {'frames': {}}
+    for nm in ('idle', 'walk', 'atk', 'skill', 'hit', 'death'):
+        n_, f_ = clips[nm]; bake(arm, nm, n_, f_); info['frames'][nm] = n_
+    return arm, info
+
+
+# =====================================================================================================================
+# 7c. bird: body chain, neck, head, tail fan, 2 legs, 3-segment wings (spread like a T-pose, or folded against the body)
+# =====================================================================================================================
+def rig_bird(ob, H, args):
+    """Spread wings (gull/eagle: the bird T-pose) or folded wings (crow). --fly M: a flying monster hovering M metres up
+    (hover flaps, flying walk, dive strike, air tumble, fall + lie with wings splayed); without --fly it stays on the ground
+    (head tilts, hops, lunge peck with a half wing flap). The wing hands (primaries) and the tail lag behind the
+    wingbeat/body (spring follow-through). ball_l/ball_r are ground markers under the root (walk drift), the feet end in toe_l/toe_r."""
+    V = verts(ob); S = surface_points(ob, 120000)
+    top = S[S[:, 2] > np.percentile(S[:, 2], 97)]
+    if top[:, 1].mean() > np.median(S[:, 1]):   # head end must face -Y
+        V[:, :2] *= -1; S[:, :2] *= -1; set_verts(ob, V); log('bird faced backwards: turned 180 deg')
+    x, y, z = S.T; ax = np.abs(x); zmax = z.max()
+    # body half-width: where the side profile stops being tall (wings are thin)
+    bins = np.linspace(0, ax.max(), 41); ext = []
+    for a, b in zip(bins, bins[1:]):
+        k = (ax >= a) & (ax < b); ext.append(np.ptp(z[k]) if k.sum() > 20 else 0)
+    ext = np.array(ext); i0 = int(np.argmax(ext < 0.5 * ext[:3].max())) if (ext < 0.5 * ext[:3].max()).any() else len(ext)
+    wb = bins[i0] if i0 < len(ext) else ax.max(); spread = ax.max() > 1.7 * wb
+    if not spread: wb = ax.max()
+    B = S[ax < wb]
+    # legs: two narrow clusters at the bottom
+    zl = 0.08 * H; seen = False; Bf = B[B[:, 1] < np.median(S[:, 1])]   # front half: a long tail hangs down behind the legs
+    for zc in np.arange(0.08 * H, 0.6 * H, 0.015 * H):
+        sl = Bf[np.abs(Bf[:, 2] - zc) < 0.008 * H]; cl = intervals(sl[:, 0], 0.03 * H) if len(sl) else []
+        big = [c for c in cl if c[2] > 3]
+        if len(big) == 2 and max(c[1] - c[0] for c in big) < 0.12 * H: zl = zc; seen = True
+        elif seen or zc > 0.2 * H: break
+    up = B[B[:, 2] > zl + 0.02 * H]
+    hz = zmax; head_c = up[up[:, 2] > hz - 0.1 * H].mean(0); hreg = up[up[:, 2] > hz - 0.25 * H]
+    beak = hreg[np.argsort(hreg[:, 1])[:10]].mean(0)
+    tail_t = up[np.argsort(-up[:, 1])[:10]].mean(0)
+    pel = up[up[:, 2] < zl + 0.15 * H].mean(0); pel[0] = 0
+    sz = lambda zc, w=0.03: (lambda q: q.mean(0) if len(q) else None)(up[(np.abs(up[:, 2] - zc) < w * H) & (np.abs(up[:, 0]) < 0.6 * wb)])
+    if spread:
+        Wp = S[ax > wb * 1.05]; zw = np.median(Wp[np.abs(Wp[:, 0]) < wb * 1.4, 2]) if (np.abs(Wp[:, 0]) < wb * 1.4).any() else np.median(Wp[:, 2])
+        chest = sz(zw)
+    else:
+        zw = zl + 0.62 * (hz - zl); chest = sz(zw)
+    chest[0] = 0; zh = hz - 0.17 * H; hj = sz(zh, 0.02); hj[0] = 0; nk = sz((chest[2] + zh) / 2, 0.02); nk[0] = 0
+    sp1 = (pel + chest) / 2
+    J = {'root': np.zeros(3), 'pelvis': pel, 'spine_01': sp1, 'spine_02': chest, 'neck_01': nk, 'Head': hj}
+    bones = [('root', None), ('pelvis', 'root'), ('spine_01', 'pelvis'), ('spine_02', 'spine_01'), ('neck_01', 'spine_02'), ('Head', 'neck_01')]
+    tails = {'root': [0, 0.1 * H, 0], 'pelvis': sp1, 'spine_01': chest, 'spine_02': nk, 'neck_01': hj, 'Head': beak}
+    td = tail_t - pel
+    J['tail_01'] = pel + 0.45 * td; J['tail_02'] = pel + 0.75 * td; tails['tail_01'] = J['tail_02']; tails['tail_02'] = tail_t
+    bones += [('tail_01', 'pelvis'), ('tail_02', 'tail_01')]
+    legs = {}
+    for sd, sg in (('l', 1), ('r', -1)):
+        P = B[(B[:, 2] < zl + 0.01 * H) & (B[:, 0] * sg > 0)]
+        if len(P) < 20: continue
+        ft = P[P[:, 2] < 0.04 * H]; toe = ft[np.argsort(ft[:, 1])[:8]].mean(0) if len(ft) else P[np.argmin(P[:, 2])]
+        an = P[(P[:, 2] > 0.04 * H) & (P[:, 2] < 0.09 * H)]; an = an.mean(0) if len(an) else toe + [0, 0.03 * H, 0.05 * H]
+        kn = P[P[:, 2] > zl - 0.03 * H]; kn = kn.mean(0) if len(kn) else an + [0, 0, 0.1 * H]
+        hip = np.array([kn[0] * 0.8, (kn[1] + pel[1]) / 2, zl + 0.08 * H])
+        n = {'thigh': 'thigh_' + sd, 'calf': 'calf_' + sd, 'foot': 'foot_' + sd, 'toe': 'toe_' + sd}
+        J[n['thigh']] = hip; J[n['calf']] = kn; J[n['foot']] = an; J[n['toe']] = toe
+        tails[n['thigh']] = kn; tails[n['calf']] = an; tails[n['foot']] = toe; tails[n['toe']] = toe + [0, -0.03 * H, 0]
+        bones += [(n['thigh'], 'pelvis'), (n['calf'], n['thigh']), (n['foot'], n['calf']), (n['toe'], n['foot'])]; legs[sd] = n
+    wingmask = {}
+    for sd, sg in (('l', 1), ('r', -1)):
+        if spread:
+            Wq = S[x * sg > wb]; xm = (Wq[:, 0] * sg).max(); span = xm - wb
+            def at(f, w=0.03):
+                xc = wb + f * span; q = Wq[np.abs(Wq[:, 0] * sg - xc) < w * span]; c = q.mean(0); c[0] = xc * sg; return c
+            pts = [at(0.0) * [0.8, 1, 1], at(0.32), at(0.62), Wq[np.argsort(-Wq[:, 0] * sg)[:10]].mean(0)]
+            pts[0][1] = at(0.0)[1]; pts[0][2] = at(0.0)[2]
+            wingmask[sd] = lambda P, sg=sg: P[:, 0] * sg > 0.85 * wb
+        else:   # folded: shoulder high on the side, tip low behind
+            hw = lambda zz: np.percentile(np.abs(S[np.abs(S[:, 2] - zz) < 0.03 * H, 0]), 95)
+            sh = np.array([0.7 * hw(zw) * sg, chest[1], zw + 0.03 * H])
+            side = S[(S[:, 0] * sg > 0.45 * hw(zw)) & (S[:, 1] > chest[1])]; tip = side[np.argsort(side[:, 2] - 0.5 * side[:, 1])[:10]].mean(0)
+            pts = [sh, sh + 0.3 * (tip - sh), sh + 0.62 * (tip - sh), tip]
+            zr = (min(tip[2], sh[2]) - 0.03 * H, sh[2] + 0.06 * H)
+
+            def wm(P, sg=sg, sh=sh, zr=zr):
+                out = np.zeros(len(P), bool)
+                for zz in np.arange(zr[0], zr[1], 0.03 * H):
+                    k = np.abs(P[:, 2] - zz) < 0.015 * H
+                    if k.any(): out |= k & (P[:, 0] * sg > 0.62 * np.percentile(np.abs(P[k, 0]), 95)) & (P[:, 1] > sh[1] - 0.06 * H)
+                return out
+            wingmask[sd] = wm
+        names = ['wing_%s_%d' % (sd, i) for i in (1, 2, 3)]
+        for i, nm in enumerate(names):
+            J[nm] = pts[i]; tails[nm] = pts[i + 1]; bones.append((nm, 'spine_02' if i == 0 else names[i - 1]))
+    for sd, sg in (('l', 1), ('r', -1)): bones.append(('ball_' + sd, 'root')); J['ball_' + sd] = np.array([0.05 * H * sg, 0, 0]); tails['ball_' + sd] = [0.05 * H * sg, -0.05 * H, 0]
+    arm = build_armature('Armature', bones, {b: J[b] for b, _ in bones}, tails)
+    deform = [b for b, _ in bones if b not in ('root', 'ball_l', 'ball_r')]
+    log('bird: %s wings, body half-width %.2f, legs below %.2f, chest %.2f, head %.2f (x height), wingspan %.2f m' % ('spread' if spread else 'folded', wb / H, zl / H, chest[2] / H, hz / H, np.ptp(S[:, 0])))
+    tdn = td / np.linalg.norm(td)
+
+    def allow(P, names):
+        A = np.ones((len(P), len(names))); z_ = P[:, 2]; wmk = {sd: f(P) for sd, f in wingmask.items()}; anyw = wmk.get('l', 0) | wmk.get('r', 0)
+        for j, n in enumerate(names):
+            if n.startswith('wing_'): A[~wmk[n[5]], j] = 0
+            elif n.startswith(('thigh', 'calf', 'foot', 'toe')):
+                A[z_ > zl + (0.06 if n.startswith('thigh') else 0.02) * H, j] = 0; A[P[:, 0] * (1 if n.endswith('_l') else -1) < -0.01 * H, j] = 0
+            else:
+                if spread: A[np.abs(P[:, 0]) > 1.15 * wb, j] = 0
+                else: A[anyw & (np.abs(P[:, 0]) > 0.8 * wb), j] = 0
+                if n.startswith('tail'): A[((P - pel) @ tdn) < 0.35 * np.linalg.norm(td), j] = 0
+        return A
+    skin(ob, arm, deform, H, 'envelope', allow)
+    fk = FK(arm); rest = fk.rest; Vh = lambda n: rest[n].translation.copy()
+    bax = Vector(chest - pel).normalized(); e0 = math.atan2(bax.z, -bax.y)   # rest body elevation (90 deg = upright)
+    log('bird: rest body elevation %.0f deg (hips -> chest)' % math.degrees(e0))
+    mo = args.motion; FLY = args.fly; slow = mo == 'eagle'; jerky = mo == 'undead'
+    # flap axis: spread wings beat about the body axis; a folded wing (lying back along the side) opens about the axis across it
+    fax = {sd: (bax if spread else Vector(np.cross(J['wing_%s_3' % sd] - J['wing_%s_1' % sd], [1, 0, 0])).normalized()) for sd in 'lr'}
+
+    def pose(pitch=0.0, roll=0.0, yaw=0.0, lift=0.0, fwd=0.0, flap=(0.0, 0.0, 0.0), fold=(0.0, 0.0), neck=0.0, head=0.0, head_r=0.0, head_y=0.0, tail=0.0, tail_y=0.0, legs=0.0, side=None):
+        """pitch + = nose down about the hips; flap = (shoulder, forearm, hand) angles about the body axis (+ = up); fold = (forearm, hand) sweep back"""
+        loc = {'pelvis': rot('Y', roll) @ rot('Z', yaw) @ rot('X', pitch), 'neck_01': rot('X', -neck * 0.6), 'Head': rot('Z', head_y) @ rot('Y', head_r) @ rot('X', -head),
+               'spine_02': rot('X', -neck * 0.4), 'tail_01': rot('Z', tail_y * 0.5) @ rot('X', tail * 0.5), 'tail_02': rot('Z', tail_y * 0.5) @ rot('X', tail * 0.5)}
+        for sd, sg in (('l', 1), ('r', -1)):
+            f = side[sd] if side else flap; fo = fold
+            upv = Vector((0, 0, 1)); bx = fax[sd]
+            loc['wing_%s_1' % sd] = Matrix.Rotation(f[0] * sg, 3, bx)
+            loc['wing_%s_2' % sd] = Matrix.Rotation(-fo[0] * sg, 3, upv) @ Matrix.Rotation(f[1] * sg, 3, bx)
+            loc['wing_%s_3' % sd] = Matrix.Rotation(-fo[1] * sg, 3, upv) @ Matrix.Rotation(f[2] * sg, 3, bx)
+        for sd, n in legs_n.items(): loc[n['thigh']] = rot('X', legs); loc[n['calf']] = rot('X', 0.4 * legs)   # + = legs swept back (tucked in flight)
+        W, P = fk.run(loc, root_t=Vector((0, -fwd, lift)))
+        return fk.out(W, P)
+    legs_n = legs
+    tw = lambda u, c, w_=0.04: math.exp(-((u - c) / w_) ** 2)
+    jk = (lambda u, n=8: (math.floor(u * n) + smooth(0, 0.35, (u * n) % 1)) / n) if jerky else (lambda u: u)
+
+    def wing(ph, amp, lag=0.12):   # flap with the forearm and the primaries lagging behind (follow-through)
+        c = lambda p: math.cos(2 * math.pi * p)
+        return (amp * c(ph), amp * 0.35 * c(ph - lag), amp * 0.45 * c(ph - 2 * lag)), (0.25 * max(0, math.sin(2 * math.pi * ph)), 0.35 * max(0, math.sin(2 * math.pi * (ph - lag))))
+    clips = {}; balls = lambda u, d: {('ball_' + sd): Vector((0.05 * H * sg, -d / 2 + d * ((u + ph) % 1.0) / 0.5, 0)) if (u + ph) % 1.0 < 0.5 else Vector((0.05 * H * sg, d / 2 - d * smooth(0, 1, ((u + ph) % 1.0 - 0.5) / 0.5), 0.3)) for sd, sg, ph in (('l', 1, 0), ('r', -1, 0.5))}
+    if FLY:
+        flat = e0 - math.radians(25)   # hover: body 25 deg up; flying: 5 deg
+        nI = 48 if slow else 36; nW = 40 if slow else 32
+
+        def idle(i):
+            u = jk(i / nI); ph = 2 * u; f, fo = wing(ph, 0.75 if slow else 0.65)
+            tilt = (0.25 * tw(i / nI, 0.3, 0.06) - 0.3 * tw(i / nI, 0.7, 0.06)) if jerky else 0.1 * math.sin(2 * math.pi * u)
+            return pose(pitch=flat, lift=FLY + 0.05 * H * math.sin(2 * math.pi * ph + 1.2), flap=f, fold=fo, neck=flat * 0.8, head=0.0, head_r=tilt, tail=-0.15 * math.cos(2 * math.pi * ph - 1.5),
+                        legs=0.3, roll=0.04 * math.sin(2 * math.pi * u))
+        clips['idle'] = (nI, idle)
+
+        def walk(i):
+            u = jk(i / nW); ph = 2 * u; f, fo = wing(ph, 0.6 if slow else 0.55); p = e0 - math.radians(5)
+            R, T, Sc = pose(pitch=p, lift=FLY + 0.04 * H * math.sin(2 * math.pi * ph + 1.2), flap=f, fold=fo, neck=p * 0.85, tail=-0.12 * math.cos(2 * math.pi * ph - 1.5), legs=0.5, roll=0.05 * math.sin(2 * math.pi * u))
+            T.update(balls(i / nW, 1.6 * FLY)); return R, T, Sc
+        clips['walk'] = (nW, walk)
+
+        def atk(i):   # rise and wind up, dive at the target (lands on sampled frame 5 of 12), climb back to the hover
+            u = i / 30; uj = jk(u); wu = smooth(0.0, 0.3, uj) * (1 - smooth(0.3, 0.45, uj)); dv = smooth(0.3, 0.45, uj) * (1 - smooth(0.55, 1.0, uj))
+            ph = 2 * smooth(0.45, 1.0, uj); f, fo = wing(ph, 0.6)
+            fl = tuple(a * (1 - wu - dv) + b for a, b in zip(f, (0.9 * wu + 0.75 * dv, 0.3 * wu + 0.4 * dv, 0.2 * wu + 0.5 * dv)))
+            fo2 = (fo[0] * (1 - dv) + 0.5 * dv, fo[1] * (1 - dv) + 0.7 * dv)
+            talon = slow   # eagle: feet thrown forward; gull/crow: beak first
+            p = e0 - math.radians(25) + (-0.25 * wu + (0.15 if talon else 0.9) * dv)
+            return pose(pitch=p, lift=FLY * (1 + 0.15 * wu - 0.6 * dv), fwd=0.12 * wu * -1 + 0.55 * FLY * dv, flap=fl, fold=fo2, neck=p * 0.8 - (0.3 * dv if not talon else 0), head=(0.4 * dv if not talon else 0),
+                        legs=0.3 * (1 - dv) + (-1.0 * dv if talon else 0.6 * dv), tail=0.3 * dv)
+        clips['atk'] = (30, atk); clips['skill'] = (30, atk)
+
+        def hit(i):   # knocked back, tumbling wobble in the air
+            u = i / 14; k = math.exp(-3 * u) * math.sin(math.pi * smooth(0, 0.15, u) + 0.0); wob = math.exp(-3 * u) * math.sin(2 * math.pi * 1.5 * u)
+            f, fo = wing(2 * u, 0.5)
+            return pose(pitch=e0 - math.radians(25) - 0.4 * k, roll=0.6 * wob, lift=FLY + 0.12 * H * k, fwd=-0.12 * H * k, flap=tuple(a + 0.5 * k for a in f), fold=fo, neck=(e0 - 0.7) * 0.8, head=-0.4 * k, legs=0.3)
+        clips['hit'] = (14, hit)
+
+        def death(i):   # struck: flails, drops to the ground, lies belly-down with the wings splayed (hold)
+            u = i / 48; j = math.sin(math.pi * smooth(0.0, 0.15, u)); fall = smooth(0.12, 0.55, u) ** 1.6; land = smooth(0.5, 0.62, u)
+            fl = 0.8 * j * math.sin(2 * math.pi * 3 * u) * (1 - land) - 0.05 * land
+            lie = e0 - math.radians(5); lz = -float(Vh('pelvis').z) + 0.12 * H
+            return pose(pitch=(e0 - math.radians(25)) * (1 - fall) + lie * fall, roll=0.25 * fall + (0.3 * j if jerky else 0), lift=FLY * (1 - fall) + lz * land + 0.04 * H * math.sin(math.pi * smooth(0.55, 0.7, u)),
+                        flap=(fl, -0.1 * land, -0.15 * land), fold=(0.15 * land, 0.25 * land), neck=lie * 0.2 * land, head=-0.6 * land, head_r=0.9 * land, head_y=0.3 * land, legs=0.6, tail=-0.1 * land)
+        clips['death'] = (48, death)
+    else:   # ground bird (crow)
+        HF = args.wing_open   # how far the folded wing may open (rad)
+
+        def idle(i):
+            u = i / 60; w_ = 2 * math.pi * u
+            rf = 0.06 * math.sin(2 * math.pi * 12 * u) * (tw(u, 0.55, 0.05))   # feather ruffle: a quick shiver
+            return pose(head_r=0.35 * tw(u, 0.25, 0.08) - 0.3 * tw(u, 0.8, 0.07), head_y=0.25 * math.sin(w_), head=0.08 * math.sin(2 * w_), roll=rf, neck=0.03 * math.sin(w_),
+                        flap=(0.12 * HF * tw(u, 0.55, 0.05), 0, 0), tail=0.1 * math.sin(w_) + rf * 2)
+        clips['idle'] = (60, idle)
+
+        def walk(i):   # two hops per loop
+            u = i / 24; p = (2 * u) % 1.0; air = math.sin(math.pi * smooth(0.2, 0.8, p)); crouch = tw(p, 0.1, 0.08) + tw(p, 0.92, 0.06)
+            R, T, Sc = pose(lift=0.12 * H * air - 0.04 * H * crouch, pitch=0.1 * crouch - 0.05 * air, legs=-0.2 * air, flap=(0.25 * HF * air, 0, 0), head=0.1 * air, tail=0.2 * air)
+            T.update(balls(i / 24, 0.35 * H)); return R, T, Sc
+        clips['walk'] = (24, walk)
+
+        def atk(i):   # rears back, half-opens the wings, lunges into a peck (lands on sampled frame 5 of 12)
+            u = i / 27; bk = smooth(0.0, 0.3, u) * (1 - smooth(0.3, 0.44, u)); ln = smooth(0.3, 0.44, u) * (1 - smooth(0.62, 1.0, u)); op = smooth(0.1, 0.38, u) * (1 - smooth(0.55, 0.9, u))
+            return pose(pitch=-0.25 * bk + 0.55 * ln, fwd=-0.05 * H * bk + 0.2 * H * ln, flap=(HF * op, 0.3 * HF * op, 0.3 * HF * op), neck=-0.25 * bk + 0.3 * ln, head=0.2 * bk + 0.3 * ln, tail=-0.3 * bk + 0.3 * ln, lift=0.03 * H * ln)
+        clips['atk'] = (27, atk); clips['skill'] = (27, atk)
+
+        def hit(i):
+            u = i / 10; k = math.sin(math.pi * smooth(0, 0.35, u)) if u < 0.35 else 1 - smooth(0.35, 1, u)
+            return pose(pitch=-0.25 * k, fwd=-0.08 * H * k, flap=(0.8 * HF * k, 0.25 * HF * k, 0.25 * HF * k), head=-0.35 * k, head_r=0.3 * k, roll=0.08 * k)
+        clips['hit'] = (10, hit)
+
+        def death(i):   # topples onto its side, wings limp, legs curl (hold)
+            u = i / 40; f = smooth(0.15, 0.65, u); j = math.sin(math.pi * smooth(0.0, 0.2, u))
+            ww = float(np.percentile(np.abs(S[:, 0]), 98)); Rr = rot('Y', -math.radians(85) * f); pv = Vector((-ww, 0, 0))
+            R, T, Sc = pose(flap=(0.5 * HF * j, 0, 0), head=-0.5 * f, head_r=0.4 * f, legs=0.7 * f, pitch=0.2 * f, tail=-0.2 * f)
+            Rw = {n: Rr @ r for n, r in R.items()}; Tw = {n: pv + Rr @ (Vector(t) - pv) for n, t in T.items()}
+            return Rw, Tw, Sc
+        clips['death'] = (40, death)
+    info = {'frames': {}, 'fly': FLY}
+    for nm in ('idle', 'walk', 'atk', 'skill', 'hit', 'death'):
+        n_, f_ = clips[nm]; bake(arm, nm, n_, f_); info['frames'][nm] = n_
     return arm, info
 
 
@@ -1275,7 +2361,20 @@ def export(path, arm, ob):
                               export_frame_range=False, export_morph=False, export_apply=False)
 
 
-def register(name, out, kind, style, mounts=None, frames=None):
+def drop_poles(ob, H):
+    """delete separate long thin pieces (a stray pole/stick modelled jutting out of the body): an island at least 0.35 x the
+    model height long and under 0.06 x as thick"""
+    import bmesh
+    V = verts(ob); hh = np.ptp(V[:, 2]); lab = mesh_islands(ob); kill = np.zeros(len(V), bool)
+    for i in np.unique(lab):
+        k = lab == i; e = np.sort(np.ptp(V[k], 0))
+        if e[2] > 0.35 * hh and e[1] < 0.06 * hh: kill |= k; log('dropped a pole: %d vertices, %.2f x height long' % (k.sum(), e[2] / hh))
+    if kill.any():
+        bm = bmesh.new(); bm.from_mesh(ob.data); bm.verts.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[bm.verts[j] for j in np.nonzero(kill)[0]], context='VERTS'); bm.to_mesh(ob.data); bm.free(); ob.data.update()
+
+
+def register(name, out, kind, style, mounts=None, frames=None, fly=None):
     reg = json.load(open(REG)) if os.path.exists(REG) else {}
     reg.setdefault('_readme', 'auto-rigged models for hero2.html (added by tools/autorig/render.js). Written by autorig.py --name.')
     e = {'model': '/repo/' + os.path.relpath(os.path.abspath(out), REPO).replace(os.sep, '/'), 'kind': kind}
@@ -1287,6 +2386,7 @@ def register(name, out, kind, style, mounts=None, frames=None):
         e['clips'] = {k: k for k in ('idle', 'walk', 'atk', 'skill', 'hit', 'death')}
         if kind == 'humanoid': e['hits'] = {'atk': 5, 'skill': [5, 7]} if style == 'caster' else {'atk': 4, 'skill': [4, 6]}   # frame of 12 where the blow lands
     if frames and style == 'npc': e['frames'] = frames   # baked clip lengths (30 fps): npcsheets.py derives the frame timing from them
+    if fly: e['fly'] = fly   # flying monster: hover height (m)
     if mounts: e['mounts'] = mounts   # weapon items mounted on bones by the renderer (weapons.js), e.g. sword on hand_r, shield on lowerarm_l
     reg[name] = e; json.dump(reg, open(REG, 'w'), indent=1, ensure_ascii=False); log('registered "%s" in %s' % (name, os.path.relpath(REG, REPO)))
 
@@ -1294,29 +2394,45 @@ def register(name, out, kind, style, mounts=None, frames=None):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('inp'); ap.add_argument('out')
-    ap.add_argument('--kind', default='auto', choices=['auto', 'humanoid', 'quad', 'blob'])
+    ap.add_argument('--kind', default='auto', choices=['auto', 'humanoid', 'quad', 'blob', 'crab', 'snake', 'bird', 'spider'])
     ap.add_argument('--height', type=float, help='target height in m (humanoid 1.8, quad 1.0, blob 0.9)')
     ap.add_argument('--name', help='id to register in tools/autorig/models.json (for render.js / sheets.sh)')
     ap.add_argument('--flip', action='store_true', help='turn the model 180 deg (after the automatic facing test)')
     ap.add_argument('--npc', help='--style npc preset: guard (sentry, spear upright: --hold spear_crimson), instructor (sword planted: --hold sword_basic), merchant (rubs hands, waddles, welcoming talk), elder (stooped, slow: --hold staff_walk), hunter (--hold bow, left hand), smith (--hold hammer_forge on the shoulder), tele (--hold glow_cyan between the hands), peddler (big pack: bouncy walk, open-arm talk), keeper (plain, welcoming talk), carto (points out a direction in talk), jeweler (holds up a gem in talk), leather (presents his work in talk), tailor (measuring gesture in talk), priest (palm-up blessing in talk), chief (upright, sweeping welcome in talk), seria or arcane (regal, gliding walk, arcane palm circle in talk), plain')
     ap.add_argument('--hold', help='--style npc: a prop (props.json) or item (weapons.json) id held in the right fist: spear upright butt down, sword planted point down')
-    ap.add_argument('--style', default='melee', choices=['melee', 'caster', 'bow', 'staff', 'npc'],
+    ap.add_argument('--style', default='melee', choices=['melee', 'caster', 'bow', 'staff', 'npc', 'puppet', 'brute', 'brawler', 'sneak'],
                     help='humanoid attacks: melee (sword swing + spin slash, embedded), caster (spell cast, embedded), bow/staff (hero2 shared archer/mage clips + weapon), npc (town NPC: idle, walk, talk only; --npc preset)')
+    ap.add_argument('--item', help='with --props sword: draw this props.json / weapons.json item in the sword mount instead of the knight sword (monster weapons: dagger_crimson, axe_rusted)')
     ap.add_argument('--props', default='', help='humanoid extras, comma list: sword (right fist), shield (left forearm)')
     ap.add_argument('--weights', default='heat', choices=['heat', 'envelope'])
     ap.add_argument('--sleeve-low', type=float, default=0.18, help='humanoid: wide hanging sleeves reach down to this height above the crotch (x height); lower it (e.g. 0.06) when the bottom of very wide sleeves stays put as flat fins')
     ap.add_argument('--sway', default='auto', help='humanoid secondary motion chains: auto (= skirt,hair,sleeve where found), none, or a comma list of skirt,hair,sleeve')
+    ap.add_argument('--motion', default='normal', choices=['normal', 'light', 'fierce', 'small', 'heavy', 'graze', 'rear', 'bison', 'turtle', 'snake', 'leech', 'gull', 'eagle', 'undead', 'crow', 'toad', 'lizard', 'spider', 'twitchy', 'pounce', 'heavy'], help='spider kind: spider (default), twitchy (faster walk, nervous twitches: spiderlings) pounce (hunter: leaps onto the prey) or heavy (queen guard: slow walk, front legs raised then a double stab down). quad lizard: spine wiggle walk, tail counter-sway, head-bob idle. quad toad: breathing pulse, lunge snap (use with --gait hop). bird kind: gull (default flyer), eagle (slower, stronger wingbeats, talon strike), undead (jerky wingbeats, skull tilts), crow (ground bird). quad turtle: rigid shell, neck snap bite, head retracts when hit. snake kind: snake (lateral undulation, strike with the jaw) or leech (inchworm hump wave, round mouth pulses, lunge latch). quad motion style: rear (goat: alert, hoof stamp, rears up and slams a horn butt), bison (head low, heavy, hoof paw, head-down charge), light (young: smaller bobs, head/tail higher), fierce (head low, deeper crouch, harder lunge), small (rodent/hare/otter: sniff bursts, head twitches), heavy (ram: head bob, chewing, horn butt), graze (sheep: head down to the grass, small headbutt)')
+    ap.add_argument('--gait', default='trot', choices=['trot', 'bound', 'hop'], help='quad walk: trot (diagonal pairs), bound (otter: pairs together, spine flexing), hop (hare)')
+    ap.add_argument('--bones', type=int, default=20, help='snake: spine bones from the tail tip to the head')
+    ap.add_argument('--head-frac', type=float, default=0.12, help='snake: the front part of the body (by length) that rides rigidly on the Head bone')
+    ap.add_argument('--no-jaw', action='store_true', help='snake: no jaw bone even if an open mouth is found')
+    ap.add_argument('--fly', type=float, default=0.0, help='bird: hover height in m (flying monster; recorded as "fly" in models.json / mobs.json); 0 = ground bird')
+    ap.add_argument('--wing-open', type=float, default=0.6, help='bird with folded wings: how far (rad) the wing opens in the attack flap / hit (keep it below the tearing limit)')
+    ap.add_argument('--cap', action='store_true', help='humanoid: everything above the head joint (hat, mushroom cap) rides rigidly on the Head bone; with --style caster also a cap sway idle and a stiff waddle walk')
+    ap.add_argument('--drop-poles', action='store_true', help='delete separate long thin pieces (a stray pole jutting out of the body)')
+    ap.add_argument('--no-turn', action='store_true', help='quad: keep the facing even if the model is wider than long (a squat toad)')
+    ap.add_argument('--ears', action='store_true', help='quad: spring chains on tall ears (hare)')
+    ap.add_argument('--rigid-head', type=float, default=0, help='quad: everything within this distance (x height) of the head pivot rides rigidly on the head (curled horns), e.g. 0.22')
+    ap.add_argument('--tail-straighten', action='store_true', help='quad, experimental: trace a tail curled off to one side and unroll it straight back (check the result: it can grab the wrong surface)')
+    ap.add_argument('--no-straighten', action='store_true', help='quad: skip the standard straightening (a head/neck modelled turned to one side is yawed back onto the centre line and applied as the rest pose)')
     ap.add_argument('--tex', type=int, default=1024, help='shrink textures larger than this (0 = keep)')
     a = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:])
     reset(); ob = load_mesh(a.inp); kind = a.kind
     if kind == 'auto':
         kind, why = guess_kind(surface_points(ob, 60000)); log('kind auto ->', kind, '(' + why + ')')
-    H = a.height or {'humanoid': 1.8, 'quad': 1.0, 'blob': 0.9}[kind]
-    normalise(ob, kind, H, a.flip); log('normalised: %s, height %.2f m, feet at y=0, centred' % (kind, H))
-    arm, info = {'humanoid': rig_humanoid, 'quad': rig_quad, 'blob': rig_blob}[kind](ob, H, a)
+    H = a.height or {'humanoid': 1.8, 'quad': 1.0, 'blob': 0.9, 'crab': 0.45, 'snake': 0.5, 'bird': 0.7, 'spider': 0.45}[kind]
+    if a.drop_poles: drop_poles(ob, H)
+    normalise(ob, kind, H, a.flip, not a.no_turn); log('normalised: %s, height %.2f m, feet at y=0, centred' % (kind, H))
+    arm, info = {'humanoid': rig_humanoid, 'quad': rig_quad, 'blob': rig_blob, 'crab': rig_crab, 'snake': rig_snake, 'bird': rig_bird, 'spider': rig_spider}[kind](ob, H, a)
     if a.tex: shrink_textures(a.tex)
     export(a.out, arm, ob); log('wrote %s (%d bones)' % (a.out, len(arm.data.bones)))
-    if a.name: register(a.name, a.out, kind, a.style, info.get('mounts') if isinstance(info, dict) else None, info.get('frames') if isinstance(info, dict) else None)
+    if a.name: register(a.name, a.out, kind, a.style, info.get('mounts') if isinstance(info, dict) else None, info.get('frames') if isinstance(info, dict) else None, info.get('fly') if isinstance(info, dict) else None)
     log('done in %.1fs' % (time.time() - T0))
 
 
