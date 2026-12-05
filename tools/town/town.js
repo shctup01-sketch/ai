@@ -8,8 +8,10 @@
     { p: [[12, 0], [30, 0], [50, 0.4], [60, 2.5], [76, 1.5]], w: 6.0, main: 1 }, { p: [[-12, 0], [-30, 0], [-50, -0.4], [-60, -2.4], [-76, -1.0]], w: 6.0, main: 1 },
     { p: [[-46, -24], [-26, -24], [0, -24], [26, -24], [46, -24]], w: 3.6 }, { p: [[-46, 24], [-26, 24], [0, 24], [26, 24], [46, 24]], w: 3.6 },
     { p: [[-26, -40], [-26, -24], [-26, 0], [-26, 24], [-26, 40]], w: 3.6 }, { p: [[26, -40], [26, -24], [26, 0], [26, 24], [26, 40]], w: 3.6 },
+    { p: [[-0.5, 70], [2.5, 82], [-1.5, 95], [3.0, 108], [0.5, 122]], w: 3.4 }, { p: [[-2.0, 58.5], [-7.5, 58.5]], w: 2.6 }, { p: [[-0.9, 62], [6, 62]], w: 2.6 },
+        { p: [[0.6, 89], [-5, 92.5], [-12, 96.5], [-19, 99.5], [-25, 101]], w: 1.5, foot: 1 }, { p: [[1.2, 101], [8, 103.5], [15, 102.8], [22, 100.5]], w: 1.5, foot: 1 },
   ];
-  const PLAZAS = [{ x: 0, z: 0, rx: 14.5, rz: 14.5, cob: 1 }, { x: 28, z: 13, rx: 10, rz: 7.5, cob: 1 }, { x: -15, z: -4.5, rx: 8, rz: 3.2, cob: 1 }, { x: 37, z: -3.5, rx: 6, rz: 3 }, { x: -38, z: 34, rx: 11, rz: 8, field: 1 }];
+  const PLAZAS = [{ x: 0, z: 0, rx: 14.5, rz: 14.5, cob: 1 }, { x: 28, z: 13, rx: 10, rz: 7.5, cob: 1 }, { x: -15, z: -4.5, rx: 8, rz: 3.2, cob: 1 }, { x: 37, z: -3.5, rx: 6, rz: 3 }, { x: -38, z: 34, rx: 11, rz: 8, field: 1 }, { x: -18, z: 58.5, rx: 11.5, rz: 7.8 }, { x: 14, z: 62, rx: 8.5, rz: 6.5 }];
   const FIELDS = [{ x: -38, z: 34, w: 17, d: 11 }];
   const segDist = (px, pz, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(px - ax - dx * t, pz - az - dz * t); };
   const roadGap = (x, z) => { let g = 1e9; for (const r of ROADS) for (let i = 0; i + 1 < r.p.length; i++) g = Math.min(g, segDist(x, z, r.p[i][0], r.p[i][1], r.p[i + 1][0], r.p[i + 1][1]) - r.w / 2); return g; };
@@ -135,13 +137,58 @@
   // second row of houses behind the first where there is still room (back lots facing the walls get gardens instead)
   for (let k = 0; k < qn('fill', 1400); k++) { const x = rr(-46, 46), z = rr(-40, 40), w = rr(4.8, 8.5), d = rr(4.6, 6.5), f = ['S', 'N', 'E', 'W'][(rnd() * 4) | 0], [ex, ez] = ext(w, d, FACE[f]); if (rectFree(x, z, ex, ez, 1.7) && roadGap(x, z) < 14) mkHouse(x, z, f, w, d, STY[(rnd() * STY.length) | 0]); }
 
+
+  // ---------- outside the south gate: training yard (west of the road), hunters' camp (east), and the meadow hunting ground beyond ----------
+  function weaponRack(x, z, ry) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; G.add(g); for (const a of [-1, 1]) box(g, T.beam, 0.12, 1.5, 0.12, a * 0.9, 0.75, 0); box(g, T.beamLt, 2.0, 0.1, 0.12, 0, 1.35, 0); box(g, T.beamLt, 2.0, 0.1, 0.3, 0, 0.12, 0.12);
+    for (let i = 0; i < 5; i++) { const u = -0.7 + i * 0.35, sp = i % 2; box(g, sp ? T.beam : T.iron, sp ? 0.05 : 0.07, sp ? 1.9 : 1.25, sp ? 0.05 : 0.02, u, sp ? 0.95 : 0.7, 0.14, { rx: -0.18 }); if (!sp) box(g, T.iron, 0.22, 0.04, 0.05, u, 1.28, 0.08, { rx: -0.18 }); if (sp) box(g, T.iron, 0.07, 0.25, 0.03, u, 1.98, -0.03, { rx: -0.18 }); }
+    AO.push([x, z, 1.2, 0.5, 0.4]); }
+  function archeryTarget(x, z, ry) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; G.add(g); box(g, T.beam, 0.08, 1.6, 0.08, -0.5, 0.75, -0.25, { rz: 0.25 }); box(g, T.beam, 0.08, 1.6, 0.08, 0.5, 0.75, -0.25, { rz: -0.25 }); box(g, T.beam, 0.08, 1.5, 0.08, 0, 0.7, -0.75, { rx: 0.45 });
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.22, 20), T.hay); d.rotation.x = Math.PI / 2 - 0.12; d.position.set(0, 1.25, 0); d.castShadow = d.receiveShadow = true; g.add(d);
+    for (const [r, col] of [[0.5, 0x8a2a1e], [0.36, 0xb8ac8c], [0.22, 0x8a2a1e], [0.09, 0xd8c878]]) { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 20), new THREE.MeshStandardMaterial({ color: col, roughness: 0.95 })); m.position.set(0, 1.25 + 0.012 * (0.6 - r) * 10, 0.115); m.rotation.x = -0.12; g.add(m); }
+    for (let i = 0; i < 3; i++) box(g, T.beamLt, 0.02, 0.02, 0.55, rr(-0.3, 0.3), 1.25 + rr(-0.3, 0.3), 0.3, { rx: rr(-0.2, 0.2), ry: rr(-0.2, 0.2) }); AO.push([x, z, 0.8, 0.6, 0.4]); }
+  function bannerPole(x, z, cl, h) { const g = new THREE.Group(); g.position.set(x, 0, z); G.add(g); h = h || 4.2; box(g, T.beam, 0.14, h, 0.14, 0, h / 2, 0); box(g, T.beam, 1.1, 0.08, 0.08, 0.5, h - 0.15, 0); box(g, cl, 0.9, 1.6, 0.03, 0.55, h - 1.0, 0.02); box(g, T.iron, 0.18, 0.18, 0.18, 0, h + 0.05, 0); AO.push([x, z, 0.4, 0.4, 0.4]); }
+  function tent(x, z, ry, cl, w, d) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; G.add(g); w = w || 3.2; d = d || 3.8; const hh = 2.2, a = Math.atan2(hh, w / 2), L = Math.hypot(hh, w / 2);
+    for (const sg of [-1, 1]) { const m = box(g, cl, L, 0.04, d, sg * w / 4, hh / 2, 0, { rz: sg * -a }); } box(g, T.beam, 0.1, 0.1, d + 0.4, 0, hh + 0.02, 0); for (const b of [-1, 1]) box(g, T.beam, 0.09, hh + 0.1, 0.09, 0, (hh + 0.1) / 2, b * (d / 2 + 0.1));
+    box(g, T.clothC, w * 0.42, hh * 0.8, 0.03, -w * 0.18, hh * 0.38, d / 2 - 0.02, { rz: -0.35 }); for (const sg of [-1, 1]) box(g, T.beamLt, 0.04, 0.04, 1.0, sg * (w / 2 + 0.5), 0.15, d / 2 + 0.2, { rz: sg * 0.9 });
+    addFP(x, z, ...ext(w + 0.4, d + 0.4, ry).map(v => v * 2)); AO.push([x, z, w / 2 + 0.4, d / 2 + 0.4, 0.45]); }
+  function campfire(x, z) { const g = new THREE.Group(); g.position.set(x, 0, z); G.add(g); for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; const st = new THREE.Mesh(new THREE.DodecahedronGeometry(rr(0.13, 0.18), 0), T.stoneDark); st.position.set(Math.cos(a) * 0.62, 0.08, Math.sin(a) * 0.62); st.rotation.set(rnd() * 3, rnd() * 3, 0); st.castShadow = st.receiveShadow = true; g.add(st); }
+    for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.9, 7), T.beam); m.rotation.set(Math.PI / 2 - 0.5, i * Math.PI / 2 + 0.3, 0); m.position.set(Math.cos(i * Math.PI / 2 + 0.3) * 0.15, 0.25, Math.sin(i * Math.PI / 2 + 0.3) * 0.15); m.castShadow = true; g.add(m); }
+    const c2 = new THREE.Mesh(new THREE.CircleGeometry(0.42, 12), T.coal); c2.rotation.x = -Math.PI / 2; c2.position.y = 0.03; g.add(c2); const pl = new THREE.PointLight(0xff8a3a, 1.4, 7, 2); pl.position.y = 0.8; g.add(pl);
+    for (const [a, r] of [[0.4, 1.9], [2.4, 1.8], [4.3, 2.0]]) { const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 1.6, 9), T.beamLt); lg.rotation.set(0, -a, Math.PI / 2); lg.position.set(Math.cos(a) * r, 0.18, Math.sin(a) * r); lg.rotation.order = 'YXZ'; lg.rotation.y = -a + Math.PI / 2; lg.castShadow = lg.receiveShadow = true; g.add(lg); }
+    AO.push([x, z, 1.4, 1.4, 0.35]); }
+  function ruinWall(x0, z0, x1, z1, hmax) { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / 0.9), ry = -Math.atan2(z1 - z0, x1 - x0); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, h = Math.max(0.35, hmax * (0.35 + 0.65 * Math.abs(Math.sin(t * 5.3 + x0))) * rr(0.6, 1)); box(G, rnd() < 0.5 ? T.stone : T.stone2, L / n + 0.04, h, 0.7, x0 + (x1 - x0) * t, h / 2, z0 + (z1 - z0) * t, { ry: ry + rr(-0.03, 0.03) }); if (rnd() < 0.3) stone(x0 + (x1 - x0) * t + rr(-1.2, 1.2), z0 + (z1 - z0) * t + rr(-1.2, 1.2), rr(0.2, 0.4)); }
+    addFP((x0 + x1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0) + 0.8, Math.abs(z1 - z0) + 0.8); AO.push([(x0 + x1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0) / 2 + 0.6, Math.abs(z1 - z0) / 2 + 0.6, 0.4]); }
+  function rock(x, z, h, ry, k) { nature(['Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3'][k == null ? (rnd() * 3) | 0 : k], x, z, h, ry == null ? rnd() * 6 : ry); addFP(x, z, h * 1.3, h * 1.3); AO.push([x, z, h * 0.8, h * 0.7, 0.4]); }
+  function fallenLog(x, z, ry, L) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.33, L, 10), T.beam); mUV(m.geometry); m.rotation.order = 'YXZ'; m.rotation.set(Math.PI / 2, ry, 0); m.position.set(x, 0.2, z); m.castShadow = m.receiveShadow = true; G.add(m);
+    // contact shade and grass along the log's own axis, so it sits in the ground
+    const ax = Math.sin(ry), az = Math.cos(ry), px = az, pz = -ax; for (let t = -L / 2; t <= L / 2 + 0.01; t += 0.35) { AO.push([x + ax * t, z + az * t, 0.5, 0.42, 0.5]); for (const sg of [-1, 1]) if (rnd() < 0.55) tuft(x + ax * t + px * sg * rr(0.26, 0.42), z + az * t + pz * sg * rr(0.26, 0.42), rr(0.12, 0.28)); } }
+  { // training yard: fenced, gap on the road side; racks, archery butts, hay, a banner, benches, the instructor's shelter
+    const X0 = -29, X1 = -7, Z0 = 51.5, Z1 = 65.5;
+    fence([[X1, 56.2], [X1, Z0], [X0, Z0], [X0, Z1], [X1, Z1], [X1, 60.8]], 1.05);
+    weaponRack(-22, 52.6, 0); weaponRack(-14.5, 52.6, 0);
+    for (const zz of [55.5, 59, 62.5]) archeryTarget(-27.6, zz, Math.PI / 2);
+    openShed(-11.2, 53.3, 'S', 4.6, 2.6, 2.4, { roof: 'roofA', backWall: 'plankV' }); box(G, T.plankB, 2.6, 0.08, 0.6, -11.2, 0.8, 53.0); box(G, T.plankB, 0.1, 0.8, 0.1, -12.3, 0.4, 53.0); box(G, T.plankB, 0.1, 0.8, 0.1, -10.1, 0.4, 53.0);
+    for (const [hx, hz, hs] of [[-27.5, 64.2, 0.7], [-25.8, 64.6, 0.55], [-8.6, 64.4, 0.6]]) haystack(hx, hz, hs);
+    for (const [bx, bz] of [[-20, 64.6], [-16.5, 64.6]]) { box(G, T.plankB, 2.2, 0.08, 0.45, bx, 0.48, bz); for (const a of [-1, 1]) box(G, T.beam, 0.1, 0.46, 0.4, bx + a * 0.95, 0.23, bz); }
+    barrel(-8.2, 52.4, 0.9, 0); barrel(-8.9, 52.3, 0.85, 1); crate(-24.8, 52.5, 0.6, 0.3); bannerPole(-6.4, 55.6, T.clothA, 4.4); bannerPole(-6.4, 61.4, T.clothA, 4.4); LOG.push({ t: 'training', x: -18, z: 58.5 }); }
+  { // hunters' camp: two tents round a fire, supplies, a notice board for the hunting ground
+    tent(10.2, 58.6, 0.5, T.clothC, 3.0, 3.6); tent(18.2, 59.4, -0.6, T.clothB, 3.2, 3.8); campfire(14, 63.2);
+    for (const [cx, cz] of [[19.5, 65.5], [20.3, 65.0]]) barrel(cx, cz, 0.9, rnd()); crate(8.6, 64.8, 0.65, 0.4); crate(9.3, 65.3, 0.5, 0.1, 0.65); woodpile(20.6, 62.2, 1.4);
+    noticeBoard(6.2, 66.6, 0.3); bannerPole(5.4, 57.6, T.clothB, 3.8); lampPostAt(4.2, 66.0); LOG.push({ t: 'camp', x: 14, z: 62 }); }
+  { // the meadow: rock outcrops, an old ruin, fallen logs; the wolf den at the far east end
+    ruinWall(-38, 96, -26, 96, 2.0); ruinWall(-38, 96, -38, 106, 1.6); ruinWall(-31, 106, -38, 106, 1.2); rock(-32, 101, 1.4);
+    for (const [rx, rz, rh] of [[34, 110, 3.2], [38, 108, 2.6], [36.5, 113.5, 2.4], [31, 113, 1.8], [40.5, 112, 1.6]]) rock(rx, rz, rh); for (let i = 0; i < 10; i++) stone(rr(29, 42), rr(104, 117), rr(0.15, 0.4));
+    for (const [rx, rz, rh] of [[-18, 80, 1.3], [22, 84, 1.1], [-42, 84, 1.6], [12, 98, 1.0], [-12, 112, 1.5], [44, 88, 1.2], [-48, 116, 1.8]]) rock(rx, rz, rh);
+    fallenLog(-22, 90, 0.6, 4.2); fallenLog(18, 104, -0.9, 3.6); fallenLog(40, 76, 0.2, 3.8); fallenLog(-6, 118, 1.2, 4.4); campfire(-28.5, 101.5); }
+
   // ---------- greenery ----------
   const treeOK = (x, z, r) => roadGap(x, z) > r && rectFree(x, z, 0.6, 0.6, r * 0.8) !== false;
   const inWall = (x, z) => Math.abs(x) < WALL.x + 1.5 && Math.abs(z) < WALL.z + 1.5;
   const treeFree = (x, z, r) => { if (roadGap(x, z) < r + 0.5) return false; for (const [fx, fz, fw, fd, fry] of FP) { const [ex, ez] = ext(fw, fd, fry); if (Math.abs(x - fx) < ex + r && Math.abs(z - fz) < ez + r) return false; } for (const p of PLAZAS) if (((x - p.x) / (p.rx + r)) ** 2 + ((z - p.z) / (p.rz + r)) ** 2 < 1) return false; return true; };
-  let trees = 0; for (let k = 0; k < 9000 && trees < qn('trees', 260); k++) { const x = rr(GX0 + 2, GX1 - 2), z = rr(GZ0 + 2, GZ1 - 2), inside = inWall(x, z), wild = fbm(x * 0.05 + 3, z * 0.05, 3); if (inside ? rnd() > 0.05 : rnd() > (wild - 0.3) * 1.6) continue; if (Math.abs(Math.abs(x) - WALL.x) < 4 && Math.abs(z) < WALL.z + 4) continue; if (Math.abs(Math.abs(z) - WALL.z) < 4 && Math.abs(x) < WALL.x + 4) continue;
+  let trees = 0; for (let k = 0; k < 9000 && trees < qn('trees', 260); k++) { const x = rr(GX0 + 2, GX1 - 2), z = rr(GZ0 + 2, GZ1 - 2), inside = inWall(x, z), wild = fbm(x * 0.05 + 3, z * 0.05, 3); if (inside ? rnd() > 0.05 : rnd() > (wild - 0.3) * 1.6) continue; if (Math.abs(Math.abs(x) - WALL.x) < 4 && Math.abs(z) < WALL.z + 4) continue; if (Math.abs(Math.abs(z) - WALL.z) < 4 && Math.abs(x) < WALL.x + 4) continue; if (z > WALL.z + 4 && Math.abs(x) < 46 && z < GZ1 - 6 && rnd() < 0.72) continue; if (z > WALL.z + 4 && z < 70 && Math.abs(x) < 34) continue;
     const kind = rnd(), h = rr(4.5, 8); if (!treeFree(x, z, 2)) continue; nature(kind < 0.45 ? 'CommonTree_3' : kind < 0.8 ? 'Pine_2' : kind < 0.95 ? 'Pine_1' : 'DeadTree_1', x, z, h, rnd() * 6).scale.multiplyScalar(1); AO.push([x, z, 1.6, 1.2, 0.35]); trees++; }
   for (let k = 0; k < 3000; k++) { const x = rr(GX0 + 2, GX1 - 2), z = rr(GZ0 + 2, GZ1 - 2); if (!treeFree(x, z, 0.8) || rnd() > 0.35) continue; nature(rnd() < 0.3 ? 'Bush_Common_Flowers' : rnd() < 0.5 ? 'Bush_Common' : rnd() < 0.5 ? 'Fern_1' : 'Plant_1', x, z, rr(0.4, 1.0), rnd() * 6); if (rnd() < 0.15) stone(x + rr(-1, 1), z + rr(-1, 1), rr(0.15, 0.4)); }
+  /*VIGN*/
   console.warn('TOWN', JSON.stringify({ houses: LOG.filter(l => l.t === 'house').length, all: LOG.length, trees, fp: FP.length }));
   { const xb = qn('xray', -1), xa = qn('xall', 0), xo = qn('xop', 0.3); if (xb >= 0 || xa) for (const B of BLD) if (xa || B.bid === xb) B.gS.traverse(m => { if (!m.isMesh || (qn('xwall', 0) && m.userData.layer === 'shell')) return; m.material = m.material.clone(); m.material.colorWrite = false; m.material.depthWrite = false; }); const op = qn('dopen', 0); if (op) { for (const B of BLD) B.gD.children.forEach(h => h.rotation.y += 1.35); }
     if (xb >= 0) for (const B of BLD) if (B.bid === xb) B.gI.traverse(m => { if (m.isMesh) m.receiveShadow = false; }); }

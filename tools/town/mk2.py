@@ -1,5 +1,12 @@
-import re
-L=open('vill.html').read().split('\n')
+# builds vill2.html (next to this script) from vill.html + house2.js + town.js (+ npcs.js / npcs.json, the NPC set pieces)
+# Full town rebuild (about 25 min with swiftshader), from any scratch folder:
+#   python3 tools/town/mk2.py
+#   node tools/town/exprun.js expout "$(cat tools/town/query.txt)"      # renders tiles, sprites, normals, meta.json, grid.png into ./expout
+#   python3 tools/town/pack.py expout                                   # -> rpg/town/ (tiles, atlases, town.json incl. spawn.npc, grid.png, minimap)
+#   node server/tools/grid2bin.js rpg/town/grid.png rpg/town/grid.bin   # server collision grid
+import re, os
+HERE = os.path.dirname(os.path.abspath(__file__)); P = lambda f: os.path.join(HERE, f)
+L=open(P('vill.html')).read().split('\n')
 def find(prefix,start=0):
     for i in range(start,len(L)):
         if L[i].startswith(prefix): return i
@@ -9,9 +16,11 @@ w0=find('  well(1.6, 2.7); lampPost'); n0=find('  // ---------- nature (kit mode
 nd=find('  const nature = (name'); r0=find('  // ---------- weathering')
 pr0=find('  const VMAT ='); pr1=find(" if (qn('nat', 0)) { const ms = (x, z) =>")
 proc=L[pr0:pr1]
-out=L[:hs]+open('house2.js').read().split('\n')+L[s0:w0]+L[n0:nd+1]+proc+['/*TOWN*/']+L[r0:pr0]+L[pr1:]
+out=L[:hs]+open(P('house2.js')).read().split('\n')+L[s0:w0]+L[n0:nd+1]+proc+['/*TOWN*/']+L[r0:pr0]+L[pr1:]
 s='\n'.join(out)
-s=s.replace('/*TOWN*/',open('town.js').read())
+s=s.replace('/*TOWN*/',open(P('town.js')).read())
+import json
+s=s.replace('/*VIGN*/','const NPCS = '+json.dumps(json.load(open(P('npcs.json'))))+';\n'+open(P('npcs.js')).read())
 def R(a,b,cnt=1):
     global s
     assert a in s, a[:70]; s=s.replace(a,b,cnt)
@@ -61,5 +70,44 @@ R("""  R.render(scene, cam);
   window.OUT = R.domElement.toDataURL('image/png');""", """  window.EXPCTX = { THREE, scene, R, G, BLD, gm, WS, YAW, PITCH, sun }; if (qn('exp_only', 0)) { window.OUT = 'data:,'; window.DONE = true; return; }
   R.render(scene, cam);
   window.OUT = R.domElement.toDataURL('image/png');""")
-open('vill2.html','w').write(s)
+R("sun.position.set(-14, 22, 12);","sun.position.set(-14 * 8 + qn('shcx', 0), 22 * 8, 12 * 8 + qn('shcz', 0)); sun.target.position.set(qn('shcx', 0), 0, qn('shcz', 0));")   # same light direction, shadow box centred on the region
+R("gm.rotation.x = -Math.PI / 2; gm.receiveShadow = true; scene.add(gm);","gm.rotation.x = -Math.PI / 2; gm.position.set((GX0 + GX1) / 2, 0, (GZ0 + GZ1) / 2); gm.receiveShadow = true; scene.add(gm);")   # region need not be centred on the town
+
+# ---- natural trails (trail=1): meandering centrelines, breathing width, frayed edges, trampled halo, cart ruts, worn shortcuts ----
+R("  const RW = qn('rw', 1); for (const r of ROADS) line(r.p, r.w * 0.75 * RW);", """  const RW = qn('rw', 1), NATR = qn('trail', 0);
+  const HCv = cv(mw, mh), hc = HCv.getContext('2d'); hc.fillStyle = '#000'; hc.fillRect(0, 0, mw, mh); hc.filter = `blur(${TP * 0.9 / M4}px)`; hc.scale(1 / M4, 1 / M4); hc.fillStyle = hc.strokeStyle = '#fff'; hc.lineCap = hc.lineJoin = 'round';
+  let TRL = [];
+  if (NATR) {
+    const spl = P => { const o = []; for (let i = 0; i + 1 < P.length; i++) { const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)], n = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 0.25)); for (let k = 0; k < n; k++) { const t = k / n, t2 = t * t, t3 = t2 * t; o.push([0, 1].map(j => 0.5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3))); } } o.push(P[P.length - 1].slice()); return o; };
+    TRL = ROADS.map((r, ri) => { const P = spl(r.p), S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const Lt = S[S.length - 1];
+      const pts = P.map(([x, z], i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L, ins = Math.abs(x) < WALL.x - 1 && Math.abs(z) < WALL.z - 1;
+        const amp = (ins ? 0.15 : r.foot ? 0.45 : 0.6) * Math.min(1, S[i] / 5, (Lt - S[i]) / 5), m = (fbm(S[i] * 0.07 + ri * 13.1, ri * 7.3, 3) - 0.5) * 2.4 * amp, wf = r.foot ? 0.7 + fbm(S[i] * 0.2 + ri * 5, 8.1, 3) * 0.7 : 0.8 + fbm(S[i] * 0.13 + ri * 5, 3.3, 3) * 0.5;
+        return [x + nx * m, z + nz * m, wf, nx, nz, S[i], ins]; });
+      return { r, pts, L: Lt }; });
+    const TM = cv(mw, mh), tm = TM.getContext('2d'), TH2 = cv(mw, mh), th = TH2.getContext('2d'); for (const q of [tm, th]) { q.scale(1 / M4, 1 / M4); q.lineCap = q.lineJoin = 'round'; q.strokeStyle = q.fillStyle = '#fff'; } const mc0 = mc, hc0 = hc; { const mc = tm, hc = th;
+    for (const T of TRL) { const w0 = T.r.w * 0.75 * RW;
+      for (let i = 0; i + 1 < T.pts.length; i++) { const a = T.pts[i], b = T.pts[i + 1];
+        mc.globalAlpha = T.r.foot ? 0.62 + fbm(a[5] * 0.15, 4.4, 2) * 0.35 : 1; mc.lineWidth = w0 * a[2] * TP; mc.beginPath(); mc.moveTo(tx(a[0]), tz(a[1])); mc.lineTo(tx(b[0]), tz(b[1])); mc.stroke();
+        hc.lineWidth = (w0 * a[2] + (T.r.foot ? 1.5 : 2.8)) * TP; hc.beginPath(); hc.moveTo(tx(a[0]), tz(a[1])); hc.lineTo(tx(b[0]), tz(b[1])); hc.stroke(); }
+      mc.globalAlpha = 1; if (!T.r.foot) { const [x, z] = T.r.p[0]; mc.beginPath(); mc.arc(tx(x), tz(z), w0 * 0.8 * TP, 0, 7); mc.fill(); }
+      if (qn('ruts', 0) && !T.r.foot && T.r.w >= 3 && T.L > 12) { mc.strokeStyle = '#000'; for (let i = 0; i + 1 < T.pts.length; i++) { const a = T.pts[i], b = T.pts[i + 1]; if (a[6] || a[5] < 3 || a[5] > T.L - 3) continue; const v = fbm(a[5] * 0.3 + T.r.w * 3, 1.7, 3); if (v < 0.47) continue; mc.globalAlpha = Math.min(0.8, (v - 0.47) * 3); mc.lineWidth = (T.r.w > 5 ? 0.8 : 0.55) * TP; mc.beginPath(); mc.moveTo(tx(a[0]), tz(a[1])); mc.lineTo(tx(b[0]), tz(b[1])); mc.stroke(); } mc.strokeStyle = '#fff'; mc.globalAlpha = 1; } } }
+    for (const [dst, src] of [[mc0, TM], [hc0, TH2]]) { dst.save(); dst.setTransform(1, 0, 0, 1, 0, 0); dst.drawImage(src, 0, 0); dst.restore(); }
+  } else for (const r of ROADS) line(r.p, r.w * 0.75 * RW);
+  for (const p of PLAZAS) { hc.beginPath(); hc.ellipse(tx(p.x), tz(p.z), (p.rx + 1.8) * TP, (p.rz + 1.8) * TP, 0, 0, 7); hc.fill(); }""")
+R("for (const [ri, r] of ROADS.entries()) for (let sd = 1; sd <= 4; sd++)", "if (!NATR) for (const [ri, r] of ROADS.entries()) for (let sd = 1; sd <= 4; sd++)")
+R("const MD = mc.getImageData(0, 0, mw, mh).data, MSK", "const HD = hc.getImageData(0, 0, mw, mh).data, MD = mc.getImageData(0, 0, mw, mh).data, MSK")
+R("n = FN ? (fbm(X * 0.45, Z * 0.45, 3) - 0.5) * 1.1", "n = NATR ? (a < 20 || a > 248 ? 0 : (fbm(X * 0.5 + 17, Z * 0.5, 3) - 0.5) * 0.85 + (vn(X * 2.3, Z * 2.3) - 0.5) * 0.5 + (vn(X * 6.5 + 3, Z * 6.5) - 0.5) * 0.34 + (vn(X * 15 + 7, Z * 15) - 0.5) * 0.16) : FN ? (fbm(X * 0.45, Z * 0.45, 3) - 0.5) * 1.1")
+R("k = Math.max(0, Math.min(1, (a / 255 + n * 0.55 - 0.5) * (qn('nat', 0) ? 2.0 : FN ? 9 : 4)));", "k = Math.max(0, Math.min(1, NATR ? (a / 255 + n * 0.62 - 0.5) * 4.2 : (a / 255 + n * 0.55 - 0.5) * (qn('nat', 0) ? 2.0 : FN ? 9 : 4)));")
+# trampled halo: drier, paler, flattened grass beside the paths (painted under the dirt)
+R("c.drawImage(DC, 0, 0);", """if (NATR) { const tc = cv(mw, mh), t2 = tc.getContext('2d'), td = t2.createImageData(mw, mh); for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) { const o = (y * mw + x) * 4, h = HD[o] / 255; if (h < 0.02) continue; const X = wx(x * M4), Z = wz(y * M4), nz = fbm(X * 0.6 + 61, Z * 0.6, 3), t = h * (1 - MD[o] / 255 * 0.5) * Math.max(0, 0.35 + nz * 1.1); td.data[o] = 156; td.data[o + 1] = 138; td.data[o + 2] = 88; td.data[o + 3] = Math.min(255, t * 0.42 * 255); }
+      t2.putImageData(td, 0, 0); c.save(); c.imageSmoothingEnabled = true; c.drawImage(tc, 0, 0, mw * M4, mh * M4); c.restore(); }
+    c.drawImage(DC, 0, 0);""")
+R("if (m < 0.04 || rnd() > Math.pow(1 - m, 1.2)) continue; const L = rr(2, 6), lt = rnd() < 0.4,", "const hh = NATR ? HD[((y / M4 | 0) * mw + (x / M4 | 0)) * 4] / 255 : 0; if (m < 0.04 || rnd() > Math.pow(1 - m, 1.2)) continue; const L = rr(2, 6) * (1 - hh * 0.35), lt = rnd() < 0.4 + hh * 0.2,")
+# crown, cart ruts and damp patches following the meandering lines
+R("for (const r of ROADS) rl(r.p, 0, r.w * 0.3, 'rgba(200,195,180,.08)');", """if (NATR) { for (const T of TRL) rl(T.pts.map(p => [p[0], p[1]]), 0, T.r.w * 0.3, 'rgba(205,196,176,.10)');
+      d.filter = 'none'; for (const T of TRL) { if (T.r.foot || T.L < 12) continue; if (qn('ruts', 0)) for (let i = 0; i + 1 < T.pts.length; i++) { const a = T.pts[i], b = T.pts[i + 1]; if ((a[6] && T.r.w > 5) || a[5] < 4 || a[5] > T.L - 4) continue; for (const sg of [-1, 1]) { const o = (T.r.w > 5 ? 0.8 : 0.58) * sg, v = fbm(a[5] * 0.18 + sg * 9, 2.2, 2); for (const [wm, am] of [[1.8, 0.35], [1, 0.75]]) { d.strokeStyle = `rgba(46,36,24,${((0.1 + v * 0.28) * am).toFixed(3)})`; d.lineWidth = (0.2 + v * 0.12) * wm * TP; d.beginPath(); d.moveTo(tx(a[0] + a[3] * o), tz(a[1] + a[4] * o)); d.lineTo(tx(b[0] + a[3] * o), tz(b[1] + a[4] * o)); d.stroke(); } } }
+        for (let s0 = 2; s0 < T.L - 2; s0 += rr(2.5, 6)) { if (rnd() > 0.45) continue; const a = T.pts[Math.min(T.pts.length - 1, Math.round(s0 / T.L * (T.pts.length - 1)))], off = rr(-0.4, 0.4) * T.r.w * 0.5, X = tx(a[0] + a[3] * off), Y = tz(a[1] + a[4] * off), rx = rr(0.3, 1.0) * TP, g = d.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(38,30,20,.34)'); g.addColorStop(0.7, 'rgba(38,30,20,.14)'); g.addColorStop(1, 'rgba(38,30,20,0)'); d.save(); d.translate(X, Y); d.rotate(Math.atan2(a[4], a[3]) + Math.PI / 2); d.scale(rx * rr(1.2, 2.2), rx); d.fillStyle = g; d.beginPath(); d.arc(0, 0, 1, 0, 7); d.fill(); d.restore(); } }
+      d.filter = 'none'; } else for (const r of ROADS) rl(r.p, 0, r.w * 0.3, 'rgba(200,195,180,.08)');""")
+R("const X = wx(x), Z = wz(y); let near = 0; if (qn('nat', 0)) {", "const X = wx(x), Z = wz(y); if (qn('trail', 0) && (Math.abs(X) > WALL.x + 1.5 || Math.abs(Z) > WALL.z + 1.5)) continue; let near = 0; if (qn('nat', 0)) {")
+open(P('vill2.html'),'w').write(s)
 print('ok', len(s))

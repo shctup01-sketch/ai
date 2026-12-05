@@ -1,7 +1,7 @@
-# expout/ (raw 2x renders + normal passes + meta.json + grid.png) -> /home/user/ai/rpg/town/: ground tiles, sprite atlases, town.json, grid.png, minimap
+# python3 pack.py <expout dir>: raw 2x renders + normal passes + meta.json + grid.png -> <repo>/rpg/town/: ground tiles, sprite atlases, town.json, grid.png, minimap
 import json, os, sys, math, numpy as np
 from PIL import Image, ImageEnhance, ImageFilter
-SRC = 'expout/'; OUT = '/home/user/ai/rpg/town/'; os.makedirs(OUT, exist_ok=True)
+SRC = os.path.join(sys.argv[1] if len(sys.argv) > 1 else 'expout', ''); OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'rpg', 'town', ''); os.makedirs(OUT, exist_ok=True)
 M = json.load(open(SRC + 'meta.json')); TQ = M['TQ']; SW = M['SW']; TILE = M['TILE']
 SAT, CON, OL = 0.85, 1.08, 0.62
 B4 = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16 - 0.47
@@ -114,9 +114,14 @@ for b in M['blds']:
 # ---- spawn points (town metres -> engine) ----
 cY, sY, WS = math.cos(M['YAW']), math.sin(M['YAW']), M['WS']
 E = lambda x, z: [round((x * cY - z * sY) * WS, 2), round((x * sY + z * cY) * WS, 2)]
-spawn = dict(hero=E(-3, 7), guard=E(-6.5, 5.5), merchant=E(25.5, 9.5),
-             scare=[E(-41, 32), E(-36, 34.5), E(-32, 37)],
-             wolves=[E(54, -22), E(55, -6), E(54, 12), E(56, 27), E(22, 49), E(-8, 50), E(36, 50), E(-30, 49)])
+NPC = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'npcs.json')))  # NPC spots (town metres), shared with npcs.js
+spawn = dict(hero=E(-3, 7), guard=E(*NPC['guard']), merchant=E(*NPC['merchant']),
+             instructor=E(*NPC['instructor']), hunter=E(*NPC['hunter']), npc={k: E(*v) for k, v in NPC.items() if k not in ('guard', 'merchant', 'instructor', 'hunter')},
+             scare=[E(x, z) for z in (56.3, 60.7) for x in (-21, -17.5, -14, -10.5)],
+             young=[E(-20, 76), E(-8, 78.5), E(8, 75.5), E(20, 79), E(-14, 85), E(3, 86.5), E(15, 88), E(-25, 89), E(26, 85.5)],
+             grey=[E(-15, 94), E(6, 96), E(18, 94.5), E(-12, 104), E(10, 106), E(22, 100), E(-17, 111), E(4, 113)],
+             boss=E(25.5, 99.5),
+             wolves=[E(54, -22), E(55, -6), E(54, 12), E(56, 27), E(-22, 117), E(-6, 119.5), E(12, 118), E(26, 117)])
 # ---- grid -> 1 bit, minimap ----
 g = Image.open(SRC + 'grid.png').getchannel('A').point(lambda v: 255 if v > 100 else 0).convert('L'); g.save(OUT + 'grid.png', optimize=True)
 W, H = M['W'], M['H']; mk = 0.25; mm = Image.new('RGBA', (round(W * mk), round(H * mk)), (26, 36, 16, 255))
@@ -126,9 +131,13 @@ for k in sorted(spr, key=lambda k: spr[k]['y'] + spr[k]['img'].height / spr[k]['
     if k.endswith(('_int', '_doorO')): continue
     s = spr[k]; im = s['img'].resize((max(1, round(s['img'].width / s['sc'] * mk)), max(1, round(s['img'].height / s['sc'] * mk))), Image.BOX)
     mm.alpha_composite(im, (round(s['x'] * mk), round(s['y'] * mk))) if round(s['x'] * mk) >= 0 and round(s['y'] * mk) >= 0 else None
-mm.convert('RGB').save(OUT + 'minimap.webp', quality=85); mm.convert('RGB').save('town_minimap_prev.png')
+mm.convert('RGB').save(OUT + 'minimap.webp', quality=85); mm.convert('RGB').save(SRC + 'town_minimap_prev.png')
 out = dict(W=W, H=H, PPM=M['PPM'], PITCH=M['PITCH'], X0=M['X0'], TOP=M['TOP'], tiles=dict(T=TILE, list=tl), pages=len(pages), spr=SPR, units=units, blds=blds,
-           grid=dict(Xmin=M['Xmin'], Zmin=M['Zmin'], CELLM=M['CELLM'], GW=M['GW'], GH=M['GH']), spawn=spawn, mk=mk)
+           grid=dict(Xmin=M['Xmin'], Zmin=M['Zmin'], CELLM=M['CELLM'], GW=M['GW'], GH=M['GH']), spawn=spawn, mk=mk, yaw=M['YAW'], ws=M['WS'])
 json.dump(out, open(OUT + 'town.json', 'w'), separators=(',', ':'))
+# drop atlas pages and tiles left over from an earlier, larger pack
+keep = {f'a{i}.webp' for i in range(len(pages))} | {f't_{tx}_{ty}.webp' for tx, ty in tl}
+for f in os.listdir(OUT):
+    if (f.startswith('t_') or (f.startswith('a') and f[1:2].isdigit())) and f.endswith('.webp') and f not in keep: os.remove(OUT + f); print('removed stale', f)
 tot = sum(os.path.getsize(OUT + f) for f in os.listdir(OUT))
 print('pages', len(pages), 'units', len(units), 'blds', len(blds), 'MB', round(tot / 1e6, 1))
