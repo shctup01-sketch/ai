@@ -14,7 +14,8 @@ that goes over ~1.5 MB, e.g. the leafy treant); --cast / --ranged mark every id 
 drawn scaled up by mobs.json scale = 1.2 (cell x scale = 192 x rk; walk drift is already in player-scale px).
 --out assets/mobs: write the sheets and mobs.json there instead of rpg/mobs.
 mobs.json per id: name, dir, port, scale (1 = drawn like the player sheets; large monsters rk: draw scaled up), size {len, shoulder, height} in m,
-ka {idle|walk|atk|hit|death: {r, n, ms, loop | hit | hold}}, walk (8 x [dx, dy] px per walk cycle, against foot sliding)."""
+ka {idle|walk|atk|hit|death[|run]: {r, n, ms, loop | hit | hold}}, walk (8 x [dx, dy] px per walk cycle, against foot sliding),
+[run (same for the gallop, sheet 5 = 5.webp, rigs with a run clip: quads)]."""
 import argparse, json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import npcsheets as N   # same render/pack helpers (render.js, pix2, stylematch)
@@ -22,15 +23,23 @@ REPO = N.REPO; MOBS = os.path.join(REPO, 'rpg/mobs'); MJ = os.path.join(MOBS, 'm
 SHEETS = [('idle', 12, 'loop'), ('walk', 16, 'loop'), ('atk', 12, 'hit'), ('hit', 8, None), ('death', 12, 'hold')]
 MAXS = 1.2   # large monsters (--rk above this): packed into cells of 192 x rk / MAXS px and drawn scaled up by MAXS (quality: no blocky upscale)
 CS = lambda cell: round(cell * 256 / 192)   # raw render cell for a packed cell: the same 4:3 supersampling as the 192 px sheets
-HIT = {'atk': 5}   # quad atk clip (autorig.rig_quad): lunge at full reach and the jaws closing on sampled frame 5 of 12
+RUN = ('run', 12, 'loop')   # sheet 5 (quad gallop, autorig.rig_quad 'run'): played when the monster moves faster than a walk
+HIT = {'atk': 5}
+
+
+def sheets_of(cid):
+    """the sheet list of a rigged id: the five standard sheets, plus the gallop when the rig has a run clip"""
+    m = json.load(open(os.path.join(HERE, 'models.json'))).get(cid, {})
+    return SHEETS + [RUN] if 'run' in (m.get('clips') or {}) else SHEETS   # quad atk clip (autorig.rig_quad): lunge at full reach and the jaws closing on sampled frame 5 of 12
 
 
 def render(cid, jobs, rk=1.0, only=None, cell=192):
     os.makedirs(RAW, exist_ok=True); work = []; zq = (f'&rk={rk}' if rk != 1 else '') + (f'&cs={CS(cell)}' if cell != 192 else '')
     for d in range(8):
-        for r, (c, n, _) in enumerate(SHEETS):
+        for r, (c, n, _) in enumerate(sheets_of(cid)):
             if only and c not in only: continue
-            work.append((['node', os.path.join(HERE, 'render.js'), f'?ch={cid}&dir={d}&fr={n}&rows={c}{zq}' + ('&drel=1' if c == 'walk' else ''), f'{RAW}/mob_{cid}_{r}_{d}.png'], f'{RAW}/mob_{cid}_drift_{d}.txt' if c == 'walk' else None))
+            dr = {'walk': f'{RAW}/mob_{cid}_drift_{d}.txt', 'run': f'{RAW}/mob_{cid}_rdrift_{d}.txt'}.get(c)
+            work.append((['node', os.path.join(HERE, 'render.js'), f'?ch={cid}&dir={d}&fr={n}&rows={c}{zq}' + ('&drel=1' if dr else ''), f'{RAW}/mob_{cid}_{r}_{d}.png'], dr))
     if not only: work.append((['node', os.path.join(HERE, 'render.js'), f'?ch={cid}&port=1', f'{RAW}/mob_{cid}_port.png'], None))
     from concurrent.futures import ThreadPoolExecutor
     import subprocess, time
@@ -52,13 +61,13 @@ def pack(cid, cell=192, colors=160):
     from pix2 import pixelate
     from stylematch import restyle
     dst = os.path.join(MOBS, cid); os.makedirs(dst, exist_ok=True); C = CS(cell); paths = []
-    for r, (c, n, _) in enumerate(SHEETS):
+    for r, (c, n, _) in enumerate(sheets_of(cid)):
         sh = Image.new('RGBA', (n * C, 8 * C), (0, 0, 0, 0))
         for d in range(8): sh.paste(Image.open(f'{RAW}/mob_{cid}_{r}_{d}.png').crop((0, 0, n * C, C)), (0, d * C))
         p = f'{dst}/{r}.webp'; pixelate(sh, cell=cell, colors=colors, edge=0.1, src=C, sharp=30).save(p, lossless=True, method=6, quality=100); paths.append(p)
     restyle(paths)
     Image.open(f'{RAW}/mob_{cid}_port.png').save(f'{dst}/port.webp', quality=85)
-    tot = sum(os.path.getsize(os.path.join(dst, f)) for f in os.listdir(dst)); print(f'{cid}: {os.path.relpath(dst, REPO)}/0..4.webp + port.webp ({tot / 1024:.0f} KB)')
+    tot = sum(os.path.getsize(os.path.join(dst, f)) for f in os.listdir(dst)); print(f'{cid}: {os.path.relpath(dst, REPO)}/0..{len(sheets_of(cid)) - 1}.webp + port.webp ({tot / 1024:.0f} KB)')
 
 
 def size_of(glb):
@@ -71,17 +80,18 @@ def size_of(glb):
 
 def entry(cid, name, speed, hit=None, rk=1.0, cast=False, ranged=False, cell=192):
     m = json.load(open(os.path.join(HERE, 'models.json')))[cid]; glb = os.path.join(REPO, m['model'][len('/repo/'):]); cf = m.get('frames') or N.clip_frames(glb)
-    sc = {'idle': 1000 / 30, 'walk': 88 * 16 / 32, 'atk': 1000 / 30, 'hit': 1000 / 30, 'death': 1000 / 30}   # walk at the players' pace
+    sc = {'idle': 1000 / 30, 'walk': 88 * 16 / 32, 'run': 1000 / 30, 'atk': 1000 / 30, 'hit': 1000 / 30, 'death': 1000 / 30}   # walk at the players' pace
     ka = {}
-    for r, (c, n, kind) in enumerate(SHEETS):
+    for r, (c, n, kind) in enumerate(sheets_of(cid)):
         fr = cf.get(c) or cf.get({'idle': 'Idle_Loop', 'walk': 'Walk_Loop', 'hit': 'Hit_Chest', 'death': 'Death01'}.get(c, ''), 30 if c == 'atk' else n)   # bow/staff rigs play hero2's shared clips
         k = {'r': r, 'n': n, 'ms': round(sc[c] * fr / n / speed)}
         if kind == 'loop': k['loop'] = 1
         if kind == 'hold': k['hold'] = 1
         if kind == 'hit': k['hit'] = hit if hit is not None else HIT[c]
         ka[c] = k
-    walk = [[round(v * rk * 256 / CS(cell), 1) for v in json.loads(open(f'{RAW}/mob_{cid}_drift_{d}.txt').read().strip().splitlines()[-1])['drift']] for d in range(8)]
-    e = {'name': name, 'dir': f'mobs/{cid}/', 'port': f'mobs/{cid}/port.webp', 'scale': rk, 'size': size_of(glb), 'ka': ka, 'walk': walk}
+    drift = lambda t: [[round(v * rk * 256 / CS(cell), 1) for v in json.loads(open(f'{RAW}/mob_{cid}_{t}_{d}.txt').read().strip().splitlines()[-1])['drift']] for d in range(8)]
+    e = {'name': name, 'dir': f'mobs/{cid}/', 'port': f'mobs/{cid}/port.webp', 'scale': rk, 'size': size_of(glb), 'ka': ka, 'walk': drift('drift')}
+    if 'run' in ka: e['run'] = drift('rdrift')   # gallop: px per run cycle per direction (like walk)
     if m.get('fly'): e['fly'] = m['fly']   # flying monster: hover height in m (nameplate / hit box higher; the sheets already draw it up there)
     if cell != 192: e['cell'] = cell; e['scale'] = round(192 * rk / cell, 3)   # large monster: bigger cells, drawn scaled up by at most MAXS
     if speed != 1: e['speed'] = speed
@@ -123,15 +133,18 @@ def main():
         o = per[cid]; rk = float(o.get('rk', 1.0)); s = float(o.get('speed', 1.0)); h = int(o['hit']) if 'hit' in o else None
         if drift:   # re-measure the walk drift only (walk strips re-rendered, the sheets and the rest of the entry are left as they are)
             cell = L[cid].get('cell', 192); rk = L[cid].get('scale', 1) * cell / 192
-            if not render(cid, jobs, rk, only=('walk',), cell=cell): print(cid, 'render failed'); continue
+            if not render(cid, jobs, rk, only=('walk', 'run'), cell=cell): print(cid, 'render failed'); continue
         else: cell = round(192 * rk / MAXS) if rk > MAXS else 192
         if not drift and not norender and not render(cid, jobs, rk, cell=cell): print(cid, 'render failed'); continue
         if drift:
-            L[cid]['walk'] = entry(cid, L[cid]['name'], s, h, rk, cast, ranged, cell)['walk']; print('mobs.json:', cid, 'walk', L[cid]['walk'])
+            E = entry(cid, L[cid]['name'], s, h, rk, cast, ranged, cell); L = json.load(open(MJ)); L[cid]['walk'] = E['walk']
+            if 'run' in E: L[cid]['run'] = E['run']
+            print('mobs.json:', cid, 'walk', L[cid]['walk'])
             open(MJ, 'w').write(json.dumps(L, ensure_ascii=False, indent=1)); continue
         pack(cid, cell, colors=int(o.get('colors', 160)))
-        L[cid] = entry(cid, o['name'], s, h, rk, cast, ranged, cell); print('mobs.json:', cid, json.dumps(L[cid]['ka']), L[cid]['size'])
-        os.makedirs(MOBS, exist_ok=True); open(MJ, 'w').write(json.dumps(L, ensure_ascii=False, indent=1))
+        E = entry(cid, o['name'], s, h, rk, cast, ranged, cell); print('mobs.json:', cid, json.dumps(E['ka']), E['size'])
+        os.makedirs(MOBS, exist_ok=True); L = json.load(open(MJ)) if os.path.exists(MJ) else L; L[cid] = E   # re-read: another run may have written meanwhile
+        open(MJ, 'w').write(json.dumps(L, ensure_ascii=False, indent=1))
 
 
 if __name__ == '__main__':

@@ -39,6 +39,25 @@ python3 tools/autorig/register.py knight_f --cls knight --sex f --name 기사   
 python3 tools/autorig/wsheets.py --manifest
 ```
 
+## Render-time pose fixes (models.json options, applied by hero2.html after the clips)
+
+- `"draw": 1` (archer_m, archer_f): a real bow draw instead of hero2's pistol-style aim (the shared `Pistol_Aim_Neutral` /
+  `Pistol_Shoot` clips held the bow out in the right hand like a gun, the left hand floating at the face). With it the bow is held
+  in the **left** fist (`"hand": "hand_l"`) and placed in world space: upright, top canted ~8° to the right, back toward the target.
+  While aiming, the torso turns side-on (pelvis/spine yaw, head turned back to the target), the bow arm goes straight out from the
+  shoulder with the arrow line at jaw height, and the right hand pulls the string (V-shaped string + nocked arrow, both in the bow
+  layer) to the jaw by frame 5; on the release frame (6, = chars.json `ka.atk.hit`) the string snaps straight, the arrow is gone
+  and the draw hand follows through. `bowDraw()` in hero2.html; 2-bone IK, so any mannequin-named rig works.
+  The render also reports where the arrow leaves (the arrowhead of the drawn arrow, `window.SHOT`, printed by render.js as `shot`):
+  wsheets.py saves it to `c2out/raw/<id>_shot_<dir>.txt`, register.py writes it to chars.json `shot` (8 x `[x, y, depth]`, 256px-render
+  px from the foot point) and rpg/index.html (`shotOrg`) starts the arrow exactly there.
+- `"narrow": {"walk": k, "idle": k}` (knight_f, archers, mages): the UAL clips plant the feet about hip-width apart, and the auto-rig
+  puts the hip joints wide (~0.18 m half-width), so these characters walked bow-legged next to knight_m, whose feet step almost on one
+  line. Each foot's sideways offset from the walk line is scaled by k by leg IK (knee kept in its own bend plane, foot keeps its world
+  rotation). `idle` also applies to the base of the bow/staff shots (faded out while aiming: archers keep a wide shooting stance).
+  Values: walk 0.26 (mage_f 0.34), idle 0.36 (mage_m 0.35, mage_f 0.41) = about 5 cm (walk) / 10 cm (idle) mean foot offset.
+- autorig.py keeps both options when it re-registers a model.
+
 ## Weapon layers
 
 Body sheets are **bare-handed**; each weapon item is its own layer sheet on the same grid, drawn over the body:
@@ -185,6 +204,12 @@ Also for monsters only: an ankle detected far behind the knee (heel roots, claws
   axe/club/hammer = axe swung up over the right shoulder, held, diagonal overhead chop with a step in (frame 5).
 - `brawler` / `sneak` (goblins): library idle/walk (half-crouch / sneaking crouch); atk procedural: brawler = claw cocked beside
   the head, raked down and across with a step in; sneak = darting low lunge, right hand stabbing forward, hop back (both frame 3).
+
+Gallop (sheet 5, quads only): `rig_quad` also bakes a `run` clip (rotary gallop, 24 frames: duty 0.3, stride 0.95 x leg length,
+flight phase, spine gather/stretch; hop/bound gaits use their own pattern; turtle/toad/lizard have none). autorig registers it in
+models.json `clips.run`; mobsheets.py then packs `5.webp` (12 frames, loop) and writes `ka.run` and `run` (drift per gallop cycle,
+measured with render.js `rows=run`). The game plays it instead of the walk while the monster moves faster than `RUNV` (1.6 m/s:
+chasing, running home), frame time matched to the speed from `run` like the walk.
 
 Quad clips (Dec 2026 rework): walk strides 0.78 x leg length with a 0.34 lift, stance paws peel off at the end of the stance and swing paws fold up under the wrist/hock (`paw` = world paw pitch); the body bobs, rolls and sways with the diagonal pairs. Attack: weight back onto the hind legs (head low, tail up) -> spring, the front paws land a stride ahead and the hind feet hop after them -> bite on sampled frame 5 with a head shake -> step back. Hit: knocked back, front paws off the ground, head thrown up. Body translations (`body_t`) move the whole body: FK.run(off=) carries the pelvis offset to every child (before, only the hip bone moved, so lunges stretched the hind legs). Tail skin goes to the tail chain only where it is nearer the tail than the hind legs.
 

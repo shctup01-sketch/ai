@@ -64,6 +64,69 @@ async function build(id) { const C = CH[id]; if (C.model) return buildModel(C); 
   const w = C.weapon === 'bow' ? bow() : staff(); if (w.userData.upright) root.add(w); else B[C.hand].add(w); root.userData = { mixer: new THREE.AnimationMixer(root), B, w, C };
   return root; }
 // weapon grip in the hand bone's frame, tuned per weapon (bow upright in the shooting hand, staff upright in the off hand)
+// ---------- archers that really draw the bow (CH / models.json "draw": 1) ----------
+// On top of the blended clips: the torso turns side-on (left shoulder toward the target, head turned back to it), the bow arm
+// goes straight out from the shoulder, the bow (upright, top canted a little to the right, back toward the target) sits in the
+// LEFT fist with the arrow line at jaw height, and the right hand hooks the string and pulls it (V-shaped string + nocked arrow)
+// back to the jaw; at seq.rel[0] the string snaps straight, the arrow is gone (the game flies it from U.w.userData.relW) and the
+// draw hand follows through past the ear. Everything is placed in world space, so any rig with the mannequin bone names works.
+const BD = { twist: [['pelvis', -0.32], ['spine_01', -0.3], ['spine_02', -0.3], ['spine_03', -0.22], ['neck_01', 0.5], ['Head', 0.55]], cant: 0.14, rest: 0.035, sm: (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, Q: () => new THREE.Quaternion(), P: o => o.getWorldPosition(new THREE.Vector3()) };
+function bdRot(b, q) { if (!b) return; const pw = b.parent.getWorldQuaternion(BD.Q()), w = b.getWorldQuaternion(BD.Q()); b.quaternion.copy(pw.invert().multiply(q.clone().multiply(w))); b.updateMatrixWorld(true); }
+// 2-bone arm IK: wrist toward T (blended from where the clip has it by wgt), elbow bent toward pole
+function bdIK(B, sd, T, pole, wgt) { BD.ik(B['upperarm_' + sd], B['lowerarm_' + sd], B['hand_' + sd], T, pole, wgt, wgt); }
+// 2-bone IK on any chain (shoulder/hip a, elbow/knee b, wrist/ankle c): c toward T (blended from where the clip has it by wT),
+// the bend toward pole (blended from the clip's own bend plane by wP)
+BD.ik = (ua, la, h, T, pole, wT, wP) => { if (!ua || !la || !h || wT <= 0) return;
+  const S = BD.P(ua), E = BD.P(la), W = BD.P(h), a = E.distanceTo(S), b = W.distanceTo(E), Tw = W.clone().lerp(T, wT), d = Tw.clone().sub(S), dl = Math.max(0.05, Math.min(d.length(), (a + b) * 0.995)), dir = d.normalize();
+  const ca = (a * a + dl * dl - b * b) / (2 * a * dl), sa = Math.sqrt(Math.max(0, 1 - ca * ca)), perp = v => v.clone().sub(dir.clone().multiplyScalar(v.dot(dir))).normalize();
+  const pv = perp(E.clone().sub(S)).lerp(perp(pole), wP).normalize(), E2 = S.clone().addScaledVector(dir, a * ca).addScaledVector(pv, a * sa);
+  bdRot(ua, BD.Q().setFromUnitVectors(E.clone().sub(S).normalize(), E2.sub(S).normalize()));
+  const E3 = BD.P(la), W3 = BD.P(h), T2 = S.clone().addScaledVector(dir, dl); bdRot(la, BD.Q().setFromUnitVectors(W3.sub(E3).normalize(), T2.sub(E3).normalize())); };
+// narrower gait/stance (CH / models.json "narrow": {walk: k, idle: k}; idle also = the base of the bow/staff shots): each foot's sideways offset from the walk line is scaled by k (knight_m's feet
+// step almost on one line; the shared UAL clips plant them about hip-width apart), by leg IK with the knee kept in its own bend
+// plane (knees never cross) and the foot's world rotation kept (soles stay flat). wgt fades it out (bow/staff seq while aiming).
+function narrowLegs(U, root, k, wgt) { if (!(wgt > 0) || !(k < 1)) return; const B = U.B, rq = root.getWorldQuaternion(BD.Q()), R = V(1, 0, 0).applyQuaternion(rq), O = root.getWorldPosition(V());
+  for (const sd of 'lr') { const th = B['thigh_' + sd], ca = B['calf_' + sd], ft = B['foot_' + sd]; if (!th || !ca || !ft) continue; const W = BD.P(ft), l = W.clone().sub(O).dot(R), fq = ft.getWorldQuaternion(BD.Q());
+    BD.ik(th, ca, ft, W.clone().addScaledVector(R, (l * k - l)), V(0, 0, 1).applyQuaternion(rq), wgt, 0);
+    const pw = ft.parent.getWorldQuaternion(BD.Q()); ft.quaternion.copy(pw.invert().multiply(fq)); ft.updateMatrixWorld(true); } }
+// hand bone: fingers (middle_01) along dir, blended by wgt
+function bdHand(B, sd, dir, wgt) { const h = B['hand_' + sd], m = B['middle_01_' + sd]; if (!h || !m || wgt <= 0) return; const cur = BD.P(m).sub(BD.P(h)).normalize(); bdRot(h, BD.Q().slerp(BD.Q().setFromUnitVectors(cur, dir.clone().normalize()), wgt)); }
+function bdCyl(par, col, r) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 5), new THREE.MeshStandardMaterial({ color: col, roughness: 0.6 })); m.castShadow = true; par.add(m); return m; }
+function bdSeg(m, a, b) { const d = b.clone().sub(a), L = d.length(); m.visible = L > 1e-4; if (!m.visible) return; m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.divideScalar(L)); m.scale.set(1, L, 1); }
+function bowDraw(U, root, aim, u, S, key) {
+  const B = U.B, w = U.w, Y = V(0, 1, 0), rq = root.getWorldQuaternion(BD.Q()), F = V(0, 0, 1).applyQuaternion(rq), R = F.clone().cross(Y).normalize();
+  const hs = BD.P(B.Head).y / 1.55;   // body scale (1 = a 1.7 m adult)
+  // draw (0..1) and release (0..1 follow-through) from the shot sequence
+  const r0 = S ? S.rel[0] : 2, dr = S ? BD.sm(S.up[1] * 0.5, r0 - 0.04, u) : 0, rel = S && u >= r0 ? BD.sm(r0, r0 + 0.14, u) : 0, drawn = rel > 0 ? 1 : dr;
+  if (aim > 0) {
+    for (const [n, a] of BD.twist) bdRot(B[n], BD.Q().setFromAxisAngle(Y, a * aim));
+    const HP = BD.P(B.Head), A = HP.clone().addScaledVector(Y, 0.045 * hs).addScaledVector(F, 0.075 * hs).addScaledVector(R, 0.075 * hs);   // anchor: the jaw, right side
+    const SL = BD.P(B.upperarm_l), La = BD.P(B.lowerarm_l).distanceTo(SL) + BD.P(B.hand_l).distanceTo(BD.P(B.lowerarm_l)), gw = BD.P(B.middle_01_l || B.hand_l).distanceTo(BD.P(B.hand_l)) * 0.55;
+    // bow fist on the arrow line (through the anchor, along F) at a nearly straight arm's reach from the left shoulder
+    const rr = (La + gw) * 0.97, a0 = A.clone().addScaledVector(Y, -BD.rest * hs).sub(SL), bb = a0.dot(F), cc = a0.lengthSq() - rr * rr, t = -bb + Math.sqrt(Math.max(0, bb * bb - cc));
+    const G = SL.clone().add(a0).addScaledVector(F, t);
+    bdIK(B, 'l', G.clone().addScaledVector(F, -gw), Y.clone().multiplyScalar(-0.6).addScaledVector(R, -0.8), aim); bdHand(B, 'l', F.clone().addScaledVector(R, 0.35), aim);
+    const brace = 0.132 * w.getWorldScale(V()).x, N0 = G.clone().addScaledVector(Y, BD.rest * hs).addScaledVector(F, -brace);
+    const N = rel > 0 ? A.clone().addScaledVector(F, -0.09 * hs * rel).addScaledVector(R, 0.07 * hs * rel).addScaledVector(Y, 0.02 * hs * rel) : N0.clone().lerp(A, dr);
+    bdIK(B, 'r', N.clone().addScaledVector(F, -0.05 * hs).addScaledVector(R, 0.012 * hs), F.clone().multiplyScalar(-1).addScaledVector(Y, 0.3).addScaledVector(R, 0.55), aim); bdHand(B, 'r', F.clone().addScaledVector(R, -0.15), aim);
+    w.userData.bd = { G, N: rel > 0 ? N0 : N, Nr: N, A, N0, tip: A.clone().addScaledVector(F, A.distanceTo(N0) + 0.06 * hs), arrow: aim > 0.35 && rel === 0 };
+  } else w.userData.bd = null;
+  // the bow: grip (bow frame +X 0.11) in the left fist; hanging upright at the side, or aimed
+  const hL = B.hand_l, fist = BD.P(hL).lerp(BD.P(B.middle_01_l || hL), 0.55), bd = w.userData.bd, Gp = bd ? fist.lerp(bd.G, aim) : fist;
+  const qH = rq.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12, -Math.PI / 2, -0.1))), Yc = Y.clone().multiplyScalar(Math.cos(BD.cant)).addScaledVector(R, Math.sin(BD.cant)), Z = F.clone().cross(Yc).normalize();
+  const qA = BD.Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(F, Z.clone().cross(F).normalize(), Z)), sc = w.getWorldScale(V()); let q = qH.slerp(qA, aim);
+  if (key === 'death') { const hq = hL.getWorldQuaternion(BD.Q()); if (u === 0 || !w.userData.dRel) w.userData.dRel = hq.clone().invert().multiply(q); q = hq.multiply(w.userData.dRel);
+    const yl = V(0, 1, 0).applyQuaternion(q).setY(0); if (yl.lengthSq() < 1e-4) yl.copy(F); yl.normalize(); const qF = BD.Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(yl.clone().cross(Y), yl, Y)); q.slerp(qF, BD.sm(0.25, 0.65, u)); }   // ... and ends lying flat on the ground beside it   // falling: the bow goes down with the hand instead of standing upright
+  const M = new THREE.Matrix4().compose(Gp.clone().sub(V(0.11 * sc.x, 0, 0).applyQuaternion(q)), q, sc); w.parent.updateMatrixWorld(true); M.premultiply(w.parent.matrixWorld.clone().invert()); M.decompose(w.position, w.quaternion, w.scale); w.updateMatrixWorld(true);
+  // string: straight, or two halves to the nock while drawn; the nocked arrow
+  let X = w.userData.bdx; if (!X) { const str = w.children.find(c => c.geometry && c.geometry.type === 'CylinderGeometry' && c.geometry.parameters.height > 1);
+    X = w.userData.bdx = { str, s1: bdCyl(w, 0xd8d0b8, 0.003), s2: bdCyl(w, 0xd8d0b8, 0.003), sh: bdCyl(w, 0xd9c49a, 0.0075), fl: bdCyl(w, 0xe8e4da, 0.016), hd: new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.06, 5), new THREE.MeshStandardMaterial({ color: 0xc8ccd4, metalness: 0.4, roughness: 0.3 })) }; w.add(X.hd); }
+  const L = p => w.worldToLocal(p.clone()), bent = bd && drawn > 0.02 && rel === 0;
+  if (X.str) X.str.visible = !bent; X.s1.visible = X.s2.visible = bent; if (bent) { const n = L(bd.N); bdSeg(X.s1, V(-0.022, 0.61, 0), n); bdSeg(X.s2, V(-0.022, -0.61, 0), n); }
+  const ar = bd && bd.arrow; X.sh.visible = X.fl.visible = X.hd.visible = ar;
+  if (ar) { const n = bd.N, tip = n.clone().addScaledVector(F, bd.tip.distanceTo(bd.A)), hd0 = tip.clone().addScaledVector(F, -0.05 * hs); bdSeg(X.sh, L(n), L(hd0)); bdSeg(X.fl, L(n.clone().addScaledVector(F, 0.015)), L(n.clone().addScaledVector(F, 0.1 * hs))); X.hd.position.copy(L(hd0.clone().addScaledVector(F, 0.03 * hs))); X.hd.quaternion.setFromUnitVectors(V(0, 1, 0), L(tip).sub(L(hd0)).normalize()); }
+  // where the game's arrow starts: the arrowhead of the fully drawn arrow, just past the bow
+  w.userData.relW = bd ? bd.tip.clone() : null; }
 const GRIP = { bow: { p: [0.0, 0.09, 0.03], r: [0, Math.PI / 2, Math.PI / 2] }, staff: { p: [0.0, 0.08, 0.02], r: [Math.PI / 2, 0, 0] } };
 
 (async () => { const ual = await load('c2/ual.glb'); const CL = {}; for (const c of ual.animations) { c.tracks = c.tracks.filter(t => /quaternion$/.test(t.name) || /^(pelvis|root)\.position$/.test(t.name)); CL[c.name] = c; }
@@ -75,7 +138,9 @@ const GRIP = { bow: { p: [0.0, 0.09, 0.03], r: [0, Math.PI / 2, Math.PI / 2] }, 
       base.play(); a.play(); M.setTime(0); base.setEffectiveWeight(1 - w); a.setEffectiveWeight(w); base.time = (S.bt || 0) * CL[S.base].duration; a.time = rel ? Math.min(A.duration - 0.001, (u - S.rel[0]) / (S.rel[1] - S.rel[0]) * A.duration) : (S.ht || 0) * A.duration; M.update(0); }
     else { const C = CL[name], a = M.clipAction(C); a.play(); M.setTime(Math.min(u * C.duration, C.duration - 0.001)); }
     root.updateMatrixWorld(true);
-    if (U.w.userData.upright) { const hp = U.B[U.C.hand].getWorldPosition(V()); root.worldToLocal(hp); U.w.position.copy(hp).add(V(0, -0.03, 0.03)); U.w.rotation.set(0.08, 0, 0.06); root.updateMatrixWorld(true); }
+    if (U.C.narrow && /^(idle|walk|atk|skill)$/.test(key)) narrowLegs(U, root, U.C.narrow[key === 'walk' ? 'walk' : 'idle'], o && o.seq ? 1 - aim : key === 'idle' || key === 'walk' ? 1 : 0);
+    if (U.C.draw) bowDraw(U, root, aim, u, o && o.seq, key);
+    else if (U.w.userData.upright) { const hp = U.B[U.C.hand].getWorldPosition(V()); root.worldToLocal(hp); U.w.position.copy(hp).add(V(0, -0.03, 0.03)); U.w.rotation.set(0.08, 0, 0.06); root.updateMatrixWorld(true); }
     else if (U.B[U.C.hand]) { const h = U.B[U.C.hand], hq = h.getWorldQuaternion(new THREE.Quaternion()), qa = hq.clone().multiply(Qe(...G.r)), qu = root.getWorldQuaternion(new THREE.Quaternion()).multiply(Qe(0.12, -Math.PI / 2, 0.1)); U.w.quaternion.copy(hq.clone().invert().multiply(qu.slerp(qa, aim))); root.updateMatrixWorld(true); }
     orb.visible = false; for (const m of U.w.userData.glowM) m.emissiveIntensity = 1.2;
     if (o && o.orb) { const h = U.B[U.C.hand === 'hand_l' ? 'hand_r' : 'hand_l'], r0 = o.seq.rel[0] + 0.04; if (u > 0.08 && u < r0) { orb.visible = true; h.getWorldPosition(orb.position); const s2 = o.orb === 2 ? 1.7 : 1; orb.scale.setScalar(s2 * (0.35 + 0.75 * smooth(0.08, r0, u))); orb.material.color.setHex(o.orb === 2 ? 0x8ad0ff : 0xffb050); } for (const m of U.w.userData.glowM) m.emissiveIntensity = 1.2 + 2.5 * smooth(0.1, r0, u) * (1 - smooth(r0, 1, u)); }
@@ -84,7 +149,9 @@ const GRIP = { bow: { p: [0.0, 0.09, 0.03], r: [0, Math.PI / 2, Math.PI / 2] }, 
   if (Q.get('port')) { ground.visible = false; U.w.visible = false; root.rotation.y = -0.45; pose('idle', 0.2); const hp = U.B.Head.getWorldPosition(V()); cam.fov = 22; cam.updateProjectionMatrix(); cam.position.set(hp.x + 0.15, hp.y + 0.12, hp.z + 1.55); cam.lookAt(hp.x + 0.05, hp.y - 0.12, hp.z); R.render(scene, cam); out.width = CELL; out.height = CELL; ox.drawImage(R.domElement, 0, 0); window.DONE = 1; return; }
   if (Q.get('look')) { const rows = (Q.get('rows') || 'idle').split(','); out.width = CELL * 4; out.height = CELL * rows.length; rows.forEach((k, r) => [0, 1, 2, 6].forEach((d, i) => { root.rotation.y = d * Math.PI / 4; pose(k, +(Q.get('t') || 0.3)); R.render(scene, cam); ox.drawImage(R.domElement, i * CELL, r * CELL); })); window.DONE = 1; return; }
   const rows = (Q.get('rows') || 'idle').split(','); out.width = CELL * FR; out.height = CELL * rows.length; root.rotation.y = DIR * Math.PI / 4;
-  rows.forEach((k, r) => { for (let f = 0; f < FR; f++) { pose(k, f / FR); R.render(scene, cam); ox.drawImage(R.domElement, f * CELL, r * CELL); } });
+  // drawing archers: where the arrow leaves on the release frame (atk frame ?hit=, default 6), px in this cell from the foot point (x, y) + depth toward the viewer (px at 1 m = its x scale); the game's arrow starts there
+  const shotAt = () => { const pr = v => { const q = v.clone().project(cam); return [(q.x + 1) / 2 * CELL, (1 - q.y) / 2 * CELL]; }, p = U.w.userData.relW, o0 = root.getWorldPosition(V()), a = pr(p), b = pr(o0), m = pr(o0.clone().add(V(1, 0, 0)))[0] - b[0]; return [+(a[0] - b[0]).toFixed(1), +(a[1] - b[1]).toFixed(1), +((p.z - o0.z) * m).toFixed(1)]; };
+  rows.forEach((k, r) => { for (let f = 0; f < FR; f++) { pose(k, f / FR); if (k === 'atk' && f === +(Q.get('hit') || 6) && U.C.draw && U.w.userData.relW) window.SHOT = shotAt(); R.render(scene, cam); ox.drawImage(R.domElement, f * CELL, r * CELL); } });
   // planted-foot drift over one walk cycle in this direction (px in a 256px cell), for the game's step-matched walk speed
   if (rows.includes('walk')) { const pr = v => { const q = v.clone().project(cam); return [(q.x + 1) / 2 * CELL, (1 - q.y) / 2 * CELL]; }, N = 48, fr = []; const C = CL.Walk_Loop; for (let f = 0; f < N; f++) { pose('walk', f / N); fr.push(['l', 'r'].map(s => { const v = U.B['ball_' + s].getWorldPosition(V()); return [v.y, ...pr(v)]; })); }
     let sx = 0, sy = 0, n = 0; for (let f = 0; f < N; f++) { const A = fr[f], Bq = fr[(f + 1) % N]; for (let s = 0; s < 2; s++) if (A[s][0] < 0.06 && Bq[s][0] < 0.06) { sx += Bq[s][1] - A[s][1]; sy += Bq[s][2] - A[s][2]; n++; } } window.DRIFT = n ? [+(sx / n * N).toFixed(1), +(sy / n * N).toFixed(1)] : null; }

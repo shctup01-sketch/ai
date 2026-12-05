@@ -67,7 +67,7 @@ def render(cid, passes, jobs):
             else:
                 for j, q in H2JOBS.items():
                     work.append((['node', os.path.join(HERE, 'render.js'), f'?ch={cid}&dir={d}&{q}&wl={wl}', f'{RAW}/{tag}_{j}_{d}.png'],
-                                 f'{RAW}/{tag}_drift_{d}.txt' if j == 'w' and wl == 'none' else None))
+                                 f'{RAW}/{tag}_drift_{d}.txt' if j == 'w' and wl == 'none' else f'{RAW}/{tag}_shot_{d}.txt' if j == 'a' and wl == 'none' else None))   # shot: arrow release point (drawing archers)
     t = time.time()
     with ThreadPoolExecutor(jobs) as ex: ok = all(ex.map(lambda w: run(*w), work))
     print(f'{cid}: rendered {len(work)} strips ({", ".join(passes)}) in {time.time() - t:.0f}s'); return ok

@@ -265,7 +265,7 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 'use strict';
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 48;
+const CELL = 80, AX = 40, AY = 60, V = 49;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -391,14 +391,16 @@ function sweepNpc() { if (clock - nimSweep < 5) return; nimSweep = clock; for (c
 // monster sheets (mobs/mobs.json): five sheets per monster (idle, walk, attack, hit, death), 8 direction rows, loaded when a monster of that kind is near, released 30 s after
 let MOB = {}; const MIM = {}, MKA = { idle: 'idle', walk: 'walk', atk: 'atk', hit: 'hit', die: 'death' }; let mimSweep = 0;
 const mobJ = m => MOB[(MT[m.type] || MT.grey).spr], mobKA = (m, a) => { const J = mobJ(m); return J ? J.ka[MKA[a]] || J.ka.idle : WA0; };
+// gallop (sheet 5, quads): played instead of the walk when the monster moves faster than RUNV m/s (chasing, running home)
+const RUNV = 1.6, mobRun = (m, v) => { const J = mobJ(m); return !!(J && J.ka.run && v > RUNV); }, mobMoveKA = (m, v) => mobRun(m, v) ? mobJ(m).ka.run : mobKA(m, 'walk');
 const mobH = m => { const J = mobJ(m), T = MT[m.type] || MT.grey; return J ? (J.size.height + (J.fly || 0)) * (T.dsc || 1) : 1.2; };
-function mobSh(id) { let o = MIM[id]; const d = MOB[id]; if (!d) return null; if (!o) { o = MIM[id] = { im: [], seen: clock }; for (let r = 0; r < 5; r++) fetch(d.dir + r + '.webp?v=' + V).then(x => x.blob()).then(b => createImageBitmap(b)).then(bm => { if (MIM[id] !== o) { bm.close(); return; } o.im[r] = bm; }).catch(() => {}); } o.seen = clock; return o.im; }
+function mobSh(id) { let o = MIM[id]; const d = MOB[id]; if (!d) return null; if (!o) { o = MIM[id] = { im: [], seen: clock }; for (let r = 0; r < (d.ka.run ? 6 : 5); r++) fetch(d.dir + r + '.webp?v=' + V).then(x => x.blob()).then(b => createImageBitmap(b)).then(bm => { if (MIM[id] !== o) { bm.close(); return; } o.im[r] = bm; }).catch(() => {}); } o.seen = clock; return o.im; }
 function sweepMob() { if (clock - mimSweep < 3) return; mimSweep = clock; for (const m of mobs) if (m.kind === 'wolf' && Math.abs(m.x - P.x) + Math.abs(m.z - P.z) < 70) mobSh((MT[m.type] || MT.grey).spr); for (const k in MIM) if (clock - MIM[k].seen > 30) { for (const b of MIM[k].im) if (b) b.close(); delete MIM[k]; } }
 // frame time for walking at v m/s so the feet don't slide (the sheet's walk drift per cycle against the ground covered)
-function mobWalkMs(m, v) { const J = mobJ(m), k = mobKA(m, 'walk'); if (!J || !J.walk || !v) return k.ms; const W = J.walk[m.dir], a = Math.hypot(W[0], W[1]) * CELL * HS * ((MT[m.type] || MT.grey).dsc || 1) / 192, b = Math.hypot(PPM * DSX[m.dir], PPM * SP * DSZ[m.dir]) * v; return Math.max(k.ms * 0.4, Math.min(k.ms * 2, a / b * 1000 / k.n)); }
+function mobWalkMs(m, v) { const J = mobJ(m), run = mobRun(m, v), k = mobMoveKA(m, v); if (!J || !J.walk || !v) return k.ms; const W = (run && J.run || J.walk)[m.dir], a = Math.hypot(W[0], W[1]) * CELL * HS * ((MT[m.type] || MT.grey).dsc || 1) / 192, b = Math.hypot(PPM * DSX[m.dir], PPM * SP * DSZ[m.dir]) * v; return Math.max(k.ms * 0.4, Math.min(k.ms * (run ? 3 : 2), a / b * 1000 / k.n)); }
 function drawMob(m, a) { const T = MT[m.type] || MT.grey, J = MOB[T.spr]; if (!J) return sprRect(m.x, m.z, HS); const s = HS * (J.scale || 1) * (T.dsc || 1) * (J.cell || 192) / 192, D = CELL * s, X = Math.round((sx(m.x) - AX * s) * K) / K, Y = Math.round((sy(m.z) - AY * s) * K) / K, R = [X, X + D, Y, Y + D];
   if (X + D < cam.x || X > cam.x + VW || Y + D < cam.y || Y > cam.y + VH) return R;
-  const k = mobKA(m, m.anim), im = mobSh(T.spr)[k.r]; if (!im) return R; const C = im.height / 8, f = Math.min(m.f, k.n - 1), sxx = f * C, syy = m.dir * C, fl = m.hitT > 0.25;
+  const k = m.anim === 'walk' ? mobMoveKA(m, m.walkV || m.spd) : mobKA(m, m.anim), im = mobSh(T.spr)[k.r]; if (!im) return R; const C = im.height / 8, f = Math.min(m.f, k.n - 1), sxx = f * C, syy = m.dir * C, fl = m.hitT > 0.25;
   if (!T.tint && !fl) { g.globalAlpha = a; g.drawImage(im, sxx, syy, C, C, X, Y, D, D); g.globalAlpha = 1; return R; }
   if (TC.width !== C) { TC.width = TC.height = C; } TX.globalCompositeOperation = 'source-over'; TX.globalAlpha = 1; TX.clearRect(0, 0, C, C); TX.drawImage(im, sxx, syy, C, C, 0, 0, C, C);
   for (const [op, col, al] of fl ? [['source-atop', '#ffffff', 0.8]] : T.tint) { TX.globalCompositeOperation = op; TX.globalAlpha = al; TX.fillStyle = col; TX.fillRect(0, 0, C, C); } TX.globalAlpha = 1; TX.globalCompositeOperation = 'destination-in'; TX.drawImage(im, sxx, syy, C, C, 0, 0, C, C); TX.globalCompositeOperation = 'source-over';
@@ -527,7 +529,7 @@ function updateMobs(dt) {
       if (mv) { m.dir = dirOf(vx, vz); if (!moveEnt(m, vx * mv * dt, vz * mv * dt, m.r) && m.state === 'wander') m.state = 'idle'; if (m.anim !== 'walk') { m.anim = 'walk'; m.t = 0; } m.walkV = mv; }
       else if (m.anim === 'walk') { m.anim = 'idle'; m.t = 0; }
     }
-    let A = mobKA(m, m.anim); if (m.anim === 'walk') { A = m.wa || (m.wa = { r: 0, n: 16, ms: 110, loop: 1 }); const k = mobKA(m, 'walk'); A.r = k.r; A.n = k.n; A.ms = mobWalkMs(m, m.walkV); } const [f, end] = frameOf(A, m.t); m.f = f; const hf = A.hit != null ? A.hit : 4;
+    let A = mobKA(m, m.anim); if (m.anim === 'walk') { A = m.wa || (m.wa = { r: 0, n: 16, ms: 110, loop: 1 }); const k = mobMoveKA(m, m.walkV); A.r = k.r; A.n = k.n; A.ms = mobWalkMs(m, m.walkV); } const [f, end] = frameOf(A, m.t); m.f = f; const hf = A.hit != null ? A.hit : 4;
     if (m.anim === 'atk' && f >= hf && !m.done[hf]) { m.done[hf] = 1; if (Math.hypot(P.x - m.x, P.z - m.z) < 1.5 + m.r + P.r) mobAttack(m); }
     if (end) { m.anim = 'idle'; m.t = 0; }
   }
@@ -539,8 +541,13 @@ function addFx(o) { o.age = 0; fx.push(o); }
 function addNum(e, v, kind) { nums.push({ x: e.x + (Math.random() - 0.5) * 0.4, z: e.z, h: e === P ? 2.5 * SZ.hero : e.kind === 'wolf' ? mobH(e) + 0.2 : 2.0 * SZ.npc, v, kind, age: 0 }); }
 // ---- projectiles (arrows, fire bolts): fly from the hero's hand to the target, homing, and hurt on arrival; aoe > 0 bursts on the spot ----
 const shots = [];
-function shoot(T, mult, big, delay, aoe) { shots.push({ x: P.x, z: P.z, h: 1.25, T, mult, big, aoe: aoe || 0, wait: delay || 0, kind: CC.shot, sp: CC.shot === 'arrow' ? 17 : 11, age: 0 }); }
-function updateShots(dt) { for (let i = shots.length - 1; i >= 0; i--) { const o = shots[i]; if (o.wait > 0) { o.wait -= dt; if (o.wait <= 0) { const s0 = o.src || P; o.x = s0.x; o.z = s0.z; } continue; } o.age += dt; const T = o.T, th = T.kind === 'wolf' ? mobH(T) * 0.5 : 1.0, dx = T.x - o.x, dz = T.z - o.z, d = Math.hypot(dx, dz), st = o.sp * dt;
+// where a projectile leaves character e (chars.json id): archers from the bow on the release frame (chars.json "shot": per sprite direction
+// [x, y, depth] in 256px-render px from the foot point, measured by the sprite renderer), turned into ground offset + height so it lands on
+// that sprite pixel; others (no data) from chest height over the feet. ox/oz are kept so a delayed shot (volley) starts there too.
+function shotOrg(e, id) { const c = CHL && CHL[id], s = c && c.shot && c.shot[e.dir || 0]; if (!s) return { x: e.x, z: e.z, h: 1.25, ox: 0, oz: 0 };
+  const k = CELL * HS / 256 / PPM, ox = s[0] * k, oz = s[2] * k; return { x: e.x + ox, z: e.z + oz, h: Math.max(0.1, (oz * SP - s[1] * k) / CP), ox, oz }; }
+function shoot(T, mult, big, delay, aoe) { shots.push(Object.assign(shotOrg(P, S.ch), { T, mult, big, aoe: aoe || 0, wait: delay || 0, kind: CC.shot, sp: CC.shot === 'arrow' ? 17 : 11, age: 0 })); }
+function updateShots(dt) { for (let i = shots.length - 1; i >= 0; i--) { const o = shots[i]; if (o.wait > 0) { o.wait -= dt; if (o.wait <= 0) { const s0 = o.src || P; o.x = s0.x + (o.ox || 0); o.z = s0.z + (o.oz || 0); } continue; } o.age += dt; const T = o.T, th = T.kind === 'wolf' ? mobH(T) * 0.5 : 1.0, dx = T.x - o.x, dz = T.z - o.z, d = Math.hypot(dx, dz), st = o.sp * dt;
     o.vx = dx / (d || 1); o.vz = dz / (d || 1);
     if (d <= st || o.age > 2) { shots.splice(i, 1); if (o.vis) { if (o.aoe) { addFx({ t: 'boom', x: T.x, z: T.z, life: 0.5, r: o.aoe }); if (o.src === P) shake = 3; } else if (o.kind === 'fire') addFx({ t: 'boom', x: T.x, z: T.z, life: 0.3, r: 0.7 }); continue; } if (o.aoe) { addFx({ t: 'boom', x: T.x, z: T.z, life: 0.5, r: o.aoe }); shake = 3; for (const m of mobs) if (!m.dead && Math.hypot(m.x - T.x, m.z - T.z) < o.aoe) hurtMob(m, o.mult, 'skill'); } else if (!T.dead) { hurtMob(T, o.mult, o.big ? 'skill' : undefined); if (o.kind === 'fire') addFx({ t: 'boom', x: T.x, z: T.z, life: 0.3, r: 0.7 }); if (o.big && o.mult >= 2) shake = 3; } continue; }
     o.x += o.vx * st; o.z += o.vz * st; o.h += (th - o.h) * Math.min(1, st / d); } }
@@ -1201,7 +1208,7 @@ function releaseSheets() { for (const o of others) { const s = SHEETS[o.type]; i
   for (const k in SHEETS) { const s = SHEETS[k]; if (!s.own && clock - s.seen > 30) { delete SHEETS[k]; for (const bm of s.im) if (bm && bm.close) bm.close(); } } }
 const pcShot = e => { const c = CHL && CHL[e.type], k = c && CLS[c.cls]; return (k && k.shot) || null; };
 // visual-only projectile (online): flies from src to T, no damage
-function netShot(src, T, kind, big, delay, aoe) { shots.push({ x: src.x, z: src.z, h: 1.25, T, mult: 0, big, aoe: aoe || 0, wait: delay || 0, kind, sp: kind === 'arrow' ? 17 : 11, age: 0, vis: 1, src }); }
+function netShot(src, T, kind, big, delay, aoe) { shots.push(Object.assign(shotOrg(src, src === P ? S.ch : src.type), { T, mult: 0, big, aoe: aoe || 0, wait: delay || 0, kind, sp: kind === 'arrow' ? 17 : 11, age: 0, vis: 1, src })); }
 function netSwing(kind, T) { if (!ON.welcomed) return; if (kind === 'atk') { if (T && T.net) netSend({ t: 'atk', id: T.id }); } else netSend(T && T.net && !T.dead ? { t: 'sk', id: kind, k: T.id } : { t: 'sk', id: kind }); }
 function netUse(item) { if ((ON.pend[item] || 0) > clock) return false; ON.pend[item] = clock + 1.5; if (!ON.welcomed) { toast('서버에 연결되어 있지 않아요'); return false; } netSend({ t: 'use', item }); return true; }
 function netBuy(k) {
@@ -1266,7 +1273,7 @@ function updateNet(dt) {
     if (m.kind === 'scare') { m.flash = Math.max(0, m.flash - dt * 8); m.f = frameN(NA[m.anim], m.t); if (FEND) { m.anim = 'scare'; m.t = 0; } continue; }
     if (m.spawnT) m.spawnT = Math.max(0, m.spawnT - dt);
     if (m.dead) { m.deadT += dt; m.f = frameN(mobKA(m, 'die'), m.t); continue; }
-    let A = mobKA(m, m.anim); if (m.anim === 'walk') { const k = mobKA(m, 'walk'); A = m.wa; A.r = k.r; A.n = k.n; A.ms = mobWalkMs(m, m.spd); }
+    let A = mobKA(m, m.anim); if (m.anim === 'walk') { const k = mobKA(m, 'walk'); A = m.wa; const kr = mobMoveKA(m, m.spd); A.r = kr.r; A.n = kr.n; A.ms = mobWalkMs(m, m.spd); }
     m.f = frameN(A, m.t); if (FEND) { m.anim = m.code === 1 ? 'walk' : 'idle'; m.t = 0; } }
   for (let i = 0; i < others.length; i++) { const o = others[i]; netPos(o, rt, dt); o.t += dt * 1000; const ka = o.ka || KA; let A = ka[o.anim] || ka.idle;
     if (o.anim === 'walk') { A = o.wa; A.r = ka.walk.r; A.n = ka.walk.n; A.ms = walkMs(DSX[o.dir], DSZ[o.dir]) / Math.max(0.7, Math.min(1.6, o.spd / WSPD || 1)); }

@@ -73,19 +73,33 @@
      1.0
     ]
    }
+  },
+  "narrow": {
+   "walk": 0.26,
+   "idle": 0.36
   }
  },
  "archer_m": {
   "model": "/repo/tools/autorig/models/archer_m.glb",
   "kind": "humanoid",
   "weapon": "bow",
-  "hand": "hand_r"
+  "hand": "hand_l",
+  "draw": 1,
+  "narrow": {
+   "walk": 0.26,
+   "idle": 0.36
+  }
  },
  "archer_f": {
   "model": "/repo/tools/autorig/models/archer_f.glb",
   "kind": "humanoid",
   "weapon": "bow",
-  "hand": "hand_r"
+  "hand": "hand_l",
+  "draw": 1,
+  "narrow": {
+   "walk": 0.26,
+   "idle": 0.36
+  }
  },
  "t_wolf": {
   "model": "/repo/tools/autorig/out/q_wolf.glb",
@@ -201,13 +215,21 @@
   "model": "/repo/tools/autorig/models/mage_m.glb",
   "kind": "humanoid",
   "weapon": "staff",
-  "hand": "hand_r"
+  "hand": "hand_r",
+  "narrow": {
+   "walk": 0.26,
+   "idle": 0.35
+  }
  },
  "mage_f": {
   "model": "/repo/tools/autorig/models/mage_f.glb",
   "kind": "humanoid",
   "weapon": "staff",
-  "hand": "hand_r"
+  "hand": "hand_r",
+  "narrow": {
+   "walk": 0.34,
+   "idle": 0.41
+  }
  },
  "t_mf_sway": {
   "model": "/repo/tools/autorig/out/mf_sway.glb",
@@ -716,7 +738,8 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death"
+   "death": "death",
+   "run": "run"
   }
  },
  "wolf_young": {
@@ -728,7 +751,8 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death"
+   "death": "death",
+   "run": "run"
   }
  },
  "wolf_hungry": {
@@ -740,7 +764,8 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death"
+   "death": "death",
+   "run": "run"
   }
  },
  "crab_sand": {
@@ -764,7 +789,8 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death"
+   "death": "death",
+   "run": "run"
   }
  },
  "otter_river": {
@@ -776,7 +802,8 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death"
+   "death": "death",
+   "run": "run"
   }
  },
  "hare_meadow": {
@@ -788,7 +815,8 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death"
+   "death": "death",
+   "run": "run"
   }
  },
  "ram_old": {
@@ -800,7 +828,8 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death"
+   "death": "death",
+   "run": "run"
   }
  },
  "sheep_wild": {
@@ -812,7 +841,8 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death"
+   "death": "death",
+   "run": "run"
   }
  },
  "goat_cliff": {
@@ -824,7 +854,8 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death"
+   "death": "death",
+   "run": "run"
   }
  },
  "bison_ash": {
@@ -836,7 +867,8 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death"
+   "death": "death",
+   "run": "run"
   }
  },
  "snake_grass": {
@@ -1146,7 +1178,8 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death"
+   "death": "death",
+   "run": "run"
   }
  },
  "rogue_canyon": {
@@ -1201,7 +1234,8 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death"
+   "death": "death",
+   "run": "run"
   }
  },
  "hyena_plain": {
@@ -1213,7 +1247,8 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death"
+   "death": "death",
+   "run": "run"
   }
  },
  "hyena_ash": {
@@ -1225,7 +1260,8 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death"
+   "death": "death",
+   "run": "run"
   }
  },
  "lizard_reed": {

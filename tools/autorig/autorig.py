@@ -1816,6 +1816,33 @@ def rig_quad(ob, H, args):
                     body_t=Vector((0, 0.015 * L * math.sin(2 * w), 0.022 * H * MO['bob'] * bob)), feet=feet_at(off), paw=paw)
     clips['walk'] = (32, walk)
 
+    # run (chasing): rotary gallop, one stride per loop. Hind pair then front pair land, each pair a little apart; short stance
+    # (duty 0.3), long reach, a flight phase with the legs gathered under the body; the spine flexes (gathered) and extends
+    # (stretched) with the pairs, head low and forward, tail streaming. Sheet 5 of the monster sheets; the game plays it when a
+    # monster moves faster than a walk. Hop/bound animals use their own gait at a longer stride; shell/toad/lizard have none.
+    RPH = {'hl': 0.0, 'hr': 0.1, 'fl': 0.42, 'fr': 0.52}; rduty = 0.3; rstride = 0.95 * leglen; rlift = 0.42 * leglen
+    if GAIT == 'hop': RPH = {'fl': 0.0, 'fr': 0.04, 'hl': 0.42, 'hr': 0.46}; rduty = 0.3
+    if GAIT == 'bound': RPH = {'fl': 0.0, 'fr': 0.06, 'hl': 0.48, 'hr': 0.54}; rduty = 0.32
+
+    def run(i):
+        u = i / 24; off = {}; paw = {}
+        for leg, ph in RPH.items():
+            p = (u - ph) % 1.0; fr_ = leg[0] == 'f'
+            if p < rduty: q = p / rduty; off[leg] = Vector((0, -rstride / 2 + rstride * q, 0)); paw[leg] = (-0.7 if fr_ else -0.5) * smooth(0.55, 1.0, q)
+            else:
+                q = (p - rduty) / (1 - rduty); h = math.sin(math.pi * min(1.0, q / 0.9) ** 0.65)
+                off[leg] = Vector((0, rstride / 2 - rstride * smooth(0.0, 0.92, q), rlift * h))
+                fold = math.sin(math.pi * min(1.0, q / 0.7)) if q < 0.7 else 0.0; reach = tw(q, 0.86, 0.1)
+                paw[leg] = (-1.4 * fold + 0.35 * reach) if fr_ else (-0.8 * fold + 0.45 * reach)
+        w = 2 * math.pi * u
+        # spine: gathered (flexed, back up) while the hind legs reach under, stretched while the front legs reach out
+        flex = math.sin(w - 0.6); fly = max(0.0, math.sin(w + 2.3)) ** 1.5
+        return pose(spine=0.12 * flex, body_pitch=0.07 * math.sin(w + 0.4), roll=0.03 * math.sin(w),
+                    neck_p=MO['nk'] * 0.6 - 0.18 - 0.08 * flex, head_p=MO['hd'] * 0.5 + 0.05 - 0.06 * math.sin(w + 1.0), head_y=0.0,
+                    tail_p=MO['tl'] + 0.15 - 0.15 * flex, tail_y=0.08 * math.sin(w),
+                    body_t=Vector((0, 0.03 * L * math.sin(w + 0.8), 0.05 * H * fly - 0.025 * H)), feet=feet_at(off), paw=paw)
+    if not (MO['shell'] or MO['breath'] or MO['wig']): clips['run'] = (24, run)
+
     # atk: crouch back, lunge forward with the head snapping into a bite, recover (0.9 s)
     def atk_rear(i):   # rears up on the hind legs (horns high), then slams down head-first into a horn butt (lands on sampled frame 6 of 12)
         u = i / 27; up = smooth(0.0, 0.38, u) * (1 - smooth(0.4, 0.52, u)); sl = smooth(0.4, 0.52, u) * (1 - smooth(0.7, 1.0, u))
@@ -1897,9 +1924,9 @@ def rig_quad(ob, H, args):
     belly_h = info['belly'] * H
     clips['death'] = (48, death)
     bones = order(arm)
-    for nm in ('idle', 'walk', 'atk', 'skill', 'hit', 'death'):
+    for nm in [c for c in ('idle', 'walk', 'run', 'atk', 'skill', 'hit', 'death') if c in clips]:
         n, pf = clips[nm]
-        if chains: pf = secondary.simulate(arm, chains, deform, n, pf, nm in ('idle', 'walk'), FPS, H, J, bones)
+        if chains: pf = secondary.simulate(arm, chains, deform, n, pf, nm in ('idle', 'walk', 'run'), FPS, H, J, bones)
         bake(arm, nm, n, pf); info.setdefault('frames', {})[nm] = n
     return arm, info
 
@@ -2818,10 +2845,15 @@ def register(name, out, kind, style, mounts=None, frames=None, fly=None):
         e.update({'weapon': style, 'hand': 'hand_r'})   # the archer/mage clips of hero2 itself (the rig takes the shared clips 1:1)
     else:
         e['clips'] = {k: k for k in ('idle', 'walk', 'atk', 'skill', 'hit', 'death')}
+        if frames and 'run' in frames: e['clips']['run'] = 'run'   # quad gallop (monster sheet 5)
         if kind == 'humanoid': e['hits'] = {'atk': 5, 'skill': [5, 7]} if style == 'caster' else {'atk': 4, 'skill': [4, 6]}   # frame of 12 where the blow lands
     if frames and style == 'npc': e['frames'] = frames   # baked clip lengths (30 fps): npcsheets.py derives the frame timing from them
     if fly: e['fly'] = fly   # flying monster: hover height (m)
     if mounts: e['mounts'] = mounts   # weapon items mounted on bones by the renderer (weapons.js), e.g. sword on hand_r, shield on lowerarm_l
+    old = reg.get(name) or {}   # hand-tuned render options survive a re-rig: draw (archer bow draw, bow in hand_l), narrow (gait width)
+    for k in ('draw', 'narrow'):
+        if k in old: e[k] = old[k]
+    if e.get('draw'): e['hand'] = 'hand_l'
     reg[name] = e; json.dump(reg, open(REG, 'w'), indent=1, ensure_ascii=False); log('registered "%s" in %s' % (name, os.path.relpath(REG, REPO)))
 
 
