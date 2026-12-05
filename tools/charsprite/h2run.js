@@ -1,0 +1,5 @@
+const { chromium } = require('playwright'); const D = __dirname + '/';
+(async () => { const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }); const p = await b.newPage(); await p.route('http://map.local/**', r => r.fulfill({ path: require('path').join(__dirname, decodeURIComponent(new URL(r.request().url()).pathname)) })); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  await p.goto('http://map.local/hero2.html' + process.argv[2]); await p.waitForFunction(() => window.DONE, null, { timeout: 600000 });
+  const r = await p.evaluate(() => [window.DONE, window.ERR, window.DRIFT]); if (r[0] === -1) { console.log('ERR', r[1]); process.exit(1); }
+  const data = await p.evaluate(() => window.SHEET.toDataURL('image/png')); require('fs').writeFileSync(D + process.argv[3], Buffer.from(data.split(',')[1], 'base64')); console.log(JSON.stringify({ drift: r[2], errs: errs.slice(0, 3) })); await b.close(); })();

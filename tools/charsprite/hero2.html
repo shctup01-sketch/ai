@@ -1,0 +1,92 @@
+<!doctype html><meta charset=utf-8><body style="margin:0;background:#556"><script src="three/build/three.min.js"></script><script src="three/examples/js/loaders/GLTFLoader.js"></script><script src="three/examples/js/utils/SkeletonUtils.js"></script><script>
+// Character sprite renderer for Draen. Same camera, light and cell size as the knight (render.html world=1&raw=1&hd=1),
+// so any character rendered here drops into the game next to the knight at the same scale and anchor.
+//   ?ch=<id>&dir=<0..7>&rows=idle,walk,atk&fr=12   -> one row per animation, FR frames each, 256px cells
+//   ?ch=<id>&look=1                                 -> preview: 4 directions of the idle pose
+// A character is: a rigged humanoid (the Quaternius/UE "mannequin" bone names: pelvis, spine_01.., Head, hand_r ...)
+// plus a weapon and a set of clips. A user-made model only needs that skeleton (or a mapping) to reuse every clip here.
+const Q = new URLSearchParams(location.search), CELL = 256, FR = +(Q.get('fr') || 8), DIR = +(Q.get('dir') || 0), RK = +(Q.get('rk') || 1);
+const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setSize(CELL, CELL); R.setClearColor(0, 0); R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 0.9; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; document.body.appendChild(R.domElement);
+const scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight(0xe8eeff, 0x6a5a40, 0.78));
+const key = new THREE.DirectionalLight(0xfff1dc, 1.15); key.position.set(-3, 6, 4); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 20 }); key.shadow.bias = -0.0005; scene.add(key);
+const rim = new THREE.DirectionalLight(0xb8d0ff, 0.45); rim.position.set(3, 3, -4); scene.add(rim);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.ShadowMaterial({ opacity: 0.32 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const cam = new THREE.PerspectiveCamera(18, 1, 0.1, 100); { const rad = 1.42 * RK, d = rad / Math.tan(cam.fov * Math.PI / 360) * 1.05, pitch = 0.5; cam.position.set(0, 0.92 + d * Math.sin(pitch), d * Math.cos(pitch)); cam.lookAt(0, 0.92 - 1.42 * 0.05, 0); }
+const V = (x, y, z) => new THREE.Vector3(x, y, z), GL = new THREE.GLTFLoader(), load = u => new Promise((ok, no) => GL.load(u, ok, undefined, no));
+
+// ---------- characters ----------
+const CH = {
+  archer_m: { body: 'assets/zv_male.glb', outfit: 'c2/Male_Ranger.gltf', weapon: 'bow', hand: 'hand_r', tint: {} },
+  archer_f: { body: 'assets/zv_female.glb', outfit: 'c2/Female_Ranger.gltf', hair: 'c2/Hair_Long.gltf', hairC: 0x2a1a12, weapon: 'bow', hand: 'hand_r', tint: { MI_Ranger: { c: 0.28, w: 0.12, h: 0.67, s: 0.9, v: 1.1 } } },
+  mage_m: { body: 'assets/zv_male.glb', outfit: 'c2/Male_Peasant.gltf', extra: [['c2/Male_Ranger.gltf', /Head_Hood/]], hair: 'c2/Hair_Beard.gltf', hairC: 0xb8b0a0, weapon: 'staff', hand: 'hand_r', tint: { MI_Peasant: [{ c: 0.16, w: 0.06, h: 0.63, s: 1.6, v: 0.5 }, { c: 0.0, w: 0.05, h: 0.12, s: 1.0, v: 2.2 }], MI_Ranger: { c: 0.28, w: 0.12, h: 0.36, s: 0.9, v: 1.0 } } },
+  // example of an outside model: one rigged file used as is (here the plain base body with a staff)
+  sample_model: { model: 'assets/zv_female.glb', weapon: 'staff', hand: 'hand_r' },
+  mage_f: { body: 'assets/zv_female.glb', outfit: 'c2/Female_Peasant.gltf', hair: 'c2/Hair_Long.gltf', hairC: 0x6a2a1c, weapon: 'staff', hand: 'hand_r', tint: { MI_Peasant: [{ c: 0.16, w: 0.06, h: 0.97, s: 1.6, v: 0.5 }, { c: 0.0, w: 0.05, h: 0.12, s: 1.0, v: 2.2 }] } },
+};
+// clips per animation key; each is [clip, options]
+const BOWSEQ = { base: 'Idle_Loop', bt: 0.1, hold: 'Pistol_Aim_Neutral', shot: 'Pistol_Shoot', up: [0.02, 0.36], rel: [0.5, 0.78], down: [0.8, 1] }, STAFFSEQ = { base: 'Idle_Loop', bt: 0.1, hold: 'Spell_Simple_Shoot', ht: 0, shot: 'Spell_Simple_Shoot', up: [0, 0.3], rel: [0.42, 0.8], down: [0.8, 1] };
+const CLIPS = {
+  // bow: the bow hangs upright at the side, comes up to aim (raise), looses at frame 6 of 12, and lowers again
+  bow: { idle: ['Idle_Loop'], walk: ['Walk_Loop'], atk: [null, { once: 1, seq: BOWSEQ }], skill: [null, { once: 1, seq: Object.assign({}, BOWSEQ, { up: [0, 0.25] }), glow: 1 }], hit: ['Hit_Chest', { once: 1 }], death: ['Death01', { once: 1 }] },
+  // staff: the free hand gathers a fire orb, thrusts and releases it at frame 5-6 of 12
+  staff: { idle: ['Idle_Loop'], walk: ['Walk_Loop'], atk: [null, { once: 1, seq: STAFFSEQ, orb: 1 }], skill: [null, { once: 1, seq: STAFFSEQ, orb: 2 }], hit: ['Hit_Chest', { once: 1 }], death: ['Death01', { once: 1 }] },
+};
+
+function recolor(m, t) { if (typeof t === 'number') { m.color.setHex(t); return; } if (Array.isArray(t)) { const L = t; m.onBeforeCompile = sh => { L.forEach((w, i) => { sh.uniforms['uHSV' + i] = { value: V(w.h || 0, w.s == null ? 1 : w.s, w.v == null ? 1 : w.v) }; sh.uniforms['uWin' + i] = { value: new THREE.Vector2(w.c, w.w) }; }); sh.fragmentShader = L.map((w, i) => 'uniform vec3 uHSV' + i + '; uniform vec2 uWin' + i + ';').join('\n') + '\nvec3 rgb2hsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);float e=1.0e-10;return vec3(abs(q.z+(q.w-q.y)/(6.*d+e)),d/(q.x+e),q.x);}\nvec3 hsv2rgb(vec3 c){vec4 K=vec4(1.,2./3.,1./3.,3.);vec3 p=abs(fract(c.xxx+K.xyz)*6.-K.www);return c.z*mix(K.xxx,clamp(p-K.xxx,0.,1.),c.y);}\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 h0 = rgb2hsv(diffuseColor.rgb), acc = diffuseColor.rgb; ' + L.map((w, i) => '{ float dh = abs(fract(h0.x - uWin' + i + '.x + 0.5) - 0.5), k = (1. - smoothstep(uWin' + i + '.y * 0.7, uWin' + i + '.y, dh)) * smoothstep(0.05, 0.12, h0.y); vec3 h = vec3(fract(uHSV' + i + '.x), clamp(max(h0.y, 0.35) * uHSV' + i + '.y, 0., 1.), h0.z * uHSV' + i + '.z); acc = mix(acc, hsv2rgb(h), k); }').join(' ') + ' diffuseColor.rgb = acc; }'); }; m.customProgramCacheKey = () => JSON.stringify(t); return; } m.onBeforeCompile = sh => { sh.uniforms.uHSV = { value: V(t.h || 0, t.s == null ? 1 : t.s, t.v == null ? 1 : t.v) }; sh.uniforms.uWin = { value: new THREE.Vector2(t.c == null ? 0 : t.c, t.w == null ? 1 : t.w) }; sh.fragmentShader = 'uniform vec3 uHSV; uniform vec2 uWin;\nvec3 rgb2hsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);float e=1.0e-10;return vec3(abs(q.z+(q.w-q.y)/(6.*d+e)),d/(q.x+e),q.x);}\nvec3 hsv2rgb(vec3 c){vec4 K=vec4(1.,2./3.,1./3.,3.);vec3 p=abs(fract(c.xxx+K.xyz)*6.-K.www);return c.z*mix(K.xxx,clamp(p-K.xxx,0.,1.),c.y);}\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 h0 = rgb2hsv(diffuseColor.rgb), h = h0; float dh = abs(fract(h0.x - uWin.x + 0.5) - 0.5), k = (1. - smoothstep(uWin.y * 0.7, uWin.y, dh)) * smoothstep(0.08, 0.2, h0.y); h.x = fract(h.x + uHSV.x); h.y = clamp(h.y * uHSV.y, 0., 1.); h.z *= uHSV.z; diffuseColor.rgb = mix(diffuseColor.rgb, hsv2rgb(h), k); }'); }; m.customProgramCacheKey = () => JSON.stringify(t); }
+function bonesOf(root) { const B = {}; root.traverse(n => { if (n.isBone) B[n.name] = n; }); return B; }
+// rebind a skinned mesh from another file of the same rig onto this skeleton (bones matched by name, that file's bind kept)
+function rebind(mesh, B) { const sk = mesh.skeleton, bones = sk.bones.map(b => B[b.name] || B.root); const m = new THREE.SkinnedMesh(mesh.geometry, mesh.material); m.name = mesh.name; m.castShadow = true; m.frustumCulled = false; m.bind(new THREE.Skeleton(bones, sk.boneInverses.map(x => x.clone())), mesh.bindMatrix.clone()); return m; }
+// keep only the triangles of the body whose vertices hang off the head/neck (the outfit is the rest of the body)
+const HEADB = /^(Head|head|neck_01|neck_02|neck)$/;
+function headOnly(mesh) { const g = mesh.geometry.clone(), si = g.attributes.skinIndex, sw = g.attributes.skinWeight, names = mesh.skeleton.bones.map(b => b.name), idx = g.index.array, keep = [];
+  const GC = ['getX', 'getY', 'getZ', 'getW'], isHead = v => { let w = 0; for (let k = 0; k < 4; k++) if (HEADB.test(names[si[GC[k]](v)])) w += sw[GC[k]](v); return w > 0.5; };
+  for (let i = 0; i < idx.length; i += 3) if (isHead(idx[i]) && isHead(idx[i + 1]) && isHead(idx[i + 2])) keep.push(idx[i], idx[i + 1], idx[i + 2]);
+  g.setIndex(keep); mesh.geometry = g; return mesh; }
+
+function bow() { const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0x5a3a1e, roughness: 0.7 }), pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16 * 2 - 1; pts.push(V(0.11 * (1 - t * t) - 0.02 * t * t * t * t, t * 0.62, 0)); } const limb = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.014, 6), wood); limb.castShadow = true; g.add(limb);
+  const str = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 1.22, 4), new THREE.MeshBasicMaterial({ color: 0xd8d0b8 })); str.position.x = -0.022; g.add(str); const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.12, 8), new THREE.MeshStandardMaterial({ color: 0x2a1a10 })); grip.position.x = 0.11; g.add(grip); g.userData.glowM = []; return g; }
+function staff() { const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 0.8 }); const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 1.55, 8), wood); sh.position.y = -0.02; sh.castShadow = true; g.add(sh);
+  const cl = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.014, 6, 12), wood); cl.position.y = 0.78; g.add(cl); const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.05), new THREE.MeshStandardMaterial({ color: 0x80c8ff, emissive: 0x3a90ff, emissiveIntensity: 1.2, roughness: 0.2 })); gem.position.y = 0.78; g.add(gem); g.userData.glowM = [gem.material]; g.userData.upright = 1; return g; }
+
+// a finished model from outside (e.g. the user's own 3D character): one rigged file, used as is. If it carries its own
+// animations, C.clips maps our keys to its clip names (idle, walk, atk, skill, hit, death); otherwise the shared clips play on it,
+// which needs the same bone names as the Quaternius/UE mannequin rig.
+async function buildModel(C) { const g = await load(C.model), root = THREE.SkeletonUtils.clone(g.scene), B = bonesOf(root); root.traverse(n => { if (n.isMesh) { n.castShadow = true; n.frustumCulled = false; } });
+  if (C.scale) root.scale.setScalar(C.scale); let w = new THREE.Group(); if (C.weapon === 'bow') w = bow(); else if (C.weapon === 'staff') w = staff(); if (w.userData.upright) root.add(w); else if (B[C.hand]) B[C.hand].add(w); w.userData.glowM = w.userData.glowM || [];
+  root.userData = { mixer: new THREE.AnimationMixer(root), B, w, C, own: g.animations }; return root; }
+async function build(id) { const C = CH[id]; if (C.model) return buildModel(C); [body, out, ...ex] = await Promise.all([load(C.body), load(C.outfit), ...(C.extra || []).map(e => load(e[0])), ...(C.hair ? [load(C.hair)] : [])]);
+  const root = THREE.SkeletonUtils.clone(out.scene), B = bonesOf(root); let skinMat = null;
+  body.scene.traverse(n => { if (n.isSkinnedMesh && /Superhero/.test(n.material.name)) skinMat = n.material; });
+  root.traverse(n => { if (!n.isMesh) return; n.castShadow = true; n.frustumCulled = false; n.material = n.material.clone(); const t = C.tint[n.material.name]; if (t) recolor(n.material, t); if (/Regular/.test(n.material.name) && skinMat) { n.material.map = skinMat.map; n.material.color.copy(skinMat.color); } });
+  const bmeshes = []; body.scene.traverse(n => { if (n.isSkinnedMesh) bmeshes.push(n); }); for (const n of bmeshes) { const m = rebind(n, B); if (/Superhero/.test(n.material.name)) headOnly(m); root.add(m); }
+  (C.extra || []).forEach((e, i) => { const sc = ex[i].scene, ms = []; sc.traverse(n => { if (n.isSkinnedMesh && e[1].test(n.name)) ms.push(n); }); for (const n of ms) { const m = rebind(n, B); m.material = n.material.clone(); const t = C.tint[m.material.name]; if (t) recolor(m.material, t); root.add(m); } });
+  if (C.hair) { const hs = ex[ex.length - 1].scene, ms = []; hs.traverse(n => { if (n.isMesh) ms.push(n); }); for (const n of ms) { const m = n.isSkinnedMesh ? rebind(n, B) : n.clone(); m.material = n.material.clone(); if (C.hairC) m.material.color.setHex(C.hairC); m.castShadow = true; if (n.isSkinnedMesh) root.add(m); else B.Head.add(m); } }
+  const w = C.weapon === 'bow' ? bow() : staff(); if (w.userData.upright) root.add(w); else B[C.hand].add(w); root.userData = { mixer: new THREE.AnimationMixer(root), B, w, C };
+  return root; }
+// weapon grip in the hand bone's frame, tuned per weapon (bow upright in the shooting hand, staff upright in the off hand)
+const GRIP = { bow: { p: [0.0, 0.09, 0.03], r: [0, Math.PI / 2, Math.PI / 2] }, staff: { p: [0.0, 0.08, 0.02], r: [Math.PI / 2, 0, 0] } };
+
+(async () => { const ual = await load('c2/ual.glb'); const CL = {}; for (const c of ual.animations) { c.tracks = c.tracks.filter(t => /quaternion$/.test(t.name) || /^(pelvis|root)\.position$/.test(t.name)); CL[c.name] = c; }
+  const id = Q.get('ch') || 'archer_m', root = await build(id), U = root.userData; if (U.own) for (const c of U.own) CL[c.name] = c; if (U.C.clips) CLIPS[U.C.weapon || 'none'] = Object.fromEntries(Object.entries(U.C.clips).map(([k, v]) => [k, [v, /idle|walk/.test(k) ? undefined : { once: 1 }]])); G = GRIP[U.C.weapon] || GRIP.bow, gp = Q.get('grip'); const g2 = gp ? JSON.parse(gp) : G; U.w.position.set(...g2.p); U.w.rotation.set(...g2.r); scene.add(root);
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffb050, transparent: true, opacity: 0.9 })); orb.visible = false; scene.add(orb);
+  const smooth = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); }, Qe = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
+  const pose = (key, t) => { const [name, o] = (CLIPS[U.C.weapon || 'none'] || {})[key] || [key], M = U.mixer; M.stopAllAction(); const u = o && o.once ? t * FR / (FR - 1) : t; let aim = 0;
+    if (o && o.seq) { const S = o.seq, w = smooth(S.up[0], S.up[1], u) * (1 - smooth(S.down[0], S.down[1], u)), rel = u >= S.rel[0], A = CL[rel ? S.shot : S.hold], base = M.clipAction(CL[S.base]), a = M.clipAction(A); aim = w;
+      base.play(); a.play(); M.setTime(0); base.setEffectiveWeight(1 - w); a.setEffectiveWeight(w); base.time = (S.bt || 0) * CL[S.base].duration; a.time = rel ? Math.min(A.duration - 0.001, (u - S.rel[0]) / (S.rel[1] - S.rel[0]) * A.duration) : (S.ht || 0) * A.duration; M.update(0); }
+    else { const C = CL[name], a = M.clipAction(C); a.play(); M.setTime(Math.min(u * C.duration, C.duration - 0.001)); }
+    root.updateMatrixWorld(true);
+    if (U.w.userData.upright) { const hp = U.B[U.C.hand].getWorldPosition(V()); root.worldToLocal(hp); U.w.position.copy(hp).add(V(0, -0.03, 0.03)); U.w.rotation.set(0.08, 0, 0.06); root.updateMatrixWorld(true); }
+    else if (U.B[U.C.hand]) { const h = U.B[U.C.hand], hq = h.getWorldQuaternion(new THREE.Quaternion()), qa = hq.clone().multiply(Qe(...G.r)), qu = root.getWorldQuaternion(new THREE.Quaternion()).multiply(Qe(0.12, -Math.PI / 2, 0.1)); U.w.quaternion.copy(hq.clone().invert().multiply(qu.slerp(qa, aim))); root.updateMatrixWorld(true); }
+    orb.visible = false; for (const m of U.w.userData.glowM) m.emissiveIntensity = 1.2;
+    if (o && o.orb) { const h = U.B[U.C.hand === 'hand_l' ? 'hand_r' : 'hand_l'], r0 = o.seq.rel[0] + 0.04; if (u > 0.08 && u < r0) { orb.visible = true; h.getWorldPosition(orb.position); const s2 = o.orb === 2 ? 1.7 : 1; orb.scale.setScalar(s2 * (0.35 + 0.75 * smooth(0.08, r0, u))); orb.material.color.setHex(o.orb === 2 ? 0x8ad0ff : 0xffb050); } for (const m of U.w.userData.glowM) m.emissiveIntensity = 1.2 + 2.5 * smooth(0.1, r0, u) * (1 - smooth(r0, 1, u)); }
+    if (o && o.glow) { /* skill shot: the bow limbs glow while drawn */ } };
+  const out = document.createElement('canvas'), ox = out.getContext('2d'); window.SHEET = out;
+  if (Q.get('port')) { ground.visible = false; U.w.visible = false; root.rotation.y = -0.45; pose('idle', 0.2); const hp = U.B.Head.getWorldPosition(V()); cam.fov = 22; cam.updateProjectionMatrix(); cam.position.set(hp.x + 0.15, hp.y + 0.12, hp.z + 1.55); cam.lookAt(hp.x + 0.05, hp.y - 0.12, hp.z); R.render(scene, cam); out.width = CELL; out.height = CELL; ox.drawImage(R.domElement, 0, 0); window.DONE = 1; return; }
+  if (Q.get('look')) { const rows = (Q.get('rows') || 'idle').split(','); out.width = CELL * 4; out.height = CELL * rows.length; rows.forEach((k, r) => [0, 1, 2, 6].forEach((d, i) => { root.rotation.y = d * Math.PI / 4; pose(k, +(Q.get('t') || 0.3)); R.render(scene, cam); ox.drawImage(R.domElement, i * CELL, r * CELL); })); window.DONE = 1; return; }
+  const rows = (Q.get('rows') || 'idle').split(','); out.width = CELL * FR; out.height = CELL * rows.length; root.rotation.y = DIR * Math.PI / 4;
+  rows.forEach((k, r) => { for (let f = 0; f < FR; f++) { pose(k, f / FR); R.render(scene, cam); ox.drawImage(R.domElement, f * CELL, r * CELL); } });
+  // planted-foot drift over one walk cycle in this direction (px in a 256px cell), for the game's step-matched walk speed
+  if (rows.includes('walk')) { const pr = v => { const q = v.clone().project(cam); return [(q.x + 1) / 2 * CELL, (1 - q.y) / 2 * CELL]; }, N = 48, fr = []; const C = CL.Walk_Loop; for (let f = 0; f < N; f++) { pose('walk', f / N); fr.push(['l', 'r'].map(s => { const v = U.B['ball_' + s].getWorldPosition(V()); return [v.y, ...pr(v)]; })); }
+    let sx = 0, sy = 0, n = 0; for (let f = 0; f < N; f++) { const A = fr[f], Bq = fr[(f + 1) % N]; for (let s = 0; s < 2; s++) if (A[s][0] < 0.06 && Bq[s][0] < 0.06) { sx += Bq[s][1] - A[s][1]; sy += Bq[s][2] - A[s][2]; n++; } } window.DRIFT = n ? [+(sx / n * N).toFixed(1), +(sy / n * N).toFixed(1)] : null; }
+  window.DONE = 1; })().catch(e => { window.ERR = String(e && e.stack || e); window.DONE = -1; });
+</script>
