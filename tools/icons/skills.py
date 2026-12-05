@@ -284,6 +284,14 @@ def tile(seed, glow):
     n = noise((R, R), ((2, 0.25), (6, 0.5), (24, 0.6)), seed)
     base = np.array([34, 40, 48], np.float32) / 255
     img = base[None, None, :] * (1 + 0.16 * n[..., None])
+    # painterly variation: directional brush strokes + warm/cool colour patches
+    rs = np.random.RandomState(seed + 1)
+    for sig in ((1.5, 12), (10, 1.5)):
+        st = gaussian_filter(rs.rand(R, R).astype(np.float32), sig)
+        st = (st - st.mean()) / (st.std() + 1e-6)
+        img = img * (1 + 0.04 * st[..., None])
+    wc = noise((R, R), ((40, 1.0),), seed + 2)
+    img = img + np.array([0.018, 0.006, -0.012], np.float32) * wc[..., None]
     d = np.hypot(x - 0.5, y - 0.5)
     img = img * (1.05 - 0.55 * np.clip(d - 0.2, 0, 1)[..., None])
     gl = np.array(glow, np.float32) / 255
@@ -305,6 +313,9 @@ def render(name, out_dir):
     kind = SKILLS[name](g)
     glow, tint = (np.array(c, np.float32) / 255 for c in TINT[kind])
     m = g.mask()
+    # slightly rough, brushed glyph edge
+    rough = noise((R, R), ((1.2, 0.6), (4, 0.4)), 11)
+    m = np.clip((gaussian_filter(m, 1.2) - 0.5 + 0.09 * rough) * 3.0 + 0.5, 0, 1)
     img = tile(sum(map(ord, name)), glow * 255)
     # soft outer glow
     gl = gaussian_filter(m, 16) * 1.0 + gaussian_filter(m, 5) * 0.35

@@ -265,7 +265,7 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 'use strict';
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 46;
+const CELL = 80, AX = 40, AY = 60, V = 47;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -307,7 +307,7 @@ const CLS = {
     eq: { wpn: { name: '수정 지팡이', small: [1, 8, 2], large: [1, 8, 2], hit: 3, safe: 6 }, helm: { name: '마법사 두건', ac: 1, safe: 4 }, armor: { name: '마법사 로브', ac: 3, safe: 4 }, cloak: { name: '마력의 망토', ac: 1, safe: 4 }, gloves: { name: '천 장갑', ac: 0, safe: 4 }, boots: { name: '천 신발', ac: 1, safe: 4 } },
     sk: { s1: { name: '화염구', mp: 15, cd: 3 }, s2: { name: '화염 폭풍', mp: 50, cd: 8 }, s3: { name: '마력 집중', mp: 30, cd: 20, msg: '마력 집중! 10초간 명중 +5, 추가 대미지 +5.' } } } };
 const CID = CLS[(S.ch || '').split('_')[0]] ? S.ch.split('_')[0] : 'knight', CC = CLS[CID];
-let EQ = { wpn: { name: '한손검', small: [1, 12, 0], large: [1, 12, 3], hit: 2, safe: 6 }, helm: { name: '강철 투구', ac: 2, safe: 4 }, armor: { name: '기사의 판금 갑옷', ac: 7, dr: 2, safe: 4 }, shield: { name: '나무 원형 방패', ac: 2, safe: 4 }, cloak: { name: '여행자의 망토', ac: 1, safe: 4 }, gloves: { name: '가죽 장갑', ac: 1, safe: 4 }, boots: { name: '강철 장화', ac: 2, safe: 4 } };
+let EQ = { wpn: { name: '한손검', small: [1, 12, 0], large: [1, 12, 3], hit: 2, safe: 6 }, helm: { name: '강철 투구', ac: 2, safe: 4 }, armor: { name: '기사의 판금 갑옷', ac: 7, dr: 2, safe: 4 }, shield: { name: '나무 원형 방패', ac: 2, safe: 4 }, cloak: { name: '여행자의 망토', ac: 1, safe: 4 }, gloves: { name: '강철 건틀릿', ac: 1, safe: 4 }, boots: { name: '강철 장화', ac: 2, safe: 4 } };
 // gear actually worn: slots listed in S.off are unequipped (they sit in the bag); no weapon = bare hands
 const FIST = { name: '맨손', small: [1, 2, 0], large: [1, 2, 0], hit: 0 };
 const worn = () => { const o = {}; for (const k in EQ) if (S.off.indexOf(k) < 0) o[k] = EQ[k]; return o; };
@@ -864,7 +864,7 @@ const ICON_SCROLL = '<svg viewBox="0 0 36 36"><rect x="7" y="6" width="22" heigh
 const potIcon = c => ICON_POT.replace('#c8202a', c);
 // painted item / skill icons (rpg/icons, made by tools/icons); the inline SVGs stay as fallbacks for slots without one
 const ICO = n => `<img class="ico" src="icons/${n}.webp?v=${V}" alt="" draggable="false">`;
-const NAME_ICON = { '한손검': 'eq_sword', '강철 투구': 'eq_steel_helm', '기사의 판금 갑옷': 'eq_plate_armor', '나무 원형 방패': 'eq_wood_shield', '여행자의 망토': 'eq_travel_cloak', '가죽 장갑': 'eq_leather_gloves', '강철 장화': 'eq_steel_boots', '가죽 두건': 'eq_leather_hood', '레인저 가죽 갑옷': 'eq_ranger_armor', '궁수 장갑': 'eq_archer_gloves', '가죽 장화': 'eq_leather_boots', '숲의 망토': 'eq_forest_cloak', '사냥꾼의 장궁': 'eq_longbow', '마법사 두건': 'eq_mage_hood', '마법사 로브': 'eq_mage_robe', '천 장갑': 'eq_cloth_gloves', '천 신발': 'eq_cloth_shoes', '마력의 망토': 'eq_mana_cloak', '수정 지팡이': 'eq_crystal_staff' };
+const NAME_ICON = { '한손검': 'eq_sword', '강철 투구': 'eq_steel_helm', '기사의 판금 갑옷': 'eq_plate_armor', '나무 원형 방패': 'eq_wood_shield', '여행자의 망토': 'eq_travel_cloak', '강철 건틀릿': 'eq_leather_gloves', '강철 장화': 'eq_steel_boots', '가죽 두건': 'eq_leather_hood', '레인저 가죽 갑옷': 'eq_ranger_armor', '궁수 장갑': 'eq_archer_gloves', '가죽 장화': 'eq_leather_boots', '숲의 망토': 'eq_forest_cloak', '사냥꾼의 장궁': 'eq_longbow', '마법사 두건': 'eq_mage_hood', '마법사 로브': 'eq_mage_robe', '천 장갑': 'eq_cloth_gloves', '천 신발': 'eq_cloth_shoes', '마력의 망토': 'eq_mana_cloak', '수정 지팡이': 'eq_crystal_staff' };
 const BP_ICON = { c: 'pot_courage', h: 'pot_hunter', w: 'pot_wisdom', s: 'pot_swift' }, SK_ICON = { knight: ['skill_bash', 'skill_whirl', 'skill_warcry'], archer: ['skill_aim', 'skill_volley', 'skill_hawkeye'], mage: ['skill_fireball', 'skill_firestorm', 'skill_focus'] };
 const ICON_POT = '<svg viewBox="0 0 36 36"><path d="M14 4h8v6c6 2 9 7 8 13-1 7-6 10-12 10S7 30 6 23c-1-6 2-11 8-13z" fill="#c8202a" stroke="#3a0608" stroke-width="1.6"/><path d="M8 20c4 3 16 3 20 0" stroke="#ff8a8a" stroke-width="2" fill="none"/><rect x="13" y="2" width="10" height="4" rx="1" fill="#9a6a3a" stroke="#3a2008"/><ellipse cx="13" cy="17" rx="2" ry="4" fill="#ffd0d0" opacity=".7"/></svg>';
 // enchanting: always succeeds up to the safe level; past it the chance drops with each level and a failure destroys the item (a plain +0 one replaces it)

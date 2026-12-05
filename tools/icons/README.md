@@ -4,6 +4,8 @@ The scripts here build the inventory and skill icons in `rpg/icons/*.webp`. Each
 
 - `make.py` builds the items: potions, scrolls, equipment, amulet, belt and ring. Each one is a procedural 3D model rendered in Blender (bpy as a Python module, Cycles on CPU, transparent background) at 256 px. A 2D pass then turns the render into a painted sprite (`paint()`). That pass does Kuwahara smoothing, ink lines on edges, a colour and contrast boost, a LANCZOS downscale with sharpening, hardened alpha and a solid dark outline.
   The sword and the wooden shield reuse `tools/autorig/weapons/*.glb`. Everything else is modelled in code.
+  The scrolls are a curled parchment sheet. Their texture (torn edges, faux script, red crossed-blades or blue shield sigil) is painted with numpy at render time and written to Blender's temp folder.
+  The 2D pass also desaturates the image, deepens shadows, warms the midtones and adds a fine grain.
 - `skills.py` builds the skill icons. It uses PIL and numpy only. Each icon is a vector glyph on a dark stone tile with a bevelled rim, a soft glow in the class colour and white bevel shading on the glyph. Glyphs stay inside the centre circle because the game crops skill buttons to a disc.
 
 ```sh

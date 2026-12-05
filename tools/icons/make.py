@@ -625,131 +625,155 @@ def pot_swift(M):
 
 
 # ------------------------------------------------------------------ scrolls
-def scroll(M, ribbon_col, sigil, knob_mat, ferrule):
-    L = 1.0
-    rod_r = 0.035
-    r0, gap, turns = 0.05, 0.022, 4.2
-    nth = int(turns * 40)
-    th_end = turns * TAU
-    rnd = random.Random(3)
-    # spiral sheet (x along roll axis), plus an unrolled flap continuing from the outer end
-    pts = []
-    for i in range(nth + 1):
-        th = th_end * i / nth
-        r = r0 + gap * th / TAU
-        pts.append((r * math.cos(th), r * math.sin(th)))
-    r_end = r0 + gap * turns
-    ex, ey = pts[-1]
-    tx, ty = -math.sin(th_end), math.cos(th_end)
-    for k in range(1, 9):
-        s = k * 0.03
-        cur = 0.12 * (s / 0.24) ** 2
-        nx, ny = math.cos(th_end), math.sin(th_end)
-        pts.append((ex + tx * s + nx * cur, ey + ty * s + ny * cur))
-    nv = 30
+def parchment_tex(path, sigil):
+    """Aged parchment with torn alpha edges, faux script and a painted sigil (sword: crossed red blades, shield: blue shield)."""
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageFilter
+    from scipy.ndimage import gaussian_filter
+    Wt, Ht = 512, 640
+    rs = np.random.RandomState(4 if sigil == 'sword' else 5)
+    nz = lambda s: (lambda a: (a - a.mean()) / (a.std() + 1e-6))(gaussian_filter(rs.rand(Ht, Wt), s))
+    y, x = np.mgrid[0:Ht, 0:Wt].astype(np.float32)
+    u, v = x / Wt, y / Ht
+    base = np.array([214, 190, 140], np.float32)
+    img = base * (1 + 0.07 * nz(30)[..., None] + 0.04 * nz(6)[..., None] + 0.03 * nz(1)[..., None])
+    for _ in range(5):  # stains
+        cx, cy, r = rs.rand() * Wt, rs.rand() * Ht, 30 + rs.rand() * 70
+        d = np.hypot(x - cx, y - cy) / r
+        ring = np.exp(-((d - 1) / 0.12) ** 2) * 0.12 + np.clip(1 - d, 0, 1) * 0.06
+        img *= (1 - ring)[..., None]
+    edge = np.minimum.reduce([u, v, 1 - u, 1 - v]) + 0.02 * nz(8)
+    burn = np.clip(1 - edge / 0.12, 0, 1) ** 1.5
+    img = img * (1 - burn[..., None] * 0.55) + np.array([70, 40, 15], np.float32) * burn[..., None] * 0.35
+    alpha = np.clip((edge - 0.012) * 400, 0, 1)
+    im = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), 'RGB')
+    ink = Image.new('L', (Wt * 2, Ht * 2), 0)
+    dr = ImageDraw.Draw(ink)
+    for row in list(range(0, 5)) + list(range(13, 17)):
+        yy = 2 * (70 + row * 30)
+        xx = 2 * 70 + rs.randint(0, 40)
+        while xx < 2 * (Wt - 70 - rs.randint(0, 60)):
+            wlen = rs.randint(18, 70)
+            pts = [(xx + k * 6, yy + 5 * math.sin(k * 1.3 + rs.rand())) for k in range(wlen // 6)]
+            if len(pts) > 1:
+                dr.line(pts, fill=150, width=5)
+            xx += wlen + rs.randint(14, 28)
+    ink = ink.resize((Wt, Ht), Image.LANCZOS)
+    im = Image.composite(Image.new('RGB', (Wt, Ht), (60, 35, 15)), im, ink)
+    # sigil
+    col = (150, 22, 18) if sigil == 'sword' else (28, 62, 160)
+    sg = Image.new('L', (Wt * 2, Ht * 2), 0)
+    d2 = ImageDraw.Draw(sg)
+    cx, cy, R = Wt, int(Ht * 0.95), 300
+    d2.ellipse([cx - R, cy - R, cx + R, cy + R], outline=255, width=26)
+    if sigil == 'sword':
+        for sgn in (-1, 1):
+            a = math.radians(45 * sgn)
+            ca, sa = math.sin(a), -math.cos(a)  # blade direction (towards the top)
+            L, w = 520, 74
+            P = lambda t, s_: (cx + ca * t + (-sa) * s_, cy + sa * t + ca * s_)
+            d2.polygon([P(-L * 0.45, -w / 2), P(L * 0.42, -w / 2), P(L * 0.55, 0), P(L * 0.42, w / 2), P(-L * 0.45, w / 2)], fill=255)
+            d2.polygon([P(-L * 0.46, -120), P(-L * 0.39, -120), P(-L * 0.39, 120), P(-L * 0.46, 120)], fill=255)
+            d2.polygon([P(-L * 0.62, -24), P(-L * 0.45, -24), P(-L * 0.45, 24), P(-L * 0.62, 24)], fill=255)
+            px, py = P(-L * 0.66, 0)
+            d2.ellipse([px - 34, py - 34, px + 34, py + 34], fill=255)
+    else:
+        top, bot, hw = cy - 230, cy + 250, 190
+        pts = [(cx - hw, top), (cx + hw, top)]
+        for k in range(21):
+            t = k / 20
+            pts.append((cx + hw * (1 - t) ** 0.9 if t < 1 else cx, top + 200 + (bot - top - 200) * math.sin(t * math.pi / 2)))
+        for k in range(20, -1, -1):
+            t = k / 20
+            pts.append((cx - hw * (1 - t) ** 0.9, top + 200 + (bot - top - 200) * math.sin(t * math.pi / 2)))
+        d2.polygon(pts, fill=255)
+        inner = [(cx + (px - cx) * 0.72, top + 40 + (py - top) * 0.78) for px, py in pts]
+        d2.polygon(inner, fill=0)
+        d2.rectangle([cx - 22, top + 70, cx + 22, bot - 90], fill=255)
+        d2.rectangle([cx - 110, top + 160, cx + 110, top + 204], fill=255)
+    sg = sg.resize((Wt, Ht), Image.LANCZOS).filter(ImageFilter.GaussianBlur(0.6))
+    sga = np.asarray(sg).astype(np.float32) / 255 * (0.85 + 0.15 * np.clip(nz(2), -1, 1))
+    cimg = np.asarray(im).astype(np.float32)
+    cimg = cimg * (1 - sga[..., None]) + np.array(col, np.float32) * (0.8 + 0.2 * nz(4)[..., None]) * sga[..., None]
+    out = np.dstack([np.clip(cimg, 0, 255), alpha * 255]).astype(np.uint8)
+    Image.fromarray(out, 'RGBA').save(path)
+
+
+def scroll(M, sigil, wax_col, ribbon_col):
+    tex = os.path.join(bpy.app.tempdir or '/tmp', f'parch_{sigil}.png')
+    parchment_tex(tex, sigil)
+    m = bpy.data.materials.new('parch')
+    m.use_nodes = True
+    nt = m.node_tree
+    b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+    it = nt.nodes.new('ShaderNodeTexImage')
+    it.image = bpy.data.images.load(tex)
+    it.extension = 'CLIP'
+    nt.links.new(it.outputs['Color'], b.inputs['Base Color'])
+    nt.links.new(it.outputs['Alpha'], b.inputs['Alpha'])
+    b.inputs['Roughness'].default_value = 0.8
+    nz = _n(nt, 'ShaderNodeTexNoise', Scale=60.0, Detail=8.0)
+    bp = _n(nt, 'ShaderNodeBump', Strength=0.25, Distance=0.02)
+    nt.links.new(nz.outputs['Fac'], bp.inputs['Height'])
+    nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+    # sheet: 0.8 x 1.0, curling backwards at top and bottom
+    Wd, Hd = 0.8, 1.0
+    nu, nv = 24, 60
     bm = bmesh.new()
+    uvl = bm.loops.layers.uv.new()
     grid = []
     for j in range(nv + 1):
-        v = j / nv
+        s_ = j / nv
+        z = (s_ - 0.5) * Hd
         row = []
-        for i, (py, pz) in enumerate(pts):
-            x = (v - 0.5) * L
-            if j in (0, nv):  # ragged deckle edge
-                x += (rnd.random() - 0.5) * 0.012
-            row.append(bm.verts.new((x, py, pz)))
+        for i in range(nu + 1):
+            u = i / nu
+            x = (u - 0.5) * Wd
+            yy = 0.012 * math.sin(u * 7 + 1) + 0.03 * (u - 0.5) ** 2
+            zz = z
+            for s0, R_, sgn in ((0.86, 0.055, 1), (0.1, 0.04, -1)):
+                over = (s_ - s0) * Hd if sgn > 0 else (s0 - s_) * Hd
+                if over > 0:
+                    th = over / R_
+                    yy += R_ * (1 - math.cos(th))
+                    zz = (s0 - 0.5) * Hd + sgn * R_ * math.sin(th)
+            row.append(bm.verts.new((x, yy, zz)))
         grid.append(row)
     for j in range(nv):
-        for i in range(len(pts) - 1):
-            bm.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
-    sheet = mesh_obj('sheet', bm, M['paper'])
-    solidify(sheet, 0.008, 0.0)
-    # rod + turned knobs
-    rod = lathe('rod', [(0, -L / 2 - 0.06), (rod_r, -L / 2 - 0.06), (rod_r, L / 2 + 0.06), (0, L / 2 + 0.06)], 24, knob_mat)
-    rod.rotation_euler = (0, math.radians(90), 0)
-    for s in (-1, 1):
-        kp = [(0, 0), (0.05, 0.0), (0.06, 0.02), (0.07, 0.035), (0.055, 0.05), (0.075, 0.08), (0.085, 0.105), (0.07, 0.13), (0.04, 0.15), (0, 0.155)]
-        kn = lathe('knob', kp, 32, knob_mat)
-        subsurf(kn, 1)
-        kn.location = (s * (L / 2 + 0.01), 0, 0)
-        kn.rotation_euler = (0, s * math.radians(90), 0)
-        fe = lathe('ferrule', [(0.05, 0.0), (0.062, 0.0), (0.066, 0.015), (0.062, 0.03), (0.05, 0.03)], 32, ferrule)
-        fe.location = (s * (L / 2 + 0.01), 0, 0)
-        fe.rotation_euler = (0, s * math.radians(90), 0)
-    # ribbon band around the middle
-    rm = mat('ribbon', ribbon_col, rough=0.35, sheen=0.8, coat=0.2, var=(30, tuple(c * 0.55 for c in ribbon_col), 0.6), ao=(0.03, 0.5))
-    rr = r_end + 0.012
-    band = [(0.0, rr * math.cos(TAU * i / 60), rr * math.sin(TAU * i / 60)) for i in range(60)]
-    sweep('band', band, 1.0, rect_sec(0.11, 0.008, 0.3), closed=True, up=(1, 0, 0), mat=rm)
-    # tails hanging down in front, ending in V cuts (approximated by taper)
-    for s, dx in ((-1, -0.04), (1, 0.05)):
-        tp = [(dx * 0.3, -rr - 0.01, -0.02), (dx, -rr - 0.06, -0.12), (dx * 1.8 + s * 0.02, -rr - 0.08, -0.24), (dx * 2.5 + s * 0.05, -rr - 0.07, -0.34)]
-        pts_ = []
-        for i in range(13):
-            t = i / 12
-            # quadratic bezier-ish blend through tp
-            a = Vector(tp[0]).lerp(Vector(tp[1]), t).lerp(Vector(tp[1]).lerp(Vector(tp[2]), t), t)
-            b = Vector(tp[1]).lerp(Vector(tp[2]), t).lerp(Vector(tp[2]).lerp(Vector(tp[3]), t), t)
-            pts_.append(a.lerp(b, t))
-        rads = [(1.0, 1.0 - 0.25 * (i / 12)) for i in range(13)]
-        sweep('tail', pts_, rads, rect_sec(0.008, 0.085, 0.3), up=(0, -1, 0), mat=rm)
-    # wax seal on the front
-    wm = wax('seal', (0.42, 0.02, 0.025))
-    rnd2 = random.Random(5)
-    ph = [rnd2.random() * TAU for _ in range(3)]
+        for i in range(nu):
+            f = bm.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
+            for lp, (di, dj) in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+                lp[uvl].uv = ((i + di) / nu, (j + dj) / nv)
+    bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    sh = mesh_obj('sheet', bm, m)
+    solidify(sh, 0.006, 0.0)
+    # wax seal + ribbon tails at the bottom
+    wm = wax('seal', wax_col)
+    rnd = random.Random(5)
+    ph = [rnd.random() * TAU for _ in range(3)]
     wob = lambda a, z: 1 + 0.07 * math.sin(5 * a + ph[0]) + 0.05 * math.sin(9 * a + ph[1]) + 0.04 * math.sin(3 * a + ph[2])
+    rm = mat('ribbon', ribbon_col, rough=0.4, sheen=0.5, var=(30, tuple(c * 0.5 for c in ribbon_col), 0.6), ao=(0.03, 0.5))
+    sp = Vector((0.18, -0.02, -0.33))
+    for dx, ang in ((-0.03, -0.25), (0.04, 0.3)):
+        pts = [sp + Vector((dx * 0.3, -0.005, 0)), sp + Vector((dx + ang * 0.1, -0.03, -0.14)), sp + Vector((dx * 1.5 + ang * 0.25, -0.035, -0.28))]
+        sweep('tail', pts, [(1, 1), (1, 1), (1, 0.8)], rect_sec(0.008, 0.07, 0.3), up=(0, -1, 0), mat=rm)
     seal = lathe('seal', [(0, 0.0), (0.11, 0.0), (0.125, 0.015), (0.12, 0.03), (0.095, 0.04), (0.085, 0.035), (0.0, 0.032)], 48, wm, wob=wob)
     subsurf(seal, 2)
-    seal_e = empty('seal_e', (0.0, -rr - 0.004, 0.0), (math.radians(90), 0, 0))
-    seal.parent = seal_e
-    seal.rotation_euler = (0, 0, 0)
-    seal.matrix_parent_inverse = Matrix.Identity(4)
-    seal.location = (0, 0, 0)
-    seal.rotation_euler = (0, 0, 0)
-    seal_e.scale = (1.35, 1.35, 1.35)
-    # raised ring + sigil (gold leaf so it reads at small size)
-    ring = torus('sealring', 0.075, 0.007, (0, 0, 0.036), mat=wm)
-    ring.parent = seal_e
-    g = M['gold']
-    parts = []
-    if sigil == 'sword':
-        parts.append(box('blade', (0.022, 0.11, 0.012), (0, -0.012, 0.045), g, 0.004))
-        parts.append(box('guard', (0.075, 0.016, 0.012), (0, 0.042, 0.045), g, 0.004))
-        parts.append(box('grip', (0.014, 0.04, 0.012), (0, 0.065, 0.045), g, 0.004))
-        parts.append(uvsphere('pommel', 0.012, (0, 0.088, 0.045), mat=g))
-        tip = lathe('tip', [(0, 0), (0.0155, 0.0), (0, 0.025)], 4, g, smooth=False, phase=math.pi / 4)
-        tip.location = (0, -0.067, 0.045)
-        tip.rotation_euler = (math.radians(90), 0, 0)
-        tip.scale = (1, 0.5, 1)
-        parts.append(tip)
-    else:
-        bm = bmesh.new()
-        outline = [(-0.055, 0.05), (0.055, 0.05)] + [(0.055 * math.cos(math.pi * i / 20), -0.0 - 0.065 * math.sin(math.pi * i / 20) ** 1.2) for i in range(21)]
-        vs = [bm.verts.new((x, -y, 0)) for x, y in outline]
-        f = bm.faces.new(vs)
-        bmesh.ops.recalc_face_normals(bm, faces=[f])
-        sh = mesh_obj('shieldsig', bm, g, smooth=False)
-        solidify(sh, 0.012, 0.0)
-        bevel(sh, 0.003, 1)
-        sh.location = (0, -0.005, 0.045)
-        parts.append(sh)
-        parts.append(box('cross_v', (0.01, 0.07, 0.008), (0, 0.0, 0.053), wm, 0.002))
-        parts.append(box('cross_h', (0.06, 0.01, 0.008), (0, -0.02, 0.053), wm, 0.002))
-    for p in parts:
-        p.parent = seal_e
-        p.matrix_parent_inverse = Matrix.Identity(4)
+    seal.location = sp + Vector((0, -0.03, 0))
+    seal.rotation_euler = (math.radians(90), 0, 0)
+    ring = torus('sealring', 0.07, 0.008, sp + Vector((0, -0.068, 0)), (math.radians(90), 0, 0), wm)
+    root_all((math.radians(4), math.radians(6), math.radians(-14)))
+    return dict(el=8, frame_rot=False)
 
 
 def scroll_wpn(M):
-    scroll(M, (0.55, 0.02, 0.03), 'sword', M['dwood'], M['gold'])
-    return dict(el=18, rz=-28, ry=-32)
+    return scroll(M, 'sword', (0.42, 0.02, 0.025), (0.5, 0.03, 0.03))
 
 
 def scroll_arm(M):
-    scroll(M, (0.04, 0.16, 0.6), 'shield', M['bone'], M['silver'])
-    return dict(el=18, rz=-28, ry=-32)
+    return scroll(M, 'shield', (0.05, 0.1, 0.4), (0.06, 0.12, 0.42))
 
 
-# ------------------------------------------------------------------ equipment
 def import_glb(path):
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, path))
@@ -926,7 +950,7 @@ def bow(M):
         for k in range(3):  # green twine wraps above/below the grip
             torus('band', 1.0, 0.1, (xg(z + s * 0.02 * k), 0, z + s * 0.02 * k), (0, math.radians(10 * s), 0), gm, scale=(0.048, 0.066, 0.048))
     sweep('string', [Vector(pts[2]), Vector(pts[-3])], 0.014, circ_sec(6), mat=mat('string', (0.9, 0.85, 0.7), rough=0.7))
-    root_all((0, math.radians(-42), math.radians(-20)))
+    root_all((0, math.radians(-45), math.radians(-18)))
     return dict(el=10, frame_rot=False)
 
 
@@ -959,12 +983,12 @@ def staff(M):
         sh.location = cc + Vector((dx, -0.03, dz))
         sh.rotation_euler = (0.3, dx * 2, 0)
     for z in (top.z - 0.07, top.z - 0.15):
-        torus('collar', 0.06, 0.02, (pts[-4][0], pts[-4][1], z), mat=M['silver'], n=24)
+        torus('collar', 0.08, 0.024, (pts[-4][0], pts[-4][1], z), mat=M['silver'], n=24)
     for i in range(8):
-        torus('wrap', 0.058, 0.01, (pts[20][0], pts[20][1], pts[17][2] + 0.035 * i), (0.25, 0, 0), M['dleather'], n=20, m=6)
+        torus('wrap', 0.078, 0.012, (pts[20][0], pts[20][1], pts[17][2] + 0.035 * i), (0.25, 0, 0), M['dleather'], n=20, m=6)
     ft = lathe('foot', [(0, -0.12), (0.03, -0.08), (0.038, 0.0), (0.0, 0.0)], 16, M['silver'])
     ft.location = pts[0]
-    root = root_all((0, math.radians(38), 0))
+    root = root_all((0, math.radians(45), 0))
     l = bpy.data.lights.new('glow', 'POINT')
     l.energy = 10
     l.color = (0.4, 0.8, 1.0)
@@ -1314,28 +1338,73 @@ def capsule(a, b, r):
 
 
 def gloves(M, kind='leather'):
+    """kind: 'leather' = knight's leather gauntlet with steel plates, 'archer' = bracer glove with finger tabs,
+    'cloth' = mage glove with embroidered cuff. Back of the hand faces the camera, fingers together and slightly curled."""
     if kind == 'cloth':
-        hm = mat('glovecloth', (0.085, 0.045, 0.15), rough=0.75, sheen=0.25, var=(8, (0.035, 0.018, 0.06), 0.7), bump=(150, 0.12), ao=(0.06, 0.7))
+        hm = mat('glovecloth', (0.085, 0.045, 0.15), rough=0.75, sheen=0.25, var=(8, (0.035, 0.018, 0.06), 0.7), bump=(150, 0.12), ao=(0.06, 0.7), scratch=(8, 0.15))
     elif kind == 'archer':
-        hm = mat('glovegreen', (0.12, 0.13, 0.06), rough=0.55, var=(10, (0.05, 0.05, 0.02), 0.7), bump=(60, 0.18), ao=(0.06, 0.6), coat=0.15)
-    else:
         hm = M['leather']
-    E = [('ELLIPSOID', (0, 0, 0.02), 0.34, dict(size_x=0.72, size_y=0.34, size_z=0.85))]
-    tips = []
-    for x, L in ((-0.13, 0.32), (-0.045, 0.37), (0.04, 0.35), (0.12, 0.28)):
-        base = Vector((x, 0.0, 0.2))
-        mid = base + Vector((x * 0.12, 0.02, L * 0.52))
-        tip = mid + Vector((x * 0.1, 0.07, L * 0.42))
-        E.append(capsule(base, mid, 0.085))
-        E.append(capsule(mid, tip, 0.078))
-        tips.append((base, mid, tip))
-    E.append(capsule((0.17, 0.0, -0.04), (0.28, -0.04, 0.08), 0.09))
-    E.append(capsule((0.28, -0.04, 0.08), (0.33, -0.06, 0.2), 0.08))
-    E.append(capsule((0, 0, -0.1), (0, 0, -0.32), 0.17))
-    metaball_mesh('hand', E, 0.016, 0.5, hm)
-    if kind == 'archer':
-        # long laced bracer
-        br = lathe('bracer', [(0.15, -0.2), (0.165, -0.24), (0.18, -0.5), (0.19, -0.78), (0.18, -0.82)], 48, mat('bracer', (0.16, 0.2, 0.07), rough=0.55, var=(10, (0.06, 0.08, 0.02), 0.7), bump=(60, 0.2), ao=(0.06, 0.6), coat=0.2))
+    else:
+        hm = M['dleather']
+    curl = lambda z: 0.0 if z < 0.2 else 0.26 * ((z - 0.2) / 0.4) ** 1.8   # fingers bend away from the camera (+Y)
+    E = [('ELLIPSOID', (0, 0, 0.02), 0.36, dict(size_x=0.82, size_y=0.36, size_z=0.85))]
+    for x, L in ((-0.125, 0.3), (-0.042, 0.35), (0.042, 0.34), (0.123, 0.28)):
+        zs = [0.18 + L * t for t in (0, 0.5, 1.0)]
+        p = [Vector((x * (1 - 0.1 * t), curl(z), z)) for t, z in zip((0, 0.5, 1), zs)]
+        E.append(capsule(p[0], p[1], 0.088))
+        E.append(capsule(p[1], p[2], 0.08))
+    E.append(capsule((0.14, 0.0, -0.06), (0.23, -0.07, 0.03), 0.085))
+    E.append(capsule((0.23, -0.07, 0.03), (0.2, -0.15, 0.11), 0.075))
+    E.append(capsule((0, 0, -0.1), (0, 0, -0.32), 0.16))
+    hand = metaball_mesh('hand', E, 0.016, 0.5, hm)
+    HV = [v.co.copy() for v in hand.data.vertices]
+
+    def fy(x, z, r=0.03):
+        """y of the hand surface facing the camera at (x, z)."""
+        ys = [v.y for v in HV if abs(v.x - x) < r and abs(v.z - z) < r]
+        return min(ys) if ys else 0.0
+    front = lambda z: fy(-0.07, z)
+    if kind == 'leather':
+        st = M['steel']
+        # articulated finger lames spanning all four fingers
+        for k in range(6):
+            z = 0.25 + 0.065 * k
+            pts = [(x, fy(x, z) - 0.008, z) for x in [-0.17 + 0.34 * i / 12 for i in range(13)]]
+            sweep('lame', pts, 1.0, rect_sec(0.07, 0.02, 0.35), up=(0, 0.3 * k / 5, 1), mat=st)
+            if k % 2 == 0:
+                for x in (-0.13, 0.13):
+                    rivet('rv', (x, fy(x, z) - 0.025, z), (0, -1, 0), 0.012, M['brass'])
+        # back plate + knuckle ridge
+        bm = bmesh.new()
+        grid = []
+        for j in range(9):
+            v = j / 8
+            row = []
+            for i in range(11):
+                x, z = (i / 10 - 0.5) * 0.36 * (1 - 0.1 * v), -0.14 + 0.34 * v
+                row.append(bm.verts.new((x, fy(x, z, 0.04) - 0.01, z)))
+            grid.append(row)
+        for j in range(8):
+            for i in range(10):
+                bm.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
+        pl = mesh_obj('plate', bm, st)
+        solidify(pl, 0.02, 0)
+        subsurf(pl, 2)
+        sweep('knuckle', [(x, fy(x, 0.21, 0.04) - 0.03, 0.21) for x in [-0.17 + 0.34 * i / 12 for i in range(13)]], (0.026, 0.03), circ_sec(10), up=(0, 0, 1), mat=M['brass'])
+        for x in (-0.11, 0.0, 0.11):
+            rivet('rv', (x, fy(x, 0.02, 0.04) - 0.03, 0.02), (0, -1, 0), 0.016, M['brass'])
+        cuff = lathe('cuff', [(0.16, -0.2), (0.18, -0.3), (0.23, -0.48), (0.26, -0.58), (0.262, -0.6)], 48, st)
+        solidify(cuff, 0.02, 1)
+        subsurf(cuff, 2)
+        cuff.scale = (1.0, 0.75, 1)
+        for z, r in ((-0.21, 0.162), (-0.59, 0.262)):
+            torus('cuffrim', r, 0.017, (0, 0, z), mat=M['brass'], n=48, scale=(1.0, 0.75, 1))
+        for k in range(7):
+            a = math.radians(-160 + 140 * k / 6)
+            rivet('rv', (0.235 * math.cos(a), 0.235 * 0.75 * math.sin(a) - 0.006, -0.5), (math.cos(a), math.sin(a), 0.3), 0.016, M['brass'])
+    elif kind == 'archer':
+        bm_ = mat('bracer', (0.12, 0.15, 0.06), rough=0.55, var=(10, (0.05, 0.06, 0.02), 0.8), bump=(60, 0.2), ao=(0.06, 0.6), coat=0.2, scratch=(5, 0.2))
+        br = lathe('bracer', [(0.15, -0.2), (0.165, -0.24), (0.18, -0.5), (0.19, -0.78), (0.18, -0.82)], 48, bm_)
         br.scale = (1.0, 0.8, 1)
         subsurf(br, 2)
         for z, r in ((-0.22, 0.17), (-0.8, 0.2)):
@@ -1347,26 +1416,33 @@ def gloves(M, kind='leather'):
             z = -0.28 - 0.1 * i
             sweep('lace', [(-0.06, -0.155, z), (0.06, -0.155, z - 0.1)], 0.008, circ_sec(6), mat=M['twine'])
             sweep('lace', [(0.06, -0.155, z), (-0.06, -0.155, z - 0.1)], 0.008, circ_sec(6), mat=M['twine'])
-        # finger tab on the draw fingers
-        box('tab', (0.18, 0.02, 0.16), (-0.06, -0.09, 0.34), M['dleather'], 0.02)
+        # stitched finger tabs on index + middle finger, strap across the back
+        for x in (-0.105, -0.035):
+            for z in (0.33, 0.43):
+                t = box('tab', (0.065, 0.02, 0.09), (x, fy(x, z, 0.025) - 0.004, z), M['leather2'], 0.012)
+                t.rotation_euler = (math.radians(-20 - 60 * (z - 0.3)), 0, 0)
+        sweep('bstrap', [(x, fy(x, 0.05, 0.04) - 0.006, 0.05) for x in [-0.19 + 0.38 * i / 12 for i in range(13)]], 1.0, rect_sec(0.05, 0.016, 0.3), up=(0, 0, 1), mat=bm_)
+        rivet('rv', (0.0, fy(0, 0.05, 0.04) - 0.02, 0.05), (0, -1, 0), 0.02, M['brass'])
     else:
-        cm = M['leather2'] if kind == 'leather' else hm
-        cuff = lathe('cuff', [(0.16, -0.2), (0.18, -0.3), (0.23, -0.48), (0.26, -0.58), (0.262, -0.6)], 48, cm)
+        cuff = lathe('cuff', [(0.16, -0.2), (0.18, -0.3), (0.23, -0.48), (0.26, -0.58), (0.262, -0.6)], 48, hm)
         solidify(cuff, 0.02, 1)
         subsurf(cuff, 2)
         cuff.scale = (1.0, 0.75, 1)
-        tm = M['brass'] if kind == 'leather' else M['gold']
-        torus('cuffrim', 0.262, 0.018, (0, 0, -0.59), mat=tm, n=48, scale=(1.0, 0.75, 1))
-        if kind == 'leather':
-            sweep('wstrap', [(0.19 * math.cos(TAU * i / 48), 0.75 * 0.19 * math.sin(TAU * i / 48), -0.27) for i in range(48)], 1.0, rect_sec(0.05, 0.014, 0.3), closed=True, up=(0, 0, 1), mat=M['dleather'])
-            bk = sweep('buckle', [Vector(v) for v in ((-0.035, -0.155, -0.305), (0.035, -0.155, -0.305), (0.035, -0.155, -0.235), (-0.035, -0.155, -0.235))], 0.01, circ_sec(8), closed=True, mat=M['brass'])
-            for x in (-0.12, 0.0, 0.12):
-                rivet('rv', (x, -0.15, 0.05), (0, -1, 0), 0.015, M['brass'])
-        else:
-            uvsphere('cgem', 0.04, (0, -0.21, -0.45), (1, 0.6, 1), gem('cgem', (0.3, 0.7, 1.0), 1.5))
-            for s in (-1, 1):
-                sweep('emb', [(s * 0.04, -0.205, -0.45), (s * 0.12, -0.19, -0.5), (s * 0.18, -0.15, -0.44)], 0.01, circ_sec(6), mat=M['gold'])
-    root_all((math.radians(-8), math.radians(-18), math.radians(-20)))
+        for z, r in ((-0.59, 0.262), (-0.42, 0.215)):
+            torus('cuffrim', r, 0.016, (0, 0, z), mat=M['gold'], n=48, scale=(1.0, 0.75, 1))
+        for k in range(9):  # embroidered gold dots + diamonds between the rims
+            a = math.radians(-170 + 160 * k / 8)
+            r = 0.243
+            p = Vector((r * math.cos(a), r * 0.75 * math.sin(a), -0.505))
+            d = lathe('emb', [(0, 0), (0.022, 0.0), (0, 0.008)], 4, M['gold'], smooth=False)
+            d.location = p
+            d.rotation_euler = Vector((math.cos(a), math.sin(a) * 0.75, 0)).to_track_quat('Z', 'Y').to_euler()
+        uvsphere('cgem', 0.034, (0, -0.2, -0.33), (1, 0.6, 1), gem('cgem', (0.3, 0.6, 1.0), 1.2))
+        for s in (-1, 1):
+            sweep('emb', [(s * 0.035, -0.18, -0.33), (s * 0.1, -0.165, -0.37), (s * 0.15, -0.13, -0.31)], 0.009, circ_sec(6), mat=M['gold'])
+        sweep('vine', [(x, fy(x, 0.06, 0.04) - 0.004, 0.06 + 0.03 * math.sin(x * 25)) for x in [-0.15 + 0.3 * i / 16 for i in range(17)]], 0.009, circ_sec(6), mat=M['gold'])
+    r = root_all((math.radians(-4), math.radians(-30), math.radians(-8)))
+    r.scale = (1.35, 1.2, 1.0)  # stockier silhouette so it fills the slot
     return dict(el=8, frame_rot=False)
 
 
@@ -1794,7 +1870,7 @@ def kuwahara(rgb, r=2):
     return out
 
 
-def paint(im, size=128, sat=1.1, contrast=1.12, gamma=1.0, kr=2, ink=0.45, outline=(16, 9, 4)):
+def paint(im, size=128, sat=0.72, contrast=1.15, gamma=1.18, kr=2, ink=0.5, outline=(16, 9, 4)):
     """Turn a soft 3D render into a crisp painted sprite: painterly flattening, punchier colour,
     LANCZOS downscale + sharpening, hardened alpha and a solid dark contour."""
     import numpy as np
@@ -1815,6 +1891,15 @@ def paint(im, size=128, sat=1.1, contrast=1.12, gamma=1.0, kr=2, ink=0.45, outli
     lum = (rgb * [0.3, 0.59, 0.11]).sum(-1, keepdims=True)
     rgb = lum + (rgb - lum) * sat
     rgb = (rgb - 0.35) * contrast + 0.35
+    rgb = np.clip(rgb, 0, 1)
+    # warm, dirty midtones + painterly grain (fine speckle and soft mottling)
+    lum = (rgb * [0.3, 0.59, 0.11]).sum(-1, keepdims=True)
+    mid = 4 * lum * (1 - lum)
+    rgb = rgb * (1 - 0.35 * mid) + rgb * np.array([1.06, 0.97, 0.82]) * 0.35 * mid
+    rs = np.random.RandomState(1)
+    n1 = gaussian_filter(rs.randn(*lum.shape[:2]), 0.7)
+    n2 = gaussian_filter(rs.randn(*lum.shape[:2]), 5)
+    rgb = rgb * (1 + 0.06 * n1 / (n1.std() + 1e-6) + 0.05 * n2 / (n2.std() + 1e-6))[..., None]
     rgb = np.clip(rgb, 0, 1)
     pm = np.concatenate([rgb * al, al], -1)
     big = Image.fromarray((pm * 255 + 0.5).astype(np.uint8), 'RGBa')
