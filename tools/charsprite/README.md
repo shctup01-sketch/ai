@@ -30,3 +30,11 @@ my_archer: { model: 'mine/archer.glb', weapon: 'bow', hand: 'hand_r', clips: { i
   그때는 뼈 이름이 Quaternius/언리얼 마네킹 방식(pelvis, spine_01, Head, hand_r …)이어야 합니다.
 - `weapon`: `bow`, `staff` 또는 생략(모델에 무기가 붙어 있을 때). `hand`: 무기를 쥘 뼈 이름.
 - `scale`: 크기가 맞지 않을 때만.
+
+## 기사와 같은 픽셀 느낌으로 맞추기 (stylematch.py)
+
+모든 캐릭터·몬스터 시트는 기사(rpg/kn)의 픽셀 강도에 맞춰요. `c2pack.py`가 자동으로 `stylematch.restyle()`을 불러요.
+- 그대로 두는 것: 모델 고유의 색과 밝기
+- 기사에 맞추는 것: 대비(밝고 어두운 차이)와 잔디테일(픽셀 하나하나의 또렷함)
+- 기준값은 `knight_style.json`(기사 시트에서 자동 측정). 기사 시트를 바꾸면 이 파일을 지우면 다시 측정해요.
+- 이미 만든 시트에 직접 적용: `python3 stylematch.py ../../rpg/chars/<id>`
