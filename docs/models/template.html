@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>드라엔 모델 프롬프트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f1ea; --surface:#fffdf8; --surface2:#ece7dc; --line:#d9d1c1; --text:#24201a; --muted:#6b6255;
+  --accent:#8c3b1f; --accent-ink:#fff; --accent-soft:#f3dfd3; --ok:#2f6b3a; --ok-soft:#dcecd9;
+  --code-bg:#f7f3ea; --code-text:#2b2620; --p1:#b23a1d; --p2:#7a5a12; --p3:#285a7a; --p4:#5d3a8a;
+  --flash:#ffe6a8; --shadow:0 1px 2px rgba(0,0,0,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15130f; --surface:#1f1c17; --surface2:#2a261f; --line:#3a342a; --text:#ece6da; --muted:#a89e8d;
+    --accent:#e0794e; --accent-ink:#1a0f09; --accent-soft:#3a2219; --ok:#7cc48a; --ok-soft:#1f3324;
+    --code-bg:#181611; --code-text:#e4dccd; --p1:#f08a63; --p2:#d9b25a; --p3:#79b6dc; --p4:#b796e8;
+    --flash:#4a3b14; --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+    --bg:#15130f; --surface:#1f1c17; --surface2:#2a261f; --line:#3a342a; --text:#ece6da; --muted:#a89e8d;
+    --accent:#e0794e; --accent-ink:#1a0f09; --accent-soft:#3a2219; --ok:#7cc48a; --ok-soft:#1f3324;
+    --code-bg:#181611; --code-text:#e4dccd; --p1:#f08a63; --p2:#d9b25a; --p3:#79b6dc; --p4:#b796e8;
+    --flash:#4a3b14; --shadow:none;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:hidden}
+a{color:var(--accent)}
+.wrap{max-width:960px;margin:0 auto;padding:0 16px}
+header.top{padding:20px 0 8px}
+h1{font-size:24px;line-height:1.3;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 12px;font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:8px 0 4px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:22px;line-height:1.2}
+.stat span{color:var(--muted);font-size:13px}
+.bar{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 0}
+.bar .wrap{display:flex;flex-direction:column;gap:8px}
+.row1{display:flex;gap:8px;align-items:center}
+.search{flex:1;min-width:0;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);padding:0 12px;font:inherit;font-size:16px}
+.search:focus{outline:2px solid var(--accent);outline-offset:1px}
+.prog{flex:none;font-size:13px;color:var(--muted);text-align:right;line-height:1.3;min-width:72px}
+.prog b{color:var(--text);font-size:15px}
+.tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.tab{height:40px;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:8px;font:inherit;font-size:14px;font-weight:500;padding:0 2px;cursor:pointer;white-space:nowrap}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+@media (min-width:700px){
+  .bar .wrap{flex-direction:row;align-items:center}
+  .row1{flex:1 1 300px}
+  .tabs{flex:1 1 420px}
+}
+@media (max-height:450px) and (orientation:landscape){
+  header.top{padding-top:12px}
+  .bar{padding:6px 0}
+  .search,.tab{height:38px}
+}
+details.howto{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin:16px 0;box-shadow:var(--shadow)}
+details.howto>summary{cursor:pointer;padding:14px 16px;font-weight:700;font-size:18px;list-style:none;min-height:44px}
+details.howto>summary::-webkit-details-marker{display:none}
+details.howto>summary::after{content:"펼치기";float:right;font-size:13px;font-weight:500;color:var(--muted)}
+details.howto[open]>summary::after{content:"접기"}
+.howto .in{padding:0 16px 16px}
+.howto h3{font-size:16px;margin:18px 0 6px}
+.howto ol,.howto ul{padding-left:22px;margin:6px 0}
+.howto li{margin:4px 0}
+.howto .tip{background:var(--accent-soft);border-radius:8px;padding:10px 12px;margin:10px 0;font-size:15px}
+.check li{list-style:none;position:relative}
+.check{padding-left:4px!important}
+.check li::before{content:"□";margin-right:6px;color:var(--accent)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;background:var(--surface2);padding:1px 5px;border-radius:4px;word-break:break-all}
+.psec{margin:24px 0 8px}
+.psec h2{font-size:20px;margin:0;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.psec h2 .pp{font-size:13px;font-weight:700;color:#fff;padding:2px 8px;border-radius:999px}
+.psec p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.pp.P1{background:var(--p1)}.pp.P2{background:var(--p2)}.pp.P3{background:var(--p3)}.pp.P4{background:var(--p4)}
+:root:not([data-theme="light"]) .pp{color:#fff}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px;margin:10px 0;box-shadow:var(--shadow);scroll-margin-top:120px;transition:background .4s}
+.card.flash{background:var(--flash)}
+.card.isdone{opacity:.62}
+.card.isdone .ttl{text-decoration:line-through}
+.ch{display:flex;gap:10px;align-items:flex-start}
+.ck{flex:none;width:44px;height:44px;margin:-6px 0 0 -8px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ck input{width:24px;height:24px;accent-color:var(--ok);cursor:pointer;margin:0}
+.ch .t{flex:1;min-width:0}
+.ttl{font-size:17px;font-weight:700;margin:0;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
+.badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.bd{font-size:12px;line-height:1.2;padding:3px 7px;border-radius:999px;background:var(--surface2);color:var(--muted);white-space:nowrap}
+.bd.base{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.bd.var{background:var(--ok-soft);color:var(--ok);font-weight:700}
+.bd.prop{background:var(--surface2);color:var(--text);font-weight:700}
+.meta{margin:6px 0 0;color:var(--muted);font-size:14px}
+.note{margin:4px 0 0;font-size:15px}
+.bptr{margin:6px 0 0;font-size:14px;background:var(--surface2);border-radius:8px;padding:6px 10px}
+.bptr button{background:none;border:0;color:var(--accent);font:inherit;font-weight:700;padding:6px 2px;cursor:pointer;text-decoration:underline;min-height:32px}
+.pb{margin-top:10px}
+.pl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.pl span{font-size:13px;font-weight:700;color:var(--muted)}
+.copy{min-width:72px;height:40px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:0 12px}
+.copy.sec{background:transparent;color:var(--accent)}
+.copy.done{background:var(--ok);border-color:var(--ok);color:#fff}
+pre{margin:0;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;background:var(--code-bg);color:var(--code-text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;max-width:100%}
+pre.neg{font-size:12px;color:var(--muted)}
+.rig{margin:8px 0 0;font-size:13.5px;color:var(--muted)}
+.rig b{color:var(--text);font-weight:500}
+.fam{font-size:13px;color:var(--muted);margin:16px 0 0;font-weight:700}
+.empty{padding:32px 0;text-align:center;color:var(--muted)}
+.tfgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;margin:10px 0}
+.tf{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.tf .g{font-size:12px;color:var(--muted)}
+.tf b{display:block;font-size:16px}
+.tf button{margin-top:6px}
+table.sum{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+table.sum th,table.sum td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
+table.sum td.n,table.sum th.n{text-align:right}
+footer{color:var(--muted);font-size:13px;padding:24px 0 40px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1>드라엔 3D 모델 프롬프트</h1>
+  <p class="sub">텍스트로 3D 모델을 만드는 도구(Meshy·Tripo 등)에 그대로 붙여 넣는 프롬프트 모음이에요. 하나 만들 때마다 체크해 두세요. 체크는 이 기기에만 저장돼요.</p>
+  <div class="stats" id="stats"></div>
+</div></header>
+
+<div class="bar"><div class="wrap">
+  <div class="row1">
+    <input id="q" class="search" type="search" placeholder="이름·사냥터로 찾기 (예: 늑대)" aria-label="이름으로 찾기" autocomplete="off">
+    <div class="prog" id="prog"></div>
+  </div>
+  <div class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-t="all" aria-selected="true">전체</button>
+    <button class="tab" role="tab" data-t="char" aria-selected="false">캐릭터</button>
+    <button class="tab" role="tab" data-t="npc" aria-selected="false">NPC</button>
+    <button class="tab" role="tab" data-t="monster" aria-selected="false">몬스터</button>
+    <button class="tab" role="tab" data-t="boss" aria-selected="false">보스</button>
+    <button class="tab" role="tab" data-t="tf" aria-selected="false">변신</button>
+  </div>
+</div></div>
+
+<main class="wrap">
+<details class="howto" id="howto" open>
+<summary>만드는 방법</summary>
+<div class="in">
+<p>모델은 두 종류예요. <b>기본 모델</b>은 새로 만드는 것이고, <b>변형</b>은 기본 모델에 색과 무늬만 다시 입히는(리텍스처) 것이에요. 변형은 기본 모델을 먼저 만든 뒤에 해요. 위에서부터 <b>P1 → P4</b> 순서로 만들면 돼요.</p>
+
+<h3>1. 기본 모델 만들기 (Meshy 기준)</h3>
+<ol>
+<li>meshy.ai에 로그인하고 <b>Text to 3D</b>를 열어요.</li>
+<li>카드의 <b>프롬프트</b>를 복사해 붙여 넣어요. 네거티브 칸이 있으면 <b>빼고 싶은 것</b>도 붙여 넣어요(없으면 건너뛰어요).</li>
+<li>설정: 포즈는 <b>T-pose</b>(사람형만, 짐승은 기본값), 대칭(Symmetry)은 켜기, 폴리곤 수(Target polycount)는 <b>약 15,000</b>(작은 몬스터 10,000, 보스 20,000~30,000), 텍스처는 <b>PBR 켜기</b>. 스타일 선택지가 있으면 사실적(Realistic)으로 두세요. 손그림 느낌은 프롬프트가 맡아요.</li>
+<li>미리보기 중에서 <b>멀리서 봐도 모양이 잘 읽히는 것</b>을 골라 <b>Refine</b>(텍스처 입히기)을 눌러요.</li>
+<li><b>Rig / Animate</b>(자동 리깅)를 열어요. 사람형은 Humanoid를 고르고, 턱·손목·팔꿈치·무릎·사타구니 표시를 몸에 맞춰요. 키를 물어보면 <b>1.8</b>(몬스터는 카드에 적힌 크기)을 넣어요.</li>
+<li>동작 라이브러리에서 아래 <b>동작 6개</b>를 골라 넣어요.</li>
+<li><b>Download → .glb</b>로 내려받아요. 텍스처가 파일 안에 들어가게(embedded) 해요.</li>
+</ol>
+<div class="tip"><b>동작 6개</b>: <code>idle</code> 대기 · <code>walk</code> 걷기 · <code>atk</code> 공격 · <code>skill</code> 스킬(주문·강공격·특수 공격) · <code>hit</code> 맞기 · <code>death</code> 쓰러지기.<br>
+이름을 이렇게 바꿀 수 있으면 바꾸고, 못 바꾸면 올릴 때 어떤 이름이 어떤 동작인지만 알려 주세요. 한 파일에 동작을 여러 개 못 넣으면 동작마다 따로 내려받아 <code>회색늑대_walk.glb</code>처럼 이름 붙여 올려도 돼요.<br>
+NPC는 <code>idle</code>만 있어도 되고 <code>walk</code>가 있으면 더 좋아요.</div>
+
+<h3>2. 네발짐승·거미·새·뱀은?</h3>
+<p>Meshy 자동 리깅은 주로 사람형이에요. 네발짐승(늑대·멧돼지 등)과 거미·새·뱀·비룡은 <b>Tripo</b>가 편해요: Text to Model → 프롬프트 붙여넣기 → <b>Auto Rig</b>에서 골격 종류(네발·거미·새·뱀 등)를 고르고 → 동작 6개를 넣고 → <b>GLB</b>로 내보내요. Meshy에 네발 리깅이 보이면 그걸 써도 돼요. 슬라임과 정령처럼 다리가 없는 것은 리깅 없이 올려 주세요.</p>
+
+<h3>3. 변형 만들기 (색만 바꾸기)</h3>
+<ol>
+<li>기본 모델을 만든 도구에서 그 모델을 열고 <b>Retexture</b>(텍스처 다시 입히기)를 골라요.</li>
+<li>변형 카드의 <b>리텍스처 프롬프트</b>를 붙여 넣어요. 모양은 그대로 두고 색과 무늬만 바뀌어요.</li>
+<li>기본 모델과 똑같이 리깅하고 같은 동작 6개를 넣어 .glb로 내려받아요.</li>
+<li>크기는 바꾸지 않아도 돼요. 카드의 <b>게임 크기 ×1.5</b> 같은 값은 게임에서 맞춰요.</li>
+</ol>
+
+<h3>4. 무기는 따로</h3>
+<p>몬스터와 캐릭터는 <b>맨손</b>으로 만들어요. 활·지팡이는 게임에서 손에 붙여요. 검·방패·몽둥이·도끼·창·석궁·단검·망치는 <b>캐릭터 탭의 무기 소품</b>을 한 번씩 만들어 두면 여러 모델이 같이 써요. 그래야 고블린 하나로 주술사도, 대장도 만들 수 있어요. (보스는 무기를 들고 있게 만들어도 돼요.)</p>
+
+<h3>5. 쓸 수 있는 모델인지 확인하기</h3>
+<ul class="check">
+<li>사람형은 <b>T자 자세</b>(팔을 옆으로 쭉), 짐승은 네 발로 바르게 선 자세</li>
+<li>캐릭터가 <b>딱 1명</b>, 받침대·바닥·배경 없음</li>
+<li>가능하면 <b>메시 1개</b>(한 덩어리), 손에 무기 없음</li>
+<li><b>.glb 파일 하나</b>에 텍스처가 들어 있음</li>
+<li>사람 키 <b>약 1.8m</b>, <b>발이 바닥(y=0)</b>에 닿음, 정면을 바라봄</li>
+<li>리깅되어 있고 <b>동작 6개</b>가 들어 있음(또는 동작별 파일)</li>
+<li>삼각형 <b>10,000~20,000개</b> 정도(보스는 더 많아도 괜찮아요)</li>
+</ul>
+
+<h3>6. 올리는 방법</h3>
+<p>대화창에 <b>.glb 파일을 첨부</b>하고 이름만 말해 주세요. 예: <i>"회색 늑대 올려요"</i>, <i>"궁수 여 새 모델이에요"</i>. 동작 이름이 다르면 그것도 같이 적어 주세요. 나머지(시트 렌더링, 게임 연결)는 제가 할게요.</p>
+<div class="tip">프롬프트는 영어가 결과가 가장 좋아서 영어로 적었어요. 이름이나 색을 바꾸고 싶으면 <b>Color palette</b>와 <b>Distinct features</b> 부분만 고치면 돼요.</div>
+</div>
+</details>
+
+<div id="list"></div>
+<div id="tfview" class="hide"></div>
+<div id="empty" class="empty hide">찾는 이름이 없어요. 띄어쓰기 없이 다시 찾아보세요.</div>
+<footer>설계서(드라엔 게임 설계서) 기준: 몬스터 275종(기본 70 + 신규 205), 길드 보스 8, 주요 인물과 마을 NPC, 플레이어 6종. 몬스터마다 변신 카드가 있으니 모든 몬스터는 동작 6개가 필요해요.</footer>
+</main>
+
+<script>
+const DATA = __DATA__;
+const E = DATA.entries, TF = DATA.tf;
+const byId = Object.fromEntries(E.map(e => [e.id, e]));
+const CATN = {char:'캐릭터', npc:'NPC', monster:'몬스터', boss:'보스'};
+const CATO = {char:0, npc:1, boss:2, monster:3};
+const PDESC = {
+  1: '지금 플레이할 수 있는 마을에 바로 필요한 것: 플레이어 6종, 마을 NPC 4명, 늑대들과 잿빛 송곳니, 그리고 기사용 검·방패.',
+  2: 'Lv1~30 사냥터(바람결·잿빛 영지 앞부분)의 일반 몬스터와 마을 NPC.',
+  3: 'Lv31~70 사냥터의 일반 몬스터와 이야기 속 인물.',
+  4: '정예 몬스터, 길드 보스, 던전 보스. 변신 모양은 이 모델들을 그대로 써요.'
+};
+const RIG = {
+  humanoid: '사람형 → Meshy 자동 리깅(Humanoid)',
+  quad: '네발 → Tripo 자동 리깅(네발) 추천',
+  other: '특수 골격 → Tripo 자동 리깅에서 맞는 골격 선택(없으면 리깅 없이)',
+  none: '리깅 없이 그대로 올려도 돼요',
+  prop: '리깅 없음 · .glb 하나로 내려받기'
+};
+const KEY = 'draen-model-done-v1';
+let done = new Set();
+try { const s = localStorage.getItem(KEY); if (s) done = new Set(JSON.parse(s)); } catch (e) {}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch (e) {} }
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm = s => String(s).toLowerCase().replace(/\s+/g, '');
+
+// stats
+(function(){
+  const c = (f) => E.filter(f).length;
+  const bases = c(e => e.kind === 'base'), vars = c(e => e.kind === 'var'), props = c(e => e.kind === 'prop');
+  const s = [
+    [bases, '새로 만들 기본 모델'],
+    [vars, '색만 바꾸는 변형'],
+    [props, '무기 소품'],
+    [c(e => e.cat === 'monster'), '몬스터 (설계서 275종 전부)'],
+  ];
+  document.getElementById('stats').innerHTML = s.map(([n, t]) => `<div class="stat"><b>${n}</b><span>${t}</span></div>`).join('');
+  // detail table into howto
+  const rows = ['char','npc','monster','boss'].map(k => {
+    const b = c(e => e.cat === k && e.kind === 'base'), v = c(e => e.cat === k && e.kind === 'var'), p = c(e => e.cat === k && e.kind === 'prop');
+    return `<tr><td>${CATN[k]}</td><td class="n">${b}</td><td class="n">${v}</td><td class="n">${p || '-'}</td></tr>`;
+  }).join('');
+  const pr = [1,2,3,4].map(p => `<tr><td>P${p}</td><td class="n">${c(e => e.P === p && e.kind === 'base')}</td><td class="n">${c(e => e.P === p && e.kind === 'var')}</td><td class="n">${c(e => e.P === p && e.kind === 'prop') || '-'}</td></tr>`).join('');
+  const tbl = `<h3>전체 개수</h3><table class="sum"><tr><th>구분</th><th class="n">기본 모델</th><th class="n">변형</th><th class="n">소품</th></tr>${rows}</table>
+  <table class="sum"><tr><th>우선순위</th><th class="n">기본 모델</th><th class="n">변형</th><th class="n">소품</th></tr>${pr}</table>
+  <p style="font-size:14px;color:var(--muted)">몬스터 275종을 기본 모델 47개로 줄였어요. 나머지 228종은 색과 무늬만 바꾸는 변형이에요. 신규 필드의 '정예' 개체(5%)는 같은 모델을 크게 써서 따로 만들 필요가 없어요.</p>`;
+  document.querySelector('#howto .in').insertAdjacentHTML('afterbegin', tbl);
+})();
+
+function card(e){
+  const isBase = e.kind === 'base', isVar = e.kind === 'var', isProp = e.kind === 'prop';
+  const b = [];
+  b.push(`<span class="pp P${e.P} bd" style="color:#fff">P${e.P}</span>`);
+  if (isBase) b.push(`<span class="bd base">기본 모델${e.count > 1 ? ' · ' + e.count + '종이 같이 씀' : ''}</span>`);
+  if (isVar) b.push(`<span class="bd var">변형</span>`);
+  if (isProp) b.push(`<span class="bd prop">소품</span>`);
+  if (e.typ) b.push(`<span class="bd">${esc(e.typ)}</span>`);
+  if (e.size) b.push(`<span class="bd">${esc(e.size)}</span>`);
+  const meta = [e.lv ? 'Lv' + e.lv : '', e.zone].filter(Boolean).join(' · ');
+  let h = `<article class="card${done.has(e.id) ? ' isdone' : ''}" id="${e.id}" data-cat="${e.cat}">
+  <div class="ch"><label class="ck" title="완료"><input type="checkbox" data-id="${e.id}" ${done.has(e.id) ? 'checked' : ''} aria-label="${esc(e.name)} 완료"></label>
+  <div class="t"><h3 class="ttl">${esc(e.name)}</h3><div class="badges">${b.join('')}</div></div></div>
+  <p class="meta">${esc(meta)}</p>
+  <p class="note">${esc(e.note)}</p>`;
+  if (isVar) {
+    const bb = byId[e.base];
+    h += `<p class="bptr">기본 모델 먼저: <button type="button" data-go="${e.base}">${esc(e.baseName)}</button> (P${bb.P})${e.scale && e.scale !== 1 ? ' · 게임 크기 ×' + e.scale : ''}</p>`;
+  }
+  h += `<div class="pb"><div class="pl"><span>${isVar ? '리텍스처 프롬프트' : '프롬프트'}</span><button class="copy" type="button" data-copy="p">복사</button></div><pre>${esc(e.prompt)}</pre></div>`;
+  if (e.neg) h += `<div class="pb"><div class="pl"><span>빼고 싶은 것 (네거티브, 지원하는 도구만)</span><button class="copy sec" type="button" data-copy="n">복사</button></div><pre class="neg">${esc(e.neg)}</pre></div>`;
+  if (!isVar) {
+    const clips = isProp ? '' : (e.cat === 'npc' ? ' · 동작: idle(필수), walk' : ' · 동작 6개: idle · walk · atk · skill · hit · death');
+    h += `<p class="rig"><b>리깅</b>: ${RIG[e.rig] || ''}${clips}</p>`;
+  }
+  return h + '</article>';
+}
+
+// order
+const famLv = {};
+E.forEach(e => { if (e.cat === 'monster' && e.kind === 'base') famLv[e.family] = e.lv; });
+const sorted = E.slice().sort((a, b) =>
+  a.P - b.P || CATO[a.cat] - CATO[b.cat] ||
+  (a.cat === 'monster' ? (famLv[a.family] - famLv[b.family] || (a.family < b.family ? -1 : a.family > b.family ? 1 : 0) || (a.kind === 'base' ? -1 : 0) - (b.kind === 'base' ? -1 : 0) || a.lv - b.lv) : 0) ||
+  (a.kind === 'prop') - (b.kind === 'prop'));
+
+const list = document.getElementById('list');
+let html = '';
+for (const p of [1,2,3,4]) {
+  html += `<section class="psec" data-p="${p}"><h2><span class="pp P${p}">P${p}</span><span>${['','지금 바로','Lv1~30','Lv31~70','정예·보스·변신'][p]}</span></h2><p>${PDESC[p]}</p></section>`;
+  for (const e of sorted.filter(x => x.P === p)) html += card(e);
+}
+list.innerHTML = html;
+const cards = [...list.querySelectorAll('.card')];
+const secs = [...list.querySelectorAll('.psec')];
+const idx = cards.map(c => { const e = byId[c.id]; return norm([e.name, e.zone, e.baseName || '', e.typ || '', e.cat === 'monster' ? '몬스터' : CATN[e.cat]].join(' ')); });
+
+// transformation view
+document.getElementById('tfview').innerHTML = `<section class="psec"><h2><span class="pp P4">P4</span><span>변신 모양</span></h2>
+<p>변신은 몬스터 모델을 그대로 써요. 그래서 따로 만들 모델은 없어요. 아래 18가지는 설계서의 변신 예시이고, 몬스터·보스 탭에서 만들면 변신에도 바로 쓰여요. 플레이어가 직접 움직이는 모양이라 <b>동작 6개가 특히 깔끔해야</b> 해요(공격이 끊기지 않고, 걷기에서 발이 미끄러지지 않게).</p></section>
+<div class="tfgrid">${TF.map(t => { const e = byId[t.id]; const tgt = e.kind === 'var' ? byId[e.base] : e;
+  return `<div class="tf"><span class="g">${t.grade} · ${t.kind}</span><b>${esc(t.name)}</b><span class="g">${e.kind === 'var' ? esc(tgt.name) + ' 변형' : '기본 모델'} · P${e.P}에서 만들어요</span><br><button class="copy sec" type="button" data-go="${t.id}">모델 카드 보기</button></div>`; }).join('')}</div>`;
+
+// filtering
+let tab = 'all';
+const q = document.getElementById('q');
+function apply(){
+  const s = norm(q.value);
+  const tfv = document.getElementById('tfview');
+  if (tab === 'tf' && !s) { list.classList.add('hide'); tfv.classList.remove('hide'); document.getElementById('empty').classList.add('hide'); return; }
+  list.classList.remove('hide'); tfv.classList.add('hide');
+  const cat = s ? 'all' : tab;
+  const vis = {1:0,2:0,3:0,4:0};
+  let n = 0;
+  cards.forEach((c, i) => {
+    const e = byId[c.id];
+    const ok = (cat === 'all' || e.cat === cat) && (!s || idx[i].includes(s));
+    c.classList.toggle('hide', !ok);
+    if (ok) { vis[e.P]++; n++; }
+  });
+  secs.forEach(sec => sec.classList.toggle('hide', !vis[sec.dataset.p]));
+  document.getElementById('empty').classList.toggle('hide', n > 0);
+}
+function setTab(t){
+  tab = t;
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t ? 'true' : 'false'));
+  apply();
+}
+document.getElementById('tabs').addEventListener('click', ev => {
+  const b = ev.target.closest('.tab'); if (!b) return;
+  if (q.value) q.value = '';
+  setTab(b.dataset.t);
+  window.scrollTo({top: document.querySelector('.bar').offsetTop, behavior: 'auto'});
+});
+q.addEventListener('input', () => { if (q.value && tab === 'tf') { /* search covers all */ } apply(); });
+
+// progress
+function prog(){
+  const total = E.length, d = E.filter(e => done.has(e.id)).length;
+  document.getElementById('prog').innerHTML = `완료<br><b>${d}</b> / ${total}`;
+}
+prog();
+
+// copy
+function fallbackCopy(text){
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.left = '0'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  document.body.removeChild(ta); return ok;
+}
+async function copyText(text){
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch (e) {}
+  return fallbackCopy(text);
+}
+function go(id){
+  const el = document.getElementById(id); if (!el) return;
+  q.value = ''; setTab('all');
+  el.scrollIntoView({block: 'start'});
+  el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1400);
+}
+document.body.addEventListener('click', async ev => {
+  const g = ev.target.closest('[data-go]');
+  if (g) { go(g.dataset.go); return; }
+  const b = ev.target.closest('[data-copy]');
+  if (b) {
+    const c = b.closest('.card'); const e = byId[c.id];
+    const text = b.dataset.copy === 'n' ? e.neg : e.prompt;
+    const ok = await copyText(text);
+    const old = b.dataset.label || b.textContent; b.dataset.label = old;
+    b.textContent = ok ? '복사됨' : '길게 눌러 복사';
+    b.classList.toggle('done', ok);
+    clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = old; b.classList.remove('done'); }, 1500);
+    if (!ok) { const r = document.createRange(); r.selectNodeContents(b.closest('.pb').querySelector('pre')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+  }
+});
+list.addEventListener('change', ev => {
+  const i = ev.target; if (!i.dataset || !i.dataset.id) return;
+  if (i.checked) done.add(i.dataset.id); else done.delete(i.dataset.id);
+  i.closest('.card').classList.toggle('isdone', i.checked);
+  save(); prog();
+});
+// remember howto open state
+const how = document.getElementById('howto');
+try { if (localStorage.getItem(KEY + '-how') === '0') how.open = false; } catch (e) {}
+how.addEventListener('toggle', () => { try { localStorage.setItem(KEY + '-how', how.open ? '1' : '0'); } catch (e) {} });
+apply();
+</script>
+</body>
+</html>
