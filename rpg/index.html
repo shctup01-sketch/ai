@@ -368,7 +368,7 @@ function free(p) { let [x, z] = p; for (let k = 0; k < 40 && blocked(x, z, 0.5);
 const NPC_AT = { smith: [25.0, -2.05], leatherworker: [-36.47, 7.31], keeper: [12.59, 64.91], elder: [-18.5, 2.5], kael: [-14.5, 8.5], spiritpriest: [-10.11, -21.85], seria: [-7.99, -19.16], peddler: [12.7, 6.99], jeweler: [21.3, 64.18], tailor: [-34.21, 9.86], teleporter: [-5.4, 1.46], cartographer: [-7.9, 7.46], irene: [-45.41, 74.36] };
 let NPD = null; const NIM = {}; let nimSweep = 0;
 function townNpcs(S2) { const add = (id, p) => { if (!p) return; const d = NPD && NPD[id]; npcs.push({ kind: 'npc', id, name: d ? d.name : id, x: p[0], z: p[1], anim: id === 'merchant' ? 'merchant' : 'guard', t: Math.random() * 4000, r: 0.35 }); };
-  add('guard', S2.guard); add('merchant', S2.merchant); add('instructor', S2.instructor); add('hunter', S2.hunter); for (const k in NPC_AT) add(k, NPC_AT[k]); }
+  add('guard', S2.guard); add('merchant', S2.merchant); add('instructor', S2.instructor); add('hunter', S2.hunter); const at = S2.npc || NPC_AT; for (const k in at) if (!/^(guard|merchant|instructor|hunter)$/.test(k)) add(k, at[k]); }
 // loaded when first on screen, let go 20 s after it was last drawn (each strip decodes to about 3 MB)
 function npcImg(id) { let o = NIM[id]; const d = NPD && NPD[id]; if (!d) return null; if (!o) { o = NIM[id] = { im: null, seen: clock }; fetch(d.s + '?v=' + V).then(x => x.blob()).then(b => createImageBitmap(b)).then(bm => { if (NIM[id] !== o) { bm.close(); return; } o.im = bm; }).catch(() => {}); } o.seen = clock; return o.im; }
 function sweepNpc() { if (clock - nimSweep < 5) return; nimSweep = clock; for (const k in NIM) if (clock - NIM[k].seen > 20) { if (NIM[k].im) NIM[k].im.close(); delete NIM[k]; } }
