@@ -60,6 +60,8 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 .cur { top: 10px; left: 50%; transform: translateX(-50%) scale(var(--ut, 1)); transform-origin: 50% 0; display: flex; gap: 8px; }
 .pill { position: relative; display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 3px 0 6px; background: linear-gradient(#1c1a17, #090808); border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(160,132,82,.45), 0 2px 8px rgba(0,0,0,.6); clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%); padding-left: 10px; padding-right: 8px; }
 .pill svg { width: 22px; height: 22px; flex: none; }
+.bufs { display: flex; gap: 3px; margin-top: 3px; min-height: 0; } .bufs i { position: relative; width: 20px; height: 20px; border-radius: 4px; font: 700 11px/20px sans-serif; text-align: center; color: #fff; font-style: normal; background: var(--c); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(255,255,255,.35); text-shadow: 0 1px 1px #000; } .bufs b { position: absolute; right: -3px; bottom: -4px; font-size: 9px; line-height: 1; background: #000; padding: 1px 2px; border-radius: 3px; }
+.item .on { color: #9fe07a; }
 .pill span { min-width: 92px; text-align: right; font-size: 14.5px; color: var(--bone); }
 .pill.gem span { min-width: 46px; }
 .pill button { width: 22px; height: 22px; border: 1px solid #000; background: linear-gradient(#3a3430, #161412); box-shadow: inset 0 0 0 1px rgba(160,132,82,.6); font-size: 15px; font-weight: 700; line-height: 1; display: grid; place-items: center; padding: 0; color: var(--brass2); }
@@ -188,6 +190,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
       <div class="bar hp"><i id="hpB"></i><span class="stroke"><em>HP</em><em class="num" id="hpT"></em></span></div>
       <div class="bar mp"><i id="mpB"></i><span class="stroke"><em>MP</em><em class="num" id="mpT"></em></span></div>
       <div class="pow stroke"><svg viewBox="0 0 24 24"><path d="M3 3l9 9M5 3H3v2M21 3l-9 9M19 3h2v2M7 15l-4 4 2 2 4-4M17 15l4 4-2 2-4-4M9 13l2 2M15 13l-2 2" stroke="#9c917c" stroke-width="2" fill="none" stroke-linecap="round"/></svg>전투력 <b class="num" id="powT"></b></div>
+      <div class="bufs" id="bufs"></div>
     </div>
   </div>
   <div class="qp">
@@ -231,7 +234,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 'use strict';
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 35;
+const CELL = 80, AX = 40, AY = 60, V = 36;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3, wolf: 1.05 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -248,7 +251,7 @@ const dirOf = (dx, dz) => ((Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) % 8) 
 
 // ================= game state =================
 const SAVE_KEY = 'rpg-village-v1';
-const S = { lv: 45, exp: 0, gold: 1245730, gem: 320, pot: 25, kills: 0, qGoal: 20, qDone: 0, qi: 0, qa: 0, qn: 0, names: 1, st: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, en: { wpn: 7, helm: 5, armor: 5, shield: 5, cloak: 5, gloves: 5, boots: 5 }, scrW: 0, scrA: 0 };
+const S = { lv: 45, exp: 0, gold: 1245730, gem: 320, pot: 25, bp: { c: 2, h: 2, w: 2, s: 0 }, bf: {}, kills: 0, qGoal: 20, qDone: 0, qi: 0, qa: 0, qn: 0, names: 1, st: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, en: { wpn: 7, helm: 5, armor: 5, shield: 5, cloak: 5, gloves: 5, boots: 5 }, scrW: 0, scrA: 0 };
 try { const L = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); Object.assign(S, L, { st: Object.assign(S.st, L.st || {}), en: Object.assign(S.en, L.en || {}) }); } catch (e) {}
 const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} };
 const need = lv => 3200 + (lv - 45) * 450;
@@ -278,6 +281,13 @@ const chance = v => Math.max(0.05, Math.min(0.95, v));
 const pcHitChance = m => chance(0.55 + (ST.hit + (P.buff > 0 ? 5 : 0) - m.lv) * 0.01 + m.ac * 0.02);   // a target with lower AC is harder to hit
 const mobHitChance = m => chance(0.55 + (m.lv + (m.hitB || 0) - S.lv) * 0.01 + ST.ac * 0.008);
 let ST = stats(); P.hp = ST.maxHp; P.mp = ST.maxMp;
+// ---- buff potions (design doc 물약): drop-only class potions last 10 min, 신속 물약 5 min; attack speed bonuses all add up (no cap), move speed takes the best one ----
+const RULE = { eliteP: 0.05 };
+const BP = { c: { name: '용기의 물약', cls: 'knight', dur: 600, as: 0.3, mv: 0.3, col: '#e0563a', d: '공격 속도 +30% · 이동 속도 +30% · 10분 · 기사 전용' }, h: { name: '사냥꾼의 물약', cls: 'archer', dur: 600, as: 0.15, mv: 0, col: '#5fb04a', d: '공격 속도 +15% · 10분 · 궁수 전용' }, w: { name: '지혜의 물약', cls: 'mage', dur: 600, as: 0, mv: 0, mpr: 3, sp: 2, col: '#5a86e8', d: 'MP 회복 +3/초 · 주문력 +2 · 10분 · 마법사 전용' }, s: { name: '신속 물약', dur: 300, as: 0.1, mv: 0.25, col: '#e8c04a', d: '이동 속도 +25% · 공격 속도 +10% · 5분' } };
+S.bp = Object.assign({ c: 0, h: 0, w: 0, s: 0 }, S.bp); S.bf = Object.assign({ c: 0, h: 0, w: 0, s: 0 }, S.bf);
+const aspd = () => { let a = 1; for (const k in BP) if (S.bf[k] > 0) a += BP[k].as; return a; };
+const mspd = () => { let a = 0; for (const k in BP) if (S.bf[k] > 0 && BP[k].mv > a) a = BP[k].mv; return 1 + a; };
+function drink(k) { const b = BP[k]; if (b.cls && b.cls !== CID) { toast(`${CLS[b.cls].name} 전용 물약입니다`); return false; } if (S.bp[k] <= 0) return false; S.bp[k]--; S.bf[k] = b.dur; log(`${b.name}을 마셨습니다. (${b.dur / 60}분)`); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7 }); save(); return true; }
 const SK = { s1: Object.assign({ t: 0 }, CC.sk.s1), s2: Object.assign({ t: 0 }, CC.sk.s2), s3: Object.assign({ t: 0 }, CC.sk.s3), pot: { cd: 1.5, t: 0 } };
 const mobs = [], npcs = [], fx = [], nums = [], coins = [];
 let cam = { x: 0, y: 0 }, shake = 0, tapMark = null, lastT = 0, clock = 0;
@@ -286,8 +296,9 @@ let cam = { x: 0, y: 0 }, shake = 0, tapMark = null, lastT = 0, clock = 0;
 let COL, RIVER, RW, BR;
 function segD(px, pz, ax, az, bx, bz) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(px - ax - dx * t, pz - az - dz * t); }
 let GRID = null, GM = null;
+const PROBE = [0, 0, 1, 0, -1, 0, 0, 1, 0, -1, 0.7, 0.7, -0.7, 0.7, 0.7, -0.7, -0.7, -0.7];
 function blocked(x, z, r) {
-  if (GRID) { const c = GM.CELLM, q = r * 0.7; for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [q, q], [-q, q], [q, -q], [-q, -q]]) { const i = Math.floor((x + a - GM.Xmin) / c), j = Math.floor((z + b - GM.Zmin) / c); if (i < 0 || j < 0 || i >= GM.GW || j >= GM.GH || GRID[j * GM.GW + i]) return true; } return false; }
+  if (GRID) { const c = GM.CELLM; for (let k = 0; k < 18; k += 2) { const i = Math.floor((x + PROBE[k] * r - GM.Xmin) / c), j = Math.floor((z + PROBE[k + 1] * r - GM.Zmin) / c); if (i < 0 || j < 0 || i >= GM.GW || j >= GM.GH || GRID[j * GM.GW + i]) return true; } return false; }
   if (x < X0 + 0.7 || x > -X0 - 0.7 || z < -14.0 || z > 16.0) return true;
   for (const c of COL) { if (c.t === 'rect') { if (x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return true; } else if (c.t === 'circ') { if (c.r > 0 && Math.hypot(x - c.x, z - c.z) < c.r + r) return true; } else if (c.t === 'seg') { if (segD(x, z, c.x0, c.z0, c.x1, c.z1) < c.r + r) return true; } }
   // river, except on the bridge deck
@@ -302,11 +313,12 @@ function moveEnt(e, dx, dz, r) { const nx = e.x + dx, nz = e.z + dz; if (!blocke
 // ================= world setup =================
 // monster kinds: one wolf sheet, recoloured and scaled per kind
 const MT = {
-  young: { name: '어린 늑대', lv: 3, hp: 60, ac: 7, hitB: 0, dmg: [1, 4, 0], sc: 0.8, aggro: 0, exp: 40, gold: [8, 22], pot: 0.08, re: 7, tint: [['soft-light', '#f4c070', 1], ['screen', '#3a2a10', 0.5]] },
-  grey: { name: '회색 늑대', lv: 12, hp: 120, ac: 3, hitB: 4, dmg: [2, 6, 2], sc: 1, aggro: 3.0, exp: 90, gold: [30, 75], pot: 0.15, re: 8, tint: [['color', '#8c8c8c', 0.85]] },
-  hungry: { name: '굶주린 늑대', lv: 35, hp: 140, ac: -2, hitB: 12, dmg: [3, 10, 10], sc: 1, aggro: 3.2, exp: 120, gold: [80, 170], pot: 0.3, re: 9, tint: [['multiply', '#6a5652', 0.9]] },
-  boss: { name: '잿빛 송곳니', lv: 25, hp: 1200, ac: -6, hitB: 10, dmg: [3, 8, 8], sc: 1.4, aggro: 4.2, exp: 1500, gold: [1500, 2600], pot: 1, re: 60, boss: 1, tint: [['color', '#9aa0b0', 0.9], ['multiply', '#8a8a94', 1]] } };
-function spawnMob(type, home) { const T = MT[type]; return { kind: 'wolf', type, name: T.name, size: T.boss ? 'large' : 'small', ac: T.ac, hitB: T.hitB, dmg: T.dmg, lv: T.lv, sc: T.sc, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp: T.hp, max: T.hp, r: 0.38 * T.sc, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
+  young: { name: '어린 늑대', lv: 3, hp: 37, ac: 10, hitB: 1, dmg: [1, 4, 2], sc: 0.8, aggro: 0, exp: 16, gold: 7, pot: 0.08, re: 7, tint: [['soft-light', '#f4c070', 1], ['screen', '#3a2a10', 0.5]] },
+  grey: { name: '회색 늑대', lv: 12, hp: 61, ac: 8, hitB: 5, dmg: [1, 6, 6], sc: 1, aggro: 3.0, exp: 79, gold: 21, pot: 0.15, re: 8, tint: [['color', '#8c8c8c', 0.85]] },
+  hungry: { name: '굶주린 늑대', lv: 35, hp: 197, ac: 5, hitB: 14, dmg: [2, 8, 15], sc: 1, aggro: 3.2, exp: 530, gold: 87, elite: 1, pot: 0.3, re: 9, tint: [['multiply', '#6a5652', 0.9]] },
+  boss: { name: '잿빛 송곳니', lv: 25, hp: 1200, ac: -6, hitB: 10, dmg: [3, 8, 8], sc: 1.4, aggro: 4.2, exp: 1500, gold: 2050, pot: 1, bp: 10, re: 60, boss: 1, tint: [['color', '#9aa0b0', 0.9], ['multiply', '#8a8a94', 1]] } };
+// 5% of normal spawns come out elite (정예): HP x1.4, hits x1.15, exp and 루엔 x1.5 — types that are elite by design already carry it
+function spawnMob(type, home) { const T = MT[type], el = !T.boss && !T.elite && Math.random() < RULE.eliteP, hp = el ? Math.round(T.hp * 1.4) : T.hp; return { kind: 'wolf', type, elite: el || !!T.elite, dm: el ? 1.15 : 1, rw: el ? 1.5 : 1, name: (el ? '정예 ' : '') + T.name, size: T.boss ? 'large' : 'small', ac: T.ac, hitB: T.hitB, dmg: T.dmg, lv: T.lv, sc: T.sc, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp, max: hp, r: 0.38 * T.sc, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
 function spawnWolf(home) { return spawnMob('hungry', home); }
 function spawnWolfOld(home) { return { kind: 'wolf', name: '늑대', size: 'small', ac: -2, hitB: 12, dmg: [3, 10, 10], lv: 35, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp: 140, max: 140, r: 0.38, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
 function spawnScare(p) { return { kind: 'scare', name: '허수아비', size: 'large', ac: 10, lv: 1, x: p[0], z: p[1], home: p, dir: 0, anim: 'scare', t: Math.random() * 1000, f: 0, hp: 400, max: 400, r: 0.34, dead: false, deadT: 0, flash: 0, flip: false }; }
@@ -322,7 +334,7 @@ function setup() {
 
 // ================= combat =================
 function dmgRoll(m, sk) { const d = m.size === 'large' ? EQ.wpn.large : EQ.wpn.small, crit = Math.random() < 0.05;
-  let v = (crit ? d[0] * d[1] : dice(d[0], d[1])) + d[2] + ST.dmg + (P.buff > 0 ? 5 : 0);
+  let v = (crit ? d[0] * d[1] : dice(d[0], d[1])) + d[2] + ST.dmg + (P.buff > 0 ? 5 : 0) + (S.bf.w > 0 && CID === 'mage' ? BP.w.sp : 0);
   if (sk === 's1') v += dice(2, 12) + 10; else if (sk === 's2') v += dice(1, 10);
   return { v: crit ? Math.round(v * 1.5) : v, crit }; }
 function hurtMob(m, mult, kind) {
@@ -335,16 +347,21 @@ function hurtMob(m, mult, kind) {
 }
 function killMob(m) {
   m.dead = true; m.deadT = 0; m.hp = 0; if (P.target === m) P.target = null;
-  if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; gainExp(T.exp); const g = T.gold[0] + Math.floor(Math.random() * (T.gold[1] - T.gold[0])); S.gold += g; for (let i = 0; i < 5; i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 2.4, vz: (Math.random() - 0.5) * 1.6, vh: 2.5 + Math.random() * 1.5, t: 0 }); log(`골드를 획득했습니다. (+${g.toLocaleString()})`);
+  if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; gainExp(Math.max(1, Math.round(T.exp * m.rw * expMul(m.lv)))); const g = Math.round(T.gold * m.rw * (0.7 + Math.random() * 0.6)); S.gold += g;
+    for (let i = 0; i < (T.boss ? 14 : m.elite ? 8 : 5); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 2.4, vz: (Math.random() - 0.5) * 1.6, vh: 2.5 + Math.random() * 1.5, t: 0 }); log(`루엔을 획득했습니다. (+${g.toLocaleString()})`);
     if (Math.random() < T.pot) { const n = T.boss ? 5 : 1; S.pot += n; log(`아이템을 획득했습니다. (하급 체력 물약${n > 1 ? ' ×' + n : ''})`); }
+    if (T.bp) { const got = { c: 0, h: 0, w: 0 }; for (let i = 0; i < T.bp; i++) got['chw'[Math.random() * 3 | 0]]++; for (const k in got) if (got[k]) { S.bp[k] += got[k]; log(`아이템을 획득했습니다. (${BP[k].name} ×${got[k]})`); } }
     if (T.boss) { S.scrA++; log('아이템을 획득했습니다. (방어구 강화 주문서)'); if (Math.random() < 0.5) { S.scrW++; log('아이템을 획득했습니다. (무기 강화 주문서)'); } toast('잿빛 송곳니 처치!'); shake = 6; }
+    else if (m.elite && m.rw > 1) toast('정예 처치!');
     qEvent(m.type); S.kills++; }
   else { m.anim = 'scareHit'; m.t = 0; gainExp(30); log('허수아비를 쓰러뜨렸습니다.'); }
   save(); renderQuest();
 }
+// level gap: 5+ levels below you → -10%/level (min 10%), above you → +5%/level (max +25%)
+const expMul = lv => { const d = S.lv - lv; return d >= 5 ? Math.max(0.1, 1 - 0.1 * (d - 4)) : d < 0 ? Math.min(1.25, 1 - 0.05 * d) : 1; };
 function gainExp(v) { S.exp += v; log(`경험치를 획득했습니다. (${v})`); while (S.exp >= need(S.lv)) { S.exp -= need(S.lv); S.lv++; ST = stats(); P.hp = ST.maxHp; P.mp = ST.maxMp; log(`레벨이 올랐습니다! (Lv. ${S.lv})`); toast('LEVEL UP!'); addFx({ t: 'lvup', x: P.x, z: P.z, life: 1.4 }); } save(); }
 function mobAttack(m) { if (Math.random() > mobHitChance(m)) { addNum(P, 0, 'miss'); return; }
-  let v = dice(m.dmg[0], m.dmg[1]) + m.dmg[2]; if (ST.ac < 0) v -= Math.floor(Math.random() * (Math.floor(-ST.ac / 4) + 1)); v -= ST.dr; hurtPlayer(Math.max(1, v), m); }
+  let v = Math.round((dice(m.dmg[0], m.dmg[1]) + m.dmg[2]) * (m.dm || 1)); if (ST.ac < 0) v -= Math.floor(Math.random() * (Math.floor(-ST.ac / 4) + 1)); v -= ST.dr; hurtPlayer(Math.max(1, v), m); }
 function hurtPlayer(v, from) {
   if (P.dead) return; P.hp -= v; P.hurtT = 4; addNum(P, v, 'taken'); if (P.anim === 'idle' || P.anim === 'walk') { P.anim = 'hit'; P.t = 0; }
   if ((!P.target || P.target.dead) && from && !from.dead && !P.goal) { P.target = from; P.engage = true; }
@@ -367,14 +384,16 @@ function startSwing(kind) { const T = P.target; if (T) P.dir = dirOf(T.x - P.x, 
 
 function updatePlayer(dt) {
   P.cool = Math.max(0, P.cool - dt); P.buff = Math.max(0, P.buff - dt); P.hurtT = Math.max(0, P.hurtT - dt);
+  for (const k in S.bf) if (S.bf[k] > 0 && (S.bf[k] -= dt) <= 0) { S.bf[k] = 0; log(`${BP[k].name}의 효과가 사라졌습니다.`); }
   for (const k in SK) SK[k].t = Math.max(0, SK[k].t - dt);
-  if (!P.dead) { P.mp = Math.min(ST.maxMp, P.mp + dt * 5); if (P.hurtT <= 0) P.hp = Math.min(ST.maxHp, P.hp + dt * 5); }
+  if (!P.dead) { P.mp = Math.min(ST.maxMp, P.mp + dt * (5 + (S.bf.w > 0 ? BP.w.mpr : 0))); if (P.hurtT <= 0) P.hp = Math.min(ST.maxHp, P.hp + dt * 5); }
   // auto battle: pick targets, fire skills, drink when low
   if (P.auto && !P.dead && !P.goal) {
     if (!P.target || P.target.dead) { const q = curQ(), pref = S.qa && q && q.ev !== 'scare' ? q.ev : null; P.target = nearestMob(16, true, pref); if (P.target) P.engage = true; }
-    if (P.target && P.engage) { const ctr = CC.range ? P.target : P, near = mobs.filter(m => !m.dead && Math.hypot(m.x - ctr.x, m.z - ctr.z) < 3).length; if (!P.wantSkill) { if (SK.s2.t <= 0 && P.mp >= SK.s2.mp && near >= 2) P.wantSkill = 's2'; else if (SK.s1.t <= 0 && P.mp >= SK.s1.mp + 20) P.wantSkill = 's1'; } if (SK.s3.t <= 0 && P.mp >= SK.s3.mp + 60 && near >= 1) useSkill('s3'); }
+    if (P.target && P.engage) { const ctr = CC.range ? P.target : P; let near = 0; for (const m of mobs) if (!m.dead && Math.hypot(m.x - ctr.x, m.z - ctr.z) < 3) near++; if (!P.wantSkill) { if (SK.s2.t <= 0 && P.mp >= SK.s2.mp && near >= 2) P.wantSkill = 's2'; else if (SK.s1.t <= 0 && P.mp >= SK.s1.mp + 20) P.wantSkill = 's1'; } if (SK.s3.t <= 0 && P.mp >= SK.s3.mp + 60 && near >= 1) useSkill('s3'); }
   }
   if (P.auto && !P.dead && P.hp < ST.maxHp * 0.4) useSkill('pot');
+  if (P.auto && !P.dead && P.target && P.engage) { const k = { knight: 'c', archer: 'h', mage: 'w' }[CID]; if (S.bf[k] <= 0 && S.bp[k] > 0) drink(k); }
   const j = joy.on ? [joy.dx, joy.dy] : keyVec(), manual = Math.hypot(j[0], j[1]) > 0.15 && !P.dead, free = P.anim === 'idle' || P.anim === 'walk';
   if (manual) { P.engage = false; P.wantSkill = null; P.goal = null; P.path = null; P.talk = null; }
   if (!P.dead && free) {
@@ -384,13 +403,13 @@ function updatePlayer(dt) {
     else if (P.target && !P.target.dead && P.engage) {
       const T = P.target, dx = T.x - P.x, dz = T.z - P.z, d = Math.hypot(dx, dz), reach = (CC.range || (P.wantSkill === 's2' ? 1.8 : 1.45)) + (T.r || 0.3);
       if (d > reach) { mvx = dx / d; mvz = dz / d; }
-      else { P.dir = dirOf(dx, dz); if (P.wantSkill) { const s = SK[P.wantSkill]; if (s.t <= 0 && P.mp >= s.mp) { P.mp -= s.mp; s.t = s.cd; startSwing(P.wantSkill); P.cool = 1.25; } P.wantSkill = null; } else if (P.cool <= 0) { startSwing('atk'); P.cool = 1.3; } }
-    } else if (P.wantSkill === 's2' && !CC.range) { const s = SK.s2; if (P.mp >= s.mp) { P.mp -= s.mp; s.t = s.cd; startSwing('s2'); P.cool = 1.25; } P.wantSkill = null; }
-    if (mvx || mvz) { P.dir = dirOf(mvx, mvz); if (P.anim !== 'walk') { P.anim = 'walk'; P.t = 0; } if (!moveEnt(P, mvx * WSPD * dt, mvz * WSPD * dt, P.r) && P.goal) { P.stuck = (P.stuck || 0) + dt; if (P.stuck > 0.6) { P.goal = null; P.path = null; P.stuck = 0; } } else P.stuck = 0; P.wms = walkMs(mvx, mvz); }
+      else { P.dir = dirOf(dx, dz); if (P.wantSkill) { const s = SK[P.wantSkill]; if (s.t <= 0 && P.mp >= s.mp) { P.mp -= s.mp; s.t = s.cd; startSwing(P.wantSkill); P.cool = 1.25 / aspd(); } P.wantSkill = null; } else if (P.cool <= 0) { startSwing('atk'); P.cool = 1.3 / aspd(); } }
+    } else if (P.wantSkill === 's2' && !CC.range) { const s = SK.s2; if (P.mp >= s.mp) { P.mp -= s.mp; s.t = s.cd; startSwing('s2'); P.cool = 1.25 / aspd(); } P.wantSkill = null; }
+    if (mvx || mvz) { P.dir = dirOf(mvx, mvz); if (P.anim !== 'walk') { P.anim = 'walk'; P.t = 0; } const sp = WSPD * mspd(); if (!moveEnt(P, mvx * sp * dt, mvz * sp * dt, P.r) && P.goal) { P.stuck = (P.stuck || 0) + dt; if (P.stuck > 0.6) { P.goal = null; P.path = null; P.stuck = 0; } } else P.stuck = 0; P.wms = walkMs(mvx, mvz) / mspd(); }
     else if (P.anim === 'walk') { P.anim = 'idle'; P.t = 0; }
   }
   if (P.anim === 'walk') { P.wph = ((P.wph || 0) + dt * 1000 / (P.wms || KA.walk.ms)) % KA.walk.n; P.f = Math.floor(P.wph); } else P.wph = 0;
-  P.t += dt * 1000; const [f0, end] = frameOf(KA[P.anim], P.t), f = P.anim === 'walk' ? P.f : f0; P.f = f;
+  P.t += dt * 1000 * (P.anim === 'atk' || P.anim === 'skill' ? Math.min(2, aspd()) : 1); const [f0, end] = frameOf(KA[P.anim], P.t), f = P.anim === 'walk' ? P.f : f0; P.f = f;
   if (P.anim === 'atk' && f >= KA.atk.hit && !P.done[4] && CC.range) { P.done[4] = 1; const T = P.target; if (T && !T.dead) shoot(T, P.swing === 's1' ? 2.4 : 1, P.swing === 's1'); }
   if (P.anim === 'atk' && f >= KA.atk.hit && !P.done[4]) { P.done[4] = 1; const T = P.target; if (T && !T.dead && Math.hypot(T.x - P.x, T.z - P.z) < 2.6 + (T.r || 0)) { if (P.swing === 's1') { hurtMob(T, 2.4, 'skill'); addFx({ t: 'crescent', x: T.x, z: T.z, life: 0.32 }); shake = 4; } else hurtMob(T, 1); } }
   if (P.anim === 'skill' && CC.range) for (const hf of [].concat(KA.skill.hit || [5])) if (f >= hf && !P.done[hf]) { P.done[hf] = 1; const T = P.target && !P.target.dead ? P.target : nearestMob(CC.range + 1); if (T) { if (CID === 'archer') { const tg = [T, ...mobs.filter(m => m !== T && !m.dead && m.kind === 'wolf' && Math.hypot(m.x - T.x, m.z - T.z) < 4).slice(0, 2)]; tg.forEach((m, i) => shoot(m, 1.5, true, i * 0.08)); } else shoot(T, 1.5, true, 0, 2.6); } }
@@ -443,8 +462,9 @@ function updateFx(dt) {
   updateShots(dt);
   for (const o of fx) o.age += dt; for (let i = fx.length - 1; i >= 0; i--) if (fx[i].age > fx[i].life) fx.splice(i, 1);
   for (const n of nums) n.age += dt; for (let i = nums.length - 1; i >= 0; i--) if (nums[i].age > 1.1) nums.splice(i, 1);
-  for (const c of coins) { c.t += dt; c.x += c.vx * dt; c.z += c.vz * dt; c.h = Math.max(0, c.h + c.vh * dt); c.vh -= 12 * dt; if (c.h === 0) { c.vh *= -0.35; c.vx *= 0.7; c.vz *= 0.7; } }
-  for (let i = coins.length - 1; i >= 0; i--) if (coins[i].t > 1.3) coins.splice(i, 1);
+  for (let i = coins.length - 1; i >= 0; i--) { const c = coins[i]; c.t += dt;
+    if (c.t < 0.55) { c.x += c.vx * dt; c.z += c.vz * dt; c.h = Math.max(0, c.h + c.vh * dt); c.vh -= 12 * dt; if (c.h === 0) { c.vh *= -0.35; c.vx *= 0.7; c.vz *= 0.7; } }
+    else { const k = Math.min(1, dt * (6 + (c.t - 0.55) * 18)); c.x += (P.x - c.x) * k; c.z += (P.z - c.z) * k; c.h += (1.1 - c.h) * k; if (Math.hypot(P.x - c.x, P.z - c.z) < 0.25 || c.t > 1.6) { coins[i] = coins[coins.length - 1]; coins.pop(); } } }
   shake *= Math.pow(0.02, dt);
 }
 
@@ -548,7 +568,7 @@ function draw() {
     else if (it.n) { const n = it.n, [f] = frameOf(NA[n.anim], n.t); spr(IMG.npc, NA[n.anim].r, f, n.x, n.z, 1, false, SZ.npc); R = sprRect(n.x, n.z, SZ.npc); }
     else { const m = it.m;
       if (m.kind === 'scare') { if (m.dead && m.deadT > 0.5) continue; const a = m.dead ? Math.max(0, 1 - m.deadT * 2) : 1; spr(m.flash > 0.4 ? IMG.npcW : IMG.npc, NA[m.anim].r, m.f, m.x, m.z, a, m.flip, SZ.npc); R = sprRect(m.x, m.z, SZ.npc); }
-      else { const a = m.dead ? Math.max(0, Math.min(1, (4 - m.deadT) / 1.5)) : 1 - (m.spawnT || 0); if (a <= 0) continue; const sc = SZ.wolf * m.sc, row = WA[m.anim].r * 8 + m.dir; if (m.hitT > 0.25) spr(IMG.wolfW, row, m.f, m.x, m.z, a, false, sc); else sprTint(m.type, row, m.f, m.x, m.z, a, sc); R = sprRect(m.x, m.z, sc); } }
+      else { const a = m.dead ? Math.max(0, Math.min(1, (4 - m.deadT) / 1.5)) : 1 - (m.spawnT || 0); if (a <= 0) continue; const sc = SZ.wolf * m.sc, row = WA[m.anim].r * 8 + m.dir; if (m.elite && !m.dead) { const X = sx(m.x), Y = sy(m.z, 0), rr = 0.62 * m.sc * PPM * (1 + Math.sin(clock * 4 + m.home[0]) * 0.06); g.save(); g.globalAlpha = 0.55 * a; g.strokeStyle = '#ffc94a'; g.lineWidth = 2; g.beginPath(); g.ellipse(X, Y, rr, rr * SP, 0, 0, 6.283); g.stroke(); g.restore(); } if (m.hitT > 0.25) spr(IMG.wolfW, row, m.f, m.x, m.z, a, false, sc); else sprTint(m.type, row, m.f, m.x, m.z, a, sc); R = sprRect(m.x, m.z, sc); } }
     // every static run in front of this one, drawn again over it, clipped to its rect (snapped to device pixels so the clip edge stays hard)
     if (R[1] < cam.x || R[0] > cam.x + VW || R[3] < cam.y || R[2] > cam.y + VH) continue;
     const O = query(R[0], R[1], R[2], R[3], it.z, 1); if (!O.length) continue;
@@ -663,6 +683,7 @@ function hud() {
   setv('hp', (P.hp / ST.maxHp * 1000 | 0) / 10, v => $('hpB').style.width = v + '%'); setv('mp', (P.mp / ST.maxMp * 1000 | 0) / 10, v => $('mpB').style.width = v + '%');
   const key = [Math.ceil(P.hp), Math.floor(P.mp), S.lv, S.gold, S.gem, S.exp, S.pot, ST.ac, ST.dmg].join();
   if (key !== lastHud) { lastHud = key; $('hpT').textContent = `${fmt(Math.ceil(P.hp))} / ${fmt(ST.maxHp)}`; $('mpT').textContent = `${fmt(P.mp)} / ${fmt(ST.maxMp)}`; $('lvT').textContent = S.lv; $('goldT').textContent = fmt(S.gold); $('gemT').textContent = fmt(S.gem); $('powT').textContent = fmt(Math.round(ST.hit * 40 + (ST.dmg + 7) * 150 + (10 - ST.ac) * 160 + ST.maxHp * 3 + ST.dr * 200)); $('expB').style.width = (S.exp / need(S.lv) * 100) + '%'; $('expT').textContent = `EXP ${(S.exp / need(S.lv) * 100).toFixed(2)}%`; $('potT').textContent = S.pot; }
+  setv('bufs', Object.keys(BP).map(k => S.bf[k] > 0 ? k + Math.ceil(S.bf[k] / 60) : '').join(''), () => $('bufs').innerHTML = Object.keys(BP).filter(k => S.bf[k] > 0).map(k => `<i style="--c:${BP[k].col}" title="${BP[k].name}">${BP[k].name[0]}<b>${Math.ceil(S.bf[k] / 60)}</b></i>`).join(''));
   for (const { id, b, cd, ct } of SKB) { const s = SK[id], p = Math.ceil(s.t / s.cd * 180) * 2;
     setv('cd' + id, p, p => cd.style.background = p > 0 ? `conic-gradient(rgba(0,0,0,.66) ${p}deg, transparent 0)` : 'none');
     if (ct) setv('ct' + id, s.t > 0 ? Math.ceil(s.t) : '', v => ct.textContent = v); setv('dis' + id, id === 'pot' ? S.pot <= 0 : P.mp < s.mp, v => b.classList.toggle('dis', v)); }
@@ -688,11 +709,11 @@ const qGoal = () => { const q = curQ(); return q.rep ? S.qGoal : q.goal; };
 const giverName = id => (npcs.find(n => n.id === id) || {}).name || '';
 function qEvent(ev) { const q = curQ(); if (!S.qa || q.ev !== ev || S.qn >= qGoal()) return; S.qn++; if (S.qn >= qGoal()) { toast('퀘스트 완료!'); log(`[${q.t}] 완료 — ${giverName(q.giver)}에게 보고하세요.`); } save(); renderQuest(); }
 function qReward() { const q = curQ(), r = q.rw; S.gold += r.gold; if (r.pot) S.pot += r.pot; if (r.scrA) S.scrA += r.scrA; if (r.scrW) S.scrW += r.scrW;
-  log(`[${q.t}] 보상: 골드 ${fmt(r.gold)}${r.pot ? ` · 물약 ${r.pot}개` : ''}${r.scrA ? ' · 방어구 강화 주문서' : ''}${r.scrW ? ' · 무기 강화 주문서' : ''}`); toast('퀘스트 보상 획득!'); gainExp(r.exp);
+  log(`[${q.t}] 보상: 루엔 ${fmt(r.gold)}${r.pot ? ` · 물약 ${r.pot}개` : ''}${r.scrA ? ' · 방어구 강화 주문서' : ''}${r.scrW ? ' · 무기 강화 주문서' : ''}`); toast('퀘스트 보상 획득!'); gainExp(r.exp);
   S.qa = 0; S.qn = 0; if (q.rep) S.qGoal += 5; else S.qi++; save(); renderQuest(); const nq = curQ(); if (!q.rep && nq.giver === q.giver) { openDlg(q.giver); return; } closeDlg(); if (!q.rep) log(`다음 의뢰: ${giverName(nq.giver)}에게 말을 거세요.`); }
 function questDlg(id) { const q = curQ(); if (q.giver !== id) return ''; const g2 = qGoal();
-  if (!S.qa) return `<div class="qbox"><b>${q.t}</b><p>${q.ask.replace('15번', g2 + '번')}</p><p class="sm">목표: ${q.d} ${g2} · 보상: 골드 ${fmt(q.rw.gold)} · 경험치 ${fmt(q.rw.exp)}${q.rw.pot ? ` · 물약 ${q.rw.pot}` : ''}${q.rw.scrA ? ' · 방어구 강화 주문서' : ''}${q.rw.scrW ? ' · 무기 강화 주문서' : ''}</p><div class="row"><button class="btn pri" data-a="qacc">수락</button></div></div>`;
-  if (S.qn >= g2) return `<div class="qbox"><b>${q.t}</b><p>${q.done}</p><div class="row"><button class="btn pri" data-a="qrw">보상 받기 (골드 ${fmt(q.rw.gold)} · 경험치 ${fmt(q.rw.exp)})</button></div></div>`;
+  if (!S.qa) return `<div class="qbox"><b>${q.t}</b><p>${q.ask.replace('15번', g2 + '번')}</p><p class="sm">목표: ${q.d} ${g2} · 보상: 루엔 ${fmt(q.rw.gold)} · 경험치 ${fmt(q.rw.exp)}${q.rw.pot ? ` · 물약 ${q.rw.pot}` : ''}${q.rw.scrA ? ' · 방어구 강화 주문서' : ''}${q.rw.scrW ? ' · 무기 강화 주문서' : ''}</p><div class="row"><button class="btn pri" data-a="qacc">수락</button></div></div>`;
+  if (S.qn >= g2) return `<div class="qbox"><b>${q.t}</b><p>${q.done}</p><div class="row"><button class="btn pri" data-a="qrw">보상 받기 (루엔 ${fmt(q.rw.gold)} · 경험치 ${fmt(q.rw.exp)})</button></div></div>`;
   return `<div class="qbox"><b>${q.t} (${S.qn}/${g2})</b><p>${q.wait}</p><div class="row"><button class="btn pri" data-a="go">${q.ev === 'scare' ? '훈련장으로' : '사냥터로'} 이동</button></div></div>`; }
 function renderQuest() { const b = $('qBody'); if (tab === 'p') { b.innerHTML = '<div class="party stroke">파티원이 없습니다.<br>혼자서도 충분히 강해요.</div>'; return; } const q = curQ(), g2 = qGoal(), done = S.qa && S.qn >= g2;
   const line = !S.qa ? `- ${giverName(q.giver)}와(과) 대화` : `- ${q.d} (${S.qn}/${g2})${done ? ' 완료' : ''}`;
@@ -747,6 +768,7 @@ function syncAuto() { $('bAuto').classList.toggle('on', P.auto); }
 
 // ----- dialogs: guard quest, merchant shop, menus -----
 const ICON_SCROLL = '<svg viewBox="0 0 36 36"><rect x="7" y="6" width="22" height="24" rx="2" fill="#e8d8a8" stroke="#4a3418" stroke-width="1.6"/><rect x="5" y="4" width="26" height="5" rx="2.5" fill="#a8743a" stroke="#4a3418" stroke-width="1.4"/><rect x="5" y="27" width="26" height="5" rx="2.5" fill="#a8743a" stroke="#4a3418" stroke-width="1.4"/><path d="M11 14h14M11 18h14M11 22h9" stroke="#8a6a3a" stroke-width="1.6"/></svg>';
+const potIcon = c => ICON_POT.replace('#c8202a', c);
 const ICON_POT = '<svg viewBox="0 0 36 36"><path d="M14 4h8v6c6 2 9 7 8 13-1 7-6 10-12 10S7 30 6 23c-1-6 2-11 8-13z" fill="#c8202a" stroke="#3a0608" stroke-width="1.6"/><path d="M8 20c4 3 16 3 20 0" stroke="#ff8a8a" stroke-width="2" fill="none"/><rect x="13" y="2" width="10" height="4" rx="1" fill="#9a6a3a" stroke="#3a2008"/><ellipse cx="13" cy="17" rx="2" ry="4" fill="#ffd0d0" opacity=".7"/></svg>';
 // enchanting: always succeeds up to the safe level; past it the chance drops with each level and a failure destroys the item (a plain +0 one replaces it)
 function enchant(slot) { const w = slot === 'wpn', e = EQ[slot], n = S.en[slot]; if (w ? !S.scrW : !S.scrA) { toast('강화 주문서가 없습니다'); return; }
@@ -757,17 +779,17 @@ function enchant(slot) { const w = slot === 'wpn', e = EQ[slot], n = S.en[slot];
 let dlgKind = '';
 function openDlg(kind) {
   const d = $('dlg'); let h = '';
-  if (kind === 'guardOld') { const done = S.qDone >= S.qGoal; h = done ? `<h3>마을 경비병</h3><p>정말 고맙소, 용사여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.</p><div class="row"><button class="btn pri" data-a="reward">보상 받기 (5,000 골드 · 경험치 2,000)</button></div>` : `<h3>마을 경비병</h3><p>숲에서 내려온 늑대들이 다리 건너 동쪽 들판을 어슬렁거리고 있소. 늑대 ${S.qGoal}마리를 처치해 주시오. (${S.qDone}/${S.qGoal})</p><div class="row"><button class="btn" data-a="close">알겠소</button><button class="btn pri" data-a="go">사냥터로 이동</button></div>`; }
+  if (kind === 'guardOld') { const done = S.qDone >= S.qGoal; h = done ? `<h3>마을 경비병</h3><p>정말 고맙소, 용사여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.</p><div class="row"><button class="btn pri" data-a="reward">보상 받기 (5,000 루엔 · 경험치 2,000)</button></div>` : `<h3>마을 경비병</h3><p>숲에서 내려온 늑대들이 다리 건너 동쪽 들판을 어슬렁거리고 있소. 늑대 ${S.qGoal}마리를 처치해 주시오. (${S.qDone}/${S.qGoal})</p><div class="row"><button class="btn" data-a="close">알겠소</button><button class="btn pri" data-a="go">사냥터로 이동</button></div>`; }
   else if (kind === 'guard') h = `<h3>마을 경비병</h3>${questDlg('guard') || '<p>마을은 내가 지키고 있소. 초원에 나간다면 훈련장 교관과 야영지의 사냥꾼부터 만나 보시오.</p>'}<div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'instructor') h = `<h3>훈련 교관</h3>${questDlg('instructor') || '<p>허수아비는 언제든 자네를 기다리고 있네. 강타와 회전 베기를 섞어 초당 대미지를 끌어올려 보게.</p>'}<div class="row"><button class="btn" data-a="close">닫기</button></div>`;
-  else if (kind === 'hunter') h = `<h3>사냥꾼 에드릭</h3>${questDlg('hunter') || '<p>초원은 바람이 좋지. 사냥에 필요한 물약은 여기서도 살 수 있네.</p>'}<div class="item">${ICON_POT}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">50 골드</button></div><div class="item">${ICON_POT}<div><b>하급 체력 물약 ×10</b>야영지 특가</div><button class="btn" data-a="buy10">450 골드</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
-  else if (kind === 'merchant' || kind === 'shop') h = `<h3>마을 상인</h3><p>어서 오세요! 여행에 필요한 물건이 있답니다. (보유 골드 ${fmt(S.gold)})</p><div class="item">${ICON_POT}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">50 골드</button></div><div class="item">${ICON_POT}<div><b>하급 체력 물약 ×10</b>묶음으로 사면 조금 더 싸요.</div><button class="btn" data-a="buy10">450 골드</button></div><div class="item">${ICON_SCROLL}<div><b>무기 강화 주문서</b>무기 +1 · 안전 강화 이후엔 실패하면 무기가 사라져요 · 보유 ${S.scrW}장</div><button class="btn" data-a="buyW">30,000 골드</button></div><div class="item">${ICON_SCROLL}<div><b>방어구 강화 주문서</b>방어구 +1 (AC -1) · 보유 ${S.scrA}장</div><button class="btn" data-a="buyA">15,000 골드</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'hunter') h = `<h3>사냥꾼 에드릭</h3>${questDlg('hunter') || '<p>초원은 바람이 좋지. 사냥에 필요한 물약은 여기서도 살 수 있네.</p>'}<div class="item">${ICON_POT}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICON_POT}<div><b>하급 체력 물약 ×10</b>야영지 특가</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'merchant' || kind === 'shop') h = `<h3>마을 상인</h3><p>어서 오세요! 여행에 필요한 물건이 있답니다. (보유 루엔 ${fmt(S.gold)})</p><div class="item">${ICON_POT}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICON_POT}<div><b>하급 체력 물약 ×10</b>한 번에 10개</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="item">${potIcon(BP.s.col)}<div><b>신속 물약</b>${BP.s.d} · 보유 ${S.bp.s}개</div><button class="btn" data-a="buyS">200 루엔</button></div><div class="item">${ICON_SCROLL}<div><b>무기 강화 주문서</b>무기 +1 · 안전 강화 이후엔 실패하면 무기가 사라져요 · 보유 ${S.scrW}장</div><button class="btn" data-a="buyW">30,000 루엔</button></div><div class="item">${ICON_SCROLL}<div><b>방어구 강화 주문서</b>방어구 +1 (AC -1) · 보유 ${S.scrA}장</div><button class="btn" data-a="buyA">15,000 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'menu' || kind === 'char') { const st = S.st, W = EQ.wpn, dd = d => `${d[0]}d${d[1]}${d[2] ? '+' + d[2] : ''}`;
     const rows = Object.keys(EQ).map(k => { const e = EQ[k], n = S.en[k], w = k === 'wpn', has = w ? S.scrW : S.scrA; return `<div class="item eq"><div><b>+${n} ${e.name}</b>${w ? `소형 ${dd(e.small)} · 대형 ${dd(e.large)} · 명중 +${e.hit}` : `AC ${e.ac + n}${e.dr ? ` · 대미지 감소 ${e.dr}` : ''}`} <span class="safe">안전 +${e.safe}</span></div><button class="btn${has ? '' : ' off'}" data-a="en_${k}">강화</button></div>`; }).join('');
     h = `<h3>캐릭터 정보</h3><div class="stat6">${['str', 'dex', 'con', 'int', 'wis', 'cha'].map(k => `<span>${k.toUpperCase()}<b>${st[k]}</b></span>`).join('')}</div>
       <div class="stat6 two"><span>AC<b>${ST.ac}</b></span><span>대미지 감소<b>${ST.dr}</b></span><span>근거리 명중<b>+${ST.hit - S.lv}</b></span><span>추가 대미지<b>+${ST.dmg}</b></span></div>
       <p class="sm">강화 주문서: 무기 ${S.scrW}장 · 방어구 ${S.scrA}장 (상인에게서 구입)</p><div class="eqs">${rows}</div><div class="row"><button class="btn" data-a="close">닫기</button></div>`; }
-  else if (kind === 'bag') h = `<h3>가방</h3><div class="item">${ICON_POT}<div><b>하급 체력 물약</b>${S.pot}개</div></div><p>골드 ${fmt(S.gold)} · 다이아 ${fmt(S.gem)}<br>처치한 늑대 ${S.kills}마리</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'bag') h = `<h3>가방</h3><div class="item">${ICON_POT}<div><b>하급 체력 물약</b>${S.pot}개</div></div>${Object.keys(BP).filter(k => S.bp[k] > 0 || S.bf[k] > 0).map(k => `<div class="item">${potIcon(BP[k].col)}<div><b>${BP[k].name} ×${S.bp[k]}</b>${BP[k].d}${S.bf[k] > 0 ? ` · <span class="on">남은 시간 ${Math.ceil(S.bf[k] / 60)}분</span>` : ''}</div><button class="btn${S.bp[k] > 0 && (!BP[k].cls || BP[k].cls === CID) ? '' : ' off'}" data-a="dr_${k}">마시기</button></div>`).join('')}<p>루엔 ${fmt(S.gold)} · 다이아 ${fmt(S.gem)}<br>처치한 늑대 ${S.kills}마리</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">캐릭터 변경 <button class="btn" data-a="rechar">${CHR.name}</button></div><div class="toggle">진행 상황 초기화 <button class="btn" data-a="reset">초기화</button></div><div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
   else h = `<h3>${{ event: '이벤트', gems: '다이아 충전', menu: '메뉴' }[kind] || '알림'}</h3><p>아직 준비 중인 기능이에요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   d.innerHTML = h; dlgKind = kind; $('modal').classList.add('on');
@@ -778,8 +800,10 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'go') { closeDlg(); questGo(); }
   else if (k === 'qacc') { S.qa = 1; S.qn = 0; save(); renderQuest(); const q = curQ(); log(`[${q.t}] 수락 — ${q.d} ${qGoal()}`); toast('퀘스트 수락'); openDlg(dlgKind); }
   else if (k === 'qrw') qReward();
-  else if (k === 'buy1' || k === 'buy10') { const n = k === 'buy1' ? 1 : 10, cost = n === 1 ? 50 : 450; if (S.gold >= cost) { S.gold -= cost; S.pot += n; log(`하급 체력 물약 ${n}개를 구입했습니다.`); save(); openDlg(dlgKind); } else toast('골드가 부족합니다'); }
-  else if (k === 'buyW' || k === 'buyA') { const cost = k === 'buyW' ? 30000 : 15000; if (S.gold >= cost) { S.gold -= cost; if (k === 'buyW') S.scrW++; else S.scrA++; log(`${k === 'buyW' ? '무기' : '방어구'} 강화 주문서를 구입했습니다.`); save(); openDlg('shop'); } else toast('골드가 부족합니다'); }
+  else if (k === 'buy1' || k === 'buy10') { const n = k === 'buy1' ? 1 : 10, cost = n * 30; if (S.gold >= cost) { S.gold -= cost; S.pot += n; log(`하급 체력 물약 ${n}개를 구입했습니다.`); save(); openDlg(dlgKind); } else toast('루엔이 부족합니다'); }
+  else if (k === 'buyW' || k === 'buyA') { const cost = k === 'buyW' ? 30000 : 15000; if (S.gold >= cost) { S.gold -= cost; if (k === 'buyW') S.scrW++; else S.scrA++; log(`${k === 'buyW' ? '무기' : '방어구'} 강화 주문서를 구입했습니다.`); save(); openDlg('shop'); } else toast('루엔이 부족합니다'); }
+  else if (k === 'buyS') { if (S.gold >= 200) { S.gold -= 200; S.bp.s++; log('신속 물약을 구입했습니다.'); save(); openDlg(dlgKind); } else toast('루엔이 부족합니다'); }
+  else if (k.startsWith('dr_')) { if (drink(k.slice(3))) openDlg('bag'); }
   else if (k.startsWith('en_')) enchant(k.slice(3));
   else if (k === 'names') { S.names = S.names ? 0 : 1; save(); openDlg('settings'); }
   else if (k === 'rechar') { delete S.ch; save(); location.reload(); }
@@ -871,7 +895,7 @@ pickChar().then(() => fetch('town/town.json?v=' + V)).then(r => r.json()).then(t
   buildStatic(); setup(); resize(); setInterval(releasePages, 5000); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) pageImg(s[0]); } paintButtons(); renderQuest(); syncAuto(); log('용사의 마을에 오신 것을 환영합니다.'); log('왼쪽 위 퀘스트를 누르면 목적지까지 자동으로 이동해요.'); { const [x, z] = T2(P.x, P.z); ZN = ZONES.find(o => o.t(x, z)); $('zoneT').querySelector('em').textContent = ZN.n; $('zoneT').classList.toggle('war', !ZN.safe); }
   $('load').style.display = 'none'; requestAnimationFrame(frame);
   window.__town = MAP; window.__blocked = blocked;
-  window.__rpg = { P, mobs, npcs, S, SK, shots, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy };   // handle for automated checks
+  window.__rpg = { P, mobs, npcs, S, SK, shots, spawnMob, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy };   // handle for automated checks
 }).catch(e => { $('load').querySelector('span').textContent = '불러오기 실패: ' + e; });
 })();
 </script>
