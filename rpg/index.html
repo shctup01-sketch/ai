@@ -148,6 +148,14 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 .dlg { max-height: 92vh; overflow-y: auto; }
 .dlg .item em { font-style: normal; color: #9fcf7a; }
 .dlg .toggle { display: flex; justify-content: space-between; align-items: center; padding: 8px 2px; font-size: 13.5px; border-bottom: 1px solid rgba(160,132,82,.18); }
+/* ---------- online mode (?server=): status chip, chat button and input ---------- */
+#netChip { left: 50%; top: calc(46px * var(--ut, 1)); transform: translateX(-50%); padding: 1px 10px 2px; font-size: 11px; font-weight: 700; color: #b8e0a0; background: rgba(10,9,8,.72); border: 1px solid rgba(160,132,82,.45); border-radius: 10px; white-space: nowrap; pointer-events: none; }
+#netChip.bad { color: #f0a080; }
+.chat .chatb { flex: none; align-self: center; height: 26px; padding: 0 9px; border: 1px solid #000; background: linear-gradient(#34302b, #141210); box-shadow: inset 0 0 0 1px rgba(160,132,82,.6); color: var(--bone); font: 700 12px "Nanum Myeongjo", serif; }
+#chatIn { position: fixed; left: 50%; top: 8px; transform: translateX(-50%); width: min(520px, calc(100vw - 32px)); display: none; gap: 6px; z-index: 8; padding: 6px; background: rgba(10,9,8,.94); border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(160,132,82,.5), 0 4px 14px rgba(0,0,0,.7); }
+#chatIn.on { display: flex; } #chatIn .btn { min-width: 0; height: 36px; padding: 0 12px; flex: none; }
+.netin { flex: 1; min-width: 0; width: 100%; height: 36px; padding: 0 10px; background: #0b0a09; color: var(--bone); border: 1px solid #5a4528; font: 500 16px "Noto Sans KR", sans-serif; -webkit-user-select: text; user-select: text; outline: none; }
+.log b.cl { color: #e8d49a; } .log b.cg { color: #f0a860; }
 .toast { position: fixed; left: 50%; top: 24%; transform: translate(-50%, -50%); font-size: 28px; color: #f0d8a8; pointer-events: none; opacity: 0; transition: opacity .3s, transform .3s; z-index: 4; white-space: nowrap; font-family: "Cinzel", "Nanum Myeongjo", serif; font-weight: 700; letter-spacing: .08em; text-shadow: 0 0 2px #000, 0 2px 4px #000, 0 0 18px rgba(200,60,20,.65); padding: 4px 40px; background: linear-gradient(90deg, rgba(0,0,0,0), rgba(0,0,0,.55) 25%, rgba(0,0,0,.55) 75%, rgba(0,0,0,0)); }
 .toast.on { opacity: 1; transform: translate(-50%, -70%); }
 #revive { left: 50%; top: 55%; transform: translate(-50%, -50%); display: none; height: 44px; font-size: 15px; }
@@ -234,7 +242,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 'use strict';
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 36;
+const CELL = 80, AX = 40, AY = 60, V = 37;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3, wolf: 1.05 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -253,7 +261,13 @@ const dirOf = (dx, dz) => ((Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) % 8) 
 const SAVE_KEY = 'rpg-village-v1';
 const S = { lv: 45, exp: 0, gold: 1245730, gem: 320, pot: 25, bp: { c: 2, h: 2, w: 2, s: 0 }, bf: {}, kills: 0, qGoal: 20, qDone: 0, qi: 0, qa: 0, qn: 0, names: 1, st: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, en: { wpn: 7, helm: 5, armor: 5, shield: 5, cloak: 5, gloves: 5, boots: 5 }, scrW: 0, scrA: 0 };
 try { const L = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); Object.assign(S, L, { st: Object.assign(S.st, L.st || {}), en: Object.assign(S.en, L.en || {}) }); } catch (e) {}
-const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} };
+// online mode (?server=wss://host/ws, http(s)/ws URLs and bare hosts accepted, /ws appended): null when playing offline
+const NET = (() => { let u = null; try { u = new URLSearchParams(location.search).get('server'); } catch (e) {} if (!u || !(u = u.trim())) return null;
+  if (!/^[a-z]+:\/\//i.test(u)) u = (/^(localhost|127\.|\[::1\])/i.test(u) ? 'ws://' : 'wss://') + u; u = u.replace(/^http(s?):/i, 'ws$1:'); if (!/^wss?:\/\//i.test(u)) return null;
+  u = u.replace(/\/+$/, ''); if (!/\/ws$/.test(u)) u += '/ws'; return u; })();
+// online, the server owns these: the local save keeps its own offline values for them
+const NET_BASE = NET ? JSON.parse(JSON.stringify({ lv: S.lv, exp: S.exp, gold: S.gold, pot: S.pot, bp: S.bp, bf: S.bf, kills: S.kills, scrW: S.scrW, scrA: S.scrA, st: S.st, en: S.en })) : null;
+const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(NET_BASE ? Object.assign({}, S, NET_BASE) : S)); } catch (e) {} };
 const need = lv => 3200 + (lv - 45) * 450;
 const P = { x: -1, z: -0.5, r: 0.3, dir: 0, anim: 'idle', t: 0, f: 0, hp: 0, mp: 0, target: null, engage: false, auto: false, wantSkill: null, cool: 0, done: {}, dead: false, goal: null, talk: null, buff: 0, hurtT: 0, swing: null };
 // ---- attack / defence: armour class (AC, lower is better), to-hit rolls, weapon dice, enchant levels ----
@@ -287,9 +301,9 @@ const BP = { c: { name: '용기의 물약', cls: 'knight', dur: 600, as: 0.3, mv
 S.bp = Object.assign({ c: 0, h: 0, w: 0, s: 0 }, S.bp); S.bf = Object.assign({ c: 0, h: 0, w: 0, s: 0 }, S.bf);
 const aspd = () => { let a = 1; for (const k in BP) if (S.bf[k] > 0) a += BP[k].as; return a; };
 const mspd = () => { let a = 0; for (const k in BP) if (S.bf[k] > 0 && BP[k].mv > a) a = BP[k].mv; return 1 + a; };
-function drink(k) { const b = BP[k]; if (b.cls && b.cls !== CID) { toast(`${CLS[b.cls].name} 전용 물약입니다`); return false; } if (S.bp[k] <= 0) return false; S.bp[k]--; S.bf[k] = b.dur; log(`${b.name}을 마셨습니다. (${b.dur / 60}분)`); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7 }); save(); return true; }
+function drink(k) { const b = BP[k]; if (b.cls && b.cls !== CID) { toast(`${CLS[b.cls].name} 전용 물약입니다`); return false; } if (S.bp[k] <= 0) return false; if (NET) return netUse(BP2INV[k]); S.bp[k]--; S.bf[k] = b.dur; log(`${b.name}을 마셨습니다. (${b.dur / 60}분)`); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7 }); save(); return true; }
 const SK = { s1: Object.assign({ t: 0 }, CC.sk.s1), s2: Object.assign({ t: 0 }, CC.sk.s2), s3: Object.assign({ t: 0 }, CC.sk.s3), pot: { cd: 1.5, t: 0 } };
-const mobs = [], npcs = [], fx = [], nums = [], coins = [];
+const mobs = [], npcs = [], fx = [], nums = [], coins = [], others = [];   // others: other players (online only)
 let cam = { x: 0, y: 0 }, shake = 0, tapMark = null, lastT = 0, clock = 0;
 
 // ================= collision =================
@@ -324,6 +338,8 @@ function spawnWolfOld(home) { return { kind: 'wolf', name: '늑대', size: 'smal
 function spawnScare(p) { return { kind: 'scare', name: '허수아비', size: 'large', ac: 10, lv: 1, x: p[0], z: p[1], home: p, dir: 0, anim: 'scare', t: Math.random() * 1000, f: 0, hp: 400, max: 400, r: 0.34, dead: false, deadT: 0, flash: 0, flip: false }; }
 function free(p) { let [x, z] = p; for (let k = 0; k < 40 && blocked(x, z, 0.5); k++) { x += (Math.random() - 0.5) * 1.5; z += (Math.random() - 0.5) * 1.5; } return [x, z]; }
 function setup() {
+  if (MAP.spawn && NET) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; npcs.push({ kind: 'npc', id: 'guard', name: '마을 경비병', x: S2.guard[0], z: S2.guard[1], anim: 'guard', t: 0, r: 0.35 }, { kind: 'npc', id: 'merchant', name: '마을 상인', x: S2.merchant[0], z: S2.merchant[1], anim: 'merchant', t: 600, r: 0.35 });   // online: monsters come from the server
+    if (S2.instructor) npcs.push({ kind: 'npc', id: 'instructor', name: '훈련 교관', x: S2.instructor[0], z: S2.instructor[1], anim: 'guard', t: 200, r: 0.35 }); if (S2.hunter) npcs.push({ kind: 'npc', id: 'hunter', name: '사냥꾼 에드릭', x: S2.hunter[0], z: S2.hunter[1], anim: 'merchant', t: 900, r: 0.35 }); return; }
   if (MAP.spawn) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; for (const h of S2.wolves) mobs.push(spawnMob('hungry', free(h))); for (const h of S2.young || []) mobs.push(spawnMob('young', free(h))); for (const h of S2.grey || []) mobs.push(spawnMob('grey', free(h))); if (S2.boss) mobs.push(spawnMob('boss', free(S2.boss))); for (const p of S2.scare) mobs.push(spawnScare(p));
     npcs.push({ kind: 'npc', id: 'guard', name: '마을 경비병', x: S2.guard[0], z: S2.guard[1], anim: 'guard', t: 0, r: 0.35 }, { kind: 'npc', id: 'merchant', name: '마을 상인', x: S2.merchant[0], z: S2.merchant[1], anim: 'merchant', t: 600, r: 0.35 });
     if (S2.instructor) npcs.push({ kind: 'npc', id: 'instructor', name: '훈련 교관', x: S2.instructor[0], z: S2.instructor[1], anim: 'guard', t: 200, r: 0.35 }); if (S2.hunter) npcs.push({ kind: 'npc', id: 'hunter', name: '사냥꾼 에드릭', x: S2.hunter[0], z: S2.hunter[1], anim: 'merchant', t: 900, r: 0.35 }); return; }
@@ -373,14 +389,14 @@ function nearestMob(maxD, wolvesOnly, pref) { let best = null, bd = maxD; for (c
 function attackBtn() { if (P.dead) return; if (!P.target || P.target.dead) P.target = nearestMob(9); if (P.target) { P.goal = null; P.engage = true; } else log('주변에 공격할 대상이 없습니다.'); }
 function useSkill(id) {
   if (P.dead) return; const s = SK[id]; if (s.t > 0) return;
-  if (id === 'pot') { if (S.pot <= 0) { log('체력 물약이 없습니다.'); return; } if (P.hp >= ST.maxHp) return; S.pot--; s.t = s.cd; const h = 45 + Math.floor(Math.random() * 16); P.hp = Math.min(ST.maxHp, P.hp + h); addNum(P, h, 'heal'); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7 }); save(); return; }
+  if (id === 'pot') { if (S.pot <= 0) { log('체력 물약이 없습니다.'); return; } if (P.hp >= ST.maxHp) return; if (NET) { if (netUse('pot')) s.t = s.cd; return; } S.pot--; s.t = s.cd; const h = 45 + Math.floor(Math.random() * 16); P.hp = Math.min(ST.maxHp, P.hp + h); addNum(P, h, 'heal'); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7 }); save(); return; }
   if (P.mp < s.mp) { log('MP가 부족합니다.'); return; }
-  if (id === 's3') { P.mp -= s.mp; s.t = s.cd; P.buff = 10; addFx({ t: 'cry', x: P.x, z: P.z, life: 0.9 }); log(s.msg); return; }
+  if (id === 's3') { P.mp -= s.mp; s.t = s.cd; P.buff = 10; addFx({ t: 'cry', x: P.x, z: P.z, life: 0.9 }); log(s.msg); if (NET) netSwing('s3', null); return; }
   if (!P.target || P.target.dead) P.target = nearestMob(9);
   if (!P.target) { if (id === 's1' || CC.range) { log('대상이 없습니다.'); return; } }
   P.wantSkill = id; P.engage = true; P.goal = null;
 }
-function startSwing(kind) { const T = P.target; if (T) P.dir = dirOf(T.x - P.x, T.z - P.z); P.anim = kind === 's2' ? 'skill' : 'atk'; P.t = 0; P.done = {}; P.swing = kind; }
+function startSwing(kind) { const T = P.target; if (T) P.dir = dirOf(T.x - P.x, T.z - P.z); P.anim = kind === 's2' ? 'skill' : 'atk'; P.t = 0; P.done = {}; P.swing = kind; if (NET) netSwing(kind, T); }
 
 function updatePlayer(dt) {
   P.cool = Math.max(0, P.cool - dt); P.buff = Math.max(0, P.buff - dt); P.hurtT = Math.max(0, P.hurtT - dt);
@@ -403,17 +419,19 @@ function updatePlayer(dt) {
     else if (P.target && !P.target.dead && P.engage) {
       const T = P.target, dx = T.x - P.x, dz = T.z - P.z, d = Math.hypot(dx, dz), reach = (CC.range || (P.wantSkill === 's2' ? 1.8 : 1.45)) + (T.r || 0.3);
       if (d > reach) { mvx = dx / d; mvz = dz / d; }
-      else { P.dir = dirOf(dx, dz); if (P.wantSkill) { const s = SK[P.wantSkill]; if (s.t <= 0 && P.mp >= s.mp) { P.mp -= s.mp; s.t = s.cd; startSwing(P.wantSkill); P.cool = 1.25 / aspd(); } P.wantSkill = null; } else if (P.cool <= 0) { startSwing('atk'); P.cool = 1.3 / aspd(); } }
-    } else if (P.wantSkill === 's2' && !CC.range) { const s = SK.s2; if (P.mp >= s.mp) { P.mp -= s.mp; s.t = s.cd; startSwing('s2'); P.cool = 1.25 / aspd(); } P.wantSkill = null; }
+      else { P.dir = dirOf(dx, dz); if (P.wantSkill) { const s = SK[P.wantSkill]; if (s.t <= 0 && P.mp >= s.mp) { P.mp -= s.mp; s.t = s.cd; startSwing(P.wantSkill); P.cool = 1.25 / aspd() + (NET ? 0.05 : 0); } P.wantSkill = null; } else if (P.cool <= 0) { startSwing('atk'); P.cool = 1.3 / aspd() + (NET ? 0.05 : 0); } }
+    } else if (P.wantSkill === 's2' && !CC.range) { const s = SK.s2; if (P.mp >= s.mp) { P.mp -= s.mp; s.t = s.cd; startSwing('s2'); P.cool = 1.25 / aspd() + (NET ? 0.05 : 0); } P.wantSkill = null; }
     if (mvx || mvz) { P.dir = dirOf(mvx, mvz); if (P.anim !== 'walk') { P.anim = 'walk'; P.t = 0; } const sp = WSPD * mspd(); if (!moveEnt(P, mvx * sp * dt, mvz * sp * dt, P.r) && P.goal) { P.stuck = (P.stuck || 0) + dt; if (P.stuck > 0.6) { P.goal = null; P.path = null; P.stuck = 0; } } else P.stuck = 0; P.wms = walkMs(mvx, mvz) / mspd(); }
     else if (P.anim === 'walk') { P.anim = 'idle'; P.t = 0; }
   }
   if (P.anim === 'walk') { P.wph = ((P.wph || 0) + dt * 1000 / (P.wms || KA.walk.ms)) % KA.walk.n; P.f = Math.floor(P.wph); } else P.wph = 0;
   P.t += dt * 1000 * (P.anim === 'atk' || P.anim === 'skill' ? Math.min(2, aspd()) : 1); const [f0, end] = frameOf(KA[P.anim], P.t), f = P.anim === 'walk' ? P.f : f0; P.f = f;
+  if (NET) netHitFrames(f); else {   // online the server resolves every hit; the swing only plays its effects
   if (P.anim === 'atk' && f >= KA.atk.hit && !P.done[4] && CC.range) { P.done[4] = 1; const T = P.target; if (T && !T.dead) shoot(T, P.swing === 's1' ? 2.4 : 1, P.swing === 's1'); }
   if (P.anim === 'atk' && f >= KA.atk.hit && !P.done[4]) { P.done[4] = 1; const T = P.target; if (T && !T.dead && Math.hypot(T.x - P.x, T.z - P.z) < 2.6 + (T.r || 0)) { if (P.swing === 's1') { hurtMob(T, 2.4, 'skill'); addFx({ t: 'crescent', x: T.x, z: T.z, life: 0.32 }); shake = 4; } else hurtMob(T, 1); } }
   if (P.anim === 'skill' && CC.range) for (const hf of [].concat(KA.skill.hit || [5])) if (f >= hf && !P.done[hf]) { P.done[hf] = 1; const T = P.target && !P.target.dead ? P.target : nearestMob(CC.range + 1); if (T) { if (CID === 'archer') { const tg = [T, ...mobs.filter(m => m !== T && !m.dead && m.kind === 'wolf' && Math.hypot(m.x - T.x, m.z - T.z) < 4).slice(0, 2)]; tg.forEach((m, i) => shoot(m, 1.5, true, i * 0.08)); } else shoot(T, 1.5, true, 0, 2.6); } }
   if (P.anim === 'skill' && !CC.range) for (const hf of [].concat(KA.skill.hit || [2, 5])) if (f >= hf && !P.done[hf]) { P.done[hf] = 1; addFx({ t: 'whirl', x: P.x, z: P.z, life: 0.38 }); shake = 3; for (const m of mobs) if (!m.dead && Math.hypot(m.x - P.x, m.z - P.z) < 2.7) hurtMob(m, 1.5, 'skill'); }
+  }
   if (end && P.anim !== 'death') { P.anim = 'idle'; P.t = 0; }
 }
 const keys = {};
@@ -454,9 +472,9 @@ function addNum(e, v, kind) { nums.push({ x: e.x + (Math.random() - 0.5) * 0.4, 
 // ---- projectiles (arrows, fire bolts): fly from the hero's hand to the target, homing, and hurt on arrival; aoe > 0 bursts on the spot ----
 const shots = [];
 function shoot(T, mult, big, delay, aoe) { shots.push({ x: P.x, z: P.z, h: 1.25, T, mult, big, aoe: aoe || 0, wait: delay || 0, kind: CC.shot, sp: CC.shot === 'arrow' ? 17 : 11, age: 0 }); }
-function updateShots(dt) { for (let i = shots.length - 1; i >= 0; i--) { const o = shots[i]; if (o.wait > 0) { o.wait -= dt; if (o.wait <= 0) { o.x = P.x; o.z = P.z; } continue; } o.age += dt; const T = o.T, th = T.kind === 'wolf' ? 0.5 * (T.sc || 1) : 1.0, dx = T.x - o.x, dz = T.z - o.z, d = Math.hypot(dx, dz), st = o.sp * dt;
+function updateShots(dt) { for (let i = shots.length - 1; i >= 0; i--) { const o = shots[i]; if (o.wait > 0) { o.wait -= dt; if (o.wait <= 0) { const s0 = o.src || P; o.x = s0.x; o.z = s0.z; } continue; } o.age += dt; const T = o.T, th = T.kind === 'wolf' ? 0.5 * (T.sc || 1) : 1.0, dx = T.x - o.x, dz = T.z - o.z, d = Math.hypot(dx, dz), st = o.sp * dt;
     o.vx = dx / (d || 1); o.vz = dz / (d || 1);
-    if (d <= st || o.age > 2) { shots.splice(i, 1); if (o.aoe) { addFx({ t: 'boom', x: T.x, z: T.z, life: 0.5, r: o.aoe }); shake = 3; for (const m of mobs) if (!m.dead && Math.hypot(m.x - T.x, m.z - T.z) < o.aoe) hurtMob(m, o.mult, 'skill'); } else if (!T.dead) { hurtMob(T, o.mult, o.big ? 'skill' : undefined); if (o.kind === 'fire') addFx({ t: 'boom', x: T.x, z: T.z, life: 0.3, r: 0.7 }); if (o.big && o.mult >= 2) shake = 3; } continue; }
+    if (d <= st || o.age > 2) { shots.splice(i, 1); if (o.vis) { if (o.aoe) { addFx({ t: 'boom', x: T.x, z: T.z, life: 0.5, r: o.aoe }); if (o.src === P) shake = 3; } else if (o.kind === 'fire') addFx({ t: 'boom', x: T.x, z: T.z, life: 0.3, r: 0.7 }); continue; } if (o.aoe) { addFx({ t: 'boom', x: T.x, z: T.z, life: 0.5, r: o.aoe }); shake = 3; for (const m of mobs) if (!m.dead && Math.hypot(m.x - T.x, m.z - T.z) < o.aoe) hurtMob(m, o.mult, 'skill'); } else if (!T.dead) { hurtMob(T, o.mult, o.big ? 'skill' : undefined); if (o.kind === 'fire') addFx({ t: 'boom', x: T.x, z: T.z, life: 0.3, r: 0.7 }); if (o.big && o.mult >= 2) shake = 3; } continue; }
     o.x += o.vx * st; o.z += o.vz * st; o.h += (th - o.h) * Math.min(1, st / d); } }
 function updateFx(dt) {
   updateShots(dt);
@@ -538,6 +556,11 @@ function occl(it, hx0, hx1, hy0, hy1) { const s = it.s, pg = pageImg(s[0]); if (
   const a = it.r ? it.r[0] : 0, b = it.r ? it.r[1] : s[3]; let n = 0;
   for (let y = hy0; y < hy1; y += 2) for (let x = hx0; x < hx1; x += 2) { const u = (x - s[5]) * s[7], v = (y - s[6]) * s[7]; if (u < a || u >= b || v < 0 || v >= s[4]) continue; const i = (((s[2] + v) >> 2) * A.w + ((s[1] + u) >> 2)) * 4 + 3; if (A.d[i] > 128 && ++n > 3) return true; }
   return false; }
+// other players (online): of the static runs in front, keep only those whose opaque pixels reach the body (a crowd in the village
+// would otherwise redraw ~27 clipped wall runs each); tested on the cached quarter-size alpha of the atlas page, over the overlap only
+function coverRuns(L, R) { const w = R[1] - R[0], h = R[3] - R[2], bx0 = R[0] + w * 0.25, bx1 = R[1] - w * 0.25, by0 = R[2] + h * 0.1, by1 = R[2] + h * 0.8; let n = 0;
+  for (let i = 0; i < L.length; i++) { const o = L[i], x0 = Math.max(bx0, o.x0), x1 = Math.min(bx1, o.x1), y0 = Math.max(by0, o.y0), y1 = Math.min(by1, o.y1); if (x1 > x0 && y1 > y0 && occl(o, x0, x1, y0, y1)) L[n++] = o; }
+  L.length = n; return L; }
 function drawSp(it, c) { c = c || g; const s = it.s, pg = pageImg(s[0]); if (!pg) return false; if (it.a != null && it.a < 1) c.globalAlpha = it.a;
   if (it.r) { const a = it.r[0], b = it.r[1]; c.drawImage(pg, s[1] + a, s[2], b - a, s[4], s[5] + a / s[7], s[6], (b - a) / s[7], s[4] / s[7]); } else c.drawImage(pg, s[1], s[2], s[3], s[4], s[5], s[6], s[3] / s[7], s[4] / s[7]);
   c.globalAlpha = 1; return true; }
@@ -555,7 +578,7 @@ function draw() {
   // selection ring + tap marker sit on the ground: everything standing over them is drawn again on top
   if (P.target && !P.target.dead) { const T = P.target, r = (T.r || 0.35) + 0.25; L.push({ z: -1e9, ring: [T.x, T.z, r, P.engage ? '#ff5a3a' : '#ffd36a'] }); }
   if (tapMark && tapMark.age < 0.6) L.push({ z: -1e9, ring: [tapMark.x, tapMark.z, 0.25 + tapMark.age * 0.6, '#ffe9a0'] });
-  for (const m of mobs) L.push({ z: m.z, m }); for (const n of npcs) L.push({ z: n.z, n }); L.push({ z: P.z, me: 1 });
+  for (const m of mobs) L.push({ z: m.z, m }); for (const n of npcs) L.push({ z: n.z, n }); for (const o of others) L.push({ z: o.z, o }); L.push({ z: P.z, me: 1 });
   L.sort((a, b) => a.z - b.z);
   // hero body rect, to tell when a building or tree hides him
   const HW = CELL * HS, hx0 = sx(P.x) - AX * HS + HW * 0.3, hx1 = hx0 + HW * 0.4, hy0 = sy(P.z) - AY * HS + HW * 0.2, hy1 = sy(P.z);
@@ -565,13 +588,14 @@ function draw() {
     if (it.s) { drawSp(it); const r = rectOf(it.s, it.r); U = U ? [Math.min(U[0], r[0]), Math.max(U[1], r[1]), Math.min(U[2], r[2]), Math.max(U[3], r[3])] : r; const nx = L[li + 1]; if (nx && nx.s && nx.z === it.z) continue; R = U; U = null; }
     else if (it.ring) { const [x, z, r, col] = it.ring; ring(x, z, r, col); R = [sx(x) - r * PPM - 1, sx(x) + r * PPM + 1, sy(z) - r * PPM * SP - 1, sy(z) + r * PPM * SP + 1]; }
     else if (it.me) { drawHero(); const o = HW * 0.125; R = [sx(P.x) - AX * HS - o, sx(P.x) - AX * HS + HW + o, sy(P.z) - AY * HS - o, sy(P.z) - AY * HS + HW + o]; }
+    else if (it.o) { const o = it.o, W = CELL * HS; R = [sx(o.x) - AX * HS, sx(o.x) - AX * HS + W, sy(o.z) - AY * HS, sy(o.z) - AY * HS + W]; if (R[1] < cam.x || R[0] > cam.x + VW || R[3] < cam.y || R[2] > cam.y + VH) continue; drawHero(o); }
     else if (it.n) { const n = it.n, [f] = frameOf(NA[n.anim], n.t); spr(IMG.npc, NA[n.anim].r, f, n.x, n.z, 1, false, SZ.npc); R = sprRect(n.x, n.z, SZ.npc); }
     else { const m = it.m;
       if (m.kind === 'scare') { if (m.dead && m.deadT > 0.5) continue; const a = m.dead ? Math.max(0, 1 - m.deadT * 2) : 1; spr(m.flash > 0.4 ? IMG.npcW : IMG.npc, NA[m.anim].r, m.f, m.x, m.z, a, m.flip, SZ.npc); R = sprRect(m.x, m.z, SZ.npc); }
       else { const a = m.dead ? Math.max(0, Math.min(1, (4 - m.deadT) / 1.5)) : 1 - (m.spawnT || 0); if (a <= 0) continue; const sc = SZ.wolf * m.sc, row = WA[m.anim].r * 8 + m.dir; if (m.elite && !m.dead) { const X = sx(m.x), Y = sy(m.z, 0), rr = 0.62 * m.sc * PPM * (1 + Math.sin(clock * 4 + m.home[0]) * 0.06); g.save(); g.globalAlpha = 0.55 * a; g.strokeStyle = '#ffc94a'; g.lineWidth = 2; g.beginPath(); g.ellipse(X, Y, rr, rr * SP, 0, 0, 6.283); g.stroke(); g.restore(); } if (m.hitT > 0.25) spr(IMG.wolfW, row, m.f, m.x, m.z, a, false, sc); else sprTint(m.type, row, m.f, m.x, m.z, a, sc); R = sprRect(m.x, m.z, sc); } }
     // every static run in front of this one, drawn again over it, clipped to its rect (snapped to device pixels so the clip edge stays hard)
     if (R[1] < cam.x || R[0] > cam.x + VW || R[3] < cam.y || R[2] > cam.y + VH) continue;
-    const O = query(R[0], R[1], R[2], R[3], it.z, 1); if (!O.length) continue;
+    const O = it.o ? coverRuns(query(R[0], R[1], R[2], R[3], it.z, 1), R) : query(R[0], R[1], R[2], R[3], it.z, 1); if (!O.length) continue;
     const cx0 = Math.floor(R[0] * K) / K, cy0 = Math.floor(R[2] * K) / K; g.save(); g.beginPath(); g.rect(cx0, cy0, Math.ceil(R[1] * K) / K - cx0, Math.ceil(R[3] * K) / K - cy0); g.clip();
     const gm = it.m && !it.m.dead && it.m.kind === 'wolf' && (it.m === P.target || it.m.type === 'boss' || it.m.state === 'chase') ? it.m : null, w4 = (R[1] - R[0]) * 0.3, mx0 = R[0] + w4, mx1 = R[1] - w4, my0 = R[2] + (R[3] - R[2]) * 0.45, my1 = R[3] - (R[3] - R[2]) * 0.2; let mc = false;
     for (const o of O) { drawSp(o); if (it.me && o.x1 > hx0 && o.x0 < hx1 && o.y1 > hy0 && o.y0 < hy1 && occl(o, hx0, hx1, hy0, hy1)) HO.push(o); if (gm && !mc && o.x1 > mx0 && o.x0 < mx1 && o.y1 > my0 && o.y0 < my1 && occl(o, mx0, mx1, my0, my1)) { mc = true; GM2.push(gm); } }
@@ -590,8 +614,9 @@ const HC = 192, HS = 1.3 * SZ.hero; // sheet cell size (light pixel-art pass: 3/
 let WALK_D = [[0.1, -54.9], [-72.6, -38.4], [-102.6, 1.3], [-72.5, 41], [-0.1, 57.5], [72.4, 41.1], [102.6, 1.4], [72.7, -38.4]];   // planted-foot drift per walk cycle in each direction's sprite (px in a 256px cell), measured from the render
 const WSPD = 3.5; // move speed; walk frames keep the 2.1 cadence so each step covers a little more ground
 function walkMs(mx, mz) { const D = WALK_D[dirOf(mx, mz)], a = Math.hypot(D[0], D[1]) * CELL * HS / 256, b = Math.hypot(PPM * mx, PPM * SP * mz) * WSPD * 0.913; return a / b * 1000 / KA.walk.n; }
-function drawHero() { const r = KA[P.anim].r, W = CELL * HS, X = Math.round((sx(P.x) - AX * HS) * K) / K, Y = Math.round((sy(P.z) - AY * HS) * K) / K;
-  g.save(); g.imageSmoothingEnabled = false; /* the attack sheet is rendered with a 1.25x wider camera (room for the raised sword); drawn 1.25x larger about the cell centre so the body matches */ const ks = KA[P.anim].s || 1, Wk = W * ks, o = (Wk - W) / 2; g.drawImage(IMG['h_' + r], Math.min(P.f, (KA[P.anim].n || 8) - 1) * HC, P.dir * HC, HC, HC, X - o, Y - o, Wk, Wk); g.restore(); g.imageSmoothingEnabled = false; }
+// e: the local hero (default) or another player online, who carries his own sheet (e.sh) and animation table (e.ka) once loaded
+function drawHero(e) { e = e || P; const ka = e.ka || KA, A = ka[e.anim] || ka.idle, r = A.r, W = CELL * HS, X = Math.round((sx(e.x) - AX * HS) * K) / K, Y = Math.round((sy(e.z) - AY * HS) * K) / K;
+  g.save(); g.imageSmoothingEnabled = false; /* the attack sheet is rendered with a 1.25x wider camera (room for the raised sword); drawn 1.25x larger about the cell centre so the body matches */ const ks = A.s || 1, Wk = W * ks, o = (Wk - W) / 2; g.drawImage(e.sh ? e.sh[r] : IMG['h_' + r], Math.min(e.f, (A.n || 8) - 1) * HC, e.dir * HC, HC, HC, X - o, Y - o, Wk, Wk); g.restore(); g.imageSmoothingEnabled = false; }
 // hero seen through a building or tree: a light rim around the silhouette plus the body at partial opacity
 let GH = null, GA = 0;
 // hero seen through whatever stands in front: the outline and faded body appear only on the hidden part, and only once a real share of the body is hidden
@@ -636,7 +661,7 @@ function drawFx() {
   const lvCol = m => { if (m.type === 'boss') return '#f0b048'; const d = m.lv - S.lv; return d >= 5 ? '#ff6a50' : d >= -2 ? '#f0e0a0' : d >= -9 ? '#9ad070' : '#a8a49c'; };
   const plate = (e, name, col, h, bar, barCol, lv) => { const [X, Y] = toScr(e.x, e.z, h); c.font = `800 ${Math.round(9 + z * 1.6)}px "Nanum Myeongjo", serif`; c.textAlign = 'center'; c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = 'rgba(0,0,0,.85)'; const t = lv ? `Lv.${lv} ${name}` : name; c.strokeText(t, X, Y); c.fillStyle = col; c.fillText(t, X, Y);
     if (bar != null) { const w = 26 + z * 12, hh = 2 + z * 1.3; c.fillStyle = 'rgba(0,0,0,.85)'; c.fillRect(X - w / 2 - 1, Y + 3, w + 2, hh + 2); c.fillStyle = '#140806'; c.fillRect(X - w / 2, Y + 4, w, hh); const gr = c.createLinearGradient(0, Y + 4, 0, Y + 4 + hh); gr.addColorStop(0, barCol[0]); gr.addColorStop(1, barCol[1]); c.fillStyle = gr; c.fillRect(X - w / 2, Y + 4, w * Math.max(0, bar), hh); } };
-  if (S.names) { plate(P, '용사', '#efe6d2', 2.6 * SZ.hero, P.hp / ST.maxHp, ['#86b860', '#2c4e1a']); for (const n of npcs) plate(n, n.name, '#d8c08a', 2.1 * SZ.npc); for (const m of mobs) { if (m.dead || m.kind !== 'wolf') continue; const near = Math.hypot(m.x - P.x, m.z - P.z); if (m === P.target || m.hp < m.max || near < (m.type === 'boss' ? 14 : 6)) plate(m, m.name, lvCol(m), 1.3 * SZ.wolf * m.sc, m === P.target || m.hp < m.max || m.type === 'boss' ? m.hp / m.max : null, ['#d04a36', '#6a0e08'], m.lv); } }
+  if (S.names) { plate(P, NET ? S.nm || '용사' : '용사', '#efe6d2', 2.6 * SZ.hero, P.hp / ST.maxHp, ['#86b860', '#2c4e1a']); for (const o of others) if (!o.dead) plate(o, o.name, '#a8d4ff', 2.6 * SZ.hero, o.hp < o.max ? o.hp / o.max : null, ['#86b860', '#2c4e1a'], o.lv); for (const n of npcs) plate(n, n.name, '#d8c08a', 2.1 * SZ.npc); for (const m of mobs) { if (m.dead || m.kind !== 'wolf') continue; const near = Math.hypot(m.x - P.x, m.z - P.z); if (m === P.target || m.hp < m.max || near < (m.type === 'boss' ? 14 : 6)) plate(m, m.name, lvCol(m), 1.3 * SZ.wolf * m.sc, m === P.target || m.hp < m.max || m.type === 'boss' ? m.hp / m.max : null, ['#d04a36', '#6a0e08'], m.lv); } }
   // quest marker over the guard
   const q = curQ(), gd = q && npcs.find(n => n.id === q.giver), mk = q && (!S.qa || S.qn >= qGoal()); if (gd && mk) { const [X, Y] = toScr(gd.x, gd.z, 3.55); const by = Math.sin(clock * 4) * 3, ch = S.qa ? '?' : '!'; const fs = Math.round(18 + z * 4); c.font = `${fs}px "Black Han Sans"`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = '#1a1006'; c.strokeText(ch, X, Y + by); const gr = c.createLinearGradient(0, Y + by - fs * 0.8, 0, Y + by); gr.addColorStop(0, '#f8e0a0'); gr.addColorStop(1, '#c87818'); c.fillStyle = gr; c.fillText(ch, X, Y + by); }
   for (const o of fx) {
@@ -668,7 +693,7 @@ function drawMini() {
   m.fillStyle = '#1a2410'; m.fillRect(0, 0, W, H); m.imageSmoothingEnabled = true;
   m.drawImage(IMG.minimap, -cx, -cy, MAP.W * k, MAP.H * k); if (INSIDE >= 0) { m.fillStyle = 'rgba(0,0,0,.25)'; m.fillRect(0, 0, W, H); }
   const dot = (x, z, col, r) => { m.fillStyle = col; m.beginPath(); m.arc(sx(x) * k - cx, sy(z) * k - cy, r * DPR, 0, 7); m.fill(); m.strokeStyle = 'rgba(0,0,0,.7)'; m.lineWidth = DPR; m.stroke(); };
-  for (const o of mobs) if (!o.dead) { if (o.type === 'boss') dot(o.x, o.z, '#d070ff', 3.4); else dot(o.x, o.z, o.kind === 'wolf' ? (o.type === 'young' ? '#ff9a6a' : '#ff4a3a') : '#e0a040', o.kind === 'wolf' ? 2.2 : 1.8); } const cq = curQ(); for (const n of npcs) dot(n.x, n.z, cq && n.id === cq.giver && (!S.qa || S.qn >= qGoal()) ? '#ffd040' : '#5ab0ff', 2.6);
+  for (const o of mobs) if (!o.dead) { if (o.type === 'boss') dot(o.x, o.z, '#d070ff', 3.4); else dot(o.x, o.z, o.kind === 'wolf' ? (o.type === 'young' ? '#ff9a6a' : '#ff4a3a') : '#e0a040', o.kind === 'wolf' ? 2.2 : 1.8); } for (const o of others) dot(o.x, o.z, '#8ad8ff', 2.2); const cq = curQ(); for (const n of npcs) dot(n.x, n.z, cq && n.id === cq.giver && (!S.qa || S.qn >= qGoal()) ? '#ffd040' : '#5ab0ff', 2.6);
   m.save(); m.translate(W / 2, H / 2); m.fillStyle = '#ffe14a'; m.strokeStyle = '#3a2a00'; m.lineWidth = DPR; m.beginPath(); for (let i = 0; i < 10; i++) { const r = (i % 2 ? 2.6 : 6) * DPR, a = i * Math.PI / 5 - Math.PI / 2; m.lineTo(Math.cos(a) * r, Math.sin(a) * r); } m.closePath(); m.fill(); m.stroke(); m.restore();
   setv('xy', `(${Math.round(P.x * 2 + 110)}, ${Math.round(P.z * 2 + 60)})`, v => $('xyT').textContent = v);
 }
@@ -689,7 +714,9 @@ function hud() {
     if (ct) setv('ct' + id, s.t > 0 ? Math.ceil(s.t) : '', v => ct.textContent = v); setv('dis' + id, id === 'pot' ? S.pot <= 0 : P.mp < s.mp, v => b.classList.toggle('dis', v)); }
 }
 const LOG = [];
-function log(t) { LOG.push(t); if (LOG.length > 3) LOG.shift(); $('log').innerHTML = LOG.map((l, i) => `<div style="opacity:${(0.55 + 0.45 * (i + 4 - LOG.length) / 3).toFixed(2)}"><b>[시스템]</b> ${l.replace(/</g, '&lt;')}</div>`).join(''); }
+const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// t: a system line (string), or online a chat line {n: speaker, m: text, g: global}
+function log(t) { LOG.push(t); if (LOG.length > 3) LOG.shift(); $('log').innerHTML = LOG.map((l, i) => `<div style="opacity:${(0.55 + 0.45 * (i + 4 - LOG.length) / 3).toFixed(2)}">${typeof l === 'string' ? `<b>[시스템]</b> ${l.replace(/</g, '&lt;')}` : `<b class="${l.g ? 'cg' : 'cl'}">${l.g ? '[전체] ' : ''}${esc(l.n)}:</b> ${esc(l.m)}`}</div>`).join(''); }
 let toastT = 0; function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1600); }
 let tab = 'q';
 // ---- quest chain: training yard -> hunter's camp -> the meadow -> the boss; then the guard's repeatable hunt ----
@@ -708,8 +735,10 @@ const curQ = () => QD[Math.min(S.qi, QD.length - 1)];
 const qGoal = () => { const q = curQ(); return q.rep ? S.qGoal : q.goal; };
 const giverName = id => (npcs.find(n => n.id === id) || {}).name || '';
 function qEvent(ev) { const q = curQ(); if (!S.qa || q.ev !== ev || S.qn >= qGoal()) return; S.qn++; if (S.qn >= qGoal()) { toast('퀘스트 완료!'); log(`[${q.t}] 완료 — ${giverName(q.giver)}에게 보고하세요.`); } save(); renderQuest(); }
-function qReward() { const q = curQ(), r = q.rw; S.gold += r.gold; if (r.pot) S.pot += r.pot; if (r.scrA) S.scrA += r.scrA; if (r.scrW) S.scrW += r.scrW;
-  log(`[${q.t}] 보상: 루엔 ${fmt(r.gold)}${r.pot ? ` · 물약 ${r.pot}개` : ''}${r.scrA ? ' · 방어구 강화 주문서' : ''}${r.scrW ? ' · 무기 강화 주문서' : ''}`); toast('퀘스트 보상 획득!'); gainExp(r.exp);
+function qReward() { const q = curQ(), r = q.rw;
+  if (NET) { log(`[${q.t}] 완료! 온라인에서는 아직 퀘스트 보상이 지급되지 않아요.`); toast('퀘스트 완료!'); }   // 루엔, exp and items belong to the server
+  else { S.gold += r.gold; if (r.pot) S.pot += r.pot; if (r.scrA) S.scrA += r.scrA; if (r.scrW) S.scrW += r.scrW;
+  log(`[${q.t}] 보상: 루엔 ${fmt(r.gold)}${r.pot ? ` · 물약 ${r.pot}개` : ''}${r.scrA ? ' · 방어구 강화 주문서' : ''}${r.scrW ? ' · 무기 강화 주문서' : ''}`); toast('퀘스트 보상 획득!'); gainExp(r.exp); }
   S.qa = 0; S.qn = 0; if (q.rep) S.qGoal += 5; else S.qi++; save(); renderQuest(); const nq = curQ(); if (!q.rep && nq.giver === q.giver) { openDlg(q.giver); return; } closeDlg(); if (!q.rep) log(`다음 의뢰: ${giverName(nq.giver)}에게 말을 거세요.`); }
 function questDlg(id) { const q = curQ(); if (q.giver !== id) return ''; const g2 = qGoal();
   if (!S.qa) return `<div class="qbox"><b>${q.t}</b><p>${q.ask.replace('15번', g2 + '번')}</p><p class="sm">목표: ${q.d} ${g2} · 보상: 루엔 ${fmt(q.rw.gold)} · 경험치 ${fmt(q.rw.exp)}${q.rw.pot ? ` · 물약 ${q.rw.pot}` : ''}${q.rw.scrA ? ' · 방어구 강화 주문서' : ''}${q.rw.scrW ? ' · 무기 강화 주문서' : ''}</p><div class="row"><button class="btn pri" data-a="qacc">수락</button></div></div>`;
@@ -771,7 +800,7 @@ const ICON_SCROLL = '<svg viewBox="0 0 36 36"><rect x="7" y="6" width="22" heigh
 const potIcon = c => ICON_POT.replace('#c8202a', c);
 const ICON_POT = '<svg viewBox="0 0 36 36"><path d="M14 4h8v6c6 2 9 7 8 13-1 7-6 10-12 10S7 30 6 23c-1-6 2-11 8-13z" fill="#c8202a" stroke="#3a0608" stroke-width="1.6"/><path d="M8 20c4 3 16 3 20 0" stroke="#ff8a8a" stroke-width="2" fill="none"/><rect x="13" y="2" width="10" height="4" rx="1" fill="#9a6a3a" stroke="#3a2008"/><ellipse cx="13" cy="17" rx="2" ry="4" fill="#ffd0d0" opacity=".7"/></svg>';
 // enchanting: always succeeds up to the safe level; past it the chance drops with each level and a failure destroys the item (a plain +0 one replaces it)
-function enchant(slot) { const w = slot === 'wpn', e = EQ[slot], n = S.en[slot]; if (w ? !S.scrW : !S.scrA) { toast('강화 주문서가 없습니다'); return; }
+function enchant(slot) { if (NET) { toast('온라인에서는 아직 강화할 수 없어요'); return; } const w = slot === 'wpn', e = EQ[slot], n = S.en[slot]; if (w ? !S.scrW : !S.scrA) { toast('강화 주문서가 없습니다'); return; }
   if (w) S.scrW--; else S.scrA--; const p = n < e.safe ? 1 : Math.max(0.1, 0.55 - (n - e.safe) * 0.12);
   if (Math.random() < p) { S.en[slot] = n + 1; log(`+${n} ${e.name}이(가) 한 순간 푸르게 빛납니다. (+${n + 1})`); toast(`강화 성공! +${n + 1}`); }
   else { S.en[slot] = 0; log(`+${n} ${e.name}이(가) 강렬하게 빛나더니 사라졌습니다… 예비 장비(+0)를 착용합니다.`); toast('강화 실패…'); }
@@ -800,6 +829,7 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'go') { closeDlg(); questGo(); }
   else if (k === 'qacc') { S.qa = 1; S.qn = 0; save(); renderQuest(); const q = curQ(); log(`[${q.t}] 수락 — ${q.d} ${qGoal()}`); toast('퀘스트 수락'); openDlg(dlgKind); }
   else if (k === 'qrw') qReward();
+  else if (NET && /^buy/.test(k)) netBuy(k);
   else if (k === 'buy1' || k === 'buy10') { const n = k === 'buy1' ? 1 : 10, cost = n * 30; if (S.gold >= cost) { S.gold -= cost; S.pot += n; log(`하급 체력 물약 ${n}개를 구입했습니다.`); save(); openDlg(dlgKind); } else toast('루엔이 부족합니다'); }
   else if (k === 'buyW' || k === 'buyA') { const cost = k === 'buyW' ? 30000 : 15000; if (S.gold >= cost) { S.gold -= cost; if (k === 'buyW') S.scrW++; else S.scrA++; log(`${k === 'buyW' ? '무기' : '방어구'} 강화 주문서를 구입했습니다.`); save(); openDlg('shop'); } else toast('루엔이 부족합니다'); }
   else if (k === 'buyS') { if (S.gold >= 200) { S.gold -= 200; S.bp.s++; log('신속 물약을 구입했습니다.'); save(); openDlg(dlgKind); } else toast('루엔이 부족합니다'); }
@@ -811,7 +841,7 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
 document.querySelector('.port').addEventListener('click', () => openDlg('char'));
 $('modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') closeDlg(); });
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
-$('revive').onclick = () => { P.path = null; P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; if (MAP.spawn) [P.x, P.z] = MAP.spawn.hero; else { P.x = -1; P.z = -0.5; } P.anim = 'idle'; P.t = 0; P.goal = null; P.target = null; $('revive').style.display = 'none'; log('마을에서 부활했습니다.'); };
+$('revive').onclick = () => { if (NET) netSend({ t: 'rv' }); P.path = null; P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; if (MAP.spawn) [P.x, P.z] = MAP.spawn.hero; else { P.x = -1; P.z = -0.5; } P.anim = 'idle'; P.t = 0; P.goal = null; P.target = null; $('revive').style.display = 'none'; log('마을에서 부활했습니다.'); };
 
 // ================= input: joystick, taps, buttons =================
 const joy = { on: false, id: null, cx: 0, cy: 0, dx: 0, dy: 0 }, JR = 50;
@@ -866,19 +896,289 @@ function paintButtons() {
   { const [c, s] = ctxOf('bAuto'); disc(c, s, '#2a2622', '#080706'); c.save(); c.translate(s / 2, s * 0.36); c.strokeStyle = '#b8a888'; c.lineWidth = s * 0.05; c.lineCap = 'round'; for (const sg of [-1, 1]) { c.beginPath(); c.moveTo(-sg * s * 0.17, -s * 0.15); c.lineTo(sg * s * 0.13, s * 0.12); c.stroke(); } c.restore(); }
 }
 
+// ================= online mode (?server=...): talks to the authoritative server (server/PROTOCOL.md) =================
+// Nothing here runs offline. The server owns monsters, combat, HP/MP, exp, 루엔, inventory and buffs: snapshots create and move
+// the monster/player entities (same shapes as spawnMob/spawnScare, so drawing, plates and targeting work unchanged), events drive
+// numbers, sparks, logs and coins, and `me` is mirrored into S/P/ST so the HUD reads it as before. Own movement stays predicted.
+const NET_DELAY = 0.1;   // remote entities are drawn this far in the past, between two snapshots
+const ON = { R: null, PR: null, ws: null, up: false, welcomed: false, everIn: false, stopped: false, tries: 0, timer: 0, firstT: 0, nameOk: '', ntk: 0,
+  id: 0, hz: 20, sdt: 0.1, off: null, ents: new Map(), selfFl: 0, mhp: 0, mmp: 0, spd: 3.5, aint: 1.3, mv: [NaN, NaN, -1, -1], mvT: 0, pingT: 0, hT: -1e9,
+  count: 0, pend: {}, buyT: -1e9, chip: null, inv: 0, rtt: 0 };
+const AN_PC = ['idle', 'walk', 'atk', 'skill', 'hit', 'death'], AN_MOB = ['idle', 'walk', 'atk', 'hit', 'die'], PC_CODE = { idle: 0, walk: 1, atk: 2, skill: 3, hit: 4, death: 5 };
+const BP2INV = { c: 'courage', h: 'hunter', w: 'wisdom', s: 'haste' };
+const ITEM_KO = { pot: '하급 체력 물약', scrA: '방어구 강화 주문서', scrW: '무기 강화 주문서', courage: '용기의 물약', hunter: '사냥꾼의 물약', wisdom: '지혜의 물약', haste: '신속 물약' };
+const DSX = [], DSZ = []; for (let d = 0; d < 8; d++) { DSX[d] = Math.sin(d * Math.PI / 4); DSZ[d] = Math.cos(d * Math.PI / 4); }
+const HEALTH = NET ? NET.replace(/^ws/i, 'http').replace(/\/ws$/, '/health') : '';
+const netSend = o => { const w = ON.ws; if (w && w.readyState === 1) w.send(JSON.stringify(o)); };
+function chip(t, bad) { if (!ON.chip) return; ON.chip.textContent = t; ON.chip.classList.toggle('bad', !!bad); }
+const loadScript = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => no(src); document.head.appendChild(e); });
+function netStart() {
+  ON.msg = netMsg;   // for automated checks (window.__rpg.net.msg)
+  netUI(); chip('연결 중…'); ON.firstT = performance.now();
+  Promise.all([loadScript('../server/shared/rules.js?v=' + V), loadScript('../server/shared/protocol.js?v=' + V)]).then(() => {
+    ON.R = window.DRAEN_RULES; ON.PR = window.DRAEN_PROTO; if (!ON.R || !ON.PR) throw new Error('shared');
+    if (S.nm) netConnect(); else askName('');
+  }).catch(() => { chip('온라인 모듈을 불러오지 못했어요', 1); toast('온라인 모듈을 불러오지 못했어요'); });
+}
+// status chip, chat button + input
+function netUI() {
+  const c = document.createElement('div'); c.id = 'netChip'; c.className = 'stroke'; $('hud').appendChild(c); ON.chip = c;
+  const b = document.createElement('button'); b.className = 'chatb tap'; b.type = 'button'; b.textContent = '채팅'; document.querySelector('.chat').appendChild(b);
+  const f = document.createElement('form'); f.id = 'chatIn'; f.autocomplete = 'off';
+  f.innerHTML = '<input class="netin" maxlength="80" enterkeyhint="send" placeholder="메시지 · /전체 로 시작하면 전체 채팅"><button class="btn pri" type="submit">보내기</button><button class="btn" type="button">닫기</button>';
+  document.body.appendChild(f);
+  const inp = f.querySelector('input'), open = on => { f.classList.toggle('on', on); if (on) inp.focus(); else inp.blur(); };
+  b.addEventListener('click', () => open(!f.classList.contains('on')));
+  f.querySelector('button[type=button]').onclick = () => open(false);
+  inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') open(false); });   // typing never reaches the game keys
+  addEventListener('keydown', e => { if (e.key === 'Enter' && !f.classList.contains('on') && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) { e.preventDefault(); open(true); } });
+  f.addEventListener('submit', e => { e.preventDefault(); let m = inp.value.trim(), g = 0; if (/^\/전체(\s|$)/.test(m)) { g = 1; m = m.slice(3).trim(); }
+    if (m) { if (ON.welcomed) netSend({ t: 'chat', m: m.slice(0, 80), g }); else toast('서버에 연결되어 있지 않아요'); } inp.value = ''; open(false); });
+}
+// name: asked once (kept in the save as S.nm), again when the server refuses it
+function askName(msg) {
+  let box = $('netName');
+  if (!box) { box = document.createElement('div'); box.id = 'netName'; box.className = 'modal on'; box.style.zIndex = 21;
+    box.innerHTML = '<form class="dlg" autocomplete="off"><h3>모험가 이름</h3><p class="sm" id="netNameMsg"></p><input class="netin" id="netNameIn" maxlength="12" enterkeyhint="go" spellcheck="false"><div class="row" style="margin-top:10px"><button class="btn pri" type="submit">접속</button></div></form>';
+    document.body.appendChild(box); const inp = $('netNameIn');
+    inp.addEventListener('keydown', e => e.stopPropagation());
+    box.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const v = inp.value.trim(), N = ON.R.name;
+      if (v.length < N.min || v.length > N.max || !new RegExp(N.re).test(v)) { $('netNameMsg').textContent = '이름은 한글·영문·숫자·_ 로 1~12자까지 쓸 수 있어요.'; return; }
+      S.nm = v; save(); box.style.display = 'none'; ON.typed = true; ON.ntk = 0; ON.tries = 0; netConnect(); }); }
+  box.style.display = ''; $('netNameMsg').textContent = msg || '다른 모험가들에게 보일 이름을 정해 주세요. (한글·영문·숫자 1~12자)';
+  const inp = $('netNameIn'); inp.value = S.nm || '용사' + (1000 + Math.floor(Math.random() * 9000)); chip('이름을 정해 주세요');
+}
+function closeWs() { const w = ON.ws; ON.ws = null; ON.up = false; ON.welcomed = false; if (w) { w.onclose = w.onmessage = w.onopen = w.onerror = null; try { w.close(); } catch (e) {} } }
+function netConnect() {
+  clearTimeout(ON.timer); closeWs(); if (ON.stopped) return;
+  if (!ON.everIn) fetch(HEALTH, { mode: 'no-cors', cache: 'no-store' }).catch(() => {});   // free hosts sleep: any request wakes them
+  let ws; try { ws = new WebSocket(NET); } catch (e) { netRetry(); return; }
+  ON.ws = ws;
+  const slow = setTimeout(() => { if (ON.ws === ws && !ON.up) netWait(); }, 2500);
+  ws.onopen = () => { clearTimeout(slow); ON.up = true; chip('접속 중…'); netSend({ t: 'hello', name: S.nm, ch: S.ch, ver: ON.PR.version }); };
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } netMsg(m); };
+  ws.onerror = () => {};
+  ws.onclose = ev => { clearTimeout(slow); if (ON.ws !== ws) return; const was = ON.welcomed; ON.ws = null; ON.up = false; ON.welcomed = false;
+    if (was) log('서버와의 연결이 끊어졌습니다. 다시 연결하는 중…');
+    netRetry(ev.code === 4003 ? 10000 : 0); };
+}
+function netWait() { chip(ON.everIn ? '연결 끊김 — 재접속 중' : performance.now() - ON.firstT > 2500 ? '서버를 깨우는 중이에요 (최대 1분)' : '연결 중…', ON.everIn); }
+function netRetry(ms) { clearTimeout(ON.timer); if (ON.stopped) return; const d = Math.max(ms || 0, Math.min(15000, 1000 * Math.pow(2, ON.tries)) * (0.75 + Math.random() * 0.5)); ON.tries++; netWait(); ON.timer = setTimeout(netConnect, d); }
+function netMsg(m) {
+  switch (m.t) {
+    case 'snap': return netSnap(m);
+    case 'welcome': return netWelcome(m);
+    case 'fix': P.x = m.x / 100; P.z = m.z / 100; ON.mv[0] = m.x; ON.mv[1] = m.z; P.stuck = 0; ON.fixes = (ON.fixes || 0) + 1; return;
+    case 'chat': log({ n: m.n, m: m.m, g: m.g }); return;
+    case 'pong': ON.rtt = Date.now() - m.c; return;
+    case 'err': return netErr(m.c);
+  }
+}
+const NET_ERR = { store: '캐릭터 정보를 불러오지 못했어요', gold: '루엔이 부족합니다', no_item: '물약이 없습니다', class: '다른 직업 전용 물약입니다', flood: '채팅을 너무 빨리 보내고 있어요', bad_char: '이 캐릭터로는 접속할 수 없어요' };
+function netErr(c) {
+  // our own previous session may still be closing on the server (dropped connection, page reloaded): wait for it before asking again
+  if (c === 'name_taken' && (ON.everIn ? ON.nameOk === S.nm : !ON.typed) && ++ON.ntk < (ON.everIn ? 8 : 4)) { closeWs(); netRetry(5000); chip('이전 접속을 정리하는 중…', 1); return; }
+  if (c === 'name_taken' || c === 'bad_name') { closeWs(); clearTimeout(ON.timer); askName(c === 'name_taken' ? '이미 접속 중인 이름이에요. 다른 이름을 골라 주세요.' : '이름은 한글·영문·숫자·_ 로 1~12자까지 쓸 수 있어요.'); return; }
+  if (c === 'version') { ON.stopped = true; closeWs(); clearTimeout(ON.timer); chip('게임 버전이 달라요 — 새로고침해 주세요', 1); toast('새 버전이 있어요 — 새로고침해 주세요'); return; }
+  if (c === 'full') { toast('서버가 가득 찼어요'); closeWs(); ON.tries = Math.max(ON.tries, 4); netRetry(10000); chip('서버가 가득 찼어요 — 잠시 후 다시 시도', 1); return; }
+  if (c === 'store') { closeWs(); netRetry(5000); }
+  if (c === 'range' && performance.now() - ON.buyT < 2000) { toast('상인 가까이에서만 살 수 있어요'); return; }
+  if (NET_ERR[c]) toast(NET_ERR[c]);
+}
+function netWelcome(m) {
+  const y = m.you; ON.id = m.id; ON.welcomed = true; ON.everIn = true; ON.tries = 0; ON.ntk = 0; ON.nameOk = S.nm; ON.off = null; ON.hz = m.tick || 20; ON.sdt = 1 / (m.snap || 10); ON.selfFl = 0; ON.pend = {};
+  netClear(); P.x = y.x; P.z = y.z; P.goal = null; P.path = null; P.talk = null; P.engage = false; P.wantSkill = null; P.stuck = 0; ON.mv[0] = NaN;
+  if (P.dead) { P.dead = false; P.anim = 'idle'; P.t = 0; } $('revive').style.display = 'none';
+  S.st = y.st; S.en = y.en; S.lv = y.lv; ST = stats(); if (y.stats) Object.assign(ST, y.stats); netMe(y); S.kills = y.kills || 0;
+  const chn = document.querySelector('.mini header > span:last-child'); if (chn) chn.textContent = '채널' + (m.ch || 1);
+  const nb = $('netName'); if (nb) nb.style.display = 'none';
+  log(`${S.nm}(으)로 서버에 접속했습니다. (채널 ${m.ch || 1})`); HV.netc = -1; chip('온라인'); netHealth(); renderQuest();
+}
+function netHealth() { ON.hT = performance.now(); fetch(HEALTH, { cache: 'no-store' }).then(r => r.json()).then(j => { ON.count = j.players | 0; netCount(); }).catch(() => {}); }
+function netCount() { if (ON.welcomed) setv('netc', Math.max(ON.count, others.length + 1), n => chip(`온라인 ${n}명`)); }   // server total (polled), at least everyone in view
+// private values -> the save fields the HUD reads (never persisted online, see save())
+function netMe(o) {
+  if (o.lv != null && o.lv !== S.lv) { S.lv = o.lv; ST = stats(); }
+  if (o.exp != null) S.exp = o.exp; if (o.gold != null) S.gold = o.gold; if (o.mhp != null) ON.mhp = o.mhp; if (o.mmp != null) ON.mmp = o.mmp;
+  if (ON.mhp) ST.maxHp = ON.mhp; if (ON.mmp) ST.maxMp = ON.mmp;
+  if (o.hp != null) P.hp = o.hp; if (o.mp != null) P.mp = o.mp; if (o.spd != null) ON.spd = o.spd; if (o.aint != null) ON.aint = o.aint;
+  if (o.inv) { const v = o.inv; S.pot = v.pot || 0; S.scrA = v.scrA || 0; S.scrW = v.scrW || 0; for (const k in BP2INV) S.bp[k] = v[BP2INV[k]] || 0; ON.inv = 1; }
+  if (o.bf) { for (const k in BP2INV) S.bf[k] = o.bf[BP2INV[k]] || 0; ON.inv = 1; }
+}
+function netSnap(m) {
+  const st = m.tk / ON.hz, o = performance.now() / 1000 - st;   // server time of this snapshot; o tracks the lowest clock offset seen
+  if (ON.off == null || o < ON.off) ON.off = o; else ON.off += (o - ON.off) * 0.03;
+  if (m.r) for (let i = 0; i < m.r.length; i++) netRemove(m.r[i]);
+  if (m.a) for (let i = 0; i < m.a.length; i++) netAdd(m.a[i], st);
+  if (m.u) for (let i = 0; i < m.u.length; i++) netUpdate(m.u[i], st);
+  if (m.me) netMe(m.me);
+  if (m.ev) for (let i = 0; i < m.ev.length; i++) netEvent(m.ev[i]);
+  if (ON.inv) { ON.inv = 0; if ($('modal').classList.contains('on') && /^(bag|shop|merchant|hunter)$/.test(dlgKind)) openDlg(dlgKind); }
+}
+// add row: [id, kind, type, name, x, z, d, a, hp, mhp, fl, lv]
+function netAdd(row, st) {
+  const id = row[0], kind = row[1], type = row[2], x = row[4] / 100, z = row[5] / 100, fl = row[10];
+  if (id === ON.id) { if ((fl & 2) && !(ON.selfFl & 2)) netDie(); ON.selfFl = fl; return; }
+  if (ON.ents.has(id)) netRemove(id);
+  let e;
+  if (kind === 2) { const T = MT[type] || MT.grey; e = { kind: 'wolf', type: MT[type] ? type : 'grey', elite: false, dm: 1, rw: 1, name: row[3], size: T.boss ? 'large' : 'small', ac: T.ac, hitB: T.hitB, dmg: T.dmg, lv: row[11], sc: T.sc, x, z, home: [x, z], dir: row[6], anim: 'idle', t: Math.random() * 1000, f: 0, hp: row[8], max: row[9], r: 0.38 * T.sc, state: 'idle', wait: 0, cool: 0, dead: false, deadT: 0, hitT: 0, done: {}, spawnT: 0.5 }; }
+  else if (kind === 3) { e = spawnScare([x, z]); e.hp = row[8]; e.max = row[9]; }
+  else { e = { kind: 'pc', type, name: row[3], x, z, dir: row[6], anim: 'idle', t: 0, f: 0, hp: row[8], max: row[9], lv: row[11], r: 0.3, dead: false, sh: null, ka: null }; heroSheet(e); }
+  e.id = id; e.net = 1; e.code = -1; e.fl = 0; e.nx = x; e.nz = z; e.sb = new Float64Array(12); e.sn = 0; e.spd = 0; e.wa = { r: 0, ms: 120, loop: 1, n: 8 };
+  netAnim(e, row[7]); netFlags(e, fl, true); netSample(e, st, x, z);
+  ON.ents.set(id, e); (kind === 1 ? others : mobs).push(e);
+}
+// update row: [id, mask, ...fields whose bit is set, in field order x z d a hp mhp fl lv]
+function netUpdate(row, st) {
+  const mask = row[1]; let k = 2;
+  const x = mask & 1 ? row[k++] : 0, z = mask & 2 ? row[k++] : 0, d = mask & 4 ? row[k++] : 0, a = mask & 8 ? row[k++] : 0, hp = mask & 16 ? row[k++] : 0, mhp = mask & 32 ? row[k++] : 0, fl = mask & 64 ? row[k++] : 0, lv = mask & 128 ? row[k++] : 0;
+  if (row[0] === ON.id) { if (mask & 64) { if ((fl & 2) && !(ON.selfFl & 2)) netDie(); ON.selfFl = fl; } return; }
+  const e = ON.ents.get(row[0]); if (!e) return;
+  if (mask & 3) { if (mask & 1) e.nx = x / 100; if (mask & 2) e.nz = z / 100; netSample(e, st, e.nx, e.nz); }
+  if (mask & 4) e.dir = d; if (mask & 8) netAnim(e, a); if (mask & 16) e.hp = hp; if (mask & 32) e.max = mhp; if (mask & 64) netFlags(e, fl, false); if (mask & 128) e.lv = lv;
+}
+// anim codes switch at once (mob 0 idle 1 walk 2 bite 3 hit 4 die -> WA; player codes -> the hero sheet rows)
+function netAnim(e, a) {
+  if (a === e.code) return; e.code = a; if (e.kind === 'scare' || e.dead) return;
+  const n = e.kind === 'pc' ? AN_PC[a] || 'idle' : AN_MOB[a] || 'idle';
+  if (n === e.anim && (n === 'walk' || n === 'idle' || e.t < 250)) return; e.anim = n; e.t = 0;
+}
+function netFlags(e, fl, fresh) {
+  e.fl = fl; if (e.kind === 'wolf') e.elite = !!(fl & 1); const dead = !!(fl & 2);
+  if (dead && !e.dead) { e.dead = true; e.hp = 0; e.deadT = fresh ? 9 : 0; if (P.target === e) P.target = null; if (e.kind !== 'scare') { e.anim = e.kind === 'pc' ? 'death' : 'die'; e.t = fresh ? 1e4 : 0; } }
+  else if (!dead && e.dead && e.kind === 'pc') { e.dead = false; e.anim = 'idle'; e.t = 0; }
+}
+// position samples (server time, x, z), 4 per entity in a fixed buffer; a jump over 3 m snaps instead of gliding
+function netSample(e, t, x, z) {
+  const b = e.sb; let n = e.sn;
+  if (n) { const k = (n - 1) * 3, lt = b[k], lx = b[k + 1], lz = b[k + 2];
+    if ((x - lx) * (x - lx) + (z - lz) * (z - lz) > 9) n = 0;
+    else if (t <= lt) { b[k + 1] = x; b[k + 2] = z; return; }
+    else if (t - lt > 1.5 * ON.sdt) { if (n === 4) { b.copyWithin(0, 3); n--; } const j = n * 3; b[j] = t - ON.sdt; b[j + 1] = lx; b[j + 2] = lz; n++; }   // it stood still until the snapshot before this one
+  }
+  if (n === 4) { b.copyWithin(0, 3); n--; }
+  const j = n * 3; b[j] = t; b[j + 1] = x; b[j + 2] = z; e.sn = n + 1; if (!n) { e.x = x; e.z = z; }
+}
+function netPos(e, rt, dt) {
+  const b = e.sb, n = e.sn; if (!n) return; let x, z;
+  if (rt >= b[(n - 1) * 3]) { x = b[(n - 1) * 3 + 1]; z = b[(n - 1) * 3 + 2]; }
+  else if (rt <= b[0]) { x = b[1]; z = b[2]; }
+  else { x = b[1]; z = b[2]; for (let i = n - 2; i >= 0; i--) { const k = i * 3; if (b[k] <= rt) { const a = (rt - b[k]) / (b[k + 3] - b[k] || 1); x = b[k + 1] + (b[k + 4] - b[k + 1]) * a; z = b[k + 2] + (b[k + 5] - b[k + 2]) * a; break; } } }
+  const v = Math.hypot(x - e.x, z - e.z) / Math.max(dt, 1e-3); e.spd += (Math.min(v, 10) - e.spd) * 0.2; e.x = x; e.z = z;
+}
+function netRemove(id) {
+  const e = ON.ents.get(id); if (!e) return; ON.ents.delete(id); e.dead = true; e.gone = true; if (P.target === e) P.target = null;
+  const L = e.kind === 'pc' ? others : mobs, i = L.indexOf(e); if (i >= 0) { L[i] = L[L.length - 1]; L.pop(); }
+}
+function netClear() { ON.ents.clear(); mobs.length = 0; others.length = 0; shots.length = 0; P.target = null; }
+// other players' sheets: loaded once per character id when one comes into view (decoded off the main thread: each sheet is up to
+// 3072x1536), the local hero's sheet stands in meanwhile; let go again 30 s after the last player of that id left the view
+const SHEETS = {};
+function heroSheet(e) {
+  const c = CHL && CHL[e.type]; if (!c) return; let s = SHEETS[e.type];
+  if (!s) { s = SHEETS[e.type] = { ok: 0, im: [], seen: clock, own: e.type === S.ch };
+    if (s.own) { for (let r = 0; r < 6; r++) s.im[r] = IMG['h_' + r]; s.ok = 6; }
+    else for (let r = 0; r < 6; r++) fetch(`${c.dir}${r}.webp?v=${V}`).then(x => x.blob()).then(b => createImageBitmap(b)).then(bm => {
+      if (SHEETS[e.type] !== s) { bm.close(); return; } s.im[r] = bm; if (++s.ok === 6) for (const o of others) if (o.type === e.type) { o.sh = s.im; o.ka = c.ka; } }).catch(() => {}); }
+  if (s.ok === 6) { e.sh = s.im; e.ka = s.own ? KA : c.ka; }
+}
+function releaseSheets() { for (const o of others) { const s = SHEETS[o.type]; if (s) s.seen = clock; }
+  for (const k in SHEETS) { const s = SHEETS[k]; if (!s.own && clock - s.seen > 30) { delete SHEETS[k]; for (const bm of s.im) if (bm && bm.close) bm.close(); } } }
+const pcShot = e => { const c = CHL && CHL[e.type], k = c && CLS[c.cls]; return (k && k.shot) || null; };
+// visual-only projectile (online): flies from src to T, no damage
+function netShot(src, T, kind, big, delay, aoe) { shots.push({ x: src.x, z: src.z, h: 1.25, T, mult: 0, big, aoe: aoe || 0, wait: delay || 0, kind, sp: kind === 'arrow' ? 17 : 11, age: 0, vis: 1, src }); }
+function netSwing(kind, T) { if (!ON.welcomed) return; if (kind === 'atk') { if (T && T.net) netSend({ t: 'atk', id: T.id }); } else netSend(T && T.net && !T.dead ? { t: 'sk', id: kind, k: T.id } : { t: 'sk', id: kind }); }
+function netUse(item) { if ((ON.pend[item] || 0) > clock) return false; ON.pend[item] = clock + 1.5; if (!ON.welcomed) { toast('서버에 연결되어 있지 않아요'); return false; } netSend({ t: 'use', item }); return true; }
+function netBuy(k) {
+  const it = k === 'buy1' || k === 'buy10' ? 'pot' : k === 'buyS' ? 'haste' : null; if (!it) { toast('온라인에서는 아직 팔지 않는 물건이에요'); return; }
+  const n = k === 'buy10' ? 10 : 1, cost = (ON.R ? ON.R.shop.items[it] : 30) * n; if (S.gold < cost) { toast('루엔이 부족합니다'); return; }
+  if (!ON.welcomed) { toast('서버에 연결되어 있지 않아요'); return; } ON.buyT = performance.now(); netSend({ t: 'buy', item: it, n });
+}
+function netDie() { if (P.dead) return; P.hp = 0; P.dead = true; P.anim = 'death'; P.t = 0; P.auto = false; syncAuto(); P.target = null; P.goal = null; P.path = null; log('쓰러졌습니다…'); setTimeout(() => { if (P.dead) $('revive').style.display = 'block'; }, 1500); }
+// the swing's effects at its hit frames (the server sends the damage)
+function netHitFrames(f) {
+  const T = P.target && !P.target.dead ? P.target : null;
+  if (P.anim === 'atk' && f >= KA.atk.hit && !P.done[4]) { P.done[4] = 1; if (CC.range) { if (T) netShot(P, T, CC.shot, P.swing === 's1', 0, 0); } else if (P.swing === 's1' && T) { addFx({ t: 'crescent', x: T.x, z: T.z, life: 0.32 }); shake = 4; } }
+  if (P.anim === 'skill') for (const hf of [].concat(KA.skill.hit || (CC.range ? [5] : [2, 5]))) if (f >= hf && !P.done[hf]) { P.done[hf] = 1;
+    if (!CC.range) { addFx({ t: 'whirl', x: P.x, z: P.z, life: 0.38 }); shake = 3; continue; }
+    const T2 = T || nearestMob(CC.range + 1); if (!T2) continue;
+    if (CID === 'archer') { netShot(P, T2, 'arrow', true, 0, 0); let n = 0; for (const m of mobs) if (n < 2 && m !== T2 && !m.dead && m.kind === 'wolf' && Math.hypot(m.x - T2.x, m.z - T2.z) < 4) netShot(P, m, 'arrow', true, 0.08 * ++n, 0); }
+    else netShot(P, T2, 'fire', true, 0, 2.6); }
+}
+function netEvent(ev) {
+  const me = ON.id, E = ON.ents;
+  switch (ev[0]) {
+    case 'a': { if (ev[1] === me) break; const s = E.get(ev[1]), T = E.get(ev[2]); if (!s || s.kind !== 'pc') break; s.anim = 'atk'; s.t = 0; if (T) { s.dir = dirOf(T.x - s.x, T.z - s.z); const sh = pcShot(s); if (sh) netShot(s, T, sh, false, 0.3, 0); } break; }
+    case 's': { if (ev[1] === me) break; const s = E.get(ev[1]); if (!s || s.kind !== 'pc') break; const T = ev[2] ? E.get(ev[2]) : null, k = ev[3], sh = pcShot(s);
+      if (k === 3) { addFx({ t: 'cry', x: s.x, z: s.z, life: 0.9 }); break; }
+      s.anim = k === 2 ? 'skill' : 'atk'; s.t = 0; if (T) s.dir = dirOf(T.x - s.x, T.z - s.z);
+      if (sh) { if (T) netShot(s, T, sh, true, 0.3, k === 2 && sh === 'fire' ? 2.6 : 0); } else if (k === 2) addFx({ t: 'whirl', x: s.x, z: s.z, life: 0.38 }); else if (T) addFx({ t: 'crescent', x: T.x, z: T.z, life: 0.32 });
+      break; }
+    case 'h': { const src = ev[1], dst = ev[2], v = ev[3], fl = ev[4];
+      if (dst === me) { addNum(P, v, 'taken'); P.hurtT = 4; if (P.anim === 'idle' || P.anim === 'walk') { P.anim = 'hit'; P.t = 0; } const from = E.get(src); if ((!P.target || P.target.dead) && from && !from.dead && from.kind !== 'pc' && !P.goal) { P.target = from; P.engage = true; } break; }
+      const T = E.get(dst); if (!T) break;
+      if (T.kind === 'pc') { if (T.anim === 'idle' || T.anim === 'walk') { T.anim = 'hit'; T.t = 0; } break; }
+      const mine = src === me; if (mine) addNum(T, v, fl & 1 ? 'crit' : fl & 2 ? 'skill' : 'hit');
+      T.hitT = 0.35; addFx({ t: 'spark', x: T.x, z: T.z, h: T.kind === 'wolf' ? 0.55 * T.sc : 1.15, life: 0.22, big: !!(fl & 3) });
+      if (T.kind === 'scare') { if (mine) train(v); const s = mine ? P : E.get(src); T.anim = 'scareHit'; T.t = 0; T.flip = s ? T.x < s.x : false; T.flash = 1; }
+      else if (T.anim !== 'atk' && !T.dead) { T.anim = 'hit'; T.t = 0; }
+      break; }
+    case 'm': { if (ev[2] === me) addNum(P, 0, 'miss'); else if (ev[1] === me) { const T = E.get(ev[2]); if (T) addNum(T, 0, 'miss'); } break; }
+    case 'k': { const id = ev[1]; if (id === me) { netDie(); break; } const T = E.get(id); if (!T) break;
+      if (T.kind === 'pc') { netFlags(T, T.fl | 2, false); break; }
+      if (!T.dead) netFlags(T, T.fl | 2, false);
+      if (ev[2] === me && T.kind === 'wolf') { const boss = T.type === 'boss'; for (let i = 0; i < (boss ? 14 : T.elite ? 8 : 5); i++) coins.push({ x: T.x, z: T.z, h: 0.4, vx: (Math.random() - 0.5) * 2.4, vz: (Math.random() - 0.5) * 1.6, vh: 2.5 + Math.random() * 1.5, t: 0 });
+        if (boss) { toast('잿빛 송곳니 처치!'); shake = 6; } else if (T.name.indexOf('정예 ') === 0) toast('정예 처치!'); }
+      break; }
+    case 'l': { const s = ev[1] === me ? P : E.get(ev[1]); if (s) addFx({ t: 'lvup', x: s.x, z: s.z, life: 1.4 }); if (ev[1] === me) { log(`레벨이 올랐습니다! (Lv. ${ev[2]})`); toast('LEVEL UP!'); } else if (s) s.lv = ev[2]; break; }
+    case 'hl': { const s = ev[1] === me ? P : E.get(ev[1]); if (!s) break; addFx({ t: 'heal', x: s.x, z: s.z, life: 0.7 }); if (s === P) addNum(P, ev[2], 'heal'); break; }
+    case 'bf': { const s = ev[1] === me ? P : E.get(ev[1]); if (!s) break; addFx({ t: 'heal', x: s.x, z: s.z, life: 0.7 }); if (s === P) { const it = ON.R && ON.R.items[ev[2]]; log(`${ITEM_KO[ev[2]] || ev[2]}을 마셨습니다.${it ? ` (${it.dur / 60}분)` : ''}`); } break; }
+    case 'sp': toast('잿빛 송곳니 출현'); log('초원 깊은 곳에서 잿빛 송곳니의 울음소리가 들립니다.'); break;
+    case 'gold': log(`루엔을 획득했습니다. (+${fmt(ev[1])})`); break;
+    case 'exp': log(`경험치를 획득했습니다. (${ev[1]})`); break;
+    case 'item': log(`아이템을 획득했습니다. (${ITEM_KO[ev[1]] || ev[1]}${ev[2] > 1 ? ' ×' + ev[2] : ''})`); break;
+    case 'kill': S.kills++; qEvent(ev[1]); break;
+    case 'buy': log(`${ITEM_KO[ev[1]] || ev[1]} ${ev[2]}개를 구입했습니다.`); break;
+  }
+}
+// frameOf without the result array (per entity, per frame); FEND says the animation has run out
+let FEND = false;
+function frameN(A, t) { const n = A.n || 8; if (Array.isArray(A.ms)) { let f = 0, acc = A.ms[0]; while (f < n - 1 && t >= acc) { f++; acc += A.ms[f]; } FEND = t >= acc; return f; } const f = Math.floor(t / A.ms); if (A.loop) { FEND = false; return f % n; } FEND = f > n - 1; return Math.min(n - 1, f); }
+// per frame, online, in place of updateMobs: interpolate remote entities, animate them, send own moves
+function updateNet(dt) {
+  const now = performance.now(), rt = now / 1000 - (ON.off || 0) - NET_DELAY;
+  for (let i = 0; i < mobs.length; i++) { const m = mobs[i]; netPos(m, rt, dt); m.t += dt * 1000; m.hitT = Math.max(0, (m.hitT || 0) - dt);
+    if (m.kind === 'scare') { m.flash = Math.max(0, m.flash - dt * 8); m.f = frameN(NA[m.anim], m.t); if (FEND) { m.anim = 'scare'; m.t = 0; } continue; }
+    if (m.spawnT) m.spawnT = Math.max(0, m.spawnT - dt);
+    if (m.dead) { m.deadT += dt; m.f = frameN(WA.die, m.t); continue; }
+    let A = WA[m.anim] || WA.idle; if (m.anim === 'walk') { A = m.wa; A.ms = m.spd > 2 ? 70 : 120; }
+    m.f = frameN(A, m.t); if (FEND) { m.anim = m.code === 1 ? 'walk' : 'idle'; m.t = 0; } }
+  for (let i = 0; i < others.length; i++) { const o = others[i]; netPos(o, rt, dt); o.t += dt * 1000; const ka = o.ka || KA; let A = ka[o.anim] || ka.idle;
+    if (o.anim === 'walk') { A = o.wa; A.r = ka.walk.r; A.n = ka.walk.n; A.ms = walkMs(DSX[o.dir], DSZ[o.dir]) / Math.max(0.7, Math.min(1.6, o.spd / WSPD || 1)); }
+    o.f = frameN(A, o.t); if (FEND && !A.hold) { o.anim = o.code === 1 ? 'walk' : 'idle'; o.t = 0; } }
+  for (const n of npcs) n.t += dt * 1000;
+  if (!ON.welcomed) return;
+  if (!P.dead && now - ON.mvT >= 100) { const x = Math.round(P.x * 100), z = Math.round(P.z * 100), a = PC_CODE[P.anim] || 0, v = ON.mv;
+    if (x !== v[0] || z !== v[1] || P.dir !== v[2] || a !== v[3]) { v[0] = x; v[1] = z; v[2] = P.dir; v[3] = a; ON.mvT = now; netSend({ t: 'mv', x, z, d: P.dir, a }); } }
+  if (now - ON.pingT > 25000) { ON.pingT = now; netSend({ t: 'ping', c: Date.now() }); }   // the server drops sockets silent for 90 s
+  if (now - ON.hT > 15000) netHealth();
+  if ((fno & 31) === 0) netCount();
+  if ((fno & 255) === 0) releaseSheets();
+}
+
 // ================= main loop =================
 let fno = 0;
 function frame(t) {
   const dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t; clock += dt; camDt = dt;
   if (P.talk && !P.goal) { const n = P.talk; P.talk = null; if (Math.hypot(n.x - P.x, n.z - P.z) < 2.6) openDlg(n.id); }
-  zoneTick(); updatePlayer(dt); updateMobs(dt); updateFx(dt); if (tapMark) tapMark.age += dt;
+  zoneTick(); updatePlayer(dt); if (NET) updateNet(dt); else updateMobs(dt); updateFx(dt); if (tapMark) tapMark.age += dt;
   draw(); if ((fno++ & 1) === 0) drawMini(); hud(); trainHud(); requestAnimationFrame(frame);   // minimap at half rate
 }
 
 // ================= character select: shown until a character is chosen; the choice sets class stats and reloads =================
-let CHR = null;
+let CHR = null, CHL = null;   // CHL: every character (chars.json), for other players' sheets online
 function pickChar() { return fetch('chars/chars.json?v=' + V).then(r => r.json()).then(L => new Promise(ok => {
-  const use = id => { CHR = L[id]; KA = CHR.ka; WALK_D = CHR.walk; ok(); };
+  const use = id => { CHR = L[id]; CHL = L; KA = CHR.ka; WALK_D = CHR.walk; ok(); };
   if (S.ch && L[S.ch] && CLS[L[S.ch].cls]) return use(S.ch);
   const box = $('pick'), ids = Object.keys(L).filter(k => k[0] !== '_'); box.querySelector('.cards').innerHTML = ids.map(id => { const c = L[id], k = CLS[c.cls]; return `<button class="card tap" data-ch="${id}"><img src="${c.port}?v=${V}" alt=""><b>${c.name}</b><em>${c.sex === 'f' ? '여' : '남'} · ${k.range ? '원거리' : '근거리'}</em></button>`; }).join('');
   box.style.display = 'flex'; box.addEventListener('click', e => { const b = e.target.closest('[data-ch]'); if (!b) return; const c = L[b.dataset.ch]; S.ch = b.dataset.ch; S.st = Object.assign({}, CLS[c.cls].st); save(); location.reload(); }); })); }
@@ -893,9 +1193,9 @@ pickChar().then(() => fetch('town/town.json?v=' + V)).then(r => r.json()).then(t
   IMG.npcW = white(IMG.npc); IMG.wolfW = white(IMG.wolf);
   $('portImg').src = CHR.port + '?v=' + V;
   buildStatic(); setup(); resize(); setInterval(releasePages, 5000); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) pageImg(s[0]); } paintButtons(); renderQuest(); syncAuto(); log('용사의 마을에 오신 것을 환영합니다.'); log('왼쪽 위 퀘스트를 누르면 목적지까지 자동으로 이동해요.'); { const [x, z] = T2(P.x, P.z); ZN = ZONES.find(o => o.t(x, z)); $('zoneT').querySelector('em').textContent = ZN.n; $('zoneT').classList.toggle('war', !ZN.safe); }
-  $('load').style.display = 'none'; requestAnimationFrame(frame);
+  $('load').style.display = 'none'; requestAnimationFrame(frame); if (NET) netStart();
   window.__town = MAP; window.__blocked = blocked;
-  window.__rpg = { P, mobs, npcs, S, SK, shots, spawnMob, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy };   // handle for automated checks
+  window.__rpg = { P, mobs, npcs, others, net: NET ? ON : null, S, SK, shots, spawnMob, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy };   // handle for automated checks
 }).catch(e => { $('load').querySelector('span').textContent = '불러오기 실패: ' + e; });
 })();
 </script>
