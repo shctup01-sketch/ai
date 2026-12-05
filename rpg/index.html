@@ -425,6 +425,19 @@ function useSkill(id) {
 }
 function startSwing(kind) { const T = P.target; if (T) P.dir = dirOf(T.x - P.x, T.z - P.z); P.anim = kind === 's2' ? 'skill' : 'atk'; P.t = 0; P.done = {}; P.swing = kind; if (NET) netSwing(kind, T); }
 
+// one step toward goal g: straight if free, else the smallest turn (±30°/57°/80°) that still gets closer, else moveEnt's axis slides
+const STEER = [0.52, 1.0, 1.4];
+function steerStep(e, ux, uz, st, g) { const fr = (x, z) => !blocked(x, z, e.r) && !bump(e, x, z);
+  if (fr(e.x + ux * st, e.z + uz * st)) { e.x += ux * st; e.z += uz * st; return true; }
+  const d0 = Math.hypot(g[0] - e.x, g[1] - e.z);
+  for (const a of STEER) { let best = null, bd = d0; for (const s of [a, -a]) { const c = Math.cos(s), sn = Math.sin(s), x = e.x + (ux * c - uz * sn) * st, z = e.z + (ux * sn + uz * c) * st, d = Math.hypot(g[0] - x, g[1] - z); if (d < bd && fr(x, z)) { best = [x, z]; bd = d; } }
+    if (best) { e.x = best[0]; e.z = best[1]; return true; } }
+  return moveEnt(e, ux * st, uz * st, e.r); }
+// no headway toward the waypoint: skip it if the next one is in plain sight, else re-plan from here (twice at most), else give up
+function unstick() { P.stuck = 0; const nx = P.path && P.path[0];
+  if (nx && clearLine(P.x, P.z, nx[0], nx[1])) { P.goal = P.path.shift(); return; }
+  const D = P.dest, path = D && (P.replan = (P.replan || 0) + 1) <= 2 ? findPath(P.x, P.z, D[0], D[1]) : null;
+  if (path && path.length) { P.goal = path.shift(); P.path = path; } else { P.goal = null; P.path = null; } }
 function updatePlayer(dt) {
   P.cool = Math.max(0, P.cool - dt); P.buff = Math.max(0, P.buff - dt); P.hurtT = Math.max(0, P.hurtT - dt);
   for (const k in S.bf) if (S.bf[k] > 0 && (S.bf[k] -= dt) <= 0) { S.bf[k] = 0; log(`${BP[k].name}의 효과가 사라졌습니다.`); }
@@ -442,13 +455,17 @@ function updatePlayer(dt) {
   if (!P.dead && free) {
     let mvx = 0, mvz = 0;
     if (manual) { const a = Math.round(Math.atan2(j[0], j[1]) / (Math.PI / 4)) * (Math.PI / 4); mvx = Math.sin(a); mvz = Math.cos(a); }   // stick input moves in the sprite's 8 directions so the feet never slide sideways
-    else if (P.goal) { const dx = P.goal[0] - P.x, dz = P.goal[1] - P.z, d = Math.hypot(dx, dz); if (d < (P.path && P.path.length ? 0.45 : 0.15)) P.goal = P.path && P.path.length ? P.path.shift() : null; else { mvx = dx / d; mvz = dz / d; } }
+    else if (P.goal) { const dx = P.goal[0] - P.x, dz = P.goal[1] - P.z, d = Math.hypot(dx, dz); if (d < 0.15 || (d < 0.45 && P.path && P.path.length && clearLine(P.x, P.z, P.path[0][0], P.path[0][1]))) P.goal = P.path && P.path.length ? P.path.shift() : null; else { mvx = dx / d; mvz = dz / d; } }
     else if (P.target && !P.target.dead && P.engage) {
       const T = P.target, dx = T.x - P.x, dz = T.z - P.z, d = Math.hypot(dx, dz), reach = (CC.range || (P.wantSkill === 's2' ? 1.8 : 1.45)) + (T.r || 0.3);
       if (d > reach) { mvx = dx / d; mvz = dz / d; }
       else { P.dir = dirOf(dx, dz); if (P.wantSkill) { const s = SK[P.wantSkill]; if (s.t <= 0 && P.mp >= s.mp) { P.mp -= s.mp; s.t = s.cd; startSwing(P.wantSkill); P.cool = 1.25 / aspd() + (NET ? 0.05 : 0); } P.wantSkill = null; } else if (P.cool <= 0) { startSwing('atk'); P.cool = 1.3 / aspd() + (NET ? 0.05 : 0); } }
     } else if (P.wantSkill === 's2' && !CC.range) { const s = SK.s2; if (P.mp >= s.mp) { P.mp -= s.mp; s.t = s.cd; startSwing('s2'); P.cool = 1.25 / aspd() + (NET ? 0.05 : 0); } P.wantSkill = null; }
-    if (mvx || mvz) { P.dir = dirOf(mvx, mvz); if (P.anim !== 'walk') { P.anim = 'walk'; P.t = 0; } const sp = WSPD * mspd(); if (!moveEnt(P, mvx * sp * dt, mvz * sp * dt, P.r) && P.goal) { P.stuck = (P.stuck || 0) + dt; if (P.stuck > 0.6) { P.goal = null; P.path = null; P.stuck = 0; } } else P.stuck = 0; P.wms = walkMs(mvx, mvz) / mspd(); }
+    if (mvx || mvz) { P.dir = dirOf(mvx, mvz); if (P.anim !== 'walk') { P.anim = 'walk'; P.t = 0; } const sp = WSPD * mspd();
+      if (P.goal && !manual) {   // path following: steer round corners, and judge "stuck" by real progress toward the waypoint, not by any tiny slide succeeding
+        const g = P.goal, d0 = Math.hypot(g[0] - P.x, g[1] - P.z), st = sp * dt; steerStep(P, mvx, mvz, st, g);
+        if (d0 - Math.hypot(g[0] - P.x, g[1] - P.z) < st * 0.1) { P.stuck = (P.stuck || 0) + dt; if (P.stuck > 0.5) unstick(); } else P.stuck = 0;
+      } else if (!moveEnt(P, mvx * sp * dt, mvz * sp * dt, P.r) && P.goal) { P.stuck = (P.stuck || 0) + dt; if (P.stuck > 0.6) { P.goal = null; P.path = null; P.stuck = 0; } } else P.stuck = 0; P.wms = walkMs(mvx, mvz) / mspd(); }
     else if (P.anim === 'walk') { P.anim = 'idle'; P.t = 0; }
   }
   if (P.anim === 'walk') { P.wph = ((P.wph || 0) + dt * 1000 / (P.wms || KA.walk.ms)) % KA.walk.n; P.f = Math.floor(P.wph); } else P.wph = 0;
@@ -817,7 +834,7 @@ function findPath(ax, az, tx, tz) { if (!GRID || !GM) return null; if (!NAV) nav
   if (!found) return null; const pts = []; for (let k = t0; k >= 0; k = N.fr[k]) pts.push([N.x0 + (k % W + 0.5) * c, N.z0 + (((k / W) | 0) + 0.5) * c]); pts.reverse();
   if (!blocked(tx, tz, P.r)) pts[pts.length - 1] = [tx, tz];
   const out = []; let ax2 = ax, az2 = az, k = 0; while (k < pts.length - 1) { let j = k + 1; while (j + 1 < pts.length && clearLine(ax2, az2, pts[j + 1][0], pts[j + 1][1])) j++; out.push(pts[j]); [ax2, az2] = pts[j]; k = j; } if (!out.length) out.push(pts[pts.length - 1]); return out; }
-function goTo(x, z) { P.engage = false; P.wantSkill = null; const path = Math.hypot(x - P.x, z - P.z) > 1.2 && !clearLine(P.x, P.z, x, z) ? findPath(P.x, P.z, x, z) : null; if (path && path.length) { P.goal = path.shift(); P.path = path; } else { P.goal = [x, z]; P.path = null; } }
+function goTo(x, z) { P.engage = false; P.wantSkill = null; P.dest = [x, z]; P.replan = 0; P.stuck = 0; const path = Math.hypot(x - P.x, z - P.z) > 1.2 && !clearLine(P.x, P.z, x, z) ? findPath(P.x, P.z, x, z) : null; if (path && path.length) { P.goal = path.shift(); P.path = path; } else { P.goal = [x, z]; P.path = null; } }
 $('tQ').onclick = () => { tab = 'q'; $('tQ').classList.add('on'); $('tP').classList.remove('on'); renderQuest(); };
 $('tP').onclick = () => { tab = 'p'; $('tP').classList.add('on'); $('tQ').classList.remove('on'); renderQuest(); };
 function syncAuto() { $('bAuto').classList.toggle('on', P.auto); }
@@ -1265,7 +1282,7 @@ pickChar().then(() => fetch('town/town.json?v=' + V)).then(r => r.json()).then(t
   buildStatic(); setup(); resize(); setInterval(releasePages, 5000); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) pageImg(s[0]); } paintButtons(); renderQuest(); syncAuto(); log('용사의 마을에 오신 것을 환영합니다.'); log('왼쪽 위 퀘스트를 누르면 목적지까지 자동으로 이동해요.'); { const [x, z] = T2(P.x, P.z); ZN = ZONES.find(o => o.t(x, z)); $('zoneT').querySelector('em').textContent = ZN.n; $('zoneT').classList.toggle('war', !ZN.safe); }
   $('load').style.display = 'none'; requestAnimationFrame(frame); if (NET) netStart();
   window.__town = MAP; window.__blocked = blocked;
-  window.__rpg = { P, mobs, npcs, others, net: NET ? ON : null, S, SK, shots, spawnMob, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy };   // handle for automated checks
+  window.__rpg = { P, mobs, npcs, others, net: NET ? ON : null, S, SK, shots, spawnMob, drink, BP, goTo, questGo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy };   // handle for automated checks
 }).catch(e => { $('load').querySelector('span').textContent = '불러오기 실패: ' + e; });
 })();
 </script>
