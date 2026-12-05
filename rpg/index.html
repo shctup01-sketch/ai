@@ -265,7 +265,7 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 'use strict';
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 39;
+const CELL = 80, AX = 40, AY = 60, V = 40;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3, wolf: 1.05 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -364,12 +364,22 @@ function spawnWolf(home) { return spawnMob('hungry', home); }
 function spawnWolfOld(home) { return { kind: 'wolf', name: '늑대', size: 'small', ac: -2, hitB: 12, dmg: [3, 10, 10], lv: 35, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp: 140, max: 140, r: 0.38, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
 function spawnScare(p) { return { kind: 'scare', name: '허수아비', size: 'large', ac: 10, lv: 1, x: p[0], z: p[1], home: p, dir: 0, anim: 'scare', t: Math.random() * 1000, f: 0, hp: 400, max: 400, r: 0.34, dead: false, deadT: 0, flash: 0, flip: false }; }
 function free(p) { let [x, z] = p; for (let k = 0; k < 40 && blocked(x, z, 0.5); k++) { x += (Math.random() - 0.5) * 1.5; z += (Math.random() - 0.5) * 1.5; } return [x, z]; }
+// town NPCs: sheets from npcs/npcs.json (one front-facing row: idle loop, then a short talk played when the dialog opens)
+const NPC_AT = { smith: [25.0, -2.05], leatherworker: [-36.47, 7.31], keeper: [12.59, 64.91], elder: [-18.5, 2.5], kael: [-14.5, 8.5], spiritpriest: [-10.11, -21.85], seria: [-7.99, -19.16], peddler: [12.7, 6.99], jeweler: [21.3, 64.18], tailor: [-34.21, 9.86], teleporter: [-5.4, 1.46], cartographer: [-7.9, 7.46], irene: [-45.41, 74.36] };
+let NPD = null; const NIM = {}; let nimSweep = 0;
+function townNpcs(S2) { const add = (id, p) => { if (!p) return; const d = NPD && NPD[id]; npcs.push({ kind: 'npc', id, name: d ? d.name : id, x: p[0], z: p[1], anim: id === 'merchant' ? 'merchant' : 'guard', t: Math.random() * 4000, r: 0.35 }); };
+  add('guard', S2.guard); add('merchant', S2.merchant); add('instructor', S2.instructor); add('hunter', S2.hunter); for (const k in NPC_AT) add(k, NPC_AT[k]); }
+// loaded when first on screen, let go 20 s after it was last drawn (each strip decodes to about 3 MB)
+function npcImg(id) { let o = NIM[id]; const d = NPD && NPD[id]; if (!d) return null; if (!o) { o = NIM[id] = { im: null, seen: clock }; fetch(d.s + '?v=' + V).then(x => x.blob()).then(b => createImageBitmap(b)).then(bm => { if (NIM[id] !== o) { bm.close(); return; } o.im = bm; }).catch(() => {}); } o.seen = clock; return o.im; }
+function sweepNpc() { if (clock - nimSweep < 5) return; nimSweep = clock; for (const k in NIM) if (clock - NIM[k].seen > 20) { if (NIM[k].im) NIM[k].im.close(); delete NIM[k]; } }
+function drawNpc(n) { const W = CELL * HS, X = Math.round((sx(n.x) - AX * HS) * K) / K, Y = Math.round((sy(n.z) - AY * HS) * K) / K; if (X + W < cam.x || X > cam.x + VW || Y + W < cam.y || Y > cam.y + VH) return [X, X + W, Y, Y + W];
+  const d = NPD && NPD[n.id], im = d && npcImg(n.id); if (!im) return [X, X + W, Y, Y + W]; let col = Math.floor(n.t / d.idle.ms) % d.idle.n;
+  if (n.tk != null) { const k = Math.floor((n.t - n.tk) / d.talk.ms); if (k < d.talk.n) col = d.idle.n + k; else n.tk = null; }
+  g.save(); g.imageSmoothingEnabled = false; g.drawImage(im, col * HC, 0, HC, HC, X, Y, W, W); g.restore(); return [X, X + W, Y, Y + W]; }
 function setup() {
-  if (MAP.spawn && NET) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; npcs.push({ kind: 'npc', id: 'guard', name: '마을 경비병', x: S2.guard[0], z: S2.guard[1], anim: 'guard', t: 0, r: 0.35 }, { kind: 'npc', id: 'merchant', name: '마을 상인', x: S2.merchant[0], z: S2.merchant[1], anim: 'merchant', t: 600, r: 0.35 });   // online: monsters come from the server
-    if (S2.instructor) npcs.push({ kind: 'npc', id: 'instructor', name: '훈련 교관 하겐', x: S2.instructor[0], z: S2.instructor[1], anim: 'guard', t: 200, r: 0.35 }); if (S2.hunter) npcs.push({ kind: 'npc', id: 'hunter', name: '사냥꾼 에드릭', x: S2.hunter[0], z: S2.hunter[1], anim: 'merchant', t: 900, r: 0.35 }); return; }
+  if (MAP.spawn && NET) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; townNpcs(S2); return; }   // online: monsters come from the server
   if (MAP.spawn) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; for (const h of S2.wolves) mobs.push(spawnMob('hungry', free(h))); for (const h of S2.young || []) mobs.push(spawnMob('young', free(h))); for (const h of S2.grey || []) mobs.push(spawnMob('grey', free(h))); if (S2.boss) mobs.push(spawnMob('boss', free(S2.boss))); for (const p of S2.scare) mobs.push(spawnScare(p));
-    npcs.push({ kind: 'npc', id: 'guard', name: '마을 경비병', x: S2.guard[0], z: S2.guard[1], anim: 'guard', t: 0, r: 0.35 }, { kind: 'npc', id: 'merchant', name: '마을 상인', x: S2.merchant[0], z: S2.merchant[1], anim: 'merchant', t: 600, r: 0.35 });
-    if (S2.instructor) npcs.push({ kind: 'npc', id: 'instructor', name: '훈련 교관 하겐', x: S2.instructor[0], z: S2.instructor[1], anim: 'guard', t: 200, r: 0.35 }); if (S2.hunter) npcs.push({ kind: 'npc', id: 'hunter', name: '사냥꾼 에드릭', x: S2.hunter[0], z: S2.hunter[1], anim: 'merchant', t: 900, r: 0.35 }); return; }
+    townNpcs(S2); return; }
   for (const h of [[6.2, 6.4], [9.4, 10.4], [13.2, 7.6], [16.6, 11.2], [18.4, 3.8], [11.6, 13.8], [3.8, 12.2], [14.5, 1.0]]) mobs.push(spawnWolf(free(h)));
   for (const p of [[-15.6, 7.0], [-11.4, 7.0], [-13.5, 10.2]]) mobs.push(spawnScare(p));
   npcs.push({ kind: 'npc', id: 'guard', name: '마을 경비병', x: -7.7, z: -6.3, anim: 'guard', t: 0, r: 0.35 }, { kind: 'npc', id: 'merchant', name: '마을 상인', x: -11.7, z: -7.0, anim: 'merchant', t: 600, r: 0.35 });
@@ -605,7 +615,7 @@ function draw() {
   // selection ring + tap marker sit on the ground: everything standing over them is drawn again on top
   if (P.target && !P.target.dead) { const T = P.target, r = (T.r || 0.35) + 0.25; L.push({ z: -1e9, ring: [T.x, T.z, r, P.engage ? '#ff5a3a' : '#ffd36a'] }); }
   if (tapMark && tapMark.age < 0.6) L.push({ z: -1e9, ring: [tapMark.x, tapMark.z, 0.25 + tapMark.age * 0.6, '#ffe9a0'] });
-  for (const m of mobs) L.push({ z: m.z, m }); for (const n of npcs) L.push({ z: n.z, n }); for (const o of others) L.push({ z: o.z, o }); L.push({ z: P.z, me: 1 });
+  sweepNpc(); for (const m of mobs) L.push({ z: m.z, m }); for (const n of npcs) L.push({ z: n.z, n }); for (const o of others) L.push({ z: o.z, o }); L.push({ z: P.z, me: 1 });
   L.sort((a, b) => a.z - b.z);
   // hero body rect, to tell when a building or tree hides him
   const HW = CELL * HS, hx0 = sx(P.x) - AX * HS + HW * 0.3, hx1 = hx0 + HW * 0.4, hy0 = sy(P.z) - AY * HS + HW * 0.2, hy1 = sy(P.z);
@@ -616,7 +626,7 @@ function draw() {
     else if (it.ring) { const [x, z, r, col] = it.ring; ring(x, z, r, col); R = [sx(x) - r * PPM - 1, sx(x) + r * PPM + 1, sy(z) - r * PPM * SP - 1, sy(z) + r * PPM * SP + 1]; }
     else if (it.me) { drawHero(); const o = HW * 0.125; R = [sx(P.x) - AX * HS - o, sx(P.x) - AX * HS + HW + o, sy(P.z) - AY * HS - o, sy(P.z) - AY * HS + HW + o]; }
     else if (it.o) { const o = it.o, W = CELL * HS; R = [sx(o.x) - AX * HS, sx(o.x) - AX * HS + W, sy(o.z) - AY * HS, sy(o.z) - AY * HS + W]; if (R[1] < cam.x || R[0] > cam.x + VW || R[3] < cam.y || R[2] > cam.y + VH) continue; drawHero(o); }
-    else if (it.n) { const n = it.n, [f] = frameOf(NA[n.anim], n.t); spr(IMG.npc, NA[n.anim].r, f, n.x, n.z, 1, false, SZ.npc); R = sprRect(n.x, n.z, SZ.npc); }
+    else if (it.n) { R = drawNpc(it.n); }
     else { const m = it.m;
       if (m.kind === 'scare') { if (m.dead && m.deadT > 0.5) continue; const a = m.dead ? Math.max(0, 1 - m.deadT * 2) : 1; spr(m.flash > 0.4 ? IMG.npcW : IMG.npc, NA[m.anim].r, m.f, m.x, m.z, a, m.flip, SZ.npc); R = sprRect(m.x, m.z, SZ.npc); }
       else { const a = m.dead ? Math.max(0, Math.min(1, (4 - m.deadT) / 1.5)) : 1 - (m.spawnT || 0); if (a <= 0) continue; const sc = SZ.wolf * m.sc, row = WA[m.anim].r * 8 + m.dir; if (m.elite && !m.dead) { const X = sx(m.x), Y = sy(m.z, 0), rr = 0.62 * m.sc * PPM * (1 + Math.sin(clock * 4 + m.home[0]) * 0.06); g.save(); g.globalAlpha = 0.55 * a; g.strokeStyle = '#ffc94a'; g.lineWidth = 2; g.beginPath(); g.ellipse(X, Y, rr, rr * SP, 0, 0, 6.283); g.stroke(); g.restore(); } if (m.hitT > 0.25) spr(IMG.wolfW, row, m.f, m.x, m.z, a, false, sc); else sprTint(m.type, row, m.f, m.x, m.z, a, sc); R = sprRect(m.x, m.z, sc); } }
@@ -688,7 +698,7 @@ function drawFx() {
   const lvCol = m => { if (m.type === 'boss') return '#f0b048'; const d = m.lv - S.lv; return d >= 5 ? '#ff6a50' : d >= -2 ? '#f0e0a0' : d >= -9 ? '#9ad070' : '#a8a49c'; };
   const plate = (e, name, col, h, bar, barCol, lv) => { const [X, Y] = toScr(e.x, e.z, h); c.font = `800 ${Math.round(9 + z * 1.6)}px "Nanum Myeongjo", serif`; c.textAlign = 'center'; c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = 'rgba(0,0,0,.85)'; const t = lv ? `Lv.${lv} ${name}` : name; c.strokeText(t, X, Y); c.fillStyle = col; c.fillText(t, X, Y);
     if (bar != null) { const w = 26 + z * 12, hh = 2 + z * 1.3; c.fillStyle = 'rgba(0,0,0,.85)'; c.fillRect(X - w / 2 - 1, Y + 3, w + 2, hh + 2); c.fillStyle = '#140806'; c.fillRect(X - w / 2, Y + 4, w, hh); const gr = c.createLinearGradient(0, Y + 4, 0, Y + 4 + hh); gr.addColorStop(0, barCol[0]); gr.addColorStop(1, barCol[1]); c.fillStyle = gr; c.fillRect(X - w / 2, Y + 4, w * Math.max(0, bar), hh); } };
-  if (S.names) { plate(P, NET ? S.nm || '용사' : '용사', '#efe6d2', 2.6 * SZ.hero, P.hp / ST.maxHp, ['#86b860', '#2c4e1a']); for (const o of others) if (!o.dead) plate(o, o.name, '#a8d4ff', 2.6 * SZ.hero, o.hp < o.max ? o.hp / o.max : null, ['#86b860', '#2c4e1a'], o.lv); for (const n of npcs) plate(n, n.name, '#d8c08a', 2.1 * SZ.npc); for (const m of mobs) { if (m.dead || m.kind !== 'wolf') continue; const near = Math.hypot(m.x - P.x, m.z - P.z); if (m === P.target || m.hp < m.max || near < (m.type === 'boss' ? 14 : 6)) plate(m, m.name, lvCol(m), 1.3 * SZ.wolf * m.sc, m === P.target || m.hp < m.max || m.type === 'boss' ? m.hp / m.max : null, ['#d04a36', '#6a0e08'], m.lv); } }
+  if (S.names) { plate(P, NET ? S.nm || '용사' : '용사', '#efe6d2', 2.6 * SZ.hero, P.hp / ST.maxHp, ['#86b860', '#2c4e1a']); for (const o of others) if (!o.dead) plate(o, o.name, '#a8d4ff', 2.6 * SZ.hero, o.hp < o.max ? o.hp / o.max : null, ['#86b860', '#2c4e1a'], o.lv); for (const n of npcs) plate(n, n.name, '#d8c08a', 2.6 * SZ.hero); for (const m of mobs) { if (m.dead || m.kind !== 'wolf') continue; const near = Math.hypot(m.x - P.x, m.z - P.z); if (m === P.target || m.hp < m.max || near < (m.type === 'boss' ? 14 : 6)) plate(m, m.name, lvCol(m), 1.3 * SZ.wolf * m.sc, m === P.target || m.hp < m.max || m.type === 'boss' ? m.hp / m.max : null, ['#d04a36', '#6a0e08'], m.lv); } }
   // quest marker over the guard
   const q = curQ(), gd = q && npcs.find(n => n.id === q.giver), mk = q && (!S.qa || S.qn >= qGoal()); if (gd && mk) { const [X, Y] = toScr(gd.x, gd.z, 3.55); const by = Math.sin(clock * 4) * 3, ch = S.qa ? '?' : '!'; const fs = Math.round(18 + z * 4); c.font = `${fs}px "Black Han Sans"`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = '#1a1006'; c.strokeText(ch, X, Y + by); const gr = c.createLinearGradient(0, Y + by - fs * 0.8, 0, Y + by); gr.addColorStop(0, '#f8e0a0'); gr.addColorStop(1, '#c87818'); c.fillStyle = gr; c.fillText(ch, X, Y + by); }
   for (const o of fx) {
@@ -833,13 +843,15 @@ function enchant(slot) { if (NET) { toast('온라인에서는 아직 강화할 �
   else { S.en[slot] = 0; log(`+${n} ${e.name}이(가) 강렬하게 빛나더니 사라졌습니다… 예비 장비(+0)를 착용합니다.`); toast('강화 실패…'); }
   ST = stats(); P.hp = Math.min(P.hp, ST.maxHp); save(); openDlg('char'); }
 let dlgKind = '';
+const NPC_TALK = {"elder": "바람결 마을에 온 걸 환영하네. 이 늙은이가 마을을 지킨 지도 벌써 사십 년이군. 모르는 게 있으면 언제든 찾아오게.", "smith": "쇠는 두드릴수록 단단해지는 법이지. 장비가 무뎌지면 들르게. 좋은 날은 목숨을 지켜 준다네.", "teleporter": "먼 곳으로 떠나고 싶으신가요? 길이 열리면 제가 안내해 드릴게요. 아직은 마을 근처 길만 다닐 수 있어요.", "peddler": "하하! 떠돌이 장사꾼이라 오늘은 여기, 내일은 저기라오. 진귀한 물건이 들어오면 제일 먼저 보여 드리지.", "keeper": "창고는 내가 맡고 있소. 짐이 무거워지면 맡겨 두시오. 열쇠는 전부 이 허리춤에 있으니 걱정 마시고.", "cartographer": "이 근방 지도는 내가 다 그렸지. 초원 너머 잿빛 협곡까지는 길이 험하니 단단히 준비하게.", "jeweler": "흠, 좋은 원석은 빛을 숨기는 법이지요. 쓸 만한 보석을 찾으면 가져오세요. 제값에 다듬어 드리죠.", "leatherworker": "이 바느질 좀 보게. 늑대 가죽도 내 손을 거치면 쓸 만한 갑옷이 되지. 가죽을 모아 오면 얘기가 달라질 걸세.", "tailor": "어머, 옷자락이 다 해졌네요. 모험가라면 옷도 갑옷만큼 중요하답니다. 천이 생기면 언제든 오세요.", "spiritpriest": "바람과 불, 물과 땅의 정령이 이 마을을 지켜 주고 있다네. 그대의 길에도 정령의 가호가 함께하길.", "seria": "나는 마탑의 주인 세리아. 그대에게서 아직 덜 다듬어진 힘이 느껴지는군요. 때가 되면 다시 만나게 될 거예요.", "kael": "카엘이라 하오. 드라엔 성채의 이야기를 아는 이는 이제 많지 않지. 그대가 더 강해지면 들려주겠소.", "irene": "숲은 우리 숲지기들이 지킨다. 굶주린 늑대들이 숲을 어지럽히고 있지. 사냥꾼 에드릭을 도와준다면 기억해 두겠다."};
 function openDlg(kind) {
-  const d = $('dlg'); let h = '';
+  const d = $('dlg'); let h = ''; { const tn = npcs.find(n => n.id === kind); if (tn) tn.tk = tn.t; }
   if (kind === 'guardOld') { const done = S.qDone >= S.qGoal; h = done ? `<h3>마을 경비병</h3><p>정말 고맙소, 용사여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.</p><div class="row"><button class="btn pri" data-a="reward">보상 받기 (5,000 루엔 · 경험치 2,000)</button></div>` : `<h3>마을 경비병</h3><p>숲에서 내려온 늑대들이 다리 건너 동쪽 들판을 어슬렁거리고 있소. 늑대 ${S.qGoal}마리를 처치해 주시오. (${S.qDone}/${S.qGoal})</p><div class="row"><button class="btn" data-a="close">알겠소</button><button class="btn pri" data-a="go">사냥터로 이동</button></div>`; }
   else if (kind === 'guard') h = `<h3>마을 경비병</h3>${questDlg('guard') || '<p>마을은 내가 지키고 있소. 초원에 나간다면 훈련장 교관과 야영지의 사냥꾼부터 만나 보시오.</p>'}<div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'instructor') h = `<h3>훈련 교관 하겐</h3>${questDlg('instructor') || '<p>허수아비는 언제든 자네를 기다리고 있네. 강타와 회전 베기를 섞어 초당 대미지를 끌어올려 보게.</p>'}<div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'hunter') h = `<h3>사냥꾼 에드릭</h3>${questDlg('hunter') || '<p>초원은 바람이 좋지. 사냥에 필요한 물약은 여기서도 살 수 있네.</p>'}<div class="item">${ICON_POT}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICON_POT}<div><b>하급 체력 물약 ×10</b>야영지 특가</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'merchant' || kind === 'shop') h = `<h3>마을 상인</h3><p>어서 오세요! 여행에 필요한 물건이 있답니다. (보유 루엔 ${fmt(S.gold)})</p><div class="item">${ICON_POT}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICON_POT}<div><b>하급 체력 물약 ×10</b>한 번에 10개</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="item">${potIcon(BP.s.col)}<div><b>신속 물약</b>${BP.s.d} · 보유 ${S.bp.s}개</div><button class="btn" data-a="buyS">200 루엔</button></div><div class="item">${ICON_SCROLL}<div><b>무기 강화 주문서</b>무기 +1 · 안전 강화 이후엔 실패하면 무기가 사라져요 · 보유 ${S.scrW}장</div><button class="btn" data-a="buyW">30,000 루엔</button></div><div class="item">${ICON_SCROLL}<div><b>방어구 강화 주문서</b>방어구 +1 (AC -1) · 보유 ${S.scrA}장</div><button class="btn" data-a="buyA">15,000 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (NPC_TALK[kind]) h = `<h3>${esc(giverName(kind) || kind)}</h3><p>${NPC_TALK[kind]}</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'menu' || kind === 'char' || kind === 'bag') h = invHtml();
   else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">캐릭터 변경 <button class="btn" data-a="rechar">${CHR.name}</button></div><div class="toggle">진행 상황 초기화 <button class="btn" data-a="reset">초기화</button></div><div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
   else h = `<h3>${{ event: '이벤트', gems: '다이아 충전', menu: '메뉴' }[kind] || '알림'}</h3><p>아직 준비 중인 기능이에요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
@@ -864,7 +876,7 @@ const SLOT_POS = { helm: [50, 9], cloak: [17, 25], amulet: [83, 25], armor: [50,
 const SLOT_NAME = { helm: '투구', cloak: '망토', amulet: '목걸이', armor: '갑옷', wpn: '무기', shield: '방패', belt: '벨트', gloves: '장갑', ring: '반지', boots: '장화' };
 const gIcon = k => k === 'wpn' ? GI['wpn_' + CID] : GI[k];
 function setEq(k, on) { if (!EQ[k] || P.dead) return; const i = S.off.indexOf(k); if (on && i >= 0) S.off.splice(i, 1); else if (!on && i < 0) S.off.push(k); else return;
-  ST = stats(); P.hp = Math.min(P.hp, ST.maxHp); if (NET) netSend({ t: 'eq', s: k, on: on ? 1 : 0 }); log(`${EQ[k].name}을(를) ${on ? '착용했습니다' : '벗었습니다'}.`); INV.sel = on ? 'eq_' + k : 'g_' + k; save(); }
+  ST = stats(); P.hp = Math.min(P.hp, ST.maxHp); if (NET) netSend({ t: 'eq', s: k, on: on ? 1 : 0 }); log(`${EQ[k].name}을(를) ${on ? '착용했습니다' : '벗었습니다'}.`); INV.sel = on ? 'eq_' + k : 'g_' + k; save(); if (k === 'wpn' || k === 'shield') heroComp(); }
 function bagItems() { const L = [];
   if (S.pot > 0) L.push({ id: 'pot', icon: ICON_POT, n: S.pot, name: '하급 체력 물약', d: '체력 45~60 회복 · 재사용 1.5초', act: [['usepot', '사용']] });
   for (const k in BP) if (S.bp[k] > 0) L.push({ id: 'bp_' + k, icon: potIcon(BP[k].col), n: S.bp[k], name: BP[k].name, d: BP[k].d + (S.bf[k] > 0 ? ` · 남은 시간 ${Math.ceil(S.bf[k] / 60)}분` : ''), act: !BP[k].cls || BP[k].cls === CID ? [['dr_' + k, '마시기']] : [] });
@@ -919,7 +931,7 @@ const joyEl = $('joy'), knob = $('knob');
 const joyU = () => joyEl.getBoundingClientRect().width / 136 || 1;
 function joyHome() { const r = joyEl.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
 function toWorld(cx, cy) { const X = cx / SC + cam.x, Y = cy / SC + cam.y; return [X / PPM + X0, (Y / PPM - TOP) / SP]; }
-function pick(cx, cy) { const X = cx / SC + cam.x, Y = cy / SC + cam.y; let best = null, bz = -1e9; const tst = (e, w, h) => { const ex = sx(e.x), ey = sy(e.z); if (Math.abs(X - ex) < w && Y > ey - h && Y < ey + 8 && e.z > bz) { best = e; bz = e.z; } }; for (const m of mobs) if (!m.dead) tst(m, m.kind === 'wolf' ? 22 * m.sc : 16, m.kind === 'wolf' ? 36 * m.sc : 56); for (const n of npcs) tst(n, 14, 56); return best; }
+function pick(cx, cy) { const X = cx / SC + cam.x, Y = cy / SC + cam.y; let best = null, bz = -1e9; const tst = (e, w, h) => { const ex = sx(e.x), ey = sy(e.z); if (Math.abs(X - ex) < w && Y > ey - h && Y < ey + 8 && e.z > bz) { best = e; bz = e.z; } }; for (const m of mobs) if (!m.dead) tst(m, m.kind === 'wolf' ? 22 * m.sc : 16, m.kind === 'wolf' ? 36 * m.sc : 56); for (const n of npcs) tst(n, 18, 74); return best; }
 function onPick(e) { if (P.dead) return; if (e.kind === 'npc') { P.target = null; P.engage = false; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < 2.4) openDlg(e.id); else { goTo(e.x + 0.3, e.z + 1.0); P.talk = e; } return; } P.target = e; P.engage = true; P.goal = null; P.talk = null; }
 gc.addEventListener('pointerdown', e => {
   if ($('modal').classList.contains('on')) return;
@@ -1059,7 +1071,7 @@ function netWelcome(m) {
   const y = m.you; ON.id = m.id; ON.welcomed = true; ON.everIn = true; ON.tries = 0; ON.ntk = 0; ON.nameOk = S.nm; ON.off = null; ON.hz = m.tick || 20; ON.sdt = 1 / (m.snap || 10); ON.selfFl = 0; ON.pend = {};
   netClear(); P.x = y.x; P.z = y.z; P.goal = null; P.path = null; P.talk = null; P.engage = false; P.wantSkill = null; P.stuck = 0; ON.mv[0] = NaN;
   if (P.dead) { P.dead = false; P.anim = 'idle'; P.t = 0; } $('revive').style.display = 'none';
-  S.st = y.st; S.en = y.en; S.lv = y.lv; S.off = Array.isArray(y.off) ? y.off.slice() : []; ST = stats(); if (y.stats) Object.assign(ST, y.stats); netMe(y); S.kills = y.kills || 0;
+  S.st = y.st; S.en = y.en; S.lv = y.lv; S.off = Array.isArray(y.off) ? y.off.slice() : []; if (CHL) heroComp(); ST = stats(); if (y.stats) Object.assign(ST, y.stats); netMe(y); S.kills = y.kills || 0;
   const chn = document.querySelector('.mini header > span:last-child'); if (chn) chn.textContent = '채널' + (m.ch || 1);
   const nb = $('netName'); if (nb) nb.style.display = 'none';
   log(`${S.nm}(으)로 서버에 접속했습니다. (채널 ${m.ch || 1})`); HV.netc = -1; chip('온라인'); netHealth(); renderQuest();
@@ -1148,8 +1160,7 @@ function heroSheet(e) {
   const c = CHL && CHL[e.type]; if (!c) return; let s = SHEETS[e.type];
   if (!s) { s = SHEETS[e.type] = { ok: 0, im: [], seen: clock, own: e.type === S.ch };
     if (s.own) { for (let r = 0; r < 6; r++) s.im[r] = IMG['h_' + r]; s.ok = 6; }
-    else for (let r = 0; r < 6; r++) fetch(`${c.dir}${r}.webp?v=${V}`).then(x => x.blob()).then(b => createImageBitmap(b)).then(bm => {
-      if (SHEETS[e.type] !== s) { bm.close(); return; } s.im[r] = bm; if (++s.ok === 6) for (const o of others) if (o.type === e.type) { o.sh = s.im; o.ka = c.ka; } }).catch(() => {}); }
+    else compSheets(e.type, wornItems(e.type, [])).then(a => { if (SHEETS[e.type] !== s) { for (const im of a) if (im.close) im.close(); return; } s.im = a; s.ok = 6; for (const o of others) if (o.type === e.type) { o.sh = s.im; o.ka = c.ka; } }).catch(() => {}); }
   if (s.ok === 6) { e.sh = s.im; e.ka = s.own ? KA : c.ka; }
 }
 function releaseSheets() { for (const o of others) { const s = SHEETS[o.type]; if (s) s.seen = clock; }
@@ -1247,13 +1258,22 @@ function frame(t) {
 
 // ================= character select: shown until a character is chosen; the choice sets class stats and reloads =================
 let CHR = null, CHL = null;   // CHL: every character (chars.json), for other players' sheets online
+// weapons: the body sheets are bare-handed; each worn item is a layer sheet of the same size (chars/weapons.json), drawn over the body
+// once into one canvas per sheet, so the hero costs no more memory or draw calls than before. Taking an item off redraws without it.
+let WPN = null; const SLOT_EQ = { main: 'wpn', off: 'shield' };
+function wornItems(id, off) { const w = WPN && WPN.chars && WPN.chars[id]; if (!w) return []; const d = w.default || {}; return (WPN.order || ['off', 'main']).filter(sl => d[sl] && (off || []).indexOf(SLOT_EQ[sl]) < 0).map(sl => d[sl]); }
+const bmp = u => fetch(u + '?v=' + V).then(x => { if (!x.ok) throw u; return x.blob(); }).then(b => createImageBitmap(b));
+function compSheets(id, items) { const c = CHL[id]; return Promise.all([0, 1, 2, 3, 4, 5].map(r => Promise.all([bmp(`${c.dir}${r}.webp`), ...items.map(it => bmp(`${c.dir}w_${it}_${r}.webp`).catch(() => null))]).then(([b, ...ls]) => {
+  if (!ls.some(Boolean)) return b; const cv = document.createElement('canvas'); cv.width = b.width; cv.height = b.height; const x = cv.getContext('2d'); x.drawImage(b, 0, 0); b.close(); for (const l of ls) if (l) { x.drawImage(l, 0, 0); l.close(); } return cv; }))); }
+let compN = 0;
+function heroComp() { const n = ++compN; return compSheets(S.ch, wornItems(S.ch, S.off)).then(a => { if (n !== compN) return; a.forEach((im, r) => { const o = IMG['h_' + r]; IMG['h_' + r] = im; if (o && o.close) o.close(); }); const s = SHEETS[S.ch]; if (s && s.own) s.im = a.slice(); }); }
 function pickChar() { return fetch('chars/chars.json?v=' + V).then(r => r.json()).then(L => new Promise(ok => {
   const use = id => { CHR = L[id]; CHL = L; KA = CHR.ka; WALK_D = CHR.walk; ok(); };
   if (S.ch && L[S.ch] && CLS[L[S.ch].cls]) return use(S.ch);
   const box = $('pick'), ids = Object.keys(L).filter(k => k[0] !== '_'); box.querySelector('.cards').innerHTML = ids.map(id => { const c = L[id], k = CLS[c.cls]; return `<button class="card tap" data-ch="${id}"><img src="${c.port}?v=${V}" alt=""><b>${c.name}</b><em>${c.sex === 'f' ? '여' : '남'} · ${k.range ? '원거리' : '근거리'}</em></button>`; }).join('');
   box.style.display = 'flex'; box.addEventListener('click', e => { const b = e.target.closest('[data-ch]'); if (!b) return; const c = L[b.dataset.ch]; S.ch = b.dataset.ch; S.st = Object.assign({}, CLS[c.cls].st); save(); location.reload(); }); })); }
 const loadGrid = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data, G2 = new Uint8Array(c.width * c.height); for (let i = 0; i < G2.length; i++) G2[i] = d[i * 4] > 127 ? 1 : 0; GRID = G2; ok(); }; im.onerror = () => no(src); im.src = src + '?v=' + V; });
-pickChar().then(() => fetch('town/town.json?v=' + V)).then(r => r.json()).then(town => Promise.all([town, loadGrid('town/grid.png'), ...[0, 1, 2, 3, 4, 5].map(r => loadImg(`h_${r}`, `${CHR.dir}${r}.webp`)), loadImg('wolf', 'wolf.webp'), loadImg('npc', 'npc.webp'), loadImg('minimap', 'town/minimap.webp'), document.fonts ? Promise.race([Promise.all([document.fonts.load('24px "Black Han Sans"'), document.fonts.load('800 14px "Nanum Myeongjo"'), document.fonts.load('700 14px "Cinzel"')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0])).then(([map]) => {
+pickChar().then(() => fetch('town/town.json?v=' + V)).then(r => r.json()).then(town => Promise.all([town, loadGrid('town/grid.png'), fetch('npcs/npcs.json?v=' + V).then(r => r.json()).then(j => { NPD = j; }).catch(() => {}), fetch('chars/weapons.json?v=' + V).then(r => r.json()).then(j => { WPN = j; }).catch(() => {}).then(() => heroComp()), loadImg('wolf', 'wolf.webp'), loadImg('npc', 'npc.webp'), loadImg('minimap', 'town/minimap.webp'), document.fonts ? Promise.race([Promise.all([document.fonts.load('24px "Black Han Sans"'), document.fonts.load('800 14px "Nanum Myeongjo"'), document.fonts.load('700 14px "Cinzel"')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0])).then(([map]) => {
   GM = map.grid; map.col = []; map.river = []; map.rw = 0; map.bridge = { at: [0, 0], len: 0, w: 0 }; map.bridgeYaw = 0;
   // closed door: drawn just after the wall run it sits in
   for (const b of map.blds) if (b.door && b.walls) { const s = map.spr[b.walls.s], dX = (b.door.X - map.X0) * map.PPM; let k = b.door.Z; for (const r of b.walls.r) { const x0 = s[5] + r[0] / s[7], x1 = s[5] + r[1] / s[7]; if (dX >= x0 - 20 && dX <= x1 + 20) k = Math.max(k, r[2]); } b.dk = k + 0.002; }
@@ -1265,7 +1285,7 @@ pickChar().then(() => fetch('town/town.json?v=' + V)).then(r => r.json()).then(t
   buildStatic(); setup(); resize(); setInterval(releasePages, 5000); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) pageImg(s[0]); } paintButtons(); renderQuest(); syncAuto(); log('용사의 마을에 오신 것을 환영합니다.'); log('왼쪽 위 퀘스트를 누르면 목적지까지 자동으로 이동해요.'); { const [x, z] = T2(P.x, P.z); ZN = ZONES.find(o => o.t(x, z)); $('zoneT').querySelector('em').textContent = ZN.n; $('zoneT').classList.toggle('war', !ZN.safe); }
   $('load').style.display = 'none'; requestAnimationFrame(frame); if (NET) netStart();
   window.__town = MAP; window.__blocked = blocked;
-  window.__rpg = { P, mobs, npcs, others, net: NET ? ON : null, S, SK, shots, spawnMob, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy };   // handle for automated checks
+  window.__rpg = { P, mobs, npcs, others, compSheets, wornItems, net: NET ? ON : null, S, SK, shots, spawnMob, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy };   // handle for automated checks
 }).catch(e => { $('load').querySelector('span').textContent = '불러오기 실패: ' + e; });
 })();
 </script>
