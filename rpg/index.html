@@ -146,6 +146,29 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 .dlg .item div { flex: 1; font-size: 12.5px; color: var(--dim); }
 .dlg .item b { display: block; font-size: 13.5px; color: var(--bone); font-family: "Nanum Myeongjo", serif; }
 .dlg { max-height: 92vh; overflow-y: auto; }
+.dlg.wide { width: min(820px, 97vw); max-height: 96vh; padding: 8px; overflow: hidden; }
+.cw { position: relative; display: grid; grid-template-columns: minmax(0, 43fr) minmax(0, 57fr); gap: 8px; height: min(372px, calc(96vh - 18px)); }
+.cw section { display: flex; flex-direction: column; min-height: 0; background: linear-gradient(#141210, #0a0908); box-shadow: inset 0 0 0 1px rgba(160,132,82,.35); padding: 6px; }
+.cw header { display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px 5px; border-bottom: 1px solid rgba(160,132,82,.25); margin-bottom: 6px; font-family: "Nanum Myeongjo", serif; }
+.cw header b { color: var(--brass2); font-size: 15px; } .cw header span { color: var(--dim); font-size: 12px; } .cw .bs header { padding-right: 34px; }
+.cw .x { position: absolute; right: -2px; top: -2px; width: 30px; height: 30px; border: 1px solid #000; background: linear-gradient(#3a2a24, #160e0c); color: var(--bone); font-size: 14px; box-shadow: inset 0 0 0 1px rgba(160,132,82,.6); }
+.cbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+.doll { position: relative; min-height: 0; background: radial-gradient(ellipse at 50% 45%, rgba(90,70,40,.25), transparent 70%); }
+.doll .sil { position: absolute; left: 8%; top: 2%; width: 84%; height: 96%; fill: #2a2520; stroke: rgba(160,132,82,.25); stroke-width: .8; }
+.slot { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; padding: 0; border: 1px solid #000; background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); display: grid; place-items: center; }
+.slot span { font-size: 10px; color: var(--ash); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
+.slot svg, .cell svg { width: 30px; height: 30px; } .slot.sel, .cell.sel { box-shadow: inset 0 0 0 2px #f0c870, 0 0 8px rgba(240,200,112,.45); }
+.slot i, .cell i { position: absolute; right: 1px; bottom: 0; font: 700 10px/1 sans-serif; font-style: normal; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+.kv { min-height: 0; overflow-y: auto; font-size: 12px; } .kv > div { display: flex; justify-content: space-between; padding: 3px 2px; border-bottom: 1px solid rgba(160,132,82,.12); } .kv span { color: var(--dim); } .kv b { color: var(--bone); font-weight: 700; }
+.kv .s6 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin-top: 6px; } .kv .s6 span { display: flex; justify-content: space-between; background: rgba(0,0,0,.45); padding: 3px 5px; font-size: 11px; color: var(--dim); } .kv .s6 b { color: var(--brass2); }
+.grid { flex: none; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-auto-rows: 40px; gap: 3px; max-height: 169px; overflow-y: auto; }
+.cell { position: relative; padding: 0; border: 1px solid #000; background: rgba(0,0,0,.5); box-shadow: inset 0 0 0 1px rgba(160,132,82,.18); display: grid; place-items: center; }
+button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0 0 0 1px rgba(160,132,82,.45); }
+.info { flex: 1; min-height: 0; overflow-y: auto; margin-top: 6px; padding: 5px 6px; background: rgba(0,0,0,.35); font-size: 12px; }
+.info b { color: var(--bone); font-family: "Nanum Myeongjo", serif; font-size: 13px; } .info .hint { margin: 2px 0 4px; font-size: 11.5px; line-height: 1.45; color: var(--dim); }
+.info .acts { display: flex; gap: 6px; } .info .btn { min-width: 64px; height: 30px; font-size: 12.5px; }
+.cw footer { display: flex; justify-content: space-between; padding-top: 5px; font-size: 12px; color: var(--dim); } .cw footer b { color: var(--brass2); }
+@media (max-width: 560px) { .cw { grid-template-columns: minmax(0, 1fr); height: auto; max-height: calc(96vh - 18px); overflow-y: auto; } .cbody { min-height: 260px; } }
 .dlg .item em { font-style: normal; color: #9fcf7a; }
 .dlg .toggle { display: flex; justify-content: space-between; align-items: center; padding: 8px 2px; font-size: 13.5px; border-bottom: 1px solid rgba(160,132,82,.18); }
 /* ---------- online mode (?server=): status chip, chat button and input ---------- */
@@ -242,7 +265,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 'use strict';
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 37;
+const CELL = 80, AX = 40, AY = 60, V = 38;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3, wolf: 1.05 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -259,7 +282,7 @@ const dirOf = (dx, dz) => ((Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) % 8) 
 
 // ================= game state =================
 const SAVE_KEY = 'rpg-village-v1';
-const S = { lv: 45, exp: 0, gold: 1245730, gem: 320, pot: 25, bp: { c: 2, h: 2, w: 2, s: 0 }, bf: {}, kills: 0, qGoal: 20, qDone: 0, qi: 0, qa: 0, qn: 0, names: 1, st: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, en: { wpn: 7, helm: 5, armor: 5, shield: 5, cloak: 5, gloves: 5, boots: 5 }, scrW: 0, scrA: 0 };
+const S = { lv: 45, exp: 0, gold: 1245730, gem: 320, pot: 25, bp: { c: 2, h: 2, w: 2, s: 0 }, bf: {}, off: [], kills: 0, qGoal: 20, qDone: 0, qi: 0, qa: 0, qn: 0, names: 1, st: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, en: { wpn: 7, helm: 5, armor: 5, shield: 5, cloak: 5, gloves: 5, boots: 5 }, scrW: 0, scrA: 0 };
 try { const L = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); Object.assign(S, L, { st: Object.assign(S.st, L.st || {}), en: Object.assign(S.en, L.en || {}) }); } catch (e) {}
 // online mode (?server=wss://host/ws, http(s)/ws URLs and bare hosts accepted, /ws appended): null when playing offline
 const NET = (() => { let u = null; try { u = new URLSearchParams(location.search).get('server'); } catch (e) {} if (!u || !(u = u.trim())) return null;
@@ -267,6 +290,7 @@ const NET = (() => { let u = null; try { u = new URLSearchParams(location.search
   u = u.replace(/\/+$/, ''); if (!/\/ws$/.test(u)) u += '/ws'; return u; })();
 // online, the server owns these: the local save keeps its own offline values for them
 const NET_BASE = NET ? JSON.parse(JSON.stringify({ lv: S.lv, exp: S.exp, gold: S.gold, pot: S.pot, bp: S.bp, bf: S.bf, kills: S.kills, scrW: S.scrW, scrA: S.scrA, st: S.st, en: S.en })) : null;
+if (!Array.isArray(S.off)) S.off = [];
 const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(NET_BASE ? Object.assign({}, S, NET_BASE) : S)); } catch (e) {} };
 const need = lv => 3200 + (lv - 45) * 450;
 const P = { x: -1, z: -0.5, r: 0.3, dir: 0, anim: 'idle', t: 0, f: 0, hp: 0, mp: 0, target: null, engage: false, auto: false, wantSkill: null, cool: 0, done: {}, dead: false, goal: null, talk: null, buff: 0, hurtT: 0, swing: null };
@@ -284,12 +308,15 @@ const CLS = {
     sk: { s1: { name: '화염구', mp: 15, cd: 3 }, s2: { name: '화염 폭풍', mp: 50, cd: 8 }, s3: { name: '마력 집중', mp: 30, cd: 20, msg: '마력 집중! 10초간 명중 +5, 추가 대미지 +5.' } } } };
 const CID = CLS[(S.ch || '').split('_')[0]] ? S.ch.split('_')[0] : 'knight', CC = CLS[CID];
 let EQ = { wpn: { name: '기사단 장검', small: [1, 12, 0], large: [1, 12, 3], hit: 2, safe: 6 }, helm: { name: '강철 투구', ac: 2, safe: 4 }, armor: { name: '기사의 판금 갑옷', ac: 7, dr: 2, safe: 4 }, shield: { name: '기사단 방패', ac: 2, safe: 4 }, cloak: { name: '여행자의 망토', ac: 1, safe: 4 }, gloves: { name: '가죽 장갑', ac: 1, safe: 4 }, boots: { name: '강철 장화', ac: 2, safe: 4 } };
+// gear actually worn: slots listed in S.off are unequipped (they sit in the bag); no weapon = bare hands
+const FIST = { name: '맨손', small: [1, 2, 0], large: [1, 2, 0], hit: 0 };
+const worn = () => { const o = {}; for (const k in EQ) if (S.off.indexOf(k) < 0) o[k] = EQ[k]; return o; };
 const strBonus = str => Math.max(0, Math.floor((str - 8) / 3)); // hit and damage from the class's main stat (STR, DEX or INT)
 if (CC.eq) EQ = CC.eq;
-const stats = () => { const lv = S.lv, st = S.st, en = S.en, sb = strBonus(st[CC.main]); let ac = 10, dr = 0;
-  for (const k in EQ) if (EQ[k].ac != null) { ac -= EQ[k].ac + en[k]; dr += EQ[k].dr || 0; }
+const stats = () => { const lv = S.lv, st = S.st, en = S.en, sb = strBonus(st[CC.main]), eq = worn(), W = eq.wpn || FIST; let ac = 10, dr = 0;
+  for (const k in eq) if (eq[k].ac != null) { ac -= eq[k].ac + en[k]; dr += eq[k].dr || 0; }
   ac -= Math.floor(lv / (st.dex >= 15 ? 6 : st.dex >= 12 ? 7 : 8)); // DEX: AC that comes with levels
-  return { maxHp: CC.hp(lv, st), maxMp: CC.mp(lv), hit: lv + sb + EQ.wpn.hit, dmg: sb + en.wpn, ac, dr, sb }; };
+  return { maxHp: CC.hp(lv, st), maxMp: CC.mp(lv), hit: lv + sb + W.hit, dmg: sb + (eq.wpn ? en.wpn : 0), ac, dr, sb, ws: W.small, wl: W.large }; };
 const dice = (n, sd) => { let t = 0; for (let i = 0; i < n; i++) t += 1 + Math.floor(Math.random() * sd); return t; };
 const chance = v => Math.max(0.05, Math.min(0.95, v));
 const pcHitChance = m => chance(0.55 + (ST.hit + (P.buff > 0 ? 5 : 0) - m.lv) * 0.01 + m.ac * 0.02);   // a target with lower AC is harder to hit
@@ -349,7 +376,7 @@ function setup() {
 }
 
 // ================= combat =================
-function dmgRoll(m, sk) { const d = m.size === 'large' ? EQ.wpn.large : EQ.wpn.small, crit = Math.random() < 0.05;
+function dmgRoll(m, sk) { const d = m.size === 'large' ? ST.wl : ST.ws, crit = Math.random() < 0.05;
   let v = (crit ? d[0] * d[1] : dice(d[0], d[1])) + d[2] + ST.dmg + (P.buff > 0 ? 5 : 0) + (S.bf.w > 0 && CID === 'mage' ? BP.w.sp : 0);
   if (sk === 's1') v += dice(2, 12) + 10; else if (sk === 's2') v += dice(1, 10);
   return { v: crit ? Math.round(v * 1.5) : v, crit }; }
@@ -813,16 +840,56 @@ function openDlg(kind) {
   else if (kind === 'instructor') h = `<h3>훈련 교관</h3>${questDlg('instructor') || '<p>허수아비는 언제든 자네를 기다리고 있네. 강타와 회전 베기를 섞어 초당 대미지를 끌어올려 보게.</p>'}<div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'hunter') h = `<h3>사냥꾼 에드릭</h3>${questDlg('hunter') || '<p>초원은 바람이 좋지. 사냥에 필요한 물약은 여기서도 살 수 있네.</p>'}<div class="item">${ICON_POT}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICON_POT}<div><b>하급 체력 물약 ×10</b>야영지 특가</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'merchant' || kind === 'shop') h = `<h3>마을 상인</h3><p>어서 오세요! 여행에 필요한 물건이 있답니다. (보유 루엔 ${fmt(S.gold)})</p><div class="item">${ICON_POT}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICON_POT}<div><b>하급 체력 물약 ×10</b>한 번에 10개</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="item">${potIcon(BP.s.col)}<div><b>신속 물약</b>${BP.s.d} · 보유 ${S.bp.s}개</div><button class="btn" data-a="buyS">200 루엔</button></div><div class="item">${ICON_SCROLL}<div><b>무기 강화 주문서</b>무기 +1 · 안전 강화 이후엔 실패하면 무기가 사라져요 · 보유 ${S.scrW}장</div><button class="btn" data-a="buyW">30,000 루엔</button></div><div class="item">${ICON_SCROLL}<div><b>방어구 강화 주문서</b>방어구 +1 (AC -1) · 보유 ${S.scrA}장</div><button class="btn" data-a="buyA">15,000 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
-  else if (kind === 'menu' || kind === 'char') { const st = S.st, W = EQ.wpn, dd = d => `${d[0]}d${d[1]}${d[2] ? '+' + d[2] : ''}`;
-    const rows = Object.keys(EQ).map(k => { const e = EQ[k], n = S.en[k], w = k === 'wpn', has = w ? S.scrW : S.scrA; return `<div class="item eq"><div><b>+${n} ${e.name}</b>${w ? `소형 ${dd(e.small)} · 대형 ${dd(e.large)} · 명중 +${e.hit}` : `AC ${e.ac + n}${e.dr ? ` · 대미지 감소 ${e.dr}` : ''}`} <span class="safe">안전 +${e.safe}</span></div><button class="btn${has ? '' : ' off'}" data-a="en_${k}">강화</button></div>`; }).join('');
-    h = `<h3>캐릭터 정보</h3><div class="stat6">${['str', 'dex', 'con', 'int', 'wis', 'cha'].map(k => `<span>${k.toUpperCase()}<b>${st[k]}</b></span>`).join('')}</div>
-      <div class="stat6 two"><span>AC<b>${ST.ac}</b></span><span>대미지 감소<b>${ST.dr}</b></span><span>근거리 명중<b>+${ST.hit - S.lv}</b></span><span>추가 대미지<b>+${ST.dmg}</b></span></div>
-      <p class="sm">강화 주문서: 무기 ${S.scrW}장 · 방어구 ${S.scrA}장 (상인에게서 구입)</p><div class="eqs">${rows}</div><div class="row"><button class="btn" data-a="close">닫기</button></div>`; }
-  else if (kind === 'bag') h = `<h3>가방</h3><div class="item">${ICON_POT}<div><b>하급 체력 물약</b>${S.pot}개</div></div>${Object.keys(BP).filter(k => S.bp[k] > 0 || S.bf[k] > 0).map(k => `<div class="item">${potIcon(BP[k].col)}<div><b>${BP[k].name} ×${S.bp[k]}</b>${BP[k].d}${S.bf[k] > 0 ? ` · <span class="on">남은 시간 ${Math.ceil(S.bf[k] / 60)}분</span>` : ''}</div><button class="btn${S.bp[k] > 0 && (!BP[k].cls || BP[k].cls === CID) ? '' : ' off'}" data-a="dr_${k}">마시기</button></div>`).join('')}<p>루엔 ${fmt(S.gold)} · 다이아 ${fmt(S.gem)}<br>처치한 늑대 ${S.kills}마리</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'menu' || kind === 'char' || kind === 'bag') h = invHtml();
   else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">캐릭터 변경 <button class="btn" data-a="rechar">${CHR.name}</button></div><div class="toggle">진행 상황 초기화 <button class="btn" data-a="reset">초기화</button></div><div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
   else h = `<h3>${{ event: '이벤트', gems: '다이아 충전', menu: '메뉴' }[kind] || '알림'}</h3><p>아직 준비 중인 기능이에요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
-  d.innerHTML = h; dlgKind = kind; $('modal').classList.add('on');
+  d.innerHTML = h; d.classList.toggle('wide', /^(menu|char|bag)$/.test(kind)); dlgKind = kind; $('modal').classList.add('on');
 }
+// ---- status window + bag (one two-pane window, opened from the portrait, 가방 or the menu) ----
+const INV = { sel: '' };
+const GI = (() => { const I = (b, f) => `<svg viewBox="0 0 36 36"><g stroke="#1a120a" stroke-width="1.4" stroke-linejoin="round">${b}</g>${f || ''}</svg>`, M = '#9aa0a8', M2 = '#5e646c', L = '#8a5a2e', G = '#d4b77a';
+  return { helm: I(`<path d="M8 22c0-8 4-13 10-13s10 5 10 13v5H23v-6h-10v6H8z" fill="${M}"/><path d="M17 9h2v13h-2z" fill="${M2}"/>`),
+    armor: I(`<path d="M10 8l5-2h6l5 2 3 6-4 2v14H11V16l-4-2z" fill="${M}"/><path d="M15 6c1 3 5 3 6 0M18 10v18" fill="none" stroke="${M2}"/>`),
+    cloak: I(`<path d="M13 6h10l6 24-11-3-11 3z" fill="#7a2a24"/><path d="M13 6c1 4 9 4 10 0" fill="${G}"/>`),
+    gloves: I(`<path d="M11 30V16l2-8h2v8l1-9h2v9l1-8h2v9l1-6h2v9l-3 10z" fill="${L}"/>`),
+    boots: I(`<path d="M10 6h8v16l9 3v5H10z" fill="${L}"/><path d="M10 26h17" stroke="#3a2410"/>`),
+    wpn_knight: I(`<path d="M25 5l6 0 0 6-14 14-6-6z" fill="#d8dde2"/><path d="M9 19l8 8-2 2-3-3-4 4-2-2 4-4-3-3z" fill="${G}"/>`),
+    wpn_archer: I(`<path d="M10 4c14 4 14 24 0 28" fill="none" stroke="${L}" stroke-width="3"/><path d="M10 4v28" stroke="#e8e0c8" stroke-width="1"/><path d="M8 18h20l-3-2m3 2-3 2" stroke="#e8e0c8" fill="none"/>`),
+    wpn_mage: I(`<path d="M10 32l13-20" stroke="${L}" stroke-width="3"/><circle cx="25" cy="9" r="5" fill="#7ac4ff"/><circle cx="24" cy="8" r="1.6" fill="#fff" stroke="none"/>`),
+    shield: I(`<path d="M18 5l11 4v9c0 7-5 11-11 13C12 29 7 25 7 18V9z" fill="#3a4a7a"/><path d="M18 9v18M11 16h14" stroke="${G}" stroke-width="2"/>`),
+    amulet: I(`<path d="M10 6c0 9 4 13 8 15 4-2 8-6 8-15" fill="none" stroke="${G}" stroke-width="1.6"/><circle cx="18" cy="24" r="4" fill="#a83a4a"/>`),
+    belt: I(`<path d="M4 15h28v7H4z" fill="${L}"/><path d="M14 13h8v11h-8z" fill="none" stroke="${G}" stroke-width="2"/>`),
+    ring: I(`<circle cx="18" cy="20" r="8" fill="none" stroke="${G}" stroke-width="3"/><path d="M15 9h6l-3 5z" fill="#6ac0e0"/>`) }; })();
+const SLOT_POS = { helm: [50, 9], cloak: [17, 25], amulet: [83, 25], armor: [50, 40], wpn: [14, 54], shield: [86, 54], belt: [50, 64], gloves: [14, 80], ring: [86, 80], boots: [50, 90] };
+const SLOT_NAME = { helm: '투구', cloak: '망토', amulet: '목걸이', armor: '갑옷', wpn: '무기', shield: '방패', belt: '벨트', gloves: '장갑', ring: '반지', boots: '장화' };
+const gIcon = k => k === 'wpn' ? GI['wpn_' + CID] : GI[k];
+function setEq(k, on) { if (!EQ[k] || P.dead) return; const i = S.off.indexOf(k); if (on && i >= 0) S.off.splice(i, 1); else if (!on && i < 0) S.off.push(k); else return;
+  ST = stats(); P.hp = Math.min(P.hp, ST.maxHp); if (NET) netSend({ t: 'eq', s: k, on: on ? 1 : 0 }); log(`${EQ[k].name}을(를) ${on ? '착용했습니다' : '벗었습니다'}.`); INV.sel = on ? 'eq_' + k : 'g_' + k; save(); }
+function bagItems() { const L = [];
+  if (S.pot > 0) L.push({ id: 'pot', icon: ICON_POT, n: S.pot, name: '하급 체력 물약', d: '체력 45~60 회복 · 재사용 1.5초', act: [['usepot', '사용']] });
+  for (const k in BP) if (S.bp[k] > 0) L.push({ id: 'bp_' + k, icon: potIcon(BP[k].col), n: S.bp[k], name: BP[k].name, d: BP[k].d + (S.bf[k] > 0 ? ` · 남은 시간 ${Math.ceil(S.bf[k] / 60)}분` : ''), act: !BP[k].cls || BP[k].cls === CID ? [['dr_' + k, '마시기']] : [] });
+  if (S.scrW > 0) L.push({ id: 'scrW', icon: ICON_SCROLL, n: S.scrW, name: '무기 강화 주문서', d: '무기 칸을 눌러 강화해요', act: [['sel_eq_wpn', '무기 보기']] });
+  if (S.scrA > 0) L.push({ id: 'scrA', icon: ICON_SCROLL, n: S.scrA, name: '방어구 강화 주문서', d: '방어구 칸을 눌러 강화해요', act: [] });
+  for (const k of S.off) if (EQ[k]) L.push({ id: 'g_' + k, icon: gIcon(k), en: S.en[k], name: `+${S.en[k]} ${EQ[k].name}`, d: eqDesc(k), act: [['eqon_' + k, '착용']] });
+  return L; }
+function eqDesc(k) { const e = EQ[k], dd = d => `${d[0]}d${d[1]}${d[2] ? '+' + d[2] : ''}`; return k === 'wpn' ? `소형 ${dd(e.small)} · 대형 ${dd(e.large)} · 명중 +${e.hit} · 안전 +${e.safe}` : `AC ${e.ac + S.en[k]}${e.dr ? ` · 대미지 감소 ${e.dr}` : ''} · 안전 +${e.safe}`; }
+function invHtml() { const st = S.st, sel = INV.sel, items = bagItems(), CELLS = 40, asp = Math.round((aspd() - 1) * 100), msp = Math.round((mspd() - 1) * 100);
+  const slots = Object.keys(SLOT_POS).map(k => { const [x, y] = SLOT_POS[k], on = EQ[k] && S.off.indexOf(k) < 0;
+    return `<button class="slot${on ? ' on' : ''}${sel === 'eq_' + k ? ' sel' : ''}" style="left:${x}%;top:${y}%" data-a="sel_eq_${k}" aria-label="${SLOT_NAME[k]}">${on ? gIcon(k) + (S.en[k] ? `<i>+${S.en[k]}</i>` : '') : `<span>${SLOT_NAME[k]}</span>`}</button>`; }).join('');
+  const cells = Array.from({ length: CELLS }, (_, i) => { const it = items[i]; return it ? `<button class="cell${sel === it.id ? ' sel' : ''}" data-a="sel_${it.id}">${it.icon}${it.n > 1 ? `<i>${it.n > 999 ? '999+' : it.n}</i>` : it.en ? `<i>+${it.en}</i>` : ''}</button>` : '<span class="cell"></span>'; }).join('');
+  let info = '<p class="hint">칸을 누르면 자세한 내용이 나와요. 장비 칸을 누르면 벗거나 강화할 수 있어요.</p>';
+  if (sel.startsWith('eq_')) { const k = sel.slice(3), e = EQ[k];
+    if (!e) info = `<b>${SLOT_NAME[k]}</b><p class="hint">아직 이 칸에 맞는 장비가 없어요.</p>`;
+    else if (S.off.indexOf(k) >= 0) info = `<b>${SLOT_NAME[k]} — 비어 있음</b><p class="hint">${k === 'wpn' ? '지금은 맨손이에요 (1d2).' : ''} 가방에서 ${e.name}을(를) 눌러 착용하세요.</p><div class="acts"><button class="btn" data-a="eqon_${k}">착용</button></div>`;
+    else { const has = k === 'wpn' ? S.scrW : S.scrA; info = `<b>+${S.en[k]} ${e.name}</b><p class="hint">${eqDesc(k)}</p><div class="acts"><button class="btn" data-a="eqoff_${k}">벗기</button><button class="btn${has ? '' : ' off'}" data-a="en_${k}">강화 (${has}장)</button></div>`; } }
+  else { const it = items.find(o => o.id === sel); if (it) info = `<b>${it.name}${it.n > 1 ? ` ×${it.n}` : ''}</b><p class="hint">${it.d}</p><div class="acts">${it.act.map(([a, t]) => `<button class="btn" data-a="${a}">${t}</button>`).join('')}</div>`; }
+  const row = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`;
+  return `<div class="cw"><section class="cs"><header><b>${CC.name} Lv ${S.lv}</b><span>EXP ${(S.exp / need(S.lv) * 100).toFixed(2)}%</span></header>
+    <div class="cbody"><div class="doll"><svg class="sil" viewBox="0 0 100 160" preserveAspectRatio="xMidYMid meet"><path d="M50 8c8 0 12 6 12 13s-4 13-12 13-12-6-12-13 4-13 12-13zM34 38h32l12 6 6 40-7 2-6-30-2 30 4 58h-11l-6-46-6 46H37l4-58-2-30-6 30-7-2 6-40z"/></svg>${slots}</div>
+    <div class="kv">${row('HP', `${fmt(Math.ceil(P.hp))} / ${fmt(ST.maxHp)}`)}${row('MP', `${fmt(Math.floor(P.mp))} / ${fmt(ST.maxMp)}`)}${row('AC', ST.ac)}${row('대미지 감소', ST.dr)}${row('명중', '+' + (ST.hit - S.lv))}${row('추가 대미지', '+' + ST.dmg)}${row('공격 속도', '+' + asp + '%')}${row('이동 속도', '+' + msp + '%')}
+    <div class="s6">${['str', 'dex', 'con', 'int', 'wis', 'cha'].map(k => `<span>${k.toUpperCase()}<b>${st[k]}</b></span>`).join('')}</div></div></div></section>
+    <section class="bs"><header><b>가방</b><span>${items.length} / ${CELLS}</span></header><div class="grid">${cells}</div><div class="info">${info}</div><footer><span>루엔 <b>${fmt(S.gold)}</b></span><span>다이아 <b>${fmt(S.gem)}</b></span></footer></section>
+    <button class="x" data-a="close" aria-label="닫기">✕</button></div>`; }
 const closeDlg = () => $('modal').classList.remove('on');
 $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a;
   if (k === 'close') closeDlg();
@@ -834,6 +901,9 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'buyW' || k === 'buyA') { const cost = k === 'buyW' ? 30000 : 15000; if (S.gold >= cost) { S.gold -= cost; if (k === 'buyW') S.scrW++; else S.scrA++; log(`${k === 'buyW' ? '무기' : '방어구'} 강화 주문서를 구입했습니다.`); save(); openDlg('shop'); } else toast('루엔이 부족합니다'); }
   else if (k === 'buyS') { if (S.gold >= 200) { S.gold -= 200; S.bp.s++; log('신속 물약을 구입했습니다.'); save(); openDlg(dlgKind); } else toast('루엔이 부족합니다'); }
   else if (k.startsWith('dr_')) { if (drink(k.slice(3))) openDlg('bag'); }
+  else if (k.startsWith('sel_')) { INV.sel = k.slice(4); openDlg(dlgKind); }
+  else if (k.startsWith('eqon_') || k.startsWith('eqoff_')) { setEq(k.slice(k.indexOf('_') + 1), k[2] === 'o' && k[3] === 'n'); openDlg(dlgKind); }
+  else if (k === 'usepot') { useSkill('pot'); openDlg(dlgKind); }
   else if (k.startsWith('en_')) enchant(k.slice(3));
   else if (k === 'names') { S.names = S.names ? 0 : 1; save(); openDlg('settings'); }
   else if (k === 'rechar') { delete S.ch; save(); location.reload(); }
@@ -989,7 +1059,7 @@ function netWelcome(m) {
   const y = m.you; ON.id = m.id; ON.welcomed = true; ON.everIn = true; ON.tries = 0; ON.ntk = 0; ON.nameOk = S.nm; ON.off = null; ON.hz = m.tick || 20; ON.sdt = 1 / (m.snap || 10); ON.selfFl = 0; ON.pend = {};
   netClear(); P.x = y.x; P.z = y.z; P.goal = null; P.path = null; P.talk = null; P.engage = false; P.wantSkill = null; P.stuck = 0; ON.mv[0] = NaN;
   if (P.dead) { P.dead = false; P.anim = 'idle'; P.t = 0; } $('revive').style.display = 'none';
-  S.st = y.st; S.en = y.en; S.lv = y.lv; ST = stats(); if (y.stats) Object.assign(ST, y.stats); netMe(y); S.kills = y.kills || 0;
+  S.st = y.st; S.en = y.en; S.lv = y.lv; S.off = Array.isArray(y.off) ? y.off.slice() : []; ST = stats(); if (y.stats) Object.assign(ST, y.stats); netMe(y); S.kills = y.kills || 0;
   const chn = document.querySelector('.mini header > span:last-child'); if (chn) chn.textContent = '채널' + (m.ch || 1);
   const nb = $('netName'); if (nb) nb.style.display = 'none';
   log(`${S.nm}(으)로 서버에 접속했습니다. (채널 ${m.ch || 1})`); HV.netc = -1; chip('온라인'); netHealth(); renderQuest();

@@ -109,6 +109,7 @@ class Zone {
       case 'sk': return this.onSkill(p, m);
       case 'use': return this.onUse(p, m);
       case 'buy': return this.onBuy(p, m);
+      case 'eq': return this.onEquip(p, m);
       case 'rv': return this.onRevive(p);
       case 'chat': return this.onChat(p, m);
       default: return this.err(p, 'bad_type');
@@ -285,6 +286,14 @@ class Zone {
       this.event(p.x, p.z, null, ['bf', p.id, id]);
     }
     p.inv[id]--; p.invV++;
+  }
+
+  // equip / unequip one gear slot: m = {s: slot, on: 0|1}
+  onEquip(p, m) {
+    if (p.dead || typeof m.s !== 'string' || !Object.hasOwn(R.classes[p.cls].eq, m.s)) return this.err(p, 'bad_args');
+    const i = p.off.indexOf(m.s);
+    if (m.on && i >= 0) p.off.splice(i, 1); else if (!m.on && i < 0) p.off.push(m.s); else return;
+    p.recalc(); p.hp = Math.min(p.stats.maxHp, p.hp);
   }
 
   onBuy(p, m) {

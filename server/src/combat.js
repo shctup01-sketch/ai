@@ -8,7 +8,7 @@ const R = require('../shared/rules');
 function playerHit(p, target, sk, rnd, out) {
   const C = R.classes[p.cls], cry = p.cryT > 0 ? R.combat.s3 : null;
   if (!sk && rnd() > R.pcHitChance(p.stats.hit + (cry ? cry.hit : 0), target)) { out.v = 0; out.crit = false; return out; }
-  const d = target.size === 'large' ? C.eq.wpn.large : C.eq.wpn.small, crit = rnd() < R.combat.crit;
+  const d = target.size === 'large' ? p.stats.wl : p.stats.ws, crit = rnd() < R.combat.crit;
   let v = (crit ? d[0] * d[1] : R.dice(d[0], d[1], rnd)) + d[2] + p.stats.dmg + (cry ? cry.dmg : 0) + (p.spell || 0);
   const b = sk === 's1' ? R.combat.s1.bonus : sk === 's2' ? R.combat.s2.bonus : null;
   if (b) v += R.dice(b[0], b[1], rnd) + b[2];

@@ -29,7 +29,7 @@
   R.regen = { hp: 5, mp: 5, hurtBlock: 4 };      // per second; HP regen pauses for hurtBlock s after a hit
 
   // ---------- characters ----------
-  R.chars = { knight_m: 'knight', archer_m: 'archer', archer_f: 'archer', mage_m: 'mage', mage_f: 'mage' };
+  R.chars = { knight_m: 'knight', knight_f: 'knight', archer_m: 'archer', archer_f: 'archer', mage_m: 'mage', mage_f: 'mage' };
   R.start = { lv: 45, exp: 0, gold: 1000, inv: { pot: 25 }, en: { wpn: 7, helm: 5, armor: 5, shield: 5, cloak: 5, gloves: 5, boots: 5 } };
 
   // weapon dice: [count, sides, bonus] vs small / large targets; armour: ac (lower total is better), dr = damage reduction
@@ -129,14 +129,18 @@
   R.chance = v => Math.max(R.combat.chanceMin, Math.min(R.combat.chanceMax, v));
   R.dice = (n, sd, rnd) => { rnd = rnd || Math.random; let t = 0; for (let i = 0; i < n; i++) t += 1 + Math.floor(rnd() * sd); return t; };
 
-  // derived stats for a profile {cls, lv, st, en}
+  // bare hands when the weapon is unequipped (the design doc leaves this open; 1d2, no hit bonus)
+  R.fist = { name: '맨손', small: [1, 2, 0], large: [1, 2, 0], hit: 0 };
+  // equipment actually worn: the class's gear minus the slots in p.off (unequipped)
+  R.worn = (cls, off) => { const eq = R.classes[cls].eq, o = {}; for (const k in eq) if (!off || off.indexOf(k) < 0) o[k] = eq[k]; return o; };
+  // derived stats for a profile {cls, lv, st, en, off}; ws/wl = weapon dice vs small/large
   R.stats = p => {
-    const C = R.classes[p.cls], st = p.st, en = p.en, sb = R.statBonus(st[C.main]);
+    const C = R.classes[p.cls], st = p.st, en = p.en, sb = R.statBonus(st[C.main]), eq = R.worn(p.cls, p.off), W = eq.wpn || R.fist;
     let ac = 10, dr = 0;
-    for (const k in C.eq) if (C.eq[k].ac != null) { ac -= C.eq[k].ac + (en[k] || 0); dr += C.eq[k].dr || 0; }
+    for (const k in eq) if (eq[k].ac != null) { ac -= eq[k].ac + (en[k] || 0); dr += eq[k].dr || 0; }
     ac -= Math.floor(p.lv / (st.dex >= 15 ? 6 : st.dex >= 12 ? 7 : 8));
     let per = 0; for (const [minCon, v] of C.hp.perLv) if (st.con >= minCon) { per = v; break; }
-    return { maxHp: C.hp.base + p.lv * per, maxMp: C.mp.base + p.lv * C.mp.perLv, hit: p.lv + sb + C.eq.wpn.hit, dmg: sb + (en.wpn || 0), ac, dr };
+    return { maxHp: C.hp.base + p.lv * per, maxMp: C.mp.base + p.lv * C.mp.perLv, hit: p.lv + sb + W.hit, dmg: sb + (eq.wpn ? en.wpn || 0 : 0), ac, dr, ws: W.small, wl: W.large };
   };
   R.pcHitChance = (hit, mob) => R.chance(0.55 + (hit - mob.lv) * 0.01 + mob.ac * 0.02);
   R.mobHitChance = (mob, plv, pac) => R.chance(0.55 + (mob.lv + (mob.hitB || 0) - plv) * 0.01 + pac * 0.008);

@@ -9,7 +9,7 @@ const PROFILE_V = 1;
 function newProfile(name, ch) {
   const cls = R.chars[ch], C = R.classes[cls], s = R.start;
   return { v: PROFILE_V, name, ch, cls, lv: s.lv, exp: s.exp, gold: s.gold, inv: Object.assign({}, s.inv), st: Object.assign({}, C.st),
-    en: Object.assign({}, s.en), bf: {}, kills: 0, x: null, z: null, hp: null, mp: null };
+    en: Object.assign({}, s.en), off: [], bf: {}, kills: 0, x: null, z: null, hp: null, mp: null };
 }
 
 class Player {
@@ -17,7 +17,7 @@ class Player {
     this.id = id; this.sid = sid; this.kind = KIND.player;
     this.name = prof.name; this.ch = prof.ch; this.cls = prof.cls; this.type = prof.ch;
     this.lv = prof.lv; this.exp = prof.exp; this.gold = prof.gold; this.kills = prof.kills || 0;
-    this.inv = Object.assign({}, prof.inv); this.st = prof.st; this.en = prof.en; this.bf = Object.assign({}, prof.bf);
+    this.inv = Object.assign({}, prof.inv); this.st = prof.st; this.en = prof.en; this.off = Array.isArray(prof.off) ? prof.off.filter(k => Object.hasOwn(R.classes[prof.cls].eq, k)) : []; this.bf = Object.assign({}, prof.bf);
     this.x = prof.x; this.z = prof.z; this.d = 0; this.a = 0;
     this.r = R.move.radius; this.size = 'small';
     this.recalc();
@@ -45,14 +45,14 @@ class Player {
   get speed() { return R.move.speed * (1 + this.buffs.move); }
   get atkInterval() { return R.combat.atkInterval / (1 + this.buffs.atkSpd); }
   profile() {
-    return { v: PROFILE_V, name: this.name, ch: this.ch, cls: this.cls, lv: this.lv, exp: this.exp, gold: this.gold, inv: this.inv, st: this.st, en: this.en,
+    return { v: PROFILE_V, name: this.name, ch: this.ch, cls: this.cls, lv: this.lv, exp: this.exp, gold: this.gold, inv: this.inv, st: this.st, en: this.en, off: this.off,
       bf: this.bf, kills: this.kills, x: Math.round(this.x * 100) / 100, z: Math.round(this.z * 100) / 100, hp: Math.round(this.hp), mp: Math.round(this.mp) };
   }
   // full private state for welcome
   full() {
     const s = this.stats;
     return { name: this.name, ch: this.ch, cls: this.cls, x: this.x, z: this.z, lv: this.lv, exp: this.exp, need: R.need(this.lv), gold: this.gold,
-      hp: Math.round(this.hp), mp: Math.round(this.mp), mhp: s.maxHp, mmp: s.maxMp, inv: this.inv, bf: this.bfOut(), st: this.st, en: this.en,
+      hp: Math.round(this.hp), mp: Math.round(this.mp), mhp: s.maxHp, mmp: s.maxMp, inv: this.inv, bf: this.bfOut(), st: this.st, en: this.en, off: this.off,
       stats: { hit: s.hit, dmg: s.dmg, ac: s.ac, dr: s.dr }, spd: this.speed, aint: this.atkInterval, kills: this.kills };
   }
   bfOut() { const o = {}; for (const k in this.bf) o[k] = Math.ceil(this.bf[k]); return o; }
