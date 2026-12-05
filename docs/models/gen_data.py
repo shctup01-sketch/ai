@@ -602,6 +602,48 @@ BOSS_VAR = [
  ('boss_cryptpriest', '묘실의 사제', '망자의 지하 묘실 3층 보스(4시간)', 4, 'caster', 'an undead crypt priest in black and purple funeral vestments with a bone mask', 'black, deep purple, bone white', '타락한 수도사 기본 모델을 리텍스처해 1.3배로 써요.', 1.3),
 ]
 
+# ------------------------------------------------------------- dungeons reuse field monsters
+# 던전 전용 몬스터는 따로 만들지 않아요. 던전에는 비슷한 레벨·종류의 필드 몬스터를 그대로 배치해요.
+is_dg = lambda z: '층)' in z
+DG_MONS = [m for m in mons.values() if is_dg(m['zone'])]
+PROMOTE = {'witch': '안개 마녀', 'knight': '타락한 경비병', 'slime': '마그마 슬라임'}  # 기본 모델이 던전 몬스터였던 가족
+FALLBACK = {'ratman': ['kobold', 'goblin'], 'dragonkin': ['knight', 'drake'], 'naga': ['lizardman']}
+fam_of = {}
+for f in FAM:
+    fam_of[f[1]] = f[0]
+    for v in f[11]: fam_of[v[0]] = f[0]
+FAM2 = []
+for (fid, bname, ben, rig, pose, subj, h, pal, feat, negx, bnote, vars_) in FAM:
+    keep = [v for v in vars_ if not is_dg(mons[v[0]]['zone'])]
+    if not is_dg(mons[bname]['zone']):
+        FAM2.append((fid, bname, ben, rig, pose, subj, h, pal, feat, negx, bnote, keep)); continue
+    if fid not in PROMOTE: continue          # 필드에 하나도 없는 가족은 통째로 빼요
+    pv = next(v for v in keep if v[0] == PROMOTE[fid])
+    keep = [v for v in keep if v[0] != pv[0]]
+    FAM2.append((fid, pv[0], ben, rig, pose, subj + ', specifically ' + pv[1], h, pv[2], feat, negx, bnote, keep))
+FAM = FAM2
+field = {n for f in FAM for n in [f[1]] + [v[0] for v in f[11]]}
+fam_members = {f[0]: [f[1]] + [v[0] for v in f[11]] for f in FAM}
+OVERRIDE = {'산성 슬라임': '마그마 슬라임', '저주 인형': '허수아비 골렘', '신전 해파리': '안개 세이렌', '바다 마녀': '안개 세이렌'}
+def sub_for(m):
+    if m['name'] in OVERRIDE: return OVERRIDE[m['name']]
+    # 같은 가족(없으면 비슷한 가족) > 같은 역할 > 가까운 레벨 순으로 골라요.
+    own = fam_of[m['name']]
+    near = [own] if own in fam_members else FALLBACK[own]
+    def score(n):
+        c = mons[n]
+        return abs(c['lv'] - m['lv']) + (0 if fam_of[n] in near else 15) + (0 if c['type'] == m['type'] else 6)
+    return min(sorted(field), key=score)
+DUNGEONS = {}
+for m in DG_MONS:
+    DUNGEONS.setdefault(m['zone'], []).append(dict(was=m['name'], lv=m['lv'], use=sub_for(m)))
+dg_uses = {}
+for z, rows in DUNGEONS.items():
+    for r in rows: dg_uses.setdefault(r['use'], set()).add(z.split('(')[0])
+for n in field:
+    if n in dg_uses: mons[n] = dict(mons[n], zone=mons[n]['zone'] + ' · 던전: ' + ', '.join(sorted(dg_uses[n])))
+mons = {n: m for n, m in mons.items() if n in field}
+
 # ------------------------------------------------------------- build
 seen = set()
 NEG_HUM = NEG_BASE + ', weapon in hands, holding objects, A-pose, crossed arms'
@@ -660,7 +702,7 @@ for (bid, nm, where, P, fid, desc, pal, note, sc) in BOSS_VAR:
         rig='humanoid', scale=sc, prompt=var_prompt(fam_info[fid]['en'], desc, pal))
 
 # transformation examples (not new models)
-TF = [('일반', '어린 늑대', '고블린 투석꾼', '독버섯 인간'), ('고급', '바위 트롤', '협곡 하피', '떠도는 망령'),
+TF = [('일반', '어린 늑대', '산적 궁수', '독버섯 인간'), ('고급', '바위 트롤', '협곡 하피', '떠도는 망령'),
       ('희귀', '오크 전투대장', '약탈자 석궁수', '오크 주술사'), ('영웅', '설인 전사', '얼음 궁수 해골', '안개 마녀'),
       ('전설', '불꽃 거인', '성벽 석궁수', '용 무덤 사령술사'), ('신화', '흑룡 드라엔', '붉은 모래 여왕', '대마녀 모르가')]
 byname = {}
@@ -672,7 +714,7 @@ for g, a, b, c in TF:
         assert n in byname, n
         tf.append(dict(grade=g, kind=kind, name=n, id=byname[n]))
 
-json.dump(dict(entries=entries, tf=tf), open(os.path.join(D, 'data.json'), 'w'), ensure_ascii=False)
+json.dump(dict(entries=entries, tf=tf, dungeons=[dict(zone=z, rows=r) for z, r in DUNGEONS.items()]), open(os.path.join(D, 'data.json'), 'w'), ensure_ascii=False)
 from collections import Counter
 print(len(entries), Counter((e['cat'], e['kind']) for e in entries))
 print(Counter(e['P'] for e in entries))
