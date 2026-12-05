@@ -265,7 +265,7 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 'use strict';
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 42;
+const CELL = 80, AX = 40, AY = 60, V = 43;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -357,10 +357,26 @@ const MT = {
   young: { name: '어린 늑대', lv: 3, hp: 37, ac: 10, hitB: 1, dmg: [1, 4, 2], sc: 0.8, aggro: 0, exp: 16, gold: 7, pot: 0.08, re: 7, spr: 'wolf_young' },
   grey: { name: '회색 늑대', lv: 12, hp: 61, ac: 8, hitB: 5, dmg: [1, 6, 6], sc: 1, aggro: 3.0, exp: 79, gold: 21, pot: 0.15, re: 8, spr: 'wolf_grey' },
   hungry: { name: '굶주린 늑대', lv: 35, hp: 197, ac: 5, hitB: 14, dmg: [2, 8, 15], sc: 1, aggro: 3.2, exp: 530, gold: 87, elite: 1, pot: 0.3, re: 9, spr: 'wolf_hungry' },
+  // 바람결 초원 (Lv1~5), 초원 깊은 곳 (회색 숲 무리, Lv11~15), 굶주린 들판 (Lv31~35). 임시 모델 = 아직 모델이 없어 다른 몬스터 시트를 색·크기만 바꿔 쓰는 것 (spr만 바꾸면 교체)
+  rat: { name: '들쥐', lv: 1, hp: 24, ac: 10, hitB: 0, dmg: [1, 3, 1], sc: 0.7, aggro: 0, exp: 8, gold: 4, pot: 0.05, re: 6, spr: 'rat_field' },
+  hare: { name: '초원 토끼', lv: 2, hp: 34, ac: 10, hitB: 1, dmg: [1, 3, 2], sc: 0.6, aggro: 0, exp: 12, gold: 5, pot: 0.06, re: 7, spr: 'hare_meadow' },
+  snake: { name: '풀숲 뱀', lv: 4, hp: 32, ac: 9, hitB: 2, dmg: [1, 4, 4], sc: 0.7, aggro: 2.5, exp: 20, gold: 8, pot: 0.08, re: 7, spr: 'snake_grass' },
+  stray: { name: '떠돌이 들개', lv: 5, hp: 60, ac: 8, hitB: 3, dmg: [1, 6, 3], sc: 0.9, aggro: 3.0, exp: 40, gold: 15, elite: 1, pot: 0.15, re: 9, spr: 'wolf_young', dsc: 1.05, tint: [['multiply', '#b08858', 0.85]] },   // 임시 모델
+  boar: { name: '숲 멧돼지', lv: 11, hp: 87, ac: 5, hitB: 4, dmg: [1, 6, 5], sc: 1, aggro: 2.5, exp: 70, gold: 19, pot: 0.15, re: 8, spr: 'boar_forest' },
+  treant: { name: '나무 정령', lv: 13, hp: 110, ac: 4, hitB: 5, dmg: [2, 6, 5], sc: 1.4, aggro: 2.5, exp: 110, gold: 26, pot: 0.2, re: 10, spr: 'treant' },
+  spider: { name: '숲 거미', lv: 14, hp: 54, ac: 8, hitB: 6, dmg: [1, 6, 8], sc: 0.9, aggro: 3.2, exp: 95, gold: 24, pot: 0.15, re: 8, spr: 'spider_forest' },
+  wscout: { name: '늑대인간 정찰병', lv: 15, hp: 118, ac: 5, hitB: 7, dmg: [2, 6, 7], sc: 1.3, aggro: 3.5, exp: 180, gold: 45, elite: 1, pot: 0.3, re: 12, spr: 'wolf_hungry', dsc: 1.35, tint: [['multiply', '#6a5a6a', 0.9]] },   // 임시 모델
+  hdog: { name: '굶주린 들개', lv: 31, hp: 144, ac: 6, hitB: 12, dmg: [2, 6, 14], sc: 1, aggro: 3.4, exp: 420, gold: 75, pot: 0.25, re: 9, spr: 'wolf_young', dsc: 1.15, tint: [['multiply', '#8a6a4a', 0.9]] },   // 임시 모델
+  fboar: { name: '들판 멧돼지', lv: 32, hp: 278, ac: 3, hitB: 12, dmg: [2, 6, 12], sc: 1.1, aggro: 3.0, exp: 470, gold: 80, pot: 0.25, re: 9, spr: 'boar_forest', dsc: 1.15, tint: [['multiply', '#c08a6a', 0.7]] },   // 임시 모델
+  bear: { name: '굶주린 곰', lv: 33, hp: 285, ac: 2, hitB: 13, dmg: [2, 8, 14], sc: 1.4, aggro: 3.0, exp: 520, gold: 90, pot: 0.3, re: 11, spr: 'bison_ash', dsc: 0.85, tint: [['multiply', '#6a4a32', 0.9]] },   // 임시 모델
+  raider: { name: '들판 약탈자', lv: 34, hp: 193, ac: 5, hitB: 13, dmg: [2, 8, 13], sc: 1, aggro: 3.4, exp: 500, gold: 95, pot: 0.3, re: 9, spr: 'bandit_grunt', tint: [['multiply', '#a09a78', 0.6]] },   // 임시 모델
   boss: { name: '잿빛 송곳니', lv: 25, hp: 1200, ac: -6, hitB: 10, dmg: [3, 8, 8], sc: 1.4, aggro: 4.2, exp: 1500, gold: 2050, pot: 1, bp: 10, re: 60, boss: 1, spr: 'wolf_grey', dsc: 1.4, tint: [['multiply', '#9a9cb4', 0.55]] } };
 // 5% of normal spawns come out elite (정예): HP x1.4, hits x1.15, exp and 루엔 x1.5 — types that are elite by design already carry it
-function spawnMob(type, home) { const T = MT[type], el = !T.boss && !T.elite && Math.random() < RULE.eliteP, hp = el ? Math.round(T.hp * 1.4) : T.hp; return { kind: 'wolf', type, elite: el || !!T.elite, dm: el ? 1.15 : 1, rw: el ? 1.5 : 1, name: (el ? '정예 ' : '') + T.name, size: T.boss ? 'large' : 'small', ac: T.ac, hitB: T.hitB, dmg: T.dmg, lv: T.lv, sc: T.sc, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp, max: hp, r: 0.38 * T.sc, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
+function spawnMob(type, home) { const T = MT[type], el = !T.boss && !T.elite && Math.random() < RULE.eliteP, hp = el ? Math.round(T.hp * 1.4) : T.hp; return { kind: 'wolf', type, elite: el || !!T.elite, dm: el ? 1.15 : 1, rw: el ? 1.5 : 1, name: (el ? '정예 ' : '') + T.name, size: T.boss || T.sc >= 1.3 ? 'large' : 'small', ac: T.ac, hitB: T.hitB, dmg: T.dmg, lv: T.lv, sc: T.sc, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp, max: hp, r: 0.38 * T.sc, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
 function spawnWolf(home) { return spawnMob('hungry', home); }
+// which kind stands on the n-th spawn point of each field list (same table as the server's R.spawnMix)
+const SPAWN_MIX = { young: ['young', 'rat', 'young', 'hare', 'young', 'snake', 'rat', 'young', 'stray'], grey: ['grey', 'boar', 'spider', 'grey', 'treant', 'boar', 'grey', 'wscout'], wolves: ['hungry', 'hdog', 'fboar', 'hungry', 'raider', 'bear', 'hungry', 'raider'] };
+const mixOf = (k, i) => SPAWN_MIX[k][i % SPAWN_MIX[k].length];
 function spawnWolfOld(home) { return { kind: 'wolf', name: '늑대', size: 'small', ac: -2, hitB: 12, dmg: [3, 10, 10], lv: 35, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp: 140, max: 140, r: 0.38, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
 function spawnScare(p) { return { kind: 'scare', name: '허수아비', size: 'large', ac: 10, lv: 1, x: p[0], z: p[1], home: p, dir: 0, anim: 'scare', t: Math.random() * 1000, f: 0, hp: 400, max: 400, r: 0.34, dead: false, deadT: 0, flash: 0, flip: false }; }
 function free(p) { let [x, z] = p; for (let k = 0; k < 40 && blocked(x, z, 0.5); k++) { x += (Math.random() - 0.5) * 1.5; z += (Math.random() - 0.5) * 1.5; } return [x, z]; }
@@ -393,7 +409,7 @@ function drawNpc(n) { const W = CELL * HS, X = Math.round((sx(n.x) - AX * HS) * 
   g.save(); g.imageSmoothingEnabled = false; g.drawImage(im, col * HC, 0, HC, HC, X, Y, W, W); g.restore(); return [X, X + W, Y, Y + W]; }
 function setup() {
   if (MAP.spawn && NET) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; townNpcs(S2); return; }   // online: monsters come from the server
-  if (MAP.spawn) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; for (const h of S2.wolves) mobs.push(spawnMob('hungry', free(h))); for (const h of S2.young || []) mobs.push(spawnMob('young', free(h))); for (const h of S2.grey || []) mobs.push(spawnMob('grey', free(h))); if (S2.boss) mobs.push(spawnMob('boss', free(S2.boss))); for (const p of S2.scare) mobs.push(spawnScare(p));
+  if (MAP.spawn) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; for (const k of ['wolves', 'young', 'grey']) (S2[k] || []).forEach((h, i) => mobs.push(spawnMob(mixOf(k, i), free(h)))); if (S2.boss) mobs.push(spawnMob('boss', free(S2.boss))); for (const p of S2.scare) mobs.push(spawnScare(p));
     townNpcs(S2); return; }
   for (const h of [[6.2, 6.4], [9.4, 10.4], [13.2, 7.6], [16.6, 11.2], [18.4, 3.8], [11.6, 13.8], [3.8, 12.2], [14.5, 1.0]]) mobs.push(spawnWolf(free(h)));
   for (const p of [[-15.6, 7.0], [-11.4, 7.0], [-13.5, 10.2]]) mobs.push(spawnScare(p));
@@ -806,9 +822,9 @@ const ZONES = [
   { n: '마을 훈련장', sub: '안전 지역 · 허수아비 훈련', safe: 1, t: (x, z) => x > -30 && x < -6 && z > 50.5 && z < 66.5 },
   { n: '사냥꾼 야영지', sub: '안전 지역 · 사냥꾼 에드릭', safe: 1, t: (x, z) => x > 4 && x < 24 && z > 53 && z < 69 },
   { n: '잿빛 송곳니의 굴', sub: '위험 · 우두머리 Lv.25', t: (x, z) => Math.hypot(x - 29, z - 103.5) < 10.5 },
-  { n: '바람결 초원', sub: '어린 늑대 Lv.3', t: (x, z) => z >= 69 && z < 91 && Math.abs(x) < 60 },
-  { n: '초원 깊은 곳', sub: '회색 늑대 Lv.12', t: (x, z) => z >= 91 && z < 114.5 && Math.abs(x) < 60 },
-  { n: '굶주린 들판', sub: '굶주린 늑대 Lv.35', t: (x, z) => z >= 114.5 && Math.abs(x) < 60 },
+  { n: '바람결 초원', sub: '들짐승 Lv.1~5', t: (x, z) => z >= 69 && z < 91 && Math.abs(x) < 60 },
+  { n: '초원 깊은 곳', sub: '숲의 짐승 Lv.11~15', t: (x, z) => z >= 91 && z < 114.5 && Math.abs(x) < 60 },
+  { n: '굶주린 들판', sub: '굶주린 짐승 Lv.31~35', t: (x, z) => z >= 114.5 && Math.abs(x) < 60 },
   { n: '마을 외곽', sub: '굶주린 늑대 출몰', t: () => true } ];
 let ZN = ZONES[0], zbT = 0;
 function zoneTick() { const [x, z] = T2(P.x, P.z), zn = ZONES.find(o => o.t(x, z)); if (zn === ZN) return; ZN = zn; const e = $('zban'); e.querySelector('b').textContent = zn.n; const i = e.querySelector('i'); i.textContent = zn.sub; i.className = zn.safe ? 'safe' : 'war'; e.classList.add('on'); clearTimeout(zbT); zbT = setTimeout(() => e.classList.remove('on'), 2600);

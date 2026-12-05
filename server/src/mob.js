@@ -17,7 +17,7 @@ function makeMob(id, type, home, col, rnd) {
   return {
     id, kind: KIND.mob, type, name: (boost ? R.elite.prefix : '') + T.name,
     elite: !!(T.elite || boost), boost, boss: !!T.boss,
-    size: T.boss ? 'large' : 'small', lv: T.lv, ac: T.ac, hitB: T.hitB, dmg: [T.dmg[0], T.dmg[1], flat],
+    size: T.boss || T.sc >= 1.3 ? 'large' : 'small', lv: T.lv, ac: T.ac, hitB: T.hitB, dmg: [T.dmg[0], T.dmg[1], flat],
     x, z, d: Math.floor(rnd() * 8), a: A.idle, hp, max: hp, r: AI.radius * T.sc,
     home, state: 'idle', wait: 1 + rnd() * 3, wt: [0, 0], cool: 0, animT: 0, biteT: -1,
     tgt: null, dmgBy: new Map(), dead: false, deadT: 0,
