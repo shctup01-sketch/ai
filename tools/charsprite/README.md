@@ -35,6 +35,6 @@ my_archer: { model: 'mine/archer.glb', weapon: 'bow', hand: 'hand_r', clips: { i
 
 모든 캐릭터·몬스터 시트는 기사(rpg/kn)의 픽셀 강도에 맞춰요. `c2pack.py`가 자동으로 `stylematch.restyle()`을 불러요.
 - 그대로 두는 것: 모델 고유의 색과 밝기
-- 기사에 맞추는 것: 대비(밝고 어두운 차이)와 잔디테일(픽셀 하나하나의 또렷함)
+- 기사에 맞추는 것: 대비(밝고 어두운 차이)와 세부 디테일(픽셀 하나하나의 또렷함)
 - 기준값은 `knight_style.json`(기사 시트에서 자동 측정). 기사 시트를 바꾸면 이 파일을 지우면 다시 측정해요.
 - 이미 만든 시트에 직접 적용: `python3 stylematch.py ../../rpg/chars/<id>`
