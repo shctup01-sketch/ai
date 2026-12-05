@@ -1,0 +1,40 @@
+'use strict';
+// Process entry: wires store -> bus -> world (zones) -> gateway and starts listening.
+// Today everything runs in one process; see README "Scaling" for the split.
+const cfg = require('./config');
+const { LocalBus } = require('./bus');
+const { JsonFileStore, MemoryStore } = require('./store');
+const { World } = require('./world');
+const { Gateway } = require('./gateway');
+
+function makeStore() {
+  const kind = process.env.STORE || 'json';
+  if (kind === 'memory') return new MemoryStore();
+  if (kind === 'json') return new JsonFileStore(cfg.DATA_DIR);
+  throw new Error(`unknown STORE=${kind} (json | memory; add pg/redis adapters in src/store.js)`);
+}
+
+async function main() {
+  const store = makeStore(), bus = new LocalBus();
+  const world = new World({ cfg, bus, store });
+  world.assign(cfg.ZONE);                 // open channel 1 now so mobs are already roaming
+  world.start();
+  const gw = new Gateway({ cfg, bus, store, world });
+  gw.startHeartbeat();
+  await gw.listen();
+  console.log(`[draen] listening on ${cfg.HOST}:${cfg.PORT} (ws path /ws) tick ${cfg.TICK_HZ} Hz, snap ${cfg.SNAP_HZ} Hz, max ${cfg.MAX_PLAYERS} players, data ${cfg.DATA_DIR}`);
+
+  let stopping = false;
+  const stop = async sig => {
+    if (stopping) return; stopping = true;
+    console.log(`[draen] ${sig}: saving and shutting down`);
+    world.stop(); world.saveAll();
+    await gw.close().catch(() => {});
+    await store.close();
+    process.exit(0);
+  };
+  process.on('SIGTERM', () => stop('SIGTERM'));
+  process.on('SIGINT', () => stop('SIGINT'));
+}
+
+main().catch(e => { console.error(e); process.exit(1); });

@@ -1,0 +1,3 @@
+fx-*.webp: from "Free Pixel Effects Pack" by CodeManu (https://codemanu.itch.io/pixelart-effect-pack), made with Pixel FX Designer.
+The pack's README: "This is a public domain asset, you can use it for both personal and comercial purposes. No credit required".
+Frames were cropped, thinned and repacked for this game.

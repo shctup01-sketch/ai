@@ -1,0 +1,28 @@
+# Render Blueprint for the free test server. When creating the Blueprint, set the file path to
+# server/render.yaml (it is not at the repository root). See DEPLOY_KO.md for the manual route.
+services:
+  - type: web
+    name: draen-server
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - server/**
+        - rpg/town/town.json
+        - rpg/town/grid.bin
+    envVars:
+      - key: TRUST_PROXY
+        value: "1"
+      - key: MAX_PLAYERS
+        value: "40"
+      - key: TICK_HZ
+        value: "20"
+      - key: SNAP_HZ
+        value: "10"
+      - key: ZONE
+        value: town

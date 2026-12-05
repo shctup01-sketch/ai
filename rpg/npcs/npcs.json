@@ -1,0 +1,224 @@
+{
+ "_readme": "NPC 스프라이트(게임용 압축본). s.webp 한 줄 = 정면(방향 0) 칸 192x192: 앞 idle.n칸은 대기(반복), 그 뒤 talk.n칸은 대화(대화창 열 때 한 번). 원본 8방향 시트는 tools/autorig/npcsheets.py로 다시 만들 수 있어요.",
+ "guard": {
+  "name": "마을 경비병",
+  "s": "npcs/guard/s.webp",
+  "port": "npcs/guard/port.webp",
+  "idle": {
+   "n": 16,
+   "ms": 210
+  },
+  "talk": {
+   "n": 6,
+   "ms": 488
+  }
+ },
+ "merchant": {
+  "name": "마을 상인",
+  "s": "npcs/merchant/s.webp",
+  "port": "npcs/merchant/port.webp",
+  "idle": {
+   "n": 16,
+   "ms": 210
+  },
+  "talk": {
+   "n": 6,
+   "ms": 266
+  }
+ },
+ "instructor": {
+  "name": "훈련 교관 하겐",
+  "s": "npcs/instructor/s.webp",
+  "port": "npcs/instructor/port.webp",
+  "idle": {
+   "n": 16,
+   "ms": 210
+  },
+  "talk": {
+   "n": 6,
+   "ms": 488
+  }
+ },
+ "hunter": {
+  "name": "사냥꾼 에드릭",
+  "s": "npcs/hunter/s.webp",
+  "port": "npcs/hunter/port.webp",
+  "idle": {
+   "n": 16,
+   "ms": 210
+  },
+  "talk": {
+   "n": 6,
+   "ms": 488
+  }
+ },
+ "elder": {
+  "name": "장로 볼든",
+  "s": "npcs/elder/s.webp",
+  "port": "npcs/elder/port.webp",
+  "idle": {
+   "n": 16,
+   "ms": 210
+  },
+  "talk": {
+   "n": 6,
+   "ms": 612
+  }
+ },
+ "smith": {
+  "name": "대장장이",
+  "s": "npcs/smith/s.webp",
+  "port": "npcs/smith/port.webp",
+  "idle": {
+   "n": 16,
+   "ms": 210
+  },
+  "talk": {
+   "n": 6,
+   "ms": 488
+  }
+ },
+ "teleporter": {
+  "name": "순간이동 안내인",
+  "s": "npcs/teleporter/s.webp",
+  "port": "npcs/teleporter/port.webp",
+  "idle": {
+   "n": 16,
+   "ms": 210
+  },
+  "talk": {
+   "n": 6,
+   "ms": 488
+  }
+ },
+ "peddler": {
+  "name": "떠돌이 상인",
+  "s": "npcs/peddler/s.webp",
+  "port": "npcs/peddler/port.webp",
+  "idle": {
+   "n": 16,
+   "ms": 210
+  },
+  "talk": {
+   "n": 6,
+   "ms": 266
+  }
+ },
+ "keeper": {
+  "name": "창고지기",
+  "s": "npcs/keeper/s.webp",
+  "port": "npcs/keeper/port.webp",
+  "idle": {
+   "n": 16,
+   "ms": 210
+  },
+  "talk": {
+   "n": 6,
+   "ms": 266
+  }
+ },
+ "cartographer": {
+  "name": "지도 제작자",
+  "s": "npcs/cartographer/s.webp",
+  "port": "npcs/cartographer/port.webp",
+  "idle": {
+   "n": 16,
+   "ms": 210
+  },
+  "talk": {
+   "n": 6,
+   "ms": 488
+  }
+ },
+ "jeweler": {
+  "name": "세공사",
+  "s": "npcs/jeweler/s.webp",
+  "port": "npcs/jeweler/port.webp",
+  "idle": {
+   "n": 16,
+   "ms": 210
+  },
+  "talk": {
+   "n": 6,
+   "ms": 488
+  }
+ },
+ "leatherworker": {
+  "name": "가죽공",
+  "s": "npcs/leatherworker/s.webp",
+  "port": "npcs/leatherworker/port.webp",
+  "idle": {
+   "n": 16,
+   "ms": 210
+  },
+  "talk": {
+   "n": 6,
+   "ms": 266
+  }
+ },
+ "tailor": {
+  "name": "재봉사",
+  "s": "npcs/tailor/s.webp",
+  "port": "npcs/tailor/port.webp",
+  "idle": {
+   "n": 16,
+   "ms": 210
+  },
+  "talk": {
+   "n": 6,
+   "ms": 266
+  }
+ },
+ "spiritpriest": {
+  "name": "정령사제",
+  "s": "npcs/spiritpriest/s.webp",
+  "port": "npcs/spiritpriest/port.webp",
+  "idle": {
+   "n": 16,
+   "ms": 210
+  },
+  "talk": {
+   "n": 6,
+   "ms": 300
+  }
+ },
+ "seria": {
+  "name": "탑주 세리아",
+  "s": "npcs/seria/s.webp",
+  "port": "npcs/seria/port.webp",
+  "idle": {
+   "n": 16,
+   "ms": 210
+  },
+  "talk": {
+   "n": 6,
+   "ms": 334
+  }
+ },
+ "kael": {
+  "name": "카엘",
+  "s": "npcs/kael/s.webp",
+  "port": "npcs/kael/port.webp",
+  "idle": {
+   "n": 16,
+   "ms": 210
+  },
+  "talk": {
+   "n": 6,
+   "ms": 334
+  }
+ },
+ "irene": {
+  "name": "숲지기 족장 아이린",
+  "s": "npcs/irene/s.webp",
+  "port": "npcs/irene/port.webp",
+  "idle": {
+   "n": 16,
+   "ms": 210
+  },
+  "talk": {
+   "n": 6,
+   "ms": 300
+  }
+ }
+}

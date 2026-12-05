@@ -1,0 +1,9 @@
+# BuildKit uses this instead of a root .dockerignore when building with -f server/Dockerfile.
+# Whitelist: only what the image needs (the repo also holds other games and large images).
+*
+!server/package.json
+!server/package-lock.json
+!server/shared
+!server/src
+!rpg/town/town.json
+!rpg/town/grid.bin

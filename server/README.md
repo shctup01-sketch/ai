@@ -1,0 +1,133 @@
+# Draen server
+
+Authoritative multiplayer server for the village RPG in `../rpg/index.html`.
+Node.js 20+ (tested on 22), one dependency (`ws`). Sized as a free test server (~30-40 players)
+but split along the seams a large deployment (3,000+ CCU) needs.
+
+```
+npm install
+npm start                    # http://localhost:8080/health , ws://localhost:8080/ws
+npm test                     # node --test (rules, movement validation, AOI, codec, gateway e2e)
+npm run bots -- --spawn --n 30 --dur 60      # load test against a child server
+npm run grid                 # regenerate ../rpg/town/grid.bin after grid.png changes
+```
+Open the game against it: `rpg/index.html?server=ws://localhost:8080/ws` (once the client speaks the protocol).
+Deploying for free: see [DEPLOY_KO.md](DEPLOY_KO.md). Wire format: [PROTOCOL.md](PROTOCOL.md).
+
+## Layout
+```
+server/
+  shared/rules.js      every gameplay number + shared formulas (UMD: require() or <script> -> window.DRAEN_RULES)
+  shared/protocol.js   wire constants + reference snapshot applier (UMD -> window.DRAEN_PROTO)
+  src/index.js         process entry: store -> bus -> world -> gateway
+  src/config.js        env settings
+  src/gateway.js       HTTP (/ and /health) + WebSocket (/ws): login, limits, routing to zones
+  src/bus.js           message bus seam (LocalBus in-process)
+  src/world.js         zone directory, channel sharding, fixed-step loop
+  src/zone.js          one map instance: players, combat, events, AOI snapshots
+  src/mob.js           mob spawn (elite roll) + AI (wander/chase/bite/leash/respawn)
+  src/combat.js        hit/damage/gold rolls (pure)
+  src/player.js        player entity + persisted profile
+  src/aoi.js           uniform spatial grid
+  src/map.js           collision grid (grid.bin) + spawn table from town.json
+  src/codec.js         encode/decode (JSON v1; swap for binary here)
+  src/store.js         Store interface, JsonFileStore (atomic), MemoryStore
+  src/ratelimit.js     token bucket
+  tools/grid2bin.js    grid.png -> grid.bin (pure Node PNG decode; verified cell-for-cell against PIL)
+  bots/bots.js         headless load-test clients
+  test/*.test.js       node --test
+  Dockerfile, Dockerfile.dockerignore, render.yaml, DEPLOY_KO.md
+```
+Map data is read from `MAP_DIR` (default `../rpg/town`): `town.json` (`grid` meta, `spawn`, `yaw`, `ws`)
+and `grid.bin` (16-byte header `DGR1`, GW, GH, flags; then 1 bit per cell, LSB first, row-major,
+1 = blocked). Remember to commit `rpg/town/grid.bin`.
+
+## Configuration (env)
+| var | default | meaning |
+|---|---|---|
+| `PORT` | 8080 | HTTP + WebSocket port (PaaS sets it) |
+| `HOST` | 0.0.0.0 | bind address |
+| `MAX_PLAYERS` | 40 | connections per process |
+| `TICK_HZ` / `SNAP_HZ` | 20 / 10 | simulation / snapshot rate |
+| `ZONE` | town | map players log into |
+| `CHANNEL_CAP` / `MAX_CHANNELS` | 150 / 4 | players per channel, channels per map |
+| `STORE` | json | `json` (files under `DATA_DIR/players`) or `memory` |
+| `DATA_DIR` | ./data | JSON store location |
+| `MAP_DIR` | ../rpg/town | town.json + grid.bin |
+| `SAVE_EVERY_S` | 60 | periodic save per player (staggered); also saved on logout and SIGTERM |
+| `MAX_MSG_BYTES` | 2048 | max frame size |
+| `MSG_RATE` / `MSG_BURST` | 30 / 60 | per-connection message token bucket |
+| `MAX_CONN_PER_IP` | 8 | loopback exempt |
+| `TRUST_PROXY` | 0 | 1 = take client IP from X-Forwarded-For (set on Render/Fly) |
+| `IDLE_TIMEOUT_S` / `HELLO_TIMEOUT_S` | 90 / 10 | |
+| `ORIGINS` | (any) | comma list of allowed `Origin`s, e.g. `https://shctup01-sketch.github.io` |
+
+## What the server owns
+Ported from the client (`MT`, `spawnMob`, `updateMobs`, `dmgRoll`, `hurtMob`, `pcHitChance`,
+`mobHitChance`, `mobAttack`, `hurtPlayer`, `killMob`, `gainExp`, `need`, `stats`, `CLS`, `EQ`, `dice`)
+with the design-doc table on top (all in `shared/rules.js`):
+
+- **Mobs**: spawned from `town.json spawn` (wolves=`hungry`, `young`, `grey`, `boss`, scarecrows), `free()` jitter,
+  idle/wander (0.9 m/s), aggro by type radius (young never aggro), chase 3.0/3.3 m/s, bite when within
+  0.9 m + radii (cool 1.7-2.2 s, lands at 0.34 s if within 1.5 m + radii), hit stagger 0.44 s,
+  leash 13/16 m or target dead/gone/in a safe region -> walk home with full heal, respawn after `re` s.
+  Mobs with no player within 40 m sleep. Multiplayer: one target per mob (first in aggro range, else first attacker).
+- **Elites**: `hungry` is a fixed elite type (stats already include it). 5% of `young`/`grey` spawns roll
+  정예: HP x1.4, flat damage x1.15 (rounded), exp & gold x1.5, name prefix `정예 `, flag bit 1.
+- **Combat**: hit chance, dice, 5% crit (max dice x1.5), skills s1/s2/s3, AC damage absorb, DR.
+  Attack interval = 1.3 s / (1 + sum of attack-speed bonuses), no cap; all buffs stack (move: largest wins).
+- **Rewards**: owner = top damage dealer still online; gold base x(0.7..1.3) (boss: 1500..2600),
+  exp x level-difference rule, potion drop chance, boss: 5 potions + armour scroll + 50% weapon scroll
+  + 10 random buff potions. Everything goes straight into the owner's inventory.
+- **Items**: 하급 체력 물약 45-60 HP, 1.5 s shared cooldown; 용기/사냥꾼/지혜 (drop-only, class-bound, 10 min);
+  신속 물약 (shop, 5 min). Shop at the merchant: potion 30, 신속 200 루엔.
+- **Movement**: client-reported, validated by a distance budget (speed x 1.15, 0.3 m slack, <= 1 s banked) and the
+  same collision grid (body check with 0.9 x radius + centre-line wall check); violations get `fix`.
+
+Not (yet) server-side: entity-entity bumping, NPC dialogue, quests (count `kill` events client-side),
+enchanting (profiles store `en`; add an `en` message when needed), PvP, party exp share.
+
+## Architecture and scaling path
+
+```
+browser --wss--> [gateway] --bus--> [zone town-1] [zone town-2] ...      store (JSON now)
+                    |  login, limits, routing        sim 20 Hz, AOI, snapshots
+                    +-- sess.<sid> <------------------ encoded strings
+```
+- **Gateway** holds sockets only. It looks a zone up in the directory (`world.assign`) and from then on
+  speaks to it purely through bus topics: `zone.<id>` (join/leave/msg objects), `sess.<sid>` (already-encoded
+  frames back), `chat.global`.
+- **Zone** = one channel of one map. It never sees a socket; its only outputs are bus publishes and `store.save`.
+- **Channels**: `world.assign` fills `<map>-1` up to `CHANNEL_CAP`, then opens `<map>-2` ... up to `MAX_CHANNELS`;
+  empty extra channels close after 5 min.
+- **Store** interface (`load/save/close`) with an atomic JSON-file default.
+
+To go big (3,000+ CCU), nothing in the zone/gateway logic changes:
+1. **Bus**: implement `publish/subscribe` over NATS (preferred: subject per zone/session, low latency) or
+   Redis pub/sub; serialise `zone.*` payloads with the codec; select it in `index.js` by a new `BUS` env var.
+2. **Zone processes**: a `zone-main.js` that creates `World` without a gateway and subscribes its zones;
+   one process per core, each hosting a few channels (150-200 players each at the measured cost below).
+3. **Directory**: zones heartbeat `{zoneId, map, players, host}` into a Redis hash; `assign()` reads it
+   (fill-lowest-channel policy stays the same). Add a login lease (`SET player:<key> <gw> NX EX 30`) so a
+   name cannot be online twice across gateways.
+4. **Gateways**: N stateless processes behind a load balancer with WebSocket support and sticky sessions
+   (cookie or IP hash) - a socket lives on one gateway; zones are reached via the bus.
+5. **Store**: `PgStore` (jsonb row per character, upsert) with optional Redis cache/write-behind; select by `STORE`.
+6. **Wire**: switch `codec.js` to a binary encoding (the snapshot rows are already flat numeric arrays);
+   expect ~3-4x fewer bytes. Event fan-out can be bucketed per AOI cell if a channel gets much denser.
+
+## Load test results
+Run on the development container (bots and server on the same machine, so the server gets roughly half
+the CPU; loopback network). `node bots/bots.js --spawn --n N --dur D`.
+
+| bots | duration | tick avg | tick max | out per client | msgs/s per client | server out total | fixes | disconnects | RSS |
+|---|---|---|---|---|---|---|---|---|---|
+| 30 | 90 s | 0.47 ms | 7.5 ms | 3.2 KB/s | 10.5 | 97 KB/s | 2 | 0 | 66 MB |
+| 150 | 60 s | 2.44 ms | 18.2 ms | 12.8 KB/s | 12.3 | 1.9 MB/s | 0 | 0 | 80 MB |
+| 150 | 120 s | 2.54 ms | 22.1 ms | 10.5 KB/s | 11.8 | 1.57 MB/s | 2 | 0 | 70 MB |
+
+All bots spawn in the village, so the first ~30 s every bot sees every other bot (the worst AOI case);
+the 150-bot rows are dominated by that crowd. The tick budget at 20 Hz is 50 ms: 150 players in one
+crowded channel use ~5% of it. Bandwidth, not CPU, is the first limit on a free host (150 x 12.8 KB/s
+= 1.9 MB/s), which is why channels are capped and a binary codec is on the path above.
+Errors seen were only gameplay refusals (`cd`, `no_target`: bot timing races), no protocol errors.

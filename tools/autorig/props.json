@@ -1,0 +1,118 @@
+{
+ "_readme": "monster props (not player equipment, no layer sheets). Normalised by add_weapon.py --prop into the same canonical frames as tools/autorig/weapons.js (club/sword: grip at the origin, head/blade along +Z). model is served as /repo/...; hand = the hand that holds it; for = monster kinds meant to use it. A monster rig mounts it on hand_<r|l> like the sword mount.",
+ "club_rough": {
+  "name": "거친 몽둥이",
+  "kind": "club",
+  "hand": "right",
+  "model": "/repo/tools/autorig/props/club_rough.glb",
+  "for": [
+   "goblin",
+   "bandit",
+   "ogre"
+  ],
+  "note": "한손 둔기 (몬스터 소품: 고블린·산적·오우거). 손잡이 = 가는 끝, 머리 = 굵은 끝(+Z)."
+ },
+ "shield_steel": {
+  "name": "강철 방패",
+  "kind": "shield",
+  "hand": "left",
+  "model": "/repo/tools/autorig/props/shield_steel.glb",
+  "note": "강철 히터 방패 (Iron Bulwark), 0.75 m. 방패 기준 프레임: 중심 = 원점, 앞면 +Z, 위 +Y. 왼팔(lowerarm_l)에 방패 마운트처럼 장착."
+ },
+ "axe_rusted": {
+  "name": "녹슨 도끼",
+  "kind": "axe",
+  "hand": "right",
+  "model": "/repo/tools/autorig/props/axe_rusted.glb",
+  "two_hand": true,
+  "for": [
+   "orc",
+   "ogre",
+   "bandit"
+  ],
+  "note": "녹슨 전투 도끼 (초승달 날 + 뒤쪽 가시). 한손 기본, 큰 몬스터(오크·오우거)는 양손. 손잡이 = 자루 아래 1/3, 머리 = +Z, 날 = X 방향."
+ },
+ "crossbow_ornate": {
+  "name": "석궁",
+  "kind": "crossbow",
+  "hand": "right",
+  "model": "/repo/tools/autorig/props/crossbow_ornate.glb",
+  "two_hand": true,
+  "hand2": [
+   0.001,
+   -0.075,
+   0.361
+  ],
+  "for": [
+   "약탈자 석궁수",
+   "성벽 석궁수"
+  ],
+  "note": "장식 석궁. 오른손 = 방아쇠 손잡이(원점), 왼손 = 앞 개머리 아래(hand2), 조준 +Z, 활대 X 방향."
+ },
+ "spear_crimson": {
+  "name": "창",
+  "kind": "spear",
+  "hand": "right",
+  "model": "/repo/tools/autorig/props/spear_crimson.glb",
+  "two_hand": true,
+  "hand2": [
+   0.0,
+   0.0,
+   -0.5
+  ],
+  "for": [
+   "오크 창기병",
+   "리자드맨",
+   "경비병"
+  ],
+  "note": "Crimson Vanguard Spear, 2.0 m. 오른손 = 날 끝에서 55%(원점), 왼손 = 뒤쪽(hand2) 양손 찌르기. 기병·작은 몬스터는 한손도 가능. 날(잎 모양 + 붉은 천) = +Z."
+ },
+ "dagger_crimson": {
+  "name": "단검",
+  "kind": "sword",
+  "hand": "right",
+  "model": "/repo/tools/autorig/props/dagger_crimson.glb",
+  "reverse_grip": true,
+  "for": [
+   "도적",
+   "산적",
+   "암살자",
+   "고블린"
+  ],
+  "note": "Crimson Fang. 굽은 날, 붉은 보석 가드, 보석 폼멜. 오른손 손잡이(원점), 날 +Z(앞). reverse_grip: 암살자용 역수 쥐기(X축 180도)."
+ },
+ "hammer_forge": {
+  "name": "대장장이 망치",
+  "kind": "club",
+  "hand": "right",
+  "model": "/repo/tools/autorig/props/hammer_forge.glb",
+  "for": [
+   "마을 대장장이 NPC",
+   "드워프 대장장이",
+   "코볼트 대장장이"
+  ],
+  "note": "Forgehammer. 네모난 쇠머리(+Z, 모루 문양), 가죽 감은 자루, 끝 고리. 오른손은 자루 끝 고리 바로 위(원점). 대장장이 NPC 대기 동작 = 망치질."
+ },
+ "staff_walk": {
+  "name": "나무 지팡이",
+  "kind": "pole",
+  "hand": "right",
+  "model": "/repo/tools/autorig/props/staff_walk.glb",
+  "for": [
+   "장로 NPC",
+   "노인·순례자 NPC"
+  ],
+  "note": "평범한 나무 지팡이(1.55 m, 만든 것: 업로드 아님). 손잡이 = 원점, 위(옹이 머리) = +Z, 바닥 = -0.95. 짚는 지팡이로 똑바로 세워 든다(--hold)."
+ },
+ "glow_cyan": {
+  "name": "푸른 빛",
+  "kind": "glow",
+  "builtin": "glow",
+  "hand": "right",
+  "for": [
+   "순간이동 안내인 NPC",
+   "마법 NPC"
+  ],
+  "note": "모델 없음: weapons.js builtin.glow (밝은 하늘색 구 + 은은한 빛무리). 두 손 사이에 띄운다."
+ }
+}

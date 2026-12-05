@@ -1,0 +1,143 @@
+# python3 pack.py <expout dir>: raw 2x renders + normal passes + meta.json + grid.png -> <repo>/rpg/town/: ground tiles, sprite atlases, town.json, grid.png, minimap
+import json, os, sys, math, numpy as np
+from PIL import Image, ImageEnhance, ImageFilter
+SRC = os.path.join(sys.argv[1] if len(sys.argv) > 1 else 'expout', ''); OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'rpg', 'town', ''); os.makedirs(OUT, exist_ok=True)
+M = json.load(open(SRC + 'meta.json')); TQ = M['TQ']; SW = M['SW']; TILE = M['TILE']
+SAT, CON, OL = 0.85, 1.08, 0.62
+B4 = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16 - 0.47
+
+def grade(rgb): return ImageEnhance.Contrast(ImageEnhance.Color(rgb).enhance(SAT)).enhance(CON)
+
+def post(name, pal=None):
+    """grade, outline from the normal pass, box-downsample 2x (premultiplied), dither, quantize; alpha made binary"""
+    im = Image.open(SRC + name + '.png').convert('RGBA'); w, h = im.width // 2, im.height // 2
+    a0 = np.asarray(im).astype(np.float32); al = a0[..., 3:4] / 255
+    rgb = grade(Image.fromarray(a0[..., :3].astype(np.uint8)))
+    pm = np.concatenate([np.asarray(rgb).astype(np.float32) * al, al * 255], 2)
+    try:
+        n = np.asarray(Image.open(SRC + name + '_n.png').convert('RGBA')).astype(np.float32) / 255
+        nn = n[..., :3] * n[..., 3:4]
+        dx = np.abs(np.diff(nn, axis=1, append=nn[:, -1:])).sum(2); dy = np.abs(np.diff(nn, axis=0, append=nn[-1:])).sum(2)
+        e = ((dx + dy) > 0.45).astype(np.uint8) * 255; E = np.asarray(Image.fromarray(e).resize((w, h), Image.BOX)) > 40
+    except FileNotFoundError: E = None
+    # premultiplied box downsample
+    small = np.stack([np.asarray(Image.fromarray(pm[..., c]).resize((w, h), Image.BOX)) for c in range(4)], 2)
+    A = small[..., 3:4]; col = np.where(A > 1, small[..., :3] / np.maximum(A, 1e-3) * 255, 0)
+    if E is not None: col = np.where(E[..., None], col * np.array([OL, OL * 0.92, OL * 0.82]), col)
+    col = col + np.tile(B4, (h // 4 + 1, w // 4 + 1))[:h, :w, None] * 4
+    rgbi = Image.fromarray(np.clip(col, 0, 255).astype(np.uint8)).filter(ImageFilter.UnsharpMask(radius=1, percent=40, threshold=1))
+    q = rgbi.quantize(palette=pal, dither=Image.Dither.NONE).convert('RGB') if pal is not None else rgbi
+    alpha = (A[..., 0] > 127).astype(np.uint8) * 255
+    out = Image.fromarray(np.dstack([np.asarray(q), alpha]), 'RGBA')
+    return out
+
+# ---- palette from a sample of tiles and sprites ----
+names = sorted(f[:-4] for f in os.listdir(SRC) if f.endswith('.png') and not f.endswith('_n.png') and f != 'grid.png')
+tiles = [n for n in names if n.startswith('t_')]; sprites = [n for n in names if not n.startswith('t_')]
+print('tiles', len(tiles), 'sprites', len(sprites))
+samp = []
+for n in tiles[::3] + sprites[::25]:
+    im = post(n); a = np.asarray(im); m = a[..., 3] > 0
+    if m.sum(): samp.append(a[m][::7, :3])
+S = np.concatenate(samp); side = int(math.sqrt(len(S))) + 1; S = np.vstack([S, np.zeros((side * side - len(S), 3), np.uint8) + S[0]])
+PAL = Image.fromarray(S.reshape(side, side, 3)).quantize(colors=128, method=Image.Quantize.MEDIANCUT)
+print('palette ok')
+
+# ---- tiles ----
+tl = []
+for n in tiles:
+    im = post(n, PAL)
+    if not im.getbbox(): continue
+    _, tx, ty = n.split('_'); tl.append([int(tx), int(ty)])
+    im.save(OUT + f't_{tx}_{ty}.webp', quality=92, method=6)
+print('tiles saved', len(tl))
+
+# ---- sprites: crop, pack ----
+spr = {}  # name -> dict
+jobs = {}
+for u in M['units']: jobs[u['id']] = (u['x'], u['y'], u['w'], u['h'])
+for b in M['blds']:
+    for L in ['walls', 'roof', 'int', 'doorC', 'doorO']: jobs[f"{b['id']}_{L}"] = (b['x'], b['y'], b['w'], b['h'])
+for n in sprites:
+    if n not in jobs: continue
+    im = post(n, PAL); bb = im.getbbox()
+    if not bb: continue
+    x, y, w, h = jobs[n]; sc = im.width / w  # atlas px per world px
+    c = im.crop(bb); spr[n] = dict(img=c, x=x + bb[0] / sc, y=y + bb[1] / sc, sc=sc, ox=bb[0])
+for n in [k for k in spr if spr[k]['img'].width > 2000]:
+    s = spr.pop(n); im = s['img']; parts = (im.width + 1999) // 2000
+    for i in range(parts):
+        a, b = i * im.width // parts, (i + 1) * im.width // parts
+        spr[f'{n}#{i}'] = dict(img=im.crop((a, 0, b, im.height)), x=s['x'] + a / s['sc'], y=s['y'], sc=s['sc'], ox=s['ox'] + a)
+print('sprites', len(spr))
+order = sorted(spr, key=lambda k: (int((spr[k]['y'] + spr[k]['img'].height / spr[k]['sc']) // 900), int(spr[k]['x'] // 1400), -spr[k]['img'].height)); PW = 2048; pages = []; cur = None
+def newpage():
+    global cur; cur = dict(img=Image.new('RGBA', (PW, PW)), x=0, y=0, sh=0); pages.append(cur)
+newpage()
+for k in order:
+    s = spr[k]; iw, ih = s['img'].size
+    if iw > PW: raise SystemExit('too wide ' + k)
+    if cur['x'] + iw > PW: cur['x'] = 0; cur['y'] += cur['sh'] + 2; cur['sh'] = 0
+    if cur['y'] + ih > PW: newpage()
+    s['p'] = len(pages) - 1; s['ax'], s['ay'] = cur['x'], cur['y']; cur['img'].paste(s['img'], (cur['x'], cur['y'])); cur['x'] += iw + 2; cur['sh'] = max(cur['sh'], ih)
+for i, p in enumerate(pages):
+    bb = p['img'].getbbox(); im = p['img'].crop((0, 0, PW, bb[3] if bb else 4)) if i == len(pages) - 1 else p['img']
+    im.save(OUT + f'a{i}.webp', lossless=True, method=6)
+idx = {k: i for i, k in enumerate(order)}
+SPR = [[spr[k]['p'], spr[k]['ax'], spr[k]['ay'], spr[k]['img'].width, spr[k]['img'].height, round(spr[k]['x'], 2), round(spr[k]['y'], 2), round(spr[k]['sc'], 5)] for k in order]
+
+def runs(name, jx, strips):
+    """strip keys (one per SW world px from the job's x) -> merged runs in the cropped sprite's px: [sx0, sx1, key]"""
+    s = spr[name]; sc = s['sc']; out = []
+    for k, key in enumerate(strips):
+        a = round((jx + k * SW - s['x']) * sc); b = round((jx + (k + 1) * SW - s['x']) * sc); a = max(0, a); b = min(s['img'].width, b)
+        if b <= a: continue
+        if out and abs(out[-1][2] - key) < 0.02 and out[-1][1] == a: out[-1][1] = b
+        else: out.append([a, b, key])
+    return out
+
+units = []
+for u in M['units']:
+    for n in [u['id']] if u['id'] in spr else [k for k in spr if k.startswith(u['id'] + '#')]:
+        units.append(dict(s=idx[n], k=u['kind'][0], r=runs(n, u['x'], u['strips'])))
+blds = []
+for b in M['blds']:
+    e = dict(tag=b['tag'], inside=b['inside'], door=b['door'], back=b['back'])
+    for L in ['walls', 'roof']:
+        n = f"{b['id']}_{L}"
+        if n in spr: e[L] = dict(s=idx[n], r=runs(n, b['x'], b['strips']))
+    for L in ['int', 'doorC', 'doorO']:
+        n = f"{b['id']}_{L}"
+        if n in spr: e[L] = idx[n]
+    blds.append(e)
+
+# ---- spawn points (town metres -> engine) ----
+cY, sY, WS = math.cos(M['YAW']), math.sin(M['YAW']), M['WS']
+E = lambda x, z: [round((x * cY - z * sY) * WS, 2), round((x * sY + z * cY) * WS, 2)]
+NPC = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'npcs.json')))  # NPC spots (town metres), shared with npcs.js
+spawn = dict(hero=E(-3, 7), guard=E(*NPC['guard']), merchant=E(*NPC['merchant']),
+             instructor=E(*NPC['instructor']), hunter=E(*NPC['hunter']), npc={k: E(*v) for k, v in NPC.items() if k not in ('guard', 'merchant', 'instructor', 'hunter')},
+             scare=[E(x, z) for z in (56.3, 60.7) for x in (-21, -17.5, -14, -10.5)],
+             young=[E(-20, 76), E(-8, 78.5), E(8, 75.5), E(20, 79), E(-14, 85), E(3, 86.5), E(15, 88), E(-25, 89), E(26, 85.5)],
+             grey=[E(-15, 94), E(6, 96), E(18, 94.5), E(-12, 104), E(10, 106), E(22, 100), E(-17, 111), E(4, 113)],
+             boss=E(25.5, 99.5),
+             wolves=[E(54, -22), E(55, -6), E(54, 12), E(56, 27), E(-22, 117), E(-6, 119.5), E(12, 118), E(26, 117)])
+# ---- grid -> 1 bit, minimap ----
+g = Image.open(SRC + 'grid.png').getchannel('A').point(lambda v: 255 if v > 100 else 0).convert('L'); g.save(OUT + 'grid.png', optimize=True)
+W, H = M['W'], M['H']; mk = 0.25; mm = Image.new('RGBA', (round(W * mk), round(H * mk)), (26, 36, 16, 255))
+for tx, ty in tl:
+    im = Image.open(OUT + f't_{tx}_{ty}.webp').convert('RGBA'); s = round(TILE * mk); mm.alpha_composite(im.resize((s, s), Image.BOX), (round(tx * TILE * mk), round(ty * TILE * mk)))
+for k in sorted(spr, key=lambda k: spr[k]['y'] + spr[k]['img'].height / spr[k]['sc']):
+    if k.endswith(('_int', '_doorO')): continue
+    s = spr[k]; im = s['img'].resize((max(1, round(s['img'].width / s['sc'] * mk)), max(1, round(s['img'].height / s['sc'] * mk))), Image.BOX)
+    mm.alpha_composite(im, (round(s['x'] * mk), round(s['y'] * mk))) if round(s['x'] * mk) >= 0 and round(s['y'] * mk) >= 0 else None
+mm.convert('RGB').save(OUT + 'minimap.webp', quality=85); mm.convert('RGB').save(SRC + 'town_minimap_prev.png')
+out = dict(W=W, H=H, PPM=M['PPM'], PITCH=M['PITCH'], X0=M['X0'], TOP=M['TOP'], tiles=dict(T=TILE, list=tl), pages=len(pages), spr=SPR, units=units, blds=blds,
+           grid=dict(Xmin=M['Xmin'], Zmin=M['Zmin'], CELLM=M['CELLM'], GW=M['GW'], GH=M['GH']), spawn=spawn, mk=mk, yaw=M['YAW'], ws=M['WS'])
+json.dump(out, open(OUT + 'town.json', 'w'), separators=(',', ':'))
+# drop atlas pages and tiles left over from an earlier, larger pack
+keep = {f'a{i}.webp' for i in range(len(pages))} | {f't_{tx}_{ty}.webp' for tx, ty in tl}
+for f in os.listdir(OUT):
+    if (f.startswith('t_') or (f.startswith('a') and f[1:2].isdigit())) and f.endswith('.webp') and f not in keep: os.remove(OUT + f); print('removed stale', f)
+tot = sum(os.path.getsize(OUT + f) for f in os.listdir(OUT))
+print('pages', len(pages), 'units', len(units), 'blds', len(blds), 'MB', round(tot / 1e6, 1))
