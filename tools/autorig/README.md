@@ -156,19 +156,37 @@ upscales by more than 1.2 (cell x scale = 192 x rk; walk drift is already in pla
 sheets and mobs.json there (monsters not in the game yet) instead of rpg/mobs.
 `--no-render` repacks from the raw renders; `--drift` re-measures only the walk drift (walk strips re-rendered, entry otherwise kept).
 Monster walk drift counts a foot as planted near its own lowest point (render.js `drel=1`), so small monsters that never lift a
-foot 6 cm still get a drift. Hit frames: quad/snake/bird/spider clips land on 5 (goat 6); the humanoid
-`Sword_Attack`/punch lands on 3; brute slam / caster release 5; bow loose 6.
+foot 6 cm still get a drift. Hit frames: quad/snake/bird/spider clips land on 5 (goat 6); humanoid monsters: dagger stab and goblin
+claw/jab 3, axe chop / brute slam / caster release 5, bow loose 6 (player `Sword_Attack` 3).
 
 Kinds and motions (all procedural except the humanoid ones, which are the UAL library clips or hero2's bow/staff clips):
 
 | kind | used for | options |
 | --- | --- | --- |
 | quad | wolves, rat, otter, hare, ram, sheep, goat, bison, boar, fox, hyenas, turtle, toad/frog, lizard | `--motion normal\|light\|fierce\|small\|heavy\|graze\|rear\|bison\|turtle\|toad\|lizard`, `--gait trot\|bound\|hop`, `--ears`, `--rigid-head`, `--no-turn` (squat toad wider than long), `--tail-straighten` (experimental) |
-| snake | snake, leech | `--motion snake\|leech`; the coils are unrolled straight at rig time (raised front keeps its side profile), jaw from an open mouth |
+| snake | snake, leech | `--motion snake\|leech`; the coils are unrolled straight at rig time (raised front keeps its side profile), jaw from an open mouth. Snake: lies in a loose S, neck sways (idle); serpentine slither with a strong S wave running to the tail, head anchored steady (walk); coils back into a deep S with the neck drawn back and mouth gaping, snaps forward and down into the bite on frame 5; sharp recoil; writhes, front flops down, lies limp in an S with the head on its side. Leech: inchworm hump wave, lunge with the mouth |
 | bird | gull, eagle, corpse crow (`--fly <hover m>`), field crow (ground) | `--motion gull\|eagle\|undead\|crow`, `--wing-open` (folded wings: keep <= 0.25 rad, more tears the feathers) |
-| spider | forest spider, venomling | 8 two-bone IK legs traced from the feet back to the body, cephalothorax + abdomen; `--motion spider\|twitchy`. Tetrapod walk, rear-up fang strike, flips onto its back |
+| spider | forest spider, venomling, hunter, queen guard | 8 two-bone IK legs traced from the feet back to the cephalothorax (knee = farthest point from the foot-body chord, hip = end of the low femur run; a rear leg routed over the abdomen gets a hip one spacing behind its neighbour; a short contact such as a fang is a stub that barely steps), cephalothorax + abdomen (breathes by scale); `--motion spider\|twitchy\|pounce\|heavy`. Idle: a front leg lifts and feels the air, legs shuffle. Walk: alternating tetrapod, swing feet lift high (knee up) and arc forward, stance feet planted, body bobs and sways. Atk: rears up with the front legs raised high and spread, snaps forward into the fang strike on frame 5 (pounce: crouch, leap with the front legs reaching, land on 5; heavy: front legs stab down). Hit: knocked back, front legs fling up. Death: convulses, flips onto its back, legs curl |
 | crab | sand crab | rigid parts, 8 legs, 2 claws, eye stalks |
 | humanoid | goblins, bandits, scarecrow, mushrooms, treant | `--style brawler\|sneak\|brute\|puppet\|caster\|bow\|melee`, `--cap` (hat/mushroom cap rigid on the head), `--drop-poles` (delete a stray pole), `--props sword --item <props.json id>` (monster weapon baked into the sheets: dagger_crimson, axe_rusted) |
+
+Humanoid monsters (`--style brute|brawler|sneak|puppet|caster`, or any style with `--item`) get a procedural layer, `mob_kit` in
+autorig.py: poses built on the mesh's own rest pose, spine bends per bone, 2-bone leg IK onto planted feet (heel/toe roll), a walk
+cycle with the stance feet sliding back at constant speed, arm IK onto world points and the held weapon's blade aimed by direction.
+Also for monsters only: an ankle detected far behind the knee (heel roots, claws) is moved under the knee, and with `--style brute
+--cap` the joints are found on the body below a cap much wider than the shoulders (mushroom giant: the arms were found inside the cap).
+- `brute` (treant, mushroom giant), all procedural: heavy breathing idle with the weight rocking; walk (48 f) = slow heavy stomps
+  (knee lifted, foot comes down late and hard, hips ride over the stance leg and dip on impact, trunk rolls side to side, arms swing
+  with lag); atk (36 f) = steps in, rears back with both arms raised (with `--cap`: wide, clear of the cap), short strain, both
+  fists hammer down forward with a stomp on sampled frame 5, follow-through, slow recovery; hit = rocked back, arms flung forward;
+  death = treant: buckles and topples forward stiffly like a felled tree, bounces once (with `--cap`: Death01).
+- `melee --item <weapon>` (bandits): idle/walk/hit/death stay the library clips, atk (37 f) is procedural instead of the knight's
+  spinning `Sword_Attack`: dagger = guard, short draw to the hip, quick step-in stab at chest height, point forward (frame 3);
+  axe/club/hammer = axe swung up over the right shoulder, held, diagonal overhead chop with a step in (frame 5).
+- `brawler` / `sneak` (goblins): library idle/walk (half-crouch / sneaking crouch); atk procedural: brawler = claw cocked beside
+  the head, raked down and across with a step in; sneak = darting low lunge, right hand stabbing forward, hop back (both frame 3).
+
+Quad clips (Dec 2026 rework): walk strides 0.78 x leg length with a 0.34 lift, stance paws peel off at the end of the stance and swing paws fold up under the wrist/hock (`paw` = world paw pitch); the body bobs, rolls and sways with the diagonal pairs. Attack: weight back onto the hind legs (head low, tail up) -> spring, the front paws land a stride ahead and the hind feet hop after them -> bite on sampled frame 5 with a head shake -> step back. Hit: knocked back, front paws off the ground, head thrown up. Body translations (`body_t`) move the whole body: FK.run(off=) carries the pelvis offset to every child (before, only the hip bone moved, so lunges stretched the hind legs). Tail skin goes to the tail chain only where it is nearer the tail than the hind legs.
 
 Standard straightening (every quad): a head/neck modelled turned to one side is yawed back onto the centre line and applied as the
 rest pose. Flying monsters (`fly` in models.json/mobs.json) cast no body shadow; render.js draws a soft blob shadow at the foot point.

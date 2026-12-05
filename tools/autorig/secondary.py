@@ -17,9 +17,9 @@ from scipy.spatial import cKDTree
 
 # spring per chain kind: frequency (Hz), damping ratio, tip softening, amplification of the lag (2-D readability)
 PARAM = {'skirt': (4.0, 0.35, 0.3, 1.75), 'hair': (3.0, 0.25, 0.35, 1.9), 'sleeve': (3.5, 0.3, 0.3, 1.7),
-         'mane': (3.5, 0.35, 0.3, 1.5), 'tail': (2.5, 0.3, 0.35, 1.6), 'ear': (4.0, 0.3, 0.3, 1.6)}   # quadrupeds (autorig.quad_sway)   # (freq Hz, damping, softness, lag amplification: exaggerated so it reads in 192 px sprites)
+         'mane': (3.5, 0.35, 0.3, 1.5), 'tail': (3.5, 0.45, 0.3, 1.1), 'ear': (4.0, 0.3, 0.3, 1.6)}   # quadrupeds (autorig.quad_sway)   # (freq Hz, damping, softness, lag amplification: exaggerated so it reads in 192 px sprites)
 # most a chain bone may swing away from where the body would carry it (deg): big spins flare, but stay cloth-like
-MAXANG = {'skirt': 38, 'hair': 60, 'sleeve': 45, 'mane': 25, 'tail': 45, 'ear': 35}
+MAXANG = {'skirt': 38, 'hair': 60, 'sleeve': 45, 'mane': 25, 'tail': 28, 'ear': 35}
 
 
 def _smooth(x):
