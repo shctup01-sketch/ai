@@ -10,8 +10,9 @@ metres-to-pixels as the players (the rig's real size: autorig --height). Frames:
 (ka.hit = the frame the bite/strike lands), hit 8, death 12 (hold the last frame).
 --speed > 1 plays every clip faster (ms per frame divided by it), e.g. 1.2 for a young, lighter animal. --hit N: attack hit frame. --name/--speed/--hit/--rk/--colors belong to the id written before them (--colors 64: smaller palette for a big, busy monster
 that goes over ~1.5 MB, e.g. the leafy treant); --cast / --ranged mark every id of the call as a caster / an archer.
---rk 1.6: large monster (bison, giant): rendered zoomed out by rk, packed in the normal 192 px cells, mobs.json scale = rk (the game draws
-it scaled up by that factor; walk drift is already in player-scale px).
+--rk 1.6: large monster (bison, giant): rendered zoomed out by rk, packed into cells of round(192 x rk / 1.2) px (mobs.json cell) and
+drawn scaled up by mobs.json scale = 1.2 (cell x scale = 192 x rk; walk drift is already in player-scale px).
+--out assets/mobs: write the sheets and mobs.json there instead of rpg/mobs.
 mobs.json per id: name, dir, port, scale (1 = drawn like the player sheets; large monsters rk: draw scaled up), size {len, shoulder, height} in m,
 ka {idle|walk|atk|hit|death: {r, n, ms, loop | hit | hold}}, walk (8 x [dx, dy] px per walk cycle, against foot sliding)."""
 import argparse, json, os, sys
@@ -19,11 +20,13 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import npcsheets as N   # same render/pack helpers (render.js, pix2, stylematch)
 REPO = N.REPO; MOBS = os.path.join(REPO, 'rpg/mobs'); MJ = os.path.join(MOBS, 'mobs.json'); RAW = N.RAW
 SHEETS = [('idle', 12, 'loop'), ('walk', 16, 'loop'), ('atk', 12, 'hit'), ('hit', 8, None), ('death', 12, 'hold')]
+MAXS = 1.2   # large monsters (--rk above this): packed into cells of 192 x rk / MAXS px and drawn scaled up by MAXS (quality: no blocky upscale)
+CS = lambda cell: round(cell * 256 / 192)   # raw render cell for a packed cell: the same 4:3 supersampling as the 192 px sheets
 HIT = {'atk': 5}   # quad atk clip (autorig.rig_quad): lunge at full reach and the jaws closing on sampled frame 5 of 12
 
 
-def render(cid, jobs, rk=1.0, only=None):
-    os.makedirs(RAW, exist_ok=True); work = []; zq = f'&rk={rk}' if rk != 1 else ''
+def render(cid, jobs, rk=1.0, only=None, cell=192):
+    os.makedirs(RAW, exist_ok=True); work = []; zq = (f'&rk={rk}' if rk != 1 else '') + (f'&cs={CS(cell)}' if cell != 192 else '')
     for d in range(8):
         for r, (c, n, _) in enumerate(SHEETS):
             if only and c not in only: continue
@@ -48,14 +51,14 @@ def pack(cid, cell=192, colors=160):
     from PIL import Image
     from pix2 import pixelate
     from stylematch import restyle
-    dst = os.path.join(MOBS, cid); os.makedirs(dst, exist_ok=True); C = 256; paths = []
+    dst = os.path.join(MOBS, cid); os.makedirs(dst, exist_ok=True); C = CS(cell); paths = []
     for r, (c, n, _) in enumerate(SHEETS):
         sh = Image.new('RGBA', (n * C, 8 * C), (0, 0, 0, 0))
         for d in range(8): sh.paste(Image.open(f'{RAW}/mob_{cid}_{r}_{d}.png').crop((0, 0, n * C, C)), (0, d * C))
-        p = f'{dst}/{r}.webp'; pixelate(sh, cell=cell, colors=colors, edge=0.1, sharp=30).save(p, lossless=True, method=6, quality=100); paths.append(p)
+        p = f'{dst}/{r}.webp'; pixelate(sh, cell=cell, colors=colors, edge=0.1, src=C, sharp=30).save(p, lossless=True, method=6, quality=100); paths.append(p)
     restyle(paths)
     Image.open(f'{RAW}/mob_{cid}_port.png').save(f'{dst}/port.webp', quality=85)
-    tot = sum(os.path.getsize(os.path.join(dst, f)) for f in os.listdir(dst)); print(f'{cid}: rpg/mobs/{cid}/0..4.webp + port.webp ({tot / 1024:.0f} KB)')
+    tot = sum(os.path.getsize(os.path.join(dst, f)) for f in os.listdir(dst)); print(f'{cid}: {os.path.relpath(dst, REPO)}/0..4.webp + port.webp ({tot / 1024:.0f} KB)')
 
 
 def size_of(glb):
@@ -66,7 +69,7 @@ def size_of(glb):
     return {'len': round(hi[2] - lo[2], 2), 'height': round(hi[1] - lo[1], 2)}
 
 
-def entry(cid, name, speed, hit=None, rk=1.0, cast=False, ranged=False):
+def entry(cid, name, speed, hit=None, rk=1.0, cast=False, ranged=False, cell=192):
     m = json.load(open(os.path.join(HERE, 'models.json')))[cid]; glb = os.path.join(REPO, m['model'][len('/repo/'):]); cf = m.get('frames') or N.clip_frames(glb)
     sc = {'idle': 1000 / 30, 'walk': 88 * 16 / 32, 'atk': 1000 / 30, 'hit': 1000 / 30, 'death': 1000 / 30}   # walk at the players' pace
     ka = {}
@@ -77,9 +80,10 @@ def entry(cid, name, speed, hit=None, rk=1.0, cast=False, ranged=False):
         if kind == 'hold': k['hold'] = 1
         if kind == 'hit': k['hit'] = hit if hit is not None else HIT[c]
         ka[c] = k
-    walk = [[round(v * rk, 1) for v in json.loads(open(f'{RAW}/mob_{cid}_drift_{d}.txt').read().strip().splitlines()[-1])['drift']] for d in range(8)]
+    walk = [[round(v * rk * 256 / CS(cell), 1) for v in json.loads(open(f'{RAW}/mob_{cid}_drift_{d}.txt').read().strip().splitlines()[-1])['drift']] for d in range(8)]
     e = {'name': name, 'dir': f'mobs/{cid}/', 'port': f'mobs/{cid}/port.webp', 'scale': rk, 'size': size_of(glb), 'ka': ka, 'walk': walk}
     if m.get('fly'): e['fly'] = m['fly']   # flying monster: hover height in m (nameplate / hit box higher; the sheets already draw it up there)
+    if cell != 192: e['cell'] = cell; e['scale'] = round(192 * rk / cell, 3)   # large monster: bigger cells, drawn scaled up by at most MAXS
     if speed != 1: e['speed'] = speed
     if ranged: e['ranged'] = True   # ranged: the game draws the arrow, loosed on ka.atk.hit
     if cast: e['cast'] = True   # caster: the attack is a cast, the game draws the projectile (released on ka.atk.hit)
@@ -90,6 +94,7 @@ def main():
     """per-id options (--name, --speed, --hit, --rk, --colors) belong to the id written before them"""
     argv = sys.argv[1:]
     if not argv or argv[0] in ('-h', '--help'): print(__doc__); return
+    global MOBS, MJ
     ids, per, jobs, norender, cast, ranged, drift = [], {}, int(os.environ.get('JOBS', 4)), False, False, False, False; k = 0
     while k < len(argv):
         t = argv[k]
@@ -98,6 +103,7 @@ def main():
         elif t == '--cast': cast = True
         elif t == '--ranged': ranged = True
         elif t == '--jobs': jobs = int(argv[k + 1]); k += 1
+        elif t == '--out': MOBS = os.path.join(REPO, argv[k + 1]); MJ = os.path.join(MOBS, 'mobs.json'); k += 1
         elif t in ('--name', '--speed', '--hit', '--rk', '--colors'):
             if not ids: raise SystemExit(t + ' before any id')
             per[ids[-1]][t[2:]] = argv[k + 1]; k += 1
@@ -107,22 +113,24 @@ def main():
     L = json.load(open(MJ)) if os.path.exists(MJ) else {}
     for cid in ids:
         if 'name' not in per[cid] and not (drift and cid in L): raise SystemExit('give a --name for ' + cid)
-    L['_readme'] = ('몬스터 스프라이트. 시트: dir + "0.webp"(대기) "1.webp"(걷기) "2.webp"(공격) "3.webp"(피격) "4.webp"(죽음). 칸 192x192, 가로 = 프레임(ka.n), '
+    RD = ('몬스터 스프라이트. 시트: dir + "0.webp"(대기) "1.webp"(걷기) "2.webp"(공격) "3.webp"(피격) "4.webp"(죽음). 칸 192x192(큰 몬스터는 cell x cell, = 이미지 높이 / 8), 가로 = 프레임(ka.n), '
                     '세로 8줄 = 방향(0 아래쪽부터 45도씩), scale = 그릴 배율(1 = 플레이어와 같은 m당 픽셀, 큰 몬스터는 축소 렌더 후 scale배로 그림). ka.ms = 프레임당 ms, loop = 반복, '
                     'hit = 공격이 닿는 프레임, hold = 마지막 프레임 유지. walk = 방향별 걷기 한 주기 이동(플레이어 기준 px, scale 이미 반영, 발 미끄러짐 방지). size = 실제 크기(m). '
                     'fly = 공중 몬스터의 떠 있는 높이(m, 시트에 이미 그 높이로 그려짐, 그림자는 발밑). cast = 시전형 공격(투사체는 게임이 그림, hit 프레임에 발사). ranged = 활 공격(화살은 게임이 그림, hit 프레임에 발사). '
                     '만들기: tools/autorig/README.md (mobsheets.py).')
+    L['_readme'] = L['_readme'].replace('칸 192x192, ', '칸 192x192(큰 몬스터는 cell x cell, = 이미지 높이 / 8), ') if '_readme' in L else RD   # keep notes added by hand
     for cid in ids:
         o = per[cid]; rk = float(o.get('rk', 1.0)); s = float(o.get('speed', 1.0)); h = int(o['hit']) if 'hit' in o else None
         if drift:   # re-measure the walk drift only (walk strips re-rendered, the sheets and the rest of the entry are left as they are)
-            rk = L[cid].get('scale', 1)
-            if not render(cid, jobs, rk, only=('walk',)): print(cid, 'render failed'); continue
-        elif not norender and not render(cid, jobs, rk): print(cid, 'render failed'); continue
+            cell = L[cid].get('cell', 192); rk = L[cid].get('scale', 1) * cell / 192
+            if not render(cid, jobs, rk, only=('walk',), cell=cell): print(cid, 'render failed'); continue
+        else: cell = round(192 * rk / MAXS) if rk > MAXS else 192
+        if not drift and not norender and not render(cid, jobs, rk, cell=cell): print(cid, 'render failed'); continue
         if drift:
-            L[cid]['walk'] = entry(cid, L[cid]['name'], s, h, L[cid].get('scale', 1), cast, ranged)['walk']; print('mobs.json:', cid, 'walk', L[cid]['walk'])
+            L[cid]['walk'] = entry(cid, L[cid]['name'], s, h, rk, cast, ranged, cell)['walk']; print('mobs.json:', cid, 'walk', L[cid]['walk'])
             open(MJ, 'w').write(json.dumps(L, ensure_ascii=False, indent=1)); continue
-        pack(cid, colors=int(o.get('colors', 160)))
-        L[cid] = entry(cid, o['name'], s, h, rk, cast, ranged); print('mobs.json:', cid, json.dumps(L[cid]['ka']), L[cid]['size'])
+        pack(cid, cell, colors=int(o.get('colors', 160)))
+        L[cid] = entry(cid, o['name'], s, h, rk, cast, ranged, cell); print('mobs.json:', cid, json.dumps(L[cid]['ka']), L[cid]['size'])
         os.makedirs(MOBS, exist_ok=True); open(MJ, 'w').write(json.dumps(L, ensure_ascii=False, indent=1))
 
 

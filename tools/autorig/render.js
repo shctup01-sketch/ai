@@ -20,6 +20,8 @@ const CS = path.join(__dirname, '../charsprite'), REPO = path.join(__dirname, '.
       // weapon items + layer passes (?wl=none|<item>): tools/autorig/weapons.js
       src = sub(src, '<script src="three/examples/js/utils/SkeletonUtils.js"></script>', '<script src="three/examples/js/utils/SkeletonUtils.js"></script><script>window.WPN_REG = ' + JSON.stringify(wreg) + ';</script><script src="/wpn/weapons.js"></script>');
       src = sub(src, 'U.w.rotation.set(...g2.r); scene.add(root);', 'U.w.rotation.set(...g2.r); scene.add(root); await WPN.preload(GL, U.C); WPN.hero2(root, U);');
+      // large monsters (?cs=N): render N px cells instead of 256 (same framing), so a big cell is packed from enough pixels
+      { const m = process.argv[2].match(/[?&]cs=(\d+)/); if (m) src = sub(src, 'CELL = 256', 'CELL = ' + (+m[1])); }
       // monsters (?drel=1): a foot counts as planted near its own lowest point (min + 5 % of its lift), not below a fixed 6 cm:
       // small monsters (frog, goblin) never lift a foot 6 cm, so the whole cycle counted and the drift summed to zero
       if (process.argv[2].includes('drel=1')) { src = sub(src, 'let sx = 0, sy = 0, n = 0;', 'const GT = [0, 1].map(s => { const h = fr.map(F => F[s][0]), lo = Math.min(...h); return lo + 0.05 * (Math.max(...h) - lo); }); let sx = 0, sy = 0, n = 0;');

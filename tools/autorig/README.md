@@ -142,7 +142,7 @@ elder and teleporter use auto (robe, sleeves, beard/cape or hair bun).
 Monster sheets: `rpg/mobs/<id>/0.webp` idle (12, loop), `1` walk (16, loop), `2` attack (12, `ka.atk.hit` = the frame the
 bite/strike lands or the arrow/spell leaves), `3` hit (8), `4` death (12, hold the last frame) + `port.webp`; 192 px cells, 8
 direction rows, same camera, metres-per-pixel and knight-matched pixel pass as the players (scale 1 = the rig's real size).
-`rpg/mobs/mobs.json`: `{id: {name, dir, port, scale, size {len, height}, ka, walk, [speed], [fly], [cast], [ranged]}}`.
+`rpg/mobs/mobs.json`: `{id: {name, dir, port, scale, [cell], size {len, height}, ka, walk, [speed], [fly], [cast], [ranged]}}`.
 
 ```
 python3 tools/autorig/autorig.py <in.fbx|glb> tools/autorig/models/<id>.glb --name <id> --kind <kind> --height <m> [options]
@@ -150,8 +150,10 @@ node tools/autorig/render.js "?ch=<id>&look=1&rows=idle,atk,death&t=0.9&rk=1.2" 
 python3 tools/autorig/mobsheets.py <id> --name "<이름>" [--speed 1.2] [--hit 5] [--rk 1.6] [<id> --name ...] [--cast|--ranged]
 ```
 `--name/--speed/--hit/--rk/--colors` belong to the id written before them (`--colors 64`: smaller palette for a big, busy monster over ~1.5 MB); `--cast`/`--ranged` mark every id of that call. `--rk 1.6`:
-a large monster (bison, mushroom giant, treant, queen guard) is rendered zoomed out by rk and packed into the normal 192 px cells;
-mobs.json `scale` = rk and the game draws it scaled up (walk drift is already in player-scale px).
+a large monster (bison, mushroom giant, treant, queen guard) is rendered zoomed out by rk at a higher resolution (render.js `cs`) and
+packed into `cell` = round(192 x rk / 1.2) px cells; mobs.json `cell` (= image height / 8) and `scale` 1.2, so the game never
+upscales by more than 1.2 (cell x scale = 192 x rk; walk drift is already in player-scale px). `--out assets/mobs` writes the
+sheets and mobs.json there (monsters not in the game yet) instead of rpg/mobs.
 `--no-render` repacks from the raw renders; `--drift` re-measures only the walk drift (walk strips re-rendered, entry otherwise kept).
 Monster walk drift counts a foot as planted near its own lowest point (render.js `drel=1`), so small monsters that never lift a
 foot 6 cm still get a drift. Hit frames: quad/snake/bird/spider clips land on 5 (goat 6); the humanoid
