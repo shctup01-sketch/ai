@@ -38,3 +38,33 @@ my_archer: { model: 'mine/archer.glb', weapon: 'bow', hand: 'hand_r', clips: { i
 - 기사에 맞추는 것: 대비(밝고 어두운 차이)와 세부 디테일(픽셀 하나하나의 또렷함)
 - 기준값은 `knight_style.json`(기사 시트에서 자동 측정). 기사 시트를 바꾸면 이 파일을 지우면 다시 측정해요.
 - 이미 만든 시트에 직접 적용: `python3 stylematch.py ../../rpg/chars/<id>`
+
+## 모델만 받았을 때 (리깅 안 된 .glb/.fbx)
+Meshy·Tripo에서 받은 리깅 없는 모델(T자 자세 사람, 네 발로 선 짐승, 둥근 몸)은 `tools/autorig`로 뼈와 동작을 넣은 뒤 같은 순서로 시트를 만듭니다.
+처음 한 번만 `pip install bpy` (블렌더 5.x 파이썬 모듈)가 필요합니다. 자세한 설명은 `tools/autorig/README.md`.
+```
+# 1. 뼈 + 동작 6개(idle walk atk skill hit death) 넣기. --name 으로 등록되어 hero2.html을 고치지 않아도 렌더됩니다.
+python3 tools/autorig/autorig.py 받은모델.fbx tools/autorig/models/<id>.glb --name <id> --kind auto --height 1.7
+#    기사: --props sword,shield (오른손 검, 왼팔 방패 자리)   궁수: --style bow   마법사: --style staff   근접(기본): --style melee
+#    치마·로브·머리카락·소매 흔들림(--sway auto 기본, none 끄기, skirt,hair,sleeve 골라서)은 모든 동작에 자동으로 들어감
+# 2. 미리보기(4방향, 확대) — 무기·옷·머리카락이 제대로 따라오는지 확인
+node tools/autorig/render.js "?ch=<id>&look=1&rows=idle,walk,atk&rk=0.6" look.png
+# 3. 8방향 × 6동작 렌더 → 맨손 몸 시트 rpg/chars/<id>/0~5.webp, port.webp(기사와 같은 픽셀 느낌으로 보정) + 걷기 보폭
+#    + 들 수 있는 무기마다 레이어 시트 w_<무기>_0~5.webp + rpg/chars/weapons.json
+python3 tools/autorig/wsheets.py <id>
+# 4. rpg/chars/chars.json 에 등록(걷기 보폭, 프레임 시간, 타격 프레임 자동)
+python3 tools/autorig/register.py <id> --cls knight --sex f --name 기사
+python3 tools/autorig/wsheets.py --manifest   # 새 id면 weapons.json 다시 쓰기
+```
+
+### 무기 레이어 (몸은 맨손, 무기는 따로)
+- 몸 시트는 맨손입니다. 장착한 무기마다 같은 칸·프레임의 레이어 시트(`w_<무기id>_<0~5>.webp`, 투명 배경 무손실)를 몸 위에 그립니다.
+  무기 뒤로 가려지는 부분은 이미 잘려 있고, 무기 그림자도 레이어에 들어 있습니다. 순서: 몸 → 방패(off) → 검·활·지팡이(main).
+- 목록·기본 장비·캐릭터별로 있는 레이어는 `rpg/chars/weapons.json`.
+- 새 무기 추가는 명령 하나(모델 정규화 → 등록 → 그 직업 캐릭터 모두 레이어 렌더 → weapons.json):
+  `python3 tools/autorig/add_weapon.py 무기.glb --id <id> --name <이름> --cls knight --kind sword|club|shield|bow|staff [--default]`
+- 몬스터 소품(플레이어 장비 아님, 레이어 없음): `--prop --hand right|left` → `tools/autorig/props/`, `tools/autorig/props.json`.
+- 새 id라면 `server/shared/rules.js`의 `R.chars`에도 `<id>: '직업'`을 넣어야 온라인 접속이 됩니다(`cd server && npm test`로 확인).
+- 크기는 기사(`rpg/kn`)와 화면에서 같은 키가 되도록 `--height 1.7` 안팎(여성 1.68, 남성 1.72)을 씁니다.
+- 기존 id(예: `archer_m`)로 등록하면 그 캐릭터를 대신합니다.
+- 모델이 뒤를 보고 있으면 자동으로 돌리지만, 틀렸으면 `--flip`. 짐승은 `--kind quad`, 슬라임·정령류는 `--kind blob`.

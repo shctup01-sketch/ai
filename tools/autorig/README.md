@@ -1,0 +1,210 @@
+# autorig — unrigged mesh to rigged, animated .glb
+
+Turns a plain text-to-3D mesh (Meshy / Tripo: one textured mesh, `.glb`, `.fbx` or `.obj`) into a rigged `.glb` with the
+six clips the sprite renderer uses (`idle walk atk skill hit death`), then into game sheets through the normal
+`tools/charsprite` pipeline (`c2pack.py`, which also restyles to the knight's pixel strength).
+
+Needs: `pip install bpy` (Blender 5.x as a Python module, headless), numpy, scipy, Node 22 + Playwright (already used by charsprite).
+
+## From an uploaded model to the game
+
+```
+# 1. rig + animate (writes the .glb and registers <id> in tools/autorig/models.json)
+python3 tools/autorig/autorig.py upload/model.fbx tools/autorig/models/<id>.glb --name <id> --kind auto [--height 1.7] [--style ...] [--props ...]
+
+# 2. look at it (4 directions, close up), fix and repeat step 1 if needed
+node tools/autorig/render.js "?ch=<id>&look=1&rows=idle,walk,atk&rk=0.6" look.png
+
+# 3. render 8 directions x 6 clips: bare-handed body -> rpg/chars/<id>/0..5.webp + port.webp (c2pack.py),
+#    plus one layer sheet per weapon item the character can hold -> rpg/chars/<id>/w_<item>_0..5.webp, and rpg/chars/weapons.json
+python3 tools/autorig/wsheets.py <id>          # (sheets.sh <id> does the same)
+
+# 4. player characters only: add/update the rpg/chars/chars.json entry (walk drift, frame timing, hit frames)
+python3 tools/autorig/register.py <id> --cls knight|archer|mage --sex m|f --name 기사
+python3 tools/autorig/wsheets.py --manifest     # after registering a new id (the manifest lists chars.json characters)
+#    a NEW id must also go into server/shared/rules.js (R.chars, with its class) or online login fails (bad_char)
+```
+
+The current player characters (Meshy uploads, Dec 2026; knight_m = rpg/kn is the original hand-made knight scene):
+
+```
+python3 tools/autorig/autorig.py <knight_f.fbx> tools/autorig/models/knight_f.glb --name knight_f --height 1.7  --props sword,shield --sway skirt,hair
+python3 tools/autorig/autorig.py <archer_m.fbx> tools/autorig/models/archer_m.glb --name archer_m --height 1.72 --style bow   --sway none
+python3 tools/autorig/autorig.py <archer_f.fbx> tools/autorig/models/archer_f.glb --name archer_f --height 1.68 --style bow   --sway skirt,hair
+python3 tools/autorig/autorig.py <mage_m.fbx>   tools/autorig/models/mage_m.glb   --name mage_m   --height 1.72 --style staff --sway skirt,sleeve
+python3 tools/autorig/autorig.py <mage_f.fbx>   tools/autorig/models/mage_f.glb   --name mage_f   --height 1.68 --style staff          # sway auto: robe, braid, sleeves
+python3 tools/autorig/wsheets.py knight_f archer_m archer_f mage_m mage_f
+python3 tools/autorig/wsheets.py knight_m --no-body        # knight_m's body sheets are rpg/kn (already bare-handed); only its layers
+python3 tools/autorig/register.py knight_f --cls knight --sex f --name 기사     # archer_m/archer_f 궁수, mage_m/mage_f 마법사 likewise
+python3 tools/autorig/wsheets.py --manifest
+```
+
+## Weapon layers
+
+Body sheets are **bare-handed**; each weapon item is its own layer sheet on the same grid, drawn over the body:
+`rpg/chars/<id>/w_<item>_<sheet>.webp` (knight_m: `rpg/kn/w_<item>_<sheet>.webp`), sheet 0..5, same size/frames/directions as
+the body sheet. The clips are the same armed or not (a character without a weapon swings empty-handed).
+
+- Layer pass (`?wl=<item>`, `weapons.js`): only that item is visible, every other mesh of the character is a **holdout** (depth
+  only, drawn first), so the parts of the weapon behind the body are already cut out; the ground stays, so the layer carries the
+  weapon's own shadow. `?wl=none` = the bare-handed body. Same pixel pass as the body (pix2), restyled with the *body's* stats
+  (stylematch), lossless webp with alpha.
+- Draw order: body, `off` (shield), `main` (sword/bow/staff). `rpg/chars/weapons.json` lists the items (name, type, slot, class,
+  default), the file pattern and per character which layers exist and which item of each slot is the default.
+- `weapons.json` (here) is the registry: `builtin` items are hero2's procedural bow/staff, `model` items are normalised .glb files
+  in `weapons/`. Every type has a canonical frame (sword/club: grip at the origin, blade +Z; shield: centre at the origin, face +Z,
+  top +Y; bow/staff: hero2's), so any item of a type mounts where the type's mount is: hero2's bow/staff hand group, or for
+  auto-rigged knights the `mounts` matrices autorig stores in models.json (`--props sword,shield`: right hand / left forearm).
+  knight_m mounts through `knight/render.html` (the original knight scene, copied from the scratchpad build with a `wl` hook).
+
+Adding a weapon = one command (normalise + register + render the layer for every character of the class + manifest):
+
+```
+python3 tools/autorig/add_weapon.py <model.glb|fbx|obj> --id <id> --name <이름> --cls knight|archer|mage --kind sword|club|shield|bow|staff [--default] [--length m]
+python3 tools/autorig/add_weapon.py sword.glb  --id sword_basic       --name "한손검"        --cls knight --kind sword  --default
+python3 tools/autorig/add_weapon.py shield.glb --id shield_wood_round --name "나무 원형 방패" --cls knight --kind shield --default --length 0.6
+```
+
+It finds the grip itself: sword = the narrow part between the widest cross-section (guard) and the pommel; club = 11 % from the
+thin end, thick end = head; shield = thinnest axis is the face, the side with the handle cluster is the back, longer extent is the
+height with the narrow end down (round if the extents are within 8 %); staff/bow by length and thickness. `--face=-y --up=z`
+override the shield test, `--length` the size (defaults: sword 0.97, club 0.8, staff 1.6, bow 1.24, shield 0.62 m).
+Textures are shrunk to 512 px.
+
+**Monster props** (not player equipment, no layers): `add_weapon.py <model> --prop --id <id> --name <이름> --kind club|shield|...
+--hand right|left [--two-hand] [--for goblin,bandit] [--grip 0.22]` only normalises into `props/<id>.glb` (same canonical frames;
+`axe` = club rules with the grip 22 % up the haft and the blade edge along X, 0.9 m; `spear` = club rules, 2.0 m, grip 55 % from the
+tip; `crossbow` = lying flat, limbs found as the wide end of the stock axis -> +Z (aim), grip at the narrowest stock section behind
+the trigger, 0.8 m) and lists it in `props.json`. Two-hand props also get `hand2` (the support hand, metres in the prop frame).
+Now: `club_rough` 거친 몽둥이 (right), `shield_steel` 강철 방패 (Iron Bulwark heater, left arm), `axe_rusted` 녹슨 도끼 (right,
+two-hand capable), `crossbow_ornate` 석궁 (right on the trigger grip + left under the fore-stock), `spear_crimson` 창 (2 m, two-hand thrust),
+`dagger_crimson` 단검 (0.4 m, `--kind sword --length 0.4`, `reverse_grip` allowed for assassins), `hammer_forge` 대장장이 망치 (0.6 m,
+`--kind club --grip 0.16`, blacksmith NPC / kobold smiths). Inputs: .glb/.gltf, .fbx (+ loose Meshy PNGs), .obj, .usd/.usdz.
+Check a normalised item: `python3 tools/autorig/propview.py out.png [id ...]` (side and top vertex projections, +Z to the right,
+grip origin red, hand2 blue).
+Each new upload is one command, e.g.
+`python3 tools/autorig/add_weapon.py spear.fbx --prop --id spear_crimson --name 창 --kind spear --hand right --two-hand --for 리자드맨`.
+
+## Secondary motion (`--sway`, secondary.py)
+
+Loose parts get bone chains and a damped-spring follow-through baked into every clip:
+- `skirt`: 6 chains around the hips (2-3 bones, crotch to hem) for robes, skirts, tassets and capes below the hips;
+- `hair`: one 4-bone chain down the back for a ponytail/braid/long hair (the longest separate strand behind the neck);
+- `sleeve`: 2-bone chain per wide sleeve hanging below the forearm.
+`--sway auto` (default) detects all three, `--sway none` turns it off, `--sway skirt,hair` picks. Each joint is a spring pulled
+toward where the body would carry it (skin weights for the skirt, rigid on the parent bone for hair and sleeves), rest lengths
+kept, swing limited (skirt 38, hair 60, sleeve 45 deg), thighs as capsules the skirt can't enter (spine capsule for hair).
+Lag is amplified (x1.7-1.9) so it reads in 192 px sprites. Loops (idle/walk) are simulated over 3 cycles and the last is baked,
+so they stay seamless. Only vertices of the loose part are re-weighted (hat functions along the chain), body and legs keep their weights.
+
+## Town NPCs (`--style npc`, npcsheets.py)
+
+NPC sheets: `rpg/npcs/<id>/0.webp` idle (16 frames, loop), `1.webp` walk (16, loop), `2.webp` talk (12, played once when the
+player opens dialogue) + `port.webp`; same 192 px cells, 8 direction rows, camera, size and knight-matched pixel pass as the players.
+`rpg/npcs/npcs.json`: `{id: {name, dir, port, ka: {idle|walk|talk: {r, n, ms, loop}}, walk: 8 x [dx, dy]}}` (ms from the baked clip
+lengths at the players' pace; walk = drift per cycle against foot sliding, like chars.json).
+
+```
+python3 tools/autorig/autorig.py <npc.fbx> tools/autorig/models/<id>.glb --name <id> --height 1.75 --style npc --npc <preset> [--hold <prop>] [--sway skirt]
+node tools/autorig/render.js "?ch=<id>&look=1&rows=idle,walk,talk&rk=0.6" look.png
+python3 tools/autorig/npcsheets.py <id> --name "<이름>" [<id> --name ...]
+```
+
+| id | preset | hold | notes |
+| --- | --- | --- | --- |
+| guard 마을 경비병 | guard | spear_crimson | sentry: spear upright, butt on the ground; looks left/right; patrol walk carrying it upright; nods in talk |
+| merchant 마을 상인 | merchant | - | rubs hands in front of the belly; waddling walk (upper body rocks over the stance leg); welcoming open arms |
+| instructor 훈련 교관 하겐 | instructor | sword_basic | leans on the sword planted point-down at his right side; walk carries it point-down; talk points the blade |
+| hunter 사냥꾼 에드릭 | hunter | bow (builtin) | bow hanging in the left hand (plane facing front so the curve reads); scans the distance |
+| elder 장로 볼든 | elder | staff_walk | stooped, slow walk (46 frames), leans on a plain walking staff (made procedurally: props/staff_walk.glb); left-hand gesture |
+| smith 대장장이 | smith | hammer_forge | hammer resting on the right shoulder (rides with the chest) |
+| teleporter 순간이동 안내인 | tele | glow_cyan (builtin) | hands hover palms-up, a small cyan light above the right palm, slow float |
+| peddler 떠돌이 상인 | peddler | - | leans under the pack, bouncy heavy walk, cheerful open-arm talk (`--kind humanoid`: the pack makes auto pick blob) |
+| cartographer 지도 제작자 | carto | - | looks about; talk points out a direction with the right arm, then explains (talking clip); coat tails on the skirt chains |
+| jeweler 세공사 | jeweler | - | glances about; talk raises the right hand to eye level, turning an (unseen, too small at 192 px) gem; tabard hem on the skirt chains |
+| leatherworker 가죽공 | leather | - | plain idle/walk; talk holds both hands out at chest height presenting his work, firm nod; apron flaps on the skirt chains |
+| tailor 재봉사 | tailor | - | light idle/walk; talk spreads her hands apart as if measuring a length of cloth; skirt + hair bun chains |
+| spiritpriest 정령사제 | priest | - | serene idle, unhurried walk (40 frames); talk = calm palm-up blessing with the right hand; auto sway (robe, sleeves, cape) |
+| irene 숲지기 족장 아이린 | chief | - | upright (the idle slouch taken out), measured walk (36 frames); talk = slow sweeping welcome of the right arm; auto sway (braids, mantle, skirt, sleeves); `--weights envelope` (heat put the big feather mantle on the arms and stretched the face) |
+| seria 탑주 세리아 | seria | - | upright, regal; gliding walk (40 frames, hip bob damped: the gown hides the feet); talk = right palm rises and traces a slow arcane circle, left hand open low; auto sway (gown tiers, sleeves, cape); `--flip` (the long cape trailing behind fooled the facing test) |
+| kael 카엘 | arcane (= seria) | - | same regal preset: upright, gliding robe walk, measured arcane palm circle in talk; auto sway (robe panels, sleeves, cape) |
+| keeper 창고지기 | keeper | - | plain idle with a glance and walk, welcoming open-arm talk; key ring and apron on the skirt chains |
+
+Holds (`--hold`, autorig.py): the arm is posed by direction targets or a small 2-bone IK (arm reach, elbow pole), carried by the
+chest; for ground-touching poles (spear, staff, planted sword, hanging bow) the hand keeps its world orientation so the item stays
+upright whatever the clip's chest does. The item is mounted on the hand bone (models.json `mounts.<kind>.item`), loaded by
+weapons.js from props.json/weapons.json and baked into the NPC sheets (NPCs have no layer sheets).
+Sway: `--sway skirt` for tabards/aprons (auto detection can read a backpack, vest back or cape as hair/sleeves: check the log);
+elder and teleporter use auto (robe, sleeves, beard/cape or hair bun).
+
+## Options
+
+| option | meaning |
+| --- | --- |
+| `--kind auto\|humanoid\|quad\|blob` | auto prints what it picked and why (wide T/A silhouette or tall & narrow -> humanoid; long & low on 3-4 ground contacts -> quad; else blob) |
+| `--height` | target height in m (default humanoid 1.8, quad 1.0, blob 0.9). Size to match `rpg/kn`: ~1.7 for a standing knight-sized figure |
+| `--flip` | turn 180 deg after the automatic facing test (if the test got it wrong) |
+| `--style melee\|caster\|bow\|staff` | humanoid attacks. `melee` (default): sword swing + spin slash, embedded. `caster`: spell cast + spinning big cast, embedded. `bow`/`staff`: hero2's own archer/mage clips and weapon (draw-and-shoot / fire orb), exactly like the current archers and mages |
+| `--props sword,shield` | humanoid knight: stores sword (right fist) and shield (left forearm) mounts in models.json and holds the shield arm in a guard (forearm across the front) in every clip except death. The items themselves are weapon layers (above), not part of the body |
+| `--sway auto\|none\|skirt,hair,sleeve` | secondary motion chains (below) |
+| `--weights heat\|envelope` | skinning method (heat falls back to envelope by itself; try envelope when a big mantle/cape over the shoulders tears or drags the face) |
+| `--sleeve-low F` | humanoid: wide hanging sleeves reach down to F x height above the crotch (default 0.18), keeping the torso off them |
+| `--tex 1024` | shrink textures above this size (0 keeps them) |
+
+## What it does
+
+1. **Load + normalise.** Imports glb/gltf/fbx/obj, bakes any modifiers/transforms, joins all parts into one mesh. If the model has
+   no image texture of its own, it builds a material from loose maps next to the file (`*_texture.png`, `_normal`, `_roughness`,
+   `_metallic`, also `_basecolor/_albedo/_diffuse`). Scales to the target height, feet at y=0, centred (humanoids on the feet).
+   Facing (front = glTF +Z, as hero2 expects): humanoid — toes stick out further than heels; quad — far more surface hangs past
+   the front legs (head + neck) than past the hind legs. Quads standing along X are turned 90 deg.
+2. **Humanoid skeleton** from slices of the T-pose (sampled evenly over the surface): crotch (legs join; short dresses/tassets
+   that never split fall back to 0.47 x height), armpit (front half only, so capes and quivers don't fool it; clamped to sane values),
+   arm centre line out to the finger tips (elbow 35 %, wrist 69 % of the arm), knees/ankles/toes/heels per leg, neck/head from the
+   shoulder line. Bones and names are the Quaternius/UE mannequin rig (`root pelvis spine_01..03 neck_01 Head clavicle/upperarm/
+   lowerarm/hand_l/r thigh/calf/foot/ball_l/r`, plus non-deforming fingers/leaf bones). Each bone gets the UAL library's bind
+   frame, swung onto this mesh's limb, so the library's world rotations carry over 1:1: A-pose or drooping arms are corrected
+   automatically, the rig also plays hero2's shared clips directly, and the hand frame matches hero2's bow/staff grip.
+3. **Weights**: Blender's automatic (heat) weights on a watertight voxel copy (outer shell only; another voxel grid is tried if
+   Blender's solver fails), copied back by nearest points (so UV-seam duplicates get identical weights: no tearing), with region
+   rules (legs never on the arms/upper torso, left never on right, forearms never on the torso), 4 influences, normalised.
+   Fallback: distance (envelope) weights.
+4. **Clips**, embedded with the exact names:
+   - humanoid: retargeted from `tools/charsprite/c2/ual.glb` (the same Quaternius library the archers/mages use) —
+     idle `Idle_Loop`, walk `Walk_Loop`, atk `Sword_Attack`, skill = the same swing with a full turn and a hop, hit `Hit_Chest`,
+     death `Death01`; pelvis motion scaled to this rig's hip height.
+   - quad: procedural on an IK leg rig — idle (breathing, looking around, tail sway), walk (diagonal trot, stance feet planted and
+     sliding back at constant speed, so hero2's stride measurement works), atk (crouch, lunge, head snaps into a bite),
+     skill (rears up on the hind legs and howls), hit (recoil + head jerk), death (legs buckle, rolls onto its side).
+   - blob: 3 stacked bones with height-band weights, squash & stretch by bone scale — idle (breathing), walk (hops),
+     atk (wind back, lunge), skill (big spinning jump + slam), hit (squash + wobble), death (melts flat). Two hidden
+     "feet" bones slide under it so the walk stride can be measured.
+5. **Export** one .glb (mesh + armature + 6 animations), and with `--name` an entry in `models.json` that `render.js` injects into
+   hero2.html's character list at serve time (hero2.html is never edited; a registered id overrides a built-in one).
+
+## Files
+- `autorig.py` — the tool. `secondary.py` — sway chains + spring sim. `render.js` — h2run.js + the models.json injection + weapons.js.
+  `wsheets.py` — layered game sheets + rpg/chars/weapons.json (`sheets.sh` calls it). `add_weapon.py` — new weapon item / monster prop.
+  `weapons.js`, `weapons.json`, `weapons/` — items. `props.json`, `props/` — monster props. `knight/` — knight_m's renderer (`kn.js`).
+  `register.py` — chars.json entry. `models.json` — registry. `models/` — rigged outputs used by the game sheets.
+- `tests/make_tests.py` — builds unrigged test inputs in `tests/in/` (Quaternius humanoids baked to static meshes, one in an A-pose,
+  40x too big and facing backwards; the farm animals from `zombie/assets`; a primitive wolf; a slime). `out/` — test outputs.
+
+## Timing (4-core container)
+autorig: 1–10 s per model (FBX import of a 12 MB Meshy file ~1 s, heat weights 0.5–4 s, clip baking 1–3 s).
+wsheets.py: ~1.5–2 min of rendering per pass (body or one item; 8 directions x 6 clips, SwiftShader, 4 jobs) + ~1.5 min of
+c2pack for the body and ~0.5 min of pixel pass per layer. add_weapon.py for a knight item: ~5-8 min (2 knights).
+
+## Known limits
+- Humanoids must be in a T- or A-pose (arms clearly away from the body). Arms down / hands on hips will not rig correctly.
+- Secondary motion is a per-joint spring, not cloth: no self-collision, the skirt is 6 strips (wide strides can show a gap
+  between strips at close range; at 192 px it reads as a flaring hem). Hair that lies on the back (archer_f hood) is not found as a
+  separate strand; detection can mistake tassets for sleeves, so knights/archers use an explicit `--sway skirt,hair`.
+- Weapon layers: the body's shadow is not cast onto the weapon and the weapon's shadow is not cast onto the body (each pass has
+  its own shadow on the ground only). Unarmed characters keep the armed clips (a knight without a sword swings an empty fist).
+- Fingers are not skinned (mitten hands); weapons modelled into the mesh follow the hand they touch (check them in the look render).
+- Quads: tails are found only when they stick out behind the rump (a tail hanging down the hind legs is left on the pelvis);
+  wings, extra limbs, long necks (giraffe) and very short legs (lizards) are not handled specially; a jaw is not rigged (bite = head snap).
+- Blobs: the whole body squashes; separate parts (arms of an elemental, a ghost's tail) are not animated on their own.
+- Quad/blob sheets go to `rpg/chars/<id>/` in the player sheet layout; the game's monsters still use the single `wolf.webp`
+  (rows walk, idle, atk, hit, die), so they are not wired into the game yet. `register.py` only accepts humanoids.

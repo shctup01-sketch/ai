@@ -1,0 +1,31 @@
+{
+ "_readme": "weapon items for the layer sheets. type = sword|shield|bow|staff (canonical frame: see weapons.js). builtin = hero2's own procedural mesh (bow, staff); model = a .glb normalised by add_weapon.py. default = the item a character of that class starts with.",
+ "bow": {
+  "name": "사냥꾼의 활",
+  "type": "bow",
+  "builtin": "bow",
+  "cls": "archer",
+  "default": true
+ },
+ "staff": {
+  "name": "마법사의 지팡이",
+  "type": "staff",
+  "builtin": "staff",
+  "cls": "mage",
+  "default": true
+ },
+ "sword_basic": {
+  "name": "한손검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/sword_basic.glb",
+  "default": true
+ },
+ "shield_wood_round": {
+  "name": "나무 원형 방패",
+  "type": "shield",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/shield_wood_round.glb",
+  "default": true
+ }
+}

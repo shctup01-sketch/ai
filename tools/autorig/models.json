@@ -1,0 +1,710 @@
+{
+ "_readme": "auto-rigged models for hero2.html (added by tools/autorig/render.js). Written by autorig.py --name.",
+ "h_ranger_m": {
+  "model": "/repo/tools/autorig/out/h_ranger_m.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "knight_f": {
+  "model": "/repo/tools/autorig/models/knight_f.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     -0.02354,
+     0.66901,
+     -0.74288,
+     0.0,
+     -0.9997,
+     -0.02061,
+     0.01312,
+     0.0,
+     -0.00654,
+     0.74297,
+     0.66929,
+     0.0,
+     -0.01273,
+     0.07694,
+     0.00468,
+     1.0
+    ]
+   },
+   "shield": {
+    "bone": "lowerarm_l",
+    "m": [
+     0.09766,
+     -0.60659,
+     -0.789,
+     0.0,
+     0.97489,
+     -0.1011,
+     0.1984,
+     0.0,
+     -0.20011,
+     -0.78856,
+     0.58148,
+     0.0,
+     0.07603,
+     0.17752,
+     -0.04917,
+     1.0
+    ]
+   }
+  }
+ },
+ "archer_m": {
+  "model": "/repo/tools/autorig/models/archer_m.glb",
+  "kind": "humanoid",
+  "weapon": "bow",
+  "hand": "hand_r"
+ },
+ "archer_f": {
+  "model": "/repo/tools/autorig/models/archer_f.glb",
+  "kind": "humanoid",
+  "weapon": "bow",
+  "hand": "hand_r"
+ },
+ "t_wolf": {
+  "model": "/repo/tools/autorig/out/q_wolf.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "t_slime": {
+  "model": "/repo/tools/autorig/out/b_slime.glb",
+  "kind": "blob",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "t_q_pig": {
+  "model": "/repo/tools/autorig/out/q_pig.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "t_q_cow": {
+  "model": "/repo/tools/autorig/out/q_cow.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "t_q_sheep": {
+  "model": "/repo/tools/autorig/out/q_sheep.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "t_h_peasant_f_apose_back": {
+  "model": "/repo/tools/autorig/out/h_peasant_f_apose_back.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "t_h_body_m_small": {
+  "model": "/repo/tools/autorig/out/h_body_m_small.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "t_q_wolf": {
+  "model": "/repo/tools/autorig/out/q_wolf.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "mage_m": {
+  "model": "/repo/tools/autorig/models/mage_m.glb",
+  "kind": "humanoid",
+  "weapon": "staff",
+  "hand": "hand_r"
+ },
+ "mage_f": {
+  "model": "/repo/tools/autorig/models/mage_f.glb",
+  "kind": "humanoid",
+  "weapon": "staff",
+  "hand": "hand_r"
+ },
+ "t_mf_sway": {
+  "model": "/repo/tools/autorig/out/mf_sway.glb",
+  "kind": "humanoid",
+  "weapon": "staff",
+  "hand": "hand_r"
+ },
+ "t_mf_none": {
+  "model": "/repo/tools/autorig/out/mf_none.glb",
+  "kind": "humanoid",
+  "weapon": "staff",
+  "hand": "hand_r"
+ },
+ "t_knight_f": {
+  "model": "/repo/tools/autorig/out/t_knight_f.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     -0.02354,
+     0.66901,
+     -0.74288,
+     0.0,
+     -0.9997,
+     -0.02061,
+     0.01312,
+     0.0,
+     -0.00654,
+     0.74297,
+     0.66929,
+     0.0,
+     -0.01273,
+     0.07694,
+     0.00468,
+     1.0
+    ]
+   },
+   "shield": {
+    "bone": "lowerarm_l",
+    "m": [
+     0.09766,
+     -0.60659,
+     -0.789,
+     0.0,
+     -0.97489,
+     0.1011,
+     -0.1984,
+     0.0,
+     0.20011,
+     0.78856,
+     -0.58148,
+     0.0,
+     0.07603,
+     0.17752,
+     -0.04917,
+     1.0
+    ]
+   }
+  }
+ },
+ "t_archer_m": {
+  "model": "/repo/tools/autorig/out/t_archer_m.glb",
+  "kind": "humanoid",
+  "weapon": "bow",
+  "hand": "hand_r"
+ },
+ "t_archer_f": {
+  "model": "/repo/tools/autorig/out/t_archer_f.glb",
+  "kind": "humanoid",
+  "weapon": "bow",
+  "hand": "hand_r"
+ },
+ "t_mage_m": {
+  "model": "/repo/tools/autorig/out/t_mage_m.glb",
+  "kind": "humanoid",
+  "weapon": "staff",
+  "hand": "hand_r"
+ },
+ "t_mage_f": {
+  "model": "/repo/tools/autorig/out/t_mage_f.glb",
+  "kind": "humanoid",
+  "weapon": "staff",
+  "hand": "hand_r"
+ },
+ "guard": {
+  "model": "/repo/tools/autorig/models/guard.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "talk": "talk"
+  },
+  "npc": 1,
+  "frames": {
+   "idle": 120,
+   "walk": 32,
+   "talk": 88
+  },
+  "mounts": {
+   "spear": {
+    "bone": "hand_r",
+    "m": [
+     -0.24157,
+     -0.14162,
+     0.95999,
+     0.0,
+     -0.22631,
+     -0.95379,
+     -0.19766,
+     0.0,
+     0.94363,
+     -0.265,
+     0.19835,
+     0.0,
+     -0.19414,
+     0.13052,
+     -0.02814,
+     1.0
+    ],
+    "item": "spear_crimson"
+   }
+  }
+ },
+ "merchant": {
+  "model": "/repo/tools/autorig/models/merchant.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "talk": "talk"
+  },
+  "npc": 1,
+  "frames": {
+   "idle": 120,
+   "walk": 32,
+   "talk": 48
+  }
+ },
+ "hunter": {
+  "model": "/repo/tools/autorig/models/hunter.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "talk": "talk"
+  },
+  "npc": 1,
+  "frames": {
+   "idle": 120,
+   "walk": 32,
+   "talk": 88
+  },
+  "mounts": {
+   "bow": {
+    "bone": "hand_l",
+    "m": [
+     -0.94227,
+     0.10592,
+     -0.31766,
+     0.0,
+     -0.1762,
+     -0.96353,
+     0.2014,
+     0.0,
+     -0.28475,
+     0.24574,
+     0.92657,
+     0.0,
+     0.10227,
+     0.07293,
+     0.04104,
+     1.0
+    ],
+    "item": "bow"
+   }
+  }
+ },
+ "instructor": {
+  "model": "/repo/tools/autorig/models/instructor.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "talk": "talk"
+  },
+  "npc": 1,
+  "frames": {
+   "idle": 120,
+   "walk": 36,
+   "talk": 88
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     -0.91412,
+     0.08629,
+     0.39616,
+     0.0,
+     0.4024,
+     0.31266,
+     0.86042,
+     0.0,
+     -0.04962,
+     0.94594,
+     -0.32053,
+     0.0,
+     -0.01199,
+     0.20276,
+     -0.0366,
+     1.0
+    ],
+    "item": "sword_basic"
+   }
+  }
+ },
+ "smith": {
+  "model": "/repo/tools/autorig/models/smith.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "talk": "talk"
+  },
+  "npc": 1,
+  "frames": {
+   "idle": 120,
+   "walk": 34,
+   "talk": 88
+  },
+  "mounts": {
+   "club": {
+    "bone": "hand_r",
+    "m": [
+     0.92283,
+     0.18268,
+     0.33913,
+     0.0,
+     0.35476,
+     -0.74608,
+     -0.56348,
+     0.0,
+     0.15008,
+     0.64031,
+     -0.75331,
+     0.0,
+     0.0036,
+     0.09771,
+     -0.01276,
+     1.0
+    ],
+    "item": "hammer_forge"
+   }
+  }
+ },
+ "elder": {
+  "model": "/repo/tools/autorig/models/elder.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "talk": "talk"
+  },
+  "npc": 1,
+  "frames": {
+   "idle": 120,
+   "walk": 46,
+   "talk": 110
+  },
+  "mounts": {
+   "pole": {
+    "bone": "hand_r",
+    "m": [
+     -0.40935,
+     -0.13205,
+     0.90277,
+     0.0,
+     -0.35807,
+     -0.88684,
+     -0.29208,
+     0.0,
+     0.83918,
+     -0.44282,
+     0.31574,
+     0.0,
+     0.01792,
+     0.06525,
+     0.00355,
+     1.0
+    ],
+    "item": "staff_walk"
+   }
+  }
+ },
+ "teleporter": {
+  "model": "/repo/tools/autorig/models/teleporter.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "talk": "talk"
+  },
+  "npc": 1,
+  "frames": {
+   "idle": 120,
+   "walk": 34,
+   "talk": 88
+  },
+  "mounts": {
+   "glow": {
+    "bone": "hand_r",
+    "m": [
+     0.05321,
+     0.36608,
+     0.92906,
+     0.0,
+     0.07537,
+     -0.9292,
+     0.36182,
+     0.0,
+     0.99574,
+     0.05077,
+     -0.07703,
+     0.0,
+     0.03494,
+     0.09709,
+     0.0043,
+     1.0
+    ],
+    "item": "glow_cyan"
+   }
+  }
+ },
+ "peddler": {
+  "model": "/repo/tools/autorig/models/peddler.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "talk": "talk"
+  },
+  "npc": 1,
+  "frames": {
+   "idle": 120,
+   "walk": 34,
+   "talk": 48
+  }
+ },
+ "keeper": {
+  "model": "/repo/tools/autorig/models/keeper.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "talk": "talk"
+  },
+  "npc": 1,
+  "frames": {
+   "idle": 120,
+   "walk": 33,
+   "talk": 48
+  }
+ },
+ "cartographer": {
+  "model": "/repo/tools/autorig/models/cartographer.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "talk": "talk"
+  },
+  "npc": 1,
+  "frames": {
+   "idle": 120,
+   "walk": 32,
+   "talk": 88
+  }
+ },
+ "jeweler": {
+  "model": "/repo/tools/autorig/models/jeweler.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "talk": "talk"
+  },
+  "npc": 1,
+  "frames": {
+   "idle": 120,
+   "walk": 33,
+   "talk": 88
+  }
+ },
+ "leatherworker": {
+  "model": "/repo/tools/autorig/models/leatherworker.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "talk": "talk"
+  },
+  "npc": 1,
+  "frames": {
+   "idle": 120,
+   "walk": 33,
+   "talk": 48
+  }
+ },
+ "tailor": {
+  "model": "/repo/tools/autorig/models/tailor.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "talk": "talk"
+  },
+  "npc": 1,
+  "frames": {
+   "idle": 120,
+   "walk": 32,
+   "talk": 48
+  }
+ },
+ "spiritpriest": {
+  "model": "/repo/tools/autorig/models/spiritpriest.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "talk": "talk"
+  },
+  "npc": 1,
+  "frames": {
+   "idle": 120,
+   "walk": 40,
+   "talk": 54
+  }
+ },
+ "irene": {
+  "model": "/repo/tools/autorig/models/irene.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "talk": "talk"
+  },
+  "npc": 1,
+  "frames": {
+   "idle": 120,
+   "walk": 36,
+   "talk": 54
+  }
+ },
+ "seria": {
+  "model": "/repo/tools/autorig/models/seria.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "talk": "talk"
+  },
+  "npc": 1,
+  "frames": {
+   "idle": 120,
+   "walk": 40,
+   "talk": 60
+  }
+ },
+ "kael": {
+  "model": "/repo/tools/autorig/models/kael.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "talk": "talk"
+  },
+  "npc": 1,
+  "frames": {
+   "idle": 120,
+   "walk": 40,
+   "talk": 60
+  }
+ }
+}
