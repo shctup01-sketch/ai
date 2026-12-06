@@ -444,8 +444,9 @@ def distance_weights(P, segs, H):
     W = np.where(D < dmin * 1.35 + 0.015 * H, 1.0 / (D + 0.01 * H) ** 4, 0); return W
 
 
-def skin(ob, arm, deform, H, method='heat', allow=None, post=None):
-    """allow: optional (P, names) -> mask of allowed bones per vertex, to stop weights jumping between body parts"""
+def skin(ob, arm, deform, H, method='heat', allow=None, post=None, need=()):
+    """allow: optional (P, names) -> mask of allowed bones per vertex, to stop weights jumping between body parts.
+    need: bones that must get some heat weight (a grid that leaves one of them empty counts as failed)"""
     names = list(deform); P = verts(ob); segs = [(np.array(arm.data.bones[n].head_local), np.array(arm.data.bones[n].tail_local)) for n in names]
     W = None
     if method == 'heat':
@@ -456,8 +457,12 @@ def skin(ob, arm, deform, H, method='heat', allow=None, post=None):
             try: bpy.ops.object.parent_set(type='ARMATURE_AUTO')
             except Exception as e: log('heat weights failed:', e)
             Wp = group_matrix(px, names); Pp = verts(px); bad = (Wp.sum(1) < 1e-4).mean()
-            log('heat weights on %d-vert proxy (grid %d): %.1f%% unreached (%.1fs)' % (len(Pp), res, bad * 100, time.time() - t))
-            if bad < 0.08:
+            # a grid can also "succeed" while whole limbs get no weight at all (seen on furry wolves: every leg bone 0, the legs
+            # rode on the spine and slid along under the body); treat many dead bones as a failed grid too
+            dead = [n for n, x in zip(names, Wp.sum(0)) if x < 1e-3]
+            log('heat weights on %d-vert proxy (grid %d): %.1f%% unreached, %d/%d bones without weight (%.1fs)' % (len(Pp), res, bad * 100, len(dead), len(names), time.time() - t))
+            if dead and need and set(dead) & set(need): log('  grid rejected, no weight on', sorted(set(dead) & set(need)))
+            if bad < 0.08 and len(dead) <= 0.3 * len(names) and not set(dead) & set(need):
                 good = Wp.sum(1) > 1e-4; tree = cKDTree(Pp[good]); d, i = tree.query(P, k=4); w = 1 / (d + 1e-5); w /= w.sum(1, keepdims=True)
                 W = (Wp[good][i] * w[:, :, None]).sum(1); bpy.data.objects.remove(px); break
             bpy.data.objects.remove(px)
@@ -1691,7 +1696,7 @@ def rig_quad(ob, H, args):
             if n.startswith('tail'): A[P[:, 1] < J['pelvis'][1], j] = 0
             if RH and n != 'Head': A[np.linalg.norm(P - J['Head'], axis=1) < RH * H, j] = 0   # horns ride rigidly on the head
         return A
-    skin(ob, arm, deform, H, args.weights, allow)
+    skin(ob, arm, deform, H, args.weights, allow, need=[b for v in QUAD_LEGS.values() for b in v[:2]])   # every upper/lower leg bone must move skin
     chains = quad_sway(ob, arm, V, J, info, H, deform, getattr(args, 'ears', False)) if args.sway != 'none' else []
     fk = FK(arm); rest = fk.rest; Vh = lambda n: rest[n].translation.copy()
     paws0 = {leg: Vh(QUAD_LEGS[leg][2]) for leg in QUAD_LEGS}   # ankle/wrist rest positions = IK targets
@@ -1727,8 +1732,9 @@ def rig_quad(ob, H, args):
             for leg, tgt in feet.items():
                 a, b, c, d = QUAD_LEGS[leg]; hip = Pd[a]; bend = (Vh(b) - (Vh(a) + Vh(c)) / 2); bend.x = 0
                 if bend.length < 0.01 * H: bend = Vector((0, -1 if leg[0] == 'h' else 1, 0))
+                R0 = root_r or Matrix.Identity(3); bend = R0 @ bend   # a rolled/tipped body (death) carries the knee plane and the leg twist with it
                 K, A = ik2(hip, Vh(a), Vh(b), Vh(c), tgt, bend.normalized())
-                world[a] = swing(Vh(b) - Vh(a), K - hip) @ Matrix.Identity(3); world[b] = swing(Vh(c) - Vh(b), A - K)
+                world[a] = swing(R0 @ (Vh(b) - Vh(a)), K - hip) @ R0; world[b] = swing(R0 @ (Vh(c) - Vh(b)), A - K) @ R0
                 world[c] = (root_r or Matrix.Identity(3)) @ loc.get(c, Matrix.Identity(3))
                 if paw and leg in paw: world[c] = (root_r or Matrix.Identity(3)) @ PX(paw[leg])   # paw/hoof pitch in world (+ = tip swings forward)
             if retract:
@@ -1745,7 +1751,8 @@ def rig_quad(ob, H, args):
         return fk.run(loc, world, root_t=rt, root_r=root_r, off={'pelvis': ptrans})
 
     clips = {}
-    stride = 0.78 * leglen; lift = 0.34 * leglen   # readable at sprite size: a clear step, the paw tucks up under the body
+    stride = 1.08 * leglen; lift = 0.42 * leglen   # readable at sprite size: legs swing ~30 deg each way, the paw tucks up under the body
+    wdrop = 0.07 * leglen   # the body rides a little lower while walking so the stance legs still reach the ground at the stride ends
 
     def feet_at(off):
         return {leg: paws0[leg] + off.get(leg, Vector()) for leg in QUAD_LEGS}
@@ -1813,14 +1820,14 @@ def rig_quad(ob, H, args):
         return pose(spine_yaw=0.08 * math.sin(w), roll=0.05 * math.sin(w), spine=0.03 * bob, body_pitch=0.025 * math.sin(w + 1.2),
                     head_p=MO['hd'] * 0.6 - 0.06 * bob, neck_p=MO['nk'] * 0.6 + 0.05 * bob, head_y=-0.06 * math.sin(w),
                     tail_y=0.35 * math.sin(w - 0.8), tail_p=MO['tl'] + 0.08 * bob,
-                    body_t=Vector((0, 0.015 * L * math.sin(2 * w), 0.022 * H * MO['bob'] * bob)), feet=feet_at(off), paw=paw)
+                    body_t=Vector((0, 0.015 * L * math.sin(2 * w), 0.022 * H * MO['bob'] * bob - wdrop)), feet=feet_at(off), paw=paw)
     clips['walk'] = (32, walk)
 
     # run (chasing): rotary gallop, one stride per loop. Hind pair then front pair land, each pair a little apart; short stance
     # (duty 0.3), long reach, a flight phase with the legs gathered under the body; the spine flexes (gathered) and extends
     # (stretched) with the pairs, head low and forward, tail streaming. Sheet 5 of the monster sheets; the game plays it when a
     # monster moves faster than a walk. Hop/bound animals use their own gait at a longer stride; shell/toad/lizard have none.
-    RPH = {'hl': 0.0, 'hr': 0.1, 'fl': 0.42, 'fr': 0.52}; rduty = 0.3; rstride = 0.95 * leglen; rlift = 0.42 * leglen
+    RPH = {'hl': 0.0, 'hr': 0.1, 'fl': 0.42, 'fr': 0.52}; rduty = 0.3; rstride = 1.4 * leglen; rlift = 0.5 * leglen
     if GAIT == 'hop': RPH = {'fl': 0.0, 'fr': 0.04, 'hl': 0.42, 'hr': 0.46}; rduty = 0.3
     if GAIT == 'bound': RPH = {'fl': 0.0, 'fr': 0.06, 'hl': 0.48, 'hr': 0.54}; rduty = 0.32
 
@@ -1840,8 +1847,8 @@ def rig_quad(ob, H, args):
         return pose(spine=0.12 * flex, body_pitch=0.07 * math.sin(w + 0.4), roll=0.03 * math.sin(w),
                     neck_p=MO['nk'] * 0.6 - 0.18 - 0.08 * flex, head_p=MO['hd'] * 0.5 + 0.05 - 0.06 * math.sin(w + 1.0), head_y=0.0,
                     tail_p=MO['tl'] + 0.15 - 0.15 * flex, tail_y=0.08 * math.sin(w),
-                    body_t=Vector((0, 0.03 * L * math.sin(w + 0.8), 0.05 * H * fly - 0.025 * H)), feet=feet_at(off), paw=paw)
-    if not (MO['shell'] or MO['breath'] or MO['wig']): clips['run'] = (24, run)
+                    body_t=Vector((0, 0.03 * L * math.sin(w + 0.8), 0.05 * H * fly - 0.025 * H - 0.09 * leglen)), feet=feet_at(off), paw=paw)
+    if getattr(args, 'run', False) and not (MO['shell'] or MO['breath'] or MO['wig']): clips['run'] = (24, run)   # opt-in (--run): the game's monsters walk, they never gallop
 
     # atk: crouch back, lunge forward with the head snapping into a bite, recover (0.9 s)
     def atk_rear(i):   # rears up on the hind legs (horns high), then slams down head-first into a horn butt (lands on sampled frame 6 of 12)
@@ -1866,14 +1873,15 @@ def rig_quad(ob, H, args):
         # head shake -> steps back to the stance with lifted feet
         u = i / 27; a = smooth(0.0, 0.28, u) * (1 - smooth(0.3, 0.4, u)); sp = smooth(0.3, 0.42, u) * (1 - smooth(0.62, 0.95, u))
         LG, CR, b_ = MO['lunge'], MO['crouch'], MO['butt']; arc = lambda t0, t1: math.sin(math.pi * smooth(t0, t1, u))
-        bt = Vector((0, 0.08 * L * a * CR - 0.2 * L * sp * LG, -0.07 * H * a * CR + 0.04 * H * arc(0.3, 0.46) * LG))
+        land = tw(u, 0.5, 0.045) + 0.35 * tw(u, 0.56, 0.035)   # the weight lands on the front legs: the chest compresses, then rebounds
+        bt = Vector((0, 0.08 * L * a * CR - 0.2 * L * sp * LG, -0.07 * H * a * CR + 0.04 * H * arc(0.3, 0.46) * LG - 0.04 * H * land * LG))
         ff = Vector((0, -0.24 * L * sp * LG, 0.2 * H * LG * arc(0.3, 0.46) + 0.07 * H * arc(0.64, 0.9)))
         fh = Vector((0, -0.19 * L * sp * LG, 0.08 * H * arc(0.34, 0.48) + 0.06 * H * arc(0.7, 0.95)))
         fl = {'fl': ff, 'fr': ff + Vector((0, 0.03 * L * sp, 0)), 'hl': fh, 'hr': fh + Vector((0, 0.02 * L * sp, 0))}
         paw = {k_: -0.9 * arc(0.3, 0.46) for k_ in ('fl', 'fr')}
         bite = tw(u, 0.44, 0.05); shake = math.sin(2 * math.pi * 3.5 * (u - 0.44)) * smooth(0.44, 0.48, u) * (1 - smooth(0.58, 0.68, u))
         nk0 = MO['nk'] * (1 - sp)
-        return pose(body_t=bt, body_pitch=0.08 * a * CR - 0.1 * sp, spine=0.08 * a - 0.06 * sp,
+        return pose(body_t=bt, body_pitch=0.08 * a * CR - 0.1 * sp - 0.05 * land, spine=0.08 * a - 0.06 * sp,
                     neck_p=nk0 - 0.15 * a - 0.3 * sp - 0.35 * b_ * sp,
                     head_p=(0.3 * a - 0.45 * bite * LG) * (1 - b_) + b_ * (-0.2 * a - 0.5 * sp),
                     head_y=0.22 * shake * (1 - b_), roll=0.06 * shake,
@@ -1892,11 +1900,13 @@ def rig_quad(ob, H, args):
 
     # hit: recoil back, head jerks up, a sideways flinch (0.35 s)
     def hit(i):
-        u = i / 10; k = math.sin(math.pi * smooth(0, 0.35, u)) if u < 0.35 else 1 - smooth(0.35, 1, u)
+        # impulse then a damped spring back (overshoots past the stance once, like a body absorbing a blow)
+        u = i / 10; k = math.sin(0.5 * math.pi * smooth(0, 0.25, u)) if u < 0.25 else math.exp(-(u - 0.25) * 4.5) * math.cos((u - 0.25) * 6.0) * (1 - smooth(0.85, 1.0, u))
         if MO['shell']:   # head pulls back into the shell, the shell jolts
             return pose(body_t=Vector((0, 0.03 * L * k, 0.01 * H * k)), body_pitch=0.05 * k, head_p=0.25 * k, neck_p=0.15 * k, retract=0.13 * L * k, roll=0.04 * k, feet=feet_at({}))
-        hop = Vector((0, 0.04 * L * k, 0.07 * H * math.sin(math.pi * smooth(0.0, 0.6, u))))   # the front paws come off the ground
-        return pose(body_t=Vector((0, 0.11 * L * k, 0.02 * H * k)), body_pitch=0.14 * k, head_p=0.45 * k, head_y=0.25 * k, neck_p=0.15 * k, roll=0.1 * k, spine=-0.1 * k,
+        hop = Vector((0, 0.04 * L * max(k, 0.0), 0.07 * H * math.sin(math.pi * smooth(0.0, 0.55, u))))   # the front paws come off the ground
+        dip = tw(u, 0.62, 0.07)   # ... and land again: the chest sinks onto them
+        return pose(body_t=Vector((0, 0.11 * L * k, 0.02 * H * k - 0.025 * H * dip)), body_pitch=0.14 * k, head_p=0.45 * k, head_y=0.25 * k, neck_p=0.15 * k, roll=0.1 * k, spine=-0.1 * k,
                     tail_p=0.12 * k, tail_y=0.2 * k, feet=feet_at({'fl': hop, 'fr': hop}), paw={'fl': -0.6 * k, 'fr': -0.6 * k})
     clips['hit'] = (10, hit)
 
@@ -1904,25 +1914,67 @@ def rig_quad(ob, H, args):
     half = float(np.percentile(np.abs(V[:, 0]), 98))
 
     def death_shell(i):   # turtle: flippers splay out limp, the shell drops onto the sand and tips a little, head and neck flop down
-        u = i / 48; f = smooth(0.1, 0.6, u); j = math.sin(math.pi * smooth(0.0, 0.2, u))
+        u = i / 54; f = smooth(0.1, 0.6, u); j = math.sin(math.pi * smooth(0.0, 0.2, u))
         limp = {leg: (rot('Y', (-1 if leg[1] == 'l' else 1) * (0.7 if leg[0] == 'f' else 0.2) * f) @ rot(X, (-0.25 if leg[0] == 'f' else 0.5) * f), rot(X, 0.3 * f), rot(X, 0.2 * f), Matrix.Identity(3)) for leg in QUAD_LEGS}
         return pose(body_t=Vector((0, 0, 0.02 * H * j - 0.75 * belly_h * f)), roll=0.1 * f, body_pitch=-0.05 * f, neck_p=0.2 * j - 0.45 * f, head_p=0.3 * j - 0.4 * f, head_y=0.35 * f,
                     retract=-0.03 * L * f, fk_legs=limp)
 
     def death(i):
         if MO['shell']: return death_shell(i)
-        u = i / 48; f = smooth(0.15, 0.7, u); sag = smooth(0.0, 0.3, u)
+        u = i / 54; f = smooth(0.15, 0.7, u); sag = smooth(0.0, 0.3, u)
         if MO['breath']:   # toad/frog: a short hop up, flips over onto its back, legs splayed up limp (hold)
             Rr = rot('Y', -math.radians(172) * f); pivot = Vector((-0.55 * half, 0, 0.45 * H)); jump = 0.25 * H * math.sin(math.pi * smooth(0.1, 0.6, u))
             rt = pivot - Rr @ pivot + Vector((0, 0, jump - 0.08 * H * f))
             limp = {leg: (rot(X, (0.3 if leg[0] == 'f' else -0.15) * f), rot(X, (-0.3 if leg[0] == 'f' else 0.15) * f), rot(X, 0.2 * f), Matrix.Identity(3)) for leg in QUAD_LEGS}
             return pose(root_r=Rr, root_t=rt, head_p=-0.3 * f, neck_p=-0.2 * f, spine=-0.05 * f, fk_legs=limp)
-        ang = -math.radians(88) * f; Rr = rot('Y', ang)
-        pivot = Vector((-half, 0, 0)); rt = pivot - Rr @ pivot - Vector((0, 0, 0.1 * H * sag * (1 - f) - 0.04 * H * f))   # roll onto the -X flank
-        limp = {leg: (rot(X, (0.3 if leg[0] == 'f' else -0.3) * f), rot(X, (-0.5 if leg[0] == 'f' else 0.5) * f), rot(X, 0.3 * f), Matrix.Identity(3)) for leg in QUAD_LEGS}
-        return pose(root_r=Rr, root_t=rt, head_p=-0.4 * f, neck_p=-0.3 * f, tail_p=-0.3 * f, spine=-0.05 * f, fk_legs=limp)
+        return death_fall(i)
+
+    def death_fall(i):
+        # physically staged collapse (1.8 s, 54 frames; the sheet samples 12):
+        #   blow    0.00-0.08  the killing hit throws the head up and the weight back, front paws come off the ground
+        #   buckle  0.08-0.30  the front legs give first (chest drops, nose down), the body wobbles toward the falling side
+        #   fall    0.28-0.54  the hind legs go; the body tips onto its -X flank under gravity: roll and drop accelerate (~ t^2)
+        #   impact  0.54       the flank hits the ground: a small damped bounce; head and tail are a beat late (they whip down
+        #                      after the body) and bounce once themselves
+        #   settle  0.70-1.00  a last breath (ribcage heave), one hind-leg twitch, everything sags still (held)
+        # Legs stay IK'd the whole way: planted paws while standing, then carried by the falling body (folded, limp) but never
+        # through the ground; the legs on the upper side droop toward the ground under their own weight.
+        u = i / 54; legh = leglen
+        blow = math.sin(math.pi * smooth(0.0, 0.12, u)) * (1 - smooth(0.08, 0.18, u))
+        bk = smooth(0.08, 0.3, u)   # front legs buckle
+        s_ = min(1.0, max(0.0, (u - 0.28) / 0.26)); fall = s_ * s_   # accelerating fall (gravity) up to the impact at u = 0.54
+        imp = u - 0.54; bounce = math.exp(-imp * 22) * abs(math.sin(imp * 30)) if imp > 0 else 0.0   # damped rebound off the ground
+        late = u - 0.59; whip = math.exp(-late * 18) * abs(math.sin(late * 28)) if late > 0 else 0.0   # head/tail land a beat later
+        limp = smooth(0.34, 0.66, u)
+        breath = 0.5 * (1 - math.cos(2 * math.pi * smooth(0.72, 0.9, u)))   # one last heave
+        twitch = math.sin(math.pi * smooth(0.8, 0.88, u))
+        wob = 0.07 * bk * (1 - fall) + 0.05 * math.sin(2 * math.pi * 1.5 * smooth(0.08, 0.3, u)) * (1 - fall)
+        ang = -(wob + (math.radians(86) - wob) * fall) + math.radians(5) * bounce
+        Rr = rot('Y', ang); pivot = Vector((-half, 0, 0))
+        drop = 0.2 * legh * bk * (1 - fall)   # buckled legs: the body sinks before it tips; once it lies, the flank sets the height
+        rt = pivot - Rr @ pivot + Vector((0, 0.05 * L * blow - 0.04 * L * bk, 0.04 * H * blow - drop + 0.03 * H * bounce))
+        pitch = 0.1 * blow - 0.2 * bk * (1 - fall) + 0.05 * fall   # nose up from the blow, nose down as the front legs fold, level lying
+        feet = {}; paw = {}
+        for leg in QUAD_LEGS:
+            fr_ = leg[0] == 'f'; up_side = leg[1] == 'l'   # rolling onto -X: the left legs end up on top
+            stand = paws0[leg] + (Vector((0, 0.03 * L, 0.06 * H * blow)) if fr_ else Vector())
+            # limp target in the body frame: folded (paw drawn toward the belly), front legs a little forward, hind legs back
+            fold = Vector((0, (-0.1 if fr_ else 0.25) * legh, (0.55 if fr_ else 0.5) * legh))   # (shorter reach -> the knees bend)
+            if up_side: fold += Vector((0, 0, -0.05 * legh))
+            if leg == 'hl': fold += Vector((0, 0.22 * legh * twitch, 0.1 * legh * twitch))   # the last kick
+            body = Rr @ (paws0[leg] + fold) + rt
+            if up_side: body.z -= 0.3 * legh * limp   # gravity: the upper legs droop toward the ground
+            w = smooth(0.24, 0.54, u) if fr_ else smooth(0.3, 0.56, u)   # front legs leave their planted spot first
+            t = stand.lerp(body, w)
+            if fr_: t = t + Vector((0, -0.08 * legh * bk * (1 - w), 0))   # buckling wrists slide a little forward
+            t.z = max(t.z, paws0[leg].z * 0.8)   # never through the ground
+            feet[leg] = t; paw[leg] = (-0.9 if fr_ else -0.6) * limp + (-0.5 * bk * (1 - limp) if fr_ else 0.0)
+        hd = -0.55 * limp + 0.25 * blow + 0.12 * whip; nk = -0.25 * bk - 0.35 * limp + 0.1 * blow + 0.08 * whip
+        return pose(root_r=Rr @ rot(X, -pitch), root_t=rt, head_p=hd + 0.04 * breath, neck_p=nk, head_y=0.15 * limp,
+                    tail_p=0.25 * blow - 0.45 * limp + 0.1 * whip, tail_y=0.2 * limp, spine=-0.06 * limp + 0.035 * breath + 0.05 * blow,
+                    feet=feet, paw=paw)
     belly_h = info['belly'] * H
-    clips['death'] = (48, death)
+    clips['death'] = (54, death)
     bones = order(arm)
     for nm in [c for c in ('idle', 'walk', 'run', 'atk', 'skill', 'hit', 'death') if c in clips]:
         n, pf = clips[nm]
@@ -2862,6 +2914,7 @@ def main():
     ap.add_argument('inp'); ap.add_argument('out')
     ap.add_argument('--kind', default='auto', choices=['auto', 'humanoid', 'quad', 'blob', 'crab', 'snake', 'bird', 'spider'])
     ap.add_argument('--height', type=float, help='target height in m (humanoid 1.8, quad 1.0, blob 0.9)')
+    ap.add_argument('--run', action='store_true', help='quads: also bake the gallop clip (sheet 5); off by default, the monsters walk even when chasing')
     ap.add_argument('--name', help='id to register in tools/autorig/models.json (for render.js / sheets.sh)')
     ap.add_argument('--flip', action='store_true', help='turn the model 180 deg (after the automatic facing test)')
     ap.add_argument('--npc', help='--style npc preset: guard (sentry, spear upright: --hold spear_crimson), instructor (sword planted: --hold sword_basic), merchant (rubs hands, waddles, welcoming talk), elder (stooped, slow: --hold staff_walk), hunter (--hold bow, left hand), smith (--hold hammer_forge on the shoulder), tele (--hold glow_cyan between the hands), peddler (big pack: bouncy walk, open-arm talk), keeper (plain, welcoming talk), carto (points out a direction in talk), jeweler (holds up a gem in talk), leather (presents his work in talk), tailor (measuring gesture in talk), priest (palm-up blessing in talk), chief (upright, sweeping welcome in talk), seria or arcane (regal, gliding walk, arcane palm circle in talk), plain')

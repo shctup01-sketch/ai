@@ -738,8 +738,7 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death",
-   "run": "run"
+   "death": "death"
   }
  },
  "wolf_young": {
@@ -751,8 +750,7 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death",
-   "run": "run"
+   "death": "death"
   }
  },
  "wolf_hungry": {
@@ -764,8 +762,7 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death",
-   "run": "run"
+   "death": "death"
   }
  },
  "crab_sand": {
@@ -789,8 +786,7 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death",
-   "run": "run"
+   "death": "death"
   }
  },
  "otter_river": {
@@ -802,8 +798,7 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death",
-   "run": "run"
+   "death": "death"
   }
  },
  "hare_meadow": {
@@ -815,8 +810,7 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death",
-   "run": "run"
+   "death": "death"
   }
  },
  "ram_old": {
@@ -828,8 +822,7 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death",
-   "run": "run"
+   "death": "death"
   }
  },
  "sheep_wild": {
@@ -841,8 +834,7 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death",
-   "run": "run"
+   "death": "death"
   }
  },
  "goat_cliff": {
@@ -854,8 +846,7 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death",
-   "run": "run"
+   "death": "death"
   }
  },
  "bison_ash": {
@@ -867,8 +858,7 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death",
-   "run": "run"
+   "death": "death"
   }
  },
  "snake_grass": {
@@ -1178,8 +1168,7 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death",
-   "run": "run"
+   "death": "death"
   }
  },
  "rogue_canyon": {
@@ -1234,8 +1223,7 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death",
-   "run": "run"
+   "death": "death"
   }
  },
  "hyena_plain": {

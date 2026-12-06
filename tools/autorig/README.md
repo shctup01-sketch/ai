@@ -43,9 +43,11 @@ python3 tools/autorig/wsheets.py --manifest
 
 - `"draw": 1` (archer_m, archer_f): a real bow draw instead of hero2's pistol-style aim (the shared `Pistol_Aim_Neutral` /
   `Pistol_Shoot` clips held the bow out in the right hand like a gun, the left hand floating at the face). With it the bow is held
-  in the **left** fist (`"hand": "hand_l"`) and placed in world space: upright, top canted ~8° to the right, back toward the target.
+  in the **left** fist (`"hand": "hand_l"`, fingers curled round the grip: hand bone turned so the knuckle line runs up the grip,
+  finger bones curled) and placed in world space: top limb canted ~25° out to the right and leaning ~8° toward the target, back
+  toward the target; carried (idle/walk/hit) low in the hanging hand, top limb forward-down (~43° below horizontal, a little out).
   While aiming, the torso turns side-on (pelvis/spine yaw, head turned back to the target), the bow arm goes straight out from the
-  shoulder with the arrow line at jaw height, and the right hand pulls the string (V-shaped string + nocked arrow, both in the bow
+  shoulder with the arrow line at jaw height, and the right hand (three-finger hook, back of the hand out, elbow high behind the arrow) pulls the string (V-shaped string + nocked arrow, both in the bow
   layer) to the jaw by frame 5; on the release frame (6, = chars.json `ka.atk.hit`) the string snaps straight, the arrow is gone
   and the draw hand follows through. `bowDraw()` in hero2.html; 2-bone IK, so any mannequin-named rig works.
   The render also reports where the arrow leaves (the arrowhead of the drawn arrow, `window.SHOT`, printed by render.js as `shot`):
@@ -205,13 +207,18 @@ Also for monsters only: an ankle detected far behind the knee (heel roots, claws
 - `brawler` / `sneak` (goblins): library idle/walk (half-crouch / sneaking crouch); atk procedural: brawler = claw cocked beside
   the head, raked down and across with a step in; sneak = darting low lunge, right hand stabbing forward, hop back (both frame 3).
 
-Gallop (sheet 5, quads only): `rig_quad` also bakes a `run` clip (rotary gallop, 24 frames: duty 0.3, stride 0.95 x leg length,
+Gallop (sheet 5, quads only, opt-in with `--run`; off by default since Dec 2026: the game's monsters walk even when chasing, at a
+quicker cadence, the walk frame time may drop to 0.25 x its base): with `--run`, `rig_quad` also bakes a `run` clip (rotary gallop, 24 frames: duty 0.3, stride 1.4 x leg length, body 0.09 x leg length lower,
 flight phase, spine gather/stretch; hop/bound gaits use their own pattern; turtle/toad/lizard have none). autorig registers it in
 models.json `clips.run`; mobsheets.py then packs `5.webp` (12 frames, loop) and writes `ka.run` and `run` (drift per gallop cycle,
 measured with render.js `rows=run`). The game plays it instead of the walk while the monster moves faster than `RUNV` (1.6 m/s:
 chasing, running home), frame time matched to the speed from `run` like the walk.
 
-Quad clips (Dec 2026 rework): walk strides 0.78 x leg length with a 0.34 lift, stance paws peel off at the end of the stance and swing paws fold up under the wrist/hock (`paw` = world paw pitch); the body bobs, rolls and sways with the diagonal pairs. Attack: weight back onto the hind legs (head low, tail up) -> spring, the front paws land a stride ahead and the hind feet hop after them -> bite on sampled frame 5 with a head shake -> step back. Hit: knocked back, front paws off the ground, head thrown up. Body translations (`body_t`) move the whole body: FK.run(off=) carries the pelvis offset to every child (before, only the hip bone moved, so lunges stretched the hind legs). Tail skin goes to the tail chain only where it is nearer the tail than the hind legs.
+Quad clips (Dec 2026 rework): walk strides 1.08 x leg length with a 0.42 lift (body 0.07 x leg length lower so the stance legs reach; at 0.78 the legs barely showed moving at sprite size), stance paws peel off at the end of the stance and swing paws fold up under the wrist/hock (`paw` = world paw pitch); the body bobs, rolls and sways with the diagonal pairs. Attack: weight back onto the hind legs (head low, tail up) -> spring, the front paws land a stride ahead and the hind feet hop after them -> bite on sampled frame 5 with a head shake -> step back. Hit: knocked back, front paws off the ground, head thrown up. Body translations (`body_t`) move the whole body: FK.run(off=) carries the pelvis offset to every child (before, only the hip bone moved, so lunges stretched the hind legs). Tail skin goes to the tail chain only where it is nearer the tail than the hind legs.
+
+Gravity / physics pass (quads): death (54 f, 1.8 s) is staged like a real collapse: the killing blow throws the head up, the front legs buckle first, the body wobbles, then tips onto its flank with an accelerating (t^2) roll and drop, hits the ground with a small damped bounce, head and tail whip down a beat later, one last breath and hind-leg twitch, then still. The legs stay IK'd all the way (planted, then carried by the body, folded and limp, never through the ground; the legs on top droop toward the ground). Leg IK carries the body's roll (knee plane and leg twist follow `root_r`). Attack: the chest compresses when the weight lands on the front legs and rebounds. Hit: an impulse and a damped spring back (overshoots the stance once), the chest sinks as the front paws land again.
+
+Skin check: Blender's heat solver sometimes "succeeds" on a voxel grid while giving whole limbs no weight (the furry wolves got 0 on every leg bone, so their legs rode on the spine and slid along with the body: "walking without moving the legs"). `skin()` now rejects a grid that leaves more than 30% of the bones, or any bone in `need` (quads: every upper/lower leg bone), without weight and tries the next grid size, then falls back to distance weights.
 
 Standard straightening (every quad): a head/neck modelled turned to one side is yawed back onto the centre line and applied as the
 rest pose. Flying monsters (`fly` in models.json/mobs.json) cast no body shadow; render.js draws a soft blob shadow at the foot point.

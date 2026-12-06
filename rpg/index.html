@@ -265,7 +265,7 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 'use strict';
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 49;
+const CELL = 80, AX = 40, AY = 60, V = 50;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -354,23 +354,24 @@ function moveEnt(e, dx, dz, r) { const nx = e.x + dx, nz = e.z + dz; if (!blocke
 // ================= world setup =================
 // monster kinds: spr = sheet id in mobs/mobs.json, dsc = draw scale over the sheet's real size, tint = optional recolour
 const MT = {
-  young: { name: '어린 늑대', lv: 3, hp: 37, ac: 10, hitB: 1, dmg: [1, 4, 2], sc: 0.8, aggro: 0, exp: 16, gold: 7, pot: 0.08, re: 7, spr: 'wolf_young' },
-  grey: { name: '회색 늑대', lv: 12, hp: 61, ac: 8, hitB: 5, dmg: [1, 6, 6], sc: 1, aggro: 3.0, exp: 79, gold: 21, pot: 0.15, re: 8, spr: 'wolf_grey' },
-  hungry: { name: '굶주린 늑대', lv: 35, hp: 197, ac: 5, hitB: 14, dmg: [2, 8, 15], sc: 1, aggro: 3.2, exp: 530, gold: 87, elite: 1, pot: 0.3, re: 9, spr: 'wolf_hungry' },
-  // 바람결 초원 (Lv1~5), 초원 깊은 곳 (회색 숲 무리, Lv11~15), 굶주린 들판 (Lv31~35). 임시 모델 = 아직 모델이 없어 다른 몬스터 시트를 색·크기만 바꿔 쓰는 것 (spr만 바꾸면 교체)
-  rat: { name: '들쥐', lv: 1, hp: 24, ac: 10, hitB: 0, dmg: [1, 3, 1], sc: 0.7, aggro: 0, exp: 8, gold: 4, pot: 0.05, re: 6, spr: 'rat_field' },
-  hare: { name: '초원 토끼', lv: 2, hp: 34, ac: 10, hitB: 1, dmg: [1, 3, 2], sc: 0.6, aggro: 0, exp: 12, gold: 5, pot: 0.06, re: 7, spr: 'hare_meadow' },
-  snake: { name: '풀숲 뱀', lv: 4, hp: 32, ac: 9, hitB: 2, dmg: [1, 4, 4], sc: 0.7, aggro: 2.5, exp: 20, gold: 8, pot: 0.08, re: 7, spr: 'snake_grass' },
-  stray: { name: '떠돌이 들개', lv: 5, hp: 60, ac: 8, hitB: 3, dmg: [1, 6, 3], sc: 0.9, aggro: 3.0, exp: 40, gold: 15, elite: 1, pot: 0.15, re: 9, spr: 'wolf_young', dsc: 1.05, tint: [['multiply', '#b08858', 0.85]] },   // 임시 모델
-  boar: { name: '숲 멧돼지', lv: 11, hp: 87, ac: 5, hitB: 4, dmg: [1, 6, 5], sc: 1, aggro: 2.5, exp: 70, gold: 19, pot: 0.15, re: 8, spr: 'boar_forest' },
-  treant: { name: '나무 정령', lv: 13, hp: 110, ac: 4, hitB: 5, dmg: [2, 6, 5], sc: 1.4, aggro: 2.5, exp: 110, gold: 26, pot: 0.2, re: 10, spr: 'treant' },
-  spider: { name: '숲 거미', lv: 14, hp: 54, ac: 8, hitB: 6, dmg: [1, 6, 8], sc: 0.9, aggro: 3.2, exp: 95, gold: 24, pot: 0.15, re: 8, spr: 'spider_forest' },
-  wscout: { name: '늑대인간 정찰병', lv: 15, hp: 118, ac: 5, hitB: 7, dmg: [2, 6, 7], sc: 1.3, aggro: 3.5, exp: 180, gold: 45, elite: 1, pot: 0.3, re: 12, spr: 'wolf_hungry', dsc: 1.35, tint: [['multiply', '#6a5a6a', 0.9]] },   // 임시 모델
-  hdog: { name: '굶주린 들개', lv: 31, hp: 144, ac: 6, hitB: 12, dmg: [2, 6, 14], sc: 1, aggro: 3.4, exp: 420, gold: 75, pot: 0.25, re: 9, spr: 'wolf_young', dsc: 1.15, tint: [['multiply', '#8a6a4a', 0.9]] },   // 임시 모델
-  fboar: { name: '들판 멧돼지', lv: 32, hp: 278, ac: 3, hitB: 12, dmg: [2, 6, 12], sc: 1.1, aggro: 3.0, exp: 470, gold: 80, pot: 0.25, re: 9, spr: 'boar_forest', dsc: 1.15, tint: [['multiply', '#c08a6a', 0.7]] },   // 임시 모델
-  bear: { name: '굶주린 곰', lv: 33, hp: 285, ac: 2, hitB: 13, dmg: [2, 8, 14], sc: 1.4, aggro: 3.0, exp: 520, gold: 90, pot: 0.3, re: 11, spr: 'bison_ash', dsc: 0.85, tint: [['multiply', '#6a4a32', 0.9]] },   // 임시 모델
-  raider: { name: '들판 약탈자', lv: 34, hp: 193, ac: 5, hitB: 13, dmg: [2, 8, 13], sc: 1, aggro: 3.4, exp: 500, gold: 95, pot: 0.3, re: 9, spr: 'bandit_grunt', tint: [['multiply', '#a09a78', 0.6]] },   // 임시 모델
-  boss: { name: '잿빛 송곳니', lv: 25, hp: 1200, ac: -6, hitB: 10, dmg: [3, 8, 8], sc: 1.4, aggro: 4.2, exp: 1500, gold: 2050, pot: 1, bp: 10, re: 60, boss: 1, spr: 'wolf_grey', dsc: 1.4, tint: [['multiply', '#9a9cb4', 0.55]] } };
+  // mv: [chase, wander] m/s per kind (home = 0.75 x chase): hares and wolves are quick, snakes slither, the treant lumbers, the bear is heavy
+  young: { name: '어린 늑대', mv: [2.9, 1.0], lv: 3, hp: 37, ac: 10, hitB: 1, dmg: [1, 4, 2], sc: 0.8, aggro: 0, exp: 16, gold: 7, pot: 0.08, re: 7, spr: 'wolf_young' },
+  grey: { name: '회색 늑대', mv: [3.1, 0.9], lv: 12, hp: 61, ac: 8, hitB: 5, dmg: [1, 6, 6], sc: 1, aggro: 3.0, exp: 79, gold: 21, pot: 0.15, re: 8, spr: 'wolf_grey' },
+  hungry: { name: '굶주린 늑대', mv: [3.3, 0.85], lv: 35, hp: 197, ac: 5, hitB: 14, dmg: [2, 8, 15], sc: 1, aggro: 3.2, exp: 530, gold: 87, elite: 1, pot: 0.3, re: 9, spr: 'wolf_hungry' },
+  // 바람결 초원 (Lv1~5), 초원 깊은 곳 (회색 숲 무리, Lv11~15), 굶주린 들판 (Lv31~35). 이름은 설계서(드라엔 게임 설계서) 그대로. 임시 모델 = 그 몬스터 모델이 아직 없어 다른 시트를 칠해 쓰는 것 (spr만 바꾸면 교체)
+  rat: { name: '들쥐', mv: [2.5, 1.2], lv: 1, hp: 24, ac: 10, hitB: 0, dmg: [1, 3, 1], sc: 0.7, aggro: 0, exp: 8, gold: 4, pot: 0.05, re: 6, spr: 'rat_field' },
+  hare: { name: '초원 토끼', mv: [3.4, 1.4], lv: 2, hp: 34, ac: 10, hitB: 1, dmg: [1, 3, 2], sc: 0.6, aggro: 0, exp: 12, gold: 5, pot: 0.06, re: 7, spr: 'hare_meadow' },
+  snake: { name: '풀숲 뱀', mv: [1.7, 0.5], lv: 4, hp: 32, ac: 9, hitB: 2, dmg: [1, 4, 4], sc: 0.7, aggro: 2.5, exp: 20, gold: 8, pot: 0.08, re: 7, spr: 'snake_grass' },
+  stray: { name: '떠돌이 들개', mv: [2.9, 1.0], lv: 5, hp: 60, ac: 8, hitB: 3, dmg: [1, 6, 3], sc: 0.9, aggro: 3.0, exp: 40, gold: 15, elite: 1, pot: 0.15, re: 9, spr: 'wolf_young', dsc: 1.05, tint: [['multiply', '#b08858', 0.85]] },   // 임시 모델: 들개 모델 업로드 전
+  boar: { name: '숲 멧돼지', mv: [2.8, 0.7], lv: 11, hp: 87, ac: 5, hitB: 4, dmg: [1, 6, 5], sc: 1, aggro: 2.5, exp: 70, gold: 19, pot: 0.15, re: 8, spr: 'boar_forest' },
+  treant: { name: '나무 정령', mv: [1.4, 0.35], lv: 13, hp: 110, ac: 4, hitB: 5, dmg: [2, 6, 5], sc: 1.4, aggro: 2.5, exp: 110, gold: 26, pot: 0.2, re: 10, spr: 'treant' },
+  spider: { name: '숲 거미', mv: [2.5, 0.8], lv: 14, hp: 54, ac: 8, hitB: 6, dmg: [1, 6, 8], sc: 0.9, aggro: 3.2, exp: 95, gold: 24, pot: 0.15, re: 8, spr: 'spider_forest' },
+  wscout: { name: '늑대인간 정찰병', mv: [3.2, 1.0], lv: 15, hp: 118, ac: 5, hitB: 7, dmg: [2, 6, 7], sc: 1.3, aggro: 3.5, exp: 180, gold: 45, elite: 1, pot: 0.3, re: 12, spr: 'wolf_hungry', dsc: 1.35, tint: [['multiply', '#6a5a6a', 0.9]] },   // 임시 모델: 늑대인간 모델 업로드 전
+  hdog: { name: '굶주린 들개', mv: [3.1, 1.0], lv: 31, hp: 144, ac: 6, hitB: 12, dmg: [2, 6, 14], sc: 1, aggro: 3.4, exp: 420, gold: 75, pot: 0.25, re: 9, spr: 'wolf_young', dsc: 1.15, tint: [['multiply', '#8a6a4a', 0.9]] },   // 임시 모델: 들개 모델 업로드 전
+  fboar: { name: '들판 멧돼지', mv: [2.9, 0.7], lv: 32, hp: 278, ac: 3, hitB: 12, dmg: [2, 6, 12], sc: 1.1, aggro: 3.0, exp: 470, gold: 80, pot: 0.25, re: 9, spr: 'boar_forest', dsc: 1.15, tint: [['multiply', '#c08a6a', 0.7]] },   // 임시 모델: 누런 들판 멧돼지 모델 업로드 전
+  bear: { name: '굶주린 곰', mv: [2.6, 0.6], lv: 33, hp: 285, ac: 2, hitB: 13, dmg: [2, 8, 14], sc: 1.4, aggro: 3.0, exp: 520, gold: 90, pot: 0.3, re: 11, spr: 'bison_ash', dsc: 0.85, tint: [['multiply', '#6a4a32', 0.9]] },   // 임시 모델: 곰 모델 업로드 전 (들소 모델을 칠해 씀)
+  raider: { name: '들판 약탈자', mv: [2.7, 0.9], lv: 34, hp: 193, ac: 5, hitB: 13, dmg: [2, 8, 13], sc: 1, aggro: 3.4, exp: 500, gold: 95, pot: 0.3, re: 9, spr: 'bandit_grunt', tint: [['multiply', '#a09a78', 0.6]] },   // 임시 모델: 약탈자 모델 업로드 전
+  boss: { name: '잿빛 송곳니', mv: [3.4, 0.8], lv: 25, hp: 1200, ac: -6, hitB: 10, dmg: [3, 8, 8], sc: 1.4, aggro: 4.2, exp: 1500, gold: 2050, pot: 1, bp: 10, re: 60, boss: 1, spr: 'wolf_grey', dsc: 1.4, tint: [['multiply', '#9a9cb4', 0.55]] } };
 // 5% of normal spawns come out elite (정예): HP x1.4, hits x1.15, exp and 루엔 x1.5 — types that are elite by design already carry it
 function spawnMob(type, home) { const T = MT[type], el = !T.boss && !T.elite && Math.random() < RULE.eliteP, hp = el ? Math.round(T.hp * 1.4) : T.hp; return { kind: 'wolf', type, elite: el || !!T.elite, dm: el ? 1.15 : 1, rw: el ? 1.5 : 1, name: (el ? '정예 ' : '') + T.name, size: T.boss || T.sc >= 1.3 ? 'large' : 'small', ac: T.ac, hitB: T.hitB, dmg: T.dmg, lv: T.lv, sc: T.sc, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp, max: hp, r: 0.38 * T.sc, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
 function spawnWolf(home) { return spawnMob('hungry', home); }
@@ -391,13 +392,13 @@ function sweepNpc() { if (clock - nimSweep < 5) return; nimSweep = clock; for (c
 // monster sheets (mobs/mobs.json): five sheets per monster (idle, walk, attack, hit, death), 8 direction rows, loaded when a monster of that kind is near, released 30 s after
 let MOB = {}; const MIM = {}, MKA = { idle: 'idle', walk: 'walk', atk: 'atk', hit: 'hit', die: 'death' }; let mimSweep = 0;
 const mobJ = m => MOB[(MT[m.type] || MT.grey).spr], mobKA = (m, a) => { const J = mobJ(m); return J ? J.ka[MKA[a]] || J.ka.idle : WA0; };
-// gallop (sheet 5, quads): played instead of the walk when the monster moves faster than RUNV m/s (chasing, running home)
+// gallop (sheet 5): only for a monster whose data has one (autorig --run); none do now, monsters walk even when chasing
 const RUNV = 1.6, mobRun = (m, v) => { const J = mobJ(m); return !!(J && J.ka.run && v > RUNV); }, mobMoveKA = (m, v) => mobRun(m, v) ? mobJ(m).ka.run : mobKA(m, 'walk');
 const mobH = m => { const J = mobJ(m), T = MT[m.type] || MT.grey; return J ? (J.size.height + (J.fly || 0)) * (T.dsc || 1) : 1.2; };
 function mobSh(id) { let o = MIM[id]; const d = MOB[id]; if (!d) return null; if (!o) { o = MIM[id] = { im: [], seen: clock }; for (let r = 0; r < (d.ka.run ? 6 : 5); r++) fetch(d.dir + r + '.webp?v=' + V).then(x => x.blob()).then(b => createImageBitmap(b)).then(bm => { if (MIM[id] !== o) { bm.close(); return; } o.im[r] = bm; }).catch(() => {}); } o.seen = clock; return o.im; }
 function sweepMob() { if (clock - mimSweep < 3) return; mimSweep = clock; for (const m of mobs) if (m.kind === 'wolf' && Math.abs(m.x - P.x) + Math.abs(m.z - P.z) < 70) mobSh((MT[m.type] || MT.grey).spr); for (const k in MIM) if (clock - MIM[k].seen > 30) { for (const b of MIM[k].im) if (b) b.close(); delete MIM[k]; } }
 // frame time for walking at v m/s so the feet don't slide (the sheet's walk drift per cycle against the ground covered)
-function mobWalkMs(m, v) { const J = mobJ(m), run = mobRun(m, v), k = mobMoveKA(m, v); if (!J || !J.walk || !v) return k.ms; const W = (run && J.run || J.walk)[m.dir], a = Math.hypot(W[0], W[1]) * CELL * HS * ((MT[m.type] || MT.grey).dsc || 1) / 192, b = Math.hypot(PPM * DSX[m.dir], PPM * SP * DSZ[m.dir]) * v; return Math.max(k.ms * 0.4, Math.min(k.ms * (run ? 3 : 2), a / b * 1000 / k.n)); }
+function mobWalkMs(m, v) { const J = mobJ(m), run = mobRun(m, v), k = mobMoveKA(m, v); if (!J || !J.walk || !v) return k.ms; const W = (run && J.run || J.walk)[m.dir], a = Math.hypot(W[0], W[1]) * CELL * HS * ((MT[m.type] || MT.grey).dsc || 1) / 192, b = Math.hypot(PPM * DSX[m.dir], PPM * SP * DSZ[m.dir]) * v; return Math.max(k.ms * 0.25, Math.min(k.ms * (run ? 3 : 2), a / b * 1000 / k.n)); }   // chasing = a quick walk (legs keep up with the ground, no gallop)
 function drawMob(m, a) { const T = MT[m.type] || MT.grey, J = MOB[T.spr]; if (!J) return sprRect(m.x, m.z, HS); const s = HS * (J.scale || 1) * (T.dsc || 1) * (J.cell || 192) / 192, D = CELL * s, X = Math.round((sx(m.x) - AX * s) * K) / K, Y = Math.round((sy(m.z) - AY * s) * K) / K, R = [X, X + D, Y, Y + D];
   if (X + D < cam.x || X > cam.x + VW || Y + D < cam.y || Y > cam.y + VH) return R;
   const k = m.anim === 'walk' ? mobMoveKA(m, m.walkV || m.spd) : mobKA(m, m.anim), im = mobSh(T.spr)[k.r]; if (!im) return R; const C = im.height / 8, f = Math.min(m.f, k.n - 1), sxx = f * C, syy = m.dir * C, fl = m.hitT > 0.25;
@@ -522,9 +523,9 @@ function updateMobs(dt) {
     if (m.state === 'chase' && (P.dead || ZN.safe || Math.hypot(m.x - m.home[0], m.z - m.home[1]) > (T.boss ? 16 : 13))) { m.state = 'home'; m.hp = m.max; }
     let mv = 0, vx = 0, vz = 0;
     if (!busy) {
-      if (m.state === 'chase') { const dx = P.x - m.x, dz = P.z - m.z; if (dP > 0.9 + m.r + P.r) { vx = dx / dP; vz = dz / dP; mv = T.boss ? 3.3 : 3.0; } else { m.dir = dirOf(dx, dz); if (m.cool <= 0) { m.anim = 'atk'; m.t = 0; m.done = {}; m.cool = 1.7 + Math.random() * 0.5; } } }
-      else if (m.state === 'home') { const dx = m.home[0] - m.x, dz = m.home[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.5) m.state = 'idle'; else { vx = dx / d; vz = dz / d; mv = 2.2; } }
-      else if (m.state === 'wander') { const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.3) { m.state = 'idle'; m.wait = 2 + Math.random() * 4; } else { vx = dx / d; vz = dz / d; mv = 0.9; } }
+      if (m.state === 'chase') { const dx = P.x - m.x, dz = P.z - m.z; if (dP > 0.9 + m.r + P.r) { vx = dx / dP; vz = dz / dP; mv = T.mv ? T.mv[0] : T.boss ? 3.3 : 3.0; } else { m.dir = dirOf(dx, dz); if (m.cool <= 0) { m.anim = 'atk'; m.t = 0; m.done = {}; m.cool = 1.7 + Math.random() * 0.5; } } }
+      else if (m.state === 'home') { const dx = m.home[0] - m.x, dz = m.home[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.5) m.state = 'idle'; else { vx = dx / d; vz = dz / d; mv = T.mv ? T.mv[0] * 0.75 : 2.2; } }
+      else if (m.state === 'wander') { const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.3) { m.state = 'idle'; m.wait = 2 + Math.random() * 4; } else { vx = dx / d; vz = dz / d; mv = T.mv ? T.mv[1] : 0.9; } }
       else { m.wait -= dt; if (m.wait <= 0) { const a = Math.random() * 6.28, r = 1 + Math.random() * 3; m.wt = [m.home[0] + Math.cos(a) * r, m.home[1] + Math.sin(a) * r]; m.state = blocked(m.wt[0], m.wt[1], 0.5) ? 'idle' : 'wander'; m.wait = 1; } }
       if (mv) { m.dir = dirOf(vx, vz); if (!moveEnt(m, vx * mv * dt, vz * mv * dt, m.r) && m.state === 'wander') m.state = 'idle'; if (m.anim !== 'walk') { m.anim = 'walk'; m.t = 0; } m.walkV = mv; }
       else if (m.anim === 'walk') { m.anim = 'idle'; m.t = 0; }
@@ -548,7 +549,7 @@ function shotOrg(e, id) { const c = CHL && CHL[id], s = c && c.shot && c.shot[e.
   const k = CELL * HS / 256 / PPM, ox = s[0] * k, oz = s[2] * k; return { x: e.x + ox, z: e.z + oz, h: Math.max(0.1, (oz * SP - s[1] * k) / CP), ox, oz }; }
 function shoot(T, mult, big, delay, aoe) { shots.push(Object.assign(shotOrg(P, S.ch), { T, mult, big, aoe: aoe || 0, wait: delay || 0, kind: CC.shot, sp: CC.shot === 'arrow' ? 17 : 11, age: 0 })); }
 function updateShots(dt) { for (let i = shots.length - 1; i >= 0; i--) { const o = shots[i]; if (o.wait > 0) { o.wait -= dt; if (o.wait <= 0) { const s0 = o.src || P; o.x = s0.x + (o.ox || 0); o.z = s0.z + (o.oz || 0); } continue; } o.age += dt; const T = o.T, th = T.kind === 'wolf' ? mobH(T) * 0.5 : 1.0, dx = T.x - o.x, dz = T.z - o.z, d = Math.hypot(dx, dz), st = o.sp * dt;
-    o.vx = dx / (d || 1); o.vz = dz / (d || 1);
+    o.vx = dx / (d || 1); o.vz = dz / (d || 1); o.vh = (th - o.h) / (d || 1);   // vh: height change per ground metre, so the arrow is drawn along its real (sloped) path
     if (d <= st || o.age > 2) { shots.splice(i, 1); if (o.vis) { if (o.aoe) { addFx({ t: 'boom', x: T.x, z: T.z, life: 0.5, r: o.aoe }); if (o.src === P) shake = 3; } else if (o.kind === 'fire') addFx({ t: 'boom', x: T.x, z: T.z, life: 0.3, r: 0.7 }); continue; } if (o.aoe) { addFx({ t: 'boom', x: T.x, z: T.z, life: 0.5, r: o.aoe }); shake = 3; for (const m of mobs) if (!m.dead && Math.hypot(m.x - T.x, m.z - T.z) < o.aoe) hurtMob(m, o.mult, 'skill'); } else if (!T.dead) { hurtMob(T, o.mult, o.big ? 'skill' : undefined); if (o.kind === 'fire') addFx({ t: 'boom', x: T.x, z: T.z, life: 0.3, r: 0.7 }); if (o.big && o.mult >= 2) shake = 3; } continue; }
     o.x += o.vx * st; o.z += o.vz * st; o.h += (th - o.h) * Math.min(1, st / d); } }
 function updateFx(dt) {
@@ -746,8 +747,15 @@ function drawFx() {
       for (let i = 0; i < 10; i++) { const a = i * 0.63 + o.age * 2, rr = 14 * z, hh = (k * 60 + i * 5) * z / 2; c.fillStyle = `rgba(${col},${1 - k})`; c.fillRect(X + Math.cos(a) * rr, Y - hh, 3, 3); } c.restore(); }
   }
   for (const o of shots) { if (o.wait > 0) continue; const [X, Y] = toScr(o.x, o.z, o.h); c.save(); c.globalCompositeOperation = 'lighter';
-    if (o.kind === 'arrow') { const [X2, Y2] = toScr(o.x - (o.vx || 0) * 0.7, o.z - (o.vz || 0) * 0.7, o.h); c.lineCap = 'round'; c.strokeStyle = o.big ? 'rgba(150,210,255,.55)' : 'rgba(255,240,200,.35)'; c.lineWidth = (o.big ? 5 : 3) * z / 2; c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X, Y); c.stroke(); c.globalCompositeOperation = 'source-over'; c.strokeStyle = '#3a2412'; c.lineWidth = 1.6 * z / 2; c.beginPath(); c.moveTo(X2 + (X - X2) * 0.5, Y2 + (Y - Y2) * 0.5); c.lineTo(X, Y); c.stroke(); c.fillStyle = '#d8dce0'; c.beginPath(); c.arc(X, Y, 1.6 * z / 2, 0, 7); c.fill(); }
-    else { const R0 = (o.aoe ? 15 : o.big ? 12 : 8) * z / 2; for (let k = 1; k <= 4; k++) { const [Xt, Yt] = toScr(o.x - (o.vx || 0) * k * 0.18, o.z - (o.vz || 0) * k * 0.18, o.h); c.globalAlpha = 0.5 - k * 0.1; c.fillStyle = '#ff7a20'; c.beginPath(); c.arc(Xt, Yt, R0 * (1 - k * 0.15), 0, 7); c.fill(); } c.globalAlpha = 1; const gr = c.createRadialGradient(X, Y, 0, X, Y, R0 * 1.6); gr.addColorStop(0, '#fffbe0'); gr.addColorStop(0.35, '#ffb040'); gr.addColorStop(1, 'rgba(255,80,10,0)'); c.fillStyle = gr; c.beginPath(); c.arc(X, Y, R0 * 1.6, 0, 7); c.fill(); }
+    if (o.kind === 'arrow') {   // shaft + arrowhead + fletching laid along the arrow's real screen-space path (ground direction and height slope)
+      const [X2, Y2] = toScr(o.x - (o.vx || 0) * 1.0, o.z - (o.vz || 0) * 1.0, o.h - (o.vh || 0) * 1.0), [X3, Y3] = toScr(o.x - (o.vx || 0) * 2.2, o.z - (o.vz || 0) * 2.2, o.h - (o.vh || 0) * 2.2);
+      const dl = Math.hypot(X - X2, Y - Y2) || 1, ux = (X - X2) / dl, uy = (Y - Y2) / dl, nx = -uy, ny = ux, s = z / 2, hd = 5.5 * s, hw = 2.2 * s, fl = 4 * s, fw = 2.4 * s;
+      const gr = c.createLinearGradient(X3, Y3, X, Y); gr.addColorStop(0, o.big ? 'rgba(150,210,255,0)' : 'rgba(255,240,200,0)'); gr.addColorStop(1, o.big ? 'rgba(150,210,255,.6)' : 'rgba(255,240,200,.32)');
+      c.lineCap = 'round'; c.strokeStyle = gr; c.lineWidth = (o.big ? 5 : 2.5) * s; c.beginPath(); c.moveTo(X3, Y3); c.lineTo(X, Y); c.stroke(); c.globalCompositeOperation = 'source-over';
+      c.strokeStyle = '#4a2e16'; c.lineWidth = 1.7 * s; c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X - ux * hd * 0.8, Y - uy * hd * 0.8); c.stroke();
+      c.fillStyle = '#e8ecf0'; c.beginPath(); c.moveTo(X + ux * hd * 0.2, Y + uy * hd * 0.2); c.lineTo(X - ux * hd + nx * hw, Y - uy * hd + ny * hw); c.lineTo(X - ux * hd * 0.7, Y - uy * hd * 0.7); c.lineTo(X - ux * hd - nx * hw, Y - uy * hd - ny * hw); c.closePath(); c.fill();
+      c.fillStyle = o.big ? '#9fd4ff' : '#d8cdb8'; for (const sg of [1, -1]) { c.beginPath(); c.moveTo(X2 + ux * fl, Y2 + uy * fl); c.lineTo(X2 + ux * 0.6 * s + nx * fw * sg, Y2 + uy * 0.6 * s + ny * fw * sg); c.lineTo(X2 - ux * 0.8 * s + nx * fw * sg, Y2 - uy * 0.8 * s + ny * fw * sg); c.lineTo(X2, Y2); c.closePath(); c.fill(); } }
+    else { const R0 = (o.aoe ? 15 : o.big ? 12 : 8) * z / 2; for (let k = 1; k <= 4; k++) { const [Xt, Yt] = toScr(o.x - (o.vx || 0) * k * 0.18, o.z - (o.vz || 0) * k * 0.18, o.h - (o.vh || 0) * k * 0.18); c.globalAlpha = 0.5 - k * 0.1; c.fillStyle = '#ff7a20'; c.beginPath(); c.arc(Xt, Yt, R0 * (1 - k * 0.15), 0, 7); c.fill(); } c.globalAlpha = 1; const gr = c.createRadialGradient(X, Y, 0, X, Y, R0 * 1.6); gr.addColorStop(0, '#fffbe0'); gr.addColorStop(0.35, '#ffb040'); gr.addColorStop(1, 'rgba(255,80,10,0)'); c.fillStyle = gr; c.beginPath(); c.arc(X, Y, R0 * 1.6, 0, 7); c.fill(); }
     c.restore(); }
   if (P.buff > 0) { const [X, Y] = toScr(P.x, P.z, 0); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35 + Math.sin(clock * 6) * 0.1; c.beginPath(); c.ellipse(X, Y, 0.7 * PPM * z, 0.7 * PPM * z * SP, 0, 0, 7); c.strokeStyle = '#ffd36a'; c.lineWidth = 3; c.shadowColor = '#ffc040'; c.shadowBlur = 12; c.stroke(); c.restore(); }
   // damage numbers

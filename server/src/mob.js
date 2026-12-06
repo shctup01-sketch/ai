@@ -67,17 +67,17 @@ function tickMob(zone, m, dt) {
   let vx = 0, vz = 0, mv = 0;
   if (m.state === 'chase') {
     const dx = p.x - m.x, dz = p.z - m.z, d = Math.hypot(dx, dz);
-    if (d > AI.atkStart + m.r + R.move.radius) { vx = dx / d; vz = dz / d; mv = m.boss ? AI.speedChaseBoss : AI.speedChase; }
+    if (d > AI.atkStart + m.r + R.move.radius) { vx = dx / d; vz = dz / d; mv = T.mv ? T.mv[0] : m.boss ? AI.speedChaseBoss : AI.speedChase; }
     else {
       m.d = dirOf(dx, dz);
       if (m.cool <= 0) { m.a = A.atk; m.animT = AI.atkAnim; m.biteT = AI.atkWindup; m.cool = AI.atkCool[0] + zone.rnd() * AI.atkCool[1]; }
     }
   } else if (m.state === 'home') {
     const dx = m.home[0] - m.x, dz = m.home[1] - m.z, d = Math.hypot(dx, dz);
-    if (d < AI.homeArrive) m.state = 'idle'; else { vx = dx / d; vz = dz / d; mv = AI.speedHome; }
+    if (d < AI.homeArrive) m.state = 'idle'; else { vx = dx / d; vz = dz / d; mv = T.mv ? T.mv[0] * 0.75 : AI.speedHome; }
   } else if (m.state === 'wander') {
     const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz);
-    if (d < 0.3) { m.state = 'idle'; m.wait = AI.idleWait[0] + zone.rnd() * AI.idleWait[1]; } else { vx = dx / d; vz = dz / d; mv = AI.speedWander; }
+    if (d < 0.3) { m.state = 'idle'; m.wait = AI.idleWait[0] + zone.rnd() * AI.idleWait[1]; } else { vx = dx / d; vz = dz / d; mv = T.mv ? T.mv[1] : AI.speedWander; }
   } else {
     m.wait -= dt;
     if (m.wait <= 0) {

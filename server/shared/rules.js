@@ -72,23 +72,23 @@
   // ---------- monsters ----------
   // dmg: [dice count, sides, flat]; gold: number = base (x0.7..1.3) or [min,max) range; pot = drop chance of 하급 체력 물약
   R.mobs = {
-    young:  { name: '어린 늑대',   lv: 3,  hp: 37,   ac: 10, hitB: 1,  dmg: [1, 4, 2],  sc: 0.8, aggro: 0,   exp: 16,   gold: 7,            pot: 0.08, re: 7 },
-    grey:   { name: '회색 늑대',   lv: 12, hp: 61,   ac: 8,  hitB: 5,  dmg: [1, 6, 6],  sc: 1,   aggro: 3.0, exp: 79,   gold: 21,           pot: 0.15, re: 8 },
-    hungry: { name: '굶주린 늑대', lv: 35, hp: 197,  ac: 5,  hitB: 14, dmg: [2, 8, 15], sc: 1,   aggro: 3.2, exp: 530,  gold: 87,           pot: 0.3,  re: 9, elite: 1 },
-    // zone rosters (client MT mirrors these; spr/tint/dsc are client-only)
-    rat:    { name: '들쥐',          lv: 1,  hp: 24,  ac: 10, hitB: 0,  dmg: [1, 3, 1],  sc: 0.7, aggro: 0,   exp: 8,   gold: 4,  pot: 0.05, re: 6 },
-    hare:   { name: '초원 토끼',     lv: 2,  hp: 34,  ac: 10, hitB: 1,  dmg: [1, 3, 2],  sc: 0.6, aggro: 0,   exp: 12,  gold: 5,  pot: 0.06, re: 7 },
-    snake:  { name: '풀숲 뱀',       lv: 4,  hp: 32,  ac: 9,  hitB: 2,  dmg: [1, 4, 4],  sc: 0.7, aggro: 2.5, exp: 20,  gold: 8,  pot: 0.08, re: 7 },
-    stray:  { name: '떠돌이 들개',   lv: 5,  hp: 60,  ac: 8,  hitB: 3,  dmg: [1, 6, 3],  sc: 0.9, aggro: 3.0, exp: 40,  gold: 15, pot: 0.15, re: 9, elite: 1 },
-    boar:   { name: '숲 멧돼지',     lv: 11, hp: 87,  ac: 5,  hitB: 4,  dmg: [1, 6, 5],  sc: 1,   aggro: 2.5, exp: 70,  gold: 19, pot: 0.15, re: 8 },
-    treant: { name: '나무 정령',     lv: 13, hp: 110, ac: 4,  hitB: 5,  dmg: [2, 6, 5],  sc: 1.4, aggro: 2.5, exp: 110, gold: 26, pot: 0.2,  re: 10 },
-    spider: { name: '숲 거미',       lv: 14, hp: 54,  ac: 8,  hitB: 6,  dmg: [1, 6, 8],  sc: 0.9, aggro: 3.2, exp: 95,  gold: 24, pot: 0.15, re: 8 },
-    wscout: { name: '늑대인간 정찰병', lv: 15, hp: 118, ac: 5, hitB: 7, dmg: [2, 6, 7],  sc: 1.3, aggro: 3.5, exp: 180, gold: 45, pot: 0.3,  re: 12, elite: 1 },
-    hdog:   { name: '굶주린 들개',   lv: 31, hp: 144, ac: 6,  hitB: 12, dmg: [2, 6, 14], sc: 1,   aggro: 3.4, exp: 420, gold: 75, pot: 0.25, re: 9 },
-    fboar:  { name: '들판 멧돼지',   lv: 32, hp: 278, ac: 3,  hitB: 12, dmg: [2, 6, 12], sc: 1.1, aggro: 3.0, exp: 470, gold: 80, pot: 0.25, re: 9 },
-    bear:   { name: '굶주린 곰',     lv: 33, hp: 285, ac: 2,  hitB: 13, dmg: [2, 8, 14], sc: 1.4, aggro: 3.0, exp: 520, gold: 90, pot: 0.3,  re: 11 },
-    raider: { name: '들판 약탈자',   lv: 34, hp: 193, ac: 5,  hitB: 13, dmg: [2, 8, 13], sc: 1,   aggro: 3.4, exp: 500, gold: 95, pot: 0.3,  re: 9 },
-    boss:   { name: '잿빛 송곳니', lv: 25, hp: 1200, ac: -6, hitB: 10, dmg: [3, 8, 8],  sc: 1.4, aggro: 4.2, exp: 1500, gold: [1500, 2600], pot: 1,    re: 60, boss: 1,
+    young:  { name: '어린 늑대',   mv: [2.9, 1.0], lv: 3,  hp: 37,   ac: 10, hitB: 1,  dmg: [1, 4, 2],  sc: 0.8, aggro: 0,   exp: 16,   gold: 7,            pot: 0.08, re: 7 },
+    grey:   { name: '회색 늑대',   mv: [3.1, 0.9], lv: 12, hp: 61,   ac: 8,  hitB: 5,  dmg: [1, 6, 6],  sc: 1,   aggro: 3.0, exp: 79,   gold: 21,           pot: 0.15, re: 8 },
+    hungry: { name: '굶주린 늑대', mv: [3.3, 0.85], lv: 35, hp: 197,  ac: 5,  hitB: 14, dmg: [2, 8, 15], sc: 1,   aggro: 3.2, exp: 530,  gold: 87,           pot: 0.3,  re: 9, elite: 1 },
+    // zone rosters (client MT mirrors these; spr/tint/dsc are client-only). mv: [chase, wander] m/s per kind, home = 0.75 x chase
+    rat:    { name: '들쥐',          mv: [2.5, 1.2], lv: 1,  hp: 24,  ac: 10, hitB: 0,  dmg: [1, 3, 1],  sc: 0.7, aggro: 0,   exp: 8,   gold: 4,  pot: 0.05, re: 6 },
+    hare:   { name: '초원 토끼',     mv: [3.4, 1.4], lv: 2,  hp: 34,  ac: 10, hitB: 1,  dmg: [1, 3, 2],  sc: 0.6, aggro: 0,   exp: 12,  gold: 5,  pot: 0.06, re: 7 },
+    snake:  { name: '풀숲 뱀',       mv: [1.7, 0.5], lv: 4,  hp: 32,  ac: 9,  hitB: 2,  dmg: [1, 4, 4],  sc: 0.7, aggro: 2.5, exp: 20,  gold: 8,  pot: 0.08, re: 7 },
+    stray:  { name: '떠돌이 들개',   mv: [2.9, 1.0], lv: 5,  hp: 60,  ac: 8,  hitB: 3,  dmg: [1, 6, 3],  sc: 0.9, aggro: 3.0, exp: 40,  gold: 15, pot: 0.15, re: 9, elite: 1 },
+    boar:   { name: '숲 멧돼지',     mv: [2.8, 0.7], lv: 11, hp: 87,  ac: 5,  hitB: 4,  dmg: [1, 6, 5],  sc: 1,   aggro: 2.5, exp: 70,  gold: 19, pot: 0.15, re: 8 },
+    treant: { name: '나무 정령',     mv: [1.4, 0.35], lv: 13, hp: 110, ac: 4,  hitB: 5,  dmg: [2, 6, 5],  sc: 1.4, aggro: 2.5, exp: 110, gold: 26, pot: 0.2,  re: 10 },
+    spider: { name: '숲 거미',       mv: [2.5, 0.8], lv: 14, hp: 54,  ac: 8,  hitB: 6,  dmg: [1, 6, 8],  sc: 0.9, aggro: 3.2, exp: 95,  gold: 24, pot: 0.15, re: 8 },
+    wscout: { name: '늑대인간 정찰병', mv: [3.2, 1.0], lv: 15, hp: 118, ac: 5, hitB: 7, dmg: [2, 6, 7],  sc: 1.3, aggro: 3.5, exp: 180, gold: 45, pot: 0.3,  re: 12, elite: 1 },
+    hdog:   { name: '굶주린 들개',   mv: [3.1, 1.0], lv: 31, hp: 144, ac: 6,  hitB: 12, dmg: [2, 6, 14], sc: 1,   aggro: 3.4, exp: 420, gold: 75, pot: 0.25, re: 9 },
+    fboar:  { name: '들판 멧돼지',   mv: [2.9, 0.7], lv: 32, hp: 278, ac: 3,  hitB: 12, dmg: [2, 6, 12], sc: 1.1, aggro: 3.0, exp: 470, gold: 80, pot: 0.25, re: 9 },
+    bear:   { name: '굶주린 곰',     mv: [2.6, 0.6], lv: 33, hp: 285, ac: 2,  hitB: 13, dmg: [2, 8, 14], sc: 1.4, aggro: 3.0, exp: 520, gold: 90, pot: 0.3,  re: 11 },
+    raider: { name: '들판 약탈자',   mv: [2.7, 0.9], lv: 34, hp: 193, ac: 5,  hitB: 13, dmg: [2, 8, 13], sc: 1,   aggro: 3.4, exp: 500, gold: 95, pot: 0.3,  re: 9 },
+    boss:   { name: '잿빛 송곳니', mv: [3.4, 0.8], lv: 25, hp: 1200, ac: -6, hitB: 10, dmg: [3, 8, 8],  sc: 1.4, aggro: 4.2, exp: 1500, gold: [1500, 2600], pot: 1,    re: 60, boss: 1,
       drops: { pot: 5, scrA: 1, scrW: 0.5, buffPots: 10 } },   // scrW = chance; buffPots = random 용기/사냥꾼/지혜 mix
   };
   // which kind stands on the n-th point of each map spawn list (client SPAWN_MIX is the same table)
