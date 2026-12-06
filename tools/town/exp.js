@@ -77,7 +77,12 @@
   for (const u of units) { if (u.kind === 'tree') { fillPoly(u.poly); continue; } if (u.kind === 'plant') continue; for (const m of u.meshes) if (solid(m, -1, 0.6, 0.3)) fillPoly(meshPoly(m)); }
   for (const B of BLD) { B.gS.traverse(m => { if (m.isMesh && m.userData.layer !== 'roof' && solid(m, -1, 0.6, 0.3)) fillPoly(meshPoly(m)); }); B.gI.traverse(m => { if (m.isMesh && (solid(m, -1, 0.6, 0.25) || solid(m, 0.25, 1.2, 0.03))) fillPoly(meshPoly(m)); }); }
   const grid = gc.toDataURL('image/png');
-  J.meta = { PPM, PITCH, X0: +X0.toFixed(4), TOP: +TOP.toFixed(4), W, H, TQ, SW, TILE, CELLM, Xmin: +Xmin.toFixed(4), Zmin: +Zmin.toFixed(4), GW, GH, YAW, WS, blds, units: units.map(({ meshes, ...r }) => r) };
+  // live water and sails for the game (zones.js): the waterline in engine coords with its inland normal; each mill's hub in world px and its sail plane
+  // as world px per metre along the plane's horizontal axis (u) and up (v), so the game turns the sails with one 2D affine (exact for this ortho view)
+  const TLx = window.TOWNLOG || {}, shore = (TLx.SHORELINE || []).map(([x, z], i, A) => { const a = A[Math.max(0, i - 1)], b = A[Math.min(A.length - 1, i + 1)], tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz) || 1, [X, Z] = EX(x * WS, z * WS), [nx, nz] = EX(tz / l, -tx / l); return [+X.toFixed(3), +Z.toFixed(3), +nx.toFixed(4), +nz.toFixed(4)]; });
+  const mills = (TLx.MILLS || []).map(m => { const [X, Z] = EX(m.x * WS, m.z * WS), h = wpx(X, Z, m.y * WS), [ux, uz] = EX(-m.fz * WS, m.fx * WS), [fX, fZ] = EX(m.fx, m.fz);
+    return { X: +X.toFixed(3), Z: +Z.toFixed(3), px: [+h[0].toFixed(2), +h[1].toFixed(2)], u: [+(ux * PPM).toFixed(3), +(uz * SP * PPM).toFixed(3)], v: [0, +(-WS * CP * PPM).toFixed(3)], f: [+fX.toFixed(3), +fZ.toFixed(3)], R: m.R, sp: m.sp }; });
+  J.meta = { shore, mills, PPM, PITCH, X0: +X0.toFixed(4), TOP: +TOP.toFixed(4), W, H, TQ, SW, TILE, CELLM, Xmin: +Xmin.toFixed(4), Zmin: +Zmin.toFixed(4), GW, GH, YAW, WS, blds, units: units.map(({ meshes, ...r }) => r) };
   J.grid = grid; J.n = J.jobs.length;
   window.EXPRUN = i => { const j = J.jobs[i]; let vis = j.meshes.slice(); const swapped = []; if (j.depth) { for (const m of j.depth) { swapped.push([m, m.material]); m.material = DEPTH; } vis = vis.concat(j.depth); }
     const hinges = []; if (j.open) { const B = BLD[+j.b.id.slice(1)]; for (const h of B.gD.children) { hinges.push([h, h.rotation.y]); h.rotation.y += 1.35; } B.gD.updateMatrixWorld(true); }

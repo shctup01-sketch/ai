@@ -21,6 +21,8 @@
   const SHORE = z => -106 + 3.5 * Math.sin(z * 0.045 + 1) + 2.2 * Math.sin(z * 0.11 + 0.4) - 7 * Math.exp(-(((z + 28) / 7) ** 2)) + 4 * Math.exp(-(((z - 34) / 11) ** 2));
   const cd = (x, z) => x - SHORE(z) + (fbm(x * 0.09 + 40, z * 0.09, 3) - 0.5) * 3;   // metres inland from the waterline (< 0: in the sea)
   const COASTX = -58;   // nothing of the coast reaches east of this
+  // the mean waterline as painted (d = -0.3, where the lap of the waves sits), every 0.5 m: the game runs its animated surf along it
+  const SHORELINE = []; for (let z = GZ0; z <= GZ1 + 1e-6; z += 0.5) { let a = SHORE(z) - 4, b = SHORE(z) + 4; for (let k = 0; k < 24; k++) { const m = (a + b) / 2; if (cd(m, z) + 0.3 < 0) a = m; else b = m; } SHORELINE.push([+((a + b) / 2).toFixed(3), +z.toFixed(2)]); }
   BIOME.noGrass = (x, z) => x < COASTX && cd(x, z) < 15;
   const coastNoTree = (x, z) => x < COASTX && cd(x, z) < 23 + 14 * fbm(x * 0.13 + 7, z * 0.13 + 2, 3);   // a ragged, feathered wood edge, never a ruled line
   BIOME.noTree = coastNoTree;
@@ -43,9 +45,9 @@
         const wc = [78 - 50 * dep + (cl - 0.5) * 20, 140 - 66 * dep + (cl - 0.5) * 22, 136 - 46 * dep + (cl - 0.5) * 18].map(v => v * (1 + sw * 0.045 * (0.3 + dep)));
         col = col.map((v, i) => v + (wc[i] - v) * Math.min(1, sstep(0.4, -1.2, d) * 0.65 + dep * 0.6)); }
       // the lap of the last wave: a bright broken foam line on the waterline, lace just seaward of it, two rows of breaking crests further out
-      let fo = 0; { const t = 1 - Math.abs(d + 0.3) / 0.55, br = fbm(X * 0.9 + 2, Z * 0.45, 3); if (t > 0 && br > 0.36) fo = Math.max(fo, t * Math.min(1, (br - 0.36) * 4)); }
-      if (d < -0.6 && d > -3.2) { const lc = Math.abs(vn(X * 2.4 + 7, Z * 2.4) - 0.5); if (lc < 0.05) fo = Math.max(fo, (1 - lc / 0.05) * 0.55 * sstep(-3.2, -1, d)); }
-      for (const [w0, a0] of [[-4.6, 0.55], [-8.4, 0.35]]) { const ww = w0 + Math.sin(Z * 0.07 + w0) * 1.1, t = 1 - Math.abs(d - ww) / 0.3, br = fbm(X * 0.5 + w0, Z * 0.22, 3); if (t > 0 && br > 0.48) fo = Math.max(fo, t * a0 * Math.min(1, (br - 0.48) * 5)); }
+      //   (faint here: the moving surf, the swash running up the sand and the swell crests are drawn live by the game along SHORELINE)
+      let fo = 0; { const t = 1 - Math.abs(d + 0.3) / 0.55, br = fbm(X * 0.9 + 2, Z * 0.45, 3); if (t > 0 && br > 0.36) fo = Math.max(fo, 0.3 * t * Math.min(1, (br - 0.36) * 4)); }
+      if (d < -0.6 && d > -3.2) { const lc = Math.abs(vn(X * 2.4 + 7, Z * 2.4) - 0.5); if (lc < 0.05) fo = Math.max(fo, (1 - lc / 0.05) * 0.3 * sstep(-3.2, -1, d)); }
       if (fo > 0) col = col.map((v, i) => v + ([236, 240, 234][i] - v) * fo);
       // blend into the meadow: patchy, so tongues of grass reach into the dunes
       const cov = Math.min(1, sstep(31, 17, d + (fbm(X * 0.18 + 21, Z * 0.18, 3) - 0.5) * 9) * 1.05); mix(o, col, cov); } }
@@ -289,4 +291,180 @@
       if (roadGap(x, z) < 1.2 || Math.hypot(x - FORD.x, z - FORD.z) < 2.6 || Math.hypot(x - STEPS.x, z - STEPS.z) < 2.2) continue; tuft(x, z, rr(0.7, 1.3), { pal: REED[(rnd() * 3) | 0], lean: 0.35, spread: 1.4, n: 12 + (rnd() * 12 | 0) }); }
     for (let k = 0; k < 2600; k++) { const x = rr(PX0 + 2, GX1 - 1), z = rr(GZ0 + 1, GZ1 - 1), cv = CURV(x, z); if (busy(x, z, 0.4)) continue; const f = fbm(x * 0.09 + 50, z * 0.09, 3);
       if (cv < -0.3 && rnd() < 0.5) tuft(x, z, rr(0.4, 0.75), { spread: 1.6, n: 16 + (rnd() * 10 | 0) }); else if (f > 0.58 && rnd() < 0.6) tuft(x, z, rr(0.15, 0.3), { flower: 1, spread: 1.2 }); else if (cv > 0.3 && rnd() < 0.3) tuft(x, z, rr(0.12, 0.22), { pal: [0.44, 0.44, 0.24], spread: 1.1 }); }
+  });
+
+  // ---------- 풍차 들판 (Lv5~10, 허수아비 골렘·들판 까마귀·곡식 도둑 고블린): farmland north of the north gate ----------
+  //   One gentle height field again (painted as light and shade, the game is 2D). On it a patchwork of fields, each its own crop and its rows
+  //   ploughed along the contour (so the pattern bends with the land, never a ruled grid): ripe wheat combed by the wind, pale barley, young green
+  //   drills over soil, fresh furrows, stubble with stooks in rows, fallow gone to weeds. Grass margins full of poppies between them, hedgerows on
+  //   some, field oaks, the wood closing round the edges. A working tower mill on the rise with the miller's farmstead in its lee (its sails turn
+  //   in the game: MILLS); the old stone mill on the far rise, its cap blown off, now a den of grain-thief goblins with their loot and a fire.
+  const MX0 = -56, MX1 = 52, MZ1 = -47;
+  const MILL_A = { x: -21, z: -91 }, MILL_B = { x: 31, z: -105 }, YARD = { x: -12.5, z: -85.5, r: 7.5 }, CAMP = { x: 35.5, z: -99.5, r: 5.5 };
+  const MILLS = [], WINDF = Math.PI / 4 + 0.55;   // the wind (and so both mills' sails) faces a little off the view direction: a 3/4 look at the sails
+  const hh = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const mrel = (x, z) => sstep(MZ1 + 3, MZ1 - 6, z) * sstep(MX0 - 3, MX0 + 6, x) * sstep(MX1 + 3, MX1 - 6, x);
+  // where crops may grow: away from the wall, the coast and the pasture, the far north going back to wood; ragged edges
+  const farmEdge = (x, z) => sstep(MZ1 - 1, MZ1 - 8, z + (fbm(x * 0.05 + 4, 2.2, 2) - 0.5) * 8) * sstep(MX0 + 2, MX0 + 13, x + (fbm(z * 0.05 + 8, 1.1, 2) - 0.5) * 12)
+    * sstep(MX1 - 2, MX1 - 13, x + (fbm(z * 0.05 + 3, 7.7, 2) - 0.5) * 12) * sstep(GZ0 + 3, GZ0 + 14, z + (fbm(x * 0.05 + 9, 4.4, 2) - 0.5) * 10);
+  const MHraw = (x, z) => (2.4 * fbm(x * 0.028 + 31, z * 0.028 + 7, 3) + 2.0 * fbm(x * 0.08 + 3, z * 0.08 + 13, 2) * 0.5 + 2.8 * Math.exp(-((x - MILL_A.x) ** 2 + (z - MILL_A.z) ** 2) / 210)
+    + 2.2 * Math.exp(-((x - MILL_B.x) ** 2 + (z - MILL_B.z) ** 2) / 140)) * mrel(x, z);
+  const MG = { x0: MX0 - 4, z0: GZ0 - 2, s: 0.5 }; MG.nx = Math.ceil((MX1 + 4 - MG.x0) / MG.s) + 1; MG.nz = Math.ceil((MZ1 + 4 - MG.z0) / MG.s) + 1; MG.h = new Float32Array(MG.nx * MG.nz); MG.b = new Float32Array(MG.nx * MG.nz);
+  for (let j = 0; j < MG.nz; j++) for (let i = 0; i < MG.nx; i++) MG.h[j * MG.nx + i] = MHraw(MG.x0 + i * MG.s, MG.z0 + j * MG.s);
+  { const R2 = 12, tmp = new Float32Array(MG.h.length); for (let j = 0; j < MG.nz; j++) { let a = 0; for (let i = -R2; i <= R2; i++) a += MG.h[j * MG.nx + Math.max(0, Math.min(MG.nx - 1, i))]; for (let i = 0; i < MG.nx; i++) { tmp[j * MG.nx + i] = a / (2 * R2 + 1); a += MG.h[j * MG.nx + Math.min(MG.nx - 1, i + R2 + 1)] - MG.h[j * MG.nx + Math.max(0, i - R2)]; } }
+    for (let i = 0; i < MG.nx; i++) { let a = 0; for (let j = -R2; j <= R2; j++) a += tmp[Math.max(0, Math.min(MG.nz - 1, j)) * MG.nx + i]; for (let j = 0; j < MG.nz; j++) { MG.b[j * MG.nx + i] = a / (2 * R2 + 1); a += tmp[Math.min(MG.nz - 1, j + R2 + 1) * MG.nx + i] - tmp[Math.max(0, j - R2) * MG.nx + i]; } } }
+  const mgs = (A, x, z) => { const fx = Math.max(0, Math.min(MG.nx - 1.001, (x - MG.x0) / MG.s)), fz = Math.max(0, Math.min(MG.nz - 1.001, (z - MG.z0) / MG.s)), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, o = j * MG.nx + i; return (A[o] * (1 - u) + A[o + 1] * u) * (1 - v) + (A[o + MG.nx] * (1 - u) + A[o + MG.nx + 1] * u) * v; };
+  const MH = (x, z) => mgs(MG.h, x, z), MCURV = (x, z) => mgs(MG.h, x, z) - mgs(MG.b, x, z), MGRAD = (x, z) => [(MH(x + 0.5, z) - MH(x - 0.5, z)), (MH(x, z + 0.5) - MH(x, z - 0.5))];
+  // distance to any road (a 0.5 m grid of roadGap) and to the farm tracks' centre lines (for the grass strip between the wheel ruts)
+  const TRACKS = ROADS.filter(r => r.farm), segD = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
+  const RGd = new Float32Array(MG.nx * MG.nz), TGd = new Float32Array(MG.nx * MG.nz);
+  for (let j = 0; j < MG.nz; j++) for (let i = 0; i < MG.nx; i++) { const x = MG.x0 + i * MG.s, z = MG.z0 + j * MG.s; RGd[j * MG.nx + i] = roadGap(x, z); let t = 1e9; for (const r of TRACKS) for (let k = 0; k + 1 < r.p.length; k++) t = Math.min(t, segD(x, z, r.p[k][0], r.p[k][1], r.p[k + 1][0], r.p[k + 1][1])); TGd[j * MG.nx + i] = t; }
+  const RG = (x, z) => mgs(RGd, x, z), TG = (x, z) => mgs(TGd, x, z);
+  // ---- the fields: a jittered seed per ~13 m cell, a warped nearest-seed partition (gently curved hedge lines), each seed its crop and row heading ----
+  const PC = 13, PX = MX0 - PC, PZ = GZ0 - PC, pnx = Math.ceil((MX1 - MX0) / PC) + 3, pnz = Math.ceil((MZ1 - GZ0) / PC) + 3, SEEDS = [];
+  zoneRng(6161, () => { for (let j = 0; j < pnz; j++) for (let i = 0; i < pnx; i++) { const x = PX + (i + 0.5 + rr(-0.38, 0.38)) * PC, z = PZ + (j + 0.5 + rr(-0.38, 0.38)) * PC, f = farmEdge(x, z);
+      const dB = Math.hypot(x - CAMP.x, z - CAMP.z), dA = Math.hypot(x - MILL_A.x, z - MILL_A.z); let type;
+      if (f < 0.45 || Math.hypot(x - YARD.x, z - YARD.z) < YARD.r + 2 || dA < 6) type = 'meadow';
+      else if (dB < 22) type = rnd() < 0.55 ? 'trampled' : 'fallow';
+      else if (rnd() < 0.12) type = 'meadow'; else { const k = rnd(); type = k < 0.42 ? 'wheat' : k < 0.54 ? 'barley' : k < 0.67 ? 'green' : k < 0.79 ? 'plough' : k < 0.92 ? 'stubble' : 'fallow'; }
+      const [gx, gz] = MGRAD(x, z), sl = Math.hypot(gx, gz), ang = (sl > 0.04 ? Math.atan2(gz, gx) + Math.PI / 2 : rr(0, Math.PI)) + rr(-0.18, 0.18);
+      SEEDS.push({ x, z, type, ang, ca: Math.cos(ang), sa: Math.sin(ang), sp: { wheat: 0.42, barley: 0.36, green: 0.55, plough: 0.72, stubble: 0.5, trampled: 0.42 }[type] || 0.5, k: rnd() * 50, hedge: rnd() }); } });
+  const parcel = (x, z) => { const qx = x + (fbm(x * 0.028 + 11, z * 0.028, 3) - 0.5) * 12, qz = z + (fbm(x * 0.028, z * 0.028 + 17, 3) - 0.5) * 12, ci = Math.floor((qx - PX) / PC), cj = Math.floor((qz - PZ) / PC);
+    let a = null, b = null, da = 1e9, db = 1e9; for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) { if (i < 0 || j < 0 || i >= pnx || j >= pnz) continue; const S = SEEDS[j * pnx + i], d = (S.x - qx) ** 2 + (S.z - qz) ** 2; if (d < da) { db = da; b = a; da = d; a = S; } else if (d < db) { db = d; b = S; } }
+    if (!a) return null; const e = b ? (db - da) / (2 * Math.hypot(b.x - a.x, b.z - a.z)) : 9; return { s: a, o: b, e }; };
+  const CROP = { wheat: 1, barley: 1, green: 1, plough: 1, stubble: 1, trampled: 1, fallow: 1 };
+  const inCrop = (x, z, m) => { if (z > MZ1 + 1 || x < MX0 - 2 || x > MX1 + 2) return false; const P = parcel(x, z); return !!P && !!CROP[P.s.type] && P.e > (m || 0.6) && RG(x, z) > 0.8; };
+  const farmNoTree = (x, z) => z < MZ1 + 3 && x > MX0 - 4 && x < MX1 + 4 && (farmEdge(x, z) > 0.2 + (fbm(x * 0.1 + 6, z * 0.1, 3) - 0.5) * 0.5 || Math.hypot(x - YARD.x, z - YARD.z) < YARD.r + 5 || Math.hypot(x - MILL_A.x, z - MILL_A.z) < 9 || Math.hypot(x - CAMP.x, z - CAMP.z) < CAMP.r + 6 || Math.hypot(x - MILL_B.x, z - MILL_B.z) < 9);
+  { const nt = BIOME.noTree, ng = BIOME.noGrass; BIOME.noTree = (x, z) => nt(x, z) || farmNoTree(x, z); BIOME.noGrass = (x, z) => ng(x, z) || inCrop(x, z, 0.4) || Math.hypot(x - YARD.x, z - YARD.z) < YARD.r - 1 || Math.hypot(x - CAMP.x, z - CAMP.z) < CAMP.r - 1; }
+
+  BIOME.paint.push((c, E) => { const { TP, TW, TH, tx, tz, wx, wz } = E, x0 = Math.max(0, Math.floor(tx(MX0 - 4))), x1 = Math.min(TW, Math.ceil(tx(MX1 + 4))), y1 = Math.min(TH, Math.ceil(tz(MZ1 + 4))); if (x1 <= x0 || y1 <= 0) return;
+    const w = x1 - x0, id = c.getImageData(x0, 0, w, y1), A = id.data, TAU = Math.PI * 2, LT = (() => { const v = [-112, 176, 96], l = Math.hypot(...v); return v.map(a => a / l); })();
+    const mixc = (col, t, k) => { col[0] += (t[0] - col[0]) * k; col[1] += (t[1] - col[1]) * k; col[2] += (t[2] - col[2]) * k; };
+    for (let y = 0; y < y1; y++) { const Z = wz(y); for (let x = 0; x < w; x++) { const X = wx(x + x0), rel = mrel(X, Z); if (rel <= 0) continue; const o = (y * w + x) * 4;
+      const [gx, gz] = MGRAD(X, Z), nx = -gx * 1.6, nz = -gz * 1.6, nl = Math.hypot(nx, 1, nz), sh = (nx * LT[0] + LT[1] + nz * LT[2]) / nl / LT[1], cv = MCURV(X, Z), m = 1 + (sh - 1) * 1.05 - Math.max(0, -cv - 0.3) * 0.06;
+      const col = [A[o] * m, A[o + 1] * m, A[o + 2] * m]; const rg = RG(X, Z), P = parcel(X, Z);
+      // the grass between fields: a lusher, ranker strip along every margin
+      if (P && P.e < 1.4 && CROP[P.s.type] && rg > 0.5) mixc(col, [60, 86, 40], 0.22 * (1 - sstep(0.3, 1.4, P.e)) * rel);
+      if (P && CROP[P.s.type]) { const S = P.s, ed = P.e + (vn(X * 1.7, Z * 1.7) - 0.5) * 0.4, k = sstep(0.22, 0.7, ed) * sstep(0.5, 1.4, rg) * rel;
+        if (k > 0) { const acr = -X * S.sa + Z * S.ca, alg = X * S.ca + Z * S.sa, rw = Math.sin(acr / S.sp * TAU + (vn(alg * 0.15 + S.k, acr * 0.1) - 0.5) * 1.6), n1 = vn(X * 9 + Z * 2, Z * 9 - X * 2) - 0.5, n2 = fbm(X * 0.12 + S.k, Z * 0.12, 3), cc = [0, 0, 0];
+          const set = (a, b, t) => { cc[0] = a[0] + (b[0] - a[0]) * t; cc[1] = a[1] + (b[1] - a[1]) * t; cc[2] = a[2] + (b[2] - a[2]) * t; }, mul = f => { cc[0] *= f; cc[1] *= f; cc[2] *= f; };
+          const head = sstep(1.0, 2.4, P.e);   // the headland: the plough turned there, so the rows fade out at the field's edge
+          // wind on standing grain: long streaks of lighter, flattened ears drifting with the breeze
+          const wind = fbm((X * 0.7 + Z * 0.7) * 0.07 + S.k, (Z * 0.7 - X * 0.7) * 0.22, 3);
+          if (S.type === 'wheat' || S.type === 'trampled') { set([182, 146, 64], [156, 120, 52], n2); mul(1 + 0.07 * rw * head + 0.11 * n1); const sn = sstep(0.55, 0.75, wind) * 0.5; mixc(cc, [218, 194, 126], sn * 0.4);
+            if (vn(X * 13, Z * 13) > 0.8) mixc(cc, [222, 200, 140], 0.35);
+            if (S.type === 'trampled') { const tr = fbm(X * 0.22 + 3, Z * 0.22 + S.k, 3); if (tr > 0.52) { mixc(cc, [204, 178, 108], sstep(0.52, 0.6, tr) * 0.6); cc[0] *= 1 + Math.sin(Math.atan2(Z - CAMP.z, X - CAMP.x) * 9 + tr * 20) * 0.04; } if (tr > 0.66) mixc(cc, [120, 98, 68], sstep(0.66, 0.74, tr) * 0.75); } }
+          else if (S.type === 'barley') { set([150, 138, 82], [128, 120, 70], n2); mul(1 + 0.06 * rw * head + 0.09 * n1 + (vn(alg * 3, acr * 18) - 0.5) * 0.08); mixc(cc, [196, 186, 132], sstep(0.55, 0.75, wind) * 0.3); }
+          else if (S.type === 'green') { set([70, 98, 42], [58, 86, 36], n2); const t = sstep(-0.2, 0.55, rw) * head + (1 - head); mixc(cc, [118, 96, 66], (1 - t) * 0.6); mul(1 + n1 * 0.1); }
+          else if (S.type === 'plough') { const t = rw * head; set([110, 88, 60], t > 0 ? [138, 114, 82] : [80, 62, 44], Math.abs(t)); mul(1 + (n2 - 0.5) * 0.18 + n1 * 0.12); if (vn(X * 6, Z * 6) > 0.74) mixc(cc, [150, 126, 92], 0.4); if (head < 0.6) mixc(cc, [86, 104, 50], (0.6 - head) * 0.9); }
+          else if (S.type === 'stubble') { set([146, 126, 76], [128, 110, 66], n2); if (rw > 0.82 && head > 0.5) mixc(cc, [118, 102, 66], 0.55); if (vn(X * 14, Z * 14) > 0.72) mixc(cc, [196, 178, 120], 0.45); if (Math.sin(acr / 2.6 * TAU) > 0.93) mixc(cc, [190, 170, 110], 0.4); mul(1 + n1 * 0.1); }
+          else if (S.type === 'fallow') { cc[0] = col[0]; cc[1] = col[1]; cc[2] = col[2]; mixc(cc, [132, 138, 72], 0.3 + n2 * 0.2); if (vn(X * 11, Z * 11) > 0.76) mixc(cc, [176, 164, 112], 0.5); }
+          mixc(col, [cc[0] * m, cc[1] * m, cc[2] * m], k * (S.type === 'fallow' ? 0.85 : 1)); } }
+      // the grass strip between the wheel ruts of the farm tracks, the ruts themselves a little darker
+      const td = TG(X, Z); if (td < 1.3) { if (td < 0.35) mixc(col, [72, 96, 44], 0.6 * (1 - td / 0.35) * rel); else if (td > 0.55 && td < 1.05) mixc(col, [76, 62, 44], 0.22 * Math.sin((td - 0.55) / 0.5 * Math.PI) * rel); }
+      // the farmyard and the goblins' camp: trodden earth, straw, ash
+      for (const [Y, dk] of [[YARD, 0], [CAMP, 1]]) { const d = Math.hypot(X - Y.x, Z - Y.z) + (fbm(X * 0.3 + dk * 7, Z * 0.3, 3) - 0.5) * 3; if (d < Y.r + 1) { const t = sstep(Y.r + 1, Y.r - 2.5, d); mixc(col, dk ? [96, 84, 62] : [118, 100, 72], t * 0.78); if (vn(X * 12, Z * 12) > 0.8) mixc(col, [196, 176, 116], t * 0.5); } }
+      { const d = Math.hypot(X - CAMP.x + 0.6, Z - CAMP.z - 0.4); if (d < 1.4) mixc(col, [44, 40, 36], (1 - d / 1.4) * 0.85); }
+      A[o] = col[0]; A[o + 1] = col[1]; A[o + 2] = col[2]; } }
+    c.putImageData(id, x0, 0);
+    const Pp = (X, Z) => [tx(X), tz(Z)];
+    // poppies, cornflowers and mayweed: thick in the margins and the fallow, a few strays out in the grain
+    for (let i = 0; i < 70000 * E.AF; i++) { const X = rr(MX0, MX1), Z = rr(GZ0 + 1, MZ1), P = parcel(X, Z); if (!P || !CROP[P.s.type] || RG(X, Z) < 0.8) continue;
+      const pr = P.e < 1.1 ? 0.55 : P.s.type === 'fallow' ? 0.4 : P.s.type === 'wheat' || P.s.type === 'barley' ? 0.025 : 0.01; if (rnd() > pr * sstep(0.45, 0.62, fbm(X * 0.08 + 30, Z * 0.08, 3) + 0.12)) continue;
+      const k = rnd(), col = k < 0.62 ? [198, 42, 30] : k < 0.82 ? [74, 98, 198] : [236, 232, 214], [px, py] = Pp(X, Z), s = TP * rr(0.03, 0.055); c.fillStyle = `rgba(${col},${rr(0.75, 1)})`; c.beginPath(); c.arc(px, py, s, 0, 7); c.fill();
+      if (k < 0.62 && rnd() < 0.4) { c.fillStyle = 'rgba(30,24,20,0.8)'; c.beginPath(); c.arc(px, py, s * 0.3, 0, 7); c.fill(); } }
+    // spilt grain trailing from the camp toward the ruin (the thieves' path), loose straw round the yard
+    for (let i = 0; i < 900; i++) { const t = rnd(), X = CAMP.x + (MILL_B.x - CAMP.x) * t + rr(-0.6, 0.6), Z = CAMP.z + (MILL_B.z - CAMP.z) * t + rr(-0.6, 0.6), [px, py] = Pp(X, Z); c.fillStyle = `rgba(214,184,104,${rr(0.4, 0.9)})`; c.fillRect(px, py, TP * 0.03, TP * 0.03); }
+    for (let i = 0; i < 700; i++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * YARD.r, [px, py] = Pp(YARD.x + Math.cos(a) * r, YARD.z + Math.sin(a) * r), L = TP * rr(0.1, 0.3), b = rnd() * 3.14; c.strokeStyle = `rgba(206,184,118,${rr(0.4, 0.8)})`; c.lineWidth = TP * 0.02; c.beginPath(); c.moveTo(px, py); c.lineTo(px + Math.cos(b) * L, py + Math.sin(b) * L * 0.6); c.stroke(); }
+  });
+
+  zoneRng(6262, () => {
+    const grp = (x, z, ry) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry || 0; G.add(g); return g; }, mossM = MAT(stones([96, 104, 84]), { bumpScale: 0.06 });
+    const mesh = (g, geo, mat, x, y, z, o) => { o = o || {}; const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (o.rx) m.rotation.x = o.rx; if (o.ry) m.rotation.y = o.ry; if (o.rz) m.rotation.z = o.rz; m.castShadow = o.cast !== false; m.receiveShadow = true; g.add(m); return m; };
+    const beamTo = (g, mat, a, b, t) => { const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length(), m = new THREE.Mesh(new THREE.BoxGeometry(t, t, L), mat); m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.normalize()); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+    const sack = (g, x, y, z, s) => { const m = mesh(g, new THREE.SphereGeometry(0.26 * (s || 1), 9, 7), T.sack, x, y + 0.24 * (s || 1), z, { ry: rnd() * 3 }); m.scale.set(rr(0.9, 1.15), rr(0.95, 1.3), rr(0.75, 0.9)); return m; };
+    const STRAW = MAT(tex(1, 1, 128, (c2, b2, W, H) => { c2.fillStyle = '#b89a52'; c2.fillRect(0, 0, W, H); for (let k = 0; k < 900; k++) { const v = rr(-34, 30); c2.strokeStyle = `rgb(${184 + v},${154 + v},${82 + v * 0.7})`; c2.lineWidth = rr(0.6, 1.6); const x2 = rnd() * W, y2 = rnd() * H; c2.beginPath(); c2.moveTo(x2, y2); c2.lineTo(x2 + rr(-3, 3), y2 + rr(8, 22)); c2.stroke(); } }));
+    const fx = Math.cos(WINDF), fz = Math.sin(WINDF);
+    // ---- the working tower mill: whitewashed tapering octagon on a stone plinth, a reefing stage round its waist, thatched cap and tail pole; the sails are the game's ----
+    { const { x, z } = MILL_A, g = grp(x, z, 0), oct = (rb, rt, h, mat, y) => mesh(g, new THREE.CylinderGeometry(rt, rb, h, 8, 1), mat, 0, y + h / 2, 0, { ry: Math.PI / 8 }), rAt = y => 2.45 - (y - 0.7) / 7.2 * 0.65;
+      oct(2.85, 2.75, 0.7, T.stoneDark, 0); oct(2.45, 1.8, 7.2, T.plaster, 0.7); for (const y of [0.7, 4.3, 7.75]) oct(rAt(y) + 0.06, rAt(y + 0.2) + 0.06, 0.2, T.beam, y);
+      const capY = 7.92; oct(1.98, 1.98, 0.42, T.beam, capY); mesh(g, new THREE.ConeGeometry(2.12, 1.9, 8), T.thatch, 0, capY + 0.42 + 0.95, 0, { ry: Math.PI / 8 }); mesh(g, new THREE.SphereGeometry(0.16, 8, 6), T.iron, 0, capY + 2.4, 0);
+      // windshaft and hub, toward the wind
+      const sh = new THREE.Group(); sh.position.set(fx * 1.35, capY + 0.32, fz * 1.35); sh.rotation.y = Math.atan2(fx, fz); g.add(sh); box(sh, T.beam, 0.42, 0.42, 1.3, 0, 0, 0); mesh(sh, new THREE.CylinderGeometry(0.34, 0.34, 0.32, 10), T.iron, 0, 0, 0.78, { rx: Math.PI / 2 });
+      MILLS.push({ x: x + fx * 2.3, z: z + fz * 2.3, y: capY + 0.32, fx, fz, R: 5.3, sp: 0.62 });
+      // the tail pole down to the ground behind the cap, two braces, the winch wheel at its foot
+      const back = [-fx * 1.9, capY + 0.15, -fz * 1.9], foot = [-fx * 6.4, 0.55, -fz * 6.4]; beamTo(g, T.beam, back, foot, 0.2); for (const s of [-1, 1]) beamTo(g, T.beamLt, [-fx * 1.2 + fz * s * 1.2, capY + 0.2, -fz * 1.2 - fx * s * 1.2], [-fx * 4.2, 3.0, -fz * 4.2], 0.12);
+      { const wl = new THREE.Group(); wl.position.set(foot[0] - fx * 0.2, 0.55, foot[2] - fz * 0.2); wl.rotation.y = Math.atan2(fx, fz) + Math.PI / 2; g.add(wl); mesh(wl, new THREE.TorusGeometry(0.5, 0.05, 5, 14), T.beamLt, 0, 0, 0); for (let k = 0; k < 4; k++) box(wl, T.beam, 0.05, 1.0, 0.05, 0, 0, 0, { rz: k * Math.PI / 4 }); }
+      // the stage: plank deck on brackets, a rail round it
+      const sy = 3.2, r0 = rAt(sy); for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, rm = (r0 + 3.25) / 2; box(g, T.plankB, 0.62, 0.07, 3.25 - r0 + 0.05, Math.sin(a) * rm, sy, Math.cos(a) * rm, { ry: a }); }
+      for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + 0.2, s0 = Math.sin(a), c0 = Math.cos(a); box(g, T.beam, 0.09, 1.0, 0.09, s0 * 3.15, sy + 0.5, c0 * 3.15); beamTo(g, T.beam, [s0 * (r0 + 0.02), sy - 0.75, c0 * (r0 + 0.02)], [s0 * 2.7, sy - 0.05, c0 * 2.7], 0.1);
+        const a2 = (k + 1) / 8 * Math.PI * 2 + 0.2; beamTo(g, T.beamLt, [s0 * 3.15, sy + 0.95, c0 * 3.15], [Math.sin(a2) * 3.15, sy + 0.95, Math.cos(a2) * 3.15], 0.07); }
+      // door toward the yard, windows up the tower, a stone step, sacks and a spare millstone against the wall
+      const aD = Math.atan2(YARD.x - x, YARD.z - z), face = a => Math.round((a - Math.PI / 8) / (Math.PI / 4)) * (Math.PI / 4) + Math.PI / 8, ad = face(aD), ap = y => rAt(y) * Math.cos(Math.PI / 8);
+      box(g, T.plankDoor, 0.95, 1.85, 0.1, Math.sin(ad) * (ap(1.6) + 0.03), 0.7 + 0.93, Math.cos(ad) * (ap(1.6) + 0.03), { ry: ad }); box(g, T.beam, 1.15, 0.14, 0.14, Math.sin(ad) * (ap(2.6) + 0.06), 2.62, Math.cos(ad) * (ap(2.6) + 0.06), { ry: ad });
+      box(g, T.stoneDark, 1.3, 0.3, 0.7, Math.sin(ad) * 3.15, 0.15, Math.cos(ad) * 3.15, { ry: ad });
+      for (const [a, y] of [[ad + Math.PI / 4, 2.4], [ad - Math.PI / 2, 5.4], [ad, 6.4]]) { const r = ap(y) + 0.03; box(g, T.glass, 0.5, 0.68, 0.06, Math.sin(a) * r, y, Math.cos(a) * r, { ry: a }); box(g, T.beam, 0.66, 0.1, 0.1, Math.sin(a) * (r + 0.03), y + 0.4, Math.cos(a) * (r + 0.03), { ry: a }); box(g, T.beam, 0.66, 0.08, 0.12, Math.sin(a) * (r + 0.05), y - 0.38, Math.cos(a) * (r + 0.05), { ry: a }); }
+      const sd = ad + 0.7; for (let k = 0; k < 4; k++) sack(g, Math.sin(sd) * 3.2 + rr(-0.3, 0.3), k > 2 ? 0.42 : 0, Math.cos(sd) * 3.2 + rr(-0.3, 0.3));
+      { const ms = new THREE.Group(), a = ad - 0.75; ms.position.set(Math.sin(a) * 3.05, 0, Math.cos(a) * 3.05); ms.rotation.y = a; g.add(ms); mesh(ms, new THREE.CylinderGeometry(0.62, 0.62, 0.24, 16), T.stone, 0, 0.6, 0.05, { rx: Math.PI / 2 - 0.22 }); mesh(ms, new THREE.CylinderGeometry(0.12, 0.12, 0.26, 8), T.stoneDark, 0, 0.6, 0.06, { rx: Math.PI / 2 - 0.22 }); }
+      AO.push([x, z, 3.8, 3.4, 0.55]); SOLID.push([x, z, 3.4]); LOG.push({ t: 'mill', x, z }); }
+    // ---- the old mill on the far rise: a stone tower broken off at different heights, its cap lying where the storm threw it, a sail frame rotting in the grass ----
+    { const { x, z } = MILL_B, g = grp(x, z, 0), mats = [T.stone, T.stoneDark, mossM, T.stone2 || T.stone], tops = [4.6, 3.9, 2.6, 1.5, 2.2, 4.1, 5.0, 3.3];
+      mesh(g, new THREE.CylinderGeometry(2.95, 3.0, 0.5, 8), T.stoneDark, 0, 0.25, 0, { ry: Math.PI / 8 });
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, r = 2.4 * Math.cos(Math.PI / 8), fw = 2 * 2.4 * Math.sin(Math.PI / 8) + 0.05; let y = 0.5;
+        while (y < tops[k]) { const h = rr(0.32, 0.5), last = y + h >= tops[k]; const n = last ? 1 + (rnd() * 2 | 0) : 2 + (rnd() * 2 | 0); let u = -fw / 2;
+          for (let q = 0; q < n && u < fw / 2; q++) { const bw = last ? fw * rr(0.25, 0.5) : (q === n - 1 ? fw / 2 - u : rr(0.4, 0.9)); if (last && rnd() < 0.3) { u += bw; continue; } box(g, mats[(rnd() * 4) | 0], bw - 0.02, h - 0.02, 0.42, Math.sin(a) * r + Math.cos(a) * (u + bw / 2), y + h / 2, Math.cos(a) * r - Math.sin(a) * (u + bw / 2), { ry: a }); u += bw; }
+          y += h; } }
+      // the inside: a heap of fallen stone and a charred beam end
+      for (let k = 0; k < 14; k++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * 1.6; stone(x + Math.cos(a) * d, z + Math.sin(a) * d, rr(0.15, 0.35)); } beamTo(g, T.beam, [-0.8, 0.5, -0.4], [1.2, 2.6, 0.9], 0.24);
+      // one stock still jutting from the highest stretch of wall
+      { const a = 6 * Math.PI / 4; beamTo(g, T.beam, [Math.sin(a) * 1.8, 4.4, Math.cos(a) * 1.8], [Math.sin(a) * 3.2 + 1.2, 6.8, Math.cos(a) * 3.2 + 0.6], 0.22); }
+      // the fallen cap on its side downhill, and a broken sail lattice flat in the grass
+      { const cg = grp(x + 5.2, z + 2.6, 0.6), cp = mesh(cg, new THREE.ConeGeometry(2.0, 1.8, 8, 1, true), T.thatch, 0, 1.0, 0, { rz: 1.75 }); cp.scale.set(1, 1, 0.92); mesh(cg, new THREE.CylinderGeometry(1.9, 1.9, 0.35, 8, 1, true), T.beam, -0.9, 1.0, 0, { rz: 1.75 }); }
+      { const sg = grp(x - 4.6, z + 3.8, -0.4); box(sg, T.beam, 5.4, 0.16, 0.18, 0, 0.09, 0); for (const e of [-1, 1]) box(sg, T.beamLt, 4.2, 0.08, 0.08, 0.5, 0.06, e * 0.55, { ry: rr(-0.05, 0.05) }); for (let u = -1.4; u <= 2.4; u += 0.55) if (rnd() < 0.8) box(sg, T.beamLt, 0.07, 0.07, 1.15, u, 0.06, 0, { ry: rr(-0.1, 0.1) }); }
+      for (let k = 0; k < 40; k++) { const a = rnd() * 6.283, d = rr(2.8, 6); stone(x + Math.cos(a) * d, z + Math.sin(a) * d, rr(0.1, 0.3)); } for (let k = 0; k < 4; k++) { const a = rnd() * 6.283; rockN(x + Math.cos(a) * rr(3.2, 4.5), z + Math.sin(a) * rr(3.2, 4.5), rr(0.4, 0.7), { flat: 1, sink: 0.4 }); }
+      for (let k = 0; k < 7; k++) { const a = rnd() * 6.283, d = rr(2.9, 3.6); nature(rnd() < 0.6 ? 'Bush_Common' : 'Fern_1', x + Math.cos(a) * d, z + Math.sin(a) * d, rr(0.6, 1.2), rnd() * 6); }
+      AO.push([x, z, 3.6, 3.2, 0.5]); SOLID.push([x, z, 3.6]); LOG.push({ t: 'mill_ruin', x, z }); }
+    // ---- the goblins' camp in the ruin's lee: a fire with a spit, a crude lean-to, the stolen sacks heaped up, a ring of sharpened stakes facing the fields ----
+    { const { x, z } = CAMP, fxp = x - 0.6, fzp = z + 0.4, g = grp(fxp, fzp, 0);
+      for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283; stone(fxp + Math.cos(a) * 0.62, fzp + Math.sin(a) * 0.5, rr(0.12, 0.18)); } for (let k = 0; k < 3; k++) mesh(g, new THREE.CylinderGeometry(0.06, 0.07, 0.9, 6), T.beam, 0, 0.12, 0, { rz: Math.PI / 2 - 0.15, ry: k * 2.1 });
+      mesh(g, new THREE.SphereGeometry(0.1, 6, 5), T.coal, 0, 0.12, 0, { cast: false }); for (const e of [-1, 1]) { beamTo(g, T.beam, [e * 0.75, 0, -0.1], [e * 0.7, 0.95, 0], 0.06); beamTo(g, T.beam, [e * 0.7, 0.9, 0], [e * 0.85, 1.12, 0.05], 0.05); } beamTo(g, T.beamLt, [-0.95, 0.92, 0], [0.95, 0.92, 0], 0.04);
+      mesh(g, new THREE.SphereGeometry(0.2, 9, 7, 0, 6.283, 0, 2.1), T.iron, 0.1, 0.62, 0, { rx: Math.PI });
+      const lt = grp(x + 2.4, z - 2.0, 0.5); for (const e of [-1, 1]) box(lt, T.beam, 0.12, 1.7, 0.12, e * 1.2, 0.85, 0.7, { rz: e * 0.05 }); beamTo(lt, T.beam, [-1.35, 1.7, 0.7], [1.35, 1.7, 0.7], 0.1);
+      for (let u = -1.25; u <= 1.25; u += 0.36) if (rnd() < 0.85) beamTo(lt, rnd() < 0.5 ? T.plankA : T.plankB, [u + rr(-0.05, 0.05), 1.72, 0.72], [u + rr(-0.1, 0.1), 0.05, -1.0], 0.12);
+      box(lt, T.hay, 1.6, 0.16, 0.8, 0, 0.08, -0.3);
+      for (let k = 0; k < 9; k++) { const a = rr(-1.2, 1.2) + 2.6, d = rr(0, 0.9); sack(G, x - 2.6 + Math.cos(a) * d, k > 5 ? 0.42 : 0, z - 1.2 + Math.sin(a) * d * 0.8, rr(0.9, 1.15)); } crate(x - 1.2, z - 2.8, 0.6, 0.4); crate(x - 1.0, z - 2.7, 0.45, 1.1, 0.6); barrel(x + 0.4, z - 3.1, 0.85, 0.3);
+      for (let k = 0; k < 9; k++) { const a = -0.3 + k * 0.2 + Math.atan2(-1, -1), r = CAMP.r + 0.6, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, s = grp(px, pz, 0); const ox = Math.cos(a) * 0.55, oz = Math.sin(a) * 0.55;
+        beamTo(s, T.beam, [-ox * 0.4, 0, -oz * 0.4], [ox, 1.35 + rr(-0.15, 0.15), oz], 0.12); mesh(s, new THREE.ConeGeometry(0.07, 0.2, 5), T.beamLt, ox * 1.08, 1.45, oz * 1.08, { rz: -Math.cos(a) * 0.6, rx: Math.sin(a) * 0.6 }); }
+      AO.push([x, z, CAMP.r, CAMP.r * 0.8, 0.3]); LOG.push({ t: 'goblin_camp', x, z }); }
+    // ---- the farmstead in the mill's lee: the miller's cottage, an open barn of sheaves, a well, a cart, haystacks, a paddock fence ----
+    mkHouse(YARD.x + 3.6, YARD.z - 6.4, 'S', 6.2, 4.4, 'frame', { roof: 'thatch', chimney: [1.6, -0.6] });
+    { const b = openShed(YARD.x - 5.6, YARD.z + 5.2, 'N', 6.4, 4.0, 2.7, { roof: 'thatch', backWall: 'plankV', sideWall: 'plankV' }); for (let k = 0; k < 10; k++) box(b, STRAW, rr(0.6, 1.0), rr(0.35, 0.55), rr(0.5, 0.8), rr(-2.4, 2.0), 0.25 + (k > 6 ? 0.5 : 0), rr(-1.4, 0.6), { ry: rr(-0.3, 0.3) }); }
+    well(YARD.x + 1.2, YARD.z + 1.0);
+    { const cg = grp(YARD.x - 2.4, YARD.z - 1.8, 0.9); box(cg, T.plankB, 1.8, 0.1, 1.1, 0, 0.62, 0); for (const e of [-1, 1]) { box(cg, T.plankA, 1.8, 0.3, 0.06, 0, 0.82, e * 0.52); mesh(cg, new THREE.CylinderGeometry(0.46, 0.46, 0.08, 12), T.beamLt, -0.1, 0.46, e * 0.66, { rx: Math.PI / 2 }); mesh(cg, new THREE.CylinderGeometry(0.1, 0.1, 0.14, 8), T.iron, -0.1, 0.46, e * 0.7, { rx: Math.PI / 2 }); }
+      for (const e of [-1, 1]) beamTo(cg, T.beam, [0.85, 0.6, e * 0.38], [2.4, 0.08, e * 0.3], 0.07); for (let k = 0; k < 3; k++) sack(cg, rr(-0.6, 0.5), 0.68, rr(-0.3, 0.3)); }
+    for (const [hx, hz, s] of [[YARD.x - 9.5, YARD.z + 7.5, 1.25], [YARD.x - 11.8, YARD.z + 4.8, 1.05], [YARD.x - 8.0, YARD.z + 10.2, 0.9]]) haystack(hx, hz, s);
+    fence([[YARD.x + 6.5, YARD.z + 2.5], [YARD.x + 8.5, YARD.z - 3.0], [YARD.x + 8.0, YARD.z - 9.5]], 1.0); woodpile(YARD.x + 6.6, YARD.z - 7.6, 1.57);
+    // ---- in the fields: scarecrows (rags on a cross, a straw hat, now and then a crow on the arm), stooks in rows on the stubble ----
+    const scarecrow = (x, z, ry) => { const g = grp(x, z, ry), t = rr(-0.08, 0.08); box(g, T.beam, 0.1, 2.0, 0.1, 0, 1.0, 0, { rz: t }); box(g, T.beam, 1.5, 0.07, 0.07, 0, 1.45, 0, { rz: rr(-0.12, 0.12) });
+      box(g, T.sack, 0.52, 0.72, 0.26, 0, 1.2, 0, { rz: t }); for (const e of [-1, 1]) box(g, T.sack, 0.42, 0.17, 0.2, e * 0.42, 1.44, 0, { rz: e * rr(0.05, 0.2) }); for (const e of [-1, 1]) mesh(g, new THREE.ConeGeometry(0.08, 0.22, 5), STRAW, e * 0.7, 1.44, 0, { rz: e * Math.PI / 2 });
+      mesh(g, new THREE.SphereGeometry(0.17, 9, 7), T.sack, 0, 1.78, 0); mesh(g, new THREE.CylinderGeometry(0.32, 0.32, 0.03, 12), STRAW, 0, 1.93, 0, { rz: rr(-0.15, 0.15) }); mesh(g, new THREE.ConeGeometry(0.17, 0.2, 10), STRAW, 0, 2.03, 0);
+      mesh(g, new THREE.ConeGeometry(0.2, 0.36, 6, 1, true), T.sack, 0, 0.75, 0, { rx: Math.PI });
+      if (rnd() < 0.5) { const e = rnd() < 0.5 ? -1 : 1, cw = mesh(g, new THREE.SphereGeometry(0.09, 7, 5), T.iron, e * 0.55, 1.58, 0); cw.scale.set(1.5, 0.9, 0.8); mesh(g, new THREE.SphereGeometry(0.055, 6, 5), T.iron, e * 0.66, 1.66, 0); mesh(g, new THREE.ConeGeometry(0.02, 0.08, 4), STRAW, e * 0.73, 1.65, 0, { rz: -e * Math.PI / 2 }); }
+      AO.push([x, z, 0.45, 0.4, 0.3]); };
+    const stook = (x, z, ry) => { const g = grp(x, z, ry); for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283, r = 0.13; mesh(g, new THREE.CylinderGeometry(0.05, 0.1, 0.85, 6), STRAW, Math.cos(a) * r, 0.42, Math.sin(a) * r, { rx: Math.sin(a) * 0.2, rz: -Math.cos(a) * 0.2 }); mesh(g, new THREE.ConeGeometry(0.09, 0.22, 6), STRAW, Math.cos(a) * r * 0.6, 0.92, Math.sin(a) * r * 0.6); } AO.push([x, z, 0.4, 0.35, 0.3]); };
+    let nsc = 0, nst = 0; const near = (S, P, r) => Math.hypot(S.x - P.x, S.z - P.z) < r;
+    for (const S of SEEDS) { if (!CROP[S.type] || S.x < MX0 + 6 || S.x > MX1 - 6 || S.z > MZ1 - 4 || S.z < GZ0 + 5) continue; const P = parcel(S.x, S.z); if (!P || P.s !== S || P.e < 3 || RG(S.x, S.z) < 3) continue;
+      if ((S.type === 'wheat' || S.type === 'green' || S.type === 'barley') && nsc < 7 && !near(S, CAMP, 16) && rnd() < 0.6) { const px = S.x + rr(-2, 2), pz = S.z + rr(-2, 2); if (inCrop(px, pz, 2)) { scarecrow(px, pz, rr(-0.6, 0.6) + Math.PI / 4); SOLID.push([px, pz, 0.6]); nsc++; } }
+      if (S.type === 'stubble' && nst < 5) { nst++; for (let r = -2; r <= 2; r++) for (let q = -3; q <= 3; q++) { const px = S.x + S.ca * q * 2.4 - S.sa * r * 3 + rr(-0.25, 0.25), pz = S.z + S.sa * q * 2.4 + S.ca * r * 3 + rr(-0.25, 0.25); if (inCrop(px, pz, 1.4) && parcel(px, pz).s === S && rnd() < 0.85) { stook(px, pz, rnd() * 6); SOLID.push([px, pz, 0.4]); } } } }
+    // ---- hedgerows on some field edges (hawthorn, bramble, a hedge oak now and then), gaps where the tracks go through; lone oaks in the meadow corners ----
+    for (let z = GZ0 + 3; z < MZ1 - 1; z += 1.1) for (let x = MX0 + 2; x < MX1 - 2; x += 1.1) { const X = x + rr(-0.4, 0.4), Z = z + rr(-0.4, 0.4), P = parcel(X, Z); if (!P || !P.o || P.e > 0.45 || RG(X, Z) < 1.6) continue;
+      const pair = hh(Math.min(P.s.k, P.o.k), Math.max(P.s.k, P.o.k)); if (pair > 0.42 || (!CROP[P.s.type] && !CROP[P.o.type])) continue; if (Math.hypot(X - YARD.x, Z - YARD.z) < YARD.r + 2 || Math.hypot(X - CAMP.x, Z - CAMP.z) < CAMP.r + 2 || Math.hypot(X - MILL_A.x, Z - MILL_A.z) < 6) continue;
+      if (fbm(X * 0.12 + pair * 40, Z * 0.12, 2) < 0.4) continue; if (rnd() < 0.035) { const t = nature('CommonTree_3', X, Z, rr(5.5, 8), rnd() * 6), w2 = rr(1.15, 1.45); t.scale.x *= w2; t.scale.z *= w2; AO.push([X, Z, 1.6, 1.3, 0.35]); } else nature(rnd() < 0.75 ? 'Bush_Common' : 'Bush_Common_Flowers', X, Z, rr(0.75, 1.35), rnd() * 6); }
+    for (const S of SEEDS) { if (S.type !== 'meadow' || farmEdge(S.x, S.z) < 0.3 || S.z > MZ1 - 3 || Math.hypot(S.x - YARD.x, S.z - YARD.z) < YARD.r + 4 || Math.hypot(S.x - MILL_A.x, S.z - MILL_A.z) < 8 || RG(S.x, S.z) < 3 || rnd() < 0.4) continue; const t = nature('CommonTree_3', S.x, S.z, rr(6, 8.5), rnd() * 6), w2 = rr(1.2, 1.5); t.scale.x *= w2; t.scale.z *= w2; AO.push([S.x, S.z, 1.8, 1.5, 0.38]); }
+    // ---- the ground layer: wheat and barley heads (low, baked into the ground), rank grass and cow parsley in the margins, weeds on the fallow ----
+    for (let k = 0; k < 5200; k++) { const x = rr(MX0, MX1), z = rr(GZ0 + 1, MZ1), P = parcel(x, z); if (!P || RG(x, z) < 1) continue; const S = P.s;
+      if ((S.type === 'wheat' || S.type === 'barley') && P.e > 0.8 && rnd() < 0.7) tuft(x, z, rr(0.32, 0.5), { pal: S.type === 'wheat' ? [0.62, 0.5, 0.22] : [0.6, 0.58, 0.34], spread: 1.5, n: 10 + (rnd() * 10 | 0), lean: 0.12 });
+      else if (S.type === 'trampled' && P.e > 0.8 && rnd() < 0.35) tuft(x, z, rr(0.3, 0.45), { pal: [0.64, 0.52, 0.26], spread: 2.2, lean: 0.5 });
+      else if (S.type === 'fallow' && rnd() < 0.5) tuft(x, z, rr(0.25, 0.5), { pal: rnd() < 0.5 ? [0.44, 0.44, 0.2] : [0.36, 0.38, 0.16], spread: 1.5 });
+      else if (P.e < 0.9 && CROP[S.type] && rnd() < 0.55) tuft(x, z, rr(0.3, 0.55), { spread: 1.5, n: 14 + (rnd() * 10 | 0), flower: rnd() < 0.3 ? 1 : 0 }); }
   });

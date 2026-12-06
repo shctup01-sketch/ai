@@ -6,6 +6,9 @@
   const ROADS = [
     { p: [[0, -12], [0, -30], [0.6, -44], [2.5, -56], [1.0, -70]], w: 6.0, main: 1 }, { p: [[0, 12], [0, 30], [-0.6, 44], [-2.2, 56], [-0.5, 70]], w: 6.0, main: 1 },
     { p: [[12, 0], [30, 0], [50, 0.4], [60, 2.5], [76, 1.5], [82.5, 0.8]], w: 6.0, main: 1 }, { p: [[82, 0.9], [87.5, -1.2], [92.5, -5.2], [96.5, -8.2], [101, -9.2], [104.5, -11.2], [106.5, -13.5]], w: 1.7, foot: 1 }, { p: [[-12, 0], [-30, 0], [-50, -0.4], [-60, -2.4], [-76, -1.0], [-84, -0.2], [-90.5, 0.8]], w: 6.0, main: 1 },
+    // 풍차 들판: farm tracks (two wheel ruts with grass between, zones.js) from the end of the north road to the mill farmstead, the old mill and the west fields
+    { p: [[1.0, -70], [-1.0, -75.5], [-5.0, -80.5], [-9.0, -84.0]], w: 3.0, farm: 1 }, { p: [[-1.0, -75.5], [5.5, -82], [13, -88.5], [21, -94], [29.5, -97.5]], w: 2.4, farm: 1 },
+    { p: [[-19.0, -86.2], [-28, -85.2], [-38, -82.2], [-48, -78.5]], w: 2.2, farm: 1 },
     { p: [[-46, -24], [-26, -24], [0, -24], [26, -24], [46, -24]], w: 3.6 }, { p: [[-46, 24], [-26, 24], [0, 24], [26, 24], [46, 24]], w: 3.6 },
     { p: [[-26, -40], [-26, -24], [-26, 0], [-26, 24], [-26, 40]], w: 3.6 }, { p: [[26, -40], [26, -24], [26, 0], [26, 24], [26, 40]], w: 3.6 },
     { p: [[-0.5, 70], [2.5, 82], [-1.5, 95], [3.0, 108], [0.5, 122]], w: 3.4 }, { p: [[-2.0, 58.5], [-7.5, 58.5]], w: 2.6 }, { p: [[-0.9, 62], [6, 62]], w: 2.6 },
@@ -195,4 +198,4 @@
     if (xb >= 0) for (const B of BLD) if (B.bid === xb) B.gI.traverse(m => { if (m.isMesh) m.receiveShadow = false; }); }
   if (qn('dbg', 0)) { const B = BLD[0]; B.group.updateMatrixWorld(true); const out = []; for (const [n, gg] of [['I', B.gI], ['D', B.gD]]) gg.traverse(m => { if (!m.isMesh) return; const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()); if (sz.y > 1.5) out.push([n, m.material === T.plankDoor ? 'door' : m.material === T.beam ? 'beam' : m.material === T.stone ? 'stone' : '?', ...bb.min.toArray().map(v => +v.toFixed(1)), ...sz.toArray().map(v => +v.toFixed(1))]); }); console.warn('DBG', JSON.stringify(out)); }
   console.warn('BLD', JSON.stringify(BLD.map(B => [B.bid, B.tag, +B.x.toFixed(1), +B.z.toFixed(1)]).filter(b => b[1] !== 'house').concat([['n', BLD.length]])));
-  window.TOWNLOG = { LOG, FP, ROADS, PLAZAS, FIELDS, WALL, BLOCK, UNBLOCK, BLD: BLD.map(({ group, gS, gI, gD, ...r }) => r) };
+  window.TOWNLOG = { LOG, FP, ROADS, PLAZAS, FIELDS, WALL, BLOCK, UNBLOCK, SHORELINE, MILLS, BLD: BLD.map(({ group, gS, gI, gD, ...r }) => r) };

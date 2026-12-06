@@ -96,11 +96,15 @@
     sheep:  { name: '들양',          mv: [2.4, 0.7], lv: 1,  hp: 28,  ac: 10, hitB: 0,  dmg: [1, 3, 1],  sc: 0.9, aggro: 0,   exp: 8,   gold: 4,  pot: 0.05, re: 6 },
     fox:    { name: '들여우',        mv: [3.5, 1.2], lv: 3,  hp: 26,  ac: 9,  hitB: 2,  dmg: [1, 4, 2],  sc: 0.8, aggro: 0,   exp: 15,  gold: 6,  pot: 0.06, re: 7 },
     ram:    { name: '늙은 숫양',     mv: [2.6, 0.6], lv: 5,  hp: 82,  ac: 5,  hitB: 2,  dmg: [1, 6, 3],  sc: 1.1, aggro: 0,   exp: 42,  gold: 15, pot: 0.12, re: 10 },
+    // 풍차 들판 (Lv5~10): the scarecrow golem is slow and tough, the crow quick and frail, the grain-thief goblin attacks first
+    golem:  { name: '허수아비 골렘',   mv: [1.5, 0.45], lv: 5, hp: 84, ac: 4,  hitB: 2,  dmg: [1, 6, 3],  sc: 1.1, aggro: 0,   exp: 44,  gold: 16, pot: 0.12, re: 10 },
+    crow:   { name: '들판 까마귀',     mv: [3.9, 1.7], lv: 8,  hp: 58,  ac: 8,  hitB: 3,  dmg: [1, 4, 6],  sc: 0.7, aggro: 0,   exp: 68,  gold: 15, pot: 0.1,  re: 8 },
+    gob:    { name: '곡식 도둑 고블린', mv: [3.0, 1.0], lv: 10, hp: 82, ac: 8, hitB: 4,  dmg: [1, 6, 4],  sc: 0.9, aggro: 3.0, exp: 90,  gold: 22, pot: 0.15, re: 9 },
     boss:   { name: '잿빛 송곳니', mv: [3.4, 0.8], lv: 25, hp: 1200, ac: -6, hitB: 10, dmg: [3, 8, 8],  sc: 1.4, aggro: 4.2, exp: 1500, gold: [1500, 2600], pot: 1,    re: 60, boss: 1,
       drops: { pot: 5, scrA: 1, scrW: 0.5, buffPots: 10 } },   // scrW = chance; buffPots = random 용기/사냥꾼/지혜 mix
   };
   // which kind stands on the n-th point of each map spawn list (client SPAWN_MIX is the same table)
-  R.spawnMix = { hills: ['sheep', 'sheep', 'sheep', 'fox', 'ram', 'sheep', 'sheep', 'sheep', 'fox', 'sheep', 'sheep', 'ram', 'fox', 'sheep'], coast: ['crab', 'gull', 'crab', 'turtle', 'gull', 'crab', 'crab', 'gull', 'turtle', 'crab', 'gull', 'crab', 'turtle', 'gull'], young: ['young', 'rat', 'young', 'hare', 'young', 'snake', 'rat', 'young', 'stray'], grey: ['grey', 'boar', 'spider', 'grey', 'treant', 'boar', 'grey', 'wscout'], wolves: ['hungry', 'hdog', 'fboar', 'hungry', 'raider', 'bear', 'hungry', 'raider'] };
+  R.spawnMix = { mill: ['golem', 'golem', 'crow', 'golem', 'crow', 'golem', 'crow', 'crow', 'golem', 'crow', 'gob', 'gob', 'gob', 'gob', 'gob', 'gob'], hills: ['sheep', 'sheep', 'sheep', 'fox', 'ram', 'sheep', 'sheep', 'sheep', 'fox', 'sheep', 'sheep', 'ram', 'fox', 'sheep'], coast: ['crab', 'gull', 'crab', 'turtle', 'gull', 'crab', 'crab', 'gull', 'turtle', 'crab', 'gull', 'crab', 'turtle', 'gull'], young: ['young', 'rat', 'young', 'hare', 'young', 'snake', 'rat', 'young', 'stray'], grey: ['grey', 'boar', 'spider', 'grey', 'treant', 'boar', 'grey', 'wscout'], wolves: ['hungry', 'hdog', 'fboar', 'hungry', 'raider', 'bear', 'hungry', 'raider'] };
   R.goldVar = [0.7, 1.3];
   // random elites: only types without a fixed elite flag and not bosses
   R.elite = { chance: 0.05, hp: 1.4, dmg: 1.15, exp: 1.5, gold: 1.5, prefix: '정예 ' };

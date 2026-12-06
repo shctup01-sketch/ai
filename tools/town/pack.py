@@ -128,6 +128,9 @@ spawn = dict(hero=E(-3, 7), guard=E(*NPC['guard']), merchant=E(*NPC['merchant'])
              coast=COAST,
              # 언덕 목초지: flocks of sheep in threes, foxes by the walls and the copse, the old rams up by the tors (SPAWN_MIX 'hills' order)
              hills=[E(82, -22), E(85, -18.5), E(86.5, -24), E(79, 4), E(114, -27), E(88, 18), E(91.5, 22), E(93, 16.5), E(110, 47), E(111, 5), E(114.5, 9), E(117, 25), E(74, -33), E(72, 30)],
+             # 풍차 들판: scarecrow golems out in the fields round the mill, crows over the grain, the grain-thief goblins round their camp at the old mill (SPAWN_MIX 'mill' order)
+             mill=[E(-30, -76), E(-5, -97), E(-44, -84), E(-36, -97), E(12, -78), E(-22, -107), E(-12, -110), E(4, -104), E(6, -92), E(-46, -104),
+                   E(31, -96), E(39, -102), E(27, -100.5), E(40, -94), E(24, -110), E(42, -109)],
              wolves=[E(-40, 119), E(38, 120), E(-48, 113), E(46, 115), E(-22, 117), E(-6, 119.5), E(12, 118), E(26, 117)])
 # ---- grid -> 1 bit, minimap ----
 g = Image.open(SRC + 'grid.png').getchannel('A').point(lambda v: 255 if v > 100 else 0).convert('L'); g.save(OUT + 'grid.png', optimize=True)
@@ -140,7 +143,7 @@ for k in sorted(spr, key=lambda k: spr[k]['y'] + spr[k]['img'].height / spr[k]['
     mm.alpha_composite(im, (round(s['x'] * mk), round(s['y'] * mk))) if round(s['x'] * mk) >= 0 and round(s['y'] * mk) >= 0 else None
 mm.convert('RGB').save(OUT + 'minimap.webp', quality=85); mm.convert('RGB').save(SRC + 'town_minimap_prev.png')
 out = dict(W=W, H=H, PPM=M['PPM'], PITCH=M['PITCH'], X0=M['X0'], TOP=M['TOP'], tiles=dict(T=TILE, list=tl), pages=len(pages), spr=SPR, units=units, blds=blds,
-           grid=dict(Xmin=M['Xmin'], Zmin=M['Zmin'], CELLM=M['CELLM'], GW=M['GW'], GH=M['GH']), spawn=spawn, mk=mk, yaw=M['YAW'], ws=M['WS'])
+           grid=dict(Xmin=M['Xmin'], Zmin=M['Zmin'], CELLM=M['CELLM'], GW=M['GW'], GH=M['GH']), spawn=spawn, mk=mk, yaw=M['YAW'], ws=M['WS'], shore=M.get('shore', []), mills=M.get('mills', []))
 json.dump(out, open(OUT + 'town.json', 'w'), separators=(',', ':'))
 # drop atlas pages and tiles left over from an earlier, larger pack
 keep = {f'a{i}.webp' for i in range(len(pages))} | {f't_{tx}_{ty}.webp' for tx, ty in tl}
