@@ -62,6 +62,13 @@ def paving(n, seed, joint, bevel, crackp=0.12, relax=2):
     a = a * (1 - groove) + groove * (-0.72 - gdeep * 0.3 + grit * 0.28 + (pf(120, seed + 10, 1) - 0.5) * 0.25)                 # the joint: dark, with grit and sand lying in it
     a = a - np.clip(1 - (e - joint) / (joint * 1.6), 0, 1) * (e > joint) * np.clip(-lit, 0, 1) * 0.0 - grit * np.clip(1 - e / (joint * 3.2), 0, 1) * 0.16   # dirt creeping onto the stones' edges
     return a
+def emb(h, k=1.0):
+    """a height field lit from the upper left: real relief instead of drawn outlines"""
+    gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / (2 * PX / W); gz = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / (2 * PZ / H); return (gx * 0.62 + gz * 0.78) * -k
+def fissures(f, seed, w=0.012, keep=0.5):
+    """cracks that wander, fork, thin out and stop — with one lip catching the light and the other in shade"""
+    n = pf(f, seed, 3) + (pf(f * 4, seed + 1, 2) - 0.5) * 0.12; d = np.abs(n - 0.5); live = np.clip((pf(max(3, f // 3), seed + 2, 2) - (1 - keep)) / 0.12, 0, 1); wv = w * (0.4 + 1.2 * pf(f * 2, seed + 3, 2))
+    return np.clip(1 - d / wv, 0, 1) * live, np.clip(1 - np.abs(d - wv * 2.2) / (wv * 1.6), 0, 1) * live * np.sign(emb(n))
 _r = np.random.default_rng(99); GRIT = (_r.random((H, W)) > 0.93) * -1.0 + (_r.random((H, W)) > 0.95) * 0.8 + (pf(100, 98, 2) - 0.5) * 1.2 + np.clip(1 - np.abs(pf(22, 97, 3) - 0.5) / 0.012, 0, 1) * -0.7
 out('cobble', paving(900, 1, 0.030, 0.07, 0.07), 0.66, 14)
 flag = paving(210, 4, 0.034, 0.09, 0.2); out('flag', flag, 0.62, 14); out('dark', paving(260, 9, 0.036, 0.09, 0.26) - (pf(5, 10, 3) > 0.62) * 0.12, 0.6, 14)
@@ -69,16 +76,18 @@ clov = np.clip((pf(14, 14, 3) - 0.56) / 0.05, 0, 1)
 out('grass', strokes(30000, 5, 1, 11) + strokes(5000, 10, 2, 15, 0.7, 1.7) * 0.9 + (pf(10, 12, 4) - 0.5) * 0.5 + (pf(64, 13, 2) - 0.5) * 0.3 - clov * 0.22 + dots(70, 1.5, 3.2, 16) * 0.8, 0.55)
 out('litter', dots(260, 1.0, 2.2, 24, 0.3) * 0.7 + strokes(9000, 3, 2, 21, 3.0, 1.3) + (pf(24, 22, 4) - 0.5) * 0.7 + (pf(90, 23, 2) - 0.5) * 0.5, 0.5)
 d1, d2, vid = vor(2600, 31); peb = np.clip(1 - d1 / 0.09, 0, 1) * (np.random.default_rng(32).random(2600)[vid] > 0.8)
-out('soil', (pf(48, 33, 4) - 0.5) + (pf(128, 34, 2) - 0.5) * 0.7 + peb * 0.3 + dots(520, 1.2, 3.6, 36) * 0.9 - np.clip(1 - np.abs(pf(14, 35, 3) - 0.5) / 0.02, 0, 1) * 0.3, 0.42)
-out('sand', dots(120, 1.0, 2.4, 45) * 0.5 + (pf(128, 41, 2) - 0.5) * 0.6 + np.sin((u * 26 + pf(6, 42, 3) * 3.0 + v * 3) * 6.283) * 0.22 * pf(5, 43, 2) + (pf(20, 44, 3) - 0.5) * 0.4, 0.3)
-d1, d2, vid = vor(60, 51); crack = np.clip(1 - (d2 - d1) / 0.07, 0, 1); d1b, d2b, _ = vor(420, 52); crack2 = np.clip(1 - (d2b - d1b) / 0.035, 0, 1)
-rock = (pf(18, 53, 5) - 0.5) * 1.1 + (pf(96, 54, 2) - 0.5) * 0.5 - crack * 0.6 - crack2 * 0.3; out('rock', rock, 0.55); out('cave', rock * 0.8 + (pf(40, 55, 3) - 0.5) * 0.4, 0.5)
+out('soil', emb(pf(22, 37, 4), 0.14) + (pf(48, 33, 4) - 0.5) + (pf(128, 34, 2) - 0.5) * 0.7 + peb * 0.3 + dots(520, 1.2, 3.6, 36) * 0.9 - np.clip(1 - np.abs(pf(14, 35, 3) - 0.5) / 0.02, 0, 1) * 0.3, 0.42)
+out('sand', emb(pf(12, 46, 3), 0.2) + dots(120, 1.0, 2.4, 45) * 0.5 + (pf(128, 41, 2) - 0.5) * 0.6 + np.sin((u * 26 + pf(6, 42, 3) * 3.0 + v * 3) * 6.283) * 0.22 * pf(5, 43, 2) + (pf(20, 44, 3) - 0.5) * 0.4, 0.3)
+bed = pf(7, 53, 5); cr1, lp1 = fissures(9, 56, 0.011, 0.55); cr2, lp2 = fissures(26, 57, 0.016, 0.4); steps = np.round(bed * 9) / 9
+rock = emb(bed, 0.55) + emb(pf(34, 54, 3), 0.11) + emb(steps, 0.18) + (pf(96, 58, 2) - 0.5) * 0.35 - cr1 * 0.95 - cr2 * 0.6 + lp1 * 0.3 + lp2 * 0.2 + dots(150, 1.0, 3.0, 59) * 0.7
+out('rock', rock, 0.6, 14); out('cave', rock * 0.85 + dots(320, 0.9, 2.6, 60, 0.35) * 0.6 + (pf(40, 55, 3) - 0.5) * 0.3, 0.55, 14)
 out('snow', dots(60, 1.2, 2.6, 64, 0.2) * 0.35 + (pf(8, 61, 4) - 0.5) * 0.7 + (pf(160, 62, 1) > 0.93) * 0.5 + (pf(40, 63, 3) - 0.5) * 0.25, 0.22)
 out('farm', np.sin((v * 40 - u * 40 * 0.0 + pf(8, 71, 2) * 0.6) * 6.283) * 0.5 + (pf(60, 72, 3) - 0.5) * 0.6, 0.4)
-d1, d2, vid = vor(110, 81); out('ice', -np.clip(1 - (d2 - d1) / 0.05, 0, 1) * 0.8 + (pf(10, 82, 4) - 0.5) * 0.6 + (pf(90, 83, 2) - 0.5) * 0.2, 0.35)
-d1, d2, vid = vor(240, 91); out('salt', np.clip(1 - (d2 - d1) / 0.07, 0, 1) * 0.7 + (pf(40, 92, 3) - 0.5) * 0.4, 0.3)
+ci1, li1 = fissures(8, 81, 0.008, 0.6); ci2, li2 = fissures(22, 84, 0.01, 0.35)
+out('ice', ci1 * 0.9 + ci2 * 0.5 - li1 * 0.25 + emb(pf(9, 82, 4), 0.35) + (pf(90, 83, 2) - 0.5) * 0.2 + (pf(140, 85, 1) > 0.94) * 0.3, 0.4, 14)
+out('salt', -paving(240, 91, 0.03, 0.08, 0.0, 1) * 0.8 + emb(pf(30, 92, 3), 0.12), 0.38, 14)
 # water: two ripple layers the game scrolls against each other (drawn 'soft-light'); lava: slow glow cells
 out('water', np.sin((v * 22 + pf(5, 101, 3) * 2.2) * 6.283) * 0.6 * pf(7, 102, 2) + (pf(30, 103, 3) - 0.5) * 0.5 + (pf(90, 104, 2) > 0.86) * 0.35, 0.72)
 out('swamp', (pf(12, 111, 4) - 0.5) + (pf(70, 112, 2) > 0.8) * 0.4, 0.35)
 # lava: dark crust plates with bright seams; the game drifts two layers of it over the molten ground
-d1, d2, vid = vor(150, 121); seam = np.clip(1 - (d2 - d1) / 0.16, 0, 1); out('lava', seam * 1.1 + (pf(9, 122, 4) - 0.5) * 0.9 - 0.45 + (pf(60, 123, 2) - 0.5) * 0.25, 0.5)
+lv1, _ = fissures(6, 121, 0.05, 0.8); lv2, _ = fissures(15, 124, 0.03, 0.5); out('lava', lv1 * 1.3 + lv2 * 0.7 + (pf(5, 122, 4) - 0.5) * 1.1 - 0.35 + (pf(60, 123, 2) - 0.5) * 0.3, 0.42, 14)

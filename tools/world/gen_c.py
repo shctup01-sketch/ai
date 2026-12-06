@@ -121,11 +121,22 @@ class Exp:
         sea = np.array([92, 152, 148], np.float32) + (np.array([52, 106, 122], np.float32) - np.array([92, 152, 148], np.float32)) * sstep(0, 9, dpt)[..., None]; sea = sea + (np.array([34, 78, 104], np.float32) - sea) * sstep(8, 46, dpt)[..., None]
         fresh = np.array([78, 122, 118], np.float32) + (np.array([40, 80, 92], np.float32) - np.array([78, 122, 118], np.float32)) * sstep(0, 7, dpt)[..., None]
         if lava.any() or (wtype == 4).any():
-            cr = ridged(X / 6.5, Z / 6.5, 3, 311); lv = np.array([255, 196, 60], np.float32) + (np.array([226, 84, 16], np.float32) - np.array([255, 196, 60], np.float32)) * sstep(0.2, 0.75, cr)[..., None]; lv = lv + (np.array([58, 26, 20], np.float32) - lv) * (sstep(0.72, 0.9, cr) * 0.9)[..., None]
+            cr = ridged(X / 6.5, Z / 6.5, 3, 311); lv = np.array([255, 196, 60], np.float32) + (np.array([226, 84, 16], np.float32) - np.array([255, 196, 60], np.float32)) * sstep(0.04, 0.4, cr)[..., None]; lv = lv + (np.array([52, 24, 20], np.float32) - lv) * (np.clip(sstep(0.36, 0.6, cr + (n3 - 0.5) * 0.3 + (hn - 0.5) * 0.12), 0, 1) * 0.93)[..., None]
             glow = np.exp(-np.maximum(wsd, 0) / 3.2) * (s.near(ndi.maximum_filter(R.wat == 4, 9), X, Z, False)[0]) * (wsd > 0); col = col + np.array([150, 50, 6], np.float32) * (glow * 0.55)[..., None]
         else: lv = sea
         wc = np.where(lava[..., None], lv, np.where((wat == 2)[..., None], fresh, sea)) * (0.95 + 0.1 * n2)[..., None]
         col = col + (wc - col) * wm[..., None]; mat[wm > 0.5] = np.where(lava, MAT['lava'], MAT['water'])[wm > 0.5]
+        # lava lies in a channel sunk below the ground: the far bank shows its rock face dropping to the flow, the banks are scorched crust
+        if lava.any():
+            c45 = 0.7071; Dw = 2.3; tt = np.ones(X.shape, np.float32)
+            for q in range(8, 0, -1):
+                up = s.smp(F['wsd'], X - Dw * q / 8 * c45, Z - Dw * q / 8 * c45, cval=None); tt = np.where(up > 0.05, q / 8, tt)
+            wall = lava & (wsd < 0.1) & (tt < 1); gxs = (X - Z) * c45; face = (0.62 + 0.38 * fbm(gxs / 0.55, tt * 2.2 + Z * 0.02, 3, 320)) * (0.8 + 0.2 * np.sin(tt * 21 + n3 * 5)) * (0.9 + 0.2 * hn)
+            wcol = np.array([46, 38, 38], np.float32) * face[..., None] + np.array([255, 120, 20], np.float32) * (np.clip(tt, 0, 1) ** 3 * 0.55)[..., None]; wcol = wcol + (np.array([112, 98, 92], np.float32) * (0.8 + 0.4 * n2)[..., None] - wcol) * (tt < 0.14)[..., None] * 0.75
+            col = np.where(wall[..., None], wcol, col); mat[wall] = MAT['rock'] if not s.void else MAT['cave']
+            under = lava & ~wall & (s.smp(F['wsd'], X - (Dw + 0.7) * c45, Z - (Dw + 0.7) * c45, cval=None) > 0.05); col = np.where(under[..., None], col * 0.62, col)       # the wall's shadow on the flow
+            lip = (wsd > 0) & (wsd < 0.9) & (s.near(ndi.maximum_filter(R.wat == 4, 5), X, Z, False)[0] > 0); crust = np.array([34, 28, 28], np.float32) * (0.75 + 0.5 * n2 + 0.3 * (hn - 0.5))[..., None]; kk = (1 - sstep(0.25, 0.9, wsd + (n3 - 0.5) * 0.5)) * lip
+            col = col + (crust - col) * (kk * 0.85)[..., None]
         if s.void: col[~inreg] = 0
         col = col * (1 + (hn - 0.5) * 0.11 + (n3 - 0.5) * 0.10)[..., None]   # coarse grain over everything: no surface is left smooth
         return np.clip(col, 0, 255).astype(np.uint8), mat[::1, ::1], inreg
