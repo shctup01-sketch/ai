@@ -2,7 +2,7 @@
 """Add (or update) a character in rpg/chars/chars.json after tools/autorig/sheets.sh has packed its sheets.
    python3 tools/autorig/register.py <id> --cls knight|archer|mage --sex m|f --name 기사
 Walk drift comes from tools/charsprite/c2out/raw/<id>_drift_<dir>.txt (written by sheets.sh); the attack/skill
-hit frames come from the clip style recorded in tools/autorig/models.json; drawing archers also get "shot" (arrow release point per
+hit frames come from the clip style recorded in tools/autorig/models.json; drawing archers and mages also get "shot" (where the arrow leaves the bow / the spell leaves the casting hand, per
 direction, from <id>_shot_<dir>.txt), which rpg/index.html uses as the arrow's start."""
 import argparse, json, os
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.abspath(os.path.join(HERE, '../..'))
@@ -25,7 +25,7 @@ else:
           'skill': {'r': 3, 'ms': m.get('skill_ms', [70, 65, 55, 50, 45, 45, 50, 55, 65, 75, 80, 85]), 'n': 12, 'hit': h['skill']},
           'hit': {'r': 4, 'ms': 55}, 'death': {'r': 5, 'ms': 230, 'hold': 1}}
 L[a.id] = {'name': a.name, 'cls': a.cls, 'sex': a.sex, 'dir': f'chars/{a.id}/', 'port': f'chars/{a.id}/port.webp', 'ka': ka, 'walk': walk}
-# drawing archers (models.json "draw"): where the arrow leaves the bow on the atk release frame, per direction:
+# drawing archers (models.json "draw") and mages: where the arrow leaves the bow / the spell leaves the casting hand on the atk release frame, per direction:
 # [x, y, depth] in 256px-render px from the foot point (wsheets.py saves render.js's "shot" next to the drift)
 shot = []
 for d in range(8):

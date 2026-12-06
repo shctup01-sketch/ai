@@ -28,11 +28,11 @@ python3 tools/autorig/wsheets.py --manifest     # after registering a new id (th
 The current player characters (Meshy uploads, Dec 2026; knight_m = rpg/kn is the original hand-made knight scene):
 
 ```
-python3 tools/autorig/autorig.py <knight_f.fbx> tools/autorig/models/knight_f.glb --name knight_f --height 1.7  --props sword,shield --sway skirt,hair
-python3 tools/autorig/autorig.py <archer_m.fbx> tools/autorig/models/archer_m.glb --name archer_m --height 1.72 --style bow   --sway none
-python3 tools/autorig/autorig.py <archer_f.fbx> tools/autorig/models/archer_f.glb --name archer_f --height 1.68 --style bow   --sway skirt   # (no hair under the hood: "hair" would grab the quiver)
-python3 tools/autorig/autorig.py <mage_m.fbx>   tools/autorig/models/mage_m.glb   --name mage_m   --height 1.72 --style staff --sway skirt,sleeve
-python3 tools/autorig/autorig.py <mage_f.fbx>   tools/autorig/models/mage_f.glb   --name mage_f   --height 1.68 --style staff          # sway auto: robe, braid, sleeves
+python3 tools/autorig/autorig.py <knight_f.fbx> tools/autorig/models/knight_f.glb --name knight_f --height 1.7  --props sword,shield --sway skirt,hair --hip 0.6
+python3 tools/autorig/autorig.py <archer_m.fbx> tools/autorig/models/archer_m.glb --name archer_m --height 1.72 --style bow   --sway none --hip 0.6
+python3 tools/autorig/autorig.py <archer_f.fbx> tools/autorig/models/archer_f.glb --name archer_f --height 1.68 --style bow   --sway skirt --hip 0.6   # (no hair under the hood: "hair" would grab the quiver)
+python3 tools/autorig/autorig.py <mage_m.fbx>   tools/autorig/models/mage_m.glb   --name mage_m   --height 1.72 --style staff --sway skirt,sleeve --hip 0.6
+python3 tools/autorig/autorig.py <mage_f.fbx>   tools/autorig/models/mage_f.glb   --name mage_f   --height 1.68 --style staff --hip 0.6          # sway auto: robe, braid, sleeves
 python3 tools/autorig/wsheets.py knight_f archer_m archer_f mage_m mage_f
 python3 tools/autorig/wsheets.py knight_m --no-body        # knight_m's body sheets are rpg/kn (already bare-handed); only its layers
 python3 tools/autorig/register.py knight_f --cls knight --sex f --name 기사     # archer_m/archer_f 궁수, mage_m/mage_f 마법사 likewise
@@ -234,6 +234,7 @@ rest pose. Flying monsters (`fly` in models.json/mobs.json) cast no body shadow;
 | `--props sword,shield` | humanoid knight: stores sword (right fist) and shield (left forearm) mounts in models.json and holds the shield arm in a guard (forearm across the front) in every clip except death. The items themselves are weapon layers (above), not part of the body |
 | `--sway auto\|none\|skirt,hair,sleeve` | secondary motion chains (below) |
 | `--weights heat\|envelope` | skinning method (heat falls back to envelope by itself; try envelope when a big mantle/cape over the shoulders tears or drags the face) |
+| `--hip F` | humanoid: hip joint height (x height). Coats, robes and tassets hide where the legs join, so the crotch falls back to 0.47 and the hips sat at 0.53: the thighs bent low under the coat and the legs looked short in motion next to knight_m. The player characters use 0.6 |
 | `--sleeve-low F` | humanoid: wide hanging sleeves reach down to F x height above the crotch (default 0.18), keeping the torso off them |
 | `--tex 1024` | shrink textures above this size (0 keeps them) |
 

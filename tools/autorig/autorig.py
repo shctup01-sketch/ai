@@ -305,7 +305,7 @@ for _s in 'lr':
 # =====================================================================================================================
 # 3. humanoid: find the joints by slicing the T-pose mesh
 # =====================================================================================================================
-def human_joints(V):
+def human_joints(V, hip=None):
     H = V[:, 2].max(); x, y, z = V[:, 0], V[:, 1], V[:, 2]; J = {}; info = {}
 
     def band(zz, h=0.008):
@@ -361,7 +361,7 @@ def human_joints(V):
     for s, side in (('l', 1), ('r', -1)):
         J['clavicle_' + s] = np.array([side * 0.017 * H, ych - 0.02 * H, zsh + 0.021 * H])
     # legs
-    hipz = crotch + 0.06 * H; ank = 0.047 * H
+    hipz = hip * H if hip else crotch + 0.06 * H; ank = 0.047 * H   # --hip: the hip joint height given (x height): a long coat or tassets hide where the legs really join
     for s, side in (('l', 1), ('r', -1)):
         def cen(zz, h=0.012):
             k = band(zz, h) & (x * side > 0.004 * H) & (x * side < 0.2 * H); return np.array([x[k].mean(), y[k].mean(), zz]) if k.any() else np.array([side * 0.06 * H, 0, zz])
@@ -520,14 +520,14 @@ def bake(arm, name, n, posefn):
 # 6. humanoid
 # =====================================================================================================================
 def rig_humanoid(ob, H, args):
-    V = surface_points(ob); J, info = human_joints(V); lib = Library(); BF, BP = lib.bind_frames()
+    V = surface_points(ob); J, info = human_joints(V, args.hip); lib = Library(); BF, BP = lib.bind_frames()
     mob = args.style in ('brute', 'brawler', 'sneak', 'puppet', 'caster') or bool(getattr(args, 'item', None))   # monster (not player/NPC)
     if args.style == 'brute' and getattr(args, 'cap', False):   # a cap much wider than the shoulders (mushroom giant) fools the shoulder/arm search: joints from the body below it
         zz = np.arange(V[:, 2].max() - 0.01 * H, 0.35 * H, -0.01 * H); hw = np.array([np.percentile(np.abs(V[np.abs(V[:, 2] - q) < 0.006 * H, 0]), 95) if (np.abs(V[:, 2] - q) < 0.006 * H).sum() > 10 else 0 for q in zz])
         rm = np.maximum.accumulate(hw); cut = np.nonzero((rm > 0.2 * H) & (hw < 0.75 * rm))[0]
         if len(cut) and zz[cut[0]] < 0.9 * H:
             zc = zz[cut[0]]; log('cap: joints found on the body below the cap (%.2f x height)' % (zc / H))
-            J, info = human_joints(V[V[:, 2] < zc - 0.01 * H]); J['headtop'] = np.array([0, J['Head'][1], H])
+            J, info = human_joints(V[V[:, 2] < zc - 0.01 * H], args.hip); J['headtop'] = np.array([0, J['Head'][1], H])
     for s in 'lr' if mob else ():   # roots / claws splayed far behind the heel pull the ankle back: keep it under the knee
         if abs(J['foot_' + s][1] - J['calf_' + s][1]) > 0.05 * H:
             log('foot_%s: ankle %.2f m behind the knee (heel roots/claws?): moved under it' % (s, J['foot_' + s][1] - J['calf_' + s][1]))
@@ -2952,6 +2952,7 @@ def main():
     ap.add_argument('--item', help='with --props sword: draw this props.json / weapons.json item in the sword mount instead of the knight sword (monster weapons: dagger_crimson, axe_rusted)')
     ap.add_argument('--props', default='', help='humanoid extras, comma list: sword (right fist), shield (left forearm)')
     ap.add_argument('--weights', default='heat', choices=['heat', 'envelope'])
+    ap.add_argument('--hip', type=float, help='humanoid: hip joint height (x height) instead of the detected crotch + 0.06; for coats/robes/tassets that hide the legs (default fallback 0.53)')
     ap.add_argument('--sleeve-low', type=float, default=0.18, help='humanoid: wide hanging sleeves reach down to this height above the crotch (x height); lower it (e.g. 0.06) when the bottom of very wide sleeves stays put as flat fins')
     ap.add_argument('--sway', default='auto', help='humanoid secondary motion chains: auto (= skirt,hair,sleeve where found), none, or a comma list of skirt,hair,sleeve')
     ap.add_argument('--motion', default='normal', choices=['normal', 'light', 'fierce', 'small', 'heavy', 'graze', 'rear', 'bison', 'turtle', 'snake', 'leech', 'gull', 'eagle', 'undead', 'crow', 'toad', 'lizard', 'spider', 'twitchy', 'pounce', 'heavy'], help='spider kind: spider (default), twitchy (faster walk, nervous twitches: spiderlings) pounce (hunter: leaps onto the prey) or heavy (queen guard: slow walk, front legs raised then a double stab down). quad lizard: spine wiggle walk, tail counter-sway, head-bob idle. quad toad: breathing pulse, lunge snap (use with --gait hop). bird kind: gull (default flyer), eagle (slower, stronger wingbeats, talon strike), undead (jerky wingbeats, skull tilts), crow (ground bird). quad turtle: rigid shell, neck snap bite, head retracts when hit. snake kind: snake (lateral undulation, strike with the jaw) or leech (inchworm hump wave, round mouth pulses, lunge latch). quad motion style: rear (goat: alert, hoof stamp, rears up and slams a horn butt), bison (head low, heavy, hoof paw, head-down charge), light (young: smaller bobs, head/tail higher), fierce (head low, deeper crouch, harder lunge), small (rodent/hare/otter: sniff bursts, head twitches), heavy (ram: head bob, chewing, horn butt), graze (sheep: head down to the grass, small headbutt)')
