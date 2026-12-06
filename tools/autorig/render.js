@@ -30,10 +30,15 @@ const CS = path.join(__dirname, '../charsprite'), REPO = path.join(__dirname, '.
       // monster gallop (rows=run): measure the planted-foot drift over the run cycle instead of the walk
       if (/[?&]rows=run\b/.test(process.argv[2])) { src = sub(src, "if (rows.includes('walk')) {", "if (rows.includes('run')) {"); src = sub(src, "pose('walk', f / N)", "pose('run', f / N)"); }
       src = sub(src, 'orb.visible = false; scene.add(orb);', 'orb.visible = false; scene.add(orb); WPN.orb(orb);');
-      // flying monster (models.json "fly"): no cast shadow from the air; a soft round shadow on the ground at the foot point instead
-      src = sub(src, 'await WPN.preload(GL, U.C); WPN.hero2(root, U);', 'await WPN.preload(GL, U.C); WPN.hero2(root, U); if (U.C.fly) { root.traverse(n => { if (n.isMesh) n.castShadow = false; }); '
-        + 'const cv = document.createElement("canvas"); cv.width = cv.height = 64; const cx = cv.getContext("2d"), gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(0,0,0,0.4)"); gr.addColorStop(0.55, "rgba(0,0,0,0.26)"); gr.addColorStop(1, "rgba(0,0,0,0)"); cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64); '
-        + 'const bl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false })); bl.rotation.x = -Math.PI / 2; bl.position.y = 0.003; const sr = 2 * (U.C.shadow || 0.35); bl.scale.set(sr, sr, 1); scene.add(bl); }');
+      // flying monster (models.json "fly"): no shadow cast along the sun from up in the air (it would land far from the foot point). Instead the body is drawn
+      //   straight down every frame (its real outline: wings, tail and head, moving with the wingbeat) and laid on the ground under it as a soft shadow
+      src = sub(src, 'await WPN.preload(GL, U.C); WPN.hero2(root, U);', 'await WPN.preload(GL, U.C); WPN.hero2(root, U); if (U.C.fly) { root.traverse(n => { if (n.isMesh) { n.castShadow = false; n.layers.enable(1); } }); '
+        + 'const SS = 1.6, RT = new THREE.WebGLRenderTarget(320, 320), oc = new THREE.OrthographicCamera(-SS, SS, SS, -SS, 0.1, 12); oc.position.set(0, 6, 0); oc.up.set(0, 0, -1); oc.lookAt(0, 0, 0); oc.layers.set(1); '
+        + 'const bm = new THREE.MeshBasicMaterial({ color: 0 }), sm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: RT.texture } }, '
+        + 'vertexShader: "varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", '
+        + 'fragmentShader: "uniform sampler2D t; varying vec2 v; void main(){ float a = 0.0; for (int i = -3; i <= 3; i++) for (int j = -3; j <= 3; j++) a += texture2D(t, v + vec2(float(i), float(j)) * 0.0045).a; a /= 49.0; gl_FragColor = vec4(0.0, 0.0, 0.0, smoothstep(0.0, 0.85, a) * 0.34); }" }); '
+        + 'const bl = new THREE.Mesh(new THREE.PlaneGeometry(2 * SS, 2 * SS), sm); bl.rotation.x = -Math.PI / 2; bl.position.y = 0.003; scene.add(bl); '
+        + 'const r0 = R.render.bind(R); R.render = (sc, cm) => { const bg = scene.background, ca = R.getClearAlpha(), cc = R.getClearColor(new THREE.Color()); scene.background = null; scene.overrideMaterial = bm; R.setRenderTarget(RT); R.setClearColor(0, 0); R.clear(); r0(scene, oc); R.setRenderTarget(null); R.setClearColor(cc, ca); scene.overrideMaterial = null; scene.background = bg; r0(sc, cm); }; }');
       return r.fulfill({ body: src, contentType: 'text/html; charset=utf-8' }); }
     return r.fulfill({ path: path.join(CS, u) }); });
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
