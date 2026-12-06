@@ -1530,11 +1530,15 @@ class FK:
         R = {n: W[n] @ s.rest[n].to_3x3().normalized() for n in W}; return R, dict(P), {}
 
 
-def ik2(Hp, A, B, C, T, bend):
-    """two-bone IK: hip Hp, rest knee B, rest ankle C (only lengths used); target T for the ankle. returns new knee, ankle"""
+def ik2(Hp, A, B, C, T, bend, axis=None):
+    """two-bone IK: hip Hp, rest knee B, rest ankle C (only lengths used); target T for the ankle. returns new knee, ankle.
+    axis (optional): the joint's hinge axis (world, signed). The knee then always sits on axis x (hip->ankle), so it turns with the
+    limb: projecting a fixed bend vector instead flips the knee to the other side whenever the leg swings past that vector (knee pop)"""
     l1 = (B - A).length; l2 = (C - B).length; d = T - Hp; dl = min(d.length, (l1 + l2) * 0.999); d = d.normalized() * dl if d.length > 1e-6 else Vector((0, 0, -dl))
     a = (l1 * l1 - l2 * l2 + dl * dl) / (2 * dl); h = math.sqrt(max(l1 * l1 - a * a, 0)); dn = d.normalized()
-    perp = (bend - bend.dot(dn) * dn); perp = perp.normalized() if perp.length > 1e-6 else Vector((0, -1, 0))
+    perp = axis.cross(dn) if axis is not None else Vector()
+    if perp.length > 1e-3: perp = perp.normalized()
+    else: perp = (bend - bend.dot(dn) * dn); perp = perp.normalized() if perp.length > 1e-6 else Vector((0, -1, 0))
     K = Hp + dn * a + perp * h; return K, Hp + d
 
 
@@ -1732,8 +1736,9 @@ def rig_quad(ob, H, args):
             for leg, tgt in feet.items():
                 a, b, c, d = QUAD_LEGS[leg]; hip = Pd[a]; bend = (Vh(b) - (Vh(a) + Vh(c)) / 2); bend.x = 0
                 if bend.length < 0.01 * H: bend = Vector((0, -1 if leg[0] == 'h' else 1, 0))
+                hx = Vector((1, 0, 0)); hx = hx if hx.cross(Vh(c) - Vh(a)).dot(bend) >= 0 else -hx   # hinge axis, signed so the rest knee side is kept
                 R0 = root_r or Matrix.Identity(3); bend = R0 @ bend   # a rolled/tipped body (death) carries the knee plane and the leg twist with it
-                K, A = ik2(hip, Vh(a), Vh(b), Vh(c), tgt, bend.normalized())
+                K, A = ik2(hip, Vh(a), Vh(b), Vh(c), tgt, bend.normalized(), R0 @ hx)
                 world[a] = swing(R0 @ (Vh(b) - Vh(a)), K - hip) @ R0; world[b] = swing(R0 @ (Vh(c) - Vh(b)), A - K) @ R0
                 world[c] = (root_r or Matrix.Identity(3)) @ loc.get(c, Matrix.Identity(3))
                 if paw and leg in paw: world[c] = (root_r or Matrix.Identity(3)) @ PX(paw[leg])   # paw/hoof pitch in world (+ = tip swings forward)

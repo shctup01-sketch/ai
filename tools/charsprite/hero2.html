@@ -87,7 +87,10 @@ BD.ik = (ua, la, h, T, pole, wT, wP) => { if (!ua || !la || !h || wT <= 0) retur
 function narrowLegs(U, root, k, wgt) { if (!(wgt > 0) || !(k < 1)) return; const B = U.B, rq = root.getWorldQuaternion(BD.Q()), R = V(1, 0, 0).applyQuaternion(rq), O = root.getWorldPosition(V());
   for (const sd of 'lr') { const th = B['thigh_' + sd], ca = B['calf_' + sd], ft = B['foot_' + sd]; if (!th || !ca || !ft) continue; const W = BD.P(ft), l = W.clone().sub(O).dot(R), fq = ft.getWorldQuaternion(BD.Q());
     // knee bends straight ahead along the foot (its toe-out), so it tracks over the hip->foot line (no bow legs); pole weight 1
-    const fw = BD.P(B['ball_' + sd] || ft).sub(W).setY(0), pole = fw.lengthSq() > 1e-4 ? fw.normalize() : V(0, 0, 1).applyQuaternion(rq);
+    // (only the foot's yaw counts, and only while the foot is fairly flat: a lifted foot hanging toe-down past vertical points its toe
+    //  backward, and following it flipped the knee behind the leg and back (knee pop); otherwise the body's forward)
+    const F0 = V(0, 0, 1).applyQuaternion(rq).setY(0).normalize(), f3 = BD.P(B['ball_' + sd] || ft).sub(W), fw = f3.clone().setY(0), fl = f3.length();
+    const fwn = fw.lengthSq() > 1e-8 ? fw.clone().normalize() : F0.clone(), tw = fl > 1e-4 ? BD.sm(0.2, 0.7, fwn.dot(F0)) * BD.sm(0.3, 0.6, fw.length() / fl) : 0, pole = F0.clone().lerp(fwn, tw).normalize();
     BD.ik(th, ca, ft, W.clone().addScaledVector(R, (l * k - l)), pole, wgt, wgt);
     const pw = ft.parent.getWorldQuaternion(BD.Q()); ft.quaternion.copy(pw.invert().multiply(fq)); ft.updateMatrixWorld(true); } }
 function bdCyl(par, col, r) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 5), new THREE.MeshStandardMaterial({ color: col, roughness: 0.6 })); m.castShadow = true; par.add(m); return m; }
