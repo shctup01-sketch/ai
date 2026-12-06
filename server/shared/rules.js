@@ -63,7 +63,7 @@
     meleeHitDelay: 0.38,                   // s from swing start to the hit frame (scaled by attack speed)
     meleeReach: 2.6,                       // hit check distance + target radius (client: 2.6 + T.r)
     reachTolerance: 0.6,                   // extra metres accepted for latency
-    shotSpeed: { arrow: 17, fire: 11 },    // m/s projectile travel
+    shotSpeed: { arrow: 34, fire: 11 },    // m/s projectile travel
     s1: { bonus: [2, 12, 10] },            // + dice(2,12)+10, never misses
     s2: { bonus: [1, 10, 0], whirlR: 2.7, whirlHits: [0.2, 0.5], multiR: 4, multiExtra: 2, multiGap: 0.08, aoeR: 2.6 },
     s3: { dur: 10, hit: 5, dmg: 5 },       // war cry / hawk eye / focus: +5 hit, +5 damage
