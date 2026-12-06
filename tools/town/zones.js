@@ -7,6 +7,12 @@
   const sstep = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
   const BIOME = { paint: [], noGrass: () => false, noTree: () => false }, BLOCK = [], UNBLOCK = [];
   const zoneRng = (sd, fn) => { const keep = seed; seed = sd; fn(); seed = keep; };
+  // natural rock: one of the kit rocks, squashed or stretched on each axis, turned and sunk part way into the ground so no two read alike
+  const rockN = (x, z, h, o) => { o = o || {}; const g = nature(['Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3'][(rnd() * 3) | 0], x, z, h, rnd() * 6.283); const sx = rr(0.75, 1.35), sz = rr(0.75, 1.35), sy = o.flat ? rr(0.45, 0.7) : rr(0.8, 1.15); g.scale.x *= sx; g.scale.z *= sz; g.scale.y *= sy; g.rotation.x = rr(-0.12, 0.12); g.rotation.z = rr(-0.12, 0.12); g.position.y = -h * sy * rr(0.12, o.sink || 0.3);
+    SOLID.push([x, z, h * 0.6 * Math.max(sx, sz)]); AO.push([x, z, h * 0.7 * sx, h * 0.6 * sz, 0.3]); return g; };
+  const SOLID = [];   // things that stand on open ground without a worn-earth yard (rocks, walls): kept here so later scatters avoid them
+  // poisson-disc scatter: up to n points in [x0,x1]x[z0,z1], none closer than r, each kept with probability p(x, z) (a density field, not a grid)
+  const scatter = (n, x0, x1, z0, z1, r, p, tries) => { const out = []; for (let k = 0; k < (tries || n * 40) && out.length < n; k++) { const x = rr(x0, x1), z = rr(z0, z1); if (rnd() > p(x, z)) continue; if (out.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < r * r)) continue; out.push([x, z]); } return out; };
 
   // ---------- 해안 모래밭 (Lv1~5, 게·갈매기·바다거북, 비선공): the west coast past the west gate ----------
   //   bands inland from the waterline: deep sea | shallows | surf + foam | wet sand | dry beach with wind ripples | dunes with marram grass | meadow
@@ -16,7 +22,8 @@
   const cd = (x, z) => x - SHORE(z) + (fbm(x * 0.09 + 40, z * 0.09, 3) - 0.5) * 3;   // metres inland from the waterline (< 0: in the sea)
   const COASTX = -58;   // nothing of the coast reaches east of this
   BIOME.noGrass = (x, z) => x < COASTX && cd(x, z) < 15;
-  BIOME.noTree = (x, z) => x < COASTX && cd(x, z) < 31;
+  const coastNoTree = (x, z) => x < COASTX && cd(x, z) < 23 + 14 * fbm(x * 0.13 + 7, z * 0.13 + 2, 3);   // a ragged, feathered wood edge, never a ruled line
+  BIOME.noTree = coastNoTree;
   { const P = []; for (let z = GZ0 - 2; z <= GZ1 + 2; z += 2) P.push([SHORE(z) - 2.2, z]); P.push([GX0 - 4, GZ1 + 2], [GX0 - 4, GZ0 - 2]); BLOCK.push(P); }
   const SANDC = [[176, 156, 116], [158, 136, 100]], WETC = [104, 90, 68];
   BIOME.paint.push((c, E) => { const { TP, TH, tx, wx, wz } = E, x1 = Math.min(E.TW, Math.ceil(tx(COASTX + 2))); if (x1 <= 0) return;
@@ -106,9 +113,9 @@
       const sg = grp(SX(0) + 21.5, 3.2, 0); box(sg, T.beam, 0.12, 1.8, 0.12, 0, 0.9, 0); box(sg, T.plankB, 1.1, 0.26, 0.05, -0.38, 1.55, 0.04, { rz: 0.04 }); box(sg, T.plankB, 0.9, 0.24, 0.05, 0.3, 1.2, 0.04, { rz: -0.05 }); for (const [u, yy, s] of [[-0.95, 1.55, -1], [0.78, 1.2, 1]]) box(sg, T.plankB, 0.22, 0.17, 0.05, u, yy, 0.04, { rz: s * 0.785 });
       LOG.push({ t: 'landing', x: hx, z: hz }); }
     // ---- the rocky point (north): a spine of rock out into the sea, tide pools in its lee, sea stacks offshore ----
-    { const pz = -28, px = SX(pz); for (const [dx, dz, h] of [[7, -1, 1.6], [4.5, 0.6, 2.2], [2, -0.4, 2.6], [-0.5, 0.8, 2.2], [-3, -0.6, 1.7], [-5.5, 0.4, 1.3], [-8, -0.2, 0.9], [9.5, 1.8, 1.1], [5.5, -2.4, 1.0], [0.5, 2.8, 0.9]]) rock(px + dx, pz + dz, h);
+    { const pz = -28, px = SX(pz); for (const [dx, dz, h] of [[7, -1, 1.6], [4.5, 0.6, 2.2], [2, -0.4, 2.6], [-0.5, 0.8, 2.2], [-3, -0.6, 1.7], [-5.5, 0.4, 1.3], [-8, -0.2, 0.9], [9.5, 1.8, 1.1], [5.5, -2.4, 1.0], [0.5, 2.8, 0.9], [11.5, -0.5, 0.7], [-10, 1.2, 0.6]]) rockN(px + dx + rr(-0.5, 0.5), pz + dz + rr(-0.5, 0.5), h * rr(0.85, 1.15), { sink: 0.35 });
       for (let i = 0; i < 26; i++) stone(px + rr(-9, 10), pz + rr(-5, 5), rr(0.12, 0.45)); for (const [dx, dz, r] of [[3, 4.2, 1.3], [-1.5, 4.8, 0.9], [6.5, -4.4, 1.1], [0, -4, 0.8]]) TIDEPOOLS.push([px + dx, pz + dz, r, r * 0.65]);
-      for (const [x, z, h] of [[SX(-31) - 7, -31, 4.6], [SX(-26) - 10.5, -26, 3.4], [SX(-34) - 4, -34, 2.2], [SX(-21) - 6, -21, 1.6]]) { rock(x, z, h, rnd() * 6, 2); rock(x + h * 0.3, z + h * 0.2, h * 0.55, rnd() * 6, 0); stone(x - h * 0.3, z + h * 0.35, h * 0.12); }
+      for (const [x, z, h] of [[SX(-31) - 7, -31, 4.6], [SX(-26) - 10.5, -26, 3.4], [SX(-34) - 4, -34, 2.2], [SX(-21) - 6, -21, 1.6]]) { rockN(x, z, h, { sink: 0.2 }); rockN(x + h * 0.3, z + h * 0.2, h * 0.55); rockN(x - h * 0.35, z - h * 0.15, h * 0.35, { flat: 1 }); stone(x - h * 0.3, z + h * 0.35, h * 0.12); }
       // the old beacon on the dune ridge: a round stone stump on a stepped base, one side fallen in, an iron fire basket on its pole, blocks tumbled down the slope
       { const bx = SX(-41) + 24, bz = -41, bk = grp(bx, bz, 0.3); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; box(bk, T.stoneDark, 1.5, 0.36, 0.7, Math.cos(a) * 2.3, 0.18, Math.sin(a) * 2.3, { ry: -a + Math.PI / 2 }); }
         for (let c = 0; c < 5; c++) for (let i = 0; i < 12; i++) { const a = (i + (c % 2) * 0.5) / 12 * 6.283, hgt = 5 - 3.6 * Math.exp(-(((a - 2.2 + 6.283) % 6.283 - 3.1) ** 2) / 0.5) - (i * 7 % 3) * 0.3; if (c + 0.5 > hgt) continue;
@@ -155,9 +162,131 @@
     for (let i = 0; i < 16; i++) { const z = rr(GZ0 + 6, GZ1 - 6); if (Math.abs(z - LZ) < 7 || Math.abs(z - 35) < 8) continue; const x = SX(z) + rr(3.2, 9); driftLog(x, z, rr(-0.9, 0.9) + Math.PI / 2, rr(1.6, 3.6), rnd() < 0.3); }
     for (const [za, zb] of [[-18, -9], [16, 27], [62, 74]]) { let pz = za; while (pz < zb) { const x = SX(pz) + 21 + Math.sin(pz * 0.4) * 0.6, g = grp(x, pz, 0); box(g, driftDk, 0.07, rr(0.6, 0.95), 0.07, 0, 0.32, 0, { rz: rr(-0.15, 0.15), rx: rr(-0.1, 0.1) }); if (pz + 0.6 < zb) box(g, rope, 0.012, 0.012, 0.6, 0, 0.55, 0.3); pz += 0.6; } }
     for (let i = 0; i < 26; i++) { const z = rr(GZ0 + 4, GZ1 - 4), x = SX(z) + rr(-1.5, 16); if (Math.abs(z + 28) < 9) continue; stone(x, z, rr(0.08, 0.32)); }
+    // ---- the wood edge behind the dunes: wind-stunted pines leaning inland, gorse-like scrub in drifts, thinning toward the sand ----
+    for (const [x, z] of scatter(46, GX0 + 4, COASTX + 4, GZ0 + 3, GZ1 - 3, 3.2, (x, z) => { const d = cd(x, z); return d < 21 || d > 36 ? 0 : sstep(21, 33, d) * (fbm(x * 0.09 + 30, z * 0.09, 3) > 0.48 ? 1 : 0.12); })) {
+      const h = rr(1.8, 3.6) * (0.6 + 0.4 * sstep(21, 34, cd(x, z))), t = nature(rnd() < 0.7 ? 'Pine_1' : 'Pine_2', x, z, h, rnd() * 6); t.rotation.z = rr(0.08, 0.2); t.rotation.x = rr(-0.06, 0.06); AO.push([x, z, 0.9, 0.8, 0.35]); }
+    for (const [x, z] of scatter(90, GX0 + 4, COASTX + 4, GZ0 + 3, GZ1 - 3, 1.4, (x, z) => { const d = cd(x, z); return d < 17 || d > 36 ? 0 : sstep(17, 28, d) * fbm(x * 0.11 + 12, z * 0.11, 3); }))
+      nature(rnd() < 0.75 ? 'Bush_Common' : 'Bush_Common_Flowers', x, z, rr(0.5, 1.0), rnd() * 6);
     // ---- marram grass: pale, wind-combed clumps thickening up the dunes, thin on the beach ----
     const MAR = [[0.46, 0.46, 0.26], [0.52, 0.5, 0.3], [0.4, 0.42, 0.22], [0.56, 0.52, 0.34]];
     let mg = 0; for (let k = 0; k < 30000 && mg < 1300; k++) { const z = rr(GZ0 + 2, GZ1 - 2), x = rr(GX0 + 2, COASTX), d = cd(x, z); if (d < 7 || d > 30) continue; if (rnd() > sstep(8, 24, d) * 0.9 + 0.04) continue; const cr = fbm(x * 0.16 + 4, z * 0.16, 3); if (cr < 0.47 && rnd() > 0.06) continue;
       const cnt = cr > 0.55 ? 4 + (rnd() * 6 | 0) : 1 + (rnd() * 2 | 0); for (let j = 0; j < cnt; j++) tuft(x + rr(-0.5, 0.5), z + rr(-0.4, 0.4), rr(0.35, 0.75), { pal: MAR[(rnd() * 4) | 0], lean: 1.4, spread: rr(1, 2), n: 10 + (rnd() * 14 | 0) }); mg++; }
     for (let k = 0; k < 220; k++) { const z = rr(GZ0 + 2, GZ1 - 2), x = rr(GX0 + 2, COASTX), d = cd(x, z); if (d < 9 || d > 24) continue; tuft(x, z, rr(0.14, 0.24), { pal: [0.36, 0.42, 0.38], spread: 3.2, lean: 2.2, n: 30 }); if (rnd() < 0.4) tuft(x + 0.2, z + 0.1, 0.2, { pal: [0.36, 0.42, 0.38], spread: 2.5, lean: 2, n: 14, flower: 1 }); }
+  });
+
+  // ---------- 언덕 목초지 (Lv1~5, 들양·들여우·늙은 숫양, 비선공): rolling sheep hills east of the east gate ----------
+  //   Everything here grows out of one height field (never rendered as geometry: the game is 2D, so the relief is painted as light and shade):
+  //   sun-facing slopes lighter and drier, hollows darker and lush, crests short and flowery, steep banks worn to soil with sheep terracettes along the contours.
+  //   A brook winds down the valley floor into a reedy pond; dry-stone walls bend round the hills, half fallen; a sheepfold and the shepherd's shelter sit
+  //   on a shelf above the ford; granite tors crown the hilltops; lone oaks on the slopes, a copse round the pond, the wood thickening onto the far ridge.
+  const PX0 = 56, BX = z => 101 + 6 * Math.sin(z * 0.045 + 0.6) + 3 * Math.sin(z * 0.12) + 1.2 * Math.sin(z * 0.31 + 2), BW = z => 0.42 + 0.5 * vn(z * 0.16, 11) * vn(z * 0.05 + 3, 2);
+  const POND = { x: BX(42) + 1.5, z: 42, rx: 7.5, rz: 5.2 }, pondR = (x, z) => { const a = Math.atan2((z - POND.z) / POND.rz, (x - POND.x) / POND.rx); return Math.hypot((x - POND.x) / POND.rx, (z - POND.z) / POND.rz) / (1 + 0.16 * Math.sin(a * 3 + 1) + 0.09 * Math.sin(a * 5 + 2.5)); };
+  const HILLS = [[118, -32, 4, 13], [121, 21, 3.5, 11], [78, -40, 2.2, 9], [84, 34, 1.8, 10]], FOLD = { x: 110, z: -19, r: 4.5 }, FORD = { x: BX(-8.7), z: -8.7 }, STEPS = { x: BX(18), z: 18 };
+  const relief = x => sstep(PX0 - 2, PX0 + 16, x);
+  const Hraw = (x, z) => { let h = 6.5 * fbm(x * 0.021 + 3, z * 0.021 + 1, 4) + 2.0 * fbm(x * 0.07 + 9, z * 0.07 + 5, 3) + 4 * sstep(88, 128, x) - 2.8 * Math.exp(-(((x - BX(z)) / 6.5) ** 2)) - 2.2 * Math.exp(-((pondR(x, z) / 1.6) ** 2));
+    for (const [hx, hz, a, r] of HILLS) h += a * Math.exp(-((x - hx) ** 2 + (z - hz) ** 2) / (r * r)); h -= 0.9 * Math.exp(-((x - FOLD.x) ** 2 + (z - FOLD.z) ** 2) / 49); return h * relief(x); };
+  // the field sampled on a 0.5 m grid (and a 6 m blur of it for hollow / crest), read back bilinearly
+  const HG = { x0: PX0 - 6, z0: GZ0 - 2, s: 0.5 }; HG.nx = Math.ceil((GX1 + 2 - HG.x0) / HG.s) + 1; HG.nz = Math.ceil((GZ1 + 2 - HG.z0) / HG.s) + 1; HG.h = new Float32Array(HG.nx * HG.nz); HG.b = new Float32Array(HG.nx * HG.nz);
+  for (let j = 0; j < HG.nz; j++) for (let i = 0; i < HG.nx; i++) HG.h[j * HG.nx + i] = Hraw(HG.x0 + i * HG.s, HG.z0 + j * HG.s);
+  { const R2 = 12, tmp = new Float32Array(HG.h.length); for (let j = 0; j < HG.nz; j++) { let a = 0; for (let i = -R2; i <= R2; i++) a += HG.h[j * HG.nx + Math.max(0, Math.min(HG.nx - 1, i))]; for (let i = 0; i < HG.nx; i++) { tmp[j * HG.nx + i] = a / (2 * R2 + 1); a += HG.h[j * HG.nx + Math.min(HG.nx - 1, i + R2 + 1)] - HG.h[j * HG.nx + Math.max(0, i - R2)]; } }
+    for (let i = 0; i < HG.nx; i++) { let a = 0; for (let j = -R2; j <= R2; j++) a += tmp[Math.max(0, Math.min(HG.nz - 1, j)) * HG.nx + i]; for (let j = 0; j < HG.nz; j++) { HG.b[j * HG.nx + i] = a / (2 * R2 + 1); a += tmp[Math.min(HG.nz - 1, j + R2 + 1) * HG.nx + i] - tmp[Math.max(0, j - R2) * HG.nx + i]; } } }
+  const hs = (A, x, z) => { const fx = Math.max(0, Math.min(HG.nx - 1.001, (x - HG.x0) / HG.s)), fz = Math.max(0, Math.min(HG.nz - 1.001, (z - HG.z0) / HG.s)), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, o = j * HG.nx + i; return (A[o] * (1 - u) + A[o + 1] * u) * (1 - v) + (A[o + HG.nx] * (1 - u) + A[o + HG.nx + 1] * u) * v; };
+  const H = (x, z) => hs(HG.h, x, z), CURV = (x, z) => hs(HG.h, x, z) - hs(HG.b, x, z), GRAD = (x, z) => [(H(x + 0.5, z) - H(x - 0.5, z)), (H(x, z + 0.5) - H(x, z - 0.5))];
+  const LIT = (() => { const v = [-112, 176, 96], l = Math.hypot(...v); return v.map(a => a / l); })();
+  const brookDist = (x, z) => Math.abs(x - BX(z)) * 0.93, inWater = (x, z, m) => x > PX0 && (brookDist(x, z) < BW(z) + (m || 0) || pondR(x, z) < 1 + (m || 0) / 6);
+  const pastNoTree = (x, z) => x > PX0 + 2 + (fbm(x * 0.1 + 2, z * 0.1 + 6, 3) - 0.5) * 18;   // the pasture places its own trees; the town's wood gives out raggedly
+  BIOME.noTree = (x, z) => coastNoTree(x, z) || pastNoTree(x, z);
+  { const coastNoGrass = BIOME.noGrass; BIOME.noGrass = (x, z) => coastNoGrass(x, z) || inWater(x, z, 0.3) || Math.hypot(x - FOLD.x, z - FOLD.z) < FOLD.r - 0.4; }
+  // the brook and pond are deep enough to stop you; the plank bridge on the path and the stepping stones cross them
+  { const L = [], Rt = []; for (let z = GZ0 - 2; z <= GZ1 + 2; z += 1) { const hw = Math.max(0.7, BW(z) + 0.05); L.push([BX(z) - hw, z]); Rt.unshift([BX(z) + hw, z]); } BLOCK.push(L.concat(Rt));
+    const P = []; for (let a = 0; a < 6.283; a += 0.2) { let r = 1; for (let k = 0; k < 30 && pondR(POND.x + Math.cos(a) * POND.rx * r, POND.z + Math.sin(a) * POND.rz * r) > 0.9; k++) r *= 0.97; P.push([POND.x + Math.cos(a) * POND.rx * r, POND.z + Math.sin(a) * POND.rz * r]); } BLOCK.push(P);
+    UNBLOCK.push([[FORD.x - 2.2, FORD.z - 0.75], [FORD.x + 2.2, FORD.z - 0.75], [FORD.x + 2.2, FORD.z + 0.75], [FORD.x - 2.2, FORD.z + 0.75]], [[STEPS.x - 1.8, STEPS.z - 0.6], [STEPS.x + 1.8, STEPS.z - 0.6], [STEPS.x + 1.8, STEPS.z + 0.6], [STEPS.x - 1.8, STEPS.z + 0.6]]); }
+
+  BIOME.paint.push((c, E) => { const { TP, TW, TH, tx, tz, wx, wz } = E, x0 = Math.max(0, Math.floor(tx(PX0 - 3))); if (x0 >= TW) return; const w = TW - x0;
+    const id = c.getImageData(x0, 0, w, TH), A = id.data, DRY = [150, 146, 92], LUSH = [62, 88, 40], SOIL = [116, 96, 68], MUD = [86, 72, 52];
+    for (let y = 0; y < TH; y++) { const Z = wz(y), bxz = BX(Z), bw = BW(Z); for (let x = 0; x < w; x++) { const X = wx(x + x0), o = (y * w + x) * 4, rel = relief(X); if (rel <= 0) continue;
+      const h = H(X, Z), [gx, gz] = GRAD(X, Z), ex = 1.5, nx = -gx * ex, nz = -gz * ex, nl = Math.hypot(nx, 1, nz), sh = (nx * LIT[0] + LIT[1] + nz * LIT[2]) / nl / LIT[1], slope = Math.hypot(gx, gz), cv = CURV(X, Z);
+      let r = A[o], g = A[o + 1], b = A[o + 2]; const m = 1 + (sh - 1) * 1.1 - Math.max(0, -cv - 0.4) * 0.08; r *= m; g *= m; b *= m;
+      // dry crests and sunny banks, lush hollows: tinted, not replaced, so the turf texture underneath survives
+      const dry = Math.min(1, sstep(0.05, 0.9, cv) * 0.75 + sstep(1.04, 1.18, sh) * 0.35) * rel, lush = sstep(-0.15, -1.0, cv) * rel, n1 = fbm(X * 0.3 + 4, Z * 0.3, 3);
+      const t1 = dry * 0.3, t2 = lush * 0.32; r += (DRY[0] * m - r) * t1 + (LUSH[0] * m - r) * t2; g += (DRY[1] * m - g) * t1 + (LUSH[1] * m - g) * t2; b += (DRY[2] * m - b) * t1 + (LUSH[2] * m - b) * t2;
+      // steep banks: turf broken to soil in pockets, and terracettes, the little steps sheep wear along the contour
+      if (slope > 0.22) { const st = sstep(0.3, 0.62, slope) * (n1 > 0.47 ? 1 : 0.25) * 0.55 * rel; r += (SOIL[0] * m - r) * st; g += (SOIL[1] * m - g) * st; b += (SOIL[2] * m - b) * st;
+        const tc = Math.sin(h * 10 + fbm(X * 0.2, Z * 0.2 + 3, 2) * 3), tw = sstep(0.22, 0.4, slope) * (1 - sstep(0.7, 0.9, slope)) * rel; if (tc > 0.8) { const k = 1 - 0.13 * tw; r *= k; g *= k; b *= k; } else if (tc > 0.55) { const k = 1 + 0.05 * tw; r *= k; g *= k; b *= k; } }
+      // the brook: mud banks, clear brown-green water darkening to the middle of the channel, sky glints on the riffles
+      const bd = Math.abs(X - bxz) * 0.93; if (bd < bw + 1.1) { if (bd > bw) { const k = (1 - (bd - bw) / 1.1) * 0.85; r += (MUD[0] - r) * k; g += (MUD[1] - g) * k; b += (MUD[2] - b) * k; }
+        else { const dp = sstep(0, 0.8, 1 - bd / bw), ed = 1 - sstep(0, 0.22, 1 - bd / bw), gl = vn(X * 4, Z * 1.6 + X * 0.5) > 0.82 ? 0.22 * (1.2 - bw) : 0, wc = [76 - 42 * dp, 82 - 32 * dp, 62 - 16 * dp].map((v, i) => v + ([MUD[0], MUD[1], MUD[2]][i] - v) * ed * 0.6); r = wc[0] + (170 - wc[0]) * gl; g = wc[1] + (182 - wc[1]) * gl; b = wc[2] + (172 - wc[2]) * gl; } }
+      // the pond: a muddy trodden rim, shallows over silt, still dark water, a sky sheen across the middle
+      const pr = pondR(X, Z); if (pr < 1.14) { if (pr > 1) { const k = (1.14 - pr) / 0.14 * 0.85; r += (MUD[0] - r) * k; g += (MUD[1] - g) * k; b += (MUD[2] - b) * k; }
+        else { const dp = sstep(1, 0.25, pr), sk = Math.max(0, fbm(X * 0.25 + 1, Z * 0.9, 3) - 0.55) * 1.4 * dp; r = 74 - 44 * dp + 110 * sk; g = 86 - 38 * dp + 108 * sk; b = 70 - 18 * dp + 104 * sk; } }
+      A[o] = r; A[o + 1] = g; A[o + 2] = b; } }
+    c.putImageData(id, x0, 0);
+    const P = (X, Z) => [tx(X), tz(Z)];
+    // wildflower drifts: buttercup and clover in the lush ground, thyme and harebell on the dry crests; dense in the heart of a drift, a few strays around it
+    for (let i = 0; i < 90000 * E.AF; i++) { const X = rr(PX0 + 4, GX1 - 1), Z = rr(GZ0 + 1, GZ1 - 1), f = fbm(X * 0.09 + 50, Z * 0.09, 3); if (rnd() > sstep(0.5, 0.66, f) || inWater(X, Z, 0.8)) continue;
+      const dry = CURV(X, Z) > 0.2, col = dry ? (rnd() < 0.6 ? [156, 112, 168] : [120, 132, 196]) : (rnd() < 0.55 ? [226, 200, 64] : [232, 232, 222]), [px, py] = P(X, Z), s = TP * rr(0.025, 0.05);
+      c.fillStyle = `rgba(${col},${rr(0.7, 1)})`; c.beginPath(); c.arc(px, py, s, 0, 7); c.fill(); }
+    // sheep tracks: thin worn lines that follow the contours across the slopes, then fade out
+    for (let k = 0; k < 80 * E.AF; k++) { let X = rr(PX0 + 8, GX1 - 4), Z = rr(GZ0 + 4, GZ1 - 4); const [g0x, g0z] = GRAD(X, Z); if (Math.hypot(g0x, g0z) < 0.1 || inWater(X, Z, 1)) continue; let sg = rnd() < 0.5 ? 1 : -1, n = 60 + (rnd() * 120 | 0);
+      c.lineCap = 'round'; for (let s = 0; s < n; s++) { const [gx, gz] = GRAD(X, Z), gl = Math.hypot(gx, gz) || 1, dx = -gz / gl * sg, dz = gx / gl * sg, X2 = X + dx * 0.3 + rr(-0.04, 0.04), Z2 = Z + dz * 0.3 + rr(-0.04, 0.04); if (inWater(X2, Z2, 0.6)) break;
+        const a = 0.3 * Math.sin(Math.PI * s / n); c.strokeStyle = `rgba(118,100,70,${a})`; c.lineWidth = TP * 0.2; const [p1, q1] = P(X, Z), [p2, q2] = P(X2, Z2); c.beginPath(); c.moveTo(p1, q1); c.lineTo(p2, q2); c.stroke(); X = X2; Z = Z2; } }
+    // the fold floor: trampled earth and dung, greener at the wall foot
+    { const [px, py] = P(FOLD.x, FOLD.z), g = c.createRadialGradient(px, py, 0, px, py, FOLD.r * TP); g.addColorStop(0, 'rgba(96,80,54,0.85)'); g.addColorStop(0.75, 'rgba(104,92,60,0.6)'); g.addColorStop(1, 'rgba(90,100,50,0)'); c.fillStyle = g; c.beginPath(); c.arc(px, py, FOLD.r * TP, 0, 7); c.fill();
+      for (let i = 0; i < 260; i++) { const a = rnd() * 6.283, rr2 = Math.sqrt(rnd()) * FOLD.r * 0.9, [qx, qy] = P(FOLD.x + Math.cos(a) * rr2, FOLD.z + Math.sin(a) * rr2); c.fillStyle = `rgba(${rnd() < 0.5 ? '58,46,30' : '140,124,90'},${rr(0.3, 0.6)})`; c.beginPath(); c.ellipse(qx, qy, TP * rr(0.04, 0.12), TP * rr(0.03, 0.08), rnd() * 3, 0, 7); c.fill(); } }
+    // lily pads on the still water, a scum of duckweed in the lee
+    for (let i = 0; i < 70; i++) { const a = rnd() * 6.283, rr2 = rr(0.45, 0.92), X = POND.x + Math.cos(a) * POND.rx * rr2, Z = POND.z + Math.sin(a) * POND.rz * rr2; if (pondR(X, Z) > 0.93) continue; const [px, py] = P(X, Z), s = TP * rr(0.12, 0.24);
+      c.fillStyle = `rgba(${rnd() < 0.8 ? '62,96,46' : '84,110,52'},0.92)`; c.beginPath(); c.arc(px, py, s, 0.3, 6.1); c.lineTo(px, py); c.fill(); if (rnd() < 0.12) { c.fillStyle = 'rgba(236,226,232,0.95)'; c.beginPath(); c.arc(px + s * 0.2, py - s * 0.2, s * 0.35, 0, 7); c.fill(); } }
+  });
+
+  zoneRng(5151, () => {
+    const mossM = MAT(stones([96, 104, 84]), { bumpScale: 0.06 }), dryM = [T.stone, T.stone, T.stoneDark, mossM], grp = (x, z, ry) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry || 0; G.add(g); return g; };
+    const hidden = new THREE.MeshBasicMaterial({ visible: false });
+    // ---- dry-stone walls: rough courses of field stone, coping stones on edge, whole lengths fallen to a low rubble line; gaps for the path and the brook ----
+    function dryWall(ctrl, sd) { const pts = []; for (let i = 0; i + 1 < ctrl.length; i++) { const [ax, az] = ctrl[i], [bx, bz] = ctrl[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 0.45); for (let k = 0; k < n; k++) { const t = k / n; pts.push([ax + (bx - ax) * t + (fbm((pts.length) * 0.05 + sd, 3.3, 2) - 0.5) * 1.4, az + (bz - az) * t + (fbm(7.1, pts.length * 0.05 + sd, 2) - 0.5) * 1.4]); } }
+      let g = null, gs = null, gn = 0; for (let i = 0; i + 1 < pts.length; i++) { const [x, z] = pts[i], [x2, z2] = pts[i + 1], ry = -Math.atan2(z2 - z, x2 - x), cl = fbm(i * 0.04 + sd * 3, 1.7, 3);
+        if (roadGap(x, z) < 1.4 || inWater(x, z, 2.2) || Math.hypot(x - FOLD.x, z - FOLD.z) < FOLD.r + 2) { g = null; continue; }
+        if (!g || gn > 7) { g = grp(x, z, 0); gs = []; gn = 0; } gn++; const lx = x - g.position.x, lz = z - g.position.z, fallen = cl < 0.4, hgt = fallen ? 0.22 : 0.5 + 0.35 * sstep(0.42, 0.72, cl) + rr(-0.06, 0.06), nc = Math.max(1, Math.round(hgt / 0.24));
+        for (let cI = 0; cI < nc; cI++) for (const off of [-0.16, 0.16]) { if (cI === nc - 1 && off > 0 && nc > 1) continue; if (rnd() < 0.06) continue; const w = rr(0.22, 0.58) * (1 - cI * 0.08), hh = rr(0.13, 0.3); box(g, dryM[(rnd() * 4) | 0], w, hh, rr(0.24, 0.34), lx + Math.cos(ry) * rr(-0.05, 0.05) + Math.sin(ry) * off * (nc > 1 ? 1 : 0.5), cI * 0.23 + hh / 2, lz - Math.sin(ry) * rr(-0.05, 0.05) + Math.cos(ry) * off * (nc > 1 ? 1 : 0.5), { ry: ry + rr(-0.2, 0.2), rx: rr(-0.08, 0.08), rz: rr(-0.08, 0.08) }); }
+        if (!fallen) { box(g, dryM[(rnd() * 4) | 0], 0.12, rr(0.28, 0.4), rr(0.3, 0.4), lx, nc * 0.23 + 0.13, lz, { ry: ry + Math.PI / 2 + rr(-0.15, 0.15), rz: rr(-0.2, 0.2) }); box(g, hidden, 0.5, 0.9, 0.7, lx, 0.45, lz, { ry, cast: false }); }
+        else if (rnd() < 0.5) { const s2 = rr(-1, 1) > 0 ? 1 : -1; box(g, dryM[(rnd() * 4) | 0], rr(0.3, 0.45), rr(0.16, 0.24), rr(0.24, 0.32), lx + Math.sin(ry) * s2 * rr(0.5, 1.1), 0.08, lz + Math.cos(ry) * s2 * rr(0.5, 1.1), { ry: rnd() * 3, rx: rr(-0.3, 0.3) }); }
+        AO.push([x, z, 0.5, 0.5, fallen ? 0.2 : 0.32]); SOLID.push([x, z, 0.5]); if (rnd() < 0.7) for (const s3 of [-1, 1]) if (rnd() < 0.6) tuft(x + Math.sin(ry) * s3 * rr(0.3, 0.45), z + Math.cos(ry) * s3 * rr(0.3, 0.45), rr(0.2, 0.42), { spread: 1.3 });
+        // hedgerow: hawthorn and bramble rooted along the downhill foot of the standing wall, in runs
+        if (!fallen && fbm(i * 0.07 + sd, 9.1, 2) > 0.55 && rnd() < 0.35) { const [gx, gz] = GRAD(x, z), gl = Math.hypot(gx, gz) || 1; nature(rnd() < 0.8 ? 'Bush_Common' : 'Bush_Common_Flowers', x - gx / gl * 0.9, z - gz / gl * 0.9, rr(0.7, 1.3), rnd() * 6); } } }
+    dryWall([[63, -49], [69, -44.5], [74, -39], [80, -36.5], [85.5, -31.5], [90, -29.5], [94, -24.5], [96.5, -21.5]], 1.3); dryWall([[65, 11], [70, 14], [75.5, 13.8], [80, 11.5], [85, 12.6], [90, 10], [95, 9.8], [98.5, 7.8]], 4.1); dryWall([[104.5, 32], [109, 28.5], [114, 28], [118.5, 30.5], [123, 30], [127, 34]], 8.7); dryWall([[69, 51], [73, 56.5], [78.5, 59], [83, 63.5], [88, 64.5], [92, 70]], 12.2);
+    // ---- the sheepfold: a ring of dry stone with a gap toward the ford, a hay rack and a stone trough inside, a lone oak shading it ----
+    { const g0 = Math.atan2(FORD.z - FOLD.z, FORD.x - FOLD.x); let g = null;
+      for (let a = 0; a < 6.283; a += 0.12) { const da = Math.atan2(Math.sin(a - g0), Math.cos(a - g0)); if (Math.abs(da) < 0.26) continue; const x = FOLD.x + Math.cos(a) * FOLD.r, z = FOLD.z + Math.sin(a) * FOLD.r, ry = -a + Math.PI / 2; if (!g || Math.round(a / 0.12) % 8 === 0) g = grp(x, z, 0); const lx = x - g.position.x, lz = z - g.position.z, low = Math.abs(da) > 2.6 && Math.abs(da) < 2.9;
+        for (let cI = 0; cI < (low ? 1 : 3); cI++) box(g, dryM[(rnd() * 4) | 0], rr(0.42, 0.6), rr(0.18, 0.25), rr(0.3, 0.38), lx, cI * 0.23 + 0.11, lz, { ry: ry + rr(-0.15, 0.15), rz: rr(-0.06, 0.06) });
+        if (!low) { box(g, dryM[(rnd() * 4) | 0], 0.12, 0.34, 0.36, lx, 0.82, lz, { ry: ry + Math.PI / 2 + rr(-0.15, 0.15) }); box(g, hidden, 0.6, 0.9, 0.6, lx, 0.45, lz, { ry, cast: false }); } AO.push([x, z, 0.5, 0.5, 0.42]); }
+      const rk = grp(FOLD.x + 1.2, FOLD.z + 1.0, 0.4); for (const a of [-0.8, 0.8]) box(rk, T.beam, 0.1, 1.2, 0.1, a, 0.6, 0); box(rk, T.beam, 1.8, 0.08, 0.08, 0, 1.15, 0); box(rk, T.beam, 1.8, 0.08, 0.08, 0, 0.55, 0); for (let i = 0; i < 7; i++) box(rk, T.beamLt, 0.04, 0.6, 0.04, -0.75 + i * 0.25, 0.85, 0, { rx: 0.25 }); haystack(FOLD.x + 1.2, FOLD.z + 1.6, 0.45);
+      const tr = grp(FOLD.x - 1.6, FOLD.z + 1.6, -0.3); box(tr, T.stoneDark, 1.6, 0.45, 0.6, 0, 0.22, 0); const wtr = box(tr, T.water, 1.4, 0.02, 0.42, 0, 0.44, 0, { cast: false });
+      nature('CommonTree_3', FOLD.x - 5.5, FOLD.z - 5.0, 8.2, 1.1); AO.push([FOLD.x - 5.5, FOLD.z - 5.0, 2.2, 1.8, 0.4]); LOG.push({ t: 'fold', x: FOLD.x, z: FOLD.z }); }
+    // ---- the shepherd's shelter: stone-backed lean-to above the fold, a crook by the door, a bench, firewood ----
+    { const sx = FOLD.x + 7, sz = FOLD.z + 6.5; openShed(sx, sz, 'W', 3.8, 2.8, 2.2, { roof: 'roofA', backWall: 'stone', sideWall: 'stone' }); const bn = grp(sx - 2.6, sz + 0.6, 1.57); box(bn, T.plankB, 1.4, 0.07, 0.38, 0, 0.45, 0); for (const a of [-0.55, 0.55]) box(bn, T.stoneDark, 0.3, 0.42, 0.34, a, 0.21, 0);
+      const ck = grp(sx - 2.1, sz - 1.5, 0); box(ck, T.beamLt, 0.04, 1.6, 0.04, 0, 0.8, 0, { rz: 0.16 }); const hk = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.022, 5, 10, Math.PI * 1.2), T.beamLt); hk.position.set(0.13, 1.62, 0); hk.castShadow = true; ck.add(hk); woodpile(sx + 0.2, sz + 2.3, 0); barrel(sx - 1.9, sz - 0.9, 0.75, 0.6); LOG.push({ t: 'shelter', x: sx, z: sz }); }
+    // ---- crossings: a plank footbridge where the path fords the brook, stepping stones further down ----
+    { const g = grp(FORD.x, FORD.z, 0); for (let u = -1.9; u <= 1.9; u += 0.3) box(g, rnd() < 0.2 ? T.plankA : T.plankB, 0.27, 0.06, 1.25 + rr(-0.05, 0.05), u, 0.3 + 0.08 * Math.cos(u / 1.9 * 1.4), rr(-0.03, 0.03), { ry: rr(-0.03, 0.03) });
+      for (const s2 of [-1, 1]) box(g, T.beam, 4.0, 0.12, 0.12, 0, 0.2, s2 * 0.55); for (const [u, s2] of [[-1.6, -1], [1.6, -1]]) { const p = grp(FORD.x + u, FORD.z + s2 * 0.75, 0); box(p, T.beam, 0.1, 0.95, 0.1, 0, 0.47, 0); box(p, T.beamLt, 0.06, 0.06, 0.7, 0, 0.88, 0.3); }
+      for (let k = 0; k < 6; k++) { const x = STEPS.x - 1.5 + k * 0.6, z = STEPS.z + Math.sin(k * 1.3) * 0.15, m = stone(x, z, rr(0.24, 0.3)); m.scale.y *= 0.55; } }
+    for (let k = 0; k < 70; k++) { const z = rr(GZ0 + 1, GZ1 - 1), x = BX(z) + rr(-0.8, 0.8) * BW(z); if (pondR(x, z) < 1.2 || Math.abs(z - FORD.z) < 1.5) continue; const m = stone(x, z, rr(0.07, 0.2)); m.position.y -= 0.03; }
+    // ---- tors on the hilltops: weathered granite piles, the biggest sunk deep, a skirt of scree and bracken downhill ----
+    for (const [hx, hz, a] of HILLS) { if (a < 3) continue; for (let k = 0; k < 6; k++) { const rr2 = k ? rr(1.5, 4.5) : 0, an = rnd() * 6.283; rockN(hx + Math.cos(an) * rr2, hz + Math.sin(an) * rr2, (k ? rr(1.3, 2.6) : 3.6) * (a / 4), { sink: 0.35, flat: k > 3 }); }
+      for (let k = 0; k < 26; k++) { const [gx, gz] = GRAD(hx, hz), an = rnd() * 6.283, d = rr(4, 9); stone(hx + Math.cos(an) * d, hz + Math.sin(an) * d, rr(0.1, 0.32)); } for (let k = 0; k < 9; k++) { const an = rnd() * 6.283, d = rr(3.5, 7); nature('Fern_1', hx + Math.cos(an) * d, hz + Math.sin(an) * d, rr(0.5, 0.9), rnd() * 6); } LOG.push({ t: 'tor', x: hx, z: hz }); }
+    for (const [x, z] of scatter(40, PX0 + 8, GX1 - 3, GZ0 + 3, GZ1 - 3, 3, (x, z) => inWater(x, z, 1.5) || roadGap(x, z) < 1.5 ? 0 : sstep(0.25, 0.55, Math.hypot(...GRAD(x, z))) * 0.8 + 0.05)) rockN(x, z, rr(0.4, 1.0), { flat: rnd() < 0.6, sink: 0.45 });
+    // ---- trees: lone oaks on the open slopes; a copse of oak and alder round the pond with an understorey; alders along the brook; the wood closing in on the far ridge ----
+    const busy = (x, z, m) => inWater(x, z, m) || SOLID.some(([sx2, sz2, r2]) => (x - sx2) ** 2 + (z - sz2) ** 2 < (r2 + m) ** 2) || HILLS.some(([hx, hz, a]) => a >= 3 && Math.hypot(x - hx, z - hz) < 9) || roadGap(x, z) < m + 1 || Math.hypot(x - FOLD.x, z - FOLD.z) < FOLD.r + m || FP.some(([fx, fz, fw, fd]) => Math.abs(x - fx) < fw / 2 + m && Math.abs(z - fz) < fd / 2 + m);
+    const tree = (x, z, h, k) => { k = k || (rnd() < 0.85 ? 'CommonTree_3' : 'Pine_2'); const t = nature(k, x, z, h, rnd() * 6); if (k === 'CommonTree_3') { const w = rr(1.15, 1.5); t.scale.x *= w; t.scale.z *= w * rr(0.9, 1.1); } AO.push([x, z, h * 0.24, h * 0.2, 0.36]); };
+    for (const [x, z] of scatter(9, PX0 + 12, 112, GZ0 + 6, GZ1 - 6, 16, (x, z) => busy(x, z, 3) ? 0 : 1 - Math.abs(CURV(x, z)) * 0.6)) { const n = rnd() < 0.5 ? 1 : rnd() < 0.6 ? 2 : 3; for (let i = 0; i < n; i++) { const a = rnd() * 6.283, d = i ? rr(3.5, 5.5) : 0; if (i && busy(x + Math.cos(a) * d, z + Math.sin(a) * d, 2)) continue; tree(x + Math.cos(a) * d, z + Math.sin(a) * d, rr(6, 9.5) * (i ? 0.8 : 1), 'CommonTree_3'); } }
+    for (const [x, z] of scatter(6, POND.x - 4, POND.x + 14, POND.z - 2, POND.z + 12, 3.4, (x, z) => busy(x, z, 1.6) || pondR(x, z) < 1.35 ? 0 : sstep(12, 5, Math.hypot(x - POND.x - 7, z - POND.z - 6)))) tree(x, z, rr(5, 8.5));
+    for (const [x, z] of scatter(24, POND.x - 12, POND.x + 14, POND.z - 10, POND.z + 12, 1.3, (x, z) => busy(x, z, 0.8) || pondR(x, z) < 1.2 ? 0 : sstep(14, 5, Math.hypot(x - POND.x - 4, z - POND.z - 2)))) nature(rnd() < 0.5 ? 'Bush_Common' : rnd() < 0.6 ? 'Fern_1' : 'Plant_1', x, z, rr(0.5, 1.1), rnd() * 6);
+    for (let k = 0; k < 9; k++) { const z = rr(GZ0 + 6, GZ1 - 6), side = rnd() < 0.5 ? -1 : 1, x = BX(z) + side * (BW(z) + rr(1.4, 2.6)); if (busy(x, z, 1.2) || Math.abs(z - POND.z) < 9) continue; tree(x, z, rr(4.5, 7)); }
+    for (const [x, z] of scatter(75, 110, GX1 - 1.5, GZ0 + 2, GZ1 - 2, 2.8, (x, z) => busy(x, z, 1.5) || Math.hypot(x - FOLD.x - 7, z - FOLD.z - 6) < 6 ? 0 : sstep(114, 127, x) * sstep(0.4, 0.62, fbm(x * 0.07 + 3, z * 0.07, 3) + (x - 114) * 0.012))) tree(x, z, rr(5, 9), rnd() < 0.55 ? 'Pine_2' : rnd() < 0.5 ? 'Pine_1' : 'CommonTree_3');
+    for (const [x, z] of scatter(60, 106, GX1 - 1.5, GZ0 + 2, GZ1 - 2, 1.6, (x, z) => busy(x, z, 1) ? 0 : sstep(108, 117, x) * sstep(126, 116, x) * fbm(x * 0.1 + 8, z * 0.1, 3))) nature(rnd() < 0.7 ? 'Bush_Common' : 'Fern_1', x, z, rr(0.5, 1.1), rnd() * 6);
+    // ---- the ground layer: reeds and rushes on the banks, tall grass in the hollows, short flowery turf on the crests ----
+    const REED = [[0.36, 0.42, 0.18], [0.44, 0.44, 0.22], [0.5, 0.46, 0.26]];
+    for (let k = 0; k < 900; k++) { const onPond = rnd() < 0.45; let x, z; if (onPond) { const a = rnd() * 6.283, r2 = rr(0.92, 1.08); x = POND.x + Math.cos(a) * POND.rx * r2 * 1.05; z = POND.z + Math.sin(a) * POND.rz * r2 * 1.05; if (fbm(a * 2, 3.1, 2) < 0.42) continue; }
+      else { z = rr(GZ0 + 1, GZ1 - 1); x = BX(z) + (rnd() < 0.5 ? -1 : 1) * (BW(z) + rr(-0.1, 0.5)); if (fbm(z * 0.15, 8.4, 2) < 0.45) continue; }
+      if (roadGap(x, z) < 1.2 || Math.hypot(x - FORD.x, z - FORD.z) < 2.6 || Math.hypot(x - STEPS.x, z - STEPS.z) < 2.2) continue; tuft(x, z, rr(0.7, 1.3), { pal: REED[(rnd() * 3) | 0], lean: 0.35, spread: 1.4, n: 12 + (rnd() * 12 | 0) }); }
+    for (let k = 0; k < 2600; k++) { const x = rr(PX0 + 2, GX1 - 1), z = rr(GZ0 + 1, GZ1 - 1), cv = CURV(x, z); if (busy(x, z, 0.4)) continue; const f = fbm(x * 0.09 + 50, z * 0.09, 3);
+      if (cv < -0.3 && rnd() < 0.5) tuft(x, z, rr(0.4, 0.75), { spread: 1.6, n: 16 + (rnd() * 10 | 0) }); else if (f > 0.58 && rnd() < 0.6) tuft(x, z, rr(0.15, 0.3), { flower: 1, spread: 1.2 }); else if (cv > 0.3 && rnd() < 0.3) tuft(x, z, rr(0.12, 0.22), { pal: [0.44, 0.44, 0.24], spread: 1.1 }); }
   });

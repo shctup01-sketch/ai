@@ -126,7 +126,9 @@ spawn = dict(hero=E(-3, 7), guard=E(*NPC['guard']), merchant=E(*NPC['merchant'])
              grey=[E(-15, 94), E(6, 96), E(18, 94.5), E(-12, 104), E(10, 106), E(22, 100), E(-17, 111), E(4, 113)],
              boss=E(25.5, 99.5),
              coast=COAST,
-             wolves=[E(54, -22), E(55, -6), E(54, 12), E(56, 27), E(-22, 117), E(-6, 119.5), E(12, 118), E(26, 117)])
+             # 언덕 목초지: flocks of sheep in threes, foxes by the walls and the copse, the old rams up by the tors (SPAWN_MIX 'hills' order)
+             hills=[E(82, -22), E(85, -18.5), E(86.5, -24), E(79, 4), E(114, -27), E(88, 18), E(91.5, 22), E(93, 16.5), E(110, 47), E(111, 5), E(114.5, 9), E(117, 25), E(74, -33), E(72, 30)],
+             wolves=[E(-40, 119), E(38, 120), E(-48, 113), E(46, 115), E(-22, 117), E(-6, 119.5), E(12, 118), E(26, 117)])
 # ---- grid -> 1 bit, minimap ----
 g = Image.open(SRC + 'grid.png').getchannel('A').point(lambda v: 255 if v > 100 else 0).convert('L'); g.save(OUT + 'grid.png', optimize=True)
 W, H = M['W'], M['H']; mk = 0.25; mm = Image.new('RGBA', (round(W * mk), round(H * mk)), (26, 36, 16, 255))
