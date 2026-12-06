@@ -3,7 +3,7 @@
 import sys, os, json, time, math, glob, numpy as np
 from scipy import ndimage as ndi
 import layout as L
-import gen_b, gen_c, gen_d, mondata, snap
+import gen_b, gen_c, gen_d, mondata, snap, worldmap
 from gen_c import togame
 from wreg import hsh
 
@@ -59,4 +59,4 @@ if __name__ == '__main__':
     W = dict(B=256, blocks={'%d_%d' % (r[0], r[1]): [r[2], r[3]] for r in res}, zones=Z, towns=towns, portals=PT, mt=mt, old=dict(rect=[-182.0, 179.2, -165.2, 173.6], cut=cut), terr=[''] + [T['name'] for T in L.TERR])
     json.dump(W, open(os.path.join(out, 'world.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     sz = sum(os.path.getsize(f) for f in glob.glob(out + '/*')); print('world dir %.1f MB, blocks %d, time %.0f' % (sz / 1e6, len(res), time.time() - t))
-    snap.run(out)
+    snap.run(out); worldmap.run(out, os.path.join(out, '..', 'town'))

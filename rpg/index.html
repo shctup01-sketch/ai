@@ -209,6 +209,9 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
   .chat { bottom: calc(24px + 262px * var(--u, 1)); left: 10px; transform: scale(var(--ut, 1)); transform-origin: 0 100%; width: calc(62vw / var(--ut, 1)); } .log { min-height: 40px; font-size: 11px; }
   .joy { left: 14px; bottom: 26px; }
 }
+#wmap{position:fixed;inset:0;z-index:30;background:#0b1820;display:none;touch-action:none}#wmap.on{display:block}#wmap canvas{position:absolute;inset:0;width:100%;height:100%}
+#wmap .wx{position:absolute;top:8px;right:10px;z-index:2}#wmap .wz{position:absolute;right:10px;bottom:10px;z-index:2;display:flex;flex-direction:column;gap:6px}#wmap .wz .btn,#wmap .wx .btn{min-width:40px;height:36px;font-size:17px;padding:0 10px}
+#wmap .wt{position:absolute;left:12px;top:8px;z-index:2;font-family:"Nanum Myeongjo",serif;font-weight:700;color:#e8d8a8;text-shadow:0 1px 3px #000;font-size:15px;pointer-events:none}.hud .mini{pointer-events:auto;cursor:pointer}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .28s;z-index:40}#fade.on{opacity:1}
 </style>
 </head>
@@ -260,7 +263,7 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 <div class="modal" id="modal"><div class="dlg" id="dlg"></div></div>
 <div class="toast num stroke" id="toast"></div><div class="zban" id="zban"><b></b><i></i></div><div class="dps" id="dps"></div>
 <div id="pick"><h2>캐릭터 선택</h2><div class="cards"></div><p>나중에 설정에서 바꿀 수 있어요</p></div>
-<div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span></div>
+<div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span></div>
 <script src="audio.js?v=55"></script>
 <script>
 (() => {
@@ -268,7 +271,7 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 60;
+const CELL = 80, AX = 40, AY = 60, V = 61;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -969,6 +972,35 @@ function drawFx() {
     c.fillStyle = gr; c.fillText(t, X, Y); if (n.kind === 'crit') { c.font = `900 ${size * 0.42}px "Noto Sans KR"`; c.lineWidth = 3; c.strokeText('치명타', X, Y - size * 0.95); c.fillStyle = '#ffdf6a'; c.fillText('치명타', X, Y - size * 0.95); } c.restore(); }
 }
 
+// ================= world map (opened from the minimap) =================
+const WM = { im: null, k: 1, ox: 0, oz: 0, on: false, ptr: new Map(), pd: 0 };   // k: canvas px per game metre (x); ox, oz: game point at the canvas centre
+function wmFit() { const c = $('wmapC'), M = WORLD.map; return Math.min(c.width / M.w, c.height / (M.h * SP)); }
+function wmOpen() { if (!WORLD || !WORLD.map) return; const c = $('wmapC'); $('wmap').classList.add('on'); c.width = Math.round(c.clientWidth * DPR); c.height = Math.round(c.clientHeight * DPR); WM.on = true;
+  if (!WM.im) { WM.im = new Image(); WM.im.onload = wmDraw; WM.im.src = 'world/map.webp?v=' + V; }
+  const M = WORLD.map, u = under(); WM.k = wmFit() * (u ? 1 : 2.2); WM.ox = u ? M.x + M.w / 2 : P.x; WM.oz = u ? M.z + M.h / 2 : P.z; wmClamp(); wmDraw(); SND.ui && SND.ui('open'); }
+function wmClose() { WM.on = false; WM.ptr.clear(); $('wmap').classList.remove('on'); }
+function wmClamp() { const c = $('wmapC'), M = WORLD.map, f = wmFit(); WM.k = Math.max(f, Math.min(f * 14, WM.k)); const hw = c.width / 2 / WM.k, hh = c.height / 2 / (WM.k * SP);
+  WM.ox = hw * 2 >= M.w ? M.x + M.w / 2 : Math.max(M.x + hw, Math.min(M.x + M.w - hw, WM.ox)); WM.oz = hh * 2 >= M.h ? M.z + M.h / 2 : Math.max(M.z + hh, Math.min(M.z + M.h - hh, WM.oz)); }
+function wmDraw() { if (!WM.on) return; const c = $('wmapC'), m = c.getContext('2d'), W = c.width, H = c.height, M = WORLD.map, k = WM.k, kz = k * SP, X = x => (x - WM.ox) * k + W / 2, Z = z => (z - WM.oz) * kz + H / 2, f = k / wmFit();
+  m.fillStyle = '#1e4258'; m.fillRect(0, 0, W, H); m.imageSmoothingEnabled = true; m.imageSmoothingQuality = 'high'; if (WM.im && WM.im.naturalWidth) m.drawImage(WM.im, X(M.x), Z(M.z), M.w * k, M.h * kz);
+  m.textAlign = 'center'; m.textBaseline = 'middle'; m.lineJoin = 'round';
+  const text = (t, x, y, px, col, bold) => { m.font = `${bold ? 700 : 400} ${Math.round(px * DPR)}px "Nanum Myeongjo", serif`; m.lineWidth = 3 * DPR; m.strokeStyle = 'rgba(8,10,8,.85)'; m.strokeText(t, x, y); m.fillStyle = col; m.fillText(t, x, y); };
+  // territories' fields (names appear as the map is drawn larger), dungeon mouths, towns
+  if (f > 1.7) for (const z of WORLD.zones) if (z.c && z.k === 0) { const x = X(z.c[0]); let y = Z(z.c[1]); for (const q of WM.mk || (WM.mk = WORLD.portals.filter(p => p.p[0] < 6000 && p.to[0] > 6000).map(p => p.p).concat(WORLD.towns.map(T => T.p)))) if (Math.abs(X(q[0]) - x) < 70 * DPR && Math.abs(Z(q[1]) + 4 * DPR - y) < 24 * DPR) y = Z(q[1]) - (f > 3 ? 40 : 28) * DPR; if (x < -80 || y < -20 || x > W + 80 || y > H + 20) continue; text(z.n, x, y, 11, '#e6e2cf'); if (f > 3) text('Lv ' + z.lv, x, y + 13 * DPR, 9, '#b9c7a0'); }
+  for (const p of WORLD.portals) if (p.p[0] < 6000 && p.to[0] > 6000) { const x = X(p.p[0]), y = Z(p.p[1]); m.fillStyle = '#1a1014'; m.strokeStyle = '#d9a25a'; m.lineWidth = 1.5 * DPR; m.beginPath(); m.moveTo(x - 5 * DPR, y + 4 * DPR); m.lineTo(x - 5 * DPR, y - 1 * DPR); m.arc(x, y - 1 * DPR, 5 * DPR, Math.PI, 0); m.lineTo(x + 5 * DPR, y + 4 * DPR); m.closePath(); m.fill(); m.stroke(); if (f > 1.3) text(p.n.replace(/ 1층$/, ''), x, y + 13 * DPR, 10.5, '#f0b878', 1); }
+  for (const T of WORLD.towns) { const x = X(T.p[0]), y = Z(T.p[1]), r = (T.c ? 6 : 5) * DPR; m.fillStyle = T.c ? '#e8c060' : '#7fc4ff'; m.strokeStyle = '#10141a'; m.lineWidth = 1.5 * DPR; m.beginPath(); if (T.c) { m.moveTo(x, y - r); m.lineTo(x + r, y); m.lineTo(x, y + r); m.lineTo(x - r, y); m.closePath(); } else m.arc(x, y, r, 0, 7); m.fill(); m.stroke(); text(T.n, x, y - 13 * DPR, 12.5, T.c ? '#ffe090' : '#d8ecff', 1); }
+  if (!under()) { const x = X(P.x), y = Z(P.z), t = performance.now() / 600; m.strokeStyle = 'rgba(255,225,74,' + (0.75 - 0.5 * (t % 1)) + ')'; m.lineWidth = 2 * DPR; m.beginPath(); m.arc(x, y, (7 + 9 * (t % 1)) * DPR, 0, 7); m.stroke();
+    m.fillStyle = '#ffe14a'; m.strokeStyle = '#3a2a00'; m.lineWidth = DPR; m.beginPath(); for (let i = 0; i < 10; i++) { const r = (i % 2 ? 3.4 : 8) * DPR, a = i * Math.PI / 5 - Math.PI / 2; m.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } m.closePath(); m.fill(); m.stroke(); }
+  $('wmapT').textContent = '세계 지도' + (ZN ? ' · 현재 위치: ' + ZN.n : ''); }
+function wmZoom(mul, cx, cy) { const c = $('wmapC'), W = c.width, H = c.height; if (cx == null) { cx = W / 2; cy = H / 2; } const gx = WM.ox + (cx - W / 2) / WM.k, gz = WM.oz + (cy - H / 2) / (WM.k * SP); WM.k *= mul; wmClamp(); WM.ox = gx - (cx - W / 2) / WM.k; WM.oz = gz - (cy - H / 2) / (WM.k * SP); wmClamp(); wmDraw(); }
+(() => { const el = $('wmapC'), mini = $('mini').parentNode; mini.addEventListener('click', e => { e.stopPropagation(); wmOpen(); }); $('wmapX').onclick = wmClose; $('wmapP').onclick = () => wmZoom(1.6); $('wmapM').onclick = () => wmZoom(1 / 1.6); $('wmapH').onclick = () => { if (!under()) { WM.ox = P.x; WM.oz = P.z; } wmClamp(); wmDraw(); };
+  const dist = () => { const a = [...WM.ptr.values()]; return Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); };
+  el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); WM.ptr.set(e.pointerId, [e.clientX, e.clientY]); if (WM.ptr.size === 2) WM.pd = dist(); });
+  el.addEventListener('pointermove', e => { const q = WM.ptr.get(e.pointerId); if (!q) return; const dx = e.clientX - q[0], dy = e.clientY - q[1]; q[0] = e.clientX; q[1] = e.clientY;
+    if (WM.ptr.size === 1) { WM.ox -= dx * DPR / WM.k; WM.oz -= dy * DPR / (WM.k * SP); wmClamp(); wmDraw(); } else if (WM.ptr.size === 2) { const d = dist(), a = [...WM.ptr.values()], r = el.getBoundingClientRect(); if (WM.pd > 0) wmZoom(d / WM.pd, ((a[0][0] + a[1][0]) / 2 - r.left) * DPR, ((a[0][1] + a[1][1]) / 2 - r.top) * DPR); WM.pd = d; } });
+  const up = e => { WM.ptr.delete(e.pointerId); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('wheel', e => { e.preventDefault(); const r = el.getBoundingClientRect(); wmZoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, (e.clientX - r.left) * DPR, (e.clientY - r.top) * DPR); }, { passive: false });
+  addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'M') WM.on ? wmClose() : wmOpen(); else if (e.key === 'Escape' && WM.on) wmClose(); }); addEventListener('resize', () => { if (WM.on) wmOpen(); }); })();
 // ================= minimap =================
 function drawMini() {
   const mc = $('mini'), m = mc.getContext('2d'), W = mc.width, H = mc.height, k = 0.3 * DPR; // map px -> minimap canvas px
@@ -1529,7 +1561,7 @@ function frame(t) {
   const dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t; clock += dt; camDt = dt;
   if (P.talk && !P.goal) { const n = P.talk; P.talk = null; if (Math.hypot(n.x - P.x, n.z - P.z) < 2.6) openDlg(n.id); }
   wTick(); zoneTick(); audioTick(dt); updatePlayer(dt); if (NET) updateNet(dt); else updateMobs(dt); updateFx(dt); if (tapMark) tapMark.age += dt;
-  draw(); if ((fno++ & 1) === 0) drawMini(); hud(); trainHud(); requestAnimationFrame(frame);   // minimap at half rate
+  draw(); if ((fno++ & 1) === 0) drawMini(); if (WM.on && (fno & 7) === 0) wmDraw(); hud(); trainHud(); requestAnimationFrame(frame);   // minimap at half rate
 }
 
 // ================= character select: shown until a character is chosen; the choice sets class stats and reloads =================
@@ -1567,7 +1599,7 @@ pickChar().then(() => fetch('town/town.json?v=' + V)).then(r => r.json()).then(t
   buildStatic(); setup(); resize(); setInterval(releasePages, 5000); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) pageImg(s[0]); } paintButtons(); renderQuest(); syncAuto(); log('용사의 마을에 오신 것을 환영합니다.'); log('왼쪽 위 퀘스트를 누르면 목적지까지 자동으로 이동해요.'); { const [x, z] = T2(P.x, P.z); ZN = ZONES.find(o => o.t(x, z)); $('zoneT').querySelector('em').textContent = ZN.n; $('zoneT').classList.toggle('war', !ZN.safe); }
   $('load').style.display = 'none'; requestAnimationFrame(frame); if (NET) netStart();
   window.__town = MAP; window.__blocked = blocked;
-  window.__rpg = { teleport, world: () => WORLD, WBLK, blocked, P, mobs, npcs, others, compSheets, wornItems, net: NET ? ON : null, S, SK, shots, spawnMob, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy };   // handle for automated checks
+  window.__rpg = { wmOpen, wmZoom, WM, teleport, world: () => WORLD, WBLK, blocked, P, mobs, npcs, others, compSheets, wornItems, net: NET ? ON : null, S, SK, shots, spawnMob, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy };   // handle for automated checks
 }).catch(e => { $('load').querySelector('span').textContent = '불러오기 실패: ' + e; });
 })();
 </script>
