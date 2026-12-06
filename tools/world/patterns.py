@@ -53,5 +53,7 @@ out('farm', np.sin((v * 40 - u * 40 * 0.0 + pf(8, 71, 2) * 0.6) * 6.283) * 0.5 +
 d1, d2, vid = vor(110, 81); out('ice', -np.clip(1 - (d2 - d1) / 0.05, 0, 1) * 0.8 + (pf(10, 82, 4) - 0.5) * 0.6 + (pf(90, 83, 2) - 0.5) * 0.2, 0.35)
 d1, d2, vid = vor(240, 91); out('salt', np.clip(1 - (d2 - d1) / 0.07, 0, 1) * 0.7 + (pf(40, 92, 3) - 0.5) * 0.4, 0.3)
 # water: two ripple layers the game scrolls against each other (drawn 'soft-light'); lava: slow glow cells
-out('water', np.sin((v * 22 + pf(5, 101, 3) * 2.2) * 6.283) * 0.5 * pf(7, 102, 2) + (pf(30, 103, 3) - 0.5) * 0.7, 0.5)
+out('water', np.sin((v * 22 + pf(5, 101, 3) * 2.2) * 6.283) * 0.6 * pf(7, 102, 2) + (pf(30, 103, 3) - 0.5) * 0.5 + (pf(90, 104, 2) > 0.86) * 0.35, 0.72)
 out('swamp', (pf(12, 111, 4) - 0.5) + (pf(70, 112, 2) > 0.8) * 0.4, 0.35)
+# lava: dark crust plates with bright seams; the game drifts two layers of it over the molten ground
+d1, d2, vid = vor(150, 121); seam = np.clip(1 - (d2 - d1) / 0.16, 0, 1); out('lava', seam * 1.1 + (pf(9, 122, 4) - 0.5) * 0.9 - 0.45 + (pf(60, 123, 2) - 0.5) * 0.25, 0.5)
