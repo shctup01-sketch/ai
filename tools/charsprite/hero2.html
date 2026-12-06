@@ -44,7 +44,7 @@ function headOnly(mesh) { const g = mesh.geometry.clone(), si = g.attributes.ski
   g.setIndex(keep); mesh.geometry = g; return mesh; }
 
 function bow() { const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0x5a3a1e, roughness: 0.7 }), pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16 * 2 - 1; pts.push(V(0.11 * (1 - t * t) - 0.02 * t * t * t * t, t * 0.62, 0)); } const limb = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.014, 6), wood); limb.castShadow = true; g.add(limb);
-  const str = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 1.22, 4), new THREE.MeshBasicMaterial({ color: 0xd8d0b8 })); str.position.x = -0.022; g.add(str); const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.12, 8), new THREE.MeshStandardMaterial({ color: 0x2a1a10 })); grip.position.x = 0.11; g.add(grip); g.userData.glowM = []; return g; }
+  const str = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 1.22, 4), new THREE.MeshBasicMaterial({ color: 0xd8d0b8 })); str.position.x = -0.022; str.visible = false; g.add(str); const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.12, 8), new THREE.MeshStandardMaterial({ color: 0x2a1a10 })); grip.position.x = 0.11; g.add(grip); g.userData.glowM = []; return g; }
 function staff() { const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 0.8 }); const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 1.55, 8), wood); sh.position.y = -0.02; sh.castShadow = true; g.add(sh);
   const cl = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.014, 6, 12), wood); cl.position.y = 0.78; g.add(cl); const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.05), new THREE.MeshStandardMaterial({ color: 0x80c8ff, emissive: 0x3a90ff, emissiveIntensity: 1.2, roughness: 0.2 })); gem.position.y = 0.78; g.add(gem); g.userData.glowM = [gem.material]; g.userData.upright = 1; return g; }
 
@@ -114,8 +114,8 @@ function bowDraw(U, root, aim, u, S, key) {
   // canted bow (top limb out to the archer's right), the grip through the closed left fist
   const Yc = Y.clone().multiplyScalar(Math.cos(BD.cant)).addScaledVector(R, Math.sin(BD.cant)).addScaledVector(F, Math.tan(BD.lean)).normalize(), Xc = F.clone().addScaledVector(Yc, -F.dot(Yc)).normalize(), Zc = Xc.clone().cross(Yc).normalize();   // + top limb leaning a little toward the target (reads in the side views)
   const qA = BD.Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(Xc, Yc, Zc));
-  // carry (idle/walk/hit): low in the hanging left hand, the top limb pointing forward-down, bow plane upright (the curve reads from the side)
-  const ca = BD.carry, Yd = F.clone().multiplyScalar(Math.cos(ca)).addScaledVector(Y, -Math.sin(ca)).addScaledVector(R, -0.3).normalize(), Xd = F.clone().multiplyScalar(Math.sin(ca)).addScaledVector(Y, Math.cos(ca)); Xd.addScaledVector(Yd, -Xd.dot(Yd)).normalize();   // tip also a little out to the left (reads from the front)
+  // carry (idle/walk/hit): in the hanging left hand, the top limb up and forward, the back of the bow facing forward-down, string behind (bow plane upright, the curve reads from the side)
+  const ca = BD.carry, Yd = F.clone().multiplyScalar(Math.cos(ca)).addScaledVector(Y, Math.sin(ca)).addScaledVector(R, -0.2).normalize(), Xd = F.clone().multiplyScalar(Math.sin(ca)).addScaledVector(Y, -Math.cos(ca)); Xd.addScaledVector(Yd, -Xd.dot(Yd)).normalize();   // tip also a little out to the left (reads from the front)
   const qC = BD.Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(Xd, Yd, Xd.clone().cross(Yd)));
   let G = null;
   if (aim > 0) {
@@ -150,8 +150,8 @@ function bowDraw(U, root, aim, u, S, key) {
   let X = w.userData.bdx; if (!X) { const str = w.children.find(c => c.geometry && c.geometry.type === 'CylinderGeometry' && c.geometry.parameters.height > 1);
     X = w.userData.bdx = { str, s1: bdCyl(w, 0xd8d0b8, 0.003), s2: bdCyl(w, 0xd8d0b8, 0.003), sh: bdCyl(w, 0xd9c49a, 0.0075), fl: bdCyl(w, 0xe8e4da, 0.016), hd: new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.06, 5), new THREE.MeshStandardMaterial({ color: 0xc8ccd4, metalness: 0.4, roughness: 0.3 })) }; w.add(X.hd); }
   const L = p => w.worldToLocal(p.clone()), bent = bd && drawn > 0.02 && rel === 0;
-  if (X.str) X.str.visible = !bent; X.s1.visible = X.s2.visible = bent; if (bent) { const n = L(bd.N); bdSeg(X.s1, V(-0.022, 0.61, 0), n); bdSeg(X.s2, V(-0.022, -0.61, 0), n); }
-  const ar = bd && bd.arrow; X.sh.visible = X.fl.visible = X.hd.visible = ar;
+  if (X.str) X.str.visible = false; X.s1.visible = X.s2.visible = false;   // the string is not drawn (a thin line only reads as noise at sprite size)
+  const ar = !!(bd && bd.arrow); X.sh.visible = X.fl.visible = X.hd.visible = ar;
   if (ar) { const n = bd.N, tip = n.clone().addScaledVector(F, bd.tip.distanceTo(bd.A)), hd0 = tip.clone().addScaledVector(F, -0.05 * hs); bdSeg(X.sh, L(n), L(hd0)); bdSeg(X.fl, L(n.clone().addScaledVector(F, 0.015)), L(n.clone().addScaledVector(F, 0.1 * hs))); X.hd.position.copy(L(hd0.clone().addScaledVector(F, 0.03 * hs))); X.hd.quaternion.setFromUnitVectors(V(0, 1, 0), L(tip).sub(L(hd0)).normalize()); }
   // where the game's arrow starts: the arrowhead of the fully drawn arrow, just past the bow
   w.userData.relW = bd ? bd.tip.clone() : null; }
