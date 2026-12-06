@@ -209,6 +209,7 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
   .chat { bottom: calc(24px + 262px * var(--u, 1)); left: 10px; transform: scale(var(--ut, 1)); transform-origin: 0 100%; width: calc(62vw / var(--ut, 1)); } .log { min-height: 40px; font-size: 11px; }
   .joy { left: 14px; bottom: 26px; }
 }
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .28s;z-index:40}#fade.on{opacity:1}
 </style>
 </head>
 <body>
@@ -259,7 +260,7 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 <div class="modal" id="modal"><div class="dlg" id="dlg"></div></div>
 <div class="toast num stroke" id="toast"></div><div class="zban" id="zban"><b></b><i></i></div><div class="dps" id="dps"></div>
 <div id="pick"><h2>캐릭터 선택</h2><div class="cards"></div><p>나중에 설정에서 바꿀 수 있어요</p></div>
-<div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span></div>
+<div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span></div>
 <script src="audio.js?v=55"></script>
 <script>
 (() => {
@@ -267,7 +268,7 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 59;
+const CELL = 80, AX = 40, AY = 60, V = 60;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -340,8 +341,10 @@ let COL, RIVER, RW, BR;
 function segD(px, pz, ax, az, bx, bz) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(px - ax - dx * t, pz - az - dz * t); }
 let GRID = null, GM = null;
 const PROBE = [0, 0, 1, 0, -1, 0, 0, 1, 0, -1, 0.7, 0.7, -0.7, 0.7, 0.7, -0.7, -0.7, -0.7];
+// one cell: the old town's own grid inside its rectangle, the streamed blocks everywhere else
+function cellB(x, z) { if (WORLD && !inOld(x, z, 7)) return wBlocked(x, z); const c = GM.CELLM, i = Math.floor((x - GM.Xmin) / c), j = Math.floor((z - GM.Zmin) / c); return i < 0 || j < 0 || i >= GM.GW || j >= GM.GH || !!GRID[j * GM.GW + i]; }
 function blocked(x, z, r) {
-  if (GRID) { const c = GM.CELLM; for (let k = 0; k < 18; k += 2) { const i = Math.floor((x + PROBE[k] * r - GM.Xmin) / c), j = Math.floor((z + PROBE[k + 1] * r - GM.Zmin) / c); if (i < 0 || j < 0 || i >= GM.GW || j >= GM.GH || GRID[j * GM.GW + i]) return true; } return false; }
+  if (GRID) { for (let k = 0; k < 18; k += 2) if (cellB(x + PROBE[k] * r, z + PROBE[k + 1] * r)) return true; return false; }
   if (x < X0 + 0.7 || x > -X0 - 0.7 || z < -14.0 || z > 16.0) return true;
   for (const c of COL) { if (c.t === 'rect') { if (x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return true; } else if (c.t === 'circ') { if (c.r > 0 && Math.hypot(x - c.x, z - c.z) < c.r + r) return true; } else if (c.t === 'seg') { if (segD(x, z, c.x0, c.z0, c.x1, c.z1) < c.r + r) return true; } }
   // river, except on the bridge deck
@@ -426,9 +429,9 @@ function drawNpc(n) { const W = CELL * HS, X = Math.round((sx(n.x) - AX * HS) * 
   if (n.tk != null) { const k = Math.floor((n.t - n.tk) / d.talk.ms); if (k < d.talk.n) col = d.idle.n + k; else n.tk = null; }
   g.save(); g.imageSmoothingEnabled = false; g.drawImage(im, col * HC, 0, HC, HC, X, Y, W, W); g.restore(); return [X, X + W, Y, Y + W]; }
 function setup() {
-  if (MAP.spawn && NET) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; townNpcs(S2); return; }   // online: monsters come from the server
+  if (MAP.spawn && NET) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; townNpcs(S2); if (WORLD) wNpcs(); return; }   // online: monsters come from the server
   if (MAP.spawn) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; for (const k of Object.keys(SPAWN_MIX)) (S2[k] || []).forEach((h, i) => mobs.push(spawnMob(mixOf(k, i), free(h)))); if (S2.boss) mobs.push(spawnMob('boss', free(S2.boss))); for (const p of S2.scare) mobs.push(spawnScare(p));
-    townNpcs(S2); return; }
+    townNpcs(S2); if (WORLD) wNpcs(); return; }
   for (const h of [[6.2, 6.4], [9.4, 10.4], [13.2, 7.6], [16.6, 11.2], [18.4, 3.8], [11.6, 13.8], [3.8, 12.2], [14.5, 1.0]]) mobs.push(spawnWolf(free(h)));
   for (const p of [[-15.6, 7.0], [-11.4, 7.0], [-13.5, 10.2]]) mobs.push(spawnScare(p));
   npcs.push({ kind: 'npc', id: 'guard', name: '마을 경비병', x: -7.7, z: -6.3, anim: 'guard', t: 0, r: 0.35 }, { kind: 'npc', id: 'merchant', name: '마을 상인', x: -11.7, z: -7.0, anim: 'merchant', t: 600, r: 0.35 });
@@ -540,10 +543,10 @@ const keyVec = () => [(keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || key
 // ================= monsters =================
 function updateMobs(dt) {
   for (let i = 0; i < mobs.length; i++) {
-    const m = mobs[i];
+    const m = mobs[i]; if (m.blk && (Math.abs(m.x - P.x) > 60 || Math.abs(m.z - P.z) > 80) && !m.dead) continue;   // far monsters sleep
     m.t += dt * 1000; m.hitT = Math.max(0, (m.hitT || 0) - dt);
     if (m.kind === 'scare') { m.flash = Math.max(0, m.flash - dt * 8); const [f, end] = frameOf(NA[m.anim], m.t); m.f = f; if (end) { m.anim = 'scare'; m.t = 0; }  continue; }
-    if (m.dead) { m.deadT += dt; m.f = frameOf(mobKA(m, 'die'), m.t)[0]; if (m.deadT > MT[m.type].re) { mobs[i] = spawnMob(m.type, free(m.home)); mobs[i].spawnT = 0.8; if (m.type === 'boss' && Math.hypot(m.x - P.x, m.z - P.z) < 60) { toast('잿빛 송곳니 출현'); log('초원 깊은 곳에서 잿빛 송곳니의 울음소리가 들립니다.'); } } continue; }
+    if (m.dead) { m.deadT += dt; m.f = frameOf(mobKA(m, 'die'), m.t)[0]; if (m.deadT > MT[m.type].re) { mobs[i] = spawnMob(m.type, free(m.home)); mobs[i].spawnT = 0.8; if (m.blk) mobs[i].blk = m.blk; if (m.type === 'boss' && Math.hypot(m.x - P.x, m.z - P.z) < 60) { toast('잿빛 송곳니 출현'); log('초원 깊은 곳에서 잿빛 송곳니의 울음소리가 들립니다.'); } } continue; }
     if (m.spawnT) m.spawnT = Math.max(0, m.spawnT - dt);
     m.cool = Math.max(0, m.cool - dt); const dP = Math.hypot(P.x - m.x, P.z - m.z), busy = m.anim === 'atk' || m.anim === 'hit';
     const T = MT[m.type]; if (m.state !== 'chase' && m.state !== 'home' && dP < T.aggro && !P.dead && !ZN.safe) m.state = 'chase';
@@ -597,6 +600,78 @@ function updateFx(dt) {
   shake *= Math.pow(0.02, dt);
 }
 
+// ================= the wide world: 256 m blocks streamed around the hero (world/world.json; built by tools/world) =================
+// The hand-built town keeps its own tiles, sprites and collision grid inside its rectangle; everything else comes in blocks: a ground colour
+// image (tileable detail patterns are laid over it per material), a cell grid (blocked / zone / material) and a list of props from shared atlases.
+let WORLD = null, WP = [], wT = 0, tpT = 0, WZ = null;
+const WB = 256, WBLK = new Map(), WK = 39.6 / 26.83, C45 = Math.SQRT1_2, NBIN = 16, PAT = {}, PATP = {};
+const MATN = ['soil', 'grass', 'sand', 'rock', 'cobble', 'flag', 'dark', 'water', 'lava', 'snow', 'farm', 'swamp', 'ice', 'litter', 'salt', 'cave'];
+const inOld = (x, z, m) => { const X = (x + z) * C45, Z = (z - x) * C45; return X > -182 + m && X < 179.2 - m && Z > -165.2 + m && Z < 173.6 - m; };
+const under = () => P.x > 6000;   // dungeon floors lie far to the east of the continent
+function wInit(w, props) { WORLD = w; WP = Object.values(props.props); Object.assign(MT, w.mt); for (const n of MATN) if (n !== 'lava') { const im = new Image(); im.src = `world/m_${n}.webp?v=${V}`; PAT[n] = im; } }
+// depth of a wide prop, strip by strip: the front edge of its footprint under each 32 px column (a house or a cliff is in front of you on one side, behind you on the other)
+function wStrips(p) { if (p.st !== undefined) return p.st; const s = p.s, Q = p.poly; if (!Q || s[3] < 72 || p.c === 'gate') return p.st = null;
+  let xmin = 1e9, xmax = -1e9; for (const q of Q) { xmin = Math.min(xmin, q[0]); xmax = Math.max(xmax, q[0]); }
+  const front = (a, b) => { let m = -1e9; for (let i = 0; i < Q.length; i++) { let x0 = Q[i][0], z0 = Q[i][1], x1 = Q[(i + 1) % Q.length][0], z1 = Q[(i + 1) % Q.length][1]; if (x0 > x1) { let t = x0; x0 = x1; x1 = t; t = z0; z0 = z1; z1 = t; } const lo = Math.max(a, x0), hi = Math.min(b, x1); if (lo > hi) continue; if (x1 - x0 < 1e-6) m = Math.max(m, z0, z1); else m = Math.max(m, z0 + (z1 - z0) * (lo - x0) / (x1 - x0), z0 + (z1 - z0) * (hi - x0) / (x1 - x0)); } return m; };
+  const st = []; for (let a = 0; a < s[3]; a += 32) { const b = Math.min(s[3], a + 32); let xa = Math.max(xmin, Math.min(xmax, (s[5] + a) / 39.6)), xb = Math.max(xmin, Math.min(xmax, (s[5] + b) / 39.6)); if (xb - xa < 0.04) { const c = (xa + xb) / 2; xa = Math.max(xmin, c - 0.05); xb = Math.min(xmax, c + 0.05); } st.push([a, b, front(xa, xb)]); }
+  return p.st = st; }
+function wGet(bi, bj) { const key = bi + ',' + bj; let b = WBLK.get(key); if (b) { b.used = clock; return b; } const k2 = bi + '_' + bj; b = { bi, bj, key, st: 0, used: clock, mask: {} }; WBLK.set(key, b); const info = WORLD.blocks[k2]; if (!info) { b.st = 2; return b; } b.mats = info[1];
+  const g = new Image(), d = new Image(); b.g = g;
+  const pg = new Promise(ok => { g.onload = g.onerror = ok; }), pd = new Promise(ok => { d.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(d, 0, 0); const a = x.getImageData(0, 0, 512, 512).data, R = new Uint8Array(262144), G = new Uint8Array(262144), M = new Uint8Array(262144); for (let i = 0; i < 262144; i++) { R[i] = a[i * 4]; G[i] = a[i * 4 + 1]; M[i] = a[i * 4 + 2]; } b.R = R; b.G = G; b.M = M; ok(); }; d.onerror = ok; });
+  const po = fetch(`world/o_${k2}.bin?v=${V}`).then(r => r.arrayBuffer()).then(a => { b.o = new Int16Array(a); }).catch(() => { b.o = new Int16Array(0); });
+  g.src = `world/g_${k2}.webp?v=${V}`; d.src = `world/d_${k2}.png?v=${V}`;
+  Promise.all([pg, pd, po]).then(() => { if (WBLK.get(key) !== b || !b.R) { if (WBLK.get(key) === b) b.st = 2; return; } wBuild(b); b.st = 1; if (!NET) wSpawn(b); });
+  return b; }
+function wBuild(b) { const ox = b.bi * WB, oz = b.bj * WB, o = b.o; b.x0 = sx(ox); b.y0 = sy(oz); b.x1 = sx(ox + WB); b.y1 = sy(oz + WB);
+  const bw = (b.x1 - b.x0) / NBIN, bh = (b.y1 - b.y0) / NBIN, cl = v => v < 0 ? 0 : v > NBIN - 1 ? NBIN - 1 : v; b.bins = Array.from({ length: NBIN * NBIN }, () => []); b.gb = Array.from({ length: NBIN * NBIN }, () => []); let q = 1e6;
+  const put = (arr, z, s, r, gk) => { const R = rectOf(s, r), it = { z, s, r, b: -1, k: 0, x0: R[0], x1: R[1], y0: R[2], y1: R[3], q: q++, m: 0, gk }; const i0 = cl(Math.floor((R[0] - b.x0) / bw)), i1 = cl(Math.floor((R[1] - b.x0) / bw)), j0 = cl(Math.floor((R[2] - b.y0) / bh)), j1 = cl(Math.floor((R[3] - b.y0) / bh)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) arr[j * NBIN + i].push(it); };
+  for (let k = 0; k + 2 < o.length; k += 3) { const p = WP[o[k]]; if (!p) continue; const z = oz + o[k + 2] / 16, X = sx(ox + o[k + 1] / 16), Y = sy(z), s = p.s, ss = [1000 + s[0], s[1], s[2], s[3], s[4], X + s[5] / WK, Y + s[6] / WK, WK];
+    if (p.sh) { const h = p.sh; put(b.gb, -1e9, [1000 + h[0], h[1], h[2], h[3], h[4], X + h[5] / WK, Y + h[6] / WK, WK / 2], null, 1); }
+    if (p.flat || p.c === 'floor' || (p.c === 'deco' && p.t < 1.3)) put(b.gb, z, ss, null, 2); else { const st = wStrips(p); if (st) for (const r of st) put(b.bins, z + r[2], ss, r, 0); else put(b.bins, z, ss, null, 0); } }
+  b.o = null; }
+function wMask(b, m) { let c = b.mask[m]; if (c) return c; c = b.mask[m] = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), I = x.createImageData(256, 256), a = I.data, M = b.M; for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) if (M[j * 1024 + i * 2] === m) a[(j * 256 + i) * 4 + 3] = 255; x.putImageData(I, 0, 0); return c; }
+function wQuery(out, x0, x1, y0, y1, zmin, gnd) { for (const b of WBLK.values()) { if (b.st !== 1 || b.x1 + 1100 < x0 || b.x0 - 1100 > x1 || b.y1 + 500 < y0 || b.y0 - 1900 > y1) continue; const bw = (b.x1 - b.x0) / NBIN, bh = (b.y1 - b.y0) / NBIN, cl = v => v < 0 ? 0 : v > NBIN - 1 ? NBIN - 1 : v, A = gnd ? b.gb : b.bins;
+    const i0 = cl(Math.floor((x0 - b.x0) / bw)), i1 = cl(Math.floor((x1 - b.x0) / bw)), j0 = cl(Math.floor((y0 - b.y0) / bh)), j1 = cl(Math.floor((y1 - b.y0) / bh));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const it of A[j * NBIN + i]) { if (it.m === stamp) continue; it.m = stamp; if (it.z > zmin && it.x1 > x0 && it.x0 < x1 && it.y1 > y0 && it.y0 < y1) out.push(it); } } }
+// ---- cells
+let wcB = null;
+function wCell(x, z) { const bi = Math.floor(x / WB), bj = Math.floor(z / WB); let b = wcB; if (!b || b.bi !== bi || b.bj !== bj) { b = WBLK.get(bi + ',' + bj); if (!b) return -1; wcB = b; } if (b.st !== 1) return -1; return (((z - bj * WB) * 2) | 0) * 512 + (((x - bi * WB) * 2) | 0); }
+function wBlocked(x, z) { const k = wCell(x, z); return k < 0 || (wcB.R[k] & 1) === 1; }
+function wZone(x, z) { const k = wCell(x, z); return k < 0 ? null : WORLD.zones[wcB.G[k] - 1] || null; }
+// ---- monsters of a block: 240 to a 300 m field (one per 375 m2), denser underground; they leave with the block
+function wSpawn(b) { const by = {}; for (let j = 2; j < 512; j += 4) for (let i = 2; i < 512; i += 4) { const k = j * 512 + i; if (b.R[k] & 3) continue; const zid = b.G[k] - 1, Z = WORLD.zones[zid]; if (!Z || !Z.m) continue; (by[zid] || (by[zid] = [])).push(k); }
+  for (const zid in by) { const c = by[zid], Z = WORLD.zones[zid], n = Math.round(c.length * 4 / (Z.k === 4 ? 80 : 375)); for (let q = 0; q < n; q++) { const k = c[(Math.random() * c.length) | 0], x = b.bi * WB + (k % 512 + 0.5) / 2, z = b.bj * WB + ((k / 512 | 0) + 0.5) / 2; if (inOld(x, z, -12) || Math.hypot(x - P.x, z - P.z) < 9) continue; const m = spawnMob(Z.m[q % Z.m.length], [x, z]); m.blk = b.key; mobs.push(m); } } }
+function wTick() { if (!WORLD) return; const bi = Math.floor(P.x / WB), bj = Math.floor(P.z / WB); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) wGet(bi + i, bj + j);
+  if (clock - wT > 1) { wT = clock; let gone = null; for (const [k, b] of WBLK) if (Math.abs(b.bi - bi) > 2 || Math.abs(b.bj - bj) > 2) { WBLK.delete(k); (gone || (gone = new Set())).add(k); }
+    if (gone) { wcB = null; for (let i = mobs.length - 1; i >= 0; i--) if (mobs[i].blk && gone.has(mobs[i].blk)) { if (P.target === mobs[i]) P.target = null; mobs.splice(i, 1); } } }
+  // ways in and out: dungeon mouths, stairs, the boat
+  if (clock > tpT && !P.dead) for (const p of WORLD.portals) if (Math.abs(p.p[0] - P.x) < p.r && Math.abs(p.p[1] - P.z) < p.r && Math.hypot(p.p[0] - P.x, p.p[1] - P.z) < p.r) { teleport(p.to[0], p.to[1], p.n); break; } }
+function teleport(x, z, name) { P.x = x; P.z = z; P.goal = null; P.path = null; P.target = null; P.engage = false; P.talk = null; cam.fx = null; tpT = clock + 2.5; wcB = null; const f = $('fade'); if (f) { f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 650); } if (name) { toast(name); log(`${name}(으)로 이동했습니다.`); } SND.ui && SND.ui('open'); wTick(); }
+function wNpcs() { for (const T of WORLD.towns) for (const q of T.npcs) { const d = NPD && NPD[q[0]]; npcs.push({ kind: 'npc', id: q[0], name: d ? d.name : q[0], x: q[1], z: q[2], anim: 'guard', t: Math.random() * 4000, r: 0.35, town: T.n }); } }
+// ---- chunk painting: ground colour, detail patterns per material, then the old town's own tiles feathered into it
+let WTMP = null;
+function wTmp() { const S2 = CS + PAD * 2; if (!WTMP || WTMP.width !== S2) { WTMP = document.createElement('canvas'); WTMP.width = WTMP.height = S2; } return WTMP.getContext('2d'); }
+function wGround(x, ci, cj, wx0, wy0, wx1, wy1) { let ok = true; const gx0 = wx0 / PPM + X0, gx1 = wx1 / PPM + X0, gz0 = (wy0 / PPM - TOP) / SP, gz1 = (wy1 / PPM - TOP) / SP, e = 1 / K, S2 = CS + PAD * 2;
+  for (let bj = Math.floor(gz0 / WB); bj <= Math.floor(gz1 / WB); bj++) for (let bi = Math.floor(gx0 / WB); bi <= Math.floor(gx1 / WB); bi++) { const b = wGet(bi, bj); if (b.st === 0) { ok = false; continue; } if (b.st !== 1) continue;
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(b.g, b.x0 - e, b.y0 - e, b.x1 - b.x0 + 2 * e, b.y1 - b.y0 + 2 * e);
+    const rx0 = Math.max(wx0, b.x0), ry0 = Math.max(wy0, b.y0), rx1 = Math.min(wx1, b.x1), ry1 = Math.min(wy1, b.y1); if (rx1 <= rx0 || ry1 <= ry0) continue;
+    for (const m of b.mats) { const n = MATN[m], im = PAT[n]; if (!im) continue; if (!im.complete || !im.naturalWidth) { ok = false; continue; } const t = wTmp(); t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, S2, S2); t.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS);
+      t.fillStyle = PATP[n] || (PATP[n] = t.createPattern(im, 'repeat')); t.fillRect(rx0 - e, ry0 - e, rx1 - rx0 + 2 * e, ry1 - ry0 + 2 * e); t.globalCompositeOperation = 'destination-in'; t.imageSmoothingEnabled = true; t.drawImage(wMask(b, m), b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+      x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'overlay'; x.drawImage(WTMP, 0, 0); x.restore(); } }
+  return ok; }
+const oldPoly = m => [[-182 + m, -165.2 + m], [179.2 - m, -165.2 + m], [179.2 - m, 173.6 - m], [-182 + m, 173.6 - m]].map(([X, Z]) => [sx((X - Z) * C45), sy((X + Z) * C45)]);
+function wOldTiles(x, ci, cj, wx0, wy0, wx1, wy1) { let ok = true, any = false; const T = MAP.tiles.T, S2 = CS + PAD * 2, t = wTmp(); t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.filter = 'none'; t.clearRect(0, 0, S2, S2); t.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS); t.imageSmoothingEnabled = false;
+  for (const [tx, ty] of MAP.tiles.list) { const X = tx * T, Y = ty * T; if (X + T < wx0 || X > wx1 || Y + T < wy0 || Y > wy1) continue; any = true; const im = tileImg(tx, ty); if (im) t.drawImage(im, X, Y, T, T); else ok = false; }
+  if (!any) return ok; const bl = `blur(${(5 * PPM * 0.7 * K).toFixed(1)}px)`; t.globalCompositeOperation = 'destination-in'; t.filter = bl; t.beginPath(); for (const [X, Y] of oldPoly(9)) t.lineTo(X, Y); t.closePath(); t.fillStyle = '#000'; t.fill();
+  t.globalCompositeOperation = 'destination-out'; t.lineWidth = 7.5 * PPM * 0.75; t.lineCap = 'round'; t.lineJoin = 'round'; t.strokeStyle = '#000'; for (const pl of WORLD.old.cut) { t.beginPath(); for (const [gx, gz] of pl) { if (!inOld(gx, gz, -30)) continue; t.lineTo(sx(gx), sy(gz)); } t.stroke(); }
+  t.filter = 'none'; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(WTMP, 0, 0); x.restore(); return ok; }
+// ---- paths: A* in a window of cells round the hero and the goal (the world is too wide for one grid)
+const NW = 520; let NAVW = null;
+function wPath(ax, az, tx, tz) { const d = Math.hypot(tx - ax, tz - az), lim = NW * 0.5 * 0.42; if (d > lim) { tx = ax + (tx - ax) * lim / d; tz = az + (tz - az) * lim / d; }
+  if (!NAVW) NAVW = { c: 0.5, W: NW, H: NW, b: new Uint8Array(NW * NW), g: new Float32Array(NW * NW), fr: new Int32Array(NW * NW), st: new Uint32Array(NW * NW), cl: new Uint32Array(NW * NW), stamp: 0, hp: new Int32Array(NW * NW), hf: new Float32Array(NW * NW) };
+  const N = NAVW; N.x0 = Math.floor((ax + tx) / 2 - NW * 0.25) + 0; N.z0 = Math.floor((az + tz) / 2 - NW * 0.25); const b = N.b;
+  for (let j = 0; j < NW; j++) for (let i = 0; i < NW; i++) { const x = N.x0 + (i + 0.5) * 0.5, z = N.z0 + (j + 0.5) * 0.5; b[j * NW + i] = cellB(x, z) || cellB(x - 0.3, z) || cellB(x + 0.3, z) || cellB(x, z - 0.3) || cellB(x, z + 0.3) ? 1 : 0; }
+  return [N, tx, tz]; }
 // ================= rendering =================
 const gc = $('game'), g = gc.getContext('2d'), fc = $('fx'), f2 = fc.getContext('2d');
 let SC = 2, VW = 0, VH = 0, DPR = 1, K = 4, ZOOM = 0.5;   // K = device pixels per world pixel
@@ -622,7 +697,9 @@ const CS = 512, PAD = 16, BIN = 256, CHUNKS = new Map(), PGT = [];
 let SI = [], BINS = [], BW = 0, BH = 0, stamp = 0, chunkK = 0, chunkIn = -2;
 function rectOf(s, r) { const a = r ? r[0] : 0, b = r ? r[1] : s[3]; return [s[5] + a / s[7], s[5] + b / s[7], s[6], s[6] + s[4] / s[7]]; }
 function buildStatic() { SI = []; const add = (z, s, r, b, k, a) => { const [x0, x1, y0, y1] = rectOf(s, r); SI.push({ z, s, r, b, k: k || 0, a, x0, x1, y0, y1, q: SI.length, m: 0 }); };
-  for (const u of MAP.units) { const s = MAP.spr[u.s]; for (const r of u.r) add(r[2], s, r, -1); }
+  // old trees and fences that stand where a new road now leaves the town are left out
+  const cutNear = (X, Y) => { if (!WORLD) return false; const gx = X / PPM + X0, gz = (Y / PPM - TOP) / SP; for (const pl of WORLD.old.cut) for (let i = 0; i + 1 < pl.length; i++) if (inOld(pl[i][0], pl[i][1], -5) && segD(gx, gz, pl[i][0], pl[i][1], pl[i + 1][0], pl[i + 1][1]) < 3.2) return true; return false; };
+  for (const u of MAP.units) { const s = MAP.spr[u.s]; if (cutNear(s[5] + s[3] / s[7] / 2, s[6] + s[4] / s[7])) continue; for (const r of u.r) add(r[2], s, r, -1); }
   MAP.blds.forEach((b, i) => { if (!b.walls) return; if (b.int != null) add(b.back - 0.05, MAP.spr[b.int], null, i); const s = MAP.spr[b.walls.s]; for (const r of b.walls.r) add(r[2], s, r, i, 1);
     if (b.roof) { const sr = MAP.spr[b.roof.s]; for (const r of b.roof.r) add(r[2] + 1e-4, sr, r, i, 1); }
     for (const r of b.walls.r) add(b.back - 0.04, s, r, i, 2, 0.35);   // seen from inside: roof off, walls faint
@@ -633,12 +710,15 @@ function buildStatic() { SI = []; const add = (z, s, r, b, k, a) => { const [x0,
 function query(x0, x1, y0, y1, zmin, opaque) { stamp++; const out = [];
   for (let j = Math.max(0, Math.floor(y0 / BIN)); j <= Math.min(BH - 1, Math.floor(y1 / BIN)); j++) for (let i = Math.max(0, Math.floor(x0 / BIN)); i <= Math.min(BW - 1, Math.floor(x1 / BIN)); i++)
     for (const it of BINS[j * BW + i]) { if (it.m === stamp) continue; it.m = stamp; if (it.z > zmin && (it.k === 0 || (it.k === 1) === (it.b !== INSIDE)) && !(opaque && it.a) && it.x1 > x0 && it.x0 < x1 && it.y1 > y0 && it.y0 < y1) out.push(it); }
+  if (WORLD) wQuery(out, x0, x1, y0, y1, zmin, 0);
   return out.sort((a, b) => a.z - b.z || a.q - b.q); }
-function buildChunk(ci, cj, c) { const cv = c.cv, x = cv.getContext('2d'); let ok = true;
-  x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#1d2a12'; x.fillRect(0, 0, CS + PAD * 2, CS + PAD * 2); x.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS); x.imageSmoothingEnabled = false;   // a margin past the edges, so edge pixels sample the art as the screen would
-  const wx0 = (ci * CS - PAD) / K, wy0 = (cj * CS - PAD) / K, wx1 = ((ci + 1) * CS + PAD) / K, wy1 = ((cj + 1) * CS + PAD) / K, T = MAP.tiles.T;
-  for (const [tx, ty] of MAP.tiles.list) { const X = tx * T, Y = ty * T; if (X + T < wx0 || X > wx1 || Y + T < wy0 || Y > wy1) continue; const im = tileImg(tx, ty); if (im) x.drawImage(im, X, Y, T, T); else ok = false; }
-  for (const it of query(wx0, wx1, wy0, wy1, -1e9)) if (!drawSp(it, x)) ok = false;
+function buildChunk(ci, cj, c) { const cv = c.cv, x = cv.getContext('2d'), S2 = CS + PAD * 2; let ok = true;
+  const wx0 = (ci * CS - PAD) / K, wy0 = (cj * CS - PAD) / K, wx1 = ((ci + 1) * CS + PAD) / K, wy1 = ((cj + 1) * CS + PAD) / K, T = MAP.tiles.T;   // a margin past the edges, so edge pixels sample the art as the screen would
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.fillStyle = WORLD ? (wx0 > sx(6000) ? '#000' : '#224e68') : '#1d2a12'; x.fillRect(0, 0, S2, S2); x.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS);
+  if (WORLD) { if (!wGround(x, ci, cj, wx0, wy0, wx1, wy1)) ok = false; if (wx1 > 0 && wx0 < MAP.W && wy1 > 0 && wy0 < MAP.H && !wOldTiles(x, ci, cj, wx0, wy0, wx1, wy1)) ok = false;
+    x.imageSmoothingEnabled = false; stamp++; const G = []; wQuery(G, wx0, wx1, wy0, wy1, -2e9, 1); G.sort((a, b) => a.gk - b.gk || a.z - b.z || a.q - b.q); for (const it of G) if (!drawSp(it, x)) ok = false; }   // shadows, then the low things lying on the ground
+  else { x.imageSmoothingEnabled = false; for (const [tx, ty] of MAP.tiles.list) { const X = tx * T, Y = ty * T; if (X + T < wx0 || X > wx1 || Y + T < wy0 || Y > wy1) continue; const im = tileImg(tx, ty); if (im) x.drawImage(im, X, Y, T, T); else ok = false; } }
+  x.imageSmoothingEnabled = false; for (const it of query(wx0, wx1, wy0, wy1, -1e9)) if (!drawSp(it, x)) ok = false;
   c.ok = ok; c.inb = INSIDE; c.at = clock; }
 function drawChunks(T0x, T0y) { if (chunkK !== K) { CHUNKS.clear(); chunkK = K; }
   if (chunkIn !== INSIDE) { for (const bi of [chunkIn, INSIDE]) { const b = MAP.blds[bi]; if (!b || !b.box) continue; for (const [k, c] of CHUNKS) if (c.x1 > b.box[0] && c.x0 < b.box[1] && c.y1 > b.box[2] && c.y0 < b.box[3]) CHUNKS.delete(k); } chunkIn = INSIDE; }
@@ -658,7 +738,7 @@ function dynList(L) { const vis = (x0, x1, y0, y1) => !(x1 < cam.x || x0 > cam.x
   for (let i = 0; i < MAP.blds.length; i++) { const b = MAP.blds[i]; if (!b.walls || !b.box || !vis(b.box[0], b.box[1], b.box[2], b.box[3])) continue; const ins = i === INSIDE;
     if (b.door) { const open = ins || Math.hypot(P.x - b.door.X, P.z - b.door.Z) < 2.0; if (open && b.doorO != null) L.push({ z: b.door.Z - 0.08, s: MAP.spr[b.doorO] }); else if (b.doorC != null) L.push({ z: ins ? b.back - 0.03 : b.dk, s: MAP.spr[b.doorC], a: ins ? 0.35 : 1 }); } } }
 const PG = [];
-function pageImg(i) { PGT[i] = clock; let im = PG[i]; if (!im) { im = PG[i] = new Image(); im.src = `town/a${i}.webp?v=${V}`; } return im.complete && im.naturalWidth ? im : null; }
+function pageImg(i) { PGT[i] = clock; let im = PG[i]; if (!im) { im = PG[i] = new Image(); im.src = i >= 1000 ? `world/p${i - 1000}.webp?v=${V}` : `town/a${i}.webp?v=${V}`; } return im.complete && im.naturalWidth ? im : null; }
 // atlas pages not needed for a while are let go (each decoded page is 16 MB); they come back from the cache when the hero returns
 function releasePages() { for (let i = 0; i < PG.length; i++) if (PG[i] && clock - (PGT[i] || 0) > 40) { PG[i] = null; PGA[i] = null; } }
 const PGA = [];
@@ -743,7 +823,7 @@ function drawSails(M) { const R = M.R, [hx, hy] = M.px, [ux, uy] = M.u, [vx, vy]
 function draw() {
   const px = sx(P.x), py = sy(P.z);
   // smooth camera: follows with a little lag, snapped to whole device pixels
-  const tx = MAP.W < VW ? (MAP.W - VW) / 2 : Math.max(0, Math.min(MAP.W - VW, px - VW / 2)), ty = MAP.H < VH ? (MAP.H - VH) / 2 : Math.max(0, Math.min(MAP.H - VH, py - VH * 0.56));
+  const tx = WORLD ? px - VW / 2 : MAP.W < VW ? (MAP.W - VW) / 2 : Math.max(0, Math.min(MAP.W - VW, px - VW / 2)), ty = WORLD ? py - VH * 0.56 : MAP.H < VH ? (MAP.H - VH) / 2 : Math.max(0, Math.min(MAP.H - VH, py - VH * 0.56));
   if (cam.fx == null || Math.hypot(tx - cam.fx, ty - cam.fy) > 200) { cam.fx = tx; cam.fy = ty; } else { const a = 1 - Math.exp(-camDt * 9); cam.fx += (tx - cam.fx) * a; cam.fy += (ty - cam.fy) * a; }
   cam.x = Math.round(cam.fx * K) / K; cam.y = Math.round(cam.fy * K) / K;
   const kx = shake > 0.4 ? Math.round((Math.random() - 0.5) * shake) : 0, ky = shake > 0.4 ? Math.round((Math.random() - 0.5) * shake) : 0, T0x = Math.round((-cam.x + kx) * K), T0y = Math.round((-cam.y + ky) * K);
@@ -755,7 +835,7 @@ function draw() {
   // selection ring + tap marker sit on the ground: everything standing over them is drawn again on top
   if (P.target && !P.target.dead) { const T = P.target, r = (T.r || 0.35) + 0.25; L.push({ z: -1e9, ring: [T.x, T.z, r, P.engage ? '#ff5a3a' : '#ffd36a'] }); }
   if (tapMark && tapMark.age < 0.6) L.push({ z: -1e9, ring: [tapMark.x, tapMark.z, 0.25 + tapMark.age * 0.6, '#ffe9a0'] });
-  sweepNpc(); sweepMob(); for (const m of mobs) L.push({ z: m.z, m }); for (const n of npcs) L.push({ z: n.z, n }); for (const o of others) L.push({ z: o.z, o }); L.push({ z: P.z, me: 1 });
+  sweepNpc(); sweepMob(); for (const m of mobs) if (Math.abs(m.x - P.x) < 48 && Math.abs(m.z - P.z) < 70) L.push({ z: m.z, m }); for (const n of npcs) if (Math.abs(n.x - P.x) < 60 && Math.abs(n.z - P.z) < 80) L.push({ z: n.z, n }); for (const o of others) L.push({ z: o.z, o }); L.push({ z: P.z, me: 1 });
   L.sort((a, b) => a.z - b.z);
   // hero body rect, to tell when a building or tree hides him
   const HW = CELL * HS, hx0 = sx(P.x) - AX * HS + HW * 0.3, hx1 = hx0 + HW * 0.4, hy0 = sy(P.z) - AY * HS + HW * 0.2, hy1 = sy(P.z);
@@ -816,7 +896,7 @@ function ghostHero(HO) { const r = KA[P.anim].r, im = IMG['h_' + r]; if (!im) re
   g.save(); g.imageSmoothingEnabled = false; g.globalAlpha = 0.95 * GA; g.drawImage(b, X - 4 / K, Y - 4 / K, n / K, n / K); g.restore(); }
 // ---- atmosphere: glints on the river, drifting cloud shadows, warm light motes ----
 let CLOUD = null, camDt = 0.016;
-function drawClouds() {
+function drawClouds() { if (WORLD && under()) return;
   if (!CLOUD) { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); for (let i = 0; i < 18; i++) { const px = Math.random() * 256, py = Math.random() * 256, r = 25 + Math.random() * 45; for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { const gr = x.createRadialGradient(px + ox, py + oy, 0, px + ox, py + oy, r); gr.addColorStop(0, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(px + ox - r, py + oy - r, r * 2, r * 2); } } CLOUD = g.createPattern(c, 'repeat'); }
   g.save(); g.imageSmoothingEnabled = true; const s = 3.2, ox = clock * 6, oy = clock * 2.5; CLOUD.setTransform(new DOMMatrix().translate(ox, oy).scale(s)); g.globalAlpha = 0.32; g.fillStyle = CLOUD; g.fillRect(cam.x - 4, cam.y - 4, VW + 8, VH + 8); g.restore();
   // sun motes
@@ -894,9 +974,11 @@ function drawMini() {
   const mc = $('mini'), m = mc.getContext('2d'), W = mc.width, H = mc.height, k = 0.3 * DPR; // map px -> minimap canvas px
   const cx = sx(P.x) * k - W / 2, cy = sy(P.z) * k - H / 2;
   m.fillStyle = '#1a2410'; m.fillRect(0, 0, W, H); m.imageSmoothingEnabled = true;
-  m.drawImage(IMG.minimap, -cx, -cy, MAP.W * k, MAP.H * k); if (INSIDE >= 0) { m.fillStyle = 'rgba(0,0,0,.25)'; m.fillRect(0, 0, W, H); }
+  if (WORLD) { m.fillStyle = under() ? '#000' : '#224e68'; m.fillRect(0, 0, W, H); for (const b of WBLK.values()) if (b.st === 1 && b.g.naturalWidth) m.drawImage(b.g, b.x0 * k - cx, b.y0 * k - cy, (b.x1 - b.x0) * k, (b.y1 - b.y0) * k);
+    m.save(); m.beginPath(); for (const [X, Y] of oldPoly(8)) m.lineTo(X * k - cx, Y * k - cy); m.closePath(); m.clip(); m.drawImage(IMG.minimap, -cx, -cy, MAP.W * k, MAP.H * k); m.restore(); }
+  else m.drawImage(IMG.minimap, -cx, -cy, MAP.W * k, MAP.H * k); if (INSIDE >= 0) { m.fillStyle = 'rgba(0,0,0,.25)'; m.fillRect(0, 0, W, H); }
   const dot = (x, z, col, r) => { m.fillStyle = col; m.beginPath(); m.arc(sx(x) * k - cx, sy(z) * k - cy, r * DPR, 0, 7); m.fill(); m.strokeStyle = 'rgba(0,0,0,.7)'; m.lineWidth = DPR; m.stroke(); };
-  for (const o of mobs) if (!o.dead) { if (o.type === 'boss') dot(o.x, o.z, '#d070ff', 3.4); else dot(o.x, o.z, o.kind === 'wolf' ? (o.type === 'young' ? '#ff9a6a' : '#ff4a3a') : '#e0a040', o.kind === 'wolf' ? 2.2 : 1.8); } for (const o of others) dot(o.x, o.z, '#8ad8ff', 2.2); const cq = curQ(); for (const n of npcs) dot(n.x, n.z, cq && n.id === cq.giver && (!S.qa || S.qn >= qGoal()) ? '#ffd040' : '#5ab0ff', 2.6);
+  for (const o of mobs) if (!o.dead && Math.abs(o.x - P.x) < 40 && Math.abs(o.z - P.z) < 60) { if (o.type === 'boss') dot(o.x, o.z, '#d070ff', 3.4); else dot(o.x, o.z, o.kind === 'wolf' ? (o.type === 'young' ? '#ff9a6a' : '#ff4a3a') : '#e0a040', o.kind === 'wolf' ? 2.2 : 1.8); } for (const o of others) dot(o.x, o.z, '#8ad8ff', 2.2); const cq = curQ(); for (const n of npcs) dot(n.x, n.z, cq && n.id === cq.giver && (!S.qa || S.qn >= qGoal()) ? '#ffd040' : '#5ab0ff', 2.6);
   m.save(); m.translate(W / 2, H / 2); m.fillStyle = '#ffe14a'; m.strokeStyle = '#3a2a00'; m.lineWidth = DPR; m.beginPath(); for (let i = 0; i < 10; i++) { const r = (i % 2 ? 2.6 : 6) * DPR, a = i * Math.PI / 5 - Math.PI / 2; m.lineTo(Math.cos(a) * r, Math.sin(a) * r); } m.closePath(); m.fill(); m.stroke(); m.restore();
   setv('xy', `(${Math.round(P.x * 2 + 110)}, ${Math.round(P.z * 2 + 60)})`, v => $('xyT').textContent = v);
 }
@@ -969,7 +1051,9 @@ const ZONES = [
   { n: '풍차 들판', sub: '곡식 도둑 무리 Lv.5~10', mu: 'mill', gr: 'grass', w: 1, b: 0.9, t: (x, z) => z < -46.5 },
   { n: '마을 외곽', sub: '굶주린 늑대 출몰', mu: 'field', gr: 'grass', w: 0.7, b: 0.5, t: () => true } ];
 let ZN = ZONES[0], zbT = 0;
-function zoneTick() { const [x, z] = T2(P.x, P.z), zn = ZONES.find(o => o.t(x, z)); if (zn === ZN) return; ZN = zn; SND.mood(zn.mu || 'field'); const e = $('zban'); e.querySelector('b').textContent = zn.n; const i = e.querySelector('i'); i.textContent = zn.sub; i.className = zn.safe ? 'safe' : 'war'; e.classList.add('on'); clearTimeout(zbT); zbT = setTimeout(() => e.classList.remove('on'), 2600);
+function zoneTick() { let zn; if (!WORLD || inOld(P.x, P.z, 0)) { const [x, z] = T2(P.x, P.z); zn = ZONES.find(o => o.t(x, z)); }
+  else { const Q = wZone(P.x, P.z); if (!Q) return; zn = Q.zo || (Q.zo = { n: Q.n || '험한 산', sub: Q.k === 1 ? '안전 지역 · 마을' : Q.k === 2 ? '안전 지역 · 성' : Q.k === 4 ? `던전 · Lv.${Q.lv}~${Q.lv + 4}` : Q.k === 3 ? '길 없는 산' : `사냥터 · Lv.${Q.lv}~${Q.lv + 4}`, safe: Q.k === 1 || Q.k === 2 ? 1 : 0, mu: Q.k === 1 || Q.k === 2 ? 'town' : Q.k === 4 || Q.lv >= 31 ? 'danger' : 'field', gr: 'grass', w: 0.6, b: 0.4 }); }
+  if (zn === ZN) return; ZN = zn; SND.mood(zn.mu || 'field'); const e = $('zban'); e.querySelector('b').textContent = zn.n; const i = e.querySelector('i'); i.textContent = zn.sub; i.className = zn.safe ? 'safe' : 'war'; e.classList.add('on'); clearTimeout(zbT); zbT = setTimeout(() => e.classList.remove('on'), 2600);
   const zt = $('zoneT'); zt.querySelector('em').textContent = zn.n; zt.classList.toggle('war', !zn.safe); log(`${zn.n}에 들어섰습니다.${zn.safe ? '' : ' (전투 지역)'}`); }
 // ---- training: damage meter while hitting scarecrows ----
 const TR = { t0: 0, last: -9, dmg: 0, hits: 0, best: 0 }; let trT = 0;
@@ -981,7 +1065,7 @@ function navInit() { const c = 0.5, x0 = GM.Xmin, z0 = GM.Zmin, W = Math.ceil(GM
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) b[j * W + i] = blocked(x0 + (i + 0.5) * c, z0 + (j + 0.5) * c, 0.34) ? 1 : 0;
   NAV = { c, x0, z0, W, H, b, g: new Float32Array(W * H), fr: new Int32Array(W * H), st: new Uint32Array(W * H), cl: new Uint32Array(W * H), stamp: 0, hp: new Int32Array(W * H), hf: new Float32Array(W * H) }; }
 const clearLine = (ax, az, bx, bz) => { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.2); for (let k = 1; k <= n; k++) { const t = k / n; if (blocked(ax + (bx - ax) * t, az + (bz - az) * t, P.r)) return false; } return true; };
-function findPath(ax, az, tx, tz) { if (!GRID || !GM) return null; if (!NAV) navInit(); const N = NAV, { c, W, H, b } = N;
+function findPath(ax, az, tx, tz) { if (!GRID || !GM) return null; let N; if (WORLD) { const r = wPath(ax, az, tx, tz); N = r[0]; tx = r[1]; tz = r[2]; } else { if (!NAV) navInit(); N = NAV; } const { c, W, H, b } = N;
   const ok = (i, j) => i >= 0 && j >= 0 && i < W && j < H && !b[j * W + i];
   const near = (i, j) => { if (ok(i, j)) return j * W + i; for (let r = 1; r < 10; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) if (Math.max(Math.abs(di), Math.abs(dj)) === r && ok(i + di, j + dj)) return (j + dj) * W + i + di; return -1; };
   const s0 = near(Math.floor((ax - N.x0) / c), Math.floor((az - N.z0) / c)), t0 = near(Math.floor((tx - N.x0) / c), Math.floor((tz - N.z0) / c)); if (s0 < 0 || t0 < 0) return null;
@@ -1017,6 +1101,11 @@ function enchant(slot) { if (NET) { toast('온라인에서는 아직 강화할 �
   ST = stats(); P.hp = Math.min(P.hp, ST.maxHp); save(); openDlg('char'); }
 let dlgKind = '';
 const NPC_TALK = {"elder": "바람결 마을에 온 걸 환영하네. 이 늙은이가 마을을 지킨 지도 벌써 사십 년이군. 모르는 게 있으면 언제든 찾아오게.", "smith": "쇠는 두드릴수록 단단해지는 법이지. 장비가 무뎌지면 들르게. 좋은 날은 목숨을 지켜 준다네.", "teleporter": "먼 곳으로 떠나고 싶으신가요? 길이 열리면 제가 안내해 드릴게요. 아직은 마을 근처 길만 다닐 수 있어요.", "peddler": "하하! 떠돌이 장사꾼이라 오늘은 여기, 내일은 저기라오. 진귀한 물건이 들어오면 제일 먼저 보여 드리지.", "keeper": "창고는 내가 맡고 있소. 짐이 무거워지면 맡겨 두시오. 열쇠는 전부 이 허리춤에 있으니 걱정 마시고.", "cartographer": "이 근방 지도는 내가 다 그렸지. 초원 너머 잿빛 협곡까지는 길이 험하니 단단히 준비하게.", "jeweler": "흠, 좋은 원석은 빛을 숨기는 법이지요. 쓸 만한 보석을 찾으면 가져오세요. 제값에 다듬어 드리죠.", "leatherworker": "이 바느질 좀 보게. 늑대 가죽도 내 손을 거치면 쓸 만한 갑옷이 되지. 가죽을 모아 오면 얘기가 달라질 걸세.", "tailor": "어머, 옷자락이 다 해졌네요. 모험가라면 옷도 갑옷만큼 중요하답니다. 천이 생기면 언제든 오세요.", "spiritpriest": "바람과 불, 물과 땅의 정령이 이 마을을 지켜 주고 있다네. 그대의 길에도 정령의 가호가 함께하길.", "seria": "나는 마탑의 주인 세리아. 그대에게서 아직 덜 다듬어진 힘이 느껴지는군요. 때가 되면 다시 만나게 될 거예요.", "kael": "카엘이라 하오. 드라엔 성채의 이야기를 아는 이는 이제 많지 않지. 그대가 더 강해지면 들려주겠소.", "irene": "숲은 우리 숲지기들이 지킨다. 굶주린 늑대들이 숲을 어지럽히고 있지. 사냥꾼 에드릭을 도와준다면 기억해 두겠다."};
+// ---- town to town (설계서: 옆 영지 300루엔, 그 밖 1,000루엔)
+const TADJ = { 1: [2, 5], 2: [1, 3], 3: [2, 4, 6], 4: [3, 5, 6], 5: [1, 4, 6], 6: [3, 4, 5] };
+function tpHere() { let best = null, bd = 1e9; for (const T of WORLD.towns) { const d = Math.hypot(T.p[0] - P.x, T.p[1] - P.z); if (d < bd) { bd = d; best = T; } } return best; }
+function tpCost(a, b) { return a.t === b.t ? 100 : (TADJ[a.t] || []).includes(b.t) ? 300 : 1000; }
+function tpHtml() { const here = tpHere(); return `<h3>순간이동사</h3><p>어디로 모셔다 드릴까요? (보유 루엔 ${fmt(S.gold)})</p>` + WORLD.towns.map((T, i) => T === here ? '' : `<div class="item"><div><b>${esc(T.n)}</b>${esc(WORLD.terr[T.t] || '')}${T.c ? ' · 성' : ''}</div><button class="btn" data-a="tp:${i}">${fmt(tpCost(here, T))} 루엔</button></div>`).join('') + `<div class="row"><button class="btn" data-a="close">닫기</button></div>`; }
 function openDlg(kind) {
   SND.ui('open'); const d = $('dlg'); let h = ''; { const tn = npcs.find(n => n.id === kind); if (tn) tn.tk = tn.t; }
   if (kind === 'guardOld') { const done = S.qDone >= S.qGoal; h = done ? `<h3>마을 경비병</h3><p>정말 고맙소, 용사여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.</p><div class="row"><button class="btn pri" data-a="reward">보상 받기 (5,000 루엔 · 경험치 2,000)</button></div>` : `<h3>마을 경비병</h3><p>숲에서 내려온 늑대들이 다리 건너 동쪽 들판을 어슬렁거리고 있소. 늑대 ${S.qGoal}마리를 처치해 주시오. (${S.qDone}/${S.qGoal})</p><div class="row"><button class="btn" data-a="close">알겠소</button><button class="btn pri" data-a="go">사냥터로 이동</button></div>`; }
@@ -1024,6 +1113,7 @@ function openDlg(kind) {
   else if (kind === 'instructor') h = `<h3>훈련 교관 하겐</h3>${questDlg('instructor') || '<p>허수아비는 언제든 자네를 기다리고 있네. 강타와 회전 베기를 섞어 초당 대미지를 끌어올려 보게.</p>'}<div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'hunter') h = `<h3>사냥꾼 에드릭</h3>${questDlg('hunter') || '<p>초원은 바람이 좋지. 사냥에 필요한 물약은 여기서도 살 수 있네.</p>'}<div class="item">${ICO('pot_hp')}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICON_POT}<div><b>하급 체력 물약 ×10</b>야영지 특가</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'merchant' || kind === 'shop') h = `<h3>마을 상인</h3><p>어서 오세요! 여행에 필요한 물건이 있답니다. (보유 루엔 ${fmt(S.gold)})</p><div class="item">${ICO('pot_hp')}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICON_POT}<div><b>하급 체력 물약 ×10</b>한 번에 10개</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="item">${potIcon(BP.s.col)}<div><b>신속 물약</b>${BP.s.d} · 보유 ${S.bp.s}개</div><button class="btn" data-a="buyS">200 루엔</button></div><div class="item">${ICON_SCROLL}<div><b>무기 강화 주문서</b>무기 +1 · 안전 강화 이후엔 실패하면 무기가 사라져요 · 보유 ${S.scrW}장</div><button class="btn" data-a="buyW">30,000 루엔</button></div><div class="item">${ICON_SCROLL}<div><b>방어구 강화 주문서</b>방어구 +1 (AC -1) · 보유 ${S.scrA}장</div><button class="btn" data-a="buyA">15,000 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'teleporter' && WORLD) h = tpHtml();
   else if (NPC_TALK[kind]) h = `<h3>${esc(giverName(kind) || kind)}</h3><p>${NPC_TALK[kind]}</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'menu' || kind === 'char' || kind === 'bag') h = invHtml();
   else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">배경음 <button class="btn" data-a="bgm">${SND.label('bgm')}</button></div><div class="toggle">효과음 <button class="btn" data-a="sfx">${SND.label('sfx')}</button></div><div class="toggle">캐릭터 변경 <button class="btn" data-a="rechar">${CHR.name}</button></div><div class="toggle">진행 상황 초기화 <button class="btn" data-a="reset">초기화</button></div><div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
@@ -1077,6 +1167,7 @@ function invHtml() { const st = S.st, sel = INV.sel, items = bagItems(), CELLS =
     <button class="x" data-a="close" aria-label="닫기">✕</button></div>`; }
 const closeDlg = () => $('modal').classList.remove('on');
 $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a;
+  if (k.startsWith('tp:') && WORLD) { const T = WORLD.towns[+k.slice(3)], c = tpCost(tpHere(), T); if (S.gold < c) { toast('루엔이 부족합니다'); return; } S.gold -= c; $('modal').classList.remove('on'); const a = T.a || T.p; teleport(a[0], a[1], T.n); return; }
   if (k === 'close') closeDlg();
   else if (k === 'go') { closeDlg(); questGo(); }
   else if (k === 'qacc') { S.qa = 1; S.qn = 0; save(); renderQuest(); const q = curQ(); log(`[${q.t}] 수락 — ${q.d} ${qGoal()}`); toast('퀘스트 수락'); openDlg(dlgKind); }
@@ -1437,7 +1528,7 @@ function audioTick(dt) { const sh = MAP.shore || [], E = AENV;
 function frame(t) {
   const dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t; clock += dt; camDt = dt;
   if (P.talk && !P.goal) { const n = P.talk; P.talk = null; if (Math.hypot(n.x - P.x, n.z - P.z) < 2.6) openDlg(n.id); }
-  zoneTick(); audioTick(dt); updatePlayer(dt); if (NET) updateNet(dt); else updateMobs(dt); updateFx(dt); if (tapMark) tapMark.age += dt;
+  wTick(); zoneTick(); audioTick(dt); updatePlayer(dt); if (NET) updateNet(dt); else updateMobs(dt); updateFx(dt); if (tapMark) tapMark.age += dt;
   draw(); if ((fno++ & 1) === 0) drawMini(); hud(); trainHud(); requestAnimationFrame(frame);   // minimap at half rate
 }
 
@@ -1461,11 +1552,14 @@ function pickChar() { return fetch('chars/chars.json?v=' + V).then(r => r.json()
   const box = $('pick'), ids = Object.keys(L).filter(k => k[0] !== '_'); box.querySelector('.cards').innerHTML = ids.map(id => { const c = L[id], k = CLS[c.cls]; return `<button class="card tap" data-ch="${id}"><img src="${c.port}?v=${V}" alt=""><b>${c.name}</b><em>${c.sex === 'f' ? '여' : '남'} · ${k.range ? '원거리' : '근거리'}</em></button>`; }).join('');
   box.style.display = 'flex'; box.addEventListener('click', e => { const b = e.target.closest('[data-ch]'); if (!b) return; const c = L[b.dataset.ch]; S.ch = b.dataset.ch; S.st = Object.assign({}, CLS[c.cls].st); save(); location.reload(); }); })); }
 const loadGrid = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data, G2 = new Uint8Array(c.width * c.height); for (let i = 0; i < G2.length; i++) G2[i] = d[i * 4] > 127 ? 1 : 0; GRID = G2; ok(); }; im.onerror = () => no(src); im.src = src + '?v=' + V; });
-pickChar().then(() => fetch('town/town.json?v=' + V)).then(r => r.json()).then(town => Promise.all([town, loadGrid('town/grid.png'), fetch('npcs/npcs.json?v=' + V).then(r => r.json()).then(j => { NPD = j; }).catch(() => {}), fetch('chars/weapons.json?v=' + V).then(r => r.json()).then(j => { WPN = j; }).catch(() => {}).then(() => heroComp()), fetch('mobs/mobs.json?v=' + V).then(r => r.json()).then(j => { MOB = j; }).catch(() => {}), loadImg('npc', 'npc.webp'), loadImg('minimap', 'town/minimap.webp'), document.fonts ? Promise.race([Promise.all([document.fonts.load('24px "Black Han Sans"'), document.fonts.load('800 14px "Nanum Myeongjo"'), document.fonts.load('700 14px "Cinzel"')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0])).then(([map]) => {
+const WJ = [];
+pickChar().then(() => fetch('town/town.json?v=' + V)).then(r => r.json()).then(town => Promise.all([town, loadGrid('town/grid.png'), fetch('npcs/npcs.json?v=' + V).then(r => r.json()).then(j => { NPD = j; }).catch(() => {}), fetch('chars/weapons.json?v=' + V).then(r => r.json()).then(j => { WPN = j; }).catch(() => {}).then(() => heroComp()), fetch('mobs/mobs.json?v=' + V).then(r => r.json()).then(j => { MOB = j; }).catch(() => {}), loadImg('npc', 'npc.webp'), loadImg('minimap', 'town/minimap.webp'), fetch('world/world.json?v=' + V).then(r => r.json()).then(j => { WJ[0] = j; }).catch(() => {}), fetch('world/props.json?v=' + V).then(r => r.json()).then(j => { WJ[1] = j; }).catch(() => {}), document.fonts ? Promise.race([Promise.all([document.fonts.load('24px "Black Han Sans"'), document.fonts.load('800 14px "Nanum Myeongjo"'), document.fonts.load('700 14px "Cinzel"')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0])).then(([map]) => {
   GM = map.grid; map.col = []; map.river = []; map.rw = 0; map.bridge = { at: [0, 0], len: 0, w: 0 }; map.bridgeYaw = 0;
   // closed door: drawn just after the wall run it sits in
   for (const b of map.blds) if (b.door && b.walls) { const s = map.spr[b.walls.s], dX = (b.door.X - map.X0) * map.PPM; let k = b.door.Z; for (const r of b.walls.r) { const x0 = s[5] + r[0] / s[7], x1 = s[5] + r[1] / s[7]; if (dX >= x0 - 20 && dX <= x1 + 20) k = Math.max(k, r[2]); } b.dk = k + 0.002; }
   MAP = map; PPM = map.PPM; SP = Math.sin(map.PITCH); CP = Math.cos(map.PITCH); X0 = map.X0; TOP = map.TOP; COL = map.col; RIVER = map.river; RW = map.rw; BR = Object.assign({}, map.bridge, { c: Math.cos(map.bridgeYaw), s: Math.sin(map.bridgeYaw) });
+  if (WJ[0] && WJ[1]) { wInit(WJ[0], WJ[1]);   // the wide world; where its roads leave the old town, the old grid lets them through
+    for (const pl of WORLD.old.cut) for (let i = 0; i + 1 < pl.length; i++) { const [ax, az] = pl[i], [bx, bz] = pl[i + 1], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.2); for (let q = 0; q <= n; q++) { const x = ax + (bx - ax) * q / n, z = az + (bz - az) * q / n; if (!inOld(x, z, -2)) continue; const ci = Math.floor((x - GM.Xmin) / GM.CELLM), cj = Math.floor((z - GM.Zmin) / GM.CELLM), R = 12; for (let dj = -R; dj <= R; dj++) for (let di = -R; di <= R; di++) if (di * di + dj * dj <= R * R && ci + di >= 0 && cj + dj >= 0 && ci + di < GM.GW && cj + dj < GM.GH) GRID[(cj + dj) * GM.GW + ci + di] = 0; } } }
   // white flash copies for hit feedback
   const white = im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(255,250,235,.85)'; x.fillRect(0, 0, c.width, c.height); return c; };
   IMG.npcW = white(IMG.npc);
@@ -1473,7 +1567,7 @@ pickChar().then(() => fetch('town/town.json?v=' + V)).then(r => r.json()).then(t
   buildStatic(); setup(); resize(); setInterval(releasePages, 5000); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) pageImg(s[0]); } paintButtons(); renderQuest(); syncAuto(); log('용사의 마을에 오신 것을 환영합니다.'); log('왼쪽 위 퀘스트를 누르면 목적지까지 자동으로 이동해요.'); { const [x, z] = T2(P.x, P.z); ZN = ZONES.find(o => o.t(x, z)); $('zoneT').querySelector('em').textContent = ZN.n; $('zoneT').classList.toggle('war', !ZN.safe); }
   $('load').style.display = 'none'; requestAnimationFrame(frame); if (NET) netStart();
   window.__town = MAP; window.__blocked = blocked;
-  window.__rpg = { P, mobs, npcs, others, compSheets, wornItems, net: NET ? ON : null, S, SK, shots, spawnMob, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy };   // handle for automated checks
+  window.__rpg = { teleport, world: () => WORLD, WBLK, blocked, P, mobs, npcs, others, compSheets, wornItems, net: NET ? ON : null, S, SK, shots, spawnMob, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy };   // handle for automated checks
 }).catch(e => { $('load').querySelector('span').textContent = '불러오기 실패: ' + e; });
 })();
 </script>
