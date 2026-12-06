@@ -265,7 +265,7 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 'use strict';
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 52;
+const CELL = 80, AX = 40, AY = 60, V = 53;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -379,12 +379,16 @@ const MT = {
   sheep: { name: '들양', mv: [2.4, 0.7], lv: 1, hp: 28, ac: 10, hitB: 0, dmg: [1, 3, 1], sc: 0.9, aggro: 0, exp: 8, gold: 4, pot: 0.05, re: 6, spr: 'sheep_wild' },
   fox: { name: '들여우', mv: [3.5, 1.2], lv: 3, hp: 26, ac: 9, hitB: 2, dmg: [1, 4, 2], sc: 0.8, aggro: 0, exp: 15, gold: 6, pot: 0.06, re: 7, spr: 'fox_field' },
   ram: { name: '늙은 숫양', mv: [2.6, 0.6], lv: 5, hp: 82, ac: 5, hitB: 2, dmg: [1, 6, 3], sc: 1.1, aggro: 0, exp: 42, gold: 15, pot: 0.12, re: 10, spr: 'ram_old' },
+  // 풍차 들판 (Lv5~10): 허수아비 골렘은 느리고 단단하고, 들판 까마귀는 빠르고 약하고, 곡식 도둑 고블린은 먼저 덤빈다 (선공)
+  golem: { name: '허수아비 골렘', mv: [1.5, 0.45], lv: 5, hp: 84, ac: 4, hitB: 2, dmg: [1, 6, 3], sc: 1.1, aggro: 0, exp: 44, gold: 16, pot: 0.12, re: 10, spr: 'scarecrow_golem' },
+  crow: { name: '들판 까마귀', mv: [3.9, 1.7], lv: 8, hp: 58, ac: 8, hitB: 3, dmg: [1, 4, 6], sc: 0.7, aggro: 0, exp: 68, gold: 15, pot: 0.1, re: 8, spr: 'crow_field' },
+  gob: { name: '곡식 도둑 고블린', mv: [3.0, 1.0], lv: 10, hp: 82, ac: 8, hitB: 4, dmg: [1, 6, 4], sc: 0.9, aggro: 3.0, exp: 90, gold: 22, pot: 0.15, re: 9, spr: 'goblin_thief' },
   boss: { name: '잿빛 송곳니', mv: [3.4, 0.8], lv: 25, hp: 1200, ac: -6, hitB: 10, dmg: [3, 8, 8], sc: 1.4, aggro: 4.2, exp: 1500, gold: 2050, pot: 1, bp: 10, re: 60, boss: 1, spr: 'wolf_grey', dsc: 1.4, tint: [['multiply', '#9a9cb4', 0.55]] } };
 // 5% of normal spawns come out elite (정예): HP x1.4, hits x1.15, exp and 루엔 x1.5 — types that are elite by design already carry it
 function spawnMob(type, home) { const T = MT[type], el = !T.boss && !T.elite && Math.random() < RULE.eliteP, hp = el ? Math.round(T.hp * 1.4) : T.hp; return { kind: 'wolf', type, elite: el || !!T.elite, dm: el ? 1.15 : 1, rw: el ? 1.5 : 1, name: (el ? '정예 ' : '') + T.name, size: T.boss || T.sc >= 1.3 ? 'large' : 'small', ac: T.ac, hitB: T.hitB, dmg: T.dmg, lv: T.lv, sc: T.sc, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp, max: hp, r: 0.38 * T.sc, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
 function spawnWolf(home) { return spawnMob('hungry', home); }
 // which kind stands on the n-th spawn point of each field list (same table as the server's R.spawnMix)
-const SPAWN_MIX = { hills: ['sheep', 'sheep', 'sheep', 'fox', 'ram', 'sheep', 'sheep', 'sheep', 'fox', 'sheep', 'sheep', 'ram', 'fox', 'sheep'], coast: ['crab', 'gull', 'crab', 'turtle', 'gull', 'crab', 'crab', 'gull', 'turtle', 'crab', 'gull', 'crab', 'turtle', 'gull'], young: ['young', 'rat', 'young', 'hare', 'young', 'snake', 'rat', 'young', 'stray'], grey: ['grey', 'boar', 'spider', 'grey', 'treant', 'boar', 'grey', 'wscout'], wolves: ['hungry', 'hdog', 'fboar', 'hungry', 'raider', 'bear', 'hungry', 'raider'] };
+const SPAWN_MIX = { mill: ['golem', 'golem', 'crow', 'golem', 'crow', 'golem', 'crow', 'crow', 'golem', 'crow', 'gob', 'gob', 'gob', 'gob', 'gob', 'gob'], hills: ['sheep', 'sheep', 'sheep', 'fox', 'ram', 'sheep', 'sheep', 'sheep', 'fox', 'sheep', 'sheep', 'ram', 'fox', 'sheep'], coast: ['crab', 'gull', 'crab', 'turtle', 'gull', 'crab', 'crab', 'gull', 'turtle', 'crab', 'gull', 'crab', 'turtle', 'gull'], young: ['young', 'rat', 'young', 'hare', 'young', 'snake', 'rat', 'young', 'stray'], grey: ['grey', 'boar', 'spider', 'grey', 'treant', 'boar', 'grey', 'wscout'], wolves: ['hungry', 'hdog', 'fboar', 'hungry', 'raider', 'bear', 'hungry', 'raider'] };
 const mixOf = (k, i) => SPAWN_MIX[k][i % SPAWN_MIX[k].length];
 function spawnWolfOld(home) { return { kind: 'wolf', name: '늑대', size: 'small', ac: -2, hitB: 12, dmg: [3, 10, 10], lv: 35, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp: 140, max: 140, r: 0.38, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
 function spawnScare(p) { return { kind: 'scare', name: '허수아비', size: 'large', ac: 10, lv: 1, x: p[0], z: p[1], home: p, dir: 0, anim: 'scare', t: Math.random() * 1000, f: 0, hp: 400, max: 400, r: 0.34, dead: false, deadT: 0, flash: 0, flip: false }; }
@@ -648,6 +652,52 @@ function coverRuns(L, R) { const w = R[1] - R[0], h = R[3] - R[2], bx0 = R[0] + 
 function drawSp(it, c) { c = c || g; const s = it.s, pg = pageImg(s[0]); if (!pg) return false; if (it.a != null && it.a < 1) c.globalAlpha = it.a;
   if (it.r) { const a = it.r[0], b = it.r[1]; c.drawImage(pg, s[1] + a, s[2], b - a, s[4], s[5] + a / s[7], s[6], (b - a) / s[7], s[4] / s[7]); } else c.drawImage(pg, s[1], s[2], s[3], s[4], s[5], s[6], s[3] / s[7], s[4] / s[7]);
   c.globalAlpha = 1; return true; }
+// ---- live water and sails (town.json shore / mills, from the map bake) ----
+// The surf along the baked waterline: each wave's swash runs up the sand and drains back (fast up, slow down, a different reach every wave),
+// leaving a dark wet sheen and a line of lace at its high point; swell lines roll in from offshore and break into it; glints wink in the shallows.
+// Drawn at the art's own pixel size into a view-sized canvas and blitted unsmoothed, so it reads as 2D pixel water, not a smooth overlay.
+let SEA = null;
+const hsh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+function drawSea() { const sh = MAP.shore; if (!sh || !sh.length) return; const ws = MAP.ws || 1.4, M = 320;
+  let i0 = -1, i1 = -1; for (let i = 0; i < sh.length; i += 4) { const X = sx(sh[i][0]), Y = sy(sh[i][1]); if (X > cam.x - M && X < cam.x + VW + M && Y > cam.y - M && Y < cam.y + VH + M) { if (i0 < 0) i0 = i; i1 = i; } }
+  if (i0 < 0) return; i0 = Math.max(0, i0 - 4); i1 = Math.min(sh.length - 1, i1 + 4);
+  const W = Math.ceil(VW) + 2, H = Math.ceil(VH) + 2; if (!SEA || SEA.width !== W || SEA.height !== H) { SEA = document.createElement('canvas'); SEA.width = W; SEA.height = H; SEA.x = SEA.getContext('2d'); }
+  const c = SEA.x, ox = Math.floor(cam.x), oy = Math.floor(cam.y), PX = MAP.PPM * ws; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); c.lineCap = 'round'; c.lineJoin = 'round';
+  const P = (i, d) => { const p = sh[i]; return [sx(p[0] + p[2] * d * ws) - ox, sy(p[1] + p[3] * d * ws) - oy]; };   // d: metres inland of the waterline
+  const T = 7.5, n = i1 - i0 + 1, F = new Float32Array(n), A = new Float32Array(n), U = new Float32Array(n), PH = new Float32Array(n);
+  for (let k = 0; k < n; k++) { const i = i0 + k, s = i * 0.5, ph = clock / T - s * 0.004 + 0.25 * Math.sin(s * 0.031) + 0.15 * Math.sin(s * 0.083 + 1), cy = Math.floor(ph), u = ph - cy;
+    const amp = 0.8 + 1.4 * (0.5 + 0.5 * Math.sin(cy * 2.4 + s * 0.045) * Math.cos(cy * 1.3 - s * 0.021)); A[k] = amp; U[k] = u; PH[k] = ph;
+    F[k] = u < 0.36 ? -0.6 + (amp + 0.6) * (1 - (1 - u / 0.36) ** 2) : amp - (amp + 0.6) * ((u - 0.36) / 0.64) ** 1.5; }
+  const band = (k0, k1, dA, dB, fill) => { c.fillStyle = fill; c.beginPath(); for (let k = k0; k <= k1; k++) { const [x, y] = P(i0 + k, dA(k)); k === k0 ? c.moveTo(x, y) : c.lineTo(x, y); } for (let k = k1; k >= k0; k--) { const [x, y] = P(i0 + k, dB(k)); c.lineTo(x, y); } c.closePath(); c.fill(); };
+  // swell lines: two per wave period, from 9 m out to the break, with the darker trough just seaward of each crest
+  for (const off of [0, 0.5]) { let run = []; const flush = () => { if (run.length > 1) { c.strokeStyle = 'rgba(18,58,66,0.09)'; c.lineWidth = 0.16 * PX; c.beginPath(); run.forEach(([k, d], j) => { const [x, y] = P(i0 + k, d - 0.45); j ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
+        c.strokeStyle = `rgba(236,244,240,${(run.a * 0.55).toFixed(2)})`; c.lineWidth = 0.055 * PX; c.beginPath(); run.forEach(([k, d], j) => { const [x, y] = P(i0 + k, d); j ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); } run = []; run.a = 0; };
+    run.a = 0; for (let k = 0; k < n; k += 2) { let cp = PH[k] + off + 0.62; cp -= Math.floor(cp); const d = -9 + 8.2 * cp, a = Math.sin(Math.PI * Math.min(1, cp * 1.1)) * 0.5, br = hsh(i0 + k >> 3, Math.floor(PH[k] + off)) ; if (a < 0.05 || hsh((i0 + k) >> 2, Math.floor(PH[k] + off) + 7) < 0.4 || run.length > 9) { flush(); if (a < 0.05) continue; } run.push([k, d + (hsh(i0 + k, 5) - 0.5) * 0.12]); run.a = Math.max(run.a, a); continue; run.push([k, d]); run.a = Math.max(run.a, a); } flush(); }
+  // the swash in chunks of 3 m (one alpha per chunk): the thin water sheet over the sand, the drained wet sheen, the lace at the high point
+  for (let k0 = 0; k0 < n - 1; k0 += 6) { const k1 = Math.min(n - 1, k0 + 6), km = (k0 + k1) >> 1, u = U[km], back = u >= 0.36 ? (u - 0.36) / 0.64 : 0;
+    band(k0, k1, k => F[k], () => -1.2, `rgba(146,196,190,${(0.34 - back * 0.12).toFixed(2)})`);
+    if (back > 0) band(k0, k1, k => A[k], k => F[k], `rgba(62,52,36,${(0.2 * (1 - back)).toFixed(3)})`);
+    if (back > 0) { c.fillStyle = `rgba(240,244,236,${(0.6 * (1 - back)).toFixed(2)})`; for (let k = k0; k < k1; k++) if (hsh(i0 + k, Math.floor(PH[k])) > 0.45) { const [x, y] = P(i0 + k, A[k] + (hsh(i0 + k, 3) - 0.5) * 0.2); c.fillRect(Math.round(x), Math.round(y), 2, 1); } } }
+  // the foam edge riding the swash: bright while it runs up, thinning out as it drains, broken into clots
+  for (let k = 0; k < n - 1; k++) { const u = U[k], a = u < 0.36 ? 0.95 : 0.95 * (1 - (u - 0.36) / 0.64 * 0.85); if (hsh((i0 + k) >> 1, Math.floor(PH[k]) * 3 + 1) < 0.3) continue; const j0 = (hsh(i0 + k, 21) - 0.5) * 0.14, j1 = (hsh(i0 + k + 1, 21) - 0.5) * 0.14, [x0, y0] = P(i0 + k, F[k] + j0), [x1, y1] = P(i0 + k + 1, F[k + 1] + j1);
+    c.strokeStyle = `rgba(255,255,255,${(a * 0.16).toFixed(2)})`; c.lineWidth = 0.22 * PX; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.strokeStyle = `rgba(246,250,246,${(a * 0.8).toFixed(2)})`; c.lineWidth = 0.065 * PX; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
+  // glints in the shallows
+  c.fillStyle = 'rgba(255,255,236,0.9)'; for (let k = 0; k < n; k += 2) for (let q = 0; q < 2; q++) { const h = hsh(i0 + k, q + 11), tw = (clock * 0.8 + h * 9) % 1; if (tw > 0.1) continue; const [x, y] = P(i0 + k, -2 - h * 6); c.fillRect(Math.round(x), Math.round(y), 2, 2); }
+  g.drawImage(SEA, ox, oy); }
+// windmill sails: the sail plane projects through one fixed affine (u, v = world px per metre across and up the plane), so turning them in 2D is exact
+const SAIL = {};
+function drawSails(M) { const R = M.R, [hx, hy] = M.px, [ux, uy] = M.u, [vx, vy] = M.v, ext = R * (Math.hypot(ux, uy) + Math.hypot(vx, vy)) * 0.75 + 6;
+  if (hx + ext < cam.x || hx - ext > cam.x + VW || hy + ext < cam.y || hy - ext > cam.y + VH) return null;
+  const S = Math.ceil(ext * 2); if (!SAIL.c || SAIL.c.width < S) { SAIL.c = document.createElement('canvas'); SAIL.c.width = SAIL.c.height = S; SAIL.x = SAIL.c.getContext('2d'); }
+  const x = SAIL.x, ang = -clock * M.sp + hx * 0.01; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, S, S);
+  for (let b = 0; b < 4; b++) { const a = ang + b * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), lit = 0.88 + 0.12 * Math.cos(a - 2.2);
+    x.setTransform(ux * ca + vx * sa, uy * ca + vy * sa, -ux * sa + vx * ca, -uy * sa + vy * ca, S / 2, S / 2);   // blade frame: +x out along the stock, +y the sail's trailing side
+    x.fillStyle = `rgb(${Math.round(222 * lit)},${Math.round(208 * lit)},${Math.round(176 * lit)})`; x.fillRect(1.0, 0.12, R - 1.05, 0.95);
+    x.fillStyle = 'rgba(90,70,50,0.25)'; x.fillRect(1.0, 0.62, R - 1.05, 0.06);
+    x.fillStyle = '#5a4432'; for (let r = 1.0; r <= R; r += 0.52) x.fillRect(r, 0.1, 0.07, 1.0); x.fillRect(1.0, 1.02, R - 1.0, 0.07); x.fillRect(1.0, 0.1, R - 1.0, 0.05);
+    x.fillStyle = '#6e543c'; x.fillRect(1.15, -0.24, R - 1.15, 0.13); x.fillStyle = '#3e2c20'; x.fillRect(0.15, -0.09, R, 0.18); }
+  x.setTransform(ux, uy, vx, vy, S / 2, S / 2); x.fillStyle = '#2a2420'; x.beginPath(); x.arc(0, 0, 0.42, 0, 7); x.fill(); x.fillStyle = '#4e4640'; x.beginPath(); x.arc(-0.06, 0.06, 0.22, 0, 7); x.fill();
+  g.drawImage(SAIL.c, 0, 0, S, S, hx - S / 2, hy - S / 2, S, S); return [hx - ext, hx + ext, hy - ext, hy + ext]; }
 function draw() {
   const px = sx(P.x), py = sy(P.z);
   // smooth camera: follows with a little lag, snapped to whole device pixels
@@ -659,6 +709,7 @@ function draw() {
   const L = [];
   dynList(L); drawChunks(T0x, T0y);
   g.setTransform(K, 0, 0, K, T0x, T0y);
+  drawSea(); for (const M of MAP.mills || []) L.push({ z: M.Z + 4.6, mill: M });   // ahead of the tower's front strips (its stage reaches 3.25 m out)
   // selection ring + tap marker sit on the ground: everything standing over them is drawn again on top
   if (P.target && !P.target.dead) { const T = P.target, r = (T.r || 0.35) + 0.25; L.push({ z: -1e9, ring: [T.x, T.z, r, P.engage ? '#ff5a3a' : '#ffd36a'] }); }
   if (tapMark && tapMark.age < 0.6) L.push({ z: -1e9, ring: [tapMark.x, tapMark.z, 0.25 + tapMark.age * 0.6, '#ffe9a0'] });
@@ -673,6 +724,7 @@ function draw() {
     else if (it.ring) { const [x, z, r, col] = it.ring; ring(x, z, r, col); R = [sx(x) - r * PPM - 1, sx(x) + r * PPM + 1, sy(z) - r * PPM * SP - 1, sy(z) + r * PPM * SP + 1]; }
     else if (it.me) { drawHero(); const o = HW * 0.125; R = [sx(P.x) - AX * HS - o, sx(P.x) - AX * HS + HW + o, sy(P.z) - AY * HS - o, sy(P.z) - AY * HS + HW + o]; }
     else if (it.o) { const o = it.o, W = CELL * HS; R = [sx(o.x) - AX * HS, sx(o.x) - AX * HS + W, sy(o.z) - AY * HS, sy(o.z) - AY * HS + W]; if (R[1] < cam.x || R[0] > cam.x + VW || R[3] < cam.y || R[2] > cam.y + VH) continue; drawHero(o); }
+    else if (it.mill) { R = drawSails(it.mill); if (!R) continue; }
     else if (it.n) { R = drawNpc(it.n); }
     else { const m = it.m;
       if (m.kind === 'scare') { if (m.dead && m.deadT > 0.5) continue; const a = m.dead ? Math.max(0, 1 - m.deadT * 2) : 1; spr(m.flash > 0.4 ? IMG.npcW : IMG.npc, NA[m.anim].r, m.f, m.x, m.z, a, m.flip, SZ.npc); R = sprRect(m.x, m.z, SZ.npc); }
@@ -850,6 +902,7 @@ const ZONES = [
   { n: '굶주린 들판', sub: '굶주린 짐승 Lv.31~35', t: (x, z) => z >= 114.5 && Math.abs(x) < 60 },
   { n: '해안 모래밭', sub: '바닷가 짐승 Lv.1~5', t: (x, z) => x < -62 },
   { n: '언덕 목초지', sub: '들판 짐승 Lv.1~5', t: (x, z) => x > 60 },
+  { n: '풍차 들판', sub: '곡식 도둑 무리 Lv.5~10', t: (x, z) => z < -46.5 },
   { n: '마을 외곽', sub: '굶주린 늑대 출몰', t: () => true } ];
 let ZN = ZONES[0], zbT = 0;
 function zoneTick() { const [x, z] = T2(P.x, P.z), zn = ZONES.find(o => o.t(x, z)); if (zn === ZN) return; ZN = zn; const e = $('zban'); e.querySelector('b').textContent = zn.n; const i = e.querySelector('i'); i.textContent = zn.sub; i.className = zn.safe ? 'safe' : 'war'; e.classList.add('on'); clearTimeout(zbT); zbT = setTimeout(() => e.classList.remove('on'), 2600);
