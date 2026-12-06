@@ -267,7 +267,7 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 56;
+const CELL = 80, AX = 40, AY = 60, V = 57;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -500,14 +500,26 @@ function updatePlayer(dt) {
   if (!P.dead && free) {
     let mvx = 0, mvz = 0;
     if (manual) { const a = Math.round(Math.atan2(j[0], j[1]) / (Math.PI / 4)) * (Math.PI / 4); mvx = Math.sin(a); mvz = Math.cos(a); }   // stick input moves in the sprite's 8 directions so the feet never slide sideways
-    else if (P.goal) { const dx = P.goal[0] - P.x, dz = P.goal[1] - P.z, d = Math.hypot(dx, dz); if (d < (P.path && P.path.length ? 0.45 : 0.15)) P.goal = P.path && P.path.length ? P.path.shift() : null; else { mvx = dx / d; mvz = dz / d; } }
+    else if (P.goal) { const dx = P.goal[0] - P.x, dz = P.goal[1] - P.z, d = Math.hypot(dx, dz); if (d < (P.path && P.path.length ? 0.45 : 0.3)) P.goal = P.path && P.path.length ? P.path.shift() : null; else { mvx = dx / d; mvz = dz / d; } }
     else if (P.target && !P.target.dead && P.engage) {
       const T = P.target, dx = T.x - P.x, dz = T.z - P.z, d = Math.hypot(dx, dz), reach = (CC.range || (P.wantSkill === 's2' ? 1.8 : 1.45)) + (T.r || 0.3);
       if (d > reach) { mvx = dx / d; mvz = dz / d; }
       else { P.dir = dirOf(dx, dz); if (P.wantSkill) { const s = SK[P.wantSkill]; if (s.t <= 0 && P.mp >= s.mp) { P.mp -= s.mp; s.t = s.cd; startSwing(P.wantSkill); P.cool = 1.25 / aspd() + (NET ? 0.05 : 0); } P.wantSkill = null; } else if (P.cool <= 0) { startSwing('atk'); P.cool = 1.3 / aspd() + (NET ? 0.05 : 0); } }
     } else if (P.wantSkill === 's2' && !CC.range) { const s = SK.s2; if (P.mp >= s.mp) { P.mp -= s.mp; s.t = s.cd; startSwing('s2'); P.cool = 1.25 / aspd() + (NET ? 0.05 : 0); } P.wantSkill = null; }
-    if (mvx || mvz) { P.dir = dirOf(mvx, mvz); if (P.anim !== 'walk') { P.anim = 'walk'; P.t = 0; } const sp = WSPD * mspd(); if (!moveEnt(P, mvx * sp * dt, mvz * sp * dt, P.r) && P.goal) { P.stuck = (P.stuck || 0) + dt; if (P.stuck > 0.6) { P.goal = null; P.path = null; P.stuck = 0; } } else P.stuck = 0; P.wms = walkMs(mvx, mvz) / mspd(); }
-    else if (P.anim === 'walk') { P.anim = 'idle'; P.t = 0; }
+    // the hero only ever moves along its 8 sprite directions (no gliding sideways while facing another way): the heading is the
+    // nearest of the 8, then kept while the goal is still less than 45 deg off it, i.e. until the goal lines up with the neighbouring
+    // direction: any leg of a route is walked as one diagonal + one straight run (Lineage-style), never a per-frame zig-zag;
+    // blocked, it steps along a neighbouring direction instead (never straight back the way it just came) and faces where it really
+    // goes; boxed in or making no headway it re-routes once with the path finder, then gives up
+    if (mvx || mvz) { const want = Math.atan2(mvx, mvz); let k = dirOf(mvx, mvz);
+      if (!manual && P.mdir != null) { let e = want - P.mdir * Math.PI / 4; e = Math.atan2(Math.sin(e), Math.cos(e)); if (Math.abs(e) < Math.PI / 4) k = P.mdir; }
+      if (P.anim !== 'walk') { P.anim = 'walk'; P.t = 0; } const st = WSPD * mspd() * dt; let e0 = want - k * Math.PI / 4; e0 = Math.atan2(Math.sin(e0), Math.cos(e0)); const nb = e0 >= 0 ? 1 : -1; let used = -1;
+      const lo = P.ldir != null ? ((P.ldir - k + 12) % 8) - 4 : 0, ord = [0, nb, -nb, 2 * nb, -2 * nb]; if (lo && Math.abs(lo) <= 2) ord.splice(ord.indexOf(lo), 1), ord.splice(1, 0, lo);   // sliding along a wall: keep the side step it already took (no flicker)
+      for (const o of ord) { const kk = (k + o + 8) % 8; if (o && P.ldir != null && (kk + 4) % 8 === P.ldir) continue; const a = kk * Math.PI / 4, nx = P.x + Math.sin(a) * st, nz = P.z + Math.cos(a) * st; if (!blocked(nx, nz, P.r) && !bump(P, nx, nz)) { P.x = nx; P.z = nz; used = kk; break; } }
+      P.mdir = used >= 0 ? used : k; if (used >= 0) P.ldir = used; P.dir = P.mdir; const a = P.dir * Math.PI / 4;
+      let prog = true; if (P.goal) { const g = P.goal, gd = Math.hypot(g[0] - P.x, g[1] - P.z); if (P.gref !== g) { P.gref = g; P.gbest = gd; P.gnp = 0; } else if (gd < P.gbest - 0.02) { P.gbest = gd; P.gnp = 0; } else if ((P.gnp += dt) > 0.5) prog = false; }
+      if ((used < 0 || !prog) && P.goal) { P.stuck = (P.stuck || 0) + dt; if (P.stuck > 0.3) { const fin = P.path && P.path.length ? P.path[P.path.length - 1] : P.goal, np = !P.repath && findPath(P.x, P.z, fin[0], fin[1]); P.stuck = 0; if (np && np.length) { P.goal = np.shift(); P.path = np; P.repath = 1; } else { P.goal = null; P.path = null; P.repath = 0; } } } else { P.stuck = 0; if (used === k) P.repath = 0; } P.wms = walkMs(Math.sin(a), Math.cos(a)) / mspd(); }
+    else if ((P.mdir = P.ldir = null, P.anim === 'walk')) { P.anim = 'idle'; P.t = 0; }
   }
   if (P.anim === 'walk') { P.wph = ((P.wph || 0) + dt * 1000 / (P.wms || KA.walk.ms)) % KA.walk.n; P.f = Math.floor(P.wph); const sf = Math.floor((P.wph + 1) / (KA.walk.n / 2)) % 2; if (sf !== P.stepF) { P.stepF = sf; SND.play('step', null, null, ZN.gr || 'grass'); } } else { P.wph = 0; P.stepF = -1; }
   P.t += dt * 1000 * (P.anim === 'atk' || P.anim === 'skill' ? Math.min(2, aspd()) : 1); const [f0, end] = frameOf(KA[P.anim], P.t), f = P.anim === 'walk' ? P.f : f0; P.f = f;
