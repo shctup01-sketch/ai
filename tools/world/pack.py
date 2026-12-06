@@ -31,7 +31,7 @@ for n,m in sorted(M.items()):
     if len(xs)==0: continue
     x0,x1,y0,y1=int(xs.min()),int(xs.max())+1,int(ys.min()),int(ys.max())+1; im=im.crop((x0,y0,x1,y1))
     im=grade(n,im)
-    im=pixelize(im,soft=bool(m.get('flat')))
+    im=pixelize(im,soft=bool(m.get('flat')),detail=1.0 if re.match(r'(boulder|stone_|outcrop|crag|cliff|mesa|basalt|spire|snowdrift|stalagmite|cavegate|minegate|pebbles|vent|obelisk|tomb|sarcoph|coffin|giantbones|dragonbones|turtleshell)',n) else 0.45 if m['cls'] in ('rock','wall','bld') else 0.0)
     it=dict(n=n,g=group(n),im=im,ox=m['x0']+x0,oy=m['y0']+y0,m=m)
     sp=f'{src}/{n}_s.png'
     if 's' in m and os.path.exists(sp):
