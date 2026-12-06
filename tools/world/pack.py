@@ -16,7 +16,7 @@ def group(n):
     for g,rx in GROUPS:
         if re.search(rx,n): return g
 def grade(n,im):   # colour corrections for renders that sit too loud on the ground: lush ferns, the bare cut ends of logs and stumps
-    if not re.match(r'(fern_(\d|swamp)|log_|stump_\d)',n): return im
+    if not re.match(r'fern_(\d|swamp)',n): return im
     a=np.array(im).astype(np.float32); c=a[...,:3]; mx=c.max(2); mn=c.min(2); sat=(mx-mn)/np.maximum(mx,1)
     if n.startswith('fern'):
         g=c.mean(2,keepdims=True); c=g+(c-g)*0.62; c*=np.array([0.80,0.74,0.66])
