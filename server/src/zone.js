@@ -55,7 +55,7 @@ class Zone {
   spawnAll() {
     const S = this.map.spawn;
     const add = (type, list) => { for (const h of list || []) this.addEnt(makeMob(this.nextId++, type, h, this.col, this.rnd)); };
-    for (const k of ['wolves', 'young', 'grey']) (S[k] || []).forEach((h, i) => add(R.spawnMix[k][i % R.spawnMix[k].length], [h]));
+    for (const k of Object.keys(R.spawnMix)) (S[k] || []).forEach((h, i) => add(R.spawnMix[k][i % R.spawnMix[k].length], [h]));
     if (S.boss) add('boss', [S.boss]);
     for (const p of S.scare || []) this.addEnt(makeScare(this.nextId++, p));
   }

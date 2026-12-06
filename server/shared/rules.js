@@ -88,11 +88,15 @@
     fboar:  { name: '들판 멧돼지',   mv: [2.9, 0.7], lv: 32, hp: 278, ac: 3,  hitB: 12, dmg: [2, 6, 12], sc: 1.1, aggro: 3.0, exp: 470, gold: 80, pot: 0.25, re: 9 },
     bear:   { name: '굶주린 곰',     mv: [2.6, 0.6], lv: 33, hp: 285, ac: 2,  hitB: 13, dmg: [2, 8, 14], sc: 1.4, aggro: 3.0, exp: 520, gold: 90, pot: 0.3,  re: 11 },
     raider: { name: '들판 약탈자',   mv: [2.7, 0.9], lv: 34, hp: 193, ac: 5,  hitB: 13, dmg: [2, 8, 13], sc: 1,   aggro: 3.4, exp: 500, gold: 95, pot: 0.3,  re: 9 },
+    // 해안 모래밭 (Lv1~5, 비선공): the crab is armoured and slow, the gull frail and quick, the sea turtle a slow heavy shell
+    crab:   { name: '모래 게',       mv: [1.7, 0.6], lv: 1,  hp: 30,  ac: 7,  hitB: 0,  dmg: [1, 3, 1],  sc: 0.7, aggro: 0,   exp: 9,   gold: 4,  pot: 0.05, re: 6 },
+    gull:   { name: '갈매기',        mv: [3.6, 1.6], lv: 3,  hp: 22,  ac: 10, hitB: 2,  dmg: [1, 4, 2],  sc: 0.7, aggro: 0,   exp: 14,  gold: 6,  pot: 0.06, re: 7 },
+    turtle: { name: '성난 바다거북', mv: [1.2, 0.35], lv: 5, hp: 88,  ac: 4,  hitB: 2,  dmg: [1, 6, 3],  sc: 1.3, aggro: 0,   exp: 44,  gold: 16, pot: 0.12, re: 10 },
     boss:   { name: '잿빛 송곳니', mv: [3.4, 0.8], lv: 25, hp: 1200, ac: -6, hitB: 10, dmg: [3, 8, 8],  sc: 1.4, aggro: 4.2, exp: 1500, gold: [1500, 2600], pot: 1,    re: 60, boss: 1,
       drops: { pot: 5, scrA: 1, scrW: 0.5, buffPots: 10 } },   // scrW = chance; buffPots = random 용기/사냥꾼/지혜 mix
   };
   // which kind stands on the n-th point of each map spawn list (client SPAWN_MIX is the same table)
-  R.spawnMix = { young: ['young', 'rat', 'young', 'hare', 'young', 'snake', 'rat', 'young', 'stray'], grey: ['grey', 'boar', 'spider', 'grey', 'treant', 'boar', 'grey', 'wscout'], wolves: ['hungry', 'hdog', 'fboar', 'hungry', 'raider', 'bear', 'hungry', 'raider'] };
+  R.spawnMix = { coast: ['crab', 'gull', 'crab', 'turtle', 'gull', 'crab', 'crab', 'gull', 'turtle', 'crab', 'gull', 'crab', 'turtle', 'gull'], young: ['young', 'rat', 'young', 'hare', 'young', 'snake', 'rat', 'young', 'stray'], grey: ['grey', 'boar', 'spider', 'grey', 'treant', 'boar', 'grey', 'wscout'], wolves: ['hungry', 'hdog', 'fboar', 'hungry', 'raider', 'bear', 'hungry', 'raider'] };
   R.goldVar = [0.7, 1.3];
   // random elites: only types without a fixed elite flag and not bosses
   R.elite = { chance: 0.05, hp: 1.4, dmg: 1.15, exp: 1.5, gold: 1.5, prefix: '정예 ' };

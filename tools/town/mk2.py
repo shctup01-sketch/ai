@@ -1,4 +1,4 @@
-# builds vill2.html (next to this script) from vill.html + house2.js + town.js (+ npcs.js / npcs.json, the NPC set pieces)
+# builds vill2.html (next to this script) from vill.html + house2.js + town.js (+ zones.js: the 바람결 영지 fields round the town; npcs.js / npcs.json, the NPC set pieces)
 # Full town rebuild (about 25 min with swiftshader), from any scratch folder:
 #   python3 tools/town/mk2.py
 #   node tools/town/exprun.js expout "$(cat tools/town/query.txt)"      # renders tiles, sprites, normals, meta.json, grid.png into ./expout
@@ -18,7 +18,7 @@ pr0=find('  const VMAT ='); pr1=find(" if (qn('nat', 0)) { const ms = (x, z) =>"
 proc=L[pr0:pr1]
 out=L[:hs]+open(P('house2.js')).read().split('\n')+L[s0:w0]+L[n0:nd+1]+proc+['/*TOWN*/']+L[r0:pr0]+L[pr1:]
 s='\n'.join(out)
-s=s.replace('/*TOWN*/',open(P('town.js')).read())
+s=s.replace('/*TOWN*/',open(P('town.js')).read()).replace('/*ZONES*/',open(P('zones.js')).read())
 import json
 s=s.replace('/*VIGN*/','const NPCS = '+json.dumps(json.load(open(P('npcs.json'))))+';\n'+open(P('npcs.js')).read())
 def R(a,b,cnt=1):

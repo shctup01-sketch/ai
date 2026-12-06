@@ -115,12 +115,17 @@ for b in M['blds']:
 cY, sY, WS = math.cos(M['YAW']), math.sin(M['YAW']), M['WS']
 E = lambda x, z: [round((x * cY - z * sY) * WS, 2), round((x * sY + z * cY) * WS, 2)]
 NPC = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'npcs.json')))  # NPC spots (town metres), shared with npcs.js
+# 해안 모래밭: the shoreline function from zones.js (SHORE), points at d metres inland, in SPAWN_MIX 'coast' order
+SHORE = lambda z: -106 + 3.5 * math.sin(z * 0.045 + 1) + 2.2 * math.sin(z * 0.11 + 0.4) - 7 * math.exp(-(((z + 28) / 7) ** 2)) + 4 * math.exp(-(((z - 34) / 11) ** 2))
+CO = lambda z, d: E(SHORE(z) + d, z)
+COAST = [CO(-44, 4), CO(-36, 9), CO(-22, 3), CO(50, 8), CO(21, 3), CO(-14, 6), CO(26, 7), CO(15, 10), CO(57, 6), CO(42, 3), CO(-30, 12), CO(8, 4), CO(46, 11), CO(31, 14)]
 spawn = dict(hero=E(-3, 7), guard=E(*NPC['guard']), merchant=E(*NPC['merchant']),
              instructor=E(*NPC['instructor']), hunter=E(*NPC['hunter']), npc={k: E(*v) for k, v in NPC.items() if k not in ('guard', 'merchant', 'instructor', 'hunter')},
              scare=[E(x, z) for z in (56.3, 60.7) for x in (-21, -17.5, -14, -10.5)],
              young=[E(-20, 76), E(-8, 78.5), E(8, 75.5), E(20, 79), E(-14, 85), E(3, 86.5), E(15, 88), E(-25, 89), E(26, 85.5)],
              grey=[E(-15, 94), E(6, 96), E(18, 94.5), E(-12, 104), E(10, 106), E(22, 100), E(-17, 111), E(4, 113)],
              boss=E(25.5, 99.5),
+             coast=COAST,
              wolves=[E(54, -22), E(55, -6), E(54, 12), E(56, 27), E(-22, 117), E(-6, 119.5), E(12, 118), E(26, 117)])
 # ---- grid -> 1 bit, minimap ----
 g = Image.open(SRC + 'grid.png').getchannel('A').point(lambda v: 255 if v > 100 else 0).convert('L'); g.save(OUT + 'grid.png', optimize=True)

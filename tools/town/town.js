@@ -5,7 +5,7 @@
   const WALL = { x: 50, z: 44 };
   const ROADS = [
     { p: [[0, -12], [0, -30], [0.6, -44], [2.5, -56], [1.0, -70]], w: 6.0, main: 1 }, { p: [[0, 12], [0, 30], [-0.6, 44], [-2.2, 56], [-0.5, 70]], w: 6.0, main: 1 },
-    { p: [[12, 0], [30, 0], [50, 0.4], [60, 2.5], [76, 1.5]], w: 6.0, main: 1 }, { p: [[-12, 0], [-30, 0], [-50, -0.4], [-60, -2.4], [-76, -1.0]], w: 6.0, main: 1 },
+    { p: [[12, 0], [30, 0], [50, 0.4], [60, 2.5], [76, 1.5]], w: 6.0, main: 1 }, { p: [[-12, 0], [-30, 0], [-50, -0.4], [-60, -2.4], [-76, -1.0], [-84, -0.2], [-90.5, 0.8]], w: 6.0, main: 1 },
     { p: [[-46, -24], [-26, -24], [0, -24], [26, -24], [46, -24]], w: 3.6 }, { p: [[-46, 24], [-26, 24], [0, 24], [26, 24], [46, 24]], w: 3.6 },
     { p: [[-26, -40], [-26, -24], [-26, 0], [-26, 24], [-26, 40]], w: 3.6 }, { p: [[26, -40], [26, -24], [26, 0], [26, 24], [26, 40]], w: 3.6 },
     { p: [[-0.5, 70], [2.5, 82], [-1.5, 95], [3.0, 108], [0.5, 122]], w: 3.4 }, { p: [[-2.0, 58.5], [-7.5, 58.5]], w: 2.6 }, { p: [[-0.9, 62], [6, 62]], w: 2.6 },
@@ -181,10 +181,11 @@
     for (const [rx, rz, rh] of [[-18, 80, 1.3], [22, 84, 1.1], [-42, 84, 1.6], [12, 98, 1.0], [-12, 112, 1.5], [44, 88, 1.2], [-48, 116, 1.8]]) rock(rx, rz, rh);
     fallenLog(-22, 90, 0.6, 4.2); fallenLog(18, 104, -0.9, 3.6); fallenLog(40, 76, 0.2, 3.8); fallenLog(-6, 118, 1.2, 4.4); campfire(-28.5, 101.5); }
 
+/*ZONES*/
   // ---------- greenery ----------
   const treeOK = (x, z, r) => roadGap(x, z) > r && rectFree(x, z, 0.6, 0.6, r * 0.8) !== false;
   const inWall = (x, z) => Math.abs(x) < WALL.x + 1.5 && Math.abs(z) < WALL.z + 1.5;
-  const treeFree = (x, z, r) => { if (roadGap(x, z) < r + 0.5) return false; for (const [fx, fz, fw, fd, fry] of FP) { const [ex, ez] = ext(fw, fd, fry); if (Math.abs(x - fx) < ex + r && Math.abs(z - fz) < ez + r) return false; } for (const p of PLAZAS) if (((x - p.x) / (p.rx + r)) ** 2 + ((z - p.z) / (p.rz + r)) ** 2 < 1) return false; return true; };
+  const treeFree = (x, z, r) => { if (BIOME.noTree(x, z) || roadGap(x, z) < r + 0.5) return false; for (const [fx, fz, fw, fd, fry] of FP) { const [ex, ez] = ext(fw, fd, fry); if (Math.abs(x - fx) < ex + r && Math.abs(z - fz) < ez + r) return false; } for (const p of PLAZAS) if (((x - p.x) / (p.rx + r)) ** 2 + ((z - p.z) / (p.rz + r)) ** 2 < 1) return false; return true; };
   let trees = 0; for (let k = 0; k < 9000 && trees < qn('trees', 260); k++) { const x = rr(GX0 + 2, GX1 - 2), z = rr(GZ0 + 2, GZ1 - 2), inside = inWall(x, z), wild = fbm(x * 0.05 + 3, z * 0.05, 3); if (inside ? rnd() > 0.05 : rnd() > (wild - 0.3) * 1.6) continue; if (Math.abs(Math.abs(x) - WALL.x) < 4 && Math.abs(z) < WALL.z + 4) continue; if (Math.abs(Math.abs(z) - WALL.z) < 4 && Math.abs(x) < WALL.x + 4) continue; if (z > WALL.z + 4 && Math.abs(x) < 46 && z < GZ1 - 6 && rnd() < 0.72) continue; if (z > WALL.z + 4 && z < 70 && Math.abs(x) < 34) continue;
     const kind = rnd(), h = rr(4.5, 8); if (!treeFree(x, z, 2)) continue; nature(kind < 0.45 ? 'CommonTree_3' : kind < 0.8 ? 'Pine_2' : kind < 0.95 ? 'Pine_1' : 'DeadTree_1', x, z, h, rnd() * 6).scale.multiplyScalar(1); AO.push([x, z, 1.6, 1.2, 0.35]); trees++; }
   for (let k = 0; k < 3000; k++) { const x = rr(GX0 + 2, GX1 - 2), z = rr(GZ0 + 2, GZ1 - 2); if (!treeFree(x, z, 0.8) || rnd() > 0.35) continue; nature(rnd() < 0.3 ? 'Bush_Common_Flowers' : rnd() < 0.5 ? 'Bush_Common' : rnd() < 0.5 ? 'Fern_1' : 'Plant_1', x, z, rr(0.4, 1.0), rnd() * 6); if (rnd() < 0.15) stone(x + rr(-1, 1), z + rr(-1, 1), rr(0.15, 0.4)); }
@@ -194,4 +195,4 @@
     if (xb >= 0) for (const B of BLD) if (B.bid === xb) B.gI.traverse(m => { if (m.isMesh) m.receiveShadow = false; }); }
   if (qn('dbg', 0)) { const B = BLD[0]; B.group.updateMatrixWorld(true); const out = []; for (const [n, gg] of [['I', B.gI], ['D', B.gD]]) gg.traverse(m => { if (!m.isMesh) return; const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()); if (sz.y > 1.5) out.push([n, m.material === T.plankDoor ? 'door' : m.material === T.beam ? 'beam' : m.material === T.stone ? 'stone' : '?', ...bb.min.toArray().map(v => +v.toFixed(1)), ...sz.toArray().map(v => +v.toFixed(1))]); }); console.warn('DBG', JSON.stringify(out)); }
   console.warn('BLD', JSON.stringify(BLD.map(B => [B.bid, B.tag, +B.x.toFixed(1), +B.z.toFixed(1)]).filter(b => b[1] !== 'house').concat([['n', BLD.length]])));
-  window.TOWNLOG = { LOG, FP, ROADS, PLAZAS, FIELDS, WALL, BLD: BLD.map(({ group, gS, gI, gD, ...r }) => r) };
+  window.TOWNLOG = { LOG, FP, ROADS, PLAZAS, FIELDS, WALL, BLOCK, UNBLOCK, BLD: BLD.map(({ group, gS, gI, gD, ...r }) => r) };

@@ -72,6 +72,8 @@
   { g2.fillRect(0, 0, GW, GH); g2.globalCompositeOperation = 'destination-out'; const m = 2.0 * WS; fillPoly([[gb.min.x + m, gb.min.z + m], [gb.max.x - m, gb.min.z + m], [gb.max.x - m, gb.max.z - m], [gb.min.x + m, gb.max.z - m]].map(([x, z]) => EX(x, z))); g2.globalCompositeOperation = 'source-over'; }
   const solid = (m, lo, hi, minH) => { const b = new THREE.Box3().setFromObject(m); const y0 = b.min.y / WS, hh = (b.max.y - b.min.y) / WS; return y0 >= lo && y0 < hi && hh > minH; };
   const meshPoly = m => { m.geometry.computeBoundingBox(); const g = m.geometry.boundingBox, v = new THREE.Vector3(), P = []; for (const x of [g.min.x, g.max.x]) for (const y of [g.min.y, g.max.y]) for (const z of [g.min.z, g.max.z]) { v.set(x, y, z).applyMatrix4(m.matrixWorld); P.push(EX(v.x, v.z)); } return hull(P); };
+  // field zones: the sea is solid, the jetty deck cut back out (town metres -> engine)
+  { const TL = window.TOWNLOG || {}, tw = P => P.map(([x, z]) => EX(x * WS, z * WS)); for (const P of TL.BLOCK || []) fillPoly(tw(P)); g2.globalCompositeOperation = 'destination-out'; for (const P of TL.UNBLOCK || []) fillPoly(tw(P)); g2.globalCompositeOperation = 'source-over'; }
   for (const u of units) { if (u.kind === 'tree') { fillPoly(u.poly); continue; } if (u.kind === 'plant') continue; for (const m of u.meshes) if (solid(m, -1, 0.6, 0.3)) fillPoly(meshPoly(m)); }
   for (const B of BLD) { B.gS.traverse(m => { if (m.isMesh && m.userData.layer !== 'roof' && solid(m, -1, 0.6, 0.3)) fillPoly(meshPoly(m)); }); B.gI.traverse(m => { if (m.isMesh && (solid(m, -1, 0.6, 0.25) || solid(m, 0.25, 1.2, 0.03))) fillPoly(meshPoly(m)); }); }
   const grid = gc.toDataURL('image/png');
