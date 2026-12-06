@@ -36,10 +36,33 @@ def dots(n, r0, r1, seed, lit=0.5):
         x, y, rad = r.random() * W, r.random() * H, r0 + r.random() * (r1 - r0); dx = (xx - x + W / 2) % W - W / 2; dy = ((yy - y + H / 2) % H - H / 2) * 1.7; m = dx * dx + dy * dy < rad * rad
         a[m] = lit + (-(dx[m] + dy[m]) / rad) * 0.5; sh = ((dx - rad * 0.5) ** 2 + (dy - rad * 0.6) ** 2 < rad * rad) & ~m; a[sh] = np.minimum(a[sh], -0.55)
     return a
-d1, d2, vid = vor(900, 1); cob = np.clip((d2 - d1) / 0.11, 0, 1); tone = np.random.default_rng(2).random(900)[vid]
-out('cobble', cob * 0.75 + (tone - 0.5) * 0.5 + (pf(40, 3, 3) - 0.5) * 0.35 - 0.35, 0.62)
-d1, d2, vid = vor(170, 4); fl = np.clip((d2 - d1) / 0.09, 0, 1); tone = np.random.default_rng(5).random(170)[vid]
-flag = fl * 0.8 + (tone - 0.5) * 0.45 + (pf(48, 6, 3) - 0.5) * 0.3 - 0.4; out('flag', flag, 0.55); out('dark', flag * 0.9 + (pf(20, 9, 3) - 0.5) * 0.2, 0.5)
+def paving(n, seed, joint, bevel, crackp=0.12, relax=2):
+    """Laid stone, seen from above with the light from the upper left: joints sunk between the stones with a shadowed and a lit lip,
+    edges chipped and rounded by use, every stone its own tone and a slight tilt, some cracked across, pits, grit packed in the joints
+    and paler paths where feet have polished the faces."""
+    r = np.random.default_rng(seed); p = r.random((n, 2)) * [PX, PZ]; q = np.stack([u.ravel() * PX, v.ravel() * PZ], 1)
+    for it in range(relax + 1):                                       # a couple of Lloyd steps: stones of more even size, as a mason would cut them
+        P = np.concatenate([p + [dx * PX, dz * PZ] for dx in (-1, 0, 1) for dz in (-1, 0, 1)]); d, i = cKDTree(P).query(q, k=3); i0 = i[:, 0] % n
+        if it < relax:
+            off = P[i[:, 0]] - p[i0]; qq = q - off; cnt = np.bincount(i0, minlength=n)[:, None] + 1e-6; p = (np.stack([np.bincount(i0, qq[:, 0], n), np.bincount(i0, qq[:, 1], n)], 1) / cnt) % [PX, PZ]
+    sh = lambda a: a.reshape(H, W); d1, d2, d3 = sh(d[:, 0]), sh(d[:, 1]), sh(d[:, 2]); vid = sh(i0); rel = (q - P[i[:, 0]]).reshape(H, W, 2)
+    e = (d2 - d1) * 0.5; e = e + (pf(70, seed + 1, 2) - 0.5) * joint * 1.6 + (pf(26, seed + 2, 2) - 0.5) * joint * 1.2        # ragged, chipped edges
+    e = e - np.clip(1 - (d3 - d1) / (joint * 5), 0, 1) * joint * 1.3                                                           # corners worn round
+    gx = (np.roll(e, -1, 1) - np.roll(e, 1, 1)) / (2 * PX / W); gz = (np.roll(e, -1, 0) - np.roll(e, 1, 0)) / (2 * PZ / H); gl = np.hypot(gx, gz) + 1e-6
+    lit = -(gx * -0.62 + gz * -0.78) / np.maximum(gl, 0.6); lip = np.clip(1 - (e - joint) / bevel, 0, 1) * (e > joint * 0.6)
+    groove = np.clip(1 - e / joint, 0, 1); gdeep = np.clip(1 - e / (joint * 0.45), 0, 1)
+    st = np.random.default_rng(seed + 3); tone = st.random(n)[vid] - 0.5; ta = st.random(n)[vid] * 6.283; tilt = (rel[..., 0] * np.cos(ta) + rel[..., 1] * np.sin(ta)) / np.sqrt(PX * PZ / n)
+    sunk = (st.random(n)[vid] > 0.9) * 1.0                                                                                      # a few stones have settled lower
+    ca = st.random(n)[vid] * 3.1416; co = (st.random(n)[vid] - 0.5) * 0.3 * np.sqrt(PX * PZ / n); cd = rel[..., 0] * np.cos(ca) + rel[..., 1] * np.sin(ca) - co + (pf(40, seed + 4, 2) - 0.5) * 0.08
+    has = st.random(n)[vid] < crackp; crack = np.clip(1 - np.abs(cd) / 0.016, 0, 1) * has * (e > joint); crlit = np.clip(1 - np.abs(cd - 0.03) / 0.02, 0, 1) * has * (e > joint * 2)
+    pit = (pf(150, seed + 5, 1) > 0.9) * (pf(30, seed + 6, 2) > 0.5) * (e > joint * 1.5); worn = np.clip((pf(4, seed + 7, 3) - 0.42) / 0.2, 0, 1); grit = np.clip((pf(9, seed + 8, 3) - 0.5) / 0.15, 0, 1)
+    face = tone * 0.42 * (1 - worn * 0.45) + tilt * 0.22 + (pf(56, seed + 9, 3) - 0.5) * 0.32 * (1 - worn * 0.5) + worn * 0.14 - sunk * 0.16
+    a = face + lit * lip * 0.62 - crack * 0.6 + crlit * 0.16 - pit * 0.3
+    a = a * (1 - groove) + groove * (-0.72 - gdeep * 0.3 + grit * 0.28 + (pf(120, seed + 10, 1) - 0.5) * 0.25)                 # the joint: dark, with grit and sand lying in it
+    a = a - np.clip(1 - (e - joint) / (joint * 1.6), 0, 1) * (e > joint) * np.clip(-lit, 0, 1) * 0.0 - grit * np.clip(1 - e / (joint * 3.2), 0, 1) * 0.16   # dirt creeping onto the stones' edges
+    return a
+out('cobble', paving(900, 1, 0.030, 0.07, 0.07), 0.66, 14)
+flag = paving(210, 4, 0.034, 0.09, 0.2); out('flag', flag, 0.62, 14); out('dark', paving(260, 9, 0.036, 0.09, 0.26) - (pf(5, 10, 3) > 0.62) * 0.12, 0.6, 14)
 clov = np.clip((pf(14, 14, 3) - 0.56) / 0.05, 0, 1)
 out('grass', strokes(30000, 5, 1, 11) + strokes(5000, 10, 2, 15, 0.7, 1.7) * 0.9 + (pf(10, 12, 4) - 0.5) * 0.5 + (pf(64, 13, 2) - 0.5) * 0.3 - clov * 0.22 + dots(70, 1.5, 3.2, 16) * 0.8, 0.55)
 out('litter', dots(260, 1.0, 2.2, 24, 0.3) * 0.7 + strokes(9000, 3, 2, 21, 3.0, 1.3) + (pf(24, 22, 4) - 0.5) * 0.7 + (pf(90, 23, 2) - 0.5) * 0.5, 0.5)
