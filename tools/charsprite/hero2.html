@@ -115,7 +115,7 @@ function bowDraw(U, root, aim, u, S, key) {
   const Yc = Y.clone().multiplyScalar(Math.cos(BD.cant)).addScaledVector(R, Math.sin(BD.cant)).addScaledVector(F, Math.tan(BD.lean)).normalize(), Xc = F.clone().addScaledVector(Yc, -F.dot(Yc)).normalize(), Zc = Xc.clone().cross(Yc).normalize();   // + top limb leaning a little toward the target (reads in the side views)
   const qA = BD.Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(Xc, Yc, Zc));
   // carry (idle/walk/hit): in the hanging left hand, the top limb up and forward, the back of the bow facing forward-down, string behind (bow plane upright, the curve reads from the side)
-  const ca = BD.carry, Yd = F.clone().multiplyScalar(Math.cos(ca)).addScaledVector(Y, Math.sin(ca)).addScaledVector(R, -0.2).normalize(), Xd = F.clone().multiplyScalar(Math.sin(ca)).addScaledVector(Y, -Math.cos(ca)); Xd.addScaledVector(Yd, -Xd.dot(Yd)).normalize();   // tip also a little out to the left (reads from the front)
+  const ca = BD.carry, Yd = F.clone().multiplyScalar(Math.cos(ca)).addScaledVector(Y, Math.sin(ca)).addScaledVector(R, 0.4).normalize(), Xd = F.clone().multiplyScalar(Math.sin(ca)).addScaledVector(Y, -Math.cos(ca)); Xd.addScaledVector(Yd, -Xd.dot(Yd)).normalize();   // tip also a little out to the left (reads from the front)
   const qC = BD.Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(Xd, Yd, Xd.clone().cross(Yd)));
   let G = null;
   if (aim > 0) {
@@ -142,7 +142,7 @@ function bowDraw(U, root, aim, u, S, key) {
   const dT = dC.clone().lerp(F, aim).normalize(), aT = Yd.clone().lerp(Yc, aim).normalize(); BD.orient(B, 'l', dT, aT, 1);
   if (fing) BD.curl(B, 'l', [0.95, 1.15, 0.8], [0.25, 0.5, 0.35], 1);
   const pl = BD.palm(B, 'l'), fist = pl.h.clone().addScaledVector(pl.d, pl.L * 0.55).addScaledVector(pl.p, 0.022 * hs);   // the grip runs through here
-  const bd = w.userData.bd, Gp = bd ? fist.lerp(bd.G, aim) : fist, sc = w.getWorldScale(V()); let q = qC.clone().slerp(qA, aim);
+  const bd = w.userData.bd, Gp = bd ? fist.lerp(bd.G, aim) : fist, sc = w.getWorldScale(V()); let q = BD.Q().setFromAxisAngle(F, 0.35 * Math.sin(Math.PI * aim)).multiply(qC.clone().slerp(qA, aim));   // raising/lowering: the bow swings out to the left so the lower limb clears the legs
   if (key === 'death') { const hq = B.hand_l.getWorldQuaternion(BD.Q()); if (u === 0 || !w.userData.dRel) w.userData.dRel = hq.clone().invert().multiply(q); q = hq.multiply(w.userData.dRel);   // falling: the bow goes down with the hand ...
     const yl = V(0, 1, 0).applyQuaternion(q).setY(0); if (yl.lengthSq() < 1e-4) yl.copy(F); yl.normalize(); const qF = BD.Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(yl.clone().cross(Y), yl, Y)); q.slerp(qF, BD.sm(0.25, 0.65, u)); }   // ... and ends lying flat on the ground beside it
   const M = new THREE.Matrix4().compose(Gp.clone().sub(V(0.11 * sc.x, 0, 0).applyQuaternion(q)), q, sc); w.parent.updateMatrixWorld(true); M.premultiply(w.parent.matrixWorld.clone().invert()); M.decompose(w.position, w.quaternion, w.scale); w.updateMatrixWorld(true);
