@@ -1235,8 +1235,7 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death",
-   "run": "run"
+   "death": "death"
   }
  },
  "hyena_ash": {
@@ -1248,8 +1247,7 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death",
-   "run": "run"
+   "death": "death"
   }
  },
  "lizard_reed": {

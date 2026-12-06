@@ -23,8 +23,9 @@ const CS = path.join(__dirname, '../charsprite'), REPO = path.join(__dirname, '.
       // large monsters (?cs=N): render N px cells instead of 256 (same framing), so a big cell is packed from enough pixels
       { const m = process.argv[2].match(/[?&]cs=(\d+)/); if (m) src = sub(src, 'CELL = 256', 'CELL = ' + (+m[1])); }
       // monsters (?drel=1): a foot counts as planted near its own lowest point (min + 5 % of its lift), not below a fixed 6 cm:
-      // small monsters (frog, goblin) never lift a foot 6 cm, so the whole cycle counted and the drift summed to zero
-      if (process.argv[2].includes('drel=1')) { src = sub(src, 'let sx = 0, sy = 0, n = 0;', 'const GT = [0, 1].map(s => { const h = fr.map(F => F[s][0]), lo = Math.min(...h); return lo + 0.05 * (Math.max(...h) - lo); }); let sx = 0, sy = 0, n = 0;');
+      // small monsters (frog, goblin) never lift a foot 6 cm, so the whole cycle counted and the drift summed to zero;
+      // 'lowest' is the 20th percentile, so a one-frame toe dip (ram) can't push the band below the planted height
+      if (process.argv[2].includes('drel=1')) { src = sub(src, 'let sx = 0, sy = 0, n = 0;', 'const GT = [0, 1].map(s => { const h = fr.map(F => F[s][0]).sort((x, y) => x - y), lo = h[Math.floor(h.length * 0.2)]; return lo + 0.05 * (h[h.length - 1] - h[0]); }); let sx = 0, sy = 0, n = 0;');
         src = sub(src, 'if (A[s][0] < 0.06 && Bq[s][0] < 0.06)', 'if (A[s][0] <= GT[s] && Bq[s][0] <= GT[s])'); }
       // monster gallop (rows=run): measure the planted-foot drift over the run cycle instead of the walk
       if (/[?&]rows=run\b/.test(process.argv[2])) { src = sub(src, "if (rows.includes('walk')) {", "if (rows.includes('run')) {"); src = sub(src, "pose('walk', f / N)", "pose('run', f / N)"); }
