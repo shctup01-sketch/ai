@@ -328,7 +328,7 @@
       else if (dB < 22) type = rnd() < 0.55 ? 'trampled' : 'fallow';
       else if (rnd() < 0.12) type = 'meadow'; else { const k = rnd(); type = k < 0.42 ? 'wheat' : k < 0.54 ? 'barley' : k < 0.67 ? 'green' : k < 0.79 ? 'plough' : k < 0.92 ? 'stubble' : 'fallow'; }
       const [gx, gz] = MGRAD(x, z), sl = Math.hypot(gx, gz), ang = (sl > 0.04 ? Math.atan2(gz, gx) + Math.PI / 2 : rr(0, Math.PI)) + rr(-0.18, 0.18);
-      SEEDS.push({ x, z, type, ang, ca: Math.cos(ang), sa: Math.sin(ang), sp: { wheat: 0.42, barley: 0.36, green: 0.55, plough: 0.72, stubble: 0.5, trampled: 0.42 }[type] || 0.5, k: rnd() * 50, hedge: rnd() }); } });
+      SEEDS.push({ x, z, type, ang, ca: Math.cos(ang), sa: Math.sin(ang), sp: { wheat: 0.42, barley: 0.36, green: 0.36, plough: 0.56, stubble: 0.5, trampled: 0.42 }[type] || 0.5, k: rnd() * 50, hedge: rnd() }); } });
   const parcel = (x, z) => { const qx = x + (fbm(x * 0.028 + 11, z * 0.028, 3) - 0.5) * 12, qz = z + (fbm(x * 0.028, z * 0.028 + 17, 3) - 0.5) * 12, ci = Math.floor((qx - PX) / PC), cj = Math.floor((qz - PZ) / PC);
     let a = null, b = null, da = 1e9, db = 1e9; for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) { if (i < 0 || j < 0 || i >= pnx || j >= pnz) continue; const S = SEEDS[j * pnx + i], d = (S.x - qx) ** 2 + (S.z - qz) ** 2; if (d < da) { db = da; b = a; da = d; a = S; } else if (d < db) { db = d; b = S; } }
     if (!a) return null; const e = b ? (db - da) / (2 * Math.hypot(b.x - a.x, b.z - a.z)) : 9; return { s: a, o: b, e }; };
@@ -355,8 +355,8 @@
             if (vn(X * 13, Z * 13) > 0.8) mixc(cc, [222, 200, 140], 0.35);
             if (S.type === 'trampled') { const tr = fbm(X * 0.22 + 3, Z * 0.22 + S.k, 3); if (tr > 0.52) { mixc(cc, [204, 178, 108], sstep(0.52, 0.6, tr) * 0.6); cc[0] *= 1 + Math.sin(Math.atan2(Z - CAMP.z, X - CAMP.x) * 9 + tr * 20) * 0.04; } if (tr > 0.66) mixc(cc, [120, 98, 68], sstep(0.66, 0.74, tr) * 0.75); } }
           else if (S.type === 'barley') { set([150, 138, 82], [128, 120, 70], n2); mul(1 + 0.06 * rw * head + 0.09 * n1 + (vn(alg * 3, acr * 18) - 0.5) * 0.08); mixc(cc, [196, 186, 132], sstep(0.55, 0.75, wind) * 0.3); }
-          else if (S.type === 'green') { set([70, 98, 42], [58, 86, 36], n2); const t = sstep(-0.2, 0.55, rw) * head + (1 - head); mixc(cc, [118, 96, 66], (1 - t) * 0.6); mul(1 + n1 * 0.1); }
-          else if (S.type === 'plough') { const t = rw * head; set([110, 88, 60], t > 0 ? [138, 114, 82] : [80, 62, 44], Math.abs(t)); mul(1 + (n2 - 0.5) * 0.18 + n1 * 0.12); if (vn(X * 6, Z * 6) > 0.74) mixc(cc, [150, 126, 92], 0.4); if (head < 0.6) mixc(cc, [86, 104, 50], (0.6 - head) * 0.9); }
+          else if (S.type === 'green') { set([70, 98, 42], [58, 86, 36], n2); const t = sstep(-0.4, 0.5, rw) * head + (1 - head); mixc(cc, [104, 88, 60], (1 - t) * (0.28 + 0.12 * n2)); mul(1 + n1 * 0.1); }
+          else if (S.type === 'plough') { const t = rw * head * 0.7; set([110, 88, 60], t > 0 ? [132, 108, 78] : [86, 68, 48], Math.abs(t)); mul(1 + (n2 - 0.5) * 0.18 + n1 * 0.12); if (vn(X * 6, Z * 6) > 0.74) mixc(cc, [150, 126, 92], 0.4); if (head < 0.6) mixc(cc, [86, 104, 50], (0.6 - head) * 0.9); }
           else if (S.type === 'stubble') { set([146, 126, 76], [128, 110, 66], n2); if (rw > 0.82 && head > 0.5) mixc(cc, [118, 102, 66], 0.55); if (vn(X * 14, Z * 14) > 0.72) mixc(cc, [196, 178, 120], 0.45); if (Math.sin(acr / 2.6 * TAU) > 0.93) mixc(cc, [190, 170, 110], 0.4); mul(1 + n1 * 0.1); }
           else if (S.type === 'fallow') { cc[0] = col[0]; cc[1] = col[1]; cc[2] = col[2]; mixc(cc, [132, 138, 72], 0.3 + n2 * 0.2); if (vn(X * 11, Z * 11) > 0.76) mixc(cc, [176, 164, 112], 0.5); }
           mixc(col, [cc[0] * m, cc[1] * m, cc[2] * m], k * (S.type === 'fallow' ? 0.85 : 1)); } }
@@ -396,7 +396,7 @@
       const back = [-fx * 1.9, capY + 0.15, -fz * 1.9], foot = [-fx * 6.4, 0.55, -fz * 6.4]; beamTo(g, T.beam, back, foot, 0.2); for (const s of [-1, 1]) beamTo(g, T.beamLt, [-fx * 1.2 + fz * s * 1.2, capY + 0.2, -fz * 1.2 - fx * s * 1.2], [-fx * 4.2, 3.0, -fz * 4.2], 0.12);
       { const wl = new THREE.Group(); wl.position.set(foot[0] - fx * 0.2, 0.55, foot[2] - fz * 0.2); wl.rotation.y = Math.atan2(fx, fz) + Math.PI / 2; g.add(wl); mesh(wl, new THREE.TorusGeometry(0.5, 0.05, 5, 14), T.beamLt, 0, 0, 0); for (let k = 0; k < 4; k++) box(wl, T.beam, 0.05, 1.0, 0.05, 0, 0, 0, { rz: k * Math.PI / 4 }); }
       // the stage: plank deck on brackets, a rail round it
-      const sy = 3.2, r0 = rAt(sy); for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, rm = (r0 + 3.25) / 2; box(g, T.plankB, 0.62, 0.07, 3.25 - r0 + 0.05, Math.sin(a) * rm, sy, Math.cos(a) * rm, { ry: a }); }
+      const sy = 3.2, r0 = rAt(sy); for (let k = 0; k < 26; k++) { const a = k / 26 * Math.PI * 2, rm = (r0 + 3.25) / 2; box(g, k % 5 ? T.plankB : T.plankA, 0.74, 0.07, 3.25 - r0 + 0.05, Math.sin(a) * rm, sy, Math.cos(a) * rm, { ry: a }); }
       for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + 0.2, s0 = Math.sin(a), c0 = Math.cos(a); box(g, T.beam, 0.09, 1.0, 0.09, s0 * 3.15, sy + 0.5, c0 * 3.15); beamTo(g, T.beam, [s0 * (r0 + 0.02), sy - 0.75, c0 * (r0 + 0.02)], [s0 * 2.7, sy - 0.05, c0 * 2.7], 0.1);
         const a2 = (k + 1) / 8 * Math.PI * 2 + 0.2; beamTo(g, T.beamLt, [s0 * 3.15, sy + 0.95, c0 * 3.15], [Math.sin(a2) * 3.15, sy + 0.95, Math.cos(a2) * 3.15], 0.07); }
       // door toward the yard, windows up the tower, a stone step, sacks and a spare millstone against the wall
