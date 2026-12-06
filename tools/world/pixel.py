@@ -3,13 +3,17 @@
 import numpy as np
 from PIL import Image
 BAY = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], np.float32) / 16 - 0.47
-def pixelize(im, cell=2, colours=18, dither=13.0, rim=0.62, soft=False, detail=0.0):
+def pixelize(im, cell=2, colours=16, dither=17.0, rim=0.55, soft=False, detail=0.0):
     w, h = im.size; W, H = -(-w // cell), -(-h // cell); big = Image.new('RGBA', (W * cell, H * cell), (0, 0, 0, 0)); big.paste(im, (0, 0))
     a = np.asarray(big, np.float32).reshape(H, cell, W, cell, 4); al = a[..., 3:4]; wsum = al.sum((1, 3)); rgb = (a[..., :3] * al).sum((1, 3)) / np.maximum(wsum, 1); alpha = wsum[..., 0] / (cell * cell)
     solid = alpha >= 110
     if solid.sum() < 4: return im
     # a touch more local contrast before the bands, so flat renders get readable planes
     lum = rgb @ np.array([0.3, 0.59, 0.11], np.float32); m = lum[solid].mean(); rgb = np.clip(rgb + ((lum - m) * 0.14)[..., None], 0, 255)
+    # roughen: sharpen the small relief the render does have, then grain every surface a little
+    from scipy import ndimage as ndi
+    lf = np.where(solid, lum, m); hp = lf - ndi.gaussian_filter(lf, 1.6); rgb = np.clip(rgb + (hp * 0.9)[..., None], 0, 255)
+    rr_ = np.random.default_rng((W * 7919 + H * 104729) % (2 ** 31)); rgb = np.clip(rgb * (1 + (rr_.random((H, W)).astype(np.float32) - 0.5) * 0.13)[..., None], 0, 255); lum = rgb @ np.array([0.3, 0.59, 0.11], np.float32)
     # surface detail where the render is flat: mottling, hairline cracks and pits, speckled highlights — scaled by how bare each patch is
     if detail > 0:
         from scipy import ndimage as ndi

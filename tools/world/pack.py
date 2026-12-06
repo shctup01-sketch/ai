@@ -3,7 +3,7 @@
 import sys,json,os,re
 from PIL import Image,ImageFilter
 import numpy as np
-from pixel import pixelize
+from pixel import pixelize, BAY as BAY4
 src,dst=sys.argv[1:3]; os.makedirs(dst,exist_ok=True)
 M=json.load(open(src+'/meta.json'))
 GROUPS=[('dungeon',r'^(wall_(crypt|dungeon|tower|icew|sandw)|bars_|stairs_|pillar|chest|treasure|stalagmite|sarcoph|.*_cave_)'),
@@ -31,15 +31,16 @@ for n,m in sorted(M.items()):
     if len(xs)==0: continue
     x0,x1,y0,y1=int(xs.min()),int(xs.max())+1,int(ys.min()),int(ys.max())+1; im=im.crop((x0,y0,x1,y1))
     im=grade(n,im)
-    im=pixelize(im,soft=bool(m.get('flat')),detail=1.0 if re.match(r'(boulder|stone_|outcrop|crag|cliff|mesa|basalt|spire|snowdrift|stalagmite|cavegate|minegate|pebbles|vent|obelisk|tomb|sarcoph|coffin|giantbones|dragonbones|turtleshell)',n) else 0.45 if m['cls'] in ('rock','wall','bld') else 0.0)
+    im=pixelize(im,soft=bool(m.get('flat')),detail=1.2 if re.match(r'(boulder|stone_|outcrop|crag|cliff|mesa|basalt|spire|snowdrift|stalagmite|cavegate|minegate|pebbles|vent|obelisk|tomb|sarcoph|coffin|giantbones|dragonbones|turtleshell)',n) else 0.6 if m['cls'] in ('rock','wall','bld','stone','crag','cliff','gate','portal') else 0.3)
     it=dict(n=n,g=group(n),im=im,ox=m['x0']+x0,oy=m['y0']+y0,m=m)
     sp=f'{src}/{n}_s.png'
     if 's' in m and os.path.exists(sp):
-        s=Image.open(sp).convert('RGBA').split()[3]; s=s.filter(ImageFilter.GaussianBlur(2.2)); s=s.resize((max(1,s.width//2),max(1,s.height//2)),Image.LANCZOS)
+        s=Image.open(sp).convert('RGBA').split()[3]; s=s.filter(ImageFilter.GaussianBlur(1.2)); s=s.resize((max(1,s.width//2),max(1,s.height//2)),Image.LANCZOS)
         sa=np.array(s); ys,xs=np.where(sa>6)
         if len(xs):
             x0,x1,y0,y1=int(xs.min()),int(xs.max())+1,int(ys.min()),int(ys.max())+1; s=s.crop((x0,y0,x1,y1))
-            si=Image.new('RGBA',s.size,(8,10,6,0)); si.putalpha(s.point(lambda v:int(v*0.5))); it['sim']=si; it['sox']=m['s'][0]+x0*2; it['soy']=m['s'][1]+y0*2
+            sa=np.array(s,np.float32)/255; yy,xx=np.mgrid[0:sa.shape[0],0:sa.shape[1]]; hard=((sa+BAY4[yy%4,xx%4]*0.22)>0.34)*108.0   # a flat, hard-edged shadow with a dithered fringe, as drawn by hand
+            si=Image.new('RGBA',s.size,(8,10,6,0)); si.putalpha(Image.fromarray(hard.astype(np.uint8))); it['sim']=si; it['sox']=m['s'][0]+x0*2; it['soy']=m['s'][1]+y0*2
     items.append(it)
 PW=2048; pages=[]; props={}
 def packgroup(rects):   # rects: (h,w,key,img); shelf packing, tallest first

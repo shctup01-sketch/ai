@@ -25,9 +25,10 @@ def strokes(n, ln, th, seed, spread=0.5, amp=1.0):
             if th > 1: a[yi, (xi + 1) % (W * 2)] += c * 0.6
     return ndi.zoom(ndi.gaussian_filter(a, 0.6, mode='wrap'), 0.5, order=1)
 BAY = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], np.float32) / 16 - 0.47
+GRIT = None
 def out(name, a, k=1.0, lv=11):
     """centred, scaled, then drawn in a few flat tones with ordered dither — pixel art, like the props standing on it"""
-    a = a - a.mean(); a = a / (np.abs(a).max() + 1e-6) * k * 1.3; yy, xx = np.mgrid[0:H, 0:W]; q = np.round((a * 0.5 + 0.5) * (lv - 1) + BAY[yy % 4, xx % 4] * 0.9) / (lv - 1) * 2 - 1
+    a = a - a.mean(); a = a / (np.abs(a).max() + 1e-6); a = a + GRIT * (0.0 if name in ('water', 'lava') else 0.16); a = np.clip(a * k * 1.75, -1, 1); yy, xx = np.mgrid[0:H, 0:W]; q = np.round((a * 0.5 + 0.5) * (lv - 1) + BAY[yy % 4, xx % 4] * 0.9) / (lv - 1) * 2 - 1
     Image.fromarray(np.clip(128 + q * 127, 0, 255).astype(np.uint8)).save('%s/m_%s.webp' % (sys.argv[1], name), lossless=True, method=6)
 def dots(n, r0, r1, seed, lit=0.5):
     """small stones / clods: a lit top-left and a shaded bottom-right, so they stand up from the ground"""
@@ -61,6 +62,7 @@ def paving(n, seed, joint, bevel, crackp=0.12, relax=2):
     a = a * (1 - groove) + groove * (-0.72 - gdeep * 0.3 + grit * 0.28 + (pf(120, seed + 10, 1) - 0.5) * 0.25)                 # the joint: dark, with grit and sand lying in it
     a = a - np.clip(1 - (e - joint) / (joint * 1.6), 0, 1) * (e > joint) * np.clip(-lit, 0, 1) * 0.0 - grit * np.clip(1 - e / (joint * 3.2), 0, 1) * 0.16   # dirt creeping onto the stones' edges
     return a
+_r = np.random.default_rng(99); GRIT = (_r.random((H, W)) > 0.93) * -1.0 + (_r.random((H, W)) > 0.95) * 0.8 + (pf(100, 98, 2) - 0.5) * 1.2 + np.clip(1 - np.abs(pf(22, 97, 3) - 0.5) / 0.012, 0, 1) * -0.7
 out('cobble', paving(900, 1, 0.030, 0.07, 0.07), 0.66, 14)
 flag = paving(210, 4, 0.034, 0.09, 0.2); out('flag', flag, 0.62, 14); out('dark', paving(260, 9, 0.036, 0.09, 0.26) - (pf(5, 10, 3) > 0.62) * 0.12, 0.6, 14)
 clov = np.clip((pf(14, 14, 3) - 0.56) / 0.05, 0, 1)

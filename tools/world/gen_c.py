@@ -74,6 +74,8 @@ class Exp:
         wsd = s.smp(F['wsd'], X, Z, cval=None); wat, inreg = s.near(s.watd, X, Z, 1 if not s.void else 0); road = s.smp(F['road'], X, Z, cval=99); shade = s.smp(F['shade'], X, Z, cval=None); ridge = s.smp(F['ridge'], X, Z, cval=None)
         wood = s.smp(F['wood'], X, Z); pool = s.smp(F['pool'], X, Z); rd = s.smp(F['rd'], X, Z, cval=None)
         n1 = fbm(X / 31, Z / 31, 3, 301); n2 = fbm(X / 9.5, Z / 9.5, 3, 302); n3 = fbm(X / 2.4, Z / 2.4, 2, 303); n4 = fbm(X / 5.3, Z / 5.3, 2, 304)
+        # grit: a value per ground pixel, and a way to break soft blends into ragged, hand-laid edges instead of airbrushed ones
+        hn = np.modf(np.abs(np.sin(X * 12.9898 + Z * 78.233) * 43758.5453))[0].astype(np.float32); rough = lambda a, k=0.7: np.clip((a - 0.5) * 2.4 + 0.5 + (hn - 0.5) * k + (n3 - 0.5) * 0.5, 0, 1)
         g0, g1, g2 = P('g0'), P('g1'), P('g2'); wg3 = P('wg'); wg, wsand, beach = wg3[..., 0], wg3[..., 1], wg3[..., 2]
         i4 = ((Z - R.oz) / 4).astype(np.int32).clip(0, s.P['misc'].shape[0] - 1); j4 = ((X - R.ox) / 4).astype(np.int32).clip(0, s.P['misc'].shape[1] - 1); misc = s.P['misc'][i4, j4]; snow = misc[..., 0] > 0.5; wtype = misc[..., 1]; dune = misc[..., 2] > 0.5
         col = g0 + (g1 - g0) * sstep(0.38, 0.66, n1)[..., None]; col = col + (g2 - col) * (sstep(0.46, 0.72, n2) * 0.7)[..., None]; col *= (0.93 + 0.14 * n3)[..., None]
@@ -81,7 +83,7 @@ class Exp:
         mat = np.where(snow, MAT['snow'], np.where(wg + (n2 - 0.5) * 0.5 + (n3 - 0.5) * 0.3 > 0.5, MAT['grass'], np.where(wsand > 0.5, MAT['sand'], np.where(wg > 0.15, MAT['soil'], MAT['rock'])))).astype(np.uint8)
         if s.void: mat[:] = MAT['cave']
         # leaf litter under the forest belts
-        fl = sstep(0.25, 0.7, wood + (n4 - 0.5) * 0.4) * 0.8; col = col + (P('floor') - col) * fl[..., None]; mat[(fl > 0.45) & ~snow] = MAT['litter']
+        fl = sstep(0.25, 0.7, wood + (n4 - 0.5) * 0.4) * 0.8; col = col + (P('floor') - col) * (rough(fl / 0.8, 0.9) * 0.8)[..., None]; mat[(fl > 0.45) & ~snow] = MAT['litter']
         # paving, yards, fields (their edges are frayed by noise)
         ex = (n3 - 0.5) * 1.6; ez = (n4 - 0.5) * 1.6; pv, _ = s.near(s.pvc, X, Z, 0); pa = sstep(0.43, 0.57, s.smp(s.pvf, X, Z) + (n3 - 0.5) * 0.22) * np.where(pv >= 16, sstep(0.69, 0.75, n4 + n2 * 0.5), 1); pv = np.where(pa > 0.02, pv & 15, 0); dirt = P('dirt'); col0 = col.copy(); mat0 = mat.copy()
         stone = {1: ((124, 116, 102), 'cobble'), 2: ((178, 152, 114), 'flag'), 3: ((78, 76, 84), 'dark'), 5: ((96, 92, 88), 'flag'), 7: ((132, 142, 158), 'flag')}
@@ -93,7 +95,7 @@ class Exp:
         col = col0 + (col - col0) * pa[..., None]; mat = np.where(pa > 0.5, mat, mat0); pv = np.where(pa > 0.5, pv, 0)   # soft, anti-aliased edges
         # roads: trodden earth with soft, wandering edges
         w = 2.5 + 1.5 * n2; rdm = (1 - sstep(w - 1.0, w + 0.7, road + (n3 - 0.5) * 1.6)) * (pv == 0); rut = 1 - 0.1 * np.exp(-((road - 0.85) / 0.3) ** 2)
-        col = col + (dirt * (0.88 + 0.22 * n4)[..., None] * rut[..., None] - col) * (rdm * 0.94)[..., None]; mat[(rdm > 0.55) & (mat != MAT['snow'])] = MAT['soil']
+        col = col + (dirt * (0.88 + 0.22 * n4)[..., None] * rut[..., None] - col) * (rough(rdm) * 0.94)[..., None]; mat[(rdm > 0.55) & (mat != MAT['snow'])] = MAT['soil']
         # rock of ridges and mountains
         rk = sstep(0.3, 0.62, ridge + (n4 - 0.5) * 0.5); rc = P('rock') * (0.78 + 0.4 * n2 + 0.16 * (n3 - 0.5))[..., None]
         deep = sstep(26, 60, rd); strat = 0.9 + 0.2 * ridged(X / 23, Z / 23, 3, 305); rc = rc * (1 + (strat - 1) * deep)[..., None]
@@ -101,7 +103,7 @@ class Exp:
             fo = deep * sstep(0.5, 0.62, fbm(X / 44, Z / 44, 3, 306)) * (~snow) * (wg > 0.4) * 0.6; rc = rc + (np.array([52, 66, 38], np.float32) - rc) * fo[..., None]
             sn = deep * snow * sstep(0.35, 0.6, fbm(X / 37, Z / 37, 3, 307)); rc = rc + (np.array([232, 236, 242], np.float32) - rc) * sn[..., None]
         else: rc = rc * (1 - sstep(4, 16, rd) * 0.86)[..., None]
-        rc = rc + (col * 0.72 - rc) * ((1 - sstep(2, 14, rd)) * 0.6)[..., None]; col = col + (rc - col) * rk[..., None]; mat[rk > 0.5] = MAT['rock'] if not s.void else MAT['cave']
+        rc = rc + (col * 0.72 - rc) * ((1 - sstep(2, 14, rd)) * 0.6)[..., None]; col = col + (rc - col) * rough(rk, 0.5)[..., None]; mat[rk > 0.5] = MAT['rock'] if not s.void else MAT['cave']
         # light: slopes, and a little shadow at the foot of rock
         sh = np.clip(0.6 + 0.4 * shade, 0.42, 1.4); sh = np.where(rk > 0.3, np.clip(0.42 + 0.58 * shade, 0.3, 1.55), sh); col *= sh[..., None]
         col *= (1 - 0.16 * np.exp(-((ridge - 0.25) / 0.16) ** 2))[..., None]
@@ -109,7 +111,7 @@ class Exp:
         pm = sstep(0.42, 0.58, pool + (n3 - 0.5) * 0.25)
         if pm.max() > 0.01:
             pc = np.where((wtype == 6)[..., None], np.array([172, 200, 218], np.float32) * (0.9 + 0.2 * n2)[..., None], np.where((wsand > 0.9)[..., None], np.array([228, 226, 216], np.float32) * (0.92 + 0.14 * n2)[..., None], np.array([52, 66, 44], np.float32) * (0.8 + 0.5 * n2)[..., None]))
-            col = col * (1 - 0.25 * np.exp(-((pm - 0.3) / 0.25) ** 2))[..., None]; col = col + (pc - col) * (pm * 0.88)[..., None]; mat[pm > 0.5] = np.where(wtype == 6, MAT['ice'], np.where(wsand > 0.9, MAT['salt'], MAT['swamp']))[pm > 0.5]
+            col = col * (1 - 0.25 * np.exp(-((pm - 0.3) / 0.25) ** 2))[..., None]; col = col + (pc - col) * (rough(pm, 0.4) * 0.88)[..., None]; mat[pm > 0.5] = np.where(wtype == 6, MAT['ice'], np.where(wsand > 0.9, MAT['salt'], MAT['swamp']))[pm > 0.5]
         # shores and water
         lava = wat == 4
         bm = (1 - sstep(beach * 0.45, beach * (0.9 + 0.5 * n1), wsd + (n4 - 0.5) * 3)) * (wsd > -1) * (rk < 0.5) * (pv == 0)
@@ -125,6 +127,7 @@ class Exp:
         wc = np.where(lava[..., None], lv, np.where((wat == 2)[..., None], fresh, sea)) * (0.95 + 0.1 * n2)[..., None]
         col = col + (wc - col) * wm[..., None]; mat[wm > 0.5] = np.where(lava, MAT['lava'], MAT['water'])[wm > 0.5]
         if s.void: col[~inreg] = 0
+        col = col * (1 + (hn - 0.5) * 0.11 + (n3 - 0.5) * 0.10)[..., None]   # coarse grain over everything: no surface is left smooth
         return np.clip(col, 0, 255).astype(np.uint8), mat[::1, ::1], inreg
 
 def export(R, out, void=False, procs=4):
