@@ -1,5 +1,5 @@
 {
- "_readme": "weapon items for the layer sheets. type = sword|shield|bow|staff (canonical frame: see weapons.js). builtin = hero2's own procedural mesh (bow, staff); model = a .glb normalised by add_weapon.py. default = the item a character of that class starts with.",
+ "_readme": "weapon items for the layer sheets. type = sword|shield|bow|staff (canonical frame: see weapons.js). builtin = hero2's own procedural mesh (bow, staff); model = a .glb normalised by add_weapon.py. default = the item a character of that class starts with. kn_shield (shield items): mount on knight_m's forearm ({out, up, yaw, tilt} in m/rad, crimson.js opt.shield); the flat round shield sits at out 0.065 so it is strapped to the forearm instead of floating off it.",
  "bow": {
   "name": "사냥꾼의 활",
   "type": "bow",
@@ -26,6 +26,9 @@
   "type": "shield",
   "cls": "knight",
   "model": "/repo/tools/autorig/weapons/shield_wood_round.glb",
-  "default": true
+  "default": true,
+  "kn_shield": {
+   "out": 0.065
+  }
  }
 }

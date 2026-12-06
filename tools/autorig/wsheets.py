@@ -11,7 +11,7 @@ Layer : rpg/chars/<id>/w_<item>_0..5.webp, rendered with ?wl=<item>: only that i
 knight_m (rpg/kn) comes from tools/autorig/knight (the original knight scene), packed with the same pixel pass and no restyle
 (it is the reference the others are restyled to).
 Ids are characters of tools/autorig/models.json (auto-rigged) plus knight_m. Items: tools/autorig/weapons.json (add_weapon.py adds them)."""
-import argparse, json, os, subprocess, sys, time
+import argparse, json, os, subprocess, sys, time, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.abspath(os.path.join(HERE, '../..')); CS = os.path.join(REPO, 'tools/charsprite')
 RAW = os.path.join(CS, 'c2out/raw'); CHARS = os.path.join(REPO, 'rpg/chars'); sys.path.insert(0, CS)
@@ -63,7 +63,8 @@ def render(cid, passes, jobs):
         tag = cid if wl == 'none' else f'{cid}@{wl}'
         for d in range(8):
             if cid == 'knight_m':
-                for r, q in KNJOBS.items(): work.append((['node', os.path.join(HERE, 'knight/kn.js'), f'{KNQ}&dir={d}&{q}&wl={wl}', f'{RAW}/{tag}_k{r}_{d}.png'], None))
+                sh = (items_reg().get(wl) or {}).get('kn_shield'); sh = '&sh=' + urllib.parse.quote(json.dumps(sh)) if sh else ''   # per-item shield mount on the knight's forearm (crimson.js opt.shield)
+                for r, q in KNJOBS.items(): work.append((['node', os.path.join(HERE, 'knight/kn.js'), f'{KNQ}&dir={d}&{q}&wl={wl}{sh}', f'{RAW}/{tag}_k{r}_{d}.png'], None))
             else:
                 for j, q in H2JOBS.items():
                     work.append((['node', os.path.join(HERE, 'render.js'), f'?ch={cid}&dir={d}&{q}&wl={wl}', f'{RAW}/{tag}_{j}_{d}.png'],
