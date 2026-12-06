@@ -572,7 +572,30 @@ def rig_humanoid(ob, H, args):
         m = (up * lo * (np.abs(x) < 0.3 * H))[:, None]
         log('robe weights: hem %.2f, hips %.2f (x height), %d vertices blended' % (info['hem'], ztop / H, int((m[:, 0] > 0).sum())))
         return W * (1 - m) + Wr * m
-    skin(ob, arm, deform, H, args.weights, allow, robe)
+    def backgear(P, names, W):
+        """gear worn on the back (quiver, arrows, pack, rolled blanket): separate parts lying wholly behind the back above the
+        waist ride rigidly on the chest; heat weighting otherwise ties them to the nearest shoulder/arm and they stretch with it"""
+        lab = mesh_islands(ob); ids, cnt = np.unique(lab, return_counts=True); ix = {n: i for i, n in enumerate(names)}
+        ys = J['spine_03'][1]; zw = info['crotch'] * H + 0.1 * H; seeds = []
+        for i, c in zip(ids, cnt):   # wholly behind the spine, mostly well behind it, above the waist
+            if c > 0.2 * len(P): continue
+            Q = P[lab == i]
+            if Q[:, 1].min() > ys and Q[:, 1].mean() > ys + 0.06 * H and Q[:, 2].min() > zw: seeds.append(i)
+        gear = set(seeds)
+        if seeds:   # + small loose pieces sticking out of the top of it (arrow fletchings), touching it
+            from scipy.spatial import cKDTree
+            zmid = P[np.isin(lab, seeds)][:, 2].mean()
+            for _ in range(2):
+                G = np.isin(lab, list(gear)); T = cKDTree(P[G])
+                for i, c in zip(ids, cnt):
+                    if i in gear or c > 0.03 * len(P): continue
+                    Q = P[lab == i]
+                    if Q[:, 2].mean() > zmid + 0.04 * H and Q[:, 1].max() > ys and T.query(Q, k=1)[0].min() < 0.02 * H: gear.add(i)
+        m = np.isin(lab, list(gear)); n = int(m.sum())
+        if n: W[m] = 0; W[m, ix['spine_03']] = 1
+        if n: log('back gear: %d vertices (quiver/pack behind the back) rigid on the chest' % n)
+        return W
+    skin(ob, arm, deform, H, args.weights, allow, lambda P, names, W: backgear(P, names, robe(P, names, W)))
     # swing the library's bind frames onto this mesh's limbs: then world rotations of the library clips carry over 1:1
     srcdir = {}; pos = dict(BP); pos['@up'] = BP['Head'] + Vector((0, 0, 0.1))
     frames = {'root': BF['root']}

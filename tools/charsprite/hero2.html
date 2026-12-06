@@ -121,7 +121,7 @@ function bowDraw(U, root, aim, u, S, key) {
   if (aim > 0) {
     for (const [n, a] of BD.twist) bdRot(B[n], BD.Q().setFromAxisAngle(Y, a * aim));
     const HP = BD.P(B.Head), A = HP.clone().addScaledVector(Y, 0.045 * hs).addScaledVector(F, 0.075 * hs).addScaledVector(R, 0.075 * hs);   // anchor: the jaw / corner of the mouth, right side
-    const SL = BD.P(B.upperarm_l), pl = BD.palm(B, 'l'), La = BD.P(B.lowerarm_l).distanceTo(SL) + BD.P(B.hand_l).distanceTo(BD.P(B.lowerarm_l)), gw = pl.L * 0.55;
+    const SL = BD.P(B.upperarm_l), pl = BD.palm(B, 'l'), La = BD.P(B.lowerarm_l).distanceTo(SL) + BD.P(B.hand_l).distanceTo(BD.P(B.lowerarm_l)), gw = pl.L * 0.92;
     // bow fist on the arrow line (through the anchor, along F) at a nearly straight arm's reach from the left shoulder
     const rr = (La + gw) * 0.97, a0 = A.clone().addScaledVector(Yc, -BD.rest * hs).sub(SL), bb = a0.dot(F), cc = a0.lengthSq() - rr * rr, t = -bb + Math.sqrt(Math.max(0, bb * bb - cc));
     G = SL.clone().add(a0).addScaledVector(F, t);
@@ -141,7 +141,7 @@ function bowDraw(U, root, aim, u, S, key) {
   const pl0 = BD.palm(B, 'l'), fa = pl0.h.clone().sub(BD.P(B.lowerarm_l)).normalize(), dC = fa.clone().addScaledVector(Yd, -fa.dot(Yd)).normalize();
   const dT = dC.clone().lerp(F, aim).normalize(), aT = Yd.clone().lerp(Yc, aim).normalize(); BD.orient(B, 'l', dT, aT, 1);
   if (fing) BD.curl(B, 'l', [0.95, 1.15, 0.8], [0.25, 0.5, 0.35], 1);
-  const pl = BD.palm(B, 'l'), fist = pl.h.clone().addScaledVector(pl.d, pl.L * 0.55).addScaledVector(pl.p, 0.022 * hs);   // the grip runs through here
+  const pl = BD.palm(B, 'l'), fist = pl.h.clone().addScaledVector(pl.d, pl.L * 0.92).addScaledVector(pl.p, 0.012 * hs);   // the grip runs through the middle of the hand (the hand mesh's centre is 0.9-0.96 x the wrist->knuckle bone length out)
   const bd = w.userData.bd, Gp = bd ? fist.lerp(bd.G, aim) : fist, sc = w.getWorldScale(V()); let q = BD.Q().setFromAxisAngle(F, 0.35 * Math.sin(Math.PI * aim)).multiply(qC.clone().slerp(qA, aim));   // raising/lowering: the bow swings out to the left so the lower limb clears the legs
   if (key === 'death') { const hq = B.hand_l.getWorldQuaternion(BD.Q()); if (u === 0 || !w.userData.dRel) w.userData.dRel = hq.clone().invert().multiply(q); q = hq.multiply(w.userData.dRel);   // falling: the bow goes down with the hand ...
     const yl = V(0, 1, 0).applyQuaternion(q).setY(0); if (yl.lengthSq() < 1e-4) yl.copy(F); yl.normalize(); const qF = BD.Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(yl.clone().cross(Y), yl, Y)); q.slerp(qF, BD.sm(0.25, 0.65, u)); }   // ... and ends lying flat on the ground beside it

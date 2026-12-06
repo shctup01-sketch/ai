@@ -40,7 +40,7 @@
       mp: { base: 230, perLv: 2 },
       eq: { wpn: { name: '한손검', small: [1, 12, 0], large: [1, 12, 3], hit: 2 }, helm: { name: '강철 투구', ac: 2 }, armor: { name: '기사의 판금 갑옷', ac: 7, dr: 2 }, shield: { name: '나무 원형 방패', ac: 2 }, cloak: { name: '여행자의 망토', ac: 1 }, gloves: { name: '강철 건틀릿', ac: 1 }, boots: { name: '강철 장화', ac: 2 } },
       sk: { s1: { name: '강타', mp: 30, cd: 5 }, s2: { name: '회전 베기', mp: 60, cd: 9 }, s3: { name: '전투의 함성', mp: 40, cd: 20 } } },
-    archer: { name: '궁수', main: 'dex', range: 8, shot: 'arrow',
+    archer: { name: '궁수', main: 'dex', range: 12, shot: 'arrow',
       st: { str: 11, dex: 18, con: 14, int: 10, wis: 11, cha: 10 },
       hp: { base: 150, perLv: [[0, 10]] },
       mp: { base: 200, perLv: 3 },

@@ -267,7 +267,7 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 55;
+const CELL = 80, AX = 40, AY = 60, V = 56;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -302,7 +302,7 @@ const P = { x: -1, z: -0.5, r: 0.3, dir: 0, anim: 'idle', t: 0, f: 0, hp: 0, mp:
 const CLS = {
   knight: { name: '기사', main: 'str', range: 0, st: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, hp: (lv, st) => 150 + lv * (st.con >= 18 ? 15 : st.con >= 15 ? 13 : 11), mp: lv => 230 + lv * 2,
     sk: { s1: { name: '강타', mp: 30, cd: 5 }, s2: { name: '회전 베기', mp: 60, cd: 9 }, s3: { name: '전투의 함성', mp: 40, cd: 20, msg: '전투의 함성! 10초간 명중 +5, 추가 대미지 +5.' } } },
-  archer: { name: '궁수', main: 'dex', range: 8, shot: 'arrow', st: { str: 11, dex: 18, con: 14, int: 10, wis: 11, cha: 10 }, hp: lv => 150 + lv * 10, mp: lv => 200 + lv * 3,
+  archer: { name: '궁수', main: 'dex', range: 12, shot: 'arrow', st: { str: 11, dex: 18, con: 14, int: 10, wis: 11, cha: 10 }, hp: lv => 150 + lv * 10, mp: lv => 200 + lv * 3,
     eq: { wpn: { name: '사냥꾼의 장궁', small: [1, 10, 1], large: [1, 10, 1], hit: 5, safe: 6 }, helm: { name: '가죽 두건', ac: 1, safe: 4 }, armor: { name: '레인저 가죽 갑옷', ac: 5, dr: 1, safe: 4 }, cloak: { name: '숲의 망토', ac: 1, safe: 4 }, gloves: { name: '궁수 장갑', ac: 1, safe: 4 }, boots: { name: '가죽 장화', ac: 1, safe: 4 } },
     sk: { s1: { name: '조준 사격', mp: 20, cd: 4 }, s2: { name: '연사', mp: 40, cd: 8 }, s3: { name: '매의 눈', mp: 30, cd: 20, msg: '매의 눈! 10초간 명중 +5, 추가 대미지 +5.' } } },
   mage: { name: '마법사', main: 'int', range: 7, shot: 'fire', st: { str: 8, dex: 10, con: 12, int: 18, wis: 16, cha: 10 }, hp: lv => 120 + lv * 7, mp: lv => 250 + lv * 8,
@@ -471,13 +471,13 @@ function hurtPlayer(v, from) {
 
 // ================= player actions =================
 function nearestMob(maxD, wolvesOnly, pref) { let best = null, bd = maxD; for (const m of mobs) { if (m.dead || (wolvesOnly && m.kind !== 'wolf')) continue; const d = Math.hypot(m.x - P.x, m.z - P.z) * (pref && m.type !== pref ? 3 : 1); if (d < bd) { bd = d; best = m; } } return best; }
-function attackBtn() { if (P.dead) return; if (!P.target || P.target.dead) P.target = nearestMob(9); if (P.target) { P.goal = null; P.engage = true; } else log('주변에 공격할 대상이 없습니다.'); }
+function attackBtn() { if (P.dead) return; if (!P.target || P.target.dead) P.target = nearestMob(Math.max(9, (CC.range || 0) + 1)); if (P.target) { P.goal = null; P.engage = true; } else log('주변에 공격할 대상이 없습니다.'); }
 function useSkill(id) {
   if (P.dead) return; const s = SK[id]; if (s.t > 0) return;
   if (id === 'pot') { if (S.pot <= 0) { log('체력 물약이 없습니다.'); return; } if (P.hp >= ST.maxHp) return; if (NET) { if (netUse('pot')) s.t = s.cd; return; } S.pot--; s.t = s.cd; const h = 45 + Math.floor(Math.random() * 16); P.hp = Math.min(ST.maxHp, P.hp + h); addNum(P, h, 'heal'); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7 }); save(); return; }
   if (P.mp < s.mp) { log('MP가 부족합니다.'); return; }
   if (id === 's3') { P.mp -= s.mp; s.t = s.cd; P.buff = 10; addFx({ t: 'cry', x: P.x, z: P.z, life: 0.9 }); log(s.msg); if (NET) netSwing('s3', null); return; }
-  if (!P.target || P.target.dead) P.target = nearestMob(9);
+  if (!P.target || P.target.dead) P.target = nearestMob(Math.max(9, (CC.range || 0) + 1));
   if (!P.target) { if (id === 's1' || CC.range) { log('대상이 없습니다.'); return; } }
   P.wantSkill = id; P.engage = true; P.goal = null;
 }

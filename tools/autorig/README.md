@@ -30,7 +30,7 @@ The current player characters (Meshy uploads, Dec 2026; knight_m = rpg/kn is the
 ```
 python3 tools/autorig/autorig.py <knight_f.fbx> tools/autorig/models/knight_f.glb --name knight_f --height 1.7  --props sword,shield --sway skirt,hair
 python3 tools/autorig/autorig.py <archer_m.fbx> tools/autorig/models/archer_m.glb --name archer_m --height 1.72 --style bow   --sway none
-python3 tools/autorig/autorig.py <archer_f.fbx> tools/autorig/models/archer_f.glb --name archer_f --height 1.68 --style bow   --sway skirt,hair
+python3 tools/autorig/autorig.py <archer_f.fbx> tools/autorig/models/archer_f.glb --name archer_f --height 1.68 --style bow   --sway skirt   # (no hair under the hood: "hair" would grab the quiver)
 python3 tools/autorig/autorig.py <mage_m.fbx>   tools/autorig/models/mage_m.glb   --name mage_m   --height 1.72 --style staff --sway skirt,sleeve
 python3 tools/autorig/autorig.py <mage_f.fbx>   tools/autorig/models/mage_f.glb   --name mage_f   --height 1.68 --style staff          # sway auto: robe, braid, sleeves
 python3 tools/autorig/wsheets.py knight_f archer_m archer_f mage_m mage_f
