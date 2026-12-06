@@ -3,6 +3,7 @@
 import sys,json,os,re
 from PIL import Image,ImageFilter
 import numpy as np
+from pixel import pixelize
 src,dst=sys.argv[1:3]; os.makedirs(dst,exist_ok=True)
 M=json.load(open(src+'/meta.json'))
 GROUPS=[('dungeon',r'^(wall_(crypt|dungeon|tower|icew|sandw)|bars_|stairs_|pillar|chest|treasure|stalagmite|sarcoph|.*_cave_)'),
@@ -30,6 +31,7 @@ for n,m in sorted(M.items()):
     if len(xs)==0: continue
     x0,x1,y0,y1=int(xs.min()),int(xs.max())+1,int(ys.min()),int(ys.max())+1; im=im.crop((x0,y0,x1,y1))
     im=grade(n,im)
+    im=pixelize(im,soft=bool(m.get('flat')))
     it=dict(n=n,g=group(n),im=im,ox=m['x0']+x0,oy=m['y0']+y0,m=m)
     sp=f'{src}/{n}_s.png'
     if 's' in m and os.path.exists(sp):

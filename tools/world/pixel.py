@@ -1,0 +1,21 @@
+# Pixel treatment for the baked props: the smooth 3D shading is redrawn as 2D pixel art — a small palette per sprite,
+# ordered-dither bands instead of gradients, a hard silhouette with a darker rim, on a grid of 2x2 atlas pixels.
+import numpy as np
+from PIL import Image
+BAY = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], np.float32) / 16 - 0.47
+def pixelize(im, cell=2, colours=18, dither=13.0, rim=0.62, soft=False):
+    w, h = im.size; W, H = -(-w // cell), -(-h // cell); big = Image.new('RGBA', (W * cell, H * cell), (0, 0, 0, 0)); big.paste(im, (0, 0))
+    a = np.asarray(big, np.float32).reshape(H, cell, W, cell, 4); al = a[..., 3:4]; wsum = al.sum((1, 3)); rgb = (a[..., :3] * al).sum((1, 3)) / np.maximum(wsum, 1); alpha = wsum[..., 0] / (cell * cell)
+    solid = alpha >= 110
+    if solid.sum() < 4: return im
+    # a touch more local contrast before the bands, so flat renders get readable planes
+    lum = rgb @ np.array([0.3, 0.59, 0.11], np.float32); m = lum[solid].mean(); rgb = np.clip(rgb + ((lum - m) * 0.14)[..., None], 0, 255)
+    yy, xx = np.mgrid[0:H, 0:W]; d = BAY[yy % 4, xx % 4][..., None] * dither; src = np.clip(rgb + d, 0, 255).astype(np.uint8)
+    # palette from the sprite's own solid pixels, then every pixel snaps to it
+    px = src[solid]; pal = Image.fromarray(px.reshape(1, -1, 3), 'RGB').quantize(colours, method=Image.MEDIANCUT, dither=Image.NONE)
+    q = Image.fromarray(src, 'RGB').quantize(palette=pal, dither=Image.NONE).convert('RGB'); out = np.asarray(q, np.float32)
+    # rim: silhouette pixels one step darker (not along the bottom, where the prop meets the ground)
+    s = np.pad(solid, 1); edge = solid & ~(s[:-2, 1:-1] & s[1:-1, :-2] & s[1:-1, 2:]); out[edge] *= rim
+    A = np.where(solid, 255, 0).astype(np.float32) if not soft else np.clip(alpha, 0, 255)
+    res = np.dstack([out, A]).astype(np.uint8); res = np.repeat(np.repeat(res, cell, 0), cell, 1)[:h, :w]
+    return Image.fromarray(res, 'RGBA')
