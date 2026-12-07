@@ -153,9 +153,27 @@ class Reg:
         st = free & ~m & ~pool & (u > 1 - par('stump')[th] * G * 0.5); emit(X, Z, st & (v < 0.6), th, lambda T: [('stump_burnt' if T['rk'] in ('volc', 'lava') else 'stump', 1)], u, (v * 31) % 1); emit(X, Z, st & (v >= 0.6), th, lambda T: [(T['logs'], 1)] if T.get('logs') else None, u, (v * 31) % 1)
         X, Z, u, v, i, j, th = base(3.0, 8); free = ~s.blk[j, i] & ~s.occ[j, i] & (s.road_d[j, i] > 4) & (s.pave[j, i] == 0) & (s.pool[j, i] < 150); bsp = par('bsp', 24)[th]
         emit(X, Z, free & (u < (3.0 / bsp) ** 2 * dense), th, lambda T: T['bush'], (u * 613) % 1, v)
-        X, Z, u, v, i, j, th = base(4.0, 9); free = ~s.blk[j, i] & ~s.occ[j, i] & (s.pave[j, i] == 0) & (land_d[j, i] > 2.5); rsp = par('rsp', 38)[th]; m = free & (u < (4.0 / rsp) ** 2 * dense); w = (u * 733) % 1; rd = s.road_d[j, i]
-        emit(X, Z, m & (w < 0.5) & (rd > 3.5), th, rk('stone'), w * 2, v); emit(X, Z, m & (w >= 0.5) & (w < 0.8) & (rd > 6), th, rk('boulder'), (w - 0.5) / 0.3, v)
-        emit(X, Z, m & (w >= 0.8) & (w < 0.97) & (rd > 11) & (land_d[j, i] > 6), th, rk('outcrop'), (w - 0.8) / 0.17, v); emit(X, Z, m & (w >= 0.97) & (rd > 26) & (land_d[j, i] > 12), th, rk('crag', 'crag'), (w - 0.97) / 0.03, v)
+        # rock in the fields does not lie about singly: it breaks the surface in stony patches, the big ones shedding smaller ones and gravel around them, with grass grown up against their feet
+        X, Z, u, v, i, j, th = base(4.0, 9); gx, gz = fx(X, Z); rn = fbm(gx / 38, gz / 38, 3, 207); free = ~s.blk[j, i] & ~s.occ[j, i] & (s.pave[j, i] == 0) & (land_d[j, i] > 2.5); rsp = par('rsp', 38)[th]
+        m = free & (u < (4.0 / rsp) ** 2 * dense * (0.22 + 3.0 * sstep(0.5, 0.68, rn))); w = (u * 733) % 1; rd = s.road_d[j, i]
+        ms = m & (w < 0.5) & (rd > 3.5); mb = m & (w >= 0.5) & (w < 0.8) & (rd > 6); mo = m & (w >= 0.8) & (w < 0.97) & (rd > 11) & (land_d[j, i] > 6); mc = m & (w >= 0.97) & (rd > 26) & (land_d[j, i] > 12)
+        emit(X, Z, ms, th, rk('stone'), w * 2, v); emit(X, Z, mb, th, rk('boulder'), (w - 0.5) / 0.3, v); emit(X, Z, mo, th, rk('outcrop'), (w - 0.8) / 0.17, v); emit(X, Z, mc, th, rk('crag', 'crag'), (w - 0.97) / 0.03, v)
+        sr = np.random.default_rng(abs(int(s.ox * 3 + s.oz * 5 + 77))); stamp = [np.zeros((s.H, s.W), bool) for q in range(3)]
+        def sat(mm, n, p, d0, d1, kind, mark=None, road=2.6):
+            X0, Z0 = X[mm], Z[mm]
+            for q in range(n):
+                k = len(X0); a = sr.random(k) * 6.283; d = d0 + (d1 - d0) * sr.random(k) ** 1.6; x2 = X0 + np.cos(a) * d; z2 = Z0 + np.sin(a) * d; i2 = x2.astype(np.int32); j2 = z2.astype(np.int32)
+                ok = (sr.random(k) < p) & (i2 >= 1) & (j2 >= 1) & (i2 < s.W - 1) & (j2 < s.H - 1); i2 = i2.clip(0, s.W - 1); j2 = j2.clip(0, s.H - 1); ok &= ~s.blk[j2, i2] & ~s.occ[j2, i2] & (s.pave[j2, i2] == 0) & (s.road_d[j2, i2] > road)
+                emit(x2, z2, ok, tix[s.sid[j2, i2]], kind, sr.random(k), sr.random(k))
+                if mark is not None: stamp[mark][j2[ok], i2[ok]] = True
+        peb = rk('pebbles'); grass = lambda T: [d_ for d_ in T['deco'] if d_[0].startswith(('tuft', 'tall', 'fern'))] or None
+        for mm, q in ((ms, 0), (mb, 1), (mo, 2), (mc, 2)): stamp[q][j[mm], i[mm]] = True
+        sat(ms, 3, 0.75, 0.5, 2.0, peb); sat(ms, 2, 0.7, 0.4, 1.1, grass)
+        sat(mb, 2, 0.6, 1.6, 3.6, rk('stone'), 0, 3.5); sat(mb, 5, 0.8, 1.2, 4.5, peb); sat(mb, 4, 0.75, 1.2, 2.2, grass)
+        sat(mo | mc, 1, 0.6, 3.2, 5.5, rk('boulder'), 1, 6); sat(mo | mc, 3, 0.7, 2.8, 6.5, rk('stone'), 0, 3.5); sat(mo | mc, 8, 0.8, 2.4, 8.0, peb); sat(mo | mc, 7, 0.75, 2.4, 4.2, grass)
+        s.scree = np.maximum.reduce([np.clip(1 - ndi.distance_transform_edt(~stamp[q]) / R_, 0, 1) if stamp[q].any() else np.zeros((s.H, s.W)) for q, R_ in ((0, 3.4), (1, 5.6), (2, 9.5))]).astype(np.float32)
+        # gravel fallen from the ridges onto the open ground at their foot
+        X, Z, u, v, i, j, th = base(1.7, 11); m = ~s.blk[j, i] & ~s.occ[j, i] & (s.pave[j, i] == 0) & (s.road_d[j, i] > 2.4) & ndi.binary_dilation(s.ridge, iterations=3)[j, i] & (u < 0.3) & rocks; emit(X, Z, m, th, peb, u / 0.3, v)
         # small things on the ground
         X, Z, u, v, i, j, th = base(1.5, 10); gx, gz = fx(X, Z); pn = fbm(gx / 17, gz / 17, 2, 203); free = ~s.blk[j, i] & ~s.occ[j, i] & (s.pave[j, i] == 0); dp = par('dp', 0.5)[th] * (1.5 / par('dsp', 2.8)[th]) ** 2 * (0.35 + 1.3 * pn) * dense
         pool = s.pool[j, i] > 150; m = free & ~pool & (s.road_d[j, i] > 2.4) & (u < dp); emit(X, Z, m, th, lambda T: T['deco'], (u * 419) % 1, v)

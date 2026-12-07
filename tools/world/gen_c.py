@@ -25,7 +25,7 @@ class Exp:
         for k, f in dict(g0=lambda T: T['g'][0], g1=lambda T: T['g'][1], g2=lambda T: T['g'][2], dirt=lambda T: T['dirt'], rock=lambda T: T['rockc'], shore=lambda T: T['shore'], floor=lambda T: T['floor'],
                          wg=lambda T: [T['wg'], T['wsand'], T.get('beach', 5)], misc=lambda T: [1.0 if T['rk'] in ('snow', 'ice') and T['wsand'] > 0.5 else 0.0, T.get('wtype', 2), 1.0 if T.get('dune') else 0.0]).items():
             a = tab(f)[sid4]; s.P[k] = np.stack([ndi.gaussian_filter(a[..., c], 3.2, mode='nearest') for c in range(3)], -1) if k != 'misc' else a
-        s.F = dict(wsd=R.wsd, road=R.road_d, shade=R.shade, ridge=ndi.gaussian_filter(R.ridge.astype(np.float32), 0.8), wood=ndi.gaussian_filter(R.wood.astype(np.float32), 1.6), pool=R.pool.astype(np.float32) / 255, rd=R.rd)
+        s.F = dict(scree=getattr(R, 'scree', np.zeros(R.sid.shape, np.float32)), wsd=R.wsd, road=R.road_d, shade=R.shade, ridge=ndi.gaussian_filter(R.ridge.astype(np.float32), 0.8), wood=ndi.gaussian_filter(R.wood.astype(np.float32), 1.6), pool=R.pool.astype(np.float32) / 255, rd=R.rd)
         s.blk = R.ridge | R.wood | (R.wat > 0)
         s.watd = np.where(R.wat > 0, R.wat, ndi.maximum_filter(R.wat, 5))
         s.pvf = ndi.gaussian_filter((R.pave > 0).astype(np.float32), 0.7); s.pvc = ndi.grey_dilation(R.pave, size=5)
@@ -84,6 +84,9 @@ class Exp:
         if s.void: mat[:] = MAT['cave']
         # leaf litter under the forest belts
         fl = sstep(0.25, 0.7, wood + (n4 - 0.5) * 0.4) * 0.8; col = col + (P('floor') - col) * (rough(fl / 0.8, 0.9) * 0.8)[..., None]; mat[(fl > 0.45) & ~snow] = MAT['litter']
+        # where rock breaks the surface the turf is worn through: bare stony earth around the stones, darkest right at their feet
+        sc = s.smp(F['scree'], X, Z); sa = rough(sc * 1.3, 0.9) * np.where(snow, 0.3, 0.85); bare = (P('dirt') * 0.62 + P('rock') * 0.38) * (0.86 + 0.2 * n3 - 0.16 * sstep(0.6, 1.0, sc))[..., None]
+        col = col + (bare - col) * sa[..., None]; mat[(sa > 0.42) & ~snow & (mat != MAT['cave'])] = MAT['soil']; mat[(rough(sc * 1.0, 1.0) > 0.62) & ~snow & (mat != MAT['cave'])] = MAT['rock']
         # paving, yards, fields (their edges are frayed by noise)
         ex = (n3 - 0.5) * 1.6; ez = (n4 - 0.5) * 1.6; pv, _ = s.near(s.pvc, X, Z, 0); pa = sstep(0.43, 0.57, s.smp(s.pvf, X, Z) + (n3 - 0.5) * 0.22) * np.where(pv >= 16, sstep(0.69, 0.75, n4 + n2 * 0.5), 1); pv = np.where(pa > 0.02, pv & 15, 0); dirt = P('dirt'); col0 = col.copy(); mat0 = mat.copy()
         stone = {1: ((124, 116, 102), 'cobble'), 2: ((178, 152, 114), 'flag'), 3: ((78, 76, 84), 'dark'), 5: ((96, 92, 88), 'flag'), 7: ((132, 142, 158), 'flag')}
