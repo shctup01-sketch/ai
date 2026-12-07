@@ -271,7 +271,7 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 74;
+const CELL = 80, AX = 40, AY = 60, V = 75;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -669,7 +669,7 @@ function wGround(x, ci, cj, wx0, wy0, wx1, wy1) { let ok = true; const gx0 = wx0
   for (let bj = Math.floor(gz0 / WB); bj <= Math.floor(gz1 / WB); bj++) for (let bi = Math.floor(gx0 / WB); bi <= Math.floor(gx1 / WB); bi++) { const b = wGet(bi, bj); if (b.st === 0) { ok = false; continue; } if (b.st !== 1) continue;
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(b.g, b.x0 - e, b.y0 - e, b.x1 - b.x0 + 2 * e, b.y1 - b.y0 + 2 * e);
     const rx0 = Math.max(wx0, b.x0), ry0 = Math.max(wy0, b.y0), rx1 = Math.min(wx1, b.x1), ry1 = Math.min(wy1, b.y1); if (rx1 <= rx0 || ry1 <= ry0) continue;
-    for (const m of b.mats) { const n = MATN[m], im = PAT[n]; if (!im || m === 7 || m === 8) continue;   // water and lava move: drawFluid
+    for (const m of b.mats) { const n = MATN[m], im = PAT[n]; if (!im || m === 7 || m === 8 || !wHasMat(b, m, gx0, gx1, gz0, gz1)) continue;   // water and lava move: drawFluid; a material that does not reach this chunk costs nothing
       if (!im.complete || !im.naturalWidth) { ok = false; continue; } const t = wTmp(); t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, S2, S2); t.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS);
       t.fillStyle = PATP[n] || (PATP[n] = t.createPattern(im, 'repeat')); t.fillRect(rx0 - e, ry0 - e, rx1 - rx0 + 2 * e, ry1 - ry0 + 2 * e); t.globalCompositeOperation = 'destination-in'; t.imageSmoothingEnabled = true; t.drawImage(wMask(b, m), b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
       x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'overlay'; x.drawImage(WTMP, 0, 0); x.restore(); } }
@@ -761,9 +761,10 @@ function drawFluid(T0x, T0y) { if (!WORLD) return; const i0 = Math.floor(cam.x *
     g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'overlay'; g.drawImage(FLT, 0, 0, bw, bh, x0, y0, bw * 2, bh * 2);
     if (m === 8) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.05 + 0.04 * Math.sin(t * 1.3); g.drawImage(FLT, 0, 0, bw, bh, x0, y0, bw * 2, bh * 2); }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } }
+let chunkF = 0;
 function drawChunks(T0x, T0y) { if (chunkK !== K) { CHUNKS.clear(); chunkK = K; }
   if (chunkIn !== INSIDE) { for (const bi of [chunkIn, INSIDE]) { const b = MAP.blds[bi]; if (!b || !b.box) continue; for (const [k, c] of CHUNKS) if (c.x1 > b.box[0] && c.x0 < b.box[1] && c.y1 > b.box[2] && c.y0 < b.box[3]) CHUNKS.delete(k); } chunkIn = INSIDE; }
-  const i0 = Math.floor(cam.x * K / CS), i1 = Math.floor((cam.x + VW) * K / CS), j0 = Math.floor(cam.y * K / CS), j1 = Math.floor((cam.y + VH) * K / CS); let budget = 1, vb = 3, rb = 1;
+  const i0 = Math.floor(cam.x * K / CS), i1 = Math.floor((cam.x + VW) * K / CS), j0 = Math.floor(cam.y * K / CS), j1 = Math.floor((cam.y + VH) * K / CS); let budget = (++chunkF % 3 === 0) ? 1 : 0, vb = 2, rb = budget;   // look-ahead chunks and repaints: one every third frame, so walking never paints on consecutive frames
   g.setTransform(1, 0, 0, 1, 0, 0);
   for (let j = j0 - 1; j <= j1 + 1; j++) for (let i = i0 - 1; i <= i1 + 1; i++) { const k = i + ',' + j, view = i >= i0 && i <= i1 && j >= j0 && j <= j1; let c = CHUNKS.get(k);
     // chunks on screen are built at once; the ring around the view is built ahead, two per frame; unfinished ones (art still loading) are retried
