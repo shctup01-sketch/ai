@@ -18,7 +18,21 @@ def monsters():
         e = dict(name=name, mv=[2.6 + (0.5 if typ == '유리' else 0) - (0.4 if typ == '탱커' else 0), 0.8], lv=lv, hp=hp, ac=ac, hitB=hit, dmg=dmg, sc=1.3 if big else 0.9, aggro=3.2 if agg else 0, exp=exp, gold=gold, pot=round(0.05 + lv * 0.004, 3), re=8 + lv // 10, spr=spr, dsc=(1.35 if big else 1.0) * (1.15 if el else 1))
         if el: e['elite'] = 1
         if TINT[band] and band > 5: e['tint'] = [['multiply', TINT[band], 0.5]]
+        md = mondata.MODEL.get(name)
+        if md:
+            e['spr'] = md.split('+')[0]
+            if not md.endswith('+tint'): e.pop('tint', None)
         mt[key] = e; byname[name] = key
+    # the uploaded models that are no design monster: further kinds of their fields, under their own names
+    row = {m[0]: m for m in mondata.MON}; extra = {}
+    for lv, name, size, el, agg, spr, fields in mondata.EXTRA:
+        b = row[lv] if row[lv][3] != '정예' else row[lv - 1]; big = size == '대형'; key = 'x_' + spr
+        e = dict(name=name, mv=[2.6 - (0.4 if big else 0), 0.8], lv=lv, hp=round(b[5] * (1.5 if el else 1) * (1.2 if big else 1)), ac=b[6], hitB=b[7], dmg=[b[8][0], b[8][1], b[8][2] + (2 if el else 0)], sc=1.3 if big else 0.9, aggro=3.2 if agg else 0,
+                 exp=round(b[9] * (1.7 if el else 1) * (1.1 if big else 1)), gold=round(b[10] * (1.6 if el else 1)), pot=round(0.05 + lv * 0.004, 3), re=8 + lv // 10 + (2 if el else 0), spr=spr, dsc=(1.35 if big else 1.0) * (1.15 if el else 1))
+        if el: e['elite'] = 1
+        mt[key] = e
+        for f in fields: extra.setdefault(f, []).append(key)
+    monsters.extra = extra
     return mt, byname
 
 if __name__ == '__main__':
@@ -40,7 +54,7 @@ if __name__ == '__main__':
     mt, byname = monsters(); Z = []
     for i, z in enumerate(zones):
         k = dict(field=0, town=1, castle=2, mount=3, dungeon=4)[z['kind']]; e = dict(n=z['name'], k=k, lv=z['lv'], t=z.get('terr', 0))
-        if k == 0: e['m'] = [byname[n] for n in mondata.FIELD[z['name']]]
+        if k == 0: e['m'] = [byname[n] for n in mondata.FIELD[z['name']]] + monsters.extra.get(z['name'], [])
         if k == 4:
             band = [byname[m[1]] for m in mondata.MON if (m[0] - 1) // 5 * 5 + 1 == z['lv']]; pick = sorted(band[:4], key=lambda q: hsh(i, int(q[1:])))[:3]; e['m'] = pick + ([band[4]] * 1 if z['floor'] == len([q for q in L.DUNGEONS if q[0] == z['dkey']][0][3]) - 1 else [])
         e['th'] = z['theme']; Z.append(e)
