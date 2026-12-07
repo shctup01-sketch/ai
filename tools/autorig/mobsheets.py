@@ -20,11 +20,11 @@ import argparse, json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import npcsheets as N   # same render/pack helpers (render.js, pix2, stylematch)
 REPO = N.REPO; MOBS = os.path.join(REPO, 'rpg/mobs'); MJ = os.path.join(MOBS, 'mobs.json'); RAW = N.RAW
-SHEETS = [('idle', 12, 'loop'), ('walk', 16, 'loop'), ('atk', 12, 'hit'), ('hit', 8, None), ('death', 12, 'hold')]
+SHEETS = [('idle', 12, 'loop'), ('walk', 16, 'loop'), ('atk', 16, 'hit'), ('hit', 8, None), ('death', 12, 'hold')]
 MAXS = 1.2   # large monsters (--rk above this): packed into cells of 192 x rk / MAXS px and drawn scaled up by MAXS (quality: no blocky upscale)
 CS = lambda cell: round(cell * 256 / 192)   # raw render cell for a packed cell: the same 4:3 supersampling as the 192 px sheets
 RUN = ('run', 12, 'loop')   # sheet 5 (quad gallop, autorig.rig_quad 'run'): played when the monster moves faster than a walk
-HIT = {'atk': 5}
+HIT = {'atk': 7}
 
 
 def sheets_of(cid):
