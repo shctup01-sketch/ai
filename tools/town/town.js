@@ -98,7 +98,9 @@
         const geo = new THREE.CylinderGeometry(r * 0.95, r, h, 7); mUV(geo); const m = new THREE.Mesh(geo, LOGM); m.position.set(x, h / 2, z); m.rotation.set(rr(-0.03, 0.03), rnd() * 6, rr(-0.03, 0.03)); m.castShadow = m.receiveShadow = true; G.add(m);
         const tip = new THREE.ConeGeometry(r * 0.95, 0.45, 7); mUV(tip); const q = new THREE.Mesh(tip, T.beamLt); q.position.set(x, h + 0.22, z); q.castShadow = true; G.add(q); }
       // inner walkway rail
-      const ry = -Math.atan2(z1 - z0, x1 - x0); box(G, T.beamLt, L, 0.14, 0.12, (x0 + x1) / 2, 1.9, (z0 + z1) / 2, { ry }); } }
+      // (broken at the gates: a rail across a gateway reads as a bar across the road)
+      const ry = -Math.atan2(z1 - z0, x1 - x0), cut = [0, 1]; for (const [gx, gz, hw] of gates) { const t = ((gx - x0) * (x1 - x0) + (gz - z0) * (z1 - z0)) / (L * L); if (t > 0 && t < 1 && Math.hypot(x0 + (x1 - x0) * t - gx, z0 + (z1 - z0) * t - gz) < 0.5) cut.push(t - hw / L, t + hw / L); }
+      cut.sort((a, b) => a - b); for (let q = 0; q + 1 < cut.length; q += 2) { const a = Math.max(0, cut[q]), b = Math.min(1, cut[q + 1]); if (b - a > 0.01) box(G, T.beamLt, L * (b - a), 0.14, 0.12, x0 + (x1 - x0) * (a + b) / 2, 1.9, z0 + (z1 - z0) * (a + b) / 2, { ry }); } } }
   function watchTower(x, z, s, h) { const g = new THREE.Group(); g.position.set(x, 0, z); G.add(g); for (const a of [-1, 1]) for (const b of [-1, 1]) { box(g, T.beam, 0.3, h + 1.2, 0.3, a * s / 2, (h + 1.2) / 2, b * s / 2); box(g, T.beam, 0.12, h * 0.9, 0.12, a * s / 2 * 0.5, h * 0.45, b * s / 2, { rz: a * 0.5 }); }
     box(g, T.plankB, s + 0.6, 0.15, s + 0.6, 0, h, 0); for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) box(g, T.plankV, a ? 0.08 : s + 0.6, 1.0, b ? 0.08 : s + 0.6, a * (s / 2 + 0.3), h + 0.55, b * (s / 2 + 0.3)); pyramid(g, T.roofA, s * 0.95, 1.6, 0, h + 1.2, 0);
     addFP(x, z, s + 0.3, s + 0.3); AO.push([x, z, s * 0.8, s * 0.8, 0.45]); }
