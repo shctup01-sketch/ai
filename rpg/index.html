@@ -298,7 +298,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 82;
+const CELL = 80, AX = 40, AY = 60, V = 83;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -988,7 +988,8 @@ function updateMobs(dt) {
     if (m.spawnT) m.spawnT = Math.max(0, m.spawnT - dt);
     m.cool = Math.max(0, m.cool - dt); const dP = Math.hypot(P.x - m.x, P.z - m.z), busy = m.anim === 'atk' || m.anim === 'hit';
     const T = MT[m.type]; if (m.state !== 'chase' && m.state !== 'home' && dP < T.aggro && !P.dead && !ZN.safe) m.state = 'chase';
-    if (m.state === 'chase' && (P.dead || ZN.safe || Math.hypot(m.x - m.home[0], m.z - m.home[1]) > (T.boss ? 16 : 13))) { m.state = 'home'; m.hp = m.max; }
+    // no leash: a monster follows as far as it must. It turns back only when the hero dies or reaches a safe area (walks home, healed), and when the hero gets 24 m away it gives up and stays where it is
+    if (m.state === 'chase' && (P.dead || ZN.safe)) { m.state = 'home'; m.hp = m.max; } else if (m.state === 'chase' && dP > 24) { m.state = 'idle'; m.home = [m.x, m.z]; m.wait = 1 + Math.random() * 2; }
     let mv = 0, vx = 0, vz = 0;
     if (!busy) {
       if (m.state === 'chase') { const dx = P.x - m.x, dz = P.z - m.z; if (dP > 0.9 + m.r + P.r) { vx = dx / dP; vz = dz / dP; mv = T.mv ? T.mv[0] : T.boss ? 3.3 : 3.0; } else { m.dir = dirOf(dx, dz); if (m.cool <= 0) { m.anim = 'atk'; m.t = 0; m.done = {}; m.cool = 1.7 + Math.random() * 0.5; } } }
