@@ -2,12 +2,11 @@
 """Battle sound samples for the game: python3 tools/fx/snd.py <dir with the unpacked packs> -> rpg/snd/<name>.mp3
 Sources (both CC0, opengameart.org): "80 CC0 RPG SFX" by rubberduck (dir a/), "RPG Sound Pack" by artisticdude (dir b/).
 Each sample is cut to its sound (leading/trailing silence off), brought to the same peak, mono 44.1 kHz mp3 (every browser decodes it).
-The game plays them through audio.js (SMP): k* blade hits, a* arrow thunks, m* spell bursts, y* struck creatures, d* dying, s* swings."""
+The game plays them through audio.js (SMP): k* blade hits, a* arrow thunks, m* spell bursts, s* swings."""
 import sys, os, subprocess, numpy as np
 SRC = sys.argv[1]; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../rpg/snd'); os.makedirs(OUT, exist_ok=True); SR = 44100
 PICK = {'k1': 'a/blade_01.ogg', 'k2': 'a/blade_02.ogg', 'k3': 'a/blade_03.ogg', 'a1': 'a/wood_01.ogg', 'a2': 'a/wood_02.ogg', 'a3': 'a/wood_03.ogg',
-        'm1': 'a/spell_02.ogg', 'm2': 'a/spell_01.ogg', 'm3': 'a/spell_fire_06.ogg', 'y0': 'a/creature_misc_01.ogg', 'y1': 'a/creature_hurt_01.ogg', 'y2': 'a/creature_hurt_02.ogg',
-        'y3': 'a/creature_misc_05.ogg', 'd1': 'a/creature_die_01.ogg', 'd2': 'a/creature_roar_01.ogg',
+        'm1': 'a/spell_02.ogg', 'm2': 'a/spell_01.ogg', 'm3': 'a/spell_fire_06.ogg',
         's1': 'b/RPG Sound Pack/battle/swing.wav', 's2': 'b/RPG Sound Pack/battle/swing2.wav', 's3': 'b/RPG Sound Pack/battle/swing3.wav'}
 tot = 0
 for name, f in PICK.items():
