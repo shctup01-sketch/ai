@@ -278,7 +278,7 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 77;
+const CELL = 80, AX = 40, AY = 60, V = 78;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -631,6 +631,8 @@ function idesc(it, b) { if (it.st) return (it.bp ? BP[it.bp].d + (S.bf[it.bp] > 
   if (b && b.un) L.push('미확인 — 확인 주문서를 쓰면 축복·저주와 강화 수치가 보여요'); return L.join('<br>'); }
 const MATF = { 강철: 'saturate(.5) brightness(1.15)', 은: 'saturate(.2) brightness(1.4)', 서리은: 'hue-rotate(165deg) saturate(1.1) brightness(1.25)', 흑요석: 'saturate(.6) brightness(.55) hue-rotate(230deg)', 뼈: 'sepia(.8) saturate(.5) brightness(1.3)', '오크 강철': 'hue-rotate(70deg) saturate(.8) brightness(.8)', 돌: 'grayscale(1) brightness(.85)', 비늘: 'hue-rotate(110deg) saturate(1.2)' };
 const icoF = (n, f) => `<img class="ico" src="icons/${n}.webp?v=${V}" alt="" draggable="false"${f ? ` style="filter:${f}"` : ''}>`;
+// 올려 주신 모델로 만든 고유 아이콘 (icons/w_<id>.webp). 착용 외형 레이어도 같은 id (chars/weapons.json)
+['sw_wind', 'sw_oath', 'sw_miner', 'gs_steel', 'sw_frost', 'gs_giant', 'sw_dk', 'sw_sand', 'sw_obsid', 'sw_witch', 'bw_app', 'bw_hunter', 'bw_orc', 'bw_harpy', 'bw_frost', 'bw_silver', 'bw_obsid', 'bw_siren', 'xb_forest', 'xb_keep', 'st_app', 'st_oak', 'st_crystal', 'st_silver', 'st_spirit', 'st_frost', 'st_flame', 'st_obsid', 'sd_big', 'sd_bone', 'sd_orc', 'sd_steel', 'sd_lizard', 'sd_fsilver', 'sd_garg'].forEach(k => { IT[k].ic = ['w_' + k]; });
 function iIcon(id) { const it = IT[id]; if (it.ic) return icoF(it.ic[0], it.ic[1]); if (it.k === 'mat') return `<svg viewBox="0 0 36 36"><g stroke="#1a120a" stroke-width="1.4" stroke-linejoin="round" fill="${it.c}">${MSH[it.sh]}</g></svg>`;
   let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 360; const soft = /천|가죽|나무/.test(it.mat);
   const n = it.k === 'wpn' ? (/bow/.test(it.wt) ? 'eq_longbow' : it.wt === 'staff' ? 'eq_crystal_staff' : 'eq_sword') : it.k === 'helm' ? (it.mat === '천' ? 'eq_mage_hood' : it.mat === '가죽' ? 'eq_leather_hood' : 'eq_steel_helm') : it.k === 'armor' ? (it.mat === '천' ? 'eq_mage_robe' : it.mat === '가죽' ? 'eq_ranger_armor' : 'eq_plate_armor')
@@ -1990,7 +1992,9 @@ function compSheets(id, items) { const c = CHL[id]; return Promise.all([0, 1, 2,
   // near-opaque patch that reads as part of the figure (it showed in the see-through outline behind trees/houses) -> one shadow again
   const D = x.getImageData(0, 0, cv.width, cv.height), d = D.data; for (let i = 3; i < d.length; i += 4) if (d[i] > 150 && d[i] < 250) d[i] = 150; x.putImageData(D, 0, 0); return cv; }))); }
 let compN = 0;
-function heroComp() { const n = ++compN; return compSheets(S.ch, wornItems(S.ch, ['wpn', 'shield'].filter(k => !eqOf(k)))).then(a => { if (n !== compN) return; a.forEach((im, r) => { const o = IMG['h_' + r]; IMG['h_' + r] = im; if (o && o.close) o.close(); }); const s = SHEETS[S.ch]; if (s && s.own) s.im = a.slice(); }); }
+// 착용 외형: 장착한 무기·방패의 아이템 id와 같은 이름의 레이어가 그 캐릭터에 있으면 그것을, 없으면 그 칸의 기본 레이어를 그린다
+function myLayers() { const w = WPN && WPN.chars && WPN.chars[S.ch]; if (!w) return []; const d = w.default || {}; return (WPN.order || ['off', 'main']).map(sl => { const e = eqOf(SLOT_EQ[sl]); return !e ? null : (w.items || []).indexOf(e.id) >= 0 ? e.id : d[sl]; }).filter(Boolean); }
+function heroComp() { const n = ++compN; return compSheets(S.ch, myLayers()).then(a => { if (n !== compN) return; a.forEach((im, r) => { const o = IMG['h_' + r]; IMG['h_' + r] = im; if (o && o.close) o.close(); }); const s = SHEETS[S.ch]; if (s && s.own) s.im = a.slice(); }); }
 function pickChar() { return fetch('chars/chars.json?v=' + V).then(r => r.json()).then(L => new Promise(ok => {
   const use = id => { CHR = L[id]; CHL = L; KA = CHR.ka; WALK_D = CHR.walk; ok(); };
   if (S.ch && L[S.ch] && CLS[L[S.ch].cls]) return use(S.ch);
