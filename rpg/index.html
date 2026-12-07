@@ -271,7 +271,7 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 72;
+const CELL = 80, AX = 40, AY = 60, V = 73;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -611,7 +611,7 @@ const WB = 256, WBLK = new Map(), WK = 39.6 / 26.83, C45 = Math.SQRT1_2, NBIN = 
 const MATN = ['soil', 'grass', 'sand', 'rock', 'cobble', 'flag', 'dark', 'water', 'lava', 'snow', 'farm', 'swamp', 'ice', 'litter', 'salt', 'cave'];
 const inOld = (x, z, m) => { const X = (x + z) * C45, Z = (z - x) * C45; return X > -182 + m && X < 179.2 - m && Z > -165.2 + m && Z < 173.6 - m; };
 const under = () => P.x > 6000;   // dungeon floors lie far to the east of the continent
-function wInit(w, props) { WORLD = w; WP = Object.values(props.props); Object.assign(MT, w.mt); for (const n of MATN) { const im = new Image(); im.src = `world/m_${n}.webp?v=${V}`; PAT[n] = im; } }
+function wInit(w, props) { WORLD = w; WP = Object.values(props.props); Object.assign(MT, w.mt); for (const n of MATN) { const im = new Image(); im.onload = () => ARR++; im.src = `world/m_${n}.webp?v=${V}`; PAT[n] = im; } }
 // depth of a wide prop, strip by strip: the front edge of its footprint under each 32 px column (a house or a cliff is in front of you on one side, behind you on the other)
 function wStrips(p) { if (p.st !== undefined) return p.st; const s = p.s, Q = p.poly; if (!Q || s[3] < 72 || p.c === 'gate') return p.st = null;
   let xmin = 1e9, xmax = -1e9; for (const q of Q) { xmin = Math.min(xmin, q[0]); xmax = Math.max(xmax, q[0]); }
@@ -620,11 +620,13 @@ function wStrips(p) { if (p.st !== undefined) return p.st; const s = p.s, Q = p.
   return p.st = st; }
 function wGet(bi, bj) { const key = bi + ',' + bj; let b = WBLK.get(key); if (b) { b.used = clock; return b; } const k2 = bi + '_' + bj; b = { bi, bj, key, st: 0, used: clock, mask: {} }; WBLK.set(key, b); const info = WORLD.blocks[k2]; if (!info) { b.st = 2; return b; } b.mats = info[1];
   const g = new Image(), d = new Image(); b.g = g;
-  const pg = new Promise(ok => { g.onload = g.onerror = ok; }), pd = new Promise(ok => { d.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(d, 0, 0); const a = x.getImageData(0, 0, 512, 512).data, R = new Uint8Array(262144), G = new Uint8Array(262144), M = new Uint8Array(262144); for (let i = 0; i < 262144; i++) { R[i] = a[i * 4]; G[i] = a[i * 4 + 1]; M[i] = a[i * 4 + 2]; } b.R = R; b.G = G; b.M = M; ok(); }; d.onerror = ok; });
+  const pg = new Promise(ok => { g.onload = () => (g.decode ? g.decode().then(ok, ok) : ok()); g.onerror = ok; }), pd = new Promise(ok => { d.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(d, 0, 0); const a = x.getImageData(0, 0, 512, 512).data, R = new Uint8Array(262144), G = new Uint8Array(262144), M = new Uint8Array(262144); for (let i = 0; i < 262144; i++) { R[i] = a[i * 4]; G[i] = a[i * 4 + 1]; M[i] = a[i * 4 + 2]; } b.R = R; b.G = G; b.M = M; ok(); }; d.onerror = ok; });
   const po = fetch(`world/o_${k2}.bin?v=${V}`).then(r => r.arrayBuffer()).then(a => { b.o = new Int16Array(a); }).catch(() => { b.o = new Int16Array(0); });
   g.src = `world/g_${k2}.webp?v=${V}`; d.src = `world/d_${k2}.png?v=${V}`;
-  Promise.all([pg, pd, po]).then(() => { if (WBLK.get(key) !== b || !b.R) { if (WBLK.get(key) === b) b.st = 2; return; } wBuild(b); b.st = 1; if (!NET) wSpawn(b); });
+  Promise.all([pg, pd, po]).then(() => { if (WBLK.get(key) !== b || !b.R) { if (WBLK.get(key) === b) b.st = 2; return; } WQ.push(b); });
   return b; }
+const WQ = [];   // blocks whose files are in: set up one a frame, so a start with nine of them does not stall
+function wReady() { let b; while ((b = WQ.shift())) { if (WBLK.get(b.key) !== b) continue; wBuild(b); b.st = 1; if (!NET) wSpawn(b); ARR++; return; } }
 function wBuild(b) { const ox = b.bi * WB, oz = b.bj * WB, o = b.o; b.x0 = sx(ox); b.y0 = sy(oz); b.x1 = sx(ox + WB); b.y1 = sy(oz + WB);
   const bw = (b.x1 - b.x0) / NBIN, bh = (b.y1 - b.y0) / NBIN, cl = v => v < 0 ? 0 : v > NBIN - 1 ? NBIN - 1 : v; b.bins = Array.from({ length: NBIN * NBIN }, () => []); b.gb = Array.from({ length: NBIN * NBIN }, () => []); let q = 1e6;
   const put = (arr, z, s, r, gk) => { const R = rectOf(s, r), it = { z, s, r, b: -1, k: 0, x0: R[0], x1: R[1], y0: R[2], y1: R[3], q: q++, m: 0, gk }; const i0 = cl(Math.floor((R[0] - b.x0) / bw)), i1 = cl(Math.floor((R[1] - b.x0) / bw)), j0 = cl(Math.floor((R[2] - b.y0) / bh)), j1 = cl(Math.floor((R[3] - b.y0) / bh)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) arr[j * NBIN + i].push(it); };
@@ -648,7 +650,7 @@ function wZone(x, z) { const k = wCell(x, z); return k < 0 ? null : WORLD.zones[
 // ---- monsters of a block: 240 to a 300 m field (one per 375 m2), denser underground; they leave with the block
 function wSpawn(b) { const by = {}; for (let j = 2; j < 512; j += 4) for (let i = 2; i < 512; i += 4) { const k = j * 512 + i; if (b.R[k] & 3) continue; const zid = b.G[k] - 1, Z = WORLD.zones[zid]; if (!Z || !Z.m) continue; (by[zid] || (by[zid] = [])).push(k); }
   for (const zid in by) { const c = by[zid], Z = WORLD.zones[zid], n = Math.round(c.length * 4 / (Z.k === 4 ? 80 : 375)); for (let q = 0; q < n; q++) { const k = c[(Math.random() * c.length) | 0], x = b.bi * WB + (k % 512 + 0.5) / 2, z = b.bj * WB + ((k / 512 | 0) + 0.5) / 2; if (inOld(x, z, -12) || Math.hypot(x - P.x, z - P.z) < 9) continue; const m = spawnMob(Z.m[q % Z.m.length], [x, z]); m.blk = b.key; mobs.push(m); } } }
-function wTick() { if (!WORLD) return; const bi = Math.floor(P.x / WB), bj = Math.floor(P.z / WB); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) wGet(bi + i, bj + j);
+function wTick() { if (!WORLD) return; wReady(); const bi = Math.floor(P.x / WB), bj = Math.floor(P.z / WB); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) wGet(bi + i, bj + j);
   if (clock - wT > 1) { wT = clock; let gone = null; for (const [k, b] of WBLK) if (Math.abs(b.bi - bi) > 2 || Math.abs(b.bj - bj) > 2) { WBLK.delete(k); (gone || (gone = new Set())).add(k); }
     if (gone) { wcB = null; for (let i = mobs.length - 1; i >= 0; i--) if (mobs[i].blk && gone.has(mobs[i].blk)) { if (P.target === mobs[i]) P.target = null; mobs.splice(i, 1); } } }
   // ways in and out: dungeon mouths, stairs, the boat
@@ -668,10 +670,15 @@ function wGround(x, ci, cj, wx0, wy0, wx1, wy1) { let ok = true; const gx0 = wx0
       x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'overlay'; x.drawImage(WTMP, 0, 0); x.restore(); } }
   return ok; }
 const oldPoly = m => [[-182 + m, -165.2 + m], [179.2 - m, -165.2 + m], [179.2 - m, 173.6 - m], [-182 + m, 173.6 - m]].map(([X, Z]) => [sx((X - Z) * C45), sy((X + Z) * C45)]);
+// the feathered outline of the old town (its edge, less the roads cut through it), drawn once at a twelfth of the size; every chunk then cuts its tiles with this small picture instead of blurring a mask of its own
+let OLDM = null;
+function oldMask() { if (OLDM) return OLDM; const pts = oldPoly(9), r = 5 * PPM * 0.7, sc = 1 / 12; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [X, Y] of pts) { x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); } x0 -= r * 3; y0 -= r * 3; x1 += r * 3; y1 += r * 3;
+  const cv = document.createElement('canvas'); cv.width = Math.ceil((x1 - x0) * sc); cv.height = Math.ceil((y1 - y0) * sc); const t = cv.getContext('2d'); t.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc); t.filter = `blur(${(r * sc).toFixed(2)}px)`; t.beginPath(); for (const [X, Y] of pts) t.lineTo(X, Y); t.closePath(); t.fillStyle = '#000'; t.fill();
+  t.globalCompositeOperation = 'destination-out'; t.lineWidth = 7.5 * PPM * 0.75; t.lineCap = 'round'; t.lineJoin = 'round'; t.strokeStyle = '#000'; for (const pl of WORLD.old.cut) { t.beginPath(); for (const [gx, gz] of pl) { if (!inOld(gx, gz, -30)) continue; t.lineTo(sx(gx), sy(gz)); } t.stroke(); }
+  return OLDM = { cv, x0, y0, w: cv.width / sc, h: cv.height / sc }; }
 function wOldTiles(x, ci, cj, wx0, wy0, wx1, wy1) { let ok = true, any = false; const T = MAP.tiles.T, S2 = CS + PAD * 2, t = wTmp(); t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.filter = 'none'; t.clearRect(0, 0, S2, S2); t.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS); t.imageSmoothingEnabled = false;
   for (const [tx, ty] of MAP.tiles.list) { const X = tx * T, Y = ty * T; if (X + T < wx0 || X > wx1 || Y + T < wy0 || Y > wy1) continue; any = true; const im = tileImg(tx, ty); if (im) t.drawImage(im, X, Y, T, T); else ok = false; }
-  if (!any) return ok; const bl = `blur(${(5 * PPM * 0.7 * K).toFixed(1)}px)`; t.globalCompositeOperation = 'destination-in'; t.filter = bl; t.beginPath(); for (const [X, Y] of oldPoly(9)) t.lineTo(X, Y); t.closePath(); t.fillStyle = '#000'; t.fill();
-  t.globalCompositeOperation = 'destination-out'; t.lineWidth = 7.5 * PPM * 0.75; t.lineCap = 'round'; t.lineJoin = 'round'; t.strokeStyle = '#000'; for (const pl of WORLD.old.cut) { t.beginPath(); for (const [gx, gz] of pl) { if (!inOld(gx, gz, -30)) continue; t.lineTo(sx(gx), sy(gz)); } t.stroke(); }
+  if (!any) return ok; const m = oldMask(); t.globalCompositeOperation = 'destination-in'; t.imageSmoothingEnabled = true; t.drawImage(m.cv, m.x0, m.y0, m.w, m.h); t.imageSmoothingEnabled = false; t.globalCompositeOperation = 'source-over';
   t.filter = 'none'; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(WTMP, 0, 0); x.restore(); return ok; }
 // ---- paths: A* in a window of cells round the hero and the goal (the world is too wide for one grid)
 const NW = 520; let NAVW = null;
@@ -732,7 +739,7 @@ function buildChunk(ci, cj, c) { const cv = c.cv, x = cv.getContext('2d'), S2 = 
       if (!y) { const cv = document.createElement('canvas'); cv.width = cv.height = S2; y = cv.getContext('2d'); y.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS); y.imageSmoothingEnabled = true; (c.fm || (c.fm = {}))[m] = cv; }
       y.drawImage(wMask(b, m), b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); }
     if (y) { y.globalCompositeOperation = 'destination-out'; y.imageSmoothingEnabled = false; stamp++; const G = []; wQuery(G, wx0, wx1, wy0, wy1, -2e9, 1); for (const it of G) if (it.gk !== 1) drawSp(it, y); for (const it of Q) drawSp(it, y); y.globalAlpha = 1; } }
-  c.ok = ok; c.inb = INSIDE; c.at = clock; }
+  c.ok = ok; c.inb = INSIDE; c.at = clock; c.seq = ARR; }
 let FLT = null;
 function drawFluid(T0x, T0y) { if (!WORLD) return; const i0 = Math.floor(cam.x * K / CS), i1 = Math.floor((cam.x + VW) * K / CS), j0 = Math.floor(cam.y * K / CS), j1 = Math.floor((cam.y + VH) * K / CS), t = performance.now() / 1000, GW = gc.width, GH = gc.height;
   for (const m of [7, 8]) { const im = PAT[MATN[m]]; if (!im || !im.complete || !im.naturalWidth) continue; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const C = [];
@@ -751,15 +758,18 @@ function drawFluid(T0x, T0y) { if (!WORLD) return; const i0 = Math.floor(cam.x *
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } }
 function drawChunks(T0x, T0y) { if (chunkK !== K) { CHUNKS.clear(); chunkK = K; }
   if (chunkIn !== INSIDE) { for (const bi of [chunkIn, INSIDE]) { const b = MAP.blds[bi]; if (!b || !b.box) continue; for (const [k, c] of CHUNKS) if (c.x1 > b.box[0] && c.x0 < b.box[1] && c.y1 > b.box[2] && c.y0 < b.box[3]) CHUNKS.delete(k); } chunkIn = INSIDE; }
-  const i0 = Math.floor(cam.x * K / CS), i1 = Math.floor((cam.x + VW) * K / CS), j0 = Math.floor(cam.y * K / CS), j1 = Math.floor((cam.y + VH) * K / CS); let budget = 2;
+  const i0 = Math.floor(cam.x * K / CS), i1 = Math.floor((cam.x + VW) * K / CS), j0 = Math.floor(cam.y * K / CS), j1 = Math.floor((cam.y + VH) * K / CS); let budget = 2, vb = 3, rb = 1;
   g.setTransform(1, 0, 0, 1, 0, 0);
   for (let j = j0 - 1; j <= j1 + 1; j++) for (let i = i0 - 1; i <= i1 + 1; i++) { const k = i + ',' + j, view = i >= i0 && i <= i1 && j >= j0 && j <= j1; let c = CHUNKS.get(k);
     // chunks on screen are built at once; the ring around the view is built ahead, two per frame; unfinished ones (art still loading) are retried
-    if (!c || (!c.ok && clock - c.at > 0.25)) { if (!view && budget-- <= 0) continue; if (!c) { const cv = document.createElement('canvas'); cv.width = cv.height = CS + PAD * 2; c = { cv, x0: i * CS / K, x1: (i + 1) * CS / K, y0: j * CS / K, y1: (j + 1) * CS / K }; CHUNKS.set(k, c); } buildChunk(i, j, c); }
+    if (!c || (!c.ok && clock - c.at > 0.4 && (c.seq !== ARR || clock - c.at > 4))) { if (c ? rb-- <= 0 : view ? vb-- <= 0 : budget-- <= 0) { if (c) { c.used = clock; if (view) g.drawImage(c.cv, PAD, PAD, CS, CS, i * CS + T0x, j * CS + T0y, CS, CS); } continue; } if (!c) { const cv = document.createElement('canvas'); cv.width = cv.height = CS + PAD * 2; c = { cv, x0: i * CS / K, x1: (i + 1) * CS / K, y0: j * CS / K, y1: (j + 1) * CS / K }; CHUNKS.set(k, c); } buildChunk(i, j, c); }
     c.used = clock; if (view) g.drawImage(c.cv, PAD, PAD, CS, CS, i * CS + T0x, j * CS + T0y, CS, CS); }
   if (CHUNKS.size > 60) for (const [k, c] of CHUNKS) if (clock - c.used > 2) CHUNKS.delete(k); }
 const TILES = {};
-function tileImg(tx, ty) { const k = tx + '_' + ty; let im = TILES[k]; if (!im) { im = TILES[k] = new Image(); im.src = `town/t_${k}.webp?v=${V}`; } return im.complete && im.naturalWidth ? im : null; }
+let ARR = 0; const arrive = () => { ARR++; };
+// big pictures are unpacked off the main thread before they count as ready: drawing one that is only downloaded would stall the frame while it decodes
+const getImg = src => { const im = new Image(); im.rdy = 0; const done = () => { im.rdy = 1; ARR++; }; im.src = src; if (im.decode) im.decode().then(done, () => { if (im.complete && im.naturalWidth) done(); else im.onload = done; }); else im.onload = done; return im; };   // counts art as it comes in: an unfinished chunk is painted again only when something new has arrived, not on a timer
+function tileImg(tx, ty) { const k = tx + '_' + ty; let im = TILES[k]; if (!im) im = TILES[k] = getImg(`town/t_${k}.webp?v=${V}`); return im.rdy ? im : null; }
 const inPoly = (x, z, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
 // moving things: actors and doors (open or shut)
 function dynList(L) { const vis = (x0, x1, y0, y1) => !(x1 < cam.x || x0 > cam.x + VW || y1 < cam.y || y0 > cam.y + VH);
@@ -767,7 +777,7 @@ function dynList(L) { const vis = (x0, x1, y0, y1) => !(x1 < cam.x || x0 > cam.x
   for (let i = 0; i < MAP.blds.length; i++) { const b = MAP.blds[i]; if (!b.walls || !b.box || !vis(b.box[0], b.box[1], b.box[2], b.box[3])) continue; const ins = i === INSIDE;
     if (b.door) { const open = ins || Math.hypot(P.x - b.door.X, P.z - b.door.Z) < 2.0; if (open && b.doorO != null) L.push({ z: b.door.Z - 0.08, s: MAP.spr[b.doorO] }); else if (b.doorC != null) L.push({ z: ins ? b.back - 0.03 : b.dk, s: MAP.spr[b.doorC], a: ins ? 0.35 : 1 }); } } }
 const PG = [];
-function pageImg(i) { PGT[i] = clock; let im = PG[i]; if (!im) { im = PG[i] = new Image(); im.src = i >= 1000 ? `world/p${i - 1000}.webp?v=${V}` : `town/a${i}.webp?v=${V}`; } return im.complete && im.naturalWidth ? im : null; }
+function pageImg(i) { PGT[i] = clock; let im = PG[i]; if (!im) im = PG[i] = getImg(i >= 1000 ? `world/p${i - 1000}.webp?v=${V}` : `town/a${i}.webp?v=${V}`); return im.rdy ? im : null; }
 // atlas pages not needed for a while are let go (each decoded page is 16 MB); they come back from the cache when the hero returns
 function releasePages() { for (let i = 0; i < PG.length; i++) if (PG[i] && clock - (PGT[i] || 0) > 40) { PG[i] = null; PGA[i] = null; } }
 const PGA = [];
