@@ -42,27 +42,42 @@ for n,m in sorted(M.items()):
             sa=np.array(s,np.float32)/255; yy,xx=np.mgrid[0:sa.shape[0],0:sa.shape[1]]; hard=((sa+BAY4[yy%4,xx%4]*0.22)>0.34)*108.0   # a flat, hard-edged shadow with a dithered fringe, as drawn by hand
             si=Image.new('RGBA',s.size,(8,10,6,0)); si.putalpha(Image.fromarray(hard.astype(np.uint8))); it['sim']=si; it['sox']=m['s'][0]+x0*2; it['soy']=m['s'][1]+y0*2
     items.append(it)
-PW=2048; pages=[]; props={}
-def packgroup(rects):   # rects: (h,w,key,img); shelf packing, tallest first
-    rects.sort(key=lambda r:(-r[0],-r[1])); out=[]; cur=None
-    def newpage():
-        p=dict(im=Image.new('RGBA',(PW,PW),(0,0,0,0)),x=0,y=0,rh=0); pages.append(p); return p
+PW=2048; HL=640; pages=[]; props={}   # pages are short strips: a phone holds only the strips in view, a few MB each, instead of 16 MB sheets
+# Things that stand together are packed together: a territory then needs two or three pages in memory, not every page its climate group owns.
+from themes import THEMES
+FAM={b:-1 for b in ('stump','stump_burnt','lily','log','bones','flowers')}
+for ti,T in enumerate(THEMES.values()):
+    use=[]
+    for k in ('deco','bush','trees','gtrees','ftrees'):
+        for e in (T.get(k) or []): use.append(e[0])
+    for k in ('logs','reeds'):
+        if T.get(k): use.append(T[k])
+    rk=T.get('rk')
+    if rk: use+=['pebbles_'+rk,'stone_'+rk,'boulder_'+rk,'outcrop_'+rk,'crag_'+(T.get('crag') or rk),'cliff_'+(T.get('crag') or rk),'crag_'+rk,'cliff_'+rk]
+    if T.get('mesa'): use.append('mesa')
+    for b in use: FAM.setdefault(b,ti)
+GI={g:i for i,(g,_) in enumerate(GROUPS)}
+def fam(it): return FAM[it['m']['base']] if it['m']['base'] in FAM else 1000+GI[it['g']]
+def packgroup(fams):   # fams: lists of (h,w,key,img), one list per family; shelf packing, tallest first inside a family
+    out=[]
+    def newpage(lim=HL):
+        p=dict(im=Image.new('RGBA',(PW,lim),(0,0,0,0)),x=0,y=0,rh=0,lim=lim); pages.append(p); return p
     cur=newpage()
-    for h,w,key,img in rects:
-        if w+2>PW or h+2>PW: raise SystemExit(f'too big {key} {w}x{h}')
-        if cur['x']+w+2>PW: cur['x']=0; cur['y']+=cur['rh']+2; cur['rh']=0
-        if cur['y']+h+2>PW: cur=newpage()
-        cur['im'].paste(img,(cur['x']+1,cur['y']+1)); out.append((key,len(pages)-1,cur['x']+1,cur['y']+1,w,h)); cur['x']+=w+2; cur['rh']=max(cur['rh'],h)
+    for rects in fams:
+        rects.sort(key=lambda r:(-r[0],-r[1]))
+        for h,w,key,img in rects:
+            if w+2>PW or h+2>PW: raise SystemExit(f'too big {key} {w}x{h}')
+            if cur['x']+w+2>PW: cur['x']=0; cur['y']+=cur['rh']+2; cur['rh']=0
+            if cur['y']+h+2>cur['lim']: cur=newpage(max(HL,h+2))
+            cur['im'].paste(img,(cur['x']+1,cur['y']+1)); out.append((key,len(pages)-1,cur['x']+1,cur['y']+1,w,h)); cur['x']+=w+2; cur['rh']=max(cur['rh'],h)
     return out
 pos={}
-for g,_ in GROUPS:
-    rects=[]
-    for it in items:
-        if it['g']!=g: continue
-        rects.append((it['im'].height,it['im'].width,(it['n'],'b'),it['im']))
-        if 'sim' in it: rects.append((it['sim'].height,it['sim'].width,(it['n'],'s'),it['sim']))
-    if rects:
-        for key,p,x,y,w,h in packgroup(rects): pos[key]=(p,x,y,w,h)
+byf={}
+for it in items:
+    r=byf.setdefault(fam(it),[])
+    r.append((it['im'].height,it['im'].width,(it['n'],'b'),it['im']))
+    if 'sim' in it: r.append((it['sim'].height,it['sim'].width,(it['n'],'s'),it['sim']))
+for key,p,x,y,w,h in packgroup([byf[k] for k in sorted(byf)]): pos[key]=(p,x,y,w,h)
 for it in items:
     m=it['m']; p,x,y,w,h=pos[(it['n'],'b')]
     o=dict(b=m['base'],c=m['cls'],s=[p,x,y,w,h,round(it['ox'],1),round(it['oy'],1)],t=m['top'])
@@ -72,6 +87,6 @@ for it in items:
     props[it['n']]=o
 tot=0
 for i,p in enumerate(pages):
-    im=p['im']; hh=p['y']+p['rh']+2; im=im.crop((0,0,PW,min(PW,hh))); f=f'{dst}/p{i}.webp'; im.save(f,'WEBP',quality=88,alpha_quality=92,method=6); tot+=os.path.getsize(f)
+    im=p['im']; hh=p['y']+p['rh']+2; im=im.crop((0,0,PW,min(p['lim'],hh))); f=f'{dst}/p{i}.webp'; im.save(f,'WEBP',quality=88,alpha_quality=92,method=6); tot+=os.path.getsize(f)
 json.dump(dict(pages=len(pages),ppm=39.6,props=props),open(dst+'/props.json','w'),separators=(',',':'))
 print(len(items),'props',len(pages),'pages',round(tot/1e6,2),'MB', {g:sum(1 for it in items if it['g']==g) for g,_ in GROUPS})
