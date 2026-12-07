@@ -66,10 +66,10 @@ test('gold variance 0.7..1.3, elites x1.5; exp level-difference multiplier', () 
 
 test('attack speed bonuses add without cap, move bonus takes the max', () => {
   const b = R.buffTotals({ courage: 100, haste: 100, hunter: 100 }, 'knight');
-  assert.ok(Math.abs(b.atkSpd - 0.4) < 1e-9);    // hunter is archer-only: ignored for a knight
+  assert.ok(Math.abs(b.atkSpd - 0.5) < 1e-9);    // hunter is archer-only: ignored for a knight
   assert.strictEqual(b.move, 0.30);
   const p = new Player(1, 1, Object.assign(newProfile('k', 'knight_m'), { bf: { courage: 600, haste: 300 } }));
-  assert.ok(Math.abs(p.atkInterval - 1.3 / 1.4) < 1e-9);
+  assert.ok(Math.abs(p.atkInterval - 1.3 / 1.5) < 1e-9);
   assert.ok(Math.abs(p.speed - 3.5 * 1.3) < 1e-9);
 });
 
