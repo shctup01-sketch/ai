@@ -278,7 +278,7 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 76;
+const CELL = 80, AX = 40, AY = 60, V = 77;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -320,7 +320,7 @@ const CLS = {
 const CID = CLS[(S.ch || '').split('_')[0]] ? S.ch.split('_')[0] : 'knight', CC = CLS[CID];
 // ================= items (설계서: 아이템 구성 원칙 · 무기 · 방어구 · 장신구 · 벨트 체계 · 물약 · 재료) =================
 // no grades: every named item has its own numbers, material, weight, safe enchant level, classes and source.
-// option keys (o): str dex con int wis all · hp mp · mr(마법 저항) ev(회피) dr(대미지 감소) crit(%) sp(주문력) hit dmg ac · mpr hpr(/10초) mv(이동 %) wc(무게 한도 %) ls(흡혈 %) cf(제작 수수료 −%)
+// option keys (o): str dex con int wis all · hp mp · mr(마법 저항) ev(회피) dr(대미지 감소) crit(%) sp(주문력) hit dmg ac · mpr hpr(/10초) mv(이동 %) wc(소지 무게 한도 +수치) ls(흡혈 %) cf(제작 수수료 −%)
 //   pr: [확률, 'drain' | 'hit', 값] 공격 시 발동 · t: 아직 그 체계(속성·독·기절 등)가 없어 글로만 보여 주는 효과
 const IT = {}, STK = ['str', 'dex', 'con', 'int', 'wis'];
 const WTYPE = { s1: '한손검', s2: '양손검', ax2: '양손 도끼', mc1: '한손 둔기', mc2: '양손 둔기', sp2: '창', dg: '단검', bow: '활', xbow: '석궁', staff: '지팡이' };
@@ -496,16 +496,16 @@ iC('er_bone', '주술사의 뼈 귀걸이', 'ear', 'kam', 0, { mp: 30, t: '독 �
 iC('er_crystal', '수정 귀걸이', 'ear', 'kam', 0, { ev: 2, mr: 8 });
 iC('er_curse', '저주 나무 귀걸이', 'ear', 'kam', 0, { ev: 3, mr: 12 });
 iC('er_flame', '수호자의 불꽃 귀걸이', 'ear', 'kam', 0, { ev: 3, pr: [0.03, 'hit', 20], t: '불 저항 +20%' });
-// ---- 벨트 체계: 전투 벨트(HP·MP) · 무게 벨트(몬스터 이름, 소지 무게 한도 +%) · 정령 벨트. 벨트 칸은 1개라 둘 중 하나만 고른다
-iC('bl_leather', '가죽 벨트', 'belt', 'kam', 1500, { hp: 20, mp: 10, wc: 10 });
-iC('bl_bear', '곰 가죽 벨트', 'belt', 'kam', 0, { hp: 50, mp: 20, wc: 15 });
+// ---- 벨트 체계: 전투 벨트(HP·MP) · 무게 벨트(몬스터 이름, 소지 무게 한도 +수치) · 정령 벨트. 벨트 칸은 1개라 둘 중 하나만 고른다
+iC('bl_leather', '가죽 벨트', 'belt', 'kam', 1500, { hp: 20, mp: 10, wc: 100 });
+iC('bl_bear', '곰 가죽 벨트', 'belt', 'kam', 0, { hp: 50, mp: 20, wc: 150 });
 iC('bl_warrior', '전사의 벨트', 'belt', 'kam', 0, { hp: 80, mp: 30, t: '기절 저항 +5%' });
 iC('bl_yeti', '설인 가죽 벨트', 'belt', 'kam', 0, { hp: 120, mp: 50, t: '받는 치명타 −10%' });
-iC('bl_troll', '트롤 가죽 벨트', 'belt', 'kam', 0, { wc: 20 });
-iC('bl_orc', '오크 대장의 벨트', 'belt', 'kam', 0, { wc: 30, hp: 30 });
-iC('bl_giant', '거인의 허리띠', 'belt', 'k', 0, { wc: 50, hp: 80 });
-iC('bl_fire', '불꽃 정령의 벨트', 'belt', 'kam', 0, { wc: 15, t: '불 저항 +10' }); iC('bl_water', '물 정령의 벨트', 'belt', 'kam', 0, { wc: 15, t: '물 저항 +10' });
-iC('bl_wind', '바람 정령의 벨트', 'belt', 'kam', 0, { wc: 15, t: '바람 저항 +10' }); iC('bl_earth', '대지 정령의 벨트', 'belt', 'kam', 0, { wc: 15, t: '땅 저항 +10' });
+iC('bl_troll', '트롤 가죽 벨트', 'belt', 'kam', 0, { wc: 200 });
+iC('bl_orc', '오크 대장의 벨트', 'belt', 'kam', 0, { wc: 300, hp: 30 });
+iC('bl_giant', '거인의 허리띠', 'belt', 'k', 0, { wc: 500, hp: 80 });
+iC('bl_fire', '불꽃 정령의 벨트', 'belt', 'kam', 0, { wc: 150, t: '불 저항 +10' }); iC('bl_water', '물 정령의 벨트', 'belt', 'kam', 0, { wc: 150, t: '물 저항 +10' });
+iC('bl_wind', '바람 정령의 벨트', 'belt', 'kam', 0, { wc: 150, t: '바람 저항 +10' }); iC('bl_earth', '대지 정령의 벨트', 'belt', 'kam', 0, { wc: 150, t: '땅 저항 +10' });
 iC('bl_chief', '족장의 벨트', 'belt', 'kam', 0, { hp: 150, str: 2, t: 'HP 30% 이하일 때 받는 피해 −15%' }, 1);
 // ---- 소모품 (겹쳐진다): 물약 0.5 · 주문서 0.2
 const iU = (id, n, w, p, d, x) => IT[id] = Object.assign({ n, k: 'use', w, pr: p, d, st: 1 }, x);
@@ -600,11 +600,11 @@ const dice = (n, sd) => { let t = 0; for (let i = 0; i < n; i++) t += 1 + Math.f
 const chance = v => Math.max(0.05, Math.min(0.95, v));
 const pcHitChance = m => chance(0.55 + (ST.hit + (P.buff > 0 ? 5 : 0) - m.lv) * 0.01 + m.ac * 0.02);   // a target with lower AC is harder to hit
 const mobHitChance = m => chance(0.55 + (m.lv + (m.hitB || 0) - S.lv - (ST.ev || 0)) * 0.01 + ST.ac * 0.008);   // 회피 1 = 상대 명중 굴림 −1
-// ---- 무게 (설계서 벨트 체계): 한도 = 300 + 15×(STR + CON), 벨트가 %로 늘린다. 50% 초과 = HP·MP 자연 회복 정지, 80% 초과 = 공격·스킬 불가, 100% = 더 주울 수 없음
+// ---- 무게 (설계서 벨트 체계): 한도 = 300 + 15×(STR + CON), 벨트가 수치로 더한다(물약 1개 0.5 → 벨트 +100 = 물약 200개 분량). 50% 초과 = HP·MP 자연 회복 정지, 80% 초과 = 공격·스킬 불가, 100% = 더 주울 수 없음
 // 착용 중인 장비는 무게의 절반만 센다: 표의 판금 한 벌(750)을 그대로 세면 기사는 한도(810)를 입기만 해도 채운다
 const WT = { w: 0, cap: 1, r: 0, lv: -1 };
 function wUpd() { let w = 0; for (const k in CNT) w += cGet(k) * IT[k].w; for (const b of S.bag) w += IT[b.id].w * (b.n || 1); for (const k of SLOTS) { const e = eqOf(k); if (e) w += IT[e.id].w * 0.5; }
-  WT.w = w; WT.cap = Math.round((300 + 15 * (ST.st.str + ST.st.con)) * (1 + ST.wc / 100)); WT.r = w / WT.cap; const lv = NET ? 0 : WT.r >= 1 ? 3 : WT.r > 0.8 ? 2 : WT.r > 0.5 ? 1 : 0;
+  WT.w = w; WT.cap = Math.round(300 + 15 * (ST.st.str + ST.st.con) + ST.wc); WT.r = w / WT.cap; const lv = NET ? 0 : WT.r >= 1 ? 3 : WT.r > 0.8 ? 2 : WT.r > 0.5 ? 1 : 0;
   if (lv !== WT.lv) { if (WT.lv >= 0) { if (lv > WT.lv) { log(['', '짐이 무거워 HP·MP 자연 회복이 멈췄습니다. (무게 50% 초과)', '짐이 너무 무거워 공격과 스킬을 쓸 수 없습니다. (무게 80% 초과)', '더는 아이템을 주울 수 없습니다. (무게 100%)'][lv]); toast(['', '무게 50% 초과 — 자연 회복 정지', '무게 80% 초과 — 공격 불가', '무게 100% — 더 주울 수 없음'][lv]); } else if (!lv) log('몸이 가벼워졌습니다. 자연 회복이 돌아옵니다.'); } WT.lv = lv; }
   const e = $('wtT'); if (e) { e.textContent = NET ? '' : `무게 ${Math.floor(WT.r * 100)}%`; e.className = 'wt stroke w' + lv; } }
 let heavyT = -9, fullT = -9;
@@ -620,8 +620,8 @@ function give(id, n, x) { const it = IT[id]; n = n || 1; if (!it) return 0; if (
 function take(id, n) { n = n || 1; if (have(id) < n) return 0; if (CNT[id]) cAdd(id, -n); else for (let i = S.bag.length - 1; i >= 0 && n > 0; i--) { const b = S.bag[i]; if (b.id !== id) continue; const k = Math.min(n, b.n || 1); n -= k; if (b.n > k) b.n -= k; else S.bag.splice(i, 1); } wUpd(); return 1; }
 // ---- names, descriptions, icons. Icons: the painted icon of that kind of item, tinted by material (each item does not have its own painting yet)
 const iname = b => { const it = IT[b.id]; return it.st ? it.n : b.un ? '미확인 ' + it.n : (b.bl > 0 ? '축복받은 ' : b.bl < 0 ? '저주받은 ' : '') + (it.acc ? '' : `+${b.en || 0} `) + it.n; };
-const OPT = { str: '힘 +', dex: '민첩 +', con: '체력 +', int: '지능 +', wis: '지혜 +', all: '모든 능력치 +', hp: 'HP +', mp: 'MP +', mr: 'MR +', ev: '회피 +', dr: '대미지 감소 ', sp: '주문력 +', hit: '명중 +', dmg: '추가 대미지 +', ac: 'AC −', mpr: 'MP 회복 +', hpr: 'HP 회복 +' };
-const OPTP = { crit: '치명 +', mv: '이동 속도 +', wc: '무게 한도 +', cf: '제작 수수료 −' };
+const OPT = { str: '힘 +', dex: '민첩 +', con: '체력 +', int: '지능 +', wis: '지혜 +', all: '모든 능력치 +', hp: 'HP +', mp: 'MP +', mr: 'MR +', ev: '회피 +', dr: '대미지 감소 ', sp: '주문력 +', hit: '명중 +', dmg: '추가 대미지 +', ac: 'AC −', mpr: 'MP 회복 +', hpr: 'HP 회복 +', wc: '소지 무게 +' };
+const OPTP = { crit: '치명 +', mv: '이동 속도 +', cf: '제작 수수료 −' };
 const optTxt = o => Object.keys(o).map(k => k === 't' ? o.t : k === 'pr' ? `공격 시 ${Math.round(o.pr[0] * 100)}% 확률로 ${o.pr[1] === 'drain' ? 'HP 흡수' : '추가 피해'} ${o.pr[2]}` : k === 'ls' ? `입힌 피해의 ${o.ls}%를 HP로 회복` : OPTP[k] ? OPTP[k] + o[k] + '%' : OPT[k] + o[k]).join(', ');
 const clsTxt = it => !it.cls || it.cls.length > 2 ? '모든 클래스' : it.cls.split('').map(c => ({ k: '기사', a: '궁수', m: '마법사' })[c]).join('·') + ' 전용';
 function idesc(it, b) { if (it.st) return (it.bp ? BP[it.bp].d + (S.bf[it.bp] > 0 ? ` · 남은 시간 ${Math.ceil(S.bf[it.bp] / 60)}분` : '') : it.d) + ` · 무게 ${it.w}`; const L = [], en = b && !b.un ? (b.en || 0) + (b.bl || 0) : 0;
