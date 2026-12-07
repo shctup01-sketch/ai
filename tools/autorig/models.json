@@ -217,7 +217,7 @@
   "weapon": "staff",
   "hand": "hand_r",
   "narrow": {
-   "walk": 0.8,
+   "walk": 0.55,
    "idle": 0.35
   }
  },
@@ -227,7 +227,7 @@
   "weapon": "staff",
   "hand": "hand_r",
   "narrow": {
-   "walk": 0.8,
+   "walk": 0.6,
    "idle": 0.41
   }
  },
