@@ -60,9 +60,9 @@
     const g = chain(dst || MUS, pan, 0.55); g.gain.value = v; s.connect(body); body.connect(top); top.connect(g); s.start(t); }
 
   // ---------- recorded samples (snd/*.mp3, tools/fx/snd.py; CC0 packs from opengameart.org) ----------
-  const SMP = {}, SMPN = ['k1', 'k2', 'k3', 'a1', 'a2', 'a3', 'm1', 'm2', 'm3', 'y0', 'y1', 'y2', 'y3', 'd1', 'd2', 's1', 's2', 's3'];
+  const SMP = {}, SMPN = ['k1', 'k2', 'k3', 'a1', 'a2', 'a3', 'm1', 'm2', 'm3', 's1', 's2', 's3'];
   SND.smpN = () => Object.keys(SMP).length;
-  function smpLoad() { for (const n of SMPN) fetch('snd/' + n + '.mp3?v=93').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { SMP[n] = b; }).catch(() => { }); }
+  function smpLoad() { for (const n of SMPN) fetch('snd/' + n + '.mp3?v=94').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { SMP[n] = b; }).catch(() => { }); }
   // sample(name | [names], {v, rate, pan, rev, t, lp}) -> false if none of them is loaded yet
   function sample(n, o) { if (Array.isArray(n)) n = pick(n.filter(q => SMP[q])); const b = SMP[n]; if (!b) return false; const src = A.createBufferSource(); src.buffer = b; src.playbackRate.value = (o.rate || 1) * rnd(0.94, 1.06);
     let last = src; if (o.lp) { const f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; src.connect(f); last = f; } const g = chain(SFX, o.pan, o.rev); g.gain.value = o.v; last.connect(g); src.start(o.t || now()); return true; }
@@ -95,8 +95,8 @@
       if (big) { tone({ t, f: [72, 30], a: 0.004, d: 0.42, v: 0.75 * o.v, pan: o.pan }); noise({ t, type: 'highpass', q: 0.7, f: [3200], a: 0.002, d: 0.16, v: 0.3 * o.v, pan: o.pan, rev: 0.6 });
         noise({ t: t + 0.07, type: 'bandpass', q: 0.9, f: [800, 300], a: 0.004, d: 0.14, v: 0.28 * o.v, pan: o.pan, rev: 0.5 }); } },
     // the struck monster's voice: size 0 small (a yelp), 1 middling (a snarl), 2 large (a roar); die = the last one, longer and falling
-    yelp(o, a) { { const size = (a && a.size) || 0, die = a && a.die, t = now() + 0.03;
-        if (die ? sample(size === 2 ? ['d1', 'd2'] : 'd1', { t, v: 0.75 * o.v, rate: [1.5, 1.05, 0.78][size], pan: o.pan, rev: 0.3 }) : sample(size === 0 ? ['y0', 'y2'] : ['y1', 'y3'], { t, v: 0.5 * o.v, rate: [1.25, 1, 0.72][size], pan: o.pan, rev: 0.12 })) return; }
+    // struck / dying monsters: a synthesised animal voice pitched by size (the recorded creature voices sounded human on beasts and were dropped)
+    yelp(o, a) {
       const size = (a && a.size) || 0, die = a && a.die, t = now() + 0.03, f0 = [rnd(520, 680), rnd(250, 330), rnd(120, 160)][size], len = (die ? [0.34, 0.5, 0.75] : [0.11, 0.16, 0.24])[size], v = (die ? 0.34 : 0.22) * o.v;
       const sw = A.createOscillator(), bp = A.createBiquadFilter(), g = chain(SFX, o.pan, die ? 0.35 : 0.15); sw.type = 'sawtooth'; sw.frequency.setValueAtTime(f0 * 0.8, t); sw.frequency.exponentialRampToValueAtTime(f0 * 1.15, t + len * 0.18); sw.frequency.exponentialRampToValueAtTime(f0 * (die ? 0.38 : 0.6), t + len);
       bp.type = 'bandpass'; bp.Q.value = 2.2; bp.frequency.setValueAtTime(f0 * 2.6, t); bp.frequency.exponentialRampToValueAtTime(f0 * 1.3, t + len);
