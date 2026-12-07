@@ -205,6 +205,20 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 #load u s { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #8a2a14, #e0a050 85%, #ffe6a8); box-shadow: 0 0 8px rgba(255,170,70,.7); transition: width .25s; text-decoration: none; }
 #load em { font-style: normal; font-size: clamp(15px, 1.2vw, 22px); text-shadow: 0 1px 3px #000, 0 0 8px #000; color: var(--brass2); font-weight: 800; letter-spacing: .06em; }
 #load i { display: block; width: 160px; height: 2px; background: linear-gradient(90deg, transparent, var(--blood), transparent); }
+/* ---------- PC interface (body.pc): no stick; a hotbar with key labels at the bottom centre, chat at the bottom left, a wider minimap ---------- */
+body.pc .joy { display: none; }
+body.pc .act { left: 50%; right: auto; bottom: 10px; width: auto; height: auto; transform: translateX(-50%) scale(var(--u, 1)); transform-origin: 50% 100%; display: flex; gap: 9px; padding: 9px 12px 8px;
+  background: linear-gradient(#1b1815, #0c0a09); border: 1px solid #000; border-radius: 6px; box-shadow: 0 0 0 1px rgba(160,132,82,.55), 0 0 0 3px #15120f, 0 6px 16px rgba(0,0,0,.75); pointer-events: auto; }
+body.pc #hud .act button { position: relative; right: auto; bottom: auto; width: 54px; height: 54px; border-radius: 7px; overflow: visible; box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(160,132,82,.7), 0 0 0 3px #000; }
+body.pc .act button canvas, body.pc .act button .cd { border-radius: 6px; }
+body.pc #bAtk { order: 1; box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(200,150,90,.9), 0 0 0 3px #000, 0 0 12px rgba(200,50,20,.35); } body.pc #bS1 { order: 2; } body.pc #bS2 { order: 3; } body.pc #bS3 { order: 4; } body.pc #bPot { order: 5; margin-left: 10px; } body.pc #bAuto { order: 6; margin-left: 10px; }
+body.pc #bAuto .lab { font-size: 10.5px; padding-top: 20px; }
+body.pc .act button::after { position: absolute; left: -3px; top: -7px; min-width: 15px; padding: 0 3px; height: 15px; line-height: 15px; font: 700 10px/15px "Cinzel", "Nanum Myeongjo", serif; text-align: center; color: #f0e2bc; background: #171310; border: 1px solid #7a6238; border-radius: 3px; box-shadow: 0 1px 2px #000; pointer-events: none; }
+body.pc #bAtk::after { content: 'Space'; } body.pc #bS1::after { content: '1'; } body.pc #bS2::after { content: '2'; } body.pc #bS3::after { content: '3'; } body.pc #bPot::after { content: 'Q'; } body.pc #bAuto::after { content: 'F'; }
+body.pc .chat { left: 10px; bottom: 10px; transform: scale(var(--u, 1)); transform-origin: 0 100%; width: 400px; } body.pc .log { min-height: 84px; }
+body.pc .mini { width: 226px; } body.pc .mini canvas { width: 216px; height: 146px; }
+body.pc .ib[data-open="bag"] span::after { content: ' (I)'; opacity: .7; } body.pc .ib[data-open="settings"] span::after { content: ' (O)'; opacity: .7; }
+body.pc #game { cursor: default; }
 /* ---------- short landscape phones: keep the skill cluster clear of the minimap ---------- */
 @media (orientation: landscape) and (max-height: 440px) {
   .mini canvas { height: 84px; }
@@ -284,7 +298,7 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 81;
+const CELL = 80, AX = 40, AY = 60, V = 82;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -306,6 +320,8 @@ const S = { lv: 1, exp: 0, gold: 300, gem: 0, pot: 10, bp: { c: 0, h: 0, w: 0, s
 const CUR_KEY = SAVE_KEY + ':cur';
 try { const cur = localStorage.getItem(CUR_KEY), L = cur ? Object.assign(JSON.parse(localStorage.getItem(SAVE_KEY + ':' + cur) || '{}'), { ch: cur }) : {}; Object.assign(S, L, { st: Object.assign(S.st, L.st || {}), en: Object.assign(S.en, L.en || {}) }); } catch (e) {}
 // online mode (?server=wss://host/ws, http(s)/ws URLs and bare hosts accepted, /ws appended): null when playing offline
+const UI = { pc: false, key: 'rpg-ui', set(v) { UI.pc = v === 'pc'; document.body.classList.toggle('pc', UI.pc); } };
+{ let v = null; try { v = new URLSearchParams(location.search).get('ui') || localStorage.getItem(UI.key); } catch (e) {} UI.set(v === 'pc' || v === 'mobile' ? v : (matchMedia('(hover: hover) and (pointer: fine)').matches ? 'pc' : 'mobile')); }
 const NET = (() => { let u = null; try { u = new URLSearchParams(location.search).get('server'); } catch (e) {} if (!u || !(u = u.trim())) return null;
   if (!/^[a-z]+:\/\//i.test(u)) u = (/^(localhost|127\.|\[::1\])/i.test(u) ? 'ws://' : 'wss://') + u; u = u.replace(/^http(s?):/i, 'ws$1:'); if (!/^wss?:\/\//i.test(u)) return null;
   u = u.replace(/\/+$/, ''); if (!/\/ws$/.test(u)) u += '/ws'; return u; })();
@@ -932,7 +948,8 @@ function updatePlayer(dt) {
   if (end && P.anim !== 'death') { P.anim = 'idle'; P.t = 0; }
 }
 const keys = {};
-addEventListener('keydown', e => { keys[e.code] = 1; if (e.repeat) return; if (e.code === 'Space' || e.code === 'KeyJ') attackBtn(); if (e.code === 'Digit1') useSkill('s1'); if (e.code === 'Digit2') useSkill('s2'); if (e.code === 'Digit3') useSkill('s3'); if (e.code === 'KeyQ') useSkill('pot'); });
+addEventListener('keydown', e => { keys[e.code] = 1; if (e.repeat) return; if (e.code === 'Space' || e.code === 'KeyJ') attackBtn(); if (e.code === 'Digit1') useSkill('s1'); if (e.code === 'Digit2') useSkill('s2'); if (e.code === 'Digit3') useSkill('s3'); if (e.code === 'KeyQ') useSkill('pot');
+  if (e.code === 'KeyF') autoBtn(); const md = $('modal').classList.contains('on'); if (e.code === 'Escape' && md) closeDlg(); else if (e.code === 'KeyI' || e.code === 'KeyB') md ? closeDlg() : openDlg('bag'); else if (e.code === 'KeyO') md ? closeDlg() : openDlg('settings'); });
 addEventListener('keyup', e => keys[e.code] = 0);
 const keyVec = () => [(keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0)];
 
@@ -1112,7 +1129,7 @@ let SC = 2, VW = 0, VH = 0, DPR = 1, K = 4, ZOOM = 0.5;   // K = device pixels p
 function resize() {
   DPR = Math.min(3, devicePixelRatio || 1); const land = innerWidth > innerHeight;
   // HUD scale: smaller on phones, anchored to each screen corner
-  const u = land ? Math.max(0.66, Math.min(1, innerHeight / 520)) : Math.max(0.7, Math.min(1, innerWidth / 480)), ut = land ? u : Math.max(0.8, Math.min(1, innerWidth / 430));
+  const pcU = Math.max(0.8, Math.min(1.3, innerHeight / 860)), u = UI.pc ? pcU : land ? Math.max(0.66, Math.min(1, innerHeight / 520)) : Math.max(0.7, Math.min(1, innerWidth / 480)), ut = UI.pc ? pcU : land ? u : Math.max(0.8, Math.min(1, innerWidth / 430));
   document.documentElement.style.setProperty('--u', u.toFixed(3)); document.documentElement.style.setProperty('--ut', ut.toFixed(3));
   // world zoom: about half the old close-up, but never so far out that the view runs past the map's edges
   const want = (land ? Math.max(1.2, innerHeight / 272) : Math.max(1.2, innerWidth / 300)) * ZOOM, fit = MAP ? Math.max(innerWidth / MAP.W, innerHeight / MAP.H) * 1.02 : 0; SC = Math.max(want, fit); K = SC * DPR;
@@ -1612,7 +1629,7 @@ function openDlg(kind) {
   else if (kind === 'teleporter' && WORLD) h = tpHtml();
   else if (NPC_TALK[kind]) h = `<h3>${esc(giverName(kind) || kind)}</h3><p>${NPC_TALK[kind]}</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'menu' || kind === 'char' || kind === 'bag') h = invHtml();
-  else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">배경음 <button class="btn" data-a="bgm">${SND.label('bgm')}</button></div><div class="toggle">효과음 <button class="btn" data-a="sfx">${SND.label('sfx')}</button></div><div class="toggle">캐릭터 변경 <button class="btn" data-a="rechar">${CHR.name}</button></div><div class="toggle">진행 상황 초기화 <button class="btn" data-a="reset">초기화</button></div><div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">배경음 <button class="btn" data-a="bgm">${SND.label('bgm')}</button></div><div class="toggle">효과음 <button class="btn" data-a="sfx">${SND.label('sfx')}</button></div><div class="toggle">화면 방식 <button class="btn" data-a="ui">${UI.pc ? 'PC' : '모바일'}</button></div><div class="toggle">캐릭터 변경 <button class="btn" data-a="rechar">${CHR.name}</button></div><div class="toggle">진행 상황 초기화 <button class="btn" data-a="reset">초기화</button></div><div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
   else h = `<h3>${{ event: '이벤트', gems: '다이아 충전', menu: '메뉴' }[kind] || '알림'}</h3><p>아직 준비 중인 기능이에요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   const sl = d.querySelector('.list'), sy0 = sl && dlgKind === kind && $('modal').classList.contains('on') ? sl.scrollTop : 0;
   d.innerHTML = h; if (sy0) { const s2 = d.querySelector('.list'); if (s2) s2.scrollTop = sy0; } d.classList.toggle('wide', /^(menu|char|bag)$/.test(kind)); d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on');
@@ -1669,6 +1686,7 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k.startsWith('sel_')) { INV.sel = k.slice(4); INV.drop = ''; openDlg(dlgKind); }
   else if (k === 'usepot') { useSkill('pot'); openDlg(dlgKind); }
   else if (k.startsWith('en_')) enchant(k.slice(3));
+  else if (k === 'ui') { const v = UI.pc ? 'mobile' : 'pc'; UI.set(v); try { localStorage.setItem(UI.key, v); } catch (err) {} resize(); openDlg('settings'); toast(UI.pc ? 'PC 화면: 마우스로 이동·대상 선택, 1·2·3 스킬, Q 물약, Space 공격, F 자동 전투, I 가방' : '모바일 화면: 조이스틱과 터치 버튼'); }
   else if (k === 'names') { S.names = S.names ? 0 : 1; save(); openDlg('settings'); }
   else if (k === 'bgm' || k === 'sfx') { SND.cycle(k); openDlg('settings'); }
   else if (k === 'rechar') { save(); try { localStorage.removeItem(CUR_KEY); } catch (err) {} location.reload(); }
@@ -1688,20 +1706,25 @@ function pick(cx, cy) { const X = cx / SC + cam.x, Y = cy / SC + cam.y; let best
 function onPick(e) { if (P.dead) return; if (e.kind === 'npc') { P.target = null; P.engage = false; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < 2.4) openDlg(e.id); else { goTo(e.x + 0.3, e.z + 1.0); P.talk = e; } return; } P.target = e; P.engage = true; P.goal = null; P.talk = null; }
 gc.addEventListener('pointerdown', e => {
   if ($('modal').classList.contains('on')) return;
-  const [hx, hy] = joyHome(), nearJoy = Math.hypot(e.clientX - hx, e.clientY - hy) < 90;
+  const [hx, hy] = joyHome(), nearJoy = !UI.pc && Math.hypot(e.clientX - hx, e.clientY - hy) < 90;
   if (!nearJoy) { const hit = pick(e.clientX, e.clientY); if (hit) { onPick(hit); return; } }
-  const joyZone = nearJoy || (e.clientX < innerWidth * 0.4 && e.clientY > innerHeight * 0.45);
+  const joyZone = !UI.pc && (nearJoy || (e.clientX < innerWidth * 0.4 && e.clientY > innerHeight * 0.45));
   if (joyZone && !joy.on) { joy.on = true; joy.id = e.pointerId; if (!nearJoy) { const U = joyU(); joyEl.style.left = (e.clientX - 68 * U) + 'px'; joyEl.style.top = (e.clientY - 136 + 68 * U) + 'px'; joyEl.style.bottom = 'auto'; } const [cx, cy] = joyHome(); joy.cx = cx; joy.cy = cy; joyMove(e); try { gc.setPointerCapture(e.pointerId); } catch (err) {} return; }
   // tap the ground: walk there
-  const [wx, wz] = toWorld(e.clientX, e.clientY); if (!P.dead) { goTo(wx, wz); P.engage = false; P.wantSkill = null; P.talk = null; tapMark = { x: wx, z: wz, age: 0 }; }
+  const [wx, wz] = toWorld(e.clientX, e.clientY); if (!P.dead) { goTo(wx, wz); P.engage = false; P.wantSkill = null; P.talk = null; tapMark = { x: wx, z: wz, age: 0 }; if (UI.pc && e.button === 0) { hold.id = e.pointerId; hold.t = clock; try { gc.setPointerCapture(e.pointerId); } catch (err) {} } }
 });
+const hold = { id: null, t: 0 };   // PC: the left button held on the ground
+gc.addEventListener('pointermove', e => { if (hold.id !== e.pointerId || clock - hold.t < 0.12 || P.dead) return; hold.t = clock; const [wx, wz] = toWorld(e.clientX, e.clientY); goTo(wx, wz); });
+for (const ev of ['pointerup', 'pointercancel']) gc.addEventListener(ev, e => { if (hold.id === e.pointerId) hold.id = null; });
+gc.addEventListener('contextmenu', e => e.preventDefault());
 gc.addEventListener('pointermove', e => { if (joy.on && e.pointerId === joy.id) joyMove(e); });
 const joyEnd = e => { if (e.pointerId !== joy.id) return; joy.on = false; joy.id = null; joy.dx = joy.dy = 0; knob.style.transform = ''; joyEl.style.left = ''; joyEl.style.top = ''; joyEl.style.bottom = ''; };
 gc.addEventListener('pointerup', joyEnd); gc.addEventListener('pointercancel', joyEnd);
 function joyMove(e) { let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; const r = Math.hypot(dx, dy), JR = 50 * joyU(); if (r > JR) { dx *= JR / r; dy *= JR / r; } const U = joyU(); knob.style.transform = `translate(${dx / U}px, ${dy / U}px)`; joy.dx = dx / JR; joy.dy = dy / JR; }
 const btn = (id, fn) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); b.classList.add('press'); fn(); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => b.classList.remove('press')); };
 btn('bAtk', attackBtn); btn('bS1', () => useSkill('s1')); btn('bS2', () => useSkill('s2')); btn('bS3', () => useSkill('s3')); btn('bPot', () => useSkill('pot'));
-btn('bAuto', () => { P.auto = !P.auto; syncAuto(); if (!P.auto) { P.engage = false; P.wantSkill = null; } log(P.auto ? '자동 전투를 시작합니다.' : '자동 전투를 멈춥니다.'); });
+function autoBtn() { P.auto = !P.auto; syncAuto(); if (!P.auto) { P.engage = false; P.wantSkill = null; } log(P.auto ? '자동 전투를 시작합니다.' : '자동 전투를 멈춥니다.'); }
+btn('bAuto', autoBtn);
 
 // ================= button art (painted once into the round buttons) =================
 // archer and mage skill buttons: arrows / fire instead of the knight's blades
