@@ -298,7 +298,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 84;
+const CELL = 80, AX = 40, AY = 60, V = 85;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -730,7 +730,7 @@ function craft(i) { const r = RCP[i], fee = rcpFee(r), it = IT[r[2]]; if (S.gold
 let ST = stats(); P.hp = ST.maxHp; P.mp = ST.maxMp; wUpd(); WOK = 1;
 // ---- buff potions (design doc 물약): drop-only class potions last 10 min, 신속 물약 5 min; attack speed bonuses all add up (no cap), move speed takes the best one ----
 const RULE = { eliteP: 0.05 };
-const BP = { c: { name: '용기의 물약', cls: 'knight', dur: 600, as: 0.3, mv: 0.3, col: '#e0563a', d: '공격 속도 +30% · 이동 속도 +30% · 10분 · 기사 전용' }, h: { name: '사냥꾼의 물약', cls: 'archer', dur: 600, as: 0.15, mv: 0, col: '#5fb04a', d: '공격 속도 +15% · 10분 · 궁수 전용' }, w: { name: '지혜의 물약', cls: 'mage', dur: 600, as: 0, mv: 0, mpr: 3, sp: 2, col: '#5a86e8', d: 'MP 회복 +3/초 · 주문력 +2 · 10분 · 마법사 전용' }, s: { name: '신속 물약', dur: 300, as: 0.1, mv: 0.25, col: '#e8c04a', d: '이동 속도 +25% · 공격 속도 +10% · 5분' } };
+const BP = { c: { name: '용기의 물약', cls: 'knight', dur: 600, as: 0.3, mv: 0.3, col: '#e0563a', d: '공격 속도 +30% · 이동 속도 +30% · 10분 · 기사 전용' }, h: { name: '사냥꾼의 물약', cls: 'archer', dur: 600, as: 0.15, mv: 0, col: '#5fb04a', d: '공격 속도 +15% · 10분 · 궁수 전용' }, w: { name: '지혜의 물약', cls: 'mage', dur: 600, as: 0, mv: 0, mpr: 3, sp: 2, col: '#5a86e8', d: 'MP 회복 +3/초 · 주문력 +2 · 10분 · 마법사 전용' }, s: { name: '신속 물약', dur: 300, as: 0.2, mv: 0.2, col: '#e8c04a', d: '공격 속도 +20% · 이동 속도 +20% · 5분 · 모든 직업' } };
 S.bp = Object.assign({ c: 0, h: 0, w: 0, s: 0 }, S.bp); S.bf = Object.assign({ c: 0, h: 0, w: 0, s: 0 }, S.bf);
 const aspd = () => { let a = 1 + ST.as; for (const k in BP) if (S.bf[k] > 0) a += BP[k].as; return a; };
 const mspd = () => { let a = 0; for (const k in BP) if (S.bf[k] > 0 && BP[k].mv > a) a = BP[k].mv; return 1 + a + ST.mv / 100; };
