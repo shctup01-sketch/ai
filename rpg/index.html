@@ -278,7 +278,7 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 78;
+const CELL = 80, AX = 40, AY = 60, V = 79;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -810,7 +810,7 @@ function drawNpc(n) { const W = CELL * HS, X = Math.round((sx(n.x) - AX * HS) * 
   g.save(); g.imageSmoothingEnabled = false; g.drawImage(im, col * HC, 0, HC, HC, X, Y, W, W); g.restore(); return [X, X + W, Y, Y + W]; }
 function setup() {
   if (MAP.spawn && NET) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; townNpcs(S2); if (WORLD) wNpcs(); return; }   // online: monsters come from the server
-  if (MAP.spawn) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; for (const k of Object.keys(SPAWN_MIX)) (S2[k] || []).forEach((h, i) => mobs.push(spawnMob(mixOf(k, i), free(h)))); if (S2.boss) mobs.push(spawnMob('boss', free(S2.boss))); for (const p of S2.scare) mobs.push(spawnScare(p));
+  if (MAP.spawn) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; sfTown(S2); if (S2.boss) mobs.push(spawnMob('boss', free(S2.boss))); for (const p of S2.scare) mobs.push(spawnScare(p));
     townNpcs(S2); if (WORLD) wNpcs(); return; }
   for (const h of [[6.2, 6.4], [9.4, 10.4], [13.2, 7.6], [16.6, 11.2], [18.4, 3.8], [11.6, 13.8], [3.8, 12.2], [14.5, 1.0]]) mobs.push(spawnWolf(free(h)));
   for (const p of [[-15.6, 7.0], [-11.4, 7.0], [-13.5, 10.2]]) mobs.push(spawnScare(p));
@@ -921,13 +921,38 @@ addEventListener('keydown', e => { keys[e.code] = 1; if (e.repeat) return; if (e
 addEventListener('keyup', e => keys[e.code] = 0);
 const keyVec = () => [(keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0)];
 
+// ================= 리젠 (오프라인) =================
+// 자리(site)마다 한 마리. 들판의 자리는 16 m 칸마다 씨앗으로 정해지고, 칸의 풍요도(48 m 결의 노이즈: 0.4 / 1 / 2 / 3배)에 따라 몬스터가
+// 몰리는 좋은 자리와 한산한 자리가 생긴다 (평균은 예전의 2배). 몬스터는 캐릭터가 걸을 때만(2 m마다) 화면 밖의 빈 자리에서 나타나고
+// (서 있으면 리젠 없음), 잡힌 자리는 re x 3 초쯤 쉰다. 체력이 가득한 채 3분 동안 캐릭터가 멀리(44 m 밖) 있으면 사라지고 자리는 다시
+// 기다린다. 순간이동·시작 직후 3초는 주변 자리를 바로 채운다(캐릭터 9 m 안은 제외). 보스·허수아비는 자리 없이 예전 그대로.
+const SF = { C: 16, R: 34, FAR: 44, AWAY: 180, COOL: 3, STEP: 2, CORPSE: 6, MEAN: 1.35, cells: new Map(), fixed: [], rest: new Map(), walked: 0, lx: null, lz: 0, fillT: 0, scanT: 0, dirty: 0 };
+const sfH = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+function sfRich(x, z) { const L = 48, fx = x / L, fz = z / L, i = Math.floor(fx), j = Math.floor(fz), sm = t => t * t * (3 - 2 * t), u = sm(fx - i), v = sm(fz - j), a = sfH(i, j, 7), b = sfH(i + 1, j, 7), c = sfH(i, j + 1, 7), d = sfH(i + 1, j + 1, 7), n = (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; return n < 0.36 ? 0.4 : n < 0.6 ? 1 : n < 0.72 ? 2 : 3; }
+function sfTown(S2) { SF.fixed.length = 0; SF.pts = 0; for (const k of Object.keys(SPAWN_MIX)) (S2[k] || []).forEach((h, i) => { SF.pts++; const r = sfRich(h[0], h[1]), n = r < 1 ? 1 : r === 1 ? 2 : r === 2 ? 3 : 4; for (let q = 0; q < n; q++) { const a = sfH(i, q, k.length * 31 + 11) * 6.283, d = q ? 2.5 + sfH(i, q, 13) * 3 : 0; SF.fixed.push({ x: h[0] + Math.cos(a) * d, z: h[1] + Math.sin(a) * d, type: mixOf(k, i + q * 3), ready: 0, mob: null }); } }); SF.fillT = clock + 3; }
+function sfCell(cx, cz) { const key = cx + ',' + cz; let c = SF.cells.get(key); if (c) return c; const C = SF.C; if (wCell((cx + 0.5) * C, (cz + 0.5) * C) < 0) return null; c = { cx, cz, s: [] }; const rich = sfRich((cx + 0.5) * C, (cz + 0.5) * C);
+  for (let q = 0; q < 20; q++) { const x = (cx + sfH(cx, cz, q * 2 + 1)) * C, z = (cz + sfH(cx, cz, q * 2 + 2)) * C, k = wCell(x, z); if (k < 0 || (wcB.R[k] & 3)) continue; const Z = WORLD.zones[wcB.G[k] - 1]; if (!Z || !Z.m || inOld(x, z, -12)) continue;
+    const want = 2 * C * C / (Z.k === 4 ? 80 : 375) * rich / SF.MEAN; if (q >= Math.floor(want) + (sfH(cx, cz, 99) < want % 1 ? 1 : 0)) continue; const id = key + ':' + q; c.s.push({ x, z, type: Z.m[(sfH(cx, cz, q + 50) * Z.m.length) | 0], ready: SF.rest.get(id) || 0, mob: null, k: id, blk: wcB.key }); }
+  SF.cells.set(key, c); return c; }
+const sfSeen = (x, z) => { const X = sx(x), Y = sy(z), M = 70; return X > cam.x - M && X < cam.x + VW + M && Y > cam.y - M - 40 && Y < cam.y + VH + M; };
+function sfSpawn(s, fill) { if (s.mob && !s.mob.rm) return; if (clock < s.ready) return; const d = Math.hypot(s.x - P.x, s.z - P.z); if (d > SF.R) return; if (fill ? d < 9 : sfSeen(s.x, s.z)) return; const m = spawnMob(s.type, s.k ? [s.x, s.z] : free([s.x, s.z])); m.site = s; if (s.blk) m.blk = s.blk; if (!fill) m.spawnT = 0.8; s.mob = m; mobs.push(m); }
+function sfScan(fill) { for (const s of SF.fixed) sfSpawn(s, fill); if (!WORLD) return; const C = SF.C, i0 = Math.floor((P.x - SF.R) / C), i1 = Math.floor((P.x + SF.R) / C), j0 = Math.floor((P.z - SF.R) / C), j1 = Math.floor((P.z + SF.R) / C);
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = sfCell(i, j); if (c) for (const s of c.s) sfSpawn(s, fill); }
+  if (SF.cells.size > 500) for (const [k, c] of SF.cells) if ((Math.abs((c.cx + 0.5) * C - P.x) > 130 || Math.abs((c.cz + 0.5) * C - P.z) > 130) && !c.s.some(s => s.mob && !s.mob.rm)) SF.cells.delete(k);
+  if (SF.rest.size > 3000) for (const [k, t] of SF.rest) if (t < clock) SF.rest.delete(k); }
+function sfTick() { if (SF.lx == null) { SF.lx = P.x; SF.lz = P.z; SF.fillT = clock + 3; } const d = Math.hypot(P.x - SF.lx, P.z - SF.lz); SF.lx = P.x; SF.lz = P.z; if (d > 20) SF.fillT = clock + 3; else SF.walked += d;
+  if (clock < SF.fillT) { if (clock > SF.scanT) { SF.scanT = clock + 0.3; sfScan(true); } } else if (SF.walked >= SF.STEP) { SF.walked = 0; sfScan(false); } }
 // ================= monsters =================
 function updateMobs(dt) {
+  sfTick();
   for (let i = 0; i < mobs.length; i++) {
-    const m = mobs[i]; if (m.blk && (Math.abs(m.x - P.x) > 60 || Math.abs(m.z - P.z) > 80) && !m.dead) continue;   // far monsters sleep
+    const m = mobs[i];
+    if (m.site && !m.dead) { const far = Math.hypot(m.x - P.x, m.z - P.z) > SF.FAR, calm = m.state !== 'chase'; if (far && calm && m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * 0.05 * dt);
+      if (far && calm && m.hp >= m.max) { m.awayT = (m.awayT || 0) + dt; if (m.awayT > SF.AWAY && !MT[m.type].elite) { m.site.mob = null; m.rm = 1; SF.dirty = 1; continue; } } else m.awayT = 0; }
+    if (m.blk && (Math.abs(m.x - P.x) > 60 || Math.abs(m.z - P.z) > 80) && !m.dead) continue;   // far monsters sleep
     m.t += dt * 1000; m.hitT = Math.max(0, (m.hitT || 0) - dt);
     if (m.kind === 'scare') { m.flash = Math.max(0, m.flash - dt * 8); const [f, end] = frameOf(NA[m.anim], m.t); m.f = f; if (end) { m.anim = 'scare'; m.t = 0; }  continue; }
-    if (m.dead) { m.deadT += dt; m.f = frameOf(mobKA(m, 'die'), m.t)[0]; if (m.deadT > MT[m.type].re) { mobs[i] = spawnMob(m.type, free(m.home)); mobs[i].spawnT = 0.8; if (m.blk) mobs[i].blk = m.blk; if (m.type === 'boss' && Math.hypot(m.x - P.x, m.z - P.z) < 60) { toast('잿빛 송곳니 출현'); log('초원 깊은 곳에서 잿빛 송곳니의 울음소리가 들립니다.'); } } continue; }
+    if (m.dead) { m.deadT += dt; m.f = frameOf(mobKA(m, 'die'), m.t)[0]; if (m.site) { if (m.deadT > SF.CORPSE) { const s = m.site; s.ready = clock + MT[m.type].re * SF.COOL * (0.8 + Math.random() * 0.6); s.mob = null; if (s.k) SF.rest.set(s.k, s.ready); m.rm = 1; SF.dirty = 1; } continue; } if (m.deadT > MT[m.type].re) { mobs[i] = spawnMob(m.type, free(m.home)); mobs[i].spawnT = 0.8; if (m.blk) mobs[i].blk = m.blk; if (m.type === 'boss' && Math.hypot(m.x - P.x, m.z - P.z) < 60) { toast('잿빛 송곳니 출현'); log('초원 깊은 곳에서 잿빛 송곳니의 울음소리가 들립니다.'); } } continue; }
     if (m.spawnT) m.spawnT = Math.max(0, m.spawnT - dt);
     m.cool = Math.max(0, m.cool - dt); const dP = Math.hypot(P.x - m.x, P.z - m.z), busy = m.anim === 'atk' || m.anim === 'hit';
     const T = MT[m.type]; if (m.state !== 'chase' && m.state !== 'home' && dP < T.aggro && !P.dead && !ZN.safe) m.state = 'chase';
@@ -945,6 +970,7 @@ function updateMobs(dt) {
     if (m.anim === 'atk' && f >= hf && !m.done[hf]) { m.done[hf] = 1; if (Math.hypot(P.x - m.x, P.z - m.z) < 1.5 + m.r + P.r) mobAttack(m); }
     if (end) { m.anim = 'idle'; m.t = 0; }
   }
+  if (SF.dirty) { SF.dirty = 0; for (let i = mobs.length - 1; i >= 0; i--) if (mobs[i].rm) { if (P.target === mobs[i]) P.target = null; mobs.splice(i, 1); } }
   for (const n of npcs) n.t += dt * 1000;
 }
 
@@ -1004,7 +1030,7 @@ function wGet(bi, bj) { const key = bi + ',' + bj; let b = WBLK.get(key); if (b)
   Promise.all([pg, pd, po]).then(() => { if (WBLK.get(key) !== b || !b.R) { if (WBLK.get(key) === b) b.st = 2; return; } WQ.push(b); });
   return b; }
 const WQ = [];   // blocks whose files are in: set up one a frame, so a start with nine of them does not stall
-function wReady() { let b; while ((b = WQ.shift())) { if (WBLK.get(b.key) !== b) continue; wBuild(b); b.st = 1; if (!NET) wSpawn(b); ARR++; return; } }
+function wReady() { let b; while ((b = WQ.shift())) { if (WBLK.get(b.key) !== b) continue; wBuild(b); b.st = 1; ARR++; return; } }
 function wBuild(b) { const ox = b.bi * WB, oz = b.bj * WB, o = b.o; b.x0 = sx(ox); b.y0 = sy(oz); b.x1 = sx(ox + WB); b.y1 = sy(oz + WB);
   const bw = (b.x1 - b.x0) / NBIN, bh = (b.y1 - b.y0) / NBIN, cl = v => v < 0 ? 0 : v > NBIN - 1 ? NBIN - 1 : v; b.bins = Array.from({ length: NBIN * NBIN }, () => []); b.gb = Array.from({ length: NBIN * NBIN }, () => []); let q = 1e6;
   const put = (arr, z, s, r, gk) => { const R = rectOf(s, r), it = { z, s, r, b: -1, k: 0, x0: R[0], x1: R[1], y0: R[2], y1: R[3], q: q++, m: 0, gk }; const i0 = cl(Math.floor((R[0] - b.x0) / bw)), i1 = cl(Math.floor((R[1] - b.x0) / bw)), j0 = cl(Math.floor((R[2] - b.y0) / bh)), j1 = cl(Math.floor((R[3] - b.y0) / bh)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) arr[j * NBIN + i].push(it); };
@@ -1027,12 +1053,10 @@ let wcB = null;
 function wCell(x, z) { const bi = Math.floor(x / WB), bj = Math.floor(z / WB); let b = wcB; if (!b || b.bi !== bi || b.bj !== bj) { b = WBLK.get(bi + ',' + bj); if (!b) return -1; wcB = b; } if (b.st !== 1) return -1; return (((z - bj * WB) * 2) | 0) * 512 + (((x - bi * WB) * 2) | 0); }
 function wBlocked(x, z) { const k = wCell(x, z); return k < 0 || (wcB.R[k] & 1) === 1; }
 function wZone(x, z) { const k = wCell(x, z); return k < 0 ? null : WORLD.zones[wcB.G[k] - 1] || null; }
-// ---- monsters of a block: 240 to a 300 m field (one per 375 m2), denser underground; they leave with the block
-function wSpawn(b) { const by = {}; for (let j = 2; j < 512; j += 4) for (let i = 2; i < 512; i += 4) { const k = j * 512 + i; if (b.R[k] & 3) continue; const zid = b.G[k] - 1, Z = WORLD.zones[zid]; if (!Z || !Z.m) continue; (by[zid] || (by[zid] = [])).push(k); }
-  for (const zid in by) { const c = by[zid], Z = WORLD.zones[zid], n = Math.round(c.length * 4 / (Z.k === 4 ? 80 : 375)); for (let q = 0; q < n; q++) { const k = c[(Math.random() * c.length) | 0], x = b.bi * WB + (k % 512 + 0.5) / 2, z = b.bj * WB + ((k / 512 | 0) + 0.5) / 2; if (inOld(x, z, -12) || Math.hypot(x - P.x, z - P.z) < 9) continue; const m = spawnMob(Z.m[q % Z.m.length], [x, z]); m.blk = b.key; mobs.push(m); } } }
+// ---- monsters of a block: the spawn sites (SF, above updateMobs) fill it; they leave with the block
 function wTick() { if (!WORLD) return; wReady(); const bi = Math.floor(P.x / WB), bj = Math.floor(P.z / WB); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) wGet(bi + i, bj + j);
   if (clock - wT > 1) { wT = clock; let gone = null; for (const [k, b] of WBLK) if (Math.abs(b.bi - bi) > 2 || Math.abs(b.bj - bj) > 2) { WBLK.delete(k); (gone || (gone = new Set())).add(k); }
-    if (gone) { wcB = null; for (let i = mobs.length - 1; i >= 0; i--) if (mobs[i].blk && gone.has(mobs[i].blk)) { if (P.target === mobs[i]) P.target = null; mobs.splice(i, 1); } } }
+    if (gone) { wcB = null; for (let i = mobs.length - 1; i >= 0; i--) if (mobs[i].blk && gone.has(mobs[i].blk)) { if (P.target === mobs[i]) P.target = null; mobs[i].rm = 1; mobs.splice(i, 1); } } }
   // ways in and out: dungeon mouths, stairs, the boat
   if (clock > tpT && !P.dead) for (const p of WORLD.portals) if (Math.abs(p.p[0] - P.x) < p.r && Math.abs(p.p[1] - P.z) < p.r && Math.hypot(p.p[0] - P.x, p.p[1] - P.z) < p.r) { teleport(p.to[0], p.to[1], p.n); break; } }
 function teleport(x, z, name) { P.x = x; P.z = z; P.goal = null; P.path = null; P.target = null; P.engage = false; P.talk = null; cam.fx = null; tpT = clock + 2.5; wcB = null; const f = $('fade'); if (f) { f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 650); } if (name) { toast(name); log(`${name}(으)로 이동했습니다.`); } SND.ui && SND.ui('open'); wTick(); }
@@ -2016,7 +2040,7 @@ pickChar().then(() => fetch('town/town.json?v=' + V)).then(r => r.json()).then(t
   buildStatic(); setup(); resize(); setInterval(releasePages, 5000); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) pageImg(s[0]); } paintButtons(); renderQuest(); syncAuto(); log('용사의 마을에 오신 것을 환영합니다.'); log('왼쪽 위 퀘스트를 누르면 목적지까지 자동으로 이동해요.'); { const [x, z] = T2(P.x, P.z); ZN = ZONES.find(o => o.t(x, z)); $('zoneT').querySelector('em').textContent = ZN.n; $('zoneT').classList.toggle('war', !ZN.safe); }
   $('load').style.display = 'none'; requestAnimationFrame(frame); if (NET) netStart();
   window.__town = MAP; window.__blocked = blocked;
-  window.__rpg = { wmOpen, wmZoom, WM, teleport, world: () => WORLD, WBLK, blocked, P, mobs, npcs, others, compSheets, wornItems, net: NET ? ON : null, S, SK, shots, spawnMob, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy, IT, WT, give, take, loot, killMob, st: () => ST };   // handle for automated checks
+  window.__rpg = { wmOpen, wmZoom, WM, teleport, world: () => WORLD, WBLK, blocked, P, mobs, npcs, others, compSheets, wornItems, net: NET ? ON : null, S, SK, shots, spawnMob, SF, sfScan, sfRich, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy, IT, WT, give, take, loot, killMob, st: () => ST };   // handle for automated checks
 }).catch(e => { $('load').querySelector('span').textContent = '불러오기 실패: ' + e; });
 })();
 </script>
