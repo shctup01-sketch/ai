@@ -298,7 +298,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 86;
+const CELL = 80, AX = 40, AY = 60, V = 87;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -766,7 +766,7 @@ function moveEnt(e, dx, dz, r) { const nx = e.x + dx, nz = e.z + dz; if (!blocke
 // monster kinds: spr = sheet id in mobs/mobs.json, dsc = draw scale over the sheet's real size, tint = optional recolour
 const MT = {
   // mv: [chase, wander] m/s per kind (home = 0.75 x chase): hares and wolves are quick, snakes slither, the treant lumbers, the bear is heavy
-  young: { name: '어린 늑대', mv: [2.9, 1.0], lv: 3, hp: 37, ac: 10, hitB: 1, dmg: [1, 4, 2], sc: 0.8, aggro: 0, exp: 16, gold: 7, pot: 0.08, re: 7, spr: 'wolf_young' },
+  young: { name: '어린 늑대', mv: [2.9, 1.0], lv: 3, hp: 37, ac: 10, hitB: 1, dmg: [1, 4, 2], sc: 0.8, aggro: 2.6, exp: 16, gold: 7, pot: 0.08, re: 7, spr: 'wolf_young' },
   grey: { name: '회색 늑대', mv: [3.1, 0.9], lv: 12, hp: 61, ac: 8, hitB: 5, dmg: [1, 6, 6], sc: 1, aggro: 3.0, exp: 79, gold: 21, pot: 0.15, re: 8, spr: 'wolf_grey' },
   hungry: { name: '굶주린 늑대', mv: [3.3, 0.85], lv: 35, hp: 197, ac: 5, hitB: 14, dmg: [2, 8, 15], sc: 1, aggro: 3.2, exp: 530, gold: 87, elite: 1, pot: 0.3, re: 9, spr: 'wolf_hungry' },
   // 바람결 초원 (Lv1~5), 초원 깊은 곳 (회색 숲 무리, Lv11~15), 굶주린 들판 (Lv31~35). 이름은 설계서(드라엔 게임 설계서) 그대로. 임시 모델 = 그 몬스터 모델이 아직 없어 다른 시트를 칠해 쓰는 것 (spr만 바꾸면 교체)
@@ -787,15 +787,15 @@ const MT = {
   gspider: { name: '풀숲 거미', mv: [2.5, 0.8], lv: 8, hp: 50, ac: 9, hitB: 3, dmg: [1, 4, 5], sc: 0.8, aggro: 2.6, exp: 47, gold: 15, pot: 0.09, re: 8, spr: 'spider_forest', dsc: 0.8 },
   // 해안 모래밭 (Lv1~5, 비선공): 모래 게는 단단하고 느리고, 갈매기는 약하고 빠르고, 바다거북은 느린 등껍질 탱커
   crab: { name: '모래 게', mv: [1.7, 0.6], lv: 1, hp: 30, ac: 7, hitB: 0, dmg: [1, 3, 1], sc: 0.7, aggro: 0, exp: 9, gold: 4, pot: 0.05, re: 6, spr: 'crab_sand' },
-  gull: { name: '갈매기', mv: [3.6, 1.6], lv: 3, hp: 22, ac: 10, hitB: 2, dmg: [1, 4, 2], sc: 0.7, aggro: 0, exp: 14, gold: 6, pot: 0.06, re: 7, spr: 'gull_coast' },
-  turtle: { name: '성난 바다거북', mv: [1.2, 0.35], lv: 5, hp: 88, ac: 4, hitB: 2, dmg: [1, 6, 3], sc: 1.3, aggro: 0, exp: 44, gold: 16, pot: 0.12, re: 10, spr: 'turtle_sea' },
+  gull: { name: '갈매기', mv: [3.6, 1.6], lv: 3, hp: 22, ac: 10, hitB: 2, dmg: [1, 4, 2], sc: 0.7, aggro: 2.6, exp: 14, gold: 6, pot: 0.06, re: 7, spr: 'gull_coast' },
+  turtle: { name: '성난 바다거북', mv: [1.2, 0.35], lv: 5, hp: 88, ac: 4, hitB: 2, dmg: [1, 6, 3], sc: 1.3, aggro: 2.4, exp: 44, gold: 16, pot: 0.12, re: 10, spr: 'turtle_sea' },
   // 언덕 목초지 (Lv1~5, 비선공): 들양은 무리 지어 풀을 뜯고, 들여우는 빠르고 약하고, 늙은 숫양은 느리지만 단단하다
   sheep: { name: '들양', mv: [2.4, 0.7], lv: 1, hp: 28, ac: 10, hitB: 0, dmg: [1, 3, 1], sc: 0.9, aggro: 0, exp: 8, gold: 4, pot: 0.05, re: 6, spr: 'sheep_wild' },
-  fox: { name: '들여우', mv: [3.5, 1.2], lv: 3, hp: 26, ac: 9, hitB: 2, dmg: [1, 4, 2], sc: 0.8, aggro: 0, exp: 15, gold: 6, pot: 0.06, re: 7, spr: 'fox_field' },
-  ram: { name: '늙은 숫양', mv: [2.6, 0.6], lv: 5, hp: 82, ac: 5, hitB: 2, dmg: [1, 6, 3], sc: 1.1, aggro: 0, exp: 42, gold: 15, pot: 0.12, re: 10, spr: 'ram_old' },
+  fox: { name: '들여우', mv: [3.5, 1.2], lv: 3, hp: 26, ac: 9, hitB: 2, dmg: [1, 4, 2], sc: 0.8, aggro: 2.8, exp: 15, gold: 6, pot: 0.06, re: 7, spr: 'fox_field' },
+  ram: { name: '늙은 숫양', mv: [2.6, 0.6], lv: 5, hp: 82, ac: 5, hitB: 2, dmg: [1, 6, 3], sc: 1.1, aggro: 2.6, exp: 42, gold: 15, pot: 0.12, re: 10, spr: 'ram_old' },
   // 풍차 들판 (Lv5~10): 허수아비 골렘은 느리고 단단하고, 들판 까마귀는 빠르고 약하고, 곡식 도둑 고블린은 먼저 덤빈다 (선공)
-  golem: { name: '허수아비 골렘', mv: [1.5, 0.45], lv: 5, hp: 84, ac: 4, hitB: 2, dmg: [1, 6, 3], sc: 1.1, aggro: 0, exp: 44, gold: 16, pot: 0.12, re: 10, spr: 'scarecrow_golem' },
-  crow: { name: '들판 까마귀', mv: [3.9, 1.7], lv: 8, hp: 58, ac: 8, hitB: 3, dmg: [1, 4, 6], sc: 0.7, aggro: 0, exp: 68, gold: 15, pot: 0.1, re: 8, spr: 'crow_field' },
+  golem: { name: '허수아비 골렘', mv: [1.5, 0.45], lv: 5, hp: 84, ac: 4, hitB: 2, dmg: [1, 6, 3], sc: 1.1, aggro: 2.6, exp: 44, gold: 16, pot: 0.12, re: 10, spr: 'scarecrow_golem' },
+  crow: { name: '들판 까마귀', mv: [3.9, 1.7], lv: 8, hp: 58, ac: 8, hitB: 3, dmg: [1, 4, 6], sc: 0.7, aggro: 3.0, exp: 68, gold: 15, pot: 0.1, re: 8, spr: 'crow_field' },
   gob: { name: '곡식 도둑 고블린', mv: [3.0, 1.0], lv: 10, hp: 82, ac: 8, hitB: 4, dmg: [1, 6, 4], sc: 0.9, aggro: 3.0, exp: 90, gold: 22, pot: 0.15, re: 9, spr: 'goblin_thief' },
   boss: { name: '잿빛 송곳니', mv: [3.4, 0.8], lv: 12, hp: 480, ac: 4, hitB: 6, dmg: [1, 8, 5], sc: 1.4, aggro: 4.2, exp: 900, gold: 700, pot: 1, bp: 10, re: 60, boss: 1, spr: 'wolf_grey', dsc: 1.4, tint: [['multiply', '#9a9cb4', 0.55]] } };
 // 5% of normal spawns come out elite (정예): HP x1.4, hits x1.15, exp and 루엔 x1.5 — types that are elite by design already carry it
@@ -965,7 +965,8 @@ function sfCell(cx, cz) { const key = cx + ',' + cz; let c = SF.cells.get(key); 
     const want = 2 * C * C / (Z.k === 4 ? 80 : 375) * rich / SF.MEAN; if (q >= Math.floor(want) + (sfH(cx, cz, 99) < want % 1 ? 1 : 0)) continue; const id = key + ':' + q; c.s.push({ x, z, type: Z.m[(sfH(cx, cz, q + 50) * Z.m.length) | 0], ready: SF.rest.get(id) || 0, mob: null, k: id, blk: wcB.key }); }
   SF.cells.set(key, c); return c; }
 const sfSeen = (x, z) => { const X = sx(x), Y = sy(z), M = 70; return X > cam.x - M && X < cam.x + VW + M && Y > cam.y - M - 40 && Y < cam.y + VH + M; };
-function sfSpawn(s, fill) { if (s.mob && !s.mob.rm) return; if (clock < s.ready) return; const d = Math.hypot(s.x - P.x, s.z - P.z); if (d > SF.R) return; if (fill ? d < 9 : sfSeen(s.x, s.z)) return; const m = spawnMob(s.type, s.k ? [s.x, s.z] : free([s.x, s.z])); m.site = s; if (s.blk) m.blk = s.blk; if (!fill) m.spawnT = 0.8; s.mob = m; mobs.push(m); }
+// an aggressive monster brought out by the hero's walking has seen who woke it: it comes (m.seek: a trot until it is within 10 m)
+function sfSpawn(s, fill) { if (s.mob && !s.mob.rm) return; if (clock < s.ready) return; const d = Math.hypot(s.x - P.x, s.z - P.z); if (d > SF.R) return; if (fill ? d < 9 : sfSeen(s.x, s.z)) return; const m = spawnMob(s.type, s.k ? [s.x, s.z] : free([s.x, s.z])); m.site = s; if (s.blk) m.blk = s.blk; if (!fill) { m.spawnT = 0.8; if (MT[s.type].aggro > 0 && !ZN.safe && !P.dead) { m.state = 'chase'; m.seek = 1; } } s.mob = m; mobs.push(m); }
 function sfScan(fill) { for (const s of SF.fixed) sfSpawn(s, fill); if (!WORLD) return; const C = SF.C, i0 = Math.floor((P.x - SF.R) / C), i1 = Math.floor((P.x + SF.R) / C), j0 = Math.floor((P.z - SF.R) / C), j1 = Math.floor((P.z + SF.R) / C);
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = sfCell(i, j); if (c) for (const s of c.s) sfSpawn(s, fill); }
   if (SF.cells.size > 500) for (const [k, c] of SF.cells) if ((Math.abs((c.cx + 0.5) * C - P.x) > 130 || Math.abs((c.cz + 0.5) * C - P.z) > 130) && !c.s.some(s => s.mob && !s.mob.rm)) SF.cells.delete(k);
@@ -987,10 +988,10 @@ function updateMobs(dt) {
     m.cool = Math.max(0, m.cool - dt); const dP = Math.hypot(P.x - m.x, P.z - m.z), busy = m.anim === 'atk' || m.anim === 'hit';
     const T = MT[m.type]; if (m.state !== 'chase' && m.state !== 'home' && dP < T.aggro && !P.dead && !ZN.safe) m.state = 'chase';
     // no leash: a monster follows as far as it must. It turns back only when the hero dies or reaches a safe area (walks home, healed), and when the hero gets 24 m away it gives up and stays where it is
-    if (m.state === 'chase' && (P.dead || ZN.safe)) { m.state = 'home'; m.hp = m.max; } else if (m.state === 'chase' && dP > 24) { m.state = 'idle'; m.home = [m.x, m.z]; m.wait = 1 + Math.random() * 2; }
+    if (m.state === 'chase' && (P.dead || ZN.safe)) { m.state = 'home'; m.hp = m.max; } else if (m.state === 'chase' && dP > (m.seek ? 60 : 24)) { m.state = 'idle'; m.seek = 0; m.home = [m.x, m.z]; m.wait = 1 + Math.random() * 2; }
     let mv = 0, vx = 0, vz = 0;
     if (!busy) {
-      if (m.state === 'chase') { const dx = P.x - m.x, dz = P.z - m.z; if (dP > 0.9 + m.r + P.r) { vx = dx / dP; vz = dz / dP; mv = T.mv ? T.mv[0] : T.boss ? 3.3 : 3.0; } else { m.dir = dirOf(dx, dz); if (m.cool <= 0) { m.anim = 'atk'; m.t = 0; m.done = {}; m.cool = 1.7 + Math.random() * 0.5; } } }
+      if (m.state === 'chase') { const dx = P.x - m.x, dz = P.z - m.z; if (dP > 0.9 + m.r + P.r) { vx = dx / dP; vz = dz / dP; mv = T.mv ? T.mv[0] : T.boss ? 3.3 : 3.0; if (m.seek) { if (dP > 10) mv *= 0.7; else m.seek = 0; } } else { m.dir = dirOf(dx, dz); if (m.cool <= 0) { m.anim = 'atk'; m.t = 0; m.done = {}; m.cool = 1.7 + Math.random() * 0.5; } } }
       else if (m.state === 'home') { const dx = m.home[0] - m.x, dz = m.home[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.5) m.state = 'idle'; else { vx = dx / d; vz = dz / d; mv = T.mv ? T.mv[0] * 0.75 : 2.2; } }
       else if (m.state === 'wander') { const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.3) { m.state = 'idle'; m.wait = 2 + Math.random() * 4; } else { vx = dx / d; vz = dz / d; mv = T.mv ? T.mv[1] : 0.9; } }
       else { m.wait -= dt; if (m.wait <= 0) { const a = Math.random() * 6.28, r = 1 + Math.random() * 3; m.wt = [m.home[0] + Math.cos(a) * r, m.home[1] + Math.sin(a) * r]; m.state = blocked(m.wt[0], m.wt[1], 0.5) ? 'idle' : 'wander'; m.wait = 1; } }

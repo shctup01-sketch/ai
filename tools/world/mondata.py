@@ -140,7 +140,7 @@ MODEL = {'늪 개구리': 'toad_swamp', '독두꺼비': 'toad_gem', '늑대인�
  '죽음의 기사': 'bone_warlord'}
 # EXTRA: models that are no design monster come in under their own names, as further kinds of the fields they suit.
 # (lv, name, size, elite, aggressive, model, fields) — numbers follow the design monster of that level (an elite: HP x1.5, exp x1.7, 루엔 x1.6, damage +2)
-EXTRA = [(7, '붉은갓 버섯지기', '대형', 0, False, 'shroom_red', ['버섯 골짜기']), (9, '보라포자 버섯지기', '대형', 0, True, 'shroom_violet', ['버섯 골짜기']),
+EXTRA = [(7, '붉은갓 버섯지기', '대형', 0, True, 'shroom_red', ['버섯 골짜기']), (9, '보라포자 버섯지기', '대형', 0, True, 'shroom_violet', ['버섯 골짜기']),
  (8, '배불뚝이 두꺼비족', '소형', 0, True, 'toadfolk', ['갈대 늪지']),
  (11, '산적 졸개', '소형', 0, True, 'bandit_grunt', ['산적 야영지']), (12, '누더기 유랑 도적', '소형', 0, True, 'bandit_nomad', ['산적 야영지']), (13, '숲 밀렵꾼', '소형', 0, True, 'poacher', ['산적 야영지', '강변 갈대숲']),
  (13, '호박무늬 독거미', '소형', 0, True, 'spider_amber', ['거미 숲']), (15, '녹독 그물거미', '소형', 1, True, 'spider_venom', ['거미 숲']),
@@ -151,10 +151,13 @@ EXTRA = [(7, '붉은갓 버섯지기', '대형', 0, False, 'shroom_red', ['버�
  (32, '쇠가죽 황소', '대형', 0, False, 'bull_iron', ['굶주린 들판', '은빛 갈대밭']), (33, '엄니뿔 거수', '대형', 0, True, 'behemoth_tusk', ['거인의 언덕']), (35, '돌뿔 미노타우로스', '대형', 1, True, 'minotaur', ['거인의 언덕']),
  (37, '항구 주먹패', '소형', 0, True, 'thug_harbor', ['버려진 등대']), (38, '붉은두건 해적', '소형', 0, True, 'pirate_red', ['버려진 등대']), (39, '해적 갑판원', '소형', 0, True, 'pirate_deck', ['버려진 등대']), (40, '검은돛 해적 선장', '소형', 1, True, 'pirate_captain', ['버려진 등대']),
  (37, '줄무늬 해골 수부', '소형', 0, True, 'bone_sailor', ['수몰된 숲']), (38, '해골 갑판병', '소형', 0, True, 'bone_deck', ['수몰된 숲']), (39, '해골 항해사', '소형', 0, True, 'bone_mate', ['수몰된 숲']), (40, '해골 선장', '소형', 1, True, 'bone_captain', ['수몰된 숲']),
- (41, '청갑 수호병', '소형', 0, True, 'shell_azure', ['세이렌 해안']), (42, '비취갑 파수병', '소형', 0, True, 'shell_jade', ['세이렌 해안']), (43, '산호 골렘', '대형', 0, False, 'golem_coral', ['세이렌 해안']),
+ (41, '청갑 수호병', '소형', 0, True, 'shell_azure', ['세이렌 해안']), (42, '비취갑 파수병', '소형', 0, True, 'shell_jade', ['세이렌 해안']), (43, '산호 골렘', '대형', 0, True, 'golem_coral', ['세이렌 해안']),
  (43, '소라껍질 파수꾼', '소형', 0, True, 'shell_conch', ['거북 섬']), (44, '집게갑 파수병', '소형', 0, True, 'shell_claw', ['거북 섬']), (44, '바위등 거북 전사', '소형', 0, True, 'turtle_rock', ['거북 섬']), (45, '철갑 거북 수호자', '소형', 1, True, 'turtle_iron', ['거북 섬']),
  (44, '늪악어 전사', '소형', 0, True, 'croc_swamp', ['리자드맨 습지', '늪지 유적']),
- (48, '자칼머리 무덤지기', '소형', 0, True, 'jackal_guard', ['고대 왕의 계곡']), (50, '영면의 왕', '대형', 1, True, 'tomb_king', ['고대 왕의 계곡']), (49, '강철 파수 골렘', '대형', 0, False, 'golem_iron', ['수정 들판', '운무 고원']),
+ (48, '자칼머리 무덤지기', '소형', 0, True, 'jackal_guard', ['고대 왕의 계곡']), (50, '영면의 왕', '대형', 1, True, 'tomb_king', ['고대 왕의 계곡']), (49, '강철 파수 골렘', '대형', 0, True, 'golem_iron', ['수정 들판', '운무 고원']),
  (58, '은발 서큐버스', '소형', 0, True, 'succubus', ['피의 숲']), (60, '뱀머리 여왕', '소형', 1, True, 'gorgon_queen', ['저주받은 늪']),
  (62, '용암 사냥개', '소형', 0, True, 'hound_magma', ['불타는 협곡']), (65, '세 머리 지옥견', '대형', 1, True, 'hound_three', ['용암 강']),
  (69, '뼈 폭군', '대형', 1, True, 'bone_tyrant', ['용의 무덤'])]
+
+# design monsters that attack first although the design table lists them as peaceful (more aggressive kinds from Lv3 up; Lv1~2 and the frog stay peaceful)
+AGGRO = {'어린 늑대', '풀숲 뱀', '갈대 거머리', '독두꺼비', '숲 멧돼지', '나무 정령', '돌 정령'}

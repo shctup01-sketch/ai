@@ -18,6 +18,7 @@ def monsters():
         e = dict(name=name, mv=[2.6 + (0.5 if typ == '유리' else 0) - (0.4 if typ == '탱커' else 0), 0.8], lv=lv, hp=hp, ac=ac, hitB=hit, dmg=dmg, sc=1.3 if big else 0.9, aggro=3.2 if agg else 0, exp=exp, gold=gold, pot=round(0.05 + lv * 0.004, 3), re=8 + lv // 10, spr=spr, dsc=(1.35 if big else 1.0) * (1.15 if el else 1))
         if el: e['elite'] = 1
         if TINT[band] and band > 5: e['tint'] = [['multiply', TINT[band], 0.5]]
+        if name in mondata.AGGRO: e['aggro'] = 3.2
         md = mondata.MODEL.get(name)
         if md:
             e['spr'] = md.split('+')[0]
