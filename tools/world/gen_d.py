@@ -1,10 +1,11 @@
 # World generator, stage D: the dungeon floors. Each floor is a small region of its own, far off the continent (game x >= 8192), 150 m across:
 # caves are chambers joined by winding tunnels; crypt / tower / prison are rooms and corridors on the 5.6 m wall lattice.
-import math, numpy as np
+import math, re, numpy as np
+from skimage.graph import route_through_array
 from scipy import ndimage as ndi
 from PIL import Image, ImageDraw
 import layout as L
-from wreg import Reg, SEG, hsh
+from wreg import Reg, SEG, hsh, RAD, NAMES
 from wcore import fbm, sstep, C45
 from gen_c import tomap
 
@@ -124,6 +125,13 @@ def floor(zones, k, key, name, kind, fl, nfl, lv):
         R.put('treasure', ex, ez - 3, force=True); R.scatter(['chest', 'brazier', 'treasure'], ex, ez, 8, 4, pad=0.5)
         if kind == 'darkcave': R.put('dragonbones', ex, ez - 12, pad=-3, r=3)
     R.blk = R.ridge | R.wood | (R.wat > 0); R.nature(dense=1.0, rocks=(mode == 'c'))
+    # whatever was scattered, a lane stays open from one stair to the other: nothing solid may stand on the middle of the way
+    free = ~(R.ridge | (R.wat > 0)); dist = ndi.distance_transform_edt(free); cost = np.where(free, 1 + 6 / np.maximum(dist, 0.5), 1e6)
+    cl = lambda v: int(min(RW - 2, max(1, v))); path, _ = route_through_array(cost, (cl(sz + 8.5 - oz), cl(sx - ox)), (cl(ez + 7 - oz), cl(ex - ox)), fully_connected=True)
+    lane = np.ones((RW, RW), bool); pa = np.array(path); lane[pa[:, 0], pa[:, 1]] = False; ld = ndi.distance_transform_edt(lane)
+    inlane = lambda pid, X, Z: (RAD[pid] > 0) & (ld[np.clip((np.asarray(Z) - oz).astype(int), 0, RW - 1), np.clip((np.asarray(X) - ox).astype(int), 0, RW - 1)] < RAD[pid] + 1.3)
+    R.O = [o for o in R.O if re.match(r'(wall|stairs|treasure)', NAMES[o[0]]) or re.search(r'wall', NAMES[o[0]]) or not inlane(o[0], o[1], o[2])]
+    R.OA = [tuple(v[~inlane(o[0], o[1], o[2])] for v in o) for o in R.OA]
     return R, P, zid
 
 def build(zones):
