@@ -298,7 +298,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 95;
+const CELL = 80, AX = 40, AY = 60, V = 96;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -329,7 +329,10 @@ const NET = (() => { let u = null; try { u = new URLSearchParams(location.search
 const NET_BASE = NET ? JSON.parse(JSON.stringify({ lv: S.lv, exp: S.exp, gold: S.gold, pot: S.pot, bp: S.bp, bf: S.bf, kills: S.kills, scrW: S.scrW, scrA: S.scrA, st: S.st, en: S.en })) : null;
 if (!Array.isArray(S.off)) S.off = [];
 const save = () => { if (!S.ch) return; if (WOK) wUpd(); try { localStorage.setItem(SAVE_KEY + ':' + S.ch, JSON.stringify(NET_BASE ? Object.assign({}, S, NET_BASE) : S)); localStorage.setItem(CUR_KEY, S.ch); } catch (e) {} };
-const need = lv => NET ? 3200 + (lv - 45) * 450 : Math.round((70 + 30 * Math.pow(lv, 2.2)) / 10) * 10;   // Lv1 100 · Lv10 4,830 · Lv20 21,900 · Lv30 53,400 · Lv45 130,000 (online keeps the server's curve until it is ported)
+// offline: Lv1~12 are set from bot play-throughs (tools/play/play1.js, a careful auto-hunting player of each class) so a level takes about 2 min at Lv1 growing steadily to
+// about 15 min at Lv10 (Lv10 after roughly 45 min); from Lv13 the formula (Lv20 21,900 · Lv30 53,400 · Lv45 130,000). Online keeps the server's curve until it is ported.
+const NEED0 = [0, 100, 350, 400, 600, 1800, 2000, 2400, 2900, 3000, 3400, 4500, 5800];   // the dip at Lv4 and the step at Lv5 even out the first quest rewards
+const need = lv => NET ? 3200 + (lv - 45) * 450 : NEED0[lv] || Math.round((70 + 30 * Math.pow(lv, 2.2)) / 10) * 10;
 const P = { x: -1, z: -0.5, r: 0.3, dir: 0, anim: 'idle', t: 0, f: 0, hp: 0, mp: 0, target: null, engage: false, auto: false, wantSkill: null, cool: 0, done: {}, dead: false, goal: null, talk: null, buff: 0, hurtT: 0, swing: null };
 // ---- attack / defence: armour class (AC, lower is better), to-hit rolls, weapon dice, enchant levels ----
 // weapon dice: [count, sides, bonus] against small and large targets; armour: base AC, damage reduction, safe enchant level
@@ -668,7 +671,7 @@ function iIcon(id) { const it = IT[id]; if (it.ic) return icoF(it.ic[0], it.ic[1
 // ---- 드롭: 표의 항목마다 따로 굴린다. 줍기는 무료 자동 줍기(바닥에 떨어지는 대신 바로 가방으로). 장비는 미확인, 5% 축복 · 5% 저주, 낮은 확률로 +1~+3
 function loot(m) { const T = MT[m.type], lv = T.lv, L = [], r = (id, p, a, b) => { if (Math.random() < p) L.push([id, a ? a + Math.floor(Math.random() * (b - a + 1)) : 1]); };
   for (const id of lv <= 5 ? ['m_hide', 'm_bone'] : lv <= 10 ? ['m_moss', 'm_bone'] : lv <= 15 ? ['m_fang', 'm_sap'] : lv <= 25 ? [] : lv <= 30 ? ['m_ash'] : lv <= 35 ? ['m_bear'] : []) r(id, /bone|fang|sap/.test(id) ? 0.2 : 0.25, 1, 2);
-  if (T.boss) L.push(['hp2', 5]); else r(lv >= 55 ? 'hp3' : lv >= 30 ? 'hp2' : 'hp1', T.pot);
+  if (T.boss) L.push(['hp2', 5]); else r(lv >= 55 ? 'hp3' : lv >= 30 ? 'hp2' : 'hp1', T.pot * (!NET && lv <= 10 ? 2.5 : 1));   // the first grounds: potions drop 2.5x as often (bot play-throughs ran out of gold on potions by Lv3)
   r(['tp_home', 'tp_rand', 'ident'][Math.random() * 3 | 0], 0.03); if (lv >= 30) r(Math.random() < 0.4 ? 'scrW' : 'scrA', 0.0005);
   if (m.elite) { r('m_shard', 0.1); if (lv >= 20) r('m_mstone', 0.03); }
   for (const d of DROPX[m.type] || []) r(d[0], d[1] < 1 ? d[1] * (m.elite ? 1.5 : 1) : 1, d[2], d[3]);
@@ -2119,6 +2122,7 @@ function audioTick(dt) { const sh = MAP.shore || [], E = AENV;
 function frame(t) {
   let dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t; clock += dt; camDt = dt; if (HIT.stop > 0) { HIT.stop -= dt; dt *= 0.06; }   // hit-stop: the fight freezes for a few hundredths, the camera does not
   if (P.talk && !P.goal) { const n = P.talk; P.talk = null; if (Math.hypot(n.x - P.x, n.z - P.z) < 2.6) openDlg(n.id); }
+  if (!NET) for (let i = 1; i < (window.__ts | 0); i++) { clock += dt; wTick(); zoneTick(); updatePlayer(dt); updateMobs(dt); updateFx(dt); }   // automated play-throughs run the world several steps per frame
   wTick(); zoneTick(); audioTick(dt); updatePlayer(dt); if (NET) updateNet(dt); else updateMobs(dt); updateFx(dt); if (tapMark) tapMark.age += dt;
   draw(); if ((fno++ & 1) === 0) drawMini(); if (WM.on && (fno & 7) === 0) wmDraw(); hud(); trainHud(); requestAnimationFrame(frame);   // minimap at half rate
 }
@@ -2165,7 +2169,7 @@ pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'
   buildStatic(); setup(); resize(); setInterval(releasePages, 5000); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) pageImg(s[0]); } paintButtons(); renderQuest(); syncAuto(); log('용사의 마을에 오신 것을 환영합니다.'); log('왼쪽 위 퀘스트를 누르면 목적지까지 자동으로 이동해요.'); { const [x, z] = T2(P.x, P.z); ZN = ZONES.find(o => o.t(x, z)); $('zoneT').querySelector('em').textContent = ZN.n; $('zoneT').classList.toggle('war', !ZN.safe); }
   $('load').style.display = 'none'; requestAnimationFrame(frame); if (NET) netStart();
   window.__town = MAP; window.__blocked = blocked;
-  window.__rpg = { restat: () => (ST = stats()), mobHp, loot, dmgRoll, pcHit: pcHitChance, KA: () => KA, fxt: () => FXT.ok, fxHold: (L, k) => { for (let i = fx.length - 1; i >= 0; i--) if (fx[i].hold) fx.splice(i, 1); for (const o of L) { o.hold = 1; o.age = o.life * k; fx.push(o); } }, clearLine, wmOpen, wmZoom, WM, teleport, world: () => WORLD, WBLK, blocked, P, mobs, npcs, others, compSheets, wornItems, net: NET ? ON : null, S, SK, shots, spawnMob, SF, sfScan, sfRich, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy, IT, WT, give, take, loot, killMob, st: () => ST };   // handle for automated checks
+  window.__rpg = { equip, canWear, clock: () => clock, need, restat: () => (ST = stats()), mobHp, loot, dmgRoll, pcHit: pcHitChance, KA: () => KA, fxt: () => FXT.ok, fxHold: (L, k) => { for (let i = fx.length - 1; i >= 0; i--) if (fx[i].hold) fx.splice(i, 1); for (const o of L) { o.hold = 1; o.age = o.life * k; fx.push(o); } }, clearLine, wmOpen, wmZoom, WM, teleport, world: () => WORLD, WBLK, blocked, P, mobs, npcs, others, compSheets, wornItems, net: NET ? ON : null, S, SK, shots, spawnMob, SF, sfScan, sfRich, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy, IT, WT, give, take, loot, killMob, st: () => ST };   // handle for automated checks
 }).catch(e => { $('load').querySelector('span').textContent = '불러오기 실패: ' + e; });
 })();
 </script>
