@@ -110,7 +110,7 @@
   R.elite = { chance: 0.05, hp: 1.4, dmg: 1.15, exp: 1.5, gold: 1.5, prefix: '정예 ' };
   R.mobAI = {
     radius: 0.38,                  // x sc
-    leash: 13, leashBoss: 16,      // m from home before giving up (full heal)
+    giveUp: 24,                    // m between a monster and its target before it gives up the chase (there is no leash to its home)
     speedChase: 3.0, speedChaseBoss: 3.3, speedHome: 2.2, speedWander: 0.9,
     atkStart: 0.9,                 // + mob r + player r: starts a bite
     atkHit: 1.5,                   // + mob r + player r: bite lands if still in range at the hit frame

@@ -1,6 +1,6 @@
 'use strict';
 // Server-side monsters: spawning (with the 5% elite roll) and the AI from the client's
-// updateMobs(): idle -> wander -> chase -> bite -> leash home (full heal), plus respawn timers.
+// updateMobs(): idle -> wander -> chase -> bite -> home when the target dies or is safe (full heal), also home when the target gets away, plus respawn timers.
 // Multiplayer differences: a mob chases one target player (the first one in aggro range or the
 // first one to hit it) and remembers damage per player so the top damage dealer owns the drops.
 const R = require('../shared/rules');
@@ -61,7 +61,8 @@ function tickMob(zone, m, dt) {
     if (p) { m.state = 'chase'; m.tgt = p; }
   }
   let p = m.tgt;
-  if (m.state === 'chase' && (!p || p.dead || p.gone || p.safe || Math.hypot(m.x - m.home[0], m.z - m.home[1]) > (m.boss ? AI.leashBoss : AI.leash))) { goHome(m); p = null; }
+  if (m.state === 'chase' && (!p || p.dead || p.gone || p.safe)) { goHome(m); p = null; }   // no leash: only a dead, gone or safe target sends it home
+  else if (m.state === 'chase' && Math.hypot(p.x - m.x, p.z - m.z) > AI.giveUp) { goHome(m); p = null; }   // the target got away: back to its spawn point (the respawn uses m.home, so it must not drift)
   const busy = m.a === A.atk || m.a === A.hit;
   if (busy) return;
   let vx = 0, vz = 0, mv = 0;
