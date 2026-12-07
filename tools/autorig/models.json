@@ -1328,5 +1328,1580 @@
    "hit": "hit",
    "death": "death"
   }
+ },
+ "hyena_spot": {
+  "model": "/repo/tools/autorig/models/hyena_spot.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "bandit_waste": {
+  "model": "/repo/tools/autorig/models/bandit_waste.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     0.0482,
+     0.62245,
+     -0.78118,
+     0.0,
+     -0.99645,
+     0.08397,
+     0.00543,
+     0.0,
+     0.06898,
+     0.77814,
+     0.62429,
+     0.0,
+     -0.00446,
+     0.08943,
+     0.00354,
+     1.0
+    ],
+    "item": "sw_sand"
+   }
+  }
+ },
+ "hyena_red": {
+  "model": "/repo/tools/autorig/models/hyena_red.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "beast_thorn": {
+  "model": "/repo/tools/autorig/models/beast_thorn.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "lioness_rock": {
+  "model": "/repo/tools/autorig/models/lioness_rock.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "bull_iron": {
+  "model": "/repo/tools/autorig/models/bull_iron.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "behemoth_tusk": {
+  "model": "/repo/tools/autorig/models/behemoth_tusk.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "basilisk_thorn": {
+  "model": "/repo/tools/autorig/models/basilisk_thorn.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "toad_swamp": {
+  "model": "/repo/tools/autorig/models/toad_swamp.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "toad_gem": {
+  "model": "/repo/tools/autorig/models/toad_gem.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "spider_amber": {
+  "model": "/repo/tools/autorig/models/spider_amber.glb",
+  "kind": "spider",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "spider_venom": {
+  "model": "/repo/tools/autorig/models/spider_venom.glb",
+  "kind": "spider",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "hound_magma": {
+  "model": "/repo/tools/autorig/models/hound_magma.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "hound_three": {
+  "model": "/repo/tools/autorig/models/hound_three.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "worm_maw": {
+  "model": "/repo/tools/autorig/models/worm_maw.glb",
+  "kind": "snake",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "shroom_red": {
+  "model": "/repo/tools/autorig/models/shroom_red.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "shroom_violet": {
+  "model": "/repo/tools/autorig/models/shroom_violet.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "golem_moss": {
+  "model": "/repo/tools/autorig/models/golem_moss.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "golem_mud": {
+  "model": "/repo/tools/autorig/models/golem_mud.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "golem_magma": {
+  "model": "/repo/tools/autorig/models/golem_magma.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "golem_iron": {
+  "model": "/repo/tools/autorig/models/golem_iron.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "golem_coral": {
+  "model": "/repo/tools/autorig/models/golem_coral.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "lizard_ember": {
+  "model": "/repo/tools/autorig/models/lizard_ember.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "lizard_azure": {
+  "model": "/repo/tools/autorig/models/lizard_azure.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "croc_swamp": {
+  "model": "/repo/tools/autorig/models/croc_swamp.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "toadfolk": {
+  "model": "/repo/tools/autorig/models/toadfolk.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "shell_azure": {
+  "model": "/repo/tools/autorig/models/shell_azure.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "shell_jade": {
+  "model": "/repo/tools/autorig/models/shell_jade.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "shell_conch": {
+  "model": "/repo/tools/autorig/models/shell_conch.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "shell_claw": {
+  "model": "/repo/tools/autorig/models/shell_claw.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "turtle_rock": {
+  "model": "/repo/tools/autorig/models/turtle_rock.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "turtle_iron": {
+  "model": "/repo/tools/autorig/models/turtle_iron.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "bandit_desert": {
+  "model": "/repo/tools/autorig/models/bandit_desert.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     0.01209,
+     0.5946,
+     -0.80393,
+     0.0,
+     -0.99946,
+     0.03178,
+     0.00847,
+     0.0,
+     0.03058,
+     0.80339,
+     0.59467,
+     0.0,
+     -0.00894,
+     0.08546,
+     -0.00149,
+     1.0
+    ],
+    "item": "dagger_crimson"
+   }
+  }
+ },
+ "bandit_nomad": {
+  "model": "/repo/tools/autorig/models/bandit_nomad.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     0.0026,
+     0.72283,
+     -0.69102,
+     0.0,
+     -0.99997,
+     0.00682,
+     0.00336,
+     0.0,
+     0.00714,
+     0.69099,
+     0.72283,
+     0.0,
+     -0.01101,
+     0.08503,
+     0.01021,
+     1.0
+    ],
+    "item": "dagger_crimson"
+   }
+  }
+ },
+ "poacher": {
+  "model": "/repo/tools/autorig/models/poacher.glb",
+  "kind": "humanoid",
+  "weapon": "bow",
+  "hand": "hand_r"
+ },
+ "thug_harbor": {
+  "model": "/repo/tools/autorig/models/thug_harbor.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     -0.11512,
+     0.52872,
+     -0.84096,
+     0.0,
+     -0.9867,
+     0.03692,
+     0.15829,
+     0.0,
+     0.11474,
+     0.848,
+     0.51743,
+     0.0,
+     -0.00696,
+     0.05534,
+     -0.00686,
+     1.0
+    ],
+    "item": "club_rough"
+   }
+  }
+ },
+ "pirate_red": {
+  "model": "/repo/tools/autorig/models/pirate_red.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     -0.11983,
+     0.54919,
+     -0.82706,
+     0.0,
+     -0.96279,
+     0.13897,
+     0.23177,
+     0.0,
+     0.24222,
+     0.82406,
+     0.5121,
+     0.0,
+     -0.00091,
+     0.04197,
+     -0.00284,
+     1.0
+    ],
+    "item": "sw_sand"
+   }
+  }
+ },
+ "pirate_deck": {
+  "model": "/repo/tools/autorig/models/pirate_deck.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     -0.15012,
+     0.63724,
+     -0.7559,
+     0.0,
+     -0.98673,
+     -0.04877,
+     0.15484,
+     0.0,
+     0.0618,
+     0.76912,
+     0.63611,
+     0.0,
+     -0.00766,
+     0.03918,
+     0.00135,
+     1.0
+    ],
+    "item": "dagger_crimson"
+   }
+  }
+ },
+ "pirate_captain": {
+  "model": "/repo/tools/autorig/models/pirate_captain.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     -0.0909,
+     0.52381,
+     -0.84697,
+     0.0,
+     -0.99085,
+     0.03767,
+     0.12964,
+     0.0,
+     0.09982,
+     0.851,
+     0.51559,
+     0.0,
+     -0.00817,
+     0.04765,
+     -0.00656,
+     1.0
+    ],
+    "item": "sw_sand"
+   }
+  }
+ },
+ "bone_sailor": {
+  "model": "/repo/tools/autorig/models/bone_sailor.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     0.15279,
+     0.68652,
+     -0.71087,
+     0.0,
+     -0.96623,
+     0.2548,
+     0.0384,
+     0.0,
+     0.2075,
+     0.681,
+     0.70227,
+     0.0,
+     0.00355,
+     0.04511,
+     0.00258,
+     1.0
+    ],
+    "item": "dagger_crimson"
+   }
+  }
+ },
+ "bone_outlaw": {
+  "model": "/repo/tools/autorig/models/bone_outlaw.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     0.14012,
+     0.66916,
+     -0.72979,
+     0.0,
+     -0.95798,
+     0.27794,
+     0.07093,
+     0.0,
+     0.2503,
+     0.68919,
+     0.67998,
+     0.0,
+     0.01001,
+     0.05575,
+     0.0026,
+     1.0
+    ],
+    "item": "axe_rusted"
+   }
+  }
+ },
+ "bone_deck": {
+  "model": "/repo/tools/autorig/models/bone_deck.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     0.11123,
+     0.75378,
+     -0.64764,
+     0.0,
+     -0.98321,
+     0.17832,
+     0.03869,
+     0.0,
+     0.14465,
+     0.63247,
+     0.76096,
+     0.0,
+     0.00479,
+     0.04761,
+     0.008,
+     1.0
+    ],
+    "item": "axe_rusted"
+   }
+  }
+ },
+ "bone_mate": {
+  "model": "/repo/tools/autorig/models/bone_mate.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     -0.09609,
+     0.63331,
+     -0.76791,
+     0.0,
+     -0.98547,
+     0.04804,
+     0.16294,
+     0.0,
+     0.14008,
+     0.77241,
+     0.61949,
+     0.0,
+     -0.00347,
+     0.04939,
+     0.00144,
+     1.0
+    ],
+    "item": "sw_sand"
+   }
+  }
+ },
+ "bone_captain": {
+  "model": "/repo/tools/autorig/models/bone_captain.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     -0.07576,
+     0.64776,
+     -0.75807,
+     0.0,
+     -0.99662,
+     -0.02487,
+     0.07835,
+     0.0,
+     0.0319,
+     0.76144,
+     0.64745,
+     0.0,
+     -0.01071,
+     0.05279,
+     0.00166,
+     1.0
+    ],
+    "item": "sw_sand"
+   }
+  }
+ },
+ "bone_wander": {
+  "model": "/repo/tools/autorig/models/bone_wander.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     -0.29048,
+     0.57743,
+     -0.76301,
+     0.0,
+     -0.92718,
+     -0.36697,
+     0.07526,
+     0.0,
+     -0.23654,
+     0.72932,
+     0.64198,
+     0.0,
+     -0.03432,
+     0.05834,
+     0.00543,
+     1.0
+    ],
+    "item": "axe_rusted"
+   }
+  }
+ },
+ "bone_warlord": {
+  "model": "/repo/tools/autorig/models/bone_warlord.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     -0.13191,
+     0.64945,
+     -0.74888,
+     0.0,
+     -0.98825,
+     -0.14504,
+     0.0483,
+     0.0,
+     -0.07725,
+     0.74644,
+     0.66095,
+     0.0,
+     -0.02479,
+     0.08932,
+     0.01036,
+     1.0
+    ],
+    "item": "sw_miner"
+   }
+  }
+ },
+ "bone_knight": {
+  "model": "/repo/tools/autorig/models/bone_knight.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     -0.06169,
+     0.56044,
+     -0.82589,
+     0.0,
+     -0.99798,
+     -0.0221,
+     0.05955,
+     0.0,
+     0.01513,
+     0.8279,
+     0.56067,
+     0.0,
+     -0.0154,
+     0.11041,
+     -0.00668,
+     1.0
+    ],
+    "item": "gs_steel"
+   }
+  }
+ },
+ "bone_tyrant": {
+  "model": "/repo/tools/autorig/models/bone_tyrant.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     -0.1826,
+     0.61026,
+     -0.77087,
+     0.0,
+     -0.97872,
+     -0.18746,
+     0.08344,
+     0.0,
+     -0.09359,
+     0.7697,
+     0.63151,
+     0.0,
+     -0.03656,
+     0.122,
+     0.00917,
+     1.0
+    ],
+    "item": "gs_giant"
+   }
+  }
+ },
+ "ghoul": {
+  "model": "/repo/tools/autorig/models/ghoul.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "stitched": {
+  "model": "/repo/tools/autorig/models/stitched.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "plague_mutant": {
+  "model": "/repo/tools/autorig/models/plague_mutant.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "plague_maw": {
+  "model": "/repo/tools/autorig/models/plague_maw.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "plague_alch": {
+  "model": "/repo/tools/autorig/models/plague_alch.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 5,
+   "skill": [
+    5,
+    7
+   ]
+  }
+ },
+ "mummy": {
+  "model": "/repo/tools/autorig/models/mummy.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "jackal_guard": {
+  "model": "/repo/tools/autorig/models/jackal_guard.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     0.00993,
+     0.62391,
+     -0.78143,
+     0.0,
+     -0.99966,
+     0.02505,
+     0.00729,
+     0.0,
+     0.02412,
+     0.7811,
+     0.62395,
+     0.0,
+     -0.01067,
+     0.10584,
+     -0.00319,
+     1.0
+    ],
+    "item": "sw_sand"
+   }
+  }
+ },
+ "tomb_king": {
+  "model": "/repo/tools/autorig/models/tomb_king.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 5,
+   "skill": [
+    5,
+    7
+   ]
+  }
+ },
+ "orc_warrior": {
+  "model": "/repo/tools/autorig/models/orc_warrior.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     -0.34505,
+     0.34755,
+     -0.87186,
+     0.0,
+     -0.8585,
+     -0.49232,
+     0.14351,
+     0.0,
+     -0.37936,
+     0.79802,
+     0.46825,
+     0.0,
+     -0.06008,
+     0.07594,
+     -0.00759,
+     1.0
+    ],
+    "item": "axe_rusted"
+   }
+  }
+ },
+ "ogre_fat": {
+  "model": "/repo/tools/autorig/models/ogre_fat.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "minotaur": {
+  "model": "/repo/tools/autorig/models/minotaur.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "ratman": {
+  "model": "/repo/tools/autorig/models/ratman.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "beetle_war": {
+  "model": "/repo/tools/autorig/models/beetle_war.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "gremlin": {
+  "model": "/repo/tools/autorig/models/gremlin.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "werewolf": {
+  "model": "/repo/tools/autorig/models/werewolf.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "succubus": {
+  "model": "/repo/tools/autorig/models/succubus.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 5,
+   "skill": [
+    5,
+    7
+   ]
+  }
+ },
+ "demon_wing": {
+  "model": "/repo/tools/autorig/models/demon_wing.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 5,
+   "skill": [
+    5,
+    7
+   ]
+  }
+ },
+ "gorgon_queen": {
+  "model": "/repo/tools/autorig/models/gorgon_queen.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 5,
+   "skill": [
+    5,
+    7
+   ]
+  }
  }
 }
