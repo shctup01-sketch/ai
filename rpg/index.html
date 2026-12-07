@@ -298,7 +298,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 83;
+const CELL = 80, AX = 40, AY = 60, V = 84;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -335,12 +335,12 @@ const P = { x: -1, z: -0.5, r: 0.3, dir: 0, anim: 'idle', t: 0, f: 0, hp: 0, mp:
 // weapon dice: [count, sides, bonus] against small and large targets; armour: base AC, damage reduction, safe enchant level
 // ---- classes: the chosen character (S.ch, e.g. 'archer_f') decides the class; each class has its own start stats, gear, reach and skills ----
 const CLS = {
-  knight: { name: '기사', main: 'str', range: 0, st: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, hp: (lv, st) => 150 + lv * (st.con >= 18 ? 15 : st.con >= 15 ? 13 : 11), mp: lv => 230 + lv * 2,
-    sk: { s1: { name: '강타', mp: 30, cd: 5 }, s2: { name: '회전 베기', mp: 60, cd: 9 }, s3: { name: '전투의 함성', mp: 40, cd: 20, msg: '전투의 함성! 10초간 명중 +5, 추가 대미지 +5.' } } },
-  archer: { name: '궁수', main: 'dex', range: 12, shot: 'arrow', st: { str: 11, dex: 18, con: 14, int: 10, wis: 11, cha: 10 }, hp: lv => 150 + lv * 10, mp: lv => 200 + lv * 3,
-    sk: { s1: { name: '조준 사격', mp: 20, cd: 4 }, s2: { name: '연사', mp: 40, cd: 8 }, s3: { name: '매의 눈', mp: 30, cd: 20, msg: '매의 눈! 10초간 명중 +5, 추가 대미지 +5.' } } },
-  mage: { name: '마법사', main: 'int', range: 7, shot: 'fire', st: { str: 8, dex: 10, con: 12, int: 18, wis: 16, cha: 10 }, hp: lv => 120 + lv * 7, mp: lv => 250 + lv * 8,
-    sk: { s1: { name: '화염구', mp: 15, cd: 3 }, s2: { name: '화염 폭풍', mp: 50, cd: 8 }, s3: { name: '마력 집중', mp: 30, cd: 20, msg: '마력 집중! 10초간 명중 +5, 추가 대미지 +5.' } } } };
+  knight: { name: '기사', main: 'str', range: 0, st: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, hp: (lv, st) => NET ? 150 + lv * (st.con >= 18 ? 15 : st.con >= 15 ? 13 : 11) : 36 + lv * (st.con >= 18 ? 18 : st.con >= 15 ? 16 : 14), mp: lv => NET ? 230 + lv * 2 : 20 + lv * 2,
+    sk: { s1: { name: '강타', mp: NET ? 30 : 10, cd: 5 }, s2: { name: '회전 베기', mp: NET ? 60 : 18, cd: 9 }, s3: { name: '전투의 함성', mp: NET ? 40 : 15, cd: 20, msg: '전투의 함성! 10초간 명중 +5, 추가 대미지 +5.' } } },
+  archer: { name: '궁수', main: 'dex', range: 12, shot: 'arrow', st: { str: 11, dex: 18, con: 14, int: 10, wis: 11, cha: 10 }, hp: lv => NET ? 150 + lv * 10 : 26 + lv * 12, mp: lv => NET ? 200 + lv * 3 : 30 + lv * 4,
+    sk: { s1: { name: '조준 사격', mp: NET ? 20 : 12, cd: 4 }, s2: { name: '연사', mp: NET ? 40 : 22, cd: 8 }, s3: { name: '매의 눈', mp: NET ? 30 : 18, cd: 20, msg: '매의 눈! 10초간 명중 +5, 추가 대미지 +5.' } } },
+  mage: { name: '마법사', main: 'int', range: 7, shot: 'fire', st: { str: 8, dex: 10, con: 12, int: 18, wis: 16, cha: 10 }, hp: lv => NET ? 120 + lv * 7 : 22 + lv * 8, mp: lv => NET ? 250 + lv * 8 : 50 + lv * 10,
+    sk: { s1: { name: '화염구', mp: NET ? 15 : 10, cd: 3 }, s2: { name: '화염 폭풍', mp: NET ? 50 : 30, cd: 8 }, s3: { name: '마력 집중', mp: NET ? 30 : 20, cd: 20, msg: '마력 집중! 10초간 명중 +5, 추가 대미지 +5.' } } } };
 const CID = CLS[(S.ch || '').split('_')[0]] ? S.ch.split('_')[0] : 'knight', CC = CLS[CID];
 // ================= items (설계서: 아이템 구성 원칙 · 무기 · 방어구 · 장신구 · 벨트 체계 · 물약 · 재료) =================
 // no grades: every named item has its own numbers, material, weight, safe enchant level, classes and source.
@@ -782,11 +782,9 @@ const MT = {
   fboar: { name: '들판 멧돼지', mv: [2.9, 0.7], lv: 32, hp: 278, ac: 3, hitB: 12, dmg: [2, 6, 12], sc: 1.1, aggro: 3.0, exp: 470, gold: 80, pot: 0.25, re: 9, spr: 'boar_forest', dsc: 1.15, tint: [['multiply', '#c08a6a', 0.7]] },   // 임시 모델: 누런 들판 멧돼지 모델 업로드 전
   bear: { name: '굶주린 곰', mv: [2.6, 0.6], lv: 33, hp: 285, ac: 2, hitB: 13, dmg: [2, 8, 14], sc: 1.4, aggro: 3.0, exp: 520, gold: 90, pot: 0.3, re: 11, spr: 'bison_ash', dsc: 0.85, tint: [['multiply', '#6a4a32', 0.9]] },   // 임시 모델: 곰 모델 업로드 전 (들소 모델을 칠해 씀)
   raider: { name: '들판 약탈자', mv: [2.7, 0.9], lv: 34, hp: 193, ac: 5, hitB: 13, dmg: [2, 8, 13], sc: 1, aggro: 3.4, exp: 500, gold: 95, pot: 0.3, re: 9, spr: 'bandit_grunt', tint: [['multiply', '#a09a78', 0.6]] },   // 임시 모델: 약탈자 모델 업로드 전
-  // 하이에나 들판 (Lv16~20, 마을 남쪽 끝): 점박이 하이에나 무리, 붉은갈기, 가시등 야수, 그리고 무리를 이끄는 바위등 암사자 (정예)
-  hy_spot: { name: '점박이 하이에나', mv: [3.0, 0.9], lv: 16, hp: 70, ac: 7, hitB: 6, dmg: [2, 6, 5], sc: 1, aggro: 3.2, exp: 120, gold: 28, pot: 0.12, re: 9, spr: 'hyena_spot' },
-  hy_red: { name: '붉은갈기 하이에나', mv: [3.1, 0.9], lv: 18, hp: 85, ac: 7, hitB: 7, dmg: [2, 6, 6], sc: 1.05, aggro: 3.4, exp: 140, gold: 31, pot: 0.12, re: 9, spr: 'hyena_red' },
-  b_thorn: { name: '가시등 야수', mv: [2.6, 0.7], lv: 19, hp: 110, ac: 8, hitB: 8, dmg: [2, 6, 5], sc: 1.1, aggro: 3.0, exp: 165, gold: 35, pot: 0.13, re: 10, spr: 'beast_thorn' },
-  lioness: { name: '바위등 암사자', mv: [3.2, 0.8], lv: 20, hp: 125, ac: 7, hitB: 8, dmg: [2, 6, 8], sc: 1.15, aggro: 3.6, exp: 240, gold: 51, elite: 1, pot: 0.25, re: 12, spr: 'lioness_rock' },
+  // 초원 안쪽 (Lv6~11): 새끼 멧돼지는 먼저 덤비지 않고, 풀숲 거미는 가까이 오면 덤빈다. 숲 멧돼지(Lv11)가 가장 센 상대
+  wpig: { name: '새끼 멧돼지', mv: [2.6, 0.8], lv: 6, hp: 46, ac: 9, hitB: 2, dmg: [1, 4, 4], sc: 0.8, aggro: 0, exp: 33, gold: 12, pot: 0.08, re: 8, spr: 'boar_forest', dsc: 0.78 },
+  gspider: { name: '풀숲 거미', mv: [2.5, 0.8], lv: 8, hp: 50, ac: 9, hitB: 3, dmg: [1, 4, 5], sc: 0.8, aggro: 2.6, exp: 47, gold: 15, pot: 0.09, re: 8, spr: 'spider_forest', dsc: 0.8 },
   // 해안 모래밭 (Lv1~5, 비선공): 모래 게는 단단하고 느리고, 갈매기는 약하고 빠르고, 바다거북은 느린 등껍질 탱커
   crab: { name: '모래 게', mv: [1.7, 0.6], lv: 1, hp: 30, ac: 7, hitB: 0, dmg: [1, 3, 1], sc: 0.7, aggro: 0, exp: 9, gold: 4, pot: 0.05, re: 6, spr: 'crab_sand' },
   gull: { name: '갈매기', mv: [3.6, 1.6], lv: 3, hp: 22, ac: 10, hitB: 2, dmg: [1, 4, 2], sc: 0.7, aggro: 0, exp: 14, gold: 6, pot: 0.06, re: 7, spr: 'gull_coast' },
@@ -799,12 +797,12 @@ const MT = {
   golem: { name: '허수아비 골렘', mv: [1.5, 0.45], lv: 5, hp: 84, ac: 4, hitB: 2, dmg: [1, 6, 3], sc: 1.1, aggro: 0, exp: 44, gold: 16, pot: 0.12, re: 10, spr: 'scarecrow_golem' },
   crow: { name: '들판 까마귀', mv: [3.9, 1.7], lv: 8, hp: 58, ac: 8, hitB: 3, dmg: [1, 4, 6], sc: 0.7, aggro: 0, exp: 68, gold: 15, pot: 0.1, re: 8, spr: 'crow_field' },
   gob: { name: '곡식 도둑 고블린', mv: [3.0, 1.0], lv: 10, hp: 82, ac: 8, hitB: 4, dmg: [1, 6, 4], sc: 0.9, aggro: 3.0, exp: 90, gold: 22, pot: 0.15, re: 9, spr: 'goblin_thief' },
-  boss: { name: '잿빛 송곳니', mv: [3.4, 0.8], lv: 25, hp: 1200, ac: -6, hitB: 10, dmg: [3, 8, 8], sc: 1.4, aggro: 4.2, exp: 1500, gold: 2050, pot: 1, bp: 10, re: 60, boss: 1, spr: 'wolf_grey', dsc: 1.4, tint: [['multiply', '#9a9cb4', 0.55]] } };
+  boss: { name: '잿빛 송곳니', mv: [3.4, 0.8], lv: 12, hp: 480, ac: 4, hitB: 6, dmg: [1, 8, 5], sc: 1.4, aggro: 4.2, exp: 900, gold: 700, pot: 1, bp: 10, re: 60, boss: 1, spr: 'wolf_grey', dsc: 1.4, tint: [['multiply', '#9a9cb4', 0.55]] } };
 // 5% of normal spawns come out elite (정예): HP x1.4, hits x1.15, exp and 루엔 x1.5 — types that are elite by design already carry it
 function spawnMob(type, home) { const T = MT[type], el = !T.boss && !T.elite && Math.random() < RULE.eliteP, hp = el ? Math.round(T.hp * 1.4) : T.hp; return { kind: 'wolf', type, elite: el || !!T.elite, dm: el ? 1.15 : 1, rw: el ? 1.5 : 1, name: (el ? '정예 ' : '') + T.name, size: T.boss || T.sc >= 1.3 ? 'large' : 'small', ac: T.ac, hitB: T.hitB, dmg: T.dmg, lv: T.lv, sc: T.sc, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp, max: hp, r: 0.38 * T.sc, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
 function spawnWolf(home) { return spawnMob('hungry', home); }
 // which kind stands on the n-th spawn point of each field list (same table as the server's R.spawnMix)
-const SPAWN_MIX = { mill: ['golem', 'golem', 'crow', 'golem', 'crow', 'golem', 'crow', 'crow', 'golem', 'crow', 'gob', 'gob', 'gob', 'gob', 'gob', 'gob'], hills: ['sheep', 'sheep', 'sheep', 'fox', 'ram', 'sheep', 'sheep', 'sheep', 'fox', 'sheep', 'sheep', 'ram', 'fox', 'sheep'], coast: ['crab', 'gull', 'crab', 'turtle', 'gull', 'crab', 'crab', 'gull', 'turtle', 'crab', 'gull', 'crab', 'turtle', 'gull'], young: ['young', 'rat', 'young', 'hare', 'young', 'snake', 'rat', 'young', 'stray'], grey: ['grey', 'boar', 'spider', 'grey', 'treant', 'boar', 'grey', 'wscout'], wolves: NET ? ['hungry', 'hdog', 'fboar', 'hungry', 'raider', 'bear', 'hungry', 'raider'] : ['hy_spot', 'hy_spot', 'hy_red', 'hy_spot', 'b_thorn', 'hy_red', 'hy_spot', 'lioness'] };
+const SPAWN_MIX = { mill: ['golem', 'golem', 'crow', 'golem', 'crow', 'golem', 'crow', 'crow', 'golem', 'crow', 'gob', 'gob', 'gob', 'gob', 'gob', 'gob'], hills: ['sheep', 'sheep', 'sheep', 'fox', 'ram', 'sheep', 'sheep', 'sheep', 'fox', 'sheep', 'sheep', 'ram', 'fox', 'sheep'], coast: ['crab', 'gull', 'crab', 'turtle', 'gull', 'crab', 'crab', 'gull', 'turtle', 'crab', 'gull', 'crab', 'turtle', 'gull'], young: ['rat', 'rat', 'hare', 'young', 'rat', 'hare', 'young', 'rat', 'young'], grey: ['snake', 'wpig', 'wpig', 'stray', 'wpig', 'gspider', 'snake', 'wpig'], wolves: ['gspider', 'gob', 'gspider', 'boar', 'gspider', 'gob', 'gspider', 'boar'] };   // the Lv11~15 forest pack (회색 늑대, 나무 정령, 숲 거미, 늑대인간 정찰병) lives out in 회색 숲 and 거미 숲, away from the starting town
 const mixOf = (k, i) => SPAWN_MIX[k][i % SPAWN_MIX[k].length];
 function spawnWolfOld(home) { return { kind: 'wolf', name: '늑대', size: 'small', ac: -2, hitB: 12, dmg: [3, 10, 10], lv: 35, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp: 140, max: 140, r: 0.38, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
 function spawnScare(p) { return { kind: 'scare', name: '허수아비', size: 'large', ac: 10, lv: 1, x: p[0], z: p[1], home: p, dir: 0, anim: 'scare', t: Math.random() * 1000, f: 0, hp: 400, max: 400, r: 0.34, dead: false, deadT: 0, flash: 0, flip: false }; }
@@ -903,7 +901,7 @@ function updatePlayer(dt) {
   for (const k in SK) SK[k].t = Math.max(0, SK[k].t - dt);
   if (S.bs && S.bs.t > 0 && (S.bs.t -= dt) <= 0) { log(`${IT[S.bs.id] ? IT[S.bs.id].n : '주문서'}의 효과가 사라졌습니다.`); S.bs = null; ST = stats(); }
   if ((P.engage && P.target || P.wantSkill) && WT.lv >= 2 && heavy()) { P.engage = false; P.wantSkill = null; P.auto = false; syncAuto(); }
-  if (!P.dead && WT.lv < 1) { P.mp = Math.min(ST.maxMp, P.mp + dt * (5 + ST.mpr / 10 + (S.bf.w > 0 ? BP.w.mpr : 0))); if (P.hurtT <= 0) P.hp = Math.min(ST.maxHp, P.hp + dt * (5 + ST.hpr / 10)); }   // 무게 50% 초과: 자연 회복 정지
+  if (!P.dead && WT.lv < 1) { P.mp = Math.min(ST.maxMp, P.mp + dt * ((NET ? 5 : 0.5 + ST.maxMp * 0.015) + ST.mpr / 10 + (S.bf.w > 0 ? BP.w.mpr : 0))); if (P.hurtT <= 0) P.hp = Math.min(ST.maxHp, P.hp + dt * ((NET ? 5 : 0.5 + ST.maxHp * 0.012) + ST.hpr / 10)); }   // natural recovery follows the size of the pool (offline)   // 무게 50% 초과: 자연 회복 정지
   // auto battle: pick targets, fire skills, drink when low
   if (P.auto && !P.dead && !P.goal) {
     if (!P.target || P.target.dead) { const q = curQ(), pref = S.qa && q && q.ev !== 'scare' ? q.ev : null; P.target = nearestMob(1e9, true, pref, true); /* TEMP (auto-hunt still under consideration): any monster on screen, was nearestMob(16, true, pref) */ if (P.target) P.engage = true; }
@@ -961,7 +959,7 @@ const keyVec = () => [(keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || key
 const SF = { C: 16, R: 34, FAR: 44, AWAY: 180, COOL: 3, STEP: 2, CORPSE: 6, MEAN: 1.35, cells: new Map(), fixed: [], rest: new Map(), walked: 0, lx: null, lz: 0, fillT: 0, scanT: 0, dirty: 0 };
 const sfH = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function sfRich(x, z) { const L = 48, fx = x / L, fz = z / L, i = Math.floor(fx), j = Math.floor(fz), sm = t => t * t * (3 - 2 * t), u = sm(fx - i), v = sm(fz - j), a = sfH(i, j, 7), b = sfH(i + 1, j, 7), c = sfH(i, j + 1, 7), d = sfH(i + 1, j + 1, 7), n = (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; return n < 0.36 ? 0.4 : n < 0.6 ? 1 : n < 0.72 ? 2 : 3; }
-function sfTown(S2) { SF.fixed.length = 0; SF.pts = 0; for (const k of Object.keys(SPAWN_MIX)) (S2[k] || []).forEach((h, i) => { SF.pts++; const r = sfRich(h[0], h[1]), n = r < 1 ? 1 : r === 1 ? 2 : r === 2 ? 3 : 4; for (let q = 0; q < n; q++) { const a = sfH(i, q, k.length * 31 + 11) * 6.283, d = q ? 2.5 + sfH(i, q, 13) * 3 : 0; SF.fixed.push({ x: h[0] + Math.cos(a) * d, z: h[1] + Math.sin(a) * d, type: mixOf(k, i + q * 3), ready: 0, mob: null }); } }); SF.fillT = clock + 3; }
+function sfTown(S2) { SF.fixed.length = 0; SF.pts = 0; for (const k of Object.keys(SPAWN_MIX)) (S2[k] || []).forEach((h, i) => { SF.pts++; const r = sfRich(h[0], h[1]), n = r < 1 ? 1 : r === 1 ? 2 : r === 2 ? 3 : 4; for (let q = 0; q < n; q++) { const a = sfH(i, q, k.length * 31 + 11) * 6.283, d = q ? 1.5 + sfH(i, q, 13) * 2 : 0; SF.fixed.push({ x: h[0] + Math.cos(a) * d, z: h[1] + Math.sin(a) * d, type: mixOf(k, i + q * 3), ready: 0, mob: null }); } }); SF.fillT = clock + 3; }
 function sfCell(cx, cz) { const key = cx + ',' + cz; let c = SF.cells.get(key); if (c) return c; const C = SF.C; if (wCell((cx + 0.5) * C, (cz + 0.5) * C) < 0) return null; c = { cx, cz, s: [] }; const rich = sfRich((cx + 0.5) * C, (cz + 0.5) * C);
   for (let q = 0; q < 20; q++) { const x = (cx + sfH(cx, cz, q * 2 + 1)) * C, z = (cz + sfH(cx, cz, q * 2 + 2)) * C, k = wCell(x, z); if (k < 0 || (wcB.R[k] & 3)) continue; const Z = WORLD.zones[wcB.G[k] - 1]; if (!Z || !Z.m || inOld(x, z, -12)) continue;
     const want = 2 * C * C / (Z.k === 4 ? 80 : 375) * rich / SF.MEAN; if (q >= Math.floor(want) + (sfH(cx, cz, 99) < want % 1 ? 1 : 0)) continue; const id = key + ':' + q; c.s.push({ x, z, type: Z.m[(sfH(cx, cz, q + 50) * Z.m.length) | 0], ready: SF.rest.get(id) || 0, mob: null, k: id, blk: wcB.key }); }
@@ -1520,14 +1518,14 @@ const QD = [
     ask: '어서 오게, 신참. 초원에 나가기 전에 몸부터 풀어야지. 훈련장의 허수아비를 15번 제대로 맞혀 보게. 공격 버튼과 스킬을 섞어 써 보는 걸 잊지 말고.', wait: '아직이군. 허수아비는 쓰러지지 않으니 마음껏 두들기게.', done: '좋은 솜씨야! 이 정도면 초원에 나가도 되겠어. 남쪽 길 끝 야영지의 사냥꾼 에드릭을 찾아가 보게.' },
   { t: '초원의 어린 늑대', d: '어린 늑대 처치', goal: 10, giver: 'hunter', ev: 'young', at: [0, 81], rw: { gold: 250, exp: 500, pot: 10 },
     ask: '교관이 보냈다고? 마침 잘 왔네. 바람결 초원 입구에 어린 늑대들이 너무 불어났어. 녀석들은 먼저 덤비지 않으니 연습 상대로 딱이지. 10마리만 줄여 주게.', wait: '어린 늑대는 야영지 바로 남쪽 풀밭에 몰려 있다네.', done: '깔끔하군! 자, 수고비일세. 물약도 좀 챙겨 가게.' },
-  { t: '회색 늑대 소탕', d: '회색 늑대 처치', goal: 8, giver: 'hunter', ev: 'grey', at: [4, 100], rw: { gold: 600, exp: 2500, scrA: 1 },
-    ask: '초원 깊은 곳의 회색 늑대들은 사람을 보면 먼저 달려드네. 무너진 성터 근처를 조심하고, 8마리를 처치해 주게.', wait: '회색 늑대는 초원 안쪽, 옛 성터와 바위 사이를 어슬렁거리지.', done: '대단해! 이건 내가 아껴 두던 방어구 강화 주문서라네.' },
+  { t: '숲 멧돼지 사냥', d: '숲 멧돼지 처치', goal: 8, giver: 'hunter', ev: 'boar', at: [-6, 118], rw: { gold: 600, exp: 2500, scrA: 1 },
+    ask: '초원 남쪽 끝의 숲 멧돼지(Lv 11)들이 밭을 다 헤집고 다니네. 초원 안쪽의 뱀과 새끼 멧돼지로 힘을 기른 뒤(Lv 8쯤), 8마리를 처치해 주게.', wait: '숲 멧돼지는 초원 안쪽을 지나 남쪽 끝을 어슬렁거리지.', done: '대단해! 이건 내가 아껴 두던 방어구 강화 주문서라네.' },
   { t: '잿빛 송곳니', d: '잿빛 송곳니 처치', goal: 1, giver: 'hunter', ev: 'boss', at: [23, 97], rw: { gold: 2000, exp: 8000, scrW: 1 },
-    ask: '늑대들이 이렇게 날뛰는 건 우두머리 때문이야. 동쪽 바위 굴의 잿빛 송곳니… 덩치가 보통 늑대의 두 배는 되지. 준비가 됐다면 녀석을 쓰러뜨려 주게.', wait: '잿빛 송곳니는 초원 동쪽 끝 바위 굴에 산다네. 물약을 넉넉히 챙기게.', done: '정말 해냈군! 초원에 평화가 돌아오겠어. 마을 경비병도 자네를 찾고 있었다네.' },
+    ask: '짐승들이 이렇게 날뛰는 건 우두머리 때문이야. 동쪽 바위 굴의 잿빛 송곳니(Lv 12)… 덩치가 보통 늑대의 두 배는 되지. 준비가 됐다면 녀석을 쓰러뜨려 주게.', wait: '잿빛 송곳니는 초원 동쪽 끝 바위 굴에 산다네. 물약을 넉넉히 챙기게.', done: '정말 해냈군! 초원에 평화가 돌아오겠어. 마을 경비병도 자네를 찾고 있었다네.' },
   NET ? { t: '마을을 지켜라', d: '굶주린 늑대 처치', goal: 20, giver: 'guard', ev: 'hungry', rep: 1, at: [52, 2], rw: { gold: 5000, exp: 2000 },
     ask: '용사여, 굶주린 늑대들이 동쪽 성벽 밖과 초원 남쪽 끝을 배회하고 있소. 녀석들은 매우 사납소. 처치해 주겠소?', wait: '굶주린 늑대는 동쪽 성벽 바깥에 특히 많소.', done: '정말 고맙소, 용사여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.' }
-  : { t: '마을을 지켜라', d: '점박이 하이에나 처치', goal: 20, giver: 'guard', ev: 'hy_spot', rep: 1, at: [52, 2], rw: { gold: 800, exp: 1500 },
-    ask: '용사여, 점박이 하이에나 무리가 동쪽 성벽 밖과 초원 남쪽 끝을 배회하고 있소. 떼로 덤비니 조심하시오. 처치해 주겠소?', wait: '점박이 하이에나는 동쪽 성벽 바깥에 특히 많소.', done: '정말 고맙소, 용사여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.' } ];
+  : { t: '마을을 지켜라', d: '풀숲 거미 처치', goal: 20, giver: 'guard', ev: 'gspider', rep: 1, at: [-6, 118], rw: { gold: 400, exp: 800 },
+    ask: '용사여, 풀숲 거미 떼가 초원 남쪽 끝까지 내려와 사람을 문다 하오. 처치해 주겠소?', wait: '풀숲 거미는 초원 안쪽과 남쪽 끝에 많소.', done: '정말 고맙소, 용사여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.' } ];
 const curQ = () => QD[Math.min(S.qi, QD.length - 1)];
 const qGoal = () => { const q = curQ(); return q.rep ? S.qGoal : q.goal; };
 const giverName = id => (npcs.find(n => n.id === id) || {}).name || '';
@@ -1554,14 +1552,14 @@ const ZONES = [
   { n: '용사의 마을', sub: '안전 지역', safe: 1, mu: 'town', gr: 'stone', w: 0.3, b: 0.7, t: (x, z) => Math.abs(x) < 50.5 && Math.abs(z) < 44.5 },
   { n: '마을 훈련장', sub: '안전 지역 · 허수아비 훈련', safe: 1, mu: 'town', gr: 'grass', w: 0.5, b: 0.8, t: (x, z) => x > -30 && x < -6 && z > 50.5 && z < 66.5 },
   { n: '사냥꾼 야영지', sub: '안전 지역 · 사냥꾼 에드릭', safe: 1, mu: 'camp', gr: 'grass', w: 0.6, b: 0.8, t: (x, z) => x > 4 && x < 24 && z > 53 && z < 69 },
-  { n: '잿빛 송곳니의 굴', sub: '위험 · 우두머리 Lv.25', mu: 'danger', gr: 'grass', w: 0.5, b: 0, t: (x, z) => Math.hypot(x - 29, z - 103.5) < 10.5 },
-  { n: '바람결 초원', sub: '들짐승 Lv.1~5', mu: 'field', gr: 'grass', w: 1, b: 0.6, t: (x, z) => z >= 69 && z < 91 && Math.abs(x) < 60 },
-  { n: '초원 깊은 곳', sub: '숲의 짐승 Lv.11~15', mu: 'field', gr: 'grass', w: 0.7, b: 0.8, t: (x, z) => z >= 91 && z < 114.5 && Math.abs(x) < 60 },
-  { n: NET ? '굶주린 들판' : '하이에나 들판', sub: NET ? '굶주린 짐승 Lv.31~35' : '하이에나 무리 Lv.16~20', mu: 'danger', gr: 'grass', w: 0.9, b: 0.1, t: (x, z) => z >= 114.5 && Math.abs(x) < 60 },
+  { n: '잿빛 송곳니의 굴', sub: '위험 · 우두머리 Lv.12', mu: 'danger', gr: 'grass', w: 0.5, b: 0, t: (x, z) => Math.hypot(x - 29, z - 103.5) < 10.5 },
+  { n: '바람결 초원', sub: '들짐승 Lv.1~3', mu: 'field', gr: 'grass', w: 1, b: 0.6, t: (x, z) => z >= 69 && z < 91 && Math.abs(x) < 60 },
+  { n: '초원 안쪽', sub: '뱀과 새끼 멧돼지 Lv.4~8', mu: 'field', gr: 'grass', w: 0.7, b: 0.8, t: (x, z) => z >= 91 && z < 114.5 && Math.abs(x) < 60 },
+  { n: '초원 남쪽 끝', sub: '거미와 멧돼지 Lv.8~11', mu: 'danger', gr: 'grass', w: 0.9, b: 0.1, t: (x, z) => z >= 114.5 && Math.abs(x) < 60 },
   { n: '해안 모래밭', sub: '바닷가 짐승 Lv.1~5', mu: 'coast', gr: 'sand', w: 0.6, b: 0.1, t: (x, z) => x < -62 },
   { n: '언덕 목초지', sub: '들판 짐승 Lv.1~5', mu: 'field', gr: 'grass', w: 1, b: 0.7, t: (x, z) => x > 60 },
   { n: '풍차 들판', sub: '곡식 도둑 무리 Lv.5~10', mu: 'mill', gr: 'grass', w: 1, b: 0.9, t: (x, z) => z < -46.5 },
-  { n: '마을 외곽', sub: NET ? '굶주린 늑대 출몰' : '하이에나 출몰', mu: 'field', gr: 'grass', w: 0.7, b: 0.5, t: () => true } ];
+  { n: '마을 외곽', sub: '들짐승 출몰', mu: 'field', gr: 'grass', w: 0.7, b: 0.5, t: () => true } ];
 let ZN = ZONES[0], zbT = 0;
 function zoneTick() { let zn; if (!WORLD || inOld(P.x, P.z, 0)) { const [x, z] = T2(P.x, P.z); zn = ZONES.find(o => o.t(x, z)); }
   else { const Q = wZone(P.x, P.z); if (!Q) return; zn = Q.zo || (Q.zo = { n: Q.n || '험한 산', sub: Q.k === 1 ? '안전 지역 · 마을' : Q.k === 2 ? '안전 지역 · 성' : Q.k === 4 ? `던전 · Lv.${Q.lv}~${Q.lv + 4}` : Q.k === 3 ? '길 없는 산' : `사냥터 · Lv.${Q.lv}~${Q.lv + 4}`, safe: Q.k === 1 || Q.k === 2 ? 1 : 0, mu: Q.k === 1 || Q.k === 2 ? 'town' : Q.k === 4 || Q.lv >= 31 ? 'danger' : 'field', gr: 'grass', w: 0.6, b: 0.4 }); }
