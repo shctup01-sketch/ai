@@ -198,6 +198,9 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 @media (max-height: 420px) { #pick .card { width: 112px; } #pick .card img { width: 96px; height: 96px; } #pick h2 { font-size: 17px; } }
 #load { position: fixed; inset: 0; display: grid; place-items: center; align-content: center; gap: 14px; background: radial-gradient(ellipse at center, #15110d, #050403 70%); z-index: 9; font-size: 13px; color: var(--dim); font-family: "Nanum Myeongjo", serif; }
 #load b { font-size: 26px; color: var(--brass2); letter-spacing: .18em; font-weight: 800; text-shadow: 0 0 20px rgba(200,60,20,.35); }
+#load u { display: block; width: 220px; height: 6px; border: 1px solid #5a4630; background: #0c0a08; border-radius: 3px; overflow: hidden; text-decoration: none; }
+#load u s { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #8a2a14, #e0a050); transition: width .25s; text-decoration: none; }
+#load em { font-style: normal; font-size: 15px; color: var(--brass2); font-weight: 800; letter-spacing: .06em; }
 #load i { display: block; width: 160px; height: 2px; background: linear-gradient(90deg, transparent, var(--blood), transparent); }
 /* ---------- short landscape phones: keep the skill cluster clear of the minimap ---------- */
 @media (orientation: landscape) and (max-height: 440px) {
@@ -270,7 +273,7 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 <div class="modal" id="modal"><div class="dlg" id="dlg"></div></div>
 <div class="toast num stroke" id="toast"></div><div class="zban" id="zban"><b></b><i></i></div><div class="dps" id="dps"></div>
 <div id="pick"><h2>캐릭터 선택</h2><div class="cards"></div><p>나중에 설정에서 바꿀 수 있어요</p></div>
-<div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span></div>
+<div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
 <script src="audio.js?v=55"></script>
 <script>
 (() => {
@@ -278,7 +281,7 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 79;
+const CELL = 80, AX = 40, AY = 60, V = 80;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -294,9 +297,11 @@ function frameOf(A, t) { const n = A.n || 8; if (Array.isArray(A.ms)) { let f = 
 const dirOf = (dx, dz) => ((Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) % 8) + 8) % 8;
 
 // ================= game state =================
-const SAVE_KEY = 'rpg-village-v1'; var WOK = 0;
-const S = { lv: 45, exp: 0, gold: 1245730, gem: 320, pot: 25, bp: { c: 2, h: 2, w: 2, s: 0 }, bf: {}, off: [], kills: 0, qGoal: 20, qDone: 0, qi: 0, qa: 0, qn: 0, names: 1, st: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, en: { wpn: 7, helm: 5, armor: 5, shield: 5, cloak: 5, gloves: 5, boots: 5 }, scrW: 0, scrA: 0 };
-try { const L = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); Object.assign(S, L, { st: Object.assign(S.st, L.st || {}), en: Object.assign(S.en, L.en || {}) }); } catch (e) {}
+const SAVE_KEY = 'rpg-village-v2'; var WOK = 0;
+const S = { lv: 1, exp: 0, gold: 300, gem: 0, pot: 10, bp: { c: 0, h: 0, w: 0, s: 0 }, bf: {}, off: [], kills: 0, qGoal: 20, qDone: 0, qi: 0, qa: 0, qn: 0, names: 1, st: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, en: { wpn: 0, helm: 0, armor: 0, shield: 0, cloak: 0, gloves: 0, boots: 0 }, scrW: 0, scrA: 0 };
+// each character keeps its own save (level, 루엔, gear, bag, quests): SAVE_KEY:cur names the one being played, SAVE_KEY:<id> holds it
+const CUR_KEY = SAVE_KEY + ':cur';
+try { const cur = localStorage.getItem(CUR_KEY), L = cur ? Object.assign(JSON.parse(localStorage.getItem(SAVE_KEY + ':' + cur) || '{}'), { ch: cur }) : {}; Object.assign(S, L, { st: Object.assign(S.st, L.st || {}), en: Object.assign(S.en, L.en || {}) }); } catch (e) {}
 // online mode (?server=wss://host/ws, http(s)/ws URLs and bare hosts accepted, /ws appended): null when playing offline
 const NET = (() => { let u = null; try { u = new URLSearchParams(location.search).get('server'); } catch (e) {} if (!u || !(u = u.trim())) return null;
   if (!/^[a-z]+:\/\//i.test(u)) u = (/^(localhost|127\.|\[::1\])/i.test(u) ? 'ws://' : 'wss://') + u; u = u.replace(/^http(s?):/i, 'ws$1:'); if (!/^wss?:\/\//i.test(u)) return null;
@@ -304,8 +309,8 @@ const NET = (() => { let u = null; try { u = new URLSearchParams(location.search
 // online, the server owns these: the local save keeps its own offline values for them
 const NET_BASE = NET ? JSON.parse(JSON.stringify({ lv: S.lv, exp: S.exp, gold: S.gold, pot: S.pot, bp: S.bp, bf: S.bf, kills: S.kills, scrW: S.scrW, scrA: S.scrA, st: S.st, en: S.en })) : null;
 if (!Array.isArray(S.off)) S.off = [];
-const save = () => { if (WOK) wUpd(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(NET_BASE ? Object.assign({}, S, NET_BASE) : S)); } catch (e) {} };
-const need = lv => 3200 + (lv - 45) * 450;
+const save = () => { if (!S.ch) return; if (WOK) wUpd(); try { localStorage.setItem(SAVE_KEY + ':' + S.ch, JSON.stringify(NET_BASE ? Object.assign({}, S, NET_BASE) : S)); localStorage.setItem(CUR_KEY, S.ch); } catch (e) {} };
+const need = lv => NET ? 3200 + (lv - 45) * 450 : Math.round((70 + 30 * Math.pow(lv, 2.2)) / 10) * 10;   // Lv1 100 · Lv10 4,830 · Lv20 21,900 · Lv30 53,400 · Lv45 130,000 (online keeps the server's curve until it is ported)
 const P = { x: -1, z: -0.5, r: 0.3, dir: 0, anim: 'idle', t: 0, f: 0, hp: 0, mp: 0, target: null, engage: false, auto: false, wantSkill: null, cool: 0, done: {}, dead: false, goal: null, talk: null, buff: 0, hurtT: 0, swing: null };
 // ---- attack / defence: armour class (AC, lower is better), to-hit rolls, weapon dice, enchant levels ----
 // weapon dice: [count, sides, bonus] against small and large targets; armour: base AC, damage reduction, safe enchant level
@@ -566,8 +571,10 @@ const DROPX = { boar: [['ax_wood', 0.002]], grey: [['bw_hunter', 0.001]], treant
   stray: [['bt_dog', 0.0005]], bear: [['ar_bear', 0.0003], ['hm_con', 0.0002], ['gl_bear', 0.0002], ['nk_con', 0.0001], ['pc', 0.03]], hungry: [['nk_fang', 0.0003]], raider: [['sw_bandit', 0.001], ['m_silver', 0.2, 1, 2]],
   boss: [['m_fur', 1, 3, 6], ['m_mstone', 1], ['bl_troll', 0.05], ['bl_orc', 0.02]] };   // 잿빛 송곳니는 체험용 보스라, 아직 없는 트롤·오크 전투대장의 무게 벨트를 여기서 맛볼 수 있게 했다
 // 처음 지급하는 장비 (현재 빌드는 Lv45 시연 캐릭터라 그 구간 장비 + 가죽 벨트)
-const KIT = { knight: { wpn: 'sw_seria', helm: 'hm_steel', armor: 'ar_steel', shield: 'sd_steel', cloak: 'ck_guard', gloves: 'gl_steel', boots: 'bt_steel', belt: 'bl_leather' },
+const KIT_NET = { knight: { wpn: 'sw_seria', helm: 'hm_steel', armor: 'ar_steel', shield: 'sd_steel', cloak: 'ck_guard', gloves: 'gl_steel', boots: 'bt_steel', belt: 'bl_leather' },
   archer: { wpn: 'bw_orc', helm: 'hm_cap', armor: 'ar_bear', cloak: 'ck_wolf', gloves: 'gl_archer', boots: 'bt_leather', belt: 'bl_leather' }, mage: { wpn: 'st_spirit', helm: 'hm_cap', armor: 'ar_spirit', cloak: 'ck_star', gloves: 'gl_leather', boots: 'bt_leather', belt: 'bl_leather' } };
+// offline: the apprentice kit of a level 1 character (online the server still hands out the old kit, KIT_NET)
+const KIT = NET ? KIT_NET : { knight: { wpn: 'sw_app', shield: 'sd_wood', helm: 'hm_cap', armor: 'ar_robe', boots: 'bt_leather' }, archer: { wpn: 'bw_app', helm: 'hm_cap', armor: 'ar_robe', boots: 'bt_leather' }, mage: { wpn: 'st_app', helm: 'hm_cap', armor: 'ar_robe', boots: 'bt_leather' } };
 const SLOTS = ['wpn', 'shield', 'helm', 'armor', 'shirt', 'cloak', 'gloves', 'boots', 'neck', 'ring1', 'ring2', 'ear', 'belt'], BAGN = 40;
 // carried things: S.eq[slot] = worn piece { id, en(강화), bl(1 축복, −1 저주), un(미확인) } · S.bag = pieces and stacks { id, n } · potions and enchant scrolls stay in their old counters (the server knows those)
 const CNT = { hp1: ['pot'], scrW: ['scrW'], scrA: ['scrA'], pc: ['bp', 'c'], ph: ['bp', 'h'], pw: ['bp', 'w'], ps: ['bp', 's'] };
@@ -756,6 +763,11 @@ const MT = {
   fboar: { name: '들판 멧돼지', mv: [2.9, 0.7], lv: 32, hp: 278, ac: 3, hitB: 12, dmg: [2, 6, 12], sc: 1.1, aggro: 3.0, exp: 470, gold: 80, pot: 0.25, re: 9, spr: 'boar_forest', dsc: 1.15, tint: [['multiply', '#c08a6a', 0.7]] },   // 임시 모델: 누런 들판 멧돼지 모델 업로드 전
   bear: { name: '굶주린 곰', mv: [2.6, 0.6], lv: 33, hp: 285, ac: 2, hitB: 13, dmg: [2, 8, 14], sc: 1.4, aggro: 3.0, exp: 520, gold: 90, pot: 0.3, re: 11, spr: 'bison_ash', dsc: 0.85, tint: [['multiply', '#6a4a32', 0.9]] },   // 임시 모델: 곰 모델 업로드 전 (들소 모델을 칠해 씀)
   raider: { name: '들판 약탈자', mv: [2.7, 0.9], lv: 34, hp: 193, ac: 5, hitB: 13, dmg: [2, 8, 13], sc: 1, aggro: 3.4, exp: 500, gold: 95, pot: 0.3, re: 9, spr: 'bandit_grunt', tint: [['multiply', '#a09a78', 0.6]] },   // 임시 모델: 약탈자 모델 업로드 전
+  // 하이에나 들판 (Lv16~20, 마을 남쪽 끝): 점박이 하이에나 무리, 붉은갈기, 가시등 야수, 그리고 무리를 이끄는 바위등 암사자 (정예)
+  hy_spot: { name: '점박이 하이에나', mv: [3.0, 0.9], lv: 16, hp: 70, ac: 7, hitB: 6, dmg: [2, 6, 5], sc: 1, aggro: 3.2, exp: 120, gold: 28, pot: 0.12, re: 9, spr: 'hyena_spot' },
+  hy_red: { name: '붉은갈기 하이에나', mv: [3.1, 0.9], lv: 18, hp: 85, ac: 7, hitB: 7, dmg: [2, 6, 6], sc: 1.05, aggro: 3.4, exp: 140, gold: 31, pot: 0.12, re: 9, spr: 'hyena_red' },
+  b_thorn: { name: '가시등 야수', mv: [2.6, 0.7], lv: 19, hp: 110, ac: 8, hitB: 8, dmg: [2, 6, 5], sc: 1.1, aggro: 3.0, exp: 165, gold: 35, pot: 0.13, re: 10, spr: 'beast_thorn' },
+  lioness: { name: '바위등 암사자', mv: [3.2, 0.8], lv: 20, hp: 125, ac: 7, hitB: 8, dmg: [2, 6, 8], sc: 1.15, aggro: 3.6, exp: 240, gold: 51, elite: 1, pot: 0.25, re: 12, spr: 'lioness_rock' },
   // 해안 모래밭 (Lv1~5, 비선공): 모래 게는 단단하고 느리고, 갈매기는 약하고 빠르고, 바다거북은 느린 등껍질 탱커
   crab: { name: '모래 게', mv: [1.7, 0.6], lv: 1, hp: 30, ac: 7, hitB: 0, dmg: [1, 3, 1], sc: 0.7, aggro: 0, exp: 9, gold: 4, pot: 0.05, re: 6, spr: 'crab_sand' },
   gull: { name: '갈매기', mv: [3.6, 1.6], lv: 3, hp: 22, ac: 10, hitB: 2, dmg: [1, 4, 2], sc: 0.7, aggro: 0, exp: 14, gold: 6, pot: 0.06, re: 7, spr: 'gull_coast' },
@@ -773,7 +785,7 @@ const MT = {
 function spawnMob(type, home) { const T = MT[type], el = !T.boss && !T.elite && Math.random() < RULE.eliteP, hp = el ? Math.round(T.hp * 1.4) : T.hp; return { kind: 'wolf', type, elite: el || !!T.elite, dm: el ? 1.15 : 1, rw: el ? 1.5 : 1, name: (el ? '정예 ' : '') + T.name, size: T.boss || T.sc >= 1.3 ? 'large' : 'small', ac: T.ac, hitB: T.hitB, dmg: T.dmg, lv: T.lv, sc: T.sc, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp, max: hp, r: 0.38 * T.sc, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
 function spawnWolf(home) { return spawnMob('hungry', home); }
 // which kind stands on the n-th spawn point of each field list (same table as the server's R.spawnMix)
-const SPAWN_MIX = { mill: ['golem', 'golem', 'crow', 'golem', 'crow', 'golem', 'crow', 'crow', 'golem', 'crow', 'gob', 'gob', 'gob', 'gob', 'gob', 'gob'], hills: ['sheep', 'sheep', 'sheep', 'fox', 'ram', 'sheep', 'sheep', 'sheep', 'fox', 'sheep', 'sheep', 'ram', 'fox', 'sheep'], coast: ['crab', 'gull', 'crab', 'turtle', 'gull', 'crab', 'crab', 'gull', 'turtle', 'crab', 'gull', 'crab', 'turtle', 'gull'], young: ['young', 'rat', 'young', 'hare', 'young', 'snake', 'rat', 'young', 'stray'], grey: ['grey', 'boar', 'spider', 'grey', 'treant', 'boar', 'grey', 'wscout'], wolves: ['hungry', 'hdog', 'fboar', 'hungry', 'raider', 'bear', 'hungry', 'raider'] };
+const SPAWN_MIX = { mill: ['golem', 'golem', 'crow', 'golem', 'crow', 'golem', 'crow', 'crow', 'golem', 'crow', 'gob', 'gob', 'gob', 'gob', 'gob', 'gob'], hills: ['sheep', 'sheep', 'sheep', 'fox', 'ram', 'sheep', 'sheep', 'sheep', 'fox', 'sheep', 'sheep', 'ram', 'fox', 'sheep'], coast: ['crab', 'gull', 'crab', 'turtle', 'gull', 'crab', 'crab', 'gull', 'turtle', 'crab', 'gull', 'crab', 'turtle', 'gull'], young: ['young', 'rat', 'young', 'hare', 'young', 'snake', 'rat', 'young', 'stray'], grey: ['grey', 'boar', 'spider', 'grey', 'treant', 'boar', 'grey', 'wscout'], wolves: NET ? ['hungry', 'hdog', 'fboar', 'hungry', 'raider', 'bear', 'hungry', 'raider'] : ['hy_spot', 'hy_spot', 'hy_red', 'hy_spot', 'b_thorn', 'hy_red', 'hy_spot', 'lioness'] };
 const mixOf = (k, i) => SPAWN_MIX[k][i % SPAWN_MIX[k].length];
 function spawnWolfOld(home) { return { kind: 'wolf', name: '늑대', size: 'small', ac: -2, hitB: 12, dmg: [3, 10, 10], lv: 35, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp: 140, max: 140, r: 0.38, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
 function spawnScare(p) { return { kind: 'scare', name: '허수아비', size: 'large', ac: 10, lv: 1, x: p[0], z: p[1], home: p, dir: 0, anim: 'scare', t: Math.random() * 1000, f: 0, hp: 400, max: 400, r: 0.34, dead: false, deadT: 0, flash: 0, flip: false }; }
@@ -1483,16 +1495,18 @@ let toastT = 0; function toast(t) { const e = $('toast'); e.textContent = t; e.c
 let tab = 'q';
 // ---- quest chain: training yard -> hunter's camp -> the meadow -> the boss; then the guard's repeatable hunt ----
 const QD = [
-  { t: '기본기 훈련', d: '허수아비 타격', goal: 15, giver: 'instructor', ev: 'scare', at: [-15.8, 58.6], rw: { gold: 800, exp: 600, pot: 5 },
+  { t: '기본기 훈련', d: '허수아비 타격', goal: 15, giver: 'instructor', ev: 'scare', at: [-15.8, 58.6], rw: { gold: 100, exp: 150, pot: 5 },
     ask: '어서 오게, 신참. 초원에 나가기 전에 몸부터 풀어야지. 훈련장의 허수아비를 15번 제대로 맞혀 보게. 공격 버튼과 스킬을 섞어 써 보는 걸 잊지 말고.', wait: '아직이군. 허수아비는 쓰러지지 않으니 마음껏 두들기게.', done: '좋은 솜씨야! 이 정도면 초원에 나가도 되겠어. 남쪽 길 끝 야영지의 사냥꾼 에드릭을 찾아가 보게.' },
-  { t: '초원의 어린 늑대', d: '어린 늑대 처치', goal: 10, giver: 'hunter', ev: 'young', at: [0, 81], rw: { gold: 1500, exp: 1200, pot: 10 },
+  { t: '초원의 어린 늑대', d: '어린 늑대 처치', goal: 10, giver: 'hunter', ev: 'young', at: [0, 81], rw: { gold: 250, exp: 500, pot: 10 },
     ask: '교관이 보냈다고? 마침 잘 왔네. 바람결 초원 입구에 어린 늑대들이 너무 불어났어. 녀석들은 먼저 덤비지 않으니 연습 상대로 딱이지. 10마리만 줄여 주게.', wait: '어린 늑대는 야영지 바로 남쪽 풀밭에 몰려 있다네.', done: '깔끔하군! 자, 수고비일세. 물약도 좀 챙겨 가게.' },
-  { t: '회색 늑대 소탕', d: '회색 늑대 처치', goal: 8, giver: 'hunter', ev: 'grey', at: [4, 100], rw: { gold: 3000, exp: 2000, scrA: 1 },
+  { t: '회색 늑대 소탕', d: '회색 늑대 처치', goal: 8, giver: 'hunter', ev: 'grey', at: [4, 100], rw: { gold: 600, exp: 2500, scrA: 1 },
     ask: '초원 깊은 곳의 회색 늑대들은 사람을 보면 먼저 달려드네. 무너진 성터 근처를 조심하고, 8마리를 처치해 주게.', wait: '회색 늑대는 초원 안쪽, 옛 성터와 바위 사이를 어슬렁거리지.', done: '대단해! 이건 내가 아껴 두던 방어구 강화 주문서라네.' },
-  { t: '잿빛 송곳니', d: '잿빛 송곳니 처치', goal: 1, giver: 'hunter', ev: 'boss', at: [23, 97], rw: { gold: 10000, exp: 5000, scrW: 1 },
+  { t: '잿빛 송곳니', d: '잿빛 송곳니 처치', goal: 1, giver: 'hunter', ev: 'boss', at: [23, 97], rw: { gold: 2000, exp: 8000, scrW: 1 },
     ask: '늑대들이 이렇게 날뛰는 건 우두머리 때문이야. 동쪽 바위 굴의 잿빛 송곳니… 덩치가 보통 늑대의 두 배는 되지. 준비가 됐다면 녀석을 쓰러뜨려 주게.', wait: '잿빛 송곳니는 초원 동쪽 끝 바위 굴에 산다네. 물약을 넉넉히 챙기게.', done: '정말 해냈군! 초원에 평화가 돌아오겠어. 마을 경비병도 자네를 찾고 있었다네.' },
-  { t: '마을을 지켜라', d: '굶주린 늑대 처치', goal: 20, giver: 'guard', ev: 'hungry', rep: 1, at: [52, 2], rw: { gold: 5000, exp: 2000 },
-    ask: '용사여, 굶주린 늑대들이 동쪽 성벽 밖과 초원 남쪽 끝을 배회하고 있소. 녀석들은 매우 사납소. 처치해 주겠소?', wait: '굶주린 늑대는 동쪽 성벽 바깥에 특히 많소.', done: '정말 고맙소, 용사여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.' } ];
+  NET ? { t: '마을을 지켜라', d: '굶주린 늑대 처치', goal: 20, giver: 'guard', ev: 'hungry', rep: 1, at: [52, 2], rw: { gold: 5000, exp: 2000 },
+    ask: '용사여, 굶주린 늑대들이 동쪽 성벽 밖과 초원 남쪽 끝을 배회하고 있소. 녀석들은 매우 사납소. 처치해 주겠소?', wait: '굶주린 늑대는 동쪽 성벽 바깥에 특히 많소.', done: '정말 고맙소, 용사여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.' }
+  : { t: '마을을 지켜라', d: '점박이 하이에나 처치', goal: 20, giver: 'guard', ev: 'hy_spot', rep: 1, at: [52, 2], rw: { gold: 800, exp: 1500 },
+    ask: '용사여, 점박이 하이에나 무리가 동쪽 성벽 밖과 초원 남쪽 끝을 배회하고 있소. 떼로 덤비니 조심하시오. 처치해 주겠소?', wait: '점박이 하이에나는 동쪽 성벽 바깥에 특히 많소.', done: '정말 고맙소, 용사여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.' } ];
 const curQ = () => QD[Math.min(S.qi, QD.length - 1)];
 const qGoal = () => { const q = curQ(); return q.rep ? S.qGoal : q.goal; };
 const giverName = id => (npcs.find(n => n.id === id) || {}).name || '';
@@ -1522,11 +1536,11 @@ const ZONES = [
   { n: '잿빛 송곳니의 굴', sub: '위험 · 우두머리 Lv.25', mu: 'danger', gr: 'grass', w: 0.5, b: 0, t: (x, z) => Math.hypot(x - 29, z - 103.5) < 10.5 },
   { n: '바람결 초원', sub: '들짐승 Lv.1~5', mu: 'field', gr: 'grass', w: 1, b: 0.6, t: (x, z) => z >= 69 && z < 91 && Math.abs(x) < 60 },
   { n: '초원 깊은 곳', sub: '숲의 짐승 Lv.11~15', mu: 'field', gr: 'grass', w: 0.7, b: 0.8, t: (x, z) => z >= 91 && z < 114.5 && Math.abs(x) < 60 },
-  { n: '굶주린 들판', sub: '굶주린 짐승 Lv.31~35', mu: 'danger', gr: 'grass', w: 0.9, b: 0.1, t: (x, z) => z >= 114.5 && Math.abs(x) < 60 },
+  { n: NET ? '굶주린 들판' : '하이에나 들판', sub: NET ? '굶주린 짐승 Lv.31~35' : '하이에나 무리 Lv.16~20', mu: 'danger', gr: 'grass', w: 0.9, b: 0.1, t: (x, z) => z >= 114.5 && Math.abs(x) < 60 },
   { n: '해안 모래밭', sub: '바닷가 짐승 Lv.1~5', mu: 'coast', gr: 'sand', w: 0.6, b: 0.1, t: (x, z) => x < -62 },
   { n: '언덕 목초지', sub: '들판 짐승 Lv.1~5', mu: 'field', gr: 'grass', w: 1, b: 0.7, t: (x, z) => x > 60 },
   { n: '풍차 들판', sub: '곡식 도둑 무리 Lv.5~10', mu: 'mill', gr: 'grass', w: 1, b: 0.9, t: (x, z) => z < -46.5 },
-  { n: '마을 외곽', sub: '굶주린 늑대 출몰', mu: 'field', gr: 'grass', w: 0.7, b: 0.5, t: () => true } ];
+  { n: '마을 외곽', sub: NET ? '굶주린 늑대 출몰' : '하이에나 출몰', mu: 'field', gr: 'grass', w: 0.7, b: 0.5, t: () => true } ];
 let ZN = ZONES[0], zbT = 0;
 function zoneTick() { let zn; if (!WORLD || inOld(P.x, P.z, 0)) { const [x, z] = T2(P.x, P.z); zn = ZONES.find(o => o.t(x, z)); }
   else { const Q = wZone(P.x, P.z); if (!Q) return; zn = Q.zo || (Q.zo = { n: Q.n || '험한 산', sub: Q.k === 1 ? '안전 지역 · 마을' : Q.k === 2 ? '안전 지역 · 성' : Q.k === 4 ? `던전 · Lv.${Q.lv}~${Q.lv + 4}` : Q.k === 3 ? '길 없는 산' : `사냥터 · Lv.${Q.lv}~${Q.lv + 4}`, safe: Q.k === 1 || Q.k === 2 ? 1 : 0, mu: Q.k === 1 || Q.k === 2 ? 'town' : Q.k === 4 || Q.lv >= 31 ? 'danger' : 'field', gr: 'grass', w: 0.6, b: 0.4 }); }
@@ -1654,8 +1668,8 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k.startsWith('en_')) enchant(k.slice(3));
   else if (k === 'names') { S.names = S.names ? 0 : 1; save(); openDlg('settings'); }
   else if (k === 'bgm' || k === 'sfx') { SND.cycle(k); openDlg('settings'); }
-  else if (k === 'rechar') { delete S.ch; save(); location.reload(); }
-  else if (k === 'reset') { try { localStorage.removeItem(SAVE_KEY); } catch (err) {} location.reload(); } });
+  else if (k === 'rechar') { save(); try { localStorage.removeItem(CUR_KEY); } catch (err) {} location.reload(); }
+  else if (k === 'reset') { try { localStorage.removeItem(SAVE_KEY + ':' + S.ch); localStorage.removeItem(CUR_KEY); } catch (err) {} location.reload(); } });
 document.querySelector('.port').addEventListener('click', () => openDlg('char'));
 $('modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') closeDlg(); });
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
@@ -2022,11 +2036,16 @@ function heroComp() { const n = ++compN; return compSheets(S.ch, myLayers()).the
 function pickChar() { return fetch('chars/chars.json?v=' + V).then(r => r.json()).then(L => new Promise(ok => {
   const use = id => { CHR = L[id]; CHL = L; KA = CHR.ka; WALK_D = CHR.walk; ok(); };
   if (S.ch && L[S.ch] && CLS[L[S.ch].cls]) return use(S.ch);
-  const box = $('pick'), ids = Object.keys(L).filter(k => k[0] !== '_'); box.querySelector('.cards').innerHTML = ids.map(id => { const c = L[id], k = CLS[c.cls]; return `<button class="card tap" data-ch="${id}"><img src="${c.port}?v=${V}" alt=""><b>${c.name}</b><em>${c.sex === 'f' ? '여' : '남'} · ${k.range ? '원거리' : '근거리'}</em></button>`; }).join('');
-  box.style.display = 'flex'; box.addEventListener('click', e => { const b = e.target.closest('[data-ch]'); if (!b) return; const c = L[b.dataset.ch]; S.ch = b.dataset.ch; S.st = Object.assign({}, CLS[c.cls].st); save(); location.reload(); }); })); }
+  const lvOf = id => { try { const j = JSON.parse(localStorage.getItem(SAVE_KEY + ':' + id) || 'null'); return j ? ' · Lv ' + j.lv : ''; } catch (e) { return ''; } };   // a character already played shows its level
+  const box = $('pick'), ids = Object.keys(L).filter(k => k[0] !== '_'); box.querySelector('.cards').innerHTML = ids.map(id => { const c = L[id], k = CLS[c.cls]; return `<button class="card tap" data-ch="${id}"><img src="${c.port}?v=${V}" alt=""><b>${c.name}</b><em>${c.sex === 'f' ? '여' : '남'} · ${k.range ? '원거리' : '근거리'}${lvOf(id)}</em></button>`; }).join('');
+  box.style.display = 'flex'; box.addEventListener('click', e => { const b = e.target.closest('[data-ch]'); if (!b) return; const c = L[b.dataset.ch]; let had = null; try { had = localStorage.getItem(SAVE_KEY + ':' + b.dataset.ch); } catch (err) {}
+    if (had) { try { localStorage.setItem(CUR_KEY, b.dataset.ch); } catch (err) {} } else { S.ch = b.dataset.ch; S.st = Object.assign({}, CLS[c.cls].st); save(); }   // a character played before comes back as it was left
+    location.reload(); }); })); }
 const loadGrid = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data, G2 = new Uint8Array(c.width * c.height); for (let i = 0; i < G2.length; i++) G2[i] = d[i * 4] > 127 ? 1 : 0; GRID = G2; ok(); }; im.onerror = () => no(src); im.src = src + '?v=' + V; });
 const WJ = [];
-pickChar().then(() => fetch('town/town.json?v=' + V)).then(r => r.json()).then(town => Promise.all([town, loadGrid('town/grid.png'), fetch('npcs/npcs.json?v=' + V).then(r => r.json()).then(j => { NPD = j; }).catch(() => {}), fetch('chars/weapons.json?v=' + V).then(r => r.json()).then(j => { WPN = j; }).catch(() => {}).then(() => heroComp()), fetch('mobs/mobs.json?v=' + V).then(r => r.json()).then(j => { MOB = j; }).catch(() => {}), loadImg('npc', 'npc.webp'), loadImg('minimap', 'town/minimap.webp'), fetch('world/world.json?v=' + V).then(r => r.json()).then(j => { WJ[0] = j; }).catch(() => {}), fetch('world/props.json?v=' + V).then(r => r.json()).then(j => { WJ[1] = j; }).catch(() => {}), document.fonts ? Promise.race([Promise.all([document.fonts.load('24px "Black Han Sans"'), document.fonts.load('800 14px "Nanum Myeongjo"'), document.fonts.load('700 14px "Cinzel"')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0])).then(([map]) => {
+// loading progress: 12 steps (character list, town map, then the ten things loaded side by side); the label names what is still coming
+const LD = { n: 12, d: 0, set(t) { const p = Math.min(100, Math.round(LD.d / LD.n * 100)); $('loadP').textContent = p + '%'; $('loadB').firstChild.style.width = p + '%'; if (t) $('load').querySelector('span').textContent = t; }, step(t) { LD.d++; LD.set(t); }, all(a) { return Promise.all(a.map(q => Promise.resolve(q).then(v => { LD.step(LD.d + 1 >= LD.n ? '마을을 짓는 중…' : null); return v; }))); } };
+pickChar().then(() => { LD.step('마을 지도를 불러오는 중…'); return fetch('town/town.json?v=' + V); }).then(r => r.json()).then(town => { LD.step('캐릭터와 몬스터를 불러오는 중…'); return LD.all([town, loadGrid('town/grid.png'), fetch('npcs/npcs.json?v=' + V).then(r => r.json()).then(j => { NPD = j; }).catch(() => {}), fetch('chars/weapons.json?v=' + V).then(r => r.json()).then(j => { WPN = j; }).catch(() => {}).then(() => heroComp()), fetch('mobs/mobs.json?v=' + V).then(r => r.json()).then(j => { MOB = j; }).catch(() => {}), loadImg('npc', 'npc.webp'), loadImg('minimap', 'town/minimap.webp'), fetch('world/world.json?v=' + V).then(r => r.json()).then(j => { WJ[0] = j; }).catch(() => {}), fetch('world/props.json?v=' + V).then(r => r.json()).then(j => { WJ[1] = j; }).catch(() => {}), document.fonts ? Promise.race([Promise.all([document.fonts.load('24px "Black Han Sans"'), document.fonts.load('800 14px "Nanum Myeongjo"'), document.fonts.load('700 14px "Cinzel"')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0]); }).then(([map]) => {
   GM = map.grid; map.col = []; map.river = []; map.rw = 0; map.bridge = { at: [0, 0], len: 0, w: 0 }; map.bridgeYaw = 0;
   // closed door: drawn just after the wall run it sits in
   for (const b of map.blds) if (b.door && b.walls) { const s = map.spr[b.walls.s], dX = (b.door.X - map.X0) * map.PPM; let k = b.door.Z; for (const r of b.walls.r) { const x0 = s[5] + r[0] / s[7], x1 = s[5] + r[1] / s[7]; if (dX >= x0 - 20 && dX <= x1 + 20) k = Math.max(k, r[2]); } b.dk = k + 0.002; }
