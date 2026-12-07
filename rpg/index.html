@@ -271,7 +271,7 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 73;
+const CELL = 80, AX = 40, AY = 60, V = 74;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -355,8 +355,11 @@ function blocked(x, z, r) {
   if (d < RW / 2 + 0.25) { const dx = x - BR.at[0], dz = z - BR.at[1], u = dx * BR.c - dz * BR.s, v = dx * BR.s + dz * BR.c; if (!(Math.abs(u) < BR.len / 2 + 0.3 && Math.abs(v) < BR.w / 2 - 0.15)) return true; }
   return false;
 }
-function bump(e, x, z) { const t = o => { if (o === e) return false; const rr = (o.r || 0.35) + (e.r || 0.3); return Math.hypot(x - o.x, z - o.z) < rr && Math.hypot(e.x - o.x, e.z - o.z) >= rr - 0.01; };
-  if (t(P)) return true; for (const m of mobs) if (!m.dead && t(m)) return true; for (const n of npcs) if (t(n)) return true; return false; }
+// who can be walked into: only what is awake near the hero, gathered once a frame (testing every monster of nine blocks against every other was most of the frame's thinking)
+let NEAR = [], nearT = -1;
+function nearMobs() { if (nearT === clock) return NEAR; nearT = clock; NEAR.length = 0; for (const m of mobs) if (!m.dead && Math.abs(m.x - P.x) < 64 && Math.abs(m.z - P.z) < 84) NEAR.push(m); return NEAR; }
+function bump(e, x, z) { const t = o => { if (o === e) return false; const rr = (o.r || 0.35) + (e.r || 0.3), ax = x - o.x, az = z - o.z; if (ax > rr || ax < -rr || az > rr || az < -rr) return false; return ax * ax + az * az < rr * rr && Math.hypot(e.x - o.x, e.z - o.z) >= rr - 0.01; };
+  if (t(P)) return true; const N = nearMobs(); for (let i = 0; i < N.length; i++) if (!N[i].dead && t(N[i])) return true; for (const n of npcs) if (t(n)) return true; return false; }
 function moveEnt(e, dx, dz, r) { const nx = e.x + dx, nz = e.z + dz; if (!blocked(nx, nz, r) && !bump(e, nx, nz)) { e.x = nx; e.z = nz; return true; } if (dx && !blocked(nx, e.z, r) && !bump(e, nx, e.z)) { e.x = nx; return true; } if (dz && !blocked(e.x, nz, r) && !bump(e, e.x, nz)) { e.z = nz; return true; } return false; }
 
 // ================= world setup =================
@@ -638,6 +641,8 @@ function wBuild(b) { const ox = b.bi * WB, oz = b.bj * WB, o = b.o; b.x0 = sx(ox
     if (p.sh) { const h = p.sh; put(b.gb, -1e9, [1000 + h[0], h[1], h[2], h[3], h[4], X + h[5] * f / WK, Y + h[6] * f / WK, WK / 2 / f], null, 1); }
     if (p.flat || p.c === 'floor' || (p.c === 'deco' && p.t < 1.3)) put(b.gb, z, ss, null, 2); else { const st = wStrips(p); if (st) for (const r of st) put(b.bins, z + r[2] * f, ss, r, 0); else put(b.bins, z, ss, null, 0); } }
   b.o = null; }
+// is there any of this ground material inside a rect of the block? (a chunk gets a moving-water layer only if water really lies in it)
+function wHasMat(b, m, gx0, gx1, gz0, gz1) { const i0 = Math.max(0, Math.floor((gx0 - b.bi * WB) * 2) - 1), i1 = Math.min(511, Math.ceil((gx1 - b.bi * WB) * 2) + 1), j0 = Math.max(0, Math.floor((gz0 - b.bj * WB) * 2) - 1), j1 = Math.min(511, Math.ceil((gz1 - b.bj * WB) * 2) + 1), M = b.M; for (let j = j0; j <= j1; j++) for (let i = i0, k = j * 512 + i0; i <= i1; i++, k++) if (M[k] === m) return true; return false; }
 function wMask(b, m) { let c = b.mask[m]; if (c) return c; c = b.mask[m] = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'), I = x.createImageData(512, 512), a = I.data, M = b.M; for (let k = 0; k < 262144; k++) if (M[k] === m) a[k * 4 + 3] = 255; x.putImageData(I, 0, 0); return c; }
 function wQuery(out, x0, x1, y0, y1, zmin, gnd) { for (const b of WBLK.values()) { if (b.st !== 1 || b.x1 + 1100 < x0 || b.x0 - 1100 > x1 || b.y1 + 500 < y0 || b.y0 - 1900 > y1) continue; const bw = (b.x1 - b.x0) / NBIN, bh = (b.y1 - b.y0) / NBIN, cl = v => v < 0 ? 0 : v > NBIN - 1 ? NBIN - 1 : v, A = gnd ? b.gb : b.bins;
     const i0 = cl(Math.floor((x0 - b.x0) / bw)), i1 = cl(Math.floor((x1 - b.x0) / bw)), j0 = cl(Math.floor((y0 - b.y0) / bh)), j1 = cl(Math.floor((y1 - b.y0) / bh));
@@ -735,7 +740,7 @@ function buildChunk(ci, cj, c) { const cv = c.cv, x = cv.getContext('2d'), S2 = 
   else { x.imageSmoothingEnabled = false; for (const [tx, ty] of MAP.tiles.list) { const X = tx * T, Y = ty * T; if (X + T < wx0 || X > wx1 || Y + T < wy0 || Y > wy1) continue; const im = tileImg(tx, ty); if (im) x.drawImage(im, X, Y, T, T); else ok = false; } }
   x.imageSmoothingEnabled = false; const Q = query(wx0, wx1, wy0, wy1, -1e9); for (const it of Q) if (!drawSp(it, x)) ok = false;
   // moving water / lava: a mask of the fluid in this chunk, less whatever stands or lies in it
-  c.fm = null; if (WORLD) for (const m of [7, 8]) { let y = null; for (const b of WBLK.values()) { if (b.st !== 1 || !b.mats.includes(m) || b.x1 < wx0 || b.x0 > wx1 || b.y1 < wy0 || b.y0 > wy1) continue;
+  c.fm = null; const fgx0 = wx0 / PPM + X0, fgx1 = wx1 / PPM + X0, fgz0 = (wy0 / PPM - TOP) / SP, fgz1 = (wy1 / PPM - TOP) / SP; if (WORLD) for (const m of [7, 8]) { let y = null; for (const b of WBLK.values()) { if (b.st !== 1 || !b.mats.includes(m) || b.x1 < wx0 || b.x0 > wx1 || b.y1 < wy0 || b.y0 > wy1 || !wHasMat(b, m, fgx0, fgx1, fgz0, fgz1)) continue;
       if (!y) { const cv = document.createElement('canvas'); cv.width = cv.height = S2; y = cv.getContext('2d'); y.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS); y.imageSmoothingEnabled = true; (c.fm || (c.fm = {}))[m] = cv; }
       y.drawImage(wMask(b, m), b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); }
     if (y) { y.globalCompositeOperation = 'destination-out'; y.imageSmoothingEnabled = false; stamp++; const G = []; wQuery(G, wx0, wx1, wy0, wy1, -2e9, 1); for (const it of G) if (it.gk !== 1) drawSp(it, y); for (const it of Q) drawSp(it, y); y.globalAlpha = 1; } }
@@ -758,7 +763,7 @@ function drawFluid(T0x, T0y) { if (!WORLD) return; const i0 = Math.floor(cam.x *
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } }
 function drawChunks(T0x, T0y) { if (chunkK !== K) { CHUNKS.clear(); chunkK = K; }
   if (chunkIn !== INSIDE) { for (const bi of [chunkIn, INSIDE]) { const b = MAP.blds[bi]; if (!b || !b.box) continue; for (const [k, c] of CHUNKS) if (c.x1 > b.box[0] && c.x0 < b.box[1] && c.y1 > b.box[2] && c.y0 < b.box[3]) CHUNKS.delete(k); } chunkIn = INSIDE; }
-  const i0 = Math.floor(cam.x * K / CS), i1 = Math.floor((cam.x + VW) * K / CS), j0 = Math.floor(cam.y * K / CS), j1 = Math.floor((cam.y + VH) * K / CS); let budget = 2, vb = 3, rb = 1;
+  const i0 = Math.floor(cam.x * K / CS), i1 = Math.floor((cam.x + VW) * K / CS), j0 = Math.floor(cam.y * K / CS), j1 = Math.floor((cam.y + VH) * K / CS); let budget = 1, vb = 3, rb = 1;
   g.setTransform(1, 0, 0, 1, 0, 0);
   for (let j = j0 - 1; j <= j1 + 1; j++) for (let i = i0 - 1; i <= i1 + 1; i++) { const k = i + ',' + j, view = i >= i0 && i <= i1 && j >= j0 && j <= j1; let c = CHUNKS.get(k);
     // chunks on screen are built at once; the ring around the view is built ahead, two per frame; unfinished ones (art still loading) are retried
