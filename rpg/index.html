@@ -73,7 +73,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 .burger { width: 40px; height: 40px; border: 1px solid #000; background: linear-gradient(#24211e, #0b0a09); box-shadow: inset 0 0 0 1px rgba(160,132,82,.55), 0 2px 6px rgba(0,0,0,.6); display: grid; place-items: center; }
 .burger svg { width: 22px; height: 22px; }
 /* ---------- minimap ---------- */
-.mini { top: calc(10px + 64px * var(--ut, 1)); right: 10px; transform: scale(var(--ut, 1)); transform-origin: 100% 0; width: 168px; padding: 4px; }
+.mini { top: calc(10px + 64px * var(--ut, 1)); right: 10px; transform: scale(var(--ut, 1)); transform-origin: 100% 0; width: 192px; padding: 4px; }
 .mini header { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 12px; font-weight: 700; padding: 1px 10px 4px; white-space: nowrap; font-family: "Nanum Myeongjo", serif; color: var(--dim); }
 .mini header .zone { color: #a8c88a; display: flex; align-items: center; gap: 4px; }
 .mini header .zone svg { width: 11px; height: 11px; }
@@ -86,7 +86,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 .zban:before, .zban:after { content: ""; display: block; height: 1px; margin: 4px auto; width: 70%; background: linear-gradient(90deg, transparent, rgba(200,170,110,.75), transparent); }
 .dps { position: fixed; left: 50%; top: calc(64px * var(--u, 1)); transform: translateX(-50%); padding: 4px 12px; font-size: calc(12px * var(--u, 1)); color: #e8dcc0; background: rgba(12,9,7,.78); border: 1px solid rgba(160,130,80,.55); box-shadow: inset 0 0 0 1px rgba(0,0,0,.6); pointer-events: none; opacity: 0; transition: opacity .4s; z-index: 3; white-space: nowrap; font-family: "Noto Sans KR", sans-serif; }
 .dps.on { opacity: 1; } .dps b { font-family: "Cinzel", serif; color: #f0c870; font-size: 1.15em; margin: 0 2px; } .dps span { color: #8a7a60; margin: 0 6px; }
-.mini canvas { position: static; width: 158px; height: 104px; border: 1px solid #000; box-shadow: 0 0 0 1px rgba(160,132,82,.35); filter: saturate(.75) brightness(.92); }
+.mini canvas { position: static; display: block; width: 182px; height: 116px; border: 1px solid #000; box-shadow: 0 0 0 1px rgba(160,132,82,.35); }
 .mini .xy { position: absolute; right: 9px; bottom: 7px; font-size: 10.5px; color: var(--dim); }
 /* ---------- chat / system log ---------- */
 .chat { left: 50%; bottom: 10px; transform: translateX(-50%) scale(var(--u, 1)); transform-origin: 50% 100%; width: min(420px, calc(40vw / var(--u, 1))); display: flex; gap: 6px; align-items: stretch; background: linear-gradient(rgba(10,9,8,.55), rgba(10,9,8,.82)); border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); padding: 5px 8px 5px 5px; }
@@ -216,12 +216,12 @@ body.pc #bAuto .lab { font-size: 10.5px; padding-top: 20px; }
 body.pc .act button::after { position: absolute; left: -3px; top: -7px; min-width: 15px; padding: 0 3px; height: 15px; line-height: 15px; font: 700 10px/15px "Cinzel", "Nanum Myeongjo", serif; text-align: center; color: #f0e2bc; background: #171310; border: 1px solid #7a6238; border-radius: 3px; box-shadow: 0 1px 2px #000; pointer-events: none; }
 body.pc #bAtk::after { content: 'Space'; } body.pc #bS1::after { content: '1'; } body.pc #bS2::after { content: '2'; } body.pc #bS3::after { content: '3'; } body.pc #bPot::after { content: 'Q'; } body.pc #bAuto::after { content: 'F'; }
 body.pc .chat { left: 10px; bottom: 10px; transform: scale(var(--u, 1)); transform-origin: 0 100%; width: 400px; } body.pc .log { min-height: 84px; }
-body.pc .mini { width: 226px; } body.pc .mini canvas { width: 216px; height: 146px; }
+body.pc .mini { width: 290px; } body.pc .mini canvas { width: 280px; height: 180px; }
 body.pc .ib[data-open="bag"] span::after { content: ' (I)'; opacity: .7; } body.pc .ib[data-open="settings"] span::after { content: ' (O)'; opacity: .7; }
 body.pc #game { cursor: default; }
 /* ---------- short landscape phones: keep the skill cluster clear of the minimap ---------- */
 @media (orientation: landscape) and (max-height: 440px) {
-  .mini canvas { height: 84px; }
+  .mini canvas { height: 98px; }
   .dlg .qbox { padding: 5px 9px 2px; margin-bottom: 6px; } .dlg .qbox p { font-size: 12.5px; line-height: 1.5; margin-bottom: 3px; } .dlg .qbox .row { margin: 2px 0 4px; } .dlg .qbox > b { font-size: 13px; margin-bottom: 2px; }
   .dlg { padding: 10px 14px 10px; } .dlg h3 { margin-bottom: 6px; padding-bottom: 5px; font-size: 15px; } .dlg .stat6 span { padding: 2px; } .dlg .stat6 b { font-size: 13px; } .dlg .sm { margin: 2px 0 5px; } .dlg .eqs { max-height: calc(100vh - 230px); } .dlg .eq { margin-bottom: 4px; padding: 3px 8px; } .dlg .eq .btn { height: 30px; } .dlg p { margin-bottom: 8px; } .dlg .item { padding: 5px 8px; margin-bottom: 5px; }
 }
@@ -298,7 +298,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 87;
+const CELL = 80, AX = 40, AY = 60, V = 88;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -853,10 +853,10 @@ function dmgRoll(m, sk) { const d = m.size === 'large' ? ST.wl : ST.ws, crit = M
   return { v: crit ? Math.round(v * 1.5) : v, crit }; }
 function hurtMob(m, mult, kind) {
   if (m.dead) return; const sk = mult >= 2 ? 's1' : mult > 1 ? 's2' : '';
-  if (!sk && Math.random() > pcHitChance(m)) { addNum(m, 0, 'miss'); if (m.kind === 'wolf') m.state = 'chase'; return; }
+  if (!sk && Math.random() > pcHitChance(m)) { addNum(m, 0, 'miss'); if (m.kind === 'wolf') { m.state = 'chase'; m.prov = clock + 8; } return; }
   const r = dmgRoll(m, sk); m.hp -= r.v; m.hitT = 0.35; addNum(m, r.v, r.crit ? 'crit' : kind === 'skill' ? 'skill' : 'hit'); if (!NET) { if (ST.ls) P.hp = Math.min(ST.maxHp, P.hp + r.v * ST.ls / 100); for (const p of ST.pr || []) if (Math.random() < p[0]) { if (p[1] === 'drain') { P.hp = Math.min(ST.maxHp, P.hp + p[2]); addNum(P, p[2], 'heal'); } else { m.hp -= p[2]; addNum(m, p[2], 'skill'); } } } if (m.kind === 'scare') { train(r.v); if (m.hp <= 0) m.hp = m.max; } addFx({ t: 'spark', x: m.x, z: m.z, h: m.kind === 'wolf' ? mobC(m) : 1.15, life: 0.22, big: r.crit || kind === 'skill' });
   if (m.kind === 'scare') { m.anim = 'scareHit'; m.t = 0; m.flip = m.x < P.x; m.flash = 1; } else if (m.anim !== 'atk') { m.anim = 'hit'; m.t = 0; }
-  if (m.kind === 'wolf') m.state = 'chase';
+  if (m.kind === 'wolf') { m.state = 'chase'; m.prov = clock + 8; }
   if (m.hp <= 0) killMob(m);
 }
 function killMob(m) {
@@ -988,7 +988,9 @@ function updateMobs(dt) {
     m.cool = Math.max(0, m.cool - dt); const dP = Math.hypot(P.x - m.x, P.z - m.z), busy = m.anim === 'atk' || m.anim === 'hit';
     const T = MT[m.type]; if (m.state !== 'chase' && m.state !== 'home' && dP < T.aggro && !P.dead && !ZN.safe) m.state = 'chase';
     // no leash: a monster follows as far as it must. It turns back only when the hero dies or reaches a safe area (walks home, healed), and when the hero gets 24 m away it gives up and stays where it is
-    if (m.state === 'chase' && (P.dead || ZN.safe)) { m.state = 'home'; m.hp = m.max; } else if (m.state === 'chase' && dP > (m.seek ? 60 : 24)) { m.state = 'idle'; m.seek = 0; m.home = [m.x, m.z]; m.wait = 1 + Math.random() * 2; }
+    if (m.state === 'chase' && (P.dead || ZN.safe && clock > (m.prov || 0))) m.state = 'home';   // no full heal on turning back; a monster that was just hit keeps fighting even at a safe zone's edge
+    if (m.state === 'home' && m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * 0.06 * dt);
+    if (m.state === 'chase' && dP > (m.seek ? 60 : 24)) { m.state = 'idle'; m.seek = 0; m.home = [m.x, m.z]; m.wait = 1 + Math.random() * 2; }
     let mv = 0, vx = 0, vz = 0;
     if (!busy) {
       if (m.state === 'chase') { const dx = P.x - m.x, dz = P.z - m.z; if (dP > 0.9 + m.r + P.r) { vx = dx / dP; vz = dz / dP; mv = T.mv ? T.mv[0] : T.boss ? 3.3 : 3.0; if (m.seek) { if (dP > 10) mv *= 0.7; else m.seek = 0; } } else { m.dir = dirOf(dx, dz); if (m.cool <= 0) { m.anim = 'atk'; m.t = 0; m.done = {}; m.cool = 1.7 + Math.random() * 0.5; } } }
@@ -1479,16 +1481,36 @@ function wmZoom(mul, cx, cy) { const c = $('wmapC'), W = c.width, H = c.height; 
   el.addEventListener('wheel', e => { e.preventDefault(); const r = el.getBoundingClientRect(); wmZoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, (e.clientX - r.left) * DPR, (e.clientY - r.top) * DPR); }, { passive: false });
   addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'M') WM.on ? wmClose() : wmOpen(); else if (e.key === 'Escape' && WM.on) wmClose(); }); addEventListener('resize', () => { if (WM.on) wmOpen(); }); })();
 // ================= minimap =================
+// A small copy of the real scene, one and a half screens wide: the ground, then every tree, rock and house with its own sprite.
+// It is painted into a cache twice the minimap's size, and painted again only when the hero nears the cache's edge or new ground or art arrives.
+const MM = { cv: document.createElement('canvas'), k: 0, x0: 0, y0: 0, ok: 0, arr: -1, ins: -2, un: null, t: -9 };
+function mmBuild(k, W, H) { const cv = MM.cv; if (cv.width !== W * 2 || cv.height !== H * 2) { cv.width = W * 2; cv.height = H * 2; }
+  const c = cv.getContext('2d'), hx = sx(P.x), hy = sy(P.z), x0 = hx - W / k, y0 = hy - H / k, x1 = hx + W / k, y1 = hy + H / k, big = it => (it.x1 - it.x0) * k >= 2.2; let ok = true;
+  MM.k = k; MM.x0 = x0; MM.y0 = y0; MM.arr = ARR; MM.ins = INSIDE; MM.un = under(); MM.t = clock;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.fillStyle = WORLD ? (MM.un ? '#000' : '#224e68') : '#1a2410'; c.fillRect(0, 0, W * 2, H * 2); c.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  const town = () => c.drawImage(IMG.minimap, 0, 0, MAP.W, MAP.H);
+  if (!WORLD) town();
+  else { for (const b of WBLK.values()) { if (b.st === 0) ok = false; else if (b.st === 1 && b.g.naturalWidth && b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1) c.drawImage(b.g, b.x0, b.y0, b.x1 - b.x0 + 0.5, b.y1 - b.y0 + 0.5); }
+    stamp++; const G = []; wQuery(G, x0, x1, y0, y1, -2e9, 1); G.sort((a, b) => a.gk - b.gk || a.z - b.z || a.q - b.q); for (const it of G) if (big(it) && !drawSp(it, c)) ok = false;      // shadows and what lies flat
+    if (x1 > 0 && x0 < MAP.W && y1 > 0 && y0 < MAP.H) for (const [e, al] of [[2, 0.3], [5, 0.4], [8, 0.5], [11, 0.7], [14, 1]]) { c.save(); c.globalAlpha = al; c.beginPath(); for (const [X, Y] of oldPoly(e)) c.lineTo(X, Y); c.closePath(); c.clip(); town(); c.restore(); }   // the old town's own picture, its edge fading into the land around
+    stamp++; const O = []; wQuery(O, x0, x1, y0, y1, -2e9, 0); O.sort((a, b) => a.z - b.z || a.q - b.q); for (const it of O) if (big(it) && !drawSp(it, c)) ok = false; }                    // what stands, back to front
+  c.setTransform(1, 0, 0, 1, 0, 0); MM.ok = ok; }
 function drawMini() {
-  const mc = $('mini'), m = mc.getContext('2d'), W = mc.width, H = mc.height, k = 0.3 * DPR; // map px -> minimap canvas px
-  const cx = sx(P.x) * k - W / 2, cy = sy(P.z) * k - H / 2;
-  m.fillStyle = '#1a2410'; m.fillRect(0, 0, W, H); m.imageSmoothingEnabled = true;
-  if (WORLD) { m.fillStyle = under() ? '#000' : '#224e68'; m.fillRect(0, 0, W, H); for (const b of WBLK.values()) if (b.st === 1 && b.g.naturalWidth) m.drawImage(b.g, b.x0 * k - cx, b.y0 * k - cy, (b.x1 - b.x0) * k, (b.y1 - b.y0) * k);
-    m.save(); m.beginPath(); for (const [X, Y] of oldPoly(8)) m.lineTo(X * k - cx, Y * k - cy); m.closePath(); m.clip(); m.drawImage(IMG.minimap, -cx, -cy, MAP.W * k, MAP.H * k); m.restore(); }
-  else m.drawImage(IMG.minimap, -cx, -cy, MAP.W * k, MAP.H * k); if (INSIDE >= 0) { m.fillStyle = 'rgba(0,0,0,.25)'; m.fillRect(0, 0, W, H); }
-  const dot = (x, z, col, r) => { m.fillStyle = col; m.beginPath(); m.arc(sx(x) * k - cx, sy(z) * k - cy, r * DPR, 0, 7); m.fill(); m.strokeStyle = 'rgba(0,0,0,.7)'; m.lineWidth = DPR; m.stroke(); };
-  for (const o of mobs) if (!o.dead && Math.abs(o.x - P.x) < 40 && Math.abs(o.z - P.z) < 60) { if (o.type === 'boss') dot(o.x, o.z, '#d070ff', 3.4); else dot(o.x, o.z, o.kind === 'wolf' ? (o.type === 'young' ? '#ff9a6a' : '#ff4a3a') : '#e0a040', o.kind === 'wolf' ? 2.2 : 1.8); } for (const o of others) dot(o.x, o.z, '#8ad8ff', 2.2); const cq = curQ(); for (const n of npcs) dot(n.x, n.z, cq && n.id === cq.giver && (!S.qa || S.qn >= qGoal()) ? '#ffd040' : '#5ab0ff', 2.6);
-  m.save(); m.translate(W / 2, H / 2); m.fillStyle = '#ffe14a'; m.strokeStyle = '#3a2a00'; m.lineWidth = DPR; m.beginPath(); for (let i = 0; i < 10; i++) { const r = (i % 2 ? 2.6 : 6) * DPR, a = i * Math.PI / 5 - Math.PI / 2; m.lineTo(Math.cos(a) * r, Math.sin(a) * r); } m.closePath(); m.fill(); m.stroke(); m.restore();
+  const mc = $('mini'), m = mc.getContext('2d'), W = mc.width, H = mc.height; if (!W || !H) return;
+  const k = W / (VW * 1.5), hx = sx(P.x), hy = sy(P.z), vx = hx - W / 2 / k, vy = hy - H / 2 / k;   // k: world px -> minimap canvas px
+  const out = MM.k !== k || MM.cv.width !== W * 2 || vx < MM.x0 || vy < MM.y0 || vx + W / k > MM.x0 + 2 * W / k || vy + H / k > MM.y0 + 2 * H / k || MM.ins !== INSIDE || MM.un !== under();
+  if (out || ((MM.arr !== ARR || !MM.ok) && clock - MM.t > 0.6)) mmBuild(k, W, H);
+  m.imageSmoothingEnabled = false; m.drawImage(MM.cv, Math.round((vx - MM.x0) * k), Math.round((vy - MM.y0) * k), W, H, 0, 0, W, H);
+  if (INSIDE >= 0) { m.fillStyle = 'rgba(0,0,0,.25)'; m.fillRect(0, 0, W, H); }
+  const X = x => (sx(x) - vx) * k, Y = z => (sy(z) - vy) * k, seen = (x, y) => x > -6 && y > -6 && x < W + 6 && y < H + 6;
+  // the part of the land the screen shows
+  m.strokeStyle = 'rgba(255,244,214,.5)'; m.lineWidth = Math.max(1, DPR * 0.8); m.strokeRect(Math.round((cam.x - vx) * k) + 0.5, Math.round((cam.y - vy) * k) + 0.5, Math.round(VW * k), Math.round(VH * k));
+  const dot = (x, z, col, r, ring) => { const a = X(x), b = Y(z); if (!seen(a, b)) return; m.fillStyle = col; m.beginPath(); m.arc(a, b, r * DPR, 0, 7); m.fill(); m.strokeStyle = ring || 'rgba(0,0,0,.75)'; m.lineWidth = ring ? 1.3 * DPR : DPR; m.stroke(); };
+  if (WORLD) for (const p of WORLD.portals) { const a = X(p.p[0]), b = Y(p.p[1]); if (!seen(a, b)) continue; m.strokeStyle = '#0a1a24'; m.lineWidth = 3 * DPR; m.beginPath(); m.arc(a, b, 3.2 * DPR, 0, 7); m.stroke(); m.strokeStyle = '#7fe6ff'; m.lineWidth = 1.5 * DPR; m.stroke(); }
+  // monsters: red comes at you, amber leaves you alone, a gold ring is an elite, purple the chief
+  for (const o of mobs) { if (o.dead) continue; if (o.type === 'boss') dot(o.x, o.z, '#d070ff', 3.2); else if (o.kind !== 'wolf') dot(o.x, o.z, '#e0a040', 1.6); else dot(o.x, o.z, (MT[o.type] || {}).aggro > 0 ? '#ff4a3a' : '#f0b050', o.elite ? 2.4 : 1.9, o.elite ? '#ffe070' : null); }
+  for (const o of others) dot(o.x, o.z, '#8ad8ff', 2.1); const cq = curQ(); for (const n of npcs) dot(n.x, n.z, cq && n.id === cq.giver && (!S.qa || S.qn >= qGoal()) ? '#ffd040' : '#5ab0ff', 2.3);
+  m.save(); m.translate(W / 2, H / 2); m.fillStyle = '#ffe14a'; m.strokeStyle = '#3a2a00'; m.lineWidth = DPR; m.beginPath(); for (let i = 0; i < 10; i++) { const r = (i % 2 ? 2.3 : 5.4) * DPR, a = i * Math.PI / 5 - Math.PI / 2; m.lineTo(Math.cos(a) * r, Math.sin(a) * r); } m.closePath(); m.fill(); m.stroke(); m.restore();
   setv('xy', `(${Math.round(P.x * 2 + 110)}, ${Math.round(P.z * 2 + 60)})`, v => $('xyT').textContent = v);
 }
 
