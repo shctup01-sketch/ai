@@ -64,22 +64,38 @@
 
   // ================= effects =================
   const FX = {
-    swing(o, heavy) { const k = heavy ? 1.35 : 1; noise({ type: 'bandpass', q: 1.4, f: [500 * rnd(0.9, 1.1), 2300 / k, 700], a: 0.07 * k, d: 0.17 * k, v: 0.7 * o.v, pan: o.pan });
-      noise({ type: 'lowpass', q: 0.5, f: [900, 300], a: 0.05, d: 0.2 * k, v: 0.3 * o.v, pan: o.pan }); },
-    hit(o, big) { const p = rnd(0.88, 1.12); tone({ f: [120 * p, 48], a: 0.004, d: big ? 0.22 : 0.14, v: (big ? 0.85 : 0.6) * o.v, pan: o.pan });
-      noise({ type: 'bandpass', q: 0.9, f: [2200 * p, 900], a: 0.002, d: 0.07, v: 0.5 * o.v, pan: o.pan }); noise({ type: 'lowpass', q: 0.7, f: [1200, 300], a: 0.003, d: 0.12, v: 0.35 * o.v, pan: o.pan });
-      if (big) noise({ type: 'highpass', q: 0.7, f: [3500], a: 0.002, d: 0.1, v: 0.18 * o.v, pan: o.pan, rev: 0.4 }); },
-    arrow(o) { tone({ f: [230, 110], a: 0.002, d: 0.07, v: 0.9 * o.v, pan: o.pan }); noise({ type: 'bandpass', q: 2, f: [1400, 700], a: 0.002, d: 0.05, v: 0.8 * o.v, pan: o.pan }); },
+    swing(o, heavy) { const k = heavy ? 1.35 : 1; noise({ type: 'bandpass', q: 1.6, f: [500 * rnd(0.9, 1.1), 2600 / k, 700], a: 0.07 * k, d: 0.17 * k, v: 1.0 * o.v, pan: o.pan });
+      noise({ type: 'lowpass', q: 0.5, f: [900, 260], a: 0.05, d: 0.22 * k, v: 0.5 * o.v, pan: o.pan }); noise({ type: 'highpass', q: 0.8, f: [5200, 3000], a: 0.05 * k, d: 0.1, v: 0.16 * o.v, pan: o.pan }); },   // the blade's edge in the air
+    // a hit that lands: a chest thump under everything, a sharp crack on top, then what the weapon is made of
+    // (SND.cls: knight = steel bite and a ring, archer = the arrow driving in, mage = a burst of fire). big = critical or skill.
+    hit(o, big) { const p = rnd(0.9, 1.1), t = now(), c = SND.cls || 'knight', V = o.v * (big ? 1.25 : 1);
+      tone({ t, f: [165 * p, 44], a: 0.003, d: big ? 0.26 : 0.17, v: 1.0 * V, pan: o.pan });                                   // thump
+      noise({ t, type: 'highpass', q: 0.7, f: [4200], a: 0.001, d: 0.028, v: 0.75 * V, pan: o.pan });                           // crack
+      noise({ t, type: 'bandpass', q: 0.8, f: [950 * p, 340], a: 0.002, d: 0.12, v: 0.75 * V, pan: o.pan });                    // body
+      if (c === 'knight') { noise({ t, type: 'bandpass', q: 2.2, f: [3400 * p, 1500], a: 0.001, d: 0.09, v: 0.6 * V, pan: o.pan });
+        bell({ t, f: rnd(1700, 2300), d: big ? 0.42 : 0.2, v: (big ? 0.15 : 0.085) * o.v, pan: o.pan, rev: big ? 0.5 : 0.2, p: [[1, 1, 1], [2.32, 0.6, 0.7], [3.9, 0.35, 0.45], [6.1, 0.2, 0.3]] }); }
+      else if (c === 'archer') { tone({ t, f: [340 * p, 120], a: 0.002, d: 0.07, v: 0.85 * V, pan: o.pan }); noise({ t, type: 'bandpass', q: 3.2, f: [1700 * p, 900], a: 0.001, d: 0.05, v: 0.7 * V, pan: o.pan });
+        tone({ t: t + 0.03, f: [95 * p, 80], w: 'triangle', lp: 600, a: 0.004, d: 0.16, v: 0.22 * V, pan: o.pan }); }                                                                             // the shaft still humming
+      else { noise({ t, type: 'lowpass', q: 1.1, f: [3200, 220], a: 0.004, d: big ? 0.42 : 0.28, v: 0.62 * V, pan: o.pan, rev: 0.3 }); tone({ t, f: [95, 40], a: 0.004, d: 0.24, v: 0.5 * V, pan: o.pan }); crackle(o, big ? 0.45 : 0.25, big ? 9 : 5); }
+      if (big) { tone({ t, f: [72, 30], a: 0.004, d: 0.42, v: 0.75 * o.v, pan: o.pan }); noise({ t, type: 'highpass', q: 0.7, f: [3200], a: 0.002, d: 0.16, v: 0.3 * o.v, pan: o.pan, rev: 0.6 });
+        noise({ t: t + 0.07, type: 'bandpass', q: 0.9, f: [800, 300], a: 0.004, d: 0.14, v: 0.28 * o.v, pan: o.pan, rev: 0.5 }); } },
+    // the struck monster's voice: size 0 small (a yelp), 1 middling (a snarl), 2 large (a roar); die = the last one, longer and falling
+    yelp(o, a) { const size = (a && a.size) || 0, die = a && a.die, t = now() + 0.03, f0 = [rnd(520, 680), rnd(250, 330), rnd(120, 160)][size], len = (die ? [0.34, 0.5, 0.75] : [0.11, 0.16, 0.24])[size], v = (die ? 0.34 : 0.22) * o.v;
+      const sw = A.createOscillator(), bp = A.createBiquadFilter(), g = chain(SFX, o.pan, die ? 0.35 : 0.15); sw.type = 'sawtooth'; sw.frequency.setValueAtTime(f0 * 0.8, t); sw.frequency.exponentialRampToValueAtTime(f0 * 1.15, t + len * 0.18); sw.frequency.exponentialRampToValueAtTime(f0 * (die ? 0.38 : 0.6), t + len);
+      bp.type = 'bandpass'; bp.Q.value = 2.2; bp.frequency.setValueAtTime(f0 * 2.6, t); bp.frequency.exponentialRampToValueAtTime(f0 * 1.3, t + len);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + len); sw.connect(bp); bp.connect(g); sw.start(t); sw.stop(t + len + 0.05);
+      noise({ t, type: 'bandpass', q: 1.6, f: [f0 * 3.2, f0 * 1.6], a: 0.01, d: len * 0.8, v: v * 0.55, pan: o.pan }); },                                                                           // breath / rasp
+    arrow(o) { noise({ type: 'bandpass', q: 2.5, f: [3800, 2000], a: 0.02, d: 0.05, v: 0.3 * o.v, pan: o.pan }); },   // the arrow's last hiss; the strike itself is 'hit'
     bow(o, big) { const t = now(), f = rnd(88, 100);
-      tone({ t, f: [f * 2, f * 1.6], w: 'triangle', lp: 900, a: 0.002, d: 0.32, v: 0.22 * o.v, pan: o.pan }); tone({ t, f: [f, f * 0.94], w: 'sawtooth', lp: 500, a: 0.002, d: 0.22, v: 0.16 * o.v, pan: o.pan });
-      noise({ t, type: 'highpass', q: 0.6, f: [2500], a: 0.001, d: 0.03, v: 0.3 * o.v, pan: o.pan });
-      noise({ t: t + 0.02, type: 'bandpass', q: 2.5, f: [3600, 1300], a: 0.04, d: big ? 0.3 : 0.2, v: 0.14 * o.v, pan: o.pan }); },
-    cast(o, big) { noise({ type: 'lowpass', q: 1.5, f: [250, 2600], a: 0.18, d: 0.25, v: (big ? 0.52 : 0.36) * o.v, pan: o.pan, rev: 0.3 }); crackle(o, 0.35, 6); },
+      tone({ t, f: [f * 2, f * 1.6], w: 'triangle', lp: 1100, a: 0.002, d: 0.34, v: 0.42 * o.v, pan: o.pan }); tone({ t, f: [f, f * 0.94], w: 'sawtooth', lp: 600, a: 0.002, d: 0.24, v: 0.3 * o.v, pan: o.pan });
+      noise({ t, type: 'highpass', q: 0.6, f: [2500], a: 0.001, d: 0.035, v: 0.55 * o.v, pan: o.pan }); tone({ t, f: [150, 70], a: 0.002, d: 0.07, v: 0.4 * o.v, pan: o.pan });   // the string's snap and the limbs' knock
+      noise({ t: t + 0.02, type: 'bandpass', q: 2.5, f: [3600, 1300], a: 0.04, d: big ? 0.3 : 0.2, v: 0.26 * o.v, pan: o.pan }); },
+    cast(o, big) { noise({ type: 'lowpass', q: 1.5, f: [250, 2600], a: 0.18, d: 0.25, v: (big ? 0.8 : 0.58) * o.v, pan: o.pan, rev: 0.3 }); tone({ f: [70, 150], a: 0.16, d: 0.2, v: (big ? 0.4 : 0.28) * o.v, pan: o.pan }); crackle(o, 0.35, 8); },
     boom(o, big) { noise({ type: 'lowpass', q: 0.8, f: [2200, 160], a: 0.01, d: big ? 0.9 : 0.5, v: (big ? 0.42 : 0.27) * o.v, pan: o.pan, rev: 0.35 }); tone({ f: [80, 38], a: 0.005, d: big ? 0.6 : 0.35, v: (big ? 0.48 : 0.3) * o.v, pan: o.pan }); crackle(o, big ? 0.9 : 0.5, big ? 14 : 7); },
     whiff(o) { noise({ type: 'bandpass', q: 1.8, f: [1600, 3200], a: 0.03, d: 0.09, v: 0.45 * o.v, pan: o.pan }); },
     hurt(o) { tone({ f: [95, 45], a: 0.004, d: 0.18, v: 0.6 * o.v }); noise({ type: 'lowpass', q: 0.6, f: [900, 250], a: 0.003, d: 0.15, v: 0.3 * o.v });
       for (let i = 0; i < 5; i++) noise({ t: now() + i * rnd(0.015, 0.03), type: 'bandpass', q: 6, f: [rnd(4200, 6800)], a: 0.001, d: 0.04, v: 0.07 * o.v }); },   // mail rings
-    fall(o) { const t = now() + 0.28; tone({ t, f: [75, 40], a: 0.006, d: 0.3, v: 0.1 * o.v, pan: o.pan }); noise({ t, type: 'lowpass', q: 0.6, f: [700, 200], a: 0.01, d: 0.35, v: 0.09 * o.v, pan: o.pan }); },
+    fall(o) { const t = now() + 0.28; tone({ t, f: [80, 36], a: 0.006, d: 0.34, v: 0.5 * o.v, pan: o.pan }); noise({ t, type: 'lowpass', q: 0.6, f: [800, 180], a: 0.01, d: 0.38, v: 0.34 * o.v, pan: o.pan }); noise({ t: t + 0.02, type: 'bandpass', q: 1.2, f: [1800, 700], a: 0.01, d: 0.12, v: 0.14 * o.v, pan: o.pan }); },   // the body coming down
     coins(o, n) { const t = now() + 0.35; for (let i = 0; i < (n || 5); i++) bell({ t: t + rnd(0, 0.45) + i * 0.05, f: rnd(2900, 4300), d: rnd(0.12, 0.25), v: 0.028 * o.v, pan: o.pan, p: [[1, 1, 1], [2.4, 0.6, 0.7], [4.1, 0.3, 0.4]] }); },
     gulp(o) { const t = now(); for (let i = 0; i < 3; i++) { const tt = t + i * rnd(0.2, 0.26); noise({ t: tt, type: 'bandpass', q: 5, f: [rnd(380, 480), 260], a: 0.02, d: 0.09, v: 0.08 * o.v }); tone({ t: tt, f: [rnd(200, 240), 150], a: 0.01, d: 0.06, v: 0.025 * o.v, lp: 500 }); }   // swallows
       [76, 83, 88].forEach((m, i) => bell({ t: t + 0.45 + i * 0.07, f: mtof(m), d: 1.2, v: 0.022 * o.v, rev: 0.8, p: [[1, 1, 1], [2.0, 0.3, 0.6], [3.0, 0.12, 0.4]] })); },
