@@ -23,7 +23,7 @@
     MUS = A.createGain(); MUS.gain.value = 0; MUS.connect(OUT); SFX = A.createGain(); SFX.gain.value = 0; SFX.connect(OUT);
     AMB = A.createGain(); AMB.gain.value = 1; AMB.connect(SFX);
     NZ = A.createBuffer(1, sr * 2, sr); { const d = NZ.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    MUS.gain.value = LV[pref.bgm] * 0.38; SFX.gain.value = LV[pref.sfx]; ambInit(); musStart();
+    MUS.gain.value = LV[pref.bgm] * 0.38; SFX.gain.value = LV[pref.sfx]; ambInit(); musStart(); smpLoad();
     document.addEventListener('visibilitychange', () => { if (!A) return; document.hidden ? A.suspend() : A.resume(); });
   }
   ['pointerdown', 'touchend', 'keydown'].forEach(e => addEventListener(e, init, { capture: true, passive: true }));
@@ -59,16 +59,31 @@
     const top = A.createBiquadFilter(); top.type = 'lowpass'; top.frequency.value = kind === 'h' ? 4200 : 2600;
     const g = chain(dst || MUS, pan, 0.55); g.gain.value = v; s.connect(body); body.connect(top); top.connect(g); s.start(t); }
 
+  // ---------- recorded samples (snd/*.mp3, tools/fx/snd.py; CC0 packs from opengameart.org) ----------
+  const SMP = {}, SMPN = ['k1', 'k2', 'k3', 'a1', 'a2', 'a3', 'm1', 'm2', 'm3', 'y0', 'y1', 'y2', 'y3', 'd1', 'd2', 's1', 's2', 's3'];
+  SND.smpN = () => Object.keys(SMP).length;
+  function smpLoad() { for (const n of SMPN) fetch('snd/' + n + '.mp3?v=93').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { SMP[n] = b; }).catch(() => { }); }
+  // sample(name | [names], {v, rate, pan, rev, t, lp}) -> false if none of them is loaded yet
+  function sample(n, o) { if (Array.isArray(n)) n = pick(n.filter(q => SMP[q])); const b = SMP[n]; if (!b) return false; const src = A.createBufferSource(); src.buffer = b; src.playbackRate.value = (o.rate || 1) * rnd(0.94, 1.06);
+    let last = src; if (o.lp) { const f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; src.connect(f); last = f; } const g = chain(SFX, o.pan, o.rev); g.gain.value = o.v; last.connect(g); src.start(o.t || now()); return true; }
+
   // ---------- positional helper (game metres, the hero is the listener) ----------
   let LX = 0, LZ = 0; const near = (x, z) => { if (x == null) return { v: 1, pan: 0 }; const d = Math.hypot(x - LX, z - LZ); return { v: d < 4 ? 1 : Math.max(0, 1 - (d - 4) / 16), pan: (x - LX) / 14 }; };
 
   // ================= effects =================
   const FX = {
-    swing(o, heavy) { const k = heavy ? 1.35 : 1; noise({ type: 'bandpass', q: 1.6, f: [500 * rnd(0.9, 1.1), 2600 / k, 700], a: 0.07 * k, d: 0.17 * k, v: 1.0 * o.v, pan: o.pan });
+    swing(o, heavy) { const k = heavy ? 1.35 : 1; if (sample(['s1', 's2', 's3'], { v: 0.9 * o.v, rate: heavy ? 0.72 : 1, pan: o.pan })) { noise({ type: 'lowpass', q: 0.5, f: [900, 260], a: 0.05, d: 0.2 * k, v: 0.3 * o.v, pan: o.pan }); return; } noise({ type: 'bandpass', q: 1.6, f: [500 * rnd(0.9, 1.1), 2600 / k, 700], a: 0.07 * k, d: 0.17 * k, v: 1.0 * o.v, pan: o.pan });
       noise({ type: 'lowpass', q: 0.5, f: [900, 260], a: 0.05, d: 0.22 * k, v: 0.5 * o.v, pan: o.pan }); noise({ type: 'highpass', q: 0.8, f: [5200, 3000], a: 0.05 * k, d: 0.1, v: 0.16 * o.v, pan: o.pan }); },   // the blade's edge in the air
     // a hit that lands: a chest thump under everything, a sharp crack on top, then what the weapon is made of
     // (SND.cls: knight = steel bite and a ring, archer = the arrow driving in, mage = a burst of fire). big = critical or skill.
     hit(o, big) { const p = rnd(0.9, 1.1), t = now(), c = SND.cls || 'knight', V = o.v * (big ? 1.25 : 1);
+      const S = c === 'archer' ? ['a1', 'a2', 'a3'] : c === 'mage' ? ['m1', 'm2'] : ['k1', 'k2', 'k3'];
+      if (sample(S, { t, v: (c === 'mage' ? 0.8 : 1.0) * V, pan: o.pan, rev: big ? 0.35 : 0.12 })) {
+        tone({ t, f: [150 * p, 46], a: 0.003, d: big ? 0.22 : 0.13, v: (c === 'archer' ? 0.6 : 0.85) * V, pan: o.pan });                 // weight under the strike
+        noise({ t, type: 'bandpass', q: 0.8, f: [700 * p, 260], a: 0.002, d: 0.09, v: 0.45 * V, pan: o.pan });                        // the body taking it
+        if (c === 'mage') sample('m3', { t, v: (big ? 0.75 : 0.5) * V, pan: o.pan, rev: 0.3 });                                     // the flame washing over
+        if (big) { sample(S, { t: t + 0.015, v: 0.7 * V, rate: 0.7, pan: o.pan, rev: 0.5 }); tone({ t, f: [78, 30], a: 0.004, d: 0.4, v: 0.8 * o.v, pan: o.pan }); }
+        return; }
       tone({ t, f: [165 * p, 44], a: 0.003, d: big ? 0.26 : 0.17, v: 1.0 * V, pan: o.pan });                                   // thump
       noise({ t, type: 'highpass', q: 0.7, f: [4200], a: 0.001, d: 0.028, v: 0.75 * V, pan: o.pan });                           // crack
       noise({ t, type: 'bandpass', q: 0.8, f: [950 * p, 340], a: 0.002, d: 0.12, v: 0.75 * V, pan: o.pan });                    // body
@@ -80,7 +95,9 @@
       if (big) { tone({ t, f: [72, 30], a: 0.004, d: 0.42, v: 0.75 * o.v, pan: o.pan }); noise({ t, type: 'highpass', q: 0.7, f: [3200], a: 0.002, d: 0.16, v: 0.3 * o.v, pan: o.pan, rev: 0.6 });
         noise({ t: t + 0.07, type: 'bandpass', q: 0.9, f: [800, 300], a: 0.004, d: 0.14, v: 0.28 * o.v, pan: o.pan, rev: 0.5 }); } },
     // the struck monster's voice: size 0 small (a yelp), 1 middling (a snarl), 2 large (a roar); die = the last one, longer and falling
-    yelp(o, a) { const size = (a && a.size) || 0, die = a && a.die, t = now() + 0.03, f0 = [rnd(520, 680), rnd(250, 330), rnd(120, 160)][size], len = (die ? [0.34, 0.5, 0.75] : [0.11, 0.16, 0.24])[size], v = (die ? 0.34 : 0.22) * o.v;
+    yelp(o, a) { { const size = (a && a.size) || 0, die = a && a.die, t = now() + 0.03;
+        if (die ? sample(size === 2 ? ['d1', 'd2'] : 'd1', { t, v: 0.75 * o.v, rate: [1.5, 1.05, 0.78][size], pan: o.pan, rev: 0.3 }) : sample(size === 0 ? ['y0', 'y2'] : ['y1', 'y3'], { t, v: 0.5 * o.v, rate: [1.25, 1, 0.72][size], pan: o.pan, rev: 0.12 })) return; }
+      const size = (a && a.size) || 0, die = a && a.die, t = now() + 0.03, f0 = [rnd(520, 680), rnd(250, 330), rnd(120, 160)][size], len = (die ? [0.34, 0.5, 0.75] : [0.11, 0.16, 0.24])[size], v = (die ? 0.34 : 0.22) * o.v;
       const sw = A.createOscillator(), bp = A.createBiquadFilter(), g = chain(SFX, o.pan, die ? 0.35 : 0.15); sw.type = 'sawtooth'; sw.frequency.setValueAtTime(f0 * 0.8, t); sw.frequency.exponentialRampToValueAtTime(f0 * 1.15, t + len * 0.18); sw.frequency.exponentialRampToValueAtTime(f0 * (die ? 0.38 : 0.6), t + len);
       bp.type = 'bandpass'; bp.Q.value = 2.2; bp.frequency.setValueAtTime(f0 * 2.6, t); bp.frequency.exponentialRampToValueAtTime(f0 * 1.3, t + len);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + len); sw.connect(bp); bp.connect(g); sw.start(t); sw.stop(t + len + 0.05);

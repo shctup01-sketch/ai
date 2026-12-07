@@ -163,12 +163,50 @@ def guess_kind(V):
     return 'blob', why + ' -> roundish'
 
 
+def torso_yaw(S):
+    """the same from the trunk alone: the long axis (PCA) of the surface between 45% and 85% of the height, when it is clearly long"""
+    z0 = S[:, 2].min(); H = S[:, 2].max() - z0; T = S[(S[:, 2] > z0 + 0.45 * H) & (S[:, 2] < z0 + 0.85 * H)][:, :2]
+    if len(T) < 200: return 0.0
+    w, U = np.linalg.eigh(np.cov((T - T.mean(0)).T)); v = U[:, 1]
+    th = math.atan2(v[0], v[1]); th = (th + math.pi / 2) % math.pi - math.pi / 2; log('trunk axis: %.1f deg off Y, length/width %.2f' % (math.degrees(th), math.sqrt(w[1] / max(w[0], 1e-9))))
+    if w[1] < w[0] * 2.2: return 0.0
+    return th if math.radians(5) < abs(th) < math.radians(40) else 0.0
+
+
+def quad_axis_yaw(S):
+    """the yaw (rad, about Z) that lays a quad's body axis on Y: the long axis through its four feet (the lowest surface, clustered).
+    0 when the feet are not four clear groups, the stance is wider than long, or the angle is under 3 or over 40 degrees."""
+    z0 = S[:, 2].min(); H = S[:, 2].max() - z0; low = S[S[:, 2] < z0 + 0.07 * H][:, :2]
+    if len(low) < 80: return 0.0
+    C = [low[np.argmax(low[:, 1])]]
+    for _ in range(3): C.append(low[np.argmax(np.min([np.linalg.norm(low - c, axis=1) for c in C], axis=0))])
+    C = np.array(C)
+    for _ in range(25):
+        lab = np.argmin(((low[:, None, :] - C[None]) ** 2).sum(2), axis=1)
+        C = np.array([low[lab == k].mean(0) if (lab == k).any() else C[k] for k in range(4)])
+    n = np.bincount(lab, minlength=4)
+    if n.min() < 0.04 * len(low): return torso_yaw(S)
+    # front pair / hind pair: the two-and-two split with the widest gap; the axis runs between the pair midpoints
+    best = None
+    for a, b in ((0, 1), (0, 2), (0, 3)):
+        o = [k for k in range(4) if k not in (a, b)]; m1 = (C[a] + C[b]) / 2; m2 = (C[o[0]] + C[o[1]]) / 2; gap = np.linalg.norm(m1 - m2); wid = max(np.linalg.norm(C[a] - C[b]), np.linalg.norm(C[o[0]] - C[o[1]]))
+        if best is None or gap > best[0]: best = (gap, wid, m1 - m2)
+    gap, wid, v = best
+    log('feet axis: %.1f deg off Y, pair gap %.2f, pair width %.2f' % (math.degrees((math.atan2(v[0], v[1]) + math.pi / 2) % math.pi - math.pi / 2), gap, wid))
+    if gap < wid * 1.1: return torso_yaw(S)
+    th = math.atan2(v[0], v[1]); th = (th + math.pi / 2) % math.pi - math.pi / 2
+    if abs(th) <= math.radians(3): return torso_yaw(S)   # feet in line, but the trunk itself may still be turned (a twisted stance)
+    return th if abs(th) < math.radians(40) else 0.0
+
+
 def normalise(ob, kind, height, flip, turn=True):
     V = verts(ob); S = surface_points(ob, 120000)
     if kind == 'quad':   # long axis must run front-back (Y); a model standing sideways is turned 90 degrees
         d = V.max(0) - V.min(0)
         if turn and d[0] > d[1] * 1.15:
             R = np.array(rot('Z', math.pi / 2)).T; V = V @ R; S = S @ R; log('quad stood along X: turned 90 deg')
+        th = quad_axis_yaw(S) if turn else 0.0   # a model standing askew walks crab-wise: its spine is laid on the Y axis
+        if th: R = np.array(rot('Z', th)).T; V = V @ R; S = S @ R; log('quad stood %.1f deg askew (line through its feet): turned straight' % math.degrees(th))
     lo, hi = V.min(0), V.max(0); f = height / (hi[2] - lo[2]); V = (V - [0, 0, lo[2]]) * f; S = (S - [0, 0, lo[2]]) * f
     lo, hi = V.min(0), V.max(0); c = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0]); V -= c; S -= c
     back = facing_backwards(S, kind)

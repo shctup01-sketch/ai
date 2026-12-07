@@ -27,9 +27,7 @@
   "cls": "knight",
   "model": "/repo/tools/autorig/weapons/shield_wood_round.glb",
   "default": true,
-  "kn_shield": {
-   "out": 0.065
-  }
+  "kn_shield": {"out": 0.065, "yaw": 3.14159, "tilt": 3.14159}
  },
  "sw_wind": {
   "name": "바람결 장검",
