@@ -25,6 +25,8 @@ const card = +process.argv[2] || 0, LV = +process.argv[3] || 10, MAXM = +process
       if (R.S.lv !== B.lastLv) { B.log.push({ lv: R.S.lv, min: +((R.clock() - B.t0) / 60).toFixed(1), kills: R.S.kills, deaths: B.deaths, pots: B.pots, gold: R.S.gold, hp: st.maxHp, ac: st.ac, low: Math.round(B.minHp * 100), spot: B.spotLv }); B.lastLv = R.S.lv; B.minHp = 1; B.town(); B.go(); return; }
       if (R.clock() - B.lastTown > 240 || (R.S.pot || 0) < 2 && R.S.gold >= 90) B.town();
       if (R.S.kills !== B.stuckK) { B.stuckK = R.S.kills; B.stuckT = R.clock(); } else if (R.clock() - B.stuckT > 45) { B.stuckT = R.clock(); B.go(); }   // nothing to fight here: another spot
+      // the bot picks up what its kills dropped (auto-hunt does not): between fights, whatever lies within a few steps
+      if (!R.P.pick && R.P.anim !== 'pick' && !R.P.dead && (!R.P.target || R.P.target.dead || R.P.target.hp >= R.P.target.max) && R.drops.some(d => d.t > 0.5 && d.no == null && Math.hypot(d.tx - R.P.x, d.tz - R.P.z) < 6)) { R.lootBtn(); B.picks = (B.picks || 0) + 1; }
       if (!R.P.auto && !B.reviving) R.P.auto = true; }, 250);
   }, TS);
   let last = 0;
