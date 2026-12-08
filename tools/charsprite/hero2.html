@@ -106,6 +106,20 @@ BD.curl = (B, sd, f, th, wgt) => { const h = B['hand_' + sd], m = B['middle_01_'
   th.forEach((g, k) => bdRot(B['thumb_0' + (k + 1) + '_' + sd], BD.Q().setFromAxisAngle(c, g * wgt))); return p.normalize(); };
 // palm normal of a hand (left: d x a, right: a x d) and its length wrist -> middle knuckle
 BD.palm = (B, sd) => { const h = BD.P(B['hand_' + sd]), d = BD.P(B['middle_01_' + sd]).sub(h), a = BD.P(B['index_01_' + sd]).sub(BD.P(B['pinky_01_' + sd])); return { h, d: d.clone().normalize(), L: d.length(), p: (sd === 'l' ? d.clone().cross(a) : a.clone().cross(d)).normalize() }; };
+// staff carried like a staff, not tucked under the arm: the staff hand is brought forward and out at chest height by arm IK (elbow bent, down and out), the fingers closed
+// round the shaft, and the staff stands a little off the body on its foot (lifted a touch while walking), its head leaning slightly forward and outward.
+// wgt 1 = this pose (idle / walk / hit), 0 = the staff simply rides in the hand as the clip moves it (casting, falling).
+function staffHold(U, root, wgt, key) { const B = U.B, w = U.w, sd = U.C.hand === 'hand_l' ? 'l' : 'r', sg = sd === 'r' ? 1 : -1; if (!(wgt > 0) || !B['middle_01_' + sd] || !B['index_01_' + sd] || !B['pinky_01_' + sd] || !B.Head) return;
+  const Y = V(0, 1, 0), rq = root.getWorldQuaternion(BD.Q()), F = V(0, 0, 1).applyQuaternion(rq), R = F.clone().cross(Y).normalize(), hs = BD.P(B.Head).y / 1.55, SL = BD.P(B['upperarm_' + sd]);
+  const G = SL.clone().addScaledVector(R, sg * 0.21 * hs).addScaledVector(F, 0.25 * hs).addScaledVector(Y, -0.3 * hs);                 // where the fist closes on the shaft
+  const Ys = Y.clone().addScaledVector(R, sg * 0.07).addScaledVector(F, 0.05).normalize(), d = F.clone().addScaledVector(R, -sg * 0.25).addScaledVector(Y, 0.12).normalize();
+  bdIK(B, sd, G.clone().addScaledVector(d, -BD.palm(B, sd).L * 0.92), Y.clone().multiplyScalar(-0.8).addScaledVector(R, sg * 0.5).addScaledVector(F, -0.3), wgt);
+  BD.orient(B, sd, d, Ys, wgt); BD.curl(B, sd, [0.95, 1.15, 0.8], [0.25, 0.5, 0.35], wgt);
+  w.parent.updateMatrixWorld(true); const p0 = w.getWorldPosition(V()), q0 = w.getWorldQuaternion(BD.Q()), sc = w.getWorldScale(V());
+  const pl = BD.palm(B, sd), fist = pl.h.clone().addScaledVector(pl.d, pl.L * 0.92).addScaledVector(pl.p, 0.012 * hs), gy = root.getWorldPosition(V()).y + (key === 'walk' ? 0.05 * hs : 0);
+  const O = fist.clone().addScaledVector(Ys, -(fist.y - gy) / Ys.y + 0.795 * sc.y);                                                    // the shaft passes through the fist, its foot on the ground
+  const qu = rq.clone().multiply(BD.Q().setFromEuler(new THREE.Euler(0.12, -Math.PI / 2, 0.1))), qS = BD.Q().setFromUnitVectors(V(0, 1, 0).applyQuaternion(qu), Ys).multiply(qu);
+  const M = new THREE.Matrix4().compose(p0.lerp(O, wgt), q0.slerp(qS, wgt), sc); M.premultiply(w.parent.matrixWorld.clone().invert()); M.decompose(w.position, w.quaternion, w.scale); w.updateMatrixWorld(true); }
 function bowDraw(U, root, aim, u, S, key) {
   const B = U.B, w = U.w, Y = V(0, 1, 0), rq = root.getWorldQuaternion(BD.Q()), F = V(0, 0, 1).applyQuaternion(rq), R = F.clone().cross(Y).normalize();
   const hs = BD.P(B.Head).y / 1.55, fing = !!(B.middle_01_l && B.index_01_l && B.pinky_01_l);   // body scale (1 = a 1.7 m adult)
@@ -170,7 +184,7 @@ const GRIP = { bow: { p: [0.0, 0.09, 0.03], r: [0, Math.PI / 2, Math.PI / 2] }, 
     if (U.C.narrow && /^(idle|walk|atk|skill)$/.test(key)) narrowLegs(U, root, U.C.narrow[key === 'walk' ? 'walk' : 'idle'], o && o.seq ? 1 - aim : key === 'idle' || key === 'walk' ? 1 : 0);
     if (U.C.draw) bowDraw(U, root, aim, u, o && o.seq, key);
     else if (U.w.userData.upright) { const hp = U.B[U.C.hand].getWorldPosition(V()); root.worldToLocal(hp); U.w.position.copy(hp).add(V(0, -0.03, 0.03)); U.w.rotation.set(0.08, 0, 0.06); root.updateMatrixWorld(true); }
-    else if (U.B[U.C.hand]) { const h = U.B[U.C.hand], hq = h.getWorldQuaternion(new THREE.Quaternion()), qa = hq.clone().multiply(Qe(...G.r)), qu = root.getWorldQuaternion(new THREE.Quaternion()).multiply(Qe(0.12, -Math.PI / 2, 0.1)); U.w.quaternion.copy(hq.clone().invert().multiply(qu.slerp(qa, aim))); root.updateMatrixWorld(true); }
+    else if (U.B[U.C.hand]) { const h = U.B[U.C.hand], hq = h.getWorldQuaternion(new THREE.Quaternion()), qa = hq.clone().multiply(Qe(...G.r)), qu = root.getWorldQuaternion(new THREE.Quaternion()).multiply(Qe(0.12, -Math.PI / 2, 0.1)); U.w.position.set(...g2.p); U.w.quaternion.copy(hq.clone().invert().multiply(qu.slerp(qa, aim))); root.updateMatrixWorld(true); if (U.C.weapon === 'staff') staffHold(U, root, o && o.seq ? 1 - aim : key === 'death' ? 1 - smooth(0.05, 0.4, u) : 1, key); }
     orb.visible = false; for (const m of U.w.userData.glowM) m.emissiveIntensity = 1.2;
     if (o && o.orb) { const h = U.B[U.C.hand === 'hand_l' ? 'hand_r' : 'hand_l'], r0 = o.seq.rel[0] + 0.04; if (u > 0.08 && u < r0) { orb.visible = true; h.getWorldPosition(orb.position); const s2 = o.orb === 2 ? 1.7 : 1; orb.scale.setScalar(s2 * (0.35 + 0.75 * smooth(0.08, r0, u))); orb.material.color.setHex(o.orb === 2 ? 0x8ad0ff : 0xffb050); } for (const m of U.w.userData.glowM) m.emissiveIntensity = 1.2 + 2.5 * smooth(0.1, r0, u) * (1 - smooth(r0, 1, u)); }
     if (o && o.glow) { /* skill shot: the bow limbs glow while drawn */ } };
