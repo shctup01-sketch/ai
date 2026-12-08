@@ -120,6 +120,8 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 #bPot { right: 210px; bottom: 22px; width: 56px; height: 56px; }
 #bPot .cnt { position: absolute; right: 5px; bottom: 2px; font-size: 13px; pointer-events: none; color: var(--bone); }
 #bAuto { right: 120px; bottom: 180px; width: 60px; height: 60px; }
+#bLoot { right: 204px; bottom: 92px; width: 56px; height: 56px; display: none; } #bLoot.on { display: block; animation: lootp 1.1s ease-in-out infinite; } @keyframes lootp { 50% { box-shadow: 0 0 0 2px #000, 0 0 0 3px rgba(255,226,140,.95), 0 0 0 5px #15120f, 0 0 0 6px #000, 0 0 16px rgba(255,210,110,.75); } }
+#bLoot .lab { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11.5px; font-weight: 800; pointer-events: none; padding-top: 30px; font-family: "Nanum Myeongjo", serif; color: #f0e2bc; }
 #bAuto .lab { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11.5px; line-height: 1.15; text-align: center; font-weight: 800; pointer-events: none; padding-top: 24px; font-family: "Nanum Myeongjo", serif; color: var(--dim); }
 #bAuto.on { box-shadow: 0 0 0 2px #000, 0 0 0 3px #c8573a, 0 0 0 5px #15120f, 0 0 16px 3px rgba(220,70,30,.55), 0 4px 10px rgba(0,0,0,.7); }
 #bAuto.on .lab { color: #f0b08a; }
@@ -211,10 +213,10 @@ body.pc .act { left: 50%; right: auto; bottom: 10px; width: auto; height: auto; 
   background: linear-gradient(#1b1815, #0c0a09); border: 1px solid #000; border-radius: 6px; box-shadow: 0 0 0 1px rgba(160,132,82,.55), 0 0 0 3px #15120f, 0 6px 16px rgba(0,0,0,.75); pointer-events: auto; }
 body.pc #hud .act button { position: relative; right: auto; bottom: auto; width: 54px; height: 54px; border-radius: 7px; overflow: visible; box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(160,132,82,.7), 0 0 0 3px #000; }
 body.pc .act button canvas, body.pc .act button .cd { border-radius: 6px; }
-body.pc #bAtk { order: 1; box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(200,150,90,.9), 0 0 0 3px #000, 0 0 12px rgba(200,50,20,.35); } body.pc #bS1 { order: 2; } body.pc #bS2 { order: 3; } body.pc #bS3 { order: 4; } body.pc #bPot { order: 5; margin-left: 10px; } body.pc #bAuto { order: 6; margin-left: 10px; }
+body.pc #bAtk { order: 1; box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(200,150,90,.9), 0 0 0 3px #000, 0 0 12px rgba(200,50,20,.35); } body.pc #bS1 { order: 2; } body.pc #bS2 { order: 3; } body.pc #bS3 { order: 4; } body.pc #bPot { order: 5; margin-left: 10px; } body.pc #bAuto { order: 6; margin-left: 10px; } body.pc #bLoot { order: 7; display: block; animation: none; } body.pc #bLoot:not(.on) canvas { filter: grayscale(.8) brightness(.5); } body.pc #bLoot .lab { font-size: 10.5px; padding-top: 28px; }
 body.pc #bAuto .lab { font-size: 10.5px; padding-top: 20px; }
 body.pc .act button::after { position: absolute; left: -3px; top: -7px; min-width: 15px; padding: 0 3px; height: 15px; line-height: 15px; font: 700 10px/15px "Cinzel", "Nanum Myeongjo", serif; text-align: center; color: #f0e2bc; background: #171310; border: 1px solid #7a6238; border-radius: 3px; box-shadow: 0 1px 2px #000; pointer-events: none; }
-body.pc #bAtk::after { content: 'Space'; } body.pc #bS1::after { content: '1'; } body.pc #bS2::after { content: '2'; } body.pc #bS3::after { content: '3'; } body.pc #bPot::after { content: 'Q'; } body.pc #bAuto::after { content: 'F'; }
+body.pc #bAtk::after { content: 'Space'; } body.pc #bS1::after { content: '1'; } body.pc #bS2::after { content: '2'; } body.pc #bS3::after { content: '3'; } body.pc #bPot::after { content: 'Q'; } body.pc #bAuto::after { content: 'F'; } body.pc #bLoot::after { content: 'Z'; }
 body.pc .chat { left: 10px; bottom: 10px; transform: scale(var(--u, 1)); transform-origin: 0 100%; width: 400px; } body.pc .log { min-height: 84px; }
 body.pc .mini { width: 290px; } body.pc .mini canvas { width: 280px; height: 180px; }
 body.pc .ib[data-open="bag"] span::after { content: ' (I)'; opacity: .7; } body.pc .ib[data-open="settings"] span::after { content: ' (O)'; opacity: .7; }
@@ -282,6 +284,7 @@ body.pc #game { cursor: default; }
     <button class="rb tap" id="bS2"><canvas width="128" height="128"></canvas><i class="cd"></i><span class="cdt num stroke"></span></button>
     <button class="rb tap" id="bS1"><canvas width="128" height="128"></canvas><i class="cd"></i><span class="cdt num stroke"></span></button>
     <button class="rb tap" id="bPot"><canvas width="112" height="112"></canvas><i class="cd"></i><span class="cnt num stroke" id="potT"></span></button>
+    <button class="rb tap" id="bLoot"><canvas width="112" height="112"></canvas><span class="lab stroke">줍기</span></button>
     <button class="rb tap" id="bAtk"><canvas width="208" height="208"></canvas></button>
   </div>
   <div class="exp"><i id="expB"></i><span class="num stroke" id="expT"></span></div>
@@ -298,7 +301,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 100;
+const CELL = 80, AX = 40, AY = 60, V = 101;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -588,11 +591,154 @@ const RCP = [['smith', '', 'i_iron', 30, ['m_iron', 5]], ['smith', '', 'i_steel'
   ['jeweler', 'A', 'rg_guard', 8000, ['i_silver', 3]], ['jeweler', 'A', 'rg_mana', 8000, ['m_ash', 30]], ['jeweler', 'A', 'bl_bear', 8000, ['m_bear', 30]], ['jeweler', 'A', 'bl_warrior', 10000, ['m_charm', 20]],
   ['jeweler', 'S', 'er_crystal', 15000, ['m_crystal', 30]], ['jeweler', 'S', 'bl_yeti', 20000, ['m_yeti', 30]], ['jeweler', 'H', 'er_curse', 30000, ['m_bark', 40]], ['jeweler', 'H', 'nk_shadow', 30000, ['m_shadow', 40]],
   ['jeweler', 'M', 'bl_fire', 20000, ['m_heart', 5], ['bl_orc', 1]], ['jeweler', 'M', 'bl_water', 20000, ['m_dew', 20], ['bl_orc', 1]], ['jeweler', 'M', 'bl_wind', 20000, ['m_feather', 40], ['bl_orc', 1]], ['jeweler', 'M', 'bl_earth', 20000, ['m_crystal', 20], ['bl_orc', 1]]];
-// ---- 드롭 (설계서: 일반 몬스터 드랍표 · 재료 목록 · 각 표의 입수 칸). 장비는 표에 그 몬스터 이름이 적힌 것만. [id, 확률, 최소, 최대]
-const EARLY = [['sw_wind', 'bw_hunter', 'st_oak', 'ar_tough', 'ar_plate0', 'ar_sap', 'hm_iron', 'ck_travel', 'gl_leather', 'sd_big', 'nk_tooth', 'bt_dog'], ['sw_miner', 'ax_wood', 'dg_gob', 'xb_forest', 'st_skull', 'ar_swamp', 'ar_scale', 'bt_swamp', 'bt_iron', 'rg_hunter', 'bl_leather', 'gl_leather', 'hm_iron', 'sd_big']];   // Lv1~5, Lv6~10
-const DROPX = { boar: [['ax_wood', 0.002]], grey: [['bw_hunter', 0.001]], treant: [['st_oak', 0.003], ['m_wood', 0.3, 1, 2], ['pw', 0.02]], spider: [['ar_web', 0.002], ['m_thread', 0.3, 1, 2]], wscout: [['ar_wolf', 0.001], ['rg_claw', 0.0005], ['m_thread', 0.3, 1, 2], ['pc', 0.02]],
-  stray: [['bt_dog', 0.0005]], bear: [['ar_bear', 0.0003], ['hm_con', 0.0002], ['gl_bear', 0.0002], ['nk_con', 0.0001], ['pc', 0.03]], hungry: [['nk_fang', 0.0003]], raider: [['sw_bandit', 0.001], ['m_silver', 0.2, 1, 2]],
-  boss: [['m_fur', 1, 3, 6], ['m_mstone', 1], ['bl_troll', 0.05], ['bl_orc', 0.02]] };   // 잿빛 송곳니는 체험용 보스라, 아직 없는 트롤·오크 전투대장의 무게 벨트를 여기서 맛볼 수 있게 했다
+// ---- 드롭: 몬스터마다 특색 하나(물약·대박·용기·무기 …) + 공통 표. 장비는 레벨대(5레벨 묶음)별로 놓고, 몬스터 이름이 붙은 장비는 그 몬스터가 직접 떨군다.
+/*DROPS<*/
+// generated by tools/drops/build.py — edit the tables there, not here. DROP[monster] = [trait, gold multiplier, [[item | @pool | $, chance, min, max], ...]]
+const DPOOL = {"w1":["sw_wind","bw_hunter","st_oak"],"g1":["sw_wind","bw_hunter","st_oak","ar_tough","ar_plate0","ar_sap","hm_iron","ck_travel","gl_leather","bt_dog","sd_big","nk_tooth"],"w2":["sw_wind","bw_hunter","st_oak","ax_wood","xb_forest","dg_gob","sw_miner","st_skull"],"g2":["sw_wind","bw_hunter","st_oak","ar_tough","ar_plate0","ar_sap","hm_iron","ck_travel","gl_leather","bt_dog","sd_big","nk_tooth","ax_wood","xb_forest","dg_gob","sw_miner","st_skull","ar_swamp","ar_scale","bt_swamp","bt_iron","rg_hunter","er_bone","bl_leather"],"a1":["ar_tough","ar_plate0","ar_sap","hm_iron","ck_travel","gl_leather","bt_dog","sd_big"],"a2":["ar_tough","ar_plate0","ar_sap","hm_iron","ck_travel","gl_leather","bt_dog","sd_big","ar_swamp","ar_scale","bt_swamp","bt_iron"],"r1":["nk_tooth"],"r2":["nk_tooth","rg_hunter","er_bone","bl_leather"],"w3":["ax_wood","xb_forest","dg_gob","sw_miner","st_skull","sw_bandit"],"g3":["ax_wood","xb_forest","dg_gob","sw_miner","st_skull","ar_swamp","ar_scale","bt_swamp","bt_iron","rg_hunter","er_bone","bl_leather","sw_bandit","ar_web","ar_wolf","ar_ranger","ck_ranger","sh_ranger","rg_claw","er_sap"],"a3":["ar_swamp","ar_scale","bt_swamp","bt_iron","ar_web","ar_wolf","ar_ranger","ck_ranger","sh_ranger"],"r3":["rg_hunter","er_bone","bl_leather","rg_claw","er_sap"],"w4":["sw_bandit","sw_kobold","st_crystal"],"g4":["sw_bandit","ar_web","ar_wolf","ar_ranger","ck_ranger","sh_ranger","rg_claw","er_sap","sw_kobold","st_crystal","ar_chain","hm_seal","gl_smith"],"a4":["ar_web","ar_wolf","ar_ranger","ck_ranger","sh_ranger","ar_chain","hm_seal","gl_smith"],"r4":["rg_claw","er_sap"],"w5":["sw_kobold","st_crystal","dg_steel","mc_troll","bw_harpy"],"g5":["sw_kobold","st_crystal","ar_chain","hm_seal","gl_smith","dg_steel","mc_troll","bw_harpy","ar_fur","ck_wolf","nk_str","bl_troll"],"a5":["ar_chain","hm_seal","gl_smith","ar_fur","ck_wolf"],"w6":["dg_steel","mc_troll","bw_harpy","gs_steel","bw_bone","sw_oath","bw_silver","st_silver","gs_oath"],"g6":["dg_steel","mc_troll","bw_harpy","ar_fur","ck_wolf","nk_str","bl_troll","gs_steel","bw_bone","sw_oath","bw_silver","st_silver","gs_oath","ar_bone","ar_shroud","hm_bone","sh_linen","sd_bone","nk_dex","rg_archer"],"a6":["ar_fur","ck_wolf","ar_bone","ar_shroud","hm_bone","sh_linen","sd_bone"],"r5":["nk_str","bl_troll"],"r6":["nk_str","bl_troll","nk_dex","rg_archer"],"w7":["gs_steel","bw_bone","sw_oath","bw_silver","st_silver","gs_oath","sw_seria"],"g7":["gs_steel","bw_bone","sw_oath","bw_silver","st_silver","gs_oath","ar_bone","ar_shroud","hm_bone","sh_linen","sd_bone","nk_dex","rg_archer","sw_seria","ar_bear","ar_oath","hm_con","hm_dex","hm_int","ck_guard","sh_oath_s","sh_oath_d","sh_oath_i","gl_bear","nk_fang","nk_con","rg_guard","bl_bear"],"a7":["ar_bone","ar_shroud","hm_bone","sh_linen","sd_bone","ar_bear","ar_oath","hm_con","hm_dex","hm_int","ck_guard","sh_oath_s","sh_oath_d","sh_oath_i","gl_bear"],"r7":["nk_dex","rg_archer","nk_fang","nk_con","rg_guard","bl_bear"],"w8":["sw_seria","sw_orc","ax_orc","bw_orc","st_orc"],"g8":["sw_seria","ar_bear","ar_oath","hm_con","hm_dex","hm_int","ck_guard","sh_oath_s","sh_oath_d","sh_oath_i","gl_bear","nk_fang","nk_con","rg_guard","bl_bear","sw_orc","ax_orc","bw_orc","st_orc","ar_orc","ar_steel","hm_orc","hm_chief","hm_steel","gl_archer","gl_steel","bt_steel","sd_orc","sd_steel","rg_orc","bl_warrior","bl_orc","bl_chief"],"a8":["ar_bear","ar_oath","hm_con","hm_dex","hm_int","ck_guard","sh_oath_s","sh_oath_d","sh_oath_i","gl_bear","ar_orc","ar_steel","hm_orc","hm_chief","hm_steel","gl_archer","gl_steel","bt_steel","sd_orc","sd_steel"],"r8":["nk_fang","nk_con","rg_guard","bl_bear","rg_orc","bl_warrior","bl_orc","bl_chief"],"w9":["sw_orc","ax_orc","bw_orc","st_orc","sp_lizard","st_spirit","bw_siren"],"g9":["sw_orc","ax_orc","bw_orc","st_orc","ar_orc","ar_steel","hm_orc","hm_chief","hm_steel","gl_archer","gl_steel","bt_steel","sd_orc","sd_steel","rg_orc","bl_warrior","bl_orc","bl_chief","sp_lizard","st_spirit","bw_siren","ar_spirit","ck_hydra","sd_lizard","nk_int","rg_mana","bl_water","bl_wind"],"a9":["ar_orc","ar_steel","hm_orc","hm_chief","hm_steel","gl_archer","gl_steel","bt_steel","sd_orc","sd_steel","ar_spirit","ck_hydra","sd_lizard"],"r9":["rg_orc","bl_warrior","bl_orc","bl_chief","nk_int","rg_mana","bl_water","bl_wind"],"w10":["sp_lizard","st_spirit","bw_siren","sw_sand"],"g10":["sp_lizard","st_spirit","bw_siren","ar_spirit","ck_hydra","sd_lizard","nk_int","rg_mana","bl_water","bl_wind","sw_sand","ck_star","nk_wis","rg_golem","er_crystal","bl_earth"],"a10":["ar_spirit","ck_hydra","sd_lizard","ck_star"],"r10":["nk_int","rg_mana","bl_water","bl_wind","nk_wis","rg_golem","er_crystal","bl_earth"],"w11":["sw_sand","sw_frost","dg_frost","bw_frost","st_frost","gs_giant"],"g11":["sw_sand","ck_star","nk_wis","rg_golem","er_crystal","bl_earth","sw_frost","dg_frost","bw_frost","st_frost","gs_giant","ar_frostrobe","ar_fsilver","ar_yeti","hm_fsilver","gl_fsilver","gl_giant","bt_yeti","sd_fsilver","rg_frost","bl_yeti","bl_giant"],"a11":["ck_star","ar_frostrobe","ar_fsilver","ar_yeti","hm_fsilver","gl_fsilver","gl_giant","bt_yeti","sd_fsilver"],"r11":["nk_wis","rg_golem","er_crystal","bl_earth","rg_frost","bl_yeti","bl_giant"],"w12":["sw_frost","dg_frost","bw_frost","st_frost","gs_giant","sw_witch"],"g12":["sw_frost","dg_frost","bw_frost","st_frost","gs_giant","ar_frostrobe","ar_fsilver","ar_yeti","hm_fsilver","gl_fsilver","gl_giant","bt_yeti","sd_fsilver","rg_frost","bl_yeti","bl_giant","sw_witch","ar_witch","ar_shadow","ar_abyss","hm_witch","hm_wknight","hm_shadow","ck_shadow","gl_witch","bt_shadow","nk_shadow","er_curse"],"a12":["ar_frostrobe","ar_fsilver","ar_yeti","hm_fsilver","gl_fsilver","gl_giant","bt_yeti","sd_fsilver","ar_witch","ar_shadow","ar_abyss","hm_witch","hm_wknight","hm_shadow","ck_shadow","gl_witch","bt_shadow"],"r12":["rg_frost","bl_yeti","bl_giant","nk_shadow","er_curse"],"w13":["sw_witch","gs_obsid","sw_obsid","bw_obsid","st_obsid","mc_fire","st_flame"],"g13":["sw_witch","ar_witch","ar_shadow","ar_abyss","hm_witch","hm_wknight","hm_shadow","ck_shadow","gl_witch","bt_shadow","nk_shadow","er_curse","gs_obsid","sw_obsid","bw_obsid","st_obsid","mc_fire","st_flame","ar_obsid","bt_lava","er_flame","bl_fire"],"a13":["ar_witch","ar_shadow","ar_abyss","hm_witch","hm_wknight","hm_shadow","ck_shadow","gl_witch","bt_shadow","ar_obsid","bt_lava"],"r13":["nk_shadow","er_curse","er_flame","bl_fire"],"w14":["gs_obsid","sw_obsid","bw_obsid","st_obsid","mc_fire","st_flame","sp_garg","st_dark","sw_dk","xb_keep","dg_shadow"],"g14":["gs_obsid","sw_obsid","bw_obsid","st_obsid","mc_fire","st_flame","ar_obsid","bt_lava","er_flame","bl_fire","sp_garg","st_dark","sw_dk","xb_keep","dg_shadow","ar_fallen","hm_fallen","ck_dk","gl_fallen","bt_fallen","sd_garg"],"a14":["ar_obsid","bt_lava","ar_fallen","hm_fallen","ck_dk","gl_fallen","bt_fallen","sd_garg"],"r14":["er_flame","bl_fire"]};
+const DROP = {
+  young: ["H",1,[["hp1",0.2],["@s",0.02],["@g1",0.03],["ph",0.09],["m_fang",0.22,1,2],["nk_tooth",0.002667,0,0,1],["bw_hunter",0.002667,0,0,1],["rg_hunter",0.002667,0,0,1]]],
+  grey: ["H",1,[["hp1",0.15],["@s",0.02],["@g3",0.004],["ph",0.09],["m_fang",0.22,1,2],["rg_hunter",0.008,0,0,1]]],
+  hungry: ["R",1,[["hp2",0.3],["@s",0.02],["@g7",0.004],["@r7",0.012],["m_fang",0.22,1,2],["m_shard",0.12],["m_mstone",0.04],["nk_fang",0.016,0,0,1],["@e",0.0006]]],
+  rat: ["J",1,[["hp1",0.125],["@s",0.02],["@g1",0.03],["$",0.015,30,50],["@g2",0.012],["m_shard",0.03],["@e",0.003],["m_bone",0.22,1,2]]],
+  hare: ["P",1,[["hp1",0.5,1,2],["@s",0.02],["@g1",0.03],["mp1",0.1],["m_hide",0.22,1,2]]],
+  snake: ["R",1,[["hp1",0.2],["@s",0.02],["@g1",0.03],["@r1",0.012],["m_hide",0.22,1,2],["m_bone",0.12,1,2],["ar_scale",0.008,0,0,1]]],
+  stray: ["X",1,[["hp1",0.375],["@s",0.02],["@g1",0.03],["@w1",0.02],["m_fang",0.22,1,2],["m_shard",0.12],["bt_dog",0.016,0,0,1]]],
+  boar: ["C",1,[["hp1",0.15],["@s",0.02],["@g3",0.004],["pc",0.09],["m_hide",0.22,1,2],["ax_wood",0.008,0,0,1]]],
+  treant: ["P",1,[["hp1",0.5,1,2],["@s",0.02],["@g3",0.004],["mp1",0.1],["m_wood",0.22,1,2],["m_sap",0.12,1,2],["er_sap",0.0016,0,0,1],["xb_forest",0.0016,0,0,1],["ar_ranger",0.0016,0,0,1],["ck_ranger",0.0016,0,0,1],["sh_ranger",0.0016,0,0,1]]],
+  spider: ["T",1,[["hp1",0.15],["@s",0.02],["@g3",0.004],["m_thread",0.484,1,3],["m_shard",0.06],["ar_web",0.008,0,0,1]]],
+  wscout: ["X",1,[["hp1",0.3],["@s",0.02],["@g3",0.004],["@w3",0.02],["m_fang",0.22,1,2],["m_shard",0.12],["ar_wolf",0.005333,0,0,1],["rg_claw",0.005333,0,0,1],["rg_hunter",0.005333,0,0,1]]],
+  hdog: ["H",1,[["hp2",0.25],["@s",0.02],["@g7",0.004],["ph",0.09],["m_fang",0.22,1,2],["@e",0.0006]]],
+  fboar: ["P",1,[["hp2",0.5,1,2],["@s",0.02],["@g7",0.004],["mp2",0.1],["m_hide",0.22,1,2],["@e",0.0006]]],
+  bear: ["C",1,[["hp2",0.3],["@s",0.02],["@g7",0.004],["pc",0.09],["m_bear",0.22,1,2],["ar_bear",0.0016,0,0,1],["gl_bear",0.0016,0,0,1],["bl_bear",0.0016,0,0,1],["hm_con",0.0016,0,0,1],["nk_con",0.0016,0,0,1],["@e",0.0006]]],
+  raider: ["G",2.2,[["hp2",0.3],["@s",0.02],["@g7",0.004],["$",0.05,8,12],["m_silver",0.22,1,2],["rg_guard",0.008,0,0,1],["@e",0.0006]]],
+  wpig: ["C",1,[["hp1",0.2],["@s",0.02],["@g2",0.03],["pc",0.09],["m_hide",0.22,1,2],["ax_wood",0.008,0,0,1]]],
+  gspider: ["T",1,[["hp1",0.225],["@s",0.02],["@g2",0.03],["m_thread",0.484,1,3],["m_shard",0.06],["ar_web",0.008,0,0,1]]],
+  crab: ["A",1,[["hp1",0.125],["@s",0.02],["@g1",0.03],["@a1",0.025],["m_crystal",0.22,1,2],["m_bone",0.12,1,2]]],
+  gull: ["S",1,[["hp1",0.15],["@s",0.02],["@g1",0.03],["ps",0.06],["m_hide",0.22,1,2],["m_bone",0.12,1,2]]],
+  turtle: ["A",1,[["hp1",0.3],["@s",0.02],["@g1",0.03],["@a1",0.025],["m_bone",0.22,1,2]]],
+  sheep: ["P",1,[["hp1",0.5,1,2],["@s",0.02],["@g1",0.03],["mp1",0.1],["m_hide",0.22,1,2]]],
+  fox: ["G",2.2,[["hp1",0.15],["@s",0.02],["@g1",0.03],["$",0.05,8,12],["m_hide",0.22,1,2],["bw_hunter",0.004,0,0,1],["rg_hunter",0.004,0,0,1]]],
+  ram: ["C",1,[["hp1",0.3],["@s",0.02],["@g1",0.03],["pc",0.09],["m_hide",0.22,1,2]]],
+  golem: ["J",1,[["hp1",0.3],["@s",0.02],["@g1",0.03],["$",0.015,30,50],["@g2",0.012],["m_shard",0.03],["@e",0.003],["m_hide",0.22,1,2],["m_bone",0.12,1,2]]],
+  crow: ["J",1,[["hp1",0.25],["@s",0.02],["@g2",0.03],["$",0.015,30,50],["@g3",0.012],["m_shard",0.03],["@e",0.003],["m_moss",0.22,1,2],["m_bone",0.12,1,2]]],
+  gob: ["G",2.2,[["hp1",0.375],["@s",0.02],["@g2",0.03],["$",0.05,8,12],["m_moss",0.22,1,2],["m_bone",0.12,1,2],["dg_gob",0.008,0,0,1]]],
+  boss: ["J",1,[["hp1",0.5],["@s",0.02],["@g3",0.004],["$",0.015,30,50],["@g4",0.012],["m_shard",0.03],["@e",0.003],["m_fur",0.22,1,2],["@b",1,10,10],["hp2",1,5,5],["scrA",1],["scrW",0.5],["m_fur",1,3,6],["m_mstone",1],["@g3",1],["bl_troll",0.05],["bl_orc",0.02]]],
+  w01: ["J",1,[["hp1",0.135],["@s",0.02],["@g1",0.03],["$",0.015,30,50],["@g2",0.012],["m_shard",0.03],["@e",0.003],["m_bone",0.22,1,2]]],
+  w02: ["P",1,[["hp1",0.5,1,2],["@s",0.02],["@g1",0.03],["mp1",0.1],["m_hide",0.22,1,2]]],
+  w03: ["H",1,[["hp1",0.155],["@s",0.02],["@g1",0.03],["ph",0.09],["m_fang",0.22,1,2],["nk_tooth",0.002667,0,0,1],["bw_hunter",0.002667,0,0,1],["rg_hunter",0.002667,0,0,1]]],
+  w04: ["R",1,[["hp1",0.165],["@s",0.02],["@g1",0.03],["@r1",0.012],["m_hide",0.22,1,2],["m_bone",0.12,1,2],["ar_scale",0.008,0,0,1]]],
+  w05: ["X",1,[["hp1",0.175],["@s",0.02],["@g1",0.03],["@w1",0.02],["m_fang",0.22,1,2],["m_shard",0.12],["bt_dog",0.016,0,0,1]]],
+  w06: ["P",1,[["hp1",0.5,1,2],["@s",0.02],["@g2",0.03],["mp1",0.1],["m_moss",0.22,1,2],["ar_swamp",0.004,0,0,1],["bt_swamp",0.004,0,0,1]]],
+  w07: ["M",1,[["hp1",0.195],["@s",0.02],["@g2",0.03],["mp1",0.4,1,2],["m_moss",0.22,1,2],["ar_swamp",0.004,0,0,1],["bt_swamp",0.004,0,0,1]]],
+  w08: ["G",2.2,[["hp1",0.205],["@s",0.02],["@g2",0.03],["$",0.05,8,12],["m_moss",0.22,1,2],["m_bone",0.12,1,2],["dg_gob",0.002667,0,0,1],["ar_swamp",0.002667,0,0,1],["bt_swamp",0.002667,0,0,1]]],
+  w09: ["W",1,[["hp1",0.215],["@s",0.02],["@g2",0.03],["pw",0.09],["m_moss",0.22,1,2],["ar_swamp",0.002667,0,0,1],["bt_swamp",0.002667,0,0,1],["ar_scale",0.002667,0,0,1]]],
+  w10: ["Z",1,[["hp1",0.225],["@s",0.16],["@g2",0.03],["@z",0.03],["@e",0.0015],["m_moss",0.22,1,2],["m_bone",0.12,1,2],["m_shard",0.12],["dg_gob",0.005333,0,0,1],["st_skull",0.005333,0,0,1],["er_bone",0.005333,0,0,1]]],
+  w11: ["C",1,[["hp1",0.094],["@s",0.02],["@g3",0.004],["pc",0.09],["m_hide",0.22,1,2],["ax_wood",0.008,0,0,1]]],
+  w12: ["H",1,[["hp1",0.098],["@s",0.02],["@g3",0.004],["ph",0.09],["m_fang",0.22,1,2],["rg_hunter",0.008,0,0,1]]],
+  w13: ["P",1,[["hp1",0.5,1,2],["@s",0.02],["@g3",0.004],["mp1",0.1],["m_wood",0.22,1,2],["m_sap",0.12,1,2],["er_sap",0.0016,0,0,1],["xb_forest",0.0016,0,0,1],["ar_ranger",0.0016,0,0,1],["ck_ranger",0.0016,0,0,1],["sh_ranger",0.0016,0,0,1]]],
+  w14: ["T",1,[["hp1",0.106],["@s",0.02],["@g3",0.004],["m_thread",0.484,1,3],["m_shard",0.06],["ar_web",0.008,0,0,1]]],
+  w15: ["X",1,[["hp1",0.11],["@s",0.02],["@g3",0.004],["@w3",0.02],["m_fang",0.22,1,2],["m_shard",0.12],["ar_wolf",0.005333,0,0,1],["rg_claw",0.005333,0,0,1],["rg_hunter",0.005333,0,0,1]]],
+  w16: ["S",1,[["hp1",0.114],["@s",0.02],["@g4",0.004],["ps",0.06],["m_iron",0.22,1,2],["m_bone",0.12,1,2]]],
+  w17: ["P",1,[["hp1",0.5,1,2],["@s",0.02],["@g4",0.004],["mp1",0.1],["m_tool",0.22,1,2],["m_iron",0.12,1,2],["sw_kobold",0.008,0,0,1]]],
+  w18: ["T",1,[["hp1",0.122],["@s",0.02],["@g4",0.004],["m_iron",0.484,1,3],["m_ash",0.264,1,3],["m_shard",0.06]]],
+  w19: ["A",1,[["hp1",0.126],["@s",0.02],["@g4",0.004],["@a4",0.025],["m_iron",0.22,1,2]]],
+  w20: ["X",1,[["hp1",0.13],["@s",0.02],["@g4",0.004],["@w4",0.02],["m_tool",0.22,1,2],["m_iron",0.12,1,2],["m_shard",0.12],["m_mstone",0.04],["sw_kobold",0.008,0,0,1],["gl_smith",0.008,0,0,1]]],
+  w21: ["S",1,[["hp1",0.134],["@s",0.02],["@g5",0.004],["ps",0.06],["m_feather",0.22,1,2],["bw_harpy",0.008,0,0,1]]],
+  w22: ["C",1,[["hp1",0.138],["@s",0.02],["@g5",0.004],["pc",0.09],["m_fang",0.22,1,2]]],
+  w23: ["P",1,[["hp1",0.5,1,2],["@s",0.02],["@g5",0.004],["mp1",0.1],["m_fang",0.22,1,2],["mc_troll",0.004,0,0,1],["bl_troll",0.004,0,0,1]]],
+  w24: ["G",2.2,[["hp1",0.146],["@s",0.02],["@g5",0.004],["$",0.05,8,12],["m_silver",0.22,1,2]]],
+  w25: ["A",1,[["hp1",0.15],["@s",0.02],["@g5",0.004],["@a5",0.025],["m_fur",0.22,1,2],["m_fang",0.12,1,2],["m_shard",0.12],["m_mstone",0.04],["ar_fur",0.008,0,0,1],["ck_wolf",0.008,0,0,1]]],
+  w26: ["P",1,[["hp1",0.5,1,2],["@s",0.02],["@g6",0.004],["mp1",0.1],["m_ash",0.22,1,2],["ar_shroud",0.001,0,0,1],["sw_oath",0.001,0,0,1],["bw_silver",0.001,0,0,1],["st_silver",0.001,0,0,1],["gs_oath",0.001,0,0,1],["ar_oath",0.001,0,0,1],["sh_oath_s",0.001,0,0,1],["sh_oath_d",0.001,0,0,1],["sh_oath_i",0.001,0,0,1]]],
+  w27: ["X",1,[["hp1",0.158],["@s",0.02],["@g6",0.004],["@w6",0.02],["m_ash",0.22,1,2],["ar_bone",0.001,0,0,1],["hm_bone",0.001,0,0,1],["sd_bone",0.001,0,0,1],["sw_oath",0.001,0,0,1],["bw_silver",0.001,0,0,1],["st_silver",0.001,0,0,1],["gs_oath",0.001,0,0,1],["ar_oath",0.001,0,0,1],["sh_oath_s",0.001,0,0,1],["sh_oath_d",0.001,0,0,1],["sh_oath_i",0.001,0,0,1]]],
+  w28: ["Z",1,[["hp1",0.162],["@s",0.16],["@g6",0.004],["@z",0.03],["@e",0.0015],["m_ash",0.22,1,2],["ar_shroud",0.001,0,0,1],["sw_oath",0.001,0,0,1],["bw_silver",0.001,0,0,1],["st_silver",0.001,0,0,1],["gs_oath",0.001,0,0,1],["ar_oath",0.001,0,0,1],["sh_oath_s",0.001,0,0,1],["sh_oath_d",0.001,0,0,1],["sh_oath_i",0.001,0,0,1]]],
+  w29: ["J",1,[["hp1",0.166],["@s",0.02],["@g6",0.004],["$",0.015,30,50],["@g7",0.012],["m_mstone",0.03],["@e",0.003],["m_ash",0.22,1,2],["nk_dex",0.002667,0,0,1],["hm_dex",0.002667,0,0,1],["sh_oath_d",0.002667,0,0,1]]],
+  w30: ["H",1,[["hp2",0.17],["@s",0.02],["@g6",0.004],["ph",0.09],["m_ash",0.22,1,2],["m_shard",0.12],["m_mstone",0.04],["bw_bone",0.002,0,0,1],["rg_archer",0.002,0,0,1],["ar_bone",0.002,0,0,1],["hm_bone",0.002,0,0,1],["sd_bone",0.002,0,0,1],["nk_dex",0.002,0,0,1],["hm_dex",0.002,0,0,1],["sh_oath_d",0.002,0,0,1],["@e",0.0006]]],
+  w31: ["H",1,[["hp2",0.174],["@s",0.02],["@g7",0.004],["ph",0.09],["m_fang",0.22,1,2],["@e",0.0006]]],
+  w32: ["P",1,[["hp2",0.5,1,2],["@s",0.02],["@g7",0.004],["mp2",0.1],["m_hide",0.22,1,2],["@e",0.0006]]],
+  w33: ["C",1,[["hp2",0.182],["@s",0.02],["@g7",0.004],["pc",0.09],["m_bear",0.22,1,2],["ar_bear",0.0016,0,0,1],["gl_bear",0.0016,0,0,1],["bl_bear",0.0016,0,0,1],["hm_con",0.0016,0,0,1],["nk_con",0.0016,0,0,1],["@e",0.0006]]],
+  w34: ["G",2.2,[["hp2",0.186],["@s",0.02],["@g7",0.004],["$",0.05,8,12],["m_silver",0.22,1,2],["rg_guard",0.008,0,0,1],["@e",0.0006]]],
+  w35: ["R",1,[["hp2",0.19],["@s",0.02],["@g7",0.004],["@r7",0.012],["m_fang",0.22,1,2],["m_shard",0.12],["m_mstone",0.04],["nk_fang",0.016,0,0,1],["@e",0.0006]]],
+  w36: ["P",1,[["hp2",0.5,1,2],["@s",0.02],["@g8",0.004],["mp2",0.1],["m_charm",0.22,1,2],["m_orc",0.12,1,2],["sw_orc",0.001,0,0,1],["ax_orc",0.001,0,0,1],["bw_orc",0.001,0,0,1],["st_orc",0.001,0,0,1],["ar_orc",0.001,0,0,1],["hm_orc",0.001,0,0,1],["sd_orc",0.001,0,0,1],["rg_orc",0.001,0,0,1],["bl_orc",0.001,0,0,1],["@e",0.0006]]],
+  w37: ["H",1,[["hp2",0.198],["@s",0.02],["@g8",0.004],["ph",0.09],["m_charm",0.22,1,2],["m_orc",0.12,1,2],["sw_orc",0.001,0,0,1],["ax_orc",0.001,0,0,1],["bw_orc",0.001,0,0,1],["st_orc",0.001,0,0,1],["ar_orc",0.001,0,0,1],["hm_orc",0.001,0,0,1],["sd_orc",0.001,0,0,1],["rg_orc",0.001,0,0,1],["bl_orc",0.001,0,0,1],["@e",0.0006]]],
+  w38: ["X",1,[["hp2",0.202],["@s",0.02],["@g8",0.004],["@w8",0.02],["m_charm",0.22,1,2],["m_orc",0.12,1,2],["m_fang",0.12,1,2],["sw_orc",0.001,0,0,1],["ax_orc",0.001,0,0,1],["bw_orc",0.001,0,0,1],["st_orc",0.001,0,0,1],["ar_orc",0.001,0,0,1],["hm_orc",0.001,0,0,1],["sd_orc",0.001,0,0,1],["rg_orc",0.001,0,0,1],["bl_orc",0.001,0,0,1],["@e",0.0006]]],
+  w39: ["W",1,[["hp2",0.206],["@s",0.02],["@g8",0.004],["pw",0.09],["m_charm",0.22,1,2],["m_orc",0.12,1,2],["sw_orc",0.001,0,0,1],["ax_orc",0.001,0,0,1],["bw_orc",0.001,0,0,1],["st_orc",0.001,0,0,1],["ar_orc",0.001,0,0,1],["hm_orc",0.001,0,0,1],["sd_orc",0.001,0,0,1],["rg_orc",0.001,0,0,1],["bl_orc",0.001,0,0,1],["@e",0.0006]]],
+  w40: ["A",1,[["hp2",0.21],["@s",0.02],["@g8",0.004],["@a8",0.025],["m_charm",0.22,1,2],["m_orc",0.12,1,2],["m_shard",0.12],["m_mstone",0.04],["sw_orc",0.001455,0,0,1],["ax_orc",0.001455,0,0,1],["bw_orc",0.001455,0,0,1],["st_orc",0.001455,0,0,1],["ar_orc",0.001455,0,0,1],["hm_orc",0.001455,0,0,1],["sd_orc",0.001455,0,0,1],["rg_orc",0.001455,0,0,1],["bl_orc",0.001455,0,0,1],["hm_chief",0.001455,0,0,1],["bl_chief",0.001455,0,0,1],["@e",0.0006]]],
+  w41: ["M",1,[["hp2",0.214],["@s",0.02],["@g9",0.004],["mp2",0.4,1,2],["m_dew",0.22,1,2],["st_spirit",0.001,0,0,1],["ar_spirit",0.001,0,0,1],["bl_water",0.001,0,0,1],["bl_wind",0.001,0,0,1],["bl_earth",0.001,0,0,1],["nk_int",0.001,0,0,1],["nk_wis",0.001,0,0,1],["rg_mana",0.001,0,0,1],["@e",0.0006]]],
+  w42: ["P",1,[["hp2",0.5,1,2],["@s",0.02],["@g9",0.004],["mp2",0.1],["m_lizard",0.22,1,2],["sp_lizard",0.004,0,0,1],["sd_lizard",0.004,0,0,1],["@e",0.0006]]],
+  w43: ["X",1,[["hp2",0.222],["@s",0.02],["@g9",0.004],["@w9",0.02],["m_lizard",0.22,1,2],["sp_lizard",0.004,0,0,1],["sd_lizard",0.004,0,0,1],["@e",0.0006]]],
+  w44: ["W",1,[["hp2",0.226],["@s",0.02],["@g9",0.004],["pw",0.09],["m_dew",0.22,1,2],["bw_siren",0.0016,0,0,1],["bl_wind",0.0016,0,0,1],["nk_int",0.0016,0,0,1],["nk_wis",0.0016,0,0,1],["rg_mana",0.0016,0,0,1],["@e",0.0006]]],
+  w45: ["R",1,[["hp2",0.23],["@s",0.02],["@g9",0.004],["@r9",0.012],["m_lizard",0.22,1,2],["m_shard",0.12],["m_mstone",0.04],["ck_hydra",0.016,0,0,1],["@e",0.0006]]],
+  w46: ["T",1,[["hp2",0.234],["@s",0.02],["@g10",0.004],["m_crystal",0.484,1,3],["m_shard",0.06],["sw_sand",0.004,0,0,1],["er_crystal",0.004,0,0,1],["@e",0.0006]]],
+  w47: ["P",1,[["hp2",0.5,1,2],["@s",0.02],["@g10",0.004],["mp2",0.1],["m_crystal",0.22,1,2],["sw_sand",0.004,0,0,1],["bl_earth",0.004,0,0,1],["@e",0.0006]]],
+  w48: ["Z",1,[["hp2",0.242],["@s",0.16],["@g10",0.004],["@z",0.03],["@e",0.0015],["m_wrap",0.22,1,2],["m_crystal",0.12,1,2],["sw_sand",0.002,0,0,1],["er_crystal",0.002,0,0,1],["nk_int",0.002,0,0,1],["nk_wis",0.002,0,0,1],["@e",0.0006]]],
+  w49: ["M",1,[["hp2",0.246],["@s",0.02],["@g10",0.004],["mp2",0.4,1,2],["m_lava",0.22,1,2],["@e",0.0006]]],
+  w50: ["J",1,[["hp2",0.25],["@s",0.02],["@g10",0.004],["$",0.015,30,50],["@g11",0.012],["m_mstone",0.03],["@e",0.003],["m_crystal",0.22,1,2],["m_shard",0.12],["m_mstone",0.04],["m_hstone",0.02],["sw_sand",0.005333,0,0,1],["rg_golem",0.005333,0,0,1],["bl_earth",0.005333,0,0,1],["@e",0.0006]]],
+  w51: ["H",1,[["hp2",0.254],["@s",0.02],["@g11",0.004],["ph",0.09],["m_fang",0.22,1,2],["m_frost",0.12,1,2],["sw_frost",0.001,0,0,1],["dg_frost",0.001,0,0,1],["bw_frost",0.001,0,0,1],["st_frost",0.001,0,0,1],["ar_frostrobe",0.001,0,0,1],["ar_fsilver",0.001,0,0,1],["hm_fsilver",0.001,0,0,1],["gl_fsilver",0.001,0,0,1],["sd_fsilver",0.001,0,0,1],["rg_frost",0.001,0,0,1],["sw_witch",0.001,0,0,1],["@e",0.0006]]],
+  w52: ["P",1,[["hp2",0.5,1,2],["@s",0.02],["@g11",0.004],["mp2",0.1],["m_frost",0.22,1,2],["m_fsilver",0.12,1,2],["sw_frost",0.001,0,0,1],["dg_frost",0.001,0,0,1],["bw_frost",0.001,0,0,1],["st_frost",0.001,0,0,1],["ar_frostrobe",0.001,0,0,1],["ar_fsilver",0.001,0,0,1],["hm_fsilver",0.001,0,0,1],["gl_fsilver",0.001,0,0,1],["sd_fsilver",0.001,0,0,1],["rg_frost",0.001,0,0,1],["@e",0.0006]]],
+  w53: ["M",1,[["hp2",0.262],["@s",0.02],["@g11",0.004],["mp2",0.4,1,2],["m_frost",0.22,1,2],["sw_frost",0.001,0,0,1],["dg_frost",0.001,0,0,1],["bw_frost",0.001,0,0,1],["st_frost",0.001,0,0,1],["ar_frostrobe",0.001,0,0,1],["ar_fsilver",0.001,0,0,1],["hm_fsilver",0.001,0,0,1],["gl_fsilver",0.001,0,0,1],["sd_fsilver",0.001,0,0,1],["rg_frost",0.001,0,0,1],["@e",0.0006]]],
+  w54: ["A",1,[["hp2",0.266],["@s",0.02],["@g11",0.004],["@a11",0.025],["m_yeti",0.22,1,2],["ar_yeti",0.002667,0,0,1],["bt_yeti",0.002667,0,0,1],["bl_yeti",0.002667,0,0,1],["@e",0.0006]]],
+  w55: ["X",1,[["hp3",0.27],["@s",0.02],["@g11",0.004],["@w11",0.02],["m_frost",0.22,1,2],["m_fsilver",0.12,1,2],["m_shard",0.12],["m_mstone",0.04],["m_hstone",0.02],["sw_frost",0.001231,0,0,1],["dg_frost",0.001231,0,0,1],["bw_frost",0.001231,0,0,1],["st_frost",0.001231,0,0,1],["ar_frostrobe",0.001231,0,0,1],["ar_fsilver",0.001231,0,0,1],["hm_fsilver",0.001231,0,0,1],["gl_fsilver",0.001231,0,0,1],["sd_fsilver",0.001231,0,0,1],["rg_frost",0.001231,0,0,1],["gs_giant",0.001231,0,0,1],["gl_giant",0.001231,0,0,1],["bl_giant",0.001231,0,0,1],["@e",0.0006]]],
+  w56: ["J",1,[["hp3",0.274],["@s",0.02],["@g12",0.004],["$",0.015,30,50],["@g13",0.012],["m_mstone",0.03],["@e",0.003],["m_bark",0.22,1,2],["sw_witch",0.0016,0,0,1],["ar_witch",0.0016,0,0,1],["hm_witch",0.0016,0,0,1],["hm_wknight",0.0016,0,0,1],["gl_witch",0.0016,0,0,1],["@e",0.0006]]],
+  w57: ["W",1,[["hp3",0.278],["@s",0.02],["@g12",0.004],["pw",0.09],["m_bark",0.22,1,2],["er_curse",0.008,0,0,1],["@e",0.0006]]],
+  w58: ["P",1,[["hp3",0.5,1,2],["@s",0.02],["@g12",0.004],["mp3",0.1],["m_bark",0.22,1,2],["sw_witch",0.0016,0,0,1],["ar_witch",0.0016,0,0,1],["hm_witch",0.0016,0,0,1],["hm_wknight",0.0016,0,0,1],["gl_witch",0.0016,0,0,1],["@e",0.0006]]],
+  w59: ["H",1,[["hp3",0.286],["@s",0.02],["@g12",0.004],["ph",0.09],["m_fang",0.22,1,2],["m_shadow",0.12,1,2],["ar_shadow",0.001143,0,0,1],["hm_shadow",0.001143,0,0,1],["ck_shadow",0.001143,0,0,1],["bt_shadow",0.001143,0,0,1],["nk_shadow",0.001143,0,0,1],["bw_obsid",0.001143,0,0,1],["sw_witch",0.001143,0,0,1],["@e",0.0006]]],
+  w60: ["X",1,[["hp3",0.29],["@s",0.02],["@g12",0.004],["@w12",0.02],["m_bark",0.22,1,2],["m_shard",0.12],["m_mstone",0.04],["m_hstone",0.02],["sw_witch",0.0032,0,0,1],["ar_witch",0.0032,0,0,1],["hm_witch",0.0032,0,0,1],["hm_wknight",0.0032,0,0,1],["gl_witch",0.0032,0,0,1],["@e",0.0006]]],
+  w61: ["P",1,[["hp3",0.5,1,2],["@s",0.02],["@g13",0.004],["mp3",0.1],["m_lava",0.22,1,2],["gs_obsid",0.001333,0,0,1],["sw_obsid",0.001333,0,0,1],["bw_obsid",0.001333,0,0,1],["st_obsid",0.001333,0,0,1],["ar_obsid",0.001333,0,0,1],["bt_lava",0.001333,0,0,1],["@e",0.0006]]],
+  w62: ["A",1,[["hp3",0.298],["@s",0.02],["@g13",0.004],["@a13",0.025],["m_lava",0.22,1,2],["m_obsid",0.12,1,2],["m_heart",0.015],["gs_obsid",0.001333,0,0,1],["sw_obsid",0.001333,0,0,1],["bw_obsid",0.001333,0,0,1],["st_obsid",0.001333,0,0,1],["ar_obsid",0.001333,0,0,1],["bl_fire",0.001333,0,0,1],["@e",0.0006]]],
+  w63: ["J",1,[["hp3",0.302],["@s",0.02],["@g13",0.004],["$",0.015,30,50],["@g14",0.012],["m_mstone",0.03],["@e",0.003],["m_lava",0.22,1,2],["m_heart",0.015],["gs_obsid",0.0016,0,0,1],["sw_obsid",0.0016,0,0,1],["bw_obsid",0.0016,0,0,1],["st_obsid",0.0016,0,0,1],["ar_obsid",0.0016,0,0,1],["@e",0.0006]]],
+  w64: ["W",1,[["hp3",0.306],["@s",0.02],["@g13",0.004],["pw",0.09],["m_lava",0.22,1,2],["gs_obsid",0.001333,0,0,1],["sw_obsid",0.001333,0,0,1],["bw_obsid",0.001333,0,0,1],["st_obsid",0.001333,0,0,1],["ar_obsid",0.001333,0,0,1],["st_flame",0.001333,0,0,1],["@e",0.0006]]],
+  w65: ["X",1,[["hp3",0.31],["@s",0.02],["@g13",0.004],["@w13",0.02],["m_lava",0.22,1,2],["m_obsid",0.12,1,2],["m_heart",0.04],["m_shard",0.12],["m_mstone",0.04],["m_hstone",0.02],["gs_obsid",0.002,0,0,1],["sw_obsid",0.002,0,0,1],["bw_obsid",0.002,0,0,1],["st_obsid",0.002,0,0,1],["ar_obsid",0.002,0,0,1],["mc_fire",0.002,0,0,1],["er_flame",0.002,0,0,1],["bl_fire",0.002,0,0,1],["@e",0.0006]]],
+  w66: ["X",1,[["hp3",0.314],["@s",0.02],["@g14",0.004],["@w14",0.02],["m_asteel",0.22,1,2],["ar_fallen",0.0016,0,0,1],["hm_fallen",0.0016,0,0,1],["gl_fallen",0.0016,0,0,1],["bt_fallen",0.0016,0,0,1],["xb_keep",0.0016,0,0,1],["@e",0.0006]]],
+  w67: ["A",1,[["hp3",0.318],["@s",0.02],["@g14",0.004],["@a14",0.025],["m_asteel",0.22,1,2],["sp_garg",0.002667,0,0,1],["sd_garg",0.002667,0,0,1],["xb_keep",0.002667,0,0,1],["@e",0.0006]]],
+  w68: ["Z",1,[["hp3",0.322],["@s",0.16],["@g14",0.004],["@z",0.03],["@e",0.0015],["m_abyss",0.22,1,2],["st_dark",0.008,0,0,1],["@e",0.0006]]],
+  w69: ["P",1,[["hp3",0.5,1,2],["@s",0.02],["@g14",0.004],["mp3",0.1],["m_shadow",0.22,1,2],["m_abyss",0.12,1,2],["bw_obsid",0.004,0,0,1],["dg_shadow",0.004,0,0,1],["@e",0.0006]]],
+  w70: ["X",1,[["hp3",0.33],["@s",0.02],["@g14",0.004],["@w14",0.02],["m_asteel",0.22,1,2],["m_abyss",0.12,1,2],["m_shard",0.12],["m_mstone",0.04],["m_hstone",0.02],["sw_dk",0.008,0,0,1],["ck_dk",0.008,0,0,1],["@e",0.0006]]],
+  x_shroom_red: ["P",1,[["hp1",0.5,1,2],["@s",0.02],["@g2",0.03],["mp1",0.1],["m_moss",0.22,1,2]]],
+  x_shroom_violet: ["M",1,[["hp1",0.215],["@s",0.02],["@g2",0.03],["mp1",0.4,1,2],["m_moss",0.22,1,2]]],
+  x_toadfolk: ["A",1,[["hp1",0.205],["@s",0.02],["@g2",0.03],["@a2",0.025],["m_lava",0.22,1,2],["m_moss",0.12,1,2],["ar_swamp",0.002667,0,0,1],["bt_swamp",0.002667,0,0,1],["ar_scale",0.002667,0,0,1]]],
+  x_bandit_grunt: ["G",2.2,[["hp1",0.094],["@s",0.02],["@g3",0.004],["$",0.05,8,12],["m_silver",0.22,1,2],["sw_bandit",0.008,0,0,1]]],
+  x_bandit_nomad: ["X",1,[["hp1",0.098],["@s",0.02],["@g3",0.004],["@w3",0.02],["m_silver",0.22,1,2],["sw_bandit",0.008,0,0,1]]],
+  x_poacher: ["R",1,[["hp1",0.102],["@s",0.02],["@g3",0.004],["@r3",0.012],["m_wood",0.22,1,2],["xb_forest",0.002,0,0,1],["ar_ranger",0.002,0,0,1],["ck_ranger",0.002,0,0,1],["sh_ranger",0.002,0,0,1]]],
+  x_spider_amber: ["T",1,[["hp1",0.102],["@s",0.02],["@g3",0.004],["m_thread",0.484,1,3],["m_shard",0.06],["ar_web",0.008,0,0,1]]],
+  x_spider_venom: ["R",1,[["hp1",0.11],["@s",0.02],["@g3",0.004],["@r3",0.012],["m_thread",0.22,1,2],["m_shard",0.12],["ar_web",0.016,0,0,1]]],
+  x_ratman: ["J",1,[["hp1",0.118],["@s",0.02],["@g4",0.004],["$",0.015,30,50],["@g5",0.012],["m_shard",0.03],["@e",0.003],["m_bone",0.22,1,2]]],
+  x_beetle_war: ["A",1,[["hp1",0.126],["@s",0.02],["@g4",0.004],["@a4",0.025],["m_bone",0.22,1,2]]],
+  x_hyena_spot: ["H",1,[["hp1",0.114],["@s",0.02],["@g4",0.004],["ph",0.09],["m_fang",0.22,1,2]]],
+  x_hyena_red: ["C",1,[["hp1",0.122],["@s",0.02],["@g4",0.004],["pc",0.09],["m_fang",0.22,1,2]]],
+  x_beast_thorn: ["P",1,[["hp1",0.5,1,2],["@s",0.02],["@g4",0.004],["mp1",0.1],["m_hide",0.22,1,2]]],
+  x_lioness_rock: ["R",1,[["hp1",0.13],["@s",0.02],["@g4",0.004],["@r4",0.012],["m_hide",0.22,1,2],["m_shard",0.12],["m_mstone",0.04]]],
+  x_plague_mutant: ["M",1,[["hp1",0.158],["@s",0.02],["@g6",0.004],["mp1",0.4,1,2],["m_ash",0.22,1,2]]],
+  x_plague_maw: ["P",1,[["hp1",0.5,1,2],["@s",0.02],["@g6",0.004],["mp1",0.1],["m_ash",0.22,1,2]]],
+  x_plague_alch: ["P",1,[["hp2",0.5,1,2],["@s",0.02],["@g6",0.004],["mp2",0.1],["m_ash",0.22,1,2],["m_shard",0.12],["m_mstone",0.04],["@e",0.0006]]],
+  x_stitched: ["A",1,[["hp1",0.166],["@s",0.02],["@g6",0.004],["@a6",0.025],["m_ash",0.22,1,2]]],
+  x_bull_iron: ["A",1,[["hp2",0.178],["@s",0.02],["@g7",0.004],["@a7",0.025],["m_hide",0.22,1,2],["hm_con",0.004,0,0,1],["nk_con",0.004,0,0,1],["@e",0.0006]]],
+  x_behemoth_tusk: ["J",1,[["hp2",0.182],["@s",0.02],["@g7",0.004],["$",0.015,30,50],["@g8",0.012],["m_mstone",0.03],["@e",0.003],["m_hide",0.22,1,2],["hm_con",0.004,0,0,1],["nk_con",0.004,0,0,1],["@e",0.0006]]],
+  x_minotaur: ["X",1,[["hp2",0.19],["@s",0.02],["@g7",0.004],["@w7",0.02],["m_bear",0.22,1,2],["m_shard",0.12],["m_mstone",0.04],["hm_con",0.008,0,0,1],["nk_con",0.008,0,0,1],["@e",0.0006]]],
+  x_thug_harbor: ["G",2.2,[["hp2",0.198],["@s",0.02],["@g8",0.004],["$",0.05,8,12],["m_silver",0.22,1,2],["@e",0.0006]]],
+  x_pirate_red: ["G",2.2,[["hp2",0.202],["@s",0.02],["@g8",0.004],["$",0.05,8,12],["m_silver",0.22,1,2],["@e",0.0006]]],
+  x_pirate_deck: ["S",1,[["hp2",0.206],["@s",0.02],["@g8",0.004],["ps",0.06],["m_silver",0.22,1,2],["@e",0.0006]]],
+  x_pirate_captain: ["J",1,[["hp2",0.21],["@s",0.02],["@g8",0.004],["$",0.015,30,50],["@g9",0.012],["m_mstone",0.03],["@e",0.003],["m_silver",0.22,1,2],["m_shard",0.12],["m_mstone",0.04],["@e",0.0006]]],
+  x_bone_sailor: ["P",1,[["hp2",0.5,1,2],["@s",0.02],["@g8",0.004],["mp2",0.1],["m_ash",0.22,1,2],["@e",0.0006]]],
+  x_bone_deck: ["A",1,[["hp2",0.202],["@s",0.02],["@g8",0.004],["@a8",0.025],["m_ash",0.22,1,2],["@e",0.0006]]],
+  x_bone_mate: ["Z",1,[["hp2",0.206],["@s",0.16],["@g8",0.004],["@z",0.03],["@e",0.0015],["m_ash",0.22,1,2],["@e",0.0006]]],
+  x_bone_captain: ["J",1,[["hp2",0.21],["@s",0.02],["@g8",0.004],["$",0.015,30,50],["@g9",0.012],["m_mstone",0.03],["@e",0.003],["m_ash",0.22,1,2],["m_shard",0.12],["m_mstone",0.04],["@e",0.0006]]],
+  x_shell_azure: ["A",1,[["hp2",0.214],["@s",0.02],["@g9",0.004],["@a9",0.025],["m_bone",0.22,1,2],["@e",0.0006]]],
+  x_shell_jade: ["R",1,[["hp2",0.218],["@s",0.02],["@g9",0.004],["@r9",0.012],["m_bone",0.22,1,2],["@e",0.0006]]],
+  x_golem_coral: ["J",1,[["hp2",0.222],["@s",0.02],["@g9",0.004],["$",0.015,30,50],["@g10",0.012],["m_mstone",0.03],["@e",0.003],["rg_golem",0.008,0,0,1],["@e",0.0006]]],
+  x_shell_conch: ["Z",1,[["hp2",0.222],["@s",0.16],["@g9",0.004],["@z",0.03],["@e",0.0015],["m_bone",0.22,1,2],["@e",0.0006]]],
+  x_shell_claw: ["A",1,[["hp2",0.226],["@s",0.02],["@g9",0.004],["@a9",0.025],["m_bone",0.22,1,2],["@e",0.0006]]],
+  x_turtle_rock: ["C",1,[["hp2",0.226],["@s",0.02],["@g9",0.004],["pc",0.09],["m_bone",0.22,1,2],["@e",0.0006]]],
+  x_turtle_iron: ["A",1,[["hp2",0.23],["@s",0.02],["@g9",0.004],["@a9",0.025],["m_bone",0.22,1,2],["m_shard",0.12],["m_mstone",0.04],["@e",0.0006]]],
+  x_croc_swamp: ["T",1,[["hp2",0.226],["@s",0.02],["@g9",0.004],["m_lizard",0.484,1,3],["m_shard",0.06],["sp_lizard",0.004,0,0,1],["sd_lizard",0.004,0,0,1],["@e",0.0006]]],
+  x_jackal_guard: ["X",1,[["hp2",0.242],["@s",0.02],["@g10",0.004],["@w10",0.02],["m_wrap",0.22,1,2],["ck_star",0.008,0,0,1],["@e",0.0006]]],
+  x_tomb_king: ["J",1,[["hp2",0.25],["@s",0.02],["@g10",0.004],["$",0.015,30,50],["@g11",0.012],["m_mstone",0.03],["@e",0.003],["m_wrap",0.22,1,2],["m_shard",0.12],["m_mstone",0.04],["m_hstone",0.02],["ck_star",0.016,0,0,1],["@e",0.0006]]],
+  x_golem_iron: ["A",1,[["hp2",0.246],["@s",0.02],["@g10",0.004],["@a10",0.025],["m_bone",0.22,1,2],["rg_golem",0.008,0,0,1],["@e",0.0006]]],
+  x_succubus: ["R",1,[["hp3",0.282],["@s",0.02],["@g12",0.004],["@r12",0.012],["m_shadow",0.22,1,2],["ar_abyss",0.004,0,0,1],["st_obsid",0.004,0,0,1],["@e",0.0006]]],
+  x_gorgon_queen: ["J",1,[["hp3",0.29],["@s",0.02],["@g12",0.004],["$",0.015,30,50],["@g13",0.012],["m_mstone",0.03],["@e",0.003],["m_shadow",0.22,1,2],["m_shard",0.12],["m_mstone",0.04],["m_hstone",0.02],["ar_abyss",0.008,0,0,1],["st_obsid",0.008,0,0,1],["@e",0.0006]]],
+  x_hound_magma: ["C",1,[["hp3",0.298],["@s",0.02],["@g13",0.004],["pc",0.09],["m_lava",0.22,1,2],["gs_obsid",0.001333,0,0,1],["sw_obsid",0.001333,0,0,1],["bw_obsid",0.001333,0,0,1],["st_obsid",0.001333,0,0,1],["ar_obsid",0.001333,0,0,1],["bt_lava",0.001333,0,0,1],["@e",0.0006]]],
+  x_hound_three: ["R",1,[["hp3",0.31],["@s",0.02],["@g13",0.004],["@r13",0.012],["m_obsid",0.22,1,2],["m_heart",0.04],["m_shard",0.12],["m_mstone",0.04],["m_hstone",0.02],["@e",0.0006]]],
+  x_bone_tyrant: ["J",1,[["hp3",0.326],["@s",0.02],["@g14",0.004],["$",0.015,30,50],["@g14",0.012],["m_mstone",0.03],["@e",0.003],["m_ash",0.22,1,2],["m_asteel",0.12,1,2],["m_shard",0.12],["m_mstone",0.04],["m_hstone",0.02],["@e",0.0006]]] };
+/*>DROPS*/
 // 처음 지급하는 장비 (현재 빌드는 Lv45 시연 캐릭터라 그 구간 장비 + 가죽 벨트)
 const KIT_NET = { knight: { wpn: 'sw_seria', helm: 'hm_steel', armor: 'ar_steel', shield: 'sd_steel', cloak: 'ck_guard', gloves: 'gl_steel', boots: 'bt_steel', belt: 'bl_leather' },
   archer: { wpn: 'bw_orc', helm: 'hm_cap', armor: 'ar_bear', cloak: 'ck_wolf', gloves: 'gl_archer', boots: 'bt_leather', belt: 'bl_leather' }, mage: { wpn: 'st_spirit', helm: 'hm_cap', armor: 'ar_spirit', cloak: 'ck_star', gloves: 'gl_leather', boots: 'bt_leather', belt: 'bl_leather' } };
@@ -668,18 +814,29 @@ function iIcon(id) { const it = IT[id]; if (it.ic) return icoF(it.ic[0], it.ic[1
   const n = it.k === 'wpn' ? (/bow/.test(it.wt) ? 'eq_longbow' : it.wt === 'staff' ? 'eq_crystal_staff' : 'eq_sword') : it.k === 'helm' ? (it.mat === '천' ? 'eq_mage_hood' : it.mat === '가죽' ? 'eq_leather_hood' : 'eq_steel_helm') : it.k === 'armor' ? (it.mat === '천' ? 'eq_mage_robe' : it.mat === '가죽' ? 'eq_ranger_armor' : 'eq_plate_armor')
     : it.k === 'shirt' ? 'eq_mage_robe' : it.k === 'cloak' ? ['eq_travel_cloak', 'eq_forest_cloak', 'eq_mana_cloak'][h % 3] : it.k === 'gloves' ? (it.mat === '천' ? 'eq_cloth_gloves' : it.cls === 'a' ? 'eq_archer_gloves' : 'eq_leather_gloves') : it.k === 'boots' ? (it.mat === '가죽' ? 'eq_leather_boots' : 'eq_steel_boots') : it.k === 'shield' ? 'eq_wood_shield' : it.k === 'neck' || it.k === 'ear' ? 'amulet' : it.k;
   return icoF(n, MATF[it.mat] || (it.k === 'belt' ? `hue-rotate(${(h % 5) * 18 - 36}deg) saturate(.8)` : it.acc ? `hue-rotate(${(h % 9) * 40 - 160}deg)` : soft && !it.pr ? `hue-rotate(${(h % 7) * 14 - 42}deg)` : '')); }
-// ---- 드롭: 표의 항목마다 따로 굴린다. 줍기는 무료 자동 줍기(바닥에 떨어지는 대신 바로 가방으로). 장비는 미확인, 5% 축복 · 5% 저주, 낮은 확률로 +1~+3
-function loot(m) { const T = MT[m.type], lv = T.lv, L = [], r = (id, p, a, b) => { if (Math.random() < p) L.push([id, a ? a + Math.floor(Math.random() * (b - a + 1)) : 1]); };
-  for (const id of lv <= 5 ? ['m_hide', 'm_bone'] : lv <= 10 ? ['m_moss', 'm_bone'] : lv <= 15 ? ['m_fang', 'm_sap'] : lv <= 25 ? [] : lv <= 30 ? ['m_ash'] : lv <= 35 ? ['m_bear'] : []) r(id, /bone|fang|sap/.test(id) ? 0.2 : 0.25, 1, 2);
-  if (T.boss) L.push(['hp2', 5]); else r(lv >= 55 ? 'hp3' : lv >= 30 ? 'hp2' : 'hp1', T.pot * (!NET && lv <= 10 ? 2.5 : 1));   // the first grounds: potions drop 2.5x as often (bot play-throughs ran out of gold on potions by Lv3)
-  r(['tp_home', 'tp_rand', 'ident'][Math.random() * 3 | 0], 0.03); if (lv >= 30) r(Math.random() < 0.4 ? 'scrW' : 'scrA', 0.0005);
-  if (m.elite) { r('m_shard', 0.1); if (lv >= 20) r('m_mstone', 0.03); }
-  for (const d of DROPX[m.type] || []) r(d[0], d[1] < 1 ? d[1] * (m.elite ? 1.5 : 1) : 1, d[2], d[3]);
-  if (!NET && lv <= 10 && Math.random() < (m.elite ? 0.08 : 0.03)) { let G = EARLY[lv <= 5 ? 0 : 1]; const mine = G.filter(id => canWear(IT[id])); if (mine.length && Math.random() < 0.6) G = mine; L.push([G[Math.random() * G.length | 0], 1]); }   // the first hunting grounds hand out the first gear: about one piece in 30 kills, more often than not one the hero's class can wear
-  if (T.bp) { const got = { pc: 0, ph: 0, pw: 0 }; for (let i = 0; i < T.bp; i++) got[['pc', 'ph', 'pw'][Math.random() * 3 | 0]]++; for (const k in got) if (got[k]) L.push([k, got[k]]); }
-  if (T.boss) { L.push(['scrA', 1]); if (Math.random() < 0.5) L.push(['scrW', 1]); }
-  for (const [id, n] of L) { const it = IT[id], v = Math.random(), x = it.st ? null : { un: 1, bl: v < 0.05 ? 1 : v < 0.1 ? -1 : 0, en: it.acc || Math.random() > 0.1 ? 0 : 1 + (Math.random() * 3 | 0) };
-    if (give(id, n, x)) log(`아이템을 획득했습니다. (${x ? '미확인 ' : ''}${it.n}${n > 1 ? ' ×' + n : ''})`); else log(`${it.n}을(를) 주울 수 없습니다. (${WT.lv >= 3 ? '무게 초과' : '가방 가득'})`); } }
+// ---- 드롭: 표의 항목마다 따로 굴린다. 떨어진 물건은 바닥에 놓이고(drops), 다가가 주워야 가방에 들어온다. 장비는 미확인, 5% 축복 · 5% 저주, 낮은 확률로 +1~+3
+const TRAITN = { P: '체력 물약', M: '마나 물약', C: '용기의 물약', H: '사냥꾼의 물약', W: '지혜의 물약', S: '신속 물약', G: '루엔 주머니', J: '대박', X: '무기', A: '방어구', R: '장신구', T: '재료', Z: '주문서' };
+const rnd = a => a[Math.random() * a.length | 0];
+function loot(m) { const D = DROP[m.type] || DROP.w01, L = [], em = m.elite ? 1.5 : 1, add = (id, n) => { const o = IT[id].st && L.find(l => l[0] === id); if (o) o[1] += n; else L.push([id, n]); }; let jack = 0;
+  for (const d of D[2]) { if (Math.random() >= (d[1] >= 1 ? 1 : d[1] * em)) continue; const n = d[2] ? d[2] + Math.floor(Math.random() * (d[3] - d[2] + 1)) : 1, k = d[0];
+    if (k === '$') jack += n; else if (k === '@s') add(rnd(['tp_home', 'tp_rand', 'ident']), 1); else if (k === '@z') add(rnd(['bless', 'holy', 'uncurse']), 1); else if (k === '@e') add(Math.random() < 0.4 ? 'scrW' : 'scrA', 1);
+    else if (k === '@b') for (let i = 0; i < n; i++) add(rnd(['pc', 'ph', 'pw']), 1);
+    else if (k[0] === '@') { let G = DPOOL[k.slice(1)] || []; const mine = G.filter(id => canWear(IT[id])); if (mine.length && Math.random() < 0.6) G = mine; if (G.length) add(rnd(G), 1); }   // more often than not a piece the hero's class can wear
+    else add(k, n); }
+  return [L.map(([id, n]) => { const v = Math.random(); return [id, n, IT[id].st ? null : { un: 1, bl: v < 0.05 ? 1 : v < 0.1 ? -1 : 0, en: IT[id].acc || Math.random() > 0.1 ? 0 : 1 + (Math.random() * 3 | 0) }]; }), jack]; }
+// what lies on the ground. It pops out of the monster, lands within a step of it and waits DLIFE seconds for someone to pick it up
+const drops = [], DLIFE = 180, DPOP = 0.5; let lootOn = false, dropN = 0;
+function dropItem(id, n, e, ox, oz) { let a = Math.random() * 6.283, tx = ox, tz = oz; for (let k = 0; k < 7; k++, a += 2.4) { const r = 0.45 + Math.random() * 0.6, x = ox + Math.sin(a) * r, z = oz + Math.cos(a) * r * 0.8; if (!blocked(x, z, 0.25) && !drops.some(d => Math.hypot(d.tx - x, d.tz - z) < 0.3)) { tx = x; tz = z; break; } }
+  const it = IT[id], rare = id === 'scrW' || id === 'scrA' || id === 'm_hstone' ? 2 : !it.st ? 1 : 0; drops.push({ id, n, e, x: ox, z: oz, h: 0.5, ox, oz, tx, tz, t: 0, rare, li: (dropN++) % 3 }); }
+const dropName = d => IT[d.id].n + (d.n > 1 ? ' ×' + d.n : '');
+function nearDrop(maxD, skip) { let best = null, bd = maxD; for (const d of drops) { if (d.t < DPOP || d.no === skip && skip) continue; const k = Math.hypot(d.tx - P.x, d.tz - P.z); if (k < bd) { bd = k; best = d; } } return best; }
+function startPick(d, chain) { if (P.dead || !d) return; P.engage = false; P.wantSkill = null; P.talk = null; if (Math.hypot(d.tx - P.x, d.tz - P.z) > 1.4) goTo(d.tx, d.tz); else { P.goal = null; P.path = null; } P.pick = d; P.chain = chain; P.pickT = 0; }
+function lootBtn() { if (P.dead) return; const d = nearDrop(9); if (d) startPick(d, P.chainN = (P.chainN | 0) + 1); else log('주변에 주울 물건이 없습니다.'); }
+// the hero bends down (KA.pick): everything within reach of the hand goes into the bag in one motion
+function takeDrops() { let got = 0; for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; if (d.t < DPOP || Math.hypot(d.tx - P.x, d.tz - P.z) > 1.15) continue;
+    if (give(d.id, d.n, d.e)) { drops.splice(i, 1); got++; log(`아이템을 획득했습니다. (${d.e ? '미확인 ' : ''}${dropName(d)})`); addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); }
+    else { d.no = P.chainN; log(`${IT[d.id].n}을(를) 주울 수 없습니다. (${WT.lv >= 3 ? '무게 초과' : '가방 가득'})`); } }
+  if (got) { SND.play('coins', P.x, P.z, 2); save(); } }
 // ---- 쓰기: 물약(같은 재사용 대기 1.5초), 이동·해제·버프 주문서, 확인
 const potN = () => have('hp1') + have('hp2') + have('hp3');
 const hpPick = () => { const miss = ST.maxHp - P.hp, L = ['hp3', 'hp2', 'hp1'].filter(id => have(id)); return L.find(id => IT[id].heal[1] <= miss) || L[L.length - 1]; };   // the biggest potion that would not be wasted
@@ -872,9 +1029,10 @@ function hurtMob(m, mult, kind) {
 }
 function killMob(m) {
   m.dead = true; m.deadT = 0; m.hp = 0; if (P.target === m) P.target = null;
-  if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); HIT.stop = Math.max(HIT.stop, 0.09); shake = Math.max(shake, 4); SND.play('coins', m.x, m.z, T.boss ? 12 : m.elite ? 8 : 5); gainExp(Math.max(1, Math.round(T.exp * m.rw * expMul(m.lv)))); const g = Math.round(T.gold * m.rw * (0.7 + Math.random() * 0.6)); S.gold += g;
+  if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); HIT.stop = Math.max(HIT.stop, 0.09); shake = Math.max(shake, 4); SND.play('coins', m.x, m.z, T.boss ? 12 : m.elite ? 8 : 5); gainExp(Math.max(1, Math.round(T.exp * m.rw * expMul(m.lv)))); const DR = DROP[m.type], [LT, jack] = NET ? [[], 0] : loot(m), g = Math.round(T.gold * m.rw * (!NET && DR ? DR[1] : 1) * (0.7 + Math.random() * 0.6)), jg = jack ? Math.round(T.gold * jack * (0.9 + Math.random() * 0.2)) : 0; S.gold += g + jg;
     for (let i = 0; i < (T.boss ? 14 : m.elite ? 8 : 5); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 2.4, vz: (Math.random() - 0.5) * 1.6, vh: 2.5 + Math.random() * 1.5, t: 0 }); log(`루엔을 획득했습니다. (+${g.toLocaleString()})`);
-    loot(m); if (T.boss) { toast('잿빛 송곳니 처치!'); shake = 6; }
+    if (jg) { toast(`${jack >= 20 ? '대박!' : '루엔 주머니!'} +${jg.toLocaleString()} 루엔`); log(`${jack >= 20 ? '대박! ' : ''}묵직한 루엔 주머니를 발견했습니다. (+${jg.toLocaleString()})`); SND.play('coins', m.x, m.z, 12); for (let i = 0; i < (jack >= 20 ? 26 : 12); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 3.4, vz: (Math.random() - 0.5) * 2.4, vh: 2.5 + Math.random() * 2.5, t: -Math.random() * 0.25 }); }
+    for (const [id, n, e] of LT) dropItem(id, n, e, m.x, m.z); if (T.boss) { toast('잿빛 송곳니 처치!'); shake = 6; }
     else if (m.elite && m.rw > 1) toast('정예 처치!');
     qEvent(m.type); S.kills++; }
   else { m.anim = 'scareHit'; m.t = 0; gainExp(30); log('허수아비를 쓰러뜨렸습니다.'); }
@@ -893,7 +1051,7 @@ function hurtPlayer(v, from) {
 
 // ================= player actions =================
 function nearestMob(maxD, wolvesOnly, pref, screen) { let best = null, bd = maxD; for (const m of mobs) { if (m.dead || (wolvesOnly && m.kind !== 'wolf')) continue; if (screen) { const [X, Y] = toScr(m.x, m.z, 0.5); if (X < 0 || Y < 0 || X > innerWidth || Y > innerHeight) continue; } const d = Math.hypot(m.x - P.x, m.z - P.z) * (pref && m.type !== pref ? 3 : 1); if (d < bd) { bd = d; best = m; } } return best; }
-function attackBtn() { if (P.dead || heavy()) return; if (!P.target || P.target.dead) P.target = nearestMob(Math.max(9, (CC.range || 0) + 1)); if (P.target) { P.goal = null; P.engage = true; } else log('주변에 공격할 대상이 없습니다.'); }
+function attackBtn() { if (P.dead || heavy()) return; P.pick = null; if (!P.target || P.target.dead) P.target = nearestMob(Math.max(9, (CC.range || 0) + 1)); if (P.target) { P.goal = null; P.engage = true; } else log('주변에 공격할 대상이 없습니다.'); }
 function useSkill(id) {
   if (P.dead) return; const s = SK[id]; if (s.t > 0) return;
   if (id === 'pot') { if (potN() <= 0) { log('체력 물약이 없습니다.'); return; } quaff(hpPick()); return; }
@@ -921,11 +1079,12 @@ function updatePlayer(dt) {
   if (P.auto && !P.dead && P.hp < ST.maxHp * 0.4) useSkill('pot');
   if (P.auto && !P.dead && P.target && P.engage) { const k = { knight: 'c', archer: 'h', mage: 'w' }[CID]; if (S.bf[k] <= 0 && S.bp[k] > 0) drink(k); }
   const j = joy.on ? [joy.dx, joy.dy] : keyVec(), manual = Math.hypot(j[0], j[1]) > 0.15 && !P.dead, free = P.anim === 'idle' || P.anim === 'walk';
-  if (manual) { P.engage = false; P.wantSkill = null; P.goal = null; P.path = null; P.talk = null; }
+  if (manual) { P.engage = false; P.wantSkill = null; P.goal = null; P.path = null; P.talk = null; P.pick = null; }
   if (!P.dead && free) {
     let mvx = 0, mvz = 0;
     if (manual) { const a = Math.round(Math.atan2(j[0], j[1]) / (Math.PI / 4)) * (Math.PI / 4); mvx = Math.sin(a); mvz = Math.cos(a); }   // stick input moves in the sprite's 8 directions so the feet never slide sideways
     else if (P.goal) { const dx = P.goal[0] - P.x, dz = P.goal[1] - P.z, d = Math.hypot(dx, dz); if (d < (P.path && P.path.length ? 0.45 : 0.3)) P.goal = P.path && P.path.length ? P.path.shift() : null; else { mvx = dx / d; mvz = dz / d; } }
+    else if (P.pick) { const d = P.pick, dx = d.tx - P.x, dz = d.tz - P.z, dd = Math.hypot(dx, dz); if (drops.indexOf(d) < 0 || (P.pickT += dt) > 8) P.pick = null; else if (dd > 0.6) { mvx = dx / dd; mvz = dz / dd; } else { if (dd > 0.08) P.dir = dirOf(dx, dz); P.pick = null; P.anim = 'pick'; P.t = 0; P.done = {}; } }
     else if (P.target && !P.target.dead && P.engage) {
       const T = P.target, dx = T.x - P.x, dz = T.z - P.z, d = Math.hypot(dx, dz), reach = (CC.range || (P.wantSkill === 's2' ? 1.8 : 1.45)) + (T.r || 0.3);
       if (d > reach) { mvx = dx / d; mvz = dz / d; }
@@ -954,11 +1113,12 @@ function updatePlayer(dt) {
   if (P.anim === 'skill' && CC.range) for (const hf of [].concat(KA.skill.hit || [5])) if (f >= hf && !P.done[hf]) { P.done[hf] = 1; const T = P.target && !P.target.dead ? P.target : nearestMob(CC.range + 1); if (T) { if (CID === 'archer') { const tg = [T, ...mobs.filter(m => m !== T && !m.dead && m.kind === 'wolf' && Math.hypot(m.x - T.x, m.z - T.z) < 4).slice(0, 2)]; tg.forEach((m, i) => shoot(m, 1.5, true, i * 0.08)); } else shoot(T, 1.5, true, 0, 2.6); } }
   if (P.anim === 'skill' && !CC.range) for (const hf of [].concat(KA.skill.hit || [2, 5])) if (f >= hf && !P.done[hf]) { P.done[hf] = 1; addFx({ t: 'whirl', x: P.x, z: P.z, life: 0.38 }); shake = 3; for (const m of mobs) if (!m.dead && Math.hypot(m.x - P.x, m.z - P.z) < 2.7) hurtMob(m, 1.5, 'skill'); }
   }
-  if (end && P.anim !== 'death') { P.anim = 'idle'; P.t = 0; }
+  if (P.anim === 'pick' && f >= (KA.pick.hit || 3) && !P.done.p) { P.done.p = 1; takeDrops(); }
+  if (end && P.anim !== 'death') { const was = P.anim; P.anim = 'idle'; P.t = 0; if (was === 'pick' && P.chain === P.chainN) { const d = nearDrop(6, P.chainN); if (d) startPick(d, P.chain); else if (P.auto && P.target && !P.target.dead) P.engage = true; } }
 }
 const keys = {};
 addEventListener('keydown', e => { keys[e.code] = 1; if (e.repeat) return; if (e.code === 'Space' || e.code === 'KeyJ') attackBtn(); if (e.code === 'Digit1') useSkill('s1'); if (e.code === 'Digit2') useSkill('s2'); if (e.code === 'Digit3') useSkill('s3'); if (e.code === 'KeyQ') useSkill('pot');
-  if (e.code === 'KeyF') autoBtn(); const md = $('modal').classList.contains('on'); if (e.code === 'Escape' && md) closeDlg(); else if (e.code === 'KeyI' || e.code === 'KeyB') md ? closeDlg() : openDlg('bag'); else if (e.code === 'KeyO') md ? closeDlg() : openDlg('settings'); });
+  if (e.code === 'KeyF') autoBtn(); if (e.code === 'KeyZ') lootBtn(); const md = $('modal').classList.contains('on'); if (e.code === 'Escape' && md) closeDlg(); else if (e.code === 'KeyI' || e.code === 'KeyB') md ? closeDlg() : openDlg('bag'); else if (e.code === 'KeyO') md ? closeDlg() : openDlg('settings'); });
 addEventListener('keyup', e => keys[e.code] = 0);
 const keyVec = () => [(keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0)];
 
@@ -1089,6 +1249,7 @@ function emberAt(x, z, h, vx, vz, up, life) { if (embers.length > 260) return; c
 function fireBurst(x, z, big, h) { const n = big ? 34 : 16; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, sp = (big ? 3 : 2) + Math.random() * (big ? 4.5 : 2.5); emberAt(x, z, (h || 0.7) + Math.random() * 0.5 - (h ? 0.25 : 0), Math.cos(a) * sp, Math.sin(a) * sp, 1.5 + Math.random() * 2, 0.35 + Math.random() * (big ? 0.7 : 0.45)); } }
 function updateFx(dt) {
   updateShots(dt);
+  for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.t += dt; if (d.t < DPOP) { const u = d.t / DPOP; d.x = d.ox + (d.tx - d.ox) * u; d.z = d.oz + (d.tz - d.oz) * u; d.h = 0.5 * (1 - u) + Math.sin(u * Math.PI) * 0.9; } else { d.x = d.tx; d.z = d.tz; d.h = 0; if (d.t > DLIFE) drops.splice(i, 1); } }
   for (const o of fx) if (!o.hold) o.age += dt; for (let i = fx.length - 1; i >= 0; i--) if (fx[i].age > fx[i].life) fx.splice(i, 1);
   for (let i = embers.length - 1; i >= 0; i--) { const e = embers[i]; e.age += dt; if (e.age > e.life) { embers.splice(i, 1); continue; } const dr = Math.exp(-dt * 3.2); e.vx *= dr; e.vz *= dr; e.vh = e.vh * dr + dt * 0.8; e.x += e.vx * dt; e.z += e.vz * dt; e.h = Math.max(0.02, e.h + e.vh * dt); }
   for (const n of nums) n.age += dt; for (let i = nums.length - 1; i >= 0; i--) if (nums[i].age > 1.1) nums.splice(i, 1);
@@ -1152,7 +1313,7 @@ function wTick() { if (!WORLD) return; wReady(); const bi = Math.floor(P.x / WB)
     if (gone) { wcB = null; for (let i = mobs.length - 1; i >= 0; i--) if (mobs[i].blk && gone.has(mobs[i].blk)) { if (P.target === mobs[i]) P.target = null; mobs[i].rm = 1; mobs.splice(i, 1); } } }
   // ways in and out: dungeon mouths, stairs, the boat
   if (clock > tpT && !P.dead) for (const p of WORLD.portals) if (Math.abs(p.p[0] - P.x) < p.r && Math.abs(p.p[1] - P.z) < p.r && Math.hypot(p.p[0] - P.x, p.p[1] - P.z) < p.r) { teleport(p.to[0], p.to[1], p.n); break; } }
-function teleport(x, z, name) { P.x = x; P.z = z; P.goal = null; P.path = null; P.target = null; P.engage = false; P.talk = null; cam.fx = null; tpT = clock + 2.5; wcB = null; const f = $('fade'); if (f) { f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 650); } if (name) { toast(name); log(`${name}(으)로 이동했습니다.`); } SND.ui && SND.ui('open'); wTick(); }
+function teleport(x, z, name) { drops.length = 0; P.pick = null; P.x = x; P.z = z; P.goal = null; P.path = null; P.target = null; P.engage = false; P.talk = null; cam.fx = null; tpT = clock + 2.5; wcB = null; const f = $('fade'); if (f) { f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 650); } if (name) { toast(name); log(`${name}(으)로 이동했습니다.`); } SND.ui && SND.ui('open'); wTick(); }
 function wNpcs() { for (const T of WORLD.towns) for (const q of T.npcs) { const d = NPD && NPD[q[0]]; npcs.push({ kind: 'npc', id: q[0], name: d ? d.name : q[0], x: q[1], z: q[2], anim: 'guard', t: Math.random() * 4000, r: 0.35, town: T.n }); } }
 // ---- chunk painting: ground colour, detail patterns per material, then the old town's own tiles feathered into it
 let WTMP = null;
@@ -1376,6 +1537,7 @@ function draw() {
   // selection ring + tap marker sit on the ground: everything standing over them is drawn again on top
   if (P.target && !P.target.dead) { const T = P.target, r = (T.r || 0.35) + 0.25; L.push({ z: -1e9, ring: [T.x, T.z, r, P.engage ? '#ff5a3a' : '#ffd36a'] }); }
   if (tapMark && tapMark.age < 0.6) L.push({ z: -1e9, ring: [tapMark.x, tapMark.z, 0.25 + tapMark.age * 0.6, '#ffe9a0'] });
+  for (const d of drops) L.push({ z: d.z - 0.35, dr: d });
   sweepNpc(); sweepMob(); for (const m of mobs) if (Math.abs(m.x - P.x) < 48 && Math.abs(m.z - P.z) < 70) L.push({ z: m.z, m }); for (const n of npcs) if (Math.abs(n.x - P.x) < 60 && Math.abs(n.z - P.z) < 80) L.push({ z: n.z, n }); for (const o of others) L.push({ z: o.z, o }); L.push({ z: P.z, me: 1 });
   L.sort((a, b) => a.z - b.z);
   // hero body rect, to tell when a building or tree hides him
@@ -1387,6 +1549,7 @@ function draw() {
     else if (it.ring) { const [x, z, r, col] = it.ring; ring(x, z, r, col); R = [sx(x) - r * PPM - 1, sx(x) + r * PPM + 1, sy(z) - r * PPM * SP - 1, sy(z) + r * PPM * SP + 1]; }
     else if (it.me) { drawHero(); const o = HW * 0.125; R = [sx(P.x) - AX * HS - o, sx(P.x) - AX * HS + HW + o, sy(P.z) - AY * HS - o, sy(P.z) - AY * HS + HW + o]; }
     else if (it.o) { const o = it.o, W = CELL * HS; R = [sx(o.x) - AX * HS, sx(o.x) - AX * HS + W, sy(o.z) - AY * HS, sy(o.z) - AY * HS + W]; if (R[1] < cam.x || R[0] > cam.x + VW || R[3] < cam.y || R[2] > cam.y + VH) continue; drawHero(o); }
+    else if (it.dr) { R = drawDrop(it.dr); if (!R) continue; }
     else if (it.mill) { R = drawSails(it.mill); if (!R) continue; }
     else if (it.n) { R = drawNpc(it.n); }
     else { const m = it.m;
@@ -1414,6 +1577,17 @@ let WALK_D = [[0.1, -54.9], [-72.6, -38.4], [-102.6, 1.3], [-72.5, 41], [-0.1, 5
 const WSPD = 3.5; // move speed; walk frames keep the 2.1 cadence so each step covers a little more ground
 function walkMs(mx, mz) { const D = WALK_D[dirOf(mx, mz)], a = Math.hypot(D[0], D[1]) * CELL * HS / 256, b = Math.hypot(PPM * mx, PPM * SP * mz) * WSPD * 0.913; return a / b * 1000 / KA.walk.n; }
 // e: the local hero (default) or another player online, who carries his own sheet (e.sh) and animation table (e.ka) once loaded
+// an item on the ground: its bag icon, small, with a soft shadow; gear glints, the rare ones stand in a thin pillar of light
+const DIC = {};
+function dropIcon(id) { let o = DIC[id]; if (o) return o.ok ? o : null; o = DIC[id] = { ok: 0, cv: null }; const h = iIcon(id), im = new Image(), m = h.match(/src="([^"]+)"/), f = (h.match(/style="filter:([^"]+)"/) || [])[1];
+  im.onload = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 48; const x = cv.getContext('2d'); if (f) x.filter = f; x.drawImage(im, 0, 0, 48, 48); o.cv = cv; o.ok = 1; };
+  im.src = m ? m[1] : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(h.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" ')); return null; }
+function drawDrop(d) { const X = sx(d.x), Y = sy(d.z, d.h), s = Math.max(20, 1.3 * PPM), o = dropIcon(d.id), left = DLIFE - d.t; if (left < 12 && (clock * 5 | 0) % 2) return null;
+  g.save(); g.globalAlpha = 0.35; g.fillStyle = '#000'; g.beginPath(); g.ellipse(sx(d.x), sy(d.z, 0) + 1, s * 0.38, s * 0.16, 0, 0, 6.283); g.fill(); g.globalAlpha = 1;
+  if (d.rare && d.t >= DPOP) { const a = 0.5 + 0.25 * Math.sin(clock * 4 + d.tx * 7), col = d.rare === 2 ? '255,150,240' : '255,226,140', H = s * (d.rare === 2 ? 3.4 : 1.5), gr = g.createLinearGradient(0, Y - H, 0, Y); gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(1, `rgba(${col},${a * 0.55})`); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(X - s * 0.2, Y - H, s * 0.4, H);
+    const rg = g.createRadialGradient(X, Y - s * 0.3, 0, X, Y - s * 0.3, s * 0.75); rg.addColorStop(0, `rgba(${col},${a * 0.5})`); rg.addColorStop(1, `rgba(${col},0)`); g.fillStyle = rg; g.fillRect(X - s, Y - s * 1.1, s * 2, s * 1.6); g.globalCompositeOperation = 'source-over'; }
+  if (o) { g.imageSmoothingEnabled = true; g.drawImage(o.cv, X - s / 2, Y - s * 0.82, s, s); g.imageSmoothingEnabled = false; } else { g.fillStyle = '#c8b27a'; g.fillRect(X - 3, Y - 6, 6, 6); }
+  g.restore(); return [X - s, X + s, Y - s * (d.rare === 2 ? 3.5 : 1.6), Y + 4]; }
 function drawHero(e) { e = e || P; const ka = e.ka || KA, A = ka[e.anim] || ka.idle, r = A.r, W = CELL * HS, X = Math.round((sx(e.x) - AX * HS) * K) / K, Y = Math.round((sy(e.z) - AY * HS) * K) / K;
   g.save(); g.imageSmoothingEnabled = false; /* the attack sheet is rendered with a 1.25x wider camera (room for the raised sword); drawn 1.25x larger about the cell centre so the body matches */ const ks = A.s || 1, Wk = W * ks, o = (Wk - W) / 2; g.drawImage(e.sh ? e.sh[r] : IMG['h_' + r], Math.min(e.f, (A.n || 8) - 1) * HC, e.dir * HC, HC, HC, X - o, Y - o, Wk, Wk); g.restore(); g.imageSmoothingEnabled = false; }
 // hero seen through a building or tree: a light rim around the silhouette plus the body at partial opacity
@@ -1454,8 +1628,9 @@ function ring(x, z, r, col) { const X = sx(x), Y = sy(z), t = clock * 2; g.fillS
 function drawFx() {
   const c = f2; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, innerWidth, innerHeight); const z = SC;
   const lvCol = m => { if (m.type === 'boss') return '#f0b048'; const d = m.lv - S.lv; return d >= 5 ? '#ff6a50' : d >= -2 ? '#f0e0a0' : d >= -9 ? '#9ad070' : '#a8a49c'; };
-  const plate = (e, name, col, h, bar, barCol, lv) => { const [X, Y] = toScr(e.x, e.z, h); c.font = `800 ${Math.round(9 + z * 1.6)}px "Nanum Myeongjo", serif`; c.textAlign = 'center'; c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = 'rgba(0,0,0,.85)'; const t = lv ? `Lv.${lv} ${name}` : name; c.strokeText(t, X, Y); c.fillStyle = col; c.fillText(t, X, Y);
+  const plate = (e, name, col, h, bar, barCol, lv) => { const [X, Y] = toScr(e.x, e.z, h); c.font = `800 ${Math.round(9 + z * 1.6)}px "Nanum Myeongjo", serif`; c.textAlign = 'center'; c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = 'rgba(0,0,0,.85)'; const t = lv ? `Lv.${lv} ${name}` : name; c.strokeText(t, X, Y); c.fillStyle = col; c.fillText(t, X, Y); if (e === P.target && e.kind === 'wolf' && DROP[e.type]) { const tr = DROP[e.type][0], tt = '✦ ' + TRAITN[tr], fs = Math.round(8 + z * 1.4); c.font = `800 ${fs}px "Nanum Myeongjo", serif`; c.strokeText(tt, X, Y - fs - 4); c.fillStyle = tr === 'J' ? '#ff9cf0' : '#ffd86a'; c.fillText(tt, X, Y - fs - 4); }
     if (bar != null) { const w = 26 + z * 12, hh = 2 + z * 1.3; c.fillStyle = 'rgba(0,0,0,.85)'; c.fillRect(X - w / 2 - 1, Y + 3, w + 2, hh + 2); c.fillStyle = '#140806'; c.fillRect(X - w / 2, Y + 4, w, hh); const gr = c.createLinearGradient(0, Y + 4, 0, Y + 4 + hh); gr.addColorStop(0, barCol[0]); gr.addColorStop(1, barCol[1]); c.fillStyle = gr; c.fillRect(X - w / 2, Y + 4, w * Math.max(0, bar), hh); } };
+  for (const d of drops) { if (d.t < DPOP || (DLIFE - d.t < 12 && (clock * 5 | 0) % 2)) continue; const [X, Y] = toScr(d.tx, d.tz, 1.15 + d.li * 0.28); if (X < -60 || Y < -20 || X > innerWidth + 60 || Y > innerHeight + 20) continue; c.font = `700 ${Math.round(8 + z * 1.3)}px "Noto Sans KR", sans-serif`; c.textAlign = 'center'; c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = 'rgba(0,0,0,.85)'; const t = dropName(d); c.strokeText(t, X, Y); c.fillStyle = d.rare === 2 ? '#ff9cf0' : d.rare ? '#ffe28c' : IT[d.id].k === 'use' ? '#bfe6a8' : '#d6d0c4'; c.fillText(t, X, Y); }
   if (S.names) { plate(P, NET ? S.nm || '용사' : '용사', '#efe6d2', 2.6 * SZ.hero, P.hp / ST.maxHp, ['#86b860', '#2c4e1a']); for (const o of others) if (!o.dead) plate(o, o.name, '#a8d4ff', 2.6 * SZ.hero, o.hp < o.max ? o.hp / o.max : null, ['#86b860', '#2c4e1a'], o.lv); for (const n of npcs) plate(n, n.name, '#d8c08a', 2.6 * SZ.hero); for (const m of mobs) { if (m.dead || m.kind !== 'wolf') continue; const near = Math.hypot(m.x - P.x, m.z - P.z); if (m === P.target || m.hp < m.max || near < (m.type === 'boss' ? 14 : 6)) plate(m, m.name, lvCol(m), mobH(m) + 0.35, m === P.target || m.hp < m.max || m.type === 'boss' ? m.hp / m.max : null, ['#d04a36', '#6a0e08'], m.lv); } }
   // quest marker over the guard
   const q = curQ(), gd = q && npcs.find(n => n.id === q.giver), mk = q && (!S.qa || S.qn >= qGoal()); if (gd && mk) { const [X, Y] = toScr(gd.x, gd.z, 3.55); const by = Math.sin(clock * 4) * 3, ch = S.qa ? '?' : '!'; const fs = Math.round(18 + z * 4); c.font = `${fs}px "Black Han Sans"`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = '#1a1006'; c.strokeText(ch, X, Y + by); const gr = c.createLinearGradient(0, Y + by - fs * 0.8, 0, Y + by); gr.addColorStop(0, '#f8e0a0'); gr.addColorStop(1, '#c87818'); c.fillStyle = gr; c.fillText(ch, X, Y + by); }
@@ -1672,7 +1847,7 @@ function findPath(ax, az, tx, tz) { if (!GRID || !GM) return null; let N; if (WO
   if (!found) return null; const pts = []; for (let k = t0; k >= 0; k = N.fr[k]) pts.push([N.x0 + (k % W + 0.5) * c, N.z0 + (((k / W) | 0) + 0.5) * c]); pts.reverse();
   if (!blocked(tx, tz, P.r)) pts[pts.length - 1] = [tx, tz];
   const out = []; let ax2 = ax, az2 = az, k = 0; while (k < pts.length - 1) { let j = k + 1; while (j + 1 < pts.length && clearLine(ax2, az2, pts[j + 1][0], pts[j + 1][1])) j++; out.push(pts[j]); [ax2, az2] = pts[j]; k = j; } if (!out.length) out.push(pts[pts.length - 1]); return out; }
-function goTo(x, z) { P.engage = false; P.wantSkill = null; const path = Math.hypot(x - P.x, z - P.z) > 1.2 && !clearLine(P.x, P.z, x, z) ? findPath(P.x, P.z, x, z) : null; if (path && path.length) { P.goal = path.shift(); P.path = path; } else { P.goal = [x, z]; P.path = null; } }
+function goTo(x, z) { P.engage = false; P.wantSkill = null; P.pick = null; const path = Math.hypot(x - P.x, z - P.z) > 1.2 && !clearLine(P.x, P.z, x, z) ? findPath(P.x, P.z, x, z) : null; if (path && path.length) { P.goal = path.shift(); P.path = path; } else { P.goal = [x, z]; P.path = null; } }
 $('tQ').onclick = () => { tab = 'q'; $('tQ').classList.add('on'); $('tP').classList.remove('on'); renderQuest(); };
 $('tP').onclick = () => { tab = 'p'; $('tP').classList.add('on'); $('tQ').classList.remove('on'); renderQuest(); };
 function syncAuto() { $('bAuto').classList.toggle('on', P.auto); }
@@ -1783,8 +1958,8 @@ const joyEl = $('joy'), knob = $('knob');
 const joyU = () => joyEl.getBoundingClientRect().width / 136 || 1;
 function joyHome() { const r = joyEl.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
 function toWorld(cx, cy) { const X = cx / SC + cam.x, Y = cy / SC + cam.y; return [X / PPM + X0, (Y / PPM - TOP) / SP]; }
-function pick(cx, cy) { const X = cx / SC + cam.x, Y = cy / SC + cam.y; let best = null, bz = -1e9; const tst = (e, w, h) => { const ex = sx(e.x), ey = sy(e.z); if (Math.abs(X - ex) < w && Y > ey - h && Y < ey + 8 && e.z > bz) { best = e; bz = e.z; } }; for (const m of mobs) if (!m.dead) tst(m, m.kind === 'wolf' ? Math.max(16, Math.min(46, (mobJ(m) ? mobJ(m).size.len : 1) * 13 * ((MT[m.type] || MT.grey).dsc || 1))) : 16, m.kind === 'wolf' ? Math.max(28, mobH(m) * 30 + 8) : 56); for (const n of npcs) tst(n, 18, 74); return best; }
-function onPick(e) { if (P.dead) return; if (e.kind === 'npc') { P.target = null; P.engage = false; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < 2.4) openDlg(e.id); else { goTo(e.x + 0.3, e.z + 1.0); P.talk = e; } return; } P.target = e; P.engage = true; P.goal = null; P.talk = null; }
+function pick(cx, cy) { const X = cx / SC + cam.x, Y = cy / SC + cam.y; let best = null, bz = -1e9; const tst = (e, w, h) => { const ex = sx(e.x), ey = sy(e.z); if (Math.abs(X - ex) < w && Y > ey - h && Y < ey + 8 && e.z > bz) { best = e; bz = e.z; } }; for (const m of mobs) if (!m.dead) tst(m, m.kind === 'wolf' ? Math.max(16, Math.min(46, (mobJ(m) ? mobJ(m).size.len : 1) * 13 * ((MT[m.type] || MT.grey).dsc || 1))) : 16, m.kind === 'wolf' ? Math.max(28, mobH(m) * 30 + 8) : 56); for (const n of npcs) tst(n, 18, 74); if (!best) { let bd = 1e9; for (const d of drops) { if (d.t < DPOP) continue; const k = Math.hypot(X - sx(d.tx), (Y - sy(d.tz) + 8) * 1.2); if (k < 20 && k < bd) { bd = k; best = { kind: 'drop', d }; } } } return best; }
+function onPick(e) { if (P.dead) return; if (e.kind === 'drop') { startPick(e.d, 0); return; } P.pick = null; if (e.kind === 'npc') { P.target = null; P.engage = false; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < 2.4) openDlg(e.id); else { goTo(e.x + 0.3, e.z + 1.0); P.talk = e; } return; } P.target = e; P.engage = true; P.goal = null; P.talk = null; }
 gc.addEventListener('pointerdown', e => {
   if ($('modal').classList.contains('on')) return;
   const [hx, hy] = joyHome(), nearJoy = !UI.pc && Math.hypot(e.clientX - hx, e.clientY - hy) < 90;
@@ -1805,7 +1980,7 @@ function joyMove(e) { let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; cons
 const btn = (id, fn) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); b.classList.add('press'); fn(); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => b.classList.remove('press')); };
 btn('bAtk', attackBtn); btn('bS1', () => useSkill('s1')); btn('bS2', () => useSkill('s2')); btn('bS3', () => useSkill('s3')); btn('bPot', () => useSkill('pot'));
 function autoBtn() { P.auto = !P.auto; syncAuto(); if (!P.auto) { P.engage = false; P.wantSkill = null; } log(P.auto ? '자동 전투를 시작합니다.' : '자동 전투를 멈춥니다.'); }
-btn('bAuto', autoBtn);
+btn('bAuto', autoBtn); btn('bLoot', lootBtn);
 
 // ================= button art (painted once into the round buttons) =================
 // archer and mage skill buttons: arrows / fire instead of the knight's blades
@@ -1831,6 +2006,7 @@ function paintButtons() {
   { const [c, s] = ctxOf('bS2'); disc(c, s, '#203048', '#04060a'); c.save(); c.translate(s / 2, s / 2); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { c.rotate(Math.PI * 2 / 3); const gr = c.createLinearGradient(0, -s * 0.4, 0, s * 0.1); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, 'rgba(60,150,255,0)'); c.strokeStyle = gr; c.lineWidth = s * 0.09; c.lineCap = 'round'; c.beginPath(); c.arc(0, 0, s * 0.3, -1.6, 0.4); c.stroke(); } c.fillStyle = 'rgba(180,220,255,.9)'; c.beginPath(); c.arc(0, 0, s * 0.07, 0, 7); c.fill(); c.restore(); }
   { const [c, s] = ctxOf('bS3'); disc(c, s, '#6a3612', '#120602'); c.save(); c.translate(s / 2, s / 2); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 12; i++) { c.rotate(Math.PI / 6); c.fillStyle = 'rgba(230,150,70,.13)'; c.beginPath(); c.moveTo(0, 0); c.lineTo(s * 0.48, -s * 0.05); c.lineTo(s * 0.48, s * 0.05); c.fill(); } c.globalCompositeOperation = 'source-over'; c.fillStyle = '#cdb07a'; c.strokeStyle = '#2a1402'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -s * 0.26); c.lineTo(s * 0.2, -s * 0.16); c.lineTo(s * 0.17, s * 0.1); c.lineTo(0, s * 0.27); c.lineTo(-s * 0.17, s * 0.1); c.lineTo(-s * 0.2, -s * 0.16); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#d8902a'; c.beginPath(); c.moveTo(0, -s * 0.18); c.lineTo(s * 0.12, -s * 0.11); c.lineTo(s * 0.1, s * 0.07); c.lineTo(0, s * 0.18); c.closePath(); c.fill(); c.restore(); }
   { const [c, s] = ctxOf('bPot'); disc(c, s, '#2a201a', '#080605'); }
+  { const [c, s] = ctxOf('bLoot'); disc(c, s, '#33291c', '#080605'); c.save(); c.translate(s / 2, s * 0.4); c.fillStyle = '#b48a4a'; c.strokeStyle = '#2a1a0a'; c.lineWidth = s * 0.03; c.beginPath(); c.moveTo(-s * 0.07, -s * 0.13); c.quadraticCurveTo(-s * 0.24, s * 0.02, -s * 0.17, s * 0.15); c.quadraticCurveTo(0, s * 0.22, s * 0.17, s * 0.15); c.quadraticCurveTo(s * 0.24, s * 0.02, s * 0.07, -s * 0.13); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#e8c878'; c.fillRect(-s * 0.09, -s * 0.16, s * 0.18, s * 0.045); c.strokeRect(-s * 0.09, -s * 0.16, s * 0.18, s * 0.045); c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(0, s * 0.04, s * 0.045, 0, 6.283); c.fill(); c.restore(); }
   if (CID !== 'knight') paintClassButtons(ctxOf, disc);
   // painted skill icons over the drawn fallbacks (the round button frame crops the square tile); the potion icon sits inside its disc
   const skin = (id, n, k) => { const cv = $(id).querySelector('canvas'), c = cv.getContext('2d'), s = cv.width, im = new Image(); im.onload = () => { if (!k) c.clearRect(0, 0, s, s); const o = s * (k || 0); c.drawImage(im, o, o, s - 2 * o, s - 2 * o); }; im.src = 'icons/' + n + '.webp?v=' + V; };
@@ -2121,7 +2297,7 @@ function frame(t) {
   let dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t; clock += dt; camDt = dt; if (HIT.stop > 0) { HIT.stop -= dt; dt *= 0.06; }   // hit-stop: the fight freezes for a few hundredths, the camera does not
   if (P.talk && !P.goal) { const n = P.talk; P.talk = null; if (Math.hypot(n.x - P.x, n.z - P.z) < 2.6) openDlg(n.id); }
   if (!NET) for (let i = 1; i < (window.__ts | 0); i++) { clock += dt; wTick(); zoneTick(); updatePlayer(dt); updateMobs(dt); updateFx(dt); }   // automated play-throughs run the world several steps per frame
-  wTick(); zoneTick(); audioTick(dt); updatePlayer(dt); if (NET) updateNet(dt); else updateMobs(dt); updateFx(dt); if (tapMark) tapMark.age += dt;
+  wTick(); zoneTick(); audioTick(dt); updatePlayer(dt); if (NET) updateNet(dt); else updateMobs(dt); updateFx(dt); if (tapMark) tapMark.age += dt; { const on = !P.dead && !!nearDrop(9); if (on !== lootOn) { lootOn = on; $('bLoot').classList.toggle('on', on); } }
   draw(); if ((fno++ & 1) === 0) drawMini(); if (WM.on && (fno & 7) === 0) wmDraw(); hud(); trainHud(); requestAnimationFrame(frame);   // minimap at half rate
 }
 
@@ -2132,7 +2308,7 @@ let CHR = null, CHL = null;   // CHL: every character (chars.json), for other pl
 let WPN = null; const SLOT_EQ = { main: 'wpn', off: 'shield' };
 function wornItems(id, off) { const w = WPN && WPN.chars && WPN.chars[id]; if (!w) return []; const d = w.default || {}; return (WPN.order || ['off', 'main']).filter(sl => d[sl] && (off || []).indexOf(SLOT_EQ[sl]) < 0).map(sl => d[sl]); }
 const bmp = u => fetch(u + '?v=' + V).then(x => { if (!x.ok) throw u; return x.blob(); }).then(b => createImageBitmap(b));
-function compSheets(id, items) { const c = CHL[id]; return Promise.all([0, 1, 2, 3, 4, 5].map(r => Promise.all([bmp(`${c.dir}${r}.webp`), ...items.map(it => bmp(`${c.dir}w_${it}_${r}.webp`).catch(() => null))]).then(([b, ...ls]) => {
+function compSheets(id, items) { const c = CHL[id]; return Promise.all((c.ka.pick && c.ka.pick.r === 6 ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5]).map(r => Promise.all([bmp(`${c.dir}${r}.webp`), ...items.map(it => bmp(`${c.dir}w_${it}_${r}.webp`).catch(() => null))]).then(([b, ...ls]) => {
   if (!ls.some(Boolean)) return b; const cv = document.createElement('canvas'); cv.width = b.width; cv.height = b.height; const x = cv.getContext('2d'); x.drawImage(b, 0, 0); b.close(); for (const l of ls) if (l) { x.drawImage(l, 0, 0); l.close(); }
   // every sheet's ground shadow is alpha 150 (bodies 255): where a weapon's shadow lies over the body's, the two stack into a darker,
   // near-opaque patch that reads as part of the figure (it showed in the see-through outline behind trees/houses) -> one shadow again
@@ -2142,7 +2318,7 @@ let compN = 0;
 function myLayers() { const w = WPN && WPN.chars && WPN.chars[S.ch]; if (!w) return []; const d = w.default || {}; return (WPN.order || ['off', 'main']).map(sl => { const e = eqOf(SLOT_EQ[sl]); return !e ? null : (w.items || []).indexOf(e.id) >= 0 ? e.id : d[sl]; }).filter(Boolean); }
 function heroComp() { const n = ++compN; return compSheets(S.ch, myLayers()).then(a => { if (n !== compN) return; a.forEach((im, r) => { const o = IMG['h_' + r]; IMG['h_' + r] = im; if (o && o.close) o.close(); }); const s = SHEETS[S.ch]; if (s && s.own) s.im = a.slice(); }); }
 function pickChar() { return fetch('chars/chars.json?v=' + V).then(r => r.json()).then(L => new Promise(ok => {
-  const use = id => { CHR = L[id]; CHL = L; KA = CHR.ka; WALK_D = CHR.walk; ok(); };
+  const use = id => { CHR = L[id]; CHL = L; KA = CHR.ka; if (!KA.pick) KA.pick = { r: 0, ms: 60, n: 7, hit: 3 }; WALK_D = CHR.walk; ok(); };
   if (S.ch && L[S.ch] && CLS[L[S.ch].cls]) return use(S.ch);
   const lvOf = id => { try { const j = JSON.parse(localStorage.getItem(SAVE_KEY + ':' + id) || 'null'); return j ? ' · Lv ' + j.lv : ''; } catch (e) { return ''; } };   // a character already played shows its level
   const box = $('pick'), ids = Object.keys(L).filter(k => k[0] !== '_'); box.querySelector('.cards').innerHTML = ids.map(id => { const c = L[id], k = CLS[c.cls]; return `<button class="card tap" data-ch="${id}"><img src="${c.port}?v=${V}" alt=""><b>${c.name}</b><em>${c.sex === 'f' ? '여' : '남'} · ${k.range ? '원거리' : '근거리'}${lvOf(id)}</em></button>`; }).join('');
@@ -2167,7 +2343,7 @@ pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'
   buildStatic(); setup(); resize(); setInterval(releasePages, 5000); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) pageImg(s[0]); } paintButtons(); renderQuest(); syncAuto(); log('용사의 마을에 오신 것을 환영합니다.'); log('왼쪽 위 퀘스트를 누르면 목적지까지 자동으로 이동해요.'); { const [x, z] = T2(P.x, P.z); ZN = ZONES.find(o => o.t(x, z)); $('zoneT').querySelector('em').textContent = ZN.n; $('zoneT').classList.toggle('war', !ZN.safe); }
   $('load').style.display = 'none'; requestAnimationFrame(frame); if (NET) netStart();
   window.__town = MAP; window.__blocked = blocked;
-  window.__rpg = { equip, canWear, clock: () => clock, need, restat: () => (ST = stats()), mobHp, loot, dmgRoll, pcHit: pcHitChance, KA: () => KA, fxt: () => FXT.ok, fxHold: (L, k) => { for (let i = fx.length - 1; i >= 0; i--) if (fx[i].hold) fx.splice(i, 1); for (const o of L) { o.hold = 1; o.age = o.life * k; fx.push(o); } }, clearLine, wmOpen, wmZoom, WM, teleport, world: () => WORLD, WBLK, blocked, P, mobs, npcs, others, compSheets, wornItems, net: NET ? ON : null, S, SK, shots, spawnMob, SF, sfScan, sfRich, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy, IT, WT, give, take, loot, killMob, st: () => ST };   // handle for automated checks
+  window.__rpg = { toScr, drops, dropItem, lootBtn, DROP, kill: killMob, mobs, equip, canWear, clock: () => clock, need, restat: () => (ST = stats()), mobHp, loot, dmgRoll, pcHit: pcHitChance, KA: () => KA, fxt: () => FXT.ok, fxHold: (L, k) => { for (let i = fx.length - 1; i >= 0; i--) if (fx[i].hold) fx.splice(i, 1); for (const o of L) { o.hold = 1; o.age = o.life * k; fx.push(o); } }, clearLine, wmOpen, wmZoom, WM, teleport, world: () => WORLD, WBLK, blocked, P, mobs, npcs, others, compSheets, wornItems, net: NET ? ON : null, S, SK, shots, spawnMob, SF, sfScan, sfRich, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy, IT, WT, give, take, loot, killMob, st: () => ST };   // handle for automated checks
 }).catch(e => { $('load').querySelector('span').textContent = '불러오기 실패: ' + e; });
 })();
 </script>

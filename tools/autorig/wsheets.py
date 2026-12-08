@@ -56,7 +56,10 @@ def run(cmd, out=None):
     print('FAIL', ' '.join(cmd[2:]), r.stdout[-300:], r.stderr[-300:]); return False
 
 
-def render(cid, passes, jobs):
+PICK = {'h2': ('p', 'fr=8&rows=pick'), 'kn': (6, 'fr=8&rows=p_pick')}   # sheet 6: the pick-up row (bend down to the ground), added after the six original sheets
+
+
+def render(cid, passes, jobs, pick=False):
     """passes: 'none' (body) and/or item ids. raw files: c2out/raw/<cid>[@item]_<job>_<dir>.png"""
     os.makedirs(RAW, exist_ok=True); work = []
     for wl in passes:
@@ -64,9 +67,9 @@ def render(cid, passes, jobs):
         for d in range(8):
             if cid == 'knight_m':
                 sh = (items_reg().get(wl) or {}).get('kn_shield'); sh = '&sh=' + urllib.parse.quote(json.dumps(sh)) if sh else ''   # per-item shield mount on the knight's forearm (crimson.js opt.shield)
-                for r, q in KNJOBS.items(): work.append((['node', os.path.join(HERE, 'knight/kn.js'), f'{KNQ}&dir={d}&{q}&wl={wl}{sh}', f'{RAW}/{tag}_k{r}_{d}.png'], None))
+                for r, q in ([PICK['kn']] if pick else KNJOBS.items()): work.append((['node', os.path.join(HERE, 'knight/kn.js'), f'{KNQ}&dir={d}&{q}&wl={wl}{sh}', f'{RAW}/{tag}_k{r}_{d}.png'], None))
             else:
-                for j, q in H2JOBS.items():
+                for j, q in ([PICK['h2']] if pick else H2JOBS.items()):
                     work.append((['node', os.path.join(HERE, 'render.js'), f'?ch={cid}&dir={d}&{q}&wl={wl}', f'{RAW}/{tag}_{j}_{d}.png'],
                                  f'{RAW}/{tag}_drift_{d}.txt' if j == 'w' and wl == 'none' else f'{RAW}/{tag}_shot_{d}.txt' if j == 'a' and wl == 'none' else None))   # shot: arrow release point (drawing archers)
     t = time.time()
@@ -123,6 +126,21 @@ def pack_layers(cid, items):
     return sizes
 
 
+def pack_pick(cid, items, body=True):
+    """sheet 6 (pick-up) of the body and of every layer, styled exactly like the other six (their stats, not its own)"""
+    from pix2 import pixelate
+    from stylematch import match
+    from PIL import Image
+    dst = char_dir(cid); kn = cid == 'knight_m'; style = None if kn else body_style(cid); C = 256; tot = 0
+    for it in ([None] if body else []) + items:
+        tag = cid if it is None else f'{cid}@{it}'; sh = Image.new('RGBA', (8 * C, 8 * C), (0, 0, 0, 0))
+        for d in range(8): sh.paste(Image.open(f'{RAW}/{tag}_k6_{d}.png' if kn else f'{RAW}/{tag}_p_{d}.png').crop((0, 0, 8 * C, C)), (0, d * C))
+        im = pixelate(sh, cell=192, colors=160, edge=0.1, sharp=30)
+        if style: cur, ref, pct = style; im = match(im, cur, ref, pct=pct)
+        p = f'{dst}/6.webp' if it is None else f'{dst}/w_{it}_6.webp'; im.save(p, lossless=True, method=6, quality=100); tot += os.path.getsize(p)
+    print(f'{cid}: pick sheets (body + {len(items)} layers) {tot / 1024:.0f} KB')
+
+
 def manifest():
     """rpg/chars/weapons.json: items, which characters can hold them, and the layer file pattern (see tools/autorig/CHARS.md)"""
     reg = items_reg(); cj = load(os.path.join(CHARS, 'chars.json')); chars = {}
@@ -153,12 +171,15 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('ids', nargs='*'); ap.add_argument('--items', help='comma list (default: every item the character can hold)')
     ap.add_argument('--no-body', action='store_true'); ap.add_argument('--jobs', type=int, default=int(os.environ.get('JOBS', 4)))
-    ap.add_argument('--manifest', action='store_true', help='only rewrite rpg/chars/weapons.json')
+    ap.add_argument('--manifest', action='store_true', help='only rewrite rpg/chars/weapons.json'); ap.add_argument('--pick', action='store_true', help='only the pick-up sheet (6.webp, w_<item>_6.webp)')
     a = ap.parse_args()
     if not a.manifest:
         for cid in a.ids:
             items = [i for i in (a.items.split(',') if a.items else items_for(cid)) if i in items_for(cid)]
             passes = ([] if a.no_body else ['none']) + items
+            if a.pick:
+                if render(cid, passes, a.jobs, True): pack_pick(cid, items, not a.no_body)
+                continue
             if not render(cid, passes, a.jobs): print(cid, 'render failed'); continue
             if cid != 'knight_m' and not a.no_body: subprocess.run(['node', os.path.join(HERE, 'render.js'), f'?ch={cid}&port=1', f'c2out/port_{cid}.png'], cwd=CS, env=ENV, capture_output=True)
             if not a.no_body: pack_body(cid)
