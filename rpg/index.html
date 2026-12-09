@@ -263,7 +263,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=135" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=136" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -302,7 +302,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 135;
+const CELL = 80, AX = 40, AY = 60, V = 136;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -564,6 +564,7 @@ iU('tp_rand', '순간이동 주문서', 0.2, 50, '근처의 무작위 위치로 
 iU('ident', '확인 주문서', 0.2, 70, '미확인 장비의 축복·저주와 강화 수치를 알아낸다. 미확인 장비를 눌러 사용해요', { ic: ['scroll_arm', 'hue-rotate(-90deg)'] });
 iU('uncurse', '해제 주문서', 0.2, 200, '착용 중인 저주받은 장비의 저주를 푼다', { use: 'uncurse', ic: ['scroll_wpn', 'hue-rotate(200deg)'] });
 iU('bless', '축복의 주문서', 0.2, 500, '명중 +2, 추가 대미지 +1, AC −2 · 20분', { use: 'buff', bo: { hit: 2, dmg: 1, ac: 2 }, ic: ['scroll_wpn', 'hue-rotate(40deg) brightness(1.2)'] });
+iU('pet_fox', '황금 여우 (루팅 펫)', 0, 0, '캐시 펫 — 사용하면 부르기/돌려보내기 · 곁을 따라다니며 떨어진 루엔과 아이템을 대신 주워 온다', { use: 'pet', sv: 0, ic: ['../mobs/fox_field/port', 'sepia(1) saturate(2.6) hue-rotate(-8deg) brightness(1.18)'] });   // 시험 링크(?allw=1)로만 받는다
 iU('holy', '신성한 갑옷 주문서', 0.2, 300, 'AC −3 · 20분', { use: 'buff', bo: { ac: 3 }, ic: ['scroll_arm', 'hue-rotate(-40deg) brightness(1.2)'] });
 // ---- 재료 (무게 1, sv = 상점 매입가)
 const MSH = { hide: '<path d="M9 6l5 3h8l5-3 2 6-3 4 2 8-5 6-5-3-5 3-5-6 2-8-3-4z"/>', bone: '<path d="M8 10a3 3 0 1 1 5-2l12 12a3 3 0 1 1 2 5 3 3 0 1 1-5 2L10 15a3 3 0 1 1-2-5z"/>', fang: '<path d="M12 6c8 0 13 4 13 9 0 8-5 13-9 16 1-7-1-12-6-16z"/>',
@@ -767,7 +768,7 @@ const canWear = it => it.k !== 'wpn' ? !it.cls || it.cls.indexOf(CID[0]) >= 0 : 
     if (!S.eq) { S.eq = {}; if (!S.kit[CID]) { const en = S.en || {}, off = S.off || []; for (const k in KIT[CID]) { const b = { id: KIT[CID][k], en: IT[KIT[CID][k]].acc ? 0 : en[k] || 0 }; if (off.indexOf(k) >= 0) S.bag.push(b); else S.eq[k] = b; } S.kit[CID] = 1; } S.eqc = CID; } }
   for (const k in S.eq) if (!eqOf(k)) delete S.eq[k]; if (S.ch) { delete S.en; delete S.off; }
   // 시험용: ?allw=1 (오프라인) — 그 직업이 들 수 있는 무기를 전부 가방에 넣고 시험용 무한 벨트를 채운다 (없는 것만, 한 번). tw: 가방에 있는 동안 무게에 안 셈 (27개면 무게 250%로 공격이 막힘)
-  if (!NET && S.ch) { let aw = null; try { aw = new URLSearchParams(location.search).get('allw'); } catch (e) {} if (aw === '1') { for (const b of S.bag) if (b && IT[b.id].k === 'wpn' && canWear(IT[b.id])) b.tw = 1; const own = new Set([...S.bag, ...Object.values(S.eq)].filter(Boolean).map(b => b.id)); for (const id in IT) if (IT[id].k === 'wpn' && canWear(IT[id]) && !own.has(id)) S.bag.push({ id, en: 0, tw: 1 }); if (!own.has('bl_test')) { const bt = { id: 'bl_test', en: 0 }; if (S.eq.belt) S.bag.push(S.eq.belt); S.eq.belt = bt; } } }
+  if (!NET && S.ch) { let aw = null; try { aw = new URLSearchParams(location.search).get('allw'); } catch (e) {} if (aw === '1') { for (const b of S.bag) if (b && IT[b.id].k === 'wpn' && canWear(IT[b.id])) b.tw = 1; const own = new Set([...S.bag, ...Object.values(S.eq)].filter(Boolean).map(b => b.id)); for (const id in IT) if (IT[id].k === 'wpn' && canWear(IT[id]) && !own.has(id)) S.bag.push({ id, en: 0, tw: 1 }); if (!S.allwG) { S.gold += 5000000; S.allwG = 1; } if (!own.has('pet_fox')) S.bag.push({ id: 'pet_fox', n: 1 }); if (!own.has('bl_test')) { const bt = { id: 'bl_test', en: 0 }; if (S.eq.belt) S.bag.push(S.eq.belt); S.eq.belt = bt; } } }
   if (NET_BASE) { NET_BASE.eq = JSON.parse(JSON.stringify(S.eq)); NET_BASE.bag = JSON.parse(JSON.stringify(S.bag)); NET_BASE.bs = S.bs; S.eq = {}; S.bag = []; S.bs = null; } }
 // gear actually worn; no weapon = bare hands
 const FIST = { small: [1, 2, 0], large: [1, 2, 0] };
@@ -854,6 +855,23 @@ function takeDrops() { let got = 0; const one = P.pd && drops.indexOf(P.pd) >= 0
     else if (give(d.id, d.n, d.e)) { drops.splice(i, 1); got++; log(`아이템을 획득했습니다. (${d.e ? '미확인 ' : ''}${dropName(d)})`); addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); }
     else { d.no = 1; log(`${IT[d.id].n}을(를) 주울 수 없습니다. (${WT.lv >= 3 ? '무게 초과' : '가방 가득'})`); } }
   if (got) { SND.play('pickup', P.x, P.z, got === 2 ? 'gold' : 'item'); save(); } }
+// ---- 루팅 펫(캐시): S.pet이 켜져 있으면 곁을 따라다니다 주인 근처(9m)에 떨어진 것을 달려가 대신 줍는다
+let PET = null;
+function petGrab(d) { const i = drops.indexOf(d); if (i < 0) return;
+  if (d.id === 'gold') { S.gold += d.n; log(`황금 여우가 루엔을 주워 왔습니다. (+${d.n.toLocaleString()})`); }
+  else if (give(d.id, d.n, d.e)) log(`황금 여우가 아이템을 주워 왔습니다. (${d.e ? '미확인 ' : ''}${dropName(d)})`);
+  else { d.no = 1; return; }
+  drops.splice(i, 1); addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); SND.play('pickup', d.tx, d.tz, d.id === 'gold' ? 'gold' : 'item'); save(); }
+function updatePet(dt) { if (NET || !S.pet || !have('pet_fox')) { PET = null; return; }
+  let p = PET; if (!p || Math.hypot(p.x - P.x, p.z - P.z) > 14) p = PET = { type: 'pet', x: P.x - 0.7, z: P.z + 0.5, dir: 4, anim: 'idle', f: 0, t: 0, r: 0.2, tg: null, wait: 0 };
+  if (p.tg && (drops.indexOf(p.tg) < 0 || p.tg.no)) p.tg = null;
+  if (!p.tg && !P.dead) { let bd = 9; for (const d of drops) { if (d.t < DPOP || d.no) continue; const k = Math.hypot(d.tx - P.x, d.tz - P.z); if (k < bd) { bd = k; p.tg = d; } } }
+  const tg = p.tg, dx = (tg ? tg.tx : P.x) - p.x, dz = (tg ? tg.tz : P.z) - p.z, dd = Math.hypot(dx, dz), far = tg ? 0.2 : p.anim === 'walk' ? 1.1 : 1.7;
+  let v = 0; if (dd > far) { v = tg ? 5.2 : Math.min(7, Math.max(2.4, (dd - 0.9) * 2.2)); const st = Math.min(dd - (tg ? 0.1 : 1), v * dt); p.x += dx / dd * st; p.z += dz / dd * st; let e = Math.atan2(dx, dz) - p.dir * Math.PI / 4; e = Math.atan2(Math.sin(e), Math.cos(e)); if (p.anim !== 'walk' || Math.abs(e) > 0.62) p.dir = dirOf(dx, dz); }
+  else if (tg) { p.wait += dt; if (p.wait > 0.12) { p.wait = 0; petGrab(tg); p.tg = null; } }
+  else if (dd > 0.05) { let e = Math.atan2(dx, dz) - p.dir * Math.PI / 4; e = Math.atan2(Math.sin(e), Math.cos(e)); if (Math.abs(e) > 1.2) p.dir = dirOf(dx, dz); }
+  const an = v ? 'walk' : 'idle'; if (an !== p.anim) { p.anim = an; p.t = 0; } p.walkV = v; p.t += dt;
+  const k = v ? mobMoveKA(p, v) : mobKA(p, 'idle'), ms = v ? mobWalkMs(p, v) : k.ms; p.f = Math.floor(p.t * 1000 / ms) % k.n; }
 // ---- 쓰기: 물약(같은 재사용 대기 1.5초), 이동·해제·버프 주문서, 확인
 const potN = () => have('hp1') + have('hp2') + have('hp3');
 const hpPick = () => { const miss = ST.maxHp - P.hp, L = ['hp3', 'hp2', 'hp1'].filter(id => have(id)); return L.find(id => IT[id].heal[1] <= miss) || L[L.length - 1]; };   // the biggest potion that would not be wasted
@@ -865,6 +883,7 @@ function useItem(id) { const it = IT[id]; if (P.dead || !it || !have(id)) return
     else for (let i = 0; i < 40 && !to; i++) { const a = Math.random() * 6.283, d = 12 + Math.random() * 28, x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d; if (!blocked(x, z, 0.5)) to = [x, z, '']; }
     if (!to) { toast('이동할 곳을 찾지 못했습니다'); return; } take(id, 1); closeDlg(); teleport(to[0], to[1], to[2]); if (!to[2]) log('순간이동했습니다.'); }
   else if (it.use === 'uncurse') { let n = 0; for (const k of SLOTS) { const e = eqOf(k); if (e && e.bl < 0) { e.bl = 0; n++; } } if (!n) { toast('저주받은 장비를 착용하고 있지 않습니다'); return; } take(id, 1); ST = stats(); log('장비의 저주가 풀렸습니다.'); }
+  else if (it.use === 'pet') { S.pet = S.pet ? 0 : 1; PET = null; log(S.pet ? '황금 여우를 불렀습니다. 떨어진 루엔과 아이템을 대신 주워 옵니다.' : '황금 여우를 돌려보냈습니다.'); }
   else if (it.use === 'buff') { take(id, 1); S.bs = { id, t: 1200 }; ST = stats(); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7 }); log(`${it.n}를 사용했습니다. (20분)`); }
   else return; save(); }
 function identify(i) { const b = S.bag[i]; if (!b || !b.un || !take('ident', 1)) return; b.un = 0; log(`${iname(b)}(으)로 확인되었습니다.`); toast(b.bl > 0 ? '축복받은 장비!' : b.bl < 0 ? '저주받은 장비…' : '확인 완료'); INV.sel = 'b' + S.bag.indexOf(b); save(); }
@@ -977,6 +996,7 @@ const MT = {
   crow: { name: '들판 까마귀', mv: [3.9, 1.7], lv: 8, hp: 58, ac: 8, hitB: 3, dmg: [1, 4, 6], sc: 0.7, aggro: 3.0, exp: 68, gold: 15, pot: 0.1, re: 8, spr: 'crow_field' },
   gob: { name: '곡식 도둑 고블린', mv: [3.0, 1.0], lv: 10, hp: 82, ac: 8, hitB: 4, dmg: [1, 6, 4], sc: 0.9, aggro: 3.0, exp: 90, gold: 22, pot: 0.15, re: 9, spr: 'goblin_thief' },
   boss: { name: '잿빛 송곳니', mv: [3.4, 0.8], lv: 12, hp: 480, ac: 4, hitB: 6, dmg: [1, 8, 5], sc: 1.4, aggro: 4.2, exp: 900, gold: 700, pot: 1, bp: 10, re: 60, boss: 1, spr: 'wolf_grey', dsc: 1.4, tint: [['multiply', '#9a9cb4', 0.55]] } };
+MT.pet = { name: '황금 여우', lv: 999, spr: 'fox_field', dsc: 0.72, tint: [['multiply', '#ffc65a', 0.6], ['source-atop', '#fff0b0', 0.12]] };   // 루팅 펫 (임시 모델: 들여우를 금빛으로 칠해 씀) — 몬스터 목록이 아니라 drawMob 그리기용
 // 5% of normal spawns come out elite (정예): HP x1.4, hits x1.15, exp and 루엔 x1.5 — types that are elite by design already carry it
 const mobHp = T => T.hp;   // the design table's HP as it is (a raise for Lv1~7 was tried in v95 and made the first hunts too hard)
 function spawnMob(type, home) { const T = MT[type], el = !T.boss && !T.elite && Math.random() < RULE.eliteP, hp = el ? Math.round(mobHp(T) * 1.4) : mobHp(T); return { kind: 'wolf', type, elite: el || !!T.elite, dm: el ? 1.15 : 1, rw: el ? 1.5 : 1, name: (el ? '정예 ' : '') + T.name, size: T.boss || T.sc >= 1.3 ? 'large' : 'small', ac: T.ac, hitB: T.hitB, dmg: T.dmg, lv: T.lv, sc: T.sc, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp, max: hp, r: 0.38 * T.sc, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
@@ -1300,6 +1320,7 @@ function fireBurst(x, z, big, h) { const n = big ? 34 : 16; for (let i = 0; i < 
 function updateFx(dt) {
   updateShots(dt);
   for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.t += dt; if (d.t < DPOP) { const u = d.t / DPOP; d.x = d.ox + (d.tx - d.ox) * u; d.z = d.oz + (d.tz - d.oz) * u; d.h = 0.5 * (1 - u) + Math.sin(u * Math.PI) * 0.9; } else { d.x = d.tx; d.z = d.tz; d.h = 0; if (d.t > DLIFE) drops.splice(i, 1); } }
+  updatePet(dt);
   for (const o of fx) if (!o.hold) o.age += dt; for (let i = fx.length - 1; i >= 0; i--) if (fx[i].age > fx[i].life) fx.splice(i, 1);
   for (let i = embers.length - 1; i >= 0; i--) { const e = embers[i]; e.age += dt; if (e.age > e.life) { embers.splice(i, 1); continue; } const dr = Math.exp(-dt * 3.2); e.vx *= dr; e.vz *= dr; e.vh = e.vh * dr + dt * 0.8; e.x += e.vx * dt; e.z += e.vz * dt; e.h = Math.max(0.02, e.h + e.vh * dt); }
   for (const n of nums) n.age += dt; for (let i = nums.length - 1; i >= 0; i--) if (nums[i].age > 1.1) nums.splice(i, 1);
@@ -1613,7 +1634,7 @@ function draw() {
   // selection ring + tap marker sit on the ground: everything standing over them is drawn again on top
   if (P.target && !P.target.dead) { const T = P.target, r = (T.r || 0.35) + 0.25; L.push({ z: -1e9, ring: [T.x, T.z, r, P.engage ? '#ff5a3a' : '#ffd36a'] }); }
   if (tapMark && tapMark.age < 0.6) L.push({ z: -1e9, ring: [tapMark.x, tapMark.z, 0.25 + tapMark.age * 0.6, '#ffe9a0'] });
-  for (const d of drops) L.push({ z: d.z - 0.35, dr: d });
+  for (const d of drops) L.push({ z: d.z - 0.35, dr: d }); if (PET) L.push({ z: PET.z, m: PET });
   sweepNpc(); sweepMob(); for (const m of mobs) if (Math.abs(m.x - P.x) < 48 && Math.abs(m.z - P.z) < 70) L.push({ z: m.z, m }); for (const n of npcs) if (Math.abs(n.x - P.x) < 60 && Math.abs(n.z - P.z) < 80) L.push({ z: n.z, n }); for (const o of others) L.push({ z: o.z, o }); L.push({ z: P.z, me: 1 });
   L.sort((a, b) => a.z - b.z);
   // hero body rect, to tell when a building or tree hides him
@@ -2462,7 +2483,7 @@ pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'
   buildStatic(); setup(); resize(); setInterval(releasePages, 5000); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) pageImg(s[0]); } paintButtons(); renderQuest(); syncAuto(); log('용사의 마을에 오신 것을 환영합니다.'); log('왼쪽 위 퀘스트를 누르면 목적지까지 자동으로 이동해요.'); { const [x, z] = T2(P.x, P.z); ZN = ZONES.find(o => o.t(x, z)); $('zoneT').querySelector('em').textContent = ZN.n; $('zoneT').classList.toggle('war', !ZN.safe); }
   $('load').style.display = 'none'; requestAnimationFrame(frame); if (NET) netStart();
   window.__town = MAP; window.__blocked = blocked;
-  window.__rpg = { recomp: () => heroComp(), hurt: hurtMob, st: () => ST, optTxt, myLayers, blocked, clearLine, findPath, toScr, drops, dropItem, lootBtn, DROP, kill: killMob, mobs, equip, canWear, clock: () => clock, need, restat: () => (ST = stats()), mobHp, loot, dmgRoll, pcHit: pcHitChance, KA: () => KA, fxt: () => FXT.ok, fxHold: (L, k) => { for (let i = fx.length - 1; i >= 0; i--) if (fx[i].hold) fx.splice(i, 1); for (const o of L) { o.hold = 1; o.age = o.life * k; fx.push(o); } }, clearLine, wmOpen, wmZoom, WM, teleport, world: () => WORLD, WBLK, blocked, P, mobs, npcs, others, compSheets, wornItems, net: NET ? ON : null, S, SK, shots, spawnMob, SF, sfScan, sfRich, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy, IT, WT, give, take, loot, killMob, st: () => ST };   // handle for automated checks
+  window.__rpg = { recomp: () => heroComp(), hurt: hurtMob, st: () => ST, optTxt, myLayers, blocked, clearLine, findPath, toScr, drops, dropItem, lootBtn, DROP, kill: killMob, mobs, equip, canWear, clock: () => clock, need, restat: () => (ST = stats()), mobHp, loot, dmgRoll, pcHit: pcHitChance, KA: () => KA, fxt: () => FXT.ok, fxHold: (L, k) => { for (let i = fx.length - 1; i >= 0; i--) if (fx[i].hold) fx.splice(i, 1); for (const o of L) { o.hold = 1; o.age = o.life * k; fx.push(o); } }, clearLine, wmOpen, wmZoom, WM, teleport, world: () => WORLD, WBLK, blocked, P, mobs, npcs, others, compSheets, wornItems, net: NET ? ON : null, S, SK, shots, spawnMob, SF, sfScan, sfRich, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy, IT, WT, give, take, loot, killMob, st: () => ST, useItem, pet: () => PET };   // handle for automated checks
 }).catch(e => { $('load').querySelector('span').textContent = '불러오기 실패: ' + e; });
 })();
 </script>
