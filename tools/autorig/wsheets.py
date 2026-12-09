@@ -16,8 +16,8 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.abspath(os.path.join(HERE, '../..')); CS = os.path.join(REPO, 'tools/charsprite')
 RAW = os.path.join(CS, 'c2out/raw'); CHARS = os.path.join(REPO, 'rpg/chars'); sys.path.insert(0, CS)
 ENV = dict(os.environ, NODE_PATH=(os.environ.get('NODE_PATH', '') + ':/opt/node22/lib/node_modules').strip(':'))
-TYPE_CLS = {'sword': 'knight', 'club': 'knight', 'shield': 'knight', 'bow': 'archer', 'staff': 'mage'}; SLOT = {'sword': 'main', 'club': 'main', 'bow': 'main', 'staff': 'main', 'shield': 'off'}
-MOUNT = {'club': 'sword'}   # held/swung like this type
+TYPE_CLS = {'sword': 'knight', 'club': 'knight', 'axe': 'knight', 'shield': 'knight', 'bow': 'archer', 'staff': 'mage'}; SLOT = {'sword': 'main', 'club': 'main', 'axe': 'main', 'bow': 'main', 'staff': 'main', 'shield': 'off'}
+MOUNT = {'club': 'sword', 'axe': 'sword'}   # held/swung like this type
 # sheet r <- (job, row, frames) for the hero2 renders (same as c2pack.py)
 SRC = {0: ('a', 0, 12), 1: ('w', 0, 16), 2: ('a', 1, 12), 3: ('a', 2, 12), 4: ('h', 0, 8), 5: ('h', 1, 8)}
 H2JOBS = {'a': 'fr=12&rows=idle,atk,skill', 'w': 'fr=16&rows=walk', 'h': 'fr=8&rows=hit,death'}

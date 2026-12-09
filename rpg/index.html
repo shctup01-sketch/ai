@@ -263,7 +263,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=122" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=123" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -302,7 +302,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 122;
+const CELL = 80, AX = 40, AY = 60, V = 123;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -818,7 +818,7 @@ function idesc(it, b) { if (it.st) return (it.bp ? BP[it.bp].d + (S.bf[it.bp] > 
 const MATF = { 강철: 'saturate(.5) brightness(1.15)', 은: 'saturate(.2) brightness(1.4)', 서리은: 'hue-rotate(165deg) saturate(1.1) brightness(1.25)', 흑요석: 'saturate(.6) brightness(.55) hue-rotate(230deg)', 뼈: 'sepia(.8) saturate(.5) brightness(1.3)', '오크 강철': 'hue-rotate(70deg) saturate(.8) brightness(.8)', 돌: 'grayscale(1) brightness(.85)', 비늘: 'hue-rotate(110deg) saturate(1.2)' };
 const icoF = (n, f) => `<img class="ico" src="icons/${n}.webp?v=${V}" alt="" draggable="false"${f ? ` style="filter:${f}"` : ''}>`;
 // 올려 주신 모델로 만든 고유 아이콘 (icons/w_<id>.webp). 착용 외형 레이어도 같은 id (chars/weapons.json)
-['sw_wind', 'sw_oath', 'sw_miner', 'gs_steel', 'sw_frost', 'gs_giant', 'sw_dk', 'sw_sand', 'sw_obsid', 'sw_witch', 'bw_app', 'bw_hunter', 'bw_orc', 'bw_harpy', 'bw_frost', 'bw_silver', 'bw_obsid', 'bw_siren', 'xb_forest', 'xb_keep', 'st_app', 'st_oak', 'st_crystal', 'st_silver', 'st_spirit', 'st_frost', 'st_flame', 'st_obsid', 'sd_big', 'sd_bone', 'sd_orc', 'sd_steel', 'sd_lizard', 'sd_fsilver', 'sd_garg'].forEach(k => { IT[k].ic = ['w_' + k]; });
+['ax_wood', 'ax_orc', 'sw_wind', 'sw_oath', 'sw_miner', 'gs_steel', 'sw_frost', 'gs_giant', 'sw_dk', 'sw_sand', 'sw_obsid', 'sw_witch', 'bw_app', 'bw_hunter', 'bw_orc', 'bw_harpy', 'bw_frost', 'bw_silver', 'bw_obsid', 'bw_siren', 'xb_forest', 'xb_keep', 'st_app', 'st_oak', 'st_crystal', 'st_silver', 'st_spirit', 'st_frost', 'st_flame', 'st_obsid', 'sd_big', 'sd_bone', 'sd_orc', 'sd_steel', 'sd_lizard', 'sd_fsilver', 'sd_garg'].forEach(k => { IT[k].ic = ['w_' + k]; });
 function iIcon(id) { const it = IT[id]; if (it.ic) return icoF(it.ic[0], it.ic[1]); if (it.k === 'mat') return `<svg viewBox="0 0 36 36"><g stroke="#1a120a" stroke-width="1.4" stroke-linejoin="round" fill="${it.c}">${MSH[it.sh]}</g></svg>`;
   let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 360; const soft = /천|가죽|나무/.test(it.mat);
   const n = it.k === 'wpn' ? (/bow/.test(it.wt) ? 'eq_longbow' : it.wt === 'staff' ? 'eq_crystal_staff' : 'eq_sword') : it.k === 'helm' ? (it.mat === '천' ? 'eq_mage_hood' : it.mat === '가죽' ? 'eq_leather_hood' : 'eq_steel_helm') : it.k === 'armor' ? (it.mat === '천' ? 'eq_mage_robe' : it.mat === '가죽' ? 'eq_ranger_armor' : 'eq_plate_armor')
