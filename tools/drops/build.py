@@ -3,7 +3,7 @@
   node tools/drops/dump1.js drop.json      (monster + item tables as the game has them)
   python3 tools/drops/build.py drop.json [--write]
 Every monster has ONE trait (what it is worth hunting for) on top of a small common table:
-  P potions  M mana potions  C courage  H hunter  W wisdom  S haste  G gold  J jackpot  X weapons  A armour  R jewellery  T materials  Z scrolls
+  P potions  M wisdom potions (the one mana potion: MP regen)  C courage  H hunter  W wisdom  S haste  G gold  J jackpot  X weapons  A armour  R jewellery  T materials  Z scrolls
 Gear is placed by level band (band b = levels 5b-4 .. 5b); an item named after a monster also drops from that monster (signature)."""
 import sys, json, re
 D = json.load(open(sys.argv[1])); MT, IT = D['MT'], D['IT']
@@ -72,14 +72,15 @@ r4 = lambda p: float('%.4g' % p)
 
 OUT = {}
 for mid, T in MT.items():
+    if mid == 'pet': continue   # the loot pet's look (drawMob), not a monster
     n, lv = T['name'], T['lv']; b = (lv - 1) // 5 + 1; el = bool(T.get('elite')); boss = bool(T.get('boss')); tr = TRAIT[n]
-    hp = 'hp3' if lv >= 55 else 'hp2' if lv >= 30 else 'hp1'; mp = 'mp3' if lv >= 55 else 'mp2' if lv >= 30 else 'mp1'
+    hp = 'hp3' if lv >= 55 else 'hp2' if lv >= 30 else 'hp1'
     L = []; gm = 1
     # --- what every monster carries (potions are a Ruen sink in the shop: monsters only drop a few)
     L.append([hp, r4(min(0.1, T['pot'] * (0.5 if lv <= 10 else 0.2)))]); L.append(['@s', 0.02]); L.append(['@g%d' % b, 0.03 if lv <= 10 else 0.004])
     # --- its trait
-    if tr == 'P': L[0] = [hp, 0.15]; L.append([mp, 0.04])
-    if tr == 'M': L.append([mp, 0.12])
+    if tr == 'P': L[0] = [hp, 0.15]
+    if tr == 'M': L.append(['pw', 0.05])
     if tr in 'CHW': L.append(['p' + tr.lower(), 0.09])
     if tr == 'S': L.append(['ps', 0.06])
     if tr == 'G': gm = 2.2; L.append(['$', 0.05, 8, 12])
