@@ -301,7 +301,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 107;
+const CELL = 80, AX = 40, AY = 60, V = 108;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -919,7 +919,7 @@ function blocked(x, z, r) {
   return false;
 }
 // who can be walked into: only what is awake near the hero, gathered once a frame (testing every monster of nine blocks against every other was most of the frame's thinking)
-let NEAR = [], nearT = -1;
+let NEAR = [], nearT = -1, pfT = -1, pfN = 0;
 function nearMobs() { if (nearT === clock) return NEAR; nearT = clock; NEAR.length = 0; for (const m of mobs) if (!m.dead && Math.abs(m.x - P.x) < 64 && Math.abs(m.z - P.z) < 84) NEAR.push(m); return NEAR; }
 function bump(e, x, z) { const t = o => { if (o === e) return false; const rr = (o.r || 0.35) + (e.r || 0.3), ax = x - o.x, az = z - o.z; if (ax > rr || ax < -rr || az > rr || az < -rr) return false; return ax * ax + az * az < rr * rr && Math.hypot(e.x - o.x, e.z - o.z) >= rr - 0.01; };
   if (t(P)) return true; const N = nearMobs(); if (!e.home || NET) for (let i = 0; i < N.length; i++) if (!N[i].dead && t(N[i])) return true; for (const n of npcs) if (t(n)) return true; return false; }
@@ -1057,6 +1057,14 @@ function hurtPlayer(v, from) {
 
 // ================= player actions =================
 function nearestMob(maxD, wolvesOnly, pref, screen) { let best = null, bd = maxD; for (const m of mobs) { if (m.dead || (wolvesOnly && m.kind !== 'wolf')) continue; if (screen) { const [X, Y] = toScr(m.x, m.z, 0.5); if (X < 0 || Y < 0 || X > innerWidth || Y > innerHeight) continue; } const d = Math.hypot(m.x - P.x, m.z - P.z) * (pref && m.type !== pref ? 3 : 1); if (d < bd) { bd = d; best = m; } } return best; }
+// going for a monster or something on the ground: straight while the line is clear, otherwise along a route found ahead of time (looked at
+// again a few times a second and when the target has moved), so the hero walks round a rock instead of running into it and wriggling along it
+function routeTo(tx, tz) { let c = P.cp;
+  if (c && (!c.p.length || clock - c.u > 0.4 || Math.hypot(c.tx - tx, c.tz - tz) > 1.2)) c = P.cp = null;
+  if (!c && clock > (P.cpT || 0)) { P.cpT = clock + 0.3; const np = clearLine(P.x, P.z, tx, tz) ? null : findPath(P.x, P.z, tx, tz); c = P.cp = { p: legs8(P.x, P.z, np && np.length ? np : [[tx, tz]]), tx, tz, u: clock }; }
+  if (c) c.u = clock;
+  if (c) { while (c.p.length > 1 && Math.hypot(c.p[0][0] - P.x, c.p[0][1] - P.z) < 0.3) c.p.shift(); if (c.p.length) { const w = c.p[0], d = Math.hypot(w[0] - P.x, w[1] - P.z); if (d > 0.15) return [(w[0] - P.x) / d, (w[1] - P.z) / d]; c.p.shift(); } }
+  const dx = tx - P.x, dz = tz - P.z, d = Math.hypot(dx, dz) || 1; return [dx / d, dz / d]; }
 // the attack / skill buttons take the nearest monster anywhere on the screen (a little past its edge too)
 const aimMob = () => nearestMob(1e9, false, null, true) || nearestMob(Math.max(12, (CC.range || 0) + 1));
 function attackBtn() { if (P.dead || heavy()) return; P.pick = null; if (!P.target || P.target.dead) P.target = aimMob(); if (P.target) { P.goal = null; P.engage = true; } else log('주변에 공격할 대상이 없습니다.'); }
@@ -1092,10 +1100,10 @@ function updatePlayer(dt) {
     let mvx = 0, mvz = 0;
     if (manual) { const a = Math.round(Math.atan2(j[0], j[1]) / (Math.PI / 4)) * (Math.PI / 4); mvx = Math.sin(a); mvz = Math.cos(a); }   // stick input moves in the sprite's 8 directions so the feet never slide sideways
     else if (P.goal) { const dx = P.goal[0] - P.x, dz = P.goal[1] - P.z, d = Math.hypot(dx, dz); if (d < (P.path && P.path.length ? 0.45 : 0.3)) P.goal = P.path && P.path.length ? P.path.shift() : null; else { mvx = dx / d; mvz = dz / d; } }
-    else if (P.pick) { const d = P.pick, dx = d.tx - P.x, dz = d.tz - P.z, dd = Math.hypot(dx, dz); if (drops.indexOf(d) < 0 || (P.pickT += dt) > 8) P.pick = null; else if (dd > 0.6) { mvx = dx / dd; mvz = dz / dd; } else { if (dd > 0.08) P.dir = dirOf(dx, dz); P.pick = null; P.anim = 'pick'; P.t = 0; P.done = {}; } }
+    else if (P.pick) { const d = P.pick, dx = d.tx - P.x, dz = d.tz - P.z, dd = Math.hypot(dx, dz); if (drops.indexOf(d) < 0 || (P.pickT += dt) > 8) P.pick = null; else if (dd > 0.6) { [mvx, mvz] = routeTo(d.tx, d.tz); } else { if (dd > 0.08) P.dir = dirOf(dx, dz); P.pick = null; P.anim = 'pick'; P.t = 0; P.done = {}; } }
     else if (P.target && !P.target.dead && P.engage) {
       const T = P.target, dx = T.x - P.x, dz = T.z - P.z, d = Math.hypot(dx, dz), reach = (CC.range || (P.wantSkill === 's2' ? 1.8 : 1.45)) + (T.r || 0.3);
-      if (d > reach) { mvx = dx / d; mvz = dz / d; }
+      if (d > reach) { [mvx, mvz] = routeTo(T.x, T.z); }
       else { P.dir = dirOf(dx, dz); if (P.wantSkill) { const s = SK[P.wantSkill]; if (s.t <= 0 && P.mp >= s.mp) { P.mp -= s.mp; s.t = s.cd; startSwing(P.wantSkill); P.cool = 1.25 / aspd() + (NET ? 0.05 : 0); } P.wantSkill = null; } else if (P.cool <= 0) { startSwing('atk'); P.cool = 1.3 / aspd() + (NET ? 0.05 : 0); } }
     } else if (P.wantSkill === 's2' && !CC.range) { const s = SK.s2; if (P.mp >= s.mp) { P.mp -= s.mp; s.t = s.cd; startSwing('s2'); P.cool = 1.25 / aspd() + (NET ? 0.05 : 0); } P.wantSkill = null; }
     // the hero only ever moves along its 8 sprite directions (no gliding sideways while facing another way): the heading is the
@@ -1110,7 +1118,7 @@ function updatePlayer(dt) {
       for (const o of ord) { const kk = (k + o + 8) % 8; if (o && P.ldir != null && (kk + 4) % 8 === P.ldir) continue; const a = kk * Math.PI / 4, nx = P.x + Math.sin(a) * st, nz = P.z + Math.cos(a) * st; if (!blocked(nx, nz, P.r) && !bump(P, nx, nz)) { P.x = nx; P.z = nz; used = kk; break; } }
       P.mdir = used >= 0 ? used : k; if (used >= 0) P.ldir = used; P.dir = P.mdir; const a = P.dir * Math.PI / 4;
       let prog = true; if (P.goal) { const g = P.goal, gd = Math.hypot(g[0] - P.x, g[1] - P.z); if (P.gref !== g) { P.gref = g; P.gbest = gd; P.gnp = 0; } else if (gd < P.gbest - 0.02) { P.gbest = gd; P.gnp = 0; } else if ((P.gnp += dt) > 0.5) prog = false; }
-      if ((used < 0 || !prog) && P.goal) { P.stuck = (P.stuck || 0) + dt; if (P.stuck > 0.3) { const fin = P.path && P.path.length ? P.path[P.path.length - 1] : P.goal, np = !P.repath && findPath(P.x, P.z, fin[0], fin[1]); P.stuck = 0; if (np && np.length) { P.goal = np.shift(); P.path = np; P.repath = 1; } else { P.goal = null; P.path = null; P.repath = 0; } } } else { P.stuck = 0; if (used === k) P.repath = 0; } P.wms = walkMs(Math.sin(a), Math.cos(a)) / mspd(); }
+      if ((used < 0 || !prog) && P.goal) { P.stuck = (P.stuck || 0) + dt; if (P.stuck > 0.3) { const fin = P.path && P.path.length ? P.path[P.path.length - 1] : P.goal, np0 = !P.repath && findPath(P.x, P.z, fin[0], fin[1]), np = np0 && np0.length ? legs8(P.x, P.z, np0) : null; P.stuck = 0; if (np && np.length) { P.goal = np.shift(); P.path = np; P.repath = 1; } else { P.goal = null; P.path = null; P.repath = 0; } } } else { P.stuck = 0; if (used === k) P.repath = 0; } P.wms = walkMs(Math.sin(a), Math.cos(a)) / mspd(); }
     else if ((P.mdir = P.ldir = null, P.anim === 'walk')) { P.anim = 'idle'; P.t = 0; }
   }
   if (P.anim === 'walk') { P.wph = ((P.wph || 0) + dt * 1000 / (P.wms || KA.walk.ms)) % KA.walk.n; P.f = Math.floor(P.wph); const sf = Math.floor((P.wph + 1) / (KA.walk.n / 2)) % 2; if (sf !== P.stepF) { P.stepF = sf; SND.play('step', null, null, ZN.gr || 'grass'); } } else { P.wph = 0; P.stepF = -1; }
@@ -1181,9 +1189,10 @@ function updateMobs(dt) {
       // a monster going for the hero (or home) that is held up by a rock, a tree or a wall finds its way round: it asks for a path and walks it
       // until it sees its target in a straight line again
       const go = mv && (m.state === 'chase' || m.state === 'home'), tx = m.state === 'chase' ? P.x : m.home[0], tz = m.state === 'chase' ? P.z : m.home[1];
+      if (go && !m.path && clock > (m.losT || 0)) { m.losT = clock + 0.35 + Math.random() * 0.2; if (pfT !== clock) { pfT = clock; pfN = 3; } if (pfN > 0 && Math.hypot(tx - m.x, tz - m.z) > 1.2 && !clearLine(m.x, m.z, tx, tz)) { pfN--; const np = findPath(m.x, m.z, tx, tz); if (np && np.length) { m.path = np; m.pathT = clock + 2; } } }
       if (go && m.path && clock > m.pathT && !clearLine(m.x, m.z, tx, tz)) { const np = findPath(m.x, m.z, tx, tz); m.path = np && np.length ? np : null; m.pathT = clock + 2; }   // the hero moves: the way is looked up again as it goes
       if (go && m.path) { if (!m.path.length || clearLine(m.x, m.z, tx, tz)) m.path = null; else { const w = m.path[0], dx = w[0] - m.x, dz = w[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.4) m.path.shift(); else { vx = dx / d; vz = dz / d; } } } else if (!go) m.path = null;
-      if (mv) { const ox = m.x, oz = m.z; m.dir = dirOf(vx, vz); let mr = go ? Math.min(m.r, P.r) : m.r; if (go && blocked(m.x, m.z, mr)) mr = 0.02; const mvd = moveEnt(m, vx * mv * dt, vz * mv * dt, mr); if (go && m.path && Math.hypot(m.x - ox, m.z - oz) < mv * dt * 0.5) moveEnt(m, vx * mv * dt, vz * mv * dt, 0.02); else if (!mvd && m.state === 'wander') m.state = 'idle'; if (m.anim !== 'walk') { m.anim = 'walk'; m.t = 0; } m.walkV = mv;   // going for its target a big body squeezes through where the hero can (the same width the path and the line of sight are measured with)
+      if (mv) { const ox = m.x, oz = m.z; { let e = Math.atan2(vx, vz) - m.dir * Math.PI / 4; e = Math.atan2(Math.sin(e), Math.cos(e)); if (m.anim !== 'walk' || Math.abs(e) > 0.62) m.dir = dirOf(vx, vz); } let mr = go ? Math.min(m.r, P.r) : m.r; if (go && blocked(m.x, m.z, mr)) mr = 0.02; const mvd = moveEnt(m, vx * mv * dt, vz * mv * dt, mr); if (go && m.path && Math.hypot(m.x - ox, m.z - oz) < mv * dt * 0.5) moveEnt(m, vx * mv * dt, vz * mv * dt, 0.02); else if (!mvd && m.state === 'wander') m.state = 'idle'; if (m.anim !== 'walk') { m.anim = 'walk'; m.t = 0; } m.walkV = mv;   // going for its target a big body squeezes through where the hero can (the same width the path and the line of sight are measured with)
         if (go) { const got = Math.hypot(m.x - ox, m.z - oz), dT = Math.hypot(tx - m.x, tz - m.z); m.stk = got < mv * dt * 0.35 ? (m.stk || 0) + dt : Math.max(0, (m.stk || 0) - dt * 2);
           if (clock > (m.chkT || 0)) { if (m.chkT && !m.path && dT > m.chkD - 0.4) m.stk = 1; m.noP = m.chkT && Math.hypot(m.x - m.chkX, m.z - m.chkZ) < 0.3 ? (m.noP || 0) + 1 : 0; m.chkT = clock + 1.5; m.chkD = dT; m.chkX = m.x; m.chkZ = m.z;
             if (m.noP >= 3) { m.noP = 0; m.path = null; if (m.state === 'chase') { m.state = 'home'; m.seek = 0; m.prov = 0; } else { m.home = [m.x, m.z]; m.state = 'idle'; m.wait = 2; } } }   // sliding along a wall without getting nearer counts as held up too
@@ -1896,7 +1905,15 @@ function findPath(ax, az, tx, tz) { if (!GRID || !GM) return null; let N; if (WO
   if (!found) return null; const pts = []; for (let k = t0; k >= 0; k = N.fr[k]) pts.push([N.x0 + (k % W + 0.5) * c, N.z0 + (((k / W) | 0) + 0.5) * c]); pts.reverse();
   if (!blocked(tx, tz, P.r)) pts[pts.length - 1] = [tx, tz];
   const out = []; let ax2 = ax, az2 = az, k = 0; while (k < pts.length - 1) { let j = k + 1; while (j + 1 < pts.length && clearLine(ax2, az2, pts[j + 1][0], pts[j + 1][1])) j++; out.push(pts[j]); [ax2, az2] = pts[j]; k = j; } if (!out.length) out.push(pts[pts.length - 1]); return out; }
-function goTo(x, z) { P.engage = false; P.wantSkill = null; P.pick = null; const path = Math.hypot(x - P.x, z - P.z) > 1.2 && !clearLine(P.x, P.z, x, z) ? findPath(P.x, P.z, x, z) : null; if (path && path.length) { P.goal = path.shift(); P.path = path; } else { P.goal = [x, z]; P.path = null; } }
+// the hero walks only along its 8 directions, so a leg of a route is really walked as a diagonal and a straight run: legs8 picks, for
+// each leg, the order of the two that is clear the whole way (or halves the leg), and puts the corner in the route. Without it the hero
+// would leave the checked line, run into what stands beside it and wriggle along it
+function legs8(ax, az, pts) { const out = [];
+  const add = (x0, z0, x1, z1, dep) => { const dx = x1 - x0, dz = z1 - z0, a = Math.abs(dx), b = Math.abs(dz), m = Math.min(a, b); if (m < 0.12 || Math.max(a, b) - m < 0.12 || !clearLine(x0, z0, x1, z1)) { out.push([x1, z1]); return; }
+    const ux = Math.sign(dx) * m, uz = Math.sign(dz) * m; for (const c of a > b * 2.4 || b > a * 2.4 ? [[x1 - ux, z1 - uz], [x0 + ux, z0 + uz]] : [[x0 + ux, z0 + uz], [x1 - ux, z1 - uz]]) if (clearLine(x0, z0, c[0], c[1]) && clearLine(c[0], c[1], x1, z1)) { out.push(c, [x1, z1]); return; }
+    if (dep < 2) { const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; add(x0, z0, mx, mz, dep + 1); add(mx, mz, x1, z1, dep + 1); } else out.push([x1, z1]); };
+  for (const w of pts) { add(ax, az, w[0], w[1], 0); ax = w[0]; az = w[1]; } return out; }
+function goTo(x, z) { P.engage = false; P.wantSkill = null; P.pick = null; const far = Math.hypot(x - P.x, z - P.z) > 1.2, p0 = far && !clearLine(P.x, P.z, x, z) ? findPath(P.x, P.z, x, z) : null, path = far ? legs8(P.x, P.z, p0 && p0.length ? p0 : [[x, z]]) : null; if (path && path.length) { P.goal = path.shift(); P.path = path; } else { P.goal = [x, z]; P.path = null; } }
 $('tQ').onclick = () => { tab = 'q'; $('tQ').classList.add('on'); $('tP').classList.remove('on'); renderQuest(); };
 $('tP').onclick = () => { tab = 'p'; $('tP').classList.add('on'); $('tQ').classList.remove('on'); renderQuest(); };
 function syncAuto() { $('bAuto').classList.toggle('on', P.auto); }
@@ -2400,7 +2417,7 @@ pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'
   buildStatic(); setup(); resize(); setInterval(releasePages, 5000); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) pageImg(s[0]); } paintButtons(); renderQuest(); syncAuto(); log('용사의 마을에 오신 것을 환영합니다.'); log('왼쪽 위 퀘스트를 누르면 목적지까지 자동으로 이동해요.'); { const [x, z] = T2(P.x, P.z); ZN = ZONES.find(o => o.t(x, z)); $('zoneT').querySelector('em').textContent = ZN.n; $('zoneT').classList.toggle('war', !ZN.safe); }
   $('load').style.display = 'none'; requestAnimationFrame(frame); if (NET) netStart();
   window.__town = MAP; window.__blocked = blocked;
-  window.__rpg = { toScr, drops, dropItem, lootBtn, DROP, kill: killMob, mobs, equip, canWear, clock: () => clock, need, restat: () => (ST = stats()), mobHp, loot, dmgRoll, pcHit: pcHitChance, KA: () => KA, fxt: () => FXT.ok, fxHold: (L, k) => { for (let i = fx.length - 1; i >= 0; i--) if (fx[i].hold) fx.splice(i, 1); for (const o of L) { o.hold = 1; o.age = o.life * k; fx.push(o); } }, clearLine, wmOpen, wmZoom, WM, teleport, world: () => WORLD, WBLK, blocked, P, mobs, npcs, others, compSheets, wornItems, net: NET ? ON : null, S, SK, shots, spawnMob, SF, sfScan, sfRich, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy, IT, WT, give, take, loot, killMob, st: () => ST };   // handle for automated checks
+  window.__rpg = { blocked, clearLine, findPath, toScr, drops, dropItem, lootBtn, DROP, kill: killMob, mobs, equip, canWear, clock: () => clock, need, restat: () => (ST = stats()), mobHp, loot, dmgRoll, pcHit: pcHitChance, KA: () => KA, fxt: () => FXT.ok, fxHold: (L, k) => { for (let i = fx.length - 1; i >= 0; i--) if (fx[i].hold) fx.splice(i, 1); for (const o of L) { o.hold = 1; o.age = o.life * k; fx.push(o); } }, clearLine, wmOpen, wmZoom, WM, teleport, world: () => WORLD, WBLK, blocked, P, mobs, npcs, others, compSheets, wornItems, net: NET ? ON : null, S, SK, shots, spawnMob, SF, sfScan, sfRich, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy, IT, WT, give, take, loot, killMob, st: () => ST };   // handle for automated checks
 }).catch(e => { $('load').querySelector('span').textContent = '불러오기 실패: ' + e; });
 })();
 </script>
