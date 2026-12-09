@@ -35,7 +35,7 @@
   };
   // load every item a pass may need (uploaded ones are .glb files); call once before building characters
   // only what this render needs: the layer item (?wl=) and the character's own mounted props (C.mounts[*].item)
-  W.preload = async (GL, C) => { const ids = new Set([W.wl, ...Object.values((C && C.mounts) || {}).map(m => m.item)]);
+  W.preload = async (GL, C) => { const ids = new Set([...(W.wl || '').split('+'), ...Object.values((C && C.mounts) || {}).map(m => m.item)]);
     for (const id of ids) { const it = W.REG[id]; if (it && it.model && !W.cache[id]) W.cache[id] = await new Promise((ok, no) => GL.load(it.model, g => ok(g.scene), undefined, no)); } };
   // uploaded items: no environment map in these scenes, so fully metallic PBR materials would render black -> cap metalness
   W.item = id => { const it = W.REG[id]; if (!it) throw new Error('unknown weapon item ' + id); if (!it.model) return W.builtin[it.builtin || it.type](); const g = W.cache[id].clone(true); g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material = o.material.clone(); if (o.material.metalness != null) { o.material.metalness = Math.min(o.material.metalness, 0.45); o.material.metalnessMap = null; o.material.roughness = Math.max(o.material.roughness, 0.45); } } }); return g; };
@@ -43,9 +43,9 @@
   // the pass: weapon groups of this character by type ({sword: g, shield: g, bow: g, staff: g}); swap uploaded items in, hide or isolate
   W.apply = (root, groups, extra) => {
     const wl = W.wl; if (!wl) return; const keep = new Set();
-    for (const [type, g] of Object.entries(groups)) { if (!g) continue; const want = wl !== 'none' && W.typeOf(wl) === type;
+    for (const [type, g] of Object.entries(groups)) { if (!g) continue; const id = wl === 'none' ? null : wl.split('+').find(x => W.typeOf(x) === type), want = !!id;   // wl=a+b: several items in one pass (tools/autorig/layerorder.py: which one is in front)
       g.visible = want; if (!want) continue;
-      if (W.REG[wl].model) { for (const c of g.children) if (!c.userData.wpnItem) c.visible = false; if (!g.userData.wpnItem) { const it = W.item(wl); it.userData.wpnItem = 1; g.add(it); g.userData.wpnItem = it; } }   // tip/base markers of the old mesh stay (hidden) for trails
+      if (W.REG[id].model) { for (const c of g.children) if (!c.userData.wpnItem) c.visible = false; if (!g.userData.wpnItem) { const it = W.item(id); it.userData.wpnItem = 1; g.add(it); g.userData.wpnItem = it; } }   // tip/base markers of the old mesh stay (hidden) for trails
       if (type === 'shield') push(g);
       g.traverse(o => keep.add(o)); }
     if (extra) extra(wl);
