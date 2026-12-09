@@ -23,6 +23,7 @@ def monsters():
         if md:
             e['spr'] = md.split('+')[0]
             if not md.endswith('+tint'): e.pop('tint', None)
+        if name in mondata.DSC: e['dsc'] = mondata.DSC[name]
         mt[key] = e; byname[name] = key
     # the uploaded models that are no design monster: further kinds of their fields, under their own names
     row = {m[0]: m for m in mondata.MON}; extra = {}

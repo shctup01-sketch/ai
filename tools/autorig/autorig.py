@@ -343,7 +343,7 @@ for _s in 'lr':
 # =====================================================================================================================
 # 3. humanoid: find the joints by slicing the T-pose mesh
 # =====================================================================================================================
-def human_joints(V, hip=None):
+def human_joints(V, hip=None, arm_z=None):
     H = V[:, 2].max(); x, y, z = V[:, 0], V[:, 1], V[:, 2]; J = {}; info = {}
 
     def band(zz, h=0.008):
@@ -378,7 +378,7 @@ def human_joints(V, hip=None):
         if armpit is None or armpit > 0.145 * H or armpit < 0.07 * H:
             log('armpit (%s) looks wrong (cape or sleeves?): using 0.11 x height' % (None if armpit is None else round(armpit / H, 3))); armpit = 0.11 * H
         # centre line of the arm, bin by bin, following the piece nearest to the previous centre
-        line = []; prev = None
+        line = []; prev = arm_z * H if arm_z else None   # --arm-z: follow the piece at that height (big ears or horns would be taken for the arms)
         for b in np.arange(armpit, tip, 0.01 * H):
             k = m & (sx >= b) & (sx < b + 0.012 * H) & (z > base + 0.01 * H)
             if not k.any(): continue
@@ -391,6 +391,21 @@ def human_joints(V, hip=None):
     for s, side in (('l', 1), ('r', -1)):
         armpit, tip, line = arms[s]
         seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
+        if seg[-1] < 0.2 * H or tip < 0.27 * H:   # arms modelled hanging down (A-pose close to the body, thin skeleton arms): the sideways trace stops at the shoulder; follow the arm down instead
+            dn = []; px = line[0, 0] * side; last = line[0, 2]
+            for zz in np.arange(line[0, 2], crotch - 0.2 * H, -0.01 * H):
+                k = band(zz, 0.006) & (x * side > 0.6 * armpit)
+                if not k.any(): continue
+                iv = [t for t in intervals(x[k] * side, 0.012 * H) if -0.012 * H < (t[0] + t[1]) / 2 - px < 0.04 * H]   # a hanging arm goes straight down or out, never in towards the hips
+                if not iv:
+                    if last - zz > 0.04 * H: break
+                    continue
+                t = min(iv, key=lambda t: abs((t[0] + t[1]) / 2 - px)); kk = k & (x * side >= t[0]) & (x * side <= t[1]); px = (t[0] + t[1]) / 2; last = zz
+                dn.append((side * px, y[kk].mean(), zz))
+            if len(dn) > 10 and dn[0][2] - dn[-1][2] > 0.25 * H:
+                line = np.array(dn); seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
+                log('arm %s hangs down: traced from the shoulder to %.2f (x height), %.2f long' % (s, line[-1, 2] / H, seg[-1] / H))
+            else: log('arm %s: short sideways trace (%.2f) but no hanging arm found (%d slices, %.2f down)' % (s, seg[-1] / H, len(dn), (dn[0][2] - dn[-1][2]) / H if dn else 0))
         at = lambda d: np.array([np.interp(d, seg, line[:, i]) for i in range(3)])
         sh = at(0.0) + [side * 0.006 * H, 0, 0]; Lr = seg[-1] + 0.006 * H
         J['upperarm_' + s] = sh; J['lowerarm_' + s] = at(0.35 * Lr); J['hand_' + s] = at(0.69 * Lr); J['middle_01_' + s] = at(0.86 * Lr); J['tip_' + s] = at(Lr)
@@ -558,14 +573,14 @@ def bake(arm, name, n, posefn):
 # 6. humanoid
 # =====================================================================================================================
 def rig_humanoid(ob, H, args):
-    V = surface_points(ob); J, info = human_joints(V, args.hip); lib = Library(); BF, BP = lib.bind_frames()
+    V = surface_points(ob); J, info = human_joints(V, args.hip, args.arm_z); lib = Library(); BF, BP = lib.bind_frames()
     mob = args.style in ('brute', 'brawler', 'sneak', 'puppet', 'caster') or bool(getattr(args, 'item', None))   # monster (not player/NPC)
     if args.style == 'brute' and getattr(args, 'cap', False):   # a cap much wider than the shoulders (mushroom giant) fools the shoulder/arm search: joints from the body below it
         zz = np.arange(V[:, 2].max() - 0.01 * H, 0.35 * H, -0.01 * H); hw = np.array([np.percentile(np.abs(V[np.abs(V[:, 2] - q) < 0.006 * H, 0]), 95) if (np.abs(V[:, 2] - q) < 0.006 * H).sum() > 10 else 0 for q in zz])
         rm = np.maximum.accumulate(hw); cut = np.nonzero((rm > 0.2 * H) & (hw < 0.75 * rm))[0]
         if len(cut) and zz[cut[0]] < 0.9 * H:
             zc = zz[cut[0]]; log('cap: joints found on the body below the cap (%.2f x height)' % (zc / H))
-            J, info = human_joints(V[V[:, 2] < zc - 0.01 * H], args.hip); J['headtop'] = np.array([0, J['Head'][1], H])
+            J, info = human_joints(V[V[:, 2] < zc - 0.01 * H], args.hip, args.arm_z); J['headtop'] = np.array([0, J['Head'][1], H])
     for s in 'lr' if mob else ():   # roots / claws splayed far behind the heel pull the ankle back: keep it under the knee
         if abs(J['foot_' + s][1] - J['calf_' + s][1]) > 0.05 * H:
             log('foot_%s: ankle %.2f m behind the knee (heel roots/claws?): moved under it' % (s, J['foot_' + s][1] - J['calf_' + s][1]))
@@ -2989,6 +3004,7 @@ def main():
                     help='humanoid attacks: melee (sword swing + spin slash, embedded), caster (spell cast, embedded), bow/staff (hero2 shared archer/mage clips + weapon), npc (town NPC: idle, walk, talk only; --npc preset)')
     ap.add_argument('--item', help='with --props sword: draw this props.json / weapons.json item in the sword mount instead of the knight sword (monster weapons: dagger_crimson, axe_rusted)')
     ap.add_argument('--props', default='', help='humanoid extras, comma list: sword (right fist), shield (left forearm)')
+    ap.add_argument('--arm-z', type=float, help='humanoid: height of the arms (x height) where they leave the body; give it when big ears or horns sticking out sideways get taken for the arms')
     ap.add_argument('--weights', default='heat', choices=['heat', 'envelope'])
     ap.add_argument('--hip', type=float, help='humanoid: hip joint height (x height) instead of the detected crotch + 0.06; for coats/robes/tassets that hide the legs (default fallback 0.53)')
     ap.add_argument('--sleeve-low', type=float, default=0.18, help='humanoid: wide hanging sleeves reach down to this height above the crotch (x height); lower it (e.g. 0.06) when the bottom of very wide sleeves stays put as flat fins')
