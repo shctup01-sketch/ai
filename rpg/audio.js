@@ -9,7 +9,7 @@
   let pref = { bgm: 2, sfx: 2 }; try { Object.assign(pref, JSON.parse(localStorage.getItem('rpg-audio') || '{}')); } catch (e) { }
   SND.label = k => LVN[pref[k]]; SND.cycle = k => { pref[k] = (pref[k] + 1) % 4; try { localStorage.setItem('rpg-audio', JSON.stringify(pref)); } catch (e) { } gains(); if (k === 'sfx' && pref.sfx) SND.ui('click'); };
   const rnd = (a, b) => a + Math.random() * (b - a), pick = L => L[Math.random() * L.length | 0], mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-  function gains() { if (!A) return; const t = A.currentTime; MUS.gain.setTargetAtTime(bat.duck ? 0.0001 : LV[pref.bgm] * 0.38, t, bat.duck ? 0.35 : 1.3); if (bat.out) bat.out.gain.setTargetAtTime(LV[pref.bgm] * 0.26, t, 0.3); SFX.gain.setTargetAtTime(LV[pref.sfx], t, 0.1); }
+  function gains() { if (!A) return; const t = A.currentTime; MUS.gain.setTargetAtTime(bat.duck ? 0.0001 : LV[pref.bgm] * 0.38, t, bat.duck ? 0.12 : 1.3); if (bat.out) bat.out.gain.setTargetAtTime(LV[pref.bgm] * 0.26, t, 0.3); SFX.gain.setTargetAtTime(LV[pref.sfx], t, 0.1); }
 
   function init() {
     if (started) { if (A && A.state === 'suspended') A.resume(); return; } started = true;
@@ -23,7 +23,7 @@
     MUS = A.createGain(); MUS.gain.value = 0; MUS.connect(OUT); SFX = A.createGain(); SFX.gain.value = 0; SFX.connect(OUT);
     AMB = A.createGain(); AMB.gain.value = 1; AMB.connect(SFX);
     NZ = A.createBuffer(1, sr * 2, sr); { const d = NZ.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    MUS.gain.value = LV[pref.bgm] * 0.38; SFX.gain.value = LV[pref.sfx]; ambInit(); musStart(); smpLoad();
+    MUS.gain.value = LV[pref.bgm] * 0.38; SFX.gain.value = LV[pref.sfx]; ambInit(); musStart(); smpLoad(); setTimeout(batLoad, 3000);
     document.addEventListener('visibilitychange', () => { if (!A) return; document.hidden ? A.suspend() : A.resume(); });
   }
   ['pointerdown', 'touchend', 'keydown'].forEach(e => addEventListener(e, init, { capture: true, passive: true }));
@@ -213,23 +213,22 @@
       }
       nextBar += beat * 4; bar++; } }
   SND.mood = m => { if (MOOD[m]) want = m; };
-  // battle theme: a recorded orchestral piece (tools/music/battle.py -> snd/battle.mp3), fetched the first time a fight starts. One file, three
-  // parts played by offset: the theme (looped over [0.25 s, 0.25 s + BLOOP), where the audio is periodic), a one-bar way in that ends on the
-  // theme's first beat, and a closing chord. A fight starts with the way in while the region's music fades under it; when it is over the theme
-  // is cut on its next bar line and the closing chord rings out there, and the region's music comes back up under the ring
-  const bat = { on: false, buf: null, load: 0, src: null, g: null, out: null, tS: 0, duck: false, tok: 0 }, BBAR = 4 * 60 / 132, BLOOP = 32 * BBAR, BIN = 61, BOUT = 66;
+  // battle theme: a recorded orchestral piece (tools/music/battle.py -> snd/battle.mp3), fetched a few seconds after the sound starts. One file, two
+  // parts played by offset: the theme (looped over [0.25 s, 0.25 s + BLOOP), where the audio is periodic) and a closing chord. The theme opens on a
+  // full hit and starts the instant the game calls for it (the blow that lands), the region's music dropping under it; when the fight is over the
+  // theme is cut on its next bar line and the closing chord rings out there, the region's music coming back up under the ring
+  const bat = { on: false, buf: null, load: 0, src: null, g: null, out: null, tS: 0, duck: false, tok: 0 }, BBAR = 4 * 60 / 152, BLOOP = 32 * BBAR, BOUT = 53;
   const batPart = (t, off, dur, v) => { const s = A.createBufferSource(), g = A.createGain(); s.buffer = bat.buf; g.gain.value = v == null ? 1 : v; s.connect(g); g.connect(bat.out); s.start(t, off, dur); s.onended = () => { try { s.disconnect(); g.disconnect(); } catch (e) { } }; return [s, g]; };
-  SND.battle = on => { on = !!on; if (on === bat.on && (!on || bat.src || !bat.buf)) { if (on && !bat.buf) batLoad(); return; } bat.on = on; if (!A) return; const t = now() + 0.05;
+  SND.battle = on => { on = !!on; if (on === bat.on && (!on || bat.src || !bat.buf)) { if (on && !bat.buf) batLoad(); return; } bat.on = on; if (!A) return; const t = now() + 0.01;
     if (on) { if (!bat.buf) { batLoad(); return; } if (!pref.bgm) return;
       if (!bat.out) { bat.out = A.createGain(); bat.out.gain.value = LV[pref.bgm] * 0.26; bat.out.connect(OUT); }
-      batPart(t, BIN, BBAR + 2.2); const src = A.createBufferSource(), g = A.createGain(); src.buffer = bat.buf; src.loop = true; src.loopStart = 0.25; src.loopEnd = 0.25 + BLOOP; src.connect(g); g.connect(bat.out); src.start(t + BBAR, 0);
-      bat.src = src; bat.g = g; bat.tS = t + BBAR; bat.duck = true; bat.tok++; }
+      const src = A.createBufferSource(), g = A.createGain(); src.buffer = bat.buf; src.loop = true; src.loopStart = 0.25; src.loopEnd = 0.25 + BLOOP; src.connect(g); g.connect(bat.out); src.start(t, 0);
+      bat.src = src; bat.g = g; bat.tS = t; bat.duck = true; bat.tok++; }
     else if (bat.src) { const src = bat.src, g = bat.g, tok = ++bat.tok; bat.src = bat.g = null; let tE;
-      if (t < bat.tS) { tE = t; try { src.stop(t); } catch (e) { } }                                                                             // called off during the way in: nothing to close
-      else { tE = bat.tS + Math.ceil((t + 0.06 - bat.tS) / BBAR) * BBAR; g.gain.setValueAtTime(1, tE - 0.03); g.gain.linearRampToValueAtTime(0.0001, tE + 0.12); try { src.stop(tE + 0.2); } catch (e) { } batPart(tE, BOUT, 6.6); }
+      { tE = bat.tS + Math.ceil((t + 0.06 - bat.tS) / BBAR) * BBAR; g.gain.setValueAtTime(1, tE - 0.03); g.gain.linearRampToValueAtTime(0.0001, tE + 0.12); try { src.stop(tE + 0.2); } catch (e) { } batPart(tE, BOUT, 6.6); }
       setTimeout(() => { if (tok === bat.tok) { bat.duck = false; gains(); } }, Math.max(0, (tE - now()) * 1000 + 900)); return; }
     gains(); };
-  function batLoad() { if (bat.load || !A) return; bat.load = 1; fetch('snd/battle.mp3?v=112').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { bat.buf = b; if (bat.on) { bat.on = false; SND.battle(true); } }).catch(() => { bat.load = 0; }); }
+  function batLoad() { if (bat.load || !A) return; bat.load = 1; fetch('snd/battle.mp3?v=114').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { bat.buf = b; if (bat.on) { bat.on = false; SND.battle(true); } }).catch(() => { bat.load = 0; }); }
   SND._dbg = () => ({ A, OUT, MUS, FX, pad, pluck, flute, near, bat });   // for automated checks
 
   // ================= per-frame update from the game =================
