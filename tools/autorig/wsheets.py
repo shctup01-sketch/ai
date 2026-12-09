@@ -27,6 +27,11 @@ KN_ITEMS_TYPES = ['sword', 'shield']
 # --ns (no shield in the off hand): the body with the left arm let down (weapons.js W.arm, ?ns=1) -> n0..n6.webp, and the main-hand
 # layers cut out against that body -> w_<item>_n0..n6.webp. The game uses them when nothing is in the off hand (chars.json "ns": 1).
 NS = {'q': '', 't': '', 'p': ''}
+# weapon attack motions (mosheets.py): camera scale (rk) of the attack sheet per character and motion set, wide enough for the lunge and
+# the weapon's reach; the game draws that sheet this much larger (rpg/chars/weapons.json chars.<id>.mo)
+MO_ROWS = {'th': [2, 3, 5, 6], 'xb': [2, 3]}   # sheets a set replaces (default: only 2, the attack)
+MO_RK = {'knight_m': {'tw': 1.25, 'th': {2: 1.25, 3: 1.3, 5: 1.55, 6: 1.35}, 'st': 1.25}, 'knight_f': {'tw': 1.2, 'th': {2: 1.05, 3: 1.3, 5: 1.78, 6: 1.12}, 'st': 1}, 'archer_m': {'xb': 1}, 'archer_f': {'xb': 1}}   # a number, or per sheet
+def mo_rk(cid, mo, r): k = MO_RK[cid][mo]; return k[r] if isinstance(k, dict) else k
 
 
 def load(p): return json.load(open(p))
@@ -155,11 +160,13 @@ def manifest():
         byslot = {}
         for i in sorted(have, key=lambda i: not reg[i].get('default')): byslot.setdefault(SLOT[reg[i]['type']], i)   # the default item of each slot first
         chars[cid] = {'items': have, 'default': byslot}
+        mo = {m: k for m, k in MO_RK.get(cid, {}).items() if os.path.exists(f'{d}/2{m}.webp') or os.path.exists(f'{d}/n2{m}.webp')}
+        if mo: chars[cid]['mo'] = mo
     out = {'_readme': '무기 레이어. 몸 시트(0~5.webp)는 맨손. 장착한 무기마다 같은 칸·프레임의 레이어 시트를 몸 위에 그린다: '
                       'file = dir + "w_" + item + "_" + sheet + ".webp" (sheet 0~5, 몸 시트와 같은 크기). 무기 뒤로 가려지는 몸 부분은 이미 잘려 있음. '
                       '그리는 순서: 몸 -> off(방패) -> main(검/활/지팡이). 레이어에 무기 그림자 포함. 새 무기: python3 tools/autorig/add_weapon.py (tools/autorig/README.md).',
-           'file': '{dir}w_{item}_{sheet}.webp', 'order': ['off', 'main'],
-           'items': {i: dict({'name': it['name'], 'type': it['type'], 'slot': SLOT[it['type']], 'cls': it.get('cls', TYPE_CLS[it['type']])}, **({'note': it['note']} if it.get('note') else {}), **({'default': True} if it.get('default') else {})) for i, it in reg.items()},
+           'file': '{dir}w_{item}_{sheet}.webp', 'order': ['off', 'main'], 'mo': MO_ROWS,
+           'items': {i: dict({'name': it['name'], 'type': it['type'], 'slot': SLOT[it['type']], 'cls': it.get('cls', TYPE_CLS[it['type']])}, **({'note': it['note']} if it.get('note') else {}), **({'mo': it['mo']} if it.get('mo') else {}), **({'default': True} if it.get('default') else {})) for i, it in reg.items()},
            'chars': chars}
     open(os.path.join(CHARS, 'weapons.json'), 'w').write(json.dumps(out, ensure_ascii=False, indent=1)); print('wrote rpg/chars/weapons.json:', {k: v['items'] for k, v in chars.items()})
 

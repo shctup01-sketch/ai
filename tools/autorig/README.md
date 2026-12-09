@@ -92,6 +92,16 @@ height with the narrow end down (round if the extents are within 8 %); staff/bow
 override the shield test, `--length` the size (defaults: sword 0.97, club 0.8, staff 1.6, bow 1.24, shield 0.62 m).
 Textures are shrunk to 512 px.
 
+**Weapon attack motions** (`--mo`, `mosheets.py`): weapons that are not swung like the arming sword get their own attack sheet.
+`tw` two-hand overhead chop (greatswords, great axes, mauls), `th` spear thrust with a lunge (spears; default for `--kind spear`),
+`st` dagger stab, `xb` crossbow shot like a pistol (one straight arm, the hand on the grip under the tiller). The motions are keyed in `weapons.js`
+(`WPN.mot`: the weapon leads, arms/trunk/hips/lead foot are solved onto it; `xb`: `render.js` patches of hero2's bowDraw). Only the
+attack sheet differs (xb: attack + skill) and frame count/hit frame stay the character's, so the game logic is the same:
+body `<ns>2<mo>.webp`, shields under the stab `w_<shield>_2st.webp`, and the item's own `w_<item>_<ns>2.webp` is rendered in its motion.
+The camera scale per character/set is `wsheets.py MO_RK` (-> `rpg/chars/weapons.json chars.<id>.mo`, the game draws that sheet as much larger).
+New item: `add_weapon.py ... --mo tw` -> `wsheets.py` (all sheets) -> `mosheets.py --items <id>` (its attack layer again, in its motion).
+`python3 tools/autorig/mosheets.py` redoes every body, shield and item. `slimshaft.py <id> --head z` thins/lengthens a pole weapon's shaft.
+
 **Monster props** (not player equipment, no layers): `add_weapon.py <model> --prop --id <id> --name <이름> --kind club|shield|...
 --hand right|left [--two-hand] [--for goblin,bandit] [--grip 0.22]` only normalises into `props/<id>.glb` (same canonical frames;
 `axe` = club rules with the grip 22 % up the haft and the blade edge along X, 0.9 m; `spear` = club rules, 2.0 m, grip 55 % from the
