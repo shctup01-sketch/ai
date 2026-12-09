@@ -274,6 +274,18 @@
    "slot": "main",
    "cls": "archer",
    "note": "a crossbow turned into the bow frame (scratch: add_weapon normalise as crossbow, then aim +Z -> +X, hand2 -> bow grip)"
+  },
+  "gs_obsid": {
+   "name": "흑요석 참수검",
+   "type": "sword",
+   "slot": "main",
+   "cls": "knight"
+  },
+  "gs_oath": {
+   "name": "은빛 서약 대검",
+   "type": "sword",
+   "slot": "main",
+   "cls": "knight"
   }
  },
  "chars": {
@@ -303,7 +315,9 @@
     "mc_troll",
     "mc_fire",
     "sp_lizard",
-    "sp_garg"
+    "sp_garg",
+    "gs_obsid",
+    "gs_oath"
    ],
    "default": {
     "main": "sword_basic",
@@ -402,7 +416,9 @@
     "mc_troll",
     "mc_fire",
     "sp_lizard",
-    "sp_garg"
+    "sp_garg",
+    "gs_obsid",
+    "gs_oath"
    ],
    "default": {
     "main": "sword_basic",
