@@ -29,6 +29,7 @@ const CS = path.join(__dirname, '../charsprite'), REPO = path.join(__dirname, '.
         src = sub(src, 'if (A[s][0] < 0.06 && Bq[s][0] < 0.06)', 'if (A[s][0] <= GT[s] && Bq[s][0] <= GT[s])'); }
       // monster gallop (rows=run): measure the planted-foot drift over the run cycle instead of the walk
       if (/[?&]rows=run\b/.test(process.argv[2])) { src = sub(src, "if (rows.includes('walk')) {", "if (rows.includes('run')) {"); src = sub(src, "pose('walk', f / N)", "pose('run', f / N)"); }
+      src = sub(src, 'if (U.C.draw) bowDraw(U, root, aim, u, o && o.seq, key);', 'WPN.arm(U, root, key); if (U.C.draw) bowDraw(U, root, aim, u, o && o.seq, key);');   // ?ns=1: no-shield left arm
       src = sub(src, 'orb.visible = false; scene.add(orb);', 'orb.visible = false; scene.add(orb); WPN.orb(orb);');
       // flying monster (models.json "fly"): no shadow cast along the sun from up in the air (it would land far from the foot point). Instead the body is drawn
       //   straight down every frame (its real outline: wings, tail and head, moving with the wingbeat) and laid on the ground under it as a soft shadow

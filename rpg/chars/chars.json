@@ -760,6 +760,7 @@
   "name": "기사",
   "cls": "knight",
   "sex": "f",
+  "ns": 1,
   "dir": "chars/knight_f/",
   "port": "chars/knight_f/port.webp",
   "ka": {

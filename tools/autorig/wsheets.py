@@ -24,6 +24,9 @@ H2JOBS = {'a': 'fr=12&rows=idle,atk,skill', 'w': 'fr=16&rows=walk', 'h': 'fr=8&r
 # the knight: one render per sheet (rows of tools/autorig/knight/render.html, exactly as rpg/kn was made)
 KNQ = '?world=1&raw=1&hd=1&pal=1'; KNJOBS = {0: 'fr=12&rows=p_idle', 1: 'fr=16&rows=p_walk', 2: 'fr=16&rows=p_cut&rk=1.25', 3: 'fr=12&rows=p_spin', 4: 'fr=8&rows=p_hit', 5: 'fr=8&rows=p_death'}
 KN_ITEMS_TYPES = ['sword', 'shield']
+# --ns (no shield in the off hand): the body with the left arm let down (weapons.js W.arm, ?ns=1) -> n0..n6.webp, and the main-hand
+# layers cut out against that body -> w_<item>_n0..n6.webp. The game uses them when nothing is in the off hand (chars.json "ns": 1).
+NS = {'q': '', 't': '', 'p': ''}
 
 
 def load(p): return json.load(open(p))
@@ -63,15 +66,15 @@ def render(cid, passes, jobs, pick=False):
     """passes: 'none' (body) and/or item ids. raw files: c2out/raw/<cid>[@item]_<job>_<dir>.png"""
     os.makedirs(RAW, exist_ok=True); work = []
     for wl in passes:
-        tag = cid if wl == 'none' else f'{cid}@{wl}'
+        tag = cid + NS['t'] if wl == 'none' else f"{cid}{NS['t']}@{wl}"
         for d in range(8):
             if cid == 'knight_m':
                 sh = (items_reg().get(wl) or {}).get('kn_shield'); sh = '&sh=' + urllib.parse.quote(json.dumps(sh)) if sh else ''   # per-item shield mount on the knight's forearm (crimson.js opt.shield)
                 for r, q in ([PICK['kn']] if pick else KNJOBS.items()): work.append((['node', os.path.join(HERE, 'knight/kn.js'), f'{KNQ}&dir={d}&{q}&wl={wl}{sh}', f'{RAW}/{tag}_k{r}_{d}.png'], None))
             else:
                 for j, q in ([PICK['h2']] if pick else H2JOBS.items()):
-                    work.append((['node', os.path.join(HERE, 'render.js'), f'?ch={cid}&dir={d}&{q}&wl={wl}', f'{RAW}/{tag}_{j}_{d}.png'],
-                                 f'{RAW}/{tag}_drift_{d}.txt' if j == 'w' and wl == 'none' else f'{RAW}/{tag}_shot_{d}.txt' if j == 'a' and wl == 'none' else None))   # shot: arrow release point (drawing archers)
+                    work.append((['node', os.path.join(HERE, 'render.js'), f"?ch={cid}&dir={d}&{q}&wl={wl}{NS['q']}", f'{RAW}/{tag}_{j}_{d}.png'],
+                                 None if NS['t'] else f'{RAW}/{tag}_drift_{d}.txt' if j == 'w' and wl == 'none' else f'{RAW}/{tag}_shot_{d}.txt' if j == 'a' and wl == 'none' else None))   # shot: arrow release point (drawing archers)
     t = time.time()
     with ThreadPoolExecutor(jobs) as ex: ok = all(ex.map(lambda w: run(*w), work))
     print(f'{cid}: rendered {len(work)} strips ({", ".join(passes)}) in {time.time() - t:.0f}s'); return ok
@@ -116,12 +119,12 @@ def pack_layers(cid, items):
     from pix2 import pixelate
     from stylematch import match
     dst = char_dir(cid); kn = cid == 'knight_m'; style = None if kn else body_style(cid); sizes = {}
-    for it in items:
+    for it in ([None] if NS['t'] else []) + items:   # --ns: the arm-down body is packed here too, styled like the layers (= like the body)
         tot = 0
-        for r, sh in sheets_raw(f'{cid}@{it}', kn).items():
+        for r, sh in sheets_raw(cid + NS['t'] if it is None else f"{cid}{NS['t']}@{it}", kn).items():
             im = pixelate(sh, cell=192, colors=160, edge=0.1, sharp=30)
             if style: cur, ref, pct = style; im = match(im, cur, ref, pct=pct)
-            p = f'{dst}/w_{it}_{r}.webp'; im.save(p, lossless=True, method=6, quality=100); tot += os.path.getsize(p)
+            p = f"{dst}/{NS['p']}{r}.webp" if it is None else f"{dst}/w_{it}_{NS['p']}{r}.webp"; im.save(p, lossless=True, method=6, quality=100); tot += os.path.getsize(p)
         sizes[it] = tot; print(f'{cid}: layer {it} -> {os.path.relpath(dst, REPO)}/w_{it}_0..5.webp ({tot / 1024:.0f} KB)')
     return sizes
 
@@ -133,11 +136,11 @@ def pack_pick(cid, items, body=True):
     from PIL import Image
     dst = char_dir(cid); kn = cid == 'knight_m'; style = None if kn else body_style(cid); C = 256; tot = 0
     for it in ([None] if body else []) + items:
-        tag = cid if it is None else f'{cid}@{it}'; sh = Image.new('RGBA', (8 * C, 8 * C), (0, 0, 0, 0))
+        tag = cid + NS['t'] if it is None else f"{cid}{NS['t']}@{it}"; sh = Image.new('RGBA', (8 * C, 8 * C), (0, 0, 0, 0))
         for d in range(8): sh.paste(Image.open(f'{RAW}/{tag}_k6_{d}.png' if kn else f'{RAW}/{tag}_p_{d}.png').crop((0, 0, 8 * C, C)), (0, d * C))
         im = pixelate(sh, cell=192, colors=160, edge=0.1, sharp=30)
         if style: cur, ref, pct = style; im = match(im, cur, ref, pct=pct)
-        p = f'{dst}/6.webp' if it is None else f'{dst}/w_{it}_6.webp'; im.save(p, lossless=True, method=6, quality=100); tot += os.path.getsize(p)
+        p = f"{dst}/{NS['p']}6.webp" if it is None else f"{dst}/w_{it}_{NS['p']}6.webp"; im.save(p, lossless=True, method=6, quality=100); tot += os.path.getsize(p)
     print(f'{cid}: pick sheets (body + {len(items)} layers) {tot / 1024:.0f} KB')
 
 
@@ -172,18 +175,21 @@ def main():
     ap.add_argument('ids', nargs='*'); ap.add_argument('--items', help='comma list (default: every item the character can hold)')
     ap.add_argument('--no-body', action='store_true'); ap.add_argument('--jobs', type=int, default=int(os.environ.get('JOBS', 4)))
     ap.add_argument('--manifest', action='store_true', help='only rewrite rpg/chars/weapons.json'); ap.add_argument('--pick', action='store_true', help='only the pick-up sheet (6.webp, w_<item>_6.webp)')
+    ap.add_argument('--ns', action='store_true', help='the no-shield set: arm-down body n0..n6 + main-hand layers w_<item>_n0..n6 (use with --no-body; give --items the main-hand items)')
     a = ap.parse_args()
+    if a.ns: NS.update(q='&ns=1', t='~ns', p='n'); a.no_body = True
     if not a.manifest:
         for cid in a.ids:
             items = [i for i in (a.items.split(',') if a.items else items_for(cid)) if i in items_for(cid)]
-            passes = ([] if a.no_body else ['none']) + items
+            passes = ([] if a.no_body and not a.ns else ['none']) + items
             if a.pick:
-                if render(cid, passes, a.jobs, True): pack_pick(cid, items, not a.no_body)
+                if render(cid, passes, a.jobs, True): pack_pick(cid, items, not a.no_body or a.ns)
                 continue
             if not render(cid, passes, a.jobs): print(cid, 'render failed'); continue
             if cid != 'knight_m' and not a.no_body: subprocess.run(['node', os.path.join(HERE, 'render.js'), f'?ch={cid}&port=1', f'c2out/port_{cid}.png'], cwd=CS, env=ENV, capture_output=True)
             if not a.no_body: pack_body(cid)
-            pack_layers(cid, items); sizes_report(cid)
+            pack_layers(cid, items)
+            if not a.ns: sizes_report(cid)
     manifest()
 
 
