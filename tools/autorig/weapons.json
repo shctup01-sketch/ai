@@ -254,5 +254,17 @@
   "type": "club",
   "cls": "knight",
   "model": "/repo/tools/autorig/weapons/mc_fire.glb"
+ },
+ "sp_lizard": {
+  "name": "리자드맨 삼지창",
+  "type": "spear",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/sp_lizard.glb"
+ },
+ "sp_garg": {
+  "name": "가고일 석창",
+  "type": "spear",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/sp_garg.glb"
  }
 }
