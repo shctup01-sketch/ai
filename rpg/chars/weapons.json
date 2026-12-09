@@ -255,6 +255,18 @@
    "type": "club",
    "slot": "main",
    "cls": "knight"
+  },
+  "sp_lizard": {
+   "name": "리자드맨 삼지창",
+   "type": "spear",
+   "slot": "main",
+   "cls": "knight"
+  },
+  "sp_garg": {
+   "name": "가고일 석창",
+   "type": "spear",
+   "slot": "main",
+   "cls": "knight"
   }
  },
  "chars": {
@@ -282,7 +294,9 @@
     "ax_wood",
     "ax_orc",
     "mc_troll",
-    "mc_fire"
+    "mc_fire",
+    "sp_lizard",
+    "sp_garg"
    ],
    "default": {
     "main": "sword_basic",
@@ -377,7 +391,9 @@
     "ax_wood",
     "ax_orc",
     "mc_troll",
-    "mc_fire"
+    "mc_fire",
+    "sp_lizard",
+    "sp_garg"
    ],
    "default": {
     "main": "sword_basic",

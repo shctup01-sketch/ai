@@ -218,7 +218,7 @@ def main():
                          **({'two_hand': True} if a.two_hand else {}), **({'reverse_grip': True} if a.reverse_grip else {}), **EXTRA, **({'for': [u for u in a.users.split(',') if u]} if a.users else {}), **({'note': a.note} if a.note else {}))
         open(p, 'w').write(json.dumps(reg, ensure_ascii=False, indent=1)); log('registered prop', a.id, 'in tools/autorig/props.json'); return
     if not a.cls: ap.error('--cls is required (or --prop)')
-    if a.kind in ('crossbow', 'spear'): ap.error(a.kind + ' is a monster prop kind for now (use --prop)')   # axe: a knight holds and swings it like the sword
+    if a.kind == 'crossbow': ap.error(a.kind + ' is a monster prop kind for now (use --prop)')   # axe/spear: a knight holds and swings it in one hand like the sword (give a spear --length 1.6 --grip 0.36)
     out = os.path.join(HERE, 'weapons', a.id + '.glb'); normalise(os.path.abspath(a.model), a.kind, out, a.length, a.face, a.up, a.grip)
     p = os.path.join(HERE, 'weapons.json'); reg = json.load(open(p))
     if a.default:

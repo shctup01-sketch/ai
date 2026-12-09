@@ -1746,6 +1746,7 @@ ICONS = dict(
     pot_hp3=lambda M: glb_item('tools/icons/models/pot_hp3.glb'), gold=lambda M: glb_item('tools/icons/models/gold.glb', el=28, val=1.35),
     w_ax_wood=lambda M: glb_item('tools/autorig/weapons/ax_wood.glb', el=10, val=1.3, rot=(90, 135, 0)), w_ax_orc=lambda M: glb_item('tools/autorig/weapons/ax_orc.glb', el=10, val=1.3, rot=(90, 135, 0)),
     w_mc_troll=lambda M: glb_item('tools/autorig/weapons/mc_troll.glb', el=10, val=1.3, rot=(90, 135, 0)), w_mc_fire=lambda M: glb_item('tools/autorig/weapons/mc_fire.glb', el=10, val=1.3, rot=(90, 135, 0)),
+    w_sp_lizard=lambda M: glb_item('tools/autorig/weapons/sp_lizard.glb', el=10, val=1.3, rot=(90, 135, 0)), w_sp_garg=lambda M: glb_item('tools/autorig/weapons/sp_garg.glb', el=10, val=1.3, rot=(90, 135, 0)),
     pot_hp=pot_hp, pot_courage=pot_courage, pot_hunter=pot_hunter, pot_wisdom=pot_wisdom, pot_swift=pot_swift,
     scroll_wpn=scroll_wpn, scroll_arm=scroll_arm,
     # knight
@@ -1945,7 +1946,7 @@ def paint(im, size=128, sat=0.72, contrast=1.15, gamma=1.18, kr=2, ink=0.5, outl
     return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA')
 
 
-PLAIN = {'pot_hp1', 'pot_hp2', 'pot_hp3', 'gold', 'w_ax_wood', 'w_ax_orc', 'w_mc_troll', 'w_mc_fire'}   # uploaded models: keep the render as it is (their own textures carry the look)
+PLAIN = {'pot_hp1', 'pot_hp2', 'pot_hp3', 'gold', 'w_ax_wood', 'w_ax_orc', 'w_mc_troll', 'w_mc_fire', 'w_sp_lizard', 'w_sp_garg'}   # uploaded models: keep the render as it is (their own textures carry the look)
 
 
 def plain(im, size=128, pad=5, outline=(16, 9, 4)):
