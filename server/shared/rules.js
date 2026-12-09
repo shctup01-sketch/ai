@@ -167,7 +167,7 @@
     for (const k in eq) if (eq[k].ac != null) { ac -= eq[k].ac + (en[k] || 0); dr += eq[k].dr || 0; }
     ac -= Math.floor(p.lv / (st.dex >= 15 ? 6 : st.dex >= 12 ? 7 : 8));
     let per = 0; for (const [minCon, v] of C.hp.perLv) if (st.con >= minCon) { per = v; break; }
-    return { maxHp: C.hp.base + p.lv * per, maxMp: C.mp.base + p.lv * C.mp.perLv, hit: p.lv + sb + W.hit, dmg: sb + (eq.wpn ? en.wpn || 0 : 0), ac, dr, ws: W.small, wl: W.large };
+    return { maxHp: C.hp.base + p.lv * per, maxMp: C.mp.base + p.lv * C.mp.perLv, hit: p.lv + sb + W.hit + (eq.wpn ? en.wpn || 0 : 0), dmg: sb + (eq.wpn ? en.wpn || 0 : 0), ac, dr, ws: W.small, wl: W.large };
   };
   R.pcHitChance = (hit, mob) => R.chance(0.55 + (hit - mob.lv) * 0.01 + mob.ac * 0.02);
   R.mobHitChance = (mob, plv, pac) => R.chance(0.55 + (mob.lv + (mob.hitB || 0) - plv) * 0.01 + pac * 0.008);
