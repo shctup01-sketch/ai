@@ -69,7 +69,8 @@ const TSTY = { '': { base: [150, 134, 104], trim: [104, 80, 52], kind: 'canvas' 
 const TBACK = new THREE.MeshBasicMaterial({ color: 0x100c09, side: THREE.BackSide }), ROPE = SM(0x7a6646), TDARK = new THREE.MeshBasicMaterial({ color: 0x0b0907, side: THREE.DoubleSide });
 let tSeed = 901;
 function tTexOf(q, rep) { const t = new THREE.CanvasTexture(q); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; }
-function tMatOf(q, o) { const m = tTexOf(q); m.encoding = THREE.sRGBEncoding; return new THREE.MeshStandardMaterial(Object.assign({ map: m, bumpMap: tTexOf(q), bumpScale: 0.022, roughness: 0.93, metalness: 0, side: THREE.FrontSide }, o || {})); }
+function tMatOf(q, o) { const m = tTexOf(q); m.encoding = THREE.sRGBEncoding; const M = new THREE.MeshStandardMaterial(Object.assign({ map: m, bumpMap: tTexOf(q), bumpScale: 0.022, roughness: 0.93, metalness: 0, side: THREE.FrontSide }, o || {}));
+  M.userData.back = new THREE.MeshStandardMaterial({ map: m, color: 0x5e5248, roughness: 1, metalness: 0, side: THREE.BackSide }); return M; }   // the inside of the cloth: the same weave, in the tent's own shade
 function tNoise(x, W, H, R, amp) { const I = x.getImageData(0, 0, W, H), a = I.data; for (let k = 0; k < a.length; k += 4) { const d = (R() - 0.5) * amp; a[k] += d; a[k + 1] += d; a[k + 2] += d; } x.putImageData(I, 0, 0); }
 function tentTex(st, n, tipi) {
   const W = 1024, H = 512, q = cv(W, H), x = q.getContext('2d'); let s = (tSeed += 7919); const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -116,13 +117,17 @@ function tSurf(g, mat, nu, nv, f, skip, ctr) { const P = [], UV = [], I = []; fo
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); geo.setIndex(I); geo.computeVertexNormals();
   if (ctr) { const N = geo.attributes.normal; let d = 0; for (let k = 0; k < N.count; k++) { const c = ctr(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]); d += N.getX(k) * (P[k * 3] - c[0]) + N.getY(k) * (P[k * 3 + 1] - c[1]) + N.getZ(k) * (P[k * 3 + 2] - c[2]); }
     if (d < 0) { for (let k = 0; k < I.length; k += 3) { const s = I[k + 1]; I[k + 1] = I[k + 2]; I[k + 2] = s; } geo.setIndex(I); geo.computeVertexNormals(); }
-    addM(g, geo, TBACK, 0, 0, 0, { cast: false }); }   // the inside: unlit dark, seen through the door
+    addM(g, geo, mat.userData.back || TBACK, 0, 0, 0, { cast: false }); }   // the inside: unlit dark, seen through the door
   return addM(g, geo, mat, 0, 0, 0); }
 function tStick(g, mat, r, a, b, seg) { const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length(), m = addM(g, new THREE.CylinderGeometry(r, r * 1.1, L, seg || 6, 1), mat, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return m; }
 function tGuy(g, top, a, d) { const c = Math.cos(a), s = Math.sin(a), sx = c * d, sz = s * d; tStick(g, ROPE, 0.017, top, [sx, 0.3, sz], 4); tStick(g, T.beam, 0.032, [sx - c * 0.05, -0.05, sz - s * 0.05], [sx + c * 0.08, 0.36, sz + s * 0.08], 5); }
 function tFlag(g, mat, x0, y0, z0) { const fa = rr(0, 6.28), ca = Math.cos(fa), sa = Math.sin(fa); tSurf(g, mat, 12, 2, (u, v) => { const L = u * 0.95, w = 0.34 * (1 - u * 0.8), d = Math.sin(u * 7 + 1) * 0.08 * u; return [x0 + ca * L - sa * d, y0 - v * w - 0.04 * u, z0 + sa * L + ca * d, u * 2, 1 - v]; }); }
 function tRoll(g, mat, a, b) { tStick(g, mat, 0.085, a, b, 8); const m = [0.5, 0.55].map(t => a.map((v, i) => v + (b[i] - v) * t)); tStick(g, ROPE, 0.095, m[0], m[1], 8); }
 // round: bell pavilion (cloth) or tipi (hide)
+// what shows through the door: trodden earth, a rug, a bedroll along the far wall, a small chest
+function tInside(g, mat, rug, w, d, dx, dz) { const rg = grp(dx * 0.22, dz * 0.22, Math.atan2(dx, dz), g); rg.position.y = 0.02; addM(rg, new THREE.PlaneGeometry(w * 0.42, d * 0.36), rug, 0, 0, 0, { rx: -Math.PI / 2, cast: false });
+  const bx = -dx * 0.55, bz = -dz * 0.55; cyl(g, mat, 0.17, 0.17, 1.5, bx, 0.17, bz, 10, { rz: Math.PI / 2, ry: Math.atan2(dx, dz) }).position.y = 0.17; cyl(g, ROPE, 0.185, 0.185, 0.06, bx, 0.17, bz, 10, { rz: Math.PI / 2, ry: Math.atan2(dx, dz) }).position.y = 0.17;
+  crate(-dx * 0.35 + dz * 0.45, -dz * 0.35 - dx * 0.45, 0.42, rr(0, 1)); }
 function tentRound(g, mat, trim, o) {
   const n = o.n, R = o.R, hw = o.tipi ? 0.02 : o.hw, H = o.H, ey = o.tipi ? 0.02 : hw + 0.12, ER = o.tipi ? R : R * 1.08, ex = o.tipi ? 1 : 1.25, ad = Math.PI / 4 + rr(-0.45, 0.45), a0 = ad - Math.PI / n, top = o.tipi ? 0.88 : 1;
   const ang = u => a0 + u * 6.2832, fr = u => (u * n) % 1, yAt = t => ey + (H - ey) * Math.pow(t, ex), tD = Math.pow((hw + 0.95 - ey) / (H - ey), 1 / ex);
@@ -131,7 +136,8 @@ function tentRound(g, mat, trim, o) {
   if (!o.tipi) tSurf(g, mat, n * 14, 4, (u, v) => { const a = ang(u), sg = Math.sin(Math.PI * fr(u)), rad = R * (1 + 0.035 * (1 - v)) - sg * 0.05 * (1 - v * 0.6); return [Math.cos(a) * rad, v * hw, Math.sin(a) * rad, u, 0.3 * v]; }, (u, v) => u < 1 / n && fr(u) > 0.08 && fr(u) < 0.92, (x, y, z) => [0, y, 0]);
   if (trim) tSurf(g, trim, n * 16, 2, (u, v) => { const a = ang(u), f = (u * n * 2) % 1, hang = 0.13 + 0.12 * Math.sin(Math.PI * f), rad = ER + 0.015; return [Math.cos(a) * rad, ey + 0.02 - v * hang, Math.sin(a) * rad, u * n * 2, 1 - v]; });
   // inside: dark
-  addM(g, new THREE.CircleGeometry(R * 0.98, 24), TDARK, 0, 0.015, 0, { rx: -Math.PI / 2, cast: false });   // trodden floor in the dark
+  addM(g, new THREE.CircleGeometry(R * 0.98, 24), SM(0x2e261c, { roughness: 1 }), 0, 0.015, 0, { rx: -Math.PI / 2, cast: false });   // trodden floor
+  if (!o.tipi || 1) tInside(g, mat, o.rug, R * 2, R * 2, Math.cos(ad) * R, Math.sin(ad) * R);
   const P = (u, rad, y) => [Math.cos(ang(u)) * rad, y, Math.sin(ang(u)) * rad];
   if (o.tipi) {
     for (let k = 0; k < n; k++) { const a = ang(k / n) + rr(-0.04, 0.04), b = [Math.cos(a) * R * 1.0, 0, Math.sin(a) * R * 1.0], ap = [rr(-0.05, 0.05), H, rr(-0.05, 0.05)], e = 1.2 + rr(0, 0.14); tStick(g, T.beam, 0.042, b, b.map((v, i) => v + (ap[i] - v) * e), 6); }
@@ -157,7 +163,7 @@ function tentRidge(g, mat, trim, o) {
   }
   const dz = 0.46, dh = hut ? 1.3 : 1.8, isDoor = (z, y) => Math.abs(z) < dz && y < dh - 0.2;
   for (const e of [-1, 1]) { const X = e * (L / 2 + (hut ? 0.13 : 0)); tSurf(g, mat, 36, 30, (u, v) => { const z = (u - 0.5) * 2 * hz, y = v * (hut ? roofY(z) : Math.max(hw, roofY(z))) * 0.995; return [X, y, z, 0.5 * u + (e > 0 ? 0.5 : 0), Math.min(1, y / H)]; }, e > 0 ? (u, v) => { const z = (u - 0.5) * 2 * hz, y = v * (hut ? roofY(z) : Math.max(hw, roofY(z))); return isDoor(z, y); } : null, (x, y, z) => [0, y, z]); }
-  addM(g, new THREE.PlaneGeometry(L - 0.1, hw2 * 2 - 0.1), TDARK, 0, 0.015, 0, { rx: -Math.PI / 2, cast: false });
+  addM(g, new THREE.PlaneGeometry(L - 0.1, hw2 * 2 - 0.1), SM(0x2e261c, { roughness: 1 }), 0, 0.015, 0, { rx: -Math.PI / 2, cast: false }); tInside(g, mat, o.rug, hw2 * 2, L, L / 2, 0);
   for (const e of [-1, 1]) tRoll(g, mat, [L / 2 + 0.08, 0.1, e * (dz + 0.04)], [L / 2 + 0.08, dh - 0.3, e * (dz * 0.7)]);
   tStick(g, T.beam, 0.045, [-L / 2 - 0.14, H + 0.02, 0], [L / 2 + 0.14, H + 0.02, 0], 6);
   for (const e of [-1, 1]) { const X = e * (L / 2 + 0.04); if (hut) { tStick(g, T.beam, 0.045, [X, -0.02, -(hw2 + ov + 0.05)], [X, H + 0.5, 0.38], 6); tStick(g, T.beam, 0.045, [X, -0.02, hw2 + ov + 0.05], [X, H + 0.5, -0.38], 6); } else { cyl(g, T.beam, 0.055, 0.065, H + 0.3, X, 0, 0, 8); addM(g, new THREE.SphereGeometry(0.08, 10, 8), o.flag ? XM.gold : T.beam, X, H + 0.34, 0); } }
@@ -165,9 +171,9 @@ function tentRidge(g, mat, trim, o) {
   for (const s of [-1, 1]) for (const u of [0, 0.5, 1]) { const x0 = (u - 0.5) * L; tGuyAt(g, [x0, ey, s * (hw2 + ov)], [0, s], rr(1.0, 1.25)); }
   tGuyAt(g, [-L / 2, H + 0.2, 0], [-1, 0], 1.4);
 }
-for (const k of ['', '_hide', '_orc', '_red', '_blue']) C('tent' + k, 2, i => { const st = TSTY[k], g = grp(0, 0, 0), hide = st.kind === 'hide', dyed = st.kind === 'dyed', trim = dyed ? trimTex(st) : null;
-  if (i === 0) { const tipi = hide, n = tipi ? 9 : dyed ? 10 : 8; tentRound(g, tentTex(st, n, tipi), trim, tipi ? { n, R: rr(2.0, 2.3), H: rr(3.4, 3.8), tipi: 1 } : { n, R: rr(2.05, 2.35), hw: rr(1.0, 1.2), H: rr(3.0, 3.4), flag: dyed }); }
-  else { tentRidge(g, tentTex(st, 6), trim, hide ? { L: rr(3.4, 3.8), W: rr(2.6, 2.8), hw: 0.12, H: rr(2.0, 2.3) } : { L: rr(3.7, 4.1), W: rr(2.5, 2.7), hw: rr(1.0, 1.12), H: rr(2.6, 2.85), flag: dyed }); if (!hide) { crate(2.7, -1.9, 0.6, 0.3); barrel(-2.3, 2.0, 0.9, 0); } }
+for (const k of ['', '_hide', '_orc', '_red', '_blue']) C('tent' + k, 2, i => { const st = TSTY[k], g = grp(0, 0, 0), hide = st.kind === 'hide', dyed = st.kind === 'dyed', trim = dyed ? trimTex(st) : null, rug = trimTex(hide ? { base: [90, 60, 40], trim: st.trim } : { base: st.trim, trim: [150, 60, 40] });
+  if (i === 0) { const tipi = hide, n = tipi ? 9 : dyed ? 10 : 8; tentRound(g, tentTex(st, n, tipi), trim, tipi ? { n, R: rr(2.0, 2.3), H: rr(3.4, 3.8), tipi: 1, rug } : { n, R: rr(2.05, 2.35), hw: rr(1.0, 1.2), H: rr(3.0, 3.4), flag: dyed, rug }); }
+  else { tentRidge(g, tentTex(st, 6), trim, hide ? { L: rr(3.4, 3.8), W: rr(2.6, 2.8), hw: 0.12, H: rr(2.0, 2.3), rug } : { L: rr(3.7, 4.1), W: rr(2.5, 2.7), hw: rr(1.0, 1.12), H: rr(2.6, 2.85), flag: dyed, rug }); if (!hide) { crate(2.7, -1.9, 0.6, 0.3); barrel(-2.3, 2.0, 0.9, 0); } }
   if (k === '_orc') { const sx = 2.0, sz = 0.5, before = g.children.length; cyl(g, T.beam, 0.04, 0.05, 1.3, sx, 0, sz, 6); const b4 = G.children.length; skull(0.17, G, sx, sz); const sk = G.children[b4]; if (sk) sk.position.y = 1.22; }
   return { cls: 'bld', rad: 2.3 }; });
 C('campfire', 2, i => { for (let k = 0; k < 9; k++) rock(rr(0.14, 0.22), { x: Math.cos(k * 0.7) * 0.6, z: Math.sin(k * 0.7) * 0.6, sy: 0.7 }); for (let k = 0; k < 4; k++) cyl(G, XM.char, 0.07, 0.08, 0.9, 0, 0.1, 0, 6, { rz: 1.1, ry: k * 1.57 }); addM(G, new THREE.ConeGeometry(0.22, 0.7, 7), XM.flame, 0, 0.5, 0, { cast: false }); addM(G, new THREE.ConeGeometry(0.12, 0.45, 6), new THREE.MeshBasicMaterial({ color: 0xfff0a0 }), 0.05, 0.42, 0.05, { cast: false }); const pl = new THREE.PointLight(0xff8a3a, 1.4, 8, 2); pl.position.y = 1; G.add(pl); if (i) { cyl(G, T.beam, 0.2, 0.22, 1.6, -1.6, 0, 0.6, 9, { rz: Math.PI / 2 }).position.y = 0.22; } return { cls: 'stone', rad: 0.7, glow: 1 }; });
