@@ -10,7 +10,8 @@
    sword : longest axis = blade; the cross-guard is the widest cross-section; the blade is the long side of the guard; the grip
            centre is the middle of the narrow part between the guard and the pommel -> origin; blade along +Z, guard across X;
            overall length --length (default 0.97 m)
-   axe   : (props) like club, grip centre 22 % up the haft, blade edge across X, 0.9 m
+   axe   : like club, grip centre 22 % up the haft, blade edge across X, 0.9 m. The side the edge ends up on is not detected: check a
+           render (the edge must lead the swing) and, if it trails, turn the file half a turn about the haft (ax_wood, ax_orc were)
    crossbow: (props) lying flat; the stock is the long axis with the wide limbs at one end (front, aim +Z), limbs across X,
            up +Y (grip and butt hang down); grip = the narrowest stock section 50-85 % from the front (wrist behind the trigger)
            -> origin; hand2 (support hand under the fore-stock, 32 % from the front) stored in props.json; 0.8 m long
