@@ -273,5 +273,17 @@
   "cls": "archer",
   "model": "/repo/tools/autorig/weapons/xb_keep.glb",
   "note": "a crossbow turned into the bow frame (scratch: add_weapon normalise as crossbow, then aim +Z -> +X, hand2 -> bow grip)"
+ },
+ "gs_obsid": {
+  "name": "흑요석 참수검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/gs_obsid.glb"
+ },
+ "gs_oath": {
+  "name": "은빛 서약 대검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/gs_oath.glb"
  }
 }
