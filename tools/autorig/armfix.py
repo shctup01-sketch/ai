@@ -202,7 +202,7 @@ def strays(cid, dry=False):
             seeds = set(weld[np.isin(dom, ai)]); seen = set(seeds); front = list(seeds); found = set()
             AP = P[np.isin(dom, ai)]; Hh = P[:, 1].max() - P[:, 1].min(); wp = {}
             for v in range(len(P)): wp[weld[v]] = P[v]
-            near = lambda v: np.min(np.linalg.norm(AP - wp[v], axis=1)) < 0.12 * Hh   # finger length: never walk on down a leg
+            near = lambda v: np.min(np.linalg.norm(AP - wp[v], axis=1)) < float(os.environ.get("NEAR", 0.12)) * Hh   # finger length: never walk on down a leg
             while front:
                 u = front.pop()
                 for v in nb.get(u, ()):
@@ -229,8 +229,49 @@ def strays(cid, dry=False):
     return tot
 
 
+def handmix(cid, dry=False):
+    """claws and fingers skinned half to the hand and half to the body (hips, spine, thighs): such a vertex is pulled into a long
+    strand between the two whenever the arm swings. A hand share of 15% or more marks it as hand; its weight on bones outside the
+    arm (anything but upperarm/lowerarm/hand/fingers) goes to the hand."""
+    L = load(cid)
+    if not L: return 0
+    g, ni, skin, J, names, prims = L; G = g.G; ix = {n: i for i, n in enumerate(names)}; tot = 0
+    for p, P, Jn, Wt in prims:
+        Jn = Jn.copy(); Wt = Wt.copy(); ch = 0
+        for s in 'lr':
+            arm, fing = chain(names, s)
+            if 'hand_' + s not in ix: continue
+            hi = np.array([ix[n] for n in ['hand_' + s] + fing if n in ix]); ai = np.array([ix[n] for n in arm + fing if n in ix])
+            hw = (Wt * np.isin(Jn, hi)).sum(1); fw = (Wt * ~np.isin(Jn, ai)).sum(1)
+            # the other arm's bones count as foreign too, but clavicles/shoulders next to the upper arm never carry hand weight anyway
+            bad = np.where((hw >= 0.15) & (fw >= 0.04))[0]
+            for v in bad:
+                keep = {}
+                for j, w in zip(Jn[v], Wt[v]):
+                    if w <= 0: continue
+                    j = int(j) if j in ai else ix['hand_' + s]; keep[j] = keep.get(j, 0) + float(w)
+                top = sorted(keep.items(), key=lambda kv: -kv[1])[:4]; sw = sum(w for _, w in top)
+                Jn[v] = [j for j, _ in top] + [0] * (4 - len(top)); Wt[v] = [w / sw for _, w in top] + [0] * (4 - len(top))
+            if len(bad): print(f'  {cid} {s}: {len(bad)} hand vertices also held by the body'); ch += len(bad)
+        tot += ch
+        if dry or not ch: continue
+        a = p['attributes']; wt = G['accessors'][a['WEIGHTS_0']]['componentType']; g.put(a['JOINTS_0'], Jn)
+        if wt == 5126: g.put(a['WEIGHTS_0'], Wt)
+        else:
+            mx = 255 if wt == 5121 else 65535; q = np.round(Wt * mx); q[np.arange(len(q)), q.argmax(1)] += mx - q.sum(1); g.put(a['WEIGHTS_0'], q)
+    if tot and not dry: g.save()
+    return tot
+
+
 if __name__ == '__main__':
     a = sys.argv[1:]
+    if a and a[0] == '--handmix':
+        M = json.load(open(os.path.join(HERE, 'models.json'))); dry = '--dry' in a; ids = [x for x in a[1:] if not x.startswith('--')] or [k for k, v in M.items() if isinstance(v, dict) and v.get('kind') == 'humanoid' and not k.startswith('t_')]
+        for cid in ids:
+            try: n = handmix(cid, dry)
+            except Exception as e: print(cid, 'error', e); continue
+            if n: print(cid, 'fixed' if not dry else 'would fix', n)
+        sys.exit()
     if a and a[0] == '--strays':
         M = json.load(open(os.path.join(HERE, 'models.json'))); dry = '--dry' in a; ids = [x for x in a[1:] if not x.startswith('--')] or [k for k, v in M.items() if isinstance(v, dict) and v.get('kind') == 'humanoid' and not k.startswith('t_')]
         for cid in ids:
