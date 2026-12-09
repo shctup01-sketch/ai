@@ -301,7 +301,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 108;
+const CELL = 80, AX = 40, AY = 60, V = 109;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -831,12 +831,12 @@ function dropItem(id, n, e, ox, oz) { let a = Math.random() * 6.283, tx = ox, tz
 const dropName = d => d.id === 'gold' ? d.n.toLocaleString() + ' 루엔' : IT[d.id].n + (d.n > 1 ? ' ×' + d.n : '');
 function nearDrop(maxD, skip) { let best = null, bd = maxD; for (const d of drops) { if (d.t < DPOP || d.no === skip && skip) continue; const k = Math.hypot(d.tx - P.x, d.tz - P.z); if (k < bd) { bd = k; best = d; } } return best; }
 function startPick(d, chain) { if (P.dead || !d) return; P.engage = false; P.wantSkill = null; P.talk = null; if (Math.hypot(d.tx - P.x, d.tz - P.z) > 1.4) goTo(d.tx, d.tz); else { P.goal = null; P.path = null; } P.pick = d; P.chain = chain; P.pickT = 0; }
-function lootBtn() { if (P.dead) return; const d = nearDrop(9); if (d) startPick(d, P.chainN = (P.chainN | 0) + 1); else log('주변에 주울 물건이 없습니다.'); }
+function lootBtn() { if (P.dead) return; const d = nearDrop(9, 1) || nearDrop(9); if (d) startPick(d, 0); else log('주변에 주울 물건이 없습니다.'); }
 // the hero bends down (KA.pick): everything within reach of the hand goes into the bag in one motion
-function takeDrops() { let got = 0; for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; if (d.t < DPOP || Math.hypot(d.tx - P.x, d.tz - P.z) > 1.15) continue;
+function takeDrops() { let got = 0; const one = P.pd && drops.indexOf(P.pd) >= 0 && Math.hypot(P.pd.tx - P.x, P.pd.tz - P.z) <= 1.6 ? P.pd : nearDrop(1.15); P.pd = null; for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; if (d !== one) continue;
     if (d.id === 'gold') { S.gold += d.n; drops.splice(i, 1); got++; log(`루엔을 획득했습니다. (+${d.n.toLocaleString()})`); addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); }
     else if (give(d.id, d.n, d.e)) { drops.splice(i, 1); got++; log(`아이템을 획득했습니다. (${d.e ? '미확인 ' : ''}${dropName(d)})`); addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); }
-    else { d.no = P.chainN; log(`${IT[d.id].n}을(를) 주울 수 없습니다. (${WT.lv >= 3 ? '무게 초과' : '가방 가득'})`); } }
+    else { d.no = 1; log(`${IT[d.id].n}을(를) 주울 수 없습니다. (${WT.lv >= 3 ? '무게 초과' : '가방 가득'})`); } }
   if (got) { SND.play('coins', P.x, P.z, 2); save(); } }
 // ---- 쓰기: 물약(같은 재사용 대기 1.5초), 이동·해제·버프 주문서, 확인
 const potN = () => have('hp1') + have('hp2') + have('hp3');
@@ -1100,7 +1100,7 @@ function updatePlayer(dt) {
     let mvx = 0, mvz = 0;
     if (manual) { const a = Math.round(Math.atan2(j[0], j[1]) / (Math.PI / 4)) * (Math.PI / 4); mvx = Math.sin(a); mvz = Math.cos(a); }   // stick input moves in the sprite's 8 directions so the feet never slide sideways
     else if (P.goal) { const dx = P.goal[0] - P.x, dz = P.goal[1] - P.z, d = Math.hypot(dx, dz); if (d < (P.path && P.path.length ? 0.45 : 0.3)) P.goal = P.path && P.path.length ? P.path.shift() : null; else { mvx = dx / d; mvz = dz / d; } }
-    else if (P.pick) { const d = P.pick, dx = d.tx - P.x, dz = d.tz - P.z, dd = Math.hypot(dx, dz); if (drops.indexOf(d) < 0 || (P.pickT += dt) > 8) P.pick = null; else if (dd > 0.6) { [mvx, mvz] = routeTo(d.tx, d.tz); } else { if (dd > 0.08) P.dir = dirOf(dx, dz); P.pick = null; P.anim = 'pick'; P.t = 0; P.done = {}; } }
+    else if (P.pick) { const d = P.pick, dx = d.tx - P.x, dz = d.tz - P.z, dd = Math.hypot(dx, dz); if (drops.indexOf(d) < 0 || (P.pickT += dt) > 8) P.pick = null; else if (dd > 0.6) { [mvx, mvz] = routeTo(d.tx, d.tz); } else { if (dd > 0.08) P.dir = dirOf(dx, dz); P.pd = d; P.pick = null; P.anim = 'pick'; P.t = 0; P.done = {}; } }
     else if (P.target && !P.target.dead && P.engage) {
       const T = P.target, dx = T.x - P.x, dz = T.z - P.z, d = Math.hypot(dx, dz), reach = (CC.range || (P.wantSkill === 's2' ? 1.8 : 1.45)) + (T.r || 0.3);
       if (d > reach) { [mvx, mvz] = routeTo(T.x, T.z); }
@@ -1130,7 +1130,7 @@ function updatePlayer(dt) {
   if (P.anim === 'skill' && !CC.range) for (const hf of [].concat(KA.skill.hit || [2, 5])) if (f >= hf && !P.done[hf]) { P.done[hf] = 1; addFx({ t: 'whirl', x: P.x, z: P.z, life: 0.38 }); shake = 3; for (const m of mobs) if (!m.dead && Math.hypot(m.x - P.x, m.z - P.z) < 2.7) hurtMob(m, 1.5, 'skill'); }
   }
   if (P.anim === 'pick' && f >= (KA.pick.hit || 3) && !P.done.p) { P.done.p = 1; takeDrops(); }
-  if (end && P.anim !== 'death') { const was = P.anim; P.anim = 'idle'; P.t = 0; if (was === 'pick' && P.chain === P.chainN) { const d = nearDrop(6, P.chainN); if (d) startPick(d, P.chain); else if (P.auto && P.target && !P.target.dead) P.engage = true; } }
+  if (end && P.anim !== 'death') { const was = P.anim; P.anim = 'idle'; P.t = 0; if (was === 'pick' && P.auto && P.target && !P.target.dead) P.engage = true; }
 }
 const keys = {};
 addEventListener('keydown', e => { keys[e.code] = 1; if (e.repeat) return; if (e.code === 'Space' || e.code === 'KeyJ') attackBtn(); if (e.code === 'Digit1') useSkill('s1'); if (e.code === 'Digit2') useSkill('s2'); if (e.code === 'Digit3') useSkill('s3'); if (e.code === 'KeyQ') useSkill('pot');
