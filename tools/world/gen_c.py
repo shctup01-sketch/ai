@@ -13,6 +13,7 @@ from wreg import PJ, NAMES, RAD
 B = 256; GW, GH = 1024, 512
 MAT = dict(soil=0, grass=1, sand=2, rock=3, cobble=4, flag=5, dark=6, water=7, lava=8, snow=9, farm=10, swamp=11, ice=12, litter=13, salt=14, cave=15)
 NOFOOT = ('deco', 'gate', 'floor')
+FOOT = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'foot.json')))
 CLS = [PJ[n]['c'] for n in NAMES]
 def tomap(x, z): return L.XT + (x + z) * C45, L.ZT + (z - x) * C45
 def togame(X, Z): return (X - L.XT) * C45 - (Z - L.ZT) * C45, (X - L.XT) * C45 + (Z - L.ZT) * C45
@@ -57,7 +58,10 @@ class Exp:
             p = int(pid[q]); c = CLS[p]
             if c in NOFOOT: continue
             pj = PJ[NAMES[p]]; ox, oz = (gx[q] - bi * B) * 2, (gz[q] - bj * B) * 2
-            if pj.get('poly'): d.polygon([(ox + a * 2, oz + b * 2) for a, b in pj['poly']], fill=255)
+            if c == 'bush' or pj['t'] < 1.0: continue          # low things and bushes are walked through
+            if c != 'bld' and FOOT.get(NAMES[p]):              # each part's own outline (foot.json, from the forge)
+                for poly in FOOT[NAMES[p]]: d.polygon([(ox + a * 2, oz + b * 2) for a, b in poly], fill=255)
+            elif pj.get('poly'): d.polygon([(ox + a * 2, oz + b * 2) for a, b in pj['poly']], fill=255)
             elif pj.get('rad'): r = pj['rad'] * 2 * (0.75 if c == 'tree' else 1); d.ellipse([ox - r, oz - r, ox + r, oz + r], fill=255)
         for poly in s.BX: d.polygon([((a - bi * B) * 2, (b - bj * B) * 2) for a, b in poly], fill=255)
         foot = np.asarray(im) > 0; blocked = blk | foot

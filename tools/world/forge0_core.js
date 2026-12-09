@@ -3,7 +3,7 @@
 // then its cast shadow is shot separately on a shadow-catcher plane. Units: scene units (x1.4 = game metres), like the town.
 const FWS = 1.4, FYAW = 0.7854, FSP = Math.sin(0.5), FCP = Math.cos(0.5), FPX = 39.6, FSS = 2;
 scene.scale.setScalar(FWS); scene.background = null; scene.updateMatrixWorld(true);
-const FR = new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true }); FR.setPixelRatio(1); FR.outputEncoding = THREE.sRGBEncoding; FR.toneMapping = THREE.ACESFilmicToneMapping; FR.toneMappingExposure = R.toneMappingExposure; FR.shadowMap.enabled = true; FR.shadowMap.type = THREE.PCFSoftShadowMap; FR.setClearColor(0x000000, 0);
+const FR = new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true }); FR.setPixelRatio(1); FR.outputEncoding = THREE.sRGBEncoding; FR.toneMapping = THREE.ACESFilmicToneMapping; FR.toneMappingExposure = R.toneMappingExposure; FR.shadowMap.enabled = true; FR.localClippingEnabled = true; FR.shadowMap.type = THREE.PCFSoftShadowMap; FR.setClearColor(0x000000, 0);
 const fdir = new THREE.Vector3(Math.sin(FYAW) * FCP, FSP, Math.cos(FYAW) * FCP), fcam = new THREE.OrthographicCamera(-1, 1, 1, -1, -3000, 3000); fcam.position.copy(fdir).multiplyScalar(800); fcam.lookAt(0, 0, 0); fcam.updateMatrixWorld(true);
 const fc = Math.cos(FYAW), fs = Math.sin(FYAW), FEX = (x, z) => [x * fc - z * fs, x * fs + z * fc];
 const SUN0 = new THREE.Vector3(-14, 22, 12).normalize();
@@ -17,6 +17,12 @@ const C = (name, n, fn) => { for (let i = 0; i < n; i++) CAT.set(name + (n > 1 ?
 const hashS = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h >>> 0) % 2147483000) + 7; };
 function fhull(P) { P = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = []; for (const p of P) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); } for (const p of P.slice().reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); } return lo.slice(0, -1).concat(up.slice(0, -1)); }
 function fshoot(x0, y0, x1, y1, scale) { const pw = Math.max(2, Math.round((x1 - x0) * FPX * scale)), ph = Math.max(2, Math.round((y1 - y0) * FPX * scale)); FR.setSize(pw, ph); fcam.left = x0; fcam.right = x1; fcam.top = -y0; fcam.bottom = -y1; fcam.updateProjectionMatrix(); FR.render(scene, fcam); return FR.domElement.toDataURL('image/png'); }
+function ffoot(meshes) { const v = new THREE.Vector3(), out = []; for (const m of meshes) { if (m.userData.noFoot || !m.geometry.attributes.position) continue; const b = new THREE.Box3().setFromObject(m); if (b.min.y > 1.3 || b.max.y < 0.8) continue;
+    const pos = m.geometry.attributes.position, st = Math.max(1, Math.floor(pos.count / 6000)), pts = []; for (let i = 0; i < pos.count; i += st) { v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld); if (v.y < 1.4) pts.push(FEX(v.x, v.z)); } if (pts.length < 3) continue;
+    const h = fhull(pts); let ar = 0; for (let i = 0; i < h.length; i++) { const p = h[i], q = h[(i + 1) % h.length]; ar += p[0] * q[1] - q[0] * p[1]; } if (Math.abs(ar) / 2 < 0.05) continue; out.push(h.map(p => [+p[0].toFixed(2), +p[1].toFixed(2)])); }
+  return out; }
+function ffootOnly(name) { const E = CAT.get(name); if (!E) return { err: 'no such prop' }; try { while (G.children.length) G.remove(G.children[0]); AO.length = 0; FP.length = 0; seed = hashS(name); FUNDO.length = 0; const o = E.fn(E.i) || {}; scene.updateMatrixWorld(true);
+    const meshes = []; G.traverse(m => { if (m.isMesh) meshes.push(m); }); const fp = o.foot === 'hull' ? ffoot(meshes) : null; for (const u of FUNDO) u(); FUNDO.length = 0; return { fp }; } catch (e) { return { err: e.message }; } }
 function frun(name) { const E = CAT.get(name); if (!E) return { err: 'no such prop' };
   try {
     while (G.children.length) G.remove(G.children[0]); AO.length = 0; FP.length = 0; seed = hashS(name);
@@ -35,12 +41,14 @@ function frun(name) { const E = CAT.get(name); if (!E) return { err: 'no such pr
     // footprint: explicit radius, or the hull of everything standing on the ground
     let poly = null; if (o.foot === 'hull') { const pts = []; for (const m of meshes) { if (m.userData.noFoot) continue; const b = new THREE.Box3().setFromObject(m); if (b.min.y / FWS > 0.7 || (b.max.y - b.min.y) / FWS < 0.25) continue; m.geometry.computeBoundingBox(); const g = m.geometry.boundingBox; for (const x of [g.min.x, g.max.x]) for (const z of [g.min.z, g.max.z]) { v.set(x, g.min.y, z).applyMatrix4(m.matrixWorld); pts.push(FEX(v.x, v.z)); } } if (pts.length > 2) poly = fhull(pts).map(p => [+p[0].toFixed(2), +p[1].toFixed(2)]); }
     else if (o.foot) poly = o.foot.map(([x, z]) => FEX(x * FWS, z * FWS).map(q => +q.toFixed(2)));
+    // fine footprint: each part's own outline where it meets the body (below 1.4 m), so gaps between stones, rubble and wall pieces stay walkable
+    const fp = o.foot === 'hull' ? ffoot(meshes) : null;
     const meta = { base: E.base, cls: o.cls || 'prop', x0: +(x0 * FPX).toFixed(2), y0: +(y0 * FPX).toFixed(2), w: Math.round((x1 - x0) * FPX), h: Math.round((y1 - y0) * FPX), top: +(top).toFixed(2) };
     if (sh) meta.s = [+(sx0 * FPX).toFixed(2), +(sy0 * FPX).toFixed(2), Math.round((sx1 - sx0) * FPX), Math.round((sy1 - sy0) * FPX)];
-    if (o.rad) meta.rad = +(o.rad * FWS).toFixed(2); if (poly) meta.poly = poly; if (o.glow) meta.glow = o.glow; if (o.flat) meta.flat = 1; if (o.dz) meta.dz = o.dz;
+    if (o.rad) meta.rad = +(o.rad * FWS).toFixed(2); if (poly) meta.poly = poly; if (fp && fp.length) meta.fp = fp; if (o.glow) meta.glow = o.glow; if (o.flat) meta.flat = 1; if (o.dz) meta.dz = o.dz;
     for (const u of FUNDO) u(); FUNDO.length = 0; return { col, sh, meta };
   } catch (e) { return { err: e.message + ' ' + (e.stack || '').split('\n').slice(0, 3).join(' | ') }; } }
-window.FORGE = { get names() { return [...CAT.keys()]; }, run: frun };
+window.FORGE = { get names() { return [...CAT.keys()]; }, run: frun, foot: ffootOnly };
 
 // ---------- shared helpers ----------
 const pick = a => a[(rnd() * a.length) | 0];

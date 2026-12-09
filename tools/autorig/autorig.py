@@ -663,7 +663,7 @@ def rig_humanoid(ob, H, args):
         Jv = lambda n: Vector(J[n]); Dc = (frames['clavicle_l'] @ BF['clavicle_l'].inverted()).inverted()
         U = Jv('clavicle_l') + Dc @ (Jv('upperarm_l') - Jv('clavicle_l')); E = U + Dm('upperarm_l') @ (Jv('lowerarm_l') - Jv('upperarm_l')); W = E + Dm('lowerarm_l') @ (Jv('hand_l') - Jv('lowerarm_l'))
         guard = (Dm('lowerarm_l'), E, W)
-    mounts = add_props(J, H, props, guard) if props else {}
+    mounts = add_props(J, H, props, guard, getattr(args, 'item', None)) if props else {}
     Jv = lambda n: Vector(J[n])
     armdirs = lambda dirs: {b: swing(pos[AIM[b]] - pos[b], Vector(v)) for b, v in dirs.items()}   # library T-pose bone dir -> wanted dir
 
@@ -1468,7 +1468,7 @@ def npc_plan(npc, clip, lib, set_arm, armdirs, HOLD, H):
             'talk': clip('Idle_Talking_Loop', tl, keep_left=False, post=lambda R, T, u: turn_head(R, 0, nods(u, (0.2, 0.6))))}
 
 
-def add_props(J, H, props, guard=None):
+def add_props(J, H, props, guard=None, item=None):
     """where the knight's weapon items sit at rest, as Blender-space matrices of their canonical frames (tools/autorig/weapons.js):
     sword: grip centre, blade along +Z, flat facing +-Y;  shield: centre, face out along +Z, point down (-Y).
     The meshes are not merged into the body any more: the renderer mounts the equipped item on the bone (layer sheets)."""
@@ -1477,6 +1477,8 @@ def add_props(J, H, props, guard=None):
         w, t = Vector(J['hand_r']), Vector(J['tip_r']); f = w + (t - w) * 0.42 - Vector((0, 0, 0.012 * k))
         fing = (t - w).normalized(); d = (Vector((0, -1, 0)) + 1.1 * fing).normalized()
         x = (fing - d * fing.dot(d)).normalized(); y = d.cross(x)
+        if str(item or '').startswith('axe'):   # an axe is gripped across the fist, haft rising up and forward from the thumb side (not along the fingers like a sword)
+            a = math.radians(75); d, x = (math.cos(a) * d - math.sin(a) * x).normalized(), (math.sin(a) * d + math.cos(a) * x).normalized()
         S = Matrix((x, y, d)).transposed().to_4x4(); S.translation = f; M['sword'] = ('hand_r', S)
     if 'shield' in props and guard:   # strapped to the left forearm, placed where it sits in the guard pose (forearm across the front of
         D, Eg, Wg = guard                     # the body, upright, facing forward), then mapped back onto the T-pose forearm
