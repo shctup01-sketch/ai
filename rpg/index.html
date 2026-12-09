@@ -301,7 +301,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 105;
+const CELL = 80, AX = 40, AY = 60, V = 106;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -992,7 +992,7 @@ function sweepMob() { if (clock - mimSweep < 3) return; mimSweep = clock; for (c
 function mobWalkMs(m, v) { const J = mobJ(m), run = mobRun(m, v), k = mobMoveKA(m, v); if (!J || !J.walk || !v) return k.ms; const W = (run && J.run || J.walk)[m.dir], a = Math.hypot(W[0], W[1]) * CELL * HS * ((MT[m.type] || MT.grey).dsc || 1) / 192, b = Math.hypot(PPM * DSX[m.dir], PPM * SP * DSZ[m.dir]) * v; return Math.max(k.ms * 0.25, Math.min(k.ms * (run ? 3 : 2), a / b * 1000 / k.n)); }   // chasing = a quick walk (legs keep up with the ground, no gallop)
 function drawMob(m, a) { const T = MT[m.type] || MT.grey, J = MOB[T.spr]; if (!J) return sprRect(m.x, m.z, HS); const s = HS * (J.scale || 1) * (T.dsc || 1) * (J.cell || 192) / 192, D = CELL * s, X = Math.round((sx(m.x) - AX * s) * K) / K, Y = Math.round((sy(m.z) - AY * s) * K) / K, R = [X, X + D, Y, Y + D];
   if (X + D < cam.x || X > cam.x + VW || Y + D < cam.y || Y > cam.y + VH) return R;
-  const k = m.anim === 'walk' ? mobMoveKA(m, m.walkV || m.spd) : mobKA(m, m.anim), im = mobSh(T.spr)[k.r]; if (!im) return R; const q = J.trim && J.trim[k.r], C = q ? J.cell || 192 : im.height / 8, f = Math.min(m.f, k.n - 1), fl = m.hitT > 0.25;
+  const k = m.anim === 'walk' ? mobMoveKA(m, m.walkV || m.spd) : mobKA(m, m.anim), im = mobSh(T.spr)[k.r]; if (!im) return R; const q0 = J.trim && J.trim[k.r], q = q0 && im.height === q0[38] + q0[39] ? q0 : null, C = q ? J.cell || 192 : im.height / 8, f = Math.min(m.f, k.n - 1), fl = m.hitT > 0.25;
   // a trimmed sheet (tools/autorig/trimsheets.py) keeps only the box each direction's frames use: the frame goes back to its place in the cell
   let sw = C, sh = C, sxx = f * C, syy = m.dir * C, dx = X, dy = Y, dw = D, dh = D; if (q) { const i = m.dir * 5, u = D / C; sw = q[i + 2]; sh = q[i + 3]; sxx = f * sw; syy = q[i + 4]; dx = X + Math.round(q[i] * u * K) / K; dy = Y + Math.round(q[i + 1] * u * K) / K; dw = sw * u; dh = sh * u; }
   if (!T.tint && !fl) { g.globalAlpha = a; g.drawImage(im, sxx, syy, sw, sh, dx, dy, dw, dh); g.globalAlpha = 1; return R; }
@@ -1005,7 +1005,7 @@ function drawMob(m, a) { const T = MT[m.type] || MT.grey, J = MOB[T.spr]; if (!J
 function drawNpc(n) { const W = CELL * HS, X = Math.round((sx(n.x) - AX * HS) * K) / K, Y = Math.round((sy(n.z) - AY * HS) * K) / K; if (X + W < cam.x || X > cam.x + VW || Y + W < cam.y || Y > cam.y + VH) return [X, X + W, Y, Y + W];
   const d = NPD && NPD[n.id], im = d && npcImg(n.id); if (!im) return [X, X + W, Y, Y + W]; let col = Math.floor(n.t / d.idle.ms) % d.idle.n;
   if (n.tk != null) { const k = Math.floor((n.t - n.tk) / d.talk.ms); if (k < d.talk.n) col = d.idle.n + k; else n.tk = null; }
-  g.save(); g.imageSmoothingEnabled = false; const q = d.trim; if (q) { const u = W / HC; g.drawImage(im, col * q[2], 0, q[2], q[3], X + Math.round(q[0] * u * K) / K, Y + Math.round(q[1] * u * K) / K, q[2] * u, q[3] * u); } else g.drawImage(im, col * HC, 0, HC, HC, X, Y, W, W); g.restore(); return [X, X + W, Y, Y + W]; }
+  g.save(); g.imageSmoothingEnabled = false; const q = d.trim && im.height === d.trim[3] ? d.trim : null; if (q) { const u = W / HC; g.drawImage(im, col * q[2], 0, q[2], q[3], X + Math.round(q[0] * u * K) / K, Y + Math.round(q[1] * u * K) / K, q[2] * u, q[3] * u); } else g.drawImage(im, col * HC, 0, HC, HC, X, Y, W, W); g.restore(); return [X, X + W, Y, Y + W]; }
 function setup() {
   if (MAP.spawn && NET) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; townNpcs(S2); if (WORLD) wNpcs(); return; }   // online: monsters come from the server
   if (MAP.spawn) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; sfTown(S2); if (S2.boss) mobs.push(spawnMob('boss', free(S2.boss))); for (const p of S2.scare) mobs.push(spawnScare(p));
