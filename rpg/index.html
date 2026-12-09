@@ -265,7 +265,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=152" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=153" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -304,7 +304,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 152;
+const CELL = 80, AX = 40, AY = 60, V = 153;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -842,7 +842,8 @@ const TRAITN = { P: '체력 물약', M: '지혜의 물약', C: '용기의 물약
 const rnd = a => a[Math.random() * a.length | 0];
 const GEARK = k => k[0] === '@' ? !['@s', '@z', '@e', '@b'].includes(k) : k !== '$' && IT[k] && !IT[k].st && IT[k].k !== 'use';   // a finished piece of gear (a pool or a named item), not stuff or scrolls
 function loot(m) { const D = DROP[m.type] || DROP.w01, L = [], em = m.elite ? 1.5 : 1, gm = (MT[m.type] && MT[m.type].lv >= 20) ? 0.1 : 1, add = (id, n) => { const o = IT[id].st && L.find(l => l[0] === id); if (o) o[1] += n; else L.push([id, n]); }; let jack = 0;
-  for (const d of D[2]) { if (Math.random() >= (d[1] >= 1 ? 1 : d[1] * em) * (GEARK(d[0]) ? gm : 1)) continue;   // 20레벨 이상 몬스터의 완제 장비는 1/10 const n = d[2] ? d[2] + Math.floor(Math.random() * (d[3] - d[2] + 1)) : 1, k = d[0];
+  for (const d of D[2]) { if (Math.random() >= (d[1] >= 1 ? 1 : d[1] * em) * (GEARK(d[0]) ? gm : 1)) continue;   // 20레벨 이상 몬스터의 완제 장비는 1/10
+    const n = d[2] ? d[2] + Math.floor(Math.random() * (d[3] - d[2] + 1)) : 1, k = d[0];
     if (k === '$') jack += n; else if (k === '@s') add(rnd(['tp_home', 'tp_rand', 'ident']), 1); else if (k === '@z') add(rnd(['bless', 'holy', 'uncurse']), 1); else if (k === '@e') add(Math.random() < 0.4 ? 'scrW' : 'scrA', 1);
     else if (k === '@b') for (let i = 0; i < n; i++) add(rnd(['pc', 'ph', 'pw']), 1);
     else if (k[0] === '@') { let G = DPOOL[k.slice(1)] || []; const mine = G.filter(id => canWear(IT[id])); if (mine.length && Math.random() < 0.6) G = mine; if (G.length) add(rnd(G), 1); }   // more often than not a piece the hero's class can wear
@@ -1551,7 +1552,9 @@ const PG = [];
 function pageImg(i) { PGT[i] = clock; let im = PG[i]; if (!im) im = PG[i] = getImg(i >= 1000 ? `world/p${i - 1000}.webp?v=${V}` : `town/a${i}.webp?v=${V}`); if (!im.rdy) return null;
   if (i >= 1000 && WPH && im.chk === undefined) { im.chk = WPH[i - 1000] == null || im.naturalHeight === WPH[i - 1000]; if (!im.chk) staleBuild(); } return im.chk === false ? null : im; }
 let WPH = null, STALE = false;
-function staleBuild() { if (STALE) return; STALE = true; const d = document.createElement('div'); d.id = 'stale'; d.innerHTML = '<b>게임이 업데이트되었어요</b><span>새로고침하면 최신 버전으로 이어서 할 수 있어요</span><button class="btn pri">새로고침</button>'; d.querySelector('button').onclick = () => { try { save(); } catch (e) {} location.reload(); }; document.body.appendChild(d); }
+function staleBuild() { if (STALE) return; STALE = true; const d = document.createElement('div'); d.id = 'stale'; d.innerHTML = '<b>게임이 업데이트되었어요</b><span>저장하고 곧 최신 버전으로 이어서 시작해요</span><button class="btn pri">새로고침</button>'; const go = () => { try { save(); } catch (e) {} location.reload(); }; d.querySelector('button').onclick = go; document.body.appendChild(d);
+  // an old tab would keep drawing new atlas pages with its old sprite table (torn rocks, trees cut off, props left out while their footprint still blocks): save and move on by itself
+  setTimeout(go, 4000); }
 // the build on the server is looked at now and then: a newer one is announced before it can mix its files into this one
 setInterval(() => { if (STALE || document.hidden) return; fetch('index.html?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => { const m = t.match(/AY = 60, V = (\d+)/); if (m && +m[1] > V) staleBuild(); }).catch(() => {}); }, 120000);
 // atlas pages not needed for a while are let go (each decoded page is 16 MB); they come back from the cache when the hero returns
