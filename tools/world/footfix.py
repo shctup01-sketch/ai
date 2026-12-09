@@ -1,5 +1,5 @@
 # re-stamp prop footprints into the finished blocks' collision (d_i_j.png, R bit0) without regenerating the world:
-#   python3 footfix.py <old props.json> [write]
+#   python3 footfix.py <old props.json> [write [dir of the o_ files the old collision was made from, when overlapfix.py has since thinned them]]
 # The old footprints (whole-prop hull / radius, as gen_c drew them) are taken out, the ground's own blocking under them is
 # filled in from the nearest cells outside, and the new ones are drawn: bushes and low things (top < 1 m) none, each
 # part's own outline (foot.json) for everything but buildings, the rest as before.
@@ -10,12 +10,13 @@ from scipy import ndimage as ndi
 D = 'rpg/world'; HERE = os.path.dirname(os.path.abspath(__file__))
 OLD = json.load(open(sys.argv[1]))['props']; NEW = json.load(open(D + '/props.json'))['props']; FOOT = json.load(open(HERE + '/foot.json'))
 NAMES = list(NEW.keys()); assert list(OLD.keys()) == NAMES
+OD = sys.argv[3] if len(sys.argv) > 3 else D
 W = json.load(open(D + '/world.json')); NOFOOT = ('deco', 'gate', 'floor')
-def inst(k):
+def inst(k, d=D):
     bi, bj = map(int, k.split('_')); out = []
     for di in (-1, 0, 1):
         for dj in (-1, 0, 1):
-            f = '%s/o_%d_%d.bin' % (D, bi + di, bj + dj)
+            f = '%s/o_%d_%d.bin' % (d, bi + di, bj + dj)
             if not os.path.exists(f): continue
             o = np.fromfile(f, dtype='<i2').reshape(-1, 3)
             for p, x, z in o:
@@ -37,9 +38,9 @@ freed = added = 0; nb = 0
 for k in W['blocks']:
     f = '%s/d_%s.png' % (D, k)
     if not os.path.exists(f): continue
-    a = np.array(Image.open(f).convert('RGB')); R = a[..., 0]; blk = (R & 1) == 1; L = inst(k)
-    if not L: continue
-    of = stamp(L, False); nf = stamp(L, True); ofd = ndi.binary_dilation(of, iterations=1)
+    a = np.array(Image.open(f).convert('RGB')); R = a[..., 0]; blk = (R & 1) == 1; L = inst(k); LO = inst(k, OD) if OD != D else L
+    if not L and not LO: continue
+    of = stamp(LO, False); nf = stamp(L, True); ofd = ndi.binary_dilation(of, iterations=1)
     keep = ~ofd                                   # cells the old footprints did not touch: their blocking is the ground's own
     if keep.all(): continue
     if keep.any(): _, (ii, jj) = ndi.distance_transform_edt(~keep, return_indices=True); ground = blk[ii, jj]

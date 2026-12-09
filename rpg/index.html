@@ -239,6 +239,7 @@ body.pc #game { cursor: default; }
   .chat { bottom: calc(24px + 262px * var(--u, 1)); left: 10px; transform: scale(var(--ut, 1)); transform-origin: 0 100%; width: calc(62vw / var(--ut, 1)); } .log { min-height: 40px; font-size: 11px; }
   .joy { left: 14px; bottom: 26px; }
 }
+#stale{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;background:rgba(18,14,10,.94);border:1px solid #b8925a;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.6);font-family:"Nanum Myeongjo",serif;color:#e8d8a8;font-size:13px;white-space:nowrap}#stale b{color:#ffd88a}#stale span{opacity:.8;font-size:12px}#stale .btn{height:30px;min-width:0;padding:0 12px;font-size:13px}@media (max-width:640px){#stale span{display:none}}
 #wmap{position:fixed;inset:0;z-index:30;background:#0b1820;display:none;touch-action:none}#wmap.on{display:block}#wmap canvas{position:absolute;inset:0;width:100%;height:100%}
 #wmap .wx{position:absolute;top:8px;right:10px;z-index:2}#wmap .wz{position:absolute;right:10px;bottom:10px;z-index:2;display:flex;flex-direction:column;gap:6px}#wmap .wz .btn,#wmap .wx .btn{min-width:40px;height:36px;font-size:17px;padding:0 10px}
 #wmap .wt{position:absolute;left:12px;top:8px;z-index:2;font-family:"Nanum Myeongjo",serif;font-weight:700;color:#e8d8a8;text-shadow:0 1px 3px #000;font-size:15px;pointer-events:none}.hud .mini{pointer-events:auto;cursor:pointer}
@@ -264,7 +265,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=145" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=146" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -303,7 +304,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 145;
+const CELL = 80, AX = 40, AY = 60, V = 146;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1353,11 +1354,13 @@ const WB = 256, WBLK = new Map(), WK = 39.6 / 26.83, C45 = Math.SQRT1_2, NBIN = 
 const MATN = ['soil', 'grass', 'sand', 'rock', 'cobble', 'flag', 'dark', 'water', 'lava', 'snow', 'farm', 'swamp', 'ice', 'litter', 'salt', 'cave'];
 const inOld = (x, z, m) => { const X = (x + z) * C45, Z = (z - x) * C45; return X > -182 + m && X < 179.2 - m && Z > -165.2 + m && Z < 173.6 - m; };
 const under = () => P.x > 6000;   // dungeon floors lie far to the east of the continent
-function wInit(w, props) { WORLD = w; WP = Object.values(props.props); Object.assign(MT, w.mt);
+function wInit(w, props) { WORLD = w; WP = Object.values(props.props); WPH = props.ph || null; Object.assign(MT, w.mt);
   if (!NET) for (const k in MT) { const T = MT[k]; if (T.lv <= 10 && !T.elite && !T.boss) T.aggro = 0; }   // the first hunting grounds (Lv1~10): only elites and bosses attack first; everything else waits to be hit
   for (const n of MATN) { const im = new Image(); im.onload = () => ARR++; im.src = `world/m_${n}.webp?v=${V}`; PAT[n] = im; } }
 // depth of a wide prop, strip by strip: the front edge of its footprint under each 32 px column (a house or a cliff is in front of you on one side, behind you on the other)
-function wStrips(p) { if (p.st !== undefined) return p.st; const s = p.s, Q = p.poly; if (!Q || s[3] < 72 || p.c === 'gate') return p.st = null;
+// only built things are cut into depth strips (a walker passes along a long wall); rocks, crags and cliffs heap against each other and their strips
+// interleaved into vertical seams, so each is drawn whole at its own depth
+function wStrips(p) { if (p.st !== undefined) return p.st; const s = p.s, Q = p.poly; if (!Q || s[3] < 72 || !(p.c === 'wall' || p.c === 'bld' || p.c === 'portal')) return p.st = null;
   let xmin = 1e9, xmax = -1e9; for (const q of Q) { xmin = Math.min(xmin, q[0]); xmax = Math.max(xmax, q[0]); }
   const front = (a, b) => { let m = -1e9; for (let i = 0; i < Q.length; i++) { let x0 = Q[i][0], z0 = Q[i][1], x1 = Q[(i + 1) % Q.length][0], z1 = Q[(i + 1) % Q.length][1]; if (x0 > x1) { let t = x0; x0 = x1; x1 = t; t = z0; z0 = z1; z1 = t; } const lo = Math.max(a, x0), hi = Math.min(b, x1); if (lo > hi) continue; if (x1 - x0 < 1e-6) m = Math.max(m, z0, z1); else m = Math.max(m, z0 + (z1 - z0) * (lo - x0) / (x1 - x0), z0 + (z1 - z0) * (hi - x0) / (x1 - x0)); } return m; };
   const st = []; for (let a = 0; a < s[3]; a += 32) { const b = Math.min(s[3], a + 32); let xa = Math.max(xmin, Math.min(xmax, (s[5] + a) / 39.6)), xb = Math.max(xmin, Math.min(xmax, (s[5] + b) / 39.6)); if (xb - xa < 0.04) { const c = (xa + xb) / 2; xa = Math.max(xmin, c - 0.05); xb = Math.min(xmax, c + 0.05); } st.push([a, b, front(xa, xb)]); }
@@ -1539,7 +1542,14 @@ function dynList(L) { const vis = (x0, x1, y0, y1) => !(x1 < cam.x || x0 > cam.x
   for (let i = 0; i < MAP.blds.length; i++) { const b = MAP.blds[i]; if (!b.walls || !b.box || !vis(b.box[0], b.box[1], b.box[2], b.box[3])) continue; const ins = i === INSIDE;
     if (b.door) { const open = ins || Math.hypot(P.x - b.door.X, P.z - b.door.Z) < 2.0; if (open && b.doorO != null) L.push({ z: b.door.Z - 0.08, s: MAP.spr[b.doorO] }); else if (b.doorC != null) L.push({ z: ins ? b.back - 0.03 : b.dk, s: MAP.spr[b.doorC], a: ins ? 0.35 : 1 }); } } }
 const PG = [];
-function pageImg(i) { PGT[i] = clock; let im = PG[i]; if (!im) im = PG[i] = getImg(i >= 1000 ? `world/p${i - 1000}.webp?v=${V}` : `town/a${i}.webp?v=${V}`); return im.rdy ? im : null; }
+// a tab left open across an update would fetch the new atlas pages for the old sprite table and paint pieces of the wrong sprites: every page
+// is checked against the height the table expects, a stranger is never drawn, and the player is asked to reload
+function pageImg(i) { PGT[i] = clock; let im = PG[i]; if (!im) im = PG[i] = getImg(i >= 1000 ? `world/p${i - 1000}.webp?v=${V}` : `town/a${i}.webp?v=${V}`); if (!im.rdy) return null;
+  if (i >= 1000 && WPH && im.chk === undefined) { im.chk = WPH[i - 1000] == null || im.naturalHeight === WPH[i - 1000]; if (!im.chk) staleBuild(); } return im.chk === false ? null : im; }
+let WPH = null, STALE = false;
+function staleBuild() { if (STALE) return; STALE = true; const d = document.createElement('div'); d.id = 'stale'; d.innerHTML = '<b>게임이 업데이트되었어요</b><span>새로고침하면 최신 버전으로 이어서 할 수 있어요</span><button class="btn pri">새로고침</button>'; d.querySelector('button').onclick = () => { try { save(); } catch (e) {} location.reload(); }; document.body.appendChild(d); }
+// the build on the server is looked at now and then: a newer one is announced before it can mix its files into this one
+setInterval(() => { if (STALE || document.hidden) return; fetch('index.html?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => { const m = t.match(/AY = 60, V = (\d+)/); if (m && +m[1] > V) staleBuild(); }).catch(() => {}); }, 120000);
 // atlas pages not needed for a while are let go (each decoded page is 16 MB); they come back from the cache when the hero returns
 function releasePages() { for (let i = 0; i < PG.length; i++) { if (PG[i] && clock - (PGT[i] || 0) > 40) PG[i] = null; if (PGA[i] && clock - PGA[i].u > 120) PGA[i] = null; }
   for (const [k, t] of TXM) if (clock - t.u > 20) { t.dead = 1; shut(t.im); TXM.delete(k); }
