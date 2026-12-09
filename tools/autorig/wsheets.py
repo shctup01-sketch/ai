@@ -160,6 +160,8 @@ def manifest():
         byslot = {}
         for i in sorted(have, key=lambda i: not reg[i].get('default')): byslot.setdefault(SLOT[reg[i]['type']], i)   # the default item of each slot first
         chars[cid] = {'items': have, 'default': byslot}
+        lo = os.path.join(HERE, 'layerorder.json'); lo = load(lo).get(cid) if os.path.exists(lo) else None
+        if lo: chars[cid]['under'] = lo   # cells where the weapon is drawn under the shield (layerorder.py)
         mo = {m: k for m, k in MO_RK.get(cid, {}).items() if os.path.exists(f'{d}/2{m}.webp') or os.path.exists(f'{d}/n2{m}.webp')}
         if mo: chars[cid]['mo'] = mo
     out = {'_readme': '무기 레이어. 몸 시트(0~5.webp)는 맨손. 장착한 무기마다 같은 칸·프레임의 레이어 시트를 몸 위에 그린다: '

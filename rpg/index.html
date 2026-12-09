@@ -263,7 +263,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=134" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=135" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -302,7 +302,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 134;
+const CELL = 80, AX = 40, AY = 60, V = 135;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -2418,7 +2418,11 @@ function compSheets(id, items) { const c = CHL[id], ns = c.ns && WPN && !items.s
   const mo = WPN && (WPN.items[items.find(it => (WPN.items[it] || {}).slot === 'main')] || {}).mo, mk = mo && ((WPN.chars[id] || {}).mo || {})[mo];
   const moR = r => mk && ((WPN.mo || {})[mo] || [2]).indexOf(r) >= 0, bodyF = r => moR(r) ? `${c.dir}${ns}${r}${mo}.webp` : `${c.dir}${ns}${r}.webp`, layF = (it, r, n2) => moR(r) && (WPN.items[it] || {}).slot === 'off' ? `${c.dir}w_${it}_${r}${mo}.webp` : `${c.dir}w_${it}_${n2}${r}.webp`;   // chars.json ns: nothing in the off hand -> the arm-down body (n0..n6) and the layers cut for it
   return Promise.all((c.ka.pick && c.ka.pick.r === 6 ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5]).map(r => Promise.all([bmp(bodyF(r)), ...items.map(it => bmp(layF(it, r, ns)).catch(() => ns ? bmp(layF(it, r, '')).catch(() => null) : null))]).then(([b, ...ls]) => {
-  const lay = ls.some(Boolean), cv = document.createElement('canvas'); cv.width = b.width; cv.height = b.height; const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); b.close(); for (const l of ls) if (l) { x.drawImage(l, 0, 0); l.close(); }
+  const lay = ls.some(Boolean), cv = document.createElement('canvas'); cv.width = b.width; cv.height = b.height; const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); b.close();
+  // 방패 쪽이 카메라에 가까운 칸(왼쪽·왼쪽 위로 걸을 때 등)은 무기를 방패 밑에 그린다: weapons.js 3D 렌더로 칸마다 정한 표 (tools/autorig/layerorder.py → weapons.json chars.<id>.under)
+  const iO = items.findIndex(it => (WPN.items[it] || {}).slot === 'off'), iM = items.findIndex(it => (WPN.items[it] || {}).slot === 'main'), U = !ns && !moR(r) && iO >= 0 && iM >= 0 && ls[iO] && ls[iM] && ((WPN.chars[id] || {}).under || {})[r];
+  if (U) { const C2 = 192; ls.forEach((l, i) => { if (l && i !== iO && i !== iM) x.drawImage(l, 0, 0); }); for (let k = 0; k < 8; k++) for (let f = 0; f * C2 < cv.width; f++) { const und = U[k] && U[k][f] === '1'; for (const i of und ? [iM, iO] : [iO, iM]) x.drawImage(ls[i], f * C2, k * C2, C2, C2, f * C2, k * C2, C2, C2); } for (const l of ls) if (l) l.close(); }
+  else for (const l of ls) if (l) { x.drawImage(l, 0, 0); l.close(); }
   // every sheet's ground shadow is alpha 150 (bodies 255): where a weapon's shadow lies over the body's, the two stack into a darker,
   // near-opaque patch that reads as part of the figure (it showed in the see-through outline behind trees/houses) -> one shadow again
   const W = cv.width, H = cv.height, D = x.getImageData(0, 0, W, H), d = D.data, C = HC, n = Math.round(W / C), B = []; for (let k = 0; k < 8; k++) B.push([C, -1, C, -1]);

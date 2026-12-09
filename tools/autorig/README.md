@@ -102,6 +102,8 @@ The camera scale per character/set is `wsheets.py MO_RK` (-> `rpg/chars/weapons.
 New item: `add_weapon.py ... --mo tw` -> `wsheets.py` (all sheets) -> `mosheets.py --items <id>` (its attack layer again, in its motion).
 `python3 tools/autorig/mosheets.py` redoes every body, shield and item. `slimshaft.py <id> --head z` thins/lengthens a pole weapon's shaft.
 
+**Weapon under shield** (`layerorder.py`): layers are cut out only against the body, so the game would always draw the weapon over the shield. `layerorder.py` renders the default sword and shield together (`?wl=sword_basic+shield_wood_round`), finds per sheet/direction/frame which one is in front, and writes `layerorder.json` -> `rpg/chars/weapons.json chars.<id>.under` (the game swaps the two layers in those cells). Rerun after re-rendering the knights' body sheets.
+
 **Monster props** (not player equipment, no layers): `add_weapon.py <model> --prop --id <id> --name <이름> --kind club|shield|...
 --hand right|left [--two-hand] [--for goblin,bandit] [--grip 0.22]` only normalises into `props/<id>.glb` (same canonical frames;
 `axe` = club rules with the grip 22 % up the haft and the blade edge along X, 0.9 m; `spear` = club rules, 2.0 m, grip 55 % from the
