@@ -286,6 +286,30 @@
    "type": "sword",
    "slot": "main",
    "cls": "knight"
+  },
+  "bw_bone": {
+   "name": "해골 궁수의 뼈활",
+   "type": "bow",
+   "slot": "main",
+   "cls": "archer"
+  },
+  "st_dark": {
+   "name": "어둠 마법사의 지팡이",
+   "type": "staff",
+   "slot": "main",
+   "cls": "mage"
+  },
+  "st_skull": {
+   "name": "주술사의 해골 지팡이",
+   "type": "staff",
+   "slot": "main",
+   "cls": "mage"
+  },
+  "st_orc": {
+   "name": "오크 주술 지팡이",
+   "type": "staff",
+   "slot": "main",
+   "cls": "mage"
   }
  },
  "chars": {
@@ -335,7 +359,8 @@
     "bw_silver",
     "bw_obsid",
     "bw_siren",
-    "xb_keep"
+    "xb_keep",
+    "bw_bone"
    ],
    "default": {
     "main": "bow"
@@ -352,7 +377,8 @@
     "bw_silver",
     "bw_obsid",
     "bw_siren",
-    "xb_keep"
+    "xb_keep",
+    "bw_bone"
    ],
    "default": {
     "main": "bow"
@@ -368,7 +394,10 @@
     "st_spirit",
     "st_frost",
     "st_flame",
-    "st_obsid"
+    "st_obsid",
+    "st_dark",
+    "st_skull",
+    "st_orc"
    ],
    "default": {
     "main": "staff"
@@ -384,7 +413,10 @@
     "st_spirit",
     "st_frost",
     "st_flame",
-    "st_obsid"
+    "st_obsid",
+    "st_dark",
+    "st_skull",
+    "st_orc"
    ],
    "default": {
     "main": "staff"
