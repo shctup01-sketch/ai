@@ -50,6 +50,12 @@ for k in W['blocks']:
         # dungeons: rock thinner than 4 m with nothing standing on it read as open floor, so it is opened (water and lava stay)
         mat = a[..., 2]; wet = (mat == 7) | (mat == 8) | ((R & 4) > 0); yy, xx = np.mgrid[-4:5, -4:5]; disk = xx * xx + yy * yy <= 16
         thick = ndi.binary_opening(ground, structure=disk); ground = ground & (thick | wet)
+    else:
+        # open land: the ragged apron of rock ground in front of a rock wall reads as open ground, so the edge of the ground's own blocking
+        # is drawn back 3 m wherever nothing stands on it (thick mountain walls stay shut, water and lava stay shut)
+        mat = a[..., 2]; yy, xx = np.mgrid[-6:7, -6:7]; disk = xx * xx + yy * yy <= 36
+        inner = ndi.binary_erosion(ground, structure=disk, border_value=1); cov = ndi.binary_dilation(nf, iterations=2)
+        wet = (mat == 7) | (mat == 8) | ((R & 4) > 0); ground = ground & (inner | wet | cov)
     nbk = ground | nf
     if (nbk != blk).any():
         nb += 1; freed += int((blk & ~nbk).sum()); added += int((nbk & ~blk).sum())
