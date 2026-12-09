@@ -46,6 +46,7 @@
     for (const [type, g] of Object.entries(groups)) { if (!g) continue; const want = wl !== 'none' && W.typeOf(wl) === type;
       g.visible = want; if (!want) continue;
       if (W.REG[wl].model) { for (const c of g.children) if (!c.userData.wpnItem) c.visible = false; if (!g.userData.wpnItem) { const it = W.item(wl); it.userData.wpnItem = 1; g.add(it); g.userData.wpnItem = it; } }   // tip/base markers of the old mesh stay (hidden) for trails
+      if (type === 'shield') push(g);
       g.traverse(o => keep.add(o)); }
     if (extra) extra(wl);
     if (wl === 'none') return;
@@ -60,5 +61,13 @@
       g.add(mt.item ? W.item(mt.item) : W.builtin[type]()); bone.add(g); groups[type] = g; }   // item: an NPC's own prop (props.json / weapons.json id)
     W.apply(root, groups); };
   W.orb = orb => { if (W.wl && W.wl !== 'none') { orb.material.colorWrite = false; orb.material.depthWrite = false; } };   // the spell orb is drawn with the body
+  // shield layers: depth-test the shield as if it sat ?sp= m (default 0.14) further out along its face (-Z of the mount group, away from the body), colour where it
+  // really is -> a thigh or knee that pokes a little through the shield plane while walking no longer cuts holes in it; the torso and arm
+  // behind/in front of it by more than that still occlude as before
+  const push = g => { const d = Q.get('sp') == null ? 0.14 : +Q.get('sp'); if (!d) return; const u = { value: new T.Vector3() }, q = new T.Quaternion();
+    g.traverse(o => { if (!o.isMesh) return; o.material.onBeforeCompile = sh => { sh.uniforms.uPush = u;
+        sh.vertexShader = 'uniform vec3 uPush;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 pw = modelMatrix * vec4(transformed, 1.0); pw.xyz += uPush; vec4 pc = projectionMatrix * viewMatrix * pw; gl_Position.z = pc.z / pc.w * gl_Position.w; }'); };
+      o.material.customProgramCacheKey = () => 'shpush';
+      o.onBeforeRender = () => { g.getWorldQuaternion(q); u.value.set(0, 0, -d).applyQuaternion(q); }; }); };
   const hold = m => { m.colorWrite = false; m.depthWrite = true; m.transparent = false; return m; };   // in place: keeps skinning / custom vertex shaders exactly
 })();
