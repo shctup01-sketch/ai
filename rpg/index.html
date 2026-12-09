@@ -265,7 +265,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=153" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=154" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -304,7 +304,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 153;
+const CELL = 80, AX = 40, AY = 60, V = 154;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -2059,7 +2059,12 @@ let dlgKind = '';
 const NPC_TALK = {"elder": "바람결 마을에 온 걸 환영하네. 이 늙은이가 마을을 지킨 지도 벌써 사십 년이군. 모르는 게 있으면 언제든 찾아오게.", "smith": "쇠는 두드릴수록 단단해지는 법이지. 장비가 무뎌지면 들르게. 좋은 날은 목숨을 지켜 준다네.", "teleporter": "먼 곳으로 떠나고 싶으신가요? 길이 열리면 제가 안내해 드릴게요. 아직은 마을 근처 길만 다닐 수 있어요.", "peddler": "하하! 떠돌이 장사꾼이라 오늘은 여기, 내일은 저기라오. 진귀한 물건이 들어오면 제일 먼저 보여 드리지.", "keeper": "창고는 내가 맡고 있소. 짐이 무거워지면 맡겨 두시오. 열쇠는 전부 이 허리춤에 있으니 걱정 마시고.", "cartographer": "이 근방 지도는 내가 다 그렸지. 초원 너머 잿빛 협곡까지는 길이 험하니 단단히 준비하게.", "jeweler": "흠, 좋은 원석은 빛을 숨기는 법이지요. 쓸 만한 보석을 찾으면 가져오세요. 제값에 다듬어 드리죠.", "leatherworker": "이 바느질 좀 보게. 늑대 가죽도 내 손을 거치면 쓸 만한 갑옷이 되지. 가죽을 모아 오면 얘기가 달라질 걸세.", "tailor": "어머, 옷자락이 다 해졌네요. 모험가라면 옷도 갑옷만큼 중요하답니다. 천이 생기면 언제든 오세요.", "spiritpriest": "바람과 불, 물과 땅의 정령이 이 마을을 지켜 주고 있다네. 그대의 길에도 정령의 가호가 함께하길.", "seria": "나는 마탑의 주인 세리아. 그대에게서 아직 덜 다듬어진 힘이 느껴지는군요. 때가 되면 다시 만나게 될 거예요.", "kael": "카엘이라 하오. 드라엔 성채의 이야기를 아는 이는 이제 많지 않지. 그대가 더 강해지면 들려주겠소.", "irene": "숲은 우리 숲지기들이 지킨다. 굶주린 늑대들이 숲을 어지럽히고 있지. 사냥꾼 에드릭을 도와준다면 기억해 두겠다."};
 // ---- town to town (설계서: 옆 영지 300루엔, 그 밖 1,000루엔)
 const TADJ = { 1: [2, 5], 2: [1, 3], 3: [2, 4, 6], 4: [3, 5, 6], 5: [1, 4, 6], 6: [3, 4, 5] };
-function tpHere() { let best = null, bd = 1e9; for (const T of WORLD.towns) { const d = Math.hypot(T.p[0] - P.x, T.p[1] - P.z); if (d < bd) { bd = d; best = T; } } return best; }
+// underground floors lie far off in their own strip (z > 7000): climb the stairs of the floor the hero is on (the portal on this floor leading
+// to the surface, else to the floor before) until above ground, and look for the town nearest to that dungeon mouth
+function surfacePos(x, z) { for (let k = 0; k < 16 && z > 7000; k++) { let best = null;
+    for (const p of WORLD.portals) { if (Math.abs(p.p[0] - x) > 600 || Math.abs(p.p[1] - z) > 600) continue; const up = p.to[1] < 7000 ? 0 : p.to[0] < x ? 1 : 2; if (up < 2 && (!best || up < best.up)) best = { up, to: p.to }; }
+    if (!best) break; x = best.to[0]; z = best.to[1]; } return [x, z]; }
+function tpHere() { const [x, z] = surfacePos(P.x, P.z); let best = null, bd = 1e9; for (const T of WORLD.towns) { const d = Math.hypot(T.p[0] - x, T.p[1] - z); if (d < bd) { bd = d; best = T; } } return best; }
 function tpCost(a, b) { return a.t === b.t ? 100 : (TADJ[a.t] || []).includes(b.t) ? 300 : 1000; }
 function tpHtml() { const here = tpHere(); return `<h3>순간이동사</h3><p>어디로 모셔다 드릴까요? (보유 루엔 ${fmt(S.gold)})</p>` + WORLD.towns.map((T, i) => T === here ? '' : `<div class="item"><div><b>${esc(T.n)}</b>${esc(WORLD.terr[T.t] || '')}${T.c ? ' · 성' : ''}</div><button class="btn" data-a="tp:${i}">${fmt(tpCost(here, T))} 루엔</button></div>`).join('') + `<div class="row"><button class="btn" data-a="close">닫기</button></div>`; }
 function openDlg(kind) {
@@ -2554,7 +2559,7 @@ pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'
   buildStatic(); setup(); resize(); setInterval(releasePages, 5000); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) pageImg(s[0]); } paintButtons(); renderQuest(); syncAuto(); log('용사의 마을에 오신 것을 환영합니다.'); log('왼쪽 위 퀘스트를 누르면 목적지까지 자동으로 이동해요.'); { const [x, z] = T2(P.x, P.z); ZN = ZONES.find(o => o.t(x, z)); $('zoneT').querySelector('em').textContent = ZN.n; $('zoneT').classList.toggle('war', !ZN.safe); }
   $('load').style.display = 'none'; requestAnimationFrame(frame); if (NET) netStart();
   window.__town = MAP; window.__blocked = blocked;
-  window.__rpg = { recomp: () => heroComp(), hurt: hurtMob, st: () => ST, optTxt, myLayers, blocked, clearLine, findPath, toScr, drops, dropItem, lootBtn, DROP, kill: killMob, mobs, equip, canWear, clock: () => clock, need, restat: () => (ST = stats()), mobHp, loot, dmgRoll, pcHit: pcHitChance, KA: () => KA, fxt: () => FXT.ok, fxHold: (L, k) => { for (let i = fx.length - 1; i >= 0; i--) if (fx[i].hold) fx.splice(i, 1); for (const o of L) { o.hold = 1; o.age = o.life * k; fx.push(o); } }, clearLine, wmOpen, wmZoom, WM, teleport, world: () => WORLD, WBLK, blocked, P, mobs, npcs, others, compSheets, wornItems, net: NET ? ON : null, S, SK, shots, spawnMob, SF, sfScan, sfRich, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy, IT, WT, give, take, loot, killMob, st: () => ST, useItem, pet: () => PET };   // handle for automated checks
+  window.__rpg = { tpHere: () => tpHere(), recomp: () => heroComp(), hurt: hurtMob, st: () => ST, optTxt, myLayers, blocked, clearLine, findPath, toScr, drops, dropItem, lootBtn, DROP, kill: killMob, mobs, equip, canWear, clock: () => clock, need, restat: () => (ST = stats()), mobHp, loot, dmgRoll, pcHit: pcHitChance, KA: () => KA, fxt: () => FXT.ok, fxHold: (L, k) => { for (let i = fx.length - 1; i >= 0; i--) if (fx[i].hold) fx.splice(i, 1); for (const o of L) { o.hold = 1; o.age = o.life * k; fx.push(o); } }, clearLine, wmOpen, wmZoom, WM, teleport, world: () => WORLD, WBLK, blocked, P, mobs, npcs, others, compSheets, wornItems, net: NET ? ON : null, S, SK, shots, spawnMob, SF, sfScan, sfRich, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy, IT, WT, give, take, loot, killMob, st: () => ST, useItem, pet: () => PET };   // handle for automated checks
 }).catch(e => { $('load').querySelector('span').textContent = '불러오기 실패: ' + e; });
 })();
 </script>
