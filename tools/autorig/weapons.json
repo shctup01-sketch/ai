@@ -309,5 +309,35 @@
   "type": "staff",
   "cls": "mage",
   "model": "/repo/tools/autorig/weapons/st_orc.glb"
+ },
+ "dg_app": {
+  "name": "견습 단검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/dg_app.glb"
+ },
+ "dg_gob": {
+  "name": "고블린 독단검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/dg_gob.glb"
+ },
+ "dg_steel": {
+  "name": "강철 단검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/dg_steel.glb"
+ },
+ "dg_frost": {
+  "name": "서리은 단검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/dg_frost.glb"
+ },
+ "dg_shadow": {
+  "name": "그림자 암살자의 단검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/dg_shadow.glb"
  }
 }

@@ -1750,6 +1750,7 @@ ICONS = dict(
     w_xb_keep=lambda M: glb_item('tools/icons/models/xb_keep.glb', el=20, val=1.3, rot=(90, 45, 0)), w_xb_forest=lambda M: glb_item('tools/icons/models/xb_forest.glb', el=20, val=1.3, rot=(90, 45, 0)),
     w_gs_obsid=lambda M: glb_item('tools/autorig/weapons/gs_obsid.glb', el=10, val=1.3, rot=(90, 135, 0)), w_gs_oath=lambda M: glb_item('tools/autorig/weapons/gs_oath.glb', el=10, val=1.3, rot=(90, 135, 0)),
     w_bw_bone=lambda M: glb_item('tools/autorig/weapons/bw_bone.glb', el=10, val=1.3, rot=(0, -45, 0)), w_st_dark=lambda M: glb_item('tools/autorig/weapons/st_dark.glb', el=10, val=1.3, rot=(0, -45, 0)), w_st_skull=lambda M: glb_item('tools/autorig/weapons/st_skull.glb', el=10, val=1.3, rot=(0, -45, 0)), w_st_orc=lambda M: glb_item('tools/autorig/weapons/st_orc.glb', el=10, val=1.3, rot=(0, -45, 0)),
+    w_dg_app=lambda M: glb_item('tools/autorig/weapons/dg_app.glb', el=10, val=1.3, rot=(90, 135, 0)), w_dg_gob=lambda M: glb_item('tools/autorig/weapons/dg_gob.glb', el=10, val=1.3, rot=(90, 135, 0)), w_dg_steel=lambda M: glb_item('tools/autorig/weapons/dg_steel.glb', el=10, val=1.3, rot=(90, 135, 0)), w_dg_frost=lambda M: glb_item('tools/autorig/weapons/dg_frost.glb', el=10, val=1.3, rot=(90, 135, 0)), w_dg_shadow=lambda M: glb_item('tools/autorig/weapons/dg_shadow.glb', el=10, val=1.3, rot=(90, 135, 0)),
     pot_hp=pot_hp, pot_courage=pot_courage, pot_hunter=pot_hunter, pot_wisdom=pot_wisdom, pot_swift=pot_swift,
     scroll_wpn=scroll_wpn, scroll_arm=scroll_arm,
     # knight
@@ -1949,7 +1950,7 @@ def paint(im, size=128, sat=0.72, contrast=1.15, gamma=1.18, kr=2, ink=0.5, outl
     return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA')
 
 
-PLAIN = {'pot_hp1', 'pot_hp2', 'pot_hp3', 'gold', 'w_ax_wood', 'w_ax_orc', 'w_mc_troll', 'w_mc_fire', 'w_sp_lizard', 'w_sp_garg', 'w_xb_keep', 'w_xb_forest', 'w_gs_obsid', 'w_gs_oath', 'w_bw_bone', 'w_st_dark', 'w_st_skull', 'w_st_orc'}   # uploaded models: keep the render as it is (their own textures carry the look)
+PLAIN = {'pot_hp1', 'pot_hp2', 'pot_hp3', 'gold', 'w_ax_wood', 'w_ax_orc', 'w_mc_troll', 'w_mc_fire', 'w_sp_lizard', 'w_sp_garg', 'w_xb_keep', 'w_xb_forest', 'w_gs_obsid', 'w_gs_oath', 'w_bw_bone', 'w_st_dark', 'w_st_skull', 'w_st_orc', 'w_dg_app', 'w_dg_gob', 'w_dg_steel', 'w_dg_frost', 'w_dg_shadow'}   # uploaded models: keep the render as it is (their own textures carry the look)
 
 
 def plain(im, size=128, pad=5, outline=(16, 9, 4)):
