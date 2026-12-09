@@ -80,10 +80,10 @@ def frame(Pg, kind, face=None, up=None, grip=None):
         low = (tc < tg - 0.01 * np.ptp(t)) & (tc > t.min() + 0.02 * np.ptp(t)) & (w > 0)
         nz = np.nonzero(w)[0]; wf = w[nz[np.abs(np.arange(len(w))[:, None] - nz[None]).argmin(1)]]   # empty bins (long faces) <- nearest
         ws = np.array([np.median(wf[max(0, i - 2): i + 3]) for i in range(len(wf))])   # smoothed: wraps, gems, a thin neck under the guard
-        wmin = ws[low].min(); grip = low & (ws <= 1.35 * wmin)   # the grip = the longest run of narrow sections below the guard
+        wmin = ws[low].min(); gm = low & (ws <= 1.35 * wmin)   # the grip = the longest run of narrow sections below the guard
         runs, cur = [], []
         for i in range(len(w)):
-            if grip[i]: cur.append(i)
+            if gm[i]: cur.append(i)
             elif cur: runs.append(cur); cur = []
         if cur: runs.append(cur)
         r = max(runs, key=len); tgc = (tc[r[0]] + tc[r[-1]]) / 2
@@ -91,6 +91,7 @@ def frame(Pg, kind, face=None, up=None, grip=None):
         if len(hb):
             pk = hb[np.argmax(ws[hb])]
             if ws[pk] > 1.15 * np.median(ws[low]): tgc = (tc[pk] + tg) / 2   # a pommel bulge: the grip is between it and the guard
+        if grip: tgc = t.min() + grip * np.ptp(t)   # --grip: where the automatic grip search lands on the pommel (daggers)
         gk = np.abs(t - tg) < np.ptp(t) / 120 * 1.5; q = Pg[gk] - np.outer(t[gk], a1); q -= q.mean(0); xa = np.linalg.svd(q, full_matrices=False)[2][0]
         xa -= a1 * (xa @ a1); xa /= np.linalg.norm(xa); ya = np.cross(a1, xa)
         R = np.array([xa, ya, a1])   # origin: centre of the grip section
@@ -197,7 +198,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('model'); ap.add_argument('--id', required=True); ap.add_argument('--name', required=True)
     ap.add_argument('--cls', choices=['knight', 'archer', 'mage']); ap.add_argument('--kind', required=True, choices=['sword', 'club', 'axe', 'crossbow', 'spear', 'shield', 'bow', 'staff'])
-    ap.add_argument('--grip', type=float, help='club/axe: grip centre as a fraction of the length from the handle end (club 0.11, axe 0.22)')
+    ap.add_argument('--grip', type=float, help='club/axe/sword: grip centre as a fraction of the length from the handle end (club 0.11, axe 0.22; sword: only to override the automatic one)')
     ap.add_argument('--two-hand', action='store_true', help='--prop: can also be held in both hands (big monsters)')
     ap.add_argument('--reverse-grip', action='store_true', help='--prop (dagger/sword): may also be held blade down (assassins): rotate the prop 180 deg about X at the grip')
     ap.add_argument('--length', type=float, help='size in m: sword overall length (0.97), staff length (1.6), bow length (1.24), shield height/diameter (0.62)'); ap.add_argument('--default', action='store_true', help='make it the default item of its slot')
