@@ -169,7 +169,12 @@ direction rows, same camera, metres-per-pixel and knight-matched pixel pass as t
 python3 tools/autorig/autorig.py <in.fbx|glb> tools/autorig/models/<id>.glb --name <id> --kind <kind> --height <m> [options]
 node tools/autorig/render.js "?ch=<id>&look=1&rows=idle,atk,death&t=0.9&rk=1.2" look.png   # check (run from tools/charsprite)
 python3 tools/autorig/mobsheets.py <id> --name "<이름>" [--speed 1.2] [--hit 5] [--rk 1.6] [<id> --name ...] [--cast|--ranged]
+python3 tools/autorig/trimsheets.py [<id> ...]   # always last: cuts the empty margins out of the sheets (a phone holds them unpacked; 5x less memory)
 ```
+`trimsheets.py` rewrites `rpg/mobs/<id>/N.webp` so each direction row keeps only the box its frames use and records it in mobs.json
+`trim` (`{sheet: [x, y, w, h, Y] x 8}`: box inside the cell, row top in the new sheet, frame f at f*w); the game puts every frame back at its
+place in the cell, so nothing moves on screen. A monster without `trim` is drawn from full cells as before. Already trimmed sheets are skipped;
+mobsheets.py writes full sheets again (and drops `trim`), so run trimsheets.py after it.
 `--name/--speed/--hit/--rk/--colors` belong to the id written before them (`--colors 64`: smaller palette for a big, busy monster over ~1.5 MB); `--cast`/`--ranged` mark every id of that call. `--rk 1.6`:
 a large monster (bison, mushroom giant, treant, queen guard) is rendered zoomed out by rk at a higher resolution (render.js `cs`) and
 packed into `cell` = round(192 x rk / 1.2) px cells; mobs.json `cell` (= image height / 8) and `scale` 1.2, so the game never
