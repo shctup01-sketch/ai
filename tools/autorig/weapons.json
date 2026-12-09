@@ -266,5 +266,12 @@
   "type": "spear",
   "cls": "knight",
   "model": "/repo/tools/autorig/weapons/sp_garg.glb"
+ },
+ "xb_keep": {
+  "name": "성채 연발 석궁",
+  "type": "bow",
+  "cls": "archer",
+  "model": "/repo/tools/autorig/weapons/xb_keep.glb",
+  "note": "a crossbow turned into the bow frame (scratch: add_weapon normalise as crossbow, then aim +Z -> +X, hand2 -> bow grip)"
  }
 }

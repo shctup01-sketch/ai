@@ -267,6 +267,13 @@
    "type": "spear",
    "slot": "main",
    "cls": "knight"
+  },
+  "xb_keep": {
+   "name": "성채 연발 석궁",
+   "type": "bow",
+   "slot": "main",
+   "cls": "archer",
+   "note": "a crossbow turned into the bow frame (scratch: add_weapon normalise as crossbow, then aim +Z -> +X, hand2 -> bow grip)"
   }
  },
  "chars": {
@@ -313,7 +320,8 @@
     "bw_frost",
     "bw_silver",
     "bw_obsid",
-    "bw_siren"
+    "bw_siren",
+    "xb_keep"
    ],
    "default": {
     "main": "bow"
@@ -329,7 +337,8 @@
     "bw_frost",
     "bw_silver",
     "bw_obsid",
-    "bw_siren"
+    "bw_siren",
+    "xb_keep"
    ],
    "default": {
     "main": "bow"
