@@ -30,6 +30,19 @@ const CS = path.join(__dirname, '../charsprite'), REPO = path.join(__dirname, '.
       // monster gallop (rows=run): measure the planted-foot drift over the run cycle instead of the walk
       if (/[?&]rows=run\b/.test(process.argv[2])) { src = sub(src, "if (rows.includes('walk')) {", "if (rows.includes('run')) {"); src = sub(src, "pose('walk', f / N)", "pose('run', f / N)"); }
       src = sub(src, 'if (U.C.draw) bowDraw(U, root, aim, u, o && o.seq, key);', 'WPN.arm(U, root, key); if (U.C.draw) bowDraw(U, root, aim, u, o && o.seq, key);');   // ?ns=1: no-shield left arm
+      // ?mo=tw|th|st: the attack row is the weapon's own motion (weapons.js WPN.mot) on the standing pose
+      src = sub(src, "else { const C = CL[name], a = M.clipAction(C); a.play(); M.setTime(Math.min(u * C.duration, C.duration - 0.001)); }", "else { const MO = WPN.moK && key === 'atk', C = CL[MO ? ((CLIPS[U.C.weapon || 'none'] || {}).idle || ['idle'])[0] : name], a = M.clipAction(C); a.play(); M.setTime(MO ? 0 : Math.min(u * C.duration, C.duration - 0.001)); }");
+      src = sub(src, 'WPN.arm(U, root, key); if (U.C.draw)', "WPN.arm(U, root, key); if (WPN.moK && key === 'atk') WPN.mot(U.B, root, Math.min(1, u)); if (U.C.draw)");
+      // ?mo=xb (crossbows): shot like a pistol - fully side-on (more trunk twist), the left arm straight out from the shoulder along the shoulder line, the crossbow at its end, held by the tiller (limbs level,
+      // no cant), held by the grip under the tiller (xb_keep: x -0.05, y 0.035 in the bow frame), nothing drawn: the right arm straight from the shoulder on the diagonal behind (back and down, the fencer's rear arm), hand open; the arm kicks up a little on release
+      if (/[?&]mo=xb\b/.test(process.argv[2])) {
+        src = sub(src, 'function bowDraw(U, root, aim, u, S, key) {', "BD.cant = 0; BD.lean = 0; BD.rest = 0.01; BD.twist = BD.twist.map(([n, a]) => [n, a * 1.22]);\nfunction bowDraw(U, root, aim, u, S, key) {");
+        src = sub(src, 'G = SL.clone().add(a0).addScaledVector(F, t);', 'G = SL.clone().add(a0).addScaledVector(F, t); G.copy(SL).addScaledVector(F, (La + gw) * 0.995); { const kick = Math.sin(Math.PI * Math.min(1, rel * 1.5)); G.addScaledVector(Y, 0.07 * hs * kick).addScaledVector(F, -0.05 * hs * kick); }');
+        src = sub(src, "bdIK(B, 'r', K.clone().addScaledVector(F, -pr.L), F.clone().multiplyScalar(-1).addScaledVector(Y, 0.55).addScaledVector(R, 0.2), aim);", "{ const SR = BD.P(B.upperarm_r), Lr = BD.P(B.lowerarm_r).distanceTo(SR) + BD.P(B.hand_r).distanceTo(BD.P(B.lowerarm_r)); bdIK(B, 'r', SR.clone().addScaledVector(Y, -0.83 * Lr).addScaledVector(R, 0.1 * Lr).addScaledVector(F, -0.55 * Lr), Y.clone().multiplyScalar(-1).addScaledVector(R, 0.3), aim); }");
+        src = sub(src, "if (fing) BD.curl(B, 'r', rel > 0 ?", "if (fing) BD.curl(B, 'r', [0.1, 0.16, 0.1], [0.12, 0.18, 0.1], aim); if (0) BD.curl(B, 'r', rel > 0 ?");   // open, relaxed fingers
+        src = sub(src, "BD.orient(B, 'r', F, Yc, aim);", "BD.orient(B, 'r', Y.clone().multiplyScalar(-0.83).addScaledVector(R, 0.1).addScaledVector(F, -0.55), R, aim);");
+        src = sub(src, 'V(0.11 * sc.x, 0, 0).applyQuaternion(q)', 'V((0.11 - 0.16 * aim) * sc.x, 0.035 * aim * sc.y, 0).applyQuaternion(q)');
+        src = sub(src, "arrow: aim > 0.35 && rel === 0 };", "arrow: false };"); }
       src = sub(src, 'orb.visible = false; scene.add(orb);', 'orb.visible = false; scene.add(orb); WPN.orb(orb);');
       // flying monster (models.json "fly"): no shadow cast along the sun from up in the air (it would land far from the foot point). Instead the body is drawn
       //   straight down every frame (its real outline: wings, tail and head, moving with the wingbeat) and laid on the ground under it as a soft shadow

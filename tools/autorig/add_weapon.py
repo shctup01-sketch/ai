@@ -208,6 +208,7 @@ def main():
     ap.add_argument('--prop', action='store_true', help='monster prop: tools/autorig/props/<id>.glb + props.json only')
     ap.add_argument('--hand', default='right', choices=['right', 'left', 'both'], help='--prop: the hand that holds it')
     ap.add_argument('--for', dest='users', default='', help='--prop: comma list of monster kinds meant to use it')
+    ap.add_argument('--mo', choices=['tw', 'th', 'st'], help='attack motion other than the sword swing: tw two-hand chop (greatsword, great axe, maul), th spear thrust, st dagger stab; then run mosheets.py --items <id> after wsheets.py (default: spear -> th)')
     ap.add_argument('--no-render', action='store_true'); a = ap.parse_args()
     if a.prop:
         out = os.path.join(HERE, 'props', a.id + '.glb'); normalise(os.path.abspath(a.model), a.kind, out, a.length, a.face, a.up, a.grip)
@@ -226,6 +227,8 @@ def main():
         for k, v in reg.items():
             if isinstance(v, dict) and v.get('type') == a.kind: v.pop('default', None)
     reg[a.id] = {'name': a.name, 'type': a.kind, 'cls': a.cls, 'model': '/repo/' + os.path.relpath(out, REPO).replace(os.sep, '/')}
+    mo = a.mo or ('th' if a.kind == 'spear' else None)
+    if mo: reg[a.id]['mo'] = mo
     if a.default: reg[a.id]['default'] = True
     if a.note: reg[a.id]['note'] = a.note
     open(p, 'w').write(json.dumps(reg, ensure_ascii=False, indent=1)); log('registered', a.id, 'in tools/autorig/weapons.json')

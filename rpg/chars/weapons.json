@@ -5,6 +5,18 @@
   "off",
   "main"
  ],
+ "mo": {
+  "th": [
+   2,
+   3,
+   5,
+   6
+  ],
+  "xb": [
+   2,
+   3
+  ]
+ },
  "items": {
   "bow": {
    "name": "사냥꾼의 활",
@@ -56,7 +68,8 @@
    "name": "강철 대검",
    "type": "sword",
    "slot": "main",
-   "cls": "knight"
+   "cls": "knight",
+   "mo": "tw"
   },
   "sw_frost": {
    "name": "서리은 왕관검",
@@ -68,7 +81,8 @@
    "name": "얼음 거인의 대검",
    "type": "sword",
    "slot": "main",
-   "cls": "knight"
+   "cls": "knight",
+   "mo": "tw"
   },
   "sw_dk": {
    "name": "죽음의 기사의 불꽃검",
@@ -236,13 +250,15 @@
    "name": "벌목 도끼",
    "type": "axe",
    "slot": "main",
-   "cls": "knight"
+   "cls": "knight",
+   "mo": "tw"
   },
   "ax_orc": {
    "name": "오크 전투도끼",
    "type": "axe",
    "slot": "main",
-   "cls": "knight"
+   "cls": "knight",
+   "mo": "tw"
   },
   "mc_troll": {
    "name": "트롤 뼈 곤봉",
@@ -254,38 +270,44 @@
    "name": "불의 수호자의 망치",
    "type": "club",
    "slot": "main",
-   "cls": "knight"
+   "cls": "knight",
+   "mo": "tw"
   },
   "sp_lizard": {
    "name": "리자드맨 삼지창",
    "type": "spear",
    "slot": "main",
-   "cls": "knight"
+   "cls": "knight",
+   "mo": "th"
   },
   "sp_garg": {
    "name": "가고일 석창",
    "type": "spear",
    "slot": "main",
-   "cls": "knight"
+   "cls": "knight",
+   "mo": "th"
   },
   "xb_keep": {
    "name": "성채 연발 석궁",
    "type": "bow",
    "slot": "main",
    "cls": "archer",
-   "note": "a crossbow turned into the bow frame (scratch: add_weapon normalise as crossbow, then aim +Z -> +X, hand2 -> bow grip)"
+   "note": "a crossbow turned into the bow frame (scratch: add_weapon normalise as crossbow, then aim +Z -> +X, hand2 -> bow grip)",
+   "mo": "xb"
   },
   "gs_obsid": {
    "name": "흑요석 참수검",
    "type": "sword",
    "slot": "main",
-   "cls": "knight"
+   "cls": "knight",
+   "mo": "tw"
   },
   "gs_oath": {
    "name": "은빛 서약 대검",
    "type": "sword",
    "slot": "main",
-   "cls": "knight"
+   "cls": "knight",
+   "mo": "tw"
   },
   "bw_bone": {
    "name": "해골 궁수의 뼈활",
@@ -315,31 +337,36 @@
    "name": "견습 단검",
    "type": "sword",
    "slot": "main",
-   "cls": "knight"
+   "cls": "knight",
+   "mo": "st"
   },
   "dg_gob": {
    "name": "고블린 독단검",
    "type": "sword",
    "slot": "main",
-   "cls": "knight"
+   "cls": "knight",
+   "mo": "st"
   },
   "dg_steel": {
    "name": "강철 단검",
    "type": "sword",
    "slot": "main",
-   "cls": "knight"
+   "cls": "knight",
+   "mo": "st"
   },
   "dg_frost": {
    "name": "서리은 단검",
    "type": "sword",
    "slot": "main",
-   "cls": "knight"
+   "cls": "knight",
+   "mo": "st"
   },
   "dg_shadow": {
    "name": "그림자 암살자의 단검",
    "type": "sword",
    "slot": "main",
-   "cls": "knight"
+   "cls": "knight",
+   "mo": "st"
   }
  },
  "chars": {
@@ -381,6 +408,16 @@
    "default": {
     "main": "sword_basic",
     "off": "shield_wood_round"
+   },
+   "mo": {
+    "tw": 1.25,
+    "th": {
+     "2": 1.25,
+     "3": 1.3,
+     "5": 1.55,
+     "6": 1.35
+    },
+    "st": 1.25
    }
   },
   "archer_m": {
@@ -399,6 +436,9 @@
    ],
    "default": {
     "main": "bow"
+   },
+   "mo": {
+    "xb": 1
    }
   },
   "archer_f": {
@@ -417,6 +457,9 @@
    ],
    "default": {
     "main": "bow"
+   },
+   "mo": {
+    "xb": 1
    }
   },
   "mage_m": {
@@ -495,6 +538,16 @@
    "default": {
     "main": "sword_basic",
     "off": "shield_wood_round"
+   },
+   "mo": {
+    "tw": 1.2,
+    "th": {
+     "2": 1.05,
+     "3": 1.3,
+     "5": 1.78,
+     "6": 1.12
+    },
+    "st": 1
    }
   }
  }

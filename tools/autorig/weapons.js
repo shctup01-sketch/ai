@@ -62,7 +62,7 @@
       //   // models.json mounts.shield.roll: turn about the face so the point hangs down in the guard
       g.add(mt.item ? W.item(mt.item) : W.builtin[type]()); bone.add(g); groups[type] = g; }   // item: an NPC's own prop (props.json / weapons.json id)
     if (Q.get('ns') && U.B.spine_03) { root.updateMatrixWorld(true); U._c0 = root.getWorldQuaternion(new T.Quaternion()).invert().multiply(U.B.spine_03.getWorldQuaternion(new T.Quaternion())); }   // rest chest, model space
-    W.apply(root, groups); };
+    W.G = groups; W.apply(root, groups); };
   // ?ns=1 (no shield in the off hand): the clips keep the left arm in the shield guard (forearm across the body), which without a shield
   // reads as an arm in a sling -> every frame the arm is let down at the side, carried by the chest, swinging against the right leg
   W.arm = (U, root, key) => { if (!U._c0) return; const B = U.B, q = () => new T.Quaternion(); if (!B.upperarm_l || !B.lowerarm_l || !B.hand_l || !B.thigh_r || !B.calf_r) return; root.updateMatrixWorld(true);
@@ -71,6 +71,57 @@
     const aim = (b, c, d) => { const cur = c.getWorldPosition(V(0, 0, 0)).sub(b.getWorldPosition(V(0, 0, 0))).normalize(), dq = q().setFromUnitVectors(cur, d.normalize().applyQuaternion(hang ? Rq : fr));
       b.quaternion.copy(b.parent.getWorldQuaternion(q()).invert().multiply(dq).multiply(b.getWorldQuaternion(q()))); b.updateMatrixWorld(true); };
     aim(B.upperarm_l, B.lowerarm_l, V(+(Q.get('ax') || 0.16), -Math.cos(sw), Math.sin(sw))); aim(B.lowerarm_l, B.hand_l, V(+(Q.get('ax') || 0.16) * 0.5, -Math.cos(sw + (key === 'walk' ? 0.3 : 0.42)), Math.sin(sw + (key === 'walk' ? 0.3 : 0.42)))); };
+  // ---- weapon attack motions (?mo=tw|th|st, ?mh= impact time 0..1): the attack row of weapons that are not swung like the arming sword.
+  // The weapon leads: its grip point and direction are keyed in the character's own space (x left, y up, z forward; lengths in
+  // shoulder heights / arm lengths so both knights share the keys), the arms are solved onto it (two-bone IK, the off hand on the haft
+  // for tw/th), the trunk leans and turns with it and the hips sink and shift over planted feet (leg IK). Called on the standing base pose.
+  //   tw: two-hand weapons (greatsword, great axe, maul) - lifted back over the right shoulder, chopped down in front, body folding over it
+  //   th: spears - couched at the right hip, drawn back, thrust level with a lunge, both hands on the shaft
+  //   st: daggers - guard, short draw to the ribs, straight stab at chest height (the shield arm keeps its guard)
+  W.mo = Q.get('mo'); const MH = +(Q.get('mh') || 0.4);
+  const sm = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+  // phases: 0 guard -> 1 wound up -> 1.2 held -> 2 impact (accelerating) -> 2.2 held -> 3 guard
+  const phase = u => { const a = MH * 0.6, b = MH * 0.74, c = MH + (1 - MH) * 0.16; return u < a ? sm(0, a, u) : u < b ? 1 + 0.2 * (u - a) / (b - a) : u < MH ? 1.2 + 0.8 * Math.pow((u - b) / (MH - b), 1.7) : u < c ? 2 + 0.2 * (u - MH) / (c - MH) : 2.2 + 0.8 * sm(c, 1, u); };
+  const KEYS = {   // per phase key: g = grip [x (shoulder heights), y (shoulder heights), z (arm lengths)], a = weapon angle from up toward forward (deg), yaw = weapon turned left (deg), lean/tw = trunk (rad, tw + = right shoulder forward), pel = hips [forward, down], step = lead foot forward (shoulder heights)
+    tw: [[0, { g: [-0.06, 0.74, 0.50], a: 38, yaw: 8, lean: 0.06, tw: -0.05, pel: [0, 0.01], step: 0 }], [1, { g: [-0.13, 1.2, 0.0], a: -46, yaw: 4, lean: -0.2, tw: -0.22, pel: [-0.04, 0.0], step: -0.02 }], [1.2, { g: [-0.13, 1.22, -0.02], a: -52, yaw: 4, lean: -0.22, tw: -0.24, pel: [-0.045, 0.0], step: -0.02 }],
+         [1.62, { g: [-0.08, 1.2, 0.5], a: 22, yaw: 2, lean: 0.12, tw: 0.0, pel: [0.05, 0.03], step: 0.12 }], [2, { g: [-0.02, 0.7, 0.86], a: 112, yaw: 0, lean: 0.46, tw: 0.14, pel: [0.13, 0.09], step: 0.22 }], [2.2, { g: [-0.02, 0.6, 0.8], a: 128, yaw: 0, lean: 0.52, tw: 0.16, pel: [0.135, 0.1], step: 0.22 }], [3, { g: [-0.06, 0.74, 0.50], a: 38, yaw: 8, lean: 0.06, tw: -0.05, pel: [0, 0.01], step: 0 }]],
+    th: [[0, { g: [-0.17, 0.7, 0.06], a: 78, yaw: 6, lean: 0.08, tw: -0.25, pel: [0, 0.02], step: 0 }], [1, { g: [-0.2, 0.72, -0.34], a: 84, yaw: 4, lean: 0.02, tw: -0.5, pel: [-0.06, 0.035], step: -0.03 }], [1.2, { g: [-0.2, 0.72, -0.37], a: 85, yaw: 4, lean: 0.0, tw: -0.52, pel: [-0.065, 0.035], step: -0.03 }],
+         [2, { g: [-0.07, 0.76, 0.62], a: 93, yaw: 0, lean: 0.34, tw: 0.42, pel: [0.25, 0.1], step: 0.4 }], [2.2, { g: [-0.07, 0.76, 0.64], a: 93, yaw: 0, lean: 0.36, tw: 0.44, pel: [0.255, 0.102], step: 0.4 }], [3, { g: [-0.17, 0.7, 0.06], a: 78, yaw: 6, lean: 0.08, tw: -0.25, pel: [0, 0.02], step: 0 }]],
+    st: [[0, { g: [-0.15, 0.78, 0.42], a: 62, yaw: 10, lean: 0.08, tw: -0.12, pel: [0, 0.02], step: 0 }], [1, { g: [-0.2, 0.8, -0.08], a: 74, yaw: 6, lean: 0.04, tw: -0.4, pel: [-0.04, 0.03], step: -0.02 }], [1.2, { g: [-0.2, 0.8, -0.1], a: 76, yaw: 6, lean: 0.03, tw: -0.42, pel: [-0.04, 0.03], step: -0.02 }],
+         [2, { g: [-0.03, 0.88, 0.95], a: 92, yaw: 0, lean: 0.26, tw: 0.46, pel: [0.21, 0.08], step: 0.34 }], [2.2, { g: [-0.03, 0.88, 0.96], a: 93, yaw: 0, lean: 0.27, tw: 0.47, pel: [0.215, 0.082], step: 0.34 }], [3, { g: [-0.15, 0.78, 0.42], a: 62, yaw: 10, lean: 0.08, tw: -0.12, pel: [0, 0.02], step: 0 }]] };
+  W.moK = !!KEYS[W.mo];
+  const keyAt = (K, p) => { let i = 0; while (i < K.length - 2 && p > K[i + 1][0]) i++; const A = K[i], Bk = K[i + 1], k = sm(A[0], Bk[0], p), L = (x, y) => x + (y - x) * k, o = {};
+    for (const n in A[1]) o[n] = Array.isArray(A[1][n]) ? A[1][n].map((x, j) => L(x, Bk[1][n][j])) : L(A[1][n], Bk[1][n]); return o; };
+  W.mot = (B, root, u, grp) => { const K = KEYS[W.mo], g = grp || W.G && W.G.sword; if (!K || !g || !B.upperarm_r || !B.spine_01) return; const q = () => new T.Quaternion(), wp = b => b.getWorldPosition(V(0, 0, 0));
+    root.updateMatrixWorld(true); const Rq = root.getWorldQuaternion(q()), R0 = wp(root), Rs = root.getWorldScale(V(1, 1, 1)).y, toW = v => v.clone().multiplyScalar(Rs).applyQuaternion(Rq).add(R0), dirW = v => v.clone().applyQuaternion(Rq).normalize();
+    const rotW = (b, dq) => { b.quaternion.copy(b.parent.getWorldQuaternion(q()).invert().multiply(dq).multiply(b.getWorldQuaternion(q()))); b.updateMatrixWorld(true); };
+    const aim = (b, c, d) => rotW(b, q().setFromUnitVectors(wp(c).sub(wp(b)).normalize(), d.clone().normalize()));
+    const ik2 = (a, b, c, tgt, pole) => { const A = wp(a), l1 = wp(b).distanceTo(A), l2 = wp(c).distanceTo(wp(b)), d = tgt.clone().sub(A), dist = Math.min(d.length(), (l1 + l2) * 0.999), dn = d.clone().normalize(), ca = Math.max(-1, Math.min(1, (l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist)));
+      const pl = pole.clone().addScaledVector(dn, -pole.dot(dn)).normalize(), E = A.clone().addScaledVector(dn, l1 * ca).addScaledVector(pl, l1 * Math.sqrt(Math.max(0, 1 - ca * ca))); aim(a, b, E.clone().sub(A)); aim(b, c, A.clone().addScaledVector(dn, dist).sub(wp(b))); };
+    if (!root.userData._mo) { const sh = (wp(B.upperarm_r).y - R0.y) / Rs, L = (wp(B.lowerarm_r).distanceTo(wp(B.upperarm_r)) + wp(B.hand_r).distanceTo(wp(B.lowerarm_r))) / Rs, bb = new T.Box3(); g.updateMatrixWorld(true); const gi = g.matrixWorld.clone().invert();
+      g.traverse(o => { if (o.isMesh && o.visible !== false && o.geometry) { o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld.clone().premultiply(gi))); } }); root.userData._mo = { sh, L, zmin: isFinite(bb.min.z) ? bb.min.z : -0.2, zmax: isFinite(bb.max.z) ? bb.max.z : 1 }; }
+    const { sh, L, zmin, zmax } = root.userData._mo, k = keyAt(K, phase(u));
+    // feet stay where the base pose has them
+    const feet = ['l', 'r'].map(s => B['foot_' + s] && B['thigh_' + s] && B['calf_' + s] ? { s, p: wp(B['foot_' + s]), q: B['foot_' + s].getWorldQuaternion(q()) } : null);
+    if (feet[0] && k.step) { const mx = K.reduce((m, e) => Math.max(m, e[1].step || 0), 0.01), r = Math.max(0, k.step) / mx; feet[0].p.add(V(0, 0.07 * sh * 4 * r * (1 - r), k.step * sh).multiplyScalar(Rs).applyQuaternion(Rq)); }   // the lead foot steps into the blow (lifted on the way)
+    B.pelvis.position.add(V(0, -k.pel[1] * sh, k.pel[0] * sh).multiplyScalar(Rs).applyQuaternion(Rq).applyQuaternion(B.pelvis.parent.getWorldQuaternion(q()).invert()).divide(B.pelvis.parent.getWorldScale(V(1, 1, 1)))); B.pelvis.updateMatrixWorld(true);
+    const ax = (v, a) => q().setFromAxisAngle(dirW(v), a), X = V(1, 0, 0), Y = V(0, 1, 0);
+    rotW(B.pelvis, ax(Y, k.tw * 0.25).multiply(ax(X, k.lean * 0.15)));
+    for (const [n, f] of [['spine_01', 0.3], ['spine_02', 0.3], ['spine_03', 0.25]]) if (B[n]) rotW(B[n], ax(Y, k.tw * f).multiply(ax(X, k.lean * f)));
+    for (const n of ['neck_01', 'Head']) if (B[n]) rotW(B[n], ax(X, -k.lean * 0.36).multiply(ax(Y, -k.tw * 0.42)));   // the eyes stay on the target
+    for (const f of feet) if (f) { ik2(B['thigh_' + f.s], B['calf_' + f.s], B['foot_' + f.s], f.p, dirW(V(f.s === 'l' ? 0.15 : -0.15, 0, 1))); const ft = B['foot_' + f.s]; ft.quaternion.copy(ft.parent.getWorldQuaternion(q()).invert().multiply(f.q)); ft.updateMatrixWorld(true); }
+    // the weapon: grip point G, blade/head direction d, edge (weapon +X) in the swing plane
+    const a = k.a * Math.PI / 180, yw = k.yaw * Math.PI / 180, d = dirW(V(Math.sin(yw) * Math.sin(a), Math.cos(a), Math.sin(a) * Math.cos(yw))), G = toW(V(k.g[0] * sh, k.g[1] * sh, k.g[2] * L));
+    let xw = W.mo === 'tw' ? dirW(V(0, -Math.sin(a), Math.cos(a))) : dirW(V(1, 0, 0)); if (Q.get('mx')) xw.negate(); xw.addScaledVector(d, -xw.dot(d)).normalize(); const yv = d.clone().cross(xw);
+    const Qw = q().setFromRotationMatrix(new T.Matrix4().makeBasis(xw, yv, d)), Hq = Qw.clone().multiply(g.quaternion.clone().invert()), hs = B.hand_r.getWorldScale(V(1, 1, 1));
+    const wrist = G.clone().sub(g.position.clone().multiply(hs).applyQuaternion(Hq));
+    ik2(B.upperarm_r, B.lowerarm_r, B.hand_r, wrist, dirW(W.mo === 'tw' ? V(-1, -0.35, -0.2) : V(-0.8, -0.5, -0.5))); B.hand_r.quaternion.copy(B.hand_r.parent.getWorldQuaternion(q()).invert().multiply(Hq)); B.hand_r.updateMatrixWorld(true);
+    if (W.mo !== 'st' && B.upperarm_l) {   // the off hand on the haft: below the right hand for a chop (toward the butt), ahead of it on a spear; slides in if out of reach
+      const Sl = wp(B.upperarm_l), la = (wp(B.lowerarm_l).distanceTo(Sl) + wp(B.hand_l).distanceTo(wp(B.lowerarm_l))), gw = wp(g); let off = W.mo === 'th' ? Math.min(0.42, zmax - 0.3) : Math.max(zmin + 0.05, -0.24), P = null;
+      for (let i = 0; i < 12; i++) { P = gw.clone().addScaledVector(d, off * Rs); if (P.distanceTo(Sl) <= la * 0.97 || Math.abs(off) < 0.09) break; off *= 0.86; }
+      const fa = wp(B.hand_l).sub(wp(B.lowerarm_l)).normalize(); ik2(B.upperarm_l, B.lowerarm_l, B.hand_l, P.clone().addScaledVector(fa, -0.05 * Rs), dirW(W.mo === 'tw' ? V(1, -0.4, -0.2) : V(0.7, -0.7, -0.2)));
+      const hl = wp(B.hand_l), fa2 = hl.clone().sub(wp(B.lowerarm_l)).normalize(), tg = P.clone().sub(hl); if (tg.length() > 1e-4) ik2(B.upperarm_l, B.lowerarm_l, B.hand_l, hl.clone().add(tg).addScaledVector(fa2, -0.07 * Rs), dirW(W.mo === 'tw' ? V(1, -0.4, -0.2) : V(0.7, -0.7, -0.2))); }
+    root.updateMatrixWorld(true); };
   W.orb = orb => { if (W.wl && W.wl !== 'none') { orb.material.colorWrite = false; orb.material.depthWrite = false; } };   // the spell orb is drawn with the body
   // shield layers: depth-test the shield as if it sat ?sp= m (default 0.3) further out along its face (-Z of the mount group, away from the body), colour where it
   // really is -> a thigh or knee that pokes a little through the shield plane while walking no longer cuts holes in it; the torso and arm
