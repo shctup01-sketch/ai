@@ -274,7 +274,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=159" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=160" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -313,7 +313,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 159;
+const CELL = 80, AX = 40, AY = 60, V = 160;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -798,7 +798,7 @@ const stats = () => { const lv = S.lv, B = { str: 0, dex: 0, con: 0, int: 0, wis
   if (S.bs && S.bs.t > 0 && IT[S.bs.id]) add(IT[S.bs.id].bo);
   const st = {}; for (const s in S.st) st[s] = Math.min(40, S.st[s] + (B[s] || 0)); const sb = strBonus(st[CC.main]);
   ac -= B.ac + Math.floor(lv / (st.dex >= 15 ? 6 : st.dex >= 12 ? 7 : 8)); // DEX: AC that comes with levels
-  return { maxHp: CC.hp(lv, st) + B.hp, maxMp: CC.mp(lv) + B.mp, hit: lv + sb + (wi ? wi.hit : 0) + B.hit, dmg: sb + (wi ? wi.add + wen : 0) + B.dmg + (CID === 'mage' ? B.sp : 0), ac, dr: B.dr, sb, ws: wi ? wi.ws : FIST.small, wl: wi ? wi.wl : FIST.large,
+  return { maxHp: CC.hp(lv, st) + B.hp, maxMp: CC.mp(lv) + B.mp, hit: lv + sb + (wi ? wi.hit + wen : 0) + B.hit,   /* weapon enchant raises hit as well as damage */ dmg: sb + (wi ? wi.add + wen : 0) + B.dmg + (CID === 'mage' ? B.sp : 0), ac, dr: B.dr, sb, ws: wi ? wi.ws : FIST.small, wl: wi ? wi.wl : FIST.large,
     ev: B.ev, crit: 5 + B.crit, mr: B.mr, mpr: B.mpr, hpr: B.hpr, mv: B.mv, wc: B.wc, ls: B.ls, cf: B.cf, ud: B.ud, udr: B.udr, back: B.back, multi: B.multi, reach: B.reach, mpls: B.mpls, fire: B.fire, pr, as: !wi ? 0 : wi.wt === 'dg' ? 0.1 : /2$/.test(wi.wt) ? -0.1 : 0, st, sets: on }; };
 const dice = (n, sd) => { let t = 0; for (let i = 0; i < n; i++) t += 1 + Math.floor(Math.random() * sd); return t; };
 const chance = v => Math.max(0.05, Math.min(0.95, v));
@@ -830,7 +830,7 @@ const PRT = { drain: n => 'HP 흡수 ' + n, hit: n => '추가 피해 ' + n, stun
 const optTxt = o => Object.keys(o).map(k => k === 't' ? o.t : k === 'pr' ? `공격 시 ${Math.round(o.pr[0] * 100)}% 확률로 ${PRT[o.pr[1]](o.pr[2])}` : k === 'ls' ? `입힌 피해의 ${o.ls}%를 HP로 회복` : OPTP[k] ? OPTP[k] + o[k] + '%' : OPT[k] + o[k]).join(', ');
 const clsTxt = it => !it.cls || it.cls.length > 2 ? '모든 클래스' : it.cls.split('').map(c => ({ k: '기사', a: '궁수', m: '마법사' })[c]).join('·') + ' 전용';
 function idesc(it, b) { if (it.st) return (it.bp ? BP[it.bp].d + (S.bf[it.bp] > 0 ? ` · 남은 시간 ${Math.ceil(S.bf[it.bp] / 60)}분` : '') : it.d) + ` · 무게 ${it.w}`; const L = [], en = b && !b.un ? (b.en || 0) + (b.bl || 0) : 0;
-  if (it.k === 'wpn') L.push(`${WTYPE[it.wt]} · 타격 ${it.ws[1]}${it.wl[1] !== it.ws[1] ? '/' + it.wl[1] : ''} · 명중 +${it.hit} · ${it.wt === 'staff' ? '주문력' : '추가 대미지'} +${it.add + en}`); else L.push(KNAME[it.k] + (it.ac != null ? ` · AC ${it.ac + en}` : ''));
+  if (it.k === 'wpn') L.push(`${WTYPE[it.wt]} · 타격 ${it.ws[1]}${it.wl[1] !== it.ws[1] ? '/' + it.wl[1] : ''} · 명중 ${it.hit + en >= 0 ? '+' : ''}${it.hit + en} · ${it.wt === 'staff' ? '주문력' : '추가 대미지'} +${it.add + en}`); else L.push(KNAME[it.k] + (it.ac != null ? ` · AC ${it.ac + en}` : ''));
   const o = optTxt(it.o); if (o) L.push(o); if (it.set) L.push(`${SETS[it.set].name}(${SETS[it.set].n}부위): ${optTxt(SETS[it.set].o)}`);
   L.push(`${it.mat ? '재질 ' + it.mat + ' · ' : ''}무게 ${it.w}${it.acc ? ' · 강화 불가' : ' · 안전 +' + it.safe} · ${clsTxt(it)}`);
   if (b && b.un) L.push('미확인 — 확인 주문서를 쓰면 축복·저주와 강화 수치가 보여요'); return L.join('<br>'); }

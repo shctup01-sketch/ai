@@ -92,6 +92,6 @@ test('unequipping gear: bare hands use 1d2 with no weapon hit/enchant, armour st
   const p = { cls: 'knight', lv: 45, st: R.classes.knight.st, en: { wpn: 7, armor: 5 }, off: [] };
   const on = R.stats(p), off = R.stats(Object.assign({}, p, { off: ['wpn', 'armor'] }));
   assert.deepEqual(off.ws, R.fist.small); assert.deepEqual(on.ws, R.classes.knight.eq.wpn.small);
-  assert.equal(on.hit - off.hit, R.classes.knight.eq.wpn.hit); assert.equal(on.dmg - off.dmg, 7);
+  assert.equal(on.hit - off.hit, R.classes.knight.eq.wpn.hit + 7); assert.equal(on.dmg - off.dmg, 7);   // weapon enchant counts toward hit too
   assert.equal(off.ac - on.ac, R.classes.knight.eq.armor.ac + 5); assert.ok(off.dr < on.dr);
 });
