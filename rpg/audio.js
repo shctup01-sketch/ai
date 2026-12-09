@@ -60,7 +60,7 @@
     const g = chain(dst || MUS, pan, 0.55); g.gain.value = v; s.connect(body); body.connect(top); top.connect(g); s.start(t); }
 
   // ---------- recorded samples (snd/*.mp3, tools/fx/snd.py; CC0 packs from opengameart.org) ----------
-  const SMP = {}, SMPN = ['k1', 'k2', 'k3', 'a1', 'a2', 'a3', 'm1', 'm2', 'm3', 's1', 's2', 's3'];
+  const SMP = {}, SMPN = ['a1', 'a2', 'a3', 'm1', 'm2', 'm3', 's1', 's2', 's3'];
   SND.smpN = () => Object.keys(SMP).length;
   function smpLoad() { for (const n of SMPN) fetch('snd/' + n + '.mp3?v=94').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { SMP[n] = b; }).catch(() => { }); }
   // sample(name | [names], {v, rate, pan, rev, t, lp}) -> false if none of them is loaded yet
@@ -77,7 +77,15 @@
     // a hit that lands: a chest thump under everything, a sharp crack on top, then what the weapon is made of
     // (SND.cls: knight = steel bite and a ring, archer = the arrow driving in, mage = a burst of fire). big = critical or skill.
     hit(o, big) { const p = rnd(0.9, 1.1), t = now(), c = SND.cls || 'knight', V = o.v * (big ? 1.25 : 1);
-      const S = c === 'archer' ? ['a1', 'a2', 'a3'] : c === 'mage' ? ['m1', 'm2'] : ['k1', 'k2', 'k3'];
+      const S = c === 'archer' ? ['a1', 'a2', 'a3'] : ['m1', 'm2'];
+      if (c === 'knight') {   // a blade biting in: a heavy thud, the body taking it and a short dull cut (no ringing or scraping steel)
+        tone({ t, f: [150 * p, 44], a: 0.003, d: big ? 0.24 : 0.15, v: 1.0 * V, pan: o.pan });
+        tone({ t, f: [92 * p, 38], a: 0.004, d: big ? 0.3 : 0.2, v: 0.55 * V, pan: o.pan });
+        noise({ t, type: 'bandpass', q: 0.8, f: [640 * p, 230], a: 0.002, d: 0.11, v: 0.8 * V, pan: o.pan });
+        noise({ t, type: 'bandpass', q: 1.1, f: [2100 * p, 800], a: 0.001, d: 0.06, v: 0.5 * V, pan: o.pan, rev: 0.12 });
+        noise({ t, type: 'lowpass', q: 0.7, f: [3200, 900], a: 0.001, d: 0.022, v: 0.4 * V, pan: o.pan });
+        if (big) { tone({ t, f: [76, 30], a: 0.004, d: 0.42, v: 0.85 * o.v, pan: o.pan }); noise({ t: t + 0.02, type: 'bandpass', q: 0.9, f: [1300 * p, 420], a: 0.002, d: 0.14, v: 0.55 * V, pan: o.pan, rev: 0.4 }); }
+        return; }
       if (sample(S, { t, v: (c === 'mage' ? 0.8 : 1.0) * V, pan: o.pan, rev: big ? 0.35 : 0.12 })) {
         tone({ t, f: [150 * p, 46], a: 0.003, d: big ? 0.22 : 0.13, v: (c === 'archer' ? 0.6 : 0.85) * V, pan: o.pan });                 // weight under the strike
         noise({ t, type: 'bandpass', q: 0.8, f: [700 * p, 260], a: 0.002, d: 0.09, v: 0.45 * V, pan: o.pan });                        // the body taking it

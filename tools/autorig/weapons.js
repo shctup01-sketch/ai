@@ -58,7 +58,8 @@
   W.hero2 = (root, U) => {
     if (Q.get('port')) return; const C = U.C, groups = {}; if (C.weapon) groups[C.weapon] = U.w;
     for (const [type, mt] of Object.entries(C.mounts || {})) { const bone = U.B[mt.bone]; if (!bone) continue; const g = new T.Group(); new T.Matrix4().fromArray(mt.m).decompose(g.position, g.quaternion, g.scale);
-      if (type === 'shield') g.rotateZ(Q.get('sroll') != null ? +Q.get('sroll') : mt.roll || 0);   // models.json mounts.shield.roll: turn about the face so the point hangs down in the guard
+      if (type === 'shield') { const qn = (k, d) => Q.get(k) != null ? +Q.get(k) : d || 0; g.rotateZ(qn('sroll', mt.roll)); g.rotateX(qn('stilt', mt.tilt)); g.translateZ(-qn('sout', mt.out)); }   // + tilt (lower edge away from the body) and out (m off the forearm)
+      //   // models.json mounts.shield.roll: turn about the face so the point hangs down in the guard
       g.add(mt.item ? W.item(mt.item) : W.builtin[type]()); bone.add(g); groups[type] = g; }   // item: an NPC's own prop (props.json / weapons.json id)
     if (Q.get('ns') && U.B.spine_03) { root.updateMatrixWorld(true); U._c0 = root.getWorldQuaternion(new T.Quaternion()).invert().multiply(U.B.spine_03.getWorldQuaternion(new T.Quaternion())); }   // rest chest, model space
     W.apply(root, groups); };
@@ -71,10 +72,10 @@
       b.quaternion.copy(b.parent.getWorldQuaternion(q()).invert().multiply(dq).multiply(b.getWorldQuaternion(q()))); b.updateMatrixWorld(true); };
     aim(B.upperarm_l, B.lowerarm_l, V(+(Q.get('ax') || 0.16), -Math.cos(sw), Math.sin(sw))); aim(B.lowerarm_l, B.hand_l, V(+(Q.get('ax') || 0.16) * 0.5, -Math.cos(sw + (key === 'walk' ? 0.3 : 0.42)), Math.sin(sw + (key === 'walk' ? 0.3 : 0.42)))); };
   W.orb = orb => { if (W.wl && W.wl !== 'none') { orb.material.colorWrite = false; orb.material.depthWrite = false; } };   // the spell orb is drawn with the body
-  // shield layers: depth-test the shield as if it sat ?sp= m (default 0.14) further out along its face (-Z of the mount group, away from the body), colour where it
+  // shield layers: depth-test the shield as if it sat ?sp= m (default 0.3) further out along its face (-Z of the mount group, away from the body), colour where it
   // really is -> a thigh or knee that pokes a little through the shield plane while walking no longer cuts holes in it; the torso and arm
   // behind/in front of it by more than that still occlude as before
-  const push = g => { const d = Q.get('sp') == null ? 0.14 : +Q.get('sp'); if (!d) return; const u = { value: new T.Vector3() }, q = new T.Quaternion();
+  const push = g => { const d = Q.get('sp') == null ? 0.3 : +Q.get('sp'); if (!d) return; const u = { value: new T.Vector3() }, q = new T.Quaternion();
     g.traverse(o => { if (!o.isMesh) return; o.material.onBeforeCompile = sh => { sh.uniforms.uPush = u;
         sh.vertexShader = 'uniform vec3 uPush;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 pw = modelMatrix * vec4(transformed, 1.0); pw.xyz += uPush; vec4 pc = projectionMatrix * viewMatrix * pw; gl_Position.z = pc.z / pc.w * gl_Position.w; }'); };
       o.material.customProgramCacheKey = () => 'shpush';
