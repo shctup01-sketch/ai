@@ -264,7 +264,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=138" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=139" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -303,7 +303,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 138;
+const CELL = 80, AX = 40, AY = 60, V = 139;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -871,7 +871,7 @@ function updatePet(dt) { if (NET || !S.pet || !have('pet_fox')) { PET = null; re
   if (p.tg && (drops.indexOf(p.tg) < 0 || p.tg.no)) p.tg = null;
   if (!p.tg && !P.dead) { let bd = 9; for (const d of drops) { if (d.t < DPOP || d.no) continue; const k = Math.hypot(d.tx - P.x, d.tz - P.z); if (k < bd) { bd = k; p.tg = d; } } }
   const tg = p.tg, dx = (tg ? tg.tx : P.x) - p.x, dz = (tg ? tg.tz : P.z) - p.z, dd = Math.hypot(dx, dz), far = tg ? 0.2 : p.anim === 'walk' ? 1.1 : 1.7;
-  let v = 0; if (dd > far) { v = tg ? 5.2 : Math.min(7, Math.max(2.4, (dd - 0.9) * 2.2)); const st = Math.min(dd - (tg ? 0.1 : 1), v * dt); p.x += dx / dd * st; p.z += dz / dd * st; let e = Math.atan2(dx, dz) - p.dir * Math.PI / 4; e = Math.atan2(Math.sin(e), Math.cos(e)); if (p.anim !== 'walk' || Math.abs(e) > 0.62) p.dir = dirOf(dx, dz); }
+  let v = 0; if (dd > far) { v = tg ? 5.2 : Math.min(7, Math.max(2.4, (dd - 0.9) * 2.2)); const st = Math.min(dd - (tg ? 0.1 : 1), v * dt); face8(p, dx, dz); p.x += DSX[p.dir] * st; p.z += DSZ[p.dir] * st; }
   else if (tg) { p.wait += dt; if (p.wait > 0.12) { p.wait = 0; petGrab(tg); p.tg = null; } }
   else if (dd > 0.05) { let e = Math.atan2(dx, dz) - p.dir * Math.PI / 4; e = Math.atan2(Math.sin(e), Math.cos(e)); if (Math.abs(e) > 1.2) p.dir = dirOf(dx, dz); }
   const an = v ? 'walk' : 'idle'; if (an !== p.anim) { p.anim = an; p.t = 0; } p.walkV = v; p.t += dt;
@@ -1218,6 +1218,8 @@ function sfTick() { if (SF.lx == null) { SF.lx = P.x; SF.lz = P.z; SF.fillT = cl
 // ================= monsters =================
 // one pace per monster (offline): it walks at the same speed whether it strolls, comes for the hero or goes home — no speeding up in a chase
 const mobPace = T => NET ? (T.mv ? T.mv[0] : 3) : Math.max(1.3, Math.min(2.4, (T.mv ? T.mv[1] : 0.9) * 1.7));
+// 8-direction walking: the facing changes when the way to go is clearly off it (a little past half-way to the next direction), and not twice within a moment unless it is far off
+function face8(m, vx, vz) { let e = Math.atan2(vx, vz) - m.dir * Math.PI / 4; e = Math.abs(Math.atan2(Math.sin(e), Math.cos(e))); if (m.anim !== 'walk' || e > (clock - (m.dT || 0) < 0.22 ? 1.25 : 0.5)) { const nd = dirOf(vx, vz); if (nd !== m.dir) { m.dir = nd; m.dT = clock; } } }
 function updateMobs(dt) {
   sfTick();
   for (let i = 0; i < mobs.length; i++) {
@@ -1240,8 +1242,8 @@ function updateMobs(dt) {
     if (!busy) {
       if (m.state === 'chase') { const dx = P.x - m.x, dz = P.z - m.z; if (dP > 0.9 + m.r + P.r) { vx = dx / dP; vz = dz / dP; mv = mobPace(T); if (m.seek && dP <= 10) m.seek = 0; } else { m.dir = dirOf(dx, dz); if (m.cool <= 0) { m.anim = 'atk'; m.t = 0; m.done = {}; m.cool = 1.7 + Math.random() * 0.5; } } }
       else if (m.state === 'home') { const dx = m.home[0] - m.x, dz = m.home[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.5) m.state = 'idle'; else { vx = dx / d; vz = dz / d; mv = mobPace(T); } }
-      else if (m.state === 'wander') { const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.3) { m.state = 'idle'; m.wait = 2 + Math.random() * 4; } else { vx = dx / d; vz = dz / d; mv = mobPace(T); } }
-      else { m.wait -= dt; if (m.wait <= 0) { const a = Math.random() * 6.28, r = 1 + Math.random() * 3; m.wt = [m.home[0] + Math.cos(a) * r, m.home[1] + Math.sin(a) * r]; m.state = blocked(m.wt[0], m.wt[1], 0.5) ? 'idle' : 'wander'; m.wait = 1; } }
+      else if (m.state === 'wander') { const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.35) { m.state = 'idle'; m.wait = 2 + Math.random() * 4; } else { vx = dx / d; vz = dz / d; mv = mobPace(T); } }
+      else { m.wait -= dt; if (m.wait <= 0) { const a = Math.random() * 6.28, r = 1 + Math.random() * 3; m.wt = [m.home[0] + Math.cos(a) * r, m.home[1] + Math.sin(a) * r]; { const k = dirOf(m.wt[0] - m.x, m.wt[1] - m.z), d = Math.hypot(m.wt[0] - m.x, m.wt[1] - m.z); m.wt = [m.x + DSX[k] * d, m.z + DSZ[k] * d]; } m.state = blocked(m.wt[0], m.wt[1], 0.5) ? 'idle' : 'wander'; m.wait = 1; } }
       // a monster going for the hero (or home) that is held up by a rock, a tree or a wall finds its way round: it asks for a path and walks it
       // until it sees its target in a straight line again
       if (m.slowT > 0) mv *= 0.5;
@@ -1249,7 +1251,8 @@ function updateMobs(dt) {
       if (go && !m.path && clock > (m.losT || 0)) { m.losT = clock + 0.35 + Math.random() * 0.2; if (pfT !== clock) { pfT = clock; pfN = 3; } if (pfN > 0 && Math.hypot(tx - m.x, tz - m.z) > 1.2 && !clearLine(m.x, m.z, tx, tz)) { pfN--; const np = findPath(m.x, m.z, tx, tz); if (np && np.length) { m.path = np; m.pathT = clock + 2; } } }
       if (go && m.path && clock > m.pathT && !clearLine(m.x, m.z, tx, tz)) { const np = findPath(m.x, m.z, tx, tz); m.path = np && np.length ? np : null; m.pathT = clock + 2; }   // the hero moves: the way is looked up again as it goes
       if (go && m.path) { if (!m.path.length || clearLine(m.x, m.z, tx, tz)) m.path = null; else { const w = m.path[0], dx = w[0] - m.x, dz = w[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.4) m.path.shift(); else { vx = dx / d; vz = dz / d; } } } else if (!go) m.path = null;
-      if (mv) { const ox = m.x, oz = m.z; { let e = Math.atan2(vx, vz) - m.dir * Math.PI / 4; e = Math.atan2(Math.sin(e), Math.cos(e)); if (m.anim !== 'walk' || Math.abs(e) > 0.62) m.dir = dirOf(vx, vz); } let mr = go ? Math.min(m.r, P.r) : m.r; if (go && blocked(m.x, m.z, mr)) mr = 0.02; const mvd = moveEnt(m, vx * mv * dt, vz * mv * dt, mr); if (go && m.path && Math.hypot(m.x - ox, m.z - oz) < mv * dt * 0.5) moveEnt(m, vx * mv * dt, vz * mv * dt, 0.02); else if (!mvd && m.state === 'wander') m.state = 'idle'; if (m.anim !== 'walk') { m.anim = 'walk'; m.t = 0; } m.walkV = mv;   // going for its target a big body squeezes through where the hero can (the same width the path and the line of sight are measured with)
+      if (mv) { const ox = m.x, oz = m.z; face8(m, vx, vz); vx = DSX[m.dir]; vz = DSZ[m.dir];   // like the hero, monsters walk only along their 8 directions: the body faces the way it really moves (no crab-walk on four legs)
+        let mr = go ? Math.min(m.r, P.r) : m.r; if (go && blocked(m.x, m.z, mr)) mr = 0.02; const mvd = moveEnt(m, vx * mv * dt, vz * mv * dt, mr); if (go && m.path && Math.hypot(m.x - ox, m.z - oz) < mv * dt * 0.5) moveEnt(m, vx * mv * dt, vz * mv * dt, 0.02); else if (!mvd && m.state === 'wander') m.state = 'idle'; if (m.anim !== 'walk') { m.anim = 'walk'; m.t = 0; } m.walkV = mv;   // going for its target a big body squeezes through where the hero can (the same width the path and the line of sight are measured with)
         if (go) { const got = Math.hypot(m.x - ox, m.z - oz), dT = Math.hypot(tx - m.x, tz - m.z); m.stk = got < mv * dt * 0.35 ? (m.stk || 0) + dt : Math.max(0, (m.stk || 0) - dt * 2);
           if (clock > (m.chkT || 0)) { if (m.chkT && !m.path && dT > m.chkD - 0.4) m.stk = 1; m.noP = m.chkT && Math.hypot(m.x - m.chkX, m.z - m.chkZ) < 0.3 ? (m.noP || 0) + 1 : 0; m.chkT = clock + 1.5; m.chkD = dT; m.chkX = m.x; m.chkZ = m.z;
             if (m.noP >= 3) { m.noP = 0; m.path = null; if (m.state === 'chase') { m.state = 'home'; m.seek = 0; m.prov = 0; } else { m.home = [m.x, m.z]; m.state = 'idle'; m.wait = 2; } } }   // sliding along a wall without getting nearer counts as held up too
