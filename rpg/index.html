@@ -301,7 +301,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 103;
+const CELL = 80, AX = 40, AY = 60, V = 104;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -827,14 +827,15 @@ function loot(m) { const D = DROP[m.type] || DROP.w01, L = [], em = m.elite ? 1.
 // what lies on the ground. It pops out of the monster, lands within a step of it and waits DLIFE seconds for someone to pick it up
 const drops = [], DLIFE = 180, DPOP = 0.5; let lootOn = false, dropN = 0;
 function dropItem(id, n, e, ox, oz) { let a = Math.random() * 6.283, tx = ox, tz = oz; for (let k = 0; k < 7; k++, a += 2.4) { const r = 0.45 + Math.random() * 0.6, x = ox + Math.sin(a) * r, z = oz + Math.cos(a) * r * 0.8; if (!blocked(x, z, 0.25) && !drops.some(d => Math.hypot(d.tx - x, d.tz - z) < 0.3)) { tx = x; tz = z; break; } }
-  const it = IT[id], rare = id === 'scrW' || id === 'scrA' || id === 'm_hstone' ? 2 : !it.st ? 1 : 0; drops.push({ id, n, e, x: ox, z: oz, h: 0.5, ox, oz, tx, tz, t: 0, rare, li: (dropN++) % 3 }); }
-const dropName = d => IT[d.id].n + (d.n > 1 ? ' ×' + d.n : '');
+  const it = IT[id] || {}, rare = id === 'gold' ? (e ? 1 : 0) : id === 'scrW' || id === 'scrA' || id === 'm_hstone' ? 2 : !it.st ? 1 : 0; if (id === 'gold') e = 0; drops.push({ id, n, e, x: ox, z: oz, h: 0.5, ox, oz, tx, tz, t: 0, rare, li: (dropN++) % 3 }); }
+const dropName = d => d.id === 'gold' ? d.n.toLocaleString() + ' 루엔' : IT[d.id].n + (d.n > 1 ? ' ×' + d.n : '');
 function nearDrop(maxD, skip) { let best = null, bd = maxD; for (const d of drops) { if (d.t < DPOP || d.no === skip && skip) continue; const k = Math.hypot(d.tx - P.x, d.tz - P.z); if (k < bd) { bd = k; best = d; } } return best; }
 function startPick(d, chain) { if (P.dead || !d) return; P.engage = false; P.wantSkill = null; P.talk = null; if (Math.hypot(d.tx - P.x, d.tz - P.z) > 1.4) goTo(d.tx, d.tz); else { P.goal = null; P.path = null; } P.pick = d; P.chain = chain; P.pickT = 0; }
 function lootBtn() { if (P.dead) return; const d = nearDrop(9); if (d) startPick(d, P.chainN = (P.chainN | 0) + 1); else log('주변에 주울 물건이 없습니다.'); }
 // the hero bends down (KA.pick): everything within reach of the hand goes into the bag in one motion
 function takeDrops() { let got = 0; for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; if (d.t < DPOP || Math.hypot(d.tx - P.x, d.tz - P.z) > 1.15) continue;
-    if (give(d.id, d.n, d.e)) { drops.splice(i, 1); got++; log(`아이템을 획득했습니다. (${d.e ? '미확인 ' : ''}${dropName(d)})`); addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); }
+    if (d.id === 'gold') { S.gold += d.n; drops.splice(i, 1); got++; log(`루엔을 획득했습니다. (+${d.n.toLocaleString()})`); addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); }
+    else if (give(d.id, d.n, d.e)) { drops.splice(i, 1); got++; log(`아이템을 획득했습니다. (${d.e ? '미확인 ' : ''}${dropName(d)})`); addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); }
     else { d.no = P.chainN; log(`${IT[d.id].n}을(를) 주울 수 없습니다. (${WT.lv >= 3 ? '무게 초과' : '가방 가득'})`); } }
   if (got) { SND.play('coins', P.x, P.z, 2); save(); } }
 // ---- 쓰기: 물약(같은 재사용 대기 1.5초), 이동·해제·버프 주문서, 확인
@@ -1034,9 +1035,9 @@ function hurtMob(m, mult, kind) {
 }
 function killMob(m) {
   m.dead = true; m.deadT = 0; m.hp = 0; if (P.target === m) P.target = null;
-  if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); HIT.stop = Math.max(HIT.stop, 0.09); shake = Math.max(shake, 4); SND.play('coins', m.x, m.z, T.boss ? 12 : m.elite ? 8 : 5); gainExp(Math.max(1, Math.round(T.exp * m.rw * expMul(m.lv)))); const DR = DROP[m.type], [LT, jack] = NET ? [[], 0] : loot(m), g = Math.round(T.gold * m.rw * (!NET && DR ? DR[1] : 1) * (0.7 + Math.random() * 0.6)), jg = jack ? Math.round(T.gold * jack * (0.9 + Math.random() * 0.2)) : 0; S.gold += g + jg;
-    for (let i = 0; i < (T.boss ? 14 : m.elite ? 8 : 5); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 2.4, vz: (Math.random() - 0.5) * 1.6, vh: 2.5 + Math.random() * 1.5, t: 0 }); log(`루엔을 획득했습니다. (+${g.toLocaleString()})`);
-    if (jg) { toast(`${jack >= 20 ? '대박!' : '루엔 주머니!'} +${jg.toLocaleString()} 루엔`); log(`${jack >= 20 ? '대박! ' : ''}묵직한 루엔 주머니를 발견했습니다. (+${jg.toLocaleString()})`); SND.play('coins', m.x, m.z, 12); for (let i = 0; i < (jack >= 20 ? 26 : 12); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 3.4, vz: (Math.random() - 0.5) * 2.4, vh: 2.5 + Math.random() * 2.5, t: -Math.random() * 0.25 }); }
+  if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); HIT.stop = Math.max(HIT.stop, 0.09); shake = Math.max(shake, 4); SND.play('coins', m.x, m.z, T.boss ? 12 : m.elite ? 8 : 5); gainExp(Math.max(1, Math.round(T.exp * m.rw * expMul(m.lv)))); const DR = DROP[m.type], [LT, jack] = NET ? [[], 0] : loot(m), g = Math.round(T.gold * m.rw * (!NET && DR ? DR[1] : 1) * (0.7 + Math.random() * 0.6)), jg = jack ? Math.round(T.gold * jack * (0.9 + Math.random() * 0.2)) : 0; if (g + jg > 0) dropItem('gold', g + jg, jg ? 1 : 0, m.x, m.z);
+    for (let i = 0; i < (T.boss ? 14 : m.elite ? 8 : 5); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 2.4, vz: (Math.random() - 0.5) * 1.6, vh: 2.5 + Math.random() * 1.5, t: 0 });
+    if (jg) { toast(`${jack >= 20 ? '대박!' : '루엔 주머니!'} 루엔 ${jg.toLocaleString()}`); log(`${jack >= 20 ? '대박! ' : ''}묵직한 루엔 주머니가 떨어졌습니다.`); SND.play('coins', m.x, m.z, 12); for (let i = 0; i < (jack >= 20 ? 26 : 12); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 3.4, vz: (Math.random() - 0.5) * 2.4, vh: 2.5 + Math.random() * 2.5, t: -Math.random() * 0.25 }); }
     for (const [id, n, e] of LT) dropItem(id, n, e, m.x, m.z); if (T.boss) { toast('잿빛 송곳니 처치!'); shake = 6; }
     else if (m.elite && m.rw > 1) toast('정예 처치!');
     qEvent(m.type); S.kills++; }
@@ -1260,7 +1261,7 @@ function updateFx(dt) {
   for (const n of nums) n.age += dt; for (let i = nums.length - 1; i >= 0; i--) if (nums[i].age > 1.1) nums.splice(i, 1);
   for (let i = coins.length - 1; i >= 0; i--) { const c = coins[i]; c.t += dt;
     if (c.t < 0.55) { c.x += c.vx * dt; c.z += c.vz * dt; c.h = Math.max(0, c.h + c.vh * dt); c.vh -= 12 * dt; if (c.h === 0) { c.vh *= -0.35; c.vx *= 0.7; c.vz *= 0.7; } }
-    else { const k = Math.min(1, dt * (6 + (c.t - 0.55) * 18)); c.x += (P.x - c.x) * k; c.z += (P.z - c.z) * k; c.h += (1.1 - c.h) * k; if (Math.hypot(P.x - c.x, P.z - c.z) < 0.25 || c.t > 1.6) { coins[i] = coins[coins.length - 1]; coins.pop(); } } }
+    else { coins[i] = coins[coins.length - 1]; coins.pop(); } }
   shake *= Math.pow(0.02, dt);
 }
 
@@ -1614,7 +1615,7 @@ function walkMs(mx, mz) { const D = WALK_D[dirOf(mx, mz)], a = Math.hypot(D[0], 
 // e: the local hero (default) or another player online, who carries his own sheet (e.sh) and animation table (e.ka) once loaded
 // an item on the ground: its bag icon, small, with a soft shadow; gear glints, the rare ones stand in a thin pillar of light
 const DIC = {};
-function dropIcon(id) { let o = DIC[id]; if (o) return o.ok ? o : null; o = DIC[id] = { ok: 0, cv: null }; const h = iIcon(id), im = new Image(), m = h.match(/src="([^"]+)"/), f = (h.match(/style="filter:([^"]+)"/) || [])[1];
+function dropIcon(id) { let o = DIC[id]; if (o) return o.ok ? o : null; o = DIC[id] = { ok: 0, cv: null }; const h = id === 'gold' ? '<svg viewBox="0 0 36 36"><g stroke="#3a2606" stroke-width="1.3">' + [[11, 27, '#b98a2c'], [25, 27, '#b98a2c'], [18, 28.5, '#d9ab45'], [14, 22.5, '#d9ab45'], [22, 22.5, '#c99a38'], [18, 17, '#f0cf6e']].map(([x, y, c]) => `<ellipse cx="${x}" cy="${y + 2.2}" rx="6.6" ry="3.3" fill="#7a5412"/><ellipse cx="${x}" cy="${y}" rx="6.6" ry="3.3" fill="${c}"/><ellipse cx="${x - 1.2}" cy="${y - 0.7}" rx="2.6" ry="1" fill="#fff3c4" stroke="none" opacity=".7"/>`).join('') + '</g></svg>' : iIcon(id), im = new Image(), m = h.match(/src="([^"]+)"/), f = (h.match(/style="filter:([^"]+)"/) || [])[1];
   im.onload = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 48; const x = cv.getContext('2d'); if (f) x.filter = f; x.drawImage(im, 0, 0, 48, 48); o.cv = cv; o.ok = 1; };
   im.src = m ? m[1] : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(h.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" ')); return null; }
 function drawDrop(d) { const X = sx(d.x), Y = sy(d.z, d.h), s = Math.max(20, 1.3 * PPM), o = dropIcon(d.id), left = DLIFE - d.t; if (left < 12 && (clock * 5 | 0) % 2) return null;
@@ -1676,7 +1677,7 @@ function drawFx() {
   const lvCol = m => { if (m.type === 'boss') return '#f0b048'; const d = m.lv - S.lv; return d >= 5 ? '#ff6a50' : d >= -2 ? '#f0e0a0' : d >= -9 ? '#9ad070' : '#a8a49c'; };
   const plate = (e, name, col, h, bar, barCol, lv) => { const [X, Y] = toScr(e.x, e.z, h); if (X < -90 || Y < -30 || X > innerWidth + 90 || Y > innerHeight + 40) return; const f1 = Math.round(9 + z * 1.6), t = lv ? `Lv.${lv} ${name}` : name; ctext(c, t, X, Y, `800 ${f1}px "Nanum Myeongjo", serif`, f1, col); if (e === P.target && e.kind === 'wolf' && DROP[e.type]) { const tr = DROP[e.type][0], tt = '✦ ' + TRAITN[tr], fs = Math.round(8 + z * 1.4); ctext(c, tt, X, Y - fs - 4, `800 ${fs}px "Nanum Myeongjo", serif`, fs, tr === 'J' ? '#ff9cf0' : '#ffd86a'); }
     if (bar != null) { const w = 26 + z * 12, hh = 2 + z * 1.3; c.fillStyle = 'rgba(0,0,0,.85)'; c.fillRect(X - w / 2 - 1, Y + 3, w + 2, hh + 2); c.fillStyle = '#140806'; c.fillRect(X - w / 2, Y + 4, w, hh); const gr = c.createLinearGradient(0, Y + 4, 0, Y + 4 + hh); gr.addColorStop(0, barCol[0]); gr.addColorStop(1, barCol[1]); c.fillStyle = gr; c.fillRect(X - w / 2, Y + 4, w * Math.max(0, bar), hh); } };
-  for (const d of drops) { if (d.t < DPOP || (DLIFE - d.t < 12 && (clock * 5 | 0) % 2)) continue; const [X, Y] = toScr(d.tx, d.tz, 1.15 + d.li * 0.28); if (X < -60 || Y < -20 || X > innerWidth + 60 || Y > innerHeight + 20) continue; const f1 = Math.round(8 + z * 1.3); ctext(c, dropName(d), X, Y, `700 ${f1}px "Noto Sans KR", sans-serif`, f1, d.rare === 2 ? '#ff9cf0' : d.rare ? '#ffe28c' : IT[d.id].k === 'use' ? '#bfe6a8' : '#d6d0c4'); }
+  for (const d of drops) { if (d.t < DPOP || (DLIFE - d.t < 12 && (clock * 5 | 0) % 2)) continue; const [X, Y] = toScr(d.tx, d.tz, 1.15 + d.li * 0.28); if (X < -60 || Y < -20 || X > innerWidth + 60 || Y > innerHeight + 20) continue; const f1 = Math.round(8 + z * 1.3); ctext(c, dropName(d), X, Y, `700 ${f1}px "Noto Sans KR", sans-serif`, f1, d.rare === 2 ? '#ff9cf0' : d.rare ? '#ffe28c' : d.id === 'gold' ? '#f2cf6a' : IT[d.id].k === 'use' ? '#bfe6a8' : '#d6d0c4'); }
   if (S.names) { plate(P, NET ? S.nm || '용사' : '용사', '#efe6d2', 2.6 * SZ.hero, P.hp / ST.maxHp, ['#86b860', '#2c4e1a']); for (const o of others) if (!o.dead) plate(o, o.name, '#a8d4ff', 2.6 * SZ.hero, o.hp < o.max ? o.hp / o.max : null, ['#86b860', '#2c4e1a'], o.lv); for (const n of npcs) plate(n, n.name, '#d8c08a', 2.6 * SZ.hero); for (const m of mobs) { if (m.dead || m.kind !== 'wolf') continue; const near = Math.hypot(m.x - P.x, m.z - P.z); if (m === P.target || m.hp < m.max || near < (m.type === 'boss' ? 14 : 6)) plate(m, m.name, lvCol(m), mobH(m) + 0.35, m === P.target || m.hp < m.max || m.type === 'boss' ? m.hp / m.max : null, ['#d04a36', '#6a0e08'], m.lv); } }
   // quest marker over the guard
   const q = curQ(), gd = q && npcs.find(n => n.id === q.giver), mk = q && (!S.qa || S.qn >= qGoal()); if (gd && mk) { const [X, Y] = toScr(gd.x, gd.z, 3.55); const by = Math.sin(clock * 4) * 3, ch = S.qa ? '?' : '!'; const fs = Math.round(18 + z * 4); c.font = `${fs}px "Black Han Sans"`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = '#1a1006'; c.strokeText(ch, X, Y + by); const gr = c.createLinearGradient(0, Y + by - fs * 0.8, 0, Y + by); gr.addColorStop(0, '#f8e0a0'); gr.addColorStop(1, '#c87818'); c.fillStyle = gr; c.fillText(ch, X, Y + by); }
