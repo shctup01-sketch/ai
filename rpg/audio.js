@@ -113,6 +113,11 @@
     hurt(o) { tone({ f: [95, 45], a: 0.004, d: 0.18, v: 0.6 * o.v }); noise({ type: 'lowpass', q: 0.6, f: [900, 250], a: 0.003, d: 0.15, v: 0.3 * o.v });
       for (let i = 0; i < 5; i++) noise({ t: now() + i * rnd(0.015, 0.03), type: 'bandpass', q: 6, f: [rnd(4200, 6800)], a: 0.001, d: 0.04, v: 0.07 * o.v }); },   // mail rings
     fall(o) { const t = now() + 0.28; tone({ t, f: [80, 36], a: 0.006, d: 0.34, v: 0.5 * o.v, pan: o.pan }); noise({ t, type: 'lowpass', q: 0.6, f: [800, 180], a: 0.01, d: 0.38, v: 0.34 * o.v, pan: o.pan }); noise({ t: t + 0.02, type: 'bandpass', q: 1.2, f: [1800, 700], a: 0.01, d: 0.12, v: 0.14 * o.v, pan: o.pan }); },   // the body coming down
+    // picking something up: a hand into a leather pouch — two rustles and the soft pat of it landing; coins add a short close jingle
+    pickup(o, kind) { const t = now() + 0.02;
+      noise({ t, type: 'bandpass', q: 0.8, f: [2600, 900], a: 0.012, d: 0.09, v: 0.2 * o.v, pan: o.pan }); noise({ t: t + 0.075, type: 'bandpass', q: 0.9, f: [1700, 650], a: 0.012, d: 0.07, v: 0.15 * o.v, pan: o.pan });
+      noise({ t: t + 0.13, type: 'lowpass', q: 0.6, f: [520, 170], a: 0.004, d: 0.08, v: 0.26 * o.v, pan: o.pan }); tone({ t: t + 0.13, f: [130, 68], a: 0.004, d: 0.09, v: 0.2 * o.v, pan: o.pan, lp: 380 });
+      if (kind === 'gold') for (let i = 0; i < 4; i++) bell({ t: t + 0.11 + i * rnd(0.025, 0.045), f: rnd(3300, 5200), d: rnd(0.06, 0.11), v: 0.03 * o.v, pan: o.pan, p: [[1, 1, 1], [2.4, 0.6, 0.7], [4.1, 0.3, 0.4]] }); },
     coins(o, n) { const t = now() + 0.35; for (let i = 0; i < (n || 5); i++) bell({ t: t + rnd(0, 0.45) + i * 0.05, f: rnd(2900, 4300), d: rnd(0.12, 0.25), v: 0.028 * o.v, pan: o.pan, p: [[1, 1, 1], [2.4, 0.6, 0.7], [4.1, 0.3, 0.4]] }); },
     gulp(o) { const t = now(); for (let i = 0; i < 3; i++) { const tt = t + i * rnd(0.2, 0.26); noise({ t: tt, type: 'bandpass', q: 5, f: [rnd(380, 480), 260], a: 0.02, d: 0.09, v: 0.08 * o.v }); tone({ t: tt, f: [rnd(200, 240), 150], a: 0.01, d: 0.06, v: 0.025 * o.v, lp: 500 }); }   // swallows
       [76, 83, 88].forEach((m, i) => bell({ t: t + 0.45 + i * 0.07, f: mtof(m), d: 1.2, v: 0.022 * o.v, rev: 0.8, p: [[1, 1, 1], [2.0, 0.3, 0.6], [3.0, 0.12, 0.4]] })); },

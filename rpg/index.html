@@ -294,14 +294,14 @@ body.pc #game { cursor: default; }
 <div class="toast num stroke" id="toast"></div><div class="zban" id="zban"><b></b><i></i></div><div class="dps" id="dps"></div>
 <div id="pick"><h2>캐릭터 선택</h2><div class="cards"></div><p>나중에 설정에서 바꿀 수 있어요</p></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=110"></script>
+<script src="audio.js?v=111"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 110;
+const CELL = 80, AX = 40, AY = 60, V = 111;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -323,6 +323,12 @@ const S = { lv: 1, exp: 0, gold: 300, gem: 0, pot: 10, bp: { c: 0, h: 0, w: 0, s
 const CUR_KEY = SAVE_KEY + ':cur';
 try { const cur = localStorage.getItem(CUR_KEY), L = cur ? Object.assign(JSON.parse(localStorage.getItem(SAVE_KEY + ':' + cur) || '{}'), { ch: cur }) : {}; Object.assign(S, L, { st: Object.assign(S.st, L.st || {}), en: Object.assign(S.en, L.en || {}) }); } catch (e) {}
 // online mode (?server=wss://host/ws, http(s)/ws URLs and bare hosts accepted, /ws appended): null when playing offline
+const FS = { on: () => !!(document.fullscreenElement || document.webkitFullscreenElement),
+  toggle() { const el = document.documentElement, no = () => toast('이 브라우저는 전체 화면을 지원하지 않습니다');
+    if (FS.on()) { const x = document.exitFullscreen || document.webkitExitFullscreen; if (x) x.call(document); return; }
+    const r = el.requestFullscreen || el.webkitRequestFullscreen; if (!r) return no();
+    try { Promise.resolve(r.call(el, { navigationUI: 'hide' })).then(() => { try { const o = screen.orientation; if (o && o.lock && !UI.pc) o.lock('landscape').catch(() => { }); } catch (e) { } }).catch(no); } catch (e) { no(); } } };
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { const d = document.getElementById('dlg'); if (d && d.querySelector('[data-a="fs"]')) d.querySelector('[data-a="fs"]').textContent = FS.on() ? '켜짐' : '꺼짐'; });
 const UI = { pc: false, key: 'rpg-ui', set(v) { UI.pc = v === 'pc'; document.body.classList.toggle('pc', UI.pc); } };
 { let v = null; try { v = new URLSearchParams(location.search).get('ui') || localStorage.getItem(UI.key); } catch (e) {} UI.set(v === 'pc' || v === 'mobile' ? v : (matchMedia('(hover: hover) and (pointer: fine)').matches ? 'pc' : 'mobile')); }
 const NET = (() => { let u = null; try { u = new URLSearchParams(location.search).get('server'); } catch (e) {} if (!u || !(u = u.trim())) return null;
@@ -834,10 +840,10 @@ function startPick(d, chain) { if (P.dead || !d) return; P.engage = false; P.wan
 function lootBtn() { if (P.dead) return; const d = nearDrop(9, 1) || nearDrop(9); if (d) startPick(d, 0); else log('주변에 주울 물건이 없습니다.'); }
 // the hero bends down (KA.pick): everything within reach of the hand goes into the bag in one motion
 function takeDrops() { let got = 0; const one = P.pd && drops.indexOf(P.pd) >= 0 && Math.hypot(P.pd.tx - P.x, P.pd.tz - P.z) <= 1.6 ? P.pd : nearDrop(1.15); P.pd = null; for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; if (d !== one) continue;
-    if (d.id === 'gold') { S.gold += d.n; drops.splice(i, 1); got++; log(`루엔을 획득했습니다. (+${d.n.toLocaleString()})`); addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); }
+    if (d.id === 'gold') { S.gold += d.n; drops.splice(i, 1); got = 2; log(`루엔을 획득했습니다. (+${d.n.toLocaleString()})`); addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); }
     else if (give(d.id, d.n, d.e)) { drops.splice(i, 1); got++; log(`아이템을 획득했습니다. (${d.e ? '미확인 ' : ''}${dropName(d)})`); addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); }
     else { d.no = 1; log(`${IT[d.id].n}을(를) 주울 수 없습니다. (${WT.lv >= 3 ? '무게 초과' : '가방 가득'})`); } }
-  if (got) { SND.play('coins', P.x, P.z, 2); save(); } }
+  if (got) { SND.play('pickup', P.x, P.z, got === 2 ? 'gold' : 'item'); save(); } }
 // ---- 쓰기: 물약(같은 재사용 대기 1.5초), 이동·해제·버프 주문서, 확인
 const potN = () => have('hp1') + have('hp2') + have('hp3');
 const hpPick = () => { const miss = ST.maxHp - P.hp, L = ['hp3', 'hp2', 'hp1'].filter(id => have(id)); return L.find(id => IT[id].heal[1] <= miss) || L[L.length - 1]; };   // the biggest potion that would not be wasted
@@ -1951,7 +1957,7 @@ function openDlg(kind) {
   else if (kind === 'teleporter' && WORLD) h = tpHtml();
   else if (NPC_TALK[kind]) h = `<h3>${esc(giverName(kind) || kind)}</h3><p>${NPC_TALK[kind]}</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'menu' || kind === 'char' || kind === 'bag') h = invHtml();
-  else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">배경음 <button class="btn" data-a="bgm">${SND.label('bgm')}</button></div><div class="toggle">효과음 <button class="btn" data-a="sfx">${SND.label('sfx')}</button></div><div class="toggle">화면 방식 <button class="btn" data-a="ui">${UI.pc ? 'PC' : '모바일'}</button></div><div class="toggle">그래픽 품질 <button class="btn" data-a="gq">${GQ.N[GQ.v]}</button></div><div class="toggle">캐릭터 변경 <button class="btn" data-a="rechar">${CHR.name}</button></div><div class="toggle">진행 상황 초기화 <button class="btn" data-a="reset">초기화</button></div><div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">배경음 <button class="btn" data-a="bgm">${SND.label('bgm')}</button></div><div class="toggle">효과음 <button class="btn" data-a="sfx">${SND.label('sfx')}</button></div><div class="toggle">화면 방식 <button class="btn" data-a="ui">${UI.pc ? 'PC' : '모바일'}</button></div><div class="toggle">그래픽 품질 <button class="btn" data-a="gq">${GQ.N[GQ.v]}</button></div><div class="toggle">전체 화면 <button class="btn" data-a="fs">${FS.on() ? '켜짐' : '꺼짐'}</button></div><div class="toggle">캐릭터 변경 <button class="btn" data-a="rechar">${CHR.name}</button></div><div class="toggle">진행 상황 초기화 <button class="btn" data-a="reset">초기화</button></div><div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
   else h = `<h3>${{ event: '이벤트', gems: '다이아 충전', menu: '메뉴' }[kind] || '알림'}</h3><p>아직 준비 중인 기능이에요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   const sl = d.querySelector('.list'), sy0 = sl && dlgKind === kind && $('modal').classList.contains('on') ? sl.scrollTop : 0;
   d.innerHTML = h; if (sy0) { const s2 = d.querySelector('.list'); if (s2) s2.scrollTop = sy0; } d.classList.toggle('wide', /^(menu|char|bag)$/.test(kind)); d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on');
@@ -2010,6 +2016,7 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k.startsWith('en_')) enchant(k.slice(3));
   else if (k === 'ui') { const v = UI.pc ? 'mobile' : 'pc'; UI.set(v); try { localStorage.setItem(UI.key, v); } catch (err) {} resize(); openDlg('settings'); toast(UI.pc ? 'PC 화면: 마우스로 이동·대상 선택, 1·2·3 스킬, Q 물약, Space 공격, F 자동 전투, I 가방' : '모바일 화면: 조이스틱과 터치 버튼'); }
   else if (k === 'names') { S.names = S.names ? 0 : 1; save(); openDlg('settings'); }
+  else if (k === 'fs') { FS.toggle(); }
   else if (k === 'gq') { GQ.v = (GQ.v + 1) & 3; GQ.auto = 1; GQ.hold = clock + 5; try { localStorage.setItem(GQ.key, GQ.v); localStorage.removeItem(GQ.key + 'a'); } catch (err) {} resize(); openDlg('settings'); toast(['자동: 기기 성능에 맞춰 해상도를 조절합니다', '높음: 가장 선명하지만 무거워요', '보통: 선명함과 속도의 균형', '낮음: 가장 부드럽게 움직여요'][GQ.v]); }
   else if (k === 'bgm' || k === 'sfx') { SND.cycle(k); openDlg('settings'); }
   else if (k === 'rechar') { save(); try { localStorage.removeItem(CUR_KEY); } catch (err) {} location.reload(); }
