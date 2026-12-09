@@ -5,9 +5,12 @@
   apt-get install fluidsynth fluid-soundfont-gm ffmpeg; pip install mido numpy
   python3 tools/music/battle.py            # writes rpg/snd/battle.mp3
 
-D minor, 132 bpm, 32 bars (58 s). The file is the loop plus its first second again: the game loops [0.25 s, 0.25 s + LOOP), and since the
-audio is periodic over that stretch the loop is seamless whatever padding the mp3 decoder adds. The hall tail of the last bar is folded
-onto the first, so the join carries the ring of the ending like any other bar line.
+D minor, 132 bpm. Three parts in the one file, played by the game from fixed offsets (audio.js):
+  0 s      the theme, 32 bars (58.18 s), and its first second again: looped over [0.25, 0.25 + LOOP), seamless since the audio is periodic there;
+           the hall tail of the last bar is folded onto the first
+  61 s     the way in: one bar of roll and rising horns that ends on the theme's first beat (the theme is started exactly 4 beats after it)
+  66 s     the way out: one full closing chord left to ring, started on a bar line of the theme as the theme is cut
+so a fight begins with a lead-in instead of a cut, and ends on a cadence instead of a fade.
 """
 import os, random, subprocess, sys, tempfile, wave
 import numpy as np, mido
@@ -37,6 +40,7 @@ CH = {0: (48, 118, 44, 70),    # violins (string ensemble), short ostinato notes
       7: (52, 78, 64, 110),    # choir aahs
       8: (116, 100, 58, 75),   # taiko
       10: (49, 84, 40, 80),    # slow strings under the bridge
+      11: (44, 112, 60, 90),   # tremolo strings (the way in)
       9: (48, 108, 64, 60)}    # orchestral percussion kit (channel 10)
 
 # two bars a chord: (root, third, fifth, bass note)
@@ -112,22 +116,48 @@ for sec, tune in enumerate([TUNE_A, TUNE_B, TUNE_A, TUNE_C]):
         elif sec == 2: note(3, T, m, d * .96, 108); note(5, T, m + 12, d * .94, 96); note(3, T, m - 12, d * .96, 88)
         else: note(3, T, m - 12, d * .97, 82 + t); note(10, T, m, d * .97, 70 + t * .8)
 
-mid = mido.MidiFile(ticks_per_beat=TPB); tr = mido.MidiTrack(); mid.tracks.append(tr); msgs = [(0, mido.MetaMessage('set_tempo', tempo=mido.bpm2tempo(BPM)))]
-for c, (prog, vol, pan, rev) in CH.items():
-    if c != 9: msgs.append((0, mido.Message('program_change', channel=c, program=prog)))
-    for cc, val in ((7, vol), (10, pan), (91, rev)): msgs.append((0, mido.Message('control_change', channel=c, control=cc, value=val)))
-for t, c, m, v, d in EV: msgs.append((t, mido.Message('note_on', channel=c, note=m, velocity=v))); msgs.append((t + d, mido.Message('note_off', channel=c, note=m, velocity=0)))
-msgs.append((int((BARS * 4 + 12) * TPB), mido.Message('note_on', channel=15, note=60, velocity=1))); msgs.append((int((BARS * 4 + 12.2) * TPB), mido.Message('note_off', channel=15, note=60)))
-msgs.sort(key=lambda x: (x[0], x[1].type != 'note_off')); last = 0
-for t, m in msgs: m.time = t - last; last = t; tr.append(m)
-
-tmp = tempfile.mkdtemp(); mp = os.path.join(tmp, 'b.mid'); wp = os.path.join(tmp, 'b.wav'); lp = os.path.join(tmp, 'loop.wav'); mid.save(mp)
-subprocess.run(['fluidsynth', '-ni', '-g', '0.55', '-r', '44100', '-o', 'synth.reverb.room-size=0.82', '-o', 'synth.reverb.damp=0.35', '-o', 'synth.reverb.level=0.85', '-o', 'synth.reverb.width=0.9',
-                '-o', 'synth.chorus.active=0', '-o', 'synth.polyphony=512', '-F', wp, SF, mp], check=True, stdout=subprocess.DEVNULL)
-w = wave.open(wp); sr = w.getframerate(); a = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, w.getnchannels()).astype(np.float64) / 32768
+def render(ev, beats, cc=()):   # events -> stereo float array, with the hall's tail after the last beat
+    mid = mido.MidiFile(ticks_per_beat=TPB); tr = mido.MidiTrack(); mid.tracks.append(tr); msgs = [(0, mido.MetaMessage('set_tempo', tempo=mido.bpm2tempo(BPM)))]
+    for c, (prog, vol, pan, rev) in CH.items():
+        if c != 9: msgs.append((0, mido.Message('program_change', channel=c, program=prog)))
+        for k, val in ((7, vol), (10, pan), (91, rev), (11, 127)): msgs.append((0, mido.Message('control_change', channel=c, control=k, value=val)))
+    for t, c, k, val in cc: msgs.append((int(t * TPB), mido.Message('control_change', channel=c, control=k, value=int(val))))
+    for t, c, m, v, d in ev: msgs.append((t, mido.Message('note_on', channel=c, note=m, velocity=v))); msgs.append((t + d, mido.Message('note_off', channel=c, note=m, velocity=0)))
+    msgs.append((int((beats + 14) * TPB), mido.Message('note_on', channel=15, note=60, velocity=1))); msgs.append((int((beats + 14.2) * TPB), mido.Message('note_off', channel=15, note=60)))
+    msgs.sort(key=lambda x: (x[0], x[1].type == 'note_on')); last = 0
+    for t, m in msgs: m.time = t - last; last = t; tr.append(m)
+    tmp = tempfile.mkdtemp(); mp = os.path.join(tmp, 'b.mid'); wp = os.path.join(tmp, 'b.wav'); mid.save(mp)
+    subprocess.run(['fluidsynth', '-ni', '-g', '0.55', '-r', '44100', '-o', 'synth.reverb.room-size=0.82', '-o', 'synth.reverb.damp=0.35', '-o', 'synth.reverb.level=0.85', '-o', 'synth.reverb.width=0.9',
+                    '-o', 'synth.chorus.active=0', '-o', 'synth.polyphony=512', '-F', wp, SF, mp], check=True, stdout=subprocess.DEVNULL)
+    w = wave.open(wp); a = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, w.getnchannels()).astype(np.float64) / 32768; return a
+sr = 44100; LOOP_EV = EV; a = render(LOOP_EV, BARS * 4)
 L = int(round(LOOP * sr)); body = a[:L].copy(); tail = a[L:L + 5 * sr]; body[:len(tail)] += tail                      # the ending rings on over the first bars
-body /= max(1e-9, np.abs(body).max()) / 0.89; out = np.concatenate([body, body[:int(1.0 * sr)]])
-o = wave.open(lp, 'wb'); o.setnchannels(2); o.setsampwidth(2); o.setframerate(sr); o.writeframes((out * 32767).astype(np.int16).tobytes()); o.close()
+gain = 0.89 / max(1e-9, np.abs(body).max()); body *= gain
+
+# the way in (one bar before the theme's first beat): a kettledrum and snare roll swelling on the dominant, tremolo strings rising under it,
+# the horns climbing A - C# - E to the theme's first D
+EV = []; cc = [(k / 8, 11, 11, 40 + 87 * (k / 32) ** 1.5) for k in range(33)]
+for m in ('A2', 'E3', 'A3', 'C#4', 'E4'): note(11, 0, n(m), 3.95, 96)
+for k in range(32): note(6, k * .125, n('A2'), .12, 44 + k * 2.4)
+for k in range(24): note(9, 1 + k * .125, 38, .1, 30 + k * 3.2)
+for k, m in enumerate(['A3', 'C#4', 'E4', 'A4']): note(3, 2 + k * .5, n(m), .46, 84 + k * 8); note(5, 2 + k * .5, n(m) + 12, .44, 70 + k * 8)
+note(8, 3, n('D2'), .3, 90); note(8, 3.5, n('D2'), .3, 108)
+intro = render(EV, 4, cc) * gain; IB = int(round(4 * BEAT * sr)); intro = intro[:IB + int(2.2 * sr)].copy(); f = int(1.2 * sr); intro[-f:] *= np.linspace(1, 0, f)[:, None] ** 2
+
+# the way out (lands on a bar line of the theme): one full D minor chord from the whole orchestra, kettledrum and cymbal with it, left to ring
+EV = []; cc = [(k / 4, c, 11, 127 - 87 * min(1, k / 24)) for k in range(25) for c in (0, 4, 10, 7)]
+for m in ('D2', 'A2', 'D3', 'F3', 'A3', 'D4', 'F4', 'A4', 'D5'): note(10, 0, n(m), 6, 104); note(0, 0, n(m), .5, 112)
+for m in ('D3', 'A3', 'D4', 'F4'): note(4, 0, n(m), 3.5, 104)
+for m in ('D4', 'A4'): note(3, 0, n(m), 4.5, 100)
+for m in ('D4', 'F4', 'A4'): note(7, 0, n(m), 6, 70)
+note(1, 0, n('D2'), 4, 110); note(2, 0, n('D1'), 4, 104); note(6, 0, n('D2'), 2, 118); note(6, .25, n('D2'), 2, 70); note(8, 0, n('D2'), .6, 120); note(9, 0, 36, .4, 108, 0); note(9, 0, 49, 3, 104, 0)
+outro = render(EV, 6, cc) * gain; outro = outro[:int(6.6 * sr)].copy(); f = int(1.5 * sr); outro[-f:] *= np.linspace(1, 0, f)[:, None] ** 2
+
+# one file: the loop and its first second again, then the way in, then the way out, each from a fixed place (the game plays them by offset)
+IN0, OUT0 = 61.0, 66.0; out = np.zeros((int((OUT0 + 6.7) * sr), 2)); ext = np.concatenate([body, body[:sr]]); out[:len(ext)] = ext
+out[int(IN0 * sr):int(IN0 * sr) + len(intro)] = intro; out[int(OUT0 * sr):int(OUT0 * sr) + len(outro)] = outro; out = np.clip(out, -0.98, 0.98)
+tmp = tempfile.mkdtemp(); lp = os.path.join(tmp, 'all.wav'); o = wave.open(lp, 'wb'); o.setnchannels(2); o.setsampwidth(2); o.setframerate(sr); o.writeframes((out * 32767).astype(np.int16).tobytes()); o.close()
 subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', lp, '-af', 'highpass=f=38,highshelf=f=3200:g=3.5', '-codec:a', 'libmp3lame', '-b:a', '128k', OUT], check=True)
-rms = 20 * np.log10(np.sqrt((body ** 2).mean())); print(f'{OUT}: loop {LOOP:.3f} s, {os.path.getsize(OUT) / 1e6:.2f} MB, rms {rms:.1f} dBFS, notes {len(EV)}')
+db = lambda x: 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-12)
+print(f'{OUT}: {os.path.getsize(OUT) / 1e6:.2f} MB; loop {LOOP:.4f} s at 0 (rms {db(body):.1f} dB), way in {4 * BEAT:.4f} s at {IN0} (peak {np.abs(intro).max():.2f}), way out at {OUT0} (peak {np.abs(outro).max():.2f})')
 if len(sys.argv) > 1: import shutil; shutil.copy(lp, sys.argv[1])
