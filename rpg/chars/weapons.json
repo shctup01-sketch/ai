@@ -231,6 +231,18 @@
    "type": "shield",
    "slot": "off",
    "cls": "knight"
+  },
+  "ax_wood": {
+   "name": "벌목 도끼",
+   "type": "axe",
+   "slot": "main",
+   "cls": "knight"
+  },
+  "ax_orc": {
+   "name": "오크 전투도끼",
+   "type": "axe",
+   "slot": "main",
+   "cls": "knight"
   }
  },
  "chars": {
@@ -254,7 +266,9 @@
     "sd_steel",
     "sd_lizard",
     "sd_fsilver",
-    "sd_garg"
+    "sd_garg",
+    "ax_wood",
+    "ax_orc"
    ],
    "default": {
     "main": "sword_basic",
@@ -345,7 +359,9 @@
     "sd_steel",
     "sd_lizard",
     "sd_fsilver",
-    "sd_garg"
+    "sd_garg",
+    "ax_wood",
+    "ax_orc"
    ],
    "default": {
     "main": "sword_basic",

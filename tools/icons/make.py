@@ -780,7 +780,7 @@ def import_glb(path):
     return [o for o in bpy.data.objects if o not in before]
 
 
-def glb_item(path, el=12, rz=0.0, val=1.5, sat=1.1):
+def glb_item(path, el=12, rz=0.0, val=1.5, sat=1.1, rot=None):
     """an uploaded model (.glb, Y up, standing upright) as the icon subject, textures as they are"""
     objs = import_glb(path)
     for o in objs:
@@ -799,6 +799,9 @@ def glb_item(path, el=12, rz=0.0, val=1.5, sat=1.1):
     for o in objs:
         if o.parent is None:
             o.parent = root
+    if rot:   # weapons normalised by add_weapon.py (head along +Z of the file): stood up and laid on the diagonal, like eq_sword
+        root.rotation_euler = tuple(math.radians(v) for v in rot)
+        return dict(el=el, rz=0, ry=0, frame_rot=False)
     return dict(el=el, rz=rz)
 
 
@@ -1741,6 +1744,7 @@ ICONS = dict(
     # uploaded models (tools/icons/models, textures reduced to 1024 px)
     pot_hp1=lambda M: glb_item('tools/icons/models/pot_hp1.glb'), pot_hp2=lambda M: glb_item('tools/icons/models/pot_hp2.glb'),
     pot_hp3=lambda M: glb_item('tools/icons/models/pot_hp3.glb'), gold=lambda M: glb_item('tools/icons/models/gold.glb', el=28, val=1.35),
+    w_ax_wood=lambda M: glb_item('tools/autorig/weapons/ax_wood.glb', el=10, val=1.3, rot=(90, 135, 0)), w_ax_orc=lambda M: glb_item('tools/autorig/weapons/ax_orc.glb', el=10, val=1.3, rot=(90, 135, 0)),
     pot_hp=pot_hp, pot_courage=pot_courage, pot_hunter=pot_hunter, pot_wisdom=pot_wisdom, pot_swift=pot_swift,
     scroll_wpn=scroll_wpn, scroll_arm=scroll_arm,
     # knight
@@ -1940,7 +1944,7 @@ def paint(im, size=128, sat=0.72, contrast=1.15, gamma=1.18, kr=2, ink=0.5, outl
     return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA')
 
 
-PLAIN = {'pot_hp1', 'pot_hp2', 'pot_hp3', 'gold'}   # uploaded models: keep the render as it is (their own textures carry the look)
+PLAIN = {'pot_hp1', 'pot_hp2', 'pot_hp3', 'gold', 'w_ax_wood', 'w_ax_orc'}   # uploaded models: keep the render as it is (their own textures carry the look)
 
 
 def plain(im, size=128, pad=5, outline=(16, 9, 4)):
