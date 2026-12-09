@@ -243,6 +243,18 @@
    "type": "axe",
    "slot": "main",
    "cls": "knight"
+  },
+  "mc_troll": {
+   "name": "트롤 뼈 곤봉",
+   "type": "club",
+   "slot": "main",
+   "cls": "knight"
+  },
+  "mc_fire": {
+   "name": "불의 수호자의 망치",
+   "type": "club",
+   "slot": "main",
+   "cls": "knight"
   }
  },
  "chars": {
@@ -268,7 +280,9 @@
     "sd_fsilver",
     "sd_garg",
     "ax_wood",
-    "ax_orc"
+    "ax_orc",
+    "mc_troll",
+    "mc_fire"
    ],
    "default": {
     "main": "sword_basic",
@@ -361,7 +375,9 @@
     "sd_fsilver",
     "sd_garg",
     "ax_wood",
-    "ax_orc"
+    "ax_orc",
+    "mc_troll",
+    "mc_fire"
    ],
    "default": {
     "main": "sword_basic",

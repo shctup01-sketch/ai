@@ -242,5 +242,17 @@
   "type": "axe",
   "cls": "knight",
   "model": "/repo/tools/autorig/weapons/ax_orc.glb"
+ },
+ "mc_troll": {
+  "name": "트롤 뼈 곤봉",
+  "type": "club",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/mc_troll.glb"
+ },
+ "mc_fire": {
+  "name": "불의 수호자의 망치",
+  "type": "club",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/mc_fire.glb"
  }
 }
