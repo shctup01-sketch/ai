@@ -35,6 +35,13 @@ def monsters():
         mt[key] = e
         for f in fields: extra.setdefault(f, []).append(key)
     monsters.extra = extra
+    # big models: drawn so one sheet pixel never covers more than one screen pixel (a stretched sprite reads blurred and cheap)
+    SH = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'rpg', 'mobs', 'mobs.json'), encoding='utf-8'))
+    for e in mt.values():
+        if e['name'] in mondata.DSC: continue
+        js = SH.get(e['spr'], {}).get('scale', 1) if isinstance(SH.get(e['spr']), dict) else 1
+        if js > 1: e['dsc'] = 0.8 if e.get('elite') else 0.72
+        elif e['sc'] > 1: e['dsc'] = 1.0
     return mt, byname
 
 if __name__ == '__main__':
