@@ -1,4 +1,4 @@
-// ================= sound: music, ambience and effects, all synthesised in the browser (no audio files) =================
+// ================= sound: music, ambience and effects, synthesised in the browser (voice clips and the battle theme are files) =================
 // Music: slow generative pieces per region (plucked lute/harp by Karplus-Strong, bowed-string pads, wooden flute, drones),
 // in modal scales, with long rests so it stays in the background. Ambience: sea swash synced to the drawn waves, wind with
 // gusts, birds, gulls, the windmill's wooden creak. Effects: steel swings, impacts, bow release, fire, footsteps per ground,
@@ -9,7 +9,7 @@
   let pref = { bgm: 2, sfx: 2 }; try { Object.assign(pref, JSON.parse(localStorage.getItem('rpg-audio') || '{}')); } catch (e) { }
   SND.label = k => LVN[pref[k]]; SND.cycle = k => { pref[k] = (pref[k] + 1) % 4; try { localStorage.setItem('rpg-audio', JSON.stringify(pref)); } catch (e) { } gains(); if (k === 'sfx' && pref.sfx) SND.ui('click'); };
   const rnd = (a, b) => a + Math.random() * (b - a), pick = L => L[Math.random() * L.length | 0], mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-  function gains() { if (!A) return; const t = A.currentTime; MUS.gain.setTargetAtTime(LV[pref.bgm] * 0.38, t, 0.4); SFX.gain.setTargetAtTime(LV[pref.sfx], t, 0.1); }
+  function gains() { if (!A) return; const t = A.currentTime; MUS.gain.setTargetAtTime(bat.on && bat.src ? 0.0001 : LV[pref.bgm] * 0.38, t, 0.5); if (bat.out) bat.out.gain.setTargetAtTime(LV[pref.bgm] * 0.26, t, 0.3); SFX.gain.setTargetAtTime(LV[pref.sfx], t, 0.1); }
 
   function init() {
     if (started) { if (A && A.state === 'suspended') A.resume(); return; } started = true;
@@ -208,7 +208,17 @@
       }
       nextBar += beat * 4; bar++; } }
   SND.mood = m => { if (MOOD[m]) want = m; };
-  SND._dbg = () => ({ A, OUT, FX, pad, pluck, flute, near });   // for automated checks
+  // battle theme: a recorded orchestral piece (tools/music/battle.py -> snd/battle.mp3), fetched the first time a fight starts. While it
+  // plays the region's music is faded under it; the file is periodic over [0.25 s, 0.25 s + LOOP), so it loops without a seam
+  const bat = { on: false, buf: null, load: 0, src: null, g: null, out: null }, BLOOP = 32 * 4 * 60 / 132;
+  SND.battle = on => { on = !!on; if (on === bat.on && (!on || bat.src || !bat.buf)) { if (on && !bat.buf) batLoad(); return; } bat.on = on; if (!A) return; const t = now();
+    if (on) { if (!bat.buf) { batLoad(); return; } if (!pref.bgm) return;
+      if (!bat.out) { bat.out = A.createGain(); bat.out.gain.value = LV[pref.bgm] * 0.26; bat.out.connect(OUT); }
+      const src = A.createBufferSource(), g = A.createGain(); src.buffer = bat.buf; src.loop = true; src.loopStart = 0.25; src.loopEnd = 0.25 + BLOOP; g.gain.setValueAtTime(0.0001, t); g.gain.setTargetAtTime(1, t, 0.35); src.connect(g); g.connect(bat.out); src.start(t, 0.25); bat.src = src; bat.g = g; }
+    else if (bat.src) { const src = bat.src, g = bat.g; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0.0001, t, 0.9); setTimeout(() => { try { src.stop(); src.disconnect(); g.disconnect(); } catch (e) { } }, 5000); bat.src = bat.g = null; }
+    gains(); };
+  function batLoad() { if (bat.load || !A) return; bat.load = 1; fetch('snd/battle.mp3?v=110').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { bat.buf = b; if (bat.on) { bat.on = false; SND.battle(true); } }).catch(() => { bat.load = 0; }); }
+  SND._dbg = () => ({ A, OUT, MUS, FX, pad, pluck, flute, near, bat });   // for automated checks
 
   // ================= per-frame update from the game =================
   SND.tick = (dt, x, z, env) => { LX = x; LZ = z; if (!A || A.state !== 'running') return; ambTick(dt, env || {}); };

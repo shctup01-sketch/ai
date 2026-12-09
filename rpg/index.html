@@ -294,14 +294,14 @@ body.pc #game { cursor: default; }
 <div class="toast num stroke" id="toast"></div><div class="zban" id="zban"><b></b><i></i></div><div class="dps" id="dps"></div>
 <div id="pick"><h2>캐릭터 선택</h2><div class="cards"></div><p>나중에 설정에서 바꿀 수 있어요</p></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=94"></script>
+<script src="audio.js?v=110"></script>
 <script>
 (() => {
 'use strict';
-if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
+if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 109;
+const CELL = 80, AX = 40, AY = 60, V = 110;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -345,7 +345,7 @@ const CLS = {
     sk: { s1: { name: '강타', mp: NET ? 30 : 10, cd: 5 }, s2: { name: '회전 베기', mp: NET ? 60 : 18, cd: 9 }, s3: { name: '전투의 함성', mp: NET ? 40 : 15, cd: 20, msg: '전투의 함성! 10초간 명중 +5, 추가 대미지 +5.' } } },
   archer: { name: '궁수', main: 'dex', range: 12, shot: 'arrow', st: { str: 11, dex: 18, con: 14, int: 10, wis: 11, cha: 10 }, hp: lv => NET ? 150 + lv * 10 : 26 + lv * 12, mp: lv => NET ? 200 + lv * 3 : 30 + lv * 4,
     sk: { s1: { name: '조준 사격', mp: NET ? 20 : 12, cd: 4 }, s2: { name: '연사', mp: NET ? 40 : 22, cd: 8 }, s3: { name: '매의 눈', mp: NET ? 30 : 18, cd: 20, msg: '매의 눈! 10초간 명중 +5, 추가 대미지 +5.' } } },
-  mage: { name: '마법사', main: 'int', range: 7, shot: 'fire', st: { str: 8, dex: 10, con: 12, int: 18, wis: 16, cha: 10 }, hp: lv => NET ? 120 + lv * 7 : 22 + lv * 8, mp: lv => NET ? 250 + lv * 8 : 50 + lv * 10,
+  mage: { name: '마법사', main: 'int', range: 12, shot: 'fire', st: { str: 8, dex: 10, con: 12, int: 18, wis: 16, cha: 10 }, hp: lv => NET ? 120 + lv * 7 : 22 + lv * 8, mp: lv => NET ? 250 + lv * 8 : 50 + lv * 10,
     sk: { s1: { name: '화염구', mp: NET ? 15 : 10, cd: 3 }, s2: { name: '화염 폭풍', mp: NET ? 50 : 30, cd: 8 }, s3: { name: '마력 집중', mp: NET ? 30 : 20, cd: 20, msg: '마력 집중! 10초간 명중 +5, 추가 대미지 +5.' } } } };
 const CID = CLS[(S.ch || '').split('_')[0]] ? S.ch.split('_')[0] : 'knight', CC = CLS[CID];
 // ================= items (설계서: 아이템 구성 원칙 · 무기 · 방어구 · 장신구 · 벨트 체계 · 물약 · 재료) =================
@@ -2354,7 +2354,10 @@ function updateNet(dt) {
 let fno = 0;
 // ---- sound environment: sea swash in step with the drawn waves (same phase as drawSea), wind/birds per region, the mills' creak ----
 const AENV = { sea: 0, u: 0, amp: 1, wind: 0, birds: 0, gulls: 0, mill: 0, millPan: 0 }; let aScan = 0, aShore = -1, aShoreD = 1e9;
-function audioTick(dt) { const sh = MAP.shore || [], E = AENV;
+let batT = -99, batOn = false;
+function battleTick() { let f = !P.dead && !!(P.engage && P.target && !P.target.dead && P.target.kind === 'wolf'); if (!f && !P.dead) { const N = nearMobs(); for (let i = 0; i < N.length; i++) { const m = N[i]; if (!m.dead && m.kind === 'wolf' && (m.state === 'chase' || m.anim === 'atk') && Math.abs(m.x - P.x) < 12 && Math.abs(m.z - P.z) < 12) { f = true; break; } } }
+  if (f) batT = clock; const on = !P.dead && clock - batT < 6; if (on !== batOn || (on && SND.battle.length && (clock * 2 | 0) % 4 === 0)) { batOn = on; SND.battle(on); } }
+function audioTick(dt) { battleTick(); const sh = MAP.shore || [], E = AENV;
   if ((aScan -= dt) <= 0) { aScan = 0.3; aShore = -1; aShoreD = 1e9; for (let i = 0; i < sh.length; i++) { const d = Math.hypot(sh[i][0] - P.x, sh[i][1] - P.z); if (d < aShoreD) { aShoreD = d; aShore = i; } }
     E.mill = 0; for (const M of MAP.mills || []) { const d = Math.hypot(M.X - P.x, M.Z - P.z), v = Math.max(0, Math.min(1, 1 - (d - 4) / 26)); if (v > E.mill) { E.mill = v; E.millPan = (M.X - P.x) / 14; } } }
   if (aShore >= 0) { const s = aShore * 0.5, ph = clock / 7.5 - s * 0.004 + 0.25 * Math.sin(s * 0.031) + 0.15 * Math.sin(s * 0.083 + 1), cy = Math.floor(ph); E.u = ph - cy; E.amp = 0.8 + 1.4 * (0.5 + 0.5 * Math.sin(cy * 2.4 + s * 0.045) * Math.cos(cy * 1.3 - s * 0.021)); }
