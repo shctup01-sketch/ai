@@ -264,7 +264,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=141" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=142" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -303,7 +303,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 141;
+const CELL = 80, AX = 40, AY = 60, V = 142;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -770,8 +770,9 @@ const canWear = it => it.k !== 'wpn' ? !it.cls || it.cls.indexOf(CID[0]) >= 0 : 
   else { if (S.eq && S.eqc !== CID) { for (const k in S.eq) if (S.eq[k]) S.bag.push(S.eq[k]); S.eq = null; }   // another class was chosen: its gear goes to the bag
     if (!S.eq) { S.eq = {}; if (!S.kit[CID]) { const en = S.en || {}, off = S.off || []; for (const k in KIT[CID]) { const b = { id: KIT[CID][k], en: IT[KIT[CID][k]].acc ? 0 : en[k] || 0 }; if (off.indexOf(k) >= 0) S.bag.push(b); else S.eq[k] = b; } S.kit[CID] = 1; } S.eqc = CID; } }
   for (const k in S.eq) if (!eqOf(k)) delete S.eq[k]; if (S.ch) { delete S.en; delete S.off; }
+  // 시험용 기사: 최고 장비 +10을 한 번 입힌다 (장신구는 강화 불가라 +0, 벨트는 무게 무제한 시험 벨트를 그대로 두고 설인 가죽 벨트는 가방에), 원래 장비는 가방으로
   // 시험용: ?allw=1 (오프라인) — 그 직업이 들 수 있는 무기를 전부 가방에 넣고 시험용 무한 벨트를 채운다 (없는 것만, 한 번). tw: 가방에 있는 동안 무게에 안 셈 (27개면 무게 250%로 공격이 막힘)
-  if (!NET && S.ch) { let aw = null; try { aw = new URLSearchParams(location.search).get('allw'); } catch (e) {} if (aw === '1') { for (const b of S.bag) if (b && IT[b.id].k === 'wpn' && canWear(IT[b.id])) b.tw = 1; const own = new Set([...S.bag, ...Object.values(S.eq)].filter(Boolean).map(b => b.id)); for (const id in IT) if (IT[id].k === 'wpn' && canWear(IT[id]) && !own.has(id)) S.bag.push({ id, en: 0, tw: 1 }); if (!S.allwG) { S.gold += 5000000; S.allwG = 1; } if (!own.has('pet_fox')) S.bag.push({ id: 'pet_fox', n: 1 }); if (!own.has('bl_test')) { const bt = { id: 'bl_test', en: 0 }; if (S.eq.belt) S.bag.push(S.eq.belt); S.eq.belt = bt; } } }
+  if (!NET && S.ch) { let aw = null; try { aw = new URLSearchParams(location.search).get('allw'); } catch (e) {} if (aw === '1') { for (const b of S.bag) if (b && IT[b.id].k === 'wpn' && canWear(IT[b.id])) b.tw = 1; const own = new Set([...S.bag, ...Object.values(S.eq)].filter(Boolean).map(b => b.id)); for (const id in IT) if (IT[id].k === 'wpn' && canWear(IT[id]) && !own.has(id)) S.bag.push({ id, en: 0, tw: 1 }); if (!S.allwG) { S.gold += 5000000; S.allwG = 1; } if (!S.allwB && /^knight/.test(S.ch)) { const B = { wpn: 'sw_obsid', shield: 'sd_garg', helm: 'hm_fallen', armor: 'ar_fallen', shirt: 'sh_oath_s', cloak: 'ck_dk', gloves: 'gl_fallen', boots: 'bt_fallen', neck: 'nk_shadow', ring1: 'rg_orc', ring2: 'rg_golem', ear: 'er_flame' }; if (Object.values(B).every(id => IT[id] && canWear(IT[id]))) { S.allwB = 1; S.bag = S.bag.filter(x => !Object.values(B).includes(x.id)); for (const k in B) { const o = S.eq[k]; if (o) { o.tw = 1; S.bag.push(o); } S.eq[k] = { id: B[k], en: IT[B[k]].acc ? 0 : 10 }; } if (!own.has('bl_yeti')) S.bag.push({ id: 'bl_yeti', en: 0, tw: 1 }); } } if (!own.has('pet_fox')) S.bag.push({ id: 'pet_fox', n: 1 }); if (!own.has('bl_test')) { const bt = { id: 'bl_test', en: 0 }; if (S.eq.belt) S.bag.push(S.eq.belt); S.eq.belt = bt; } } }
   if (NET_BASE) { NET_BASE.eq = JSON.parse(JSON.stringify(S.eq)); NET_BASE.bag = JSON.parse(JSON.stringify(S.bag)); NET_BASE.bs = S.bs; S.eq = {}; S.bag = []; S.bs = null; } }
 // gear actually worn; no weapon = bare hands
 const FIST = { small: [1, 2, 0], large: [1, 2, 0] };
