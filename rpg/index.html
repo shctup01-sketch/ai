@@ -264,7 +264,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=143" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=144" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -303,7 +303,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 143;
+const CELL = 80, AX = 40, AY = 60, V = 144;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1203,9 +1203,17 @@ const sfH = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0
 function sfRich(x, z) { const L = 48, fx = x / L, fz = z / L, i = Math.floor(fx), j = Math.floor(fz), sm = t => t * t * (3 - 2 * t), u = sm(fx - i), v = sm(fz - j), a = sfH(i, j, 7), b = sfH(i + 1, j, 7), c = sfH(i, j + 1, 7), d = sfH(i + 1, j + 1, 7), n = (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; return n < 0.36 ? 0.4 : n < 0.6 ? 1 : n < 0.72 ? 2 : 3; }
 function sfTown(S2) { SF.fixed.length = 0; SF.pts = 0; for (const k of Object.keys(SPAWN_MIX)) (S2[k] || []).forEach((h, i) => { SF.pts++; const r = sfRich(h[0], h[1]), n = r < 1 ? 1 : r === 1 ? 2 : r === 2 ? 3 : 4; for (let q = 0; q < n; q++) { const a = sfH(i, q, k.length * 31 + 11) * 6.283, d = q ? 1.5 + sfH(i, q, 13) * 2 : 0; SF.fixed.push({ x: h[0] + Math.cos(a) * d, z: h[1] + Math.sin(a) * d, type: mixOf(k, i + q * 3), ready: 0, mob: null }); } }); SF.fillT = clock + 3; }
 function sfCell(cx, cz) { const key = cx + ',' + cz; let c = SF.cells.get(key); if (c) return c; const C = SF.C; if (wCell((cx + 0.5) * C, (cz + 0.5) * C) < 0) return null; c = { cx, cz, s: [] }; const rich = sfRich((cx + 0.5) * C, (cz + 0.5) * C);
-  for (let q = 0; q < 20; q++) { const x = (cx + sfH(cx, cz, q * 2 + 1)) * C, z = (cz + sfH(cx, cz, q * 2 + 2)) * C, k = wCell(x, z); if (k < 0 || (wcB.R[k] & 3)) continue; const Z = WORLD.zones[wcB.G[k] - 1]; if (!Z || !Z.m || inOld(x, z, -12)) continue;
-    const want = 2 * C * C / (Z.k === 4 ? 80 : 375) * rich / SF.MEAN; if (q >= Math.floor(want) + (sfH(cx, cz, 99) < want % 1 ? 1 : 0)) continue; const id = key + ':' + q; c.s.push({ x, z, type: Z.m[(sfH(cx, cz, q + 50) * Z.m.length) | 0], ready: SF.rest.get(id) || 0, mob: null, k: id, blk: wcB.key }); }
+  for (let q = 0; q < 20; q++) { const x = (cx + sfH(cx, cz, q * 2 + 1)) * C, z = (cz + sfH(cx, cz, q * 2 + 2)) * C, k = wCell(x, z); if (k < 0 || (wcB.R[k] & 3)) continue; const Z = WORLD.zones[wcB.G[k] - 1]; if (!Z || !Z.m || inOld(x, z, -12)) continue; const bk = wcB.key;
+    const want = 2 * C * C / (Z.k === 4 ? 80 : 375) * rich / SF.MEAN; if (q >= Math.floor(want) + (sfH(cx, cz, 99) < want % 1 ? 1 : 0)) continue; if (!sfRoom(x, z)) continue; const id = key + ':' + q; c.s.push({ x, z, type: Z.m[(sfH(cx, cz, q + 50) * Z.m.length) | 0], ready: SF.rest.get(id) || 0, mob: null, k: id, blk: bk }); }
   SF.cells.set(key, c); return c; }
+// a spawn site must leave the monster room to move: clear of walls by its body, and joined to open ground — walking out of the 0.5 m cells
+// a body can stand on (the cell and its four neighbours free) must reach 8 m away or cover 75 m²; pockets between pillars, rocks and walls
+// (dungeons are full of them) are refused, so nothing appears where it can never walk out
+function sfRoom(x, z) { if (blocked(x, z, 0.55)) return false; const N = 33, H = 16, ok = new Int8Array(N * N), q = [H * N + H]; ok[H * N + H] = 1; let n = 0;
+  const wb = (X, Z) => { const k = wCell(X, Z); return k >= 0 && (wcB.R[k] & 1) === 1; }, fr = (i, j) => { const X = x + (i - H) * 0.5, Z = z + (j - H) * 0.5; return !wb(X, Z) && !wb(X + 0.5, Z) && !wb(X - 0.5, Z) && !wb(X, Z + 0.5) && !wb(X, Z - 0.5); };   // a block not loaded yet counts as open
+  while (q.length) { const c = q.pop(), i = c % N, j = (c / N) | 0; n++; if (n >= 300 || i === 0 || j === 0 || i === N - 1 || j === N - 1) return true;
+    for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) { const e = b * N + a; if (ok[e]) continue; ok[e] = 1; if (fr(a, b)) q.push(e); } }
+  return false; }
 const sfSeen = (x, z) => { const X = sx(x), Y = sy(z), M = 70; return X > cam.x - M && X < cam.x + VW + M && Y > cam.y - M - 40 && Y < cam.y + VH + M; };
 // an aggressive monster brought out by the hero's walking has seen who woke it: it comes (m.seek: a trot until it is within 10 m)
 function sfSpawn(s, fill) { if (s.mob && !s.mob.rm) return; if (clock < s.ready) return; const d = Math.hypot(s.x - P.x, s.z - P.z); if (d > SF.R) return; if (fill ? d < 9 : sfSeen(s.x, s.z)) return; const m = spawnMob(s.type, s.k ? [s.x, s.z] : free([s.x, s.z])); m.site = s; if (s.blk) m.blk = s.blk; if (!fill) { m.spawnT = 0.8; if (MT[s.type].aggro > 0 && !ZN.safe && !P.dead) { m.state = 'chase'; m.seek = 1; } } s.mob = m; mobs.push(m); }
@@ -1402,7 +1410,8 @@ function wGround(x, ci, cj, wx0, wy0, wx1, wy1) { let ok = true; const gx0 = wx0
     const rx0 = Math.max(wx0, b.x0), ry0 = Math.max(wy0, b.y0), rx1 = Math.min(wx1, b.x1), ry1 = Math.min(wy1, b.y1); if (rx1 <= rx0 || ry1 <= ry0) continue;
     for (const m of b.mats) { const n = MATN[m], im = PAT[n]; if (!im || m === 7 || m === 8 || !wHasMat(b, m, gx0, gx1, gz0, gz1)) continue;   // water and lava move: drawFluid; a material that does not reach this chunk costs nothing
       if (!im.complete || !im.naturalWidth) { ok = false; continue; } const t = wTmp(); t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, S2, S2); t.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS);
-      t.fillStyle = PATP[n] || (PATP[n] = t.createPattern(im, 'repeat')); t.fillRect(rx0 - e, ry0 - e, rx1 - rx0 + 2 * e, ry1 - ry0 + 2 * e); t.globalCompositeOperation = 'destination-in'; t.imageSmoothingEnabled = true; t.drawImage(wMask(b, m), b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+      // a tile drawn at twice the detail (1024 px wide) still covers its 19.08 m of ground
+      t.fillStyle = PATP[n] || (PATP[n] = t.createPattern(im, 'repeat'), im.naturalWidth > 512 && PATP[n].setTransform && PATP[n].setTransform(new DOMMatrix([512 / im.naturalWidth, 0, 0, 512 / im.naturalWidth, 0, 0])), PATP[n]); t.fillRect(rx0 - e, ry0 - e, rx1 - rx0 + 2 * e, ry1 - ry0 + 2 * e); t.globalCompositeOperation = 'destination-in'; t.imageSmoothingEnabled = true; t.drawImage(wMask(b, m), b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
       x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'overlay'; x.drawImage(WTMP, 0, 0); x.restore(); } }
   return ok; }
 const oldPoly = m => [[-182 + m, -165.2 + m], [179.2 - m, -165.2 + m], [179.2 - m, 173.6 - m], [-182 + m, 173.6 - m]].map(([X, Z]) => [sx((X - Z) * C45), sy((X + Z) * C45)]);
@@ -1806,14 +1815,47 @@ function drawFx() {
 
 // ================= world map (opened from the minimap) =================
 const WM = { im: null, k: 1, ox: 0, oz: 0, on: false, ptr: new Map(), pd: 0 };   // k: canvas px per game metre (x); ox, oz: game point at the canvas centre
-function wmFit() { const c = $('wmapC'), M = WORLD.map; return Math.min(c.width / M.w, c.height / (M.h * SP)); }
+// underground the map shows the floor the hero is on: the blocks joined to his own, drawn from their files (walls dark, floors lit, a bright line where they meet)
+function wmExt() { return under() && WM.F ? WM.F : WORLD.map; }
+function wmFloor() { const bi = Math.floor(P.x / WB), bj = Math.floor(P.z / WB), key = bi + '_' + bj; if (WM.F && WM.F.ks.includes(key)) return WM.F;
+  const ks = [], q = [[bi, bj]], seen = new Set([key]); while (q.length && ks.length < 25) { const [i, j] = q.pop(); if (!WORLD.blocks[i + '_' + j]) continue; ks.push(i + '_' + j); for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) { const k = a + '_' + b; if (!seen.has(k)) { seen.add(k); q.push([a, b]); } } }
+  if (!ks.length) ks.push(key); const ij = ks.map(k => k.split('_').map(Number)), i0 = Math.min(...ij.map(v => v[0])), j0 = Math.min(...ij.map(v => v[1])), i1 = Math.max(...ij.map(v => v[0])) + 1, j1 = Math.max(...ij.map(v => v[1])) + 1;
+  const F = WM.F = { ks, x: i0 * WB, z: j0 * WB, w: (i1 - i0) * WB, h: (j1 - j0) * WB, cv: null };
+  const ld = src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+  Promise.all(ks.map(k => Promise.all([ld(`world/g_${k}.webp?v=${V}`), ld(`world/d_${k}.png?v=${V}`)]))).then(L => { if (WM.F !== F) return;
+    const NW = (i1 - i0) * 512, NH = (j1 - j0) * 512, cv = document.createElement('canvas'); cv.width = NW; cv.height = NH; const c = cv.getContext('2d', { willReadFrequently: true }), wall = new Uint8Array(NW * NH).fill(1);
+    ks.forEach((k, n) => { const [g, d] = L[n], ox = (ij[n][0] - i0) * 512, oy = (ij[n][1] - j0) * 512; if (!d) return; if (g) c.drawImage(g, ox, oy, 512, 512); const t = document.createElement('canvas'); t.width = t.height = 512; const x = t.getContext('2d', { willReadFrequently: true }); x.drawImage(d, 0, 0); const a = x.getImageData(0, 0, 512, 512).data;
+      for (let y = 0; y < 512; y++) for (let i = 0; i < 512; i++) wall[(oy + y) * NW + ox + i] = a[(y * 512 + i) * 4] & 1; });
+    const im = c.getImageData(0, 0, NW, NH), a = im.data;
+    for (let y = 0; y < NH; y++) for (let x = 0; x < NW; x++) { const i = y * NW + x, o = i * 4; if (!wall[i]) { const l = (a[o] * 0.3 + a[o + 1] * 0.59 + a[o + 2] * 0.11) / 255, s = 0.55 + 0.45 * l; a[o] = 178 * s + a[o] * 0.25; a[o + 1] = 152 * s + a[o + 1] * 0.25; a[o + 2] = 108 * s + a[o + 2] * 0.25; a[o + 3] = 255; continue; }
+      // a wall within 1.5 m of floor is its edge: bright at the floor, darkening into the rock
+      let e = 9; for (let dy = -3; dy <= 3 && e > 1; dy++) { const yy = y + dy; if (yy < 0 || yy >= NH) continue; for (let dx = -3; dx <= 3; dx++) { const xx = x + dx; if (xx >= 0 && xx < NW && !wall[yy * NW + xx]) { const r = dx * dx + dy * dy; if (r < e) e = r; } } }
+      if (e < 9) { const s = 1 - Math.sqrt(e) / 3; a[o] = 40 + 190 * s; a[o + 1] = 32 + 168 * s; a[o + 2] = 22 + 118 * s; a[o + 3] = 255; } else { const n = ((x * 7 + y * 13) ^ (x * y)) & 7; a[o] = 16 + n; a[o + 1] = 13 + n; a[o + 2] = 10 + n; a[o + 3] = 255; } }
+    c.putImageData(im, 0, 0); let x0 = NW, y0 = NH, x1 = 0, y1 = 0; for (let y = 0; y < NH; y++) for (let x = 0; x < NW; x++) if (!wall[y * NW + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    // the map is framed on the cave itself, a few metres of rock round it
+    if (x1 > x0) { x0 = Math.max(0, x0 - 24); y0 = Math.max(0, y0 - 24); x1 = Math.min(NW, x1 + 24); y1 = Math.min(NH, y1 + 24); const cc = document.createElement('canvas'); cc.width = x1 - x0; cc.height = y1 - y0; cc.getContext('2d').drawImage(cv, -x0, -y0); F.cv = cc; F.x += x0 / 2; F.z += y0 / 2; F.w = cc.width / 2; F.h = cc.height / 2; } else F.cv = cv;
+    if (WM.on && under()) { WM.k = wmFit() * 1.1; WM.ox = P.x; WM.oz = P.z; wmClamp(); } wmDraw(); });
+  return F; }
+function wmDrawDun() { const c = $('wmapC'), m = c.getContext('2d'), W = c.width, H = c.height, F = wmFloor(), k = WM.k, kz = k * SP, X = x => (x - WM.ox) * k + W / 2, Z = z => (z - WM.oz) * kz + H / 2;
+  m.fillStyle = '#0d0b09'; m.fillRect(0, 0, W, H); m.imageSmoothingEnabled = true; m.imageSmoothingQuality = 'high'; if (F.cv) m.drawImage(F.cv, X(F.x), Z(F.z), F.w * k, F.h * kz);
+  m.textAlign = 'center'; m.textBaseline = 'middle'; m.lineJoin = 'round';
+  const text = (t, x, y, px, col) => { m.font = `700 ${Math.round(px * FD)}px "Nanum Myeongjo", serif`; m.lineWidth = 3 * FD; m.strokeStyle = 'rgba(8,6,4,.9)'; m.strokeText(t, x, y); m.fillStyle = col; m.fillText(t, x, y); }, inF = (x, z) => x >= F.x && z >= F.z && x < F.x + F.w && z < F.z + F.h;
+  // ways out: stairs on to the next floor, back up, or out into daylight
+  for (const p of WORLD.portals) if (inF(p.p[0], p.p[1])) { const x = X(p.p[0]), y = Z(p.p[1]), up = p.to[0] < 6000, r = 7 * FD; m.fillStyle = up ? '#2a4a1a' : '#3a1a10'; m.strokeStyle = up ? '#9ae070' : '#f0a060'; m.lineWidth = 1.8 * FD; m.beginPath(); m.roundRect(x - r, y - r, r * 2, r * 2, 2 * FD); m.fill(); m.stroke();
+    m.lineWidth = 1.4 * FD; m.beginPath(); for (let s = 0; s < 3; s++) { const yy = y - r * 0.5 + s * r * 0.5, w = r * (0.35 + s * 0.22); m.moveTo(x - w, yy); m.lineTo(x + w, yy); } m.stroke(); text(up ? '출구' : p.n, x, y - 16 * FD, 11, up ? '#c8f0a8' : '#f6c890'); }
+  for (const o of mobs) if (!o.dead && o.type === 'boss' && inF(o.x, o.z)) { const x = X(o.x), y = Z(o.z); m.fillStyle = '#d070ff'; m.strokeStyle = '#1a0624'; m.lineWidth = 1.5 * FD; m.beginPath(); m.arc(x, y, 5 * FD, 0, 7); m.fill(); m.stroke(); }
+  for (const o of others) if (inF(o.x, o.z)) { m.fillStyle = '#8ad8ff'; m.beginPath(); m.arc(X(o.x), Z(o.z), 3 * FD, 0, 7); m.fill(); }
+  { const x = X(P.x), y = Z(P.z), t = performance.now() / 600; m.strokeStyle = 'rgba(255,225,74,' + (0.75 - 0.5 * (t % 1)) + ')'; m.lineWidth = 2 * FD; m.beginPath(); m.arc(x, y, (7 + 9 * (t % 1)) * FD, 0, 7); m.stroke();
+    m.fillStyle = '#ffe14a'; m.strokeStyle = '#3a2a00'; m.lineWidth = FD; m.beginPath(); for (let i = 0; i < 10; i++) { const r = (i % 2 ? 3.4 : 8) * FD, a = i * Math.PI / 5 - Math.PI / 2; m.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } m.closePath(); m.fill(); m.stroke(); }
+  $('wmapT').textContent = (ZN ? ZN.n : '던전') + ' 지도'; }
+function wmFit() { const c = $('wmapC'), M = wmExt(); return Math.min(c.width / M.w, c.height / (M.h * SP)); }
 function wmOpen() { if (!WORLD || !WORLD.map) return; const c = $('wmapC'); $('wmap').classList.add('on'); c.width = Math.round(c.clientWidth * FD); c.height = Math.round(c.clientHeight * FD); WM.on = true;
   if (!WM.im) { WM.im = new Image(); WM.im.onload = wmDraw; WM.im.src = 'world/map.webp?v=' + V; }
-  const M = WORLD.map, u = under(); WM.k = wmFit() * (u ? 1 : 2.2); WM.ox = u ? M.x + M.w / 2 : P.x; WM.oz = u ? M.z + M.h / 2 : P.z; wmClamp(); wmDraw(); SND.ui && SND.ui('open'); }
+  const M = WORLD.map, u = under(); if (u) wmFloor(); WM.k = wmFit() * (u ? 1.25 : 2.2); WM.ox = P.x; WM.oz = P.z; wmClamp(); wmDraw(); SND.ui && SND.ui('open'); }
 function wmClose() { WM.on = false; WM.ptr.clear(); $('wmap').classList.remove('on'); }
-function wmClamp() { const c = $('wmapC'), M = WORLD.map, f = wmFit(); WM.k = Math.max(f, Math.min(f * 14, WM.k)); const hw = c.width / 2 / WM.k, hh = c.height / 2 / (WM.k * SP);
+function wmClamp() { const c = $('wmapC'), M = wmExt(), f = wmFit(); WM.k = Math.max(f, Math.min(f * 14, WM.k)); const hw = c.width / 2 / WM.k, hh = c.height / 2 / (WM.k * SP);
   WM.ox = hw * 2 >= M.w ? M.x + M.w / 2 : Math.max(M.x + hw, Math.min(M.x + M.w - hw, WM.ox)); WM.oz = hh * 2 >= M.h ? M.z + M.h / 2 : Math.max(M.z + hh, Math.min(M.z + M.h - hh, WM.oz)); }
-function wmDraw() { if (!WM.on) return; const c = $('wmapC'), m = c.getContext('2d'), W = c.width, H = c.height, M = WORLD.map, k = WM.k, kz = k * SP, X = x => (x - WM.ox) * k + W / 2, Z = z => (z - WM.oz) * kz + H / 2, f = k / wmFit();
+function wmDraw() { if (!WM.on) return; if (under()) return wmDrawDun(); const c = $('wmapC'), m = c.getContext('2d'), W = c.width, H = c.height, M = WORLD.map, k = WM.k, kz = k * SP, X = x => (x - WM.ox) * k + W / 2, Z = z => (z - WM.oz) * kz + H / 2, f = k / wmFit();
   m.fillStyle = '#1e4258'; m.fillRect(0, 0, W, H); m.imageSmoothingEnabled = true; m.imageSmoothingQuality = 'high'; if (WM.im && WM.im.naturalWidth) m.drawImage(WM.im, X(M.x), Z(M.z), M.w * k, M.h * kz);
   m.textAlign = 'center'; m.textBaseline = 'middle'; m.lineJoin = 'round';
   const text = (t, x, y, px, col, bold) => { m.font = `${bold ? 700 : 400} ${Math.round(px * FD)}px "Nanum Myeongjo", serif`; m.lineWidth = 3 * FD; m.strokeStyle = 'rgba(8,10,8,.85)'; m.strokeText(t, x, y); m.fillStyle = col; m.fillText(t, x, y); };
@@ -1828,7 +1870,7 @@ function wmDraw() { if (!WM.on) return; const c = $('wmapC'), m = c.getContext('
     m.fillStyle = '#ffe14a'; m.strokeStyle = '#3a2a00'; m.lineWidth = FD; m.beginPath(); for (let i = 0; i < 10; i++) { const r = (i % 2 ? 3.4 : 8) * FD, a = i * Math.PI / 5 - Math.PI / 2; m.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } m.closePath(); m.fill(); m.stroke(); }
   $('wmapT').textContent = '세계 지도' + (ZN ? ' · 현재 위치: ' + ZN.n : ''); }
 function wmZoom(mul, cx, cy) { const c = $('wmapC'), W = c.width, H = c.height; if (cx == null) { cx = W / 2; cy = H / 2; } const gx = WM.ox + (cx - W / 2) / WM.k, gz = WM.oz + (cy - H / 2) / (WM.k * SP); WM.k *= mul; wmClamp(); WM.ox = gx - (cx - W / 2) / WM.k; WM.oz = gz - (cy - H / 2) / (WM.k * SP); wmClamp(); wmDraw(); }
-(() => { const el = $('wmapC'), mini = $('mini').parentNode; mini.addEventListener('click', e => { e.stopPropagation(); wmOpen(); }); $('wmapX').onclick = wmClose; $('wmapP').onclick = () => wmZoom(1.6); $('wmapM').onclick = () => wmZoom(1 / 1.6); $('wmapH').onclick = () => { if (!under()) { WM.ox = P.x; WM.oz = P.z; } wmClamp(); wmDraw(); };
+(() => { const el = $('wmapC'), mini = $('mini').parentNode; mini.addEventListener('click', e => { e.stopPropagation(); wmOpen(); }); $('wmapX').onclick = wmClose; $('wmapP').onclick = () => wmZoom(1.6); $('wmapM').onclick = () => wmZoom(1 / 1.6); $('wmapH').onclick = () => { WM.ox = P.x; WM.oz = P.z; wmClamp(); wmDraw(); };
   const dist = () => { const a = [...WM.ptr.values()]; return Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); };
   el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); WM.ptr.set(e.pointerId, [e.clientX, e.clientY]); if (WM.ptr.size === 2) WM.pd = dist(); });
   el.addEventListener('pointermove', e => { const q = WM.ptr.get(e.pointerId); if (!q) return; const dx = e.clientX - q[0], dy = e.clientY - q[1]; q[0] = e.clientX; q[1] = e.clientY;
