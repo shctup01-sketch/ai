@@ -59,7 +59,8 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 /* ---------- currencies ---------- */
 .cur { top: 10px; left: 50%; transform: translateX(-50%) scale(var(--ut, 1)); transform-origin: 50% 0; display: flex; gap: 8px; }
 .pill { position: relative; display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 3px 0 6px; background: linear-gradient(#1c1a17, #090808); border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(160,132,82,.45), 0 2px 8px rgba(0,0,0,.6); clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%); padding-left: 10px; padding-right: 8px; }
-.pill svg { width: 22px; height: 22px; flex: none; }
+.pill svg, .pill .pcoin { width: 22px; height: 22px; flex: none; }
+.pill .pcoin { transform: scale(1.3); filter: drop-shadow(0 1px 1px rgba(0,0,0,.7)); }
 .bufs { display: flex; gap: 3px; margin-top: 3px; min-height: 0; } .bufs i { position: relative; width: 20px; height: 20px; border-radius: 4px; font: 700 11px/20px sans-serif; text-align: center; color: #fff; font-style: normal; background: var(--c); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(255,255,255,.35); text-shadow: 0 1px 1px #000; } .bufs b { position: absolute; right: -3px; bottom: -4px; font-size: 9px; line-height: 1; background: #000; padding: 1px 2px; border-radius: 3px; }
 .item .on { color: #9fe07a; }
 .pill span { min-width: 92px; text-align: right; font-size: 14.5px; color: var(--bone); }
@@ -230,7 +231,7 @@ body.pc #game { cursor: default; }
 /* ---------- portrait phones: tighter layout ---------- */
 @media (orientation: portrait) {
   .me { top: 6px; gap: 4px; } .port { width: 60px; height: 60px; } .bars { width: 118px; } .bar { height: 15px; } .bar > span { font-size: 10px; padding: 0 4px; } .pow { font-size: 11.5px; }
-  .cur { left: 10px; transform: scale(var(--ut, 1)); transform-origin: 0 0; top: calc(6px + 76px * var(--ut, 1)); gap: 6px; } .pill { height: 28px; } .pill svg { width: 22px; height: 22px; } .pill span { min-width: 70px; font-size: 13px; } .pill.gem span { min-width: 34px; } .pill button { width: 22px; height: 22px; font-size: 15px; }
+  .cur { left: 10px; transform: scale(var(--ut, 1)); transform-origin: 0 0; top: calc(6px + 76px * var(--ut, 1)); gap: 6px; } .pill { height: 28px; } .pill svg, .pill .pcoin { width: 22px; height: 22px; } .pill span { min-width: 70px; font-size: 13px; } .pill.gem span { min-width: 34px; } .pill button { width: 22px; height: 22px; font-size: 15px; }
   .qp { top: calc(8px + 112px * var(--ut, 1)); width: 176px; }
   .menu { gap: 1px; right: 6px; } .ib { width: 36px; } .ib svg { width: 32px; height: 32px; } .ib span { font-size: 10px; } .burger { width: 32px; height: 32px; } .burger svg { width: 20px; height: 20px; }
   .mini { top: calc(6px + 46px * var(--ut, 1)); right: 6px; width: 128px; } .mini canvas { width: 118px; height: 84px; } .mini header { font-size: 10.5px; padding: 1px 8px 3px; }
@@ -262,7 +263,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><svg viewBox="0 0 32 32"><defs><radialGradient id="gc" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#f0dca0"/><stop offset=".5" stop-color="#b08a3a"/><stop offset="1" stop-color="#4a3410"/></radialGradient></defs><circle cx="16" cy="16" r="12" fill="url(#gc)" stroke="#1a1206" stroke-width="1.5"/><circle cx="16" cy="16" r="8" fill="none" stroke="#5a4214" stroke-width="1.2"/><path d="M16 10.5v11M12.5 13.5h7" stroke="#5a4214" stroke-width="1.6"/></svg><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=121" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -301,7 +302,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 120;
+const CELL = 80, AX = 40, AY = 60, V = 121;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -548,9 +549,9 @@ iC('bl_wind', '바람 정령의 벨트', 'belt', 'kam', 0, { wc: 150, t: '바람
 iC('bl_chief', '족장의 벨트', 'belt', 'kam', 0, { hp: 150, str: 2, t: 'HP 30% 이하일 때 받는 피해 −15%' }, 1);
 // ---- 소모품 (겹쳐진다): 물약 0.5 · 주문서 0.2
 const iU = (id, n, w, p, d, x) => IT[id] = Object.assign({ n, k: 'use', w, pr: p, d, st: 1 }, x);
-iU('hp1', '하급 체력 물약', 0.5, 30, 'HP 45~60 회복 · 재사용 1.5초', { heal: [45, 60], ic: ['pot_hp'] });
-iU('hp2', '중급 체력 물약', 0.5, 120, 'HP 90~120 회복 · 재사용 1.5초', { heal: [90, 120], ic: ['pot_hp', 'hue-rotate(-18deg) saturate(1.3) brightness(1.12)'] });
-iU('hp3', '상급 체력 물약', 0.5, 300, 'HP 180~230 회복 · 재사용 1.5초', { heal: [180, 230], ic: ['pot_hp', 'hue-rotate(-34deg) saturate(1.6) brightness(1.25)'] });
+iU('hp1', '하급 체력 물약', 0.5, 30, 'HP 45~60 회복 · 재사용 1.5초', { heal: [45, 60], ic: ['pot_hp1'] });
+iU('hp2', '중급 체력 물약', 0.5, 120, 'HP 90~120 회복 · 재사용 1.5초', { heal: [90, 120], ic: ['pot_hp2'] });
+iU('hp3', '상급 체력 물약', 0.5, 300, 'HP 180~230 회복 · 재사용 1.5초', { heal: [180, 230], ic: ['pot_hp3'] });
 iU('mp1', '하급 마나 물약', 0.5, 60, 'MP 25 회복 · 재사용 1.5초', { mana: 25, ic: ['pot_wisdom', 'brightness(.85)'] });
 iU('mp2', '중급 마나 물약', 0.5, 200, 'MP 60 회복 · 재사용 1.5초', { mana: 60, ic: ['pot_wisdom', 'hue-rotate(20deg)'] });
 iU('mp3', '상급 마나 물약', 0.5, 600, 'MP 120 회복 · 재사용 1.5초', { mana: 120, ic: ['pot_wisdom', 'hue-rotate(40deg) brightness(1.2)'] });
@@ -1645,7 +1646,7 @@ function walkMs(mx, mz) { const D = WALK_D[dirOf(mx, mz)], a = Math.hypot(D[0], 
 // e: the local hero (default) or another player online, who carries his own sheet (e.sh) and animation table (e.ka) once loaded
 // an item on the ground: its bag icon, small, with a soft shadow; gear glints, the rare ones stand in a thin pillar of light
 const DIC = {};
-function dropIcon(id) { let o = DIC[id]; if (o) return o.ok ? o : null; o = DIC[id] = { ok: 0, cv: null }; const h = id === 'gold' ? '<svg viewBox="0 0 36 36"><g stroke="#3a2606" stroke-width="1.3">' + [[11, 27, '#b98a2c'], [25, 27, '#b98a2c'], [18, 28.5, '#d9ab45'], [14, 22.5, '#d9ab45'], [22, 22.5, '#c99a38'], [18, 17, '#f0cf6e']].map(([x, y, c]) => `<ellipse cx="${x}" cy="${y + 2.2}" rx="6.6" ry="3.3" fill="#7a5412"/><ellipse cx="${x}" cy="${y}" rx="6.6" ry="3.3" fill="${c}"/><ellipse cx="${x - 1.2}" cy="${y - 0.7}" rx="2.6" ry="1" fill="#fff3c4" stroke="none" opacity=".7"/>`).join('') + '</g></svg>' : iIcon(id), im = new Image(), m = h.match(/src="([^"]+)"/), f = (h.match(/style="filter:([^"]+)"/) || [])[1];
+function dropIcon(id) { let o = DIC[id]; if (o) return o.ok ? o : null; o = DIC[id] = { ok: 0, cv: null }; const h = id === 'gold' ? ICO('gold') : iIcon(id), im = new Image(), m = h.match(/src="([^"]+)"/), f = (h.match(/style="filter:([^"]+)"/) || [])[1];
   im.onload = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 48; const x = cv.getContext('2d'); if (f) x.filter = f; x.drawImage(im, 0, 0, 48, 48); o.cv = cv; o.ok = 1; };
   im.src = m ? m[1] : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(h.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" ')); return null; }
 function drawDrop(d) { const X = sx(d.x), Y = sy(d.z, d.h), s = Math.max(20, 1.3 * PPM) * (d.id === 'gold' ? (d.n >= 1000 ? 0.8 : d.n >= 100 ? 0.66 : 0.56) : IT[d.id].k === 'use' ? 0.7 : 1), o = dropIcon(d.id), left = DLIFE - d.t; if (left < 12 && (clock * 5 | 0) % 2) return null;
@@ -1963,10 +1964,10 @@ function openDlg(kind) {
   if (kind === 'guardOld') { const done = S.qDone >= S.qGoal; h = done ? `<h3>마을 경비병</h3><p>정말 고맙소, 용사여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.</p><div class="row"><button class="btn pri" data-a="reward">보상 받기 (5,000 루엔 · 경험치 2,000)</button></div>` : `<h3>마을 경비병</h3><p>숲에서 내려온 늑대들이 다리 건너 동쪽 들판을 어슬렁거리고 있소. 늑대 ${S.qGoal}마리를 처치해 주시오. (${S.qDone}/${S.qGoal})</p><div class="row"><button class="btn" data-a="close">알겠소</button><button class="btn pri" data-a="go">사냥터로 이동</button></div>`; }
   else if (kind === 'guard') h = `<h3>마을 경비병</h3>${questDlg('guard') || '<p>마을은 내가 지키고 있소. 초원에 나간다면 훈련장 교관과 야영지의 사냥꾼부터 만나 보시오.</p>'}<div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'instructor') h = `<h3>훈련 교관 하겐</h3>${questDlg('instructor') || '<p>허수아비는 언제든 자네를 기다리고 있네. 강타와 회전 베기를 섞어 초당 대미지를 끌어올려 보게.</p>'}<div class="row"><button class="btn" data-a="close">닫기</button></div>`;
-  else if (kind === 'hunter') h = `<h3>사냥꾼 에드릭</h3>${questDlg('hunter') || '<p>초원은 바람이 좋지. 사냥에 필요한 물약은 여기서도 살 수 있네.</p>'}<div class="item">${ICO('pot_hp')}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICON_POT}<div><b>하급 체력 물약 ×10</b>야영지 특가</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'hunter') h = `<h3>사냥꾼 에드릭</h3>${questDlg('hunter') || '<p>초원은 바람이 좋지. 사냥에 필요한 물약은 여기서도 살 수 있네.</p>'}<div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약 ×10</b>야영지 특가</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (!NET && /^(merchant|shop|peddler)$/.test(kind)) h = shopHtml();
   else if (!NET && CRAFT_AS[kind]) h = craftHtml(kind);
-  else if (kind === 'merchant' || kind === 'shop') h = `<h3>마을 상인</h3><p>어서 오세요! 여행에 필요한 물건이 있답니다. (보유 루엔 ${fmt(S.gold)})</p><div class="item">${ICO('pot_hp')}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICON_POT}<div><b>하급 체력 물약 ×10</b>한 번에 10개</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="item">${potIcon(BP.s.col)}<div><b>신속 물약</b>${BP.s.d} · 보유 ${S.bp.s}개</div><button class="btn" data-a="buyS">200 루엔</button></div><div class="item">${ICON_SCROLL}<div><b>무기 강화 주문서</b>무기 +1 · 안전 강화 이후엔 실패하면 무기가 사라져요 · 보유 ${S.scrW}장</div><button class="btn" data-a="buyW">30,000 루엔</button></div><div class="item">${ICON_SCROLL}<div><b>방어구 강화 주문서</b>방어구 +1 (AC -1) · 보유 ${S.scrA}장</div><button class="btn" data-a="buyA">15,000 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'merchant' || kind === 'shop') h = `<h3>마을 상인</h3><p>어서 오세요! 여행에 필요한 물건이 있답니다. (보유 루엔 ${fmt(S.gold)})</p><div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약 ×10</b>한 번에 10개</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="item">${potIcon(BP.s.col)}<div><b>신속 물약</b>${BP.s.d} · 보유 ${S.bp.s}개</div><button class="btn" data-a="buyS">200 루엔</button></div><div class="item">${ICON_SCROLL}<div><b>무기 강화 주문서</b>무기 +1 · 안전 강화 이후엔 실패하면 무기가 사라져요 · 보유 ${S.scrW}장</div><button class="btn" data-a="buyW">30,000 루엔</button></div><div class="item">${ICON_SCROLL}<div><b>방어구 강화 주문서</b>방어구 +1 (AC -1) · 보유 ${S.scrA}장</div><button class="btn" data-a="buyA">15,000 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'teleporter' && WORLD) h = tpHtml();
   else if (NPC_TALK[kind]) h = `<h3>${esc(giverName(kind) || kind)}</h3><p>${NPC_TALK[kind]}</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'menu' || kind === 'char' || kind === 'bag') h = invHtml();
@@ -2097,7 +2098,7 @@ function paintButtons() {
   if (CID !== 'knight') paintClassButtons(ctxOf, disc);
   // painted skill icons over the drawn fallbacks (the round button frame crops the square tile); the potion icon sits inside its disc
   const skin = (id, n, k) => { const cv = $(id).querySelector('canvas'), c = cv.getContext('2d'), s = cv.width, im = new Image(); im.onload = () => { if (!k) c.clearRect(0, 0, s, s); const o = s * (k || 0); c.drawImage(im, o, o, s - 2 * o, s - 2 * o); }; im.src = 'icons/' + n + '.webp?v=' + V; };
-  skin('bAtk', 'skill_attack'); (SK_ICON[CID] || []).forEach((n, i) => skin('bS' + (i + 1), n)); skin('bPot', 'pot_hp', 0.12);
+  skin('bAtk', 'skill_attack'); (SK_ICON[CID] || []).forEach((n, i) => skin('bS' + (i + 1), n)); skin('bPot', 'pot_hp1', 0.12);
   { const [c, s] = ctxOf('bAuto'); disc(c, s, '#2a2622', '#080706'); c.save(); c.translate(s / 2, s * 0.36); c.strokeStyle = '#b8a888'; c.lineWidth = s * 0.05; c.lineCap = 'round'; for (const sg of [-1, 1]) { c.beginPath(); c.moveTo(-sg * s * 0.17, -s * 0.15); c.lineTo(sg * s * 0.13, s * 0.12); c.stroke(); } c.restore(); }
 }
 

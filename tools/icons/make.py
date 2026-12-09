@@ -780,6 +780,28 @@ def import_glb(path):
     return [o for o in bpy.data.objects if o not in before]
 
 
+def glb_item(path, el=12, rz=0.0, val=1.5, sat=1.1):
+    """an uploaded model (.glb, Y up, standing upright) as the icon subject, textures as they are"""
+    objs = import_glb(path)
+    for o in objs:
+        if o.type == 'MESH':   # the 2D pass darkens: lift the texture so the icon reads at 40 px
+            for m in o.data.materials:
+                nt = m.node_tree
+                b = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+                if b and b.inputs['Base Color'].is_linked:
+                    src = b.inputs['Base Color'].links[0].from_socket
+                    hsv = nt.nodes.new('ShaderNodeHueSaturation')
+                    hsv.inputs['Value'].default_value = val
+                    hsv.inputs['Saturation'].default_value = sat
+                    nt.links.new(src, hsv.inputs['Color'])
+                    nt.links.new(hsv.outputs['Color'], b.inputs['Base Color'])
+    root = empty('root')
+    for o in objs:
+        if o.parent is None:
+            o.parent = root
+    return dict(el=el, rz=rz)
+
+
 def wpn_knight(M):
     objs = import_glb('tools/autorig/weapons/sword_basic.glb')
     for o in objs:
@@ -1716,6 +1738,9 @@ def ring(M):
 
 
 ICONS = dict(
+    # uploaded models (tools/icons/models, textures reduced to 1024 px)
+    pot_hp1=lambda M: glb_item('tools/icons/models/pot_hp1.glb'), pot_hp2=lambda M: glb_item('tools/icons/models/pot_hp2.glb'),
+    pot_hp3=lambda M: glb_item('tools/icons/models/pot_hp3.glb'), gold=lambda M: glb_item('tools/icons/models/gold.glb', el=28, val=1.35),
     pot_hp=pot_hp, pot_courage=pot_courage, pot_hunter=pot_hunter, pot_wisdom=pot_wisdom, pot_swift=pot_swift,
     scroll_wpn=scroll_wpn, scroll_arm=scroll_arm,
     # knight
@@ -1915,9 +1940,27 @@ def paint(im, size=128, sat=0.72, contrast=1.15, gamma=1.18, kr=2, ink=0.5, outl
     return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA')
 
 
+PLAIN = {'pot_hp1', 'pot_hp2', 'pot_hp3', 'gold'}   # uploaded models: keep the render as it is (their own textures carry the look)
+
+
+def plain(im, size=128, pad=5, outline=(16, 9, 4)):
+    """the render cropped to the object, fitted into the tile, a little crisper, with the same dark outline as the painted icons"""
+    from PIL import Image, ImageFilter, ImageEnhance, ImageChops
+    im = im.convert('RGBA'); im = im.crop(im.split()[3].point(lambda v: 255 if v > 24 else 0).getbbox())
+    k = (size - 2 * pad) / max(im.size); im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+    rgb = ImageEnhance.Contrast(ImageEnhance.Color(im.convert('RGB')).enhance(1.08)).enhance(1.1).filter(ImageFilter.UnsharpMask(1.2, 70, 2))
+    a = im.split()[3].point(lambda v: 0 if v < 90 else min(255, int((v - 90) * 2.2)))
+    tile = Image.new('RGBA', (size, size), (0, 0, 0, 0)); ox, oy = (size - im.width) // 2, (size - im.height) // 2
+    body = Image.new('RGBA', (size, size), (0, 0, 0, 0)); body.paste(Image.merge('RGBA', (*rgb.split(), a)), (ox, oy))
+    ring = body.split()[3].filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(0.6))
+    tile.paste(Image.new('RGBA', (size, size), outline + (255,)), (0, 0), ring); tile.alpha_composite(body)
+    return tile
+
+
 def post(png, webp, size=128, quality=85):
     from PIL import Image
-    paint(Image.open(png)).save(webp, 'WEBP', quality=quality, alpha_quality=90, method=6)
+    name = os.path.splitext(os.path.basename(png))[0]
+    (plain if name in PLAIN else paint)(Image.open(png)).save(webp, 'WEBP', quality=quality + (5 if name in PLAIN else 0), alpha_quality=90, method=6)
 
 
 def sheet(icon_dir, path, names, ref=None):
