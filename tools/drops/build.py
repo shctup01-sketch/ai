@@ -42,7 +42,8 @@ band(12, 'sw_witch ar_witch ar_shadow ar_abyss hm_witch hm_wknight hm_shadow ck_
 band(13, 'gs_obsid sw_obsid bw_obsid st_obsid mc_fire st_flame ar_obsid bt_lava er_flame bl_fire')
 band(14, 'sp_garg st_dark sw_dk xb_keep dg_shadow ar_fallen hm_fallen ck_dk gl_fallen bt_fallen sd_garg')
 GEARK = ('wpn', 'armor', 'helm', 'cloak', 'shirt', 'gloves', 'boots', 'shield', 'neck', 'ring', 'ear', 'belt')
-miss = [i for i, t in IT.items() if t['k'] in GEARK and i not in BAND]; assert not miss, miss
+TEST = {'bl_test'}   # test-only items (rpg ?allw=1), never dropped
+miss = [i for i, t in IT.items() if t['k'] in GEARK and i not in BAND and i not in TEST]; assert not miss, miss
 cat = lambda i: 'w' if IT[i]['k'] == 'wpn' else 'r' if IT[i]['k'] in ('neck', 'ring', 'ear', 'belt') else 'a'
 POOL = {}   # w<b> / a<b> / r<b>: that band's gear and the band below it; g<b>: all three
 for i, b in BAND.items():
