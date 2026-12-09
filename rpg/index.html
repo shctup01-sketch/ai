@@ -167,6 +167,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 .grid { flex: none; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-auto-rows: 40px; gap: 3px; max-height: 169px; overflow-y: auto; }
 .cell { position: relative; padding: 0; border: 1px solid #000; background: rgba(0,0,0,.5); box-shadow: inset 0 0 0 1px rgba(160,132,82,.18); display: grid; place-items: center; }
 button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0 0 0 1px rgba(160,132,82,.45); }
+.cell.bx { background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px rgba(212,183,122,.5); border-style: dashed; border-color: rgba(212,183,122,.45); } .cell.bx span { font: 700 20px/1 sans-serif; color: var(--brass2); } .info em.ok { font-style: normal; color: #f0c870; } .info em.no { font-style: normal; color: #e07a5a; }
 .info { flex: 1; min-height: 0; overflow-y: auto; margin-top: 6px; padding: 5px 6px; background: rgba(0,0,0,.35); font-size: 12px; }
 .info b { color: var(--bone); font-family: "Nanum Myeongjo", serif; font-size: 13px; } .info .hint { margin: 2px 0 4px; font-size: 11.5px; line-height: 1.45; color: var(--dim); }
 .info .acts { display: flex; gap: 6px; } .info .btn { min-width: 64px; height: 30px; font-size: 12.5px; }
@@ -263,7 +264,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=137" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=138" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -302,7 +303,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 137;
+const CELL = 80, AX = 40, AY = 60, V = 138;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -755,7 +756,10 @@ const KIT_NET = { knight: { wpn: 'sw_seria', helm: 'hm_steel', armor: 'ar_steel'
   archer: { wpn: 'bw_orc', helm: 'hm_cap', armor: 'ar_bear', cloak: 'ck_wolf', gloves: 'gl_archer', boots: 'bt_leather', belt: 'bl_leather' }, mage: { wpn: 'st_spirit', helm: 'hm_cap', armor: 'ar_spirit', cloak: 'ck_star', gloves: 'gl_leather', boots: 'bt_leather', belt: 'bl_leather' } };
 // offline: the apprentice kit of a level 1 character (online the server still hands out the old kit, KIT_NET)
 const KIT = NET ? KIT_NET : { knight: { wpn: 'sw_app', shield: 'sd_wood', helm: 'hm_cap', armor: 'ar_robe', boots: 'bt_leather' }, archer: { wpn: 'bw_app', helm: 'hm_cap', armor: 'ar_robe', boots: 'bt_leather' }, mage: { wpn: 'st_app', helm: 'hm_cap', armor: 'ar_robe', boots: 'bt_leather' } };
-const SLOTS = ['wpn', 'shield', 'helm', 'armor', 'shirt', 'cloak', 'gloves', 'boots', 'neck', 'ring1', 'ring2', 'ear', 'belt'], BAGN = 40;
+const SLOTS = ['wpn', 'shield', 'helm', 'armor', 'shirt', 'cloak', 'gloves', 'boots', 'neck', 'ring1', 'ring2', 'ear', 'belt'];
+// 가방 확장: 기본 40칸, 루엔으로 한 번에 8칸씩 5번까지 (최대 80칸). S.bx = 확장한 횟수 (캐릭터마다)
+const BAGX = [100000, 300000, 600000, 1000000, 2000000], bagN = () => 40 + 8 * Math.min(BAGX.length, S.bx || 0);
+function bagExpand() { const i = S.bx || 0, c = BAGX[i]; if (NET || c == null) return; if (S.gold < c) { toast(`루엔이 부족합니다 (${fmt(c)} 루엔 필요)`); return; } S.gold -= c; S.bx = i + 1; log(`가방을 확장했습니다. (${bagN() - 8} → ${bagN()}칸, −${fmt(c)} 루엔)`); toast(`가방 ${bagN()}칸`); SND.play('pickup', P.x, P.z, 'gold'); save(); }
 // carried things: S.eq[slot] = worn piece { id, en(강화), bl(1 축복, −1 저주), un(미확인) } · S.bag = pieces and stacks { id, n } · potions and enchant scrolls stay in their old counters (the server knows those)
 const CNT = { hp1: ['pot'], scrW: ['scrW'], scrA: ['scrA'], pc: ['bp', 'c'], ph: ['bp', 'h'], pw: ['bp', 'w'], ps: ['bp', 's'] };
 const cGet = id => { const c = CNT[id]; return (c[1] ? S[c[0]][c[1]] : S[c[0]]) || 0; }, cAdd = (id, n) => { const c = CNT[id]; if (c[1]) S[c[0]][c[1]] = cGet(id) + n; else S[c[0]] = cGet(id) + n; };
@@ -802,9 +806,9 @@ const cant = why => { if (clock - fullT > 2) { fullT = clock; toast(why); } retu
 const bagUsed = () => S.bag.length + Object.keys(CNT).filter(k => cGet(k) > 0).length;
 // into the bag: stacks pile up, gear takes a cell each; refused at 100% weight or when the 40 cells are full
 function give(id, n, x) { const it = IT[id]; n = n || 1; if (!it) return 0; if (it.w > 0 && WT.lv >= 3) return cant('무게 100% — 더 들 수 없습니다');
-  if (CNT[id]) { if (!cGet(id) && bagUsed() >= BAGN) return cant('가방이 가득 찼습니다'); cAdd(id, n); }
-  else if (it.st) { const b = S.bag.find(b => b.id === id); if (b) b.n += n; else { if (bagUsed() >= BAGN) return cant('가방이 가득 찼습니다'); S.bag.push({ id, n }); } }
-  else for (let i = 0; i < n; i++) { if (bagUsed() >= BAGN) return cant('가방이 가득 찼습니다'); S.bag.push(Object.assign({ id, en: 0 }, x)); }
+  if (CNT[id]) { if (!cGet(id) && bagUsed() >= bagN()) return cant('가방이 가득 찼습니다'); cAdd(id, n); }
+  else if (it.st) { const b = S.bag.find(b => b.id === id); if (b) b.n += n; else { if (bagUsed() >= bagN()) return cant('가방이 가득 찼습니다'); S.bag.push({ id, n }); } }
+  else for (let i = 0; i < n; i++) { if (bagUsed() >= bagN()) return cant('가방이 가득 찼습니다'); S.bag.push(Object.assign({ id, en: 0 }, x)); }
   wUpd(); return 1; }
 function take(id, n) { n = n || 1; if (have(id) < n) return 0; if (CNT[id]) cAdd(id, -n); else for (let i = S.bag.length - 1; i >= 0 && n > 0; i--) { const b = S.bag[i]; if (b.id !== id) continue; const k = Math.min(n, b.n || 1); n -= k; if (b.n > k) b.n -= k; else S.bag.splice(i, 1); } wUpd(); return 1; }
 // ---- names, descriptions, icons. Icons: the painted icon of that kind of item, tinted by material (each item does not have its own painting yet)
@@ -899,7 +903,7 @@ function equip(i) { const b = S.bag[i], it = b && IT[b.id]; if (!it || it.st || 
   if (NET && b.ns) netSend({ t: 'eq', s, on: 1 }); log(`${iname(b)}을(를) 착용했습니다.`);
   if (b.bl < 0) { b.un = 0; log('저주받은 장비입니다! 손에서 떨어지지 않습니다.'); toast('저주받은 장비…'); }
   INV.sel = 'eq_' + s; gearCh(s === 'wpn' || s === 'shield' || it.two); }
-function unequip(s) { const e = eqOf(s); if (!e || P.dead) return; if (e.bl < 0) { toast('저주받은 장비는 벗을 수 없습니다 (해제 주문서)'); return; } if (bagUsed() >= BAGN) { toast('가방이 가득 찼습니다'); return; }
+function unequip(s) { const e = eqOf(s); if (!e || P.dead) return; if (e.bl < 0) { toast('저주받은 장비는 벗을 수 없습니다 (해제 주문서)'); return; } if (bagUsed() >= bagN()) { toast('가방이 가득 찼습니다'); return; }
   delete S.eq[s]; S.bag.push(e); if (NET && e.ns) netSend({ t: 'eq', s, on: 0 }); log(`${iname(e)}을(를) 벗었습니다.`); INV.sel = 'b' + (S.bag.length - 1); gearCh(s === 'wpn' || s === 'shield'); }
 // online the server owns the class kit (enchant levels and which pieces are off); nothing else is in the bag there yet
 function netGear(y) { S.eq = {}; S.bag = []; const off = Array.isArray(y.off) ? y.off : []; for (const k in y.en || {}) { const id = KIT[CID][k]; if (!id) continue; const b = { id, en: y.en[k] || 0, ns: 1 }; if (off.indexOf(k) >= 0) S.bag.push(b); else S.eq[k] = b; } }
@@ -908,7 +912,7 @@ const SHOP = { tab: 'use' }, SHOP_USE = ['hp1', 'hp2', 'hp3', 'mp1', 'mp2', 'mp3
 const townN = () => WORLD ? tpHere().n : '바람결 마을';
 const sellP = it => it.sv != null ? it.sv : it.pr ? Math.floor(it.pr * 0.4) : it.k === 'wpn' ? (it.ws[1] + it.wl[1]) * 25 + it.add * 100 : it.ac != null ? 200 + it.ac * 250 : it.acc ? 600 : 0;   // 상점에서 팔지 않는 장비는 설계서에 되파는 값이 없어 임시 값
 function shopHtml() { const tn = townN(), tab = SHOP.tab, row = (ic, name, d, btns) => `<div class="item">${ic}<div><b>${name}</b>${d}</div>${btns}</div>`;
-  let h = `<h3>${esc(tn)} 상인</h3><p class="sm">보유 루엔 ${fmt(S.gold)} · 무게 ${Math.floor(WT.r * 100)}% · 가방 ${bagUsed()}/${BAGN}</p><div class="tabs2">${[['use', '소모품'], ['wpn', '무기'], ['arm', '방어구'], ['acc', '장신구'], ['sell', '판매']].map(([k, t]) => `<button class="btn${k === tab ? ' pri' : ''}" data-a="st_${k}">${t}</button>`).join('')}</div><div class="list">`;
+  let h = `<h3>${esc(tn)} 상인</h3><p class="sm">보유 루엔 ${fmt(S.gold)} · 무게 ${Math.floor(WT.r * 100)}% · 가방 ${bagUsed()}/${bagN()}</p><div class="tabs2">${[['use', '소모품'], ['wpn', '무기'], ['arm', '방어구'], ['acc', '장신구'], ['sell', '판매']].map(([k, t]) => `<button class="btn${k === tab ? ' pri' : ''}" data-a="st_${k}">${t}</button>`).join('')}</div><div class="list">`;
   if (tab === 'sell') { const L = bagItems().filter(o => o.sell > 0); for (const o of L) h += row(o.icon, o.name + (o.n > 1 ? ` ×${o.n}` : ''), `개당 ${fmt(o.sell)} 루엔`, `<button class="btn" data-a="ss_${o.id}_1">판매</button>${o.n > 1 ? `<button class="btn" data-a="ss_${o.id}_0">전부</button>` : ''}`); if (!L.length) h += '<p class="sm">팔 물건이 없어요.</p>'; }
   else { const ids = tab === 'use' ? SHOP_USE : Object.keys(IT).filter(id => { const it = IT[id]; return it.pr && !it.st && (!it.tw || it.tw === tn) && (tab === 'wpn' ? it.k === 'wpn' : tab === 'acc' ? it.acc : !it.acc && it.k !== 'wpn') && canWear(it); });
     for (const id of ids) { const it = IT[id]; h += row(iIcon(id), it.n, idesc(it).replace(/<br>/g, ' · ') + (it.st ? ` · 보유 ${have(id)}` : ''), `<button class="btn" data-a="sb_${id}_1">${fmt(it.pr)}</button>${it.st && it.pr <= 1000 ? `<button class="btn" data-a="sb_${id}_10">×10</button>` : ''}`); }
@@ -923,7 +927,7 @@ function craftHtml(kind) { const who = CRAFT_AS[kind], tn = townN(), L = RCP.map
     h += `<div class="item">${iIcon(r[2])}<div><b>${it.n}</b>${it.st ? '' : idesc(it).replace(/<br>/g, ' · ') + '<br>'}${r.slice(4).map(([id, n]) => `<span class="${have(id) >= n ? 'ok' : 'no'}">${IT[id].n} ${have(id)}/${n}</span>`).join(' · ')}</div><button class="btn${ok ? '' : ' off'}" data-a="cr_${i}">${fmt(fee)}</button></div>`; }
   return h + `</div><button class="x" data-a="close" aria-label="닫기">✕</button>`; }
 function craft(i) { const r = RCP[i], fee = rcpFee(r), it = IT[r[2]]; if (S.gold < fee) { toast('루엔이 부족합니다'); return; } if (!r.slice(4).every(([id, n]) => have(id) >= n)) { toast('재료가 부족합니다'); return; }
-  if (WT.lv >= 3 || bagUsed() >= BAGN && !have(r[2])) { toast(WT.lv >= 3 ? '무게 100% — 더 들 수 없습니다' : '가방이 가득 찼습니다'); return; }
+  if (WT.lv >= 3 || bagUsed() >= bagN() && !have(r[2])) { toast(WT.lv >= 3 ? '무게 100% — 더 들 수 없습니다' : '가방이 가득 찼습니다'); return; }
   for (const [id, n] of r.slice(4)) take(id, n); S.gold -= fee; give(r[2], 1); log(`${it.n}을(를) 만들었습니다.`); toast('제작 완료'); save(); }
 let ST = stats(); P.hp = ST.maxHp; P.mp = ST.maxMp; wUpd(); WOK = 1;
 // ---- buff potions (design doc 물약): drop-only class potions last 10 min, 신속 물약 5 min; attack speed bonuses all add up (no cap), move speed takes the best one ----
@@ -2021,18 +2025,19 @@ function bagItems() { const L = [];
 function invHtml() { const st = ST.st, sel = INV.sel, items = bagItems(), asp = Math.round((aspd() - 1) * 100), msp = Math.round((mspd() - 1) * 100), wl = Math.max(0, WT.lv);
   const slots = Object.keys(SLOT_POS).map(k => { const [x, y] = SLOT_POS[k], e = eqOf(k);
     return `<button class="slot${e ? ' on' : ''}${sel === 'eq_' + k ? ' sel' : ''}" style="left:${x}%;top:${y}%" data-a="sel_eq_${k}" aria-label="${slotName(k)}">${e ? iIcon(e.id) + (e.en ? `<i>+${e.en}</i>` : '') : `<span>${slotName(k)}</span>`}</button>`; }).join('');
-  const cells = Array.from({ length: BAGN }, (_, i) => { const it = items[i]; return it ? `<button class="cell${sel === it.id ? ' sel' : ''}" data-a="sel_${it.id}">${it.icon}${it.n > 1 ? `<i>${it.n > 999 ? '999+' : it.n}</i>` : it.un ? '<i>?</i>' : it.en ? `<i>+${it.en}</i>` : ''}</button>` : '<span class="cell"></span>'; }).join('');
+  const cells = Array.from({ length: bagN() }, (_, i) => { const it = items[i]; return it ? `<button class="cell${sel === it.id ? ' sel' : ''}" data-a="sel_${it.id}">${it.icon}${it.n > 1 ? `<i>${it.n > 999 ? '999+' : it.n}</i>` : it.un ? '<i>?</i>' : it.en ? `<i>+${it.en}</i>` : ''}</button>` : '<span class="cell"></span>'; }).join('') + (!NET && (S.bx || 0) < BAGX.length ? `<button class="cell bx${sel === 'bagx' ? ' sel' : ''}" data-a="sel_bagx" aria-label="가방 확장"><span>＋</span></button>` : '');
   let info = '<p class="hint">칸을 누르면 자세한 내용이 나와요. 장비는 가방에서 눌러 착용하고, 착용 칸을 누르면 벗거나 강화할 수 있어요.</p>';
   if (sel.startsWith('eq_')) { const k = sel.slice(3), e = eqOf(k);
     if (!e) info = `<b>${slotName(k)} — 비어 있음</b><p class="hint">${k === 'wpn' ? '지금은 맨손이에요 (타격 2). ' : ''}가방에서 ${slotName(k)}을(를) 눌러 착용하세요.</p>`;
     else { const it = IT[e.id], has = have(it.k === 'wpn' ? 'scrW' : 'scrA'); info = `<b>${iname(e)}</b><p class="hint">${idesc(it, e)}</p><div class="acts"><button class="btn" data-a="uneq_${k}">벗기</button>${it.acc ? '' : `<button class="btn${has ? '' : ' off'}" data-a="en_${k}">강화${(e.en || 0) >= it.safe ? ' · 위험' : ''} (${has}장)</button>`}</div>`; } }
+  else if (sel === 'bagx') { const i = S.bx || 0, c = BAGX[i]; info = c == null ? '<b>가방 확장</b><p class="hint">가방이 최대(80칸)로 확장되었습니다.</p>' : `<b>가방 확장 (${i + 1}/${BAGX.length})</b><p class="hint">가방을 8칸 늘립니다: ${bagN()} → ${bagN() + 8}칸 · 최대 ${40 + 8 * BAGX.length}칸<br>비용 <em class="${S.gold >= c ? 'ok' : 'no'}">${fmt(c)} 루엔</em> (보유 ${fmt(S.gold)})</p><div class="acts"><button class="btn${S.gold >= c ? '' : ' off'}" data-a="bagx_do">확장하기</button></div>`; }
   else { const it = items.find(o => o.id === sel); if (it) info = `<b>${it.name}${it.n > 1 ? ` ×${it.n}` : ''}</b><p class="hint">${it.d}</p><div class="acts">${it.act.concat(NET ? [] : [['drop_' + it.id, INV.drop === it.id ? '정말 버리기' : '버리기']]).map(([a, t]) => `<button class="btn" data-a="${a}">${t}</button>`).join('')}</div>`; }
   const row = (a, b, c) => `<div><span>${a}</span><b${c ? ` class="${c}"` : ''}>${b}</b></div>`;
   return `<div class="cw"><section class="cs"><header><b>${CC.name} Lv ${S.lv}</b><span>EXP ${(S.exp / need(S.lv) * 100).toFixed(2)}%</span></header>
     <div class="cbody"><div class="doll"><svg class="sil" viewBox="0 0 100 160" preserveAspectRatio="xMidYMid meet"><path d="M50 8c8 0 12 6 12 13s-4 13-12 13-12-6-12-13 4-13 12-13zM34 38h32l12 6 6 40-7 2-6-30-2 30 4 58h-11l-6-46-6 46H37l4-58-2-30-6 30-7-2 6-40z"/></svg>${slots}</div>
     <div class="kv">${row('HP', `${fmt(Math.ceil(P.hp))} / ${fmt(ST.maxHp)}`)}${row('MP', `${fmt(Math.floor(P.mp))} / ${fmt(ST.maxMp)}`)}${row('AC', ST.ac)}${row('대미지 감소', ST.dr)}${row('명중', '+' + (ST.hit - S.lv))}${row('추가 대미지', '+' + ST.dmg)}${row('치명', ST.crit + '%')}${row('회피', '+' + ST.ev)}${row('마법 저항', ST.mr)}${row('공격 속도', (asp < 0 ? '' : '+') + asp + '%')}${row('이동 속도', '+' + msp + '%')}${NET ? '' : row('무게', `${Math.round(WT.w)} / ${WT.cap}`, 'w' + wl)}${ST.sets.map(s => row('세트', SETS[s].name)).join('')}${S.bs && S.bs.t > 0 && IT[S.bs.id] ? row(IT[S.bs.id].n, Math.ceil(S.bs.t / 60) + '분') : ''}
     <div class="s6">${['str', 'dex', 'con', 'int', 'wis', 'cha'].map(k => `<span>${k.toUpperCase()}<b>${st[k]}</b></span>`).join('')}</div></div></div></section>
-    <section class="bs"><header><b>가방</b><span>${items.length} / ${BAGN}${NET ? '' : ` · 무게 ${Math.round(WT.w)} / ${WT.cap} (${Math.floor(WT.r * 100)}%)`}</span></header>${NET ? '' : `<div class="wbar w${wl}"><i style="width:${Math.min(100, WT.r * 100).toFixed(1)}%"></i></div>`}<div class="grid">${cells}</div><div class="info">${info}</div><footer><span>루엔 <b>${fmt(S.gold)}</b></span><span>다이아 <b>${fmt(S.gem)}</b></span></footer></section>
+    <section class="bs"><header><b>가방</b><span>${items.length} / ${bagN()}${NET ? '' : ` · 무게 ${Math.round(WT.w)} / ${WT.cap} (${Math.floor(WT.r * 100)}%)`}</span></header>${NET ? '' : `<div class="wbar w${wl}"><i style="width:${Math.min(100, WT.r * 100).toFixed(1)}%"></i></div>`}<div class="grid">${cells}</div><div class="info">${info}</div><footer><span>루엔 <b>${fmt(S.gold)}</b></span><span>다이아 <b>${fmt(S.gem)}</b></span></footer></section>
     <button class="x" data-a="close" aria-label="닫기">✕</button></div>`; }
 // sell or throw away n (0 = all) of the bag cell 'c_<counter id>' or 'b<index>'
 function bagOut(cid, n, sell) { let id, b = null, max; if (cid[0] === 'c') { id = cid.slice(2); max = cGet(id); } else { b = S.bag[+cid.slice(1)]; if (!b) return; id = b.id; max = b.n || 1; } n = n ? Math.min(n, max) : max; if (n <= 0) return; const it = IT[id];
@@ -2059,6 +2064,7 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'buyW' || k === 'buyA') { const cost = k === 'buyW' ? 30000 : 15000; if (S.gold >= cost) { S.gold -= cost; if (k === 'buyW') S.scrW++; else S.scrA++; log(`${k === 'buyW' ? '무기' : '방어구'} 강화 주문서를 구입했습니다.`); save(); openDlg('shop'); } else toast('루엔이 부족합니다'); }
   else if (k === 'buyS') { if (S.gold >= 200) { S.gold -= 200; S.bp.s++; log('신속 물약을 구입했습니다.'); save(); openDlg(dlgKind); } else toast('루엔이 부족합니다'); }
   else if (k.startsWith('dr_')) { if (drink(k.slice(3))) openDlg('bag'); }
+  else if (k === 'bagx_do') { bagExpand(); if ((S.bx || 0) >= BAGX.length) INV.sel = ''; openDlg(dlgKind); }
   else if (k.startsWith('sel_')) { INV.sel = k.slice(4); INV.drop = ''; openDlg(dlgKind); }
   else if (k === 'usepot') { useSkill('pot'); openDlg(dlgKind); }
   else if (k.startsWith('en_')) enchant(k.slice(3));
