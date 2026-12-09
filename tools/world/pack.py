@@ -1,6 +1,6 @@
 # python3 pack.py <forge dir> <rpg/world dir> [pixel] — trims the forge renders, halves them (2x supersample), bakes soft shadows and packs
 # everything into atlas pages (WebP) + props.json. Pages are grouped by climate so a territory only loads what it shows.
-import sys,json,os,re
+import sys,json,os,re,glob
 from PIL import Image,ImageFilter
 import numpy as np
 from pixel import pixelize, BAY as BAY4
@@ -87,8 +87,10 @@ for it in items:
     for k in ('rad','poly','glow','flat'):
         if k in m: o[k]=m[k]
     props[it['n']]=o
-tot=0
+tot=0; PH=[]   # page heights: the game checks each page it loads against them (a page from another pack is never drawn)
 for i,p in enumerate(pages):
-    im=p['im']; hh=p['y']+p['rh']+2; im=im.crop((0,0,PW,min(p['lim'],hh))); f=f'{dst}/p{i}.webp'; im.save(f,'WEBP',quality=88,alpha_quality=92,method=6); tot+=os.path.getsize(f)
-json.dump(dict(pages=len(pages),ppm=39.6,props=props),open(dst+'/props.json','w'),separators=(',',':'))
+    im=p['im']; hh=p['y']+p['rh']+2; im=im.crop((0,0,PW,min(p['lim'],hh))); f=f'{dst}/p{i}.webp'; PH.append(im.height); im.save(f,'WEBP',quality=88,alpha_quality=92,method=6); tot+=os.path.getsize(f)
+json.dump(dict(pages=len(pages),ppm=39.6,ph=PH,props=props),open(dst+'/props.json','w'),separators=(',',':'))
+for f in glob.glob(dst+'/p*.webp'):   # pages left from a bigger earlier pack
+    if re.fullmatch(r'p\d+\.webp',os.path.basename(f)) and int(os.path.basename(f)[1:-5])>=len(pages): os.remove(f)
 print(len(items),'props',len(pages),'pages',round(tot/1e6,2),'MB', {g:sum(1 for it in items if it['g']==g) for g,_ in GROUPS})
