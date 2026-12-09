@@ -264,7 +264,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=140" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=141" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -303,7 +303,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 140;
+const CELL = 80, AX = 40, AY = 60, V = 141;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -835,7 +835,7 @@ function iIcon(id) { const it = IT[id]; if (it.ic) return icoF(it.ic[0], it.ic[1
     : it.k === 'shirt' ? 'eq_mage_robe' : it.k === 'cloak' ? ['eq_travel_cloak', 'eq_forest_cloak', 'eq_mana_cloak'][h % 3] : it.k === 'gloves' ? (it.mat === '천' ? 'eq_cloth_gloves' : it.cls === 'a' ? 'eq_archer_gloves' : 'eq_leather_gloves') : it.k === 'boots' ? (it.mat === '가죽' ? 'eq_leather_boots' : 'eq_steel_boots') : it.k === 'shield' ? 'eq_wood_shield' : it.k === 'neck' || it.k === 'ear' ? 'amulet' : it.k;
   return icoF(n, MATF[it.mat] || (it.k === 'belt' ? `hue-rotate(${(h % 5) * 18 - 36}deg) saturate(.8)` : it.acc ? `hue-rotate(${(h % 9) * 40 - 160}deg)` : soft && !it.pr ? `hue-rotate(${(h % 7) * 14 - 42}deg)` : '')); }
 // ---- 드롭: 표의 항목마다 따로 굴린다. 떨어진 물건은 바닥에 놓이고(drops), 다가가 주워야 가방에 들어온다. 장비는 미확인, 5% 축복 · 5% 저주, 낮은 확률로 +1~+3
-const TRAITN = { P: '체력 물약', M: '마나 물약', C: '용기의 물약', H: '사냥꾼의 물약', W: '지혜의 물약', S: '신속 물약', G: '루엔 주머니', J: '대박', X: '무기', A: '방어구', R: '장신구', T: '재료', Z: '주문서' };
+const TRAITN = { P: '체력 물약', M: '지혜의 물약', C: '용기의 물약', H: '사냥꾼의 물약', W: '지혜의 물약', S: '신속 물약', G: '루엔 주머니', J: '대박', X: '무기', A: '방어구', R: '장신구', T: '재료', Z: '주문서' };
 const rnd = a => a[Math.random() * a.length | 0];
 function loot(m) { const D = DROP[m.type] || DROP.w01, L = [], em = m.elite ? 1.5 : 1, add = (id, n) => { const o = IT[id].st && L.find(l => l[0] === id); if (o) o[1] += n; else L.push([id, n]); }; let jack = 0;
   for (const d of D[2]) { if (Math.random() >= (d[1] >= 1 ? 1 : d[1] * em)) continue; const n = d[2] ? d[2] + Math.floor(Math.random() * (d[3] - d[2] + 1)) : 1, k = d[0];
