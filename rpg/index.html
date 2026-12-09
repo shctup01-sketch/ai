@@ -14,6 +14,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #070605; col
 canvas { position: fixed; left: 0; top: 0; display: block; }
 #vig { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 78% 72% at 50% 50%, rgba(0,0,0,0) 50%, rgba(6,4,2,.42) 100%); }
 #fx { pointer-events: none; }
+#night { pointer-events: none; display: none; transform-origin: 0 0; will-change: transform; }
 .hud { position: fixed; inset: 0; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .hud > * { position: absolute; }
 .hud button, .hud .tap { pointer-events: auto; font-family: inherit; color: inherit; cursor: pointer; }
@@ -255,7 +256,7 @@ body.pc #game { cursor: default; }
 </style>
 </head>
 <body>
-<canvas id="game"></canvas><div id="vig"></div>
+<canvas id="game"></canvas><canvas id="night"></canvas><div id="vig"></div>
 <canvas id="fx"></canvas>
 <div class="hud" id="hud">
   <div class="me">
@@ -273,7 +274,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=157" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=158" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -312,7 +313,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 157;
+const CELL = 80, AX = 40, AY = 60, V = 158;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1784,7 +1785,7 @@ function ring(x, z, r, col) { const X = sx(x), Y = sy(z), t = clock * 2; g.fillS
 
 // crisp layer: name plates, HP bars, numbers, slashes, sparks (drawn at device resolution)
 function drawFx() {
-  const c = f2; c.setTransform(FD, 0, 0, FD, 0, 0); c.clearRect(0, 0, innerWidth, innerHeight); const z = SC;
+  const c = f2; c.setTransform(FD, 0, 0, FD, 0, 0); c.clearRect(0, 0, innerWidth, innerHeight); const z = SC; drawNightFx(c);
   const lvCol = m => { if (m.type === 'boss') return '#f0b048'; const d = m.lv - S.lv; return d >= 5 ? '#ff6a50' : d >= -2 ? '#f0e0a0' : d >= -9 ? '#9ad070' : '#a8a49c'; };
   const plate = (e, name, col, h, bar, barCol, lv) => { const [X, Y] = toScr(e.x, e.z, h); if (X < -90 || Y < -30 || X > innerWidth + 90 || Y > innerHeight + 40) return; const f1 = Math.round(9 + z * 1.6), t = lv ? `Lv.${lv} ${name}` : name; ctext(c, t, X, Y, `800 ${f1}px "Nanum Myeongjo", serif`, f1, col);
     if (bar != null) { const w = 26 + z * 12, hh = 2 + z * 1.3; c.fillStyle = 'rgba(0,0,0,.85)'; c.fillRect(X - w / 2 - 1, Y + 3, w + 2, hh + 2); c.fillStyle = '#140806'; c.fillRect(X - w / 2, Y + 4, w, hh); const gr = c.createLinearGradient(0, Y + 4, 0, Y + 4 + hh); gr.addColorStop(0, barCol[0]); gr.addColorStop(1, barCol[1]); c.fillStyle = gr; c.fillRect(X - w / 2, Y + 4, w * Math.max(0, bar), hh); } };
@@ -1852,43 +1853,49 @@ const tod = () => TODF != null ? TODF : (Date.now() / 60000 / DAYMIN * 24 + 10) 
 const smt = u => { u = u < 0 ? 0 : u > 1 ? 1 : u; return u * u * (3 - 2 * u); };
 function nightK(t) { if (t >= 7 && t < 17.5) return 0; if (t >= 17.5 && t < 20.5) return smt((t - 17.5) / 3); if (t >= 20.5 || t < 4) return 1; return 1 - smt((t - 4) / 3); }
 const warmK = t => Math.max(0, 1 - Math.abs(t - 18.6) / 1.6, 1 - Math.abs(t - 5.6) / 1.4);
-let NM = null, NGLOW = null, FLY = null;
-function lightPool(x, X, Y, r, cr, cg, cb, a) {   // one warm pool in the night layer (world px, flattened like the ground)
-  x.save(); x.translate(X, Y); x.scale(1, SP); const gr = x.createRadialGradient(0, 0, 0, 0, 0, r);
-  gr.addColorStop(0, `rgba(${cr},${cg},${cb},${a})`); gr.addColorStop(0.35, `rgba(${cr},${cg * 0.92 | 0},${cb * 0.8 | 0},${a * 0.72})`); gr.addColorStop(0.7, `rgba(${cr},${cg * 0.8 | 0},${cb * 0.6 | 0},${a * 0.25})`); gr.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
-  x.fillStyle = gr; x.fillRect(-r, -r, r * 2, r * 2); x.restore(); }
+let NLX = 0; try { NLX = +(new URLSearchParams(location.search).get('nlx') || 0); } catch (e) {}
+let NM = null, NEL = null, NL = 0, NGLOW = null, NHOLE = null, NWARM = null, FLY = null; const NPOOL = [];
 function drawNight() {
-  if (!WORLD || under()) return;
-  const t = tod(), n = nightK(t), w = warmK(t) * 0.85; if (n < 0.005 && w < 0.005) return;
-  // layer colour: white by day -> amber at dusk/dawn -> deep blue at night
-  const mix = (a, b, k) => a + (b - a) * k, br = mix(mix(255, 255, w), 54, n), bg = mix(mix(255, 196, w), 66, n), bb = mix(mix(255, 150, w), 120, n);
-  const D = 4, mw = Math.ceil(VW / D) + 2, mh = Math.ceil(VH / D) + 2;
-  if (!NM || NM.width !== mw || NM.height !== mh) { NM = document.createElement('canvas'); NM.width = mw; NM.height = mh; NM.x = NM.getContext('2d'); }
-  const x = NM.x; x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.fillStyle = `rgb(${br | 0},${bg | 0},${bb | 0})`; x.fillRect(0, 0, mw, mh);
-  const L = smt((n - 0.15) / 0.5); const pools = [];
+  // The night is its own small canvas laid between the world and the effects layer and scaled up by the browser's compositor
+  // (no extra full-screen pass on the game canvas): navy at night, amber at dusk/dawn, with soft holes where the lantern, fires and
+  // lamps are. It is redrawn every other frame (the flicker is slow) and slid with the camera in between. Glows and fireflies go on the fx layer.
+  const el = NEL || (NEL = $('night')); NPOOL.length = 0; NL = 0;
+  const t = tod(), n = nightK(t), w = warmK(t) * 0.85, off = !WORLD || under() || (NLX & 16) || (n < 0.005 && w < 0.005);
+  if (off) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
+  const mix = (a, b, k) => a + (b - a) * k, cr = mix(255, 8, n), cg = mix(130, 14, n), cb = mix(50, 40, n), ca = Math.max(0.17 * w * (1 - n), 0.64 * n);
+  const D = 6, ox = Math.floor(cam.x / D) * D - 2 * D, oy = Math.floor(cam.y / D) * D - 2 * D, mw = Math.ceil(VW / D) + 5, mh = Math.ceil(VH / D) + 5;
+  if (el.width !== mw || el.height !== mh) { el.width = mw; el.height = mh; el.k = ''; NM = el.getContext('2d'); }
+  if (el.sc !== SC || el.style.display === 'none') { el.sc = SC; el.style.width = (mw * D * SC) + 'px'; el.style.height = (mh * D * SC) + 'px'; el.style.display = 'block'; }
+  el.style.transform = `translate(${((ox - cam.x) * SC).toFixed(2)}px,${((oy - cam.y) * SC).toFixed(2)}px)`;
+  if (!NHOLE) NHOLE = snap(64, 64, y => { const gr = y.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.35, 'rgba(0,0,0,.8)'); gr.addColorStop(0.7, 'rgba(0,0,0,.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); y.fillStyle = gr; y.fillRect(0, 0, 64, 64); });
+  if (!NWARM) NWARM = snap(64, 64, y => { const gr = y.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,150,60,.5)'); gr.addColorStop(0.5, 'rgba(255,130,50,.2)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); y.fillStyle = gr; y.fillRect(0, 0, 64, 64); });
+  const L = smt((n - 0.15) / 0.5), x0 = cam.x - 400, x1 = cam.x + VW + 400, y0 = cam.y - 400, y1 = cam.y + VH + 500, lit = []; NL = L;
+  const fl = (s) => 0.94 + 0.04 * Math.sin(clock * 9.1 + s) + 0.03 * Math.sin(clock * 23.7 + s * 2.3);
   if (L > 0) {
-    x.setTransform(1 / D, 0, 0, 1 / D, -cam.x / D, -cam.y / D); x.globalCompositeOperation = 'lighter';
-    const fl = (s) => 0.94 + 0.04 * Math.sin(clock * 9.1 + s) + 0.03 * Math.sin(clock * 23.7 + s * 2.3);
-    // the hero's lantern (carried at the hip), and every other player's
-    const lan = (o, s) => { const X = sx(o.x), Y = sy(o.z), f = fl(s); pools.push([X, Y - 1.0 * PPM, 0.55, 255, 200, 120]); lightPool(x, X, Y - 0.2 * PPM, 7.5 * PPM * f, 205, 170, 120, L * 0.95); lightPool(x, X, Y - 0.2 * PPM, 3.2 * PPM * f, 60, 48, 30, L * 0.9); };
-    if (!P.dead) lan(P, 0); for (const o of others) lan(o, o.x * 3.1);
-    // fires and lamps of the map
-    const x0 = cam.x - 400, x1 = cam.x + VW + 400, y0 = cam.y - 400, y1 = cam.y + VH + 500;
-    for (const b of WBLK.values()) { if (b.st !== 1 || !b.lights || b.x1 < x0 || b.x0 > x1 || b.y1 + 300 < y0 || b.y0 - 300 > y1) continue;
-      for (const [X, Y, l] of b.lights) { if (X < x0 || X > x1 || Y < y0 || Y > y1) continue; const f = fl(X * 0.37 + Y), r = l[0] * PPM * f;
-        lightPool(x, X, Y, r, l[2] * 0.8 | 0, l[3] * 0.8 | 0, l[4] * 0.8 | 0, L); pools.push([X, Y - l[1] * CP * PPM, 1, l[2], l[3], l[4]]); } }
+    if (!P.dead) lit.push([sx(P.x), sy(P.z) - 0.2 * PPM, 7.5 * PPM * fl(0), 1]); for (const o of others) lit.push([sx(o.x), sy(o.z) - 0.2 * PPM, 7.5 * PPM * fl(o.x * 3.1), 1]);
+    for (const q of lit) NPOOL.push([q[0], q[1] - 0.8 * PPM, 0.55]);
+    for (const b of WBLK.values()) { if (b.st !== 1 || !b.lights || !b.lights.length || b.x1 < x0 || b.x0 > x1 || b.y1 + 300 < y0 || b.y0 - 300 > y1) continue;
+      for (const [X, Y, l] of b.lights) { if (X < x0 || X > x1 || Y < y0 || Y > y1) continue; lit.push([X, Y, l[0] * PPM * fl(X * 0.37 + Y), 0]); NPOOL.push([X, Y - l[1] * CP * PPM, 1]); } }
   }
-  g.save(); g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#000'; g.fillRect(cam.x - 8, cam.y - 8, VW + 16, VH + 16);   // ground not in yet stays black, not night-blue
-  g.imageSmoothingEnabled = true; g.globalCompositeOperation = 'multiply'; g.drawImage(NM, 0, 0, mw, mh, cam.x - 4, cam.y - 4, mw * D, mh * D);
-  // a soft glow over each flame (and the lantern), and fireflies over the grass on a deep night
-  if (L > 0) { g.globalCompositeOperation = 'lighter';
-    if (!NGLOW) NGLOW = snap(64, 64, y => { const gr = y.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,236,200,1)'); gr.addColorStop(0.18, 'rgba(255,190,110,.55)'); gr.addColorStop(0.5, 'rgba(255,140,60,.14)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); y.fillStyle = gr; y.fillRect(0, 0, 64, 64); });
-    for (const [X, Y, s] of pools) { const r = (s < 1 ? 0.55 : 1.1) * PPM * (0.95 + 0.08 * Math.sin(clock * 11 + X)); g.globalAlpha = L * (s < 1 ? 0.75 : 0.6); g.drawImage(NGLOW, X - r, Y - r, r * 2, r * 2); }
-    if (!FLY) FLY = snap(16, 16, y => { const gr = y.createRadialGradient(8, 8, 0, 8, 8, 8); gr.addColorStop(0, 'rgba(230,255,150,1)'); gr.addColorStop(0.3, 'rgba(190,255,90,.45)'); gr.addColorStop(1, 'rgba(160,255,60,0)'); y.fillStyle = gr; y.fillRect(0, 0, 16, 16); });
-    for (let i = 0; i < 22; i++) { const sd = i * 131.7, px = cam.x + ((sd * 7.9 + Math.sin(clock * 0.31 + i) * 60 + clock * (3 + i % 4)) % (VW + 60) + VW + 60) % (VW + 60) - 30, py = cam.y + ((sd * 4.3 + Math.cos(clock * 0.27 + i * 1.7) * 40) % (VH + 60) + VH + 60) % (VH + 60) - 30, bl = Math.max(0, Math.sin(clock * (0.9 + i % 5 * 0.23) + i * 2.4));
-      g.globalAlpha = L * bl * bl * 0.85; g.drawImage(FLY, px - 3, py - 3, 6, 6); } }
-  g.restore(); g.globalAlpha = 1; g.imageSmoothingEnabled = false;
+  const key = ox + ',' + oy + ',' + (ca * 300 | 0) + ',' + lit.length;
+  if (el.k === key && (fno & 1)) return;
+  el.k = key; const x = NM;
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'copy'; x.globalAlpha = 1; x.fillStyle = `rgba(${cr | 0},${cg | 0},${cb | 0},${ca.toFixed(3)})`; x.fillRect(0, 0, mw, mh);
+  if (lit.length) { x.setTransform(1 / D, 0, 0, 1 / D, -ox / D, -oy / D);
+    x.globalCompositeOperation = 'destination-out'; for (const [X, Y, r] of lit) { x.globalAlpha = L; x.drawImage(NHOLE, X - r, Y - r * SP, r * 2, r * 2 * SP); }
+    x.globalCompositeOperation = 'source-over'; for (const [X, Y, r, me] of lit) { x.globalAlpha = L * (me ? 0.55 : 0.8); const q = r * 0.8; x.drawImage(NWARM, X - q, Y - q * SP, q * 2, q * 2 * SP); }
+    x.globalAlpha = 1; }
 }
+// flame glows and fireflies, on the fx layer above the night (screen px)
+function drawNightFx(c) {
+  const L = NL; if (L <= 0 || GQ.v === 3) return; c.save(); c.globalCompositeOperation = 'lighter';
+  if (!NGLOW) NGLOW = snap(64, 64, y => { const gr = y.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,236,200,1)'); gr.addColorStop(0.18, 'rgba(255,190,110,.55)'); gr.addColorStop(0.5, 'rgba(255,140,60,.14)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); y.fillStyle = gr; y.fillRect(0, 0, 64, 64); });
+  if (!(NLX & 2)) for (const [X, Y, s] of NPOOL) { const r = (s < 1 ? 0.55 : 1.1) * PPM * SC * (0.95 + 0.08 * Math.sin(clock * 11 + X)), px = (X - cam.x) * SC, py = (Y - cam.y) * SC; if (px < -r || py < -r || px > innerWidth + r || py > innerHeight + r) continue; c.globalAlpha = L * (s < 1 ? 0.75 : 0.6); c.drawImage(NGLOW, px - r, py - r, r * 2, r * 2); }
+  if (!FLY) FLY = snap(16, 16, y => { const gr = y.createRadialGradient(8, 8, 0, 8, 8, 8); gr.addColorStop(0, 'rgba(230,255,150,1)'); gr.addColorStop(0.3, 'rgba(190,255,90,.45)'); gr.addColorStop(1, 'rgba(160,255,60,0)'); y.fillStyle = gr; y.fillRect(0, 0, 16, 16); });
+  const W = innerWidth, H = innerHeight, fs = 3 * SC;
+  if (!(NLX & 4)) for (let i = 0; i < 22; i++) { const sd = i * 131.7, px = (((sd * 7.9 + Math.sin(clock * 0.31 + i) * 60 + clock * (3 + i % 4) - cam.x) * SC) % (W + 60) + W + 60) % (W + 60) - 30, py = (((sd * 4.3 + Math.cos(clock * 0.27 + i * 1.7) * 40 - cam.y) * SC) % (H + 60) + H + 60) % (H + 60) - 30, bl = Math.max(0, Math.sin(clock * (0.9 + i % 5 * 0.23) + i * 2.4));
+    if (bl < 0.05) continue; c.globalAlpha = L * bl * bl * 0.85; c.drawImage(FLY, px - fs, py - fs, fs * 2, fs * 2); }
+  c.restore(); c.globalAlpha = 1; }
 let TODL = -1;
 function todHud() { const t = tod(), m = Math.floor(t * 60) % 1440; if (m === TODL) return; TODL = m; const M = $('todM'), T = $('todT'); if (!M) return;
   const day = t >= 5.5 && t < 19; M.className = day ? 'sun' : 'moon'; M.style.left = (t / 24 * 100).toFixed(2) + '%';
