@@ -62,8 +62,114 @@ C('mausoleum', 2, i => { const g = grp(0, 0, i ? Math.PI / 2 : 0); box(g, XM.cry
 C('coffin', 2, i => { const g = grp(0, 0, rnd() * 3); box(g, T.plankB, 0.8, 0.5, 2.0, 0, 0.25, 0); box(g, T.plankA, 0.86, 0.08, 2.06, i ? 0.3 : 0, 0.54, 0, { ry: i ? 0.3 : 0 }); return { cls: 'stone', rad: 0.8 }; });
 C('sarcophagus', 2, i => { const g = grp(0, 0, i ? Math.PI / 2 : 0); box(g, XM.crypt, 1.6, 0.3, 3.0, 0, 0.15, 0); box(g, T.stone2, 1.2, 0.9, 2.6, 0, 0.75, 0); box(g, XM.crypt, 1.36, 0.22, 2.76, 0, 1.31, 0); box(g, T.stone2, 0.5, 0.16, 1.8, 0, 1.5, 0); return { cls: 'rock', foot: 'hull' }; });
 // camps
-function tent(g, cl, r, h) { const cg = new THREE.ConeGeometry(r, h, 8, 3, true); mUV(cg); const m = addM(g, cg, cl, 0, h / 2, 0, { ry: 0.39 }); m.material = cl.clone(); m.material.side = THREE.DoubleSide; cyl(g, T.beam, 0.05, 0.05, h + 0.5, 0, 0, 0, 6); const tri = new THREE.Shape(); tri.moveTo(-r * 0.3, 0); tri.lineTo(r * 0.3, 0); tri.lineTo(0, h * 0.55); const tg = new THREE.ShapeGeometry(tri); addM(g, tg, XM.voidM, r * 0.62, 0.02, r * 0.62, { ry: 0.785, rx: -0.42, cast: false }); for (let k = 0; k < 8; k++) { const a = k * 0.785 + 0.39; cyl(g, T.beamLt, 0.03, 0.03, 0.3, Math.cos(a) * r * 1.12, 0, Math.sin(a) * r * 1.12, 4); } }
-for (const [k, cl] of [['', T.clothC], ['_hide', XM.hide], ['_orc', XM.hideDark], ['_red', XM.red], ['_blue', XM.blue]]) C('tent' + k, 2, i => { const g = grp(); tent(g, cl, rr(2, 2.8), rr(2.6, 3.4)); if (i) { crate(2.6, -1.2, 0.6, 0.3); barrel(-2.4, 1.6, 0.9, 0); } return { cls: 'bld', rad: 2.3 }; });
+// ---------- camp tents ----------
+// every tent sews its own cloth: bolts of a little other dye, double-stitched seams, patches, rain streaks, mud splashed up the hem, soot round the top;
+// the cloth sags between ribs, the door is rolled back and tied, ropes run out to stakes. no two read alike: round pavilion, ridge marquee, hide tipi, low hide hut
+const TSTY = { '': { base: [150, 134, 104], trim: [104, 80, 52], kind: 'canvas' }, _red: { base: [134, 40, 32], trim: [206, 170, 98], kind: 'dyed' }, _blue: { base: [46, 64, 106], trim: [208, 182, 122], kind: 'dyed' }, _hide: { base: [130, 102, 72], trim: [150, 62, 38], kind: 'hide' }, _orc: { base: [76, 66, 56], trim: [146, 42, 32], kind: 'hide' } };
+const TBACK = new THREE.MeshBasicMaterial({ color: 0x100c09, side: THREE.BackSide }), ROPE = SM(0x7a6646), TDARK = new THREE.MeshBasicMaterial({ color: 0x0b0907, side: THREE.DoubleSide });
+let tSeed = 901;
+function tTexOf(q, rep) { const t = new THREE.CanvasTexture(q); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; }
+function tMatOf(q, o) { const m = tTexOf(q); m.encoding = THREE.sRGBEncoding; return new THREE.MeshStandardMaterial(Object.assign({ map: m, bumpMap: tTexOf(q), bumpScale: 0.022, roughness: 0.93, metalness: 0, side: THREE.FrontSide }, o || {})); }
+function tNoise(x, W, H, R, amp) { const I = x.getImageData(0, 0, W, H), a = I.data; for (let k = 0; k < a.length; k += 4) { const d = (R() - 0.5) * amp; a[k] += d; a[k + 1] += d; a[k + 2] += d; } x.putImageData(I, 0, 0); }
+function tentTex(st, n, tipi) {
+  const W = 1024, H = 512, q = cv(W, H), x = q.getContext('2d'); let s = (tSeed += 7919); const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const [r0, g0, b0] = st.base, C = (k, a) => `rgba(${Math.min(255, r0 * k) | 0},${Math.min(255, g0 * k) | 0},${Math.min(255, b0 * k) | 0},${a == null ? 1 : a})`, pw = W / n, [t0, t1, t2] = st.trim;
+  const stitch = (pts, col, gap) => { x.strokeStyle = col; x.lineWidth = 1.2; for (let i = 0; i + 1 < pts.length; i++) { const [ax, ay] = pts[i], [bx, by] = pts[i + 1], L = Math.hypot(bx - ax, by - ay), nx = -(by - ay) / L, ny = (bx - ax) / L; for (let d = 0; d < L; d += gap) { const px = ax + (bx - ax) * d / L, py = ay + (by - ay) * d / L; x.beginPath(); x.moveTo(px - nx * 3, py - ny * 3); x.lineTo(px + nx * 3, py + ny * 3); x.stroke(); } } };
+  if (st.kind === 'hide') {
+    x.fillStyle = C(1); x.fillRect(0, 0, W, H); const P = [];
+    for (let k = 0; k < 40; k++) { const cx = R() * W, cy = R() * H, rx = 70 + R() * 110, ry = 55 + R() * 80, m = 10, a0 = R(), pts = []; for (let i = 0; i < m; i++) { const a = (i / m + a0) * 6.283, f = 0.72 + R() * 0.4; pts.push([cx + Math.cos(a) * rx * f, cy + Math.sin(a) * ry * f]); } pts.push(pts[0]); P.push(pts);
+      x.fillStyle = C(0.74 + R() * 0.46); x.beginPath(); pts.forEach(([u, v], i) => i ? x.lineTo(u, v) : x.moveTo(u, v)); x.fill(); }
+    for (let k = 0; k < 900; k++) { const px = R() * W, py = R() * H, l = 3 + R() * 7, a = R() * 6.283; x.strokeStyle = R() < 0.5 ? 'rgba(0,0,0,0.08)' : 'rgba(255,240,210,0.06)'; x.lineWidth = 1; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke(); }   // hair and scars of the hide
+    for (const pts of P) { x.strokeStyle = 'rgba(20,12,6,0.4)'; x.lineWidth = 1.6; x.beginPath(); pts.forEach(([u, v], i) => i ? x.lineTo(u, v) : x.moveTo(u, v)); x.stroke(); stitch(pts, 'rgba(200,176,130,0.32)', 11); }
+    for (let k = 0; k < 4; k++) { const px = (0.2 + R() * 0.6) * W, py = (tipi ? 0.45 : 0.4) * H + R() * 0.25 * H; x.strokeStyle = `rgba(${t0},${t1},${t2},0.75)`; x.fillStyle = `rgba(${t0},${t1},${t2},0.7)`; x.lineWidth = 5; const kd = k % 3;   // painted signs
+      if (kd === 0) { x.beginPath(); x.arc(px, py, 22, 0, 6.283); x.stroke(); x.beginPath(); x.arc(px, py, 6, 0, 6.283); x.fill(); for (let j = 0; j < 8; j++) { const a = j * 0.785; x.beginPath(); x.moveTo(px + Math.cos(a) * 28, py + Math.sin(a) * 28); x.lineTo(px + Math.cos(a) * 38, py + Math.sin(a) * 38); x.stroke(); } }
+      else if (kd === 1) { x.beginPath(); for (let j = 0; j <= 8; j++) x.lineTo(px - 70 + j * 17.5, py + (j % 2 ? -12 : 12)); x.stroke(); }
+      else { for (let j = 0; j < 3; j++) { x.beginPath(); x.moveTo(px - 20 + j * 20, py + 26); x.lineTo(px - 10 + j * 10, py - 22); x.stroke(); } } }
+    if (tipi) { const g = x.createLinearGradient(0, 0, 0, H * 0.16); g.addColorStop(0, 'rgba(14,10,8,0.75)'); g.addColorStop(1, 'rgba(14,10,8,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H * 0.16); }
+  } else {
+    for (let i = 0; i < n; i++) { x.fillStyle = st.kind === 'dyed' && i % 2 ? C(0.8 + R() * 0.08) : C(0.94 + R() * 0.14); x.fillRect(i * pw, 0, pw + 1, H); }
+    for (let y = 0; y < H; y += 2) { x.fillStyle = R() < 0.5 ? `rgba(0,0,0,${0.02 + R() * 0.04})` : `rgba(255,255,255,${0.015 + R() * 0.03})`; x.fillRect(0, y, W, 1); }   // weave
+    for (let X = 0; X < W; X += 2) { x.fillStyle = `rgba(0,0,0,${0.01 + R() * 0.035})`; x.fillRect(X, 0, 1, H); }
+    for (let k = 0; k < 220; k++) { const px = R() * W, py = R() * H, rd = 10 + R() * 50, d = R() < 0.55, g = x.createRadialGradient(px, py, 0, px, py, rd); g.addColorStop(0, d ? `rgba(30,22,14,${0.04 + R() * 0.06})` : `rgba(255,246,226,${0.03 + R() * 0.05})`); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(px - rd, py - rd, rd * 2, rd * 2); }
+    { const g = x.createLinearGradient(0, 0, 0, H * 0.5); g.addColorStop(0, `rgba(255,244,220,${st.kind === 'dyed' ? 0.17 : 0.1})`); g.addColorStop(1, 'rgba(255,244,220,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H * 0.5); }   // sun-bleached on top
+    for (let k = 0; k < 70; k++) { const px = R() * W, py = R() * H * 0.5, l = 40 + R() * 180, w = 2 + R() * 5, g = x.createLinearGradient(0, py, 0, py + l); g.addColorStop(0, `rgba(24,18,12,${0.05 + R() * 0.07})`); g.addColorStop(1, 'rgba(24,18,12,0)'); x.fillStyle = g; x.fillRect(px, py, w, l); }   // rain streaks
+    for (let k = 0; k < 14; k++) { const px = R() * W, py = R() * H * 0.85, rd = 12 + R() * 30; x.fillStyle = 'rgba(30,22,14,0.05)'; x.beginPath(); x.ellipse(px, py, rd, rd * (0.6 + R() * 0.5), R() * 3, 0, 6.283); x.fill(); x.strokeStyle = 'rgba(40,28,16,0.12)'; x.lineWidth = 1.5; x.stroke(); }   // water marks
+    for (let k = 0; k < 5; k++) { const pi = (R() * n) | 0, w = 36 + R() * 50, h = 28 + R() * 40, px = pi * pw + 10 + R() * Math.max(1, pw - w - 20), py = 40 + R() * (H * 0.8 - h); x.save(); x.translate(px + w / 2, py + h / 2); x.rotate((R() - 0.5) * 0.12); x.fillStyle = C(0.78 + R() * 0.36); x.fillRect(-w / 2, -h / 2, w, h); x.strokeStyle = 'rgba(20,14,8,0.35)'; x.lineWidth = 1.5; x.strokeRect(-w / 2, -h / 2, w, h); x.restore(); stitch([[px + 3, py + 3], [px + w - 3, py + 3], [px + w - 3, py + h - 3], [px + 3, py + h - 3], [px + 3, py + 3]], 'rgba(230,214,180,0.35)', 6); }   // patches
+    for (let i = 0; i <= n; i++) { const X = i * pw; x.fillStyle = 'rgba(16,10,6,0.38)'; x.fillRect(X - 1.5, 0, 3, H); if (st.kind === 'dyed') { x.fillStyle = `rgba(${t0},${t1},${t2},0.55)`; x.fillRect(X - 4, 0, 2, H); x.fillRect(X + 2, 0, 2, H); } stitch([[X - 6, 0], [X - 6, H]], 'rgba(240,226,196,0.22)', 7); stitch([[X + 6, 0], [X + 6, H]], 'rgba(240,226,196,0.22)', 7); }   // seams
+    x.fillStyle = st.kind === 'dyed' ? `rgba(${t0},${t1},${t2},0.85)` : C(0.7); x.fillRect(0, H * 0.93, W, H * 0.035);   // hem band
+    { const g = x.createLinearGradient(0, 0, 0, H * 0.07); g.addColorStop(0, 'rgba(18,14,10,0.5)'); g.addColorStop(1, 'rgba(18,14,10,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H * 0.07); }   // soot at the top
+  }
+  { const g = x.createLinearGradient(0, H * 0.8, 0, H); g.addColorStop(0, 'rgba(56,40,24,0)'); g.addColorStop(1, 'rgba(56,40,24,0.6)'); x.fillStyle = g; x.fillRect(0, H * 0.8, W, H * 0.2); for (let k = 0; k < 260; k++) { x.fillStyle = `rgba(50,36,22,${0.1 + R() * 0.25})`; const rd = 1 + R() * 3.5; x.beginPath(); x.arc(R() * W, H - Math.pow(R(), 2) * H * 0.2, rd, 0, 6.283); x.fill(); } }   // mud up the hem
+  tNoise(x, W, H, R, 14); return tMatOf(q);
+}
+function trimTex(st) {
+  const W = 256, H = 64, q = cv(W, H), x = q.getContext('2d'), [t0, t1, t2] = st.trim, [b0, b1, b2] = st.base; let s = (tSeed += 104729); const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  x.fillStyle = `rgb(${t0},${t1},${t2})`; x.fillRect(0, 0, W, H); x.fillStyle = `rgb(${b0 * 0.8 | 0},${b1 * 0.8 | 0},${b2 * 0.8 | 0})`;
+  for (let i = 0; i < 4; i++) { const cx = 32 + i * 64; x.beginPath(); x.moveTo(cx, 12); x.lineTo(cx + 16, 30); x.lineTo(cx, 48); x.lineTo(cx - 16, 30); x.closePath(); x.fill(); }   // woven diamonds
+  x.fillRect(0, 4, W, 3); x.fillRect(0, 54, W, 3);
+  for (let y = 0; y < H; y += 2) { x.fillStyle = `rgba(0,0,0,${0.03 + R() * 0.05})`; x.fillRect(0, y, W, 1); }
+  { const g = x.createLinearGradient(0, H * 0.6, 0, H); g.addColorStop(0, 'rgba(40,28,16,0)'); g.addColorStop(1, 'rgba(40,28,16,0.35)'); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+  tNoise(x, W, H, R, 12); return tMatOf(q, { side: THREE.DoubleSide });
+}
+function tSurf(g, mat, nu, nv, f, skip, ctr) { const P = [], UV = [], I = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const r = f(i / nu, j / nv); P.push(r[0], r[1], r[2]); UV.push(r[3], r[4]); }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { if (skip && skip((i + 0.5) / nu, (j + 0.5) / nv)) continue; const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; I.push(a, b, c, b, d, c); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); geo.setIndex(I); geo.computeVertexNormals();
+  if (ctr) { const N = geo.attributes.normal; let d = 0; for (let k = 0; k < N.count; k++) { const c = ctr(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]); d += N.getX(k) * (P[k * 3] - c[0]) + N.getY(k) * (P[k * 3 + 1] - c[1]) + N.getZ(k) * (P[k * 3 + 2] - c[2]); }
+    if (d < 0) { for (let k = 0; k < I.length; k += 3) { const s = I[k + 1]; I[k + 1] = I[k + 2]; I[k + 2] = s; } geo.setIndex(I); geo.computeVertexNormals(); }
+    addM(g, geo, TBACK, 0, 0, 0, { cast: false }); }   // the inside: unlit dark, seen through the door
+  return addM(g, geo, mat, 0, 0, 0); }
+function tStick(g, mat, r, a, b, seg) { const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length(), m = addM(g, new THREE.CylinderGeometry(r, r * 1.1, L, seg || 6, 1), mat, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return m; }
+function tGuy(g, top, a, d) { const c = Math.cos(a), s = Math.sin(a), sx = c * d, sz = s * d; tStick(g, ROPE, 0.017, top, [sx, 0.3, sz], 4); tStick(g, T.beam, 0.032, [sx - c * 0.05, -0.05, sz - s * 0.05], [sx + c * 0.08, 0.36, sz + s * 0.08], 5); }
+function tFlag(g, mat, x0, y0, z0) { const fa = rr(0, 6.28), ca = Math.cos(fa), sa = Math.sin(fa); tSurf(g, mat, 12, 2, (u, v) => { const L = u * 0.95, w = 0.34 * (1 - u * 0.8), d = Math.sin(u * 7 + 1) * 0.08 * u; return [x0 + ca * L - sa * d, y0 - v * w - 0.04 * u, z0 + sa * L + ca * d, u * 2, 1 - v]; }); }
+function tRoll(g, mat, a, b) { tStick(g, mat, 0.085, a, b, 8); const m = [0.5, 0.55].map(t => a.map((v, i) => v + (b[i] - v) * t)); tStick(g, ROPE, 0.095, m[0], m[1], 8); }
+// round: bell pavilion (cloth) or tipi (hide)
+function tentRound(g, mat, trim, o) {
+  const n = o.n, R = o.R, hw = o.tipi ? 0.02 : o.hw, H = o.H, ey = o.tipi ? 0.02 : hw + 0.12, ER = o.tipi ? R : R * 1.08, ex = o.tipi ? 1 : 1.25, ad = Math.PI / 4 + rr(-0.45, 0.45), a0 = ad - Math.PI / n, top = o.tipi ? 0.88 : 1;
+  const ang = u => a0 + u * 6.2832, fr = u => (u * n) % 1, yAt = t => ey + (H - ey) * Math.pow(t, ex), tD = Math.pow((hw + 0.95 - ey) / (H - ey), 1 / ex);
+  const door = (u, v) => { if (u > 1 / n) return false; const f = fr(u), t = v * top; if (o.tipi) return Math.abs(f - 0.5) < 0.27 && yAt(t) < 1.2; return Math.abs(f - 0.5) < 0.42 && t < tD; };
+  tSurf(g, mat, n * 14, 40, (u, v) => { const t = v * top, a = ang(u), sg = Math.sin(Math.PI * fr(u)), rad = ER * (1 - t) + 0.06 * t - sg * 0.13 * Math.sin(Math.PI * t) * (1 - t * 0.5), y = yAt(t) - sg * 0.06 * Math.sin(Math.PI * t); return [Math.cos(a) * rad, y, Math.sin(a) * rad, u, o.tipi ? t : 0.3 + 0.7 * t]; }, door, (x, y, z) => [0, y, 0]);
+  if (!o.tipi) tSurf(g, mat, n * 14, 4, (u, v) => { const a = ang(u), sg = Math.sin(Math.PI * fr(u)), rad = R * (1 + 0.035 * (1 - v)) - sg * 0.05 * (1 - v * 0.6); return [Math.cos(a) * rad, v * hw, Math.sin(a) * rad, u, 0.3 * v]; }, (u, v) => u < 1 / n && fr(u) > 0.08 && fr(u) < 0.92, (x, y, z) => [0, y, 0]);
+  if (trim) tSurf(g, trim, n * 16, 2, (u, v) => { const a = ang(u), f = (u * n * 2) % 1, hang = 0.13 + 0.12 * Math.sin(Math.PI * f), rad = ER + 0.015; return [Math.cos(a) * rad, ey + 0.02 - v * hang, Math.sin(a) * rad, u * n * 2, 1 - v]; });
+  // inside: dark
+  addM(g, new THREE.CircleGeometry(R * 0.98, 24), TDARK, 0, 0.015, 0, { rx: -Math.PI / 2, cast: false });   // trodden floor in the dark
+  const P = (u, rad, y) => [Math.cos(ang(u)) * rad, y, Math.sin(ang(u)) * rad];
+  if (o.tipi) {
+    for (let k = 0; k < n; k++) { const a = ang(k / n) + rr(-0.04, 0.04), b = [Math.cos(a) * R * 1.0, 0, Math.sin(a) * R * 1.0], ap = [rr(-0.05, 0.05), H, rr(-0.05, 0.05)], e = 1.2 + rr(0, 0.14); tStick(g, T.beam, 0.042, b, b.map((v, i) => v + (ap[i] - v) * e), 6); }
+    const f = rr(0.2, 0.4); tSurf(g, mat, 6, 6, (u, v) => { const t = (0.55 + u * 0.9) / n, y = 0.05 + v * 1.2, rad = R * (1 - y / H) + 0.03; return [Math.cos(ang(t)) * rad, y, Math.sin(ang(t)) * rad, 0.1 + u * 0.1, 0.3 * v]; }, (u, v) => u > 1 - f * (1 - v));   // the door hide, half drawn aside
+    for (let k = 0; k < n * 2; k++) tStick(g, T.beam, 0.025, P(k / n / 2, R * 0.98, -0.03), P(k / n / 2, R * 1.1, 0.22), 4);
+  } else {
+    cyl(g, T.beam, 0.055, 0.065, H + 0.45, 0, 0, 0, 8); addM(g, new THREE.SphereGeometry(0.09, 10, 8), o.flag ? XM.gold : T.beam, 0, H + 0.5, 0); if (o.flag) tFlag(g, trim, 0, H + 0.44, 0);
+    for (const e of [0.08, 0.92]) tRoll(g, mat, P(e / n, R * 1.06, 0.12), P(e / n, ER * 0.86, hw + 0.75));
+    for (let k = 2; k < n; k++) tGuy(g, P(k / n, ER, ey), ang(k / n), ER + rr(1.0, 1.3));
+    for (let k = 0; k < n * 2; k++) if (k > 1) tStick(g, T.beam, 0.022, P(k / n / 2, R * 1.02, -0.03), P(k / n / 2, R * 1.1, 0.2), 4);
+  }
+}
+// tGuy for the long tent: the stake goes straight out from the eave
+const tGuyAt = (g, top, dir, d) => { const sx = top[0] + dir[0] * d, sz = top[2] + dir[1] * d; tStick(g, ROPE, 0.017, top, [sx, 0.3, sz], 4); tStick(g, T.beam, 0.032, [sx - dir[0] * 0.05, -0.05, sz - dir[1] * 0.05], [sx + dir[0] * 0.08, 0.36, sz + dir[1] * 0.08], 5); };
+// long: ridge marquee (cloth, walls) or low hide hut (no walls, crossed poles)
+function tentRidge(g, mat, trim, o) {
+  const L = o.L, hw2 = o.W / 2, hw = o.hw, H = o.H, ov = 0.16, nb = 3, ey = hw + 0.08, hut = hw < 0.3, hz = hw2 + (hut ? ov : 0);
+  const roofY = z => { const v = Math.max(0, 1 - Math.abs(z) / (hw2 + ov)); return ey + (H - ey) * Math.pow(v, 1.12); };
+  for (const s of [-1, 1]) {
+    tSurf(g, mat, nb * 8, 12, (u, v) => { const f = (u * nb) % 1, sg = Math.sin(Math.PI * f) * Math.sin(Math.PI * v); return [(u - 0.5) * (L + 0.26), ey + (H - ey) * Math.pow(v, 1.12) - sg * 0.09, s * (hw2 + ov) * (1 - v) - s * sg * 0.02, u, 0.3 + 0.7 * v]; }, null, (x, y, z) => [x, 0, 0]);
+    if (!hut) tSurf(g, mat, nb * 8, 4, (u, v) => { const f = (u * nb) % 1, sg = Math.sin(Math.PI * f) * (1 - v * 0.6); return [(u - 0.5) * L, v * hw, s * (hw2 + 0.04 * (1 - v)) - s * sg * 0.05, u, 0.3 * v]; }, null, (x, y, z) => [x, y, 0]);
+    if (trim) tSurf(g, trim, nb * 16, 2, (u, v) => { const f = (u * nb * 2) % 1, hang = 0.12 + 0.11 * Math.sin(Math.PI * f); return [(u - 0.5) * (L + 0.26), ey + 0.02 - v * hang, s * (hw2 + ov + 0.012), u * nb * 2, 1 - v]; });
+  }
+  const dz = 0.46, dh = hut ? 1.3 : 1.8, isDoor = (z, y) => Math.abs(z) < dz && y < dh - 0.2;
+  for (const e of [-1, 1]) { const X = e * (L / 2 + (hut ? 0.13 : 0)); tSurf(g, mat, 36, 30, (u, v) => { const z = (u - 0.5) * 2 * hz, y = v * (hut ? roofY(z) : Math.max(hw, roofY(z))) * 0.995; return [X, y, z, 0.5 * u + (e > 0 ? 0.5 : 0), Math.min(1, y / H)]; }, e > 0 ? (u, v) => { const z = (u - 0.5) * 2 * hz, y = v * (hut ? roofY(z) : Math.max(hw, roofY(z))); return isDoor(z, y); } : null, (x, y, z) => [0, y, z]); }
+  addM(g, new THREE.PlaneGeometry(L - 0.1, hw2 * 2 - 0.1), TDARK, 0, 0.015, 0, { rx: -Math.PI / 2, cast: false });
+  for (const e of [-1, 1]) tRoll(g, mat, [L / 2 + 0.08, 0.1, e * (dz + 0.04)], [L / 2 + 0.08, dh - 0.3, e * (dz * 0.7)]);
+  tStick(g, T.beam, 0.045, [-L / 2 - 0.14, H + 0.02, 0], [L / 2 + 0.14, H + 0.02, 0], 6);
+  for (const e of [-1, 1]) { const X = e * (L / 2 + 0.04); if (hut) { tStick(g, T.beam, 0.045, [X, -0.02, -(hw2 + ov + 0.05)], [X, H + 0.5, 0.38], 6); tStick(g, T.beam, 0.045, [X, -0.02, hw2 + ov + 0.05], [X, H + 0.5, -0.38], 6); } else { cyl(g, T.beam, 0.055, 0.065, H + 0.3, X, 0, 0, 8); addM(g, new THREE.SphereGeometry(0.08, 10, 8), o.flag ? XM.gold : T.beam, X, H + 0.34, 0); } }
+  if (o.flag) tFlag(g, trim, -(L / 2 + 0.04), H + 0.3, 0);
+  for (const s of [-1, 1]) for (const u of [0, 0.5, 1]) { const x0 = (u - 0.5) * L; tGuyAt(g, [x0, ey, s * (hw2 + ov)], [0, s], rr(1.0, 1.25)); }
+  tGuyAt(g, [-L / 2, H + 0.2, 0], [-1, 0], 1.4);
+}
+for (const k of ['', '_hide', '_orc', '_red', '_blue']) C('tent' + k, 2, i => { const st = TSTY[k], g = grp(0, 0, 0), hide = st.kind === 'hide', dyed = st.kind === 'dyed', trim = dyed ? trimTex(st) : null;
+  if (i === 0) { const tipi = hide, n = tipi ? 9 : dyed ? 10 : 8; tentRound(g, tentTex(st, n, tipi), trim, tipi ? { n, R: rr(2.0, 2.3), H: rr(3.4, 3.8), tipi: 1 } : { n, R: rr(2.05, 2.35), hw: rr(1.0, 1.2), H: rr(3.0, 3.4), flag: dyed }); }
+  else { tentRidge(g, tentTex(st, 6), trim, hide ? { L: rr(3.4, 3.8), W: rr(2.6, 2.8), hw: 0.12, H: rr(2.0, 2.3) } : { L: rr(3.7, 4.1), W: rr(2.5, 2.7), hw: rr(1.0, 1.12), H: rr(2.6, 2.85), flag: dyed }); if (!hide) { crate(2.7, -1.9, 0.6, 0.3); barrel(-2.3, 2.0, 0.9, 0); } }
+  if (k === '_orc') { const sx = 2.0, sz = 0.5, before = g.children.length; cyl(g, T.beam, 0.04, 0.05, 1.3, sx, 0, sz, 6); const b4 = G.children.length; skull(0.17, G, sx, sz); const sk = G.children[b4]; if (sk) sk.position.y = 1.22; }
+  return { cls: 'bld', rad: 2.3 }; });
 C('campfire', 2, i => { for (let k = 0; k < 9; k++) rock(rr(0.14, 0.22), { x: Math.cos(k * 0.7) * 0.6, z: Math.sin(k * 0.7) * 0.6, sy: 0.7 }); for (let k = 0; k < 4; k++) cyl(G, XM.char, 0.07, 0.08, 0.9, 0, 0.1, 0, 6, { rz: 1.1, ry: k * 1.57 }); addM(G, new THREE.ConeGeometry(0.22, 0.7, 7), XM.flame, 0, 0.5, 0, { cast: false }); addM(G, new THREE.ConeGeometry(0.12, 0.45, 6), new THREE.MeshBasicMaterial({ color: 0xfff0a0 }), 0.05, 0.42, 0.05, { cast: false }); const pl = new THREE.PointLight(0xff8a3a, 1.4, 8, 2); pl.position.y = 1; G.add(pl); if (i) { cyl(G, T.beam, 0.2, 0.22, 1.6, -1.6, 0, 0.6, 9, { rz: Math.PI / 2 }).position.y = 0.22; } return { cls: 'stone', rad: 0.7, glow: 1 }; });
 C('supplies', 4, i => { const n = 3 + (rnd() * 4 | 0); for (let q = 0; q < n; q++) { const x = rr(-1.2, 1.2), z = rr(-0.9, 0.9); if (rnd() < 0.5) crate(x, z, rr(0.5, 0.8), rnd()); else barrel(x, z, rr(0.8, 1), 0); } if (rnd() < 0.5) sacks(G, 1.3, 0.8, 0); return { cls: 'rock', foot: 'hull' }; });
 C('banner', 5, i => { const g = grp(), cl = [XM.red, XM.blue, XM.black, XM.green, XM.purple][i]; cyl(g, T.beam, 0.06, 0.07, 4.4, 0, 0, 0, 6); box(g, T.beam, 1.3, 0.07, 0.07, 0.5, 4.1, 0); box(g, cl, 1.0, 2.2, 0.03, 0.55, 2.95, 0); for (let k = 0; k < 3; k++) rock(0.2, { par: g, x: rr(-0.3, 0.3), z: rr(-0.3, 0.3) }); return { cls: 'stone', rad: 0.3 }; });
