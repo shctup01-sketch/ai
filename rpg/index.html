@@ -265,7 +265,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=151" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=152" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -304,7 +304,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 151;
+const CELL = 80, AX = 40, AY = 60, V = 152;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -371,7 +371,8 @@ const KNAME = { wpn: '무기', shield: '방패', helm: '투구', armor: '갑옷'
 const DW = { helm: { 천: 5, 가죽: 10, 뼈: 15, 철: 30, 강철: 40, '오크 강철': 40, 서리은: 20, 흑요석: 40 }, gloves: { 천: 3, 가죽: 8, 강철: 30, 서리은: 15, 흑요석: 30 }, boots: { 가죽: 12, 철: 35, 강철: 40, 흑요석: 40 }, cloak: 10, shirt: 5, neck: 3, ring: 2, ear: 2, belt: 10 };
 // price: number = every town, [price, town] = that town's merchant only
 const TWN = { A: '잿빛 야영지', S: '왕도 세리아', W: '바람결 마을', M: '안개 호수 마을', H: '마녀 사냥꾼 마을' };
-const pr2 = (it, p) => { if (Array.isArray(p)) { it.pr = p[0]; it.tw = TWN[p[1]]; } else if (p) it.pr = p; return it; };
+const GEARX = 10;   // 상점에서 파는 완제 장비 값은 표의 10배 (되팔 때 값은 표 기준 그대로)
+const pr2 = (it, p) => { const b = Array.isArray(p) ? p[0] : p; if (Array.isArray(p)) it.tw = TWN[p[1]]; if (b) { it.pr = b * GEARX; it.sv = Math.floor(b * 0.4); } return it; };
 const iW = (id, n, wt, s, l, hit, add, w, safe, mat, cls, p, o) => IT[id] = pr2({ n, k: 'wpn', wt, ws: [1, s, 0], wl: [1, l, 0], hit, add, w, safe, mat, cls, o: o || {}, two: /2$/.test(wt) || wt === 'bow' || wt === 'staff' }, p);
 const iA = (id, n, k, ac, w, safe, mat, cls, p, o, set) => IT[id] = pr2({ n, k, ac, w: w || (typeof DW[k] === 'object' ? DW[k][mat] : DW[k]) || 10, safe, mat, cls, o: o || {}, set }, p);
 const iC = (id, n, k, cls, p, o, uq) => IT[id] = pr2({ n, k, w: DW[k], cls, o, acc: 1, uq }, p);
@@ -839,8 +840,9 @@ function iIcon(id) { const it = IT[id]; if (it.ic) return icoF(it.ic[0], it.ic[1
 // ---- 드롭: 표의 항목마다 따로 굴린다. 떨어진 물건은 바닥에 놓이고(drops), 다가가 주워야 가방에 들어온다. 장비는 미확인, 5% 축복 · 5% 저주, 낮은 확률로 +1~+3
 const TRAITN = { P: '체력 물약', M: '지혜의 물약', C: '용기의 물약', H: '사냥꾼의 물약', W: '지혜의 물약', S: '신속 물약', G: '루엔 주머니', J: '대박', X: '무기', A: '방어구', R: '장신구', T: '재료', Z: '주문서' };
 const rnd = a => a[Math.random() * a.length | 0];
-function loot(m) { const D = DROP[m.type] || DROP.w01, L = [], em = m.elite ? 1.5 : 1, add = (id, n) => { const o = IT[id].st && L.find(l => l[0] === id); if (o) o[1] += n; else L.push([id, n]); }; let jack = 0;
-  for (const d of D[2]) { if (Math.random() >= (d[1] >= 1 ? 1 : d[1] * em)) continue; const n = d[2] ? d[2] + Math.floor(Math.random() * (d[3] - d[2] + 1)) : 1, k = d[0];
+const GEARK = k => k[0] === '@' ? !['@s', '@z', '@e', '@b'].includes(k) : k !== '$' && IT[k] && !IT[k].st && IT[k].k !== 'use';   // a finished piece of gear (a pool or a named item), not stuff or scrolls
+function loot(m) { const D = DROP[m.type] || DROP.w01, L = [], em = m.elite ? 1.5 : 1, gm = (MT[m.type] && MT[m.type].lv >= 20) ? 0.1 : 1, add = (id, n) => { const o = IT[id].st && L.find(l => l[0] === id); if (o) o[1] += n; else L.push([id, n]); }; let jack = 0;
+  for (const d of D[2]) { if (Math.random() >= (d[1] >= 1 ? 1 : d[1] * em) * (GEARK(d[0]) ? gm : 1)) continue;   // 20레벨 이상 몬스터의 완제 장비는 1/10 const n = d[2] ? d[2] + Math.floor(Math.random() * (d[3] - d[2] + 1)) : 1, k = d[0];
     if (k === '$') jack += n; else if (k === '@s') add(rnd(['tp_home', 'tp_rand', 'ident']), 1); else if (k === '@z') add(rnd(['bless', 'holy', 'uncurse']), 1); else if (k === '@e') add(Math.random() < 0.4 ? 'scrW' : 'scrA', 1);
     else if (k === '@b') for (let i = 0; i < n; i++) add(rnd(['pc', 'ph', 'pw']), 1);
     else if (k[0] === '@') { let G = DPOOL[k.slice(1)] || []; const mine = G.filter(id => canWear(IT[id])); if (mine.length && Math.random() < 0.6) G = mine; if (G.length) add(rnd(G), 1); }   // more often than not a piece the hero's class can wear
@@ -931,12 +933,12 @@ function craft(i) { const r = RCP[i], fee = rcpFee(r), it = IT[r[2]]; if (S.gold
   if (WT.lv >= 3 || bagUsed() >= bagN() && !have(r[2])) { toast(WT.lv >= 3 ? '무게 100% — 더 들 수 없습니다' : '가방이 가득 찼습니다'); return; }
   for (const [id, n] of r.slice(4)) take(id, n); S.gold -= fee; give(r[2], 1); log(`${it.n}을(를) 만들었습니다.`); toast('제작 완료'); save(); }
 let ST = stats(); P.hp = ST.maxHp; P.mp = ST.maxMp; wUpd(); WOK = 1;
-// ---- buff potions (design doc 물약): drop-only class potions last 10 min, 신속 물약 5 min; attack speed bonuses all add up (no cap), move speed takes the best one ----
+// ---- buff potions (design doc 물약): drop-only class potions last 10 min, 신속 물약 5 min; attack and move speed bonuses all add up (용기 + 신속 stack) ----
 const RULE = { eliteP: 0.05 };
 const BP = { c: { name: '용기의 물약', cls: 'knight', dur: 600, as: 0.3, mv: 0.3, col: '#e0563a', d: '공격 속도 +30% · 이동 속도 +30% · 10분 · 기사 전용' }, h: { name: '사냥꾼의 물약', cls: 'archer', dur: 600, as: 0.15, mv: 0, col: '#5fb04a', d: '공격 속도 +15% · 10분 · 궁수 전용' }, w: { name: '지혜의 물약', cls: 'mage', dur: 600, as: 0, mv: 0, mpr: 3, sp: 2, col: '#5a86e8', d: 'MP 회복 +3/초 · 주문력 +2 · 10분 · 마법사 전용' }, s: { name: '신속 물약', dur: 300, as: 0.2, mv: 0.2, col: '#e8c04a', d: '공격 속도 +20% · 이동 속도 +20% · 5분 · 모든 직업' } };
 S.bp = Object.assign({ c: 0, h: 0, w: 0, s: 0 }, S.bp); S.bf = Object.assign({ c: 0, h: 0, w: 0, s: 0 }, S.bf);
 const aspd = () => { let a = 1 + ST.as; for (const k in BP) if (S.bf[k] > 0) a += BP[k].as; return a; };
-const mspd = () => { let a = 0; for (const k in BP) if (S.bf[k] > 0 && BP[k].mv > a) a = BP[k].mv; return 1 + a + ST.mv / 100; };
+const mspd = () => { let a = 0; for (const k in BP) if (S.bf[k] > 0) a += BP[k].mv; return 1 + a + ST.mv / 100; };   // 용기 + 신속: 이동 속도도 공격 속도처럼 더해진다
 function drink(k) { const b = BP[k]; if (b.cls && b.cls !== CID) { toast(`${CLS[b.cls].name} 전용 물약입니다`); return false; } if (S.bp[k] <= 0) return false; if (NET) return netUse(BP2INV[k]); S.bp[k]--; wUpd(); S.bf[k] = b.dur; log(`${b.name}을 마셨습니다. (${b.dur / 60}분)`); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7 }); save(); return true; }
 const SK = { s1: Object.assign({ t: 0 }, CC.sk.s1), s2: Object.assign({ t: 0 }, CC.sk.s2), s3: Object.assign({ t: 0 }, CC.sk.s3), pot: { cd: 1.5, t: 0 } };
 const mobs = [], npcs = [], fx = [], nums = [], coins = [], others = [], embers = [];   // embers: sparks shed by fire bolts and their bursts   // others: other players (online only)
