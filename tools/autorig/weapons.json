@@ -285,5 +285,29 @@
   "type": "sword",
   "cls": "knight",
   "model": "/repo/tools/autorig/weapons/gs_oath.glb"
+ },
+ "bw_bone": {
+  "name": "해골 궁수의 뼈활",
+  "type": "bow",
+  "cls": "archer",
+  "model": "/repo/tools/autorig/weapons/bw_bone.glb"
+ },
+ "st_dark": {
+  "name": "어둠 마법사의 지팡이",
+  "type": "staff",
+  "cls": "mage",
+  "model": "/repo/tools/autorig/weapons/st_dark.glb"
+ },
+ "st_skull": {
+  "name": "주술사의 해골 지팡이",
+  "type": "staff",
+  "cls": "mage",
+  "model": "/repo/tools/autorig/weapons/st_skull.glb"
+ },
+ "st_orc": {
+  "name": "오크 주술 지팡이",
+  "type": "staff",
+  "cls": "mage",
+  "model": "/repo/tools/autorig/weapons/st_orc.glb"
  }
 }
