@@ -58,6 +58,10 @@
   W.hero2 = (root, U) => {
     if (Q.get('port')) return; const C = U.C, groups = {}; if (C.weapon) groups[C.weapon] = U.w;
     for (const [type, mt] of Object.entries(C.mounts || {})) { const bone = U.B[mt.bone]; if (!bone) continue; const g = new T.Group(); new T.Matrix4().fromArray(mt.m).decompose(g.position, g.quaternion, g.scale);
+      // models.json mounts.<type>.carry: [x, y, z] degrees, an extra turn of the item about its own grip in the rows where it is only
+      // carried (idle, walk, run, hit, death), e.g. an axe hanging head-down at the side instead of held up like a torch; .size: scale
+      if (mt.carry && !/^(atk|skill)$/.test(Q.get('rows') || '')) g.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(...mt.carry.map(d => d * Math.PI / 180))));
+      if (mt.size) g.scale.multiplyScalar(mt.size);
       if (type === 'shield') { const qn = (k, d) => Q.get(k) != null ? +Q.get(k) : d || 0; g.rotateZ(qn('sroll', mt.roll)); g.rotateX(qn('stilt', mt.tilt)); g.translateZ(-qn('sout', mt.out)); }   // + tilt (lower edge away from the body) and out (m off the forearm)
       //   // models.json mounts.shield.roll: turn about the face so the point hangs down in the guard
       g.add(mt.item ? W.item(mt.item) : W.builtin[type]()); bone.add(g); groups[type] = g; }   // item: an NPC's own prop (props.json / weapons.json id)
