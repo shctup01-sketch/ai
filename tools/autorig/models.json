@@ -3435,5 +3435,184 @@
     6
    ]
   }
+ },
+ "goblin_shaman": {
+  "model": "/repo/tools/autorig/models/goblin_shaman.glb",
+  "kind": "humanoid",
+  "weapon": "staff",
+  "hand": "hand_r",
+  "narrow": {
+   "walk": 0.55,
+   "idle": 0.4,
+   "aim": 0.75
+  },
+  "witem": "st_bone",
+  "calm": 0.7
+ },
+ "kobold_smith": {
+  "model": "/repo/tools/autorig/models/kobold_smith.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     -0.21921,
+     0.59194,
+     -0.7756,
+     0.0,
+     -0.96389,
+     -0.00821,
+     0.26616,
+     0.0,
+     0.15118,
+     0.80594,
+     0.57236,
+     0.0,
+     -0.00292,
+     0.0541,
+     0.00046,
+     1.0
+    ],
+    "item": "hammer_forge"
+   }
+  }
+ },
+ "hydra_young": {
+  "model": "/repo/tools/autorig/models/hydra_young.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "bat_mine": {
+  "model": "/repo/tools/autorig/models/bat_mine.glb",
+  "kind": "bird",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "fly": 1.0
+ },
+ "leech_bog": {
+  "model": "/repo/tools/autorig/models/leech_bog.glb",
+  "kind": "snake",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "orc_warlord": {
+  "model": "/repo/tools/autorig/models/orc_warlord.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     -0.19079,
+     0.63504,
+     -0.74854,
+     0.0,
+     -0.97042,
+     -0.00713,
+     0.2413,
+     0.0,
+     0.1479,
+     0.77245,
+     0.61762,
+     0.0,
+     -0.00038,
+     0.09091,
+     0.00117,
+     1.0
+    ],
+    "item": "ax_orc"
+   }
+  }
+ },
+ "orc_footman": {
+  "model": "/repo/tools/autorig/models/orc_footman.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     0.06474,
+     0.88928,
+     0.45275,
+     0.0,
+     -0.98907,
+     -0.00305,
+     0.14742,
+     0.0,
+     0.13248,
+     -0.45735,
+     0.87937,
+     0.0,
+     0.00087,
+     0.08021,
+     0.00211,
+     1.0
+    ],
+    "item": "axe_rusted"
+   }
+  }
  }
 }
