@@ -14,7 +14,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #070605; col
 canvas { position: fixed; left: 0; top: 0; display: block; }
 #vig { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 78% 72% at 50% 50%, rgba(0,0,0,0) 50%, rgba(6,4,2,.42) 100%); }
 #fx { pointer-events: none; }
-#night { pointer-events: none; display: none; transform-origin: 0 0; will-change: transform; }
+#night, #cloud { pointer-events: none; display: none; transform-origin: 0 0; will-change: transform; }
 .hud { position: fixed; inset: 0; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .hud > * { position: absolute; }
 .hud button, .hud .tap { pointer-events: auto; font-family: inherit; color: inherit; cursor: pointer; }
@@ -256,7 +256,7 @@ body.pc #game { cursor: default; }
 </style>
 </head>
 <body>
-<canvas id="game"></canvas><canvas id="night"></canvas><div id="vig"></div>
+<canvas id="game"></canvas><canvas id="cloud"></canvas><canvas id="night"></canvas><div id="vig"></div>
 <canvas id="fx"></canvas>
 <div class="hud" id="hud">
   <div class="me">
@@ -274,7 +274,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=162" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=163" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -313,7 +313,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 162;
+const CELL = 80, AX = 40, AY = 60, V = 163;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1451,6 +1451,7 @@ function wGround(x, ci, cj, wx0, wy0, wx1, wy1) { let ok = true; const gx0 = wx0
   for (let bj = Math.floor(gz0 / WB); bj <= Math.floor(gz1 / WB); bj++) for (let bi = Math.floor(gx0 / WB); bi <= Math.floor(gx1 / WB); bi++) { const b = wGet(bi, bj); if (b.st === 0) { ok = false; continue; } if (b.st !== 1) continue;
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = UI.pc ? 'high' : 'medium'; x.drawImage(b.g, b.x0 - e, b.y0 - e, b.x1 - b.x0 + 2 * e, b.y1 - b.y0 + 2 * e);
     const rx0 = Math.max(wx0, b.x0), ry0 = Math.max(wy0, b.y0), rx1 = Math.min(wx1, b.x1), ry1 = Math.min(wy1, b.y1); if (rx1 <= rx0 || ry1 <= ry0) continue;
+    if (lowFx()) continue;   // lowest quality: the block's painted ground alone, without the blended close-up texture passes (the costliest part of a new chunk)
     for (const m of b.mats) { const n = MATN[m], im = PAT[n]; if (!im || m === 7 || m === 8 || !wHasMat(b, m, gx0, gx1, gz0, gz1)) continue;   // water and lava move: drawFluid; a material that does not reach this chunk costs nothing
       if (!im.complete || !im.naturalWidth) { ok = false; continue; } const t = wTmp(); t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, S2, S2); t.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS);
       // a tile drawn at twice the detail (1024 px wide) still covers its 19.08 m of ground
@@ -1496,10 +1497,11 @@ let SC = 2, VW = 0, VH = 0, DPR = 1, FD = 1, K = 4, ZOOM = 0.5;   // K = device 
 // Render resolution. A phone screen has 3 device pixels per CSS pixel: drawing every one of them (two full-screen canvases) is what makes it lag.
 // The game draws inside a pixel budget instead; on "자동" the budget is cut whenever frames keep running long, and the cut is remembered for the next visit.
 const GQ = { key: 'rpg_gq', v: 0, auto: 1, N: ['자동', '높음', '보통', '낮음'], B: [0, 1, 0.6, 0.36], n: 0, s: 0, hold: 6 };
-try { GQ.v = (+localStorage.getItem(GQ.key) || 0) & 3; GQ.auto = Math.min(1, Math.max(0.55, (+localStorage.getItem(GQ.key + 'a') || 1) * 1.25)); } catch (e) {}
+try { GQ.v = (+localStorage.getItem(GQ.key) || 0) & 3; GQ.auto = Math.min(1, Math.max(0.4, (+localStorage.getItem(GQ.key + 'a') || 1) * 1.25)); } catch (e) {}
 function dprOf() { const d = devicePixelRatio || 1, bud = (UI.pc ? 4.4e6 : 1.2e6) * (GQ.v ? GQ.B[GQ.v] : GQ.auto); return Math.max(Math.min(1, d), Math.min(3, d, Math.round(Math.sqrt(bud / (innerWidth * innerHeight)) * 8) / 8)); }
+const lowFx = () => GQ.v === 3 || (!GQ.v && GQ.auto < 0.45);   // 낮음, or 자동 that has had to go all the way down: no cloud shadows or glows
 function gqTick(ms) { if (GQ.v || clock < GQ.hold || ms > 250) { GQ.n = GQ.s = 0; return; } GQ.s += ms; if (++GQ.n < 90) return; const avg = GQ.s / GQ.n; GQ.n = GQ.s = 0;
-  if (avg > 34 && GQ.auto > 0.55) { const was = DPR; GQ.auto = Math.max(0.55, GQ.auto * 0.8); try { localStorage.setItem(GQ.key + 'a', GQ.auto.toFixed(3)); } catch (e) {} resize(); GQ.hold = clock + (DPR === was ? 1 : 5); } }
+  if (avg > 30 && GQ.auto > 0.4) { const was = DPR; GQ.auto = Math.max(0.4, GQ.auto * 0.8); try { localStorage.setItem(GQ.key + 'a', GQ.auto.toFixed(3)); } catch (e) {} resize(); GQ.hold = clock + (DPR === was ? 1 : 5); } }
 function resize() {
   DPR = dprOf(); FD = Math.min(UI.pc ? 3 : 2, devicePixelRatio || 1); txClear(); const land = innerWidth > innerHeight;   // FD: the crisp layer (names, numbers) is drawn at the screen's own density (at most 2x on phones: sharper is not visible there, and it is a full-screen layer)
   // HUD scale: smaller on phones, anchored to each screen corner
@@ -1774,13 +1776,13 @@ const GHC = new Map(); let GHN = 0, GHW = 0;
 function ghostHero(HO) { const r = KA[P.anim].r, im = IMG['h_' + r]; if (!im) return; if (!HO.length) { GA = Math.max(0, GA - camDt * 9); GHW = 0; return; }
   const test = (GHN++ & 3) === 0; if (!test && !GHW && GA < 0.03) return;
   const W = CELL * HS, ks = (IMG['h_' + KA[P.anim].r] || 0).ks || KA[P.anim].s || 1, Wk = W * ks, o = (Wk - W) / 2, X = Math.round((sx(P.x) - AX * HS) * K) / K - o, Y = Math.round((sy(P.z) - AY * HS) * K) / K - o;
-  const n = Math.ceil(Wk * K) + 8, ns = Math.max(8, n >> 2); if (!GH) GH = [0, 1, 2].map(() => document.createElement('canvas')); const [b, mk, sm] = GH; for (const c of [b, mk]) if (c.width !== n) { c.width = c.height = n; } if (sm.width !== ns) { sm.width = sm.height = ns; }
+  const n = Math.ceil(Wk * K) + 8, ns = Math.max(8, n >> 2); if (!GH) GH = [0, 1, 2].map(() => { const c = document.createElement('canvas'); c.getContext('2d', { willReadFrequently: true }); return c; }); /* CPU canvases: reading the hidden share back never stalls the GPU */ const [b, mk, sm] = GH; for (const c of [b, mk]) if (c.width !== n) { c.width = c.height = n; } if (sm.width !== ns) { sm.width = sm.height = ns; }
   const y = b.getContext('2d'), m = mk.getContext('2d'), f = Math.min(P.f, (KA[P.anim].n || 8) - 1); y.imageSmoothingEnabled = false;
   // the body without its soft ground shadow, kept per animation frame
   const key = r + '|' + f + '|' + P.dir + '|' + n; let E = GHC.get(key);
   if (!E) { if (GHC.size > 96) GHC.clear(); const t = document.createElement('canvas'); t.width = t.height = n; const x = t.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false; { const q = im.trim; if (q) { const i = P.dir * 5, u = (n - 8) / HC; x.drawImage(im, f * q[i + 2], q[i + 4], q[i + 2], q[i + 3], 4 + q[i] * u, 4 + q[i + 1] * u, q[i + 2] * u, q[i + 3] * u); } else x.drawImage(im, f * HC, P.dir * HC, HC, HC, 4, 4, n - 8, n - 8); }
     const D = x.getImageData(0, 0, n, n), qd = D.data; let body = 0; for (let i = 3; i < qd.length; i += 4) { if (qd[i] < 170) qd[i] = 0; else body++; } x.putImageData(D, 0, 0);
-    const cv = document.createElement('canvas'); cv.width = cv.height = n; cv.getContext('2d').drawImage(t, 0, 0); E = { cv, body: body / 16 }; GHC.set(key, E); }
+    E = { cv: t, body: body / 16 }; GHC.set(key, E); }
   const a = E.cv;
   // occluders in front of the hero, drawn into the hero's own frame
   m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, n, n); m.setTransform(K, 0, 0, K, -(X - 4 / K) * K, -(Y - 4 / K) * K); m.imageSmoothingEnabled = false; for (const it of HO) drawSp(it, m, 1); m.setTransform(1, 0, 0, 1, 0, 0);
@@ -1795,10 +1797,18 @@ function ghostHero(HO) { const r = KA[P.anim].r, im = IMG['h_' + r]; if (!im) re
   g.save(); g.imageSmoothingEnabled = false; g.globalAlpha = 0.95 * GA; g.drawImage(b, X - 4 / K, Y - 4 / K, n / K, n / K); g.restore(); }
 // ---- atmosphere: glints on the river, drifting cloud shadows, warm light motes ----
 let CLOUD = null, MOTE = null, camDt = 0.016;
-function drawClouds() { if (WORLD && under()) return;
-  if (!CLOUD) { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); for (let i = 0; i < 18; i++) { const px = Math.random() * 256, py = Math.random() * 256, r = 25 + Math.random() * 45; for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { const gr = x.createRadialGradient(px + ox, py + oy, 0, px + ox, py + oy, r); gr.addColorStop(0, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(px + ox - r, py + oy - r, r * 2, r * 2); } } CLOUD = g.createPattern(c, 'repeat'); }
+let CEL = null, CX = null, CPAT = null;
+function drawClouds() { if (WORLD && under()) { if (CEL && CEL.style.display !== 'none') CEL.style.display = 'none'; return; }
+  if (!CLOUD) { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); for (let i = 0; i < 18; i++) { const px = Math.random() * 256, py = Math.random() * 256, r = 25 + Math.random() * 45; for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { const gr = x.createRadialGradient(px + ox, py + oy, 0, px + ox, py + oy, r); gr.addColorStop(0, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(px + ox - r, py + oy - r, r * 2, r * 2); } } CLOUD = c; }
   // the drifting cloud shadows are a blended full-screen layer: dropped only on 낮음
-  if (GQ.v !== 3) { g.save(); g.imageSmoothingEnabled = true; const s = 3.2, ox = clock * 6, oy = clock * 2.5; CLOUD.setTransform(new DOMMatrix().translate(ox, oy).scale(s)); g.globalAlpha = 0.32; g.fillStyle = CLOUD; g.fillRect(cam.x - 4, cam.y - 4, VW + 8, VH + 8); g.restore(); }
+  // painted at an eighth of the world's pixels on its own canvas that the compositor scales up and slides with the camera: the same soft shadows without a full-screen blend on the game canvas (that pass alone cost phones about half their frame rate)
+  { const el = CEL || (CEL = $('cloud')); if (lowFx()) { if (el.style.display !== 'none') el.style.display = 'none'; }
+    else { const D = 8, ox = Math.floor(cam.x / D) * D - 2 * D, oy = Math.floor(cam.y / D) * D - 2 * D, mw = Math.ceil(VW / D) + 5, mh = Math.ceil(VH / D) + 5;
+      if (el.width !== mw || el.height !== mh) { el.width = mw; el.height = mh; CX = el.getContext('2d'); CPAT = CX.createPattern(CLOUD, 'repeat'); }
+      if (el.sc !== SC || el.style.display === 'none') { el.sc = SC; el.style.width = (mw * D * SC) + 'px'; el.style.height = (mh * D * SC) + 'px'; el.style.display = 'block'; }
+      el.style.transform = `translate(${((ox - cam.x) * SC).toFixed(2)}px,${((oy - cam.y) * SC).toFixed(2)}px)`;
+      const x = CX; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, mw, mh); x.setTransform(1 / D, 0, 0, 1 / D, -ox / D, -oy / D); x.imageSmoothingEnabled = true;
+      CPAT.setTransform(new DOMMatrix().translate(clock * 6, clock * 2.5).scale(3.2)); x.globalAlpha = 0.32; x.fillStyle = CPAT; x.fillRect(ox, oy, mw * D, mh * D); x.globalAlpha = 1; } }
   // sun motes
   g.save(); g.globalCompositeOperation = 'lighter';
   if (!MOTE) MOTE = snap(32, 32, x => { const gr = x.createRadialGradient(16, 16, 0, 16, 16, 11.7); gr.addColorStop(0, 'rgba(255,240,190,1)'); gr.addColorStop(1, 'rgba(255,240,190,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); }); g.imageSmoothingEnabled = true;
@@ -1916,7 +1926,7 @@ function drawNight() {
 }
 // flame glows and fireflies, on the fx layer above the night (screen px)
 function drawNightFx(c) {
-  const L = NL; if (L <= 0 || GQ.v === 3) return; c.save(); c.globalCompositeOperation = 'lighter';
+  const L = NL; if (L <= 0 || lowFx()) return; c.save(); c.globalCompositeOperation = 'lighter';
   if (!NGLOW) NGLOW = snap(64, 64, y => { const gr = y.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,236,200,1)'); gr.addColorStop(0.18, 'rgba(255,190,110,.55)'); gr.addColorStop(0.5, 'rgba(255,140,60,.14)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); y.fillStyle = gr; y.fillRect(0, 0, 64, 64); });
   if (!(NLX & 2)) for (const [X, Y, s] of NPOOL) { const r = (s < 1 ? 0.55 : 1.1) * PPM * SC * (0.95 + 0.08 * Math.sin(clock * 11 + X)), px = (X - cam.x) * SC, py = (Y - cam.y) * SC; if (px < -r || py < -r || px > innerWidth + r || py > innerHeight + r) continue; c.globalAlpha = L * (s < 1 ? 0.75 : 0.6); c.drawImage(NGLOW, px - r, py - r, r * 2, r * 2); }
   if (!FLY) FLY = snap(16, 16, y => { const gr = y.createRadialGradient(8, 8, 0, 8, 8, 8); gr.addColorStop(0, 'rgba(230,255,150,1)'); gr.addColorStop(0.3, 'rgba(190,255,90,.45)'); gr.addColorStop(1, 'rgba(160,255,60,0)'); y.fillStyle = gr; y.fillRect(0, 0, 16, 16); });
