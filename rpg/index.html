@@ -274,7 +274,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=161" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=162" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -313,7 +313,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 161;
+const CELL = 80, AX = 40, AY = 60, V = 162;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1449,7 +1449,7 @@ let WTMP = null;
 function wTmp() { const S2 = CS + PAD * 2; if (!WTMP || WTMP.width !== S2) { WTMP = document.createElement('canvas'); WTMP.width = WTMP.height = S2; } return WTMP.getContext('2d'); }
 function wGround(x, ci, cj, wx0, wy0, wx1, wy1) { let ok = true; const gx0 = wx0 / PPM + X0, gx1 = wx1 / PPM + X0, gz0 = (wy0 / PPM - TOP) / SP, gz1 = (wy1 / PPM - TOP) / SP, e = 1 / K, S2 = CS + PAD * 2;
   for (let bj = Math.floor(gz0 / WB); bj <= Math.floor(gz1 / WB); bj++) for (let bi = Math.floor(gx0 / WB); bi <= Math.floor(gx1 / WB); bi++) { const b = wGet(bi, bj); if (b.st === 0) { ok = false; continue; } if (b.st !== 1) continue;
-    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(b.g, b.x0 - e, b.y0 - e, b.x1 - b.x0 + 2 * e, b.y1 - b.y0 + 2 * e);
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = UI.pc ? 'high' : 'medium'; x.drawImage(b.g, b.x0 - e, b.y0 - e, b.x1 - b.x0 + 2 * e, b.y1 - b.y0 + 2 * e);
     const rx0 = Math.max(wx0, b.x0), ry0 = Math.max(wy0, b.y0), rx1 = Math.min(wx1, b.x1), ry1 = Math.min(wy1, b.y1); if (rx1 <= rx0 || ry1 <= ry0) continue;
     for (const m of b.mats) { const n = MATN[m], im = PAT[n]; if (!im || m === 7 || m === 8 || !wHasMat(b, m, gx0, gx1, gz0, gz1)) continue;   // water and lava move: drawFluid; a material that does not reach this chunk costs nothing
       if (!im.complete || !im.naturalWidth) { ok = false; continue; } const t = wTmp(); t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, S2, S2); t.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS);
@@ -1470,10 +1470,16 @@ function wOldTiles(x, ci, cj, wx0, wy0, wx1, wy1) { let ok = true, any = false; 
   t.filter = 'none'; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(WTMP, 0, 0); x.restore(); return ok; }
 // ---- paths: A* in a window of cells round the hero and the goal (the world is too wide for one grid)
 const NW = 520; let NAVW = null;
+// a path cell is shut when the ground within 0.3 m of it is: five look-ups per cell, 270k cells a search, so out in the world the answer is kept per block (b.dil: 0 not yet, 1 open, 2 shut) — never while a neighbour block it reads is still loading
+function cellBD(x, z) { if (!WORLD || inOld(x, z, 6.5)) return cellB(x, z) || cellB(x - 0.3, z) || cellB(x + 0.3, z) || cellB(x, z - 0.3) || cellB(x, z + 0.3) ? 1 : 0;
+  const k = wCell(x, z); if (k < 0) return 1; const B = wcB, D = B.dil || (B.dil = new Uint8Array(262144)), v = D[k]; if (v) return v - 1; let un = 0;
+  const t = (x2, z2) => { const q = wCell(x2, z2); if (q < 0) { un = 1; return true; } return (wcB.R[q] & 1) === 1; }, r = (B.R[k] & 1) === 1 || t(x - 0.3, z) || t(x + 0.3, z) || t(x, z - 0.3) || t(x, z + 0.3);
+  if (!un) D[k] = r ? 2 : 1; return r ? 1 : 0; }
 function wPath(ax, az, tx, tz) { const d = Math.hypot(tx - ax, tz - az), lim = NW * 0.5 * 0.42; if (d > lim) { tx = ax + (tx - ax) * lim / d; tz = az + (tz - az) * lim / d; }
   if (!NAVW) NAVW = { c: 0.5, W: NW, H: NW, b: new Uint8Array(NW * NW), g: new Float32Array(NW * NW), fr: new Int32Array(NW * NW), st: new Uint32Array(NW * NW), cl: new Uint32Array(NW * NW), stamp: 0, hp: new Int32Array(NW * NW), hf: new Float32Array(NW * NW) };
-  const N = NAVW; N.x0 = Math.floor((ax + tx) / 2 - NW * 0.25) + 0; N.z0 = Math.floor((az + tz) / 2 - NW * 0.25); const b = N.b;
-  for (let j = 0; j < NW; j++) for (let i = 0; i < NW; i++) { const x = N.x0 + (i + 0.5) * 0.5, z = N.z0 + (j + 0.5) * 0.5; b[j * NW + i] = cellB(x, z) || cellB(x - 0.3, z) || cellB(x + 0.3, z) || cellB(x, z - 0.3) || cellB(x, z + 0.3) ? 1 : 0; }
+  // the grid only as big as the trip needs (a monster's few-metre chase looks at a tenth of the cells a long walk does), with room to go round
+  const n = Math.min(NW, Math.max(96, Math.ceil(Math.min(d, lim) * 2 * 2.4 + 64) & ~1)), N = NAVW; N.W = N.H = n; N.x0 = Math.floor((ax + tx) / 2 - n * 0.25) + 0; N.z0 = Math.floor((az + tz) / 2 - n * 0.25); const b = N.b;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = N.x0 + (i + 0.5) * 0.5, z = N.z0 + (j + 0.5) * 0.5; b[j * n + i] = cellBD(x, z); }
   return [N, tx, tz]; }
 // ================= rendering =================
 const gc = $('game'), g = gc.getContext('2d'), fc = $('fx'), f2 = fc.getContext('2d');
@@ -1491,11 +1497,11 @@ let SC = 2, VW = 0, VH = 0, DPR = 1, FD = 1, K = 4, ZOOM = 0.5;   // K = device 
 // The game draws inside a pixel budget instead; on "자동" the budget is cut whenever frames keep running long, and the cut is remembered for the next visit.
 const GQ = { key: 'rpg_gq', v: 0, auto: 1, N: ['자동', '높음', '보통', '낮음'], B: [0, 1, 0.6, 0.36], n: 0, s: 0, hold: 6 };
 try { GQ.v = (+localStorage.getItem(GQ.key) || 0) & 3; GQ.auto = Math.min(1, Math.max(0.55, (+localStorage.getItem(GQ.key + 'a') || 1) * 1.25)); } catch (e) {}
-function dprOf() { const d = devicePixelRatio || 1, bud = (UI.pc ? 4.4e6 : 1.75e6) * (GQ.v ? GQ.B[GQ.v] : GQ.auto); return Math.max(Math.min(1, d), Math.min(3, d, Math.round(Math.sqrt(bud / (innerWidth * innerHeight)) * 8) / 8)); }
+function dprOf() { const d = devicePixelRatio || 1, bud = (UI.pc ? 4.4e6 : 1.2e6) * (GQ.v ? GQ.B[GQ.v] : GQ.auto); return Math.max(Math.min(1, d), Math.min(3, d, Math.round(Math.sqrt(bud / (innerWidth * innerHeight)) * 8) / 8)); }
 function gqTick(ms) { if (GQ.v || clock < GQ.hold || ms > 250) { GQ.n = GQ.s = 0; return; } GQ.s += ms; if (++GQ.n < 90) return; const avg = GQ.s / GQ.n; GQ.n = GQ.s = 0;
   if (avg > 34 && GQ.auto > 0.55) { const was = DPR; GQ.auto = Math.max(0.55, GQ.auto * 0.8); try { localStorage.setItem(GQ.key + 'a', GQ.auto.toFixed(3)); } catch (e) {} resize(); GQ.hold = clock + (DPR === was ? 1 : 5); } }
 function resize() {
-  DPR = dprOf(); FD = Math.min(3, devicePixelRatio || 1); txClear(); const land = innerWidth > innerHeight;   // FD: the crisp layer (names, numbers) is always drawn at the screen's own density
+  DPR = dprOf(); FD = Math.min(UI.pc ? 3 : 2, devicePixelRatio || 1); txClear(); const land = innerWidth > innerHeight;   // FD: the crisp layer (names, numbers) is drawn at the screen's own density (at most 2x on phones: sharper is not visible there, and it is a full-screen layer)
   // HUD scale: smaller on phones, anchored to each screen corner
   const pcU = Math.max(0.8, Math.min(1.3, innerHeight / 860)), u = UI.pc ? pcU : land ? Math.max(0.66, Math.min(1, innerHeight / 520)) : Math.max(0.7, Math.min(1, innerWidth / 480)), ut = UI.pc ? pcU : land ? u : Math.max(0.8, Math.min(1, innerWidth / 430));
   document.documentElement.style.setProperty('--u', u.toFixed(3)); document.documentElement.style.setProperty('--ut', ut.toFixed(3));
