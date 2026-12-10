@@ -670,6 +670,12 @@ def rig_humanoid(ob, H, args):
             if (args.style == 'puppet' or args.cap) and n != 'Head': A[z > capz, j] = 0   # a wide hat brim / mushroom cap rides rigidly on the head only
             if n.endswith('_l'): A[P[:, 0] < -0.01 * H, j] = 0
             if n.endswith('_r'): A[P[:, 0] > 0.01 * H, j] = 0
+        # --sleeve-x: bell sleeves hanging down beside a floor-length robe (dark_mage): everything farther out than this (x height) between
+        # the robe's lower third and the shoulders is sleeve, held by the arm of its side only (the robe/legs pulled it into a banner)
+        if args.sleeve_x:
+            sl = (ax > args.sleeve_x * H) & (z > 0.3 * H) & (z < J['upperarm_l'][2])
+            for j, n in enumerate(names):
+                if not n.startswith(('upperarm', 'lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky')): A[sl, j] = 0
         # hands resting against the thighs/belt in the bind pose (long A-pose arms: orc_archer): the fingertips took thigh/pelvis weight and
         # were pulled into long strands down to the hip whenever the arm came up. Close round the forearm and hand only the arm may hold them
         for s in 'lr':
@@ -681,7 +687,7 @@ def rig_humanoid(ob, H, args):
     def robe(P, names, W):
         """long dress/robe: between hem and hips the cloth follows the pelvis near the waist and the legs near the hem, blended
         smoothly from the left leg to the right one across the middle (no tearing or a hard seam between the legs)"""
-        if not info['skirt'] or info['hem'] > 0.33: return W
+        if not info['skirt'] or info['hem'] > 0.33 or args.no_robe: return W   # --no-robe: a split coat over armoured legs (shadow_assassin): the pelvis-calf blend fanned it out in a lunge
         z = P[:, 2]; x = P[:, 0]; zlo = info['hem'] * H; ztop = info['crotch'] * H + 0.03 * H; kz = Vector(J['calf_l']).z
         t = np.clip((z - zlo) / (ztop - zlo), 0, 1); p = 0.8 - 0.55 * t; c = np.clip((kz + 0.04 * H - z) / (0.14 * H), 0, 1) * 0.7
         sL = np.clip((x + 0.07 * H) / (0.14 * H), 0, 1); sL = sL * sL * (3 - 2 * sL); Wr = np.zeros_like(W); ix = {n: i for i, n in enumerate(names)}
@@ -691,6 +697,7 @@ def rig_humanoid(ob, H, args):
         up = np.clip((ztop + 0.04 * H - z) / (0.06 * H), 0, 1); lo = np.clip((z - (zlo - 0.03 * H)) / (0.04 * H), 0, 1)
         da = np.min([np.minimum(seg_dist(P, J['lowerarm_' + s], J['hand_' + s]), seg_dist(P, J['hand_' + s], J['tip_' + s])) for s in 'lr'], 0)
         m = (up * lo * (np.abs(x) < 0.3 * H) * np.clip((da - 0.03 * H) / (0.02 * H), 0, 1))[:, None]   # hands hanging at hip height stay on the arm
+        if args.sleeve_x: m = m * ~((np.abs(x) > args.sleeve_x * H) & (z > 0.3 * H))[:, None]   # bell sleeves are not robe
         log('robe weights: hem %.2f, hips %.2f (x height), %d vertices blended' % (info['hem'], ztop / H, int((m[:, 0] > 0).sum())))
         return W * (1 - m) + Wr * m
     def backgear(P, names, W):
@@ -805,7 +812,9 @@ def rig_humanoid(ob, H, args):
             M.translation = Vector(J[a]) + Sw[a] @ (BP[c] - BP[a]) * hl; e.head = M.translation; e.tail = e.head + Vector((0, 0, 0.02)); e.matrix = M; e.length = 0.02; e.parent = pe
     bpy.ops.object.mode_set(mode='OBJECT')
     for b in arm.data.bones: b.use_deform = b.name in deform
-    chains = sway_setup(ob, arm, V, J, info, H, deform, args.sway)
+    # staff casters play the shared mage cast, a deep lunge with the arm thrust out: simulated skirt and bell-sleeve chains swung up into flat
+    # shelves and banners (flame_mage, dark_mage); their robe and sleeves ride the robe/arm weights instead, only hair keeps its chains
+    chains = sway_setup(ob, arm, V, J, info, H, deform, 'hair' if args.style == 'staff' and args.sway == 'auto' else args.sway)
     k = J['pelvis'][2] / BP['pelvis'].z; prest = Vector(J['pelvis'])
 
     def hold_guard(R):   # the shield arm keeps its guard, carried by the chest
@@ -873,6 +882,33 @@ def rig_humanoid(ob, H, args):
         for c in ('Idle_Loop', 'Walk_Loop', 'Hit_Chest', 'Death01', 'Pistol_Aim_Neutral', 'Pistol_Shoot', 'Spell_Simple_Shoot'):
             plan[c] = clip(c, max(2, round(lib.clips[c][1] * FPS)), keep_left=False); names.append(c)
     bones = order(arm)
+    STIFF = bool(getattr(args, 'stiff_upper', False))
+    if getattr(args, 'ghost', False) or STIFF:   # legless floating spirit: the legs ride rigidly on the pelvis (the robe never strides), idle/walk hover with a slow bob
+        LEGS = [b_ for b_ in BF if b_.startswith(('thigh_', 'calf_', 'foot_', 'ball_'))]
+        ROOTED = bool(getattr(args, 'rooted', False)); RIGID_ARMS = bool(getattr(args, 'ghost_arms', False)) or STIFF; ARMB = [b_ for b_ in BF if b_.startswith(('clavicle_', 'upperarm_', 'lowerarm_', 'hand_', 'thumb', 'index', 'middle', 'ring', 'pinky'))]
+        def ghostly(nm, n, pf):
+            def g(i):
+                R, T, X = pf(i)
+                if not STIFF:
+                    for b_ in LEGS: R.pop(b_, None)   # bake(): a bone without a rotation keeps its rest pose relative to its parent
+                if RIGID_ARMS:   # arms hung with long wisps: they ride on the chest (no reach that would drag the wisps off the body)
+                    for b_ in ARMB + ['spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head']: R.pop(b_, None)   # torso and head too: wisps of hair and sleeve fuse them, so the spirit moves as one body (hover, lean, surge)
+                if RIGID_ARMS and nm == 'atk':   # surge: the whole spirit rears back, then lunges forward and down through the target
+                    u = i / n; ph = -0.12 * math.sin(math.pi * min(u / 0.3, 1)) if u < 0.3 else 0.42 * math.sin(math.pi * min((u - 0.3) / 0.55, 1))
+                    W = rot('X', ph); R2 = {b_: W @ r for b_, r in R.items()}; R.clear(); R.update(R2)
+                    T['pelvis'] = (T['pelvis'] if STIFF else prest) + Vector((0, -0.22 * H * max(ph, 0) / 0.42, ((0 if STIFF else 0.03) + 0.04 * max(ph, 0) / 0.42) * H))
+                if ROOTED and nm in ('idle', 'walk'):   # a tree on its roots: no hover; walk = heavy side-to-side rock and forward lean (it drags itself)
+                    u = i / n; W = rot('Y', (0.07 if nm == 'walk' else 0.02) * math.sin(2 * math.pi * u * (2 if nm == 'walk' else 1))) @ rot('X', (0.08 if nm == 'walk' else 0.0) + 0.02 * math.sin(2 * math.pi * u))
+                    R2 = {b_: W @ r for b_, r in R.items()}; R.clear(); R.update(R2); T['pelvis'] = W @ (T['pelvis'] - prest) + prest
+                elif nm in ('idle', 'walk') and not STIFF:
+                    u = i / n; T['pelvis'] = prest + Vector((0, 0, (0.03 + 0.025 * math.sin(2 * math.pi * u * (1 if nm == 'idle' else 2))) * H))
+                    W = rot('X', (0.12 if nm == 'walk' else 0.0) + 0.03 * math.sin(2 * math.pi * u)); R2 = {}
+                    for b_, r in R.items(): R2[b_] = W @ r   # walk: lean into the glide
+                    R.clear(); R.update(R2); T['pelvis'] = W @ (T['pelvis'] - prest) + prest
+                return R, T, X
+            return n, g
+        for nm in names: plan[nm] = ghostly(nm, *plan[nm])
+        log('ghost: legs rigid on the pelvis, hovering idle/walk')
     for nm in names:
         n, pf = plan[nm]
         if chains: pf = secondary.simulate(arm, chains, deform, n, pf, nm in ('idle', 'walk', 'Idle_Loop', 'Walk_Loop'), FPS, H, J, bones)
@@ -1301,6 +1337,8 @@ def brute_plan(arm, clip, set_arm, armdirs, H, variant, kit=None):
 def sway_setup(ob, arm, V, J, info, H, deform, sway):
     """secondary motion chains (secondary.py): bones, weights blended onto them, anchors for the follow-through"""
     want = [] if sway in ('none', '') else ['skirt', 'hair', 'sleeve'] if sway == 'auto' else sway.split(',')
+    if sway == 'auto' and info.get('skirt') and info.get('hem', 1) < 0.2:   # floor-length robe (orc_shaman): the robe weights alone hang it well;
+        want.remove('skirt'); log('secondary: floor-length robe (hem %.2f): no skirt chains' % info['hem'])   # skirt chains swung its back up into a flat shelf in a lunge
     if not want: return []
     chains = secondary.detect(V, J, info, H, want, log)
     if not chains: return []
@@ -1573,11 +1611,20 @@ def quad_joints(V):
     low = V[z < 0.1 * H]
     keep = np.zeros(len(low), bool); up = V[z > 0.4 * H]; bw = np.percentile(np.abs(up[:, 0]), 97) if len(up) else H
     comps = components2d(low[:, :2], 0.02 * max(L, H))
-    for wide in (1.1, 1.8):   # paws: compact and under the body; a tail on the ground is long, or off to the side (a narrow-bodied hyena stands wider: retry looser)
-        keep[:] = False; nk = 0
+    for wide, lng in ((1.1, 0.25), (1.8, 0.25), (1.8, 0.36)):   # paws: compact and under the body; a tail on the ground is long, or off to the side (a narrow-bodied hyena stands wider: retry looser; a crouching wolf's forearms lie flat: longer)
+        keep[:] = False; nk = 0; kc = []
         for c in comps:
-            if np.ptp(low[c, 1]) < 0.25 * H and abs(low[c, 0].mean()) < wide * bw and low[c, 1].min() > up[:, 1].min() - 0.05 * H and low[c, 1].max() < up[:, 1].max() + 0.05 * H: keep[c] = True; nk += 1
+            if np.ptp(low[c, 1]) < lng * H and abs(low[c, 0].mean()) < wide * bw and low[c, 1].min() > up[:, 1].min() - 0.05 * H and low[c, 1].max() < up[:, 1].max() + 0.05 * H: keep[c] = True; nk += 1; kc.append(c)
+        if nk >= 4 and lng > 0.25:   # a tail lying on the ground on the centre line is no paw (paws stand off the centre line)
+            for c in sorted(kc, key=lambda c: abs(low[c, 0].mean())):
+                if nk > 4 and abs(low[c, 0].mean()) < 0.06 * H: keep[c] = False; nk -= 1; log('quad: low piece on the centre line (tail on the ground) is not a paw')
+        if nk > 4:   # a tail tip touching the ground: a speck next to the real paws
+            big = np.median([len(c) for c in kc])
+            for c in kc:
+                if nk > 4 and len(c) < 0.1 * big: keep[c] = False; nk -= 1; log('quad: tiny ground contact (%d pts, tail tip) is not a paw' % len(c))
         if nk >= 4: break
+    if os.environ.get('QDBG'):
+        for c in comps: log('low comp n=%d x %.3f y %.3f..%.3f kept %s' % (len(c), low[c,0].mean()/H, low[c,1].min()/H, low[c,1].max()/H, keep[c].any()))
     if keep.sum() > 20: low = low[keep]
     ys = np.sort(low[:, 1]); gaps = np.diff(ys); ymid = ys[np.argmax(gaps)] + gaps.max() / 2 if len(ys) > 1 else (y0 + y1) / 2
     paws = {}
@@ -1689,6 +1736,7 @@ def ik2(Hp, A, B, C, T, bend, axis=None):
 
 
 TAIL_STRAIGHTEN = False   # --tail-straighten (experimental)
+NO_MANE = False   # --no-mane (rider on the back)
 
 
 def trace_tail(ob, H, J, info):
@@ -1776,8 +1824,8 @@ def quad_sway(ob, arm, S, J, info, H, deform, ears=False):
     rel = (P[:, 2] - czf(P[:, 1])) / np.maximum(topf(P[:, 1]) - czf(P[:, 1]), 0.02 * H)
     m = secondary._smooth((rel - 0.35) / 0.25) * secondary._smooth((P[:, 1] - (y0 - 0.02 * L)) / (0.03 * L)) * secondary._smooth((y1 + 0.08 * L - P[:, 1]) / (0.04 * L))
     if not ears:
-        chains.append({'name': 'sway_mane', 'kind': 'mane', 'parent': 'neck_01', 'pts': pts, 'mask': m})
-        log('sway: mane chain, 3 bones along the ridge y %.2f -> %.2f, %d vertices' % (y0, y1, int((m > 0.05).sum())))
+        if not NO_MANE: chains.append({'name': 'sway_mane', 'kind': 'mane', 'parent': 'neck_01', 'pts': pts, 'mask': m})
+        if not NO_MANE: log('sway: mane chain, 3 bones along the ridge y %.2f -> %.2f, %d vertices' % (y0, y1, int((m > 0.05).sum())))
     else:   # tall ears (hare): one 2-bone chain per ear, from where it leaves the head to the tip
         hz = J['Head'][2]; near = np.abs(S[:, 1] - J['Head'][1]) < 0.2 * L
         for sd, sg in (('l', 1), ('r', -1)):
@@ -1812,8 +1860,8 @@ def quad_sway(ob, arm, S, J, info, H, deform, ears=False):
 
 
 def rig_quad(ob, H, args):
-    global TAIL_STRAIGHTEN
-    TAIL_STRAIGHTEN = getattr(args, 'tail_straighten', False)
+    global TAIL_STRAIGHTEN, NO_MANE
+    TAIL_STRAIGHTEN = getattr(args, 'tail_straighten', False); NO_MANE = getattr(args, 'no_mane', False)
     if not getattr(args, 'no_straighten', False): straighten_quad(ob, H)
     V = surface_points(ob, 120000); J, info = quad_joints(V); L = np.ptp(V[:, 1])   # same density as the straighten pass (the slice/cluster tests depend on it)
     if getattr(args, 'motion', '') in ('turtle', 'toad'): info['tail'] = False   # turtle: a stub under the shell rim (a chain would bend the shell); toad/frog: no tail (the trace grabs a hind leg)
@@ -3078,6 +3126,8 @@ def main():
     ap.add_argument('--arm-joints', help='humanoid: "x,z;x,z;x,z;x,z" (m, after --height scaling) shoulder, elbow, wrist, fingertip of the LEFT arm (+x), mirrored to the right; for arms the trace cannot follow (long A-pose arms pressed to the torso: orc_archer)')
     ap.add_argument('--weights', default='heat', choices=['heat', 'envelope'])
     ap.add_argument('--hip', type=float, help='humanoid: hip joint height (x height) instead of the detected crotch + 0.06; for coats/robes/tassets that hide the legs (default fallback 0.53)')
+    ap.add_argument('--sleeve-x', type=float, help='humanoid: bell sleeves hanging beside a long robe: farther out than this (x height) above 0.3 x height is sleeve, arm-held only (dark_mage 0.135)')
+    ap.add_argument('--no-robe', action='store_true', help='humanoid: no robe blend (pelvis -> legs) for a coat split over the legs; its panels follow the nearest leg')
     ap.add_argument('--sleeve-low', type=float, default=0.18, help='humanoid: wide hanging sleeves reach down to this height above the crotch (x height); lower it (e.g. 0.06) when the bottom of very wide sleeves stays put as flat fins')
     ap.add_argument('--sway', default='auto', help='humanoid secondary motion chains: auto (= skirt,hair,sleeve where found), none, or a comma list of skirt,hair,sleeve')
     ap.add_argument('--motion', default='normal', choices=['normal', 'light', 'fierce', 'small', 'heavy', 'graze', 'rear', 'bison', 'turtle', 'snake', 'leech', 'gull', 'eagle', 'undead', 'crow', 'toad', 'lizard', 'spider', 'twitchy', 'pounce', 'heavy'], help='spider kind: spider (default), twitchy (faster walk, nervous twitches: spiderlings) pounce (hunter: leaps onto the prey) or heavy (queen guard: slow walk, front legs raised then a double stab down). quad lizard: spine wiggle walk, tail counter-sway, head-bob idle. quad toad: breathing pulse, lunge snap (use with --gait hop). bird kind: gull (default flyer), eagle (slower, stronger wingbeats, talon strike), undead (jerky wingbeats, skull tilts), crow (ground bird). quad turtle: rigid shell, neck snap bite, head retracts when hit. snake kind: snake (lateral undulation, strike with the jaw) or leech (inchworm hump wave, round mouth pulses, lunge latch). quad motion style: rear (goat: alert, hoof stamp, rears up and slams a horn butt), bison (head low, heavy, hoof paw, head-down charge), light (young: smaller bobs, head/tail higher), fierce (head low, deeper crouch, harder lunge), small (rodent/hare/otter: sniff bursts, head twitches), heavy (ram: head bob, chewing, horn butt), graze (sheep: head down to the grass, small headbutt)')
@@ -3090,6 +3140,11 @@ def main():
     ap.add_argument('--cap', action='store_true', help='humanoid: everything above the head joint (hat, mushroom cap) rides rigidly on the Head bone; with --style caster also a cap sway idle and a stiff waddle walk')
     ap.add_argument('--drop-poles', action='store_true', help='delete separate long thin pieces (a stray pole jutting out of the body)')
     ap.add_argument('--no-turn', action='store_true', help='quad: keep the facing even if the model is wider than long (a squat toad)')
+    ap.add_argument('--ghost', action='store_true', help='humanoid: legless floating spirit (robe to the ground, no legs): legs rigid on the pelvis, hovering idle and glide walk')
+    ap.add_argument('--stiff-upper', action='store_true', help='humanoid with big back wings fused to the arms (harpy): legs walk, the upper body (arms, spine, head) moves as one block; attack = rear back and lunge')
+    ap.add_argument('--rooted', action='store_true', help='with --ghost: a walking tree (roots, no legs): no hover, idle/walk rock on the roots')
+    ap.add_argument('--ghost-arms', action='store_true', help='with --ghost: arms ride rigidly on the chest (long wisps hang from them) and the attack is a whole-body surge')
+    ap.add_argument('--no-mane', action='store_true', help='quad: no mane spring chain (a rider sits on the back: the chain would sway the rider)')
     ap.add_argument('--ears', action='store_true', help='quad: spring chains on tall ears (hare)')
     ap.add_argument('--rigid-head', type=float, default=0, help='quad: everything within this distance (x height) of the head pivot rides rigidly on the head (curled horns), e.g. 0.22')
     ap.add_argument('--tail-straighten', action='store_true', help='quad, experimental: trace a tail curled off to one side and unroll it straight back (check the result: it can grab the wrong surface)')

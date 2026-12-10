@@ -2986,5 +2986,454 @@
    "idle": 0.36
   },
   "witem": "bw_orc"
+ },
+ "orc_shaman": {
+  "model": "/repo/tools/autorig/models/orc_shaman.glb",
+  "kind": "humanoid",
+  "weapon": "staff",
+  "hand": "hand_r",
+  "narrow": {
+   "walk": 0.55,
+   "idle": 0.4
+  },
+  "witem": "st_hex"
+ },
+ "dark_mage": {
+  "model": "/repo/tools/autorig/models/dark_mage.glb",
+  "kind": "humanoid",
+  "weapon": "staff",
+  "hand": "hand_r",
+  "narrow": {
+   "walk": 0.55,
+   "idle": 0.4
+  },
+  "witem": "st_dark"
+ },
+ "forest_witch": {
+  "model": "/repo/tools/autorig/models/forest_witch.glb",
+  "kind": "humanoid",
+  "weapon": "staff",
+  "hand": "hand_r",
+  "narrow": {
+   "walk": 0.55,
+   "idle": 0.4
+  },
+  "witem": "st_moon"
+ },
+ "flame_mage": {
+  "model": "/repo/tools/autorig/models/flame_mage.glb",
+  "kind": "humanoid",
+  "weapon": "staff",
+  "hand": "hand_r",
+  "narrow": {
+   "walk": 0.55,
+   "idle": 0.4
+  },
+  "witem": "st_ember"
+ },
+ "witch_knight": {
+  "model": "/repo/tools/autorig/models/witch_knight.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     0.03504,
+     0.73584,
+     -0.67625,
+     0.0,
+     -0.99893,
+     0.00526,
+     -0.04604,
+     0.0,
+     -0.03033,
+     0.67714,
+     0.73523,
+     0.0,
+     -0.00328,
+     0.10452,
+     0.0056,
+     1.0
+    ],
+    "item": "sw_thorn"
+   }
+  }
+ },
+ "shadow_assassin": {
+  "model": "/repo/tools/autorig/models/shadow_assassin.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     -0.16436,
+     0.59472,
+     -0.78695,
+     0.0,
+     -0.97967,
+     -0.00535,
+     0.20056,
+     0.0,
+     0.11507,
+     0.80391,
+     0.58351,
+     0.0,
+     -0.0064,
+     0.08703,
+     0.00186,
+     1.0
+    ],
+    "item": "dg_shadow"
+   }
+  }
+ },
+ "dreadfang": {
+  "model": "/repo/tools/autorig/models/dreadfang.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "wolf_rider": {
+  "model": "/repo/tools/autorig/models/wolf_rider.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "wolf_frost": {
+  "model": "/repo/tools/autorig/models/wolf_frost.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "wolf_shadow": {
+  "model": "/repo/tools/autorig/models/wolf_shadow.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "grave_wraith": {
+  "model": "/repo/tools/autorig/models/grave_wraith.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 5,
+   "skill": [
+    5,
+    7
+   ]
+  }
+ },
+ "mist_spirit": {
+  "model": "/repo/tools/autorig/models/mist_spirit.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 5,
+   "skill": [
+    5,
+    7
+   ]
+  }
+ },
+ "mist_siren": {
+  "model": "/repo/tools/autorig/models/mist_siren.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 5,
+   "skill": [
+    5,
+    7
+   ]
+  }
+ },
+ "flame_spirit": {
+  "model": "/repo/tools/autorig/models/flame_spirit.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 5,
+   "skill": [
+    5,
+    7
+   ]
+  }
+ },
+ "frost_spirit": {
+  "model": "/repo/tools/autorig/models/frost_spirit.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 5,
+   "skill": [
+    5,
+    7
+   ]
+  }
+ },
+ "cursed_tree": {
+  "model": "/repo/tools/autorig/models/cursed_tree.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "canyon_harpy": {
+  "model": "/repo/tools/autorig/models/canyon_harpy.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "witch_creation": {
+  "model": "/repo/tools/autorig/models/witch_creation.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "bear_hungry": {
+  "model": "/repo/tools/autorig/models/bear_hungry.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "wyrm_ember": {
+  "model": "/repo/tools/autorig/models/wyrm_ember.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "troll_ice": {
+  "model": "/repo/tools/autorig/models/troll_ice.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "yeti": {
+  "model": "/repo/tools/autorig/models/yeti.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "titan_frost": {
+  "model": "/repo/tools/autorig/models/titan_frost.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "ghoul_crypt": {
+  "model": "/repo/tools/autorig/models/ghoul_crypt.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "goblin_bog": {
+  "model": "/repo/tools/autorig/models/goblin_bog.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
  }
 }
