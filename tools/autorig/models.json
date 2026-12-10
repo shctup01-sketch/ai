@@ -3662,5 +3662,48 @@
     "item": "sw_lich"
    }
   }
+ },
+ "orc_gorath": {
+  "model": "/repo/tools/autorig/models/orc_gorath.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     0.05411,
+     0.988,
+     0.14464,
+     0.0,
+     -0.6189,
+     0.14686,
+     -0.77162,
+     0.0,
+     -0.7836,
+     -0.04776,
+     0.61942,
+     0.0,
+     -0.08438,
+     0.16081,
+     0.09315,
+     1.0
+    ],
+    "item": "ax_orc"
+   }
+  }
  }
 }
