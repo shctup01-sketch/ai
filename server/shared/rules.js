@@ -127,7 +127,7 @@
   R.items = {
     pot:     { name: '하급 체력 물약', kind: 'heal', heal: [45, 60], cdGroup: 'hp', cd: 1.5 },
     courage: { name: '용기의 물약',   kind: 'buff', cls: 'knight', dur: 600, atkSpd: 0.30, move: 0.30, dropOnly: 1 },
-    hunter:  { name: '사냥꾼의 물약', kind: 'buff', cls: 'archer', dur: 600, atkSpd: 0.15, dropOnly: 1 },
+    hunter:  { name: '사냥꾼의 물약', kind: 'buff', cls: 'archer', dur: 600, atkSpd: 0.20, move: 0.20, dropOnly: 1 },
     wisdom:  { name: '지혜의 물약',   kind: 'buff', cls: 'mage',   dur: 600, mpRegen: 3, spell: 2, dropOnly: 1 },
     haste:   { name: '신속 물약',     kind: 'buff', cls: null,     dur: 300, atkSpd: 0.20, move: 0.20 },
     scrA:    { name: '방어구 강화 주문서', kind: 'misc' },
