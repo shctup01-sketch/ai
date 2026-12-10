@@ -198,6 +198,7 @@
     field: { root: 45, sc: 'aeo', prog: [[0, 5, 6, 0], [0, 3, 4, 0], [0, 6, 5, 4]], bpm: 62, lute: 0, harp: 0.6, flute: 0.25, pad: 0.02, drone: 0.03, rest: 0.4 },
     coast: { root: 52, sc: 'aeo', prog: [[0, 5, 3, 4], [0, 6, 5, 6]], bpm: 56, lute: 0, harp: 0.5, flute: 0.2, pad: 0.018, drone: 0.02, rest: 0.45 },
     mill: { root: 43, sc: 'mix', prog: [[0, 3, 6, 0], [0, 4, 3, 0], [0, 6, 3, 4]], bpm: 68, lute: 0.55, harp: 0.3, flute: 0.55, pad: 0.015, drone: 0.015, rest: 0.3 },
+    title: { root: 41, sc: 'aeo', prog: [[0, 5, 3, 4], [0, 6, 5, 4], [0, 3, 6, 0]], bpm: 48, lute: 0, harp: 0.5, flute: 0.18, pad: 0.03, drone: 0.05, rest: 0.4 },
     danger: { root: 38, sc: 'phr', prog: [[0, 1, 0, 6], [0, 5, 1, 0]], bpm: 54, lute: 0, harp: 0.35, flute: 0, pad: 0.024, drone: 0.045, rest: 0.3, drum: 1 },
   };
   let cur = null, want = 'town', fadeEnd = 0, nextBar = 0, bar = 0, phrase = null, prog = null, timer = 0;

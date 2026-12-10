@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), fs = require('fs');
   const ctx = await b.newContext({ viewport: { width: 833, height: 388 }, hasTouch: true }); const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
   await p.route('**/*', async r => { const u = new URL(r.request().url()); if (u.pathname !== '/' && u.pathname !== '/index.html') return r.continue();
     const res = await r.fetch(); let s = await res.text(); const a = 'window.__rpg = {'; if (!s.includes(a)) throw new Error('hook not found'); s = s.replace(a, a + ' wZone, DPOOL, expMul, RULE,'); return r.fulfill({ response: res, body: s }); });
-  await p.goto('http://localhost:8765/?ui=mobile&v=' + Date.now()); await p.waitForSelector('#pick .card'); await (await p.$$('#pick .card'))[0].click();
+  await p.goto('http://localhost:8765/?play=' + 0 + '&ui=mobile&v=' + Date.now());
   await p.waitForFunction(() => window.__rpg && window.__rpg.world && window.__rpg.world(), null, { timeout: 30000 }); await p.waitForTimeout(2500);
   const d = await p.evaluate(() => { const R = window.__rpg, W = R.world(), fx = {};
     for (const f of R.SF.fixed) { const z = R.wZone(f.x, f.z), n = z ? z.n : '(구역 없음)'; (fx[n] || (fx[n] = {}))[f.type] = ((fx[n] || {})[f.type] || 0) + 1; }

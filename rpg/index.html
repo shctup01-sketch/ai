@@ -201,14 +201,167 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 .toast { position: fixed; left: 50%; top: 24%; transform: translate(-50%, -50%); font-size: 28px; color: #f0d8a8; pointer-events: none; opacity: 0; transition: opacity .3s, transform .3s; z-index: 4; white-space: nowrap; font-family: "Cinzel", "Nanum Myeongjo", serif; font-weight: 700; letter-spacing: .08em; text-shadow: 0 0 2px #000, 0 2px 4px #000, 0 0 18px rgba(200,60,20,.65); padding: 4px 40px; background: linear-gradient(90deg, rgba(0,0,0,0), rgba(0,0,0,.55) 25%, rgba(0,0,0,.55) 75%, rgba(0,0,0,0)); }
 .toast.on { opacity: 1; transform: translate(-50%, -70%); }
 #revive { left: 50%; top: 55%; transform: translate(-50%, -50%); display: none; height: 44px; font-size: 15px; }
-#pick { position: fixed; inset: 0; z-index: 20; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: radial-gradient(ellipse at center, #1c1611, #050403 75%); font-family: "Nanum Myeongjo", serif; color: var(--dim); padding: 12px 16px; }
-#pick h2 { margin: 0; font-size: 20px; color: var(--brass2); letter-spacing: .2em; }
-#pick .cards { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 100%; }
-#pick .card { width: 128px; padding: 6px 6px 8px; border: 1px solid #5a4528; background: linear-gradient(#2a2118, #120d09); border-radius: 6px; color: #e8dcc0; display: flex; flex-direction: column; align-items: center; gap: 3px; font-family: inherit; }
-#pick .card img { width: 112px; height: 112px; object-fit: cover; border-radius: 4px; background: radial-gradient(#3a3020, #15110c); }
-#pick .card b { font-size: 15px; } #pick .card em { font-style: normal; font-size: 11px; color: #a89878; }
-#pick p { margin: 0; font-size: 11px; }
-@media (max-height: 420px) { #pick .card { width: 112px; } #pick .card img { width: 96px; height: 96px; } #pick h2 { font-size: 17px; } }
+/* ===== 입장(계정·서버·캐릭터 선택): 키아트 → 로그인 → 서버 → 캐릭터 선택/생성 ===== */
+#gate { --k: 1; position: fixed; inset: 0; z-index: 30; display: none; overflow: hidden; background: #040302; color: var(--bone); font-family: "Nanum Myeongjo", serif; }
+#gate.on { display: block; }
+#gate .gbg { position: absolute; inset: -5%; background: url(loading.webp?v=2) center 24% / cover no-repeat; transform-origin: 52% 30%; animation: gkb 46s ease-in-out infinite alternate; transition: filter 1.4s ease, transform 1.4s ease; will-change: transform; }
+@keyframes gkb { from { transform: scale(1.0) translate3d(0, 0, 0); } to { transform: scale(1.09) translate3d(-1.6%, .8%, 0); } }
+#gate.dim .gbg { filter: blur(calc(8px * var(--k))) brightness(.26) saturate(.5) sepia(.35); }
+#gate .gvig { position: absolute; inset: 0; pointer-events: none; transition: opacity 1.2s; background: radial-gradient(ellipse 80% 70% at 50% 38%, rgba(0,0,0,0) 45%, rgba(0,0,0,.78) 100%), linear-gradient(to top, rgba(5,3,2,.95) 0, rgba(5,3,2,.55) 16%, rgba(5,3,2,0) 42%); }
+#gate .gvig2 { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.2s; background: radial-gradient(ellipse 46% 60% at 50% 62%, rgba(120,34,10,.22), rgba(0,0,0,0) 70%), radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 30%, rgba(0,0,0,.86) 100%); }
+#gate.dim .gvig2 { opacity: 1; }
+#gate .gfog { position: absolute; left: -20%; right: -20%; bottom: -8%; height: 46%; pointer-events: none; opacity: .55; background: radial-gradient(ellipse 30% 40% at 20% 70%, rgba(150,140,130,.16), transparent 70%), radial-gradient(ellipse 34% 36% at 62% 80%, rgba(140,120,110,.13), transparent 70%), radial-gradient(ellipse 26% 30% at 88% 66%, rgba(150,140,130,.12), transparent 70%); animation: gfog 34s linear infinite alternate; }
+@keyframes gfog { from { transform: translate3d(-4%, 0, 0); } to { transform: translate3d(4%, -2%, 0); } }
+#gfx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#gate .gcut { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .7s ease; z-index: 9; }
+#gate.out .gcut { opacity: 1; }
+.gs { position: absolute; inset: 0; display: none; opacity: 0; transition: opacity .55s ease; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.gs.on { display: flex; } .gs.vis { opacity: 1; }
+.gs .gin-up { transform: translateY(calc(14px * var(--k))); opacity: 0; transition: transform .6s cubic-bezier(.2,.8,.2,1), opacity .6s; }
+.gs.vis .gin-up { transform: none; opacity: 1; }
+.gs.vis .gin-up.d1 { transition-delay: .08s; } .gs.vis .gin-up.d2 { transition-delay: .16s; } .gs.vis .gin-up.d3 { transition-delay: .24s; }
+
+/* 장식 패널: 철·놋쇠 테두리, 모서리 장식 */
+.gpanel { position: relative; background: linear-gradient(180deg, rgba(28,22,16,.93), rgba(9,7,5,.95)); border: 1px solid #6e5532; border-radius: 3px;
+  box-shadow: 0 0 0 1px #000, 0 0 0 3px rgba(34,26,16,.95), 0 0 0 calc(4px * var(--k)) #4d3a21, 0 calc(20px * var(--k)) calc(60px * var(--k)) rgba(0,0,0,.85), inset 0 0 calc(34px * var(--k)) rgba(0,0,0,.75), inset 0 1px 0 rgba(255,220,160,.09); }
+.gpanel::before, .gpanel::after, .gpanel > .gk::before, .gpanel > .gk::after { content: ''; position: absolute; width: calc(16px * var(--k)); height: calc(16px * var(--k)); border: 2px solid #c9a565; pointer-events: none; filter: drop-shadow(0 0 3px rgba(230,160,70,.5)); }
+.gpanel::before { left: -6px; top: -6px; border-right: 0; border-bottom: 0; } .gpanel::after { right: -6px; bottom: -6px; border-left: 0; border-top: 0; }
+.gpanel > .gk::before { right: -6px; top: -6px; border-left: 0; border-bottom: 0; } .gpanel > .gk::after { left: -6px; bottom: -6px; border-right: 0; border-top: 0; }
+.gpanel > .gk { position: absolute; inset: 0; pointer-events: none; }
+.gpanel h4 { margin: 0 0 calc(12px * var(--k)); display: flex; align-items: center; gap: calc(10px * var(--k)); font: 800 calc(15px * var(--k)) "Nanum Myeongjo", serif; color: var(--brass2); letter-spacing: .32em; white-space: nowrap; text-shadow: 0 0 calc(12px * var(--k)) rgba(220,140,60,.3), 0 1px 2px #000; }
+.gpanel h4::before, .gpanel h4::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, #8a6a3c); }
+.gpanel h4::after { background: linear-gradient(90deg, #8a6a3c, transparent); }
+.gpanel h4 i { font-style: normal; color: #a3241b; font-size: calc(9px * var(--k)); letter-spacing: 0; }
+
+.gin { display: flex; align-items: center; height: calc(40px * var(--k)); margin-bottom: calc(8px * var(--k)); background: linear-gradient(#0a0807, #14100c); border: 1px solid #4a3a25; box-shadow: inset 0 2px calc(6px * var(--k)) rgba(0,0,0,.8); border-radius: 2px; transition: border-color .2s, box-shadow .2s; }
+.gin:focus-within { border-color: #c9a565; box-shadow: inset 0 2px calc(6px * var(--k)) rgba(0,0,0,.8), 0 0 calc(10px * var(--k)) rgba(220,150,60,.35); }
+.gin span { width: calc(74px * var(--k)); flex: none; padding-left: calc(12px * var(--k)); font-size: calc(12px * var(--k)); color: #8f8068; letter-spacing: .08em; }
+.gin input { flex: 1; min-width: 0; height: 100%; background: transparent; border: 0; outline: 0; color: #f0e6cf; font: 700 calc(15px * var(--k)) "Noto Sans KR", sans-serif; padding: 0 calc(10px * var(--k)) 0 0; -webkit-user-select: text; user-select: text; letter-spacing: .03em; }
+.gin input::placeholder { color: #5a5040; font-weight: 500; font-size: calc(13px * var(--k)); }
+.gchk { display: flex; gap: calc(14px * var(--k)); margin: 2px 0 calc(8px * var(--k)); font: calc(12px * var(--k)) "Noto Sans KR", sans-serif; color: #a89878; }
+.gchk label { display: flex; align-items: center; gap: calc(6px * var(--k)); cursor: pointer; }
+.gchk input { appearance: none; -webkit-appearance: none; width: calc(15px * var(--k)); height: calc(15px * var(--k)); margin: 0; border: 1px solid #6e5532; background: #0b0908; border-radius: 2px; display: grid; place-items: center; cursor: pointer; }
+.gchk input:checked { background: radial-gradient(#e0a050, #8a3a14); border-color: #e0b070; box-shadow: 0 0 calc(6px * var(--k)) rgba(230,150,60,.6); }
+.gmsg { min-height: calc(17px * var(--k)); margin: 0 0 calc(8px * var(--k)); font: 500 calc(12px * var(--k)) "Noto Sans KR", sans-serif; color: #e06a4a; text-shadow: 0 1px 2px #000; }
+.gmsg.ok { color: #9cc770; }
+.gnote { margin: calc(8px * var(--k)) 0 0; font: calc(11px * var(--k)) "Noto Sans KR", sans-serif; color: #6f6656; line-height: 1.5; }
+
+.gbtn { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: calc(40px * var(--k)); border: 1px solid #5d4a30; border-radius: 2px; cursor: pointer; color: #d9ccb0; letter-spacing: .2em; font: 800 calc(14px * var(--k)) "Nanum Myeongjo", serif;
+  background: linear-gradient(180deg, #3a322a 0, #221d18 48%, #17130f 52%, #241e18 100%); box-shadow: 0 0 0 1px #000, inset 0 1px 0 rgba(255,230,190,.12), 0 3px calc(8px * var(--k)) rgba(0,0,0,.6); text-shadow: 0 1px 2px #000; transition: filter .15s, transform .1s, box-shadow .2s; }
+.gbtn:hover { filter: brightness(1.2); } .gbtn:active { transform: translateY(1px); filter: brightness(.9); }
+.gbtn.pri { color: #ffe9c0; border-color: #d0a060; background: linear-gradient(180deg, #a3321c 0, #6e1a0e 48%, #4e0f07 52%, #7a1f10 100%); box-shadow: 0 0 0 1px #000, inset 0 1px 0 rgba(255,200,150,.35), inset 0 0 calc(14px * var(--k)) rgba(255,120,40,.25), 0 0 calc(16px * var(--k)) rgba(200,60,20,.35), 0 3px calc(10px * var(--k)) rgba(0,0,0,.6); }
+.gbtn.pri::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,230,180,.22) 50%, transparent 70%); background-size: 250% 100%; animation: gshine 3.6s ease-in-out infinite; pointer-events: none; }
+@keyframes gshine { 0%, 55% { background-position: 130% 0; } 100% { background-position: -130% 0; } }
+.gbtn.sm { height: calc(32px * var(--k)); font-size: calc(12px * var(--k)); letter-spacing: .12em; }
+.gbtn:disabled { opacity: .45; pointer-events: none; }
+.grow { display: flex; gap: calc(8px * var(--k)); } .grow > * { flex: 1; }
+
+/* 타이틀 */
+#gTitle { align-items: center; justify-content: flex-end; padding-right: max(5vw, env(safe-area-inset-right)); }
+#gTitle .gtap { position: absolute; left: 0; right: 0; bottom: 11%; text-align: center; font: 800 clamp(calc(15px * var(--k)), 1.6vw, calc(24px * var(--k))) "Nanum Myeongjo", serif; color: #f3e2bb; letter-spacing: .4em; text-shadow: 0 0 calc(18px * var(--k)) rgba(240,150,60,.7), 0 2px calc(4px * var(--k)) #000; animation: gpulse 2.4s ease-in-out infinite; cursor: pointer; }
+@keyframes gpulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+#gTitle .glog { width: clamp(calc(270px * var(--k)), 22vw, calc(340px * var(--k))); padding: calc(20px * var(--k)) calc(20px * var(--k)) calc(16px * var(--k)); margin-top: 6vh; display: none; }
+#gTitle.form .glog { display: block; } #gTitle.form .gtap { display: none; }
+.gfoot { position: absolute; left: 0; right: 0; bottom: max(calc(8px * var(--k)), env(safe-area-inset-bottom)); text-align: center; font: calc(10px * var(--k)) "Cinzel", serif; color: rgba(200,180,140,.42); letter-spacing: .3em; pointer-events: none; z-index: 2; }
+
+/* 서버 선택 */
+#gSrv { align-items: center; justify-content: center; }
+#gSrv .gpanel { width: min(calc(560px * var(--k)), 92vw); padding: calc(18px * var(--k)) calc(20px * var(--k)) calc(16px * var(--k)); }
+.gsrv { display: flex; flex-direction: column; gap: calc(8px * var(--k)); margin-bottom: calc(12px * var(--k)); }
+.gsv { display: flex; align-items: center; gap: calc(14px * var(--k)); height: clamp(calc(50px * var(--k)), 9vh, calc(66px * var(--k))); padding: 0 calc(16px * var(--k)); border: 1px solid #3c3022; background: linear-gradient(90deg, rgba(40,30,20,.75), rgba(16,12,9,.6)); border-radius: 2px; cursor: pointer; color: inherit; font: inherit; text-align: left; transition: border-color .2s, background .2s, box-shadow .2s; }
+.gsv:hover, .gsv.sel { border-color: #c9a565; background: linear-gradient(90deg, rgba(110,34,16,.55), rgba(30,18,10,.6)); box-shadow: 0 0 calc(14px * var(--k)) rgba(200,90,30,.3), inset 0 0 calc(20px * var(--k)) rgba(0,0,0,.5); }
+.gsv .gem { width: calc(30px * var(--k)); height: calc(30px * var(--k)); flex: none; transform: rotate(45deg); border: 1px solid #c9a565; background: radial-gradient(circle at 35% 35%, #f0b060, #8a2a10 60%, #2a0804); box-shadow: 0 0 calc(10px * var(--k)) rgba(230,120,40,.55); }
+.gsv:nth-child(2) .gem { background: radial-gradient(circle at 35% 35%, #c8d0d8, #4a5866 60%, #12161c); box-shadow: 0 0 calc(10px * var(--k)) rgba(160,180,210,.45); }
+.gsv:nth-child(3) .gem { background: radial-gradient(circle at 35% 35%, #ff7070, #8a0a14 60%, #200206); box-shadow: 0 0 calc(10px * var(--k)) rgba(240,40,50,.5); }
+.gsv b { display: block; font: 800 calc(16px * var(--k)) "Nanum Myeongjo", serif; color: #f0e2c0; letter-spacing: .12em; }
+.gsv em { display: block; font: normal calc(11px * var(--k)) "Noto Sans KR", sans-serif; color: #8a7e68; margin-top: 2px; }
+.gsv .gst { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font: calc(11px * var(--k)) "Noto Sans KR", sans-serif; color: #9a8e78; white-space: nowrap; }
+.gsv .gst i { font-style: normal; color: #8fd36a; } .gsv .gst i::before { content: '●'; margin-right: calc(4px * var(--k)); font-size: calc(9px * var(--k)); text-shadow: 0 0 calc(6px * var(--k)) #8fd36a; }
+.gsv .gtag { font: 700 calc(10px * var(--k)) "Noto Sans KR", sans-serif; padding: 1px calc(6px * var(--k)); border: 1px solid #a3241b; color: #ff9a7a; border-radius: 2px; margin-left: calc(6px * var(--k)); vertical-align: 2px; letter-spacing: 0; }
+
+/* 캐릭터 선택·생성 공통 */
+#gSel, #gMake { flex-direction: column; }
+.ghead { flex: none; height: clamp(calc(42px * var(--k)), 8vh, calc(72px * var(--k))); display: flex; align-items: center; justify-content: center; position: relative; padding: 0 2vw; }
+.ghead > b { font: 800 clamp(calc(17px * var(--k)), 2.3vw, calc(30px * var(--k))) "Nanum Myeongjo", serif; color: #e2c48a; letter-spacing: .4em; text-shadow: 0 0 calc(20px * var(--k)) rgba(220,110,40,.45), 0 2px 3px #000; display: flex; align-items: center; gap: calc(14px * var(--k)); }
+.ghead > b::before, .ghead > b::after { content: ''; width: clamp(calc(30px * var(--k)), 7vw, calc(120px * var(--k))); height: 1px; background: linear-gradient(90deg, transparent, #b08a50); }
+.ghead > b::after { background: linear-gradient(90deg, #b08a50, transparent); }
+.ghead .gl, .ghead .gr { position: absolute; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: calc(8px * var(--k)); font: calc(12px * var(--k)) "Noto Sans KR", sans-serif; color: #9a8e78; }
+.ghead .gl { left: max(2vw, env(safe-area-inset-left)); } .ghead .gr { right: max(2vw, env(safe-area-inset-right)); }
+.ghead .gl .gbtn, .ghead .gr .gbtn { width: auto; padding: 0 calc(12px * var(--k)); height: calc(30px * var(--k)); font-size: calc(12px * var(--k)); letter-spacing: .08em; }
+.ghead .gacc { color: #c9b48a; } .ghead .gacc::before { content: '◆ '; color: #a3241b; font-size: calc(9px * var(--k)); }
+.gbody { flex: 1; min-height: 0; display: flex; gap: 1.6vw; padding: 0 max(2vw, env(safe-area-inset-right)) max(1.6vh, calc(8px * var(--k))) max(2vw, env(safe-area-inset-left)); }
+.gstage { flex: 1; min-width: 0; position: relative; }
+.gstage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.gstage .gnm { position: absolute; left: 0; right: 0; top: 2%; text-align: center; pointer-events: none; }
+.gstage .gnm b { display: block; font: 800 clamp(calc(20px * var(--k)), 2.6vw, calc(38px * var(--k))) "Nanum Myeongjo", serif; color: #f6e8c8; letter-spacing: .12em; text-shadow: 0 0 calc(22px * var(--k)) rgba(240,140,50,.55), 0 2px calc(4px * var(--k)) #000; }
+.gstage .gnm em { display: block; margin-top: 2px; font: normal clamp(calc(11px * var(--k)), 1vw, calc(15px * var(--k))) "Noto Sans KR", sans-serif; color: #c0a878; letter-spacing: .25em; text-shadow: 0 1px 3px #000; }
+.gstage .grot { position: absolute; left: 0; right: 0; bottom: 1%; text-align: center; font: calc(10px * var(--k)) "Noto Sans KR", sans-serif; color: rgba(200,180,140,.4); letter-spacing: .2em; pointer-events: none; }
+
+/* 슬롯 */
+.gslots { width: clamp(calc(196px * var(--k)), 20vw, calc(340px * var(--k))); flex: none; display: flex; flex-direction: column; gap: clamp(calc(4px * var(--k)), .8vh, calc(8px * var(--k))); padding: calc(10px * var(--k)); }
+.gslot { flex: 1; min-height: 0; max-height: calc(96px * var(--k)); display: flex; align-items: center; gap: calc(10px * var(--k)); padding: 0 calc(10px * var(--k)); border: 1px solid #3a2e20; background: linear-gradient(90deg, rgba(36,28,20,.8), rgba(14,11,8,.7)); border-radius: 2px; cursor: pointer; color: inherit; font: inherit; text-align: left; position: relative; overflow: hidden; transition: border-color .2s, box-shadow .2s, background .2s; }
+.gslot:hover { border-color: #7d6340; }
+.gslot.sel { border-color: #d4b070; background: linear-gradient(90deg, rgba(120,36,16,.6), rgba(34,18,10,.7)); box-shadow: 0 0 calc(16px * var(--k)) rgba(220,100,30,.35), inset 0 0 calc(18px * var(--k)) rgba(0,0,0,.4); }
+.gslot.sel::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(#ffd890, #c05a20); box-shadow: 0 0 calc(8px * var(--k)) #e08040; }
+.gslot .gpt { width: clamp(calc(34px * var(--k)), 7vh, calc(62px * var(--k))); height: clamp(calc(34px * var(--k)), 7vh, calc(62px * var(--k))); flex: none; border-radius: 50%; overflow: hidden; border: 1px solid #a08452; box-shadow: 0 0 0 2px #0a0806, 0 0 calc(8px * var(--k)) rgba(0,0,0,.8); background: #15110c; }
+.gslot .gpt img { width: 100%; height: 100%; object-fit: cover; }
+.gslot b { display: block; font: 800 clamp(calc(13px * var(--k)), 1.1vw, calc(17px * var(--k))) "Nanum Myeongjo", serif; color: #f0e2c0; letter-spacing: .05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gslot em { display: block; font: normal clamp(calc(10px * var(--k)), .8vw, calc(12px * var(--k))) "Noto Sans KR", sans-serif; color: #a8987a; margin-top: 1px; white-space: nowrap; }
+.gslot em u { text-decoration: none; color: #e0b46a; font-weight: 700; }
+.gslot > div { min-width: 0; }
+.gslot.empty { justify-content: center; border-style: dashed; border-color: #3a3024; background: rgba(12,10,8,.45); color: #7a6e5a; font: 700 calc(12px * var(--k)) "Noto Sans KR", sans-serif; letter-spacing: .1em; }
+.gslot.empty:hover { color: #e0c080; border-color: #8a6a3c; }
+.gslot.lock { pointer-events: none; opacity: .35; }
+
+/* 정보 패널 */
+.ginfo { width: clamp(calc(210px * var(--k)), 22vw, calc(370px * var(--k))); flex: none; display: flex; flex-direction: column; padding: calc(14px * var(--k)) calc(14px * var(--k)) calc(12px * var(--k)); min-height: 0; }
+.ginfo .gscroll { flex: 1; min-height: 0; overflow: auto; scrollbar-width: none; } .ginfo .gscroll::-webkit-scrollbar { display: none; }
+.gdl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: clamp(calc(4px * var(--k)), .9vh, calc(9px * var(--k))) calc(12px * var(--k)); font: clamp(calc(11px * var(--k)), .9vw, calc(14px * var(--k))) "Noto Sans KR", sans-serif; }
+.gdl dt { color: #8a7e68; } .gdl dd { margin: 0; color: #e6dcc4; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gdl dd.gold { color: #e8c070; }
+.gbig { height: clamp(calc(42px * var(--k)), 7.5vh, calc(60px * var(--k))) !important; font-size: clamp(calc(15px * var(--k)), 1.3vw, calc(20px * var(--k))) !important; letter-spacing: .4em !important; margin-top: calc(10px * var(--k)); }
+.gdesc { margin: 0 0 calc(10px * var(--k)); font: clamp(calc(11px * var(--k)), .9vw, calc(14px * var(--k)))/1.6 "Noto Sans KR", sans-serif; color: #b8ab92; }
+.gstat { display: grid; grid-template-columns: 1fr 1fr; gap: calc(6px * var(--k)) calc(14px * var(--k)); margin-bottom: calc(10px * var(--k)); font: calc(10px * var(--k)) "Cinzel", serif; color: #9a8e78; letter-spacing: .1em; }
+.gstat div { display: flex; align-items: center; gap: calc(6px * var(--k)); } .gstat span { width: calc(28px * var(--k)); flex: none; }
+.gstat s { flex: 1; height: calc(6px * var(--k)); background: #0b0907; border: 1px solid #3a2e20; position: relative; text-decoration: none; }
+.gstat s i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #6a1a0c, #e09040); box-shadow: 0 0 calc(6px * var(--k)) rgba(230,140,50,.5); transition: width .5s cubic-bezier(.2,.8,.2,1); }
+.gstat b { width: calc(16px * var(--k)); text-align: right; color: #e6d2a8; font: 700 calc(11px * var(--k)) "Noto Sans KR", sans-serif; }
+.grole { display: flex; gap: calc(6px * var(--k)); flex-wrap: wrap; margin: -4px 0 calc(8px * var(--k)); } .grole i { font: normal 700 calc(10px * var(--k)) "Noto Sans KR", sans-serif; padding: 2px calc(7px * var(--k)); border: 1px solid #5d4a30; color: #d6bf8e; border-radius: 2px; background: rgba(40,30,20,.6); }
+.grole i.r { border-color: #8a2a18; color: #ff9a7a; }
+
+/* 직업 선택 */
+.gcls { width: clamp(calc(196px * var(--k)), 20vw, calc(340px * var(--k))); flex: none; display: flex; flex-direction: column; gap: clamp(calc(5px * var(--k)), 1vh, calc(10px * var(--k))); padding: calc(10px * var(--k)); }
+.gcb { flex: 1; min-height: 0; max-height: calc(120px * var(--k)); display: flex; align-items: center; gap: calc(12px * var(--k)); padding: 0 calc(12px * var(--k)); border: 1px solid #3a2e20; background: linear-gradient(90deg, rgba(36,28,20,.8), rgba(14,11,8,.7)); border-radius: 2px; cursor: pointer; color: inherit; font: inherit; text-align: left; position: relative; transition: border-color .2s, box-shadow .2s, background .2s; }
+.gcb:hover { border-color: #7d6340; }
+.gcb.sel { border-color: #d4b070; background: linear-gradient(90deg, rgba(120,36,16,.6), rgba(34,18,10,.7)); box-shadow: 0 0 calc(16px * var(--k)) rgba(220,100,30,.35); }
+.gcb .gpt { width: clamp(calc(38px * var(--k)), 8vh, calc(70px * var(--k))); height: clamp(calc(38px * var(--k)), 8vh, calc(70px * var(--k))); flex: none; border: 1px solid #a08452; transform: rotate(45deg); overflow: hidden; box-shadow: 0 0 0 2px #0a0806; margin: 0 calc(4px * var(--k)); }
+.gcb .gpt img { width: 142%; height: 142%; margin: -21%; object-fit: cover; transform: rotate(-45deg); }
+.gcb b { display: block; font: 800 clamp(calc(14px * var(--k)), 1.3vw, calc(20px * var(--k))) "Nanum Myeongjo", serif; color: #f0e2c0; letter-spacing: .25em; }
+.gcb em { display: block; font: normal clamp(calc(10px * var(--k)), .8vw, calc(12px * var(--k))) "Noto Sans KR", sans-serif; color: #a8987a; }
+.gsex { display: flex; gap: calc(6px * var(--k)); flex: none; }
+.gsex .gbtn { height: calc(34px * var(--k)); } .gsex .gbtn.on { color: #ffe9c0; border-color: #d0a060; box-shadow: 0 0 calc(10px * var(--k)) rgba(220,120,40,.4), inset 0 0 calc(12px * var(--k)) rgba(255,140,60,.2); }
+
+/* 확인 창 */
+#gConf { position: absolute; inset: 0; z-index: 8; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.6); backdrop-filter: blur(2px); }
+#gConf.on { display: flex; }
+#gConf .gpanel { width: min(calc(380px * var(--k)), 90vw); padding: calc(18px * var(--k)) calc(20px * var(--k)) calc(16px * var(--k)); }
+#gConf p { margin: 0 0 calc(12px * var(--k)); font: calc(13px * var(--k))/1.6 "Noto Sans KR", sans-serif; color: #c8bba0; } #gConf p b { color: #ffcf8a; }
+
+@media (max-height: calc(460px * var(--k))) {
+  .gpanel h4 { margin-bottom: calc(8px * var(--k)); font-size: calc(13px * var(--k)); }
+  .gin { height: calc(34px * var(--k)); margin-bottom: calc(6px * var(--k)); } .gin input { font-size: calc(14px * var(--k)); }
+  .gbtn { height: calc(34px * var(--k)); font-size: calc(13px * var(--k)); }
+  #gTitle { align-items: flex-end; padding-bottom: calc(10px * var(--k)); } #gTitle .glog { padding: calc(14px * var(--k)) calc(16px * var(--k)) calc(12px * var(--k)); margin-top: 0; width: calc(280px * var(--k)); } #gTitle .gnote { display: none; }
+  .gmsg { margin-bottom: calc(5px * var(--k)); min-height: calc(15px * var(--k)); }
+  .gslots, .gcls { padding: calc(6px * var(--k)); } .ginfo { padding: calc(10px * var(--k)) calc(12px * var(--k)) calc(9px * var(--k)); }
+  .gdesc { margin-bottom: calc(6px * var(--k)); line-height: 1.45; } .gstat { gap: calc(4px * var(--k)) calc(12px * var(--k)); margin-bottom: calc(6px * var(--k)); }
+  .grole { margin: -2px 0 5px; gap: 4px; } .grole i { padding: 1px 5px; font-size: 9px; } .gdesc { font-size: 10.5px; } #gMakeF h4 { margin-bottom: 6px; } #gMakeF .gin { margin-top: 4px !important; } .gstat { gap: 3px 10px; }
+  .gfoot { display: none; }
+}
+@media (max-width: calc(700px * var(--k))) and (orientation: portrait) {
+  .gbody { flex-direction: column; } .gslots, .gcls, .ginfo { width: auto; } .gslots, .gcls { flex-direction: row; height: calc(84px * var(--k)); } .gstage { min-height: calc(200px * var(--k)); }
+  #gTitle { justify-content: center; padding: 0 calc(16px * var(--k)); }
+}
 #load { position: fixed; inset: 0; display: grid; place-items: center; align-content: end; gap: 9px; padding-bottom: max(26px, 5vh); box-sizing: border-box;
   background: linear-gradient(to top, rgba(5,4,3,.94) 0, rgba(5,4,3,.72) 14%, rgba(5,4,3,0) 40%), radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.5) 100%), url(loading.webp?v=2) center 24% / cover no-repeat #050403; z-index: 9; font-size: 13px; color: var(--dim); font-family: "Nanum Myeongjo", serif; }
 #load b, #load i { display: none !important; }
@@ -274,7 +427,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=175" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=176" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -304,16 +457,48 @@ body.pc #game { cursor: default; }
 </div>
 <div class="modal" id="modal"><div class="dlg" id="dlg"></div></div>
 <div class="toast num stroke" id="toast"></div><div class="zban" id="zban"><b></b><i></i></div><div class="dps" id="dps"></div>
-<div id="pick"><h2>캐릭터 선택</h2><div class="cards"></div><p>나중에 설정에서 바꿀 수 있어요</p></div>
+<div id="gate"><div class="gbg"></div><div class="gvig"></div><div class="gvig2"></div><div class="gfog"></div><canvas id="gfx"></canvas>
+<section class="gs" id="gTitle"><div class="gtap">화면을 눌러 시작하세요</div>
+ <form class="gpanel glog gin-up" id="gLogin" autocomplete="on"><i class="gk"></i><h4>계정 로그인</h4>
+  <label class="gin"><span>아이디</span><input id="gId" name="username" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="off" enterkeyhint="next" placeholder="영문·숫자 4~16자"></label>
+  <label class="gin"><span>비밀번호</span><input id="gPw" name="password" type="password" autocomplete="current-password" maxlength="32" enterkeyhint="go" placeholder="비밀번호"></label>
+  <div class="gchk"><label><input type="checkbox" id="gSaveId"> 아이디 저장</label><label><input type="checkbox" id="gAuto"> 자동 로그인</label></div>
+  <p class="gmsg" id="gMsg"></p>
+  <div class="grow"><button class="gbtn" type="button" data-g="toreg">계정 생성</button><button class="gbtn pri" type="submit">로그인</button></div></form>
+ <form class="gpanel glog gin-up" id="gReg" autocomplete="off" style="display:none"><i class="gk"></i><h4>계정 생성</h4>
+  <label class="gin"><span>아이디</span><input id="gRId" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="off" placeholder="영문·숫자 4~16자"></label>
+  <label class="gin"><span>비밀번호</span><input id="gRPw" type="password" autocomplete="new-password" maxlength="32" placeholder="영문+숫자 6자 이상"></label>
+  <label class="gin"><span>확인</span><input id="gRPw2" type="password" autocomplete="new-password" maxlength="32" placeholder="비밀번호 다시 입력"></label>
+  <p class="gmsg" id="gRMsg"></p>
+  <div class="grow"><button class="gbtn" type="button" data-g="tolog">돌아가기</button><button class="gbtn pri" type="submit">가입하기</button></div>
+  <p class="gnote">비밀번호는 암호화(PBKDF2)되어 이 기기에만 저장됩니다.</p></form></section>
+<section class="gs" id="gSrv"><div class="gpanel gin-up"><i class="gk"></i><h4>서버 선택</h4><div class="gsrv" id="gSrvL"></div>
+ <div class="grow"><button class="gbtn sm" type="button" data-g="logout">로그아웃</button><button class="gbtn sm pri" type="button" data-g="srvgo">입장</button></div></div></section>
+<section class="gs" id="gSel"><div class="ghead"><div class="gl"><button class="gbtn" type="button" data-g="tosrv">서버 변경</button><span id="gSrvN"></span></div><b>캐릭터 선택</b><div class="gr"><span class="gacc" id="gAcc"></span><button class="gbtn" type="button" data-g="logout">로그아웃</button></div></div>
+ <div class="gbody"><div class="gpanel gslots gin-up" id="gSlots"><i class="gk"></i></div>
+  <div class="gstage gin-up d1" id="gStageS"><canvas></canvas><div class="gnm"><b></b><em></em></div><div class="grot">◀ 끌어서 돌려 보기 ▶</div></div>
+  <div class="gpanel ginfo gin-up d2"><i class="gk"></i><h4>캐릭터 정보</h4><div class="gscroll"><dl class="gdl" id="gInfo"></dl></div>
+   <button class="gbtn pri gbig" type="button" data-g="start" id="gStart">게임 시작</button>
+   <div class="grow" style="margin-top:8px"><button class="gbtn sm" type="button" data-g="del" id="gDel">캐릭터 삭제</button></div></div></div></section>
+<section class="gs" id="gMake"><div class="ghead"><div class="gl"><button class="gbtn" type="button" data-g="tosel">◀ 돌아가기</button></div><b>캐릭터 생성</b><div class="gr"><span class="gacc" id="gAcc2"></span></div></div>
+ <div class="gbody"><div class="gpanel gcls gin-up" id="gCls"><i class="gk"></i></div>
+  <div class="gstage gin-up d1" id="gStageM"><canvas></canvas><div class="gnm"><b></b><em></em></div><div class="grot">◀ 끌어서 돌려 보기 ▶</div></div>
+  <form class="gpanel ginfo gin-up d2" id="gMakeF" autocomplete="off"><i class="gk"></i><h4 id="gClsT">기사</h4><div class="gscroll"><div class="grole" id="gRole"></div><p class="gdesc" id="gDesc"></p><div class="gstat" id="gStat"></div></div>
+   <label class="gin" style="margin:6px 0 4px"><span>이름</span><input id="gName" maxlength="12" spellcheck="false" autocapitalize="off" enterkeyhint="done" placeholder="한글·영문·숫자 2~12자"></label>
+   <p class="gmsg" id="gMMsg" style="margin-bottom:4px"></p>
+   <button class="gbtn pri" type="submit">캐릭터 생성</button></form></div></section>
+<div id="gConf"><form class="gpanel" autocomplete="off"><i class="gk"></i><h4>캐릭터 삭제</h4><p id="gConfP"></p><label class="gin"><span>이름 확인</span><input id="gConfIn" maxlength="12" spellcheck="false"></label><p class="gmsg" id="gConfM"></p>
+ <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
+<div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=120"></script>
+<script src="audio.js?v=175"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 175;
+const CELL = 80, AX = 40, AY = 60, V = 176;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -331,9 +516,35 @@ const dirOf = (dx, dz) => ((Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) % 8) 
 // ================= game state =================
 const SAVE_KEY = 'rpg-village-v2'; var WOK = 0;
 const S = { lv: 1, exp: 0, gold: 300, gem: 0, pot: 10, bp: { c: 0, h: 0, w: 0, s: 0 }, bf: {}, off: [], kills: 0, qGoal: 20, qDone: 0, qi: 0, qa: 0, qn: 0, names: 1, st: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, en: { wpn: 0, helm: 0, armor: 0, shield: 0, cloak: 0, gloves: 0, boots: 0 }, scrW: 0, scrA: 0 };
-// each character keeps its own save (level, 루엔, gear, bag, quests): SAVE_KEY:cur names the one being played, SAVE_KEY:<id> holds it
-const CUR_KEY = SAVE_KEY + ':cur';
-try { const cur = localStorage.getItem(CUR_KEY), L = cur ? Object.assign(JSON.parse(localStorage.getItem(SAVE_KEY + ':' + cur) || '{}'), { ch: cur }) : {}; Object.assign(S, L, { st: Object.assign(S.st, L.st || {}), en: Object.assign(S.en, L.en || {}) }); } catch (e) {}
+const S0 = JSON.stringify(S);   // a new character starts from this state
+// ================= 계정 (온라인 게임식): 계정(아이디 + PBKDF2 비밀번호 해시) → 서버 → 서버마다 캐릭터 6칸, 서버마다 이름은 하나뿐 =================
+// 지금은 이 기기의 localStorage가 계정 서버 역할을 한다. 저장소를 만지는 곳이 ACC 하나뿐이라, 진짜 계정 서버가 생기면 이 함수들만 서버 요청으로 바꾸면 된다.
+// 캐릭터 저장: SAVE_KEY:u:<캐릭터 id>. 로그인: sessionStorage(탭을 닫으면 끝) · 자동 로그인을 고르면 localStorage에 아이디와 서버만.
+const ACC = { key: 'draen-acc-v1', sk: 'draen-sess', MAX: 6, IDS: ['knight_m', 'archer_m', 'archer_f', 'mage_m', 'mage_f', 'knight_f'],
+  ST: { knight: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, archer: { str: 11, dex: 18, con: 14, int: 10, wis: 11, cha: 10 }, mage: { str: 8, dex: 10, con: 12, int: 18, wis: 16, cha: 10 } },
+  SRV: [{ id: 'draen', n: '드라엔', d: '시작의 대륙 · 처음이라면 이곳', tag: '추천' }, { id: 'ashveil', n: '잿빛 장막', d: '안개에 잠긴 북부 대륙', tag: '' }, { id: 'bloodmoon', n: '핏빛 달', d: '붉은 달이 뜨는 남부 대륙', tag: '신규' }],
+  db() { let d = null; try { d = JSON.parse(localStorage.getItem(ACC.key) || 'null'); } catch (e) {} if (!d || typeof d !== 'object' || !d.u) d = { u: {}, n: {} }; if (!d.n) d.n = {}; return d; },
+  put(d) { try { localStorage.setItem(ACC.key, JSON.stringify(d)); return true; } catch (e) { return false; } },
+  ck: cid => SAVE_KEY + ':u:' + cid,
+  get(cid) { try { return JSON.parse(localStorage.getItem(ACC.ck(cid)) || 'null'); } catch (e) { return null; } },
+  sess() { let s = null; try { s = JSON.parse(sessionStorage.getItem(ACC.sk) || 'null'); } catch (e) {}
+    if (!s) try { const a = JSON.parse(localStorage.getItem(ACC.sk) || 'null'); if (a && a.id) s = { id: a.id, srv: a.srv, auto: 1 }; } catch (e) {}
+    return s && s.id && ACC.db().u[s.id] ? s : null; },
+  setSess(s) { try { if (s) sessionStorage.setItem(ACC.sk, JSON.stringify({ id: s.id, srv: s.srv, cid: s.cid })); else sessionStorage.removeItem(ACC.sk); } catch (e) {} },
+  setAuto(s) { try { if (s) localStorage.setItem(ACC.sk, JSON.stringify({ id: s.id, srv: s.srv })); else localStorage.removeItem(ACC.sk); } catch (e) {} },
+  newId: () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+  // a new character on account acc, server srv: the starting state (or an imported save in base), its class stats, name, owner
+  make(d, acc, srv, ch, nm, base) { const cid = ACC.newId(), cls = ch.split('_')[0], j = Object.assign(JSON.parse(S0), base || {}, { ch, nm, acc, srv, ct: (base && base.ct) || Date.now() });
+    if (!(base && base.st)) j.st = Object.assign({}, ACC.ST[cls] || ACC.ST.knight);
+    try { localStorage.setItem(ACC.ck(cid), JSON.stringify(j)); } catch (e) { return null; }
+    const u = d.u[acc]; u.c = u.c || {}; (u.c[srv] = u.c[srv] || []).push(cid); (d.n[srv] = d.n[srv] || {})[nm.toLowerCase()] = cid; return cid; } };
+// automated checks (?play=<number | character id>): a throwaway test account gets a new character of that kind and goes straight in
+{ let pl = null; try { pl = new URLSearchParams(location.search).get('play'); } catch (e) {}
+  if (pl != null && !(ACC.sess() || {}).cid) { const d = ACC.db(), ch = ACC.IDS[+pl] || (ACC.IDS.indexOf(pl) >= 0 ? pl : ACC.IDS[0]);
+    if (!d.u.tester) d.u.tester = { id: 'tester', h: '', c: {}, ct: Date.now() };
+    const cid = ACC.make(d, 'tester', 'draen', ch, '시험' + Math.floor(1000 + Math.random() * 9000)); ACC.put(d); ACC.setSess({ id: 'tester', srv: 'draen', cid }); } }
+// the character being played: the one this tab's login session chose (it must belong to that account)
+{ const ss = ACC.sess(); try { const L = ss && ss.cid ? ACC.get(ss.cid) : null; if (L && L.acc === ss.id) { Object.assign(S, L, { st: Object.assign(S.st, L.st || {}), en: Object.assign(S.en, L.en || {}) }); S.cid = ss.cid; } } catch (e) {} }
 // online mode (?server=wss://host/ws, http(s)/ws URLs and bare hosts accepted, /ws appended): null when playing offline
 const FS = { on: () => !!(document.fullscreenElement || document.webkitFullscreenElement),
   want() { try { return localStorage.getItem('rpg-fs') !== '0'; } catch (e) { return true; } },
@@ -352,7 +563,7 @@ const NET = (() => { let u = null; try { u = new URLSearchParams(location.search
 // online, the server owns these: the local save keeps its own offline values for them
 const NET_BASE = NET ? JSON.parse(JSON.stringify({ lv: S.lv, exp: S.exp, gold: S.gold, pot: S.pot, bp: S.bp, bf: S.bf, kills: S.kills, scrW: S.scrW, scrA: S.scrA, st: S.st, en: S.en })) : null;
 if (!Array.isArray(S.off)) S.off = [];
-const save = () => { if (!S.ch) return; if (WOK) wUpd(); try { localStorage.setItem(SAVE_KEY + ':' + S.ch, JSON.stringify(NET_BASE ? Object.assign({}, S, NET_BASE) : S)); localStorage.setItem(CUR_KEY, S.ch); } catch (e) {} };
+const save = () => { if (!S.ch || !S.cid) return; if (WOK) wUpd(); S.la = Date.now(); try { if (ZN) S.zn = ZN.n; } catch (e) {} try { localStorage.setItem(ACC.ck(S.cid), JSON.stringify(NET_BASE ? Object.assign({}, S, NET_BASE) : S)); } catch (e) {} };
 // offline: Lv1~12 are set from bot play-throughs (tools/play/play1.js, a careful auto-hunting player of each class) so a level takes about 2 min at Lv1 growing steadily to
 // about 15 min at Lv10 (Lv10 after roughly 45 min); from Lv13 the formula (Lv20 21,900 · Lv30 53,400 · Lv45 130,000). Online keeps the server's curve until it is ported.
 const NEED0 = [0, 100, 300, 320, 600, 1800, 2000, 2400, 2900, 3000, 3400, 4500, 5800];   // the dip at Lv4 and the step at Lv5 even out the first quest rewards
@@ -362,11 +573,11 @@ const P = { x: -1, z: -0.5, r: 0.3, dir: 0, anim: 'idle', t: 0, f: 0, hp: 0, mp:
 // weapon dice: [count, sides, bonus] against small and large targets; armour: base AC, damage reduction, safe enchant level
 // ---- classes: the chosen character (S.ch, e.g. 'archer_f') decides the class; each class has its own start stats, gear, reach and skills ----
 const CLS = {
-  knight: { name: '기사', main: 'str', range: 0, st: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, hp: (lv, st) => NET ? 150 + lv * (st.con >= 18 ? 15 : st.con >= 15 ? 13 : 11) : 36 + lv * (st.con >= 18 ? 18 : st.con >= 15 ? 16 : 14), mp: lv => NET ? 230 + lv * 2 : 20 + lv * 2,
+  knight: { name: '기사', main: 'str', range: 0, st: ACC.ST.knight, hp: (lv, st) => NET ? 150 + lv * (st.con >= 18 ? 15 : st.con >= 15 ? 13 : 11) : 36 + lv * (st.con >= 18 ? 18 : st.con >= 15 ? 16 : 14), mp: lv => NET ? 230 + lv * 2 : 20 + lv * 2,
     sk: { s1: { name: '강타', mp: NET ? 30 : 10, cd: 5 }, s2: { name: '회전 베기', mp: NET ? 60 : 18, cd: 9 }, s3: { name: '전투의 함성', mp: NET ? 40 : 15, cd: 20, msg: '전투의 함성! 10초간 명중 +5, 추가 대미지 +5.' } } },
-  archer: { name: '궁수', main: 'dex', range: 12, shot: 'arrow', st: { str: 11, dex: 18, con: 14, int: 10, wis: 11, cha: 10 }, hp: lv => NET ? 150 + lv * 10 : 26 + lv * 12, mp: lv => NET ? 200 + lv * 3 : 30 + lv * 4,
+  archer: { name: '궁수', main: 'dex', range: 12, shot: 'arrow', st: ACC.ST.archer, hp: lv => NET ? 150 + lv * 10 : 26 + lv * 12, mp: lv => NET ? 200 + lv * 3 : 30 + lv * 4,
     sk: { s1: { name: '조준 사격', mp: NET ? 20 : 12, cd: 4 }, s2: { name: '연사', mp: NET ? 40 : 22, cd: 8 }, s3: { name: '매의 눈', mp: NET ? 30 : 18, cd: 20, msg: '매의 눈! 10초간 명중 +5, 추가 대미지 +5.' } } },
-  mage: { name: '마법사', main: 'int', range: 12, shot: 'fire', st: { str: 8, dex: 10, con: 12, int: 18, wis: 16, cha: 10 }, hp: lv => NET ? 120 + lv * 7 : 22 + lv * 8, mp: lv => NET ? 250 + lv * 8 : 50 + lv * 10,
+  mage: { name: '마법사', main: 'int', range: 12, shot: 'fire', st: ACC.ST.mage, hp: lv => NET ? 120 + lv * 7 : 22 + lv * 8, mp: lv => NET ? 250 + lv * 8 : 50 + lv * 10,
     sk: { s1: { name: '화염구', mp: NET ? 15 : 10, cd: 3 }, s2: { name: '화염 폭풍', mp: NET ? 50 : 30, cd: 8 }, s3: { name: '마력 집중', mp: NET ? 30 : 20, cd: 20, msg: '마력 집중! 10초간 명중 +5, 추가 대미지 +5.' } } } };
 const CID = CLS[(S.ch || '').split('_')[0]] ? S.ch.split('_')[0] : 'knight', CC = CLS[CID];
 // ================= items (설계서: 아이템 구성 원칙 · 무기 · 방어구 · 장신구 · 벨트 체계 · 물약 · 재료) =================
@@ -1832,7 +2043,7 @@ function drawFx() {
   const plate = (e, name, col, h, bar, barCol, lv) => { const [X, Y] = toScr(e.x, e.z, h); if (X < -90 || Y < -30 || X > innerWidth + 90 || Y > innerHeight + 40) return; const f1 = Math.round(9 + z * 1.6), t = lv ? `Lv.${lv} ${name}` : name; ctext(c, t, X, Y, `800 ${f1}px "Nanum Myeongjo", serif`, f1, col);
     if (bar != null) { const w = 26 + z * 12, hh = 2 + z * 1.3; c.fillStyle = 'rgba(0,0,0,.85)'; c.fillRect(X - w / 2 - 1, Y + 3, w + 2, hh + 2); c.fillStyle = '#140806'; c.fillRect(X - w / 2, Y + 4, w, hh); const gr = c.createLinearGradient(0, Y + 4, 0, Y + 4 + hh); gr.addColorStop(0, barCol[0]); gr.addColorStop(1, barCol[1]); c.fillStyle = gr; c.fillRect(X - w / 2, Y + 4, w * Math.max(0, bar), hh); } };
   for (const d of drops) { if (d.t < DPOP || (DLIFE - d.t < 12 && (clock * 5 | 0) % 2)) continue; const [X, Y] = toScr(d.tx, d.tz, 1.15 + d.li * 0.28); if (X < -60 || Y < -20 || X > innerWidth + 60 || Y > innerHeight + 20) continue; const f1 = Math.round(8 + z * 1.3); ctext(c, dropName(d), X, Y, `700 ${f1}px "Noto Sans KR", sans-serif`, f1, d.rare === 2 ? '#ff9cf0' : d.rare ? '#ffe28c' : d.id === 'gold' ? '#f2cf6a' : IT[d.id].k === 'use' ? '#bfe6a8' : '#d6d0c4'); }
-  if (S.names) { plate(P, NET ? S.nm || '용사' : '용사', '#efe6d2', 2.6 * SZ.hero, P.hp / ST.maxHp, ['#86b860', '#2c4e1a']); for (const o of others) if (!o.dead) plate(o, o.name, '#a8d4ff', 2.6 * SZ.hero, o.hp < o.max ? o.hp / o.max : null, ['#86b860', '#2c4e1a'], o.lv); for (const n of npcs) plate(n, n.name, '#d8c08a', 2.6 * SZ.hero); for (const m of mobs) { if (m.dead || m.kind !== 'wolf') continue; const near = Math.hypot(m.x - P.x, m.z - P.z); if (m === P.target || m.hp < m.max || near < (m.type === 'boss' ? 14 : 6)) plate(m, m.name, lvCol(m), mobH(m) + 0.35, m === P.target || m.hp < m.max || m.type === 'boss' ? m.hp / m.max : null, ['#d04a36', '#6a0e08'], m.lv); } }
+  if (S.names) { plate(P, S.nm || '용사', '#efe6d2', 2.6 * SZ.hero, P.hp / ST.maxHp, ['#86b860', '#2c4e1a']); for (const o of others) if (!o.dead) plate(o, o.name, '#a8d4ff', 2.6 * SZ.hero, o.hp < o.max ? o.hp / o.max : null, ['#86b860', '#2c4e1a'], o.lv); for (const n of npcs) plate(n, n.name, '#d8c08a', 2.6 * SZ.hero); for (const m of mobs) { if (m.dead || m.kind !== 'wolf') continue; const near = Math.hypot(m.x - P.x, m.z - P.z); if (m === P.target || m.hp < m.max || near < (m.type === 'boss' ? 14 : 6)) plate(m, m.name, lvCol(m), mobH(m) + 0.35, m === P.target || m.hp < m.max || m.type === 'boss' ? m.hp / m.max : null, ['#d04a36', '#6a0e08'], m.lv); } }
   // quest marker over the guard
   const q = curQ(), gd = q && npcs.find(n => n.id === q.giver), mk = q && (!S.qa || S.qn >= qGoal()); if (gd && mk) { const [X, Y] = toScr(gd.x, gd.z, 3.55); const by = Math.sin(clock * 4) * 3, ch = S.qa ? '?' : '!'; const fs = Math.round(18 + z * 4); c.font = `${fs}px "Black Han Sans"`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = '#1a1006'; c.strokeText(ch, X, Y + by); const gr = c.createLinearGradient(0, Y + by - fs * 0.8, 0, Y + by); gr.addColorStop(0, '#f8e0a0'); gr.addColorStop(1, '#c87818'); c.fillStyle = gr; c.fillText(ch, X, Y + by); }
   for (const o of fx) {
@@ -2192,7 +2403,7 @@ function openDlg(kind) {
   else if (kind === 'teleporter' && WORLD) h = tpHtml();
   else if (NPC_TALK[kind]) h = `<h3>${esc(giverName(kind) || kind)}</h3><p>${NPC_TALK[kind]}</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'menu' || kind === 'char' || kind === 'bag') h = invHtml();
-  else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">배경음 <button class="btn" data-a="bgm">${SND.label('bgm')}</button></div><div class="toggle">효과음 <button class="btn" data-a="sfx">${SND.label('sfx')}</button></div><div class="toggle">화면 방식 <button class="btn" data-a="ui">${UI.pc ? 'PC' : '모바일'}</button></div><div class="toggle">그래픽 품질 <button class="btn" data-a="gq">${GQ.N[GQ.v]}</button></div><div class="toggle">전체 화면 <button class="btn" data-a="fs">${FS.on() ? '켜짐' : '꺼짐'}</button></div><div class="toggle">캐릭터 변경 <button class="btn" data-a="rechar">${CHR.name}</button></div><div class="toggle">진행 상황 초기화 <button class="btn" data-a="reset">초기화</button></div><div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">배경음 <button class="btn" data-a="bgm">${SND.label('bgm')}</button></div><div class="toggle">효과음 <button class="btn" data-a="sfx">${SND.label('sfx')}</button></div><div class="toggle">화면 방식 <button class="btn" data-a="ui">${UI.pc ? 'PC' : '모바일'}</button></div><div class="toggle">그래픽 품질 <button class="btn" data-a="gq">${GQ.N[GQ.v]}</button></div><div class="toggle">전체 화면 <button class="btn" data-a="fs">${FS.on() ? '켜짐' : '꺼짐'}</button></div><div class="toggle">캐릭터 선택 <button class="btn" data-a="rechar">${gEsc(S.nm || CHR.name)}</button></div><div class="toggle">계정 ${gEsc(S.acc || '')} <button class="btn" data-a="logout">로그아웃</button></div><div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
   else h = `<h3>${{ event: '이벤트', gems: '다이아 충전', menu: '메뉴' }[kind] || '알림'}</h3><p>아직 준비 중인 기능이에요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   const sl = d.querySelector('.list'), sy0 = sl && dlgKind === kind && $('modal').classList.contains('on') ? sl.scrollTop : 0;
   d.innerHTML = h; if (sy0) { const s2 = d.querySelector('.list'); if (s2) s2.scrollTop = sy0; } d.classList.toggle('wide', /^(menu|char|bag)$/.test(kind)); d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on');
@@ -2256,8 +2467,8 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'fs') { FS.toggle(); }
   else if (k === 'gq') { GQ.v = (GQ.v + 1) & 3; GQ.auto = 1; GQ.hold = clock + 5; try { localStorage.setItem(GQ.key, GQ.v); localStorage.removeItem(GQ.key + 'a'); } catch (err) {} resize(); openDlg('settings'); toast(['자동: 기기 성능에 맞춰 해상도를 조절합니다', '높음: 가장 선명하지만 무거워요', '보통: 선명함과 속도의 균형', '낮음: 가장 부드럽게 움직여요'][GQ.v]); }
   else if (k === 'bgm' || k === 'sfx') { SND.cycle(k); openDlg('settings'); }
-  else if (k === 'rechar') { save(); try { localStorage.removeItem(CUR_KEY); } catch (err) {} location.reload(); }
-  else if (k === 'reset') { try { localStorage.removeItem(SAVE_KEY + ':' + S.ch); localStorage.removeItem(CUR_KEY); } catch (err) {} location.reload(); } });
+  else if (k === 'rechar') { save(); const ss = ACC.sess(); if (ss) { ss.cid = null; ACC.setSess(ss); } location.reload(); }
+  else if (k === 'logout') { save(); ACC.setSess(null); ACC.setAuto(null); location.reload(); } });
 document.querySelector('.port').addEventListener('click', () => openDlg('char'));
 $('modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') closeDlg(); });
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
@@ -2646,14 +2857,181 @@ let compN = 0;
 // 착용 외형: 장착한 무기·방패의 아이템 id와 같은 이름의 레이어가 그 캐릭터에 있으면 그것을, 없으면 그 칸의 기본 레이어를 그린다
 function myLayers() { const w = WPN && WPN.chars && WPN.chars[S.ch]; if (!w) return []; const d = w.default || {}; return (WPN.order || ['off', 'main']).map(sl => { const e = eqOf(SLOT_EQ[sl]); const id = e && (LOOK[e.id] || e.id); return !e ? null : (w.items || []).indexOf(id) >= 0 ? id : d[sl]; }).filter(Boolean); }
 function heroComp() { const n = ++compN; return compSheets(S.ch, myLayers()).then(a => { if (n !== compN) return; a.forEach((im, r) => { const o = IMG['h_' + r]; IMG['h_' + r] = im; if (o && o.close) o.close(); }); const s = SHEETS[S.ch]; if (s && s.own) s.im = a.slice(); }); }
-function pickChar() { return fetch('chars/chars.json?v=' + V).then(r => r.json()).then(L => new Promise(ok => {
+// ================= 입장 화면: 타이틀 → 로그인·계정 생성 → 서버 선택 → 캐릭터 선택·생성 → (새로고침) 게임 =================
+// 배경은 키아트(loading.webp), 위에 불씨 입자(#gfx). 캐릭터는 게임과 같은 시트(대기 동작 + 기본/착용 무기 레이어)를 룬 제단 위에 그린다.
+const GATE = { L: null, s: null, list: [], slot: 0, mk: { cls: 'knight', sex: 'm' }, scr: '', fails: 0, lockT: 0, srvSel: null, imp: 0 };
+const CLSD = { knight: { role: ['근거리', '전열', '방어'], hard: 1, desc: '강철 갑옷과 방패로 전열을 지키는 전사. 두터운 체력과 방어로 적의 공세를 받아 내고, 강타와 회전 베기로 적을 쓸어 버린다.' },
+  archer: { role: ['원거리', '연사', '기동'], hard: 2, desc: '숲에서 자란 사냥꾼. 적이 닿기 전에 화살을 퍼부어 쓰러뜨리고, 매의 눈으로 갑옷의 틈을 꿰뚫는다.' },
+  mage: { role: ['원거리', '광역', '마법'], hard: 3, desc: '금지된 화염의 주문을 다루는 학자. 몸은 약하지만 화염 폭풍 한 번으로 몰려드는 적의 무리를 잿더미로 만든다.' } };
+const GNAME = /^[0-9A-Za-z가-힣]{2,12}$/, GBAN = /운영자|관리자|^gm|admin|시스템/i, GID = /^[a-z0-9_]{4,16}$/;
+const gq = id => document.getElementById(id), gEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const gMsg = (id, t, ok) => { const m = gq(id); m.textContent = t || ''; m.className = 'gmsg' + (ok ? ' ok' : ''); };
+const gNameErr = v => !GNAME.test(v) ? '이름은 한글·영문·숫자 2~12자예요. (띄어쓰기·특수문자 불가)' : GBAN.test(v) ? '사용할 수 없는 단어가 들어 있어요.' : '';
+const gTaken = (d, srv, v) => !!(d.n[srv] && d.n[srv][v.toLowerCase()]);
+const gChId = (cls, sex) => { const k = Object.keys(GATE.L).filter(k => k[0] !== '_' && GATE.L[k].cls === cls); return k.find(i => GATE.L[i].sex === sex) || k[0]; };
+const gAgo = t => { if (!t) return '-'; const s = (Date.now() - t) / 1000; return s < 60 ? '방금 전' : s < 3600 ? Math.floor(s / 60) + '분 전' : s < 86400 ? Math.floor(s / 3600) + '시간 전' : s < 86400 * 30 ? Math.floor(s / 86400) + '일 전' : new Date(t).toLocaleDateString('ko-KR'); };
+// ----- password hash: PBKDF2-SHA256 (150k rounds, per-account salt); on a page without WebCrypto a slow 64-bit FNV mix (marked f1$) -----
+const gHex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
+async function gHash(pw, salt, alg) { const cs = window.crypto && crypto.subtle, te = new TextEncoder();
+  if ((alg || (cs ? 'p2' : 'f1')) === 'p2') { if (!cs) return null; const k = await cs.importKey('raw', te.encode(pw), 'PBKDF2', false, ['deriveBits']); return 'p2$' + gHex(await cs.deriveBits({ name: 'PBKDF2', salt: te.encode(salt), iterations: 150000, hash: 'SHA-256' }, k, 256)); }
+  let a = 0x811c9dc5, b = 0x01000193; const s = salt + '\u0000' + pw; for (let r = 0; r < 6000; r++) for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i) ^ r; a = Math.imul(a ^ c, 16777619) >>> 0; b = Math.imul(b ^ (c + a), 2246822519) >>> 0; } return 'f1$' + a.toString(16) + b.toString(16); }
+// ----- character sheet for the altar: the idle row with its weapon layers (saved gear, or the class's default kit), feet anchor per direction -----
+const GSH = new Map();
+function gLayers(id, j) { const w = WPN && WPN.chars && WPN.chars[id]; if (!w) return []; const dd = w.default || {};
+  if (!j || !j.eq || !Object.keys(j.eq).length) return (WPN.order || ['off', 'main']).map(sl => dd[sl]).filter(Boolean);
+  return (WPN.order || ['off', 'main']).map(sl => { const e = j.eq[SLOT_EQ[sl]]; if (!e) return null; const i = LOOK[e.id] || e.id; return (w.items || []).indexOf(i) >= 0 ? i : dd[sl]; }).filter(Boolean); }
+function gSheet(id, items) { const key = id + '|' + items.join(','); if (GSH.has(key)) return GSH.get(key);
+  const c = GATE.L[id], off = items.some(it => ((WPN && WPN.items[it]) || {}).slot === 'off'), ns = c.ns && !off ? 'n' : '';
+  const p = Promise.all([bmp(`${c.dir}${ns}0.webp`), ...items.map(it => bmp(`${c.dir}w_${it}_${ns}0.webp`).catch(() => ns ? bmp(`${c.dir}w_${it}_0.webp`).catch(() => null) : null))]).then(([b, ...ls]) => {
+    const cv = document.createElement('canvas'); cv.width = b.width; cv.height = b.height; const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); b.close(); for (const l of ls) if (l) { x.drawImage(l, 0, 0); l.close(); }
+    { const D = x.getImageData(0, 0, cv.width, cv.height), q = D.data; for (let i = 0; i < q.length; i += 4) if (q[i + 3] && q[i + 3] < 235 && q[i] + q[i + 1] + q[i + 2] < 90) q[i + 3] = 0; x.putImageData(D, 0, 0); }
+    const d = x.getImageData(0, 0, HC, cv.height).data, A = [];
+    for (let k = 0; k < 8; k++) { let x0 = HC, x1 = -1, y0 = HC, y1 = -1; for (let yy = 0; yy < HC; yy++) for (let xx = 0; xx < HC; xx++) if (d[((k * HC + yy) * HC + xx) * 4 + 3] > 200) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+      A.push(x1 < 0 ? [HC / 2, HC * .8, HC * .6] : [(x0 + x1) / 2, y1, y1 - y0]); }
+    cv.anc = A; cv.n = Math.max(1, Math.round(cv.width / HC)); return cv; }).catch(() => null);
+  GSH.set(key, p); return p; }
+// ----- the two altars (선택 · 생성): each draws its rune circle, light shaft, sparks and the character; drag turns it -----
+const GSTG = {};
+function gStage(k, el) { const S2 = GSTG[k] = { el, cv: el.querySelector('canvas'), sh: null, id: null, dir: 1, t0: 0, sw: 0, go: 0, sp: [], tok: 0 };
+  let px = null; S2.cv.addEventListener('pointerdown', e => { px = e.clientX; S2.cv.setPointerCapture(e.pointerId); });
+  S2.cv.addEventListener('pointermove', e => { if (px == null) return; const dx = e.clientX - px; if (Math.abs(dx) > 34) { S2.dir = (S2.dir + (dx < 0 ? 1 : 7)) & 7; px = e.clientX; } });
+  const up = () => { px = null; }; S2.cv.addEventListener('pointerup', up); S2.cv.addEventListener('pointercancel', up); return S2; }
+function gStageSet(k, id, j) { const S2 = GSTG[k], tok = ++S2.tok; S2.id = id; S2.dir = 1;
+  if (!id) { S2.sh = null; return; }
+  gSheet(id, gLayers(id, j)).then(sh => { if (tok !== S2.tok) return; S2.sh = sh; S2.t0 = performance.now(); S2.sw = S2.t0; }); }
+function gStageDraw(S2, now, dt) { const cv = S2.cv, el = S2.el, dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(el.clientWidth * dpr), H = Math.round(el.clientHeight * dpr);
+  if (!W || !H) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const x = cv.getContext('2d'), t = now / 1000, cx = W / 2, fy = H * 0.82, rx = Math.min(W * 0.4, H * 0.46), ry = rx * 0.27; x.clearRect(0, 0, W, H);
+  const go = S2.go ? Math.min(1, (now - S2.go) / 900) : 0;
+  // light shaft from above, flickering like a brazier
+  x.save(); x.globalCompositeOperation = 'lighter'; const fl = 0.8 + 0.2 * Math.sin(t * 2.3) * Math.sin(t * 3.7 + 1);
+  let g = x.createLinearGradient(0, 0, 0, fy); g.addColorStop(0, `rgba(255,196,130,${0.13 * fl + go * 0.5})`); g.addColorStop(1, `rgba(255,140,60,${0.02 + go * 0.3})`); x.fillStyle = g;
+  x.beginPath(); x.moveTo(cx - rx * (0.22 + go * 0.2), 0); x.lineTo(cx + rx * (0.22 + go * 0.2), 0); x.lineTo(cx + rx * 0.95, fy); x.lineTo(cx - rx * 0.95, fy); x.closePath(); x.fill(); x.restore();
+  // altar floor: warm pool, outer ring, turning dashed ring, ticks, rune diamonds
+  x.save(); x.translate(cx, fy); x.scale(1, ry / rx);
+  g = x.createRadialGradient(0, 0, 0, 0, 0, rx * 1.35); g.addColorStop(0, `rgba(120,40,14,${0.55 + go * 0.4})`); g.addColorStop(0.55, 'rgba(40,14,6,.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, rx * 1.35, 0, 7); x.fill();
+  x.globalCompositeOperation = 'lighter'; x.shadowColor = 'rgba(255,140,50,.9)'; x.shadowBlur = 14 * dpr; x.lineCap = 'round';
+  x.strokeStyle = `rgba(230,170,90,${0.7 + go * 0.3})`; x.lineWidth = 2.2 * dpr; x.beginPath(); x.arc(0, 0, rx, 0, 7); x.stroke();
+  x.lineWidth = 1.2 * dpr; x.strokeStyle = 'rgba(200,120,60,.55)'; x.beginPath(); x.arc(0, 0, rx * 0.94, 0, 7); x.stroke();
+  x.setLineDash([rx * 0.07, rx * 0.035]); x.lineDashOffset = -t * rx * 0.05; x.lineWidth = 3 * dpr; x.strokeStyle = 'rgba(255,170,80,.55)'; x.beginPath(); x.arc(0, 0, rx * 0.84, 0, 7); x.stroke(); x.setLineDash([]);
+  x.lineWidth = 1 * dpr; x.strokeStyle = 'rgba(220,120,60,.45)'; x.beginPath(); x.arc(0, 0, rx * 0.6, 0, 7); x.stroke();
+  for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2 - t * 0.12, r0 = rx * 0.66, r1 = rx * (i % 3 ? 0.72 : 0.77); x.strokeStyle = `rgba(240,160,80,${i % 3 ? 0.35 : 0.7})`; x.beginPath(); x.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); x.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); x.stroke(); }
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + t * 0.2, r = rx * 0.9, pz = 0.55 + 0.45 * Math.sin(t * 2 + i * 1.7), s = rx * 0.035; x.fillStyle = `rgba(255,${150 + 60 * pz | 0},90,${0.5 + 0.5 * pz})`; x.save(); x.translate(Math.cos(a) * r, Math.sin(a) * r); x.rotate(Math.PI / 4); x.fillRect(-s / 2, -s / 2, s, s); x.restore(); }
+  x.restore();
+  // sparks rising off the ring
+  if (Math.random() < dt * (14 + go * 60)) { const a = Math.random() * Math.PI * 2, r = rx * (0.55 + Math.random() * 0.45); S2.sp.push({ x: cx + Math.cos(a) * r, y: fy + Math.sin(a) * r * ry / rx, vy: -(30 + Math.random() * 60) * dpr, l: 0, L: 1.2 + Math.random() * 1.8, s: (0.8 + Math.random() * 1.6) * dpr, w: Math.random() * 6 }); }
+  x.save(); x.globalCompositeOperation = 'lighter';
+  for (let i = S2.sp.length - 1; i >= 0; i--) { const p = S2.sp[i]; p.l += dt; if (p.l > p.L) { S2.sp.splice(i, 1); continue; } p.y += p.vy * dt; const k = p.l / p.L, a = Math.sin(Math.PI * k), xx = p.x + Math.sin(t * 3 + p.w) * 4 * dpr;
+    x.fillStyle = `rgba(255,${180 - 80 * k | 0},${90 - 60 * k | 0},${0.85 * a})`; x.beginPath(); x.arc(xx, p.y, p.s, 0, 7); x.fill(); x.fillStyle = `rgba(255,120,40,${0.12 * a})`; x.beginPath(); x.arc(xx, p.y, p.s * 5, 0, 7); x.fill(); }
+  x.restore();
+  // the character: idle loop on the altar's centre, fading in on each change
+  const sh = S2.sh; if (sh) { const c = GATE.L[S2.id], A = (c.ka && c.ka.idle) || { ms: 140, n: 12 }, n = Math.min(A.n || 12, sh.n), f = Math.floor((now - S2.t0) / (A.ms || 140)) % n, an = sh.anc[S2.dir];
+    let s = H * 0.54 / Math.max(60, an[2]); if (s >= 2) s = Math.min(3, Math.floor(s)); const fade = Math.min(1, (now - S2.sw) / 380);
+    x.save(); x.globalAlpha = fade; x.imageSmoothingEnabled = false;
+    g = x.createRadialGradient(cx, fy - an[2] * s * 0.5, 0, cx, fy - an[2] * s * 0.5, an[2] * s * 0.75); g.addColorStop(0, `rgba(255,150,70,${0.16 + go * 0.4})`); g.addColorStop(1, 'rgba(255,120,40,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    g = x.createRadialGradient(cx, fy, 0, cx, fy, an[2] * s * 0.32); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.save(); x.translate(cx, fy); x.scale(1, 0.3); x.translate(-cx, -fy); x.fillStyle = g; x.beginPath(); x.arc(cx, fy, an[2] * s * 0.32, 0, 7); x.fill(); x.restore();
+    if (go && 'filter' in x) x.filter = `brightness(${1 + go * 2.2})`;
+    x.drawImage(sh, f * HC, S2.dir * HC, HC, HC, Math.round(cx - an[0] * s), Math.round(fy - an[1] * s + (1 - fade) * 10 * dpr), Math.round(HC * s), Math.round(HC * s)); x.restore(); }
+  if (go) { x.save(); x.globalCompositeOperation = 'lighter'; g = x.createLinearGradient(cx - rx * 0.5, 0, cx + rx * 0.5, 0); g.addColorStop(0, 'rgba(255,200,140,0)'); g.addColorStop(0.5, `rgba(255,230,190,${go * 0.75})`); g.addColorStop(1, 'rgba(255,200,140,0)'); x.fillStyle = g; x.fillRect(cx - rx * 0.5, 0, rx, fy); x.restore(); }
+}
+// ----- embers drifting up over the whole entrance -----
+const GFX = { run: false, P: [], last: 0, glow: null };
+function gLoop(now) { const gate = gq('gate'); if (!gate.classList.contains('on')) { GFX.run = false; return; } requestAnimationFrame(gLoop);
+  const dt = Math.min(0.05, (now - (GFX.last || now)) / 1000); GFX.last = now;
+  const cv = gq('gfx'), dpr = Math.min(1.5, window.devicePixelRatio || 1), W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const x = cv.getContext('2d'); x.clearRect(0, 0, W, H); const N = innerWidth < 900 ? 46 : 90;
+  if (!GFX.glow) { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,230,180,1)'); r.addColorStop(0.18, 'rgba(255,160,70,.85)'); r.addColorStop(0.5, 'rgba(230,80,20,.18)'); r.addColorStop(1, 'rgba(200,40,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); GFX.glow = c; }
+  while (GFX.P.length < N) GFX.P.push({ x: Math.random() * W, y: GFX.P.length < N / 2 && !GFX.seed ? Math.random() * H : H + 20 * dpr, vx: (Math.random() - 0.3) * 18 * dpr, vy: -(18 + Math.random() * 46) * dpr, s: (4 + Math.random() * 10) * dpr, w: Math.random() * 7, a: 0.35 + Math.random() * 0.65, l: 0, L: 5 + Math.random() * 9 });
+  GFX.seed = 1; x.globalCompositeOperation = 'lighter'; const t = now / 1000;
+  for (let i = GFX.P.length - 1; i >= 0; i--) { const p = GFX.P[i]; p.l += dt; p.x += (p.vx + Math.sin(t * 0.9 + p.w) * 14 * dpr) * dt; p.y += p.vy * dt; if (p.l > p.L || p.y < -30) { GFX.P.splice(i, 1); continue; }
+    const k = p.l / p.L; x.globalAlpha = p.a * Math.min(1, p.l * 2) * (1 - k) * (0.7 + 0.3 * Math.sin(t * 7 + p.w * 3)); x.drawImage(GFX.glow, p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
+  x.globalAlpha = 1; for (const k in GSTG) { const S2 = GSTG[k]; if (S2.el.closest('.gs').classList.contains('on')) gStageDraw(S2, now, dt); } }
+// ----- screens -----
+function gShow(id) { for (const s of document.querySelectorAll('#gate .gs')) if (s.id !== id && s.classList.contains('on')) { s.classList.remove('vis'); setTimeout(() => { if (!s.classList.contains('vis')) s.classList.remove('on'); }, 460); }
+  const e = gq(id); e.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => e.classList.add('vis'))); GATE.scr = id; gq('gate').classList.toggle('dim', id !== 'gTitle'); gq('gFoot').style.opacity = id === 'gSel' || id === 'gMake' ? 0 : ''; }
+function gForm(reg) { gq('gLogin').style.display = reg ? 'none' : ''; gq('gReg').style.display = reg ? '' : 'none'; gq('gTitle').classList.add('form'); const f = gq(reg ? 'gRId' : (gq('gId').value ? 'gPw' : 'gId')); if (UI.pc) setTimeout(() => f.focus(), 60); }
+function gAfterLogin() { const u = ACC.db().u[GATE.s.id]; if (GATE.s.srv && ACC.SRV.some(v => v.id === GATE.s.srv)) gSel(); else { GATE.s.srv = u.srv || null; gSrv(); } }
+function gImport() {   // saves made on this device before accounts existed (one per character kind) move into the first account that logs in
+  try { if (localStorage.getItem('draen-legacy')) return; } catch (e) { return; }
+  const d = ACC.db(), u = d.u[GATE.s.id], srv = ACC.SRV[0].id; let n = 0;
+  for (const id of ACC.IDS) { let j = null; try { j = JSON.parse(localStorage.getItem(SAVE_KEY + ':' + id) || 'null'); } catch (e) {} if (!j || !GATE.L[id]) continue; if (((u.c || {})[srv] || []).length >= ACC.MAX) break;
+    let nm = j.nm && !gNameErr(j.nm) && !gTaken(d, srv, j.nm) ? j.nm : null; const b = CLS[GATE.L[id].cls].name; for (let k = 1; !nm && k < 999; k++) { const v = k === 1 ? b : b + k; if (!gTaken(d, srv, v)) nm = v; }
+    delete j.cid; delete j.acc; if (ACC.make(d, u.id, srv, id, nm, j)) n++; }
+  if (n) { u.srv = u.srv || srv; GATE.s.srv = GATE.s.srv || srv; } ACC.put(d); try { localStorage.setItem('draen-legacy', '1'); } catch (e) {} GATE.imp = n; }
+function gSrv() { const u = ACC.db().u[GATE.s.id]; GATE.srvSel = GATE.s.srv || ACC.SRV[0].id;
+  gq('gSrvL').innerHTML = ACC.SRV.map(v => `<button type="button" class="gsv${v.id === GATE.srvSel ? ' sel' : ''}" data-srv="${v.id}"><span class="gem"></span><span><b>${v.n}${v.tag ? `<span class="gtag">${v.tag}</span>` : ''}</b><em>${v.d}</em></span><span class="gst"><i>원활</i>내 캐릭터 ${((u.c || {})[v.id] || []).length}명</span></button>`).join(''); gShow('gSrv'); }
+function gSrvGo(id) { const d = ACC.db(), u = d.u[GATE.s.id]; GATE.s.srv = id; u.srv = id; ACC.put(d); ACC.setSess(GATE.s); try { if (localStorage.getItem(ACC.sk)) ACC.setAuto(GATE.s); } catch (e) {} gSel(); }
+function gSel(pick) { const d = ACC.db(), u = d.u[GATE.s.id], srv = GATE.s.srv, sv = ACC.SRV.find(v => v.id === srv) || ACC.SRV[0];
+  GATE.list = ((u.c || {})[srv] || []).map(cid => [cid, ACC.get(cid)]).filter(a => a[1]);
+  let i = pick != null ? GATE.list.findIndex(a => a[0] === pick) : GATE.list.findIndex(a => a[0] === u.last); GATE.slot = Math.max(0, i);
+  gq('gSrvN').textContent = sv.n + ' 서버'; gq('gAcc').textContent = u.id; gq('gAcc2').textContent = u.id;
+  let h = '<i class="gk"></i>'; for (let k = 0; k < ACC.MAX; k++) { const a = GATE.list[k];
+    if (a) { const j = a[1], c = GATE.L[j.ch] || {}; h += `<button type="button" class="gslot" data-slot="${k}"><span class="gpt"><img src="${c.port}?v=${V}" alt=""></span><div><b>${gEsc(j.nm)}</b><em><u>Lv ${j.lv || 1}</u> · ${(CLS[c.cls] || {}).name || ''}</em></div></button>`; }
+    else h += k === GATE.list.length ? '<button type="button" class="gslot empty" data-g="new">＋ 새 캐릭터 생성</button>' : '<div class="gslot empty lock">빈 슬롯</div>'; }
+  gq('gSlots').innerHTML = h; gSelPick(GATE.slot); gShow('gSel');
+  if (GATE.imp) { gToast(`이 기기에서 키우던 캐릭터 ${GATE.imp}명을 계정으로 옮겼어요`); GATE.imp = 0; } }
+function gSelPick(i) { GATE.slot = i; const a = GATE.list[i]; document.querySelectorAll('#gSlots .gslot').forEach(e => e.classList.toggle('sel', +e.dataset.slot === i && !!a));
+  const nm = gq('gStageS').querySelector('.gnm'); gq('gDel').disabled = !a;
+  if (!a) { gStageSet('sel', null); nm.querySelector('b').textContent = '캐릭터가 없습니다'; nm.querySelector('em').textContent = '새 캐릭터를 생성해 주세요'; gq('gInfo').innerHTML = '<dt>슬롯</dt><dd>0 / ' + ACC.MAX + '</dd>'; gq('gStart').textContent = '캐릭터 생성'; return; }
+  const j = a[1], c = GATE.L[j.ch] || {}, cl = CLS[c.cls] || {}; gStageSet('sel', j.ch, j); nm.querySelector('b').textContent = j.nm; nm.querySelector('em').textContent = `Lv ${j.lv || 1} · ${cl.name || ''}`; gq('gStart').textContent = '게임 시작';
+  gq('gInfo').innerHTML = `<dt>이름</dt><dd>${gEsc(j.nm)}</dd><dt>직업</dt><dd>${cl.name || ''} · ${c.sex === 'f' ? '여' : '남'}</dd><dt>레벨</dt><dd>Lv ${j.lv || 1}</dd><dt>위치</dt><dd>${gEsc(j.zn || '용사의 마을')}</dd><dt>루엔</dt><dd class="gold">${(j.gold || 0).toLocaleString('ko-KR')}</dd><dt>처치한 몬스터</dt><dd>${(j.kills || 0).toLocaleString('ko-KR')}</dd><dt>생성일</dt><dd>${j.ct ? new Date(j.ct).toLocaleDateString('ko-KR') : '-'}</dd><dt>최근 접속</dt><dd>${gAgo(j.la)}</dd>`; }
+function gStart() { const a = GATE.list[GATE.slot]; if (!a) return gMake(); if (GSTG.sel.go) return;
+  const d = ACC.db(); d.u[GATE.s.id].last = a[0]; ACC.put(d); GATE.s.cid = a[0]; ACC.setSess(GATE.s); SND.ui('open');
+  GSTG.sel.go = performance.now(); setTimeout(() => gq('gate').classList.add('out'), 700); setTimeout(() => location.reload(), 1450); }
+function gMake() { if (GATE.list.length >= ACC.MAX) return gToast('캐릭터는 서버마다 ' + ACC.MAX + '명까지 만들 수 있어요'); GATE.mk = { cls: 'knight', sex: 'm' }; gq('gName').value = ''; gMsg('gMMsg', ''); gMakeUpd(); gShow('gMake'); }
+function gMakeUpd() { const m = GATE.mk, id = gChId(m.cls, m.sex), cl = CLS[m.cls], D = CLSD[m.cls];
+  gq('gCls').innerHTML = '<i class="gk"></i>' + ['knight', 'archer', 'mage'].map(k => { const c = GATE.L[gChId(k, m.sex)]; return `<button type="button" class="gcb${k === m.cls ? ' sel' : ''}" data-cls="${k}"><span class="gpt"><img src="${c.port}?v=${V}" alt=""></span><span><b>${CLS[k].name}</b><em>${CLSD[k].role.join(' · ')}</em></span></button>`; }).join('') + `<div class="gsex"><button type="button" class="gbtn sm${m.sex === 'm' ? ' on' : ''}" data-sex="m">남성</button><button type="button" class="gbtn sm${m.sex === 'f' ? ' on' : ''}" data-sex="f">여성</button></div>`;
+  gq('gClsT').innerHTML = `<i>◆</i> ${cl.name} <i>◆</i>`; gq('gRole').innerHTML = D.role.map((r, i) => `<i${i ? '' : ' class="r"'}>${r}</i>`).join('') + `<i title="난이도">${'★'.repeat(D.hard)}${'☆'.repeat(3 - D.hard)}</i>`; gq('gDesc').textContent = D.desc;
+  const st = ACC.ST[m.cls]; gq('gStat').innerHTML = [['str', 'STR'], ['dex', 'DEX'], ['con', 'CON'], ['int', 'INT'], ['wis', 'WIS'], ['cha', 'CHA']].map(([k, n]) => `<div><span>${n}</span><s><i style="width:0"></i></s><b>${st[k]}</b></div>`).join('');
+  requestAnimationFrame(() => gq('gStat').querySelectorAll('i').forEach((e, i) => { e.style.width = (st[['str', 'dex', 'con', 'int', 'wis', 'cha'][i]] / 18 * 100) + '%'; }));
+  const nm = gq('gStageM').querySelector('.gnm'); nm.querySelector('b').textContent = gq('gName').value.trim() || cl.name; nm.querySelector('em').textContent = `${cl.name} · ${m.sex === 'f' ? '여성' : '남성'}`;
+  if (GSTG.make.id !== id) gStageSet('make', id, null); }
+function gToast(t) { const e = document.createElement('div'); e.className = 'gmsg ok'; e.style.cssText = 'position:absolute;left:50%;bottom:20%;transform:translateX(-50%);z-index:7;padding:10px 18px;background:rgba(10,8,6,.92);border:1px solid #8a6a3c;font-size:13px;white-space:nowrap;pointer-events:none;transition:opacity .5s'; e.textContent = t; gq('gate').appendChild(e); setTimeout(() => { e.style.opacity = 0; }, 2600); setTimeout(() => e.remove(), 3200); }
+function gLogout() { ACC.setSess(null); ACC.setAuto(null); GATE.s = null; gq('gPw').value = ''; gMsg('gMsg', ''); gShow('gTitle'); gForm(false); }
+function gK() { gq('gate').style.setProperty('--k', Math.max(1, Math.min(1.7, innerHeight / 600, innerWidth / 1150)).toFixed(3)); }
+function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); addEventListener('resize', gK); gq('gFoot').textContent = 'DRAEN  ·  BUILD ' + V; SND.mood('title');
+  gStage('sel', gq('gStageS')); gStage('make', gq('gStageM'));
+  try { const sid = localStorage.getItem('draen-saveid'); if (sid) { gq('gId').value = sid; gq('gSaveId').checked = true; } gq('gAuto').checked = !!localStorage.getItem(ACC.sk); } catch (e) {}
+  gate.addEventListener('keydown', e => e.stopPropagation()); gate.addEventListener('keyup', e => e.stopPropagation());
+  gate.addEventListener('click', e => { const b = e.target.closest('[data-g],[data-srv],[data-slot],[data-cls],[data-sex]'); const tl = gq('gTitle');
+    if (!b) { if (GATE.scr === 'gTitle' && !tl.classList.contains('form')) { GATE.s = ACC.sess(); if (GATE.s) gAfterLogin(); else gForm(false); } return; }
+    if (b.dataset.srv) { if (GATE.srvSel === b.dataset.srv) return gSrvGo(b.dataset.srv); GATE.srvSel = b.dataset.srv; document.querySelectorAll('#gSrvL .gsv').forEach(e => e.classList.toggle('sel', e === b)); return; }
+    if (b.dataset.slot != null) { if (GATE.slot === +b.dataset.slot && e.detail > 1) return gStart(); return gSelPick(+b.dataset.slot); }
+    if (b.dataset.cls) { GATE.mk.cls = b.dataset.cls; return gMakeUpd(); } if (b.dataset.sex) { GATE.mk.sex = b.dataset.sex; return gMakeUpd(); }
+    const g = b.dataset.g;
+    if (g === 'toreg') gForm(true); else if (g === 'tolog') gForm(false); else if (g === 'logout') gLogout(); else if (g === 'srvgo') gSrvGo(GATE.srvSel); else if (g === 'tosrv') gSrv();
+    else if (g === 'start') gStart(); else if (g === 'new') gMake(); else if (g === 'tosel') gSel();
+    else if (g === 'del') { const a = GATE.list[GATE.slot]; if (!a) return; gq('gConfP').innerHTML = `삭제한 캐릭터는 되살릴 수 없습니다.<br>확인을 위해 캐릭터 이름 <b>${gEsc(a[1].nm)}</b> 을(를) 입력해 주세요.`; gq('gConfIn').value = ''; gMsg('gConfM', ''); gq('gConf').classList.add('on'); if (UI.pc) setTimeout(() => gq('gConfIn').focus(), 50); }
+    else if (g === 'confno') gq('gConf').classList.remove('on'); });
+  gq('gLogin').addEventListener('submit', async e => { e.preventDefault(); const id = gq('gId').value.trim().toLowerCase(), pw = gq('gPw').value;
+    if (Date.now() < GATE.lockT) return gMsg('gMsg', `시도가 너무 많아요. ${Math.ceil((GATE.lockT - Date.now()) / 1000)}초 뒤에 다시 해 주세요.`);
+    if (!id || !pw) return gMsg('gMsg', '아이디와 비밀번호를 입력해 주세요.');
+    gMsg('gMsg', '접속 중…', 1); const d = ACC.db(), u = d.u[id]; let ok = false; try { ok = !!(u && u.h && u.salt && (await gHash(pw, u.salt, u.h.slice(0, 2))) === u.h); } catch (er) {}
+    if (!ok) { if (++GATE.fails >= 5) { GATE.fails = 0; GATE.lockT = Date.now() + 30000; } return gMsg('gMsg', '아이디 또는 비밀번호가 올바르지 않습니다.'); }
+    GATE.fails = 0; u.la = Date.now(); ACC.put(d); try { if (gq('gSaveId').checked) localStorage.setItem('draen-saveid', id); else localStorage.removeItem('draen-saveid'); } catch (er) {}
+    GATE.s = { id, srv: u.srv || null }; ACC.setSess(GATE.s); ACC.setAuto(gq('gAuto').checked ? GATE.s : null); gq('gPw').value = ''; gMsg('gMsg', ''); gImport(); gAfterLogin(); });
+  gq('gReg').addEventListener('submit', async e => { e.preventDefault(); const id = gq('gRId').value.trim().toLowerCase(), pw = gq('gRPw').value, pw2 = gq('gRPw2').value;
+    if (!GID.test(id)) return gMsg('gRMsg', '아이디는 영문 소문자·숫자·_ 4~16자예요.'); if (id === 'tester') return gMsg('gRMsg', '사용할 수 없는 아이디예요.');
+    if (pw.length < 6 || !/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) return gMsg('gRMsg', '비밀번호는 영문과 숫자를 섞어 6자 이상이어야 해요.'); if (pw !== pw2) return gMsg('gRMsg', '비밀번호 확인이 일치하지 않아요.');
+    let d = ACC.db(); if (d.u[id]) return gMsg('gRMsg', '이미 사용 중인 아이디예요.'); gMsg('gRMsg', '계정을 만드는 중…', 1);
+    const salt = gHex(crypto.getRandomValues(new Uint8Array(16))), h = await gHash(pw, salt); d = ACC.db(); if (d.u[id]) return gMsg('gRMsg', '이미 사용 중인 아이디예요.');
+    d.u[id] = { id, salt, h, c: {}, ct: Date.now(), la: Date.now() }; if (!ACC.put(d)) return gMsg('gRMsg', '저장 공간이 부족해 계정을 만들지 못했어요.');
+    gq('gRPw').value = gq('gRPw2').value = ''; gMsg('gRMsg', ''); gq('gId').value = id; GATE.s = { id, srv: null }; ACC.setSess(GATE.s); ACC.setAuto(gq('gAuto').checked ? GATE.s : null); gImport(); gToast('계정이 생성되었습니다. 드라엔에 오신 것을 환영합니다'); gAfterLogin(); });
+  gq('gName').addEventListener('input', () => { gMsg('gMMsg', ''); gq('gStageM').querySelector('.gnm b').textContent = gq('gName').value.trim() || CLS[GATE.mk.cls].name; });
+  gq('gMakeF').addEventListener('submit', e => { e.preventDefault(); const nm = gq('gName').value.trim(), er = gNameErr(nm); if (er) return gMsg('gMMsg', er);
+    const d = ACC.db(), u = d.u[GATE.s.id], srv = GATE.s.srv; if (gTaken(d, srv, nm)) return gMsg('gMMsg', '이미 사용 중인 이름이에요.');
+    if (((u.c || {})[srv] || []).length >= ACC.MAX) return gMsg('gMMsg', '빈 슬롯이 없어요.');
+    const cid = ACC.make(d, u.id, srv, gChId(GATE.mk.cls, GATE.mk.sex), nm); if (!cid) return gMsg('gMMsg', '저장 공간이 부족해요.'); u.last = cid; if (!ACC.put(d)) return gMsg('gMMsg', '저장 공간이 부족해요.');
+    gq('gName').blur(); gSel(cid); gToast(`${nm}, 드라엔의 땅에 첫발을 내딛습니다`); });
+  gq('gConf').querySelector('form').addEventListener('submit', e => { e.preventDefault(); const a = GATE.list[GATE.slot]; if (!a) return; if (gq('gConfIn').value.trim() !== a[1].nm) return gMsg('gConfM', '이름이 일치하지 않아요.');
+    const d = ACC.db(), u = d.u[GATE.s.id], srv = GATE.s.srv; u.c[srv] = (u.c[srv] || []).filter(c => c !== a[0]); if (d.n[srv]) delete d.n[srv][a[1].nm.toLowerCase()]; if (u.last === a[0]) delete u.last; ACC.put(d);
+    try { localStorage.removeItem(ACC.ck(a[0])); } catch (er) {} gq('gConf').classList.remove('on'); gSel(); gToast(`${a[1].nm} 캐릭터를 삭제했어요`); });
+  GATE.s = ACC.sess(); try { if (GATE.s && sessionStorage.getItem(ACC.sk)) { gShow('gTitle'); gq('gTitle').classList.add('form'); gAfterLogin(); } else gShow('gTitle'); } catch (e) { gShow('gTitle'); }
+  if (!GFX.run) { GFX.run = true; requestAnimationFrame(gLoop); } }
+function pickChar() { return Promise.all([fetch('chars/chars.json?v=' + V).then(r => r.json()), fetch('chars/weapons.json?v=' + V).then(r => r.json()).catch(() => null)]).then(([L, W]) => new Promise(ok => {
   const use = id => { CHR = L[id]; CHL = L; KA = CHR.ka; if (!KA.pick) KA.pick = { r: 0, ms: 60, n: 7, hit: 3 }; WALK_D = CHR.walk; ok(); };
-  if (S.ch && L[S.ch] && CLS[L[S.ch].cls]) return use(S.ch);
-  const lvOf = id => { try { const j = JSON.parse(localStorage.getItem(SAVE_KEY + ':' + id) || 'null'); return j ? ' · Lv ' + j.lv : ''; } catch (e) { return ''; } };   // a character already played shows its level
-  const box = $('pick'), ids = Object.keys(L).filter(k => k[0] !== '_'); box.querySelector('.cards').innerHTML = ids.map(id => { const c = L[id], k = CLS[c.cls]; return `<button class="card tap" data-ch="${id}"><img src="${c.port}?v=${V}" alt=""><b>${c.name}</b><em>${c.sex === 'f' ? '여' : '남'} · ${k.range ? '원거리' : '근거리'}${lvOf(id)}</em></button>`; }).join('');
-  box.style.display = 'flex'; box.addEventListener('click', e => { const b = e.target.closest('[data-ch]'); if (!b) return; const c = L[b.dataset.ch]; let had = null; try { had = localStorage.getItem(SAVE_KEY + ':' + b.dataset.ch); } catch (err) {}
-    if (had) { try { localStorage.setItem(CUR_KEY, b.dataset.ch); } catch (err) {} } else { S.ch = b.dataset.ch; S.st = Object.assign({}, CLS[c.cls].st); save(); }   // a character played before comes back as it was left
-    location.reload(); }); })); }
+  if (S.ch && S.cid && L[S.ch] && CLS[L[S.ch].cls]) return use(S.ch);
+  GATE.L = L; CHL = L; if (W) WPN = W; gateOpen(); })); }
 const loadGrid = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data, G2 = new Uint8Array(c.width * c.height); for (let i = 0; i < G2.length; i++) G2[i] = d[i * 4] > 127 ? 1 : 0; GRID = G2; ok(); }; im.onerror = () => no(src); im.src = src + '?v=' + V; });
 const WJ = [];
 // loading progress: 12 steps (character list, town map, then the ten things loaded side by side); the label names what is still coming

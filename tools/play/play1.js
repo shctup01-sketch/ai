@@ -6,7 +6,7 @@ const card = +process.argv[2] || 0, LV = +process.argv[3] || 10, MAXM = +process
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await b.newContext({ viewport: { width: 833, height: 388 }, hasTouch: true }); const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
-  await p.goto('http://localhost:8765/?ui=mobile&v=' + Date.now()); await p.waitForSelector('#pick .card'); await (await p.$$('#pick .card'))[card].click();
+  await p.goto('http://localhost:8765/?play=' + card + '&ui=mobile&v=' + Date.now());
   await p.waitForFunction(() => window.__rpg && window.__rpg.world && window.__rpg.world(), null, { timeout: 30000 }); await p.waitForTimeout(2500);
   await p.evaluate(TS => {
     const R = window.__rpg, B = window.__bot = { t0: R.clock(), deaths: 0, pots: 0, spot: null, spotLv: 0, log: [], lastLv: 1, lastTown: R.clock(), minHp: 1, worn: [], stuckK: 0, stuckT: R.clock() };
