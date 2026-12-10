@@ -2962,5 +2962,29 @@
     7
    ]
   }
+ },
+ "skel_archer": {
+  "model": "/repo/tools/autorig/models/skel_archer.glb",
+  "kind": "humanoid",
+  "weapon": "bow",
+  "hand": "hand_l",
+  "draw": 1,
+  "narrow": {
+   "walk": 0.26,
+   "idle": 0.36
+  },
+  "witem": "bw_bone"
+ },
+ "orc_archer": {
+  "model": "/repo/tools/autorig/models/orc_archer.glb",
+  "kind": "humanoid",
+  "weapon": "bow",
+  "hand": "hand_l",
+  "draw": 1,
+  "narrow": {
+   "walk": 0.26,
+   "idle": 0.36
+  },
+  "witem": "bw_orc"
  }
 }

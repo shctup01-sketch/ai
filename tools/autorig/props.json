@@ -114,5 +114,14 @@
    "마법 NPC"
   ],
   "note": "모델 없음: weapons.js builtin.glow (밝은 하늘색 구 + 은은한 빛무리). 두 손 사이에 띄운다."
+ },
+ "bw_orc": {
+  "name": "오크 궁수의 활",
+  "kind": "bow",
+  "hand": "left",
+  "model": "/repo/tools/autorig/props/bw_orc.glb",
+  "for": [
+   "orc_archer"
+  ]
  }
 }

@@ -378,14 +378,30 @@ def human_joints(V, hip=None, arm_z=None):
         if armpit is None or armpit > 0.145 * H or armpit < 0.07 * H:
             log('armpit (%s) looks wrong (cape or sleeves?): using 0.11 x height' % (None if armpit is None else round(armpit / H, 3))); armpit = 0.11 * H
         # centre line of the arm, bin by bin, following the piece nearest to the previous centre
-        line = []; prev = arm_z * H if arm_z else None   # --arm-z: follow the piece at that height (big ears or horns would be taken for the arms)
+        line = []; low = H; prev = arm_z * H if arm_z else None   # --arm-z: follow the piece at that height (big ears or horns would be taken for the arms)
         for b in np.arange(armpit, tip, 0.01 * H):
             k = m & (sx >= b) & (sx < b + 0.012 * H) & (z > base + 0.01 * H)
             if not k.any(): continue
             iv = intervals(z[k], 0.02 * H)
             pick = max(iv, key=lambda t: t[2]) if prev is None else min(iv, key=lambda t: abs((t[0] + t[1]) / 2 - prev))
             zc = (pick[0] + pick[1]) / 2; kk = k & (z >= pick[0]) & (z <= pick[1]); prev = zc
-            line.append((side * (b + 0.006 * H), y[kk].mean(), zc))
+            line.append((side * (b + 0.006 * H), y[kk].mean(), zc)); low = pick[0]
+        # long arms in a steep A-pose run on below the waist cut (orc_archer: forearm and hand under it): when the traced arm piece
+        # still touches the cut at the end, follow it on downwards, slice by slice, staying on the piece nearest the last centre
+        log('arm %s trace end %s low %.3f waist %.3f tip %.3f' % (s, np.round(np.array(line[-1]) / H, 3) if line else None, low / H, waist / H, tip / H))
+        if line and low < waist + 0.03 * H:
+            # the arm lies against the torso there, so a slice is one piece with the body: follow the arm's OUTER edge instead
+            # (centre = edge - half an arm), down to where the outer edge falls back inward (fingertips) or nothing is left
+            px = abs(line[-1][0]); last = line[-1][2]; ext = []; hw = 0.022 * H; ox = px + hw
+            for zz in np.arange(line[-1][2] - 0.01 * H, crotch - 0.25 * H, -0.01 * H):
+                k = band(zz, 0.006) & (x * side > ox - 0.08 * H) & (x * side < ox + 0.05 * H)
+                if not k.any():
+                    if last - zz > 0.03 * H: break
+                    continue
+                o = np.percentile(x[k] * side, 98)
+                if o < ox - 0.035 * H: break   # the edge fell back inward: past the fingertips, onto the thigh/skirt
+                ox = o; last = zz; kk = k & (x * side > ox - 2 * hw); ext.append((side * (ox - hw), y[kk].mean(), zz))
+            if len(ext) > 3: line += ext; log('arm %s runs on below the waist: followed its outer edge down to %.2f (x height)' % (s, ext[-1][2] / H))
         line = np.array(line); arms[s] = (armpit, tip, line)
     info['armpit'] = round(float(np.mean([arms[s][0] for s in 'lr'])) / H, 3)
     for s, side in (('l', 1), ('r', -1)):
@@ -457,13 +473,29 @@ def set_frames(arm, frames):
 # =====================================================================================================================
 # 4. skin weights: heat (bone glow) on a watertight voxel copy, copied back by nearest points; distance fallback
 # =====================================================================================================================
-def proxy_of(ob, H, res=110):
+def proxy_of(ob, H, res=110, thick=False):
     p = bpy.data.objects.new('Proxy', ob.data.copy()); bpy.context.scene.collection.objects.link(p)
-    m = p.modifiers.new('r', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = H / res
-    bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(p.evaluated_get(bpy.context.evaluated_depsgraph_get())); p.modifiers.clear(); p.data = me
+    if thick:   # open single-sided surfaces (a torso modelled as a bare shell) vanish in the voxel remesh and, thickened, stay a hollow
+        # shell the spine's heat never reaches (the arms took the whole chest): build a SOLID proxy instead - surface samples into a voxel
+        # grid, closed by 2 voxels (small gaps), the outside flood-filled, every enclosed voxel solid, eroded back, marching cubes
+        from skimage import measure
+        me0 = ob.data; me0.calc_loop_triangles(); co = verts(ob); tri = np.array([lt.vertices[:] for lt in me0.loop_triangles])
+        vs = H / res; A, B, C = co[tri[:, 0]], co[tri[:, 1]], co[tri[:, 2]]; L = np.maximum(np.linalg.norm(B - A, axis=1), np.linalg.norm(C - A, axis=1))
+        n = np.clip(np.ceil(L / (0.5 * vs)).astype(int), 1, 40); pts = [co]
+        for k in np.unique(n):
+            sel = n == k; u, v = np.meshgrid(np.arange(k + 1), np.arange(k + 1)); m_ = (u + v) <= k; u = u[m_] / k; v = v[m_] / k
+            pts.append((A[sel][:, None] + (B[sel] - A[sel])[:, None] * u[None, :, None] + (C[sel] - A[sel])[:, None] * v[None, :, None]).reshape(-1, 3))
+        pts = np.concatenate(pts); lo = pts.min(0) - 4 * vs; ix = np.floor((pts - lo) / vs).astype(int); G = np.zeros(ix.max(0) + 5, bool); G[ix[:, 0], ix[:, 1], ix[:, 2]] = True
+        G = ndimage.binary_dilation(G, iterations=2); G = ndimage.binary_fill_holes(G); G = ndimage.binary_erosion(G, iterations=2)
+        vv, ff, _, _ = measure.marching_cubes(np.pad(G, 1).astype(np.float32), 0.5); vv = (vv - 1) * vs + lo
+        me = bpy.data.meshes.new('ProxySolid'); me.from_pydata(vv.tolist(), [], ff.tolist()); me.update(); p.data = me
+        log('proxy: solid voxel fill (%d voxels inside)' % int(G.sum()))
+    else:
+        m = p.modifiers.new('r', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = H / res
+        bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(p.evaluated_get(bpy.context.evaluated_depsgraph_get())); p.modifiers.clear(); p.data = me
     # keep the outer shell only (voxel remesh of layered clothes leaves inner cavity shells, which break heat weighting)
     import bmesh
-    bm = bmesh.new(); bm.from_mesh(p.data); bm.verts.ensure_lookup_table(); seen = set(); best = []
+    bm = bmesh.new(); bm.from_mesh(p.data); bm.verts.ensure_lookup_table(); seen = set(); comps = []
     for v0 in bm.verts:
         if v0.index in seen: continue
         comp = []; st = [v0]; seen.add(v0.index)
@@ -472,7 +504,19 @@ def proxy_of(ob, H, res=110):
             for e in v.link_edges:
                 o = e.other_vert(v)
                 if o.index not in seen: seen.add(o.index); st.append(o)
-        if len(comp) > len(best): best = comp
+        comps.append(comp)
+    # the outer shell is the largest component; a body whose top and bottom are separate shells (open torso over open trousers: orc_archer)
+    # voxelises into two big pieces, so every other big piece whose box is not inside a kept one is kept too (inner cavity shells are)
+    comps.sort(key=len, reverse=True); best = list(comps[0]); boxes = []
+    bb = lambda c: (np.min([v.co for v in c], 0), np.max([v.co for v in c], 0))
+    if not thick and bb(comps[0])[1][2] - bb(comps[0])[0][2] < 0.75 * H:   # the outer shell lost the upper (or lower) body
+        bm.free(); bpy.data.objects.remove(p); log('proxy: the largest shell spans only part of the height: remeshing with thickness'); return proxy_of(ob, H, res, True)
+    boxes.append(bb(comps[0]))
+    for c in comps[1:]:
+        if len(c) < 0.02 * len(comps[0]): break
+        lo, hi = bb(c); tol = 2 * H / res
+        if any((lo >= L - tol).all() and (hi <= U + tol).all() for L, U in boxes): continue
+        boxes.append((lo, hi)); best += c; log('proxy: kept a second shell of %d verts' % len(c))
     keep = set(v.index for v in best); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.index not in keep], context='VERTS'); bm.to_mesh(p.data); bm.free(); me = p.data
     if len(me.polygons) > 40000:
         d = p.modifiers.new('d', 'DECIMATE'); d.ratio = 40000 / len(me.polygons); bpy.context.view_layer.update()
@@ -514,6 +558,7 @@ def skin(ob, arm, deform, H, method='heat', allow=None, post=None, need=()):
             # rode on the spine and slid along under the body); treat many dead bones as a failed grid too
             dead = [n for n, x in zip(names, Wp.sum(0)) if x < 1e-3]
             log('heat weights on %d-vert proxy (grid %d): %.1f%% unreached, %d/%d bones without weight (%.1fs)' % (len(Pp), res, bad * 100, len(dead), len(names), time.time() - t))
+            if dead: log('  no weight on', ','.join(dead))
             if dead and need and set(dead) & set(need): log('  grid rejected, no weight on', sorted(set(dead) & set(need)))
             if bad < 0.08 and len(dead) <= 0.3 * len(names) and not set(dead) & set(need):
                 good = Wp.sum(1) > 1e-4; tree = cKDTree(Pp[good]); d, i = tree.query(P, k=4); w = 1 / (d + 1e-5); w /= w.sum(1, keepdims=True)
@@ -574,6 +619,14 @@ def bake(arm, name, n, posefn):
 # =====================================================================================================================
 def rig_humanoid(ob, H, args):
     V = surface_points(ob); J, info = human_joints(V, args.hip, args.arm_z); lib = Library(); BF, BP = lib.bind_frames()
+    if getattr(args, 'arm_joints', None):   # --arm-joints: shoulder, elbow, wrist, fingertip given by hand (side x, height z in m; mirrored to the right arm)
+        pts = [tuple(map(float, q.split(','))) for q in args.arm_joints.split(';')]
+        for s, side in (('l', 1), ('r', -1)):
+            for nm, (px_, pz_) in zip(('upperarm_', 'lowerarm_', 'hand_', 'tip_'), pts):
+                k = (np.abs(V[:, 0] * side - px_) < 0.04) & (np.abs(V[:, 2] - pz_) < 0.04); py_ = V[k, 1].mean() if k.any() else J['upperarm_' + s][1]
+                J[nm + s] = np.array([side * px_, py_, pz_])
+            J['middle_01_' + s] = J['hand_' + s] + (J['tip_' + s] - J['hand_' + s]) * 0.55
+        log('arm joints given by --arm-joints:', args.arm_joints)
     mob = args.style in ('brute', 'brawler', 'sneak', 'puppet', 'caster') or bool(getattr(args, 'item', None))   # monster (not player/NPC)
     if args.style == 'brute' and getattr(args, 'cap', False):   # a cap much wider than the shoulders (mushroom giant) fools the shoulder/arm search: joints from the body below it
         zz = np.arange(V[:, 2].max() - 0.01 * H, 0.35 * H, -0.01 * H); hw = np.array([np.percentile(np.abs(V[np.abs(V[:, 2] - q) < 0.006 * H, 0]), 95) if (np.abs(V[:, 2] - q) < 0.006 * H).sum() > 10 else 0 for q in zz])
@@ -605,11 +658,25 @@ def rig_humanoid(ob, H, args):
             if n.startswith(('upperarm', 'lowerarm', 'hand')): A[z > J['Head'][2], j] = 0   # antlers, horns, tall hats are never on the arms
             if n.startswith(('spine', 'pelvis', 'neck', 'Head', 'clavicle')): A[(ax > ap + 0.03 * H) & (z > cz + args.sleeve_low * H) & (z < J['Head'][2]), j] = 0   # wide sleeves stay on the arm (a hat brim wider than the shoulders stays on the head)
             if n.startswith('upperarm'): A[ax < 0.85 * ap, j] = 0   # a braid or hood down the back is not on the arms
+            # the clavicle is the shoulder only: not the chest/back below it nor gear worn on the back (a hollow rib cage or a bare torso shell let
+            # heat put the whole chest and the quiver on the clavicles: every bow draw then dragged them along; skel_archer, orc_archer)
+            if n.startswith('clavicle'): A[(z < J['upperarm_l'][2] - 0.09 * H) | (ax < 0.45 * ap) | (P[:, 1] > J['spine_03'][1] + 0.07 * H), j] = 0
+            if n.startswith(('upperarm', 'lowerarm', 'hand')): A[(P[:, 1] > J['spine_03'][1] + 0.09 * H) & (ax < ap + 0.04 * H), j] = 0   # quiver/pack behind the shoulders
             if n in ('pelvis', 'spine_01', 'spine_02'): A[z > J['neck_01'][2] + 0.02 * H, j] = 0   # hair on the head is never on the lower spine
             if n == 'spine_03': A[z > J['Head'][2] + 0.02 * H, j] = 0
+            # head/neck never below the neck nor out on the shoulders beside it (a solid voxel proxy let heat spread the head over the whole
+            # chest, belt buckle and pauldrons of orc_archer; every head turn then tore the torso)
+            if n.startswith(('Head', 'neck')): A[(z < J['neck_01'][2] - 0.03 * H) | ((z < J['Head'][2]) & (ax > 0.09 * H)), j] = 0
             if (args.style == 'puppet' or args.cap) and n != 'Head': A[z > capz, j] = 0   # a wide hat brim / mushroom cap rides rigidly on the head only
             if n.endswith('_l'): A[P[:, 0] < -0.01 * H, j] = 0
             if n.endswith('_r'): A[P[:, 0] > 0.01 * H, j] = 0
+        # hands resting against the thighs/belt in the bind pose (long A-pose arms: orc_archer): the fingertips took thigh/pelvis weight and
+        # were pulled into long strands down to the hip whenever the arm came up. Close round the forearm and hand only the arm may hold them
+        for s in 'lr':
+            dh = np.minimum(seg_dist(P, J['hand_' + s], J['tip_' + s]), seg_dist(P, J['lowerarm_' + s], J['hand_' + s]))
+            near = dh < 0.04 * H   # curled finger tips sit a little off the hand-tip line
+            for j, n in enumerate(names):
+                if not n.startswith(('upperarm_' + s, 'lowerarm_' + s, 'hand_' + s)): A[near, j] = 0
         return A
     def robe(P, names, W):
         """long dress/robe: between hem and hips the cloth follows the pelvis near the waist and the legs near the hem, blended
@@ -622,7 +689,8 @@ def rig_humanoid(ob, H, args):
         for sd, w in (('l', sL), ('r', 1 - sL)):
             Wr[:, ix['thigh_' + sd]] = p * w * (1 - c); Wr[:, ix['calf_' + sd]] = p * w * c
         up = np.clip((ztop + 0.04 * H - z) / (0.06 * H), 0, 1); lo = np.clip((z - (zlo - 0.03 * H)) / (0.04 * H), 0, 1)
-        m = (up * lo * (np.abs(x) < 0.3 * H))[:, None]
+        da = np.min([np.minimum(seg_dist(P, J['lowerarm_' + s], J['hand_' + s]), seg_dist(P, J['hand_' + s], J['tip_' + s])) for s in 'lr'], 0)
+        m = (up * lo * (np.abs(x) < 0.3 * H) * np.clip((da - 0.03 * H) / (0.02 * H), 0, 1))[:, None]   # hands hanging at hip height stay on the arm
         log('robe weights: hem %.2f, hips %.2f (x height), %d vertices blended' % (info['hem'], ztop / H, int((m[:, 0] > 0).sum())))
         return W * (1 - m) + Wr * m
     def backgear(P, names, W):
@@ -3007,6 +3075,7 @@ def main():
     ap.add_argument('--item', help='with --props sword: draw this props.json / weapons.json item in the sword mount instead of the knight sword (monster weapons: dagger_crimson, axe_rusted)')
     ap.add_argument('--props', default='', help='humanoid extras, comma list: sword (right fist), shield (left forearm)')
     ap.add_argument('--arm-z', type=float, help='humanoid: height of the arms (x height) where they leave the body; give it when big ears or horns sticking out sideways get taken for the arms')
+    ap.add_argument('--arm-joints', help='humanoid: "x,z;x,z;x,z;x,z" (m, after --height scaling) shoulder, elbow, wrist, fingertip of the LEFT arm (+x), mirrored to the right; for arms the trace cannot follow (long A-pose arms pressed to the torso: orc_archer)')
     ap.add_argument('--weights', default='heat', choices=['heat', 'envelope'])
     ap.add_argument('--hip', type=float, help='humanoid: hip joint height (x height) instead of the detected crotch + 0.06; for coats/robes/tassets that hide the legs (default fallback 0.53)')
     ap.add_argument('--sleeve-low', type=float, default=0.18, help='humanoid: wide hanging sleeves reach down to this height above the crotch (x height); lower it (e.g. 0.06) when the bottom of very wide sleeves stays put as flat fins')

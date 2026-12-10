@@ -35,7 +35,7 @@
   };
   // load every item a pass may need (uploaded ones are .glb files); call once before building characters
   // only what this render needs: the layer item (?wl=) and the character's own mounted props (C.mounts[*].item)
-  W.preload = async (GL, C) => { const ids = new Set([...(W.wl || '').split('+'), ...Object.values((C && C.mounts) || {}).map(m => m.item)]);
+  W.preload = async (GL, C) => { const ids = new Set([...(W.wl || '').split('+'), ...Object.values((C && C.mounts) || {}).map(m => m.item), ...(C && C.witem ? [C.witem] : [])]);
     for (const id of ids) { const it = W.REG[id]; if (it && it.model && !W.cache[id]) W.cache[id] = await new Promise((ok, no) => GL.load(it.model, g => ok(g.scene), undefined, no)); } };
   // uploaded items: no environment map in these scenes, so fully metallic PBR materials would render black -> cap metalness
   W.item = id => { const it = W.REG[id]; if (!it) throw new Error('unknown weapon item ' + id); if (!it.model) return W.builtin[it.builtin || it.type](); const g = W.cache[id].clone(true); g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material = o.material.clone(); if (o.material.metalness != null) { o.material.metalness = Math.min(o.material.metalness, 0.45); o.material.metalnessMap = null; o.material.roughness = Math.max(o.material.roughness, 0.45); } } }); return g; };
@@ -57,6 +57,9 @@
   // from models.json "mounts" ({sword: {bone, m: column-major 4x4 item->bone}, shield: ...})
   W.hero2 = (root, U) => {
     if (Q.get('port')) return; const C = U.C, groups = {}; if (C.weapon) groups[C.weapon] = U.w;
+    // models.json witem: a monster archer/caster holds its own uploaded item in hero2's bow/staff group (the procedural mesh hidden;
+    // its tip/base markers stay for the string and the arrow), e.g. skel_archer -> bw_bone, orc_archer -> bw_orc
+    if (C.witem && U.w && W.REG[C.witem] && W.REG[C.witem].model) { for (const c of U.w.children) c.visible = false; const it = W.item(C.witem); it.userData.wpnItem = 1; U.w.add(it); U.w.userData.wpnItem = it; }
     for (const [type, mt] of Object.entries(C.mounts || {})) { const bone = U.B[mt.bone]; if (!bone) continue; const g = new T.Group(); new T.Matrix4().fromArray(mt.m).decompose(g.position, g.quaternion, g.scale);
       // models.json mounts.<type>.carry: [x, y, z] degrees, an extra turn of the item about its own grip in the rows where it is only
       // carried (idle, walk, run, hit, death), e.g. an axe hanging head-down at the side instead of held up like a torch; .size: scale
