@@ -123,5 +123,41 @@
   "for": [
    "orc_archer"
   ]
+ },
+ "st_hex": {
+  "name": "오크 주술사의 해골 지팡이",
+  "kind": "staff",
+  "hand": "right",
+  "model": "/repo/tools/autorig/props/st_hex.glb",
+  "for": [
+   "orc_shaman"
+  ]
+ },
+ "st_moon": {
+  "name": "숲의 마녀 지팡이",
+  "kind": "staff",
+  "hand": "right",
+  "model": "/repo/tools/autorig/props/st_moon.glb",
+  "for": [
+   "forest_witch"
+  ]
+ },
+ "st_ember": {
+  "name": "불꽃 술사의 홀",
+  "kind": "staff",
+  "hand": "right",
+  "model": "/repo/tools/autorig/props/st_ember.glb",
+  "for": [
+   "flame_mage"
+  ]
+ },
+ "sw_thorn": {
+  "name": "마녀의 가시검",
+  "kind": "sword",
+  "hand": "right",
+  "model": "/repo/tools/autorig/props/sw_thorn.glb",
+  "for": [
+   "witch_knight"
+  ]
  }
 }

@@ -163,6 +163,8 @@ def weights(P, J, info, H, chains, names, W):
             e, ax, sg = c['e'], c['ax'], c['side']; t = (P - e) @ ax; on = P - (e + t[:, None] * ax); drop = -on[:, 2]
             hang = c['pts'][0][2] - c['pts'][-1][2]
             m = _smooth((drop - 0.035 * H) / (0.04 * H)) * (x * sg > info['armpit'] * H + 0.04 * H) * (z > c['pts'][-1][2] - 0.04 * H) * (drop < hang + 0.05 * H) * (z > e[2] - 0.3 * H)
+            sd = 'l' if sg > 0 else 'r'   # a sleeve hangs close under its own forearm: coat panels beside a hanging hand are not sleeve (shadow_assassin's coat fanned out)
+            if all(k in J for k in ('lowerarm_' + sd, 'hand_' + sd)): m = m * _smooth((0.12 * H - _seg_dist(P, J['lowerarm_' + sd], J['hand_' + sd])) / (0.02 * H))
             s = np.clip((c['pts'][0][2] - z) / (c['pts'][0][2] - c['pts'][-1][2]) * len(c['bones']), 0, len(c['bones']) + 0.5); hat = _hats(s, len(c['bones']))
         elif 'mask' in c:   # quadruped chains: the caller picked the vertices
             m = c['mask']; s, d = _along(P, c['pts']); hat = _hats(s, len(c['bones']))
