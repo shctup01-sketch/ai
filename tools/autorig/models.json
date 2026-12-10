@@ -1956,7 +1956,12 @@
   "model": "/repo/tools/autorig/models/poacher.glb",
   "kind": "humanoid",
   "weapon": "bow",
-  "hand": "hand_r"
+  "hand": "hand_l",
+  "draw": 1,
+  "narrow": {
+   "walk": 0.26,
+   "idle": 0.36
+  }
  },
  "thug_harbor": {
   "model": "/repo/tools/autorig/models/thug_harbor.glb",
