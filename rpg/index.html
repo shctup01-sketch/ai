@@ -427,7 +427,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=176" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=177" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -498,7 +498,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 176;
+const CELL = 80, AX = 40, AY = 60, V = 177;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -2896,8 +2896,17 @@ function gStage(k, el) { const S2 = GSTG[k] = { el, cv: el.querySelector('canvas
   let px = null; S2.cv.addEventListener('pointerdown', e => { px = e.clientX; S2.cv.setPointerCapture(e.pointerId); });
   S2.cv.addEventListener('pointermove', e => { if (px == null) return; const dx = e.clientX - px; if (Math.abs(dx) > 34) { S2.dir = (S2.dir + (dx < 0 ? 1 : 7)) & 7; px = e.clientX; } });
   const up = () => { px = null; }; S2.cv.addEventListener('pointerup', up); S2.cv.addEventListener('pointercancel', up); return S2; }
-function gStageSet(k, id, j) { const S2 = GSTG[k], tok = ++S2.tok; S2.id = id; S2.dir = 1;
+// high-resolution idle sheets (tools/autorig/selsheet.py: rpg/chars/sel/<id>_<dir>.webp, sel.json): the direction on show loads first, the rest after it
+let GSEL = null;
+function gHD(id) { const m = GSEL && GSEL[id]; if (!m) return null; const k = 'hd|' + id; if (GSH.has(k)) return GSH.get(k);
+  const o = { m, im: [], get(d) { if (!o.im[d]) { const i = new Image(); i.decoding = 'async'; i.src = `chars/sel/${id}_${d}.webp?v=${V}`; o.im[d] = i; } return o.im[d]; } }; GSH.set(k, o); return o; }
+const gOk = i => i && i.complete && i.naturalWidth > 0;
+function gStageSet(k, id, j) { const S2 = GSTG[k], tok = ++S2.tok; S2.id = id; S2.dir = 1; S2.hd = null; S2.hi = null;
   if (!id) { S2.sh = null; return; }
+  const hd = gHD(id); if (hd) { const i = hd.get(1), on = () => { if (tok !== S2.tok) return; S2.sh = null; S2.hd = hd; S2.t0 = S2.sw = performance.now(); for (let d = 0; d < 8; d++) hd.get(d); };
+    if (gOk(i)) on(); else { i.addEventListener('load', on, { once: true }); i.addEventListener('error', () => { if (tok === S2.tok) gStagePix(S2, tok, id, j); }, { once: true }); } return; }
+  gStagePix(S2, tok, id, j); }
+function gStagePix(S2, tok, id, j) {
   gSheet(id, gLayers(id, j)).then(sh => { if (tok !== S2.tok) return; S2.sh = sh; S2.t0 = performance.now(); S2.sw = S2.t0; }); }
 function gStageDraw(S2, now, dt) { const cv = S2.cv, el = S2.el, dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(el.clientWidth * dpr), H = Math.round(el.clientHeight * dpr);
   if (!W || !H) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
@@ -2925,7 +2934,13 @@ function gStageDraw(S2, now, dt) { const cv = S2.cv, el = S2.el, dpr = Math.min(
     x.fillStyle = `rgba(255,${180 - 80 * k | 0},${90 - 60 * k | 0},${0.85 * a})`; x.beginPath(); x.arc(xx, p.y, p.s, 0, 7); x.fill(); x.fillStyle = `rgba(255,120,40,${0.12 * a})`; x.beginPath(); x.arc(xx, p.y, p.s * 5, 0, 7); x.fill(); }
   x.restore();
   // the character: idle loop on the altar's centre, fading in on each change
-  const sh = S2.sh; if (sh) { const c = GATE.L[S2.id], A = (c.ka && c.ka.idle) || { ms: 140, n: 12 }, n = Math.min(A.n || 12, sh.n), f = Math.floor((now - S2.t0) / (A.ms || 140)) % n, an = sh.anc[S2.dir];
+  const hd = S2.hd; if (hd) { const m = hd.m, im = hd.get(S2.dir), I = gOk(im) ? (S2.hi = im) : S2.hi; if (I) {
+    const f = Math.floor((now - S2.t0) / 140) % m.n, s = H * 0.6 / m.hh, fade = Math.min(1, (now - S2.sw) / 380), ch = m.hh * s;
+    x.save(); x.globalAlpha = fade; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    g = x.createRadialGradient(cx, fy - ch * 0.5, 0, cx, fy - ch * 0.5, ch * 0.75); g.addColorStop(0, `rgba(255,150,70,${0.16 + go * 0.4})`); g.addColorStop(1, 'rgba(255,120,40,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    if (go && 'filter' in x) x.filter = `brightness(${1 + go * 2.2})`;
+    x.drawImage(I, f * m.w, 0, m.w, m.h, cx - m.ax * s, fy - m.ay * s + (1 - fade) * 10 * dpr, m.w * s, m.h * s); x.restore(); } }
+  const sh = !hd && S2.sh; if (sh) { const c = GATE.L[S2.id], A = (c.ka && c.ka.idle) || { ms: 140, n: 12 }, n = Math.min(A.n || 12, sh.n), f = Math.floor((now - S2.t0) / (A.ms || 140)) % n, an = sh.anc[S2.dir];
     let s = H * 0.54 / Math.max(60, an[2]); if (s >= 2) s = Math.min(3, Math.floor(s)); const fade = Math.min(1, (now - S2.sw) / 380);
     x.save(); x.globalAlpha = fade; x.imageSmoothingEnabled = false;
     g = x.createRadialGradient(cx, fy - an[2] * s * 0.5, 0, cx, fy - an[2] * s * 0.5, an[2] * s * 0.75); g.addColorStop(0, `rgba(255,150,70,${0.16 + go * 0.4})`); g.addColorStop(1, 'rgba(255,120,40,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -3028,10 +3043,10 @@ function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); a
     try { localStorage.removeItem(ACC.ck(a[0])); } catch (er) {} gq('gConf').classList.remove('on'); gSel(); gToast(`${a[1].nm} 캐릭터를 삭제했어요`); });
   GATE.s = ACC.sess(); try { if (GATE.s && sessionStorage.getItem(ACC.sk)) { gShow('gTitle'); gq('gTitle').classList.add('form'); gAfterLogin(); } else gShow('gTitle'); } catch (e) { gShow('gTitle'); }
   if (!GFX.run) { GFX.run = true; requestAnimationFrame(gLoop); } }
-function pickChar() { return Promise.all([fetch('chars/chars.json?v=' + V).then(r => r.json()), fetch('chars/weapons.json?v=' + V).then(r => r.json()).catch(() => null)]).then(([L, W]) => new Promise(ok => {
+function pickChar() { return Promise.all([fetch('chars/chars.json?v=' + V).then(r => r.json()), fetch('chars/weapons.json?v=' + V).then(r => r.json()).catch(() => null), fetch('chars/sel/sel.json?v=' + V).then(r => r.json()).catch(() => null)]).then(([L, W, HS]) => new Promise(ok => {
   const use = id => { CHR = L[id]; CHL = L; KA = CHR.ka; if (!KA.pick) KA.pick = { r: 0, ms: 60, n: 7, hit: 3 }; WALK_D = CHR.walk; ok(); };
   if (S.ch && S.cid && L[S.ch] && CLS[L[S.ch].cls]) return use(S.ch);
-  GATE.L = L; CHL = L; if (W) WPN = W; gateOpen(); })); }
+  GATE.L = L; CHL = L; if (W) WPN = W; GSEL = HS; gateOpen(); })); }
 const loadGrid = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data, G2 = new Uint8Array(c.width * c.height); for (let i = 0; i < G2.length; i++) G2[i] = d[i * 4] > 127 ? 1 : 0; GRID = G2; ok(); }; im.onerror = () => no(src); im.src = src + '?v=' + V; });
 const WJ = [];
 // loading progress: 12 steps (character list, town map, then the ten things loaded side by side); the label names what is still coming

@@ -14,6 +14,8 @@ const D = __dirname, AR = path.join(D, '..'), REPO = path.join(D, '../../..');
     if (u.startsWith('/repo/')) return r.fulfill({ path: path.join(REPO, u.slice(6)) });
     if (u.startsWith('/three/package/')) return r.fulfill({ path: path.join(REPO, 'tools/charsprite/three', u.slice(15)) });
     if (u.startsWith('/assets/')) return r.fulfill({ path: path.join(REPO, 'zombie/assets', u.slice(8)) });
+    // ?cs=N: N px cells instead of 256 (same framing) - the high-resolution sheets of the character select screen (selsheet.py)
+    if (u === '/render.html') { const m = (process.argv[2] || '').match(/[?&]cs=(\d+)/); if (m) { const s = fs.readFileSync(path.join(D, u), 'utf8'); if (!s.includes('const CELL = 256')) throw new Error('render.html changed: CELL'); return r.fulfill({ body: s.replace('const CELL = 256', 'const CELL = ' + (+m[1])), contentType: 'text/html' }); } }
     return r.fulfill({ path: path.join(D, u) }); });
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await p.goto('http://map.local/render.html' + (process.argv[2] || '')); await p.waitForFunction(() => window.DONE, null, { timeout: 600000 });
