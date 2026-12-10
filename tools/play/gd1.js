@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   const mode = process.argv[3] || 'mobile', card = +(process.argv[4] || 0), vp = mode === 'pc' ? { width: 1916, height: 950 } : { width: 833, height: 388 };
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await b.newContext({ viewport: vp, hasTouch: mode !== 'pc' }); const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push('PAGEERR ' + e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
-  await p.goto('http://localhost:8765/?ui=' + mode + '&v=' + Date.now()); await p.waitForSelector('#pick .card'); await (await p.$$('#pick .card'))[card].click();
+  await p.goto('http://localhost:8765/?play=' + card + '&ui=' + mode + '&v=' + Date.now());
   await p.waitForFunction(() => window.__rpg && window.__rpg.world && window.__rpg.world(), null, { timeout: 30000 }); await p.waitForTimeout(2500);
   const shot = n => p.screenshot({ path: process.argv[2] + '_' + n + '.png' });
   // a pile of every kind right next to the hero

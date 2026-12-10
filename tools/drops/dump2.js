@@ -3,7 +3,7 @@ const { chromium } = require('playwright'), fs = require('fs');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await (await b.newContext({ viewport: { width: 833, height: 388 }, hasTouch: true })).newPage();
-  await p.goto('http://localhost:8765/?ui=mobile&v=' + Date.now()); await p.waitForSelector('#pick .card'); await (await p.$$('#pick .card'))[0].click();
+  await p.goto('http://localhost:8765/?play=' + 0 + '&ui=mobile&v=' + Date.now());
   await p.waitForFunction(() => window.__rpg && window.__rpg.world && window.__rpg.world(), null, { timeout: 30000 }); await p.waitForTimeout(2000);
   const d = await p.evaluate(() => {
     const R = window.__rpg, o = {};
