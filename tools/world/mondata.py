@@ -65,7 +65,7 @@ MON = [(1, '들쥐', '소형', '유리', False, 26, 9, 0, [1, 4, 2], 8, 4),
  (64, '불꽃 술사', '소형', '술사', True, 240, 0, 26, [3, 10, 24], 880, 109),
  (65, '불의 수호자', '대형', '정예', True, 402, 0, 26, [3, 10, 24], 1286, 159),
  (66, '타락한 기사', '대형', '일반', True, 293, 0, 26, [3, 10, 20], 876, 108),
- (67, '성채 가고일', '대형', '탱커', True, 389, 2, 27, [3, 10, 15], 985, 120),
+ (67, '인큐버스', '대형', '탱커', True, 389, 2, 27, [3, 10, 15], 985, 120),
  (68, '어둠 마법사', '소형', '술사', True, 258, 0, 27, [3, 10, 26], 960, 117),
  (69, '그림자 암살자', '소형', '유리', True, 248, -1, 28, [3, 10, 28], 934, 112),
  (70, '죽음의 기사', '대형', '정예', True, 442, 0, 28, [3, 12, 24], 1430, 171)]
@@ -127,16 +127,16 @@ FIELD = {'바람결 초원': ['들쥐', '초원 토끼', '어린 늑대', '풀�
  '불타는 협곡': ['용암 도마뱀', '화염 비룡 새끼', '화염 골렘'],
  '용암 강': ['화염 골렘', '불꽃 술사', '화염 비룡 새끼'],
  '망각의 섬': ['용암 도마뱀', '화염 골렘', '화염 비룡 새끼', '불꽃 술사', '불의 수호자'],
- '드라엔 성채 폐허': ['타락한 기사', '성채 가고일', '어둠 마법사', '그림자 암살자', '죽음의 기사'],
- '성채 외성벽': ['성채 가고일', '타락한 기사', '그림자 암살자'],
- '용의 무덤': ['어둠 마법사', '타락한 기사', '성채 가고일']}
+ '드라엔 성채 폐허': ['타락한 기사', '인큐버스', '어둠 마법사', '그림자 암살자', '죽음의 기사'],
+ '성채 외성벽': ['인큐버스', '타락한 기사', '그림자 암살자'],
+ '용의 무덤': ['어둠 마법사', '타락한 기사', '인큐버스']}
 
 # ---- uploaded models. MODEL: the design monster that a model plays (name stays the design doc's; the level-band tint is dropped unless the
 # value ends with '+tint', used where the same model also walks elsewhere under its own name).
 MODEL = {'늪 개구리': 'toad_swamp', '독두꺼비': 'toad_gem', '늑대인간 정찰병': 'werewolf', '코볼트 광부': 'gremlin', '해골 광부': 'bone_outlaw', '돌 정령': 'golem_moss',
  '잿빛 하이에나': 'hyena_spot+tint', '바위 트롤': 'ogre_fat', '협곡 도적': 'bandit_desert', '구울': 'ghoul', '해골 병사': 'bone_wander', '들판 약탈자': 'bandit_waste',
  '오크 보병': 'orc_warrior', '오크 전투대장': 'orc_warrior', '호수 리자드맨': 'lizard_azure', '리자드맨 창병': 'lizard_ember', '모래 벌레': 'worm_maw', '사막 미라': 'mummy',
- '붉은 모래 골렘': 'golem_mud', '용암 도마뱀': 'basilisk_thorn', '화염 골렘': 'golem_magma', '불의 수호자': 'golem_magma', '타락한 기사': 'bone_knight', '성채 가고일': 'demon_wing',
+ '붉은 모래 골렘': 'golem_mud', '용암 도마뱀': 'basilisk_thorn', '화염 골렘': 'golem_magma', '불의 수호자': 'golem_magma', '타락한 기사': 'bone_knight', '인큐버스': 'demon_wing',
  '죽음의 기사': 'bone_warlord'}
 # EXTRA: models that are no design monster come in under their own names, as further kinds of the fields they suit.
 # (lv, name, size, elite, aggressive, model, fields) — numbers follow the design monster of that level (an elite: HP x1.5, exp x1.7, 루엔 x1.6, damage +2)
@@ -147,7 +147,7 @@ EXTRA = [(7, '붉은갓 버섯지기', '대형', 0, True, 'shroom_red', ['버섯
  (17, '쥐인간 척후', '소형', 0, True, 'ratman', ['버려진 광산', '폐허 마을']), (19, '갑충 전사', '소형', 0, True, 'beetle_war', ['폐허 마을']),
  (16, '점박이 하이에나', '소형', 0, True, 'hyena_spot', ['폐허 마을']), (18, '붉은갈기 하이에나', '소형', 0, True, 'hyena_red', ['폐허 마을']), (19, '가시등 야수', '소형', 0, True, 'beast_thorn', ['버려진 광산']), (20, '바위등 암사자', '소형', 1, True, 'lioness_rock', ['폐허 마을']),
  (27, '역병 변이체', '소형', 0, True, 'plague_mutant', ['버려진 수도원']), (28, '역병 아귀', '소형', 0, True, 'plague_maw', ['버려진 수도원']), (30, '역병 연금술사', '소형', 1, True, 'plague_alch', ['버려진 수도원']),
- (29, '꿰맨 시체 거인', '대형', 0, True, 'stitched', ['유령 마을']),
+ (29, '프랑켄슈타인', '대형', 0, True, 'stitched', ['유령 마을']),
  (32, '쇠가죽 황소', '대형', 0, False, 'bull_iron', ['굶주린 들판', '은빛 갈대밭']), (33, '엄니뿔 거수', '대형', 0, True, 'behemoth_tusk', ['거인의 언덕']), (35, '돌뿔 미노타우로스', '대형', 1, True, 'minotaur', ['거인의 언덕']),
  (37, '항구 주먹패', '소형', 0, True, 'thug_harbor', ['버려진 등대']), (38, '붉은두건 해적', '소형', 0, True, 'pirate_red', ['버려진 등대']), (39, '해적 갑판원', '소형', 0, True, 'pirate_deck', ['버려진 등대']), (40, '검은돛 해적 선장', '소형', 1, True, 'pirate_captain', ['버려진 등대']),
  (37, '줄무늬 해골 수부', '소형', 0, True, 'bone_sailor', ['수몰된 숲']), (38, '해골 갑판병', '소형', 0, True, 'bone_deck', ['수몰된 숲']), (39, '해골 항해사', '소형', 0, True, 'bone_mate', ['수몰된 숲']), (40, '해골 선장', '소형', 1, True, 'bone_captain', ['수몰된 숲']),

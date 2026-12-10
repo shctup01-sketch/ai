@@ -436,7 +436,7 @@ fam('lizard', '갈대 도마뱀', 'large lizard', 'quad', 'stand',
      ('수로의 거대 악어', 'a giant sewer crocodile with pale scarred scales', 'pale gray-green, scars', '정예라 아주 크게 써요.', 2.5),
      ('오아시스 악어', 'an oasis crocodile with sandy scales', 'sand olive, tan', '크게 써요.', 1.8),
      ('하수 악어', 'a sewer crocodile with dirty slime-stained scales', 'dirty gray-green, slime', '크게 써요.', 1.8)])
-fam('gargoyle', '성채 가고일', 'gargoyle', 'humanoid', 'T',
+fam('gargoyle', '인큐버스', 'gargoyle', 'humanoid', 'T',
     'A stone gargoyle with bat wings and horns', 'about 2.2 m tall',
     'dark gray stone, cracked, red glowing eyes', 'horned demon face, folded stone wings, claws, tail', '',
     '가고일 가족 기본 모델이에요.',
