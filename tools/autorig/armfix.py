@@ -95,7 +95,8 @@ def trace(pts, sh, H):
     return line, seg
 
 
-def fix(cid, dry=False):
+def fix(cid, dry=False, keep=False):
+    """keep: the joints are right (autorig --arm-joints): only re-split the arm weights at the existing elbow / wrist"""
     g, ni, skin, J, names, prims = load(cid); G = g.G; ix = {n: i for i, n in enumerate(names)}
     Pall = np.concatenate([p[1] for p in prims]); H = Pall[:, 1].max() - Pall[:, 1].min()
     W0 = {n: g.world(J[i]) for i, n in enumerate(names)}; newpos = {}
@@ -109,9 +110,11 @@ def fix(cid, dry=False):
         line, seg = trace(pts, sh, H); Lr = seg[-1]
         at = lambda u: np.array([np.interp(u * Lr, seg, line[:, k]) for k in range(3)])
         E, Wr = at(0.38), at(0.72)
+        if keep: E, Wr = W0['lowerarm_' + s][:3, 3].copy(), W0['hand_' + s][:3, 3].copy()
         print(f'{cid} {s}: arm {Lr / H:.2f} x height, elbow {np.round(E, 3)} wrist {np.round(Wr, 3)} (was {np.round(W0["lowerarm_" + s][:3, 3], 3)} {np.round(W0["hand_" + s][:3, 3], 3)})')
-        newpos['lowerarm_' + s] = E; newpos['hand_' + s] = Wr; dh = Wr - W0['hand_' + s][:3, 3]
-        for f in fing: newpos[f] = W0[f][:3, 3] + dh
+        if not keep:
+            newpos['lowerarm_' + s] = E; newpos['hand_' + s] = Wr; dh = Wr - W0['hand_' + s][:3, 3]
+            for f in fing: newpos[f] = W0[f][:3, 3] + dh
         plan[s] = (sh, E, Wr, [ix[n] for n in arm], [ix[n] for n in fing])
     if dry: return
     # new local translations (rest + every translation key), parents first: the node's world rotation stays, its origin moves
@@ -229,6 +232,197 @@ def strays(cid, dry=False):
     return tot
 
 
+def islands(cid, dry=False, R=0.07):
+    """arm weight left on body parts that only lie next to the arm in the bind pose (belt pouches and tassels beside the hanging hand):
+    when the arm lifts, those vertices go with it and hang as long strands from the hand down to the hip. Arm-weighted vertices are
+    flooded along the mesh's edges from seeds on the arm itself (within R*H of the shoulder-elbow-wrist-fingertip line); armour shells
+    on the arm hold seeds of their own. Arm weight on vertices the flood never reaches goes back to their body bones (or, with none,
+    to the body bone of the nearest unaffected vertex)."""
+    L = load(cid)
+    if not L: return 0
+    g, ni, skin, J, names, prims = L; G = g.G; ix = {n: i for i, n in enumerate(names)}; tot = 0
+    jp = {n: g.world(J[i])[:3, 3] for i, n in enumerate(names)}
+    for p, P, Jn, Wt in prims:
+        if 'indices' not in p: continue
+        I = g.acc(p['indices'])[0].reshape(-1, 3).astype(int); Jn = Jn.copy(); Wt = Wt.copy(); ch = 0
+        H = P[:, 1].max() - P[:, 1].min()
+        key = np.round(P / 1e-4).astype(np.int64); _, weld = np.unique(key, axis=0, return_inverse=True); weld = weld.ravel()
+        nw = weld.max() + 1; nb = [[] for _ in range(nw)]
+        for a_, b_ in ((0, 1), (1, 2), (2, 0)):
+            for u, v in zip(weld[I[:, a_]], weld[I[:, b_]]):
+                if u != v: nb[u].append(v); nb[v].append(u)
+        for s in 'lr':
+            arm, fing = chain(names, s); ai = np.array([ix[n] for n in arm + fing if n in ix])
+            if not len(ai): continue
+            pts = [jp[n] for n in arm if n in jp]
+            tipn = [n for n in names if n.startswith('middle') and n.endswith('_' + s)]
+            if tipn: pts.append(jp[sorted(tipn)[-1]])
+            def dseg(X):
+                d = np.full(len(X), 1e9)
+                for a, b in zip(pts[:-1], pts[1:]):
+                    ab = b - a; t = np.clip(((X - a) @ ab) / max(ab @ ab, 1e-9), 0, 1); d = np.minimum(d, np.linalg.norm(X - (a + t[:, None] * ab), axis=1))
+                return d
+            aw = (Wt * np.isin(Jn, ai)).sum(1)
+            cw = np.zeros(nw); np.maximum.at(cw, weld, aw); wp = np.zeros((nw, 3)); wp[weld] = P
+            cand = cw > 0.02; seed = cand & (cw > 0.3) & (dseg(wp) < R * H)
+            seen = seed.copy(); front = list(np.where(seed)[0])
+            while front:
+                u = front.pop()
+                for v in nb[u]:
+                    if cand[v] and not seen[v]: seen[v] = True; front.append(v)
+            lost = cand & ~seen
+            if not lost.any(): continue
+            hv = np.where(lost[weld])[0]
+            ok = np.where(~np.isin(Jn, ai).any(1) & (Wt.max(1) > 0))[0]
+            print(f'  {cid} {s}: {lost.sum()} arm-weighted vertices cut off from the arm (y {P[hv,1].min():.2f}..{P[hv,1].max():.2f}, max arm share {aw[hv].max():.2f})')
+            for v in hv:
+                keep = {}
+                for j, w in zip(Jn[v], Wt[v]):
+                    if w > 0 and j not in ai: keep[int(j)] = keep.get(int(j), 0) + float(w)
+                if not keep and len(ok):
+                    o = ok[np.argmin(np.linalg.norm(P[ok] - P[v], axis=1))]; keep = {int(Jn[o][Wt[o].argmax()]): 1.0}
+                if not keep: continue
+                top = sorted(keep.items(), key=lambda kv: -kv[1])[:4]; sw = sum(w for _, w in top)
+                Jn[v] = [j for j, _ in top] + [0] * (4 - len(top)); Wt[v] = [w / sw for _, w in top] + [0] * (4 - len(top))
+            ch += len(hv)
+        tot += ch
+        if dry or not ch: continue
+        a = p['attributes']; wt = G['accessors'][a['WEIGHTS_0']]['componentType']; g.put(a['JOINTS_0'], Jn)
+        if wt == 5126: g.put(a['WEIGHTS_0'], Wt)
+        else:
+            mx = 255 if wt == 5121 else 65535; q = np.round(Wt * mx); q[np.arange(len(q)), q.argmax(1)] += mx - q.sum(1); g.put(a['WEIGHTS_0'], q)
+    if tot and not dry: g.save()
+    return tot
+
+
+def _grp(n):
+    import re
+    m = re.match(r'(upperarm|lowerarm|hand|thumb|index|middle|ring|pinky)\w*_([lr])$', n)
+    if m: return ('AU' if m.group(1) == 'upperarm' else 'AL') + m.group(2)
+    m = re.match(r'(thigh|calf|foot|ball|toe)\w*_([lr])$', n)
+    if m: return 'L' + m.group(2)
+    if n.startswith('sway_'): return 'K'
+    if n.lower().startswith(('head', 'neck', 'jaw', 'eye')): return 'N'
+    return 'T'
+
+
+def _okpair(a, b):
+    if a == b: return True
+    p = {a, b}; s = lambda g: g[-1] if g[0] in 'AL' and len(g) > 1 else ''
+    if p == {'T', 'N'} or p == {'K', 'T'} or p == {'K', 'N'}: return True
+    if 'T' in p and (p - {'T'}).pop() in ('AUl', 'AUr', 'Ll', 'Lr'): return True
+    if 'K' in p and (p - {'K'}).pop() in ('Ll', 'Lr'): return True
+    if p in ({'AUl', 'ALl'}, {'AUr', 'ALr'}): return True
+    return False
+
+
+def sanitize(cid, dry=False):
+    """weights that tie together body parts which never touch in a real body: a quiver's arrows held by head + forearm + pelvis, a
+    tassel held by both thighs, a pouch held by the hand and the pelvis. Every such vertex turns into a strand as soon as those parts move
+    apart. Bones are grouped (torso, head, each upper arm, each forearm+hand, each leg, sway cloth); per vertex the heaviest group is
+    kept together with the groups that may share a vertex with it (torso-head, torso-upper arm, upper arm-forearm, torso-leg, cloth with
+    torso/head/legs), the rest of its weight is dropped and the remainder renormalised."""
+    L = load(cid)
+    if not L: return 0
+    g, ni, skin, J, names, prims = L; G = g.G; gr = [_grp(n) for n in names]; tot = 0; from collections import Counter; why = Counter()
+    for p, P, Jn, Wt in prims:
+        Jn = Jn.copy(); Wt = Wt.copy(); ch = 0
+        for v in range(len(Jn)):
+            gw = {}
+            for j, w in zip(Jn[v], Wt[v]):
+                if w > 0.01: gw[gr[j]] = gw.get(gr[j], 0) + float(w)
+            if len(gw) < 2: continue
+            order = sorted(gw, key=lambda k: -gw[k]); keep = [order[0]]
+            for k in order[1:]:
+                if all(_okpair(k, q) for q in keep): keep.append(k)
+            drop = [k for k in order if k not in keep]
+            if not drop or sum(gw[k] for k in drop) < 0.02: continue
+            why[order[0] + '|' + '+'.join(sorted(drop))] += 1
+            ws = [(int(j), float(w)) for j, w in zip(Jn[v], Wt[v]) if w > 0 and gr[j] in keep]; sw = sum(w for _, w in ws)
+            Jn[v] = [j for j, _ in ws] + [0] * (4 - len(ws)); Wt[v] = [w / sw for _, w in ws] + [0] * (4 - len(ws)); ch += 1
+        tot += ch
+        if dry or not ch: continue
+        a = p['attributes']; wt = G['accessors'][a['WEIGHTS_0']]['componentType']; g.put(a['JOINTS_0'], Jn)
+        if wt == 5126: g.put(a['WEIGHTS_0'], Wt)
+        else:
+            mx = 255 if wt == 5121 else 65535; q = np.round(Wt * mx); q[np.arange(len(q)), q.argmax(1)] += mx - q.sum(1); g.put(a['WEIGHTS_0'], q)
+    print('  ' + cid, ', '.join(f'{k} {n}' for k, n in why.most_common(10)))
+    if tot and not dry: g.save()
+    return tot
+
+
+def conflicts(cid, dry=False, rounds=12):
+    """faces whose corners belong to body parts that never share skin (a belt buckle held by the head bone next to belt held by the
+    thighs, finger tips held by the pelvis next to the hand): the face is torn into a spike as soon as those parts move apart. For each
+    such edge the corner that lies much nearer to the other corner's bone (segment joint -> child joint) than to its own takes over the
+    other corner's weights; repeated until nothing changes, so a wrongly held patch is eaten from its border inwards."""
+    L = load(cid)
+    if not L: return 0
+    g, ni, skin, J, names, prims = L; G = g.G; gr = [_grp(n) for n in names]; tot = 0
+    jp = np.array([g.world(j)[:3, 3] for j in J]); jset = {j: i for i, j in enumerate(J)}
+    seg = []
+    for i, j in enumerate(J):
+        kids = [jset[c] for c in G['nodes'][j].get('children', []) if c in jset]
+        seg.append((jp[i], jp[kids].mean(0) if kids else jp[i]))
+    def dseg(x, b):
+        a, c = seg[b]; ac = c - a; t = np.clip(((x - a) @ ac) / max(ac @ ac, 1e-9), 0, 1); return np.linalg.norm(x - (a + t * ac))
+    for p, P, Jn, Wt in prims:
+        if 'indices' not in p: continue
+        I = g.acc(p['indices'])[0].reshape(-1, 3).astype(int); Jn = Jn.copy(); Wt = Wt.copy(); ch = set()
+        key = np.round(P / 1e-4).astype(np.int64); _, weld = np.unique(key, axis=0, return_inverse=True); weld = weld.ravel()
+        E = np.unique(np.sort(np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]), 1), axis=0)
+        for _ in range(rounds):
+            dom = Jn[np.arange(len(Jn)), Wt.argmax(1)]; take = {}
+            for u, v in E:
+                if _okpair(gr[dom[u]], gr[dom[v]]): continue
+                for x, y in ((u, v), (v, u)):
+                    own = dseg(P[x], dom[x]); alt = dseg(P[x], dom[y])
+                    if alt < 0.6 * own and (x not in take or alt < take[x][1]): take[x] = (y, alt)
+            if not take: break
+            for x, (y, _) in take.items(): Jn[x] = Jn[y]; Wt[x] = Wt[y]; ch.add(x)
+            # UV seam twins follow
+            for x in list(take):
+                tw = np.where(weld == weld[x])[0]; Jn[tw] = Jn[x]; Wt[tw] = Wt[x]; ch.update(tw.tolist())
+        if ch: print(f'  {cid}: {len(ch)} vertices moved to the bone their torn neighbour lies on')
+        tot += len(ch)
+        if dry or not ch: continue
+        a = p['attributes']; wt = G['accessors'][a['WEIGHTS_0']]['componentType']; g.put(a['JOINTS_0'], Jn)
+        if wt == 5126: g.put(a['WEIGHTS_0'], Wt)
+        else:
+            mx = 255 if wt == 5121 else 65535; q = np.round(Wt * mx); q[np.arange(len(q)), q.argmax(1)] += mx - q.sum(1); g.put(a['WEIGHTS_0'], q)
+    if tot and not dry: g.save()
+    return tot
+
+
+def _hard(a, b):
+    """two body parts that are never one piece of skin: a face spanning them can only tear"""
+    p = {a[:2], b[:2]}; sides = {a[-1], b[-1]}
+    if a == b: return False
+    if 'AL' in p and (p & {'T', 'K', 'Ll', 'Lr', 'N'} or {a, b} <= {'ALl', 'ALr', 'AUl', 'AUr'} and len(sides) == 2): return True
+    if {a, b} == {'Ll', 'Lr'}: return True
+    if 'AU' in p and (p & {'Ll', 'Lr'}): return True
+    return False
+
+
+def cut(cid, dry=False):
+    """after the weight clean-up a few faces can still join a hand to the belt or one leg to the other: the meshes of an AI model are
+    often fused where parts touch (finger tips welded to a pouch, a tassel to both knees). Such a face only ever shows as a long blade
+    once the parts move apart, so it is removed; at rest it lies inside the contact and is not seen."""
+    L = load(cid)
+    if not L: return 0
+    g, ni, skin, J, names, prims = L; G = g.G; gr = [_grp(n) for n in names]; tot = 0
+    for p, P, Jn, Wt in prims:
+        if 'indices' not in p: continue
+        I = g.acc(p['indices'])[0].reshape(-1, 3); dom = Jn[np.arange(len(Jn)), Wt.argmax(1)]; dg = [gr[d] for d in dom]
+        bad = np.array([_hard(dg[t[0]], dg[t[1]]) or _hard(dg[t[1]], dg[t[2]]) or _hard(dg[t[0]], dg[t[2]]) for t in I])
+        if not bad.any(): continue
+        tot += int(bad.sum()); print(f'  {cid}: {int(bad.sum())} faces joining parts that never share skin removed')
+        if dry: continue
+        K = I[~bad].reshape(-1); g.put(p['indices'], K); G['accessors'][p['indices']]['count'] = int(len(K))
+    if tot and not dry: g.save()
+    return tot
+
+
 def handmix(cid, dry=False):
     """claws and fingers skinned half to the hand and half to the body (hips, spine, thighs): such a vertex is pulled into a long
     strand between the two whenever the arm swings. A hand share of 15% or more marks it as hand; its weight on bones outside the
@@ -272,6 +466,28 @@ if __name__ == '__main__':
             except Exception as e: print(cid, 'error', e); continue
             if n: print(cid, 'fixed' if not dry else 'would fix', n)
         sys.exit()
+    if a and a[0] == '--clean':   # the whole post-rig weight clean-up, in order
+        for cid in [x for x in a[1:] if not x.startswith('--')]:
+            print(cid, 'handmix', handmix(cid), 'strays', strays(cid), 'islands', islands(cid), 'sanitize', sanitize(cid), 'cut', cut(cid))
+        sys.exit()
+    if a and a[0] == '--cut':
+        for cid in [x for x in a[1:] if not x.startswith('--')]: print(cid, cut(cid, '--dry' in a))
+        sys.exit()
+    if a and a[0] == '--conflicts':
+        dry = '--dry' in a
+        for cid in [x for x in a[1:] if not x.startswith('--')]:
+            n = conflicts(cid, dry); print(cid, ('would fix' if dry else 'fixed') if n else 'clean', n)
+        sys.exit()
+    if a and a[0] == '--sanitize':
+        dry = '--dry' in a
+        for cid in [x for x in a[1:] if not x.startswith('--')]:
+            n = sanitize(cid, dry); print(cid, ('would fix' if dry else 'fixed') if n else 'clean', n)
+        sys.exit()
+    if a and a[0] == '--islands':
+        dry = '--dry' in a
+        for cid in [x for x in a[1:] if not x.startswith('--')]:
+            n = islands(cid, dry); print(cid, ('would fix' if dry else 'fixed') if n else 'clean', n)
+        sys.exit()
     if a and a[0] == '--strays':
         M = json.load(open(os.path.join(HERE, 'models.json'))); dry = '--dry' in a; ids = [x for x in a[1:] if not x.startswith('--')] or [k for k, v in M.items() if isinstance(v, dict) and v.get('kind') == 'humanoid' and not k.startswith('t_')]
         for cid in ids:
@@ -289,4 +505,4 @@ if __name__ == '__main__':
             print(('BAD ' if bad else 'ok  ') + cid, ' '.join(f"{s}: arm {v['arm_len']:.2f} reach {v['mesh_reach']:.2f} low {v['low']:.2f}" for s, v in r.items()))
     else:
         dry = '--dry' in a
-        for cid in [x for x in a if not x.startswith('--')]: fix(cid, dry)
+        for cid in [x for x in a if not x.startswith('--')]: fix(cid, dry, '--keep-joints' in a)

@@ -144,6 +144,9 @@ def weights(P, J, info, H, chains, names, W):
         ztop, zhem, yc = info['sway_skirt']; legs = [(J['thigh_' + s], J['calf_' + s], J['foot_' + s]) for s in 'lr']
         dl = np.min([np.minimum(_seg_dist(P, a, b), _seg_dist(P, b, c)) for a, b, c in legs], 0)
         m = _smooth((dl - 0.05 * H) / (0.035 * H)) * _smooth((ztop - z) / (0.06 * H)) * _smooth((z - (zhem - 0.04 * H)) / (0.02 * H)) * (np.abs(x) < 0.3 * H)
+        if all(k in J for k in ('lowerarm_l', 'hand_l', 'tip_l', 'lowerarm_r', 'hand_r', 'tip_r')):   # hands hanging at hip height (long A-pose arms) are not skirt
+            da = np.min([np.minimum(_seg_dist(P, J['lowerarm_' + s], J['hand_' + s]), _seg_dist(P, J['hand_' + s], J['tip_' + s])) for s in 'lr'], 0)
+            m = m * _smooth((da - 0.03 * H) / (0.02 * H))
         ang = np.arctan2(x, -(y - yc)); ths = np.array([c['th'] for c in sk])
         k = len(sk[0]['bones']); s = np.clip((ztop - z) / (ztop - zhem) * k, 0, k + 0.5); hat = _hats(s, k)
         dth = np.angle(np.exp(1j * (ang[:, None] - ths[None, :]))); wa = np.maximum(0, 1 - np.abs(dth) / np.deg2rad(60)); wa /= np.maximum(wa.sum(1, keepdims=True), 1e-9)
