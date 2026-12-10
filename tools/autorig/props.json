@@ -159,5 +159,14 @@
   "for": [
    "witch_knight"
   ]
+ },
+ "st_bone": {
+  "name": "고블린 주술사의 지팡이",
+  "kind": "staff",
+  "hand": "right",
+  "model": "/repo/tools/autorig/props/st_bone.glb",
+  "for": [
+   "goblin_shaman"
+  ]
  }
 }
