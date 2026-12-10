@@ -168,5 +168,14 @@
   "for": [
    "goblin_shaman"
   ]
+ },
+ "sw_lich": {
+  "name": "죽음의 기사의 룬검",
+  "kind": "sword",
+  "hand": "right",
+  "model": "/repo/tools/autorig/props/sw_lich.glb",
+  "for": [
+   "death_knight"
+  ]
  }
 }
