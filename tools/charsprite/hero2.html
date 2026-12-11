@@ -155,19 +155,19 @@ function bowDraw(U, root, aim, u, S, key) {
   // the nock with an arrow on it, pointing forward and down. Both arms by IK, so the clip's idle sway still moves the body.
   let RD = null;
   if (Q.get('ready') && !(aim > 0) && /^(idle)$/.test(key) && !(window.WPN && (WPN.wl || '').split('+').some(i => (WPN.REG[i] || {}).mo === 'xb'))) {   // (a crossbow keeps the plain carry)
-    // like a hunter at rest (the reference; R here is the archer's LEFT): left arm hanging almost straight, the bow lying nearly flat at knee height in front of the
+    // like a hunter at rest (the reference; R = the archer's right): left arm hanging almost straight, the bow lying nearly flat at knee height in front of the
     // left thigh; the right hand at the right hip holds the nocked arrow and pulls the string back a little into a V; the arrow runs from
     // that hand down through the arrow rest at the grip
     const sv = k => +(Q.get(k) || NaN), P0 = BD.P(B.pelvis);
-    const G = P0.clone().addScaledVector(R, (isNaN(sv('gx')) ? 0.24 : sv('gx')) * hs).addScaledVector(F, (isNaN(sv('gz')) ? 0.2 : sv('gz')) * hs).addScaledVector(Y, (isNaN(sv('gy')) ? -0.55 : sv('gy')) * hs);
+    const G = P0.clone().addScaledVector(R, (isNaN(sv('gx')) ? -0.17 : sv('gx')) * hs).addScaledVector(F, (isNaN(sv('gz')) ? 0.17 : sv('gz')) * hs).addScaledVector(Y, (isNaN(sv('gy')) ? 0.04 : sv('gy')) * hs);
     const Yr = R.clone().addScaledVector(Y, isNaN(sv('by')) ? 0.12 : sv('by')).addScaledVector(F, isNaN(sv('bf')) ? -0.05 : sv('bf')).normalize(), Xr = F.clone().addScaledVector(Y, isNaN(sv('bt')) ? -0.35 : sv('bt')); Xr.addScaledVector(Yr, -Xr.dot(Yr)).normalize();
     const qR = BD.Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(Xr, Yr, Xr.clone().cross(Yr)));
-    const dL = Y.clone().multiplyScalar(-1).addScaledVector(F, 0.35).addScaledVector(R, -0.1); dL.addScaledVector(Yr, -dL.dot(Yr)).normalize();
-    const plL = BD.palm(B, 'l'); bdIK(B, 'l', G.clone().addScaledVector(dL, -plL.L * 0.92), R.clone().multiplyScalar(0.5).addScaledVector(F, -0.8), 1);
-    const N0 = P0.clone().addScaledVector(R, (isNaN(sv('nx')) ? -0.1 : sv('nx')) * hs).addScaledVector(F, (isNaN(sv('nz')) ? 0.14 : sv('nz')) * hs).addScaledVector(Y, (isNaN(sv('ny')) ? -0.24 : sv('ny')) * hs);
+    const dL = Y.clone().multiplyScalar(-1).addScaledVector(F, 0.35).addScaledVector(R, 0.1); dL.addScaledVector(Yr, -dL.dot(Yr)).normalize();
+    const plL = BD.palm(B, 'l'); bdIK(B, 'l', G.clone().addScaledVector(dL, -plL.L * 0.92), R.clone().multiplyScalar(-0.15).addScaledVector(F, -0.9).addScaledVector(Y, -0.2), 1);
+    const N0 = P0.clone().addScaledVector(R, (isNaN(sv('nx')) ? 0.12 : sv('nx')) * hs).addScaledVector(F, (isNaN(sv('nz')) ? 0.1 : sv('nz')) * hs).addScaledVector(Y, (isNaN(sv('ny')) ? 0.1 : sv('ny')) * hs);
     const ad = G.clone().sub(N0).normalize();
-    const plR = BD.palm(B, 'r'), dR = ad.clone().addScaledVector(Y, -0.5).normalize(), aR = R.clone().cross(dR).normalize();
-    bdIK(B, 'r', N0.clone().addScaledVector(dR, -plR.L * 0.85), R.clone().multiplyScalar(-0.6).addScaledVector(F, -0.8).addScaledVector(Y, -0.2), 1);
+    const plR = BD.palm(B, 'r'), dR = ad.clone().addScaledVector(Y, -0.5).normalize(), aR = R.clone().cross(dR).normalize().negate();
+    bdIK(B, 'r', N0.clone().addScaledVector(dR, -plR.L * 0.85), R.clone().multiplyScalar(0.15).addScaledVector(F, -0.9).addScaledVector(Y, -0.2), 1);
     BD.orient(B, 'r', dR, aR, 1); if (fing) BD.curl(B, 'r', [0.7, 1.0, 0.8], [0.3, 0.5, 0.3], 1);
     RD = { dT: dL, aT: Yr, q: qR }; w.userData.bd = { G, N: N0, A: N0, N0, tip: N0.clone().addScaledVector(ad, G.distanceTo(N0) + 0.3 * hs), arrow: true, dir: ad, free: 1 }; }
   // bow hand (always): fingers wrapped round the grip. Aimed: hand straight along the forearm toward the target, knuckle line up the

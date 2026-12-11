@@ -195,43 +195,64 @@
   "name": "큰 방패",
   "type": "shield",
   "cls": "knight",
-  "model": "/repo/tools/autorig/weapons/sd_big.glb"
+  "model": "/repo/tools/autorig/weapons/sd_big.glb",
+  "kn_shield": {
+   "yaw": 3.14159
+  }
  },
  "sd_bone": {
   "name": "뼈 방패",
   "type": "shield",
   "cls": "knight",
-  "model": "/repo/tools/autorig/weapons/sd_bone.glb"
+  "model": "/repo/tools/autorig/weapons/sd_bone.glb",
+  "kn_shield": {
+   "yaw": 3.14159
+  }
  },
  "sd_orc": {
   "name": "오크 방패",
   "type": "shield",
   "cls": "knight",
-  "model": "/repo/tools/autorig/weapons/sd_orc.glb"
+  "model": "/repo/tools/autorig/weapons/sd_orc.glb",
+  "kn_shield": {
+   "yaw": 3.14159
+  }
  },
  "sd_steel": {
   "name": "강철 방패",
   "type": "shield",
   "cls": "knight",
-  "model": "/repo/tools/autorig/weapons/sd_steel.glb"
+  "model": "/repo/tools/autorig/weapons/sd_steel.glb",
+  "kn_shield": {
+   "yaw": 3.14159
+  }
  },
  "sd_lizard": {
   "name": "리자드 비늘 방패",
   "type": "shield",
   "cls": "knight",
-  "model": "/repo/tools/autorig/weapons/sd_lizard.glb"
+  "model": "/repo/tools/autorig/weapons/sd_lizard.glb",
+  "kn_shield": {
+   "yaw": 3.14159
+  }
  },
  "sd_fsilver": {
   "name": "서리은 방패",
   "type": "shield",
   "cls": "knight",
-  "model": "/repo/tools/autorig/weapons/sd_fsilver.glb"
+  "model": "/repo/tools/autorig/weapons/sd_fsilver.glb",
+  "kn_shield": {
+   "yaw": 3.14159
+  }
  },
  "sd_garg": {
   "name": "가고일 석판 방패",
   "type": "shield",
   "cls": "knight",
-  "model": "/repo/tools/autorig/weapons/sd_garg.glb"
+  "model": "/repo/tools/autorig/weapons/sd_garg.glb",
+  "kn_shield": {
+   "yaw": 3.14159
+  }
  },
  "ax_wood": {
   "name": "벌목 도끼",
