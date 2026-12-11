@@ -154,17 +154,22 @@ function bowDraw(U, root, aim, u, S, key) {
   // level (top limb to the archer's right), back of the bow forward-down, string toward the body; the right hand rests on the string at
   // the nock with an arrow on it, pointing forward and down. Both arms by IK, so the clip's idle sway still moves the body.
   let RD = null;
-  if (Q.get('ready') && !(aim > 0) && /^(idle)$/.test(key)) {
-    const P0 = BD.P(B.pelvis), G = P0.clone().addScaledVector(R, -0.07 * hs).addScaledVector(F, 0.28 * hs).addScaledVector(Y, -0.22 * hs);
-    const Yr = R.clone().addScaledVector(Y, 0.12).addScaledVector(F, 0.12).normalize(), Xr = F.clone().multiplyScalar(0.75).addScaledVector(Y, -0.66); Xr.addScaledVector(Yr, -Xr.dot(Yr)).normalize();
+  if (Q.get('ready') && !(aim > 0) && /^(idle)$/.test(key) && !(window.WPN && (WPN.wl || '').split('+').some(i => (WPN.REG[i] || {}).mo === 'xb'))) {   // (a crossbow keeps the plain carry)
+    // like a hunter at rest (the reference; R here is the archer's LEFT): left arm hanging almost straight, the bow lying nearly flat at knee height in front of the
+    // left thigh; the right hand at the right hip holds the nocked arrow and pulls the string back a little into a V; the arrow runs from
+    // that hand down through the arrow rest at the grip
+    const sv = k => +(Q.get(k) || NaN), P0 = BD.P(B.pelvis);
+    const G = P0.clone().addScaledVector(R, (isNaN(sv('gx')) ? 0.24 : sv('gx')) * hs).addScaledVector(F, (isNaN(sv('gz')) ? 0.2 : sv('gz')) * hs).addScaledVector(Y, (isNaN(sv('gy')) ? -0.55 : sv('gy')) * hs);
+    const Yr = R.clone().addScaledVector(Y, isNaN(sv('by')) ? 0.12 : sv('by')).addScaledVector(F, isNaN(sv('bf')) ? -0.05 : sv('bf')).normalize(), Xr = F.clone().addScaledVector(Y, isNaN(sv('bt')) ? -0.35 : sv('bt')); Xr.addScaledVector(Yr, -Xr.dot(Yr)).normalize();
     const qR = BD.Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(Xr, Yr, Xr.clone().cross(Yr)));
-    const dL = F.clone().multiplyScalar(0.55).addScaledVector(Y, -0.8).addScaledVector(R, -0.15); dL.addScaledVector(Yr, -dL.dot(Yr)).normalize();
-    const plL = BD.palm(B, 'l'); bdIK(B, 'l', G.clone().addScaledVector(dL, -plL.L * 0.92), R.clone().multiplyScalar(-0.8).addScaledVector(F, -0.4).addScaledVector(Y, -0.2), 1);
-    const brace = 0.132 * w.getWorldScale(V()).x, N0 = G.clone().addScaledVector(Xr, -brace).addScaledVector(Yr, 0.04 * hs), ad = F.clone().addScaledVector(Y, -0.45).addScaledVector(R, -0.1).normalize();
-    const plR = BD.palm(B, 'r'), dR = Xr.clone().addScaledVector(R, -0.35).addScaledVector(Y, -0.25); dR.addScaledVector(Yr, -dR.dot(Yr)).normalize();
-    bdIK(B, 'r', N0.clone().addScaledVector(dR, -plR.L * 0.95).addScaledVector(Yr, 0.02 * hs), R.clone().multiplyScalar(0.8).addScaledVector(Y, -0.5).addScaledVector(F, -0.2), 1);
-    BD.orient(B, 'r', dR, Yr, 1); if (fing) BD.curl(B, 'r', [0.5, 0.9, 0.7], [0.3, 0.4, 0.3], 1);
-    RD = { dT: dL, aT: Yr, q: qR }; w.userData.bd = { G, N: N0, A: N0, N0, tip: N0.clone().addScaledVector(ad, 0.64 * hs), arrow: true, dir: ad }; }
+    const dL = Y.clone().multiplyScalar(-1).addScaledVector(F, 0.35).addScaledVector(R, -0.1); dL.addScaledVector(Yr, -dL.dot(Yr)).normalize();
+    const plL = BD.palm(B, 'l'); bdIK(B, 'l', G.clone().addScaledVector(dL, -plL.L * 0.92), R.clone().multiplyScalar(0.5).addScaledVector(F, -0.8), 1);
+    const N0 = P0.clone().addScaledVector(R, (isNaN(sv('nx')) ? -0.1 : sv('nx')) * hs).addScaledVector(F, (isNaN(sv('nz')) ? 0.14 : sv('nz')) * hs).addScaledVector(Y, (isNaN(sv('ny')) ? -0.24 : sv('ny')) * hs);
+    const ad = G.clone().sub(N0).normalize();
+    const plR = BD.palm(B, 'r'), dR = ad.clone().addScaledVector(Y, -0.5).normalize(), aR = R.clone().cross(dR).normalize();
+    bdIK(B, 'r', N0.clone().addScaledVector(dR, -plR.L * 0.85), R.clone().multiplyScalar(-0.6).addScaledVector(F, -0.8).addScaledVector(Y, -0.2), 1);
+    BD.orient(B, 'r', dR, aR, 1); if (fing) BD.curl(B, 'r', [0.7, 1.0, 0.8], [0.3, 0.5, 0.3], 1);
+    RD = { dT: dL, aT: Yr, q: qR }; w.userData.bd = { G, N: N0, A: N0, N0, tip: N0.clone().addScaledVector(ad, G.distanceTo(N0) + 0.3 * hs), arrow: true, dir: ad, free: 1 }; }
   // bow hand (always): fingers wrapped round the grip. Aimed: hand straight along the forearm toward the target, knuckle line up the
   // canted grip. Carried: the knuckle line along the bow (forward-down), the hand along the forearm as far as that allows (wrist bends a little)
   const pl0 = BD.palm(B, 'l'), fa = pl0.h.clone().sub(BD.P(B.lowerarm_l)).normalize(), dC = fa.clone().addScaledVector(Yd, -fa.dot(Yd)).normalize();
@@ -175,13 +180,14 @@ function bowDraw(U, root, aim, u, S, key) {
   if (key === 'death') { const hq = B.hand_l.getWorldQuaternion(BD.Q()); if (u === 0 || !w.userData.dRel) w.userData.dRel = hq.clone().invert().multiply(q); q = hq.multiply(w.userData.dRel);   // falling: the bow goes down with the hand ...
     const yl = V(0, 1, 0).applyQuaternion(q).setY(0); if (yl.lengthSq() < 1e-4) yl.copy(F); yl.normalize(); const qF = BD.Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(yl.clone().cross(Y), yl, Y)); q.slerp(qF, BD.sm(0.25, 0.65, u)); }   // ... and ends lying flat on the ground beside it
   const M = new THREE.Matrix4().compose(Gp.clone().sub(V(0.11 * sc.x, 0, 0).applyQuaternion(q)), q, sc); w.parent.updateMatrixWorld(true); M.premultiply(w.parent.matrixWorld.clone().invert()); M.decompose(w.position, w.quaternion, w.scale); w.updateMatrixWorld(true);
+  if (RD && bd && bd.free) { bd.dir = Gp.clone().sub(bd.N).normalize(); bd.tip = bd.N.clone().addScaledVector(bd.dir, Gp.distanceTo(bd.N) + 0.3 * hs); }   // ready: the arrow lies from the drawing hand through the rest at the actual grip
   // string: straight, or two halves to the nock while drawn; the nocked arrow
   let X = w.userData.bdx; if (!X) { const str = w.children.find(c => c.geometry && c.geometry.type === 'CylinderGeometry' && c.geometry.parameters.height > 1);
     X = w.userData.bdx = { str, s1: bdCyl(w, 0xd8d0b8, 0.003), s2: bdCyl(w, 0xd8d0b8, 0.003), sh: bdCyl(w, 0xd9c49a, 0.0075), fl: bdCyl(w, 0xe8e4da, 0.016), hd: new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.06, 5), new THREE.MeshStandardMaterial({ color: 0xc8ccd4, metalness: 0.4, roughness: 0.3 })) }; w.add(X.hd); }
   const L = p => w.worldToLocal(p.clone()), bent = bd && drawn > 0.02 && rel === 0;
   if (X.str) X.str.visible = false; X.s1.visible = X.s2.visible = false;   // the string is not drawn (a thin line only reads as noise at sprite size)
   const XB = bd && bd.dir && window.WPN && (WPN.wl || '').split('+').some(i => (WPN.REG[i] || {}).mo === 'xb'); if (XB) bd.arrow = false;   // a crossbow (in the bow frame) has its own string and no hand-nocked arrow
-  if (bd && bd.dir && !XB) { const yN = L(bd.N).y, nk = V(-0.022, yN, 0); bd.N = w.localToWorld(nk.clone()); bdSeg(X.s1, V(-0.022, 0.61, 0), nk); bdSeg(X.s2, V(-0.022, -0.61, 0), nk); X.s1.visible = X.s2.visible = true; }   // ?ready=1 (high-res select screen): the string runs through the nock, straight
+  if (bd && bd.dir && !XB) { const nk = bd.free ? L(bd.N) : V(-0.022, L(bd.N).y, 0); if (!bd.free) bd.N = w.localToWorld(nk.clone()); bdSeg(X.s1, V(-0.022, 0.61, 0), nk); bdSeg(X.s2, V(-0.022, -0.61, 0), nk); X.s1.visible = X.s2.visible = true; }   // ?ready=1 (high-res select screen): the string runs through the nock, straight
   const ar = !!(bd && bd.arrow), F0 = F; X.sh.visible = X.fl.visible = X.hd.visible = ar;
   if (ar) { const F = bd.dir || F0, n = bd.N, tip = n.clone().addScaledVector(F, bd.tip.distanceTo(bd.A)), hd0 = tip.clone().addScaledVector(F, -0.05 * hs); bdSeg(X.sh, L(n), L(hd0)); bdSeg(X.fl, L(n.clone().addScaledVector(F, 0.015)), L(n.clone().addScaledVector(F, 0.1 * hs))); X.hd.position.copy(L(hd0.clone().addScaledVector(F, 0.03 * hs))); X.hd.quaternion.setFromUnitVectors(V(0, 1, 0), L(tip).sub(L(hd0)).normalize()); }
   // where the game's arrow starts: the arrowhead of the fully drawn arrow, just past the bow
