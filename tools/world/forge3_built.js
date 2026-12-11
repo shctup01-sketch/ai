@@ -57,10 +57,78 @@ C('ruinhouse', 4, i => { const g = grp(0, 0, i % 2 ? Math.PI / 2 : 0), m = i < 2
 C('burnthouse', 4, i => { const g = grp(0, 0, i % 2 ? Math.PI / 2 : 0), W = rr(6, 8), D = rr(5, 6.5); box(g, T.stoneDark, W + 0.2, 0.4, D + 0.2, 0, 0.2, 0); for (const a of [-1, 1]) for (const b of [-1, 1]) box(g, XM.char, 0.26, rr(1.6, 3.6), 0.26, a * W / 2, 1.4, b * D / 2, { rz: rr(-0.1, 0.1) }); for (let q = 0; q < 7; q++) box(g, XM.charB, 0.9, rr(0.6, 2.2), 0.12, -W / 2 + 0.6 + q * (W - 1) / 6, 0.9, -D / 2); for (let q = 0; q < 5; q++) box(g, XM.charB, 0.12, rr(0.5, 1.8), 0.9, -W / 2, 0.8, -D / 2 + 0.6 + q * (D - 1) / 4);
   for (let q = 0; q < 6; q++) box(g, XM.char, 0.2, 0.2, rr(2.5, 4.5), rr(-W / 3, W / 3), 0.5 + q * 0.12, rr(-D / 4, D / 4), { ry: rnd() * 3, rz: rr(-0.2, 0.5) }); box(g, T.stone, 0.9, 3.8, 0.9, W / 3, 1.9, -D / 3); return { cls: 'bld', foot: 'hull' }; });
 // graves
-C('tomb', 6, i => { const g = grp(0, 0, rr(-0.25, 0.25)), m = i % 2 ? XM.crypt : T.stone2, h = rr(0.9, 1.5); if (i % 3 === 0) { box(g, m, 0.7, h, 0.18, 0, h / 2, 0, { rz: rr(-0.12, 0.12) }); cyl(g, m, 0.35, 0.35, 0.18, 0, h - 0.09, 0, 14, { rx: Math.PI / 2 }).position.set(0, h, 0); } else if (i % 3 === 1) { box(g, m, 0.2, h + 0.5, 0.18, 0, (h + 0.5) / 2, 0, { rz: rr(-0.1, 0.1) }); box(g, m, 0.8, 0.2, 0.18, 0, h, 0); } else { box(g, m, 0.9, 0.3, 2.0, 0, 0.15, 0.6); box(g, m, 0.8, h * 0.7, 0.2, 0, h * 0.35, -0.4); } clump(3, 0.6, 0.2, 0.45, palOf('ash')); return { cls: 'stone', rad: 0.5 }; });
+// carved grave stone: one weathered block of stone (no masonry joints), lichen and moss on what faces up, damp soil stain rising from the ground,
+// chipped edges, inscriptions cut into the face; worn timber for the coffins
+const GSM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, map: rockTex.map, bumpMap: rockTex.bump, bumpScale: 0.1 });
+const GCUT = new THREE.MeshStandardMaterial({ color: 0x2a2926, roughness: 1 });
+function gUV(geo, k) { geo = geo.index ? geo.toNonIndexed() : geo; geo.computeVertexNormals(); const p = geo.attributes.position, n = geo.attributes.normal, uv = new Float32Array(p.count * 2), o = rr(0, 9);
+  for (let i = 0; i < p.count; i++) { const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i)); let u, v; if (ay >= ax && ay >= az) { u = p.getX(i); v = p.getZ(i); } else if (ax >= az) { u = p.getZ(i); v = p.getY(i); } else { u = p.getX(i); v = p.getY(i); } uv[i * 2] = (u + o) * k; uv[i * 2 + 1] = (v + o) * k; }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return geo; }
+function gTint(m, base, o) { o = o || {}; const geo = m.geometry, p = geo.attributes.position, n = geo.attributes.normal, c = new Float32Array(p.count * 3), v = new THREE.Vector3(), nv = new THREE.Vector3(), sd = rr(0, 50), mossK = (o.moss == null ? 1 : o.moss) * 0.5; m.updateMatrixWorld(true); const nm = new THREE.Matrix3().getNormalMatrix(m.matrixWorld);
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); nv.fromBufferAttribute(n, i).applyMatrix3(nm).normalize();
+    const nz = Math.sin(v.x * 7.1 + sd) * Math.sin(v.z * 6.3 - sd) * Math.sin(v.y * 5.7 + sd * 0.5), nz2 = Math.sin(v.x * 19 + v.y * 13 + sd) * Math.sin(v.z * 17 - v.y * 11);
+    let r = base[0], g = base[1], b = base[2]; const sh = 0.9 + nz * 0.08 + nz2 * 0.04; r *= sh; g *= sh; b *= sh;
+    const damp = Math.max(0, 1 - v.y / 0.45) * 0.42; r *= 1 - damp; g *= 1 - damp * 0.92; b *= 1 - damp * 0.85;   // soil wicking up from the ground
+    const up = Math.max(0, nv.y), moss = Math.min(1, Math.max(0, (nz * 0.5 + 0.5) * 1.6 - 0.75 + up * 0.55 + (v.y < 0.3 ? 0.25 : 0))) * mossK;   // lichen / moss where water sits
+    r = r * (1 - moss) + 0.30 * moss; g = g * (1 - moss) + 0.36 * moss; b = b * (1 - moss) + 0.20 * moss;
+    const streak = Math.max(0, Math.sin(v.x * 23 + sd) * Math.sin(v.z * 21 + sd)) * (1 - up) * 0.12; r -= streak; g -= streak; b -= streak * 0.9;   // rain streaks down the faces
+    c[i * 3] = r; c[i * 3 + 1] = g; c[i * 3 + 2] = b; }
+  geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); return m; }
+// an outline drawn in the face plane (x across, y up) with small random notches where the edge has chipped; extruded to a slab of thickness d
+function gSlab(g, pts, d, base, x, y, z, o) { o = o || {}; const P = []; for (let k = 0; k < pts.length; k++) { const a = pts[k], b = pts[(k + 1) % pts.length]; P.push(a); const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.floor(L / 0.07);
+    for (let q = 1; q < n; q++) { const t = q / n, chip = rnd() < (o.chip == null ? 0.12 : o.chip) ? rr(0.008, 0.035) : rr(0, 0.006), nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L; P.push([a[0] + (b[0] - a[0]) * t - nx * chip, a[1] + (b[1] - a[1]) * t - ny * chip]); } }
+  const sh = new THREE.Shape(P.map(q => new THREE.Vector2(q[0], q[1]))), bv = o.bevel == null ? 0.018 : o.bevel, geo = new THREE.ExtrudeGeometry(sh, { depth: d - bv * 2, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 2, curveSegments: 12 });
+  geo.translate(0, 0, -(d - bv * 2) / 2); const m = addM(g, gUV(geo, 2.4), GSM, x, y, z, o); return gTint(m, base, o); }
+const gArch = (w, h, seg) => { const P = [[-w / 2, 0], [w / 2, 0], [w / 2, h - w / 2]]; for (let k = 1; k < (seg || 12); k++) { const a = k / (seg || 12) * Math.PI; P.push([Math.cos(a) * w / 2, h - w / 2 + Math.sin(a) * w / 2]); } P.push([-w / 2, h - w / 2]); return P; };
+const gGothic = (w, h) => { const P = [[-w / 2, 0], [w / 2, 0], [w / 2, h - w * 0.62]], r = w * 0.95; for (let k = 1; k < 8; k++) { const t = k / 8, a = Math.PI - Math.acos(1 - t * w / r * 0.5 * 2 / 1.0); } for (let k = 0; k <= 8; k++) { const t = k / 8; P.push([w / 2 - t * w / 2, h - w * 0.62 + Math.sin(t * Math.PI / 2) * w * 0.62]); } for (let k = 1; k <= 8; k++) { const t = k / 8; P.push([-t * w / 2, h - Math.sin((1 - t) * Math.PI / 2) * w * 0.62 * 0 - (1 - Math.cos(t * Math.PI / 2)) * w * 0.62]); } P.push([-w / 2, h - w * 0.62]); return P; };
+const gCross = (aw, ah, t, cy) => [[-t / 2, 0], [t / 2, 0], [t / 2, cy - t / 2], [aw / 2, cy - t / 2], [aw / 2, cy + t / 2], [t / 2, cy + t / 2], [t / 2, ah], [-t / 2, ah], [-t / 2, cy + t / 2], [-aw / 2, cy + t / 2], [-aw / 2, cy - t / 2], [-t / 2, cy - t / 2]];
+// inscription: a cut panel line and rows of short worn strokes, laid just proud of the face so they read as letters in shadow
+function gText(g, w, y0, rows, z, rot) { const tg = new THREE.Group(); tg.position.z = z; if (rot) tg.rotation.copy(rot); g.add(tg); for (let r = 0; r < rows; r++) { let x = -w / 2; const y = y0 - r * 0.075, lw = w * (r === 0 ? 0.8 : rr(0.55, 1)); x = -lw / 2; while (x < lw / 2) { const sw = rr(0.018, 0.045); if (rnd() < 0.85) addM(tg, new THREE.PlaneGeometry(sw, 0.034), GCUT, x + sw / 2, y, 0.001, { cast: false }); x += sw + rr(0.008, 0.02); if (rnd() < 0.12) x += 0.03; } } return tg; }
+// a low mound of turned earth with grass breaking through, and dead leaves
+function gMound(g, w, l, h, x, z) { const geo = new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setY(i, y * (1 + Math.sin(p.getX(i) * 9 + p.getZ(i) * 7) * 0.12)); } geo.computeVertexNormals();
+  const m = addM(g, geo, new THREE.MeshStandardMaterial({ color: 0x2c261e, roughness: 1, map: rockTex.map, bumpMap: rockTex.bump, bumpScale: 0.35 }), x, -0.04, z - 0.25, { s: [w * 0.4, h * 0.6, l * 0.42], cast: false }); clump(4, Math.min(w, l) * 0.4, 0.15, 0.4, Object.assign({ x, z }, palOf('ash'))); return m; }
+const GBASE = () => pick([[0.52, 0.51, 0.48], [0.47, 0.47, 0.46], [0.55, 0.52, 0.46], [0.43, 0.44, 0.45]]);
+C('tomb', 6, i => { const g = grp(0, 0, rr(-0.2, 0.2)), base = GBASE(), lean = { rz: rr(-0.07, 0.07), rx: rr(-0.1, 0.04) };
+  if (i === 0) { // round-topped headstone, sunk and leaning, over its mound
+    const h = rr(1.0, 1.25), s = grp(0, -0.5, 0, g); s.rotation.set(lean.rx, 0, lean.rz); s.position.y = -0.05; gSlab(s, gArch(0.72, h), 0.16, base, 0, 0, 0); gText(s, 0.5, h * 0.62, 4, 0.082); gSlab(s, gCross(0.18, 0.26, 0.045, 0.17), 0.02, base, 0, h * 0.72, 0.085, { chip: 0, bevel: 0.006, moss: 0.3 }); gMound(g, 0.95, 1.9, 0.18, 0, 0.6); }
+  else if (i === 1) { // tall stone cross on a stepped plinth, the end of one arm broken off
+    const h = rr(1.6, 1.9), s = grp(0, 0, 0, g); s.rotation.set(lean.rx * 0.4, 0, lean.rz * 0.6); gSlab(s, [[-0.36, 0], [0.36, 0], [0.36, 0.2], [-0.36, 0.2]], 0.5, base, 0, 0, 0, { chip: 0.25 }); gSlab(s, [[-0.26, 0], [0.26, 0], [0.24, 0.16], [-0.24, 0.16]], 0.36, base, 0, 0.2, 0);
+    const cp = gCross(0.62, h, 0.15, h * 0.72); cp[3][0] = cp[4][0] = rr(0.17, 0.24); gSlab(s, cp, 0.15, base, 0, 0.36, 0, { chip: 0.2 }); gText(s, 0.3, 0.3, 1, 0.255); gMound(g, 0.9, 1.8, 0.16, 0, 0.75); }
+  else if (i === 2) { // a grave framed by a stone kerb with a cracked ledger slab, gothic headstone at its head
+    const s = grp(0, -0.55, 0, g); gSlab(s, gGothic(0.7, 1.15), 0.15, base, 0, 0, 0); gText(s, 0.48, 0.66, 4, 0.077); const k = grp(0, 0.55, 0, g);
+    for (const e of [-1, 1]) { gSlab(k, [[-0.9, 0], [0.9, 0], [0.9, 0.17], [-0.9, 0.17]], 0.12, base, e * 0.46, 0, 0, { ry: Math.PI / 2, chip: 0.2 }); }
+    gSlab(k, [[-0.42, 0], [0.42, 0], [0.42, 0.15], [-0.42, 0.15]], 0.12, base, 0, 0, 0.86, { chip: 0.2 }); const a = rr(-0.25, 0.25);
+    gSlab(k, [[-0.38, 0], [0.38, 0], [0.38 - 0.02, 0.86], [-0.38, 0.9]], 0.08, base, 0, 0.13, 0.0, { rx: -Math.PI / 2, chip: 0.3 }); gSlab(k, [[-0.38, -0.82], [0.38, -0.86], [0.38, -0.02], [-0.38, 0.02]], 0.08, base, 0.01, 0.12, 0.0, { rx: -Math.PI / 2 + 0.03, rz: a * 0.1, chip: 0.3 }); clump(3, 0.5, 0.15, 0.4, Object.assign({ x: 0, z: 0.55 }, palOf('ash'))); }
+  else if (i === 3) { // ringed cross, leaning hard where the ground has sunk
+    const h = rr(1.3, 1.55), s = grp(0, -0.45, 0, g); s.rotation.set(-0.14, 0, rr(0.08, 0.16) * (rnd() < 0.5 ? -1 : 1)); gSlab(s, [[-0.24, -0.1], [0.24, -0.1], [0.2, 0.18], [-0.2, 0.18]], 0.22, base, 0, 0, 0); gSlab(s, gCross(0.66, h, 0.14, h * 0.7), 0.13, base, 0, 0.15, 0);
+    const rg = new THREE.TorusGeometry(0.2, 0.035, 8, 28); const rm = addM(s, gUV(rg, 2.4), GSM, 0, 0.15 + h * 0.7, 0); gTint(rm, base); gText(s, 0.12, 0.6, 3, 0.07); gMound(g, 0.95, 1.8, 0.2, 0, 0.55); }
+  else if (i === 4) { // square headstone snapped across, the top half fallen face down in the grass
+    const s = grp(0, -0.45, 0, g); s.rotation.set(lean.rx, 0, lean.rz); const P = [[-0.36, 0], [0.36, 0], [0.36, 0.62], [0.1, 0.55], [-0.05, 0.66], [-0.36, 0.58]]; gSlab(s, P, 0.16, base, 0, 0, 0, { chip: 0.3 }); gText(s, 0.48, 0.42, 3, 0.082);
+    gSlab(g, [[-0.36, 0], [0.36, 0], [0.36, 0.36], [0.2, 0.44], [-0.36, 0.44]], 0.15, base, rr(0.5, 0.75), 0.07, rr(-0.1, 0.25), { rx: -Math.PI / 2 + 0.06, rz: rr(0.4, 1.2), chip: 0.3 }); gMound(g, 0.9, 1.7, 0.15, 0, 0.5); }
+  else { // old wooden grave cross, the timber grey and split, lashed at the crossing, a wreath long dried
+    const W = new THREE.MeshStandardMaterial({ color: 0x6a6258, roughness: 0.95, map: T.beam.map, bumpMap: T.beam.bumpMap || T.beam.map, bumpScale: 0.04 }), s = grp(0, 0, 0, g); s.rotation.set(lean.rx, 0, lean.rz * 1.5); const h = rr(1.3, 1.5);
+    box(s, W, 0.11, h + 0.3, 0.09, 0, (h + 0.3) / 2 - 0.3, 0); box(s, W, 0.62, 0.1, 0.08, 0, h * 0.74, 0.06); for (let k = 0; k < 3; k++) addM(s, new THREE.TorusGeometry(0.075, 0.009, 4, 10), ROPE, 0, h * 0.74 + (k - 1) * 0.03, 0.04, { rz: 0.7 });
+    gMound(g, 0.9, 1.9, 0.22, 0, 0.55); }
+  return { cls: 'stone', rad: 0.5 }; });
 C('mausoleum', 2, i => { const g = grp(0, 0, i ? Math.PI / 2 : 0); box(g, XM.crypt, 5.4, 0.5, 6.4, 0, 0.25, 0); box(g, XM.crypt, 4.6, 3.4, 5.6, 0, 2.2, 0); gable(g, XM.crypt, 4.6, 5.6, 3.9, 1.5, 0); roof(g, T.roofB, 4.6, 5.6, 3.9, 0.5, 0.3, 0.4); box(g, XM.voidM, 1.3, 2.3, 0.1, 0, 1.65, 2.83); for (const e of [-1, 1]) column(g, XM.crypt, 2.9, e * 1.2, 3.3); return { cls: 'bld', foot: 'hull' }; });
-C('coffin', 2, i => { const g = grp(0, 0, rnd() * 3); box(g, T.plankB, 0.8, 0.5, 2.0, 0, 0.25, 0); box(g, T.plankA, 0.86, 0.08, 2.06, i ? 0.3 : 0, 0.54, 0, { ry: i ? 0.3 : 0 }); return { cls: 'stone', rad: 0.8 }; });
-C('sarcophagus', 2, i => { const g = grp(0, 0, i ? Math.PI / 2 : 0); box(g, XM.crypt, 1.6, 0.3, 3.0, 0, 0.15, 0); box(g, T.stone2, 1.2, 0.9, 2.6, 0, 0.75, 0); box(g, XM.crypt, 1.36, 0.22, 2.76, 0, 1.31, 0); box(g, T.stone2, 0.5, 0.16, 1.8, 0, 1.5, 0); return { cls: 'rock', foot: 'hull' }; });
+C('coffin', 2, i => { // six-sided coffin of grey, split boards with iron handles and nail heads; the second one's lid knocked askew over the dark inside
+  const g = grp(0, 0, rnd() * 3), W = new THREE.MeshStandardMaterial({ color: 0x77695a, roughness: 0.92, map: T.plankB.map, bumpMap: T.plankB.map, bumpScale: 0.05 }), sh = (s) => new THREE.Shape([[-0.24, -1.0], [0.24, -1.0], [0.4, 0.45], [0.3, 1.0], [-0.3, 1.0], [-0.4, 0.45]].map(q => new THREE.Vector2(q[0] * s, q[1] * s)));
+  const body = new THREE.ExtrudeGeometry(sh(1), { depth: 0.42, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 1 }); body.rotateX(-Math.PI / 2); addM(g, gUV(body, 1.6), W, 0, 0.02, 0);
+  addM(g, new THREE.ShapeGeometry(sh(0.9)).rotateX(-Math.PI / 2), XM.voidM, 0, 0.445, 0, { cast: false });
+  const lid = new THREE.ExtrudeGeometry(sh(1.03), { depth: 0.06, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 }); lid.rotateX(-Math.PI / 2); const lm = addM(g, gUV(lid, 1.6), W, i ? 0.22 : 0, 0.45, i ? 0.18 : 0, { ry: i ? 0.35 : 0 });
+  for (const e of [-1, 1]) for (const zz of [-0.45, 0.25]) { const hx = e * (0.32 + (zz > 0 ? 0.06 : 0)); addM(g, new THREE.TorusGeometry(0.05, 0.011, 5, 10, Math.PI), T.iron, hx + e * 0.03, 0.26, zz, { ry: Math.PI / 2, rz: Math.PI }); }
+  for (let k = 0; k < 10; k++) addM(lm, new THREE.SphereGeometry(0.011, 5, 4), T.iron, (k % 2 ? 1 : -1) * 0.26, 0.085, -0.85 + (k >> 1) * 0.42);
+  if (i) for (let k = 0; k < 6; k++) rock(rr(0.05, 0.1), { par: g, x: rr(-0.5, 0.5), z: rr(-1.1, 1.1), sy: 0.5 });
+  clump(2, 0.8, 0.15, 0.35, palOf('ash')); return { cls: 'stone', rad: 0.8 }; });
+C('sarcophagus', 2, i => { // carved stone chest on a plinth: sunken panels, a moulded lid with a raised cross; the second one's lid shoved aside and cracked
+  const g = grp(0, 0, i ? Math.PI / 2 : 0), base = GBASE(), bx = (w, h, d, x, y, z, o) => { const geo = new THREE.BoxGeometry(w, h, d, 3, 2, 3), p = geo.attributes.position; for (let k = 0; k < p.count; k++) { const ex = Math.abs(p.getX(k)) > w / 2 - 1e-3, ey = p.getY(k) > h / 2 - 1e-3, ez = Math.abs(p.getZ(k)) > d / 2 - 1e-3; if (ex && ey && ez && rnd() < 0.5) p.setY(k, p.getY(k) - rr(0.01, 0.05)); } return gTint(addM(g, gUV(geo, 2.4), GSM, x, y, z, o), base, o); };
+  bx(1.7, 0.22, 3.0, 0, 0.11, 0, { moss: 0.9 }); bx(1.3, 0.85, 2.6, 0, 0.645, 0);
+  for (const e of [-1, 1]) for (let q = 0; q < 3; q++) addM(g, new THREE.PlaneGeometry(0.66, 0.5), new THREE.MeshStandardMaterial({ color: 0x3a3936, roughness: 1, map: rockTex.map }), e * 0.652, 0.66, -0.82 + q * 0.82, { ry: e * Math.PI / 2, cast: false });
+  for (const e of [-1, 1]) addM(g, new THREE.PlaneGeometry(0.9, 0.5), new THREE.MeshStandardMaterial({ color: 0x3a3936, roughness: 1, map: rockTex.map }), 0, 0.66, e * 1.302, { ry: e > 0 ? 0 : Math.PI, cast: false });
+  const lg = grp(i ? 0.32 : 0, i ? 0.25 : 0, i ? 0.22 : 0, g); lg.position.y = 1.07; const lb = (w, h, d, y) => { const geo = new THREE.BoxGeometry(w, h, d, 2, 1, 2); return gTint(addM(lg, gUV(geo, 2.4), GSM, 0, y, 0), base, { moss: 0.8 }); };
+  lb(1.5, 0.12, 2.8, 0); lb(1.34, 0.1, 2.64, 0.11); lb(0.12, 0.05, 1.7, 0.185); lb(0.7, 0.05, 0.12, 0.185).position.z = -0.45;
+  if (i) { addM(lg, new THREE.PlaneGeometry(0.02, 2.2), GCUT, 0.18, 0.163, 0.1, { rx: -Math.PI / 2, rz: 0.15, cast: false }); for (let k = 0; k < 4; k++) rock(rr(0.06, 0.12), { par: g, x: rr(-1, 1), z: rr(-1.6, 1.6), sy: 0.5, base }); }
+  clump(4, 1.4, 0.15, 0.45, palOf('ash')); return { cls: 'rock', foot: 'hull' }; });
 // camps
 // ---------- camp tents ----------
 // every tent sews its own cloth: bolts of a little other dye, double-stitched seams, patches, rain streaks, mud splashed up the hem, soot round the top;

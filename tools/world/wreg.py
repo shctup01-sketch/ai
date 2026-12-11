@@ -96,7 +96,7 @@ class Reg:
         if tower:
             for ex in (-1, 1):
                 for ez in (-1, 1):
-                    if s.rng.random() >= skip * 0.6: s.put(tower, cx + ex * hx, cz + ez * hz, force=True)
+                    if s.rng.random() >= skip * 0.6: s.put(tower, cx + ex * (hx - 2.7), cz + ez * (hz - 2.7), force=True)   # inside the corner: the open-legged tower must not straddle the wall
         return hx, hz
     def gatebox(s, x, z, alongx):
         for e in (-1, 1):

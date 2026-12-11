@@ -427,7 +427,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=186" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=187" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -498,7 +498,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 186;
+const CELL = 80, AX = 40, AY = 60, V = 187;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1235,7 +1235,7 @@ const mixOf = (k, i) => SPAWN_MIX[k][i % SPAWN_MIX[k].length];
 function spawnWolfOld(home) { return { kind: 'wolf', name: '늑대', size: 'small', ac: -2, hitB: 12, dmg: [3, 10, 10], lv: 35, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp: 140, max: 140, r: 0.38, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
 function spawnScare(p) { return { kind: 'scare', name: '허수아비', size: 'large', ac: 10, lv: 1, x: p[0], z: p[1], home: p, dir: 0, anim: 'scare', t: Math.random() * 1000, f: 0, hp: 400, max: 400, r: 0.34, dead: false, deadT: 0, flash: 0, flip: false }; }
 function free(p) { let [x, z] = p; for (let k = 0; k < 40 && blocked(x, z, 0.5); k++) { x += (Math.random() - 0.5) * 1.5; z += (Math.random() - 0.5) * 1.5; } return [x, z]; }
-// town NPCs: sheets from npcs/npcs.json (one front-facing row: idle loop, then a short talk played when the dialog opens)
+// town NPCs: sheets from npcs/npcs.json (one front-facing row: idle loop, then a short talk played when the dialog opens; tools/autorig/npcstrip.py)
 const NPC_AT = { smith: [2.28, 27.22], leatherworker: [-26.73, 11.68], keeper: [18.61, 70.48], elder: [-19.01, 3.56], kael: [5.35, -14.06], spiritpriest: [-11.68, -20.99], seria: [-7.72, -16.83], peddler: [10.89, 22.37], jeweler: [21.38, 66.13], tailor: [-22.77, 12.87], teleporter: [-5.54, -4.36], cartographer: [9.9, 1.19], irene: [-39.6, 85.53] };
 let NPD = null; const NIM = {}; let nimSweep = 0;
 function townNpcs(S2) { const add = (id, p) => { if (!p) return; const d = NPD && NPD[id]; npcs.push({ kind: 'npc', id, name: d ? d.name : id, x: p[0], z: p[1], anim: id === 'merchant' ? 'merchant' : 'guard', t: Math.random() * 4000, r: 0.35 }); };
@@ -1269,7 +1269,7 @@ function drawMob(m, a) { const T = MT[m.type] || MT.grey, J = MOB[T.spr]; if (!J
 function drawNpc(n) { const W = CELL * HS, X = Math.round((sx(n.x) - AX * HS) * K) / K, Y = Math.round((sy(n.z) - AY * HS) * K) / K; if (X + W < cam.x || X > cam.x + VW || Y + W < cam.y || Y > cam.y + VH) return [X, X + W, Y, Y + W];
   const d = NPD && NPD[n.id], im = d && npcImg(n.id); if (!im) return [X, X + W, Y, Y + W]; let col = Math.floor(n.t / d.idle.ms) % d.idle.n;
   if (n.tk != null) { const k = Math.floor((n.t - n.tk) / d.talk.ms); if (k < d.talk.n) col = d.idle.n + k; else n.tk = null; }
-  g.save(); g.imageSmoothingEnabled = false; const q = d.trim && im.height === d.trim[3] ? d.trim : null; if (q) { const u = W / HC; g.drawImage(im, col * q[2], 0, q[2], q[3], X + Math.round(q[0] * u * K) / K, Y + Math.round(q[1] * u * K) / K, q[2] * u, q[3] * u); } else g.drawImage(im, col * HC, 0, HC, HC, X, Y, W, W); g.restore(); return [X, X + W, Y, Y + W]; }
+  g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; /* NPC strips are smooth renders (no pixel pass): scaled with filtering */ const q = d.trim && im.height === d.trim[3] ? d.trim : null; if (q) { const u = W / HC; g.drawImage(im, col * q[2], 0, q[2], q[3], X + Math.round(q[0] * u * K) / K, Y + Math.round(q[1] * u * K) / K, q[2] * u, q[3] * u); } else g.drawImage(im, col * HC, 0, HC, HC, X, Y, W, W); g.restore(); return [X, X + W, Y, Y + W]; }
 function setup() {
   if (MAP.spawn && NET) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; townNpcs(S2); if (WORLD) wNpcs(); return; }   // online: monsters come from the server
   if (MAP.spawn) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; sfTown(S2); if (S2.boss) mobs.push(spawnMob('boss', free(S2.boss))); for (const p of S2.scare) mobs.push(spawnScare(p));
@@ -1281,7 +1281,7 @@ function setup() {
 
 // ================= combat =================
 // weapon traits (offline rules): undead take more from silver and frost-silver, a blow from behind (the target is not facing the hero) hurts more
-const UDRE = /해골|구울|망령|미라|시체|역병|영면의 왕|죽음의 기사|뼈 폭군|타락한 기사/, isUD = m => m.kind === 'wolf' && UDRE.test((MT[m.type] || {}).name || '');
+const UDRE = /해골|구울|좀비|망령|미라|시체|역병|영면의 왕|죽음의 기사|뼈 폭군|타락한 기사/, isUD = m => m.kind === 'wolf' && UDRE.test((MT[m.type] || {}).name || '');
 const behind = m => { if (m.kind !== 'wolf') return false; const a = m.dir * Math.PI / 4; return Math.sin(a) * (P.x - m.x) + Math.cos(a) * (P.z - m.z) < 0; };
 function dmgRoll(m, sk) { const d = m.size === 'large' ? ST.wl : ST.ws, crit = Math.random() * 100 < (ST.crit || 5);
   let v = (crit ? d[0] * d[1] : dice(d[0], d[1])) + d[2] + ST.dmg + (P.buff > 0 ? 5 : 0) + (S.bf.w > 0 && CID === 'mage' ? BP.w.sp : 0);
@@ -1319,7 +1319,10 @@ function gainExp(v) { S.exp += v; log(`경험치를 획득했습니다. (${v})`)
 // archers and casters among the monsters (mobs.json ranged / cast): they stop 7 m off with a clear line to the hero and shoot; the arrow or
 // fire bolt leaves on the attack's hit frame and the blow (hit roll, damage) lands when it arrives
 const mobRng = m => { const sp = MOB && MOB[MT[m.type].spr]; return sp && (sp.ranged || sp.cast) ? 7 : 0; };
-function mobShot(m) { const k = MOB[MT[m.type].spr].ranged ? 'arrow' : 'fire'; shotSnd(m, k, false, 0); shots.push({ x: m.x, z: m.z, h: 1.25 * (MT[m.type].dsc || 1), ox: 0, oz: 0, T: P, mult: 0, big: false, aoe: 0, wait: 0, kind: k, sp: k === 'arrow' ? 24 : 10, age: 0, mob: m, src: m }); }
+// where it leaves: the bow's middle / the casting hand on the attack's hit frame (mobs.json shot, tools/autorig/mobshot.py), else chest height
+function mobShotOrg(m) { const T = MT[m.type], J = MOB[T.spr], d = T.dsc || 1, s = J.shot && J.shot[m.dir || 0]; if (!s) return { x: m.x, z: m.z, h: 1.25 * d, ox: 0, oz: 0 };
+  const k = CELL * HS * (J.scale || 1) * d / 256 / PPM, ox = s[0] * k, oz = s[2] * k; return { x: m.x + ox, z: m.z + oz, h: Math.max(0.1, (oz * SP - s[1] * k) / CP), ox, oz }; }
+function mobShot(m) { const k = MOB[MT[m.type].spr].ranged ? 'arrow' : 'fire'; shotSnd(m, k, false, 0); shots.push({ ...mobShotOrg(m), T: P, mult: 0, big: false, aoe: 0, wait: 0, kind: k, sp: k === 'arrow' ? 24 : 10, age: 0, mob: m, src: m }); }
 function mobAttack(m) { if (Math.random() > mobHitChance(m)) { addNum(P, 0, 'miss'); return; }
   let v = Math.round((dice(m.dmg[0], m.dmg[1]) + m.dmg[2]) * (m.dm || 1)); if (ST.ac < 0) v -= Math.floor(Math.random() * (Math.floor(-ST.ac / 4) + 1)); v -= ST.dr; hurtPlayer(Math.max(1, v), m); }
 function hurtPlayer(v, from) {
