@@ -64,7 +64,7 @@ def pack(cid, cell=192, colors=160):
     for r, (c, n, _) in enumerate(sheets_of(cid)):
         sh = Image.new('RGBA', (n * C, 8 * C), (0, 0, 0, 0))
         for d in range(8): sh.paste(Image.open(f'{RAW}/mob_{cid}_{r}_{d}.png').crop((0, 0, n * C, C)), (0, d * C))
-        p = f'{dst}/{r}.webp'; pixelate(sh, cell=cell, colors=colors, edge=0.1, src=C, sharp=30).save(p, lossless=True, method=6, quality=100); paths.append(p)
+        p = f'{dst}/{r}.webp'; pixelate(sh, cell=cell, colors=colors, edge=0.1, src=C, sharp=30).save(p, quality=90, alpha_quality=90, method=6); paths.append(p)
     restyle(paths)
     Image.open(f'{RAW}/mob_{cid}_port.png').save(f'{dst}/port.webp', quality=85)
     tot = sum(os.path.getsize(os.path.join(dst, f)) for f in os.listdir(dst)); print(f'{cid}: {os.path.relpath(dst, REPO)}/0..{len(sheets_of(cid)) - 1}.webp + port.webp ({tot / 1024:.0f} KB)')

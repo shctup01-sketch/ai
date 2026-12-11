@@ -43,7 +43,7 @@ for cid in ids:
         out = np.zeros((Y, max(q[2] for q in rows) * n, 4), np.uint8)
         for d, (x0, y0, w, h, yy) in enumerate(rows):
             for f in range(n): out[yy:yy + h, f * w:(f + 1) * w] = a[d * C + y0:d * C + y0 + h, f * C + x0:f * C + x0 + w]
-        s0 = os.path.getsize(p); Image.fromarray(out, 'RGBA').save(p, lossless=True, method=6, quality=100); s1 = os.path.getsize(p)
+        s0 = os.path.getsize(p); Image.fromarray(out, 'RGBA').save(p, quality=90, alpha_quality=90, method=6); s1 = os.path.getsize(p)
         trim[str(r)] = [v for q in rows for v in q]; b0 += s0; b1 += s1; m0 += W * H * 4; m1 += out.shape[0] * out.shape[1] * 4
     if not trim: J.pop('trim')
     if SH: FR[cid] = trim; json.dump(FR, open(SH, 'w'))

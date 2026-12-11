@@ -56,6 +56,8 @@ def char_dir(cid):
 
 
 def run(cmd, out=None):
+    if os.environ.get('NORENDER'):   # re-pack only: reuse the raw render already in c2out/raw
+        ok = os.path.exists(cmd[-1]); print('' if ok else 'MISSING ' + cmd[-1], end=''); return ok
     for k in range(2):   # SwiftShader very rarely dies; one retry
         r = subprocess.run(cmd, cwd=CS, env=ENV, capture_output=True, text=True)
         if r.returncode == 0:
@@ -105,7 +107,7 @@ def pack_body(cid):
     from PIL import Image
     if cid == 'knight_m':   # the reference: pixel pass only, exactly as rpg/kn was packed
         dst = char_dir(cid)
-        for r, sh in sheets_raw(cid, True).items(): pixelate(sh, cell=192, colors=160, edge=0.1, sharp=30).save(f'{dst}/{r}.webp', lossless=True, method=6, quality=100)
+        for r, sh in sheets_raw(cid, True).items(): pixelate(sh, cell=192, colors=160, edge=0.1, sharp=30).save(f'{dst}/{r}.webp', quality=90, alpha_quality=90, method=6)
         return
     r = subprocess.run([sys.executable, 'c2pack.py', cid], cwd=CS, capture_output=True, text=True); print(r.stdout.strip()[-400:], r.stderr.strip()[-400:])
 
@@ -129,7 +131,7 @@ def pack_layers(cid, items):
         for r, sh in sheets_raw(cid + NS['t'] if it is None else f"{cid}{NS['t']}@{it}", kn).items():
             im = pixelate(sh, cell=192, colors=160, edge=0.1, sharp=30)
             if style: cur, ref, pct = style; im = match(im, cur, ref, pct=pct)
-            p = f"{dst}/{NS['p']}{r}.webp" if it is None else f"{dst}/w_{it}_{NS['p']}{r}.webp"; im.save(p, lossless=True, method=6, quality=100); tot += os.path.getsize(p)
+            p = f"{dst}/{NS['p']}{r}.webp" if it is None else f"{dst}/w_{it}_{NS['p']}{r}.webp"; im.save(p, quality=90, alpha_quality=90, method=6); tot += os.path.getsize(p)
         sizes[it] = tot; print(f'{cid}: layer {it} -> {os.path.relpath(dst, REPO)}/w_{it}_0..5.webp ({tot / 1024:.0f} KB)')
     return sizes
 
@@ -145,7 +147,7 @@ def pack_pick(cid, items, body=True):
         for d in range(8): sh.paste(Image.open(f'{RAW}/{tag}_k6_{d}.png' if kn else f'{RAW}/{tag}_p_{d}.png').crop((0, 0, 8 * C, C)), (0, d * C))
         im = pixelate(sh, cell=192, colors=160, edge=0.1, sharp=30)
         if style: cur, ref, pct = style; im = match(im, cur, ref, pct=pct)
-        p = f"{dst}/{NS['p']}6.webp" if it is None else f"{dst}/w_{it}_{NS['p']}6.webp"; im.save(p, lossless=True, method=6, quality=100); tot += os.path.getsize(p)
+        p = f"{dst}/{NS['p']}6.webp" if it is None else f"{dst}/w_{it}_{NS['p']}6.webp"; im.save(p, quality=90, alpha_quality=90, method=6); tot += os.path.getsize(p)
     print(f'{cid}: pick sheets (body + {len(items)} layers) {tot / 1024:.0f} KB')
 
 
@@ -195,7 +197,7 @@ def main():
                 if render(cid, passes, a.jobs, True): pack_pick(cid, items, not a.no_body or a.ns)
                 continue
             if not render(cid, passes, a.jobs): print(cid, 'render failed'); continue
-            if cid != 'knight_m' and not a.no_body: subprocess.run(['node', os.path.join(HERE, 'render.js'), f'?ch={cid}&port=1', f'c2out/port_{cid}.png'], cwd=CS, env=ENV, capture_output=True)
+            if cid != 'knight_m' and not a.no_body and not os.environ.get('NORENDER'): subprocess.run(['node', os.path.join(HERE, 'render.js'), f'?ch={cid}&port=1', f'c2out/port_{cid}.png'], cwd=CS, env=ENV, capture_output=True)
             if not a.no_body: pack_body(cid)
             pack_layers(cid, items)
             if not a.ns: sizes_report(cid)

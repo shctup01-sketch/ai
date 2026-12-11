@@ -162,4 +162,4 @@ EXTRA = [(7, '붉은갓 버섯지기', '대형', 0, True, 'shroom_red', ['버섯
 # design monsters that attack first although the design table lists them as peaceful (more aggressive kinds from Lv3 up; Lv1~2 and the frog stay peaceful)
 AGGRO = {'어린 늑대', '풀숲 뱀', '갈대 거머리', '리자드맨', '숲 멧돼지', '나무 정령', '돌 정령'}
 # draw scale overrides (dsc) by name
-DSC = {'바위 트롤': 0.72}
+DSC = {'바위 트롤': 0.72, '오크 주술사': 0.85}
