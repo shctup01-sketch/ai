@@ -137,8 +137,8 @@
   "cls": "archer",
   "model": "/repo/tools/autorig/weapons/bw_obsid.glb",
   "rot": [
-   180,
    0,
+   180,
    0
   ]
  },
