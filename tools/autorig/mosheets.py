@@ -77,7 +77,7 @@ def main():
                 for d in range(8): sh.paste(Image.open(f'{RAW}/{tag}_r{r}_{d}.png').crop((0, 0, fr * C, C)), (0, d * C))
                 im = pixelate(sh, cell=192, colors=160, edge=0.1, sharp=30)
                 if style: cur, ref, pct = style; im = match(im, cur, ref, pct=pct)
-                im.save(dst % r, lossless=True, method=6, quality=100); tot += os.path.getsize(dst % r); n += 1
+                im.save(dst % r, quality=90, alpha_quality=90, method=6); tot += os.path.getsize(dst % r); n += 1
         print(f'{cid}: {n} motion sheets, {tot / 1024:.0f} KB', flush=True)
     W.manifest(); print('DONE')
 

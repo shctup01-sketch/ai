@@ -114,7 +114,7 @@ def floor(zones, k, key, name, kind, fl, nfl, lv):
             if q in (a, b): continue
             cx, cz = px + ox, pz + oz
             stuff = dict(cave=['tent_hide', 'campfire', 'totem', 'supplies', 'cage', 'bones', 'stalagmite'], mine=['cart', 'supplies', 'crystal_green', 'pillar', 'stalagmite', 'lamp', 'barricade_x'], ice=['crystal_white', 'spire_ice', 'giantbones', 'stalagmite', 'bones'],
-                         lava=['vent', 'stalagmite', 'eggs', 'ribcage', 'crystal_red', 'bones'], darkcave=['eggs', 'ribcage', 'giantbones', 'crystal_violet', 'stalagmite', 'bones', 'treasure'])[kind]
+                         lava=['vent', 'stalagmite', 'eggs', 'ribcage', 'crystal_red', 'bones'], darkcave=['eggs', 'ribcage', 'crystal_violet', 'stalagmite', 'bones', 'treasure'])[kind]
             R.scatter(stuff, cx, cz, r * 0.75, 4 + int(rng.random() * 5), pad=0.6)
             if rng.random() < 0.25: R.put('chest', cx, cz, pad=0.3)
     # stairs: back the way you came at the start, onward at the far end; the last floor ends in a hoard

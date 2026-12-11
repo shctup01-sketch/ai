@@ -246,7 +246,51 @@ for (const k of ['', '_hide', '_orc', '_red', '_blue']) C('tent' + k, 2, i => { 
   return { cls: 'bld', rad: 2.3 }; });
 C('campfire', 2, i => { for (let k = 0; k < 9; k++) rock(rr(0.14, 0.22), { x: Math.cos(k * 0.7) * 0.6, z: Math.sin(k * 0.7) * 0.6, sy: 0.7 }); for (let k = 0; k < 4; k++) cyl(G, XM.char, 0.07, 0.08, 0.9, 0, 0.1, 0, 6, { rz: 1.1, ry: k * 1.57 }); addM(G, new THREE.ConeGeometry(0.22, 0.7, 7), XM.flame, 0, 0.5, 0, { cast: false }); addM(G, new THREE.ConeGeometry(0.12, 0.45, 6), new THREE.MeshBasicMaterial({ color: 0xfff0a0 }), 0.05, 0.42, 0.05, { cast: false }); const pl = new THREE.PointLight(0xff8a3a, 1.4, 8, 2); pl.position.y = 1; G.add(pl); if (i) { cyl(G, T.beam, 0.2, 0.22, 1.6, -1.6, 0, 0.6, 9, { rz: Math.PI / 2 }).position.y = 0.22; } return { cls: 'stone', rad: 0.7, glow: 1 }; });
 C('supplies', 4, i => { const n = 3 + (rnd() * 4 | 0); for (let q = 0; q < n; q++) { const x = rr(-1.2, 1.2), z = rr(-0.9, 0.9); if (rnd() < 0.5) crate(x, z, rr(0.5, 0.8), rnd()); else barrel(x, z, rr(0.8, 1), 0); } if (rnd() < 0.5) sacks(G, 1.3, 0.8, 0); return { cls: 'rock', foot: 'hull' }; });
-C('banner', 5, i => { const g = grp(), cl = [XM.red, XM.blue, XM.black, XM.green, XM.purple][i]; cyl(g, T.beam, 0.06, 0.07, 4.4, 0, 0, 0, 6); box(g, T.beam, 1.3, 0.07, 0.07, 0.5, 4.1, 0); box(g, cl, 1.0, 2.2, 0.03, 0.55, 2.95, 0); for (let k = 0; k < 3; k++) rock(0.2, { par: g, x: rr(-0.3, 0.3), z: rr(-0.3, 0.3) }); return { cls: 'stone', rad: 0.3 }; });
+// war banner: a turned pole with iron bands and a spear finial, a crossbar hung on rope with brass knobs, the cloth on five loops:
+// dyed weave, gold (silver) trim and fringe, a painted emblem, swallowtail foot with tassels, worn and dirtied low down.
+// f = flutter phase frame (0..BNF-1): the cloth alone moves (bannerw_* are the frames the game cycles; no random numbers, so frames match)
+const BNF = 6, BCOL = [[[132, 30, 26], [204, 166, 92], 'swords'], [[36, 56, 108], [210, 184, 120], 'sun'], [[30, 28, 32], [176, 178, 184], 'skull'], [[38, 80, 44], [204, 172, 98], 'tree'], [[66, 40, 100], [206, 178, 112], 'moon']], BNTX = {};
+function bannerTex(i) { if (BNTX[i]) return BNTX[i]; const [b, t, em] = BCOL[i], W = 160, H = 384, q = cv(W, H), x = q.getContext('2d'); let sd = 7331 + i * 97; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, C = (c, k, a) => `rgba(${c[0] * k | 0},${c[1] * k | 0},${c[2] * k | 0},${a == null ? 1 : a})`;
+  x.fillStyle = C(b, 1); x.fillRect(0, 0, W, H);
+  for (let y = 0; y < H; y += 2) { x.fillStyle = `rgba(0,0,0,${0.04 + R() * 0.05})`; x.fillRect(0, y, W, 1); } for (let X = 0; X < W; X += 3) { x.fillStyle = `rgba(255,255,255,${R() * 0.035})`; x.fillRect(X, 0, 1, H); }   // weave
+  { const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, 'rgba(0,0,0,0.25)'); g.addColorStop(0.5, 'rgba(255,240,220,0.06)'); g.addColorStop(1, 'rgba(0,0,0,0.25)'); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+  const tr = (y0, h) => { x.fillStyle = C(t, 1); x.fillRect(0, y0, W, h); x.fillStyle = C(t, 0.55); x.fillRect(0, y0 + h - 2, W, 2); x.fillStyle = C(t, 1.15 > 1 ? 1 : 1); };
+  tr(0, 26); x.fillStyle = C(b, 0.7); for (let k = 0; k < 5; k++) { const cx = 16 + k * 32; x.beginPath(); x.moveTo(cx, 6); x.lineTo(cx + 9, 13); x.lineTo(cx, 20); x.lineTo(cx - 9, 13); x.closePath(); x.fill(); }   // header band, woven diamonds
+  x.fillStyle = C(t, 1); x.fillRect(8, 26, 5, H - 70); x.fillRect(W - 13, 26, 5, H - 70); x.fillRect(8, H - 92, W - 16, 5);   // side braids
+  // emblem in a roundel
+  const cx = W / 2, cy = 150; x.fillStyle = C(b, 0.62); x.beginPath(); x.arc(cx, cy, 52, 0, 6.283); x.fill(); x.strokeStyle = C(t, 1); x.lineWidth = 5; x.beginPath(); x.arc(cx, cy, 52, 0, 6.283); x.stroke(); x.lineWidth = 1.5; x.beginPath(); x.arc(cx, cy, 44, 0, 6.283); x.stroke();
+  x.fillStyle = C(t, 1); x.strokeStyle = C(t, 0.5); x.lineWidth = 2;
+  if (em === 'swords') for (const e of [-1, 1]) { x.save(); x.translate(cx, cy); x.rotate(e * 0.72); x.beginPath(); x.moveTo(-4, -38); x.lineTo(0, -46); x.lineTo(4, -38); x.lineTo(4, 22); x.lineTo(-4, 22); x.closePath(); x.fill(); x.fillRect(-14, 20, 28, 5); x.fillRect(-2.5, 25, 5, 13); x.beginPath(); x.arc(0, 41, 4, 0, 6.283); x.fill(); x.restore(); }
+  if (em === 'sun') { x.beginPath(); x.arc(cx, cy, 17, 0, 6.283); x.fill(); for (let k = 0; k < 12; k++) { const a = k * 0.5236, l = k % 2 ? 30 : 38; x.beginPath(); x.moveTo(cx + Math.cos(a - 0.12) * 20, cy + Math.sin(a - 0.12) * 20); x.lineTo(cx + Math.cos(a) * l, cy + Math.sin(a) * l); x.lineTo(cx + Math.cos(a + 0.12) * 20, cy + Math.sin(a + 0.12) * 20); x.fill(); } }
+  if (em === 'skull') { x.beginPath(); x.ellipse(cx, cy - 6, 22, 24, 0, 0, 6.283); x.fill(); x.fillRect(cx - 12, cy + 12, 24, 14); x.fillStyle = C(b, 0.62); for (const e of [-1, 1]) { x.beginPath(); x.ellipse(cx + e * 9, cy - 4, 6, 7, 0, 0, 6.283); x.fill(); } x.beginPath(); x.moveTo(cx, cy + 4); x.lineTo(cx - 4, cy + 11); x.lineTo(cx + 4, cy + 11); x.fill(); for (let k = -1; k <= 1; k++) x.fillRect(cx + k * 6 - 1, cy + 16, 2, 10);
+    x.fillStyle = C(t, 1); for (const e of [-1, 1]) { x.save(); x.translate(cx, cy + 4); x.rotate(e * 0.8); x.fillRect(-3, -40, 6, 80); x.beginPath(); x.arc(0, -41, 5, 0, 6.283); x.arc(0, 41, 5, 0, 6.283); x.fill(); x.restore(); } }
+  if (em === 'tree') { x.fillRect(cx - 4, cy - 4, 8, 36); for (let k = 0; k < 3; k++) { const w = 34 - k * 9, y = cy + 4 - k * 15; x.beginPath(); x.moveTo(cx - w, y); x.lineTo(cx, y - 24); x.lineTo(cx + w, y); x.closePath(); x.fill(); } for (const e of [-1, 1]) { x.beginPath(); x.moveTo(cx, cy + 30); x.quadraticCurveTo(cx + e * 14, cy + 34, cx + e * 24, cy + 40); x.lineWidth = 3; x.strokeStyle = C(t, 1); x.stroke(); } }
+  if (em === 'moon') { x.beginPath(); x.arc(cx - 4, cy, 32, 0, 6.283); x.fill(); x.fillStyle = C(b, 0.62); x.beginPath(); x.arc(cx + 9, cy - 6, 27, 0, 6.283); x.fill(); x.fillStyle = C(t, 1); for (const [a, r] of [[14, -26], [26, 6], [8, 28]]) { x.save(); x.translate(cx + a, cy + r); x.beginPath(); for (let k = 0; k < 10; k++) { const l = k % 2 ? 2.5 : 6.5, an = k * 0.628 - 1.571; x.lineTo(Math.cos(an) * l, Math.sin(an) * l); } x.fill(); x.restore(); } }
+  // lower panel: chevrons, fringe band
+  x.fillStyle = C(t, 0.9); for (let k = 0; k < 2; k++) { const y = 228 + k * 22; x.beginPath(); x.moveTo(14, y); x.lineTo(cx, y + 18); x.lineTo(W - 14, y); x.lineTo(W - 14, y + 6); x.lineTo(cx, y + 24); x.lineTo(14, y + 6); x.closePath(); x.fill(); }
+  for (let X = 2; X < W; X += 4) { x.fillStyle = C(t, 0.75 + R() * 0.3); x.fillRect(X, H - 20, 2, 20 - R() * 5); }   // fringe threads
+  // wear: dirt rising from the foot, faded patches, a few dark stains and frayed holes
+  { const g = x.createLinearGradient(0, H * 0.55, 0, H); g.addColorStop(0, 'rgba(36,26,16,0)'); g.addColorStop(1, 'rgba(36,26,16,0.5)'); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+  for (let k = 0; k < 14; k++) { x.fillStyle = `rgba(${R() < 0.5 ? '20,14,8' : '255,240,220'},${0.04 + R() * 0.07})`; x.beginPath(); x.ellipse(R() * W, 40 + R() * (H - 60), 6 + R() * 20, 4 + R() * 14, R() * 3, 0, 6.283); x.fill(); }
+  tNoise(x, W, H, R, 14); return (BNTX[i] = tMatOf(q, { side: THREE.DoubleSide, bumpScale: 0.03 })); }
+function bannerModel(i, f) { seed = hashS('banner_' + i); const g = grp(), ph = f / BNF * 6.2832, H0 = 4.75, YB = 4.2, X0 = 0.16, CW = 1.06, CL = 2.45, BR = T.iron, BRASS = XM.gold;
+  // pole: tapered, banded, set in a ring of stones with an iron collar
+  tStick(g, T.beam, 0.065, [0, -0.1, 0], [0, H0, 0], 10); for (const y of [0.55, 1.6, 3.3, YB - 0.18]) cyl(g, BR, 0.078, 0.078, 0.07, 0, y, 0, 10);
+  addM(g, new THREE.SphereGeometry(0.085, 12, 8), BRASS, 0, H0 + 0.02, 0); addM(g, new THREE.ConeGeometry(0.06, 0.34, 4), BR, 0, H0 + 0.27, 0); cyl(g, BRASS, 0.035, 0.05, 0.06, 0, H0 + 0.09, 0, 8);
+  cyl(g, BR, 0.12, 0.14, 0.16, 0, 0, 0, 10); const ST = [[0.34, 0.1, 0.17], [-0.3, 0.2, 0.15], [0.05, -0.33, 0.16], [-0.12, 0.34, 0.13], [0.28, -0.22, 0.12], [-0.33, -0.14, 0.14]]; for (const [sx, sz, r] of ST) rock(r, { par: g, x: sx, z: sz, sy: 0.6 });
+  // crossbar lashed to the pole, brass knobs, rope from its tip back up to the pole
+  tStick(g, T.beam, 0.042, [-0.08, YB, 0], [X0 + CW + 0.14, YB, 0], 8); for (const xx of [-0.1, X0 + CW + 0.16]) addM(g, new THREE.SphereGeometry(0.055, 10, 8), BRASS, xx, YB, 0);
+  tStick(g, ROPE, 0.012, [X0 + CW + 0.08, YB + 0.02, 0], [0, YB + 0.62, 0], 4); for (let k = 0; k < 3; k++) { const m = addM(g, new THREE.TorusGeometry(0.075, 0.013, 5, 12), ROPE, 0, YB - 0.04 + k * 0.035, 0); m.rotation.x = Math.PI / 2; }
+  // cloth: hangs from the bar, the wind ripples it (amplitude grows toward the free foot), swallowtail cut
+  const cloth = (u, v) => { const w = v * v, z = (0.13 * Math.sin(ph + v * 4.2 + u * 1.6) + 0.05 * Math.sin(2 * ph + v * 7.5 - u * 2.4)) * (0.15 + w) + 0.02 * Math.sin(u * 9 + ph) * v,
+      xs = 0.06 * w * Math.sin(ph + v * 3.1 + 0.7), x = X0 + u * CW + xs, y = YB - 0.06 - v * CL + 0.05 * w * Math.cos(ph + v * 3) - (v > 0.84 ? 0 : 0), notch = Math.max(0, v - 0.84) / 0.16; return [x, y + notch * 0 , z, u, 1 - v]; };
+  tSurf(g, bannerTex(i), 16, 26, cloth, (u, v) => v > 0.86 && Math.abs(u - 0.5) < (v - 0.86) / 0.14 * 0.5);
+  for (let k = 0; k < 5; k++) { const u = (k + 0.5) / 5, p = cloth(u, 0); const m = addM(g, new THREE.TorusGeometry(0.05, 0.016, 5, 10), bannerTex(i), p[0], YB - 0.01, p[2]); m.rotation.y = Math.PI / 2; }
+  // tassels at the two tails
+  for (const u of [0.02, 0.98]) { const p = cloth(u, 1); tStick(g, BRASS, 0.008, [p[0], p[1] + 0.02, p[2]], [p[0], p[1] - 0.14, p[2]], 4); addM(g, new THREE.ConeGeometry(0.04, 0.16, 7), BRASS, p[0], p[1] - 0.2, p[2], { rx: Math.PI }); addM(g, new THREE.SphereGeometry(0.03, 8, 6), BRASS, p[0], p[1] - 0.11, p[2]); }
+  return g; }
+C('banner', 5, i => { bannerModel(i, 0); return { cls: 'stone', rad: 0.3 }; });
+C('bannerw', 5 * (BNF - 1), i => { bannerModel(i % 5, 1 + (i / 5 | 0)); return { cls: 'stone', rad: 0.3 }; });
 // raider watchtower: four splayed round logs set in stone piles, lashed X-braces, a ladder, a joisted plank floor with a hatch,
 // a sharpened-stake parapet hung with shields and a hide, a sagging hide roof on pole rafters whose tips poke through, a banner and a lantern
 function raidTower(h) {

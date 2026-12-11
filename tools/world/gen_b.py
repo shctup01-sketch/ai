@@ -219,13 +219,7 @@ def features(R):
                     p = R.near(cx, cz, 140, 4, 3)
                     if p: c = ['crystal_white', 'crystal_cyan', 'crystal_blue', 'crystal_violet'][int(r.random() ** 1.6 * 4)]; R.scatter([c], p[0], p[1], 4.5, 3 + int(r.random() * 5), pad=0.1)
             elif ft in ('giantbones', 'dragonbones'):
-                if ft == 'dragonbones':
-                    for k in range(2):
-                        p = R.near(cx, cz, 70, 26, 6)
-                        if p: R.put('dragonbones', p[0], p[1], v=k, force=True, r=14)
-                for k in range(11 if ft == 'giantbones' else 6):
-                    p = R.near(cx, cz, 130, 13, 6)
-                    if p: R.put('giantbones', p[0], p[1], pad=0.5)
+                pass   # the giant / dragon skeletons were taken out of every map (too little detail); only the small bones below stay
                 for k in range(34):
                     p = R.near(cx, cz, 140, 3, 3)
                     if p: R.scatter(['ribcage', 'bones', 'bones'], p[0], p[1], 5, 3, pad=0.2)

@@ -427,7 +427,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=188" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=189" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -498,7 +498,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 188;
+const CELL = 80, AX = 40, AY = 60, V = 189;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1254,7 +1254,9 @@ function mobSh(id) { let o = MIM[id]; const d = MOB[id]; if (!d) return null; if
 function sweepMob() { if (clock - mimSweep < 3) return; mimSweep = clock; for (const m of mobs) if (m.kind === 'wolf' && Math.abs(m.x - P.x) + Math.abs(m.z - P.z) < 70) mobSh((MT[m.type] || MT.grey).spr); for (const k in MIM) if (clock - MIM[k].seen > 30) { for (const b of MIM[k].im) if (b) b.close(); for (const tk in MIM[k].tint || {}) for (const b of MIM[k].tint[tk]) shut(b); delete MIM[k]; } }
 // frame time for walking at v m/s so the feet don't slide (the sheet's walk drift per cycle against the ground covered)
 function mobWalkMs(m, v) { const J = mobJ(m), run = mobRun(m, v), k = mobMoveKA(m, v); if (!J || !J.walk || !v) return k.ms; const W = (run && J.run || J.walk)[m.dir], a = Math.hypot(W[0], W[1]) * CELL * HS * ((MT[m.type] || MT.grey).dsc || 1) / 192, b = Math.hypot(PPM * DSX[m.dir], PPM * SP * DSZ[m.dir]) * v; return Math.max(k.ms * 0.25, Math.min(k.ms * (run ? 3 : 2), a / b * 1000 / k.n)); }   // chasing = a quick walk (legs keep up with the ground, no gallop)
-function drawMob(m, a) { const T = MT[m.type] || MT.grey, J = MOB[T.spr]; if (!J) return sprRect(m.x, m.z, HS); const s = HS * (J.scale || 1) * (T.dsc || 1) * (J.cell || 192) / 192, D = CELL * s, X = Math.round((sx(m.x) - AX * s) * K) / K, Y = Math.round((sy(m.z) - AY * s) * K) / K, R = [X, X + D, Y, Y + D];
+// monster sheets are smooth renders (no pixel pass, tools/charsprite/pix2.py): scaled with filtering
+function drawMob(m, a) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; const r = drawMob0(m, a); g.imageSmoothingEnabled = false; return r; }
+function drawMob0(m, a) { const T = MT[m.type] || MT.grey, J = MOB[T.spr]; if (!J) return sprRect(m.x, m.z, HS); const s = HS * (J.scale || 1) * (T.dsc || 1) * (J.cell || 192) / 192, D = CELL * s, X = Math.round((sx(m.x) - AX * s) * K) / K, Y = Math.round((sy(m.z) - AY * s) * K) / K, R = [X, X + D, Y, Y + D];
   if (X + D < cam.x || X > cam.x + VW || Y + D < cam.y || Y > cam.y + VH) return R;
   const k = m.anim === 'walk' ? mobMoveKA(m, m.walkV || m.spd) : mobKA(m, m.anim), im = mobSh(T.spr)[k.r]; if (!im) return R; const q0 = J.trim && J.trim[k.r], q = q0 && im.height === q0[38] + q0[39] ? q0 : null, C = q ? J.cell || 192 : im.height / 8, f = Math.min(m.f, k.n - 1), fl = m.hitT > 0.25;
   // a trimmed sheet (tools/autorig/trimsheets.py) keeps only the box each direction's frames use: the frame goes back to its place in the cell
@@ -1608,7 +1610,7 @@ const WB = 256, WBLK = new Map(), WK = 39.6 / 26.83, C45 = Math.SQRT1_2, NBIN = 
 const MATN = ['soil', 'grass', 'sand', 'rock', 'cobble', 'flag', 'dark', 'water', 'lava', 'snow', 'farm', 'swamp', 'ice', 'litter', 'salt', 'cave'];
 const inOld = (x, z, m) => { const X = (x + z) * C45, Z = (z - x) * C45; return X > -182 + m && X < 179.2 - m && Z > -165.2 + m && Z < 173.6 - m; };
 const under = () => P.x > 6000;   // dungeon floors lie far to the east of the continent
-function wInit(w, props) { WORLD = w; WP = Object.values(props.props); WPH = props.ph || null; Object.assign(MT, w.mt);
+function wInit(w, props) { WORLD = w; WP = Object.values(props.props); WPH = props.ph || null; for (const p of WP) if (p.an) p.anP = p.an.map(n => props.props[n]).filter(Boolean); Object.assign(MT, w.mt);   // an: frames the prop cycles (fluttering banners)
   if (!NET) for (const k in MT) { const T = MT[k]; if (T.lv <= 10 && !T.elite && !T.boss) T.aggro = 0; }   // the first hunting grounds (Lv1~10): only elites and bosses attack first; everything else waits to be hit
   for (const n of MATN) { const im = new Image(); im.onload = () => ARR++; im.src = `world/m_${n}.webp?v=${V}`; PAT[n] = im; } }
 // depth of a wide prop, strip by strip: the front edge of its footprint under each 32 px column (a house or a cliff is in front of you on one side, behind you on the other)
@@ -1632,7 +1634,7 @@ const WQ = [];   // blocks whose files are in: set up one a frame, so a start wi
 function wReady() { let b; while ((b = WQ.shift())) { if (WBLK.get(b.key) !== b) continue; wBuild(b); b.st = 1; ARR++; return; } }
 function wBuild(b) { const ox = b.bi * WB, oz = b.bj * WB, o = b.o; b.x0 = sx(ox); b.y0 = sy(oz); b.x1 = sx(ox + WB); b.y1 = sy(oz + WB);
   const bw = (b.x1 - b.x0) / NBIN, bh = (b.y1 - b.y0) / NBIN, cl = v => v < 0 ? 0 : v > NBIN - 1 ? NBIN - 1 : v; b.bins = Array.from({ length: NBIN * NBIN }, () => []); b.gb = Array.from({ length: NBIN * NBIN }, () => []); let q = 1e6;
-  const put = (arr, z, s, r, gk) => { const R = rectOf(s, r), it = { z, s, r, b: -1, k: 0, x0: R[0], x1: R[1], y0: R[2], y1: R[3], q: q++, m: 0, gk }; const i0 = cl(Math.floor((R[0] - b.x0) / bw)), i1 = cl(Math.floor((R[1] - b.x0) / bw)), j0 = cl(Math.floor((R[2] - b.y0) / bh)), j1 = cl(Math.floor((R[3] - b.y0) / bh)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) arr[j * NBIN + i].push(it); };
+  const put = (arr, z, s, r, gk) => { const R = rectOf(s, r), it = { z, s, r, b: -1, k: 0, x0: R[0], x1: R[1], y0: R[2], y1: R[3], q: q++, m: 0, gk }; const i0 = cl(Math.floor((R[0] - b.x0) / bw)), i1 = cl(Math.floor((R[1] - b.x0) / bw)), j0 = cl(Math.floor((R[2] - b.y0) / bh)), j1 = cl(Math.floor((R[3] - b.y0) / bh)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) arr[j * NBIN + i].push(it);  return it; };
   b.lights = [];
   for (let k = 0; k + 2 < o.length; k += 3) { const p = WP[o[k]]; if (!p) continue; const z = oz + o[k + 2] / 16, X = sx(ox + o[k + 1] / 16), Y = sy(z), s = p.s;
     if (p.lt === undefined) p.lt = LIGHTS[p.b] || (/_torch_[xz]$/.test(p.b) ? LIGHTS.torch : 0); if (p.lt) b.lights.push([X, Y, p.lt]);
@@ -1641,7 +1643,8 @@ function wBuild(b) { const ox = b.bi * WB, oz = b.bj * WB, o = b.o; b.x0 = sx(ox
     let f = 1; if (p.jit) { let h = Math.imul(o[k + 1] + b.bi * 4099, 73856093) ^ Math.imul(o[k + 2] + b.bj * 4099, 19349663); h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h ^= h >>> 12; f = 1 - p.jit * 0.42 + ((h >>> 0) % 1000) / 1000 * p.jit; }
     const ss = [1000 + s[0], s[1], s[2], s[3], s[4], X + s[5] * f / WK, Y + s[6] * f / WK, WK / f];
     if (p.sh) { const h = p.sh; put(b.gb, -1e9, [1000 + h[0], h[1], h[2], h[3], h[4], X + h[5] * f / WK, Y + h[6] * f / WK, WK / 2 / f], null, 1); }
-    if (p.flat || p.c === 'floor' || (p.c === 'deco' && p.t < 1.3)) put(b.gb, z, ss, null, 2); else { const st = wStrips(p); if (st) for (const r of st) put(b.bins, z + r[2] * f, ss, r, 0); else put(b.bins, z, ss, null, 0); } }
+    if (p.anP && p.anP.length > 1) { const it = put(b.bins, z, ss, null, 0); it.an = p.anP.map(q => [1000 + q.s[0], q.s[1], q.s[2], q.s[3], q.s[4], X + q.s[5] * f / WK, Y + q.s[6] * f / WK, WK / f]); it.ph = ((o[k + 1] * 7 + o[k + 2] * 13) & 1023) / 1024 * it.an.length; }
+    else if (p.flat || p.c === 'floor' || (p.c === 'deco' && p.t < 1.3)) put(b.gb, z, ss, null, 2); else { const st = wStrips(p); if (st) for (const r of st) put(b.bins, z + r[2] * f, ss, r, 0); else put(b.bins, z, ss, null, 0); } }
   b.o = null; }
 // is there any of this ground material inside a rect of the block? (a chunk gets a moving-water layer only if water really lies in it)
 function wHasMat(b, m, gx0, gx1, gz0, gz1) { const i0 = Math.max(0, Math.floor((gx0 - b.bi * WB) * 2) - 1), i1 = Math.min(511, Math.ceil((gx1 - b.bi * WB) * 2) + 1), j0 = Math.max(0, Math.floor((gz0 - b.bj * WB) * 2) - 1), j1 = Math.min(511, Math.ceil((gz1 - b.bj * WB) * 2) + 1), M = b.M; for (let j = j0; j <= j1; j++) for (let i = i0, k = j * 512 + i0; i <= i1; i++, k++) if (M[k] === m) return true; return false; }
@@ -1841,11 +1844,12 @@ function occl(it, hx0, hx1, hy0, hy1) { const s = it.s; let A = PGA[s[0]];
 function coverRuns(L, R) { const w = R[1] - R[0], h = R[3] - R[2], bx0 = R[0] + w * 0.25, bx1 = R[1] - w * 0.25, by0 = R[2] + h * 0.1, by1 = R[2] + h * 0.8; let n = 0;
   for (let i = 0; i < L.length; i++) { const o = L[i], x0 = Math.max(bx0, o.x0), x1 = Math.min(bx1, o.x1), y0 = Math.max(by0, o.y0), y1 = Math.min(by1, o.y1); if (x1 > x0 && y1 > y0 && occl(o, x0, x1, y0, y1)) L[n++] = o; }
   L.length = n; return L; }
-function drawSp(it, c, cut) { const s = it.s, pg = spImg(s, cut || !c); if (!pg) return false; c = c || g; if (it.a != null && it.a < 1) c.globalAlpha = it.a;
+const anS = it => it.an ? it.an[((performance.now() / 170 + it.ph) | 0) % it.an.length] : it.s;   // the current frame of a cycling prop
+function drawSp(it, c, cut) { const s = anS(it), pg = spImg(s, cut || !c); if (!pg) return false; c = c || g; if (it.a != null && it.a < 1) c.globalAlpha = it.a;
   if (it.r) { const a = it.r[0], b = it.r[1]; c.drawImage(pg, SOX + a, SOY, b - a, s[4], s[5] + a / s[7], s[6], (b - a) / s[7], s[4] / s[7]); } else c.drawImage(pg, SOX, SOY, s[3], s[4], s[5], s[6], s[3] / s[7], s[4] / s[7]);
   c.globalAlpha = 1; return true; }
 // the same, but only the part of the sprite inside a rect (what is drawn again over a walker is cut to the walker, so a whole tree is not painted to cover one wolf)
-function drawSpR(it, R, c) { const s = it.s, pg = spImg(s, 1); if (!pg) return false; c = c || g; const k = s[7], a = it.r ? it.r[0] : 0, b = it.r ? it.r[1] : s[3], X0 = s[5] + a / k, Y0 = s[6];
+function drawSpR(it, R, c) { const s = anS(it), pg = spImg(s, 1); if (!pg) return false; c = c || g; const k = s[7], a = it.r ? it.r[0] : 0, b = it.r ? it.r[1] : s[3], X0 = s[5] + a / k, Y0 = s[6];
   const u0 = Math.max(a, Math.floor((R[0] - s[5]) * k) - 1), u1 = Math.min(b, Math.ceil((R[1] - s[5]) * k) + 1), v0 = Math.max(0, Math.floor((R[2] - Y0) * k) - 1), v1 = Math.min(s[4], Math.ceil((R[3] - Y0) * k) + 1); if (u1 <= u0 || v1 <= v0) return true;
   if (it.a != null && it.a < 1) c.globalAlpha = it.a; c.drawImage(pg, SOX + u0, SOY + v0, u1 - u0, v1 - v0, s[5] + u0 / k, Y0 + v0 / k, (u1 - u0) / k, (v1 - v0) / k); c.globalAlpha = 1; return true; }
 // ---- live water and sails (town.json shore / mills, from the map bake) ----
@@ -1985,7 +1989,7 @@ function drawDrop(d) { const X = sx(d.x), Y = sy(d.z, d.h), s = Math.max(16, 1.0
   if (o) { g.imageSmoothingEnabled = true; g.drawImage(o.cv, X - s / 2, Y - s * 0.82, s, s); g.imageSmoothingEnabled = false; } else { g.fillStyle = '#c8b27a'; g.fillRect(X - 3, Y - 6, 6, 6); }
   g.restore(); return [X - s, X + s, Y - s * (d.rare === 2 ? 3.5 : 1.6), Y + 4]; }
 function drawHero(e) { e = e || P; const ka = e.ka || KA, A = ka[e.anim] || ka.idle, r = A.r, W = CELL * HS, X = Math.round((sx(e.x) - AX * HS) * K) / K, Y = Math.round((sy(e.z) - AY * HS) * K) / K;
-  g.save(); g.imageSmoothingEnabled = false; /* the attack sheet is rendered with a 1.25x wider camera (room for the raised sword); drawn 1.25x larger about the cell centre so the body matches */ const im = e.sh ? e.sh[r] : IMG['h_' + r], ks = im.ks || A.s || 1, Wk = W * ks, o = (Wk - W) / 2, q = im.trim, fr = Math.min(e.f, (A.n || 8) - 1);
+  g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; /* smooth hero sheets (no pixel pass). the attack sheet is rendered with a 1.25x wider camera (room for the raised sword); drawn 1.25x larger about the cell centre so the body matches */ const im = e.sh ? e.sh[r] : IMG['h_' + r], ks = im.ks || A.s || 1, Wk = W * ks, o = (Wk - W) / 2, q = im.trim, fr = Math.min(e.f, (A.n || 8) - 1);
   if (q) { const i = e.dir * 5, u = Wk / HC; g.drawImage(im, fr * q[i + 2], q[i + 4], q[i + 2], q[i + 3], X - o + Math.round(q[i] * u * K) / K, Y - o + Math.round(q[i + 1] * u * K) / K, q[i + 2] * u, q[i + 3] * u); } else g.drawImage(im, fr * HC, e.dir * HC, HC, HC, X - o, Y - o, Wk, Wk); g.restore(); g.imageSmoothingEnabled = false; }
 // hero seen through a building or tree: a light rim around the silhouette plus the body at partial opacity
 let GH = null, GA = 0;
@@ -1998,7 +2002,7 @@ function ghostHero(HO) { const r = KA[P.anim].r, im = IMG['h_' + r]; if (!im) re
   const y = b.getContext('2d'), m = mk.getContext('2d'), f = Math.min(P.f, (KA[P.anim].n || 8) - 1); y.imageSmoothingEnabled = false;
   // the body without its soft ground shadow, kept per animation frame
   const key = r + '|' + f + '|' + P.dir + '|' + n; let E = GHC.get(key);
-  if (!E) { if (GHC.size > 96) GHC.clear(); const t = document.createElement('canvas'); t.width = t.height = n; const x = t.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false; { const q = im.trim; if (q) { const i = P.dir * 5, u = (n - 8) / HC; x.drawImage(im, f * q[i + 2], q[i + 4], q[i + 2], q[i + 3], 4 + q[i] * u, 4 + q[i + 1] * u, q[i + 2] * u, q[i + 3] * u); } else x.drawImage(im, f * HC, P.dir * HC, HC, HC, 4, 4, n - 8, n - 8); }
+  if (!E) { if (GHC.size > 96) GHC.clear(); const t = document.createElement('canvas'); t.width = t.height = n; const x = t.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = true; { const q = im.trim; if (q) { const i = P.dir * 5, u = (n - 8) / HC; x.drawImage(im, f * q[i + 2], q[i + 4], q[i + 2], q[i + 3], 4 + q[i] * u, 4 + q[i + 1] * u, q[i + 2] * u, q[i + 3] * u); } else x.drawImage(im, f * HC, P.dir * HC, HC, HC, 4, 4, n - 8, n - 8); }
     const D = x.getImageData(0, 0, n, n), qd = D.data; let body = 0; for (let i = 3; i < qd.length; i += 4) { if (qd[i] < 170) qd[i] = 0; else body++; } x.putImageData(D, 0, 0);
     E = { cv: t, body: body / 16 }; GHC.set(key, E); }
   const a = E.cv;

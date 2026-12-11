@@ -23,6 +23,7 @@ def knight_ref():
 def match(im, cur, ref=None, colors=160, pct=None):
     """Keep the model's own colours and brightness; match the knight's contrast and fine pixel detail.
     im: RGBA sheet (already pixelated); cur: stats of this character over all its sheets."""
+    colors, pct = 0, 0   # smooth sprites: contrast only (quantize + detail sharpening made the pixel look)
     ref = ref or knight_ref(); a = np.asarray(im.convert('RGBA')).astype(np.float32); rgb = a[..., :3]
     L = rgb @ np.array([0.299, 0.587, 0.114], np.float32)
     L2 = (L - cur['Lm']) * (ref['Ls'] / max(cur['Ls'], 1)) + cur['Lm']                     # contrast around its own mean
@@ -43,9 +44,10 @@ def fit(sample, cur, ref):
     return lo
 
 def restyle(paths, ref=None):
-    ref = ref or knight_ref(); cur = stats_of(paths); pct = fit(Image.open(paths[0]), cur, ref)
-    for p in paths: match(Image.open(p), cur, ref, pct=pct).save(p, lossless=True, method=6, quality=100)
-    return cur, pct
+    # smooth sprites: only the contrast is matched to the knight (no colour quantize, no detail sharpening: those made the pixel look)
+    ref = ref or knight_ref(); cur = stats_of(paths)
+    for p in paths: match(Image.open(p), cur, ref, colors=0, pct=0).save(p, quality=90, alpha_quality=90, method=6)
+    return cur, 0
 
 if __name__ == '__main__':   # python3 stylematch.py rpg/chars/archer_f [...]  (restyles 0..5.webp in place)
     ref = knight_ref(); print('knight', ref)

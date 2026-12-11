@@ -11,7 +11,7 @@ for c in sys.argv[1:]:
         sh=Image.new('RGBA',(n*C,8*C),(0,0,0,0))
         for d in range(8):
             a=Image.open(f'c2out/raw/{c}_{t}_{d}.png'); sh.paste(a.crop((0,row*C,n*C,row*C+C)),(0,d*C))
-        pixelate(sh,cell=192,colors=160,edge=0.1,sharp=30).save(f'{out}/{c}/{r}.webp',lossless=True,method=6,quality=100)
+        pixelate(sh,cell=192,colors=160,edge=0.1,sharp=30).save(f'{out}/{c}/{r}.webp',quality=90,alpha_quality=90,method=6)
     restyle([f'{out}/{c}/{r}.webp' for r in range(6)])
     if os.path.exists(f'c2out/port_{c}.png'): Image.open(f'c2out/port_{c}.png').save(f'{out}/{c}/port.webp',quality=88)
     print(c, json.dumps([json.loads(open(f'c2out/raw/{c}_drift_{d}.txt').read().strip().splitlines()[-1])['drift'] for d in range(8)]))
