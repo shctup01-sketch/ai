@@ -4,10 +4,10 @@ MON = [(1, '들쥐', '소형', '유리', False, 26, 9, 0, [1, 4, 2], 8, 4),
  (3, '어린 늑대', '소형', '일반', False, 37, 10, 1, [1, 4, 2], 16, 7),
  (4, '풀숲 뱀', '소형', '유리', False, 32, 8, 2, [1, 4, 4], 21, 8),
  (5, '떠돌이 들개', '소형', '정예', True, 59, 9, 2, [1, 4, 4], 40, 15),
- (6, '늪 개구리', '소형', '일반', False, 45, 9, 2, [1, 4, 4], 33, 12),
+ (6, '호넷', '소형', '일반', False, 45, 9, 2, [1, 4, 4], 33, 12),
  (7, '갈대 거머리', '소형', '유리', False, 38, 8, 3, [1, 4, 5], 40, 13),
  (8, '늪 고블린', '소형', '일반', True, 50, 9, 3, [1, 4, 4], 47, 15),
- (9, '독두꺼비', '소형', '탱커', False, 69, 11, 4, [1, 4, 4], 59, 18),
+ (9, '리자드맨', '소형', '탱커', False, 69, 11, 4, [1, 4, 4], 59, 18),
  (10, '고블린 주술사', '소형', '정예', True, 77, 8, 4, [1, 6, 6], 93, 27),
  (11, '숲 멧돼지', '소형', '탱커', False, 75, 10, 4, [1, 6, 4], 78, 22),
  (12, '회색 늑대', '소형', '일반', True, 61, 8, 5, [1, 6, 6], 79, 21),
@@ -73,8 +73,8 @@ FIELD = {'바람결 초원': ['들쥐', '초원 토끼', '어린 늑대', '풀�
  '해안 모래밭': ['들쥐', '풀숲 뱀', '어린 늑대'],
  '언덕 목초지': ['초원 토끼', '어린 늑대', '들쥐'],
  '풍차 들판': ['들쥐', '초원 토끼', '풀숲 뱀'],
- '갈대 늪지': ['늪 개구리', '갈대 거머리', '늪 고블린', '독두꺼비', '고블린 주술사'],
- '버섯 골짜기': ['늪 개구리', '갈대 거머리', '독두꺼비'],
+ '갈대 늪지': ['호넷', '갈대 거머리', '늪 고블린', '리자드맨', '고블린 주술사'],
+ '버섯 골짜기': ['호넷', '갈대 거머리', '리자드맨'],
  '회색 숲': ['숲 멧돼지', '회색 늑대', '나무 정령', '숲 거미', '늑대인간 정찰병'],
  '강변 갈대숲': ['숲 멧돼지', '회색 늑대', '나무 정령'],
  '거미 숲': ['숲 거미', '나무 정령', '회색 늑대'],
@@ -133,11 +133,11 @@ FIELD = {'바람결 초원': ['들쥐', '초원 토끼', '어린 늑대', '풀�
 
 # ---- uploaded models. MODEL: the design monster that a model plays (name stays the design doc's; the level-band tint is dropped unless the
 # value ends with '+tint', used where the same model also walks elsewhere under its own name).
-MODEL = {'늪 개구리': 'toad_swamp', '독두꺼비': 'toad_gem', '늑대인간 정찰병': 'werewolf', '코볼트 광부': 'gremlin', '해골 광부': 'bone_outlaw', '돌 정령': 'golem_moss',
- '잿빛 하이에나': 'hyena_spot+tint', '바위 트롤': 'ogre_fat', '협곡 도적': 'bandit_desert', '구울': 'ghoul', '해골 병사': 'bone_wander', '들판 약탈자': 'bandit_waste',
- '오크 보병': 'orc_warrior', '오크 전투대장': 'orc_warrior', '호수 리자드맨': 'lizard_azure', '리자드맨 창병': 'lizard_ember', '모래 벌레': 'worm_maw', '사막 미라': 'mummy',
- '붉은 모래 골렘': 'golem_mud', '용암 도마뱀': 'basilisk_thorn', '화염 골렘': 'golem_magma', '불의 수호자': 'golem_magma', '타락한 기사': 'bone_knight', '인큐버스': 'demon_wing',
- '죽음의 기사': 'bone_warlord'}
+MODEL = {'사막 전갈': 'scorpion_iron', '호넷': 'hornet', '리자드맨': 'lizard_bog', '늑대인간 정찰병': 'werewolf', '코볼트 광부': 'kobold_miner', '해골 광부': 'bone_outlaw', '돌 정령': 'golem_moss',
+ '잿빛 하이에나': 'hyena_spot+tint', '바위 트롤': 'troll_stone', '협곡 도적': 'bandit_desert', '구울': 'ghoul', '해골 병사': 'bone_wander', '들판 약탈자': 'bandit_waste',
+ '오크 보병': 'orc_footman', '오크 전투대장': 'orc_gorath', '호수 리자드맨': 'lizard_azure', '리자드맨 창병': 'lizard_ember', '모래 벌레': 'worm_maw', '사막 미라': 'mummy',
+ '붉은 모래 골렘': 'golem_rune', '용암 도마뱀': 'basilisk_thorn', '화염 골렘': 'golem_inferno', '불의 수호자': 'warden_inferno', '타락한 기사': 'bone_knight', '인큐버스': 'demon_wing',
+ '죽음의 기사': 'death_knight'}
 # EXTRA: models that are no design monster come in under their own names, as further kinds of the fields they suit.
 # (lv, name, size, elite, aggressive, model, fields) — numbers follow the design monster of that level (an elite: HP x1.5, exp x1.7, 루엔 x1.6, damage +2)
 EXTRA = [(7, '붉은갓 버섯지기', '대형', 0, True, 'shroom_red', ['버섯 골짜기']), (9, '보라포자 버섯지기', '대형', 0, True, 'shroom_violet', ['버섯 골짜기']),
@@ -160,6 +160,6 @@ EXTRA = [(7, '붉은갓 버섯지기', '대형', 0, True, 'shroom_red', ['버섯
  (69, '뼈 폭군', '대형', 1, True, 'bone_tyrant', ['용의 무덤'])]
 
 # design monsters that attack first although the design table lists them as peaceful (more aggressive kinds from Lv3 up; Lv1~2 and the frog stay peaceful)
-AGGRO = {'어린 늑대', '풀숲 뱀', '갈대 거머리', '독두꺼비', '숲 멧돼지', '나무 정령', '돌 정령'}
+AGGRO = {'어린 늑대', '풀숲 뱀', '갈대 거머리', '리자드맨', '숲 멧돼지', '나무 정령', '돌 정령'}
 # draw scale overrides (dsc) by name
 DSC = {'바위 트롤': 0.72}
