@@ -20,13 +20,16 @@ CH = json.load(open(os.path.join(REPO, 'rpg/chars/chars.json')))
 ENV = dict(os.environ, NODE_PATH=(os.environ.get('NODE_PATH', '') + ':/opt/node22/lib/node_modules').strip(':'))
 
 
+KN_GRIP = {'back': 0.16}   # knight_m: the sword grip deeper in the gauntlet (through the middle of the fist, not the fingertips; crimson.js opt.grip)
+
+
 def job(cid, d, wl, ns=False):
     out = f'{TMP}/{cid}_{d}_{"n" if ns else ""}{wl}.png'
     q = urllib.parse.quote(wl, safe='')   # '+' would read as a space
     if cid == 'knight_m':   # shield items carry their own mount on this knight's forearm (as in wsheets.py)
         reg = json.load(open(os.path.join(HERE, 'weapons.json'))); sh = next((reg[i]['kn_shield'] for i in wl.split('+') if (reg.get(i) or {}).get('kn_shield')), None)
         sh = '&sh=' + urllib.parse.quote(json.dumps(sh)) if sh else ''
-        cmd = ['node', os.path.join(HERE, 'knight/kn.js'), f'?world=1&raw=1&hd=1&pal=1&fr={FR}&dir={d}&rows=p_idle&cs={CS}&wl={q}{sh}', out]
+        cmd = ['node', os.path.join(HERE, 'knight/kn.js'), f'?world=1&raw=1&hd=1&pal=1&fr={FR}&dir={d}&rows=p_idle&cs={CS}&wl={q}{sh}&grip=' + urllib.parse.quote(json.dumps(KN_GRIP)), out]
     else: cmd = ['node', os.path.join(HERE, 'render.js'), f'?ch={cid}&dir={d}&fr={FR}&rows=idle&cs={CS}&wl={q}&fist=1' + ('&ns=1' if ns else ''), out]
     if os.path.exists(out) and REUSE: return out
     for _ in range(3):
