@@ -70,6 +70,38 @@
       g.add(mt.item ? W.item(mt.item) : W.builtin[type]()); bone.add(g); groups[type] = g; }   // item: an NPC's own prop (props.json / weapons.json id)
     if (Q.get('ns') && U.B.spine_03) { root.updateMatrixWorld(true); U._c0 = root.getWorldQuaternion(new T.Quaternion()).invert().multiply(U.B.spine_03.getWorldQuaternion(new T.Quaternion())); }   // rest chest, model space
     W.G = groups; W.apply(root, groups); };
+  // ?fist=1 (high-resolution select-screen sheets, selsheet.py): every hand that holds an item closes round it. Works on rigs with only
+  // index_01..03 + thumb_01..03 per hand (the auto-rigged models: the index chain carries all four fingers). The palm side is the side
+  // the item's grip lies on (its group origin), the fingers hinge about (finger direction x palm side) toward it; the thumb wraps over.
+  // the auto-rigged hands carry no finger weights (the whole hand mesh rides hand_l/_r), so for ?fist=1 the fingers are weighted here, once,
+  // from the bind pose: past the knuckle line (index_01) along the finger -> index_01/02/03 by distance; near the thumb chain -> thumb_01/02/03
+  W.fingerW = root => { if (W._fw) return; W._fw = 1; root.updateMatrixWorld(true);
+    root.traverse(m => { if (!m.isSkinnedMesh) return; const sk = m.skeleton, nm = sk.bones.map(b => b.name), G = m.geometry, P = G.attributes.position, SI = G.attributes.skinIndex, SW = G.attributes.skinWeight;
+      const bp = n => { const i = nm.indexOf(n); return i < 0 ? null : new T.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert()); };
+      for (const sd of ['l', 'r']) { const iH = nm.indexOf('hand_' + sd), H = bp('hand_' + sd), I = ['index_01', 'index_02', 'index_03', 'index_04_leaf'].map(n => bp(n + '_' + sd)), Th = ['thumb_01', 'thumb_02', 'thumb_03', 'thumb_04_leaf'].map(n => bp(n + '_' + sd));
+        if (iH < 0 || !H || I.some(v => !v) || Th.some(v => !v)) continue;
+        const d = I[3].clone().sub(I[0]).normalize(), k = I[0].clone().sub(H).dot(d), L = I[3].clone().sub(I[0]).dot(d), ii = ['index_01', 'index_02', 'index_03'].map(n => nm.indexOf(n + '_' + sd)), ti = ['thumb_01', 'thumb_02', 'thumb_03'].map(n => nm.indexOf(n + '_' + sd));
+        const tA = Th[0], tD = Th[3].clone().sub(Th[0]), tL = tD.length(); tD.normalize(); const v = new T.Vector3(); let nf = 0, nt = 0;
+        for (let i = 0; i < P.count; i++) { let s = -1; for (let j = 0; j < 4; j++) if (SI.array[i * 4 + j] === iH) s = j; if (s < 0) continue; const wh = SW.array[i * 4 + s]; if (wh < 0.5) continue;
+          v.fromBufferAttribute(P, i).applyMatrix4(m.bindMatrix); const t = v.clone().sub(H).dot(d), ts = v.clone().sub(tA).dot(tD) / tL, tp = tA.clone().addScaledVector(tD, Math.max(0, Math.min(1, ts)) * tL), dt = v.distanceTo(tp);
+          let bone = -1, f = 0;
+          if (ts > 0.05 && ts < 1.15 && dt < 0.42 * L && t < k + 0.35 * L) { bone = ti[ts < 0.4 ? 0 : ts < 0.72 ? 1 : 2]; f = Math.min(1, (ts - 0.05) / 0.2); nt++; }
+          else if (t > k - 0.08 * L) { const u = (t - k) / L; bone = ii[u < 0.36 ? 0 : u < 0.68 ? 1 : 2]; f = Math.min(1, (u + 0.08) / 0.2); nf++; }
+          if (bone < 0) continue; let e = -1; for (let j = 0; j < 4; j++) if (j !== s && SW.array[i * 4 + j] === 0) e = j;
+          SI.array[i * 4 + s] = bone; SW.array[i * 4 + s] = wh * f; if (e >= 0 && f < 1) { SI.array[i * 4 + e] = iH; SW.array[i * 4 + e] = wh * (1 - f); } else if (f < 1) SW.array[i * 4 + s] = wh; }
+        SI.needsUpdate = SW.needsUpdate = true; if (Q.get('fistlog')) console.log('fingers', m.name, sd, nf, nt); } }); };
+  W.fist = (U, root) => { if (!Q.get('fist')) return; W.fingerW(root); const B = U.B, C = U.C, q = () => new T.Quaternion(), wp = o => o.getWorldPosition(new T.Vector3());
+    const held = []; for (const [type, mt] of Object.entries(C.mounts || {})) if (W.G[type] && !(type === 'shield' && Q.get('ns'))) held.push([mt.bone === 'lowerarm_l' ? 'l' : mt.bone.slice(-1), W.G[type]]);
+    if (C.weapon && U.w) held.push([(C.hand || 'hand_r').slice(-1), U.w]);
+    const rotW = (b, qw) => { const pq = b.parent.getWorldQuaternion(q()), wq = b.getWorldQuaternion(q()); b.quaternion.copy(pq.invert().multiply(qw).multiply(wq)); b.updateMatrixWorld(true); };
+    const K = +(Q.get('fistk') || 1);
+    for (const [sd, g] of held) { const h = B['hand_' + sd], i1 = B['index_01_' + sd]; if (!h || !i1 || !B['index_02_' + sd]) continue; root.updateMatrixWorld(true);
+      const H = wp(h), d = wp(i1).sub(H).normalize(); const gp = g === U.w && C.weapon === 'bow' ? g.localToWorld(new T.Vector3(0.11, 0, 0)) : wp(g);   // the grip, the same in the body pass (item hidden) and every item's layer pass
+      let p = gp.clone().sub(H); p.addScaledVector(d, -p.dot(d)); if (p.length() < 1e-3) continue; p.normalize();
+      const c = d.clone().cross(p).normalize();
+      [1.05, 1.25, 0.95].forEach((a, k) => { const b = B[`index_0${k + 1}_${sd}`]; if (b) rotW(b, q().setFromAxisAngle(c, a * K)); });
+      const t1 = B['thumb_01_' + sd], t2 = B['thumb_02_' + sd]; if (t1 && t2) { const td = wp(t2).sub(wp(t1)).normalize(), tc = td.clone().cross(p).normalize();
+        [0.35, 0.55, 0.45].forEach((a, k) => { const b = B[`thumb_0${k + 1}_${sd}`]; if (b) rotW(b, q().setFromAxisAngle(tc, a * K)); }); } } };
   // ?ns=1 (no shield in the off hand): the clips keep the left arm in the shield guard (forearm across the body), which without a shield
   // reads as an arm in a sling -> every frame the arm is let down at the side, carried by the chest, swinging against the right leg
   W.arm = (U, root, key) => { if (!U._c0) return; const B = U.B, q = () => new T.Quaternion(); if (!B.upperarm_l || !B.lowerarm_l || !B.hand_l || !B.thigh_r || !B.calf_r) return; root.updateMatrixWorld(true);

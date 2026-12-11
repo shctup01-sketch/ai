@@ -33,6 +33,7 @@ const CS = path.join(__dirname, '../charsprite'), REPO = path.join(__dirname, '.
       // ?mo=tw|th|st: the attack row is the weapon's own motion (weapons.js WPN.mot) on the standing pose
       src = sub(src, "else { const C = CL[name], a = M.clipAction(C); a.play(); M.setTime(Math.min(u * C.duration, C.duration - 0.001)); }", "else { const MO = WPN.moK && key === 'atk', C = CL[MO ? ((CLIPS[U.C.weapon || 'none'] || {}).idle || ['idle'])[0] : name], a = M.clipAction(C); a.play(); M.setTime(MO ? 0 : Math.min(u * C.duration, C.duration - 0.001)); }");
       src = sub(src, 'WPN.arm(U, root, key); if (U.C.draw)', "WPN.arm(U, root, key); if (WPN.moK && key === 'atk') WPN.mot(U.B, root, Math.min(1, u)); if (U.C.draw)");
+      src = sub(src, '    orb.visible = false; for (const m of U.w.userData.glowM)', '    root.updateMatrixWorld(true); WPN.fist(U, root);\n    orb.visible = false; for (const m of U.w.userData.glowM)');   // ?fist=1: hands close round what they hold (weapons.js)
       // ?mo=xb (crossbows): shot like a pistol - fully side-on (more trunk twist), the left arm straight out from the shoulder along the shoulder line, the crossbow at its end, held by the tiller (limbs level,
       // no cant), held by the grip under the tiller (xb_keep: x -0.05, y 0.035 in the bow frame), nothing drawn: the right arm straight from the shoulder on the diagonal behind (back and down, the fencer's rear arm), hand open; the arm kicks up a little on release
       if (/[?&]mo=xb\b/.test(process.argv[2])) {
