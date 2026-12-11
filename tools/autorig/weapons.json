@@ -135,7 +135,12 @@
   "name": "흑요석 그림자궁",
   "type": "bow",
   "cls": "archer",
-  "model": "/repo/tools/autorig/weapons/bw_obsid.glb"
+  "model": "/repo/tools/autorig/weapons/bw_obsid.glb",
+  "rot": [
+   180,
+   0,
+   0
+  ]
  },
  "bw_siren": {
   "name": "세이렌의 현궁",
