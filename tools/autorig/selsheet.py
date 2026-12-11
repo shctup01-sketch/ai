@@ -20,7 +20,8 @@ CH = json.load(open(os.path.join(REPO, 'rpg/chars/chars.json')))
 ENV = dict(os.environ, NODE_PATH=(os.environ.get('NODE_PATH', '') + ':/opt/node22/lib/node_modules').strip(':'))
 
 
-KN_GRIP = {'back': 0.11, 'kn': 0.05}   # knight_m: the sword grip deeper in the gauntlet (through the middle of the fist, not the fingertips; crimson.js opt.grip)
+KN_GRIP = {'back': 0.09, 'kn': -0.02}   # knight_m: the sword grip deeper in the gauntlet (through the middle of the fist, not the fingertips; crimson.js opt.grip)
+SWK = {'mage_m': 0.35}   # share of the baked idle sway kept (hero2 ?swk): mage_m's robe flaps swung too far by the knees
 
 
 def job(cid, d, wl, ns=False):
@@ -30,7 +31,7 @@ def job(cid, d, wl, ns=False):
         reg = json.load(open(os.path.join(HERE, 'weapons.json'))); sh = next((reg[i]['kn_shield'] for i in wl.split('+') if (reg.get(i) or {}).get('kn_shield')), None)
         sh = '&sh=' + urllib.parse.quote(json.dumps(sh)) if sh else ''
         cmd = ['node', os.path.join(HERE, 'knight/kn.js'), f'?world=1&raw=1&hd=1&pal=1&fr={FR}&dir={d}&rows=p_idle&cs={CS}&wl={q}{sh}&grip=' + urllib.parse.quote(json.dumps(KN_GRIP)), out]
-    else: cmd = ['node', os.path.join(HERE, 'render.js'), f'?ch={cid}&dir={d}&fr={FR}&rows=idle&cs={CS}&wl={q}&fist=1' + ('&ns=1' if ns else ''), out]
+    else: cmd = ['node', os.path.join(HERE, 'render.js'), f'?ch={cid}&dir={d}&fr={FR}&rows=idle&cs={CS}&wl={q}&fist=1' + ('&ns=1' if ns else '') + (f'&swk={SWK[cid]}' if cid in SWK else ''), out]
     if os.path.exists(out) and REUSE: return out
     for _ in range(3):
         r = subprocess.run(cmd, cwd=CS_DIR, env=ENV, capture_output=True, text=True)

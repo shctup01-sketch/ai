@@ -2006,7 +2006,7 @@ def rig_quad(ob, H, args):
                 q = (p - duty) / (1 - duty); h = math.sin(math.pi * min(1.0, q / 0.92) ** 0.7)
                 off[leg] = Vector((0, stride / 2 - stride * smooth(0.05, 0.95, q), lift * h))
                 fold = math.sin(math.pi * min(1.0, q / 0.75)) if q < 0.75 else 0.0; reach = tw(q, 0.85, 0.12)
-                paw[leg] = (-1.25 * fold + 0.25 * reach) if fr_ else (-0.6 * fold + 0.35 * reach)
+                paw[leg] = (-1.25 * args.paw_fold * fold + 0.25 * reach) if fr_ else (-0.6 * fold + 0.35 * reach)   # --paw-fold: a heavy-pawed cat folds less
         w = 2 * math.pi * u
         if GAIT in ('bound', 'hop'):   # spine undulation + a leap between the front and hind landings
             fl = 0.15 if GAIT == 'bound' else 0.1; up = max(0.0, math.sin(w + 0.6)) * (0.03 if GAIT == 'bound' else 0.07) * H
@@ -2039,7 +2039,7 @@ def rig_quad(ob, H, args):
                 q = (p - rduty) / (1 - rduty); h = math.sin(math.pi * min(1.0, q / 0.9) ** 0.65)
                 off[leg] = Vector((0, rstride / 2 - rstride * smooth(0.0, 0.92, q), rlift * h))
                 fold = math.sin(math.pi * min(1.0, q / 0.7)) if q < 0.7 else 0.0; reach = tw(q, 0.86, 0.1)
-                paw[leg] = (-1.4 * fold + 0.35 * reach) if fr_ else (-0.8 * fold + 0.45 * reach)
+                paw[leg] = (-1.4 * args.paw_fold * fold + 0.35 * reach) if fr_ else (-0.8 * fold + 0.45 * reach)
         w = 2 * math.pi * u
         # spine: gathered (flexed, back up) while the hind legs reach under, stretched while the front legs reach out
         flex = math.sin(w - 0.6); fly = max(0.0, math.sin(w + 2.3)) ** 1.5
@@ -3139,6 +3139,7 @@ def main():
     ap.add_argument('--wing-open', type=float, default=0.6, help='bird with folded wings: how far (rad) the wing opens in the attack flap / hit (keep it below the tearing limit)')
     ap.add_argument('--cap', action='store_true', help='humanoid: everything above the head joint (hat, mushroom cap) rides rigidly on the Head bone; with --style caster also a cap sway idle and a stiff waddle walk')
     ap.add_argument('--drop-poles', action='store_true', help='delete separate long thin pieces (a stray pole jutting out of the body)')
+    ap.add_argument('--paw-fold', type=float, default=1.0, help='quad walk/run: scale of the front paw fold under the wrist in the swing (1 = as before; 0.45 for a cat whose paw curls in too far)')
     ap.add_argument('--no-turn', action='store_true', help='quad: keep the facing even if the model is wider than long (a squat toad)')
     ap.add_argument('--ghost', action='store_true', help='humanoid: legless floating spirit (robe to the ground, no legs): legs rigid on the pelvis, hovering idle and glide walk')
     ap.add_argument('--stiff-upper', action='store_true', help='humanoid with big back wings fused to the arms (harpy): legs walk, the upper body (arms, spine, head) moves as one block; attack = rear back and lunge')
