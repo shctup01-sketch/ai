@@ -1,0 +1,17 @@
+{
+  "name": "draen-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Authoritative multiplayer server for the rpg village game",
+  "main": "src/index.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/index.js",
+    "bots": "node bots/bots.js",
+    "grid": "node tools/grid2bin.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

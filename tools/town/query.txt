@@ -1,0 +1,1 @@
+pxm=8&fw=2&fh=2&yaw=0.7854&ws=1.4&shake=1&cob=1&lush=1&fine=1&nat=1&rag=1&grd=1&rw=1&ki=2.0&hi=0.7&exp=1.0&tp=40&tufts=0.7&shx=140&shcx=0&shcz=35&sund=4&gx0=-130&gx1=128&gz0=-118&gz1=124&trees=540&trail=1&exp_only=1

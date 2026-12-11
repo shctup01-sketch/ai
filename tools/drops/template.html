@@ -1,0 +1,156 @@
+<title>드라엔 드랍 도감</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* layout: one column ledger, 680px max; a sticky level filter; every hunting ground is a fold-out card whose closed face already shows what 100 kills bring */
+:root {
+  --bg: #f1f4f1; --panel: #ffffff; --line: #d5ddd7; --fg: #18221e; --mute: #5d6b64;
+  --accent: #1c6b58; --accent-soft: #dcece6; --gear: #8a5a00; --gear-soft: #f6ead0; --rare: #6b3fa8; --rare-soft: #ece2f8; --warn: #a23a2c; --warn-soft: #f7e1dd;
+  --display: 'Gowun Batang', 'Noto Serif KR', serif; --body: 'Noto Sans KR', system-ui, -apple-system, 'Malgun Gothic', sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #101614; --panel: #18201d; --line: #2b3732; --fg: #e4ebe7; --mute: #94a39c;
+  --accent: #6fcdb3; --accent-soft: #1b322b; --gear: #e6b85a; --gear-soft: #33290f; --rare: #c3a2f2; --rare-soft: #2a2140; --warn: #f09a8c; --warn-soft: #3a1d18; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #101614; --panel: #18201d; --line: #2b3732; --fg: #e4ebe7; --mute: #94a39c;
+  --accent: #6fcdb3; --accent-soft: #1b322b; --gear: #e6b85a; --gear-soft: #33290f; --rare: #c3a2f2; --rare-soft: #2a2140; --warn: #f09a8c; --warn-soft: #3a1d18; color-scheme: dark }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 15px/1.6 var(--body); padding-block: 20px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); font-variant-numeric: tabular-nums; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+main { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+h1 { font: 700 28px/1.25 var(--display); margin: 0; text-wrap: balance; }
+h2 { font: 700 19px/1.3 var(--display); margin: 0 0 10px; text-wrap: balance; }
+.sub { color: var(--mute); margin: 4px 0 0; font-size: 13px; }
+p { margin: 0; }
+.facts { display: flex; flex-direction: column; gap: 10px; padding: 0; margin: 0; list-style: none; }
+.facts li { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.facts b { color: var(--accent); }
+.facts .hot { border-color: var(--warn); background: var(--warn-soft); } .facts .hot b { color: var(--warn); }
+details.box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+details.box > summary { cursor: pointer; padding: 12px 14px; font-weight: 700; list-style: none; display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+details.box > summary::-webkit-details-marker { display: none; }
+details.box > summary::after { content: '펼치기'; font-weight: 400; font-size: 12px; color: var(--mute); flex: none; }
+details.box[open] > summary::after { content: '접기'; }
+details.box > .in { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+summary:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rules { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.tw { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--mute); font-weight: 500; font-size: 12px; white-space: nowrap; }
+td.c, th.c { white-space: nowrap; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 8px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--line); }
+.chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; } .chips::-webkit-scrollbar { display: none; }
+.chips button { flex: none; font: 500 13px var(--body); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+.chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+#q { width: 100%; font: 15px var(--body); padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); }
+#list { display: flex; flex-direction: column; gap: 10px; }
+.zone > summary { flex-direction: column; align-items: stretch; gap: 8px; }
+.zone > summary::after { align-self: flex-end; margin-top: -4px; }
+.zh { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.zn { font: 700 17px/1.3 var(--display); min-width: 0; }
+.zl { flex: none; color: var(--mute); font-size: 13px; font-weight: 500; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; font-weight: 400; }
+.st { background: var(--bg); border-radius: 8px; padding: 6px 8px; min-width: 0; }
+.st i { display: block; font-style: normal; font-size: 11px; color: var(--mute); letter-spacing: .02em; }
+.st b { font-size: 15px; white-space: nowrap; }
+.st.g b { color: var(--gear); } .st.none b { color: var(--mute); font-weight: 500; font-size: 13px; }
+.mob { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.mh { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: baseline; }
+.mn { font-weight: 700; } .ml { color: var(--mute); font-size: 13px; }
+.tag { font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+.tag.ag { background: var(--warn-soft); color: var(--warn); } .tag.el { background: var(--rare-soft); color: var(--rare); } .tag.tr { background: var(--warn-soft); color: var(--warn); font-weight: 700; } .dr li.u span:first-child, .dr li.j span:first-child { font-weight: 700; } .dr li.j span:first-child { color: var(--rare); }
+.mi { color: var(--mute); font-size: 12.5px; }
+.dr { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.dr li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; font-size: 13.5px; }
+.dr li span:first-child { min-width: 0; } .dr li span:last-child { flex: none; text-align: right; color: var(--mute); }
+.dr .g span:first-child { color: var(--gear); font-weight: 500; } .dr .u span:first-child { color: var(--rare); font-weight: 700; }
+.empty { color: var(--mute); padding: 20px 0; text-align: center; }
+.foot { color: var(--mute); font-size: 12.5px; }
+@media (max-width: 380px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+<main>
+  <header>
+    <h1>드라엔 드랍 도감</h1>
+    <p class="sub">v101 기준 · 게임 코드의 드랍 규칙을 그대로 계산한 값 · 혼자 하는(오프라인) 플레이 기준</p>
+  </header>
+
+  <section>
+    <h2>몬스터마다 특색이 하나씩 있어요</h2>
+    <p class="sub" style="margin:0 0 8px">게임에서 몬스터를 선택하면 이름 위에 ✦ 표시로 보입니다. 공통 드랍에 더해 아래 것을 더 줍니다.</p>
+    <ul class="facts" id="facts"></ul>
+  </section>
+
+  <details class="box">
+    <summary>모든 몬스터에 공통인 규칙</summary>
+    <div class="in">
+      <ul class="rules">
+        <li><b>떨어진 물건은 바닥에 놓입니다.</b> 다가가서 주워야 가방에 들어와요 (모바일 줍기 버튼, PC는 Z 키나 물건 클릭). 3분이 지나면 사라집니다. 루엔은 바로 들어옵니다.</li>
+        <li>드랍은 항목마다 따로 굴립니다. 한 마리에서 여러 개가 같이 나올 수 있어요.</li>
+        <li>모든 몬스터가 조금씩 주는 것: 체력 물약, 주문서 2%, 그 레벨대 장비 0.4% (Lv10 이하는 3%), 제작 재료.</li>
+        <li><b>이름이 붙은 장비</b>(예: 오크 전투대장 → 전투대장의 투구)는 그 몬스터가 직접 떨굽니다. 표에서 굵게 보이는 줄이에요.</li>
+        <li>"목록에서 1개"로 나오는 장비의 60%는 내 직업이 쓸 수 있는 것만 골라서 나옵니다.</li>
+        <li>주운 장비는 <b>미확인</b> 상태입니다. 5%는 축복, 5%는 저주이고, 장신구가 아니면 10% 확률로 +1~+3 강화가 붙어 있어요.</li>
+        <li>정예가 아닌 몬스터도 5% 확률로 <b>정예</b>로 나옵니다. 정예는 체력 1.4배, 경험치·루엔 1.5배, 드랍 확률 1.5배예요. 아래 확률은 이것까지 넣은 평균입니다.</li>
+        <li>루엔은 표시값의 70~130% 사이로 들어옵니다. 아래 숫자는 평균이에요 (루엔 주머니·대박 포함).</li>
+        <li>경험치는 내 레벨이 몬스터보다 5 이상 높으면 깎입니다 (5 차이 90%, 한 레벨 더 벌어질 때마다 10%씩, 최저 10%). 나보다 높은 몬스터는 레벨당 5%씩, 최대 25% 더 줍니다.</li>
+        <li>물약은 Lv29까지 하급, Lv30~54 중급, Lv55부터 상급이 나옵니다.</li>
+        <li>Lv10 이하에서 정예·보스가 아닌 몬스터는 먼저 공격하지 않습니다.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details class="box">
+    <summary>레벨대별 장비 목록</summary>
+    <div class="in">
+      <p>"Lv○~○ 목록에서 1개"는 그 레벨대와 바로 아래 레벨대 장비 중에서 나옵니다. 견습 장비는 드랍되지 않아요.</p>
+      <div id="early"></div>
+    </div>
+  </details>
+
+  <section>
+    <h2>사냥터별 기대 득템</h2>
+    <p class="sub" style="margin:0 0 8px">카드의 숫자는 그 사냥터에서 <b>100마리</b>를 잡았을 때의 평균입니다. 눌러서 몬스터별 드랍표를 펼치세요.</p>
+    <div class="bar">
+      <div class="chips" id="chips" role="group" aria-label="레벨대"></div>
+      <input id="q" type="search" placeholder="사냥터·몬스터 이름으로 찾기" aria-label="사냥터·몬스터 이름으로 찾기">
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <p class="foot">온라인 서버는 아직 예전 규칙이라 이 표와 다를 수 있어요. 사냥터의 몬스터 비중은 스폰 목록 기준이고, 실제로는 자리마다 조금씩 다릅니다.</p>
+</main>
+<script>
+const DATA = /*DATA*/;
+const { Z, M, E } = DATA, $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pct = p => { const v = p * 100; return (v >= 10 ? Math.round(v) : v >= 1 ? +v.toFixed(1) : +v.toFixed(3)) + '%'; };
+const per = p => p >= 1 ? '반드시' : p >= 0.1 ? pct(p) : `${pct(p)} · 약 ${Math.round(1 / p).toLocaleString()}마리당 1`;
+const num = v => v >= 100 ? Math.round(v).toLocaleString() : v >= 10 ? (+v.toFixed(1)).toLocaleString() : String(+v.toFixed(2));
+
+// the traits
+$('facts').innerHTML = DATA.T.map(t => `<li${t[0] === 'J' ? ' class="hot"' : ''}><b>✦ ${esc(t[1])}</b> <span style="color:var(--mute)">· ${t[3]}종</span><br>${esc(t[2])}</li>`).join('');
+const TN = Object.fromEntries(DATA.T.map(t => [t[0], t[1]]));
+
+// gear by level band
+$('early').innerHTML = E.filter(e => e[1].length).map(e => `<p style="font-weight:700;margin:6px 0 2px">${e[0]} 몬스터</p><div class="tw"><table><thead><tr><th>장비</th><th class="c">종류</th><th class="c">직업</th><th>능력</th></tr></thead><tbody>${e[1].map(g => `<tr><td>${esc(g.n)}</td><td class="c">${g.k}</td><td class="c">${g.w}</td><td>${esc(g.s)}</td></tr>`).join('')}</tbody></table></div>`).join('');
+
+// hunting grounds
+const BANDS = [['전체', 0, 99], ['Lv1~10', 1, 10], ['Lv11~20', 11, 20], ['Lv21~30', 21, 30], ['Lv31~40', 31, 40], ['Lv41~50', 41, 50], ['Lv51~60', 51, 60], ['Lv61~70', 61, 70]];
+let band = 0;
+try { const b = +localStorage.getItem('dropBand'); if (b > 0 && b < BANDS.length) band = b; } catch (e) {}
+function mobHtml(id, w, n) { const m = M[id];
+  return `<div class="mob"><div class="mh"><span class="mn">${esc(m.n)}</span><span class="ml">Lv${m.lv}</span>${m.boss ? '<span class="tag el">보스</span>' : m.el ? '<span class="tag el">정예</span>' : ''}${m.ag ? '<span class="tag ag">선공</span>' : '<span class="tag">비선공</span>'}<span class="tag tr">✦ ${esc(TN[m.tr])}</span></div>
+    <div class="mi">체력 ${m.hp} · 경험치 ${num(m.exp)} · 루엔 ${num(m.gold)}${n > 1 ? ` · 이 사냥터의 ${Math.round(w * 100)}%` : ''}</div>
+    <ul class="dr">${m.d.map(d => `<li class="${d[3]}"><span>${esc(d[0])}${d[2] ? ' ' + d[2] : ''}</span><span>${per(d[1])}</span></li>`).join('')}</ul></div>`; }
+function zoneHtml(z, open) { const lv = z.lo === z.hi ? `Lv${z.lo}` : `Lv${z.lo}~${z.hi}`, gear = z.g;
+  return `<details class="box zone"${open ? ' open' : ''}><summary><div class="zh"><span class="zn">${esc(z.n)}</span><span class="zl">${z.k} · ${lv}</span></div><div class="mi" style="margin:2px 0 6px">${z.tr.split('').map(t => '✦ ' + TN[t]).join(' · ')}</div>
+    <div class="stats"><div class="st g${gear ? '' : ' none'}"><i>장비</i><b>${gear ? num(gear) + '개' : '없음'}</b></div><div class="st"><i>물약</i><b>${num(z.p)}개</b></div><div class="st"><i>재료</i><b>${num(z.mt)}개</b></div><div class="st"><i>루엔</i><b>${z.gold.toLocaleString()}</b></div></div></summary>
+    <div class="in"><div class="mi">100마리 경험치 ${z.exp.toLocaleString()}</div>${z.m.map(([id, w]) => mobHtml(id, w, z.m.length)).join('')}</div></details>`; }
+function render() { const q = $('q').value.trim().toLowerCase(), [, lo, hi] = BANDS[band];
+  const L = Z.filter(z => z.hi >= lo && z.lo <= hi && (!q || z.n.toLowerCase().includes(q) || z.m.some(([id]) => M[id].n.toLowerCase().includes(q))));
+  $('list').innerHTML = L.length ? L.map(z => zoneHtml(z, L.length === 1)).join('') : '<p class="empty">맞는 사냥터가 없어요. 레벨대를 "전체"로 바꿔 보세요.</p>'; }
+$('chips').innerHTML = BANDS.map((b, i) => `<button type="button" data-i="${i}" aria-pressed="${i === band}">${b[0]}</button>`).join('');
+$('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; band = +b.dataset.i; try { localStorage.setItem('dropBand', band); } catch (err) {} for (const x of $('chips').children) x.setAttribute('aria-pressed', x === b); render(); });
+$('q').addEventListener('input', render);
+render();
+</script>

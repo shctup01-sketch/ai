@@ -1,0 +1,384 @@
+{
+ "_readme": "weapon items for the layer sheets. type = sword|shield|bow|staff (canonical frame: see weapons.js). builtin = hero2's own procedural mesh (bow, staff); model = a .glb normalised by add_weapon.py. default = the item a character of that class starts with. kn_shield (shield items): mount on knight_m's forearm ({out, up, yaw, tilt} in m/rad, crimson.js opt.shield); the flat round shield sits at out 0.065 so it is strapped to the forearm instead of floating off it.",
+ "bow": {
+  "name": "사냥꾼의 활",
+  "type": "bow",
+  "builtin": "bow",
+  "cls": "archer",
+  "default": true
+ },
+ "staff": {
+  "name": "마법사의 지팡이",
+  "type": "staff",
+  "builtin": "staff",
+  "cls": "mage",
+  "default": true
+ },
+ "sword_basic": {
+  "name": "한손검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/sword_basic.glb",
+  "default": true
+ },
+ "shield_wood_round": {
+  "name": "나무 원형 방패",
+  "type": "shield",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/shield_wood_round.glb",
+  "default": true,
+  "kn_shield": {
+   "out": 0.065,
+   "yaw": 3.14159,
+   "tilt": 3.14159
+  }
+ },
+ "sw_wind": {
+  "name": "바람결 장검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/sw_wind.glb"
+ },
+ "sw_oath": {
+  "name": "은빛 서약검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/sw_oath.glb"
+ },
+ "sw_miner": {
+  "name": "광부의 넓은 검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/sw_miner.glb"
+ },
+ "gs_steel": {
+  "name": "강철 대검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/gs_steel.glb",
+  "mo": "tw"
+ },
+ "sw_frost": {
+  "name": "서리은 왕관검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/sw_frost.glb"
+ },
+ "gs_giant": {
+  "name": "얼음 거인의 대검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/gs_giant.glb",
+  "mo": "tw"
+ },
+ "sw_dk": {
+  "name": "죽음의 기사의 불꽃검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/sw_dk.glb"
+ },
+ "sw_sand": {
+  "name": "모래 물결검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/sw_sand.glb"
+ },
+ "sw_obsid": {
+  "name": "흑요석 처형검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/sw_obsid.glb"
+ },
+ "sw_witch": {
+  "name": "마녀 사냥꾼의 세검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/sw_witch.glb"
+ },
+ "bw_app": {
+  "name": "견습 단궁",
+  "type": "bow",
+  "cls": "archer",
+  "model": "/repo/tools/autorig/weapons/bw_app.glb"
+ },
+ "bw_hunter": {
+  "name": "사냥꾼의 장궁",
+  "type": "bow",
+  "cls": "archer",
+  "model": "/repo/tools/autorig/weapons/bw_hunter.glb"
+ },
+ "bw_orc": {
+  "name": "오크 전투궁",
+  "type": "bow",
+  "cls": "archer",
+  "model": "/repo/tools/autorig/weapons/bw_orc.glb"
+ },
+ "bw_harpy": {
+  "name": "하피 깃 합성궁",
+  "type": "bow",
+  "cls": "archer",
+  "model": "/repo/tools/autorig/weapons/bw_harpy.glb"
+ },
+ "bw_frost": {
+  "name": "서리은 바람궁",
+  "type": "bow",
+  "cls": "archer",
+  "model": "/repo/tools/autorig/weapons/bw_frost.glb"
+ },
+ "bw_silver": {
+  "name": "은빛 사냥궁",
+  "type": "bow",
+  "cls": "archer",
+  "model": "/repo/tools/autorig/weapons/bw_silver.glb"
+ },
+ "bw_obsid": {
+  "name": "흑요석 그림자궁",
+  "type": "bow",
+  "cls": "archer",
+  "model": "/repo/tools/autorig/weapons/bw_obsid.glb",
+  "rot": [
+   0,
+   180,
+   0
+  ]
+ },
+ "bw_siren": {
+  "name": "세이렌의 현궁",
+  "type": "bow",
+  "cls": "archer",
+  "model": "/repo/tools/autorig/weapons/bw_siren.glb"
+ },
+ "st_app": {
+  "name": "견습 지팡이",
+  "type": "staff",
+  "cls": "mage",
+  "model": "/repo/tools/autorig/weapons/st_app.glb"
+ },
+ "st_oak": {
+  "name": "참나무 지팡이",
+  "type": "staff",
+  "cls": "mage",
+  "model": "/repo/tools/autorig/weapons/st_oak.glb"
+ },
+ "st_crystal": {
+  "name": "수정 지팡이",
+  "type": "staff",
+  "cls": "mage",
+  "model": "/repo/tools/autorig/weapons/st_crystal.glb"
+ },
+ "st_silver": {
+  "name": "은빛 지혜의 지팡이",
+  "type": "staff",
+  "cls": "mage",
+  "model": "/repo/tools/autorig/weapons/st_silver.glb"
+ },
+ "st_spirit": {
+  "name": "정령의 지팡이",
+  "type": "staff",
+  "cls": "mage",
+  "model": "/repo/tools/autorig/weapons/st_spirit.glb"
+ },
+ "st_frost": {
+  "name": "서리 별의 지팡이",
+  "type": "staff",
+  "cls": "mage",
+  "model": "/repo/tools/autorig/weapons/st_frost.glb"
+ },
+ "st_flame": {
+  "name": "불꽃 술사의 지팡이",
+  "type": "staff",
+  "cls": "mage",
+  "model": "/repo/tools/autorig/weapons/st_flame.glb"
+ },
+ "st_obsid": {
+  "name": "흑요석 심연의 지팡이",
+  "type": "staff",
+  "cls": "mage",
+  "model": "/repo/tools/autorig/weapons/st_obsid.glb"
+ },
+ "sd_big": {
+  "name": "큰 방패",
+  "type": "shield",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/sd_big.glb",
+  "kn_shield": {
+   "yaw": 3.14159
+  }
+ },
+ "sd_bone": {
+  "name": "뼈 방패",
+  "type": "shield",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/sd_bone.glb",
+  "kn_shield": {
+   "yaw": 3.14159
+  }
+ },
+ "sd_orc": {
+  "name": "오크 방패",
+  "type": "shield",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/sd_orc.glb",
+  "kn_shield": {
+   "yaw": 3.14159
+  }
+ },
+ "sd_steel": {
+  "name": "강철 방패",
+  "type": "shield",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/sd_steel.glb",
+  "kn_shield": {
+   "yaw": 3.14159
+  }
+ },
+ "sd_lizard": {
+  "name": "리자드 비늘 방패",
+  "type": "shield",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/sd_lizard.glb",
+  "kn_shield": {
+   "yaw": 3.14159
+  }
+ },
+ "sd_fsilver": {
+  "name": "서리은 방패",
+  "type": "shield",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/sd_fsilver.glb",
+  "kn_shield": {
+   "yaw": 3.14159
+  }
+ },
+ "sd_garg": {
+  "name": "가고일 석판 방패",
+  "type": "shield",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/sd_garg.glb",
+  "kn_shield": {
+   "yaw": 3.14159
+  }
+ },
+ "ax_wood": {
+  "name": "벌목 도끼",
+  "type": "axe",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/ax_wood.glb",
+  "mo": "tw"
+ },
+ "ax_orc": {
+  "name": "오크 전투도끼",
+  "type": "axe",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/ax_orc.glb",
+  "mo": "tw"
+ },
+ "mc_troll": {
+  "name": "트롤 뼈 곤봉",
+  "type": "club",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/mc_troll.glb"
+ },
+ "mc_fire": {
+  "name": "불의 수호자의 망치",
+  "type": "club",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/mc_fire.glb",
+  "mo": "tw"
+ },
+ "sp_lizard": {
+  "name": "리자드맨 삼지창",
+  "type": "spear",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/sp_lizard.glb",
+  "mo": "th"
+ },
+ "sp_garg": {
+  "name": "가고일 석창",
+  "type": "spear",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/sp_garg.glb",
+  "mo": "th"
+ },
+ "xb_keep": {
+  "name": "성채 연발 석궁",
+  "type": "bow",
+  "cls": "archer",
+  "model": "/repo/tools/autorig/weapons/xb_keep.glb",
+  "mo": "xb",
+  "note": "a crossbow turned into the bow frame (scratch: add_weapon normalise as crossbow, then aim +Z -> +X, hand2 -> bow grip)"
+ },
+ "gs_obsid": {
+  "name": "흑요석 참수검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/gs_obsid.glb",
+  "mo": "tw"
+ },
+ "gs_oath": {
+  "name": "은빛 서약 대검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/gs_oath.glb",
+  "mo": "tw"
+ },
+ "bw_bone": {
+  "name": "해골 궁수의 뼈활",
+  "type": "bow",
+  "cls": "archer",
+  "model": "/repo/tools/autorig/weapons/bw_bone.glb"
+ },
+ "st_dark": {
+  "name": "어둠 마법사의 지팡이",
+  "type": "staff",
+  "cls": "mage",
+  "model": "/repo/tools/autorig/weapons/st_dark.glb"
+ },
+ "st_skull": {
+  "name": "주술사의 해골 지팡이",
+  "type": "staff",
+  "cls": "mage",
+  "model": "/repo/tools/autorig/weapons/st_skull.glb"
+ },
+ "st_orc": {
+  "name": "오크 주술 지팡이",
+  "type": "staff",
+  "cls": "mage",
+  "model": "/repo/tools/autorig/weapons/st_orc.glb"
+ },
+ "dg_app": {
+  "name": "견습 단검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/dg_app.glb",
+  "mo": "st"
+ },
+ "dg_gob": {
+  "name": "고블린 독단검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/dg_gob.glb",
+  "mo": "st"
+ },
+ "dg_steel": {
+  "name": "강철 단검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/dg_steel.glb",
+  "mo": "st"
+ },
+ "dg_frost": {
+  "name": "서리은 단검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/dg_frost.glb",
+  "mo": "st"
+ },
+ "dg_shadow": {
+  "name": "그림자 암살자의 단검",
+  "type": "sword",
+  "cls": "knight",
+  "model": "/repo/tools/autorig/weapons/dg_shadow.glb",
+  "mo": "st"
+ }
+}
