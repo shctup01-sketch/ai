@@ -3705,5 +3705,144 @@
     "item": "ax_orc"
    }
   }
+ },
+ "golem_inferno": {
+  "model": "/repo/tools/autorig/models/golem_inferno.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "warden_inferno": {
+  "model": "/repo/tools/autorig/models/warden_inferno.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "kobold_miner": {
+  "model": "/repo/tools/autorig/models/kobold_miner.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "troll_stone": {
+  "model": "/repo/tools/autorig/models/troll_stone.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "golem_rune": {
+  "model": "/repo/tools/autorig/models/golem_rune.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "lizard_bog": {
+  "model": "/repo/tools/autorig/models/lizard_bog.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "hornet": {
+  "model": "/repo/tools/autorig/models/hornet.glb",
+  "kind": "bird",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "fly": 1.0
+ },
+ "scorpion_iron": {
+  "model": "/repo/tools/autorig/models/scorpion_iron.glb",
+  "kind": "spider",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
  }
 }
