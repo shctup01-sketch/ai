@@ -1,4 +1,4 @@
-# bushes, trees, stumps, logs and small stones whose root lands on a rock's picture: on screen they look stuck into the stone. drop them.
+# bushes, trees, stumps, logs, small stones and weeds whose root lands on a rock's picture: on screen they look stuck onto the stone. move them off or drop them.
 # only o_*.bin changes here; footfix.py then redraws the collision of what is left.   usage: bushrock.py [write]
 import json, re, sys, glob, os
 import numpy as np
@@ -10,7 +10,7 @@ PPM, SP, WK = 26.83, np.sin(0.5), 39.6 / 26.83
 ROCK = re.compile(r'^(boulder|outcrop|crag|cliff|basalt|stalagmite|spire|column|pillar|obelisk)')
 JIT = re.compile(r'^(stone|boulder|outcrop|pebbles|tuft|tall|fern|reed|flowers|shroom|stump|log|lily|thorns|basalt|snowdrift|bones)')
 rock = np.array([bool(ROCK.match(P[n]['b'])) or P[n]['c'] in ('crag', 'cliff') for n in NAMES])
-bush = np.array([P[n]['c'] in ('bush', 'tree') or re.match(r'^(stump|log|stone_|pebbles_)', P[n]['b']) is not None for n in NAMES])   # small stones too: a pebble drawn on a boulder's face reads as stuck to it
+bush = np.array([P[n]['c'] in ('bush', 'tree') or re.match(r'^(stump|log|stone_|pebbles_|tuft|tall|fern|reed|flowers|shroom|grass|thorns|bones|weed|dry|sapling|shrub)', P[n]['b']) is not None for n in NAMES])   # small stones and weeds too: a pebble or tuft drawn on a boulder's face reads as growing out of it
 def jit(p): return 0.36 if p['c'] in ('tree', 'bush') else 0.42 if JIT.match(p['b']) else 0
 def i32(v): v &= 0xFFFFFFFF; return v - (1 << 32) if v >= 1 << 31 else v
 def imul(a, b): return i32((a & 0xFFFFFFFF) * (b & 0xFFFFFFFF))
