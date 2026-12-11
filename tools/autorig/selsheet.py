@@ -1,7 +1,7 @@
 """High-resolution idle sheets for the character select / create screens (rpg/index.html gate): no pixel pass.
   python3 tools/autorig/selsheet.py [ids...]      (default: every character of rpg/chars/chars.json; REUSE=1 keeps finished renders)
 Each character is rendered like its game sheets (knight_m: knight/kn.js, the rest: render.js with ?fist=1: the hands close round the
-grip) but with CS px cells, 8 directions x FR idle frames: the bare body (wl=none) and one layer per item it can hold
+grip; archers ?ready=1: the bow held low across the thighs, an arrow on the string) but with CS px cells, 8 directions x FR idle frames: the bare body (wl=none) and one layer per item it can hold
 (rpg/chars/weapons.json chars.<id>.items, cut out against the body), so the screen shows what the character really holds;
 "ns" characters also get the arm-down body + two-hander layers (no shield). The ground shadow is dropped (the stage draws its own).
 One crop box per character (the union over everything), downscaled by OUT_K; the foot point is the world origin's projection (GY).
@@ -27,7 +27,7 @@ def job(cid, d, wl, ns=False):
         reg = json.load(open(os.path.join(HERE, 'weapons.json'))); sh = next((reg[i]['kn_shield'] for i in wl.split('+') if (reg.get(i) or {}).get('kn_shield')), None)
         sh = '&sh=' + urllib.parse.quote(json.dumps(sh)) if sh else ''
         cmd = ['node', os.path.join(HERE, 'knight/kn.js'), f'?world=1&raw=1&hd=1&pal=1&fr={FR}&dir={d}&rows=p_idle&cs={CS}&wl={q}{sh}', out]
-    else: cmd = ['node', os.path.join(HERE, 'render.js'), f'?ch={cid}&dir={d}&fr={FR}&rows=idle&cs={CS}&wl={q}&fist=1' + ('&ns=1' if ns else ''), out]
+    else: cmd = ['node', os.path.join(HERE, 'render.js'), f'?ch={cid}&dir={d}&fr={FR}&rows=idle&cs={CS}&wl={q}&fist=1' + ('&ready=1' if CH[cid].get('cls') == 'archer' else '') + ('&ns=1' if ns else ''), out]
     if os.path.exists(out) and REUSE: return out
     for _ in range(3):
         r = subprocess.run(cmd, cwd=CS_DIR, env=ENV, capture_output=True, text=True)

@@ -457,8 +457,66 @@ def handmix(cid, dry=False):
     return tot
 
 
+def knee(cid, dry=False):
+    """Knees set behind the leg (a long robe hid the legs from the landmark trace: mage_f's knee joint sat 16 cm behind the shin): every
+    knee bend then swung the shin round a point outside it and bent it into an S. The knee joint goes onto the shin's own centre line
+    (the median of the calf-weighted vertices between ankle and knee, front-to-back only); the shin below the knee also drops the pelvis /
+    thigh share the robe blend gave it (fully calf a little below the knee, faded in over the knee), so it bends only at the knee.
+       python3 tools/autorig/armfix.py --knee <id> [--dry]"""
+    g, ni, skin, J, names, prims = load(cid); G = g.G; ix = {n: i for i, n in enumerate(names)}
+    Pall = np.concatenate([p[1] for p in prims]); H = Pall[:, 1].max() - Pall[:, 1].min()
+    W0 = {n: g.world(J[i]) for i, n in enumerate(names)}; newpos = {}
+    for s in 'lr':
+        K, A = W0['calf_' + s][:3, 3], W0['foot_' + s][:3, 3]; ic = ix['calf_' + s]; zs = []
+        for p, P, Jn, Wt in prims:
+            wc = (Wt * (Jn == ic)).sum(1); m = (wc > 0.4) & (P[:, 1] > A[1] + 0.04 * H) & (P[:, 1] < K[1] - 0.04 * H) & (np.abs(P[:, 0] - K[0]) < 0.06 * H); zs += list(P[m, 2])
+        if len(zs) < 10: print(cid, s, 'too few shin vertices'); return 0
+        z = float(np.median(zs)); print(f'{cid} {s}: knee z {K[2]:.3f} -> {z:.3f} (shin {len(zs)} vertices)')
+        if abs(z - K[2]) > 0.02 * H: newpos['calf_' + s] = np.array([K[0], K[1], z])
+    if dry or not newpos: return len(newpos)
+    # only the knee's origin moves (same rotation); every other joint keeps its world place, so the foot is re-expressed under it
+    W1 = {n: W0[n].copy() for n in names}
+    for n, v in newpos.items(): W1[n][:3, 3] = v
+    par = lambda n: (G['nodes'][g.par[J[ix[n]]]].get('name', '') if J[ix[n]] in g.par else None)
+    moved = [n for n in names if n in newpos or par(n) in newpos]
+    for n in moved:
+        i = J[ix[n]]; pn = G['nodes'][g.par[i]].get('name', '') if i in g.par else None; pw = W1[pn] if pn in W1 else (g.world(g.par[i]) if i in g.par else np.eye(4))
+        loc = np.linalg.inv(pw) @ W1[n]; old = G['nodes'][i].get('translation', [0, 0, 0]); new = loc[:3, 3]
+        G['nodes'][i]['translation'] = [float(v) for v in new]
+        for an in G.get('animations', []):
+            for ch in an['channels']:
+                if ch['target'].get('node') == i and ch['target']['path'] == 'translation':
+                    smp = an['samplers'][ch['sampler']]; T, _, _ = g.acc(smp['output']); g.put(smp['output'], T + (new - np.array(old)))
+    IB, _, _ = g.acc(skin['inverseBindMatrices']); IB = IB.reshape(-1, 4, 4).transpose(0, 2, 1).copy()
+    for n in moved: IB[ix[n]] = np.linalg.inv(W1[n])
+    g.put(skin['inverseBindMatrices'], IB.transpose(0, 2, 1).reshape(-1, 16))
+    tot = 0; ipv = ix['pelvis']
+    for p, P, Jn, Wt in prims:
+        Jn = Jn.copy(); Wt = Wt.copy(); ch = False
+        for s in 'lr':
+            K, A = W1['calf_' + s][:3, 3], W1['foot_' + s][:3, 3]; ic, it, ifo = ix['calf_' + s], ix['thigh_' + s], ix['foot_' + s]
+            ab = A - K; u = np.clip(((P - K) @ ab) / (ab @ ab), 0, 1); d = np.linalg.norm(P - (K + np.outer(u, ab)), axis=1)
+            legw = ((Wt * np.isin(Jn, [ic, it, ifo])).sum(1))
+            sel = np.where((d < 0.045 * H) & (P[:, 1] < K[1]) & (P[:, 1] > A[1]) & (legw > 0.2))[0]
+            f = np.clip((K[1] - P[sel, 1]) / (0.06 * H), 0, 1)   # 0 at the knee .. 1 a little below it
+            for r, v in enumerate(sel):
+                w = {int(j): float(x) for j, x in zip(Jn[v], Wt[v]) if x > 0}; mv = (w.pop(ipv, 0) + w.pop(it, 0)) * f[r]
+                if mv < 1e-3: continue
+                rest = {int(j): float(x) for j, x in zip(Jn[v], Wt[v]) if x > 0}; rest[ipv] = rest.get(ipv, 0) * (1 - f[r]); rest[it] = rest.get(it, 0) * (1 - f[r]); rest[ic] = rest.get(ic, 0) + mv
+                top = sorted(((j, x) for j, x in rest.items() if x > 1e-4), key=lambda kv: -kv[1])[:4]; sw = sum(x for _, x in top)
+                Jn[v] = [j for j, _ in top] + [0] * (4 - len(top)); Wt[v] = [x / sw for _, x in top] + [0] * (4 - len(top)); tot += 1; ch = True
+        if ch:
+            a = p['attributes']; wt = G['accessors'][a['WEIGHTS_0']]['componentType']; g.put(a['JOINTS_0'], Jn)
+            if wt == 5126: g.put(a['WEIGHTS_0'], Wt)
+            else: mx = 255 if wt == 5121 else 65535; q = np.round(Wt * mx); q[np.arange(len(q)), q.argmax(1)] += mx - q.sum(1); g.put(a['WEIGHTS_0'], q)
+    g.save(); print(f'  {cid}: moved {len(newpos)} knees, re-weighted {tot} shin vertices'); return len(newpos)
+
+
 if __name__ == '__main__':
     a = sys.argv[1:]
+    if a and a[0] == '--knee':
+        for cid in [x for x in a[1:] if not x.startswith('--')]: knee(cid, '--dry' in a)
+        sys.exit()
     if a and a[0] == '--handmix':
         M = json.load(open(os.path.join(HERE, 'models.json'))); dry = '--dry' in a; ids = [x for x in a[1:] if not x.startswith('--')] or [k for k, v in M.items() if isinstance(v, dict) and v.get('kind') == 'humanoid' and not k.startswith('t_')]
         for cid in ids:
