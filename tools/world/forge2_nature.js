@@ -12,6 +12,10 @@ const skirt = (k, R, n) => { for (let q = 0; q < n; q++) { const a = rnd() * 6.2
 const RK = (k, o) => Object.assign({}, RB[k], o || {});
 // several rocks grown into one outcrop
 function outcrop(n, R, r0, r1, o) { for (let k = 0; k < n; k++) { const a = rnd() * 6.283, d = k ? rr(0.35, 1) * R : 0; rock(rr(r0, r1) * (k ? 1 : 1.25), Object.assign({}, o, { x: Math.cos(a) * d, z: Math.sin(a) * d * 0.8, sy: (o.sy || rr(0.7, 1.2)) * rr(0.8, 1.2) })); } }
+// a low outcrop: one main rock with smaller, lower rocks leaning on its sides and front, never one perched on top or poking up from behind it
+function outcropLow(n, R, r0, r1, o) { const r = rr(r0, r1) * 1.25, sy = o.sy || rr(0.7, 1.2); rock(r, Object.assign({}, o, { x: 0, z: 0, sy }));
+  for (let k = 1; k < n; k++) { const a = rnd() * 6.283, d = rr(0.75, 1.1) * r * 0.95, rk = r * rr(0.42, 0.65); let z = Math.sin(a) * d * 0.8; if (z < 0) z *= 0.35;
+    rock(rk, Object.assign({}, o, { x: Math.cos(a) * d, z, sy: sy * rr(0.5, 0.75) })); } }
 const treeSet = (name, n, model, h0, h1, tint, rad) => C(name, n, i => { const H = rr(h0, h1); if (Array.isArray(model)) conifer(H, tint, i); else broadleaf(/^willow/.test(name) ? 'willow' : model === 'DeadTree_1' ? 'dead' : /^(swamptree|darkoak|bloodtree)/.test(name) ? 'gnarl' : 'oak', H, tint, i); return { cls: 'tree', rad: rad || 0.34 }; });
 treeSet('pine', 9, ['Pine_1', 'Pine_2'], 6.2, 9.2); treeSet('oak', 9, 'CommonTree_3', 5.5, 8.6, null, 0.38); treeSet('oak_small', 5, 'CommonTree_3', 3.2, 4.6); treeSet('pine_small', 5, ['Pine_1', 'Pine_2'], 3, 4.5, null, 0.25);
 treeSet('oak_autumn', 6, 'CommonTree_3', 5.5, 8.2, TN.autumn, 0.38); treeSet('oak_gold', 5, 'CommonTree_3', 5.5, 8, TN.gold, 0.38); treeSet('dead', 8, 'DeadTree_1', 4, 7, null, 0.3);
@@ -25,7 +29,7 @@ bushSet('bush', 7); bushSet('bush_ash', 5, TN.ash, 'Bush_Common'); bushSet('bush
 for (const k of ['temp', 'grey', 'red', 'sand', 'ice', 'snow', 'volc', 'lava', 'moss', 'swamp', 'cave', 'dark', 'ash', 'salt', 'obsid']) {
   C('stone_' + k, 6, i => { const n = 1 + (rnd() * 3 | 0); for (let q = 0; q < n; q++) rock(rr(0.25, 0.6), RK(k, { x: rr(-0.6, 0.6) * (n - 1), z: rr(-0.5, 0.5) * (n - 1) })); skirt(k, 0.5, 2 + (rnd() * 4 | 0)); return { cls: 'stone', rad: n > 1 ? 0.5 : 0.3 }; });
   C('boulder_' + k, 7, i => { const br = rr(1.1, 2.0); rock(br, RK(k, i % 3 === 2 ? { sy: rr(0.8, 1.15), sx: rr(0.7, 0.95) } : {})); if (rnd() < 0.6) rock(rr(0.4, 0.8), RK(k, { x: rr(1, 1.8) * (rnd() < 0.5 ? -1 : 1), z: rr(-0.8, 0.8) })); skirt(k, br * 1.05, 4 + (rnd() * 6 | 0)); return { cls: 'rock', foot: 'hull' }; });
-  C('outcrop_' + k, 6, i => { outcrop(3 + (rnd() * 3 | 0), 2.2, 1.2, 2.2, RK(k, { sy: rr(0.8, 1.3) })); skirt(k, 2.6, 6 + (rnd() * 7 | 0)); return { cls: 'rock', foot: 'hull' }; });
+  C('outcrop_' + k, 6, i => { outcropLow(3 + (rnd() * 3 | 0), 2.2, 1.2, 2.2, RK(k, { sy: rr(0.8, 1.3) })); skirt(k, 2.6, 6 + (rnd() * 7 | 0)); return { cls: 'rock', foot: 'hull' }; });
   C('crag_' + k, 7, i => { outcrop(4 + (rnd() * 3 | 0), 3.4, 2.2, 3.6, RK(k, { sy: rr(1.2, 1.9), rough: 0.75, spire: 0.25 })); return { cls: 'crag', foot: 'hull' }; });
   C('cliff_' + k, 4, i => { const n = 3 + (rnd() * 2 | 0); for (let q = 0; q < n; q++) rock(rr(3.2, 4.6), RK(k, { x: (q - (n - 1) / 2) * 3.4 + rr(-0.6, 0.6), z: rr(-1, 1), sy: rr(1.5, 2.4), rough: 0.8, spire: 0.2, sx: rr(0.9, 1.2), sz: rr(0.8, 1.1) })); for (let q = 0; q < 3; q++) rock(rr(0.8, 1.6), RK(k, { x: rr(-6, 6), z: rr(2.2, 3.6) })); return { cls: 'cliff', foot: 'hull' }; });
 }
