@@ -1,0 +1,688 @@
+{
+ "_readme": "무기 레이어. 몸 시트(0~5.webp)는 맨손. 장착한 무기마다 같은 칸·프레임의 레이어 시트를 몸 위에 그린다: file = dir + \"w_\" + item + \"_\" + sheet + \".webp\" (sheet 0~5, 몸 시트와 같은 크기). 무기 뒤로 가려지는 몸 부분은 이미 잘려 있음. 그리는 순서: 몸 -> off(방패) -> main(검/활/지팡이). 레이어에 무기 그림자 포함. 새 무기: python3 tools/autorig/add_weapon.py (tools/autorig/README.md).",
+ "file": "{dir}w_{item}_{sheet}.webp",
+ "order": [
+  "off",
+  "main"
+ ],
+ "mo": {
+  "th": [
+   2,
+   3,
+   5,
+   6
+  ],
+  "xb": [
+   2,
+   3
+  ]
+ },
+ "items": {
+  "bow": {
+   "name": "사냥꾼의 활",
+   "type": "bow",
+   "slot": "main",
+   "cls": "archer",
+   "default": true
+  },
+  "staff": {
+   "name": "마법사의 지팡이",
+   "type": "staff",
+   "slot": "main",
+   "cls": "mage",
+   "default": true
+  },
+  "sword_basic": {
+   "name": "한손검",
+   "type": "sword",
+   "slot": "main",
+   "cls": "knight",
+   "default": true
+  },
+  "shield_wood_round": {
+   "name": "나무 원형 방패",
+   "type": "shield",
+   "slot": "off",
+   "cls": "knight",
+   "default": true
+  },
+  "sw_wind": {
+   "name": "바람결 장검",
+   "type": "sword",
+   "slot": "main",
+   "cls": "knight"
+  },
+  "sw_oath": {
+   "name": "은빛 서약검",
+   "type": "sword",
+   "slot": "main",
+   "cls": "knight"
+  },
+  "sw_miner": {
+   "name": "광부의 넓은 검",
+   "type": "sword",
+   "slot": "main",
+   "cls": "knight"
+  },
+  "gs_steel": {
+   "name": "강철 대검",
+   "type": "sword",
+   "slot": "main",
+   "cls": "knight",
+   "mo": "tw"
+  },
+  "sw_frost": {
+   "name": "서리은 왕관검",
+   "type": "sword",
+   "slot": "main",
+   "cls": "knight"
+  },
+  "gs_giant": {
+   "name": "얼음 거인의 대검",
+   "type": "sword",
+   "slot": "main",
+   "cls": "knight",
+   "mo": "tw"
+  },
+  "sw_dk": {
+   "name": "죽음의 기사의 불꽃검",
+   "type": "sword",
+   "slot": "main",
+   "cls": "knight"
+  },
+  "sw_sand": {
+   "name": "모래 물결검",
+   "type": "sword",
+   "slot": "main",
+   "cls": "knight"
+  },
+  "sw_obsid": {
+   "name": "흑요석 처형검",
+   "type": "sword",
+   "slot": "main",
+   "cls": "knight"
+  },
+  "sw_witch": {
+   "name": "마녀 사냥꾼의 세검",
+   "type": "sword",
+   "slot": "main",
+   "cls": "knight"
+  },
+  "bw_app": {
+   "name": "견습 단궁",
+   "type": "bow",
+   "slot": "main",
+   "cls": "archer"
+  },
+  "bw_hunter": {
+   "name": "사냥꾼의 장궁",
+   "type": "bow",
+   "slot": "main",
+   "cls": "archer"
+  },
+  "bw_orc": {
+   "name": "오크 전투궁",
+   "type": "bow",
+   "slot": "main",
+   "cls": "archer"
+  },
+  "bw_harpy": {
+   "name": "하피 깃 합성궁",
+   "type": "bow",
+   "slot": "main",
+   "cls": "archer"
+  },
+  "bw_frost": {
+   "name": "서리은 바람궁",
+   "type": "bow",
+   "slot": "main",
+   "cls": "archer"
+  },
+  "bw_silver": {
+   "name": "은빛 사냥궁",
+   "type": "bow",
+   "slot": "main",
+   "cls": "archer"
+  },
+  "bw_obsid": {
+   "name": "흑요석 그림자궁",
+   "type": "bow",
+   "slot": "main",
+   "cls": "archer"
+  },
+  "bw_siren": {
+   "name": "세이렌의 현궁",
+   "type": "bow",
+   "slot": "main",
+   "cls": "archer"
+  },
+  "st_app": {
+   "name": "견습 지팡이",
+   "type": "staff",
+   "slot": "main",
+   "cls": "mage"
+  },
+  "st_oak": {
+   "name": "참나무 지팡이",
+   "type": "staff",
+   "slot": "main",
+   "cls": "mage"
+  },
+  "st_crystal": {
+   "name": "수정 지팡이",
+   "type": "staff",
+   "slot": "main",
+   "cls": "mage"
+  },
+  "st_silver": {
+   "name": "은빛 지혜의 지팡이",
+   "type": "staff",
+   "slot": "main",
+   "cls": "mage"
+  },
+  "st_spirit": {
+   "name": "정령의 지팡이",
+   "type": "staff",
+   "slot": "main",
+   "cls": "mage"
+  },
+  "st_frost": {
+   "name": "서리 별의 지팡이",
+   "type": "staff",
+   "slot": "main",
+   "cls": "mage"
+  },
+  "st_flame": {
+   "name": "불꽃 술사의 지팡이",
+   "type": "staff",
+   "slot": "main",
+   "cls": "mage"
+  },
+  "st_obsid": {
+   "name": "흑요석 심연의 지팡이",
+   "type": "staff",
+   "slot": "main",
+   "cls": "mage"
+  },
+  "sd_big": {
+   "name": "큰 방패",
+   "type": "shield",
+   "slot": "off",
+   "cls": "knight"
+  },
+  "sd_bone": {
+   "name": "뼈 방패",
+   "type": "shield",
+   "slot": "off",
+   "cls": "knight"
+  },
+  "sd_orc": {
+   "name": "오크 방패",
+   "type": "shield",
+   "slot": "off",
+   "cls": "knight"
+  },
+  "sd_steel": {
+   "name": "강철 방패",
+   "type": "shield",
+   "slot": "off",
+   "cls": "knight"
+  },
+  "sd_lizard": {
+   "name": "리자드 비늘 방패",
+   "type": "shield",
+   "slot": "off",
+   "cls": "knight"
+  },
+  "sd_fsilver": {
+   "name": "서리은 방패",
+   "type": "shield",
+   "slot": "off",
+   "cls": "knight"
+  },
+  "sd_garg": {
+   "name": "가고일 석판 방패",
+   "type": "shield",
+   "slot": "off",
+   "cls": "knight"
+  },
+  "ax_wood": {
+   "name": "벌목 도끼",
+   "type": "axe",
+   "slot": "main",
+   "cls": "knight",
+   "mo": "tw"
+  },
+  "ax_orc": {
+   "name": "오크 전투도끼",
+   "type": "axe",
+   "slot": "main",
+   "cls": "knight",
+   "mo": "tw"
+  },
+  "mc_troll": {
+   "name": "트롤 뼈 곤봉",
+   "type": "club",
+   "slot": "main",
+   "cls": "knight"
+  },
+  "mc_fire": {
+   "name": "불의 수호자의 망치",
+   "type": "club",
+   "slot": "main",
+   "cls": "knight",
+   "mo": "tw"
+  },
+  "sp_lizard": {
+   "name": "리자드맨 삼지창",
+   "type": "spear",
+   "slot": "main",
+   "cls": "knight",
+   "mo": "th"
+  },
+  "sp_garg": {
+   "name": "가고일 석창",
+   "type": "spear",
+   "slot": "main",
+   "cls": "knight",
+   "mo": "th"
+  },
+  "xb_keep": {
+   "name": "성채 연발 석궁",
+   "type": "bow",
+   "slot": "main",
+   "cls": "archer",
+   "note": "a crossbow turned into the bow frame (scratch: add_weapon normalise as crossbow, then aim +Z -> +X, hand2 -> bow grip)",
+   "mo": "xb"
+  },
+  "gs_obsid": {
+   "name": "흑요석 참수검",
+   "type": "sword",
+   "slot": "main",
+   "cls": "knight",
+   "mo": "tw"
+  },
+  "gs_oath": {
+   "name": "은빛 서약 대검",
+   "type": "sword",
+   "slot": "main",
+   "cls": "knight",
+   "mo": "tw"
+  },
+  "bw_bone": {
+   "name": "해골 궁수의 뼈활",
+   "type": "bow",
+   "slot": "main",
+   "cls": "archer"
+  },
+  "st_dark": {
+   "name": "어둠 마법사의 지팡이",
+   "type": "staff",
+   "slot": "main",
+   "cls": "mage"
+  },
+  "st_skull": {
+   "name": "주술사의 해골 지팡이",
+   "type": "staff",
+   "slot": "main",
+   "cls": "mage"
+  },
+  "st_orc": {
+   "name": "오크 주술 지팡이",
+   "type": "staff",
+   "slot": "main",
+   "cls": "mage"
+  },
+  "dg_app": {
+   "name": "견습 단검",
+   "type": "sword",
+   "slot": "main",
+   "cls": "knight",
+   "mo": "st"
+  },
+  "dg_gob": {
+   "name": "고블린 독단검",
+   "type": "sword",
+   "slot": "main",
+   "cls": "knight",
+   "mo": "st"
+  },
+  "dg_steel": {
+   "name": "강철 단검",
+   "type": "sword",
+   "slot": "main",
+   "cls": "knight",
+   "mo": "st"
+  },
+  "dg_frost": {
+   "name": "서리은 단검",
+   "type": "sword",
+   "slot": "main",
+   "cls": "knight",
+   "mo": "st"
+  },
+  "dg_shadow": {
+   "name": "그림자 암살자의 단검",
+   "type": "sword",
+   "slot": "main",
+   "cls": "knight",
+   "mo": "st"
+  }
+ },
+ "chars": {
+  "knight_m": {
+   "items": [
+    "sword_basic",
+    "shield_wood_round",
+    "sw_wind",
+    "sw_oath",
+    "sw_miner",
+    "gs_steel",
+    "sw_frost",
+    "gs_giant",
+    "sw_dk",
+    "sw_sand",
+    "sw_obsid",
+    "sw_witch",
+    "sd_big",
+    "sd_bone",
+    "sd_orc",
+    "sd_steel",
+    "sd_lizard",
+    "sd_fsilver",
+    "sd_garg",
+    "ax_wood",
+    "ax_orc",
+    "mc_troll",
+    "mc_fire",
+    "sp_lizard",
+    "sp_garg",
+    "gs_obsid",
+    "gs_oath",
+    "dg_app",
+    "dg_gob",
+    "dg_steel",
+    "dg_frost",
+    "dg_shadow"
+   ],
+   "default": {
+    "main": "sword_basic",
+    "off": "shield_wood_round"
+   },
+   "under": {
+    "1": [
+     "0000000000000000",
+     "0000000000000000",
+     "0000000000000000",
+     "0000000000000000",
+     "0000000000000000",
+     "0001000000000010",
+     "0000111111111100",
+     "0000000000000000"
+    ],
+    "2": [
+     "0000000000010000",
+     "0000000000000000",
+     "0000000000011000",
+     "0000000000001000",
+     "0000000000011000",
+     "0000000000011000",
+     "0000000000011000",
+     "0000000000011000"
+    ],
+    "3": [
+     "000000000000",
+     "000000000001",
+     "000000000000",
+     "000000000000",
+     "000001000100",
+     "000010000000",
+     "000000000000",
+     "000000000000"
+    ],
+    "4": [
+     "00000000",
+     "00000000",
+     "11111111",
+     "00000000",
+     "00000000",
+     "00000000",
+     "00000000",
+     "00000000"
+    ],
+    "5": [
+     "00000000",
+     "11000000",
+     "11100000",
+     "00111000",
+     "00000000",
+     "00000000",
+     "00000000",
+     "00000000"
+    ],
+    "6": [
+     "00000000",
+     "00000000",
+     "00000000",
+     "00000000",
+     "00000000",
+     "00000000",
+     "00011100",
+     "00011000"
+    ]
+   },
+   "mo": {
+    "tw": 1.25,
+    "th": {
+     "2": 1.25,
+     "3": 1.3,
+     "5": 1.55,
+     "6": 1.35
+    },
+    "st": 1.25
+   }
+  },
+  "archer_m": {
+   "items": [
+    "bow",
+    "bw_app",
+    "bw_hunter",
+    "bw_orc",
+    "bw_harpy",
+    "bw_frost",
+    "bw_silver",
+    "bw_obsid",
+    "bw_siren",
+    "xb_keep",
+    "bw_bone"
+   ],
+   "default": {
+    "main": "bow"
+   },
+   "mo": {
+    "xb": 1
+   }
+  },
+  "archer_f": {
+   "items": [
+    "bow",
+    "bw_app",
+    "bw_hunter",
+    "bw_orc",
+    "bw_harpy",
+    "bw_frost",
+    "bw_silver",
+    "bw_obsid",
+    "bw_siren",
+    "xb_keep",
+    "bw_bone"
+   ],
+   "default": {
+    "main": "bow"
+   },
+   "mo": {
+    "xb": 1
+   }
+  },
+  "mage_m": {
+   "items": [
+    "staff",
+    "st_app",
+    "st_oak",
+    "st_crystal",
+    "st_silver",
+    "st_spirit",
+    "st_frost",
+    "st_flame",
+    "st_obsid",
+    "st_dark",
+    "st_skull",
+    "st_orc"
+   ],
+   "default": {
+    "main": "staff"
+   }
+  },
+  "mage_f": {
+   "items": [
+    "staff",
+    "st_app",
+    "st_oak",
+    "st_crystal",
+    "st_silver",
+    "st_spirit",
+    "st_frost",
+    "st_flame",
+    "st_obsid",
+    "st_dark",
+    "st_skull",
+    "st_orc"
+   ],
+   "default": {
+    "main": "staff"
+   }
+  },
+  "knight_f": {
+   "items": [
+    "sword_basic",
+    "shield_wood_round",
+    "sw_wind",
+    "sw_oath",
+    "sw_miner",
+    "gs_steel",
+    "sw_frost",
+    "gs_giant",
+    "sw_dk",
+    "sw_sand",
+    "sw_obsid",
+    "sw_witch",
+    "sd_big",
+    "sd_bone",
+    "sd_orc",
+    "sd_steel",
+    "sd_lizard",
+    "sd_fsilver",
+    "sd_garg",
+    "ax_wood",
+    "ax_orc",
+    "mc_troll",
+    "mc_fire",
+    "sp_lizard",
+    "sp_garg",
+    "gs_obsid",
+    "gs_oath",
+    "dg_app",
+    "dg_gob",
+    "dg_steel",
+    "dg_frost",
+    "dg_shadow"
+   ],
+   "default": {
+    "main": "sword_basic",
+    "off": "shield_wood_round"
+   },
+   "under": {
+    "0": [
+     "000000000000",
+     "000000000000",
+     "000000000000",
+     "000000000000",
+     "000000000000",
+     "111111111111",
+     "111111111111",
+     "000000000000"
+    ],
+    "1": [
+     "0000000000000000",
+     "1111000000000001",
+     "1100000000000000",
+     "0000000000000000",
+     "0000000000000000",
+     "1111111100001111",
+     "0000001011111000",
+     "0000000000000000"
+    ],
+    "2": [
+     "000000000000",
+     "000000000000",
+     "000000000000",
+     "010011000000",
+     "000000000000",
+     "000000000000",
+     "000000001000",
+     "000000000000"
+    ],
+    "3": [
+     "000000000000",
+     "000000000000",
+     "000000000000",
+     "010000000000",
+     "000000000000",
+     "000000000000",
+     "000000001000",
+     "000000000000"
+    ],
+    "4": [
+     "00000000",
+     "00110000",
+     "00111000",
+     "00000000",
+     "00000000",
+     "11111111",
+     "00111111",
+     "00100000"
+    ],
+    "5": [
+     "00000000",
+     "00100000",
+     "00100000",
+     "00000000",
+     "00000000",
+     "00000000",
+     "00000000",
+     "00000000"
+    ],
+    "6": [
+     "00011100",
+     "00000000",
+     "00011110",
+     "00000000",
+     "00000000",
+     "10000000",
+     "10000000",
+     "00000000"
+    ]
+   },
+   "mo": {
+    "tw": 1.2,
+    "th": {
+     "2": 1.05,
+     "3": 1.3,
+     "5": 1.78,
+     "6": 1.12
+    },
+    "st": 1
+   }
+  }
+ }
+}
