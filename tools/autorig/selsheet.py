@@ -20,7 +20,7 @@ CH = json.load(open(os.path.join(REPO, 'rpg/chars/chars.json')))
 ENV = dict(os.environ, NODE_PATH=(os.environ.get('NODE_PATH', '') + ':/opt/node22/lib/node_modules').strip(':'))
 
 
-KN_GRIP = {'back': 0.16}   # knight_m: the sword grip deeper in the gauntlet (through the middle of the fist, not the fingertips; crimson.js opt.grip)
+KN_GRIP = {'back': 0.11, 'kn': 0.05}   # knight_m: the sword grip deeper in the gauntlet (through the middle of the fist, not the fingertips; crimson.js opt.grip)
 
 
 def job(cid, d, wl, ns=False):
