@@ -20,18 +20,18 @@ CH = json.load(open(os.path.join(REPO, 'rpg/chars/chars.json')))
 ENV = dict(os.environ, NODE_PATH=(os.environ.get('NODE_PATH', '') + ':/opt/node22/lib/node_modules').strip(':'))
 
 
-KN_GRIP = {'back': 0.09, 'kn': -0.02}   # knight_m: the sword grip deeper in the gauntlet (through the middle of the fist, not the fingertips; crimson.js opt.grip)
+KN_GRIP = {'back': 0.09, 'kn': 0.03}   # knight_m: the sword grip deeper in the gauntlet (through the middle of the fist, not the fingertips; crimson.js opt.grip); kn 0.03: the handle runs through the palm, not beside the fingers, in all 8 directions
 SWK = {'mage_m': 0.35}   # share of the baked idle sway kept (hero2 ?swk): mage_m's robe flaps swung too far by the knees
 
 
-def job(cid, d, wl, ns=False):
-    out = f'{TMP}/{cid}_{d}_{"n" if ns else ""}{wl}.png'
+def job(cid, d, wl, ns=False, fr=FR):
+    out = f'{TMP}/{cid}_{d}_{"n" if ns else ""}{wl}' + ('' if fr == FR else f'_f{fr}') + '.png'
     q = urllib.parse.quote(wl, safe='')   # '+' would read as a space
     if cid == 'knight_m':   # shield items carry their own mount on this knight's forearm (as in wsheets.py)
         reg = json.load(open(os.path.join(HERE, 'weapons.json'))); sh = next((reg[i]['kn_shield'] for i in wl.split('+') if (reg.get(i) or {}).get('kn_shield')), None)
         sh = '&sh=' + urllib.parse.quote(json.dumps(sh)) if sh else ''
-        cmd = ['node', os.path.join(HERE, 'knight/kn.js'), f'?world=1&raw=1&hd=1&pal=1&fr={FR}&dir={d}&rows=p_idle&cs={CS}&wl={q}{sh}&grip=' + urllib.parse.quote(json.dumps(KN_GRIP)), out]
-    else: cmd = ['node', os.path.join(HERE, 'render.js'), f'?ch={cid}&dir={d}&fr={FR}&rows=idle&cs={CS}&wl={q}&fist=1' + ('&ns=1' if ns else '') + (f'&swk={SWK[cid]}' if cid in SWK else ''), out]
+        cmd = ['node', os.path.join(HERE, 'knight/kn.js'), f'?world=1&raw=1&hd=1&pal=1&fr={fr}&dir={d}&rows=p_idle&cs={CS}&wl={q}{sh}&grip=' + urllib.parse.quote(json.dumps(KN_GRIP)), out]
+    else: cmd = ['node', os.path.join(HERE, 'render.js'), f'?ch={cid}&dir={d}&fr={fr}&rows=idle&cs={CS}&wl={q}&fist=1' + ('&ns=1' if ns else '') + (f'&swk={SWK[cid]}' if cid in SWK else ''), out]
     if os.path.exists(out) and REUSE: return out
     for _ in range(3):
         r = subprocess.run(cmd, cwd=CS_DIR, env=ENV, capture_output=True, text=True)
@@ -73,6 +73,23 @@ def main(ids):
                 sh.save(fn, quality=QB if wl == 'none' else QW, method=6, alpha_quality=85); kb += os.path.getsize(fn)
         man[cid] = {'w': ow, 'h': oh, 'n': FR, 'ln': FR // LSTEP, 'ms': MS, 'ax': round(float(ax - x0) * OUT_K, 1), 'ay': round(float(ay - y0) * OUT_K, 1), 'hh': round(float(hh) * OUT_K, 1), 'items': items}
         if NS: man[cid]['ns'] = 1
+        # mu[dir]: is the shield nearer the camera than the weapon? (the item layers are only cut against the body, so the page draws them
+        # off-hand first by default; where the shield is in front, the weapon goes under it). Judged on a two-item render: in the pixels both
+        # single-item layers cover, whose colour the pair render shows
+        pairs = [(m_, o_) for (m_, o_) in [('sw_dk', 'sd_garg'), ('sword_basic', 'shield_wood_round'), ('sw_oath', 'sd_big')] if m_ in items and o_ in items]
+        if pairs:
+            with ThreadPoolExecutor(JOBS) as ex: list(ex.map(lambda w: job(cid, w[0], w[1], False, 1), [(d, f'{a_}+{b_}') for d in range(8) for (a_, b_) in pairs]))
+            mu = []
+            for d in range(8):
+                vo = vm = 0
+                for (mi, oi) in pairs:
+                    A = load(fp(mi, False, d))[:, :CS].astype(int); O = load(fp(oi, False, d))[:, :CS].astype(int); P = load(f'{TMP}/{cid}_{d}_{mi}+{oi}_f1.png')[:, :CS].astype(int)
+                    ov = (A[..., 3] > 200) & (O[..., 3] > 200) & (P[..., 3] > 200)
+                    if ov.sum() < 30: continue
+                    da = np.abs(P[..., :3] - A[..., :3]).sum(-1)[ov]; do = np.abs(P[..., :3] - O[..., :3]).sum(-1)[ov]
+                    vm += int((da + 6 < do).sum()); vo += int((do + 6 < da).sum())
+                mu.append(1 if vo > vm else 0)
+            man[cid]['mu'] = mu
         print(cid, {k: v for k, v in man[cid].items() if k != 'items'}, f'{kb // 1024} KB', flush=True)
         json.dump(man, open(mp, 'w'), indent=1)
 

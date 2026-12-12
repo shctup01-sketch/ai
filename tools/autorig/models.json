@@ -1972,7 +1972,8 @@
   "narrow": {
    "walk": 0.26,
    "idle": 0.36
-  }
+  },
+  "gripL": 1.35
  },
  "thug_harbor": {
   "model": "/repo/tools/autorig/models/thug_harbor.glb",
@@ -3826,7 +3827,7 @@
  },
  "hornet": {
   "model": "/repo/tools/autorig/models/hornet.glb",
-  "kind": "bird",
+  "kind": "insect",
   "clips": {
    "idle": "idle",
    "walk": "walk",

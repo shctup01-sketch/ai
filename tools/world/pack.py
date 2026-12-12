@@ -11,7 +11,7 @@ GROUPS=[('dungeon',r'^(wall_(crypt|dungeon|tower|icew|sandw)|bars_|stairs_|pilla
  ('ash',r'(_ash|_grey_|^tomb|^mausoleum|^coffin|^ironfence|^dead_\d|_orc|^totem|^barricade)'),
  ('mist',r'(_mist|willow|swamp|^reed|^lily|crystal|turtle|lighthouse|misttower|stilthut|house_lake|boat|shipwreck|_moss|^pier)'),
  ('sand',r'(_red|_sand|_dry|cactus|palm|mesa|obelisk|_salt|_ice|_snow|_frost|snowdrift|giantbones|royal|castles)'),
- ('dark',r'(_dark|blood|burnt|thorns|cocoon|_volc|_lava|_obsid|basalt|vent|eggs|dragonbones|witch|cauldron|cage|citadel|keep_black|shroom_glow|_ash_)'),
+ ('dark',r'(_dark|blood|burnt|thorns|cocoon|^web|spidernest|_volc|_lava|_obsid|basalt|vent|eggs|dragonbones|witch|cauldron|cage|citadel|keep_black|shroom_glow|_ash_)'),
  ('temp',r'.')]
 def group(n):
     for g,rx in GROUPS:

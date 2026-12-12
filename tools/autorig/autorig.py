@@ -39,6 +39,10 @@ def smooth(a, b, x):
     u = min(1.0, max(0.0, (x - a) / (b - a))); return u * u * (3 - 2 * u)
 
 
+def smooth_arr(a, b, x):
+    u = np.clip((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u)
+
+
 def rot(axis, ang):
     return Matrix.Rotation(ang, 3, axis)
 
@@ -2725,9 +2729,10 @@ def rig_snake(ob, H, args):
             e = [0.35 * max(0.0, math.sin(2 * math.pi * (sc[k] / 0.5 + u))) * (1 - 0.5 * sc[k]) for k in range(g0)]
             pit = [-(e[k] - (e[k - 1] if k else 0.0)) for k in range(g0)] + lean_w(0.12 * math.sin(4 * math.pi * u))[g0:]
             return pose(gS(0, 0.08), pitch=pit, neck_yaw=0.1 * math.sin(2 * math.pi * u), head_p=0.1 * math.sin(4 * math.pi * u), mouth=1 + 0.08 * math.sin(4 * math.pi * u), balls=balls)
-        th = sS(u, 0.95)
-        return pose(th, pitch=lean_w(0.22), neck_yaw=0.05 * math.sin(2 * math.pi * u), head_y=-0.05 * math.sin(2 * math.pi * u), head_p=-0.15,
-                    jaw=-0.2, body_t=Vector((0, 0, 0)), balls=balls, anchor=True)
+        th = sS(u, 0.95); fs = getattr(args, 'front_sway', 0.0) or 0.0; w1 = 2 * math.pi * u   # --front-sway: the raised front rides the wave (sway, bob, roll)
+        p = [x + y for x, y in zip(lean_w(0.22 + 0.1 * fs * math.sin(2 * w1 + 0.8)), neck_s(-0.18 * fs * math.sin(w1 + 0.5), 0.22 * fs * math.sin(w1 + 0.5)))]
+        return pose(th, pitch=p, neck_yaw=(0.05 + 0.3 * fs) * math.sin(w1), head_y=-(0.05 + 0.22 * fs) * math.sin(w1 - 0.4), head_p=-0.15 + 0.1 * fs * math.sin(2 * w1 + 1.6),
+                    head_r=0.12 * fs * math.sin(w1 - 0.8), roll=0.07 * fs * math.sin(w1 + 0.3), jaw=-0.2, body_t=Vector((0, 0, 0.03 * H * fs * max(0.0, math.sin(2 * w1 + 0.8)))), balls=balls, anchor=True)
     clips['walk'] = (32, walk)
     # attack: 27 frames sampled at 12 -> sample k is u = k / 12; the bite lands on sample 5 (u 0.417), sample 4 (u 0.333) is the full coil
 
@@ -2985,6 +2990,114 @@ def rig_bird(ob, H, args):
 
 
 # =====================================================================================================================
+# 7b. insect (hornet / wasp / bee): a rigid flying body (head, thorax, abdomen), two wing pairs and the legs hanging below.
+# The source is modelled level-ish, head at -Y. Wings buzz: the beat is locked to the sheet sampling so every sampled
+# frame alternates wings up / wings down (a strobe that reads as a blur of wingbeats); the body bobs, the abdomen pumps
+# and the attack curls the abdomen under and jabs the sting forward.
+# =====================================================================================================================
+def rig_insect(ob, H, args):
+    V = verts(ob); S = surface_points(ob, 120000); x, y, z = S.T; ax = np.abs(x)
+    core = S[ax < 0.06 * H]
+    # wings: thin sheets high up, out to the sides (the widest, highest surface)
+    zw0 = np.percentile(S[ax > 0.8 * ax.max(), 2], 5)   # lowest wing height far out
+    wing = lambda P: (P[:, 2] > zw0 - 0.08 * H) & (np.abs(P[:, 0]) > 0.12 * H) & (P[:, 1] < np.percentile(core[:, 1], 45))
+    Wm = S[wing(S)]
+    body = S[~wing(S)]
+    # body parts along the core: abdomen = the rear mass, head = the front mass, thorax between them (where the wings root)
+    yr = core[:, 1]; y0, y1 = yr.min(), yr.max(); L = y1 - y0
+    root_w = {}
+    for sd, sg in (('l', 1), ('r', -1)):
+        q = Wm[Wm[:, 0] * sg > 0]; inner = q[np.argsort(np.abs(q[:, 0]))[:200]].mean(0); tip = q[np.argsort(-np.hypot(q[:, 0], q[:, 1] - inner[1]))[:30]].mean(0)
+        root_w[sd] = (inner, tip)
+    tc = np.array([0.0, (root_w['l'][0][1] + root_w['r'][0][1]) / 2, (root_w['l'][0][2] + root_w['r'][0][2]) / 2 - 0.12 * H])   # thorax centre, under the wing roots
+    ab = core[core[:, 1] > tc[1] + 0.1 * L]; ac = ab.mean(0); ac[0] = 0; sting = core[np.argsort(-core[:, 1])[:20]].mean(0); sting[0] = 0
+    hd = core[core[:, 1] < tc[1] - 0.05 * L]; hc = hd.mean(0) if len(hd) else tc + [0, -0.2 * L, -0.1 * H]; hc[0] = 0
+    face = hd[np.argsort(hd[:, 1])[:30]].mean(0) if len(hd) else hc + (hc - tc); face[0] = 0
+    nk = (tc + hc) / 2; pt = tc + 0.55 * (ac - tc); mid = ac + 0.3 * (sting - ac)
+    log('insect: thorax %s head %s abdomen %s sting %s (m)' % tuple(np.round(v, 2).tolist() for v in (tc, hc, ac, sting)))
+    J = {'root': np.zeros(3), 'pelvis': tc, 'Head': nk, 'tail_01': pt, 'tail_02': mid}
+    tails = {'root': [0, 0.1 * H, 0], 'pelvis': tc + [0, 0, 0.1 * H], 'Head': face, 'tail_01': mid, 'tail_02': sting}
+    bones = [('root', None), ('pelvis', 'root'), ('Head', 'pelvis'), ('tail_01', 'pelvis'), ('tail_02', 'tail_01')]
+    for sd in 'lr':
+        r_, t_ = root_w[sd]; J['wing_%s_1' % sd] = r_; tails['wing_%s_1' % sd] = t_; bones.append(('wing_%s_1' % sd, 'pelvis'))
+        sg = 1 if sd == 'l' else -1; lg = np.array([0.18 * H * sg, tc[1], tc[2] - 0.1 * H]); J['legs_' + sd] = lg; tails['legs_' + sd] = lg + [0.1 * H * sg, 0.3 * L, -0.25 * H]; bones.append(('legs_' + sd, 'pelvis'))
+    for sd, sg in (('l', 1), ('r', -1)): bones.append(('ball_' + sd, 'root')); J['ball_' + sd] = np.array([0.05 * H * sg, 0, 0]); tails['ball_' + sd] = [0.05 * H * sg, -0.05 * H, 0]
+    arm = build_armature('Armature', bones, {b: J[b] for b, _ in bones}, tails)
+    deform = [b for b, _ in bones if b not in ('root', 'ball_l', 'ball_r')]
+
+    def post(P, names, W0):   # rigid parts with soft seams (no envelope smearing between the parts)
+        ix = {n: i for i, n in enumerate(names)}; W = np.zeros((len(P), len(names)))
+        wm = wing(P); legm = (~wm) & (np.abs(P[:, 0]) > 0.15 * H) & (P[:, 2] < tc[2] + 0.05 * H)
+        cen = np.array([tc, hc, ac, sting]); d = np.linalg.norm(P[:, None, :] - cen[None], axis=2); e = np.exp(-(d - d.min(1, keepdims=True)) / (0.035 * H)); e /= e.sum(1, keepdims=True)
+        W[:, ix['pelvis']] = e[:, 0]; W[:, ix['Head']] = e[:, 1]
+        u = np.clip(((P - ac) @ (sting - ac)) / max(np.dot(sting - ac, sting - ac), 1e-9), 0, 1); s2 = smooth_arr(0.15, 0.6, u)
+        W[:, ix['tail_01']] = (e[:, 2] + e[:, 3]) * (1 - s2); W[:, ix['tail_02']] = (e[:, 2] + e[:, 3]) * s2
+        for sd, sg in (('l', 1), ('r', -1)):
+            k = wm & (P[:, 0] * sg > 0); W[k] = 0; W[k, ix['wing_%s_1' % sd]] = 1
+            k = legm & (P[:, 0] * sg > 0); f = np.clip((np.abs(P[k, 0]) - 0.15 * H) / (0.06 * H), 0, 1)
+            W[k] *= (1 - f)[:, None]; W[k, ix['legs_' + sd]] += f
+        return W / np.maximum(W.sum(1, keepdims=True), 1e-9)
+    skin(ob, arm, deform, H, 'envelope', None, post)
+    fk = FK(arm); FLY = args.fly or 0.9
+    bx = Vector((0, 1, 0))
+    wax = {sd: Vector(np.cross(root_w[sd][1] - root_w[sd][0], [0, 0, 1])).normalized() for sd in 'lr'}   # flap hinge: across the wing, level
+
+    def pose(pitch=0.0, roll=0.0, yaw=0.0, lift=0.0, fwd=0.0, wing_=(0.0, 0.0), head=0.0, head_y=0.0, ab1=0.0, ab2=0.0, legs=0.0):
+        """pitch + = nose down about the thorax; wing_ = (left, right) flap (+ = up); ab + = abdomen curls under"""
+        loc = {'pelvis': rot('Y', roll) @ rot('Z', yaw) @ rot('X', -pitch), 'Head': rot('Z', head_y) @ rot('X', -head),
+               'tail_01': rot('X', ab1), 'tail_02': rot('X', ab2)}
+        for sd, sg, f in (('l', 1, wing_[0]), ('r', -1, wing_[1])):
+            loc['wing_%s_1' % sd] = Matrix.Rotation(-f, 3, wax[sd]) if sg > 0 else Matrix.Rotation(-f, 3, wax[sd])
+            loc['legs_' + sd] = rot('X', legs) @ rot('Y', 0.1 * legs * sg)
+        W, P = fk.run(loc, root_t=Vector((0, -fwd, lift)))
+        return fk.out(W, P)
+    # which sign of rotation about wax lifts the wing tip: test on the rest
+    for sd in 'lr':
+        t = Vector(root_w[sd][1] - root_w[sd][0])
+        if (Matrix.Rotation(-0.3, 3, wax[sd]) @ t).z < t.z: wax[sd] = -wax[sd]
+    UP, DN = 0.55, -0.45
+    buzz = lambda k: UP if k % 2 == 0 else DN   # sampled frame k of the sheet: alternate
+    def wb(i, n, cols):   # wing angle at baked frame i of n, locked to 'cols' samples per loop (sample k = frame k*n/cols)
+        k = i * cols / n; f = k - math.floor(k); a = buzz(int(math.floor(k))); b = buzz(int(math.floor(k)) + 1); return a + (b - a) * f
+    clips = {}; balls = lambda u, d: {('ball_' + sd): Vector((0.05 * H * sg, -d / 2 + d * ((u + ph) % 1.0) / 0.5, 0)) if (u + ph) % 1.0 < 0.5 else Vector((0.05 * H * sg, d / 2 - d * smooth(0, 1, ((u + ph) % 1.0 - 0.5) / 0.5), 0.3)) for sd, sg, ph in (('l', 1, 0), ('r', -1, 0.5))}
+    nI, nW = 36, 32
+
+    def idle(i):
+        u = i / nI; w = wb(i, nI, 12); s = math.sin(2 * math.pi * u)
+        return pose(pitch=-0.05 + 0.04 * math.sin(2 * math.pi * 2 * u), lift=FLY + 0.05 * H * math.sin(2 * math.pi * 2 * u), wing_=(w, w), roll=0.05 * s, yaw=0.05 * math.sin(2 * math.pi * u + 1),
+                    head=0.06 * math.sin(2 * math.pi * u + 0.5), head_y=0.08 * math.sin(2 * math.pi * u), ab1=0.08 * math.sin(2 * math.pi * 2 * u - 1), ab2=0.06 * math.sin(2 * math.pi * 2 * u - 1.6), legs=0.15 + 0.05 * s)
+    clips['idle'] = (nI, idle)
+
+    def walk(i):   # flying forward: nose down a little, legs trailing back, a sway
+        u = i / nW; w = wb(i, nW, 16); s = math.sin(2 * math.pi * u)
+        R, T, Sc = pose(pitch=0.12, lift=FLY + 0.04 * H * math.sin(2 * math.pi * 2 * u), wing_=(w, w), roll=0.08 * s, yaw=0.04 * s, head=-0.05, ab1=0.06 * math.sin(2 * math.pi * 2 * u), ab2=0.08 * math.sin(2 * math.pi * 2 * u - 0.7), legs=0.35)
+        T.update(balls(u, 1.2 * FLY)); return R, T, Sc
+    clips['walk'] = (nW, walk)
+
+    def atk(i):   # rear back, curl the abdomen under, dart forward and jab the sting (lands on sampled frame 5 of 12), back to the hover
+        u = i / 30; wu = smooth(0.0, 0.3, u) * (1 - smooth(0.3, 0.42, u)); jb = smooth(0.3, 0.42, u) * (1 - smooth(0.55, 0.95, u)); w = wb(i, 30, 16)
+        return pose(pitch=-0.25 * wu + 0.2 * jb, lift=FLY + 0.08 * H * wu - 0.15 * FLY * jb, fwd=-0.08 * H * wu + 0.3 * H * jb, wing_=(w, w), ab1=0.5 * wu + 0.9 * jb, ab2=0.4 * wu + 0.7 * jb, head=-0.15 * wu + 0.1 * jb, legs=0.1 - 0.3 * jb)
+    clips['atk'] = (30, atk); clips['skill'] = (30, atk)
+
+    def hit(i):
+        u = i / 14; k = math.sin(math.pi * smooth(0, 0.25, u)) if u < 0.25 else 1 - smooth(0.25, 1, u); wob = math.exp(-3 * u) * math.sin(2 * math.pi * 1.5 * u); w = wb(i, 14, 8)
+        return pose(pitch=-0.35 * k, roll=0.5 * wob, lift=FLY + 0.1 * H * k, fwd=-0.12 * H * k, wing_=(w + 0.3 * k, w + 0.3 * k), head=-0.3 * k, ab1=-0.3 * k, legs=0.2)
+    clips['hit'] = (14, hit)
+
+    def death(i):   # stops buzzing, drops, lands on its side, legs curl (hold)
+        u = i / 48; j = math.sin(math.pi * smooth(0.0, 0.15, u)); fall = smooth(0.1, 0.5, u) ** 1.6; land = smooth(0.45, 0.6, u)
+        w = wb(i, 48, 12) * (1 - smooth(0.1, 0.4, u)) - 0.2 * land
+        lz = -float(fk.rest['pelvis'].translation.z) + 0.2 * H
+        return pose(pitch=-0.3 * j + 0.15 * fall, roll=1.35 * land + 0.3 * j * math.sin(2 * math.pi * 3 * u), lift=FLY * (1 - fall) + (lz + float(fk.rest['pelvis'].translation.z) - 0.0) * 0 + lz * land + 0.03 * H * math.sin(math.pi * smooth(0.5, 0.65, u)),
+                    wing_=(w, w * (1 - land) + 0.3 * land), head=0.3 * land, ab1=0.5 * land, ab2=0.4 * land, legs=-0.6 * land)
+    clips['death'] = (48, death)
+    info = {'frames': {}, 'fly': FLY}
+    for nm in ('idle', 'walk', 'atk', 'skill', 'hit', 'death'):
+        n_, f_ = clips[nm]; bake(arm, nm, n_, f_); info['frames'][nm] = n_
+    return arm, info
+
+
+# =====================================================================================================================
 # 8. blob (slime / elemental / ghost): a short vertical chain, squash & stretch with bone scale
 # =====================================================================================================================
 def rig_blob(ob, H, args):
@@ -3102,7 +3215,7 @@ def register(name, out, kind, style, mounts=None, frames=None, fly=None):
     if fly: e['fly'] = fly   # flying monster: hover height (m)
     if mounts: e['mounts'] = mounts   # weapon items mounted on bones by the renderer (weapons.js), e.g. sword on hand_r, shield on lowerarm_l
     old = reg.get(name) or {}   # hand-tuned render options survive a re-rig: draw (archer bow draw, bow in hand_l), narrow (gait width)
-    for k in ('draw', 'narrow'):
+    for k in ('draw', 'narrow', 'gripL'):
         if k in old: e[k] = old[k]
     if e.get('draw'): e['hand'] = 'hand_l'
     reg[name] = e; json.dump(reg, open(REG, 'w'), indent=1, ensure_ascii=False); log('registered "%s" in %s' % (name, os.path.relpath(REG, REPO)))
@@ -3111,7 +3224,7 @@ def register(name, out, kind, style, mounts=None, frames=None, fly=None):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('inp'); ap.add_argument('out')
-    ap.add_argument('--kind', default='auto', choices=['auto', 'humanoid', 'quad', 'blob', 'crab', 'snake', 'bird', 'spider'])
+    ap.add_argument('--kind', default='auto', choices=['auto', 'humanoid', 'quad', 'blob', 'crab', 'snake', 'bird', 'spider', 'insect'])
     ap.add_argument('--height', type=float, help='target height in m (humanoid 1.8, quad 1.0, blob 0.9)')
     ap.add_argument('--run', action='store_true', help='quads: also bake the gallop clip (sheet 5); off by default, the monsters walk even when chasing')
     ap.add_argument('--name', help='id to register in tools/autorig/models.json (for render.js / sheets.sh)')
@@ -3134,6 +3247,7 @@ def main():
     ap.add_argument('--gait', default='trot', choices=['trot', 'bound', 'hop'], help='quad walk: trot (diagonal pairs), bound (otter: pairs together, spine flexing), hop (hare)')
     ap.add_argument('--bones', type=int, default=20, help='snake: spine bones from the tail tip to the head')
     ap.add_argument('--head-frac', type=float, default=0.12, help='snake: the front part of the body (by length) that rides rigidly on the Head bone')
+    ap.add_argument('--front-sway', type=float, default=0.0, help='snake walk: how much the raised front sways, bobs and rolls with the slither (0 = the steady glide; 1 = a lively rearing worm: leech_bog)')
     ap.add_argument('--no-jaw', action='store_true', help='snake: no jaw bone even if an open mouth is found')
     ap.add_argument('--fly', type=float, default=0.0, help='bird: hover height in m (flying monster; recorded as "fly" in models.json / mobs.json); 0 = ground bird')
     ap.add_argument('--wing-open', type=float, default=0.6, help='bird with folded wings: how far (rad) the wing opens in the attack flap / hit (keep it below the tearing limit)')
@@ -3155,10 +3269,10 @@ def main():
     reset(); ob = load_mesh(a.inp); kind = a.kind
     if kind == 'auto':
         kind, why = guess_kind(surface_points(ob, 60000)); log('kind auto ->', kind, '(' + why + ')')
-    H = a.height or {'humanoid': 1.8, 'quad': 1.0, 'blob': 0.9, 'crab': 0.45, 'snake': 0.5, 'bird': 0.7, 'spider': 0.45}[kind]
+    H = a.height or {'humanoid': 1.8, 'quad': 1.0, 'blob': 0.9, 'crab': 0.45, 'snake': 0.5, 'bird': 0.7, 'spider': 0.45, 'insect': 0.6}[kind]
     if a.drop_poles: drop_poles(ob, H)
     normalise(ob, kind, H, a.flip, not a.no_turn); log('normalised: %s, height %.2f m, feet at y=0, centred' % (kind, H))
-    arm, info = {'humanoid': rig_humanoid, 'quad': rig_quad, 'blob': rig_blob, 'crab': rig_crab, 'snake': rig_snake, 'bird': rig_bird, 'spider': rig_spider}[kind](ob, H, a)
+    arm, info = {'humanoid': rig_humanoid, 'quad': rig_quad, 'blob': rig_blob, 'crab': rig_crab, 'snake': rig_snake, 'bird': rig_bird, 'spider': rig_spider, 'insect': rig_insect}[kind](ob, H, a)
     if a.tex: shrink_textures(a.tex)
     export(a.out, arm, ob); log('wrote %s (%d bones)' % (a.out, len(arm.data.bones)))
     if a.name: register(a.name, a.out, kind, a.style, info.get('mounts') if isinstance(info, dict) else None, info.get('frames') if isinstance(info, dict) else None, info.get('fly') if isinstance(info, dict) else None)
