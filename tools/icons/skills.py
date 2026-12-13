@@ -590,6 +590,19 @@ def skill_m_stop(g):
     return 'arcane'
 
 
+def skill_m_haste(g):
+    # haste: a boot with a swept-back wing at the heel and speed streaks trailing behind it
+    g.poly([(0.42, 0.24), (0.6, 0.24), (0.6, 0.56), (0.8, 0.62), (0.86, 0.68), (0.86, 0.76), (0.42, 0.76), (0.4, 0.5)])   # boot
+    g.poly([(0.4, 0.68), (0.87, 0.68), (0.87, 0.71), (0.4, 0.71)], 0)                                                       # sole seam
+    g.line([(0.44, 0.32), (0.58, 0.32)], 0.02, 0)                                                                            # cuff
+    for k in range(3):                                                                                                       # wing feathers
+        y = 0.36 + 0.07 * k
+        g.poly([(0.42, y), (0.42, y + 0.06), (0.24 - 0.05 * k, y - 0.05 + 0.02 * k), (0.2 - 0.05 * k, y - 0.1 + 0.02 * k)])
+    for k, (y, L) in enumerate(((0.58, 0.28), (0.66, 0.36), (0.74, 0.24))):                                                 # speed streaks
+        g.line([(0.36 - L, y), (0.34, y)], 0.03 - 0.006 * k)
+    return 'arcane'
+
+
 SKILLS.update({k: v for k, v in dict(globals()).items() if k.startswith(('skill_k_', 'skill_a_', 'skill_m_'))})
 
 
