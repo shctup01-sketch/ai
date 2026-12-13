@@ -467,7 +467,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=197" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=198" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -546,7 +546,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 197;
+const CELL = 80, AX = 40, AY = 60, V = 198;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1522,7 +1522,7 @@ function castSk(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) ret
       SOBJ.push({ t: 'pillar', x, z, life: 1.7, age: 0, boom: 0.45 }); return true; }
     case 'm_prison': { pay(); swing('skill'); SND.play('cast', P.x, P.z, true); addFx({ t: 'prison', x: P.x, z: P.z, life: 0.9 }); for (const m of alive(P.x, P.z, 3)) skHit(m, { v: 1 + Math.floor(S.lv / 4), crit: false }, { frz: 2.5, frzB: 1, magic: 1, fx: false }); return true; }
     case 'm_meteor': { const ma = mouseAt(13); if (!T && !ma) T = P.target = aimMob(); const [dx, dz] = fwd(), ok = T && Math.hypot(T.x - P.x, T.z - P.z) < 13, x = ma ? ma[0] : ok ? T.x : P.x + dx * 6, z = ma ? ma[1] : ok ? T.z : P.z + dz * 6; P.dir = dirOf(x - P.x, z - P.z); pay(); swing('skill'); SND.play('cast', P.x, P.z, true);
-      addFx({ t: 'meteor', x, z, life: 1.0 }); skAfter(1.0, () => { addFx({ t: 'boom', x, z, life: 0.8, r: 4, big: 1 }); fireBurst(x, z, true); shake = 9; HIT.stop = Math.max(HIT.stop, 0.1); for (const m of alive(x, z, 4)) { const r = mRoll(5, 10, S.lv * 1.5 + skPow()); skHit(m, r, { magic: 1, big: 1 }); } }); return true; }
+      addFx({ t: 'meteor', x, z, life: 1.0 }); skAfter(1.0, () => { addFx({ t: 'boom', x, z, life: 0.8, r: 4, big: 1 }); addFx({ t: 'mimp', x, z, life: 1.9, deb: Array.from({ length: 14 }, () => ({ a: Math.random() * 6.283, sp: 1.5 + Math.random() * 4.5, up: 3 + Math.random() * 6, h0: 0.3, s: 0.16 + Math.random() * 0.26, r: Math.random() * 6 })) }); DEC.push({ x, z, r: 3.4, age: 0, life: 8, hot: 2.5, rot: Math.random() * 6 }); fireBurst(x, z, true); fireBurst(x, z, true, 1.6); shake = 9; HIT.stop = Math.max(HIT.stop, 0.1); for (const m of alive(x, z, 4)) { const r = mRoll(5, 10, S.lv * 1.5 + skPow()); skHit(m, r, { magic: 1, big: 1 }); } }); return true; }
     case 'm_stop': { pay(); P.sb[id] = s.sb; P.goal = null; P.engage = false; addFx({ t: 'stopfx', x: P.x, z: P.z, life: 3 }); log('시간 정지: 3초간 무적'); return true; }
   }
   return false; }
@@ -1547,8 +1547,9 @@ function updateSkills(dt) {
       for (const m of M) { if (m.kind === 'wolf' && !isBoss(m)) { const px = m.x + o.dx * o.sp * dt * 0.75, pz = m.z + o.dz * o.sp * dt * 0.75; if (!blocked(px, pz, m.r)) { m.x = px; m.z = pz; } }
         if (hitNow) { const r = mRoll(2, 6, S.lv / 2); skHit(m, r, { magic: 1, slow: 0.6, col: '#cfe8ff', dot: 1, fx: M.length <= 6 || Math.random() < 6 / M.length }); } }
       if (hitNow && M.length) { shake = Math.max(shake, 1.5); HIT.stop = Math.max(HIT.stop, 0.02); } }
-    else if (o.t === 'pillar') { if (o.boom > 0 && (o.boom -= dt) <= 0) { o.boom = -1; shake = 6; fireBurst(o.x, o.z, true); addFx({ t: 'boom', x: o.x, z: o.z, life: 0.5, r: 1.8 }); for (const m of alive(o.x, o.z, 1.8)) { const r = mRoll(4, 8, S.lv); skHit(m, r, { magic: 1, big: 1, burn: Math.max(2, Math.round(S.lv / 3 + skPow() / 2)) }); } }
-      if (o.boom < 0 && Math.random() < dt * 40) emberAt(o.x + (Math.random() - 0.5) * 0.9, o.z + (Math.random() - 0.5) * 0.9, 0.3 + Math.random() * 2.5, 0, 0, 3, 0.6); } }
+    else if (o.t === 'pillar') { if (o.boom > 0 && (o.boom -= dt) <= 0) { o.boom = -1; shake = 6; fireBurst(o.x, o.z, true); DEC.push({ x: o.x, z: o.z, r: 2.0, age: 0, life: 6, hot: 2.2, rot: Math.random() * 6 }); addFx({ t: 'boom', x: o.x, z: o.z, life: 0.5, r: 1.8 }); for (const m of alive(o.x, o.z, 1.8)) { const r = mRoll(4, 8, S.lv); skHit(m, r, { magic: 1, big: 1, burn: Math.max(2, Math.round(S.lv / 3 + skPow() / 2)) }); } }
+      if (o.boom < 0) { let n = dt * 70; while (n > 0) { if (n < 1 && Math.random() > n) break; n--; const a = Math.random() * 6.283, r = Math.random() * 0.8; emberAt(o.x + Math.cos(a) * r, o.z + Math.sin(a) * r, 0.3 + Math.random() * 4.5, Math.cos(a) * 0.6, Math.sin(a) * 0.6, 4 + Math.random() * 3, 0.5 + Math.random() * 0.5); } }
+      else if (Math.random() < dt * 30) { const a = Math.random() * 6.283; emberAt(o.x + Math.cos(a) * 1.7, o.z + Math.sin(a) * 1.7, 0.05, 0, 0, 2.5, 0.45); } } }
   for (const m of mobs) { if (m.dead) continue; if (m.rootT > 0) m.rootT -= dt; if (m.frzT > 0) m.frzT -= dt; if (m.markT > 0) m.markT -= dt; if (m.burnT > 0) m.burnT -= dt; if (m.tauntT > 0) { m.tauntT -= dt; if (m.state !== 'chase') { m.state = 'chase'; m.prov = clock + 2; } } } }
 
 // ================= player actions =================
@@ -1765,8 +1766,71 @@ const FXSND = { spark: 'hit', crescent: 'slash', whirl: 'spin', cry: 'horn', hea
 // effect textures (fx/fx.webp, built by tools/fx/pack.py from the VFX packs): white masks, tinted once per colour and drawn additively.
 // Until the atlas is in (or if it fails to load) every effect falls back to its drawn version below.
 const FXT = { ok: 0, c: {} };
-function fxLoad() { Promise.all([fetch('fx/fx.json?v=' + V).then(r => r.json()), bmp('fx/fx.webp')]).then(([q, im]) => { FXT.pos = q; FXT.im = im; FXT.ok = 1; }).catch(() => {}); }
+function fxLoad() { Promise.all([fetch('fx/fx.json?v=' + V).then(r => r.json()), bmp('fx/fx.webp')]).then(([q, im]) => { FXT.pos = q; FXT.im = im; FXT.ok = 1; try { fx2Make(); } catch (e) {} }).catch(() => {}); }
 function fxTint(name, col) { const k = name + col; let cv = FXT.c[k]; if (!cv) { const q = FXT.pos[name]; cv = document.createElement('canvas'); cv.width = q[2]; cv.height = q[3]; const x = cv.getContext('2d'); x.drawImage(FXT.im, q[0], q[1], q[2], q[3], 0, 0, q[2], q[3]); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, q[2], q[3]); FXT.c[k] = cv; } return cv; }
+// ----- painted fire textures for the fire pillar and the meteor: made once from fractal noise, already coloured white→yellow→orange→red (not one flat tint) -----
+const FX2 = {}, DEC = [];   // DEC: scorch marks left on the ground (drawn under the monsters by gDecal)
+function fxNoise(seed, px, py) { const gr = new Float32Array(px * py); let s = seed; for (let i = 0; i < gr.length; i++) { s = (s * 16807) % 2147483647; gr[i] = s / 2147483647; }
+  return (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy), x0 = ((xi % px) + px) % px, x1 = (x0 + 1) % px, y0 = ((yi % py) + py) % py, y1 = (y0 + 1) % py, a = gr[y0 * px + x0], b = gr[y0 * px + x1], c = gr[y1 * px + x0], d = gr[y1 * px + x1]; return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy; }; }
+function fbm(n, x, y, o) { let v = 0, a = 0.5, f = 1, t = 0; for (let i = 0; i < o; i++) { v += a * n(x * f, y * f); t += a; a *= 0.5; f *= 2; } return v / t; }
+function fx2Tex(w, h, fn) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d'), im = x.createImageData(w, h), d = im.data; for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const p = fn(i, y), j = (y * w + i) * 4; d[j] = p[0]; d[j + 1] = p[1]; d[j + 2] = p[2]; d[j + 3] = p[3]; } x.putImageData(im, 0, 0); return cv; }
+const cl01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+function fireRGBA(I) { I = cl01(I); return [255 * cl01(I * 2.4), 255 * cl01((I - 0.22) * 1.7), 255 * cl01((I - 0.62) * 2.6), 255 * cl01(I * 1.8)]; }
+function fx2Make() { if (FX2.col) return;
+  const n1 = fxNoise(7, 64, 6), n2 = fxNoise(19, 64, 4), n3 = fxNoise(31, 64, 64), n4 = fxNoise(53, 64, 64);
+  // flame column, tiles top-to-bottom so it can scroll upward forever: tongues stretched up, warped sideways, white-hot down the middle
+  const col = fx2Tex(96, 256, (x, y) => { const cx = (x + 0.5) / 48 - 1, wy = y / 256, wx = cx + (fbm(n2, x / 96 * 3, wy * 4, 3) - 0.5) * 0.7, n = fbm(n1, x / 96 * 7, wy * 6, 4), pr = 1 - Math.abs(wx) * 1.2;
+    return fireRGBA(pr * 1.15 * (0.3 + 1.0 * n) - 0.22 + Math.max(0, 1 - Math.abs(wx) * 3.2) * 0.35 * n); });
+  FX2.col = document.createElement('canvas'); FX2.col.width = 96; FX2.col.height = 512; const cx2 = FX2.col.getContext('2d'); cx2.drawImage(col, 0, 0); cx2.drawImage(col, 0, 256);   // stacked twice: any 256-row window is seamless
+  FX2.tmp = document.createElement('canvas'); FX2.tmp.width = 96; FX2.tmp.height = 256; const tx = FX2.tmp.getContext('2d'); FX2.mask = tx.createLinearGradient(0, 0, 0, 256); FX2.mask.addColorStop(0, 'rgba(0,0,0,0)'); FX2.mask.addColorStop(0.3, 'rgba(0,0,0,.75)'); FX2.mask.addColorStop(0.62, '#000'); FX2.mask.addColorStop(0.93, '#000'); FX2.mask.addColorStop(1, 'rgba(0,0,0,.4)');
+  // meteor tail: head on the right, tapering and tearing apart toward the left
+  FX2.trail = fx2Tex(256, 64, (x, y) => { const u = (x + 0.5) / 256, v = (y + 0.5) / 32 - 1, hw = 0.1 + 0.9 * Math.pow(u, 0.6), wv = v + (fbm(n3, u * 9, v * 1.5 + 5, 3) - 0.5) * 0.8 * (1 - u), n = fbm(n4, u * 14, v * 2.5, 4), pr = 1 - Math.abs(wv) / hw;
+    return fireRGBA(pr * (0.15 + 1.05 * Math.pow(u, 1.3)) * (0.45 + 0.9 * n) + Math.max(0, 1 - Math.abs(wv) / hw * 2.5) * Math.pow(u, 3) * 0.5); });
+  // ragged fireball
+  FX2.ball = fx2Tex(96, 96, (x, y) => { const dx = (x + 0.5) / 48 - 1, dy = (y + 0.5) / 48 - 1, r = Math.hypot(dx, dy), n = fbm(n3, x / 96 * 6, y / 96 * 6, 4); return fireRGBA((1 - r * (0.75 + 0.6 * n)) * 1.5 - 0.05); });
+  // rock: lumpy outline, charred body, glowing veins and a molten rim
+  FX2.rock = fx2Tex(64, 64, (x, y) => { const dx = (x + 0.5) / 32 - 1, dy = (y + 0.5) / 32 - 1, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx), ed = 0.68 + (fbm(n3, Math.cos(a) * 2 + 9, Math.sin(a) * 2 + 9, 3) - 0.5) * 0.45; if (r > ed) return [0, 0, 0, 0];
+    const n = fbm(n4, x / 64 * 7, y / 64 * 7, 4), vein = Math.max(0, 1 - Math.abs(fbm(n1, x / 64 * 5, y / 64 * 3, 3) - 0.5) * 22), rim = Math.pow(r / ed, 6), sh = 0.35 + 0.65 * cl01(0.6 - dy * 0.5 + dx * 0.3);
+    const b = 30 + 50 * n * sh; return [Math.min(255, b + 230 * (rim + vein * 0.9)), Math.min(255, b * 0.8 + 120 * rim + 110 * vein), b * 0.6 + 40 * rim * rim, 255 * cl01((ed - r) * 30)]; });
+  // smoke puff (drawn normally, not added)
+  FX2.smoke = fx2Tex(96, 96, (x, y) => { const dx = (x + 0.5) / 48 - 1, dy = (y + 0.5) / 48 - 1, r = Math.hypot(dx, dy), n = fbm(n4, x / 96 * 5 + 3, y / 96 * 5, 4), a = cl01((1 - r * (0.7 + 0.6 * n)) * 1.7); return [74 + 40 * n, 64 + 34 * n, 58 + 28 * n, 235 * a * a]; });
+  // burnt ground: soot with ragged edge and streaks thrown outward
+  FX2.burn = fx2Tex(128, 128, (x, y) => { const dx = (x + 0.5) / 64 - 1, dy = (y + 0.5) / 64 - 1, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx), st = fbm(n2, a / 6.283 * 64, 0.5, 3), n = fbm(n3, x / 128 * 8, y / 128 * 8, 4), e = cl01((1 - r * (0.75 + 0.5 * n) - (r > 0.4 ? (1 - st) * 0.5 * (r - 0.4) * 3 : 0)) * 2.2); return [22 + 20 * n, 14 + 12 * n, 10 + 8 * n, 235 * e]; }); }
+function fxIm(c, im, X, Y, w, h, rot, al) { if (al <= 0.01 || w < 1) return; c.globalAlpha = Math.min(1, al); if (rot) { c.save(); c.translate(X, Y); c.rotate(rot); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); } else c.drawImage(im, X - w / 2, Y - h / 2, w, h); }
+// a scrolling column of fire: two layers rising at different speeds, faded out toward the top through a mask
+function fireCol(c, X, Yb, Yt, W, sc, al) { if (al <= 0.01 || Yb - Yt < 2) return; const x = FX2.tmp.getContext('2d'), s1 = Math.floor((sc * 256) % 256), s2 = Math.floor((sc * 1.7 * 256 + 97) % 256);
+  x.globalCompositeOperation = 'copy'; x.globalAlpha = 1; x.drawImage(FX2.col, 0, s1, 96, 256, 0, 0, 96, 256); x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.8; x.drawImage(FX2.col, 0, s2, 96, 256, 22, 0, 52, 256);
+  x.globalAlpha = 1; x.globalCompositeOperation = 'destination-in'; x.fillStyle = FX2.mask; x.fillRect(0, 0, 96, 256); c.globalAlpha = Math.min(1, al); c.drawImage(FX2.tmp, X - W / 2, Yt, W, Yb - Yt); }
+function metPos(o, p) { const q = 1 - p; return [o.x - 4.5 * q, o.z - 2.2 * q, 15 * q]; }
+function meteorDraw(c, o, k, M) { const p = Math.pow(k, 1.5), [wx, wz, wh] = metPos(o, p), [X, Y] = toScr(wx, wz, wh), [Xb, Yb] = toScr(...metPos(o, Math.max(0, p - 0.05))), ang = Math.atan2(Y - Yb, X - Xb);
+  o.sm = o.sm || []; if (!o.st || clock - o.st > 0.035) { o.st = clock; o.sm.push([wx, wz, wh, clock]); for (let i = 0; i < 2; i++) emberAt(wx, wz, wh, 0, 0, -1, 0.5 + Math.random() * 0.5); }
+  c.globalCompositeOperation = 'source-over'; for (const s of o.sm) { const a = clock - s[3]; if (a > 1.1) continue; const [Xs, Ys] = toScr(s[0], s[1], s[2] + a * 0.5), r = (0.35 + a * 1.4) * M; fxIm(c, FX2.smoke, Xs, Ys, 2 * r, 2 * r, s[3] * 7, 0.55 * (1 - a / 1.1) * Math.min(1, a * 8)); }
+  c.globalCompositeOperation = 'lighter'; fxSp(c, 'glow', '#ff6a20', X, Y, 5 * M, 5 * M, 0, 0.45);
+  c.save(); c.translate(X, Y); c.rotate(ang); const L = 6.5 * M, Wd = 1.5 * M * (1 + 0.07 * Math.sin(clock * 47)); c.globalAlpha = 0.5; c.drawImage(FX2.trail, -L * 1.3, -Wd, L * 1.3, Wd * 2); c.globalAlpha = 1; c.drawImage(FX2.trail, -L, -Wd / 2, L, Wd); c.restore();
+  fxIm(c, FX2.ball, X, Y, 2.1 * M, 2.1 * M, clock * 9, 1); c.globalCompositeOperation = 'source-over'; fxIm(c, FX2.rock, X, Y, 1.05 * M, 1.05 * M, o.age * 5, 1);
+  c.globalCompositeOperation = 'lighter'; fxSp(c, 'glow', '#fff0c0', X + Math.cos(ang) * 0.3 * M, Y + Math.sin(ang) * 0.3 * M, 1.3 * M, 1.3 * M, 0, 0.9); fxSp(c, 'flash1', '#ffe8b0', X, Y, 1.6 * M, 1.6 * M, clock * 4, 0.7); }
+function meteorImpact(c, o, k, M, rot) { const a = o.age, [X, Y] = toScr(o.x, o.z, 0);
+  if (a > 0.08) { c.globalCompositeOperation = 'source-over'; const s = Math.min(1, (a - 0.08) / 1.4); for (let i = 0; i < 10; i++) { const an = i * 0.628 + rot, d = (0.5 + s * 2.8) * (0.65 + 0.35 * ((i * 7) % 5) / 4), [Xs, Ys] = toScr(o.x + Math.cos(an) * d, o.z + Math.sin(an) * d, 0.3 + s * (1.0 + (i % 3) * 0.9)), r = (1.0 + s * 2.0) * M; fxIm(c, FX2.smoke, Xs, Ys, 2 * r, 1.7 * r, an, 0.6 * Math.min(1, (a - 0.08) * 6) * (1 - k)); }
+    c.globalCompositeOperation = 'lighter'; }
+  for (const j of [0, 0.1]) { const s = (a - j) / 0.6; if (s > 0 && s < 1) { const e = 1 - Math.pow(1 - s, 3); fxGr(c, 'ring', j ? '#ff8a40' : '#fff0d0', X, Y, (1 + e * 6.5) * M, 0, (1 - s) * (j ? 0.6 : 0.95)); if (!j) fxGr(c, 'ripple', '#ffb070', X, Y, (0.6 + e * 5) * M, 0, (1 - s) * 0.4); } }
+  if (a < 0.75) fireCol(c, X, Y + 0.3 * M, toScr(o.x, o.z, 4.5 + a * 5)[1], 4.4 * M * (1 - a * 0.5), a * 2.4, 1 - a / 0.75);
+  if (a < 1.1) { const s = a / 1.1, gw = 1 - Math.pow(1 - Math.min(1, a / 0.2), 3); for (let i = 0; i < 10; i++) { const an = i * 0.7 + rot, d = i ? 1.4 * gw * (0.7 + 0.15 * (i % 3)) : 0, [Xb, Yb] = toScr(o.x + Math.cos(an) * d, o.z + Math.sin(an) * d, (i ? 0.6 : 1.0) * gw + s * (1.2 + (i % 2))), r = (i ? 2.4 : 3.2) * M * (0.45 + 0.8 * gw) * (1 - s * 0.3); fxIm(c, FX2.ball, Xb, Yb, r, r * 0.9, an + a * 2, Math.pow(1 - s, 1.6) * 0.75); } }
+  for (const d of o.deb) { const h = d.h0 + d.up * a - 4.9 * a * a; if (h < 0) continue; const [Xd, Yd] = toScr(o.x + Math.cos(d.a) * d.sp * a, o.z + Math.sin(d.a) * d.sp * a, h); fxSp(c, 'glow', '#ff7a20', Xd, Yd, d.s * 2.6 * M, d.s * 2.6 * M, 0, 0.7); c.globalCompositeOperation = 'source-over'; fxIm(c, FX2.rock, Xd, Yd, d.s * M, d.s * M, d.r + a * 9, 1); c.globalCompositeOperation = 'lighter'; }
+  if (a < 0.18) { const f = 1 - a / 0.18; fxSp(c, 'glow', '#fff6e4', X, Y - 1.2 * M, 11 * M * f, 8 * M * f, 0, f); fxSp(c, 'flash3', '#ffffff', X, Y - 0.6 * M, 6 * M, 6 * M, rot, f); } }
+function pillarDraw(c, o, X, Y, M) {
+  if (o.boom > 0) { const u = 1 - o.boom / 0.45;   // charging: a ring closing in, motes spiralling into the circle, heat gathering at its heart
+    fxGr(c, 'ring', '#ffb060', X, Y, (2.8 - 1.5 * u) * M, 0, u * 0.75);
+    for (let i = 0; i < 12; i++) { const ph = (u * 1.6 + i / 12) % 1, an = i * 0.524 + o.age * 6, r = 2.3 * (1 - ph), [Xs, Ys] = toScr(o.x + Math.cos(an) * r, o.z + Math.sin(an) * r, 0.1 + ph * 0.5); fxSp(c, 'glow', i % 3 ? '#ffc060' : '#fff0c0', Xs, Ys, 0.3 * M, 0.3 * M, 0, Math.min(1, u * 2) * Math.sin(ph * Math.PI)); }
+    const [Xc, Yc] = toScr(o.x, o.z, 0.25); fxSp(c, 'glow', '#ff7a20', Xc, Yc, 2.0 * M * u, 1.1 * M * u, 0, u * 0.85); fxIm(c, FX2.ball, Xc, Yc, 1.1 * M * u * u, 0.8 * M * u * u, o.age * 6, u); return; }
+  const v = o.age - 0.45, L = o.life - 0.45, ek = cl01((v - (L - 0.5)) / 0.5), rise = Math.min(1, v / 0.15), Hm = 6.2 * (0.2 + 0.8 * (1 - Math.pow(1 - rise, 3))) + ek * 2.5, [, Yt] = toScr(o.x, o.z, Hm), bw = 1 + 0.8 * Math.max(0, 1 - v / 0.25), W = 3.4 * M * bw * (1 - ek * 0.2), al = 1 - ek * ek, Yb = Y + 0.3 * M - ek * (Y - Yt) * 0.55;
+  if (v > 0.12) { c.globalCompositeOperation = 'source-over'; for (let i = 0; i < 6; i++) { const ph = (v * 0.8 + i / 6) % 1, [Xs, Ys] = toScr(o.x + Math.sin(i * 2.3 + v) * 0.6 + ph * 0.8, o.z, Hm * 0.8 + ph * 3.2), r = (1.0 + ph * 2.0) * M; fxIm(c, FX2.smoke, Xs, Ys, 2 * r, 2 * r, i + v, 0.5 * Math.sin(ph * Math.PI) * Math.min(1, (v - 0.12) * 5) * (1 - ek * 0.6)); } c.globalCompositeOperation = 'lighter'; }
+  fxSp(c, 'glow', '#ff5a10', X, (Yb + Yt) / 2, W * 2.4, (Yb - Yt) * 1.3, 0, 0.4 * al);
+  fireCol(c, X, Yb, Yt, W * 1.3, o.age * 1.6, 0.9 * al); fireCol(c, X, Yb, Yt + (Yb - Yt) * 0.12, W * 0.8, o.age * 2.6 + 0.4, al); fireCol(c, X, Yb, Yt + (Yb - Yt) * 0.35, W * 0.4, o.age * 3.4 + 0.7, al * 0.8);
+  for (let i = 0; i < 3; i++) { const hh = ((v * 1.3 + i / 3) % 1) * Hm, [Xr, Yr] = toScr(o.x, o.z, hh), w = W * (1.3 - hh / Hm * 0.55); fxSp(c, 'ring', '#ffc070', Xr, Yr, w, w * 0.3, 0, al * 0.6 * Math.sin(hh / Hm * Math.PI)); }
+  for (let i = 0; i < 6; i++) { const ph = (v * 1.9 + i / 6) % 1, [Xl, Yl] = toScr(o.x + Math.sin(i * 2.1 + v * 4) * 0.45, o.z, Hm * 0.75 + ph * 2.4), r = (1.6 - ph * 1.0) * M * bw; fxIm(c, FX2.ball, Xl, Yl, r, r * 1.4, i + v * 3, (1 - ph) * (1 - ph) * 0.55 * al); }
+  if (ek < 1) for (let i = 0; i < 3; i++) { const [Xb, Yb2] = toScr(o.x + Math.cos(i * 2.1 + v * 3) * 0.35, o.z + Math.sin(i * 2.1 + v * 3) * 0.35, 0.35); const r = (2.0 + 0.25 * Math.sin(clock * 11 + i)) * M * bw; fxIm(c, FX2.ball, Xb, Yb2, r * 1.4, r, i * 2 + v * 2, 0.8 * al * (1 - ek)); }
+  if (v < 0.5) { const s = v / 0.5, e = 1 - Math.pow(1 - s, 3); fxGr(c, 'ring', '#ffe0b0', X, Y, (0.8 + e * 3.6) * M, 0, (1 - s) * 0.9); }
+  if (v < 0.16) { const f = 1 - v / 0.16; fxSp(c, 'glow', '#fff6e0', X, Y - 2 * M, 4.5 * M * f, 8 * M * f, 0, f); fxSp(c, 'flash3', '#ffffff', X, Y - 0.6 * M, 4 * M, 4 * M, o.age * 3, f); } }
 // upright sprite (faces the screen) and ground sprite (lies on the ground: squashed by the camera pitch, turning about the vertical)
 function fxSp(c, name, col, X, Y, w, h, rot, al) { if (al <= 0.01) return; c.globalAlpha = Math.min(1, al); const cv = fxTint(name, col); if (rot) { c.save(); c.translate(X, Y); c.rotate(rot); c.drawImage(cv, -w / 2, -h / 2, w, h); c.restore(); } else c.drawImage(cv, X - w / 2, Y - h / 2, w, h); }
 function fxGr(c, name, col, X, Y, R, rot, al) { if (al <= 0.01) return; c.save(); c.globalAlpha = Math.min(1, al); c.translate(X, Y); c.scale(1, SP); if (rot) c.rotate(rot); c.drawImage(fxTint(name, col), -R, -R, R * 2, R * 2); c.restore(); }
@@ -1818,7 +1882,7 @@ function updateFx(dt) {
   updateShots(dt);
   for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.t += dt; if (d.t < DPOP) { const u = d.t / DPOP; d.x = d.ox + (d.tx - d.ox) * u; d.z = d.oz + (d.tz - d.oz) * u; d.h = 0.5 * (1 - u) + Math.sin(u * Math.PI) * 0.9; } else { d.x = d.tx; d.z = d.tz; d.h = 0; if (d.t > DLIFE) drops.splice(i, 1); } }
   updatePet(dt);
-  for (const o of fx) if (!o.hold) o.age += dt; for (let i = fx.length - 1; i >= 0; i--) if (fx[i].age > fx[i].life) fx.splice(i, 1);
+  for (const o of fx) if (!o.hold) o.age += dt; for (let i = DEC.length - 1; i >= 0; i--) if ((DEC[i].age += dt) > DEC[i].life) DEC.splice(i, 1); for (let i = fx.length - 1; i >= 0; i--) if (fx[i].age > fx[i].life) fx.splice(i, 1);
   for (let i = embers.length - 1; i >= 0; i--) { const e = embers[i]; e.age += dt; if (e.age > e.life) { embers.splice(i, 1); continue; } const dr = Math.exp(-dt * 3.2); e.vx *= dr; e.vz *= dr; e.vh = e.vh * dr + dt * 0.8; e.x += e.vx * dt; e.z += e.vz * dt; e.h = Math.max(0.02, e.h + e.vh * dt); }
   for (const n of nums) n.age += dt; for (let i = nums.length - 1; i >= 0; i--) if (nums[i].age > 1.1) nums.splice(i, 1);
   for (let i = coins.length - 1; i >= 0; i--) { const c = coins[i]; c.t += dt;
@@ -2265,9 +2329,17 @@ function drawClouds() { if (WORLD && under()) { if (CEL && CEL.style.display !==
   g.restore();
 }
 // skill circles that lie on the ground: drawn into the world before the sprites, so monsters stand on them instead of under them
-function gDecal() { if (!FXT.ok) return; let on = false; for (const o of fx) { if (o.t !== 'meteor') continue; const k = Math.min(1, o.age / o.life), X = sx(o.x), Y = sy(o.z, 0);
-    if (!on) { on = true; g.save(); g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true; }
-    fxGr(g, 'circle', '#ff6a2a', X, Y, 4 * PPM, o.age * 1.5, 0.35 + k * 0.5); fxGr(g, 'scorch', '#ff4a10', X, Y, 4 * PPM * k, o.rot || 0, k * 0.4); }
+function gDecal() { if (!FXT.ok || !FX2.burn) return; const M = PPM; let on = false; const beg = () => { if (!on) { on = true; g.save(); g.imageSmoothingEnabled = true; } };
+  for (const d of DEC) { beg(); const X = sx(d.x), Y = sy(d.z, 0), fade = Math.min(1, (d.life - d.age) / 2, d.age * 6), hot = Math.max(0, 1 - d.age / d.hot), R = d.r * M;   // soot, then cooling cracks still glowing
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.7 * fade; g.drawImage(FX2.burn, X - R, Y - R * SP, 2 * R, 2 * R * SP);
+    if (hot > 0) { g.globalCompositeOperation = 'lighter'; const fl = 0.85 + 0.15 * Math.sin(clock * 13 + d.rot * 5); fxGr(g, 'firecrack', '#ff5a10', X, Y, R * 0.95, d.rot, hot * hot * 0.95 * fl); fxGr(g, 'crack', '#ffb050', X, Y, R * 0.85, d.rot + 1.3, hot * hot * hot * 0.8); fxGr(g, 'glow', '#ff4a08', X, Y, R * 0.8, 0, hot * 0.5 * fl); } }
+  for (const o of fx) { if (o.t !== 'meteor') continue; beg(); const k = Math.min(1, o.age / o.life), X = sx(o.x), Y = sy(o.z, 0), R = 4 * M;   // landing warning: dark shadow, rune circle, rings closing in, the ground reddening
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.3 * k; g.drawImage(FX2.burn, X - R * 0.7 * k, Y - R * 0.7 * k * SP, 1.4 * R * k, 1.4 * R * k * SP);
+    g.globalCompositeOperation = 'lighter'; fxGr(g, 'circle', '#ff6a2a', X, Y, R, o.age * 1.5, 0.35 + k * 0.5); fxGr(g, 'holy', '#ffa040', X, Y, R * 0.55, -o.age * 2.2, 0.25 + k * 0.45); fxGr(g, 'glow', '#ff4010', X, Y, R * 0.9, 0, k * k * 0.7);
+    for (let i = 0; i < 2; i++) { const ph = (o.age * 1.8 + i * 0.5) % 1; fxGr(g, 'ring', '#ffb070', X, Y, R * (1.15 - ph * 0.85), 0, Math.sin(ph * Math.PI) * 0.6); } }
+  for (const o of SOBJ) { if (o.t !== 'pillar') continue; beg(); const X = sx(o.x), Y = sy(o.z, 0), R = 1.9 * M; g.globalCompositeOperation = 'lighter';
+    if (o.boom > 0) { const u = 1 - o.boom / 0.45, e = 1 - (1 - u) * (1 - u); fxGr(g, 'circle', '#ff6a2a', X, Y, R * (0.6 + 0.4 * e), o.age * 3, Math.min(1, u * 2) * 0.85); fxGr(g, 'holy', '#ffc060', X, Y, R * 0.6 * e, -o.age * 4, u * 0.7); fxGr(g, 'firecrack', '#ff7a20', X, Y, R * 0.9 * u, 0, u * 0.8); }
+    else { const v = o.age - 0.45, al = Math.min(1, (o.life - o.age) * 2); fxGr(g, 'glow', '#ff5a10', X, Y, R * 1.8, 0, 0.75 * al); fxGr(g, 'circle', '#ff8a3a', X, Y, R * (1 + v * 0.8), o.age * 3, Math.max(0, 1 - v * 2.5) * 0.8); } }
   if (on) { g.restore(); g.imageSmoothingEnabled = false; } }
 function spr(im, row, f, x, z, alpha, flip, sc) { sc = sc || 1; const C = im.width / 8, D = CELL * sc, /* sheets are 8 frames wide; source cell size follows the sheet */ X = Math.round((sx(x) - AX * sc) * K) / K, Y = Math.round((sy(z) - AY * sc) * K) / K; g.globalAlpha = alpha; if (flip) { g.save(); g.translate(X + D, Y); g.scale(-1, 1); g.drawImage(im, f * C, row * C, C, C, 0, 0, D, D); g.restore(); } else g.drawImage(im, f * C, row * C, C, C, X, Y, D, D); g.globalAlpha = 1; }
 const TC = document.createElement('canvas'), TX = TC.getContext('2d');
@@ -2302,8 +2374,8 @@ function skFx(c, o, k, z) { if (!FXT.ok) return false; const M = PPM * z, t = o.
   else if (t === 'blink') { const [Xg, Yg] = toScr(o.x, o.z, 0), [X, Y] = toScr(o.x, o.z, 1.0), u = o.in ? 1 - k : k; fxGr(c, 'ring', '#c8a8ff', Xg, Yg, (0.4 + (o.in ? 1 - e : e) * 1.4) * M, 0, (1 - k) * 0.9); fxSp(c, 'vortex', '#d8c0ff', X, Y, (1.6 - u) * M, (2.2 - u) * M, o.age * 8, (1 - k) * 0.8); fxSp(c, 'flash3', '#efe0ff', X, Y, 1.4 * M, 1.4 * M, rot, (1 - k) * 0.7); }
   else if (t === 'prison') { const [X, Y] = toScr(o.x, o.z, 0); fxGr(c, 'frost', '#bfe6ff', X, Y, 3.1 * M, rot, Math.sin(Math.min(1, k * 1.3) * Math.PI) * 0.95); fxGr(c, 'ring', '#e6f6ff', X, Y, (0.6 + e * 2.6) * M, 0, (1 - k) * 0.9);
     for (let i = 0; i < 12; i++) { const an = i * 0.52, [Xs, Ys] = toScr(o.x + Math.cos(an) * 2.6 * e, o.z + Math.sin(an) * 2.6 * e, 0.4); fxSp(c, 'spike', '#d8f0ff', Xs, Ys - 0.3 * M, 0.7 * M, 1.1 * M, 0, (1 - k) * 0.9); } }
-  else if (t === 'meteor') { const [Xg, Yg] = toScr(o.x, o.z, 0), h = 14 * (1 - k), [X, Y] = toScr(o.x - 4 * (1 - k), o.z - 2 * (1 - k), h);    /* its circle is drawn on the ground layer (gDecal), under the monsters' feet */
-    fxSp(c, 'flame', '#ff9a40', X, Y, 1.4 * M, 3.2 * M, -0.5, 0.9); fxSp(c, 'glow', '#ffd080', X, Y, 2.4 * M, 2.4 * M, 0, 0.9); fxSp(c, 'flash1', '#ffffff', X, Y, 1.0 * M, 1.0 * M, rot + k * 6, 1); }
+  else if (t === 'meteor') meteorDraw(c, o, k, M);   /* its circle is drawn on the ground layer (gDecal), under the monsters' feet */
+  else if (t === 'mimp') meteorImpact(c, o, k, M, rot);
   else if (t === 'stopfx') { const [Xg, Yg] = toScr(P.x, P.z, 0), [X, Y] = toScr(P.x, P.z, 1.1), al = Math.min(1, (1 - k) * 4, k * 8); fxGr(c, 'circle', '#e8d8a8', Xg, Yg, 1.6 * M, -o.age * 0.6, al * 0.9); fxGr(c, 'holy', '#ffe8b0', Xg, Yg, 1.1 * M, o.age * 1.2, al * 0.6); fxSp(c, 'aura', '#fff0c8', X, Y, 1.6 * M, 2.8 * M, 0, al * 0.55); }
   else hit = false;
   c.restore(); return hit; }
@@ -2315,10 +2387,7 @@ function skDraw(c, z) { if (!FXT.ok) return; const M = PPM * z; c.save(); c.glob
       c.globalAlpha = 0.9 * fade; c.strokeStyle = '#f0ffe0'; c.lineWidth = 0.05 * M; c.beginPath(); c.moveTo(Xb, Yb); c.lineTo(Xa, Ya); c.stroke(); if (s > 0.85) fxGr(c, 'dust', '#d8ccb0', ...toScr(px, pz, 0), 0.35 * M, a, 0.5 * fade); } }
     else if (o.t === 'tornado') { const sw = Math.min(1, o.age * 5) * fade; fxGr(c, 'dust', '#cbbd9c', X, Y, 1.4 * M, -o.age * 9, 0.55 * sw); fxGr(c, 'swirl', '#cfe8ff', X, Y, 1.3 * M, -o.age * 12, 0.7 * sw);
       for (let i = 0; i < 4; i++) { const h = i * 0.72, w = (0.6 + i * 0.34) * M, [Xh, Yh] = toScr(o.x + Math.sin(o.age * 9 + i) * 0.2 * i, o.z, h + 0.2); fxSp(c, 'vortex', i % 2 ? '#bcd8f0' : '#eaf6ff', Xh, Yh, w * 2, w * 0.75, -o.age * (14 + i * 2), 0.6 * sw); if (i & 1) fxSp(c, 'smoke', '#a8b4bc', Xh, Yh, w * 1.6, w * 0.6, o.age * 6 + i, 0.22 * sw); } }   // 4 rings + 2 smoke (was 7 + 7: big additive sprites, the frame rate fell with several tornadoes out)
-    else if (o.t === 'pillar') { if (o.boom > 0) { const u = 1 - o.boom / 0.45; fxGr(c, 'circle', '#ff6a2a', X, Y, 1.8 * M, o.age * 3, 0.6 * u); fxGr(c, 'firecrack', '#ff8a30', X, Y, 1.6 * M * u, 0, 0.8 * u); }
-      else { const u = (o.age - 0.45) / (o.life - 0.45), al = Math.min(1, (1 - u) * 3, u * 20); fxGr(c, 'scorch', '#ff5a10', X, Y, 1.9 * M, 0, 0.5 * al); fxGr(c, 'firecrack', '#ffb050', X, Y, 1.7 * M, o.age, 0.7 * al);
-        for (let i = 0; i < 6; i++) { const h = 0.5 + i * 0.75, [Xh, Yh] = toScr(o.x, o.z, h); fxSp(c, i % 2 ? 'flame' : 'tongues', i < 2 ? '#fff0b0' : i < 4 ? '#ffa040' : '#ff5a1a', Xh, Yh, (1.5 - i * 0.12) * M, 1.6 * M, Math.sin(clock * 9 + i) * 0.1, al * (0.95 - i * 0.08)); }
-        const [Xc, Yc] = toScr(o.x, o.z, 2.0); fxSp(c, 'glow', '#ff8a30', Xc, Yc, 3.2 * M, 5 * M, 0, al * 0.45); } } }
+    else if (o.t === 'pillar') pillarDraw(c, o, X, Y, M); }
   for (const o of SPJ) { for (let i = o.tr.length - 1; i >= 0; i -= 2) { const q = o.tr[i], [Tx, Ty] = toScr(q[0], q[1], q[2]); fxSp(c, 'glow', '#8ac8ff', Tx, Ty, (0.5 - i * 0.03) * M, (0.5 - i * 0.03) * M, 0, 0.5 * (1 - i / 10)); }
     const [X, Y] = toScr(o.x, o.z, o.h); fxSp(c, 'frost', '#d8f0ff', X, Y, 0.8 * M, 0.8 * M, o.age * 9, 1); fxSp(c, 'flash1', '#ffffff', X, Y, 0.45 * M, 0.45 * M, 0, 0.9); }
   // statuses over the monsters: stun stars, frozen in ice, roots at the feet, the hunter's mark, burning
