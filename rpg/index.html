@@ -142,6 +142,8 @@ body:not(.pc) .skg { grid-template-columns: repeat(4, minmax(0, 1fr)); max-heigh
 #q1, #q5 { right: 99px; bottom: 99px; width: 64px; height: 64px; }
 #q2, #q6 { right: 24px; bottom: 130px; width: 64px; height: 64px; }
 #q3, #q7 { right: 210px; bottom: 22px; width: 56px; height: 56px; }
+/* the mage has no plain attack: on a phone its first quick slot takes the big corner button and the arc closes up */
+body.noatk:not(.pc) #q0, body.noatk:not(.pc) #q4 { right: 4px; bottom: 4px; width: 104px; height: 104px; } body.noatk:not(.pc) #q3, body.noatk:not(.pc) #q7 { right: 130px; bottom: 24px; width: 64px; height: 64px; }
 #q4, #q5, #q6, #q7 { display: none; } .act.pg2 #q4, .act.pg2 #q5, .act.pg2 #q6, .act.pg2 #q7 { display: block; } .act.pg2 #q0, .act.pg2 #q1, .act.pg2 #q2, .act.pg2 #q3 { display: none; }
 .qs .cnt { position: absolute; right: 7px; bottom: 3px; font-size: 13px; pointer-events: none; color: var(--bone); }
 .qs .qi { position: absolute; inset: 14%; display: grid; place-items: center; pointer-events: none; } .qs .qi img, .qs .qi svg { width: 100%; height: 100%; object-fit: contain; }
@@ -467,7 +469,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=209" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=210" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -546,7 +548,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 209;
+const CELL = 80, AX = 40, AY = 60, V = 210;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1030,6 +1032,7 @@ const CNT = { hp1: ['pot'], scrW: ['scrW'], scrA: ['scrA'], pc: ['bp', 'c'], ph:
 const cGet = id => { const c = CNT[id]; return (c[1] ? S[c[0]][c[1]] : S[c[0]]) || 0; }, cAdd = (id, n) => { const c = CNT[id]; if (c[1]) S[c[0]][c[1]] = cGet(id) + n; else S[c[0]] = cGet(id) + n; };
 const have = id => CNT[id] ? cGet(id) : S.bag.reduce((a, b) => a + (b.id === id ? b.n || 1 : 0), 0);
 const eqOf = k => S.eq[k] && IT[S.eq[k].id] ? S.eq[k] : null;
+const NOATK = () => CID === 'mage';   // 마법사: 평타 없음 — 대상을 고르기만 하고, 공격은 마법(스킬)으로만
 const canWear = it => it.k !== 'wpn' ? !it.cls || it.cls.indexOf(CID[0]) >= 0 : CID === 'archer' ? /bow/.test(it.wt) : CID === 'mage' ? it.wt === 'staff' : !/bow|staff/.test(it.wt);   // each class swings only what it has motions for: 기사 근접 무기, 궁수 활, 마법사 지팡이
 { if (!Array.isArray(S.bag)) S.bag = []; if (!S.kit) S.kit = {};
   { const MPR = { mp1: 60, mp2: 200, mp3: 600 }; let g = 0; S.bag = S.bag.filter(b => { if (!b || !MPR[b.id]) return true; g += MPR[b.id] * (b.n || 1); return false; }); if (g) { S.gold += g; setTimeout(() => log(`즉시 회복 마나 물약이 없어져 산 값으로 돌려드렸습니다. (+${g.toLocaleString()} 루엔)`), 1500); } }   // 하급·중급·상급 마나 물약을 없앤 뒤 (마나 물약은 지혜의 물약 하나)
@@ -1450,7 +1453,7 @@ function hurtPlayer(v, from) {
   if (P.dead) return; if (!NET && ST.udr && from && isUD(from)) v = Math.max(1, Math.round(v * (1 - ST.udr / 100)));
   if (!NET && P.sb) { if (P.sb.m_stop > 0) { addNum(P, 0, 'miss'); return; } if (P.sb.k_wall > 0) v = Math.max(1, Math.round(v * 0.6)); if (P.sb.m_mshield > 0 && P.ms > 0) { const a = Math.min(P.ms, v); P.ms -= a; v -= a; if (P.ms <= 0) { P.sb.m_mshield = 0; log('마나 방패가 깨졌습니다.'); } if (v <= 0) { addNum(P, 0, 'miss'); return; } } if (P.sb.k_will > 0 && P.hp - v < 1) v = Math.max(0, Math.ceil(P.hp) - 1); }
   P.hp -= v; P.hurtT = 4; addNum(P, v, 'taken'); if (P.anim === 'idle' || P.anim === 'walk') { P.anim = 'hit'; P.t = 0; }
-  if ((!P.target || P.target.dead) && from && !from.dead && !P.goal) { P.target = from; P.engage = true; }
+  if ((!P.target || P.target.dead) && from && !from.dead && !P.goal) { P.target = from; P.engage = !NOATK() || P.auto; }
   if (P.hp <= 0) { P.hp = 0; P.dead = true; P.anim = 'death'; P.t = 0; P.auto = false; syncAuto(); P.target = null; SND.play('death'); log('쓰러졌습니다…'); setTimeout(() => $('revive').style.display = 'block', 1500); }
 }
 // ---- skill runtime: buffs (P.sb), timed blows (SKQ), ground objects (traps, rain, tornado, pillars), the dash ----
@@ -1595,7 +1598,7 @@ function routeTo(tx, tz) { let c = P.cp;
   const dx = tx - P.x, dz = tz - P.z, d = Math.hypot(dx, dz) || 1; return [dx / d, dz / d]; }
 // the attack / skill buttons take the nearest monster anywhere on the screen (a little past its edge too)
 const aimMob = () => nearestMob(1e9, false, null, true) || nearestMob(Math.max(12, (CC.range || 0) + 1));
-function attackBtn() { if (P.dead || heavy()) return; P.pick = null; if (!P.target || P.target.dead) P.target = aimMob(); if (P.target) { P.goal = null; P.engage = true; } else log('주변에 공격할 대상이 없습니다.'); }
+function attackBtn() { if (P.dead || heavy()) return; P.pick = null; if (!P.target || P.target.dead) P.target = aimMob(); if (P.target) { P.goal = null; P.engage = !NOATK(); } else log('주변에 공격할 대상이 없습니다.'); }
 function useSkill(id) {
   if (P.dead) return; if (id !== 'pot' && !/^s[123]$/.test(id)) { castSk(id); return; } const s = SK[id]; if (s.t > 0) return;
   if (id !== 'pot' && !known(id)) { toast(`아직 배우지 않은 스킬입니다 (${SKBOOK[CID]} · Lv${SKI[id].lv})`); return; } if (id !== 'pot' && (sbOn('m_stop') || P.dash || P.aim)) return;
@@ -1621,6 +1624,7 @@ function updatePlayer(dt) {
   if (!P.dead && WT.lv < 1) { P.mp = Math.min(ST.maxMp, P.mp + dt * ((NET ? 5 : 0.5 + ST.maxMp * 0.015) + ST.mpr / 10 + (S.bf.w > 0 ? BP.w.mpr : 0))); if (P.hurtT <= 0) P.hp = Math.min(ST.maxHp, P.hp + dt * ((NET ? 5 : 0.5 + ST.maxHp * 0.012) + ST.hpr / 10)); }   // natural recovery follows the size of the pool (offline)   // 무게 50% 초과: 자연 회복 정지
   // auto battle: pick targets, fire skills, drink when low
   if (P.auto && !P.dead && (!P.goal || P.roam) && !P.pick && P.anim !== 'pick') {
+    if (NOATK() && P.target && !P.target.dead && !P.engage) P.engage = true;   // 마법사: 손으로 고른 대상도 자동 전투가 마법으로 잡는다
     if ((!P.target || P.target.dead)) { let hot = false; const N = nearMobs(); for (let i = 0; i < N.length; i++) { const m = N[i]; if (!m.dead && m.state === 'chase' && Math.abs(m.x - P.x) < 5 && Math.abs(m.z - P.z) < 5) { hot = true; break; } }
       const d = hot ? null : nearDrop(10, 1); if (d) { P.target = null; startPick(d, 0); } }
     if (!P.pick && (!P.target || P.target.dead)) { const q = curQ(), pref = S.qa && q && q.ev !== 'scare' ? q.ev : null; P.target = nearestMob(1e9, true, pref, true); /* TEMP (auto-hunt still under consideration): any monster on screen, was nearestMob(16, true, pref) */ if (P.target) { P.engage = true; if (P.roam) { P.roam = false; P.goal = null; P.path = null; } } else roamStep(dt); }
@@ -1641,7 +1645,7 @@ function updatePlayer(dt) {
       const T = P.target, dx = T.x - P.x, dz = T.z - P.z, d = Math.hypot(dx, dz), reach = (CC.range ? CC.range + (CID === 'archer' && P.sb && P.sb.s3 > 0 ? 6 : 0) : (P.wantSkill === 's2' ? 1.8 : 1.45) + (NET ? 0 : ST.reach * 0.8)) + (T.r || 0.3);
       if (P.inT !== T) { P.inT = T; P.inR = false; } const slack = CC.range ? 1.5 : 0.75; if (P.inR ? d > reach + slack : d > reach - (CC.range ? 0.5 : 0.2)) P.inR = false; else P.inR = true;
       if (!P.inR) { [mvx, mvz] = routeTo(T.x, T.z); }
-      else { P.dir = dirOf(dx, dz); if (P.wantSkill && P.wantSkill.includes('_')) { const w = P.wantSkill; P.wantSkill = null; castSk(w, true); } else if (P.wantSkill) { const s = SK[P.wantSkill], sm = skMp(SKI[P.wantSkill] || s); if (s.t <= 0 && P.mp >= sm) { P.mp -= sm; s.t = s.cd; startSwing(P.wantSkill); P.cool = 1.25 / aspd() + (NET ? 0.05 : 0); } P.wantSkill = null; } else if (P.cool <= 0) { startSwing('atk'); P.cool = (CC.range || NET ? 1.3 : 1.05) / aspd() + (NET ? 0.05 : 0); } }
+      else { P.dir = dirOf(dx, dz); if (P.wantSkill && P.wantSkill.includes('_')) { const w = P.wantSkill; P.wantSkill = null; castSk(w, true); } else if (P.wantSkill) { const s = SK[P.wantSkill], sm = skMp(SKI[P.wantSkill] || s); if (s.t <= 0 && P.mp >= sm) { P.mp -= sm; s.t = s.cd; startSwing(P.wantSkill); P.cool = 1.25 / aspd() + (NET ? 0.05 : 0); } P.wantSkill = null; } else if (P.cool <= 0 && !NOATK()) { startSwing('atk'); P.cool = (CC.range || NET ? 1.3 : 1.05) / aspd() + (NET ? 0.05 : 0); } }
     } else if (P.wantSkill === 's2' && !CC.range) { const s = SK.s2; if (P.mp >= s.mp) { P.mp -= s.mp; s.t = s.cd; startSwing('s2'); P.cool = 1.25 / aspd() + (NET ? 0.05 : 0); } P.wantSkill = null; }
     // the hero only ever moves along its 8 sprite directions (no gliding sideways while facing another way): the heading is the
     // nearest of the 8, then kept while the goal is still less than 45 deg off it, i.e. until the goal lines up with the neighbouring
@@ -2972,7 +2976,7 @@ const joyU = () => joyEl.getBoundingClientRect().width / 136 || 1;
 function joyHome() { const r = joyEl.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
 function toWorld(cx, cy) { const X = cx / SC + cam.x, Y = cy / SC + cam.y; return [X / PPM + X0, (Y / PPM - TOP) / SP]; }
 function pick(cx, cy) { const X = cx / SC + cam.x, Y = cy / SC + cam.y; let best = null, bz = -1e9; const tst = (e, w, h) => { const ex = sx(e.x), ey = sy(e.z); if (Math.abs(X - ex) < w && Y > ey - h && Y < ey + 8 && e.z > bz) { best = e; bz = e.z; } }; for (const m of mobs) if (!m.dead) tst(m, m.kind === 'wolf' ? Math.max(16, Math.min(46, (mobJ(m) ? mobJ(m).size.len : 1) * 13 * ((MT[m.type] || MT.grey).dsc || 1))) : 16, m.kind === 'wolf' ? Math.max(28, mobH(m) * 30 + 8) : 56); for (const n of npcs) tst(n, 18, 74); if (!best) { let bd = 1e9; for (const d of drops) { if (d.t < DPOP) continue; const k = Math.hypot(X - sx(d.tx), (Y - sy(d.tz) + 8) * 1.2); if (k < 20 && k < bd) { bd = k; best = { kind: 'drop', d }; } } } return best; }
-function onPick(e) { if (P.dead) return; if (e.kind === 'drop') { startPick(e.d, 0); return; } P.pick = null; if (e.kind === 'npc') { P.target = null; P.engage = false; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < 2.4) openDlg(e.id); else { goTo(e.x + 0.3, e.z + 1.0); P.talk = e; } return; } P.target = e; P.engage = true; P.goal = null; P.talk = null; }
+function onPick(e) { if (P.dead) return; if (e.kind === 'drop') { startPick(e.d, 0); return; } P.pick = null; if (e.kind === 'npc') { P.target = null; P.engage = false; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < 2.4) openDlg(e.id); else { goTo(e.x + 0.3, e.z + 1.0); P.talk = e; } return; } P.target = e; P.engage = !NOATK() || P.auto; P.goal = null; P.talk = null; }
 gc.addEventListener('pointerdown', e => {
   if ($('modal').classList.contains('on')) return;
   const [hx, hy] = joyHome(), nearJoy = !UI.pc && Math.hypot(e.clientX - hx, e.clientY - hy) < 90;
@@ -3068,6 +3072,7 @@ function paintButtons() {
   if (CID !== 'knight') paintClassButtons(ctxOf, disc);
   // painted skill icons over the drawn fallbacks (the round button frame crops the square tile); the potion icon sits inside its disc
   const skin = (id, n, k) => { const cv = $(id).querySelector('canvas'), c = cv.getContext('2d'), s = cv.width, im = new Image(); im.onload = () => { if (!k) c.clearRect(0, 0, s, s); const o = s * (k || 0); c.drawImage(im, o, o, s - 2 * o, s - 2 * o); }; im.src = 'icons/' + n + '.webp?v=' + V; };
+  $('bAtk').style.display = NOATK() ? 'none' : ''; document.body.classList.toggle('noatk', NOATK());
   skin('bAtk', 'skill_attack'); (SK_ICON[CID] || []).forEach((n, i) => skin('bS' + (i + 1), n)); skin('bPot', 'pot_hp1', 0.12); setTimeout(qPaint, 50);
   { const [c, s] = ctxOf('bAuto'); disc(c, s, '#2a2622', '#080706'); c.save(); c.translate(s / 2, s * 0.36); c.strokeStyle = '#b8a888'; c.lineWidth = s * 0.05; c.lineCap = 'round'; for (const sg of [-1, 1]) { c.beginPath(); c.moveTo(-sg * s * 0.17, -s * 0.15); c.lineTo(sg * s * 0.13, s * 0.12); c.stroke(); } c.restore(); }
 }
