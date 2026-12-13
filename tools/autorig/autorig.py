@@ -762,7 +762,55 @@ def rig_humanoid(ob, H, args):
         if n: W[m] = 0; W[m, ix['spine_03']] = 1
         if n: log('back gear: %d vertices (quiver/pack behind the back) rigid on the chest' % n)
         return W
-    skin(ob, arm, deform, H, args.weights, allow, lambda P, names, W: backgear(P, names, robe(P, names, W)))
+    def waist(P, names, W):
+        """--robe-phys heroes: belt gear (pouches, buckles at the back of the waist) took chest weight (spine_03) from the heat solve
+        and flew off the belt whenever the upper body bent. Below the middle of the back no upper-spine/shoulder bone may hold a
+        vertex: that weight goes to spine_01 (lower back) or the pelvis"""
+        if not getattr(args, 'robe_phys', False): return W
+        ix = {n: i for i, n in enumerate(names)}; z = P[:, 2]; zc = (J['spine_02'][2] + J['spine_01'][2]) / 2
+        up = [ix[n] for n in names if n.startswith(('spine_02', 'spine_03', 'neck', 'Head', 'clavicle'))]
+        da = np.min([np.minimum(seg_dist(P, J['upperarm_' + s], J['lowerarm_' + s]), np.minimum(seg_dist(P, J['lowerarm_' + s], J['hand_' + s]), seg_dist(P, J['hand_' + s], J['tip_' + s]))) for s in 'lr'], 0)
+        k = np.clip((zc - z) / (0.03 * H), 0, 1) * (da > 0.05 * H); mv = W[:, up].sum(1) * k
+        if (mv > 0.01).any():
+            lo = np.clip((z - J['pelvis'][2]) / (J['spine_01'][2] - J['pelvis'][2] + 1e-6), 0, 1)
+            W = W.copy(); W[:, up] = W[:, up] * (1 - k)[:, None]; W[:, ix['spine_01']] += mv * lo; W[:, ix['pelvis']] += mv * (1 - lo)
+            log('waist: %d belt vertices moved off the chest bones' % int((mv > 0.3).sum()))
+        # coat panels at the back/sides of the waist that took upper-arm weight (the A-pose arm hangs close): far from the arm itself they
+        # were dragged out as long spikes when the arm swung. Arm bones keep only vertices near their own arm
+        for sd in 'lr':
+            dS = np.minimum(seg_dist(P, J['upperarm_' + sd], J['lowerarm_' + sd]), np.minimum(seg_dist(P, J['lowerarm_' + sd], J['hand_' + sd]), seg_dist(P, J['hand_' + sd], J['tip_' + sd])))
+            far = np.clip((dS - 0.07 * H) / (0.03 * H), 0, 1) * (z < J['upperarm_' + sd][2] - 0.04 * H)
+            cols = [ix[n] for n in names if n.startswith(('upperarm_' + sd, 'lowerarm_' + sd, 'hand_' + sd))]
+            mv = W[:, cols].sum(1) * far
+            if (mv > 0.01).any():
+                lo = np.clip((z - J['pelvis'][2]) / (J['spine_02'][2] - J['pelvis'][2] + 1e-6), 0, 1)
+                W = W.copy(); W[:, cols] *= (1 - far)[:, None]; W[:, ix['spine_01']] += mv * lo; W[:, ix['pelvis']] += mv * (1 - lo)
+                log('waist: %d vertices far from the %s arm taken off it' % (int((mv > 0.3).sum()), sd))
+        # coat tails hanging behind/beside the legs that took calf/thigh weight: each step flung the tail tip forward with the shin.
+        # Leg bones keep only vertices near their own leg; what they let go of goes to the cloth chains already on the vertex, else the pelvis
+        for sd in 'lr':
+            dS = np.minimum(seg_dist(P, J['thigh_' + sd], J['calf_' + sd]), np.minimum(seg_dist(P, J['calf_' + sd], J['foot_' + sd]), seg_dist(P, J['foot_' + sd], J['ball_' + sd])))
+            far = np.clip((dS - 0.065 * H) / (0.025 * H), 0, 1) * (z < J['thigh_' + sd][2])
+            cols = [ix[n] for n in names if n.startswith(('thigh_' + sd, 'calf_' + sd, 'foot_' + sd, 'ball_' + sd))]
+            mv = W[:, cols].sum(1) * far
+            if (mv > 0.01).any():
+                ch_ = [ix[n] for n in names if n.startswith('sway_')]; W = W.copy(); W[:, cols] *= (1 - far)[:, None]
+                cw = W[:, ch_].sum(1) if ch_ else np.zeros(len(W)); has = cw > 0.05
+                if ch_: W[np.ix_(has, ch_)] += W[np.ix_(has, ch_)] / cw[has, None] * mv[has, None]
+                W[~has, ix['pelvis']] += mv[~has]
+                log('waist: %d vertices far from the %s leg taken off it' % (int((mv > 0.3).sum()), sd))
+        # the hip band: heat weights flip between pelvis and thigh on neighbouring vertices of a coat, and the seam tore open as the leg
+        # lifted. Smooth the weights there over close neighbours (arms excluded)
+        from scipy.spatial import cKDTree
+        hz = J['thigh_l'][2]; band = np.where((z > hz - 0.1 * H) & (z < hz + 0.07 * H) & (da > 0.05 * H))[0]
+        if len(band):
+            T = cKDTree(P[band]); nb = T.query_ball_point(P[band], 0.025 * H)
+            for _ in range(4):
+                Wb = W[band].copy(); W = W.copy()
+                for a, L in enumerate(nb): W[band[a]] = Wb[L].mean(0)
+            log('waist: hip band weights smoothed over %d vertices' % len(band))
+        return W
+    skin(ob, arm, deform, H, args.weights, allow, lambda P, names, W: waist(P, names, backgear(P, names, robe(P, names, W))))
     # swing the library's bind frames onto this mesh's limbs: then world rotations of the library clips carry over 1:1
     srcdir = {}; pos = dict(BP); pos['@up'] = BP['Head'] + Vector((0, 0, 0.1))
     frames = {'root': BF['root']}
@@ -923,7 +971,8 @@ def rig_humanoid(ob, H, args):
         # name, so ship those clips retargeted (pelvis height scaled to this body: no floating or sinking feet)
         for c in ('Idle_Loop', 'Walk_Loop', 'Hit_Chest', 'Death01', 'Pistol_Aim_Neutral', 'Pistol_Shoot', 'Spell_Simple_Shoot'):
             plan[c] = clip(c, max(2, round(lib.clips[c][1] * FPS)), keep_left=False); names.append(c)
-        if getattr(args, 'walk', '') and 'Walk_Formal_Loop' in lib.clips:
+        WSRC = 'Walk_Loop' if getattr(args, 'walk_src', 'formal') == 'knight' else 'Walk_Formal_Loop'
+        if getattr(args, 'walk', '') and WSRC in lib.clips:
             # --walk: the shipped Walk_Loop is the library's formal walk (upright, measured), styled per character
             sub = {b.name: [b.name] + [c_.name for c_ in b.children_recursive] for b in arm.data.bones}
             WS = args.walk
@@ -940,9 +989,9 @@ def rig_humanoid(ob, H, args):
                     T['pelvis'] = T['pelvis'] + Vector((-dx * 0.3, 0, -0.006 * H))
                     turn('spine_01', rot('X', -0.05)); turn('spine_03', rot('X', -0.06)); turn('neck_01', rot('X', 0.02))
                     for sd, sg in (('l', 1), ('r', -1)): turn('clavicle_' + sd, rot('X', -0.05))   # shoulders drawn back
-            nf = max(2, round(lib.clips['Walk_Formal_Loop'][1] * FPS))
-            plan['Walk_Loop'] = clip('Walk_Formal_Loop', nf, keep_left=False, post=styled); plan['walk'] = plan['Walk_Loop']
-            log('walk style %s: formal walk, %d frames' % (WS, nf))
+            nf = max(2, round(lib.clips[WSRC][1] * FPS))
+            plan['Walk_Loop'] = clip(WSRC, nf, keep_left=False, post=styled); plan['walk'] = plan['Walk_Loop']
+            log('walk style %s: %s, %d frames' % (WS, WSRC, nf))
     bones = order(arm)
     STIFF = bool(getattr(args, 'stiff_upper', False))
     if getattr(args, 'ghost', False) or STIFF:   # legless floating spirit: the legs ride rigidly on the pelvis (the robe never strides), idle/walk hover with a slow bob
@@ -3304,6 +3353,7 @@ def main():
     ap.add_argument('--legs-straight', action='store_true', help='humanoid in a long robe: hip, knee and ankle on one line taken from the shin below the hem (the cloth slices put the knees out: bowed shins)')
     ap.add_argument('--robe-phys', action='store_true', help='humanoid in a long robe: the robe hangs from the pelvis on the skirt chains only (no leg weights, so nothing stretches); the legs push it aside as capsules (thigh and calf) in the cloth simulation')
     ap.add_argument('--walk', default='', choices=['', 'elegant', 'sturdy'], help='staff/bow heroes: the shipped Walk_Loop is the formal walk, styled: elegant (narrow line, hip sway, shoulders level and soft arms) or sturdy (upright chest, firm planted steps, square shoulders)')
+    ap.add_argument('--walk-src', default='formal', choices=['formal', 'knight'], help='--walk base clip: formal = the library formal walk; knight = Walk_Loop, the clip the male knight (rpg/kn) walks with, restyled')
     ap.add_argument('--no-robe', action='store_true', help='humanoid: no robe blend (pelvis -> legs) for a coat split over the legs; its panels follow the nearest leg')
     ap.add_argument('--sleeve-low', type=float, default=0.18, help='humanoid: wide hanging sleeves reach down to this height above the crotch (x height); lower it (e.g. 0.06) when the bottom of very wide sleeves stays put as flat fins')
     ap.add_argument('--sway', default='auto', help='humanoid secondary motion chains: auto (= skirt,hair,sleeve where found), none, or a comma list of skirt,hair,sleeve')
