@@ -427,6 +427,8 @@ body.pc #hud .act .abar button.as { width: 40px; height: 40px; border-radius: 6p
 .dghost { position: fixed; z-index: 60; width: 54px; height: 54px; margin: -27px 0 0 -27px; pointer-events: none; filter: drop-shadow(0 4px 10px rgba(0,0,0,.8)); opacity: .92; display: grid; place-items: center; } .dghost > * { width: 100%; height: 100%; }
 body.dnd .modal { opacity: .22; pointer-events: none; transition: opacity .12s; } body.dnd .modal * { pointer-events: none; }
 body.dnd [data-slot].dok { outline: 2px dashed rgba(240,210,140,.75); outline-offset: 2px; } body.dnd [data-slot].dov { outline: 3px solid #ffd77a; outline-offset: 2px; filter: brightness(1.35); }
+body.dnd.dndbag .modal { opacity: 1; } body.dnd.dndbag .modal .cw section:first-child { opacity: .45; }
+body.dnd .grid .cell.dov { outline: 3px solid #ffd77a; outline-offset: -3px; filter: brightness(1.35); }
 body.dnd #bPg { outline: 2px dashed rgba(240,210,140,.6); }
 .skc, .dlg .cell { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .dghint { font-size: 11.5px; color: #c8b488; opacity: .85; margin: 4px 0 0; }
@@ -491,7 +493,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=229" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=230" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -566,14 +568,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=229"></script>
+<script src="audio.js?v=230"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 229;
+const CELL = 80, AX = 40, AY = 60, V = 230;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -2802,6 +2804,7 @@ const SKIMG = {}, skImg = n => SKIMG[n] || (SKIMG[n] = Object.assign(new Image()
 // the quest panel sits under the portrait block, which grows when buff icons wrap onto more rows
 function qpFit() { const me = document.querySelector('#hud .me'), qp = document.querySelector('#hud .qp'), hud = $('hud'); if (!me || !qp || !hud) return; const y = me.getBoundingClientRect().bottom - hud.getBoundingClientRect().top + 6; qp.style.top = Math.max(0, Math.round(y)) + 'px'; }
 addEventListener('resize', () => setTimeout(qpFit, 50));
+addEventListener('resize', () => { const d = $('dlg'); if (d && d.style.zoom && /^(menu|char|bag)$/.test(dlgKind)) d.style.zoom = invZ(); });
 function qPaint() { for (const q of ALLS) { const e = sGet(q.k, q.i), c = q.cv.getContext('2d'), s = q.cv.width; c.clearRect(0, 0, s, s); q.b.classList.toggle('empty', !e); let src = null;
     if (e && SK[e] && (e === 'pot' || /^s[123]$/.test(e))) src = $(e === 'pot' ? 'bPot' : 'b' + e.toUpperCase()).querySelector('canvas');
     q.b.classList.toggle('lock', !!e && !!SKI[e] && !known(e));
@@ -2982,7 +2985,7 @@ function openDlg(kind) {
   else h = `<h3>${{ event: '이벤트', gems: '다이아 충전', menu: '메뉴' }[kind] || '알림'}</h3><p>아직 준비 중인 기능이에요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   // re-rendering the same window keeps every scrolled box (bag grid, item info, shop list…) where it was
   const keep = dlgKind === kind && $('modal').classList.contains('on') ? [...d.querySelectorAll('*')].map((e, i) => e.scrollTop > 0 ? [e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim(), d.querySelectorAll(e.tagName).length && [...d.querySelectorAll(e.tagName)].indexOf(e), e.scrollTop] : null).filter(Boolean) : [];
-  d.innerHTML = h; for (const [k, ix, y] of keep) { const e = [...d.querySelectorAll(k.split('.')[0])][ix]; if (e && e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim() === k) e.scrollTop = y; } d.classList.toggle('wide', /^(menu|char|bag|skills)$/.test(kind)); d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on');
+  d.innerHTML = h; for (const [k, ix, y] of keep) { const e = [...d.querySelectorAll(k.split('.')[0])][ix]; if (e && e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim() === k) e.scrollTop = y; } d.classList.toggle('wide', /^(menu|char|bag|skills)$/.test(kind)); d.style.zoom = /^(menu|char|bag)$/.test(kind) ? invZ() : ''; d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on');
 }
 // ---- status window + bag (one two-pane window, opened from the portrait, 가방 or the menu) ----
 const INV = { sel: '' };
@@ -2990,13 +2993,21 @@ const DOLL_SVG = '<svg class="sil" viewBox="0 0 100 160" preserveAspectRatio="xM
 const SLOT_POS = { ear: [14, 9], helm: [50, 9], neck: [86, 9], cloak: [14, 29], armor: [50, 29], shirt: [86, 29], wpn: [14, 49], belt: [50, 49], shield: [86, 49], gloves: [14, 69], ring1: [86, 69], boots: [50, 89], ring2: [86, 89] };
 const slotName = k => KNAME[k.replace(/\d/, '')];
 function bagItems() { const L = [];
-  for (const id in CNT) { const n = cGet(id), it = IT[id]; if (n > 0) L.push({ id: 'c_' + id, n, icon: iIcon(id), name: it.n, d: idesc(it), sell: NET ? 0 : sellP(it), act: it.bp ? (!BP[it.bp].cls || BP[it.bp].cls === CID ? [['use_' + id, '마시기']] : []) : it.heal || it.mana ? [['use_' + id, '사용']] : id === 'scrW' ? [['sel_eq_wpn', '무기 보기']] : [] }); }
-  S.bag.forEach((b, i) => { const it = IT[b.id]; L.push({ id: 'b' + i, n: b.n || 1, en: !it.st && !it.acc && !b.un ? b.en : 0, un: b.un, icon: iIcon(b.id), name: iname(b), d: idesc(it, b), sell: sellP(it), act: it.st ? (it.use === 'learn' ? (it.cls === CID ? [['use_' + b.id, S.skl[it.sk] ? '배움' : '읽기']] : []) : it.use || it.heal || it.mana ? [['use_' + b.id, '사용']] : []) : [['eq_' + i, '착용']].concat(b.un && have('ident') ? [['id_' + i, '확인']] : []) }); });
+  for (const id in CNT) { const n = cGet(id), it = IT[id]; if (n > 0) L.push({ id: 'c_' + id, key: 'c_' + id, n, icon: iIcon(id), name: it.n, d: idesc(it), sell: NET ? 0 : sellP(it), act: it.bp ? (!BP[it.bp].cls || BP[it.bp].cls === CID ? [['use_' + id, '마시기']] : []) : it.heal || it.mana ? [['use_' + id, '사용']] : id === 'scrW' ? [['sel_eq_wpn', '무기 보기']] : [] }); }
+  S.bag.forEach((b, i) => { const it = IT[b.id]; if (!b.u) b.u = S.un = (S.un || 0) + 1; L.push({ id: 'b' + i, key: 'u' + b.u, n: b.n || 1, en: !it.st && !it.acc && !b.un ? b.en : 0, un: b.un, icon: iIcon(b.id), name: iname(b), d: idesc(it, b), sell: sellP(it), act: it.st ? (it.use === 'learn' ? (it.cls === CID ? [['use_' + b.id, S.skl[it.sk] ? '배움' : '읽기']] : []) : it.use || it.heal || it.mana ? [['use_' + b.id, '사용']] : []) : [['eq_' + i, '착용']].concat(b.un && have('ident') ? [['id_' + i, '확인']] : []) }); });
   return L; }
+// bag order (S.bo): the key of what sits in each cell, so the player can arrange the bag by dragging; things that are used up leave their cell empty,
+// new things take the first empty cell
+function bagLayout(items) { const N = bagN(), out = Array(N).fill(null), bo = Array.isArray(S.bo) ? S.bo : [], rest = [];
+  for (const it of items) { const p = bo.indexOf(it.key); if (p >= 0 && p < N && !out[p]) out[p] = it; else rest.push(it); }
+  for (const it of rest) { const f = out.indexOf(null); if (f >= 0) out[f] = it; else out.push(it); }
+  S.bo = out.slice(0, N).map(it => it ? it.key : null); return out; }
+// the character + bag window is laid out for 820×400; on a big screen it is drawn up to twice that size (zoom keeps the layout and re-renders text and icons sharp), on a phone it stays as it is
+const invZ = () => String(Math.max(1, Math.min(2, innerWidth * 0.96 / 820, innerHeight * 0.92 / 400)).toFixed(3));
 function invHtml() { const st = ST.st, sel = INV.sel, items = bagItems(), asp = Math.round((aspd() - 1) * 100), msp = Math.round((mspd() - 1) * 100), wl = Math.max(0, WT.lv);
   const slots = Object.keys(SLOT_POS).map(k => { const [x, y] = SLOT_POS[k], e = eqOf(k);
     return `<button class="slot${e ? ' on' : ''}${sel === 'eq_' + k ? ' sel' : ''}" style="left:${x}%;top:${y}%" data-a="sel_eq_${k}" aria-label="${slotName(k)}">${e ? iIcon(e.id) + (e.en ? `<i>+${e.en}</i>` : '') : `<span>${slotName(k)}</span>`}</button>`; }).join('');
-  const cells = Array.from({ length: bagN() }, (_, i) => { const it = items[i]; return it ? `<button class="cell${sel === it.id ? ' sel' : ''}" data-a="sel_${it.id}">${it.icon}${it.n > 1 ? `<i>${it.n > 999 ? '999+' : it.n}</i>` : it.un ? '<i>?</i>' : it.en ? `<i>+${it.en}</i>` : ''}</button>` : '<span class="cell"></span>'; }).join('') + (!NET && (S.bx || 0) < BAGX.length ? `<button class="cell bx${sel === 'bagx' ? ' sel' : ''}" data-a="sel_bagx" aria-label="가방 확장"><span>＋</span></button>` : '');
+  const lay = bagLayout(items), cells = Array.from({ length: bagN() }, (_, i) => { const it = lay[i]; return it ? `<button class="cell${sel === it.id ? ' sel' : ''}" data-i="${i}" data-a="sel_${it.id}">${it.icon}${it.n > 1 ? `<i>${it.n > 999 ? '999+' : it.n}</i>` : it.un ? '<i>?</i>' : it.en ? `<i>+${it.en}</i>` : ''}</button>` : `<span class="cell" data-i="${i}"></span>`; }).join('') + (!NET && (S.bx || 0) < BAGX.length ? `<button class="cell bx${sel === 'bagx' ? ' sel' : ''}" data-a="sel_bagx" aria-label="가방 확장"><span>＋</span></button>` : '');
   let info = '<p class="hint">칸을 누르면 자세한 내용이 나와요. 장비는 가방에서 눌러 착용하고, 착용 칸을 누르면 벗거나 강화할 수 있어요.</p>';
   if (sel.startsWith('eq_')) { const k = sel.slice(3), e = eqOf(k);
     if (!e) info = `<b>${slotName(k)} — 비어 있음</b><p class="hint">${k === 'wpn' ? '지금은 맨손이에요 (타격 2). ' : ''}가방에서 ${slotName(k)}을(를) 눌러 착용하세요.</p>`;
@@ -3107,19 +3118,21 @@ const bagEntry = sid => { const id = sid.startsWith('c_') ? sid.slice(2) : /^b\d
 function dndArm(ev, e, from, el, onStart) { DND.arm = { e, from, el, x: ev.clientX, y: ev.clientY, t: performance.now(), touch: ev.pointerType !== 'mouse', slot: !!from, onStart, id: ev.pointerId }; }
 function dndCancel() { DND.arm = null; }
 function dndStart(a) { DND.on = true; DND.arm = null; if (a.onStart) a.onStart(); const g = DND.gh = document.createElement('div'); g.className = 'dghost'; g.innerHTML = dIcon(a.e); document.body.appendChild(g); DND.src = a;
-  document.body.classList.add('dnd'); for (const q of ALLS) q.b.classList.toggle('dok', sOk(q.k, a.e)); SND.ui('click'); }
+  document.body.classList.add('dnd'); document.body.classList.toggle('dndbag', a.bagI != null); for (const q of ALLS) q.b.classList.toggle('dok', sOk(q.k, a.e)); SND.ui('click'); }
 function dndMove(x, y) { const g = DND.gh; g.style.left = x + 'px'; g.style.top = y + 'px'; const el = document.elementFromPoint(x, y), t = el && el.closest('[data-slot]'), pg = el && el.closest('#bPg');
+  const bc = DND.src && DND.src.bagI != null ? [...document.querySelectorAll('.grid .cell[data-i]')].find(c => { const r = c.getBoundingClientRect(); return x >= r.left && x < r.right && y >= r.top && y < r.bottom; }) || null : null; /* the modal ignores the pointer while dragging, so the bag cells are hit-tested by their boxes */ if (DND.bov !== bc) { if (DND.bov) DND.bov.classList.remove('dov'); DND.bov = bc; if (bc) bc.classList.add('dov'); }
   if (DND.over !== t) { if (DND.over) DND.over.classList.remove('dov'); DND.over = t && t.classList.contains('dok') ? t : null; if (DND.over) DND.over.classList.add('dov'); }
   const qp = el && el.closest('#qUp,#qDn'); if (qp) { if (!DND.qpT) DND.qpT = performance.now(); else if (performance.now() - DND.qpT > 450) { qPage(qp.id === 'qUp' ? -1 : 1); DND.qpT = performance.now() + 600; } } else DND.qpT = 0;
   const ap = el && el.closest('#aUp,#aDn'); if (ap) { if (!DND.apT) DND.apT = performance.now(); else if (performance.now() - DND.apT > 450) { abPage(ap.id === 'aUp' ? -1 : 1); DND.apT = performance.now() + 600; } } else DND.apT = 0;
   if (pg) { if (!DND.pgT) DND.pgT = performance.now(); else if (performance.now() - DND.pgT > 450) { DND.pgT = 0; $('bPg').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); DND.pgT = performance.now() + 600; } } else DND.pgT = 0; }
-function dndEnd(x, y) { const a = DND.src, t = DND.over; DND.on = false; DND.gh.remove(); DND.gh = null; document.body.classList.remove('dnd'); for (const q of ALLS) q.b.classList.remove('dok', 'dov'); DND.over = null; DND.swallow = performance.now();
+function dndEnd(x, y) { const a = DND.src, t = DND.over, bc = DND.bov; if (bc) bc.classList.remove('dov'); DND.bov = null; DND.on = false; DND.gh.remove(); DND.gh = null; document.body.classList.remove('dnd', 'dndbag'); for (const q of ALLS) q.b.classList.remove('dok', 'dov'); DND.over = null; DND.swallow = performance.now();
   if (t) { const o0 = ALLS.find(o => o.b === t), q = o0.k === 'a' ? { k: 'A', i: S.abp * AB_N + o0.i } : o0.k === 'q' ? { k: 'Q', i: S.qp * QN + o0.i } : o0, old = sGet(q.k, q.i); if (a.from && a.from.k === q.k && a.from.i === q.i) return;
     if (q.k === 'Q') S.qs.forEach((e, j) => { if (e === a.e && j !== q.i && !(a.from && a.from.k === 'Q' && a.from.i === j)) S.qs[j] = null; });   // one copy per bar (all rows)
     if (q.k === 'A') S.ab.forEach((e, j) => { if (e === a.e && j !== q.i && !(a.from && a.from.k === 'A' && a.from.i === j)) S.ab[j] = null; });
     sSet(q.k, q.i, a.e); if (a.from) sSet(a.from.k, a.from.i, old && sOk(a.from.k, old) ? old : null);
     toast(`${sName(q.k, q.i)}: ${qName(a.e)}`); }
   else if (a.from) { sSet(a.from.k, a.from.i, null); toast(`${sName(a.from.k, a.from.i)} 비움`); }
+  else if (a.bagI != null && bc && +bc.dataset.i !== a.bagI && Array.isArray(S.bo)) { const j = +bc.dataset.i, v = S.bo[a.bagI]; S.bo[a.bagI] = S.bo[j] === undefined ? null : S.bo[j]; S.bo[j] = v; INV.sel = ''; SND.ui('click'); }   // moved inside the bag: swap the two cells
   else return;
   save(); qPaint(); if ($('modal').classList.contains('on') && /^(skills|bag|menu|char)$/.test(dlgKind)) openDlg(dlgKind); }
 addEventListener('pointermove', e => { const a = DND.arm; if (DND.on) { dndMove(e.clientX, e.clientY); return; } if (!a || e.pointerId !== a.id) return;
@@ -3131,7 +3144,7 @@ document.addEventListener('touchmove', e => { if (DND.on || (DND.arm && !DND.arm
 addEventListener('pointerdown', () => { DND.swallow = 0; }, true);
 addEventListener('click', e => { if (DND.swallow && performance.now() - DND.swallow < 350) { e.stopPropagation(); e.preventDefault(); DND.swallow = 0; } }, true);
 $('dlg').addEventListener('pointerdown', e => { const c = e.target.closest('.skc, .cell[data-a]'); if (!c || e.button === 2) return; const k = c.dataset.a || ''; let en = null;
-  if (k.startsWith('ssel_')) { const id = k.slice(5); if (SKI[id] && known(id) && !SKI[id].pas) en = id; } else if (k.startsWith('sel_')) en = bagEntry(k.slice(4));
+  if (k.startsWith('ssel_')) { const id = k.slice(5); if (SKI[id] && known(id) && !SKI[id].pas) en = id; } else if (k.startsWith('sel_') && c.dataset.i != null) { const sid = k.slice(4), id = sid.startsWith('c_') ? sid.slice(2) : (S.bag[+sid.slice(1)] || {}).id; if (id && IT[id]) { en = bagEntry(sid) || 'i:' + id; dndArm(e, en, null, c); DND.arm.bagI = +c.dataset.i; } return; }
   if (en) dndArm(e, en, null, c); });
 document.addEventListener('dragstart', e => { if (e.target.closest && e.target.closest('.dlg')) e.preventDefault(); });
 function abPage(d) { S.abp = (S.abp + d + AB_P) % AB_P; $('aPgT').textContent = S.abp + 1; qPaint(); save(); if (DND.on) for (const q of AB) q.b.classList.toggle('dok', sOk('a', DND.src.e)); }
