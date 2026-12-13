@@ -267,6 +267,323 @@ SKILLS = dict(skill_attack=skill_attack, skill_auto=skill_auto, skill_bash=skill
               skill_fireball=skill_fireball, skill_firestorm=skill_firestorm, skill_focus=skill_focus)
 
 
+# ---- design-doc skills (v192)
+def shield(g, cx, cy, w, h, v=255):
+    pts = []
+    for i in range(21):
+        t = i / 20
+        pts.append((cx - w / 2 + w * t, cy - h / 2 + 0.04 * h * math.sin(math.pi * t)))
+    for i in range(21):
+        t = i / 20
+        a = math.pi * t
+        pts.append((cx + w / 2 * math.cos(a), cy + h * 0.1 + h * 0.4 * math.sin(a) ** 0.8))
+    g.poly(pts, v)
+
+
+def burst(g, cx, cy, r0, r1, n=10, wd=0.09, a0=0.0, span=TAU, v=255):
+    for k in range(n):
+        a = a0 + span * (k + 0.5) / n
+        L = r1 * (0.75 + 0.25 * (k % 2))
+        g.poly([(cx + math.cos(a + wd) * r0, cy + math.sin(a + wd) * r0), (cx + math.cos(a) * L, cy + math.sin(a) * L), (cx + math.cos(a - wd) * r0, cy + math.sin(a - wd) * r0)], v)
+
+
+def bolt(g, pts, w, v=255):
+    g.line(pts, w, v)
+
+
+def snowflake(g, cx, cy, r, w=0.03, v=255):
+    for k in range(6):
+        a = TAU * k / 6 - math.pi / 2
+        ex, ey = cx + math.cos(a) * r, cy + math.sin(a) * r
+        g.line([(cx, cy), (ex, ey)], w, v)
+        for f in (0.5, 0.75):
+            bx, by = cx + math.cos(a) * r * f, cy + math.sin(a) * r * f
+            for sg in (-1, 1):
+                b = a + sg * 0.75
+                g.line([(bx, by), (bx + math.cos(b) * r * 0.24, by + math.sin(b) * r * 0.24)], w * 0.8, v)
+
+
+def skill_k_shove(g):
+    shield(g, 0.42, 0.48, 0.42, 0.56)
+    shield(g, 0.42, 0.48, 0.3, 0.42, 0)
+    g.poly([(0.42, 0.32), (0.5, 0.48), (0.42, 0.66), (0.34, 0.48)])
+    for k, y in enumerate((0.3, 0.48, 0.66)):
+        g.line([(0.68, y), (0.86 - 0.04 * (k % 2), y)], 0.035)
+    burst(g, 0.66, 0.48, 0.03, 0.12, n=5, a0=-0.9, span=1.8, wd=0.12)
+    return 'knight'
+
+
+def skill_k_taunt(g):
+    # roaring helm face with shouting lines
+    g.poly([(0.3, 0.3), (0.5, 0.18), (0.7, 0.3), (0.7, 0.62), (0.6, 0.8), (0.4, 0.8), (0.3, 0.62)])
+    g.poly([(0.36, 0.42), (0.47, 0.45), (0.46, 0.5), (0.35, 0.47)], 0)
+    g.poly([(0.64, 0.42), (0.53, 0.45), (0.54, 0.5), (0.65, 0.47)], 0)
+    g.poly([(0.42, 0.6), (0.58, 0.6), (0.55, 0.74), (0.45, 0.74)], 0)
+    g.line([(0.5, 0.2), (0.5, 0.36)], 0.02, 0)
+    for sg in (-1, 1):
+        for k, r in enumerate((0.3, 0.38)):
+            a0, a1 = (math.radians(150), math.radians(210)) if sg < 0 else (math.radians(-30), math.radians(30))
+            g.poly(crescent(0.5, 0.52, r + 0.06, a0, a1, 0.04 - 0.008 * k))
+    return 'knight'
+
+
+def skill_k_wall(g):
+    # tower shield with stone rivets and a defensive arc
+    g.poly([(0.28, 0.18), (0.72, 0.18), (0.74, 0.6), (0.5, 0.86), (0.26, 0.6)])
+    g.poly([(0.33, 0.24), (0.67, 0.24), (0.68, 0.58), (0.5, 0.78), (0.32, 0.58)], 0)
+    g.poly([(0.47, 0.24), (0.53, 0.24), (0.53, 0.76), (0.47, 0.76)])
+    g.poly([(0.33, 0.43), (0.67, 0.43), (0.67, 0.49), (0.33, 0.49)])
+    for x, y in ((0.4, 0.33), (0.6, 0.33), (0.4, 0.6), (0.6, 0.6)):
+        g.circle(x, y, 0.025)
+    g.poly(crescent(0.5, 0.52, 0.42, math.radians(200), math.radians(340), 0.05))
+    return 'knight'
+
+
+def skill_k_charge(g):
+    # knight lunging along a sword with dash streaks, a star of impact at the tip
+    sword(g, 0.18, 0.66, 0.74, 0.4, w=0.09, guard=0.22, cut=True)
+    for k, (y, L) in enumerate(((0.52, 0.3), (0.64, 0.38), (0.76, 0.26))):
+        g.line([(0.08, y + 0.06), (0.08 + L, y - 0.08)], 0.03)
+    burst(g, 0.78, 0.38, 0.04, 0.17, n=8, wd=0.12)
+    g.circle(0.78, 0.38, 0.05)
+    for (x, y) in ((0.62, 0.17), (0.86, 0.66)):
+        g.poly([(x, y - 0.05), (x + 0.015, y - 0.015), (x + 0.05, y), (x + 0.015, y + 0.015), (x, y + 0.05), (x - 0.015, y + 0.015), (x - 0.05, y), (x - 0.015, y - 0.015)])
+    return 'knight'
+
+
+def skill_k_thirst(g):
+    sword(g, 0.5, 0.88, 0.5, 0.14, w=0.1, guard=0.28)
+    # blood drops falling from the blade + droplet
+    for (x, y, r) in ((0.36, 0.42, 0.04), (0.66, 0.56, 0.035), (0.34, 0.7, 0.03)):
+        g.poly([(x, y - r * 2.4), (x + r, y), (x - r, y)])
+        g.circle(x, y, r)
+    g.poly(crescent(0.5, 0.5, 0.38, math.radians(110), math.radians(250), 0.05))
+    g.poly(crescent(0.5, 0.5, 0.38, math.radians(-70), math.radians(70), 0.05))
+    return 'fire'
+
+
+def skill_k_cleave(g):
+    # greatsword slamming down into cracked ground
+    sword(g, 0.5, 0.1, 0.5, 0.62, w=0.13, guard=0.3, cut=True)
+    g.poly([(0.08, 0.7), (0.92, 0.7), (0.92, 0.75), (0.08, 0.75)])
+    for pts in (((0.5, 0.74), (0.42, 0.82), (0.36, 0.92)), ((0.5, 0.74), (0.6, 0.83), (0.66, 0.93)), ((0.44, 0.73), (0.26, 0.8), (0.14, 0.86)), ((0.56, 0.73), (0.74, 0.79), (0.88, 0.85))):
+        g.line(list(pts), 0.025)
+    for (x, y, r) in ((0.26, 0.6, 0.035), (0.74, 0.58, 0.03), (0.2, 0.5, 0.02), (0.8, 0.48, 0.022)):
+        g.poly([(x, y - r), (x + r, y), (x, y + r * 0.8), (x - r, y)])
+    return 'knight'
+
+
+def skill_k_will(g):
+    # clenched sword-heart: heart outline pierced by an upright blade
+    pts = []
+    for i in range(61):
+        t = TAU * i / 60
+        x = 16 * math.sin(t) ** 3
+        y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+        pts.append((0.5 + x * 0.019, 0.52 - y * 0.019))
+    g.poly(pts)
+    g.poly([(0.5 + (x - 0.5) * 0.74, 0.5 + (y - 0.52) * 0.74 + 0.02) for x, y in pts], 0)
+    sword(g, 0.5, 0.9, 0.5, 0.1, w=0.08, guard=0.24)
+    return 'knight'
+
+
+def skill_a_trap(g):
+    # bear trap with open serrated jaws
+    g.ring(0.5, 0.62, 0.3, 0.045)
+    g.poly([(0.2, 0.62), (0.8, 0.62), (0.8, 0.66), (0.2, 0.66)])
+    for k in range(7):
+        x = 0.26 + 0.08 * k
+        g.poly([(x - 0.035, 0.6), (x, 0.44), (x + 0.035, 0.6)])
+        g.poly([(x - 0.03, 0.68), (x + 0.0, 0.8), (x + 0.03, 0.68)])
+    g.circle(0.5, 0.64, 0.05)
+    g.line([(0.5, 0.64), (0.5, 0.2)], 0.025)
+    g.ring(0.5, 0.17, 0.04, 0.02)
+    return 'archer'
+
+
+def skill_a_roll(g):
+    # curled arrow loop rolling backwards with motion arcs
+    g.poly(crescent(0.52, 0.5, 0.26, math.radians(-30), math.radians(250), 0.09))
+    a1 = math.radians(250)
+    hx, hy = 0.52 + 0.26 * math.cos(a1), 0.5 + 0.26 * math.sin(a1)
+    g.poly([(hx - 0.12, hy + 0.02), (hx + 0.04, hy - 0.08), (hx + 0.04, hy + 0.1)])
+    for k, y in enumerate((0.42, 0.56, 0.7)):
+        g.line([(0.84 - 0.04 * k, y), (0.94, y)], 0.03)
+    g.circle(0.52, 0.5, 0.07)
+    return 'archer'
+
+
+def skill_a_frost(g):
+    # ice shard flung downward + arrow leaping back
+    snowflake(g, 0.36, 0.64, 0.2, w=0.03)
+    g.circle(0.36, 0.64, 0.05)
+    arrow(g, 0.62, 0.5, 0.86, 0.16, w=0.035, head=0.1)
+    for k, (x, y) in enumerate(((0.58, 0.42), (0.66, 0.6), (0.74, 0.5))):
+        g.line([(x, y), (x + 0.1, y - 0.12)], 0.022)
+    return 'ice'
+
+
+def skill_a_rain(g):
+    for k in range(7):
+        x = 0.16 + 0.11 * k
+        y = 0.16 + 0.1 * (k % 3)
+        arrow(g, x - 0.06, y - 0.14, x + 0.06, y + 0.42, w=0.024, head=0.08, fl=(k % 2 == 0))
+    g.poly([(0.06, 0.84), (0.94, 0.84), (0.94, 0.88), (0.06, 0.88)])
+    return 'archer'
+
+
+def skill_a_pierce(g):
+    arrow(g, 0.1, 0.9, 0.9, 0.1, w=0.045, head=0.14)
+    for (cx, cy) in ((0.38, 0.62), (0.6, 0.4)):
+        g.ring(cx, cy, 0.09, 0.03)
+        burst(g, cx, cy, 0.1, 0.17, n=6, wd=0.1)
+    return 'archer'
+
+
+def skill_a_mark(g):
+    # hunter's sigil: crosshair diamond with a claw mark
+    g.poly([(0.5, 0.12), (0.88, 0.5), (0.5, 0.88), (0.12, 0.5)])
+    g.poly([(0.5, 0.2), (0.8, 0.5), (0.5, 0.8), (0.2, 0.5)], 0)
+    for k in range(3):
+        x = 0.38 + 0.1 * k
+        g.poly([(x + 0.06, 0.3), (x + 0.03, 0.3), (x - 0.05, 0.7), (x - 0.02, 0.7)])
+    g.circle(0.5, 0.5, 0.03)
+    return 'fire'
+
+
+def skill_a_wind(g):
+    # boot-shaped gust: swirling wind lines and a feather
+    for k, (y, L, c) in enumerate(((0.3, 0.6, 0.1), (0.46, 0.7, 0.12), (0.62, 0.55, 0.1))):
+        x0 = 0.14 + 0.06 * k
+        g.line([(x0, y), (x0 + L, y)], 0.035)
+        g.poly(crescent(x0 + L, y - c / 2 - 0.01, c / 2 + 0.01, math.radians(-90), math.radians(150), 0.035))
+    # feather
+    g.poly([(0.6, 0.84), (0.66, 0.74), (0.86, 0.62), (0.8, 0.74)])
+    g.line([(0.56, 0.88), (0.84, 0.66)], 0.014, 0)
+    return 'archer'
+
+
+def skill_a_reaper(g):
+    # skull-headed arrow with a scythe crescent
+    g.poly(crescent(0.5, 0.5, 0.34, math.radians(200), math.radians(330), 0.09))
+    arrow(g, 0.16, 0.86, 0.68, 0.34, w=0.04, head=0.13)
+    g.circle(0.72, 0.28, 0.12)
+    g.circle(0.68, 0.27, 0.03, 0)
+    g.circle(0.77, 0.25, 0.03, 0)
+    g.poly([(0.7, 0.36), (0.78, 0.33), (0.76, 0.4), (0.71, 0.42)])
+    return 'arcane'
+
+
+def skill_m_mshield(g):
+    # hexagonal mana barrier around a rune
+    hexo = [(0.5 + 0.38 * math.cos(TAU * k / 6 + math.pi / 6), 0.5 + 0.38 * math.sin(TAU * k / 6 + math.pi / 6)) for k in range(6)]
+    hexi = [(0.5 + 0.31 * math.cos(TAU * k / 6 + math.pi / 6), 0.5 + 0.31 * math.sin(TAU * k / 6 + math.pi / 6)) for k in range(6)]
+    g.poly(hexo)
+    g.poly(hexi, 0)
+    shield(g, 0.5, 0.5, 0.3, 0.38)
+    shield(g, 0.5, 0.5, 0.2, 0.27, 0)
+    g.poly([(0.5, 0.36), (0.56, 0.5), (0.5, 0.62), (0.44, 0.5)])
+    return 'arcane'
+
+
+def skill_m_frost(g):
+    # ice bolt: crystalline spear with frost trail
+    g.poly([(0.84, 0.16), (0.62, 0.3), (0.32, 0.6), (0.4, 0.68), (0.7, 0.38)])
+    g.line([(0.8, 0.2), (0.42, 0.58)], 0.012, 0)
+    snowflake(g, 0.28, 0.72, 0.15, w=0.025)
+    for (x, y) in ((0.6, 0.62), (0.3, 0.42), (0.7, 0.78)):
+        g.circle(x, y, 0.02)
+    return 'ice'
+
+
+def skill_m_chain(g):
+    # forked lightning arcing between three struck orbs
+    bolt(g, [(0.2, 0.28), (0.34, 0.42), (0.28, 0.48), (0.44, 0.58), (0.5, 0.7)], 0.05)
+    bolt(g, [(0.5, 0.7), (0.62, 0.52), (0.56, 0.48), (0.72, 0.38), (0.8, 0.24)], 0.05)
+    bolt(g, [(0.8, 0.24), (0.84, 0.12)], 0.03)
+    bolt(g, [(0.2, 0.28), (0.14, 0.14)], 0.03)
+    for (x, y) in ((0.2, 0.28), (0.5, 0.7), (0.8, 0.24)):
+        burst(g, x, y, 0.06, 0.13, n=8, wd=0.12)
+        g.circle(x, y, 0.065)
+    return 'ice'
+
+
+def skill_m_blink(g):
+    # hooded mage silhouette on the left, scattering into shards that reform on the right
+    g.circle(0.3, 0.3, 0.075)
+    g.poly([(0.22, 0.26), (0.3, 0.16), (0.38, 0.26), (0.4, 0.4), (0.44, 0.8), (0.16, 0.8), (0.2, 0.4)])
+    g.circle(0.3, 0.31, 0.045, 0)
+    for k in range(12):
+        t = k / 11
+        x = 0.46 + 0.34 * t + 0.03 * math.sin(k * 2.1)
+        y = 0.28 + 0.48 * ((k * 7) % 11) / 10
+        r = 0.032 * (1 - 0.55 * t)
+        g.poly([(x, y - r * 1.7), (x + r, y), (x, y + r * 1.7), (x - r, y)])
+    g.poly(crescent(0.52, 0.5, 0.4, math.radians(-40), math.radians(40), 0.05))
+    return 'arcane'
+
+
+def skill_m_tornado(g):
+    # funnel of stacked crescents narrowing downwards
+    for k in range(6):
+        t = k / 5
+        cy = 0.24 + 0.115 * k
+        r = 0.3 - 0.22 * t
+        cx = 0.5 + 0.05 * math.sin(k * 1.3)
+        g.poly(crescent(cx, cy, r, math.radians(15), math.radians(325), 0.055 - 0.02 * t))
+    g.poly(crescent(0.5, 0.88, 0.07, math.radians(180), math.radians(360), 0.03))
+    for (x, y) in ((0.13, 0.5), (0.87, 0.58), (0.2, 0.74)):
+        g.poly([(x - 0.03, y), (x, y - 0.03), (x + 0.03, y), (x, y + 0.03)])
+    return 'arcane'
+
+
+def skill_m_pillar(g):
+    # column of fire erupting from a rune circle
+    flame(g, 0.5, 0.78, 0.17, 0.66, ang=0.0, wav=0.6, seed=21)
+    flame(g, 0.36, 0.8, 0.08, 0.3, ang=-0.25, wav=1.0, seed=22)
+    flame(g, 0.64, 0.8, 0.08, 0.3, ang=0.25, wav=1.0, seed=23)
+    flame(g, 0.5, 0.78, 0.07, 0.4, ang=0.0, wav=0.6, seed=24, v=0)
+    g.poly(crescent(0.5, 0.78, 0.34, math.radians(10), math.radians(170), 0.05))
+    return 'fire'
+
+
+def skill_m_prison(g):
+    # ice crystal cage
+    for k, (x, h) in enumerate(((0.24, 0.42), (0.37, 0.58), (0.5, 0.7), (0.63, 0.58), (0.76, 0.42))):
+        g.poly([(x - 0.05, 0.84), (x - 0.04, 0.84 - h * 0.8), (x, 0.84 - h), (x + 0.04, 0.84 - h * 0.8), (x + 0.05, 0.84)])
+        g.line([(x, 0.82), (x, 0.84 - h * 0.85)], 0.01, 0)
+    g.poly([(0.12, 0.84), (0.88, 0.84), (0.88, 0.89), (0.12, 0.89)])
+    return 'ice'
+
+
+def skill_m_meteor(g):
+    # flaming rock diving from the top right with a long trail
+    for k in range(3):
+        flame(g, 0.38 + 0.02 * k, 0.64 - 0.02 * k, 0.17 - 0.035 * k, 0.6 - 0.1 * k, ang=math.radians(45), wav=0.8, seed=30 + k)
+    g.circle(0.36, 0.66, 0.17)
+    g.poly([(0.3, 0.6), (0.38, 0.56), (0.42, 0.62), (0.36, 0.7), (0.28, 0.68)], 0)
+    g.circle(0.43, 0.72, 0.03, 0)
+    return 'fire'
+
+
+def skill_m_stop(g):
+    # hourglass inside a clock ring with frozen hands
+    g.ring(0.5, 0.5, 0.38, 0.04)
+    for k in range(12):
+        a = TAU * k / 12
+        L = 0.06 if k % 3 == 0 else 0.03
+        g.line([(0.5 + math.cos(a) * (0.33 - L), 0.5 + math.sin(a) * (0.33 - L)), (0.5 + math.cos(a) * 0.32, 0.5 + math.sin(a) * 0.32)], 0.02)
+    g.poly([(0.36, 0.26), (0.64, 0.26), (0.53, 0.5), (0.64, 0.74), (0.36, 0.74), (0.47, 0.5)])
+    g.poly([(0.41, 0.3), (0.59, 0.3), (0.5, 0.46)], 0)
+    g.poly([(0.43, 0.7), (0.57, 0.7), (0.5, 0.6)], 0)
+    g.poly([(0.33, 0.23), (0.67, 0.23), (0.67, 0.27), (0.33, 0.27)])
+    g.poly([(0.33, 0.73), (0.67, 0.73), (0.67, 0.77), (0.33, 0.77)])
+    return 'arcane'
+
+
+SKILLS.update({k: v for k, v in dict(globals()).items() if k.startswith(('skill_k_', 'skill_a_', 'skill_m_'))})
+
+
 # ------------------------------------------------------------------ compositing
 def noise(shape, scales, seed):
     rs = np.random.RandomState(seed)

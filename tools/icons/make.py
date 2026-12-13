@@ -774,6 +774,88 @@ def scroll_arm(M):
     return scroll(M, 'shield', (0.05, 0.1, 0.4), (0.06, 0.12, 0.42))
 
 
+def book(M, cover, metal, emblem, gem_col):
+    """Closed leather tome (front cover faces the camera, -Y), metal corners, clasp strap, raised class emblem and a glowing gem."""
+    lc = mat('bcover', cover, rough=0.55, var=(9, tuple(c * 0.45 for c in cover), 0.9), scratch=(5, 0.25), bump=(70, 0.2), ao=(0.06, 0.65), coat=0.15, coat_rough=0.4)
+    mt = M[metal]
+    pg = mat('pages', (0.82, 0.72, 0.52), rough=0.8, grain=(60, (0.55, 0.45, 0.3), 'Y'), ao=(0.04, 0.6))
+    W_, H_, T_ = 0.74, 0.96, 0.3
+    front = box('front', (W_, 0.045, H_), (0, -T_ / 2, 0), lc, bev=0.012)
+    backc = box('back', (W_, 0.045, H_), (0, T_ / 2, 0), lc, bev=0.012)
+    pages = box('pages', (W_ - 0.05, T_ - 0.04, H_ - 0.05), (0.02, 0, 0), pg, bev=0.006)
+    spine = box('spine', (0.07, T_ + 0.04, H_ + 0.005), (-W_ / 2 - 0.005, 0, 0), lc, bev=0.03)
+    for z in (-0.3, -0.1, 0.1, 0.3):  # spine ribs
+        box('rib', (0.085, T_ + 0.05, 0.035), (-W_ / 2 - 0.006, 0, z), lc, bev=0.012)
+    y0 = -T_ / 2 - 0.026
+    # raised border frame on the front cover
+    for (sx, sz, x, z) in ((W_ - 0.12, 0.022, 0.02, H_ / 2 - 0.09), (W_ - 0.12, 0.022, 0.02, -H_ / 2 + 0.09), (0.022, H_ - 0.18, -W_ / 2 + 0.09, 0), (0.022, H_ - 0.18, W_ / 2 - 0.05, 0)):
+        box('frame', (sx, 0.012, sz), (x, y0, z), mt, bev=0.004)
+    # metal corner caps
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            cx, cz = sx * (W_ / 2 - 0.05), sz * (H_ / 2 - 0.05)
+            box('corner', (0.13, 0.02, 0.025), (cx - sx * 0.015, y0 - 0.002, cz), mt, bev=0.006)
+            box('corner', (0.025, 0.02, 0.13), (cx, y0 - 0.002, cz - sz * 0.015), mt, bev=0.006)
+            rivet('rv', (cx, y0 - 0.014, cz), (0, -1, 0), 0.016, mt)
+    # clasp strap over the right edge
+    sl = mat('bstrap', (0.05, 0.03, 0.02), rough=0.65, bump=(60, 0.15), ao=(0.05, 0.5))
+    box('strap', (0.12, T_ + 0.07, 0.11), (W_ / 2 + 0.02, 0, 0), sl, bev=0.015)
+    box('strapf', (0.2, 0.015, 0.11), (W_ / 2 - 0.06, y0 - 0.006, 0), sl, bev=0.005)
+    box('buckle', (0.1, 0.03, 0.15), (W_ / 2 - 0.1, y0 - 0.016, 0), mt, bev=0.01)
+    box('buckleh', (0.05, 0.035, 0.08), (W_ / 2 - 0.1, y0 - 0.018, 0), lc, bev=0.006)
+    yE = y0 - 0.02
+    cz = 0.06
+    if emblem == 'sword':
+        box('blade', (0.07, 0.025, 0.5), (-0.03, yE, cz + 0.02), mt, bev=0.012)
+        box('tip', (0.05, 0.025, 0.05), (-0.03, yE, cz + 0.29), mt, bev=0.02, rot=(0, math.radians(45), 0))
+        box('guard', (0.3, 0.03, 0.05), (-0.03, yE - 0.004, cz - 0.2), mt, bev=0.012)
+        box('grip', (0.045, 0.03, 0.13), (-0.03, yE, cz - 0.29), M['dleather'], bev=0.01)
+        uvsphere('pommel', 0.04, (-0.03, yE, cz - 0.37), mat=mt)
+        torus('wreath', 0.24, 0.016, (-0.03, yE + 0.004, cz - 0.02), (math.radians(90), 0, 0), mt)
+    elif emblem == 'bow':
+        pts = [Vector((-0.12 + 0.16 * math.cos(math.radians(a)), yE, cz + 0.32 * math.sin(math.radians(a)))) for a in range(-80, 81, 10)]
+        sweep('bowarc', pts, 0.022, mat=mt)
+        sweep('string', [Vector((-0.12 + 0.16 * math.cos(math.radians(-80)), yE, cz + 0.32 * math.sin(math.radians(-80)))), Vector((-0.12 + 0.16 * math.cos(math.radians(80)), yE, cz + 0.32 * math.sin(math.radians(80))))], 0.006, mat=M['twine'])
+        box('shaft', (0.42, 0.02, 0.022), (-0.04, yE - 0.006, cz), mt, bev=0.006)
+        box('head', (0.07, 0.022, 0.07), (0.17, yE - 0.006, cz), mt, bev=0.01, rot=(0, math.radians(45), 0))
+        for dz in (-0.03, 0.03):
+            box('fl', (0.09, 0.016, 0.03), (-0.21, yE - 0.006, cz + dz), M['leather2'], bev=0.006, rot=(0, math.radians(-25 if dz > 0 else 25), 0))
+        for k in range(3):
+            box('leaf', (0.09, 0.015, 0.035), (-0.03 + 0.08 * (k - 1), yE, cz - 0.32), mt, bev=0.01, rot=(0, math.radians(30 * (k - 1)), 0))
+    else:  # star rune
+        bm = bmesh.new()
+        n = 8
+        vs = []
+        for k in range(2 * n):
+            r = 0.26 if k % 2 == 0 else 0.1
+            a = math.pi / 2 + math.pi * k / n
+            vs.append(bm.verts.new((-0.03 + r * math.cos(a), 0, cz + r * math.sin(a))))
+        f = bm.faces.new(vs)
+        ext = bmesh.ops.extrude_face_region(bm, geom=[f])
+        for v in [e for e in ext['geom'] if isinstance(e, bmesh.types.BMVert)]:
+            v.co.y -= 0.02
+        star = mesh_obj('star', bm, mt, smooth=False)
+        star.location = (0, yE + 0.01, 0)
+        torus('ring1', 0.3, 0.014, (-0.03, yE + 0.004, cz), (math.radians(90), 0, 0), mt)
+        torus('ring2', 0.34, 0.008, (-0.03, yE + 0.006, cz), (math.radians(90), 0, 0), mt)
+    g = gem('bgem', gem_col, 1.2)
+    uvsphere('gem', 0.065, (-0.03, yE - 0.03, cz if emblem != 'sword' else cz + 0.0), scale=(1, 0.6, 1), mat=g)
+    root_all((math.radians(4), math.radians(-24), math.radians(-18)))
+    return dict(el=10, frame_rot=False)
+
+
+def book_knight(M):
+    return book(M, (0.17, 0.018, 0.014), 'iron', 'sword', (0.9, 0.15, 0.1))
+
+
+def book_archer(M):
+    return book(M, (0.035, 0.09, 0.03), 'brass', 'bow', (0.25, 0.95, 0.3))
+
+
+def book_mage(M):
+    return book(M, (0.05, 0.03, 0.14), 'silver', 'star', (0.35, 0.6, 1.0))
+
+
 def import_glb(path):
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, path))
@@ -1752,7 +1834,7 @@ ICONS = dict(
     w_bw_bone=lambda M: glb_item('tools/autorig/weapons/bw_bone.glb', el=10, val=1.3, rot=(0, -45, 0)), w_st_dark=lambda M: glb_item('tools/autorig/weapons/st_dark.glb', el=10, val=1.3, rot=(0, -45, 0)), w_st_skull=lambda M: glb_item('tools/autorig/weapons/st_skull.glb', el=10, val=1.3, rot=(0, -45, 0)), w_st_orc=lambda M: glb_item('tools/autorig/weapons/st_orc.glb', el=10, val=1.3, rot=(0, -45, 0)),
     w_dg_app=lambda M: glb_item('tools/autorig/weapons/dg_app.glb', el=10, val=1.3, rot=(90, 135, 0)), w_dg_gob=lambda M: glb_item('tools/autorig/weapons/dg_gob.glb', el=10, val=1.3, rot=(90, 135, 0)), w_dg_steel=lambda M: glb_item('tools/autorig/weapons/dg_steel.glb', el=10, val=1.3, rot=(90, 135, 0)), w_dg_frost=lambda M: glb_item('tools/autorig/weapons/dg_frost.glb', el=10, val=1.3, rot=(90, 135, 0)), w_dg_shadow=lambda M: glb_item('tools/autorig/weapons/dg_shadow.glb', el=10, val=1.3, rot=(90, 135, 0)),
     pot_hp=pot_hp, pot_courage=pot_courage, pot_hunter=pot_hunter, pot_wisdom=pot_wisdom, pot_swift=pot_swift,
-    scroll_wpn=scroll_wpn, scroll_arm=scroll_arm,
+    scroll_wpn=scroll_wpn, scroll_arm=scroll_arm, book_knight=book_knight, book_archer=book_archer, book_mage=book_mage,
     # knight
     eq_steel_helm=helm, eq_plate_armor=lambda M: armor(M, 'plate'), eq_steel_boots=lambda M: boots(M, 'steel'),
     eq_travel_cloak=lambda M: cloak(M, (0.30, 0.17, 0.08), (0.45, 0.10, 0.06), 'fur', (0.8, 0.05, 0.05)),
