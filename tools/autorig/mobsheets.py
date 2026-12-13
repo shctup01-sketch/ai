@@ -8,7 +8,7 @@ Same camera, 192 px cells, 8 direction rows (0 = facing down, then 45 deg steps)
 (tools/charsprite/pix2 + stylematch restyle to the knight's pixel strength), so a monster drawn at scale 1 is in the same
 metres-to-pixels as the players (the rig's real size: autorig --height). Frames: idle 12 (loop), walk 16 (loop), attack 12
 (ka.hit = the frame the bite/strike lands), hit 8, death 12 (hold the last frame).
---speed > 1 plays every clip faster (ms per frame divided by it), e.g. 1.2 for a young, lighter animal. --hit N: attack hit frame. --name/--speed/--hit/--rk/--colors belong to the id written before them (--colors 64: smaller palette for a big, busy monster
+--speed > 1 plays every clip faster (ms per frame divided by it), e.g. 1.2 for a young, lighter animal. --hit N: attack hit frame. --name/--speed/--hit/--rk/--colors/--pad belong to the id written before them (--colors 64: smaller palette for a big, busy monster
 that goes over ~1.5 MB, e.g. the leafy treant); --cast / --ranged mark every id of the call as a caster / an archer.
 --rk 1.6: large monster (bison, giant): rendered zoomed out by rk, packed into cells of round(192 x rk / 1.2) px (mobs.json cell) and
 drawn scaled up by mobs.json scale = 1.2 (cell x scale = 192 x rk; walk drift is already in player-scale px).
@@ -114,7 +114,7 @@ def main():
         elif t == '--ranged': ranged = True
         elif t == '--jobs': jobs = int(argv[k + 1]); k += 1
         elif t == '--out': MOBS = os.path.join(REPO, argv[k + 1]); MJ = os.path.join(MOBS, 'mobs.json'); k += 1
-        elif t in ('--name', '--speed', '--hit', '--rk', '--colors'):
+        elif t in ('--name', '--speed', '--hit', '--rk', '--colors', '--pad'):
             if not ids: raise SystemExit(t + ' before any id')
             per[ids[-1]][t[2:]] = argv[k + 1]; k += 1
         elif t.startswith('--'): raise SystemExit('unknown option ' + t)
@@ -135,6 +135,9 @@ def main():
             cell = L[cid].get('cell', 192); rk = L[cid].get('scale', 1) * cell / 192
             if not render(cid, jobs, rk, only=('walk', 'run'), cell=cell): print(cid, 'render failed'); continue
         else: cell = round(192 * rk / MAXS) if rk > MAXS else 192
+        # --pad 1.5: the same picture in cells 1.5x as wide (camera zoomed out by as much, so pixels per metre and scale stay): room for a lying corpse or a raised axe that the cell cut off
+        pad = float(o.get('pad', 1.0))
+        if pad != 1 and not drift: sc0 = 192 * rk / cell; cell = int(round(cell * pad / 2)) * 2; rk = sc0 * cell / 192
         if not drift and not norender and not render(cid, jobs, rk, cell=cell): print(cid, 'render failed'); continue
         if drift:
             E = entry(cid, L[cid]['name'], s, h, rk, cast, ranged, cell); L = json.load(open(MJ)); L[cid]['walk'] = E['walk']
