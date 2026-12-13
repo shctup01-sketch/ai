@@ -483,7 +483,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=222" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=223" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -558,14 +558,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=222"></script>
+<script src="audio.js?v=223"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 222;
+const CELL = 80, AX = 40, AY = 60, V = 223;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -2280,6 +2280,7 @@ function draw() {
   // selection ring + tap marker sit on the ground: everything standing over them is drawn again on top
   if (P.target && !P.target.dead) { const T = P.target, r = (T.r || 0.35) + 0.25; L.push({ z: -1e9, ring: [T.x, T.z, r, P.engage ? '#ff5a3a' : '#ffd36a'] }); }
   if (tapMark && tapMark.age < 0.6) L.push({ z: -1e9, ring: [tapMark.x, tapMark.z, 0.25 + tapMark.age * 0.6, '#ffe9a0'] });
+  if (!P.dead && P.sb && FXT.ok && (P.sb.k_wall > 0 || P.sb.a_wind > 0 || P.sb.a_reaper > 0 || P.sb.s3 > 0 && CID !== 'knight')) L.push({ z: -1e9, aura: 1 });   // buff circles lie on the ground under the hero's feet
   for (const d of drops) L.push({ z: d.z - 0.35, dr: d }); if (PET) L.push({ z: PET.z, m: PET });
   sweepNpc(); sweepMob(); for (const m of mobs) if (Math.abs(m.x - P.x) < 48 && Math.abs(m.z - P.z) < 70) L.push({ z: m.z, m }); for (const n of npcs) if (Math.abs(n.x - P.x) < 60 && Math.abs(n.z - P.z) < 80) L.push({ z: n.z, n }); for (const o of others) L.push({ z: o.z, o }); L.push({ z: P.z, me: 1 });
   L.sort((a, b) => a.z - b.z);
@@ -2289,6 +2290,7 @@ function draw() {
   let U = null;   // runs of one wall drawn together, then one pass over their joint rect
   for (let li = 0; li < L.length; li++) { const it = L[li]; let R;
     if (it.s) { drawSp(it); const r = rectOf(it.s, it.r); U = U ? [Math.min(U[0], r[0]), Math.max(U[1], r[1]), Math.min(U[2], r[2]), Math.max(U[3], r[3])] : r; const nx = L[li + 1]; if (nx && nx.s && nx.z === it.z) continue; R = U; U = null; }
+    else if (it.aura) { R = heroAura(); }
     else if (it.ring) { const [x, z, r, col] = it.ring; ring(x, z, r, col); R = [sx(x) - r * PPM - 1, sx(x) + r * PPM + 1, sy(z) - r * PPM * SP - 1, sy(z) + r * PPM * SP + 1]; }
     else if (it.me) { if (P.ghosts) { for (const q of P.ghosts) { g.globalAlpha = q.a; drawHero(Object.assign({}, P, q)); } g.globalAlpha = 1; } drawHero(); const o = HW * 0.125; R = [sx(P.x) - AX * HS - o, sx(P.x) - AX * HS + HW + o, sy(P.z) - AY * HS - o, sy(P.z) - AY * HS + HW + o]; }
     else if (it.o) { const o = it.o, W = CELL * HS; R = [sx(o.x) - AX * HS, sx(o.x) - AX * HS + W, sy(o.z) - AY * HS, sy(o.z) - AY * HS + W]; if (R[1] < cam.x || R[0] > cam.x + VW || R[3] < cam.y || R[2] > cam.y + VH) continue; drawHero(o); }
@@ -2405,6 +2407,15 @@ function gDecal() { if (!FXT.ok || !FX2.burn) return; const M = PPM; let on = fa
   if (on) { g.restore(); g.imageSmoothingEnabled = false; } }
 function spr(im, row, f, x, z, alpha, flip, sc) { sc = sc || 1; const C = im.width / 8, D = CELL * sc, /* sheets are 8 frames wide; source cell size follows the sheet */ X = Math.round((sx(x) - AX * sc) * K) / K, Y = Math.round((sy(z) - AY * sc) * K) / K; g.globalAlpha = alpha; if (flip) { g.save(); g.translate(X + D, Y); g.scale(-1, 1); g.drawImage(im, f * C, row * C, C, C, 0, 0, D, D); g.restore(); } else g.drawImage(im, f * C, row * C, C, C, X, Y, D, D); g.globalAlpha = 1; }
 const TC = document.createElement('canvas'), TX = TC.getContext('2d');
+// the hero's buff circles, painted flat on the ground (the hero and anything nearer are drawn over them)
+function heroAura() { const X = sx(P.x), Y = sy(P.z), M = PPM; g.save(); g.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 2; k++) {   // twice: lighter-blended on lit ground a single pass reads too faint
+  if (P.sb.k_wall > 0) fxGr(g, 'circle', '#c8d8ff', X, Y, 1.0 * M, clock * 0.8, 0.8);
+  if (P.sb.a_wind > 0) fxGr(g, 'swirl', '#d4ffb0', X, Y, 0.9 * M, -clock * 6, 0.8);
+  if (P.sb.a_reaper > 0) fxGr(g, 'swirl', '#8ab8ff', X, Y, 0.75 * M, clock * 4, 0.75);
+  if (P.sb.s3 > 0 && CID !== 'knight') fxGr(g, CID === 'mage' ? 'holy' : 'circle', CID === 'mage' ? '#c8a8ff' : '#e4ffb4', X, Y, 0.95 * M, clock * 1.2, 0.75);
+  }
+  g.restore(); return [X - M - 1, X + M + 1, Y - M * SP - 1, Y + M * SP + 1]; }
 function ring(x, z, r, col) { const X = sx(x), Y = sy(z), t = clock * 2; g.fillStyle = col; for (let a = 0; a < 40; a++) { if (a % 10 > 6) continue; const q = a / 40 * Math.PI * 2 + t; g.fillRect(Math.round(X + Math.cos(q) * r * PPM), Math.round(Y + Math.sin(q) * r * PPM * SP), 1, 1); } }
 
 // crisp layer: name plates, HP bars, numbers, slashes, sparks (drawn at device resolution)
@@ -2510,12 +2521,10 @@ function skDraw(c, z) { if (!FXT.ok) return; const M = PPM * z; c.save(); c.glob
     if (m.burnT > 0 && Math.random() < 0.3) emberAt(m.x + (Math.random() - 0.5) * 0.5, m.z + (Math.random() - 0.5) * 0.5, Math.random() * h, 0, 0, 1.5, 0.4); }
   // the hero's skill auras
   if (P.sb) { const [X, Y] = toScr(P.x, P.z, 0), [Xb, Yb] = toScr(P.x, P.z, 1.0);
-    if (P.sb.k_wall > 0) { fxGr(c, 'circle', '#c8d8ff', X, Y, 1.0 * M, clock * 0.8, 0.5); fxSp(c, 'aura', '#c8d8ff', Xb, Yb, 1.3 * M, 2.2 * M, 0, 0.3); }
+    if (P.sb.k_wall > 0) { fxSp(c, 'aura', '#c8d8ff', Xb, Yb, 1.3 * M, 2.2 * M, 0, 0.3); }
     if (P.sb.k_will > 0) { fxSp(c, 'aura', '#ff5a3a', Xb, Yb, 1.4 * M, 2.4 * M, 0, 0.35 + Math.sin(clock * 8) * 0.1); }
     if (P.sb.m_mshield > 0 && P.ms > 0) { fxSp(c, 'ripple', '#8ab8ff', Xb, Yb, 1.7 * M, 2.3 * M, 0, 0.35 + Math.sin(clock * 5) * 0.08); }
-    if (P.sb.a_wind > 0) { fxGr(c, 'swirl', '#d4ffb0', X, Y, 0.9 * M, -clock * 6, 0.45); }
-    if (P.sb.a_reaper > 0) { fxGr(c, 'swirl', '#8ab8ff', X, Y, 0.75 * M, clock * 4, 0.3); }
-    if (P.sb.s3 > 0 && CID !== 'knight') { fxGr(c, CID === 'mage' ? 'holy' : 'circle', CID === 'mage' ? '#c8a8ff' : '#e4ffb4', X, Y, 0.95 * M, clock * 1.2, 0.45); } }
+  }
   c.restore(); }
 function drawFx() {
   const c = f2; c.setTransform(FD, 0, 0, FD, 0, 0); c.clearRect(0, 0, innerWidth, innerHeight); const z = SC; drawNightFx(c);
