@@ -469,7 +469,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=216" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=217" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -541,14 +541,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=216"></script>
+<script src="audio.js?v=217"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 216;
+const CELL = 80, AX = 40, AY = 60, V = 217;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1032,7 +1032,11 @@ const CNT = { hp1: ['pot'], scrW: ['scrW'], scrA: ['scrA'], pc: ['bp', 'c'], ph:
 const cGet = id => { const c = CNT[id]; return (c[1] ? S[c[0]][c[1]] : S[c[0]]) || 0; }, cAdd = (id, n) => { const c = CNT[id]; if (c[1]) S[c[0]][c[1]] = cGet(id) + n; else S[c[0]] = cGet(id) + n; };
 const have = id => CNT[id] ? cGet(id) : S.bag.reduce((a, b) => a + (b.id === id ? b.n || 1 : 0), 0);
 const eqOf = k => S.eq[k] && IT[S.eq[k].id] ? S.eq[k] : null;
-const NOATK = () => CID === 'mage', ARCH_AS = 2;   // ARCH_AS: the archer's plain shot is twice as fast as the base swing (cooldown and draw)
+const NOATK = () => CID === 'mage', ARCH_AS = 1.6;   // ARCH_AS: the archer's plain shot is 1.6x the base swing (cooldown and draw)
+// archer rapid fire: after the release the bow stays up and the draw hand travels back (frames hold -> ARC0) to the quiver over the
+// cooldown, and the next shot starts drawing from ARC0 instead of dropping to idle and raising the bow again
+const ARC0 = 2, kT = (A, k) => { let t = 0; for (let i = 0; i < k; i++) t += Array.isArray(A.ms) ? A.ms[i] : A.ms; return t; };
+const arcOn = () => CID === 'archer' && !NET && P.anim === 'atk' && P.swing === 'atk', arcChain = () => arcOn() && P.engage && P.target && !P.target.dead && !P.dead;
    // 마법사: 평타 없음 — 대상을 고르기만 하고, 공격은 마법(스킬)으로만
 const canWear = it => it.k !== 'wpn' ? !it.cls || it.cls.indexOf(CID[0]) >= 0 : CID === 'archer' ? /bow/.test(it.wt) : CID === 'mage' ? it.wt === 'staff' : !/bow|staff/.test(it.wt);   // each class swings only what it has motions for: 기사 근접 무기, 궁수 활, 마법사 지팡이
 { if (!Array.isArray(S.bag)) S.bag = []; if (!S.kit) S.kit = {};
@@ -1616,7 +1620,7 @@ function useSkill(id) {
   if (!P.target) { if (id === 's1' || CC.range) { log('대상이 없습니다.'); return; } }
   P.wantSkill = id; P.engage = true; P.goal = null;
 }
-function startSwing(kind) { const T = P.target; if (T) P.dir = dirOf(T.x - P.x, T.z - P.z); P.anim = kind === 's2' ? 'skill' : 'atk'; P.t = 0; P.done = {}; P.swing = kind; if (!CC.range && kind !== 's2') SND.play('swing', P.x, P.z, kind === 's1'); if (NET) netSwing(kind, T); }
+function startSwing(kind) { const T = P.target; if (T) P.dir = dirOf(T.x - P.x, T.z - P.z); const ch = kind === 'atk' && P.rv != null && arcOn(); P.rv = null; P.anim = kind === 's2' ? 'skill' : 'atk'; P.t = ch ? kT(KA.atk, ARC0) : 0; P.done = {}; P.swing = kind; if (!CC.range && kind !== 's2') SND.play('swing', P.x, P.z, kind === 's1'); if (NET) netSwing(kind, T); }
 
 function updatePlayer(dt) {
   if (!NET) updateSkills(dt);
@@ -1638,7 +1642,7 @@ function updatePlayer(dt) {
   }
   if (P.auto && !P.dead && P.hp < ST.maxHp * 0.4 && SK.pot.t <= 0) hqUse();   // the HP slot's potion
   if (P.auto && !P.dead && P.target && P.engage) { const k = { knight: 'c', archer: 'h', mage: 'w' }[CID]; if (S.bf[k] <= 0 && S.bp[k] > 0) drink(k); }
-  const j = joy.on ? [joy.dx, joy.dy] : keyVec(), manual = Math.hypot(j[0], j[1]) > 0.15 && !P.dead && !P.dash && !P.aim && !sbOn('m_stop'), free = (P.anim === 'idle' || P.anim === 'walk') && !P.dash && !P.aim && !sbOn('m_stop');
+  const j = joy.on ? [joy.dx, joy.dy] : keyVec(), manual = Math.hypot(j[0], j[1]) > 0.15 && !P.dead && !P.dash && !P.aim && !sbOn('m_stop'), free = (P.anim === 'idle' || P.anim === 'walk' || P.rv != null) && !P.dash && !P.aim && !sbOn('m_stop');
   if (manual) { P.engage = false; P.wantSkill = null; P.goal = null; P.path = null; P.talk = null; P.pick = null; P.roam = false; P.ahome = null; }
   if (!P.dead && free) {
     let mvx = 0, mvz = 0;
@@ -1674,7 +1678,13 @@ function updatePlayer(dt) {
     else if ((P.mdir = P.ldir = P.sk = null, P.anim === 'walk')) { P.anim = 'idle'; P.t = 0; }
   }
   if (P.anim === 'walk') { P.wph = ((P.wph || 0) + dt * 1000 / (P.wms || KA.walk.ms)) % KA.walk.n; P.f = Math.floor(P.wph); const sf = Math.floor((P.wph + 1) / (KA.walk.n / 2)) % 2; if (sf !== P.stepF) { P.stepF = sf; SND.play('step', null, null, ZN.gr || 'grass'); } } else { P.wph = 0; P.stepF = -1; }
-  P.t += dt * 1000 * (P.anim === 'atk' || P.anim === 'skill' ? Math.min(2, aspd()) * (P.anim === 'atk' && P.swing === 'atk' && CID === 'archer' && !NET ? ARCH_AS : 1) : 1); const [f0, end] = frameOf(KA[P.anim], P.t), f = P.anim === 'walk' ? P.f : f0; P.f = f;
+  P.t += dt * 1000 * (P.anim === 'atk' || P.anim === 'skill' ? Math.min(2, aspd()) * (P.anim === 'atk' && P.swing === 'atk' && CID === 'archer' && !NET ? ARCH_AS : 1) : 1);
+  if (!arcOn()) P.rv = null;
+  else if (P.done[4]) { const A = KA.atk, hf = Math.min(A.n - 1, A.hit + 2), tH = kT(A, hf + 1) - 1;   // rapid fire: hold the follow-through, then the hand goes back for the next arrow
+    if (P.rv == null && P.t >= tH && arcChain() && P.cool > 0) { P.rv = P.cool; P.rvw = 0; }
+    if (P.rv != null) { if (!arcChain() || (P.cool <= 0 && (P.rvw += dt) > 0.25)) P.rv = null; else P.t = tH; } }
+  let [f0, end] = frameOf(KA[P.anim], P.t); if (P.rv != null) { const hf = Math.min(KA.atk.n - 1, KA.atk.hit + 2), u = 1 - Math.max(0, P.cool) / P.rv, e = u * u * (3 - 2 * u); f0 = Math.round(hf - (hf - ARC0) * e); end = false; }
+  const f = P.anim === 'walk' ? P.f : f0; P.f = f;
   if (NET) netHitFrames(f); else {   // online the server resolves every hit; the swing only plays its effects
   if (P.swing && P.swing.includes('_')) { /* the new skills land their own blows (castSk / updateSkills) */ }
   else if (P.anim === 'atk' && f >= KA.atk.hit && !P.done[4] && CC.range) { P.done[4] = 1; const T = P.target; if (T && !T.dead) { if (P.swing === 's1' && CID === 'archer') SND.play('aimshot', P.x, P.z); shoot(T, P.swing === 's1' ? 2.4 : 1, P.swing === 's1'); if (P.swing !== 's1' && Math.random() * 100 < ST.multi) shoot(T, 1, false, 0.14); } }
