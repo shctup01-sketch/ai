@@ -810,7 +810,34 @@ def rig_humanoid(ob, H, args):
                 for a, L in enumerate(nb): W[band[a]] = Wb[L].mean(0)
             log('waist: hip band weights smoothed over %d vertices' % len(band))
         return W
-    skin(ob, arm, deform, H, args.weights, allow, lambda P, names, W: waist(P, names, backgear(P, names, robe(P, names, W))))
+    def wingw(P, names, W):
+        """--upper-damp (harpy): wing feathers hang down beside the legs and took leg/foot weight next to their arm weight; once the
+        arms move they were pulled out as long streaks between the hand and the foot. A vertex holding arm weight that is not on the
+        leg itself gives its leg weight to the arm bones it already has"""
+        if not getattr(args, 'upper_damp', None): return W
+        ix = {n: i for i, n in enumerate(names)}; W = W.copy(); tot = 0
+        for sd in 'lr':
+            dL = np.minimum(seg_dist(P, J['thigh_' + sd], J['calf_' + sd]), np.minimum(seg_dist(P, J['calf_' + sd], J['foot_' + sd]), seg_dist(P, J['foot_' + sd], J['ball_' + sd])))
+            lc = [ix[n] for n in names if n.startswith(('thigh_' + sd, 'calf_' + sd, 'foot_' + sd, 'ball_' + sd))]
+            ac = [ix[n] for n in names if n.startswith(('clavicle_', 'upperarm_', 'lowerarm_', 'hand_', 'thumb', 'index', 'middle', 'ring', 'pinky'))]
+            aw = W[:, ac].sum(1); far = np.clip((dL - 0.035 * H) / (0.02 * H), 0, 1) * (aw > 0.03)
+            mv = W[:, lc].sum(1) * far; m = mv > 1e-4
+            if m.any(): W[:, lc] *= (1 - far)[:, None]; W[np.ix_(m, ac)] += W[np.ix_(m, ac)] / aw[m, None] * mv[m, None]; tot += int((mv > 0.2).sum())
+        # the reverse: arm weight on vertices of the legs / lower body far from any arm goes to the pelvis
+        da = np.min([np.minimum(seg_dist(P, J['upperarm_' + s], J['lowerarm_' + s]), np.minimum(seg_dist(P, J['lowerarm_' + s], J['hand_' + s]), seg_dist(P, J['hand_' + s], J['tip_' + s]))) for s in 'lr'], 0)
+        lw = W[:, [ix[n] for n in names if n.startswith(('thigh_', 'calf_', 'foot_', 'ball_'))]].sum(1)
+        ac = [ix[n] for n in names if n.startswith(('upperarm_', 'lowerarm_', 'hand_', 'thumb', 'index', 'middle', 'ring', 'pinky'))]
+        far = np.clip((da - 0.08 * H) / (0.03 * H), 0, 1) * (lw > 0.3); mv = W[:, ac].sum(1) * far
+        W[:, ac] *= (1 - far)[:, None]; W[:, ix['pelvis']] += mv
+        # talons of the two feet touch in the middle: a vertex weighted to both legs stretched into a bar between the feet. It keeps its own side only
+        Lb = ['thigh_', 'calf_', 'foot_', 'ball_']; nsp = 0
+        for sd, ot, sg in (('l', 'r', 1), ('r', 'l', -1)):
+            cl = [ix[b_ + sd] for b_ in Lb if b_ + sd in ix]; co = [ix[b_ + ot] for b_ in Lb if b_ + ot in ix]
+            m = (W[:, cl].sum(1) > 0.05) & (W[:, co].sum(1) > 0.05) & (np.sign(P[:, 0]) == sg)
+            if m.any(): W[np.ix_(m, cl)] += W[np.ix_(m, co)]; W[np.ix_(m, co)] = 0; nsp += int(m.sum())
+        log('wing weights: %d talon vertices kept on one leg' % nsp)
+        log('wing weights: %d feather vertices taken off the legs, %d leg vertices off the arms' % (tot, int((mv > 0.2).sum()))); return W
+    skin(ob, arm, deform, H, args.weights, allow, lambda P, names, W: wingw(P, names, waist(P, names, backgear(P, names, robe(P, names, W)))))
     # swing the library's bind frames onto this mesh's limbs: then world rotations of the library clips carry over 1:1
     srcdir = {}; pos = dict(BP); pos['@up'] = BP['Head'] + Vector((0, 0, 0.1))
     frames = {'root': BF['root']}
@@ -982,8 +1009,9 @@ def rig_humanoid(ob, H, args):
                         if b_ in R: R[b_] = W @ R[b_]
                 dx = T['pelvis'].x - prest.x
                 if WS == 'elegant':   # a graceful line: more hip sway over the standing leg, tall and level chest, chin up, soft shoulders
-                    T['pelvis'] = T['pelvis'] + Vector((dx * 0.9, 0, 0.004 * H))
-                    turn('spine_02', rot('X', -0.035) @ rot('Y', -dx / H * 1.6)); turn('neck_01', rot('X', -0.03))
+                    KS = getattr(args, 'walk_sway', 1.0)   # --walk-sway: scale of the side-to-side hip sway (1 = the full elegant sway, 1.9x the clip's)
+                    T['pelvis'] = T['pelvis'] + Vector((dx * (1.9 * KS - 1), 0, 0.004 * H))
+                    turn('spine_02', rot('X', -0.035) @ rot('Y', -dx / H * 1.6 * KS)); turn('neck_01', rot('X', -0.03))
                     for sd, sg in (('l', 1), ('r', -1)): turn('clavicle_' + sd, rot('Y', sg * 0.05)); turn('upperarm_' + sd, rot('Y', sg * 0.14))   # shoulders dropped and relaxed, arms close to the body (no elbows out)
                 else:   # sturdy: chest out and shoulders square, a firm grounded gait (pelvis a little lower, little side bob)
                     T['pelvis'] = T['pelvis'] + Vector((-dx * 0.3, 0, -0.006 * H))
@@ -996,7 +1024,7 @@ def rig_humanoid(ob, H, args):
     STIFF = bool(getattr(args, 'stiff_upper', False))
     if getattr(args, 'ghost', False) or STIFF:   # legless floating spirit: the legs ride rigidly on the pelvis (the robe never strides), idle/walk hover with a slow bob
         LEGS = [b_ for b_ in BF if b_.startswith(('thigh_', 'calf_', 'foot_', 'ball_'))]
-        ROOTED = bool(getattr(args, 'rooted', False)); RIGID_ARMS = bool(getattr(args, 'ghost_arms', False)) or STIFF; ARMB = [b_ for b_ in BF if b_.startswith(('clavicle_', 'upperarm_', 'lowerarm_', 'hand_', 'thumb', 'index', 'middle', 'ring', 'pinky'))]
+        UPK = [float(v) for v in args.upper_damp.split(',')] if getattr(args, 'upper_damp', None) else None; ROOTED = bool(getattr(args, 'rooted', False)); RIGID_ARMS = bool(getattr(args, 'ghost_arms', False)) or STIFF; ARMB = [b_ for b_ in BF if b_.startswith(('clavicle_', 'upperarm_', 'lowerarm_', 'hand_', 'thumb', 'index', 'middle', 'ring', 'pinky'))]
         def ghostly(nm, n, pf):
             def g(i):
                 R, T, X = pf(i)
@@ -1004,6 +1032,23 @@ def rig_humanoid(ob, H, args):
                     for b_ in LEGS: R.pop(b_, None)   # bake(): a bone without a rotation keeps its rest pose relative to its parent
                 if RIGID_ARMS:   # arms hung with long wisps: they ride on the chest (no reach that would drag the wisps off the body)
                     for b_ in ARMB + ['spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head']: R.pop(b_, None)   # torso and head too: wisps of hair and sleeve fuse them, so the spirit moves as one body (hover, lean, surge)
+                if STIFF and UPK:   # --upper-damp (harpy): the wing-arms stay whole (no clip arm motion, which tore the wings) but beat on their own: each arm turns as one piece at the shoulder, forearm bending a little
+                    u = i / n; A = UPK[0]; sn = math.sin; tp = 2 * math.pi
+                    if nm == 'idle': fl, fw, el = 0.06 * sn(tp * u), 0.03 * sn(tp * u + 1), 0.05 * (0.5 + 0.5 * sn(tp * u))
+                    elif nm == 'walk': fl, fw, el = 0.07 * abs(sn(tp * u)), 0.11 * sn(tp * u), 0.08 * (0.5 + 0.5 * sn(2 * tp * u))
+                    elif nm in ('atk', 'skill'): fl = kf(u, [(0, 0.0), (0.28, 0.42), (0.45, -0.05), (0.7, 0.05), (1, 0.0)]); fw = kf(u, [(0, 0.0), (0.28, 0.3), (0.45, -0.55), (0.7, -0.15), (1, 0.0)]); el = kf(u, [(0, 0.0), (0.28, 0.25), (0.45, -0.1), (1, 0.0)])
+                    elif nm == 'hit': fl, fw, el = 0.2 * sn(math.pi * min(1, u * 2)), 0.1 * sn(math.pi * min(1, u * 2)), 0.1 * sn(math.pi * min(1, u * 2))
+                    else: fl = fw = el = 0.0
+                    EX = {}
+                    for sd, sg in (('l', -1), ('r', 1)):
+                        EX['upperarm_' + sd] = rot('Y', sg * fl * A) @ rot('X', (-fw if sd == 'l' or nm not in ('walk',) else fw) * A)
+                        EX['lowerarm_' + sd] = rot('X', -el * A)
+                    eff = {}
+                    for bo in bones:
+                        bn = bo.name; par = bo.parent
+                        fol = (eff[par.name] @ (par.matrix_local.to_3x3().normalized().inverted() @ bo.matrix_local.to_3x3().normalized())) if par else bo.matrix_local.to_3x3().normalized()
+                        if bn in EX: R[bn] = EX[bn] @ fol
+                        eff[bn] = R.get(bn, fol)
                 if RIGID_ARMS and nm == 'atk':   # surge: the whole spirit rears back, then lunges forward and down through the target
                     u = i / n; ph = -0.12 * math.sin(math.pi * min(u / 0.3, 1)) if u < 0.3 else 0.42 * math.sin(math.pi * min((u - 0.3) / 0.55, 1))
                     W = rot('X', ph); R2 = {b_: W @ r for b_, r in R.items()}; R.clear(); R.update(R2)
@@ -3353,6 +3398,7 @@ def main():
     ap.add_argument('--legs-straight', action='store_true', help='humanoid in a long robe: hip, knee and ankle on one line taken from the shin below the hem (the cloth slices put the knees out: bowed shins)')
     ap.add_argument('--robe-phys', action='store_true', help='humanoid in a long robe: the robe hangs from the pelvis on the skirt chains only (no leg weights, so nothing stretches); the legs push it aside as capsules (thigh and calf) in the cloth simulation')
     ap.add_argument('--walk', default='', choices=['', 'elegant', 'sturdy'], help='staff/bow heroes: the shipped Walk_Loop is the formal walk, styled: elegant (narrow line, hip sway, shoulders level and soft arms) or sturdy (upright chest, firm planted steps, square shoulders)')
+    ap.add_argument('--walk-sway', type=float, default=1.0, help='--walk elegant: scale of the side-to-side hip sway (1 = full; mage_f 0.35)')
     ap.add_argument('--walk-src', default='formal', choices=['formal', 'knight'], help='--walk base clip: formal = the library formal walk; knight = Walk_Loop, the clip the male knight (rpg/kn) walks with, restyled')
     ap.add_argument('--no-robe', action='store_true', help='humanoid: no robe blend (pelvis -> legs) for a coat split over the legs; its panels follow the nearest leg')
     ap.add_argument('--sleeve-low', type=float, default=0.18, help='humanoid: wide hanging sleeves reach down to this height above the crotch (x height); lower it (e.g. 0.06) when the bottom of very wide sleeves stays put as flat fins')
@@ -3371,6 +3417,7 @@ def main():
     ap.add_argument('--no-turn', action='store_true', help='quad: keep the facing even if the model is wider than long (a squat toad)')
     ap.add_argument('--ghost', action='store_true', help='humanoid: legless floating spirit (robe to the ground, no legs): legs rigid on the pelvis, hovering idle and glide walk')
     ap.add_argument('--stiff-upper', action='store_true', help='humanoid with big back wings fused to the arms (harpy): legs walk, the upper body (arms, spine, head) moves as one block; attack = rear back and lunge')
+    ap.add_argument('--upper-damp', help='with --stiff-upper: "arms,torso" fractions (e.g. 0.55,0.5) of the clip motion kept instead of a rigid block (harpy: the hands move again)')
     ap.add_argument('--rooted', action='store_true', help='with --ghost: a walking tree (roots, no legs): no hover, idle/walk rock on the roots')
     ap.add_argument('--ghost-arms', action='store_true', help='with --ghost: arms ride rigidly on the chest (long wisps hang from them) and the attack is a whole-body surge')
     ap.add_argument('--no-mane', action='store_true', help='quad: no mane spring chain (a rider sits on the back: the chain would sway the rider)')
