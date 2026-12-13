@@ -272,6 +272,8 @@
     volleyup(o) { const t = now(); for (let i = 0; i < 4; i++) whistle(o, t + 0.03 + i * 0.03, 0.42, rnd(1800, 2300), rnd(3000, 3600), 0.16, o.pan + rnd(-0.2, 0.2), 0.4); air(o, t, 0.4, 1500, 3500, 4500, 0.25, 2, 0.3); },
     rain(o) { const t = now(); for (let i = 0; i < 6; i++) whistle(o, t + i * 0.04, 0.33, rnd(3600, 4200), rnd(1300, 1700), 0.2, o.pan + rnd(-0.2, 0.2), 0.3);
       air(o, t, 0.34, 4500, 2500, 1500, 0.35, 1.5, 0.3);
+      for (let i = 0; i < 34; i++) { const tt = t + 0.2 + i * 0.088 + rnd(-0.03, 0.03), d = rnd(0.11, 0.17), p = o.pan + rnd(-0.4, 0.4);   // 슉 슉 슉: each arrow tearing down through the air, a short airy sweep falling in pitch (noise only, no tone)
+        nz({ t: tt, type: 'bandpass', q: rnd(2.2, 3.2), fp: [[0, rnd(5200, 6400)], [d, rnd(1500, 2100)]], g: [[0, 0], [d * 0.7, rnd(0.1, 0.17)], [d, 0]], v: o.v, pan: p, rev: 0.12 }); }
       for (let i = 0; i < 46; i++) { const tt = t + 0.28 + Math.random() * 3.0, p = o.pan + rnd(-0.35, 0.35); nz({ t: tt, type: 'bandpass', q: 2, fp: [[0, rnd(900, 1800)], [0.03, 400]], g: [[0, 0], [0.001, rnd(0.1, 0.3)], [0.04, 0]], v: o.v, pan: p });
         if (Math.random() < 0.5) os({ t: tt, fp: [[0, rnd(150, 230)], [0.05, 80]], g: [[0, 0], [0.002, 0.18], [0.07, 0]], v: o.v, pan: p });
         if (Math.random() < 0.35) nz({ t: tt + 0.004, type: 'bandpass', q: 16, fp: [[0, rnd(150, 210)]], g: [[0, 0], [0.003, 0.9], [0.14, 0]], v: o.v, pan: p }); } },   // the shaft quivering in the ground

@@ -499,7 +499,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=238" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=239" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -574,14 +574,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=238"></script>
+<script src="audio.js?v=239"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 238;
+const CELL = 80, AX = 40, AY = 60, V = 239;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -2429,6 +2429,9 @@ function gDecal() { if (!FXT.ok || !FX2.burn) return; const M = PPM; let on = fa
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.3 * k; g.drawImage(FX2.burn, X - R * 0.7 * k, Y - R * 0.7 * k * SP, 1.4 * R * k, 1.4 * R * k * SP);
     g.globalCompositeOperation = 'lighter'; fxGr(g, 'circle', '#ff6a2a', X, Y, R, o.age * 1.5, 0.35 + k * 0.5); fxGr(g, 'holy', '#ffa040', X, Y, R * 0.55, -o.age * 2.2, 0.25 + k * 0.45); fxGr(g, 'glow', '#ff4010', X, Y, R * 0.9, 0, k * k * 0.7);
     for (let i = 0; i < 2; i++) { const ph = (o.age * 1.8 + i * 0.5) % 1; fxGr(g, 'ring', '#ffb070', X, Y, R * (1.15 - ph * 0.85), 0, Math.sin(ph * Math.PI) * 0.6); } }
+  for (const o of SOBJ) { if (o.t !== 'rain') continue; beg(); const X = sx(o.x), Y = sy(o.z, 0), R = o.r * M, A = o.age, fade = Math.min(1, (o.life - A) * 2, Math.max(0, A) * 4 + 0.2);   // arrow rain: the volley's shadow and the hunter's circle, flat on the ground
+    g.globalCompositeOperation = 'source-over'; fxGr(g, 'dust', '#2a2418', X, Y, R * 1.05, A * 0.3, 0.22 * fade * Math.min(1, A + 0.4));
+    g.globalCompositeOperation = 'lighter'; fxGr(g, 'circle', '#e4ffb4', X, Y, R, A * 0.5, 0.45 * fade); fxGr(g, 'ring', '#f2ffd0', X, Y, R * 1.02, -A * 0.3, 0.6 * fade); fxGr(g, 'circle', '#a8e080', X, Y, R * 0.72, -A * 0.8, 0.16 * fade); }
   for (const o of SOBJ) { if (o.t !== 'pillar') continue; beg(); const X = sx(o.x), Y = sy(o.z, 0), R = 1.9 * M; g.globalCompositeOperation = 'lighter';
     if (o.boom > 0) { const u = 1 - o.boom / 0.45, e = 1 - (1 - u) * (1 - u); fxGr(g, 'circle', '#ff6a2a', X, Y, R * (0.6 + 0.4 * e), o.age * 3, Math.min(1, u * 2) * 0.85); fxGr(g, 'holy', '#ffc060', X, Y, R * 0.6 * e, -o.age * 4, u * 0.7); fxGr(g, 'firecrack', '#ff7a20', X, Y, R * 0.9 * u, 0, u * 0.8); }
     else { const v = o.age - 0.45, al = Math.min(1, (o.life - o.age) * 2); fxGr(g, 'glow', '#ff5a10', X, Y, R * 1.8, 0, 0.75 * al); fxGr(g, 'circle', '#ff8a3a', X, Y, R * (1 + v * 0.8), o.age * 3, Math.max(0, 1 - v * 2.5) * 0.8); } }
@@ -2546,7 +2549,7 @@ function skDraw(c, z) { if (!FXT.ok) return; const M = PPM * z; c.save(); c.glob
     if (o.t === 'snare') { c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.85 * fade; c.strokeStyle = '#3a2a18'; c.lineWidth = 0.07 * M; c.beginPath(); c.ellipse(X, Y, 0.42 * M, 0.42 * M * SP, 0, 0, 7); c.stroke(); for (let i = 0; i < 8; i++) { const a = i * 0.785; c.strokeStyle = '#9aa0a6'; c.lineWidth = 0.04 * M; c.beginPath(); c.moveTo(X + Math.cos(a) * 0.42 * M, Y + Math.sin(a) * 0.42 * M * SP); c.lineTo(X + Math.cos(a) * 0.22 * M, Y + Math.sin(a) * 0.22 * M * SP - 0.12 * M); c.stroke(); } c.globalCompositeOperation = 'lighter'; fxGr(c, 'ring', '#e8d8a0', X, Y, 0.5 * M, 0, 0.25 * fade); }
     else if (o.t === 'frost') { fxGr(c, 'frost', '#bfe6ff', X, Y, 0.75 * M, o.age * 0.4, (0.55 + 0.15 * Math.sin(clock * 4)) * fade); fxGr(c, 'ring', '#e6f6ff', X, Y, 1.0 * M, 0, 0.3 * fade); fxSp(c, 'sparkle', '#ffffff', X + Math.sin(clock * 3) * 0.3 * M, Y - 0.2 * M, 0.3 * M, 0.3 * M, 0, 0.7 * fade); }
     else if (o.t === 'rain') { const R = o.r, A = o.age, wx = o.wx || 0.6, wz = o.wz || 0.8, lean = 0.32;   // a storm of arrows: they come down slanted from the archer's side
-      fxGr(c, 'circle', '#e4ffb4', X, Y, R * M, A * 0.5, 0.45 * fade); fxGr(c, 'ring', '#f2ffd0', X, Y, R * 1.02 * M, -A * 0.3, 0.6 * fade); fxGr(c, 'circle', '#a8e080', X, Y, R * 0.72 * M, -A * 0.8, 0.16 * fade); fxGr(c, 'dust', '#2a2418', X, Y, R * 1.05 * M, A * 0.3, 0.22 * fade * Math.min(1, A + 0.4));   // the shadow of the volley on the ground
+      /* its circle and shadow lie on the ground layer (gDecal), under props and feet */
       if (A > 0) { c.lineCap = 'round';
         const stuck = Math.min(26, Math.floor(A * 9));   // arrows that already struck stay standing in the ground, leaning the way they flew
         for (let k = 0; k < stuck; k++) { const a = sfH(k, 3, 91) * 6.283, d = R * Math.sqrt(sfH(k, 4, 91)), px = o.x + Math.cos(a) * d, pz = o.z + Math.sin(a) * d, L = 0.5 + sfH(k, 5, 91) * 0.25,
@@ -2554,7 +2557,8 @@ function skDraw(c, z) { if (!FXT.ok) return; const M = PPM * z; c.save(); c.glob
           c.globalAlpha = 0.85 * fade; c.strokeStyle = '#3e2a17'; c.lineWidth = 0.05 * M; c.beginPath(); c.moveTo(Xg, Yg); c.lineTo(Xt, Yt); c.stroke();
           c.strokeStyle = '#8a6a44'; c.lineWidth = 0.022 * M; c.beginPath(); c.moveTo(Xg, Yg); c.lineTo(Xt, Yt); c.stroke();
           const ux = (Xt - Xg) / (Math.hypot(Xt - Xg, Yt - Yg) || 1), uy = (Yt - Yg) / (Math.hypot(Xt - Xg, Yt - Yg) || 1);
-          c.strokeStyle = '#dfe8cf'; c.lineWidth = 0.03 * M; for (const e of [-1, 1]) { c.beginPath(); c.moveTo(Xt - ux * 0.05 * M, Yt - uy * 0.05 * M); c.lineTo(Xt - ux * 0.2 * M + uy * e * 0.07 * M, Yt - uy * 0.2 * M - ux * e * 0.07 * M); c.stroke(); }
+          c.fillStyle = '#dfe8cf'; for (const e of [-1, 1]) { const nx = -uy * e, ny = ux * e; c.beginPath(); c.moveTo(Xt - ux * 0.24 * M, Yt - uy * 0.24 * M); c.quadraticCurveTo(Xt - ux * 0.1 * M + nx * 0.05 * M, Yt - uy * 0.1 * M + ny * 0.05 * M, Xt - ux * 0.01 * M + nx * 0.09 * M, Yt - uy * 0.01 * M + ny * 0.09 * M); c.lineTo(Xt - ux * 0.03 * M, Yt - uy * 0.03 * M); c.closePath(); c.fill(); }   // vanes flare back toward the nock, which sticks up
+          c.strokeStyle = '#2a1c10'; c.lineWidth = 0.035 * M; c.beginPath(); c.moveTo(Xt, Yt); c.lineTo(Xt + ux * 0.04 * M, Yt + uy * 0.04 * M); c.stroke();
           c.globalAlpha = 0.35 * fade; c.fillStyle = '#1a140c'; c.beginPath(); c.ellipse(Xg, Yg, 0.1 * M, 0.04 * M, 0, 0, 6.283); c.fill(); }
         for (let i = 0; i < 30; i++) { const ph = A * 2.6 + i / 30 * 3.7, cy = Math.floor(ph), u = ph - cy, a = sfH(i, cy, 31) * 6.283, d = R * Math.sqrt(sfH(i, cy, 32)), px = o.x + Math.cos(a) * d, pz = o.z + Math.sin(a) * d;
           if (u > 0.9) { const q = (u - 0.9) / 0.1; fxGr(c, 'dust', '#cdbf9e', ...toScr(px, pz, 0), (0.25 + q * 0.3) * M, a, 0.55 * (1 - q) * fade); if (q < 0.4) fxGr(c, 'sparkle', '#f4ffd8', ...toScr(px, pz, 0.05), 0.22 * M, a, 0.8 * fade); continue; }
