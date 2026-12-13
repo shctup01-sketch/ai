@@ -177,7 +177,7 @@ body.noatk:not(.pc) #q0, body.noatk:not(.pc) #q5 { right: 4px; bottom: 4px; widt
 .exp span { position: absolute; right: 8px; bottom: 6px; font-size: 10px; color: var(--dim); }
 /* ---------- modal ---------- */
 .modal { position: fixed; inset: 0; display: none; place-items: center; background: radial-gradient(ellipse at center, rgba(0,0,0,.45), rgba(0,0,0,.75)); pointer-events: auto; z-index: 5; }
-.modal.on { display: grid; }
+.modal.on { display: grid; } .modal.clear { background: none; }   /* the character/bag window leaves the world as bright as it is */
 .dlg { position: relative; width: min(420px, 88vw); background: linear-gradient(180deg, #1b1916, #0b0a09); border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(160,132,82,.6), inset 0 0 0 3px #000, inset 0 0 0 4px rgba(160,132,82,.18), inset 0 0 40px rgba(0,0,0,.8), 0 12px 40px rgba(0,0,0,.8); padding: 16px 18px 14px; }
 .dlg::before { content: ""; position: absolute; left: 50%; top: -1px; width: 60px; height: 3px; transform: translateX(-50%); background: var(--blood); box-shadow: 0 0 8px rgba(200,40,20,.6); }
 .dlg h3 { margin: 0 0 10px; padding-bottom: 8px; font-size: 17px; color: var(--brass2); display: flex; align-items: center; gap: 8px; font-family: "Nanum Myeongjo", serif; font-weight: 800; border-bottom: 1px solid rgba(160,132,82,.25); letter-spacing: .02em; }
@@ -494,7 +494,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=233" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=234" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -569,14 +569,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=233"></script>
+<script src="audio.js?v=234"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 233;
+const CELL = 80, AX = 40, AY = 60, V = 234;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -3007,7 +3007,7 @@ function bagLayout(items) { const N = bagN(), out = Array(N).fill(null), bo = Ar
 // the character + bag window is laid out for 820×400; on a big screen it is drawn larger (up to twice; zoom keeps the layout and re-renders text and icons sharp)
 // but only as large as the free space between the HUD pieces (status + buffs + quests on the left, minimap on the right, money/menu on top,
 // auto-buff bar and quick bar below), and it is centred in that space, so no HUD piece is covered. On a phone it stays as it is (full screen).
-function invFit() { const d = $('dlg'), m = $('modal'); if (!/^(menu|char|bag)$/.test(dlgKind) || !m.classList.contains('on')) { d.style.zoom = ''; m.style.padding = ''; return; }
+function invFit() { const d = $('dlg'), m = $('modal'); m.classList.toggle('clear', /^(menu|char|bag)$/.test(dlgKind) && m.classList.contains('on')); if (!/^(menu|char|bag)$/.test(dlgKind) || !m.classList.contains('on')) { d.style.zoom = ''; m.style.padding = ''; return; }
   const W = innerWidth, H = innerHeight, rc = q => { const e = document.querySelector(q), b = e && e.getBoundingClientRect(); return b && b.width > 0 && b.height > 0 ? b : null; };
   let L = 8, Rt = W - 8, T = 8, B = H - 8;
   for (const q of ['#hud .me', '#hud .qp']) { const b = rc(q); if (b && b.left < W * 0.3) L = Math.max(L, b.right + 10); }

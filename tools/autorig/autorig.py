@@ -648,8 +648,9 @@ def rig_humanoid(ob, H, args):
     if getattr(args, 'arm_joints', None):   # --arm-joints: shoulder, elbow, wrist, fingertip given by hand (side x, height z in m; mirrored to the right arm)
         pts = [tuple(map(float, q.split(','))) for q in args.arm_joints.split(';')]
         for s, side in (('l', 1), ('r', -1)):
-            for nm, (px_, pz_) in zip(('upperarm_', 'lowerarm_', 'hand_', 'tip_'), pts):
-                k = (np.abs(V[:, 0] * side - px_) < 0.04) & (np.abs(V[:, 2] - pz_) < 0.04); py_ = V[k, 1].mean() if k.any() else J['upperarm_' + s][1]
+            for nm, q in zip(('upperarm_', 'lowerarm_', 'hand_', 'tip_'), pts):   # "x,z" or "x,z,y": y (depth) given, or the mean depth of the surface there
+                px_, pz_ = q[0], q[1]   # (with wings or a cape right behind the arm that mean lands behind it: give y)
+                k = (np.abs(V[:, 0] * side - px_) < 0.04) & (np.abs(V[:, 2] - pz_) < 0.04); py_ = q[2] if len(q) > 2 else V[k, 1].mean() if k.any() else J['upperarm_' + s][1]
                 J[nm + s] = np.array([side * px_, py_, pz_])
             J['middle_01_' + s] = J['hand_' + s] + (J['tip_' + s] - J['hand_' + s]) * 0.55
         log('arm joints given by --arm-joints:', args.arm_joints)

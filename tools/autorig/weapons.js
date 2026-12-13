@@ -92,11 +92,12 @@
           if (bone < 0) continue; let e = -1; for (let j = 0; j < 4; j++) if (j !== s && SW.array[i * 4 + j] === 0) e = j;
           SI.array[i * 4 + s] = bone; SW.array[i * 4 + s] = wh * f; if (e >= 0 && f < 1) { SI.array[i * 4 + e] = iH; SW.array[i * 4 + e] = wh * (1 - f); } else if (f < 1) SW.array[i * 4 + s] = wh; }
         SI.needsUpdate = SW.needsUpdate = true; if (Q.get('fistlog')) console.log('fingers', m.name, sd, nf, nt); } }); };
-  W.fist = (U, root) => { if (!Q.get('fist')) return; W.fingerW(root); const B = U.B, C = U.C, q = () => new T.Quaternion(), wp = o => o.getWorldPosition(new T.Vector3());
-    const held = []; for (const [type, mt] of Object.entries(C.mounts || {})) if (W.G[type] && !(type === 'shield' && Q.get('ns'))) held.push([mt.bone === 'lowerarm_l' ? 'l' : mt.bone.slice(-1), W.G[type]]);
+  W.fist = (U, root) => { if (!Q.get('fist') && !(U.C && U.C.fist)) return;   // models.json "fist": 1 -> monster sheets close the hand too
+  W.fingerW(root); const B = U.B, C = U.C, q = () => new T.Quaternion(), wp = o => o.getWorldPosition(new T.Vector3());
+    const held = []; for (const [type, mt] of Object.entries(C.mounts || {})) if (W.G && W.G[type] && !(type === 'shield' && Q.get('ns'))) held.push([mt.bone === 'lowerarm_l' ? 'l' : mt.bone.slice(-1), W.G[type]]);
     if (C.weapon && U.w) held.push([(C.hand || 'hand_r').slice(-1), U.w]);
     const rotW = (b, qw) => { const pq = b.parent.getWorldQuaternion(q()), wq = b.getWorldQuaternion(q()); b.quaternion.copy(pq.invert().multiply(qw).multiply(wq)); b.updateMatrixWorld(true); };
-    const K = +(Q.get('fistk') || 1);
+    const K = +(Q.get('fistk') || (U.C && U.C.fistk) || 1);
     for (const [sd, g] of held) { const h = B['hand_' + sd], i1 = B['index_01_' + sd]; if (!h || !i1 || !B['index_02_' + sd]) continue; root.updateMatrixWorld(true);
       const H = wp(h), d = wp(i1).sub(H).normalize(); const gp = g === U.w && C.weapon === 'bow' ? g.localToWorld(new T.Vector3(0.11, 0, 0)) : wp(g);   // the grip, the same in the body pass (item hidden) and every item's layer pass
       let p = gp.clone().sub(H); p.addScaledVector(d, -p.dot(d)); if (p.length() < 1e-3) continue; p.normalize();
