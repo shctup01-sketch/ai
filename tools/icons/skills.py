@@ -433,10 +433,19 @@ def skill_a_rain(g):
 
 
 def skill_a_pierce(g):
-    arrow(g, 0.1, 0.9, 0.9, 0.1, w=0.045, head=0.14)
-    for (cx, cy) in ((0.38, 0.62), (0.6, 0.4)):
-        g.ring(cx, cy, 0.09, 0.03)
-        burst(g, cx, cy, 0.1, 0.17, n=6, wd=0.1)
+    # fan volley: arrows bursting out of one point at the bottom, spread over a wide fan, with the fan's sweep arc behind them
+    ox, oy = 0.5, 0.86
+    for k in range(7):
+        a = math.radians(-90 + (k - 3) * 17)
+        r0, r1 = 0.22, (0.66 if k % 2 == 0 else 0.56) - 0.04 * abs(k - 3) ** 0.5
+        arrow(g, ox + math.cos(a) * r0, oy + math.sin(a) * r0, ox + math.cos(a) * r1, oy + math.sin(a) * r1,
+              w=0.026, head=0.1, fl=False)
+    for r, w in ((0.76, 0.014),):
+        pts = [(ox + math.cos(math.radians(-90 + t)) * r, oy + math.sin(math.radians(-90 + t)) * r) for t in range(-58, 59, 4)]
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            g.d.line([(x0 * W, y0 * W), (x1 * W, y1 * W)], fill=150 if r > 0.5 else 255, width=int(w * W))
+    g.circle(ox, oy, 0.06)
+    g.ring(ox, oy, 0.11, 0.02)
     return 'archer'
 
 

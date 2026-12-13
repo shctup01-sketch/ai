@@ -467,7 +467,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=205" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=206" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -546,7 +546,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 205;
+const CELL = 80, AX = 40, AY = 60, V = 206;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1381,7 +1381,7 @@ function drawMob0(m, a) { const T = MT[m.type] || MT.grey, J = MOB[T.spr]; if (!
   if (!fl) { const o = MIM[T.spr], tk = T.tk || (T.tk = JSON.stringify(T.tint)), A = (o.tint || (o.tint = {}))[tk] || (o.tint[tk] = []); let ti = A[k.r];
     if (!ti && tintN > 0) { tintN--; const w = im.width, h = im.height; ti = A[k.r] = snap(w, h, x => { x.drawImage(im, 0, 0); for (const [op, col, al] of T.tint) { x.globalCompositeOperation = op; x.globalAlpha = al; x.fillStyle = col; x.fillRect(0, 0, w, h); } x.globalAlpha = 1; x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0); }); }
     if (ti) { g.globalAlpha = a; g.drawImage(ti, sxx, syy, sw, sh, dx, dy, dw, dh); g.globalAlpha = 1; return R; } }
-  if (TC.width !== sw || TC.height !== sh) { TC.width = sw; TC.height = sh; } TX.globalCompositeOperation = 'source-over'; TX.globalAlpha = 1; TX.clearRect(0, 0, sw, sh); TX.drawImage(im, sxx, syy, sw, sh, 0, 0, sw, sh);
+  if (TC.width < sw || TC.height < sh) { TC.width = Math.max(TC.width, sw); TC.height = Math.max(TC.height, sh); }   /* grow only: resizing a canvas for every flashing monster reallocated it many times a frame in a crowd */ TX.globalCompositeOperation = 'source-over'; TX.globalAlpha = 1; TX.clearRect(0, 0, sw, sh); TX.drawImage(im, sxx, syy, sw, sh, 0, 0, sw, sh);
   for (const [op, col, al] of fl ? [['source-atop', '#ffffff', 0.8]] : T.tint) { TX.globalCompositeOperation = op; TX.globalAlpha = al; TX.fillStyle = col; TX.fillRect(0, 0, sw, sh); } TX.globalAlpha = 1; TX.globalCompositeOperation = 'destination-in'; TX.drawImage(im, sxx, syy, sw, sh, 0, 0, sw, sh); TX.globalCompositeOperation = 'source-over';
   g.globalAlpha = a; g.drawImage(TC, 0, 0, sw, sh, dx, dy, dw, dh); g.globalAlpha = 1; return R; }
 function drawNpc(n) { const W = CELL * HS, X = Math.round((sx(n.x) - AX * HS) * K) / K, Y = Math.round((sy(n.z) - AY * HS) * K) / K; if (X + W < cam.x || X > cam.x + VW || Y + W < cam.y || Y > cam.y + VH) return [X, X + W, Y, Y + W];
@@ -1407,9 +1407,10 @@ function dmgRoll(m, sk) { const d = m.size === 'large' ? ST.wl : ST.ws, crit = M
   if (!NET) { let k = 1; if (ST.ud && isUD(m)) k += ST.ud / 100; if (ST.back && behind(m)) k += ST.back / 100; if (ST.fire && CID === 'mage') k += ST.fire / 100; if (k > 1) v = Math.round(v * k); }
   return { v: crit ? Math.round(v * 1.5) : v, crit }; }
 // the feel of a hit: the world holds still for an instant (HIT.stop), the camera kicks (shake), the struck one is shoved back and cries out
-const HIT = { stop: 0 };
-function hitFeel(m, big) { HIT.stop = Math.max(HIT.stop, big ? 0.075 : 0.04); shake = Math.max(shake, big ? 5 : 1.8);
-  if (m.kind === 'wolf') { const sz = MT[m.type] && MT[m.type].boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0; if (big || Math.random() < 0.6) SND.play('yelp', m.x, m.z, { size: sz });
+const HIT = { stop: 0, t0: -9, yT: -9 };
+// many hits in a row (a volley into a crowd): only the first holds the world still; the rest within 0.35 s only kick the camera, so the fight never stutters frame after frame
+function hitFeel(m, big) { if (clock - HIT.t0 > 0.35) { HIT.t0 = clock; HIT.stop = Math.max(HIT.stop, big ? 0.075 : 0.04); } shake = Math.max(shake, big ? 5 : 1.8);
+  if (m.kind === 'wolf') { const sz = MT[m.type] && MT[m.type].boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0; if ((big || Math.random() < 0.6) && clock - HIT.yT > 0.07) { HIT.yT = clock; SND.play('yelp', m.x, m.z, { size: sz }); }
     if (!NET && !(MT[m.type] || {}).boss) { const dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz) || 1, k = (big ? 0.24 : 0.11) / (sz + 1) * 1.5, nx = m.x + dx / d * k, nz = m.z + dz / d * k; if (!blocked(nx, nz, m.r)) { m.x = nx; m.z = nz; } } } }
 const mname = m => (MT[m.type] || {}).name || m.name || '대상';
 function hurtMob(m, mult, kind) {
