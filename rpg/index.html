@@ -23,6 +23,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 #vig { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 78% 72% at 50% 50%, rgba(0,0,0,0) 50%, rgba(6,4,2,.42) 100%); }
 #fx { pointer-events: none; }
 #night, #cloud { pointer-events: none; display: none; transform-origin: 0 0; will-change: transform; }
+#night { mix-blend-mode: multiply; }   /* the night darkens by multiplying: lights and colours keep their contrast instead of being washed grey */
 .hud { position: fixed; inset: 0; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .hud > * { position: absolute; }
 .hud button, .hud .tap { pointer-events: auto; font-family: inherit; color: inherit; cursor: pointer; }
@@ -493,7 +494,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=231" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=232" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -568,14 +569,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=231"></script>
+<script src="audio.js?v=232"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 231;
+const CELL = 80, AX = 40, AY = 60, V = 232;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1081,6 +1082,8 @@ const canWear = it => it.k !== 'wpn' ? !it.cls || it.cls.indexOf(CID[0]) >= 0 : 
 // gear actually worn; no weapon = bare hands
 const FIST = { small: [1, 2, 0], large: [1, 2, 0] };
 const strBonus = str => Math.max(0, Math.floor((str - 8) / 3)); // hit and damage from the class's main stat (STR, DEX or INT)
+// buff scrolls (S.bss: scroll id → seconds left): each kind runs on its own, so different scrolls stack; reading the same one again refreshes it
+if (!S.bss || typeof S.bss !== 'object') { S.bss = {}; if (S.bs && S.bs.t > 0 && S.bs.id) S.bss[S.bs.id] = S.bs.t; } if (!NET_BASE) S.bs = null;
 const stats = () => { const lv = S.lv, B = { str: 0, dex: 0, con: 0, int: 0, wis: 0, hp: 0, mp: 0, mr: 0, ev: 0, dr: 0, crit: 0, sp: 0, mpr: 0, hpr: 0, mv: 0, wc: 0, hit: 0, dmg: 0, ac: 0, ls: 0, cf: 0, ud: 0, udr: 0, back: 0, multi: 0, reach: 0, mpls: 0, fire: 0 }, pr = [], sets = {}, on = [];
   const add = o => { for (const k in o) if (k === 'all') for (const s of STK) B[s] += o.all; else if (k === 'pr') pr.push(o.pr); else if (k in B) B[k] += o[k]; };
   let ac = 10, wi = null, wen = 0;
@@ -1088,7 +1091,7 @@ const stats = () => { const lv = S.lv, B = { str: 0, dex: 0, con: 0, int: 0, wis
     if (it.k === 'wpn') { wi = it; wen = (e.en || 0) + bl; } else if (it.ac != null) ac -= it.ac + (e.en || 0) + bl;   // 축복은 1 더 좋고 저주는 1 나쁘다
     if (it.set) sets[it.set] = (sets[it.set] || 0) + 1; }
   for (const s in sets) if (sets[s] >= SETS[s].n) { add(SETS[s].o); on.push(s); }
-  if (S.bs && S.bs.t > 0 && IT[S.bs.id]) add(IT[S.bs.id].bo);
+  for (const id in S.bss) if (S.bss[id] > 0 && IT[id]) add(IT[id].bo);
   const st = {}; for (const s in S.st) st[s] = Math.min(40, S.st[s] + (B[s] || 0)); const sb = strBonus(st[CC.main]);
   ac -= B.ac + Math.floor(lv / (st.dex >= 15 ? 6 : st.dex >= 12 ? 7 : 8)); // DEX: AC that comes with levels
   return { maxHp: CC.hp(lv, st) + B.hp, maxMp: CC.mp(lv) + B.mp, hit: lv + sb + (wi ? wi.hit + wen : 0) + B.hit,   /* weapon enchant raises hit as well as damage */ dmg: sb + (wi ? wi.add + wen : 0) + B.dmg + (CID === 'mage' ? B.sp : 0) + (!NET && CID !== 'mage' ? Math.floor(lv / 7) : 0),   /* 기사·궁수: 7레벨마다 추가 대미지 +1 (Lv70 +10) */ ac, dr: B.dr, sb, ws: wi ? wi.ws : FIST.small, wl: wi ? wi.wl : FIST.large,
@@ -1195,7 +1198,7 @@ function useItem(id) { const it = IT[id]; if (P.dead || !it || !have(id)) return
     if (!to) { toast('이동할 곳을 찾지 못했습니다'); return; } take(id, 1); closeDlg(); teleport(to[0], to[1], to[2]); if (!to[2]) log('순간이동했습니다.'); }
   else if (it.use === 'uncurse') { let n = 0; for (const k of SLOTS) { const e = eqOf(k); if (e && e.bl < 0) { e.bl = 0; n++; } } if (!n) { toast('저주받은 장비를 착용하고 있지 않습니다'); return; } take(id, 1); ST = stats(); log('장비의 저주가 풀렸습니다.'); }
   else if (it.use === 'pet') { S.pet = S.pet ? 0 : 1; PET = null; log(S.pet ? '황금 여우를 불렀습니다. 떨어진 루엔과 아이템을 대신 주워 옵니다.' : '황금 여우를 돌려보냈습니다.'); }
-  else if (it.use === 'buff') { take(id, 1); S.bs = { id, t: 1200 }; ST = stats(); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7 }); log(`${it.n}를 사용했습니다. (20분)`); }
+  else if (it.use === 'buff') { take(id, 1); S.bss[id] = 1200; ST = stats(); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7 }); log(`${it.n}를 사용했습니다. (20분)`); }
   else if (it.use === 'learn') { const sk = SKD[it.cls] && SKD[it.cls].find(x => x.id === it.sk);
     if (it.cls !== CID) { toast(`${CLS[it.cls].name}만 읽을 수 있는 ${SKBOOK[it.cls]}입니다`); return; }
     if (S.skl[it.sk]) { toast(`이미 배운 스킬입니다: ${sk.n}`); return; }
@@ -1655,14 +1658,14 @@ function updatePlayer(dt) {
   P.cool = Math.max(0, P.cool - dt); P.buff = Math.max(0, P.buff - dt); P.hurtT = Math.max(0, P.hurtT - dt);
   for (const k in S.bf) if (S.bf[k] > 0 && (S.bf[k] -= dt) <= 0) { S.bf[k] = 0; log(`${BP[k].name}의 효과가 사라졌습니다.`); }
   for (const k in SK) SK[k].t = Math.max(0, SK[k].t - dt);
-  if (S.bs && S.bs.t > 0 && (S.bs.t -= dt) <= 0) { log(`${IT[S.bs.id] ? IT[S.bs.id].n : '주문서'}의 효과가 사라졌습니다.`); S.bs = null; ST = stats(); }
+  for (const id in S.bss) if ((S.bss[id] -= dt) <= 0) { log(`${IT[id] ? IT[id].n : '주문서'}의 효과가 사라졌습니다.`); delete S.bss[id]; ST = stats(); }
   if ((P.engage && P.target || P.wantSkill) && WT.lv >= 2 && heavy()) { P.engage = false; P.wantSkill = null; P.auto = false; syncAuto(); }
   if (!P.dead && WT.lv < 1) { P.mp = Math.min(ST.maxMp, P.mp + dt * ((NET ? 5 : 0.5 + ST.maxMp * 0.015) + ST.mpr / 10 + (S.bf.w > 0 ? BP.w.mpr : 0))); if (P.hurtT <= 0) P.hp = Math.min(ST.maxHp, P.hp + dt * ((NET ? 5 : 0.5 + ST.maxHp * 0.012) + ST.hpr / 10)); }   // natural recovery follows the size of the pool (offline)   // 무게 50% 초과: 자연 회복 정지
   // auto-buff bar: while auto battle is on, anything on it whose effect has run out is used again (one per half second)
   if (P.auto && !P.dead && !NET && P.anim !== 'skill' && !P.dash && !P.aim && (P.abT = (P.abT || 0) - dt) <= 0) { P.abT = 0.5;
     for (const e of S.ab) { if (!abOk(e)) continue;
       if (SKI[e]) { const s = SKI[e]; if (!known(e) || SK[e].t > 0 || P.sb[e] > 0 || P.mp < skMp(s)) continue; AUTOQ = 1; try { if (/^s[123]$/.test(e)) useSkill(e); else castSk(e); } finally { AUTOQ = 0; } if (SK[e].t > 0) break; }
-      else { const id = e.slice(2), it = IT[id]; if (!have(id) || (it.bp ? S.bf[it.bp] > 0 : S.bs && S.bs.t > 0)) continue; useItem(id); break; } } }
+      else { const id = e.slice(2), it = IT[id]; if (!have(id) || (it.bp ? S.bf[it.bp] > 0 : S.bss[id] > 0)) continue; useItem(id); break; } } }
   // auto battle: pick targets, fire skills, drink when low
   if (P.auto && !P.dead && (!P.goal || P.roam) && !P.pick && P.anim !== 'pick') {
     if (P.target && !P.target.dead && !P.engage && !P.dash) P.engage = true;   // a move, a dash (blink, roll) or a hand-picked target dropped the engagement: auto battle takes the target up again instead of standing still
@@ -2630,7 +2633,7 @@ function drawNight() {
   const el = NEL || (NEL = $('night')); NPOOL.length = 0; NL = 0;
   const t = tod(), n = nightK(t), w = warmK(t) * 0.85, off = !WORLD || under() || (NLX & 16) || (n < 0.005 && w < 0.005);
   if (off) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
-  const mix = (a, b, k) => a + (b - a) * k, cr = mix(255, 8, n), cg = mix(130, 14, n), cb = mix(50, 40, n), ca = Math.max(0.17 * w * (1 - n), 0.64 * n);
+  const mix = (a, b, k) => a + (b - a) * k, cr = mix(255, 8, n), cg = mix(130, 14, n), cb = mix(50, 40, n), ca = Math.max(0.17 * w * (1 - n), 0.86 * n);
   const D = 6, ox = Math.floor(cam.x / D) * D - 2 * D, oy = Math.floor(cam.y / D) * D - 2 * D, mw = Math.ceil(VW / D) + 5, mh = Math.ceil(VH / D) + 5;
   if (el.width !== mw || el.height !== mh) { el.width = mw; el.height = mh; el.k = ''; NM = el.getContext('2d'); }
   if (el.sc !== SC || el.style.display === 'none') { el.sc = SC; el.style.width = (mw * D * SC) + 'px'; el.style.height = (mh * D * SC) + 'px'; el.style.display = 'block'; }
@@ -2640,7 +2643,7 @@ function drawNight() {
   const L = smt((n - 0.15) / 0.5), x0 = cam.x - 400, x1 = cam.x + VW + 400, y0 = cam.y - 400, y1 = cam.y + VH + 500, lit = []; NL = L;
   const fl = (s) => 0.94 + 0.04 * Math.sin(clock * 9.1 + s) + 0.03 * Math.sin(clock * 23.7 + s * 2.3);
   if (L > 0) {
-    if (!P.dead) lit.push([sx(P.x), sy(P.z) - 0.2 * PPM, 7.5 * PPM * fl(0), 1]); for (const o of others) lit.push([sx(o.x), sy(o.z) - 0.2 * PPM, 7.5 * PPM * fl(o.x * 3.1), 1]);
+    if (!P.dead) lit.push([sx(P.x), sy(P.z) - 0.2 * PPM, 22.5 * PPM * fl(0), 1]); for (const o of others) lit.push([sx(o.x), sy(o.z) - 0.2 * PPM, 22.5 * PPM * fl(o.x * 3.1), 1]);   // lantern: 22.5 m (3× the old 7.5)
     for (const q of lit) NPOOL.push([q[0], q[1] - 0.8 * PPM, 0.55]);
     for (const b of WBLK.values()) { if (b.st !== 1 || !b.lights || !b.lights.length || b.x1 < x0 || b.x0 > x1 || b.y1 + 300 < y0 || b.y0 - 300 > y1) continue;
       for (const [X, Y, l] of b.lights) { if (X < x0 || X > x1 || Y < y0 || Y > y1) continue; lit.push([X, Y, l[0] * PPM * fl(X * 0.37 + Y), 0]); NPOOL.push([X, Y - l[1] * CP * PPM, 1]); } }
@@ -2651,7 +2654,7 @@ function drawNight() {
   x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'copy'; x.globalAlpha = 1; x.fillStyle = `rgba(${cr | 0},${cg | 0},${cb | 0},${ca.toFixed(3)})`; x.fillRect(0, 0, mw, mh);
   if (lit.length) { x.setTransform(1 / D, 0, 0, 1 / D, -ox / D, -oy / D);
     x.globalCompositeOperation = 'destination-out'; for (const [X, Y, r] of lit) { x.globalAlpha = L; x.drawImage(NHOLE, X - r, Y - r * SP, r * 2, r * 2 * SP); }
-    x.globalCompositeOperation = 'source-over'; for (const [X, Y, r, me] of lit) { x.globalAlpha = L * (me ? 0.55 : 0.8); const q = r * 0.8; x.drawImage(NWARM, X - q, Y - q * SP, q * 2, q * 2 * SP); }
+    x.globalCompositeOperation = 'source-over'; for (const [X, Y, r, me] of lit) { x.globalAlpha = L * (me ? 0.3 : 0.8); const q = r * (me ? 0.45 : 0.8); x.drawImage(NWARM, X - q, Y - q * SP, q * 2, q * 2 * SP); }
     x.globalAlpha = 1; }
 }
 // flame glows and fireflies, on the fx layer above the night (screen px)
@@ -2804,7 +2807,7 @@ const SKIMG = {}, skImg = n => SKIMG[n] || (SKIMG[n] = Object.assign(new Image()
 // the quest panel sits under the portrait block, which grows when buff icons wrap onto more rows
 function qpFit() { const me = document.querySelector('#hud .me'), qp = document.querySelector('#hud .qp'), hud = $('hud'); if (!me || !qp || !hud) return; const y = me.getBoundingClientRect().bottom - hud.getBoundingClientRect().top + 6; qp.style.top = Math.max(0, Math.round(y)) + 'px'; }
 addEventListener('resize', () => setTimeout(qpFit, 50));
-addEventListener('resize', () => { const d = $('dlg'); if (d && d.style.zoom && /^(menu|char|bag)$/.test(dlgKind)) d.style.zoom = invZ(); });
+addEventListener('resize', () => setTimeout(invFit, 60));
 function qPaint() { for (const q of ALLS) { const e = sGet(q.k, q.i), c = q.cv.getContext('2d'), s = q.cv.width; c.clearRect(0, 0, s, s); q.b.classList.toggle('empty', !e); let src = null;
     if (e && SK[e] && (e === 'pot' || /^s[123]$/.test(e))) src = $(e === 'pot' ? 'bPot' : 'b' + e.toUpperCase()).querySelector('canvas');
     q.b.classList.toggle('lock', !!e && !!SKI[e] && !known(e));
@@ -2835,8 +2838,8 @@ function hud() {
   const key = [Math.ceil(P.hp), Math.floor(P.mp), S.lv, S.gold, S.gem, S.exp, potN(), ST.ac, ST.dmg].join();
   if (key !== lastHud) { lastHud = key; $('hpT').textContent = `${fmt(Math.ceil(P.hp))} / ${fmt(ST.maxHp)}`; $('mpT').textContent = `${fmt(P.mp)} / ${fmt(ST.maxMp)}`; $('lvT').textContent = S.lv; $('goldT').textContent = fmt(S.gold); $('gemT').textContent = fmt(S.gem); $('powT').textContent = fmt(Math.round(ST.hit * 40 + (ST.dmg + 7) * 150 + (10 - ST.ac) * 160 + ST.maxHp * 3 + ST.dr * 200)); $('expB').style.width = (S.exp / need(S.lv) * 100) + '%'; $('expT').textContent = `EXP ${(S.exp / need(S.lv) * 100).toFixed(2)}%`; $('potT').textContent = potN(); }
   { // every effect on the hero: skill buffs, potion buffs, the blessing / holy scroll; the quest panel then moves down to clear the row
-    const sb = Object.keys(P.sb || {}).filter(k => P.sb[k] > 0 && SKI[k] && SKI[k].sb), bs = S.bs && S.bs.t > 0 && IT[S.bs.id] ? S.bs : null, tm = v => v >= 60 ? Math.ceil(v / 60) + '분' : Math.ceil(v);
-    setv('bufs', Object.keys(BP).map(k => S.bf[k] > 0 ? k + tm(S.bf[k]) : '').join('') + '|' + sb.map(k => k + tm(P.sb[k])).join() + '|' + (bs ? bs.id + tm(bs.t) : ''), () => { $('bufs').innerHTML = sb.map(k => `<i class="bi sk" title="${esc(SKI[k].n)}">${ICO(SKI[k].ic)}<b>${tm(P.sb[k])}</b></i>`).join('') + Object.keys(BP).filter(k => S.bf[k] > 0).map(k => `<i class="bi" style="--c:${BP[k].col}" title="${BP[k].name}">${BP_ICON[k] ? ICO(BP_ICON[k]) : BP[k].name[0]}<b>${tm(S.bf[k])}</b></i>`).join('') + (bs ? `<i class="bi sc" title="${esc(IT[bs.id].n)}">${iIcon(bs.id)}<b>${tm(bs.t)}</b></i>` : ''); qpFit(); }); }
+    const sb = Object.keys(P.sb || {}).filter(k => P.sb[k] > 0 && SKI[k] && SKI[k].sb), bs = Object.keys(S.bss).filter(id => S.bss[id] > 0 && IT[id]), tm = v => v >= 60 ? Math.ceil(v / 60) + '분' : Math.ceil(v);
+    setv('bufs', Object.keys(BP).map(k => S.bf[k] > 0 ? k + tm(S.bf[k]) : '').join('') + '|' + sb.map(k => k + tm(P.sb[k])).join() + '|' + bs.map(id => id + tm(S.bss[id])).join(), () => { $('bufs').innerHTML = sb.map(k => `<i class="bi sk" title="${esc(SKI[k].n)}">${ICO(SKI[k].ic)}<b>${tm(P.sb[k])}</b></i>`).join('') + Object.keys(BP).filter(k => S.bf[k] > 0).map(k => `<i class="bi" style="--c:${BP[k].col}" title="${BP[k].name}">${BP_ICON[k] ? ICO(BP_ICON[k]) : BP[k].name[0]}<b>${tm(S.bf[k])}</b></i>`).join('') + bs.map(id => `<i class="bi sc" title="${esc(IT[id].n)}">${iIcon(id)}<b>${tm(S.bss[id])}</b></i>`).join(''); qpFit(); }); }
   setv('qart', S.qs.join() + '|' + S.qp + '|' + S.hq + '|' + S.ab.join() + '|' + S.abp + '|' + Math.floor(clock), qPaint);
   for (const { k: sk, i: si, b, cd, ct, cn } of ALLS) { const i = sk + si, e = sGet(sk, si), s = qSk(e), p = s ? Math.ceil(s.t / s.cd * 180) * 2 : 0, id = e && !SK[e] ? e.slice(2) : null;
     setv('cd' + i, p, p => cd.style.background = p > 0 ? `conic-gradient(rgba(0,0,0,.66) ${p}deg, transparent 0)` : 'none');
@@ -2985,7 +2988,7 @@ function openDlg(kind) {
   else h = `<h3>${{ event: '이벤트', gems: '다이아 충전', menu: '메뉴' }[kind] || '알림'}</h3><p>아직 준비 중인 기능이에요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   // re-rendering the same window keeps every scrolled box (bag grid, item info, shop list…) where it was
   const keep = dlgKind === kind && $('modal').classList.contains('on') ? [...d.querySelectorAll('*')].map((e, i) => e.scrollTop > 0 ? [e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim(), d.querySelectorAll(e.tagName).length && [...d.querySelectorAll(e.tagName)].indexOf(e), e.scrollTop] : null).filter(Boolean) : [];
-  d.innerHTML = h; for (const [k, ix, y] of keep) { const e = [...d.querySelectorAll(k.split('.')[0])][ix]; if (e && e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim() === k) e.scrollTop = y; } d.classList.toggle('wide', /^(menu|char|bag|skills)$/.test(kind)); d.style.zoom = /^(menu|char|bag)$/.test(kind) ? invZ() : ''; d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on');
+  d.innerHTML = h; for (const [k, ix, y] of keep) { const e = [...d.querySelectorAll(k.split('.')[0])][ix]; if (e && e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim() === k) e.scrollTop = y; } d.classList.toggle('wide', /^(menu|char|bag|skills)$/.test(kind));  d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on'); invFit();
 }
 // ---- status window + bag (one two-pane window, opened from the portrait, 가방 or the menu) ----
 const INV = { sel: '' };
@@ -3002,8 +3005,19 @@ function bagLayout(items) { const N = bagN(), out = Array(N).fill(null), bo = Ar
   for (const it of items) { const p = bo.indexOf(it.key); if (p >= 0 && p < N && !out[p]) out[p] = it; else rest.push(it); }
   for (const it of rest) { const f = out.indexOf(null); if (f >= 0) out[f] = it; else out.push(it); }
   S.bo = out.slice(0, N).map(it => it ? it.key : null); return out; }
-// the character + bag window is laid out for 820×400; on a big screen it is drawn up to twice that size (zoom keeps the layout and re-renders text and icons sharp), on a phone it stays as it is
-const invZ = () => String(Math.max(1, Math.min(2, innerWidth * 0.96 / 820, innerHeight * 0.92 / 400)).toFixed(3));
+// the character + bag window is laid out for 820×400; on a big screen it is drawn larger (up to twice; zoom keeps the layout and re-renders text and icons sharp)
+// but only as large as the free space between the HUD pieces (status + buffs + quests on the left, minimap on the right, money/menu on top,
+// auto-buff bar and quick bar below), and it is centred in that space, so no HUD piece is covered. On a phone it stays as it is (full screen).
+function invFit() { const d = $('dlg'), m = $('modal'); if (!/^(menu|char|bag)$/.test(dlgKind) || !m.classList.contains('on')) { d.style.zoom = ''; m.style.padding = ''; return; }
+  const W = innerWidth, H = innerHeight, rc = q => { const e = document.querySelector(q), b = e && e.getBoundingClientRect(); return b && b.width > 0 && b.height > 0 ? b : null; };
+  let L = 8, Rt = W - 8, T = 8, B = H - 8;
+  for (const q of ['#hud .me', '#hud .qp']) { const b = rc(q); if (b && b.left < W * 0.3) L = Math.max(L, b.right + 10); }
+  { const b = rc('#hud .mini'); if (b && b.right > W * 0.7) Rt = Math.min(Rt, b.left - 10); }
+  for (const q of ['#hud .cur', '#hud .menu']) { const b = rc(q); if (b && b.top < H * 0.2) T = Math.max(T, b.bottom + 10); }
+  for (const q of ['#abar', '#hud .act']) { const b = rc(q); if (b && b.top > H * 0.5) B = Math.min(B, b.top - 10); }
+  const z = Math.min(2, (Rt - L) / 820, (B - T) / 400);
+  if (z <= 1) { d.style.zoom = ''; m.style.padding = ''; return; }
+  d.style.zoom = z.toFixed(3); m.style.padding = `${T}px ${W - Rt}px ${H - B}px ${L}px`; }
 function invHtml() { const st = ST.st, sel = INV.sel, items = bagItems(), asp = Math.round((aspd() - 1) * 100), msp = Math.round((mspd() - 1) * 100), wl = Math.max(0, WT.lv);
   const slots = Object.keys(SLOT_POS).map(k => { const [x, y] = SLOT_POS[k], e = eqOf(k);
     return `<button class="slot${e ? ' on' : ''}${sel === 'eq_' + k ? ' sel' : ''}" style="left:${x}%;top:${y}%" data-a="sel_eq_${k}" aria-label="${slotName(k)}">${e ? iIcon(e.id) + (e.en ? `<i>+${e.en}</i>` : '') : `<span>${slotName(k)}</span>`}</button>`; }).join('');
@@ -3017,7 +3031,7 @@ function invHtml() { const st = ST.st, sel = INV.sel, items = bagItems(), asp = 
   const row = (a, b, c) => `<div><span>${a}</span><b${c ? ` class="${c}"` : ''}>${b}</b></div>`;
   return `<div class="cw"><section class="cs"><header><b>${CC.name} Lv ${S.lv}</b><span>EXP ${(S.exp / need(S.lv) * 100).toFixed(2)}%</span></header>
     <div class="cbody"><div class="doll">${DOLL_SVG}${slots}</div>
-    <div class="kv">${row('HP', `${fmt(Math.ceil(P.hp))} / ${fmt(ST.maxHp)}`)}${row('MP', `${fmt(Math.floor(P.mp))} / ${fmt(ST.maxMp)}`)}${row('AC', ST.ac)}${row('대미지 감소', ST.dr)}${row('명중', '+' + (ST.hit - S.lv))}${row('추가 대미지', '+' + ST.dmg)}${row('치명', ST.crit + '%')}${row('회피', '+' + ST.ev)}${row('마법 저항', ST.mr)}${row('공격 속도', (asp < 0 ? '' : '+') + asp + '%')}${row('이동 속도', '+' + msp + '%')}${NET ? '' : row('무게', `${Math.round(WT.w)} / ${WT.cap}`, 'w' + wl)}${ST.sets.map(s => row('세트', SETS[s].name)).join('')}${S.bs && S.bs.t > 0 && IT[S.bs.id] ? row(IT[S.bs.id].n, Math.ceil(S.bs.t / 60) + '분') : ''}
+    <div class="kv">${row('HP', `${fmt(Math.ceil(P.hp))} / ${fmt(ST.maxHp)}`)}${row('MP', `${fmt(Math.floor(P.mp))} / ${fmt(ST.maxMp)}`)}${row('AC', ST.ac)}${row('대미지 감소', ST.dr)}${row('명중', '+' + (ST.hit - S.lv))}${row('추가 대미지', '+' + ST.dmg)}${row('치명', ST.crit + '%')}${row('회피', '+' + ST.ev)}${row('마법 저항', ST.mr)}${row('공격 속도', (asp < 0 ? '' : '+') + asp + '%')}${row('이동 속도', '+' + msp + '%')}${NET ? '' : row('무게', `${Math.round(WT.w)} / ${WT.cap}`, 'w' + wl)}${ST.sets.map(s => row('세트', SETS[s].name)).join('')}${Object.keys(S.bss).filter(id => S.bss[id] > 0 && IT[id]).map(id => row(IT[id].n, Math.ceil(S.bss[id] / 60) + '분')).join('')}
     <div class="s6">${['str', 'dex', 'con', 'int', 'wis', 'cha'].map(k => `<span>${k.toUpperCase()}<b>${st[k]}</b></span>`).join('')}</div></div></div></section>
     <section class="bs"><header><b>가방</b><span>${items.length} / ${bagN()}${NET ? '' : ` · 무게 ${Math.round(WT.w)} / ${WT.cap} (${Math.floor(WT.r * 100)}%)`}</span></header>${NET ? '' : `<div class="wbar w${wl}"><i style="width:${Math.min(100, WT.r * 100).toFixed(1)}%"></i></div>`}<div class="grid">${cells}</div><div class="info">${info}</div><footer><span>루엔 <b>${fmt(S.gold)}</b></span><span>다이아 <b>${fmt(S.gem)}</b></span></footer></section>
     <button class="x" data-a="close" aria-label="닫기">✕</button></div>`; }
@@ -3025,7 +3039,7 @@ function invHtml() { const st = ST.st, sel = INV.sel, items = bagItems(), asp = 
 function bagOut(cid, n, sell) { let id, b = null, max; if (cid[0] === 'c') { id = cid.slice(2); max = cGet(id); } else { b = S.bag[+cid.slice(1)]; if (!b) return; id = b.id; max = b.n || 1; } n = n ? Math.min(n, max) : max; if (n <= 0) return; const it = IT[id];
   if (b) { if (b.n > n) b.n -= n; else S.bag.splice(S.bag.indexOf(b), 1); } else cAdd(id, -n);
   if (sell) { const g = sellP(it) * n; S.gold += g; log(`${it.n}${n > 1 ? ' ' + n + '개' : ''}을(를) 팔았습니다. (+${fmt(g)} 루엔)`); } else log(`${b ? iname(b) : it.n}${n > 1 ? ' ' + n + '개' : ''}을(를) 버렸습니다.`); wUpd(); save(); }
-const closeDlg = () => $('modal').classList.remove('on');
+const closeDlg = () => { $('modal').classList.remove('on'); invFit(); };
 $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a;
   if (k.startsWith('tp:') && WORLD) { const T = WORLD.towns[+k.slice(3)], c = tpCost(tpHere(), T); if (S.gold < c) { toast('루엔이 부족합니다'); return; } S.gold -= c; $('modal').classList.remove('on'); const a = T.a || T.p; teleport(a[0], a[1], T.n); return; }
   if (k === 'close') closeDlg();
