@@ -467,7 +467,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=203" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=204" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -546,7 +546,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 203;
+const CELL = 80, AX = 40, AY = 60, V = 204;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -624,7 +624,7 @@ const CLS = {
   knight: { name: '기사', main: 'str', range: 0, st: ACC.ST.knight, hp: (lv, st) => NET ? 150 + lv * (st.con >= 18 ? 15 : st.con >= 15 ? 13 : 11) : 36 + lv * (st.con >= 18 ? 18 : st.con >= 15 ? 16 : 14), mp: lv => NET ? 230 + lv * 2 : 20 + lv * 2,
     sk: { s1: { name: '강타', mp: NET ? 30 : 10, cd: 5 }, s2: { name: '회전 베기', mp: NET ? 60 : 18, cd: 9 }, s3: { name: '전투의 함성', mp: NET ? 40 : 15, cd: 20, msg: '전투의 함성! 10초간 명중 +5, 추가 대미지 +5.' } } },
   archer: { name: '궁수', main: 'dex', range: 12, shot: 'arrow', st: ACC.ST.archer, hp: lv => NET ? 150 + lv * 10 : 26 + lv * 12, mp: lv => NET ? 200 + lv * 3 : 30 + lv * 4,
-    sk: { s1: { name: '조준 사격', mp: NET ? 20 : 12, cd: 4 }, s2: { name: '연사', mp: NET ? 40 : 22, cd: 8 }, s3: { name: '매의 눈', mp: NET ? 30 : 18, cd: 20, msg: '매의 눈! 10초간 명중 +5, 추가 대미지 +5.' } } },
+    sk: { s1: { name: '조준 사격', mp: NET ? 20 : 12, cd: 4 }, s2: { name: '연사', mp: NET ? 40 : 22, cd: 8 }, s3: { name: '매의 눈', mp: NET ? 30 : 18, cd: 20, msg: '매의 눈! 300초간 치명 +10%, 사거리 +6m.' } } },
   mage: { name: '마법사', main: 'int', range: 12, shot: 'fire', st: ACC.ST.mage, hp: lv => NET ? 120 + lv * 7 : 22 + lv * 8, mp: lv => NET ? 250 + lv * 8 : 50 + lv * 10,
     sk: { s1: { name: '화염구', mp: NET ? 15 : 10, cd: 3 }, s2: { name: '화염 폭풍', mp: NET ? 50 : 30, cd: 8 }, s3: { name: '마력 집중', mp: NET ? 30 : 20, cd: 20, msg: '마력 집중! 10초간 명중 +5, 추가 대미지 +5.' } } } };
 const CID = CLS[(S.ch || '').split('_')[0]] ? S.ch.split('_')[0] : 'knight', CC = CLS[CID];
@@ -1236,7 +1236,7 @@ const SKD = {
     { id: 's1', lv: 1, n: '조준 사격', k: '단일 공격', mp0: 20, cd: 4, ic: 'skill_aim', d: '활 대미지 + 2d8 + 4, 명중 +5' },
     { id: 'a_trap', lv: 5, n: '덫 설치', k: '제어', mp0: 25, cd: 15, d: '발밑에 덫을 놓는다. 밟은 몬스터 3초 속박 (최대 2개, 60초 유지)' },
     { id: 's2', lv: 10, n: '연사', k: '단일 공격', mp0: 40, cd: 8, ic: 'skill_volley', d: '화살 3발, 각 활 대미지 × 0.8' },
-    { id: 's3', lv: 15, n: '매의 눈', k: '강화', mp0: 30, cd: 30, ic: 'skill_hawkeye', sb: 20, d: '20초간 치명 +10%, 사거리 +1m' },
+    { id: 's3', lv: 15, n: '매의 눈', k: '강화', mp0: 30, cd: 30, ic: 'skill_hawkeye', sb: 300, d: '300초간 치명 +10%, 사거리 +6m' },
     { id: 'a_roll', lv: 20, n: '뒤로 구르기', k: '이동', mp0: 20, cd: 10, d: '5m 뒤로 구르고 1초간 회피 +10' },
     { id: 'a_frost', lv: 25, n: '서리 덫 도약', k: '제어 · 이동', mp0: 45, cd: 16, add: 1, d: '제자리에 얼음 덫을 던지고 뒤로 6m 재빨리 물러난다. 덫이 터지면 반경 2m 몬스터 2.5초 빙결 + 4초 둔화' },
     { id: 'a_rain', lv: 30, n: '화살비', k: '광역', mp0: 70, cd: 12, d: '대상 지점 반경 3m에 3초간 초당 활 대미지 × 0.7' },
@@ -1632,7 +1632,7 @@ function updatePlayer(dt) {
     else if (P.goal) { const dx = P.goal[0] - P.x, dz = P.goal[1] - P.z, d = Math.hypot(dx, dz); if (d < (P.path && P.path.length ? 0.45 : 0.3)) P.goal = P.path && P.path.length ? P.path.shift() : null; else { mvx = dx / d; mvz = dz / d; } }
     else if (P.pick) { const d = P.pick, dx = d.tx - P.x, dz = d.tz - P.z, dd = Math.hypot(dx, dz); if (drops.indexOf(d) < 0) P.pick = null; else if ((P.pickT += dt) > 8) { d.no = 1; P.pick = null; } else if (dd > 0.6) { [mvx, mvz] = routeTo(d.tx, d.tz); } else { if (dd > 0.08) P.dir = dirOf(dx, dz); P.pd = d; P.pick = null; P.anim = 'pick'; P.t = 0; P.done = {}; } }
     else if (P.target && !P.target.dead && P.engage) {
-      const T = P.target, dx = T.x - P.x, dz = T.z - P.z, d = Math.hypot(dx, dz), reach = (CC.range ? CC.range + (CID === 'archer' && P.sb && P.sb.s3 > 0 ? 1 : 0) : (P.wantSkill === 's2' ? 1.8 : 1.45) + (NET ? 0 : ST.reach * 0.8)) + (T.r || 0.3);
+      const T = P.target, dx = T.x - P.x, dz = T.z - P.z, d = Math.hypot(dx, dz), reach = (CC.range ? CC.range + (CID === 'archer' && P.sb && P.sb.s3 > 0 ? 6 : 0) : (P.wantSkill === 's2' ? 1.8 : 1.45) + (NET ? 0 : ST.reach * 0.8)) + (T.r || 0.3);
       if (P.inT !== T) { P.inT = T; P.inR = false; } const slack = CC.range ? 1.5 : 0.75; if (P.inR ? d > reach + slack : d > reach - (CC.range ? 0.5 : 0.2)) P.inR = false; else P.inR = true;
       if (!P.inR) { [mvx, mvz] = routeTo(T.x, T.z); }
       else { P.dir = dirOf(dx, dz); if (P.wantSkill && P.wantSkill.includes('_')) { const w = P.wantSkill; P.wantSkill = null; castSk(w, true); } else if (P.wantSkill) { const s = SK[P.wantSkill], sm = skMp(SKI[P.wantSkill] || s); if (s.t <= 0 && P.mp >= sm) { P.mp -= sm; s.t = s.cd; startSwing(P.wantSkill); P.cool = 1.25 / aspd() + (NET ? 0.05 : 0); } P.wantSkill = null; } else if (P.cool <= 0) { startSwing('atk'); P.cool = (CC.range || NET ? 1.3 : 1.05) / aspd() + (NET ? 0.05 : 0); } }
