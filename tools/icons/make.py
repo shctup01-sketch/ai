@@ -2052,7 +2052,7 @@ def plain(im, size=128, pad=5, outline=(16, 9, 4)):
 def post(png, webp, size=128, quality=85):
     from PIL import Image
     name = os.path.splitext(os.path.basename(png))[0]
-    (plain if name in PLAIN else paint)(Image.open(png)).save(webp, 'WEBP', quality=quality + (5 if name in PLAIN else 0), alpha_quality=90, method=6)
+    plain(Image.open(png)).save(webp, 'WEBP', quality=quality + 5, alpha_quality=90, method=6)   # every item: the clean render (the painted pass muddied metal and leather)
 
 
 def sheet(icon_dir, path, names, ref=None):

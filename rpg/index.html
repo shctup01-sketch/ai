@@ -467,7 +467,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=202" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=203" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -546,7 +546,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 202;
+const CELL = 80, AX = 40, AY = 60, V = 203;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1100,7 +1100,7 @@ const icoF = (n, f) => `<img class="ico" src="icons/${n}.webp?v=${V}" alt="" dra
 // 전용 모델이 없는 한손검은 올려 주신 검 모델 가운데 닮은 것의 외형을 함께 쓴다 (아이콘은 색만 조금 다르게)
 const LOOK = { sw_app: 'sw_wind', sw_kobold: 'sw_miner', sw_bandit: 'sw_sand', sw_seria: 'sw_oath', sw_orc: 'sw_obsid' }, LOOKF = { sw_app: 'saturate(.5) brightness(.85)', sw_kobold: 'saturate(.5) brightness(1.15)', sw_bandit: 'hue-rotate(-25deg) saturate(.6) brightness(.9)', sw_seria: 'sepia(.5) saturate(1.6) brightness(1.1)', sw_orc: 'hue-rotate(70deg) saturate(.8) brightness(.85)' };
 for (const k in LOOK) IT[k].ic = ['w_' + LOOK[k], LOOKF[k]];
-function iIcon(id) { const it = IT[id]; if (it.ic) return icoF(it.ic[0], it.ic[1]); if (it.k === 'mat') return `<svg viewBox="0 0 36 36"><g stroke="#1a120a" stroke-width="1.4" stroke-linejoin="round" fill="${it.c}">${MSH[it.sh]}</g></svg>`;
+function iIcon(id) { const it = IT[id]; if (it.ic) return icoF(it.ic[0], it.ic[1]); if (it.k === 'mat') return icoF('mat_' + id);   // painted 3D material icons (tools/icons/matitems.py)
   let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 360; const soft = /천|가죽|나무/.test(it.mat);
   const n = it.k === 'wpn' ? (/bow/.test(it.wt) ? 'eq_longbow' : it.wt === 'staff' ? 'eq_crystal_staff' : 'eq_sword') : it.k === 'helm' ? (it.mat === '천' ? 'eq_mage_hood' : it.mat === '가죽' ? 'eq_leather_hood' : 'eq_steel_helm') : it.k === 'armor' ? (it.mat === '천' ? 'eq_mage_robe' : it.mat === '가죽' ? 'eq_ranger_armor' : 'eq_plate_armor')
     : it.k === 'shirt' ? 'eq_mage_robe' : it.k === 'cloak' ? ['eq_travel_cloak', 'eq_forest_cloak', 'eq_mana_cloak'][h % 3] : it.k === 'gloves' ? (it.mat === '천' ? 'eq_cloth_gloves' : it.cls === 'a' ? 'eq_archer_gloves' : 'eq_leather_gloves') : it.k === 'boots' ? (it.mat === '가죽' ? 'eq_leather_boots' : 'eq_steel_boots') : it.k === 'shield' ? 'eq_wood_shield' : it.k === 'neck' || it.k === 'ear' ? 'amulet' : it.k;
