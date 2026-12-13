@@ -467,7 +467,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=208" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=209" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -546,7 +546,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 208;
+const CELL = 80, AX = 40, AY = 60, V = 209;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -825,13 +825,13 @@ iU('pc', '용기의 물약', 0.5, 0, '', { bp: 'c', ic: ['pot_courage'] }); iU('
 iU('pw', '지혜의 물약', 0.5, 400, '', { bp: 'w', ic: ['pot_wisdom'] }); iU('ps', '신속 물약', 0.5, 200, '', { bp: 's', ic: ['pot_swift'] });
 iU('scrW', '무기 강화 주문서', 0.2, 40000, '무기 +1 · 안전 강화를 넘기면 실패할 때 무기가 사라져요. 무기 칸을 눌러 강화해요', { ic: ['scroll_wpn'] });
 iU('scrA', '방어구 강화 주문서', 0.2, 15000, '방어구 +1 (AC −1) · 방어구 칸을 눌러 강화해요', { ic: ['scroll_arm'] });
-iU('tp_home', '마을 귀환 주문서', 0.2, 65, '가장 가까운 마을로 돌아간다', { use: 'home', ic: ['scroll_arm', 'hue-rotate(150deg)'] });
-iU('tp_rand', '순간이동 주문서', 0.2, 50, '근처의 무작위 위치로 이동한다', { use: 'rand', ic: ['scroll_arm', 'hue-rotate(60deg)'] });
-iU('ident', '확인 주문서', 0.2, 70, '미확인 장비의 축복·저주와 강화 수치를 알아낸다. 미확인 장비를 눌러 사용해요', { ic: ['scroll_arm', 'hue-rotate(-90deg)'] });
-iU('uncurse', '해제 주문서', 0.2, 200, '착용 중인 저주받은 장비의 저주를 푼다', { use: 'uncurse', ic: ['scroll_wpn', 'hue-rotate(200deg)'] });
-iU('bless', '축복의 주문서', 0.2, 500, '명중 +2, 추가 대미지 +1, AC −2 · 20분', { use: 'buff', bo: { hit: 2, dmg: 1, ac: 2 }, ic: ['scroll_wpn', 'hue-rotate(40deg) brightness(1.2)'] });
+iU('tp_home', '마을 귀환 주문서', 0.2, 65, '가장 가까운 마을로 돌아간다', { use: 'home', ic: ['scroll_home'] });
+iU('tp_rand', '순간이동 주문서', 0.2, 50, '근처의 무작위 위치로 이동한다', { use: 'rand', ic: ['scroll_tele'] });
+iU('ident', '확인 주문서', 0.2, 70, '미확인 장비의 축복·저주와 강화 수치를 알아낸다. 미확인 장비를 눌러 사용해요', { ic: ['scroll_ident'] });
+iU('uncurse', '해제 주문서', 0.2, 200, '착용 중인 저주받은 장비의 저주를 푼다', { use: 'uncurse', ic: ['scroll_uncurse'] });
+iU('bless', '축복의 주문서', 0.2, 500, '명중 +2, 추가 대미지 +1, AC −2 · 20분', { use: 'buff', bo: { hit: 2, dmg: 1, ac: 2 }, ic: ['scroll_bless'] });
 iU('pet_fox', '황금 여우 (루팅 펫)', 0, 0, '캐시 펫 — 사용하면 부르기/돌려보내기 · 곁을 따라다니며 떨어진 루엔과 아이템을 대신 주워 온다', { use: 'pet', sv: 0, ic: ['../mobs/fox_field/port', 'sepia(1) saturate(2.6) hue-rotate(-8deg) brightness(1.18)'] });   // 시험 링크(?allw=1)로만 받는다
-iU('holy', '신성한 갑옷 주문서', 0.2, 300, 'AC −3 · 20분', { use: 'buff', bo: { ac: 3 }, ic: ['scroll_arm', 'hue-rotate(-40deg) brightness(1.2)'] });
+iU('holy', '신성한 갑옷 주문서', 0.2, 300, 'AC −3 · 20분', { use: 'buff', bo: { ac: 3 }, ic: ['scroll_holy'] });
 // ---- 재료 (무게 1, sv = 상점 매입가)
 const MSH = { hide: '<path d="M9 6l5 3h8l5-3 2 6-3 4 2 8-5 6-5-3-5 3-5-6 2-8-3-4z"/>', bone: '<path d="M8 10a3 3 0 1 1 5-2l12 12a3 3 0 1 1 2 5 3 3 0 1 1-5 2L10 15a3 3 0 1 1-2-5z"/>', fang: '<path d="M12 6c8 0 13 4 13 9 0 8-5 13-9 16 1-7-1-12-6-16z"/>',
   sap: '<path d="M18 4c6 8 9 13 9 18a9 9 0 0 1-18 0c0-5 3-10 9-18z"/><path d="M13 22a5 5 0 0 0 4 5" fill="none" stroke="#fff" stroke-opacity=".6"/>', wood: '<path d="M5 14l20-7 6 5v10l-20 8-6-6z"/><ellipse cx="8.5" cy="19" rx="3" ry="4.5" fill="#d8b888"/>',

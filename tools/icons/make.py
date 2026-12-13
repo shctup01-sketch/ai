@@ -625,13 +625,111 @@ def pot_swift(M):
 
 
 # ------------------------------------------------------------------ scrolls
+SIGIL_COL = {'sword': (150, 22, 18), 'shield': (28, 62, 160), 'home': (40, 96, 36), 'tele': (104, 36, 150), 'eye': (22, 92, 112),
+             'chain': (112, 30, 96), 'sun': (178, 118, 12), 'holy': (30, 84, 150)}
+
+
+def _sig_home(d, cx, cy):   # the village you return to: a cottage with a pitched roof, chimney, door and window
+    d.polygon([(cx - 230, cy - 20), (cx, cy - 230), (cx + 230, cy - 20), (cx + 190, cy - 20), (cx, cy - 175), (cx - 190, cy - 20)], fill=255)
+    d.rectangle([cx + 95, cy - 200, cx + 140, cy - 110], fill=255)
+    d.rectangle([cx - 165, cy - 20, cx + 165, cy + 200], fill=255)
+    d.rectangle([cx - 135, cy + 5, cx + 135, cy + 175], fill=0)
+    d.rectangle([cx - 45, cy + 40, cx + 45, cy + 200], fill=255)
+    d.rectangle([cx - 115, cy + 35, cx - 65, cy + 85], fill=255)
+    d.rectangle([cx + 65, cy + 35, cx + 115, cy + 85], fill=255)
+    d.rectangle([cx - 260, cy + 200, cx + 260, cy + 226], fill=255)
+
+
+def _sig_tele(d, cx, cy):   # random teleport: a vortex spiral with sparks flung out of it
+    pts = []
+    for k in range(260):
+        t = k / 259 * 3.2 * TAU
+        r = 18 + 230 * (k / 259)
+        pts.append((cx + r * math.cos(t), cy + r * math.sin(t) * 0.92))
+    for a, b in zip(pts[:-1], pts[1:]):
+        w = int(14 + 26 * pts.index(a) / len(pts))
+        d.line([a, b], fill=255, width=w)
+    for k, (a, r) in enumerate(((0.6, 255), (2.3, 265), (4.1, 250), (5.4, 270))):
+        x, y = cx + r * math.cos(a), cy + r * math.sin(a)
+        d.polygon([(x, y - 34), (x + 10, y - 10), (x + 34, y), (x + 10, y + 10), (x, y + 34), (x - 10, y + 10), (x - 34, y), (x - 10, y - 10)], fill=255)
+
+
+def _sig_eye(d, cx, cy):   # identify: an all-seeing eye, rays above it
+    W2, H2 = 250, 140
+    top = [(cx + W2 * math.cos(t), cy - H2 * math.sin(t)) for t in [k / 30 * math.pi for k in range(31)]]
+    bot = [(cx + W2 * math.cos(t), cy + H2 * math.sin(t)) for t in [math.pi - k / 30 * math.pi for k in range(31)]]
+    d.polygon(top + bot, fill=255)
+    top2 = [(cx + (W2 - 34) * math.cos(t), cy - (H2 - 30) * math.sin(t)) for t in [k / 30 * math.pi for k in range(31)]]
+    bot2 = [(cx + (W2 - 34) * math.cos(t), cy + (H2 - 30) * math.sin(t)) for t in [math.pi - k / 30 * math.pi for k in range(31)]]
+    d.polygon(top2 + bot2, fill=0)
+    d.ellipse([cx - 95, cy - 95, cx + 95, cy + 95], fill=255)
+    d.ellipse([cx - 42, cy - 42, cx + 42, cy + 42], fill=0)
+    d.ellipse([cx + 8, cy - 40, cx + 34, cy - 14], fill=255)
+    for a in (-60, -30, 0, 30, 60):
+        t = math.radians(a - 90)
+        d.line([(cx + 190 * math.cos(t), cy - 30 + 190 * math.sin(t)), (cx + 245 * math.cos(t), cy - 30 + 245 * math.sin(t))], fill=255, width=22)
+
+
+def _sig_chain(d, cx, cy):   # remove curse: a chain snapped in the middle, the two open links pulled apart, a burst of light where it broke
+    def link(x, y, open_ang=None):
+        R_, r_ = 92, 52
+        pts = [(x + R_ * math.cos(t), y + r_ * math.sin(t)) for t in [k / 48 * TAU for k in range(49)]]
+        for a, b in zip(pts[:-1], pts[1:]):
+            if open_ang is not None:
+                m = math.atan2((a[1] + b[1]) / 2 - y, ((a[0] + b[0]) / 2 - x) / 1.8)
+                if abs((m - open_ang + math.pi) % TAU - math.pi) < 0.55:
+                    continue
+            d.line([a, b], fill=255, width=30)
+    link(cx - 300 + 92, cy + 0, None)
+    link(cx - 118, cy, 0.0)            # open toward the break
+    link(cx + 118, cy, math.pi)
+    link(cx + 300 - 92, cy, None)
+    for a in range(0, 360, 40):        # the burst where it snapped
+        t = math.radians(a + 20)
+        d.line([(cx + 26 * math.cos(t), cy + 26 * math.sin(t) * 1.4), (cx + 62 * math.cos(t), cy + 62 * math.sin(t) * 1.6)], fill=255, width=12)
+    d.ellipse([cx - 14, cy - 14, cx + 14, cy + 14], fill=255)
+
+
+def _sig_sun(d, cx, cy):   # blessing: a radiant sun, long and short rays
+    for k in range(16):
+        t = k / 16 * TAU
+        L = 260 if k % 2 == 0 else 200
+        p0 = (cx + L * math.cos(t), cy + L * math.sin(t))
+        a, b = t + 0.12, t - 0.12
+        d.polygon([p0, (cx + 120 * math.cos(a), cy + 120 * math.sin(a)), (cx + 120 * math.cos(b), cy + 120 * math.sin(b))], fill=255)
+    d.ellipse([cx - 125, cy - 125, cx + 125, cy + 125], fill=255)
+    d.ellipse([cx - 92, cy - 92, cx + 92, cy + 92], fill=0)
+    d.ellipse([cx - 62, cy - 62, cx + 62, cy + 62], fill=255)
+
+
+def _sig_holy(d, cx, cy):   # holy armour: a small cuirass held between two spread angel wings, a star of light on its chest, a halo above
+    for sg in (-1, 1):
+        for k in range(5):
+            a = math.radians(-28 + k * 22)                      # from up-and-out to down-and-out
+            L = 230 - k * 26; w = 34 - k * 3
+            bx, by = cx + sg * 70, cy - 40 + k * 22
+            ux, uy = sg * math.cos(a), math.sin(a)
+            nx, ny = -uy, ux
+            d.polygon([(bx + nx * w, by + ny * w), (bx + ux * L * 0.85 + nx * w * 0.8, by + uy * L * 0.85 + ny * w * 0.8), (bx + ux * L, by + uy * L),
+                       (bx + ux * L * 0.85 - nx * w * 0.6, by + uy * L * 0.85 - ny * w * 0.6), (bx - nx * w * 0.6, by - ny * w * 0.6)], fill=255)
+    d.polygon([(cx - 95, cy - 120), (cx - 35, cy - 135), (cx, cy - 105), (cx + 35, cy - 135), (cx + 95, cy - 120), (cx + 85, cy + 60), (cx + 55, cy + 160),
+               (cx - 55, cy + 160), (cx - 85, cy + 60)], fill=0)
+    d.polygon([(cx - 80, cy - 105), (cx - 32, cy - 118), (cx, cy - 90), (cx + 32, cy - 118), (cx + 80, cy - 105), (cx + 70, cy + 55), (cx + 45, cy + 145),
+               (cx - 45, cy + 145), (cx - 70, cy + 55)], fill=255)
+    d.polygon([(cx, cy - 60), (cx + 14, cy - 10), (cx + 50, cy), (cx + 14, cy + 10), (cx, cy + 60), (cx - 14, cy + 10), (cx - 50, cy), (cx - 14, cy - 10)], fill=0)
+    d.ellipse([cx - 80, cy - 225, cx + 80, cy - 180], outline=255, width=18)
+
+
+SIGILS = {'home': _sig_home, 'tele': _sig_tele, 'eye': _sig_eye, 'chain': _sig_chain, 'sun': _sig_sun, 'holy': _sig_holy}
+
+
 def parchment_tex(path, sigil):
     """Aged parchment with torn alpha edges, faux script and a painted sigil (sword: crossed red blades, shield: blue shield)."""
     import numpy as np
     from PIL import Image, ImageDraw, ImageFilter
     from scipy.ndimage import gaussian_filter
     Wt, Ht = 512, 640
-    rs = np.random.RandomState(4 if sigil == 'sword' else 5)
+    rs = np.random.RandomState({'sword': 4, 'shield': 5}.get(sigil, 6 + sum(map(ord, sigil)) % 50))
     nz = lambda s: (lambda a: (a - a.mean()) / (a.std() + 1e-6))(gaussian_filter(rs.rand(Ht, Wt), s))
     y, x = np.mgrid[0:Ht, 0:Wt].astype(np.float32)
     u, v = x / Wt, y / Ht
@@ -661,7 +759,7 @@ def parchment_tex(path, sigil):
     ink = ink.resize((Wt, Ht), Image.LANCZOS)
     im = Image.composite(Image.new('RGB', (Wt, Ht), (60, 35, 15)), im, ink)
     # sigil
-    col = (150, 22, 18) if sigil == 'sword' else (28, 62, 160)
+    col = SIGIL_COL.get(sigil, (28, 62, 160))
     sg = Image.new('L', (Wt * 2, Ht * 2), 0)
     d2 = ImageDraw.Draw(sg)
     cx, cy, R = Wt, int(Ht * 0.95), 300
@@ -677,6 +775,8 @@ def parchment_tex(path, sigil):
             d2.polygon([P(-L * 0.62, -24), P(-L * 0.45, -24), P(-L * 0.45, 24), P(-L * 0.62, 24)], fill=255)
             px, py = P(-L * 0.66, 0)
             d2.ellipse([px - 34, py - 34, px + 34, py + 34], fill=255)
+    elif sigil in SIGILS:
+        SIGILS[sigil](d2, cx, cy)
     else:
         top, bot, hw = cy - 230, cy + 250, 190
         pts = [(cx - hw, top), (cx + hw, top)]
@@ -772,6 +872,14 @@ def scroll_wpn(M):
 
 def scroll_arm(M):
     return scroll(M, 'shield', (0.05, 0.1, 0.4), (0.06, 0.12, 0.42))
+
+
+def scroll_home(M): return scroll(M, 'home', (0.05, 0.22, 0.06), (0.07, 0.25, 0.08))
+def scroll_tele(M): return scroll(M, 'tele', (0.2, 0.04, 0.3), (0.24, 0.06, 0.34))
+def scroll_ident(M): return scroll(M, 'eye', (0.03, 0.16, 0.2), (0.04, 0.2, 0.24))
+def scroll_uncurse(M): return scroll(M, 'chain', (0.22, 0.04, 0.18), (0.26, 0.05, 0.2))
+def scroll_bless(M): return scroll(M, 'sun', (0.45, 0.28, 0.02), (0.5, 0.32, 0.04))
+def scroll_holy(M): return scroll(M, 'holy', (0.04, 0.12, 0.32), (0.85, 0.85, 0.88))
 
 
 def book(M, cover, metal, emblem, gem_col):
@@ -1834,7 +1942,7 @@ ICONS = dict(
     w_bw_bone=lambda M: glb_item('tools/autorig/weapons/bw_bone.glb', el=10, val=1.3, rot=(0, -45, 0)), w_st_dark=lambda M: glb_item('tools/autorig/weapons/st_dark.glb', el=10, val=1.3, rot=(0, -45, 0)), w_st_skull=lambda M: glb_item('tools/autorig/weapons/st_skull.glb', el=10, val=1.3, rot=(0, -45, 0)), w_st_orc=lambda M: glb_item('tools/autorig/weapons/st_orc.glb', el=10, val=1.3, rot=(0, -45, 0)),
     w_dg_app=lambda M: glb_item('tools/autorig/weapons/dg_app.glb', el=10, val=1.3, rot=(90, 135, 0)), w_dg_gob=lambda M: glb_item('tools/autorig/weapons/dg_gob.glb', el=10, val=1.3, rot=(90, 135, 0)), w_dg_steel=lambda M: glb_item('tools/autorig/weapons/dg_steel.glb', el=10, val=1.3, rot=(90, 135, 0)), w_dg_frost=lambda M: glb_item('tools/autorig/weapons/dg_frost.glb', el=10, val=1.3, rot=(90, 135, 0)), w_dg_shadow=lambda M: glb_item('tools/autorig/weapons/dg_shadow.glb', el=10, val=1.3, rot=(90, 135, 0)),
     pot_hp=pot_hp, pot_courage=pot_courage, pot_hunter=pot_hunter, pot_wisdom=pot_wisdom, pot_swift=pot_swift,
-    scroll_wpn=scroll_wpn, scroll_arm=scroll_arm, book_knight=book_knight, book_archer=book_archer, book_mage=book_mage,
+    scroll_wpn=scroll_wpn, scroll_arm=scroll_arm, scroll_home=scroll_home, scroll_tele=scroll_tele, scroll_ident=scroll_ident, scroll_uncurse=scroll_uncurse, scroll_bless=scroll_bless, scroll_holy=scroll_holy, book_knight=book_knight, book_archer=book_archer, book_mage=book_mage,
     # knight
     eq_steel_helm=helm, eq_plate_armor=lambda M: armor(M, 'plate'), eq_steel_boots=lambda M: boots(M, 'steel'),
     eq_travel_cloak=lambda M: cloak(M, (0.30, 0.17, 0.08), (0.45, 0.10, 0.06), 'fur', (0.8, 0.05, 0.05)),
