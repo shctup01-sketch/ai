@@ -493,7 +493,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=230" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=231" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -568,14 +568,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=230"></script>
+<script src="audio.js?v=231"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 230;
+const CELL = 80, AX = 40, AY = 60, V = 231;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1091,7 +1091,7 @@ const stats = () => { const lv = S.lv, B = { str: 0, dex: 0, con: 0, int: 0, wis
   if (S.bs && S.bs.t > 0 && IT[S.bs.id]) add(IT[S.bs.id].bo);
   const st = {}; for (const s in S.st) st[s] = Math.min(40, S.st[s] + (B[s] || 0)); const sb = strBonus(st[CC.main]);
   ac -= B.ac + Math.floor(lv / (st.dex >= 15 ? 6 : st.dex >= 12 ? 7 : 8)); // DEX: AC that comes with levels
-  return { maxHp: CC.hp(lv, st) + B.hp, maxMp: CC.mp(lv) + B.mp, hit: lv + sb + (wi ? wi.hit + wen : 0) + B.hit,   /* weapon enchant raises hit as well as damage */ dmg: sb + (wi ? wi.add + wen : 0) + B.dmg + (CID === 'mage' ? B.sp : 0), ac, dr: B.dr, sb, ws: wi ? wi.ws : FIST.small, wl: wi ? wi.wl : FIST.large,
+  return { maxHp: CC.hp(lv, st) + B.hp, maxMp: CC.mp(lv) + B.mp, hit: lv + sb + (wi ? wi.hit + wen : 0) + B.hit,   /* weapon enchant raises hit as well as damage */ dmg: sb + (wi ? wi.add + wen : 0) + B.dmg + (CID === 'mage' ? B.sp : 0) + (!NET && CID !== 'mage' ? Math.floor(lv / 7) : 0),   /* 기사·궁수: 7레벨마다 추가 대미지 +1 (Lv70 +10) */ ac, dr: B.dr, sb, ws: wi ? wi.ws : FIST.small, wl: wi ? wi.wl : FIST.large,
     ev: B.ev, crit: 5 + B.crit, mr: B.mr, mpr: B.mpr, hpr: B.hpr, mv: B.mv, wc: B.wc, ls: B.ls, cf: B.cf, ud: B.ud, udr: B.udr, back: B.back, multi: B.multi, reach: B.reach, mpls: B.mpls, fire: B.fire, pr, as: !wi ? 0 : wi.wt === 'dg' ? 0.1 : /2$/.test(wi.wt) ? -0.1 : 0, st, sets: on }; };
 const dice = (n, sd) => { let t = 0; for (let i = 0; i < n; i++) t += 1 + Math.floor(Math.random() * sd); return t; };
 const chance = v => Math.max(0.05, Math.min(0.95, v));
@@ -3519,7 +3519,7 @@ const GNAME = /^[0-9A-Za-z가-힣]{2,12}$/, GBAN = /운영자|관리자|^gm|admi
 const gq = id => document.getElementById(id), gEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const gMsg = (id, t, ok) => { const m = gq(id); m.textContent = t || ''; m.className = 'gmsg' + (ok ? ' ok' : ''); };
 const gNameErr = v => !GNAME.test(v) ? '이름은 한글·영문·숫자 2~12자예요. (띄어쓰기·특수문자 불가)' : GBAN.test(v) ? '사용할 수 없는 단어가 들어 있어요.' : '';
-const MAXM = /[?&]maxmage=1(&|$)/.test(location.search);
+const MAXM = /[?&]maxmage=1(&|$)/.test(location.search); const MAXA = /[?&]maxarcher=1(&|$)/.test(location.search);
 const gTaken = (d, srv, v) => !!(d.n[srv] && d.n[srv][v.toLowerCase()]);
 const gChId = (cls, sex) => { const k = Object.keys(GATE.L).filter(k => k[0] !== '_' && GATE.L[k].cls === cls); return k.find(i => GATE.L[i].sex === sex) || k[0]; };
 const gAgo = t => { if (!t) return '-'; const s = (Date.now() - t) / 1000; return s < 60 ? '방금 전' : s < 3600 ? Math.floor(s / 60) + '분 전' : s < 86400 ? Math.floor(s / 3600) + '시간 전' : s < 86400 * 30 ? Math.floor(s / 86400) + '일 전' : new Date(t).toLocaleDateString('ko-KR'); };
@@ -3648,6 +3648,9 @@ function gSel(pick) { const d = ACC.db(), u = d.u[GATE.s.id], srv = GATE.s.srv, 
   // 시험용 링크 ?maxmage=1: 로그인한 계정의 이 서버에 Lv70 마법사 '대마법사'를 한 번 만든다 (마법사 스킬 전부 습득)
   if (MAXM && !NET && u && srv && !gTaken(d, srv, '대마법사') && ((u.c || {})[srv] || []).length < ACC.MAX) { const cid = ACC.make(d, u.id, srv, 'mage_m', '대마법사', { lv: 70, exp: 0, gold: 1000000, pot: 100, skl: Object.fromEntries(SKD.mage.map(s => [s.id, 1])) });
     if (cid) { u.last = cid; ACC.put(d); pick = cid; gToast('Lv70 대마법사가 추가되었어요 (마법 전부 습득)'); } }
+  // ?maxarcher=1: 같은 방식으로 Lv70 궁수 '대궁수' (궁수 스킬 전부 습득)
+  if (MAXA && !NET && u && srv && !gTaken(d, srv, '대궁수') && ((u.c || {})[srv] || []).length < ACC.MAX) { const cid = ACC.make(d, u.id, srv, 'archer_m', '대궁수', { lv: 70, exp: 0, gold: 1000000, pot: 100, skl: Object.fromEntries(SKD.archer.map(s => [s.id, 1])) });
+    if (cid) { u.last = cid; ACC.put(d); pick = cid; gToast('Lv70 대궁수가 추가되었어요 (궁수 스킬 전부 습득)'); } }
   GATE.list = ((u.c || {})[srv] || []).map(cid => [cid, ACC.get(cid)]).filter(a => a[1]);
   let i = pick != null ? GATE.list.findIndex(a => a[0] === pick) : GATE.list.findIndex(a => a[0] === u.last); GATE.slot = Math.max(0, i);
   gq('gSrvN').textContent = sv.n + ' 서버'; gq('gAcc').textContent = u.id; gq('gAcc2').textContent = u.id;
