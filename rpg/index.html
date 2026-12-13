@@ -448,7 +448,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=193" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=194" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -525,7 +525,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 193;
+const CELL = 80, AX = 40, AY = 60, V = 194;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -3186,6 +3186,7 @@ const GNAME = /^[0-9A-Za-z가-힣]{2,12}$/, GBAN = /운영자|관리자|^gm|admi
 const gq = id => document.getElementById(id), gEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const gMsg = (id, t, ok) => { const m = gq(id); m.textContent = t || ''; m.className = 'gmsg' + (ok ? ' ok' : ''); };
 const gNameErr = v => !GNAME.test(v) ? '이름은 한글·영문·숫자 2~12자예요. (띄어쓰기·특수문자 불가)' : GBAN.test(v) ? '사용할 수 없는 단어가 들어 있어요.' : '';
+const MAXM = /[?&]maxmage=1(&|$)/.test(location.search);
 const gTaken = (d, srv, v) => !!(d.n[srv] && d.n[srv][v.toLowerCase()]);
 const gChId = (cls, sex) => { const k = Object.keys(GATE.L).filter(k => k[0] !== '_' && GATE.L[k].cls === cls); return k.find(i => GATE.L[i].sex === sex) || k[0]; };
 const gAgo = t => { if (!t) return '-'; const s = (Date.now() - t) / 1000; return s < 60 ? '방금 전' : s < 3600 ? Math.floor(s / 60) + '분 전' : s < 86400 ? Math.floor(s / 3600) + '시간 전' : s < 86400 * 30 ? Math.floor(s / 86400) + '일 전' : new Date(t).toLocaleDateString('ko-KR'); };
@@ -3311,6 +3312,9 @@ function gSrv() { const u = ACC.db().u[GATE.s.id]; GATE.srvSel = GATE.s.srv || A
   gq('gSrvL').innerHTML = ACC.SRV.map(v => `<button type="button" class="gsv${v.id === GATE.srvSel ? ' sel' : ''}" data-srv="${v.id}"><span class="gem"></span><span><b>${v.n}${v.tag ? `<span class="gtag">${v.tag}</span>` : ''}</b><em>${v.d}</em></span><span class="gst"><i>원활</i>내 캐릭터 ${((u.c || {})[v.id] || []).length}명</span></button>`).join(''); gShow('gSrv'); }
 function gSrvGo(id) { const d = ACC.db(), u = d.u[GATE.s.id]; GATE.s.srv = id; u.srv = id; ACC.put(d); ACC.setSess(GATE.s); try { if (localStorage.getItem(ACC.sk)) ACC.setAuto(GATE.s); } catch (e) {} gSel(); }
 function gSel(pick) { const d = ACC.db(), u = d.u[GATE.s.id], srv = GATE.s.srv, sv = ACC.SRV.find(v => v.id === srv) || ACC.SRV[0];
+  // 시험용 링크 ?maxmage=1: 로그인한 계정의 이 서버에 Lv70 마법사 '대마법사'를 한 번 만든다 (마법사 스킬 전부 습득)
+  if (MAXM && !NET && u && srv && !gTaken(d, srv, '대마법사') && ((u.c || {})[srv] || []).length < ACC.MAX) { const cid = ACC.make(d, u.id, srv, 'mage_m', '대마법사', { lv: 70, exp: 0, gold: 1000000, pot: 100, skl: Object.fromEntries(SKD.mage.map(s => [s.id, 1])) });
+    if (cid) { u.last = cid; ACC.put(d); pick = cid; gToast('Lv70 대마법사가 추가되었어요 (마법 전부 습득)'); } }
   GATE.list = ((u.c || {})[srv] || []).map(cid => [cid, ACC.get(cid)]).filter(a => a[1]);
   let i = pick != null ? GATE.list.findIndex(a => a[0] === pick) : GATE.list.findIndex(a => a[0] === u.last); GATE.slot = Math.max(0, i);
   gq('gSrvN').textContent = sv.n + ' 서버'; gq('gAcc').textContent = u.id; gq('gAcc2').textContent = u.id;
