@@ -467,7 +467,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=200" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=201" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -546,7 +546,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 200;
+const CELL = 80, AX = 40, AY = 60, V = 201;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1228,7 +1228,7 @@ const SKD = {
     { id: 's3', lv: 15, n: '전투의 함성', k: '강화', mp0: 40, cd: 20, ic: 'skill_warcry', sb: 10, d: '10초간 명중 +5, 추가 대미지 +5' },
     { id: 'k_taunt', lv: 20, n: '도발', k: '제어', mp0: 15, cd: 8, d: '반경 6m 몬스터가 6초간 나를 공격' },
     { id: 'k_wall', lv: 30, n: '철벽', k: '방어', mp0: 50, cd: 60, sb: 8, d: '8초간 받는 피해 −40%' },
-    { id: 'k_charge', lv: 40, n: '돌진', k: '이동 공격', mp0: 40, cd: 15, d: '대상에게 8m 돌진, 무기 대미지 + 2d8 + L/4, 부딪힌 적 1초 기절' },
+    { id: 'k_charge', lv: 40, n: '돌진', k: '이동 공격', mp0: 40, cd: 10, d: '대상에게 15m 돌진, 무기 대미지 + 2d8 + L/4, 부딪힌 적 3~5초 기절' },
     { id: 'k_thirst', lv: 50, n: '피의 갈증', k: '지속', mp0: 0, cd: 0, pas: 1, d: '입힌 물리 피해의 4%를 HP로 회복 (상시)' },
     { id: 'k_cleave', lv: 60, n: '대지 가르기', k: '광역', mp0: 80, cd: 14, d: '전방 5m 부채꼴에 무기 대미지 × 1.6, 2초 둔화' },
     { id: 'k_will', lv: 70, n: '불굴의 의지', k: '생존', mp0: 60, cd: 180, sb: 6, d: '6초 동안 HP가 1 아래로 내려가지 않음' } ],
@@ -1489,9 +1489,9 @@ function castSk(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) ret
     case 'k_taunt': { pay(); swing('skill'); addFx({ t: 'taunt', x: P.x, z: P.z, life: 1.0 }); SND.play('horn', P.x, P.z, true); let n = 0;
       for (const m of alive(P.x, P.z, 6)) if (m.kind === 'wolf') { m.state = 'chase'; m.prov = clock + 6; m.seek = 1; m.tauntT = 6; n++; } log(`도발! 주변 몬스터 ${n}마리가 나를 노립니다.`); return true; }
     case 'k_wall': case 'k_will': { pay(); P.sb[id] = s.sb; addFx({ t: id === 'k_wall' ? 'wallup' : 'willup', x: P.x, z: P.z, life: 0.9 }); SND.play('horn', P.x, P.z, false); log(`${s.n}! ${s.d}`); return true; }
-    case 'k_charge': { if (!T) T = P.target = aimMob(); if (!T || Math.hypot(T.x - P.x, T.z - P.z) > 9) { log('돌진할 대상이 없습니다. (8m 안)'); return false; } pay(); const [dx, dz] = toward(T), d0 = Math.hypot(T.x - P.x, T.z - P.z), dist = Math.max(0, d0 - (T.r || 0.3) - 0.55);
-      P.dir = dirOf(dx, dz); P.anim = 'walk'; addFx({ t: 'dashtr', x: P.x, z: P.z, x1: P.x + dx * dist, z1: P.z + dz * dist, life: 0.5 }); SND.play('swing', P.x, P.z, true);
-      heroDash(dx, dz, dist, 0.06 + dist * 0.028, () => { swing(); const hit = new Set([T]); for (const m of alive(P.x + dx * 0.9, P.z + dz * 0.9, 1.5)) hit.add(m); for (const m of hit) { if (m.dead) continue; const r = wRoll(m); r.v += dice(2, 8) + Math.floor(S.lv / 4); skHit(m, r, { stun: 1, big: 1 }); } addFx({ t: 'impact', x: T.x, z: T.z, life: 0.5 }); shake = 7; HIT.stop = Math.max(HIT.stop, 0.09); P.target = T; P.engage = true; }); return true; }
+    case 'k_charge': { if (!T) T = P.target = aimMob(); if (!T || Math.hypot(T.x - P.x, T.z - P.z) > 16) { log('돌진할 대상이 없습니다. (15m 안)'); return false; } pay(); const [dx, dz] = toward(T), d0 = Math.hypot(T.x - P.x, T.z - P.z), dist = Math.max(0, d0 - (T.r || 0.3) - 0.55);
+      P.dir = dirOf(dx, dz); P.anim = 'walk'; addFx({ t: 'dashtr', x: P.x, z: P.z, x1: P.x + dx * dist, z1: P.z + dz * dist, life: 0.7 }); addFx({ t: 'puff', x: P.x - dx * 0.3, z: P.z - dz * 0.3, life: 0.6, r: 0.9 }); SND.play('swing', P.x, P.z, true);
+      heroDash(dx, dz, dist, 0.06 + dist * 0.024, () => { swing(); const hit = new Set([T]); for (const m of alive(P.x + dx * 0.9, P.z + dz * 0.9, 1.5)) hit.add(m); for (const m of hit) { if (m.dead) continue; const r = wRoll(m); r.v += dice(2, 8) + Math.floor(S.lv / 4); skHit(m, r, { stun: 3 + Math.random() * 2, big: 1 }); } addFx({ t: 'impact', x: T.x, z: T.z, life: 0.5 }); addFx({ t: 'chargehit', x: T.x, z: T.z, dx, dz, life: 0.7 }); for (let i = 0; i < 5; i++) { const an = Math.atan2(dz, dx) + (i - 2) * 0.55; addFx({ t: 'puff', x: T.x + Math.cos(an) * 0.6, z: T.z + Math.sin(an) * 0.6, life: 0.55 + i * 0.03, r: 0.45 }); } shake = 9; HIT.stop = Math.max(HIT.stop, 0.09); P.target = T; P.engage = true; }); if (P.dash) P.dash.fx = { dx, dz, gt: 0, dt: 0 }; return true; }
     case 'k_cleave': { if (!T) T = aimMob(); const [dx, dz] = T && Math.hypot(T.x - P.x, T.z - P.z) < 7 ? toward(T) : fwd(); P.dir = dirOf(dx, dz); pay(); swing('skill'); addFx({ t: 'cleave', x: P.x, z: P.z, dx, dz, life: 0.75 }); shake = 6; SND.play('swing', P.x, P.z, true);
       skAfter(0.18, () => { for (const m of alive(P.x, P.z, 5)) { const vx = m.x - P.x, vz = m.z - P.z, d = Math.hypot(vx, vz) || 1; if ((vx * dx + vz * dz) / d < Math.cos(Math.PI / 4) && d > 0.8) continue; const r = wRoll(m); r.v = Math.round(r.v * 1.6); skHit(m, r, { slow: 2, big: 1 }); } }); return true; }
     // ---------------- archer
@@ -1510,10 +1510,10 @@ function castSk(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) ret
     // ---------------- mage
     case 'm_mshield': { pay(); P.sb[id] = s.sb; P.ms = 20 + S.lv * 3; addFx({ t: 'shieldup', x: P.x, z: P.z, life: 0.8 }); SND.play('cast', P.x, P.z, false); log(`마나 방패: 피해 ${P.ms} 흡수`); return true; }
     case 'm_frost': { if (!needT(12)) return false; pay(); swing(); proj('frost', T, 26, () => { const r = mRoll(2, 6, S.lv / 2); skHit(T, r, { slow: 3, magic: 1, col: '#bfe6ff' }); T.frzT = Math.max(T.frzT || 0, 0.25); addFx({ t: 'iceburst', x: T.x, z: T.z, life: 0.4, r: 0.6 }); }); SND.play('cast', P.x, P.z, false); return true; }
-    case 'm_chain': { if (!needT(12)) return false; pay(); swing(); SND.play('cast', P.x, P.z, true); const pts = [[P.x, P.z, 1.3]], hit = [T]; let cur = T;
+    case 'm_chain': { if (!needT(12)) return false; P.dir = dirOf(...toward(T)); pay(); swing(); SND.play('cast', P.x, P.z, true); const ho = shotOrg(P, S.ch), pts = [[ho.x, ho.z, ho.h]], hit = [T]; let cur = T;
       for (let i = 1; i < 8; i++) { let best = null, bd = 12; for (const m of alive(cur.x, cur.z, 12)) { if (hit.includes(m)) continue; const d = Math.hypot(m.x - cur.x, m.z - cur.z); if (d < bd) { bd = d; best = m; } } if (!best) break; hit.push(best); cur = best; }
       hit.forEach((m, i) => { pts.push([m.x, m.z, m.kind === 'wolf' ? mobC(m) : 1]); skAfter(0.05 + i * 0.09, () => { const r = mRoll(2, 8, S.lv / 2); skHit(m, r, { magic: 1, stun: 0.15, col: '#bcd8ff' }); }); });
-      addFx({ t: 'chain', pts, life: 0.4 + hit.length * 0.09 }); shake = 3; return true; }
+      addFx({ t: 'chain', pts, life: 0.55 + hit.length * 0.09 }); shake = 3; return true; }
     case 'm_blink': { const j = joy.on ? [joy.dx, joy.dy] : keyVec(); let [dx, dz] = Math.hypot(j[0], j[1]) > 0.2 ? [j[0] / Math.hypot(j[0], j[1]), j[1] / Math.hypot(j[0], j[1])] : fwd(); let L = 0; for (let st2 = 0.25; st2 <= 8; st2 += 0.25) if (!blocked(P.x + dx * st2, P.z + dz * st2, P.r)) L = st2;
       if (L < 1) { toast('그쪽으로는 이동할 수 없습니다'); return false; } pay(); addFx({ t: 'blink', x: P.x, z: P.z, life: 0.5 }); P.x += dx * L; P.z += dz * L; P.dir = dirOf(dx, dz); P.goal = null; P.path = null; addFx({ t: 'blink', x: P.x, z: P.z, life: 0.5, in: 1 }); SND.play('cast', P.x, P.z, true); return true; }
     case 'm_tornado': { const ma = mouseAt(14); if (!T && !ma) T = aimMob(); const [dx, dz] = ma && Math.hypot(ma[0] - P.x, ma[1] - P.z) > 0.3 ? (d => [(ma[0] - P.x) / d, (ma[1] - P.z) / d])(Math.hypot(ma[0] - P.x, ma[1] - P.z)) : T && Math.hypot(T.x - P.x, T.z - P.z) < 14 ? toward(T) : fwd(); P.dir = dirOf(dx, dz); pay(); swing(); SND.play('cast', P.x, P.z, true);
@@ -1532,7 +1532,10 @@ function proj(kind, T, sp, onHit) { const o = shotOrg(P, S.ch); SPJ.push({ kind,
 function updateSkills(dt) {
   if (!P.sb) P.sb = {}; for (const k in P.sb) if (P.sb[k] > 0 && (P.sb[k] -= dt) <= 0) { P.sb[k] = 0; if (k === 'm_mshield') P.ms = 0; if (k === 'm_stop') { P.mp = Math.min(ST.maxMp, P.mp + ST.maxMp * 0.3); log('시간이 다시 흐릅니다. (MP 30% 회복)'); } else if (SKI[k] && SKI[k].sb) log(`${SKI[k].n}의 효과가 끝났습니다.`); }
   for (let i = SKQ.length - 1; i >= 0; i--) if ((SKQ[i].t -= dt) <= 0) { const q = SKQ.splice(i, 1)[0]; q.fn(); }
-  if (P.dash) { const D = P.dash; D.t += dt; const u = Math.min(1, D.t / D.dur), e = 1 - (1 - u) * (1 - u); P.x = D.x0 + (D.x1 - D.x0) * e; P.z = D.z0 + (D.z1 - D.z0) * e; P.hop = D.hop ? Math.sin(u * Math.PI) * D.hop : 0; if (u >= 1) { P.dash = null; P.hop = 0; if (P.anim === 'walk') { P.anim = 'idle'; P.t = 0; } if (D.done) D.done(); } }
+  if (P.ghosts) { for (const q of P.ghosts) q.a -= dt * 1.5; P.ghosts = P.ghosts.filter(q => q.a > 0); if (!P.ghosts.length) P.ghosts = null; }
+  if (P.dash) { const D = P.dash; D.t += dt; const u = Math.min(1, D.t / D.dur), e = 1 - (1 - u) * (1 - u); P.x = D.x0 + (D.x1 - D.x0) * e; P.z = D.z0 + (D.z1 - D.z0) * e; P.hop = D.hop ? Math.sin(u * Math.PI) * D.hop : 0;
+    if (D.fx) { const F = D.fx; F.gt += dt; F.dt += dt; if (F.gt > 0.03) { F.gt = 0; (P.ghosts || (P.ghosts = [])).push({ x: P.x, z: P.z, f: P.f, anim: P.anim, dir: P.dir, a: 0.62 }); } if (F.dt > 0.07) { F.dt = 0; addFx({ t: 'puff', x: P.x - F.dx * 0.35 + (Math.random() - 0.5) * 0.3, z: P.z - F.dz * 0.35 + (Math.random() - 0.5) * 0.3, life: 0.5, r: 0.38 }); } }
+    if (u >= 1) { P.dash = null; P.hop = 0; if (P.anim === 'walk') { P.anim = 'idle'; P.t = 0; } if (D.done) D.done(); } }
   if (P.aim) { const A = P.aim; A.t -= dt; P.anim = 'idle'; if (A.T.dead || P.dead) P.aim = null; else { P.dir = dirOf(A.T.x - P.x, A.T.z - P.z); if (A.t <= 0) { P.aim = null; const T = A.T; P.anim = 'atk'; P.t = 0; P.done = { 4: 1 }; SND.play('bow', P.x, P.z, true); addFx({ t: 'pierce', x: P.x, z: P.z, dx: (T.x - P.x) / (Math.hypot(T.x - P.x, T.z - P.z) || 1), dz: (T.z - P.z) / (Math.hypot(T.x - P.x, T.z - P.z) || 1), len: Math.hypot(T.x - P.x, T.z - P.z), life: 0.5, col: '#ffd0f0' });
     skAfter(0.1, () => { const r = wRoll(T); r.v = r.v * 4 + dice(6, 10); if (r.crit) r.v *= 2; skHit(T, r, { big: 1 }); addFx({ t: 'impact', x: T.x, z: T.z, life: 0.5, col: '#ffb0e0' }); shake = 8; }); } } }
   for (let i = SPJ.length - 1; i >= 0; i--) { const o = SPJ[i], T = o.T; o.age += dt; const th = T.kind === 'wolf' ? mobC(T) : 1, dx = T.x - o.x, dz = T.z - o.z, d = Math.hypot(dx, dz), st = o.sp * dt; o.tr.unshift([o.x, o.z, o.h]); if (o.tr.length > 10) o.tr.pop();
@@ -1851,6 +1854,10 @@ function fxTex(c, o, k, z) { const M = PPM * z, t = o.t, e = 1 - (1 - k) * (1 - 
     fxGr(c, 'circle', col, X, Y, 1.7 * M, o.age * 1.1, al * 0.95); fxGr(c, 'spike', '#fff0b0', X, Y, (0.6 + e * 2.6) * M, 0, (1 - k) * 0.8);
     fxSp(c, 'flame', col, X, Y - hh * 0.5, 1.5 * M, hh, 0, al * 0.55); fxSp(c, 'aura', '#fff2c0', X, Y - 1.1 * M, 1.7 * M, 2.8 * M, 0, al * 0.5);
     for (let i = 0; i < 12; i++) { const an = i * 0.55 + o.age * 2.6, rr = (0.45 + (i % 3) * 0.22) * M, h2 = ((k * 2.2 + i * 0.31) % 3.4) * M; fxSp(c, i % 4 ? 'sparkle' : 'star', '#ffffff', X + Math.cos(an) * rr, Y - h2 + Math.sin(an) * rr * SP, 0.36 * M, 0.36 * M, 0, al); } }
+  else if (t === 'chargehit') { const [Xg, Yg] = toScr(o.x, o.z, 0), [X, Y] = toScr(o.x, o.z, 0.9), an = Math.atan2(o.dz, o.dx);   // charge impact: a forward shock cone, ground crack and flying grit
+    fxGr(c, 'crack', '#d8c8a0', Xg, Yg, 1.9 * M, an, (1 - k) * 0.85); fxGr(c, 'ripple', '#fff0c8', Xg, Yg, (0.6 + e * 2.8) * M, 0, (1 - k) * 0.7);
+    for (let i = 0; i < 9; i++) { const a2 = an + (i - 4) * 0.22, d = (0.3 + e * (1.4 + (i % 3) * 0.4)) * M, [Xs, Ys] = [X + Math.cos(a2) * d, Y + Math.sin(a2) * d * SP - Math.sin(e * Math.PI) * 0.4 * M]; fxSp(c, 'chip', '#b8a888', Xs, Ys, 0.22 * M, 0.22 * M, a2 + e * 9, 1 - k); }
+    fxSp(c, 'streak', '#fff2cc', X, Y, 2.4 * M * (0.6 + e), 0.5 * M, an, (1 - k) * 0.8); }
   else if (t === 'puff') { const [X, Y] = toScr(o.x, o.z, 0), R = (o.r || 0.6) * M; fxGr(c, 'ring', '#e8dcc0', X, Y, R * (0.8 + e * 1.6), 0, (1 - k) * 0.45);
     for (let i = 0; i < 4; i++) { const an = i * 1.57 + rot, d = R * (0.3 + e * 0.9); fxSp(c, 'smoke', '#bdb29c', X + Math.cos(an) * d, Y + Math.sin(an) * d * SP - e * R * 0.9, R * (1 + e), R * (1 + e), an, (1 - k) * 0.38); } }
   else if (t === 'boom') { done = false; const [Xg, Yg] = toScr(o.x, o.z, 0), [X, Y] = toScr(o.x, o.z, o.h || 0.3), ga = o.h ? 0.3 : 1, R = o.r * M;
@@ -2231,7 +2238,7 @@ function draw() {
   for (let li = 0; li < L.length; li++) { const it = L[li]; let R;
     if (it.s) { drawSp(it); const r = rectOf(it.s, it.r); U = U ? [Math.min(U[0], r[0]), Math.max(U[1], r[1]), Math.min(U[2], r[2]), Math.max(U[3], r[3])] : r; const nx = L[li + 1]; if (nx && nx.s && nx.z === it.z) continue; R = U; U = null; }
     else if (it.ring) { const [x, z, r, col] = it.ring; ring(x, z, r, col); R = [sx(x) - r * PPM - 1, sx(x) + r * PPM + 1, sy(z) - r * PPM * SP - 1, sy(z) + r * PPM * SP + 1]; }
-    else if (it.me) { drawHero(); const o = HW * 0.125; R = [sx(P.x) - AX * HS - o, sx(P.x) - AX * HS + HW + o, sy(P.z) - AY * HS - o, sy(P.z) - AY * HS + HW + o]; }
+    else if (it.me) { if (P.ghosts) { for (const q of P.ghosts) { g.globalAlpha = q.a; drawHero(Object.assign({}, P, q)); } g.globalAlpha = 1; } drawHero(); const o = HW * 0.125; R = [sx(P.x) - AX * HS - o, sx(P.x) - AX * HS + HW + o, sy(P.z) - AY * HS - o, sy(P.z) - AY * HS + HW + o]; }
     else if (it.o) { const o = it.o, W = CELL * HS; R = [sx(o.x) - AX * HS, sx(o.x) - AX * HS + W, sy(o.z) - AY * HS, sy(o.z) - AY * HS + W]; if (R[1] < cam.x || R[0] > cam.x + VW || R[3] < cam.y || R[2] > cam.y + VH) continue; drawHero(o); }
     else if (it.dr) { R = drawDrop(it.dr); if (!R) continue; }
     else if (it.mill) { R = drawSails(it.mill); if (!R) continue; }
@@ -2347,6 +2354,49 @@ function ring(x, z, r, col) { const X = sx(x), Y = sy(z), t = clock * 2; g.fillS
 
 // crisp layer: name plates, HP bars, numbers, slashes, sparks (drawn at device resolution)
 // ---- skill effects, drawn with the effect atlas (fx/fx.webp): one-shot effects (skFx), lasting ground objects and statuses (skDraw) ----
+// chain lightning: a fractal bolt per hop (midpoint displacement, forked side branches) that re-strikes every ~55 ms, each hop
+// racing out from the last target; three additive layers (wide violet haze, blue glow, white-hot core), impact bursts with
+// sparks, a crackling orb at the caster's hand and a dim afterimage while it fades
+function lnPath(ax, ay, bx, by, disp, R, out) {
+  const P = [[ax, ay], [bx, by]];
+  for (let d = disp; d > 2.5; d *= 0.52) { for (let i = P.length - 1; i > 0; i--) { const p = P[i - 1], q = P[i], nx = -(q[1] - p[1]), ny = q[0] - p[0], L = Math.hypot(nx, ny) || 1, o = (R() - 0.5) * d; P.splice(i, 0, [(p[0] + q[0]) / 2 + nx / L * o, (p[1] + q[1]) / 2 + ny / L * o]); } }
+  out.push(P); return P;
+}
+function lnStroke(c, P, w, col) { c.beginPath(); c.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) c.lineTo(P[i][0], P[i][1]); c.strokeStyle = col; c.lineWidth = w; c.stroke(); }
+function chainDraw(c, o, k, M) {
+  const S2 = o.pts.map(p => toScr(p[0], p[1], p[2])), gen = Math.floor(o.age / 0.055);
+  if (o.gen !== gen) {   // re-strike: a fresh crooked path for every hop
+    o.gen = gen; o.paths = []; let s = (gen * 7919 + 17) | 0; const R = () => (s = (s * 16807 + 11) % 2147483647) / 2147483647;
+    for (let i = 0; i < S2.length - 1; i++) {
+      const [a, b] = [S2[i], S2[i + 1]], len = Math.hypot(b[0] - a[0], b[1] - a[1]), main = [], br = [];
+      lnPath(a[0], a[1], b[0], b[1], Math.min(0.32 * len, 3.2 * M), R, main);
+      const mp = main[0], nb = 1 + Math.floor(R() * 2.4);
+      for (let j = 0; j < nb; j++) { const q = mp[Math.floor((0.2 + R() * 0.6) * mp.length)], an = Math.atan2(b[1] - a[1], b[0] - a[0]) + (R() < 0.5 ? -1 : 1) * (0.35 + R() * 0.6), bl = len * (0.18 + R() * 0.25);
+        lnPath(q[0], q[1], q[0] + Math.cos(an) * bl, q[1] + Math.sin(an) * bl, bl * 0.35, R, br); }
+      o.paths.push({ main: mp, br });
+    }
+  }
+  const gco = c.globalCompositeOperation; c.globalCompositeOperation = 'lighter'; c.lineJoin = 'round'; c.lineCap = 'round';
+  const fade = 1 - k * k, flick = 0.75 + 0.25 * Math.sin(o.age * 90);
+  const [hx, hy] = S2[0], orb = Math.max(0, 1 - o.age / 0.35);   // the hand: a crackling orb as the bolt leaves it
+  if (orb > 0) { fxSp(c, 'glow', '#9fc0ff', hx, hy, 1.1 * M, 1.1 * M, 0, orb * 0.9); fxSp(c, 'flash3', '#e8f0ff', hx, hy, 0.7 * M, 0.7 * M, o.age * 20, orb); }
+  for (let i = 0; i < o.paths.length; i++) {
+    const t0 = i * 0.09, ag = o.age - t0; if (ag < 0) break;
+    const lead = Math.min(1, ag / 0.05), p = o.paths[i], mp = lead < 1 ? p.main.slice(0, Math.max(2, Math.ceil(p.main.length * lead))) : p.main;
+    const al = fade * (ag < 0.12 ? 1 : flick), af = Math.min(1, Math.max(0, 1 - (ag - 0.12) / 0.5));   // strike, then fade to an afterimage
+    c.globalAlpha = al * 0.22; lnStroke(c, mp, 0.95 * M, '#5a3cff');            // violet haze
+    c.globalAlpha = al * 0.55; lnStroke(c, mp, 0.36 * M, '#4f8dff');            // blue glow
+    c.globalAlpha = al * (0.35 + 0.65 * af); lnStroke(c, mp, 0.1 * M, '#ffffff');   // white-hot core
+    if (lead >= 1) for (const q of p.br) { c.globalAlpha = al * 0.4; lnStroke(c, q, 0.2 * M, '#6a9cff'); c.globalAlpha = al * 0.8 * af; lnStroke(c, q, 0.05 * M, '#e6efff'); }
+    if (lead >= 1) {   // impact on this hop's target
+      const [X, Y] = S2[i + 1], ib = Math.max(0, 1 - ag / 0.3);
+      fxSp(c, 'glow', '#7aa8ff', X, Y, (1.4 + ib) * M, (1.4 + ib) * M, 0, fade * 0.75);
+      fxSp(c, 'flash1', '#dfe9ff', X, Y, (0.9 + ib * 0.8) * M, (0.9 + ib * 0.8) * M, i * 1.7 + o.gen * 0.6, fade * (0.5 + ib * 0.5));
+      if (ib > 0) for (let j = 0; j < 6; j++) { const an = j * 1.047 + i * 0.7, r = (1 - ib) * 0.9 * M; fxSp(c, 'sparkle', '#cfe0ff', X + Math.cos(an) * r, Y + Math.sin(an) * r * 0.6 - (1 - ib) * 0.3 * M, 0.28 * M, 0.28 * M, 0, ib); }
+    }
+  }
+  c.globalAlpha = 1; c.globalCompositeOperation = gco;
+}
 function bolt(c, X0, Y0, X1, Y1, w, col, seed, jag) { const n = Math.max(4, Math.round(Math.hypot(X1 - X0, Y1 - Y0) / 14)), nx = -(Y1 - Y0), ny = X1 - X0, L = Math.hypot(nx, ny) || 1; let s = seed;
   const R = () => (s = (s * 16807 + 11) % 2147483647) / 2147483647; c.beginPath(); c.moveTo(X0, Y0); for (let i = 1; i < n; i++) { const u = i / n, o = (R() - 0.5) * (jag || 18) * Math.sin(u * Math.PI); c.lineTo(X0 + (X1 - X0) * u + nx / L * o, Y0 + (Y1 - Y0) * u + ny / L * o); } c.lineTo(X1, Y1);
   c.strokeStyle = col; c.lineWidth = w; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(); }
@@ -2357,7 +2407,12 @@ function skFx(c, o, k, z) { if (!FXT.ok) return false; const M = PPM * z, t = o.
     fxGr(c, t === 'windup' ? 'swirl' : 'circle', col, X, Y, (0.8 + e * 0.9) * M, o.age * 2, al * 0.9); fxGr(c, 'ring', col, X, Y, (0.4 + e * 1.8) * M, 0, (1 - k) * 0.8); const [Xb, Yb] = toScr(o.x, o.z, 1.1); fxSp(c, 'aura', col, Xb, Yb - k * 0.3 * M, 1.6 * M, 2.6 * M, 0, al * 0.6);
     for (let i = 0; i < 8; i++) { const an = i * 0.8 + o.age * 3, rr = 0.6 * M, hh = ((k * 1.8 + i * 0.25) % 2) * M; fxSp(c, 'sparkle', '#ffffff', X + Math.cos(an) * rr, Y - hh + Math.sin(an) * rr * SP, 0.3 * M, 0.3 * M, 0, al); } }
   else if (t === 'dashtr') { const col = o.col || '#ffd27a'; for (let i = 0; i <= 8; i++) { const u = i / 8, [X, Y] = toScr(o.x + (o.x1 - o.x) * u, o.z + (o.z1 - o.z) * u, 0.15); fxGr(c, 'dust', '#cbbd9c', X, Y, (0.45 + u * 0.3) * M, rot + i, (1 - k) * 0.45 * (0.4 + u * 0.6)); }
-    const [X0, Y0] = toScr(o.x, o.z, 0.9), [X1, Y1] = toScr(o.x1, o.z1, 0.9); c.globalAlpha = (1 - k) * 0.85; const gr = c.createLinearGradient(X0, Y0, X1, Y1); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, col); c.strokeStyle = gr; c.lineCap = 'round'; c.lineWidth = 0.55 * M * (1 - k); c.beginPath(); c.moveTo(X0, Y0); c.lineTo(X1, Y1); c.stroke(); }
+    // wind-cut speed lines: thin tapered streaks at body heights, offset to the sides, each a sliver whose tail shrinks forward as it fades
+    const L = Math.hypot(o.x1 - o.x, o.z1 - o.z) || 1, ux = (o.x1 - o.x) / L, uz = (o.z1 - o.z) / L, sd = o.sd || (o.sd = Math.random() * 9), q = Math.min(1, k * 1.6);
+    for (let i = 0; i < 7; i++) { const r1 = Math.sin(sd + i * 12.9898) * 0.5 + 0.5, r2 = Math.sin(sd + i * 78.233) * 0.5 + 0.5, off = (r1 - 0.5) * 0.9, hh = 0.25 + r2 * 1.35, a = 0.15 + 0.5 * r2 + q * 0.35, b = Math.min(1, 0.82 + r1 * 0.18);
+      if (a >= b) continue; const [Xa, Ya] = toScr(o.x + ux * L * a - uz * off, o.z + uz * L * a + ux * off, hh), [Xb, Yb] = toScr(o.x + ux * L * b - uz * off, o.z + uz * L * b + ux * off, hh), dl = Math.hypot(Xb - Xa, Yb - Ya) || 1, nx = -(Yb - Ya) / dl, ny = (Xb - Xa) / dl, w = (0.035 + 0.05 * r1) * M * (1 - k);
+      const gr = c.createLinearGradient(Xa, Ya, Xb, Yb); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.7, col); gr.addColorStop(1, '#ffffff'); c.globalAlpha = (1 - k) * (0.5 + 0.4 * r2); c.fillStyle = gr;
+      c.beginPath(); c.moveTo(Xa, Ya); c.lineTo(Xb + nx * w, Yb + ny * w); c.quadraticCurveTo(Xb + (Xb - Xa) / dl * w * 2, Yb + (Yb - Ya) / dl * w * 2, Xb - nx * w, Yb - ny * w); c.closePath(); c.fill(); } }
   else if (t === 'impact') { const col = o.col || '#ffd27a', [Xg, Yg] = toScr(o.x, o.z, 0), [X, Y] = toScr(o.x, o.z, 0.8); fxGr(c, 'crack', '#ffe8b8', Xg, Yg, 1.4 * M, rot, (1 - k) * 0.9); fxGr(c, 'ring', col, Xg, Yg, (0.4 + e * 2.2) * M, 0, (1 - k) * 0.8); fxSp(c, 'flash3', col, X, Y, (1 + e * 1.5) * M, (1 + e * 1.5) * M, rot, 1 - k); fxSp(c, 'star', '#ffffff', X, Y, 1.4 * M * (1 - k * 0.5), 1.4 * M * (1 - k * 0.5), rot, 1 - k); }
   else if (t === 'cleave') { const a0 = Math.atan2(o.dz, o.dx); for (let i = 0; i < 7; i++) { const a = a0 + (i - 3) * 0.24, d = (0.8 + e * 4.2) * (0.92 + (i % 2) * 0.08), [X, Y] = toScr(o.x + Math.cos(a) * d, o.z + Math.sin(a) * d, 0); fxGr(c, 'crack', '#ffb070', X, Y, 0.9 * M, rot + i, (1 - k) * 0.9); fxGr(c, 'dust', '#b8a888', X, Y, 0.8 * M, rot - i, (1 - k) * 0.55); }
     const [X, Y] = toScr(o.x + o.dx * 1.2, o.z + o.dz * 1.2, 0.9); fxSp(c, 'streak', '#ffe2a0', X, Y, 3.2 * M, 1.0 * M, a0 * 0.0 + Math.atan2(toScr(o.x + o.dx, o.z + o.dz, 0)[1] - toScr(o.x, o.z, 0)[1], toScr(o.x + o.dx, o.z + o.dz, 0)[0] - toScr(o.x, o.z, 0)[0]), (1 - k) * 0.9); }
@@ -2368,9 +2423,7 @@ function skFx(c, o, k, z) { if (!FXT.ok) return false; const M = PPM * z, t = o.
     c.strokeStyle = col; c.lineWidth = 0.32 * M; c.shadowColor = col; c.shadowBlur = 16; c.beginPath(); c.moveTo(X0, Y0); c.lineTo(X1, Y1); c.stroke(); c.strokeStyle = '#ffffff'; c.lineWidth = 0.09 * M; c.stroke(); c.shadowBlur = 0; fxSp(c, 'flare', col, X1, Y1, 1.2 * M, 1.2 * M, 0, (1 - k)); }
   else if (t === 'mark') { const m = o.m, [X, Y] = toScr(m.x, m.z, (m.kind === 'wolf' ? mobH(m) : 1.6) + 0.5); fxSp(c, 'circle', '#ff4a3a', X, Y, (1.6 - e * 0.8) * M, (1.6 - e * 0.8) * M, o.age * 2, 1 - k * k); }
   else if (t === 'aimfx') { const m = o.m; if (m.dead) { c.restore(); return true; } const [X, Y] = toScr(m.x, m.z, m.kind === 'wolf' ? mobC(m) : 1), R = (1.6 - k * 1.1) * M; fxSp(c, 'circle', '#ff7ad0', X, Y, R * 2, R * 2, o.age * 3, 0.6 + k * 0.4); fxSp(c, 'spike', '#ffd0f0', X, Y, R * 1.3, R * 1.3, -o.age * 2, 0.5 + k * 0.5); }
-  else if (t === 'chain') { const P2 = o.pts.map(p => toScr(p[0], p[1], p[2])), sd = Math.floor(o.age * 24); c.globalAlpha = 1 - k * k; const gco = c.globalCompositeOperation;   // no shadowBlur here: blurring every stroke and sprite of an 8-target chain each frame stalled the frame; a wide soft additive stroke makes the glow
-    for (let i = 0; i < P2.length - 1; i++) { if (o.age < i * 0.09) break; const [a, b] = [P2[i], P2[i + 1]]; c.globalCompositeOperation = 'lighter'; bolt(c, a[0], a[1], b[0], b[1], 0.55 * M, 'rgba(70,120,255,.16)', sd * 7 + i * 31, 0.8 * M); c.globalCompositeOperation = gco; bolt(c, a[0], a[1], b[0], b[1], 0.2 * M, 'rgba(120,170,255,.75)', sd * 7 + i * 31, 0.8 * M); bolt(c, a[0], a[1], b[0], b[1], 0.07 * M, '#f4f8ff', sd * 7 + i * 31, 0.8 * M); bolt(c, a[0], a[1], b[0], b[1], 0.04 * M, '#cfe0ff', sd * 13 + i * 17, 1.1 * M);
-      fxSp(c, 'flash1', '#bcd8ff', b[0], b[1], 1.3 * M, 1.3 * M, rot + i, 1 - k); fxSp(c, 'bolt', '#e8f0ff', b[0], b[1], 1.1 * M, 1.1 * M, rot * i, 1 - k); } c.globalCompositeOperation = gco; }
+  else if (t === 'chain') chainDraw(c, o, k, M);
   else if (t === 'blink') { const [Xg, Yg] = toScr(o.x, o.z, 0), [X, Y] = toScr(o.x, o.z, 1.0), u = o.in ? 1 - k : k; fxGr(c, 'ring', '#c8a8ff', Xg, Yg, (0.4 + (o.in ? 1 - e : e) * 1.4) * M, 0, (1 - k) * 0.9); fxSp(c, 'vortex', '#d8c0ff', X, Y, (1.6 - u) * M, (2.2 - u) * M, o.age * 8, (1 - k) * 0.8); fxSp(c, 'flash3', '#efe0ff', X, Y, 1.4 * M, 1.4 * M, rot, (1 - k) * 0.7); }
   else if (t === 'prison') { const [X, Y] = toScr(o.x, o.z, 0); fxGr(c, 'frost', '#bfe6ff', X, Y, 3.1 * M, rot, Math.sin(Math.min(1, k * 1.3) * Math.PI) * 0.95); fxGr(c, 'ring', '#e6f6ff', X, Y, (0.6 + e * 2.6) * M, 0, (1 - k) * 0.9);
     for (let i = 0; i < 12; i++) { const an = i * 0.52, [Xs, Ys] = toScr(o.x + Math.cos(an) * 2.6 * e, o.z + Math.sin(an) * 2.6 * e, 0.4); fxSp(c, 'spike', '#d8f0ff', Xs, Ys - 0.3 * M, 0.7 * M, 1.1 * M, 0, (1 - k) * 0.9); } }
@@ -2393,7 +2446,10 @@ function skDraw(c, z) { if (!FXT.ok) return; const M = PPM * z; c.save(); c.glob
   // statuses over the monsters: stun stars, frozen in ice, roots at the feet, the hunter's mark, burning
   for (const m of mobs) { if (m.dead || m.kind !== 'wolf') continue; const h = mobH(m);
     if (m.frzT > 0) { const [X, Y] = toScr(m.x, m.z, h * 0.5), R = Math.max(0.6, (m.r || 0.4) * 2.2) * M; fxSp(c, 'frost', '#bfe6ff', X, Y, R * 1.3, R * 1.6, 0, 0.55); fxSp(c, 'aura', '#d8f0ff', X, Y, R * 1.2, R * 1.8, 0, 0.35); }
-    else if (m.stunT > 0) { for (let i = 0; i < 3; i++) { const a = clock * 4 + i * 2.09, [X, Y] = toScr(m.x + Math.cos(a) * 0.35, m.z + Math.sin(a) * 0.35, h + 0.15); fxSp(c, 'star', '#ffe890', X, Y, 0.32 * M, 0.32 * M, clock * 3, 0.95); } }
+    else if (m.stunT > 0) { const fi = Math.min(1, m.stunT * 3), R0 = Math.max(0.32, (m.r || 0.4) * 0.9), [Xc, Yc] = toScr(m.x, m.z, h + 0.12);   // stunned: a dizzy halo with stars and birds-of-light circling the head
+      fxGr(c, 'swirl', '#ffd870', Xc, Yc, R0 * 1.3 * M, -clock * 5, 0.4 * fi); fxSp(c, 'glow', '#ffd060', Xc, Yc, R0 * 2.4 * M, R0 * 1.2 * M, 0, 0.3 * fi);
+      for (let i = 0; i < 5; i++) { const a = clock * 4.2 + i * 1.2566, b = Math.sin(a), d = (b + 1) * 0.5, [X, Y] = toScr(m.x + Math.cos(a) * R0, m.z + b * R0, h + 0.22 + 0.07 * Math.sin(clock * 6 + i)), sz = (0.5 + 0.22 * d) * M;   // the far side of the circle is smaller and dimmer
+        fxSp(c, 'glow', '#ffb830', X, Y, sz * 1.3, sz * 1.3, 0, (0.3 + 0.3 * d) * fi); fxSp(c, i & 1 ? 'sparkle' : 'star', i & 1 ? '#fff6d0' : '#ffe070', X, Y, sz, sz, clock * 3 + i, (0.7 + 0.3 * d) * fi); } }
     if (m.rootT > 0) { const [X, Y] = toScr(m.x, m.z, 0); fxGr(c, 'ring', '#c8b070', X, Y, 0.55 * M, 0, 0.5); fxGr(c, 'crack', '#a89060', X, Y, 0.6 * M, 0.4, 0.5); }
     if (m.markT > 0) { const [X, Y] = toScr(m.x, m.z, h + 0.45); fxSp(c, 'circle', '#ff4a3a', X, Y, 0.55 * M, 0.55 * M, clock * 2, 0.7); }
     if (m.burnT > 0 && Math.random() < 0.3) emberAt(m.x + (Math.random() - 0.5) * 0.5, m.z + (Math.random() - 0.5) * 0.5, Math.random() * h, 0, 0, 1.5, 0.4); }
