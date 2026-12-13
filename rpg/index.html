@@ -469,7 +469,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=210" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=211" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -548,7 +548,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 210;
+const CELL = 80, AX = 40, AY = 60, V = 211;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1254,7 +1254,7 @@ const SKD = {
     { id: 'm_blink', lv: 20, n: '점멸', k: '이동', mp0: 25, cd: 12, d: '바라보는 쪽으로 8m 순간이동' },
     { id: 'm_tornado', lv: 25, n: '서리 칼날', k: '이동 광역', mp0: 40, cd: 10, add: 1, d: '앞으로 나아가는 서리 칼날의 소용돌이. 지나는 길(반경 2.6m)의 적을 0.4초마다 2d6 + L/2 + 주력으로 베고 끌고 간다' },
     { id: 's2', lv: 30, n: '화염 폭풍', k: '광역', mp0: 70, cd: 10, ic: 'skill_firestorm', d: '반경 3.5m, 3d8 + L + 주력' },
-    { id: 'm_pillar', lv: 35, n: '불기둥', k: '광역', mp0: 55, cd: 9, add: 1, d: '대상 자리에 불기둥이 솟는다. 반경 1.8m 4d8 + L + 주력, 3초간 화상' },
+    { id: 'm_pillar', lv: 35, n: '불기둥', k: '광역', mp0: 55, cd: 9, add: 1, d: '대상 자리에 불기둥이 솟는다. 반경 1.8m 4d8 + L + 주력 · 불기둥이 3초간 타오르며 안에 있는 적을 계속 불태운다' },
     { id: 's3', lv: 40, n: '마력 집중', k: '강화', mp0: 0, cd: 90, ic: 'skill_focus', sb: 10, d: '10초간 주문 MP 소모 −50%, 주력 +5' },
     { id: 'm_prison', lv: 50, n: '얼음 감옥', k: '제어', mp0: 60, cd: 25, d: '반경 3m 몬스터 2.5초 빙결 (우두머리 1초)' },
     { id: 'm_meteor', lv: 60, n: '유성', k: '광역', mp0: 150, cd: 20, d: '1초 뒤 대상 자리 반경 8m에 5d10 + L×1.5 + 주력×2' },
@@ -1528,7 +1528,7 @@ function castSk(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) ret
     case 'm_tornado': { const ma = mouseAt(14); if (!T && !ma) T = aimMob(); const [dx, dz] = ma && Math.hypot(ma[0] - P.x, ma[1] - P.z) > 0.3 ? (d => [(ma[0] - P.x) / d, (ma[1] - P.z) / d])(Math.hypot(ma[0] - P.x, ma[1] - P.z)) : T && Math.hypot(T.x - P.x, T.z - P.z) < 14 ? toward(T) : fwd(); P.dir = dirOf(dx, dz); pay(); swing(); SND.play('cast', P.x, P.z, true);
       SOBJ.push({ t: 'tornado', x: P.x + dx * 0.8, z: P.z + dz * 0.8, dx, dz, sp: 5.2, life: 2.3, age: 0, tick: 0 }); return true; }
     case 'm_pillar': { const ma = mouseAt(12); if (!T && !ma) T = P.target = aimMob(); const [dx, dz] = fwd(), ok = T && Math.hypot(T.x - P.x, T.z - P.z) < 12, x = ma ? ma[0] : ok ? T.x : P.x + dx * 5, z = ma ? ma[1] : ok ? T.z : P.z + dz * 5; P.dir = dirOf(x - P.x, z - P.z); pay(); swing(); SND.play('cast', P.x, P.z, true);
-      SOBJ.push({ t: 'pillar', x, z, life: 1.7, age: 0, boom: 0.45 }); return true; }
+      SOBJ.push({ t: 'pillar', x, z, life: 3.45, age: 0, boom: 0.45, tk: 0 }); return true; }   // 0.45 s charge + 3 s standing fire
     case 'm_prison': { pay(); swing('skill'); SND.play('cast', P.x, P.z, true); addFx({ t: 'prison', x: P.x, z: P.z, life: 0.9 }); for (const m of alive(P.x, P.z, 3)) skHit(m, { v: 1 + Math.floor(S.lv / 4), crit: false }, { frz: 2.5, frzB: 1, magic: 1, fx: false }); return true; }
     case 'm_meteor': { const ma = mouseAt(13); if (!T && !ma) T = P.target = aimMob(); const [dx, dz] = fwd(), ok = T && Math.hypot(T.x - P.x, T.z - P.z) < 13, x = ma ? ma[0] : ok ? T.x : P.x + dx * 6, z = ma ? ma[1] : ok ? T.z : P.z + dz * 6; P.dir = dirOf(x - P.x, z - P.z); pay(); swing('skill'); SND.play('cast', P.x, P.z, true);
       addFx({ t: 'meteor', x, z, life: 1.0 }); skAfter(1.0, () => { addFx({ t: 'boom', x, z, life: 0.8, r: 5.5, big: 1 }); addFx({ t: 'mimp', x, z, life: 1.9, sc: 2, deb: Array.from({ length: 22 }, () => ({ a: Math.random() * 6.283, sp: 2 + Math.random() * 7, up: 3 + Math.random() * 6, h0: 0.3, s: 0.16 + Math.random() * 0.26, r: Math.random() * 6 })) }); DEC.push({ x, z, r: 6.8, age: 0, life: 8, hot: 2.5, rot: Math.random() * 6 }); fireBurst(x, z, true); fireBurst(x, z, true, 1.6); shake = 9; HIT.stop = Math.max(HIT.stop, 0.1); for (const m of alive(x, z, 8)) { const r = mRoll(5, 10, S.lv * 1.5 + skPow()); skHit(m, r, { magic: 1, big: 1 }); } }); return true; }
@@ -1560,6 +1560,7 @@ function updateSkills(dt) {
         if (hitNow) { const r = mRoll(2, 6, S.lv / 2); skHit(m, r, { magic: 1, slow: 0.6, col: '#cfe8ff', dot: 1, fx: M.length <= 6 || Math.random() < 6 / M.length }); } }
       if (hitNow && M.length) { shake = Math.max(shake, 1.5); HIT.stop = Math.max(HIT.stop, 0.02); } }
     else if (o.t === 'pillar') { if (o.boom > 0 && (o.boom -= dt) <= 0) { o.boom = -1; shake = 6; fireBurst(o.x, o.z, true); DEC.push({ x: o.x, z: o.z, r: 2.0, age: 0, life: 6, hot: 2.2, rot: Math.random() * 6 }); addFx({ t: 'boom', x: o.x, z: o.z, life: 0.5, r: 1.8 }); for (const m of alive(o.x, o.z, 1.8)) { const r = mRoll(4, 8, S.lv); skHit(m, r, { magic: 1, big: 1, burn: Math.max(2, Math.round(S.lv / 3 + skPow() / 2)) }); } }
+      else if (o.boom < 0 && (o.tk -= dt) <= 0) { o.tk = 0.5; const bn = Math.max(2, Math.round(S.lv / 3 + skPow() / 2)); for (const m of alive(o.x, o.z, 1.8)) if (!(m.burnT > 1)) { m.poiT = 3; m.poi = bn; m.poiA = m.poiA || 0; m.burnT = 3; if (m.state !== 'chase') { m.state = 'chase'; m.prov = clock + 8; } } }   // the standing pillar keeps setting whatever walks into it alight
       if (o.boom < 0) { let n = dt * 70; while (n > 0) { if (n < 1 && Math.random() > n) break; n--; const a = Math.random() * 6.283, r = Math.random() * 0.8; emberAt(o.x + Math.cos(a) * r, o.z + Math.sin(a) * r, 0.3 + Math.random() * 4.5, Math.cos(a) * 0.6, Math.sin(a) * 0.6, 4 + Math.random() * 3, 0.5 + Math.random() * 0.5); } }
       else if (Math.random() < dt * 30) { const a = Math.random() * 6.283; emberAt(o.x + Math.cos(a) * 1.7, o.z + Math.sin(a) * 1.7, 0.05, 0, 0, 2.5, 0.45); } } }
   for (const m of mobs) { if (m.dead) continue; if (m.rootT > 0) m.rootT -= dt; if (m.frzT > 0) m.frzT -= dt; if (m.markT > 0) m.markT -= dt; if (m.burnT > 0) m.burnT -= dt; if (m.tauntT > 0) { m.tauntT -= dt; if (m.state !== 'chase') { m.state = 'chase'; m.prov = clock + 2; } } } }
