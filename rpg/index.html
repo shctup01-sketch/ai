@@ -8,6 +8,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Cinzel:wght@700&family=Nanum+Myeongjo:wght@700;800&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
 <style>
+/* game scrollbars: a dark iron groove with a brass rod for a thumb */
+@supports (-moz-appearance: none) { * { scrollbar-width: thin; scrollbar-color: #a08452 #15120f; } }   /* Firefox only: in Chrome the standard properties would switch the styled bars below off */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: linear-gradient(90deg, #0b0907, #1a1612 45%, #0b0907); border: 1px solid #2c2620; border-radius: 5px; box-shadow: inset 0 0 4px rgba(0, 0, 0, .9); }
+::-webkit-scrollbar-thumb { background: linear-gradient(90deg, #5a4524, #d4b77a 40%, #a08452 60%, #4a381c); border: 1px solid #1a140c; border-radius: 5px; box-shadow: inset 0 1px 0 rgba(255, 236, 190, .45), inset 0 -1px 0 rgba(0, 0, 0, .5); min-height: 24px; }
+::-webkit-scrollbar-thumb:hover { background: linear-gradient(90deg, #6a5330, #f0d496 40%, #c4a266 60%, #5a4424); }
+::-webkit-scrollbar-thumb:active { background: linear-gradient(90deg, #7a6038, #fff0c0 40%, #d8b878 60%, #6a5030); }
+::-webkit-scrollbar-button { display: none; } ::-webkit-scrollbar-corner { background: transparent; }
 :root { --bone: #e6dcc4; --dim: #9c917c; --ash: #6d665a; --brass: #a08452; --brass2: #d4b77a; --iron: #3a3632; --iron2: #24211e; --blood: #a3241b; --blood2: #4a0c08; --ember: #e0743a; --mp: #3463b8; --mp2: #13254f; --panel: rgba(12, 11, 10, .84); --ink: var(--bone); --gold: #d8b468; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #070605; color: var(--bone); font-family: "Noto Sans KR", system-ui, sans-serif; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -409,7 +417,7 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 body.pc .abar .apg { height: 40px; }
 .abar .al { position: absolute; left: 0; right: 0; top: -15px; text-align: center; font: 700 10.5px/1 "Noto Sans KR", sans-serif; color: #b8d0ec; pointer-events: none; }
 .act .abar button.as { position: relative; right: auto; bottom: auto; width: 38px; height: 38px; border-radius: 6px; overflow: hidden; background: #000; box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(120,150,190,.6); }
-.as canvas { position: static; width: 100%; height: 100%; display: block; } .as .cd { position: absolute; inset: 0; pointer-events: none; } .as .cdt { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; pointer-events: none; color: var(--bone); } .as .cnt { display: none; }
+.as canvas { position: static; width: 100%; height: 100%; display: block; } .as .cd { position: absolute; inset: 0; pointer-events: none; } .as .cdt { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; pointer-events: none; color: var(--bone); } .as .cnt { display: block; position: absolute; right: 3px; bottom: 1px; font-size: 11px; line-height: 1; pointer-events: none; color: var(--bone); }   /* consumables on the auto-buff bar show how many are left */
 .as.dis canvas { filter: grayscale(.8) brightness(.5); } .as.empty::before { font-size: 18px; }
 .act.auto .abar { box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(150,200,255,.9), 0 0 10px rgba(120,180,255,.45); }
 body.pc #qHp { order: 10; margin-left: 8px; } body.pc #bAuto { order: 11; } body.pc #bLoot { order: 13; } body.pc #qHp::after { content: 'Q'; }
@@ -483,7 +491,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=226" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=227" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -558,14 +566,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=226"></script>
+<script src="audio.js?v=227"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 226;
+const CELL = 80, AX = 40, AY = 60, V = 227;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -2967,8 +2975,9 @@ function openDlg(kind) {
   else if (kind === 'menu' || kind === 'char' || kind === 'bag') h = invHtml();
   else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">배경음 <button class="btn" data-a="bgm">${SND.label('bgm')}</button></div><div class="toggle">효과음 <button class="btn" data-a="sfx">${SND.label('sfx')}</button></div><div class="toggle">화면 방식 <button class="btn" data-a="ui">${UI.pc ? 'PC' : '모바일'}</button></div><div class="toggle">그래픽 품질 <button class="btn" data-a="gq">${GQ.N[GQ.v]}</button></div><div class="toggle">전체 화면 <button class="btn" data-a="fs">${FS.on() ? '켜짐' : '꺼짐'}</button></div><div class="toggle">캐릭터 선택 <button class="btn" data-a="rechar">${gEsc(S.nm || CHR.name)}</button></div><div class="toggle">계정 ${gEsc(S.acc || '')} <button class="btn" data-a="logout">로그아웃</button></div><div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
   else h = `<h3>${{ event: '이벤트', gems: '다이아 충전', menu: '메뉴' }[kind] || '알림'}</h3><p>아직 준비 중인 기능이에요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
-  const sl = d.querySelector('.list'), sy0 = sl && dlgKind === kind && $('modal').classList.contains('on') ? sl.scrollTop : 0;
-  d.innerHTML = h; if (sy0) { const s2 = d.querySelector('.list'); if (s2) s2.scrollTop = sy0; } d.classList.toggle('wide', /^(menu|char|bag|skills)$/.test(kind)); d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on');
+  // re-rendering the same window keeps every scrolled box (bag grid, item info, shop list…) where it was
+  const keep = dlgKind === kind && $('modal').classList.contains('on') ? [...d.querySelectorAll('*')].map((e, i) => e.scrollTop > 0 ? [e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim(), d.querySelectorAll(e.tagName).length && [...d.querySelectorAll(e.tagName)].indexOf(e), e.scrollTop] : null).filter(Boolean) : [];
+  d.innerHTML = h; for (const [k, ix, y] of keep) { const e = [...d.querySelectorAll(k.split('.')[0])][ix]; if (e && e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim() === k) e.scrollTop = y; } d.classList.toggle('wide', /^(menu|char|bag|skills)$/.test(kind)); d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on');
 }
 // ---- status window + bag (one two-pane window, opened from the portrait, 가방 or the menu) ----
 const INV = { sel: '' };
