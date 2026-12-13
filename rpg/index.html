@@ -467,7 +467,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=204" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=205" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -546,7 +546,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 204;
+const CELL = 80, AX = 40, AY = 60, V = 205;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1240,7 +1240,7 @@ const SKD = {
     { id: 'a_roll', lv: 20, n: '뒤로 구르기', k: '이동', mp0: 20, cd: 10, d: '5m 뒤로 구르고 1초간 회피 +10' },
     { id: 'a_frost', lv: 25, n: '서리 덫 도약', k: '제어 · 이동', mp0: 45, cd: 16, add: 1, d: '제자리에 얼음 덫을 던지고 뒤로 6m 재빨리 물러난다. 덫이 터지면 반경 2m 몬스터 2.5초 빙결 + 4초 둔화' },
     { id: 'a_rain', lv: 30, n: '화살비', k: '광역', mp0: 70, cd: 12, d: '대상 지점 반경 3m에 3초간 초당 활 대미지 × 0.7' },
-    { id: 'a_pierce', lv: 40, n: '관통 사격', k: '직선 공격', mp0: 50, cd: 10, d: '직선 12m 모두에게 활 대미지 + 3d8 + L/4' },
+    { id: 'a_pierce', lv: 40, n: '관통 사격', k: '부채꼴 공격', mp0: 50, cd: 10, d: '전방 부채꼴로 화살 15발 — 12m 안 모두에게 활 대미지 + 3d8 + L/4' },
     { id: 'a_mark', lv: 50, n: '사냥꾼의 표식', k: '약화', mp0: 30, cd: 20, d: '대상이 15초간 받는 피해 +12%' },
     { id: 'a_wind', lv: 60, n: '바람의 발걸음', k: '강화', mp0: 60, cd: 60, sb: 10, d: '10초간 공격 속도 +20%' },
     { id: 'a_reaper', lv: 70, n: '사신의 화살', k: '단일 공격', mp0: 120, cd: 45, d: '1.5초 조준 뒤 활 대미지 × 4 + 6d10, 치명이면 × 2' } ],
@@ -1502,8 +1502,11 @@ function castSk(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) ret
       skAfter(0.12, () => { P.sb.a_roll = 1; addFx({ t: 'dashtr', x: P.x, z: P.z, x1: P.x - fx_ * 6, z1: P.z - fz * 6, life: 0.45, col: '#bfe6ff' }); heroDash(-fx_, -fz, 6, 0.32, () => { P.dir = dirOf(fx_, fz); }, 0.55); P.dir = dirOf(fx_, fz); }); log('서리 덫을 던지고 물러납니다.'); return true; }
     case 'a_rain': { if (!T) T = P.target = aimMob(); const [dx, dz] = fwd(), x = T && Math.hypot(T.x - P.x, T.z - P.z) < 13 ? T.x : P.x + dx * 6, z = T && Math.hypot(T.x - P.x, T.z - P.z) < 13 ? T.z : P.z + dz * 6; pay(); swing('skill'); P.dir = dirOf(x - P.x, z - P.z); SND.play('bow', P.x, P.z, true);
       SOBJ.push({ t: 'rain', x, z, r: 3, life: 3.2, age: -0.2, tick: 0 }); return true; }
-    case 'a_pierce': { if (!T) T = P.target = aimMob(); const [dx, dz] = T ? toward(T) : fwd(); P.dir = dirOf(dx, dz); pay(); swing(); SND.play('bow', P.x, P.z, true); addFx({ t: 'pierce', x: P.x, z: P.z, dx, dz, life: 0.45 });
-      skAfter(0.08, () => { for (const m of mobs) { if (m.dead || (m.kind !== 'wolf' && m.kind !== 'scare')) continue; const vx = m.x - P.x, vz = m.z - P.z, u = vx * dx + vz * dz; if (u < 0 || u > 12) continue; if (Math.abs(vx * dz - vz * dx) > 0.8 + (m.r || 0.3) * 0.5) continue; const r = wRoll(m); r.v += dice(3, 8) + Math.floor(S.lv / 4); skHit(m, r, { big: 1, col: '#e4ffb4' }); } }); return true; }
+    case 'a_pierce': { if (!T) T = P.target = aimMob(); const [dx, dz] = T ? toward(T) : fwd(); P.dir = dirOf(dx, dz); pay(); swing(); SND.play('bow', P.x, P.z, true);
+      const A0 = Math.atan2(dz, dx), FAN = 0.55, N = 15, o0 = shotOrg(P, S.ch);   // 15 arrows spread over a ±31° fan, each flying the full 12m
+      for (let i = 0; i < N; i++) { const a = A0 + FAN * (i / (N - 1) * 2 - 1) + (Math.random() - 0.5) * 0.03, L = 12 + Math.random() * 0.6; shots.push(Object.assign({}, o0, { T: { x: P.x + Math.cos(a) * L, z: P.z + Math.sin(a) * L }, mult: 0, big: true, aoe: 0, wait: Math.abs(i - 7) * 0.006, kind: 'arrow', sp: 36, age: 0, vis: 1, src: P })); }
+      for (const m of mobs) { if (m.dead || (m.kind !== 'wolf' && m.kind !== 'scare')) continue; const vx = m.x - P.x, vz = m.z - P.z, u = Math.hypot(vx, vz), rr = (m.r || 0.3) * 0.5; if (u > 12 + rr) continue; let da = Math.abs(Math.atan2(vz, vx) - A0); if (da > Math.PI) da = 2 * Math.PI - da; if (da > FAN + Math.atan2(rr + 0.3, Math.max(u, 0.5))) continue;
+        skAfter(0.04 + u / 36, () => { if (m.dead) return; const r = wRoll(m); r.v += dice(3, 8) + Math.floor(S.lv / 4); skHit(m, r, { big: 1, col: '#e4ffb4' }); }); } return true; }
     case 'a_mark': { if (!needT(14)) return false; pay(); swing('skill'); T.markT = 15; addFx({ t: 'mark', x: T.x, z: T.z, life: 0.8, m: T }); log(`${mname(T)}에게 사냥꾼의 표식을 남겼습니다.`); return true; }
     case 'a_wind': { pay(); P.sb[id] = s.sb; addFx({ t: 'windup', x: P.x, z: P.z, life: 0.9 }); log(`${s.n}! ${s.d}`); return true; }
     case 'a_reaper': { if (!needT(16)) return false; pay(); P.aim = { T, t: 1.5 }; P.anim = 'idle'; addFx({ t: 'aimfx', x: T.x, z: T.z, life: 1.5, m: T }); log('사신의 화살을 겨눕니다…'); return true; }
