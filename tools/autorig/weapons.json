@@ -300,14 +300,6 @@
   "model": "/repo/tools/autorig/weapons/sp_garg.glb",
   "mo": "th"
  },
- "xb_keep": {
-  "name": "성채 연발 석궁",
-  "type": "bow",
-  "cls": "archer",
-  "model": "/repo/tools/autorig/weapons/xb_keep.glb",
-  "mo": "xb",
-  "note": "a crossbow turned into the bow frame (scratch: add_weapon normalise as crossbow, then aim +Z -> +X, hand2 -> bow grip)"
- },
  "gs_obsid": {
   "name": "흑요석 참수검",
   "type": "sword",

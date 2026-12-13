@@ -28,7 +28,7 @@ BAND = {}   # gear id -> band (1..14)
 def band(b, ids):
     for i in ids.split(): assert i in IT, i; assert i not in BAND, i; BAND[i] = b
 band(1, 'dg_app bw_app st_app sw_app sw_wind bw_hunter st_oak ar_robe ar_tough ar_plate0 ar_sap hm_cap hm_iron ck_travel gl_leather bt_leather bt_dog sd_wood sd_big nk_tooth')
-band(2, 'ax_wood xb_forest dg_gob sw_miner st_skull ar_swamp ar_scale bt_swamp bt_iron rg_hunter er_bone bl_leather')
+band(2, 'ax_wood dg_gob sw_miner st_skull ar_swamp ar_scale bt_swamp bt_iron rg_hunter er_bone bl_leather')
 band(3, 'sw_bandit ar_web ar_wolf ar_ranger ck_ranger sh_ranger rg_claw er_sap')
 band(4, 'sw_kobold st_crystal ar_chain hm_seal gl_smith')
 band(5, 'dg_steel mc_troll bw_harpy ar_fur ck_wolf nk_str bl_troll')
@@ -40,7 +40,7 @@ band(10, 'sw_sand ck_star nk_wis rg_golem er_crystal bl_earth')
 band(11, 'sw_frost dg_frost bw_frost st_frost gs_giant ar_frostrobe ar_fsilver ar_yeti hm_fsilver gl_fsilver gl_giant bt_yeti sd_fsilver rg_frost bl_yeti bl_giant')
 band(12, 'sw_witch ar_witch ar_shadow ar_abyss hm_witch hm_wknight hm_shadow ck_shadow gl_witch bt_shadow nk_shadow er_curse')
 band(13, 'gs_obsid sw_obsid bw_obsid st_obsid mc_fire st_flame ar_obsid bt_lava er_flame bl_fire')
-band(14, 'sp_garg st_dark sw_dk xb_keep dg_shadow ar_fallen hm_fallen ck_dk gl_fallen bt_fallen sd_garg')
+band(14, 'sp_garg st_dark sw_dk dg_shadow ar_fallen hm_fallen ck_dk gl_fallen bt_fallen sd_garg')
 GEARK = ('wpn', 'armor', 'helm', 'cloak', 'shirt', 'gloves', 'boots', 'shield', 'neck', 'ring', 'ear', 'belt')
 TEST = {'bl_test'}   # test-only items (rpg ?allw=1), never dropped
 miss = [i for i, t in IT.items() if t['k'] in GEARK and i not in BAND and i not in TEST]; assert not miss, miss

@@ -11,10 +11,6 @@
    3,
    5,
    6
-  ],
-  "xb": [
-   2,
-   3
   ]
  },
  "items": {
@@ -287,14 +283,6 @@
    "cls": "knight",
    "mo": "th"
   },
-  "xb_keep": {
-   "name": "성채 연발 석궁",
-   "type": "bow",
-   "slot": "main",
-   "cls": "archer",
-   "note": "a crossbow turned into the bow frame (scratch: add_weapon normalise as crossbow, then aim +Z -> +X, hand2 -> bow grip)",
-   "mo": "xb"
-  },
   "gs_obsid": {
    "name": "흑요석 참수검",
    "type": "sword",
@@ -493,15 +481,12 @@
     "bw_silver",
     "bw_obsid",
     "bw_siren",
-    "xb_keep",
     "bw_bone"
    ],
    "default": {
     "main": "bow"
    },
-   "mo": {
-    "xb": 1
-   }
+   "mo": {}
   },
   "archer_f": {
    "items": [
@@ -514,15 +499,12 @@
     "bw_silver",
     "bw_obsid",
     "bw_siren",
-    "xb_keep",
     "bw_bone"
    ],
    "default": {
     "main": "bow"
    },
-   "mo": {
-    "xb": 1
-   }
+   "mo": {}
   },
   "mage_m": {
    "items": [

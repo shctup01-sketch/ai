@@ -29,8 +29,8 @@ KN_ITEMS_TYPES = ['sword', 'shield']
 NS = {'q': '', 't': '', 'p': ''}
 # weapon attack motions (mosheets.py): camera scale (rk) of the attack sheet per character and motion set, wide enough for the lunge and
 # the weapon's reach; the game draws that sheet this much larger (rpg/chars/weapons.json chars.<id>.mo)
-MO_ROWS = {'th': [2, 3, 5, 6], 'xb': [2, 3]}   # sheets a set replaces (default: only 2, the attack)
-MO_RK = {'knight_m': {'tw': 1.25, 'th': {2: 1.25, 3: 1.3, 5: 1.55, 6: 1.35}, 'st': 1.25}, 'knight_f': {'tw': 1.2, 'th': {2: 1.05, 3: 1.3, 5: 1.78, 6: 1.12}, 'st': 1}, 'archer_m': {'xb': 1}, 'archer_f': {'xb': 1}}   # a number, or per sheet
+MO_ROWS = {'th': [2, 3, 5, 6]}   # sheets a set replaces (default: only 2, the attack)
+MO_RK = {'knight_m': {'tw': 1.25, 'th': {2: 1.25, 3: 1.3, 5: 1.55, 6: 1.35}, 'st': 1.25}, 'knight_f': {'tw': 1.2, 'th': {2: 1.05, 3: 1.3, 5: 1.78, 6: 1.12}, 'st': 1}}   # a number, or per sheet
 def mo_rk(cid, mo, r): k = MO_RK[cid][mo]; return k[r] if isinstance(k, dict) else k
 
 
