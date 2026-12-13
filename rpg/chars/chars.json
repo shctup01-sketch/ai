@@ -5,7 +5,7 @@
   "cls": "knight",
   "sex": "m",
   "dir": "kn/",
-  "port": "kn_port.webp",
+  "port": "chars/art/knight_m_face.webp",
   "ka": {
    "idle": {
     "r": 0,
@@ -110,14 +110,15 @@
     72.7,
     -38.4
    ]
-  ]
+  ],
+  "art": "chars/art/knight_m.webp"
  },
  "archer_m": {
   "name": "궁수",
   "cls": "archer",
   "sex": "m",
   "dir": "chars/archer_m/",
-  "port": "chars/archer_m/port.webp",
+  "port": "chars/art/archer_m_face.webp",
   "ka": {
    "idle": {
     "r": 0,
@@ -271,14 +272,15 @@
     -103.9,
     18.2
    ]
-  ]
+  ],
+  "art": "chars/art/archer_m.webp"
  },
  "archer_f": {
   "name": "궁수",
   "cls": "archer",
   "sex": "f",
   "dir": "chars/archer_f/",
-  "port": "chars/archer_f/port.webp",
+  "port": "chars/art/archer_f_face.webp",
   "ka": {
    "idle": {
     "r": 0,
@@ -432,14 +434,15 @@
     -97.7,
     19
    ]
-  ]
+  ],
+  "art": "chars/art/archer_f.webp"
  },
  "mage_m": {
   "name": "마법사",
   "cls": "mage",
   "sex": "m",
   "dir": "chars/mage_m/",
-  "port": "chars/mage_m/port.webp",
+  "port": "chars/art/mage_m_face.webp",
   "ka": {
    "idle": {
     "r": 0,
@@ -593,14 +596,15 @@
     -76.2,
     46.7
    ]
-  ]
+  ],
+  "art": "chars/art/mage_m.webp"
  },
  "mage_f": {
   "name": "마법사",
   "cls": "mage",
   "sex": "f",
   "dir": "chars/mage_f/",
-  "port": "chars/mage_f/port.webp",
+  "port": "chars/art/mage_f_face.webp",
   "ka": {
    "idle": {
     "r": 0,
@@ -754,7 +758,8 @@
     -77.8,
     36.9
    ]
-  ]
+  ],
+  "art": "chars/art/mage_f.webp"
  },
  "knight_f": {
   "name": "기사",
@@ -762,7 +767,7 @@
   "sex": "f",
   "ns": 1,
   "dir": "chars/knight_f/",
-  "port": "chars/knight_f/port.webp",
+  "port": "chars/art/knight_f_face.webp",
   "ka": {
    "idle": {
     "r": 0,
@@ -875,6 +880,7 @@
     78.8,
     -42.5
    ]
-  ]
+  ],
+  "art": "chars/art/knight_f.webp"
  }
 }

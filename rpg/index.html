@@ -29,7 +29,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 .me { left: 10px; top: 8px; transform: scale(var(--ut, 1)); transform-origin: 0 0; display: flex; align-items: flex-start; gap: 8px; }
 .port { position: relative; width: 74px; height: 74px; border-radius: 50%; padding: 4px; background: radial-gradient(circle at 30% 25%, #6a625a, #2a2622 55%, #0c0b0a); box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(160,132,82,.7), 0 0 0 3px #000, 0 4px 12px rgba(0,0,0,.75); }
 .port i { display: block; width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #3a2a22, #0c0807 72%); overflow: hidden; box-shadow: inset 0 0 0 1px #000, inset 0 0 12px rgba(0,0,0,.9); }
-.port img { width: 150%; margin: -6% 0 0 -25%; image-rendering: auto; filter: saturate(.8) contrast(1.05); }
+.port img { display: block; width: 100%; height: 100%; object-fit: cover; image-rendering: auto; filter: saturate(.9) contrast(1.04); }
 .lv { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); padding: 1px 9px 2px; background: linear-gradient(#2c2824, #0e0d0c); border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(160,132,82,.6); font-size: 12px; font-weight: 700; white-space: nowrap; color: var(--brass2); clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 6px 100%, 0 50%); }
 .lv b { display: none; }
 .bars { padding-top: 5px; width: 176px; }
@@ -335,7 +335,8 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 
 /* 정보 패널 */
 .ginfo { width: clamp(calc(210px * var(--k)), 22vw, calc(370px * var(--k))); flex: none; display: flex; flex-direction: column; padding: calc(14px * var(--k)) calc(14px * var(--k)) calc(12px * var(--k)); min-height: 0; }
-.ginfo .gscroll { flex: 1; min-height: 0; overflow: auto; scrollbar-width: none; } .ginfo .gscroll::-webkit-scrollbar { display: none; }
+.ginfo .gscroll { flex: 1; min-height: 0; overflow: auto; scrollbar-width: none; display: flex; flex-direction: column; } .ginfo .gscroll > * { flex: none; }
+.ginfo .gscroll > .gart { flex: 1 1 0; min-height: 0; position: relative; margin-top: calc(6px * var(--k)); pointer-events: none; } .gart img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 99%); mask-image: linear-gradient(180deg, #000 72%, transparent 99%); opacity: 0; transition: opacity .5s; } .gart img.on { opacity: 1; } .ginfo .gscroll::-webkit-scrollbar { display: none; }
 .gdl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: clamp(calc(4px * var(--k)), .9vh, calc(9px * var(--k))) calc(12px * var(--k)); font: clamp(calc(11px * var(--k)), .9vw, calc(14px * var(--k))) "Noto Sans KR", sans-serif; }
 .gdl dt { color: #8a7e68; } .gdl dd { margin: 0; color: #e6dcc4; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gdl dd.gold { color: #e8c070; }
@@ -447,7 +448,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=192" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=193" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -503,13 +504,13 @@ body.pc #game { cursor: default; }
 <section class="gs" id="gSel"><div class="ghead"><div class="gl"><button class="gbtn" type="button" data-g="tosrv">서버 변경</button><span id="gSrvN"></span></div><b>캐릭터 선택</b><div class="gr"><span class="gacc" id="gAcc"></span><button class="gbtn" type="button" data-g="logout">로그아웃</button></div></div>
  <div class="gbody"><div class="gpanel gslots gin-up" id="gSlots"><i class="gk"></i></div>
   <div class="gstage gin-up d1" id="gStageS"><canvas></canvas><div class="gnm"><b></b><em></em></div><div class="grot">◀ 끌어서 돌려 보기 ▶</div></div>
-  <div class="gpanel ginfo gin-up d2"><i class="gk"></i><h4>캐릭터 정보</h4><div class="gscroll"><dl class="gdl" id="gInfo"></dl></div>
+  <div class="gpanel ginfo gin-up d2"><i class="gk"></i><h4>캐릭터 정보</h4><div class="gscroll"><dl class="gdl" id="gInfo"></dl><div class="gart" id="gArtS"><img alt=""></div></div>
    <button class="gbtn pri gbig" type="button" data-g="start" id="gStart">게임 시작</button>
    <div class="grow" style="margin-top:8px"><button class="gbtn sm" type="button" data-g="del" id="gDel">캐릭터 삭제</button></div></div></div></section>
 <section class="gs" id="gMake"><div class="ghead"><div class="gl"><button class="gbtn" type="button" data-g="tosel">◀ 돌아가기</button></div><b>캐릭터 생성</b><div class="gr"><span class="gacc" id="gAcc2"></span></div></div>
  <div class="gbody"><div class="gpanel gcls gin-up" id="gCls"><i class="gk"></i></div>
   <div class="gstage gin-up d1" id="gStageM"><canvas></canvas><div class="gnm"><b></b><em></em></div><div class="grot">◀ 끌어서 돌려 보기 ▶</div></div>
-  <form class="gpanel ginfo gin-up d2" id="gMakeF" autocomplete="off"><i class="gk"></i><h4 id="gClsT">기사</h4><div class="gscroll"><div class="grole" id="gRole"></div><p class="gdesc" id="gDesc"></p><div class="gstat" id="gStat"></div></div>
+  <form class="gpanel ginfo gin-up d2" id="gMakeF" autocomplete="off"><i class="gk"></i><h4 id="gClsT">기사</h4><div class="gscroll"><div class="grole" id="gRole"></div><p class="gdesc" id="gDesc"></p><div class="gstat" id="gStat"></div><div class="gart" id="gArtM"><img alt=""></div></div>
    <label class="gin" style="margin:6px 0 4px"><span>이름</span><input id="gName" maxlength="12" spellcheck="false" autocapitalize="off" enterkeyhint="done" placeholder="한글·영문·숫자 2~12자"></label>
    <p class="gmsg" id="gMMsg" style="margin-bottom:4px"></p>
    <button class="gbtn pri" type="submit">캐릭터 생성</button></form></div></section>
@@ -524,7 +525,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 192;
+const CELL = 80, AX = 40, AY = 60, V = 193;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -3320,8 +3321,8 @@ function gSel(pick) { const d = ACC.db(), u = d.u[GATE.s.id], srv = GATE.s.srv, 
   if (GATE.imp) { gToast(`이 기기에서 키우던 캐릭터 ${GATE.imp}명을 계정으로 옮겼어요`); GATE.imp = 0; } }
 function gSelPick(i) { GATE.slot = i; const a = GATE.list[i]; document.querySelectorAll('#gSlots .gslot').forEach(e => e.classList.toggle('sel', +e.dataset.slot === i && !!a));
   const nm = gq('gStageS').querySelector('.gnm'); gq('gDel').disabled = !a;
-  if (!a) { gStageSet('sel', null); nm.querySelector('b').textContent = '캐릭터가 없습니다'; nm.querySelector('em').textContent = '새 캐릭터를 생성해 주세요'; gq('gInfo').innerHTML = '<dt>슬롯</dt><dd>0 / ' + ACC.MAX + '</dd>'; gq('gStart').textContent = '캐릭터 생성'; return; }
-  const j = a[1], c = GATE.L[j.ch] || {}, cl = CLS[c.cls] || {}; gStageSet('sel', j.ch, j); nm.querySelector('b').textContent = j.nm; nm.querySelector('em').textContent = `Lv ${j.lv || 1} · ${cl.name || ''}`; gq('gStart').textContent = '게임 시작';
+  if (!a) { gStageSet('sel', null); gArt('gArtS', null); nm.querySelector('b').textContent = '캐릭터가 없습니다'; nm.querySelector('em').textContent = '새 캐릭터를 생성해 주세요'; gq('gInfo').innerHTML = '<dt>슬롯</dt><dd>0 / ' + ACC.MAX + '</dd>'; gq('gStart').textContent = '캐릭터 생성'; return; }
+  const j = a[1], c = GATE.L[j.ch] || {}, cl = CLS[c.cls] || {}; gStageSet('sel', j.ch, j); gArt('gArtS', c.art); nm.querySelector('b').textContent = j.nm; nm.querySelector('em').textContent = `Lv ${j.lv || 1} · ${cl.name || ''}`; gq('gStart').textContent = '게임 시작';
   gq('gInfo').innerHTML = `<dt>이름</dt><dd>${gEsc(j.nm)}</dd><dt>직업</dt><dd>${cl.name || ''} · ${c.sex === 'f' ? '여' : '남'}</dd><dt>레벨</dt><dd>Lv ${j.lv || 1}</dd><dt>위치</dt><dd>${gEsc(j.zn || '용사의 마을')}</dd><dt>루엔</dt><dd class="gold">${(j.gold || 0).toLocaleString('ko-KR')}</dd><dt>처치한 몬스터</dt><dd>${(j.kills || 0).toLocaleString('ko-KR')}</dd><dt>생성일</dt><dd>${j.ct ? new Date(j.ct).toLocaleDateString('ko-KR') : '-'}</dd><dt>최근 접속</dt><dd>${gAgo(j.la)}</dd>`; }
 function gStart() { const a = GATE.list[GATE.slot]; if (!a) return gMake(); if (GSTG.sel.go) return;
   const d = ACC.db(); d.u[GATE.s.id].last = a[0]; ACC.put(d); GATE.s.cid = a[0]; ACC.setSess(GATE.s); SND.ui('open');
@@ -3333,7 +3334,8 @@ function gMakeUpd() { const m = GATE.mk, id = gChId(m.cls, m.sex), cl = CLS[m.cl
   const st = ACC.ST[m.cls]; gq('gStat').innerHTML = [['str', 'STR'], ['dex', 'DEX'], ['con', 'CON'], ['int', 'INT'], ['wis', 'WIS'], ['cha', 'CHA']].map(([k, n]) => `<div><span>${n}</span><s><i style="width:0"></i></s><b>${st[k]}</b></div>`).join('');
   requestAnimationFrame(() => gq('gStat').querySelectorAll('i').forEach((e, i) => { e.style.width = (st[['str', 'dex', 'con', 'int', 'wis', 'cha'][i]] / 18 * 100) + '%'; }));
   const nm = gq('gStageM').querySelector('.gnm'); nm.querySelector('b').textContent = gq('gName').value.trim() || cl.name; nm.querySelector('em').textContent = `${cl.name} · ${m.sex === 'f' ? '여성' : '남성'}`;
-  if (GSTG.make.id !== id) gStageSet('make', id, null, 1); }
+  gArt('gArtM', GATE.L[id].art); if (GSTG.make.id !== id) gStageSet('make', id, null, 1); }
+function gArt(el, src) { const im = gq(el).querySelector('img'), u = src ? src + '?v=' + V : ''; if (im.dataset.u === u) return; im.dataset.u = u; im.classList.remove('on'); if (!u) { im.removeAttribute('src'); return; } im.onload = () => im.classList.add('on'); im.src = u; }
 function gToast(t) { const e = document.createElement('div'); e.className = 'gmsg ok'; e.style.cssText = 'position:absolute;left:50%;bottom:20%;transform:translateX(-50%);z-index:7;padding:10px 18px;background:rgba(10,8,6,.92);border:1px solid #8a6a3c;font-size:13px;white-space:nowrap;pointer-events:none;transition:opacity .5s'; e.textContent = t; gq('gate').appendChild(e); setTimeout(() => { e.style.opacity = 0; }, 2600); setTimeout(() => e.remove(), 3200); }
 function gLogout() { ACC.setSess(null); ACC.setAuto(null); GATE.s = null; gq('gPw').value = ''; gMsg('gMsg', ''); gShow('gTitle'); gForm(false); }
 function gK() { gq('gate').style.setProperty('--k', Math.max(1, Math.min(1.7, innerHeight / 600, innerWidth / 1150)).toFixed(3)); }
