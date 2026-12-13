@@ -42,7 +42,37 @@ function keep(mat, cap, roofM, cl, big) { const g = grp(), W = big ? 16 : 12, D 
 C('keep_wind', 1, i => { keep(T.stone, T.stoneDark, T.roofB, XM.blue, 0); return { cls: 'bld', foot: 'hull' }; });
 C('keep_royal', 1, i => { keep(XM.sand, XM.sandB, T.roofA, XM.red, 1); return { cls: 'bld', foot: 'hull' }; });
 C('keep_black', 1, i => { keep(XM.dark, XM.darkB, XM.char, XM.black, 1); return { cls: 'bld', foot: 'hull' }; });
-C('citadel_tower', 3, i => { const g = grp(); if (i === 2) { const tg = new THREE.CylinderGeometry(3.4, 3.8, 5, 20, 3, true, 0, 4.6); mUV(tg); const m = addM(g, tg, XM.dark, 0, 2.5, 0); m.material = XM.dark.clone(); m.material.side = THREE.DoubleSide; for (let k = 0; k < 9; k++) rock(rr(0.5, 1.1), RK('dark', { x: rr(-5, 5), z: rr(1, 5) })); } else roundTower(g, XM.dark, 3.4, 13 + i * 3, { cap: XM.darkB, worn: 1, win: 4 }); return { cls: 'bld', rad: 3.8 }; });
+// the broken stump of a citadel tower: one thick masonry wall (outer face, inner face and a top, its brick courses running on
+// unbroken from slice to slice), torn off unevenly course by course, the front fallen in to the floor; what fell lies as broken
+// stone in a spill across the front and the inside. A plinth course, buttresses on the back, two arrow slits and a stair of
+// corbels still clinging to the inner face
+function ruinStump(g) { const R = 3.3, TH = 0.9, Ri = R - TH, N = 44, CH = 0.26, gapA = Math.PI / 2, gapW = 0.7;
+  const top = a => { const d = Math.abs(Math.atan2(Math.sin(a - gapA), Math.cos(a - gapA))); const base = 3.4 + 1.3 * Math.sin(a * 1.7 + 0.6) + 0.8 * Math.sin(a * 3.3 + 2.1) + 0.25 * Math.sin(a * 7.1) + 2.4 * Math.max(0, Math.cos(a + 0.9));
+    return d < gapW ? 0.45 + (d / gapW) ** 2 * base * 0.8 : base; };
+  const seg = (r, h, a0, da, mat, back) => { const geo = new THREE.CylinderGeometry(r, r, h, 3, Math.max(1, Math.round(h / 1.2)), true, a0, da); geo.translate(0, h / 2, 0); mUV(geo); const m = addM(g, geo, mat, 0, 0, 0); if (back) { m.material = mat.clone(); m.material.side = THREE.BackSide; } return m; };
+  const ang = k => k / N * 6.283, H = []; for (let k = 0; k < N; k++) H.push(Math.max(0.45, Math.round((top(ang(k + 0.5)) + rr(-0.12, 0.12)) / CH) * CH));
+  const thA = a => Math.PI / 2 - a;    // three.js measures the cylinder's theta from +z towards +x
+  for (let k = 0; k < N; k++) { const a0 = ang(k), da = 6.283 / N, h = H[k], am = a0 + da / 2;
+    seg(R, h, thA(a0 + da), da, XM.dark); seg(Ri, h, thA(a0 + da), da, XM.dark, 1);
+    const rg = new THREE.RingGeometry(Ri, R, 3, 1, -(a0 + da), da); rg.rotateX(-Math.PI / 2); rg.translate(0, h, 0); mUV(rg); addM(g, rg, XM.darkB, 0, 0, 0);   // the broken top of this slice
+    const hn = H[(k + 1) % N], hm = Math.max(h, hn), hl = Math.min(h, hn), a1 = a0 + da;   // the end face where the next slice stands taller or lower
+    if (hm - hl > 0.01) box(g, XM.darkB, 0.04, hm - hl, TH, Math.cos(a1) * (R - TH / 2), hl + (hm - hl) / 2, Math.sin(a1) * (R - TH / 2), { ry: Math.PI / 2 - a1 });
+    if (rnd() < 0.35 && h > 1) box(g, XM.darkB, rr(0.45, 0.7), rr(0.2, 0.28), rr(0.4, 0.6), Math.cos(am) * (R - TH / 2) + rr(-0.1, 0.1), h + 0.12, Math.sin(am) * (R - TH / 2) + rr(-0.1, 0.1), { ry: rr(0, 6.283), rz: rr(-0.25, 0.25) }); }   // a loose stone on the broken top
+  seg(R + 0.22, 0.55, 0, 6.283, XM.darkB); const pc = new THREE.RingGeometry(R, R + 0.22, 40, 1); pc.rotateX(-Math.PI / 2); pc.translate(0, 0.55, 0); mUV(pc); addM(g, pc, XM.darkB, 0, 0, 0);   // plinth course
+  for (let k = 0; k < 5; k++) { const a = gapA + Math.PI + (k - 2) * 0.7, hb = Math.min(top(a) * 0.6, 2.8); if (hb < 1.2) continue;   // buttresses on the back and sides
+    box(g, XM.darkB, 0.85, hb, 0.8, Math.cos(a) * (R + 0.35), hb / 2, Math.sin(a) * (R + 0.35), { ry: -a + Math.PI / 2 });
+    box(g, XM.darkB, 0.95, 0.22, 0.95, Math.cos(a) * (R + 0.35), hb + 0.1, Math.sin(a) * (R + 0.35), { ry: -a + Math.PI / 2, rx: 0.12 }); }
+  for (const a of [gapA + 2.0, gapA - 2.4]) { const y = Math.min(top(a) - 1.2, 3.0); if (y < 1.5) continue;   // arrow slits: a dark recess, sill and lintel
+    const o = { ry: -a + Math.PI / 2 }; box(g, XM.char, 0.2, 1.1, 0.1, Math.cos(a) * (R + 0.01), y, Math.sin(a) * (R + 0.01), o);
+    for (const e of [-1, 1]) box(g, XM.darkB, 0.55, 0.16, 0.18, Math.cos(a) * (R + 0.05), y + e * 0.62, Math.sin(a) * (R + 0.05), o); }
+  for (let k = 0; k < 8; k++) { const a = gapA + Math.PI * 0.6 + k * 0.36, y = 0.7 + k * 0.42; if (y > top(a) - 0.4) break;   // a stair of corbels round the inner face
+    box(g, XM.darkB, 0.9, 0.2, 0.65, Math.cos(a) * (Ri - 0.3), y, Math.sin(a) * (Ri - 0.3), { ry: -a + Math.PI / 2 }); }
+  const stone = (a0, a1, r0, r1, s0, s1) => { const a = rr(a0, a1), d = rr(r0, r1); rock(rr(s0, s1), RK('dark', { x: Math.cos(a) * d, z: Math.sin(a) * d })); };
+  for (let k = 0; k < 9; k++) stone(gapA - 0.55, gapA + 0.55, R - 0.6, R + 2.4, 0.35, 0.7);     // the fallen front spilling out
+  for (let k = 0; k < 18; k++) stone(gapA - 0.9, gapA + 0.9, R - 1.4, R + 3.2, 0.12, 0.3);
+  for (let k = 0; k < 6; k++) stone(0, 6.283, R + 0.7, R + 2.2, 0.2, 0.45);                  // pieces round the foot
+  for (let k = 0; k < 9; k++) stone(0, 6.283, 0, Ri - 0.4, 0.15, 0.45); }                       // and on the floor inside
+C('citadel_tower', 3, i => { const g = grp(); if (i === 2) ruinStump(g); else roundTower(g, XM.dark, 3.4, 13 + i * 3, { cap: XM.darkB, worn: 1, win: 4 }); return { cls: 'bld', rad: 3.8 }; });
 // landmark towers
 C('misttower', 1, i => { const g = grp(); box(g, XM.marble, 9, 0.8, 9, 0, 0.4, 0, { ry: 0.785 }); roundTower(g, XM.marble, 3.6, 20, { cap: T.stoneDark, win: 7, roof: null }); const tg = grp(0, 0, 0, g); tg.position.y = 20.6; roundTower(tg, XM.marble, 2.2, 6, { cap: T.stoneDark, roof: T.roofB, win: 3 }); box(g, T.plankDoor, 1.8, 3, 0.2, 2.5, 1.9, 2.5, { ry: 0.785 }); crystal(2.2, 0x2c6a9a, 0, 0, 0.9).position.y = 30.5 * 1; return { cls: 'bld', rad: 4.4, glow: 1 }; });
 C('lighthouse', 1, i => { const g = grp(), w = SM(0x8a8a84), r = SM(0x5a1c16); for (let k = 0; k < 5; k++) { const r0 = 2.3 - k * 0.22, cg = new THREE.CylinderGeometry(r0 - 0.22, r0, 2.6, 18, 1); mUV(cg); addM(g, cg, k % 2 ? r : w, 0, 1.3 + k * 2.6, 0); } cyl(g, T.stoneDark, 1.9, 1.9, 0.25, 0, 13, 0, 16); cyl(g, new THREE.MeshStandardMaterial({ color: 0x8a7a40, emissive: 0xffd070, emissiveIntensity: 0.9 }), 0.95, 0.95, 1.5, 0, 13.25, 0, 10); pyramid(g, T.roofB, 1.5, 1.6, 0, 14.75, 0, 10); for (let k = 0; k < 10; k++) { const a = k * 0.628; cyl(g, T.iron, 0.03, 0.03, 0.9, Math.cos(a) * 1.8, 13.25, Math.sin(a) * 1.8, 4); } box(g, T.plankDoor, 0.2, 2, 1, 2.3, 1, 0); rock(1.6, RK('grey', { par: g, x: -2, z: 1.5, sy: 0.5 })); return { cls: 'bld', rad: 2.8, glow: 1 }; });
