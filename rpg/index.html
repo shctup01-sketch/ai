@@ -159,6 +159,11 @@ body.noatk:not(.pc) #q0, body.noatk:not(.pc) #q5 { right: 4px; bottom: 4px; widt
 .qpg { position: absolute; right: 232px; bottom: 146px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 20px; height: 46px; pointer-events: auto; }
 #hud .act .qpg button { position: static; width: 20px; height: 16px; padding: 0; border: 0; border-radius: 3px; background: linear-gradient(#2e2721, #100d0b); box-shadow: 0 0 0 1px #000, 0 0 0 1.5px rgba(160,132,82,.7); color: #f0e2bc; font: 700 8px/16px sans-serif; touch-action: none; }
 #hud .act .qpg button.press { filter: brightness(1.5); } .qpg b { font: 700 10px/1 "Noto Sans KR", sans-serif; color: #f0e2bc; text-shadow: 0 0 2px #000; } body.dnd .qpg button { outline: 1px dashed rgba(240,210,140,.7); }
+.qs .ar { position: absolute; right: 2px; top: 2px; width: 17px; height: 17px; padding: 2px; box-sizing: border-box; border-radius: 50%; display: none; z-index: 3; color: #9a8a74; background: radial-gradient(circle at 40% 35%, #2a2018, #0a0806 75%); box-shadow: 0 0 0 1px rgba(0,0,0,.9), 0 0 0 2px rgba(190,150,95,.55); cursor: pointer; }
+.qs .ar svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.qs.hasar .ar { display: block; } .qs .ar.on { color: #ffd76a; box-shadow: 0 0 0 1px #000, 0 0 0 2px #e8b448, 0 0 7px rgba(255,190,60,.85); } .qs .ar.on svg { animation: arspin 1.1s linear infinite; filter: drop-shadow(0 0 2px rgba(255,200,80,.9)); }
+.qs.aron { box-shadow: inset 0 0 0 2px rgba(255,200,90,.5), inset 0 0 10px rgba(255,170,50,.25); } @keyframes arspin { to { transform: rotate(360deg); } }
+body.pc .qs .ar { width: 19px; height: 19px; }
 .qs .cnt { position: absolute; right: 7px; bottom: 3px; font-size: 13px; pointer-events: none; color: var(--bone); }
 .qs .qi { position: absolute; inset: 14%; display: grid; place-items: center; pointer-events: none; } .qs .qi img, .qs .qi svg { width: 100%; height: 100%; object-fit: contain; }
 .qs.empty canvas { filter: brightness(.55); } .qs.empty::before { content: '+'; position: absolute; inset: 0; display: grid; place-items: center; font: 400 26px/1 serif; color: rgba(214,190,140,.55); pointer-events: none; z-index: 1; }
@@ -494,7 +499,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=235" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=236" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -569,14 +574,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=235"></script>
+<script src="audio.js?v=236"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 235;
+const CELL = 80, AX = 40, AY = 60, V = 236;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1666,6 +1671,12 @@ function updatePlayer(dt) {
     for (const e of S.ab) { if (!abOk(e)) continue;
       if (SKI[e]) { const s = SKI[e]; if (!known(e) || SK[e].t > 0 || P.sb[e] > 0 || P.mp < skMp(s)) continue; AUTOQ = 1; try { if (/^s[123]$/.test(e)) useSkill(e); else castSk(e); } finally { AUTOQ = 0; } if (SK[e].t > 0) break; }
       else { const id = e.slice(2), it = IT[id]; if (!have(id) || (it.bp ? S.bf[it.bp] > 0 : S.bss[id] > 0)) continue; useItem(id); break; } } }
+  // quick-bar auto use (S.ar): a buff is recast when it has run out and a monster is near; any other skill fires whenever the current target is in reach
+  if (!P.dead && P.anim !== 'skill' && !P.dash && !P.aim && !P.wantSkill && !sbOn('m_stop') && (P.arT = (P.arT || 0) - dt) <= 0) { P.arT = 0.25;
+    let T = null, near = null; for (const e in S.ar) { if (!S.ar[e] || !arOk(e) || !S.qs.includes(e) || SK[e].t > 0 || P.mp < skMp(SKI[e])) continue; const s = SKI[e];
+      if (T === null) { T = P.target && !P.target.dead && P.target.kind === 'wolf' && Math.hypot(P.target.x - P.x, P.target.z - P.z) < (CC.range || 2) + 8 ? P.target : 0; near = T || nearestMob(10, true) || 0; }
+      if (s.sb ? (P.sb[e] > 0 || !near) : !T) continue; if (NET && !/^s[123]$/.test(e)) continue;
+      AUTOQ = 1; try { if (/^s[123]$/.test(e)) useSkill(e); else castSk(e); } finally { AUTOQ = 0; } if (SK[e].t > 0 || P.wantSkill || P.anim === 'skill') break; } }
   // auto battle: pick targets, fire skills, drink when low
   if (P.auto && !P.dead && (!P.goal || P.roam) && !P.pick && P.anim !== 'pick') {
     if (P.target && !P.target.dead && !P.engage && !P.dash) P.engage = true;   // a move, a dash (blink, roll) or a hand-picked target dropped the engagement: auto battle takes the target up again instead of standing still
@@ -2805,6 +2816,10 @@ const fmt = n => Math.floor(n).toLocaleString();
 let lastHud = '';
 // HUD: the DOM is only touched when a shown value changes
 const HV = {}, setv = (k, v, fn) => { if (HV[k] !== v) { HV[k] = v; fn(v); } };
+// ---- auto use from the quick bar (S.ar: skill id -> 1): the small recycle mark on a skill slot turns it on (it spins); every skill but
+// the passive ones and the pure moves (roll, blink) can be put on it. Buffs are recast when they run out while a fight is on, the rest whenever a target is in reach
+if (!S.ar || typeof S.ar !== 'object') S.ar = {}; const arOk = e => !!e && !!SKI[e] && !SKI[e].pas && SKI[e].k !== '이동' && known(e);
+function arToggle(i) { const e = S.qs[S.qp * QN + i]; if (!arOk(e)) return; S.ar = S.ar || {}; if (S.ar[e]) delete S.ar[e]; else S.ar[e] = 1; save(); qPaint(); toast(`${SKI[e].n}: 자동 사용 ${S.ar[e] ? '켬' : '끔'}`); }
 // ---- quick slots (S.qs): 's1' 's2' 's3' = the class skills, 'pot' = the best HP potion in the bag, 'i:<item id>' = any usable consumable
 // quick bar: 4 rows of 10 (S.qp = the row shown); the old single row of 8 becomes the start of row 1
 const QN = 10, QR = 4; if (!Array.isArray(S.qs)) S.qs = ['s1', 's2', 's3']; if (S.qs.length !== QN * QR) S.qs = [...S.qs.slice(0, QN * QR), ...Array(QN * QR).fill(null)].slice(0, QN * QR);
@@ -2817,7 +2832,8 @@ const AB_N = 5, AB_P = 4, abOk = e => { if (!e) return false; if (SKI[e]) return
 if (!Array.isArray(S.ab) || S.ab.length !== AB_N * AB_P) { const old = Array.isArray(S.aq) ? S.aq.filter(e => e && SKI[e]) : []; S.ab = Array(AB_N * AB_P).fill(null); let k = 0;
   for (const e of old) { if (SKI[e].sb && e !== 'm_stop') { if (k < S.ab.length) S.ab[k++] = e; } else if (!SKI[e].pas && !S.qs.includes(e)) { const f = S.qs.indexOf(null); if (f >= 0) S.qs[f] = e; } } }
 delete S.aq; if (!(S.abp >= 0 && S.abp < AB_P)) S.abp = 0;
-const slotEl = (b, k, i) => ({ k, i, b, cv: b.querySelector('canvas'), qi: b.querySelector('.qi'), cd: b.querySelector('.cd'), ct: b.querySelector('.cdt'), cn: b.querySelector('.cnt') });
+const slotEl = (b, k, i) => ({ k, i, b, cv: b.querySelector('canvas'), qi: b.querySelector('.qi'), cd: b.querySelector('.cd'), ct: b.querySelector('.cdt'), cn: b.querySelector('.cnt'), ar: b.querySelector('.ar') });
+for (let i = 0; i < QN; i++) $('q' + i).insertAdjacentHTML('beforeend', '<span class="ar" title="자동 사용 켜기/끄기"><svg viewBox="0 0 24 24"><path d="M19.6 9.2A8 8 0 0 0 5.4 7"/><path d="M4.4 14.8A8 8 0 0 0 18.6 17"/><path d="M4.8 3.2v4.3h4.3"/><path d="M19.2 20.8v-4.3h-4.3"/></svg></span>');   // the recycle mark: auto use of the skill in that slot
 const QB = [...Array(QN)].map((_, i) => slotEl($('q' + i), 'q', i)), HB = slotEl($('qHp'), 'h', 0), AB = [...Array(AB_N)].map((_, i) => slotEl($('a' + i), 'a', i)), ALLS = [...QB, HB, ...AB];
 const sGet = (k, i) => k === 'q' ? S.qs[S.qp * QN + i] : k === 'Q' ? S.qs[i] : k === 'h' ? S.hq : k === 'A' ? S.ab[i] : S.ab[S.abp * AB_N + i];   // 'a': the visible auto-buff slot i, 'A': auto-buff entry i on any row
 const sSet = (k, i, v) => { if (k === 'q') S.qs[S.qp * QN + i] = v; else if (k === 'Q') S.qs[i] = v; else if (k === 'h') S.hq = v; else if (k === 'A') S.ab[i] = v; else S.ab[S.abp * AB_N + i] = v; };
@@ -2839,7 +2855,7 @@ addEventListener('resize', () => setTimeout(qpFit, 50));
 addEventListener('resize', () => setTimeout(invFit, 60));
 function qPaint() { for (const q of ALLS) { const e = sGet(q.k, q.i), c = q.cv.getContext('2d'), s = q.cv.width; c.clearRect(0, 0, s, s); q.b.classList.toggle('empty', !e); let src = null;
     if (e && SK[e] && (e === 'pot' || /^s[123]$/.test(e))) src = $(e === 'pot' ? 'bPot' : 'b' + e.toUpperCase()).querySelector('canvas');
-    q.b.classList.toggle('lock', !!e && !!SKI[e] && !known(e));
+    q.b.classList.toggle('lock', !!e && !!SKI[e] && !known(e)); if (q.ar) { const ok = arOk(e); q.b.classList.toggle('hasar', ok); const on = ok && !!(S.ar || {})[e]; q.ar.classList.toggle('on', on); q.b.classList.toggle('aron', on); }
     if (src) { c.drawImage(src, 0, 0, s, s); q.qi.innerHTML = ''; } else if (e && SKI[e]) { const im = skImg(SKI[e].ic); c.fillStyle = '#080605'; c.fillRect(0, 0, s, s); if (im.complete && im.naturalWidth) c.drawImage(im, 0, 0, s, s); q.qi.innerHTML = ''; } else { const g = c.createRadialGradient(s * 0.42, s * 0.35, s * 0.05, s / 2, s / 2, s * 0.62); g.addColorStop(0, '#2a201a'); g.addColorStop(1, '#080605'); c.fillStyle = g; c.fillRect(0, 0, s, s); q.qi.innerHTML = e && IT[e.slice(2)] ? iIcon(e.slice(2)) : ''; } } }
 const SKW = { sel: null };
 function skHtml() { const sel = SKI[SKW.sel] ? SKI[SKW.sel] : SKL[0], bkOf = s => s.bk && S.bag.find(b => b.id === s.bk);
@@ -2869,7 +2885,7 @@ function hud() {
   { // every effect on the hero: skill buffs, potion buffs, the blessing / holy scroll; the quest panel then moves down to clear the row
     const sb = Object.keys(P.sb || {}).filter(k => P.sb[k] > 0 && SKI[k] && SKI[k].sb), bs = Object.keys(S.bss).filter(id => S.bss[id] > 0 && IT[id]), tm = v => v >= 60 ? Math.ceil(v / 60) + '분' : Math.ceil(v);
     setv('bufs', Object.keys(BP).map(k => S.bf[k] > 0 ? k + tm(S.bf[k]) : '').join('') + '|' + sb.map(k => k + tm(P.sb[k])).join() + '|' + bs.map(id => id + tm(S.bss[id])).join(), () => { $('bufs').innerHTML = sb.map(k => `<i class="bi sk" title="${esc(SKI[k].n)}">${ICO(SKI[k].ic)}<b>${tm(P.sb[k])}</b></i>`).join('') + Object.keys(BP).filter(k => S.bf[k] > 0).map(k => `<i class="bi" style="--c:${BP[k].col}" title="${BP[k].name}">${BP_ICON[k] ? ICO(BP_ICON[k]) : BP[k].name[0]}<b>${tm(S.bf[k])}</b></i>`).join('') + bs.map(id => `<i class="bi sc" title="${esc(IT[id].n)}">${iIcon(id)}<b>${tm(S.bss[id])}</b></i>`).join(''); qpFit(); }); }
-  setv('qart', S.qs.join() + '|' + S.qp + '|' + S.hq + '|' + S.ab.join() + '|' + S.abp + '|' + Math.floor(clock), qPaint);
+  setv('qart', Object.keys(S.ar || {}).join() + '|' + S.qs.join() + '|' + S.qp + '|' + S.hq + '|' + S.ab.join() + '|' + S.abp + '|' + Math.floor(clock), qPaint);
   for (const { k: sk, i: si, b, cd, ct, cn } of ALLS) { const i = sk + si, e = sGet(sk, si), s = qSk(e), p = s ? Math.ceil(s.t / s.cd * 180) * 2 : 0, id = e && !SK[e] ? e.slice(2) : null;
     setv('cd' + i, p, p => cd.style.background = p > 0 ? `conic-gradient(rgba(0,0,0,.66) ${p}deg, transparent 0)` : 'none');
     setv('ct' + i, s && s.t > 0 ? Math.ceil(s.t) : '', v => ct.textContent = v);
@@ -3145,6 +3161,7 @@ btn('bAtk', attackBtn);
 // quick slots: a tap uses what is in the slot (an empty one opens the picker); holding a slot, or a right-click on PC, opens the picker to change it
 // slots: a tap uses what is in it (an empty quick slot opens the picker, an empty auto slot the skill window); press and drag a slot to move it onto another
 // (they swap) or off the bar (it is cleared); right-click on PC opens the picker
+for (const q of QB) { const a = q.ar; a.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); arToggle(q.i); }); for (const ev of ['pointerup', 'click', 'contextmenu']) a.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); }); }
 const slotUse = (k, i) => { const e = sGet(k, i); if (k === 'q') qUse(i); else if (k === 'h') { if (e) hqUse(); else openDlg('bag'); } else if (!e) openDlg('skills'); else toast(`${qName(e)}: 자동 전투 중 효과가 끝나면 다시 사용합니다`); };
 for (const q of ALLS) { const { b, k, i } = q; let tm = 0, held = false, down = false;
   b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (e.button === 2) return; b.classList.add('press'); down = true; held = false; clearTimeout(tm);
