@@ -31,8 +31,8 @@ The current player characters (Meshy uploads, Dec 2026; knight_m = rpg/kn is the
 python3 tools/autorig/autorig.py <knight_f.fbx> tools/autorig/models/knight_f.glb --name knight_f --height 1.7  --props sword,shield --sway skirt,hair --hip 0.6
 python3 tools/autorig/autorig.py <archer_m.fbx> tools/autorig/models/archer_m.glb --name archer_m --height 1.72 --style bow   --sway none --hip 0.6
 python3 tools/autorig/autorig.py <archer_f.fbx> tools/autorig/models/archer_f.glb --name archer_f --height 1.68 --style bow   --sway skirt --hip 0.6   # (no hair under the hood: "hair" would grab the quiver)
-python3 tools/autorig/autorig.py <mage_m.fbx>   tools/autorig/models/mage_m.glb   --name mage_m   --height 1.72 --style staff --sway skirt,sleeve --hip 0.6
-python3 tools/autorig/autorig.py <mage_f.fbx>   tools/autorig/models/mage_f.glb   --name mage_f   --height 1.68 --style staff --hip 0.6          # sway auto: robe, braid, sleeves
+python3 tools/autorig/autorig.py <mage_m.fbx>   tools/autorig/models/mage_m.glb   --name mage_m   --height 1.72 --style staff --sway skirt,sleeve --hip 0.6 --legs-straight --robe-phys --walk sturdy
+python3 tools/autorig/autorig.py <mage_f.fbx>   tools/autorig/models/mage_f.glb   --name mage_f   --height 1.68 --style staff --hip 0.6 --legs-straight --robe-phys --walk elegant   # sway: robe (cloth chains, pushed by the legs), braid
 python3 tools/autorig/wsheets.py knight_f archer_m archer_f mage_m mage_f
 python3 tools/autorig/wsheets.py knight_m --no-body        # knight_m's body sheets are rpg/kn (already bare-handed); only its layers
 python3 tools/autorig/register.py knight_f --cls knight --sex f --name 기사     # archer_m/archer_f 궁수, mage_m/mage_f 마법사 likewise

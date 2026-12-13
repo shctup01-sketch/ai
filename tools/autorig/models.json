@@ -223,7 +223,8 @@
    "walk": 0.55,
    "idle": 0.35,
    "fwd": 0.3
-  }
+  },
+  "fist": true
  },
  "mage_f": {
   "model": "/repo/tools/autorig/models/mage_f.glb",
@@ -233,7 +234,8 @@
   "narrow": {
    "walk": 0.6,
    "idle": 0.41
-  }
+  },
+  "fist": true
  },
  "t_mf_sway": {
   "model": "/repo/tools/autorig/out/mf_sway.glb",

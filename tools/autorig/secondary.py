@@ -19,7 +19,7 @@ from scipy.spatial import cKDTree
 PARAM = {'skirt': (4.0, 0.35, 0.3, 1.75), 'hair': (3.0, 0.25, 0.35, 1.9), 'sleeve': (3.5, 0.3, 0.3, 1.7),
          'mane': (3.5, 0.35, 0.3, 1.5), 'tail': (3.5, 0.45, 0.3, 1.1), 'ear': (4.0, 0.3, 0.3, 1.6)}   # quadrupeds (autorig.quad_sway)   # (freq Hz, damping, softness, lag amplification: exaggerated so it reads in 192 px sprites)
 # most a chain bone may swing away from where the body would carry it (deg): big spins flare, but stay cloth-like
-MAXANG = {'skirt': 38, 'hair': 60, 'sleeve': 45, 'mane': 25, 'tail': 28, 'ear': 35}
+MAXANG = {'robe': 60, 'skirt': 38, 'hair': 60, 'sleeve': 45, 'mane': 25, 'tail': 28, 'ear': 35}
 
 
 def _smooth(x):
@@ -58,13 +58,14 @@ def detect(V, J, info, H, want, log):
             zhem = max(zhem, 0.04 * H); nb = 3 if ztop - zhem > 0.25 * H else 2
             yc = J['pelvis'][1]; ang = np.arctan2(x, -(y - yc))   # 0 = front, +pi/2 = the character's left (+X)
             band = (z < ztop + 0.03 * H) & (z > zhem - 0.02 * H) & (np.abs(x) < 0.3 * H)
-            for c in range(6):
-                th = np.deg2rad(30 + 60 * c); sec = band & (np.abs(np.angle(np.exp(1j * (ang - th)))) < np.deg2rad(22)); pts = []
+            NC = 8 if info.get('robe_phys') else 6   # robe cloth: 8 chains incl. straight front/back, where the striding thighs push (between 6 they poked through)
+            for c in range(NC):
+                th = np.deg2rad(45 * c if NC == 8 else 30 + 60 * c); sec = band & (np.abs(np.angle(np.exp(1j * (ang - th)))) < np.deg2rad(22 if NC == 6 else 18)); pts = []
                 for zz in np.linspace(ztop, zhem, nb + 1):
                     k = sec & (np.abs(z - zz) < 0.025 * H); r = np.percentile(np.hypot(x[k], y[k] - yc), 90) if k.sum() > 5 else 0.12 * H
                     pts.append([r * np.sin(th), yc - r * np.cos(th), zz])
                 chains.append({'name': 'sway_skirt_%d' % c, 'kind': 'skirt', 'parent': 'pelvis', 'pts': np.array(pts), 'th': th})
-            log('secondary: skirt, 6 chains x %d bones, hips %.2f -> hem %.2f (x height)' % (nb, ztop / H, zhem / H))
+            log('secondary: skirt, %d chains x %d bones, hips %.2f -> hem %.2f (x height)' % (NC, nb, ztop / H, zhem / H))
             info['sway_skirt'] = (ztop, zhem, yc)
     # --- hair: a piece hanging behind the head, separated from the head/back by a gap, followed down while it stays separate
     if 'hair' in want:
@@ -143,13 +144,18 @@ def weights(P, J, info, H, chains, names, W):
     if sk:
         ztop, zhem, yc = info['sway_skirt']; legs = [(J['thigh_' + s], J['calf_' + s], J['foot_' + s]) for s in 'lr']
         dl = np.min([np.minimum(_seg_dist(P, a, b), _seg_dist(P, b, c)) for a, b, c in legs], 0)
-        m = _smooth((dl - 0.05 * H) / (0.035 * H)) * _smooth((ztop - z) / (0.06 * H)) * _smooth((z - (zhem - 0.04 * H)) / (0.02 * H)) * (np.abs(x) < 0.3 * H)
+        lp = (0.028 * H, 0.04 * H) if info.get('robe_phys') else (0.05 * H, 0.035 * H)   # --robe-phys: all the robe is cloth, only what wraps the leg itself stays on it
+        mh = _smooth((z - (zhem - 0.04 * H)) / (0.02 * H))
+        if info.get('robe_phys'):   # coat tails hanging below the hem, well clear of the boots: cloth too (on the calves they were drawn into spikes between the legs)
+            df = np.min([_seg_dist(P, J['foot_' + s_], J.get('ball_leaf_' + s_, J['ball_' + s_])) for s_ in 'lr'], 0)
+            mh = np.maximum(mh, _smooth((np.minimum(dl, df) - 0.065 * H) / (0.02 * H)) * _smooth((z - 0.035 * H) / (0.015 * H)))
+        m = _smooth((dl - lp[0]) / lp[1]) * _smooth((ztop - z) / (0.06 * H)) * mh * (np.abs(x) < 0.3 * H)
         if all(k in J for k in ('lowerarm_l', 'hand_l', 'tip_l', 'lowerarm_r', 'hand_r', 'tip_r')):   # hands hanging at hip height (long A-pose arms) are not skirt
             da = np.min([np.minimum(_seg_dist(P, J['lowerarm_' + s], J['hand_' + s]), _seg_dist(P, J['hand_' + s], J['tip_' + s])) for s in 'lr'], 0)
             m = m * _smooth((da - 0.03 * H) / (0.02 * H))
         ang = np.arctan2(x, -(y - yc)); ths = np.array([c['th'] for c in sk])
         k = len(sk[0]['bones']); s = np.clip((ztop - z) / (ztop - zhem) * k, 0, k + 0.5); hat = _hats(s, k)
-        dth = np.angle(np.exp(1j * (ang[:, None] - ths[None, :]))); wa = np.maximum(0, 1 - np.abs(dth) / np.deg2rad(60)); wa /= np.maximum(wa.sum(1, keepdims=True), 1e-9)
+        dth = np.angle(np.exp(1j * (ang[:, None] - ths[None, :]))); wa = np.maximum(0, 1 - np.abs(dth) / np.deg2rad(360 / len(sk))); wa /= np.maximum(wa.sum(1, keepdims=True), 1e-9)
         Wc = W2 * hat[:, :1]
         for ci, c in enumerate(sk):
             for bi, b in enumerate(c['bones']): Wc[:, col[b]] += wa[:, ci] * hat[:, bi + 1]
@@ -187,6 +193,8 @@ def anchors(P, W, names, chains):
         for p in c['pts']:
             d, i = tree.query(p, k=16); w = W[i].mean(0); w[w < 0.02] = 0; A.append(w / max(w.sum(), 1e-9))
         c['anchor'] = np.array(A)
+        if c.get('phys'):   # robe cloth (--robe-phys): hangs from the pelvis, half led by the legs it is worn over; the legs push the rest
+            c['hang'] = 0.25   # half of the target: hanging straight down under the waist (gravity), see simulate()
     return [n for n in names]
 
 
@@ -197,6 +205,13 @@ def _limit(X, tg, j, amax):
     du = d / ln; tu = t / lt; c = np.clip(du @ tu, -1, 1); a = np.arccos(c)
     if a <= amax: return
     w = du - c * tu; w /= max(np.linalg.norm(w), 1e-9); X[j] = X[j - 1] + (np.cos(amax) * tu + np.sin(amax) * w) * ln
+
+
+def _push(X, j, caps, r):
+    """push joint j out of every leg capsule (radius r)"""
+    for a_, b_ in caps:
+        ab = b_ - a_; t = np.clip((X[j] - a_) @ ab / (ab @ ab), 0, 1); q = a_ + t * ab; d = X[j] - q; dn = np.linalg.norm(d)
+        if dn < r: X[j] = q + d / max(dn, 1e-9) * r
 
 
 def pose_mats(arm, bones, R, T):
@@ -219,10 +234,16 @@ def simulate(arm, chains, names, n, pf, loop, fps, H, J, bones):
         Ds = np.stack([D[k] for k in names]); tg = []; rb = []
         for c in chains:
             M = np.einsum('jb,bxy->jxy', c['anchor'], Ds); p = np.c_[c['pts'], np.ones(len(c['pts']))]
-            tg.append(np.einsum('jxy,jy->jx', M, p)[:, :3]); u, _, vt = np.linalg.svd(M[0, :3, :3]); rb.append(u @ vt)
+            t_ = np.einsum('jxy,jy->jx', M, p)[:, :3]
+            if c.get('hang'):   # robe: cloth hangs plumb from the waist; a pelvis tipped forward does not swing the hem back (only its turn and travel carry it)
+                Dp = D['pelvis']; f = Dp[:3, :3] @ np.array([0, -1.0, 0]); yaw = np.arctan2(f[0], -f[1]); cy, sy = np.cos(yaw), np.sin(yaw)
+                Rz = np.array([[cy, -sy, 0], [sy, cy, 0], [0, 0, 1]]); o = Dp[:3, :3] @ J['pelvis'] + Dp[:3, 3]
+                hg = (c['pts'] - J['pelvis']) @ Rz.T + o; hg += t_[0] - hg[0]; hw = c['hang'] * float(np.clip(((Dp[:3, :3] @ np.array([0, 0, 1.0]))[2] - 0.55) / 0.35, 0, 1)); t_ = (1 - hw) * t_ + hw * hg   # lying down (death): no plumb line, the robe lies on the legs
+            tg.append(t_); u, _, vt = np.linalg.svd(M[0, :3, :3]); rb.append(u @ vt)
         TG.append(tg); RB.append(rb)
         cap = [(np.array(Pm['thigh_' + s].translation), np.array(Pm['calf_' + s].translation)) for s in 'lr']
         cap.append((np.array(Pm['pelvis'].translation), np.array(Pm['spine_03'].translation)))
+        cap += [(np.array(Pm['calf_' + s].translation), np.array(Pm['foot_' + s].translation)) for s in 'lr']
         CAP.append(cap)
     sub = 4; dt = 1.0 / fps / sub; nfr = n if loop else n + 1; cycles = 3 if loop else 1
     X = [tg.copy() for tg in TG[0]]; Vv = [np.zeros_like(t) for t in TG[0]]; out = [None] * (n + 1)
@@ -233,6 +254,9 @@ def simulate(arm, chains, names, n, pf, loop, fps, H, J, bones):
     rth = 0.055 * H; RTH = []
     for c in chains:   # thigh capsule radius per skirt joint: never more than the joint's own rest distance (no push at rest)
         if c['kind'] != 'skirt': RTH.append(None); continue
+        if c.get('phys'):   # legs (thigh + shin) as capsules of the leg's own girth, never more than the joint's rest distance
+            rd = np.min([np.minimum(_seg_dist(c['pts'], J['thigh_' + s], J['calf_' + s]), _seg_dist(c['pts'], J['calf_' + s], J['foot_' + s])) for s in 'lr'], 0)
+            RTH.append(np.minimum(0.04 * H, 0.95 * rd)); continue
         rd = np.min([_seg_dist(c['pts'], J['thigh_' + s], J['calf_' + s]) for s in 'lr'], 0); RTH.append(np.minimum(rth, 0.95 * rd))
     for cyc in range(cycles):
         for f in range(nfr):
@@ -246,7 +270,8 @@ def simulate(arm, chains, names, n, pf, loop, fps, H, J, bones):
                     Xn[0] = tg[0]
                     cap = CAP[f] if u < 0.5 else CAP[g]
                     for j in range(1, k):
-                        if c['kind'] == 'skirt':
+                        if c.get('phys'): legs_ = cap[:2] + cap[3:5]; _push(Xn, j, legs_, RTH[ci][j])
+                        elif c['kind'] == 'skirt':
                             for a_, b_ in cap[:2]:   # outside each thigh
                                 ab = b_ - a_; t = np.clip((Xn[j] - a_) @ ab / (ab @ ab), 0, 1); q = a_ + t * ab; d = Xn[j] - q; dn = np.linalg.norm(d)
                                 if dn < RTH[ci][j]: Xn[j] = q + d / max(dn, 1e-9) * RTH[ci][j]
@@ -254,7 +279,9 @@ def simulate(arm, chains, names, n, pf, loop, fps, H, J, bones):
                             a_, b_ = cap[2]; ab = b_ - a_; t = np.clip((Xn[j] - a_) @ ab / (ab @ ab), 0, 1); q = a_ + t * ab; d = Xn[j] - q; dn = np.linalg.norm(d)
                             if dn < restd[ci][j]: Xn[j] = q + d / max(dn, 1e-9) * restd[ci][j]
                         dv = Xn[j] - Xn[j - 1]; Xn[j] = Xn[j - 1] + dv / max(np.linalg.norm(dv), 1e-9) * L[ci][j - 1]   # keep the rest lengths
-                        _limit(Xn, tg, j, np.deg2rad(MAXANG[c['kind']]))
+                        _limit(Xn, tg, j, np.deg2rad(MAXANG['robe' if c.get('phys') else c['kind']]))
+                        if c.get('phys'):   # the leg wins over the swing limit: cloth goes round the knee, never through it
+                            _push(Xn, j, legs_, RTH[ci][j]); dv = Xn[j] - Xn[j - 1]; Xn[j] = Xn[j - 1] + dv / max(np.linalg.norm(dv), 1e-9) * L[ci][j - 1]
                     Vv[ci] = (Xn - X[ci]) / dt * 0.999 + 0 * Vv[ci]; X[ci] = Xn
             if cyc == cycles - 1: out[g if loop else min(f + 1, n)] = [x.copy() for x in X]
         if not loop: out[0] = [t.copy() for t in TG[0]]
@@ -269,9 +296,10 @@ def simulate(arm, chains, names, n, pf, loop, fps, H, J, bones):
     for i in range(n + 1):
         Rc = {}; Tc = {}
         for ci, c in enumerate(chains):
-            amp = 0 if os.environ.get('SWAYZERO') else PARAM[c['kind']][3]; tg = TG[i][ci]; X = tg + (out[i][ci] - tg) * amp
+            amp = 0 if os.environ.get('SWAYZERO') else 1.0 if c.get('phys') else PARAM[c['kind']][3]; tg = TG[i][ci]; X = tg + (out[i][ci] - tg) * amp
             for j in range(1, len(X)):
-                dv = X[j] - X[j - 1]; X[j] = X[j - 1] + dv / max(np.linalg.norm(dv), 1e-9) * L[ci][j - 1]; _limit(X, tg, j, np.deg2rad(MAXANG[c['kind']]))
+                dv = X[j] - X[j - 1]; X[j] = X[j - 1] + dv / max(np.linalg.norm(dv), 1e-9) * L[ci][j - 1]; _limit(X, tg, j, np.deg2rad(MAXANG['robe' if c.get('phys') else c['kind']]))
+                if c.get('phys'): _push(X, j, CAP[i][:2] + CAP[i][3:5], RTH[ci][j]); dv = X[j] - X[j - 1]; X[j] = X[j - 1] + dv / max(np.linalg.norm(dv), 1e-9) * L[ci][j - 1]
             Rb = Matrix(RB[i][ci].tolist())
             for bi, bn in enumerate(c['bones']):
                 r0 = Vector(c['pts'][bi + 1] - c['pts'][bi]); d = Vector(X[bi + 1] - X[bi]); fr = rest[bn].to_3x3().normalized()

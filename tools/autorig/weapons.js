@@ -103,7 +103,17 @@
       const c = d.clone().cross(p).normalize();
       [1.05, 1.25, 0.95].forEach((a, k) => { const b = B[`index_0${k + 1}_${sd}`]; if (b) rotW(b, q().setFromAxisAngle(c, a * K)); });
       const t1 = B['thumb_01_' + sd], t2 = B['thumb_02_' + sd]; if (t1 && t2) { const td = wp(t2).sub(wp(t1)).normalize(), tc = td.clone().cross(p).normalize();
-        [0.35, 0.55, 0.45].forEach((a, k) => { const b = B[`thumb_0${k + 1}_${sd}`]; if (b) rotW(b, q().setFromAxisAngle(tc, a * K)); }); } } };
+        [0.35, 0.55, 0.45].forEach((a, k) => { const b = B[`thumb_0${k + 1}_${sd}`]; if (b) rotW(b, q().setFromAxisAngle(tc, a * K)); }); } }
+    // a free hand (nothing in it) rests half-closed: fingers gently curled toward the palm, thumb tucked a little (dead-straight fingers looked wooden)
+    const rel = +(Q.get('relax') || (C.relax != null ? C.relax : 1));
+    for (const sd of ['l', 'r']) { if (!(rel > 0) || held.some(([s_]) => s_ === sd)) continue; const h = B['hand_' + sd], i1 = B['index_01_' + sd], pk = B['pinky_01_' + sd]; if (!h || !i1 || !B['index_02_' + sd]) continue; root.updateMatrixWorld(true);
+      const H = wp(h), d = wp(i1).sub(H).normalize(); let p;
+      if (pk) { const a = wp(i1).sub(wp(pk)); p = sd === 'l' ? d.clone().cross(a) : a.clone().cross(d); }
+      if (!p || p.length() < 1e-6) { p = wp(root).sub(H); p.y = 0; }   // no pinky bone: the palm faces the body
+      p.addScaledVector(d, -p.dot(d)); if (p.length() < 1e-6) continue; p.normalize(); const c = d.clone().cross(p).normalize();
+      [0.32, 0.55, 0.42].forEach((a, k) => { const b = B[`index_0${k + 1}_${sd}`]; if (b) rotW(b, q().setFromAxisAngle(c, a * rel)); });
+      const t1 = B['thumb_01_' + sd], t2 = B['thumb_02_' + sd]; if (t1 && t2) { const td = wp(t2).sub(wp(t1)).normalize(), tc = td.clone().cross(p).normalize();
+        [0.15, 0.3, 0.25].forEach((a, k) => { const b = B[`thumb_0${k + 1}_${sd}`]; if (b) rotW(b, q().setFromAxisAngle(tc, a * rel)); }); } } };
   // ?ns=1 (no shield in the off hand): the clips keep the left arm in the shield guard (forearm across the body), which without a shield
   // reads as an arm in a sling -> every frame the arm is let down at the side, carried by the chest, swinging against the right leg
   W.arm = (U, root, key) => { if (!U._c0) return; const B = U.B, q = () => new T.Quaternion(); if (!B.upperarm_l || !B.lowerarm_l || !B.hand_l || !B.thigh_r || !B.calf_r) return; root.updateMatrixWorld(true);
