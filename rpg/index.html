@@ -494,7 +494,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=234" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=235" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -569,14 +569,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=234"></script>
+<script src="audio.js?v=235"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 234;
+const CELL = 80, AX = 40, AY = 60, V = 235;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1723,7 +1723,7 @@ function updatePlayer(dt) {
   if (P.swing && P.swing.includes('_')) { /* the new skills land their own blows (castSk / updateSkills) */ }
   else if (P.anim === 'atk' && f >= KA.atk.hit && !P.done[4] && CC.range) { P.done[4] = 1; const T = P.target; if (T && !T.dead) { if (P.swing === 's1' && CID === 'archer') SND.play('aimshot', P.x, P.z); shoot(T, P.swing === 's1' ? 2.4 : 1, P.swing === 's1'); if (P.swing !== 's1' && Math.random() * 100 < ST.multi) shoot(T, 1, false, 0.14); } }
   if (P.anim === 'atk' && f >= KA.atk.hit && !P.done[4] && !(P.swing && P.swing.includes('_'))) { P.done[4] = 1; const T = P.target; if (T && !T.dead && Math.hypot(T.x - P.x, T.z - P.z) < 2.6 + (T.r || 0)) { if (P.swing === 's1') { hurtMob(T, 2.4, 'skill'); addFx({ t: 'crescent', x: T.x, z: T.z, life: 0.32 }); shake = 4; } else hurtMob(T, 1); } }
-  if (P.anim === 'skill' && CC.range && !(P.swing && P.swing.includes('_'))) for (const hf of [].concat(KA.skill.hit || [5])) if (f >= hf && !P.done[hf]) { P.done[hf] = 1; const T = P.target && !P.target.dead ? P.target : nearestMob(CC.range + 1); if (T) { if (CID === 'archer') { const tg = [T, ...mobs.filter(m => m !== T && !m.dead && m.kind === 'wolf' && Math.hypot(m.x - T.x, m.z - T.z) < 4).slice(0, 2)]; while (tg.length < 3) tg.push(T);   /* nobody else close: every arrow goes into the one target */ tg.forEach((m, i) => shoot(m, 1, true, i * 0.08));   /* plain arrows: no bonus damage, the normal hit roll */ } else shoot(T, 1.5, true, 0, 2.6); } }
+  if (P.anim === 'skill' && CC.range && !(P.swing && P.swing.includes('_'))) for (const hf of [].concat(KA.skill.hit || [5])) if (f >= hf && !P.done[hf]) { P.done[hf] = 1; const T = P.target && !P.target.dead ? P.target : nearestMob(CC.range + 1); if (T) { if (CID === 'archer') { const tg = [T, ...mobs.filter(m => m !== T && !m.dead && m.kind === 'wolf' && Math.hypot(m.x - T.x, m.z - T.z) < 4).slice(0, 2)]; while (tg.length < 3) tg.push(T);   /* nobody else close: every arrow goes into the one target */ tg.forEach((m, i) => { shoot(m, 1, true, i * 0.08); shots[shots.length - 1].vol = 1; });   /* plain arrows: no bonus damage, the normal hit roll */ } else shoot(T, 1.5, true, 0, 2.6); } }
   if (P.anim === 'skill' && !CC.range && !(P.swing && P.swing.includes('_'))) for (const hf of [].concat(KA.skill.hit || [2, 5])) if (f >= hf && !P.done[hf]) { P.done[hf] = 1; addFx({ t: 'whirl', x: P.x, z: P.z, life: 0.38 }); shake = 3; for (const m of mobs) if (!m.dead && Math.hypot(m.x - P.x, m.z - P.z) < 2.7) hurtMob(m, 1.5, 'skill'); }
   }
   if (P.anim === 'pick' && f >= (KA.pick.hit || 3) && !P.done.p) { P.done.p = 1; takeDrops(); }
@@ -2087,8 +2087,8 @@ function resize() {
   // HUD scale: smaller on phones, anchored to each screen corner
   const pcU = Math.max(0.8, Math.min(1.3, innerHeight / 860)), u = UI.pc ? pcU : land ? Math.max(0.66, Math.min(1, innerHeight / 520)) : Math.max(0.7, Math.min(1, innerWidth / 480)), ut = UI.pc ? pcU : land ? u : Math.max(0.8, Math.min(1, innerWidth / 430));
   document.documentElement.style.setProperty('--u', u.toFixed(3)); document.documentElement.style.setProperty('--ut', ut.toFixed(3)); requestAnimationFrame(dockFit);
-  // world zoom: about half the old close-up, but never so far out that the view runs past the map's edges
-  const want = (land ? Math.max(1.2, innerHeight / 272) : Math.max(1.2, innerWidth / 300)) * ZOOM, fit = MAP ? Math.max(innerWidth / MAP.W, innerHeight / MAP.H) * 1.02 : 0; SC = Math.max(want, fit); K = SC * DPR;
+  // world zoom: about half the old close-up (PC 30 % farther out: the minimap follows, it shows 1.5x the view width), but never so far out that the view runs past the map's edges
+  const want = (land ? Math.max(1.2, innerHeight / 272) : Math.max(1.2, innerWidth / 300)) * ZOOM / (UI.pc ? 1.3 : 1), fit = MAP ? Math.max(innerWidth / MAP.W, innerHeight / MAP.H) * 1.02 : 0; SC = Math.max(want, fit); K = SC * DPR;
   VW = innerWidth / SC; VH = innerHeight / SC; gc.width = Math.round(innerWidth * DPR); gc.height = Math.round(innerHeight * DPR); gc.style.width = innerWidth + 'px'; gc.style.height = innerHeight + 'px';
   fc.width = Math.round(innerWidth * FD); fc.height = Math.round(innerHeight * FD); fc.style.width = innerWidth + 'px'; fc.style.height = innerHeight + 'px';
   const mc = $('mini'); mc.width = Math.round(mc.clientWidth * DPR); mc.height = Math.round(mc.clientHeight * DPR);
@@ -2580,7 +2580,37 @@ function drawFx() {
   skDraw(c, z);
   if (embers.length) { c.save(); c.globalCompositeOperation = 'lighter'; const px = Math.max(1, Math.round(z * 0.9)); for (const e of embers) { const u = e.age / e.life, [X, Y] = toScr(e.x, e.z, e.h); c.globalAlpha = 1 - u * u; c.fillStyle = u < 0.3 ? '#fff2c0' : u < 0.6 ? '#ffae40' : '#e8501a'; const w = px * e.s; c.fillRect(Math.round(X - w / 2), Math.round(Y - w / 2), w, w); } c.restore(); }
   for (const o of shots) { if (o.wait > 0) continue; const [X, Y] = toScr(o.x, o.z, o.h); c.save(); c.globalCompositeOperation = 'lighter';
-    if (o.kind === 'arrow') {   // shaft + arrowhead + fletching laid along the arrow's real screen-space path (ground direction and height slope)
+    if (o.kind === 'arrow' && o.vol) {   // 연사: a spectral hunting arrow - a tapering wind ribbon along its real path with two wisps winding round it and motes shed off it,
+      // then a real arrow on top: two-tone wooden shaft with sinew bindings, a steel leaf broadhead (lit edge, centre ridge, glint), blue-dyed barred fletching, nock
+      const s = z / 2 * 1.3, t = clock * 1000, sd = o.sd || (o.sd = Math.random() * 100), L = 1.15, TL = Math.min(4.2, 0.25 + o.age * o.sp);   // the tail: a fixed length of the real path behind the point (frame-rate independent), growing out of the bow
+      const [X2, Y2] = toScr(o.x - (o.vx || 0) * L, o.z - (o.vz || 0) * L, o.h - (o.vh || 0) * L), dl = Math.hypot(X - X2, Y - Y2) || 1, ux = (X - X2) / dl, uy = (Y - Y2) / dl, nx = -uy, ny = ux;
+      const Q = []; for (let i = 0; i <= 12; i++) { const dd = TL * i / 12; Q.push(toScr(o.x - (o.vx || 0) * dd, o.z - (o.vz || 0) * dd, o.h - (o.vh || 0) * dd)); }
+      if (Q.length > 2) { const n = Q.length, Lf = [], Rt = [], NN = Q.map((q, i) => { const a = Q[Math.max(0, i - 1)], b = Q[Math.min(n - 1, i + 1)], l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return [-(a[1] - b[1]) / l, (a[0] - b[0]) / l]; });
+        Q.forEach((q, i) => { const u = i / (n - 1), w = Math.sin(Math.min(1, u * 6) * 1.5708) * (1 - u) * 5 * s + 0.4; Lf.push([q[0] + NN[i][0] * w, q[1] + NN[i][1] * w]); Rt.push([q[0] - NN[i][0] * w, q[1] - NN[i][1] * w]); });
+        const E = Q[n - 1], rg = c.createLinearGradient(X, Y, E[0], E[1]); rg.addColorStop(0, 'rgba(215,245,255,.62)'); rg.addColorStop(0.35, 'rgba(120,200,255,.34)'); rg.addColorStop(1, 'rgba(60,130,255,0)');
+        c.fillStyle = rg; c.beginPath(); c.moveTo(Lf[0][0], Lf[0][1]); for (let i = 1; i < n; i++) c.lineTo(Lf[i][0], Lf[i][1]); for (let i = n - 1; i >= 0; i--) c.lineTo(Rt[i][0], Rt[i][1]); c.closePath(); c.fill();   // the wind ribbon
+        c.lineCap = 'round'; for (let k = 0; k < 2; k++) { c.beginPath(); for (let i = 0; i < n; i++) { const u = i / (n - 1), off = Math.sin(i * 1.15 - t * 0.024 + k * Math.PI + sd) * (1.5 + 5.5 * u) * s * (1 - u * 0.4), px = Q[i][0] + NN[i][0] * off, py = Q[i][1] + NN[i][1] * off; i ? c.lineTo(px, py) : c.moveTo(px, py); }
+          const wg = c.createLinearGradient(X, Y, E[0], E[1]); wg.addColorStop(0, k ? 'rgba(255,255,255,.75)' : 'rgba(170,230,255,.8)'); wg.addColorStop(1, 'rgba(120,190,255,0)'); c.strokeStyle = wg; c.lineWidth = (k ? 0.8 : 1.2) * s; c.stroke(); }   // two wisps winding round the path
+        for (let i = 1; i < n; i++) for (let j = 0; j < 2; j++) { const h1 = Math.sin(sd * 7.1 + i * 12.9898 + j * 78.233) * 43758.5453, r1 = h1 - Math.floor(h1), u = i / (n - 1), off = (r1 - 0.5) * 2 * (3 + 9 * u) * s, back = r1 * 4 * s, px = Q[i][0] + NN[i][0] * off - ux * back, py = Q[i][1] + NN[i][1] * off - uy * back, ps = Math.max(1, (1.6 - u) * s);
+          c.globalAlpha = (1 - u) * 0.85; c.fillStyle = j ? '#ffffff' : '#9fdcff'; c.fillRect(px - ps / 2, py - ps / 2, ps, ps); } c.globalAlpha = 1; }   // motes shed off it
+      const hg = c.createRadialGradient(X, Y, 0, X, Y, 11 * s); hg.addColorStop(0, 'rgba(225,248,255,.7)'); hg.addColorStop(0.4, 'rgba(110,190,255,.28)'); hg.addColorStop(1, 'rgba(60,140,255,0)'); c.fillStyle = hg; c.beginPath(); c.arc(X, Y, 11 * s, 0, 7); c.fill();   // spectral light round the head
+      c.globalCompositeOperation = 'source-over'; const hd = 7.5 * s, hw = 3 * s, fl = 6.5 * s, fw = 2.9 * s, Hx = X - ux * hd * 0.75, Hy = Y - uy * hd * 0.75;
+      c.lineCap = 'butt'; c.strokeStyle = '#2e1c0c'; c.lineWidth = 2.3 * s; c.beginPath(); c.moveTo(X2, Y2); c.lineTo(Hx, Hy); c.stroke();   // shaft: dark wood...
+      c.strokeStyle = '#a5794a'; c.lineWidth = 0.9 * s; c.beginPath(); c.moveTo(X2 + nx * 0.45 * s, Y2 + ny * 0.45 * s); c.lineTo(Hx + nx * 0.45 * s, Hy + ny * 0.45 * s); c.stroke();   // ...with its lit side
+      c.strokeStyle = '#d8c79a'; c.lineWidth = 0.7 * s; for (const [bx, by, nb] of [[Hx - ux * 0.6 * s, Hy - uy * 0.6 * s, 3], [X2 + ux * (fl + 0.8 * s), Y2 + uy * (fl + 0.8 * s), 3]]) for (let k = 0; k < nb; k++) { const cx = bx - ux * k * 0.9 * s, cy = by - uy * k * 0.9 * s; c.beginPath(); c.moveTo(cx + nx * 1.35 * s, cy + ny * 1.35 * s); c.lineTo(cx - nx * 1.35 * s, cy - ny * 1.35 * s); c.stroke(); }   // sinew bindings
+      for (const sg of [1, -1]) { const fr = [X2 + ux * fl, Y2 + uy * fl], tip = [X2 + ux * 1.2 * s + nx * fw * sg, Y2 + uy * 1.2 * s + ny * fw * sg], bk = [X2 - ux * 0.9 * s + nx * fw * 0.95 * sg, Y2 - uy * 0.9 * s + ny * fw * 0.95 * sg];
+        const fg = c.createLinearGradient(X2, Y2, X2 + nx * fw * sg, Y2 + ny * fw * sg); fg.addColorStop(0, '#2f6fae'); fg.addColorStop(0.55, '#7cc0f2'); fg.addColorStop(1, '#e4f4ff'); c.fillStyle = fg;
+        c.beginPath(); c.moveTo(fr[0], fr[1]); c.quadraticCurveTo(X2 + ux * fl * 0.55 + nx * fw * 0.95 * sg, Y2 + uy * fl * 0.55 + ny * fw * 0.95 * sg, tip[0], tip[1]); c.lineTo(bk[0], bk[1]); c.lineTo(X2 - ux * 0.4 * s, Y2 - uy * 0.4 * s); c.closePath(); c.fill();   // a dyed vane, cut back at the end
+        c.strokeStyle = 'rgba(20,50,90,.55)'; c.lineWidth = 0.5 * s; for (const f of [0.3, 0.55, 0.8]) { const ax = X2 + ux * fl * f, ay = Y2 + uy * fl * f; c.beginPath(); c.moveTo(ax, ay); c.lineTo(ax - ux * 1.6 * s + nx * fw * 0.85 * sg, ay - uy * 1.6 * s + ny * fw * 0.85 * sg); c.stroke(); } }   // barred barbs
+      c.strokeStyle = '#eaf6ff'; c.lineWidth = 0.6 * s; c.beginPath(); c.moveTo(X2 + ux * fl, Y2 + uy * fl); c.lineTo(X2 - ux * 0.4 * s, Y2 - uy * 0.4 * s); c.stroke();   // the cock vane seen edge-on
+      c.strokeStyle = '#140d06'; c.lineWidth = 2.8 * s; c.beginPath(); c.moveTo(X2 - ux * 0.4 * s, Y2 - uy * 0.4 * s); c.lineTo(X2 - ux * 1.5 * s, Y2 - uy * 1.5 * s); c.stroke();   // nock
+      const Tp = [X + ux * hd * 0.25, Y + uy * hd * 0.25], Bs = [Hx + ux * 0.6 * s, Hy + uy * 0.6 * s], Wl = [Hx + nx * hw - ux * 0.9 * s, Hy + ny * hw - uy * 0.9 * s], Wr = [Hx - nx * hw - ux * 0.9 * s, Hy - ny * hw - uy * 0.9 * s];
+      const bg = c.createLinearGradient(Hx + nx * hw, Hy + ny * hw, Hx - nx * hw, Hy - ny * hw); bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.45, '#c9d6e4'); bg.addColorStop(0.55, '#7d8a9c'); bg.addColorStop(1, '#4a5466'); c.fillStyle = bg; c.shadowColor = '#7cc8ff'; c.shadowBlur = 6 * s;
+      c.beginPath(); c.moveTo(Tp[0], Tp[1]); c.quadraticCurveTo(X - ux * hd * 0.3 + nx * hw * 1.05, Y - uy * hd * 0.3 + ny * hw * 1.05, Wl[0], Wl[1]); c.lineTo(Bs[0], Bs[1]); c.lineTo(Wr[0], Wr[1]); c.quadraticCurveTo(X - ux * hd * 0.3 - nx * hw * 1.05, Y - uy * hd * 0.3 - ny * hw * 1.05, Tp[0], Tp[1]); c.closePath(); c.fill(); c.shadowBlur = 0;   // steel leaf broadhead, swept barbs
+      c.strokeStyle = 'rgba(25,30,40,.8)'; c.lineWidth = 0.5 * s; c.stroke(); c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 0.6 * s; c.beginPath(); c.moveTo(Tp[0], Tp[1]); c.lineTo(Bs[0], Bs[1]); c.stroke();   // edge line + centre ridge
+      c.globalCompositeOperation = 'lighter'; const gl = 0.55 + 0.45 * Math.sin(t * 0.03 + sd), gs = (3 + 3 * gl) * s; c.strokeStyle = `rgba(235,250,255,${(0.5 + 0.5 * gl).toFixed(2)})`; c.lineWidth = 0.7 * s;
+      c.beginPath(); c.moveTo(Tp[0] - gs, Tp[1]); c.lineTo(Tp[0] + gs, Tp[1]); c.moveTo(Tp[0], Tp[1] - gs); c.lineTo(Tp[0], Tp[1] + gs); c.stroke(); }   // a glint on the point
+    else if (o.kind === 'arrow') {   // shaft + arrowhead + fletching laid along the arrow's real screen-space path (ground direction and height slope)
       const [X2, Y2] = toScr(o.x - (o.vx || 0) * 1.0, o.z - (o.vz || 0) * 1.0, o.h - (o.vh || 0) * 1.0), [X3, Y3] = toScr(o.x - (o.vx || 0) * 2.2, o.z - (o.vz || 0) * 2.2, o.h - (o.vh || 0) * 2.2);
       const dl = Math.hypot(X - X2, Y - Y2) || 1, ux = (X - X2) / dl, uy = (Y - Y2) / dl, nx = -uy, ny = ux, s = z / 2, hd = 5.5 * s, hw = 2.2 * s, fl = 4 * s, fw = 2.4 * s;
       const gr = c.createLinearGradient(X3, Y3, X, Y); gr.addColorStop(0, o.big ? 'rgba(150,210,255,0)' : 'rgba(255,240,200,0)'); gr.addColorStop(1, o.big ? 'rgba(150,210,255,.6)' : 'rgba(255,240,200,.32)');
