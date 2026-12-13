@@ -110,7 +110,7 @@
       if (die) noise({ t: t + 0.05, type: 'bandpass', q: 1.4, f: [900, 300], a: 0.02, d: 0.25 * k, v: v * 0.45, pan: o.pan, rev: 0.3 }); },
     arrow(o) { noise({ type: 'bandpass', q: 2.5, f: [3800, 2000], a: 0.02, d: 0.05, v: 0.3 * o.v, pan: o.pan }); },   // the arrow's last hiss; the strike itself is 'hit'
     bow(o, big) { const t = now(), f = rnd(88, 100);
-      pluckS(f, t, 0.6 * o.v, o.pan); pluckS(f * 2.01, t + 0.002, 0.18 * o.v, o.pan);
+      tone({ t, f: [f * 2, f * 1.6], w: 'triangle', lp: 1100, a: 0.002, d: 0.34, v: 0.42 * o.v, pan: o.pan }); tone({ t, f: [f, f * 0.94], w: 'sawtooth', lp: 600, a: 0.002, d: 0.24, v: 0.3 * o.v, pan: o.pan });
       noise({ t, type: 'highpass', q: 0.6, f: [2500], a: 0.001, d: 0.035, v: 0.55 * o.v, pan: o.pan }); tone({ t, f: [150, 70], a: 0.002, d: 0.07, v: 0.4 * o.v, pan: o.pan });   // the string's snap and the limbs' knock
       noise({ t: t + 0.02, type: 'bandpass', q: 2.5, f: [3600, 1300], a: 0.04, d: big ? 0.3 : 0.2, v: 0.26 * o.v, pan: o.pan }); },
     cast(o, big) { noise({ type: 'lowpass', q: 1.5, f: [250, 2600], a: 0.18, d: 0.25, v: (big ? 0.8 : 0.58) * o.v, pan: o.pan, rev: 0.3 }); tone({ f: [70, 150], a: 0.16, d: 0.2, v: (big ? 0.4 : 0.28) * o.v, pan: o.pan }); crackle(o, 0.35, 8); },
@@ -192,7 +192,8 @@
   // a bowstring let go: a real plucked string (Karplus-Strong, as the lute) through a dark filter, and the knock of the limbs
   const pluckS = (f, t, v, pan) => { const m = Math.round(69 + 12 * Math.log2(f / 440)), K = ksBuf(m, 'l'), s = A.createBufferSource(); s.buffer = K.buf; s.playbackRate.value = K.rate * f / mtof(m);
     const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1900; const e = A.createGain(); e.gain.setValueAtTime(v, t); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.42); s.connect(lp); lp.connect(e); e.connect(chain(SFX, pan, 0.2)); s.start(t); s.stop(t + 0.45); };
-  const twang = (o, t, f, v) => { pluckS(f, t, v * o.v, o.pan); nz({ t, type: 'highpass', q: 0.6, fp: [[0, 2600]], g: [[0, 0], [0.001, v * 0.6], [0.03, 0]], v: o.v, pan: o.pan }); sub(o, t, 150, 70, 0.07, v * 0.6); };
+  const twang = (o, t, f, v) => { os({ t, w: 'triangle', lp: 1100, fp: [[0, f * 2], [0.34, f * 1.6]], g: [[0, 0], [0.002, v * 0.7], [0.34, 0]], v: o.v, pan: o.pan }); os({ t, w: 'sawtooth', lp: 600, fp: [[0, f], [0.24, f * 0.94]], g: [[0, 0], [0.002, v * 0.5], [0.24, 0]], v: o.v, pan: o.pan });   // the bowstring as it was (the user preferred it to the plucked string)
+    nz({ t, type: 'highpass', q: 0.6, fp: [[0, 2600]], g: [[0, 0], [0.001, v * 0.6], [0.03, 0]], v: o.v, pan: o.pan }); sub(o, t, 150, 70, 0.07, v * 0.6); };
   // debris falling back: pebbles bouncing
   const debris = (o, t, n, spread, v) => { for (let i = 0; i < n; i++) { const tt = t + Math.pow(Math.random(), 0.7) * spread, f = rnd(700, 2600); nz({ t: tt, type: 'bandpass', q: 3, fp: [[0, f]], g: [[0, 0], [0.002, v * rnd(0.3, 1)], [rnd(0.02, 0.06), 0]], v: o.v, pan: o.pan + rnd(-0.3, 0.3) }); if (Math.random() < 0.4) os({ t: tt, fp: [[0, rnd(140, 260)], [0.05, 90]], g: [[0, 0], [0.002, v * 0.5], [0.06, 0]], v: o.v, pan: o.pan }); } };
 
@@ -245,7 +246,7 @@
       debris(o, t + 0.1, 18, 0.9, 0.22); },
     // ---- archer ----
     // 조준 사격: a fully drawn shot: the heavier string, then the arrow's whistle away
-    aimshot(o) { const t = now() + 0.01; twang(o, t, rnd(80, 90), 0.4); whistle(o, t + 0.02, 0.3, 3400, 1900, 0.3); air(o, t, 0.28, 2800, 4200, 2000, 0.28, 3, 0.1); },
+    aimshot(o) { const t = now() + 0.01; whistle(o, t + 0.02, 0.3, 3400, 1900, 0.3); air(o, t, 0.28, 2800, 4200, 2000, 0.28, 3, 0.1); },
     // 덫 설치: iron jaws spread on the spring, a catch clicks, chain links settle, soil patted down
     trapset(o) { const t = now(); nz({ t, type: 'bandpass', q: 12, fp: [[0, 900], [0.1, 1300]], g: [[0, 0], [0.01, 0.5], [0.11, 0]], v: o.v, pan: o.pan, am: [38, 0.7] });   // the spring creaking open
       for (const k of [0.1, 0.17]) nz({ t: t + k, type: 'highpass', q: 1, fp: [[0, 3500]], g: [[0, 0], [0.001, 0.4], [0.012, 0]], v: o.v, pan: o.pan });
@@ -268,15 +269,14 @@
       grit(o, t, 16, 0.12, 2500, 7000, 0.5 * k); shards(o, t + 0.01, big ? 28 : 16, 0.55, 1900, 7400, 0.05 * k, 0.6);
       nz({ t: t + 0.08, type: 'bandpass', q: 1.2, fp: [[0, 1800], [1.1, 500]], g: [[0, 0], [0.15, 0.18 * k], [1.2, 0]], v: o.v, pan: o.pan, rev: 0.6 }); },
     // 화살비: arrows loosed high, their whistle coming back down over the target, then a patter of shafts striking for 3 s
-    volleyup(o) { const t = now(); for (let i = 0; i < 3; i++) twang(o, t + i * 0.014, rnd(80, 98), 0.3); for (let i = 0; i < 4; i++) whistle(o, t + 0.03 + i * 0.03, 0.42, rnd(1800, 2300), rnd(3000, 3600), 0.16, o.pan + rnd(-0.2, 0.2), 0.4); air(o, t, 0.4, 1500, 3500, 4500, 0.25, 2, 0.3); },
+    volleyup(o) { const t = now(); for (let i = 0; i < 4; i++) whistle(o, t + 0.03 + i * 0.03, 0.42, rnd(1800, 2300), rnd(3000, 3600), 0.16, o.pan + rnd(-0.2, 0.2), 0.4); air(o, t, 0.4, 1500, 3500, 4500, 0.25, 2, 0.3); },
     rain(o) { const t = now(); for (let i = 0; i < 6; i++) whistle(o, t + i * 0.04, 0.33, rnd(3600, 4200), rnd(1300, 1700), 0.2, o.pan + rnd(-0.2, 0.2), 0.3);
       air(o, t, 0.34, 4500, 2500, 1500, 0.35, 1.5, 0.3);
       for (let i = 0; i < 46; i++) { const tt = t + 0.28 + Math.random() * 3.0, p = o.pan + rnd(-0.35, 0.35); nz({ t: tt, type: 'bandpass', q: 2, fp: [[0, rnd(900, 1800)], [0.03, 400]], g: [[0, 0], [0.001, rnd(0.1, 0.3)], [0.04, 0]], v: o.v, pan: p });
         if (Math.random() < 0.5) os({ t: tt, fp: [[0, rnd(150, 230)], [0.05, 80]], g: [[0, 0], [0.002, 0.18], [0.07, 0]], v: o.v, pan: p });
         if (Math.random() < 0.35) nz({ t: tt + 0.004, type: 'bandpass', q: 16, fp: [[0, rnd(150, 210)]], g: [[0, 0], [0.003, 0.9], [0.14, 0]], v: o.v, pan: p }); } },   // the shaft quivering in the ground
     // 관통 사격: fifteen strings let go at once (a ragged chorus of twangs) and a sheet of arrows tearing the air in a fan
-    pierce(o) { const t = now(); for (let i = 0; i < 5; i++) { const tt = t + i * 0.012 + rnd(0, 0.006); twang(o, tt, rnd(80, 100), 0.32); }
-      air(o, t + 0.02, 0.45, 1400, 4200, 2600, 0.6, 1.1, 0.2, [[0, -0.5], [0.45, 0.5]]); for (let i = 0; i < 4; i++) whistle(o, t + 0.03 + i * 0.02, 0.42, rnd(3000, 3800), rnd(1600, 2200), 0.16, o.pan + (i - 1.5) * 0.25, 0.25); },
+    pierce(o) { const t = now(); air(o, t + 0.02, 0.45, 1400, 4200, 2600, 0.6, 1.1, 0.2, [[0, -0.5], [0.45, 0.5]]); for (let i = 0; i < 4; i++) whistle(o, t + 0.03 + i * 0.02, 0.42, rnd(3000, 3800), rnd(1600, 2200), 0.16, o.pan + (i - 1.5) * 0.25, 0.25); },
     // 사냥꾼의 표식: a low omen bell and a breath drawn in
     mark(o) { const t = now(); nz({ t, type: 'highpass', q: 0.7, fp: [[0, 1800], [0.4, 4200]], g: [[0, 0], [0.38, 0.14], [0.42, 0]], v: o.v, pan: o.pan, rev: 0.5 });
       ring(o, t + 0.4, 196, 2.4, 0.08, [[1, 1, 1], [2.76, 0.45, 0.6], [5.4, 0.2, 0.35], [8.9, 0.1, 0.2]], 0.9); ring(o, t + 0.41, 1568, 0.9, 0.03, null, 0.8); },
