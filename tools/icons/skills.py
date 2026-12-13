@@ -18,6 +18,7 @@ TINT = {  # (glow colour, glyph shadow tint)
     'archer': ((120, 230, 110), (170, 220, 150)),
     'fire': ((255, 110, 30), (255, 170, 70)),
     'arcane': ((170, 120, 255), (190, 170, 240)),
+    'mana': ((70, 150, 255), (150, 185, 255)),
 }
 
 
@@ -481,6 +482,22 @@ def skill_a_reaper(g):
     g.circle(0.77, 0.25, 0.03, 0)
     g.poly([(0.7, 0.36), (0.78, 0.33), (0.76, 0.4), (0.71, 0.42)])
     return 'arcane'
+
+
+def drop(g, cx, cy, r, v=255):
+    # a falling drop: round belly, pointed top
+    g.circle(cx, cy, r, v)
+    g.poly([(cx - r * 0.97, cy - r * 0.2), (cx, cy - r * 2.3), (cx + r * 0.97, cy - r * 0.2)], v)
+
+
+def skill_a_steal(g):
+    # steal arrow: an arrow driven through a mana drop, the drained mana running back along the shaft to the archer
+    drop(g, 0.62, 0.42, 0.17)
+    drop(g, 0.62, 0.42, 0.1, 0)
+    arrow(g, 0.14, 0.86, 0.86, 0.14, w=0.04, head=0.13)
+    for k, (x, y, r) in enumerate(((0.36, 0.5, 0.05), (0.26, 0.6, 0.038), (0.18, 0.69, 0.028))):
+        drop(g, x - 0.06, y - 0.06, r)
+    return 'mana'
 
 
 def skill_m_mshield(g):

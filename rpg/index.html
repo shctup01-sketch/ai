@@ -483,7 +483,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=220" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=221" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -558,14 +558,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=220"></script>
+<script src="audio.js?v=221"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 220;
+const CELL = 80, AX = 40, AY = 60, V = 221;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1267,7 +1267,7 @@ const SKD = {
     { id: 'a_pierce', lv: 40, n: '관통 사격', k: '부채꼴 공격', mp0: 50, cd: 10, d: '전방 부채꼴로 화살 15발 — 12m 안 모두에게 활 대미지 + 3d8 + L/4' },
     { id: 'a_mark', lv: 50, n: '사냥꾼의 표식', k: '약화', mp0: 30, cd: 20, d: '대상이 15초간 받는 피해 +12%' },
     { id: 'a_wind', lv: 60, n: '바람의 발걸음', k: '강화', mp0: 60, cd: 30, sb: 20, d: '20초간 공격 속도 +20%, 이동 속도 +20%' },
-    { id: 'a_reaper', lv: 70, n: '사신의 화살', k: '단일 공격', mp0: 120, cd: 45, d: '1.5초 조준 뒤 활 대미지 × 4 + 6d10, 치명이면 × 2' } ],
+    { id: 'a_reaper', lv: 70, n: '스틸 화살', k: '강화', mp0: 0, cd: 5, sb: 300, hp: 50, ic: 'skill_a_steal', d: '생명력 50을 희생해 300초간 물리 공격 대미지의 20%만큼 MP를 흡수한다' } ],
   mage: [
     { id: 's1', lv: 1, n: '화염구', k: '단일 공격', mp0: 12, cd: 1.5, ic: 'skill_fireball', d: '2d6 + L/2 + 주력' },
     { id: 'm_mshield', lv: 5, n: '마나 방패', k: '방어', mp0: 30, cd: 30, sb: 15, d: '피해 (20 + L×3) 흡수, 15초' },
@@ -1445,7 +1445,7 @@ const mname = m => (MT[m.type] || {}).name || m.name || '대상';
 function hurtMob(m, mult, kind) {
   if (m.dead) return; if (m.kind === 'wolf') { batT = clock; if (!batOn) { batOn = true; SND.battle(true); } } SND.cls = CID; const sk = mult >= 2 ? 's1' : mult > 1 ? 's2' : '';
   if (!sk && Math.random() > pcHitChance(m)) { addNum(m, 0, 'miss'); if (m.kind === 'wolf') { m.state = 'chase'; m.prov = clock + 8; } return; }
-  const r = dmgRoll(m, sk); if (m.markT > 0) r.v = Math.round(r.v * 1.12); if (!NET && known('k_thirst')) P.hp = Math.min(ST.maxHp, P.hp + r.v * 0.04); m.hp -= r.v; m.hitT = 0.35; addNum(m, r.v, r.crit ? 'crit' : kind === 'skill' ? 'skill' : 'hit'); if (!NET) { if (ST.ls) P.hp = Math.min(ST.maxHp, P.hp + r.v * ST.ls / 100); if (ST.mpls && CID === 'mage') P.mp = Math.min(ST.maxMp, P.mp + r.v * ST.mpls / 100); for (const p of ST.pr || []) if (Math.random() < p[0]) { if (p[1] === 'drain') { P.hp = Math.min(ST.maxHp, P.hp + p[2]); addNum(P, p[2], 'heal'); } else if (p[1] === 'stun') { if (!(MT[m.type] || {}).boss) { m.stunT = p[2]; log(`${mname(m)}: ${p[2]}초 기절`); } } else if (p[1] === 'slow') { m.slowT = p[2]; log(`${mname(m)}: ${p[2]}초 둔화`); } else if (p[1] === 'poison') { m.poiT = 5; m.poi = p[2]; m.poiA = 0; log(`${mname(m)}: 중독`); } else { m.hp -= p[2]; addNum(m, p[2], 'skill'); } } } if (m.kind === 'scare') { train(r.v); if (m.hp <= 0) m.hp = m.max; } addFx({ t: 'spark', x: m.x, z: m.z, h: m.kind === 'wolf' ? mobC(m) : 1.15, life: 0.22, big: r.crit || kind === 'skill' }); hitFeel(m, r.crit || kind === 'skill');
+  const r = dmgRoll(m, sk); if (m.markT > 0) r.v = Math.round(r.v * 1.12); if (!NET && known('k_thirst')) P.hp = Math.min(ST.maxHp, P.hp + r.v * 0.04); if (P.sb && P.sb.a_reaper > 0) P.mp = Math.min(ST.maxMp, P.mp + r.v * 0.2);   /* 스틸 화살: 물리 대미지의 20% MP 흡수 */ m.hp -= r.v; m.hitT = 0.35; addNum(m, r.v, r.crit ? 'crit' : kind === 'skill' ? 'skill' : 'hit'); if (!NET) { if (ST.ls) P.hp = Math.min(ST.maxHp, P.hp + r.v * ST.ls / 100); if (ST.mpls && CID === 'mage') P.mp = Math.min(ST.maxMp, P.mp + r.v * ST.mpls / 100); for (const p of ST.pr || []) if (Math.random() < p[0]) { if (p[1] === 'drain') { P.hp = Math.min(ST.maxHp, P.hp + p[2]); addNum(P, p[2], 'heal'); } else if (p[1] === 'stun') { if (!(MT[m.type] || {}).boss) { m.stunT = p[2]; log(`${mname(m)}: ${p[2]}초 기절`); } } else if (p[1] === 'slow') { m.slowT = p[2]; log(`${mname(m)}: ${p[2]}초 둔화`); } else if (p[1] === 'poison') { m.poiT = 5; m.poi = p[2]; m.poiA = 0; log(`${mname(m)}: 중독`); } else { m.hp -= p[2]; addNum(m, p[2], 'skill'); } } } if (m.kind === 'scare') { train(r.v); if (m.hp <= 0) m.hp = m.max; } addFx({ t: 'spark', x: m.x, z: m.z, h: m.kind === 'wolf' ? mobC(m) : 1.15, life: 0.22, big: r.crit || kind === 'skill' }); hitFeel(m, r.crit || kind === 'skill');
   if (m.kind === 'scare') { m.anim = 'scareHit'; m.t = 0; m.flip = m.x < P.x; m.flash = 1; } else if (m.anim !== 'atk') { m.anim = 'hit'; m.t = 0; }
   if (m.kind === 'wolf') { m.state = 'chase'; m.prov = clock + 8; }
   if (m.hp <= 0) killMob(m);
@@ -1539,7 +1539,7 @@ function castSk(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) ret
         skAfter(0.04 + u / 36, () => { if (m.dead) return; const r = wRoll(m); r.v += dice(3, 8) + Math.floor(S.lv / 4); skHit(m, r, { big: 1, col: '#e4ffb4' }); }); } return true; }
     case 'a_mark': { if (!needT(14)) return false; pay(); swing('skill'); T.markT = 15; SND.play('mark', T.x, T.z); addFx({ t: 'mark', x: T.x, z: T.z, life: 0.8, m: T }); log(`${mname(T)}에게 사냥꾼의 표식을 남겼습니다.`); return true; }
     case 'a_wind': { pay(); P.sb[id] = s.sb; addFx({ t: 'windup', x: P.x, z: P.z, life: 0.9 }); SND.play('wind', P.x, P.z); log(`${s.n}! ${s.d}`); return true; }
-    case 'a_reaper': { if (!needT(16)) return false; pay(); P.aim = { T, t: 1.5 }; P.anim = 'idle'; addFx({ t: 'aimfx', x: T.x, z: T.z, life: 1.5, m: T }); SND.play('reaperaim', P.x, P.z); log('사신의 화살을 겨눕니다…'); return true; }
+    case 'a_reaper': { if (P.hp <= s.hp + 1) { toast('생명력이 부족합니다'); return false; } pay(); P.hp -= s.hp; P.hurtT = Math.max(P.hurtT, 0.3); P.sb[id] = s.sb; addFx({ t: 'shieldup', x: P.x, z: P.z, life: 0.9 }); SND.play('mark', P.x, P.z); log(`${s.n}! ${s.d}`); return true; }   // 스틸 화살 (id는 예전 사신의 화살 그대로: 배운 스킬·책·단축창이 이어진다)
     // ---------------- mage
     case 'm_mshield': { pay(); P.sb[id] = s.sb; P.ms = 20 + S.lv * 3; addFx({ t: 'shieldup', x: P.x, z: P.z, life: 0.8 }); SND.play('mshield', P.x, P.z); log(`마나 방패: 피해 ${P.ms} 흡수`); return true; }
     case 'm_frost': { if (!needT(12)) return false; pay(); swing(); proj('frost', T, 26, () => { const r = mRoll(2, 6, S.lv / 2); skHit(T, r, { slow: 3, magic: 1, col: '#bfe6ff' }); T.frzT = Math.max(T.frzT || 0, 0.25); SND.play('frosthit', T.x, T.z); addFx({ t: 'iceburst', x: T.x, z: T.z, life: 0.4, r: 0.6 }); }); SND.play('frostcast', P.x, P.z); return true; }
@@ -2514,6 +2514,7 @@ function skDraw(c, z) { if (!FXT.ok) return; const M = PPM * z; c.save(); c.glob
     if (P.sb.k_will > 0) { fxSp(c, 'aura', '#ff5a3a', Xb, Yb, 1.4 * M, 2.4 * M, 0, 0.35 + Math.sin(clock * 8) * 0.1); }
     if (P.sb.m_mshield > 0 && P.ms > 0) { fxSp(c, 'ripple', '#8ab8ff', Xb, Yb, 1.7 * M, 2.3 * M, 0, 0.35 + Math.sin(clock * 5) * 0.08); }
     if (P.sb.a_wind > 0) { fxGr(c, 'swirl', '#d4ffb0', X, Y, 0.9 * M, -clock * 6, 0.45); }
+    if (P.sb.a_reaper > 0) { fxGr(c, 'swirl', '#8ab8ff', X, Y, 0.75 * M, clock * 4, 0.3); }
     if (P.sb.s3 > 0 && CID !== 'knight') { fxGr(c, CID === 'mage' ? 'holy' : 'circle', CID === 'mage' ? '#c8a8ff' : '#e4ffb4', X, Y, 0.95 * M, clock * 1.2, 0.45); } }
   c.restore(); }
 function drawFx() {
@@ -2779,7 +2780,7 @@ function skHtml() { const sel = SKI[SKW.sel] ? SKI[SKW.sel] : SKL[0], bkOf = s =
     : bk ? `<button class="btn${S.lv >= sel.lv || ALLW ? ' pri' : ' off'}" data-a="use_${sel.bk}">${SKBOOK[CID]} 읽기</button>` : `<button class="btn off">${SKBOOK[CID]}가 필요합니다</button>`;
   const n = SKL.filter(s => known(s.id)).length;
   return `<h3>스킬 <small>${CLS[CID].name} · ${n} / ${SKL.length} 습득</small></h3><div class="skw"><div class="skg">${SKL.map(cell).join('')}</div>
-    <div class="skd">${ICO(sel.ic)}<h4>${esc(sel.n)}${sel.add ? ' <em>비전</em>' : ''}</h4><p class="skm">Lv${sel.lv} · ${esc(sel.k)}${sel.pas ? '' : ` · MP ${skMp(sel)} · 재사용 ${sel.cd}초`}${sel.sb ? ` · 지속 ${sel.sb}초` : ''}</p><p>${esc(sel.d)}</p>
+    <div class="skd">${ICO(sel.ic)}<h4>${esc(sel.n)}${sel.add ? ' <em>비전</em>' : ''}</h4><p class="skm">Lv${sel.lv} · ${esc(sel.k)}${sel.pas ? '' : ` · ${sel.hp ? 'HP ' + sel.hp : 'MP ' + skMp(sel)} · 재사용 ${sel.cd}초`}${sel.sb ? ` · 지속 ${sel.sb}초` : ''}</p><p>${esc(sel.d)}</p>
     <p class="sks ${k ? 'ok' : ''}">${st(sel)}${!k && sel.lv > 1 ? ` — 「${SKBOOK[CID]}: ${esc(sel.n)}」를 읽으면 배웁니다.${sel.lv <= 15 ? ' 비슷한 레벨의 사냥터 몬스터가 떨어뜨립니다.' : sel.lv >= 50 ? ' 정예 몬스터만 아주 드물게 떨어뜨립니다.' : ' 사냥터 몬스터가 드물게 떨어뜨립니다.'}` : ''}</p>
     ${k && !sel.pas ? `<p class="dghint">${UI.pc ? '아이콘을 끌어서' : '아이콘을 꾹 누른 채 끌어서'} 단축 슬롯${abOk(sel.id) ? '이나 자동 버프 칸' : ''}에 놓으세요.${q >= 0 ? ` (${qLab(q)})` : ''}${S.ab.includes(sel.id) ? ' (자동 버프 등록됨)' : ''}</p>` : ''}<div class="row">${btn}<button class="btn" data-a="close">닫기</button></div></div></div>`; }
 function qHtml() { const tile = (i, a) => { const e = S.qs[i]; return `<button class="btn qt" data-a="${a}"><b>${(i % QN + 1) % 10}</b>${e ? esc(qName(e)) : '<i>비어 있음</i>'}</button>`; };
@@ -2787,7 +2788,7 @@ function qHtml() { const tile = (i, a) => { const e = S.qs[i]; return `<button c
   const i = QSD.slot, cur = S.qs[i], ids = new Set(); for (const id in CNT) if (cGet(id) > 0 && qOk(id)) ids.add(id); for (const b of S.bag) if (IT[b.id] && IT[b.id].st && qOk(b.id)) ids.add(b.id);
   const opt = (code, icon, name, sub) => `<div class="item${cur === code ? ' on' : ''}">${icon}<div><b>${esc(name)}</b>${sub}</div><button class="btn${cur === code ? ' off' : ''}" data-a="qset_${code}">${cur === code ? '등록됨' : '등록'}</button></div>`;
   return `<h3>${qLab(i)}${UI.pc ? ` <small>(키 ${(i % QN + 1) % 10})</small>` : ''}</h3><p class="hint">스킬이나 소모품을 골라 이 칸에 등록합니다. 칸을 길게 누르면${UI.pc ? '(또는 우클릭)' : ''} 언제든 바꿀 수 있어요.</p><div class="list qlist">`
-    + SKL.filter(s => !s.pas && known(s.id)).map(s => opt(s.id, ICO(s.ic), s.n, `MP ${skMp(s)} · 재사용 ${s.cd}초`)).join('')
+    + SKL.filter(s => !s.pas && known(s.id)).map(s => opt(s.id, ICO(s.ic), s.n, `${s.hp ? 'HP ' + s.hp : 'MP ' + skMp(s)} · 재사용 ${s.cd}초`)).join('')
     + opt('pot', ICO('pot_hp1'), '체력 물약 (자동)', `가진 체력 물약 중 알맞은 것을 마십니다 (${potN()}개)`)
     + [...ids].map(id => opt('i:' + id, iIcon(id), IT[id].n, `${have(id)}개 보유`)).join('')
     + `</div><div class="row">${cur ? '<button class="btn" data-a="qclr">비우기</button>' : ''}<button class="btn" data-a="close">닫기</button></div>`; }
