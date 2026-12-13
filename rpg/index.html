@@ -483,7 +483,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=225" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=226" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -558,14 +558,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=225"></script>
+<script src="audio.js?v=226"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 225;
+const CELL = 80, AX = 40, AY = 60, V = 226;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1638,7 +1638,7 @@ function useSkill(id) {
   if (!P.target) { if (id === 's1' || CC.range) { log('대상이 없습니다.'); return; } }
   P.wantSkill = id; P.engage = true; P.goal = null;
 }
-function startSwing(kind) { const T = P.target; if (T) P.dir = dirOf(T.x - P.x, T.z - P.z); const ch = kind === 'atk' && P.rv != null && arcOn(); P.rv = null; P.anim = kind === 's2' ? 'skill' : 'atk'; P.t = ch ? kT(KA.atk, ARC0) : 0; P.done = {}; P.swing = kind; if (!CC.range && kind !== 's2') SND.play('swing', P.x, P.z, kind === 's1'); if (NET) netSwing(kind, T); }
+function startSwing(kind) { const T = P.target; if (T) P.dir = dirOf(T.x - P.x, T.z - P.z); const ch = kind === 'atk' && P.rv != null && arcOn(); P.rv = null; P.anim = kind === 's2' ? 'skill' : 'atk'; P.t = ch ? kT(KA.atk, ARC0) : 0; P.done = {}; P.swing = kind; if (!CC.range && kind !== 's2') SND.play('swing', P.x, P.z, kind === 's1'); if (kind === 's2' && CID === 'archer') addFx({ t: 'volleyhead', me: 1, x: P.x, z: P.z, life: 0.95, rot: 0.01 }); if (NET) netSwing(kind, T); }
 
 function updatePlayer(dt) {
   if (!NET) updateSkills(dt);
@@ -2496,6 +2496,21 @@ function skFx(c, o, k, z) { if (!FXT.ok) return false; const M = PPM * z, t = o.
   else if (t === 'meteor') meteorDraw(c, o, k, M);   /* its circle is drawn on the ground layer (gDecal), under the monsters' feet */
   else if (t === 'mimp') meteorImpact(c, o, k, M, rot);
   else if (t === 'stopfx') { const [Xg, Yg] = toScr(P.x, P.z, 0), [X, Y] = toScr(P.x, P.z, 1.1), al = Math.min(1, (1 - k) * 4, k * 8); fxGr(c, 'circle', '#e8d8a8', Xg, Yg, 1.6 * M, -o.age * 0.6, al * 0.9); fxGr(c, 'holy', '#ffe8b0', Xg, Yg, 1.1 * M, o.age * 1.2, al * 0.6); fxSp(c, 'aura', '#fff0c8', X, Y, 1.6 * M, 2.8 * M, 0, al * 0.55); }
+  else if (t === 'volleyhead') {   // 연사: over the archer's head a flash, a flat ring of wind, three spectral arrows fanning up and out with light trails, and motes drifting off
+    const ox = o.me ? P.x : o.x, oz = o.me ? P.z : o.z, [X, Y] = toScr(ox, oz, 3.8), g1 = '#d8ffa0', g2 = '#9cf070', au = Math.sin(Math.min(1, k * 1.4) * Math.PI);
+    if (k < 0.35) { const f = 1 - k / 0.35; fxSp(c, 'flash1', '#f4ffd8', X, Y, (0.7 + k * 2) * M, (0.7 + k * 2) * M, rot, f); fxSp(c, 'glow', g1, X, Y, 1.6 * M, 1.6 * M, 0, f * 0.8); }
+    fxSp(c, 'aura', g2, X, Y - 0.2 * M, 1.1 * M, 1.7 * M, 0, au * 0.4);
+    c.save(); c.translate(X, Y + 0.1 * M); c.scale(1, SP); fxSp(c, 'ring', g1, 0, 0, (0.35 + e * 0.9) * M * 2, (0.35 + e * 0.9) * M * 2, o.age * 3, (1 - k) * 0.9); fxSp(c, 'swirl', g2, 0, 0, 1.1 * M, 1.1 * M, -o.age * 7, au * 0.6); c.restore();
+    for (let i = 0; i < 3; i++) { const d = Math.max(0, Math.min(1, (k - i * 0.07) / 0.8)); if (d <= 0) continue; const ed = 1 - (1 - d) * (1 - d), an = -Math.PI / 2 + (i - 1) * 0.42 * (0.4 + ed * 0.6), L = (0.2 + ed * 0.95) * M, ca = Math.cos(an), sa = Math.sin(an);
+      const hx = X + ca * L, hy = Y - 0.05 * M + sa * L, al = (d < 0.75 ? 1 : (1 - d) / 0.25);
+      fxSp(c, 'streak', g2, hx - ca * 0.55 * M, hy - sa * 0.55 * M, 1.2 * M, 0.3 * M, an, al * 0.85);   // the light trail behind each arrow
+      c.save(); c.globalAlpha = al; c.translate(hx, hy); c.rotate(an); const s0 = 0.17 * M, gr = c.createLinearGradient(-s0 * 4, 0, s0 * 1.4, 0); gr.addColorStop(0, 'rgba(180,255,120,0)'); gr.addColorStop(0.55, 'rgba(210,255,160,.85)'); gr.addColorStop(1, '#ffffff');
+        c.fillStyle = gr; c.beginPath(); c.moveTo(s0 * 1.4, 0); c.lineTo(-s0 * 0.2, -s0 * 0.62); c.lineTo(s0 * 0.05, 0); c.lineTo(-s0 * 0.2, s0 * 0.62); c.closePath(); c.fill();   // barbed head
+        c.fillRect(-s0 * 4, -s0 * 0.09, s0 * 4.1, s0 * 0.18);   // shaft
+        c.fillStyle = 'rgba(200,255,150,.7)'; for (const sg of [-1, 1]) { c.beginPath(); c.moveTo(-s0 * 3.2, 0); c.lineTo(-s0 * 4.1, sg * s0 * 0.5); c.lineTo(-s0 * 3.7, 0); c.closePath(); c.fill(); }   // fletching
+        c.restore(); fxSp(c, 'glow', g1, hx, hy, 0.75 * M, 0.55 * M, 0, al * 0.8); fxSp(c, 'star', '#ffffff', hx + ca * 0.06 * M, hy + sa * 0.06 * M, 0.5 * M, 0.5 * M, o.age * 6 + i, al * 0.9); }
+    for (let i = 0; i < 9; i++) { const a = i * 0.698 + (o.rot || 0) * 3, r = (0.25 + e * 0.75 + (i % 3) * 0.12) * M, up = (k * 0.9 + (i % 4) * 0.08) * M, al = (1 - k) * (0.5 + 0.5 * Math.sin(o.age * 14 + i));
+      fxSp(c, i % 2 ? 'sparkle' : 'ember', i % 3 ? g1 : '#ffffff', X + Math.cos(a) * r, Y + 0.2 * M + Math.sin(a) * r * SP - up, 0.2 * M, 0.2 * M, o.age * 4 + i, al); } }
   else hit = false;
   c.restore(); return hit; }
 function skDraw(c, z) { if (!FXT.ok) return; const M = PPM * z; c.save(); c.globalCompositeOperation = 'lighter';
