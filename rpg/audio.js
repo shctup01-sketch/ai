@@ -98,21 +98,19 @@
       if (c === 'knight') { noise({ t, type: 'bandpass', q: 2.2, f: [3400 * p, 1500], a: 0.001, d: 0.09, v: 0.6 * V, pan: o.pan });
         bell({ t, f: rnd(1700, 2300), d: big ? 0.42 : 0.2, v: (big ? 0.15 : 0.085) * o.v, pan: o.pan, rev: big ? 0.5 : 0.2, p: [[1, 1, 1], [2.32, 0.6, 0.7], [3.9, 0.35, 0.45], [6.1, 0.2, 0.3]] }); }
       else if (c === 'archer') { tone({ t, f: [340 * p, 120], a: 0.002, d: 0.07, v: 0.85 * V, pan: o.pan }); noise({ t, type: 'bandpass', q: 3.2, f: [1700 * p, 900], a: 0.001, d: 0.05, v: 0.7 * V, pan: o.pan });
-        tone({ t: t + 0.03, f: [95 * p, 80], w: 'triangle', lp: 600, a: 0.004, d: 0.16, v: 0.22 * V, pan: o.pan }); }                                                                             // the shaft still humming
+        noise({ t: t + 0.03, type: 'bandpass', q: 18, f: [rnd(170, 220)], a: 0.004, d: 0.16, v: 1.4 * V, pan: o.pan }); }                                                                             // the shaft still humming
       else { noise({ t, type: 'lowpass', q: 1.1, f: [3200, 220], a: 0.004, d: big ? 0.42 : 0.28, v: 0.62 * V, pan: o.pan, rev: 0.3 }); tone({ t, f: [95, 40], a: 0.004, d: 0.24, v: 0.5 * V, pan: o.pan }); crackle(o, big ? 0.45 : 0.25, big ? 9 : 5); }
       if (big) { tone({ t, f: [72, 30], a: 0.004, d: 0.42, v: 0.75 * o.v, pan: o.pan }); noise({ t, type: 'highpass', q: 0.7, f: [3200], a: 0.002, d: 0.16, v: 0.3 * o.v, pan: o.pan, rev: 0.6 });
         noise({ t: t + 0.07, type: 'bandpass', q: 0.9, f: [800, 300], a: 0.004, d: 0.14, v: 0.28 * o.v, pan: o.pan, rev: 0.5 }); } },
-    // the struck monster's voice: size 0 small (a yelp), 1 middling (a snarl), 2 large (a roar); die = the last one, longer and falling
-    // struck / dying monsters: a synthesised animal voice pitched by size (the recorded creature voices sounded human on beasts and were dropped)
-    yelp(o, a) {
-      const size = (a && a.size) || 0, die = a && a.die, t = now() + 0.03, f0 = [rnd(520, 680), rnd(250, 330), rnd(120, 160)][size], len = (die ? [0.34, 0.5, 0.75] : [0.11, 0.16, 0.24])[size], v = (die ? 0.34 : 0.22) * o.v;
-      const sw = A.createOscillator(), bp = A.createBiquadFilter(), g = chain(SFX, o.pan, die ? 0.35 : 0.15); sw.type = 'sawtooth'; sw.frequency.setValueAtTime(f0 * 0.8, t); sw.frequency.exponentialRampToValueAtTime(f0 * 1.15, t + len * 0.18); sw.frequency.exponentialRampToValueAtTime(f0 * (die ? 0.38 : 0.6), t + len);
-      bp.type = 'bandpass'; bp.Q.value = 2.2; bp.frequency.setValueAtTime(f0 * 2.6, t); bp.frequency.exponentialRampToValueAtTime(f0 * 1.3, t + len);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + len); sw.connect(bp); bp.connect(g); sw.start(t); sw.stop(t + len + 0.05);
-      noise({ t, type: 'bandpass', q: 1.6, f: [f0 * 3.2, f0 * 1.6], a: 0.01, d: len * 0.8, v: v * 0.55, pan: o.pan }); },                                                                           // breath / rasp
+    // a struck / dying monster: the body taking the blow (a dull flesh thud and hide or fur), sized by the monster; no voice of any kind
+    yelp(o, a) { const size = (a && a.size) || 0, die = a && a.die, t = now() + 0.01, k = [0.7, 0.9, 1.15][size] * (die ? 1.25 : 1), v = (die ? 0.34 : 0.22) * o.v;
+      tone({ t, f: [[170, 120, 85][size], [60, 45, 34][size]], a: 0.003, d: 0.12 * k, v: v * 1.1, pan: o.pan });
+      noise({ t, type: 'lowpass', q: 1.2, f: [[1400, 1000, 700][size], 250], a: 0.002, d: 0.08 * k, v: v * 1.2, pan: o.pan });
+      noise({ t: t + 0.01, type: 'bandpass', q: 0.9, f: [2600, 1200], a: 0.006, d: 0.07 * k, v: v * 0.45, pan: o.pan });
+      if (die) noise({ t: t + 0.05, type: 'bandpass', q: 1.4, f: [900, 300], a: 0.02, d: 0.25 * k, v: v * 0.45, pan: o.pan, rev: 0.3 }); },
     arrow(o) { noise({ type: 'bandpass', q: 2.5, f: [3800, 2000], a: 0.02, d: 0.05, v: 0.3 * o.v, pan: o.pan }); },   // the arrow's last hiss; the strike itself is 'hit'
     bow(o, big) { const t = now(), f = rnd(88, 100);
-      tone({ t, f: [f * 2, f * 1.6], w: 'triangle', lp: 1100, a: 0.002, d: 0.34, v: 0.42 * o.v, pan: o.pan }); tone({ t, f: [f, f * 0.94], w: 'sawtooth', lp: 600, a: 0.002, d: 0.24, v: 0.3 * o.v, pan: o.pan });
+      pluckS(f, t, 0.6 * o.v, o.pan); pluckS(f * 2.01, t + 0.002, 0.18 * o.v, o.pan);
       noise({ t, type: 'highpass', q: 0.6, f: [2500], a: 0.001, d: 0.035, v: 0.55 * o.v, pan: o.pan }); tone({ t, f: [150, 70], a: 0.002, d: 0.07, v: 0.4 * o.v, pan: o.pan });   // the string's snap and the limbs' knock
       noise({ t: t + 0.02, type: 'bandpass', q: 2.5, f: [3600, 1300], a: 0.04, d: big ? 0.3 : 0.2, v: 0.26 * o.v, pan: o.pan }); },
     cast(o, big) { noise({ type: 'lowpass', q: 1.5, f: [250, 2600], a: 0.18, d: 0.25, v: (big ? 0.8 : 0.58) * o.v, pan: o.pan, rev: 0.3 }); tone({ f: [70, 150], a: 0.16, d: 0.2, v: (big ? 0.4 : 0.28) * o.v, pan: o.pan }); crackle(o, 0.35, 8); },
@@ -128,16 +126,17 @@
       if (kind === 'gold') for (let i = 0; i < 4; i++) bell({ t: t + 0.11 + i * rnd(0.025, 0.045), f: rnd(3300, 5200), d: rnd(0.06, 0.11), v: 0.03 * o.v, pan: o.pan, p: [[1, 1, 1], [2.4, 0.6, 0.7], [4.1, 0.3, 0.4]] }); },
     coins(o, n) { const t = now() + 0.35; for (let i = 0; i < (n || 5); i++) bell({ t: t + rnd(0, 0.45) + i * 0.05, f: rnd(2900, 4300), d: rnd(0.12, 0.25), v: 0.028 * o.v, pan: o.pan, p: [[1, 1, 1], [2.4, 0.6, 0.7], [4.1, 0.3, 0.4]] }); },
     gulp(o) { const t = now(); for (let i = 0; i < 3; i++) { const tt = t + i * rnd(0.2, 0.26); noise({ t: tt, type: 'bandpass', q: 5, f: [rnd(380, 480), 260], a: 0.02, d: 0.09, v: 0.08 * o.v }); tone({ t: tt, f: [rnd(200, 240), 150], a: 0.01, d: 0.06, v: 0.025 * o.v, lp: 500 }); }   // swallows
-      [76, 83, 88].forEach((m, i) => bell({ t: t + 0.45 + i * 0.07, f: mtof(m), d: 1.2, v: 0.022 * o.v, rev: 0.8, p: [[1, 1, 1], [2.0, 0.3, 0.6], [3.0, 0.12, 0.4]] })); },
+      noise({ t: t + 0.45, type: 'bandpass', q: 0.9, f: [300, 2200, 800], a: 0.35, d: 0.6, v: 0.06 * o.v, rev: 0.7 }); noise({ t: t + 0.55, type: 'highpass', q: 0.7, f: [4500, 7000], a: 0.25, d: 0.6, v: 0.025 * o.v, rev: 0.8 }); },   // warmth spreading
     horn(o) { const t = now(); tone({ t, f: [62, 46], a: 0.004, d: 0.5, v: 0.28 * o.v, pan: o.pan }); noise({ t, type: 'lowpass', q: 0.8, f: [500, 120], a: 0.004, d: 0.3, v: 0.12 * o.v, pan: o.pan });
       for (const [f, v] of [[110, 0.08], [165, 0.05], [220, 0.025]]) { const s = A.createOscillator(), lp = A.createBiquadFilter(), g = chain(SFX, o.pan, 0.6); s.type = 'sawtooth'; s.frequency.setValueAtTime(f * 0.97, t + 0.1); s.frequency.linearRampToValueAtTime(f, t + 0.3);
         lp.type = 'lowpass'; lp.Q.value = 2; lp.frequency.setValueAtTime(250, t + 0.1); lp.frequency.exponentialRampToValueAtTime(1300, t + 0.45); lp.frequency.exponentialRampToValueAtTime(400, t + 1.3);
         g.gain.setValueAtTime(0.0001, t + 0.1); g.gain.exponentialRampToValueAtTime(v * o.v, t + 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5); s.connect(lp); lp.connect(g); s.start(t + 0.1); s.stop(t + 1.6); } },
     slash(o) { FX.swing(o, true); noise({ t: now() + 0.08, type: 'highpass', q: 0.8, f: [2800], a: 0.003, d: 0.25, v: 0.12 * o.v, pan: o.pan, rev: 0.5 }); },
     spin(o) { for (let i = 0; i < 2; i++) noise({ t: now() + i * 0.17, type: 'bandpass', q: 1.3, f: [600, 2000, 600], a: 0.08, d: 0.14, v: 0.45 * o.v, pan: o.pan }); },
-    lvup() { const t = now(); [62, 69, 74, 78, 81].forEach((m, i) => bell({ t: t + i * 0.05 + rnd(0, 0.02), f: mtof(m), d: 3.2, v: 0.035, rev: 1, p: [[1, 1, 1], [2.0, 0.35, 0.7], [3.0, 0.18, 0.5], [4.2, 0.1, 0.3]] }));
-      for (const m of [50, 57, 62, 66]) pad([m], t + 0.1, 3.2, 0.018, SFX); },
-    death() { const t = now(); bell({ t, f: 55, d: 5, v: 0.08, rev: 1, p: [[1, 1, 1], [1.48, 0.5, 0.8], [2.31, 0.3, 0.6], [3.62, 0.2, 0.4], [4.9, 0.1, 0.3]] }); pad([38, 45, 53], t + 0.2, 5, 0.02, SFX); },
+    // level up: a great bronze gong struck once, a rush of air rising round the hero, a fine glitter of dust (no fanfare)
+    lvup() { const t = now(); bell({ t, f: 98, d: 3.6, v: 0.09, rev: 1, p: [[1, 1, 1], [1.52, 0.7, 0.9], [2.31, 0.5, 0.7], [3.17, 0.35, 0.5], [4.07, 0.2, 0.4], [5.43, 0.12, 0.3]] }); tone({ t, f: [70, 40], a: 0.004, d: 0.6, v: 0.45 });
+      noise({ t, type: 'bandpass', q: 0.9, f: [250, 2200, 900], a: 0.7, d: 0.9, v: 0.12, rev: 0.8 }); noise({ t: t + 0.2, type: 'highpass', q: 0.7, f: [5000, 8000], a: 0.4, d: 1.6, v: 0.05, rev: 0.9 }); },
+    death() { const t = now(); bell({ t, f: 55, d: 5, v: 0.08, rev: 1, p: [[1, 1, 1], [1.48, 0.5, 0.8], [2.31, 0.3, 0.6], [3.62, 0.2, 0.4], [4.9, 0.1, 0.3]] }); noise({ t: t + 0.2, type: 'lowpass', q: 0.7, f: [420, 110], a: 1.4, d: 3.6, v: 0.08, rev: 0.8 }); },
     step(o, ground) { const t = now(), p = rnd(0.85, 1.15), v = 0.15 * o.v * rnd(0.8, 1.1);   // soft: heard, never ticking over the music
       if (ground === 'sand') noise({ t, type: 'lowpass', q: 0.4, f: [1800 * p, 700], a: 0.035, d: 0.13, v: v });
       else if (ground === 'stone') { tone({ t, f: [140 * p, 70], a: 0.006, d: 0.06, v: v * 1.2, lp: 400 }); noise({ t, type: 'bandpass', q: 1.2, f: [1500 * p], a: 0.005, d: 0.035, v: v * 0.45 }); }
@@ -174,17 +173,26 @@
   const grit = (o, t, n, spread, lo, hi, v, rev) => { for (let i = 0; i < n; i++) { const tt = t + Math.random() * spread, d = rnd(0.006, 0.03); nz({ t: tt, type: 'bandpass', q: rnd(2, 5), fp: [[0, rnd(lo, hi)]], g: [[0, 0], [0.001, v * rnd(0.4, 1)], [d, 0]], v: o.v, pan: o.pan + rnd(-0.15, 0.15), rev: rev || 0 }); } };
   // air moved: a band of noise sweeping f0 -> f1 -> f2
   const air = (o, t, d, f0, f1, f2, v, q, rev, pp) => nz({ t, type: 'bandpass', q: q || 1.2, fp: [[0, f0], [d * 0.45, f1], [d, f2]], g: [[0, 0], [d * 0.45, v], [d, 0]], v: o.v, pan: o.pan, pp, rev: rev || 0.15 });
-  // lightning: a sawtooth jumping between random pitches through a hard clip, over a crackle
-  function zap(o, t, d, v) { const s = A.createOscillator(), w = A.createWaveShaper(), hp = A.createBiquadFilter(), g = out2({ v: o.v, pan: o.pan, rev: 0.25, g: [[0, 0], [0.003, v], [d * 0.7, v * 0.6], [d, 0]] }, t, d);
-    s.type = 'sawtooth'; for (let k = 0; k < d; k += rnd(0.006, 0.018)) s.frequency.setValueAtTime(rnd(60, 900), t + k); w.curve = shaper(6); hp.type = 'highpass'; hp.frequency.value = 450; s.connect(w); w.connect(hp); hp.connect(g); s.start(t); s.stop(t + d + 0.05);
-    nz({ t, type: 'highpass', q: 0.7, fp: [[0, 3000]], g: [[0, 0], [0.002, v * 0.8], [d, 0]], v: o.v, pan: o.pan, am: [rnd(40, 70), 0.8] }); grit(o, t, 10, d, 2500, 8000, v * 0.6); }
+  // lightning: an electric arc is noise chopped into hundreds of tiny clipped bursts, over a hiss and the air cracking
+  function zap(o, t, d, v) { for (let k = 0; k < d; k += rnd(0.004, 0.014)) nz({ t: t + k, type: 'bandpass', q: rnd(0.6, 1.4), ws: 6, fp: [[0, rnd(1200, 5500)]], g: [[0, 0], [0.0005, v * rnd(0.5, 1.3)], [rnd(0.002, 0.008), 0]], v: o.v, pan: o.pan + rnd(-0.12, 0.12), rev: 0.2 });
+    nz({ t, type: 'highpass', q: 0.7, fp: [[0, 3000]], g: [[0, 0], [0.002, v * 0.8], [d, 0]], v: o.v, pan: o.pan, am: [rnd(40, 70), 0.8] }); nz({ t, type: 'lowpass', q: 0.7, ws: 3, fp: [[0, 900]], g: [[0, 0], [0.002, v * 0.7], [d * 0.6, 0]], v: o.v, pan: o.pan }); grit(o, t, 10, d, 2500, 8000, v * 0.6); }
   // fire: a roaring body (clipped low noise with flutter) and crackles; d seconds, held at v
   function roar(o, t, d, v, lo, rev) { nz({ t, type: 'lowpass', q: 0.9, ws: 2.5, fp: [[0, lo || 700], [0.12, (lo || 700) * 2.2], [d, (lo || 700) * 0.7]], g: [[0, 0], [0.1, v], [d * 0.8, v * 0.8], [d, 0]], v: o.v, pan: o.pan, rev: rev == null ? 0.3 : rev, am: [rnd(7, 11), 0.35] });
     nz({ t, type: 'bandpass', q: 0.7, fp: [[0, 1400], [d, 900]], g: [[0, 0], [0.15, v * 0.35], [d, 0]], v: o.v, pan: o.pan, am: [rnd(13, 17), 0.5] }); grit(o, t, Math.round(d * 26), d, 1800, 6000, v * 0.45); }
-  // sparkle: a rising or falling run of soft bells (magic)
-  const twinkle = (o, t, ms, step, v, rev) => ms.forEach((m, i) => ring(o, t + i * step, mtof(m), 0.9, v, [[1, 1, 1], [2.0, 0.3, 0.6], [3.0, 0.12, 0.4]], rev == null ? 0.8 : rev));
-  // a bowed/humming chord (magic shields, buffs)
-  const hum = (o, t, fs, d, v, rev) => fs.forEach((f, i) => os({ t, w: 'sine', fp: [[0, f]], g: [[0, 0], [d * 0.2, v], [d * 0.6, v * 0.7], [d, 0]], v: o.v, pan: o.pan, rev: rev == null ? 0.7 : rev }));
+  // No clean oscillator tones, sweeps or tuned runs here (they read as arcade bleeps): pitch only ever comes from noise rung through a
+  // narrow band (a pipe, a glass rim, a taut wire), from struck-metal partials, or from a plucked string.
+  // resonance: noise through a narrow band, the gain made up for how little of the noise gets through; f -> f1 over d
+  const res = (o, t, f, d, v, q, rev, f1) => { q = q || 30; nz({ t, type: 'bandpass', q, fp: [[0, f], [d, f1 || f]], g: [[0, 0], [Math.min(0.02, d * 0.1), v * Math.min(60, Math.sqrt(q * 9000 / f))], [d, 0]], v: o.v, pan: o.pan, rev: rev == null ? 0.4 : rev }); };
+  // glints of light / ice dust: a scatter of very short glass-rim resonances at random heights (never a tune)
+  const twinkle = (o, t, ms, step, v, rev) => ms.forEach((m, i) => res(o, t + i * step * rnd(0.5, 1.5), rnd(2800, 7500), rnd(0.08, 0.25), v * 0.9, 60, rev == null ? 0.8 : rev));
+  // a held resonance (magic shields, buffs): air singing in a few narrow bands at unrelated heights, slowly breathing
+  const hum = (o, t, fs, d, v, rev) => fs.forEach(f => nz({ t, type: 'bandpass', q: 24, fp: [[0, f], [d, f * 0.985]], g: [[0, 0], [d * 0.25, v * 1.8 * Math.sqrt(24 * 9000 / f)], [d * 0.6, v * 1.26 * Math.sqrt(24 * 9000 / f)], [d, 0]], v: o.v, pan: o.pan, rev: rev == null ? 0.7 : rev, am: [rnd(2.5, 5), 0.3] }));
+  // arrow / blade whistle: air through a narrow gap, a thin band of noise sliding f0 -> f1
+  const whistle = (o, t, d, f0, f1, v, pan, rev) => nz({ t, type: 'bandpass', q: 9, fp: [[0, f0], [d, f1]], g: [[0, 0], [d * 0.15, v], [d, 0]], v: o.v, pan: pan == null ? o.pan : pan, rev: rev == null ? 0.25 : rev });
+  // a bowstring let go: a real plucked string (Karplus-Strong, as the lute) through a dark filter, and the knock of the limbs
+  const pluckS = (f, t, v, pan) => { const m = Math.round(69 + 12 * Math.log2(f / 440)), K = ksBuf(m, 'l'), s = A.createBufferSource(); s.buffer = K.buf; s.playbackRate.value = K.rate * f / mtof(m);
+    const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1900; const e = A.createGain(); e.gain.setValueAtTime(v, t); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.42); s.connect(lp); lp.connect(e); e.connect(chain(SFX, pan, 0.2)); s.start(t); s.stop(t + 0.45); };
+  const twang = (o, t, f, v) => { pluckS(f, t, v * o.v, o.pan); nz({ t, type: 'highpass', q: 0.6, fp: [[0, 2600]], g: [[0, 0], [0.001, v * 0.6], [0.03, 0]], v: o.v, pan: o.pan }); sub(o, t, 150, 70, 0.07, v * 0.6); };
   // debris falling back: pebbles bouncing
   const debris = (o, t, n, spread, v) => { for (let i = 0; i < n; i++) { const tt = t + Math.pow(Math.random(), 0.7) * spread, f = rnd(700, 2600); nz({ t: tt, type: 'bandpass', q: 3, fp: [[0, f]], g: [[0, 0], [0.002, v * rnd(0.3, 1)], [rnd(0.02, 0.06), 0]], v: o.v, pan: o.pan + rnd(-0.3, 0.3) }); if (Math.random() < 0.4) os({ t: tt, fp: [[0, rnd(140, 260)], [0.05, 90]], g: [[0, 0], [0.002, v * 0.5], [0.06, 0]], v: o.v, pan: o.pan }); } };
 
@@ -198,7 +206,7 @@
       ring(o, t + 0.005, rnd(1050, 1250), 0.8, 0.07, [[1, 1, 1], [2.32, 0.6, 0.7], [3.9, 0.35, 0.45], [6.1, 0.2, 0.3]], 0.6); debris(o, t + 0.04, 7, 0.35, 0.18);
       nz({ t: t + 0.03, type: 'highpass', q: 0.6, fp: [[0, 2600]], g: [[0, 0], [0.01, 0.12], [0.5, 0]], v: o.v, pan: o.pan, rev: 0.7 }); },
     // 방패 밀치기: oak-and-iron boss slamming into a body: a hollow wooden boom, the iron rim's clang, a grunt of air
-    shove(o) { const t = now(); sub(o, t, 160, 50, 0.3, 1.0); os({ t, w: 'triangle', fp: [[0, 240], [0.15, 150]], lp: 900, g: [[0, 0], [0.002, 0.55], [0.22, 0]], v: o.v, pan: o.pan, rev: 0.3 });
+    shove(o) { const t = now(); sub(o, t, 160, 50, 0.3, 1.0); nz({ t, type: 'lowpass', q: 5, fp: [[0, 240], [0.15, 150]], g: [[0, 0], [0.002, 1.6], [0.22, 0]], v: o.v, pan: o.pan, rev: 0.3 });
       nz({ t, type: 'bandpass', q: 2.2, fp: [[0, 950], [0.12, 420]], g: [[0, 0], [0.002, 0.75], [0.16, 0]], v: o.v, pan: o.pan });
       ring(o, t + 0.004, 640, 0.7, 0.08, [[1, 1, 1], [2.13, 0.6, 0.6], [3.31, 0.4, 0.4], [4.9, 0.2, 0.25]], 0.5);
       nz({ t, type: 'lowpass', q: 0.6, fp: [[0, 600]], g: [[0, 0], [0.004, 0.5], [0.12, 0]], v: o.v, pan: o.pan }); air(o, t - 0.02, 0.18, 400, 1200, 500, 0.3); },
@@ -206,7 +214,7 @@
     spin(o) { const t = now(); for (let i = 0; i < 2; i++) { const tt = t + i * 0.19, s = i ? -1 : 1;
         air(o, tt, 0.24, 420, 2600, 700, 0.75, 1.3, 0.2, [[0, -0.7 * s], [0.12, 0], [0.24, 0.7 * s]]);
         nz({ t: tt + 0.05, type: 'highpass', q: 1, fp: [[0, 5200], [0.15, 3800]], g: [[0, 0], [0.08, 0.18], [0.18, 0]], v: o.v, pp: [[0, -0.6 * s], [0.18, 0.6 * s]], pan: o.pan });
-        os({ t: tt + 0.04, fp: [[0, 2300], [0.2, 2900]], g: [[0, 0], [0.06, 0.025], [0.22, 0]], v: o.v, pan: o.pan, rev: 0.4 }); }
+        res(o, tt + 0.04, 2300, 0.22, 0.03, 18, 0.4, 2900); }
       nz({ t, type: 'lowpass', q: 0.6, fp: [[0, 500], [0.4, 220]], g: [[0, 0], [0.15, 0.35], [0.45, 0]], v: o.v, pan: o.pan }); },
     // 전투의 함성: a roared war cry over a drum hit, the horn answering behind it
     warcry(o) { const t = now(); sub(o, t, 90, 40, 0.5, 0.9); nz({ t, type: 'lowpass', q: 0.7, fp: [[0, 700], [0.3, 150]], g: [[0, 0], [0.004, 0.45], [0.35, 0]], v: o.v, pan: o.pan, rev: 0.4 });
@@ -217,10 +225,10 @@
       for (const k of [0.12, 0.32, 0.5]) { sub(o, t + k, 180, 70, 0.14, 0.6); ring(o, t + k, rnd(820, 900), 0.6, 0.09, [[1, 1, 1], [2.13, 0.6, 0.6], [3.31, 0.4, 0.4], [5.2, 0.2, 0.3]], 0.55); nz({ t: t + k, type: 'bandpass', q: 2, fp: [[0, 2200], [0.06, 900]], g: [[0, 0], [0.001, 0.4], [0.07, 0]], v: o.v, pan: o.pan }); } },
     // 철벽: plate clamping shut, two heavy clanks, then the shield's low protective hum
     wall(o) { const t = now(); for (const [k, f] of [[0, 310], [0.13, 260]]) { sub(o, t + k, 120, 45, 0.22, 0.8); ring(o, t + k, f, 0.9, 0.09, [[1, 1, 1], [2.02, 0.7, 0.7], [3.4, 0.4, 0.5], [5.1, 0.25, 0.3]], 0.5); nz({ t: t + k, type: 'bandpass', q: 1.5, fp: [[0, 1600], [0.1, 600]], g: [[0, 0], [0.001, 0.5], [0.12, 0]], v: o.v, pan: o.pan }); }
-      hum(o, t + 0.2, [110, 165, 220.5], 1.4, 0.05, 0.6); nz({ t: t + 0.2, type: 'highpass', q: 0.8, fp: [[0, 3500], [1.2, 6000]], g: [[0, 0], [0.3, 0.06], [1.3, 0]], v: o.v, pan: o.pan, rev: 0.7 }); },
+      hum(o, t + 0.2, [96, 151, 233], 1.4, 0.05, 0.6); nz({ t: t + 0.2, type: 'highpass', q: 0.8, fp: [[0, 3500], [1.2, 6000]], g: [[0, 0], [0.3, 0.06], [1.3, 0]], v: o.v, pan: o.pan, rev: 0.7 }); },
     // 불굴의 의지: two heartbeats, then a dark chord rising behind a bright struck bell
     will(o) { const t = now(); for (const k of [0, 0.24, 0.62, 0.86]) sub(o, t + k, k % 0.62 ? 60 : 72, 32, 0.16, k % 0.62 ? 0.6 : 0.9);
-      hum(o, t + 0.5, [73.4, 110, 146.8, 220], 1.8, 0.045, 0.8); ring(o, t + 0.95, 587, 2.2, 0.05, [[1, 1, 1], [2.0, 0.35, 0.7], [3.0, 0.18, 0.5], [4.2, 0.1, 0.3]], 0.9);
+      hum(o, t + 0.5, [68, 107, 171], 1.8, 0.045, 0.8); ring(o, t + 0.95, 233, 2.0, 0.05, [[1, 1, 1], [2.32, 0.6, 0.7], [3.9, 0.35, 0.5], [6.1, 0.2, 0.3]], 0.9);
       nz({ t: t + 0.5, type: 'bandpass', q: 0.8, fp: [[0, 300], [1.0, 2400]], g: [[0, 0], [0.9, 0.12], [1.1, 0]], v: o.v, pan: o.pan, rev: 0.6 }); },
     // 돌진 (start): a stamp, gravel spat back and the rush of the run with mail rattling
     rush(o, d) { const t = now(); d = Math.max(0.25, d || 0.4); sub(o, t, 95, 34, 0.2, 0.9); grit(o, t, 12, 0.12, 900, 3500, 0.25); nz({ t, type: 'lowpass', q: 0.6, fp: [[0, 1600], [0.15, 300]], g: [[0, 0], [0.004, 0.4], [0.18, 0]], v: o.v, pan: o.pan });
@@ -237,9 +245,9 @@
       debris(o, t + 0.1, 18, 0.9, 0.22); },
     // ---- archer ----
     // 조준 사격: a fully drawn shot: the heavier string, then the arrow's whistle away
-    aimshot(o) { const t = now() + 0.01; os({ t, fp: [[0, 2600], [0.3, 1500]], g: [[0, 0], [0.03, 0.06], [0.32, 0]], v: o.v, pan: o.pan, rev: 0.2 }); air(o, t, 0.28, 2800, 4200, 2000, 0.28, 3, 0.1); },
+    aimshot(o) { const t = now() + 0.01; twang(o, t, rnd(80, 90), 0.4); whistle(o, t + 0.02, 0.3, 3400, 1900, 0.3); air(o, t, 0.28, 2800, 4200, 2000, 0.28, 3, 0.1); },
     // 덫 설치: iron jaws spread on the spring, a catch clicks, chain links settle, soil patted down
-    trapset(o) { const t = now(); os({ t, w: 'square', lp: 2400, fp: [[0, 1700], [0.08, 900]], g: [[0, 0], [0.003, 0.08], [0.1, 0]], v: o.v, pan: o.pan });
+    trapset(o) { const t = now(); nz({ t, type: 'bandpass', q: 12, fp: [[0, 900], [0.1, 1300]], g: [[0, 0], [0.01, 0.5], [0.11, 0]], v: o.v, pan: o.pan, am: [38, 0.7] });   // the spring creaking open
       for (const k of [0.1, 0.17]) nz({ t: t + k, type: 'highpass', q: 1, fp: [[0, 3500]], g: [[0, 0], [0.001, 0.4], [0.012, 0]], v: o.v, pan: o.pan });
       for (let i = 0; i < 7; i++) ring(o, t + 0.2 + i * rnd(0.025, 0.05), rnd(3000, 5200), 0.08, 0.03, [[1, 1, 1], [2.4, 0.6, 0.6], [4.1, 0.3, 0.4]], 0.15);
       nz({ t: t + 0.42, type: 'lowpass', q: 0.6, fp: [[0, 500]], g: [[0, 0], [0.005, 0.3], [0.08, 0]], v: o.v, pan: o.pan }); },
@@ -248,7 +256,7 @@
       ring(o, t, 1800, 0.35, 0.06, [[1, 1, 1], [2.6, 0.6, 0.6], [4.4, 0.3, 0.4]], 0.3); for (let i = 0; i < 6; i++) ring(o, t + 0.05 + i * 0.03, rnd(3200, 5000), 0.07, 0.03, [[1, 1, 1], [2.4, 0.6, 0.6]], 0.15); },
     // 매의 눈: a hawk's scream far overhead, then the wind it rides
     hawk(o) { const t = now(); for (let i = 0; i < 4; i++) { const k = i * 0.16; nz({ t: t + k, type: 'bandpass', q: 0.9, fp: [[0, 500], [0.06, 1500], [0.12, 700]], g: [[0, 0], [0.04, 0.35 - i * 0.05], [0.13, 0]], v: o.v, pan: o.pan, rev: 0.2 }); sub(o, t + k, 90, 50, 0.08, 0.25); }
-      air(o, t + 0.3, 1.1, 300, 1100, 500, 0.25, 0.8, 0.5); ring(o, t + 0.55, 2637, 1.2, 0.035, [[1, 1, 1], [2.0, 0.3, 0.6], [3.0, 0.12, 0.4]], 0.8); },
+      air(o, t + 0.3, 1.1, 300, 1100, 500, 0.25, 0.8, 0.5); },
     // 뒤로 구르기: cloth and leather tumbling, a shoulder meeting the ground, boots catching
     roll(o) { const t = now(); air(o, t, 0.32, 900, 2600, 1200, 0.35, 0.8, 0.05); for (let i = 0; i < 3; i++) nz({ t: t + 0.06 + i * 0.09, type: 'bandpass', q: 0.9, fp: [[0, rnd(1500, 2600)], [0.06, 900]], g: [[0, 0], [0.01, 0.22], [0.07, 0]], v: o.v, pan: o.pan });
       sub(o, t + 0.16, 110, 50, 0.12, 0.45); nz({ t: t + 0.33, type: 'lowpass', q: 0.6, fp: [[0, 1300], [0.1, 400]], g: [[0, 0], [0.004, 0.3], [0.12, 0]], v: o.v, pan: o.pan }); grit(o, t + 0.33, 6, 0.1, 1200, 3000, 0.15); },
@@ -260,15 +268,15 @@
       grit(o, t, 16, 0.12, 2500, 7000, 0.5 * k); shards(o, t + 0.01, big ? 28 : 16, 0.55, 1900, 7400, 0.05 * k, 0.6);
       nz({ t: t + 0.08, type: 'bandpass', q: 1.2, fp: [[0, 1800], [1.1, 500]], g: [[0, 0], [0.15, 0.18 * k], [1.2, 0]], v: o.v, pan: o.pan, rev: 0.6 }); },
     // 화살비: arrows loosed high, their whistle coming back down over the target, then a patter of shafts striking for 3 s
-    volleyup(o) { const t = now(); for (let i = 0; i < 4; i++) os({ t: t + 0.03 + i * 0.03, fp: [[0, rnd(1800, 2300)], [0.4, rnd(3000, 3600)]], g: [[0, 0], [0.05, 0.02], [0.42, 0]], v: o.v, pan: o.pan, rev: 0.4 }); air(o, t, 0.4, 1500, 3500, 4500, 0.25, 2, 0.3); },
-    rain(o) { const t = now(); for (let i = 0; i < 6; i++) os({ t: t + i * 0.04, fp: [[0, rnd(3600, 4200)], [0.32, rnd(1300, 1700)]], g: [[0, 0], [0.1, 0.025], [0.33, 0]], v: o.v, pan: o.pan + rnd(-0.2, 0.2), rev: 0.3 });
+    volleyup(o) { const t = now(); for (let i = 0; i < 3; i++) twang(o, t + i * 0.014, rnd(80, 98), 0.3); for (let i = 0; i < 4; i++) whistle(o, t + 0.03 + i * 0.03, 0.42, rnd(1800, 2300), rnd(3000, 3600), 0.16, o.pan + rnd(-0.2, 0.2), 0.4); air(o, t, 0.4, 1500, 3500, 4500, 0.25, 2, 0.3); },
+    rain(o) { const t = now(); for (let i = 0; i < 6; i++) whistle(o, t + i * 0.04, 0.33, rnd(3600, 4200), rnd(1300, 1700), 0.2, o.pan + rnd(-0.2, 0.2), 0.3);
       air(o, t, 0.34, 4500, 2500, 1500, 0.35, 1.5, 0.3);
       for (let i = 0; i < 46; i++) { const tt = t + 0.28 + Math.random() * 3.0, p = o.pan + rnd(-0.35, 0.35); nz({ t: tt, type: 'bandpass', q: 2, fp: [[0, rnd(900, 1800)], [0.03, 400]], g: [[0, 0], [0.001, rnd(0.1, 0.3)], [0.04, 0]], v: o.v, pan: p });
         if (Math.random() < 0.5) os({ t: tt, fp: [[0, rnd(150, 230)], [0.05, 80]], g: [[0, 0], [0.002, 0.18], [0.07, 0]], v: o.v, pan: p });
-        if (Math.random() < 0.35) os({ t: tt + 0.004, w: 'triangle', lp: 900, fp: [[0, rnd(85, 110)]], g: [[0, 0], [0.003, 0.05], [0.16, 0]], v: o.v, pan: p }); } },
+        if (Math.random() < 0.35) nz({ t: tt + 0.004, type: 'bandpass', q: 16, fp: [[0, rnd(150, 210)]], g: [[0, 0], [0.003, 0.9], [0.14, 0]], v: o.v, pan: p }); } },   // the shaft quivering in the ground
     // 관통 사격: fifteen strings let go at once (a ragged chorus of twangs) and a sheet of arrows tearing the air in a fan
-    pierce(o) { const t = now(); for (let i = 0; i < 5; i++) { const tt = t + i * 0.012 + rnd(0, 0.006), f = rnd(84, 104); os({ t: tt, w: 'triangle', lp: 1100, fp: [[0, f * 2], [0.3, f * 1.6]], g: [[0, 0], [0.002, 0.16], [0.3, 0]], v: o.v, pan: o.pan + rnd(-0.2, 0.2) }); nz({ t: tt, type: 'highpass', q: 0.6, fp: [[0, 2600]], g: [[0, 0], [0.001, 0.2], [0.03, 0]], v: o.v, pan: o.pan }); }
-      air(o, t + 0.02, 0.45, 1400, 4200, 2600, 0.6, 1.1, 0.2, [[0, -0.5], [0.45, 0.5]]); for (let i = 0; i < 4; i++) os({ t: t + 0.03 + i * 0.02, fp: [[0, rnd(3000, 3800)], [0.4, rnd(1600, 2200)]], g: [[0, 0], [0.04, 0.02], [0.42, 0]], v: o.v, pan: o.pan + (i - 1.5) * 0.25, rev: 0.25 }); },
+    pierce(o) { const t = now(); for (let i = 0; i < 5; i++) { const tt = t + i * 0.012 + rnd(0, 0.006); twang(o, tt, rnd(80, 100), 0.32); }
+      air(o, t + 0.02, 0.45, 1400, 4200, 2600, 0.6, 1.1, 0.2, [[0, -0.5], [0.45, 0.5]]); for (let i = 0; i < 4; i++) whistle(o, t + 0.03 + i * 0.02, 0.42, rnd(3000, 3800), rnd(1600, 2200), 0.16, o.pan + (i - 1.5) * 0.25, 0.25); },
     // 사냥꾼의 표식: a low omen bell and a breath drawn in
     mark(o) { const t = now(); nz({ t, type: 'highpass', q: 0.7, fp: [[0, 1800], [0.4, 4200]], g: [[0, 0], [0.38, 0.14], [0.42, 0]], v: o.v, pan: o.pan, rev: 0.5 });
       ring(o, t + 0.4, 196, 2.4, 0.08, [[1, 1, 1], [2.76, 0.45, 0.6], [5.4, 0.2, 0.35], [8.9, 0.1, 0.2]], 0.9); ring(o, t + 0.41, 1568, 0.9, 0.03, null, 0.8); },
@@ -277,31 +285,31 @@
       nz({ t: t + 0.1, type: 'bandpass', q: 2, fp: [[0, 2600], [0.7, 4800], [1.4, 2200]], g: [[0, 0], [0.4, 0.12], [1.4, 0]], v: o.v, pp: [[0, 0.5], [0.7, -0.5], [1.4, 0.4]], pan: o.pan, rev: 0.4 }); grit(o, t + 0.2, 18, 1.2, 1800, 4500, 0.12); },
     // 사신의 화살 (aiming, 1.5 s): the bow creaking to full draw, a heartbeat speeding up, the air going still
     reaperaim(o) { const t = now(); nz({ t, type: 'bandpass', q: 9, fp: [[0, 520], [1.45, 820]], g: [[0, 0], [0.2, 0.18], [1.45, 0.3], [1.5, 0]], v: o.v, pan: o.pan, am: [9, 0.7] });
-      os({ t, w: 'sawtooth', lp: 380, fp: [[0, 55], [1.5, 61]], g: [[0, 0], [0.6, 0.07], [1.45, 0.12], [1.5, 0]], v: o.v, pan: o.pan, rev: 0.3 }); for (const k of [0.1, 0.55, 0.9, 1.15, 1.33]) sub(o, t + k, 64, 32, 0.14, 0.55);
+      nz({ t, type: 'lowpass', q: 2, ws: 2, fp: [[0, 70], [1.5, 110]], g: [[0, 0], [0.6, 0.3], [1.45, 0.5], [1.5, 0]], v: o.v, pan: o.pan, rev: 0.3, am: [7, 0.4] }); for (const k of [0.1, 0.55, 0.9, 1.15, 1.33]) sub(o, t + k, 64, 32, 0.14, 0.55);
       nz({ t: t + 1.05, type: 'highpass', q: 0.7, fp: [[0, 1500], [0.42, 5000]], g: [[0, 0], [0.42, 0.18], [0.45, 0]], v: o.v, pan: o.pan, rev: 0.4 }); },
     // 사신의 화살 (release): a bowstring like a whip-crack and the arrow splitting the air
     reaperfire(o) { const t = now(); nz({ t, type: 'highpass', q: 0.8, fp: [[0, 3000]], g: [[0, 0], [0.001, 1.0], [0.04, 0]], v: o.v, pan: o.pan }); sub(o, t, 140, 50, 0.2, 0.8);
-      air(o, t + 0.01, 0.3, 900, 3200, 1500, 0.7, 1.5, 0.3); os({ t: t + 0.01, fp: [[0, 3400], [0.25, 900]], g: [[0, 0], [0.02, 0.06], [0.28, 0]], v: o.v, pan: o.pan, rev: 0.3 }); },
-    reaperhit(o) { FX.crash(o); ring(o, now(), 1250, 1.4, 0.05, [[1, 1, 1], [2.4, 0.5, 0.7], [4.1, 0.25, 0.5]], 0.8); },
+      air(o, t + 0.01, 0.3, 900, 3200, 1500, 0.7, 1.5, 0.3); whistle(o, t + 0.01, 0.28, 3400, 900, 0.35, null, 0.3); },
+    reaperhit(o) { FX.crash(o); },
     // ---- mage ----
     // 화염구 (launch): a breath of flame igniting in the palm and thrown
     fireball(o) { const t = now(); nz({ t, type: 'lowpass', q: 1, ws: 2.5, fp: [[0, 300], [0.09, 3000], [0.4, 700]], g: [[0, 0], [0.06, 0.6], [0.42, 0]], v: o.v, pan: o.pan, rev: 0.25 });
       sub(o, t, 70, 160, 0.14, 0.3); air(o, t + 0.05, 0.35, 900, 1800, 600, 0.3, 1, 0.2); grit(o, t, 9, 0.35, 2000, 6000, 0.12); },
     // 마나 방패: a glassy bubble closing round the body and an arcane chord holding
-    mshield(o) { const t = now(); os({ t, fp: [[0, 260], [0.16, 900]], g: [[0, 0], [0.02, 0.12], [0.2, 0]], v: o.v, pan: o.pan, rev: 0.5 }); hum(o, t + 0.05, [523.3, 659.3, 784, 1046.5], 1.5, 0.028, 0.8);
-      twinkle(o, t + 0.08, [84, 88, 91, 96], 0.06, 0.025); nz({ t, type: 'highpass', q: 0.8, fp: [[0, 4000], [1.2, 7000]], g: [[0, 0], [0.3, 0.07], [1.3, 0]], v: o.v, pan: o.pan, rev: 0.8 }); },
+    mshield(o) { const t = now(); air(o, t, 0.25, 300, 1600, 900, 0.35, 1.5, 0.4); hum(o, t + 0.05, [410, 655, 1030], 1.5, 0.02, 0.8);
+      twinkle(o, t + 0.08, [0, 0, 0, 0], 0.06, 0.02); nz({ t, type: 'highpass', q: 0.8, fp: [[0, 4000], [1.2, 7000]], g: [[0, 0], [0.3, 0.07], [1.3, 0]], v: o.v, pan: o.pan, rev: 0.8 }); },
     // 냉기 화살 (cast) and its hit
     frostcast(o) { const t = now(); air(o, t, 0.3, 1800, 4200, 2500, 0.35, 2, 0.3); shards(o, t, 8, 0.3, 3000, 7000, 0.03, 0.5); nz({ t, type: 'highpass', q: 0.7, fp: [[0, 5000]], g: [[0, 0], [0.05, 0.1], [0.4, 0]], v: o.v, pan: o.pan, rev: 0.5 }); },
     frosthit(o) { const t = now(); sub(o, t, 150, 60, 0.12, 0.5); nz({ t, type: 'highpass', q: 0.8, ws: 3, fp: [[0, 3000], [0.1, 1500]], g: [[0, 0], [0.001, 0.55], [0.12, 0]], v: o.v, pan: o.pan }); shards(o, t, 10, 0.25, 2200, 6800, 0.04, 0.5); },
     // 체인 라이트닝: the charge snapping off the fingers, then thunder rolling after; each hop is its own crack (zap)
     chain(o, n) { const t = now(); zap(o, t, 0.12, 0.35); nz({ t: t + 0.1, type: 'lowpass', q: 0.6, ws: 2, fp: [[0, 400], [1.4, 90]], g: [[0, 0], [0.08, 0.5], [0.5, 0.3], [1.6, 0]], v: o.v, pan: o.pan, rev: 0.7, am: [5, 0.4] }); sub(o, t + 0.1, 70, 30, 0.8, 0.6); },
-    zap(o) { zap(o, now(), rnd(0.07, 0.1), 0.3); },
+    zap(o) { const t = now(); zap(o, t, rnd(0.09, 0.13), 0.6); nz({ t, type: 'highpass', q: 0.7, fp: [[0, 2500]], g: [[0, 0], [0.002, 0.25], [0.5, 0]], v: o.v, pan: o.pan, rev: 0.6 }); },
     // 점멸: the body pulled out of the air (a reverse swell), a bright pop where it lands
-    blink(o) { const t = now(); nz({ t, type: 'highpass', q: 0.8, fp: [[0, 1200], [0.14, 6000]], g: [[0, 0], [0.13, 0.3], [0.15, 0]], v: o.v, pan: o.pan }); os({ t, fp: [[0, 300], [0.14, 2400]], g: [[0, 0], [0.12, 0.08], [0.15, 0]], v: o.v, pan: o.pan });
-      os({ t: t + 0.15, fp: [[0, 1800], [0.1, 220]], g: [[0, 0], [0.003, 0.14], [0.12, 0]], v: o.v, pan: o.pan, rev: 0.4 }); sub(o, t + 0.15, 120, 50, 0.1, 0.4); twinkle(o, t + 0.16, [91, 96, 100, 103], 0.03, 0.02, 0.9); },
+    blink(o) { const t = now(); nz({ t, type: 'highpass', q: 0.8, fp: [[0, 1200], [0.14, 6000]], g: [[0, 0], [0.13, 0.3], [0.15, 0]], v: o.v, pan: o.pan }); nz({ t, type: 'bandpass', q: 5, fp: [[0, 400], [0.14, 2600]], g: [[0, 0], [0.12, 0.35], [0.15, 0]], v: o.v, pan: o.pan });
+      nz({ t: t + 0.15, type: 'lowpass', q: 0.8, fp: [[0, 3000], [0.1, 300]], g: [[0, 0], [0.002, 0.55], [0.12, 0]], v: o.v, pan: o.pan, rev: 0.4 }); air(o, t + 0.15, 0.3, 2600, 900, 300, 0.3, 1.2, 0.4); sub(o, t + 0.15, 120, 50, 0.1, 0.4); twinkle(o, t + 0.16, [0, 0, 0, 0], 0.03, 0.02, 0.9); },
     // 가속: wind wrapping the legs, a rising shimmer of quick bells and a sprinting whoosh away
     haste(o) { const t = now(); nz({ t, type: 'bandpass', q: 2.5, fp: [[0, 500], [0.5, 2400], [0.8, 1200]], g: [[0, 0], [0.35, 0.3], [0.85, 0]], v: o.v, pp: [[0, -0.5], [0.4, 0.5], [0.8, -0.2]], pan: o.pan, rev: 0.4 });
-      twinkle(o, t + 0.05, [76, 79, 83, 86, 88, 91, 95], 0.045, 0.03, 0.7); os({ t: t + 0.05, fp: [[0, 400], [0.45, 1400]], g: [[0, 0], [0.3, 0.05], [0.5, 0]], v: o.v, pan: o.pan, rev: 0.5 }); air(o, t + 0.45, 0.3, 700, 2600, 1800, 0.3, 1.2, 0.2); },
+      nz({ t: t + 0.05, type: 'bandpass', q: 7, fp: [[0, 400], [0.45, 1600]], g: [[0, 0], [0.3, 0.22], [0.5, 0]], v: o.v, pan: o.pan, rev: 0.5 }); grit(o, t + 0.1, 10, 0.5, 1500, 4000, 0.1); air(o, t + 0.45, 0.3, 700, 2600, 1800, 0.3, 1.2, 0.2); },
     // 서리 칼날: a howling ice vortex for its whole flight, blades swishing round on every cut, crystals tinkling in it
     tornado(o, d) { const t = now(); d = d || 2.3; const P = [[0, 500]]; for (let k = 0.15; k < d; k += 0.15) P.push([k, rnd(500, 1500)]); P.push([d, 400]);
       nz({ t, type: 'bandpass', q: 4, fp: P, g: [[0, 0], [0.2, 0.45], [d - 0.3, 0.4], [d, 0]], v: o.v, pan: o.pan, rev: 0.3, am: [6, 0.3] }); nz({ t, type: 'highpass', q: 0.8, fp: [[0, 3500], [d, 5500]], g: [[0, 0], [0.3, 0.12], [d, 0]], v: o.v, pan: o.pan, rev: 0.4 });
@@ -312,7 +320,7 @@
     boom(o, big) { const t = now(), k = big ? 1 : 0.6; sub(o, t, 90, 28, big ? 0.7 : 0.4, 1.1 * k); nz({ t, type: 'lowpass', q: 0.8, ws: 3, fp: [[0, 3400], [big ? 0.8 : 0.45, 180]], g: [[0, 0], [0.003, 0.8 * k], [big ? 0.9 : 0.5, 0]], v: o.v, pan: o.pan, rev: 0.35 });
       nz({ t, type: 'highpass', q: 0.7, fp: [[0, 3200]], g: [[0, 0], [0.001, 0.5 * k], [0.04, 0]], v: o.v, pan: o.pan }); roar(o, t + 0.03, big ? 0.9 : 0.5, 0.3 * k, 600, 0.35); if (big) debris(o, t + 0.1, 10, 0.6, 0.15); },
     // 불기둥: heat being drawn into the circle (0.45 s), the column erupting, and a 3 s roar of standing flame
-    pilcharge(o) { const t = now(); nz({ t, type: 'bandpass', q: 1.5, fp: [[0, 200], [0.45, 1800]], g: [[0, 0], [0.43, 0.4], [0.46, 0]], v: o.v, pan: o.pan, rev: 0.3 }); os({ t, w: 'sawtooth', lp: 500, fp: [[0, 55], [0.45, 160]], g: [[0, 0], [0.4, 0.1], [0.46, 0]], v: o.v, pan: o.pan });
+    pilcharge(o) { const t = now(); nz({ t, type: 'bandpass', q: 1.5, fp: [[0, 200], [0.45, 1800]], g: [[0, 0], [0.43, 0.4], [0.46, 0]], v: o.v, pan: o.pan, rev: 0.3 }); nz({ t, type: 'lowpass', q: 3, ws: 2.5, fp: [[0, 70], [0.45, 260]], g: [[0, 0], [0.4, 0.45], [0.46, 0]], v: o.v, pan: o.pan });
       for (let i = 0; i < 12; i++) { const tt = t + 0.45 * Math.sqrt(i / 12); nz({ t: tt, type: 'bandpass', q: 3, fp: [[0, rnd(2000, 5000)]], g: [[0, 0], [0.001, 0.12], [0.02, 0]], v: o.v, pan: o.pan }); } },
     pillar(o, d) { const t = now(); d = d || 3; sub(o, t, 80, 30, 0.6, 1.2); nz({ t, type: 'lowpass', q: 0.8, ws: 3.5, fp: [[0, 4200], [0.5, 500]], g: [[0, 0], [0.004, 0.9], [0.55, 0]], v: o.v, pan: o.pan, rev: 0.35 });
       air(o, t, 0.6, 300, 2800, 1600, 0.5, 0.9, 0.3); roar(o, t + 0.05, d, 0.42, 520, 0.35); nz({ t: t + 0.1, type: 'lowpass', q: 0.5, fp: [[0, 160]], g: [[0, 0], [0.3, 0.4], [d - 0.4, 0.3], [d, 0]], v: o.v, pan: o.pan, am: [3, 0.4] }); },
@@ -322,19 +330,19 @@
       sub(o, t + 0.44, 110, 40, 0.3, 0.9); nz({ t: t + 0.44, type: 'highpass', q: 0.8, ws: 3, fp: [[0, 2200], [0.2, 1100]], g: [[0, 0], [0.001, 0.7], [0.22, 0]], v: o.v, pan: o.pan }); ring(o, t + 0.44, 900, 1.2, 0.05, null, 0.7);
       nz({ t: t + 0.5, type: 'bandpass', q: 1, fp: [[0, 1400], [1.2, 400]], g: [[0, 0], [0.1, 0.12], [1.3, 0]], v: o.v, pan: o.pan, rev: 0.7 }); },
     // 유성: a screaming descent for the full second (rising roar, falling pitch), then the earth-shaking strike
-    meteorfall(o) { const t = now(); nz({ t, type: 'bandpass', q: 1.2, fp: [[0, 3500], [1.0, 500]], g: [[0, 0], [0.9, 0.55], [1.0, 0]], v: o.v, pan: o.pan, rev: 0.3, ws: 2 }); os({ t, w: 'sawtooth', lp: 900, fp: [[0, 420], [1.0, 90]], g: [[0, 0], [0.9, 0.08], [1.0, 0]], v: o.v, pan: o.pan, rev: 0.3 });
+    meteorfall(o) { const t = now(); nz({ t, type: 'bandpass', q: 1.2, fp: [[0, 3500], [1.0, 500]], g: [[0, 0], [0.9, 0.55], [1.0, 0]], v: o.v, pan: o.pan, rev: 0.3, ws: 2 }); nz({ t, type: 'lowpass', q: 2.5, ws: 3, fp: [[0, 700], [1.0, 140]], g: [[0, 0], [0.9, 0.4], [1.0, 0]], v: o.v, pan: o.pan, rev: 0.3, am: [rnd(17, 23), 0.35] });
       nz({ t, type: 'lowpass', q: 0.7, fp: [[0, 300], [1.0, 600]], g: [[0, 0], [0.95, 0.4], [1.0, 0]], v: o.v, pan: o.pan, am: [12, 0.3] }); grit(o, t + 0.3, 30, 0.7, 2000, 6000, 0.2); },
     meteorhit(o) { const t = now(); sub(o, t, 72, 22, 1.6, 1.4); sub(o, t, 40, 20, 2.0, 0.8); nz({ t, type: 'lowpass', q: 0.8, ws: 4, fp: [[0, 3800], [1.4, 120]], g: [[0, 0], [0.003, 1.0], [1.5, 0]], v: o.v, pan: o.pan, rev: 0.4 });
       nz({ t, type: 'highpass', q: 0.7, fp: [[0, 3500]], g: [[0, 0], [0.001, 0.8], [0.06, 0]], v: o.v, pan: o.pan }); roar(o, t + 0.05, 1.6, 0.35, 500, 0.5); debris(o, t + 0.2, 34, 1.8, 0.22);
       nz({ t: t + 0.1, type: 'lowpass', q: 0.5, fp: [[0, 200], [2.5, 60]], g: [[0, 0], [0.3, 0.45], [2.6, 0]], v: o.v, pan: o.pan, rev: 0.6 }); },
     // 마력 집중: a rising arpeggio and a low resonance gathering
-    focus(o) { const t = now(); twinkle(o, t, [72, 76, 79, 84, 88, 91], 0.07, 0.04, 0.8); hum(o, t + 0.1, [130.8, 196, 261.6], 1.6, 0.04, 0.8); nz({ t, type: 'bandpass', q: 1, fp: [[0, 300], [0.8, 2400]], g: [[0, 0], [0.7, 0.12], [0.9, 0]], v: o.v, pan: o.pan, rev: 0.7 }); },
+    focus(o) { const t = now(); twinkle(o, t, [0, 0, 0, 0, 0, 0], 0.07, 0.03, 0.8); hum(o, t + 0.1, [120, 187, 301], 1.6, 0.03, 0.8); nz({ t, type: 'bandpass', q: 1, fp: [[0, 300], [0.8, 2400]], g: [[0, 0], [0.7, 0.14], [0.9, 0]], v: o.v, pan: o.pan, rev: 0.7 }); },
     // 시간 정지: a reversed bell drawing in, the clock's ticks stretching apart, the world's sound sinking into a held drone
     stop(o) { const t = now(); nz({ t, type: 'bandpass', q: 1.5, fp: [[0, 800], [0.35, 3000]], g: [[0, 0], [0.33, 0.25], [0.36, 0]], v: o.v, pan: o.pan }); ring(o, t + 0.36, 392, 3.5, 0.07, [[1, 1, 1], [1.48, 0.5, 0.8], [2.31, 0.3, 0.6], [3.62, 0.2, 0.4]], 1);
       let k = 0.36; for (let i = 0; i < 8; i++, k += 0.1 + i * 0.06) { nz({ t: t + k, type: 'bandpass', q: 4, fp: [[0, 2600 - i * 150]], g: [[0, 0], [0.001, 0.25], [0.025, 0]], v: o.v, pan: o.pan, rev: 0.5 }); ring(o, t + k, 3200 - i * 200, 0.08, 0.02, [[1, 1, 1], [2.4, 0.5, 0.6]], 0.5); }
-      os({ t: t + 0.36, fp: [[0, 900], [1.4, 55]], g: [[0, 0], [0.05, 0.07], [1.5, 0]], v: o.v, pan: o.pan, rev: 0.6 }); hum(o, t + 0.5, [110, 116.5, 164.8], 2.8, 0.035, 0.9); },
-    resume(o) { const t = now(); os({ t, fp: [[0, 60], [0.5, 900]], g: [[0, 0], [0.45, 0.07], [0.5, 0]], v: o.v, pan: o.pan, rev: 0.5 }); nz({ t, type: 'bandpass', q: 1.5, fp: [[0, 400], [0.5, 3000]], g: [[0, 0], [0.48, 0.2], [0.5, 0]], v: o.v, pan: o.pan });
-      ring(o, t + 0.5, 784, 1.5, 0.05, [[1, 1, 1], [2.0, 0.35, 0.7], [3.0, 0.18, 0.5]], 0.8); },
+      nz({ t: t + 0.36, type: 'bandpass', q: 6, fp: [[0, 1400], [1.4, 80]], g: [[0, 0], [0.05, 0.3], [1.5, 0]], v: o.v, pan: o.pan, rev: 0.6 }); hum(o, t + 0.5, [90, 141, 212], 2.8, 0.03, 0.9); },
+    resume(o) { const t = now(); nz({ t, type: 'bandpass', q: 6, fp: [[0, 80], [0.5, 1400]], g: [[0, 0], [0.45, 0.1], [0.5, 0]], v: o.v, pan: o.pan, rev: 0.5 }); nz({ t, type: 'bandpass', q: 1.5, fp: [[0, 400], [0.5, 3000]], g: [[0, 0], [0.48, 0.2], [0.5, 0]], v: o.v, pan: o.pan });
+      sub(o, t + 0.5, 110, 45, 0.25, 0.25); air(o, t + 0.5, 0.6, 2600, 900, 300, 0.3, 1, 0.6); },
   });
   FX.slash = FX.bash; FX.cast = FX.fireball;
   SND.play = (name, x, z, a) => { if (!A || !pref.sfx || !FX[name]) return; const o = near(x, z); if (o.v <= 0.01) return; FX[name](o, a); };

@@ -483,7 +483,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=218" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=219" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -558,14 +558,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=218"></script>
+<script src="audio.js?v=219"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 218;
+const CELL = 80, AX = 40, AY = 60, V = 219;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1237,7 +1237,7 @@ const RULE = { eliteP: 0.05 };
 const BP = { c: { name: '용기의 물약', cls: 'knight', dur: 600, as: 0.3, mv: 0.3, col: '#e0563a', d: '공격 속도 +30% · 이동 속도 +30% · 10분 · 기사 전용' }, h: { name: '사냥꾼의 물약', cls: 'archer', dur: 600, as: 0.2, mv: 0.2, col: '#5fb04a', d: '공격 속도 +20% · 이동 속도 +20% · 10분 · 궁수 전용' }, w: { name: '지혜의 물약', cls: 'mage', dur: 600, as: 0, mv: 0, mpr: 3, sp: 2, col: '#5a86e8', d: 'MP 회복 +3/초 · 주문력 +2 · 10분 · 마법사 전용' }, s: { name: '신속 물약', dur: 300, as: 0.2, mv: 0.2, col: '#e8c04a', d: '공격 속도 +20% · 이동 속도 +20% · 5분 · 모든 직업' } };
 S.bp = Object.assign({ c: 0, h: 0, w: 0, s: 0 }, S.bp); S.bf = Object.assign({ c: 0, h: 0, w: 0, s: 0 }, S.bf);
 const aspd = () => { let a = 1 + ST.as + (P.sb && P.sb.a_wind > 0 ? 0.2 : 0); for (const k in BP) if (S.bf[k] > 0) a += BP[k].as; return a; };
-const mspd = () => { let a = P.sb && P.sb.m_haste > 0 ? 0.3 : 0; for (const k in BP) if (S.bf[k] > 0) a += BP[k].mv; return 1 + a + ST.mv / 100; };   // 용기 + 신속: 이동 속도도 공격 속도처럼 더해진다
+const mspd = () => { let a = (P.sb && P.sb.m_haste > 0 ? 0.3 : 0) + (P.sb && P.sb.a_wind > 0 ? 0.2 : 0); for (const k in BP) if (S.bf[k] > 0) a += BP[k].mv; return 1 + a + ST.mv / 100; };   // 용기 + 신속: 이동 속도도 공격 속도처럼 더해진다
 function drink(k) { const b = BP[k]; if (b.cls && b.cls !== CID) { toast(`${CLS[b.cls].name} 전용 물약입니다`); return false; } if (S.bp[k] <= 0) return false; if (NET) return netUse(BP2INV[k]); S.bp[k]--; wUpd(); S.bf[k] = b.dur; log(`${b.name}을 마셨습니다. (${b.dur / 60}분)`); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7 }); save(); return true; }
 // ================= 클래스별 스킬 (설계서: 클래스별 스킬 표 + 추가 스킬) =================
 // 직업마다 Lv1 스킬은 기본으로 알고, 나머지는 몬스터가 떨어뜨리는 책(기사 기술서 · 궁수 비급서 · 마법사 마법서)을 읽어 배운다.
@@ -1266,7 +1266,7 @@ const SKD = {
     { id: 'a_rain', lv: 30, n: '화살비', k: '광역', mp0: 70, cd: 12, d: '대상 지점 반경 3m에 3초간 초당 활 대미지 × 0.7' },
     { id: 'a_pierce', lv: 40, n: '관통 사격', k: '부채꼴 공격', mp0: 50, cd: 10, d: '전방 부채꼴로 화살 15발 — 12m 안 모두에게 활 대미지 + 3d8 + L/4' },
     { id: 'a_mark', lv: 50, n: '사냥꾼의 표식', k: '약화', mp0: 30, cd: 20, d: '대상이 15초간 받는 피해 +12%' },
-    { id: 'a_wind', lv: 60, n: '바람의 발걸음', k: '강화', mp0: 60, cd: 60, sb: 10, d: '10초간 공격 속도 +20%' },
+    { id: 'a_wind', lv: 60, n: '바람의 발걸음', k: '강화', mp0: 60, cd: 30, sb: 20, d: '20초간 공격 속도 +20%, 이동 속도 +20%' },
     { id: 'a_reaper', lv: 70, n: '사신의 화살', k: '단일 공격', mp0: 120, cd: 45, d: '1.5초 조준 뒤 활 대미지 × 4 + 6d10, 치명이면 × 2' } ],
   mage: [
     { id: 's1', lv: 1, n: '화염구', k: '단일 공격', mp0: 12, cd: 1.5, ic: 'skill_fireball', d: '2d6 + L/2 + 주력' },
@@ -1298,6 +1298,7 @@ if (ALLW && S.ch && !S.allwK) { S.allwK = 1; for (const s of SKL) if (s.bk && !S
 function bookDrop(m) { const ml = MT[m.type] ? MT[m.type].lv : 1, pool = [];
   for (const c in SKD) for (const s of SKD[c]) { if (s.lv <= 1 || ml < s.lv - 3 || ml > s.lv + 14) continue; if (s.lv <= 15 && c !== CID) continue; if (s.lv >= 50 && !m.elite) continue; pool.push(s); }
   for (const s of pool) if (Math.random() < (BKP[s.lv] || 0.0001)) return s.bk; return null; }
+const AUTO1 = ['m_frost', 's1'];   // the mage's single-target spells, the only skills auto battle may cast
 const known = id => id === 'pot' || !!(S.skl && S.skl[id]) || NET && /^s[123]$/.test(id);
 const skMp = s => CID === 'mage' && P.sb && P.sb.s3 > 0 && s.id !== 's3' ? Math.ceil(s.mp * 0.5) : s.mp;
 const skPow = () => ST.dmg + (CID === 'mage' && P.sb && P.sb.s3 > 0 ? 5 : 0) + (S.bf.w > 0 && CID === 'mage' ? BP.w.sp : 0);   // 주력: 지팡이의 추가 대미지 + 마력 집중
@@ -1658,9 +1659,8 @@ function updatePlayer(dt) {
     if ((!P.target || P.target.dead)) { let hot = false; const N = nearMobs(); for (let i = 0; i < N.length; i++) { const m = N[i]; if (!m.dead && m.state === 'chase' && Math.abs(m.x - P.x) < 5 && Math.abs(m.z - P.z) < 5) { hot = true; break; } }
       const d = hot ? null : nearDrop(10, 1); if (d) { P.target = null; startPick(d, 0); } }
     if (!P.pick && (!P.target || P.target.dead)) { const q = curQ(), pref = S.qa && q && q.ev !== 'scare' ? q.ev : null; P.target = nearestMob(1e9, true, pref, true); /* TEMP (auto-hunt still under consideration): any monster on screen, was nearestMob(16, true, pref) */ if (P.target) { P.engage = true; if (P.roam) { P.roam = false; P.goal = null; P.path = null; } } else roamStep(dt); }
-    if (P.target && P.engage) { const ctr = CC.range ? P.target : P; let near = 0; for (const m of mobs) if (!m.dead && Math.hypot(m.x - ctr.x, m.z - ctr.z) < 3) near++; const auk = id => known(id) && S.qs.includes(id) && !SKI[id].sb;   /* auto battle fires the attack skills on the quick bar */ if (!P.wantSkill) { if (auk('s2') && SK.s2.t <= 0 && P.mp >= SK.s2.mp && near >= 2) P.wantSkill = 's2'; else if (auk('s1') && SK.s1.t <= 0 && P.mp >= SK.s1.mp + 20) P.wantSkill = 's1'; } 
-      // the other attack skills on the quick bar whenever they are ready (failed tries stay quiet); buffs come from the auto-buff bar
-      if (!P.wantSkill && P.anim !== 'skill' && (P.aqT = (P.aqT || 0) - dt) <= 0) { P.aqT = 0.3; for (const id of S.qs) { const s = id && SKI[id]; if (!s || /^s[123]$/.test(id) || s.pas || s.sb || !known(id) || SK[id].t > 0 || P.mp < skMp(s) + 10) continue; AUTOQ = 1; let ok = false; try { ok = castSk(id); } finally { AUTOQ = 0; } if (ok) break; } } }
+    if (P.target && P.engage) { const ctr = CC.range ? P.target : P; let near = 0; for (const m of mobs) if (!m.dead && Math.hypot(m.x - ctr.x, m.z - ctr.z) < 3) near++; /* auto battle is plain attacks only; a mage also fires the single-target spells it has on the quick bar (fireball, frost bolt) */
+      if (CID === 'mage' && !P.wantSkill && P.anim !== 'skill' && (P.aqT = (P.aqT || 0) - dt) <= 0) { P.aqT = 0.3; for (const id of AUTO1) { const s = SKI[id]; if (!s || !known(id) || !S.qs.includes(id) || SK[id].t > 0 || P.mp < skMp(s) + 10) continue; if (id === 's1') { P.wantSkill = 's1'; break; } AUTOQ = 1; let ok = false; try { ok = castSk(id); } finally { AUTOQ = 0; } if (ok) break; } } }
   }
   if (P.auto && !P.dead && P.hp < ST.maxHp * 0.4 && SK.pot.t <= 0) hqUse();   // the HP slot's potion
   if (P.auto && !P.dead && P.target && P.engage) { const k = { knight: 'c', archer: 'h', mage: 'w' }[CID]; if (S.bf[k] <= 0 && S.bp[k] > 0) drink(k); }
@@ -3003,7 +3003,10 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'buyS') { if (S.gold >= 200) { S.gold -= 200; S.bp.s++; log('신속 물약을 구입했습니다.'); save(); openDlg(dlgKind); } else toast('루엔이 부족합니다'); }
   else if (k.startsWith('dr_')) { if (drink(k.slice(3))) openDlg('bag'); }
   else if (k === 'bagx_do') { bagExpand(); if ((S.bx || 0) >= BAGX.length) INV.sel = ''; openDlg(dlgKind); }
-  else if (k.startsWith('sel_')) { INV.sel = k.slice(4); INV.drop = ''; openDlg(dlgKind); }
+  else if (k.startsWith('sel_')) { const sid = k.slice(4), tn = performance.now();
+    // a second click on the same bag cell within 0.4 s uses a consumable (potion, scroll, book) straight away
+    if (INV.sel === sid && tn - (INV.ct || 0) < 400 && !sid.startsWith('eq_')) { INV.ct = 0; const it = bagItems().find(o => o.id === sid), u = it && it.act.find(([x]) => x.startsWith('use_')); if (u) { useItem(u[0].slice(4)); if ($('modal').classList.contains('on')) openDlg(dlgKind); return; } }
+    INV.ct = tn; INV.sel = sid; INV.drop = ''; openDlg(dlgKind); }
   else if (k === 'usepot') { useSkill('pot'); openDlg(dlgKind); }
   else if (k.startsWith('en_')) enchant(k.slice(3));
   else if (k === 'ui') { const v = UI.pc ? 'mobile' : 'pc'; UI.set(v); try { localStorage.setItem(UI.key, v); } catch (err) {} resize(); openDlg('settings'); toast(UI.pc ? 'PC 화면: 마우스로 이동·대상 선택, 1·2·3 스킬, Q 물약, Space 공격, F 자동 전투, I 가방' : '모바일 화면: 조이스틱과 터치 버튼'); }
