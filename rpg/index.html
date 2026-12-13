@@ -467,7 +467,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=199" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=200" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -546,7 +546,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 199;
+const CELL = 80, AX = 40, AY = 60, V = 200;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1250,7 +1250,7 @@ const SKD = {
     { id: 'm_frost', lv: 10, n: '냉기 화살', k: '제어', mp0: 18, cd: 4, d: '2d6 + L/2 + 주력, 3초 둔화' },
     { id: 'm_chain', lv: 15, n: '체인 라이트닝', k: '연쇄', mp0: 35, cd: 6, d: '번개가 최대 8대상까지 연쇄로 튄다(최대 12m씩 전이). 각 2d8 + L/2 + 주력' },
     { id: 'm_blink', lv: 20, n: '점멸', k: '이동', mp0: 25, cd: 12, d: '바라보는 쪽으로 8m 순간이동' },
-    { id: 'm_tornado', lv: 25, n: '회오리', k: '이동 광역', mp0: 40, cd: 10, add: 1, d: '앞으로 나아가는 회오리. 지나는 길(반경 2.6m)의 적을 0.4초마다 2d6 + L/2 + 주력으로 베고 끌고 간다' },
+    { id: 'm_tornado', lv: 25, n: '서리 칼날', k: '이동 광역', mp0: 40, cd: 10, add: 1, d: '앞으로 나아가는 서리 칼날의 소용돌이. 지나는 길(반경 2.6m)의 적을 0.4초마다 2d6 + L/2 + 주력으로 베고 끌고 간다' },
     { id: 's2', lv: 30, n: '화염 폭풍', k: '광역', mp0: 70, cd: 10, ic: 'skill_firestorm', d: '반경 3.5m, 3d8 + L + 주력' },
     { id: 'm_pillar', lv: 35, n: '불기둥', k: '광역', mp0: 55, cd: 9, add: 1, d: '대상 자리에 불기둥이 솟는다. 반경 1.8m 4d8 + L + 주력, 3초간 화상' },
     { id: 's3', lv: 40, n: '마력 집중', k: '강화', mp0: 0, cd: 90, ic: 'skill_focus', sb: 10, d: '10초간 주문 MP 소모 −50%, 주력 +5' },
@@ -2368,9 +2368,9 @@ function skFx(c, o, k, z) { if (!FXT.ok) return false; const M = PPM * z, t = o.
     c.strokeStyle = col; c.lineWidth = 0.32 * M; c.shadowColor = col; c.shadowBlur = 16; c.beginPath(); c.moveTo(X0, Y0); c.lineTo(X1, Y1); c.stroke(); c.strokeStyle = '#ffffff'; c.lineWidth = 0.09 * M; c.stroke(); c.shadowBlur = 0; fxSp(c, 'flare', col, X1, Y1, 1.2 * M, 1.2 * M, 0, (1 - k)); }
   else if (t === 'mark') { const m = o.m, [X, Y] = toScr(m.x, m.z, (m.kind === 'wolf' ? mobH(m) : 1.6) + 0.5); fxSp(c, 'circle', '#ff4a3a', X, Y, (1.6 - e * 0.8) * M, (1.6 - e * 0.8) * M, o.age * 2, 1 - k * k); }
   else if (t === 'aimfx') { const m = o.m; if (m.dead) { c.restore(); return true; } const [X, Y] = toScr(m.x, m.z, m.kind === 'wolf' ? mobC(m) : 1), R = (1.6 - k * 1.1) * M; fxSp(c, 'circle', '#ff7ad0', X, Y, R * 2, R * 2, o.age * 3, 0.6 + k * 0.4); fxSp(c, 'spike', '#ffd0f0', X, Y, R * 1.3, R * 1.3, -o.age * 2, 0.5 + k * 0.5); }
-  else if (t === 'chain') { const P2 = o.pts.map(p => toScr(p[0], p[1], p[2])), sd = Math.floor(o.age * 24); c.globalAlpha = 1 - k * k; c.shadowColor = '#7ab0ff'; c.shadowBlur = 18;
-    for (let i = 0; i < P2.length - 1; i++) { if (o.age < i * 0.09) break; const [a, b] = [P2[i], P2[i + 1]]; bolt(c, a[0], a[1], b[0], b[1], 0.2 * M, 'rgba(120,170,255,.75)', sd * 7 + i * 31, 0.8 * M); bolt(c, a[0], a[1], b[0], b[1], 0.07 * M, '#f4f8ff', sd * 7 + i * 31, 0.8 * M); bolt(c, a[0], a[1], b[0], b[1], 0.04 * M, '#cfe0ff', sd * 13 + i * 17, 1.1 * M);
-      fxSp(c, 'flash1', '#bcd8ff', b[0], b[1], 1.3 * M, 1.3 * M, rot + i, 1 - k); fxSp(c, 'bolt', '#e8f0ff', b[0], b[1], 1.1 * M, 1.1 * M, rot * i, 1 - k); } c.shadowBlur = 0; }
+  else if (t === 'chain') { const P2 = o.pts.map(p => toScr(p[0], p[1], p[2])), sd = Math.floor(o.age * 24); c.globalAlpha = 1 - k * k; const gco = c.globalCompositeOperation;   // no shadowBlur here: blurring every stroke and sprite of an 8-target chain each frame stalled the frame; a wide soft additive stroke makes the glow
+    for (let i = 0; i < P2.length - 1; i++) { if (o.age < i * 0.09) break; const [a, b] = [P2[i], P2[i + 1]]; c.globalCompositeOperation = 'lighter'; bolt(c, a[0], a[1], b[0], b[1], 0.55 * M, 'rgba(70,120,255,.16)', sd * 7 + i * 31, 0.8 * M); c.globalCompositeOperation = gco; bolt(c, a[0], a[1], b[0], b[1], 0.2 * M, 'rgba(120,170,255,.75)', sd * 7 + i * 31, 0.8 * M); bolt(c, a[0], a[1], b[0], b[1], 0.07 * M, '#f4f8ff', sd * 7 + i * 31, 0.8 * M); bolt(c, a[0], a[1], b[0], b[1], 0.04 * M, '#cfe0ff', sd * 13 + i * 17, 1.1 * M);
+      fxSp(c, 'flash1', '#bcd8ff', b[0], b[1], 1.3 * M, 1.3 * M, rot + i, 1 - k); fxSp(c, 'bolt', '#e8f0ff', b[0], b[1], 1.1 * M, 1.1 * M, rot * i, 1 - k); } c.globalCompositeOperation = gco; }
   else if (t === 'blink') { const [Xg, Yg] = toScr(o.x, o.z, 0), [X, Y] = toScr(o.x, o.z, 1.0), u = o.in ? 1 - k : k; fxGr(c, 'ring', '#c8a8ff', Xg, Yg, (0.4 + (o.in ? 1 - e : e) * 1.4) * M, 0, (1 - k) * 0.9); fxSp(c, 'vortex', '#d8c0ff', X, Y, (1.6 - u) * M, (2.2 - u) * M, o.age * 8, (1 - k) * 0.8); fxSp(c, 'flash3', '#efe0ff', X, Y, 1.4 * M, 1.4 * M, rot, (1 - k) * 0.7); }
   else if (t === 'prison') { const [X, Y] = toScr(o.x, o.z, 0); fxGr(c, 'frost', '#bfe6ff', X, Y, 3.1 * M, rot, Math.sin(Math.min(1, k * 1.3) * Math.PI) * 0.95); fxGr(c, 'ring', '#e6f6ff', X, Y, (0.6 + e * 2.6) * M, 0, (1 - k) * 0.9);
     for (let i = 0; i < 12; i++) { const an = i * 0.52, [Xs, Ys] = toScr(o.x + Math.cos(an) * 2.6 * e, o.z + Math.sin(an) * 2.6 * e, 0.4); fxSp(c, 'spike', '#d8f0ff', Xs, Ys - 0.3 * M, 0.7 * M, 1.1 * M, 0, (1 - k) * 0.9); } }

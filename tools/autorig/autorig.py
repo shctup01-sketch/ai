@@ -437,7 +437,11 @@ def human_joints(V, hip=None, arm_z=None, straight=False):
     hipz = hip * H if hip else crotch + 0.06 * H; ank = 0.047 * H   # --hip: the hip joint height given (x height): a long coat or tassets hide where the legs really join
     for s, side in (('l', 1), ('r', -1)):
         def cen(zz, h=0.012):
-            k = band(zz, h) & (x * side > 0.004 * H) & (x * side < 0.2 * H); return np.array([x[k].mean(), y[k].mean(), zz]) if k.any() else np.array([side * 0.06 * H, 0, zz])
+            k = band(zz, h) & (x * side > 0.004 * H) & (x * side < 0.2 * H)
+            if not k.any(): return np.array([side * 0.06 * H, 0, zz])
+            if np.ptp(y[k]) > 0.14 * H:   # a tail (kobold, lizardman) crossing the slice behind the leg: keep the cluster in front, nearest the body's centre line in depth
+                ym = np.median(y[k & (np.abs(y) < 0.1 * H)]) if (k & (np.abs(y) < 0.1 * H)).any() else np.median(y[k]); k = k & (np.abs(y - ym) < 0.08 * H)
+            return np.array([x[k].mean(), y[k].mean(), zz])
         th = cen(crotch - 0.08 * H) if not skirt else cen(0.15 * H)
         kz = ank + 0.5 * (hipz - ank); kn = cen(kz) if not skirt else cen(min(kz, 0.2 * H)) * [1, 1, 0] + [0, 0, kz]
         an = cen(ank, 0.01)
