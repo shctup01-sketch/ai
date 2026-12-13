@@ -70,7 +70,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 .pill { position: relative; display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 3px 0 6px; background: linear-gradient(#1c1a17, #090808); border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(160,132,82,.45), 0 2px 8px rgba(0,0,0,.6); clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%); padding-left: 10px; padding-right: 8px; }
 .pill svg, .pill .pcoin { width: 22px; height: 22px; flex: none; }
 .pill .pcoin { transform: scale(1.3); filter: drop-shadow(0 1px 1px rgba(0,0,0,.7)); }
-.bufs { display: flex; gap: 3px; margin-top: 3px; min-height: 0; } .bufs i { position: relative; width: 20px; height: 20px; border-radius: 4px; font: 700 11px/20px sans-serif; text-align: center; color: #fff; font-style: normal; background: var(--c); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(255,255,255,.35); text-shadow: 0 1px 1px #000; } .bufs i.bi { width: 26px; height: 26px; background: #0a0806; overflow: visible; } .bufs i.bi .ico { width: 100%; height: 100%; display: block; border-radius: 4px; } .bufs i.bi.sk { box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(230,190,110,.7); } .bufs i.bi b { font-size: 9px; } .bufs b { position: absolute; right: -3px; bottom: -4px; font-size: 9px; line-height: 1; background: #000; padding: 1px 2px; border-radius: 3px; }
+.bufs { display: flex; flex-wrap: wrap; gap: 5px 4px; margin-top: 4px; min-height: 0; max-width: 100%; } .bufs i { position: relative; width: 20px; height: 20px; border-radius: 4px; font: 700 11px/20px sans-serif; text-align: center; color: #fff; font-style: normal; background: var(--c); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(255,255,255,.35); text-shadow: 0 1px 1px #000; } .bufs i.bi { width: 26px; height: 26px; background: #0a0806; overflow: visible; } .bufs i.bi .ico { width: 100%; height: 100%; display: block; border-radius: 4px; } .bufs i.bi.sk { box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(230,190,110,.7); } .bufs i.bi b { font-size: 9px; } .bufs b { position: absolute; right: -3px; bottom: -4px; font-size: 9px; line-height: 1; background: #000; padding: 1px 2px; border-radius: 3px; }
 .item .on { color: #9fe07a; }
 .pill span { min-width: 92px; text-align: right; font-size: 14.5px; color: var(--bone); }
 .pill.gem span { min-width: 46px; }
@@ -491,7 +491,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=227" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=228" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -566,14 +566,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=227"></script>
+<script src="audio.js?v=228"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 227;
+const CELL = 80, AX = 40, AY = 60, V = 228;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -2799,6 +2799,9 @@ const qLab = g => `단축 ${Math.floor(g / QN) + 1}줄 ${(g % QN + 1) % 10 || 10
 function qUse(i) { const e = S.qs[S.qp * QN + i]; if (!e) { qEdit(i); return; } if (SK[e]) { useSkill(e); return; } const id = e.slice(2); if (!have(id)) { toast(`${qName(e)}이(가) 없습니다`); return; } useItem(id); }
 function qEdit(i) { QSD.slot = S.qp * QN + i; QSD.item = null; openDlg('qslot'); }
 const SKIMG = {}, skImg = n => SKIMG[n] || (SKIMG[n] = Object.assign(new Image(), { onload: () => qPaint(), src: `icons/${n}.webp?v=${V}` }));
+// the quest panel sits under the portrait block, which grows when buff icons wrap onto more rows
+function qpFit() { const me = document.querySelector('#hud .me'), qp = document.querySelector('#hud .qp'), hud = $('hud'); if (!me || !qp || !hud) return; const y = me.getBoundingClientRect().bottom - hud.getBoundingClientRect().top + 6; qp.style.top = Math.max(0, Math.round(y)) + 'px'; }
+addEventListener('resize', () => setTimeout(qpFit, 50));
 function qPaint() { for (const q of ALLS) { const e = sGet(q.k, q.i), c = q.cv.getContext('2d'), s = q.cv.width; c.clearRect(0, 0, s, s); q.b.classList.toggle('empty', !e); let src = null;
     if (e && SK[e] && (e === 'pot' || /^s[123]$/.test(e))) src = $(e === 'pot' ? 'bPot' : 'b' + e.toUpperCase()).querySelector('canvas');
     q.b.classList.toggle('lock', !!e && !!SKI[e] && !known(e));
@@ -2828,7 +2831,9 @@ function hud() {
   setv('hp', (P.hp / ST.maxHp * 1000 | 0) / 10, v => $('hpB').style.width = v + '%'); setv('mp', (P.mp / ST.maxMp * 1000 | 0) / 10, v => $('mpB').style.width = v + '%');
   const key = [Math.ceil(P.hp), Math.floor(P.mp), S.lv, S.gold, S.gem, S.exp, potN(), ST.ac, ST.dmg].join();
   if (key !== lastHud) { lastHud = key; $('hpT').textContent = `${fmt(Math.ceil(P.hp))} / ${fmt(ST.maxHp)}`; $('mpT').textContent = `${fmt(P.mp)} / ${fmt(ST.maxMp)}`; $('lvT').textContent = S.lv; $('goldT').textContent = fmt(S.gold); $('gemT').textContent = fmt(S.gem); $('powT').textContent = fmt(Math.round(ST.hit * 40 + (ST.dmg + 7) * 150 + (10 - ST.ac) * 160 + ST.maxHp * 3 + ST.dr * 200)); $('expB').style.width = (S.exp / need(S.lv) * 100) + '%'; $('expT').textContent = `EXP ${(S.exp / need(S.lv) * 100).toFixed(2)}%`; $('potT').textContent = potN(); }
-  { const sb = Object.keys(P.sb || {}).filter(k => P.sb[k] > 0 && SKI[k]); setv('bufs', Object.keys(BP).map(k => S.bf[k] > 0 ? k + Math.ceil(S.bf[k] / 60) : '').join('') + '|' + sb.map(k => k + Math.ceil(P.sb[k])).join(), () => $('bufs').innerHTML = sb.map(k => `<i class="bi sk" title="${esc(SKI[k].n)}">${ICO(SKI[k].ic)}<b>${Math.ceil(P.sb[k])}</b></i>`).join('') + Object.keys(BP).filter(k => S.bf[k] > 0).map(k => `<i class="bi" style="--c:${BP[k].col}" title="${BP[k].name}">${BP_ICON[k] ? ICO(BP_ICON[k]) : BP[k].name[0]}<b>${Math.ceil(S.bf[k] / 60)}분</b></i>`).join('')); }
+  { // every effect on the hero: skill buffs, potion buffs, the blessing / holy scroll; the quest panel then moves down to clear the row
+    const sb = Object.keys(P.sb || {}).filter(k => P.sb[k] > 0 && SKI[k] && SKI[k].sb), bs = S.bs && S.bs.t > 0 && IT[S.bs.id] ? S.bs : null, tm = v => v >= 60 ? Math.ceil(v / 60) + '분' : Math.ceil(v);
+    setv('bufs', Object.keys(BP).map(k => S.bf[k] > 0 ? k + tm(S.bf[k]) : '').join('') + '|' + sb.map(k => k + tm(P.sb[k])).join() + '|' + (bs ? bs.id + tm(bs.t) : ''), () => { $('bufs').innerHTML = sb.map(k => `<i class="bi sk" title="${esc(SKI[k].n)}">${ICO(SKI[k].ic)}<b>${tm(P.sb[k])}</b></i>`).join('') + Object.keys(BP).filter(k => S.bf[k] > 0).map(k => `<i class="bi" style="--c:${BP[k].col}" title="${BP[k].name}">${BP_ICON[k] ? ICO(BP_ICON[k]) : BP[k].name[0]}<b>${tm(S.bf[k])}</b></i>`).join('') + (bs ? `<i class="bi sc" title="${esc(IT[bs.id].n)}">${iIcon(bs.id)}<b>${tm(bs.t)}</b></i>` : ''); qpFit(); }); }
   setv('qart', S.qs.join() + '|' + S.qp + '|' + S.hq + '|' + S.ab.join() + '|' + S.abp + '|' + Math.floor(clock), qPaint);
   for (const { k: sk, i: si, b, cd, ct, cn } of ALLS) { const i = sk + si, e = sGet(sk, si), s = qSk(e), p = s ? Math.ceil(s.t / s.cd * 180) * 2 : 0, id = e && !SK[e] ? e.slice(2) : null;
     setv('cd' + i, p, p => cd.style.background = p > 0 ? `conic-gradient(rgba(0,0,0,.66) ${p}deg, transparent 0)` : 'none');
