@@ -869,6 +869,17 @@ def rig_humanoid(ob, H, args):
         for p0, p1, r in held_c: m |= seg_dist(P, p0, p1) < r
         W[m] = 0; W[m, names.index('hand_r')] = 1; info['held_mask'] = m; log('held weapon: %d vertices rigid on hand_r' % int(m.sum())); return W
     skin(ob, arm, deform, H, args.weights, allow, lambda P, names, W: heldw(P, names, wingw(P, names, waist(P, names, backgear(P, names, robe(P, names, W))))))
+    if held_c and getattr(args, 'held_cut', False) and info.get('held_mask') is not None:
+        # --held-cut: a club modelled against the hip or the cloak is fused to it; the faces joining the weapon to anything but the right forearm and hand
+        # are removed (they stretched into planks between the swinging club and the body)
+        import bmesh
+        hm = info['held_mask']; me = ob.data; gi = {g.index: g.name for g in ob.vertex_groups}; armv = np.zeros(len(me.vertices), bool); legv = np.zeros(len(me.vertices), bool)
+        for v in me.vertices:
+            best = max(v.groups, key=lambda g: g.weight, default=None); nm = gi[best.group] if best is not None else ''; armv[v.index] = nm in ('hand_r', 'lowerarm_r'); legv[v.index] = nm in ('pelvis', 'thigh_r', 'thigh_l', 'calf_r', 'calf_l')
+        bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table()
+        kill = [f for f in bm.faces if (any(hm[v.index] for v in f.verts) and any(not hm[v.index] and not armv[v.index] for v in f.verts))
+                or (any(armv[v.index] for v in f.verts) and any(legv[v.index] and not hm[v.index] for v in f.verts))]   # and the forearm resting on the hip, fused to the belt
+        log('held weapon: %d faces joining it to the body cut' % len(kill)); bmesh.ops.delete(bm, geom=kill, context='FACES'); bm.to_mesh(me); bm.free(); me.update()
     # swing the library's bind frames onto this mesh's limbs: then world rotations of the library clips carry over 1:1
     srcdir = {}; pos = dict(BP); pos['@up'] = BP['Head'] + Vector((0, 0, 0.1))
     frames = {'root': BF['root']}
@@ -3549,6 +3560,7 @@ def main():
     ap.add_argument('--name', help='id to register in tools/autorig/models.json (for render.js / sheets.sh)')
     ap.add_argument('--flip', action='store_true', help='turn the model 180 deg (after the automatic facing test)')
     ap.add_argument('--npc', help='--style npc preset: guard (sentry, spear upright: --hold spear_crimson), instructor (sword planted: --hold sword_basic), merchant (rubs hands, waddles, welcoming talk), elder (stooped, slow: --hold staff_walk), hunter (--hold bow, left hand), smith (--hold hammer_forge on the shoulder), tele (--hold glow_cyan between the hands), peddler (big pack: bouncy walk, open-arm talk), keeper (plain, welcoming talk), carto (points out a direction in talk), jeweler (holds up a gem in talk), leather (presents his work in talk), tailor (measuring gesture in talk), priest (palm-up blessing in talk), chief (upright, sweeping welcome in talk), seria or arcane (regal, gliding walk, arcane palm circle in talk), plain')
+    ap.add_argument('--held-cut', action='store_true', help='with --held: remove the faces that join the weapon to the body (a club fused to the hip or cloak stretched into planks)')
     ap.add_argument('--held', help='humanoid boss: a weapon modelled in the right fist: capsules "x0,y0,z0;x1,y1,z1;r" (x height, butt -> head; \'|\' between capsules), rigid on hand_r; procedural club attack')
     ap.add_argument('--arm-r', type=float, help='humanoid: only vertices within this distance (x height) of the arm bones follow the arms (a heavy pelt cloak over the shoulders stays on the torso), e.g. 0.085')
     ap.add_argument('--hand-r', type=float, help='humanoid: radius (x height, default 0.04) round the forearm/hand line inside which only the arm holds the skin (huge fists hanging below the hips took leg weights)')

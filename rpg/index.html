@@ -622,7 +622,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=260" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=261" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -697,14 +697,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=260"></script>
+<script src="audio.js?v=261"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 260;
+const CELL = 80, AX = 40, AY = 60, V = 261;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1280,7 +1280,7 @@ function iIcon(id) { const it = IT[id]; if (it.ic) return icoF(it.ic[0], it.ic[1
 const TRAITN = { P: '체력 물약', M: '지혜의 물약', C: '용기의 물약', H: '사냥꾼의 물약', W: '지혜의 물약', S: '신속 물약', G: '루엔 주머니', J: '대박', X: '무기', A: '방어구', R: '장신구', T: '재료', Z: '주문서' };
 const rnd = a => a[Math.random() * a.length | 0];
 const GEARK = k => k[0] === '@' ? !['@s', '@z', '@e', '@b'].includes(k) : k !== '$' && IT[k] && !IT[k].st && IT[k].k !== 'use';   // a finished piece of gear (a pool or a named item), not stuff or scrolls
-function loot(m) { const D = DROP[m.type] || DROP.w01, L = [], em = m.elite ? 1.5 : 1, gm = (MT[m.type] && MT[m.type].lv >= 20) ? 0.05 : 0.5, add = (id, n) => { if (!IT[id]) return; const o = IT[id].st && L.find(l => l[0] === id); if (o) o[1] += n; else L.push([id, n]); }; let jack = 0;
+function loot(m) { const D = DROP[m.type] || DROP[(MT[m.type] || {}).drop] || DROP.w01, L = [], em = m.elite ? 1.5 : 1, gm = (MT[m.type] && MT[m.type].lv >= 20) ? 0.05 : 0.5, add = (id, n) => { if (!IT[id]) return; const o = IT[id].st && L.find(l => l[0] === id); if (o) o[1] += n; else L.push([id, n]); }; let jack = 0;
   for (const d of D[2]) { if (!d || !d[0]) continue; if (Math.random() >= (d[1] >= 1 ? 1 : d[1] * em) * (GEARK(d[0]) ? gm : 1)) continue;   // 완제 장비는 1/2, 20레벨 이상 몬스터는 1/20
     const n = d[2] ? d[2] + Math.floor(Math.random() * (d[3] - d[2] + 1)) : 1, k = d[0];
     if (k === '$') jack += n; else if (k === '@s') add(rnd(['tp_home', 'tp_rand', 'ident']), 1); else if (k === '@z') add(rnd(['bless', 'holy', 'uncurse']), 1); else if (k === '@e') add(Math.random() < 0.4 ? 'scrW' : 'scrA', 1);
@@ -1520,6 +1520,15 @@ MT.pet = { name: '황금 여우', lv: 999, spr: 'fox_field', dsc: 0.72, tint: [[
 // 흑룡 드라엔: 아직 서식지가 없어 시험 링크(?draen=1, 오프라인)로만 마을 옆에 불러낸다 — 능력치는 임시 값.
 // dragon: 물기(atk)·앞발 할퀴기(claw)·꼬리 휩쓸기(tail)·불뿜기(breath)·포효(skill) 가운데 골라 쓴다 (dragonPick / dragonFar / dragonHit)
 MT.draen = { name: '흑룡 드라엔', mv: [2.4, 0.62], lv: 70, hp: 40000, ac: -8, hitB: 40, dmg: [4, 10, 60], sc: 6, aggro: 14, exp: 0, gold: 0, pot: 0, re: 1800, elite: 1, boss: 1, spr: 'draen', dsc: 1.2, dragon: 1 };
+// dungeon bosses (one on the last floor of each dungeon, BOSS_AT). Stats and drops are provisional: about 12x the HP of an elite of the floor's level
+Object.assign(MT, {
+  boss_goblin: { name: '고블린 대장', mv: [2.6, 0.8], lv: 8, hp: 700, ac: 7, hitB: 4, dmg: [1, 6, 8], sc: 1.4, aggro: 6, exp: 500, gold: 200, pot: 1, re: 1800, elite: 1, boss: 1, spr: 'boss_goblin', dsc: 1.35, drop: 'w10' },
+  boss_kobold: { name: '코볼트 왕 크랙', mv: [2.5, 0.75], lv: 23, hp: 1500, ac: 5, hitB: 10, dmg: [2, 8, 14], sc: 1.6, aggro: 6, exp: 3000, gold: 650, pot: 1, re: 1800, elite: 1, boss: 1, spr: 'boss_kobold', dsc: 1.3, drop: 'w20' },
+  boss_crypt: { name: '묘실의 사제', mv: [2.3, 0.7], lv: 38, hp: 2600, ac: 3, hitB: 16, dmg: [2, 10, 22], sc: 1.5, aggro: 8, exp: 7000, gold: 1100, pot: 1, re: 1800, elite: 1, boss: 1, spr: 'boss_crypt', dsc: 1.2, drop: 'w35' },
+  boss_glacier: { name: '빙하 트롤 족장', mv: [2.3, 0.65], lv: 53, hp: 3800, ac: 0, hitB: 22, dmg: [3, 12, 28], sc: 2.2, aggro: 6, exp: 12000, gold: 1600, pot: 1, re: 1800, elite: 1, boss: 1, spr: 'boss_glacier', dsc: 1.25, drop: 'w50' },
+  boss_heart: { name: '심장 수호 용', mv: [2.6, 0.7], lv: 63, hp: 4800, ac: -1, hitB: 26, dmg: [3, 12, 34], sc: 3.0, aggro: 7, exp: 16000, gold: 1900, pot: 1, re: 1800, elite: 1, boss: 1, spr: 'boss_heart', dsc: 1.35, drop: 'w60' },
+  boss_jailer: { name: '감옥장', mv: [2.3, 0.65], lv: 68, hp: 5400, ac: -2, hitB: 28, dmg: [3, 12, 38], sc: 2.0, aggro: 6, exp: 19000, gold: 2100, pot: 1, re: 1800, elite: 1, boss: 1, spr: 'boss_jailer', dsc: 1.2, drop: 'w65' },
+  boss_tower: { name: '물안개 탑의 주인', mv: [2.3, 0.7], lv: 68, hp: 5000, ac: -2, hitB: 28, dmg: [3, 12, 36], sc: 1.5, aggro: 8, exp: 19000, gold: 2100, pot: 1, re: 1800, elite: 1, boss: 1, spr: 'boss_tower', dsc: 1.2, drop: 'w65' } });
 const DRAEN = !NET && /[?&]draen=1(&|$)/.test(location.search);
 // 5% of normal spawns come out elite (정예): HP x1.4, hits x1.15, exp and 루엔 x1.5 — types that are elite by design already carry it
 const mobHp = T => T.hp;   // the design table's HP as it is (a raise for Lv1~7 was tried in v95 and made the first hunts too hard)
@@ -1986,7 +1995,7 @@ const sfH = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0
 function sfRich(x, z) { const L = 48, fx = x / L, fz = z / L, i = Math.floor(fx), j = Math.floor(fz), sm = t => t * t * (3 - 2 * t), u = sm(fx - i), v = sm(fz - j), a = sfH(i, j, 7), b = sfH(i + 1, j, 7), c = sfH(i, j + 1, 7), d = sfH(i + 1, j + 1, 7), n = (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; return n < 0.36 ? 0.4 : n < 0.6 ? 1 : n < 0.72 ? 2 : 3; }
 // 던전 최상층 보스: [몬스터 종류, x, z] - 그 던전 마지막 층의 가장 넓은 방. 자리가 고정이고(SF.fixed), 잡으면 MT.re 초 뒤에 같은 자리에 다시 나온다.
 // 다시 나오는 시각은 기기에 저장한다(새로고침해도 이어진다). 오프라인 전용: 서버에는 던전이 없다.
-const BOSS_AT = [['draen', 35875, 8245]];
+const BOSS_AT = [['draen', 35875, 8245], ['boss_goblin', 9239.4, 8249.3], ['boss_kobold', 12250.6, 8257.8], ['boss_crypt', 15351.2, 8260.7], ['boss_tower', 25598.1, 8258.2], ['boss_glacier', 27652.6, 8276.4], ['boss_heart', 30732.1, 8248.2], ['boss_jailer', 33804.1, 8247.6]];
 function bossSites() { if (NET) return; for (const [type, x, z] of BOSS_AT) { if (!MT[type]) continue; let left = 0; try { left = (+localStorage.getItem('rpg_boss_' + type) - Date.now()) / 1000; } catch (e) {} SF.fixed.push({ x, z, type, ready: left > 0 ? clock + left : 0, mob: null, k: 'boss:' + type, blk: 'boss', boss: 1 }); } }
 function sfTown(S2) { SF.fixed.length = 0; SF.pts = 0; for (const k of Object.keys(SPAWN_MIX)) (S2[k] || []).forEach((h, i) => { SF.pts++; const r = sfRich(h[0], h[1]), n = r < 1 ? 1 : r === 1 ? 2 : r === 2 ? 3 : 4; for (let q = 0; q < n; q++) { const a = sfH(i, q, k.length * 31 + 11) * 6.283, d = q ? 1.5 + sfH(i, q, 13) * 2 : 0; SF.fixed.push({ x: h[0] + Math.cos(a) * d, z: h[1] + Math.sin(a) * d, type: mixOf(k, i + q * 3), ready: 0, mob: null }); } }); bossSites(); SF.fillT = clock + 3; }
 // underground the whole floor is paved (crypt / tower / prison rooms), so there paving does not bar a spawn site; on the surface it keeps monsters off town streets
