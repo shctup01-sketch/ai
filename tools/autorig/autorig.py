@@ -877,8 +877,22 @@ def rig_humanoid(ob, H, args):
         f = np.where(low, np.clip((dl - 0.06 * H) / (0.02 * H), 0, 1) * np.clip((da - 0.05 * H) / (0.02 * H), 0, 1), np.clip((y - bw[0]) / (0.012 * H) + 1, 0, 1) * np.clip((np.abs(x) - bw[1]) / (0.02 * H) + 1, 0, 1))
         ctop = bw[4] if len(bw) > 4 else J['spine_03'][2]   # 5th value: top of the cape / train (x height); above it nothing is touched (a robe's train: the back of the torso and the hair stay as they are)
         if len(bw) > 4: f = f * (z < ctop)
+        red = None
+        if getattr(args, 'cape_red', False) and len(P) == len(ob.data.vertices):
+            # --cape-red: only cloth that is red in the texture is cape. Pauldrons, back plates and hair reach behind the back plane too,
+            # and as "cape" they stayed on the chest while the arms under them moved: smeared armour
+            try:
+                img = next(n.image for m in ob.data.materials if m and m.use_nodes for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and not any(k in n.image.name.lower() for k in ('normal', 'rough', 'metal')))
+                iw, ih = img.size; px = np.array(img.pixels[:], dtype=np.float32).reshape(ih, iw, -1); uvl = ob.data.uv_layers.active.data
+                nl = len(ob.data.loops); uv = np.empty(nl * 2, np.float32); uvl.foreach_get('uv', uv); uv = uv.reshape(-1, 2); vi = np.empty(nl, np.int32); ob.data.loops.foreach_get('vertex_index', vi)
+                c = px[np.clip((uv[:, 1] % 1 * ih).astype(int), 0, ih - 1), np.clip((uv[:, 0] % 1 * iw).astype(int), 0, iw - 1), :3]
+                acc = np.zeros((len(P), 3)); cnt = np.zeros(len(P)); np.add.at(acc, vi, c); np.add.at(cnt, vi, 1); acc /= np.maximum(cnt, 1)[:, None]
+                red = ((acc[:, 0] > 0.12) & (acc[:, 0] > 1.7 * acc[:, 1]) & (acc[:, 0] > 1.7 * acc[:, 2])).astype(float)
+                log('cape-red: %d of %d vertices are red cloth' % (int(red.sum()), len(P)))
+            except Exception as e: log('cape-red: no texture colour (%s)' % e); red = None
+        if red is not None: f = np.clip((y - bw[0] * 0.3) / (0.012 * H) + 1, 0, 1) * (z < ctop) * red   # the colour is the test: the cape's edges wrap forward of the back plane beside the arms
         if len(bw) > 3 and bw[3] > 0:   # 4th value: a cape, not wings: it hangs from the chest and its lower half rides on the pelvis (a ramp between the two, so no hinge line)
-            f = np.maximum(f, np.clip((y - bw[0]) / (0.012 * H) + 1, 0, 1) * np.clip((dl - 0.06 * H) / (0.02 * H), 0, 1) * (z < ctop))   # hands hang in front of the plane: no hand guard here (cape strips beside a fist stretched after it)
+            f = np.maximum(f, np.clip((y - bw[0] * (0.3 if red is not None else 1)) / (0.012 * H) + 1, 0, 1) * np.clip((dl - 0.06 * H) / (0.02 * H), 0, 1) * (z < ctop) * (red if red is not None else 1))   # hands hang in front of the plane: no hand guard here (cape strips beside a fist stretched after it)
             t = np.clip((z - J['pelvis'][2]) / (J['spine_03'][2] - J['pelvis'][2]), 0, 1); W = W * (1 - f)[:, None]; W[:, ix['spine_03']] += f * t; W[:, ix['pelvis']] += f * (1 - t)
             log('back cape: %d vertices on the chest/pelvis' % int((f > 0.99).sum())); return W
         W = W * (1 - f)[:, None]; W[:, ix['spine_03']] += f * ~low; W[:, ix['pelvis']] += f * low
@@ -3660,6 +3674,7 @@ def main():
     ap.add_argument('--joints', help='quad: JSON of hand-placed joints, tail curve, wings (see rig_quad): for bodies the landmark search cannot read (dragon)')
     ap.add_argument('--no-turn', action='store_true', help='quad: keep the facing even if the model is wider than long (a squat toad)')
     ap.add_argument('--ghost', action='store_true', help='humanoid: legless floating spirit (robe to the ground, no legs): legs rigid on the pelvis, hovering idle and glide walk')
+    ap.add_argument('--cape-red', action='store_true', help='with --back-wings ...,1: only vertices whose texture colour is red count as cape (armour and hair behind the back plane keep their own weights)')
     ap.add_argument('--stiff-upper', action='store_true', help='humanoid with big back wings fused to the arms (harpy): legs walk, the upper body (arms, spine, head) moves as one block; attack = rear back and lunge')
     ap.add_argument('--upper-damp', help='with --stiff-upper: "arms,torso" fractions (e.g. 0.55,0.5) of the clip motion kept instead of a rigid block (harpy: the hands move again)')
     ap.add_argument('--ghost-drift', action='store_true', help='with --ghost: travel in the idle pose (no stride, no arm swing) on one slow rise and fall a cycle')
