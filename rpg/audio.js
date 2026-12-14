@@ -60,7 +60,7 @@
     const g = chain(dst || MUS, pan, 0.55); g.gain.value = v; s.connect(body); body.connect(top); top.connect(g); s.start(t); }
 
   // ---------- recorded samples (snd/*.mp3, tools/fx/snd.py; CC0 packs from opengameart.org) ----------
-  const SMP = {}, SMPN = ['a1', 'a2', 'a3', 'm1', 'm2', 'm3', 's1', 's2', 's3', 'k1'];   // k1: the knight's sword slash (a recording the owner supplied)
+  const SMP = {}, SMPN = ['a1', 'a2', 'a3', 'm1', 'm2', 'm3', 's1', 's2', 's3', 'k1', 'r1'];   // recordings the owner supplied: k1 the knight's sword slash, r1 many arrows flying by (arrow rain)
   SND.smpN = () => Object.keys(SMP).length;
   function smpLoad() { for (const n of SMPN) fetch('snd/' + n + '.mp3?v=94').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { SMP[n] = b; }).catch(() => { }); }
   // sample(name | [names], {v, rate, pan, rev, t, lp}) -> false if none of them is loaded yet
@@ -290,7 +290,7 @@
       nz({ t: t + 0.08, type: 'bandpass', q: 1.2, fp: [[0, 1800], [1.1, 500]], g: [[0, 0], [0.15, 0.18 * k], [1.2, 0]], v: o.v, pan: o.pan, rev: 0.6 }); },
     // 화살비: arrows loosed high, their whistle coming back down over the target, then a patter of shafts striking for 3 s
     volleyup(o) { const t = now(); for (let i = 0; i < 4; i++) whistle(o, t + 0.03 + i * 0.03, 0.42, rnd(1800, 2300), rnd(3000, 3600), 0.16, o.pan + rnd(-0.2, 0.2), 0.4); air(o, t, 0.4, 1500, 3500, 4500, 0.25, 2, 0.3); },
-    rain(o) { const t = now(); for (let i = 0; i < 6; i++) whistle(o, t + i * 0.04, 0.33, rnd(3600, 4200), rnd(1300, 1700), 0.2, o.pan + rnd(-0.2, 0.2), 0.3);
+    rain(o) { if (sample('r1', { v: 0.9 * o.v, pan: o.pan })) return; const t = now(); for (let i = 0; i < 6; i++) whistle(o, t + i * 0.04, 0.33, rnd(3600, 4200), rnd(1300, 1700), 0.2, o.pan + rnd(-0.2, 0.2), 0.3);
       air(o, t, 0.34, 4500, 2500, 1500, 0.35, 1.5, 0.3);
       for (let i = 0; i < 34; i++) { const tt = t + 0.2 + i * 0.088 + rnd(-0.03, 0.03), d = rnd(0.11, 0.17), p = o.pan + rnd(-0.4, 0.4);   // 슉 슉 슉: each arrow tearing down through the air, a short airy sweep falling in pitch (noise only, no tone)
         nz({ t: tt, type: 'bandpass', q: rnd(2.2, 3.2), fp: [[0, rnd(5200, 6400)], [d, rnd(1500, 2100)]], g: [[0, 0], [d * 0.7, rnd(0.1, 0.17)], [d, 0]], v: o.v, pan: p, rev: 0.12 }); }
