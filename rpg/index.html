@@ -484,15 +484,37 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 
 /* 직업 선택 */
 .gcls { width: clamp(calc(196px * var(--k)), 20vw, calc(340px * var(--k))); flex: none; display: flex; flex-direction: column; gap: clamp(calc(5px * var(--k)), 1vh, calc(10px * var(--k))); padding: calc(10px * var(--k)); }
-.gcb { flex: 1; min-height: 0; max-height: calc(120px * var(--k)); display: flex; align-items: center; gap: calc(12px * var(--k)); padding: 0 calc(12px * var(--k)); border: 1px solid #3a2e20; background: linear-gradient(90deg, rgba(36,28,20,.8), rgba(14,11,8,.7)); border-radius: 2px; cursor: pointer; color: inherit; font: inherit; text-align: left; position: relative; transition: border-color .2s, box-shadow .2s, background .2s; }
+.gsub { margin: calc(2px * var(--k)) 0 0; display: flex; align-items: center; gap: calc(8px * var(--k)); font: 700 calc(10.5px * var(--k)) "Noto Sans KR", sans-serif; color: #a08452; letter-spacing: .3em; flex: none; white-space: nowrap; } .gsub::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(160,132,82,.45), transparent); } .gsub small { font: 500 calc(10px * var(--k)) "Noto Sans KR", sans-serif; color: #7d7260; letter-spacing: .05em; }
+.gcb { --tc: 255,150,70; flex: 1; min-height: 0; max-height: calc(124px * var(--k)); display: flex; align-items: center; gap: calc(12px * var(--k)); padding: 0 calc(12px * var(--k)); border: 1px solid #3a2e20; background: linear-gradient(90deg, rgba(var(--tc), .1), rgba(14,11,8,.7) 60%); border-radius: 2px; cursor: pointer; color: inherit; font: inherit; text-align: left; position: relative; overflow: hidden; transition: border-color .25s, box-shadow .25s, background .25s; }
+.gcb::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(rgba(var(--tc), .95), rgba(var(--tc), .25)); opacity: .45; transition: opacity .25s, box-shadow .25s; }
 .gcb:hover { border-color: #7d6340; }
-.gcb.sel { border-color: #d4b070; background: linear-gradient(90deg, rgba(120,36,16,.6), rgba(34,18,10,.7)); box-shadow: 0 0 calc(16px * var(--k)) rgba(220,100,30,.35); }
-.gcb .gpt { width: clamp(calc(38px * var(--k)), 8vh, calc(70px * var(--k))); height: clamp(calc(38px * var(--k)), 8vh, calc(70px * var(--k))); flex: none; border: 1px solid #a08452; transform: rotate(45deg); overflow: hidden; box-shadow: 0 0 0 2px #0a0806; margin: 0 calc(4px * var(--k)); }
+.gcb.sel { border-color: #d4b070; background: linear-gradient(90deg, rgba(var(--tc), .4), rgba(var(--tc), .1) 62%, rgba(14,10,8,.6)); box-shadow: 0 0 0 1px #000, 0 0 calc(18px * var(--k)) rgba(var(--tc), .35), inset 0 0 calc(22px * var(--k)) rgba(0,0,0,.45), inset 0 1px 0 rgba(255,230,180,.14); }
+.gcb.sel::before { opacity: 1; box-shadow: 0 0 calc(10px * var(--k)) rgb(var(--tc)); }
+.gcb .gpt { width: clamp(calc(38px * var(--k)), 8vh, calc(70px * var(--k))); height: clamp(calc(38px * var(--k)), 8vh, calc(70px * var(--k))); flex: none; border: 1px solid #a08452; transform: rotate(45deg); overflow: hidden; box-shadow: 0 0 0 2px #0a0806; margin: 0 calc(4px * var(--k)); filter: saturate(.7) brightness(.8); transition: filter .25s, box-shadow .25s; }
+.gcb.sel .gpt { filter: none; border-color: #f0d090; box-shadow: 0 0 0 2px #0a0806, 0 0 calc(14px * var(--k)) rgba(var(--tc), .75); }
 .gcb .gpt img { width: 142%; height: 142%; margin: -21%; object-fit: cover; transform: rotate(-45deg); }
+.gcb > span:nth-child(2) { min-width: 0; flex: 1; }
+.gcb i { display: block; font: 600 calc(9px * var(--k)) "Cinzel", serif; font-style: normal; color: rgb(var(--tc)); filter: saturate(.6) brightness(1.1); letter-spacing: .34em; margin-bottom: 1px; }
 .gcb b { display: block; font: 800 clamp(calc(14px * var(--k)), 1.3vw, calc(20px * var(--k))) "Nanum Myeongjo", serif; color: #f0e2c0; letter-spacing: .25em; }
-.gcb em { display: block; font: normal clamp(calc(10px * var(--k)), .8vw, calc(12px * var(--k))) "Noto Sans KR", sans-serif; color: #a8987a; }
-.gsex { display: flex; gap: calc(6px * var(--k)); flex: none; }
-.gsex .gbtn { height: calc(34px * var(--k)); } .gsex .gbtn.on { color: #ffe9c0; border-color: #d0a060; box-shadow: 0 0 calc(10px * var(--k)) rgba(220,120,40,.4), inset 0 0 calc(12px * var(--k)) rgba(255,140,60,.2); }
+.gcb em { display: block; font: normal clamp(calc(10px * var(--k)), .8vw, calc(12px * var(--k))) "Noto Sans KR", sans-serif; color: #a8987a; white-space: nowrap; }
+.gcb u { position: absolute; right: calc(9px * var(--k)); top: calc(7px * var(--k)); text-decoration: none; font-size: calc(10px * var(--k)); color: #e6c070; letter-spacing: 1px; } .gcb u s { text-decoration: none; color: #4a3f30; }
+.gsex { display: flex; gap: calc(8px * var(--k)); flex: none; }
+.gsx { flex: 1; display: flex; align-items: center; justify-content: center; gap: calc(9px * var(--k)); height: clamp(calc(40px * var(--k)), 7.4vh, calc(62px * var(--k))); border: 1px solid #3a2e20; background: linear-gradient(180deg, rgba(40,31,22,.8), rgba(14,11,8,.8)); border-radius: 2px; cursor: pointer; color: #a8987a; font: 800 calc(13px * var(--k)) "Nanum Myeongjo", serif; letter-spacing: .2em; transition: border-color .25s, box-shadow .25s, color .25s; }
+.gsx .gpt { width: clamp(calc(26px * var(--k)), 5vh, calc(42px * var(--k))); aspect-ratio: 1; flex: none; border-radius: 50%; overflow: hidden; border: 1px solid #6e5532; box-shadow: 0 0 0 2px #0a0806; filter: saturate(.5) brightness(.7); transition: filter .25s; } .gsx .gpt img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gsx:hover { border-color: #7d6340; }
+.gsx.on { color: #ffe9c0; border-color: #d4b070; background: linear-gradient(180deg, rgba(var(--tc), .34), rgba(var(--tc), .1)); box-shadow: 0 0 calc(12px * var(--k)) rgba(var(--tc), .35), inset 0 1px 0 rgba(255,230,180,.14); } .gsx.on .gpt { filter: none; border-color: #f0d090; }
+.gct { flex-direction: column; gap: calc(2px * var(--k)) !important; } .gct::before, .gct::after { display: none; }
+.gct em { font: 600 calc(9.5px * var(--k)) "Cinzel", serif; color: rgb(var(--tc, 255,150,70)); filter: saturate(.6) brightness(1.1); letter-spacing: .46em; padding-left: .46em; }
+.gct span { display: flex; align-items: center; gap: calc(10px * var(--k)); align-self: stretch; font-size: calc(18px * var(--k)); } .gct span::before, .gct span::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, #8a6a3c); } .gct span::after { transform: scaleX(-1); }
+.grole .gdf { margin-left: auto; border-color: transparent; background: none; color: #4a3f30; font-weight: 500; letter-spacing: 1px; } .grole .gdf u { text-decoration: none; color: #f0c860; text-shadow: 0 0 6px rgba(240,180,70,.6); } .grole .gdf b { color: #8a7e68; font-weight: 500; letter-spacing: 0; margin-right: 3px; }
+#gMakeF .gstat s i { background: linear-gradient(90deg, rgba(var(--tc), .35), rgb(var(--tc))); box-shadow: 0 0 calc(6px * var(--k)) rgba(var(--tc), .5); }
+#gKit .gsub { margin: calc(4px * var(--k)) 0 calc(6px * var(--k)); }
+.gsk { display: flex; gap: calc(5px * var(--k)); margin-bottom: calc(8px * var(--k)); }
+.gsk span { position: relative; width: clamp(calc(30px * var(--k)), 2.7vw, calc(46px * var(--k))); aspect-ratio: 1; border: 1px solid #6e5532; box-shadow: 0 0 0 1px #000, inset 0 0 calc(6px * var(--k)) rgba(0,0,0,.7); background: #0c0a08; overflow: hidden; }
+.gsk .ico { width: 100%; height: 100%; object-fit: cover; display: block; } .gsk u { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font: 700 calc(8px * var(--k)) "Noto Sans KR", sans-serif; color: #f0e2c0; text-decoration: none; background: linear-gradient(transparent, rgba(0,0,0,.85)); padding-top: 3px; }
+#gKit .geq { border-bottom: 0; margin-bottom: calc(4px * var(--k)); padding-bottom: 0; }
+.gnmin { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.500a4.600 4.600 0 0 1 4.600 4.600c0 2.700-2 5.400-4.600 5.400S7.400 9.800 7.400 7.100A4.600 4.600 0 0 1 12 2.500ZM3.500 21c.3-4.700 3.900-7.300 8.500-7.300s8.200 2.600 8.500 7.300Z'/%3E%3C/svg%3E"); } .gnmin span { display: flex; align-items: center; gap: calc(7px * var(--k)); } .gnmin span::before { content: ''; width: calc(14px * var(--k)); height: calc(14px * var(--k)); flex: none; background: linear-gradient(#e6c482, #9a7438); -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+@media (max-height: 460px) { .gsub { font-size: 9px; } .gcb i { display: none; } .gsx { height: 34px; font-size: 11px; } .gsx .gpt { width: 22px; } #gCls .gsub { display: none; } .gct em { display: none; } .gct span { font-size: 13px; } }
 
 /* 확인 창 */
 #gConf { position: absolute; inset: 0; z-index: 8; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.6); backdrop-filter: blur(2px); }
@@ -600,7 +622,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=254" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=255" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -667,22 +689,22 @@ body.pc #game { cursor: default; }
 <section class="gs" id="gMake"><div class="ghead"><div class="gl"><button class="gbtn" type="button" data-g="tosel">◀ 돌아가기</button></div><b>캐릭터 생성</b><div class="gr"><span class="gacc" id="gAcc2"></span></div></div>
  <div class="gbody"><div class="gpanel gcls gin-up" id="gCls"><i class="gk"></i></div>
   <div class="gstage gin-up d1" id="gStageM"><canvas></canvas><div class="gnm"><b></b><em></em></div><div class="grot">◀ 끌어서 돌려 보기 ▶</div></div>
-  <form class="gpanel ginfo gin-up d2" id="gMakeF" autocomplete="off"><i class="gk"></i><h4 id="gClsT">기사</h4><div class="gscroll"><div class="grole" id="gRole"></div><p class="gdesc" id="gDesc"></p><div class="gstat" id="gStat"></div><div class="gart" id="gArtM"><img alt=""></div></div>
-   <label class="gin" style="margin:6px 0 4px"><span>이름</span><input id="gName" maxlength="12" spellcheck="false" autocapitalize="off" enterkeyhint="done" placeholder="한글·영문·숫자 2~12자"></label>
+  <form class="gpanel ginfo gin-up d2" id="gMakeF" autocomplete="off"><i class="gk"></i><h4 id="gClsT" class="gct">기사</h4><div class="gscroll"><div class="grole" id="gRole"></div><p class="gdesc" id="gDesc"></p><div class="gstat" id="gStat"></div><div id="gKit"></div><div class="gart" id="gArtM"><img alt=""></div></div>
+   <label class="gin gnmin" style="margin:6px 0 4px"><span>이름</span><input id="gName" maxlength="12" spellcheck="false" autocapitalize="off" enterkeyhint="done" placeholder="한글·영문·숫자 2~12자"></label>
    <p class="gmsg" id="gMMsg" style="margin-bottom:4px"></p>
    <button class="gbtn pri" type="submit">캐릭터 생성</button></form></div></section>
 <div id="gConf"><form class="gpanel" autocomplete="off"><i class="gk"></i><h4>캐릭터 삭제</h4><p id="gConfP"></p><label class="gin"><span>이름 확인</span><input id="gConfIn" maxlength="12" spellcheck="false"></label><p class="gmsg" id="gConfM"></p>
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=254"></script>
+<script src="audio.js?v=255"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 254;
+const CELL = 80, AX = 40, AY = 60, V = 255;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -3964,8 +3986,12 @@ function gStart() { const a = GATE.list[GATE.slot]; if (!a) return gMake(); if (
   GSTG.sel.go = performance.now(); setTimeout(() => gq('gate').classList.add('out'), 700); setTimeout(() => location.reload(), 1450); }
 function gMake() { if (GATE.list.length >= ACC.MAX) return gToast('캐릭터는 서버마다 ' + ACC.MAX + '명까지 만들 수 있어요'); GATE.mk = { cls: 'knight', sex: 'm' }; gq('gName').value = ''; gMsg('gMMsg', ''); gMakeUpd(); gShow('gMake'); }
 function gMakeUpd() { const m = GATE.mk, id = gChId(m.cls, m.sex), cl = CLS[m.cls], D = CLSD[m.cls];
-  gq('gCls').innerHTML = '<i class="gk"></i>' + ['knight', 'archer', 'mage'].map(k => { const c = GATE.L[gChId(k, m.sex)]; return `<button type="button" class="gcb${k === m.cls ? ' sel' : ''}" data-cls="${k}"><span class="gpt"><img src="${c.port}?v=${V}" alt=""></span><span><b>${CLS[k].name}</b><em>${CLSD[k].role.join(' · ')}</em></span></button>`; }).join('') + `<div class="gsex"><button type="button" class="gbtn sm${m.sex === 'm' ? ' on' : ''}" data-sex="m">남성</button><button type="button" class="gbtn sm${m.sex === 'f' ? ' on' : ''}" data-sex="f">여성</button></div>`;
-  gq('gClsT').innerHTML = `<i>◆</i> ${cl.name} <i>◆</i>`; gq('gRole').innerHTML = D.role.map((r, i) => `<i${i ? '' : ' class="r"'}>${r}</i>`).join('') + `<i title="난이도">${'★'.repeat(D.hard)}${'☆'.repeat(3 - D.hard)}</i>`; gq('gDesc').textContent = D.desc;
+  const EN = { knight: 'KNIGHT', archer: 'ARCHER', mage: 'MAGE' }, WP = { knight: '한손검 · 방패', archer: '활', mage: '지팡이' }, th = k => (GTH[k] || GTH.none).join(',');
+  gq('gate').style.setProperty('--tc', th(m.cls));
+  gq('gCls').innerHTML = '<i class="gk"></i><h5 class="gsub">직업</h5>' + ['knight', 'archer', 'mage'].map(k => { const c = GATE.L[gChId(k, m.sex)]; return `<button type="button" class="gcb${k === m.cls ? ' sel' : ''}" data-cls="${k}" style="--tc:${th(k)}"><span class="gpt"><img src="${c.port}?v=${V}" alt=""></span><span><i>${EN[k]}</i><b>${CLS[k].name}</b><em>${CLSD[k].role.join(' · ')}</em></span><u title="난이도">${'★'.repeat(CLSD[k].hard)}<s>${'★'.repeat(3 - CLSD[k].hard)}</s></u></button>`; }).join('') +
+    `<h5 class="gsub">성별</h5><div class="gsex">${[['m', '남성'], ['f', '여성']].map(a => `<button type="button" class="gsx${m.sex === a[0] ? ' on' : ''}" data-sex="${a[0]}"><span class="gpt"><img src="${GATE.L[gChId(m.cls, a[0])].port}?v=${V}" alt=""></span><b>${a[1]}</b></button>`).join('')}</div>`;
+  gq('gClsT').innerHTML = `<em>${EN[m.cls]}</em><span><i>◆</i> ${cl.name} <i>◆</i></span>`; gq('gRole').innerHTML = D.role.map((r, i) => `<i${i ? '' : ' class="r"'}>${r}</i>`).join('') + `<i class="gdf" title="난이도"><b>난이도</b> <u>${'★'.repeat(D.hard)}</u>${'★'.repeat(3 - D.hard)}</i>`; gq('gDesc').textContent = D.desc;
+  gq('gKit').innerHTML = `<h5 class="gsub">대표 스킬</h5><div class="gsk">${SKD[m.cls].filter(k => !k.pas).slice(0, 5).map(k => `<span title="${gEsc(k.n)} · ${gEsc(k.k || '')}">${icoF(k.ic)}<u>Lv ${k.lv}</u></span>`).join('')}</div><h5 class="gsub">시작 장비 <small>${WP[m.cls]}</small></h5><div class="geq">${Object.keys(KIT[m.cls] || {}).filter(k => IT[KIT[m.cls][k]]).map(k => `<span title="${KNAME[k]} · ${gEsc(IT[KIT[m.cls][k]].name || '')}">${iIcon(KIT[m.cls][k])}</span>`).join('')}</div>`;
   const st = ACC.ST[m.cls]; gq('gStat').innerHTML = [['str', 'STR'], ['dex', 'DEX'], ['con', 'CON'], ['int', 'INT'], ['wis', 'WIS'], ['cha', 'CHA']].map(([k, n]) => `<div><span>${n}</span><s><i style="width:0"></i></s><b>${st[k]}</b></div>`).join('');
   requestAnimationFrame(() => gq('gStat').querySelectorAll('i').forEach((e, i) => { e.style.width = (st[['str', 'dex', 'con', 'int', 'wis', 'cha'][i]] / 18 * 100) + '%'; }));
   const nm = gq('gStageM').querySelector('.gnm'); nm.querySelector('b').textContent = gq('gName').value.trim() || cl.name; nm.querySelector('em').textContent = `${cl.name} · ${m.sex === 'f' ? '여성' : '남성'}`;
