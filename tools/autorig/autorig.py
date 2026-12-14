@@ -716,7 +716,7 @@ def rig_humanoid(ob, H, args):
         # --sleeve-x: bell sleeves hanging down beside a floor-length robe (dark_mage): everything farther out than this (x height) between
         # the robe's lower third and the shoulders is sleeve, held by the arm of its side only (the robe/legs pulled it into a banner)
         if args.sleeve_x:
-            sl = (ax > args.sleeve_x * H) & (z > 0.3 * H) & (z < J['upperarm_l'][2])
+            sl = (ax > args.sleeve_x * H) & (z > (getattr(args, 'sleeve_z', None) or 0.3) * H) & (z < J['upperarm_l'][2])
             for j, n in enumerate(names):
                 if not n.startswith(('upperarm', 'lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky')): A[sl, j] = 0
         if getattr(args, 'arm_r', None):   # --arm-r: a heavy cloak/pelt over the shoulders: only what lies close round the arm bones follows the arm
@@ -745,7 +745,7 @@ def rig_humanoid(ob, H, args):
         up = np.clip((ztop + 0.04 * H - z) / (0.06 * H), 0, 1); lo = np.clip((z - (zlo - 0.03 * H)) / (0.04 * H), 0, 1)
         da = np.min([np.minimum(seg_dist(P, J['lowerarm_' + s], J['hand_' + s]), seg_dist(P, J['hand_' + s], J['tip_' + s])) for s in 'lr'], 0)
         m = (up * lo * (np.abs(x) < 0.3 * H) * np.clip((da - 0.03 * H) / (0.02 * H), 0, 1))[:, None]   # hands hanging at hip height stay on the arm
-        if args.sleeve_x: m = m * ~((np.abs(x) > args.sleeve_x * H) & (z > 0.3 * H))[:, None]   # bell sleeves are not robe
+        if args.sleeve_x: m = m * ~((np.abs(x) > args.sleeve_x * H) & (z > (getattr(args, 'sleeve_z', None) or 0.3) * H))[:, None]   # bell sleeves are not robe
         if getattr(args, 'robe_phys', False):   # --robe-phys: the leg itself (trousers, boots under the robe) keeps its own leg weights; the left/right blend
             # across the middle smeared each straightened leg over both and the shins stretched between them. The robe is the cloth chains' (secondary.py)
             dl = np.min([np.minimum(seg_dist(P, J['thigh_' + s], J['calf_' + s]), seg_dist(P, J['calf_' + s], J['foot_' + s])) for s in 'lr'], 0)
@@ -3553,6 +3553,7 @@ def main():
     ap.add_argument('--arm-r', type=float, help='humanoid: only vertices within this distance (x height) of the arm bones follow the arms (a heavy pelt cloak over the shoulders stays on the torso), e.g. 0.085')
     ap.add_argument('--hand-r', type=float, help='humanoid: radius (x height, default 0.04) round the forearm/hand line inside which only the arm holds the skin (huge fists hanging below the hips took leg weights)')
     ap.add_argument('--arm-joints-r', help='humanoid: right arm joints by hand, 3D in x height: "sx,sy,sz;ex,ey,ez;wx,wy,wz;tx,ty,tz" (shoulder; elbow; wrist; fingertip)')
+    ap.add_argument('--sleeve-z', type=float, help='with --sleeve-x: the sleeves hang down to this height (x height, default 0.3)')
     ap.add_argument('--hold', help='--style npc: a prop (props.json) or item (weapons.json) id held in the right fist: spear upright butt down, sword planted point down')
     ap.add_argument('--style', default='melee', choices=['melee', 'caster', 'bow', 'staff', 'npc', 'puppet', 'brute', 'brawler', 'sneak'],
                     help='humanoid attacks: melee (sword swing + spin slash, embedded), caster (spell cast, embedded), bow/staff (hero2 shared archer/mage clips + weapon), npc (town NPC: idle, walk, talk only; --npc preset)')

@@ -4020,5 +4020,17 @@
     6
    ]
   }
+ },
+ "boss_heart": {
+  "model": "/repo/tools/autorig/models/boss_heart.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
  }
 }
