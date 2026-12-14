@@ -211,12 +211,30 @@
       nz({ t, type: 'bandpass', q: 2.2, fp: [[0, 950], [0.12, 420]], g: [[0, 0], [0.002, 0.75], [0.16, 0]], v: o.v, pan: o.pan });
       ring(o, t + 0.004, 640, 0.7, 0.08, [[1, 1, 1], [2.13, 0.6, 0.6], [3.31, 0.4, 0.4], [4.9, 0.2, 0.25]], 0.5);
       nz({ t, type: 'lowpass', q: 0.6, fp: [[0, 600]], g: [[0, 0], [0.004, 0.5], [0.12, 0]], v: o.v, pan: o.pan }); air(o, t - 0.02, 0.18, 400, 1200, 500, 0.3); },
-    // 회전 베기: the blade circling twice round the body, sweeping left-right, the edge singing on the turn
-    spin(o) { const t = now(); for (let i = 0; i < 2; i++) { const tt = t + i * 0.19, s = i ? -1 : 1;
-        air(o, tt, 0.24, 420, 2600, 700, 0.75, 1.3, 0.2, [[0, -0.7 * s], [0.12, 0], [0.24, 0.7 * s]]);
-        nz({ t: tt + 0.05, type: 'highpass', q: 1, fp: [[0, 5200], [0.15, 3800]], g: [[0, 0], [0.08, 0.18], [0.18, 0]], v: o.v, pp: [[0, -0.6 * s], [0.18, 0.6 * s]], pan: o.pan });
-        res(o, tt + 0.04, 2300, 0.22, 0.03, 18, 0.4, 2900); }
-      nz({ t, type: 'lowpass', q: 0.6, fp: [[0, 500], [0.4, 220]], g: [[0, 0], [0.15, 0.35], [0.45, 0]], v: o.v, pan: o.pan }); },
+    // 휠윈드: a heavy blade hauled round the body. Each turn = the weight of the swing (low body of air), the air torn open in front of the edge
+    // (a wide band that opens and closes as the blade passes the ear, circling left-right), the edge itself hissing, cloth and mail dragged after it,
+    // and the boot planting at the end. All of it noise: no oscillator runs.
+    spin(o) { const t = now(); for (let i = 0; i < 2; i++) { const tt = t + i * 0.2, s = i ? -1 : 1, d = 0.3, up = i ? 1.12 : 1;
+        nz({ t: tt, type: 'lowpass', q: 1.1, ws: 2.5, fp: [[0, 160], [d * 0.5, 620 * up], [d, 180]], g: [[0, 0], [d * 0.45, 0.95], [d, 0]], v: o.v, pan: o.pan, pp: [[0, -0.5 * s], [d, 0.5 * s]], rev: 0.15 });
+        nz({ t: tt + 0.01, type: 'bandpass', q: 0.9, fp: [[0, 380], [d * 0.5, 2400 * up], [d, 520]], g: [[0, 0], [d * 0.5, 0.8], [d, 0]], v: o.v, pan: o.pan, pp: [[0, -0.85 * s], [d * 0.5, 0], [d, 0.85 * s]], rev: 0.22, am: [rnd(31, 39), 0.35] });
+        nz({ t: tt + 0.04, type: 'bandpass', q: 2.2, fp: [[0, 1500], [d * 0.45, 4600 * up], [d * 0.85, 1900]], g: [[0, 0], [d * 0.4, 0.42], [d * 0.85, 0]], v: o.v, pan: o.pan, pp: [[0, -0.7 * s], [d * 0.85, 0.7 * s]], rev: 0.3 });
+        nz({ t: tt + 0.07, type: 'highpass', q: 0.9, fp: [[0, 6500], [0.16, 4200]], g: [[0, 0], [0.05, 0.2], [0.17, 0]], v: o.v, pan: o.pan, pp: [[0, -0.6 * s], [0.17, 0.6 * s]] });
+        res(o, tt + 0.09, rnd(3900, 4300) * up, 0.16, 0.016, 34, 0.5, rnd(5200, 5600) * up); res(o, tt + 0.1, rnd(6400, 7000), 0.12, 0.009, 40, 0.5);
+        grit(o, tt + 0.05, 7, 0.2, 900, 2600, 0.1, 0.1); }
+      nz({ t: t + 0.44, type: 'lowpass', q: 2.5, ws: 2, fp: [[0, 190], [0.12, 80]], g: [[0, 0], [0.003, 0.9], [0.14, 0]], v: o.v, pan: o.pan });
+      nz({ t: t + 0.44, type: 'bandpass', q: 1.2, fp: [[0, 900], [0.06, 400]], g: [[0, 0], [0.002, 0.3], [0.07, 0]], v: o.v, pan: o.pan }); grit(o, t + 0.45, 5, 0.12, 1200, 3200, 0.12);
+      nz({ t: t + 0.1, type: 'bandpass', q: 0.7, fp: [[0, 700], [0.6, 300]], g: [[0, 0], [0.25, 0.1], [0.75, 0]], v: o.v, pan: o.pan, rev: 0.8 }); },
+    // 방패 막기: an arrow or a bolt stopped dead on oak and iron. The crack of the impact, the board's short hollow knock, the iron boss and rim
+    // clanking (noise rung through narrow bands at unrelated heights, each dying at its own rate), the missile skidding off, splinters.
+    block(o) { o = { v: o.v * 3.2, pan: o.pan }; const t = now(), k = rnd(0.94, 1.07);
+      nz({ t, type: 'highpass', q: 0.7, ws: 4, fp: [[0, 3800]], g: [[0, 0], [0.0008, 0.9], [0.014, 0]], v: o.v, pan: o.pan });
+      nz({ t, type: 'bandpass', q: 1.6, ws: 3, fp: [[0, 2100 * k], [0.05, 720]], g: [[0, 0], [0.001, 1.0], [0.075, 0]], v: o.v, pan: o.pan });
+      nz({ t, type: 'bandpass', q: 6, fp: [[0, 330 * k], [0.12, 240]], g: [[0, 0], [0.002, 2.0], [0.15, 0]], v: o.v, pan: o.pan, rev: 0.25 });
+      nz({ t, type: 'lowpass', q: 1.5, ws: 2.5, fp: [[0, 260], [0.1, 90]], g: [[0, 0], [0.002, 1.1], [0.13, 0]], v: o.v, pan: o.pan });
+      for (const [f, d, v, q] of [[1180, 0.24, 0.07, 38], [1930, 0.36, 0.06, 46], [2870, 0.28, 0.045, 50], [4350, 0.18, 0.028, 55], [6100, 0.1, 0.016, 60]]) res(o, t + 0.002, f * k, d, v, q, 0.45, f * k * 0.992);
+      nz({ t: t + 0.012, type: 'bandpass', q: 3, fp: [[0, 6200], [0.1, 2300]], g: [[0, 0], [0.01, 0.3], [0.11, 0]], v: o.v, pan: o.pan, pp: [[0, 0], [0.11, rnd(-0.7, 0.7)]], rev: 0.3 });
+      grit(o, t + 0.01, 6, 0.09, 1800, 5200, 0.22, 0.15);
+      nz({ t: t + 0.02, type: 'bandpass', q: 0.8, fp: [[0, 1400], [0.3, 700]], g: [[0, 0], [0.02, 0.08], [0.4, 0]], v: o.v, pan: o.pan, rev: 0.9 }); },
     // 전투의 함성: a roared war cry over a drum hit, the horn answering behind it
     warcry(o) { const t = now(); sub(o, t, 90, 40, 0.5, 0.9); nz({ t, type: 'lowpass', q: 0.7, fp: [[0, 700], [0.3, 150]], g: [[0, 0], [0.004, 0.45], [0.35, 0]], v: o.v, pan: o.pan, rev: 0.4 });
       for (const k of [0.18, 0.3, 0.42]) { sub(o, t + k, 85, 38, 0.3, 0.7); nz({ t: t + k, type: 'lowpass', q: 0.7, fp: [[0, 600], [0.2, 160]], g: [[0, 0], [0.004, 0.35], [0.25, 0]], v: o.v, pan: o.pan, rev: 0.4 }); }

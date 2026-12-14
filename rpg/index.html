@@ -641,7 +641,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=266" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=267" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -716,14 +716,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=266"></script>
+<script src="audio.js?v=267"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 266;
+const CELL = 80, AX = 40, AY = 60, V = 267;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1993,7 +1993,7 @@ function updatePlayer(dt) {
   else if (P.anim === 'atk' && f >= KA.atk.hit && !P.done[4] && CC.range) { P.done[4] = 1; const T = P.target; if (T && !T.dead) { if (P.swing === 's1' && CID === 'archer') SND.play('aimshot', P.x, P.z); shoot(T, P.swing === 's1' ? 2.4 : 1, P.swing === 's1'); if (P.swing !== 's1' && Math.random() * 100 < ST.multi) shoot(T, 1, false, 0.14); } }
   if (P.anim === 'atk' && f >= KA.atk.hit && !P.done[4] && !(P.swing && P.swing.includes('_'))) { P.done[4] = 1; const T = P.target; if (T && !T.dead && Math.hypot(T.x - P.x, T.z - P.z) < 2.6 + (T.r || 0)) { if (P.swing === 's1') { hurtMob(T, 2.4, 'skill'); addFx({ t: 'crescent', x: T.x, z: T.z, life: 0.32 }); shake = 4; } else hurtMob(T, 1); } }
   if (P.anim === 'skill' && CC.range && !(P.swing && P.swing.includes('_'))) for (const hf of [].concat(KA.skill.hit || [5])) if (f >= hf && !P.done[hf]) { P.done[hf] = 1; const T = P.target && !P.target.dead ? P.target : nearestMob(CC.range + 1); if (T) { if (CID === 'archer') { const tg = [T, ...mobs.filter(m => m !== T && !m.dead && m.kind === 'wolf' && Math.hypot(m.x - T.x, m.z - T.z) < 4).slice(0, 2)]; while (tg.length < 3) tg.push(T);   /* nobody else close: every arrow goes into the one target */ tg.forEach((m, i) => { shoot(m, 1, true, i * 0.08); shots[shots.length - 1].vol = 1; });   /* plain arrows: no bonus damage, the normal hit roll */ } else shoot(T, 1.5, true, 0, 2.6); } }
-  if (P.anim === 'skill' && !CC.range && !(P.swing && P.swing.includes('_'))) for (const hf of [].concat(KA.skill.hit || [2, 5])) if (f >= hf && !P.done[hf]) { P.done[hf] = 1; addFx({ t: 'whirl', x: P.x, z: P.z, life: 0.38 }); shake = 3; for (const m of mobs) if (!m.dead && Math.hypot(m.x - P.x, m.z - P.z) < 2.7) hurtMob(m, 1.5, 'skill'); }
+  if (P.anim === 'skill' && !CC.range && !(P.swing && P.swing.includes('_'))) for (const hf of [].concat(KA.skill.hit || [2, 5])) if (f >= hf && !P.done[hf]) { P.done[hf] = 1; addFx({ t: 'whirl', x: P.x, z: P.z, life: 0.5 }); shake = 3; for (const m of mobs) if (!m.dead && Math.hypot(m.x - P.x, m.z - P.z) < 2.7) hurtMob(m, 1.5, 'skill'); }
   }
   if (P.anim === 'pick' && f >= (KA.pick.hit || 3) && !P.done.p) { P.done.p = 1; takeDrops(); }
   if (end && P.anim !== 'death') { const was = P.anim; P.anim = 'idle'; P.t = 0; if (was === 'pick' && P.auto && P.target && !P.target.dead) P.engage = true; }
@@ -2172,6 +2172,22 @@ function pillarDraw(c, o, X, Y, M) {
 function fxSp(c, name, col, X, Y, w, h, rot, al) { if (al <= 0.01) return; c.globalAlpha = Math.min(1, al); const cv = fxTint(name, col); if (rot) { c.save(); c.translate(X, Y); c.rotate(rot); c.drawImage(cv, -w / 2, -h / 2, w, h); c.restore(); } else c.drawImage(cv, X - w / 2, Y - h / 2, w, h); }
 function fxGr(c, name, col, X, Y, R, rot, al) { if (al <= 0.01) return; c.save(); c.globalAlpha = Math.min(1, al); c.translate(X, Y); c.scale(1, SP); if (rot) c.rotate(rot); c.drawImage(fxTint(name, col), -R, -R, R * 2, R * 2); c.restore(); }
 const FXCOL = { knight: '#ffd27a', archer: '#e4ffb4', mage: '#ff9a40' };
+// 휠윈드: the blade's path as a tapered steel crescent swept once round the body at waist height (bright honed edge outside, the trail thinning and
+// cooling behind it), a second fainter after-image, wind dragged round in streaks, dust thrown out along the ground, sparks flung off the tip
+function fxWhirl(c, o, k, e, M) { const [X, Y] = toScr(o.x, o.z, 0.95), [Xg, Yg] = toScr(o.x, o.z, 0.05), a0 = o.rot, dir = o.dir || (o.dir = Math.random() < 0.5 ? -1 : 1), R = (2.15 + e * 0.45) * M;
+  const head = a0 + dir * (0.6 + e * 6.6), fade = k < 0.75 ? 1 : (1 - k) / 0.25, grow = Math.min(1, k / 0.12);
+  fxGr(c, 'ring', '#d8c8a0', Xg, Yg, (1.4 + e * 2.2) * M, 0, (1 - k) * 0.85); fxGr(c, 'ring', '#fff6e0', Xg, Yg, (0.8 + e * 1.7) * M, 0, (1 - k) * (1 - k) * 0.9); fxSp(c, 'glow', '#bcd8ff', X, Y, R * 2.6, R * 2.6 * SP, 0, 0.22 * fade * grow);
+  c.save(); c.translate(X, Y); c.scale(1, SP);
+  const arc = (r0, wMax, span, lag, cols, al) => { const N = 44, h = head - dir * lag, wf = s => wMax * Math.pow(s, 1.5) * (s > 0.84 ? Math.sqrt(Math.max(0, (1 - s) / 0.16)) : 1); for (let i = 0; i < N; i++) { const s0 = i / N, s1 = Math.min(1, (i + 1.04) / N), b0 = h - dir * span * (1 - s0), b1 = h - dir * span * (1 - s1), w0 = wf(s0), w1 = wf(s1);
+      c.globalAlpha = Math.min(1, al * Math.pow(s0 + 0.04, 1.4)); c.fillStyle = cols; c.beginPath(); c.moveTo(Math.cos(b0) * r0, Math.sin(b0) * r0); c.lineTo(Math.cos(b1) * r0, Math.sin(b1) * r0); c.lineTo(Math.cos(b1) * (r0 - w1), Math.sin(b1) * (r0 - w1)); c.lineTo(Math.cos(b0) * (r0 - w0), Math.sin(b0) * (r0 - w0)); c.fill(); } };
+  const span = 3.5 * grow;
+  arc(R * 1.1, R * 0.8, span * 1.1, 0.0, '#2f62a0', 0.34 * fade); arc(R * 1.03, R * 0.58, span, 0, '#7fb0e0', 0.6 * fade); arc(R, R * 0.34, span * 0.85, 0, '#dcecff', 0.85 * fade); arc(R * 1.005, R * 0.12, span * 0.66, 0, '#ffffff', fade); arc(R * 0.72, R * 0.03, span * 0.5, 0.25, '#ffffff', 0.7 * fade); arc(R * 0.56, R * 0.02, span * 0.4, 0.5, '#eaf4ff', 0.5 * fade);
+  arc(R * 0.98, R * 0.4, span * 0.75, Math.PI, '#6f9ed0', 0.4 * fade); arc(R * 0.96, R * 0.16, span * 0.6, Math.PI, '#eaf4ff', 0.6 * fade); arc(R * 0.965, R * 0.05, span * 0.45, Math.PI, '#ffffff', 0.8 * fade);
+  c.lineCap = 'round'; for (let i = 0; i < 7; i++) { const rr = R * (0.42 + ((i * 0.37) % 1) * 0.85), lag = 0.5 + ((i * 0.61) % 1) * 2.4, len = 0.5 + ((i * 0.43) % 1) * 0.7, h = head - dir * lag; c.globalAlpha = 0.55 * fade * grow; c.strokeStyle = i % 2 ? '#dfeeff' : '#ffffff'; c.lineWidth = Math.max(1, (0.02 + (i % 3) * 0.012) * M); c.beginPath(); c.arc(0, 0, rr, Math.min(h, h - dir * len), Math.max(h, h - dir * len)); c.stroke(); }
+  c.restore();
+  const tx = X + Math.cos(head) * R, ty = Y + Math.sin(head) * R * SP; fxSp(c, 'glow', '#cfe4ff', tx, ty, 1.5 * M, 1.5 * M, 0, fade * 0.8); fxSp(c, 'star', '#ffffff', tx, ty, 1.5 * M, 1.5 * M, head * 2, fade); fxSp(c, 'glow', '#ffffff', tx, ty, 0.5 * M, 0.5 * M, 0, fade);
+  for (let i = 0; i < 9; i++) { const born = (i / 9) * 0.7; if (k < born) continue; const u = (k - born) / 0.3; if (u >= 1) continue; const ha = a0 + dir * (0.6 + (1 - (1 - born) * (1 - born)) * 6.6), ta = ha + dir * Math.PI / 2, d = u * (0.9 + (i % 3) * 0.35) * M, px = X + Math.cos(ha) * R + Math.cos(ta) * d + Math.cos(ha) * d * 0.5, py = Y + (Math.sin(ha) * R + Math.sin(ta) * d + Math.sin(ha) * d * 0.5) * SP - u * (1 - u) * 0.5 * M, sz = (0.36 - u * 0.2) * M; fxSp(c, 'glow', i % 2 ? '#ffe2a8' : '#ffffff', px, py, sz, sz, 0, (1 - u) * 0.95); }
+  for (let i = 0; i < 6; i++) { const an = a0 + i * 1.047 + dir * e * 1.3, rr = (1.0 + e * 1.7) * M, px = Xg + Math.cos(an) * rr, py = Yg + Math.sin(an) * rr * SP - e * 0.25 * M; c.globalCompositeOperation = 'source-over'; fxIm(c, FX2.smoke, px, py, (0.7 + e * 0.9) * M, (0.5 + e * 0.6) * M, an, (1 - k) * 0.4 * Math.min(1, k * 6)); c.globalCompositeOperation = 'lighter'; } }
 // returns true when the textured version replaces the drawn one; false when it only adds to it (boom) or does not know the effect
 function fxTex(c, o, k, z) { const M = PPM * z, t = o.t, e = 1 - (1 - k) * (1 - k), rot = o.rot || (o.rot = 0.3 + Math.random() * 6); let done = true; c.save(); c.globalCompositeOperation = 'lighter';
   if (t === 'spark') { const [X, Y] = toScr(o.x, o.z, o.h), R = (o.big ? 0.95 : 0.62) * M, col = o.col || FXCOL[CID] || FXCOL.knight;
@@ -2179,7 +2195,7 @@ function fxTex(c, o, k, z) { const M = PPM * z, t = o.t, e = 1 - (1 - k) * (1 - 
     fxSp(c, 'flash1', col, X, Y, R * (1.1 + e * 1.3), R * (1.1 + e * 1.3), rot, 1 - k);
     if (o.big) fxSp(c, 'crack', '#fff4d0', X, Y, R * (1 + e * 1.5), R * (1 + e * 1.5), rot * 1.7, (1 - k) * 0.9);
     fxSp(c, 'star', '#ffffff', X, Y, R * (1.7 - k * 0.7), R * (1.7 - k * 0.7), rot * 0.5, 1 - k * k); }
-  else if (t === 'whirl') { const [X, Y] = toScr(o.x, o.z, 0.5), R = (1.3 + e * 1.5) * M; fxGr(c, 'ring', '#bfe4ff', X, Y, R * 1.12, 0, (1 - k) * 0.6); fxGr(c, 'swirl', '#8fc8ff', X, Y, R, -k * 7, (1 - k) * 0.95); fxGr(c, 'vortex', '#eaf8ff', X, Y, R * 0.62, k * 10, (1 - k) * 0.8); }
+  else if (t === 'whirl') { fxWhirl(c, o, k, e, M); }
   else if (t === 'cry' || t === 'heal') { const [X, Y] = toScr(o.x, o.z, 0), g = t === 'heal', col = g ? '#7dff9a' : '#ffd25a', R = (0.5 + e * 1.5) * M, al = Math.sin(Math.min(1, k * 1.15) * Math.PI);
     fxGr(c, g ? 'ripple' : 'spike', col, X, Y, R, 0, (1 - k) * 0.9); fxGr(c, g ? 'frost' : 'holy', col, X, Y, 1.15 * M, o.age * (g ? 1.2 : -1.6), al * 0.8);
     const [Xb, Yb] = toScr(o.x, o.z, 1.1); fxSp(c, 'aura', col, Xb, Yb - k * 0.4 * M, 1.5 * M, 2.4 * M, 0, al * 0.5);
@@ -2212,7 +2228,7 @@ const shotSnd = (e, kind, big, delay) => { const f = () => SND.play(kind === 'ar
 function shoot(T, mult, big, delay, aoe) { shotSnd(P, CC.shot, big, delay); shots.push(Object.assign(shotOrg(P, S.ch), { T, mult, big, aoe: aoe || 0, wait: delay || 0, kind: CC.shot, sp: CC.shot === 'arrow' ? 34 : 22, age: 0 })); }
 function updateShots(dt) { for (let i = shots.length - 1; i >= 0; i--) { const o = shots[i]; if (o.wait > 0) { o.wait -= dt; if (o.wait <= 0) { const s0 = o.src || P; o.x = s0.x + (o.ox || 0); o.z = s0.z + (o.oz || 0); } continue; } o.age += dt; const T = o.T, th = T.kind === 'wolf' ? mobC(T) : 1.0, dx = T.x - o.x, dz = T.z - o.z, d = Math.hypot(dx, dz), st = o.sp * dt;
     o.vx = dx / (d || 1); o.vz = dz / (d || 1); o.vh = (th - o.h) / (d || 1);   // vh: height change per ground metre, so the arrow is drawn along its real (sloped) path
-    if (d <= st || o.age > 2) { shots.splice(i, 1); if (o.kind === 'arrow' && d <= st) SND.play('arrow', T.x, T.z); if (o.mob) { if (d <= st && !P.dead) { if (!NET && P.sb && P.sb.k_guard > 0 && eqOf('shield') && Math.random() < 0.3) { addNum(P, 0, 'block'); SND.play('shove', P.x, P.z); addFx({ t: 'wallup', x: P.x, z: P.z, life: 0.35 }); continue; } mobAttack(o.mob); if (o.kind === 'fire') { addFx({ t: 'boom', x: T.x, z: T.z, h: 1, life: 0.34, r: 0.7 }); fireBurst(T.x, T.z, false, 1); } } continue; } if (o.vis) { if (o.aoe) { addFx({ t: 'boom', x: T.x, z: T.z, life: 0.5, r: o.aoe }); if (o.src === P) shake = 3; } else if (o.kind === 'fire') addFx({ t: 'boom', x: T.x, z: T.z, h: th > 0.8 ? th : 0, life: 0.34, r: 0.7 }); if (o.kind === 'fire') fireBurst(T.x, T.z, o.big || o.aoe, !o.aoe && th > 0.8 ? th : 0); continue; } if (o.aoe) { addFx({ t: 'boom', x: T.x, z: T.z, life: 0.5, r: o.aoe }); shake = 3; for (const m of mobs) if (!m.dead && Math.hypot(m.x - T.x, m.z - T.z) < o.aoe) hurtMob(m, o.mult, 'skill'); } else if (!T.dead) { hurtMob(T, o.mult, o.big ? 'skill' : undefined); if (o.kind === 'fire') addFx({ t: 'boom', x: T.x, z: T.z, h: th > 0.8 ? th : 0, life: 0.34, r: 0.7 }); if (o.big && o.mult >= 2) shake = 3; } if (o.kind === 'fire') fireBurst(T.x, T.z, o.big || o.aoe, !o.aoe && th > 0.8 ? th : 0); continue; }
+    if (d <= st || o.age > 2) { shots.splice(i, 1); if (o.kind === 'arrow' && d <= st) SND.play('arrow', T.x, T.z); if (o.mob) { if (d <= st && !P.dead) { if (!NET && P.sb && P.sb.k_guard > 0 && eqOf('shield') && Math.random() < 0.3) { addNum(P, 0, 'block'); SND.play('block', P.x, P.z); addFx({ t: 'wallup', x: P.x, z: P.z, life: 0.35 }); continue; } mobAttack(o.mob); if (o.kind === 'fire') { addFx({ t: 'boom', x: T.x, z: T.z, h: 1, life: 0.34, r: 0.7 }); fireBurst(T.x, T.z, false, 1); } } continue; } if (o.vis) { if (o.aoe) { addFx({ t: 'boom', x: T.x, z: T.z, life: 0.5, r: o.aoe }); if (o.src === P) shake = 3; } else if (o.kind === 'fire') addFx({ t: 'boom', x: T.x, z: T.z, h: th > 0.8 ? th : 0, life: 0.34, r: 0.7 }); if (o.kind === 'fire') fireBurst(T.x, T.z, o.big || o.aoe, !o.aoe && th > 0.8 ? th : 0); continue; } if (o.aoe) { addFx({ t: 'boom', x: T.x, z: T.z, life: 0.5, r: o.aoe }); shake = 3; for (const m of mobs) if (!m.dead && Math.hypot(m.x - T.x, m.z - T.z) < o.aoe) hurtMob(m, o.mult, 'skill'); } else if (!T.dead) { hurtMob(T, o.mult, o.big ? 'skill' : undefined); if (o.kind === 'fire') addFx({ t: 'boom', x: T.x, z: T.z, h: th > 0.8 ? th : 0, life: 0.34, r: 0.7 }); if (o.big && o.mult >= 2) shake = 3; } if (o.kind === 'fire') fireBurst(T.x, T.z, o.big || o.aoe, !o.aoe && th > 0.8 ? th : 0); continue; }
     o.x += o.vx * st; o.z += o.vz * st; o.h += (th - o.h) * Math.min(1, st / d);
     if (o.kind === 'fire') { (o.tr = o.tr || []).unshift([o.x, o.z, o.h]); if (o.tr.length > (o.aoe ? 20 : o.big ? 17 : 14)) o.tr.pop();   // the flame's tail: where the bolt has just been
       for (let n = Math.random() * dt * (o.aoe ? 90 : o.big ? 70 : 45); n > 0; n--) if (n >= 1 || Math.random() < n) emberAt(o.x - o.vx * Math.random() * 0.4, o.z - o.vz * Math.random() * 0.4, o.h, -o.vx * 1.2, -o.vz * 1.2, 0.6); } } }
@@ -3778,7 +3794,7 @@ function netHitFrames(f) {
   const T = P.target && !P.target.dead ? P.target : null;
   if (P.anim === 'atk' && f >= KA.atk.hit && !P.done[4]) { P.done[4] = 1; if (CC.range) { if (T) netShot(P, T, CC.shot, P.swing === 's1', 0, 0); } else if (P.swing === 's1' && T) { addFx({ t: 'crescent', x: T.x, z: T.z, life: 0.32 }); shake = 4; } }
   if (P.anim === 'skill') for (const hf of [].concat(KA.skill.hit || (CC.range ? [5] : [2, 5]))) if (f >= hf && !P.done[hf]) { P.done[hf] = 1;
-    if (!CC.range) { addFx({ t: 'whirl', x: P.x, z: P.z, life: 0.38 }); shake = 3; continue; }
+    if (!CC.range) { addFx({ t: 'whirl', x: P.x, z: P.z, life: 0.5 }); shake = 3; continue; }
     const T2 = T || nearestMob(CC.range + 1); if (!T2) continue;
     if (CID === 'archer') { netShot(P, T2, 'arrow', true, 0, 0); let n = 0; for (const m of mobs) if (n < 2 && m !== T2 && !m.dead && m.kind === 'wolf' && Math.hypot(m.x - T2.x, m.z - T2.z) < 4) netShot(P, m, 'arrow', true, 0.08 * ++n, 0); }
     else netShot(P, T2, 'fire', true, 0, 2.6); }
@@ -3790,7 +3806,7 @@ function netEvent(ev) {
     case 's': { if (ev[1] === me) break; const s = E.get(ev[1]); if (!s || s.kind !== 'pc') break; const T = ev[2] ? E.get(ev[2]) : null, k = ev[3], sh = pcShot(s);
       if (k === 3) { addFx({ t: 'cry', x: s.x, z: s.z, life: 0.9 }); break; }
       s.anim = k === 2 ? 'skill' : 'atk'; s.t = 0; if (T) s.dir = dirOf(T.x - s.x, T.z - s.z);
-      if (sh) { if (T) netShot(s, T, sh, true, 0.3, k === 2 && sh === 'fire' ? 2.6 : 0); } else if (k === 2) addFx({ t: 'whirl', x: s.x, z: s.z, life: 0.38 }); else if (T) addFx({ t: 'crescent', x: T.x, z: T.z, life: 0.32 });
+      if (sh) { if (T) netShot(s, T, sh, true, 0.3, k === 2 && sh === 'fire' ? 2.6 : 0); } else if (k === 2) addFx({ t: 'whirl', x: s.x, z: s.z, life: 0.5 }); else if (T) addFx({ t: 'crescent', x: T.x, z: T.z, life: 0.32 });
       break; }
     case 'h': { const src = ev[1], dst = ev[2], v = ev[3], fl = ev[4];
       if (dst === me) { addNum(P, v, 'taken'); P.hurtT = 4; if (P.anim === 'idle' || P.anim === 'walk') { P.anim = 'hit'; P.t = 0; } const from = E.get(src); if ((!P.target || P.target.dead) && from && !from.dead && from.kind !== 'pc' && !P.goal) { P.target = from; P.engage = true; } break; }

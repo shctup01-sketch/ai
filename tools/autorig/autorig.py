@@ -657,7 +657,7 @@ def rig_humanoid(ob, H, args):
         V = V[~mk]; log('held weapon: %d surface points hidden from the joint search' % int(mk.sum()))
     bw = None   # --back-wings "y0,x0": wings / tail modelled behind the back (deeper than y0 x height; hair between +-x0 is left alone)
     if getattr(args, 'back_wings', None):   # the joint search must not see them (they pulled the pelvis and spine back out of the body)
-        bw = [float(t) * H for t in args.back_wings.split(',')]; mk = V[:, 1] > bw[0]; V = V[~mk]; log('back wings: %d surface points hidden from the joint search' % int(mk.sum()))
+        bw = [float(t) * H for t in args.back_wings.split(',')]; mk = (V[:, 1] > bw[0]) & ((V[:, 2] < bw[4]) if len(bw) > 4 else True); V = V[~mk]; log('back wings: %d surface points hidden from the joint search' % int(mk.sum()))
     J, info = human_joints(V, args.hip, args.arm_z, args.legs_straight); lib = Library(); BF, BP = lib.bind_frames()
     if getattr(args, 'arm_joints', None):   # --arm-joints: shoulder, elbow, wrist, fingertip given by hand (side x, height z in m; mirrored to the right arm)
         pts = [tuple(map(float, q.split(','))) for q in args.arm_joints.split(';')]
@@ -875,6 +875,12 @@ def rig_humanoid(ob, H, args):
         da = np.min([np.minimum(seg_dist(P, J['lowerarm_' + s], J['hand_' + s]), seg_dist(P, J['hand_' + s], J['tip_' + s])) for s in 'lr'], 0)
         # below the hips: whatever is clear of the legs and hands is tail (it curls forward past the back plane too)
         f = np.where(low, np.clip((dl - 0.06 * H) / (0.02 * H), 0, 1) * np.clip((da - 0.05 * H) / (0.02 * H), 0, 1), np.clip((y - bw[0]) / (0.012 * H) + 1, 0, 1) * np.clip((np.abs(x) - bw[1]) / (0.02 * H) + 1, 0, 1))
+        ctop = bw[4] if len(bw) > 4 else J['spine_03'][2]   # 5th value: top of the cape / train (x height); above it nothing is touched (a robe's train: the back of the torso and the hair stay as they are)
+        if len(bw) > 4: f = f * (z < ctop)
+        if len(bw) > 3 and bw[3] > 0:   # 4th value: a cape, not wings: it hangs from the chest and its lower half rides on the pelvis (a ramp between the two, so no hinge line)
+            f = np.maximum(f, np.clip((y - bw[0]) / (0.012 * H) + 1, 0, 1) * np.clip((dl - 0.06 * H) / (0.02 * H), 0, 1) * (z < ctop))   # hands hang in front of the plane: no hand guard here (cape strips beside a fist stretched after it)
+            t = np.clip((z - J['pelvis'][2]) / (J['spine_03'][2] - J['pelvis'][2]), 0, 1); W = W * (1 - f)[:, None]; W[:, ix['spine_03']] += f * t; W[:, ix['pelvis']] += f * (1 - t)
+            log('back cape: %d vertices on the chest/pelvis' % int((f > 0.99).sum())); return W
         W = W * (1 - f)[:, None]; W[:, ix['spine_03']] += f * ~low; W[:, ix['pelvis']] += f * low
         log('back wings: %d vertices rigid on the chest, %d (tail) on the pelvis' % (int(((f > 0.99) & ~low).sum()), int(((f > 0.99) & low).sum()))); return W
     def heldw(P, names, W):   # everything inside the capsules rides rigidly on the right hand (heat weights tie a weapon to whatever it hangs beside)
@@ -894,6 +900,32 @@ def rig_humanoid(ob, H, args):
         kill = [f for f in bm.faces if (any(hm[v.index] for v in f.verts) and any(not hm[v.index] and not armv[v.index] for v in f.verts))
                 or (any(armv[v.index] for v in f.verts) and any(legv[v.index] and not hm[v.index] for v in f.verts))]   # and the forearm resting on the hip, fused to the belt
         log('held weapon: %d faces joining it to the body cut' % len(kill)); bmesh.ops.delete(bm, geom=kill, context='FACES'); bm.to_mesh(me); bm.free(); me.update()
+    if getattr(args, 'arm_cut', False):
+        # --arm-cut: forearms modelled against the hips / cloak are fused to them by web faces, which stretch into dark planks as soon as the arm lifts.
+        # The faces joining a forearm vertex to a body vertex are removed, and each side loses the other's weights (half-blended slivers lagged behind the arm)
+        import bmesh
+        me = ob.data; gi = {g.index: g.name for g in ob.vertex_groups}; A_ = ('hand', 'lowerarm'); B_ = ('pelvis', 'thigh_r', 'thigh_l', 'calf_r', 'calf_l', 'spine_01', 'spine_02', 'spine_03')
+        isA = lambda n: n[:-2] in A_ or n.startswith(('thumb', 'index', 'middle', 'ring', 'pinky')); armv = np.zeros(len(me.vertices), bool); legv = np.zeros(len(me.vertices), bool)
+        for v in me.vertices:
+            wa = sum(g.weight for g in v.groups if isA(gi[g.group])); wb = sum(g.weight for g in v.groups if gi[g.group] in B_)
+            if wa <= 0 or wb <= 0: armv[v.index] = wa > 0.5; legv[v.index] = wb > 0.5; continue
+            armv[v.index] = wa >= wb; legv[v.index] = wb > wa; drop = [g.group for g in v.groups if (gi[g.group] in B_ if wa >= wb else isA(gi[g.group]))]; keep = sum(g.weight for g in v.groups if g.group not in drop)
+            for g in list(v.groups):
+                if g.group in drop: ob.vertex_groups[g.group].remove([v.index])
+                else: g.weight = g.weight / keep
+        bm = bmesh.new(); bm.from_mesh(me); kill = [f for f in bm.faces if any(armv[v.index] for v in f.verts) and any(legv[v.index] for v in f.verts)]
+        edge = {v for f in kill for v in f.verts}; nk = len(kill); bmesh.ops.delete(bm, geom=kill, context='FACES'); edge = {v for v in edge if v.is_valid}; seen = set(); crumbs = []
+        for v0 in edge:   # crumbs the cut left floating beside the arm: small loose islands that touched it
+            if v0 in seen: continue
+            isl = {v0}; st = [v0]
+            while st and len(isl) < 400:
+                for e in st.pop().link_edges:
+                    for w_ in e.verts:
+                        if w_ not in isl: isl.add(w_); st.append(w_)
+            seen |= isl
+            if len(isl) < 60: crumbs += list(isl)
+        bmesh.ops.delete(bm, geom=list(set(crumbs)), context='VERTS')
+        log('arm cut: %d faces joining a forearm to the hips / cloak removed, %d crumb vertices' % (nk, len(set(crumbs)))); bm.to_mesh(me); bm.free(); me.update()
     # swing the library's bind frames onto this mesh's limbs: then world rotations of the library clips carry over 1:1
     srcdir = {}; pos = dict(BP); pos['@up'] = BP['Head'] + Vector((0, 0, 0.1))
     frames = {'root': BF['root']}
@@ -1113,8 +1145,10 @@ def rig_humanoid(ob, H, args):
                     W = rot('X', ph); R2 = {b_: W @ r for b_, r in R.items()}; R.clear(); R.update(R2)
                     T['pelvis'] = (T['pelvis'] if STIFF else prest) + Vector((0, -0.22 * H * max(ph, 0) / 0.42, ((0 if STIFF else 0.03) + 0.04 * max(ph, 0) / 0.42) * H))
                 if ROOTED and nm in ('idle', 'walk'):   # a tree on its roots: no hover; walk = heavy side-to-side rock and forward lean (it drags itself)
-                    u = i / n; W = rot('Y', (0.07 if nm == 'walk' else 0.02) * math.sin(2 * math.pi * u * (2 if nm == 'walk' else 1))) @ rot('X', (0.08 if nm == 'walk' else 0.0) + 0.02 * math.sin(2 * math.pi * u))
-                    R2 = {b_: W @ r for b_, r in R.items()}; R.clear(); R.update(R2); T['pelvis'] = W @ (T['pelvis'] - prest) + prest
+                    u = i / n; wk = nm == 'walk'; s1 = math.sin(2 * math.pi * u); s2 = math.sin(4 * math.pi * u)
+                    # walk: it heaves itself along root by root: the trunk rocks from side to side (one side per step), twists into the step, pitches forward as the weight lands and lifts a little between steps
+                    W = rot('Y', (0.13 * s1 if wk else 0.02 * s1)) @ rot('Z', 0.12 * s1 if wk else 0.0) @ rot('X', (0.07 + 0.06 * s2 if wk else 0.02 * s1))
+                    R2 = {b_: W @ r for b_, r in R.items()}; R.clear(); R.update(R2); T['pelvis'] = W @ (T['pelvis'] - prest) + prest + (Vector((0.035 * H * s1, 0, 0.022 * H * abs(s1))) if wk else Vector((0, 0, 0)))
                 elif nm in ('idle', 'walk') and not STIFF:
                     u = i / n; T['pelvis'] = prest + Vector((0, 0, (0.03 + 0.025 * math.sin(2 * math.pi * u * (1 if nm == 'idle' else 2))) * H))
                     W = rot('X', (0.12 if nm == 'walk' else 0.0) + 0.03 * math.sin(2 * math.pi * u)); R2 = {}
@@ -3574,6 +3608,7 @@ def main():
     ap.add_argument('--name', help='id to register in tools/autorig/models.json (for render.js / sheets.sh)')
     ap.add_argument('--flip', action='store_true', help='turn the model 180 deg (after the automatic facing test)')
     ap.add_argument('--npc', help='--style npc preset: guard (sentry, spear upright: --hold spear_crimson), instructor (sword planted: --hold sword_basic), merchant (rubs hands, waddles, welcoming talk), elder (stooped, slow: --hold staff_walk), hunter (--hold bow, left hand), smith (--hold hammer_forge on the shoulder), tele (--hold glow_cyan between the hands), peddler (big pack: bouncy walk, open-arm talk), keeper (plain, welcoming talk), carto (points out a direction in talk), jeweler (holds up a gem in talk), leather (presents his work in talk), tailor (measuring gesture in talk), priest (palm-up blessing in talk), chief (upright, sweeping welcome in talk), seria or arcane (regal, gliding walk, arcane palm circle in talk), plain')
+    ap.add_argument('--arm-cut', action='store_true', help='humanoid, arms modelled against the body: the faces joining a forearm or hand to the hips, thighs or cloak are removed and the two sides stop sharing weights')
     ap.add_argument('--held-cut', action='store_true', help='with --held: remove the faces that join the weapon to the body (a club fused to the hip or cloak stretched into planks)')
     ap.add_argument('--held', help='humanoid boss: a weapon modelled in the right fist: capsules "x0,y0,z0;x1,y1,z1;r" (x height, butt -> head; \'|\' between capsules), rigid on hand_r; procedural club attack')
     ap.add_argument('--arm-r', type=float, help='humanoid: only vertices within this distance (x height) of the arm bones follow the arms (a heavy pelt cloak over the shoulders stays on the torso), e.g. 0.085')
@@ -3595,7 +3630,7 @@ def main():
     ap.add_argument('--walk', default='', choices=['', 'elegant', 'sturdy'], help='staff/bow heroes: the shipped Walk_Loop is the formal walk, styled: elegant (narrow line, hip sway, shoulders level and soft arms) or sturdy (upright chest, firm planted steps, square shoulders)')
     ap.add_argument('--walk-sway', type=float, default=1.0, help='--walk elegant: scale of the side-to-side hip sway (1 = full; mage_f 0.35)')
     ap.add_argument('--walk-src', default='formal', choices=['formal', 'knight'], help='--walk base clip: formal = the library formal walk; knight = Walk_Loop, the clip the male knight (rpg/kn) walks with, restyled')
-    ap.add_argument('--back-wings', help='humanoid: "y0,x0[,xt]" (x height): wings and a tail modelled behind the back, deeper than y0: hidden from the joint search and rigid on the chest (tail: pelvis); x0 = half width of the hair strip down the back that is left alone; xt (0.23) = below the hips only what is nearer the middle than this is tail')
+    ap.add_argument('--back-wings', help='humanoid: "y0,x0[,xt]" (x height): wings and a tail modelled behind the back, deeper than y0: hidden from the joint search and rigid on the chest (tail: pelvis); x0 = half width of the hair strip down the back that is left alone; xt (0.23) = below the hips only what is nearer the middle than this is tail; 4th value 1 = a cape, not wings (hangs from the chest, lower half on the pelvis); 5th = top of the cape / robe train (x height), nothing above it is touched')
     ap.add_argument('--subdiv', type=float, help='split every edge longer than this (x height) before rigging: a very low-poly mesh with no vertices at the knees/elbows bends as a rubber hose')
     ap.add_argument('--no-robe', action='store_true', help='humanoid: no robe blend (pelvis -> legs) for a coat split over the legs; its panels follow the nearest leg')
     ap.add_argument('--sleeve-low', type=float, default=0.18, help='humanoid: wide hanging sleeves reach down to this height above the crotch (x height); lower it (e.g. 0.06) when the bottom of very wide sleeves stays put as flat fins')
