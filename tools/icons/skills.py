@@ -388,6 +388,51 @@ def skill_k_will(g):
     return 'knight'
 
 
+def skill_k_berserk(g):
+    # double-bitted war axe, head up, wreathed in rage: flames licking up either side of the haft
+    for sg in (-1, 1):
+        flame(g, 0.5 + sg * 0.27, 0.93, 0.15, 0.24, ang=sg * 0.25, seed=3 + sg)
+    g.line([(0.5, 0.16), (0.5, 0.88)], 0.05)
+    for sg in (-1, 1):
+        edge = [(0.5 + sg * (0.27 + 0.11 * math.sin(math.pi * t)), 0.12 + 0.48 * t) for t in [i / 16 for i in range(17)]]
+        g.poly([(0.5, 0.3), (0.5 + sg * 0.1, 0.275)] + edge + [(0.5 + sg * 0.1, 0.445), (0.5, 0.42)])
+        g.line([(0.5 + sg * 0.2, 0.25), (0.5 + sg * 0.25, 0.36), (0.5 + sg * 0.2, 0.47)], 0.016, 0)
+    g.poly([(0.5, 0.06), (0.54, 0.16), (0.46, 0.16)])
+    g.circle(0.5, 0.36, 0.03, 0)
+    return 'fire'
+
+
+def skill_k_guard(g):
+    # raised heater shield turning arrows aside: two shafts glance off its face
+    shield(g, 0.58, 0.5, 0.5, 0.66)
+    shield(g, 0.58, 0.5, 0.38, 0.52, 0)
+    g.poly([(0.555, 0.26), (0.605, 0.26), (0.605, 0.76), (0.555, 0.76)])
+    g.poly([(0.4, 0.4), (0.76, 0.4), (0.76, 0.45), (0.4, 0.45)])
+    arrow(g, 0.06, 0.2, 0.33, 0.36, w=0.026, head=0.08)
+    arrow(g, 0.05, 0.62, 0.32, 0.56, w=0.026, head=0.08)
+    burst(g, 0.33, 0.37, 0.02, 0.09, n=4, a0=math.pi * 0.6, span=math.pi * 0.9, wd=0.14)
+    burst(g, 0.32, 0.56, 0.02, 0.09, n=4, a0=math.pi * 0.55, span=math.pi * 0.9, wd=0.14)
+    return 'knight'
+
+
+def skill_k_def(g):
+    # round shield, studded rim and boss, braced inside two guarding arcs
+    g.circle(0.5, 0.5, 0.3)
+    g.circle(0.5, 0.5, 0.235, 0)
+    g.circle(0.5, 0.5, 0.2)
+    g.circle(0.5, 0.5, 0.1, 0)
+    g.circle(0.5, 0.5, 0.065)
+    for k in range(8):
+        a = TAU * k / 8 + TAU / 16
+        g.circle(0.5 + math.cos(a) * 0.268, 0.5 + math.sin(a) * 0.268, 0.02, 0)
+    for k in range(4):
+        a = TAU * k / 4
+        g.line([(0.5 + math.cos(a) * 0.11, 0.5 + math.sin(a) * 0.11), (0.5 + math.cos(a) * 0.19, 0.5 + math.sin(a) * 0.19)], 0.02, 0)
+    g.poly(crescent(0.5, 0.5, 0.41, math.radians(125), math.radians(235), 0.05))
+    g.poly(crescent(0.5, 0.5, 0.41, math.radians(-55), math.radians(55), 0.05))
+    return 'ice'
+
+
 def skill_a_trap(g):
     # bear trap with open serrated jaws
     g.ring(0.5, 0.62, 0.3, 0.045)
