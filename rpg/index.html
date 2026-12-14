@@ -622,7 +622,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=258" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=259" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -697,14 +697,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=258"></script>
+<script src="audio.js?v=259"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 258;
+const CELL = 80, AX = 40, AY = 60, V = 259;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1519,7 +1519,7 @@ const MT = {
 MT.pet = { name: '황금 여우', lv: 999, spr: 'fox_field', dsc: 0.72, tint: [['multiply', '#ffc65a', 0.6], ['source-atop', '#fff0b0', 0.12]] };   // 루팅 펫 (임시 모델: 들여우를 금빛으로 칠해 씀) — 몬스터 목록이 아니라 drawMob 그리기용
 // 흑룡 드라엔: 아직 서식지가 없어 시험 링크(?draen=1, 오프라인)로만 마을 옆에 불러낸다 — 능력치는 임시 값.
 // dragon: 물기(atk)·앞발 할퀴기(claw)·꼬리 휩쓸기(tail)·불뿜기(breath)·포효(skill) 가운데 골라 쓴다 (dragonPick / dragonFar / dragonHit)
-MT.draen = { name: '흑룡 드라엔', mv: [2.4, 0.62], lv: 70, hp: 40000, ac: -8, hitB: 40, dmg: [4, 10, 60], sc: 6, aggro: 14, exp: 0, gold: 0, pot: 0, re: 600, elite: 1, spr: 'draen', dsc: 1.2, dragon: 1 };
+MT.draen = { name: '흑룡 드라엔', mv: [2.4, 0.62], lv: 70, hp: 40000, ac: -8, hitB: 40, dmg: [4, 10, 60], sc: 6, aggro: 14, exp: 0, gold: 0, pot: 0, re: 1800, elite: 1, boss: 1, spr: 'draen', dsc: 1.2, dragon: 1 };
 const DRAEN = !NET && /[?&]draen=1(&|$)/.test(location.search);
 // 5% of normal spawns come out elite (정예): HP x1.4, hits x1.15, exp and 루엔 x1.5 — types that are elite by design already carry it
 const mobHp = T => T.hp;   // the design table's HP as it is (a raise for Lv1~7 was tried in v95 and made the first hunts too hard)
@@ -1617,7 +1617,7 @@ function killMob(m) {
   if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; if (T.dragon) dragonDie(m); else { SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); } HIT.stop = Math.max(HIT.stop, 0.09); shake = Math.max(shake, 4); SND.play('coins', m.x, m.z, T.boss ? 12 : m.elite ? 8 : 5); gainExp(Math.max(1, Math.round(T.exp * m.rw * expMul(m.lv)))); const DR = DROP[m.type], [LT, jack] = NET ? [[], 0] : loot(m), g = Math.round(T.gold * m.rw * (!NET && DR ? DR[1] : 1) * (0.7 + Math.random() * 0.6)), jg = jack ? Math.round(T.gold * jack * (0.9 + Math.random() * 0.2)) : 0; if (g + jg > 0) dropItem('gold', g + jg, jg ? 1 : 0, m.x, m.z);
     for (let i = 0; i < (T.boss ? 14 : m.elite ? 8 : 5); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 2.4, vz: (Math.random() - 0.5) * 1.6, vh: 2.5 + Math.random() * 1.5, t: 0 });
     if (jg) { toast(`${jack >= 20 ? '대박!' : '루엔 주머니!'} 루엔 ${jg.toLocaleString()}`); log(`${jack >= 20 ? '대박! ' : ''}묵직한 루엔 주머니가 떨어졌습니다.`); SND.play('coins', m.x, m.z, 12); for (let i = 0; i < (jack >= 20 ? 26 : 12); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 3.4, vz: (Math.random() - 0.5) * 2.4, vh: 2.5 + Math.random() * 2.5, t: -Math.random() * 0.25 }); }
-    for (const [id, n, e] of LT) dropItem(id, n, e, m.x, m.z); if (T.boss) { toast('잿빛 송곳니 처치!'); shake = 6; }
+    for (const [id, n, e] of LT) dropItem(id, n, e, m.x, m.z); if (T.boss) { toast(T.name + ' 처치!'); shake = Math.max(shake, 6); }
     else if (m.elite && m.rw > 1) toast('정예 처치!');
     qEvent(m.type); S.kills++; }
   else { m.anim = 'scareHit'; m.t = 0; gainExp(30); log('허수아비를 쓰러뜨렸습니다.'); }
@@ -1709,7 +1709,7 @@ function dburnDraw(c, o, z) { const m = o.m, M = PPM * z, t = o.age; if (!FX2.co
   if (As > 0) for (let i = 0; i < 120; i++) { const sp = 0.14 + (i * 37 % 11) * 0.016, ph = (t * sp + i * 0.6180339) % 1, an = i * 2.399, rr = (0.2 + (i * 53 % 23) / 23 * 1.5) * k, hot = i % 6 === 0, [Xa, Ya] = toScr(m.x + Math.cos(an) * rr + Math.sin(t * 0.9 + i) * 0.6 * ph + ph * ph * 2.6, m.z + Math.sin(an) * rr * 0.7, (0.3 + (i * 29 % 13) / 13 * 1.9) * k + ph * (3.5 + (i % 4) * 1.2)), sz = (0.03 + (i * 17 % 7) * 0.008) * M * (1 - ph * 0.3), al = Math.sin(ph * Math.PI) * As;
     if (hot) { c.globalCompositeOperation = 'lighter'; fxSp(c, 'glow', '#ff8a30', Xa, Ya, sz * 7, sz * 7, 0, al * 0.8 * (1 - ph)); } c.globalCompositeOperation = 'source-over'; c.globalAlpha = al * 0.8; c.fillStyle = hot && ph < 0.4 ? '#e89040' : i % 3 ? '#1e1b19' : '#48423d'; c.save(); c.translate(Xa, Ya); c.rotate(i + t * (1.5 + i % 3)); c.fillRect(-sz, -sz * 0.4, sz * 2, sz * 0.8); c.restore(); }
   c.restore(); }
-function dragonDie(m) { m.droar = 0; m.av = null; SND.play('dbreath', m.x, m.z, 6.5); addFx({ t: 'dburn', m, x: m.x, z: m.z, life: DDT.end + 2.6, nos: 1 }); HIT.stop = Math.max(HIT.stop, 0.12); shake = Math.max(shake, 6); toast('흑룡 드라엔 처치!'); }
+function dragonDie(m) { m.droar = 0; m.av = null; SND.play('dbreath', m.x, m.z, 6.5); addFx({ t: 'dburn', m, x: m.x, z: m.z, life: DDT.end + 2.6, nos: 1 }); HIT.stop = Math.max(HIT.stop, 0.12); shake = Math.max(shake, 6); }
 // each frame while it dies: the stretched death clip, the roar as it rears, sparks, and the scorched ground where it stood
 function dragonDying(m, dt) { const k = mobKA(m, 'die'), t = m.deadT; m.f = Math.min(k.n - 1, Math.floor(t / DDT.anim * k.n)); if (t >= DDT.end + 3) return;
   if (!m.droar && t > 1.5) { m.droar = 1; SND.play('droar', m.x, m.z); shake = Math.max(shake, 9); } if (m.droar === 1 && t > DDT.d0) { m.droar = 2; SND.play('dbreath', m.x, m.z, 4.5); DEC.push({ x: m.x, z: m.z, r: 3.4, age: 0, life: 16, hot: 5, rot: Math.random() * 6 }); }
@@ -1984,7 +1984,11 @@ const keyVec = () => [(keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || key
 const SF = { C: 16, R: 34, FAR: 44, AWAY: 180, COOL: 3, STEP: 2, CORPSE: 6, MEAN: 1.35, cells: new Map(), fixed: [], rest: new Map(), walked: 0, lx: null, lz: 0, fillT: 0, scanT: 0, dirty: 0 };
 const sfH = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function sfRich(x, z) { const L = 48, fx = x / L, fz = z / L, i = Math.floor(fx), j = Math.floor(fz), sm = t => t * t * (3 - 2 * t), u = sm(fx - i), v = sm(fz - j), a = sfH(i, j, 7), b = sfH(i + 1, j, 7), c = sfH(i, j + 1, 7), d = sfH(i + 1, j + 1, 7), n = (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; return n < 0.36 ? 0.4 : n < 0.6 ? 1 : n < 0.72 ? 2 : 3; }
-function sfTown(S2) { SF.fixed.length = 0; SF.pts = 0; for (const k of Object.keys(SPAWN_MIX)) (S2[k] || []).forEach((h, i) => { SF.pts++; const r = sfRich(h[0], h[1]), n = r < 1 ? 1 : r === 1 ? 2 : r === 2 ? 3 : 4; for (let q = 0; q < n; q++) { const a = sfH(i, q, k.length * 31 + 11) * 6.283, d = q ? 1.5 + sfH(i, q, 13) * 2 : 0; SF.fixed.push({ x: h[0] + Math.cos(a) * d, z: h[1] + Math.sin(a) * d, type: mixOf(k, i + q * 3), ready: 0, mob: null }); } }); SF.fillT = clock + 3; }
+// 던전 최상층 보스: [몬스터 종류, x, z] - 그 던전 마지막 층의 가장 넓은 방. 자리가 고정이고(SF.fixed), 잡으면 MT.re 초 뒤에 같은 자리에 다시 나온다.
+// 다시 나오는 시각은 기기에 저장한다(새로고침해도 이어진다). 오프라인 전용: 서버에는 던전이 없다.
+const BOSS_AT = [['draen', 35875, 8245]];
+function bossSites() { if (NET) return; for (const [type, x, z] of BOSS_AT) { if (!MT[type]) continue; let left = 0; try { left = (+localStorage.getItem('rpg_boss_' + type) - Date.now()) / 1000; } catch (e) {} SF.fixed.push({ x, z, type, ready: left > 0 ? clock + left : 0, mob: null, k: 'boss:' + type, blk: 'boss', boss: 1 }); } }
+function sfTown(S2) { SF.fixed.length = 0; SF.pts = 0; for (const k of Object.keys(SPAWN_MIX)) (S2[k] || []).forEach((h, i) => { SF.pts++; const r = sfRich(h[0], h[1]), n = r < 1 ? 1 : r === 1 ? 2 : r === 2 ? 3 : 4; for (let q = 0; q < n; q++) { const a = sfH(i, q, k.length * 31 + 11) * 6.283, d = q ? 1.5 + sfH(i, q, 13) * 2 : 0; SF.fixed.push({ x: h[0] + Math.cos(a) * d, z: h[1] + Math.sin(a) * d, type: mixOf(k, i + q * 3), ready: 0, mob: null }); } }); bossSites(); SF.fillT = clock + 3; }
 // underground the whole floor is paved (crypt / tower / prison rooms), so there paving does not bar a spawn site; on the surface it keeps monsters off town streets
 function sfCell(cx, cz) { const key = cx + ',' + cz; let c = SF.cells.get(key); if (c) return c; const C = SF.C; if (wCell((cx + 0.5) * C, (cz + 0.5) * C) < 0) return null; c = { cx, cz, s: [] }; const rich = sfRich((cx + 0.5) * C, (cz + 0.5) * C);
   for (let q = 0; q < 20; q++) { const x = (cx + sfH(cx, cz, q * 2 + 1)) * C, z = (cz + sfH(cx, cz, q * 2 + 2)) * C, k = wCell(x, z); if (k < 0 || (wcB.R[k] & (x > 6000 ? 1 : 3))) continue; const Z = WORLD.zones[wcB.G[k] - 1]; if (!Z || !Z.m || inOld(x, z, -12)) continue; const bk = wcB.key;
@@ -2000,7 +2004,7 @@ function sfRoom(x, z) { if (blocked(x, z, 0.55)) return false; const N = 33, H =
   return false; }
 const sfSeen = (x, z) => { const X = sx(x), Y = sy(z), M = 70; return X > cam.x - M && X < cam.x + VW + M && Y > cam.y - M - 40 && Y < cam.y + VH + M; };
 // an aggressive monster brought out by the hero's walking has seen who woke it: it comes (m.seek: a trot until it is within 10 m)
-function sfSpawn(s, fill) { if (s.mob && !s.mob.rm) return; if (clock < s.ready) return; const d = Math.hypot(s.x - P.x, s.z - P.z); if (d > SF.R) return; if (fill ? d < 9 : sfSeen(s.x, s.z)) return; const m = spawnMob(s.type, s.k ? [s.x, s.z] : free([s.x, s.z])); m.site = s; if (s.blk) m.blk = s.blk; if (!fill) { m.spawnT = 0.8; if (MT[s.type].aggro > 0 && !ZN.safe && !P.dead) { m.state = 'chase'; m.seek = 1; } } s.mob = m; mobs.push(m); }
+function sfSpawn(s, fill) { if (s.mob && !s.mob.rm) return; if (clock < s.ready) return; const d = Math.hypot(s.x - P.x, s.z - P.z); if (d > SF.R) return; if (fill ? d < 9 : sfSeen(s.x, s.z)) return; const m = spawnMob(s.type, s.k ? [s.x, s.z] : free([s.x, s.z])); m.site = s; if (s.blk) m.blk = s.blk; if (!fill) { m.spawnT = 0.8; if (MT[s.type].aggro > 0 && !ZN.safe && !P.dead && !s.boss) { m.state = 'chase'; m.seek = 1; } } s.mob = m; mobs.push(m); }
 function sfScan(fill) { for (const s of SF.fixed) sfSpawn(s, fill); if (!WORLD) return; const C = SF.C, i0 = Math.floor((P.x - SF.R) / C), i1 = Math.floor((P.x + SF.R) / C), j0 = Math.floor((P.z - SF.R) / C), j1 = Math.floor((P.z + SF.R) / C);
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = sfCell(i, j); if (c) for (const s of c.s) sfSpawn(s, fill); }
   if (SF.cells.size > 500) for (const [k, c] of SF.cells) if ((Math.abs((c.cx + 0.5) * C - P.x) > 130 || Math.abs((c.cz + 0.5) * C - P.z) > 130) && !c.s.some(s => s.mob && !s.mob.rm)) SF.cells.delete(k);
@@ -2021,7 +2025,7 @@ function updateMobs(dt) {
     if (m.blk && (Math.abs(m.x - P.x) > 60 || Math.abs(m.z - P.z) > 80) && !m.dead) continue;   // far monsters sleep
     m.t += dt * 1000; m.hitT = Math.max(0, (m.hitT || 0) - dt);
     if (m.kind === 'scare') { m.flash = Math.max(0, m.flash - dt * 8); const [f, end] = frameOf(NA[m.anim], m.t); m.f = f; if (end) { m.anim = 'scare'; m.t = 0; }  continue; }
-    if (m.dead) { m.deadT += dt; m.f = frameOf(mobKA(m, 'die'), m.t)[0]; if (MT[m.type].dragon) dragonDying(m, dt); if (m.site) { if (m.deadT > SF.CORPSE) { const s = m.site; s.ready = clock + MT[m.type].re * SF.COOL * (0.8 + Math.random() * 0.6); s.mob = null; if (s.k) SF.rest.set(s.k, s.ready); m.rm = 1; SF.dirty = 1; } continue; } if (m.deadT > MT[m.type].re) { mobs[i] = spawnMob(m.type, free(m.home)); mobs[i].spawnT = 0.8; if (m.blk) mobs[i].blk = m.blk; if (m.type === 'boss' && Math.hypot(m.x - P.x, m.z - P.z) < 60) { toast('잿빛 송곳니 출현'); log('초원 깊은 곳에서 잿빛 송곳니의 울음소리가 들립니다.'); } } continue; }
+    if (m.dead) { m.deadT += dt; m.f = frameOf(mobKA(m, 'die'), m.t)[0]; if (MT[m.type].dragon) dragonDying(m, dt); if (m.site) { if (m.deadT > (MT[m.type].dragon ? DDT.end + 3 : SF.CORPSE)) { const s = m.site; s.ready = clock + (s.boss ? MT[m.type].re : MT[m.type].re * SF.COOL * (0.8 + Math.random() * 0.6)); if (s.boss) try { localStorage.setItem('rpg_boss_' + m.type, Date.now() + MT[m.type].re * 1000); } catch (e) {} s.mob = null; if (s.k) SF.rest.set(s.k, s.ready); m.rm = 1; SF.dirty = 1; } continue; } if (m.deadT > MT[m.type].re) { mobs[i] = spawnMob(m.type, free(m.home)); mobs[i].spawnT = 0.8; if (m.blk) mobs[i].blk = m.blk; if (m.type === 'boss' && Math.hypot(m.x - P.x, m.z - P.z) < 60) { toast('잿빛 송곳니 출현'); log('초원 깊은 곳에서 잿빛 송곳니의 울음소리가 들립니다.'); } } continue; }
     if (m.spawnT) m.spawnT = Math.max(0, m.spawnT - dt);
     if (m.stunT > 0) m.stunT -= dt; if (m.slowT > 0) m.slowT -= dt; if (m.poiT > 0) { m.poiT -= dt; m.poiA += dt; if (m.poiA >= 1) { m.poiA -= 1; m.hp -= m.poi; addNum(m, m.poi, 'skill'); if (m.hp <= 0) { killMob(m); continue; } } }
     m.cool = Math.max(0, m.cool - dt); const dP = Math.hypot(P.x - m.x, P.z - m.z), busy = m.anim === 'atk' || m.anim === 'hit' || m.stunT > 0;
@@ -2566,7 +2570,7 @@ function draw() {
       if (!cc || !sameO || ca < cc.a || cb < cc.b || ca + cw > cc.a + cc.w || cb + ch > cc.b + cc.h || cc.seq !== ARR || cc.ins !== INSIDE || cc.k !== K) { if (cc) shut(cc.im); const px = Math.ceil(cw / 3), py = Math.ceil(ch / 3); cc = ent.cov = { a: ca - px, b: cb - py, w: cw + 2 * px, h: ch + 2 * py, O: O.slice(), seq: ARR, ins: INSIDE, k: K, n: 0, im: null, u: 0 }; } cc.u = clock;
       if (!cc.im && ++cc.n >= 2 && covN > 0 && cc.w * cc.h < 1.5e6) { covN--; let ok = true; const Rp = [cc.a / K, (cc.a + cc.w) / K, cc.b / K, (cc.b + cc.h) / K]; const im = snap(cc.w, cc.h, x => { x.imageSmoothingEnabled = false; x.setTransform(K, 0, 0, K, -cc.a, -cc.b); for (const o of O) if (!drawSpR(o, Rp, x)) ok = false; }); if (ok) cc.im = im; else { shut(im); cc.n = 0; } } }
     const cim = cc && cc.im; if (cim) g.drawImage(cim, ca - cc.a, cb - cc.b, cw, ch, cx0, cy0, cw / K, ch / K); else { g.save(); g.beginPath(); g.rect(cx0, cy0, cw / K, ch / K); g.clip(); }
-    const gm = it.m && !it.m.dead && it.m.kind === 'wolf' && (it.m === P.target || it.m.type === 'boss' || it.m.state === 'chase') ? it.m : null, w4 = (R[1] - R[0]) * 0.3, mx0 = R[0] + w4, mx1 = R[1] - w4, my0 = R[2] + (R[3] - R[2]) * 0.45, my1 = R[3] - (R[3] - R[2]) * 0.2; let mc = false;
+    const gm = it.m && !it.m.dead && it.m.kind === 'wolf' && (it.m === P.target || isBoss(it.m) || it.m.state === 'chase') ? it.m : null, w4 = (R[1] - R[0]) * 0.3, mx0 = R[0] + w4, mx1 = R[1] - w4, my0 = R[2] + (R[3] - R[2]) * 0.45, my1 = R[3] - (R[3] - R[2]) * 0.2; let mc = false;
     for (const o of O) { if (!cim) drawSpR(o, R); if (it.me && o.x1 > hx0 && o.x0 < hx1 && o.y1 > hy0 && o.y0 < hy1 && occl(o, hx0, hx1, hy0, hy1)) HO.push(o); if (gm && !mc && o.x1 > mx0 && o.x0 < mx1 && o.y1 > my0 && o.y0 < my1 && occl(o, mx0, mx1, my0, my1)) { mc = true; GM2.push(gm); } }
     if (!cim) g.restore();
   }
@@ -2825,11 +2829,11 @@ function skDraw(c, z) { if (!FXT.ok) return; const M = PPM * z; c.save(); c.glob
   c.restore(); }
 function drawFx() {
   const c = f2; c.setTransform(FD, 0, 0, FD, 0, 0); c.clearRect(0, 0, innerWidth, innerHeight); const z = SC; drawNightFx(c);
-  const lvCol = m => { if (m.type === 'boss') return '#f0b048'; const d = m.lv - S.lv; return d >= 5 ? '#ff6a50' : d >= -2 ? '#f0e0a0' : d >= -9 ? '#9ad070' : '#a8a49c'; };
+  const lvCol = m => { if (isBoss(m)) return '#f0b048'; const d = m.lv - S.lv; return d >= 5 ? '#ff6a50' : d >= -2 ? '#f0e0a0' : d >= -9 ? '#9ad070' : '#a8a49c'; };
   const plate = (e, name, col, h, bar, barCol, lv) => { const [X, Y] = toScr(e.x, e.z, h); if (X < -90 || Y < -30 || X > innerWidth + 90 || Y > innerHeight + 40) return; const f1 = Math.round(9 + z * 1.6), t = lv ? `Lv.${lv} ${name}` : name; ctext(c, t, X, Y, `800 ${f1}px "Nanum Myeongjo", serif`, f1, col);
     if (bar != null) { const w = 26 + z * 12, hh = 2 + z * 1.3; c.fillStyle = 'rgba(0,0,0,.85)'; c.fillRect(X - w / 2 - 1, Y + 3, w + 2, hh + 2); c.fillStyle = '#140806'; c.fillRect(X - w / 2, Y + 4, w, hh); const gr = c.createLinearGradient(0, Y + 4, 0, Y + 4 + hh); gr.addColorStop(0, barCol[0]); gr.addColorStop(1, barCol[1]); c.fillStyle = gr; c.fillRect(X - w / 2, Y + 4, w * Math.max(0, bar), hh); } };
   for (const d of drops) { if (d.t < DPOP || (DLIFE - d.t < 12 && (clock * 5 | 0) % 2)) continue; const [X, Y] = toScr(d.tx, d.tz, 1.15 + d.li * 0.28); if (X < -60 || Y < -20 || X > innerWidth + 60 || Y > innerHeight + 20) continue; const f1 = Math.round(8 + z * 1.3); ctext(c, dropName(d), X, Y, `700 ${f1}px "Noto Sans KR", sans-serif`, f1, d.rare === 2 ? '#ff9cf0' : d.rare ? '#ffe28c' : d.id === 'gold' ? '#f2cf6a' : IT[d.id].k === 'use' ? '#bfe6a8' : '#d6d0c4'); }
-  if (S.names) { plate(P, S.nm || '용사', '#efe6d2', 2.6 * SZ.hero, P.hp / ST.maxHp, ['#86b860', '#2c4e1a']); for (const o of others) if (!o.dead) plate(o, o.name, '#a8d4ff', 2.6 * SZ.hero, o.hp < o.max ? o.hp / o.max : null, ['#86b860', '#2c4e1a'], o.lv); for (const n of npcs) plate(n, n.name, '#d8c08a', 2.6 * SZ.hero); for (const m of mobs) { if (m.dead || m.kind !== 'wolf') continue; const near = Math.hypot(m.x - P.x, m.z - P.z); if (m === P.target || m.hp < m.max || near < (m.type === 'boss' ? 14 : 6)) plate(m, m.name, lvCol(m), mobH(m) + 0.35, m === P.target || m.hp < m.max || m.type === 'boss' ? m.hp / m.max : null, ['#d04a36', '#6a0e08'], m.lv); } }
+  if (S.names) { plate(P, S.nm || '용사', '#efe6d2', 2.6 * SZ.hero, P.hp / ST.maxHp, ['#86b860', '#2c4e1a']); for (const o of others) if (!o.dead) plate(o, o.name, '#a8d4ff', 2.6 * SZ.hero, o.hp < o.max ? o.hp / o.max : null, ['#86b860', '#2c4e1a'], o.lv); for (const n of npcs) plate(n, n.name, '#d8c08a', 2.6 * SZ.hero); for (const m of mobs) { if (m.dead || m.kind !== 'wolf') continue; const near = Math.hypot(m.x - P.x, m.z - P.z); if (m === P.target || m.hp < m.max || near < (isBoss(m) ? 14 : 6)) plate(m, m.name, lvCol(m), mobH(m) + 0.35, m === P.target || m.hp < m.max || isBoss(m) ? m.hp / m.max : null, ['#d04a36', '#6a0e08'], m.lv); } }
   // quest marker over the guard
   const q = curQ(), gd = q && npcs.find(n => n.id === q.giver), mk = q && (!S.qa || S.qn >= qGoal()); if (gd && mk) { const [X, Y] = toScr(gd.x, gd.z, 3.55); const by = Math.sin(clock * 4) * 3, ch = S.qa ? '?' : '!'; const fs = Math.round(18 + z * 4); c.font = `${fs}px "Black Han Sans"`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = '#1a1006'; c.strokeText(ch, X, Y + by); const gr = c.createLinearGradient(0, Y + by - fs * 0.8, 0, Y + by); gr.addColorStop(0, '#f8e0a0'); gr.addColorStop(1, '#c87818'); c.fillStyle = gr; c.fillText(ch, X, Y + by); }
   for (const o of fx) {
@@ -3001,7 +3005,7 @@ function wmDrawDun() { const c = $('wmapC'), m = c.getContext('2d'), W = c.width
   // ways out: stairs on to the next floor, back up, or out into daylight
   for (const p of WORLD.portals) if (inF(p.p[0], p.p[1])) { const x = X(p.p[0]), y = Z(p.p[1]), up = p.to[0] < 6000, r = 7 * FD; m.fillStyle = up ? '#2a4a1a' : '#3a1a10'; m.strokeStyle = up ? '#9ae070' : '#f0a060'; m.lineWidth = 1.8 * FD; m.beginPath(); m.roundRect(x - r, y - r, r * 2, r * 2, 2 * FD); m.fill(); m.stroke();
     m.lineWidth = 1.4 * FD; m.beginPath(); for (let s = 0; s < 3; s++) { const yy = y - r * 0.5 + s * r * 0.5, w = r * (0.35 + s * 0.22); m.moveTo(x - w, yy); m.lineTo(x + w, yy); } m.stroke(); text(up ? '출구' : p.n, x, y - 16 * FD, 11, up ? '#c8f0a8' : '#f6c890'); }
-  for (const o of mobs) if (!o.dead && o.type === 'boss' && inF(o.x, o.z)) { const x = X(o.x), y = Z(o.z); m.fillStyle = '#d070ff'; m.strokeStyle = '#1a0624'; m.lineWidth = 1.5 * FD; m.beginPath(); m.arc(x, y, 5 * FD, 0, 7); m.fill(); m.stroke(); }
+  for (const o of mobs) if (!o.dead && isBoss(o) && inF(o.x, o.z)) { const x = X(o.x), y = Z(o.z); m.fillStyle = '#d070ff'; m.strokeStyle = '#1a0624'; m.lineWidth = 1.5 * FD; m.beginPath(); m.arc(x, y, 5 * FD, 0, 7); m.fill(); m.stroke(); }
   for (const o of others) if (inF(o.x, o.z)) { m.fillStyle = '#8ad8ff'; m.beginPath(); m.arc(X(o.x), Z(o.z), 3 * FD, 0, 7); m.fill(); }
   { const x = X(P.x), y = Z(P.z), t = performance.now() / 600; m.strokeStyle = 'rgba(255,225,74,' + (0.75 - 0.5 * (t % 1)) + ')'; m.lineWidth = 2 * FD; m.beginPath(); m.arc(x, y, (7 + 9 * (t % 1)) * FD, 0, 7); m.stroke();
     m.fillStyle = '#ffe14a'; m.strokeStyle = '#3a2a00'; m.lineWidth = FD; m.beginPath(); for (let i = 0; i < 10; i++) { const r = (i % 2 ? 3.4 : 8) * FD, a = i * Math.PI / 5 - Math.PI / 2; m.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } m.closePath(); m.fill(); m.stroke(); }
@@ -3064,7 +3068,7 @@ function drawMini() {
   const dot = (x, z, col, r, ring) => { const a = X(x), b = Y(z); if (!seen(a, b)) return; m.fillStyle = col; m.beginPath(); m.arc(a, b, r * DPR, 0, 7); m.fill(); m.strokeStyle = ring || 'rgba(0,0,0,.75)'; m.lineWidth = ring ? 1.3 * DPR : DPR; m.stroke(); };
   if (WORLD) for (const p of WORLD.portals) { const a = X(p.p[0]), b = Y(p.p[1]); if (!seen(a, b)) continue; m.strokeStyle = '#0a1a24'; m.lineWidth = 3 * DPR; m.beginPath(); m.arc(a, b, 3.2 * DPR, 0, 7); m.stroke(); m.strokeStyle = '#7fe6ff'; m.lineWidth = 1.5 * DPR; m.stroke(); }
   // monsters: red comes at you, amber leaves you alone, a gold ring is an elite, purple the chief
-  for (const o of mobs) { if (o.dead) continue; if (o.type === 'boss') dot(o.x, o.z, '#d070ff', 3.2); else if (o.kind !== 'wolf') dot(o.x, o.z, '#e0a040', 1.6); else dot(o.x, o.z, (MT[o.type] || {}).aggro > 0 ? '#ff4a3a' : '#f0b050', o.elite ? 2.4 : 1.9, o.elite ? '#ffe070' : null); }
+  for (const o of mobs) { if (o.dead) continue; if (isBoss(o)) dot(o.x, o.z, '#d070ff', 3.2); else if (o.kind !== 'wolf') dot(o.x, o.z, '#e0a040', 1.6); else dot(o.x, o.z, (MT[o.type] || {}).aggro > 0 ? '#ff4a3a' : '#f0b050', o.elite ? 2.4 : 1.9, o.elite ? '#ffe070' : null); }
   for (const o of others) dot(o.x, o.z, '#8ad8ff', 2.1); const cq = curQ(); for (const n of npcs) dot(n.x, n.z, cq && n.id === cq.giver && (!S.qa || S.qn >= qGoal()) ? '#ffd040' : '#5ab0ff', 2.3);
   m.save(); m.translate(W / 2, H / 2); m.fillStyle = '#ffe14a'; m.strokeStyle = '#3a2a00'; m.lineWidth = DPR; m.beginPath(); for (let i = 0; i < 10; i++) { const r = (i % 2 ? 2.3 : 5.4) * DPR, a = i * Math.PI / 5 - Math.PI / 2; m.lineTo(Math.cos(a) * r, Math.sin(a) * r); } m.closePath(); m.fill(); m.stroke(); m.restore();
   setv('xy', `(${Math.round(P.x * 2 + 110)}, ${Math.round(P.z * 2 + 60)})`, v => $('xyT').textContent = v);
