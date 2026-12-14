@@ -60,7 +60,7 @@
     const g = chain(dst || MUS, pan, 0.55); g.gain.value = v; s.connect(body); body.connect(top); top.connect(g); s.start(t); }
 
   // ---------- recorded samples (snd/*.mp3, tools/fx/snd.py; CC0 packs from opengameart.org) ----------
-  const SMP = {}, SMPN = ['a1', 'a2', 'a3', 'm1', 'm2', 'm3', 's1', 's2', 's3', 'k1', 'r1'];   // recordings the owner supplied: k1 the knight's sword slash, r1 many arrows flying by (arrow rain)
+  const SMP = {}, SMPN = ['a1', 'a2', 'a3', 'm1', 'm2', 'm3', 's1', 's2', 's3', 'k1', 'r1', 'b1', 'b2', 'b3'];   // recordings the owner supplied: k1 the knight's sword slash, r1 many arrows flying by (arrow rain), b1-b3 shield impacts (block, one at random)
   SND.smpN = () => Object.keys(SMP).length;
   function smpLoad() { for (const n of SMPN) fetch('snd/' + n + '.mp3?v=94').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { SMP[n] = b; }).catch(() => { }); }
   // sample(name | [names], {v, rate, pan, rev, t, lp}) -> false if none of them is loaded yet
@@ -227,7 +227,7 @@
     // 방패 막기: a blow turned aside on the shield's iron face. A hard bright crack, the plate clanging (noise rung through many narrow bands at
     // unrelated heights, the high ones dying first), the weapon glancing off up the face a moment later with a second, thinner clank, a short dull
     // push in the arm behind it. No board knock: it must read as steel thrown off steel.
-    block(o) { o = { v: o.v * 1.8, pan: o.pan }; const t = now(), k = rnd(0.93, 1.08), t2 = t + rnd(0.034, 0.046);
+    block(o) { if (sample(['b1', 'b2', 'b3'], { v: 1.0 * o.v, pan: o.pan })) return; o = { v: o.v * 1.8, pan: o.pan }; const t = now(), k = rnd(0.93, 1.08), t2 = t + rnd(0.034, 0.046);
       nz({ t, type: 'highpass', q: 0.7, ws: 5, fp: [[0, 3200]], g: [[0, 0], [0.0006, 1.1], [0.012, 0]], v: o.v, pan: o.pan });
       nz({ t, type: 'bandpass', q: 1.2, ws: 4, fp: [[0, 3400 * k], [0.04, 1500]], g: [[0, 0], [0.0008, 1.0], [0.05, 0]], v: o.v, pan: o.pan });
       for (const [f, d, v, q] of [[640, 0.3, 0.2, 30], [1090, 0.5, 0.34, 55], [1730, 0.62, 0.36, 70], [2410, 0.5, 0.3, 75], [3260, 0.4, 0.24, 80], [4480, 0.3, 0.18, 80], [5930, 0.2, 0.12, 80], [7700, 0.13, 0.08, 70]]) res(o, t + 0.001, f * k, d, v, q, 0.5, f * k * 0.996);
