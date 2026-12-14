@@ -600,6 +600,8 @@ def skin(ob, arm, deform, H, method='heat', allow=None, post=None, need=()):
     if post is not None: W = post(P, names, W / np.maximum(W.sum(1, keepdims=True), 1e-9))
     # 4 strongest influences, normalised
     idx = np.argsort(-W, 1)[:, :4]; keep = np.zeros_like(W, bool); np.put_along_axis(keep, idx, True, 1); W = np.where(keep, W, 0); W[W < 0.01] = 0
+    none = W.sum(1) < 1e-6   # nothing left (every allowed bone too far): ride with the nearest skinned vertex instead of staying behind at the origin
+    if none.any() and not none.all(): W[none] = W[~none][cKDTree(P[~none]).query(P[none])[1]]; log('%d vertices without any weight: copied from their nearest skinned neighbour' % none.sum())
     W /= np.maximum(W.sum(1, keepdims=True), 1e-9)
     ob.vertex_groups.clear(); G = [ob.vertex_groups.new(name=n) for n in names]
     for j, g in enumerate(G):
@@ -2034,12 +2036,34 @@ def rig_quad(ob, H, args):
         if tp is not None and np.linalg.norm(np.diff(tp, axis=0), axis=1).sum() > 0.25 * H:
             q = secondary._resample(tp, 3); J['tail_01'], J['tail_02'], J['tail_03'], J['tail_end'] = q[0], q[1], q[2], q[3]; info['tail'] = True
             log('tail traced over the low surface: %.2f x height long' % (np.linalg.norm(np.diff(tp, axis=0), axis=1).sum() / H))
+    # --joints file.json (dragon and other bodies the landmark search cannot read): hand-placed joints in metres after --height
+    # scaling (front = -Y, up = +Z). "J": {bone: [x, y, z]} replaces detected joints (a *_l entry is mirrored to *_r);
+    # "tail": [[x, y, z] x N] = a tail chain of N-1 bones along a curve; "wing": [[x, y, z] x 5] = the LEFT (+x) wing: root, mid arm,
+    # wrist, mid finger, tip (4 bones wing_0k_l, mirrored); "wing_mask": a numpy expression in ax (= |x|), y, z that is true on wing
+    # surface; "death": "drop" = sinks straight down instead of rolling onto a flank (wide wings would go through the ground).
+    DR = json.load(open(args.joints)) if getattr(args, 'joints', None) else {}
+    for k, v in DR.get('J', {}).items():
+        J[k] = np.array(v, float)
+        if k.endswith('_l') and k[:-2] + '_r' not in DR['J']: J[k[:-2] + '_r'] = np.array(v, float) * [-1, 1, 1]
+    TAILB = ['tail_01', 'tail_02', 'tail_03']
+    if DR.get('tail'):
+        tp = np.array(DR['tail'], float); TAILB = ['tail_%02d' % (i + 1) for i in range(len(tp) - 1)]; info['tail'] = True
+        for i, n in enumerate(TAILB): J[n] = tp[i]
+        J['tail_end'] = tp[-1]
+    WINGB = []
+    if DR.get('wing'):
+        wp = np.array(DR['wing'], float)
+        for sd, sg in (('l', 1), ('r', -1)):
+            for i in range(4): J['wing_%02d_%s' % (i + 1, sd)] = wp[i] * [sg, 1, 1]
+            J['wing_end_' + sd] = wp[4] * [sg, 1, 1]; WINGB.append(['wing_%02d_%s' % (i + 1, sd) for i in range(4)])
     bones = [('root', None), ('pelvis', 'root'), ('spine_01', 'pelvis'), ('spine_02', 'spine_01'), ('spine_03', 'spine_02'), ('neck_01', 'spine_03'), ('Head', 'neck_01')]
     tails = {'root': [0, 0.1 * H, 0], 'pelvis': J['spine_01'], 'spine_01': J['spine_02'], 'spine_02': J['spine_03'], 'spine_03': J['neck_01'], 'neck_01': J['Head'], 'Head': J['snout']}
     for leg, (a, b, c, d) in QUAD_LEGS.items():
         bones += [(a, 'spine_03' if leg[0] == 'f' else 'pelvis'), (b, a), (c, b), (d, c)]; tails.update({a: J[b], b: J[c], c: J[d], d: J[d + '_end']})
     if info['tail']:
-        bones += [('tail_01', 'pelvis'), ('tail_02', 'tail_01'), ('tail_03', 'tail_02')]; tails.update({'tail_01': J['tail_02'], 'tail_02': J['tail_03'], 'tail_03': J['tail_end']})
+        bones += [(n, TAILB[i - 1] if i else 'pelvis') for i, n in enumerate(TAILB)]; tails.update({n: J[TAILB[i + 1]] if i + 1 < len(TAILB) else J['tail_end'] for i, n in enumerate(TAILB)})
+    for wb in WINGB:
+        bones += [(n, wb[i - 1] if i else 'spine_03') for i, n in enumerate(wb)]; tails.update({n: J[wb[i + 1]] if i < 3 else J['wing_end_' + n[-1]] for i, n in enumerate(wb)})
     arm = build_armature('Armature', bones, {b: J[b] for b, _ in bones}, tails)
     deform = [b for b, _ in bones if b != 'root']
 
@@ -2047,6 +2071,13 @@ def rig_quad(ob, H, args):
 
     def allow(P, names):   # legs only below the body; left legs not on the right side; tail only behind the hips
         A = np.ones((len(P), len(names))); z = P[:, 2]; bz = info['belly'] * H
+        if WINGB:   # wing skin belongs to the wing bones (and, close to the root, to the chest); nothing else may pull at the membrane
+            wm = eval(DR['wing_mask'], {'np': np}, {'ax': np.abs(P[:, 0]), 'y': P[:, 1], 'z': P[:, 2]})
+            near = np.minimum(np.linalg.norm(P - J['wing_01_l'], axis=1), np.linalg.norm(P - J['wing_01_r'], axis=1)) < 0.09 * H
+            for j, n in enumerate(names):
+                if n.startswith('wing'): A[~wm & ~near, j] = 0
+                elif n == 'spine_03': A[wm & ~near, j] = 0
+                else: A[wm, j] = 0
         for j, n in enumerate(names):
             if n in ('upperarm_l', 'upperarm_r', 'thigh_l', 'thigh_r'): A[z > (bz + 0.03 * H if SHELL else bz + 0.5 * (J['spine_02'][2] - bz) + 0.05 * H), j] = 0   # shell: the rim stays on the body
             elif any(n in v for v in QUAD_LEGS.values()): A[z > bz + 0.04 * H, j] = 0
@@ -2076,7 +2107,12 @@ def rig_quad(ob, H, args):
         loc['spine_01'] = PX(spine * 0.3) @ rot('Z', spine_yaw * 0.3); loc['spine_02'] = PX(spine * 0.3) @ rot('Z', spine_yaw * 0.3); loc['spine_03'] = PX(spine * 0.4) @ rot('Z', spine_yaw * 0.4)
         loc['neck_01'] = PX(neck_p) @ rot('Z', head_y * 0.4); loc['Head'] = PX(head_p) @ rot('Z', head_y * 0.6)
         if has_tail:
-            for i, t in enumerate(('tail_01', 'tail_02', 'tail_03')): loc[t] = rot('Z', tail_y * (0.6 + 0.3 * i)) @ PX(tail_p * (0.6 + 0.2 * i))
+            tk = 3.0 / len(TAILB)   # a longer chain shares the same total bend
+            for i, t in enumerate(TAILB): loc[t] = rot('Z', tk * tail_y * (0.6 + 0.3 * i * tk)) @ PX(tk * tail_p * (0.6 + 0.2 * i * tk))
+        for wb in WINGB:   # WG: flap (+ = tips up), fold (+ = outer wing swings down and in), sweep (+ = back)
+            sg = 1 if wb[0].endswith('_l') else -1
+            loc[wb[0]] = rot('Z', sg * WG['sweep']) @ rot('Y', -sg * WG['flap'] * 0.7); loc[wb[1]] = rot('Y', -sg * WG['flap'] * 0.3)
+            loc[wb[2]] = rot('Y', sg * WG['fold'] * 0.6); loc[wb[3]] = rot('Y', sg * WG['fold'] * 0.4)
         # translate so that a pitch about the pelvis head turns around the chosen pivot
         shift = (pv - Vh('pelvis')) - Rb @ (pv - Vh('pelvis'))
         rt = (root_t or Vector()) ; ptrans = body_t + shift
@@ -2113,6 +2149,7 @@ def rig_quad(ob, H, args):
         # (This used to shift only the pelvis' rest head, which left its children in place: a lunge or bob moved the hips alone.)
         return fk.run(loc, world, root_t=rt, root_r=root_r, off={'pelvis': ptrans})
 
+    WG = {'flap': 0.0, 'fold': 0.0, 'sweep': 0.0}
     clips = {}
     stride = 1.08 * leglen; lift = 0.42 * leglen   # readable at sprite size: legs swing ~30 deg each way, the paw tucks up under the body
     wdrop = 0.07 * leglen   # the body rides a little lower while walking so the stance legs still reach the ground at the stride ends
@@ -2258,7 +2295,7 @@ def rig_quad(ob, H, args):
         Rb = rot(X, -0.55 * up); hip = Vh('pelvis')
         for leg in ('fl', 'fr'):
             t = hip + Rb @ (paws0[leg] - hip); t.z = max(t.z, paws0[leg].z); fl[leg] = t - paws0[leg] + Vector((0, 0.05 * L * up * math.sin(6 * math.pi * u), 0))
-        return pose(body_pitch=0.55 * up, neck_p=0.3 * howl, head_p=0.55 * howl, tail_p=-0.3 * up, body_t=Vector((0, 0.05 * L * up, 0)), feet=feet_at(fl))
+        return pose(body_pitch=0.55 * up * DR.get('rear', 1.0), neck_p=0.3 * howl, head_p=0.55 * howl, tail_p=-0.3 * up, body_t=Vector((0, 0.05 * L * up, 0)), feet=feet_at(fl))
     clips['skill'] = (45, skill)
 
     # hit: recoil back, head jerks up, a sideways flinch (0.35 s)
@@ -2338,6 +2375,41 @@ def rig_quad(ob, H, args):
                     feet=feet, paw=paw)
     belly_h = info['belly'] * H
     clips['death'] = (54, death)
+
+    def death_drop(i):
+        # a huge winged body does not roll over: the killing blow throws the head back, the front legs give and the chest comes down,
+        # then the hindquarters; the neck falls forward after the body and the head hits the ground last, bounces once; wings sag.
+        u = i / 54; blow = math.sin(math.pi * smooth(0.0, 0.14, u)) * (1 - smooth(0.1, 0.22, u))
+        s_ = min(1.0, max(0.0, (u - 0.16) / 0.34)); fall = s_ * s_; imp = u - 0.5; bounce = math.exp(-imp * 20) * abs(math.sin(imp * 26)) if imp > 0 else 0.0
+        s2 = min(1.0, max(0.0, (u - 0.3) / 0.36)); nfall = s2 * s2; late = u - 0.66; whip = math.exp(-late * 16) * abs(math.sin(late * 24)) if late > 0 else 0.0
+        breath = 0.5 * (1 - math.cos(2 * math.pi * smooth(0.78, 0.94, u)))
+        DD = DR.get('drop', {}); drop = DD.get('body', 0.7) * belly_h * fall
+        feet = {}; paw = {}
+        for leg in QUAD_LEGS:
+            fr_ = leg[0] == 'f'; sx = 1 if leg[1] == 'l' else -1
+            feet[leg] = paws0[leg] + Vector((sx * 0.12 * leglen * fall, (-0.25 if fr_ else 0.12) * leglen * fall, 0)); paw[leg] = (-0.5 if fr_ else -0.2) * fall
+        return pose(body_pitch=0.14 * blow - DD.get('pitch', 0.5) * fall + 0.03 * bounce, body_t=Vector((0, -0.04 * L * fall, 0.05 * H * blow - drop + 0.03 * H * bounce)),
+                    neck_p=0.25 * blow - DD.get('neck', 0.75) * nfall + 0.1 * whip, head_p=0.3 * blow - DD.get('head', 0.2) * nfall + 0.12 * whip + 0.03 * breath, head_y=0.25 * nfall,
+                    spine=0.06 * blow - 0.12 * fall + 0.03 * breath, tail_p=0.2 * blow - 0.25 * fall, tail_y=0.1 * fall, roll=0.05 * fall, feet=feet, paw=paw)
+    if DR.get('death') == 'drop': clips['death'] = (54, death_drop)
+
+    def wing_anim(nm, u):
+        w = 2 * math.pi * u
+        if nm == 'idle': return dict(flap=0.05 * math.sin(w - 0.6), fold=0.04 * math.sin(w - 1.4), sweep=0.02 * math.sin(w))
+        if nm in ('walk', 'run'): return dict(flap=0.07 * math.sin(2 * w + 0.5), fold=0.06 * math.sin(2 * w - 0.4), sweep=0.03 * math.sin(w))
+        if nm == 'atk':   # wings gather as the body coils, snap up and open on the lunge, settle
+            return dict(flap=-0.16 * tw(u, 0.2, 0.13) + 0.34 * tw(u, 0.45, 0.12) + 0.08 * tw(u, 0.75, 0.12), fold=0.3 * tw(u, 0.2, 0.13) - 0.12 * tw(u, 0.45, 0.12), sweep=0.2 * tw(u, 0.45, 0.14))
+        if nm == 'skill': k = math.sin(math.pi * smooth(0.05, 0.95, u)); return dict(flap=0.4 * k + 0.05 * math.sin(6 * w) * k, fold=-0.15 * k, sweep=-0.1 * k)
+        if nm == 'hit': k = math.sin(math.pi * u) ** 0.7; return dict(flap=-0.14 * k, fold=0.25 * k, sweep=0.12 * k)
+        if nm == 'death':
+            blow = math.sin(math.pi * smooth(0.0, 0.14, u)); sag = smooth(0.2, 0.72, u) ** 2; late = u - 0.7; fl = math.exp(-late * 12) * math.sin(late * 20) if late > 0 else 0.0
+            return dict(flap=0.25 * blow * (1 - sag) - DR.get('drop', {}).get('wing', 0.8) * sag + 0.05 * fl, fold=DR.get('drop', {}).get('fold', 0.5) * sag, sweep=0.25 * sag)
+        return dict(flap=0.0, fold=0.0, sweep=0.0)
+    if WINGB:
+        def with_wings(nm, n, pf):
+            def f(i): WG.update(wing_anim(nm, (i % n) / n if nm in ('idle', 'walk', 'run') else min(1.0, i / n))); return pf(i)
+            return f
+        clips = {nm: (n, with_wings(nm, n, pf)) for nm, (n, pf) in clips.items()}
     bones = order(arm)
     for nm in [c for c in ('idle', 'walk', 'run', 'atk', 'skill', 'hit', 'death') if c in clips]:
         n, pf = clips[nm]
@@ -3419,6 +3491,7 @@ def main():
     ap.add_argument('--cap', action='store_true', help='humanoid: everything above the head joint (hat, mushroom cap) rides rigidly on the Head bone; with --style caster also a cap sway idle and a stiff waddle walk')
     ap.add_argument('--drop-poles', action='store_true', help='delete separate long thin pieces (a stray pole jutting out of the body)')
     ap.add_argument('--paw-fold', type=float, default=1.0, help='quad walk/run: scale of the front paw fold under the wrist in the swing (1 = as before; 0.45 for a cat whose paw curls in too far)')
+    ap.add_argument('--joints', help='quad: JSON of hand-placed joints, tail curve, wings (see rig_quad): for bodies the landmark search cannot read (dragon)')
     ap.add_argument('--no-turn', action='store_true', help='quad: keep the facing even if the model is wider than long (a squat toad)')
     ap.add_argument('--ghost', action='store_true', help='humanoid: legless floating spirit (robe to the ground, no legs): legs rigid on the pelvis, hovering idle and glide walk')
     ap.add_argument('--stiff-upper', action='store_true', help='humanoid with big back wings fused to the arms (harpy): legs walk, the upper body (arms, spine, head) moves as one block; attack = rear back and lunge')

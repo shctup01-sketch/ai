@@ -3828,5 +3828,17 @@
    "hit": "hit",
    "death": "death"
   }
+ },
+ "draen": {
+  "model": "/repo/tools/autorig/models/draen.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
  }
 }
