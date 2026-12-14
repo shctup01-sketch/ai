@@ -655,6 +655,9 @@ def rig_humanoid(ob, H, args):
         mk = np.zeros(len(V), bool)
         for p0, p1, r in held_c: mk |= seg_dist(V, p0, p1) < r
         V = V[~mk]; log('held weapon: %d surface points hidden from the joint search' % int(mk.sum()))
+    bw = None   # --back-wings "y0,x0": wings / tail modelled behind the back (deeper than y0 x height; hair between +-x0 is left alone)
+    if getattr(args, 'back_wings', None):   # the joint search must not see them (they pulled the pelvis and spine back out of the body)
+        bw = [float(t) * H for t in args.back_wings.split(',')]; mk = V[:, 1] > bw[0]; V = V[~mk]; log('back wings: %d surface points hidden from the joint search' % int(mk.sum()))
     J, info = human_joints(V, args.hip, args.arm_z, args.legs_straight); lib = Library(); BF, BP = lib.bind_frames()
     if getattr(args, 'arm_joints', None):   # --arm-joints: shoulder, elbow, wrist, fingertip given by hand (side x, height z in m; mirrored to the right arm)
         pts = [tuple(map(float, q.split(','))) for q in args.arm_joints.split(';')]
@@ -863,12 +866,23 @@ def rig_humanoid(ob, H, args):
             if m.any(): W[np.ix_(m, cl)] += W[np.ix_(m, co)]; W[np.ix_(m, co)] = 0; nsp += int(m.sum())
         log('wing weights: %d talon vertices kept on one leg' % nsp)
         log('wing weights: %d feather vertices taken off the legs, %d leg vertices off the arms' % (tot, int((mv > 0.2).sum()))); return W
+    def backw(P, names, W):
+        """--back-wings: everything behind the back plane rides rigidly on the chest (wings) or, below the hips, on the pelvis (tail).
+        Heat weights tied wing tips to the hands and legs they hang beside: the wings tore as soon as an arm moved"""
+        if not bw: return W
+        ix = {n: i for i, n in enumerate(names)}; x, y, z = P[:, 0], P[:, 1], P[:, 2]; low = (z < J['pelvis'][2]) & (np.abs(x) < (bw[2] if len(bw) > 2 else 0.23 * H))   # lower wing tips out at the sides stay with the wing
+        dl = np.min([np.minimum(seg_dist(P, J['thigh_' + s], J['calf_' + s]), np.minimum(seg_dist(P, J['calf_' + s], J['foot_' + s]), seg_dist(P, J['foot_' + s], J['ball_leaf_' + s]))) for s in 'lr'], 0)
+        da = np.min([np.minimum(seg_dist(P, J['lowerarm_' + s], J['hand_' + s]), seg_dist(P, J['hand_' + s], J['tip_' + s])) for s in 'lr'], 0)
+        # below the hips: whatever is clear of the legs and hands is tail (it curls forward past the back plane too)
+        f = np.where(low, np.clip((dl - 0.06 * H) / (0.02 * H), 0, 1) * np.clip((da - 0.05 * H) / (0.02 * H), 0, 1), np.clip((y - bw[0]) / (0.012 * H) + 1, 0, 1) * np.clip((np.abs(x) - bw[1]) / (0.02 * H) + 1, 0, 1))
+        W = W * (1 - f)[:, None]; W[:, ix['spine_03']] += f * ~low; W[:, ix['pelvis']] += f * low
+        log('back wings: %d vertices rigid on the chest, %d (tail) on the pelvis' % (int(((f > 0.99) & ~low).sum()), int(((f > 0.99) & low).sum()))); return W
     def heldw(P, names, W):   # everything inside the capsules rides rigidly on the right hand (heat weights tie a weapon to whatever it hangs beside)
         if not held_c: return W
         m = np.zeros(len(P), bool)
         for p0, p1, r in held_c: m |= seg_dist(P, p0, p1) < r
         W[m] = 0; W[m, names.index('hand_r')] = 1; info['held_mask'] = m; log('held weapon: %d vertices rigid on hand_r' % int(m.sum())); return W
-    skin(ob, arm, deform, H, args.weights, allow, lambda P, names, W: heldw(P, names, wingw(P, names, waist(P, names, backgear(P, names, robe(P, names, W))))))
+    skin(ob, arm, deform, H, args.weights, allow, lambda P, names, W: heldw(P, names, backw(P, names, wingw(P, names, waist(P, names, backgear(P, names, robe(P, names, W)))))))
     if held_c and getattr(args, 'held_cut', False) and info.get('held_mask') is not None:
         # --held-cut: a club modelled against the hip or the cloak is fused to it; the faces joining the weapon to anything but the right forearm and hand
         # are removed (they stretched into planks between the swinging club and the body)
@@ -3581,6 +3595,8 @@ def main():
     ap.add_argument('--walk', default='', choices=['', 'elegant', 'sturdy'], help='staff/bow heroes: the shipped Walk_Loop is the formal walk, styled: elegant (narrow line, hip sway, shoulders level and soft arms) or sturdy (upright chest, firm planted steps, square shoulders)')
     ap.add_argument('--walk-sway', type=float, default=1.0, help='--walk elegant: scale of the side-to-side hip sway (1 = full; mage_f 0.35)')
     ap.add_argument('--walk-src', default='formal', choices=['formal', 'knight'], help='--walk base clip: formal = the library formal walk; knight = Walk_Loop, the clip the male knight (rpg/kn) walks with, restyled')
+    ap.add_argument('--back-wings', help='humanoid: "y0,x0[,xt]" (x height): wings and a tail modelled behind the back, deeper than y0: hidden from the joint search and rigid on the chest (tail: pelvis); x0 = half width of the hair strip down the back that is left alone; xt (0.23) = below the hips only what is nearer the middle than this is tail')
+    ap.add_argument('--subdiv', type=float, help='split every edge longer than this (x height) before rigging: a very low-poly mesh with no vertices at the knees/elbows bends as a rubber hose')
     ap.add_argument('--no-robe', action='store_true', help='humanoid: no robe blend (pelvis -> legs) for a coat split over the legs; its panels follow the nearest leg')
     ap.add_argument('--sleeve-low', type=float, default=0.18, help='humanoid: wide hanging sleeves reach down to this height above the crotch (x height); lower it (e.g. 0.06) when the bottom of very wide sleeves stays put as flat fins')
     ap.add_argument('--sway', default='auto', help='humanoid secondary motion chains: auto (= skirt,hair,sleeve where found), none, or a comma list of skirt,hair,sleeve')
@@ -3615,6 +3631,14 @@ def main():
     H = a.height or {'humanoid': 1.8, 'quad': 1.0, 'blob': 0.9, 'crab': 0.45, 'snake': 0.5, 'bird': 0.7, 'spider': 0.45, 'insect': 0.6}[kind]
     if a.drop_poles: drop_poles(ob, H)
     normalise(ob, kind, H, a.flip, not a.no_turn); log('normalised: %s, height %.2f m, feet at y=0, centred' % (kind, H))
+    if a.subdiv:
+        import bmesh
+        bm = bmesh.new(); bm.from_mesh(ob.data); n0 = len(bm.verts)
+        for _ in range(5):
+            E = [e for e in bm.edges if e.calc_length() > a.subdiv * H]
+            if not E: break
+            bmesh.ops.subdivide_edges(bm, edges=E, cuts=1, use_grid_fill=True)
+        bmesh.ops.triangulate(bm, faces=bm.faces[:]); bm.to_mesh(ob.data); log('subdivided: %d -> %d verts' % (n0, len(bm.verts))); bm.free(); ob.data.update()
     arm, info = {'humanoid': rig_humanoid, 'quad': rig_quad, 'blob': rig_blob, 'crab': rig_crab, 'snake': rig_snake, 'bird': rig_bird, 'spider': rig_spider, 'insect': rig_insect}[kind](ob, H, a)
     if a.tex: shrink_textures(a.tex)
     export(a.out, arm, ob); log('wrote %s (%d bones)' % (a.out, len(arm.data.bones)))
