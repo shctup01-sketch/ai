@@ -17,9 +17,10 @@ from scipy.spatial import cKDTree
 
 # spring per chain kind: frequency (Hz), damping ratio, tip softening, amplification of the lag (2-D readability)
 PARAM = {'skirt': (4.0, 0.35, 0.3, 1.75), 'hair': (3.0, 0.25, 0.35, 1.9), 'sleeve': (3.5, 0.3, 0.3, 1.7),
+         'cape': (2.6, 0.5, 0.4, 1.0),
          'mane': (3.5, 0.35, 0.3, 1.5), 'tail': (3.5, 0.45, 0.3, 1.1), 'ear': (4.0, 0.3, 0.3, 1.6)}   # quadrupeds (autorig.quad_sway)   # (freq Hz, damping, softness, lag amplification: exaggerated so it reads in 192 px sprites)
 # most a chain bone may swing away from where the body would carry it (deg): big spins flare, but stay cloth-like
-MAXANG = {'robe': 60, 'skirt': 38, 'hair': 60, 'sleeve': 45, 'mane': 25, 'tail': 28, 'ear': 35}
+MAXANG = {'cape': 38, 'robe': 60, 'skirt': 38, 'hair': 60, 'sleeve': 45, 'mane': 25, 'tail': 28, 'ear': 35}
 
 
 def _smooth(x):
@@ -106,6 +107,27 @@ def detect(V, J, info, H, want, log):
     return chains
 
 
+def cape_chains(P, info, H, log, NC=5, nb=4):
+    """--cape-sway: the cape vertices (info['cape_f'], from --back-wings ...,1) on NC chains of nb bones hanging off the chest,
+    spread across the cape's width at every height (the cape flares towards the hem)"""
+    f = info['cape_f']; C = P[f > 0.5]
+    if len(C) < 40: log('secondary: no cape vertices'); return []
+    ztop, zhem = np.percentile(C[:, 2], 99), np.percentile(C[:, 2], 1); zs = np.linspace(ztop, zhem, nb + 1); lo = []; hi = []; ys = []
+    for zz in zs:
+        k = np.abs(C[:, 2] - zz) < 0.04 * H
+        if k.sum() < 8: k = np.argsort(np.abs(C[:, 2] - zz))[:30]
+        B = C[k]; a, b = np.percentile(B[:, 0], 3), np.percentile(B[:, 0], 97); lo.append(a); hi.append(b); row = []
+        for c in range(NC):
+            xc = a + (b - a) * c / (NC - 1); kk = np.abs(B[:, 0] - xc) < 0.05 * H; row.append(np.median(B[kk, 1]) if kk.sum() > 3 else np.median(B[:, 1]))
+        ys.append(row)
+    lo, hi, ys = np.array(lo), np.array(hi), np.array(ys); info['sway_cape'] = (zs, lo, hi); out = []
+    for c in range(NC):
+        pts = np.stack([lo + (hi - lo) * c / (NC - 1), ys[:, c], zs], 1)
+        out.append({'name': 'sway_cape_%d' % c, 'kind': 'cape', 'parent': 'spine_03', 'pts': pts, 'col': c, 'hang': 0.8, 'hangbone': 'spine_03'})
+    log('secondary: cape, %d chains x %d bones, %.2f -> %.2f (x height), %d vertices' % (NC, nb, ztop / H, zhem / H, len(C)))
+    return out
+
+
 # ------------------------------------------------------------------------------------------------ armature + weights
 def add_bones(arm, chains, bpy):
     bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT'); eb = arm.data.edit_bones
@@ -160,6 +182,16 @@ def weights(P, J, info, H, chains, names, W):
         for ci, c in enumerate(sk):
             for bi, b in enumerate(c['bones']): Wc[:, col[b]] += wa[:, ci] * hat[:, bi + 1]
         out = out * (1 - m[:, None]) + Wc * m[:, None]
+    cp = [c for c in chains if c['kind'] == 'cape']
+    if cp:   # cape: along the height by bone, across the width by chain; the top edge stays on the body weights
+        zs, lo, hi = info['sway_cape']; k = len(cp[0]['bones']); m = np.asarray(info['cape_f'], float)
+        s = np.clip((zs[0] - z) / (zs[0] - zs[-1]) * k, 0, k + 0.5); hat = _hats(s, k)
+        a = np.interp(z, zs[::-1], lo[::-1]); b = np.interp(z, zs[::-1], hi[::-1]); uu = np.clip((x - a) / np.maximum(b - a, 1e-6), 0, 1) * (len(cp) - 1)
+        Wc = W2 * hat[:, :1]
+        for ci, c in enumerate(cp):
+            wa = np.maximum(0, 1 - np.abs(uu - ci))
+            for bi, bn in enumerate(c['bones']): Wc[:, col[bn]] += wa * hat[:, bi + 1]
+        out = out * (1 - m[:, None]) + Wc * m[:, None]
     for c in chains:
         if c['kind'] == 'hair':
             s, d = _along(P, c['pts']); lo = c['lo']; ylo = np.interp(z, lo[::-1, 0], lo[::-1, 1], left=np.inf, right=lo[0, 1])
@@ -188,7 +220,7 @@ def anchors(P, W, names, chains):
     tree = cKDTree(P)
     for c in chains:
         A = []
-        if c['kind'] in ('hair', 'sleeve'):   # carried rigidly by the head / forearm (sleeves never pulled towards the torso)
+        if c['kind'] in ('hair', 'sleeve', 'cape'):   # carried rigidly by the head / forearm (sleeves never pulled towards the torso); a cape by the chest, then hung plumb
             w = np.zeros(len(names)); w[names.index(c['parent'])] = 1; c['anchor'] = np.array([w] * len(c['pts'])); continue
         for p in c['pts']:
             d, i = tree.query(p, k=16); w = W[i].mean(0); w[w < 0.02] = 0; A.append(w / max(w.sum(), 1e-9))
@@ -236,9 +268,9 @@ def simulate(arm, chains, names, n, pf, loop, fps, H, J, bones):
             M = np.einsum('jb,bxy->jxy', c['anchor'], Ds); p = np.c_[c['pts'], np.ones(len(c['pts']))]
             t_ = np.einsum('jxy,jy->jx', M, p)[:, :3]
             if c.get('hang'):   # robe: cloth hangs plumb from the waist; a pelvis tipped forward does not swing the hem back (only its turn and travel carry it)
-                Dp = D['pelvis']; f = Dp[:3, :3] @ np.array([0, -1.0, 0]); yaw = np.arctan2(f[0], -f[1]); cy, sy = np.cos(yaw), np.sin(yaw)
-                Rz = np.array([[cy, -sy, 0], [sy, cy, 0], [0, 0, 1]]); o = Dp[:3, :3] @ J['pelvis'] + Dp[:3, 3]
-                hg = (c['pts'] - J['pelvis']) @ Rz.T + o; hg += t_[0] - hg[0]; hw = c['hang'] * float(np.clip(((Dp[:3, :3] @ np.array([0, 0, 1.0]))[2] - 0.55) / 0.35, 0, 1)); t_ = (1 - hw) * t_ + hw * hg   # lying down (death): no plumb line, the robe lies on the legs
+                hb = c.get('hangbone', 'pelvis'); Dp = D[hb]; f = Dp[:3, :3] @ np.array([0, -1.0, 0]); yaw = np.arctan2(f[0], -f[1]); cy, sy = np.cos(yaw), np.sin(yaw)
+                Rz = np.array([[cy, -sy, 0], [sy, cy, 0], [0, 0, 1]]); o = Dp[:3, :3] @ J[hb] + Dp[:3, 3]
+                hg = (c['pts'] - J[hb]) @ Rz.T + o; hg += t_[0] - hg[0]; hw = c['hang'] * float(np.clip(((Dp[:3, :3] @ np.array([0, 0, 1.0]))[2] - 0.55) / 0.35, 0, 1)); t_ = (1 - hw) * t_ + hw * hg   # lying down (death): no plumb line, the robe lies on the legs
             tg.append(t_); u, _, vt = np.linalg.svd(M[0, :3, :3]); rb.append(u @ vt)
         TG.append(tg); RB.append(rb)
         cap = [(np.array(Pm['thigh_' + s].translation), np.array(Pm['calf_' + s].translation)) for s in 'lr']
@@ -251,6 +283,11 @@ def simulate(arm, chains, names, n, pf, loop, fps, H, J, bones):
     restd = [None] * len(chains)
     for ci, c in enumerate(chains):   # rest distance of hair joints from the spine line (the back): keep at least 80 % of it
         if c['kind'] == 'hair': a, b = J['pelvis'], J['spine_03'] + (J['neck_01'] - J['spine_03']) * 0.5; restd[ci] = 0.8 * _seg_dist(c['pts'], a, b)
+    CRD = {}
+    for ci, c in enumerate(chains):   # cape joints keep 90 % of their rest distance from the trunk and each leg
+        if c['kind'] == 'cape':
+            segs = [('pelvis', 'spine_03'), ('thigh_l', 'calf_l'), ('thigh_r', 'calf_r'), ('calf_l', 'foot_l'), ('calf_r', 'foot_r')]
+            CRD[ci] = [0.9 * _seg_dist(c['pts'], J[a_], J[b_]) for a_, b_ in segs]
     rth = 0.055 * H; RTH = []
     for c in chains:   # thigh capsule radius per skirt joint: never more than the joint's own rest distance (no push at rest)
         if c['kind'] != 'skirt': RTH.append(None); continue
@@ -275,6 +312,10 @@ def simulate(arm, chains, names, n, pf, loop, fps, H, J, bones):
                             for a_, b_ in cap[:2]:   # outside each thigh
                                 ab = b_ - a_; t = np.clip((Xn[j] - a_) @ ab / (ab @ ab), 0, 1); q = a_ + t * ab; d = Xn[j] - q; dn = np.linalg.norm(d)
                                 if dn < RTH[ci][j]: Xn[j] = q + d / max(dn, 1e-9) * RTH[ci][j]
+                        if c['kind'] == 'cape':
+                            for si, (a_, b_) in enumerate([cap[2], cap[0], cap[1], cap[3], cap[4]]):
+                                ab = b_ - a_; t = np.clip((Xn[j] - a_) @ ab / (ab @ ab), 0, 1); q = a_ + t * ab; d = Xn[j] - q; dn = np.linalg.norm(d); r_ = min(CRD[ci][si][j], 0.2 * H)
+                                if dn < r_: Xn[j] = q + d / max(dn, 1e-9) * r_
                         if c['kind'] == 'hair':
                             a_, b_ = cap[2]; ab = b_ - a_; t = np.clip((Xn[j] - a_) @ ab / (ab @ ab), 0, 1); q = a_ + t * ab; d = Xn[j] - q; dn = np.linalg.norm(d)
                             if dn < restd[ci][j]: Xn[j] = q + d / max(dn, 1e-9) * restd[ci][j]
@@ -297,6 +338,11 @@ def simulate(arm, chains, names, n, pf, loop, fps, H, J, bones):
         Rc = {}; Tc = {}
         for ci, c in enumerate(chains):
             amp = 0 if os.environ.get('SWAYZERO') else 1.0 if c.get('phys') else PARAM[c['kind']][3]; tg = TG[i][ci]; X = tg + (out[i][ci] - tg) * amp
+            if c['kind'] == 'cape':   # cloth ripple running down to the hem (whole waves per loop, so loops wrap); out along the chest's back direction
+                wv = max(1, round(n / 28)) if loop else n / 28.0; kk = len(X) - 1; bk = RB[i][ci] @ np.array([0, 1.0, 0]); bk[2] = 0; sd = np.array([bk[1], -bk[0], 0])
+                for j in range(1, kk + 1):
+                    ph = 2 * np.pi * wv * i / n - 1.3 * j + 0.9 * c['col']; e = (j / kk) ** 1.4
+                    X[j] = X[j] + bk * (0.022 * H * e * np.sin(ph)) + sd * (0.012 * H * e * np.sin(ph * 1.0 + 1.7))
             for j in range(1, len(X)):
                 dv = X[j] - X[j - 1]; X[j] = X[j - 1] + dv / max(np.linalg.norm(dv), 1e-9) * L[ci][j - 1]; _limit(X, tg, j, np.deg2rad(MAXANG['robe' if c.get('phys') else c['kind']]))
                 if c.get('phys'): _push(X, j, CAP[i][:2] + CAP[i][3:5], RTH[ci][j]); dv = X[j] - X[j - 1]; X[j] = X[j - 1] + dv / max(np.linalg.norm(dv), 1e-9) * L[ci][j - 1]

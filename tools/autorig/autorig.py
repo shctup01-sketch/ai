@@ -894,6 +894,7 @@ def rig_humanoid(ob, H, args):
         if len(bw) > 3 and bw[3] > 0:   # 4th value: a cape, not wings: it hangs from the chest and its lower half rides on the pelvis (a ramp between the two, so no hinge line)
             f = np.maximum(f, np.clip((y - bw[0] * (0.3 if red is not None else 1)) / (0.012 * H) + 1, 0, 1) * np.clip((dl - 0.06 * H) / (0.02 * H), 0, 1) * (z < ctop) * (red if red is not None else 1))   # hands hang in front of the plane: no hand guard here (cape strips beside a fist stretched after it)
             t = np.clip((z - J['pelvis'][2]) / (J['spine_03'][2] - J['pelvis'][2]), 0, 1); W = W * (1 - f)[:, None]; W[:, ix['spine_03']] += f * t; W[:, ix['pelvis']] += f * (1 - t)
+            if getattr(args, 'cape_sway', False): info['cape_src'] = (P.copy(), f.copy())   # --cape-sway: sway_setup hangs these vertices on cloth chains
             log('back cape: %d vertices on the chest/pelvis' % int((f > 0.99).sum())); return W
         W = W * (1 - f)[:, None]; W[:, ix['spine_03']] += f * ~low; W[:, ix['pelvis']] += f * low
         log('back wings: %d vertices rigid on the chest, %d (tail) on the pelvis' % (int(((f > 0.99) & ~low).sum()), int(((f > 0.99) & low).sum()))); return W
@@ -1183,8 +1184,25 @@ def rig_humanoid(ob, H, args):
             return n, g
         for nm in names: plan[nm] = ghostly(nm, *plan[nm])
         log('ghost: legs rigid on the pelvis, hovering idle/walk')
+    upr = {k_: float(v_) for k_, v_ in (e.split(':') for e in (getattr(args, 'upright', None) or '').split(',') if e)}
+    def upright(pf, k_):
+        """--upright: the spine, neck and head keep only the fraction k_ of their turn away from the rest pose (a library hunch folds a
+        top-heavy body in half); arms, cape and everything else on them keep their local pose and come along"""
+        CH = ('spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head'); rl = {b.name: b.matrix_local.copy() for b in bones}
+        def g(i):
+            R, T, X = pf(i); Pm = secondary.pose_mats(arm, bones, R, T); N = {}; R2 = dict(R); T2 = dict(T)
+            for b in bones:
+                if not b.parent or (b.name not in CH and b.parent.name not in N): continue
+                pn = b.parent.name; loc = Pm[pn].inverted() @ Pm[b.name]; Pn = N.get(pn, Pm[pn])
+                if b.name in CH:
+                    q0 = (rl[pn].inverted() @ rl[b.name]).to_quaternion(); q = q0.slerp(loc.to_quaternion(), k_)
+                    loc = Matrix.Translation(loc.translation) @ q.to_matrix().to_4x4()
+                N[b.name] = Pn @ loc; R2[b.name] = N[b.name].to_3x3().normalized(); T2[b.name] = N[b.name].translation.copy()
+            return R2, T2, X
+        return g
     for nm in names:
         n, pf = plan[nm]
+        if upr.get(nm) is not None: pf = upright(pf, upr[nm])
         if chains: pf = secondary.simulate(arm, chains, deform, n, pf, nm in ('idle', 'walk', 'Idle_Loop', 'Walk_Loop'), FPS, H, J, bones)
         bake(arm, nm, n, pf); info.setdefault('frames', {})[nm] = n
     return arm, info
@@ -1613,8 +1631,10 @@ def sway_setup(ob, arm, V, J, info, H, deform, sway):
     want = [] if sway in ('none', '') else ['skirt', 'hair', 'sleeve'] if sway == 'auto' else sway.split(',')
     if sway == 'auto' and info.get('skirt') and info.get('hem', 1) < 0.2:   # floor-length robe (orc_shaman): the robe weights alone hang it well;
         want.remove('skirt'); log('secondary: floor-length robe (hem %.2f): no skirt chains' % info['hem'])   # skirt chains swung its back up into a flat shelf in a lunge
-    if not want: return []
-    chains = secondary.detect(V, J, info, H, want, log)
+    chains = secondary.detect(V, J, info, H, want, log) if want else []
+    if info.get('cape_src') is not None:   # --cape-sway (the mask by position: the arm cut removes vertices after the skinning)
+        from scipy.spatial import cKDTree
+        Pc = verts(ob); info['cape_f'] = info['cape_src'][1][cKDTree(info['cape_src'][0]).query(Pc)[1]]; chains += secondary.cape_chains(Pc, info, H, log)
     if not chains: return []
     secondary.add_bones(arm, chains, bpy); P = verts(ob); W = group_matrix(ob, deform); W /= np.maximum(W.sum(1, keepdims=True), 1e-9)
     W2, names2 = secondary.weights(P, J, info, H, chains, list(deform), W)
@@ -3675,6 +3695,8 @@ def main():
     ap.add_argument('--no-turn', action='store_true', help='quad: keep the facing even if the model is wider than long (a squat toad)')
     ap.add_argument('--ghost', action='store_true', help='humanoid: legless floating spirit (robe to the ground, no legs): legs rigid on the pelvis, hovering idle and glide walk')
     ap.add_argument('--cape-red', action='store_true', help='with --back-wings ...,1: only vertices whose texture colour is red count as cape (armour and hair behind the back plane keep their own weights)')
+    ap.add_argument('--cape-sway', action='store_true', help='with --back-wings ...,1: the cape hangs on 5 cloth chains off the chest (plumb under the shoulders, pushed off the back and legs, lagging and rippling) instead of riding rigidly')
+    ap.add_argument('--upright', help='humanoid: "clip:k,..." per clip the spine, neck and head keep only the fraction k of their turn away from the rest pose (idle:0.14,walk:0.14 straightens a library hunch on a top-heavy body)')
     ap.add_argument('--stiff-upper', action='store_true', help='humanoid with big back wings fused to the arms (harpy): legs walk, the upper body (arms, spine, head) moves as one block; attack = rear back and lunge')
     ap.add_argument('--upper-damp', help='with --stiff-upper: "arms,torso" fractions (e.g. 0.55,0.5) of the clip motion kept instead of a rigid block (harpy: the hands move again)')
     ap.add_argument('--ghost-drift', action='store_true', help='with --ghost: travel in the idle pose (no stride, no arm swing) on one slow rise and fall a cycle')
