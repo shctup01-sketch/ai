@@ -641,7 +641,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=267" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=268" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -716,14 +716,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=267"></script>
+<script src="audio.js?v=268"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 267;
+const CELL = 80, AX = 40, AY = 60, V = 268;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -2701,7 +2701,7 @@ function ghostHero(HO) { const r = KA[P.anim].r, im = IMG['h_' + r]; if (!im) re
   g.save(); g.imageSmoothingEnabled = false; g.globalAlpha = 0.95 * GA; g.drawImage(b, X - 4 / K, Y - 4 / K, n / K, n / K); g.restore(); }
 // ---- atmosphere: glints on the river, drifting cloud shadows, warm light motes ----
 let CLOUD = null, MOTE = null, camDt = 0.016;
-let CEL = null, CX = null, CPAT = null;
+let CEL = null, CX = null, CPAT = null, GRV = 0, MIST = null, WISP = null; const WSP = [];
 function drawClouds() { if (WORLD && under()) { if (CEL && CEL.style.display !== 'none') CEL.style.display = 'none'; return; }
   if (!CLOUD) { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); for (let i = 0; i < 18; i++) { const px = Math.random() * 256, py = Math.random() * 256, r = 25 + Math.random() * 45; for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { const gr = x.createRadialGradient(px + ox, py + oy, 0, px + ox, py + oy, r); gr.addColorStop(0, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(px + ox - r, py + oy - r, r * 2, r * 2); } } CLOUD = c; }
   // the drifting cloud shadows are a blended full-screen layer: dropped only on 낮음
@@ -2712,12 +2712,25 @@ function drawClouds() { if (WORLD && under()) { if (CEL && CEL.style.display !==
       if (el.sc !== SC || el.style.display === 'none') { el.sc = SC; el.style.width = (mw * D * SC) + 'px'; el.style.height = (mh * D * SC) + 'px'; el.style.display = 'block'; }
       el.style.transform = `translate(${((ox - cam.x) * SC).toFixed(2)}px,${((oy - cam.y) * SC).toFixed(2)}px)`;
       const x = CX; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, mw, mh); x.setTransform(1 / D, 0, 0, 1 / D, -ox / D, -oy / D); x.imageSmoothingEnabled = true;
-      CPAT.setTransform(new DOMMatrix().translate(clock * 6, clock * 2.5).scale(3.2)); x.globalAlpha = 0.32; x.fillStyle = CPAT; x.fillRect(ox, oy, mw * D, mh * D); x.globalAlpha = 1; } }
+      CPAT.setTransform(new DOMMatrix().translate(clock * 6, clock * 2.5).scale(3.2)); x.globalAlpha = 0.32; x.fillStyle = CPAT; x.fillRect(ox, oy, mw * D, mh * D);
+      /* the graveyard: a cold gloom over the ground and two sheets of pale mist crawling across it at different speeds */
+      GRV += ((ZN && ZN.n === '망자의 묘지' ? 1 : 0) - GRV) * Math.min(1, camDt * 0.9);
+      if (GRV > 0.01) { if (!MIST) { const c = document.createElement('canvas'); c.width = c.height = 256; const q = c.getContext('2d'); for (let i = 0; i < 26; i++) { const px = Math.random() * 256, py = Math.random() * 256, r = 18 + Math.random() * 50; for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) { const gr = q.createRadialGradient(px + dx, py + dy, 0, px + dx, py + dy, r); gr.addColorStop(0, 'rgba(176,190,196,.42)'); gr.addColorStop(0.5, 'rgba(170,186,194,.16)'); gr.addColorStop(1, 'rgba(170,186,194,0)'); q.fillStyle = gr; q.fillRect(px + dx - r, py + dy - r, r * 2, r * 2); } } MIST = c; }
+        if (CX.mp == null) CX.mp = CX.createPattern(MIST, 'repeat');
+        x.globalAlpha = 0.27 * GRV; x.fillStyle = "#060d16"; x.fillRect(ox, oy, mw * D, mh * D);
+        CX.mp.setTransform(new DOMMatrix().translate(-clock * 9, clock * 1.6).scale(4.4, 2.6)); x.globalAlpha = 0.4 * GRV; x.fillStyle = CX.mp; x.fillRect(ox, oy, mw * D, mh * D);
+        CX.mp.setTransform(new DOMMatrix().translate(clock * 5 + 300, -clock * 2.4 + 140).scale(2.7, 1.5)); x.globalAlpha = 0.27 * GRV; x.fillRect(ox, oy, mw * D, mh * D); }
+      x.globalAlpha = 1; } }
   // sun motes
   g.save(); g.globalCompositeOperation = 'lighter';
   if (!MOTE) MOTE = snap(32, 32, x => { const gr = x.createRadialGradient(16, 16, 0, 16, 16, 11.7); gr.addColorStop(0, 'rgba(255,240,190,1)'); gr.addColorStop(1, 'rgba(255,240,190,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); }); g.imageSmoothingEnabled = true;
   const dayA = WORLD ? 1 - nightK(tod()) : 1; if (dayA > 0.02) for (let i = 0; i < 26; i++) { const sd = i * 97.13, x = cam.x + ((sd * 13.7 + clock * (4 + i % 5)) % (VW + 40)) - 20, y = cam.y + ((sd * 7.3 - clock * (2 + i % 3) + Math.sin(clock * 0.7 + i) * 6) % (VH + 40) + VH + 40) % (VH + 40) - 20, a = 0.18 + 0.14 * Math.sin(clock * 1.3 + i * 2.1);
-    g.globalAlpha = a * dayA; g.drawImage(MOTE, x - 3, y - 3, 6, 6); }
+    g.globalAlpha = a * dayA * (1 - GRV); g.drawImage(MOTE, x - 3, y - 3, 6, 6); }
+  /* soul lights over the graves: a few pale green flames that wander, swell and gutter out */
+  if (GRV > 0.02) { if (!WISP) WISP = snap(32, 32, x => { const gr = x.createRadialGradient(16, 16, 0, 16, 16, 15); gr.addColorStop(0, 'rgba(215,255,235,1)'); gr.addColorStop(0.22, 'rgba(120,240,190,.55)'); gr.addColorStop(1, 'rgba(60,200,150,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); });
+    for (let i = 0; i < 9; i++) { let w = WSP[i]; if (!w || clock > w.t + w.L || w.x < cam.x - 60 || w.x > cam.x + VW + 60 || w.y < cam.y - 60 || w.y > cam.y + VH + 60) w = WSP[i] = { x: cam.x + Math.random() * VW, y: cam.y + Math.random() * VH, t: w ? clock : clock - Math.random() * 8, L: 7 + Math.random() * 7 };
+      const ph = (clock - w.t) / w.L, a = Math.sin(Math.min(1, Math.max(0, ph)) * Math.PI), wx = w.x + Math.sin(clock * 0.5 + i * 1.7) * 9, wy = w.y - ph * 16 + Math.sin(clock * 0.8 + i * 2) * 3, r = 5 + a * 3 + Math.sin(clock * 6 + i) * 0.8;
+      g.globalAlpha = a * a * 0.75 * GRV; g.drawImage(WISP, wx - r, wy - r, r * 2, r * 2); } }
   g.globalAlpha = 1; g.imageSmoothingEnabled = false;
   g.restore();
 }
