@@ -3906,5 +3906,119 @@
    "tail": 36,
    "breath": 48
   }
+ },
+ "boss_goblin": {
+  "model": "/repo/tools/autorig/models/boss_goblin.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "boss_kobold": {
+  "model": "/repo/tools/autorig/models/boss_kobold.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "boss_crypt": {
+  "model": "/repo/tools/autorig/models/boss_crypt.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 5,
+   "skill": [
+    5,
+    7
+   ]
+  }
+ },
+ "boss_tower": {
+  "model": "/repo/tools/autorig/models/boss_tower.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 5,
+   "skill": [
+    5,
+    7
+   ]
+  }
+ },
+ "boss_glacier": {
+  "model": "/repo/tools/autorig/models/boss_glacier.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
+ },
+ "boss_jailer": {
+  "model": "/repo/tools/autorig/models/boss_jailer.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    4,
+    6
+   ]
+  }
  }
 }

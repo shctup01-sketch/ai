@@ -646,7 +646,16 @@ def bake(arm, name, n, posefn):
 # 6. humanoid
 # =====================================================================================================================
 def rig_humanoid(ob, H, args):
-    V = surface_points(ob); J, info = human_joints(V, args.hip, args.arm_z, args.legs_straight); lib = Library(); BF, BP = lib.bind_frames()
+    V = surface_points(ob)
+    held_c = []   # --held: a weapon modelled in the right fist (boss meshes): capsules "x0,y0,z0;x1,y1,z1;r" (x height, butt -> head), '|' between capsules
+    for c in (getattr(args, 'held', None) or '').split('|'):
+        if c.strip():
+            q = [tuple(map(float, t.split(','))) for t in c.split(';')]; held_c.append((np.array(q[0]) * H, np.array(q[1]) * H, q[2][0] * H))
+    if held_c:   # the joint search must not see the weapon (the arm trace ran on up the club to its head)
+        mk = np.zeros(len(V), bool)
+        for p0, p1, r in held_c: mk |= seg_dist(V, p0, p1) < r
+        V = V[~mk]; log('held weapon: %d surface points hidden from the joint search' % int(mk.sum()))
+    J, info = human_joints(V, args.hip, args.arm_z, args.legs_straight); lib = Library(); BF, BP = lib.bind_frames()
     if getattr(args, 'arm_joints', None):   # --arm-joints: shoulder, elbow, wrist, fingertip given by hand (side x, height z in m; mirrored to the right arm)
         pts = [tuple(map(float, q.split(','))) for q in args.arm_joints.split(';')]
         for s, side in (('l', 1), ('r', -1)):
@@ -656,7 +665,12 @@ def rig_humanoid(ob, H, args):
                 J[nm + s] = np.array([side * px_, py_, pz_])
             J['middle_01_' + s] = J['hand_' + s] + (J['tip_' + s] - J['hand_' + s]) * 0.55
         log('arm joints given by --arm-joints:', args.arm_joints)
-    mob = args.style in ('brute', 'brawler', 'sneak', 'puppet', 'caster') or bool(getattr(args, 'item', None))   # monster (not player/NPC)
+    if getattr(args, 'arm_joints_r', None):   # --arm-joints-r: right arm only, full 3D (x height): shoulder; elbow; wrist; fingertip (a weapon in the fist misleads the trace)
+        q = [np.array(tuple(map(float, t.split(',')))) * H for t in args.arm_joints_r.split(';')]
+        for nm, p in zip(('upperarm_r', 'lowerarm_r', 'hand_r', 'tip_r'), q): J[nm] = p
+        J['middle_01_r'] = J['hand_r'] + (J['tip_r'] - J['hand_r']) * 0.55
+    log('arm joints (x height): ' + '; '.join('%s %.2f,%.2f,%.2f' % ((n,) + tuple(np.array(J[n]) / H)) for n in ('upperarm_r', 'lowerarm_r', 'hand_r', 'tip_r', 'upperarm_l', 'lowerarm_l', 'hand_l', 'tip_l')))
+    mob = args.style in ('brute', 'brawler', 'sneak', 'puppet', 'caster') or bool(getattr(args, 'item', None)) or bool(getattr(args, 'held', None))   # monster (not player/NPC)
     if args.style == 'brute' and getattr(args, 'cap', False):   # a cap much wider than the shoulders (mushroom giant) fools the shoulder/arm search: joints from the body below it
         zz = np.arange(V[:, 2].max() - 0.01 * H, 0.35 * H, -0.01 * H); hw = np.array([np.percentile(np.abs(V[np.abs(V[:, 2] - q) < 0.006 * H, 0]), 95) if (np.abs(V[:, 2] - q) < 0.006 * H).sum() > 10 else 0 for q in zz])
         rm = np.maximum.accumulate(hw); cut = np.nonzero((rm > 0.2 * H) & (hw < 0.75 * rm))[0]
@@ -705,11 +719,16 @@ def rig_humanoid(ob, H, args):
             sl = (ax > args.sleeve_x * H) & (z > 0.3 * H) & (z < J['upperarm_l'][2])
             for j, n in enumerate(names):
                 if not n.startswith(('upperarm', 'lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky')): A[sl, j] = 0
+        if getattr(args, 'arm_r', None):   # --arm-r: a heavy cloak/pelt over the shoulders: only what lies close round the arm bones follows the arm
+            for s in 'lr':
+                da_ = np.min([seg_dist(P, J[p + s], J[q + s]) for p, q in (('upperarm_', 'lowerarm_'), ('lowerarm_', 'hand_'), ('hand_', 'tip_'))], 0)
+                for j, n in enumerate(names):
+                    if n in ('upperarm_' + s, 'lowerarm_' + s, 'hand_' + s): A[da_ > args.arm_r * H, j] = 0
         # hands resting against the thighs/belt in the bind pose (long A-pose arms: orc_archer): the fingertips took thigh/pelvis weight and
         # were pulled into long strands down to the hip whenever the arm came up. Close round the forearm and hand only the arm may hold them
         for s in 'lr':
             dh = np.minimum(seg_dist(P, J['hand_' + s], J['tip_' + s]), seg_dist(P, J['lowerarm_' + s], J['hand_' + s]))
-            near = dh < 0.04 * H   # curled finger tips sit a little off the hand-tip line
+            near = dh < (getattr(args, 'hand_r', None) or 0.04) * H   # curled finger tips sit a little off the hand-tip line (--hand-r: a boss's huge fists)
             for j, n in enumerate(names):
                 if not n.startswith(('upperarm_' + s, 'lowerarm_' + s, 'hand_' + s)): A[near, j] = 0
         return A
@@ -844,7 +863,12 @@ def rig_humanoid(ob, H, args):
             if m.any(): W[np.ix_(m, cl)] += W[np.ix_(m, co)]; W[np.ix_(m, co)] = 0; nsp += int(m.sum())
         log('wing weights: %d talon vertices kept on one leg' % nsp)
         log('wing weights: %d feather vertices taken off the legs, %d leg vertices off the arms' % (tot, int((mv > 0.2).sum()))); return W
-    skin(ob, arm, deform, H, args.weights, allow, lambda P, names, W: wingw(P, names, waist(P, names, backgear(P, names, robe(P, names, W)))))
+    def heldw(P, names, W):   # everything inside the capsules rides rigidly on the right hand (heat weights tie a weapon to whatever it hangs beside)
+        if not held_c: return W
+        m = np.zeros(len(P), bool)
+        for p0, p1, r in held_c: m |= seg_dist(P, p0, p1) < r
+        W[m] = 0; W[m, names.index('hand_r')] = 1; info['held_mask'] = m; log('held weapon: %d vertices rigid on hand_r' % int(m.sum())); return W
+    skin(ob, arm, deform, H, args.weights, allow, lambda P, names, W: heldw(P, names, wingw(P, names, waist(P, names, backgear(P, names, robe(P, names, W))))))
     # swing the library's bind frames onto this mesh's limbs: then world rotations of the library clips carry over 1:1
     srcdir = {}; pos = dict(BP); pos['@up'] = BP['Head'] + Vector((0, 0, 0.1))
     frames = {'root': BF['root']}
@@ -980,11 +1004,14 @@ def rig_humanoid(ob, H, args):
         plan['skill'] = clip('Sword_Attack', 48, fn=lambda u: u, spin=lambda u: -2 * math.pi * smooth(0.22, 0.62, u), lift=lambda u: 0.045 * math.sin(math.pi * smooth(0.2, 0.62, u)))
     names = ['idle', 'walk', 'atk', 'skill', 'hit', 'death']
     if style == 'puppet': plan = puppet_plan(arm, clip, set_arm, armdirs, H)
+    held_blade = None
+    if held_c:   # the modelled weapon's long axis (first capsule) is the "blade" grip() aims; its flat: across the body
+        ax_ = Vector(held_c[0][1] - held_c[0][0]).normalized(); fl = Vector((1, 0, 0)); fl = (fl - ax_ * fl.dot(ax_)).normalized(); held_blade = (ax_, fl)
     if mob:   # procedural monster clips on the mesh's own rest pose (mob_kit)
-        sw = mounts.get('sword'); kit = mob_kit(arm, J, frames, BF, prest, set_arm, armdirs, H, (sw[1].col[2].xyz.copy(), sw[1].col[0].xyz.copy()) if sw else None)
+        sw = mounts.get('sword'); kit = mob_kit(arm, J, frames, BF, prest, set_arm, armdirs, H, (sw[1].col[2].xyz.copy(), sw[1].col[0].xyz.copy()) if sw else held_blade)
         kit.cap = bool(getattr(args, 'cap', False))
     if style in ('brute', 'brawler', 'sneak'): plan = brute_plan(arm, clip, set_arm, armdirs, H, style, kit)
-    if style == 'melee' and getattr(args, 'item', None): plan = thug_plan(clip, kit, args.item, plan)   # monster with a weapon: dagger stab / axe chop
+    if style == 'melee' and (getattr(args, 'item', None) or held_c): plan = thug_plan(clip, kit, args.item or 'club', plan)   # monster with a weapon: dagger stab / axe chop
     if getattr(args, 'cap', False) and style == 'caster':   # mushroom man: the cap sways on the head while idle, stiff waddle walk
         sub = {b.name: [b.name] + [c.name for c in b.children_recursive] for b in arm.data.bones}
         def capsway(R, T, u):
@@ -3522,6 +3549,10 @@ def main():
     ap.add_argument('--name', help='id to register in tools/autorig/models.json (for render.js / sheets.sh)')
     ap.add_argument('--flip', action='store_true', help='turn the model 180 deg (after the automatic facing test)')
     ap.add_argument('--npc', help='--style npc preset: guard (sentry, spear upright: --hold spear_crimson), instructor (sword planted: --hold sword_basic), merchant (rubs hands, waddles, welcoming talk), elder (stooped, slow: --hold staff_walk), hunter (--hold bow, left hand), smith (--hold hammer_forge on the shoulder), tele (--hold glow_cyan between the hands), peddler (big pack: bouncy walk, open-arm talk), keeper (plain, welcoming talk), carto (points out a direction in talk), jeweler (holds up a gem in talk), leather (presents his work in talk), tailor (measuring gesture in talk), priest (palm-up blessing in talk), chief (upright, sweeping welcome in talk), seria or arcane (regal, gliding walk, arcane palm circle in talk), plain')
+    ap.add_argument('--held', help='humanoid boss: a weapon modelled in the right fist: capsules "x0,y0,z0;x1,y1,z1;r" (x height, butt -> head; \'|\' between capsules), rigid on hand_r; procedural club attack')
+    ap.add_argument('--arm-r', type=float, help='humanoid: only vertices within this distance (x height) of the arm bones follow the arms (a heavy pelt cloak over the shoulders stays on the torso), e.g. 0.085')
+    ap.add_argument('--hand-r', type=float, help='humanoid: radius (x height, default 0.04) round the forearm/hand line inside which only the arm holds the skin (huge fists hanging below the hips took leg weights)')
+    ap.add_argument('--arm-joints-r', help='humanoid: right arm joints by hand, 3D in x height: "sx,sy,sz;ex,ey,ez;wx,wy,wz;tx,ty,tz" (shoulder; elbow; wrist; fingertip)')
     ap.add_argument('--hold', help='--style npc: a prop (props.json) or item (weapons.json) id held in the right fist: spear upright butt down, sword planted point down')
     ap.add_argument('--style', default='melee', choices=['melee', 'caster', 'bow', 'staff', 'npc', 'puppet', 'brute', 'brawler', 'sneak'],
                     help='humanoid attacks: melee (sword swing + spin slash, embedded), caster (spell cast, embedded), bow/staff (hero2 shared archer/mage clips + weapon), npc (town NPC: idle, walk, talk only; --npc preset)')
