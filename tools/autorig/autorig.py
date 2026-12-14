@@ -2393,6 +2393,17 @@ def rig_quad(ob, H, args):
                     spine=0.06 * blow - 0.12 * fall + 0.03 * breath, tail_p=0.2 * blow - 0.25 * fall, tail_y=0.1 * fall, roll=0.05 * fall, feet=feet, paw=paw)
     if DR.get('death') == 'drop': clips['death'] = (54, death_drop)
 
+    def death_ash(i):
+        # it does not fall: the killing blow staggers it, then it gathers itself, rears with its head to the sky and roars, and
+        # stands like that, shaking less and less, sinking a little: the game burns the standing body away to ash over this pose
+        u = i / 72; blow = math.sin(math.pi * smooth(0.0, 0.16, u)) * (1 - smooth(0.1, 0.2, u)); up = smooth(0.14, 0.46, u); sag = smooth(0.6, 1.0, u)
+        tr = math.sin(2 * math.pi * 11 * u) * up * (1 - 0.8 * smooth(0.5, 1.0, u)); sway = math.sin(2 * math.pi * 1.5 * u) * up * (1 - sag)
+        return pose(body_pitch=-0.08 * blow + 0.26 * up - 0.05 * sag, body_t=Vector((0.02 * H * blow, 0.03 * L * blow + 0.03 * L * up, -0.03 * H * blow + 0.02 * H * up - 0.02 * H * sag)),
+                    spine=-0.05 * blow + 0.1 * up + 0.01 * tr, spine_yaw=0.1 * blow + 0.03 * sway, roll=0.05 * blow + 0.015 * sway,
+                    neck_p=-0.25 * blow + 0.38 * up - 0.08 * sag + 0.015 * tr, head_p=-0.2 * blow + 0.55 * up - 0.1 * sag + 0.02 * tr, head_y=0.25 * blow + 0.06 * sway,
+                    tail_p=-0.1 * blow + 0.3 * up - 0.12 * sag, tail_y=0.2 * blow + 0.12 * sway, feet=feet_at({}))
+    if DR.get('death') == 'ash': clips['death'] = (72, death_ash)
+
     if DR.get('attacks'):   # dragon: three more attacks beside the lunging bite (atk) and the roar (skill)
         def claw(i):
             # right forepaw: the weight rolls onto the left side as the paw is drawn up and back beside the chest (0-0.3), then it rakes
@@ -2443,6 +2454,9 @@ def rig_quad(ob, H, args):
             return dict(flap=-0.16 * tw(u, 0.2, 0.13) + 0.34 * tw(u, 0.45, 0.12) + 0.08 * tw(u, 0.75, 0.12), fold=0.3 * tw(u, 0.2, 0.13) - 0.12 * tw(u, 0.45, 0.12), sweep=0.2 * tw(u, 0.45, 0.14))
         if nm == 'skill': k = math.sin(math.pi * smooth(0.05, 0.95, u)); return dict(flap=0.4 * k + 0.05 * math.sin(6 * w) * k, fold=-0.15 * k, sweep=-0.1 * k)
         if nm == 'hit': k = math.sin(math.pi * u) ** 0.7; return dict(flap=-0.14 * k, fold=0.25 * k, sweep=0.12 * k)
+        if nm == 'death' and DR.get('death') == 'ash':
+            blow = math.sin(math.pi * smooth(0.0, 0.16, u)) * (1 - smooth(0.1, 0.2, u)); up = smooth(0.16, 0.5, u); sag = smooth(0.6, 1.0, u)
+            return dict(flap=-0.15 * blow + 0.42 * up - 0.1 * sag + 0.025 * math.sin(2 * math.pi * 9 * u) * up * (1 - sag), fold=0.25 * blow - 0.2 * up + 0.06 * sag, sweep=0.12 * blow - 0.12 * up)
         if nm == 'death':
             blow = math.sin(math.pi * smooth(0.0, 0.14, u)); sag = smooth(0.2, 0.72, u) ** 2; late = u - 0.7; fl = math.exp(-late * 12) * math.sin(late * 20) if late > 0 else 0.0
             return dict(flap=0.25 * blow * (1 - sag) - DR.get('drop', {}).get('wing', 0.8) * sag + 0.05 * fl, fold=DR.get('drop', {}).get('fold', 0.5) * sag, sweep=0.25 * sag)
