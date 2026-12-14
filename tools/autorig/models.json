@@ -3838,7 +3838,73 @@
    "atk": "atk",
    "skill": "skill",
    "hit": "hit",
-   "death": "death"
+   "death": "death",
+   "claw": "claw",
+   "tail": "tail",
+   "breath": "breath"
+  },
+  "sheets": [
+   [
+    "idle",
+    20,
+    "loop"
+   ],
+   [
+    "walk",
+    24,
+    "loop"
+   ],
+   [
+    "atk",
+    20,
+    "hit",
+    8
+   ],
+   [
+    "hit",
+    10,
+    null
+   ],
+   [
+    "death",
+    24,
+    "hold"
+   ],
+   [
+    "claw",
+    20,
+    "hit",
+    8
+   ],
+   [
+    "tail",
+    24,
+    "hit",
+    12
+   ],
+   [
+    "breath",
+    30,
+    "hit",
+    12
+   ],
+   [
+    "skill",
+    24,
+    "hit",
+    9
+   ]
+  ],
+  "frames": {
+   "idle": 60,
+   "walk": 32,
+   "atk": 27,
+   "skill": 45,
+   "hit": 10,
+   "death": 54,
+   "claw": 30,
+   "tail": 36,
+   "breath": 48
   }
  }
 }

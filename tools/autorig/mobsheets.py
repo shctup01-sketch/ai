@@ -30,6 +30,7 @@ HIT = {'atk': 7}
 def sheets_of(cid):
     """the sheet list of a rigged id: the five standard sheets, plus the gallop when the rig has a run clip"""
     m = json.load(open(os.path.join(HERE, 'models.json'))).get(cid, {})
+    if m.get('sheets'): return [(c, n, k) for c, n, k, *_ in m['sheets']]   # a boss with its own list (more frames, more attacks): sheet r = position in the list
     return SHEETS + [RUN] if 'run' in (m.get('clips') or {}) else SHEETS   # quad atk clip (autorig.rig_quad): lunge at full reach and the jaws closing on sampled frame 5 of 12
 
 
@@ -84,10 +85,10 @@ def entry(cid, name, speed, hit=None, rk=1.0, cast=False, ranged=False, cell=192
     ka = {}
     for r, (c, n, kind) in enumerate(sheets_of(cid)):
         fr = cf.get(c) or cf.get({'idle': 'Idle_Loop', 'walk': 'Walk_Loop', 'hit': 'Hit_Chest', 'death': 'Death01'}.get(c, ''), 30 if c == 'atk' else n)   # bow/staff rigs play hero2's shared clips
-        k = {'r': r, 'n': n, 'ms': round(sc[c] * fr / n / speed)}
+        k = {'r': r, 'n': n, 'ms': round(sc.get(c, 1000 / 30) * fr / n / speed)}
         if kind == 'loop': k['loop'] = 1
         if kind == 'hold': k['hold'] = 1
-        if kind == 'hit': k['hit'] = hit if hit is not None else HIT[c]
+        if kind == 'hit': k['hit'] = hit if hit is not None else next((s[3] for s in m.get('sheets') or [] if s[0] == c and len(s) > 3), HIT.get(c, 7))
         ka[c] = k
     drift = lambda t: [[round(v * rk * 256 / CS(cell), 1) for v in json.loads(open(f'{RAW}/mob_{cid}_{t}_{d}.txt').read().strip().splitlines()[-1])['drift']] for d in range(8)]
     e = {'name': name, 'dir': f'mobs/{cid}/', 'port': f'mobs/{cid}/port.webp', 'scale': rk, 'size': size_of(glb), 'ka': ka, 'walk': drift('drift')}

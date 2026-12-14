@@ -2393,8 +2393,50 @@ def rig_quad(ob, H, args):
                     spine=0.06 * blow - 0.12 * fall + 0.03 * breath, tail_p=0.2 * blow - 0.25 * fall, tail_y=0.1 * fall, roll=0.05 * fall, feet=feet, paw=paw)
     if DR.get('death') == 'drop': clips['death'] = (54, death_drop)
 
+    if DR.get('attacks'):   # dragon: three more attacks beside the lunging bite (atk) and the roar (skill)
+        def claw(i):
+            # right forepaw: the weight rolls onto the left side as the paw is drawn up and back beside the chest (0-0.3), then it rakes
+            # forward, down and across the body (lands at u ~ 0.43), the chest dropping behind it; the paw stays dug in a moment, steps home
+            u = i / 30; a = smooth(0.0, 0.3, u) * (1 - smooth(0.3, 0.42, u)); st = smooth(0.3, 0.44, u) * (1 - smooth(0.62, 0.95, u))
+            lift = 0.3 * H * a + 0.07 * H * math.sin(math.pi * smooth(0.3, 0.44, u)) + 0.09 * H * math.sin(math.pi * smooth(0.64, 0.95, u))
+            land = tw(u, 0.45, 0.04)
+            off = {'fr': Vector((0.02 * H * a + 0.15 * H * st, 0.1 * L * a - 0.2 * L * st, lift))}
+            return pose(roll=0.07 * a - 0.05 * st, body_t=Vector((0.03 * H * a - 0.02 * H * st, 0.03 * L * a - 0.06 * L * st, 0.02 * H * a - 0.03 * H * st - 0.02 * H * land)),
+                        spine_yaw=0.15 * a - 0.2 * st, body_pitch=0.07 * a - 0.07 * st - 0.03 * land, spine=0.05 * a - 0.05 * st,
+                        neck_p=0.12 * a - 0.18 * st, head_p=0.1 * a - 0.12 * st, head_y=-0.22 * a + 0.28 * st,
+                        tail_y=0.3 * a - 0.35 * st, tail_p=0.15 * a, feet=feet_at(off), paw={'fr': -0.85 * a + 0.3 * st})
+        clips['claw'] = (30, claw)
+
+        def tail(i):
+            # tail sweep: coils against the turn, then the whole body whips round once on hopping feet, the tail trailing wide and
+            # low behind the turn (the sweep passes the front at u ~ 0.5) and overshooting as the body stops
+            u = i / 36; s_ = smooth(0.2, 0.8, u); coil = math.sin(math.pi * smooth(0.0, 0.26, u)) * (1 - s_)
+            ang = -0.4 * coil + 2 * math.pi * s_; Rz = rot('Z', ang); spin = math.sin(math.pi * s_); over = math.exp(-(u - 0.8) * 9) * math.sin((u - 0.8) * 20) if u > 0.8 else 0.0
+            feet = {}
+            for k_, leg in enumerate(QUAD_LEGS):
+                hop = abs(math.sin(math.pi * (4 * s_ + (0.5 if k_ in (1, 2) else 0.0)))) * spin
+                p = Rz @ paws0[leg]; p.z = paws0[leg].z + 0.06 * H * hop; feet[leg] = p
+            return pose(root_r=Rz, body_t=Vector((0, 0, -0.05 * H * spin - 0.02 * H * coil)), roll=0.1 * spin, spine_yaw=0.25 * coil - 0.3 * spin + 0.15 * over,
+                        neck_p=-0.12 * spin, head_p=-0.08 * spin, head_y=0.3 * coil - 0.35 * spin, tail_y=0.5 * coil - 1.1 * spin + 0.5 * over, tail_p=0.12 * spin, feet=feet)
+        clips['tail'] = (36, tail)
+
+        def breath(i):
+            # fire breath: rears back and fills its chest (0-0.3), throws the neck forward and low and holds the stream (0.4-0.85),
+            # sweeping the head from side to side with a tremor in the neck, then lets the head rise again
+            u = i / 48; inh = smooth(0.0, 0.28, u) * (1 - smooth(0.3, 0.4, u)); fire = smooth(0.32, 0.42, u) * (1 - smooth(0.84, 0.97, u))
+            sw = math.sin(2 * math.pi * 1.25 * (u - 0.42)) * fire; tr = 0.02 * math.sin(2 * math.pi * 9 * u) * fire
+            return pose(body_pitch=0.12 * inh - 0.1 * fire, body_t=Vector((0, 0.05 * L * inh - 0.07 * L * fire, 0.03 * H * inh - 0.06 * H * fire)),
+                        spine=0.09 * inh - 0.06 * fire + 0.5 * tr, spine_yaw=0.08 * sw, neck_p=0.3 * inh - 0.5 * fire + tr, head_p=0.35 * inh - 0.22 * fire + tr,
+                        head_y=0.32 * sw, roll=0.03 * sw, tail_p=0.2 * inh + 0.1 * fire, tail_y=-0.25 * sw, feet=feet_at({}))
+        clips['breath'] = (48, breath)
+
     def wing_anim(nm, u):
         w = 2 * math.pi * u
+        if nm == 'claw': a = smooth(0.0, 0.3, u) * (1 - smooth(0.3, 0.42, u)); st = smooth(0.3, 0.44, u) * (1 - smooth(0.62, 0.95, u)); return dict(flap=0.2 * a - 0.1 * st, fold=0.15 * st, sweep=0.15 * st - 0.08 * a)
+        if nm == 'tail': s_ = math.sin(math.pi * smooth(0.2, 0.8, u)); return dict(flap=-0.12 * s_, fold=0.4 * s_, sweep=0.3 * s_)
+        if nm == 'breath':
+            inh = smooth(0.0, 0.28, u) * (1 - smooth(0.3, 0.4, u)); fire = smooth(0.32, 0.42, u) * (1 - smooth(0.84, 0.97, u))
+            return dict(flap=0.32 * inh + 0.12 * fire + 0.03 * math.sin(2 * math.pi * 6 * u) * fire, fold=-0.12 * inh + 0.1 * fire, sweep=-0.12 * inh + 0.18 * fire)
         if nm == 'idle': return dict(flap=0.05 * math.sin(w - 0.6), fold=0.04 * math.sin(w - 1.4), sweep=0.02 * math.sin(w))
         if nm in ('walk', 'run'): return dict(flap=0.07 * math.sin(2 * w + 0.5), fold=0.06 * math.sin(2 * w - 0.4), sweep=0.03 * math.sin(w))
         if nm == 'atk':   # wings gather as the body coils, snap up and open on the lunge, settle
@@ -2411,10 +2453,11 @@ def rig_quad(ob, H, args):
             return f
         clips = {nm: (n, with_wings(nm, n, pf)) for nm, (n, pf) in clips.items()}
     bones = order(arm)
-    for nm in [c for c in ('idle', 'walk', 'run', 'atk', 'skill', 'hit', 'death') if c in clips]:
+    for nm in [c for c in ('idle', 'walk', 'run', 'atk', 'skill', 'hit', 'death', 'claw', 'tail', 'breath') if c in clips]:
         n, pf = clips[nm]
         if chains: pf = secondary.simulate(arm, chains, deform, n, pf, nm in ('idle', 'walk', 'run'), FPS, H, J, bones)
         bake(arm, nm, n, pf); info.setdefault('frames', {})[nm] = n
+    if DR.get('sheets'): info['sheets'] = DR['sheets']
     return arm, info
 
 
@@ -3431,7 +3474,7 @@ def drop_poles(ob, H):
         bmesh.ops.delete(bm, geom=[bm.verts[j] for j in np.nonzero(kill)[0]], context='VERTS'); bm.to_mesh(ob.data); bm.free(); ob.data.update()
 
 
-def register(name, out, kind, style, mounts=None, frames=None, fly=None):
+def register(name, out, kind, style, mounts=None, frames=None, fly=None, sheets=None):
     reg = json.load(open(REG)) if os.path.exists(REG) else {}
     reg.setdefault('_readme', 'auto-rigged models for hero2.html (added by tools/autorig/render.js). Written by autorig.py --name.')
     e = {'model': '/repo/' + os.path.relpath(os.path.abspath(out), REPO).replace(os.sep, '/'), 'kind': kind}
@@ -3442,6 +3485,9 @@ def register(name, out, kind, style, mounts=None, frames=None, fly=None):
     else:
         e['clips'] = {k: k for k in ('idle', 'walk', 'atk', 'skill', 'hit', 'death')}
         if frames and 'run' in frames: e['clips']['run'] = 'run'   # quad gallop (monster sheet 5)
+        for k in ('claw', 'tail', 'breath'):
+            if frames and k in frames: e['clips'][k] = k   # more attacks (dragon)
+        if sheets: e['sheets'] = sheets; e['frames'] = frames   # its own sheet list for mobsheets.py: [clip, frames, loop|hit|hold|null, hit frame]
         if kind == 'humanoid': e['hits'] = {'atk': 5, 'skill': [5, 7]} if style == 'caster' else {'atk': 4, 'skill': [4, 6]}   # frame of 12 where the blow lands
     if frames and style == 'npc': e['frames'] = frames   # baked clip lengths (30 fps): npcsheets.py derives the frame timing from them
     if fly: e['fly'] = fly   # flying monster: hover height (m)
@@ -3514,7 +3560,7 @@ def main():
     arm, info = {'humanoid': rig_humanoid, 'quad': rig_quad, 'blob': rig_blob, 'crab': rig_crab, 'snake': rig_snake, 'bird': rig_bird, 'spider': rig_spider, 'insect': rig_insect}[kind](ob, H, a)
     if a.tex: shrink_textures(a.tex)
     export(a.out, arm, ob); log('wrote %s (%d bones)' % (a.out, len(arm.data.bones)))
-    if a.name: register(a.name, a.out, kind, a.style, info.get('mounts') if isinstance(info, dict) else None, info.get('frames') if isinstance(info, dict) else None, info.get('fly') if isinstance(info, dict) else None)
+    if a.name: register(a.name, a.out, kind, a.style, info.get('mounts') if isinstance(info, dict) else None, info.get('frames') if isinstance(info, dict) else None, info.get('fly') if isinstance(info, dict) else None, info.get('sheets') if isinstance(info, dict) else None)
     log('done in %.1fs' % (time.time() - T0))
 
 
