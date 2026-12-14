@@ -324,6 +324,10 @@
     // 불기둥: heat being drawn into the circle (0.45 s), the column erupting, and a 3 s roar of standing flame
     pilcharge(o) { const t = now(); nz({ t, type: 'bandpass', q: 1.5, fp: [[0, 200], [0.45, 1800]], g: [[0, 0], [0.43, 0.4], [0.46, 0]], v: o.v, pan: o.pan, rev: 0.3 }); nz({ t, type: 'lowpass', q: 3, ws: 2.5, fp: [[0, 70], [0.45, 260]], g: [[0, 0], [0.4, 0.45], [0.46, 0]], v: o.v, pan: o.pan });
       for (let i = 0; i < 12; i++) { const tt = t + 0.45 * Math.sqrt(i / 12); nz({ t: tt, type: 'bandpass', q: 3, fp: [[0, rnd(2000, 5000)]], g: [[0, 0], [0.001, 0.12], [0.02, 0]], v: o.v, pan: o.pan }); } },
+    // 흑룡 드라엔: 불뿜기 (d초 동안 타오르는 불길) / 포효 (거친 숨이 터져 나오는 낮은 울부짖음 — 음이 아니라 잡음으로만 만든다)
+    dbreath(o, d) { const t = now(); d = d || 0.9; air(o, t, 0.35, 300, 2600, 1500, 0.5, 0.9, 0.3); roar(o, t + 0.03, d + 0.2, 0.5, 560, 0.35); nz({ t, type: 'lowpass', q: 0.5, fp: [[0, 170]], g: [[0, 0], [0.2, 0.45], [d, 0.35], [d + 0.25, 0]], v: o.v, pan: o.pan, am: [3, 0.4] }); },
+    droar(o) { const t = now(); nz({ t, type: 'bandpass', q: 2.2, ws: 4, fp: [[0, 230], [0.25, 430], [1.4, 160]], g: [[0, 0], [0.12, 0.9], [0.95, 0.7], [1.5, 0]], v: o.v, pan: o.pan, rev: 0.5, am: [27, 0.55] });
+      nz({ t, type: 'lowpass', q: 0.7, ws: 3, fp: [[0, 150], [1.5, 85]], g: [[0, 0], [0.15, 0.75], [1.5, 0]], v: o.v, pan: o.pan, rev: 0.4, am: [13, 0.4] }); },
     pillar(o, d) { const t = now(); d = d || 3; sub(o, t, 80, 30, 0.6, 1.2); nz({ t, type: 'lowpass', q: 0.8, ws: 3.5, fp: [[0, 4200], [0.5, 500]], g: [[0, 0], [0.004, 0.9], [0.55, 0]], v: o.v, pan: o.pan, rev: 0.35 });
       air(o, t, 0.6, 300, 2800, 1600, 0.5, 0.9, 0.3); roar(o, t + 0.05, d, 0.42, 520, 0.35); nz({ t: t + 0.1, type: 'lowpass', q: 0.5, fp: [[0, 160]], g: [[0, 0], [0.3, 0.4], [d - 0.4, 0.3], [d, 0]], v: o.v, pan: o.pan, am: [3, 0.4] }); },
     // 얼음 감옥: ice growing up fast all round (rising crystal cascade, groaning), then locking with a heavy crack

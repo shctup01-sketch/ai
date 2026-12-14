@@ -8,7 +8,7 @@ Same camera, 192 px cells, 8 direction rows (0 = facing down, then 45 deg steps)
 (tools/charsprite/pix2 + stylematch restyle to the knight's pixel strength), so a monster drawn at scale 1 is in the same
 metres-to-pixels as the players (the rig's real size: autorig --height). Frames: idle 12 (loop), walk 16 (loop), attack 12
 (ka.hit = the frame the bite/strike lands), hit 8, death 12 (hold the last frame).
---speed > 1 plays every clip faster (ms per frame divided by it), e.g. 1.2 for a young, lighter animal. --hit N: attack hit frame. --name/--speed/--hit/--rk/--colors/--pad belong to the id written before them (--colors 64: smaller palette for a big, busy monster
+--speed > 1 plays every clip faster (ms per frame divided by it), e.g. 1.2 for a young, lighter animal. --hit N: attack hit frame. --name/--speed/--hit/--rk/--colors/--pad/--q/--cell belong to the id written before them (--colors 64: smaller palette for a big, busy monster
 that goes over ~1.5 MB, e.g. the leafy treant); --cast / --ranged mark every id of the call as a caster / an archer.
 --rk 1.6: large monster (bison, giant): rendered zoomed out by rk, packed into cells of round(192 x rk / 1.2) px (mobs.json cell) and
 drawn scaled up by mobs.json scale = 1.2 (cell x scale = 192 x rk; walk drift is already in player-scale px).
@@ -57,16 +57,18 @@ def render(cid, jobs, rk=1.0, only=None, cell=192):
     print(f'{cid}: rendered {len(work)} strips in {time.time() - t:.0f}s'); return ok
 
 
-def pack(cid, cell=192, colors=160):
+def pack(cid, cell=192, colors=160, q=90, rcell=None):
     from PIL import Image
     from pix2 import pixelate
     from stylematch import restyle
-    dst = os.path.join(MOBS, cid); os.makedirs(dst, exist_ok=True); C = CS(cell); paths = []
+    dst = os.path.join(MOBS, cid); os.makedirs(dst, exist_ok=True); C = CS(rcell or cell); paths = []   # rcell: the cell the strips were rendered for (--cell packs them smaller)
     for r, (c, n, _) in enumerate(sheets_of(cid)):
         sh = Image.new('RGBA', (n * C, 8 * C), (0, 0, 0, 0))
         for d in range(8): sh.paste(Image.open(f'{RAW}/mob_{cid}_{r}_{d}.png').crop((0, 0, n * C, C)), (0, d * C))
         p = f'{dst}/{r}.webp'; pixelate(sh, cell=cell, colors=colors, edge=0.1, src=C, sharp=30).save(p, quality=90, alpha_quality=90, method=6); paths.append(p)
     restyle(paths)
+    if q < 90:   # --q: a boss with many big sheets is stored at a lower WebP quality (the picture stays, the folder shrinks by a third)
+        for p in paths: Image.open(p).save(p, quality=q, alpha_quality=min(90, q + 10), method=6)
     Image.open(f'{RAW}/mob_{cid}_port.png').save(f'{dst}/port.webp', quality=85)
     tot = sum(os.path.getsize(os.path.join(dst, f)) for f in os.listdir(dst)); print(f'{cid}: {os.path.relpath(dst, REPO)}/0..{len(sheets_of(cid)) - 1}.webp + port.webp ({tot / 1024:.0f} KB)')
 
@@ -79,7 +81,7 @@ def size_of(glb):
     return {'len': round(hi[2] - lo[2], 2), 'height': round(hi[1] - lo[1], 2)}
 
 
-def entry(cid, name, speed, hit=None, rk=1.0, cast=False, ranged=False, cell=192):
+def entry(cid, name, speed, hit=None, rk=1.0, cast=False, ranged=False, cell=192, pcell=None):
     m = json.load(open(os.path.join(HERE, 'models.json')))[cid]; glb = os.path.join(REPO, m['model'][len('/repo/'):]); cf = m.get('frames') or N.clip_frames(glb)
     sc = {'idle': 1000 / 30, 'walk': 88 * 16 / 32, 'run': 1000 / 30, 'atk': 1000 / 30, 'hit': 1000 / 30, 'death': 1000 / 30}   # walk at the players' pace
     ka = {}
@@ -94,6 +96,7 @@ def entry(cid, name, speed, hit=None, rk=1.0, cast=False, ranged=False, cell=192
     e = {'name': name, 'dir': f'mobs/{cid}/', 'port': f'mobs/{cid}/port.webp', 'scale': rk, 'size': size_of(glb), 'ka': ka, 'walk': drift('drift')}
     if 'run' in ka: e['run'] = drift('rdrift')   # gallop: px per run cycle per direction (like walk)
     if m.get('fly'): e['fly'] = m['fly']   # flying monster: hover height in m (nameplate / hit box higher; the sheets already draw it up there)
+    if pcell: cell = pcell   # --cell: packed smaller than rendered (the drift above is in player px either way)
     if cell != 192: e['cell'] = cell; e['scale'] = round(192 * rk / cell, 3)   # large monster: bigger cells, drawn scaled up by at most MAXS
     if speed != 1: e['speed'] = speed
     if ranged: e['ranged'] = True   # ranged: the game draws the arrow, loosed on ka.atk.hit
@@ -115,7 +118,7 @@ def main():
         elif t == '--ranged': ranged = True
         elif t == '--jobs': jobs = int(argv[k + 1]); k += 1
         elif t == '--out': MOBS = os.path.join(REPO, argv[k + 1]); MJ = os.path.join(MOBS, 'mobs.json'); k += 1
-        elif t in ('--name', '--speed', '--hit', '--rk', '--colors', '--pad'):
+        elif t in ('--name', '--speed', '--hit', '--rk', '--colors', '--pad', '--q', '--cell'):
             if not ids: raise SystemExit(t + ' before any id')
             per[ids[-1]][t[2:]] = argv[k + 1]; k += 1
         elif t.startswith('--'): raise SystemExit('unknown option ' + t)
@@ -145,8 +148,9 @@ def main():
             if 'run' in E: L[cid]['run'] = E['run']
             print('mobs.json:', cid, 'walk', L[cid]['walk'])
             open(MJ, 'w').write(json.dumps(L, ensure_ascii=False, indent=1)); continue
-        pack(cid, cell, colors=int(o.get('colors', 160)))
-        E = entry(cid, o['name'], s, h, rk, cast, ranged, cell); print('mobs.json:', cid, json.dumps(E['ka']), E['size'])
+        pc = int(o['cell']) if 'cell' in o else None   # --cell N: pack into N px cells whatever the zoom asked for (a boss with many frames: sheets a phone can hold; drawn scaled up more)
+        pack(cid, pc or cell, colors=int(o.get('colors', 160)), q=int(o.get('q', 90)), rcell=cell)
+        E = entry(cid, o['name'], s, h, rk, cast, ranged, cell, pc); print('mobs.json:', cid, json.dumps(E['ka']), E['size'])
         os.makedirs(MOBS, exist_ok=True); L = json.load(open(MJ)) if os.path.exists(MJ) else L; L[cid] = E   # re-read: another run may have written meanwhile
         open(MJ, 'w').write(json.dumps(L, ensure_ascii=False, indent=1))
 

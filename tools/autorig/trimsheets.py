@@ -16,7 +16,8 @@ from PIL import Image
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RPG = os.path.join(REPO, 'rpg'); JS = os.path.join(RPG, 'mobs', 'mobs.json')
-A = sys.argv[1:]; M = json.load(open(JS))
+A = sys.argv[1:]; M = json.load(open(JS)); QL = 90
+if A[:1] == ['--q']: QL = int(A[1]); A = A[2:]   # --q N first: WebP quality of the rewritten sheets (a boss stored below the usual 90)
 def dump(): txt = json.dumps(M, ensure_ascii=False, indent=1); txt = re.sub(r'\[\s+([\d\s,]+?)\s+\]', lambda m: '[' + re.sub(r'\s+', '', m.group(1)) + ']', txt); open(JS, 'w').write(txt + '\n')
 if A[:1] == ['--merge']:   # --merge frag.json ...: collect the shards' results into mobs.json
     for fn in A[1:]:
@@ -28,7 +29,7 @@ ids = A or [k for k in M if not k.startswith('_')]
 if SH: ids = ids[i::n]
 b0 = b1 = m0 = m1 = 0
 for cid in ids:
-    J = M[cid]; C = J.get('cell', 192); trim = J.setdefault('trim', {}); nsheet = 6 if J['ka'].get('run') else 5
+    J = M[cid]; C = J.get('cell', 192); trim = J.setdefault('trim', {}); nsheet = max(k['r'] for k in J['ka'].values()) + 1   # 5, 6 with a gallop, more for a boss with its own sheet list
     for r in range(nsheet):
         p = os.path.join(RPG, J['dir'], f'{r}.webp')
         if str(r) in trim or not os.path.exists(p): continue
@@ -43,7 +44,7 @@ for cid in ids:
         out = np.zeros((Y, max(q[2] for q in rows) * n, 4), np.uint8)
         for d, (x0, y0, w, h, yy) in enumerate(rows):
             for f in range(n): out[yy:yy + h, f * w:(f + 1) * w] = a[d * C + y0:d * C + y0 + h, f * C + x0:f * C + x0 + w]
-        s0 = os.path.getsize(p); Image.fromarray(out, 'RGBA').save(p, quality=90, alpha_quality=90, method=6); s1 = os.path.getsize(p)
+        s0 = os.path.getsize(p); Image.fromarray(out, 'RGBA').save(p, quality=QL, alpha_quality=min(90, QL + 10), method=6); s1 = os.path.getsize(p)
         trim[str(r)] = [v for q in rows for v in q]; b0 += s0; b1 += s1; m0 += W * H * 4; m1 += out.shape[0] * out.shape[1] * 4
     if not trim: J.pop('trim')
     if SH: FR[cid] = trim; json.dump(FR, open(SH, 'w'))

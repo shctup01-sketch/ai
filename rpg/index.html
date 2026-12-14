@@ -622,7 +622,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=257" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=258" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -697,14 +697,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=257"></script>
+<script src="audio.js?v=258"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 257;
+const CELL = 80, AX = 40, AY = 60, V = 258;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1517,6 +1517,10 @@ const MT = {
   gob: { name: '곡식 도둑 고블린', mv: [3.0, 1.0], lv: 10, hp: 82, ac: 8, hitB: 4, dmg: [1, 6, 4], sc: 0.9, aggro: 3.0, exp: 90, gold: 22, pot: 0.15, re: 9, spr: 'goblin_thief' },
   boss: { name: '잿빛 송곳니', mv: [3.4, 0.8], lv: 12, hp: 480, ac: 4, hitB: 6, dmg: [1, 8, 5], sc: 1.4, aggro: 4.2, exp: 900, gold: 700, pot: 1, bp: 10, re: 60, boss: 1, spr: 'dreadfang', dsc: 1.0 } };
 MT.pet = { name: '황금 여우', lv: 999, spr: 'fox_field', dsc: 0.72, tint: [['multiply', '#ffc65a', 0.6], ['source-atop', '#fff0b0', 0.12]] };   // 루팅 펫 (임시 모델: 들여우를 금빛으로 칠해 씀) — 몬스터 목록이 아니라 drawMob 그리기용
+// 흑룡 드라엔: 아직 서식지가 없어 시험 링크(?draen=1, 오프라인)로만 마을 옆에 불러낸다 — 능력치는 임시 값.
+// dragon: 물기(atk)·앞발 할퀴기(claw)·꼬리 휩쓸기(tail)·불뿜기(breath)·포효(skill) 가운데 골라 쓴다 (dragonPick / dragonFar / dragonHit)
+MT.draen = { name: '흑룡 드라엔', mv: [2.4, 0.62], lv: 70, hp: 40000, ac: -8, hitB: 40, dmg: [4, 10, 60], sc: 6, aggro: 14, exp: 0, gold: 0, pot: 0, re: 600, elite: 1, spr: 'draen', dsc: 1.2, dragon: 1 };
+const DRAEN = !NET && /[?&]draen=1(&|$)/.test(location.search);
 // 5% of normal spawns come out elite (정예): HP x1.4, hits x1.15, exp and 루엔 x1.5 — types that are elite by design already carry it
 const mobHp = T => T.hp;   // the design table's HP as it is (a raise for Lv1~7 was tried in v95 and made the first hunts too hard)
 function spawnMob(type, home) { const T = MT[type], el = !T.boss && !T.elite && Math.random() < RULE.eliteP, hp = el ? Math.round(mobHp(T) * 1.4) : mobHp(T); return { kind: 'wolf', type, elite: el || !!T.elite, dm: el ? 1.15 : 1, rw: el ? 1.5 : 1, name: (el ? '정예 ' : '') + T.name, size: T.boss || T.sc >= 1.3 ? 'large' : 'small', ac: T.ac, hitB: T.hitB, dmg: T.dmg, lv: T.lv, sc: T.sc, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp, max: hp, r: 0.38 * T.sc, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
@@ -1537,13 +1541,18 @@ function npcImg(id) { let o = NIM[id]; const d = NPD && NPD[id]; if (!d) return 
 function sweepNpc() { if (clock - nimSweep < 5) return; nimSweep = clock; for (const k in NIM) if (clock - NIM[k].seen > 20) { if (NIM[k].im) NIM[k].im.close(); delete NIM[k]; } }
 // monster sheets (mobs/mobs.json): five sheets per monster (idle, walk, attack, hit, death), 8 direction rows, loaded when a monster of that kind is near, released 30 s after
 let MOB = {}; const MIM = {}, MKA = { idle: 'idle', walk: 'walk', atk: 'atk', hit: 'hit', die: 'death' }; let mimSweep = 0;
-const mobJ = m => MOB[(MT[m.type] || MT.grey).spr], mobKA = (m, a) => { const J = mobJ(m); return J ? J.ka[MKA[a]] || J.ka.idle : WA0; };
+const mobJ = m => MOB[(MT[m.type] || MT.grey).spr], mobKA = (m, a) => { const J = mobJ(m); return J ? (a === 'atk' && m.av && J.ka[m.av]) || J.ka[MKA[a]] || J.ka.idle : WA0; };   // m.av: which attack sheet a monster with several is playing
 // gallop (sheet 5): only for a monster whose data has one (autorig --run); none do now, monsters walk even when chasing
 const RUNV = 1.6, mobRun = (m, v) => { const J = mobJ(m); return !!(J && J.ka.run && v > RUNV); }, mobMoveKA = (m, v) => mobRun(m, v) ? mobJ(m).ka.run : mobKA(m, 'walk');
 const mobC = m => { const J = mobJ(m), T = MT[m.type] || MT.grey; return J ? ((J.fly || 0) + J.size.height * 0.5) * (T.dsc || 1) : 0.6; };   /* height of the middle of the body: a flyer's body is up in the air, not at half its total height */
 const mobH = m => { const J = mobJ(m), T = MT[m.type] || MT.grey; return J ? (J.size.height + (J.fly || 0)) * (T.dsc || 1) : 1.2; };
-function mobSh(id) { let o = MIM[id]; const d = MOB[id]; if (!d) return null; if (!o) { o = MIM[id] = { im: [], seen: clock }; for (let r = 0; r < (d.ka.run ? 6 : 5); r++) fetch(d.dir + r + '.webp?v=' + V).then(x => x.blob()).then(b => createImageBitmap(b)).then(bm => { if (MIM[id] !== o) { bm.close(); return; } o.im[r] = bm; }).catch(() => {}); } o.seen = clock; return o.im; }
-function sweepMob() { if (clock - mimSweep < 3) return; mimSweep = clock; for (const m of mobs) if (m.kind === 'wolf' && Math.abs(m.x - P.x) + Math.abs(m.z - P.z) < 70) mobSh((MT[m.type] || MT.grey).spr); for (const k in MIM) if (clock - MIM[k].seen > 30) { for (const b of MIM[k].im) if (b) b.close(); for (const tk in MIM[k].tint || {}) for (const b of MIM[k].tint[tk]) shut(b); delete MIM[k]; } }
+// a boss with many long sheets (mobs.json "split", tools/autorig/splitsheets.py) keeps one file per direction: <sheet>_<dir>.webp. Only what it is facing is fetched and unpacked
+// (every sheet of that direction, so an attack is there when it starts, plus the walk of the two next to it); a strip not used for 12 s is dropped again (sweepMob)
+function mobShD(id, r, dir) { const J = MOB[id]; let o = MIM[id]; if (!o) o = MIM[id] = { im: [], sp: {}, use: {}, seen: clock }; o.seen = clock;
+  const get = k => { o.use[k] = clock; if (o.sp[k] !== undefined) return; o.sp[k] = null; fetch(J.dir + (k >> 3) + '_' + (k & 7) + '.webp?v=' + V).then(x => { if (!x.ok) throw 0; return x.blob(); }).then(b => createImageBitmap(b)).then(bm => { if (MIM[id] !== o || o.sp[k] !== null) { bm.close(); return; } o.sp[k] = bm; }).catch(() => setTimeout(() => { if (MIM[id] === o && o.sp[k] === null) delete o.sp[k]; }, 3000)); };
+  for (const a in J.ka) get(J.ka[a].r * 8 + dir); const w = J.ka.walk.r * 8; get(w + (dir + 1) % 8); get(w + (dir + 7) % 8); return o.sp[r * 8 + dir] || null; }
+function mobSh(id) { let o = MIM[id]; const d = MOB[id]; if (!d) return null; if (d.split) { if (!o) o = MIM[id] = { im: [], sp: {}, use: {}, seen: clock }; o.seen = clock; return o.im; } if (!o) { o = MIM[id] = { im: [], seen: clock }; for (let r = 0, nr = Math.max(5, ...Object.values(d.ka).map(k => k.r + 1)); r < nr; r++) fetch(d.dir + r + '.webp?v=' + V).then(x => x.blob()).then(b => createImageBitmap(b)).then(bm => { if (MIM[id] !== o) { bm.close(); return; } o.im[r] = bm; }).catch(() => {}); } o.seen = clock; return o.im; }
+function sweepMob() { if (clock - mimSweep < 3) return; mimSweep = clock; for (const m of mobs) if (m.kind === 'wolf' && Math.abs(m.x - P.x) + Math.abs(m.z - P.z) < 70) mobSh((MT[m.type] || MT.grey).spr); for (const k in MIM) { const sp = MIM[k].sp; if (sp) for (const i in sp) if (sp[i] && clock - MIM[k].use[i] > 12) { sp[i].close(); delete sp[i]; } } for (const k in MIM) if (clock - MIM[k].seen > 30) { for (const i in MIM[k].sp || {}) if (MIM[k].sp[i]) MIM[k].sp[i].close(); for (const b of MIM[k].im) if (b) b.close(); for (const tk in MIM[k].tint || {}) for (const b of MIM[k].tint[tk]) shut(b); delete MIM[k]; } }
 // frame time for walking at v m/s so the feet don't slide (the sheet's walk drift per cycle against the ground covered)
 function mobWalkMs(m, v) { const J = mobJ(m), run = mobRun(m, v), k = mobMoveKA(m, v); if (!J || !J.walk || !v) return k.ms; const W = (run && J.run || J.walk)[m.dir], a = Math.hypot(W[0], W[1]) * CELL * HS * ((MT[m.type] || MT.grey).dsc || 1) / 192, b = Math.hypot(PPM * DSX[m.dir], PPM * SP * DSZ[m.dir]) * v; return Math.max(k.ms * 0.25, Math.min(k.ms * (run ? 3 : 2), a / b * 1000 / k.n)); }   // chasing = a quick walk (legs keep up with the ground, no gallop)
 // monster sheets are smooth renders (no pixel pass, tools/charsprite/pix2.py): scaled with filtering
@@ -1551,11 +1560,14 @@ function mobWalkMs(m, v) { const J = mobJ(m), run = mobRun(m, v), k = mobMoveKA(
 // at sprite size the two look the same, and the bicubic filter per pixel was what made a big pack slow on phones
 let MOBN = 0, mobN0 = 0;
 function drawMob(m, a) { mobN0++; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = MOBN > 10 ? 'medium' : 'high'; const r = drawMob0(m, a); g.imageSmoothingEnabled = false; return r; }
-function drawMob0(m, a) { const T = MT[m.type] || MT.grey, J = MOB[T.spr]; if (!J) return sprRect(m.x, m.z, HS); const s = HS * (J.scale || 1) * (T.dsc || 1) * (J.cell || 192) / 192, D = CELL * s, X = Math.round((sx(m.x) - AX * s) * K) / K, Y = Math.round((sy(m.z) - AY * s) * K) / K, R = [X, X + D, Y, Y + D];
+function drawMob0(m, a) { const T = MT[m.type] || MT.grey, J = MOB[T.spr]; if (!J) return sprRect(m.x, m.z, HS); const s = HS * (J.scale || 1) * (T.dsc || 1) * (J.cell || 192) / 192, D = CELL * s, AYm = T.dragon ? CELL * (0.5 + 0.25 / ((J.scale || 1) * (J.cell || 192) / 192)) : AY, X = Math.round((sx(m.x) - AX * s) * K) / K, Y = Math.round((sy(m.z) - AYm * s) * K) / K, R = [X, X + D, Y, Y + D];
+  // AYm: the renderer aims at 0.92 m whatever the zoom, so in a sheet zoomed out rk times the ground point sits at 0.5 + 0.25 / rk of the cell, not 0.75 (the dragon, rk 2.7, would float 1.5 m up)
   if (X + D < cam.x || X > cam.x + VW || Y + D < cam.y || Y > cam.y + VH) return R;
-  const k = m.anim === 'walk' ? mobMoveKA(m, m.walkV || m.spd) : mobKA(m, m.anim), im = mobSh(T.spr)[k.r]; if (!im) return R; const q0 = J.trim && J.trim[k.r], q = q0 && im.height === q0[38] + q0[39] ? q0 : null, C = q ? J.cell || 192 : im.height / 8, f = Math.min(m.f, k.n - 1), fl = m.hitT > 0.25;
+  const k = m.anim === 'walk' ? mobMoveKA(m, m.walkV || m.spd) : mobKA(m, m.anim), im = J.split ? mobShD(T.spr, k.r, m.dir) : mobSh(T.spr)[k.r]; if (!im) { const L = J.split && m.ld; if (L && L[0].width) { g.globalAlpha = a; g.drawImage(L[0], L[1], L[2], L[3], L[4], X + L[5], Y + L[6], L[7], L[8]); g.globalAlpha = 1; } /* split sheet still on its way: the last picture stays */ return R; } const q0 = J.trim && J.trim[k.r], q = J.split ? q0 : q0 && im.height === q0[38] + q0[39] ? q0 : null, C = q ? J.cell || 192 : im.height / 8, f = Math.min(m.f, k.n - 1), fl = m.hitT > 0.25;
   // a trimmed sheet (tools/autorig/trimsheets.py) keeps only the box each direction's frames use: the frame goes back to its place in the cell
-  let sw = C, sh = C, sxx = f * C, syy = m.dir * C, dx = X, dy = Y, dw = D, dh = D; if (q) { const i = m.dir * 5, u = D / C; sw = q[i + 2]; sh = q[i + 3]; sxx = f * sw; syy = q[i + 4]; dx = X + Math.round(q[i] * u * K) / K; dy = Y + Math.round(q[i + 1] * u * K) / K; dw = sw * u; dh = sh * u; }
+  let sw = C, sh = C, sxx = f * C, syy = m.dir * C, dx = X, dy = Y, dw = D, dh = D; if (q) { const i = m.dir * 5, u = D / C; sw = q[i + 2]; sh = q[i + 3]; sxx = f * sw; syy = J.split ? 0 : q[i + 4]; dx = X + Math.round(q[i] * u * K) / K; dy = Y + Math.round(q[i + 1] * u * K) / K; dw = sw * u; dh = sh * u; }
+  if (J.split) m.ld = [im, sxx, syy, sw, sh, dx - X, dy - Y, dw, dh];
+  if (m.dead && T.dragon) { dragonDeathDraw(m, im, sxx, syy, sw, sh, dx, dy, dw, dh); return R; }
   if (!T.tint && !fl) { g.globalAlpha = a; g.drawImage(im, sxx, syy, sw, sh, dx, dy, dw, dh); g.globalAlpha = 1; return R; }
   if (!fl) { const o = MIM[T.spr], tk = T.tk || (T.tk = JSON.stringify(T.tint)), A = (o.tint || (o.tint = {}))[tk] || (o.tint[tk] = []); let ti = A[k.r];
     if (!ti && tintN > 0) { tintN--; const w = im.width, h = im.height; ti = A[k.r] = snap(w, h, x => { x.drawImage(im, 0, 0); for (const [op, col, al] of T.tint) { x.globalCompositeOperation = op; x.globalAlpha = al; x.fillStyle = col; x.fillRect(0, 0, w, h); } x.globalAlpha = 1; x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0); }); }
@@ -1569,7 +1581,7 @@ function drawNpc(n) { const W = CELL * HS, X = Math.round((sx(n.x) - AX * HS) * 
   g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; /* NPC strips are smooth renders (no pixel pass): scaled with filtering */ const q = d.trim && im.height === d.trim[3] ? d.trim : null; if (q) { const u = W / HC; g.drawImage(im, col * q[2], 0, q[2], q[3], X + Math.round(q[0] * u * K) / K, Y + Math.round(q[1] * u * K) / K, q[2] * u, q[3] * u); } else g.drawImage(im, col * HC, 0, HC, HC, X, Y, W, W); g.restore(); return [X, X + W, Y, Y + W]; }
 function setup() {
   if (MAP.spawn && NET) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; townNpcs(S2); if (WORLD) wNpcs(); return; }   // online: monsters come from the server
-  if (MAP.spawn) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; sfTown(S2); if (S2.boss) mobs.push(spawnMob('boss', free(S2.boss))); for (const p of S2.scare) mobs.push(spawnScare(p));
+  if (MAP.spawn) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; sfTown(S2); if (S2.boss) mobs.push(spawnMob('boss', free(S2.boss))); if (DRAEN) { P.x = -52; P.z = 58; mobs.push(spawnMob('draen', free([-40, 58]))); } for (const p of S2.scare) mobs.push(spawnScare(p));
     townNpcs(S2); if (WORLD) wNpcs(); return; }
   for (const h of [[6.2, 6.4], [9.4, 10.4], [13.2, 7.6], [16.6, 11.2], [18.4, 3.8], [11.6, 13.8], [3.8, 12.2], [14.5, 1.0]]) mobs.push(spawnWolf(free(h)));
   for (const p of [[-15.6, 7.0], [-11.4, 7.0], [-13.5, 10.2]]) mobs.push(spawnScare(p));
@@ -1596,13 +1608,13 @@ function hurtMob(m, mult, kind) {
   if (m.dead) return; if (m.kind === 'wolf') { batT = clock; if (!batOn) { batOn = true; SND.battle(true); } } SND.cls = CID; const sk = mult >= 2 ? 's1' : mult > 1 ? 's2' : '';
   if (!sk && Math.random() > pcHitChance(m)) { addNum(m, 0, 'miss'); if (m.kind === 'wolf') { m.state = 'chase'; m.prov = clock + 8; } return; }
   const r = dmgRoll(m, sk); if (m.markT > 0) r.v = Math.round(r.v * 1.12); if (!NET && known('k_thirst')) P.hp = Math.min(ST.maxHp, P.hp + r.v * 0.04); if (P.sb && P.sb.a_reaper > 0) P.mp = Math.min(ST.maxMp, P.mp + r.v * 0.2);   /* 스틸 화살: 물리 대미지의 20% MP 흡수 */ m.hp -= r.v; m.hitT = 0.35; addNum(m, r.v, r.crit ? 'crit' : kind === 'skill' ? 'skill' : 'hit'); if (!NET) { if (ST.ls) P.hp = Math.min(ST.maxHp, P.hp + r.v * ST.ls / 100); if (ST.mpls && CID === 'mage') P.mp = Math.min(ST.maxMp, P.mp + r.v * ST.mpls / 100); for (const p of ST.pr || []) if (Math.random() < p[0]) { if (p[1] === 'drain') { P.hp = Math.min(ST.maxHp, P.hp + p[2]); addNum(P, p[2], 'heal'); } else if (p[1] === 'stun') { if (!(MT[m.type] || {}).boss) { m.stunT = p[2]; log(`${mname(m)}: ${p[2]}초 기절`); } } else if (p[1] === 'slow') { m.slowT = p[2]; log(`${mname(m)}: ${p[2]}초 둔화`); } else if (p[1] === 'poison') { m.poiT = 5; m.poi = p[2]; m.poiA = 0; log(`${mname(m)}: 중독`); } else { m.hp -= p[2]; addNum(m, p[2], 'skill'); } } } if (m.kind === 'scare') { train(r.v); if (m.hp <= 0) m.hp = m.max; } addFx({ t: 'spark', x: m.x, z: m.z, h: m.kind === 'wolf' ? mobC(m) : 1.15, life: 0.22, big: r.crit || kind === 'skill' }); hitFeel(m, r.crit || kind === 'skill');
-  if (m.kind === 'scare') { m.anim = 'scareHit'; m.t = 0; m.flip = m.x < P.x; m.flash = 1; } else if (m.anim !== 'atk') { m.anim = 'hit'; m.t = 0; }
+  if (m.kind === 'scare') { m.anim = 'scareHit'; m.t = 0; m.flip = m.x < P.x; m.flash = 1; } else if (m.anim !== 'atk' && dragonFlinch(m)) { m.anim = 'hit'; m.t = 0; }
   if (m.kind === 'wolf') { m.state = 'chase'; m.prov = clock + 8; }
   if (m.hp <= 0) killMob(m);
 }
 function killMob(m) {
   m.dead = true; m.deadT = 0; m.hp = 0; if (P.target === m) P.target = null;
-  if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); HIT.stop = Math.max(HIT.stop, 0.09); shake = Math.max(shake, 4); SND.play('coins', m.x, m.z, T.boss ? 12 : m.elite ? 8 : 5); gainExp(Math.max(1, Math.round(T.exp * m.rw * expMul(m.lv)))); const DR = DROP[m.type], [LT, jack] = NET ? [[], 0] : loot(m), g = Math.round(T.gold * m.rw * (!NET && DR ? DR[1] : 1) * (0.7 + Math.random() * 0.6)), jg = jack ? Math.round(T.gold * jack * (0.9 + Math.random() * 0.2)) : 0; if (g + jg > 0) dropItem('gold', g + jg, jg ? 1 : 0, m.x, m.z);
+  if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; if (T.dragon) dragonDie(m); else { SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); } HIT.stop = Math.max(HIT.stop, 0.09); shake = Math.max(shake, 4); SND.play('coins', m.x, m.z, T.boss ? 12 : m.elite ? 8 : 5); gainExp(Math.max(1, Math.round(T.exp * m.rw * expMul(m.lv)))); const DR = DROP[m.type], [LT, jack] = NET ? [[], 0] : loot(m), g = Math.round(T.gold * m.rw * (!NET && DR ? DR[1] : 1) * (0.7 + Math.random() * 0.6)), jg = jack ? Math.round(T.gold * jack * (0.9 + Math.random() * 0.2)) : 0; if (g + jg > 0) dropItem('gold', g + jg, jg ? 1 : 0, m.x, m.z);
     for (let i = 0; i < (T.boss ? 14 : m.elite ? 8 : 5); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 2.4, vz: (Math.random() - 0.5) * 1.6, vh: 2.5 + Math.random() * 1.5, t: 0 });
     if (jg) { toast(`${jack >= 20 ? '대박!' : '루엔 주머니!'} 루엔 ${jg.toLocaleString()}`); log(`${jack >= 20 ? '대박! ' : ''}묵직한 루엔 주머니가 떨어졌습니다.`); SND.play('coins', m.x, m.z, 12); for (let i = 0; i < (jack >= 20 ? 26 : 12); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 3.4, vz: (Math.random() - 0.5) * 2.4, vh: 2.5 + Math.random() * 2.5, t: -Math.random() * 0.25 }); }
     for (const [id, n, e] of LT) dropItem(id, n, e, m.x, m.z); if (T.boss) { toast('잿빛 송곳니 처치!'); shake = 6; }
@@ -1621,6 +1633,87 @@ const mobRng = m => { const sp = MOB && MOB[MT[m.type].spr]; return sp && (sp.ra
 function mobShotOrg(m) { const T = MT[m.type], J = MOB[T.spr], d = T.dsc || 1, s = J.shot && J.shot[m.dir || 0]; if (!s) return { x: m.x, z: m.z, h: 1.25 * d, ox: 0, oz: 0 };
   const k = CELL * HS * (J.scale || 1) * d / 256 / PPM, ox = s[0] * k, oz = s[2] * k; return { x: m.x + ox, z: m.z + oz, h: Math.max(0.1, (oz * SP - s[1] * k) / CP), ox, oz }; }
 function mobShot(m) { const k = MOB[MT[m.type].spr].ranged ? 'arrow' : 'fire'; shotSnd(m, k, false, 0); shots.push({ ...mobShotOrg(m), T: P, mult: 0, big: false, aoe: 0, wait: 0, kind: k, sp: k === 'arrow' ? 24 : 10, age: 0, mob: m, src: m }); }
+// ----- 흑룡 드라엔의 공격 -----
+// 근접: 물기 40% · 앞발 할퀴기 32% · 꼬리 휩쓸기 28% (꼬리는 주위 5 m 전부). 처음 덤빌 때 한 번 포효한다.
+function dragonPick(m) { if (!m.roared) { m.roared = 1; m.av = 'skill'; m.cool = 2.6; return; } const r = Math.random(); if (clock >= (m.bcd || 0) && r < 0.3) return dragonBreath(m); m.av = r < 0.58 ? null : r < 0.8 ? 'claw' : 'tail'; m.cool = 2.3 + Math.random() * 0.7; }
+// a boss is not stopped by every blow: the dragon flinches at most once in 4 s (anything else: always)
+function dragonFlinch(m) { if (!(MT[m.type] || {}).dragon) return true; if (clock < (m.flT || 0)) return false; m.flT = clock + 4; return true; }
+function dragonBreath(m) { const k = HS * (MT[m.type].dsc || 1); m.bcd = clock + 10 + Math.random() * 5; m.anim = 'atk'; m.av = 'breath'; m.t = 0; m.done = {}; m.cool = 3.2; m.bg = Math.max(DRJ.fwd * k + 1.6, Math.min(13, Math.hypot(P.x - m.x, P.z - m.z) + 1)); }
+// 불뿜기: 5~12 m 떨어져 있고 사이가 트여 있으면 다가오지 않고 그 자리에서 뿜는다 (10~15초마다)
+function dragonFar(m, dP, dx, dz) { if (m.anim === 'atk' || m.anim === 'hit' || !m.roared || clock < (m.bcd || 0) || dP < 5 || dP > 12 || !clearLine(m.x, m.z, P.x, P.z)) return false; m.dir = dirOf(dx, dz); dragonBreath(m); return true; }
+// where the fire leaves the jaws and which way it goes at clip time u (0..1): the head sweeps from side to side while it burns.
+// DRJ is the snout in the rig's breath pose, in model metres (2.5 ahead, 2.45 up, swinging 0.42 to each side); sprites are drawn HS x dsc larger than a metre, so it is scaled by that.
+// m.bg: how far from the dragon the fire strikes the ground (set where the target stood when it started); L = from under the jaws to there
+function dragonJet(m, u) { const k = HS * (MT[m.type].dsc || 1), sw = Math.sin(6.283 * 1.25 * (u - 0.42)), a0 = Math.atan2(DSX[m.dir], DSZ[m.dir]), fx_ = Math.sin(a0), fz = Math.cos(a0), a = a0 + DRJ.yaw * sw * DRJ.sg, ux = Math.sin(a), uz = Math.cos(a), sd = DRJ.sd * k * sw * DRJ.sg, f = DRJ.fwd * k;
+  return { x: m.x + fx_ * f + fz * sd, z: m.z + fz * f - fx_ * sd, h: DRJ.h * k, ux, uz, L: Math.max(1.4, (m.bg || f + 2) - f) }; }
+const DRJ = { fwd: 2.5, h: 2.45, sd: 0.42, yaw: 0.45, sg: 1, wash: 3.4, u0: 0.42, u1: 0.84 };
+function dragonHit(m, f, hf, A, dt) { const d = Math.hypot(P.x - m.x, P.z - m.z), dmg = k => { let v = Math.round((dice(m.dmg[0], m.dmg[1]) + m.dmg[2]) * k); v -= ST.dr; hurtPlayer(Math.max(1, v), m); };
+  if (m.av === 'breath') { const T = A.n * A.ms, u = m.t / T;
+    if (u >= DRJ.u0 && !m.done.b) { m.done.b = 1; m.btk = 0; const life = (DRJ.u1 - DRJ.u0) * T / 1000; addFx({ t: 'dbreath', m, x: m.x, z: m.z, life: life + 0.25, T, nos: 1 }); SND.play('dbreath', m.x, m.z, life); shake = Math.max(shake, 3); }
+    if (u >= DRJ.u0 && u < DRJ.u1) { const J = dragonJet(m, u), ex = J.x + J.ux * J.L, ez = J.z + J.uz * J.L;
+      if (Math.random() < dt * 46) { const w = Math.random() * DRJ.wash; emberAt(ex + J.ux * w + (Math.random() - 0.5) * 1.6, ez + J.uz * w + (Math.random() - 0.5) * 1.6, 0.2 + Math.random() * 1.2, J.ux * 3, J.uz * 3, 1.8, 0.6); }
+      if ((m.btk -= dt) <= 0) { m.btk = 0.28; const w = Math.random() * DRJ.wash; DEC.push({ x: ex + J.ux * w + (Math.random() - 0.5), z: ez + J.uz * w + (Math.random() - 0.5), r: 1.7, age: 0, life: 8, hot: 2.6, rot: Math.random() * 6 }); shake = Math.max(shake, 1.8);
+        // everything in front of it burns: from under its chest out to where the fire washes over the ground
+        const px = P.x - m.x, pz = P.z - m.z, al = px * J.ux + pz * J.uz, off = Math.abs(px * J.uz - pz * J.ux); if (!P.dead && al > m.r * 0.8 && al < (m.bg || 7) + DRJ.wash + 0.6 && off < 1.4 + al * 0.13) dmg(0.55); } } return; }
+  if (f < hf || m.done[hf]) return; m.done[hf] = 1;
+  if (m.av === 'skill') { SND.play('droar', m.x, m.z); shake = Math.max(shake, 7); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.7, r: 3.2 }); return; }
+  if (m.av === 'tail') { SND.play('spin', m.x, m.z); shake = Math.max(shake, 5); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: 4.2 }); if (d < 5.2 && !P.dead) dmg(1.35); return; }
+  if (d < 2.2 + m.r + P.r) { if (Math.random() > mobHitChance(m)) addNum(P, 0, 'miss'); else { dmg(m.av === 'claw' ? 1.15 : 1); shake = Math.max(shake, 3); } } }
+// the stream: a cone of fire from the jaws to the ground, fireballs rolling down it, flames and smoke where it lands
+function dbreathDraw(c, o, z) { const m = o.m, M = PPM * z; if (!m || m.dead || !FX2.col) return; const fl = o.life - 0.25, u = DRJ.u0 + (DRJ.u1 - DRJ.u0) * Math.min(1, o.age / fl), J = dragonJet(m, u), gr = 1 - Math.pow(1 - Math.min(1, o.age / 0.25), 2), fade = o.age > fl ? 1 - (o.age - fl) / 0.25 : 1;
+  const ex = J.x + J.ux * J.L, ez = J.z + J.uz * J.L, [X0, Y0] = toScr(J.x, J.z, J.h), [Xe, Ye] = toScr(ex, ez, 0.15), X1 = X0 + (Xe - X0) * gr, Y1 = Y0 + (Ye - Y0) * gr, dx = X1 - X0, dy = Y1 - Y0, Ls = Math.hypot(dx, dy) || 1, ang = Math.atan2(dy, dx), fk = 1 + 0.07 * Math.sin(clock * 53) + 0.05 * Math.sin(clock * 31);
+  c.save(); c.globalCompositeOperation = 'lighter';
+  fxSp(c, 'glow', '#ff5a10', (X0 + X1) / 2, (Y0 + Y1) / 2, Ls * 1.7, Ls * 0.9 + 2 * M, ang, 0.3 * fade);
+  // the jet: scrolling flame columns laid along it, each wider and starting further out, so it opens like a cone; a thin white-hot one at the jaws
+  c.save(); c.translate(X0, Y0); c.rotate(ang + Math.PI / 2); for (const [s0, s1, w, a, sp, ph] of [[0.4, 1.2, 3.6, 0.7, 2.0, 0.3], [0.16, 1.1, 2.5, 0.85, 2.5, 0.7], [-0.05, 1.0, 1.6, 1, 3.0, 0], [-0.05, 0.6, 0.85, 0.95, 3.6, 0.5]]) fireCol(c, 0, -s0 * Ls, -s1 * Ls, w * M * fk, o.age * sp + ph, a * fade); c.restore();
+  for (let i = 0; i < 10; i++) { const ph = (o.age * 2.4 + i / 10) % 1, q = ph * gr, wob = Math.sin(i * 2.4 + o.age * 9) * 0.3 * ph, [Xb, Yb] = toScr(J.x + J.ux * J.L * q - J.uz * wob, J.z + J.uz * J.L * q + J.ux * wob, J.h * (1 - q) + 0.15 * q), r = (0.5 + ph * 1.7) * M; fxIm(c, FX2.ball, Xb, Yb, r * 1.2, r, i * 1.7 + o.age * 5, (1 - ph * 0.6) * 0.7 * fade * Math.min(1, ph * 6)); }
+  fxSp(c, 'glow', '#fff0c0', X0, Y0, 1.5 * M * fk, 1.5 * M * fk, 0, 0.9 * fade); fxIm(c, FX2.ball, X0, Y0, 0.9 * M, 0.85 * M, o.age * 11, fade); fxSp(c, 'flash1', '#ffe8b0', X0, Y0, 1.3 * M, 1.3 * M, clock * 5, 0.5 * fade);
+  if (gr > 0.7) { const a2 = (gr - 0.7) / 0.3 * fade, ws = DRJ.wash * Math.min(1, Math.max(0, o.age - 0.2) / 0.55), at = (w, sd, h) => toScr(ex + J.ux * w - J.uz * sd, ez + J.uz * w + J.ux * sd, h), [Xg, Yg] = at(ws * 0.45, 0, 0);
+    c.globalCompositeOperation = 'source-over'; for (let i = 0; i < 6; i++) { const ph = (o.age * 0.8 + i / 6) % 1, [Xs, Ys] = at(ws * (i % 3) / 2.4 + ph, Math.sin(i * 2.3 + o.age) * 1.1, 1.4 + ph * 3.8), r = (1.0 + ph * 1.9) * M; fxIm(c, FX2.smoke, Xs, Ys, 2 * r, 2 * r, i + o.age, 0.42 * Math.sin(ph * Math.PI) * a2); } c.globalCompositeOperation = 'lighter';
+    fxGr(c, 'glow', '#ff6a20', Xg, Yg, (2.6 + ws * 0.7) * M, 0, 0.6 * a2);
+    // where it strikes: a tall flame, and lower ones running forward over the ground as the fire washes out
+    for (let i = 0; i < 8; i++) { const w = i ? ws * (i - 0.5) / 7.5 : 0, sd = i ? ((i % 2) * 2 - 1) * (0.35 + w * 0.3) : 0, hh = (i ? 2.3 - w * 0.25 : 3.1) * (0.85 + 0.15 * Math.sin(clock * 9 + i * 1.7)), [Xf, Yf] = at(w, sd, 0), [, Yt] = at(w, sd, hh); fireCol(c, Xf, Yf + 0.2 * M, Yt, (i ? 1.6 : 2.4) * M, o.age * (1.6 + i * 0.23) + i * 0.37, (i ? 0.78 : 0.95) * a2 * Math.min(1, i ? ws / (w + 0.3) : 1)); }
+    for (let i = 0; i < 6; i++) { const ph = (o.age * 1.6 + i / 6) % 1, [Xb, Yb] = at(ws * ph, Math.sin(i * 2.1 + o.age * 4) * (0.5 + ph), 0.4 + ph * 1.3), r = (1.9 - ph * 0.9) * M; fxIm(c, FX2.ball, Xb, Yb, r * 1.3, r, i + o.age * 3, (1 - ph) * 0.55 * a2); } }
+  c.restore(); }
+// the dragon's death: it catches fire, rears up and roars (sheet 4 stretched over DDT.anim s), chars black and burns away to ash from the wing tips inward. no corpse is left
+const DDT = { anim: 4.6, ch0: 0.9, ch1: 5.2, d0: 4.5, d1: 8.6, end: 9.2, K: 20, S: 160, mk: null, cv: null };
+function ddMasks() { if (DDT.mk) return DDT.mk; const S = DDT.S, K = DDT.K, V = new Float32Array(S * S), hs = (i, j) => { const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); }, vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (hs(i, j) * (1 - a) + hs(i + 1, j) * a) * (1 - b) + (hs(i, j + 1) * (1 - a) + hs(i + 1, j + 1) * a) * b; };
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / S, v = y / S, gr = Math.max(0, 1 - Math.hypot((u - 0.5) * 1.25, (v - 0.36) * 0.8) / 0.4), nz = vn(u * 7, v * 7) * 0.4 + vn(u * 19, v * 19) * 0.3 + vn(u * 47, v * 47) * 0.3; V[y * S + x] = Math.min(1, gr * 0.58 + nz * 0.42); }
+  const st = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mk = { alive: [], band: [], heat: [] };
+  for (let k = 0; k < K; k++) { const th = 0.16 + (k / (K - 1)) * 0.66;
+    mk.alive.push(fx2Tex(S, S, (x, y) => [255, 255, 255, 255 * st(th, th + 0.035, V[y * S + x])]));
+    mk.band.push(fx2Tex(S, S, (x, y) => { const d = V[y * S + x] - th; return [255, 255, 255, d < 0 ? 0 : 255 * (1 - st(0.008, 0.042, d))]; }));
+    mk.heat.push(fx2Tex(S, S, (x, y) => { const d = V[y * S + x] - th; return [255, 255, 255, d < 0 ? 0 : 255 * Math.pow(1 - st(0, 0.2, d), 1.4)]; })); }
+  DDT.cv = [document.createElement('canvas'), document.createElement('canvas')]; return DDT.mk = mk; }
+function dragonDeathDraw(m, im, sxx, syy, sw, sh, dx, dy, dw, dh) { const t = m.deadT; if (t >= DDT.end) return; const mk = ddMasks(), [A, B] = DDT.cv, a = A.getContext('2d'), b = B.getContext('2d'); if (A.width !== sw || A.height !== sh) { A.width = B.width = sw; A.height = B.height = sh; }
+  const cl = x => Math.max(0, Math.min(1, x)), ch = cl((t - DDT.ch0) / (DDT.ch1 - DDT.ch0)), p = cl((t - DDT.d0) / (DDT.d1 - DDT.d0)), k = Math.min(DDT.K - 1, Math.floor(p * DDT.K)), fk = 0.82 + 0.1 * Math.sin(clock * 23) + 0.08 * Math.sin(clock * 41 + 1);
+  a.globalCompositeOperation = 'source-over'; a.globalAlpha = 1; a.clearRect(0, 0, sw, sh); a.drawImage(im, sxx, syy, sw, sh, 0, 0, sw, sh);
+  // charring: the hide darkens to charcoal but keeps its relief
+  if (ch > 0) { a.globalCompositeOperation = 'source-atop'; a.globalAlpha = 0.55 * ch; a.fillStyle = '#060404'; a.fillRect(0, 0, sw, sh); a.globalAlpha = 0.35 * ch * ch; a.fillStyle = '#1c1512'; a.fillRect(0, 0, sw, sh); }
+  if (p > 0) { a.globalCompositeOperation = 'destination-in'; a.globalAlpha = 1; a.drawImage(mk.alive[k], 0, 0, sw, sh); }
+  a.globalCompositeOperation = 'source-over'; a.globalAlpha = 1; g.globalAlpha = p > 0.9 ? (1 - p) / 0.1 : 1; g.drawImage(A, 0, 0, sw, sh, dx, dy, dw, dh);
+  // the heat inside the hide (wide, red) and the burning edge that eats it (narrow, white-hot)
+  const glow = (mask, col, al) => { if (al <= 0.01) return; b.globalCompositeOperation = 'source-over'; b.globalAlpha = 1; b.clearRect(0, 0, sw, sh); b.drawImage(im, sxx, syy, sw, sh, 0, 0, sw, sh); b.globalCompositeOperation = 'source-in'; b.fillStyle = col; b.fillRect(0, 0, sw, sh); b.globalCompositeOperation = 'destination-in'; b.drawImage(mask, 0, 0, sw, sh); g.globalAlpha = Math.min(1, al); g.drawImage(B, 0, 0, sw, sh, dx, dy, dw, dh); };
+  g.globalCompositeOperation = 'lighter'; glow(mk.heat[k], '#ff4a10', (p > 0 ? 0.9 : 0.9 * cl((t - 0.8) / 3.4)) * fk); if (p > 0) { glow(mk.band[k], '#ff8a20', 1); glow(mk.band[k], '#ffb050', 0.3 * fk); }
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
+// flames on the burning body, smoke, and the ash that rises as it falls apart (fx 'dburn', drawn over the monster)
+function dburnDraw(c, o, z) { const m = o.m, M = PPM * z, t = o.age; if (!FX2.col) return; const k = HS * (MT[m.type].dsc || 1), cl = x => Math.max(0, Math.min(1, x)), I = cl(t / 1.6) * (1 - cl((t - DDT.d0 - 2.4) / 2.2)), As = cl((t - DDT.d0 + 0.8) / 1.5) * (1 - cl((t - DDT.d1) / (o.life - DDT.d1))), [X0, Y0] = toScr(m.x, m.z, 0);
+  c.save();
+  // smoke column
+  c.globalCompositeOperation = 'source-over'; for (let i = 0; i < 10; i++) { const ph = (t * 0.3 + i / 10) % 1, [Xs, Ys] = toScr(m.x + Math.sin(i * 2.3 + t * 0.7) * (1.2 + ph * 2.4), m.z + Math.cos(i * 1.9) * 1.2, (2.4 + ph * 5.5) * k), r = (1.6 + ph * 3.2) * M; fxIm(c, FX2.smoke, Xs, Ys, 2 * r, 2 * r, i + t * 0.4, 0.5 * Math.sin(ph * Math.PI) * cl(t / 2.5) * (1 - cl((t - DDT.d1 + 0.5) / 1.6))); }
+  c.globalCompositeOperation = 'lighter'; fxGr(c, 'glow', '#ff5a18', X0, Y0, 4.2 * k * M * (0.95 + 0.05 * Math.sin(clock * 17)), 0, 0.5 * I);
+  // flames sit on the body (k = how much larger than a metre the sprite is drawn): they start at the chest and spread to the back, the wings and the tail, then tower over it
+  for (let i = 0; i < 11; i++) { const an = i * 0.571 + 0.3, rr = i ? (0.5 + (i % 3) * 0.55) * k : 0, bx = m.x + Math.cos(an) * rr * 1.2, bz = m.z + Math.sin(an) * rr * 0.75, b0 = (i ? 0.35 + (i * 7 % 5) * 0.32 : 0.9) * k, on = cl((t - i * 0.16) / 1.0), hh = (i ? 1.1 + (i % 4) * 0.32 : 2.3) * k * (0.85 + 0.15 * Math.sin(clock * 8 + i * 1.3)) * on * (1 + 0.5 * cl((t - 2) / 2)), [Xf, Yf] = toScr(bx, bz, b0), [, Yt] = toScr(bx, bz, b0 + hh); fireCol(c, Xf, Yf, Yt, Math.max(i ? 0.9 : 1.4, hh / k * 0.62) * k * M, t * (1.1 + i * 0.13) + i * 0.37, (i ? 0.62 : 0.8) * I, 1); }
+  for (let i = 0; i < 9; i++) { const ph = (t * (0.8 + (i % 3) * 0.22) + i / 9) % 1, an = i * 2.4, [Xb, Yb] = toScr(m.x + Math.cos(an) * 1.0 * k * (1 - ph * 0.4), m.z + Math.sin(an) * 0.6 * k, (0.6 + ph * 2.6) * k), r = (0.95 - ph * 0.55) * k * M; fxIm(c, FX2.ball, Xb, Yb, r, r * 1.3, i + t * 2, (1 - ph) * 0.5 * I * Math.min(1, ph * 5)); }
+  // ash: flakes torn off and carried up and downwind on the heat, a few still glowing
+  if (As > 0) for (let i = 0; i < 120; i++) { const sp = 0.14 + (i * 37 % 11) * 0.016, ph = (t * sp + i * 0.6180339) % 1, an = i * 2.399, rr = (0.2 + (i * 53 % 23) / 23 * 1.5) * k, hot = i % 6 === 0, [Xa, Ya] = toScr(m.x + Math.cos(an) * rr + Math.sin(t * 0.9 + i) * 0.6 * ph + ph * ph * 2.6, m.z + Math.sin(an) * rr * 0.7, (0.3 + (i * 29 % 13) / 13 * 1.9) * k + ph * (3.5 + (i % 4) * 1.2)), sz = (0.03 + (i * 17 % 7) * 0.008) * M * (1 - ph * 0.3), al = Math.sin(ph * Math.PI) * As;
+    if (hot) { c.globalCompositeOperation = 'lighter'; fxSp(c, 'glow', '#ff8a30', Xa, Ya, sz * 7, sz * 7, 0, al * 0.8 * (1 - ph)); } c.globalCompositeOperation = 'source-over'; c.globalAlpha = al * 0.8; c.fillStyle = hot && ph < 0.4 ? '#e89040' : i % 3 ? '#1e1b19' : '#48423d'; c.save(); c.translate(Xa, Ya); c.rotate(i + t * (1.5 + i % 3)); c.fillRect(-sz, -sz * 0.4, sz * 2, sz * 0.8); c.restore(); }
+  c.restore(); }
+function dragonDie(m) { m.droar = 0; m.av = null; SND.play('dbreath', m.x, m.z, 6.5); addFx({ t: 'dburn', m, x: m.x, z: m.z, life: DDT.end + 2.6, nos: 1 }); HIT.stop = Math.max(HIT.stop, 0.12); shake = Math.max(shake, 6); toast('흑룡 드라엔 처치!'); }
+// each frame while it dies: the stretched death clip, the roar as it rears, sparks, and the scorched ground where it stood
+function dragonDying(m, dt) { const k = mobKA(m, 'die'), t = m.deadT; m.f = Math.min(k.n - 1, Math.floor(t / DDT.anim * k.n)); if (t >= DDT.end + 3) return;
+  if (!m.droar && t > 1.5) { m.droar = 1; SND.play('droar', m.x, m.z); shake = Math.max(shake, 9); } if (m.droar === 1 && t > DDT.d0) { m.droar = 2; SND.play('dbreath', m.x, m.z, 4.5); DEC.push({ x: m.x, z: m.z, r: 3.4, age: 0, life: 16, hot: 5, rot: Math.random() * 6 }); }
+  if (t > 1.5 && t < 3.6) shake = Math.max(shake, 2.2); if (t < DDT.d1 && Math.random() < dt * 34) emberAt(m.x + (Math.random() - 0.5) * 3.2, m.z + (Math.random() - 0.5) * 2, 0.6 + Math.random() * 3.2, 0, 0, 2.2, 0.7 + Math.random() * 0.8); }
 function mobAttack(m) { if (Math.random() > mobHitChance(m)) { addNum(P, 0, 'miss'); return; }
   let v = Math.round((dice(m.dmg[0], m.dmg[1]) + m.dmg[2]) * (m.dm || 1)); { const ac = acNow(); if (ac < 0) v -= Math.floor(Math.random() * (Math.floor(-ac / 4) + 1)); } v -= ST.dr; hurtPlayer(Math.max(1, v), m); }
 function hurtPlayer(v, from) {
@@ -1648,7 +1741,7 @@ function skHit(m, r, o) { if (!m || m.dead) return; o = o || {}; if (m.kind === 
   if (o.slow) m.slowT = Math.max(m.slowT || 0, o.slow); if (o.root) m.rootT = Math.max(m.rootT || 0, b ? o.root * 0.3 : o.root); if (o.burn) { m.poiT = 3; m.poi = o.burn; m.poiA = 0; m.burnT = 3; }
   if (o.fx !== false) addFx({ t: 'spark', x: m.x, z: m.z, h: m.kind === 'wolf' ? mobC(m) : 1, life: 0.25, big: !!o.big, col: o.col });
   if (m.kind === 'scare') { train(v); if (m.hp <= 0) m.hp = m.max; m.anim = 'scareHit'; m.t = 0; m.flip = m.x < P.x; m.flash = 1; return; }
-  if (m.anim !== 'atk' && !(m.stunT > 0)) { m.anim = 'hit'; m.t = 0; } m.state = 'chase'; m.prov = clock + 8; if (o.dot) { if (m.kind === 'wolf' && Math.random() < 0.1) SND.play('yelp', m.x, m.z, { size: 0 }); } else hitFeel(m, !!o.big); if (m.hp <= 0) killMob(m); }   // dot: many small ticks (tornado, rain) - no hit-stop per tick (it froze the fight nearly non-stop in a crowd)
+  if (m.anim !== 'atk' && !(m.stunT > 0) && dragonFlinch(m)) { m.anim = 'hit'; m.t = 0; } m.state = 'chase'; m.prov = clock + 8; if (o.dot) { if (m.kind === 'wolf' && Math.random() < 0.1) SND.play('yelp', m.x, m.z, { size: 0 }); } else hitFeel(m, !!o.big); if (m.hp <= 0) killMob(m); }   // dot: many small ticks (tornado, rain) - no hit-stop per tick (it froze the fight nearly non-stop in a crowd)
 // a quick move of the hero (dash, roll, leap): slides along the ground over dur seconds, stopping short of rocks and walls
 function heroDash(dx, dz, dist, dur, done, hop) { let L = 0; for (let s = 0.2; s <= dist + 1e-6; s += 0.2) { if (blocked(P.x + dx * s, P.z + dz * s, P.r)) break; L = s; }
   P.dash = { x0: P.x, z0: P.z, x1: P.x + dx * L, z1: P.z + dz * L, t: 0, dur: Math.max(0.08, dur * (L / Math.max(0.01, dist))), done, hop: hop || 0 }; P.goal = null; P.path = null; P.engage = false; P.wantSkill = null; }
@@ -1928,7 +2021,7 @@ function updateMobs(dt) {
     if (m.blk && (Math.abs(m.x - P.x) > 60 || Math.abs(m.z - P.z) > 80) && !m.dead) continue;   // far monsters sleep
     m.t += dt * 1000; m.hitT = Math.max(0, (m.hitT || 0) - dt);
     if (m.kind === 'scare') { m.flash = Math.max(0, m.flash - dt * 8); const [f, end] = frameOf(NA[m.anim], m.t); m.f = f; if (end) { m.anim = 'scare'; m.t = 0; }  continue; }
-    if (m.dead) { m.deadT += dt; m.f = frameOf(mobKA(m, 'die'), m.t)[0]; if (m.site) { if (m.deadT > SF.CORPSE) { const s = m.site; s.ready = clock + MT[m.type].re * SF.COOL * (0.8 + Math.random() * 0.6); s.mob = null; if (s.k) SF.rest.set(s.k, s.ready); m.rm = 1; SF.dirty = 1; } continue; } if (m.deadT > MT[m.type].re) { mobs[i] = spawnMob(m.type, free(m.home)); mobs[i].spawnT = 0.8; if (m.blk) mobs[i].blk = m.blk; if (m.type === 'boss' && Math.hypot(m.x - P.x, m.z - P.z) < 60) { toast('잿빛 송곳니 출현'); log('초원 깊은 곳에서 잿빛 송곳니의 울음소리가 들립니다.'); } } continue; }
+    if (m.dead) { m.deadT += dt; m.f = frameOf(mobKA(m, 'die'), m.t)[0]; if (MT[m.type].dragon) dragonDying(m, dt); if (m.site) { if (m.deadT > SF.CORPSE) { const s = m.site; s.ready = clock + MT[m.type].re * SF.COOL * (0.8 + Math.random() * 0.6); s.mob = null; if (s.k) SF.rest.set(s.k, s.ready); m.rm = 1; SF.dirty = 1; } continue; } if (m.deadT > MT[m.type].re) { mobs[i] = spawnMob(m.type, free(m.home)); mobs[i].spawnT = 0.8; if (m.blk) mobs[i].blk = m.blk; if (m.type === 'boss' && Math.hypot(m.x - P.x, m.z - P.z) < 60) { toast('잿빛 송곳니 출현'); log('초원 깊은 곳에서 잿빛 송곳니의 울음소리가 들립니다.'); } } continue; }
     if (m.spawnT) m.spawnT = Math.max(0, m.spawnT - dt);
     if (m.stunT > 0) m.stunT -= dt; if (m.slowT > 0) m.slowT -= dt; if (m.poiT > 0) { m.poiT -= dt; m.poiA += dt; if (m.poiA >= 1) { m.poiA -= 1; m.hp -= m.poi; addNum(m, m.poi, 'skill'); if (m.hp <= 0) { killMob(m); continue; } } }
     m.cool = Math.max(0, m.cool - dt); const dP = Math.hypot(P.x - m.x, P.z - m.z), busy = m.anim === 'atk' || m.anim === 'hit' || m.stunT > 0;
@@ -1941,7 +2034,7 @@ function updateMobs(dt) {
     if (m.state === 'chase' && dP > (m.seek ? 60 : 24)) { m.state = 'idle'; m.seek = 0; m.home = [m.x, m.z]; m.wait = 1 + Math.random() * 2; }
     let mv = 0, vx = 0, vz = 0;
     if (!busy) {
-      if (m.state === 'chase') { const dx = P.x - m.x, dz = P.z - m.z, rg = mobRng(m); if (rg ? dP > rg || !clearLine(m.x, m.z, P.x, P.z) : dP > 0.9 + m.r + P.r) { vx = dx / dP; vz = dz / dP; mv = mobPace(T); if (m.seek && dP <= 10) m.seek = 0; } else { m.dir = dirOf(dx, dz); if (m.cool <= 0) { m.anim = 'atk'; m.t = 0; m.done = {}; m.cool = 1.7 + Math.random() * 0.5; } } }
+      if (m.state === 'chase') { const dx = P.x - m.x, dz = P.z - m.z, rg = mobRng(m); if (T.dragon && dragonFar(m, dP, dx, dz)) { } else if (rg ? dP > rg || !clearLine(m.x, m.z, P.x, P.z) : dP > 0.9 + m.r + P.r) { vx = dx / dP; vz = dz / dP; mv = mobPace(T); if (m.seek && dP <= 10) m.seek = 0; } else { m.dir = dirOf(dx, dz); if (m.cool <= 0) { m.anim = 'atk'; m.t = 0; m.done = {}; m.cool = 1.7 + Math.random() * 0.5; if (T.dragon) dragonPick(m); } } }
       else if (m.state === 'home') { const dx = m.home[0] - m.x, dz = m.home[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.5) m.state = 'idle'; else { vx = dx / d; vz = dz / d; mv = mobPace(T); } }
       else if (m.state === 'wander') { const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.35) { m.state = 'idle'; m.wait = 2 + Math.random() * 4; } else { vx = dx / d; vz = dz / d; mv = mobPace(T); } }
       else { m.wait -= dt; if (m.wait <= 0) { const a = Math.random() * 6.28, r = 1 + Math.random() * 3; m.wt = [m.home[0] + Math.cos(a) * r, m.home[1] + Math.sin(a) * r]; { const k = dirOf(m.wt[0] - m.x, m.wt[1] - m.z), d = Math.hypot(m.wt[0] - m.x, m.wt[1] - m.z); m.wt = [m.x + DSX[k] * d, m.z + DSZ[k] * d]; } m.state = blocked(m.wt[0], m.wt[1], 0.5) ? 'idle' : 'wander'; m.wait = 1; } }
@@ -1964,8 +2057,9 @@ function updateMobs(dt) {
     if (!NET && !m.dead && m.home) { const N = nearMobs(); for (let j = 0; j < N.length; j++) { const o = N[j]; if (o === m || o.dead) continue; const dx = m.x - o.x, dz = m.z - o.z, rr = (m.r + o.r) * 0.85, d2 = dx * dx + dz * dz; if (d2 >= rr * rr) continue;
         const d = Math.sqrt(d2), sd = m.state === 'chase' ? (i & 1 ? 0.9 : -0.9) : 0, rx = d > 0.01 ? dx / d : Math.cos(i * 2.4), rz = d > 0.01 ? dz / d : Math.sin(i * 2.4), ux = rx - sd * rz, uz = rz + sd * rx, k = Math.min(rr - d, 1.8 * dt) * 2 * o.r / (m.r + o.r), nx = m.x + ux * k, nz = m.z + uz * k; if (!blocked(nx, nz, Math.min(m.r, P.r)) && !bump(m, nx, nz)) { m.x = nx; m.z = nz; } } }
     let A = mobKA(m, m.anim); if (m.anim === 'walk') { A = m.wa || (m.wa = { r: 0, n: 16, ms: 110, loop: 1 }); const k = mobMoveKA(m, m.walkV); A.r = k.r; A.n = k.n; A.ms = mobWalkMs(m, m.walkV); } const [f, end] = frameOf(A, m.t); m.f = f; const hf = A.hit != null ? A.hit : 4;
-    if (m.anim === 'atk' && f >= hf && !m.done[hf]) { m.done[hf] = 1; const rg = mobRng(m), d = Math.hypot(P.x - m.x, P.z - m.z); if (rg) { if (d < rg + 2 && !P.dead) mobShot(m); } else if (d < 1.5 + m.r + P.r) mobAttack(m); }
-    if (end) { m.anim = 'idle'; m.t = 0; }
+    if (m.anim === 'atk' && m.av && MT[m.type].dragon) dragonHit(m, f, hf, A, dt);
+    else if (m.anim === 'atk' && f >= hf && !m.done[hf]) { m.done[hf] = 1; const rg = mobRng(m), d = Math.hypot(P.x - m.x, P.z - m.z); if (rg) { if (d < rg + 2 && !P.dead) mobShot(m); } else if (d < 1.5 + m.r + P.r) mobAttack(m); }
+    if (end) { m.anim = 'idle'; m.t = 0; m.av = null; }
   }
   if (SF.dirty) { SF.dirty = 0; for (let i = mobs.length - 1; i >= 0; i--) if (mobs[i].rm) { if (P.target === mobs[i]) P.target = null; mobs.splice(i, 1); } }
   for (const n of npcs) n.t += dt * 1000;
@@ -1992,7 +2086,7 @@ function fx2Make() { if (FX2.col) return;
   const col = fx2Tex(96, 256, (x, y) => { const cx = (x + 0.5) / 48 - 1, wy = y / 256, wx = cx + (fbm(n2, x / 96 * 3, wy * 4, 3) - 0.5) * 0.7, n = fbm(n1, x / 96 * 7, wy * 6, 4), pr = 1 - Math.abs(wx) * 1.2;
     return fireRGBA(pr * 1.15 * (0.3 + 1.0 * n) - 0.22 + Math.max(0, 1 - Math.abs(wx) * 3.2) * 0.35 * n); });
   FX2.col = document.createElement('canvas'); FX2.col.width = 96; FX2.col.height = 512; const cx2 = FX2.col.getContext('2d'); cx2.drawImage(col, 0, 0); cx2.drawImage(col, 0, 256);   // stacked twice: any 256-row window is seamless
-  FX2.tmp = document.createElement('canvas'); FX2.tmp.width = 96; FX2.tmp.height = 256; const tx = FX2.tmp.getContext('2d'); FX2.mask = tx.createLinearGradient(0, 0, 0, 256); FX2.mask.addColorStop(0, 'rgba(0,0,0,0)'); FX2.mask.addColorStop(0.3, 'rgba(0,0,0,.75)'); FX2.mask.addColorStop(0.62, '#000'); FX2.mask.addColorStop(0.93, '#000'); FX2.mask.addColorStop(1, 'rgba(0,0,0,.4)');
+  FX2.tmp = document.createElement('canvas'); FX2.tmp.width = 96; FX2.tmp.height = 256; const tx = FX2.tmp.getContext('2d'); FX2.mask = tx.createLinearGradient(0, 0, 0, 256); FX2.mask.addColorStop(0, 'rgba(0,0,0,0)'); FX2.mask.addColorStop(0.3, 'rgba(0,0,0,.75)'); FX2.mask.addColorStop(0.62, '#000'); FX2.mask.addColorStop(0.93, '#000'); FX2.mask.addColorStop(1, 'rgba(0,0,0,.4)'); FX2.mask2 = tx.createLinearGradient(0, 0, 0, 256); for (const [q, v] of [[0, 0], [0.3, 0.75], [0.58, 1], [0.78, 1], [0.92, 0.45], [1, 0]]) FX2.mask2.addColorStop(q, `rgba(0,0,0,${v})`);   /* mask2: the foot fades out too (flames standing on a body, not on the ground) */
   // meteor tail: head on the right, tapering and tearing apart toward the left
   FX2.trail = fx2Tex(256, 64, (x, y) => { const u = (x + 0.5) / 256, v = (y + 0.5) / 32 - 1, hw = 0.1 + 0.9 * Math.pow(u, 0.6), wv = v + (fbm(n3, u * 9, v * 1.5 + 5, 3) - 0.5) * 0.8 * (1 - u), n = fbm(n4, u * 14, v * 2.5, 4), pr = 1 - Math.abs(wv) / hw;
     return fireRGBA(pr * (0.15 + 1.05 * Math.pow(u, 1.3)) * (0.45 + 0.9 * n) + Math.max(0, 1 - Math.abs(wv) / hw * 2.5) * Math.pow(u, 3) * 0.5); });
@@ -2008,9 +2102,9 @@ function fx2Make() { if (FX2.col) return;
   FX2.burn = fx2Tex(128, 128, (x, y) => { const dx = (x + 0.5) / 64 - 1, dy = (y + 0.5) / 64 - 1, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx), st = fbm(n2, a / 6.283 * 64, 0.5, 3), n = fbm(n3, x / 128 * 8, y / 128 * 8, 4), e = cl01((1 - r * (0.75 + 0.5 * n) - (r > 0.4 ? (1 - st) * 0.5 * (r - 0.4) * 3 : 0)) * 2.2); return [22 + 20 * n, 14 + 12 * n, 10 + 8 * n, 235 * e]; }); }
 function fxIm(c, im, X, Y, w, h, rot, al) { if (al <= 0.01 || w < 1) return; c.globalAlpha = Math.min(1, al); if (rot) { c.save(); c.translate(X, Y); c.rotate(rot); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); } else c.drawImage(im, X - w / 2, Y - h / 2, w, h); }
 // a scrolling column of fire: two layers rising at different speeds, faded out toward the top through a mask
-function fireCol(c, X, Yb, Yt, W, sc, al) { if (al <= 0.01 || Yb - Yt < 2) return; const x = FX2.tmp.getContext('2d'), s1 = Math.floor((sc * 256) % 256), s2 = Math.floor((sc * 1.7 * 256 + 97) % 256);
+function fireCol(c, X, Yb, Yt, W, sc, al, soft) { if (al <= 0.01 || Yb - Yt < 2) return; const x = FX2.tmp.getContext('2d'), s1 = Math.floor((sc * 256) % 256), s2 = Math.floor((sc * 1.7 * 256 + 97) % 256);
   x.globalCompositeOperation = 'copy'; x.globalAlpha = 1; x.drawImage(FX2.col, 0, s1, 96, 256, 0, 0, 96, 256); x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.8; x.drawImage(FX2.col, 0, s2, 96, 256, 22, 0, 52, 256);
-  x.globalAlpha = 1; x.globalCompositeOperation = 'destination-in'; x.fillStyle = FX2.mask; x.fillRect(0, 0, 96, 256); c.globalAlpha = Math.min(1, al); c.drawImage(FX2.tmp, X - W / 2, Yt, W, Yb - Yt); }
+  x.globalAlpha = 1; x.globalCompositeOperation = 'destination-in'; x.fillStyle = soft ? FX2.mask2 : FX2.mask; x.fillRect(0, 0, 96, 256); c.globalAlpha = Math.min(1, al); c.drawImage(FX2.tmp, X - W / 2, Yt, W, Yb - Yt); }
 function metPos(o, p) { const q = 1 - p; return [o.x - 9 * q, o.z - 4.4 * q, 30 * q]; }   // from 30 m up, on the same slant; p = 1 is the circle's exact centre on the ground
 const MET_WAIT = 3, MET_FALL = 1;   // the circle burns 3 s; the meteor shows for the last 1 s (30 m at twice the old speed) and touches down just before the blast
 function meteorDraw(c, o, k, M) { const s = (o.age - (o.life - MET_FALL)) / (MET_FALL - 0.04); if (s <= 0) return; const p = Math.pow(Math.min(1, s), 1.5), [wx, wz, wh] = metPos(o, p), [X, Y] = toScr(wx, wz, wh), [Xb, Yb] = toScr(...metPos(o, Math.max(0, p - 0.05))), ang = Math.atan2(Y - Yb, X - Xb);
@@ -2460,7 +2554,7 @@ function draw() {
     else if (it.n) { R = drawNpc(it.n); }
     else { const m = it.m;
       if (m.kind === 'scare') { if (m.dead && m.deadT > 0.5) continue; const a = m.dead ? Math.max(0, 1 - m.deadT * 2) : 1; spr(m.flash > 0.4 ? IMG.npcW : IMG.npc, NA[m.anim].r, m.f, m.x, m.z, a, m.flip, SZ.npc); R = sprRect(m.x, m.z, SZ.npc); }
-      else { const a = m.dead ? Math.max(0, Math.min(1, (4 - m.deadT) / 1.5)) : 1 - (m.spawnT || 0); if (a <= 0) continue; if (m.elite && !m.dead) { const X = sx(m.x), Y = sy(m.z, 0), rr = 0.62 * m.sc * PPM * (1 + Math.sin(clock * 4 + m.home[0]) * 0.06); g.save(); g.globalAlpha = 0.55 * a; g.strokeStyle = '#ffc94a'; g.lineWidth = 2; g.beginPath(); g.ellipse(X, Y, rr, rr * SP, 0, 0, 6.283); g.stroke(); g.restore(); } R = drawMob(m, a); } }
+      else { const a = m.dead ? (MT[m.type] && MT[m.type].dragon ? +(m.deadT < DDT.end) : Math.max(0, Math.min(1, (4 - m.deadT) / 1.5))) : 1 - (m.spawnT || 0); if (a <= 0) continue; if (m.elite && !m.dead) { const X = sx(m.x), Y = sy(m.z, 0), rr = 0.62 * m.sc * PPM * (1 + Math.sin(clock * 4 + m.home[0]) * 0.06); g.save(); g.globalAlpha = 0.55 * a; g.strokeStyle = '#ffc94a'; g.lineWidth = 2; g.beginPath(); g.ellipse(X, Y, rr, rr * SP, 0, 0, 6.283); g.stroke(); g.restore(); } R = drawMob(m, a); } }
     // every static run in front of this one, drawn again over it, clipped to its rect (snapped to device pixels so the clip edge stays hard)
     if (R[1] < cam.x || R[0] > cam.x + VW || R[3] < cam.y || R[2] > cam.y + VH) continue;
     const O = it.o ? coverRuns(query(R[0], R[1], R[2], R[3], it.z, 1), R) : query(R[0], R[1], R[2], R[3], it.z, 1); if (!O.length) continue;
@@ -2739,7 +2833,7 @@ function drawFx() {
   // quest marker over the guard
   const q = curQ(), gd = q && npcs.find(n => n.id === q.giver), mk = q && (!S.qa || S.qn >= qGoal()); if (gd && mk) { const [X, Y] = toScr(gd.x, gd.z, 3.55); const by = Math.sin(clock * 4) * 3, ch = S.qa ? '?' : '!'; const fs = Math.round(18 + z * 4); c.font = `${fs}px "Black Han Sans"`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = '#1a1006'; c.strokeText(ch, X, Y + by); const gr = c.createLinearGradient(0, Y + by - fs * 0.8, 0, Y + by); gr.addColorStop(0, '#f8e0a0'); gr.addColorStop(1, '#c87818'); c.fillStyle = gr; c.fillText(ch, X, Y + by); }
   for (const o of fx) {
-    const k = o.age / o.life; if (skFx(c, o, k, z)) continue; if (FXT.ok && fxTex(c, o, k, z)) continue;
+    const k = o.age / o.life; if (o.t === 'dbreath') { dbreathDraw(c, o, z); continue; } if (o.t === 'dburn') { dburnDraw(c, o, z); continue; } if (skFx(c, o, k, z)) continue; if (FXT.ok && fxTex(c, o, k, z)) continue;
     if (o.t === 'spark') { const [X, Y] = toScr(o.x, o.z, o.h); const R = (o.big ? 34 : 22) * (0.6 + k) * z / 2; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - k; const gr = c.createRadialGradient(X, Y, 0, X, Y, R); gr.addColorStop(0, '#fffbe0'); gr.addColorStop(0.3, '#ffcf4a'); gr.addColorStop(1, 'rgba(255,120,20,0)'); c.fillStyle = gr; c.beginPath(); c.arc(X, Y, R, 0, 7); c.fill(); c.strokeStyle = '#fff2b0'; c.lineWidth = 2; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.3, r1 = R * 0.3, r2 = R * (1.1 + (i % 2) * 0.5); c.beginPath(); c.moveTo(X + Math.cos(a) * r1, Y + Math.sin(a) * r1); c.lineTo(X + Math.cos(a) * r2, Y + Math.sin(a) * r2); c.stroke(); } c.restore(); }
     else if (o.t === 'crescent') { const [X, Y] = toScr(o.x, o.z, 0.9); const R = 46 * z / 2 * (0.8 + k * 0.4), a0 = -2.4 + k * 1.2; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - k * k; c.translate(X, Y); c.scale(1, 0.75); for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(0, 0, R - i * 5, a0, a0 + 2.6); c.strokeStyle = i ? 'rgba(90,170,255,.55)' : '#e8f6ff'; c.lineWidth = (i ? 9 : 4) * z / 2; c.shadowColor = '#4aa8ff'; c.shadowBlur = 14; c.stroke(); } c.restore(); }
     else if (o.t === 'boom') { const [X, Y] = toScr(o.x, o.z, o.h || 0.3), [Xg, Yg] = toScr(o.x, o.z, 0), ga = o.h ? 0.3 : 1;   /* ga: a burst up in the air only throws a faint light on the ground */ const R = (0.3 + k * 0.9) * o.r * PPM * z, e = 1 - (1 - k) * (1 - k); c.save(); c.globalCompositeOperation = 'lighter';
