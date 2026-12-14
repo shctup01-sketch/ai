@@ -1116,9 +1116,16 @@ def rig_humanoid(ob, H, args):
     if getattr(args, 'ghost', False) or STIFF:   # legless floating spirit: the legs ride rigidly on the pelvis (the robe never strides), idle/walk hover with a slow bob
         LEGS = [b_ for b_ in BF if b_.startswith(('thigh_', 'calf_', 'foot_', 'ball_'))]
         UPK = [float(v) for v in args.upper_damp.split(',')] if getattr(args, 'upper_damp', None) else None; ROOTED = bool(getattr(args, 'rooted', False)); RIGID_ARMS = bool(getattr(args, 'ghost_arms', False)) or STIFF; ARMB = [b_ for b_ in BF if b_.startswith(('clavicle_', 'upperarm_', 'lowerarm_', 'hand_', 'thumb', 'index', 'middle', 'ring', 'pinky'))]
+        DRIFT = bool(getattr(args, 'ghost_drift', False)); IDLE0 = plan.get('idle')
         def ghostly(nm, n, pf):
             def g(i):
                 R, T, X = pf(i)
+                if DRIFT and nm == 'walk' and IDLE0:   # a spirit does not stride or swing its arms: it travels in its idle pose and only drifts
+                    R, T, X = IDLE0[1](int(i * IDLE0[0] / n) % IDLE0[0]); R = dict(R); T = dict(T)
+                    for sd, ph in (('l', 0.0), ('r', 2.1)):   # both arms held out ahead, reaching, each wavering on its own
+                        Wa = rot('X', -(float(getattr(args, 'ghost_reach', 1.1)) + 0.07 * math.sin(2 * math.pi * i / n + ph)))
+                        for b_ in ARMB:
+                            if b_.endswith('_' + sd) and not b_.startswith('clavicle') and b_ in R: R[b_] = Wa @ R[b_]
                 if not STIFF:
                     for b_ in LEGS: R.pop(b_, None)   # bake(): a bone without a rotation keeps its rest pose relative to its parent
                 if RIGID_ARMS:   # arms hung with long wisps: they ride on the chest (no reach that would drag the wisps off the body)
@@ -1152,6 +1159,10 @@ def rig_humanoid(ob, H, args):
                 elif nm in ('idle', 'walk') and not STIFF:
                     u = i / n; T['pelvis'] = prest + Vector((0, 0, (0.03 + 0.025 * math.sin(2 * math.pi * u * (1 if nm == 'idle' else 2))) * H))
                     W = rot('X', (0.12 if nm == 'walk' else 0.0) + 0.03 * math.sin(2 * math.pi * u)); R2 = {}
+                    if DRIFT:   # one long rise and fall a cycle, a slow roll from side to side a quarter turn behind it, a steady lean into the glide
+                        s1 = math.sin(2 * math.pi * u); c1 = math.sin(2 * math.pi * u - 1.3)
+                        T['pelvis'] = prest + Vector((0.012 * H * c1 if nm == 'walk' else 0, 0, (0.05 + 0.04 * s1) * H))
+                        W = rot('Y', (0.045 if nm == 'walk' else 0.02) * c1) @ rot('X', (0.1 if nm == 'walk' else 0.0) + 0.025 * c1)
                     for b_, r in R.items(): R2[b_] = W @ r   # walk: lean into the glide
                     R.clear(); R.update(R2); T['pelvis'] = W @ (T['pelvis'] - prest) + prest
                 return R, T, X
@@ -3651,6 +3662,8 @@ def main():
     ap.add_argument('--ghost', action='store_true', help='humanoid: legless floating spirit (robe to the ground, no legs): legs rigid on the pelvis, hovering idle and glide walk')
     ap.add_argument('--stiff-upper', action='store_true', help='humanoid with big back wings fused to the arms (harpy): legs walk, the upper body (arms, spine, head) moves as one block; attack = rear back and lunge')
     ap.add_argument('--upper-damp', help='with --stiff-upper: "arms,torso" fractions (e.g. 0.55,0.5) of the clip motion kept instead of a rigid block (harpy: the hands move again)')
+    ap.add_argument('--ghost-drift', action='store_true', help='with --ghost: travel in the idle pose (no stride, no arm swing) on one slow rise and fall a cycle')
+    ap.add_argument('--ghost-reach', type=float, default=1.1, help='with --ghost-drift: how far the arms are raised ahead (radians)')
     ap.add_argument('--rooted', action='store_true', help='with --ghost: a walking tree (roots, no legs): no hover, idle/walk rock on the roots')
     ap.add_argument('--ghost-arms', action='store_true', help='with --ghost: arms ride rigidly on the chest (long wisps hang from them) and the attack is a whole-body surge')
     ap.add_argument('--no-mane', action='store_true', help='quad: no mane spring chain (a rider sits on the back: the chain would sway the rider)')
