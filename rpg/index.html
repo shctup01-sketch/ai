@@ -520,7 +520,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=248" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=249" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -595,14 +595,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=248"></script>
+<script src="audio.js?v=249"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 248;
+const CELL = 80, AX = 40, AY = 60, V = 249;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -679,11 +679,11 @@ const P = { x: -1, z: -0.5, r: 0.3, dir: 0, anim: 'idle', t: 0, f: 0, hp: 0, mp:
 // ---- classes: the chosen character (S.ch, e.g. 'archer_f') decides the class; each class has its own start stats, gear, reach and skills ----
 const CLS = {
   knight: { name: '기사', main: 'str', range: 0, st: ACC.ST.knight, hp: (lv, st) => NET ? 150 + lv * (st.con >= 18 ? 15 : st.con >= 15 ? 13 : 11) : 36 + lv * (st.con >= 18 ? 18 : st.con >= 15 ? 16 : 14), mp: lv => NET ? 230 + lv * 2 : 20 + lv * 2,
-    sk: { s1: { name: '강타', mp: NET ? 30 : 10, cd: 5 }, s2: { name: '회전 베기', mp: NET ? 60 : 18, cd: 9 }, s3: { name: '전투의 함성', mp: NET ? 40 : 15, cd: 20, msg: '전투의 함성! 10초간 명중 +5, 추가 대미지 +5.' } } },
+    sk: { s1: { name: 'Bash', mp: NET ? 30 : 10, cd: 5 }, s2: { name: 'Whirlwind', mp: NET ? 60 : 18, cd: 9 }, s3: { name: 'War Cry', mp: NET ? 40 : 15, cd: 20, msg: 'War Cry! 10초간 명중 +5, 추가 대미지 +5.' } } },
   archer: { name: '궁수', main: 'dex', range: 12, shot: 'arrow', st: ACC.ST.archer, hp: lv => NET ? 150 + lv * 10 : 26 + lv * 12, mp: lv => NET ? 200 + lv * 3 : 30 + lv * 4,
-    sk: { s1: { name: '조준 사격', mp: NET ? 20 : 12, cd: 4 }, s2: { name: '연사', mp: NET ? 40 : 22, cd: 8 }, s3: { name: '매의 눈', mp: NET ? 30 : 18, cd: 20, msg: '매의 눈! 300초간 치명 +10%, 사거리 +6m.' } } },
+    sk: { s1: { name: 'Aimed Shot', mp: NET ? 20 : 12, cd: 4 }, s2: { name: 'Triple Shot', mp: NET ? 40 : 22, cd: 8 }, s3: { name: 'Hawk Eye', mp: NET ? 30 : 18, cd: 20, msg: 'Hawk Eye! 300초간 치명 +10%, 사거리 +6m.' } } },
   mage: { name: '마법사', main: 'int', range: 12, shot: 'fire', st: ACC.ST.mage, hp: lv => NET ? 120 + lv * 7 : 22 + lv * 8, mp: lv => NET ? 250 + lv * 8 : 50 + lv * 10,
-    sk: { s1: { name: '화염구', mp: NET ? 15 : 10, cd: 3 }, s2: { name: '화염 폭풍', mp: NET ? 50 : 30, cd: 8 }, s3: { name: '마력 집중', mp: NET ? 30 : 20, cd: 20, msg: '마력 집중! 10초간 명중 +5, 추가 대미지 +5.' } } } };
+    sk: { s1: { name: 'Fireball', mp: NET ? 15 : 10, cd: 3 }, s2: { name: 'Firestorm', mp: NET ? 50 : 30, cd: 8 }, s3: { name: 'Arcane Focus', mp: NET ? 30 : 20, cd: 20, msg: 'Arcane Focus! 10초간 명중 +5, 추가 대미지 +5.' } } } };
 const CID = CLS[(S.ch || '').split('_')[0]] ? S.ch.split('_')[0] : 'knight', CC = CLS[CID];
 // ================= items (설계서: 아이템 구성 원칙 · 무기 · 방어구 · 장신구 · 벨트 체계 · 물약 · 재료) =================
 // no grades: every named item has its own numbers, material, weight, safe enchant level, classes and source.
@@ -1289,45 +1289,45 @@ function drink(k) { const b = BP[k]; if (b.cls && b.cls !== CID) { toast(`${CLS[
 const SKBOOK = { knight: '기술서', archer: '비급서', mage: '마법서' }, ALLW = !NET && /[?&]allw=1(&|$)/.test(location.search);
 const SKD = {
   knight: [
-    { id: 's1', lv: 1, n: '강타', k: '단일 공격', mp0: 30, cd: 5, ic: 'skill_bash', d: '무기 대미지 + 2d12 + 10' },
-    { id: 'k_shove', lv: 5, n: '방패 밀치기', k: '제어', mp0: 20, cd: 12, go: 1, d: '무기 대미지 + 1d6, 1.5초 기절 (방패 필요)' },
-    { id: 's2', lv: 10, n: '회전 베기', k: '광역', mp0: 60, cd: 9, ic: 'skill_whirl', d: '반경 2.5m 모두에게 무기 대미지 + 1d10' },
-    { id: 's3', lv: 15, n: '전투의 함성', k: '강화', mp0: 40, cd: 20, ic: 'skill_warcry', sb: 10, d: '10초간 명중 +5, 추가 대미지 +5' },
-    { id: 'k_taunt', lv: 20, n: '도발', k: '제어', mp0: 15, cd: 8, d: '반경 6m 몬스터가 6초간 나를 공격' },
-    { id: 'k_def', lv: 25, n: '디펜스', k: '강화', mp0: 40, cd: 5, sb: 300, add: 1, d: '300초간 AC −8' },
-    { id: 'k_wall', lv: 30, n: '철벽', k: '방어', mp0: 50, cd: 60, sb: 8, d: '8초간 받는 피해 −40%' },
-    { id: 'k_guard', lv: 35, n: '방패 수호', k: '방어', mp0: 40, cd: 5, sb: 300, add: 1, d: '300초간 화살·마법 같은 원거리 공격을 30% 확률로 막아낸다 (방패 필요)' },
-    { id: 'k_charge', lv: 40, n: '돌진', k: '이동 공격', mp0: 40, cd: 10, d: '대상에게 15m 돌진, 무기 대미지 + 2d8 + L/4, 부딪힌 적 3~5초 기절' },
-    { id: 'k_berserk', lv: 45, n: '버서커', k: '강화', mp0: 50, cd: 5, sb: 300, add: 1, d: '300초간 추가 대미지 +10, 대신 AC +10 (방어가 약해진다)' },
-    { id: 'k_thirst', lv: 50, n: '피의 갈증', k: '지속', mp0: 0, cd: 0, pas: 1, d: '입힌 물리 피해의 4%를 HP로 회복 (상시)' },
-    { id: 'k_cleave', lv: 60, n: '대지 가르기', k: '광역', mp0: 80, cd: 14, d: '전방 5m 부채꼴에 무기 대미지 × 1.6, 2초 둔화' },
-    { id: 'k_will', lv: 70, n: '불굴의 의지', k: '생존', mp0: 60, cd: 180, sb: 6, d: '6초 동안 HP가 1 아래로 내려가지 않음' } ],
+    { id: 's1', lv: 1, n: 'Bash', k: '단일 공격', mp0: 30, cd: 5, ic: 'skill_bash', d: '무기 대미지 + 2d12 + 10' },
+    { id: 'k_shove', lv: 5, n: 'Shield Shove', k: '제어', mp0: 20, cd: 12, go: 1, d: '무기 대미지 + 1d6, 1.5초 기절 (방패 필요)' },
+    { id: 's2', lv: 10, n: 'Whirlwind', k: '광역', mp0: 60, cd: 9, ic: 'skill_whirl', d: '반경 2.5m 모두에게 무기 대미지 + 1d10' },
+    { id: 's3', lv: 15, n: 'War Cry', k: '강화', mp0: 40, cd: 20, ic: 'skill_warcry', sb: 10, d: '10초간 명중 +5, 추가 대미지 +5' },
+    { id: 'k_taunt', lv: 20, n: 'Taunt', k: '제어', mp0: 15, cd: 8, d: '반경 6m 몬스터가 6초간 나를 공격' },
+    { id: 'k_def', lv: 25, n: 'Defense', k: '강화', mp0: 40, cd: 5, sb: 300, add: 1, d: '300초간 AC −8' },
+    { id: 'k_wall', lv: 30, n: 'Iron Wall', k: '방어', mp0: 50, cd: 60, sb: 8, d: '8초간 받는 피해 −40%' },
+    { id: 'k_guard', lv: 35, n: 'Shield Ward', k: '방어', mp0: 40, cd: 5, sb: 300, add: 1, d: '300초간 화살·마법 같은 원거리 공격을 30% 확률로 막아낸다 (방패 필요)' },
+    { id: 'k_charge', lv: 40, n: 'Charge', k: '이동 공격', mp0: 40, cd: 10, d: '대상에게 15m 돌진, 무기 대미지 + 2d8 + L/4, 부딪힌 적 3~5초 기절' },
+    { id: 'k_berserk', lv: 45, n: 'Berserker', k: '강화', mp0: 50, cd: 5, sb: 300, add: 1, d: '300초간 추가 대미지 +10, 대신 AC +10 (방어가 약해진다)' },
+    { id: 'k_thirst', lv: 50, n: 'Bloodthirst', k: '지속', mp0: 0, cd: 0, pas: 1, d: '입힌 물리 피해의 4%를 HP로 회복 (상시)' },
+    { id: 'k_cleave', lv: 60, n: 'Earth Cleave', k: '광역', mp0: 80, cd: 14, d: '전방 5m 부채꼴에 무기 대미지 × 1.6, 2초 둔화' },
+    { id: 'k_will', lv: 70, n: 'Unyielding Will', k: '생존', mp0: 60, cd: 180, sb: 6, d: '6초 동안 HP가 1 아래로 내려가지 않음' } ],
   archer: [
-    { id: 's1', lv: 1, n: '조준 사격', k: '단일 공격', mp0: 20, cd: 4, ic: 'skill_aim', d: '활 대미지 + 2d8 + 4, 명중 +5' },
-    { id: 'a_trap', lv: 5, n: '덫 설치', k: '제어', mp0: 25, cd: 15, d: '발밑에 덫을 놓는다. 밟은 몬스터 3초 속박 (최대 2개, 60초 유지)' },
-    { id: 's2', lv: 10, n: '연사', k: '단일 공격', mp0: 40, cd: 0, ic: 'skill_volley', d: '화살 3발, 각 일반 공격과 같은 대미지·명중 (곁에 다른 몬스터가 있으면 나눠 쏘고, 없으면 대상 하나에 3발 모두)' },
-    { id: 's3', lv: 15, n: '매의 눈', k: '강화', mp0: 30, cd: 30, ic: 'skill_hawkeye', sb: 300, d: '300초간 치명 +10%, 사거리 +6m' },
-    { id: 'a_roll', lv: 20, n: '뒤로 구르기', k: '이동', mp0: 20, cd: 10, d: '5m 뒤로 구르고 1초간 회피 +10' },
-    { id: 'a_frost', lv: 25, n: '서리 덫 도약', k: '제어 · 이동', mp0: 45, cd: 16, add: 1, d: '제자리에 얼음 덫을 던지고 뒤로 6m 재빨리 물러난다. 덫이 터지면 반경 2m 몬스터 2.5초 빙결 + 4초 둔화' },
-    { id: 'a_rain', lv: 30, n: '화살비', k: '광역', mp0: 70, cd: 12, d: '활 사거리 안 대상 지점 반경 4.5m에 3초간 초당 활 대미지 × 0.7' },
-    { id: 'a_pierce', lv: 40, n: '관통 사격', k: '부채꼴 공격', mp0: 50, cd: 10, d: '전방 부채꼴로 화살 15발 — 12m 안 모두에게 활 대미지 + 3d8 + L/4' },
-    { id: 'a_mark', lv: 50, n: '사냥꾼의 표식', k: '약화', mp0: 30, cd: 20, d: '대상이 15초간 받는 피해 +12%' },
-    { id: 'a_wind', lv: 60, n: '바람의 발걸음', k: '강화', mp0: 60, cd: 30, sb: 20, d: '20초간 공격 속도 +20%, 이동 속도 +20%' },
-    { id: 'a_reaper', lv: 70, n: '스틸 화살', k: '강화', mp0: 0, cd: 5, sb: 300, hp: 50, ic: 'skill_a_steal', d: '생명력 50을 희생해 300초간 물리 공격 대미지의 20%만큼 MP를 흡수한다' } ],
+    { id: 's1', lv: 1, n: 'Aimed Shot', k: '단일 공격', mp0: 20, cd: 4, ic: 'skill_aim', d: '활 대미지 + 2d8 + 4, 명중 +5' },
+    { id: 'a_trap', lv: 5, n: 'Snare Trap', k: '제어', mp0: 25, cd: 15, d: '발밑에 덫을 놓는다. 밟은 몬스터 3초 속박 (최대 2개, 60초 유지)' },
+    { id: 's2', lv: 10, n: 'Triple Shot', k: '단일 공격', mp0: 40, cd: 0, ic: 'skill_volley', d: '화살 3발, 각 일반 공격과 같은 대미지·명중 (곁에 다른 몬스터가 있으면 나눠 쏘고, 없으면 대상 하나에 3발 모두)' },
+    { id: 's3', lv: 15, n: 'Hawk Eye', k: '강화', mp0: 30, cd: 30, ic: 'skill_hawkeye', sb: 300, d: '300초간 치명 +10%, 사거리 +6m' },
+    { id: 'a_roll', lv: 20, n: 'Back Roll', k: '이동', mp0: 20, cd: 10, d: '5m 뒤로 구르고 1초간 회피 +10' },
+    { id: 'a_frost', lv: 25, n: 'Frost Trap Leap', k: '제어 · 이동', mp0: 45, cd: 16, add: 1, d: '제자리에 얼음 덫을 던지고 뒤로 6m 재빨리 물러난다. 덫이 터지면 반경 2m 몬스터 2.5초 빙결 + 4초 둔화' },
+    { id: 'a_rain', lv: 30, n: 'Arrow Rain', k: '광역', mp0: 70, cd: 12, d: '활 사거리 안 대상 지점 반경 4.5m에 3초간 초당 활 대미지 × 0.7' },
+    { id: 'a_pierce', lv: 40, n: 'Piercing Shot', k: '부채꼴 공격', mp0: 50, cd: 10, d: '전방 부채꼴로 화살 15발 — 12m 안 모두에게 활 대미지 + 3d8 + L/4' },
+    { id: 'a_mark', lv: 50, n: 'Hunter\'s Mark', k: '약화', mp0: 30, cd: 20, d: '대상이 15초간 받는 피해 +12%' },
+    { id: 'a_wind', lv: 60, n: 'Wind Walk', k: '강화', mp0: 60, cd: 30, sb: 20, d: '20초간 공격 속도 +20%, 이동 속도 +20%' },
+    { id: 'a_reaper', lv: 70, n: 'Steal Arrow', k: '강화', mp0: 0, cd: 5, sb: 300, hp: 50, ic: 'skill_a_steal', d: '생명력 50을 희생해 300초간 물리 공격 대미지의 20%만큼 MP를 흡수한다' } ],
   mage: [
-    { id: 's1', lv: 1, n: '화염구', k: '단일 공격', mp0: 12, cd: 1.5, ic: 'skill_fireball', d: '2d6 + L/2 + 주력' },
-    { id: 'm_mshield', lv: 5, n: '마나 방패', k: '방어', mp0: 30, cd: 30, sb: 15, d: '피해 (20 + L×3) 흡수, 15초' },
-    { id: 'm_frost', lv: 10, n: '냉기 화살', k: '제어', mp0: 18, cd: 4, d: '2d6 + L/2 + 주력, 3초 둔화' },
-    { id: 'm_chain', lv: 15, n: '체인 라이트닝', k: '연쇄', mp0: 35, cd: 6, d: '번개가 최대 8대상까지 연쇄로 튄다(최대 12m씩 전이). 각 2d8 + L/2 + 주력' },
-    { id: 'm_blink', lv: 20, n: '점멸', k: '이동', mp0: 25, cd: 12, d: '바라보는 쪽으로 8m 순간이동' },
-    { id: 'm_haste', lv: 20, n: '가속', k: '강화', mp0: 40, cd: 5, sb: 300, d: '300초간 이동 속도 +30%' },
-    { id: 'm_tornado', lv: 25, n: '서리 칼날', k: '이동 광역', mp0: 40, cd: 10, add: 1, d: '앞으로 나아가는 서리 칼날의 소용돌이. 지나는 길(반경 2.6m)의 적을 0.4초마다 2d6 + L/2 + 주력으로 베고 끌고 간다' },
-    { id: 's2', lv: 30, n: '화염 폭풍', k: '광역', mp0: 70, cd: 10, ic: 'skill_firestorm', d: '반경 3.5m, 3d8 + L + 주력' },
-    { id: 'm_pillar', lv: 35, n: '불기둥', k: '광역', mp0: 55, cd: 9, add: 1, d: '대상 자리에 불기둥이 솟는다. 반경 1.8m 4d8 + L + 주력 · 불기둥이 3초간 타오르며 안에 있는 적을 계속 불태운다' },
-    { id: 's3', lv: 40, n: '마력 집중', k: '강화', mp0: 0, cd: 90, ic: 'skill_focus', sb: 10, d: '10초간 주문 MP 소모 −50%, 주력 +5' },
-    { id: 'm_prison', lv: 50, n: '얼음 감옥', k: '제어', mp0: 60, cd: 25, d: '반경 3m 몬스터 2.5초 빙결 (우두머리 1초)' },
-    { id: 'm_meteor', lv: 60, n: '유성', k: '광역', mp0: 150, cd: 20, d: '3초 뒤 마법진 한가운데로 유성이 떨어진다. 반경 8m에 5d10 + L×1.5 + 주력×2' },
-    { id: 'm_stop', lv: 70, n: '시간 정지', k: '생존', mp0: 100, cd: 180, sb: 3, d: '3초간 무적, 행동 불가, 이후 MP 30% 회복' } ] };
+    { id: 's1', lv: 1, n: 'Fireball', k: '단일 공격', mp0: 12, cd: 1.5, ic: 'skill_fireball', d: '2d6 + L/2 + 주력' },
+    { id: 'm_mshield', lv: 5, n: 'Mana Shield', k: '방어', mp0: 30, cd: 30, sb: 15, d: '피해 (20 + L×3) 흡수, 15초' },
+    { id: 'm_frost', lv: 10, n: 'Frost Bolt', k: '제어', mp0: 18, cd: 4, d: '2d6 + L/2 + 주력, 3초 둔화' },
+    { id: 'm_chain', lv: 15, n: 'Chain Lightning', k: '연쇄', mp0: 35, cd: 6, d: '번개가 최대 8대상까지 연쇄로 튄다(최대 12m씩 전이). 각 2d8 + L/2 + 주력' },
+    { id: 'm_blink', lv: 20, n: 'Blink', k: '이동', mp0: 25, cd: 12, d: '바라보는 쪽으로 8m 순간이동' },
+    { id: 'm_haste', lv: 20, n: 'Haste', k: '강화', mp0: 40, cd: 5, sb: 300, d: '300초간 이동 속도 +30%' },
+    { id: 'm_tornado', lv: 25, n: 'Frost Blades', k: '이동 광역', mp0: 40, cd: 10, add: 1, d: '앞으로 나아가는 서리 칼날의 소용돌이. 지나는 길(반경 2.6m)의 적을 0.4초마다 2d6 + L/2 + 주력으로 베고 끌고 간다' },
+    { id: 's2', lv: 30, n: 'Firestorm', k: '광역', mp0: 70, cd: 10, ic: 'skill_firestorm', d: '반경 3.5m, 3d8 + L + 주력' },
+    { id: 'm_pillar', lv: 35, n: 'Flame Pillar', k: '광역', mp0: 55, cd: 9, add: 1, d: '대상 자리에 불기둥이 솟는다. 반경 1.8m 4d8 + L + 주력 · 불기둥이 3초간 타오르며 안에 있는 적을 계속 불태운다' },
+    { id: 's3', lv: 40, n: 'Arcane Focus', k: '강화', mp0: 0, cd: 90, ic: 'skill_focus', sb: 10, d: '10초간 주문 MP 소모 −50%, 주력 +5' },
+    { id: 'm_prison', lv: 50, n: 'Ice Prison', k: '제어', mp0: 60, cd: 25, d: '반경 3m 몬스터 2.5초 빙결 (우두머리 1초)' },
+    { id: 'm_meteor', lv: 60, n: 'Meteor', k: '광역', mp0: 150, cd: 20, d: '3초 뒤 마법진 한가운데로 유성이 떨어진다. 반경 8m에 5d10 + L×1.5 + 주력×2' },
+    { id: 'm_stop', lv: 70, n: 'Time Stop', k: '생존', mp0: 100, cd: 180, sb: 3, d: '3초간 무적, 행동 불가, 이후 MP 30% 회복' } ] };
 const SKMF = { knight: 0.34, archer: 0.58, mage: 0.6 };
 for (const c in SKD) for (const s of SKD[c]) { s.cls = c; s.mp = NET ? s.mp0 : Math.round(s.mp0 * SKMF[c]); if (!s.ic) s.ic = 'skill_' + s.id; }
 P.sb = {}; P.ms = 0;
@@ -1521,7 +1521,7 @@ function mobAttack(m) { if (Math.random() > mobHitChance(m)) { addNum(P, 0, 'mis
   let v = Math.round((dice(m.dmg[0], m.dmg[1]) + m.dmg[2]) * (m.dm || 1)); { const ac = acNow(); if (ac < 0) v -= Math.floor(Math.random() * (Math.floor(-ac / 4) + 1)); } v -= ST.dr; hurtPlayer(Math.max(1, v), m); }
 function hurtPlayer(v, from) {
   if (P.dead) return; if (!NET && ST.udr && from && isUD(from)) v = Math.max(1, Math.round(v * (1 - ST.udr / 100)));
-  if (!NET && P.sb) { if (P.sb.m_stop > 0) { addNum(P, 0, 'miss'); return; } if (P.sb.k_wall > 0) v = Math.max(1, Math.round(v * 0.6)); if (P.sb.m_mshield > 0 && P.ms > 0) { const a = Math.min(P.ms, v); P.ms -= a; v -= a; if (P.ms <= 0) { P.sb.m_mshield = 0; log('마나 방패가 깨졌습니다.'); } if (v <= 0) { addNum(P, 0, 'miss'); return; } } if (P.sb.k_will > 0 && P.hp - v < 1) v = Math.max(0, Math.ceil(P.hp) - 1); }
+  if (!NET && P.sb) { if (P.sb.m_stop > 0) { addNum(P, 0, 'miss'); return; } if (P.sb.k_wall > 0) v = Math.max(1, Math.round(v * 0.6)); if (P.sb.m_mshield > 0 && P.ms > 0) { const a = Math.min(P.ms, v); P.ms -= a; v -= a; if (P.ms <= 0) { P.sb.m_mshield = 0; log('Mana Shield가 깨졌습니다.'); } if (v <= 0) { addNum(P, 0, 'miss'); return; } } if (P.sb.k_will > 0 && P.hp - v < 1) v = Math.max(0, Math.ceil(P.hp) - 1); }
   P.hp -= v; P.hurtT = 4; addNum(P, v, 'taken'); if (P.anim === 'idle' || P.anim === 'walk') { P.anim = 'hit'; P.t = 0; }
   if ((!P.target || P.target.dead) && from && !from.dead && !P.goal) { P.target = from; P.engage = !NOATK() || P.auto; }
   if (P.hp <= 0) { P.hp = 0; P.dead = true; P.anim = 'death'; P.t = 0; P.auto = false; syncAuto(); P.target = null; SND.play('death'); log('쓰러졌습니다…'); setTimeout(() => $('revive').style.display = 'block', 1500); }
@@ -1563,11 +1563,11 @@ function castSk(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) ret
     case 'k_shove': { if (!eqOf('shield')) { toast('방패를 들어야 쓸 수 있습니다'); return false; } if (!needT(2.4 + (T ? T.r || 0.3 : 0))) return false; pay(); swing(); SND.play('swing', P.x, P.z, true);
       skAfter(0.16, () => { if (T.dead) return; const r = wRoll(T); r.v += dice(1, 6); skHit(T, r, { stun: 1.5, big: 1 }); SND.play('shove', T.x, T.z); addFx({ t: 'shove', x: T.x, z: T.z, life: 0.45, dir: P.dir }); shake = 5; }); return true; }
     case 'k_taunt': { pay(); swing('skill'); addFx({ t: 'taunt', x: P.x, z: P.z, life: 1.0 }); SND.play('taunt', P.x, P.z); let n = 0;
-      for (const m of alive(P.x, P.z, 6)) if (m.kind === 'wolf') { m.state = 'chase'; m.prov = clock + 6; m.seek = 1; m.tauntT = 6; n++; } log(`도발! 주변 몬스터 ${n}마리가 나를 노립니다.`); return true; }
+      for (const m of alive(P.x, P.z, 6)) if (m.kind === 'wolf') { m.state = 'chase'; m.prov = clock + 6; m.seek = 1; m.tauntT = 6; n++; } log(`Taunt! 주변 몬스터 ${n}마리가 나를 노립니다.`); return true; }
     case 'k_def': case 'k_berserk': case 'k_guard': { if (id === 'k_guard' && !eqOf('shield')) { toast('방패를 들어야 쓸 수 있습니다'); return false; }
       pay(); P.sb[id] = s.sb; addFx({ t: id === 'k_berserk' ? 'willup' : id === 'k_def' ? 'wallup' : 'shieldup', x: P.x, z: P.z, life: 0.9 }); SND.play(id === 'k_berserk' ? 'warcry' : 'wall', P.x, P.z); log(`${s.n}! ${s.d}`); return true; }
     case 'k_wall': case 'k_will': { pay(); P.sb[id] = s.sb; addFx({ t: id === 'k_wall' ? 'wallup' : 'willup', x: P.x, z: P.z, life: 0.9 }); SND.play(id === 'k_wall' ? 'wall' : 'will', P.x, P.z); log(`${s.n}! ${s.d}`); return true; }
-    case 'k_charge': { if (!T) T = P.target = aimMob(); if (!T || Math.hypot(T.x - P.x, T.z - P.z) > 16) { log('돌진할 대상이 없습니다. (15m 안)'); return false; } pay(); const [dx, dz] = toward(T), d0 = Math.hypot(T.x - P.x, T.z - P.z), dist = Math.max(0, d0 - (T.r || 0.3) - 0.55);
+    case 'k_charge': { if (!T) T = P.target = aimMob(); if (!T || Math.hypot(T.x - P.x, T.z - P.z) > 16) { log('Charge할 대상이 없습니다. (15m 안)'); return false; } pay(); const [dx, dz] = toward(T), d0 = Math.hypot(T.x - P.x, T.z - P.z), dist = Math.max(0, d0 - (T.r || 0.3) - 0.55);
       P.dir = dirOf(dx, dz); P.anim = 'walk'; addFx({ t: 'dashtr', x: P.x, z: P.z, x1: P.x + dx * dist, z1: P.z + dz * dist, life: 0.7 }); addFx({ t: 'puff', x: P.x - dx * 0.3, z: P.z - dz * 0.3, life: 0.6, r: 0.9 }); SND.play('rush', P.x, P.z, 0.06 + dist * 0.024);
       heroDash(dx, dz, dist, 0.06 + dist * 0.024, () => { swing(); const hit = new Set([T]); for (const m of alive(P.x + dx * 0.9, P.z + dz * 0.9, 1.5)) hit.add(m); for (const m of hit) { if (m.dead) continue; const r = wRoll(m); r.v += dice(2, 8) + Math.floor(S.lv / 4); skHit(m, r, { stun: 3 + Math.random() * 2, big: 1 }); } SND.play('crash', T.x, T.z); addFx({ t: 'impact', x: T.x, z: T.z, life: 0.5 }); addFx({ t: 'chargehit', x: T.x, z: T.z, dx, dz, life: 0.7 }); for (let i = 0; i < 5; i++) { const an = Math.atan2(dz, dx) + (i - 2) * 0.55; addFx({ t: 'puff', x: T.x + Math.cos(an) * 0.6, z: T.z + Math.sin(an) * 0.6, life: 0.55 + i * 0.03, r: 0.45 }); } shake = 9; HIT.stop = Math.max(HIT.stop, 0.09); P.target = T; P.engage = true; }); if (P.dash) P.dash.fx = { dx, dz, gt: 0, dt: 0 }; return true; }
     case 'k_cleave': { if (!T) T = aimMob(); const [dx, dz] = T && Math.hypot(T.x - P.x, T.z - P.z) < 7 ? toward(T) : fwd(); P.dir = dirOf(dx, dz); pay(); swing('skill'); addFx({ t: 'cleave', x: P.x, z: P.z, dx, dz, life: 0.75 }); shake = 6; SND.play('swing', P.x, P.z, true);
@@ -1587,11 +1587,11 @@ function castSk(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) ret
       for (let i = 0; i < N; i++) { const a = A0 + FAN * (i / (N - 1) * 2 - 1) + (Math.random() - 0.5) * 0.03, L = 12 + Math.random() * 0.6; shots.push(Object.assign({}, o0, { T: { x: P.x + Math.cos(a) * L, z: P.z + Math.sin(a) * L }, mult: 0, big: true, aoe: 0, wait: Math.abs(i - 7) * 0.006, kind: 'arrow', sp: 36, age: 0, vis: 1, src: P })); }
       for (const m of mobs) { if (m.dead || (m.kind !== 'wolf' && m.kind !== 'scare')) continue; const vx = m.x - P.x, vz = m.z - P.z, u = Math.hypot(vx, vz), rr = (m.r || 0.3) * 0.5; if (u > 12 + rr) continue; let da = Math.abs(Math.atan2(vz, vx) - A0); if (da > Math.PI) da = 2 * Math.PI - da; if (da > FAN + Math.atan2(rr + 0.3, Math.max(u, 0.5))) continue;
         skAfter(0.04 + u / 36, () => { if (m.dead) return; const r = wRoll(m); r.v += dice(3, 8) + Math.floor(S.lv / 4); skHit(m, r, { big: 1, col: '#e4ffb4' }); }); } return true; }
-    case 'a_mark': { if (!needT(14)) return false; pay(); swing('skill'); T.markT = 15; SND.play('mark', T.x, T.z); addFx({ t: 'mark', x: T.x, z: T.z, life: 0.8, m: T }); log(`${mname(T)}에게 사냥꾼의 표식을 남겼습니다.`); return true; }
+    case 'a_mark': { if (!needT(14)) return false; pay(); swing('skill'); T.markT = 15; SND.play('mark', T.x, T.z); addFx({ t: 'mark', x: T.x, z: T.z, life: 0.8, m: T }); log(`${mname(T)}에게 Hunter's Mark를 남겼습니다.`); return true; }
     case 'a_wind': { pay(); P.sb[id] = s.sb; addFx({ t: 'windup', x: P.x, z: P.z, life: 0.9 }); SND.play('wind', P.x, P.z); log(`${s.n}! ${s.d}`); return true; }
     case 'a_reaper': { if (P.hp <= s.hp + 1) { toast('생명력이 부족합니다'); return false; } pay(); P.hp -= s.hp; P.hurtT = Math.max(P.hurtT, 0.3); P.sb[id] = s.sb; addFx({ t: 'shieldup', x: P.x, z: P.z, life: 0.9 }); SND.play('mark', P.x, P.z); log(`${s.n}! ${s.d}`); return true; }   // 스틸 화살 (id는 예전 사신의 화살 그대로: 배운 스킬·책·단축창이 이어진다)
     // ---------------- mage
-    case 'm_mshield': { pay(); P.sb[id] = s.sb; P.ms = 20 + S.lv * 3; addFx({ t: 'shieldup', x: P.x, z: P.z, life: 0.8 }); SND.play('mshield', P.x, P.z); log(`마나 방패: 피해 ${P.ms} 흡수`); return true; }
+    case 'm_mshield': { pay(); P.sb[id] = s.sb; P.ms = 20 + S.lv * 3; addFx({ t: 'shieldup', x: P.x, z: P.z, life: 0.8 }); SND.play('mshield', P.x, P.z); log(`Mana Shield: 피해 ${P.ms} 흡수`); return true; }
     case 'm_frost': { if (!needT(12)) return false; pay(); swing(); proj('frost', T, 26, () => { const r = mRoll(2, 6, S.lv / 2); skHit(T, r, { slow: 3, magic: 1, col: '#bfe6ff' }); T.frzT = Math.max(T.frzT || 0, 0.25); SND.play('frosthit', T.x, T.z); addFx({ t: 'iceburst', x: T.x, z: T.z, life: 0.4, r: 0.6 }); }); SND.play('frostcast', P.x, P.z); return true; }
     case 'm_chain': { if (!needT(12)) return false; P.dir = dirOf(...toward(T)); pay(); swing(); SND.play('chain', P.x, P.z); const ho = shotOrg(P, S.ch), pts = [[ho.x, ho.z, ho.h]], hit = [T]; let cur = T;
       for (let i = 1; i < 8; i++) { let best = null, bd = 12; for (const m of alive(cur.x, cur.z, 12)) { if (hit.includes(m)) continue; const d = Math.hypot(m.x - cur.x, m.z - cur.z); if (d < bd) { bd = d; best = m; } } if (!best) break; hit.push(best); cur = best; }
@@ -1607,7 +1607,7 @@ function castSk(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) ret
     case 'm_prison': { pay(); swing('skill'); SND.play('prison', P.x, P.z); addFx({ t: 'prison', x: P.x, z: P.z, life: 0.9 }); for (const m of alive(P.x, P.z, 3)) skHit(m, { v: 1 + Math.floor(S.lv / 4), crit: false }, { frz: 2.5, frzB: 1, magic: 1, fx: false }); return true; }
     case 'm_meteor': { const ma = mouseAt(13); if (!T && !ma) T = P.target = aimMob(); const [dx, dz] = fwd(), ok = T && Math.hypot(T.x - P.x, T.z - P.z) < 13, x = ma ? ma[0] : ok ? T.x : P.x + dx * 6, z = ma ? ma[1] : ok ? T.z : P.z + dz * 6; P.dir = dirOf(x - P.x, z - P.z); pay(); swing('skill'); SND.play('cast', P.x, P.z, true);
       addFx({ t: 'meteor', x, z, life: MET_WAIT }); skAfter(MET_WAIT - MET_FALL, () => SND.play('meteorfall', x, z)); skAfter(MET_WAIT, () => { SND.play('meteorhit', x, z); addFx({ t: 'boom', x, z, life: 0.8, r: 5.5, big: 1, nos: 1 }); addFx({ t: 'mimp', x, z, life: 1.9, sc: 2, deb: Array.from({ length: 22 }, () => ({ a: Math.random() * 6.283, sp: 2 + Math.random() * 7, up: 3 + Math.random() * 6, h0: 0.3, s: 0.16 + Math.random() * 0.26, r: Math.random() * 6 })) }); DEC.push({ x, z, r: 6.8, age: 0, life: 8, hot: 2.5, rot: Math.random() * 6 }); fireBurst(x, z, true); fireBurst(x, z, true, 1.6); shake = 9; HIT.stop = Math.max(HIT.stop, 0.1); for (const m of alive(x, z, 8)) { const r = mRoll(5, 10, S.lv * 1.5 + skPow()); skHit(m, r, { magic: 1, big: 1 }); } }); return true; }
-    case 'm_stop': { pay(); P.sb[id] = s.sb; P.goal = null; P.engage = false; addFx({ t: 'stopfx', x: P.x, z: P.z, life: 3 }); SND.play('stop', P.x, P.z); log('시간 정지: 3초간 무적'); return true; }
+    case 'm_stop': { pay(); P.sb[id] = s.sb; P.goal = null; P.engage = false; addFx({ t: 'stopfx', x: P.x, z: P.z, life: 3 }); SND.play('stop', P.x, P.z); log('Time Stop: 3초간 무적'); return true; }
   }
   return false; }
 // little projectiles for the frost bolt (the arrows and fire bolts keep their own system)
@@ -3080,7 +3080,7 @@ function openDlg(kind) {
   SND.ui('open'); const d = $('dlg'); let h = ''; { const tn = npcs.find(n => n.id === kind); if (tn) tn.tk = tn.t; }
   if (kind === 'guardOld') { const done = S.qDone >= S.qGoal; h = done ? `<h3>마을 경비병</h3><p>정말 고맙소, 용사여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.</p><div class="row"><button class="btn pri" data-a="reward">보상 받기 (5,000 루엔 · 경험치 2,000)</button></div>` : `<h3>마을 경비병</h3><p>숲에서 내려온 늑대들이 다리 건너 동쪽 들판을 어슬렁거리고 있소. 늑대 ${S.qGoal}마리를 처치해 주시오. (${S.qDone}/${S.qGoal})</p><div class="row"><button class="btn" data-a="close">알겠소</button><button class="btn pri" data-a="go">사냥터로 이동</button></div>`; }
   else if (kind === 'guard') h = `<h3>마을 경비병</h3>${questDlg('guard') || '<p>마을은 내가 지키고 있소. 초원에 나간다면 훈련장 교관과 야영지의 사냥꾼부터 만나 보시오.</p>'}<div class="row"><button class="btn" data-a="close">닫기</button></div>`;
-  else if (kind === 'instructor') h = `<h3>훈련 교관 하겐</h3>${questDlg('instructor') || '<p>허수아비는 언제든 자네를 기다리고 있네. 강타와 회전 베기를 섞어 초당 대미지를 끌어올려 보게.</p>'}<div class="row"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'instructor') h = `<h3>훈련 교관 하겐</h3>${questDlg('instructor') || '<p>허수아비는 언제든 자네를 기다리고 있네. Bash와 Whirlwind를 섞어 초당 대미지를 끌어올려 보게.</p>'}<div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'hunter') h = `<h3>사냥꾼 에드릭</h3>${questDlg('hunter') || '<p>초원은 바람이 좋지. 사냥에 필요한 물약은 여기서도 살 수 있네.</p>'}<div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약 ×10</b>야영지 특가</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (!NET && /^(merchant|shop|peddler)$/.test(kind)) h = shopHtml();
   else if (!NET && CRAFT_AS[kind]) h = craftHtml(kind);
@@ -3639,9 +3639,9 @@ function heroComp() { const n = ++compN; return compSheets(S.ch, myLayers()).the
 // ================= 입장 화면: 타이틀 → 로그인·계정 생성 → 서버 선택 → 캐릭터 선택·생성 → (새로고침) 게임 =================
 // 배경은 키아트(loading.webp), 위에 불씨 입자(#gfx). 캐릭터는 게임과 같은 시트(대기 동작 + 기본/착용 무기 레이어)를 룬 제단 위에 그린다.
 const GATE = { L: null, s: null, list: [], slot: 0, mk: { cls: 'knight', sex: 'm' }, scr: '', fails: 0, lockT: 0, srvSel: null, imp: 0 };
-const CLSD = { knight: { role: ['근거리', '전열', '방어'], hard: 1, desc: '강철 갑옷과 방패로 전열을 지키는 전사. 두터운 체력과 방어로 적의 공세를 받아 내고, 강타와 회전 베기로 적을 쓸어 버린다.' },
-  archer: { role: ['원거리', '연사', '기동'], hard: 2, desc: '숲에서 자란 사냥꾼. 적이 닿기 전에 화살을 퍼부어 쓰러뜨리고, 매의 눈으로 갑옷의 틈을 꿰뚫는다.' },
-  mage: { role: ['원거리', '광역', '마법'], hard: 3, desc: '금지된 화염의 주문을 다루는 학자. 몸은 약하지만 화염 폭풍 한 번으로 몰려드는 적의 무리를 잿더미로 만든다.' } };
+const CLSD = { knight: { role: ['근거리', '전열', '방어'], hard: 1, desc: '강철 갑옷과 방패로 전열을 지키는 전사. 두터운 체력과 방어로 적의 공세를 받아 내고, Bash와 Whirlwind로 적을 쓸어 버린다.' },
+  archer: { role: ['원거리', '연사', '기동'], hard: 2, desc: '숲에서 자란 사냥꾼. 적이 닿기 전에 화살을 퍼부어 쓰러뜨리고, Hawk Eye로 갑옷의 틈을 꿰뚫는다.' },
+  mage: { role: ['원거리', '광역', '마법'], hard: 3, desc: '금지된 화염의 주문을 다루는 학자. 몸은 약하지만 Firestorm 한 번으로 몰려드는 적의 무리를 잿더미로 만든다.' } };
 const GNAME = /^[0-9A-Za-z가-힣]{2,12}$/, GBAN = /운영자|관리자|^gm|admin|시스템/i, GID = /^[a-z0-9_]{4,16}$/;
 const gq = id => document.getElementById(id), gEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const gMsg = (id, t, ok) => { const m = gq(id); m.textContent = t || ''; m.className = 'gmsg' + (ok ? ' ok' : ''); };
