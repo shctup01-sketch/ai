@@ -224,17 +224,19 @@
       nz({ t: t + 0.44, type: 'lowpass', q: 2.5, ws: 2, fp: [[0, 190], [0.12, 80]], g: [[0, 0], [0.003, 0.9], [0.14, 0]], v: o.v, pan: o.pan });
       nz({ t: t + 0.44, type: 'bandpass', q: 1.2, fp: [[0, 900], [0.06, 400]], g: [[0, 0], [0.002, 0.3], [0.07, 0]], v: o.v, pan: o.pan }); grit(o, t + 0.45, 5, 0.12, 1200, 3200, 0.12);
       nz({ t: t + 0.1, type: 'bandpass', q: 0.7, fp: [[0, 700], [0.6, 300]], g: [[0, 0], [0.25, 0.1], [0.75, 0]], v: o.v, pan: o.pan, rev: 0.8 }); },
-    // 방패 막기: an arrow or a bolt stopped dead on oak and iron. The crack of the impact, the board's short hollow knock, the iron boss and rim
-    // clanking (noise rung through narrow bands at unrelated heights, each dying at its own rate), the missile skidding off, splinters.
-    block(o) { o = { v: o.v * 3.2, pan: o.pan }; const t = now(), k = rnd(0.94, 1.07);
-      nz({ t, type: 'highpass', q: 0.7, ws: 4, fp: [[0, 3800]], g: [[0, 0], [0.0008, 0.9], [0.014, 0]], v: o.v, pan: o.pan });
-      nz({ t, type: 'bandpass', q: 1.6, ws: 3, fp: [[0, 2100 * k], [0.05, 720]], g: [[0, 0], [0.001, 1.0], [0.075, 0]], v: o.v, pan: o.pan });
-      nz({ t, type: 'bandpass', q: 6, fp: [[0, 330 * k], [0.12, 240]], g: [[0, 0], [0.002, 2.0], [0.15, 0]], v: o.v, pan: o.pan, rev: 0.25 });
-      nz({ t, type: 'lowpass', q: 1.5, ws: 2.5, fp: [[0, 260], [0.1, 90]], g: [[0, 0], [0.002, 1.1], [0.13, 0]], v: o.v, pan: o.pan });
-      for (const [f, d, v, q] of [[1180, 0.24, 0.07, 38], [1930, 0.36, 0.06, 46], [2870, 0.28, 0.045, 50], [4350, 0.18, 0.028, 55], [6100, 0.1, 0.016, 60]]) res(o, t + 0.002, f * k, d, v, q, 0.45, f * k * 0.992);
-      nz({ t: t + 0.012, type: 'bandpass', q: 3, fp: [[0, 6200], [0.1, 2300]], g: [[0, 0], [0.01, 0.3], [0.11, 0]], v: o.v, pan: o.pan, pp: [[0, 0], [0.11, rnd(-0.7, 0.7)]], rev: 0.3 });
-      grit(o, t + 0.01, 6, 0.09, 1800, 5200, 0.22, 0.15);
-      nz({ t: t + 0.02, type: 'bandpass', q: 0.8, fp: [[0, 1400], [0.3, 700]], g: [[0, 0], [0.02, 0.08], [0.4, 0]], v: o.v, pan: o.pan, rev: 0.9 }); },
+    // 방패 막기: a blow turned aside on the shield's iron face. A hard bright crack, the plate clanging (noise rung through many narrow bands at
+    // unrelated heights, the high ones dying first), the weapon glancing off up the face a moment later with a second, thinner clank, a short dull
+    // push in the arm behind it. No board knock: it must read as steel thrown off steel.
+    block(o) { o = { v: o.v * 1.8, pan: o.pan }; const t = now(), k = rnd(0.93, 1.08), t2 = t + rnd(0.034, 0.046);
+      nz({ t, type: 'highpass', q: 0.7, ws: 5, fp: [[0, 3200]], g: [[0, 0], [0.0006, 1.1], [0.012, 0]], v: o.v, pan: o.pan });
+      nz({ t, type: 'bandpass', q: 1.2, ws: 4, fp: [[0, 3400 * k], [0.04, 1500]], g: [[0, 0], [0.0008, 1.0], [0.05, 0]], v: o.v, pan: o.pan });
+      for (const [f, d, v, q] of [[640, 0.3, 0.2, 30], [1090, 0.5, 0.34, 55], [1730, 0.62, 0.36, 70], [2410, 0.5, 0.3, 75], [3260, 0.4, 0.24, 80], [4480, 0.3, 0.18, 80], [5930, 0.2, 0.12, 80], [7700, 0.13, 0.08, 70]]) res(o, t + 0.001, f * k, d, v, q, 0.5, f * k * 0.996);
+      nz({ t: t + 0.006, type: 'bandpass', q: 4.5, fp: [[0, 2300], [0.07, 8200]], g: [[0, 0], [0.012, 0.5], [0.085, 0]], v: o.v, pan: o.pan, pp: [[0, 0], [0.09, rnd(-0.8, 0.8)]], rev: 0.3 });
+      nz({ t: t2, type: 'highpass', q: 0.7, ws: 4, fp: [[0, 4500]], g: [[0, 0], [0.0006, 0.6], [0.008, 0]], v: o.v, pan: o.pan });
+      for (const [f, d, v, q] of [[2050, 0.34, 0.2, 75], [3580, 0.3, 0.17, 80], [5210, 0.2, 0.12, 80], [6900, 0.14, 0.08, 75]]) res(o, t2, f * k * 1.03, d, v, q, 0.55, f * k * 1.03 * 0.997);
+      nz({ t, type: 'lowpass', q: 1.2, ws: 2.5, fp: [[0, 210], [0.08, 80]], g: [[0, 0], [0.003, 0.7], [0.1, 0]], v: o.v, pan: o.pan });
+      grit(o, t + 0.008, 5, 0.07, 3200, 7800, 0.18, 0.12);
+      nz({ t: t + 0.03, type: 'bandpass', q: 0.9, fp: [[0, 2600], [0.35, 1300]], g: [[0, 0], [0.02, 0.07], [0.45, 0]], v: o.v, pan: o.pan, rev: 0.9 }); },
     // 전투의 함성: a roared war cry over a drum hit, the horn answering behind it
     warcry(o) { const t = now(); sub(o, t, 90, 40, 0.5, 0.9); nz({ t, type: 'lowpass', q: 0.7, fp: [[0, 700], [0.3, 150]], g: [[0, 0], [0.004, 0.45], [0.35, 0]], v: o.v, pan: o.pan, rev: 0.4 });
       for (const k of [0.18, 0.3, 0.42]) { sub(o, t + k, 85, 38, 0.3, 0.7); nz({ t: t + k, type: 'lowpass', q: 0.7, fp: [[0, 600], [0.2, 160]], g: [[0, 0], [0.004, 0.35], [0.25, 0]], v: o.v, pan: o.pan, rev: 0.4 }); }
