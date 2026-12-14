@@ -3657,13 +3657,7 @@
    "hit": "hit",
    "death": "death"
   },
-  "hits": {
-   "atk": 4,
-   "skill": [
-    4,
-    6
-   ]
-  },
+  "hits": {"atk": 5, "skill": [5, 7]},
   "mounts": {
    "sword": {
     "bone": "hand_r",

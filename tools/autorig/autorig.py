@@ -1461,7 +1461,7 @@ def thug_plan(clip, K, item, plan):
     diagonal overhead chop with a step in, the body folding over it (lands on sampled frame 5 of 12), follow-through low, recover."""
     L = K.leg_len; Hh = K.H; k = Hh / 1.75; V = Vector
     def W(yaw=0.0, roll=0.0, pitch=0.0): return rot('Z', yaw) @ rot('Y', roll) @ rot('X', pitch)
-    axe = 'axe' in item or 'hammer' in item or 'club' in item
+    axe = 'axe' in item or item.startswith('ax_') or 'hammer' in item or 'club' in item
     sh = K.Jv('upperarm_r'); chz = sh.z   # shoulder height: the stab goes in at chest height
     LH = {'upperarm_': (0.45, 0.05, -0.9), 'lowerarm_': (0.3, -0.55, -0.78), 'hand_': (0.25, -0.6, -0.75)}   # free left arm: low, forearm forward
     def pose(u, K_, arm_r, blade, feet, larm, n):
