@@ -622,7 +622,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=256" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=257" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -697,14 +697,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=256"></script>
+<script src="audio.js?v=257"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 256;
+const CELL = 80, AX = 40, AY = 60, V = 257;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -3791,21 +3791,36 @@ let GSEL = null;
 // order off, main; a two-hander with nothing in the off hand on an "ns" character: the arm-down body and its own layers (prefix n)
 const GTOP = { knight: { off: 'sd_garg', main: 'sw_dk' }, archer: { main: 'bw_obsid' }, mage: { main: 'st_dark' } };   // the create screen: each class with its finest gear
 function gHD(id) { const m = GSEL && GSEL[id]; if (!m || !m.ln) return null; const k = 'hd|' + id; if (GSH.has(k)) return GSH.get(k);
-  const o = { m, im: {}, get(key, d) { const q = key + d; if (!o.im[q]) { const i = new Image(); i.decoding = 'async'; i.src = `chars/sel/${id}_${key}${d}.webp?v=${V}`; o.im[q] = i; } return o.im[q]; } }; GSH.set(k, o); return o; }
+  const o = { m, im: {}, get(key, d) { const q = key + d; if (!o.im[q]) { const i = new Image(); i.decoding = 'async'; if ('fetchPriority' in i) i.fetchPriority = o.hot ? 'high' : 'low'; i.src = `chars/sel/${id}_${key}${d}.webp?v=${V}`; o.im[q] = i; } return o.im[q]; } }; GSH.set(k, o); return o; }
 function gHDKeys(id, j, top) { const m = GSEL[id], w = (WPN && WPN.chars && WPN.chars[id]) || {}, it = m.items || [], dd = w.default || {}, T = top && GTOP[(GATE.L[id] || {}).cls];
   const pick = sl => { if (T) return T[sl] && it.indexOf(T[sl]) >= 0 ? T[sl] : null; if (!j || !j.eq || !Object.keys(j.eq).length) return dd[sl] || null; const e = j.eq[SLOT_EQ[sl]]; if (!e) return null; const i = LOOK[e.id] || e.id; return it.indexOf(i) >= 0 ? i : dd[sl] || null; };
   const off = pick('off'), main = pick('main'), ns = !!(m.ns && !off && main && IT[main] && IT[main].two);
   const r = [ns ? 'n' : '', ...[off, main].filter(Boolean).map(i => (ns ? 'n' : '') + i + '_')]; r.pair = !!(off && main); return r; }
 const gOk = i => i && i.complete && i.naturalWidth > 0;
-function gStageSet(k, id, j, top) { const S2 = GSTG[k], tok = ++S2.tok; S2.id = id; S2.dir = 1; S2.hd = null; S2.hi = null;
+function gStageSet(k, id, j, top) { const S2 = GSTG[k], tok = ++S2.tok; GWARM.lo = []; S2.id = id; S2.dir = 1; S2.hd = null; S2.hi = null;
   if (!id) { S2.sh = null; return; }
-  const hd = gHD(id); if (hd) { const keys = gHDKeys(id, j, top), first = keys.map(q => hd.get(q, 1)); let left = first.length, bad = false;
-    const on = () => { if (tok !== S2.tok) return; S2.sh = null; S2.hd = hd; S2.keys = keys; S2.t0 = S2.sw = performance.now(); for (let d = 0; d < 8; d++) for (const q of keys) hd.get(q, d); };
+  const hd = gHD(id); if (hd) { hd.hot = 1; const keys = gHDKeys(id, j, top), first = keys.map(q => hd.get(q, 1)); hd.hot = 0; let left = first.length, bad = false;
+    const on = () => { if (tok !== S2.tok) return; S2.sh = null; S2.hd = hd; S2.keys = keys; S2.t0 = S2.sw = performance.now(); GWARM.lo = [0, 2, 7, 3, 6, 4, 5].map(d => [hd, keys, d]); gWarmGo(); };
     const one = ok => { if (!ok) bad = true; if (--left) return; if (!bad || gOk(first[0])) on(); else if (tok === S2.tok) gStagePix(S2, tok, id, j); };
     for (const i of first) { if (i.complete) one(gOk(i)); else { i.addEventListener('load', () => one(true), { once: true }); i.addEventListener('error', () => one(false), { once: true }); } } return; }
   gStagePix(S2, tok, id, j); }
+// The figure used to turn up late: its sheets (300-600 KB for the facing on show) were only asked for at the moment it was needed,
+// and the other seven facings of the one before were still coming down in front of it. So the facing on show is fetched ahead of time,
+// one character after another, for whoever is likely to be looked at next; the other facings of the figure on show come after all of
+// those, one facing at a time (nearest turns first), and are dropped the moment another figure is called up.
+const GWARM = { q: [], lo: [], on: 0, seen: new Set() };
+function gWarm(id, j, top) { const hd = gHD(id); if (!hd) return; const k = id + '|' + gHDKeys(id, j, top).join(','); if (GWARM.seen.has(k)) return; GWARM.seen.add(k); GWARM.q.push([hd, gHDKeys(id, j, top)]); gWarmGo(); }
+function gWarmGo() { if (GWARM.on || !(GWARM.q.length || GWARM.lo.length)) return; GWARM.on = 1; const [hd, keys, d] = GWARM.q.length ? GWARM.q.shift() : GWARM.lo.shift(), im = keys.map(q => hd.get(q, d == null ? 1 : d)); let left = im.length;
+  const done = () => { if (--left > 0) return; GWARM.on = 0; gWarmGo(); }; for (const i of im) { if (i.complete) done(); else { i.addEventListener('load', done, { once: true }); i.addEventListener('error', done, { once: true }); } } }
+// the characters of the account that is signed in (the last server first), or the default new character when there are none
+function gWarmAcc() { try { const u = GATE.s && ACC.db().u[GATE.s.id], c = (u && u.c) || {}, ks = Object.keys(c).sort((p, q) => (q === (GATE.s.srv || u.srv)) - (p === (GATE.s.srv || u.srv))); let n = 0;
+  for (const k of ks) for (const cid of c[k]) { const j = ACC.get(cid); if (j && n++ < 6) gWarm(j.ch, j); } if (!n) gWarm('knight_m', null, 1); } catch (e) {} }
 function gStagePix(S2, tok, id, j) {
   gSheet(id, gLayers(id, j)).then(sh => { if (tok !== S2.tok) return; S2.sh = sh; S2.t0 = performance.now(); S2.sw = S2.t0; }); }
+// light sprites for the stage motes, one pair per class colour: a hot pinpoint with a white core, and a soft out-of-focus glow
+const GMOTE = {};
+function gMote(TH) { const key = TH.join(','); if (GMOTE[key]) return GMOTE[key]; const mk = (n, st) => { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), r = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); for (const [o, w, a] of st) r.addColorStop(o, `rgba(${TH.map(v => Math.round(v + (255 - v) * w)).join(',')},${a})`); g.fillStyle = r; g.fillRect(0, 0, n, n); return c; };
+  return GMOTE[key] = { dot: mk(48, [[0, 1, 1], [0.07, 0.85, 0.95], [0.16, 0.35, 0.6], [0.32, 0.1, 0.24], [0.55, 0, 0.08], [1, 0, 0]]), soft: mk(64, [[0, 0.25, 0.7], [0.35, 0.1, 0.42], [0.7, 0, 0.12], [1, 0, 0]]) }; }
 const GTH = { knight: [255, 150, 70], archer: [110, 215, 130], mage: [125, 155, 255], none: [255, 150, 70] };
 // the still part of the select stage, painted once: a ruined sanctum. Returns a canvas with .geo (where the moving light goes)
 function gStageBg(W, H, dpr, cx, fy, rx, ry, TH) { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
@@ -3903,14 +3918,24 @@ function gStageDraw(S2, now, dt) { const cv = S2.cv, el = S2.el, dpr = Math.min(
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, pz = Math.max(0, Math.sin(t * 1.2 - i * 0.52)), r = rx * 0.825, s2 = rx * 0.03; x.fillStyle = tc(0.25 + 0.75 * pz, 1.2); x.save(); x.translate(Math.cos(a) * r, Math.sin(a) * r); x.rotate(a + Math.PI / 4); x.fillRect(-s2 / 2, -s2 / 2, s2, s2); x.restore(); }
   x.restore();
   // motes rising off the dais
-  if (Math.random() < dt * (16 + go * 60)) { const a = Math.random() * Math.PI * 2, r = rx * (0.3 + Math.random() * 0.65); S2.sp.push({ x: cx + Math.cos(a) * r, y: fy + Math.sin(a) * r * ry / rx, vy: -(26 + Math.random() * 60) * dpr, l: 0, L: 1.4 + Math.random() * 2.2, s: (0.7 + Math.random() * 1.5) * dpr, w: Math.random() * 6 }); }
-  for (let i = S2.sp.length - 1; i >= 0; i--) { const p = S2.sp[i]; p.l += dt; if (p.l > p.L) { S2.sp.splice(i, 1); continue; } p.y += p.vy * dt; const k = p.l / p.L, a = Math.sin(Math.PI * k), xx = p.x + Math.sin(t * 3 + p.w) * 4 * dpr;
-    x.fillStyle = tc(0.9 * a, 1.25); x.beginPath(); x.arc(xx, p.y, p.s, 0, 7); x.fill(); x.fillStyle = tc(0.12 * a); x.beginPath(); x.arc(xx, p.y, p.s * 5, 0, 7); x.fill(); }
+  // three depths: far pinpoints, embers that leave a short tail, and a few soft glows close to the eye. Each one sways more the higher it climbs,
+  // slows as it cools, twinkles, and burns from a white core out to the class colour.
+  { const SP = gMote(TH), R = Math.random; x.globalCompositeOperation = 'lighter';
+    if (R() < dt * (30 + go * 80)) { const a = R() * Math.PI * 2, r = rx * Math.sqrt(0.06 + R() * 0.82), q = R(), kd = q < 0.5 ? 0 : q < 0.92 ? 1 : 2;
+      S2.sp.push({ x: cx + Math.cos(a) * r, y: fy + Math.sin(a) * r * ry / rx, vy: -(kd === 2 ? 14 + R() * 16 : 30 + R() * 62) * dpr, l: 0, L: kd === 2 ? 4 + R() * 3 : 1.8 + R() * 2.6, s: (kd === 0 ? 1 + R() * 1 : kd === 1 ? 1.7 + R() * 2 : 10 + R() * 10) * dpr, w: R() * 40, kd, dr: (5 + R() * 13) * dpr }); }
+    for (let i = S2.sp.length - 1; i >= 0; i--) { const p = S2.sp[i]; p.l += dt; if (p.l > p.L) { S2.sp.splice(i, 1); continue; } p.vy *= 1 - 0.22 * dt; p.y += p.vy * dt;
+      const k = p.l / p.L, sway = (Math.sin(t * 1.7 + p.w) * 0.6 + Math.sin(t * 0.63 + p.w * 2.3) * 0.4) * p.dr * (0.25 + k * 1.2), xx = p.x + sway;
+      const al = Math.min(1, k * 7) * Math.pow(1 - k, 1.4) * (0.72 + 0.28 * Math.sin(t * (7 + (p.w % 5)) + p.w * 5));
+      if (p.kd === 2) { const d = p.s * 2.6; x.globalAlpha = al * 0.2; x.drawImage(SP.soft, xx - d / 2, p.y - d / 2, d, d); continue; }
+      const d = p.s * 7;
+      if (p.kd === 1) for (let n = 3; n >= 1; n--) { const ty = p.y - p.vy * 0.045 * n, tx = p.x + (Math.sin((t - 0.045 * n) * 1.7 + p.w) * 0.6 + Math.sin((t - 0.045 * n) * 0.63 + p.w * 2.3) * 0.4) * p.dr * (0.25 + k * 1.2), dd = d * (1 - n * 0.2); x.globalAlpha = al * 0.42 * Math.pow(0.55, n - 1); x.drawImage(SP.dot, tx - dd / 2, ty - dd / 2, dd, dd); }
+      x.globalAlpha = al; x.drawImage(SP.dot, xx - d / 2, p.y - d / 2, d, d); }
+    x.globalAlpha = 1; }
   x.restore();
   // ground mist drifting across the floor
   x.save(); for (let i = 0; i < 4; i++) { const mx = cx + Math.sin(t * 0.07 * (i + 1) + i * 2.4) * rx * 1.3, my = fy + ry * (0.5 + i * 0.35), mw = rx * (0.9 + 0.3 * i), mh = ry * 0.55; x.save(); x.translate(mx, my); x.scale(1, mh / mw); g = x.createRadialGradient(0, 0, 0, 0, 0, mw); g.addColorStop(0, 'rgba(170,160,150,.1)'); g.addColorStop(1, 'rgba(170,160,150,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, mw, 0, 7); x.fill(); x.restore(); } x.restore();
   // the character: idle loop on the altar's centre, fading in on each change
-  const hd = S2.hd; if (hd) { const m = hd.m, L = S2.keys.map(q => hd.get(q, S2.dir)); if (L.every(i => gOk(i) || i.complete)) S2.hi = L.filter(gOk).length ? L : S2.hi; const I = S2.hi; if (I) {
+  const hd = S2.hd; if (hd) { hd.hot = 1; const m = hd.m, L = S2.keys.map(q => hd.get(q, S2.dir)); hd.hot = 0; if (L.every(i => gOk(i) || i.complete)) S2.hi = L.filter(gOk).length ? L : S2.hi; const I = S2.hi; if (I) {
     const f = Math.floor((now - S2.t0) / (m.ms || 70)) % m.n, lf = Math.floor(f * m.ln / m.n), s = H * 0.64 / m.hh, fade = Math.min(1, (now - S2.sw) / 380), ch = m.hh * s;
     x.save(); x.globalAlpha = fade; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
     g = x.createRadialGradient(cx, fy - ch * 0.5, 0, cx, fy - ch * 0.5, ch * 0.75); g.addColorStop(0, tc(0.14 + go * 0.4)); g.addColorStop(1, tc(0)); x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -3935,11 +3960,24 @@ function gLoop(now) { const gate = gq('gate'); if (!gate.classList.contains('on'
   const dt = Math.min(0.05, (now - (GFX.last || now)) / 1000); GFX.last = now;
   const cv = gq('gfx'), dpr = Math.min(1.5, window.devicePixelRatio || 1), W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const x = cv.getContext('2d'); x.clearRect(0, 0, W, H); const N = innerWidth < 900 ? 46 : 90;
-  if (!GFX.glow) { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,230,180,1)'); r.addColorStop(0.18, 'rgba(255,160,70,.85)'); r.addColorStop(0.5, 'rgba(230,80,20,.18)'); r.addColorStop(1, 'rgba(200,40,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); GFX.glow = c; }
-  while (GFX.P.length < N) GFX.P.push({ x: Math.random() * W, y: GFX.P.length < N / 2 && !GFX.seed ? Math.random() * H : H + 20 * dpr, vx: (Math.random() - 0.3) * 18 * dpr, vy: -(18 + Math.random() * 46) * dpr, s: (4 + Math.random() * 10) * dpr, w: Math.random() * 7, a: 0.35 + Math.random() * 0.65, l: 0, L: 5 + Math.random() * 9 });
-  GFX.seed = 1; x.globalCompositeOperation = 'lighter'; const t = now / 1000;
-  for (let i = GFX.P.length - 1; i >= 0; i--) { const p = GFX.P[i]; p.l += dt; p.x += (p.vx + Math.sin(t * 0.9 + p.w) * 14 * dpr) * dt; p.y += p.vy * dt; if (p.l > p.L || p.y < -30) { GFX.P.splice(i, 1); continue; }
-    const k = p.l / p.L; x.globalAlpha = p.a * Math.min(1, p.l * 2) * (1 - k) * (0.7 + 0.3 * Math.sin(t * 7 + p.w * 3)); x.drawImage(GFX.glow, p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
+  // embers off a fire: each one starts white-hot and cools through orange to a dull red as it rises, stretched along the way it is moving,
+  // flickering, pushed about by a wandering draught. A few large blurred ones drift close to the eye.
+  if (!GFX.glow) { const mk = (st, n) => { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), r = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); for (const [o, col] of st) r.addColorStop(o, col); g.fillStyle = r; g.fillRect(0, 0, n, n); return c; };
+    GFX.glow = [mk([[0, 'rgba(255,250,232,1)'], [0.1, 'rgba(255,224,150,.95)'], [0.24, 'rgba(255,170,70,.5)'], [0.5, 'rgba(240,100,30,.14)'], [1, 'rgba(220,60,10,0)']], 48),
+      mk([[0, 'rgba(255,214,140,1)'], [0.12, 'rgba(255,150,60,.85)'], [0.3, 'rgba(235,90,25,.36)'], [0.6, 'rgba(200,50,10,.08)'], [1, 'rgba(180,30,0,0)']], 48),
+      mk([[0, 'rgba(255,130,60,.9)'], [0.16, 'rgba(215,60,20,.6)'], [0.4, 'rgba(160,30,8,.2)'], [1, 'rgba(120,10,0,0)']], 48),
+      mk([[0, 'rgba(255,170,90,.5)'], [0.4, 'rgba(240,110,40,.26)'], [0.75, 'rgba(210,70,20,.07)'], [1, 'rgba(200,50,10,0)']], 64)]; }
+  while (GFX.P.length < N) { const R = Math.random, far = R(), big = R() < 0.07; GFX.P.push({ x: R() * W, y: GFX.P.length < N / 2 && !GFX.seed ? R() * H : H + 20 * dpr, vx: (R() - 0.3) * 16 * dpr, vy: -(big ? 10 + R() * 14 : 16 + R() * 44 * (0.4 + far)) * dpr, s: (big ? 30 + R() * 36 : 3 + far * far * 9) * dpr, w: R() * 40, a: big ? 0.16 + R() * 0.12 : 0.4 + R() * 0.6, l: 0, L: big ? 9 + R() * 8 : 4 + R() * 9, big }); }
+  GFX.seed = 1; x.globalCompositeOperation = 'lighter'; const t = now / 1000, gust = Math.sin(t * 0.21) * 10 + Math.sin(t * 0.057 + 1.3) * 8;
+  for (let i = GFX.P.length - 1; i >= 0; i--) { const p = GFX.P[i]; p.l += dt; const ux = p.vx + (Math.sin(t * 0.9 + p.w) * 13 + Math.sin(t * 2.3 + p.w * 1.7) * 6 + gust) * dpr, uy = p.vy + Math.cos(t * 1.4 + p.w * 0.8) * 6 * dpr; p.x += ux * dt; p.y += uy * dt; if (p.l > p.L || p.y < -40 * dpr) { GFX.P.splice(i, 1); continue; }
+    const k = p.l / p.L, al = p.a * Math.min(1, p.l * 1.6) * Math.pow(1 - k, 1.2);
+    if (p.big) { x.globalAlpha = al; x.drawImage(GFX.glow[3], p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); continue; }
+    const fl = 0.62 + 0.38 * Math.sin(t * (6 + (p.w % 7)) + p.w * 3), sp = Math.hypot(ux, uy), len = p.s * (3.2 + Math.min(2.4, sp / (26 * dpr))), wd = p.s * 3.2, h = k * 2.4, a0 = Math.max(0, 1 - h), a2 = Math.max(0, Math.min(1, h - 1)), a1 = 1 - a0 - a2;
+    x.setTransform(1, 0, 0, 1, p.x, p.y); x.rotate(Math.atan2(uy, ux));
+    if (a0 > 0.01) { x.globalAlpha = al * fl * a0; x.drawImage(GFX.glow[0], -len / 2, -wd / 2, len, wd); }
+    if (a1 > 0.01) { x.globalAlpha = al * fl * a1; x.drawImage(GFX.glow[1], -len / 2, -wd / 2, len, wd); }
+    if (a2 > 0.01) { x.globalAlpha = al * fl * a2; x.drawImage(GFX.glow[2], -len / 2, -wd / 2, len, wd); } }
+  x.setTransform(1, 0, 0, 1, 0, 0);
   x.globalAlpha = 1; for (const k in GSTG) { const S2 = GSTG[k]; if (S2.el.closest('.gs').classList.contains('on')) gStageDraw(S2, now, dt); } }
 // ----- screens -----
 function gShow(id) { for (const s of document.querySelectorAll('#gate .gs')) if (s.id !== id && s.classList.contains('on')) { s.classList.remove('vis'); setTimeout(() => { if (!s.classList.contains('vis')) s.classList.remove('on'); }, 460); }
@@ -3953,7 +3991,7 @@ function gImport() {   // saves made on this device before accounts existed (one
     let nm = j.nm && !gNameErr(j.nm) && !gTaken(d, srv, j.nm) ? j.nm : null; const b = CLS[GATE.L[id].cls].name; for (let k = 1; !nm && k < 999; k++) { const v = k === 1 ? b : b + k; if (!gTaken(d, srv, v)) nm = v; }
     delete j.cid; delete j.acc; if (ACC.make(d, u.id, srv, id, nm, j)) n++; }
   if (n) { u.srv = u.srv || srv; GATE.s.srv = GATE.s.srv || srv; } ACC.put(d); try { localStorage.setItem('draen-legacy', '1'); } catch (e) {} GATE.imp = n; }
-function gSrv() { const u = ACC.db().u[GATE.s.id]; GATE.srvSel = GATE.s.srv || ACC.SRV[0].id;
+function gSrv() { const u = ACC.db().u[GATE.s.id]; GATE.srvSel = GATE.s.srv || ACC.SRV[0].id; gWarmAcc();
   gq('gSrvL').innerHTML = ACC.SRV.map(v => `<button type="button" class="gsv${v.id === GATE.srvSel ? ' sel' : ''}" data-srv="${v.id}"><span class="gem"></span><span><b>${v.n}${v.tag ? `<span class="gtag">${v.tag}</span>` : ''}</b><em>${v.d}</em></span><span class="gst"><i>원활</i>${(cs => cs.length ? `<span class="gpp">${cs.map(j => `<img src="${(GATE.L[j.ch] || {}).port}?v=${V}" alt="">`).join('')}<u>내 캐릭터 ${cs.length}명</u></span>` : '<span class="gpp none">캐릭터 없음</span>')(((u.c || {})[v.id] || []).map(c => ACC.get(c)).filter(Boolean))}</span></button>`).join(''); gShow('gSrv'); }
 function gSrvGo(id) { const d = ACC.db(), u = d.u[GATE.s.id]; GATE.s.srv = id; u.srv = id; ACC.put(d); ACC.setSess(GATE.s); try { if (localStorage.getItem(ACC.sk)) ACC.setAuto(GATE.s); } catch (e) {} gSel(); }
 function gSel(pick) { const d = ACC.db(), u = d.u[GATE.s.id], srv = GATE.s.srv, sv = ACC.SRV.find(v => v.id === srv) || ACC.SRV[0];
@@ -3969,7 +4007,7 @@ function gSel(pick) { const d = ACC.db(), u = d.u[GATE.s.id], srv = GATE.s.srv, 
   let h = '<i class="gk"></i>'; for (let k = 0; k < ACC.MAX; k++) { const a = GATE.list[k];
     if (a) { const j = a[1], c = GATE.L[j.ch] || {}; const xp = Math.max(0, Math.min(100, (j.exp || 0) / need(j.lv || 1) * 100)); h += `<button type="button" class="gslot" data-slot="${k}" style="--tc:${(GTH[c.cls] || GTH.none).join(',')}"><span class="gpt"><img src="${c.port}?v=${V}" alt=""></span><div><b>${gEsc(j.nm)}</b><em><u>Lv ${j.lv || 1}</u> · ${(CLS[c.cls] || {}).name || ''}</em><em class="gzn">${gEsc(j.zn || '용사의 마을')}</em><s><i style="width:${xp.toFixed(1)}%"></i></s></div><span class="gsn">${'ⅠⅡⅢⅣⅤⅥⅦⅧ'[k] || k + 1}</span></button>`; }
     else h += k === GATE.list.length ? '<button type="button" class="gslot empty" data-g="new"><span class="gplus"></span><span>새 캐릭터 생성</span></button>' : '<div class="gslot empty lock"><span class="glk"></span><span>빈 슬롯</span></div>'; }
-  gq('gSlots').innerHTML = h; gSelPick(GATE.slot); gShow('gSel');
+  gq('gSlots').innerHTML = h; gSelPick(GATE.slot); gShow('gSel'); for (const a of GATE.list) gWarm(a[1].ch, a[1]); if (GATE.list.length < ACC.MAX) gWarm('knight_m', null, 1);
   if (GATE.imp) { gToast(`이 기기에서 키우던 캐릭터 ${GATE.imp}명을 계정으로 옮겼어요`); GATE.imp = 0; } }
 function gSelPick(i) { GATE.slot = i; const a = GATE.list[i]; document.querySelectorAll('#gSlots .gslot').forEach(e => e.classList.toggle('sel', +e.dataset.slot === i && !!a));
   const nm = gq('gStageS').querySelector('.gnm'); gq('gDel').disabled = !a;
@@ -3997,7 +4035,8 @@ function gMakeUpd() { const m = GATE.mk, id = gChId(m.cls, m.sex), cl = CLS[m.cl
   const st = ACC.ST[m.cls]; gq('gStat').innerHTML = [['str', 'STR'], ['dex', 'DEX'], ['con', 'CON'], ['int', 'INT'], ['wis', 'WIS'], ['cha', 'CHA']].map(([k, n]) => `<div><span>${n}</span><s><i style="width:0"></i></s><b>${st[k]}</b></div>`).join('');
   requestAnimationFrame(() => gq('gStat').querySelectorAll('i').forEach((e, i) => { e.style.width = (st[['str', 'dex', 'con', 'int', 'wis', 'cha'][i]] / 18 * 100) + '%'; }));
   const nm = gq('gStageM').querySelector('.gnm'); nm.querySelector('b').textContent = gq('gName').value.trim() || cl.name; nm.querySelector('em').textContent = `${cl.name} · ${m.sex === 'f' ? '여성' : '남성'}`;
-  gArt('gArtM', GATE.L[id].art); if (GSTG.make.id !== id) gStageSet('make', id, null, 1); }
+  gArt('gArtM', GATE.L[id].art); if (GSTG.make.id !== id) gStageSet('make', id, null, 1);
+  for (const k of ['knight', 'archer', 'mage']) if (k !== m.cls) gWarm(gChId(k, m.sex), null, 1); gWarm(gChId(m.cls, m.sex === 'm' ? 'f' : 'm'), null, 1); }
 function gArt(el, src) { const im = gq(el).querySelector('img'), u = src ? src + '?v=' + V : ''; if (im.dataset.u === u) return; im.dataset.u = u; im.classList.remove('on'); if (!u) { im.removeAttribute('src'); return; } im.onload = () => im.classList.add('on'); im.src = u; }
 function gToast(t) { const e = document.createElement('div'); e.className = 'gmsg ok'; e.style.cssText = 'position:absolute;left:50%;bottom:20%;transform:translateX(-50%);z-index:7;padding:10px 18px;background:rgba(10,8,6,.92);border:1px solid #8a6a3c;font-size:13px;white-space:nowrap;pointer-events:none;transition:opacity .5s'; e.textContent = t; gq('gate').appendChild(e); setTimeout(() => { e.style.opacity = 0; }, 2600); setTimeout(() => e.remove(), 3200); }
 function gLogout() { ACC.setSess(null); ACC.setAuto(null); GATE.s = null; gq('gPw').value = ''; gMsg('gMsg', ''); gShow('gTitle'); gForm(false); }
@@ -4039,6 +4078,7 @@ function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); a
   gq('gConf').querySelector('form').addEventListener('submit', e => { e.preventDefault(); const a = GATE.list[GATE.slot]; if (!a) return; if (gq('gConfIn').value.trim() !== a[1].nm) return gMsg('gConfM', '이름이 일치하지 않아요.');
     const d = ACC.db(), u = d.u[GATE.s.id], srv = GATE.s.srv; u.c[srv] = (u.c[srv] || []).filter(c => c !== a[0]); if (d.n[srv]) delete d.n[srv][a[1].nm.toLowerCase()]; if (u.last === a[0]) delete u.last; ACC.put(d);
     try { localStorage.removeItem(ACC.ck(a[0])); } catch (er) {} gq('gConf').classList.remove('on'); gSel(); gToast(`${a[1].nm} 캐릭터를 삭제했어요`); });
+  setTimeout(gWarmAcc, 1500);
   GATE.s = ACC.sess(); try { if (GATE.s && sessionStorage.getItem(ACC.sk)) { gShow('gTitle'); gq('gTitle').classList.add('form'); gAfterLogin(); } else gShow('gTitle'); } catch (e) { gShow('gTitle'); }
   if (!GFX.run) { GFX.run = true; requestAnimationFrame(gLoop); } }
 function pickChar() { return Promise.all([fetch('chars/chars.json?v=' + V).then(r => r.json()), fetch('chars/weapons.json?v=' + V).then(r => r.json()).catch(() => null), fetch('chars/sel/sel.json?v=' + V).then(r => r.json()).catch(() => null)]).then(([L, W, HS]) => new Promise(ok => {
