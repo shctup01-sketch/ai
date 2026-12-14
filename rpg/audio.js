@@ -60,7 +60,7 @@
     const g = chain(dst || MUS, pan, 0.55); g.gain.value = v; s.connect(body); body.connect(top); top.connect(g); s.start(t); }
 
   // ---------- recorded samples (snd/*.mp3, tools/fx/snd.py; CC0 packs from opengameart.org) ----------
-  const SMP = {}, SMPN = ['a1', 'a2', 'a3', 'm1', 'm2', 'm3', 's1', 's2', 's3'];
+  const SMP = {}, SMPN = ['a1', 'a2', 'a3', 'm1', 'm2', 'm3', 's1', 's2', 's3', 'k1'];   // k1: the knight's sword slash (a recording the owner supplied)
   SND.smpN = () => Object.keys(SMP).length;
   function smpLoad() { for (const n of SMPN) fetch('snd/' + n + '.mp3?v=94').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { SMP[n] = b; }).catch(() => { }); }
   // sample(name | [names], {v, rate, pan, rev, t, lp}) -> false if none of them is loaded yet
@@ -72,7 +72,7 @@
 
   // ================= effects =================
   const FX = {
-    swing(o, heavy) { const k = heavy ? 1.35 : 1; if (sample(['s1', 's2', 's3'], { v: 0.9 * o.v, rate: heavy ? 0.72 : 1, pan: o.pan })) { noise({ type: 'lowpass', q: 0.5, f: [900, 260], a: 0.05, d: 0.2 * k, v: 0.3 * o.v, pan: o.pan }); return; } noise({ type: 'bandpass', q: 1.6, f: [500 * rnd(0.9, 1.1), 2600 / k, 700], a: 0.07 * k, d: 0.17 * k, v: 1.0 * o.v, pan: o.pan });
+    swing(o, heavy) { const k = heavy ? 1.35 : 1; if (sample('k1', { v: (heavy ? 1.0 : 0.85) * o.v, rate: heavy ? 0.82 : 1, pan: o.pan })) return; if (sample(['s1', 's2', 's3'], { v: 0.9 * o.v, rate: heavy ? 0.72 : 1, pan: o.pan })) { noise({ type: 'lowpass', q: 0.5, f: [900, 260], a: 0.05, d: 0.2 * k, v: 0.3 * o.v, pan: o.pan }); return; } noise({ type: 'bandpass', q: 1.6, f: [500 * rnd(0.9, 1.1), 2600 / k, 700], a: 0.07 * k, d: 0.17 * k, v: 1.0 * o.v, pan: o.pan });
       noise({ type: 'lowpass', q: 0.5, f: [900, 260], a: 0.05, d: 0.22 * k, v: 0.5 * o.v, pan: o.pan }); noise({ type: 'highpass', q: 0.8, f: [5200, 3000], a: 0.05 * k, d: 0.1, v: 0.16 * o.v, pan: o.pan }); },   // the blade's edge in the air
     // a hit that lands: a chest thump under everything, a sharp crack on top, then what the weapon is made of
     // (SND.cls: knight = steel bite and a ring, archer = the arrow driving in, mage = a burst of fire). big = critical or skill.
