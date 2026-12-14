@@ -622,7 +622,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=259" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=260" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -697,14 +697,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=259"></script>
+<script src="audio.js?v=260"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 259;
+const CELL = 80, AX = 40, AY = 60, V = 260;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -2225,7 +2225,8 @@ function wStrips(p) { if (p.st !== undefined) return p.st; const s = p.s, Q = p.
   return p.st = st; }
 function wGet(bi, bj) { const key = bi + ',' + bj; let b = WBLK.get(key); if (b) { b.used = clock; return b; } const k2 = bi + '_' + bj; b = { bi, bj, key, st: 0, used: clock, mask: {} }; WBLK.set(key, b); const info = WORLD.blocks[k2]; if (!info) { b.st = 2; return b; } b.mats = info[1];
   const g = new Image(), d = new Image(); b.g = g;
-  const pg = new Promise(ok => { g.onload = () => (g.decode ? g.decode().then(ok, ok) : ok()); g.onerror = ok; }), pd = new Promise(ok => { d.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(d, 0, 0); const a = x.getImageData(0, 0, 512, 512).data, R = new Uint8Array(262144), G = new Uint8Array(262144), M = new Uint8Array(262144); for (let i = 0; i < 262144; i++) { R[i] = a[i * 4]; G[i] = a[i * 4 + 1]; M[i] = a[i * 4 + 2]; } b.R = R; b.G = G; b.M = M; ok(); }; d.onerror = ok; });
+  const bmG = () => new Promise(ok => { if (!window.createImageBitmap) return ok(); createImageBitmap(g).then(m => { if (WBLK.get(key) !== b) { m.close(); return ok(); } m.naturalWidth = m.width; m.naturalHeight = m.height; b.g = m; ok(); }, ok); });   // as getImg: ready to paint, no unpacking inside a frame
+  const pg = new Promise(ok => { g.onload = () => (g.decode ? g.decode().then(bmG, bmG).then(ok) : ok()); g.onerror = ok; }), pd = new Promise(ok => { d.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(d, 0, 0); const a = x.getImageData(0, 0, 512, 512).data, R = new Uint8Array(262144), G = new Uint8Array(262144), M = new Uint8Array(262144); for (let i = 0; i < 262144; i++) { R[i] = a[i * 4]; G[i] = a[i * 4 + 1]; M[i] = a[i * 4 + 2]; } b.R = R; b.G = G; b.M = M; ok(); }; d.onerror = ok; });
   const po = fetch(`world/o_${k2}.bin?v=${V}`).then(r => r.arrayBuffer()).then(a => { b.o = new Int16Array(a); }).catch(() => { b.o = new Int16Array(0); });
   g.src = `world/g_${k2}.webp?v=${V}`; d.src = `world/d_${k2}.png?v=${V}`;
   Promise.all([pg, pd, po]).then(() => { if (WBLK.get(key) !== b || !b.R) { if (WBLK.get(key) === b) b.st = 2; return; } WQ.push(b); });
@@ -2261,7 +2262,7 @@ function wBlocked(x, z) { const k = wCell(x, z); return k < 0 || (wcB.R[k] & 1) 
 function wZone(x, z) { const k = wCell(x, z); return k < 0 ? null : WORLD.zones[wcB.G[k] - 1] || null; }
 // ---- monsters of a block: the spawn sites (SF, above updateMobs) fill it; they leave with the block
 function wTick() { if (!WORLD) return; wReady(); const bi = Math.floor(P.x / WB), bj = Math.floor(P.z / WB); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) wGet(bi + i, bj + j);
-  if (clock - wT > 1) { wT = clock; let gone = null; for (const [k, b] of WBLK) if (Math.abs(b.bi - bi) > 2 || Math.abs(b.bj - bj) > 2) { WBLK.delete(k); (gone || (gone = new Set())).add(k); }
+  if (clock - wT > 1) { wT = clock; let gone = null; for (const [k, b] of WBLK) if (Math.abs(b.bi - bi) > 2 || Math.abs(b.bj - bj) > 2) { WBLK.delete(k); if (b.g && b.g.close) b.g.close(); (gone || (gone = new Set())).add(k); }
     if (gone) { wcB = null; for (let i = mobs.length - 1; i >= 0; i--) if (mobs[i].blk && gone.has(mobs[i].blk)) { if (P.target === mobs[i]) P.target = null; mobs[i].rm = 1; mobs.splice(i, 1); } } }
   // ways in and out: dungeon mouths, stairs, the boat
   if (clock > tpT && !P.dead) for (const p of WORLD.portals) if (Math.abs(p.p[0] - P.x) < p.r && Math.abs(p.p[1] - P.z) < p.r && Math.hypot(p.p[0] - P.x, p.p[1] - P.z) < p.r) { teleport(p.to[0], p.to[1], p.n); break; } }
@@ -2395,21 +2396,43 @@ function drawFluid(T0x, T0y) { if (!WORLD) return; const i0 = Math.floor(cam.x *
     g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'overlay'; g.drawImage(FLT, 0, 0, bw, bh, x0, y0, bw * 2, bh * 2);
     if (m === 8) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.05 + 0.04 * Math.sin(t * 1.3); g.drawImage(FLT, 0, 0, bw, bh, x0, y0, bw * 2, bh * 2); }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } }
+// the art a chunk is painted from, asked for ahead of the paint: true once every picture is in. A look-ahead chunk waits for it, so it is painted once
+// (it used to be painted half-empty as soon as it came near, then again in full: two paints for every strip of ground walked into)
+const CWAIT = new Map();
+function chunkArt(ci, cj) { let ok = true; BMWAIT = 1; const wx0 = (ci * CS - PAD) / K, wy0 = (cj * CS - PAD) / K, wx1 = ((ci + 1) * CS + PAD) / K, wy1 = ((cj + 1) * CS + PAD) / K, T = MAP.tiles.T, sp = it => { const s = anS(it); if (!(s.tx && !s.tx.dead) && !pageImg(s[0])) ok = false; };
+  if (WORLD) { const gx0 = wx0 / PPM + X0, gx1 = wx1 / PPM + X0, gz0 = (wy0 / PPM - TOP) / SP, gz1 = (wy1 / PPM - TOP) / SP, low = lowFx();
+    for (let bj = Math.floor(gz0 / WB); bj <= Math.floor(gz1 / WB); bj++) for (let bi = Math.floor(gx0 / WB); bi <= Math.floor(gx1 / WB); bi++) { const b = wGet(bi, bj); if (b.st === 0) { ok = false; continue; } if (b.st !== 1 || low) continue;
+      for (const m of b.mats) { const im = PAT[MATN[m]]; if (im && m !== 7 && m !== 8 && (!im.complete || !im.naturalWidth)) ok = false; } }
+    stamp++; const G = []; wQuery(G, wx0, wx1, wy0, wy1, -2e9, 1); for (const it of G) sp(it); }
+  if (!WORLD || (wx1 > 0 && wx0 < MAP.W && wy1 > 0 && wy0 < MAP.H)) for (const [tx, ty] of MAP.tiles.list) { const X = tx * T, Y = ty * T; if (X + T < wx0 || X > wx1 || Y + T < wy0 || Y > wy1) continue; if (!tileImg(tx, ty)) ok = false; }
+  for (const it of query(wx0, wx1, wy0, wy1, -1e9)) sp(it); BMWAIT = 0; return ok; }
 let chunkF = 0;
 function drawChunks(T0x, T0y) { if (chunkK !== K) { CHUNKS.clear(); chunkK = K; }
   if (chunkIn !== INSIDE) { for (const bi of [chunkIn, INSIDE]) { const b = MAP.blds[bi]; if (!b || !b.box) continue; for (const [k, c] of CHUNKS) if (c.x1 > b.box[0] && c.x0 < b.box[1] && c.y1 > b.box[2] && c.y0 < b.box[3]) CHUNKS.delete(k); } chunkIn = INSIDE; }
-  const i0 = Math.floor(cam.x * K / CS), i1 = Math.floor((cam.x + VW) * K / CS), j0 = Math.floor(cam.y * K / CS), j1 = Math.floor((cam.y + VH) * K / CS); let budget = (++chunkF % 3 === 0) ? 1 : 0, vb = 2, rb = budget;   // look-ahead chunks and repaints: one every third frame, so walking never paints on consecutive frames
+  const i0 = Math.floor(cam.x * K / CS), i1 = Math.floor((cam.x + VW) * K / CS), j0 = Math.floor(cam.y * K / CS), j1 = Math.floor((cam.y + VH) * K / CS); let budget = (++chunkF % 3 === 0) ? 1 : 0, vb = 2, rb = budget, ck = 6;   // look-ahead chunks and repaints: one every third frame, so walking never paints on consecutive frames
   g.setTransform(1, 0, 0, 1, 0, 0);
   for (let j = j0 - 1; j <= j1 + 1; j++) for (let i = i0 - 1; i <= i1 + 1; i++) { const k = i + ',' + j, view = i >= i0 && i <= i1 && j >= j0 && j <= j1; let c = CHUNKS.get(k);
     // chunks on screen are built at once; the ring around the view is built ahead, two per frame; unfinished ones (art still loading) are retried
-    if (!c || (!c.ok && clock - c.at > 0.4 && (c.seq !== ARR || clock - c.at > 4))) { if (c ? rb-- <= 0 : view ? vb-- <= 0 : budget-- <= 0) { if (c) { c.used = clock; if (view) g.drawImage(c.cv, PAD, PAD, CS, CS, i * CS + T0x, j * CS + T0y, CS, CS); } continue; } if (!c) { const cv = document.createElement('canvas'); cv.width = cv.height = CS + PAD * 2; c = { cv, x0: i * CS / K, x1: (i + 1) * CS / K, y0: j * CS / K, y1: (j + 1) * CS / K }; CHUNKS.set(k, c); } buildChunk(i, j, c); }
+    // a look-ahead chunk whose art is still on its way is left for a later frame (3 s at most); an unfinished one is painted again when its own art is in, not whenever any picture arrives
+    if (!c && !view) { if (ck-- <= 0) continue; let w = CWAIT.get(k); if (w === undefined) { if (CWAIT.size > 300) CWAIT.clear(); CWAIT.set(k, w = clock); } if (!chunkArt(i, j) && clock - w < 3) continue; }
+    if (!c || (!c.ok && clock - c.at > 0.4 && (clock - c.at > 4 || (c.seq !== ARR && (chunkArt(i, j) || (c.seq = ARR, false)))))) { if (c ? rb-- <= 0 : view ? vb-- <= 0 : budget-- <= 0) { if (c) { c.used = clock; if (view) g.drawImage(c.cv, PAD, PAD, CS, CS, i * CS + T0x, j * CS + T0y, CS, CS); } continue; } if (!c) { const cv = document.createElement('canvas'); cv.width = cv.height = CS + PAD * 2; c = { cv, x0: i * CS / K, x1: (i + 1) * CS / K, y0: j * CS / K, y1: (j + 1) * CS / K }; CHUNKS.set(k, c); CWAIT.delete(k); } buildChunk(i, j, c); }
     c.used = clock; if (view) g.drawImage(c.cv, PAD, PAD, CS, CS, i * CS + T0x, j * CS + T0y, CS, CS); }
   if (CHUNKS.size > 60) for (const [k, c] of CHUNKS) if (clock - c.used > 2) CHUNKS.delete(k); }
 const TILES = {};
 let ARR = 0; const arrive = () => { ARR++; };
 // big pictures are unpacked off the main thread before they count as ready: drawing one that is only downloaded would stall the frame while it decodes
-const getImg = src => { const im = new Image(); im.rdy = 0; const done = () => { im.rdy = 1; ARR++; }; im.src = src; if (im.decode) im.decode().then(done, () => { if (im.complete && im.naturalWidth) done(); else im.onload = done; }); else im.onload = done; return im; };   // counts art as it comes in: an unfinished chunk is painted again only when something new has arrived, not on a timer
-function tileImg(tx, ty) { const k = tx + '_' + ty; let im = TILES[k]; if (!im) im = TILES[k] = getImg(`town/t_${k}.webp?v=${V}`); return im.rdy ? im : null; }
+// the ground's big pictures (town tiles, atlas pages, a block's painted ground) are also turned into bitmaps off the main thread: an <img> is unpacked the first
+// time it is painted, in the middle of a frame (tens of ms for a 1024 px tile: the hitch felt every few seconds of a walk); a bitmap is ready to paint.
+// A bitmap stays unpacked in memory, so it is let go 8 s after its last use (releasePages) and made again, off the main thread, when it is next wanted
+function bmMake(im, then) { if (im.bp) return; im.bp = 1; createImageBitmap(im.blob).then(b => { im.bp = 0; if (im.gone) b.close(); else { b.naturalWidth = b.width; b.naturalHeight = b.height; im.bm = b; im.bu = clock; } if (then) then(); }, () => { im.bp = 0; im.bw = 0; if (then) then(); }); }
+// what to paint a loaded picture from: its bitmap; while that is being made again, the <img> itself, or nothing for a caller that can wait (BMWAIT: a look-ahead chunk)
+let BMWAIT = 0;
+const bmOf = im => { if (!im.bw) return im; im.bu = clock; if (im.bm) return im.bm; bmMake(im); return BMWAIT ? null : im; };
+const getImg = (src, bmp) => { const im = new Image(); im.rdy = 0; const fin = () => { im.rdy = 1; ARR++; }, plain = () => { im.src = src; if (im.decode) im.decode().then(fin, () => { if (im.complete && im.naturalWidth) fin(); else im.onload = fin; }); else im.onload = fin; };
+  // the file is fetched once and kept packed (im.blob): the <img> and every later bitmap are made from it, the bitmaps off the main thread
+  if (!bmp || !window.createImageBitmap || !window.fetch) plain(); else fetch(src).then(r => r.ok ? r.blob() : Promise.reject(0)).then(b => { if (im.gone) return; im.blob = b; im.bw = 1; im.onload = () => bmMake(im, fin); im.src = im.ou = URL.createObjectURL(b); }, plain);
+  return im; };   // counts art as it comes in: an unfinished chunk is painted again only when something new has arrived, not on a timer
+function tileImg(tx, ty) { const k = tx + '_' + ty; let im = TILES[k]; if (!im) im = TILES[k] = getImg(`town/t_${k}.webp?v=${V}`, 1); im.u = clock; return im.rdy ? bmOf(im) : null; }
 const inPoly = (x, z, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
 // moving things: actors and doors (open or shut)
 function dynList(L) { const vis = (x0, x1, y0, y1) => !(x1 < cam.x || x0 > cam.x + VW || y1 < cam.y || y0 > cam.y + VH);
@@ -2419,8 +2442,8 @@ function dynList(L) { const vis = (x0, x1, y0, y1) => !(x1 < cam.x || x0 > cam.x
 const PG = [];
 // a tab left open across an update would fetch the new atlas pages for the old sprite table and paint pieces of the wrong sprites: every page
 // is checked against the height the table expects, a stranger is never drawn, and the player is asked to reload
-function pageImg(i) { PGT[i] = clock; let im = PG[i]; if (!im) im = PG[i] = getImg(i >= 1000 ? `world/p${i - 1000}.webp?v=${V}` : `town/a${i}.webp?v=${V}`); if (!im.rdy) return null;
-  if (i >= 1000 && WPH && im.chk === undefined) { im.chk = WPH[i - 1000] == null || im.naturalHeight === WPH[i - 1000]; if (!im.chk) staleBuild(); } return im.chk === false ? null : im; }
+function pageImg(i) { PGT[i] = clock; let im = PG[i]; if (!im) im = PG[i] = getImg(i >= 1000 ? `world/p${i - 1000}.webp?v=${V}` : `town/a${i}.webp?v=${V}`, 1); if (!im.rdy) return null;
+  if (i >= 1000 && WPH && im.chk === undefined) { im.chk = WPH[i - 1000] == null || im.naturalHeight === WPH[i - 1000]; if (!im.chk) staleBuild(); } return im.chk === false ? null : bmOf(im); }
 let WPH = null, STALE = false;
 function staleBuild() { if (STALE) return; STALE = true; const d = document.createElement('div'); d.id = 'stale'; d.innerHTML = '<b>게임이 업데이트되었어요</b><span>저장하고 곧 최신 버전으로 이어서 시작해요</span><button class="btn pri">새로고침</button>'; const go = () => { try { save(); } catch (e) {} location.reload(); }; d.querySelector('button').onclick = go; document.body.appendChild(d);
   // an old tab would keep drawing new atlas pages with its old sprite table (torn rocks, trees cut off, props left out while their footprint still blocks): save and move on by itself
@@ -2428,7 +2451,10 @@ function staleBuild() { if (STALE) return; STALE = true; const d = document.crea
 // the build on the server is looked at now and then: a newer one is announced before it can mix its files into this one
 setInterval(() => { if (STALE || document.hidden) return; fetch('index.html?nc=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => { const m = t.match(/AY = 60, V = (\d+)/); if (m && +m[1] > V) staleBuild(); }).catch(() => {}); }, 120000);
 // atlas pages not needed for a while are let go (each decoded page is 16 MB); they come back from the cache when the hero returns
-function releasePages() { for (let i = 0; i < PG.length; i++) { if (PG[i] && clock - (PGT[i] || 0) > 40) PG[i] = null; if (PGA[i] && clock - PGA[i].u > 120) PGA[i] = null; }
+const imDrop = im => { im.gone = 1; if (im.bm) { im.bm.close(); im.bm = null; } if (im.ou) { URL.revokeObjectURL(im.ou); im.ou = null; } im.blob = null; };
+const bmOld = im => { if (im.bm && clock - im.bu > 8) { im.bm.close(); im.bm = null; } };
+function releasePages() { for (const k in TILES) { if (clock - (TILES[k].u || 0) > 40) { imDrop(TILES[k]); delete TILES[k]; } else bmOld(TILES[k]); }
+  for (let i = 0; i < PG.length; i++) { if (PG[i] && clock - (PGT[i] || 0) > 40) { imDrop(PG[i]); PG[i] = null; } else if (PG[i]) bmOld(PG[i]); if (PGA[i] && clock - PGA[i].u > 120) PGA[i] = null; }
   for (const [k, t] of TXM) if (clock - t.u > 20) { t.dead = 1; shut(t.im); TXM.delete(k); }
   for (const L of [mobs, npcs]) for (const e of L) if (e.cov && clock - e.cov.u > 3) { shut(e.cov.im); e.cov = null; } }
 // What is drawn anew every frame (the things standing in front of a walker, doors) used to be cut straight from the atlas pages: a phone then has to keep
@@ -3048,9 +3074,9 @@ function mmBuild(k, W, H) { const cv = MM.cv; if (cv.width !== W * 2 || cv.heigh
   const c = cv.getContext('2d'), hx = sx(P.x), hy = sy(P.z), x0 = hx - W / k, y0 = hy - H / k, x1 = hx + W / k, y1 = hy + H / k, big = it => (it.x1 - it.x0) * k >= 2.2; let ok = true;
   MM.k = k; MM.x0 = x0; MM.y0 = y0; MM.arr = ARR; MM.ins = INSIDE; MM.un = under(); MM.t = clock;
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.fillStyle = WORLD ? (MM.un ? '#000' : '#224e68') : '#1a2410'; c.fillRect(0, 0, W * 2, H * 2); c.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-  const town = () => c.drawImage(IMG.minimap, 0, 0, MAP.W, MAP.H);
+  const town = () => { if (!IMG.minimap.complete || !IMG.minimap.naturalWidth) { ok = false; return; } c.drawImage(IMG.minimap, 0, 0, MAP.W, MAP.H); };
   if (!WORLD) town();
-  else { for (const b of WBLK.values()) { if (b.st === 0) ok = false; else if (b.st === 1 && b.g.naturalWidth && b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1) c.drawImage(b.g, b.x0, b.y0, b.x1 - b.x0 + 0.5, b.y1 - b.y0 + 0.5); }
+  else { for (const b of WBLK.values()) { if (b.st === 0 || (b.st === 1 && !b.g.naturalWidth)) ok = false; else if (b.st === 1 && b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1) c.drawImage(b.g, b.x0, b.y0, b.x1 - b.x0 + 0.5, b.y1 - b.y0 + 0.5); }
     stamp++; const G = []; wQuery(G, x0, x1, y0, y1, -2e9, 1); G.sort((a, b) => a.gk - b.gk || a.z - b.z || a.q - b.q); for (const it of G) if (big(it) && !drawSp(it, c)) ok = false;      // shadows and what lies flat
     if (x1 > 0 && x0 < MAP.W && y1 > 0 && y0 < MAP.H) for (const [e, al] of [[2, 0.3], [5, 0.4], [8, 0.5], [11, 0.7], [14, 1]]) { c.save(); c.globalAlpha = al; c.beginPath(); for (const [X, Y] of oldPoly(e)) c.lineTo(X, Y); c.closePath(); c.clip(); town(); c.restore(); }   // the old town's own picture, its edge fading into the land around
     stamp++; const O = []; wQuery(O, x0, x1, y0, y1, -2e9, 0); O.sort((a, b) => a.z - b.z || a.q - b.q); for (const it of O) if (big(it) && !drawSp(it, c)) ok = false; }                    // what stands, back to front
@@ -3059,7 +3085,8 @@ function drawMini() {
   const mc = $('mini'), m = mc.getContext('2d'), W = mc.width, H = mc.height; if (!W || !H) return;
   const k = W / (VW * 1.5), hx = sx(P.x), hy = sy(P.z), vx = hx - W / 2 / k, vy = hy - H / 2 / k;   // k: world px -> minimap canvas px
   const out = MM.k !== k || MM.cv.width !== W * 2 || vx < MM.x0 || vy < MM.y0 || vx + W / k > MM.x0 + 2 * W / k || vy + H / k > MM.y0 + 2 * H / k || MM.ins !== INSIDE || MM.un !== under();
-  if (out || ((MM.arr !== ARR || !MM.ok) && clock - MM.t > 0.6)) mmBuild(k, W, H);
+  // painted again only while a piece of it was still missing: it used to be redone every 0.6 s for as long as any picture was arriving, which is all the time on a walk
+  if (out || (!MM.ok && clock - MM.t > 0.6)) mmBuild(k, W, H);
   m.imageSmoothingEnabled = false; m.drawImage(MM.cv, Math.round((vx - MM.x0) * k), Math.round((vy - MM.y0) * k), W, H, 0, 0, W, H);
   if (INSIDE >= 0) { m.fillStyle = 'rgba(0,0,0,.25)'; m.fillRect(0, 0, W, H); }
   const X = x => (sx(x) - vx) * k, Y = z => (sy(z) - vy) * k, seen = (x, y) => x > -6 && y > -6 && x < W + 6 && y < H + 6;
