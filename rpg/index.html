@@ -213,7 +213,7 @@ body:not(.pc) .chat { left: calc(50% - 26px); }
 .qs .ar svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .qs.hasar .ar { display: block; } .qs .ar.on { color: #ffd76a; box-shadow: 0 0 0 1px #000, 0 0 0 2px #e8b448, 0 0 7px rgba(255,190,60,.85); } .qs .ar.on svg { animation: arspin 1.1s linear infinite; filter: drop-shadow(0 0 2px rgba(255,200,80,.9)); }
 .qs.aron { box-shadow: inset 0 0 0 2px rgba(255,200,90,.5), inset 0 0 10px rgba(255,170,50,.25); } @keyframes arspin { to { transform: rotate(-360deg); } }
-body.pc .qs .ar { width: 19px; height: 19px; } .qs.hasar .cnt { right: 23px; } body.pc .qs.hasar .cnt { right: 25px; }
+body.pc .qs .ar { width: 19px; height: 19px; } .qs.as .ar, body.pc .qs.as .ar { width: 14px; height: 14px; padding: 1.5px; right: 1px; bottom: 1px; box-shadow: 0 0 0 1px rgba(0,0,0,.9), 0 0 0 1.5px rgba(190,150,95,.6); } .qs.as .ar.on, body.pc .qs.as .ar.on { box-shadow: 0 0 0 1px #000, 0 0 0 1.5px #e8b448, 0 0 5px rgba(255,190,60,.85); } .qs.as.aron { box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(232,180,72,.85), inset 0 0 8px rgba(255,170,50,.3) !important; } .qs.hasar .cnt { right: 23px; } body.pc .qs.hasar .cnt { right: 25px; }
 .qs .cnt { position: absolute; right: 7px; bottom: 3px; font-size: 13px; pointer-events: none; color: var(--bone); }
 .qs .qi { position: absolute; inset: 14%; display: grid; place-items: center; pointer-events: none; } .qs .qi img, .qs .qi svg { width: 100%; height: 100%; object-fit: contain; }
 .qs.empty canvas { filter: brightness(.55); } .qs.empty::before { content: '+'; position: absolute; inset: 0; display: grid; place-items: center; font: 400 26px/1 serif; color: rgba(214,190,140,.55); pointer-events: none; z-index: 1; }
@@ -641,7 +641,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=265" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=266" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -716,14 +716,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=265"></script>
+<script src="audio.js?v=266"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 265;
+const CELL = 80, AX = 40, AY = 60, V = 266;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1923,9 +1923,9 @@ function updatePlayer(dt) {
   for (const id in S.bss) if ((S.bss[id] -= dt) <= 0) { log(`${IT[id] ? IT[id].n : '주문서'}의 효과가 사라졌습니다.`); delete S.bss[id]; ST = stats(); }
   if ((P.engage && P.target || P.wantSkill) && WT.lv >= 2 && heavy()) { P.engage = false; P.wantSkill = null; P.auto = false; syncAuto(); }
   if (!P.dead && WT.lv < 1) { P.mp = Math.min(ST.maxMp, P.mp + dt * ((NET ? 5 : 0.5 + ST.maxMp * 0.015) + ST.mpr / 10 + (S.bf.w > 0 ? BP.w.mpr : 0))); if (P.hurtT <= 0) P.hp = Math.min(ST.maxHp, P.hp + dt * ((NET ? 5 : 0.5 + ST.maxHp * 0.012) + ST.hpr / 10)); }   // natural recovery follows the size of the pool (offline)   // 무게 50% 초과: 자연 회복 정지
-  // auto-buff bar: while auto battle is on, anything on it whose effect has run out is used again (one per half second)
-  if (P.auto && !P.dead && !NET && P.anim !== 'skill' && !P.dash && !P.aim && (P.abT = (P.abT || 0) - dt) <= 0) { P.abT = 0.5;
-    for (const e of S.ab) { if (!abOk(e)) continue;
+  // auto-buff bar: every buff on it whose mark is on is used again when its effect has run out, while auto battle is on or a monster is near (one per half second)
+  if (!P.dead && !NET && P.anim !== 'skill' && !P.dash && !P.aim && !P.wantSkill && (P.abT = (P.abT || 0) - dt) <= 0) { P.abT = 0.5; const go = P.auto || !!nearestMob(10, true);
+    if (go) for (const e of S.ab) { if (!abOk(e) || S.abx[e]) continue;
       if (SKI[e]) { const s = SKI[e]; if (!known(e) || SK[e].t > 0 || P.sb[e] > 0 || P.mp < skMp(s)) continue; AUTOQ = 1; try { if (/^s[123]$/.test(e)) useSkill(e); else castSk(e); } finally { AUTOQ = 0; } if (SK[e].t > 0) break; }
       else { const id = e.slice(2), it = IT[id]; if (!have(id) || (it.bp ? S.bf[it.bp] > 0 : S.bss[id] > 0)) continue; useItem(id); break; } } }
   // quick-bar auto use (S.ar): a buff is recast when it has run out and a monster is near; any other skill fires whenever the current target is in reach
@@ -3138,6 +3138,9 @@ const HV = {}, setv = (k, v, fn) => { if (HV[k] !== v) { HV[k] = v; fn(v); } };
 // the passive ones and the pure moves (roll, blink) can be put on it. Buffs are recast when they run out while a fight is on, the rest whenever a target is in reach
 if (!S.ar || typeof S.ar !== 'object') S.ar = {}; const arOk = e => !!e && !!SKI[e] && !SKI[e].pas && SKI[e].k !== '이동' && known(e);
 function arToggle(i) { const e = S.qs[S.qp * QN + i]; if (!arOk(e)) return; S.ar = S.ar || {}; if (S.ar[e]) delete S.ar[e]; else S.ar[e] = 1; save(); qPaint(); toast(`${SKI[e].n}: 자동 사용 ${S.ar[e] ? '켬' : '끔'}`); }
+// the same mark on the auto-buff bar (S.abx: entry -> 1 = switched off; a buff put on the bar starts switched on)
+if (!S.abx || typeof S.abx !== 'object') S.abx = {};
+function abToggle(i) { const e = S.ab[S.abp * AB_N + i]; if (!abOk(e)) return; if (S.abx[e]) delete S.abx[e]; else S.abx[e] = 1; save(); qPaint(); toast(`${SKI[e] ? SKI[e].n : IT[e.slice(2)].n}: 자동 사용 ${S.abx[e] ? '끔' : '켬'}`); }
 // ---- quick slots (S.qs): 's1' 's2' 's3' = the class skills, 'pot' = the best HP potion in the bag, 'i:<item id>' = any usable consumable
 // quick bar: 4 rows of 10 (S.qp = the row shown); the old single row of 8 becomes the start of row 1
 const QN = 10, QR = 4; if (!Array.isArray(S.qs)) S.qs = ['s1', 's2', 's3']; if (S.qs.length !== QN * QR) S.qs = [...S.qs.slice(0, QN * QR), ...Array(QN * QR).fill(null)].slice(0, QN * QR);
@@ -3151,7 +3154,7 @@ if (!Array.isArray(S.ab) || S.ab.length !== AB_N * AB_P) { const old = Array.isA
   for (const e of old) { if (SKI[e].sb && e !== 'm_stop') { if (k < S.ab.length) S.ab[k++] = e; } else if (!SKI[e].pas && !S.qs.includes(e)) { const f = S.qs.indexOf(null); if (f >= 0) S.qs[f] = e; } } }
 delete S.aq; if (!(S.abp >= 0 && S.abp < AB_P)) S.abp = 0;
 const slotEl = (b, k, i) => ({ k, i, b, cv: b.querySelector('canvas'), qi: b.querySelector('.qi'), cd: b.querySelector('.cd'), ct: b.querySelector('.cdt'), cn: b.querySelector('.cnt'), ar: b.querySelector('.ar') });
-for (let i = 0; i < QN; i++) $('q' + i).insertAdjacentHTML('beforeend', '<span class="ar" title="자동 사용 켜기/끄기"><svg viewBox="0 0 24 24"><path d="M19.6 9.2A8 8 0 0 0 5.4 7"/><path d="M4.4 14.8A8 8 0 0 0 18.6 17"/><path d="M4.8 3.2v4.3h4.3"/><path d="M19.2 20.8v-4.3h-4.3"/></svg></span>');   // the recycle mark: auto use of the skill in that slot
+for (const b of [...Array(QN)].map((_, i) => $('q' + i)).concat([...Array(AB_N)].map((_, i) => $('a' + i)))) b.insertAdjacentHTML('beforeend', '<span class="ar" title="자동 사용 켜기/끄기"><svg viewBox="0 0 24 24"><path d="M19.6 9.2A8 8 0 0 0 5.4 7"/><path d="M4.4 14.8A8 8 0 0 0 18.6 17"/><path d="M4.8 3.2v4.3h4.3"/><path d="M19.2 20.8v-4.3h-4.3"/></svg></span>');   // the recycle mark: auto use of the skill in that slot
 const QB = [...Array(QN)].map((_, i) => slotEl($('q' + i), 'q', i)), HB = slotEl($('qHp'), 'h', 0), AB = [...Array(AB_N)].map((_, i) => slotEl($('a' + i), 'a', i)), ALLS = [...QB, HB, ...AB];
 const sGet = (k, i) => k === 'q' ? S.qs[S.qp * QN + i] : k === 'Q' ? S.qs[i] : k === 'h' ? S.hq : k === 'A' ? S.ab[i] : S.ab[S.abp * AB_N + i];   // 'a': the visible auto-buff slot i, 'A': auto-buff entry i on any row
 const sSet = (k, i, v) => { if (k === 'q') S.qs[S.qp * QN + i] = v; else if (k === 'Q') S.qs[i] = v; else if (k === 'h') S.hq = v; else if (k === 'A') S.ab[i] = v; else S.ab[S.abp * AB_N + i] = v; };
@@ -3173,7 +3176,7 @@ addEventListener('resize', () => setTimeout(qpFit, 50));
 addEventListener('resize', () => setTimeout(invFit, 60));
 function qPaint() { for (const q of ALLS) { const e = sGet(q.k, q.i), c = q.cv.getContext('2d'), s = q.cv.width; c.clearRect(0, 0, s, s); q.b.classList.toggle('empty', !e); let src = null;
     if (e && SK[e] && (e === 'pot' || /^s[123]$/.test(e))) src = $(e === 'pot' ? 'bPot' : 'b' + e.toUpperCase()).querySelector('canvas');
-    q.b.classList.toggle('lock', !!e && !!SKI[e] && !known(e)); if (q.ar) { const ok = arOk(e); q.b.classList.toggle('hasar', ok); const on = ok && !!(S.ar || {})[e]; q.ar.classList.toggle('on', on); q.b.classList.toggle('aron', on); }
+    q.b.classList.toggle('lock', !!e && !!SKI[e] && !known(e)); if (q.ar) { const ok = q.k === 'a' ? abOk(e) : arOk(e); q.b.classList.toggle('hasar', ok); const on = ok && (q.k === 'a' ? !S.abx[e] : !!(S.ar || {})[e]); q.ar.classList.toggle('on', on); q.b.classList.toggle('aron', on); }
     if (src) { c.drawImage(src, 0, 0, s, s); q.qi.innerHTML = ''; } else if (e && SKI[e]) { const im = skImg(SKI[e].ic); c.fillStyle = '#080605'; c.fillRect(0, 0, s, s); if (im.complete && im.naturalWidth) c.drawImage(im, 0, 0, s, s); q.qi.innerHTML = ''; } else { const g = c.createRadialGradient(s * 0.42, s * 0.35, s * 0.05, s / 2, s / 2, s * 0.62); g.addColorStop(0, '#2a201a'); g.addColorStop(1, '#080605'); c.fillStyle = g; c.fillRect(0, 0, s, s); q.qi.innerHTML = e && IT[e.slice(2)] ? iIcon(e.slice(2)) : ''; } } }
 const SKW = { sel: null };
 function skHtml() { const sel = SKI[SKW.sel] ? SKI[SKW.sel] : SKL[0], bkOf = s => s.bk && S.bag.find(b => b.id === s.bk);
@@ -3203,7 +3206,7 @@ function hud() {
   { // every effect on the hero: skill buffs, potion buffs, the blessing / holy scroll; the quest panel then moves down to clear the row
     const sb = Object.keys(P.sb || {}).filter(k => P.sb[k] > 0 && SKI[k] && SKI[k].sb), bs = Object.keys(S.bss).filter(id => S.bss[id] > 0 && IT[id]), tm = v => v >= 60 ? Math.ceil(v / 60) + '분' : Math.ceil(v);
     setv('bufs', Object.keys(BP).map(k => S.bf[k] > 0 ? k + tm(S.bf[k]) : '').join('') + '|' + sb.map(k => k + tm(P.sb[k])).join() + '|' + bs.map(id => id + tm(S.bss[id])).join(), () => { $('bufs').innerHTML = sb.map(k => `<i class="bi sk" title="${esc(SKI[k].n)}">${ICO(SKI[k].ic)}<b>${tm(P.sb[k])}</b></i>`).join('') + Object.keys(BP).filter(k => S.bf[k] > 0).map(k => `<i class="bi" style="--c:${BP[k].col}" title="${BP[k].name}">${BP_ICON[k] ? ICO(BP_ICON[k]) : BP[k].name[0]}<b>${tm(S.bf[k])}</b></i>`).join('') + bs.map(id => `<i class="bi sc" title="${esc(IT[id].n)}">${iIcon(id)}<b>${tm(S.bss[id])}</b></i>`).join(''); qpFit(); }); }
-  setv('qart', Object.keys(S.ar || {}).join() + '|' + S.qs.join() + '|' + S.qp + '|' + S.hq + '|' + S.ab.join() + '|' + S.abp + '|' + Math.floor(clock), qPaint);
+  setv('qart', Object.keys(S.ar || {}).join() + '|' + Object.keys(S.abx || {}).join() + '|' + S.qs.join() + '|' + S.qp + '|' + S.hq + '|' + S.ab.join() + '|' + S.abp + '|' + Math.floor(clock), qPaint);
   for (const { k: sk, i: si, b, cd, ct, cn } of ALLS) { const i = sk + si, e = sGet(sk, si), s = qSk(e), p = s ? Math.ceil(s.t / s.cd * 180) * 2 : 0, id = e && !SK[e] ? e.slice(2) : null;
     setv('cd' + i, p, p => cd.style.background = p > 0 ? `conic-gradient(rgba(0,0,0,.66) ${p}deg, transparent 0)` : 'none');
     setv('ct' + i, s && s.t > 0 ? Math.ceil(s.t) : '', v => ct.textContent = v);
@@ -3481,9 +3484,9 @@ btn('bAtk', attackBtn);
 // (they swap) or off the bar (it is cleared); right-click on PC opens the picker
 // the auto-use badge in a slot's corner. A phone retargets a touch that lands near it onto it, so the badge takes the press only when the point
 // really is on it (and nearer its centre than the slot's); any other press goes on to the slot
-for (const q of QB) { const a = q.ar; let mine = false; const onIt = e => { if (e.pointerType === 'mouse') return true; const r = a.getBoundingClientRect(), s = q.b.getBoundingClientRect(), x = e.clientX, y = e.clientY;
+for (const q of [...QB, ...AB]) { const a = q.ar; let mine = false; const onIt = e => { if (e.pointerType === 'mouse') return true; const r = a.getBoundingClientRect(), s = q.b.getBoundingClientRect(), x = e.clientX, y = e.clientY;
     return x > r.left - 4 && x < r.right + 4 && y > r.top - 4 && y < r.bottom + 4 && Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) < Math.hypot(x - s.left - s.width / 2, y - s.top - s.height / 2); };
-  a.addEventListener('pointerdown', e => { mine = onIt(e); if (!mine) return; e.preventDefault(); e.stopPropagation(); arToggle(q.i); }); for (const ev of ['pointerup', 'click', 'contextmenu']) a.addEventListener(ev, e => { if (!mine && ev !== 'contextmenu') return; e.preventDefault(); e.stopPropagation(); }); }
+  a.addEventListener('pointerdown', e => { mine = onIt(e); if (!mine) return; e.preventDefault(); e.stopPropagation(); if (q.k === 'a') abToggle(q.i); else arToggle(q.i); }); for (const ev of ['pointerup', 'click', 'contextmenu']) a.addEventListener(ev, e => { if (!mine && ev !== 'contextmenu') return; e.preventDefault(); e.stopPropagation(); }); }
 const slotUse = (k, i) => { const e = sGet(k, i); if (k === 'q') qUse(i); else if (k === 'h') { if (e) hqUse(); else openDlg('bag'); } else if (!e) openDlg('skills'); else toast(`${qName(e)}: 자동 전투 중 효과가 끝나면 다시 사용합니다`); };
 for (const q of ALLS) { const { b, k, i } = q; let tm = 0, held = false, down = false;
   b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (e.button === 2) return; b.classList.add('press'); down = true; held = false; clearTimeout(tm);
