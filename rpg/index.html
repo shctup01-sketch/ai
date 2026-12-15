@@ -641,7 +641,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=279" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=280" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -716,14 +716,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=279"></script>
+<script src="audio.js?v=280"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 279;
+const CELL = 80, AX = 40, AY = 60, V = 280;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1351,12 +1351,12 @@ function useItem(id) { const it = IT[id]; if (P.dead || !it || !have(id)) return
     if (!to) { toast('이동할 곳을 찾지 못했습니다'); return; } take(id, 1); closeDlg(); teleport(to[0], to[1], to[2]); if (!to[2]) log('순간이동했습니다.'); }
   else if (it.use === 'uncurse') { let n = 0; for (const k of SLOTS) { const e = eqOf(k); if (e && e.bl < 0) { e.bl = 0; n++; } } if (!n) { toast('저주받은 장비를 착용하고 있지 않습니다'); return; } take(id, 1); ST = stats(); log('장비의 저주가 풀렸습니다.'); }
   else if (it.use === 'pet') { S.pet = S.pet ? 0 : 1; PET = null; log(S.pet ? '황금 여우를 불렀습니다. 떨어진 루엔과 아이템을 대신 주워 옵니다.' : '황금 여우를 돌려보냈습니다.'); }
-  else if (it.use === 'buff') { take(id, 1); S.bss[id] = 1200; ST = stats(); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7 }); log(`${it.n}를 사용했습니다. (20분)`); }
+  else if (it.use === 'buff') { take(id, 1); S.bss[id] = 1200; ST = stats(); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7, nos: 1 }); SND.play('gulp0', P.x, P.z); log(`${it.n}를 사용했습니다. (20분)`); }
   else if (it.use === 'learn') { const sk = SKD[it.cls] && SKD[it.cls].find(x => x.id === it.sk);
     if (it.cls !== CID) { toast(`${CLS[it.cls].name}만 읽을 수 있는 ${SKBOOK[it.cls]}입니다`); return; }
     if (S.skl[it.sk]) { toast(`이미 배운 스킬입니다: ${sk.n}`); return; }
     if (S.lv < it.lv && !ALLW) { toast(`Lv${it.lv}부터 배울 수 있습니다`); return; }
-    take(id, 1); S.skl[it.sk] = 1; addFx({ t: 'heal', x: P.x, z: P.z, life: 0.9 }); SND.play('focus'); log(`새 스킬을 배웠습니다: ${sk.n}`); toast(`스킬 습득: ${sk.n}`); if ($('modal').classList.contains('on') && /^(skills|bag|menu|char)$/.test(dlgKind)) openDlg(dlgKind); }
+    take(id, 1); S.skl[it.sk] = 1; addFx({ t: 'heal', x: P.x, z: P.z, life: 0.9, nos: 1 }); SND.play('gulp0', P.x, P.z); SND.play('focus'); log(`새 스킬을 배웠습니다: ${sk.n}`); toast(`스킬 습득: ${sk.n}`); if ($('modal').classList.contains('on') && /^(skills|bag|menu|char)$/.test(dlgKind)) openDlg(dlgKind); }
   else return; save(); }
 function identify(i) { const b = S.bag[i]; if (!b || !b.un || !take('ident', 1)) return; b.un = 0; log(`${iname(b)}(으)로 확인되었습니다.`); toast(b.bl > 0 ? '축복받은 장비!' : b.bl < 0 ? '저주받은 장비…' : '확인 완료'); INV.sel = 'b' + S.bag.indexOf(b); save(); }
 // ---- 착용: 양손 무기와 방패는 함께 못 든다, 저주받은 장비는 해제 주문서 전까지 벗을 수 없다, 반지는 2칸

@@ -60,7 +60,7 @@
     const g = chain(dst || MUS, pan, 0.55); g.gain.value = v; s.connect(body); body.connect(top); top.connect(g); s.start(t); }
 
   // ---------- recorded samples (snd/*.mp3, tools/fx/snd.py; CC0 packs from opengameart.org) ----------
-  const SMP = {}, SMPN = ['a1', 'a2', 'a3', 'm1', 'm2', 'm3', 's1', 's2', 's3', 'k1', 'r1', 'b1', 'b2', 'b3'];   // recordings the owner supplied: k1 the knight's sword slash, r1 many arrows flying by (arrow rain), b1-b3 shield impacts (block, one at random)
+  const SMP = {}, SMPN = ['a1', 'a2', 'a3', 'm1', 'm2', 'm3', 's1', 's2', 's3', 'k1', 'r1', 'b1', 'b2', 'b3', 'p1'];   /* p1: drinking a potion */   // recordings the owner supplied: k1 the knight's sword slash, r1 many arrows flying by (arrow rain), b1-b3 shield impacts (block, one at random)
   SND.smpN = () => Object.keys(SMP).length;
   function smpLoad() { for (const n of SMPN) fetch('snd/' + n + '.mp3?v=94').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { SMP[n] = b; }).catch(() => { }); }
   // sample(name | [names], {v, rate, pan, rev, t, lp}) -> false if none of them is loaded yet
@@ -125,7 +125,8 @@
       noise({ t: t + 0.13, type: 'lowpass', q: 0.6, f: [520, 170], a: 0.004, d: 0.08, v: 0.26 * o.v, pan: o.pan }); tone({ t: t + 0.13, f: [130, 68], a: 0.004, d: 0.09, v: 0.2 * o.v, pan: o.pan, lp: 380 });
       if (kind === 'gold') for (let i = 0; i < 4; i++) bell({ t: t + 0.11 + i * rnd(0.025, 0.045), f: rnd(3300, 5200), d: rnd(0.06, 0.11), v: 0.03 * o.v, pan: o.pan, p: [[1, 1, 1], [2.4, 0.6, 0.7], [4.1, 0.3, 0.4]] }); },
     coins(o, n) { const t = now() + 0.35; for (let i = 0; i < (n || 5); i++) bell({ t: t + rnd(0, 0.45) + i * 0.05, f: rnd(2900, 4300), d: rnd(0.12, 0.25), v: 0.028 * o.v, pan: o.pan, p: [[1, 1, 1], [2.4, 0.6, 0.7], [4.1, 0.3, 0.4]] }); },
-    gulp(o) { const t = now(); for (let i = 0; i < 3; i++) { const tt = t + i * rnd(0.2, 0.26); noise({ t: tt, type: 'bandpass', q: 5, f: [rnd(380, 480), 260], a: 0.02, d: 0.09, v: 0.08 * o.v }); tone({ t: tt, f: [rnd(200, 240), 150], a: 0.01, d: 0.06, v: 0.025 * o.v, lp: 500 }); }   // swallows
+    gulp(o) { if (!sample('p1', { v: 1.0 * o.v, pan: o.pan })) FX.gulp0(o); },   // potions: the supplied recording
+    gulp0(o) { const t = now(); for (let i = 0; i < 3; i++) { const tt = t + i * rnd(0.2, 0.26); noise({ t: tt, type: 'bandpass', q: 5, f: [rnd(380, 480), 260], a: 0.02, d: 0.09, v: 0.08 * o.v }); tone({ t: tt, f: [rnd(200, 240), 150], a: 0.01, d: 0.06, v: 0.025 * o.v, lp: 500 }); }   // swallows
       noise({ t: t + 0.45, type: 'bandpass', q: 0.9, f: [300, 2200, 800], a: 0.35, d: 0.6, v: 0.06 * o.v, rev: 0.7 }); noise({ t: t + 0.55, type: 'highpass', q: 0.7, f: [4500, 7000], a: 0.25, d: 0.6, v: 0.025 * o.v, rev: 0.8 }); },   // warmth spreading
     horn(o) { const t = now(); tone({ t, f: [62, 46], a: 0.004, d: 0.5, v: 0.28 * o.v, pan: o.pan }); noise({ t, type: 'lowpass', q: 0.8, f: [500, 120], a: 0.004, d: 0.3, v: 0.12 * o.v, pan: o.pan });
       for (const [f, v] of [[110, 0.08], [165, 0.05], [220, 0.025]]) { const s = A.createOscillator(), lp = A.createBiquadFilter(), g = chain(SFX, o.pan, 0.6); s.type = 'sawtooth'; s.frequency.setValueAtTime(f * 0.97, t + 0.1); s.frequency.linearRampToValueAtTime(f, t + 0.3);
