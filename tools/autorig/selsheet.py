@@ -75,7 +75,7 @@ def main(ids):
                 for i, f in enumerate(fs): sh.paste(crisp(im.crop((f * CS + x0, y0, f * CS + x1, y1)).resize((ow, oh), Image.LANCZOS)), (i * ow, 0))
                 fn = f'{OUT}/{cid}_{"n" if ns else ""}{"" if wl == "none" else wl + "_"}{d}.webp'
                 sh.save(fn, quality=QB if wl == 'none' else QW, method=6, alpha_quality=85); kb += os.path.getsize(fn)
-        man[cid] = {'w': ow, 'h': oh, 'n': FR, 'ln': FR // LSTEP, 'ms': MS, 'ax': round(float(ax - x0) * OUT_K, 1), 'ay': round(float(ay - y0) * OUT_K, 1), 'hh': round(float(hh) * OUT_K, 1), 'items': items}
+        man[cid] = {'w': ow, 'h': oh, 'n': FR, 'ln': FR // LSTEP, 'ms': 210 if cid.startswith('archer') else MS, 'ax': round(float(ax - x0) * OUT_K, 1), 'ay': round(float(ay - y0) * OUT_K, 1), 'hh': round(float(hh) * OUT_K, 1), 'items': items}
         if NS: man[cid]['ns'] = 1
         # mu[dir]: is the shield nearer the camera than the weapon? (the item layers are only cut against the body, so the page draws them
         # off-hand first by default; where the shield is in front, the weapon goes under it). Judged on a two-item render: in the pixels both
