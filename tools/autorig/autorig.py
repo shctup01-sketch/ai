@@ -3513,6 +3513,7 @@ def rig_insect(ob, H, args):
 
     def pose(pitch=0.0, roll=0.0, yaw=0.0, lift=0.0, fwd=0.0, wing_=(0.0, 0.0), head=0.0, head_y=0.0, ab1=0.0, ab2=0.0, legs=0.0):
         """pitch + = nose down about the thorax; wing_ = (left, right) flap (+ = up); ab + = abdomen curls under"""
+        pitch = pitch + math.radians(args.nose_up); head = head - math.radians(args.head_up)   # (on this rig + pitch turned out to lift the nose)   # --nose-up / --head-up: a constant lift on top of every motion
         loc = {'pelvis': rot('Y', roll) @ rot('Z', yaw) @ rot('X', -pitch), 'Head': rot('Z', head_y) @ rot('X', -head),
                'tail_01': rot('X', ab1), 'tail_02': rot('X', ab2)}
         for sd, sg, f in (('l', 1, wing_[0]), ('r', -1, wing_[1])):
@@ -3768,6 +3769,8 @@ def main():
     ap.add_argument('--front-sway', type=float, default=0.0, help='snake walk: how much the raised front sways, bobs and rolls with the slither (0 = the steady glide; 1 = a lively rearing worm: leech_bog)')
     ap.add_argument('--no-jaw', action='store_true', help='snake: no jaw bone even if an open mouth is found')
     ap.add_argument('--body-w', type=float, help='bird: half width of the body (x height) where the spread wings start, when the wing/body test fails (deep drooping primaries: pet_eagle_a 0.2)')
+    ap.add_argument('--nose-up', type=float, default=0.0, help='insect: lift the whole body nose-up by this many degrees in every pose (a model whose face looks at the ground)')
+    ap.add_argument('--head-up', type=float, default=0.0, help='insect: raise the head alone by this many degrees in every pose')
     ap.add_argument('--fly', type=float, default=0.0, help='bird: hover height in m (flying monster; recorded as "fly" in models.json / mobs.json); 0 = ground bird')
     ap.add_argument('--wing-open', type=float, default=0.6, help='bird with folded wings: how far (rad) the wing opens in the attack flap / hit (keep it below the tearing limit)')
     ap.add_argument('--cap', action='store_true', help='humanoid: everything above the head joint (hat, mushroom cap) rides rigidly on the Head bone; with --style caster also a cap sway idle and a stiff waddle walk')
