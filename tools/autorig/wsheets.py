@@ -82,6 +82,8 @@ def render(cid, passes, jobs, pick=False):
                 for j, q in ([PICK['h2']] if pick else H2JOBS.items()):
                     work.append((['node', os.path.join(HERE, 'render.js'), f"?ch={cid}&dir={d}&{q}&wl={wl}{NS['q']}" + ('&fist=1' if models().get(cid, {}).get('fist') else ''), f'{RAW}/{tag}_{j}_{d}.png'],   # models.json fist: hands close on the staff, the free hand rests curled (weapons.js W.fist)
                                  None if NS['t'] else f'{RAW}/{tag}_drift_{d}.txt' if j == 'w' and wl == 'none' else f'{RAW}/{tag}_shot_{d}.txt' if j == 'a' and wl == 'none' else None))   # shot: arrow release point (drawing archers)
+    only = os.environ.get('ONLYJ')   # ONLYJ=w: re-render only that job's strips (a = idle/atk/skill, w = walk, h = hit/death); the others are reused from c2out/raw when they are there
+    if only and not pick: work = [w for w in work if f'_{only}_' in os.path.basename(w[0][-1]) or not os.path.exists(w[0][-1])]
     t = time.time()
     with ThreadPoolExecutor(jobs) as ex: ok = all(ex.map(lambda w: run(*w), work))
     print(f'{cid}: rendered {len(work)} strips ({", ".join(passes)}) in {time.time() - t:.0f}s'); return ok
