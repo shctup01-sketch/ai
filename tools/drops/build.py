@@ -42,7 +42,7 @@ band(12, 'sw_witch ar_witch ar_shadow ar_abyss hm_witch hm_wknight hm_shadow ck_
 band(13, 'gs_obsid sw_obsid bw_obsid st_obsid mc_fire st_flame ar_obsid bt_lava er_flame bl_fire')
 band(14, 'sp_garg st_dark sw_dk dg_shadow ar_fallen hm_fallen ck_dk gl_fallen bt_fallen sd_garg')
 GEARK = ('wpn', 'armor', 'helm', 'cloak', 'shirt', 'gloves', 'boots', 'shield', 'neck', 'ring', 'ear', 'belt')
-TEST = {'bl_test'}   # test-only items (rpg ?allw=1), never dropped
+TEST = {'bl_test', 'sw_thunder'}   # test-only items (rpg ?allw=1), never dropped
 miss = [i for i, t in IT.items() if t['k'] in GEARK and i not in BAND and i not in TEST]; assert not miss, miss
 cat = lambda i: 'w' if IT[i]['k'] == 'wpn' else 'r' if IT[i]['k'] in ('neck', 'ring', 'ear', 'belt') else 'a'
 POOL = {}   # w<b> / a<b> / r<b>: that band's gear and the band below it; g<b>: all three
@@ -68,6 +68,7 @@ MATK = [('하피', 'm_feather'), ('오크', 'm_charm'), ('오크', 'm_orc'), ('�
         ('개구리|거머리|두꺼비|버섯', 'm_moss')]
 RARE = {'m_heart': '화염 골렘|불의 수호자|지옥견|비룡', 'm_hstone': None, 'm_mstone': None}
 bandmat = lambda lv: ['m_hide', 'm_bone'] if lv <= 5 else ['m_moss', 'm_bone'] if lv <= 10 else ['m_fang', 'm_sap'] if lv <= 15 else ['m_iron'] if lv <= 20 else ['m_fang'] if lv <= 25 else ['m_ash'] if lv <= 30 else ['m_bear'] if lv <= 35 else []
+MATDIV = 5   # every material (m_*) chance is divided by this
 r4 = lambda p: float('%.4g' % p)
 
 OUT = {}
@@ -108,6 +109,7 @@ for mid, T in MT.items():
     if lv >= 30: L.append(['@e', 0.0006])
     if T.get('bp'): L.append(['@b', 1, T['bp'], T['bp']])
     if boss: L += [['hp2', 1, 2, 2], ['scrA', 1], ['scrW', 0.5], ['m_fur', 1, 3, 6], ['m_mstone', 1], ['@g3', 1], ['bl_troll', 0.05], ['bl_orc', 0.02]]
+    L = [[e[0], r4(e[1] / MATDIV)] + e[2:] if e[0].startswith('m_') else e for e in L]   # materials drop 5× less (MATDIV)
     OUT[mid] = [tr, gm, L]
 
 # --- named gear instead of a random pick: every monster but a boss drops chosen pieces, not "one of band N"
