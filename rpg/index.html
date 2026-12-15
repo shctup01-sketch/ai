@@ -652,7 +652,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=286" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=287" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -727,14 +727,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=286"></script>
+<script src="audio.js?v=287"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 286;
+const CELL = 80, AX = 40, AY = 60, V = 287;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1841,7 +1841,7 @@ function castSk(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) ret
       const [dx, dz] = fwd(), x = T ? T.x : P.x + dx * 8, z = T ? T.z : P.z + dz * 8, dl = Math.hypot(x - P.x, z - P.z) || 1; pay(); swing('skill'); P.dir = dirOf(x - P.x, z - P.z); SND.play('bow', P.x, P.z, true); SND.play('volleyup', P.x, P.z); SND.play('rain', x, z);
       SOBJ.push({ t: 'rain', x, z, r: 4.5, life: 3.2, age: -0.2, tick: 0, wx: (x - P.x) / dl, wz: (z - P.z) / dl }); return true; }
     case 'a_pierce': { if (!T) T = P.target = aimMob(); const [dx, dz] = T ? toward(T) : fwd(); P.dir = dirOf(dx, dz); pay(); swing(); SND.play('bow', P.x, P.z, true); SND.play('pierce', P.x, P.z);
-      const A0 = Math.atan2(dz, dx), FAN = 0.55, N = 15, o0 = shotOrg(P, S.ch);   // 15 arrows spread over a ±31° fan, each flying the full 12m
+      const A0 = Math.atan2(dz, dx), FAN = 0.55, N = 15, o0 = shotOrg(P, LK);   // 15 arrows spread over a ±31° fan, each flying the full 12m
       for (let i = 0; i < N; i++) { const a = A0 + FAN * (i / (N - 1) * 2 - 1) + (Math.random() - 0.5) * 0.03, L = 12 + Math.random() * 0.6; shots.push(Object.assign({}, o0, { T: { x: P.x + Math.cos(a) * L, z: P.z + Math.sin(a) * L }, mult: 0, big: true, aoe: 0, wait: Math.abs(i - 7) * 0.006, kind: 'arrow', sp: 36, age: 0, vis: 1, src: P })); }
       for (const m of mobs) { if (m.dead || (m.kind !== 'wolf' && m.kind !== 'scare')) continue; const vx = m.x - P.x, vz = m.z - P.z, u = Math.hypot(vx, vz), rr = (m.r || 0.3) * 0.5; if (u > 12 + rr) continue; let da = Math.abs(Math.atan2(vz, vx) - A0); if (da > Math.PI) da = 2 * Math.PI - da; if (da > FAN + Math.atan2(rr + 0.3, Math.max(u, 0.5))) continue;
         skAfter(0.04 + u / 36, () => { if (m.dead) return; const r = wRoll(m); r.v += dice(3, 8) + Math.floor(S.lv / 4); skHit(m, r, { big: 1, col: '#e4ffb4' }); }); } return true; }
@@ -1851,7 +1851,7 @@ function castSk(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) ret
     // ---------------- mage
     case 'm_mshield': { pay(); P.sb[id] = s.sb; P.ms = 20 + S.lv * 3; buffFx(id); log(`Mana Shield: 피해 ${P.ms} 흡수`); return true; }
     case 'm_frost': { if (!needT(12)) return false; pay(); swing(); proj('frost', T, 26, () => { const r = mRoll(2, 6, S.lv / 2); skHit(T, r, { slow: 3, magic: 1, col: '#bfe6ff' }); T.frzT = Math.max(T.frzT || 0, 0.25); SND.play('frosthit', T.x, T.z); addFx({ t: 'iceburst', x: T.x, z: T.z, life: 0.4, r: 0.6 }); }); SND.play('frostcast', P.x, P.z); return true; }
-    case 'm_chain': { if (!needT(12)) return false; P.dir = dirOf(...toward(T)); pay(); swing(); SND.play('chain', P.x, P.z); const ho = shotOrg(P, S.ch), pts = [[ho.x, ho.z, ho.h]], hit = [T]; let cur = T;
+    case 'm_chain': { if (!needT(12)) return false; P.dir = dirOf(...toward(T)); pay(); swing(); SND.play('chain', P.x, P.z); const ho = shotOrg(P, LK), pts = [[ho.x, ho.z, ho.h]], hit = [T]; let cur = T;
       for (let i = 1; i < 8; i++) { let best = null, bd = 12; for (const m of alive(cur.x, cur.z, 12)) { if (hit.includes(m)) continue; const d = Math.hypot(m.x - cur.x, m.z - cur.z); if (d < bd) { bd = d; best = m; } } if (!best) break; hit.push(best); cur = best; }
       hit.forEach((m, i) => { pts.push([m.x, m.z, m.kind === 'wolf' ? mobC(m) : 1]); skAfter(0.05 + i * 0.09, () => { SND.play('zap', m.x, m.z); const r = mRoll(2, 8, S.lv / 2); skHit(m, r, { magic: 1, stun: 0.15, col: '#bcd8ff' }); }); });
       addFx({ t: 'chain', pts, life: 0.55 + hit.length * 0.09 }); shake = 3; return true; }
@@ -1870,7 +1870,7 @@ function castSk(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) ret
   return false; }
 // little projectiles for the frost bolt (the arrows and fire bolts keep their own system)
 const SPJ = [];
-function proj(kind, T, sp, onHit) { const o = shotOrg(P, S.ch); SPJ.push({ kind, T, sp, onHit, x: o.x, z: o.z, h: o.h, age: 0, tr: [] }); }
+function proj(kind, T, sp, onHit) { const o = shotOrg(P, LK); SPJ.push({ kind, T, sp, onHit, x: o.x, z: o.z, h: o.h, age: 0, tr: [] }); }
 function updateSkills(dt) {
   if (!P.sb) P.sb = {}; for (const k in P.sb) if (P.sb[k] > 0 && (P.sb[k] -= dt) <= 0) { P.sb[k] = 0; if (k === 'm_mshield') P.ms = 0; if (k === 'm_stop') { SND.play('resume', P.x, P.z); P.mp = Math.min(ST.maxMp, P.mp + ST.maxMp * 0.3); log('시간이 다시 흐릅니다. (MP 30% 회복)'); } else if (SKI[k] && SKI[k].sb) log(`${SKI[k].n}의 효과가 끝났습니다.`); }
   for (let i = SKQ.length - 1; i >= 0; i--) if ((SKQ[i].t -= dt) <= 0) { const q = SKQ.splice(i, 1)[0]; q.fn(); }
@@ -1904,7 +1904,7 @@ function updateSkills(dt) {
 // PETD: hp/at = [기본, 레벨당] · as 공격 간격(초) · mv 이동 속도 · ev 회피 · taunt 맞은 몬스터가 이 소환수를 노린다
 const PETD = {
   wolf: { n: '늑대', sk: 'n_wolf', hp: [30, 14], at: [3, 1.1], as: 1.25, mv: 0.96, ev: 0.2, r: 0.3, d: '가장 빠르게 물어뜯는 사냥꾼 — 공격 속도가 가장 빠르다', ps: { n: '급소 물기', d: '1.8배로 물어뜯고 5초 동안 피를 흘리게 한다', c: 0.3, cd: 7 } },
-  eagle: { n: '독수리', sk: 'n_eagle', hp: [22, 10], at: [3, 1.0], as: 1.05, mv: 1, ev: 0.5, crit: 0.25, r: 0.22, fly: 1, sz: 0.7, d: '하늘에서 내리꽂는 발톱 — 치명타가 잦고 잘 맞지 않는다', ps: { n: '마나 강탈', d: '적의 마나를 낚아채 주인의 MP를 채운다', c: 0.25, cd: 6 } },
+  eagle: { n: '독수리', sk: 'n_eagle', hp: [22, 10], at: [3, 1.0], as: 1.05, mv: 1, ev: 0.5, crit: 0.25, r: 0.22, fly: 1, d: '하늘에서 내리꽂는 발톱 — 치명타가 잦고 잘 맞지 않는다', ps: { n: '마나 강탈', d: '적의 마나를 낚아채 주인의 MP를 채운다', c: 0.25, cd: 6 } },
   bear: { n: '곰', sk: 'n_bear', hp: [60, 24], at: [4, 1.3], as: 1.9, mv: 0.84, ev: 0.08, r: 0.45, taunt: 1, d: '몬스터의 공격을 대신 받아내는 든든한 방패 — 체력이 가장 많다', ps: { n: '대지 강타', d: '앞발로 땅을 내리쳐 주변 적을 때리고 1.5초 기절시키며 자신에게 끌어온다', c: 0.4, cd: 11 } },
   lion: { n: '사자', sk: 'n_lion', hp: [45, 18], at: [5, 1.6], as: 1.5, mv: 0.9, ev: 0.18, r: 0.4, d: '가장 강한 일격을 가진 맹수의 왕', ps: { n: '왕의 포효', d: '포효와 함께 1.5배로 할퀴고, 10초 동안 주인과 모든 소환수의 대미지를 올린다', c: 0.45, cd: 16 } } };
 const PSTG = lv => lv >= 25 ? 2 : lv >= 10 ? 1 : 0, PSTN = ['아기 ', '어린 ', ''], petNeed = lv => Math.max(40, Math.round(need(lv) * 0.5));
@@ -2024,7 +2024,7 @@ function jobHtml() { if (S.job) return `<h3>전직</h3><p>이미 ${JOBS[S.job]}�
 function jobPick(j) { if (S.job || !JOBD[j] || CID !== 'archer' || S.lv < 10) return; S.job = j; sklFit(); const give = j === 'd' ? ['n_heal', 'n_wolf'] : ['s2'];
   for (const id of give) { S.skl[id] = 1; if (!S.qs.includes(id)) { const f = S.qs.indexOf(null); if (f >= 0) S.qs[f] = id; } }
   for (let i = 0; i < S.qs.length; i++) if (S.qs[i] && SKI[S.qs[i]] && !jobOk(SKI[S.qs[i]])) S.qs[i] = null; for (let i = 0; i < S.ab.length; i++) if (S.ab[i] && SKI[S.ab[i]] && !jobOk(SKI[S.ab[i]])) S.ab[i] = null;
-  if (j === 'd') { if (S.bf.h > 0) { S.bf.h = 0; log('사냥꾼의 물약의 효과가 사라졌습니다. (드루이드는 사용할 수 없습니다)'); } for (let i = 0; i < S.qs.length; i++) if (S.qs[i] && IT[S.qs[i]] && IT[S.qs[i]].bp === 'h') S.qs[i] = null; } allwBooks(); SND.need(Object.values(NSND)); addFx({ t: 'lvup', x: P.x, z: P.z, life: 1.4 }); natFx(j === 'd' ? 'n_breath' : 'n_wild', P); toast(`${JOBD[j][0]}로 전직했습니다!`); log(`엘프 ${JOBD[j][0]}로 전직했습니다. 새 스킬: ${give.map(id => SKI[id].n).join(' · ')}`); qPaint(); save(); closeDlg(); }
+  if (j === 'd') { setLook(); heroComp(); if (S.bf.h > 0) { S.bf.h = 0; log('사냥꾼의 물약의 효과가 사라졌습니다. (드루이드는 사용할 수 없습니다)'); } for (let i = 0; i < S.qs.length; i++) if (S.qs[i] && IT[S.qs[i]] && IT[S.qs[i]].bp === 'h') S.qs[i] = null; } allwBooks(); SND.need(Object.values(NSND)); addFx({ t: 'lvup', x: P.x, z: P.z, life: 1.4 }); natFx(j === 'd' ? 'n_breath' : 'n_wild', P); toast(`${JOBD[j][0]}로 전직했습니다!`); log(`엘프 ${JOBD[j][0]}로 전직했습니다. 새 스킬: ${give.map(id => SKI[id].n).join(' · ')}`); qPaint(); save(); closeDlg(); }
 function jobAsk() { if (NET || CID !== 'archer' || S.job || S.lv < 10 || P.dead || $('modal').classList.contains('on')) return; JOBW.sel = ''; openDlg('job'); }
 // ---- 소환수 창 (초상화 아래): 누르면 힐·버프 대상으로 고른다 ----
 let petKey = '';
@@ -2142,7 +2142,7 @@ function updatePlayer(dt) {
     // goes; boxed in or making no headway it re-routes once with the path finder, then gives up
     if (mvx || mvz) { const want = Math.atan2(mvx, mvz); let k = dirOf(mvx, mvz);
       if (!manual && P.mdir != null) { let e = want - P.mdir * Math.PI / 4; e = Math.atan2(Math.sin(e), Math.cos(e)); if (Math.abs(e) < Math.PI / 4) k = P.mdir; }
-      if (P.anim !== 'walk') { P.anim = 'walk'; P.t = 0; } const st = WSPD * mspd() * dt; let e0 = want - k * Math.PI / 4; e0 = Math.atan2(Math.sin(e0), Math.cos(e0)); const nb = e0 >= 0 ? 1 : -1; let used = -1;
+      P.mvT = clock + 1.5; if (P.anim !== 'walk') { P.anim = 'walk'; P.t = 0; } const st = WSPD * mspd() * dt; let e0 = want - k * Math.PI / 4; e0 = Math.atan2(Math.sin(e0), Math.cos(e0)); const nb = e0 >= 0 ? 1 : -1; let used = -1;
       const lo = P.ldir != null ? ((P.ldir - k + 12) % 8) - 4 : 0, ord = [0, nb, -nb, 2 * nb, -2 * nb]; if (lo && Math.abs(lo) <= 2) ord.splice(ord.indexOf(lo), 1), ord.splice(1, 0, lo);   // sliding along a wall: keep the side step it already took (no flicker)
       // by hand, rubbing against something: it slides along ONE side (the first that works) until the stick moves or the way ahead has
       // been clear for a while, and it turns back to the stick's direction only when there is room ahead (0.45 m), not for a single
@@ -2234,9 +2234,9 @@ function updateMobs(dt) {
     if (m.spawnT) m.spawnT = Math.max(0, m.spawnT - dt);
     if (m.stunT > 0) m.stunT -= dt; if (m.slowT > 0) m.slowT -= dt; if (m.poiT > 0) { m.poiT -= dt; m.poiA += dt; if (m.poiA >= 1) { m.poiA -= 1; m.hp -= m.poi; addNum(m, m.poi, 'skill'); if (m.hp <= 0) { killMob(m); continue; } } }
     m.cool = Math.max(0, m.cool - dt); const Q = mobTg(m), dP = Math.hypot(Q.x - m.x, Q.z - m.z), busy = m.anim === 'atk' || m.anim === 'hit' || m.stunT > 0;
-    // first-attackers notice the hero within their aggro range, and from twice as far while the hero is on the move and in plain sight (a monster
+    // first-attackers notice the hero within 1.5x their aggro range, and from much farther (2x + 4 m) if the hero moved in the last 1.5 s and is in plain sight (a monster
     // that gave up or is walking home turns round again); checked a few times a second, not every frame
-    const T = MT[m.type]; if (T.aggro && m.state !== 'chase' && !P.dead && !ZN.safe && clock > (m.seeT || 0)) { m.seeT = clock + 0.25 + Math.random() * 0.15; const far = P.anim === 'walk' ? T.aggro * 2 : T.aggro; if (dP < T.aggro || dP < far && clearLine(m.x, m.z, P.x, P.z)) { m.state = 'chase'; m.path = null; } }
+    const T = MT[m.type]; if (T.aggro && m.state !== 'chase' && !P.dead && !ZN.safe && clock > (m.seeT || 0)) { m.seeT = clock + 0.12 + Math.random() * 0.1; const near = T.aggro * 1.5, far = clock < (P.mvT || 0) || P.anim === 'walk' ? T.aggro * 2 + 4 : near; if (dP < near || dP < far && clearLine(m.x, m.z, P.x, P.z)) { m.state = 'chase'; m.path = null; } }
     // no leash: a monster follows as far as it must. It turns back only when the hero dies or reaches a safe area (walks home, healed), and when the hero gets 24 m away it gives up and stays where it is
     if (m.state === 'chase' && (P.dead || ZN.safe && clock > (m.prov || 0))) m.state = 'home';   // no full heal on turning back; a monster that was just hit keeps fighting even at a safe zone's edge
     if (m.state === 'home' && m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * 0.06 * dt);
@@ -2412,7 +2412,7 @@ const shots = [];
 function shotOrg(e, id) { const c = CHL && CHL[id], s = c && c.shot && c.shot[e.dir || 0]; if (!s) return { x: e.x, z: e.z, h: 1.25, ox: 0, oz: 0 };
   const k = CELL * HS / 256 / PPM, ox = s[0] * k, oz = s[2] * k; return { x: e.x + ox, z: e.z + oz, h: Math.max(0.1, (oz * SP - s[1] * k) / CP), ox, oz }; }
 const shotSnd = (e, kind, big, delay) => { const f = () => SND.play(kind === 'arrow' ? 'bow' : 'cast', e.x, e.z, big); delay ? setTimeout(f, delay * 1000) : f(); };
-function shoot(T, mult, big, delay, aoe) {  shotSnd(P, CC.shot, big, delay); shots.push(Object.assign(shotOrg(P, S.ch), { T, mult, big, aoe: aoe || 0, wait: delay || 0, kind: CC.shot, sp: CC.shot === 'arrow' ? 34 : 22, age: 0 })); }
+function shoot(T, mult, big, delay, aoe) {  shotSnd(P, CC.shot, big, delay); shots.push(Object.assign(shotOrg(P, LK), { T, mult, big, aoe: aoe || 0, wait: delay || 0, kind: CC.shot, sp: CC.shot === 'arrow' ? 34 : 22, age: 0 })); }
 function updateShots(dt) { for (let i = shots.length - 1; i >= 0; i--) { const o = shots[i]; if (o.wait > 0) { o.wait -= dt; if (o.wait <= 0) { const s0 = o.src || P; o.x = s0.x + (o.ox || 0); o.z = s0.z + (o.oz || 0); } continue; } o.age += dt; const T = o.T, th = T.kind === 'wolf' ? mobC(T) : 1.0, dx = T.x - o.x, dz = T.z - o.z, d = Math.hypot(dx, dz), st = o.sp * dt;
     o.vx = dx / (d || 1); o.vz = dz / (d || 1); o.vh = (th - o.h) / (d || 1);   // vh: height change per ground metre, so the arrow is drawn along its real (sloped) path
     if (d <= st || o.age > 2) { shots.splice(i, 1); if (o.kind === 'arrow' && d <= st) SND.play('arrow', T.x, T.z); if (o.mob) { if (d <= st && !P.dead) { if (!NET && P.sb && P.sb.k_guard > 0 && eqOf('shield') && Math.random() < 0.3) { addNum(P, 0, 'block'); SND.play('block', P.x, P.z); addFx({ t: 'wallup', x: P.x, z: P.z, life: 0.35 }); continue; } mobAttack(o.mob); if (o.kind === 'fire') { addFx({ t: 'boom', x: T.x, z: T.z, h: 1, life: 0.34, r: 0.7 }); fireBurst(T.x, T.z, false, 1); } } continue; } if (o.vis) { if (o.aoe) { addFx({ t: 'boom', x: T.x, z: T.z, life: 0.5, r: o.aoe }); if (o.src === P) shake = 3; } else if (o.kind === 'fire') addFx({ t: 'boom', x: T.x, z: T.z, h: th > 0.8 ? th : 0, life: 0.34, r: 0.7 }); if (o.kind === 'fire') fireBurst(T.x, T.z, o.big || o.aoe, !o.aoe && th > 0.8 ? th : 0); continue; } if (o.aoe) { addFx({ t: 'boom', x: T.x, z: T.z, life: 0.5, r: o.aoe }); shake = 3; for (const m of mobs) if (!m.dead && Math.hypot(m.x - T.x, m.z - T.z) < o.aoe) hurtMob(m, o.mult, 'skill'); } else if (!T.dead) { hurtMob(T, o.mult, o.big ? 'skill' : undefined); if (o.kind === 'fire') addFx({ t: 'boom', x: T.x, z: T.z, h: th > 0.8 ? th : 0, life: 0.34, r: 0.7 }); if (o.big && o.mult >= 2) shake = 3; } if (o.kind === 'fire') fireBurst(T.x, T.z, o.big || o.aoe, !o.aoe && th > 0.8 ? th : 0); continue; }
@@ -3256,10 +3256,10 @@ function skDraw(c, z) { if (!FXT.ok) return; const M = PPM * z; c.save(); c.glob
 function drawFx() {
   const c = f2; c.setTransform(FD, 0, 0, FD, 0, 0); c.clearRect(0, 0, innerWidth, innerHeight); const z = SC; drawNightFx(c);
   const lvCol = m => { if (isBoss(m)) return '#f0b048'; const d = m.lv - S.lv; return d >= 5 ? '#ff6a50' : d >= -2 ? '#f0e0a0' : d >= -9 ? '#9ad070' : '#a8a49c'; };
-  const plate = (e, name, col, h, bar, barCol, lv) => { const [X, Y] = toScr(e.x, e.z, h); if (X < -90 || Y < -30 || X > innerWidth + 90 || Y > innerHeight + 40) return; const f1 = Math.round(9 + z * 1.6), t = lv ? `Lv.${lv} ${name}` : name; ctext(c, t, X, Y, `800 ${f1}px "Nanum Myeongjo", serif`, f1, col);
+  const plate = (e, name, col, h, bar, barCol, lv) => { const [X, Y] = toScr(e.x, e.z, h); if (X < -90 || Y < -30 || X > innerWidth + 90 || Y > innerHeight + 40) return; const f1 = Math.round(9 + z * 1.6), t = lv ? `Lv.${lv} ${name}` : name; if (name != null) ctext(c, t, X, Y, `800 ${f1}px "Nanum Myeongjo", serif`, f1, col);
     if (bar != null) { const w = 26 + z * 12, hh = 2 + z * 1.3; c.fillStyle = 'rgba(0,0,0,.85)'; c.fillRect(X - w / 2 - 1, Y + 3, w + 2, hh + 2); c.fillStyle = '#140806'; c.fillRect(X - w / 2, Y + 4, w, hh); const gr = c.createLinearGradient(0, Y + 4, 0, Y + 4 + hh); gr.addColorStop(0, barCol[0]); gr.addColorStop(1, barCol[1]); c.fillStyle = gr; c.fillRect(X - w / 2, Y + 4, w * Math.max(0, bar), hh); } };
   for (const d of drops) { if (d.t < DPOP || (DLIFE - d.t < 12 && (clock * 5 | 0) % 2)) continue; const [X, Y] = toScr(d.tx, d.tz, 1.15 + d.li * 0.28); if (X < -60 || Y < -20 || X > innerWidth + 60 || Y > innerHeight + 20) continue; const f1 = Math.round(8 + z * 1.3); ctext(c, dropName(d), X, Y, `700 ${f1}px "Noto Sans KR", sans-serif`, f1, d.rare === 2 ? '#ff9cf0' : d.rare ? '#ffe28c' : d.id === 'gold' ? '#f2cf6a' : IT[d.id].k === 'use' ? '#bfe6a8' : '#d6d0c4'); }
-  for (const q of SUM) if (!q.dead) plate(q, q.name, FT === q ? '#7ef0a0' : '#c4f0c0', mobH(q) * 1.45 + 0.3, q.hp / q.max, ['#86b860', '#2c4e1a'], q.lv);
+  for (const q of SUM) if (!q.dead) plate(q, null, '', mobH(q) * 1.45 + 0.3 + (PETD[q.sum].fly ? 1.1 : 0), q.hp / q.max, ['#86b860', '#2c4e1a'], q.lv);
   if (S.names) { plate(P, S.nm || '용사', '#efe6d2', 2.6 * SZ.hero, P.hp / ST.maxHp, ['#86b860', '#2c4e1a']); for (const o of others) if (!o.dead) plate(o, o.name, '#a8d4ff', 2.6 * SZ.hero, o.hp < o.max ? o.hp / o.max : null, ['#86b860', '#2c4e1a'], o.lv); for (const n of npcs) plate(n, n.name, '#d8c08a', 2.6 * SZ.hero); for (const m of mobs) { if (m.dead || m.kind !== 'wolf') continue; const near = Math.hypot(m.x - P.x, m.z - P.z); if (m === P.target || m.hp < m.max || near < (isBoss(m) ? 14 : 6)) plate(m, m.name, lvCol(m), mobH(m) + 0.35, m === P.target || m.hp < m.max || isBoss(m) ? m.hp / m.max : null, ['#d04a36', '#6a0e08'], m.lv); } }
   // quest marker over the guard
   const q = curQ(), gd = q && npcs.find(n => n.id === q.giver), mk = q && (!S.qa || S.qn >= qGoal()); if (gd && mk) { const [X, Y] = toScr(gd.x, gd.z, 3.55); const by = Math.sin(clock * 4) * 3, ch = S.qa ? '?' : '!'; const fs = Math.round(18 + z * 4); c.font = `${fs}px "Black Han Sans"`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = '#1a1006'; c.strokeText(ch, X, Y + by); const gr = c.createLinearGradient(0, Y + by - fs * 0.8, 0, Y + by); gr.addColorStop(0, '#f8e0a0'); gr.addColorStop(1, '#c87818'); c.fillStyle = gr; c.fillText(ch, X, Y + by); }
@@ -3535,6 +3535,9 @@ for (const b of [...Array(QN)].map((_, i) => $('q' + i)).concat([...Array(AB_N)]
 const QB = [...Array(QN)].map((_, i) => slotEl($('q' + i), 'q', i)), HB = slotEl($('qHp'), 'h', 0), AB = [...Array(AB_N)].map((_, i) => slotEl($('a' + i), 'a', i)), ALLS = [...QB, HB, ...AB];
 const sGet = (k, i) => k === 'q' ? S.qs[S.qp * QN + i] : k === 'Q' ? S.qs[i] : k === 'h' ? S.hq : k === 'A' ? S.ab[i] : S.ab[S.abp * AB_N + i];   // 'a': the visible auto-buff slot i, 'A': auto-buff entry i on any row
 const sSet = (k, i, v) => { if (k === 'q') S.qs[S.qp * QN + i] = v; else if (k === 'Q') S.qs[i] = v; else if (k === 'h') S.hq = v; else if (k === 'A') S.ab[i] = v; else S.ab[S.abp * AB_N + i] = v; };
+/* 가방에서 버프 물약·주문서를 끌어다 놓지 않고도 자동 버프 칸에 올리고 내리는 버튼 */
+const abAct = id => abOk('i:' + id) ? [['ab_' + id, S.ab.includes('i:' + id) ? '자동 버프 해제' : '자동 버프 등록']] : [];
+function abReg(id) { const e = 'i:' + id; if (!abOk(e)) return; const at = S.ab.indexOf(e); if (at >= 0) { S.ab[at] = null; delete S.abx[e]; toast(`${IT[id].n}: 자동 버프에서 뺐습니다`); } else { let f = -1; for (let i = 0; i < AB_N && f < 0; i++) if (!S.ab[S.abp * AB_N + i]) f = S.abp * AB_N + i; if (f < 0) f = S.ab.indexOf(null); if (f < 0) { toast('자동 버프 칸이 가득 찼습니다'); return; } S.ab[f] = e; if (Math.floor(f / AB_N) !== S.abp) S.abp = Math.floor(f / AB_N); toast(`자동 버프 ${f + 1}: ${IT[id].n}`); } save(); qPaint(); }
 const sName = (k, i) => k === 'q' || k === 'Q' ? qLab(k === 'q' ? S.qp * QN + i : i) : k === 'h' ? '체력 물약 슬롯' : `자동 버프 ${(k === 'A' ? i : S.abp * AB_N + i) + 1}`;
 // what a slot takes: the quick bar any skill or usable item, the HP slot a healing potion, the auto-buff bar a buff
 const sOk = (k, e) => !e ? true : k === 'a' || k === 'A' ? abOk(e) : k === 'h' ? e === 'pot' || (e.startsWith('i:') && !!IT[e.slice(2)] && !!IT[e.slice(2)].heal) : e === 'pot' || (!!SKI[e] && !SKI[e].pas) || (e.startsWith('i:') && qOk(e.slice(2)));
@@ -3741,8 +3744,8 @@ const DOLL_SVG = '<svg class="sil" viewBox="0 0 100 160" preserveAspectRatio="xM
 const SLOT_POS = { ear: [14, 9], helm: [50, 9], neck: [86, 9], cloak: [14, 29], armor: [50, 29], shirt: [86, 29], wpn: [14, 49], belt: [50, 49], shield: [86, 49], gloves: [14, 69], ring1: [86, 69], boots: [50, 89], ring2: [86, 89] };
 const slotName = k => KNAME[k.replace(/\d/, '')];
 function bagItems() { const L = [];
-  for (const id in CNT) { const n = cGet(id), it = IT[id]; if (n > 0) L.push({ id: 'c_' + id, key: 'c_' + id, n, icon: iIcon(id), name: it.n, d: idesc(it), sell: NET ? 0 : sellP(it), act: it.bp ? (bpOk(it.bp) ? [['use_' + id, '마시기']] : []) : it.heal || it.mana ? [['use_' + id, '사용']] : id === 'scrW' ? [['sel_eq_wpn', '무기 보기']] : [] }); }
-  S.bag.forEach((b, i) => { const it = IT[b.id]; if (!b.u) b.u = S.un = (S.un || 0) + 1; L.push({ id: 'b' + i, key: 'u' + b.u, n: b.n || 1, en: !it.st && !it.acc && !b.un ? b.en : 0, un: b.un, icon: iIcon(b.id), name: iname(b), d: idesc(it, b), sell: sellP(it), act: it.st ? (it.use === 'learn' ? (it.cls === CID ? [['use_' + b.id, S.skl[it.sk] ? '배움' : '읽기']] : []) : it.use || it.heal || it.mana ? [['use_' + b.id, '사용']] : []) : [['eq_' + i, '착용']].concat(b.un && have('ident') ? [['id_' + i, '확인']] : []) }); });
+  for (const id in CNT) { const n = cGet(id), it = IT[id]; if (n > 0) L.push({ id: 'c_' + id, key: 'c_' + id, n, icon: iIcon(id), name: it.n, d: idesc(it), sell: NET ? 0 : sellP(it), act: it.bp ? (bpOk(it.bp) ? [['use_' + id, '마시기']].concat(abAct(id)) : []) : it.heal || it.mana ? [['use_' + id, '사용']] : id === 'scrW' ? [['sel_eq_wpn', '무기 보기']] : [] }); }
+  S.bag.forEach((b, i) => { const it = IT[b.id]; if (!b.u) b.u = S.un = (S.un || 0) + 1; L.push({ id: 'b' + i, key: 'u' + b.u, n: b.n || 1, en: !it.st && !it.acc && !b.un ? b.en : 0, un: b.un, icon: iIcon(b.id), name: iname(b), d: idesc(it, b), sell: sellP(it), act: it.st ? (it.use === 'learn' ? (it.cls === CID ? [['use_' + b.id, S.skl[it.sk] ? '배움' : '읽기']] : []) : it.use || it.heal || it.mana ? [['use_' + b.id, '사용']].concat(abAct(b.id)) : []) : [['eq_' + i, '착용']].concat(b.un && have('ident') ? [['id_' + i, '확인']] : []) }); });
   return L; }
 // bag order (S.bo): the key of what sits in each cell, so the player can arrange the bag by dragging; things that are used up leave their cell empty,
 // new things take the first empty cell
@@ -3805,6 +3808,7 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'jobgo') { if (JOBW.sel) jobPick(JOBW.sel); }
   else if (k === 'jobopen') { JOBW.sel = ''; openDlg('job'); }
   else if (k.startsWith('ssel_')) { SKW.sel = k.slice(5); openDlg('skills'); }
+  else if (k.startsWith('ab_')) { abReg(k.slice(3)); if ($('modal').classList.contains('on')) openDlg(dlgKind); }
   else if (k.startsWith('use_')) { useItem(k.slice(4)); if ($('modal').classList.contains('on')) openDlg(dlgKind); }
   else if (k.startsWith('id_')) { identify(+k.slice(3)); openDlg(dlgKind); }
   else if (k.startsWith('eq_')) { equip(+k.slice(3)); openDlg(dlgKind); }
@@ -4137,7 +4141,7 @@ function netClear() { ON.ents.clear(); mobs.length = 0; others.length = 0; shots
 const SHEETS = {};
 function heroSheet(e) {
   const c = CHL && CHL[e.type]; if (!c) return; let s = SHEETS[e.type];
-  if (!s) { s = SHEETS[e.type] = { ok: 0, im: [], seen: clock, own: e.type === S.ch };
+  if (!s) { s = SHEETS[e.type] = { ok: 0, im: [], seen: clock, own: e.type === LK };
     if (s.own) { for (let r = 0; r < 6; r++) s.im[r] = IMG['h_' + r]; s.ok = 6; }
     else compSheets(e.type, wornItems(e.type, [])).then(a => { if (SHEETS[e.type] !== s) { for (const im of a) if (im.close) im.close(); return; } s.im = a; s.ok = 6; for (const o of others) if (o.type === e.type) { o.sh = s.im; o.ka = c.ka; } }).catch(() => {}); }
   if (s.ok === 6) { e.sh = s.im; e.ka = s.own ? KA : c.ka; }
@@ -4146,7 +4150,7 @@ function releaseSheets() { for (const o of others) { const s = SHEETS[o.type]; i
   for (const k in SHEETS) { const s = SHEETS[k]; if (!s.own && clock - s.seen > 30) { delete SHEETS[k]; for (const bm of s.im) if (bm && bm.close) bm.close(); } } }
 const pcShot = e => { const c = CHL && CHL[e.type], k = c && CLS[c.cls]; return (k && k.shot) || null; };
 // visual-only projectile (online): flies from src to T, no damage
-function netShot(src, T, kind, big, delay, aoe) { shotSnd(src, kind, big, delay); shots.push(Object.assign(shotOrg(src, src === P ? S.ch : src.type), { T, mult: 0, big, aoe: aoe || 0, wait: delay || 0, kind, sp: kind === 'arrow' ? 34 : 22, age: 0, vis: 1, src })); }
+function netShot(src, T, kind, big, delay, aoe) { shotSnd(src, kind, big, delay); shots.push(Object.assign(shotOrg(src, src === P ? LK : src.type), { T, mult: 0, big, aoe: aoe || 0, wait: delay || 0, kind, sp: kind === 'arrow' ? 34 : 22, age: 0, vis: 1, src })); }
 function netSwing(kind, T) { if (!ON.welcomed) return; if (kind === 'atk') { if (T && T.net) netSend({ t: 'atk', id: T.id }); } else netSend(T && T.net && !T.dead ? { t: 'sk', id: kind, k: T.id } : { t: 'sk', id: kind }); }
 function netUse(item) { if ((ON.pend[item] || 0) > clock) return false; ON.pend[item] = clock + 1.5; if (!ON.welcomed) { toast('서버에 연결되어 있지 않아요'); return false; } netSend({ t: 'use', item }); return true; }
 function netBuy(k) {
@@ -4249,7 +4253,9 @@ function frame(t) {
 }
 
 // ================= character select: shown until a character is chosen; the choice sets class stats and reloads =================
-let CHR = null, CHL = null;   // CHL: every character (chars.json), for other players' sheets online
+let CHR = null, CHL = null, LK = S.ch;   /* LK: the sheets the hero is drawn with — a druid (S.job 'd') wears the druid's look, everyone else their own character's */
+const lookId = (ch, job) => { const d = job === 'd' && CHL ? 'druid_' + (ch || '').split('_')[1] : ''; return d && CHL[d] ? d : ch; };
+function setLook() { LK = lookId(S.ch, S.job); CHR = CHL[LK]; KA = CHR.ka; if (!KA.pick) KA.pick = { r: 0, ms: 60, n: 7, hit: 3 }; WALK_D = CHR.walk; const pi = $('portImg'); if (pi) pi.src = CHR.port + '?v=' + V; }   // CHL: every character (chars.json), for other players' sheets online
 // weapons: the body sheets are bare-handed; each worn item is a layer sheet of the same size (chars/weapons.json), drawn over the body
 // once into one canvas per sheet, so the hero costs no more memory or draw calls than before. Taking an item off redraws without it.
 let WPN = null; const SLOT_EQ = { main: 'wpn', off: 'shield' };
@@ -4276,8 +4282,8 @@ function compSheets(id, items) { const c = CHL[id], ns = c.ns && WPN && !items.s
   cv.width = cv.height = 1; out.trim = T; if (moR(r)) { const k = typeof mk === 'object' ? mk[r] : mk; if (k && k !== 1) out.ks = k; } return out; }))); }
 let compN = 0;
 // 착용 외형: 장착한 무기·방패의 아이템 id와 같은 이름의 레이어가 그 캐릭터에 있으면 그것을, 없으면 그 칸의 기본 레이어를 그린다
-function myLayers() { const w = WPN && WPN.chars && WPN.chars[S.ch]; if (!w) return []; const d = w.default || {}; return (WPN.order || ['off', 'main']).map(sl => { const e = eqOf(SLOT_EQ[sl]); const id = e && (LOOK[e.id] || e.id); return !e ? null : (w.items || []).indexOf(id) >= 0 ? id : d[sl]; }).filter(Boolean); }
-function heroComp() { const n = ++compN; return compSheets(S.ch, myLayers()).then(a => { if (n !== compN) return; a.forEach((im, r) => { const o = IMG['h_' + r]; IMG['h_' + r] = im; if (o && o.close) o.close(); }); const s = SHEETS[S.ch]; if (s && s.own) s.im = a.slice(); }); }
+function myLayers() { const w = WPN && WPN.chars && WPN.chars[LK]; if (!w) return []; const d = w.default || {}; return (WPN.order || ['off', 'main']).map(sl => { const e = eqOf(SLOT_EQ[sl]); const id = e && (LOOK[e.id] || e.id); return !e ? null : (w.items || []).indexOf(id) >= 0 ? id : d[sl]; }).filter(Boolean); }
+function heroComp() { const n = ++compN; return compSheets(LK, myLayers()).then(a => { if (n !== compN) return; a.forEach((im, r) => { const o = IMG['h_' + r]; IMG['h_' + r] = im; if (o && o.close) o.close(); }); const s = SHEETS[LK]; if (s && s.own) s.im = a.slice(); }); }
 // ================= 입장 화면: 타이틀 → 로그인·계정 생성 → 서버 선택 → 캐릭터 선택·생성 → (새로고침) 게임 =================
 // 배경은 키아트(loading.webp), 위에 불씨 입자(#gfx). 캐릭터는 게임과 같은 시트(대기 동작 + 기본/착용 무기 레이어)를 룬 제단 위에 그린다.
 const GATE = { L: null, s: null, list: [], slot: 0, mk: { cls: 'knight', sex: 'm' }, scr: '', fails: 0, lockT: 0, srvSel: null, imp: 0 };
@@ -4290,7 +4296,8 @@ const gMsg = (id, t, ok) => { const m = gq(id); m.textContent = t || ''; m.class
 const gNameErr = v => !GNAME.test(v) ? '이름은 한글·영문·숫자 2~12자예요. (띄어쓰기·특수문자 불가)' : GBAN.test(v) ? '사용할 수 없는 단어가 들어 있어요.' : '';
 const MAXM = /[?&]maxmage=1(&|$)/.test(location.search); const MAXA = /[?&]maxarcher=1(&|$)/.test(location.search), MAXD = /[?&]maxdruid=1(&|$)/.test(location.search);
 const gTaken = (d, srv, v) => !!(d.n[srv] && d.n[srv][v.toLowerCase()]);
-const gChId = (cls, sex) => { const k = Object.keys(GATE.L).filter(k => k[0] !== '_' && GATE.L[k].cls === cls); return k.find(i => GATE.L[i].sex === sex) || k[0]; };
+const gLook = j => { const d = j.job === 'd' ? 'druid_' + (j.ch || '').split('_')[1] : ''; return d && GATE.L[d] ? d : j.ch; };
+const gChId = (cls, sex) => { const k = Object.keys(GATE.L).filter(k => k[0] !== '_' && GATE.L[k].cls === cls && !GATE.L[k].job); return k.find(i => GATE.L[i].sex === sex) || k[0]; };
 const gAgo = t => { if (!t) return '-'; const s = (Date.now() - t) / 1000; return s < 60 ? '방금 전' : s < 3600 ? Math.floor(s / 60) + '분 전' : s < 86400 ? Math.floor(s / 3600) + '시간 전' : s < 86400 * 30 ? Math.floor(s / 86400) + '일 전' : new Date(t).toLocaleDateString('ko-KR'); };
 // ----- password hash: PBKDF2-SHA256 (150k rounds, per-account salt); on a page without WebCrypto a slow 64-bit FNV mix (marked f1$) -----
 const gHex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
@@ -4352,7 +4359,7 @@ function gWarmGo() { if (GWARM.on || !(GWARM.q.length || GWARM.lo.length)) retur
   const done = () => { if (--left > 0) return; GWARM.on = 0; gWarmGo(); }; for (const i of im) { if (i.complete) done(); else { i.addEventListener('load', done, { once: true }); i.addEventListener('error', done, { once: true }); } } }
 // the characters of the account that is signed in (the last server first), or the default new character when there are none
 function gWarmAcc() { try { const u = GATE.s && ACC.db().u[GATE.s.id], c = (u && u.c) || {}, ks = Object.keys(c).sort((p, q) => (q === (GATE.s.srv || u.srv)) - (p === (GATE.s.srv || u.srv))); let n = 0;
-  for (const k of ks) for (const cid of c[k]) { const j = ACC.get(cid); if (j && n++ < 6) gWarm(j.ch, j); } if (!n) gWarm('knight_m', null, 1); } catch (e) {} }
+  for (const k of ks) for (const cid of c[k]) { const j = ACC.get(cid); if (j && n++ < 6) gWarm(gLook(j), j); } if (!n) gWarm('knight_m', null, 1); } catch (e) {} }
 function gStagePix(S2, tok, id, j) {
   gSheet(id, gLayers(id, j)).then(sh => { if (tok !== S2.tok) return; S2.sh = sh; S2.t0 = performance.now(); S2.sw = S2.t0; }); }
 // light sprites for the stage motes, one pair per class colour: a hot pinpoint with a white core, and a soft out-of-focus glow
@@ -4545,14 +4552,14 @@ function gSel(pick) { const d = ACC.db(), u = d.u[GATE.s.id], srv = GATE.s.srv, 
   let i = pick != null ? GATE.list.findIndex(a => a[0] === pick) : GATE.list.findIndex(a => a[0] === u.last); GATE.slot = Math.max(0, i);
   gq('gSrvN').textContent = sv.n + ' 서버'; gq('gAcc').textContent = u.id; gq('gAcc2').textContent = u.id;
   let h = '<i class="gk"></i>'; for (let k = 0; k < ACC.MAX; k++) { const a = GATE.list[k];
-    if (a) { const j = a[1], c = GATE.L[j.ch] || {}; const xp = Math.max(0, Math.min(100, (j.exp || 0) / need(j.lv || 1) * 100)); h += `<button type="button" class="gslot" data-slot="${k}" style="--tc:${(GTH[c.cls] || GTH.none).join(',')}"><span class="gpt"><img src="${c.port}?v=${V}" alt=""></span><div><b>${gEsc(j.nm)}</b><em><u>Lv ${j.lv || 1}</u> · ${(CLS[c.cls] || {}).name || ''}</em><em class="gzn">${gEsc(j.zn || '용사의 마을')}</em><s><i style="width:${xp.toFixed(1)}%"></i></s></div><span class="gsn">${'ⅠⅡⅢⅣⅤⅥⅦⅧ'[k] || k + 1}</span></button>`; }
+    if (a) { const j = a[1], c = GATE.L[gLook(j)] || {}; const xp = Math.max(0, Math.min(100, (j.exp || 0) / need(j.lv || 1) * 100)); h += `<button type="button" class="gslot" data-slot="${k}" style="--tc:${(GTH[c.cls] || GTH.none).join(',')}"><span class="gpt"><img src="${c.port}?v=${V}" alt=""></span><div><b>${gEsc(j.nm)}</b><em><u>Lv ${j.lv || 1}</u> · ${(CLS[c.cls] || {}).name || ''}</em><em class="gzn">${gEsc(j.zn || '용사의 마을')}</em><s><i style="width:${xp.toFixed(1)}%"></i></s></div><span class="gsn">${'ⅠⅡⅢⅣⅤⅥⅦⅧ'[k] || k + 1}</span></button>`; }
     else h += k === GATE.list.length ? '<button type="button" class="gslot empty" data-g="new"><span class="gplus"></span><span>새 캐릭터 생성</span></button>' : '<div class="gslot empty lock"><span class="glk"></span><span>빈 슬롯</span></div>'; }
-  gq('gSlots').innerHTML = h; gSelPick(GATE.slot); gShow('gSel'); for (const a of GATE.list) gWarm(a[1].ch, a[1]); if (GATE.list.length < ACC.MAX) gWarm('knight_m', null, 1);
+  gq('gSlots').innerHTML = h; gSelPick(GATE.slot); gShow('gSel'); for (const a of GATE.list) gWarm(gLook(a[1]), a[1]); if (GATE.list.length < ACC.MAX) gWarm('knight_m', null, 1);
   if (GATE.imp) { gToast(`이 기기에서 키우던 캐릭터 ${GATE.imp}명을 계정으로 옮겼어요`); GATE.imp = 0; } }
 function gSelPick(i) { GATE.slot = i; const a = GATE.list[i]; document.querySelectorAll('#gSlots .gslot').forEach(e => e.classList.toggle('sel', +e.dataset.slot === i && !!a));
   const nm = gq('gStageS').querySelector('.gnm'); gq('gDel').disabled = !a;
   if (!a) { gStageSet('sel', null); gArt('gArtS', null); nm.querySelector('b').textContent = '캐릭터가 없습니다'; nm.querySelector('em').textContent = '새 캐릭터를 생성해 주세요'; gq('gInfoH').innerHTML = ''; gq('gInfo').innerHTML = '<dt>슬롯</dt><dd>0 / ' + ACC.MAX + '</dd>'; gq('gStart').textContent = '캐릭터 생성'; return; }
-  const j = a[1], c = GATE.L[j.ch] || {}, cl = CLS[c.cls] || {}; gStageSet('sel', j.ch, j); gArt('gArtS', c.art); nm.querySelector('b').textContent = j.nm; nm.querySelector('em').textContent = `Lv ${j.lv || 1} · ${cl.name || ''}`; gq('gStart').textContent = '게임 시작';
+  const j = a[1], c = GATE.L[gLook(j)] || {}, cl = CLS[c.cls] || {}; gStageSet('sel', gLook(j), j); gArt('gArtS', c.art); nm.querySelector('b').textContent = j.nm; nm.querySelector('em').textContent = `Lv ${j.lv || 1} · ${cl.name || ''}`; gq('gStart').textContent = '게임 시작';
   const lv = j.lv || 1, xp = Math.max(0, Math.min(100, (j.exp || 0) / need(lv) * 100)), st = j.st || ACC.ST[c.cls] || {}, th = (GTH[c.cls] || GTH.none).join(',');
   // 착용 장비: 저장된 장비가 없으면(한 번도 접속하지 않은 캐릭터) 직업 기본 장비를 보여 준다
   const eq = j.eq ? Object.keys(KNAME).map(k => j.eq[k] && IT[j.eq[k].id] ? [k, j.eq[k].id, j.eq[k].en || 0] : null).filter(Boolean) : Object.keys(KIT[c.cls] || {}).filter(k => IT[KIT[c.cls][k]]).map(k => [k, KIT[c.cls][k], 0]);
@@ -4622,7 +4629,7 @@ function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); a
   GATE.s = ACC.sess(); try { if (GATE.s && sessionStorage.getItem(ACC.sk)) { gShow('gTitle'); gq('gTitle').classList.add('form'); gAfterLogin(); } else gShow('gTitle'); } catch (e) { gShow('gTitle'); }
   if (!GFX.run) { GFX.run = true; requestAnimationFrame(gLoop); } }
 function pickChar() { return Promise.all([fetch('chars/chars.json?v=' + V).then(r => r.json()), fetch('chars/weapons.json?v=' + V).then(r => r.json()).catch(() => null), fetch('chars/sel/sel.json?v=' + V).then(r => r.json()).catch(() => null)]).then(([L, W, HS]) => new Promise(ok => {
-  const use = id => { CHR = L[id]; CHL = L; KA = CHR.ka; if (!KA.pick) KA.pick = { r: 0, ms: 60, n: 7, hit: 3 }; WALK_D = CHR.walk; ok(); };
+  const use = id => { CHL = L; setLook(); ok(); };
   if (S.ch && S.cid && L[S.ch] && CLS[L[S.ch].cls]) return use(S.ch);
   GATE.L = L; CHL = L; if (W) WPN = W; GSEL = HS; gateOpen(); })); }
 const loadGrid = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data, G2 = new Uint8Array(c.width * c.height); for (let i = 0; i < G2.length; i++) G2[i] = d[i * 4] > 127 ? 1 : 0; GRID = G2; ok(); }; im.onerror = () => no(src); im.src = src + '?v=' + V; });

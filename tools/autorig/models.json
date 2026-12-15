@@ -4068,7 +4068,7 @@
    "hit": "hit",
    "death": "death"
   },
-  "fly": 1.5
+  "fly": 2.3
  },
  "pet_eagle_b": {
   "model": "/repo/tools/autorig/models/pet_eagle_b.glb",
@@ -4081,7 +4081,7 @@
    "hit": "hit",
    "death": "death"
   },
-  "fly": 1.1
+  "fly": 1.7
  },
  "pet_wolf_b": {
   "model": "/repo/tools/autorig/models/pet_wolf_b.glb",
@@ -4129,6 +4129,28 @@
    "skill": "skill",
    "hit": "hit",
    "death": "death"
+  }
+ },
+ "druid_m": {
+  "model": "/repo/tools/autorig/models/druid_m.glb",
+  "kind": "humanoid",
+  "weapon": "bow",
+  "hand": "hand_l",
+  "draw": 1,
+  "narrow": {
+   "walk": 0.26,
+   "idle": 0.36
+  }
+ },
+ "druid_f": {
+  "model": "/repo/tools/autorig/models/druid_f.glb",
+  "kind": "humanoid",
+  "weapon": "bow",
+  "hand": "hand_l",
+  "draw": 1,
+  "narrow": {
+   "walk": 0.26,
+   "idle": 0.36
   }
  }
 }

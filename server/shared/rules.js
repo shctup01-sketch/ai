@@ -29,7 +29,7 @@
   R.regen = { hp: 5, mp: 5, hurtBlock: 4 };      // per second; HP regen pauses for hurtBlock s after a hit
 
   // ---------- characters ----------
-  R.chars = { knight_m: 'knight', knight_f: 'knight', archer_m: 'archer', archer_f: 'archer', mage_m: 'mage', mage_f: 'mage' };
+  R.chars = { knight_m: 'knight', knight_f: 'knight', archer_m: 'archer', archer_f: 'archer', druid_m: 'archer', druid_f: 'archer', mage_m: 'mage', mage_f: 'mage' };
   R.start = { lv: 45, exp: 0, gold: 1000, inv: { pot: 25 }, en: { wpn: 7, helm: 5, armor: 5, shield: 5, cloak: 5, gloves: 5, boots: 5 } };
 
   // weapon dice: [count, sides, bonus] vs small / large targets; armour: ac (lower total is better), dr = damage reduction

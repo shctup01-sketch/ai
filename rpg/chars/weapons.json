@@ -485,8 +485,7 @@
    ],
    "default": {
     "main": "bow"
-   },
-   "mo": {}
+   }
   },
   "archer_f": {
    "items": [
@@ -503,8 +502,7 @@
    ],
    "default": {
     "main": "bow"
-   },
-   "mo": {}
+   }
   },
   "mage_m": {
    "items": [
@@ -664,6 +662,40 @@
      "6": 1.12
     },
     "st": 1
+   }
+  },
+  "druid_m": {
+   "items": [
+    "bow",
+    "bw_app",
+    "bw_hunter",
+    "bw_orc",
+    "bw_harpy",
+    "bw_frost",
+    "bw_silver",
+    "bw_obsid",
+    "bw_siren",
+    "bw_bone"
+   ],
+   "default": {
+    "main": "bow"
+   }
+  },
+  "druid_f": {
+   "items": [
+    "bow",
+    "bw_app",
+    "bw_hunter",
+    "bw_orc",
+    "bw_harpy",
+    "bw_frost",
+    "bw_silver",
+    "bw_obsid",
+    "bw_siren",
+    "bw_bone"
+   ],
+   "default": {
+    "main": "bow"
    }
   }
  }
