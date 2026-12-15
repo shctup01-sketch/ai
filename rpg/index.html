@@ -652,7 +652,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=285" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=286" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -727,14 +727,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=285"></script>
+<script src="audio.js?v=286"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 285;
+const CELL = 80, AX = 40, AY = 60, V = 286;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1412,11 +1412,13 @@ function craft(i) { const r = RCP[i], fee = rcpFee(r), it = IT[r[2]]; if (S.gold
 let ST = stats(); P.hp = ST.maxHp; P.mp = ST.maxMp; wUpd(); WOK = 1;
 // ---- buff potions (design doc 물약): drop-only class potions last 10 min, 신속 물약 5 min; attack and move speed bonuses all add up (용기 + 신속 stack) ----
 const RULE = { eliteP: 0.05 };
-const BP = { c: { name: '용기의 물약', cls: 'knight', dur: 600, as: 0.3, mv: 0.3, col: '#e0563a', d: '공격 속도 +30% · 이동 속도 +30% · 10분 · 기사 전용' }, h: { name: '사냥꾼의 물약', cls: 'archer', dur: 600, as: 0.2, mv: 0.2, col: '#5fb04a', d: '공격 속도 +20% · 이동 속도 +20% · 10분 · 궁수 전용' }, w: { name: '지혜의 물약', cls: 'mage', dur: 600, as: 0, mv: 0, mpr: 3, sp: 2, col: '#5a86e8', d: 'MP 회복 +3/초 · 주문력 +2 · 10분 · 마법사 전용' }, s: { name: '신속 물약', dur: 300, as: 0.2, mv: 0.2, col: '#e8c04a', d: '공격 속도 +20% · 이동 속도 +20% · 5분 · 모든 직업' } };
+const BP = { c: { name: '용기의 물약', cls: 'knight', dur: 600, as: 0.3, mv: 0.3, col: '#e0563a', d: '공격 속도 +30% · 이동 속도 +30% · 10분 · 기사 전용' }, h: { name: '사냥꾼의 물약', cls: 'archer', dur: 600, as: 0.2, mv: 0.2, col: '#5fb04a', d: '공격 속도 +20% · 이동 속도 +20% · 10분 · 엘프 전용 (드루이드는 사용 불가)' }, w: { name: '지혜의 물약', cls: 'mage', dur: 600, as: 0, mv: 0, mpr: 3, sp: 2, col: '#5a86e8', d: 'MP 회복 +3/초 · 주문력 +2 · 10분 · 마법사 전용' }, s: { name: '신속 물약', dur: 300, as: 0.2, mv: 0.2, col: '#e8c04a', d: '공격 속도 +20% · 이동 속도 +20% · 5분 · 모든 직업' } };
 S.bp = Object.assign({ c: 0, h: 0, w: 0, s: 0 }, S.bp); S.bf = Object.assign({ c: 0, h: 0, w: 0, s: 0 }, S.bf);
 const aspd = () => { let a = 1 + ST.as + (P.sb && P.sb.a_wind > 0 ? 0.2 : 0) + (P.sb && P.sb.n_wild > 0 ? 0.1 : 0); for (const k in BP) if (S.bf[k] > 0) a += BP[k].as; return a; };
 const mspd = () => { let a = (P.sb && P.sb.m_haste > 0 ? 0.3 : 0) + (P.sb && P.sb.a_wind > 0 ? 0.2 : 0); for (const k in BP) if (S.bf[k] > 0) a += BP[k].mv; return 1 + a + ST.mv / 100; };   // 용기 + 신속: 이동 속도도 공격 속도처럼 더해진다
-function drink(k) { const b = BP[k]; if (b.cls && b.cls !== CID) { toast(`${CLS[b.cls].name} 전용 물약입니다`); return false; } if (S.bp[k] <= 0) return false; if (NET) return netUse(BP2INV[k]); S.bp[k]--; wUpd(); S.bf[k] = b.dur; log(`${b.name}을 마셨습니다. (${b.dur / 60}분)`); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7 }); save(); return true; }
+/* 직업 전용 물약: 사냥꾼의 물약은 엘프 가운데서도 드루이드는 마실 수 없다 */
+const bpOk = k => { const b = BP[k]; return !!b && (!b.cls || b.cls === CID) && !(k === 'h' && S.job === 'd'); };
+function drink(k) { const b = BP[k]; if (!bpOk(k)) { toast(k === 'h' && CID === 'archer' ? '드루이드는 사냥꾼의 물약을 마실 수 없습니다' : `${CLS[b.cls].name} 전용 물약입니다`); return false; } if (S.bp[k] <= 0) return false; if (NET) return netUse(BP2INV[k]); S.bp[k]--; wUpd(); S.bf[k] = b.dur; log(`${b.name}을 마셨습니다. (${b.dur / 60}분)`); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7 }); save(); return true; }
 // ================= 클래스별 스킬 (설계서: 클래스별 스킬 표 + 추가 스킬) =================
 // 직업마다 Lv1 스킬은 기본으로 알고, 나머지는 몬스터가 떨어뜨리는 책(기사 기술서 · 궁수 비급서 · 마법사 마법서)을 읽어 배운다.
 // mp0 = 설계서의 MP(온라인 기준), mp = 오프라인 MP 풀에 맞춘 값. s1·s2·s3 은 예전부터 있던 버튼 스킬 id 를 그대로 쓴다.
@@ -2022,7 +2024,7 @@ function jobHtml() { if (S.job) return `<h3>전직</h3><p>이미 ${JOBS[S.job]}�
 function jobPick(j) { if (S.job || !JOBD[j] || CID !== 'archer' || S.lv < 10) return; S.job = j; sklFit(); const give = j === 'd' ? ['n_heal', 'n_wolf'] : ['s2'];
   for (const id of give) { S.skl[id] = 1; if (!S.qs.includes(id)) { const f = S.qs.indexOf(null); if (f >= 0) S.qs[f] = id; } }
   for (let i = 0; i < S.qs.length; i++) if (S.qs[i] && SKI[S.qs[i]] && !jobOk(SKI[S.qs[i]])) S.qs[i] = null; for (let i = 0; i < S.ab.length; i++) if (S.ab[i] && SKI[S.ab[i]] && !jobOk(SKI[S.ab[i]])) S.ab[i] = null;
-  allwBooks(); SND.need(Object.values(NSND)); addFx({ t: 'lvup', x: P.x, z: P.z, life: 1.4 }); natFx(j === 'd' ? 'n_breath' : 'n_wild', P); toast(`${JOBD[j][0]}로 전직했습니다!`); log(`엘프 ${JOBD[j][0]}로 전직했습니다. 새 스킬: ${give.map(id => SKI[id].n).join(' · ')}`); qPaint(); save(); closeDlg(); }
+  if (j === 'd') { if (S.bf.h > 0) { S.bf.h = 0; log('사냥꾼의 물약의 효과가 사라졌습니다. (드루이드는 사용할 수 없습니다)'); } for (let i = 0; i < S.qs.length; i++) if (S.qs[i] && IT[S.qs[i]] && IT[S.qs[i]].bp === 'h') S.qs[i] = null; } allwBooks(); SND.need(Object.values(NSND)); addFx({ t: 'lvup', x: P.x, z: P.z, life: 1.4 }); natFx(j === 'd' ? 'n_breath' : 'n_wild', P); toast(`${JOBD[j][0]}로 전직했습니다!`); log(`엘프 ${JOBD[j][0]}로 전직했습니다. 새 스킬: ${give.map(id => SKI[id].n).join(' · ')}`); qPaint(); save(); closeDlg(); }
 function jobAsk() { if (NET || CID !== 'archer' || S.job || S.lv < 10 || P.dead || $('modal').classList.contains('on')) return; JOBW.sel = ''; openDlg('job'); }
 // ---- 소환수 창 (초상화 아래): 누르면 힐·버프 대상으로 고른다 ----
 let petKey = '';
@@ -2092,6 +2094,7 @@ function startSwing(kind) { const T = P.target; if (T) P.dir = dirOf(T.x - P.x, 
 function updatePlayer(dt) {
   if (!NET) updateSkills(dt);
   P.cool = Math.max(0, P.cool - dt); P.buff = Math.max(0, P.buff - dt); P.hurtT = Math.max(0, P.hurtT - dt);
+  if (S.bf.h > 0 && S.job === 'd') S.bf.h = 0.001;   /* 드루이드에게 남아 있던 사냥꾼의 물약 효과는 바로 끝난다 */
   for (const k in S.bf) if (S.bf[k] > 0 && (S.bf[k] -= dt) <= 0) { S.bf[k] = 0; log(`${BP[k].name}의 효과가 사라졌습니다.`); }
   for (const k in SK) SK[k].t = Math.max(0, SK[k].t - dt);
   for (const id in S.bss) if ((S.bss[id] -= dt) <= 0) { log(`${IT[id] ? IT[id].n : '주문서'}의 효과가 사라졌습니다.`); delete S.bss[id]; ST = stats(); }
@@ -2118,7 +2121,7 @@ function updatePlayer(dt) {
       if (CID === 'mage' && !P.wantSkill && P.anim !== 'skill' && (P.aqT = (P.aqT || 0) - dt) <= 0) { P.aqT = 0.3; for (const id of AUTO1) { const s = SKI[id]; if (!s || !known(id) || !S.qs.includes(id) || SK[id].t > 0 || P.mp < skMp(s) + 10) continue; if (id === 's1') { P.wantSkill = 's1'; break; } AUTOQ = 1; let ok = false; try { ok = castSk(id); } finally { AUTOQ = 0; } if (ok) break; } } }
   }
   if (P.auto && !P.dead && P.hp < ST.maxHp * 0.4 && SK.pot.t <= 0) hqUse();   // the HP slot's potion
-  if (P.auto && !P.dead && P.target && P.engage) { const k = { knight: 'c', archer: 'h', mage: 'w' }[CID]; if (S.bf[k] <= 0 && S.bp[k] > 0) drink(k); }
+  if (P.auto && !P.dead && P.target && P.engage) { const k = { knight: 'c', archer: 'h', mage: 'w' }[CID]; if (S.bf[k] <= 0 && S.bp[k] > 0 && bpOk(k)) drink(k); }
   const j = joy.on ? [joy.dx, joy.dy] : keyVec(), manual = Math.hypot(j[0], j[1]) > 0.15 && !P.dead && !P.dash && !P.aim && !sbOn('m_stop'), free = (P.anim === 'idle' || P.anim === 'walk' || P.rv != null) && !P.dash && !P.aim && !sbOn('m_stop');
   if (manual) { P.engage = false; P.wantSkill = null; P.goal = null; P.path = null; P.talk = null; P.pick = null; P.roam = false; P.ahome = null; }
   if (!P.dead && free) {
@@ -3539,7 +3542,7 @@ function hqUse() { const e = S.hq; if (!e) return; if (e === 'pot') { useSkill('
 const QSD = { slot: -1, item: null };
 const qName = e => !e ? '' : e === 'pot' ? '체력 물약 (자동)' : SKI[e] ? SKI[e].n : IT[e.slice(2)] ? IT[e.slice(2)].n : '';
 const qSk = e => !e ? null : SK[e] && e !== 'pot' ? SK[e] : e === 'pot' ? SK.pot : (() => { const it = IT[e.slice(2)]; return it && (it.heal || it.mana) ? SK.pot : null; })();
-const qOk = id => { const it = IT[id]; return !!it && (it.bp ? !BP[it.bp].cls || BP[it.bp].cls === CID : !!(it.heal || it.mana || it.use)); };
+const qOk = id => { const it = IT[id]; return !!it && (it.bp ? bpOk(it.bp) : !!(it.heal || it.mana || it.use)); };
 const qLab = g => `단축 ${Math.floor(g / QN) + 1}줄 ${(g % QN + 1) % 10 || 10}번`;
 function qUse(i) { const e = S.qs[S.qp * QN + i]; if (!e) { qEdit(i); return; } if (SK[e]) { useSkill(e); return; } const id = e.slice(2); if (!have(id)) { toast(`${qName(e)}이(가) 없습니다`); return; } useItem(id); }
 function qEdit(i) { QSD.slot = S.qp * QN + i; QSD.item = null; openDlg('qslot'); }
@@ -3738,7 +3741,7 @@ const DOLL_SVG = '<svg class="sil" viewBox="0 0 100 160" preserveAspectRatio="xM
 const SLOT_POS = { ear: [14, 9], helm: [50, 9], neck: [86, 9], cloak: [14, 29], armor: [50, 29], shirt: [86, 29], wpn: [14, 49], belt: [50, 49], shield: [86, 49], gloves: [14, 69], ring1: [86, 69], boots: [50, 89], ring2: [86, 89] };
 const slotName = k => KNAME[k.replace(/\d/, '')];
 function bagItems() { const L = [];
-  for (const id in CNT) { const n = cGet(id), it = IT[id]; if (n > 0) L.push({ id: 'c_' + id, key: 'c_' + id, n, icon: iIcon(id), name: it.n, d: idesc(it), sell: NET ? 0 : sellP(it), act: it.bp ? (!BP[it.bp].cls || BP[it.bp].cls === CID ? [['use_' + id, '마시기']] : []) : it.heal || it.mana ? [['use_' + id, '사용']] : id === 'scrW' ? [['sel_eq_wpn', '무기 보기']] : [] }); }
+  for (const id in CNT) { const n = cGet(id), it = IT[id]; if (n > 0) L.push({ id: 'c_' + id, key: 'c_' + id, n, icon: iIcon(id), name: it.n, d: idesc(it), sell: NET ? 0 : sellP(it), act: it.bp ? (bpOk(it.bp) ? [['use_' + id, '마시기']] : []) : it.heal || it.mana ? [['use_' + id, '사용']] : id === 'scrW' ? [['sel_eq_wpn', '무기 보기']] : [] }); }
   S.bag.forEach((b, i) => { const it = IT[b.id]; if (!b.u) b.u = S.un = (S.un || 0) + 1; L.push({ id: 'b' + i, key: 'u' + b.u, n: b.n || 1, en: !it.st && !it.acc && !b.un ? b.en : 0, un: b.un, icon: iIcon(b.id), name: iname(b), d: idesc(it, b), sell: sellP(it), act: it.st ? (it.use === 'learn' ? (it.cls === CID ? [['use_' + b.id, S.skl[it.sk] ? '배움' : '읽기']] : []) : it.use || it.heal || it.mana ? [['use_' + b.id, '사용']] : []) : [['eq_' + i, '착용']].concat(b.un && have('ident') ? [['id_' + i, '확인']] : []) }); });
   return L; }
 // bag order (S.bo): the key of what sits in each cell, so the player can arrange the bag by dragging; things that are used up leave their cell empty,
