@@ -652,7 +652,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=294" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=295" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -727,14 +727,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=294"></script>
+<script src="audio.js?v=295"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 294;
+const CELL = 80, AX = 40, AY = 60, V = 295;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1452,15 +1452,15 @@ const SKD = {
     { id: 'a_mark', job: 'r', lv: 50, n: '헌터즈 마크', k: '약화', mp0: 30, cd: 20, d: '대상이 15초간 받는 피해 +12%' },
     { id: 'a_wind', job: 'r', lv: 60, n: '윈드 워크', k: '강화', mp0: 60, cd: 30, sb: 20, d: '20초간 공격 속도 +20%, 이동 속도 +20%' },
     { id: 'a_reaper', job: 'r', lv: 70, n: '스틸 애로우', k: '강화', mp0: 0, cd: 5, sb: 300, hp: 50, ic: 'skill_a_steal', d: '생명력 50을 희생해 300초간 물리 공격 대미지의 20%만큼 MP를 흡수한다' },
-    { id: 'n_heal', job: 'd', lv: 10, n: '네이처 힐', k: '치유', mp0: 25, cd: 2, d: '고른 아군(소환수 · 다른 유저, 고르지 않았으면 자신)의 HP를 3d8 + L×2 회복' },
-    { id: 'n_wolf', job: 'd', lv: 10, n: '늑대 소환', k: '소환', mp0: 40, cd: 5, d: '늑대를 불러 함께 싸운다. 아기 늑대에서 시작해 사냥 경험치를 나눠 받으며 자란다 (다시 쓰면 돌려보낸다)' },
+    { id: 'n_heal', job: 'd', lv: 10, gift: 1, n: '네이처 힐', k: '치유', mp0: 25, cd: 2, d: '고른 아군(소환수 · 다른 유저, 고르지 않았으면 자신)의 HP를 3d8 + L×2 회복' },
+    { id: 'n_wolf', job: 'd', lv: 10, gift: 1, n: '늑대 소환', k: '소환', mp0: 40, cd: 5, d: '늑대를 불러 함께 싸운다. 아기 늑대에서 시작해 자란다. 소환수와 경험치를 나눈다 (다시 쓰면 돌려보낸다)' },
     { id: 'n_bark', job: 'd', lv: 15, n: '바크 스킨', k: '강화', mp0: 30, cd: 3, sb: 300, d: '300초간 고른 아군의 AC −4 (소환수는 받는 피해 −20%)' },
-    { id: 'n_eagle', job: 'd', lv: 20, n: '독수리 소환', k: '소환', mp0: 45, cd: 5, d: '독수리를 불러 함께 싸운다. 하늘에서 내리꽂아 치명타가 잦고 잘 맞지 않는다' },
+    { id: 'n_eagle', job: 'd', lv: 20, n: '독수리 소환', k: '소환', mp0: 45, cd: 5, d: '독수리를 불러 함께 싸운다. 하늘에서 내리꽂아 치명타가 잦고 잘 맞지 않는다. 소환수와 경험치를 나눈다' },
     { id: 'n_regen', job: 'd', lv: 25, n: '리쥬브네이션', k: '치유', mp0: 35, cd: 6, sb: 15, d: '15초간 고른 아군이 3초마다 HP 8 + L 회복' },
-    { id: 'n_bear', job: 'd', lv: 30, n: '곰 소환', k: '소환', mp0: 55, cd: 5, d: '곰을 불러 함께 싸운다. 곰에게 맞은 몬스터는 곰을 노린다 — 든든한 방패' },
+    { id: 'n_bear', job: 'd', lv: 30, n: '곰 소환', k: '소환', mp0: 55, cd: 5, d: '곰을 불러 함께 싸운다. 곰에게 맞은 몬스터는 곰을 노린다 — 든든한 방패. 소환수와 경험치를 나눈다' },
     { id: 'n_wild', job: 'd', lv: 35, n: '야성의 축복', k: '강화', mp0: 45, cd: 3, sb: 300, d: '300초간 고른 아군의 추가 대미지 +6 · 공격 속도 +10% (소환수는 대미지 +25% · 이동 속도 +30%)' },
     { id: 'n_grove', job: 'd', lv: 40, n: '생명의 숲', k: '광역 치유', mp0: 70, cd: 30, d: '발밑 반경 5m에 8초간 숲의 기운이 깃든다. 안에 있는 모든 아군이 초마다 회복' },
-    { id: 'n_lion', job: 'd', lv: 45, n: '사자 소환', k: '소환', mp0: 65, cd: 5, d: '사자를 불러 함께 싸운다. 소환수 가운데 가장 강한 일격' },
+    { id: 'n_lion', job: 'd', lv: 45, n: '사자 소환', k: '소환', mp0: 65, cd: 5, d: '사자를 불러 함께 싸운다. 소환수 가운데 가장 강한 일격. 소환수와 경험치를 나눈다' },
     { id: 'n_roar', job: 'd', lv: 60, n: '포효 명령', k: '제어 · 강화', mp0: 50, cd: 25, d: '소환수가 포효한다. 반경 6m 몬스터가 6초간 소환수를 노리고, 소환수 대미지 +30% (12초)' },
     { id: 'n_breath', job: 'd', lv: 70, n: '대지의 숨결', k: '생존', mp0: 100, cd: 120, d: '반경 8m 아군의 HP 60% 회복, 쓰러진 소환수가 곧바로 다시 일어선다' } ],
   mage: [
@@ -1484,6 +1484,7 @@ const SKL = [], SKI = {}; for (const s of SKD[CID]) SKI[s.id] = s; function sklF
 // the class's own skill values (MP, cooldown, name) feed the old button skills too
 for (const id of ['s1', 's2', 's3']) Object.assign(CC.sk[id], { name: SKI[id].n, mp: SKI[id].mp, cd: SKI[id].cd });
 if (!S.skl || typeof S.skl !== 'object') { S.skl = { s1: 1 }; if (S.exp > 0 || S.lv > 1) for (const s of SKL) if (/^s[23]$/.test(s.id) && s.lv <= S.lv) S.skl[s.id] = 1; }   // 예전 캐릭터는 원래 쓰던 스킬을 잃지 않는다
+if (S.job === 'd') for (const s of SKL) if (s.gift) S.skl[s.id] = 1;   // 드루이드 전직 때 저절로 배우는 스킬 (네이처 힐 · 늑대 소환): 비급서 없이, 예전에 전직한 캐릭터도
 // 스킬북: 기사 기술서 · 궁수 비급서 · 마법사 마법서. Lv1 스킬은 처음부터 안다. sv는 설계서의 상인 매입가
 const BKSV = { 5: 100, 10: 300, 15: 800, 20: 3000, 25: 6000, 30: 10000, 35: 20000, 40: 30000, 45: 50000, 50: 80000, 60: 200000, 70: 500000 };
 const BKP = { 5: 0.03, 10: 0.02, 15: 0.02, 20: 0.0015, 25: 0.0008, 30: 0.0003, 35: 0.0002, 40: 0.0001, 45: 0.0001, 50: 0.0002, 60: 0.00007, 70: 0.00003 };
@@ -1491,7 +1492,7 @@ const BOOKS = [];
 for (const c in SKD) for (const s of SKD[c]) if (s.lv > 1) { const id = 'bk_' + c + '_' + s.id; s.bk = id; BOOKS.push(id); iU(id, `${SKBOOK[c]}: ${s.n}`, 2, 0, `읽으면 ${CLS[c].name}${s.job ? ' ' + JOBS[s.job] : ''} 스킬 「${s.n}」을(를) 배운다 (Lv${s.lv} 이상). ${s.d}`, { use: 'learn', sk: s.id, cls: c, lv: s.lv, sv: BKSV[s.lv] || 1000, ic: ['book_' + c] }); }
 function allwBooks() { if (ALLW && S.ch) { S.allwK = 1; for (const s of SKL) if (s.bk && !S.skl[s.id] && !S.bag.some(b => b.id === s.bk)) S.bag.push({ id: s.bk, n: 1, tw: 1 }); } } allwBooks();   // 시험용 링크: 내 직업 책을 전부 준다 (레벨 제한 없이 읽힘)
 function bookDrop(m) { const ml = MT[m.type] ? MT[m.type].lv : 1, pool = [];
-  for (const c in SKD) for (const s of SKD[c]) { if (s.lv <= 1 || ml < s.lv - 3 || ml > s.lv + 14) continue; if (s.lv <= 15 && c !== CID) continue; if (c === CID && !jobOk(s)) continue; if (s.lv >= 50 && !m.elite) continue; pool.push(s); }
+  for (const c in SKD) for (const s of SKD[c]) { if (s.lv <= 1 || s.gift || ml < s.lv - 3 || ml > s.lv + 14) continue; if (s.lv <= 15 && c !== CID) continue; if (c === CID && !jobOk(s)) continue; if (s.lv >= 50 && !m.elite) continue; pool.push(s); }
   for (const s of pool) if (Math.random() < (BKP[s.lv] || 0.0001)) return s.bk; return null; }
 const AUTO1 = ['m_frost', 's1'];   // the mage's single-target spells, the only skills auto battle may cast
 const known = id => id === 'pot' || !!(S.skl && S.skl[id]) && (!SKI[id] || jobOk(SKI[id])) || NET && /^s[123]$/.test(id);
@@ -1899,7 +1900,7 @@ function updateSkills(dt) {
   for (const m of mobs) { if (m.dead) continue; if (m.rootT > 0) m.rootT -= dt; if (m.frzT > 0) m.frzT -= dt; if (m.markT > 0) m.markT -= dt; if (m.burnT > 0) m.burnT -= dt; if (m.tauntT > 0) { m.tauntT -= dt; if (m.state !== 'chase') { m.state = 'chase'; m.prov = clock + 2; } } } }
 
 // ================= 엘프 전직 (Lv10): 레인저(전투 계열) · 드루이드(자연 계열) + 소환수 =================
-// 드루이드의 소환수는 주인과 경험치를 나눠 갖고(사냥 경험치의 30%) 따로 자란다: 아기(Lv1~9) → 어린(Lv10~24) → 다 자란(Lv25~) 모습.
+// 드루이드의 소환수는 주인과 경험치를 나눠 갖고(사냥 경험치를 주인과 나와 있는 소환수가 똑같이 나눈다) 따로 자란다: 아기(Lv1~9) → 어린(Lv10~24) → 다 자란(Lv25~) 모습.
 // 힐·버프는 고른 아군(소환수 · 다른 유저, FT)에게 쓰고, 고르지 않았으면 자신에게 쓴다.
 // PETD: hp/at = [기본, 레벨당] · as 공격 간격(초) · mv 이동 속도 · ev 회피 · taunt 맞은 몬스터가 이 소환수를 노린다
 const PETD = {
@@ -1972,8 +1973,8 @@ function petCast(p, T) { const D = PETD[p.sum], ps = D.ps, L = p.lv; p.mp -= p.m
   else if (p.sum === 'bear') { shake = Math.max(shake, 3); addFx({ t: 'puff', x: p.x, z: p.z, life: 0.55, r: 1.8 }); SND.play('yelp', p.x, p.z, { size: 2 }); for (const m of alive(p.x, p.z, 3.2)) { if (m.kind !== 'wolf' || m.dead) continue; sumHit(p, m, 1.3); if (!m.dead && !isBoss(m) && !MT[m.type].dragon) { m.stunT = Math.max(m.stunT || 0, 1.5); m.tgp = p; m.tgT = clock + 5; } } }
   else { sumHit(p, T, 1.5); P.lionT = clock + 10; for (const q of SUM) if (!q.dead) q.sb.p_roar = 10; natFx('n_roar', p); SND.play('yelp', p.x, p.z, { size: 2 }); }
   log(`${p.name}의 ${ps.n}!`); }
-// 사냥 경험치의 30%는 곁에 나와 있는 소환수의 몫 (여럿이면 고르게 나눈다). 소환수는 주인의 레벨을 넘지 못한다
-function sumExp(v) { const L = SUM.filter(p => !p.dead); if (NET || !L.length) return 0; const sh = Math.max(1, Math.round(v * 0.3)), each = sh / L.length;
+// 사냥 경험치는 주인과 곁에 나와 있는 소환수가 똑같이 나눈다 (늑대 하나면 반반, 둘이면 셋이 1/3씩). 소환수는 주인의 레벨을 넘지 못한다
+function sumExp(v) { const L = SUM.filter(p => !p.dead); if (NET || !L.length) return 0; const each = v / (L.length + 1), sh = Math.max(1, Math.round(each * L.length));
   for (const p of L) { const st = S.pets[p.sum]; st.exp += each; while (st.exp >= petNeed(st.lv)) { if (st.lv >= S.lv) { st.exp = petNeed(st.lv) - 1; break; } st.exp -= petNeed(st.lv); st.lv++; const g0 = p.stg, n0 = p.name; sumFit(p); p.hp = p.max; addFx({ t: 'lvup', x: p.x, z: p.z, life: 1.4, nos: 1 }); natFx('n_heal', p);
       if (p.stg !== g0) { toast(`${n0}이(가) ${p.name}(으)로 자랐습니다!`); log(`${n0}이(가) 무럭무럭 자라 ${p.name}이(가) 되었습니다! (Lv. ${st.lv})`); natFx('n_breath', p); } else log(`${p.name}의 레벨이 올랐습니다! (Lv. ${st.lv})`); } }
   return sh; }
@@ -2016,12 +2017,12 @@ const pcAggro = m => { m.pcT = clock + 3; if (m.tgp && !(m.tgT > clock) && !PETD
 function mobBite(m, q) { if (Math.random() > 0.8) { addNum(q, 0, 'miss'); return; } sumHurt(q, Math.max(1, Math.round((dice(m.dmg[0], m.dmg[1]) + m.dmg[2]) * (m.dm || 1))), m); }
 // ---- 전직 ----
 const JOBD = { r: ['레인저', '전투 계열', '활 하나로 전장을 지배하는 명사수. 트리플 샷 · 애로우 레인 · 피어싱 샷 같은 강력한 활 기술을 이어서 배웁니다.', 'skill_volley', ['트리플 샷', '호크 아이', '애로우 레인', '피어싱 샷', '윈드 워크']],
-  d: ['드루이드', '자연 계열', '숲의 힘으로 아군을 치유하고 동물을 불러 함께 싸웁니다. 소환수는 사냥 경험치의 30%를 나눠 갖고, 아기에서 다 자란 맹수로 따로 성장합니다.', 'skill_n_heal', ['네이처 힐', '늑대 소환', '바크 스킨', '독수리 · 곰 · 사자 소환', '생명의 숲']] };
+  d: ['드루이드', '자연 계열', '숲의 힘으로 아군을 치유하고 동물을 불러 함께 싸웁니다. 소환수와 경험치를 나눠 갖고, 아기에서 다 자란 맹수로 따로 성장합니다.', 'skill_n_heal', ['네이처 힐', '늑대 소환', '바크 스킨', '독수리 · 곰 · 사자 소환', '생명의 숲']] };
 const JOBW = { sel: '' };
 function jobHtml() { if (S.job) return `<h3>전직</h3><p>이미 ${JOBS[S.job]}의 길을 걷고 있습니다.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   const card = j => { const [n, kd, d, ic, L] = JOBD[j]; return `<button class="jobc${JOBW.sel === j ? ' on' : ''}" data-a="jsel_${j}">${ICO(ic)}<b>${n}</b><i>${kd}</i><p>${d}</p><ul>${L.map(x => `<li>${x}</li>`).join('')}</ul></button>`; };
   return `<h3>전직 <small>엘프 · Lv10</small></h3><p class="hint">엘프는 Lv10에 두 갈래 길 가운데 하나를 고릅니다. 한 번 고르면 바꿀 수 없어요.</p><div class="jobw">${card('r')}${card('d')}</div><div class="row"><button class="btn${JOBW.sel ? ' pri' : ' off'}" data-a="jobgo">${JOBW.sel ? JOBD[JOBW.sel][0] + '로 전직' : '길을 고르세요'}</button><button class="btn" data-a="close">나중에</button></div>`; }
-function jobPick(j) { if (S.job || !JOBD[j] || CID !== 'archer' || S.lv < 10) return; S.job = j; sklFit(); const give = j === 'd' ? ['n_heal', 'n_wolf'] : ['s2'];
+function jobPick(j) { if (S.job || !JOBD[j] || CID !== 'archer' || S.lv < 10) return; S.job = j; sklFit(); const give = j === 'd' ? SKL.filter(s => s.gift).map(s => s.id) : ['s2'];
   for (const id of give) { S.skl[id] = 1; if (!S.qs.includes(id)) { const f = S.qs.indexOf(null); if (f >= 0) S.qs[f] = id; } }
   for (let i = 0; i < S.qs.length; i++) if (S.qs[i] && SKI[S.qs[i]] && !jobOk(SKI[S.qs[i]])) S.qs[i] = null; for (let i = 0; i < S.ab.length; i++) if (S.ab[i] && SKI[S.ab[i]] && !jobOk(SKI[S.ab[i]])) S.ab[i] = null;
   if (j === 'd') { setLook(); heroComp(); if (S.bf.h > 0) { S.bf.h = 0; log('사냥꾼의 물약의 효과가 사라졌습니다. (드루이드는 사용할 수 없습니다)'); } for (let i = 0; i < S.qs.length; i++) if (S.qs[i] && IT[S.qs[i]] && IT[S.qs[i]].bp === 'h') S.qs[i] = null; } allwBooks(); SND.need(Object.values(NSND)); addFx({ t: 'lvup', x: P.x, z: P.z, life: 1.4 }); natFx(j === 'd' ? 'n_breath' : 'n_wild', P); toast(`${JOBD[j][0]}로 전직했습니다!`); log(`엘프 ${JOBD[j][0]}로 전직했습니다. 새 스킬: ${give.map(id => SKI[id].n).join(' · ')}`); qPaint(); save(); closeDlg(); }
@@ -2035,7 +2036,7 @@ function petHud() { const el = $('petHud'); if (!el) return; const L = SUM, key 
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#petHud .pf'); if (!b) return; const q = SUM.find(x => x.sum === b.dataset.p); if (q && !q.dead) ftPick(q); else if (!b.dataset.p) { FT = null; log('힐·버프 대상: 자신'); } });
 // the skill window's note under a summon skill: this animal's level, growth stage and what it is good at
 function petInfo(id) { const k = Object.keys(PETD).find(q => PETD[q].sk === id); if (!k) return ''; const D = PETD[k], st = S.pets[k] || { lv: 1, exp: 0 }, g = PSTG(st.lv), has = !!S.pets[k];
-  return `<p class="petn"><b>${PSTN[g]}${D.n}${has ? ' · Lv' + st.lv + ' (' + Math.floor(st.exp / petNeed(st.lv) * 100) + '%)' : ''}</b><br>${D.d}<br>이동 속도: 주인의 ${Math.round(D.mv * 100)}% (야성의 축복을 받으면 더 빨라진다)<br><em class="on">고유 스킬 · ${D.ps.n}</em>: ${D.ps.d} (소환수의 마나로 스스로 사용)<br>성장: <em class="${g === 0 ? 'on' : ''}">아기 Lv1~9</em> → <em class="${g === 1 ? 'on' : ''}">어린 Lv10~24</em> → <em class="${g === 2 ? 'on' : ''}">다 자란 Lv25~</em><br>곁에 나와 있는 동안 사냥 경험치의 30%를 나눠 받습니다 (여럿이면 고르게). 쓰러지면 경험치를 잃습니다. 주인의 레벨을 넘지 못합니다.</p>`; }
+  return `<p class="petn"><b>${PSTN[g]}${D.n}${has ? ' · Lv' + st.lv + ' (' + Math.floor(st.exp / petNeed(st.lv) * 100) + '%)' : ''}</b><br>${D.d}<br>이동 속도: 주인의 ${Math.round(D.mv * 100)}% (야성의 축복을 받으면 더 빨라진다)<br><em class="on">고유 스킬 · ${D.ps.n}</em>: ${D.ps.d} (소환수의 마나로 스스로 사용)<br>성장: <em class="${g === 0 ? 'on' : ''}">아기 Lv1~9</em> → <em class="${g === 1 ? 'on' : ''}">어린 Lv10~24</em> → <em class="${g === 2 ? 'on' : ''}">다 자란 Lv25~</em><br>소환수와 경험치를 나눕니다. 쓰러지면 경험치를 잃습니다. 주인의 레벨을 넘지 못합니다.</p>`; }
 function ftPick(e) { FT = FT === e ? null : e; log(FT ? `${entName(FT)}을(를) 힐·버프 대상으로 골랐습니다. (다시 누르면 해제 → 자신)` : '힐·버프 대상: 자신'); }
 // a drifting leaf of light (made once per colour): the nature effects' own sprite
 const LEAFC = {}; function leafCv(col) { let cv = LEAFC[col]; if (!cv) { cv = LEAFC[col] = document.createElement('canvas'); cv.width = cv.height = 48; const x = cv.getContext('2d'); x.translate(24, 24); const gr = x.createLinearGradient(-20, 0, 21, 0); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.45, col); gr.addColorStop(1, col); x.fillStyle = gr; x.beginPath(); x.moveTo(-20, 0); x.bezierCurveTo(-10, -13, 8, -12, 21, 0); x.bezierCurveTo(8, 12, -10, 13, -20, 0); x.fill(); x.globalCompositeOperation = 'destination-out'; x.strokeStyle = 'rgba(0,0,0,.6)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(-18, 0); x.lineTo(19, 0); for (let i = -2; i <= 2; i++) { x.moveTo(i * 6 - 2, 0); x.lineTo(i * 6 + 4, -6 + Math.abs(i)); x.moveTo(i * 6 - 2, 0); x.lineTo(i * 6 + 4, 6 - Math.abs(i)); } x.stroke(); } return cv; }
@@ -2416,7 +2417,7 @@ function shoot(T, mult, big, delay, aoe) {  shotSnd(P, CC.shot, big, delay); sho
 /* Arrows leave from the shooter's body (as in Diablo II: a missile starts where its caster stands) at bow height and fly dead straight at the target, so they never turn sideways
    or back when the target stands closer than the bow's tip; the arrow stays hidden until it has passed the bow (o.hd: hidden distance left), so it is first seen at the bow. */
 function arrowInit(o, T) { if (o.ai) return; o.ai = 1; const s0 = o.src || P; if (o.kind !== 'arrow' || !s0 || o.ox == null) return;
-  o.x = s0.x; o.z = s0.z; o.h = Math.max(0.1, o.h - o.oz * SP / CP); o.hd = 3; }   /* first seen 3 m out from the body: a monster closer than that is hit without a visible arrow */
+  o.x = s0.x; o.z = s0.z; o.h = Math.max(0.1, o.h - o.oz * SP / CP); o.hd = 4; }   /* first seen 4 m out from the body: a monster closer than that is hit without a visible arrow */
 function updateShots(dt) { for (let i = shots.length - 1; i >= 0; i--) { const o = shots[i]; if (o.wait > 0) { o.wait -= dt; if (o.wait <= 0) { const s0 = o.src || P; o.x = s0.x + (o.ox || 0); o.z = s0.z + (o.oz || 0); } continue; } o.age += dt; arrowInit(o, o.T); const T = o.T, th = T.kind === 'wolf' ? mobC(T) : 1.0, dx = T.x - o.x, dz = T.z - o.z, st = o.sp * dt; const d = Math.hypot(dx, dz); if (o.hd > 0) o.hd -= st;
     o.vx = dx / (d || 1); o.vz = dz / (d || 1); o.vh = (th - o.h) / (d || 1);   // vh: height change per ground metre, so the arrow is drawn along its real (sloped) path
     if (d <= st || o.age > 2) { shots.splice(i, 1); if (o.kind === 'arrow' && d <= st) SND.play('arrow', T.x, T.z); if (o.mob) { if (d <= st && !P.dead) { if (!NET && P.sb && P.sb.k_guard > 0 && eqOf('shield') && Math.random() < 0.3) { addNum(P, 0, 'block'); SND.play('block', P.x, P.z); addFx({ t: 'wallup', x: P.x, z: P.z, life: 0.35 }); continue; } mobAttack(o.mob); if (o.kind === 'fire') { addFx({ t: 'boom', x: T.x, z: T.z, h: 1, life: 0.34, r: 0.7 }); fireBurst(T.x, T.z, false, 1); } } continue; } if (o.vis) { if (o.aoe) { addFx({ t: 'boom', x: T.x, z: T.z, life: 0.5, r: o.aoe }); if (o.src === P) shake = 3; } else if (o.kind === 'fire') addFx({ t: 'boom', x: T.x, z: T.z, h: th > 0.8 ? th : 0, life: 0.34, r: 0.7 }); if (o.kind === 'fire') fireBurst(T.x, T.z, o.big || o.aoe, !o.aoe && th > 0.8 ? th : 0); continue; } if (o.aoe) { addFx({ t: 'boom', x: T.x, z: T.z, life: 0.5, r: o.aoe }); shake = 3; for (const m of mobs) if (!m.dead && Math.hypot(m.x - T.x, m.z - T.z) < o.aoe) hurtMob(m, o.mult, 'skill'); } else if (!T.dead) { hurtMob(T, o.mult, o.big ? 'skill' : undefined); if (o.kind === 'fire') addFx({ t: 'boom', x: T.x, z: T.z, h: th > 0.8 ? th : 0, life: 0.34, r: 0.7 }); if (o.big && o.mult >= 2) shake = 3; } if (o.kind === 'fire') fireBurst(T.x, T.z, o.big || o.aoe, !o.aoe && th > 0.8 ? th : 0); continue; }
