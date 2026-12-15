@@ -4149,7 +4149,7 @@
   "walkClip": "Dru_Walk_M",
   "plant": 1,
   "lift": 0.6,
-  "tuck": 10
+  "tuck": 0
  },
  "druid_f": {
   "model": "/repo/tools/autorig/models/druid_f.glb",

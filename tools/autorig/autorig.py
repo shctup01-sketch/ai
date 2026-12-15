@@ -482,6 +482,9 @@ def human_joints(V, hip=None, arm_z=None, straight=False):
     pz = hipz - 0.013 * H; nz = zsh + 0.176 * (H - zsh); hz = zsh + 0.40 * (H - zsh)
     for n, zz in (('pelvis', pz), ('spine_01', pz + 0.235 * (nz - pz)), ('spine_02', pz + 0.45 * (nz - pz)), ('spine_03', pz + 0.70 * (nz - pz)), ('neck_01', nz), ('Head', hz)):
         J[n] = np.array([0.0, ctr(zz), zz])
+    if LEGOPT.get('spine_line'):   # --spine-line: the spine joints on one straight line from the hips to the neck (side view). The surface centre zigzags with a fur
+        p_, n_ = J['pelvis'], J['neck_01']   # collar, a pack or pouches, and a spine bone aimed along a zigzag pitches its part of the body in every clip (seat pushed out behind)
+        for n in ('spine_01', 'spine_02', 'spine_03'): y0 = J[n][1]; J[n][1] = p_[1] + (n_[1] - p_[1]) * (J[n][2] - p_[2]) / (n_[2] - p_[2]); log('spine line: %s y %.3f -> %.3f (x height)' % (n, y0 / H, J[n][1] / H))
     for s in 'lr': J['thigh_' + s][1] = J['pelvis'][1] - 0.005 * H
     if skirt and straight:   # --legs-straight, side view: knee on the hip -> ankle line, a touch forward (no backward-kinked shins)
         for s in 'lr':
@@ -673,7 +676,7 @@ def rig_humanoid(ob, H, args):
     bw = None   # --back-wings "y0,x0": wings / tail modelled behind the back (deeper than y0 x height; hair between +-x0 is left alone)
     if getattr(args, 'back_wings', None):   # the joint search must not see them (they pulled the pelvis and spine back out of the body)
         bw = [float(t) * H for t in args.back_wings.split(',')]; mk = (V[:, 1] > bw[0]) & ((V[:, 2] < bw[4]) if len(bw) > 4 else True); V = V[~mk]; log('back wings: %d surface points hidden from the joint search' % int(mk.sum()))
-    LEGOPT.update(hip_x=getattr(args, 'hip_x', None), knee=getattr(args, 'knee', None))
+    LEGOPT.update(hip_x=getattr(args, 'hip_x', None), knee=getattr(args, 'knee', None), spine_line=getattr(args, 'spine_line', False))
     J, info = human_joints(V, args.hip, args.arm_z, args.legs_straight); lib = Library(); BF, BP = lib.bind_frames()
     if getattr(args, 'arm_joints', None):   # --arm-joints: shoulder, elbow, wrist, fingertip given by hand (side x, height z in m; mirrored to the right arm)
         pts = [tuple(map(float, q.split(','))) for q in args.arm_joints.split(';')]
@@ -3729,6 +3732,7 @@ def main():
     ap.add_argument('--held-cut', action='store_true', help='with --held: remove the faces that join the weapon to the body (a club fused to the hip or cloak stretched into planks)')
     ap.add_argument('--held', help='humanoid boss: a weapon modelled in the right fist: capsules "x0,y0,z0;x1,y1,z1;r" (x height, butt -> head; \'|\' between capsules), rigid on hand_r; procedural club attack')
     ap.add_argument('--arm-r', type=float, help='humanoid: only vertices within this distance (x height) of the arm bones follow the arms (a heavy pelt cloak over the shoulders stays on the torso), e.g. 0.085')
+    ap.add_argument('--spine-line', action='store_true', help='humanoid: spine joints on a straight line from hips to neck in side view (fur collar / pack / pouches pull the surface centre into a zigzag)')
     ap.add_argument('--fingers', action='store_true', help='humanoid with open hands: the fingers (as one mitten) get their own bones so the grip pose closes the hand round the weapon')
     ap.add_argument('--hand-r', type=float, help='humanoid: radius (x height, default 0.04) round the forearm/hand line inside which only the arm holds the skin (huge fists hanging below the hips took leg weights)')
     ap.add_argument('--arm-joints-r', help='humanoid: right arm joints by hand, 3D in x height: "sx,sy,sz;ex,ey,ez;wx,wy,wz;tx,ty,tz" (shoulder; elbow; wrist; fingertip)')
