@@ -652,7 +652,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=291" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=292" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -727,14 +727,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=291"></script>
+<script src="audio.js?v=292"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 291;
+const CELL = 80, AX = 40, AY = 60, V = 292;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -2413,10 +2413,16 @@ function shotOrg(e, id) { const c = CHL && CHL[id], s = c && c.shot && c.shot[e.
   const k = CELL * HS / 256 / PPM, ox = s[0] * k, oz = s[2] * k; return { x: e.x + ox, z: e.z + oz, h: Math.max(0.1, (oz * SP - s[1] * k) / CP), ox, oz }; }
 const shotSnd = (e, kind, big, delay) => { const f = () => SND.play(kind === 'arrow' ? 'bow' : 'cast', e.x, e.z, big); delay ? setTimeout(f, delay * 1000) : f(); };
 function shoot(T, mult, big, delay, aoe) {  shotSnd(P, CC.shot, big, delay); shots.push(Object.assign(shotOrg(P, LK), { T, mult, big, aoe: aoe || 0, wait: delay || 0, kind: CC.shot, sp: CC.shot === 'arrow' ? 34 : 22, age: 0 })); }
-function updateShots(dt) { for (let i = shots.length - 1; i >= 0; i--) { const o = shots[i]; if (o.wait > 0) { o.wait -= dt; if (o.wait <= 0) { const s0 = o.src || P; o.x = s0.x + (o.ox || 0); o.z = s0.z + (o.oz || 0); } continue; } o.age += dt; const T = o.T, th = T.kind === 'wolf' ? mobC(T) : 1.0, dx = T.x - o.x, dz = T.z - o.z, d = Math.hypot(dx, dz), st = o.sp * dt;
-    o.vx = dx / (d || 1); o.vz = dz / (d || 1); o.vh = (th - o.h) / (d || 1);   // vh: height change per ground metre, so the arrow is drawn along its real (sloped) path
+/* Near targets: an arrow leaves the bow along the archer's facing (the drawn aim) and bends onto the target on a short curve, instead of snapping off at an angle the sprite is not pointing. */
+function arcStep(o, T, st, d) { if (o.bz === undefined) { o.bz = null; const s0 = o.src || P; if (o.kind === 'arrow' && s0 && s0.dir != null && d > 0.05 && d < 8) { const a = s0.dir * Math.PI / 4, fx = Math.sin(a), fz = Math.cos(a), dot = ((T.x - o.x) * fx + (T.z - o.z) * fz) / d; if (dot > 0.85 || (dot > 0.6 && d > 2.5)) { const k = d * 0.5; o.bz = { x0: o.x, z0: o.z, cx: o.x + fx * k, cz: o.z + fz * k, u: 0 }; } else if (Math.hypot(T.x - s0.x, T.z - s0.z) < 3.5) { const L = Math.max(0.7, (T.x - o.x) * fx + (T.z - o.z) * fz); o.bz = { x0: o.x, z0: o.z, cx: o.x + fx * L / 2, cz: o.z + fz * L / 2, ex: o.x + fx * L, ez: o.z + fz * L, u: 0 }; } } }   /* point blank: the bow's tip is already beside (or past) the target, so the arrow flies straight out of the bow along the aim into the body instead of turning sideways or back */
+  const z = o.bz; if (!z) return null; if (z.ex != null) T = { x: z.ex, z: z.ez }; const L = (2 * (Math.hypot(z.cx - z.x0, z.cz - z.z0) + Math.hypot(T.x - z.cx, T.z - z.cz)) + Math.hypot(T.x - z.x0, T.z - z.z0)) / 3 || 1;
+  z.u = Math.min(1, z.u + st / L); const u = z.u, v = 1 - u, x = v * v * z.x0 + 2 * u * v * z.cx + u * u * T.x, zz = v * v * z.z0 + 2 * u * v * z.cz + u * u * T.z;
+  let tx = v * (z.cx - z.x0) + u * (T.x - z.cx), tz = v * (z.cz - z.z0) + u * (T.z - z.cz); const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+  return { x, z: zz, tx, tz, u, rem: Math.max(0.01, (1 - u) * L) }; }
+function updateShots(dt) { for (let i = shots.length - 1; i >= 0; i--) { const o = shots[i]; if (o.wait > 0) { o.wait -= dt; if (o.wait <= 0) { const s0 = o.src || P; o.x = s0.x + (o.ox || 0); o.z = s0.z + (o.oz || 0); } continue; } o.age += dt; const T = o.T, th = T.kind === 'wolf' ? mobC(T) : 1.0, dx = T.x - o.x, dz = T.z - o.z, st = o.sp * dt; let d = Math.hypot(dx, dz); const B = arcStep(o, T, st, d); if (B && B.u >= 1) d = 0;
+    if (B) { o.vx = B.tx; o.vz = B.tz; o.vh = (th - o.h) / (B.rem || 1); } else { o.vx = dx / (d || 1); o.vz = dz / (d || 1); o.vh = (th - o.h) / (d || 1); }   // vh: height change per ground metre, so the arrow is drawn along its real (sloped) path
     if (d <= st || o.age > 2) { shots.splice(i, 1); if (o.kind === 'arrow' && d <= st) SND.play('arrow', T.x, T.z); if (o.mob) { if (d <= st && !P.dead) { if (!NET && P.sb && P.sb.k_guard > 0 && eqOf('shield') && Math.random() < 0.3) { addNum(P, 0, 'block'); SND.play('block', P.x, P.z); addFx({ t: 'wallup', x: P.x, z: P.z, life: 0.35 }); continue; } mobAttack(o.mob); if (o.kind === 'fire') { addFx({ t: 'boom', x: T.x, z: T.z, h: 1, life: 0.34, r: 0.7 }); fireBurst(T.x, T.z, false, 1); } } continue; } if (o.vis) { if (o.aoe) { addFx({ t: 'boom', x: T.x, z: T.z, life: 0.5, r: o.aoe }); if (o.src === P) shake = 3; } else if (o.kind === 'fire') addFx({ t: 'boom', x: T.x, z: T.z, h: th > 0.8 ? th : 0, life: 0.34, r: 0.7 }); if (o.kind === 'fire') fireBurst(T.x, T.z, o.big || o.aoe, !o.aoe && th > 0.8 ? th : 0); continue; } if (o.aoe) { addFx({ t: 'boom', x: T.x, z: T.z, life: 0.5, r: o.aoe }); shake = 3; for (const m of mobs) if (!m.dead && Math.hypot(m.x - T.x, m.z - T.z) < o.aoe) hurtMob(m, o.mult, 'skill'); } else if (!T.dead) { hurtMob(T, o.mult, o.big ? 'skill' : undefined); if (o.kind === 'fire') addFx({ t: 'boom', x: T.x, z: T.z, h: th > 0.8 ? th : 0, life: 0.34, r: 0.7 }); if (o.big && o.mult >= 2) shake = 3; } if (o.kind === 'fire') fireBurst(T.x, T.z, o.big || o.aoe, !o.aoe && th > 0.8 ? th : 0); continue; }
-    o.x += o.vx * st; o.z += o.vz * st; o.h += (th - o.h) * Math.min(1, st / d);
+    if (B) { o.x = B.x; o.z = B.z; o.h += (th - o.h) * Math.min(1, st / (B.rem + st)); } else { o.x += o.vx * st; o.z += o.vz * st; o.h += (th - o.h) * Math.min(1, st / d); }
     if (o.kind === 'fire') { (o.tr = o.tr || []).unshift([o.x, o.z, o.h]); if (o.tr.length > (o.aoe ? 20 : o.big ? 17 : 14)) o.tr.pop();   // the flame's tail: where the bolt has just been
       for (let n = Math.random() * dt * (o.aoe ? 90 : o.big ? 70 : 45); n > 0; n--) if (n >= 1 || Math.random() < n) emberAt(o.x - o.vx * Math.random() * 0.4, o.z - o.vz * Math.random() * 0.4, o.h, -o.vx * 1.2, -o.vz * 1.2, 0.6); } } }
 // sparks: small hot flecks that drift up and back, cooling from white-gold to deep red as they die
