@@ -150,7 +150,7 @@ function bowDraw(U, root, aim, u, S, key) {
     const qs = BD.Q().setFromAxisAngle(R, cl(th * k, 0.7)).multiply(BD.Q().setFromAxisAngle(F, cl(-ph * k * 0.4, 0.25))); Yd.applyQuaternion(qs); Xd.applyQuaternion(qs); }
   // mocap archer's walk: the bow arm stretched straight out to the front, 45 deg below level, the back of the hand to the sky, the bow lying level across (top limb to the archer's right)
   const mo = BD.mo; let WK = null;
-  if (U.C.mo === 'elf' && key === 'walk') { const an = (Q.get('wka') ? +Q.get('wka') : 45) * Math.PI / 180, d = F.clone().multiplyScalar(Math.cos(an)).addScaledVector(Y, -Math.sin(an)), SL = BD.P(B.upperarm_l), La = BD.P(B.lowerarm_l).distanceTo(SL) + BD.P(B.hand_l).distanceTo(BD.P(B.lowerarm_l));
+  if (U.C.mo === 'elf' && key === 'walk' && !U.C.walkClip) { const an = (Q.get('wka') ? +Q.get('wka') : 45) * Math.PI / 180, d = F.clone().multiplyScalar(Math.cos(an)).addScaledVector(Y, -Math.sin(an)), SL = BD.P(B.upperarm_l), La = BD.P(B.lowerarm_l).distanceTo(SL) + BD.P(B.hand_l).distanceTo(BD.P(B.lowerarm_l));
     bdIK(B, 'l', SL.clone().addScaledVector(d, La * 0.99), Y.clone().multiplyScalar(-1).addScaledVector(R, -0.4), 1); Yd.copy(R); Xd.copy(d); WK = { dT: d, aT: R.clone() }; }
   const qC = BD.Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(Xd, Yd, Xd.clone().cross(Yd)));
   let G = null;
@@ -228,8 +228,8 @@ const GRIP = { bow: { p: [0.0, 0.09, 0.03], r: [0, Math.PI / 2, Math.PI / 2] }, 
      A crossbow (?mo=xb) keeps the pistol-style shot, from the new stance. */
   if (U.C.mo) { root.updateMatrixWorld(true); const lc = n => root.worldToLocal(BD.P(U.B[n])).y; U.bind = { hip: (lc('thigh_l') + lc('thigh_r')) / 2, ank: (lc('foot_l') + lc('foot_r')) / 2 };
     const RB = {}; ual.scene.traverse(o => { if (o.isBone) RB[o.name] = o; }); ual.scene.updateMatrixWorld(true); REF = { scene: ual.scene, B: RB, mixer: new THREE.AnimationMixer(ual.scene), hip: BD.P(RB.thigh_l).y, ank: BD.P(RB.foot_l).y }; }
-  if (U.C.mo === 'elf') { const E = { once: 1, mo: { fr: [0, 8, 14, 20, 27, 34, 39.5, 42, 45, 48, 51, 53], up: [15, 26], down: [43, 51], arrow: [12.5, 38.5] } }, X = Object.assign({}, BOWSEQ, { base: 'Elf_Idle', bt: 0 });
-    CLIPS.bow = Object.assign({}, CLIPS.bow, { idle: ['Elf_Idle'], walk: ['Elf_Walk'] }, Q.get('mo') === 'xb' ? { atk: [null, { once: 1, seq: X }], skill: [null, { once: 1, seq: Object.assign({}, X, { up: [0, 0.25] }), glow: 1 }] } : { atk: ['Elf_Atk', E], skill: ['Elf_Atk', Object.assign({ glow: 1 }, E)] }); }
+  if (U.C.mo === 'elf' || U.C.atkMo) { const E = { once: 1, mo: { fr: [0, 8, 14, 20, 27, 34, 39.5, 42, 45, 48, 51, 53], up: [15, 26], down: [43, 51], arrow: [12.5, 38.5] } }, X = Object.assign({}, BOWSEQ, { base: 'Elf_Idle', bt: 0 });
+    CLIPS.bow = Object.assign({}, CLIPS.bow, U.C.mo === 'elf' ? { idle: ['Elf_Idle'], walk: ['Elf_Walk'] } : {}, Q.get('mo') === 'xb' ? { atk: [null, { once: 1, seq: X }], skill: [null, { once: 1, seq: Object.assign({}, X, { up: [0, 0.25] }), glow: 1 }] } : { atk: ['Elf_Atk', E], skill: ['Elf_Atk', Object.assign({ glow: 1 }, E)] }); }
   if (U.C.walkClip && CL[U.C.walkClip]) CLIPS.bow = Object.assign({}, CLIPS.bow, { walk: [U.C.walkClip] });   /* models.json walkClip: this character's own walk (druids: the supplied mocap) */
   G = GRIP[U.C.weapon] || GRIP.bow, gp = Q.get('grip'); const g2 = gp ? JSON.parse(gp) : G; U.w.position.set(...g2.p); U.w.rotation.set(...g2.r); scene.add(root);
   const orb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffb050, transparent: true, opacity: 0.9 })); orb.visible = false; scene.add(orb);
@@ -243,6 +243,8 @@ const GRIP = { bow: { p: [0.0, 0.09, 0.03], r: [0, Math.PI / 2, Math.PI / 2] }, 
       const fq = Math.min(0.9999, mf / 30 / CLR[name].duration); a.play(); M.setTime(fq * C.duration); root.updateMatrixWorld(true); plantFeet(U, root, name, fq, 1); aim = smooth(o.mo.up[0], o.mo.up[1], mf) * (1 - smooth(o.mo.down[0], o.mo.down[1], mf)); BD.mo = { mf, arrow: mf >= o.mo.arrow[0] && mf < o.mo.arrow[1] }; }
     else { const C = CL[name], a = M.clipAction(C); a.play(); M.setTime(Math.min(u * C.duration, C.duration - 0.001)); }
     if (key === 'idle' && Q.get('swk') != null) { const k = +Q.get('swk'); root.traverse(o => { if (o.userData.q0) o.quaternion.slerpQuaternions(o.userData.q0, o.quaternion.clone(), k); }); }
+    { const up = (Q.get('upr') != null ? +Q.get('upr') : U.C.upright || 0) * Math.PI / 180;   /* models.json "upright" (deg): the walk's trunk straightened by that much (spine_01..03 a third each) — a stooped mocap walk made to stand taller */
+      if (up && key === 'walk') { root.updateMatrixWorld(true); const ax = V(1, 0, 0).applyQuaternion(root.getWorldQuaternion(BD.Q())).normalize(); for (const n of ['spine_01', 'spine_02', 'spine_03']) { bdRot(U.B[n], BD.Q().setFromAxisAngle(ax, -up / 3)); root.updateMatrixWorld(true); } } }
     root.updateMatrixWorld(true);
     if (U.C.mo && !(o && o.mo)) { const C = CL[name], sq = o && o.seq;   /* the other rows that play (or start from) a mocap clip */
       if (key === 'pick') { const bn = ((CLIPS[U.C.weapon || 'none'] || {}).idle || [])[0]; if (isMo(bn) || U.C.plant) plantFeet(U, root, bn, 0, 1 - pickW); }

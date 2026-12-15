@@ -1127,7 +1127,7 @@ def rig_humanoid(ob, H, args):
         for c in ('Idle_Loop', 'Walk_Loop', 'Hit_Chest', 'Death01', 'Pistol_Aim_Neutral', 'Pistol_Shoot', 'Spell_Simple_Shoot'):
             plan[c] = clip(c, max(2, round(lib.clips[c][1] * FPS)), keep_left=False); names.append(c)
         if getattr(args, 'mocap', None):   # --mocap: the character's own mocap clips (mixamo2ual.py), shipped the same way so the cloth chains are simulated on them too
-            for c in lib.add(args.mocap): plan[c] = clip(c, max(2, round(lib.clips[c][1] * FPS)), keep_left=False); names.append(c)
+            for c in [c for mp in args.mocap.split(',') for c in lib.add(mp)]: plan[c] = clip(c, max(2, round(lib.clips[c][1] * FPS)), keep_left=False); names.append(c)
         WSRC = 'Walk_Loop' if getattr(args, 'walk_src', 'formal') == 'knight' else 'Walk_Formal_Loop'
         if getattr(args, 'walk', '') and WSRC in lib.clips:
             # --walk: the shipped Walk_Loop is the library's formal walk (upright, measured), styled per character
