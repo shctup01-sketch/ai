@@ -9,10 +9,10 @@ Writes rpg/chars/sel/<id>_[n][<item>_]<dir>.webp (FR frames side by side) and rp
 {id: {w, h, n, ln, ms, ax, ay, hh, items[, ns]}}: frame size, body / item-layer frame counts, ms per body frame, the foot point, the body height (px)."""
 import json, os, subprocess, sys, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
-from PIL import Image
+from PIL import Image, ImageFilter
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.abspath(os.path.join(HERE, '../..')); CS_DIR = os.path.join(REPO, 'tools/charsprite')
-OUT = os.path.join(REPO, 'rpg/chars/sel'); TMP = os.path.join(CS_DIR, 'c2out/sel'); CS = 896; FR = 24; MS = 70; OUT_K = 0.76; QB = 78; QW = 60; LSTEP = 1; JOBS = 4; REUSE = os.environ.get('REUSE') == '1'
+OUT = os.path.join(REPO, 'rpg/chars/sel'); TMP = os.path.join(CS_DIR, 'c2out/sel'); CS = 896; FR = 24; MS = 70; OUT_K = 0.9; QB = 78; QW = 60; LSTEP = 1; JOBS = 4; REUSE = os.environ.get('REUSE') == '1'
 # the ground point (world origin) in the frame: both renderers' world camera (fov 18, pitch 0.5, rad 1.42 x 1.05, looking at y 0.849): x = CS/2, y = GY at CS 896
 GY = 660.96
 TWO = {'ax_wood', 'gs_steel', 'ax_orc', 'sp_lizard', 'gs_oath', 'gs_giant', 'gs_obsid', 'sp_garg', 'mc_fire'}   # rpg/index.html iW(...) types ending in 2
@@ -43,6 +43,10 @@ def load(p):   # the ground's caught shadow (ShadowMaterial: black, alpha <= ~0.
     a = np.asarray(Image.open(p).convert('RGBA')).copy(); m = (a[..., 3] < 110) & (a[..., :3].astype(int).sum(-1) < 40); a[m] = 0; return a
 
 
+def crisp(im):   # a light unsharp mask on the colour only (the alpha edge stays as rendered): the stage shows the figure about 1:1, a little crisper than the plain downscale
+    r, g, b, al = im.split(); c = Image.merge('RGB', (r, g, b)).filter(ImageFilter.UnsharpMask(radius=1.1, percent=70, threshold=2)); c.putalpha(al); return c
+
+
 def main(ids):
     os.makedirs(OUT, exist_ok=True); os.makedirs(TMP, exist_ok=True)
     W = json.load(open(os.path.join(REPO, 'rpg/chars/weapons.json'))); reg = W['items']
@@ -68,7 +72,7 @@ def main(ids):
         for (wl, ns) in keys:
             for d in range(8):
                 im = Image.fromarray(load(fp(wl, ns, d))); fs = range(0, FR, 1 if wl == 'none' else LSTEP); sh = Image.new('RGBA', (ow * len(fs), oh), (0, 0, 0, 0))   # item layers: every LSTEP-th frame (1: every frame, so the weapon moves exactly with the hands)
-                for i, f in enumerate(fs): sh.paste(im.crop((f * CS + x0, y0, f * CS + x1, y1)).resize((ow, oh), Image.LANCZOS), (i * ow, 0))
+                for i, f in enumerate(fs): sh.paste(crisp(im.crop((f * CS + x0, y0, f * CS + x1, y1)).resize((ow, oh), Image.LANCZOS)), (i * ow, 0))
                 fn = f'{OUT}/{cid}_{"n" if ns else ""}{"" if wl == "none" else wl + "_"}{d}.webp'
                 sh.save(fn, quality=QB if wl == 'none' else QW, method=6, alpha_quality=85); kb += os.path.getsize(fn)
         man[cid] = {'w': ow, 'h': oh, 'n': FR, 'ln': FR // LSTEP, 'ms': MS, 'ax': round(float(ax - x0) * OUT_K, 1), 'ay': round(float(ay - y0) * OUT_K, 1), 'hh': round(float(hh) * OUT_K, 1), 'items': items}
