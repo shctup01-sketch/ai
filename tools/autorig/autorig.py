@@ -3217,6 +3217,7 @@ def rig_bird(ob, H, args):
         k = (ax >= a) & (ax < b); ext.append(np.ptp(z[k]) if k.sum() > 20 else 0)
     ext = np.array(ext); i0 = int(np.argmax(ext < 0.5 * ext[:3].max())) if (ext < 0.5 * ext[:3].max()).any() else len(ext)
     wb = bins[i0] if i0 < len(ext) else ax.max(); spread = ax.max() > 1.7 * wb
+    if getattr(args, 'body_w', None): wb = args.body_w * H; spread = True   # --body-w: wings with long drooping primaries are as tall as the body in profile, so the test above takes them for folded
     if not spread: wb = ax.max()
     B = S[ax < wb]
     # legs: two narrow clusters at the bottom
@@ -3686,6 +3687,7 @@ def main():
     ap.add_argument('--head-frac', type=float, default=0.12, help='snake: the front part of the body (by length) that rides rigidly on the Head bone')
     ap.add_argument('--front-sway', type=float, default=0.0, help='snake walk: how much the raised front sways, bobs and rolls with the slither (0 = the steady glide; 1 = a lively rearing worm: leech_bog)')
     ap.add_argument('--no-jaw', action='store_true', help='snake: no jaw bone even if an open mouth is found')
+    ap.add_argument('--body-w', type=float, help='bird: half width of the body (x height) where the spread wings start, when the wing/body test fails (deep drooping primaries: pet_eagle_a 0.2)')
     ap.add_argument('--fly', type=float, default=0.0, help='bird: hover height in m (flying monster; recorded as "fly" in models.json / mobs.json); 0 = ground bird')
     ap.add_argument('--wing-open', type=float, default=0.6, help='bird with folded wings: how far (rad) the wing opens in the attack flap / hit (keep it below the tearing limit)')
     ap.add_argument('--cap', action='store_true', help='humanoid: everything above the head joint (hat, mushroom cap) rides rigidly on the Head bone; with --style caster also a cap sway idle and a stiff waddle walk')

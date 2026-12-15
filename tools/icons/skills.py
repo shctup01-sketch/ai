@@ -19,6 +19,7 @@ TINT = {  # (glow colour, glyph shadow tint)
     'fire': ((255, 110, 30), (255, 170, 70)),
     'arcane': ((170, 120, 255), (190, 170, 240)),
     'mana': ((70, 150, 255), (150, 185, 255)),
+    'nature': ((120, 235, 130), (190, 230, 150)),
 }
 
 
@@ -665,7 +666,268 @@ def skill_m_haste(g):
     return 'arcane'
 
 
-SKILLS.update({k: v for k, v in dict(globals()).items() if k.startswith(('skill_k_', 'skill_a_', 'skill_m_'))})
+# ---- druid / nature skills
+def bez(p0, p1, p2, n=40):
+    """Quadratic bezier as a point list."""
+    return [((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0], (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1])
+            for t in [i / n for i in range(n + 1)]]
+
+
+def normals(pts):
+    out = []
+    for i in range(len(pts)):
+        (xa, ya), (xb, yb) = pts[max(i - 1, 0)], pts[min(i + 1, len(pts) - 1)]
+        L = math.hypot(xb - xa, yb - ya) or 1e-9
+        out.append((-(yb - ya) / L, (xb - xa) / L))
+    return out
+
+
+def stroke(g, pts, w0, w1=None, v=255, prof=None):
+    """Stroke along a point list whose full width runs from w0 to w1, or follows prof(t) for t in 0..1."""
+    w1 = w0 if w1 is None else w1
+    n = len(pts) - 1
+    ws = [prof(i / n) if prof else w0 + (w1 - w0) * i / n for i in range(n + 1)]
+    nr = normals(pts)
+    for i in range(n):
+        (xa, ya), (xb, yb) = pts[i], pts[i + 1]
+        (na, ma), (nb, mb) = nr[i], nr[i + 1]
+        ha, hb = ws[i] / 2, ws[i + 1] / 2
+        g.poly([(xa + na * ha, ya + ma * ha), (xb + nb * hb, yb + mb * hb), (xb - nb * hb, yb - mb * hb), (xa - na * ha, ya - ma * ha)], v)
+    for (x, y), w in zip(pts, ws):
+        if w > 0.004:
+            g.circle(x, y, w / 2, v)
+
+
+def leaf_prof(w, peak=0.42, sharp=0.85):
+    a = math.log(0.5) / math.log(peak)
+    return lambda t: w * math.sin(math.pi * min(max(t, 0.0), 1.0) ** a) ** sharp
+
+
+def leaf(g, x0, y0, x1, y1, w, bend=0.0, veins=3, vw=0.02, v=255, peak=0.42, axis=None):
+    """Leaf from its base (x0,y0) to its tip (x1,y1): full width w, the midrib bowed sideways by bend, midrib and side veins cut in."""
+    if axis is None:
+        nx, ny = -(y1 - y0), x1 - x0
+        axis = bez((x0, y0), ((x0 + x1) / 2 + nx * bend, (y0 + y1) / 2 + ny * bend), (x1, y1))
+    n = len(axis) - 1
+    prof = leaf_prof(w, peak)
+    stroke(g, axis, 0, v=v, prof=prof)
+    if vw and v:
+        nr = normals(axis)
+        stroke(g, axis[int(n * 0.04):int(n * 0.86)], vw, vw * 0.45, 0)
+        for k in range(veins):
+            t0 = 0.16 + 0.56 * k / max(veins, 1)
+            i0, i1 = int(n * t0), int(n * min(t0 + 0.17, 0.97))
+            for sg in (-1, 1):
+                h = prof(i1 / n) / 2 * 0.74
+                g.line([axis[i0], (axis[i1][0] + sg * nr[i1][0] * h, axis[i1][1] + sg * nr[i1][1] * h)], vw * 0.8, 0)
+    return axis
+
+
+def sparkle(g, cx, cy, r, v=255, thin=0.2, ang=0.0):
+    pts = []
+    for k in range(8):
+        a = ang + TAU * k / 8 - math.pi / 2
+        rr = r if k % 2 == 0 else r * thin
+        pts.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr))
+    g.poly(pts, v)
+
+
+def ell(g, cx, cy, rx, ry, ang=0.0, v=255):
+    g.poly(rot([(cx + rx * math.cos(TAU * k / 36), cy + ry * math.sin(TAU * k / 36)) for k in range(36)], cx, cy, ang), v)
+
+
+def paw(g, cx, cy, s=1.0, v=255):
+    """Paw print about 0.42*s wide: three-lobed main pad and four toe pads."""
+    g.circle(cx, cy + 0.05 * s, 0.105 * s, v)
+    for dx, dy, r in ((-0.09, 0.11, 0.07), (0.09, 0.11, 0.07), (0, 0.125, 0.075)):
+        g.circle(cx + dx * s, cy + dy * s, r * s, v)
+    g.poly([(cx - 0.06 * s, cy - 0.02 * s), (cx, cy - 0.075 * s), (cx + 0.06 * s, cy - 0.02 * s)], v)
+    for sg in (-1, 1):
+        ell(g, cx + sg * 0.062 * s, cy - 0.165 * s, 0.047 * s, 0.068 * s, sg * 0.14, v)
+        ell(g, cx + sg * 0.17 * s, cy - 0.05 * s, 0.043 * s, 0.064 * s, sg * 0.5, v)
+
+
+def overlay(g, fn, gap=0.02):
+    """Draw fn(G) on top of what is already there, with a dark gap around it so the layers read as separate parts."""
+    t = G()
+    fn(t)
+    big = t.im.filter(ImageFilter.GaussianBlur(gap * W * 0.75)).point(lambda p: 255 if p > 28 else 0)
+    g.im.paste(0, mask=big)
+    g.im.paste(255, mask=t.im.point(lambda p: 255 if p > 127 else 0))
+
+
+def skill_n_heal(g):
+    # nature heal: a broad veined leaf, a sparkle of light at its tip
+    leaf(g, 0.27, 0.78, 0.69, 0.3, 0.34, bend=0.1, veins=4, vw=0.024)
+    g.line([(0.2, 0.86), (0.235, 0.815), (0.29, 0.755)], 0.034)                                                               # stalk
+    overlay(g, lambda t: sparkle(t, 0.7, 0.29, 0.15, thin=0.24), 0.022)
+    sparkle(g, 0.8, 0.52, 0.05, thin=0.3)
+    sparkle(g, 0.47, 0.19, 0.045, thin=0.3)
+    return 'nature'
+
+
+def skill_n_bark(g):
+    # bark skin: a heater shield of tree bark, staggered grooves running down it, a leaf sprouting from the top edge
+    def kite(w, top, tip):
+        side = [(0.5 + w / 2 * (1 - t ** 1.7), top + (tip - top) * (0.34 + 0.66 * t)) for t in [i / 20 for i in range(21)]]
+        return [(0.5 - w / 2, top), (0.5 + w / 2, top)] + side + [(1 - x, y) for x, y in side[::-1]]
+    g.poly(kite(0.58, 0.27, 0.9))
+    g.poly(kite(0.5, 0.31, 0.835), 0)
+    g.poly(kite(0.445, 0.338, 0.79))
+    for x, ya, yb, ph in ((0.35, 0.385, 0.6, 0.0), (0.425, 0.375, 0.69, 2.0), (0.5, 0.47, 0.755, 4.0), (0.575, 0.375, 0.69, 1.0), (0.65, 0.385, 0.6, 3.0)):
+        pts = [(x + (0.5 - x) * 0.14 * t + 0.011 * math.sin(ph + 7.5 * t), ya + (yb - ya) * t) for t in [i / 16 for i in range(17)]]
+        stroke(g, pts, 0, v=0, prof=lambda t: 0.027 * math.sin(math.pi * t) ** 0.4)                                           # bark fissures
+    g.ring(0.5, 0.41, 0.034, 0.018, 0)                                                                                        # knot
+    def sprout(t):
+        t.line([(0.5, 0.3), (0.5, 0.2)], 0.028)
+        leaf(t, 0.5, 0.22, 0.33, 0.12, 0.11, bend=-0.22, veins=0, vw=0.016)
+        leaf(t, 0.5, 0.21, 0.68, 0.09, 0.12, bend=0.22, veins=0, vw=0.016)
+    overlay(g, sprout, 0.018)
+    return 'nature'
+
+
+def skill_n_regen(g):
+    # rejuvenation: a young two-leaved sprout rising out of a vine that curls one and a half turns around it
+    sp = []
+    for i in range(91):
+        t = i / 90
+        a = math.radians(-80) + TAU * 1.5 * t
+        r = 0.065 + 0.245 * t
+        sp.append((0.5 + r * math.cos(a), 0.6 + r * 0.9 * math.sin(a)))
+    stroke(g, sp, 0, v=255, prof=lambda t: 0.012 + 0.055 * math.sin(math.pi * min(t * 1.08, 1.0)) ** 0.7)
+    ex, ey = sp[-1]
+    leaf(g, ex, ey, ex + 0.1, ey - 0.07, 0.07, bend=0.2, veins=0, vw=0)                                                       # leaflet at the vine's end
+    def sprout(t):
+        stroke(t, bez((0.5, 0.66), (0.47, 0.5), (0.5, 0.33), 20), 0.05, 0.03)
+        leaf(t, 0.5, 0.36, 0.25, 0.2, 0.17, bend=-0.2, veins=2, vw=0.02)
+        leaf(t, 0.5, 0.35, 0.75, 0.15, 0.19, bend=0.2, veins=2, vw=0.02)
+    overlay(g, sprout, 0.02)
+    return 'nature'
+
+
+def skill_n_wild(g):
+    # blessing of the wild: a big paw print, three claw slashes raking across behind it
+    for k in range(3):
+        d = (k - 1) * 0.15
+        p = bez((0.74 + d * 0.6, 0.2 + d * 0.6), (0.56 + d, 0.42 - d * 0.2), (0.22 + d * 0.6, 0.78 + d * 0.6))
+        stroke(g, p, 0, prof=lambda t: (0.07 - 0.012 * abs(k - 1)) * math.sin(math.pi * t ** 0.6) ** 0.8)
+    overlay(g, lambda t: paw(t, 0.5, 0.53, 1.16), 0.024)
+    return 'nature'
+
+
+def skill_n_grove(g):
+    # grove of life: a round-crowned tree, roots spread wide, standing inside a ring on the ground
+    g.ring(0.5, 0.5, 0.405, 0.03)
+    def tree(t):
+        for dx, dy, r in ((0, -0.11, 0.15), (-0.13, -0.08, 0.12), (0.13, -0.08, 0.12), (-0.19, 0.02, 0.095), (0.19, 0.02, 0.095), (-0.08, 0.05, 0.11), (0.08, 0.05, 0.11),
+                          (-0.07, -0.16, 0.1), (0.07, -0.16, 0.1)):
+            t.circle(0.5 + dx, 0.4 + dy, r)
+        for cx, cy, r, a0, a1 in ((0.42, 0.33, 0.07, 200, 330), (0.6, 0.36, 0.065, 220, 350), (0.5, 0.45, 0.07, 195, 325), (0.36, 0.45, 0.05, 190, 320), (0.66, 0.47, 0.045, 200, 330)):
+            t.poly(crescent(cx, cy, r, math.radians(a0), math.radians(a1), 0.026), 0)
+        t.poly([(0.455, 0.5), (0.545, 0.5), (0.54, 0.66), (0.57, 0.74), (0.43, 0.74), (0.46, 0.66)])                          # trunk
+        for sg in (-1, 1):                                                                                                    # roots
+            stroke(t, bez((0.5 + sg * 0.03, 0.68), (0.5 + sg * 0.1, 0.75), (0.5 + sg * 0.27, 0.755), 16), 0.06, 0.012)
+            stroke(t, bez((0.5 + sg * 0.02, 0.7), (0.5 + sg * 0.05, 0.78), (0.5 + sg * 0.13, 0.83), 16), 0.05, 0.012)
+        stroke(t, [(0.5, 0.7), (0.5, 0.85)], 0.04, 0.012)
+        t.poly([(0.485, 0.52), (0.515, 0.52), (0.5, 0.66)], 0)                                                                # bark split
+    overlay(g, tree, 0.02)
+    return 'nature'
+
+
+def skill_n_bond(g):
+    # spirit bond: a paw print held inside a heart made of two leaves
+    for sg in (-1, 1):
+        ax = []
+        for i in range(49):
+            t = math.pi * (1 - i / 48 * 0.93)
+            x = 16 * math.sin(t) ** 3
+            y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+            ax.append((0.5 + sg * (x * 0.019 + 0.02), 0.5 - y * 0.02))
+        leaf(g, 0, 0, 0, 0, 0.135, veins=0, vw=0.022, peak=0.55, axis=ax)
+        nr = normals(ax)
+        for i in (14, 21, 28):                                                                                                # veins towards the outside
+            g.line([ax[i], (ax[i + 5][0] - sg * nr[i + 5][0] * 0.045, ax[i + 5][1] - sg * nr[i + 5][1] * 0.045)], 0.018, 0)
+    paw(g, 0.5, 0.49, 0.6)
+    return 'nature'
+
+
+def skill_n_roar(g):
+    # roar command: a roaring beast head in profile, fanged jaws wide open, sound waves rolling out of the mouth
+    head = [(0.285, 0.16), (0.365, 0.27), (0.45, 0.265), (0.55, 0.3), (0.63, 0.335), (0.615, 0.4),
+            (0.593, 0.405), (0.578, 0.505), (0.548, 0.415), (0.522, 0.428), (0.506, 0.478), (0.488, 0.437), (0.455, 0.455),
+            (0.385, 0.535),
+            (0.455, 0.605), (0.487, 0.6), (0.503, 0.56), (0.52, 0.607), (0.545, 0.612), (0.563, 0.535), (0.588, 0.625), (0.612, 0.66), (0.575, 0.715),
+            (0.45, 0.745), (0.385, 0.795),
+            (0.31, 0.865), (0.3, 0.765), (0.185, 0.8), (0.225, 0.68), (0.105, 0.64), (0.19, 0.555), (0.095, 0.46), (0.2, 0.43), (0.14, 0.3), (0.25, 0.315)]
+    g.poly(head)
+    g.poly([(0.395, 0.315), (0.505, 0.34), (0.475, 0.385), (0.425, 0.368)], 0)                                                # eye
+    g.poly([(0.29, 0.225), (0.335, 0.295), (0.283, 0.305)], 0)                                                                # inner ear
+    g.line([(0.587, 0.352), (0.607, 0.362)], 0.022, 0)                                                                        # nostril
+    for pts in (((0.36, 0.4), (0.3, 0.47), (0.33, 0.6)), ((0.28, 0.4), (0.22, 0.5), (0.25, 0.63)), ((0.36, 0.63), (0.31, 0.7), (0.33, 0.79))):
+        stroke(g, bez(*pts, n=14), 0, v=0, prof=lambda t: 0.022 * math.sin(math.pi * t ** 0.7) ** 0.6)                        # mane locks
+    for k, r in enumerate((0.2, 0.28, 0.36)):
+        g.poly(crescent(0.5, 0.535, r, math.radians(-34 - 3 * k), math.radians(34 + 3 * k), 0.05 - 0.007 * k))
+    return 'nature'
+
+
+def skill_n_breath(g):
+    # breath of the earth: leaves carried up off the ground by a rising, widening swirl of wind, sprouts along the ground line
+    g.poly(crescent(0.5, 1.73, 0.9, math.radians(-108), math.radians(-72), 0.045))                                           # ground
+    for x, h in ((0.28, 0.055), (0.72, 0.06)):
+        y = 0.835 + 0.6 * (x - 0.5) ** 2
+        g.line([(x, y), (x, y - h)], 0.022)
+        leaf(g, x, y - h * 0.8, x - 0.06, y - h - 0.045, 0.05, bend=-0.25, veins=0, vw=0)
+        leaf(g, x, y - h * 0.8, x + 0.06, y - h - 0.05, 0.05, bend=0.25, veins=0, vw=0)
+    hel = lambda t, sg: (0.5 + sg * (0.06 + 0.17 * t) * math.sin(TAU * 1.2 * t), 0.79 - 0.56 * t)
+    wind = [hel(0.07 + 0.88 * i / 60, 1) for i in range(61)]
+    (xe, ye), (xp, yp) = wind[-1], wind[-2]
+    a0 = math.atan2(ye - yp, xe - xp) + math.pi / 2                                                                           # curl the top of the gust over, like a breaking wave
+    wind += [(xe - 0.055 * math.cos(a0) + 0.055 * math.cos(a0 - 3.6 * i / 16) * (1 - 0.02 * i), ye - 0.055 * math.sin(a0) + 0.055 * math.sin(a0 - 3.6 * i / 16) * (1 - 0.02 * i))
+             for i in range(1, 17)]
+    stroke(g, wind, 0, prof=lambda t: 0.04 * math.sin(math.pi * t ** 0.75) ** 0.6)                                            # the wind
+    for k, t in enumerate((0.1, 0.3, 0.5, 0.7, 0.92)):                                                                        # leaves riding the other strand of the swirl
+        (xa, ya), (x, y), (xb, yb) = hel(t - 0.03, -1), hel(t, -1), hel(t + 0.03, -1)
+        d = math.atan2(yb - ya, xb - xa)
+        L = 0.055 + 0.035 * t
+        c, sn = math.cos(d) * L, math.sin(d) * L
+        overlay(g, lambda q: leaf(q, x - c, y - sn, x + c, y + sn, L * 0.95, bend=0.16 * (-1) ** k, veins=0, vw=0.018, peak=0.4), 0.02)
+    return 'nature'
+
+
+def sil(g, name, cx=0.5, cy=0.54, size=0.8):
+    """Paste an animal silhouette (tools/icons/sil/<name>.png, white on black, rendered from the pet's own model) centred at cx, cy, its longer side = size."""
+    im = Image.open(os.path.join(HERE, 'sil', name + '.png')).convert('L')
+    im = im.crop(im.getbbox())
+    k = size * W / max(im.size)
+    im = im.resize((max(1, round(im.size[0] * k)), max(1, round(im.size[1] * k))), Image.LANCZOS)
+    g.im.paste(255, (round(cx * W - im.size[0] / 2), round(cy * W - im.size[1] / 2)), mask=im)
+
+
+def summon(g, name, size=0.8, cy=0.56, sp=(0.8, 0.2)):
+    # the animal itself, and the spark of the call above it
+    sil(g, name, 0.5, cy, size)
+    overlay(g, lambda t: sparkle(t, sp[0], sp[1], 0.13, thin=0.24), 0.022)
+    sparkle(g, sp[0] - 0.17, sp[1] - 0.06, 0.045, thin=0.3)
+    return 'nature'
+
+
+def skill_n_wolf(g):
+    return summon(g, 'wolf')
+
+
+def skill_n_eagle(g):
+    return summon(g, 'eagle', 0.86, 0.58, (0.5, 0.17))
+
+
+def skill_n_bear(g):
+    return summon(g, 'bear')
+
+
+def skill_n_lion(g):
+    return summon(g, 'lion')
+
+
+SKILLS.update({k: v for k, v in dict(globals()).items() if k.startswith(('skill_k_', 'skill_a_', 'skill_m_', 'skill_n_'))})
 
 
 # ------------------------------------------------------------------ compositing

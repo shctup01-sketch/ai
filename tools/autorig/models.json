@@ -3657,7 +3657,13 @@
    "hit": "hit",
    "death": "death"
   },
-  "hits": {"atk": 5, "skill": [5, 7]},
+  "hits": {
+   "atk": 5,
+   "skill": [
+    5,
+    7
+   ]
+  },
   "mounts": {
    "sword": {
     "bone": "hand_r",
@@ -4017,6 +4023,104 @@
  },
  "boss_heart": {
   "model": "/repo/tools/autorig/models/boss_heart.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "pet_lion_b": {
+  "model": "/repo/tools/autorig/models/pet_lion_b.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "pet_wolf_a": {
+  "model": "/repo/tools/autorig/models/pet_wolf_a.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "pet_eagle_a": {
+  "model": "/repo/tools/autorig/models/pet_eagle_a.glb",
+  "kind": "bird",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "fly": 1.5
+ },
+ "pet_eagle_b": {
+  "model": "/repo/tools/autorig/models/pet_eagle_b.glb",
+  "kind": "bird",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  },
+  "fly": 1.1
+ },
+ "pet_wolf_b": {
+  "model": "/repo/tools/autorig/models/pet_wolf_b.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "pet_bear_b": {
+  "model": "/repo/tools/autorig/models/pet_bear_b.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "pet_lion_a": {
+  "model": "/repo/tools/autorig/models/pet_lion_a.glb",
+  "kind": "quad",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "skill",
+   "hit": "hit",
+   "death": "death"
+  }
+ },
+ "pet_bear_a": {
+  "model": "/repo/tools/autorig/models/pet_bear_a.glb",
   "kind": "quad",
   "clips": {
    "idle": "idle",
