@@ -652,7 +652,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=284" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=285" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -727,14 +727,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=284"></script>
+<script src="audio.js?v=285"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 284;
+const CELL = 80, AX = 40, AY = 60, V = 285;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1456,7 +1456,7 @@ const SKD = {
     { id: 'n_eagle', job: 'd', lv: 20, n: '독수리 소환', k: '소환', mp0: 45, cd: 5, d: '독수리를 불러 함께 싸운다. 하늘에서 내리꽂아 치명타가 잦고 잘 맞지 않는다' },
     { id: 'n_regen', job: 'd', lv: 25, n: '리쥬브네이션', k: '치유', mp0: 35, cd: 6, sb: 15, d: '15초간 고른 아군이 3초마다 HP 8 + L 회복' },
     { id: 'n_bear', job: 'd', lv: 30, n: '곰 소환', k: '소환', mp0: 55, cd: 5, d: '곰을 불러 함께 싸운다. 곰에게 맞은 몬스터는 곰을 노린다 — 든든한 방패' },
-    { id: 'n_wild', job: 'd', lv: 35, n: '야성의 축복', k: '강화', mp0: 45, cd: 3, sb: 300, d: '300초간 고른 아군의 추가 대미지 +6 · 공격 속도 +10% (소환수는 대미지 +25%)' },
+    { id: 'n_wild', job: 'd', lv: 35, n: '야성의 축복', k: '강화', mp0: 45, cd: 3, sb: 300, d: '300초간 고른 아군의 추가 대미지 +6 · 공격 속도 +10% (소환수는 대미지 +25% · 이동 속도 +30%)' },
     { id: 'n_grove', job: 'd', lv: 40, n: '생명의 숲', k: '광역 치유', mp0: 70, cd: 30, d: '발밑 반경 5m에 8초간 숲의 기운이 깃든다. 안에 있는 모든 아군이 초마다 회복' },
     { id: 'n_lion', job: 'd', lv: 45, n: '사자 소환', k: '소환', mp0: 65, cd: 5, d: '사자를 불러 함께 싸운다. 소환수 가운데 가장 강한 일격' },
     { id: 'n_roar', job: 'd', lv: 60, n: '포효 명령', k: '제어 · 강화', mp0: 50, cd: 25, d: '소환수가 포효한다. 반경 6m 몬스터가 6초간 소환수를 노리고, 소환수 대미지 +30% (12초)' },
@@ -1901,18 +1901,20 @@ function updateSkills(dt) {
 // 힐·버프는 고른 아군(소환수 · 다른 유저, FT)에게 쓰고, 고르지 않았으면 자신에게 쓴다.
 // PETD: hp/at = [기본, 레벨당] · as 공격 간격(초) · mv 이동 속도 · ev 회피 · taunt 맞은 몬스터가 이 소환수를 노린다
 const PETD = {
-  wolf: { n: '늑대', sk: 'n_wolf', hp: [30, 14], at: [3, 1.1], as: 1.25, mv: 5.4, ev: 0.2, r: 0.3, d: '가장 빠르게 물어뜯는 사냥꾼 — 공격 속도가 가장 빠르다', ps: { n: '급소 물기', d: '1.8배로 물어뜯고 5초 동안 피를 흘리게 한다', c: 0.3, cd: 7 } },
-  eagle: { n: '독수리', sk: 'n_eagle', hp: [22, 10], at: [3, 1.0], as: 1.05, mv: 6.6, ev: 0.5, crit: 0.25, r: 0.25, fly: 1, d: '하늘에서 내리꽂는 발톱 — 치명타가 잦고 잘 맞지 않는다', ps: { n: '마나 강탈', d: '적의 마나를 낚아채 주인의 MP를 채운다', c: 0.25, cd: 6 } },
-  bear: { n: '곰', sk: 'n_bear', hp: [60, 24], at: [4, 1.3], as: 1.9, mv: 4.4, ev: 0.08, r: 0.45, taunt: 1, d: '몬스터의 공격을 대신 받아내는 든든한 방패 — 체력이 가장 많다', ps: { n: '대지 강타', d: '앞발로 땅을 내리쳐 주변 적을 때리고 1.5초 기절시키며 자신에게 끌어온다', c: 0.4, cd: 11 } },
-  lion: { n: '사자', sk: 'n_lion', hp: [45, 18], at: [5, 1.6], as: 1.5, mv: 5.2, ev: 0.18, r: 0.4, d: '가장 강한 일격을 가진 맹수의 왕', ps: { n: '왕의 포효', d: '포효와 함께 1.5배로 할퀴고, 10초 동안 주인과 모든 소환수의 대미지를 올린다', c: 0.45, cd: 16 } } };
+  wolf: { n: '늑대', sk: 'n_wolf', hp: [30, 14], at: [3, 1.1], as: 1.25, mv: 0.96, ev: 0.2, r: 0.3, d: '가장 빠르게 물어뜯는 사냥꾼 — 공격 속도가 가장 빠르다', ps: { n: '급소 물기', d: '1.8배로 물어뜯고 5초 동안 피를 흘리게 한다', c: 0.3, cd: 7 } },
+  eagle: { n: '독수리', sk: 'n_eagle', hp: [22, 10], at: [3, 1.0], as: 1.05, mv: 1, ev: 0.5, crit: 0.25, r: 0.22, fly: 1, sz: 0.7, d: '하늘에서 내리꽂는 발톱 — 치명타가 잦고 잘 맞지 않는다', ps: { n: '마나 강탈', d: '적의 마나를 낚아채 주인의 MP를 채운다', c: 0.25, cd: 6 } },
+  bear: { n: '곰', sk: 'n_bear', hp: [60, 24], at: [4, 1.3], as: 1.9, mv: 0.84, ev: 0.08, r: 0.45, taunt: 1, d: '몬스터의 공격을 대신 받아내는 든든한 방패 — 체력이 가장 많다', ps: { n: '대지 강타', d: '앞발로 땅을 내리쳐 주변 적을 때리고 1.5초 기절시키며 자신에게 끌어온다', c: 0.4, cd: 11 } },
+  lion: { n: '사자', sk: 'n_lion', hp: [45, 18], at: [5, 1.6], as: 1.5, mv: 0.9, ev: 0.18, r: 0.4, d: '가장 강한 일격을 가진 맹수의 왕', ps: { n: '왕의 포효', d: '포효와 함께 1.5배로 할퀴고, 10초 동안 주인과 모든 소환수의 대미지를 올린다', c: 0.45, cd: 16 } } };
 const PSTG = lv => lv >= 25 ? 2 : lv >= 10 ? 1 : 0, PSTN = ['아기 ', '어린 ', ''], petNeed = lv => Math.max(40, Math.round(need(lv) * 0.5));
 for (const k in PETD) MT['pet_' + k] = { name: PETD[k].n, lv: 1, spr: 'pet_' + k + '_b', dsc: 1 };   /* 그리기용 (몬스터 목록이 아니다): 단계와 레벨에 따라 spr·dsc 를 바꿔 쓴다 */
 if (!S.pets || typeof S.pets !== 'object') S.pets = {}; if (!Array.isArray(S.sum)) S.sum = [];
 const SUM = []; let FT = null;
 const NSND = { n_heal: 'bless', n_regen: 'bless', n_bark: 'holy', n_wild: 'k_berserk', n_sum: 'a_wind', n_grove: 'bless', n_roar: 'cry', n_breath: 'holy' };
+/* 소환수의 빠르기: 주인의 기본 걸음(WSPD)에 대한 비율(PETD.mv, 1 이하) — 이속 버프(야성의 축복)를 받기 전에는 주인보다 빠른 소환수가 없다 */
+const petMv = p => WSPD * PETD[p.sum].mv * (p.sb.n_wild > 0 ? 1.3 : 1);
 const BLEED = [];   /* 늑대의 급소 물기에 피 흘리는 몬스터 */
 function sumFit(p) { const D = PETD[p.sum], st = S.pets[p.sum], L = st.lv, gs = PSTG(L), T = MT[p.type]; T.spr = 'pet_' + p.sum + (gs ? '_a' : '_b'); if (MOB[T.spr]) { mobSh(T.spr); if (!gs && L >= 8) mobSh('pet_' + p.sum + '_a'); }
-  T.dsc = gs === 0 ? 0.95 + 0.25 * (L - 1) / 8 : gs === 1 ? 0.85 + 0.12 * (L - 10) / 14 : Math.min(1.12, 1 + 0.12 * (L - 25) / 15); T.name = PSTN[gs] + D.n; T.lv = L; p.lv = L; p.name = T.name; p.stg = gs;
+  T.dsc = gs === 0 ? 0.95 + 0.25 * (L - 1) / 8 : gs === 1 ? 0.85 + 0.12 * (L - 10) / 14 : Math.min(1.12, 1 + 0.12 * (L - 25) / 15); T.dsc *= D.sz || 1; T.name = PSTN[gs] + D.n; T.lv = L; p.lv = L; p.name = T.name; p.stg = gs;
   const o = p.max; p.max = Math.round((D.hp[0] + D.hp[1] * L)); p.mmax = 20 + L * 4; if (p.mp == null || p.mp > p.mmax) p.mp = p.mmax; if (o) p.hp = Math.min(p.max, p.hp + Math.max(0, p.max - o)); p.r = D.r * (0.5 + 0.5 * T.dsc); if (p.cov) { shut(p.cov.im); p.cov = null; } }
 function sumNew(k, quiet) { const D = PETD[k]; if (!S.pets[k]) S.pets[k] = { lv: 1, exp: 0 }; const a = Math.random() * 6.283;
   const p = { sum: k, kind: 'sum', type: 'pet_' + k, x: P.x + Math.cos(a) * 1.1, z: P.z + Math.sin(a) * 0.8, dir: P.dir, anim: 'idle', f: 0, t: 0, r: D.r, hp: 0, max: 0, hitT: 0, cool: 0.6, done: {}, sb: {}, dead: false, deadT: 0, spawnT: quiet ? 0 : 0.7, tg: null, lastHit: -99, scd: clock + 2, mp: null };
@@ -1987,7 +1989,7 @@ function updateSum(dt) { if (NET) return; if (!JOB0 && clock > 3) { JOB0 = 1; jo
     if (p.dead) { p.deadT += dt; p.f = frameOf(mobKA(p, 'die'), p.t)[0]; if (p.deadT > 4) { SUM.splice(i, 1); sumSave(); } continue; }
     for (const k in p.sb) if (p.sb[k] > 0) p.sb[k] -= dt; if (p.sb.n_regen > 0) { p.rgA = (p.rgA || 0) + dt; if (p.rgA >= 3) { p.rgA -= 3; healEnt(p, 8 + S.lv); } }
     if (clock - p.lastHit > 6 && p.hp < p.max) p.hp = Math.min(p.max, p.hp + p.max * 0.03 * dt); if (p.mp < p.mmax) p.mp = Math.min(p.mmax, p.mp + p.mmax * (p.tg ? 0.025 : 0.06) * dt);
-    const dPl = Math.hypot(P.x - p.x, P.z - p.z); if (dPl > 28) { p.x = P.x - 0.8; p.z = P.z + 0.5; p.tg = null; p.spawnT = 0.4; }
+    const dPl = Math.hypot(P.x - p.x, P.z - p.z); if (dPl > 20) { p.x = P.x - 0.8; p.z = P.z + 0.5; p.tg = null; p.spawnT = 0.4; }
     if (p.tg && (p.tg.dead || p.tg.rm || Math.hypot(p.tg.x - P.x, p.tg.z - P.z) > 17 || ZN.safe && p.tg.kind === 'wolf')) p.tg = null;
     if (!p.tg && !P.dead && !ZN.safe && clock > (p.seekT || 0)) { p.seekT = clock + 0.3; let T = P.target && !P.target.dead && (P.target.kind === 'wolf' || P.target.kind === 'scare') && (P.engage || P.target.state === 'chase') ? P.target : null;
       if (!T) { let bd = 10; for (const m of nearMobs()) { if (m.kind !== 'wolf' || m.state !== 'chase') continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < bd) { bd = d; T = m; } } } p.tg = T; }
@@ -1996,8 +1998,8 @@ function updateSum(dt) { if (NET) return; if (!JOB0 && clock > 3) { JOB0 = 1; jo
     if (!busy) { const T = p.tg; let gx, gz, stop; if (T) { gx = T.x; gz = T.z; stop = (T.r || 0.35) + p.r + 0.5; } else { const k = sI++, a = SUMF.a + (k - (nL - 1) / 2) * (nL > 2 ? 0.82 : 1.5), fr = 2.5 + p.r * 2.6 + (nL > 2 && k % 2 ? 1.0 : 0);   /* 넉넉히 떨어져 부채꼴 두 줄로 */ gx = P.x + Math.sin(a) * fr; gz = P.z + Math.cos(a) * fr * 0.8; stop = p.anim === 'walk' ? 0.25 : SUMF.sp > 0.5 ? 0.7 : 1.5; }
       const dx = gx - p.x, dz = gz - p.z, dd = Math.hypot(dx, dz);
       /* 주인이 걷는 동안: 주인의 속도에 제자리로 당기는 힘을 더해 나란히 걷는다 (섰다 걷다, 이리저리 고개 돌리기 없이) */
-      if (!T && SUMF.sp > 0.5 && dt > 0 && (p.anim === 'walk' || dd > 0.7)) { let vx = SUMF.vx + dx * 1.7, vz = SUMF.vz + dz * 1.7, sp = Math.hypot(vx, vz); const cap = Math.max(D.mv, SUMF.sp) * 1.35; if (sp > cap) { vx *= cap / sp; vz *= cap / sp; sp = cap; } v = Math.max(0.6, sp); { const k = Math.min(1, dt * 5); p.fvx = (p.fvx || 0) + (vx - (p.fvx || 0)) * k; p.fvz = (p.fvz || 0) + (vz - (p.fvz || 0)) * k; if (Math.hypot(p.fvx, p.fvz) > 0.4) face8(p, p.fvx, p.fvz); } const nx = p.x + vx * dt, nz = p.z + vz * dt; if (D.fly || dPl > 7 || !blocked(nx, nz, 0.15)) { p.x = nx; p.z = nz; } else if (!blocked(nx, p.z, 0.15)) p.x = nx; else if (!blocked(p.x, nz, 0.15)) p.z = nz; }
-      else if (dd > stop) { v = T ? D.mv : Math.min(D.mv * 1.25, Math.max(1.6, dd * 2.2)); const sp = Math.min(dd - stop * 0.8, v * dt); if (T) { face8(p, dx, dz); p.fvx = dx / dd * v; p.fvz = dz / dd * v; } else { const k = Math.min(1, dt * 6); p.fvx = (p.fvx || 0) + (dx / dd * v - (p.fvx || 0)) * k; p.fvz = (p.fvz || 0) + (dz / dd * v - (p.fvz || 0)) * k; face8(p, p.fvx, p.fvz); } const nx = p.x + DSX[p.dir] * sp, nz = p.z + DSZ[p.dir] * sp;
+      if (!T && SUMF.sp > 0.5 && dt > 0 && (p.anim === 'walk' || dd > 0.7)) { let vx = SUMF.vx + dx * 1.7, vz = SUMF.vz + dz * 1.7, sp = Math.hypot(vx, vz); const cap = petMv(p);   /* 저마다 제 빠르기로: 느린 곰은 처지고 빠른 독수리·늑대는 앞서 붙는다. 너무 멀어지면 힘껏 달려 따라붙는다 */ if (sp > cap) { vx *= cap / sp; vz *= cap / sp; sp = cap; } v = Math.max(0.6, sp); { const k = Math.min(1, dt * 5); p.fvx = (p.fvx || 0) + (vx - (p.fvx || 0)) * k; p.fvz = (p.fvz || 0) + (vz - (p.fvz || 0)) * k; if (Math.hypot(p.fvx, p.fvz) > 0.4) face8(p, p.fvx, p.fvz); } const nx = p.x + vx * dt, nz = p.z + vz * dt; if (D.fly || dPl > 7 || !blocked(nx, nz, 0.15)) { p.x = nx; p.z = nz; } else if (!blocked(nx, p.z, 0.15)) p.x = nx; else if (!blocked(p.x, nz, 0.15)) p.z = nz; }
+      else if (dd > stop) { v = T ? petMv(p) : Math.min(petMv(p), Math.max(1.6, dd * 2.2)); const sp = Math.min(dd - stop * 0.8, v * dt); if (T) { face8(p, dx, dz); p.fvx = dx / dd * v; p.fvz = dz / dd * v; } else { const k = Math.min(1, dt * 6); p.fvx = (p.fvx || 0) + (dx / dd * v - (p.fvx || 0)) * k; p.fvz = (p.fvz || 0) + (dz / dd * v - (p.fvz || 0)) * k; face8(p, p.fvx, p.fvz); } const nx = p.x + DSX[p.dir] * sp, nz = p.z + DSZ[p.dir] * sp;
         if (D.fly || dPl > 7 || !blocked(nx, nz, 0.15)) { p.x = nx; p.z = nz; } else if (!blocked(nx, p.z, 0.15)) p.x = nx; else if (!blocked(p.x, nz, 0.15)) p.z = nz; else { p.x = nx; p.z = nz; } }
       else if (T) { p.dir = dirOf(T.x - p.x, T.z - p.z); if (p.cool <= 0) { p.anim = 'atk'; p.t = 0; p.done = {}; p.psk = petWant(p, T); p.cool = D.as * (p.sb.n_wild > 0 ? 0.9 : 1); } }
       else if (dd > 0.05 && p.anim === 'idle' && dPl > 0.3) { let e = Math.atan2(P.x - p.x, P.z - p.z) - p.dir * Math.PI / 4; e = Math.atan2(Math.sin(e), Math.cos(e)); if (Math.abs(e) > 2.2) p.dir = dirOf(P.x - p.x, P.z - p.z); }
@@ -2031,7 +2033,7 @@ function petHud() { const el = $('petHud'); if (!el) return; const L = SUM, key 
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#petHud .pf'); if (!b) return; const q = SUM.find(x => x.sum === b.dataset.p); if (q && !q.dead) ftPick(q); else if (!b.dataset.p) { FT = null; log('힐·버프 대상: 자신'); } });
 // the skill window's note under a summon skill: this animal's level, growth stage and what it is good at
 function petInfo(id) { const k = Object.keys(PETD).find(q => PETD[q].sk === id); if (!k) return ''; const D = PETD[k], st = S.pets[k] || { lv: 1, exp: 0 }, g = PSTG(st.lv), has = !!S.pets[k];
-  return `<p class="petn"><b>${PSTN[g]}${D.n}${has ? ' · Lv' + st.lv + ' (' + Math.floor(st.exp / petNeed(st.lv) * 100) + '%)' : ''}</b><br>${D.d}<br><em class="on">고유 스킬 · ${D.ps.n}</em>: ${D.ps.d} (소환수의 마나로 스스로 사용)<br>성장: <em class="${g === 0 ? 'on' : ''}">아기 Lv1~9</em> → <em class="${g === 1 ? 'on' : ''}">어린 Lv10~24</em> → <em class="${g === 2 ? 'on' : ''}">다 자란 Lv25~</em><br>곁에 나와 있는 동안 사냥 경험치의 30%를 나눠 받습니다 (여럿이면 고르게). 쓰러지면 경험치를 잃습니다. 주인의 레벨을 넘지 못합니다.</p>`; }
+  return `<p class="petn"><b>${PSTN[g]}${D.n}${has ? ' · Lv' + st.lv + ' (' + Math.floor(st.exp / petNeed(st.lv) * 100) + '%)' : ''}</b><br>${D.d}<br>이동 속도: 주인의 ${Math.round(D.mv * 100)}% (야성의 축복을 받으면 더 빨라진다)<br><em class="on">고유 스킬 · ${D.ps.n}</em>: ${D.ps.d} (소환수의 마나로 스스로 사용)<br>성장: <em class="${g === 0 ? 'on' : ''}">아기 Lv1~9</em> → <em class="${g === 1 ? 'on' : ''}">어린 Lv10~24</em> → <em class="${g === 2 ? 'on' : ''}">다 자란 Lv25~</em><br>곁에 나와 있는 동안 사냥 경험치의 30%를 나눠 받습니다 (여럿이면 고르게). 쓰러지면 경험치를 잃습니다. 주인의 레벨을 넘지 못합니다.</p>`; }
 function ftPick(e) { FT = FT === e ? null : e; log(FT ? `${entName(FT)}을(를) 힐·버프 대상으로 골랐습니다. (다시 누르면 해제 → 자신)` : '힐·버프 대상: 자신'); }
 // a drifting leaf of light (made once per colour): the nature effects' own sprite
 const LEAFC = {}; function leafCv(col) { let cv = LEAFC[col]; if (!cv) { cv = LEAFC[col] = document.createElement('canvas'); cv.width = cv.height = 48; const x = cv.getContext('2d'); x.translate(24, 24); const gr = x.createLinearGradient(-20, 0, 21, 0); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.45, col); gr.addColorStop(1, col); x.fillStyle = gr; x.beginPath(); x.moveTo(-20, 0); x.bezierCurveTo(-10, -13, 8, -12, 21, 0); x.bezierCurveTo(8, 12, -10, 13, -20, 0); x.fill(); x.globalCompositeOperation = 'destination-out'; x.strokeStyle = 'rgba(0,0,0,.6)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(-18, 0); x.lineTo(19, 0); for (let i = -2; i <= 2; i++) { x.moveTo(i * 6 - 2, 0); x.lineTo(i * 6 + 4, -6 + Math.abs(i)); x.moveTo(i * 6 - 2, 0); x.lineTo(i * 6 + 4, 6 - Math.abs(i)); } x.stroke(); } return cv; }
