@@ -23,7 +23,7 @@
     MUS = A.createGain(); MUS.gain.value = 0; MUS.connect(OUT); SFX = A.createGain(); SFX.gain.value = 0; SFX.connect(OUT);
     AMB = A.createGain(); AMB.gain.value = 1; AMB.connect(SFX);
     NZ = A.createBuffer(1, sr * 2, sr); { const d = NZ.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    MUS.gain.value = LV[pref.bgm] * 0.38; SFX.gain.value = LV[pref.sfx]; ambInit(); musStart(); smpLoad(); setTimeout(batLoad, 3000);
+    MUS.gain.value = LV[pref.bgm] * 0.38; SFX.gain.value = LV[pref.sfx]; ambInit(); musStart(); smpLoad(); SND.need(BFQ); setTimeout(batLoad, 3000);
     document.addEventListener('visibilitychange', () => { if (!A) return; document.hidden ? A.suspend() : A.resume(); });
   }
   ['pointerdown', 'touchend', 'keydown'].forEach(e => addEventListener(e, init, { capture: true, passive: true }));
@@ -63,6 +63,9 @@
   const SMP = {}, SMPN = ['a1', 'a2', 'a3', 'm1', 'm2', 'm3', 's1', 's2', 's3', 'k1', 'r1', 'b1', 'b2', 'b3', 'p1'];   /* p1: drinking a potion */   // recordings the owner supplied: k1 the knight's sword slash, r1 many arrows flying by (arrow rain), b1-b3 shield impacts (block, one at random)
   SND.smpN = () => Object.keys(SMP).length;
   function smpLoad() { for (const n of SMPN) fetch('snd/' + n + '.mp3?v=94').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { SMP[n] = b; }).catch(() => { }); }
+  // buff recordings (snd/bf_<key>.mp3, one per buff; supplied by the owner): fetched when first wanted, SND.need(keys) asks for a class's set ahead of time
+  const BFW = {}, bfLoad = k => { const n = 'bf_' + k; if (BFW[n] || !A) return; BFW[n] = 1; fetch('snd/' + n + '.mp3?v=281').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { SMP[n] = b; }).catch(() => { BFW[n] = 0; }); };
+  let BFQ = []; SND.need = ks => { if (!A) { BFQ = ks; return; } for (const k of ks) bfLoad(k); };
   // sample(name | [names], {v, rate, pan, rev, t, lp}) -> false if none of them is loaded yet
   function sample(n, o) { if (Array.isArray(n)) n = pick(n.filter(q => SMP[q])); const b = SMP[n]; if (!b) return false; const src = A.createBufferSource(); src.buffer = b; src.playbackRate.value = (o.rate || 1) * rnd(0.94, 1.06);
     let last = src; if (o.lp) { const f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; src.connect(f); last = f; } const g = chain(SFX, o.pan, o.rev); g.gain.value = o.v; last.connect(g); src.start(o.t || now()); return true; }
@@ -125,6 +128,9 @@
       noise({ t: t + 0.13, type: 'lowpass', q: 0.6, f: [520, 170], a: 0.004, d: 0.08, v: 0.26 * o.v, pan: o.pan }); tone({ t: t + 0.13, f: [130, 68], a: 0.004, d: 0.09, v: 0.2 * o.v, pan: o.pan, lp: 380 });
       if (kind === 'gold') for (let i = 0; i < 4; i++) bell({ t: t + 0.11 + i * rnd(0.025, 0.045), f: rnd(3300, 5200), d: rnd(0.06, 0.11), v: 0.03 * o.v, pan: o.pan, p: [[1, 1, 1], [2.4, 0.6, 0.7], [4.1, 0.3, 0.4]] }); },
     coins(o, n) { const t = now() + 0.35; for (let i = 0; i < (n || 5); i++) bell({ t: t + rnd(0, 0.45) + i * 0.05, f: rnd(2900, 4300), d: rnd(0.12, 0.25), v: 0.028 * o.v, pan: o.pan, p: [[1, 1, 1], [2.4, 0.6, 0.7], [4.1, 0.3, 0.4]] }); },
+    // a buff taking hold: its own recording (key = the buff), or the older synthesized sound while the file is still on its way
+    buf(o, k) { if (SMP['bf_' + k]) { const src = A.createBufferSource(); src.buffer = SMP['bf_' + k]; const g = chain(SFX, o.pan, 0.18); g.gain.value = 0.85 * o.v; src.connect(g); src.start(now()); return; } bfLoad(k);
+      const f = { cry: 'warcry', k_def: 'wall', k_wall: 'wall', k_guard: 'wall', k_berserk: 'warcry', k_will: 'will', hawk: 'hawk', a_wind: 'wind', a_reaper: 'mark', m_mshield: 'mshield', m_haste: 'haste', focus: 'focus', m_stop: 'stop', bless: 'gulp0', holy: 'gulp0' }[k]; if (FX[f]) FX[f](o); },
     gulp(o) { if (!sample('p1', { v: 1.0 * o.v, pan: o.pan })) FX.gulp0(o); },   // potions: the supplied recording
     gulp0(o) { const t = now(); for (let i = 0; i < 3; i++) { const tt = t + i * rnd(0.2, 0.26); noise({ t: tt, type: 'bandpass', q: 5, f: [rnd(380, 480), 260], a: 0.02, d: 0.09, v: 0.08 * o.v }); tone({ t: tt, f: [rnd(200, 240), 150], a: 0.01, d: 0.06, v: 0.025 * o.v, lp: 500 }); }   // swallows
       noise({ t: t + 0.45, type: 'bandpass', q: 0.9, f: [300, 2200, 800], a: 0.35, d: 0.6, v: 0.06 * o.v, rev: 0.7 }); noise({ t: t + 0.55, type: 'highpass', q: 0.7, f: [4500, 7000], a: 0.25, d: 0.6, v: 0.025 * o.v, rev: 0.8 }); },   // warmth spreading
