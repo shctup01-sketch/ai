@@ -262,7 +262,7 @@ body.pc .qs .ar { width: 19px; height: 19px; } .qs.as .ar, body.pc .qs.as .ar { 
 .cw { position: relative; display: grid; grid-template-columns: minmax(0, 43fr) minmax(0, 57fr); gap: 8px; height: min(372px, calc(96vh - 18px)); }
 .cw section { display: flex; flex-direction: column; min-height: 0; background: linear-gradient(#141210, #0a0908); box-shadow: inset 0 0 0 1px rgba(160,132,82,.35); padding: 6px; }
 .cw header { display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px 5px; border-bottom: 1px solid rgba(160,132,82,.25); margin-bottom: 6px; font-family: "Nanum Myeongjo", serif; }
-.cw header b { color: var(--brass2); font-size: 15px; } .cw header span { color: var(--dim); font-size: 12px; } .cw .bs header { padding-right: 34px; }
+.cw header b { color: var(--brass2); font-size: 15px; } .cw header span { color: var(--dim); font-size: 12px; } .cw .bs header { padding-right: 34px; } .cw .bs header .bsrt { min-width: 0; height: 22px; padding: 0 8px; font-size: 11.5px; margin: 0 auto 0 8px; align-self: center; }
 .cw .x { position: absolute; right: -2px; top: -2px; width: 30px; height: 30px; border: 1px solid #000; background: linear-gradient(#3a2a24, #160e0c); color: var(--bone); font-size: 14px; box-shadow: inset 0 0 0 1px rgba(160,132,82,.6); }
 .cbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
 .doll { position: relative; min-height: 0; background: radial-gradient(ellipse at 50% 45%, rgba(90,70,40,.25), transparent 70%); }
@@ -271,14 +271,16 @@ body.pc .qs .ar { width: 19px; height: 19px; } .qs.as .ar, body.pc .qs.as .ar { 
 .slot { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; padding: 0; border: 1px solid #000; background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); display: grid; place-items: center; }
 .slot span { font-size: 10px; color: var(--ash); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
 .slot svg, .cell svg { width: 30px; height: 30px; } .slot img.ico, .cell img.ico { width: 42px; height: 42px; pointer-events: none; } .dlg .item img.ico { width: 40px; height: 40px; flex: none; } .slot.sel, .cell.sel { box-shadow: inset 0 0 0 2px #f0c870, 0 0 8px rgba(240,200,112,.45); }
-.slot i, .cell i { position: absolute; right: 1px; bottom: 0; font: 700 10px/1 sans-serif; font-style: normal; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+.slot i, .cell .eqm { position: absolute; left: 2px; top: 1px; font: 700 10px/1 sans-serif; color: #ffd77a; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; pointer-events: none; } .cell i { position: absolute; right: 1px; bottom: 0; font: 700 10px/1 sans-serif; font-style: normal; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; }
 .kv { min-height: 0; overflow-y: auto; font-size: 12px; } .kv > div { display: flex; justify-content: space-between; padding: 3px 2px; border-bottom: 1px solid rgba(160,132,82,.12); } .kv span { color: var(--dim); } .kv b { color: var(--bone); font-weight: 700; }
 .kv .s6 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin-top: 6px; } .kv .s6 span { display: flex; justify-content: space-between; background: rgba(0,0,0,.45); padding: 3px 5px; font-size: 11px; color: var(--dim); } .kv .s6 b { color: var(--brass2); }
-.grid { flex: none; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-auto-rows: 40px; gap: 3px; max-height: 169px; overflow-y: auto; }
+.grid { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-auto-rows: 40px; align-content: start; gap: 3px; overflow-y: auto; }
 .cell { position: relative; padding: 0; border: 1px solid #000; background: rgba(0,0,0,.5); box-shadow: inset 0 0 0 1px rgba(160,132,82,.18); display: grid; place-items: center; }
 button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0 0 0 1px rgba(160,132,82,.45); }
 .cell.bx { background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px rgba(212,183,122,.5); border-style: dashed; border-color: rgba(212,183,122,.45); } .cell.bx span { font: 700 20px/1 sans-serif; color: var(--brass2); } .info em.ok { font-style: normal; color: #f0c870; } .info em.no { font-style: normal; color: #e07a5a; }
 .info { flex: 1; min-height: 0; overflow-y: auto; margin-top: 6px; padding: 5px 6px; background: rgba(0,0,0,.35); font-size: 12px; }
+.info.ipop { position: absolute; z-index: 5; flex: none; margin: 0; width: 230px; max-height: 300px; padding: 8px 10px 9px; background: linear-gradient(#1c1915, #0c0b09); box-shadow: inset 0 0 0 1px rgba(160,132,82,.55), 0 6px 18px rgba(0,0,0,.75); visibility: hidden; }
+.info.ipop .ipx { position: absolute; right: 3px; top: 2px; width: 22px; height: 22px; border: 0; background: none; color: var(--dim); font-size: 16px; line-height: 1; cursor: pointer; } .info.ipop > b:first-child { padding-right: 18px; }
 .info b { color: var(--bone); font-family: "Nanum Myeongjo", serif; font-size: 13px; } .info .hint { margin: 2px 0 4px; font-size: 11.5px; line-height: 1.45; color: var(--dim); }
 .info .acts { display: flex; gap: 6px; } .info .btn { min-width: 64px; height: 30px; font-size: 12.5px; }
 .cw footer { display: flex; justify-content: space-between; padding-top: 5px; font-size: 12px; color: var(--dim); } .cw footer b { color: var(--brass2); }
@@ -652,7 +654,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=296" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=297" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -727,14 +729,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=296"></script>
+<script src="audio.js?v=297"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 296;
+const CELL = 80, AX = 40, AY = 60, V = 297;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1992,8 +1994,8 @@ function updateSum(dt) { if (NET) return; if (!JOB0 && clock > 3) { JOB0 = 1; jo
     if (p.dead) { p.deadT += dt; p.f = frameOf(mobKA(p, 'die'), p.t)[0]; if (p.deadT > 4) { SUM.splice(i, 1); sumSave(); } continue; }
     for (const k in p.sb) if (p.sb[k] > 0) p.sb[k] -= dt; if (p.sb.n_regen > 0) { p.rgA = (p.rgA || 0) + dt; if (p.rgA >= 3) { p.rgA -= 3; healEnt(p, 8 + S.lv); } }
     if (clock - p.lastHit > 6 && p.hp < p.max) p.hp = Math.min(p.max, p.hp + p.max * 0.03 * dt); if (p.mp < p.mmax) p.mp = Math.min(p.mmax, p.mp + p.mmax * (p.tg ? 0.025 : 0.06) * dt);
-    const dPl = Math.hypot(P.x - p.x, P.z - p.z); if (dPl > 20) { p.x = P.x - 0.8; p.z = P.z + 0.5; p.tg = null; p.spawnT = 0.4; }
-    if (p.tg && (p.tg.dead || p.tg.rm || Math.hypot(p.tg.x - P.x, p.tg.z - P.z) > 17 || ZN.safe && p.tg.kind === 'wolf')) p.tg = null;
+    const dPl = Math.hypot(P.x - p.x, P.z - p.z); if (dPl > (p.tg ? 34 : 20)) { p.x = P.x - 0.8; p.z = P.z + 0.5; p.tg = null; p.spawnT = 0.4; }
+    if (p.tg && (p.tg.dead || p.tg.rm || Math.hypot(p.tg.x - P.x, p.tg.z - P.z) > 30 || ZN.safe && p.tg.kind === 'wolf')) p.tg = null;   // 한번 문 상대는 쓰러질 때까지 쫓는다 (주인과 30m 넘게 벌어질 때만 놓는다): 쫓다 돌아오다 하는 와리가리 없이
     if (!p.tg && !P.dead && !ZN.safe && clock > (p.seekT || 0)) { p.seekT = clock + 0.3; let T = P.target && !P.target.dead && (P.target.kind === 'wolf' || P.target.kind === 'scare') && (P.engage || P.target.state === 'chase') ? P.target : null;
       if (!T) { let bd = 10; for (const m of nearMobs()) { if (m.kind !== 'wolf' || m.state !== 'chase') continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < bd) { bd = d; T = m; } } } p.tg = T; }
     if (ZN.safe && P.target && P.target.kind === 'scare' && P.engage && !p.tg) p.tg = P.target;
@@ -3722,6 +3724,13 @@ function surfacePos(x, z) { for (let k = 0; k < 16 && z > 7000; k++) { let best 
 function tpHere() { const [x, z] = surfacePos(P.x, P.z); let best = null, bd = 1e9; for (const T of WORLD.towns) { const d = Math.hypot(T.p[0] - x, T.p[1] - z); if (d < bd) { bd = d; best = T; } } return best; }
 function tpCost(a, b) { return a.t === b.t ? 100 : (TADJ[a.t] || []).includes(b.t) ? 300 : 1000; }
 function tpHtml() { const here = tpHere(); return `<h3>순간이동사</h3><p>어디로 모셔다 드릴까요? (보유 루엔 ${fmt(S.gold)})</p>` + WORLD.towns.map((T, i) => T === here ? '' : `<div class="item"><div><b>${esc(T.n)}</b>${esc(WORLD.terr[T.t] || '')}${T.c ? ' · 성' : ''}</div><button class="btn" data-a="tp:${i}">${fmt(tpCost(here, T))} 루엔</button></div>`).join('') + `<div class="row"><button class="btn" data-a="close">닫기</button></div>`; }
+// the bag's item window floats beside the clicked item (right of it, or left when there is no room), inside the character window
+function ipopPlace(d) { const pp = d.querySelector('.ipop'); if (!pp) return; const sid = INV.sel, an = d.querySelector(`.grid .cell[data-a="sel_${sid}"]`) || d.querySelector(`[data-a="sel_${sid}"]`), op = pp.offsetParent;
+  if (!an || !op) { pp.style.visibility = 'visible'; return; }
+  requestAnimationFrame(() => { const R = op.getBoundingClientRect(), k = R.width / op.offsetWidth || 1, c = an.getBoundingClientRect(), W = pp.offsetWidth, H = pp.offsetHeight, ow = op.clientWidth, oh = Math.max(op.clientHeight, op.scrollHeight);
+    const cx = (c.left - R.left) / k + op.scrollLeft, cy = (c.top - R.top) / k + op.scrollTop, cw = c.width / k;
+    let x = cx + cw + 6; if (x + W > ow - 4) x = cx - W - 6; if (x < 4) x = Math.max(4, Math.min(ow - W - 4, cx + cw / 2 - W / 2));
+    let y = cy - 4; y = Math.max(4 + op.scrollTop, Math.min(y, op.scrollTop + op.clientHeight - H - 4)); pp.style.left = x + 'px'; pp.style.top = Math.max(0, y) + 'px'; pp.style.visibility = 'visible'; }); }
 function openDlg(kind) {
   SND.ui('open'); const d = $('dlg'); let h = ''; { const tn = npcs.find(n => n.id === kind); if (tn) tn.tk = tn.t; }
   if (kind === 'guardOld') { const done = S.qDone >= S.qGoal; h = done ? `<h3>마을 경비병</h3><p>정말 고맙소, 용사여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.</p><div class="row"><button class="btn pri" data-a="reward">보상 받기 (5,000 루엔 · 경험치 2,000)</button></div>` : `<h3>마을 경비병</h3><p>숲에서 내려온 늑대들이 다리 건너 동쪽 들판을 어슬렁거리고 있소. 늑대 ${S.qGoal}마리를 처치해 주시오. (${S.qDone}/${S.qGoal})</p><div class="row"><button class="btn" data-a="close">알겠소</button><button class="btn pri" data-a="go">사냥터로 이동</button></div>`; }
@@ -3741,7 +3750,7 @@ function openDlg(kind) {
   else h = `<h3>${{ event: '이벤트', gems: '다이아 충전', menu: '메뉴' }[kind] || '알림'}</h3><p>아직 준비 중인 기능이에요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   // re-rendering the same window keeps every scrolled box (bag grid, item info, shop list…) where it was
   const keep = dlgKind === kind && $('modal').classList.contains('on') ? [...d.querySelectorAll('*')].map((e, i) => e.scrollTop > 0 ? [e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim(), d.querySelectorAll(e.tagName).length && [...d.querySelectorAll(e.tagName)].indexOf(e), e.scrollTop] : null).filter(Boolean) : [];
-  d.innerHTML = h; for (const [k, ix, y] of keep) { const e = [...d.querySelectorAll(k.split('.')[0])][ix]; if (e && e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim() === k) e.scrollTop = y; } d.classList.toggle('wide', /^(menu|char|bag|skills|job)$/.test(kind));  d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on'); invFit();
+  d.innerHTML = h; ipopPlace(d); for (const [k, ix, y] of keep) { const e = [...d.querySelectorAll(k.split('.')[0])][ix]; if (e && e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim() === k) e.scrollTop = y; } d.classList.toggle('wide', /^(menu|char|bag|skills|job)$/.test(kind));  d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on'); invFit();
 }
 // ---- status window + bag (one two-pane window, opened from the portrait, 가방 or the menu) ----
 const INV = { sel: '' };
@@ -3754,6 +3763,15 @@ function bagItems() { const L = [];
   return L; }
 // bag order (S.bo): the key of what sits in each cell, so the player can arrange the bag by dragging; things that are used up leave their cell empty,
 // new things take the first empty cell
+// 자동 정리: 물약 → 주문서 등 소모품 → 무기 → 방패 → 방어구 → 장신구 → 비급서 · 책 → 재료, 같은 종류 안에서는 비싼 것부터 (빈 칸은 뒤로)
+function bagSort() { const itOf = o => IT[o.id.startsWith('c_') ? o.id.slice(2) : o.id.startsWith('eq_') ? (S.eq[o.id.slice(3)] || {}).id : (S.bag[+o.id.slice(1)] || {}).id] || {},
+    AO = ['helm', 'armor', 'cloak', 'glove', 'boots', 'belt'], cat = it => it.heal || it.mana || it.bp ? 0 : it.st ? (it.use === 'learn' ? 6 : it.use ? 1 : 7) : it.k === 'wpn' ? 2 : it.k === 'shield' ? 3 : it.acc ? 5 : 4,
+    sub = it => it.k && AO.indexOf(it.k) >= 0 ? AO.indexOf(it.k) : 9, L = bagItems().concat(eqItems()).map(o => ({ o, it: itOf(o) }));
+  L.sort((a, b) => cat(a.it) - cat(b.it) || sub(a.it) - sub(b.it) || (b.o.eq ? 1 : 0) - (a.o.eq ? 1 : 0) || (a.o.un ? 1 : 0) - (b.o.un ? 1 : 0) || sellP(b.it) - sellP(a.it) || String(a.o.name).localeCompare(String(b.o.name), 'ko') || (b.o.en || 0) - (a.o.en || 0));
+  S.bo = L.map(x => x.o.key); INV.sel = ''; save(); SND.ui && SND.ui('open'); }
+// 착용한 장비도 가방 칸에 남는다 (E 표시): 벗기 전까지 그 자리를 지킨다. 가방 칸 수(무게 · 줍기)에는 들어가지 않는다
+function eqItems() { const L = []; for (const k in S.eq) { const e = eqOf(k); if (!e) continue; if (!e.u) e.u = S.un = (S.un || 0) + 1; const it = IT[e.id];
+    L.push({ id: 'eq_' + k, key: 'u' + e.u, n: 1, en: !it.acc ? e.en : 0, eq: 1, icon: iIcon(e.id), name: iname(e), d: idesc(it, e), sell: 0, act: [['uneq_' + k, '벗기']] }); } return L; }
 function bagLayout(items) { const N = bagN(), out = Array(N).fill(null), bo = Array.isArray(S.bo) ? S.bo : [], rest = [];
   for (const it of items) { const p = bo.indexOf(it.key); if (p >= 0 && p < N && !out[p]) out[p] = it; else rest.push(it); }
   for (const it of rest) { const f = out.indexOf(null); if (f >= 0) out[f] = it; else out.push(it); }
@@ -3771,11 +3789,11 @@ function invFit() { const d = $('dlg'), m = $('modal'); m.classList.toggle('clea
   const z = Math.min(2, (Rt - L) / 820, (B - T) / 400);
   if (z <= 1) { d.style.zoom = ''; m.style.padding = ''; return; }
   d.style.zoom = z.toFixed(3); m.style.padding = `${T}px ${W - Rt}px ${H - B}px ${L}px`; }
-function invHtml() { const st = ST.st, sel = INV.sel, items = bagItems(), asp = Math.round((aspd() - 1) * 100), msp = Math.round((mspd() - 1) * 100), wl = Math.max(0, WT.lv);
+function invHtml() { const st = ST.st, sel = INV.sel, bagL = bagItems(), items = bagL.concat(eqItems()), asp = Math.round((aspd() - 1) * 100), msp = Math.round((mspd() - 1) * 100), wl = Math.max(0, WT.lv);
   const slots = Object.keys(SLOT_POS).map(k => { const [x, y] = SLOT_POS[k], e = eqOf(k);
     return `<button class="slot${e ? ' on' : ''}${sel === 'eq_' + k ? ' sel' : ''}" style="left:${x}%;top:${y}%" data-a="sel_eq_${k}" aria-label="${slotName(k)}">${e ? iIcon(e.id) + (e.en ? `<i>+${e.en}</i>` : '') : `<span>${slotName(k)}</span>`}</button>`; }).join('');
-  const lay = bagLayout(items), cells = Array.from({ length: bagN() }, (_, i) => { const it = lay[i]; return it ? `<button class="cell${sel === it.id ? ' sel' : ''}" data-i="${i}" data-a="sel_${it.id}">${it.icon}${it.n > 1 ? `<i>${it.n > 999 ? '999+' : it.n}</i>` : it.un ? '<i>?</i>' : it.en ? `<i>+${it.en}</i>` : ''}</button>` : `<span class="cell" data-i="${i}"></span>`; }).join('') + (!NET && (S.bx || 0) < BAGX.length ? `<button class="cell bx${sel === 'bagx' ? ' sel' : ''}" data-a="sel_bagx" aria-label="가방 확장"><span>＋</span></button>` : '');
-  let info = '<p class="hint">칸을 누르면 자세한 내용이 나와요. 장비는 가방에서 눌러 착용하고, 착용 칸을 누르면 벗거나 강화할 수 있어요.</p>';
+  const lay = bagLayout(items), cells = Array.from({ length: Math.max(bagN(), lay.length) }, (_, i) => { const it = lay[i]; return it ? `<button class="cell${sel === it.id ? ' sel' : ''}" data-i="${i}" data-a="sel_${it.id}">${it.icon}${it.eq ? '<b class="eqm">E</b>' : ''}${it.n > 1 ? `<i>${it.n > 999 ? '999+' : it.n}</i>` : it.un ? '<i>?</i>' : it.en ? `<i>+${it.en}</i>` : ''}</button>` : `<span class="cell" data-i="${i}"></span>`; }).join('') + (!NET && (S.bx || 0) < BAGX.length ? `<button class="cell bx${sel === 'bagx' ? ' sel' : ''}" data-a="sel_bagx" aria-label="가방 확장"><span>＋</span></button>` : '');
+  let info = '<p class="hint">칸을 누르면 자세한 내용이 나와요. 장비는 가방에서 두 번 누르면 착용하고(E 표시), 한 번 더 두 번 누르면 벗어요. 착용 칸을 누르면 강화할 수 있어요.</p>';
   if (sel.startsWith('eq_')) { const k = sel.slice(3), e = eqOf(k);
     if (!e) info = `<b>${slotName(k)} — 비어 있음</b><p class="hint">${k === 'wpn' ? '지금은 맨손이에요 (타격 2). ' : ''}가방에서 ${slotName(k)}을(를) 눌러 착용하세요.</p>`;
     else { const it = IT[e.id], has = have(it.k === 'wpn' ? 'scrW' : 'scrA'); info = `<b>${iname(e)}</b><p class="hint">${idesc(it, e)}</p><div class="acts"><button class="btn" data-a="uneq_${k}">벗기</button>${it.acc ? '' : `<button class="btn${has ? '' : ' off'}" data-a="en_${k}">강화${(e.en || 0) >= it.safe ? ' · 위험' : ''} (${has}장)</button>`}</div>`; } }
@@ -3786,7 +3804,7 @@ function invHtml() { const st = ST.st, sel = INV.sel, items = bagItems(), asp = 
     <div class="cbody"><div class="doll">${DOLL_SVG}${slots}</div>
     <div class="kv">${row('HP', `${fmt(Math.ceil(P.hp))} / ${fmt(ST.maxHp)}`)}${row('MP', `${fmt(Math.floor(P.mp))} / ${fmt(ST.maxMp)}`)}${row('AC', acNow())}${row('대미지 감소', ST.dr)}${row('명중', '+' + (ST.hit - S.lv))}${row('추가 대미지', '+' + (ST.dmg + (P.sb && P.sb.k_berserk > 0 ? 10 : 0)))}${row('치명', ST.crit + '%')}${row('회피', '+' + ST.ev)}${row('마법 저항', ST.mr)}${row('공격 속도', (asp < 0 ? '' : '+') + asp + '%')}${row('이동 속도', '+' + msp + '%')}${NET ? '' : row('무게', `${Math.round(WT.w)} / ${WT.cap}`, 'w' + wl)}${ST.sets.map(s => row('세트', SETS[s].name)).join('')}${Object.keys(S.bss).filter(id => S.bss[id] > 0 && IT[id]).map(id => row(IT[id].n, Math.ceil(S.bss[id] / 60) + '분')).join('')}
     <div class="s6">${['str', 'dex', 'con', 'int', 'wis', 'cha'].map(k => `<span>${k.toUpperCase()}<b>${st[k]}</b></span>`).join('')}</div></div></div></section>
-    <section class="bs"><header><b>가방</b><span>${items.length} / ${bagN()}${NET ? '' : ` · 무게 ${Math.round(WT.w)} / ${WT.cap} (${Math.floor(WT.r * 100)}%)`}</span></header>${NET ? '' : `<div class="wbar w${wl}"><i style="width:${Math.min(100, WT.r * 100).toFixed(1)}%"></i></div>`}<div class="grid">${cells}</div><div class="info">${info}</div><footer><span>루엔 <b>${fmt(S.gold)}</b></span><span>다이아 <b>${fmt(S.gem)}</b></span></footer></section>
+    <section class="bs"><header><b>가방</b><button class="btn bsrt" data-a="bagsort">자동 정리</button><span>${bagL.length} / ${bagN()}${NET ? '' : ` · 무게 ${Math.round(WT.w)} / ${WT.cap} (${Math.floor(WT.r * 100)}%)`}</span></header>${NET ? '' : `<div class="wbar w${wl}"><i style="width:${Math.min(100, WT.r * 100).toFixed(1)}%"></i></div>`}<div class="grid">${cells}</div>${sel && info ? `<div class="info ipop">${info}<button class="ipx" data-a="iclose" aria-label="닫기">×</button></div>` : ''}<footer><span>루엔 <b>${fmt(S.gold)}</b></span><span>다이아 <b>${fmt(S.gem)}</b></span></footer></section>
     <button class="x" data-a="close" aria-label="닫기">✕</button></div>`; }
 // sell or throw away n (0 = all) of the bag cell 'c_<counter id>' or 'b<index>'
 function bagOut(cid, n, sell) { let id, b = null, max; if (cid[0] === 'c') { id = cid.slice(2); max = cGet(id); } else { b = S.bag[+cid.slice(1)]; if (!b) return; id = b.id; max = b.n || 1; } n = n ? Math.min(n, max) : max; if (n <= 0) return; const it = IT[id];
@@ -3824,9 +3842,13 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'buyS') { if (S.gold >= 200) { S.gold -= 200; S.bp.s++; log('신속 물약을 구입했습니다.'); save(); openDlg(dlgKind); } else toast('루엔이 부족합니다'); }
   else if (k.startsWith('dr_')) { if (drink(k.slice(3))) openDlg('bag'); }
   else if (k === 'bagx_do') { bagExpand(); if ((S.bx || 0) >= BAGX.length) INV.sel = ''; openDlg(dlgKind); }
+  else if (k === 'bagsort') { bagSort(); openDlg(dlgKind); }
+  else if (k === 'iclose') { INV.sel = ''; INV.drop = ''; openDlg(dlgKind); }
   else if (k.startsWith('sel_')) { const sid = k.slice(4), tn = performance.now();
-    // a second click on the same bag cell within 0.4 s uses a consumable (potion, scroll, book) straight away
-    if (INV.sel === sid && tn - (INV.ct || 0) < 400 && !sid.startsWith('eq_')) { INV.ct = 0; const it = bagItems().find(o => o.id === sid), u = it && it.act.find(([x]) => x.startsWith('use_')); if (u) { useItem(u[0].slice(4)); if ($('modal').classList.contains('on')) openDlg(dlgKind); return; } }
+    // a second click on the same bag cell within 0.4 s uses a consumable (potion, scroll, book) or puts on a piece of gear straight away
+    if (INV.sel === sid && tn - (INV.ct || 0) < 400 && sid.startsWith('eq_')) { INV.ct = 0; unequip(sid.slice(3)); openDlg(dlgKind); return; }
+    if (INV.sel === sid && tn - (INV.ct || 0) < 400 && !sid.startsWith('eq_')) { INV.ct = 0; const it = bagItems().find(o => o.id === sid), u = it && it.act.find(([x]) => x.startsWith('use_')); if (u) { useItem(u[0].slice(4)); if ($('modal').classList.contains('on')) openDlg(dlgKind); return; } const q = it && it.act.find(([x]) => x.startsWith('eq_')); if (q) { equip(+q[0].slice(3)); openDlg(dlgKind); return; } }
+    if (INV.sel === sid && tn - (INV.ct || 0) >= 400) { INV.sel = ''; INV.ct = 0; INV.drop = ''; openDlg(dlgKind); return; }   // a slow second click on the open item closes its info window
     INV.ct = tn; INV.sel = sid; INV.drop = ''; openDlg(dlgKind); }
   else if (k === 'usepot') { useSkill('pot'); openDlg(dlgKind); }
   else if (k.startsWith('en_')) enchant(k.slice(3));
