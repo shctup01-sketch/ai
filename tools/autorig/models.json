@@ -4146,7 +4146,10 @@
    "idle": 0.36
   },
   "mo": "dru",
-  "walkClip": "Dru_Walk_M"
+  "walkClip": "Dru_Walk_M",
+  "plant": 1,
+  "lift": 0.6,
+  "tuck": 10
  },
  "druid_f": {
   "model": "/repo/tools/autorig/models/druid_f.glb",
@@ -4159,6 +4162,8 @@
    "idle": 0.36
   },
   "mo": "dru",
-  "walkClip": "Dru_Walk_F"
+  "walkClip": "Dru_Walk_F",
+  "plant": 1,
+  "lift": 0.6
  }
 }
