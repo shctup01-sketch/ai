@@ -834,23 +834,6 @@ def skill_n_grove(g):
     return 'nature'
 
 
-def skill_n_bond(g):
-    # spirit bond: a paw print held inside a heart made of two leaves
-    for sg in (-1, 1):
-        ax = []
-        for i in range(49):
-            t = math.pi * (1 - i / 48 * 0.93)
-            x = 16 * math.sin(t) ** 3
-            y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
-            ax.append((0.5 + sg * (x * 0.019 + 0.02), 0.5 - y * 0.02))
-        leaf(g, 0, 0, 0, 0, 0.135, veins=0, vw=0.022, peak=0.55, axis=ax)
-        nr = normals(ax)
-        for i in (14, 21, 28):                                                                                                # veins towards the outside
-            g.line([ax[i], (ax[i + 5][0] - sg * nr[i + 5][0] * 0.045, ax[i + 5][1] - sg * nr[i + 5][1] * 0.045)], 0.018, 0)
-    paw(g, 0.5, 0.49, 0.6)
-    return 'nature'
-
-
 def skill_n_roar(g):
     # roar command: a roaring beast head in profile, fanged jaws wide open, sound waves rolling out of the mouth
     head = [(0.285, 0.16), (0.365, 0.27), (0.45, 0.265), (0.55, 0.3), (0.63, 0.335), (0.615, 0.4),
