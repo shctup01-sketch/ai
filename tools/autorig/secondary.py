@@ -172,6 +172,8 @@ def weights(P, J, info, H, chains, names, W):
             df = np.min([_seg_dist(P, J['foot_' + s_], J.get('ball_leaf_' + s_, J['ball_' + s_])) for s_ in 'lr'], 0)
             mh = np.maximum(mh, _smooth((np.minimum(dl, df) - 0.065 * H) / (0.02 * H)) * _smooth((z - 0.035 * H) / (0.015 * H)))
         m = _smooth((dl - lp[0]) / lp[1]) * _smooth((ztop - z) / (0.06 * H)) * mh * (np.abs(x) < 0.3 * H)
+        if info.get('cloth_leg') is not None:   # --cloth-split: cloth is what hangs from the belt, by connectivity (autorig.leg_mask), not by distance from the leg
+            m = (~np.asarray(info['cloth_leg'], bool)) * _smooth((ztop - z) / (0.06 * H)) * (np.abs(x) < 0.3 * H) * (z > 0.035 * H)
         if all(k in J for k in ('lowerarm_l', 'hand_l', 'tip_l', 'lowerarm_r', 'hand_r', 'tip_r')):   # hands hanging at hip height (long A-pose arms) are not skirt
             da = np.min([np.minimum(_seg_dist(P, J['lowerarm_' + s], J['hand_' + s]), _seg_dist(P, J['hand_' + s], J['tip_' + s])) for s in 'lr'], 0)
             m = m * _smooth((da - 0.03 * H) / (0.02 * H))

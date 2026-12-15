@@ -91,7 +91,9 @@
   "narrow": {
    "walk": 0.26,
    "idle": 0.36
-  }
+  },
+  "mo": "elf",
+  "lift": 0.6
  },
  "archer_f": {
   "model": "/repo/tools/autorig/models/archer_f.glb",
@@ -102,7 +104,9 @@
   "narrow": {
    "walk": 0.26,
    "idle": 0.36
-  }
+  },
+  "mo": "elf",
+  "lift": 0.6
  },
  "t_wolf": {
   "model": "/repo/tools/autorig/out/q_wolf.glb",
@@ -4140,7 +4144,9 @@
   "narrow": {
    "walk": 0.26,
    "idle": 0.36
-  }
+  },
+  "mo": "dru",
+  "walkClip": "Dru_Walk_M"
  },
  "druid_f": {
   "model": "/repo/tools/autorig/models/druid_f.glb",
@@ -4151,6 +4157,8 @@
   "narrow": {
    "walk": 0.26,
    "idle": 0.36
-  }
+  },
+  "mo": "dru",
+  "walkClip": "Dru_Walk_F"
  }
 }

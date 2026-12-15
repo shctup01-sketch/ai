@@ -287,6 +287,20 @@ class Library:
                 ch.setdefault(c['target']['node'], {})[c['target']['path']] = (t, v, sm.get('interpolation', 'LINEAR'))
             s.clips[a['name']] = (ch, max(x[0][-1] for d in ch.values() for x in d.values()))
 
+    def add(s, path):
+        """clips of another GLB made on this skeleton (mixamo2ual.py), matched by node name"""
+        g = GLB(path); N = g.j['nodes']; got = []
+        for a in g.j.get('animations', []):
+            ch = {}
+            for c in a['channels']:
+                i = s.idx.get(N[c['target']['node']].get('name', ''))
+                if i is None: continue
+                sm = a['samplers'][c['sampler']]; t = g.acc(sm['input'])[:, 0]; v = g.acc(sm['output'])
+                if sm.get('interpolation') == 'CUBICSPLINE': v = v[1::3]
+                ch.setdefault(i, {})[c['target']['path']] = (t, v, sm.get('interpolation', 'LINEAR'))
+            if ch: s.clips[a['name']] = (ch, max(x[0][-1] for d in ch.values() for x in d.values())); got.append(a['name'])
+        return got
+
     def world_of(s, i, loc, memo=None):
         memo = {} if memo is None else memo
         if i in memo: return memo[i]
@@ -347,6 +361,7 @@ for _s in 'lr':
 # =====================================================================================================================
 # 3. humanoid: find the joints by slicing the T-pose mesh
 # =====================================================================================================================
+LEGOPT = {}   # --hip-x / --knee (x height): hand-set hip joint offset from the centre line and knee height
 def human_joints(V, hip=None, arm_z=None, straight=False):
     H = V[:, 2].max(); x, y, z = V[:, 0], V[:, 1], V[:, 2]; J = {}; info = {}
 
@@ -443,10 +458,10 @@ def human_joints(V, hip=None, arm_z=None, straight=False):
                 ym = np.median(y[k & (np.abs(y) < 0.1 * H)]) if (k & (np.abs(y) < 0.1 * H)).any() else np.median(y[k]); k = k & (np.abs(y - ym) < 0.08 * H)
             return np.array([x[k].mean(), y[k].mean(), zz])
         th = cen(crotch - 0.08 * H) if not skirt else cen(0.15 * H)
-        kz = ank + 0.5 * (hipz - ank); kn = cen(kz) if not skirt else cen(min(kz, 0.2 * H)) * [1, 1, 0] + [0, 0, kz]
+        kz = LEGOPT['knee'] * H if LEGOPT.get('knee') else ank + 0.5 * (hipz - ank); kn = cen(kz) if not skirt else cen(min(kz, 0.2 * H)) * [1, 1, 0] + [0, 0, kz]
         an = cen(ank, 0.01)
         f = (x * side > 0.004 * H) & (x * side < 0.2 * H) & (z < 0.03 * H); toe = y[f].min() if f.any() else an[1] - 0.07 * H; heel = y[f].max() if f.any() else an[1] + 0.03 * H
-        J['thigh_' + s] = np.array([th[0], 0, hipz]); J['calf_' + s] = kn; J['foot_' + s] = np.array([an[0], max(an[1], heel - 0.035 * H), ank])
+        J['thigh_' + s] = np.array([side * LEGOPT['hip_x'] * H if LEGOPT.get('hip_x') else th[0], 0, hipz]); J['calf_' + s] = kn; J['foot_' + s] = np.array([an[0], max(an[1], heel - 0.035 * H), ank])
         J['ball_' + s] = np.array([an[0], toe + 0.3 * (heel - toe), 0.008 * H]); J['ball_leaf_' + s] = np.array([an[0], toe, 0.008 * H])
     if skirt and straight and info['hem'] and info['hem'] * H > ank + 0.04 * H:   # --legs-straight: under a robe the thigh/knee slices measure the cloth, not the leg
         # (knee pushed out past the ankle = bowed shins): take the leg line from the shin that shows below the hem and run hip -> knee -> ankle on it
@@ -658,6 +673,7 @@ def rig_humanoid(ob, H, args):
     bw = None   # --back-wings "y0,x0": wings / tail modelled behind the back (deeper than y0 x height; hair between +-x0 is left alone)
     if getattr(args, 'back_wings', None):   # the joint search must not see them (they pulled the pelvis and spine back out of the body)
         bw = [float(t) * H for t in args.back_wings.split(',')]; mk = (V[:, 1] > bw[0]) & ((V[:, 2] < bw[4]) if len(bw) > 4 else True); V = V[~mk]; log('back wings: %d surface points hidden from the joint search' % int(mk.sum()))
+    LEGOPT.update(hip_x=getattr(args, 'hip_x', None), knee=getattr(args, 'knee', None))
     J, info = human_joints(V, args.hip, args.arm_z, args.legs_straight); lib = Library(); BF, BP = lib.bind_frames()
     if getattr(args, 'arm_joints', None):   # --arm-joints: shoulder, elbow, wrist, fingertip given by hand (side x, height z in m; mirrored to the right arm)
         pts = [tuple(map(float, q.split(','))) for q in args.arm_joints.split(';')]
@@ -752,7 +768,10 @@ def rig_humanoid(ob, H, args):
         if getattr(args, 'robe_phys', False):   # --robe-phys: the leg itself (trousers, boots under the robe) keeps its own leg weights; the left/right blend
             # across the middle smeared each straightened leg over both and the shins stretched between them. The robe is the cloth chains' (secondary.py)
             dl = np.min([np.minimum(seg_dist(P, J['thigh_' + s], J['calf_' + s]), seg_dist(P, J['calf_' + s], J['foot_' + s])) for s in 'lr'], 0)
-            m = m * np.clip((dl - 0.04 * H) / (0.03 * H), 0, 1)[:, None]
+            if getattr(args, 'cloth_split', False):   # --cloth-split: cloth = every piece hanging from the belt (leg_mask), all of it on the pelvis (its chains carry it); the legs get no robe blend at all
+                LEG, BELOW = leg_mask(ob, J, H); m = ((~LEG) & BELOW & (np.abs(x) < 0.3 * H) & (z > 0.035 * H))[:, None] * np.clip((da - 0.03 * H) / (0.02 * H), 0, 1)[:, None]; Wr[:] = 0; Wr[:, ix['pelvis']] = 1
+                log('cloth split: %d leg vertices, %d cloth vertices below the hips' % (int(LEG.sum()), int((BELOW & ~LEG).sum())))
+            else: m = m * np.clip((dl - 0.04 * H) / (0.03 * H), 0, 1)[:, None]
         log('robe weights: hem %.2f, hips %.2f (x height), %d vertices blended' % (info['hem'], ztop / H, int((m[:, 0] > 0).sum())))
         W = W * (1 - m) + Wr * m
         if getattr(args, 'robe_phys', False):
@@ -765,7 +784,7 @@ def rig_humanoid(ob, H, args):
             for sd, sel in (('l', left), ('r', ~left)):
                 u = np.clip((z - (J['calf_' + sd][2] - 0.03 * H)) / (0.06 * H), 0, 1); u = u * u * (3 - 2 * u)
                 WL[sel, ix['thigh_' + sd]] = (u * (1 - pel))[sel]; WL[sel, ix['calf_' + sd]] = (1 - u)[sel]; WL[sel, ix['pelvis']] = pel[sel]
-            ml = np.clip((0.036 * H - dl) / (0.012 * H), 0, 1) * np.clip((z - (ankz + 0.01 * H)) / (0.02 * H), 0, 1) * (z < hipz + 0.02 * H) * np.clip((da - 0.05 * H) / (0.02 * H), 0, 1)
+            ml = (LEG.astype(float) if getattr(args, 'cloth_split', False) else np.clip((0.036 * H - dl) / (0.012 * H), 0, 1)) * np.clip((z - (ankz + 0.01 * H)) / (0.02 * H), 0, 1) * (z < hipz + 0.02 * H) * np.clip((da - 0.05 * H) / (0.02 * H), 0, 1)
             W = W * (1 - ml[:, None]) + WL * ml[:, None]; log('robe-phys: %d leg vertices re-skinned to their own leg' % int((ml > 0.5).sum()))
         return W
     def backgear(P, names, W):
@@ -1033,7 +1052,7 @@ def rig_humanoid(ob, H, args):
     # shelves and banners (flame_mage, dark_mage); their robe and sleeves ride the robe/arm weights instead, only hair keeps its chains
     sw_ = 'hair' if args.style == 'staff' and args.sway == 'auto' else args.sway
     if args.robe_phys and info.get('skirt'):   # --robe-phys: the robe is cloth on its own chains, pushed by the legs
-        info['robe_phys'] = True; sw_ = ','.join(sorted(set(w for w in sw_.split(',') if w not in ('', 'none', 'auto')) | {'skirt'}))
+        info['robe_phys'] = True; info['cloth_split'] = bool(getattr(args, 'cloth_split', False)); sw_ = ','.join(sorted(set(w for w in sw_.split(',') if w not in ('', 'none', 'auto')) | {'skirt'}))
     chains = sway_setup(ob, arm, V, J, info, H, deform, sw_)
     k = J['pelvis'][2] / BP['pelvis'].z; prest = Vector(J['pelvis'])
 
@@ -1104,6 +1123,8 @@ def rig_humanoid(ob, H, args):
         # name, so ship those clips retargeted (pelvis height scaled to this body: no floating or sinking feet)
         for c in ('Idle_Loop', 'Walk_Loop', 'Hit_Chest', 'Death01', 'Pistol_Aim_Neutral', 'Pistol_Shoot', 'Spell_Simple_Shoot'):
             plan[c] = clip(c, max(2, round(lib.clips[c][1] * FPS)), keep_left=False); names.append(c)
+        if getattr(args, 'mocap', None):   # --mocap: the character's own mocap clips (mixamo2ual.py), shipped the same way so the cloth chains are simulated on them too
+            for c in lib.add(args.mocap): plan[c] = clip(c, max(2, round(lib.clips[c][1] * FPS)), keep_left=False); names.append(c)
         WSRC = 'Walk_Loop' if getattr(args, 'walk_src', 'formal') == 'knight' else 'Walk_Formal_Loop'
         if getattr(args, 'walk', '') and WSRC in lib.clips:
             # --walk: the shipped Walk_Loop is the library's formal walk (upright, measured), styled per character
@@ -1203,7 +1224,7 @@ def rig_humanoid(ob, H, args):
     for nm in names:
         n, pf = plan[nm]
         if upr.get(nm) is not None: pf = upright(pf, upr[nm])
-        if chains: pf = secondary.simulate(arm, chains, deform, n, pf, nm in ('idle', 'walk', 'Idle_Loop', 'Walk_Loop'), FPS, H, J, bones)
+        if chains: pf = secondary.simulate(arm, chains, deform, n, pf, nm in ('idle', 'walk', 'Idle_Loop', 'Walk_Loop') or nm.endswith('_Idle') or '_Walk' in nm, FPS, H, J, bones)
         bake(arm, nm, n, pf); info.setdefault('frames', {})[nm] = n
     return arm, info
 
@@ -1637,6 +1658,7 @@ def sway_setup(ob, arm, V, J, info, H, deform, sway):
         Pc = verts(ob); info['cape_f'] = info['cape_src'][1][cKDTree(info['cape_src'][0]).query(Pc)[1]]; chains += secondary.cape_chains(Pc, info, H, log)
     if not chains: return []
     secondary.add_bones(arm, chains, bpy); P = verts(ob); W = group_matrix(ob, deform); W /= np.maximum(W.sum(1, keepdims=True), 1e-9)
+    if info.get('cloth_split'): info['cloth_leg'] = leg_mask(ob, J, H)[0]
     W2, names2 = secondary.weights(P, J, info, H, chains, list(deform), W)
     idx = np.argsort(-W2, 1)[:, :4]; keep = np.zeros_like(W2, bool); np.put_along_axis(keep, idx, True, 1); W2 = np.where(keep, W2, 0); W2[W2 < 0.01] = 0
     W2 /= np.maximum(W2.sum(1, keepdims=True), 1e-9)
@@ -2147,6 +2169,7 @@ def quad_sway(ob, arm, S, J, info, H, deform, ears=False):
         chains.append({'name': 'sway_tail', 'kind': 'tail', 'parent': 'pelvis', 'pts': np.array([J['tail_01'], J['tail_02'], J['tail_03'], J['tail_end']]), 'mask': np.clip(tw * 1.2, 0, 1)})
         log('sway: tail chain, 3 bones, %d vertices' % int((tw > 0.05).sum()))
     secondary.add_bones(arm, chains, bpy)
+    if info.get('cloth_split'): info['cloth_leg'] = leg_mask(ob, J, H)[0]
     W2, names2 = secondary.weights(P, J, info, H, chains, list(deform), W)
     idx = np.argsort(-W2, 1)[:, :4]; keep = np.zeros_like(W2, bool); np.put_along_axis(keep, idx, True, 1); W2 = np.where(keep, W2, 0); W2[W2 < 0.01] = 0
     W2 /= np.maximum(W2.sum(1, keepdims=True), 1e-9)
@@ -2609,6 +2632,28 @@ def rig_quad(ob, H, args):
 # =====================================================================================================================
 # 7b. crab: shell + 2 claws (arm, forearm, pincer, movable finger) + 8 two-segment legs + 2 eye stalks, rigid per part
 # =====================================================================================================================
+def leg_mask(ob, J, H):
+    """--cloth-split: which vertices are the legs themselves (trousers, boots, knee guards, straps worn on the leg) as opposed to cloth hanging
+    over them (coat tails, tabard, skirt panels). By connectivity, not distance: cut the mesh at hip-joint height; what runs from a foot up the
+    leg is leg, small parts lying on it are leg, every other piece below the cut hangs from the belt = cloth."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    from scipy.spatial import cKDTree
+    V = verts(ob); E = np.array([e.vertices[:] for e in ob.data.edges]); _, inv = np.unique(np.round(V, 5), axis=0, return_inverse=True); inv = inv.ravel()
+    z = V[:, 2]; cut = J['thigh_l'][2]; ok = z < cut; e = E[ok[E[:, 0]] & ok[E[:, 1]]]; n = inv.max() + 1
+    _, lab = connected_components(coo_matrix((np.ones(len(e)), (inv[e[:, 0]], inv[e[:, 1]])), shape=(n, n)), directed=False); lab = lab[inv]
+    leg = np.zeros(len(V), bool); ids = np.unique(lab[ok])
+    for i in ids:
+        k = (lab == i) & ok
+        if z[k].min() < 0.06 * H and z[k].max() > 0.3 * H: leg |= k
+    if leg.any():
+        T = cKDTree(V[leg])
+        for i in ids:
+            k = (lab == i) & ok
+            if not leg[k].any() and np.percentile(T.query(V[k])[0], 90) < 0.025 * H: leg |= k
+    return leg, ok
+
+
 def mesh_islands(ob):
     """connected parts (UV-seam duplicates merged by position): label per vertex"""
     from scipy.sparse import coo_matrix
@@ -3599,6 +3644,32 @@ def shrink_textures(size):
             f = size / max(im.size); im.scale(max(1, int(im.size[0] * f)), max(1, int(im.size[1] * f)))
 
 
+def mitten_fingers(ob, arm, log):
+    """--fingers: open hands that hold something (a bare-handed Meshy hero with a bow) — the skin past the knuckles moves from the hand bone onto the
+    middle finger's three bones (all four fingers together, like a mitten; the thumb stays on the hand), so hero2's grip curl closes the hand."""
+    mw = arm.matrix_world; P = (np.c_[verts(ob), np.ones(len(ob.data.vertices))] @ np.array(ob.matrix_world).T)[:, :3]; sm = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
+    for sd in 'lr':
+        nm = ['hand_' + sd] + ['middle_0%d_%s' % (k, sd) for k in (1, 2, 3)]; bn = arm.data.bones
+        if any(n not in bn for n in nm + ['middle_04_leaf_' + sd, 'index_01_' + sd, 'pinky_01_' + sd]) or nm[0] not in ob.vertex_groups: continue
+        hp = lambda n: np.array(mw @ bn[n].head_local); h = hp(nm[0]); d = hp('middle_04_leaf_' + sd) - h; L = np.linalg.norm(d); d /= L
+        a = hp('index_01_' + sd) - hp('pinky_01_' + sd); a -= d * (a @ d); wd = np.linalg.norm(a); a /= wd
+        gi = ob.vertex_groups[nm[0]].index; w = np.zeros(len(P))
+        for v in ob.data.vertices:
+            for g in v.groups:
+                if g.group == gi: w[v.index] = g.weight
+        t = (P - h) @ d; lat = (P - hp('index_01_' + sd)) @ a; k = 1 - sm((lat - 0.3 * wd) / (0.25 * wd)); band = 0.07 * L   # k 0: beyond the index finger = the thumb
+        f = [sm((t - (hp(n) - h) @ d) / band + 0.5) * k for n in nm[1:]]; parts = [1 - f[0], f[0] - f[1], f[1] - f[2], f[2]]; n_mv = 0
+        G = [ob.vertex_groups[nm[0]]] + [ob.vertex_groups.get(n) or ob.vertex_groups.new(name=n) for n in nm[1:]]
+        for v in np.nonzero(w > 0)[0]:
+            if f[0][v] < 1e-3: continue
+            n_mv += 1
+            for g, q in zip(G, parts):
+                if q[v] * w[v] > 1e-3: g.add([int(v)], float(q[v] * w[v]), 'REPLACE')
+                elif g is G[0]: g.remove([int(v)])
+        for n in nm[1:]: bn[n].use_deform = True
+        log('fingers %s: %d vertices past the knuckles on the finger bones' % (sd, n_mv))
+
+
 def export(path, arm, ob):
     bpy.ops.object.select_all(action='DESELECT'); arm.select_set(True); ob.select_set(True); bpy.context.view_layer.objects.active = arm
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
@@ -3658,6 +3729,7 @@ def main():
     ap.add_argument('--held-cut', action='store_true', help='with --held: remove the faces that join the weapon to the body (a club fused to the hip or cloak stretched into planks)')
     ap.add_argument('--held', help='humanoid boss: a weapon modelled in the right fist: capsules "x0,y0,z0;x1,y1,z1;r" (x height, butt -> head; \'|\' between capsules), rigid on hand_r; procedural club attack')
     ap.add_argument('--arm-r', type=float, help='humanoid: only vertices within this distance (x height) of the arm bones follow the arms (a heavy pelt cloak over the shoulders stays on the torso), e.g. 0.085')
+    ap.add_argument('--fingers', action='store_true', help='humanoid with open hands: the fingers (as one mitten) get their own bones so the grip pose closes the hand round the weapon')
     ap.add_argument('--hand-r', type=float, help='humanoid: radius (x height, default 0.04) round the forearm/hand line inside which only the arm holds the skin (huge fists hanging below the hips took leg weights)')
     ap.add_argument('--arm-joints-r', help='humanoid: right arm joints by hand, 3D in x height: "sx,sy,sz;ex,ey,ez;wx,wy,wz;tx,ty,tz" (shoulder; elbow; wrist; fingertip)')
     ap.add_argument('--sleeve-z', type=float, help='with --sleeve-x: the sleeves hang down to this height (x height, default 0.3)')
@@ -3671,6 +3743,10 @@ def main():
     ap.add_argument('--weights', default='heat', choices=['heat', 'envelope'])
     ap.add_argument('--hip', type=float, help='humanoid: hip joint height (x height) instead of the detected crotch + 0.06; for coats/robes/tassets that hide the legs (default fallback 0.53)')
     ap.add_argument('--sleeve-x', type=float, help='humanoid: bell sleeves hanging beside a long robe: farther out than this (x height) above 0.3 x height is sleeve, arm-held only (dark_mage 0.135)')
+    ap.add_argument('--cloth-split', action='store_true', help='with --robe-phys: split legs from the cloth over them by mesh connectivity (leg_mask) instead of distance from the leg: baggy trousers stay whole on their leg, coat tails / tabards are cloth only')
+    ap.add_argument('--mocap', help='bow/staff heroes: GLB of extra clips on the mannequin skeleton (mixamo2ual.py) to ship retargeted with the model')
+    ap.add_argument('--hip-x', type=float, help='humanoid: hip joint distance from the centre line (x height) instead of the thigh slice centre; for a wide stance / hip armour that put the joint at the outside of the thigh (thigh tears when the leg swings); about 0.06')
+    ap.add_argument('--knee', type=float, help='humanoid: knee joint height (x height) instead of half way between hip and ankle; about 0.285')
     ap.add_argument('--legs-straight', action='store_true', help='humanoid in a long robe: hip, knee and ankle on one line taken from the shin below the hem (the cloth slices put the knees out: bowed shins)')
     ap.add_argument('--robe-phys', action='store_true', help='humanoid in a long robe: the robe hangs from the pelvis on the skirt chains only (no leg weights, so nothing stretches); the legs push it aside as capsules (thigh and calf) in the cloth simulation')
     ap.add_argument('--walk', default='', choices=['', 'elegant', 'sturdy'], help='staff/bow heroes: the shipped Walk_Loop is the formal walk, styled: elegant (narrow line, hip sway, shoulders level and soft arms) or sturdy (upright chest, firm planted steps, square shoulders)')
@@ -3728,6 +3804,7 @@ def main():
         bmesh.ops.triangulate(bm, faces=bm.faces[:]); bm.to_mesh(ob.data); log('subdivided: %d -> %d verts' % (n0, len(bm.verts))); bm.free(); ob.data.update()
     arm, info = {'humanoid': rig_humanoid, 'quad': rig_quad, 'blob': rig_blob, 'crab': rig_crab, 'snake': rig_snake, 'bird': rig_bird, 'spider': rig_spider, 'insect': rig_insect}[kind](ob, H, a)
     if a.tex: shrink_textures(a.tex)
+    if getattr(a, 'fingers', False): mitten_fingers(ob, arm, log)
     export(a.out, arm, ob); log('wrote %s (%d bones)' % (a.out, len(arm.data.bones)))
     if a.name: register(a.name, a.out, kind, a.style, info.get('mounts') if isinstance(info, dict) else None, info.get('frames') if isinstance(info, dict) else None, info.get('fly') if isinstance(info, dict) else None, info.get('sheets') if isinstance(info, dict) else None)
     log('done in %.1fs' % (time.time() - T0))
