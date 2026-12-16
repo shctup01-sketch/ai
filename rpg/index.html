@@ -658,7 +658,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=318" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=319" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -740,14 +740,14 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=318"></script>
+<script src="audio.js?v=319"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 318;
+const CELL = 80, AX = 40, AY = 60, V = 319;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1308,12 +1308,12 @@ const pcHitChance = m => chance(0.55 + (ST.hit + (P.buff > 0 ? 5 : 0) - m.lv) * 
 // 버프가 얹힌 지금의 AC: 버서커 +10, 디펜스 −8
 const acNow = () => ST.ac + (P.sb && P.sb.k_berserk > 0 ? 10 : 0) - (P.sb && P.sb.k_def > 0 ? 8 : 0) - (P.sb && P.sb.n_bark > 0 ? 4 : 0);
 const mobHitChance = m => chance(0.55 + (m.lv + (m.hitB || 0) - S.lv - (ST.ev || 0) - (P.sb && P.sb.a_roll > 0 ? 10 : 0)) * 0.01 + acNow() * 0.01);   // AC 1 = 상대 명중 1 · 회피 1 = 상대 명중 굴림 −1
-// ---- 무게 (설계서 벨트 체계): 한도 = 300 + 15×(STR + CON), 벨트가 수치로 더한다(물약 1개 0.5 → 벨트 +100 = 물약 200개 분량). 50% 초과 = HP·MP 자연 회복 정지, 80% 초과 = 공격·스킬 불가, 100% = 더 주울 수 없음
+// ---- 무게 (설계서 벨트 체계): 한도 = 300 + 15×(STR + CON), 벨트가 수치로 더한다(물약 1개 0.5 → 벨트 +100 = 물약 200개 분량). 50% 초과 = HP 자연 회복 정지 (MP는 80% 초과부터), 80% 초과 = 공격·스킬 불가, 100% = 더 주울 수 없음
 // 착용 중인 장비는 무게의 절반만 센다: 표의 판금 한 벌(750)을 그대로 세면 기사는 한도(810)를 입기만 해도 채운다
 const WT = { w: 0, cap: 1, r: 0, lv: -1 };
 function wUpd() { let w = 0; for (const k in CNT) w += cGet(k) * IT[k].w; for (const b of S.bag) if (!b.tw) w += IT[b.id].w * (b.n || 1); for (const k of SLOTS) { const e = eqOf(k); if (e) w += IT[e.id].w * 0.5; }
   WT.w = w; WT.cap = Math.round(300 + 15 * (ST.st.str + ST.st.con) + ST.wc); WT.r = w / WT.cap; const lv = NET ? 0 : WT.r >= 1 ? 3 : WT.r > 0.8 ? 2 : WT.r > 0.5 ? 1 : 0;
-  if (lv !== WT.lv) { if (WT.lv >= 0) { if (lv > WT.lv) { log(['', '짐이 무거워 HP·MP 자연 회복이 멈췄습니다. (무게 50% 초과)', '짐이 너무 무거워 공격과 스킬을 쓸 수 없습니다. (무게 80% 초과)', '더는 아이템을 주울 수 없습니다. (무게 100%)'][lv]); toast(['', '무게 50% 초과 — 자연 회복 정지', '무게 80% 초과 — 공격 불가', '무게 100% — 더 주울 수 없음'][lv]); } else if (!lv) log('몸이 가벼워졌습니다. 자연 회복이 돌아옵니다.'); } WT.lv = lv; }
+  if (lv !== WT.lv) { if (WT.lv >= 0) { if (lv > WT.lv) { log(['', '짐이 무거워 HP 자연 회복이 멈췄습니다. (무게 50% 초과)', '짐이 너무 무거워 공격과 스킬을 쓸 수 없고 MP 자연 회복도 멈췄습니다. (무게 80% 초과)', '더는 아이템을 주울 수 없습니다. (무게 100%)'][lv]); toast(['', '무게 50% 초과 — HP 자연 회복 정지', '무게 80% 초과 — 공격 불가', '무게 100% — 더 주울 수 없음'][lv]); } else if (!lv) log('몸이 가벼워졌습니다. 자연 회복이 돌아옵니다.'); } WT.lv = lv; }
   const e = $('wtT'); if (e) { e.className = 'wgt w' + lv + (NET ? ' off' : ''); $('wtB').style.width = Math.min(100, WT.r * 100) + '%'; $('wtN').textContent = `${Math.round(WT.w).toLocaleString('en-US')} / ${WT.cap.toLocaleString('en-US')} · ${Math.floor(WT.r * 100)}%`; } }
 let heavyT = -9, fullT = -9;
 const heavy = () => { if (WT.lv < 2) return false; if (clock - heavyT > 3) { heavyT = clock; log('짐이 너무 무거워 공격할 수 없습니다. 짐을 줄이거나 무게 벨트를 차세요.'); toast('무게 80% 초과 — 공격 불가'); } return true; };
@@ -1720,14 +1720,14 @@ function dmgRoll(m, sk) { const d = m.size === 'large' ? ST.wl : ST.ws, crit = M
 // the feel of a hit: the world holds still for an instant (HIT.stop), the camera kicks (shake), the struck one is shoved back and cries out
 const HIT = { stop: 0, t0: -9, yT: -9 };
 // many hits in a row (a volley into a crowd): only the first holds the world still; the rest within 0.35 s only kick the camera, so the fight never stutters frame after frame
-function hitFeel(m, big) { if (clock - HIT.t0 > 0.35) { HIT.t0 = clock; HIT.stop = Math.max(HIT.stop, big ? 0.075 : 0.04); } shake = Math.max(shake, big ? 5 : 1.8);
+function hitFeel(m, big, noPush) { if (clock - HIT.t0 > 0.35) { HIT.t0 = clock; HIT.stop = Math.max(HIT.stop, big ? 0.075 : 0.04); } shake = Math.max(shake, big ? 5 : 1.8);
   if (m.kind === 'wolf') { const sz = MT[m.type] && MT[m.type].boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0; if ((big || Math.random() < 0.6) && clock - HIT.yT > 0.07) { HIT.yT = clock; SND.play('yelp', m.x, m.z, { size: sz }); }
-    if (!NET && !(MT[m.type] || {}).boss) { const dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz) || 1, k = (big ? 0.24 : 0.11) / (sz + 1) * 1.5, nx = m.x + dx / d * k, nz = m.z + dz / d * k; if (!blocked(nx, nz, m.r)) { m.x = nx; m.z = nz; } } } }
+    if (!NET && !noPush && !(MT[m.type] || {}).boss) { const dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz) || 1, k = (big ? 0.24 : 0.11) / (sz + 1) * 1.5, nx = m.x + dx / d * k, nz = m.z + dz / d * k; if (!blocked(nx, nz, m.r)) { m.x = nx; m.z = nz; } } } }
 const mname = m => (MT[m.type] || {}).name || m.name || '대상';
 function hurtMob(m, mult, kind) {
   if (m.dead) return; if (m.kind === 'wolf') { batT = clock; if (!batOn) { batOn = true; SND.battle(true); } } SND.cls = CID; const sk = mult >= 2 ? 's1' : mult > 1 ? 's2' : '';
   if (!sk && Math.random() > pcHitChance(m)) { addNum(m, 0, 'miss'); if (m.kind === 'wolf') { m.state = 'chase'; m.prov = clock + 8; } return; }
-  const r = dmgRoll(m, sk); if (m.markT > 0) r.v = Math.round(r.v * 1.12); if (!NET && known('k_thirst')) P.hp = Math.min(ST.maxHp, P.hp + r.v * 0.04); if (P.sb && P.sb.a_reaper > 0 && !kind && mult === 1) P.mp = Math.min(ST.maxMp, P.mp + r.v * 0.2);   /* 스틸 화살: 평타 대미지의 20%만 MP 흡수 (스킬 제외) */ m.hp -= r.v; m.hitT = 0.35; addNum(m, r.v, r.crit ? 'crit' : kind === 'skill' ? 'skill' : 'hit'); if (!NET) { if (ST.ls) P.hp = Math.min(ST.maxHp, P.hp + r.v * ST.ls / 100); if (ST.mpls && CID === 'mage') P.mp = Math.min(ST.maxMp, P.mp + r.v * ST.mpls / 100); for (const p of ST.pr || []) if (Math.random() < p[0]) { if (p[1] === 'drain') { P.hp = Math.min(ST.maxHp, P.hp + p[2]); addNum(P, p[2], 'heal'); } else if (p[1] === 'stun') { if (!(MT[m.type] || {}).boss) { m.stunT = p[2]; log(`${mname(m)}: ${p[2]}초 기절`); } } else if (p[1] === 'slow') { m.slowT = p[2]; log(`${mname(m)}: ${p[2]}초 둔화`); } else if (p[1] === 'chain') chainBolt(m, p[2], 1); else if (p[1] === 'spell') spellProc(m, p[2]); else if (p[1] === 'poison') { m.poiT = 5; m.poi = p[2]; m.poiA = 0; log(`${mname(m)}: 중독`); } else { m.hp -= p[2]; addNum(m, p[2], 'skill'); } } } if (m.kind === 'scare') { train(r.v); if (m.hp <= 0) m.hp = m.max; } addFx({ t: 'spark', x: m.x, z: m.z, h: m.kind === 'wolf' ? mobC(m) : 1.15, life: 0.22, big: r.crit || kind === 'skill' }); hitFeel(m, r.crit || kind === 'skill');
+  const r = dmgRoll(m, sk); if (m.markT > 0) r.v = Math.round(r.v * 1.12); if (!NET && known('k_thirst')) P.hp = Math.min(ST.maxHp, P.hp + r.v * 0.04); if (P.sb && P.sb.a_reaper > 0 && !kind && mult === 1) P.mp = Math.min(ST.maxMp, P.mp + r.v * 0.2);   /* 스틸 화살: 평타 대미지의 20%만 MP 흡수 (스킬 제외) */ m.hp -= r.v; m.hitT = 0.35; addNum(m, r.v, r.crit ? 'crit' : kind === 'skill' ? 'skill' : 'hit'); if (!NET) { if (ST.ls) P.hp = Math.min(ST.maxHp, P.hp + r.v * ST.ls / 100); if (ST.mpls && CID === 'mage') P.mp = Math.min(ST.maxMp, P.mp + r.v * ST.mpls / 100); for (const p of ST.pr || []) if (Math.random() < p[0]) { if (p[1] === 'drain') { P.hp = Math.min(ST.maxHp, P.hp + p[2]); addNum(P, p[2], 'heal'); } else if (p[1] === 'stun') { if (!(MT[m.type] || {}).boss) { m.stunT = p[2]; log(`${mname(m)}: ${p[2]}초 기절`); } } else if (p[1] === 'slow') { m.slowT = p[2]; log(`${mname(m)}: ${p[2]}초 둔화`); } else if (p[1] === 'chain') chainBolt(m, p[2], 1); else if (p[1] === 'spell') spellProc(m, p[2]); else if (p[1] === 'poison') { m.poiT = 5; m.poi = p[2]; m.poiA = 0; log(`${mname(m)}: 중독`); } else { m.hp -= p[2]; addNum(m, p[2], 'skill'); } } } if (m.kind === 'scare') { train(r.v); if (m.hp <= 0) m.hp = m.max; } addFx({ t: 'spark', x: m.x, z: m.z, h: m.kind === 'wolf' ? mobC(m) : 1.15, life: 0.22, big: r.crit || kind === 'skill' }); hitFeel(m, r.crit || kind === 'skill', kind !== 'skill');
   if (m.kind === 'scare') { m.anim = 'scareHit'; m.t = 0; m.flip = m.x < P.x; m.flash = 1; } else if (m.anim !== 'atk' && dragonFlinch(m)) { m.anim = 'hit'; m.t = 0; }
   if (m.kind === 'wolf') { m.state = 'chase'; m.prov = clock + 8; pcAggro(m); }
   if (m.hp <= 0) killMob(m);
@@ -2202,23 +2202,23 @@ function startSwing(kind) { if (kind === 'atk') P.atkT = clock + 1.6; const T = 
 // 1초마다 행동 점수를 쌓는다: 가만히 4 · 이동 2 · 공격 1 (그 1초 동안 가장 낮은 값). 그래서 이동 중엔 2배, 전투 중엔 4배 느리게 찬다
 // 피틱: (레벨표 × 4)점마다 한 번 — 가만히 있을 때 Lv1 30초 · Lv2 25 · Lv3 20 · Lv4 16 · Lv5 14 · Lv6 12 · Lv7 11 · Lv8 10 · Lv9 9 · Lv10 이상 3초 · 기사 Lv30 이상 2초
 //   회복량 = 1 ~ 최대치 중 무작위 + 장비 HP 회복. 최대치는 Lv12 이상이고 CON 14 이상일 때 CON − 12 (CON 26 이상은 14), 그 밖엔 1
-// 엠틱: 64점마다 한 번 (가만히 16초 · 이동 32초 · 전투 64초) — WIS 14 이하 1 · 15~16 2 · 17 이상 3, 지혜의 물약 중엔 + (WIS − 10), 장비 MP 회복은 그대로 더한다
-// 무게 50% 초과: 피틱·엠틱 모두 0 (마이너스 장비 수치만 남는다) · 버서커 중: 피틱 0
+// 엠틱: 8초마다 한 번 (가만히 · 이동 · 전투 모두 같음, 무게 80% 초과일 때만 멈춤) — WIS 14 이하 1 · 15~16 2 · 17 이상 3, 지혜의 물약 중엔 + (WIS − 10), 장비 MP 회복은 그대로 더한다
+// 무게 50% 초과: 피틱 0 · 80% 초과: 엠틱 0 (마이너스 장비 수치만 남는다) · 버서커 중: 피틱 0
 const RG = { t: 0, st: 4, hp: 0, mp: 0, x: 0, z: 0 }, RGL = [30, 25, 20, 16, 14, 12, 11, 10, 9, 3, 2];
 function rgTick(dt) {
   if (P.dead) { RG.t = RG.hp = RG.mp = 0; RG.st = 4; RG.x = P.x; RG.z = P.z; return; }
   if (Math.abs(P.x - RG.x) + Math.abs(P.z - RG.z) > 1e-3) RG.st = Math.min(RG.st, 2); RG.x = P.x; RG.z = P.z;
   if (clock < (P.atkT || 0)) RG.st = 1;
   RG.t += dt; if (RG.t > 5) RG.t = 5;
-  while (RG.t >= 1) { RG.t -= 1; const s = RG.st; RG.st = 4; RG.hp += s; RG.mp += s;
+  while (RG.t >= 1) { RG.t -= 1; const s = RG.st; RG.st = 4; RG.hp += s; RG.mp += 4;   /* MP는 이동·전투 중에도 가만히 있을 때와 같은 속도로 찬다 */
     const lv = S.lv, st = ST.st || {}, heavy = WT.lv >= 1;
     if (RG.hp >= RGL[(CID === 'knight' && lv >= 30 ? 11 : Math.max(1, Math.min(10, lv))) - 1] * 4) { RG.hp = 0;
       const con = st.con || 0, mb = lv > 11 && con >= 14 ? Math.min(14, con - 12) : 1; let b = 1 + Math.floor(Math.random() * mb), e = ST.hpr || 0;
       if (heavy || P.sb && P.sb.k_berserk > 0) { b = 0; if (e > 0) e = 0; }
       if (b + e && P.hp < ST.maxHp) P.hp = Math.max(1, Math.min(ST.maxHp, P.hp + b + e)); }
-    if (RG.mp >= 64) { RG.mp = 0; const w = st.wis || 0; let b = w >= 17 ? 3 : w >= 15 ? 2 : 1, e = ST.mpr || 0;
+    if (RG.mp >= 32) { RG.mp = 0; const w = st.wis || 0; let b = w >= 17 ? 3 : w >= 15 ? 2 : 1, e = ST.mpr || 0;
       if (S.bf.w > 0) b += Math.max(11, w) - 10;
-      if (heavy) { b = 0; if (e > 0) e = 0; }
+      if (WT.lv >= 2) { b = 0; if (e > 0) e = 0; }   /* MP는 무게 80% 초과일 때만 멈춘다 */
       if (b + e && P.mp < ST.maxMp) P.mp = Math.max(0, Math.min(ST.maxMp, P.mp + b + e)); } } }
 function updatePlayer(dt) {
   if (!NET) updateSkills(dt);
@@ -2230,7 +2230,7 @@ function updatePlayer(dt) {
   if ((P.engage && P.target || P.wantSkill) && WT.lv >= 2 && heavy()) { P.engage = false; P.wantSkill = null; P.auto = false; syncAuto(); }
   if (NET) { if (!P.dead && WT.lv < 1) { P.mp = Math.min(ST.maxMp, P.mp + dt * (5 + ST.mpr / 10)); if (P.hurtT <= 0) P.hp = Math.min(ST.maxHp, P.hp + dt * (5 + ST.hpr / 10)); } } else rgTick(dt);   // 자연 회복: 리니지식 피틱·엠틱 (rgTick)
   if (!P.dead && P.sb && P.sb.m_shower > 0) P.mp = Math.min(ST.maxMp, P.mp + dt * ST.maxMp * 0.06);   // 마나 샤워: 매초 최대 MP의 6%, 무게와 상관없이
-  // (위 줄) 무게 50% 초과: 자연 회복 정지
+  // (위 줄) 무게 50% 초과: HP 자연 회복 정지 (MP는 80% 초과)
   // auto-buff bar: every buff on it whose mark is on is used again when its effect has run out, while auto battle is on or a monster is near (one per half second)
   if (!P.dead && !NET && P.anim !== 'skill' && !P.dash && !P.aim && !P.wantSkill && (P.abT = (P.abT || 0) - dt) <= 0) { P.abT = 0.5; const go = P.auto || !!nearestMob(10, true);
     if (go) for (const e of S.ab) { if (!abOk(e) || S.abx[e]) continue;
@@ -2349,7 +2349,13 @@ function sfTick() { if (SF.lx == null) { SF.lx = P.x; SF.lz = P.z; SF.fillT = cl
   if (clock < SF.fillT) { if (clock > SF.scanT) { SF.scanT = clock + 0.3; sfScan(true); } } else if (SF.walked >= SF.STEP) { SF.walked = 0; sfScan(false); } }
 // ================= monsters =================
 // one pace per monster (offline): it walks at the same speed whether it strolls, comes for the hero or goes home — no speeding up in a chase
-const mobPace = T => NET ? (T.mv ? T.mv[0] : 3) : Math.max(1.3, Math.min(2.4, (T.mv ? T.mv[1] : 0.9) * 1.7));
+/* 몬스터 이동 속도 (오프라인): 계통별 기본 속도(빠른 짐승 2.6 · 날랜 인간형 2.25 · 보통 1.95 · 시전자·언데드 1.65 · 무거운 것 1.35 m/s, 주인공 3.5)
+   × 몬스터마다 다른 비율(0.9~1.1, 이름 해시) · 보스 ×1.08 — 같은 속도인 몬스터가 없게 */
+const PACE = [[/골렘|트롤|거인|거북|나무|돌 정령|좀비|거수|프랑켄|벌레|거머리|폭군|영면|수호자|소라|설인/, 1.35], [/기수|늑대|들개|하이에나|사냥개|지옥견|박쥐|호넷|하피|토끼|여우|까마귀|갈매기|암사자/, 2.6],
+  [/주술사|마법사|술사|마녀|사제|연금술사|해골|망령|버섯|두꺼비|구울|미라|역병|피조물|뱀|세이렌/, 1.65], [/도적|산적|암살자|밀렵꾼|쥐|고블린|코볼트|멧돼지|황소|해적|주먹패|서큐버스|인큐버스|비룡|약탈자|야수/, 2.25]];
+const paceOf = T => { if (T.pc) return T.pc; const nm = T.name || ''; let b = 1.95; for (const [re, v] of PACE) if (re.test(nm)) { b = v; break; }
+  let h = 7; for (let i = 0; i < nm.length; i++) h = (h * 31 + nm.charCodeAt(i)) % 1000003; return (T.pc = +(b * (0.9 + (h % 99991) / 99991 * 0.2) * (T.boss ? 1.08 : 1)).toFixed(4)); };
+const mobPace = T => NET ? (T.mv ? T.mv[0] : 3) : T.name ? paceOf(T) : Math.max(1.3, Math.min(2.4, (T.mv ? T.mv[1] : 0.9) * 1.7));
 // 8-direction walking: the facing changes when the way to go is clearly off it (a little past half-way to the next direction), and not twice within a moment unless it is far off
 function face8(m, vx, vz) { let e = Math.atan2(vx, vz) - m.dir * Math.PI / 4; e = Math.abs(Math.atan2(Math.sin(e), Math.cos(e))); if (m.anim !== 'walk' || e > (clock - (m.dT || 0) < 0.22 ? 1.25 : 0.5)) { const nd = dirOf(vx, vz); if (nd !== m.dir) { m.dir = nd; m.dT = clock; } } }
 function updateMobs(dt) {
