@@ -658,7 +658,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=304" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=305" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -733,14 +733,21 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=304"></script>
+<script>
+/* 시작 오류 표시: 화면이 검게 멈추면 원인을 화면에 보여 준다 */
+(function () { var n = 0; function show(m) { if (n++ > 4) return; try { var d = document.getElementById('bootErr'); if (!d) { d = document.createElement('div'); d.id = 'bootErr'; d.style.cssText = 'position:fixed;left:6px;right:6px;bottom:6px;z-index:99999;background:rgba(40,0,0,.88);color:#ffb4a8;font:12px/1.4 sans-serif;padding:6px 8px;border:1px solid #a33;border-radius:4px;white-space:pre-wrap;pointer-events:none'; (document.body || document.documentElement).appendChild(d); } d.textContent += (d.textContent ? '\n' : '') + '[오류] ' + m; } catch (e) {} }
+  window.__bootErr = show;
+  window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
+  window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
+</script>
+<script src="audio.js?v=305"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 304;
+const CELL = 80, AX = 40, AY = 60, V = 305;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -4507,7 +4514,7 @@ function audioTick(dt) { battleTick(); const sh = MAP.shore || [], E = AENV;
   E.sea = Math.max(0, Math.min(1, 1 - (aShoreD - 3) / 40)); E.gulls = E.sea * 0.8; E.wind = Math.max(ZN.w || 0.5, E.sea * 0.6); E.birds = (ZN.b || 0) * (1 - E.sea * 0.8);
   SND.tick(dt, P.x, P.z, E); }
 /* one bad frame must never stop the game: the error is shown once in the chat log, the effect that threw is dropped, the loop goes on */
-function gErr(e, where) { try { console.error(e); if (!gErr.s) gErr.s = new Set(); const k = where + ':' + (e && e.message); if (gErr.s.has(k) || gErr.s.size > 8) return; gErr.s.add(k); log(`[그래픽 오류] ${where}: ${(e && e.message || e + '').slice(0, 90)}`); } catch (e2) {} }
+function gErr(e, where) { try { console.error(e); if (!gErr.s) gErr.s = new Set(); const k = where + ':' + (e && e.message); if (gErr.s.has(k) || gErr.s.size > 8) return; gErr.s.add(k); if (where === 'frame' && window.__bootErr) window.__bootErr(`frame: ${(e && e.message || e + '').slice(0, 120)}`); log(`[그래픽 오류] ${where}: ${(e && e.message || e + '').slice(0, 90)}`); } catch (e2) {} }
 function frame(t) { try { frame0(t); } catch (e) { lastT = t; gErr(e, 'frame'); try { g.setTransform(1, 0, 0, 1, 0, 0); f2.setTransform(1, 0, 0, 1, 0, 0); } catch (e2) {} } requestAnimationFrame(frame); }
 function frame0(t) {
   const raw = Math.min(0.2, (t - lastT) / 1000 || 0), sub = Math.max(1, Math.ceil(raw / 0.05 - 1e-6)); gqTick(t - lastT); let dt = raw / sub; lastT = t; clock += dt; camDt = raw; if (HIT.stop > 0) { HIT.stop -= raw; dt *= 0.06; }   // hit-stop: the fight freezes for a few hundredths, the camera does not
