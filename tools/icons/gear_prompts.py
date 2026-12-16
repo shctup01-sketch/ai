@@ -22,6 +22,7 @@ ITEMS = [
     ('ar_shroud', 2, "A burial shroud robe of tattered ashen cloth with faded funeral embroidery and bone pins, ghostly and ragged."),
     ('ar_spirit', 2, "A flowing spirit robe of teal and white cloth with glowing pale-green rune embroidery and feather charms."),
     ('ar_frostrobe', 3, "A frost robe of ice-blue and white brocade, fur collar, silver snowflake embroidery, frozen crystals on the shoulders."),
+    ('ar_sage', 3, "A legendary meditation robe of midnight-blue silk woven with tiny silver constellations and star charts, a deep hood-less mantle with a pale-gold crescent clasp, flowing open sleeves, soft starlight glow in the embroidery."),
     ('ar_abyss', 3, "An abyssal robe of deep black and indigo cloth with layered mantle, violet glowing eye sigils and gold chains."),
     ('ar_witch', 3, "A witch's ceremonial gown-robe of dark purple velvet with black lace, moon and thorn embroidery in silver, a crescent brooch."),
     # ---- leather
