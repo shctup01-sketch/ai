@@ -658,7 +658,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=325" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=326" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -740,14 +740,14 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=325"></script>
+<script src="audio.js?v=326"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 325;
+const CELL = 80, AX = 40, AY = 60, V = 326;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -2649,7 +2649,7 @@ function wBlocked(x, z) { const k = wCell(x, z); return k < 0 || (wcB.R[k] & 1) 
 function wZone(x, z) { const k = wCell(x, z); return k < 0 ? null : WORLD.zones[wcB.G[k] - 1] || null; }
 // ---- monsters of a block: the spawn sites (SF, above updateMobs) fill it; they leave with the block
 function wTick() { if (!WORLD) return; wReady(); const bi = Math.floor(P.x / WB), bj = Math.floor(P.z / WB); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) wGet(bi + i, bj + j);
-  if (clock - wT > 1) { wT = clock; let gone = null; for (const [k, b] of WBLK) if (Math.abs(b.bi - bi) > 2 || Math.abs(b.bj - bj) > 2) { WBLK.delete(k); if (b.g && b.g.close) b.g.close(); (gone || (gone = new Set())).add(k); }
+  if (clock - wT > 1) { wT = clock; let gone = null; for (const [k, b] of WBLK) if (Math.abs(b.bi - bi) > 2 || Math.abs(b.bj - bj) > 2) { WBLK.delete(k); if (b.g && b.g.close) b.g.close(); if (b.mini) { b.mini.close(); b.mini = null; } (gone || (gone = new Set())).add(k); }
     if (gone) { wcB = null; for (let i = mobs.length - 1; i >= 0; i--) if (mobs[i].blk && gone.has(mobs[i].blk)) { if (P.target === mobs[i]) P.target = null; mobs[i].rm = 1; mobs.splice(i, 1); } } }
   // ways in and out: dungeon mouths, stairs, the boat
   if (clock > tpT && !P.dead) for (const p of WORLD.portals) if (Math.abs(p.p[0] - P.x) < p.r && Math.abs(p.p[1] - P.z) < p.r && Math.hypot(p.p[0] - P.x, p.p[1] - P.z) < p.r) { teleport(p.to[0], p.to[1], p.n); break; } }
@@ -2658,16 +2658,16 @@ function wNpcs() { for (const T of WORLD.towns) for (const q of T.npcs) { const 
 // ---- chunk painting: ground colour, detail patterns per material, then the old town's own tiles feathered into it
 let WTMP = null;
 function wTmp() { const S2 = CS + PAD * 2; if (!WTMP || WTMP.width !== S2) { WTMP = document.createElement('canvas'); WTMP.width = WTMP.height = S2; } return WTMP.getContext('2d'); }
-function wGround(x, ci, cj, wx0, wy0, wx1, wy1) { let ok = true; const gx0 = wx0 / PPM + X0, gx1 = wx1 / PPM + X0, gz0 = (wy0 / PPM - TOP) / SP, gz1 = (wy1 / PPM - TOP) / SP, e = 1 / K, S2 = CS + PAD * 2;
+function* wGroundG(x, ci, cj, wx0, wy0, wx1, wy1) { let ok = true; const gx0 = wx0 / PPM + X0, gx1 = wx1 / PPM + X0, gz0 = (wy0 / PPM - TOP) / SP, gz1 = (wy1 / PPM - TOP) / SP, e = 1 / K, S2 = CS + PAD * 2;
   for (let bj = Math.floor(gz0 / WB); bj <= Math.floor(gz1 / WB); bj++) for (let bi = Math.floor(gx0 / WB); bi <= Math.floor(gx1 / WB); bi++) { const b = wGet(bi, bj); if (b.st === 0) { ok = false; continue; } if (b.st !== 1) continue;
-    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = UI.pc ? 'high' : 'medium'; x.drawImage(b.g, b.x0 - e, b.y0 - e, b.x1 - b.x0 + 2 * e, b.y1 - b.y0 + 2 * e);
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = UI.pc ? 'high' : 'medium'; x.drawImage(b.g, b.x0 - e, b.y0 - e, b.x1 - b.x0 + 2 * e, b.y1 - b.y0 + 2 * e); yield;
     const rx0 = Math.max(wx0, b.x0), ry0 = Math.max(wy0, b.y0), rx1 = Math.min(wx1, b.x1), ry1 = Math.min(wy1, b.y1); if (rx1 <= rx0 || ry1 <= ry0) continue;
     if (lowFx()) continue;   // lowest quality: the block's painted ground alone, without the blended close-up texture passes (the costliest part of a new chunk)
     for (const m of b.mats) { const n = MATN[m], im = PAT[n]; if (!im || m === 7 || m === 8 || !wHasMat(b, m, gx0, gx1, gz0, gz1)) continue;   // water and lava move: drawFluid; a material that does not reach this chunk costs nothing
       if (!im.complete || !im.naturalWidth) { ok = false; continue; } const t = wTmp(); t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, S2, S2); t.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS);
       // a tile drawn at twice the detail (1024 px wide) still covers its 19.08 m of ground
       t.fillStyle = PATP[n] || (PATP[n] = t.createPattern(im, 'repeat'), im.naturalWidth > 512 && PATP[n].setTransform && PATP[n].setTransform(new DOMMatrix([512 / im.naturalWidth, 0, 0, 512 / im.naturalWidth, 0, 0])), PATP[n]); t.fillRect(rx0 - e, ry0 - e, rx1 - rx0 + 2 * e, ry1 - ry0 + 2 * e); t.globalCompositeOperation = 'destination-in'; t.imageSmoothingEnabled = true; t.drawImage(wMask(b, m), b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
-      x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'overlay'; x.drawImage(WTMP, 0, 0); x.restore(); } }
+      x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'overlay'; x.drawImage(WTMP, 0, 0); x.restore(); yield; } }
   return ok; }
 const oldPoly = m => [[-182 + m, -165.2 + m], [179.2 - m, -165.2 + m], [179.2 - m, 173.6 - m], [-182 + m, 173.6 - m]].map(([X, Z]) => [sx((X - Z) * C45), sy((X + Z) * C45)]);
 // the feathered outline of the old town (its edge, less the roads cut through it), drawn once at a twelfth of the size; every chunk then cuts its tiles with this small picture instead of blurring a mask of its own
@@ -2760,19 +2760,24 @@ function query(x0, x1, y0, y1, zmin, opaque) { stamp++; const out = [];
     for (const it of BINS[j * BW + i]) { if (it.m === stamp) continue; it.m = stamp; if (it.z > zmin && (it.k === 0 || (it.k === 1) === (it.b !== INSIDE)) && !(opaque && it.a) && it.x1 > x0 && it.x0 < x1 && it.y1 > y0 && it.y0 < y1) out.push(it); }
   if (WORLD) wQuery(out, x0, x1, y0, y1, zmin, 0);
   return out.sort((a, b) => a.z - b.z || a.q - b.q); }
-function buildChunk(ci, cj, c) { const cv = c.cv, x = cv.getContext('2d'), S2 = CS + PAD * 2; let ok = true;
+function* chunkGen(ci, cj, c) { const cv = c.cv, x = cv.getContext('2d'), S2 = CS + PAD * 2, seq = ARR; let ok = true;
   const wx0 = (ci * CS - PAD) / K, wy0 = (cj * CS - PAD) / K, wx1 = ((ci + 1) * CS + PAD) / K, wy1 = ((cj + 1) * CS + PAD) / K, T = MAP.tiles.T;   // a margin past the edges, so edge pixels sample the art as the screen would
   x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.fillStyle = WORLD ? (wx0 > sx(6000) ? '#000' : '#224e68') : '#1d2a12'; x.fillRect(0, 0, S2, S2); x.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS);
-  if (WORLD) { if (!wGround(x, ci, cj, wx0, wy0, wx1, wy1)) ok = false; if (wx1 > 0 && wx0 < MAP.W && wy1 > 0 && wy0 < MAP.H && !wOldTiles(x, ci, cj, wx0, wy0, wx1, wy1)) ok = false;
-    x.imageSmoothingEnabled = false; stamp++; const G = []; wQuery(G, wx0, wx1, wy0, wy1, -2e9, 1); G.sort((a, b) => a.gk - b.gk || a.z - b.z || a.q - b.q); for (const it of G) if (!drawSp(it, x)) ok = false; }   // shadows, then the low things lying on the ground
+  if (WORLD) { if (!(yield* wGroundG(x, ci, cj, wx0, wy0, wx1, wy1))) ok = false; if (wx1 > 0 && wx0 < MAP.W && wy1 > 0 && wy0 < MAP.H) { if (!wOldTiles(x, ci, cj, wx0, wy0, wx1, wy1)) ok = false; yield; }
+    x.imageSmoothingEnabled = false; stamp++; const G = []; wQuery(G, wx0, wx1, wy0, wy1, -2e9, 1); G.sort((a, b) => a.gk - b.gk || a.z - b.z || a.q - b.q); let n = 0; for (const it of G) { if (!drawSp(it, x)) ok = false; if (++n % 64 === 0) yield; } yield; }   // shadows, then the low things lying on the ground
   else { x.imageSmoothingEnabled = false; for (const [tx, ty] of MAP.tiles.list) { const X = tx * T, Y = ty * T; if (X + T < wx0 || X > wx1 || Y + T < wy0 || Y > wy1) continue; const im = tileImg(tx, ty); if (im) x.drawImage(im, X, Y, T, T); else ok = false; } }
-  x.imageSmoothingEnabled = false; const Q = query(wx0, wx1, wy0, wy1, -1e9); for (const it of Q) if (!drawSp(it, x)) ok = false;
+  x.imageSmoothingEnabled = false; const Q = query(wx0, wx1, wy0, wy1, -1e9); { let n = 0; for (const it of Q) { if (!drawSp(it, x)) ok = false; if (++n % 48 === 0) { yield; x.imageSmoothingEnabled = false; } } } yield;
   // moving water / lava: a mask of the fluid in this chunk, less whatever stands or lies in it
   c.fm = null; const fgx0 = wx0 / PPM + X0, fgx1 = wx1 / PPM + X0, fgz0 = (wy0 / PPM - TOP) / SP, fgz1 = (wy1 / PPM - TOP) / SP; if (WORLD) for (const m of [7, 8]) { let y = null; for (const b of WBLK.values()) { if (b.st !== 1 || !b.mats.includes(m) || b.x1 < wx0 || b.x0 > wx1 || b.y1 < wy0 || b.y0 > wy1 || !wHasMat(b, m, fgx0, fgx1, fgz0, fgz1)) continue;
       if (!y) { const cv = document.createElement('canvas'); cv.width = cv.height = S2; y = cv.getContext('2d'); y.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS); y.imageSmoothingEnabled = true; (c.fm || (c.fm = {}))[m] = cv; }
       y.drawImage(wMask(b, m), b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); }
     if (y) { y.globalCompositeOperation = 'destination-out'; y.imageSmoothingEnabled = false; stamp++; const G = []; wQuery(G, wx0, wx1, wy0, wy1, -2e9, 1); for (const it of G) if (it.gk !== 1) drawSp(it, y); for (const it of Q) drawSp(it, y); y.globalAlpha = 1; } }
-  c.ok = ok; c.inb = INSIDE; c.at = clock; c.seq = ARR; }
+  c.ok = ok; c.inb = INSIDE; c.at = clock; c.seq = seq; }
+function buildChunk(ci, cj, c) { const g = chunkGen(ci, cj, c); while (!g.next().done); }
+// a look-ahead chunk (just off screen) is painted a few ms a frame, into a canvas of its own that joins CHUNKS when done: one chunk used to cost a
+// whole 20-40 ms frame of its own, felt as a hitch every few steps of a walk. Needed on screen before it is done, it is finished at once
+let CJOB = null;
+function cjobRun(ms) { const J = CJOB; if (!J) return; const t = performance.now(); while (true) { if (J.g.next().done) { CJOB = null; CHUNKS.set(J.k, J.c); CWAIT.delete(J.k); return; } if (performance.now() - t > ms) return; } }
 let FLT = null;
 function drawFluid(T0x, T0y) { if (!WORLD) return; const i0 = Math.floor(cam.x * K / CS), i1 = Math.floor((cam.x + VW) * K / CS), j0 = Math.floor(cam.y * K / CS), j1 = Math.floor((cam.y + VH) * K / CS), t = performance.now() / 1000, GW = gc.width, GH = gc.height;
   for (const m of [7, 8]) { const im = PAT[MATN[m]]; if (!im || !im.complete || !im.naturalWidth) continue; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const C = [];
@@ -2800,16 +2805,20 @@ function chunkArt(ci, cj) { let ok = true; BMWAIT = 1; const wx0 = (ci * CS - PA
   if (!WORLD || (wx1 > 0 && wx0 < MAP.W && wy1 > 0 && wy0 < MAP.H)) for (const [tx, ty] of MAP.tiles.list) { const X = tx * T, Y = ty * T; if (X + T < wx0 || X > wx1 || Y + T < wy0 || Y > wy1) continue; if (!tileImg(tx, ty)) ok = false; }
   for (const it of query(wx0, wx1, wy0, wy1, -1e9)) sp(it); BMWAIT = 0; return ok; }
 let chunkF = 0;
-function drawChunks(T0x, T0y) { if (chunkK !== K) { CHUNKS.clear(); chunkK = K; }
-  if (chunkIn !== INSIDE) { for (const bi of [chunkIn, INSIDE]) { const b = MAP.blds[bi]; if (!b || !b.box) continue; for (const [k, c] of CHUNKS) if (c.x1 > b.box[0] && c.x0 < b.box[1] && c.y1 > b.box[2] && c.y0 < b.box[3]) CHUNKS.delete(k); } chunkIn = INSIDE; }
+function drawChunks(T0x, T0y) { if (chunkK !== K) { CHUNKS.clear(); chunkK = K; CJOB = null; }
+  if (chunkIn !== INSIDE) { for (const bi of [chunkIn, INSIDE]) { const b = MAP.blds[bi]; if (!b || !b.box) continue; for (const [k, c] of CHUNKS) if (c.x1 > b.box[0] && c.x0 < b.box[1] && c.y1 > b.box[2] && c.y0 < b.box[3]) CHUNKS.delete(k); } chunkIn = INSIDE; CJOB = null; }
   const i0 = Math.floor(cam.x * K / CS), i1 = Math.floor((cam.x + VW) * K / CS), j0 = Math.floor(cam.y * K / CS), j1 = Math.floor((cam.y + VH) * K / CS); let budget = (++chunkF % 3 === 0) ? 1 : 0, vb = 2, rb = budget, ck = 6;   // look-ahead chunks and repaints: one every third frame, so walking never paints on consecutive frames
   g.setTransform(1, 0, 0, 1, 0, 0);
   for (let j = j0 - 1; j <= j1 + 1; j++) for (let i = i0 - 1; i <= i1 + 1; i++) { const k = i + ',' + j, view = i >= i0 && i <= i1 && j >= j0 && j <= j1; let c = CHUNKS.get(k);
     // chunks on screen are built at once; the ring around the view is built ahead, two per frame; unfinished ones (art still loading) are retried
     // a look-ahead chunk whose art is still on its way is left for a later frame (3 s at most); an unfinished one is painted again when its own art is in, not whenever any picture arrives
+    if (!c && CJOB && CJOB.k === k) { if (!view) continue; cjobRun(Infinity); c = CHUNKS.get(k); }   // the look-ahead chunk being painted came on screen: finished now
     if (!c && !view) { if (ck-- <= 0) continue; let w = CWAIT.get(k); if (w === undefined) { if (CWAIT.size > 300) CWAIT.clear(); CWAIT.set(k, w = clock); } if (!chunkArt(i, j) && clock - w < 3) continue; }
-    if (!c || (!c.ok && clock - c.at > 0.4 && (clock - c.at > 4 || (c.seq !== ARR && (chunkArt(i, j) || (c.seq = ARR, false)))))) { if (c ? rb-- <= 0 : view ? vb-- <= 0 : budget-- <= 0) { if (c) { c.used = clock; if (view) g.drawImage(c.cv, PAD, PAD, CS, CS, i * CS + T0x, j * CS + T0y, CS, CS); } continue; } if (!c) { const cv = document.createElement('canvas'); cv.width = cv.height = CS + PAD * 2; c = { cv, x0: i * CS / K, x1: (i + 1) * CS / K, y0: j * CS / K, y1: (j + 1) * CS / K }; CHUNKS.set(k, c); CWAIT.delete(k); } buildChunk(i, j, c); }
+    if (!c || (!c.ok && clock - c.at > 0.4 && (clock - c.at > 4 || (c.seq !== ARR && (chunkArt(i, j) || (c.seq = ARR, false)))))) { if (c ? rb-- <= 0 : view ? vb-- <= 0 : budget-- <= 0) { if (c) { c.used = clock; if (view) g.drawImage(c.cv, PAD, PAD, CS, CS, i * CS + T0x, j * CS + T0y, CS, CS); } continue; } if (!c) { const cv = document.createElement('canvas'); cv.width = cv.height = CS + PAD * 2; c = { cv, x0: i * CS / K, x1: (i + 1) * CS / K, y0: j * CS / K, y1: (j + 1) * CS / K };
+        if (!view) { if (!CJOB) CJOB = { k, c, g: chunkGen(i, j, c) }; continue; } CHUNKS.set(k, c); CWAIT.delete(k); buildChunk(i, j, c); }
+      else buildChunk(i, j, c); }
     c.used = clock; if (view) g.drawImage(c.cv, PAD, PAD, CS, CS, i * CS + T0x, j * CS + T0y, CS, CS); }
+  if (CJOB) { if (CJOB.c.x1 < cam.x - VW || CJOB.c.x0 > cam.x + 2 * VW || CJOB.c.y1 < cam.y - VH || CJOB.c.y0 > cam.y + 2 * VH) CJOB = null; else cjobRun(4); }   // walked away from it: dropped
   if (CHUNKS.size > 60) for (const [k, c] of CHUNKS) if (clock - c.used > 2) CHUNKS.delete(k); }
 const TILES = {};
 let ARR = 0; const arrive = () => { ARR++; };
@@ -3832,24 +3841,42 @@ function wmZoom(mul, cx, cy) { const c = $('wmapC'), W = c.width, H = c.height; 
 // ================= minimap =================
 // A small copy of the real scene, one and a half screens wide: the ground, then every tree, rock and house with its own sprite.
 // It is painted into a cache twice the minimap's size, and painted again only when the hero nears the cache's edge or new ground or art arrives.
-const MM = { cv: document.createElement('canvas'), k: 0, x0: 0, y0: 0, ok: 0, arr: -1, ins: -2, un: null, t: -9 };
-function mmBuild(k, W, H) { const cv = MM.cv; if (cv.width !== W * 2 || cv.height !== H * 2) { cv.width = W * 2; cv.height = H * 2; }
+const MM = { cv: document.createElement('canvas'), bk: document.createElement('canvas'), job: null, jk: null, k: 0, x0: 0, y0: 0, ok: 0, arr: -1, ins: -2, un: null, t: -9 };
+// the minimap's picture of the land around the hero (twice the minimap each way), painted into a spare canvas a few ms per frame and swapped in when done:
+// it used to be painted whole inside one frame (50-100 ms: every block's ground scaled down at high quality, then every prop), a hitch each time the
+// hero walked out of it. A new one is started while the old one still covers the view, so on a walk it is always ready before it is needed.
+// Each block's ground is shrunk once to the minimap's size, off the main thread (b.mini), and painted from that.
+function* mmGen(k, W, H) { const cv = MM.bk; if (cv.width !== W * 2 || cv.height !== H * 2) { cv.width = W * 2; cv.height = H * 2; }
   const c = cv.getContext('2d'), hx = sx(P.x), hy = sy(P.z), x0 = hx - W / k, y0 = hy - H / k, x1 = hx + W / k, y1 = hy + H / k, big = it => (it.x1 - it.x0) * k >= 2.2; let ok = true;
-  MM.k = k; MM.x0 = x0; MM.y0 = y0; MM.arr = ARR; MM.ins = INSIDE; MM.un = under(); MM.t = clock;
-  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.fillStyle = WORLD ? (MM.un ? '#000' : '#224e68') : '#1a2410'; c.fillRect(0, 0, W * 2, H * 2); c.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  const arr = ARR, ins = INSIDE, un = under(), t0 = clock;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.fillStyle = WORLD ? (un ? '#000' : '#224e68') : '#1a2410'; c.fillRect(0, 0, W * 2, H * 2); c.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
   const town = () => { if (!IMG.minimap.complete || !IMG.minimap.naturalWidth) { ok = false; return; } c.drawImage(IMG.minimap, 0, 0, MAP.W, MAP.H); };
   if (!WORLD) town();
-  else { for (const b of WBLK.values()) { if (b.st === 0 || (b.st === 1 && !b.g.naturalWidth)) ok = false; else if (b.st === 1 && b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1) c.drawImage(b.g, b.x0, b.y0, b.x1 - b.x0 + 0.5, b.y1 - b.y0 + 0.5); }
-    stamp++; const G = []; wQuery(G, x0, x1, y0, y1, -2e9, 1); G.sort((a, b) => a.gk - b.gk || a.z - b.z || a.q - b.q); for (const it of G) if (big(it) && !drawSp(it, c)) ok = false;      // shadows and what lies flat
-    if (x1 > 0 && x0 < MAP.W && y1 > 0 && y0 < MAP.H) for (const [e, al] of [[2, 0.3], [5, 0.4], [8, 0.5], [11, 0.7], [14, 1]]) { c.save(); c.globalAlpha = al; c.beginPath(); for (const [X, Y] of oldPoly(e)) c.lineTo(X, Y); c.closePath(); c.clip(); town(); c.restore(); }   // the old town's own picture, its edge fading into the land around
-    stamp++; const O = []; wQuery(O, x0, x1, y0, y1, -2e9, 0); O.sort((a, b) => a.z - b.z || a.q - b.q); for (const it of O) if (big(it) && !drawSp(it, c)) ok = false; }                    // what stands, back to front
-  c.setTransform(1, 0, 0, 1, 0, 0); MM.ok = ok; }
+  else { for (const b of WBLK.values()) { if (b.st === 0 || (b.st === 1 && !b.g.naturalWidth)) { ok = false; continue; } if (b.st !== 1 || !(b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1)) continue;
+      const need = Math.ceil((b.x1 - b.x0) * k), mw = Math.min(b.g.width, 2 ** Math.ceil(Math.log2(Math.max(64, need))));
+      if (b.g.close && mw < b.g.width && (!b.mini || b.mini.width < need) && !b.minip && window.createImageBitmap) { b.minip = 1; createImageBitmap(b.g, { resizeWidth: mw, resizeHeight: Math.round(mw * b.g.height / b.g.width), resizeQuality: 'high' }).then(m => { b.minip = 0; if (WBLK.get(b.key) !== b) { m.close(); return; } if (b.mini) b.mini.close(); b.mini = m; ARR++; }, () => { b.minip = 0; }); }
+      const im = b.mini && b.mini.width >= need ? b.mini : b.g; if (im !== b.mini) ok = false;   // painted from the full picture for now; again once the small one is made
+      c.drawImage(im, b.x0, b.y0, b.x1 - b.x0 + 0.5, b.y1 - b.y0 + 0.5); yield; }
+    stamp++; const G = []; wQuery(G, x0, x1, y0, y1, -2e9, 1); G.sort((a, b) => a.gk - b.gk || a.z - b.z || a.q - b.q); yield;
+    let n = 0; for (const it of G) if (big(it)) { if (!drawSp(it, c)) ok = false; if (++n % 48 === 0) yield; }      // shadows and what lies flat
+    if (x1 > 0 && x0 < MAP.W && y1 > 0 && y0 < MAP.H) { for (const [e, al] of [[2, 0.3], [5, 0.4], [8, 0.5], [11, 0.7], [14, 1]]) { c.save(); c.globalAlpha = al; c.beginPath(); for (const [X, Y] of oldPoly(e)) c.lineTo(X, Y); c.closePath(); c.clip(); town(); c.restore(); } yield; }   // the old town's own picture, its edge fading into the land around
+    stamp++; const O = []; wQuery(O, x0, x1, y0, y1, -2e9, 0); O.sort((a, b) => a.z - b.z || a.q - b.q); yield;
+    n = 0; for (const it of O) if (big(it)) { if (!drawSp(it, c)) ok = false; if (++n % 48 === 0) yield; } }                    // what stands, back to front
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  const sw = MM.cv; MM.cv = cv; MM.bk = sw; Object.assign(MM, { k, x0, y0, arr, ins, un, t: t0, ok, W }); }
+// run the job for up to ms (Infinity: to the end, when the minimap cannot wait)
+function mmRun(ms) { const j = MM.job; if (!j) return; const t = performance.now(); while (true) { if (j.next().done) { MM.job = null; return; } if (performance.now() - t > ms) return; } }
 function drawMini() {
   const mc = $('mini'), m = mc.getContext('2d'), W = mc.width, H = mc.height; if (!W || !H) return;
   const k = W / (VW * 1.5), hx = sx(P.x), hy = sy(P.z), vx = hx - W / 2 / k, vy = hy - H / 2 / k;   // k: world px -> minimap canvas px
   const out = MM.k !== k || MM.cv.width !== W * 2 || vx < MM.x0 || vy < MM.y0 || vx + W / k > MM.x0 + 2 * W / k || vy + H / k > MM.y0 + 2 * H / k || MM.ins !== INSIDE || MM.un !== under();
   // painted again only while a piece of it was still missing: it used to be redone every 0.6 s for as long as any picture was arriving, which is all the time on a walk
-  if (out || (!MM.ok && clock - MM.t > 0.6)) mmBuild(k, W, H);
+  // out of the picture (or a new scale, a door, a floor): it is needed now, so it is painted at once (a teleport, an entrance). On a walk a new one is
+  // started early, once the hero is a quarter of the way to its edge, and finished a few ms a frame
+  const far = Math.abs(hx - (MM.x0 + MM.W / k)) > W / k / 4 || Math.abs(hy - (MM.y0 + H / k)) > H / k / 4;
+  if (out) { const j = MM.jk; if (!(MM.job && j && j[0] === k && j[1] === INSIDE && j[2] === under() && Math.abs(hx - j[3]) < W / k / 3 && Math.abs(hy - j[4]) < H / k / 3)) { MM.job = mmGen(k, W, H); MM.jk = [k, INSIDE, under(), hx, hy]; } mmRun(Infinity); }
+  else if (!MM.job && (far || (!MM.ok && clock - MM.t > 0.6))) { MM.job = mmGen(k, W, H); MM.jk = [k, INSIDE, under(), hx, hy]; }
+  if (MM.job) mmRun(3);
   m.imageSmoothingEnabled = false; m.drawImage(MM.cv, Math.round((vx - MM.x0) * k), Math.round((vy - MM.y0) * k), W, H, 0, 0, W, H);
   if (INSIDE >= 0) { m.fillStyle = 'rgba(0,0,0,.25)'; m.fillRect(0, 0, W, H); }
   const X = x => (sx(x) - vx) * k, Y = z => (sy(z) - vy) * k, seen = (x, y) => x > -6 && y > -6 && x < W + 6 && y < H + 6;
