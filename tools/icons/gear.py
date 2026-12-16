@@ -9,7 +9,8 @@ submitted and never pays twice for the same image. To redo one item, delete RAW/
 import sys, os, json, subprocess, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(__file__))
-import gear_prompts as G
+import importlib
+G = importlib.import_module(os.environ.get('ICON_PROMPTS', 'gear_prompts'))   # cash shop: ICON_PROMPTS=cash_prompts
 
 CLI = ['npm', 'exec', '--yes', '--package=meshy-cli@0.4.0', '--', 'meshy']
 TAIL = ['--output-schema', 'v1', '--format', 'json', '--no-update-check']

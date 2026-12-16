@@ -290,6 +290,114 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 .wbar { height: 4px; background: rgba(0,0,0,.6); margin: -3px 0 5px; box-shadow: inset 0 0 0 1px rgba(160,132,82,.25); } .wbar i { display: block; height: 100%; background: #8aa86a; } .wbar.w1 i { background: #e8c04a; } .wbar.w2 i { background: #f08a3a; } .wbar.w3 i { background: #ff5a4a; }
 .tabs2 { display: flex; gap: 4px; margin-bottom: 7px; } .tabs2 .btn { flex: 1; min-width: 0; height: 30px; padding: 0; font-size: 12.5px; } .btn.off { opacity: .45; }
 .dlg.shopd { width: min(700px, 96vw); padding: 10px 12px; } .dlg.shopd h3 { padding-right: 36px; } .dlg.shopd .item { padding: 5px 8px; margin-bottom: 5px; } .dlg.shopd .item div { font-size: 12px; line-height: 1.4; } .dlg.shopd .sm { margin: 2px 0 6px; }
+/* ---- 다이아 상점 (캐시샵) ---- */
+.dlg.cashd { width: min(1040px, 97vw); height: min(640px, 94vh); max-height: none; padding: 0; overflow: hidden; }
+.cs { display: flex; height: 100%; position: relative; }
+.cs-nav { width: 168px; flex: none; display: flex; flex-direction: column; gap: 10px; padding: 14px 10px 10px; background: linear-gradient(180deg, #1c1613, #0a0807); border-right: 1px solid rgba(160,132,82,.35); box-shadow: inset -1px 0 0 #000; }
+.cs-logo { text-align: center; padding: 2px 0 10px; border-bottom: 1px solid rgba(160,132,82,.25); }
+.cs-logo i { display: block; font-style: normal; font: 800 10px/1.4 "Noto Sans KR", sans-serif; letter-spacing: .42em; color: var(--brass); }
+.cs-logo b { display: block; font: 800 19px/1.3 "Nanum Myeongjo", serif; color: #f1e4c6; text-shadow: 0 0 12px rgba(138,100,232,.55), 0 1px 2px #000; }
+.cs-nav nav { display: flex; flex-direction: column; gap: 3px; }
+.cs-nav nav button { height: 38px; text-align: left; padding: 0 0 0 14px; background: none; border: 0; color: var(--dim); font: 700 14px "Nanum Myeongjo", serif; cursor: pointer; }
+.cs-nav nav button:hover { color: var(--bone); background: rgba(255,240,210,.04); }
+.cs-nav nav button.on { color: #f4e6c8; background: linear-gradient(90deg, rgba(163,36,27,.6), rgba(163,36,27,0)); box-shadow: inset 3px 0 0 var(--brass2); }
+.cs-nav nav button.dia { color: #cbb6ff; }
+.cs-nav nav button.dia.on { background: linear-gradient(90deg, rgba(90,62,168,.6), rgba(90,62,168,0)); box-shadow: inset 3px 0 0 #b9a0ff; }
+.cs-bal { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 9px 8px 8px; background: rgba(0,0,0,.45); box-shadow: inset 0 0 0 1px rgba(138,100,232,.45); }
+.cs-bal small { font-size: 11px; color: var(--dim); }
+.cs-bal .btn { width: 100%; min-width: 0; height: 32px; }
+.cs-main { flex: 1; min-width: 0; overflow-y: auto; padding: 14px 16px 10px; background: radial-gradient(ellipse at 75% 0%, rgba(90,62,168,.16), transparent 60%), #0d0b0a; }
+.cs-ban { position: relative; height: 150px; margin: 0 34px 14px 0; background-size: cover; background-position: center 45%; box-shadow: inset 0 0 0 1px rgba(212,183,122,.55), 0 3px 12px rgba(0,0,0,.6); }
+.cs-ban::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8,6,5,.92) 0%, rgba(8,6,5,.6) 38%, rgba(8,6,5,0) 70%); }
+.cs-ban > div { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); }
+.cs-ban small { font-size: 11.5px; color: #cbb6ff; letter-spacing: .04em; }
+.cs-ban b { display: block; font: 800 27px/1.25 "Nanum Myeongjo", serif; color: #f6e8c8; text-shadow: 0 0 16px rgba(212,160,60,.45), 0 2px 3px #000; }
+.dlg .cs-ban p { margin: 1px 0 9px; font-size: 13px; color: #e0d4bc; }
+.cs-ban .btn { height: 30px; min-width: 104px; font-size: 12.5px; }
+.cs-hd { display: flex; align-items: baseline; gap: 10px; margin: 2px 34px 11px 0; padding-bottom: 7px; border-bottom: 1px solid rgba(160,132,82,.25); }
+.cs-hd b { font: 800 17px "Nanum Myeongjo", serif; color: var(--brass2); flex: none; }
+.cs-hd span { font-size: 12px; color: var(--dim); }
+.cs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; }
+.cs-card { position: relative; display: flex; flex-direction: column; align-items: center; padding: 10px 8px 11px; background: linear-gradient(180deg, #231d19, #100d0b); border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(160,132,82,.4), 0 2px 6px rgba(0,0,0,.5); color: var(--bone); cursor: pointer; font: inherit; transition: transform .12s, box-shadow .12s; }
+.cs-card:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px rgba(212,183,122,.9), 0 5px 14px rgba(0,0,0,.6), 0 0 16px rgba(138,100,232,.25); }
+.cs-card.hot { box-shadow: inset 0 0 0 1px rgba(212,183,122,.8), inset 0 0 26px rgba(212,160,60,.13), 0 2px 6px rgba(0,0,0,.5); }
+.cs-card.sold { opacity: .55; }
+.cs-art { width: 92px; height: 92px; display: grid; place-items: center; margin-bottom: 4px; background: radial-gradient(circle, rgba(212,183,122,.24), rgba(212,183,122,0) 68%); }
+.cs-card.dia .cs-art { background: radial-gradient(circle, rgba(138,100,232,.36), rgba(138,100,232,0) 68%); }
+.cico { width: 84px; height: 84px; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,.7)); }
+.cs-card > b { font: 800 14px/1.25 "Nanum Myeongjo", serif; text-align: center; min-height: 2.5em; display: flex; align-items: center; }
+.cs-card > small { font-size: 11.5px; line-height: 1.3; color: var(--dim); text-align: center; min-height: 2.6em; display: flex; align-items: center; margin: 1px 0 6px; }
+.cs-card > em { font-style: normal; font-size: 10.5px; color: #b9a77e; margin-top: 5px; }
+.cpr { display: inline-flex; align-items: center; gap: 4px; }
+.cpr b { font: 800 15px/1 "Noto Sans KR", sans-serif; color: #ece2ff; }
+.cgem { width: 18px; height: 18px; flex: none; filter: drop-shadow(0 0 3px rgba(138,100,232,.6)); }
+.cpr.big b { font-size: 20px; } .cpr.big .cgem { width: 22px; height: 22px; }
+.cs-card .cpr { padding: 5px 15px; background: linear-gradient(#2e2246, #140e22); box-shadow: inset 0 0 0 1px rgba(160,130,240,.55); }
+.cwon { padding: 6px 18px; background: linear-gradient(#7a1e16, #2e0806); box-shadow: inset 0 0 0 1px #c8574a; font: 800 14px "Noto Sans KR", sans-serif; color: #f4e4d0; }
+.cown { font-size: 12.5px; color: #9fcf7a; padding: 5px 0; }
+.cbd { position: absolute; left: -1px; top: 8px; z-index: 1; padding: 2px 13px 2px 7px; font: 800 10.5px/1.4 "Noto Sans KR", sans-serif; font-style: normal; color: #fff3dc; background: linear-gradient(#bc3420, #6a120a); box-shadow: 0 1px 3px rgba(0,0,0,.6); clip-path: polygon(0 0, 100% 0, 88% 50%, 100% 100%, 0 100%); }
+.cs-legal { margin-top: 14px; padding-top: 8px; font-size: 10.5px; line-height: 1.55; color: #7a7262; border-top: 1px solid rgba(160,132,82,.15); }
+.cs-pop { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px; background: rgba(4,3,3,.8); animation: csIn .16s ease-out; overflow: hidden; }
+.cs-box { display: flex; gap: 18px; width: min(660px, 100%); max-height: calc(100% - 64px); overflow-y: auto; padding: 16px; background: linear-gradient(180deg, #1e1915, #0c0a09); box-shadow: inset 0 0 0 1px rgba(212,183,122,.6), inset 0 0 0 3px #000, inset 0 0 0 4px rgba(160,132,82,.2), 0 10px 40px rgba(0,0,0,.8); }
+.cs-pa { flex: none; width: 150px; height: 150px; display: grid; place-items: center; background: radial-gradient(circle, rgba(212,183,122,.28), rgba(212,183,122,0) 70%); }
+.cbig { width: 136px; height: 136px; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(0,0,0,.8)); }
+.cs-pb { flex: 1; min-width: 0; }
+.cs-pb > b { display: block; margin-bottom: 6px; font: 800 19px/1.3 "Nanum Myeongjo", serif; color: var(--brass2); }
+.dlg .cs-pb p { margin: 0 0 9px; font-size: 13px; line-height: 1.6; color: #d6ccb6; }
+.dlg .cs-pb p.cs-warn { color: #e6b36a; }
+.cs-inc { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 5px; }
+.cs-inc li { display: flex; align-items: center; gap: 6px; padding: 4px 6px; font-size: 12.5px; background: rgba(0,0,0,.4); box-shadow: inset 0 0 0 1px rgba(160,132,82,.2); }
+.cs-inc .ico, .cs-inc .cico, .cs-prob .ico, .cs-prob .cico { width: 28px; height: 28px; flex: none; }
+.cs-prob { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.cs-prob th { text-align: left; padding: 3px 6px; color: var(--dim); font-weight: 600; border-bottom: 1px solid rgba(160,132,82,.3); }
+.cs-prob td { padding: 3px 6px; border-bottom: 1px solid rgba(160,132,82,.1); }
+.cs-prob td:first-child { display: flex; align-items: center; gap: 6px; }
+.cs-prob td:last-child, .cs-prob th:last-child { text-align: right; color: #e8dcff; font-weight: 700; }
+.dlg .cs-ttl { text-align: center; margin: 4px 0 0; padding: 12px; font: 800 16px/1.5 "Nanum Myeongjo", serif; background: rgba(0,0,0,.45); box-shadow: inset 0 0 0 1px rgba(160,132,82,.2); }
+.cs-ttl span { color: #efe6d2; font-size: 15px; }
+.cs-buy { display: flex; align-items: center; gap: 8px; width: min(660px, 100%); margin-top: 10px; justify-content: flex-end; position: relative; }
+.cs-left { margin-right: auto; font-size: 12.5px; color: var(--dim); }
+.cs-buy .btn { height: 40px; min-width: 100px; }
+.cs-buy .btn .cpr b { color: #fff; font-size: 14px; }
+.cs-q { display: flex; align-items: center; gap: 4px; }
+.cs-q .btn { min-width: 36px; width: 36px; }
+.cs-q b { min-width: 28px; text-align: center; font-size: 16px; color: var(--bone); }
+.cs-rays { position: absolute; left: 50%; top: 46%; width: 620px; height: 620px; margin: -310px 0 0 -310px; pointer-events: none; background: repeating-conic-gradient(rgba(212,183,122,.14) 0 6deg, rgba(212,183,122,0) 6deg 18deg); -webkit-mask: radial-gradient(circle, #000 14%, transparent 62%); mask: radial-gradient(circle, #000 14%, transparent 62%); animation: csSpin 22s linear infinite; }
+.cs-gt { position: relative; text-align: center; }
+.cs-gt small { color: #cbb6ff; letter-spacing: .34em; font-size: 12px; }
+.cs-gt b { display: block; font: 800 23px/1.35 "Nanum Myeongjo", serif; color: #f6e8c8; text-shadow: 0 0 16px rgba(212,160,60,.6), 0 2px 3px #000; }
+.cs-gl { position: relative; list-style: none; padding: 4px; margin: 14px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 680px; max-height: 62%; overflow-y: auto; }
+.cs-gl li { width: 108px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 9px 4px 8px; font-size: 11.5px; line-height: 1.3; text-align: center; color: var(--bone); background: linear-gradient(#241d19, #0f0c0a); box-shadow: inset 0 0 0 1px rgba(212,183,122,.6), 0 0 18px rgba(212,160,60,.18); animation: csPop .38s cubic-bezier(.2,1.5,.4,1) both; animation-delay: var(--d); }
+.cs-gl .ico, .cs-gl .cico { width: 58px; height: 58px; }
+.cs-gl li.r1 { box-shadow: inset 0 0 0 1px rgba(240,200,110,.95), 0 0 22px rgba(240,180,60,.35); }
+.cs-gl li.r2 { box-shadow: inset 0 0 0 1px rgba(190,160,255,.95), 0 0 26px rgba(138,100,232,.55); background: linear-gradient(#2a1f3c, #110c1a); }
+.cs-gl li.r2 span { color: #e3d6ff; font-weight: 700; }
+.cs-pop.got .cs-buy { justify-content: center; }
+.cs-hd.sub { margin-top: 16px; }
+.cs-card > small.tt { font: 800 12.5px/1.3 "Nanum Myeongjo", serif; }
+.cgi { display: grid; place-items: center; width: 28px; height: 28px; } .cgi .cgem { width: 24px; height: 24px; }
+.cs-gl .cgi { width: 58px; height: 58px; } .cs-gl .cgi .cgem { width: 48px; height: 48px; }
+.ib.cashb svg { box-shadow: inset 0 0 0 1px rgba(160,132,82,.5), inset 0 0 10px rgba(0,0,0,.8), 0 0 9px rgba(138,100,232,.5); }
+@keyframes csIn { from { opacity: 0; } }
+@keyframes csSpin { to { transform: rotate(360deg); } }
+@keyframes csPop { from { opacity: 0; transform: scale(.4); } }
+@media (max-height: 460px) {
+  .dlg.cashd { width: 98vw; height: 96vh; }
+  .cs-nav { width: 116px; padding: 8px 6px 6px; gap: 6px; }
+  .cs-logo { padding-bottom: 5px; } .cs-logo b { font-size: 14px; } .cs-logo i { font-size: 8.5px; }
+  .cs-nav nav button { height: 29px; font-size: 12.5px; padding-left: 10px; }
+  .cs-bal { padding: 5px; gap: 3px; } .cs-bal .btn { height: 26px; font-size: 12px; } .cpr.big b { font-size: 16px; } .cpr.big .cgem { width: 18px; height: 18px; }
+  .cs-main { padding: 8px 10px 6px; }
+  .cs-ban { height: 92px; margin-bottom: 8px; } .cs-ban > div { left: 12px; } .cs-ban b { font-size: 19px; } .dlg .cs-ban p { font-size: 11.5px; margin-bottom: 5px; } .cs-ban .btn { height: 26px; }
+  .cs-hd { margin-bottom: 7px; padding-bottom: 4px; } .cs-hd b { font-size: 15px; } .cs-hd span { font-size: 11px; }
+  .cs-grid { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 7px; }
+  .cs-card { padding: 6px 5px 7px; } .cs-art { width: 62px; height: 62px; margin-bottom: 2px; } .cico { width: 58px; height: 58px; }
+  .cs-card > b { font-size: 12.5px; } .cs-card > small { font-size: 10.5px; margin-bottom: 5px; } .cs-card .cpr { padding: 4px 11px; } .cpr b { font-size: 13.5px; } .cwon { padding: 5px 12px; font-size: 13px; }
+  .cs-box { padding: 10px; gap: 10px; max-height: calc(100% - 50px); } .cs-pa { width: 96px; height: 96px; } .cbig { width: 88px; height: 88px; }
+  .cs-pb > b { font-size: 16px; margin-bottom: 3px; } .dlg .cs-pb p { font-size: 12px; line-height: 1.5; margin-bottom: 6px; } .cs-prob { font-size: 11.5px; } .cs-prob td, .cs-prob th { padding: 2px 5px; }
+  .cs-buy { margin-top: 6px; } .cs-buy .btn { height: 34px; }
+  .cs-gl li { width: 92px; } .cs-gl .ico, .cs-gl .cico { width: 44px; height: 44px; } .cs-gt b { font-size: 18px; }
+}
 .dlg > .x { position: absolute; right: 6px; top: 6px; width: 30px; height: 30px; border: 1px solid #000; background: linear-gradient(#3a2a24, #160e0c); color: var(--bone); font-size: 14px; box-shadow: inset 0 0 0 1px rgba(160,132,82,.6); }
 .dlg .list { max-height: calc(92vh - 128px); overflow-y: auto; }
 .encr { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; } .encr > i { font-style: normal; color: var(--dim); font-size: 16px; }
@@ -662,7 +770,7 @@ body.pc #game { cursor: default; }
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
-    <button class="ib tap" data-open="event"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v18"/><path d="M6 4h12l-3 4 3 4H6"/><circle cx="11.5" cy="8" r="1.6" fill="#a3241b" stroke="#a3241b"/></g></svg><span class="stroke">이벤트</span></button>
+    <button class="ib tap cashb" data-open="cash"><svg viewBox="0 0 24 24"><g stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l7.5 6.5L12 21 4.5 9.5z" fill="#5a3ea8" fill-opacity=".55" stroke="#d4c29a" stroke-width="1.5"/><path d="M4.5 9.5h15M9 9.5l3-6.5 3 6.5-3 11.5z" fill="none" stroke="#e8dcff" stroke-opacity=".75" stroke-width="1"/></g></svg><span class="stroke">다이아샵</span></button>
     <button class="ib tap" data-open="shop"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M8 20h8M5 7h14"/><path d="M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/><circle cx="12" cy="4" r="1"/></g></svg><span class="stroke">상점</span></button>
     <button class="ib tap" data-open="bag"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 9l2-4h12l2 4"/><path d="M9 9v4h6V9"/><path d="M12 13v1.5"/></g></svg><span class="stroke">가방</span></button>
     <button class="ib tap" data-open="skills"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h10.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h10.5"/><path d="M11.2 7.2l1 2.1 2.2.3-1.6 1.5.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.5 2.2-.3z"/><path d="M19.5 8v10"/></g></svg><span class="stroke">스킬</span></button><button class="ib tap" data-open="settings"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/></g></svg><span class="stroke">설정</span></button>
@@ -1058,7 +1166,10 @@ iU('tp_rand', '순간이동 주문서', 0.2, 50, '근처의 무작위 위치로 
 iU('ident', '확인 주문서', 0.2, 70, '미확인 장비의 축복·저주와 강화 수치를 알아낸다. 미확인 장비를 눌러 사용해요', { ic: ['scroll_ident'] });
 iU('uncurse', '해제 주문서', 0.2, 200, '착용 중인 저주받은 장비의 저주를 푼다', { use: 'uncurse', ic: ['scroll_uncurse'] });
 iU('bless', '축복의 주문서', 0.2, 500, '명중 +2, 추가 대미지 +1, AC −2 · 20분', { use: 'buff', bo: { hit: 2, dmg: 1, ac: 2 }, ic: ['scroll_bless'] });
-iU('pet_fox', '황금 여우 (루팅 펫)', 0, 0, '캐시 펫 — 사용하면 부르기/돌려보내기 · 곁을 따라다니며 떨어진 루엔과 아이템을 대신 주워 온다', { use: 'pet', sv: 0, ic: ['../mobs/fox_field/port', 'sepia(1) saturate(2.6) hue-rotate(-8deg) brightness(1.18)'] });   // 시험 링크(?allw=1)로만 받는다
+iU('pet_fox', '황금 여우 (루팅 펫)', 0, 0, '캐시 펫 — 사용하면 부르기/돌려보내기 · 곁을 따라다니며 떨어진 루엔과 아이템을 대신 주워 온다', { use: 'pet', sv: 0, ic: ['a_c_fox'] });   // 시험 링크(?allw=1)로만 받는다
+iU('c_exp', '성장의 비약', 0.1, 0, '1시간 동안 몬스터 경험치 +50% · 사냥한 시간 기준, 겹쳐 쓰면 최대 4시간', { use: 'cbuff', dur: 3600, cb: { xp: 50 }, sv: 0, ic: ['a_c_exp'] });
+iU('c_luck', '행운의 부적', 0.1, 0, '1시간 동안 아이템 드랍 확률 +30% · 겹쳐 쓰면 최대 4시간', { use: 'cbuff', dur: 3600, cb: { dr: 30 }, sv: 0, ic: ['a_c_luck'] });
+iU('c_gold', '풍요의 주머니', 0.1, 0, '1시간 동안 루엔 드랍 +50% (한 번에 400 루엔까지) · 겹쳐 쓰면 최대 4시간', { use: 'cbuff', dur: 3600, cb: { gd: 50 }, sv: 0, ic: ['a_c_gold'] });
 iU('holy', '신성한 갑옷 주문서', 0.2, 300, 'AC −3 · 20분', { use: 'buff', bo: { ac: 3 }, ic: ['scroll_holy'] });
 // ---- 재료 (무게 1, sv = 상점 매입가)
 const MSH = { hide: '<path d="M9 6l5 3h8l5-3 2 6-3 4 2 8-5 6-5-3-5 3-5-6 2-8-3-4z"/>', bone: '<path d="M8 10a3 3 0 1 1 5-2l12 12a3 3 0 1 1 2 5 3 3 0 1 1-5 2L10 15a3 3 0 1 1-2-5z"/>', fang: '<path d="M12 6c8 0 13 4 13 9 0 8-5 13-9 16 1-7-1-12-6-16z"/>',
@@ -1337,7 +1448,7 @@ const WT = { w: 0, cap: 1, r: 0, lv: -1 };
    단위는 리니지의 150 대신 이 게임 아이템 무게 단위에 맞춘 45 (기사 18/18 = 855, 예전 840과 비슷). 벨트 무게 보너스는 그대로 더한다.
    50% 이상 HP 회복 정지, 82%(197/240) 이상 공격 불가, 100% 줍기 불가 — 리니지 서버 판정과 같은 구간 */
 function wUpd() { let w = 0; for (const k in CNT) w += cGet(k) * IT[k].w; for (const b of S.bag) if (!b.tw) w += IT[b.id].w * (b.n || 1); for (const k of SLOTS) { const e = eqOf(k); if (e) w += IT[e.id].w * 0.5; }
-  WT.w = w; WT.cap = Math.round(45 * Math.floor(0.6 * ST.st.str + 0.4 * ST.st.con + 1) + ST.wc); WT.r = w / WT.cap; const lv = NET ? 0 : WT.r >= 1 ? 3 : WT.r >= 0.82 ? 2 : WT.r >= 0.5 ? 1 : 0;
+  WT.w = w; WT.cap = Math.round(45 * Math.floor(0.6 * ST.st.str + 0.4 * ST.st.con + 1) + ST.wc + (cblOn() ? CBLW : 0)); WT.r = w / WT.cap; const lv = NET ? 0 : WT.r >= 1 ? 3 : WT.r >= 0.82 ? 2 : WT.r >= 0.5 ? 1 : 0;
   if (lv !== WT.lv) { if (WT.lv >= 0) { if (lv > WT.lv) { log(['', '짐이 무거워 HP 자연 회복이 멈췄습니다. (무게 50% 이상)', '짐이 너무 무거워 공격과 스킬을 쓸 수 없고 MP 자연 회복도 멈췄습니다. (무게 82% 이상)', '더는 아이템을 주울 수 없습니다. (무게 100%)'][lv]); toast(['', '무게 50% 이상 — HP 자연 회복 정지', '무게 82% 이상 — 공격 불가', '무게 100% — 더 주울 수 없음'][lv]); } else if (!lv) log('몸이 가벼워졌습니다. 자연 회복이 돌아옵니다.'); } WT.lv = lv; }
   const e = $('wtT'); if (e) { e.className = 'wgt w' + lv + (NET ? ' off' : ''); $('wtB').style.width = Math.min(100, WT.r * 100) + '%'; $('wtN').textContent = `${Math.round(WT.w).toLocaleString('en-US')} / ${WT.cap.toLocaleString('en-US')} · ${Math.floor(WT.r * 100)}%`; } }
 let heavyT = -9, fullT = -9;
@@ -1390,16 +1501,16 @@ const GOLD3 = /고블린|산적|도적|밀렵꾼|대장장이|약탈자|주먹�
   GOLDR = [null, [0.5, 20, 60], [0.75, 20, 150], [0.9, 20, 400]], GOLDMAX = 400;   // [떨어뜨릴 확률, 최소, 최대]
 /* 초반(Lv15 이하) 짐승은 '안 줌' 대신 '적게 줌' — 초보 사냥터 루엔이 끊기지 않게 */
 const goldC = T => T.gc !== undefined ? T.gc : (T.gc = GOLD3.test(T.name) ? 3 : GOLD0.test(T.name) ? ((T.lv || 1) <= 15 ? 1 : 0) : GOLD1.test(T.name) ? 1 : 2);
-function goldRoll(m, T, jack) { const R = T.boss ? [1, 250, 400] : T.tank ? [1, 80, 400] : GOLDR[goldC(T)]; let g = 0, jg = 0;
-  if (R && Math.random() < Math.min(1, R[0] + (m.elite ? 0.1 : 0))) g = (R[1] + (R[2] - R[1]) * Math.pow(Math.random(), T.boss || T.tank ? 0.7 : 2.2)) * (m.elite && !T.boss ? 1.5 : 1);
+function goldRoll(m, T, jack, gm) { gm = gm || 1; const R = T.boss ? [1, 250, 400] : T.tank ? [1, 80, 400] : GOLDR[goldC(T)]; let g = 0, jg = 0;
+  if (R && Math.random() < Math.min(1, (R[0] + (m.elite ? 0.1 : 0)) * (1 + (gm - 1) / 2))) g = (R[1] + (R[2] - R[1]) * Math.pow(Math.random(), T.boss || T.tank ? 0.7 : 2.2)) * (m.elite && !T.boss ? 1.5 : 1) * gm;
   if (jack) jg = jack >= 20 ? 150 + Math.random() * 250 : 40 + Math.random() * 160;   // 루엔 주머니 (대박: 큰 주머니)
   g = g > 0 ? Math.round(Math.max(20, Math.min(g, GOLDMAX))) : 0;   /* 떨굴 때는 최소 20 루엔 (안 떨구면 0) */ jg = Math.round(Math.min(jg, GOLDMAX - g)); return [g, jg]; }
 // 체력이 큰 몬스터: 곳곳의 사냥터에 이미 사는 몇몇 종을 4~6배 체력으로 (경험치도 같은 배수). 루엔은 늘 떨어뜨리고 대체로 크게 (최대 400),
 // 대박 물건 두 가지(한 단계 위 장비 · 강화 주문서)가 드랍 표에 따로 붙는다
 const TANK = { '허수아비 골렘': 4, '성난 바다거북': 5, '배불뚝이 두꺼비족': 4, '나무 정령': 5, '돌 정령': 6, '갑충 전사': 5, '바위 트롤': 6, '프랑켄슈타인': 5, '쇠가죽 황소': 4,
   '엄니뿔 거수': 6, '산호 골렘': 5, '바위등 거북 전사': 5, '강철 파수 골렘': 6, '얼음 트롤': 5, '설인': 4, '저주받은 나무': 5, '화염 골렘': 6 };
-function loot(m) { const D = DROP[m.type] || DROP[(MT[m.type] || {}).drop] || DROP.w01, L = [], em = m.elite ? 1.5 : 1, gm = (MT[m.type] && MT[m.type].lv >= 20) ? 0.05 : 0.5, add = (id, n) => { if (!IT[id]) return; const o = IT[id].st && L.find(l => l[0] === id); if (o) o[1] += n; else L.push([id, n]); }; let jack = 0;
-  for (const d of D[2]) { if (!d || !d[0]) continue; if (Math.random() >= (d[1] >= 1 ? 1 : d[1] * em) * (GEARK(d[0]) ? gm : 1)) continue;   // 완제 장비는 1/2, 20레벨 이상 몬스터는 1/20
+function loot(m) { const D = DROP[m.type] || DROP[(MT[m.type] || {}).drop] || DROP.w01, L = [], em = m.elite ? 1.5 : 1, gm = (MT[m.type] && MT[m.type].lv >= 20) ? 0.05 : 0.5, add = (id, n) => { if (!IT[id]) return; const o = IT[id].st && L.find(l => l[0] === id); if (o) o[1] += n; else L.push([id, n]); }; let jack = 0; const drm = cbm('dr');
+  for (const d of D[2]) { if (!d || !d[0]) continue; if (Math.random() >= (d[1] >= 1 ? 1 : d[1] * em * (d[0] === '$' ? 1 : drm)) * (GEARK(d[0]) ? gm : 1)) continue;   // 완제 장비는 1/2, 20레벨 이상 몬스터는 1/20
     const n = d[2] ? d[2] + Math.floor(Math.random() * (d[3] - d[2] + 1)) : 1, k = d[0];
     if (k === '$') jack += n; else if (k === '@s') add(rnd(['tp_home', 'tp_rand', 'ident']), 1); else if (k === '@z') add(rnd(['bless', 'holy', 'uncurse']), 1); else if (k === '@e') add(Math.random() < 0.4 ? 'scrW' : 'scrA', 1);
     else if (k === '@b') for (let i = 0; i < n; i++) add(rnd(['pc', 'ph', 'pw']), 1);
@@ -1452,6 +1563,7 @@ function useItem(id) { const it = IT[id]; if (P.dead || !it || !have(id)) return
     if (!to) { toast('이동할 곳을 찾지 못했습니다'); return; } take(id, 1); closeDlg(); teleport(to[0], to[1], to[2]); if (!to[2]) log('순간이동했습니다.'); }
   else if (it.use === 'uncurse') { let n = 0; for (const k of SLOTS) { const e = eqOf(k); if (e && e.bl < 0) { e.bl = 0; n++; } } if (!n) { toast('저주받은 장비를 착용하고 있지 않습니다'); return; } take(id, 1); ST = stats(); log('장비의 저주가 풀렸습니다.'); }
   else if (it.use === 'pet') { S.pet = S.pet ? 0 : 1; PET = null; log(S.pet ? '황금 여우를 불렀습니다. 떨어진 루엔과 아이템을 대신 주워 옵니다.' : '황금 여우를 돌려보냈습니다.'); }
+  else if (it.use === 'cbuff') { take(id, 1); S.bss[id] = Math.min(14400, (S.bss[id] || 0) + it.dur); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7, nos: 1 }); SND.play('gulp0', P.x, P.z); log(`${it.n}을(를) 사용했습니다. (남은 시간 ${Math.ceil(S.bss[id] / 60)}분)`); }
   else if (it.use === 'buff') { take(id, 1); S.bss[id] = 1200; ST = stats(); if (BFXL[id]) buffFx(id); else { addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7, nos: 1 }); SND.play('gulp0', P.x, P.z); } log(`${it.n}를 사용했습니다. (20분)`); }
   else if (it.use === 'learn') { const sk = SKD[it.cls] && SKD[it.cls].find(x => x.id === it.sk);
     if (it.cls !== CID) { toast(`${CLS[it.cls].name}만 읽을 수 있는 ${SKBOOK[it.cls]}입니다`); return; }
@@ -1488,6 +1600,94 @@ function shopHtml() { const tn = townN(), tab = SHOP.tab, row = (ic, name, d, bt
     for (const id of ids) { const it = IT[id]; h += row(iIcon(id), it.n, idesc(it).replace(/<br>/g, ' · ') + (it.use === 'learn' ? (S.skl[it.sk] ? ' · 이미 배운 스킬' : '') : it.st ? ` · 보유 ${have(id)}` : ''), `<button class="btn" data-a="sb_${id}_1">${fmt(it.pr)}</button>${it.st && it.pr <= 1000 ? `<button class="btn" data-a="sb_${id}_10">×10</button>` : ''}`); }
     if (!ids.length) h += '<p class="sm">이 마을 상인은 이런 물건을 팔지 않아요.</p>'; else if (tab === 'bk') h += `<p class="sm">${CC.name}의 상점 판매 스킬만 보여요. 기본 스킬은 레벨이 되면 저절로 익히고, 강력한 스킬의 ${SKBOOK[CID]}는 정해진 몬스터만 아주 드물게 떨어뜨려요.</p>`; else if (tab !== 'use') h += `<p class="sm">${CC.name}이(가) 착용할 수 있는 것만 보여요. 더 좋은 장비는 잿빛 야영지와 왕도 세리아 상인, 장인 제작, 몬스터 드롭으로 얻어요.</p>`; }
   return h + `</div><button class="x" data-a="close" aria-label="닫기">✕</button>`; }
+// ---- 캐시샵 (다이아 상점): 다이아(S.gem)로 편의·성장·상자·외형 상품을 산다. 강한 장비를 직접 팔지 않는다 (리니지식 혼합).
+//   다이아 충전(실제 결제)은 정식 출시 때 결제 서버와 함께 연다 — 지금은 충전 버튼이 안내만 띄운다. 확률형 상자는 확률을 모두 공개한다.
+const CGEM = '<svg class="cgem" viewBox="0 0 32 32"><defs><linearGradient id="cgg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4d8ff"/><stop offset=".45" stop-color="#8a64e8"/><stop offset="1" stop-color="#3a1e86"/></linearGradient></defs><path d="M16 3l10 9-10 17L6 12z" fill="url(#cgg)" stroke="#1a0c3a" stroke-width="1.4" stroke-linejoin="round"/><path d="M6 12h20M11 12l5-9 5 9-5 17z" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width=".9"/></svg>';
+const CTAB = [['rec', '추천'], ['conv', '편의'], ['grow', '성장'], ['box', '상자'], ['look', '외형'], ['dia', '다이아 충전']];
+const CBOX = {
+  b1: [['hp2', 10, 30], ['tp_home', 5, 18], ['tp_rand', 10, 15], ['bless', 1, 12], ['holy', 2, 10], ['c_exp', 1, 6], ['c_luck', 1, 5], ['scrA', 1, 3], ['scrW', 1, 1]],
+  b2: [['scrA', 1, 45], ['scrW', 1, 30], ['scrA', 2, 12], ['scrW', 2, 8], ['scrA', 3, 3], ['scrW', 3, 2]] };
+const CTTL = { t1: ['새벽의 수호자', '#e8d9a8'], t2: ['잿빛 사냥꾼', '#c8c2b8'], t3: ['심연을 걷는 자', '#c9a8ff'], t4: ['드라엔의 영웅', '#ffd36a'] };
+const CBL = { xp: 20, gd: 20 }, CBLW = 300, DAY = 864e5;
+const CSP = {
+  newbie: { tab: 'rec', n: '신규 모험가 꾸러미', ic: 'c_newbie', pr: 300, lim: 1, bd: '1회 한정', hot: 1, s: '여우 펫 · 가방 +8칸 · 비약 3개', d: '처음 드라엔에 발을 들인 모험가를 위한 꾸러미예요. 황금 여우가 이미 있으면 대신 다이아 150개를 돌려드려요.', got: [['pet_fox', 1], ['@bag', 1], ['c_exp', 3], ['tp_rand', 20], ['tp_home', 10], ['hp2', 30]] },
+  bless: { tab: 'rec', n: '드라엔의 축복 (30일)', ic: 'c_bless', pr: 490, bd: 'BEST', hot: 1, s: '경험치 +20% · 루엔 +20% · 무게 +300', d: '30일 동안 경험치 +20%, 루엔 획득 +20%, 최대 무게 +300이 적용돼요. 접속하지 않아도 기간은 흘러요. 다시 사면 기간이 30일 늘어나요.', got: [['@bless', 30]] },
+  grow: { tab: 'rec', n: '성장 꾸러미', ic: 'c_exp', pr: 450, wk: 3, bd: '25% 할인', s: '성장의 비약 5 + 행운의 부적 5', d: '성장의 비약 5개와 행운의 부적 5개를 묶었어요. 따로 살 때보다 25% 싸요. 한 주에 3번까지 살 수 있어요.', got: [['c_exp', 5], ['c_luck', 5]] },
+  fox: { tab: 'conv', n: '황금 여우 (루팅 펫)', ic: 'c_fox', pr: 400, lim: 1, s: '떨어진 루엔과 아이템을 대신 주움', d: '곁을 따라다니며 주인 근처 9m 안에 떨어진 루엔과 아이템을 달려가 대신 주워 와요. 영구 소장 상품이에요.', got: [['pet_fox', 1]] },
+  bag: { tab: 'conv', n: '가방 확장권', ic: 'c_bag', pr: 150, s: '가방 +8칸 (최대 80칸)', d: '가방을 8칸 넓혀요. 루엔 확장과 합쳐 최대 5번(80칸)까지 늘릴 수 있어요.', got: [['@bag', 1]], max: () => BAGX.length - (S.bx || 0) },
+  tp: { tab: 'conv', n: '순간이동 주문서 50장', ic: 'c_tp', pr: 60, q: 1, s: '근처 무작위 위치로 이동', d: '순간이동 주문서 50장 묶음이에요.', got: [['tp_rand', 50]] },
+  home: { tab: 'conv', n: '마을 귀환 주문서 30장', ic: 'scroll_home', pr: 60, q: 1, s: '가장 가까운 마을로 귀환', d: '마을 귀환 주문서 30장 묶음이에요.', got: [['tp_home', 30]] },
+  exp: { tab: 'grow', n: '성장의 비약', ic: 'c_exp', pr: 60, q: 1, s: '1시간 경험치 +50%', d: '마시면 1시간(사냥한 시간 기준) 동안 몬스터 경험치가 50% 늘어나요. 겹쳐 마시면 시간이 늘어나요 (최대 4시간).', got: [['c_exp', 1]] },
+  luck: { tab: 'grow', n: '행운의 부적', ic: 'c_luck', pr: 60, q: 1, s: '1시간 아이템 드랍 +30%', d: '지니면 1시간 동안 몬스터가 아이템을 떨어뜨릴 확률이 30% 올라가요. 루엔 드랍에는 영향이 없어요.', got: [['c_luck', 1]] },
+  gold: { tab: 'grow', n: '풍요의 주머니', ic: 'c_gold', pr: 40, q: 1, s: '1시간 루엔 획득 +50%', d: '1시간 동안 몬스터가 루엔을 더 자주, 더 많이 떨어뜨려요. 한 번에 떨어지는 루엔은 그래도 400을 넘지 않아요.', got: [['c_gold', 1]] },
+  box1: { tab: 'box', n: '모험가의 보급 상자', ic: 'c_box1', pr: 30, box: 'b1', q: 1, s: '물약·주문서·강화 주문서', d: '열면 아래 목록 중 하나가 나와요.' },
+  box1x: { tab: 'box', n: '보급 상자 10+1', ic: 'c_box1', pr: 300, box: 'b1', cnt: 11, bd: '1개 더', s: '상자 11개를 한 번에', d: '보급 상자 10개 값에 11개를 열어요.' },
+  box2: { tab: 'box', n: '고대 강화 상자', ic: 'c_box2', pr: 120, box: 'b2', q: 1, bd: 'NEW', s: '무기·방어구 강화 주문서 1~3장', d: '열면 무기 강화 주문서나 방어구 강화 주문서가 1~3장 나와요.' },
+  t1: { tab: 'look', n: '칭호 「새벽의 수호자」', ic: 'c_title', pr: 200, lim: 1, ttl: 't1', s: '이름 위에 칭호 표시', d: '캐릭터 이름 위에 칭호가 표시돼요. 산 뒤에는 외형 탭에서 언제든 바꿔 달 수 있어요. 능력치는 오르지 않아요.' },
+  t2: { tab: 'look', n: '칭호 「잿빛 사냥꾼」', ic: 'c_title', pr: 200, lim: 1, ttl: 't2', s: '이름 위에 칭호 표시', d: '캐릭터 이름 위에 칭호가 표시돼요. 능력치는 오르지 않아요.' },
+  t3: { tab: 'look', n: '칭호 「심연을 걷는 자」', ic: 'c_title', pr: 300, lim: 1, ttl: 't3', s: '보랏빛 칭호', d: '보랏빛으로 빛나는 칭호예요. 능력치는 오르지 않아요.' },
+  t4: { tab: 'look', n: '칭호 「드라엔의 영웅」', ic: 'c_title', pr: 500, lim: 1, ttl: 't4', bd: 'BEST', s: '황금빛 칭호', d: '황금빛으로 빛나는 최고급 칭호예요. 능력치는 오르지 않아요.' } };
+const CDIA = [[120, 0, 1200, 'dia1'], [600, 60, 5900, 'dia2'], [1300, 200, 11000, 'dia3'], [3300, 700, 29000, 'dia4'], [6800, 1800, 55000, 'dia5']];
+const CASH = { tab: 'rec', pop: null, q: 1, got: null, pay: null };
+const cwk = () => Math.floor((Date.now() / DAY + 3) / 7);   // 월요일 0시(UTC) 기준 주 번호
+const cblOn = () => (S.cbl || 0) > Date.now();
+const cbm = k => { let v = 0; for (const id in S.bss) if (S.bss[id] > 0 && IT[id] && IT[id].cb) v += IT[id].cb[k] || 0; if (cblOn()) v += CBL[k] || 0; return 1 + v / 100; };
+const cBought = id => (S.cb || {})[id] || 0, cWeek = id => S.cbw && S.cbw.w === cwk() ? S.cbw[id] || 0 : 0;
+// 지금 몇 개를 더 살 수 있는지 (제한 없으면 99)
+const cLeft = id => { const p = CSP[id]; let n = 99; if (p.lim) n = Math.min(n, p.lim - cBought(id)); if (p.wk) n = Math.min(n, p.wk - cWeek(id)); if (p.max) n = Math.min(n, p.max()); if (id === 'fox' && have('pet_fox')) n = 0; return Math.max(0, n); };
+const cIco = (ic, cls) => `<img class="${cls || 'cico'}" src="${AV(`icons/${/^(c_|dia)/.test(ic) ? 'a_' + ic : ic}.webp`)}" alt="" draggable="false">`;
+const cName = (id, n) => id === '@gem' ? `다이아 ${fmt(n)} (여우 대신 반환)` : id === '@bag' ? '가방 +8칸' : id === '@bless' ? `드라엔의 축복 ${n}일` : (IT[id] ? IT[id].n : id) + (n > 1 ? ` ×${n}` : '');
+const cIcon = id => id === '@gem' ? `<span class="cgi">${CGEM}</span>` : id === '@bag' ? cIco('c_bag') : id === '@bless' ? cIco('c_bless') : /^c_/.test(id) ? cIco(id) : iIcon(id);
+const cPrice = (v, big) => `<span class="cpr${big ? ' big' : ''}">${CGEM}<b>${fmt(v)}</b></span>`;
+function cashHtml() { const tab = CASH.tab;
+  let h = `<div class="cs"><aside class="cs-nav"><div class="cs-logo"><i>DRAEN</i><b>다이아 상점</b></div><nav>${CTAB.map(([k, t]) => `<button class="${k === tab ? 'on' : ''}${k === 'dia' ? ' dia' : ''}" data-a="cst_${k}">${t}</button>`).join('')}</nav>
+    <div class="cs-bal"><small>보유 다이아</small>${cPrice(S.gem, 1)}<button class="btn pri" data-a="cst_dia">충전</button></div></aside><main class="cs-main">`;
+  if (tab === 'rec') h += `<div class="cs-ban" style="background-image:url('${AV('icons/cs_banner.webp')}')"><div><small>${cblOn() ? `축복 적용 중 · ${Math.ceil((S.cbl - Date.now()) / DAY)}일 남음` : '30일 동안 계속되는 혜택'}</small><b>드라엔의 축복</b><p>경험치 +20% · 루엔 +20% · 무게 +300</p><button class="btn pri" data-a="cp_bless">자세히 보기</button></div></div>`;
+  if (tab === 'dia') { h += `<div class="cs-hd"><b>다이아 충전</b><span>처음 충전하는 상품은 보너스 다이아가 2배예요</span></div><div class="cs-grid">`;
+    CDIA.forEach(([n, b, won, ic], i) => { const fst = !(S.cdf || {})[i]; h += `<button class="cs-card dia" data-a="cpay_${i}">${fst && b ? '<i class="cbd">첫 충전 2배</i>' : ''}<span class="cs-art">${cIco(ic)}</span><b>다이아 ${fmt(n)}</b><small>${b ? `+ 보너스 ${fmt(fst ? b * 2 : b)}` : '&nbsp;'}</small><span class="cwon">₩${fmt(won)}</span></button>`; });
+    h += '</div>'; }
+  else { if (tab !== 'rec') h += `<div class="cs-hd"><b>${CTAB.find(t => t[0] === tab)[1]}</b><span>${{ conv: '사냥을 편하게 해 주는 상품', grow: '사냥한 시간 동안 효과가 이어져요', box: '확률형 상품 · 상품을 누르면 모든 확률을 볼 수 있어요', look: '능력치에 영향을 주지 않는 꾸미기 상품' }[tab]}</span></div>`;
+    h += '<div class="cs-grid">';
+    const POP = ['fox', 'box2', 'exp', 'bag'];
+    for (const [id, p] of Object.entries(CSP).filter(e => e[1].tab === tab).concat(tab === 'rec' ? POP.map(i => [i, CSP[i]]) : [])) { if (tab === 'rec' && id === POP[0]) h += '</div><div class="cs-hd sub"><b>인기 상품</b><span>많이 찾는 상품</span></div><div class="cs-grid">'; const left = cLeft(id), own = p.ttl && cBought(id), wear = own && S.ttl === p.ttl;
+      h += `<button class="cs-card${left ? '' : ' sold'}${p.hot ? ' hot' : ''}" data-a="cp_${id}">${p.bd ? `<i class="cbd">${p.bd}</i>` : ''}<span class="cs-art">${cIco(p.ic)}</span><b>${p.n}</b><small${p.ttl ? ` class="tt" style="color:${CTTL[p.ttl][1]}"` : ''}>${p.ttl ? `「${CTTL[p.ttl][0]}」` : p.s}</small>${own ? `<span class="cown">${wear ? '장착 중' : '보유'}</span>` : left ? cPrice(p.pr) : `<span class="cown">${p.wk ? '이번 주 구매 완료' : '구매 완료'}</span>`}${p.wk && left ? `<em>이번 주 ${left}/${p.wk}</em>` : p.lim && left ? '<em>1회 한정</em>' : ''}</button>`; }
+    h += '</div>'; }
+  h += `<footer class="cs-legal">다이아로 산 상품은 산 날부터 7일 안에, 쓰지 않았다면 청약철회할 수 있어요 (상자처럼 열면 바로 결과가 나오는 상품과 이미 적용된 기간 상품은 제외). 미성년자가 법정대리인 동의 없이 결제한 경우 취소할 수 있어요. 확률형 상품의 확률은 각 상품 화면에 모두 공개돼 있어요.</footer></main>`;
+  if (CASH.pop) h += cashPop(CASH.pop); else if (CASH.got) h += cashGot(); else if (CASH.pay != null) h += cashPay(CASH.pay);
+  return h + `</div><button class="x" data-a="close" aria-label="닫기">✕</button>`; }
+function cashPop(id) { const p = CSP[id], left = cLeft(id), q = Math.max(1, Math.min(CASH.q, p.q ? Math.min(10, left) : 1)), cost = p.pr * q, own = p.ttl && cBought(id);
+  let h = `<div class="cs-pop"><div class="cs-box"><div class="cs-pa">${cIco(p.ic, 'cbig')}</div><div class="cs-pb"><b>${p.n}</b><p>${p.d}</p>`;
+  if (p.got) h += `<ul class="cs-inc">${p.got.map(([g, n]) => `<li>${cIcon(g)}<span>${cName(g, n)}</span></li>`).join('')}</ul>`;
+  if (p.box) { const T = CBOX[p.box], s = T.reduce((a, r) => a + r[2], 0); h += `<table class="cs-prob"><tr><th>나오는 상품</th><th>확률</th></tr>${T.map(([g, n, w]) => `<tr><td>${cIcon(g)}${cName(g, n)}</td><td>${(w / s * 100).toFixed(w / s * 100 % 1 ? 1 : 0)}%</td></tr>`).join('')}</table>`; }
+  if (p.ttl) h += `<p class="cs-ttl" style="color:${CTTL[p.ttl][1]}">「${CTTL[p.ttl][0]}」<br><span>${esc(S.nm || '용사')}</span></p>`;
+  h += '</div></div><div class="cs-buy">';
+  if (own) h += `<span class="cs-left">보유 중인 칭호예요</span><button class="btn" data-a="cpx">닫기</button><button class="btn pri" data-a="cttl_${p.ttl}">${S.ttl === p.ttl ? '칭호 떼기' : '칭호 달기'}</button>`;
+  else { if (p.q && left > 1) h += `<span class="cs-q"><button class="btn" data-a="cq_-1">−</button><b>${q}</b><button class="btn" data-a="cq_1">+</button></span>`;
+    h += `<span class="cs-left">${left ? `구매 후 다이아 ${fmt(Math.max(0, S.gem - cost))}` : '더 살 수 없어요'}</span><button class="btn" data-a="cpx">취소</button><button class="btn pri${left && S.gem >= cost ? '' : ' off'}" data-a="cbuy_${id}">${cPrice(cost)}${p.box ? ' 열기' : ' 구매'}</button>`; }
+  return h + '</div></div>'; }
+function cashGot() { const L = CASH.got;
+  return `<div class="cs-pop got"><div class="cs-rays"></div><div class="cs-gt"><small>획득</small><b>${L.title}</b></div><ul class="cs-gl">${L.items.map(([g, n], i) => `<li class="${/^scr[WA]$/.test(g) ? 'r2' : /^(c_|pet_fox|@)/.test(g) ? 'r1' : ''}" style="--d:${(i * 0.06).toFixed(2)}s">${cIcon(g)}<span>${cName(g, n)}</span></li>`).join('')}</ul><div class="cs-buy"><button class="btn pri" data-a="cpx">확인</button></div></div>`; }
+function cashPay(i) { const [n, b, won, ic] = CDIA[i], fst = !(S.cdf || {})[i];
+  return `<div class="cs-pop"><div class="cs-box"><div class="cs-pa">${cIco(ic, 'cbig')}</div><div class="cs-pb"><b>다이아 ${fmt(n)}${b ? ` + 보너스 ${fmt(fst ? b * 2 : b)}` : ''}</b><p>결제 금액 ₩${fmt(won)} (부가세 포함)</p><p class="cs-warn">결제는 정식 출시 때 구글 플레이 결제로 열려요. 지금은 결제가 되지 않고, 돈이 나가지 않아요.</p></div></div><div class="cs-buy"><button class="btn pri" data-a="cpx">확인</button></div></div>`; }
+// 구매: 다이아를 내고 상품을 바로 넣는다. 가방이나 무게가 모자라면 다이아를 받기 전에 막는다
+function cashBuy(id) { const p = CSP[id], left = cLeft(id), q = Math.max(1, Math.min(CASH.q, p.q ? Math.min(10, left) : 1)), cost = p.pr * q;
+  if (NET) { toast('온라인 서버에서는 아직 다이아 상점을 쓸 수 없어요'); return; }
+  if (!left) { toast('더 살 수 없는 상품이에요'); return; }
+  if (S.gem < cost) { CASH.pop = null; CASH.pay = null; CASH.tab = 'dia'; toast('다이아가 부족해요'); return; }
+  let items = [];
+  if (p.box) { const T = CBOX[p.box], s = T.reduce((a, r) => a + r[2], 0); for (let k = 0; k < (p.cnt || 1) * q; k++) { let r = Math.random() * s, e = T[0]; for (const t of T) { if ((r -= t[2]) < 0) { e = t; break; } } items.push([e[0], e[1]]); } }
+  else if (p.got) items = p.got.map(([g, n]) => [g, g[0] === '@' ? n : n * q]);
+  if (id === 'newbie' && have('pet_fox')) items = items.filter(g => g[0] !== 'pet_fox');
+  const M = {}; for (const [g, n] of items) M[g] = (M[g] || 0) + n; items = Object.entries(M);
+  const real = items.filter(([g]) => g[0] !== '@'), newSlots = real.filter(([g]) => !IT[g].st || !have(g)).length;
+  if (real.length && WT.lv >= 3) { toast('무게 100% — 가방을 비운 뒤에 사 주세요'); return; }
+  if (newSlots > bagN() - bagUsed()) { toast(`가방 칸이 ${newSlots - (bagN() - bagUsed())}칸 모자라요`); return; }
+  S.gem -= cost; S.cb = S.cb || {}; S.cb[id] = (S.cb[id] || 0) + q; if (p.wk) { if (!S.cbw || S.cbw.w !== cwk()) S.cbw = { w: cwk() }; S.cbw[id] = (S.cbw[id] || 0) + q; }
+  for (const [g, n] of items) { if (g === '@bag') S.bx = Math.min(BAGX.length, (S.bx || 0) + n); else if (g === '@bless') S.cbl = Math.max(Date.now(), S.cbl || 0) + n * DAY; else give(g, n); }
+  if (id === 'newbie' && !items.some(g => g[0] === 'pet_fox')) { S.gem += 150; items.push(['@gem', 150]); }
+  if (p.ttl) { S.ttl = p.ttl; }
+  ST = stats(); wUpd(); save(); SND.ui('open'); log(`[다이아 상점] ${p.n}${q > 1 ? ' ×' + q : ''} — 다이아 ${fmt(cost)}`);
+  CASH.pop = null; CASH.q = 1; CASH.got = { title: p.ttl ? `칭호 「${CTTL[p.ttl][0]}」 장착` : p.n, items: p.ttl ? [] : items.map(([g, n]) => g === '@gem' ? ['@gem', n] : [g, n]) }; }
 // ---- 제작: 장인마다 만드는 물건이 정해져 있고 그 마을까지 재료를 들고 가야 한다
 const CRAFT_AS = { smith: 'smith', tailor: 'tailor', leatherworker: 'tailor', jeweler: 'jeweler' };
 const rcpFee = r => Math.round(r[3] * (1 - ST.cf / 100));
@@ -1778,7 +1978,7 @@ function hurtMob(m, mult, kind) {
 }
 function killMob(m) {
   m.dead = true; m.deadT = 0; m.hp = 0; if (P.target === m) P.target = null;
-  if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; if (T.dragon) dragonDie(m); else { SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); } if (T.boss || clock - (HIT.kT || -9) > 1.2) { HIT.kT = clock; HIT.stop = Math.max(HIT.stop, 0.09); } shake = Math.max(shake, 4);   /* the kill pause at most once per 1.2 s: a crowd dying tick after tick under an area spell froze the fight at every tick */ gainExp(Math.max(1, Math.round(T.exp * m.rw * (T.tank || 1) * expMul(m.lv)))); const DR = DROP[m.type], [LT, jack] = NET ? [[], 0] : loot(m), [g, jg] = NET ? [Math.round(T.gold * m.rw * (0.7 + Math.random() * 0.6)), 0] : goldRoll(m, T, jack); if (g + jg > 0) { dropItem('gold', g + jg, jg ? 1 : 0, m.x, m.z); SND.play('coins', m.x, m.z, T.boss ? 12 : m.elite ? 8 : 5); }
+  if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; if (T.dragon) dragonDie(m); else { SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); } if (T.boss || clock - (HIT.kT || -9) > 1.2) { HIT.kT = clock; HIT.stop = Math.max(HIT.stop, 0.09); } shake = Math.max(shake, 4);   /* the kill pause at most once per 1.2 s: a crowd dying tick after tick under an area spell froze the fight at every tick */ gainExp(Math.max(1, Math.round(T.exp * m.rw * (T.tank || 1) * expMul(m.lv) * cbm('xp')))); const DR = DROP[m.type], [LT, jack] = NET ? [[], 0] : loot(m), [g, jg] = NET ? [Math.round(T.gold * m.rw * (0.7 + Math.random() * 0.6)), 0] : goldRoll(m, T, jack, cbm('gd')); if (g + jg > 0) { dropItem('gold', g + jg, jg ? 1 : 0, m.x, m.z); SND.play('coins', m.x, m.z, T.boss ? 12 : m.elite ? 8 : 5); }
     if (g + jg > 0) for (let i = 0; i < (T.boss ? 14 : m.elite ? 8 : 5); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 2.4, vz: (Math.random() - 0.5) * 1.6, vh: 2.5 + Math.random() * 1.5, t: 0 });
     if (jg) { toast(`${jack >= 20 ? '대박!' : '루엔 주머니!'} 루엔 ${jg.toLocaleString()}`); log(`${jack >= 20 ? '대박! ' : ''}묵직한 루엔 주머니가 떨어졌습니다.`); SND.play('coins', m.x, m.z, 12); for (let i = 0; i < (jack >= 20 ? 26 : 12); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 3.4, vz: (Math.random() - 0.5) * 2.4, vh: 2.5 + Math.random() * 2.5, t: -Math.random() * 0.25 }); }
     for (const [id, n, e] of LT) dropItem(id, n, e, m.x, m.z); if (T.boss) { toast(T.name + ' 처치!'); shake = Math.max(shake, 6); }
@@ -3641,7 +3841,7 @@ function drawFx() {
     if (bar != null) { const w = 26 + z * 12, hh = 2 + z * 1.3; c.fillStyle = 'rgba(0,0,0,.85)'; c.fillRect(X - w / 2 - 1, Y + 3, w + 2, hh + 2); c.fillStyle = '#140806'; c.fillRect(X - w / 2, Y + 4, w, hh); const gr = c.createLinearGradient(0, Y + 4, 0, Y + 4 + hh); gr.addColorStop(0, barCol[0]); gr.addColorStop(1, barCol[1]); c.fillStyle = gr; c.fillRect(X - w / 2, Y + 4, w * Math.max(0, bar), hh); } };
   for (const d of drops) { if (d.t < DPOP || (DLIFE - d.t < 12 && (clock * 5 | 0) % 2)) continue; const [X, Y] = toScr(d.tx, d.tz, 1.15 + d.li * 0.28); if (X < -60 || Y < -20 || X > innerWidth + 60 || Y > innerHeight + 20) continue; const f1 = Math.round(8 + z * 1.3); ctext(c, dropName(d), X, Y, `700 ${f1}px "Noto Sans KR", sans-serif`, f1, d.rare === 2 ? '#ff9cf0' : d.rare ? '#ffe28c' : d.id === 'gold' ? '#f2cf6a' : IT[d.id].k === 'use' ? '#bfe6a8' : '#d6d0c4'); }
   for (const q of SUM) if (!q.dead) plate(q, null, '', mobH(q) * 1.45 + 0.3 + (PETD[q.sum].fly ? 1.1 : 0), q.hp / q.max, ['#86b860', '#2c4e1a'], q.lv);
-  if (S.names) { plate(P, S.nm || '용사', '#efe6d2', 2.6 * SZ.hero, P.hp / ST.maxHp, ['#86b860', '#2c4e1a']); for (const o of others) if (!o.dead) plate(o, o.name, '#a8d4ff', 2.6 * SZ.hero, o.hp < o.max ? o.hp / o.max : null, ['#86b860', '#2c4e1a'], o.lv); for (const n of npcs) plate(n, n.name, '#d8c08a', 2.6 * SZ.hero); for (const m of mobs) { if (m.dead || m.kind !== 'wolf') continue; const near = Math.hypot(m.x - P.x, m.z - P.z); if (m === P.target || m.hp < m.max || near < (isBoss(m) ? 14 : 6)) plate(m, m.name, lvCol(m), mobH(m) + 0.35, m === P.target || m.hp < m.max || isBoss(m) ? m.hp / m.max : null, ['#d04a36', '#6a0e08'], m.lv); } }
+  if (S.names) { plate(P, S.nm || '용사', '#efe6d2', 2.6 * SZ.hero, P.hp / ST.maxHp, ['#86b860', '#2c4e1a']); if (S.ttl && CTTL[S.ttl]) { const [X, Y] = toScr(P.x, P.z, 2.6 * SZ.hero), f2 = Math.round(8 + z * 1.3); ctext(c, `「${CTTL[S.ttl][0]}」`, X, Y - Math.round(9 + z * 1.6) - 2, `700 ${f2}px "Nanum Myeongjo", serif`, f2, CTTL[S.ttl][1]); } for (const o of others) if (!o.dead) plate(o, o.name, '#a8d4ff', 2.6 * SZ.hero, o.hp < o.max ? o.hp / o.max : null, ['#86b860', '#2c4e1a'], o.lv); for (const n of npcs) plate(n, n.name, '#d8c08a', 2.6 * SZ.hero); for (const m of mobs) { if (m.dead || m.kind !== 'wolf') continue; const near = Math.hypot(m.x - P.x, m.z - P.z); if (m === P.target || m.hp < m.max || near < (isBoss(m) ? 14 : 6)) plate(m, m.name, lvCol(m), mobH(m) + 0.35, m === P.target || m.hp < m.max || isBoss(m) ? m.hp / m.max : null, ['#d04a36', '#6a0e08'], m.lv); } }
   // quest marker over the guard
   const q = curQ(), gd = q && npcs.find(n => n.id === q.giver), mk = q && (!S.qa || S.qn >= qGoal()); if (gd && mk) { const [X, Y] = toScr(gd.x, gd.z, 3.55); const by = Math.sin(clock * 4) * 3, ch = S.qa ? '?' : '!'; const fs = Math.round(18 + z * 4); c.font = `${fs}px "Black Han Sans"`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = '#1a1006'; c.strokeText(ch, X, Y + by); const gr = c.createLinearGradient(0, Y + by - fs * 0.8, 0, Y + by); gr.addColorStop(0, '#f8e0a0'); gr.addColorStop(1, '#c87818'); c.fillStyle = gr; c.fillText(ch, X, Y + by); }
   for (const o of fx) {
@@ -4001,7 +4201,7 @@ function hud() {
   if (key !== lastHud) { lastHud = key; $('hpT').textContent = `${fmt(Math.ceil(P.hp))} / ${fmt(ST.maxHp)}`; $('mpT').textContent = `${fmt(P.mp)} / ${fmt(ST.maxMp)}`; $('lvT').textContent = S.lv; $('goldT').textContent = fmt(S.gold); $('gemT').textContent = fmt(S.gem); $('acT').textContent = acNow(); $('mrT').textContent = ST.mr; $('expB').style.width = (S.exp / need(S.lv) * 100) + '%'; $('expT').textContent = `EXP ${(S.exp / need(S.lv) * 100).toFixed(2)}%`; $('potT').textContent = potN(); }
   { // every effect on the hero: skill buffs, potion buffs, the blessing / holy scroll; the quest panel then moves down to clear the row
     const sb = Object.keys(P.sb || {}).filter(k => P.sb[k] > 0 && SKI[k] && SKI[k].sb), bs = Object.keys(S.bss).filter(id => S.bss[id] > 0 && IT[id]), tm = v => v >= 60 ? Math.ceil(v / 60) + '분' : Math.ceil(v);
-    setv('bufs', Object.keys(BP).map(k => S.bf[k] > 0 ? k + tm(S.bf[k]) : '').join('') + '|' + sb.map(k => k + tm(P.sb[k])).join() + '|' + bs.map(id => id + tm(S.bss[id])).join(), () => { $('bufs').innerHTML = sb.map(k => `<i class="bi sk" title="${esc(SKI[k].n)}">${ICO(SKI[k].ic)}<b>${tm(P.sb[k])}</b></i>`).join('') + Object.keys(BP).filter(k => S.bf[k] > 0).map(k => `<i class="bi" style="--c:${BP[k].col}" title="${BP[k].name}">${BP_ICON[k] ? ICO(BP_ICON[k]) : BP[k].name[0]}<b>${tm(S.bf[k])}</b></i>`).join('') + bs.map(id => `<i class="bi sc" title="${esc(IT[id].n)}">${iIcon(id)}<b>${tm(S.bss[id])}</b></i>`).join(''); qpFit(); }); }
+    setv('bufs', Object.keys(BP).map(k => S.bf[k] > 0 ? k + tm(S.bf[k]) : '').join('') + '|' + sb.map(k => k + tm(P.sb[k])).join() + '|' + bs.map(id => id + tm(S.bss[id])).join() + '|' + (cblOn() ? Math.ceil((S.cbl - Date.now()) / DAY) : ''), () => { $('bufs').innerHTML = sb.map(k => `<i class="bi sk" title="${esc(SKI[k].n)}">${ICO(SKI[k].ic)}<b>${tm(P.sb[k])}</b></i>`).join('') + Object.keys(BP).filter(k => S.bf[k] > 0).map(k => `<i class="bi" style="--c:${BP[k].col}" title="${BP[k].name}">${BP_ICON[k] ? ICO(BP_ICON[k]) : BP[k].name[0]}<b>${tm(S.bf[k])}</b></i>`).join('') + bs.map(id => `<i class="bi sc" title="${esc(IT[id].n)}">${iIcon(id)}<b>${tm(S.bss[id])}</b></i>`).join('') + (cblOn() ? `<i class="bi sc" title="드라엔의 축복">${ICO('a_c_bless')}<b>${Math.ceil((S.cbl - Date.now()) / DAY)}일</b></i>` : ''); qpFit(); }); }
   setv('qart', Object.keys(S.ar || {}).join() + '|' + Object.keys(S.abx || {}).join() + '|' + S.qs.join() + '|' + S.qp + '|' + S.hq + '|' + S.ab.join() + '|' + S.abp + '|' + Math.floor(clock), qPaint);
   for (const { k: sk, i: si, b, cd, ct, cn } of ALLS) { const i = sk + si, e = sGet(sk, si), s = qSk(e), p = s ? Math.ceil(s.t / s.cd * 180) * 2 : 0, id = e && !SK[e] ? e.slice(2) : null;
     setv('cd' + i, p, p => cd.style.background = p > 0 ? `conic-gradient(rgba(0,0,0,.66) ${p}deg, transparent 0)` : 'none');
@@ -4141,7 +4341,7 @@ function ipopPlace(d) { const pp = d.querySelector('.ipop'); if (!pp) return; co
     const cx = (c.left - R.left) / k + op.scrollLeft, cy = (c.top - R.top) / k + op.scrollTop, cw = c.width / k;
     let x = cx + cw + 6; if (x + W > ow - 4) x = cx - W - 6; if (x < 4) x = Math.max(4, Math.min(ow - W - 4, cx + cw / 2 - W / 2));
     let y = cy - 4; y = Math.max(4 + op.scrollTop, Math.min(y, op.scrollTop + op.clientHeight - H - 4)); pp.style.left = x + 'px'; pp.style.top = Math.max(0, y) + 'px'; pp.style.visibility = 'visible'; }); }
-function openDlg(kind) {
+function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CASH.got = CASH.pay = null; kind = 'cash'; } else if (kind === 'cash' && dlgKind !== 'cash') { CASH.pop = CASH.got = CASH.pay = null; }
   SND.ui('open'); const d = $('dlg'); let h = ''; { const tn = npcs.find(n => n.id === kind); if (tn) tn.tk = tn.t; }
   if (kind === 'guardOld') { const done = S.qDone >= S.qGoal; h = done ? `<h3>마을 경비병</h3><p>정말 고맙소, 용사여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.</p><div class="row"><button class="btn pri" data-a="reward">보상 받기 (5,000 루엔 · 경험치 2,000)</button></div>` : `<h3>마을 경비병</h3><p>숲에서 내려온 늑대들이 다리 건너 동쪽 들판을 어슬렁거리고 있소. 늑대 ${S.qGoal}마리를 처치해 주시오. (${S.qDone}/${S.qGoal})</p><div class="row"><button class="btn" data-a="close">알겠소</button><button class="btn pri" data-a="go">사냥터로 이동</button></div>`; }
   else if (kind === 'guard') h = `<h3>마을 경비병</h3>${questDlg('guard') || '<p>마을은 내가 지키고 있소. 초원에 나간다면 훈련장 교관과 야영지의 사냥꾼부터 만나 보시오.</p>'}<div class="row"><button class="btn" data-a="close">닫기</button></div>`;
@@ -4153,6 +4353,7 @@ function openDlg(kind) {
   else if (kind === 'teleporter' && WORLD) h = tpHtml();
   else if (!NET && kind === 'seria') h = enchHtml(kind);
   else if (NPC_TALK[kind]) h = `<h3>${esc(giverName(kind) || kind)}</h3><p>${NPC_TALK[kind]}</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'cash') h = cashHtml();
   else if (kind === 'qslot') h = qHtml();
   else if (kind === 'skills') h = skHtml();
   else if (kind === 'job') h = jobHtml();
@@ -4161,7 +4362,7 @@ function openDlg(kind) {
   else h = `<h3>${{ event: '이벤트', gems: '다이아 충전', menu: '메뉴' }[kind] || '알림'}</h3><p>아직 준비 중인 기능이에요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   // re-rendering the same window keeps every scrolled box (bag grid, item info, shop list…) where it was
   const keep = dlgKind === kind && $('modal').classList.contains('on') ? [...d.querySelectorAll('*')].map((e, i) => e.scrollTop > 0 ? [e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim(), d.querySelectorAll(e.tagName).length && [...d.querySelectorAll(e.tagName)].indexOf(e), e.scrollTop] : null).filter(Boolean) : [];
-  d.innerHTML = h; ipopPlace(d); for (const [k, ix, y] of keep) { const e = [...d.querySelectorAll(k.split('.')[0])][ix]; if (e && e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim() === k) e.scrollTop = y; } d.classList.toggle('wide', /^(menu|char|bag|skills|job)$/.test(kind));  d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on'); invFit();
+  d.innerHTML = h; ipopPlace(d); for (const [k, ix, y] of keep) { const e = [...d.querySelectorAll(k.split('.')[0])][ix]; if (e && e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim() === k) e.scrollTop = y; } d.classList.toggle('wide', /^(menu|char|bag|skills|job)$/.test(kind)); d.classList.toggle('cashd', kind === 'cash');  d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on'); invFit();
 }
 // ---- status window + bag (one two-pane window, opened from the portrait, 가방 or the menu) ----
 const INV = { sel: '' };
@@ -4229,6 +4430,13 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'qacc') { S.qa = 1; S.qn = 0; save(); renderQuest(); const q = curQ(); log(`[${q.t}] 수락 — ${q.d} ${qGoal()}`); toast('퀘스트 수락'); openDlg(dlgKind); }
   else if (k === 'qrw') qReward();
   else if (NET && /^buy/.test(k)) netBuy(k);
+  else if (k.startsWith('cst_')) { CASH.tab = k.slice(4); CASH.pop = CASH.got = CASH.pay = null; const g = $('dlg').querySelector('.cs-main'); if (g) g.scrollTop = 0; SND.ui('click'); openDlg('cash'); }
+  else if (k.startsWith('cp_')) { CASH.pop = k.slice(3); CASH.q = 1; CASH.got = CASH.pay = null; SND.ui('click'); openDlg('cash'); }
+  else if (k.startsWith('cpay_')) { CASH.pay = +k.slice(5); CASH.pop = CASH.got = null; SND.ui('click'); openDlg('cash'); }
+  else if (k === 'cpx') { CASH.pop = CASH.got = CASH.pay = null; openDlg('cash'); }
+  else if (k.startsWith('cq_')) { CASH.q = Math.max(1, Math.min(10, CASH.q + +k.slice(3))); openDlg('cash'); }
+  else if (k.startsWith('cbuy_')) { cashBuy(k.slice(5)); openDlg('cash'); }
+  else if (k.startsWith('cttl_')) { const t = k.slice(5); S.ttl = S.ttl === t ? '' : t; save(); CASH.pop = null; toast(S.ttl ? `칭호 「${CTTL[t][0]}」를 달았습니다` : '칭호를 뗐습니다'); openDlg('cash'); }
   else if (k.startsWith('st_')) { SHOP.tab = k.slice(3); const l = $('dlg').querySelector('.list'); if (l) l.scrollTop = 0; openDlg(dlgKind); }
   else if (k.startsWith('sb_')) { const i = k.lastIndexOf('_'), id = k.slice(3, i), n = +k.slice(i + 1), it = IT[id], cost = it.pr * n; if (S.gold < cost) toast('루엔이 부족합니다'); else if (give(id, n)) { S.gold -= cost; SND.ui('open'); log(`${it.n}${n > 1 ? ' ' + n + '개' : ''}을(를) 구입했습니다.`); save(); } openDlg(dlgKind); }
   else if (k.startsWith('ss_')) { const i = k.lastIndexOf('_'); bagOut(k.slice(3, i), +k.slice(i + 1), 1); openDlg(dlgKind); }
@@ -4996,7 +5204,7 @@ function gSel(pick) { const d = ACC.db(), u = d.u[GATE.s.id], srv = GATE.s.srv, 
   // ?maxall=1: 밸런스 시험용 — 네 직업을 Lv70 · 최고 장비(무기 +7 · 방어구는 안전 강화까지) · 스킬 전부 · 물약·버프 물약·주문서 넉넉히 · 1,000만 루엔으로 한 번씩 만든다 (이미 있는 이름은 건드리지 않는다)
   if (MAXALL && !NET && u && srv) { const enx = id => IT[id].acc ? 0 : IT[id].k === 'wpn' ? 7 : IT[id].safe || 0, E = o => Object.fromEntries(Object.entries(o).filter(([k, v]) => IT[v]).map(([k, v]) => [k, { id: v, en: enx(v) }])), G = a => a.filter(id => IT[id]).map(id => ({ id, en: enx(id) }));   // 무기 +7, 방어구는 안전 강화까지, 장신구 +0
     const USE = [['hp3', 100], ['hp2', 50], ['tp_home', 30], ['tp_rand', 30], ['bless', 30], ['holy', 30], ['ident', 10], ['uncurse', 5]].map(([id, n]) => ({ id, n }));
-    const base = (cls, eq, bag, x) => Object.assign({ lv: 70, exp: 0, gold: 10000000, pot: 0, scrW: 20, scrA: 20, eqc: cls, kit: { [cls]: 1 }, eq: E(eq), bag: G(bag).concat(USE), skl: Object.fromEntries(SKD[cls].filter(s => !s.job || !x || !x.job || s.job === x.job).map(s => [s.id, 1])) }, x || {});
+    const base = (cls, eq, bag, x) => Object.assign({ lv: 70, exp: 0, gold: 10000000, gem: 50000, pot: 0, scrW: 20, scrA: 20, eqc: cls, kit: { [cls]: 1 }, eq: E(eq), bag: G(bag).concat(USE), skl: Object.fromEntries(SKD[cls].filter(s => !s.job || !x || !x.job || s.job === x.job).map(s => [s.id, 1])) }, x || {});
     const T = [['knight_m', '시험기사', base('knight', { wpn: 'sw_dk', shield: 'sd_garg', helm: 'hm_fallen', armor: 'ar_fallen', shirt: 'sh_oath_s', cloak: 'ck_dk', gloves: 'gl_fallen', boots: 'bt_fallen', neck: 'nk_shadow', ring1: 'rg_orc', ring2: 'rg_golem', ear: 'er_flame', belt: 'bl_giant' }, ['bl_chief'], { bp: { c: 30, h: 0, w: 0, s: 30 } })],
       ['archer_m', '시험레인저', base('archer', { wpn: 'bw_obsid', helm: 'hm_shadow', armor: 'ar_shadow', shirt: 'sh_oath_d', cloak: 'ck_dk', gloves: 'gl_archer', boots: 'bt_shadow', neck: 'nk_shadow', ring1: 'rg_archer', ring2: 'rg_orc', ear: 'er_flame', belt: 'bl_chief' }, ['bw_frost'], { job: 'r', bp: { c: 0, h: 30, w: 0, s: 30 } })],
       ['archer_f', '시험드루이드', base('archer', { wpn: 'bw_obsid', helm: 'hm_fsilver', armor: 'ar_sage', shirt: 'sh_oath_d', cloak: 'ck_star', gloves: 'gl_fsilver', boots: 'bt_yeti', neck: 'nk_shadow', ring1: 'rg_frost', ring2: 'rg_mana', ear: 'er_sap', belt: 'bl_yeti' }, ['ck_dk'], { job: 'd', bp: { c: 0, h: 0, w: 0, s: 30 }, pets: { wolf: { lv: 70, exp: 0 }, eagle: { lv: 70, exp: 0 }, bear: { lv: 70, exp: 0 }, lion: { lv: 70, exp: 0 } } })],
