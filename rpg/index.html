@@ -658,7 +658,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=323" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=324" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -740,19 +740,31 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=323"></script>
+<script src="audio.js?v=324"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 323;
+const CELL = 80, AX = 40, AY = 60, V = 324;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
 const IMG = {}, $ = id => document.getElementById(id);
-const loadImg = (k, s) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[k] = i; ok(); }; i.onerror = () => no(s); i.src = s + '?v=' + V; });
+// asset addresses (tools/build/rpgpack.py, run when the game is published): pak.json lists the packs (files fetched together, joined into one
+// download: a monster's sheets, a map block's three files, 2 x 2 town tiles, the ground materials) and a hash per folder. AV gives a file the
+// address of its folder's hash, so an update re-downloads only what changed (it used to be ?v=<build> on everything); blobOf cuts a file out of
+// its pack (one download for all of them, the pack kept for the next few files) or fetches it on its own. A local checkout has no pak.json: loose files, ?v=V
+let PAK = null; const PAKP = fetch('pak.json?v=' + V).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { if (j && j.p) { j.f = {}; for (const k in j.p) { let o = 0; for (const [f, n] of j.p[k][1]) { j.f[f] = [k, o, n]; o += n; } } PAK = j; } return PAK; });
+const AV = p => p + '?v=' + ((PAK && PAK.d[p.slice(0, Math.max(0, p.lastIndexOf('/')))]) || V);
+const PKC = new Map(), MIME = { webp: 'image/webp', png: 'image/png', bin: 'application/octet-stream', json: 'application/json' };
+const blobOf = p => PAKP.then(() => { const e = PAK && PAK.f[p]; if (!e) return fetch(AV(p)).then(r => r.ok ? r.blob() : Promise.reject(p));
+  let q = PKC.get(e[0]); if (q) PKC.delete(e[0]); else { q = fetch(e[0] + '?v=' + PAK.p[e[0]][0]).then(r => r.ok ? r.blob() : Promise.reject(e[0])); q.catch(() => PKC.delete(e[0])); } PKC.set(e[0], q); if (PKC.size > 12) PKC.delete(PKC.keys().next().value);
+  return q.then(b => b.slice(e[1], e[1] + e[2], MIME[p.slice(p.lastIndexOf('.') + 1)] || '')); });
+// an <img> filled from blobOf (packed files have no address of their own)
+const blobImg = (im, p) => blobOf(p).then(b => { const u = URL.createObjectURL(b); const done = () => URL.revokeObjectURL(u); im.addEventListener('load', done, { once: true }); im.addEventListener('error', done, { once: true }); im.src = u; }, () => { if (im.onerror) im.onerror(); });
+const loadImg = (k, s) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[k] = i; ok(); }; i.onerror = () => no(s); i.src = AV(s); });
 const sx = x => (x - X0) * PPM, sy = (z, h) => (TOP + z * SP - (h || 0) * CP) * PPM;
 
 // ================= animation tables (rows in the sheets: anim*8 + direction) =================
@@ -1341,7 +1353,7 @@ function idesc(it, b) { if (it.st) return (it.bp ? BP[it.bp].d + (S.bf[it.bp] > 
   L.push(`${it.mat ? '재질 ' + it.mat + ' · ' : ''}무게 ${it.w}${it.acc ? ' · 강화 불가' : ' · 안전 +' + it.safe} · ${clsTxt(it)}`);
   if (b && b.un) L.push('미확인 — 확인 주문서를 쓰면 축복·저주와 강화 수치가 보여요'); return L.join('<br>'); }
 const MATF = { 강철: 'saturate(.5) brightness(1.15)', 은: 'saturate(.2) brightness(1.4)', 서리은: 'hue-rotate(165deg) saturate(1.1) brightness(1.25)', 흑요석: 'saturate(.6) brightness(.55) hue-rotate(230deg)', 뼈: 'sepia(.8) saturate(.5) brightness(1.3)', '오크 강철': 'hue-rotate(70deg) saturate(.8) brightness(.8)', 돌: 'grayscale(1) brightness(.85)', 비늘: 'hue-rotate(110deg) saturate(1.2)' };
-const icoF = (n, f) => `<img class="ico" src="icons/${n}.webp?v=${V}" alt="" draggable="false"${f ? ` style="filter:${f}"` : ''}>`;
+const icoF = (n, f) => `<img class="ico" src="${AV(`icons/${n}.webp`)}" alt="" draggable="false"${f ? ` style="filter:${f}"` : ''}>`;
 // 올려 주신 모델로 만든 고유 아이콘 (icons/w_<id>.webp). 착용 외형 레이어도 같은 id (chars/weapons.json)
 ['ax_wood', 'ax_orc', 'mc_troll', 'mc_fire', 'sp_lizard', 'sp_garg', 'gs_obsid', 'gs_oath', 'bw_bone', 'st_dark', 'st_skull', 'st_orc', 'dg_app', 'dg_gob', 'dg_steel', 'dg_frost', 'dg_shadow', 'sw_wind', 'sw_oath', 'sw_miner', 'gs_steel', 'sw_frost', 'gs_giant', 'sw_dk', 'sw_sand', 'sw_obsid', 'sw_witch', 'bw_app', 'bw_hunter', 'bw_orc', 'bw_harpy', 'bw_frost', 'bw_silver', 'bw_obsid', 'bw_siren', 'st_app', 'st_oak', 'st_crystal', 'st_silver', 'st_spirit', 'st_frost', 'st_flame', 'st_obsid', 'sd_big', 'sd_bone', 'sd_orc', 'sd_steel', 'sd_lizard', 'sd_fsilver', 'sd_garg'].forEach(k => { IT[k].ic = ['w_' + k]; });
 // 전용 모델이 없는 한손검은 올려 주신 검 모델 가운데 닮은 것의 외형을 함께 쓴다 (아이콘은 색만 조금 다르게)
@@ -1653,7 +1665,7 @@ let NPD = null; const NIM = {}; let nimSweep = 0;
 function townNpcs(S2) { const add = (id, p) => { if (!p) return; const d = NPD && NPD[id]; npcs.push({ kind: 'npc', id, name: d ? d.name : id, x: p[0], z: p[1], anim: id === 'merchant' ? 'merchant' : 'guard', t: Math.random() * 4000, r: 0.35 }); };
   add('guard', S2.guard); add('merchant', S2.merchant); add('instructor', S2.instructor); add('hunter', S2.hunter); const at = S2.npc || NPC_AT; for (const k in at) if (!/^(guard|merchant|instructor|hunter)$/.test(k)) add(k, at[k]); }
 // loaded when first on screen, let go 20 s after it was last drawn (each strip decodes to about 3 MB)
-function npcImg(id) { let o = NIM[id]; const d = NPD && NPD[id]; if (!d) return null; if (!o) { o = NIM[id] = { im: null, seen: clock }; fetch(d.s + '?v=' + V).then(x => x.blob()).then(b => createImageBitmap(b)).then(bm => { if (NIM[id] !== o) { bm.close(); return; } o.im = bm; }).catch(() => {}); } o.seen = clock; return o.im; }
+function npcImg(id) { let o = NIM[id]; const d = NPD && NPD[id]; if (!d) return null; if (!o) { o = NIM[id] = { im: null, seen: clock }; blobOf(d.s).then(b => createImageBitmap(b)).then(bm => { if (NIM[id] !== o) { bm.close(); return; } o.im = bm; }).catch(() => {}); } o.seen = clock; return o.im; }
 function sweepNpc() { if (clock - nimSweep < 5) return; nimSweep = clock; for (const k in NIM) if (clock - NIM[k].seen > 20) { if (NIM[k].im) NIM[k].im.close(); delete NIM[k]; } }
 // monster sheets (mobs/mobs.json): five sheets per monster (idle, walk, attack, hit, death), 8 direction rows, loaded when a monster of that kind is near, released 30 s after
 let MOB = {}; const MIM = {}, MKA = { idle: 'idle', walk: 'walk', atk: 'atk', hit: 'hit', die: 'death' }; let mimSweep = 0;
@@ -1665,9 +1677,9 @@ const mobH = m => { const J = mobJ(m), T = MT[m.type] || MT.grey; return J ? (J.
 // a boss with many long sheets (mobs.json "split", tools/autorig/splitsheets.py) keeps one file per direction: <sheet>_<dir>.webp. Only what it is facing is fetched and unpacked
 // (every sheet of that direction, so an attack is there when it starts, plus the walk of the two next to it); a strip not used for 12 s is dropped again (sweepMob)
 function mobShD(id, r, dir) { const J = MOB[id]; let o = MIM[id]; if (!o) o = MIM[id] = { im: [], sp: {}, use: {}, seen: clock }; o.seen = clock;
-  const get = k => { o.use[k] = clock; if (o.sp[k] !== undefined) return; o.sp[k] = null; fetch(J.dir + (k >> 3) + '_' + (k & 7) + '.webp?v=' + V).then(x => { if (!x.ok) throw 0; return x.blob(); }).then(b => createImageBitmap(b)).then(bm => { if (MIM[id] !== o || o.sp[k] !== null) { bm.close(); return; } o.sp[k] = bm; }).catch(() => setTimeout(() => { if (MIM[id] === o && o.sp[k] === null) delete o.sp[k]; }, 3000)); };
+  const get = k => { o.use[k] = clock; if (o.sp[k] !== undefined) return; o.sp[k] = null; blobOf(J.dir + (k >> 3) + '_' + (k & 7) + '.webp').then(b => createImageBitmap(b)).then(bm => { if (MIM[id] !== o || o.sp[k] !== null) { bm.close(); return; } o.sp[k] = bm; }).catch(() => setTimeout(() => { if (MIM[id] === o && o.sp[k] === null) delete o.sp[k]; }, 3000)); };
   for (const a in J.ka) get(J.ka[a].r * 8 + dir); const w = J.ka.walk.r * 8; get(w + (dir + 1) % 8); get(w + (dir + 7) % 8); return o.sp[r * 8 + dir] || null; }
-function mobSh(id) { let o = MIM[id]; const d = MOB[id]; if (!d) return null; if (d.split) { if (!o) o = MIM[id] = { im: [], sp: {}, use: {}, seen: clock }; o.seen = clock; return o.im; } if (!o) { o = MIM[id] = { im: [], seen: clock }; for (let r = 0, nr = Math.max(5, ...Object.values(d.ka).map(k => k.r + 1)); r < nr; r++) fetch(d.dir + r + '.webp?v=' + V).then(x => x.blob()).then(b => createImageBitmap(b)).then(bm => { if (MIM[id] !== o) { bm.close(); return; } o.im[r] = bm; }).catch(() => {}); } o.seen = clock; return o.im; }
+function mobSh(id) { let o = MIM[id]; const d = MOB[id]; if (!d) return null; if (d.split) { if (!o) o = MIM[id] = { im: [], sp: {}, use: {}, seen: clock }; o.seen = clock; return o.im; } if (!o) { o = MIM[id] = { im: [], seen: clock }; for (let r = 0, nr = Math.max(5, ...Object.values(d.ka).map(k => k.r + 1)); r < nr; r++) blobOf(d.dir + r + '.webp').then(b => createImageBitmap(b)).then(bm => { if (MIM[id] !== o) { bm.close(); return; } o.im[r] = bm; }).catch(() => {}); } o.seen = clock; return o.im; }
 function sweepMob() { if (clock - mimSweep < 3) return; mimSweep = clock; for (const m of mobs) if (m.kind === 'wolf' && Math.abs(m.x - P.x) + Math.abs(m.z - P.z) < 70) mobSh((MT[m.type] || MT.grey).spr); for (const k in MIM) { const sp = MIM[k].sp; if (sp) for (const i in sp) if (sp[i] && clock - MIM[k].use[i] > 12) { sp[i].close(); delete sp[i]; } } for (const k in MIM) if (clock - MIM[k].seen > 30) { for (const i in MIM[k].sp || {}) if (MIM[k].sp[i]) MIM[k].sp[i].close(); for (const b of MIM[k].im) if (b) b.close(); for (const tk in MIM[k].tint || {}) for (const b of MIM[k].tint[tk]) shut(b); delete MIM[k]; } }
 // frame time for walking at v m/s so the feet don't slide (the sheet's walk drift per cycle against the ground covered)
 function mobWalkMs(m, v) { const J = mobJ(m), run = mobRun(m, v), k = mobMoveKA(m, v); if (!J || !J.walk || !v) return k.ms; /* a spirit has no stride to keep on the ground: it drifts at its own slow pace however fast it travels */ if (J.float) return k.ms; const W = (run && J.run || J.walk)[m.dir], a = Math.hypot(W[0], W[1]) * CELL * HS * ((MT[m.type] || MT.grey).dsc || 1) / 192, b = Math.hypot(PPM * DSX[m.dir], PPM * SP * DSZ[m.dir]) * v; return Math.max(k.ms * 0.25, Math.min(k.ms * (run ? 3 : 2), a / b * 1000 / k.n)); }   // chasing = a quick walk (legs keep up with the ground, no gallop)
@@ -2139,7 +2151,7 @@ function jobAsk() { if (NET || CID !== 'archer' || S.job || S.lv < 10 || P.dead 
 let petKey = '';
 function petHud() { const el = $('petHud'); if (!el) return; const L = SUM, key = L.map(p => [p.sum, p.lv, p.stg, p.dead ? 0 : Math.ceil(p.hp / p.max * 50), Math.ceil(p.mp / p.mmax * 25), Math.floor(S.pets[p.sum].exp / petNeed(p.lv) * 25), FT === p ? 1 : 0].join()).join('|') + (FT && !FT.sum ? '|o' + (FT.name || '') : '');
   if (key === petKey) return; petKey = key;
-  el.innerHTML = L.map(p => `<button class="pf tap${FT === p ? ' on' : ''}${p.dead ? ' dead' : ''}" data-p="${p.sum}"><img src="mobs/pet_${p.sum}_${p.stg ? 'a' : 'b'}/port.webp?v=${V}" alt=""><span><b>Lv${p.lv} ${esc(p.name)}</b><i class="h"><u style="width:${p.dead ? 0 : Math.round(p.hp / p.max * 100)}%"></u></i><i class="m"><u style="width:${p.dead ? 0 : Math.round(p.mp / p.mmax * 100)}%"></u></i><i class="x"><u style="width:${Math.min(100, Math.round(S.pets[p.sum].exp / petNeed(p.lv) * 100))}%"></u></i></span></button>`).join('')
+  el.innerHTML = L.map(p => `<button class="pf tap${FT === p ? ' on' : ''}${p.dead ? ' dead' : ''}" data-p="${p.sum}"><img src="${AV(`mobs/pet_${p.sum}_${p.stg ? 'a' : 'b'}/port.webp`)}" alt=""><span><b>Lv${p.lv} ${esc(p.name)}</b><i class="h"><u style="width:${p.dead ? 0 : Math.round(p.hp / p.max * 100)}%"></u></i><i class="m"><u style="width:${p.dead ? 0 : Math.round(p.mp / p.mmax * 100)}%"></u></i><i class="x"><u style="width:${Math.min(100, Math.round(S.pets[p.sum].exp / petNeed(p.lv) * 100))}%"></u></i></span></button>`).join('')
     + (FT && !FT.sum ? `<button class="pf tap on" data-p=""><span><b>대상: ${esc(FT.name || '아군')}</b></span></button>` : ''); qpFit(); }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#petHud .pf'); if (!b) return; const q = SUM.find(x => x.sum === b.dataset.p); if (q && !q.dead) ftPick(q); else if (!b.dataset.p) { FT = null; log('힐·버프 대상: 자신'); } });
 // the skill window's note under a summon skill: this animal's level, growth stage and what it is good at
@@ -2418,7 +2430,7 @@ const FXSND = { spark: 'hit', crescent: 'bash', whirl: 'spin', cry: 'warcry', he
 // effect textures (fx/fx.webp, built by tools/fx/pack.py from the VFX packs): white masks, tinted once per colour and drawn additively.
 // Until the atlas is in (or if it fails to load) every effect falls back to its drawn version below.
 const FXT = { ok: 0, c: {} };
-function fxLoad() { Promise.all([fetch('fx/fx.json?v=' + V).then(r => r.json()), bmp('fx/fx.webp')]).then(([q, im]) => { FXT.pos = q; FXT.im = im; FXT.ok = 1; try { fx2Make(); } catch (e) {} }).catch(() => {}); }
+function fxLoad() { Promise.all([fetch(AV('fx/fx.json')).then(r => r.json()), bmp('fx/fx.webp')]).then(([q, im]) => { FXT.pos = q; FXT.im = im; FXT.ok = 1; try { fx2Make(); } catch (e) {} }).catch(() => {}); }
 function fxTint(name, col) { const k = name + col; let cv = FXT.c[k]; if (!cv) { const q = FXT.pos[name]; cv = document.createElement('canvas'); cv.width = q[2]; cv.height = q[3]; const x = cv.getContext('2d'); x.drawImage(FXT.im, q[0], q[1], q[2], q[3], 0, 0, q[2], q[3]); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, q[2], q[3]); FXT.c[k] = cv; } return cv; }
 // ----- painted fire textures for the fire pillar and the meteor: made once from fractal noise, already coloured white→yellow→orange→red (not one flat tint) -----
 const FX2 = {}, DEC = [];   // DEC: scorch marks left on the ground (drawn under the monsters by gDecal)
@@ -2588,7 +2600,7 @@ const inOld = (x, z, m) => { const X = (x + z) * C45, Z = (z - x) * C45; return 
 const under = () => P.x > 6000;   // dungeon floors lie far to the east of the continent
 function wInit(w, props) { WORLD = w; WP = Object.values(props.props); WPH = props.ph || null; for (const p of WP) if (p.an) p.anP = p.an.map(n => props.props[n]).filter(Boolean); Object.assign(MT, w.mt);   // an: frames the prop cycles (fluttering banners)
   if (!NET) for (const k in MT) { const T = MT[k]; if (T.lv <= 10 && !T.elite && !T.boss) T.aggro = 0; }   // the first hunting grounds (Lv1~10): only elites and bosses attack first; everything else waits to be hit
-  for (const n of MATN) { const im = new Image(); im.onload = () => ARR++; im.src = `world/m_${n}.webp?v=${V}`; PAT[n] = im; } }
+  for (const n of MATN) { const im = new Image(); im.onload = () => ARR++; blobImg(im, `world/m_${n}.webp`); PAT[n] = im; } }
 // depth of a wide prop, strip by strip: the front edge of its footprint under each 32 px column (a house or a cliff is in front of you on one side, behind you on the other)
 // only built things are cut into depth strips (a walker passes along a long wall); rocks, crags and cliffs heap against each other and their strips
 // interleaved into vertical seams, so each is drawn whole at its own depth
@@ -2601,8 +2613,8 @@ function wGet(bi, bj) { const key = bi + ',' + bj; let b = WBLK.get(key); if (b)
   const g = new Image(), d = new Image(); b.g = g;
   const bmG = () => new Promise(ok => { if (!window.createImageBitmap) return ok(); createImageBitmap(g).then(m => { if (WBLK.get(key) !== b) { m.close(); return ok(); } m.naturalWidth = m.width; m.naturalHeight = m.height; b.g = m; ok(); }, ok); });   // as getImg: ready to paint, no unpacking inside a frame
   const pg = new Promise(ok => { g.onload = () => (g.decode ? g.decode().then(bmG, bmG).then(ok) : ok()); g.onerror = ok; }), pd = new Promise(ok => { d.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(d, 0, 0); const a = x.getImageData(0, 0, 512, 512).data, R = new Uint8Array(262144), G = new Uint8Array(262144), M = new Uint8Array(262144); for (let i = 0; i < 262144; i++) { R[i] = a[i * 4]; G[i] = a[i * 4 + 1]; M[i] = a[i * 4 + 2]; } b.R = R; b.G = G; b.M = M; ok(); }; d.onerror = ok; });
-  const po = fetch(`world/o_${k2}.bin?v=${V}`).then(r => r.arrayBuffer()).then(a => { b.o = new Int16Array(a); }).catch(() => { b.o = new Int16Array(0); });
-  g.src = `world/g_${k2}.webp?v=${V}`; d.src = `world/d_${k2}.png?v=${V}`;
+  const po = blobOf(`world/o_${k2}.bin`).then(r => r.arrayBuffer()).then(a => { b.o = new Int16Array(a); }).catch(() => { b.o = new Int16Array(0); });
+  blobImg(g, `world/g_${k2}.webp`); blobImg(d, `world/d_${k2}.png`);
   Promise.all([pg, pd, po]).then(() => { if (WBLK.get(key) !== b || !b.R) { if (WBLK.get(key) === b) b.st = 2; return; } WQ.push(b); });
   return b; }
 // props that give light at night: [radius m, flame height m, r, g, b]
@@ -2808,11 +2820,11 @@ function bmMake(im, then) { if (im.bp) return; im.bp = 1; createImageBitmap(im.b
 // what to paint a loaded picture from: its bitmap; while that is being made again, the <img> itself, or nothing for a caller that can wait (BMWAIT: a look-ahead chunk)
 let BMWAIT = 0;
 const bmOf = im => { if (!im.bw) return im; im.bu = clock; if (im.bm) return im.bm; bmMake(im); return BMWAIT ? null : im; };
-const getImg = (src, bmp) => { const im = new Image(); im.rdy = 0; const fin = () => { im.rdy = 1; ARR++; }, plain = () => { im.src = src; if (im.decode) im.decode().then(fin, () => { if (im.complete && im.naturalWidth) fin(); else im.onload = fin; }); else im.onload = fin; };
+const getImg = (src, bmp) => { const im = new Image(); im.rdy = 0; const fin = () => { im.rdy = 1; ARR++; }, plain = () => { im.src = AV(src); if (im.decode) im.decode().then(fin, () => { if (im.complete && im.naturalWidth) fin(); else im.onload = fin; }); else im.onload = fin; };
   // the file is fetched once and kept packed (im.blob): the <img> and every later bitmap are made from it, the bitmaps off the main thread
-  if (!bmp || !window.createImageBitmap || !window.fetch) plain(); else fetch(src).then(r => r.ok ? r.blob() : Promise.reject(0)).then(b => { if (im.gone) return; im.blob = b; im.bw = 1; im.onload = () => bmMake(im, fin); im.src = im.ou = URL.createObjectURL(b); }, plain);
+  if (!bmp || !window.createImageBitmap || !window.fetch) plain(); else blobOf(src).then(b => { if (im.gone) return; im.blob = b; im.bw = 1; im.onload = () => bmMake(im, fin); im.src = im.ou = URL.createObjectURL(b); }, plain);
   return im; };   // counts art as it comes in: an unfinished chunk is painted again only when something new has arrived, not on a timer
-function tileImg(tx, ty) { const k = tx + '_' + ty; let im = TILES[k]; if (!im) im = TILES[k] = getImg(`town/t_${k}.webp?v=${V}`, 1); im.u = clock; return im.rdy ? bmOf(im) : null; }
+function tileImg(tx, ty) { const k = tx + '_' + ty; let im = TILES[k]; if (!im) im = TILES[k] = getImg(`town/t_${k}.webp`, 1); im.u = clock; return im.rdy ? bmOf(im) : null; }
 const inPoly = (x, z, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
 // moving things: actors and doors (open or shut)
 function dynList(L) { const vis = (x0, x1, y0, y1) => !(x1 < cam.x || x0 > cam.x + VW || y1 < cam.y || y0 > cam.y + VH);
@@ -2822,7 +2834,7 @@ function dynList(L) { const vis = (x0, x1, y0, y1) => !(x1 < cam.x || x0 > cam.x
 const PG = [];
 // a tab left open across an update would fetch the new atlas pages for the old sprite table and paint pieces of the wrong sprites: every page
 // is checked against the height the table expects, a stranger is never drawn, and the player is asked to reload
-function pageImg(i) { PGT[i] = clock; let im = PG[i]; if (!im) im = PG[i] = getImg(i >= 1000 ? `world/p${i - 1000}.webp?v=${V}` : `town/a${i}.webp?v=${V}`, 1); if (!im.rdy) return null;
+function pageImg(i) { PGT[i] = clock; let im = PG[i]; if (!im) im = PG[i] = getImg(i >= 1000 ? `world/p${i - 1000}.webp` : `town/a${i}.webp`, 1); if (!im.rdy) return null;
   if (i >= 1000 && WPH && im.chk === undefined) { im.chk = WPH[i - 1000] == null || im.naturalHeight === WPH[i - 1000]; if (!im.chk) staleBuild(); } return im.chk === false ? null : bmOf(im); }
 let WPH = null, STALE = false;
 function staleBuild() { if (STALE) return; STALE = true; const d = document.createElement('div'); d.id = 'stale'; d.innerHTML = '<b>게임이 업데이트되었어요</b><span>저장하고 곧 최신 버전으로 이어서 시작해요</span><button class="btn pri">새로고침</button>'; const go = () => { try { save(); saveFlush(); } catch (e) {} location.reload(); }; d.querySelector('button').onclick = go; document.body.appendChild(d);
@@ -3346,7 +3358,7 @@ function texFlat(c, im, X, Y, R, sq, rot, al) { if (al <= 0.01) return; c.save()
 function flatSp(c, name, col, X, Y, R, sq, rot, al) { if (al <= 0.01) return; c.save(); c.globalAlpha = Math.min(1, al); c.translate(X, Y); c.scale(1, sq); c.rotate(rot); c.drawImage(fxTint(name, col), -R, -R, R * 2, R * 2); c.restore(); }
 // 하늘의 심판: a rift of light opens high in the sky on a slant, the celestial sword (a Meshy model, rendered once to fx/judge_sword.webp)
 // drops out of it point first like the meteor, trailing light, drives into the ground at the target and then fades into motes
-const JSW = { im: null }; function jswIm() { if (!JSW.im) { JSW.im = new Image(); JSW.im.src = 'fx/judge_sword.webp?v=' + V; } return JSW.im.complete && JSW.im.naturalWidth ? JSW.im : null; }
+const JSW = { im: null }; function jswIm() { if (!JSW.im) { JSW.im = new Image(); JSW.im.src = AV('fx/judge_sword.webp'); } return JSW.im.complete && JSW.im.naturalWidth ? JSW.im : null; }
 const jdgPos = (o, p) => { const q = 1 - p; return [o.x - 6 * q, o.z - 3 * q, 18 * q]; };   // 18 m up and back on a slant; p = 1 is the target on the ground
 function jdgSword(c, X, Y, ang, Lp, al) { const im = jswIm(); if (!im || al <= 0.01) return; const w = Lp * im.naturalWidth / im.naturalHeight; c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = al; c.translate(X, Y); c.rotate(ang - Math.PI / 2); c.drawImage(im, -w / 2, -Lp, w, Lp); c.restore(); }   // (X,Y) is the point; the picture runs back from it along -ang
 function judgeDraw(c, o, k, M) { const a = o.age, m = o.m; if (a < JDG && m && !m.dead) { o.x = m.x; o.z = m.z; }
@@ -3759,8 +3771,8 @@ function wmFloor() { const bi = Math.floor(P.x / WB), bj = Math.floor(P.z / WB),
   const ks = [], q = [[bi, bj]], seen = new Set([key]); while (q.length && ks.length < 25) { const [i, j] = q.pop(); if (!WORLD.blocks[i + '_' + j]) continue; ks.push(i + '_' + j); for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) { const k = a + '_' + b; if (!seen.has(k)) { seen.add(k); q.push([a, b]); } } }
   if (!ks.length) ks.push(key); const ij = ks.map(k => k.split('_').map(Number)), i0 = Math.min(...ij.map(v => v[0])), j0 = Math.min(...ij.map(v => v[1])), i1 = Math.max(...ij.map(v => v[0])) + 1, j1 = Math.max(...ij.map(v => v[1])) + 1;
   const F = WM.F = { ks, x: i0 * WB, z: j0 * WB, w: (i1 - i0) * WB, h: (j1 - j0) * WB, cv: null };
-  const ld = src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
-  Promise.all(ks.map(k => Promise.all([ld(`world/g_${k}.webp?v=${V}`), ld(`world/d_${k}.png?v=${V}`)]))).then(L => { if (WM.F !== F) return;
+  const ld = src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); blobImg(im, src); });
+  Promise.all(ks.map(k => Promise.all([ld(`world/g_${k}.webp`), ld(`world/d_${k}.png`)]))).then(L => { if (WM.F !== F) return;
     const NW = (i1 - i0) * 512, NH = (j1 - j0) * 512, cv = document.createElement('canvas'); cv.width = NW; cv.height = NH; const c = cv.getContext('2d', { willReadFrequently: true }), wall = new Uint8Array(NW * NH).fill(1);
     ks.forEach((k, n) => { const [g, d] = L[n], ox = (ij[n][0] - i0) * 512, oy = (ij[n][1] - j0) * 512; if (!d) return; if (g) c.drawImage(g, ox, oy, 512, 512); const t = document.createElement('canvas'); t.width = t.height = 512; const x = t.getContext('2d', { willReadFrequently: true }); x.drawImage(d, 0, 0); const a = x.getImageData(0, 0, 512, 512).data;
       for (let y = 0; y < 512; y++) for (let i = 0; i < 512; i++) wall[(oy + y) * NW + ox + i] = a[(y * 512 + i) * 4] & 1; });
@@ -3788,7 +3800,7 @@ function wmDrawDun() { const c = $('wmapC'), m = c.getContext('2d'), W = c.width
   $('wmapT').textContent = (ZN ? ZN.n : '던전') + ' 지도'; }
 function wmFit() { const c = $('wmapC'), M = wmExt(); return Math.min(c.width / M.w, c.height / (M.h * SP)); }
 function wmOpen() { if (!WORLD || !WORLD.map) return; const c = $('wmapC'); $('wmap').classList.add('on'); c.width = Math.round(c.clientWidth * FD); c.height = Math.round(c.clientHeight * FD); WM.on = true;
-  if (!WM.im) { WM.im = new Image(); WM.im.onload = wmDraw; WM.im.src = 'world/map.webp?v=' + V; }
+  if (!WM.im) { WM.im = new Image(); WM.im.onload = wmDraw; WM.im.src = AV('world/map.webp'); }
   const M = WORLD.map, u = under(); if (u) wmFloor(); WM.k = wmFit() * (u ? 1.25 : 2.2); WM.ox = P.x; WM.oz = P.z; wmClamp(); wmDraw(); SND.ui && SND.ui('open'); }
 function wmClose() { WM.on = false; WM.ptr.clear(); $('wmap').classList.remove('on'); }
 function wmClamp() { const c = $('wmapC'), M = wmExt(), f = wmFit(); WM.k = Math.max(f, Math.min(f * 14, WM.k)); const hw = c.width / 2 / WM.k, hh = c.height / 2 / (WM.k * SP);
@@ -3894,7 +3906,7 @@ const qOk = id => { const it = IT[id]; return !!it && (it.bp ? bpOk(it.bp) : !!(
 const qLab = g => `단축 ${Math.floor(g / QN) + 1}줄 ${(g % QN + 1) % 10 || 10}번`;
 function qUse(i) { const e = S.qs[S.qp * QN + i]; if (!e) { qEdit(i); return; } if (SK[e]) { useSkill(e); return; } const id = e.slice(2); if (!have(id)) { toast(`${qName(e)}이(가) 없습니다`); return; } useItem(id); }
 function qEdit(i) { QSD.slot = S.qp * QN + i; QSD.item = null; openDlg('qslot'); }
-const SKIMG = {}, skImg = n => SKIMG[n] || (SKIMG[n] = Object.assign(new Image(), { onload: () => qPaint(), src: `icons/${n}.webp?v=${V}` }));
+const SKIMG = {}, skImg = n => SKIMG[n] || (SKIMG[n] = Object.assign(new Image(), { onload: () => qPaint(), src: AV(`icons/${n}.webp`) }));
 // the quest panel sits under the portrait block, which grows when buff icons wrap onto more rows
 function qpFit() { const me = document.querySelector('#hud .me'), qp = document.querySelector('#hud .qp'), hud = $('hud'); if (!me || !qp || !hud) return; const y = me.getBoundingClientRect().bottom - hud.getBoundingClientRect().top + 6; qp.style.top = Math.max(0, Math.round(y)) + 'px'; }
 addEventListener('resize', () => setTimeout(qpFit, 50));
@@ -4043,7 +4055,7 @@ function syncAuto() { $('bAuto').classList.toggle('on', P.auto); document.queryS
 const ICON_SCROLL = '<svg viewBox="0 0 36 36"><rect x="7" y="6" width="22" height="24" rx="2" fill="#e8d8a8" stroke="#4a3418" stroke-width="1.6"/><rect x="5" y="4" width="26" height="5" rx="2.5" fill="#a8743a" stroke="#4a3418" stroke-width="1.4"/><rect x="5" y="27" width="26" height="5" rx="2.5" fill="#a8743a" stroke="#4a3418" stroke-width="1.4"/><path d="M11 14h14M11 18h14M11 22h9" stroke="#8a6a3a" stroke-width="1.6"/></svg>';
 const potIcon = c => ICON_POT.replace('#c8202a', c);
 // painted item / skill icons (rpg/icons, made by tools/icons); the inline SVGs stay as fallbacks for slots without one
-const ICO = n => `<img class="ico" src="icons/${n}.webp?v=${V}" alt="" draggable="false">`;
+const ICO = n => `<img class="ico" src="${AV(`icons/${n}.webp`)}" alt="" draggable="false">`;
 const BP_ICON = { c: 'pot_courage', h: 'pot_hunter', w: 'pot_wisdom', s: 'pot_swift' }, SK_ICON = { knight: ['skill_bash', 'skill_whirl', 'skill_warcry'], archer: ['skill_aim', 'skill_volley', 'skill_hawkeye'], mage: ['skill_fireball', 'skill_firestorm', 'skill_focus'] };
 const ICON_POT = '<svg viewBox="0 0 36 36"><path d="M14 4h8v6c6 2 9 7 8 13-1 7-6 10-12 10S7 30 6 23c-1-6 2-11 8-13z" fill="#c8202a" stroke="#3a0608" stroke-width="1.6"/><path d="M8 20c4 3 16 3 20 0" stroke="#ff8a8a" stroke-width="2" fill="none"/><rect x="13" y="2" width="10" height="4" rx="1" fill="#9a6a3a" stroke="#3a2008"/><ellipse cx="13" cy="17" rx="2" ry="4" fill="#ffd0d0" opacity=".7"/></svg>';
 // enchanting: always succeeds up to the safe level; past it the chance drops with each level and a failure destroys the item (a plain +0 one replaces it)
@@ -4324,7 +4336,7 @@ function paintButtons() {
   { const [c, s] = ctxOf('bLoot'); disc(c, s, '#33291c', '#080605'); c.save(); c.translate(s / 2, s * 0.4); c.fillStyle = '#b48a4a'; c.strokeStyle = '#2a1a0a'; c.lineWidth = s * 0.03; c.beginPath(); c.moveTo(-s * 0.07, -s * 0.13); c.quadraticCurveTo(-s * 0.24, s * 0.02, -s * 0.17, s * 0.15); c.quadraticCurveTo(0, s * 0.22, s * 0.17, s * 0.15); c.quadraticCurveTo(s * 0.24, s * 0.02, s * 0.07, -s * 0.13); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#e8c878'; c.fillRect(-s * 0.09, -s * 0.16, s * 0.18, s * 0.045); c.strokeRect(-s * 0.09, -s * 0.16, s * 0.18, s * 0.045); c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(0, s * 0.04, s * 0.045, 0, 6.283); c.fill(); c.restore(); }
   if (CID !== 'knight') paintClassButtons(ctxOf, disc);
   // painted skill icons over the drawn fallbacks (the round button frame crops the square tile); the potion icon sits inside its disc
-  const skin = (id, n, k) => { const cv = $(id).querySelector('canvas'), c = cv.getContext('2d'), s = cv.width, im = new Image(); im.onload = () => { if (!k) c.clearRect(0, 0, s, s); const o = s * (k || 0); c.drawImage(im, o, o, s - 2 * o, s - 2 * o); }; im.src = 'icons/' + n + '.webp?v=' + V; };
+  const skin = (id, n, k) => { const cv = $(id).querySelector('canvas'), c = cv.getContext('2d'), s = cv.width, im = new Image(); im.onload = () => { if (!k) c.clearRect(0, 0, s, s); const o = s * (k || 0); c.drawImage(im, o, o, s - 2 * o, s - 2 * o); }; im.src = AV('icons/' + n + '.webp'); };
   $('bAtk').style.display = NOATK() ? 'none' : ''; document.body.classList.toggle('noatk', NOATK());
   skin('bAtk', 'skill_attack'); (SK_ICON[CID] || []).forEach((n, i) => skin('bS' + (i + 1), n)); skin('bPot', 'pot_hp1', 0.12); setTimeout(qPaint, 50);
   { const [c, s] = ctxOf('bAuto'); disc(c, s, '#2a2622', '#080706'); c.save(); c.translate(s / 2, s * 0.36); c.strokeStyle = '#b8a888'; c.lineWidth = s * 0.05; c.lineCap = 'round'; for (const sg of [-1, 1]) { c.beginPath(); c.moveTo(-sg * s * 0.17, -s * 0.15); c.lineTo(sg * s * 0.13, s * 0.12); c.stroke(); } c.restore(); }
@@ -4627,12 +4639,12 @@ function frame0(t) {
 // ================= character select: shown until a character is chosen; the choice sets class stats and reloads =================
 let CHR = null, CHL = null, LK = S.ch;   /* LK: the sheets the hero is drawn with — a druid (S.job 'd') wears the druid's look, everyone else their own character's */
 const lookId = (ch, job) => { const d = job === 'd' && CHL ? 'druid_' + (ch || '').split('_')[1] : ''; return d && CHL[d] ? d : ch; };
-function setLook() { LK = lookId(S.ch, S.job); CHR = CHL[LK]; KA = CHR.ka; if (!KA.pick) KA.pick = { r: 0, ms: 60, n: 7, hit: 3 }; WALK_D = CHR.walk; const pi = $('portImg'); if (pi) pi.src = CHR.port + '?v=' + V; }   // CHL: every character (chars.json), for other players' sheets online
+function setLook() { LK = lookId(S.ch, S.job); CHR = CHL[LK]; KA = CHR.ka; if (!KA.pick) KA.pick = { r: 0, ms: 60, n: 7, hit: 3 }; WALK_D = CHR.walk; const pi = $('portImg'); if (pi) pi.src = AV(CHR.port); }   // CHL: every character (chars.json), for other players' sheets online
 // weapons: the body sheets are bare-handed; each worn item is a layer sheet of the same size (chars/weapons.json), drawn over the body
 // once into one canvas per sheet, so the hero costs no more memory or draw calls than before. Taking an item off redraws without it.
 let WPN = null; const SLOT_EQ = { main: 'wpn', off: 'shield' };
 function wornItems(id, off) { const w = WPN && WPN.chars && WPN.chars[id]; if (!w) return []; const d = w.default || {}; return (WPN.order || ['off', 'main']).filter(sl => d[sl] && (off || []).indexOf(SLOT_EQ[sl]) < 0).map(sl => d[sl]); }
-const bmp = u => fetch(u + '?v=' + V).then(x => { if (!x.ok) throw u; return x.blob(); }).then(b => createImageBitmap(b));
+const bmp = u => blobOf(u).then(b => createImageBitmap(b));
 function compSheets(id, items) { const c = CHL[id], ns = c.ns && WPN && !items.some(it => (WPN.items[it] || {}).slot === 'off') ? 'n' : '';
   // 무기별 공격 모션(양손 내려찍기 tw · 창 찌르기 th · 단검 찌르기 st): 주무기의 mo가 있으면 그 모션이 바꾸는 시트(weapons.json mo, 기본은 공격 2)만 그 모션의 몸(<ns>2<mo>)·방패(w_<방패>_2<mo>)를 쓴다. 주무기 레이어는 이미 그 모션으로 그려져 있음. ks = 그 시트의 카메라 배율
   const mo = WPN && (WPN.items[items.find(it => (WPN.items[it] || {}).slot === 'main')] || {}).mo, mk = mo && ((WPN.chars[id] || {}).mo || {})[mo];
@@ -4708,7 +4720,7 @@ let GSEL = null;
 // order off, main; a two-hander with nothing in the off hand on an "ns" character: the arm-down body and its own layers (prefix n)
 const GTOP = { knight: { off: 'sd_garg', main: 'sw_dk' }, archer: { main: 'bw_obsid' }, mage: { main: 'st_dark' } };   // the create screen: each class with its finest gear
 function gHD(id) { const m = GSEL && GSEL[id]; if (!m || !m.ln) return null; const k = 'hd|' + id; if (GSH.has(k)) return GSH.get(k);
-  const o = { m, im: {}, get(key, d) { const q = key + d; if (!o.im[q]) { const i = new Image(); i.decoding = 'async'; if ('fetchPriority' in i) i.fetchPriority = o.hot ? 'high' : 'low'; i.src = `chars/sel/${id}_${key}${d}.webp?v=${V}`; o.im[q] = i; } return o.im[q]; } }; GSH.set(k, o); return o; }
+  const o = { m, im: {}, get(key, d) { const q = key + d; if (!o.im[q]) { const i = new Image(); i.decoding = 'async'; if ('fetchPriority' in i) i.fetchPriority = o.hot ? 'high' : 'low'; i.src = AV(`chars/sel/${id}_${key}${d}.webp`); o.im[q] = i; } return o.im[q]; } }; GSH.set(k, o); return o; }
 function gHDKeys(id, j, top) { const m = GSEL[id], w = (WPN && WPN.chars && WPN.chars[id]) || {}, it = m.items || [], dd = w.default || {}, T = top && GTOP[(GATE.L[id] || {}).cls];
   const pick = sl => { if (T) return T[sl] && it.indexOf(T[sl]) >= 0 ? T[sl] : null; if (!j || !j.eq || !Object.keys(j.eq).length) return dd[sl] || null; const e = j.eq[SLOT_EQ[sl]]; if (!e) return null; const i = LOOK[e.id] || e.id; return it.indexOf(i) >= 0 ? i : dd[sl] || null; };
   const off = pick('off'), main = pick('main'), ns = !!(m.ns && !off && main && IT[main] && IT[main].two);
@@ -4909,7 +4921,7 @@ function gImport() {   // saves made on this device before accounts existed (one
     delete j.cid; delete j.acc; if (ACC.make(d, u.id, srv, id, nm, j)) n++; }
   if (n) { u.srv = u.srv || srv; GATE.s.srv = GATE.s.srv || srv; } ACC.put(d); try { localStorage.setItem('draen-legacy', '1'); } catch (e) {} GATE.imp = n; }
 function gSrv() { const u = ACC.db().u[GATE.s.id]; GATE.srvSel = GATE.s.srv || ACC.SRV[0].id; gWarmAcc();
-  gq('gSrvL').innerHTML = ACC.SRV.map(v => `<button type="button" class="gsv${v.id === GATE.srvSel ? ' sel' : ''}" data-srv="${v.id}"><span class="gem"></span><span><b>${v.n}${v.tag ? `<span class="gtag">${v.tag}</span>` : ''}</b><em>${v.d}</em></span><span class="gst"><i>원활</i>${(cs => cs.length ? `<span class="gpp">${cs.map(j => `<img src="${(GATE.L[j.ch] || {}).port}?v=${V}" alt="">`).join('')}<u>내 캐릭터 ${cs.length}명</u></span>` : '<span class="gpp none">캐릭터 없음</span>')(((u.c || {})[v.id] || []).map(c => ACC.get(c)).filter(Boolean))}</span></button>`).join(''); gShow('gSrv'); }
+  gq('gSrvL').innerHTML = ACC.SRV.map(v => `<button type="button" class="gsv${v.id === GATE.srvSel ? ' sel' : ''}" data-srv="${v.id}"><span class="gem"></span><span><b>${v.n}${v.tag ? `<span class="gtag">${v.tag}</span>` : ''}</b><em>${v.d}</em></span><span class="gst"><i>원활</i>${(cs => cs.length ? `<span class="gpp">${cs.map(j => `<img src="${AV((GATE.L[j.ch] || {}).port)}" alt="">`).join('')}<u>내 캐릭터 ${cs.length}명</u></span>` : '<span class="gpp none">캐릭터 없음</span>')(((u.c || {})[v.id] || []).map(c => ACC.get(c)).filter(Boolean))}</span></button>`).join(''); gShow('gSrv'); }
 function gSrvGo(id) { const d = ACC.db(), u = d.u[GATE.s.id]; GATE.s.srv = id; u.srv = id; ACC.put(d); ACC.setSess(GATE.s); try { if (localStorage.getItem(ACC.sk)) ACC.setAuto(GATE.s); } catch (e) {} gSel(); }
 function gSel(pick) { const d = ACC.db(), u = d.u[GATE.s.id], srv = GATE.s.srv, sv = ACC.SRV.find(v => v.id === srv) || ACC.SRV[0];
   // 시험용 링크 ?maxmage=1: 로그인한 계정의 이 서버에 Lv70 마법사 '대마법사'를 한 번 만든다 (마법사 스킬 전부 습득)
@@ -4941,7 +4953,7 @@ function gSel(pick) { const d = ACC.db(), u = d.u[GATE.s.id], srv = GATE.s.srv, 
   let i = pick != null ? GATE.list.findIndex(a => a[0] === pick) : GATE.list.findIndex(a => a[0] === u.last); GATE.slot = Math.max(0, i);
   gq('gSrvN').textContent = sv.n + ' 서버'; gq('gAcc').textContent = u.id; gq('gAcc2').textContent = u.id;
   let h = '<i class="gk"></i>'; for (let k = 0; k < ACC.MAX; k++) { const a = GATE.list[k];
-    if (a) { const j = a[1], c = GATE.L[gLook(j)] || {}; const xp = Math.max(0, Math.min(100, (j.exp || 0) / need(j.lv || 1) * 100)); h += `<button type="button" class="gslot" data-slot="${k}" style="--tc:${(GTH[c.cls] || GTH.none).join(',')}"><span class="gpt"><img src="${c.port}?v=${V}" alt=""></span><div><b>${gEsc(j.nm)}</b><em><u>Lv ${j.lv || 1}</u> · ${(CLS[c.cls] || {}).name || ''}</em><em class="gzn">${gEsc(j.zn || '용사의 마을')}</em><s><i style="width:${xp.toFixed(1)}%"></i></s></div><span class="gsn">${'ⅠⅡⅢⅣⅤⅥⅦⅧ'[k] || k + 1}</span></button>`; }
+    if (a) { const j = a[1], c = GATE.L[gLook(j)] || {}; const xp = Math.max(0, Math.min(100, (j.exp || 0) / need(j.lv || 1) * 100)); h += `<button type="button" class="gslot" data-slot="${k}" style="--tc:${(GTH[c.cls] || GTH.none).join(',')}"><span class="gpt"><img src="${AV(c.port)}" alt=""></span><div><b>${gEsc(j.nm)}</b><em><u>Lv ${j.lv || 1}</u> · ${(CLS[c.cls] || {}).name || ''}</em><em class="gzn">${gEsc(j.zn || '용사의 마을')}</em><s><i style="width:${xp.toFixed(1)}%"></i></s></div><span class="gsn">${'ⅠⅡⅢⅣⅤⅥⅦⅧ'[k] || k + 1}</span></button>`; }
     else h += k === GATE.list.length ? '<button type="button" class="gslot empty" data-g="new"><span class="gplus"></span><span>새 캐릭터 생성</span></button>' : '<div class="gslot empty lock"><span class="glk"></span><span>빈 슬롯</span></div>'; }
   gq('gSlots').innerHTML = h; gSelPick(GATE.slot); gShow('gSel'); for (const a of GATE.list) gWarm(gLook(a[1]), a[1]); if (GATE.list.length < ACC.MAX) gWarm('knight_m', null, 1);
   if (GATE.imp) { gToast(`이 기기에서 키우던 캐릭터 ${GATE.imp}명을 계정으로 옮겼어요`); GATE.imp = 0; } }
@@ -4964,8 +4976,8 @@ function gMake() { if (GATE.list.length >= ACC.MAX) return gToast('캐릭터는 
 function gMakeUpd() { const m = GATE.mk, id = gChId(m.cls, m.sex), cl = CLS[m.cls], D = CLSD[m.cls];
   const EN = { knight: 'KNIGHT', archer: 'ARCHER', mage: 'MAGE' }, WP = { knight: '한손검 · 방패', archer: '활', mage: '지팡이' }, th = k => (GTH[k] || GTH.none).join(',');
   gq('gate').style.setProperty('--tc', th(m.cls));
-  gq('gCls').innerHTML = '<i class="gk"></i><h5 class="gsub">직업</h5>' + ['knight', 'archer', 'mage'].map(k => { const c = GATE.L[gChId(k, m.sex)]; return `<button type="button" class="gcb${k === m.cls ? ' sel' : ''}" data-cls="${k}" style="--tc:${th(k)}"><span class="gpt"><img src="${c.port}?v=${V}" alt=""></span><span><i>${EN[k]}</i><b>${CLS[k].name}</b><em>${CLSD[k].role.join(' · ')}</em></span><u title="난이도">${'★'.repeat(CLSD[k].hard)}<s>${'★'.repeat(3 - CLSD[k].hard)}</s></u></button>`; }).join('') +
-    `<h5 class="gsub">성별</h5><div class="gsex">${[['m', '남성'], ['f', '여성']].map(a => `<button type="button" class="gsx${m.sex === a[0] ? ' on' : ''}" data-sex="${a[0]}"><span class="gpt"><img src="${GATE.L[gChId(m.cls, a[0])].port}?v=${V}" alt=""></span><b>${a[1]}</b></button>`).join('')}</div>`;
+  gq('gCls').innerHTML = '<i class="gk"></i><h5 class="gsub">직업</h5>' + ['knight', 'archer', 'mage'].map(k => { const c = GATE.L[gChId(k, m.sex)]; return `<button type="button" class="gcb${k === m.cls ? ' sel' : ''}" data-cls="${k}" style="--tc:${th(k)}"><span class="gpt"><img src="${AV(c.port)}" alt=""></span><span><i>${EN[k]}</i><b>${CLS[k].name}</b><em>${CLSD[k].role.join(' · ')}</em></span><u title="난이도">${'★'.repeat(CLSD[k].hard)}<s>${'★'.repeat(3 - CLSD[k].hard)}</s></u></button>`; }).join('') +
+    `<h5 class="gsub">성별</h5><div class="gsex">${[['m', '남성'], ['f', '여성']].map(a => `<button type="button" class="gsx${m.sex === a[0] ? ' on' : ''}" data-sex="${a[0]}"><span class="gpt"><img src="${AV(GATE.L[gChId(m.cls, a[0])].port)}" alt=""></span><b>${a[1]}</b></button>`).join('')}</div>`;
   gq('gClsT').innerHTML = `<em>${EN[m.cls]}</em><span><i>◆</i> ${cl.name} <i>◆</i></span>`; gq('gRole').innerHTML = D.role.map((r, i) => `<i${i ? '' : ' class="r"'}>${r}</i>`).join('') + `<i class="gdf" title="난이도"><b>난이도</b> <u>${'★'.repeat(D.hard)}</u>${'★'.repeat(3 - D.hard)}</i>`; gq('gDesc').textContent = D.desc;
   gq('gKit').innerHTML = `<h5 class="gsub">대표 스킬</h5><div class="gsk">${SKD[m.cls].filter(k => !k.pas).slice(0, 5).map(k => `<span title="${gEsc(k.n)} · ${gEsc(k.k || '')}">${icoF(k.ic)}<u>Lv ${k.lv}</u></span>`).join('')}</div><h5 class="gsub">시작 장비 <small>${WP[m.cls]}</small></h5><div class="geq">${Object.keys(KIT[m.cls] || {}).filter(k => IT[KIT[m.cls][k]]).map(k => `<span title="${KNAME[k]} · ${gEsc(IT[KIT[m.cls][k]].name || '')}">${iIcon(KIT[m.cls][k])}</span>`).join('')}</div>`;
   const st = ACC.ST[m.cls]; gq('gStat').innerHTML = [['str', 'STR'], ['dex', 'DEX'], ['con', 'CON'], ['int', 'INT'], ['wis', 'WIS'], ['cha', 'CHA']].map(([k, n]) => `<div><span>${n}</span><s><i style="width:0"></i></s><b>${st[k]}</b></div>`).join('');
@@ -4973,7 +4985,7 @@ function gMakeUpd() { const m = GATE.mk, id = gChId(m.cls, m.sex), cl = CLS[m.cl
   const nm = gq('gStageM').querySelector('.gnm'); nm.querySelector('b').textContent = gq('gName').value.trim() || cl.name; nm.querySelector('em').textContent = `${cl.name} · ${m.sex === 'f' ? '여성' : '남성'}`;
   gArt('gArtM', GATE.L[id].art); if (GSTG.make.id !== id) gStageSet('make', id, null, 1);
   for (const k of ['knight', 'archer', 'mage']) if (k !== m.cls) gWarm(gChId(k, m.sex), null, 1); gWarm(gChId(m.cls, m.sex === 'm' ? 'f' : 'm'), null, 1); }
-function gArt(el, src) { const im = gq(el).querySelector('img'), u = src ? src + '?v=' + V : ''; if (im.dataset.u === u) return; im.dataset.u = u; im.classList.remove('on'); if (!u) { im.removeAttribute('src'); return; } im.onload = () => im.classList.add('on'); im.src = u; }
+function gArt(el, src) { const im = gq(el).querySelector('img'), u = src ? AV(src) : ''; if (im.dataset.u === u) return; im.dataset.u = u; im.classList.remove('on'); if (!u) { im.removeAttribute('src'); return; } im.onload = () => im.classList.add('on'); im.src = u; }
 function gToast(t) { const e = document.createElement('div'); e.className = 'gmsg ok'; e.style.cssText = 'position:absolute;left:50%;bottom:20%;transform:translateX(-50%);z-index:7;padding:10px 18px;background:rgba(10,8,6,.92);border:1px solid #8a6a3c;font-size:13px;white-space:nowrap;pointer-events:none;transition:opacity .5s'; e.textContent = t; gq('gate').appendChild(e); setTimeout(() => { e.style.opacity = 0; }, 2600); setTimeout(() => e.remove(), 3200); }
 function gLogout() { ACC.setSess(null); ACC.setAuto(null); GATE.s = null; gq('gPw').value = ''; gMsg('gMsg', ''); gShow('gTitle'); gForm(false); }
 function gK() { gq('gate').style.setProperty('--k', Math.max(1, Math.min(1.7, innerHeight / 600, innerWidth / 1150)).toFixed(3)); }
@@ -5017,15 +5029,16 @@ function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); a
   setTimeout(gWarmAcc, 1500);
   GATE.s = ACC.sess(); try { if (GATE.s && sessionStorage.getItem(ACC.sk)) { gShow('gTitle'); gq('gTitle').classList.add('form'); gAfterLogin(); } else gShow('gTitle'); } catch (e) { gShow('gTitle'); }
   if (!GFX.run) { GFX.run = true; requestAnimationFrame(gLoop); } }
-function pickChar() { return Promise.all([fetch('chars/chars.json?v=' + V).then(r => r.json()), fetch('chars/weapons.json?v=' + V).then(r => r.json()).catch(() => null), fetch('chars/sel/sel.json?v=' + V).then(r => r.json()).catch(() => null)]).then(([L, W, HS]) => new Promise(ok => {
+function pickChar() { return PAKP.then(pickChar0); }
+function pickChar0() { return Promise.all([fetch(AV('chars/chars.json')).then(r => r.json()), fetch(AV('chars/weapons.json')).then(r => r.json()).catch(() => null), fetch(AV('chars/sel/sel.json')).then(r => r.json()).catch(() => null)]).then(([L, W, HS]) => new Promise(ok => {
   const use = id => { CHL = L; setLook(); ok(); };
   if (S.ch && S.cid && L[S.ch] && CLS[L[S.ch].cls]) return use(S.ch);
   GATE.L = L; CHL = L; if (W) WPN = W; GSEL = HS; gateOpen(); })); }
-const loadGrid = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data, G2 = new Uint8Array(c.width * c.height); for (let i = 0; i < G2.length; i++) G2[i] = d[i * 4] > 127 ? 1 : 0; GRID = G2; ok(); }; im.onerror = () => no(src); im.src = src + '?v=' + V; });
+const loadGrid = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data, G2 = new Uint8Array(c.width * c.height); for (let i = 0; i < G2.length; i++) G2[i] = d[i * 4] > 127 ? 1 : 0; GRID = G2; ok(); }; im.onerror = () => no(src); im.src = AV(src); });
 const WJ = [];
 // loading progress: 12 steps (character list, town map, then the ten things loaded side by side); the label names what is still coming
 const LD = { n: 12, d: 0, set(t) { const p = Math.min(100, Math.round(LD.d / LD.n * 100)); $('loadP').textContent = p + '%'; $('loadB').firstChild.style.width = p + '%'; if (t) $('load').querySelector('span').textContent = t; }, step(t) { LD.d++; LD.set(t); }, all(a) { return Promise.all(a.map(q => Promise.resolve(q).then(v => { LD.step(LD.d + 1 >= LD.n ? '마을을 짓는 중…' : null); return v; }))); } };
-pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'); return fetch('town/town.json?v=' + V); }).then(r => r.json()).then(town => { LD.step('캐릭터와 몬스터를 불러오는 중…'); return LD.all([town, loadGrid('town/grid.png'), fetch('npcs/npcs.json?v=' + V).then(r => r.json()).then(j => { NPD = j; }).catch(() => {}), fetch('chars/weapons.json?v=' + V).then(r => r.json()).then(j => { WPN = j; }).catch(() => {}).then(() => heroComp()), fetch('mobs/mobs.json?v=' + V).then(r => r.json()).then(j => { MOB = j; }).catch(() => {}), loadImg('npc', 'npc.webp'), loadImg('minimap', 'town/minimap.webp'), fetch('world/world.json?v=' + V).then(r => r.json()).then(j => { WJ[0] = j; }).catch(() => {}), fetch('world/props.json?v=' + V).then(r => r.json()).then(j => { WJ[1] = j; }).catch(() => {}), document.fonts ? Promise.race([Promise.all([document.fonts.load('24px "Black Han Sans"'), document.fonts.load('800 14px "Nanum Myeongjo"'), document.fonts.load('700 14px "Cinzel"')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0]); }).then(([map]) => {
+pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'); return fetch(AV('town/town.json')); }).then(r => r.json()).then(town => { LD.step('캐릭터와 몬스터를 불러오는 중…'); return LD.all([town, loadGrid('town/grid.png'), fetch(AV('npcs/npcs.json')).then(r => r.json()).then(j => { NPD = j; }).catch(() => {}), fetch(AV('chars/weapons.json')).then(r => r.json()).then(j => { WPN = j; }).catch(() => {}).then(() => heroComp()), fetch(AV('mobs/mobs.json')).then(r => r.json()).then(j => { MOB = j; }).catch(() => {}), loadImg('npc', 'npc.webp'), loadImg('minimap', 'town/minimap.webp'), fetch(AV('world/world.json')).then(r => r.json()).then(j => { WJ[0] = j; }).catch(() => {}), fetch(AV('world/props.json')).then(r => r.json()).then(j => { WJ[1] = j; }).catch(() => {}), document.fonts ? Promise.race([Promise.all([document.fonts.load('24px "Black Han Sans"'), document.fonts.load('800 14px "Nanum Myeongjo"'), document.fonts.load('700 14px "Cinzel"')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0]); }).then(([map]) => {
   GM = map.grid; map.col = []; map.river = []; map.rw = 0; map.bridge = { at: [0, 0], len: 0, w: 0 }; map.bridgeYaw = 0;
   // closed door: drawn just after the wall run it sits in
   for (const b of map.blds) if (b.door && b.walls) { const s = map.spr[b.walls.s], dX = (b.door.X - map.X0) * map.PPM; let k = b.door.Z; for (const r of b.walls.r) { const x0 = s[5] + r[0] / s[7], x1 = s[5] + r[1] / s[7]; if (dX >= x0 - 20 && dX <= x1 + 20) k = Math.max(k, r[2]); } b.dk = k + 0.002; }
