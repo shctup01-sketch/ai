@@ -658,7 +658,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=307" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=308" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -740,14 +740,14 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=307"></script>
+<script src="audio.js?v=308"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 307;
+const CELL = 80, AX = 40, AY = 60, V = 308;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -2659,7 +2659,13 @@ const GQ = { key: 'rpg_gq', v: 0, auto: 1, N: ['자동', '높음', '보통', '�
 try { GQ.v = (+localStorage.getItem(GQ.key) || 0) & 3; GQ.auto = Math.min(1, Math.max(0.4, (+localStorage.getItem(GQ.key + 'a') || 1) * 1.25)); } catch (e) {}
 function dprOf() { const d = devicePixelRatio || 1, bud = (UI.pc ? 4.4e6 : 1.2e6) * (GQ.v ? GQ.B[GQ.v] : GQ.auto); return Math.max(Math.min(1, d), Math.min(3, d, Math.round(Math.sqrt(bud / (innerWidth * innerHeight)) * 8) / 8)); }
 const lowFx = () => GQ.v === 3 || (!GQ.v && GQ.auto < 0.45);   // 낮음, or 자동 that has had to go all the way down: no cloud shadows or glows
-function gqTick(ms) { if (GQ.v || clock < GQ.hold || ms > 250) { GQ.n = GQ.s = 0; return; } GQ.s += ms; if (++GQ.n < 90) return; const avg = GQ.s / GQ.n; GQ.n = GQ.s = 0;
+// effect detail (FXQ, 0.3..1): when frames run slow the spells thin their particles (dust, sparks, snow, streaks) within half a second,
+// and fill back in when there is room again; the screen resolution is left alone while big spells are on screen (a burst of spells
+// used to lower it for good, and the resize itself was a hitch)
+let FXQ = 1; const FQ = { s: 0, n: 0 }; const nq = n => Math.max(1, Math.round(n * FXQ));
+function fxqTick(ms) { if (ms > 250) return; FQ.s += ms; if (++FQ.n < 24) return; const a = FQ.s / FQ.n; FQ.s = FQ.n = 0; if (a > 21) FXQ = Math.max(0.3, FXQ * (a > 30 ? 0.7 : 0.85)); else if (a < 17.5) FXQ = Math.min(1, FXQ + 0.06); }
+const bigFx = () => SOBJ.some(o => o.t === 'hole' || o.t === 'bliz' || o.t === 'pillar' || o.t === 'tornado') || fx.some(o => o.t === 'judge' || o.t === 'meteor' || o.t === 'mshow');
+function gqTick(ms) { fxqTick(ms); if (GQ.v || clock < GQ.hold || ms > 250 || bigFx()) { GQ.n = GQ.s = 0; return; } GQ.s += ms; if (++GQ.n < 90) return; const avg = GQ.s / GQ.n; GQ.n = GQ.s = 0;
   if (avg > 30 && GQ.auto > 0.4) { const was = DPR; GQ.auto = Math.max(0.4, GQ.auto * 0.8); try { localStorage.setItem(GQ.key + 'a', GQ.auto.toFixed(3)); } catch (e) {} resize(); GQ.hold = clock + (DPR === was ? 1 : 5); } }
 // PC hotbar: centred, but moved right of the chat box when the two would overlap (and kept on screen)
 function dockFit() { const a = document.querySelector('.act'), c = document.querySelector('.chat'); if (!a) return; a.style.left = ''; if (!UI.pc || !c) return;
@@ -3046,8 +3052,8 @@ function gDecal() { if (!FXT.ok || !FX2.burn) return; const M = PPM; let on = fa
     g.globalCompositeOperation = 'lighter'; fxGr(g, 'circle', '#8a5cff', X, Y, o.r * M, A * 0.25, 0.2 * ap); fxGr(g, 'ring', '#b090ff', X, Y, o.r * M, 0, 0.32 * ap); fxGr(g, 'swirl', '#7a4cff', X, Y, 9 * M, -A * 1.2, 0.3 * ap); fxGr(g, 'vortex', '#a080ff', X, Y, 4.5 * M, -A * 2.6, 0.4 * ap);
     for (let i = 0; i < 3; i++) { const ph = (A * 0.5 + i / 3) % 1; fxGr(g, 'ring', '#9c74ff', X, Y, o.r * M * (1 - ph), 0, Math.sin(ph * Math.PI) * 0.35 * ap); } }
   for (const o of SOBJ) { if (o.t !== 'bliz') continue; beg(); const X = sx(o.x), Y = sy(o.z, 0), A = o.age, ap = Math.max(0, Math.min(1, A / 0.8, (o.life - A) / 0.8)), fr = Math.min(1, A / 2.5) * ap; g.globalCompositeOperation = 'lighter';   // blizzard: frost creeping over the ground, snow lying in drifts
-    g.globalCompositeOperation = 'source-over'; for (let i = 0; i < 18; i++) { const d = 16 * Math.sqrt(sfH(i, 5, 81)), an = sfH(i, 5, 82) * 6.283, x = X + Math.cos(an) * d * M, y = Y + Math.sin(an) * d * M * SP, gr = Math.min(1, A / (1.2 + sfH(i, 5, 84) * 2)); texFlat(g, snowTex(), x, y, (1.7 + sfH(i, 5, 83) * 1.6) * M * (0.6 + 0.4 * gr), SP, an, 0.8 * gr * ap); }   /* snow settling in drifts */
-    g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 10; i++) { const d = 15 * Math.sqrt(sfH(i, 6, 85)), an = sfH(i, 6, 86) * 6.283; texFlat(g, iceTex(), X + Math.cos(an) * d * M, Y + Math.sin(an) * d * M * SP, (1.4 + sfH(i, 6, 87)) * M * Math.min(1, A / 1.5), SP, an, 0.5 * fr); } }   // rime spreading over the ground
+    g.globalCompositeOperation = 'source-over'; for (let i = 0, iN = nq(18); i < iN; i++) { const d = 16 * Math.sqrt(sfH(i, 5, 81)), an = sfH(i, 5, 82) * 6.283, x = X + Math.cos(an) * d * M, y = Y + Math.sin(an) * d * M * SP, gr = Math.min(1, A / (1.2 + sfH(i, 5, 84) * 2)); texFlat(g, snowTex(), x, y, (1.7 + sfH(i, 5, 83) * 1.6) * M * (0.6 + 0.4 * gr), SP, an, 0.8 * gr * ap); }   /* snow settling in drifts */
+    g.globalCompositeOperation = 'lighter'; for (let i = 0, iN = nq(10); i < iN; i++) { const d = 15 * Math.sqrt(sfH(i, 6, 85)), an = sfH(i, 6, 86) * 6.283; texFlat(g, iceTex(), X + Math.cos(an) * d * M, Y + Math.sin(an) * d * M * SP, (1.4 + sfH(i, 6, 87)) * M * Math.min(1, A / 1.5), SP, an, 0.5 * fr); } }   // rime spreading over the ground
   for (const o of SOBJ) { if (o.t !== 'pillar') continue; beg(); const X = sx(o.x), Y = sy(o.z, 0), R = 1.9 * M; g.globalCompositeOperation = 'lighter';
     if (o.boom > 0) { const u = 1 - o.boom / 0.45, e = 1 - (1 - u) * (1 - u); fxGr(g, 'circle', '#ff6a2a', X, Y, R * (0.6 + 0.4 * e), o.age * 3, Math.min(1, u * 2) * 0.85); fxGr(g, 'holy', '#ffc060', X, Y, R * 0.6 * e, -o.age * 4, u * 0.7); fxGr(g, 'firecrack', '#ff7a20', X, Y, R * 0.9 * u, 0, u * 0.8); }
     else { const v = o.age - 0.45, al = Math.min(1, (o.life - o.age) * 2); fxGr(g, 'glow', '#ff5a10', X, Y, R * 1.8, 0, 0.75 * al); fxGr(g, 'circle', '#ff8a3a', X, Y, R * (1 + v * 0.8), o.age * 3, Math.max(0, 1 - v * 2.5) * 0.8); } }
@@ -3315,11 +3321,11 @@ function judgeDraw(c, o, k, M) { const a = o.age, m = o.m; if (a < JDG && m && !
   if (a >= JDG) { const q = post, [X1, Y1] = toScr(x, z, 0.8), [X0, Y0] = toScr(...jdgPos(o, 0.9)), ang = Math.atan2(Yg - Y0, Xg - X0), sa = Math.max(0, 1 - Math.max(0, post - 0.35) / 0.55);
     if (sa > 0.01) { const dp = 0.22 * Lp; c.save(); c.beginPath(); c.rect(Xg - Lp * 1.5, Yg - Lp * 1.6, Lp * 3, Lp * 1.6 + 0.05 * M); c.clip(); jdgSword(c, Xg + Math.cos(ang) * dp, Yg + Math.sin(ang) * dp, ang, Lp, sa); c.restore();   // driven in a quarter of its length; what is under the ground is not drawn
       fxSp(c, 'glow', '#ffe9a0', Xg - Math.cos(ang) * Lp * 0.35, Yg - Math.sin(ang) * Lp * 0.35, Lp * 0.9, 1.4 * M, ang, sa * (0.35 + 0.25 * Math.sin(a * 14)));
-      if (post > 0.35) for (let i = 0; i < 14; i++) { const u = Math.min(1, (post - 0.35) / 0.55 * 1.3 - i * 0.02); if (u <= 0) continue; const t = 0.1 + 0.7 * sfH(i, 3, 77), [Xs, Ys] = toScr(x, z, 0); fxSp(c, i & 1 ? 'sparkle' : 'glow', '#fff2c0', Xs - Math.cos(ang) * Lp * t + Math.sin(i * 2.3) * 0.4 * M, Ys - Math.sin(ang) * Lp * t - u * 1.6 * M, 0.3 * M, 0.3 * M, i + u * 4, Math.sin(u * Math.PI) * 0.9); } }   // it comes apart into motes of light
+      if (post > 0.35) for (let i = 0, iN = nq(14); i < iN; i++) { const u = Math.min(1, (post - 0.35) / 0.55 * 1.3 - i * 0.02); if (u <= 0) continue; const t = 0.1 + 0.7 * sfH(i, 3, 77), [Xs, Ys] = toScr(x, z, 0); fxSp(c, i & 1 ? 'sparkle' : 'glow', '#fff2c0', Xs - Math.cos(ang) * Lp * t + Math.sin(i * 2.3) * 0.4 * M, Ys - Math.sin(ang) * Lp * t - u * 1.6 * M, 0.3 * M, 0.3 * M, i + u * 4, Math.sin(u * Math.PI) * 0.9); } }   // it comes apart into motes of light
     if (q < 0.35) { const f = 1 - q / 0.35; fxSp(c, 'flash1', '#ffffff', X1, Y1, (2 + q * 9) * M, (2 + q * 9) * M, o.rot, f); fxSp(c, 'star', '#fff4c8', X1, Y1, 5 * M * f, 5 * M * f, o.rot * 2, f); fxSp(c, 'flare', '#ffe090', X1, Y1, 7 * M, 2.2 * M, 0, f * 0.8); }
-    if (q < 0.6 && FX2.smoke) { c.save(); c.globalCompositeOperation = 'source-over'; for (let i = 0; i < 8; i++) { const an = i * 0.785 + o.rot, s2 = q / 0.6, d = (0.4 + s2 * 2.4), [Xs, Ys] = toScr(x + Math.cos(an) * d, z + Math.sin(an) * d, 0.2 + s2 * 0.6), r = (0.6 + s2 * 1.4) * M; fxIm(c, FX2.smoke, Xs, Ys, 2 * r, 1.5 * r, an, 0.4 * (1 - s2) * Math.min(1, q * 12)); } c.restore(); }   // dust thrown up
+    if (q < 0.6 && FX2.smoke) { c.save(); c.globalCompositeOperation = 'source-over'; for (let i = 0, iN = nq(8); i < iN; i++) { const an = i * 0.785 + o.rot, s2 = q / 0.6, d = (0.4 + s2 * 2.4), [Xs, Ys] = toScr(x + Math.cos(an) * d, z + Math.sin(an) * d, 0.2 + s2 * 0.6), r = (0.6 + s2 * 1.4) * M; fxIm(c, FX2.smoke, Xs, Ys, 2 * r, 1.5 * r, an, 0.4 * (1 - s2) * Math.min(1, q * 12)); } c.restore(); }   // dust thrown up
     const [Xp, Yp] = toScr(x, z, 4.5); fxSp(c, 'aura', '#ffe8a8', Xp, Yp, 2.6 * M * (1 - q * 0.6), 11 * M, 0, (1 - q) * (1 - q) * 0.75);   // a column of light where it struck
-    for (let i = 0; i < 24; i++) { const an = i * 2.39996 + o.rot, sp = 2 + (i % 5) * 0.9, d = sp * q * 1.6, h = 0.3 + (3 + (i % 3)) * q - 6 * q * q; if (h < 0) continue; const [Xs, Ys] = toScr(x + Math.cos(an) * d, z + Math.sin(an) * d, h); fxSp(c, i & 1 ? 'sparkle' : 'ember', i % 3 ? '#fff2c0' : '#ffd060', Xs, Ys, 0.32 * M, 0.32 * M, an + q * 6, 1 - q); } } }
+    for (let i = 0, iN = nq(24); i < iN; i++) { const an = i * 2.39996 + o.rot, sp = 2 + (i % 5) * 0.9, d = sp * q * 1.6, h = 0.3 + (3 + (i % 3)) * q - 6 * q * q; if (h < 0) continue; const [Xs, Ys] = toScr(x + Math.cos(an) * d, z + Math.sin(an) * d, h); fxSp(c, i & 1 ? 'sparkle' : 'ember', i % 3 ? '#fff2c0' : '#ffd060', Xs, Ys, 0.32 * M, 0.32 * M, an + q * 6, 1 - q); } } }
 // a cross of light: two crossed bars with a soft glow
 function lightCross(c, X, Y, s, al, col) { if (al <= 0.01) return; fxSp(c, 'glow', col, X, Y, s * 4, s * 4, 0, al * 0.7); c.globalAlpha = al; c.fillStyle = '#fffbea'; c.fillRect(X - s * 0.17, Y - s, s * 0.34, s * 2); c.fillRect(X - s * 0.68, Y - s * 0.5, s * 1.36, s * 0.34); }
 // 힐 · 그레이터 힐 (and each friend reached by 매스 힐): a shaft of warm light from above, a seal underfoot, motes and small crosses rising up the body
@@ -3335,26 +3341,33 @@ function healDraw(c, o, k, M) { const e = o.e && !o.e.dead ? o.e : null, x = e ?
 // 매스 힐: a wave of light runs out over the ground to the edge of its reach, motes lifting from it
 function mhringDraw(c, o, k, M) { const e1 = 1 - (1 - k) * (1 - k), al = Math.sin(Math.min(1, k * 1.1) * Math.PI), [Xg, Yg] = toScr(o.x, o.z, 0), R = 10;
   fxGr(c, 'holy', '#ffe6a8', Xg, Yg, R * Math.min(1, k * 2.4) * M, o.age * 0.5, al * 0.4); fxGr(c, 'circle', '#fff0c8', Xg, Yg, R * M, -o.age * 0.3, al * 0.35); fxGr(c, 'ring', '#fff8e4', Xg, Yg, (0.5 + e1 * R) * M, 0, (1 - k) * 0.95); fxGr(c, 'ring', '#ffd890', Xg, Yg, (0.3 + e1 * R * 0.8) * M, 0, (1 - k) * 0.6); fxGr(c, 'glow', '#ffe090', Xg, Yg, 3 * M, 0, al * 0.6);
-  for (let i = 0; i < 30; i++) { const d = R * Math.sqrt(sfH(i, 7, 71)), an = sfH(i, 7, 72) * 6.283, t0 = d / R * 0.45, u = Math.max(0, Math.min(1, (k - t0) / 0.5)); if (u <= 0) continue; const [X, Y] = toScr(o.x + Math.cos(an) * d, o.z + Math.sin(an) * d, u * 2.2); fxSp(c, i & 1 ? 'sparkle' : 'glow', i % 3 ? '#fff4d0' : '#ffe08a', X, Y, 0.3 * M, 0.3 * M, an + u * 4, Math.sin(u * Math.PI) * 0.9); } }
+  for (let i = 0, iN = nq(30); i < iN; i++) { const d = R * Math.sqrt(sfH(i, 7, 71)), an = sfH(i, 7, 72) * 6.283, t0 = d / R * 0.45, u = Math.max(0, Math.min(1, (k - t0) / 0.5)); if (u <= 0) continue; const [X, Y] = toScr(o.x + Math.cos(an) * d, o.z + Math.sin(an) * d, u * 2.2); fxSp(c, i & 1 ? 'sparkle' : 'glow', i % 3 ? '#fff4d0' : '#ffe08a', X, Y, 0.3 * M, 0.3 * M, an + u * 4, Math.sin(u * Math.PI) * 0.9); } }
 // 마나 샤워 (cast): the cloud gathers overhead with a blue flash
 function mshowDraw(c, o, k, M) { const [Xc, Yc] = toScr(P.x, P.z, 5.0), [Xg, Yg] = toScr(P.x, P.z, 0), f = 1 - k; fxSp(c, 'flash1', '#bfe0ff', Xc, Yc, (1.5 + k * 3) * M, (1 + k * 1.5) * M, o.rot, f * 0.9); flatSp(c, 'ring', '#d8ecff', Xc, Yc, (0.5 + k * 2.4) * M, 0.45, 0, f * 0.9); fxGr(c, 'ripple', '#8ac0ff', Xg, Yg, (0.5 + k * 2) * M, 0, f * 0.8); }
 // 마나 샤워 (lasting): a small blue cloud over the head raining mana; each drop splashes a ring on the ground
+// pre-lettered light streaks: a raindrop of the mana shower and an ice shard of the blizzard (a gradient built per drop per frame before)
+let DROPSP = null, SHARDSP = null;
+function dropSp() { if (DROPSP) return DROPSP; const c = document.createElement('canvas'); c.width = 8; c.height = 64; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 60); gr.addColorStop(0, 'rgba(140,190,255,0)'); gr.addColorStop(1, '#e4f2ff');
+  x.fillStyle = gr; x.beginPath(); x.moveTo(4, 0); x.lineTo(7, 58); x.arc(4, 59, 3, 0, Math.PI); x.lineTo(1, 58); x.closePath(); x.fill(); return DROPSP = c; }
+function shardSp() { if (SHARDSP) return SHARDSP; const c = document.createElement('canvas'); c.width = 128; c.height = 16; const x = c.getContext('2d'), L = 128 / (1 + 0.16), gr = x.createLinearGradient(0, 0, L, 0);   /* tail at the left, widest at L, tip at the right */
+  gr.addColorStop(0, 'rgba(190,225,255,0)'); gr.addColorStop(0.6, 'rgba(210,236,255,.75)'); gr.addColorStop(1, '#ffffff'); x.fillStyle = gr; x.beginPath(); x.moveTo(0, 8); x.lineTo(L, 0.5); x.lineTo(128, 8); x.lineTo(L, 15.5); x.closePath(); x.fill(); return SHARDSP = c; }
+
 function showerDraw(c, M) { const T = P.sb.m_shower, al = Math.min(1, T * 1.5, (10 - T) * 3), x = P.x, z = P.z, [Xc, Yc] = toScr(x, z, 5.0), [Xg, Yg] = toScr(x, z, 0), [Xb, Yb] = toScr(x, z, 1);
   c.save(); c.globalCompositeOperation = 'source-over'; const PF = [[-1.1, 0, 0.62], [-0.55, 0.05, 0.72], [0, 0.04, 0.78], [0.55, 0.05, 0.72], [1.1, 0, 0.6], [-0.6, -0.42, 0.62], [0.05, -0.55, 0.74], [0.62, -0.38, 0.56], [-0.15, -0.85, 0.5]];   /* a heaped cloud: a flat-bottomed row of puffs, rounder ones piled on top */
   for (let i = 0; i < PF.length; i++) { const q = PF[i], px = Xc + q[0] * 1.3 * M + Math.sin(clock * 0.7 + i) * 0.06 * M, py = Yc + q[1] * M + Math.cos(clock * 0.9 + i * 2) * 0.04 * M; flatSp(c, 'smoke', i < 5 ? '#34508f' : '#4a6cb8', px, py, q[2] * M * 1.55, 0.86, clock * 0.25 + i, al * 0.95); } c.restore();
   for (let i = 5; i < PF.length; i++) { const q = PF[i]; flatSp(c, 'smoke', '#b8d8ff', Xc + q[0] * 1.3 * M, Yc + (q[1] - 0.22) * M, q[2] * M * 1.05, 0.8, -clock * 0.4 + i, al * 0.6); }   // lit tops fxSp(c, 'glow', '#6aa8ff', Xc, Yc + 0.2 * M, 4.4 * M, 1.4 * M, 0, al * 0.5); if ((clock * 0.8 % 1) < 0.06) fxSp(c, 'flash1', '#d8ecff', Xc + Math.sin(clock * 9) * 0.6 * M, Yc, 1.4 * M, 0.8 * M, 0, al * 0.7);   // now and then it glimmers inside
   fxGr(c, 'ripple', '#8ac0ff', Xg, Yg, (0.95 + 0.1 * Math.sin(clock * 4)) * M, clock, al * 0.45); fxSp(c, 'aura', '#7ab4ff', Xb, Yb, 1.3 * M, Yg - Yc, 0, al * (0.22 + 0.08 * Math.sin(clock * 5)));
   c.lineCap = 'round'; c.lineWidth = 0.07 * M;
-  for (let i = 0; i < 34; i++) { const ph = clock * 1.5 + i * 0.381, cy = Math.floor(ph), u = ph - cy, an = sfH(i, cy, 41) * 6.283, d = 0.15 + 1.5 * Math.sqrt(sfH(i, cy, 42)), px = x + Math.cos(an) * d, pz = z + Math.sin(an) * d * 0.8;
+  for (let i = 0, iN = nq(34); i < iN; i++) { const ph = clock * 1.5 + i * 0.381, cy = Math.floor(ph), u = ph - cy, an = sfH(i, cy, 41) * 6.283, d = 0.15 + 1.5 * Math.sqrt(sfH(i, cy, 42)), px = x + Math.cos(an) * d, pz = z + Math.sin(an) * d * 0.8;
     if (u > 0.88) { const q = (u - 0.88) / 0.12; fxGr(c, 'ring', '#bfe0ff', ...toScr(px, pz, 0), (0.08 + q * 0.28) * M, 0, (1 - q) * al * 0.9); continue; }
-    const h = 4.6 * (1 - u / 0.88), [X1, Y1] = toScr(px, pz, h), [X0, Y0] = toScr(px, pz, h + 0.4), gr = c.createLinearGradient(X0, Y0, X1, Y1); gr.addColorStop(0, 'rgba(140,190,255,0)'); gr.addColorStop(1, '#e4f2ff');
-    c.globalAlpha = al * 0.9; c.strokeStyle = gr; c.beginPath(); c.moveTo(X0, Y0); c.lineTo(X1, Y1); c.stroke(); fxSp(c, 'glow', '#9ccaff', X1, Y1, 0.18 * M, 0.18 * M, 0, al * 0.8); } c.lineCap = 'butt'; }
+    const h = 4.6 * (1 - u / 0.88), [X1, Y1] = toScr(px, pz, h), [X0, Y0] = toScr(px, pz, h + 0.4), lw = 0.07 * M;
+    c.globalAlpha = al * 0.9; c.drawImage(dropSp(), X1 - lw / 2, Y0, lw, Y1 - Y0 + lw / 2); fxSp(c, 'glow', '#9ccaff', X1, Y1, 0.18 * M, 0.18 * M, 0, al * 0.8); } c.lineCap = 'butt'; }
 // 블랙홀: the view itself bends round it (the picture behind is pulled in and twisted), an unlit sphere in a turning disk of hot violet light
 // (inner bands faster than outer, the side coming toward you brighter), violet discharges striking the ground, dust drawn up in a funnel, matter spiralling in
 // the lens reads the game canvas once per frame into a small square (at most 360 px on phones, 560 on PC) and bends that copy:
 // twelve reads of the full-size game canvas a frame were too much for phone graphics chips (the screen froze while the sound went on)
 const HLC = { cv: null };
-function holeLens(c, Xc, Yc, RL, A, ap) { if (ap < 0.05 || RL < 10) return; const D = DPR, n = UI.pc ? 12 : 8, FA = [0.18, 0.38, 0.6, 0.82], R2 = RL * 2.35, N = Math.max(32, Math.min(UI.pc ? 560 : 360, Math.round(R2 * 2 * D))), k = N / (R2 * 2);
+function holeLens(c, Xc, Yc, RL, A, ap) { if (ap < 0.05 || RL < 10) return; const D = DPR, n = Math.max(5, Math.round((UI.pc ? 12 : 8) * FXQ)), FA = [0.18, 0.38, 0.6, 0.82], R2 = RL * 2.35, N = Math.max(32, Math.min(UI.pc ? 560 : 360, Math.round(R2 * 2 * D))), k = N / (R2 * 2);
   if (!HLC.cv) HLC.cv = document.createElement('canvas'); const hv = HLC.cv; if (hv.width !== N) hv.width = hv.height = N; const hx = hv.getContext('2d'); hx.clearRect(0, 0, N, N);
   const sx = (Xc - R2) * D, sy = (Yc - R2) * D, sw = R2 * 2 * D, cx0 = Math.max(0, sx), cy0 = Math.max(0, sy), cx1 = Math.min(gc.width, sx + sw), cy1 = Math.min(gc.height, sy + sw);
   if (cx1 - cx0 < 2 || cy1 - cy0 < 2) return; hx.drawImage(gc, cx0, cy0, cx1 - cx0, cy1 - cy0, (cx0 - sx) / D * k, (cy0 - sy) / D * k, (cx1 - cx0) / D * k, (cy1 - cy0) / D * k);
@@ -3364,19 +3377,19 @@ function holeLens(c, Xc, Yc, RL, A, ap) { if (ap < 0.05 || RL < 10) return; cons
   const dk = c.createRadialGradient(Xc, Yc, 0, Xc, Yc, RL); dk.addColorStop(0, 'rgba(10,0,24,.55)'); dk.addColorStop(0.5, 'rgba(24,6,48,.22)'); dk.addColorStop(1, 'rgba(24,6,48,0)'); c.globalAlpha = ap; c.fillStyle = dk; c.beginPath(); c.arc(Xc, Yc, RL, 0, 6.283); c.fill(); c.restore(); }
 function holeDisk(c, Xc, Yc, R0, A, ap, near) { const sq = 0.3; c.save(); c.beginPath(); if (near) c.rect(Xc - R0 * 6, Yc, R0 * 12, R0 * 4); else c.rect(Xc - R0 * 6, Yc - R0 * 4, R0 * 12, R0 * 4); c.clip(); c.lineCap = 'round';
   const COL = ['#fff4ff', '#f0d4ff', '#d8a8ff', '#b47cff', '#9050f0', '#6a2ad8'];
-  for (let i = 0; i < 16; i++) { const u = i / 15, r = R0 * (1.18 + u * 2.5), om = 2.4 / Math.pow(0.55 + u * 2, 1.5), col = COL[Math.min(5, u * 6 | 0)];
+  const nb = Math.max(6, nq(16)); for (let i = 0; i < nb; i++) { const u = i / (nb - 1), r = R0 * (1.18 + u * 2.5), om = 2.4 / Math.pow(0.55 + u * 2, 1.5), col = COL[Math.min(5, u * 6 | 0)];
     c.strokeStyle = col; c.lineWidth = R0 * (0.07 + 0.07 * (1 - u)) * (0.7 + 0.3 * sfH(i, 0, 94));
     for (let s = 0; s < 6; s++) { const a0 = sfH(i, s, 95) * 6.283 - A * om * 2.6, len = 0.35 + sfH(i, s, 96) * 1.5, mid = a0 + len / 2, dop = 0.45 + 0.55 * Math.max(0, Math.cos(mid - 3.3));
       c.globalAlpha = Math.min(1, ap * (1 - u * 0.62) * dop * (0.55 + 0.45 * sfH(i, s, 97))); c.beginPath(); c.ellipse(Xc, Yc, r, r * sq, 0, a0, a0 + len); c.stroke(); } }
   c.restore(); }
 function holeDraw(c, o, M) { if (o.bad > 2) return; const A = o.age, ap = Math.max(0, Math.min(1, A / 0.7, (o.life - A) / 0.6)), hc = 1.8, sz = 0.6 + 0.4 * ap, [Xc, Yc] = toScr(o.x, o.z, hc), [Xg, Yg] = toScr(o.x, o.z, 0), R0 = 0.85 * M * sz; if (A > o.life) return;
   c.save(); c.globalCompositeOperation = 'source-over'; holeLens(c, Xc, Yc, 2.7 * M * sz, A, ap);
-  for (let i = 0; i < 16; i++) { const u = (A * 0.5 + sfH(i, 2, 88)) % 1, r = 0.7 + 3.2 * (1 - u), an = sfH(i, 2, 89) * 6.283 + A * 1.4 + 4 / (r + 0.4), [X, Y] = toScr(o.x + Math.cos(an) * r, o.z + Math.sin(an) * r * 0.9, u * hc * 0.95);   // dust drawn up in a funnel into the disk
+  for (let i = 0, iN = nq(16); i < iN; i++) { const u = (A * 0.5 + sfH(i, 2, 88)) % 1, r = 0.7 + 3.2 * (1 - u), an = sfH(i, 2, 89) * 6.283 + A * 1.4 + 4 / (r + 0.4), [X, Y] = toScr(o.x + Math.cos(an) * r, o.z + Math.sin(an) * r * 0.9, u * hc * 0.95);   // dust drawn up in a funnel into the disk
     fxIm(c, FX2.smoke, X, Y, (0.6 + u * 0.9) * M, (0.5 + u * 0.6) * M, an, ap * 0.32 * Math.sin(u * Math.PI)); }
   c.restore(); c.lineCap = 'round';
-  for (let i = 0; i < 48; i++) { const u = (A * 0.42 + sfH(i, 1, 91)) % 1, r = 0.9 + (15 + 4 * sfH(i, 1, 92)) * Math.pow(1 - u, 1.6), an = sfH(i, 1, 93) * 6.283 + A * 0.6 + 7 / (r + 0.6), hh = 0.05 + (hc - 0.05) * u * u, [X, Y] = toScr(o.x + Math.cos(an) * r, o.z + Math.sin(an) * r, hh), a2 = an - 0.1 - 0.35 / (r + 0.5), [X2, Y2] = toScr(o.x + Math.cos(a2) * r * 1.05, o.z + Math.sin(a2) * r * 1.05, hh * 0.85), ln = Math.hypot(X - X2, Y - Y2);   // matter drawn in: soft comet streaks along the spiral
+  for (let i = 0, iN = nq(48); i < iN; i++) { const u = (A * 0.42 + sfH(i, 1, 91)) % 1, r = 0.9 + (15 + 4 * sfH(i, 1, 92)) * Math.pow(1 - u, 1.6), an = sfH(i, 1, 93) * 6.283 + A * 0.6 + 7 / (r + 0.6), hh = 0.05 + (hc - 0.05) * u * u, [X, Y] = toScr(o.x + Math.cos(an) * r, o.z + Math.sin(an) * r, hh), a2 = an - 0.1 - 0.35 / (r + 0.5), [X2, Y2] = toScr(o.x + Math.cos(a2) * r * 1.05, o.z + Math.sin(a2) * r * 1.05, hh * 0.85), ln = Math.hypot(X - X2, Y - Y2);   // matter drawn in: soft comet streaks along the spiral
     fxSp(c, 'streak', i % 3 ? '#c9a8ff' : '#8a5cff', (X + X2) / 2, (Y + Y2) / 2, ln * 1.4 + 0.2 * M, (0.12 + 0.2 * u) * M, Math.atan2(Y - Y2, X - X2), ap * Math.min(1, u * 5) * (1 - u * 0.35) * 0.9); if (i % 4 === 0) fxSp(c, 'glow', '#e0ccff', X, Y, 0.22 * M, 0.22 * M, 0, ap * Math.min(1, u * 4) * 0.8); }
-  for (let i = 0; i < 12; i++) { const u = (A * 0.3 + i * 0.414) % 1, r = 1 + 14 * (1 - u) * (1 - u), an = i * 1.7 + A * 0.5 + 6 / (r + 0.6), [X, Y] = toScr(o.x + Math.cos(an) * r, o.z + Math.sin(an) * r, 0.1 + 1.4 * u * u); c.globalCompositeOperation = 'source-over'; fxSp(c, 'chip', '#5a4a6a', X, Y, 0.3 * M, 0.3 * M, A * 5 + i, ap * Math.min(1, u * 4) * (1 - u) * 1.2); c.globalCompositeOperation = 'lighter'; fxSp(c, 'chip', '#b8a4d8', X, Y, 0.3 * M, 0.3 * M, A * 5 + i, ap * Math.min(1, u * 4) * (1 - u) * 0.5); }   // stones torn loose, dark with a lit edge
+  for (let i = 0, iN = nq(12); i < iN; i++) { const u = (A * 0.3 + i * 0.414) % 1, r = 1 + 14 * (1 - u) * (1 - u), an = i * 1.7 + A * 0.5 + 6 / (r + 0.6), [X, Y] = toScr(o.x + Math.cos(an) * r, o.z + Math.sin(an) * r, 0.1 + 1.4 * u * u); c.globalCompositeOperation = 'source-over'; fxSp(c, 'chip', '#5a4a6a', X, Y, 0.3 * M, 0.3 * M, A * 5 + i, ap * Math.min(1, u * 4) * (1 - u) * 1.2); c.globalCompositeOperation = 'lighter'; fxSp(c, 'chip', '#b8a4d8', X, Y, 0.3 * M, 0.3 * M, A * 5 + i, ap * Math.min(1, u * 4) * (1 - u) * 0.5); }   // stones torn loose, dark with a lit edge
   // discharges: violet lightning between the disk and the ground, a new crooked path every few frames
   if (ap > 0.4) { const gen = Math.floor(A / 0.08); for (let j = 0; j < 3; j++) { if (sfH(gen, j, 98) > 0.5) continue; const an = sfH(gen, j, 99) * 6.283, d = 1.6 + 2.6 * sfH(gen, j, 100), [Xe, Ye] = toScr(o.x + Math.cos(an) * d, o.z + Math.sin(an) * d, 0), Xs = Xc + Math.cos(an) * R0 * 2.9, Ys = Yc + Math.sin(an) * R0 * 0.85, pts = [[Xs, Ys]];
       for (let k = 1; k < 8; k++) { const t = k / 8, jx = (sfH(gen * 9 + k, j, 101) - 0.5) * 0.7 * M, jy = (sfH(gen * 9 + k, j, 102) - 0.5) * 0.4 * M; pts.push([Xs + (Xe - Xs) * t + jx, Ys + (Ye - Ys) * t + jy]); } pts.push([Xe, Ye]);
@@ -3395,10 +3408,10 @@ function holeDraw(c, o, M) { if (o.bad > 2) return; const A = o.age, ap = Math.m
   c.globalAlpha = 1; }
 // 블리자드: the whole view whitens, snow in three depths driven down and across by the wind, blown drifts racing over the ground
 function blizDraw(c, o, M) { if (o.bad > 2) return; const A = o.age, ap = Math.max(0, Math.min(1, A / 0.8, (o.life - A) / 0.8)); if (ap <= 0) return; const W = innerWidth, H = innerHeight, s = Math.min(W, H) / 400;
-  for (let i = 0; i < 10; i++) { const u = (A * 0.32 + sfH(i, 3, 50)) % 1, gx = o.x + 16 - 32 * u, gz = o.z + (sfH(i, 3, 51) - 0.5) * 24 - 6 * u; fxGr(c, 'smoke', '#d0e2f4', ...toScr(gx, gz, 0.3), (3 + sfH(i, 3, 52) * 2) * M, A * 0.4 + i, ap * 0.28 * Math.sin(u * Math.PI)); }
-  for (let i = 0; i < 22; i++) { const ph = A * 1.25 + sfH(i, 4, 70), cy = Math.floor(ph), u = ph - cy; if (A > o.life - 0.5) break; const d = 15 * Math.sqrt(sfH(i, cy, 71)), an = sfH(i, cy, 72) * 6.283, gx = o.x + Math.cos(an) * d, gz = o.z + Math.sin(an) * d;   // ice shards slanting down with the wind, shattering where they land
+  for (let i = 0, iN = nq(10); i < iN; i++) { const u = (A * 0.32 + sfH(i, 3, 50)) % 1, gx = o.x + 16 - 32 * u, gz = o.z + (sfH(i, 3, 51) - 0.5) * 24 - 6 * u; fxGr(c, 'smoke', '#d0e2f4', ...toScr(gx, gz, 0.3), (3 + sfH(i, 3, 52) * 2) * M, A * 0.4 + i, ap * 0.28 * Math.sin(u * Math.PI)); }
+  for (let i = 0, iN = nq(22); i < iN; i++) { const ph = A * 1.25 + sfH(i, 4, 70), cy = Math.floor(ph), u = ph - cy; if (A > o.life - 0.5) break; const d = 15 * Math.sqrt(sfH(i, cy, 71)), an = sfH(i, cy, 72) * 6.283, gx = o.x + Math.cos(an) * d, gz = o.z + Math.sin(an) * d;   // ice shards slanting down with the wind, shattering where they land
     if (u < 0.7) { const q = u / 0.7, h = 9 * (1 - q), wx = 2.4 * (1 - q), [X1, Y1] = toScr(gx + wx, gz - wx * 0.4, h), [X0, Y0] = toScr(gx + wx + 0.55, gz - wx * 0.4 - 0.22, h + 1.1), dl = Math.hypot(X1 - X0, Y1 - Y0) || 1, nx = -(Y1 - Y0) / dl, ny = (X1 - X0) / dl, w = (0.07 + 0.05 * sfH(i, cy, 73)) * M;
-      const gr = c.createLinearGradient(X0, Y0, X1, Y1); gr.addColorStop(0, 'rgba(190,225,255,0)'); gr.addColorStop(0.6, 'rgba(210,236,255,.75)'); gr.addColorStop(1, '#ffffff'); c.globalAlpha = ap * Math.min(1, q * 6); c.fillStyle = gr; c.beginPath(); c.moveTo(X1 + (X1 - X0) / dl * w * 1.6, Y1 + (Y1 - Y0) / dl * w * 1.6); c.lineTo(X1 + nx * w, Y1 + ny * w); c.lineTo(X0, Y0); c.lineTo(X1 - nx * w, Y1 - ny * w); c.closePath(); c.fill();
+      c.globalAlpha = ap * Math.min(1, q * 6); c.save(); c.translate(X1, Y1); c.rotate(Math.atan2(Y1 - Y0, X1 - X0)); c.drawImage(shardSp(), -dl, -w, dl + w * 1.6, w * 2); c.restore();
       fxSp(c, 'glow', '#cfe8ff', X1, Y1, 0.4 * M, 0.4 * M, 0, ap * 0.6); }
     else { const q = (u - 0.7) / 0.3, [Xg, Yg] = toScr(gx, gz, 0); texFlat(c, iceTex(), Xg, Yg, (0.5 + q * 0.8) * M, SP, an, (1 - q) * ap * 0.9); fxGr(c, 'ring', '#eef8ff', Xg, Yg, (0.2 + q * 1.1) * M, 0, (1 - q) * ap * 0.8);
       for (let j = 0; j < 4; j++) { const a2 = an + j * 1.57, [Xs, Ys] = toScr(gx + Math.cos(a2) * q * 0.8, gz + Math.sin(a2) * q * 0.8, 0.5 * q * (1 - q) * 4 * 0.4); fxSp(c, 'chip', '#e8f6ff', Xs, Ys, 0.22 * M, 0.22 * M, a2 + q * 5, (1 - q) * ap); } } }
@@ -3407,14 +3420,14 @@ function blizDraw(c, o, M) { if (o.bad > 2) return; const A = o.age, ap = Math.m
   if (!o.fs || o.fa !== ang) { o.fa = ang; const q = o.fs || (o.fs = document.createElement('canvas')); q.width = q.height = 48; const x = q.getContext('2d'); x.clearRect(0, 0, 48, 48); x.translate(24, 24); x.rotate(ang); x.drawImage(fl, -22, -7, 44, 14); }
   { const [Xc, Yc] = toScr(o.x, o.z, 0), Rx = R * M, hz = c.createRadialGradient(Xc, Yc, Rx * 0.2, Xc, Yc, Rx); hz.addColorStop(0, 'rgba(214,232,252,0.3)'); hz.addColorStop(0.75, 'rgba(206,226,250,0.2)'); hz.addColorStop(1, 'rgba(206,226,250,0)');   // cold white-out haze over the storm's circle only
     c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = ap; c.fillStyle = hz; c.translate(Xc, Yc); c.scale(1, SP); c.translate(-Xc, -Yc); c.beginPath(); c.arc(Xc, Yc, Rx, 0, 6.283); c.fill(); c.restore(); }
-  const N = UI.pc ? (W > 1200 ? 300 : 220) : 140, ca = Math.cos(ang), sa = Math.sin(ang), fs = o.fs, m8 = -0.08 * M;
+  const N = nq(UI.pc ? (W > 1200 ? 300 : 220) : 140), ca = Math.cos(ang), sa = Math.sin(ang), fs = o.fs, m8 = -0.08 * M;
   for (let i = 0; i < N; i++) { const r1 = sfH(i, 5, 63), d = R * Math.sqrt(sfH(i, 5, 61)), an = sfH(i, 5, 62) * 6.283, sp = 0.55 + r1 * 0.5, ph = A * sp + sfH(i, 5, 64), cy = Math.floor(ph), u = ph - cy, h = 10 * (1 - u);
     const gx = o.x + Math.cos(an + cy * 2.4) * d + wx * u * 2.2 + Math.sin(ph * 6 + i) * 0.25, gz = o.z + Math.sin(an + cy * 2.4) * d * 0.9 + wz * u * 2.2, ed = Math.min(1, (R - Math.hypot(gx - o.x, gz - o.z)) / 3.5); if (ed <= 0) continue;
     const [X, Y] = toScr(gx, gz, h); if (X < -30 || Y < -30 || X > W + 30 || Y > H + 30) continue;
     const big = i % 9 === 0, sz = (big ? 0.55 + r1 * 0.3 : 0.2 + r1 * 0.22) * M, al = ap * ed * Math.min(1, u * 8, (1 - u) * 6) * (big ? 0.6 : 0.9); c.globalAlpha = al;
     if (i % 3 === 0) c.drawImage(fs, X - sz * 1.1, Y - sz * 1.1, sz * 2.2, sz * 2.2); else c.drawImage(fl, X - sz / 2, Y - sz / 2, sz, sz);
     if (big) { c.globalAlpha = al * 0.8; c.drawImage(sk, X - sz * 0.4, Y - sz * 0.4, sz * 0.8, sz * 0.8); } }
-  for (let i = 0; i < 8; i++) { const u = (A * 0.5 + sfH(i, 9, 65)) % 1, d = R * 0.85 * Math.sqrt(sfH(i, 9, 66)), an = sfH(i, 9, 67) * 6.283, gx = o.x + Math.cos(an) * d - wx * 3 + wx * 6 * u, gz = o.z + Math.sin(an) * d * 0.9 - wz * 3 + wz * 6 * u, [X, Y] = toScr(gx, gz, 1 + 1.6 * sfH(i, 9, 68)), ln = (5 + 3 * sfH(i, 9, 69)) * M;   // gusts: soft bands of blown snow crossing the storm
+  for (let i = 0, iN = nq(8); i < iN; i++) { const u = (A * 0.5 + sfH(i, 9, 65)) % 1, d = R * 0.85 * Math.sqrt(sfH(i, 9, 66)), an = sfH(i, 9, 67) * 6.283, gx = o.x + Math.cos(an) * d - wx * 3 + wx * 6 * u, gz = o.z + Math.sin(an) * d * 0.9 - wz * 3 + wz * 6 * u, [X, Y] = toScr(gx, gz, 1 + 1.6 * sfH(i, 9, 68)), ln = (5 + 3 * sfH(i, 9, 69)) * M;   // gusts: soft bands of blown snow crossing the storm
     fxSp(c, 'streak', '#eef6ff', X, Y, ln, 0.5 * M, ang, ap * 0.2 * Math.sin(u * Math.PI)); fxSp(c, 'smoke', '#e4efff', X, Y + m8, ln * 0.6, ln * 0.2, ang, ap * 0.1 * Math.sin(u * Math.PI)); }
   c.lineCap = 'butt'; }
 function healFx(e, g, q) { const me = e === P; addFx({ t: 'mheal', e: me ? null : e, me: me ? 1 : 0, x: e.x, z: e.z, g, life: g > 1 ? 1.6 : 1.35, nos: 1 }); if (!q) SND.play('buf', e.x, e.z, g > 1 ? 'holy' : 'bless'); }
