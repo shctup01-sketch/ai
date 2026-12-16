@@ -658,7 +658,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=327" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=328" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -740,14 +740,14 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=327"></script>
+<script src="audio.js?v=328"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 327;
+const CELL = 80, AX = 40, AY = 60, V = 328;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1319,10 +1319,17 @@ const stats = () => { const lv = S.lv, B = { str: 0, dex: 0, con: 0, int: 0, wis
     ev: B.ev, crit: 5 + B.crit, mr: B.mr + wisMR(st.wis), sp: CID === 'mage' ? lvSP(lv) + intSP(st.int) + (wi && wi.wt === 'staff' ? wi.add + wen : 0) + B.sp : B.sp, rf: Math.min(75, B.rf), rw: Math.min(75, B.rw), ra: Math.min(75, B.ra), re: Math.min(75, B.re), mpr: B.mpr, hpr: B.hpr, mv: B.mv, wc: B.wc, ls: B.ls, cf: B.cf, ud: B.ud, udr: B.udr, back: B.back, multi: B.multi, reach: B.reach, mpls: B.mpls, fire: B.fire, pr, as: !wi ? 0 : wi.wt === 'dg' ? 0.1 : /2$/.test(wi.wt) ? -0.1 : 0, st, sets: on }; };
 const dice = (n, sd) => { let t = 0; for (let i = 0; i < n; i++) t += 1 + Math.floor(Math.random() * sd); return t; };
 const chance = v => Math.max(0.05, Math.min(0.95, v));
-const pcHitChance = m => chance(0.55 + (ST.hit + (P.buff > 0 ? 5 : 0) - m.lv) * 0.01 + m.ac * 0.01);   // 명중 1 = AC 1: a target with lower AC is harder to hit, 1% per point
+// 명중: 리니지(L1J 서버 L1Attack) 방식. 레벨끼리 견주지 않고, 공격하는 쪽의 명중(레벨 + 힘·민첩 · 무기 · 강화 · 장비 명중)을 지키는 쪽의 AC와 20면 주사위로 겨룬다.
+// 주사위 1은 언제나 빗나가고 20은 언제나 맞는다 (최저 5% · 최고 95%)
+// 캐릭터 → 몬스터: d20 + 명중 − 10 > 10 − 몬스터 AC 이면 명중. 맨몸(AC 10) 몬스터는 명중 9 이상이면 95%
+const pcHitChance = m => { const H = ST.hit + (P.buff > 0 ? 5 : 0); let n = 1; for (let d = 2; d <= 19; d++) if (d + H - 10 > 10 - m.ac) n++; return n / 20; };
 // 버프가 얹힌 지금의 AC: 버서커 +10, 디펜스 −8
 const acNow = () => ST.ac + (P.sb && P.sb.k_berserk > 0 ? 10 : 0) - (P.sb && P.sb.k_def > 0 ? 8 : 0) - (P.sb && P.sb.n_bark > 0 ? 4 : 0);
-const mobHitChance = m => chance(0.55 + (m.lv + (m.hitB || 0) - S.lv - (ST.ev || 0) - (P.sb && P.sb.a_roll > 0 ? 10 : 0)) * 0.01 + acNow() * 0.01);   // AC 1 = 상대 명중 1 · 회피 1 = 상대 명중 굴림 −1
+// 몬스터 → 캐릭터: d20 + 몬스터 레벨 + 몬스터 명중 − 1 > 지키는 값. AC 0 이상이면 지키는 값 10 − AC (사실상 95%),
+// AC가 음수면 휘두를 때마다 10 + (1 ~ |AC|) 중 하나를 굴린다: 방어가 높을수록 자주 막지만 레벨 높은 몬스터는 잘 뚫는다. 몬스터 명중(hitB)은 예전 1%식 값이라 1/4만 더한다. 회피 1 = 몬스터 굴림 −1
+const mobHitChance = m => { const H = m.lv + Math.round((m.hitB || 0) / 4) - (ST.ev || 0) - (P.sb && P.sb.a_roll > 0 ? 10 : 0), ac = acNow(); let n = 0;
+  if (ac >= 0) { for (let d = 2; d <= 19; d++) if (d + H - 1 > 10 - ac) n++; return (n + 1) / 20; }
+  const A = -ac; for (let d = 2; d <= 19; d++) { const k = d + H - 1 - 10; n += Math.max(0, Math.min(A, k - 1)) / A; } return (n + 1) / 20; };
 // ---- 무게 (설계서 벨트 체계): 한도 = 300 + 15×(STR + CON), 벨트가 수치로 더한다(물약 1개 0.5 → 벨트 +100 = 물약 200개 분량). 50% 초과 = HP 자연 회복 정지 (MP는 80% 초과부터), 80% 초과 = 공격·스킬 불가, 100% = 더 주울 수 없음
 // 착용 중인 장비는 무게의 절반만 센다: 표의 판금 한 벌(750)을 그대로 세면 기사는 한도(810)를 입기만 해도 채운다
 const WT = { w: 0, cap: 1, r: 0, lv: -1 };
@@ -1378,7 +1385,8 @@ const GOLD3 = /고블린|산적|도적|밀렵꾼|대장장이|약탈자|주먹�
   GOLD0 = /쥐$|게$|들양|토끼|어린 늑대|갈매기|풀숲 뱀|들개|바다거북|숫양|멧돼지|호넷|거머리|거미|회색 늑대|박쥐|하이에나|암사자|잿빛 늑대|굶주린|황소|설원 늑대|도마뱀|사냥개|모래 벌레|전갈|그림자 늑대|가시등 야수|엄니뿔 거수/,
   GOLD1 = /버섯지기|허수아비|까마귀|정령|골렘|갑충|하피|좀비|구울|망령|역병 변이체|역병 아귀|프랑켄슈타인|트롤|설인|거인|피조물|저주받은|비룡|수호자|지옥견|폭군|히드라|악어|거북|수호병|파수병|파수꾼|미노타우로스/,
   GOLDR = [null, [0.5, 3, 60], [0.75, 8, 150], [0.9, 20, 400]], GOLDMAX = 400;   // [떨어뜨릴 확률, 최소, 최대]
-const goldC = T => T.gc !== undefined ? T.gc : (T.gc = GOLD3.test(T.name) ? 3 : GOLD0.test(T.name) ? 0 : GOLD1.test(T.name) ? 1 : 2);
+/* 초반(Lv15 이하) 짐승은 '안 줌' 대신 '적게 줌' — 초보 사냥터 루엔이 끊기지 않게 */
+const goldC = T => T.gc !== undefined ? T.gc : (T.gc = GOLD3.test(T.name) ? 3 : GOLD0.test(T.name) ? ((T.lv || 1) <= 15 ? 1 : 0) : GOLD1.test(T.name) ? 1 : 2);
 function goldRoll(m, T, jack) { const R = T.boss ? [1, 250, 400] : T.tank ? [1, 80, 400] : GOLDR[goldC(T)]; let g = 0, jg = 0;
   if (R && Math.random() < Math.min(1, R[0] + (m.elite ? 0.1 : 0))) g = (R[1] + (R[2] - R[1]) * Math.pow(Math.random(), T.boss || T.tank ? 0.7 : 2.2)) * (m.elite && !T.boss ? 1.5 : 1);
   if (jack) jg = jack >= 20 ? 150 + Math.random() * 250 : 40 + Math.random() * 160;   // 루엔 주머니 (대박: 큰 주머니)
@@ -1767,8 +1775,8 @@ function hurtMob(m, mult, kind) {
 }
 function killMob(m) {
   m.dead = true; m.deadT = 0; m.hp = 0; if (P.target === m) P.target = null;
-  if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; if (T.dragon) dragonDie(m); else { SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); } if (T.boss || clock - (HIT.kT || -9) > 1.2) { HIT.kT = clock; HIT.stop = Math.max(HIT.stop, 0.09); } shake = Math.max(shake, 4);   /* the kill pause at most once per 1.2 s: a crowd dying tick after tick under an area spell froze the fight at every tick */ SND.play('coins', m.x, m.z, T.boss ? 12 : m.elite ? 8 : 5); gainExp(Math.max(1, Math.round(T.exp * m.rw * (T.tank || 1) * expMul(m.lv)))); const DR = DROP[m.type], [LT, jack] = NET ? [[], 0] : loot(m), [g, jg] = NET ? [Math.round(T.gold * m.rw * (0.7 + Math.random() * 0.6)), 0] : goldRoll(m, T, jack); if (g + jg > 0) dropItem('gold', g + jg, jg ? 1 : 0, m.x, m.z);
-    for (let i = 0; i < (T.boss ? 14 : m.elite ? 8 : 5); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 2.4, vz: (Math.random() - 0.5) * 1.6, vh: 2.5 + Math.random() * 1.5, t: 0 });
+  if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; if (T.dragon) dragonDie(m); else { SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); } if (T.boss || clock - (HIT.kT || -9) > 1.2) { HIT.kT = clock; HIT.stop = Math.max(HIT.stop, 0.09); } shake = Math.max(shake, 4);   /* the kill pause at most once per 1.2 s: a crowd dying tick after tick under an area spell froze the fight at every tick */ gainExp(Math.max(1, Math.round(T.exp * m.rw * (T.tank || 1) * expMul(m.lv)))); const DR = DROP[m.type], [LT, jack] = NET ? [[], 0] : loot(m), [g, jg] = NET ? [Math.round(T.gold * m.rw * (0.7 + Math.random() * 0.6)), 0] : goldRoll(m, T, jack); if (g + jg > 0) { dropItem('gold', g + jg, jg ? 1 : 0, m.x, m.z); SND.play('coins', m.x, m.z, T.boss ? 12 : m.elite ? 8 : 5); }
+    if (g + jg > 0) for (let i = 0; i < (T.boss ? 14 : m.elite ? 8 : 5); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 2.4, vz: (Math.random() - 0.5) * 1.6, vh: 2.5 + Math.random() * 1.5, t: 0 });
     if (jg) { toast(`${jack >= 20 ? '대박!' : '루엔 주머니!'} 루엔 ${jg.toLocaleString()}`); log(`${jack >= 20 ? '대박! ' : ''}묵직한 루엔 주머니가 떨어졌습니다.`); SND.play('coins', m.x, m.z, 12); for (let i = 0; i < (jack >= 20 ? 26 : 12); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 3.4, vz: (Math.random() - 0.5) * 2.4, vh: 2.5 + Math.random() * 2.5, t: -Math.random() * 0.25 }); }
     for (const [id, n, e] of LT) dropItem(id, n, e, m.x, m.z); if (T.boss) { toast(T.name + ' 처치!'); shake = Math.max(shake, 6); }
     else if (m.elite && m.rw > 1) toast('정예 처치!');
