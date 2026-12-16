@@ -658,7 +658,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=322" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=323" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -740,14 +740,14 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=322"></script>
+<script src="audio.js?v=323"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 322;
+const CELL = 80, AX = 40, AY = 60, V = 323;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -823,7 +823,9 @@ const save0 = () => { if (!S.ch || !S.cid) return; if (WOK) wUpd(); S.la = Date.
 // about 15 min at Lv10 (Lv10 after roughly 45 min); from Lv13 the formula (Lv20 21,900 · Lv30 53,400 · Lv45 130,000). Online keeps the server's curve until it is ported.
 const NEED0 = [0, 100, 300, 320, 600, 1800, 2000, 2400, 2900, 3000, 3400, 4500, 5800];   // the dip at Lv4 and the step at Lv5 even out the first quest rewards
 // from Lv15 on each level asks more: x1.5 at Lv15, rising by 0.1 a level to x4 at Lv40 and beyond
-const need = lv => NET ? 3200 + (lv - 45) * 450 : NEED0[lv] || Math.round((70 + 30 * Math.pow(lv, 2.2)) * (lv < 15 ? 1 : Math.min(4, 1.5 + (lv - 15) * 0.1)) / 10) * 10;
+/* 오프라인 성장 속도: Lv70까지 약 2년(하루 2시간 · 시간당 같은 레벨 몬스터 600마리 기준 약 1,460시간). 한 레벨에 드는 시간이 레벨마다 12%씩 늘고
+   (Lv20 0.6시간 · Lv40 6시간 · Lv50 18시간 · Lv60 57시간 · Lv69 157시간), 필요 경험치 = 그 시간 × 600 × 그 레벨 몬스터 한 마리 경험치(3.45 × Lv^1.344). Lv12까지는 첫 퀘스트에 맞춘 표 */
+const need = lv => NET ? 3200 + (lv - 45) * 450 : NEED0[lv] || Math.round(0.07045 * Math.pow(1.12, lv - 1) * 600 * 3.45 * Math.pow(lv, 1.344) / 100) * 100;
 const P = { x: -1, z: -0.5, r: 0.3, dir: 0, anim: 'idle', t: 0, f: 0, hp: 0, mp: 0, target: null, engage: false, auto: false, wantSkill: null, cool: 0, done: {}, dead: false, goal: null, talk: null, buff: 0, hurtT: 0, swing: null };
 // ---- attack / defence: armour class (AC, lower is better), to-hit rolls, weapon dice, enchant levels ----
 // weapon dice: [count, sides, bonus] against small and large targets; armour: base AC, damage reduction, safe enchant level
@@ -2014,7 +2016,7 @@ const PETD = {
   eagle: { n: '독수리', sk: 'n_eagle', hp: [22, 10], at: [3, 1.0], as: 1.05, mv: 1, ev: 0.5, crit: 0.25, r: 0.22, fly: 1, d: '하늘에서 내리꽂는 발톱 — 치명타가 잦고 잘 맞지 않는다', ps: { n: '마나 강탈', d: '적의 마나를 낚아채 주인의 MP를 채운다', c: 0.25, cd: 6 } },
   bear: { n: '곰', sk: 'n_bear', hp: [60, 24], at: [4, 1.3], as: 1.9, mv: 0.84, ev: 0.08, r: 0.45, taunt: 1, d: '몬스터의 공격을 대신 받아내는 든든한 방패 — 체력이 가장 많다', ps: { n: '대지 강타', d: '앞발로 땅을 내리쳐 주변 적을 때리고 1.5초 기절시키며 자신에게 끌어온다', c: 0.4, cd: 11 } },
   lion: { n: '사자', sk: 'n_lion', hp: [45, 18], at: [5, 1.6], as: 1.5, mv: 0.9, ev: 0.18, r: 0.4, d: '가장 강한 일격을 가진 맹수의 왕', ps: { n: '왕의 포효', d: '포효와 함께 1.5배로 할퀴고, 10초 동안 주인과 모든 소환수의 대미지를 올린다', c: 0.45, cd: 16 } } };
-const PSTG = lv => lv >= 25 ? 2 : lv >= 10 ? 1 : 0, PSTN = ['아기 ', '어린 ', ''], petNeed = lv => Math.max(40, Math.round(need(lv) * 0.5));
+const PSTG = lv => lv >= 25 ? 2 : lv >= 10 ? 1 : 0, PSTN = ['아기 ', '어린 ', ''], petNeed = lv => Math.max(40, Math.round((NEED0[lv] || Math.round((70 + 30 * Math.pow(lv, 2.2)) * (lv < 15 ? 1 : Math.min(4, 1.5 + (lv - 15) * 0.1)) / 10) * 10) * 0.5));   /* 소환수는 예전 성장표 그대로 */
 for (const k in PETD) MT['pet_' + k] = { name: PETD[k].n, lv: 1, spr: 'pet_' + k + '_b', dsc: 1 };   /* 그리기용 (몬스터 목록이 아니다): 단계와 레벨에 따라 spr·dsc 를 바꿔 쓴다 */
 if (!S.pets || typeof S.pets !== 'object') S.pets = {}; if (!Array.isArray(S.sum)) S.sum = [];
 const SUM = []; let FT = null;
