@@ -658,7 +658,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=317" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=318" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -740,14 +740,14 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=317"></script>
+<script src="audio.js?v=318"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 317;
+const CELL = 80, AX = 40, AY = 60, V = 318;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1485,7 +1485,7 @@ const SKD = {
     { id: 'k_charge', lv: 40, n: '차지', k: '이동 공격', mp0: 40, cd: 10, d: '대상에게 15m 돌진, 무기 대미지 + 2d8 + L/4, 부딪힌 적 3~5초 기절' },
     { id: 'k_berserk', lv: 45, n: '버서커', k: '강화', mp0: 50, cd: 5, sb: 300, add: 1, d: '300초간 추가 대미지 +10, 대신 AC +10 (방어가 약해진다) · HP 자연 회복 정지' },
     { id: 'k_thirst', lv: 50, n: '블러드서스트', k: '지속', mp0: 0, cd: 0, pas: 1, d: '입힌 물리 피해의 4%를 HP로 회복 (상시)' },
-    { id: 'k_cleave', lv: 60, n: '어스 클리브', k: '강화', mp0: 0, cd: 30, sb: 20, hp: 100, d: '생명력 100을 희생해 20초간 공격 속도 +50%' },
+    { id: 'k_cleave', lv: 60, n: '블러드 러시', k: '강화', mp0: 0, cd: 30, sb: 20, hp: 100, d: '생명력 100을 희생해 20초간 공격 속도 +50%' },
     { id: 'k_will', lv: 70, n: '언일딩 윌', k: '생존', mp0: 60, cd: 180, sb: 6, d: '6초 동안 HP가 1 아래로 내려가지 않음' } ],
   archer: [
     { id: 's1', lv: 1, n: '에임드 샷', k: '단일 공격', mp0: 20, cd: 4, ic: 'skill_aim', d: '활 대미지 + 2d8 + 4, 명중 +5' },
@@ -1924,7 +1924,7 @@ function castSk(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) ret
     case 'k_charge': { if (!T) T = P.target = aimMob(); if (!T || Math.hypot(T.x - P.x, T.z - P.z) > 16) { log('차지할 대상이 없습니다. (15m 안)'); return false; } pay(); const [dx, dz] = toward(T), d0 = Math.hypot(T.x - P.x, T.z - P.z), dist = Math.max(0, d0 - (T.r || 0.3) - 0.55);
       P.dir = dirOf(dx, dz); P.anim = 'walk'; addFx({ t: 'dashtr', x: P.x, z: P.z, x1: P.x + dx * dist, z1: P.z + dz * dist, life: 0.7 }); addFx({ t: 'puff', x: P.x - dx * 0.3, z: P.z - dz * 0.3, life: 0.6, r: 0.9 }); SND.play('rush', P.x, P.z, 0.06 + dist * 0.024);
       heroDash(dx, dz, dist, 0.06 + dist * 0.024, () => { swing(); const hit = new Set([T]); for (const m of alive(P.x + dx * 0.9, P.z + dz * 0.9, 1.5)) hit.add(m); for (const m of hit) { if (m.dead) continue; const r = wRoll(m); r.v += dice(2, 8) + Math.floor(S.lv / 4); skHit(m, r, { stun: 3 + Math.random() * 2, big: 1 }); } SND.play('crash', T.x, T.z); addFx({ t: 'impact', x: T.x, z: T.z, life: 0.5 }); addFx({ t: 'chargehit', x: T.x, z: T.z, dx, dz, life: 0.7 }); for (let i = 0; i < 5; i++) { const an = Math.atan2(dz, dx) + (i - 2) * 0.55; addFx({ t: 'puff', x: T.x + Math.cos(an) * 0.6, z: T.z + Math.sin(an) * 0.6, life: 0.55 + i * 0.03, r: 0.45 }); } shake = 9; HIT.stop = Math.max(HIT.stop, 0.09); P.target = T; P.engage = true; }); if (P.dash) P.dash.fx = { dx, dz, gt: 0, dt: 0 }; return true; }
-    case 'k_cleave': { if (P.hp <= s.hp + 1) { toast('생명력이 부족합니다'); return false; } pay(); P.hp -= s.hp; P.hurtT = Math.max(P.hurtT, 0.3); P.sb[id] = s.sb; buffFx(id); log(`${s.n}! ${s.d}`); return true; }   // 어스 클리브: HP 100을 바쳐 20초간 공격 속도 +50%
+    case 'k_cleave': { if (P.hp <= s.hp + 1) { toast('생명력이 부족합니다'); return false; } pay(); P.hp -= s.hp; P.hurtT = Math.max(P.hurtT, 0.3); P.sb[id] = s.sb; buffFx(id); log(`${s.n}! ${s.d}`); return true; }   // 블러드 러시: HP 100을 바쳐 20초간 공격 속도 +50%
     // ---------------- archer
     case 'a_trap': { pay(); swing('skill'); const mine = SOBJ.filter(o => o.t === 'snare'); if (mine.length >= 2) SOBJ.splice(SOBJ.indexOf(mine[0]), 1); SOBJ.push({ t: 'snare', x: P.x, z: P.z, life: 60, age: 0 }); addFx({ t: 'puff', x: P.x, z: P.z, life: 0.5, r: 0.5 }); SND.play('trapset', P.x, P.z); log('덫을 설치했습니다.'); return true; }
     case 'a_roll': { pay(); SND.play('roll', P.x, P.z); const [fx_, fz] = T ? toward(T) : fwd(); P.sb.a_roll = 1; addFx({ t: 'dashtr', x: P.x, z: P.z, x1: P.x - fx_ * 5, z1: P.z - fz * 5, life: 0.4, col: '#d8f0c0' }); heroDash(-fx_, -fz, 5, 0.3, () => { P.dir = dirOf(fx_, fz); }, 0.35); P.dir = dirOf(fx_, fz); return true; }
@@ -3096,7 +3096,7 @@ function heroAura() { const X = sx(P.x), Y = sy(P.z), M = PPM; g.save(); g.globa
   for (let k = 0; k < 2; k++) {   // twice: lighter-blended on lit ground a single pass reads too faint
   if (P.sb.k_wall > 0) fxGr(g, 'circle', '#c8d8ff', X, Y, 1.0 * M, clock * 0.8, 0.8);
   if (P.sb.k_berserk > 0) fxGr(g, 'swirl', '#ff5a3a', X, Y, 0.8 * M, clock * 3, 0.7);
-  if (P.sb.k_cleave > 0) fxGr(g, 'swirl', '#ffb850', X, Y, 0.86 * M, clock * 7, 0.7);
+  if (P.sb.k_cleave > 0) fxGr(g, 'swirl', '#ff7048', X, Y, 0.86 * M, clock * 7, 0.7);
   if (P.sb.k_def > 0) fxGr(g, 'circle', '#9cc4ff', X, Y, 0.7 * M, -clock * 0.6, 0.6);
   if (P.sb.a_wind > 0) fxGr(g, 'swirl', '#d4ffb0', X, Y, 0.9 * M, -clock * 6, 0.8);
   if (P.sb.a_reaper > 0) fxGr(g, 'swirl', '#8ab8ff', X, Y, 0.75 * M, clock * 4, 0.75);
@@ -3229,12 +3229,12 @@ function bfx(c, o, k, M) {
     c.rotate(tw); c.lineCap = 'round'; c.beginPath(); for (let i = 0; i < 4; i++) { const an = i * 1.5708; c.moveTo(Math.cos(an) * R * 0.72, Math.sin(an) * R * 0.72); c.lineTo(Math.cos(an) * R * 1.32, Math.sin(an) * R * 1.32); } c.stroke();
     c.rotate(-tw * 2.2); c.globalAlpha = io * 0.7; c.lineWidth = Math.max(1, 0.03 * M); c.setLineDash([0.16 * M, 0.12 * M]); c.beginPath(); c.arc(0, 0, R * 1.5, 0, 7); c.stroke(); c.setLineDash([]); c.restore();
     fxSp(c, 'streak', '#fff0b8', Xh, Yh, 3.6 * M * lock, 0.34 * M, 0, lock); fxSp(c, 'star', '#ffffff', Xh, Yh, 1.7 * M * lock, 1.7 * M * lock, 0.4, lock); fxSp(c, 'glow', '#ffd060', Xh, Yh, 0.9 * M, 0.9 * M, 0, io * 0.6); helix(6, '#f4ffc8', 0.5, 1.2, 2.2, 0.26); }
-  else if (b === 'k_cleave') {   // earth cleave: the ground cracks open, stone chips lift round the body, quick amber rings and speed streaks run up it
-    fxGr(c, 'crack', '#e0a050', X, Y, (1.5 + e * 0.9) * M, rot, io); fxGr(c, 'scorch', '#6a4020', X, Y, (1.1 + e * 0.8) * M, rot, io * 0.55); fxGr(c, 'dust', '#c8a878', X, Y, (0.7 + e * 2.2) * M, rot, out * 0.6); fxGr(c, 'ring', '#ffc060', X, Y, (0.4 + e * 2.9) * M, 0, out * 0.85);
-    for (let i = 0; i < 14; i++) { const u = (k * 1.3 + i / 14) % 1, an = i * 0.449 + rot, r = 0.5 + 0.28 * (i % 3) / 2, x = X + Math.cos(an) * r * M, y = Y + Math.sin(an) * r * M * SP - u * 2.6 * M; fxSp(cs(Math.sin(an)), 'chip', i % 2 ? '#8a6040' : '#e0b888', x, y, 0.4 * M, 0.4 * M, A * 6 + i, io * Math.sin(u * Math.PI)); }
+  else if (b === 'k_cleave') {   // blood rush: the ground cracks dark red, drops of the knight's own blood lift and burn away, quick golden rings and speed streaks run up the body
+    fxGr(c, 'crack', '#c02a20', X, Y, (1.5 + e * 0.9) * M, rot, io); fxGr(c, 'scorch', '#5a1010', X, Y, (1.1 + e * 0.8) * M, rot, io * 0.6); fxGr(c, 'ring', '#ff7a50', X, Y, (0.4 + e * 2.9) * M, 0, out * 0.85);
+    for (let i = 0; i < 14; i++) { const u = (k * 1.3 + i / 14) % 1, an = i * 0.449 + rot, r = 0.5 + 0.28 * (i % 3) / 2, x = X + Math.cos(an) * r * M, y = Y + Math.sin(an) * r * M * SP - u * 2.6 * M; fxSp(cs(Math.sin(an)), 'glow', i % 2 ? '#d01818' : '#ff5a40', x, y, 0.3 * M, 0.3 * M, 0, io * Math.sin(u * Math.PI)); }
     for (let i = 0; i < 4; i++) { const u = (k * 2.4 + i / 4) % 1; hoop(i % 2 ? '#fff0b0' : '#ffb840', u * 2.1, 0.74 - 0.2 * u, 0.075, io * Math.sin(u * Math.PI), A * 14 + i * 1.6, 2.8); }
     for (let i = 0; i < 6; i++) { const u = (k * 2.2 + i * 0.29) % 1, [x, y] = at(0.2 + u * 1.8); fxSp(cs(i % 2 ? 1 : -1), 'streak', '#ffd890', x + (i - 2.5) * 0.22 * M, y, 0.18 * M, 0.9 * M, 0, io * Math.sin(u * Math.PI) * 0.8); }
-    fxSp(c, 'aura', '#ffa040', Xc, Yc, (2.0 + 0.25 * Math.sin(A * 16)) * M, 3.2 * M, 0, io * 0.6); fxSp(c, 'flash3', '#fff0c0', Xc, Yc, (1 + e * 2.8) * M, (1 + e * 2.8) * M, rot, out * out); }
+    fxSp(c, 'aura', '#ff3a28', Xc, Yc, (2.0 + 0.25 * Math.sin(A * 16)) * M, 3.2 * M, 0, io * 0.55); fxSp(c, 'flash3', '#ffe0c0', Xc, Yc, (1 + e * 2.8) * M, (1 + e * 2.8) * M, rot, out * out); }
   else if (b === 'a_wind') {   // wind walk: a whirl at the feet, ribbons of air winding up the body, gusts blowing through
     fxGr(c, 'vortex', '#c8ffd0', X, Y, (1.15 + 0.5 * e) * M, A * 6, io * 0.75); fxGr(c, 'swirl', '#eafff0', X, Y, 1.65 * M, -A * 3, io * 0.5); fxGr(c, 'dust', '#d8e8d0', X, Y, (0.6 + e * 1.8) * M, rot, out * 0.4);
     for (let i = 0; i < 6; i++) { const u = (k * 1.3 + i / 6) % 1, al = io * Math.sin(u * Math.PI); hoop(i % 2 ? '#ffffff' : '#bfffd0', u * 2.15, 0.78 - 0.3 * u, 0.065 - 0.03 * u, al * 0.85, A * 9 + i * 1.7, 2.3); }

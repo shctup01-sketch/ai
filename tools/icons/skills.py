@@ -367,14 +367,19 @@ def skill_k_thirst(g):
 
 
 def skill_k_cleave(g):
-    # greatsword slamming down into cracked ground
-    sword(g, 0.5, 0.1, 0.5, 0.62, w=0.13, guard=0.3, cut=True)
-    g.poly([(0.08, 0.7), (0.92, 0.7), (0.92, 0.75), (0.08, 0.75)])
-    for pts in (((0.5, 0.74), (0.42, 0.82), (0.36, 0.92)), ((0.5, 0.74), (0.6, 0.83), (0.66, 0.93)), ((0.44, 0.73), (0.26, 0.8), (0.14, 0.86)), ((0.56, 0.73), (0.74, 0.79), (0.88, 0.85))):
-        g.line(list(pts), 0.025)
-    for (x, y, r) in ((0.26, 0.6, 0.035), (0.74, 0.58, 0.03), (0.2, 0.5, 0.02), (0.8, 0.48, 0.022)):
-        g.poly([(x, y - r), (x + r, y), (x, y + r * 0.8), (x - r, y)])
-    return 'knight'
+    # blood rush (id kept from the old earth cleave): a blade thrust forward on a burst of speed, afterimage strokes
+    # trailing it, paid for with a drop of the wielder's own blood
+    sword(g, 0.2, 0.82, 0.8, 0.2, w=0.1, guard=0.26)
+    dx, dy = 0.6 / 0.8485, -0.62 / 0.8485                    # blade direction
+    px, py = -dy, dx                                          # sideways (down-right)
+    for k, (off, a, b) in enumerate(((-0.13, 0.30, 0.78), (-0.22, 0.36, 0.70), (-0.31, 0.44, 0.62))):
+        x0, y0 = 0.2 + dx * a + px * off, 0.82 + dy * a * 0.97 + py * off
+        x1, y1 = 0.2 + dx * b + px * off, 0.82 + dy * b * 0.97 + py * off
+        g.line([(x0, y0), (x1, y1)], 0.03 - k * 0.006)
+    cx, cy, r = 0.73, 0.72, 0.1                               # the blood drop
+    g.poly([(cx, cy - r * 2.3), (cx + r * 0.96, cy - r * 0.25), (cx - r * 0.96, cy - r * 0.25)])
+    g.circle(cx, cy, r)
+    return 'fire'
 
 
 def skill_k_will(g):
