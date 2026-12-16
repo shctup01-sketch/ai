@@ -40,14 +40,18 @@ band(10, 'sw_sand ck_star nk_wis rg_golem er_crystal bl_earth')
 band(11, 'sw_frost dg_frost bw_frost st_frost gs_giant ar_frostrobe ar_fsilver ar_yeti hm_fsilver gl_fsilver gl_giant bt_yeti sd_fsilver rg_frost bl_yeti bl_giant')
 band(12, 'sw_witch ar_witch ar_shadow ar_abyss hm_witch hm_wknight hm_shadow ck_shadow gl_witch bt_shadow nk_shadow er_curse')
 band(13, 'gs_obsid sw_obsid bw_obsid st_obsid mc_fire st_flame ar_obsid bt_lava er_flame bl_fire')
-band(14, 'sp_garg st_dark sw_dk dg_shadow ar_fallen hm_fallen ck_dk gl_fallen bt_fallen sd_garg')
+band(14, 'ar_sage sp_garg st_dark sw_dk dg_shadow ar_fallen hm_fallen ck_dk gl_fallen bt_fallen sd_garg')
 GEARK = ('wpn', 'armor', 'helm', 'cloak', 'shirt', 'gloves', 'boots', 'shield', 'neck', 'ring', 'ear', 'belt')
 TEST = {'bl_test', 'sw_thunder'}   # test-only items (rpg ?allw=1), never dropped
 miss = [i for i, t in IT.items() if t['k'] in GEARK and i not in BAND and i not in TEST]; assert not miss, miss
 cat = lambda i: 'w' if IT[i]['k'] == 'wpn' else 'r' if IT[i]['k'] in ('neck', 'ring', 'ear', 'belt') else 'a'
+# 로망 장비: 어떤 무작위 묶음에도, 이름이 닮은 몬스터의 시그니처에도 들지 않고 여기 적은 몬스터만 이 확률로 떨어뜨린다
+# (20레벨 이상 몬스터의 완제 장비는 게임에서 다시 ×0.05 — 성좌 명상의 로브: 어둠 마법사 1/25,000)
+# 우두머리(물안개 탑의 주인 · 흑룡 드라엔)는 이 표가 아니라 게임의 XDROP으로 따로 굴린다
+ROMAN = {'ar_sage': [('어둠 마법사', 0.0008)], 'st_dark': [('어둠 마법사', 0.0015)]}
 POOL = {}   # w<b> / a<b> / r<b>: that band's gear and the band below it; g<b>: all three
 for i, b in BAND.items():
-    if i.endswith('_app') or i in ('ar_robe', 'hm_cap', 'sd_wood', 'bt_leather'): continue   # the starting kit never drops
+    if i.endswith('_app') or i in ('ar_robe', 'hm_cap', 'sd_wood', 'bt_leather') or i in ROMAN: continue   # the starting kit never drops
     for bb in (b, b + 1):
         if bb <= 14: POOL.setdefault(cat(i) + str(bb), []).append(i); POOL.setdefault('g' + str(bb), []).append(i)
 
@@ -73,7 +77,7 @@ r4 = lambda p: float('%.4g' % p)
 
 OUT = {}
 for mid, T in MT.items():
-    if mid == 'pet': continue   # the loot pet's look (drawMob), not a monster
+    if mid == 'pet' or T.get('drop') or T['name'] not in TRAIT: continue   # the loot pet's look, summoned pets, bosses that borrow a table (drop: 'w65') or have their own loot (드라엔)
     n, lv = T['name'], T['lv']; b = (lv - 1) // 5 + 1; el = bool(T.get('elite')); boss = bool(T.get('boss')); tr = TRAIT[n]
     hp = 'hp3' if lv >= 55 else 'hp2' if lv >= 30 else 'hp1'
     L = []; gm = 1
@@ -104,8 +108,11 @@ for mid, T in MT.items():
     for ik, mk in SIG:
         if not re.search(mk, n): continue
         for i, ib in BAND.items():
-            if abs(ib - b) <= 1 and re.search(ik, IT[i]['n']) and not i.endswith('_app') and i not in sig: sig.append(i)
-    for i in sig: L.append([i, r4(max(0.001, (0.016 if el else 0.008) / len(sig))), 0, 0, 1])   # 5th field: signature (shown first in the guide)
+            if abs(ib - b) <= 1 and re.search(ik, IT[i]['n']) and not i.endswith('_app') and i not in sig and i not in ROMAN: sig.append(i)
+    for i in sig: L.append([i, r4(max(0.001, (0.016 if el else 0.008) / len(sig))), 0, 0, 1])
+    for i, src in ROMAN.items():
+        for mn, pc in src:
+            if n == mn: L.append([i, pc, 0, 0, 1])   # 5th field: signature (shown first in the guide)
     if lv >= 30: L.append(['@e', 0.0006])
     if T.get('bp'): L.append(['@b', 1, T['bp'], T['bp']])
     if boss: L += [['hp2', 1, 2, 2], ['scrA', 1], ['scrW', 0.5], ['m_fur', 1, 3, 6], ['m_mstone', 1], ['@g3', 1], ['bl_troll', 0.05], ['bl_orc', 0.02]]
