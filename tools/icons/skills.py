@@ -20,6 +20,8 @@ TINT = {  # (glow colour, glyph shadow tint)
     'arcane': ((170, 120, 255), (190, 170, 240)),
     'mana': ((70, 150, 255), (150, 185, 255)),
     'nature': ((120, 235, 130), (190, 230, 150)),
+    'holy': ((255, 215, 120), (250, 230, 185)),
+    'void': ((150, 80, 255), (170, 140, 230)),
 }
 
 
@@ -664,6 +666,85 @@ def skill_m_haste(g):
     for k, (y, L) in enumerate(((0.58, 0.28), (0.66, 0.36), (0.74, 0.24))):                                                 # speed streaks
         g.line([(0.36 - L, y), (0.34, y)], 0.03 - 0.006 * k)
     return 'arcane'
+
+
+def skill_m_judge(g):
+    # judgement of the sky: a great sword of light plunging point-down out of a cloud rift, a shock ring where it strikes
+    for k, (x, w) in enumerate(((0.3, 0.1), (0.5, 0.13), (0.7, 0.1))):                                                       # cloud bank
+        g.circle(x, 0.17, w)
+    g.poly([(0.14, 0.17), (0.86, 0.17), (0.86, 0.24), (0.14, 0.24)])
+    g.poly([(0.38, 0.22), (0.62, 0.22), (0.56, 0.27), (0.44, 0.27)], 0)                                                     # the rift the blade comes from
+    sword(g, 0.5, 0.24, 0.5, 0.8, w=0.075, guard=0.2)
+    g.line([(0.5, 0.33), (0.5, 0.72)], 0.014, 0)                                                                               # fuller
+    g.poly(crescent(0.5, 0.86, 0.3, math.radians(195), math.radians(345), 0.045))                                             # impact ring
+    for x in (0.2, 0.8):
+        g.poly([(x - 0.025, 0.86), (x, 0.74), (x + 0.025, 0.86)])
+    return 'holy'
+
+
+def skill_m_blizzard(g):
+    # blizzard: a big snowflake in the middle of slanting wind-driven snow streaks
+    snowflake(g, 0.5, 0.5, 0.25, w=0.04)
+    for k, (x, y, L) in enumerate(((0.12, 0.22, 0.2), (0.62, 0.14, 0.24), (0.1, 0.62, 0.16), (0.66, 0.82, 0.22), (0.78, 0.46, 0.12))):
+        g.line([(x, y), (x + L, y + L * 0.45)], 0.03 - 0.003 * (k % 3))
+    for (x, y, r) in ((0.24, 0.42, 0.035), (0.8, 0.3, 0.03), (0.3, 0.82, 0.03), (0.86, 0.68, 0.025)):
+        g.poly([(x, y - r), (x + r, y), (x, y + r), (x - r, y)])
+    return 'ice'
+
+
+def skill_m_hole(g):
+    # black hole: a dark core inside a spiral of arms being swallowed
+    for k in range(4):
+        a0 = TAU * k / 4
+        pts = [(0.5 + math.cos(a0 + t * 3.2) * (0.4 - 0.3 * t), 0.5 + math.sin(a0 + t * 3.2) * (0.4 - 0.3 * t)) for t in [i / 30 for i in range(31)]]
+        stroke(g, pts, 0.07, 0.02)
+    g.circle(0.5, 0.5, 0.15)
+    g.circle(0.5, 0.5, 0.1, 0)
+    for (x, y) in ((0.15, 0.3), (0.84, 0.72), (0.76, 0.14)):
+        sparkle(g, x, y, 0.04, thin=0.3)
+    return 'void'
+
+
+def holycross(g, cx, cy, s, v=255):
+    g.poly([(cx - 0.06 * s, cy - 0.24 * s), (cx + 0.06 * s, cy - 0.24 * s), (cx + 0.06 * s, cy - 0.06 * s), (cx + 0.24 * s, cy - 0.06 * s), (cx + 0.24 * s, cy + 0.06 * s),
+            (cx + 0.06 * s, cy + 0.06 * s), (cx + 0.06 * s, cy + 0.24 * s), (cx - 0.06 * s, cy + 0.24 * s), (cx - 0.06 * s, cy + 0.06 * s), (cx - 0.24 * s, cy + 0.06 * s),
+            (cx - 0.24 * s, cy - 0.06 * s), (cx - 0.06 * s, cy - 0.06 * s)], v)
+
+
+def skill_m_heal(g):
+    # heal: a soft cross of light cupped by an open hand-shaped crescent, one sparkle
+    holycross(g, 0.5, 0.42, 1.0)
+    g.poly(crescent(0.5, 0.5, 0.33, math.radians(30), math.radians(150), 0.05))
+    sparkle(g, 0.78, 0.22, 0.07, thin=0.28)
+    return 'holy'
+
+
+def skill_m_gheal(g):
+    # greater heal: a large cross inside a radiant ring of rays
+    burst(g, 0.5, 0.5, 0.3, 0.44, n=16, wd=0.07)
+    g.ring(0.5, 0.5, 0.3, 0.035)
+    holycross(g, 0.5, 0.5, 1.15)
+    return 'holy'
+
+
+def skill_m_mheal(g):
+    # mass heal: three crosses in a triangle, joined by a ring
+    g.ring(0.5, 0.52, 0.34, 0.03)
+    for (x, y, s) in ((0.5, 0.33, 0.62), (0.3, 0.66, 0.55), (0.7, 0.66, 0.55)):
+        holycross(g, x, y, s)
+    sparkle(g, 0.5, 0.6, 0.05, thin=0.3)
+    return 'holy'
+
+
+def skill_m_shower(g):
+    # mana shower: mana drops raining from a small cloud into a brimming bowl
+    for (x, w) in ((0.36, 0.09), (0.52, 0.12), (0.67, 0.09)):
+        g.circle(x, 0.22, w)
+    g.poly([(0.27, 0.22), (0.76, 0.22), (0.76, 0.29), (0.27, 0.29)])
+    for k, (x, y, r) in enumerate(((0.34, 0.44, 0.05), (0.5, 0.5, 0.06), (0.66, 0.43, 0.05), (0.42, 0.62, 0.04), (0.6, 0.63, 0.04))):
+        drop(g, x, y, r)
+    g.poly(crescent(0.5, 0.66, 0.24, math.radians(15), math.radians(165), 0.05))
+    return 'mana'
 
 
 # ---- druid / nature skills
