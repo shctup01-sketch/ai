@@ -658,7 +658,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=308" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=309" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -740,14 +740,14 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=308"></script>
+<script src="audio.js?v=309"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 308;
+const CELL = 80, AX = 40, AY = 60, V = 309;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -838,7 +838,7 @@ const CLS = {
 const CID = CLS[(S.ch || '').split('_')[0]] ? S.ch.split('_')[0] : 'knight', CC = CLS[CID];
 // ================= items (설계서: 아이템 구성 원칙 · 무기 · 방어구 · 장신구 · 벨트 체계 · 물약 · 재료) =================
 // no grades: every named item has its own numbers, material, weight, safe enchant level, classes and source.
-// option keys (o): str dex con int wis all · hp mp · mr(마법 저항) ev(회피) dr(대미지 감소) crit(%) sp(주문력) hit dmg ac · mpr hpr(/10초) mv(이동 %) wc(소지 무게 한도 +수치) ls(흡혈 %) cf(제작 수수료 −%)
+// option keys (o): str dex con int wis all · hp mp · mr(마법 저항) ev(회피) dr(대미지 감소) crit(%) sp(주문력) hit dmg ac · mpr(엠틱마다) hpr(피틱마다) mv(이동 %) wc(소지 무게 한도 +수치) ls(흡혈 %) cf(제작 수수료 −%)
 //   pr: [확률, 'drain' | 'hit', 값] 공격 시 발동 · t: 아직 그 체계(속성·독·기절 등)가 없어 글로만 보여 주는 효과
 const IT = {}, STK = ['str', 'dex', 'con', 'int', 'wis'];
 const WTYPE = { s1: '한손검', s2: '양손검', ax2: '양손 도끼', mc1: '한손 둔기', mc2: '양손 둔기', sp2: '창', dg: '단검', bow: '활', staff: '지팡이' };
@@ -1454,7 +1454,7 @@ function craft(i) { const r = RCP[i], fee = rcpFee(r), it = IT[r[2]]; if (S.gold
 let ST = stats(); P.hp = ST.maxHp; P.mp = ST.maxMp; wUpd(); WOK = 1;
 // ---- buff potions (design doc 물약): drop-only class potions last 10 min, 신속 물약 5 min; attack and move speed bonuses all add up (용기 + 신속 stack) ----
 const RULE = { eliteP: 0.05 };
-const BP = { c: { name: '용기의 물약', cls: 'knight', dur: 600, as: 0.3, mv: 0.3, col: '#e0563a', d: '공격 속도 +30% · 이동 속도 +30% · 10분 · 기사 전용' }, h: { name: '사냥꾼의 물약', cls: 'archer', dur: 600, as: 0.2, mv: 0.2, col: '#5fb04a', d: '공격 속도 +20% · 이동 속도 +20% · 10분 · 엘프 전용 (드루이드는 사용 불가)' }, w: { name: '지혜의 물약', cls: 'mage', dur: 600, as: 0, mv: 0, mpr: 3, sp: 2, col: '#5a86e8', d: 'MP 회복 +3/초 · 주문력 +2 · 10분 · 마법사 전용' }, s: { name: '신속 물약', dur: 300, as: 0.2, mv: 0.2, col: '#e8c04a', d: '공격 속도 +20% · 이동 속도 +20% · 5분 · 모든 직업' } };
+const BP = { c: { name: '용기의 물약', cls: 'knight', dur: 600, as: 0.3, mv: 0.3, col: '#e0563a', d: '공격 속도 +30% · 이동 속도 +30% · 10분 · 기사 전용' }, h: { name: '사냥꾼의 물약', cls: 'archer', dur: 600, as: 0.2, mv: 0.2, col: '#5fb04a', d: '공격 속도 +20% · 이동 속도 +20% · 10분 · 엘프 전용 (드루이드는 사용 불가)' }, w: { name: '지혜의 물약', cls: 'mage', dur: 600, as: 0, mv: 0, sp: 2, col: '#5a86e8', d: '엠틱 회복 + (WIS − 10) · 주문력 +2 · 10분 · 마법사 전용' }, s: { name: '신속 물약', dur: 300, as: 0.2, mv: 0.2, col: '#e8c04a', d: '공격 속도 +20% · 이동 속도 +20% · 5분 · 모든 직업' } };
 S.bp = Object.assign({ c: 0, h: 0, w: 0, s: 0 }, S.bp); S.bf = Object.assign({ c: 0, h: 0, w: 0, s: 0 }, S.bf);
 const aspd = () => { let a = 1 + ST.as + (P.sb && P.sb.a_wind > 0 ? 0.2 : 0) + (P.sb && P.sb.n_wild > 0 ? 0.1 : 0); for (const k in BP) if (S.bf[k] > 0) a += BP[k].as; return a; };
 const mspd = () => { let a = (P.sb && P.sb.m_haste > 0 ? 0.3 : 0) + (P.sb && P.sb.a_wind > 0 ? 0.2 : 0); for (const k in BP) if (S.bf[k] > 0) a += BP[k].mv; return 1 + a + ST.mv / 100; };   // 용기 + 신속: 이동 속도도 공격 속도처럼 더해진다
@@ -1478,7 +1478,7 @@ const SKD = {
     { id: 'k_wall', lv: 30, n: '아이언 월', k: '방어', mp0: 50, cd: 60, sb: 8, d: '8초간 받는 피해 −40%' },
     { id: 'k_guard', lv: 35, n: '실드 워드', k: '방어', mp0: 40, cd: 5, sb: 300, add: 1, d: '300초간 화살·마법 같은 원거리 공격을 30% 확률로 막아낸다 (방패 필요)' },
     { id: 'k_charge', lv: 40, n: '차지', k: '이동 공격', mp0: 40, cd: 10, d: '대상에게 15m 돌진, 무기 대미지 + 2d8 + L/4, 부딪힌 적 3~5초 기절' },
-    { id: 'k_berserk', lv: 45, n: '버서커', k: '강화', mp0: 50, cd: 5, sb: 300, add: 1, d: '300초간 추가 대미지 +10, 대신 AC +10 (방어가 약해진다)' },
+    { id: 'k_berserk', lv: 45, n: '버서커', k: '강화', mp0: 50, cd: 5, sb: 300, add: 1, d: '300초간 추가 대미지 +10, 대신 AC +10 (방어가 약해진다) · HP 자연 회복 정지' },
     { id: 'k_thirst', lv: 50, n: '블러드서스트', k: '지속', mp0: 0, cd: 0, pas: 1, d: '입힌 물리 피해의 4%를 HP로 회복 (상시)' },
     { id: 'k_cleave', lv: 60, n: '어스 클리브', k: '광역', mp0: 80, cd: 14, d: '전방 5m 부채꼴에 무기 대미지 × 1.6, 2초 둔화' },
     { id: 'k_will', lv: 70, n: '언일딩 윌', k: '생존', mp0: 60, cd: 180, sb: 6, d: '6초 동안 HP가 1 아래로 내려가지 않음' } ],
@@ -2187,8 +2187,30 @@ function useSkill(id) {
   if (!P.target) { if (id === 's1' || CC.range) { log('대상이 없습니다.'); return; } }
   P.wantSkill = id; P.engage = true; P.goal = null;
 }
-function startSwing(kind) { const T = P.target; if (T) P.dir = dirOf(T.x - P.x, T.z - P.z); const ch = kind === 'atk' && P.rv != null && arcOn(); P.rv = null; P.anim = kind === 's2' ? 'skill' : 'atk'; P.t = ch ? kT(KA.atk, ARC0) : 0; P.done = {}; P.swing = kind; if (!CC.range && kind !== 's2') SND.play('swing', P.x, P.z, kind === 's1'); if (kind === 's2' && CID === 'archer') addFx({ t: 'volleyhead', me: 1, x: P.x, z: P.z, life: 0.95, rot: 0.01 }); if (NET) netSwing(kind, T); }
+function startSwing(kind) { if (kind === 'atk') P.atkT = clock + 1.6; const T = P.target; if (T) P.dir = dirOf(T.x - P.x, T.z - P.z); const ch = kind === 'atk' && P.rv != null && arcOn(); P.rv = null; P.anim = kind === 's2' ? 'skill' : 'atk'; P.t = ch ? kT(KA.atk, ARC0) : 0; P.done = {}; P.swing = kind; if (!CC.range && kind !== 's2') SND.play('swing', P.x, P.z, kind === 's1'); if (kind === 's2' && CID === 'archer') addFx({ t: 'volleyhead', me: 1, x: P.x, z: P.z, life: 0.95, rot: 0.01 }); if (NET) netSwing(kind, T); }
 
+// ---- 리니지식 자연 회복 (L1J 원형 HpRegeneration · MpRegeneration을 그대로 옮김) ----
+// 1초마다 행동 점수를 쌓는다: 가만히 4 · 이동 2 · 공격 1 (그 1초 동안 가장 낮은 값). 그래서 이동 중엔 2배, 전투 중엔 4배 느리게 찬다
+// 피틱: (레벨표 × 4)점마다 한 번 — 가만히 있을 때 Lv1 30초 · Lv2 25 · Lv3 20 · Lv4 16 · Lv5 14 · Lv6 12 · Lv7 11 · Lv8 10 · Lv9 9 · Lv10 이상 3초 · 기사 Lv30 이상 2초
+//   회복량 = 1 ~ 최대치 중 무작위 + 장비 HP 회복. 최대치는 Lv12 이상이고 CON 14 이상일 때 CON − 12 (CON 26 이상은 14), 그 밖엔 1
+// 엠틱: 64점마다 한 번 (가만히 16초 · 이동 32초 · 전투 64초) — WIS 14 이하 1 · 15~16 2 · 17 이상 3, 지혜의 물약 중엔 + (WIS − 10), 장비 MP 회복은 그대로 더한다
+// 무게 50% 초과: 피틱·엠틱 모두 0 (마이너스 장비 수치만 남는다) · 버서커 중: 피틱 0
+const RG = { t: 0, st: 4, hp: 0, mp: 0, x: 0, z: 0 }, RGL = [30, 25, 20, 16, 14, 12, 11, 10, 9, 3, 2];
+function rgTick(dt) {
+  if (P.dead) { RG.t = RG.hp = RG.mp = 0; RG.st = 4; RG.x = P.x; RG.z = P.z; return; }
+  if (Math.abs(P.x - RG.x) + Math.abs(P.z - RG.z) > 1e-3) RG.st = Math.min(RG.st, 2); RG.x = P.x; RG.z = P.z;
+  if (clock < (P.atkT || 0)) RG.st = 1;
+  RG.t += dt; if (RG.t > 5) RG.t = 5;
+  while (RG.t >= 1) { RG.t -= 1; const s = RG.st; RG.st = 4; RG.hp += s; RG.mp += s;
+    const lv = S.lv, st = ST.st || {}, heavy = WT.lv >= 1;
+    if (RG.hp >= RGL[(CID === 'knight' && lv >= 30 ? 11 : Math.max(1, Math.min(10, lv))) - 1] * 4) { RG.hp = 0;
+      const con = st.con || 0, mb = lv > 11 && con >= 14 ? Math.min(14, con - 12) : 1; let b = 1 + Math.floor(Math.random() * mb), e = ST.hpr || 0;
+      if (heavy || P.sb && P.sb.k_berserk > 0) { b = 0; if (e > 0) e = 0; }
+      if (b + e && P.hp < ST.maxHp) P.hp = Math.max(1, Math.min(ST.maxHp, P.hp + b + e)); }
+    if (RG.mp >= 64) { RG.mp = 0; const w = st.wis || 0; let b = w >= 17 ? 3 : w >= 15 ? 2 : 1, e = ST.mpr || 0;
+      if (S.bf.w > 0) b += Math.max(11, w) - 10;
+      if (heavy) { b = 0; if (e > 0) e = 0; }
+      if (b + e && P.mp < ST.maxMp) P.mp = Math.max(0, Math.min(ST.maxMp, P.mp + b + e)); } } }
 function updatePlayer(dt) {
   if (!NET) updateSkills(dt);
   P.cool = Math.max(0, P.cool - dt); P.buff = Math.max(0, P.buff - dt); P.hurtT = Math.max(0, P.hurtT - dt);
@@ -2197,7 +2219,7 @@ function updatePlayer(dt) {
   for (const k in SK) SK[k].t = Math.max(0, SK[k].t - dt);
   for (const id in S.bss) if ((S.bss[id] -= dt) <= 0) { log(`${IT[id] ? IT[id].n : '주문서'}의 효과가 사라졌습니다.`); delete S.bss[id]; ST = stats(); }
   if ((P.engage && P.target || P.wantSkill) && WT.lv >= 2 && heavy()) { P.engage = false; P.wantSkill = null; P.auto = false; syncAuto(); }
-  if (!P.dead && WT.lv < 1) { P.mp = Math.min(ST.maxMp, P.mp + dt * ((NET ? 5 : 0.5 + ST.maxMp * 0.015) + ST.mpr / 10 + (S.bf.w > 0 ? BP.w.mpr : 0))); if (P.hurtT <= 0) P.hp = Math.min(ST.maxHp, P.hp + dt * ((NET ? 5 : 0.5 + ST.maxHp * 0.012) + ST.hpr / 10)); }   // natural recovery follows the size of the pool (offline)
+  if (NET) { if (!P.dead && WT.lv < 1) { P.mp = Math.min(ST.maxMp, P.mp + dt * (5 + ST.mpr / 10)); if (P.hurtT <= 0) P.hp = Math.min(ST.maxHp, P.hp + dt * (5 + ST.hpr / 10)); } } else rgTick(dt);   // 자연 회복: 리니지식 피틱·엠틱 (rgTick)
   if (!P.dead && P.sb && P.sb.m_shower > 0) P.mp = Math.min(ST.maxMp, P.mp + dt * ST.maxMp * 0.06);   // 마나 샤워: 매초 최대 MP의 6%, 무게와 상관없이
   // (위 줄) 무게 50% 초과: 자연 회복 정지
   // auto-buff bar: every buff on it whose mark is on is used again when its effect has run out, while auto battle is on or a monster is near (one per half second)
