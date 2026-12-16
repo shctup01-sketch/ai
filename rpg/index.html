@@ -290,6 +290,71 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 .wbar { height: 4px; background: rgba(0,0,0,.6); margin: -3px 0 5px; box-shadow: inset 0 0 0 1px rgba(160,132,82,.25); } .wbar i { display: block; height: 100%; background: #8aa86a; } .wbar.w1 i { background: #e8c04a; } .wbar.w2 i { background: #f08a3a; } .wbar.w3 i { background: #ff5a4a; }
 .tabs2 { display: flex; gap: 4px; margin-bottom: 7px; } .tabs2 .btn { flex: 1; min-width: 0; height: 30px; padding: 0; font-size: 12.5px; } .btn.off { opacity: .45; }
 .dlg.shopd { width: min(700px, 96vw); padding: 10px 12px; } .dlg.shopd h3 { padding-right: 36px; } .dlg.shopd .item { padding: 5px 8px; margin-bottom: 5px; } .dlg.shopd .item div { font-size: 12px; line-height: 1.4; } .dlg.shopd .sm { margin: 2px 0 6px; }
+/* ---- 혈맹 창 ---- */
+.dlg.gdd { width: min(860px, 96vw); max-height: 94vh; padding: 12px 14px; overflow: hidden; display: flex; flex-direction: column; }
+.dlg.gdd h3 { padding-right: 36px; }
+.gcr { width: 44px; height: 44px; object-fit: contain; flex: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.7)); }
+.gcrb { width: 76px; height: 76px; object-fit: contain; flex: none; filter: drop-shadow(0 3px 6px rgba(0,0,0,.8)); }
+.gd-none { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-height: 0; overflow-y: auto; }
+.gd-none section { padding: 10px 12px; background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px rgba(160,132,82,.28); display: flex; flex-direction: column; gap: 9px; }
+.gd-none header, .gd-wh header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-bottom: 1px solid rgba(160,132,82,.2); padding-bottom: 5px; }
+.gd-none header b, .gd-wh header b { font: 800 15px "Nanum Myeongjo", serif; color: var(--brass2); }
+.gd-none header span, .gd-wh header span { font-size: 11.5px; color: var(--dim); }
+.gd-mk label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--dim); }
+.gd-mk input, .gd-nt textarea { height: 34px; padding: 0 10px; background: #070605; border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(160,132,82,.45); color: var(--bone); font: 700 14px "Noto Sans KR", sans-serif; outline: none; }
+.gd-mk input:focus, .gd-nt textarea:focus { box-shadow: inset 0 0 0 1px var(--brass2); }
+.gd-crs { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.gd-crs button { aspect-ratio: 1; padding: 2px; background: rgba(0,0,0,.4); border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(160,132,82,.25); cursor: pointer; display: grid; place-items: center; }
+.gd-crs button .gcr { width: 100%; height: 100%; }
+.gd-crs button.on { box-shadow: inset 0 0 0 2px var(--brass2), 0 0 10px rgba(212,183,122,.4); background: rgba(212,183,122,.12); }
+.gd-prev { display: flex; align-items: center; gap: 10px; } .dlg .gd-prev p { margin: 0; font-size: 12px; line-height: 1.55; color: var(--dim); }
+.gd-mk > .btn { align-self: flex-end; min-width: 120px; }
+.gd-list { display: flex; flex-direction: column; gap: 6px; }
+.gd-cl { display: flex; align-items: center; gap: 9px; padding: 6px 8px; background: rgba(0,0,0,.4); box-shadow: inset 0 0 0 1px rgba(160,132,82,.2); }
+.gd-cl > div { flex: 1; min-width: 0; } .gd-cl b { display: block; font: 800 14px "Nanum Myeongjo", serif; color: var(--bone); } .gd-cl b i { font: 700 11px "Noto Sans KR", sans-serif; font-style: normal; color: #9fd88a; margin-left: 4px; }
+.gd-cl small { display: block; font-size: 11.5px; line-height: 1.4; color: var(--dim); } .gd-cl .btn { min-width: 64px; height: 32px; }
+.gd-top { display: flex; align-items: center; gap: 12px; padding: 4px 40px 10px 2px; border-bottom: 1px solid rgba(160,132,82,.25); margin-bottom: 8px; }
+.gd-ti { flex: 1; min-width: 0; } .gd-ti > b { display: block; font: 800 21px/1.25 "Nanum Myeongjo", serif; color: #f2e4c4; text-shadow: 0 0 10px rgba(159,216,138,.25), 0 1px 2px #000; }
+.gd-ti > span { font-size: 12px; color: var(--dim); } .gd-ti em { font-style: normal; color: #9fd88a; font-weight: 700; }
+.gd-xp { position: relative; height: 14px; margin-top: 5px; background: #070605; border: 1px solid #000; box-shadow: 0 0 0 1px rgba(160,132,82,.4); }
+.gd-xp i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(#7ab85a, #2f5a1c); }
+.gd-xp s { position: absolute; inset: 0; text-decoration: none; text-align: center; font: 700 10.5px/13px "Noto Sans KR", sans-serif; color: #f0ead8; text-shadow: 0 1px 1px #000; }
+.gd-pt { text-align: center; padding: 6px 12px; background: rgba(0,0,0,.4); box-shadow: inset 0 0 0 1px rgba(159,216,138,.35); } .gd-pt small { display: block; font-size: 11px; color: var(--dim); } .gd-pt b { font: 800 19px "Noto Sans KR", sans-serif; color: #c8f0b0; }
+.gd-body { flex: 1; min-height: 0; overflow-y: auto; position: static; }
+.gd-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gd-nt, .gd-perk, .gd-act { padding: 8px 10px; margin-bottom: 8px; background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px rgba(160,132,82,.22); }
+.gd-nt small, .gd-perk small, .gd-act small { display: block; font: 800 13px "Nanum Myeongjo", serif; color: var(--brass2); margin-bottom: 4px; }
+.dlg .gd-nt p, .dlg .gd-act p { margin: 0 0 7px; font-size: 12.5px; line-height: 1.55; }
+.gd-nt textarea { width: 100%; height: 58px; padding: 6px 8px; resize: none; font-size: 13px; margin-bottom: 6px; }
+.gd-nt .btn, .gd-act .btn { height: 32px; min-width: 88px; }
+.gd-perk ul { list-style: none; margin: 0 0 4px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; font-size: 12.5px; color: #d6ccb6; } .gd-perk li b { color: #c8f0b0; }
+.gd-act .row { justify-content: flex-start; } .gd-leave { justify-content: flex-end; } .gd-leave .btn { height: 30px; font-size: 12px; opacity: .8; }
+.gd-mt { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.gd-mt th { position: sticky; top: 0; background: #14110f; text-align: left; padding: 5px 8px; color: var(--dim); font-weight: 600; border-bottom: 1px solid rgba(160,132,82,.35); }
+.gd-mt td { padding: 5px 8px; border-bottom: 1px solid rgba(160,132,82,.1); color: #d6ccb6; }
+.gd-mt tr.me td { color: #f2e4c4; background: rgba(159,216,138,.08); } .gd-mt tr.off td { color: #7d7566; }
+.gd-mt .rk4 { color: #ffd36a; font-weight: 800; } .gd-mt .rk3 { color: #e8b47a; font-weight: 700; } .gd-mt .rk2 { color: #c8d8ff; } .gd-mt i.on { font-style: normal; color: #9fd88a; }
+.gd-rec { margin-top: 8px; align-items: center; justify-content: space-between; } .dlg .gd-rec .sm { margin: 0; }
+.gd-wh { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gd-wh section { padding: 8px; background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px rgba(160,132,82,.22); }
+.gd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 3px; margin-top: 6px; max-height: 260px; overflow-y: auto; }
+.gd-grid .cell { position: relative; aspect-ratio: 1; padding: 3px; background: linear-gradient(#1c1915, #0b0a09); border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(160,132,82,.25); cursor: pointer; display: grid; place-items: center; }
+.gd-grid .cell:hover { box-shadow: inset 0 0 0 1px var(--brass2); } .gd-grid .cell.e { cursor: default; opacity: .5; }
+.gd-grid .cell .ico, .gd-grid .cell img { width: 100%; height: 100%; object-fit: contain; }
+.gd-grid .cell i { position: absolute; right: 2px; bottom: 0; font: 700 10px "Noto Sans KR", sans-serif; font-style: normal; color: #f0ead8; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+.gd-grid .cell em { position: absolute; left: 2px; top: 0; font: 800 10px "Noto Sans KR", sans-serif; font-style: normal; color: #ffd36a; text-shadow: 0 0 2px #000; }
+.gd-cf { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(4,3,3,.78); }
+.gd-cf > div { width: min(420px, 90%); padding: 14px 16px; background: linear-gradient(#1e1915, #0c0a09); box-shadow: inset 0 0 0 1px rgba(212,183,122,.6), 0 10px 30px rgba(0,0,0,.8); }
+.gd-cf b { display: block; font: 800 17px "Nanum Myeongjo", serif; color: var(--brass2); margin-bottom: 6px; } .dlg .gd-cf p { font-size: 13px; }
+.cgd { color: #9fd88a; }
+@media (max-height: 460px) {
+  .dlg.gdd { width: 97vw; height: 96vh; padding: 8px 10px; }
+  .gd-top { padding-bottom: 6px; margin-bottom: 5px; gap: 8px; } .gcrb { width: 50px; height: 50px; } .gd-ti > b { font-size: 16px; } .gd-ti > span { font-size: 11px; } .gd-xp { height: 12px; margin-top: 3px; } .gd-xp s { font-size: 9.5px; line-height: 11px; }
+  .gd-pt { padding: 3px 8px; } .gd-pt b { font-size: 15px; }
+  .gd-none { gap: 8px; } .gd-none section { padding: 7px 9px; gap: 6px; } .gcr { width: 34px; height: 34px; } .gd-cl { padding: 4px 6px; } .gd-cl .btn { height: 28px; } .gd-mk input { height: 30px; }
+  .gd-nt, .gd-perk, .gd-act { padding: 6px 8px; margin-bottom: 6px; } .dlg .gd-nt p, .dlg .gd-act p { font-size: 11.5px; margin-bottom: 4px; } .gd-nt .btn, .gd-act .btn { height: 28px; }
+  .gd-mt { font-size: 11.5px; } .gd-mt td, .gd-mt th { padding: 3px 6px; } .gd-grid { grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); max-height: 150px; }
+}
 /* ---- 다이아 상점 (캐시샵) ---- */
 .dlg.cashd { width: min(1040px, 97vw); height: min(640px, 94vh); max-height: none; padding: 0; overflow: hidden; }
 .cs { display: flex; height: 100%; position: relative; }
@@ -766,11 +831,12 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=331" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=332" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
     <button class="ib tap cashb" data-open="cash"><svg viewBox="0 0 24 24"><g stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l7.5 6.5L12 21 4.5 9.5z" fill="#5a3ea8" fill-opacity=".55" stroke="#d4c29a" stroke-width="1.5"/><path d="M4.5 9.5h15M9 9.5l3-6.5 3 6.5-3 11.5z" fill="none" stroke="#e8dcff" stroke-opacity=".75" stroke-width="1"/></g></svg><span class="stroke">다이아샵</span></button>
+    <button class="ib tap" data-open="guild"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l7 2.5v6c0 4.4-3 7.8-7 9.5-4-1.7-7-5.1-7-9.5v-6z"/><path d="M8.5 9.5l7 6M15.5 9.5l-7 6" stroke="#c84a3a"/></g></svg><span class="stroke">혈맹</span></button>
     <button class="ib tap" data-open="shop"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M8 20h8M5 7h14"/><path d="M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/><circle cx="12" cy="4" r="1"/></g></svg><span class="stroke">상점</span></button>
     <button class="ib tap" data-open="bag"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 9l2-4h12l2 4"/><path d="M9 9v4h6V9"/><path d="M12 13v1.5"/></g></svg><span class="stroke">가방</span></button>
     <button class="ib tap" data-open="skills"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h10.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h10.5"/><path d="M11.2 7.2l1 2.1 2.2.3-1.6 1.5.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.5 2.2-.3z"/><path d="M19.5 8v10"/></g></svg><span class="stroke">스킬</span></button><button class="ib tap" data-open="settings"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/></g></svg><span class="stroke">설정</span></button>
@@ -848,14 +914,14 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=331"></script>
+<script src="audio.js?v=332"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 331;
+const CELL = 80, AX = 40, AY = 60, V = 332;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1631,7 +1697,7 @@ const CDIA = [[120, 0, 1200, 'dia1'], [600, 60, 5900, 'dia2'], [1300, 200, 11000
 const CASH = { tab: 'rec', pop: null, q: 1, got: null, pay: null };
 const cwk = () => Math.floor((Date.now() / DAY + 3) / 7);   // 월요일 0시(UTC) 기준 주 번호
 const cblOn = () => (S.cbl || 0) > Date.now();
-const cbm = k => { let v = 0; for (const id in S.bss) if (S.bss[id] > 0 && IT[id] && IT[id].cb) v += IT[id].cb[k] || 0; if (cblOn()) v += CBL[k] || 0; return 1 + v / 100; };
+const cbm = k => { let v = k === 'xp' && S.gd && !NET ? GPERK(S.gd.lv).xp : 0; for (const id in S.bss) if (S.bss[id] > 0 && IT[id] && IT[id].cb) v += IT[id].cb[k] || 0; if (cblOn()) v += CBL[k] || 0; return 1 + v / 100; };
 const cBought = id => (S.cb || {})[id] || 0, cWeek = id => S.cbw && S.cbw.w === cwk() ? S.cbw[id] || 0 : 0;
 // 지금 몇 개를 더 살 수 있는지 (제한 없으면 99)
 const cLeft = id => { const p = CSP[id]; let n = 99; if (p.lim) n = Math.min(n, p.lim - cBought(id)); if (p.wk) n = Math.min(n, p.wk - cWeek(id)); if (p.max) n = Math.min(n, p.max()); if (id === 'fox' && have('pet_fox')) n = 0; return Math.max(0, n); };
@@ -1688,6 +1754,99 @@ function cashBuy(id) { const p = CSP[id], left = cLeft(id), q = Math.max(1, Math
   if (p.ttl) { S.ttl = p.ttl; }
   ST = stats(); wUpd(); save(); SND.ui('open'); log(`[다이아 상점] ${p.n}${q > 1 ? ' ×' + q : ''} — 다이아 ${fmt(cost)}`);
   CASH.pop = null; CASH.q = 1; CASH.got = { title: p.ttl ? `칭호 「${CTTL[p.ttl][0]}」 장착` : p.n, items: p.ttl ? [] : items.map(([g, n]) => g === '@gem' ? ['@gem', n] : [g, n]) }; }
+// ---- 혈맹 (길드): 창설·가입, 혈맹 레벨과 혜택, 혈맹원, 기부·출석·기여도, 혈맹 창고, 혈맹 상점, 이름 위 문장.
+//   아직 서버가 없어서 혈맹원은 NPC 모험가들이다. 서버를 붙이면 S.gd 대신 서버가 보내 주는 혈맹 정보로 같은 창을 그린다 (mem · wh · lv · ex).
+const GCR = ['cr_wolf', 'cr_dragon', 'cr_rose', 'cr_swords', 'cr_raven', 'cr_sun', 'cr_skull', 'cr_tree'];
+const GNEED = [0, 20000, 60000, 150000, 350000, 700000, 1300000, 2400000, 4000000, 7000000], GMAX = 10, GCOST = 50000, GLV = 20;
+const GRK = ['혈맹원', '정예', '수호 기사', '부군주', '군주'];
+const GPERK = lv => ({ xp: lv, wh: 20 + lv * 6, mem: 8 + lv * 4 });
+const GCLAN = [
+  { n: '잿빛 늑대단', cr: 'cr_wolf', lv: 4, min: 10, d: '사냥을 즐기는 실전파 혈맹. 초보도 환영합니다.' },
+  { n: '새벽서약', cr: 'cr_sun', lv: 2, min: 1, d: '서로 돕는 따뜻한 혈맹. 처음이라면 여기서 시작하세요.' },
+  { n: '검은돛', cr: 'cr_raven', lv: 6, min: 30, d: '해안과 던전을 누비는 정예 혈맹. Lv30 이상만 받습니다.' },
+  { n: '가시장미', cr: 'cr_rose', lv: 5, min: 20, d: '마법사와 엘프가 많은 혈맹. 차분하게 성장합니다.' }];
+const GSHOP = [['hp3', 10, 60, 1], ['tp_home', 10, 20, 1], ['bless', 1, 40, 1], ['holy', 1, 30, 1], ['ident', 5, 25, 2], ['c_exp', 1, 300, 3], ['scrA', 1, 1500, 5], ['scrW', 1, 4000, 8]];
+const GDNM = ['붉은달', '서리검', '바람결', '흑요석', '은빛화살', '잿불', '밤까마귀', '철벽', '노을빛', '푸른늑대', '무쇠심장', '들불', '별사냥꾼', '고요한숲', '칼바람', '검은서약', '새벽별', '천둥곰', '그림자발', '황금사자', '얼음꽃', '피의맹세', '떠돌이', '돌방패', '하늘매', '불꽃손', '안개걸음', '깊은물', '여명', '모래폭풍', '은방울', '가시덤불'];
+const GLINE = ['오늘 사냥터 사람 많네요', '수고 많으세요!', '혈맹 창고에 물약 조금 넣어 뒀어요', '누가 같이 던전 가실 분?', '방금 강화 성공했어요 ㅎㅎ', '잿빛 야영지 쪽 몬스터 잘 나와요', '오늘도 출석 완료!', '보스 잡으러 갈 사람 모여요', '무게 꽉 차서 마을 갑니다', '다들 화이팅입니다', '드랍 운이 좋네요 오늘', '군주님 오셨습니까!'];
+const GCLS = ['knight', 'archer', 'mage', 'archer'];
+const GD = { tab: 'info', mk: { cr: 'cr_wolf' }, sel: null, chatT: 30 }, GDIMG = {};
+const gdImg = cr => GDIMG[cr] || (GDIMG[cr] = Object.assign(new Image(), { src: AV(`icons/a_${cr}.webp`) }));
+const gdIco = (cr, cls) => `<img class="${cls || 'gcr'}" src="${AV(`icons/a_${cr}.webp`)}" alt="" draggable="false">`;
+const gdDay = () => Math.floor((Date.now() + 9 * 36e5) / 864e5);   // 한국 시각 기준 날짜
+const gdNeed = () => GNEED[S.gd.lv] || 0;
+function gdMember(lvAround) { const n = rnd(GDNM) + (Math.random() < 0.35 ? rnd(['', '님', '7', '01', '공주', '왕']) : ''); return { n, c: rnd(GCLS), lv: Math.max(1, Math.min(70, Math.round(lvAround + (Math.random() - 0.45) * 18))), rk: 0, ct: Math.floor(Math.random() * 400), on: Math.random() < 0.4 }; }
+function gdNew(name, cr, lv, own) { const g = { n: name, cr, lv, ex: own ? 0 : Math.floor((GNEED[lv] || 0) * Math.random() * 0.6), own: own ? 1 : 0, rk: own ? 4 : 0, mem: [], wh: [], pt: 0, day: 0, don: 0, nt: own ? '혈맹을 창설했습니다. 함께 드라엔을 누빕시다!' : '서로 돕고 즐겁게 사냥합시다. 출석과 기부 부탁드려요!', t0: Date.now() };
+  const cnt = own ? 2 : Math.min(GPERK(lv).mem - 1, 5 + lv * 3); for (let i = 0; i < cnt; i++) g.mem.push(gdMember(S.lv));
+  if (!own) { g.mem[0].rk = 4; g.mem[0].lv = Math.max(g.mem[0].lv, 40 + lv * 3); if (g.mem[1]) g.mem[1].rk = 3; if (g.mem[2]) g.mem[2].rk = 2; }
+  return g; }
+// 하루가 바뀌면 혈맹원들이 사냥한 만큼 혈맹 경험치가 쌓이고, 접속 상태가 바뀐다 (접속하지 않은 날 수도 최대 7일까지 반영)
+function gdTick() { const g = S.gd; if (!g) return; const d = gdDay();
+  if (g.sd !== d) { const days = g.sd ? Math.min(7, d - g.sd) : 0; for (let k = 0; k < days; k++) for (const m of g.mem) { const v = Math.round(40 + m.lv * (6 + Math.random() * 10)); g.ex += v; m.ct += Math.round(v / 20); if (Math.random() < 0.08 && m.lv < 70) m.lv++; } g.sd = d; gdLvUp(); }
+  const h = new Date().getHours(); for (const m of g.mem) if (Math.random() < 0.002) m.on = Math.random() < (h >= 19 || h < 1 ? 0.6 : h < 8 ? 0.12 : 0.35); }
+function gdLvUp() { const g = S.gd; while (g.lv < GMAX && g.ex >= gdNeed()) { g.ex -= gdNeed(); g.lv++; log(`혈맹 「${g.n}」이(가) ${g.lv}레벨이 되었습니다! (경험치 +${GPERK(g.lv).xp}% · 창고 ${GPERK(g.lv).wh}칸)`); toast(`혈맹 레벨 ${g.lv}!`); } if (g.lv >= GMAX) g.ex = Math.min(g.ex, 0); }
+function gdKill(T) { const g = S.gd; if (!g || NET) return; g.ex += Math.max(1, Math.round(T.exp * 0.05)); if (Math.random() < 0.25) g.pt += 1; gdLvUp(); }
+// 혈맹 채팅: 접속한 혈맹원이 가끔 한마디 한다
+function gdChat(dt) { const g = S.gd; if (!g || NET) return; if ((GD.chatT -= dt) > 0) return; GD.chatT = 70 + Math.random() * 150; const on = g.mem.filter(m => m.on); if (!on.length) return; const m = rnd(on); LOG.push({ n: '[혈맹] ' + m.n, m: rnd(GLINE), gd: 1 }); if (LOG.length > 3) LOG.shift(); if (!LGS.q) { LGS.q = 1; requestAnimationFrame(logDraw); } }
+const gdWhN = () => GPERK(S.gd.lv).wh;
+function gdHtml() { const g = S.gd;
+  if (!g) { let h = `<h3>혈맹</h3><div class="gd-none"><section class="gd-mk"><header><b>혈맹 창설</b><span>Lv${GLV} 이상 · ${fmt(GCOST)} 루엔</span></header>
+      <label>혈맹 이름<input id="gdName" maxlength="10" placeholder="2~10자" autocomplete="off" spellcheck="false"></label><div class="gd-crs">${GCR.map(c => `<button class="${GD.mk.cr === c ? 'on' : ''}" data-a="gcr_${c}">${gdIco(c)}</button>`).join('')}</div>
+      <div class="gd-prev">${gdIco(GD.mk.cr, 'gcrb')}<p>문장을 고르고 이름을 정하면 내가 군주가 되는 혈맹이 생겨요. 혈맹원은 모집 공고로 받을 수 있어요.</p></div>
+      <button class="btn pri${S.lv >= GLV && S.gold >= GCOST ? '' : ' off'}" data-a="gmake">창설하기</button></section>
+      <section class="gd-join"><header><b>혈맹 가입</b><span>가입 신청하면 바로 받아 줘요</span></header><div class="gd-list">`;
+    for (const [i, c] of GCLAN.entries()) h += `<div class="gd-cl">${gdIco(c.cr)}<div><b>${c.n} <i>Lv${c.lv}</i></b><small>${c.d}</small></div><button class="btn${S.lv >= c.min ? '' : ' off'}" data-a="gjoin_${i}">${S.lv >= c.min ? '가입' : 'Lv' + c.min}</button></div>`;
+    return h + `</div></section></div><button class="x" data-a="close" aria-label="닫기">✕</button>`; }
+  gdTick(); const P0 = GPERK(g.lv), tab = GD.tab, need = gdNeed();
+  let h = `<div class="gd-top">${gdIco(g.cr, 'gcrb')}<div class="gd-ti"><b>${esc(g.n)}</b><span>Lv${g.lv} 혈맹 · 혈맹원 ${g.mem.length + 1}/${P0.mem} · 나의 등급 <em>${GRK[g.rk]}</em></span><div class="gd-xp"><i style="width:${g.lv >= GMAX ? 100 : Math.min(100, g.ex / need * 100).toFixed(1)}%"></i><s>${g.lv >= GMAX ? '최고 레벨' : `${fmt(g.ex)} / ${fmt(need)}`}</s></div></div><div class="gd-pt"><small>나의 기여도</small><b>${fmt(g.pt)}</b></div></div>
+    <div class="tabs2">${[['info', '정보'], ['mem', '혈맹원'], ['wh', '혈맹 창고'], ['shop', '혈맹 상점']].map(([k, t]) => `<button class="btn${k === tab ? ' pri' : ''}" data-a="gtab_${k}">${t}</button>`).join('')}</div><div class="gd-body">`;
+  if (tab === 'info') { const d = gdDay();
+    h += `<div class="gd-cols"><div><div class="gd-nt"><small>공지</small>${GD.ed ? `<textarea id="gdNt" maxlength="60">${esc(g.nt)}</textarea><div class="row"><button class="btn" data-a="gntx">취소</button><button class="btn pri" data-a="gnts">저장</button></div>` : `<p>${esc(g.nt)}</p>${g.own ? '<button class="btn" data-a="gnt">공지 수정</button>' : ''}`}</div>
+      <div class="gd-perk"><small>혈맹 혜택 (Lv${g.lv})</small><ul><li>사냥 경험치 <b>+${P0.xp}%</b></li><li>혈맹 창고 <b>${P0.wh}칸</b></li><li>최대 혈맹원 <b>${P0.mem}명</b></li><li>혈맹 상점 <b>${GSHOP.filter(s => s[3] <= g.lv).length}/${GSHOP.length}종</b> 이용</li></ul><p class="sm">사냥하면 혈맹 경험치가 쌓이고, 혈맹원들도 매일 경험치를 보태요.</p></div></div>
+      <div><div class="gd-act"><small>출석 체크</small><p>하루 한 번 기여도 50과 혈맹 경험치 500</p><button class="btn pri${g.day === d ? ' off' : ''}" data-a="gday">${g.day === d ? '오늘 출석 완료' : '출석하기'}</button></div>
+      <div class="gd-act"><small>루엔 기부</small><p>1,000 루엔마다 혈맹 경험치 100 · 기여도 10 (하루 최대 100만 루엔, 오늘 ${fmt(g.don || 0)})</p><div class="row">${[1000, 10000, 100000].map(v => `<button class="btn${S.gold >= v ? '' : ' off'}" data-a="gdon_${v}">${fmt(v)}</button>`).join('')}</div></div>
+      <div class="row gd-leave"><button class="btn" data-a="gleave0">${g.own ? '혈맹 해산' : '혈맹 탈퇴'}</button></div></div></div>`; }
+  else if (tab === 'mem') { const L = [{ n: S.nm || '용사', c: CID, lv: S.lv, rk: g.rk, ct: g.pt, on: 1, me: 1 }].concat(g.mem).sort((a, b) => b.rk - a.rk || b.on - a.on || b.lv - a.lv);
+    h += `<table class="gd-mt"><tr><th>이름</th><th>직업</th><th>레벨</th><th>등급</th><th>기여도</th><th>상태</th></tr>${L.map(m => `<tr class="${m.me ? 'me' : ''}${m.on ? '' : ' off'}"><td>${esc(m.n)}</td><td>${CLS[m.c] ? CLS[m.c].name : ''}</td><td>${m.lv}</td><td class="rk${m.rk}">${GRK[m.rk]}</td><td>${fmt(m.ct)}</td><td>${m.on ? '<i class="on">접속 중</i>' : '접속 안 함'}</td></tr>`).join('')}</table>`;
+    if (g.own) h += `<div class="row gd-rec"><span class="sm">모집 공고 10,000 루엔 — 새 혈맹원 1~2명이 들어와요 (최대 ${P0.mem}명)</span><button class="btn pri${S.gold >= 10000 && g.mem.length + 1 < P0.mem ? '' : ' off'}" data-a="grec">모집 공고</button></div>`; }
+  else if (tab === 'wh') { const B = bagItems().filter(o => o.id[0] === 'b' || o.id.startsWith('c_')), W = g.wh, N = gdWhN();
+    h += `<div class="gd-wh"><section><header><b>내 가방</b><span>눌러서 맡기기</span></header><div class="gd-grid">${B.map(o => `<button class="cell" data-a="gput_${o.id}" title="${esc(o.name)}">${o.icon}${o.n > 1 ? `<i>${fmt(o.n)}</i>` : ''}${o.en ? `<em>+${o.en}</em>` : ''}</button>`).join('')}</div></section>
+      <section><header><b>혈맹 창고</b><span>${W.length} / ${N}칸 · 눌러서 꺼내기</span></header><div class="gd-grid">${W.map((o, i) => `<button class="cell" data-a="gget_${i}" title="${esc(iname(o))}">${iIcon(o.id)}${(o.n || 1) > 1 ? `<i>${fmt(o.n)}</i>` : ''}${!IT[o.id].st && o.en ? `<em>+${o.en}</em>` : ''}</button>`).join('')}${Array.from({ length: Math.max(0, N - W.length) }, () => '<span class="cell e"></span>').join('')}</div></section></div><p class="sm">혈맹 창고는 무게에 들어가지 않아요. 쌓이는 물건은 한 번에 전부 옮겨져요.</p>`; }
+  else { h += `<div class="list">${GSHOP.map(([id, n, c, lv], i) => { const ok = g.lv >= lv; return `<div class="item">${iIcon(id)}<div><b>${IT[id].n}${n > 1 ? ' ×' + n : ''}</b>${ok ? IT[id].d || '' : `혈맹 Lv${lv}부터`}</div><button class="btn${ok && g.pt >= c ? '' : ' off'}" data-a="gbuy_${i}">기여도 ${fmt(c)}</button></div>`; }).join('')}</div>`; }
+  if (GD.cf) h += `<div class="gd-cf"><div><b>${g.own ? '혈맹 해산' : '혈맹 탈퇴'}</b><p>${g.own ? `혈맹 「${esc(g.n)}」을(를) 해산할까요? 혈맹 창고의 물건은 가방에 들어가는 만큼 돌아오고, 들어가지 못한 물건은 사라져요.` : `혈맹 「${esc(g.n)}」에서 탈퇴할까요? 쌓인 기여도는 사라지고, 혈맹 창고에 맡긴 물건은 가방에 들어가는 만큼 돌려받아요.`}</p><div class="row"><button class="btn" data-a="gleavex">취소</button><button class="btn pri" data-a="gleave">${g.own ? '해산' : '탈퇴'}</button></div></div></div>`;
+  return h + `</div><button class="x" data-a="close" aria-label="닫기">✕</button>`; }
+function gdAct(k) { const g = S.gd;
+  if (k.startsWith('gcr_')) { GD.mk.cr = k.slice(4); const v = ($('gdName') || {}).value; openDlg('guild'); if (v && $('gdName')) $('gdName').value = v; return; }
+  if (k === 'gmake') { const v = (($('gdName') || {}).value || '').trim(); if (S.lv < GLV) return toast(`Lv${GLV}부터 혈맹을 만들 수 있어요`); if (S.gold < GCOST) return toast('루엔이 부족합니다');
+    if (!/^[가-힣A-Za-z0-9]{2,10}$/.test(v)) return toast('혈맹 이름은 한글·영문·숫자 2~10자예요'); if (GCLAN.some(c => c.n === v)) return toast('이미 있는 혈맹 이름이에요');
+    S.gold -= GCOST; S.gd = gdNew(v, GD.mk.cr, 1, 1); S.gd.sd = gdDay(); GD.tab = 'info'; log(`혈맹 「${v}」을(를) 창설했습니다. 이제 군주입니다.`); toast('혈맹 창설!'); SND.ui('open'); save(); return openDlg('guild'); }
+  if (k.startsWith('gjoin_')) { const c = GCLAN[+k.slice(6)]; if (S.lv < c.min) return toast(`Lv${c.min}부터 가입할 수 있어요`); S.gd = gdNew(c.n, c.cr, c.lv, 0); S.gd.sd = gdDay(); GD.tab = 'info'; log(`혈맹 「${c.n}」에 가입했습니다.`); LOG.push({ n: '[혈맹] ' + S.gd.mem[0].n, m: '어서 와요! 반갑습니다 :)', gd: 1 }); toast('혈맹 가입!'); SND.ui('open'); save(); return openDlg('guild'); }
+  if (!g) return;
+  if (k.startsWith('gtab_')) { GD.tab = k.slice(5); return openDlg('guild'); }
+  if (k === 'gday') { const d = gdDay(); if (g.day === d) return; g.day = d; g.don = 0; g.pt += 50; g.ex += 500; gdLvUp(); toast('출석 완료 — 기여도 +50'); save(); return openDlg('guild'); }
+  if (k.startsWith('gdon_')) { const v = +k.slice(5), d = gdDay(); if (g.dd !== d) { g.dd = d; g.don = 0; } if (S.gold < v) return toast('루엔이 부족합니다'); if ((g.don || 0) + v > 1e6) return toast('오늘은 더 기부할 수 없어요 (하루 100만 루엔)');
+    S.gold -= v; g.don = (g.don || 0) + v; g.ex += v / 10; g.pt += v / 100; gdLvUp(); log(`혈맹에 ${fmt(v)} 루엔을 기부했습니다. (기여도 +${fmt(v / 100)})`); save(); return openDlg('guild'); }
+  if (k === 'gnt' || k === 'gntx') { GD.ed = k === 'gnt'; return openDlg('guild'); }
+  if (k === 'gnts') { const t = (($('gdNt') || {}).value || '').trim().slice(0, 60); if (t) g.nt = t; GD.ed = false; save(); return openDlg('guild'); }
+  if (k === 'gleave0' || k === 'gleavex') { GD.cf = k === 'gleave0'; return openDlg('guild'); }
+  if (k === 'gleave') { GD.cf = false;
+    for (const o of g.wh.slice()) { if (bagUsed() >= bagN() && !(IT[o.id].st && have(o.id))) break; gdOut(g.wh.indexOf(o)); }
+    log(g.own ? `혈맹 「${g.n}」을(를) 해산했습니다.` : `혈맹 「${g.n}」에서 탈퇴했습니다.`); S.gd = null; save(); return openDlg('guild'); }
+  if (k === 'grec') { const P0 = GPERK(g.lv); if (S.gold < 10000 || g.mem.length + 1 >= P0.mem) return; S.gold -= 10000; const n = Math.min(P0.mem - 1 - g.mem.length, 1 + (Math.random() < 0.5)); const add = []; for (let i = 0; i < n; i++) { const m = gdMember(S.lv); m.on = true; m.ct = 0; g.mem.push(m); add.push(m.n); }
+    log(`새 혈맹원이 들어왔습니다: ${add.join(', ')}`); LOG.push({ n: '[혈맹] ' + add[0], m: '잘 부탁드립니다!', gd: 1 }); save(); return openDlg('guild'); }
+  if (k.startsWith('gput_')) { gdIn(k.slice(5)); return openDlg('guild'); }
+  if (k.startsWith('gget_')) { gdOut(+k.slice(5)); return openDlg('guild'); }
+  if (k.startsWith('gbuy_')) { const [id, n, c, lv] = GSHOP[+k.slice(5)]; if (g.lv < lv) return toast(`혈맹 Lv${lv}부터 살 수 있어요`); if (g.pt < c) return toast('기여도가 부족합니다'); if (give(id, n)) { g.pt -= c; log(`혈맹 상점에서 ${IT[id].n}${n > 1 ? ' ' + n + '개' : ''}을(를) 받았습니다.`); save(); } return openDlg('guild'); } }
+// 창고에 넣기: 쌓이는 물건은 전부, 장비는 그 한 개 (장비 상태 — 강화·축복·미확인 — 그대로)
+function gdIn(cid) { const g = S.gd, W = g.wh; let id, n, obj = null;
+  if (cid.startsWith('c_')) { id = cid.slice(2); n = cGet(id); } else { const b = S.bag[+cid.slice(1)]; if (!b) return; id = b.id; n = b.n || 1; if (!IT[id].st) obj = b; }
+  if (!n) return; const st = IT[id].st, slot = st && W.find(o => o.id === id); if (!slot && W.length >= gdWhN()) return toast('혈맹 창고가 가득 찼습니다');
+  if (obj) { S.bag.splice(S.bag.indexOf(obj), 1); const o = Object.assign({}, obj); delete o.tw; W.push(o); }
+  else { if (CNT[id]) cAdd(id, -n); else take(id, n); if (slot) slot.n = (slot.n || 1) + n; else W.push({ id, n }); }
+  ST = stats(); wUpd(); save(); SND.ui('click'); }
+function gdOut(i) { const g = S.gd, o = g.wh[i]; if (!o) return; const it = IT[o.id];
+  if (it.st) { const got = give(o.id, o.n || 1); if (!got) return; g.wh.splice(i, 1); }
+  else { if (WT.lv >= 3) return toast('무게 100% — 더 들 수 없습니다'); if (bagUsed() >= bagN()) return toast('가방이 가득 찼습니다'); g.wh.splice(i, 1); S.bag.push(o); }
+  ST = stats(); wUpd(); save(); SND.ui('click'); }
 // ---- 제작: 장인마다 만드는 물건이 정해져 있고 그 마을까지 재료를 들고 가야 한다
 const CRAFT_AS = { smith: 'smith', tailor: 'tailor', leatherworker: 'tailor', jeweler: 'jeweler' };
 const rcpFee = r => Math.round(r[3] * (1 - ST.cf / 100));
@@ -1978,7 +2137,7 @@ function hurtMob(m, mult, kind) {
 }
 function killMob(m) {
   m.dead = true; m.deadT = 0; m.hp = 0; if (P.target === m) P.target = null;
-  if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; if (T.dragon) dragonDie(m); else { SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); } if (T.boss || clock - (HIT.kT || -9) > 1.2) { HIT.kT = clock; HIT.stop = Math.max(HIT.stop, 0.09); } shake = Math.max(shake, 4);   /* the kill pause at most once per 1.2 s: a crowd dying tick after tick under an area spell froze the fight at every tick */ gainExp(Math.max(1, Math.round(T.exp * m.rw * (T.tank || 1) * expMul(m.lv) * cbm('xp')))); const DR = DROP[m.type], [LT, jack] = NET ? [[], 0] : loot(m), [g, jg] = NET ? [Math.round(T.gold * m.rw * (0.7 + Math.random() * 0.6)), 0] : goldRoll(m, T, jack, cbm('gd')); if (g + jg > 0) { dropItem('gold', g + jg, jg ? 1 : 0, m.x, m.z); SND.play('coins', m.x, m.z, T.boss ? 12 : m.elite ? 8 : 5); }
+  if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; if (T.dragon) dragonDie(m); else { SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); } if (T.boss || clock - (HIT.kT || -9) > 1.2) { HIT.kT = clock; HIT.stop = Math.max(HIT.stop, 0.09); } shake = Math.max(shake, 4);   /* the kill pause at most once per 1.2 s: a crowd dying tick after tick under an area spell froze the fight at every tick */ gainExp(Math.max(1, Math.round(T.exp * m.rw * (T.tank || 1) * expMul(m.lv) * cbm('xp')))); gdKill(T); const DR = DROP[m.type], [LT, jack] = NET ? [[], 0] : loot(m), [g, jg] = NET ? [Math.round(T.gold * m.rw * (0.7 + Math.random() * 0.6)), 0] : goldRoll(m, T, jack, cbm('gd')); if (g + jg > 0) { dropItem('gold', g + jg, jg ? 1 : 0, m.x, m.z); SND.play('coins', m.x, m.z, T.boss ? 12 : m.elite ? 8 : 5); }
     if (g + jg > 0) for (let i = 0; i < (T.boss ? 14 : m.elite ? 8 : 5); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 2.4, vz: (Math.random() - 0.5) * 1.6, vh: 2.5 + Math.random() * 1.5, t: 0 });
     if (jg) { toast(`${jack >= 20 ? '대박!' : '루엔 주머니!'} 루엔 ${jg.toLocaleString()}`); log(`${jack >= 20 ? '대박! ' : ''}묵직한 루엔 주머니가 떨어졌습니다.`); SND.play('coins', m.x, m.z, 12); for (let i = 0; i < (jack >= 20 ? 26 : 12); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 3.4, vz: (Math.random() - 0.5) * 2.4, vh: 2.5 + Math.random() * 2.5, t: -Math.random() * 0.25 }); }
     for (const [id, n, e] of LT) dropItem(id, n, e, m.x, m.z); if (T.boss) { toast(T.name + ' 처치!'); shake = Math.max(shake, 6); }
@@ -2470,6 +2629,7 @@ function updatePlayer(dt) {
   if (S.bf.h > 0 && S.job === 'd') S.bf.h = 0.001;   /* 드루이드에게 남아 있던 사냥꾼의 물약 효과는 바로 끝난다 */
   for (const k in S.bf) if (S.bf[k] > 0 && (S.bf[k] -= dt) <= 0) { S.bf[k] = 0; log(`${BP[k].name}의 효과가 사라졌습니다.`); }
   for (const k in SK) SK[k].t = Math.max(0, SK[k].t - dt);
+  if (S.gd && !NET) { gdChat(dt); if ((GD.tk = (GD.tk || 0) - dt) <= 0) { GD.tk = 5; gdTick(); } }
   for (const id in S.bss) if ((S.bss[id] -= dt) <= 0) { log(`${IT[id] ? IT[id].n : '주문서'}의 효과가 사라졌습니다.`); delete S.bss[id]; ST = stats(); }
   if ((P.engage && P.target || P.wantSkill) && WT.lv >= 2 && heavy()) { P.engage = false; P.wantSkill = null; P.auto = false; syncAuto(); }
   if (NET) { if (!P.dead && WT.lv < 1) { P.mp = Math.min(ST.maxMp, P.mp + dt * (5 + ST.mpr / 10)); if (P.hurtT <= 0) P.hp = Math.min(ST.maxHp, P.hp + dt * (5 + ST.hpr / 10)); } } else rgTick(dt);   // 자연 회복: 리니지식 피틱·엠틱 (rgTick)
@@ -2932,7 +3092,7 @@ const TXC = new Map(); function txClear() { for (const e of TXC.values()) shut(e
 function ctext(c, t, X, Y, font, fs, fill) { const key = font + '|' + fill + '|' + t; let e = TXC.get(key);
   if (!e) { if (TXC.size > 260) txClear(); c.font = font; const lw = 3, w = Math.ceil(c.measureText(t).width) + lw * 2 + 4, h = Math.ceil(fs * 1.65) + lw * 2, bl = Math.ceil(fs * 1.15) + lw;
     const im = snap(w * FD, h * FD, x => { x.setTransform(FD, 0, 0, FD, 0, 0); x.font = font; x.textAlign = 'center'; x.lineWidth = lw; x.lineJoin = 'round'; x.strokeStyle = 'rgba(0,0,0,.85)'; x.strokeText(t, w / 2, bl); x.fillStyle = fill; x.fillText(t, w / 2, bl); }); e = { im, w, h, bl }; TXC.set(key, e); }
-  c.drawImage(e.im, Math.round((X - e.w / 2) * FD) / FD, Math.round((Y - e.bl) * FD) / FD, e.w, e.h); }
+  c.drawImage(e.im, Math.round((X - e.w / 2) * FD) / FD, Math.round((Y - e.bl) * FD) / FD, e.w, e.h); return e.w; }
 let SC = 2, VW = 0, VH = 0, DPR = 1, FD = 1, K = 4, ZOOM = 0.5;   // K = device pixels per world pixel
 // Render resolution. A phone screen has 3 device pixels per CSS pixel: drawing every one of them (two full-screen canvases) is what makes it lag.
 // The game draws inside a pixel budget instead; on "자동" the budget is cut whenever frames keep running long, and the cut is remembered for the next visit.
@@ -3841,7 +4001,9 @@ function drawFx() {
     if (bar != null) { const w = 26 + z * 12, hh = 2 + z * 1.3; c.fillStyle = 'rgba(0,0,0,.85)'; c.fillRect(X - w / 2 - 1, Y + 3, w + 2, hh + 2); c.fillStyle = '#140806'; c.fillRect(X - w / 2, Y + 4, w, hh); const gr = c.createLinearGradient(0, Y + 4, 0, Y + 4 + hh); gr.addColorStop(0, barCol[0]); gr.addColorStop(1, barCol[1]); c.fillStyle = gr; c.fillRect(X - w / 2, Y + 4, w * Math.max(0, bar), hh); } };
   for (const d of drops) { if (d.t < DPOP || (DLIFE - d.t < 12 && (clock * 5 | 0) % 2)) continue; const [X, Y] = toScr(d.tx, d.tz, 1.15 + d.li * 0.28); if (X < -60 || Y < -20 || X > innerWidth + 60 || Y > innerHeight + 20) continue; const f1 = Math.round(8 + z * 1.3); ctext(c, dropName(d), X, Y, `700 ${f1}px "Noto Sans KR", sans-serif`, f1, d.rare === 2 ? '#ff9cf0' : d.rare ? '#ffe28c' : d.id === 'gold' ? '#f2cf6a' : IT[d.id].k === 'use' ? '#bfe6a8' : '#d6d0c4'); }
   for (const q of SUM) if (!q.dead) plate(q, null, '', mobH(q) * 1.45 + 0.3 + (PETD[q.sum].fly ? 1.1 : 0), q.hp / q.max, ['#86b860', '#2c4e1a'], q.lv);
-  if (S.names) { plate(P, S.nm || '용사', '#efe6d2', 2.6 * SZ.hero, P.hp / ST.maxHp, ['#86b860', '#2c4e1a']); if (S.ttl && CTTL[S.ttl]) { const [X, Y] = toScr(P.x, P.z, 2.6 * SZ.hero), f2 = Math.round(8 + z * 1.3); ctext(c, `「${CTTL[S.ttl][0]}」`, X, Y - Math.round(9 + z * 1.6) - 2, `700 ${f2}px "Nanum Myeongjo", serif`, f2, CTTL[S.ttl][1]); } for (const o of others) if (!o.dead) plate(o, o.name, '#a8d4ff', 2.6 * SZ.hero, o.hp < o.max ? o.hp / o.max : null, ['#86b860', '#2c4e1a'], o.lv); for (const n of npcs) plate(n, n.name, '#d8c08a', 2.6 * SZ.hero); for (const m of mobs) { if (m.dead || m.kind !== 'wolf') continue; const near = Math.hypot(m.x - P.x, m.z - P.z); if (m === P.target || m.hp < m.max || near < (isBoss(m) ? 14 : 6)) plate(m, m.name, lvCol(m), mobH(m) + 0.35, m === P.target || m.hp < m.max || isBoss(m) ? m.hp / m.max : null, ['#d04a36', '#6a0e08'], m.lv); } }
+  if (S.names) { plate(P, S.nm || '용사', '#efe6d2', 2.6 * SZ.hero, P.hp / ST.maxHp, ['#86b860', '#2c4e1a']); { const [X, Y] = toScr(P.x, P.z, 2.6 * SZ.hero), f1 = Math.round(9 + z * 1.6), f2 = Math.round(8 + z * 1.3); let y = Y - f1 - 2;
+    if (S.gd && !NET) { const w = ctext(c, `[${S.gd.n}]`, X + f2 * 0.9, y, `700 ${f2}px "Noto Sans KR", sans-serif`, f2, '#9fd88a'), im = gdImg(S.gd.cr), sz = Math.round(f2 * 2.2); if (im.complete && im.naturalWidth) c.drawImage(im, Math.round(X + f2 * 0.9 - w / 2 - sz + 5), Math.round(y - f2 * 1.55), sz, sz); y -= f2 + 3; }
+    if (S.ttl && CTTL[S.ttl]) ctext(c, `「${CTTL[S.ttl][0]}」`, X, y, `700 ${f2}px "Nanum Myeongjo", serif`, f2, CTTL[S.ttl][1]); } for (const o of others) if (!o.dead) plate(o, o.name, '#a8d4ff', 2.6 * SZ.hero, o.hp < o.max ? o.hp / o.max : null, ['#86b860', '#2c4e1a'], o.lv); for (const n of npcs) plate(n, n.name, '#d8c08a', 2.6 * SZ.hero); for (const m of mobs) { if (m.dead || m.kind !== 'wolf') continue; const near = Math.hypot(m.x - P.x, m.z - P.z); if (m === P.target || m.hp < m.max || near < (isBoss(m) ? 14 : 6)) plate(m, m.name, lvCol(m), mobH(m) + 0.35, m === P.target || m.hp < m.max || isBoss(m) ? m.hp / m.max : null, ['#d04a36', '#6a0e08'], m.lv); } }
   // quest marker over the guard
   const q = curQ(), gd = q && npcs.find(n => n.id === q.giver), mk = q && (!S.qa || S.qn >= qGoal()); if (gd && mk) { const [X, Y] = toScr(gd.x, gd.z, 3.55); const by = Math.sin(clock * 4) * 3, ch = S.qa ? '?' : '!'; const fs = Math.round(18 + z * 4); c.font = `${fs}px "Black Han Sans"`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = '#1a1006'; c.strokeText(ch, X, Y + by); const gr = c.createLinearGradient(0, Y + by - fs * 0.8, 0, Y + by); gr.addColorStop(0, '#f8e0a0'); gr.addColorStop(1, '#c87818'); c.fillStyle = gr; c.fillText(ch, X, Y + by); }
   for (const o of fx) {
@@ -4214,7 +4376,7 @@ const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 // t: a system line (string), or online a chat line {n: speaker, m: text, g: global}
 // the three-line log is redrawn once per frame (a crowd killed at once logged a line per monster, each rebuilding the box)
 const LGS = { q: 0 }; function log(t) { if (AUTOQ) return; LOG.push(t); if (LOG.length > 3) LOG.shift(); if (!LGS.q) { LGS.q = 1; requestAnimationFrame(logDraw); } }
-function logDraw() { LGS.q = 0; $('log').innerHTML = LOG.map((l, i) => `<div style="opacity:${(0.55 + 0.45 * (i + 4 - LOG.length) / 3).toFixed(2)}">${typeof l === 'string' ? `<b>[시스템]</b> ${l.replace(/</g, '&lt;')}` : `<b class="${l.g ? 'cg' : 'cl'}">${l.g ? '[전체] ' : ''}${esc(l.n)}:</b> ${esc(l.m)}`}</div>`).join(''); }
+function logDraw() { LGS.q = 0; $('log').innerHTML = LOG.map((l, i) => `<div style="opacity:${(0.55 + 0.45 * (i + 4 - LOG.length) / 3).toFixed(2)}">${typeof l === 'string' ? `<b>[시스템]</b> ${l.replace(/</g, '&lt;')}` : `<b class="${l.gd ? 'cgd' : l.g ? 'cg' : 'cl'}">${l.g ? '[전체] ' : ''}${esc(l.n)}:</b> ${esc(l.m)}`}</div>`).join(''); }
 let toastT = 0; function toast(t) { if (AUTOQ) return; const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1600); }
 let tab = 'q';
 // ---- quest chain: training yard -> hunter's camp -> the meadow -> the boss; then the guard's repeatable hunt ----
@@ -4354,6 +4516,7 @@ function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CAS
   else if (!NET && kind === 'seria') h = enchHtml(kind);
   else if (NPC_TALK[kind]) h = `<h3>${esc(giverName(kind) || kind)}</h3><p>${NPC_TALK[kind]}</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'cash') h = cashHtml();
+  else if (kind === 'guild') h = gdHtml();
   else if (kind === 'qslot') h = qHtml();
   else if (kind === 'skills') h = skHtml();
   else if (kind === 'job') h = jobHtml();
@@ -4362,7 +4525,7 @@ function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CAS
   else h = `<h3>${{ event: '이벤트', gems: '다이아 충전', menu: '메뉴' }[kind] || '알림'}</h3><p>아직 준비 중인 기능이에요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   // re-rendering the same window keeps every scrolled box (bag grid, item info, shop list…) where it was
   const keep = dlgKind === kind && $('modal').classList.contains('on') ? [...d.querySelectorAll('*')].map((e, i) => e.scrollTop > 0 ? [e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim(), d.querySelectorAll(e.tagName).length && [...d.querySelectorAll(e.tagName)].indexOf(e), e.scrollTop] : null).filter(Boolean) : [];
-  d.innerHTML = h; ipopPlace(d); for (const [k, ix, y] of keep) { const e = [...d.querySelectorAll(k.split('.')[0])][ix]; if (e && e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim() === k) e.scrollTop = y; } d.classList.toggle('wide', /^(menu|char|bag|skills|job)$/.test(kind)); d.classList.toggle('cashd', kind === 'cash');  d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on'); invFit();
+  d.innerHTML = h; ipopPlace(d); for (const [k, ix, y] of keep) { const e = [...d.querySelectorAll(k.split('.')[0])][ix]; if (e && e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim() === k) e.scrollTop = y; } d.classList.toggle('wide', /^(menu|char|bag|skills|job)$/.test(kind)); d.classList.toggle('cashd', kind === 'cash'); d.classList.toggle('gdd', kind === 'guild');  d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on'); invFit();
 }
 // ---- status window + bag (one two-pane window, opened from the portrait, 가방 or the menu) ----
 const INV = { sel: '' };
@@ -4430,6 +4593,7 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'qacc') { S.qa = 1; S.qn = 0; save(); renderQuest(); const q = curQ(); log(`[${q.t}] 수락 — ${q.d} ${qGoal()}`); toast('퀘스트 수락'); openDlg(dlgKind); }
   else if (k === 'qrw') qReward();
   else if (NET && /^buy/.test(k)) netBuy(k);
+  else if (/^g(cr_|make$|join_|tab_|day$|don_|nt|leave|rec$|put_|get_|buy_)/.test(k)) gdAct(k);
   else if (k.startsWith('cst_')) { CASH.tab = k.slice(4); CASH.pop = CASH.got = CASH.pay = null; const g = $('dlg').querySelector('.cs-main'); if (g) g.scrollTop = 0; SND.ui('click'); openDlg('cash'); }
   else if (k.startsWith('cp_')) { CASH.pop = k.slice(3); CASH.q = 1; CASH.got = CASH.pay = null; SND.ui('click'); openDlg('cash'); }
   else if (k.startsWith('cpay_')) { CASH.pay = +k.slice(5); CASH.pop = CASH.got = null; SND.ui('click'); openDlg('cash'); }
