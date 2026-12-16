@@ -119,7 +119,7 @@ for mid, T in MT.items():
             if n == mn: L.append([i, pc, 0, 0, 1])   # 5th field: signature (shown first in the guide)
     if lv >= 30: L.append(['@e', 0.0006])
     if T.get('bp'): L.append(['@b', 1, T['bp'], T['bp']])
-    if boss: L += [['hp2', 1, 2, 2], ['scrA', 1], ['scrW', 0.5], ['m_fur', 1, 3, 6], ['m_mstone', 1], ['@g3', 1], ['bl_troll', 0.05], ['bl_orc', 0.02]]
+    if boss: L += [['hp2', 1, 2, 2], ['scrA', 1], ['scrW', 0.5], ['m_fur', 1, 3, 6], ['m_mstone', 1], ['ar_wolf', 0.4], ['rg_claw', 0.3], ['ck_wolf', 0.3], ['bl_troll', 0.05], ['bl_orc', 0.02]]
     L = [[e[0], r4(e[1] / MATDIV)] + e[2:] if e[0].startswith('m_') else e for e in L]   # materials drop 5× less (MATDIV)
     OUT[mid] = [tr, gm, L]
 
@@ -131,7 +131,7 @@ from collections import Counter
 used = Counter(); import zlib
 SIGD = {e[0] for v in OUT.values() for e in v[2] if len(e) > 4}   # pieces that are already some monster's own named drop
 for mid in sorted(OUT, key=lambda m: (MT[m]['lv'], m)):
-    if MT[mid].get('boss'): continue
+    # 우두머리도 묶음(@w/@a/@r/@g) 대신 정해진 장비
     n = MT[mid]['name']; L = OUT[mid][2]; have = {e[0] for e in L}; NL = []
     for e in L:
         k = e[0]
