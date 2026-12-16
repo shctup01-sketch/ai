@@ -355,6 +355,94 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
   .gd-nt, .gd-perk, .gd-act { padding: 6px 8px; margin-bottom: 6px; } .dlg .gd-nt p, .dlg .gd-act p { font-size: 11.5px; margin-bottom: 4px; } .gd-nt .btn, .gd-act .btn { height: 28px; }
   .gd-mt { font-size: 11.5px; } .gd-mt td, .gd-mt th { padding: 3px 6px; } .gd-grid { grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); max-height: 150px; }
 }
+/* ---- 거래소 · 1:1 교환 ---- */
+.dlg.mkd { width: min(900px, 96vw); height: min(760px, 94vh); max-height: none; padding: 0 14px 12px; overflow: hidden; display: flex; flex-direction: column; }
+.mk-top { position: relative; display: flex; align-items: center; gap: 12px; margin: 4px -10px 8px; padding: 14px 54px 14px 16px; min-height: 92px;
+  background: linear-gradient(90deg, rgba(8,6,5,.92) 0%, rgba(8,6,5,.55) 38%, rgba(8,6,5,.2) 62%, rgba(8,6,5,.78) 100%), url(icons/mk_banner.webp) center 58% / cover; border-bottom: 1px solid rgba(212,183,122,.45); box-shadow: inset 0 -12px 18px -10px rgba(0,0,0,.9); }
+.mk-logo { width: 64px; height: 64px; object-fit: contain; flex: none; filter: drop-shadow(0 3px 6px rgba(0,0,0,.9)); }
+.mk-ti { flex: 1; min-width: 0; } .mk-ti b { display: block; font: 800 22px/1.2 "Nanum Myeongjo", serif; color: #f6e7c4; text-shadow: 0 0 12px rgba(232,197,106,.35), 0 2px 3px #000; letter-spacing: .02em; }
+.mk-ti span { font-size: 12px; color: #d8ccb2; text-shadow: 0 1px 2px #000; }
+.mk-bal { text-align: right; padding: 6px 12px; background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px rgba(212,183,122,.45); } .mk-bal small { display: block; font-size: 11px; color: var(--dim); }
+.mk-bal .mk-g { font-size: 17px; }
+.mk-g { display: inline-flex; align-items: center; gap: 4px; font: 800 13.5px "Noto Sans KR", sans-serif; color: #ffe08a; white-space: nowrap; } .mk-g img { width: 1.2em; height: 1.2em; object-fit: contain; }
+.dlg.mkd .tabs2 .btn.dot { position: relative; } .dlg.mkd .tabs2 .btn.dot::after { content: ''; position: absolute; top: 4px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: #ff6a4a; box-shadow: 0 0 6px #ff6a4a; }
+.mk-body { position: static; flex: 1; min-height: 0; overflow-y: auto; }
+.mk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 6px; }
+.mk-cats, .mk-sort { display: flex; gap: 2px; } .mk-cats button, .mk-sort button { height: 28px; padding: 0 10px; background: rgba(0,0,0,.45); border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(160,132,82,.25); color: #bfb39a; font: 700 12px "Noto Sans KR", sans-serif; cursor: pointer; }
+.mk-cats button.on, .mk-sort button.on { color: #1a120a; background: linear-gradient(#e8c87a, #a8823e); box-shadow: inset 0 0 0 1px #f4dc9a; }
+.mk-sort { margin-left: auto; } .mk-sort button { padding: 0 8px; font-size: 11.5px; }
+.mk-srch { display: flex; gap: 3px; } .mk-srch input, .mk-q input, .tr-gold input { height: 28px; width: 130px; padding: 0 8px; background: #070605; border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(160,132,82,.45); color: var(--bone); font: 700 13px "Noto Sans KR", sans-serif; outline: none; }
+.mk-srch .btn { height: 28px; min-width: 0; padding: 0 10px; }
+.mk-tbl { background: rgba(0,0,0,.3); box-shadow: inset 0 0 0 1px rgba(160,132,82,.2); }
+.mk-hd, .mk-r { display: grid; grid-template-columns: 40px minmax(0, 2.4fr) minmax(0, 1.1fr) minmax(0, 1fr) 62px 74px; align-items: center; gap: 8px; padding: 4px 8px; }
+.mk-hd { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1.1fr) minmax(0, 1fr) 62px 74px; padding-left: 56px; position: sticky; top: 0; z-index: 1; background: #14110f; font-size: 11.5px; color: var(--dim); border-bottom: 1px solid rgba(160,132,82,.35); }
+.mk-tbl.my .mk-hd, .mk-tbl.my .mk-r { grid-template-columns: 40px minmax(0, 2.2fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) 74px; } .mk-tbl.my .mk-hd { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) 74px; }
+.mk-r { border-bottom: 1px solid rgba(160,132,82,.1); } .mk-r:hover { background: rgba(212,183,122,.05); }
+.mk-r > .ico, .mk-r > img, .mk-it > .ico, .mk-it > img, .tr-i > .ico, .tr-i > img, .tr-c > .ico, .tr-c > img { width: 40px; height: 40px; object-fit: contain; background: radial-gradient(#2a241c, #0c0a08 70%); box-shadow: inset 0 0 0 1px rgba(160,132,82,.35); }
+.mk-nm { min-width: 0; } .mk-nm b, .mk-it b, .tr-i b { display: block; font: 700 13.5px "Noto Sans KR", sans-serif; color: #efe6d2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+b.hi { color: #ffd36a !important; } b.bl { color: #9fd8ff !important; } b.cu { color: #ff8a7a !important; }
+.mk-nm small, .mk-s small, .mk-v small, .mk-st small { display: block; font-size: 11px; color: var(--dim); }
+.mk-s { font-size: 12.5px; color: #d6ccb6; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-v { font: 800 12px "Noto Sans KR", sans-serif; color: #d6ccb6; } .mk-v.lo { color: #9fd88a; } .mk-v.hi { color: #ff9a7a; }
+.mk-r .btn { height: 32px; min-width: 0; }
+.mk-st { font: 700 12.5px "Noto Sans KR", sans-serif; color: #9fd8ff; } .mk-st.s1 { color: #9fd88a; } .mk-st.s2 { color: #ff9a7a; }
+.mk-empty { padding: 22px; text-align: center; font-size: 13px; color: var(--dim); }
+.mk-sell { display: grid; grid-template-columns: 1fr 1.1fr; gap: 10px; }
+.mk-sell section, .tr-s, .tr-bag { padding: 8px 10px; background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px rgba(160,132,82,.22); }
+.mk-sell header, .tr-s header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-bottom: 1px solid rgba(160,132,82,.2); padding-bottom: 5px; }
+.mk-sell header b, .tr-s header b { font: 800 15px "Nanum Myeongjo", serif; color: var(--brass2); } .mk-sell header span, .tr-s header span { font-size: 11px; color: var(--dim); }
+.gd-grid .cell.no { opacity: .38; } .gd-grid .cell.on { box-shadow: inset 0 0 0 2px var(--brass2), 0 0 8px rgba(212,183,122,.45); background: rgba(212,183,122,.14); }
+.mk-form { display: flex; flex-direction: column; gap: 8px; }
+.mk-hint { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 10px; } .mk-hint img { width: 96px; height: 96px; object-fit: contain; filter: drop-shadow(0 4px 8px #000); }
+.dlg .mk-hint p { margin: 0; font-size: 13px; line-height: 1.7; color: #d6ccb6; } .mk-hint small { color: var(--dim); }
+.mk-it { display: flex; gap: 10px; align-items: flex-start; } .mk-it > div { min-width: 0; flex: 1; } .mk-it b { white-space: normal; font-size: 15px; } .mk-it small { display: block; font-size: 11.5px; line-height: 1.5; color: var(--dim); }
+.mk-it > .ico, .mk-it > img { width: 52px; height: 52px; flex: none; }
+.mk-mkt, .mk-sum { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 6px 8px; background: rgba(0,0,0,.4); font-size: 12.5px; color: #d6ccb6; } .mk-mkt b { color: #ffe08a; }
+.mk-sum { box-shadow: inset 0 0 0 1px rgba(212,183,122,.3); align-items: center; }
+.mk-q { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; } .mk-q small { width: 64px; font-size: 12px; color: var(--dim); } .mk-q > b { min-width: 46px; text-align: center; font: 800 15px "Noto Sans KR", sans-serif; color: #f2e4c4; }
+.mk-q .btn { height: 30px; min-width: 0; padding: 0 9px; } .mk-q input { width: 120px; height: 30px; }
+.dlg .mk-tip { margin: 0; font-size: 12px; color: #d6ccb6; } .dlg .mk-tip.lo { color: #9fd88a; } .dlg .mk-tip.hi { color: #ffc27a; } .dlg .mk-tip.x { color: #ff8a7a; }
+.dlg .mk-no { color: #ff9a7a; font-size: 13px; } .mk-go { align-self: flex-end; min-width: 160px; height: 38px; }
+.mk-set { display: flex; align-items: center; gap: 12px; padding: 8px 12px; margin-bottom: 8px; background: linear-gradient(90deg, rgba(232,197,106,.12), rgba(0,0,0,.35)); box-shadow: inset 0 0 0 1px rgba(212,183,122,.4); }
+.mk-set img { width: 52px; height: 52px; object-fit: contain; } .mk-set > div { flex: 1; } .mk-set small { display: block; font-size: 11.5px; color: var(--dim); } .mk-set .mk-g { font-size: 19px; } .mk-set .btn { min-width: 110px; height: 36px; }
+.mk-hist { margin-top: 8px; padding: 6px 10px; background: rgba(0,0,0,.3); } .mk-hist small { display: block; font: 800 13px "Nanum Myeongjo", serif; color: var(--brass2); margin-bottom: 3px; }
+.dlg .mk-hist p { display: flex; gap: 8px; margin: 0; padding: 2px 0; font-size: 12px; border-bottom: 1px solid rgba(160,132,82,.08); } .mk-hist p span { flex: 1; min-width: 0; color: #d6ccb6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-hist em { font-style: normal; font-weight: 800; color: #9fd88a; } .mk-hist em.out { color: #ff9a7a; } .mk-hist i { font-style: normal; color: var(--dim); width: 64px; text-align: right; }
+.dlg .mk-sel b { display: inline; font: 700 13px "Noto Sans KR", sans-serif; color: var(--brass2); margin: 0; } .mk-mkt i.dn { font-style: normal; color: #ff9a7a; font-size: 11.5px; }
+.mk-pop > div { width: min(480px, 92%); display: flex; flex-direction: column; gap: 8px; } .dlg .mk-sel { margin: 0; font-size: 12.5px; color: #d6ccb6; } .mk-pop .row { justify-content: flex-end; }
+.tr-req { display: flex; flex-direction: column; gap: 6px; } .dlg .tr-req > p { margin: 0 0 2px; }
+.tr-c { display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: rgba(0,0,0,.4); box-shadow: inset 0 0 0 1px rgba(160,132,82,.2); } .tr-c > div { flex: 1; min-width: 0; }
+.tr-c b { display: block; font: 800 14px "Nanum Myeongjo", serif; color: var(--bone); } .tr-c b i { font: 700 11px "Noto Sans KR", sans-serif; font-style: normal; color: var(--dim); margin-left: 4px; }
+.tr-c small { display: block; font-size: 12.5px; color: #d6ccb6; } .tr-c em { font-style: normal; font-weight: 800; padding: 0 5px; margin-right: 4px; font-size: 11px; } .tr-c em.b { background: #2f5a1c; color: #c8f0b0; } .tr-c em.s { background: #5a2a1c; color: #ffc8b0; }
+.tr-c .btn { min-width: 92px; height: 34px; }
+.tr-w { display: flex; flex-direction: column; gap: 7px; } .tr-hd { font-size: 14px; color: #d6ccb6; } .tr-hd b { font: 800 16px "Nanum Myeongjo", serif; color: #f2e4c4; } .tr-hd small { display: block; font-size: 11.5px; color: var(--dim); }
+.tr-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tr-s { display: flex; flex-direction: column; gap: 6px; transition: box-shadow .2s; } .tr-s.lk { box-shadow: inset 0 0 0 2px #7ab85a, 0 0 14px rgba(122,184,90,.35); } .tr-s header .ok { color: #9fd88a; font-weight: 800; font-size: 12px; }
+.tr-items { min-height: 104px; max-height: 160px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
+.tr-i { display: flex; align-items: center; gap: 8px; padding: 2px 4px; background: rgba(0,0,0,.3); } .tr-i > div { flex: 1; min-width: 0; } .tr-i small { display: block; font-size: 11px; color: var(--dim); } .tr-i > .ico, .tr-i > img { width: 34px; height: 34px; }
+.tr-n { display: flex; gap: 2px; } .tr-n button, .tr-x { width: 26px; height: 26px; background: rgba(0,0,0,.5); border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(160,132,82,.35); color: #d6ccb6; font: 800 13px "Noto Sans KR", sans-serif; cursor: pointer; }
+.tr-x { color: #ff9a7a; }
+.tr-gold { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; } .tr-gold small { font-size: 12px; color: var(--dim); margin-right: 4px; } .tr-gold .btn { height: 28px; min-width: 0; padding: 0 8px; } .tr-gold input { width: 110px; }
+.tr-gold .mk-g { font-size: 15px; }
+.dlg .tr-msg { margin: 0; padding: 6px 10px; font-size: 13px; color: #f0ead8; background: rgba(0,0,0,.45); border-left: 3px solid var(--brass2); } .tr-msg b { color: var(--brass2); margin-right: 4px; }
+.tr-bag small { font-size: 12px; color: var(--dim); } .tr-bag .gd-grid { max-height: 110px; }
+.tr-act { justify-content: flex-end; } .tr-act .btn { min-width: 100px; height: 36px; } .tr-act .btn.on { box-shadow: inset 0 0 0 2px #7ab85a; color: #c8f0b0; }
+@media (max-height: 460px) {
+  .dlg.mkd { width: 97vw; height: 96vh; padding: 0 10px 8px; }
+  .mk-top { margin: 4px -6px 5px; padding: 6px 48px 6px 10px; min-height: 0; gap: 8px; } .mk-logo { width: 38px; height: 38px; } .mk-ti b { font-size: 16px; } .mk-ti span { font-size: 10.5px; } .mk-bal { padding: 3px 8px; } .mk-bal .mk-g { font-size: 14px; }
+  .mk-bar { gap: 4px 6px; margin-bottom: 4px; } .mk-cats button, .mk-sort button { height: 26px; padding: 0 7px; font-size: 11px; } .mk-srch input { width: 96px; height: 26px; } .mk-srch .btn { height: 26px; }
+  .mk-hd, .mk-r { grid-template-columns: 32px minmax(0, 2fr) minmax(0, .9fr) minmax(0, 1fr) 46px 58px; gap: 5px; padding: 2px 6px; } .mk-hd { grid-template-columns: minmax(0, 2fr) minmax(0, .9fr) minmax(0, 1fr) 46px 58px; padding-left: 43px; }
+  .mk-tbl.my .mk-hd, .mk-tbl.my .mk-r { grid-template-columns: 32px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 62px; } .mk-tbl.my .mk-hd { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 62px; }
+  .mk-r > .ico, .mk-r > img { width: 32px; height: 32px; } .mk-nm b { font-size: 12.5px; } .mk-r .btn { height: 28px; padding: 0 6px; font-size: 12px; } .mk-g { font-size: 12.5px; }
+  .mk-sell section, .tr-s, .tr-bag { padding: 5px 7px; } .mk-form { gap: 5px; } .mk-hint img { width: 56px; height: 56px; } .dlg .mk-hint p { font-size: 11.5px; line-height: 1.5; }
+  .mk-it > .ico, .mk-it > img { width: 40px; height: 40px; } .mk-it b { font-size: 13px; } .mk-it small { font-size: 10.5px; line-height: 1.4; max-height: 3em; overflow: hidden; }
+  .mk-mkt, .mk-sum { padding: 3px 6px; font-size: 11.5px; gap: 2px 10px; } .mk-q .btn { height: 26px; padding: 0 7px; } .mk-q input { height: 26px; width: 90px; } .mk-q small { width: 52px; font-size: 11px; }
+  .mk-go { height: 32px; } .mk-set { padding: 4px 8px; margin-bottom: 5px; } .mk-set img { width: 36px; height: 36px; } .mk-set .btn { height: 30px; }
+  .tr-c { padding: 4px 8px; } .tr-c .btn { height: 30px; min-width: 80px; } .tr-c > .ico, .tr-c > img { width: 34px; height: 34px; }
+  .tr-w { gap: 4px; } .tr-items { min-height: 38px; max-height: 76px; } .tr-items .mk-empty { padding: 8px; font-size: 11.5px; } .tr-i > .ico, .tr-i > img { width: 28px; height: 28px; } .tr-i b { font-size: 12px; }
+  .tr-s { gap: 3px; } .tr-s header { padding-bottom: 2px; } .tr-s header b { font-size: 13px; } .tr-gold .btn, .tr-gold input { height: 24px; } .tr-gold .mk-g { font-size: 13px; }
+  .tr-bag { padding: 3px 7px; } .tr-bag .gd-grid { max-height: 40px; margin-top: 2px; } .tr-act .btn { height: 28px; min-width: 84px; } .dlg .tr-msg { padding: 2px 8px; font-size: 11.5px; } .tr-hd { font-size: 12px; } .tr-hd b { font-size: 13px; } .tr-hd small { display: inline; margin-left: 6px; }
+}
 /* ---- 다이아 상점 (캐시샵) ---- */
 .dlg.cashd { width: min(1040px, 97vw); height: min(640px, 94vh); max-height: none; padding: 0; overflow: hidden; }
 .cs { display: flex; height: 100%; position: relative; }
@@ -831,12 +919,13 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=332" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=333" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
     <button class="ib tap cashb" data-open="cash"><svg viewBox="0 0 24 24"><g stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l7.5 6.5L12 21 4.5 9.5z" fill="#5a3ea8" fill-opacity=".55" stroke="#d4c29a" stroke-width="1.5"/><path d="M4.5 9.5h15M9 9.5l3-6.5 3 6.5-3 11.5z" fill="none" stroke="#e8dcff" stroke-opacity=".75" stroke-width="1"/></g></svg><span class="stroke">다이아샵</span></button>
     <button class="ib tap" data-open="guild"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l7 2.5v6c0 4.4-3 7.8-7 9.5-4-1.7-7-5.1-7-9.5v-6z"/><path d="M8.5 9.5l7 6M15.5 9.5l-7 6" stroke="#c84a3a"/></g></svg><span class="stroke">혈맹</span></button>
+    <button class="ib tap" data-open="trade"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h13.5M14.5 5.5l3 3-3 3M20 15.5H6.5M9.5 12.5l-3 3 3 3"/></g><circle cx="5.5" cy="8.5" r="2.2" fill="#e8c56a" stroke="#6a4a1a" stroke-width=".8"/><circle cx="18.5" cy="15.5" r="2.2" fill="#e8c56a" stroke="#6a4a1a" stroke-width=".8"/></svg><span class="stroke">거래소</span></button>
     <button class="ib tap" data-open="shop"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M8 20h8M5 7h14"/><path d="M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/><circle cx="12" cy="4" r="1"/></g></svg><span class="stroke">상점</span></button>
     <button class="ib tap" data-open="bag"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 9l2-4h12l2 4"/><path d="M9 9v4h6V9"/><path d="M12 13v1.5"/></g></svg><span class="stroke">가방</span></button>
     <button class="ib tap" data-open="skills"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h10.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h10.5"/><path d="M11.2 7.2l1 2.1 2.2.3-1.6 1.5.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.5 2.2-.3z"/><path d="M19.5 8v10"/></g></svg><span class="stroke">스킬</span></button><button class="ib tap" data-open="settings"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/></g></svg><span class="stroke">설정</span></button>
@@ -914,14 +1003,14 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=332"></script>
+<script src="audio.js?v=333"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 332;
+const CELL = 80, AX = 40, AY = 60, V = 333;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1847,6 +1936,181 @@ function gdOut(i) { const g = S.gd, o = g.wh[i]; if (!o) return; const it = IT[o
   if (it.st) { const got = give(o.id, o.n || 1); if (!got) return; g.wh.splice(i, 1); }
   else { if (WT.lv >= 3) return toast('무게 100% — 더 들 수 없습니다'); if (bagUsed() >= bagN()) return toast('가방이 가득 찼습니다'); g.wh.splice(i, 1); S.bag.push(o); }
   ST = stats(); wUpd(); save(); SND.ui('click'); }
+// ---- 거래소 (경매장) 와 1:1 교환.
+//   거래소: 다른 모험가가 올린 물건을 사고, 내 물건을 값을 정해 올린다. 팔리면 수수료 5%를 떼고 정산 대기 루엔이 쌓인다 (정산 받기).
+//   1:1 교환: 두 사람이 각자 물건과 루엔을 올리고 둘 다 "확인"을 누른 뒤 "교환"하면 한 번에 바뀐다 (한쪽이라도 바꾸면 확인이 풀린다).
+//   아직 서버가 없어서 판매자 · 구매자 · 교환 상대는 NPC 모험가다. 서버를 붙이면 S.mkN(목록) · 판매 체결 · 교환 상대만 서버가 보내 주는 것으로 바꾸면 같은 창이 그대로 쓰인다.
+const MKFEE = 0.05, MKMAX = 10, MKDUR = 864e5, MKN = 40;   // 수수료 · 동시 등록 수 · 등록 기간(24시간) · 목록 크기
+const MKCAT = [['all', '전체'], ['wpn', '무기'], ['arm', '방어구'], ['acc', '장신구'], ['use', '소모품'], ['mat', '재료']];
+const MK = { tab: 'buy', cat: 'all', sort: 'p', q: '', pg: 0, pop: null, sel: null, sq: 1, sp: 0, tr: null }, MKB = {};
+const mkCatOf = it => it.k === 'mat' ? 'mat' : it.st ? 'use' : it.k === 'wpn' ? 'wpn' : it.acc ? 'acc' : 'arm';
+// 시세의 바탕값: 재료는 상점 매입가의 2.5배 (주괴 · 무두질 가죽은 제작법 재료값 + 수수료), 소모품은 상점가의 75%, 장비는 상점 매입가의 2.6배
+function mkBase(id) { if (MKB[id] != null) return MKB[id]; const it = IT[id]; if (!it) return 0; MKB[id] = 0; let v;
+  if (it.k === 'mat') { if (it.sv) v = it.sv * 2.5; else { const r = RCP.find(r => r[2] === id); v = r ? (r[3] + r.slice(4).reduce((a, m) => a + mkBase(m[0]) * m[1], 0)) * 1.1 : 0; } }
+  else if (it.st) v = /^(c_|pet_)/.test(id) ? 0 : (it.pr || 0) * 0.75;
+  else v = sellP(it) * 2.6;
+  return MKB[id] = Math.max(0, Math.round(v)); }
+// 한 개의 시세: 안전 강화까지는 1당 +30%, 그 위로는 1당 2.2배. 축복 +30% · 저주 −60% · 미확인 −15% · 마법 부여 +50%
+function mkV(b) { const it = IT[b.id]; let v = mkBase(b.id); if (!v || it.st) return v; if (b.un) return Math.round(v * 0.85);
+  const en = it.acc ? 0 : b.en || 0, sf = it.safe || 0; v *= (1 + 0.3 * Math.max(0, Math.min(en, sf))) * Math.pow(2.2, Math.max(0, en - sf));
+  if (b.bl > 0) v *= 1.3; else if (b.bl < 0) v *= 0.4; if (b.mg) v *= 1.5; return Math.round(v); }
+// 내가 같은 물건을 많이 팔면 사려는 사람이 줄어 시세가 내려간다 (팔 때마다 +1, 6시간마다 절반으로 회복)
+const mkSat = id => { const x = S.mk && S.mk.sat && S.mk.sat[id]; return x ? x[0] * Math.pow(0.5, (Date.now() - x[1]) / 216e5) : 0; };
+const mkVs = b => Math.round(mkV(b) / (1 + 0.15 * mkSat(b.id)));
+function mkSold(id, q) { const M = S.mk, sat = M.sat || (M.sat = {}); sat[id] = [mkSat(id) + q * (IT[id].st ? (IT[id].k === 'mat' ? 0.05 : 0.1) : 1), Date.now()]; }
+const mkNice = v => v < 100 ? Math.max(1, Math.round(v)) : v < 1000 ? Math.round(v / 5) * 5 : v < 1e4 ? Math.round(v / 10) * 10 : v < 1e5 ? Math.round(v / 100) * 100 : Math.round(v / 1000) * 1000;
+const mkOk = id => mkBase(id) > 0;
+const mkNm = () => rnd(GDNM) + (Math.random() < 0.4 ? rnd(['', '님', '7', '01', '상회', '상점', '장사꾼', '99']) : '');
+const mkLeft = t => { const m = Math.max(0, Math.ceil((t + MKDUR - Date.now()) / 6e4)); return m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`; };
+let MKPOOL = null;
+function mkPool() { if (MKPOOL) return MKPOOL; const s = new Set(); for (const k in DPOOL) DPOOL[k].forEach(i => s.add(i)); SHOP_USE.forEach(i => s.add(i)); for (const id in IT) if (IT[id].k === 'mat') s.add(id);
+  return MKPOOL = [...s].filter(id => IT[id] && mkOk(id)); }
+// 다른 모험가의 판매 물건 하나: 싼 물건일수록 자주 나오고, 장비는 강화 · 축복이 붙어 있을 수 있다. 가격은 시세의 85~135%
+function mkGen() { const P = mkPool(); let id; for (let k = 0; k < 30; k++) { id = rnd(P); if (Math.random() < Math.min(1, Math.sqrt(400 / mkBase(id)))) break; }
+  const it = IT[id], b = { id };
+  if (it.st) b.n = it.k === 'mat' ? rnd([1, 3, 5, 10, 10, 20, 30, 50]) : it.heal || it.mana ? rnd([5, 10, 20, 30, 50]) : rnd([1, 1, 2, 3, 5]);
+  else { const sf = it.safe || 0; if (!it.acc) { const r = Math.random(); b.en = r < 0.45 ? 0 : r < 0.92 ? 1 + (Math.random() * Math.max(1, sf) | 0) : sf + 1 + (Math.random() < 0.25); } if (Math.random() < 0.08) b.bl = 1; }
+  const v = mkV(b); return { u: (S.un = (S.un || 0) + 1), b, n: b.n || 1, p: mkNice(v * (0.85 + Math.random() * 0.5)), s: mkNm(), t: Date.now() - Math.random() * 20 * 36e5 }; }
+// 목록은 20분마다 1/3쯤 바뀐다 (팔리고 새로 올라온다)
+function mkList() { const N = S.mkN || (S.mkN = { t: 0, L: [] }), now = Date.now();
+  if (now - N.t > 20 * 6e4) { const k = N.t ? Math.min(N.L.length, Math.round(N.L.length * Math.min(1, (now - N.t) / 36e5) * 0.35) + 2) : N.L.length; for (let i = 0; i < k; i++) N.L.splice(Math.random() * N.L.length | 0, 1); while (N.L.length < MKN) N.L.push(mkGen()); N.t = now; }
+  return N.L; }
+// 내 판매 물건이 팔리는지: 시세 대비 가격이 낮을수록 빨리 팔린다 (시세 그대로면 평균 10분, 20% 비싸면 40분, 두 배 이상이면 안 팔린다). 꺼져 있던 시간도 반영
+function mkTick() { const M = S.mk; if (!M || NET) return; const now = Date.now(), t0 = M.t || now; let msg = 0;
+  for (const l of M.ls) { if (l.st) continue; const end = l.t + MKDUR, a = Math.max(t0, l.t), z = Math.min(now, end);
+    let t = 0, dt = Math.max(0, z - a) / 6e4;
+    while (l.n > 0) { const r = l.p / (mkVs(l.b) || 1), mt = r >= 2 ? Infinity : Math.max(1.5, 10 * Math.pow(4, (r - 1) / 0.2)); if (mt === Infinity) break; t += -mt * Math.log(1 - Math.random()); if (t > dt) break; const q = IT[l.b.id].st ? Math.max(1, Math.min(l.n, Math.ceil(l.n * Math.random() * 0.7))) : 1;
+      l.n -= q; mkSold(l.b.id, q); const g = Math.floor(q * l.p * (1 - MKFEE)); l.g = (l.g || 0) + g; mkHist(`판매 ${iname(l.b)}${q > 1 ? ' ×' + q : ''} → ${mkNm()}`, g); msg++; }
+    if (l.n <= 0) l.st = 1; else if (now >= end) l.st = 2; }
+  M.t = now; if (msg) { log(`거래소에서 물건이 팔렸습니다. 정산 받을 루엔: ${fmt(mkPend())}`); toast('거래소 판매 완료!'); save(); if (dlgKind === 'trade' && !MK.pop && !MK.tr) openDlg('trade'); } }
+const mkPend = () => (S.mk ? S.mk.ls : []).reduce((a, l) => a + (l.g || 0), 0);
+function mkHist(t, g) { const M = S.mk || (S.mk = { ls: [], h: [] }); M.h.unshift({ t, g, d: Date.now() }); if (M.h.length > 30) M.h.length = 30; }
+const mkTime = d => { const m = Math.floor((Date.now() - d) / 6e4); return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.floor(m / 60) + '시간 전' : Math.floor(m / 1440) + '일 전'; };
+const mkGold = v => `<span class="mk-g"><img src="${AV('icons/gold.webp')}" alt="">${fmt(v)}</span>`;
+function mkCell(b, n, a, extra) { return `<button class="cell${extra || ''}" data-a="${a}" title="${esc(iname(b))}">${iIcon(b.id)}${n > 1 ? `<i>${fmt(n)}</i>` : ''}${!IT[b.id].st && !IT[b.id].acc && b.en && !b.un ? `<em>+${b.en}</em>` : ''}</button>`; }
+function mkRow(b) { const it = IT[b.id]; return `<b class="${b.bl > 0 ? 'bl' : b.bl < 0 ? 'cu' : (b.en || 0) > (it.safe || 0) ? 'hi' : ''}">${esc(iname(b))}</b>`; }
+// 내 가방 중 올릴 수 있는 것 (쌓이는 물건 · 장비 하나하나). 착용 중인 장비는 빼야 올릴 수 있다
+function mkBag() { const L = []; for (const id in CNT) { const n = cGet(id); if (n > 0) L.push({ k: 'c_' + id, b: { id }, n }); } S.bag.forEach((b, i) => L.push({ k: 'b' + i, b, n: b.n || 1 })); return L; }
+function mkHtml() { if (!S.mk) S.mk = { ls: [], h: [] }; mkTick(); const tab = MK.tab, pend = mkPend();
+  let h = `<div class="mk-top"><img class="mk-logo" src="${AV('icons/a_mk_logo.webp')}" alt=""><div class="mk-ti"><b>드라엔 거래소</b><span>모험가끼리 물건을 사고팔아요 · 판매 수수료 ${MKFEE * 100}%</span></div><div class="mk-bal"><small>보유 루엔</small>${mkGold(S.gold)}</div></div>
+    <div class="tabs2">${[['buy', '구매'], ['sell', '판매 등록'], ['my', `내 판매${S.mk.ls.length ? ` (${S.mk.ls.length})` : ''}`], ['tr', '1:1 교환']].map(([k, t]) => `<button class="btn${k === tab ? ' pri' : ''}${k === 'my' && pend ? ' dot' : ''}" data-a="mktab_${k}">${t}</button>`).join('')}</div><div class="mk-body">`;
+  if (tab === 'buy') { const q = MK.q.trim(); let L = mkList().filter(l => (MK.cat === 'all' || mkCatOf(IT[l.b.id]) === MK.cat) && (!q || iname(l.b).indexOf(q) >= 0));
+    L = L.slice().sort(MK.sort === 'p' ? (a, b) => a.p - b.p : MK.sort === 'P' ? (a, b) => b.p - a.p : MK.sort === 'v' ? (a, b) => a.p / (mkV(a.b) || 1) - b.p / (mkV(b.b) || 1) : (a, b) => b.t - a.t);
+    h += `<div class="mk-bar"><div class="mk-cats">${MKCAT.map(([k, t]) => `<button class="${k === MK.cat ? 'on' : ''}" data-a="mkcat_${k}">${t}</button>`).join('')}</div>
+      <div class="mk-srch"><input id="mkQ" value="${esc(MK.q)}" placeholder="이름 검색" maxlength="12" autocomplete="off" spellcheck="false"><button class="btn" data-a="mkq">검색</button>${q ? '<button class="btn" data-a="mkqx">✕</button>' : ''}</div>
+      <div class="mk-sort">${[['p', '낮은 가격'], ['P', '높은 가격'], ['v', '시세 대비'], ['t', '최신']].map(([k, t]) => `<button class="${k === MK.sort ? 'on' : ''}" data-a="mksort_${k}">${t}</button>`).join('')}</div></div>
+      <div class="mk-tbl"><div class="mk-hd"><span>물건</span><span>판매자</span><span>개당 가격</span><span>시세</span><span></span></div>${L.length ? L.map(l => { const v = mkV(l.b), r = l.p / (v || 1);
+        return `<div class="mk-r">${iIcon(l.b.id)}<div class="mk-nm">${mkRow(l.b)}<small>${l.n > 1 ? `${fmt(l.n)}개 · 합계 ${fmt(l.p * l.n)}` : mkCatName(IT[l.b.id])}</small></div><span class="mk-s">${esc(l.s)}<small>${mkTime(l.t)}</small></span><span class="mk-p">${mkGold(l.p)}</span><span class="mk-v ${r <= 0.92 ? 'lo' : r >= 1.12 ? 'hi' : ''}">${r <= 0.92 ? '저렴' : r >= 1.12 ? '비쌈' : '적정'}<small>${Math.round(r * 100)}%</small></span><button class="btn pri" data-a="mkb_${l.u}">구매</button></div>`; }).join('') : '<p class="mk-empty">찾는 물건이 없어요. 다른 분류나 이름으로 찾아보세요.</p>'}</div>
+      <p class="sm">목록은 20분마다 새 물건이 올라와요. 시세 = 최근 거래 기준 가격 · 저렴할수록 금방 팔려요.</p>`; }
+  else if (tab === 'sell') { const B = mkBag(), sel = MK.sel && B.find(o => o.k === MK.sel), cnt = S.mk.ls.length;
+    h += `<div class="mk-sell"><section><header><b>내 가방</b><span>올릴 물건을 고르세요 · 착용 중인 장비는 벗어야 올릴 수 있어요</span></header><div class="gd-grid">${B.map(o => mkCell(o.b, o.n, 'mks_' + o.k, (mkOk(o.b.id) ? '' : ' no') + (o.k === MK.sel ? ' on' : ''))).join('')}</div></section><section class="mk-form">`;
+    if (!sel) h += `<div class="mk-hint"><img src="${AV('icons/a_mk_trade.webp')}" alt=""><p>왼쪽 가방에서 팔 물건을 누르세요.<br>값을 정해 올리면 거래소에 24시간 동안 걸려요.<br>팔리면 수수료 ${MKFEE * 100}%를 뺀 루엔이 <b>내 판매</b>에 쌓여요.</p><small>등록 ${cnt} / ${MKMAX}</small></div>`;
+    else { const it = IT[sel.b.id], v = mkVs(sel.b), v0 = mkV(sel.b), same = mkList().filter(l => l.b.id === sel.b.id && (it.st || (l.b.en || 0) === (sel.b.en || 0))), low = same.length ? Math.min(...same.map(l => l.p)) : 0, q = Math.min(MK.sq, sel.n), p = MK.sp || mkNice(v), r = p / (v || 1);
+      h += `<div class="mk-it">${iIcon(sel.b.id)}<div>${mkRow(sel.b)}<small>${idesc(it, sel.b)}</small></div></div>`;
+      if (!mkOk(sel.b.id)) h += `<p class="mk-no">이 물건은 거래할 수 없어요 (다이아 상점 상품 · 귀속 물건 · 값이 없는 물건).</p>`;
+      else { h += `<div class="mk-mkt"><span>시세 <b>${fmt(v)}</b>${v < v0 * 0.97 ? ` <i class="dn">▼${Math.round((1 - v / v0) * 100)}% (최근 많이 팔림)</i>` : ''}</span><span>지금 최저가 <b>${low ? fmt(low) : '없음'}</b></span><span>등록 <b>${cnt} / ${MKMAX}</b></span></div>
+        ${sel.n > 1 ? `<div class="mk-q"><small>수량</small><button class="btn" data-a="mkn_-10">−10</button><button class="btn" data-a="mkn_-1">−</button><b>${fmt(q)}</b><button class="btn" data-a="mkn_1">+</button><button class="btn" data-a="mkn_10">+10</button><button class="btn" data-a="mkn_max">전부 (${fmt(sel.n)})</button></div>` : ''}
+        <div class="mk-q"><small>개당 가격</small><input id="mkPr" type="number" inputmode="numeric" min="1" value="${p}"><button class="btn" data-a="mkp_0.9">−10%</button><button class="btn" data-a="mkp_v">시세</button>${low ? '<button class="btn" data-a="mkp_low">최저가 −1</button>' : ''}<button class="btn" data-a="mkp_1.1">+10%</button></div>
+        <div class="mk-sum"><span>합계 ${mkGold(p * q)}</span><span>수수료 −${fmt(Math.ceil(p * q * MKFEE))}</span><span>받을 루엔 ${mkGold(Math.floor(p * q * (1 - MKFEE)))}</span></div>
+        <p class="mk-tip ${r <= 0.92 ? 'lo' : r >= 1.5 ? 'x' : r >= 1.12 ? 'hi' : ''}">${r >= 2 ? '시세의 두 배가 넘어서 사려는 사람이 거의 없어요.' : r >= 1.5 ? '꽤 비싸요. 팔리는 데 몇 시간이 걸릴 수 있어요.' : r >= 1.12 ? '시세보다 조금 비싸요. 천천히 팔려요.' : r <= 0.92 ? '시세보다 싸요. 금방 팔릴 거예요.' : '시세에 맞는 가격이에요. 보통 10분 안팎이면 팔려요.'}</p>
+        <button class="btn pri mk-go${cnt >= MKMAX ? ' off' : ''}" data-a="mkreg">거래소에 올리기</button>`; } }
+    h += `</section></div>`; }
+  else if (tab === 'my') { const L = S.mk.ls;
+    h += `<div class="mk-set"><img src="${AV('icons/a_mk_sold.webp')}" alt=""><div><small>정산 대기</small>${mkGold(pend)}</div><button class="btn pri${pend ? '' : ' off'}" data-a="mkcol">정산 받기</button></div>
+      <div class="mk-tbl my"><div class="mk-hd"><span>물건</span><span>상태</span><span>개당 가격</span><span>팔린 루엔</span><span></span></div>${L.length ? L.map((l, i) => `<div class="mk-r">${iIcon(l.b.id)}<div class="mk-nm">${mkRow(l.b)}<small>${l.n0 > 1 ? `${fmt(l.n0 - l.n)} / ${fmt(l.n0)}개 팔림` : ''}</small></div><span class="mk-st s${l.st}">${l.st === 1 ? '판매 완료' : l.st === 2 ? '기간 만료' : '판매 중'}<small>${l.st ? mkTime(l.t) + ' 등록' : mkLeft(l.t) + ' 남음'}</small></span><span class="mk-p">${mkGold(l.p)}</span><span class="mk-p">${l.g ? mkGold(l.g) : '—'}</span>${l.st === 1 ? '<span></span>' : `<button class="btn" data-a="mkcan_${i}">${l.st === 2 ? '돌려받기' : '내리기'}</button>`}</div>`).join('') : '<p class="mk-empty">올린 물건이 없어요. <b>판매 등록</b>에서 올려 보세요.</p>'}</div>
+      ${S.mk.h.length ? `<div class="mk-hist"><small>최근 거래</small>${S.mk.h.slice(0, 12).map(x => `<p><span>${esc(x.t)}</span><em class="${x.g < 0 ? 'out' : ''}">${x.g < 0 ? '−' : '+'}${fmt(Math.abs(x.g))}</em><i>${mkTime(x.d)}</i></p>`).join('')}</div>` : ''}`; }
+  else h += trHtml();
+  if (MK.pop) h += mkPopHtml();
+  return h + `</div><button class="x" data-a="close" aria-label="닫기">✕</button>`; }
+const mkCatName = it => ({ wpn: '무기', arm: '방어구', acc: '장신구', use: '소모품', mat: '재료' })[mkCatOf(it)];
+function mkPopHtml() { const l = mkList().find(x => x.u === MK.pop.u); if (!l) { MK.pop = null; return ''; } const it = IT[l.b.id], q = Math.max(1, Math.min(MK.pop.q, l.n)), tot = l.p * q;
+  return `<div class="gd-cf mk-pop"><div><div class="mk-it">${iIcon(l.b.id)}<div>${mkRow(l.b)}<small>${idesc(it, l.b)}</small></div></div><p class="mk-sel">판매자 <b>${esc(l.s)}</b> · 개당 ${mkGold(l.p)} · 시세 ${fmt(mkV(l.b))}</p>
+    ${l.n > 1 ? `<div class="mk-q"><small>수량</small><button class="btn" data-a="mkpq_-10">−10</button><button class="btn" data-a="mkpq_-1">−</button><b>${fmt(q)}</b><button class="btn" data-a="mkpq_1">+</button><button class="btn" data-a="mkpq_10">+10</button><button class="btn" data-a="mkpq_max">최대</button></div>` : ''}
+    <div class="mk-sum"><span>결제 ${mkGold(tot)}</span><span>구매 후 ${mkGold(S.gold - tot)}</span><span>무게 +${+(it.w * q).toFixed(1)}</span></div>
+    <div class="row"><button class="btn" data-a="mkpx">취소</button><button class="btn pri${S.gold >= tot ? '' : ' off'}" data-a="mkbuy">구매하기</button></div></div></div>`; }
+// 물건 받기: 쌓이는 물건은 give (무게 · 칸 검사), 장비는 그 상태 그대로 가방에
+function mkGive(b, n) { const it = IT[b.id]; if (it.st) return give(b.id, n);
+  if (WT.lv >= 3) return cant('무게 100% — 더 들 수 없습니다'); if (bagUsed() >= bagN()) return cant('가방이 가득 찼습니다');
+  const o = Object.assign({}, b); delete o.u; delete o.tw; S.bag.push(o); ST = stats(); wUpd(); return 1; }
+// 가방에서 빼기 (o = mkBag() 한 줄: 가방 물건을 번호가 아니라 그 물건 자체로 찾으므로 여러 개를 차례로 빼도 어긋나지 않는다)
+function mkTake(o, n) { const id = o.b.id; if (o.k.startsWith('c_')) { if (cGet(id) < n) return null; cAdd(id, -n); wUpd(); return { id, n }; }
+  const b = o.b, i = S.bag.indexOf(b); if (i < 0) return null;
+  if (IT[id].st) { if ((b.n || 1) < n) return null; if ((b.n || 1) > n) b.n -= n; else S.bag.splice(i, 1); wUpd(); return { id, n }; }
+  S.bag.splice(i, 1); const r = Object.assign({}, b); delete r.tw; delete r.u; ST = stats(); wUpd(); return r; }
+function mkAct(k) { const pe = $('mkPr'); if (pe) MK.sp = Math.max(1, Math.floor(+pe.value || 0)); const qe = $('mkQ'); if (qe) MK.q = qe.value.slice(0, 12);
+  if (k.startsWith('mktab_')) { MK.tab = k.slice(6); MK.pop = null; MK.pg = 0; return openDlg('trade'); }
+  if (k.startsWith('mkcat_')) { MK.cat = k.slice(6); return openDlg('trade'); }
+  if (k.startsWith('mksort_')) { MK.sort = k.slice(7); return openDlg('trade'); }
+  if (k === 'mkq') return openDlg('trade');
+  if (k === 'mkqx') { MK.q = ''; return openDlg('trade'); }
+  if (k.startsWith('mkb_')) { MK.pop = { u: +k.slice(4), q: 1 }; return openDlg('trade'); }
+  if (k === 'mkpx') { MK.pop = null; return openDlg('trade'); }
+  if (k.startsWith('mkpq_')) { const l = mkList().find(x => x.u === MK.pop.u), v = k.slice(5); if (!l) return; MK.pop.q = v === 'max' ? Math.max(1, Math.min(l.n, Math.floor(S.gold / l.p))) : Math.max(1, Math.min(l.n, MK.pop.q + +v)); return openDlg('trade'); }
+  if (k === 'mkbuy') { const L = mkList(), l = L.find(x => x.u === MK.pop.u); if (!l) return; const q = Math.max(1, Math.min(MK.pop.q, l.n)), tot = l.p * q; if (S.gold < tot) return toast('루엔이 부족합니다');
+    if (!mkGive(l.b, q)) return; S.gold -= tot; l.n -= q; if (IT[l.b.id].st) l.b.n = l.n; if (l.n <= 0) L.splice(L.indexOf(l), 1); mkHist(`구매 ${iname(l.b)}${q > 1 ? ' ×' + q : ''} ← ${l.s}`, -tot);
+    log(`거래소에서 ${iname(l.b)}${q > 1 ? ' ' + fmt(q) + '개' : ''}을(를) ${fmt(tot)} 루엔에 샀습니다.`); SND.ui('open'); MK.pop = null; save(); return openDlg('trade'); }
+  if (k.startsWith('mks_')) { const id = k.slice(4), o = mkBag().find(x => x.k === id); MK.sel = id; MK.sq = o ? o.n : 1; MK.sp = o ? mkNice(mkVs(o.b)) : 0; SND.ui('click'); return openDlg('trade'); }
+  if (k.startsWith('mkn_')) { const o = mkBag().find(x => x.k === MK.sel); if (!o) return; const v = k.slice(4); MK.sq = v === 'max' ? o.n : Math.max(1, Math.min(o.n, MK.sq + +v)); return openDlg('trade'); }
+  if (k.startsWith('mkp_')) { const o = mkBag().find(x => x.k === MK.sel); if (!o) return; const v = k.slice(4), m = mkVs(o.b);
+    if (v === 'v') MK.sp = mkNice(m); else if (v === 'low') { const L = mkList().filter(l => l.b.id === o.b.id && (IT[o.b.id].st || (l.b.en || 0) === (o.b.en || 0))); if (L.length) MK.sp = Math.max(1, Math.min(...L.map(l => l.p)) - 1); }
+    else MK.sp = Math.max(1, mkNice((MK.sp || m) * +v)); return openDlg('trade'); }
+  if (k === 'mkreg') { const o = mkBag().find(x => x.k === MK.sel); if (!o || !mkOk(o.b.id)) return; if (S.mk.ls.length >= MKMAX) return toast(`한 번에 ${MKMAX}개까지 올릴 수 있어요`);
+    const q = Math.max(1, Math.min(MK.sq, o.n)), p = Math.max(1, MK.sp || mkNice(mkVs(o.b))), got = mkTake(o, q); if (!got) return;
+    const b = IT[got.id].st ? { id: got.id, n: q } : got; S.mk.ls.push({ b, n: q, n0: q, p, t: Date.now(), st: 0, g: 0 }); if (!S.mk.t) S.mk.t = Date.now();
+    log(`거래소에 ${iname(b)}${q > 1 ? ' ' + fmt(q) + '개' : ''}을(를) 개당 ${fmt(p)} 루엔에 올렸습니다.`); toast('거래소에 올렸어요'); SND.ui('open'); MK.sel = null; save(); return openDlg('trade'); }
+  if (k.startsWith('mkcan_')) { const l = S.mk.ls[+k.slice(6)]; if (!l || l.st === 1) return; if (!mkGive(l.b, l.n)) return; S.gold += l.g || 0; S.mk.ls.splice(S.mk.ls.indexOf(l), 1);
+    log(`${iname(l.b)}을(를) 거래소에서 ${l.st === 2 ? '돌려받았습니다' : '내렸습니다'}.${l.g ? ` (판매 루엔 ${fmt(l.g)} 정산)` : ''}`); save(); return openDlg('trade'); }
+  if (k === 'mkcol') { const g = mkPend(); if (!g) return; S.gold += g; for (const l of S.mk.ls) l.g = 0; S.mk.ls = S.mk.ls.filter(l => l.st !== 1); log(`거래소 판매 루엔 ${fmt(g)}을(를) 정산 받았습니다.`); toast(`+${fmt(g)} 루엔`); SND.play('coins', P.x, P.z, 5); save(); return openDlg('trade'); }
+  if (k.startsWith('mkt')) return trAct(k); }
+
+// ---- 1:1 교환. 상대(지금은 NPC 모험가)는 교환 요청을 올려 두고, 내가 신청하면 교환 창이 열린다.
+//   상대는 자기가 올린 것의 시세와 내가 올린 것의 시세를 견주어 확인을 누른다 (원하는 물건은 시세보다 25% 더 쳐 준다).
+function trGen() { const lv = S.lv, c = rnd(GCLS), nm = mkNm(), mine = mkBag().filter(o => mkOk(o.b.id) && IT[o.b.id].st);
+  if (Math.random() < 0.5) { let id = null, n = 1; if (mine.length && Math.random() < 0.7) { const o = rnd(mine); id = o.b.id; n = Math.max(1, Math.min(o.n, Math.ceil(o.n * (0.3 + Math.random() * 0.7)))); } else { const P = mkPool().filter(i => IT[i].st); id = rnd(P); n = IT[id].k === 'mat' ? rnd([5, 10, 20]) : rnd([3, 5, 10]); }
+    const g = mkNice(mkV({ id }) * n * (1.1 + Math.random() * 0.15)); return { nm, c, lv: Math.max(1, Math.min(70, lv + (Math.random() * 16 - 8 | 0))), ty: 'buy', want: id, wn: n, give: [], g, t: Date.now() }; }
+  let x = mkGen(); for (let k = 0; k < 20 && mkV(x.b) * x.n < 300; k++) x = mkGen(); x.b.n = x.n; return { nm, c, lv: Math.max(1, Math.min(70, lv + (Math.random() * 16 - 8 | 0))), ty: 'sell', give: [x.b], g: 0, ask: mkNice(mkV(x.b) * x.n * (0.85 + Math.random() * 0.1)), t: Date.now() }; }
+function trReqs() { const R = S.mkR || (S.mkR = { t: 0, L: [] }); if (Date.now() - R.t > 30 * 6e4) { R.L = R.L.filter(() => Math.random() < 0.3); while (R.L.length < 4) R.L.push(trGen()); R.t = Date.now(); } return R.L; }
+const trVal = (L, want) => L.reduce((a, o) => a + mkV(o.b) * o.n * (want && o.b.id === want ? 1.25 : 1), 0);
+function trHtml() { const T = MK.tr;
+  if (!T) { const R = trReqs(); return `<div class="tr-req"><p class="sm">교환 요청을 올린 모험가들이에요. 신청하면 1:1 교환 창이 열려요. 서로 올린 물건과 루엔을 확인하고 <b>둘 다 확인</b>을 누르면 교환할 수 있어요.</p>${R.map((r, i) => `<div class="tr-c">${r.ty === 'buy' ? iIcon(r.want) : iIcon(r.give[0].id)}<div><b>${esc(r.nm)} <i>Lv${r.lv} ${CLS[r.c] ? CLS[r.c].name : ''}</i></b><small>${r.ty === 'buy' ? `<em class="b">삽니다</em> ${IT[r.want].n} ${fmt(r.wn)}개 → ${fmt(r.g)} 루엔 드려요` : `<em class="s">팝니다</em> ${esc(iname(r.give[0]))}${r.give[0].n > 1 ? ' ' + fmt(r.give[0].n) + '개' : ''} · ${fmt(r.ask)} 루엔 정도면 좋아요`}</small></div><button class="btn pri" data-a="mktr_${i}">교환 신청</button></div>`).join('')}</div>`; }
+  const r = T.r, their = r.give.map(b => ({ b, n: b.n || 1 })), B = mkBag().filter(o => mkOk(o.b.id)), used = k => (T.my.find(m => m.k === k) || {}).n || 0;
+  const side = (who, L, g, lock, me) => `<section class="tr-s${lock ? ' lk' : ''}"><header><b>${who}</b>${lock ? '<span class="ok">확인 완료</span>' : '<span>준비 중</span>'}</header><div class="tr-items">${L.length ? L.map((o, i) => `<div class="tr-i">${iIcon(o.b.id)}<div>${mkRow(o.b)}<small>${o.n > 1 ? fmt(o.n) + '개 · ' : ''}시세 ${fmt(mkV(o.b) * o.n)}</small></div>${me ? `${IT[o.b.id].st && o.max > 1 ? `<span class="tr-n"><button data-a="mktn_${i}_-1">−</button><button data-a="mktn_${i}_1">+</button></span>` : ''}<button class="tr-x" data-a="mktrm_${i}" aria-label="빼기">✕</button>` : ''}</div>`).join('') : '<p class="mk-empty">올린 물건 없음</p>'}</div><div class="tr-gold">${me ? `<small>루엔</small><input id="mkTg" type="number" inputmode="numeric" min="0" value="${g || ''}" placeholder="0"><button class="btn" data-a="mktg_1000">+1천</button><button class="btn" data-a="mktg_10000">+1만</button><button class="btn" data-a="mktg_0">0</button>` : `<small>루엔</small>${mkGold(g)}`}</div></section>`;
+  const mine = T.my.map(m => { const o = B.find(x => x.k === m.k); return o ? { b: o.b, n: m.n, max: o.n } : null; }).filter(Boolean);
+  let h = `<div class="tr-w"><div class="tr-hd"><b>${esc(r.nm)}</b>님과 교환 중 <small>Lv${r.lv} ${CLS[r.c] ? CLS[r.c].name : ''} · ${r.ty === 'buy' ? `${IT[r.want].n} ${fmt(r.wn)}개를 원해요` : `${fmt(r.ask)} 루엔 정도를 원해요`}</small></div>
+    <div class="tr-cols">${side(esc(r.nm), their, r.g, T.pl, 0)}${side('나', mine, T.g, T.ml, 1)}</div>
+    ${T.msg ? `<p class="tr-msg"><b>${esc(r.nm)}</b> ${esc(T.msg)}</p>` : ''}
+    <div class="tr-bag"><small>내 가방 — 눌러서 교환 창에 올리기</small><div class="gd-grid">${B.map(o => mkCell(o.b, o.n - used(o.k), 'mkta_' + o.k, used(o.k) >= o.n ? ' on' : '')).join('')}</div></div>
+    <div class="row tr-act"><button class="btn" data-a="mktx">교환 취소</button><button class="btn${T.ml ? ' on' : ''}" data-a="mktl">${T.ml ? '확인 풀기' : '확인'}</button><button class="btn pri${T.ml && T.pl ? '' : ' off'}" data-a="mktok">교환</button></div></div>`;
+  return h; }
+function trAct(k) { const ge = $('mkTg'), T = MK.tr; if (ge && T) { const v = Math.max(0, Math.min(S.gold, Math.floor(+ge.value || 0))); if (v !== T.g) { T.g = v; T.ml = T.pl = 0; } }
+  if (k.startsWith('mktr_')) { const r = trReqs()[+k.slice(5)]; if (!r) return; MK.tr = { r, my: [], g: 0, ml: 0, pl: 0, msg: r.ty === 'buy' ? `안녕하세요! ${IT[r.want].n} ${fmt(r.wn)}개 있으시면 ${fmt(r.g)} 루엔 드릴게요.` : `안녕하세요! ${fmt(r.ask)} 루엔 정도 생각하고 있어요.` };
+    if (r.ty === 'buy') { const o = mkBag().find(x => x.b.id === r.want); if (o) MK.tr.my.push({ k: o.k, n: Math.min(o.n, r.wn) }); } SND.ui('open'); return openDlg('trade'); }
+  if (!T) return openDlg('trade');
+  const unlock = () => { T.ml = T.pl = 0; };
+  if (k === 'mktx') { MK.tr = null; return openDlg('trade'); }
+  if (k.startsWith('mkta_')) { const id = k.slice(5), o = mkBag().find(x => x.k === id); if (!o || !mkOk(o.b.id)) return; const m = T.my.find(x => x.k === id);
+    if (m) { if (m.n >= o.n) return; m.n = o.n; } else { if (T.my.length >= 8) return toast('한 번에 8가지까지 올릴 수 있어요'); T.my.push({ k: id, n: T.r.ty === 'buy' && o.b.id === T.r.want ? Math.min(o.n, T.r.wn) : o.n }); } unlock(); SND.ui('click'); return openDlg('trade'); }
+  if (k.startsWith('mktrm_')) { T.my.splice(+k.slice(6), 1); unlock(); return openDlg('trade'); }
+  if (k.startsWith('mktn_')) { const [i, d] = k.slice(5).split('_').map(Number), m = T.my[i], o = m && mkBag().find(x => x.k === m.k); if (!o) return; m.n = Math.max(1, Math.min(o.n, m.n + d)); unlock(); return openDlg('trade'); }
+  if (k.startsWith('mktg_')) { const v = +k.slice(5); T.g = v ? Math.min(S.gold, T.g + v) : 0; unlock(); return openDlg('trade'); }
+  if (k === 'mktl') { if (T.ml) { unlock(); return openDlg('trade'); } T.ml = 1; T.msg = '…'; openDlg('trade');
+    return setTimeout(() => { if (MK.tr !== T || !T.ml) return; const B = mkBag(), mine = T.my.map(m => { const o = B.find(x => x.k === m.k); return o ? { b: o.b, n: m.n } : null; }).filter(Boolean),
+        give = T.my.length ? trVal(mine, T.r.want) + T.g : T.g, want = T.r.ty === 'buy' ? T.r.g : T.r.ask;
+      if (give >= want * 0.98) { T.pl = 1; T.msg = '좋아요, 확인 눌렀어요!'; }
+      else { const lack = Math.max(1, want - give); T.msg = T.r.ty === 'buy' && !mine.some(o => o.b.id === T.r.want) ? `제가 찾는 건 ${IT[T.r.want].n}이에요. 그게 있어야 해요.` : `음… 조금 모자라요. ${fmt(mkNice(lack))} 루엔 정도만 더 얹어 주세요.`; T.ml = 0; }
+      if (dlgKind === 'trade' && MK.tab === 'tr') openDlg('trade'); }, 650); }
+  if (k === 'mktok') { if (!T.ml || !T.pl) return; const r = T.r, B = mkBag();
+    if (S.gold < T.g) return toast('루엔이 부족합니다');
+    // 받을 장비 칸 미리 확인 (내 장비가 빠지는 만큼 칸이 빈다)
+    const gearIn = r.give.filter(b => !IT[b.id].st).length, gearOut = T.my.filter(m => m.k[0] === 'b' && !IT[(S.bag[+m.k.slice(1)] || {}).id || 'x'].st).length;
+    if (gearIn && bagUsed() - gearOut + gearIn > bagN()) return toast('가방 칸이 모자라요');
+    const out = T.my.map(m => ({ m, o: B.find(x => x.k === m.k) })); if (out.some(x => !x.o || x.o.n < x.m.n)) { MK.tr = null; toast('교환할 물건이 바뀌었어요'); return openDlg('trade'); }
+    const gone = out.map(x => mkTake(x.o, x.m.n)); S.gold -= T.g; S.gold += r.g;
+    for (const b of r.give) mkGive(b, b.n || 1);
+    const R = S.mkR.L; R.splice(R.indexOf(r), 1);
+    mkHist(`1:1 교환 ↔ ${r.nm}`, r.g - T.g); log(`${r.nm}님과 교환했습니다. 준 것: ${gone.map(b => iname(b) + ((b.n || 1) > 1 ? ' ' + b.n + '개' : '')).concat(T.g ? [fmt(T.g) + ' 루엔'] : []).join(', ') || '없음'} · 받은 것: ${r.give.map(b => iname(b) + ((b.n || 1) > 1 ? ' ' + b.n + '개' : '')).concat(r.g ? [fmt(r.g) + ' 루엔'] : []).join(', ')}`);
+    LOG.push({ n: r.nm, m: '거래 감사합니다! 좋은 사냥 되세요 :)' }); if (LOG.length > 3) LOG.shift();
+    toast('교환 완료!'); SND.ui('open'); MK.tr = null; ST = stats(); wUpd(); save(); return openDlg('trade'); } }
 // ---- 제작: 장인마다 만드는 물건이 정해져 있고 그 마을까지 재료를 들고 가야 한다
 const CRAFT_AS = { smith: 'smith', tailor: 'tailor', leatherworker: 'tailor', jeweler: 'jeweler' };
 const rcpFee = r => Math.round(r[3] * (1 - ST.cf / 100));
@@ -2630,6 +2894,7 @@ function updatePlayer(dt) {
   for (const k in S.bf) if (S.bf[k] > 0 && (S.bf[k] -= dt) <= 0) { S.bf[k] = 0; log(`${BP[k].name}의 효과가 사라졌습니다.`); }
   for (const k in SK) SK[k].t = Math.max(0, SK[k].t - dt);
   if (S.gd && !NET) { gdChat(dt); if ((GD.tk = (GD.tk || 0) - dt) <= 0) { GD.tk = 5; gdTick(); } }
+  if (S.mk && S.mk.ls.length && !NET && (MK.tk = (MK.tk || 0) - dt) <= 0) { MK.tk = 5; mkTick(); }
   for (const id in S.bss) if ((S.bss[id] -= dt) <= 0) { log(`${IT[id] ? IT[id].n : '주문서'}의 효과가 사라졌습니다.`); delete S.bss[id]; ST = stats(); }
   if ((P.engage && P.target || P.wantSkill) && WT.lv >= 2 && heavy()) { P.engage = false; P.wantSkill = null; P.auto = false; syncAuto(); }
   if (NET) { if (!P.dead && WT.lv < 1) { P.mp = Math.min(ST.maxMp, P.mp + dt * (5 + ST.mpr / 10)); if (P.hurtT <= 0) P.hp = Math.min(ST.maxHp, P.hp + dt * (5 + ST.hpr / 10)); } } else rgTick(dt);   // 자연 회복: 리니지식 피틱·엠틱 (rgTick)
@@ -4517,6 +4782,7 @@ function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CAS
   else if (NPC_TALK[kind]) h = `<h3>${esc(giverName(kind) || kind)}</h3><p>${NPC_TALK[kind]}</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'cash') h = cashHtml();
   else if (kind === 'guild') h = gdHtml();
+  else if (kind === 'trade') h = mkHtml();
   else if (kind === 'qslot') h = qHtml();
   else if (kind === 'skills') h = skHtml();
   else if (kind === 'job') h = jobHtml();
@@ -4525,7 +4791,7 @@ function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CAS
   else h = `<h3>${{ event: '이벤트', gems: '다이아 충전', menu: '메뉴' }[kind] || '알림'}</h3><p>아직 준비 중인 기능이에요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   // re-rendering the same window keeps every scrolled box (bag grid, item info, shop list…) where it was
   const keep = dlgKind === kind && $('modal').classList.contains('on') ? [...d.querySelectorAll('*')].map((e, i) => e.scrollTop > 0 ? [e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim(), d.querySelectorAll(e.tagName).length && [...d.querySelectorAll(e.tagName)].indexOf(e), e.scrollTop] : null).filter(Boolean) : [];
-  d.innerHTML = h; ipopPlace(d); for (const [k, ix, y] of keep) { const e = [...d.querySelectorAll(k.split('.')[0])][ix]; if (e && e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim() === k) e.scrollTop = y; } d.classList.toggle('wide', /^(menu|char|bag|skills|job)$/.test(kind)); d.classList.toggle('cashd', kind === 'cash'); d.classList.toggle('gdd', kind === 'guild');  d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on'); invFit();
+  d.innerHTML = h; ipopPlace(d); for (const [k, ix, y] of keep) { const e = [...d.querySelectorAll(k.split('.')[0])][ix]; if (e && e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim() === k) e.scrollTop = y; } d.classList.toggle('wide', /^(menu|char|bag|skills|job)$/.test(kind)); d.classList.toggle('cashd', kind === 'cash'); d.classList.toggle('gdd', kind === 'guild'); d.classList.toggle('mkd', kind === 'trade');  d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on'); invFit();
 }
 // ---- status window + bag (one two-pane window, opened from the portrait, 가방 or the menu) ----
 const INV = { sel: '' };
@@ -4594,6 +4860,7 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'qrw') qReward();
   else if (NET && /^buy/.test(k)) netBuy(k);
   else if (/^g(cr_|make$|join_|tab_|day$|don_|nt|leave|rec$|put_|get_|buy_)/.test(k)) gdAct(k);
+  else if (/^mk/.test(k)) mkAct(k);
   else if (k.startsWith('cst_')) { CASH.tab = k.slice(4); CASH.pop = CASH.got = CASH.pay = null; const g = $('dlg').querySelector('.cs-main'); if (g) g.scrollTop = 0; SND.ui('click'); openDlg('cash'); }
   else if (k.startsWith('cp_')) { CASH.pop = k.slice(3); CASH.q = 1; CASH.got = CASH.pay = null; SND.ui('click'); openDlg('cash'); }
   else if (k.startsWith('cpay_')) { CASH.pay = +k.slice(5); CASH.pop = CASH.got = null; SND.ui('click'); openDlg('cash'); }
