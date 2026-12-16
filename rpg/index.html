@@ -658,7 +658,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=324" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=325" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -740,14 +740,14 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=324"></script>
+<script src="audio.js?v=325"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 324;
+const CELL = 80, AX = 40, AY = 60, V = 325;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -758,9 +758,10 @@ const IMG = {}, $ = id => document.getElementById(id);
 // its pack (one download for all of them, the pack kept for the next few files) or fetches it on its own. A local checkout has no pak.json: loose files, ?v=V
 let PAK = null; const PAKP = fetch('pak.json?v=' + V).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { if (j && j.p) { j.f = {}; for (const k in j.p) { let o = 0; for (const [f, n] of j.p[k][1]) { j.f[f] = [k, o, n]; o += n; } } PAK = j; } return PAK; });
 const AV = p => p + '?v=' + ((PAK && PAK.d[p.slice(0, Math.max(0, p.lastIndexOf('/')))]) || V);
+const JQ = {}, getJ = p => JQ[p] || (JQ[p] = PAKP.then(() => fetch(AV(p))).then(r => r.ok ? r.json() : Promise.reject(p)));   /* each data file is read once per page: the second ask gets the same answer */
 const PKC = new Map(), MIME = { webp: 'image/webp', png: 'image/png', bin: 'application/octet-stream', json: 'application/json' };
 const blobOf = p => PAKP.then(() => { const e = PAK && PAK.f[p]; if (!e) return fetch(AV(p)).then(r => r.ok ? r.blob() : Promise.reject(p));
-  let q = PKC.get(e[0]); if (q) PKC.delete(e[0]); else { q = fetch(e[0] + '?v=' + PAK.p[e[0]][0]).then(r => r.ok ? r.blob() : Promise.reject(e[0])); q.catch(() => PKC.delete(e[0])); } PKC.set(e[0], q); if (PKC.size > 12) PKC.delete(PKC.keys().next().value);
+  let q = PKC.get(e[0]); if (q) PKC.delete(e[0]); else { q = fetch(e[0] + '?v=' + PAK.p[e[0]][0]).then(r => r.ok ? r.blob() : Promise.reject(e[0])); q.catch(() => PKC.delete(e[0])); } PKC.set(e[0], q); if (PKC.size > 24) PKC.delete(PKC.keys().next().value);
   return q.then(b => b.slice(e[1], e[1] + e[2], MIME[p.slice(p.lastIndexOf('.') + 1)] || '')); });
 // an <img> filled from blobOf (packed files have no address of their own)
 const blobImg = (im, p) => blobOf(p).then(b => { const u = URL.createObjectURL(b); const done = () => URL.revokeObjectURL(u); im.addEventListener('load', done, { once: true }); im.addEventListener('error', done, { once: true }); im.src = u; }, () => { if (im.onerror) im.onerror(); });
@@ -2430,7 +2431,7 @@ const FXSND = { spark: 'hit', crescent: 'bash', whirl: 'spin', cry: 'warcry', he
 // effect textures (fx/fx.webp, built by tools/fx/pack.py from the VFX packs): white masks, tinted once per colour and drawn additively.
 // Until the atlas is in (or if it fails to load) every effect falls back to its drawn version below.
 const FXT = { ok: 0, c: {} };
-function fxLoad() { Promise.all([fetch(AV('fx/fx.json')).then(r => r.json()), bmp('fx/fx.webp')]).then(([q, im]) => { FXT.pos = q; FXT.im = im; FXT.ok = 1; try { fx2Make(); } catch (e) {} }).catch(() => {}); }
+function fxLoad() { Promise.all([getJ('fx/fx.json'), bmp('fx/fx.webp')]).then(([q, im]) => { FXT.pos = q; FXT.im = im; FXT.ok = 1; try { fx2Make(); } catch (e) {} }).catch(() => {}); }
 function fxTint(name, col) { const k = name + col; let cv = FXT.c[k]; if (!cv) { const q = FXT.pos[name]; cv = document.createElement('canvas'); cv.width = q[2]; cv.height = q[3]; const x = cv.getContext('2d'); x.drawImage(FXT.im, q[0], q[1], q[2], q[3], 0, 0, q[2], q[3]); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, q[2], q[3]); FXT.c[k] = cv; } return cv; }
 // ----- painted fire textures for the fire pillar and the meteor: made once from fractal noise, already coloured white→yellow→orange→red (not one flat tint) -----
 const FX2 = {}, DEC = [];   // DEC: scorch marks left on the ground (drawn under the monsters by gDecal)
@@ -5030,7 +5031,7 @@ function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); a
   GATE.s = ACC.sess(); try { if (GATE.s && sessionStorage.getItem(ACC.sk)) { gShow('gTitle'); gq('gTitle').classList.add('form'); gAfterLogin(); } else gShow('gTitle'); } catch (e) { gShow('gTitle'); }
   if (!GFX.run) { GFX.run = true; requestAnimationFrame(gLoop); } }
 function pickChar() { return PAKP.then(pickChar0); }
-function pickChar0() { return Promise.all([fetch(AV('chars/chars.json')).then(r => r.json()), fetch(AV('chars/weapons.json')).then(r => r.json()).catch(() => null), fetch(AV('chars/sel/sel.json')).then(r => r.json()).catch(() => null)]).then(([L, W, HS]) => new Promise(ok => {
+function pickChar0() { return Promise.all([getJ('chars/chars.json'), getJ('chars/weapons.json').catch(() => null), getJ('chars/sel/sel.json').catch(() => null)]).then(([L, W, HS]) => new Promise(ok => {
   const use = id => { CHL = L; setLook(); ok(); };
   if (S.ch && S.cid && L[S.ch] && CLS[L[S.ch].cls]) return use(S.ch);
   GATE.L = L; CHL = L; if (W) WPN = W; GSEL = HS; gateOpen(); })); }
@@ -5038,7 +5039,7 @@ const loadGrid = src => new Promise((ok, no) => { const im = new Image(); im.onl
 const WJ = [];
 // loading progress: 12 steps (character list, town map, then the ten things loaded side by side); the label names what is still coming
 const LD = { n: 12, d: 0, set(t) { const p = Math.min(100, Math.round(LD.d / LD.n * 100)); $('loadP').textContent = p + '%'; $('loadB').firstChild.style.width = p + '%'; if (t) $('load').querySelector('span').textContent = t; }, step(t) { LD.d++; LD.set(t); }, all(a) { return Promise.all(a.map(q => Promise.resolve(q).then(v => { LD.step(LD.d + 1 >= LD.n ? '마을을 짓는 중…' : null); return v; }))); } };
-pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'); return fetch(AV('town/town.json')); }).then(r => r.json()).then(town => { LD.step('캐릭터와 몬스터를 불러오는 중…'); return LD.all([town, loadGrid('town/grid.png'), fetch(AV('npcs/npcs.json')).then(r => r.json()).then(j => { NPD = j; }).catch(() => {}), fetch(AV('chars/weapons.json')).then(r => r.json()).then(j => { WPN = j; }).catch(() => {}).then(() => heroComp()), fetch(AV('mobs/mobs.json')).then(r => r.json()).then(j => { MOB = j; }).catch(() => {}), loadImg('npc', 'npc.webp'), loadImg('minimap', 'town/minimap.webp'), fetch(AV('world/world.json')).then(r => r.json()).then(j => { WJ[0] = j; }).catch(() => {}), fetch(AV('world/props.json')).then(r => r.json()).then(j => { WJ[1] = j; }).catch(() => {}), document.fonts ? Promise.race([Promise.all([document.fonts.load('24px "Black Han Sans"'), document.fonts.load('800 14px "Nanum Myeongjo"'), document.fonts.load('700 14px "Cinzel"')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0]); }).then(([map]) => {
+pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'); return fetch(AV('town/town.json')); }).then(r => r.json()).then(town => { LD.step('캐릭터와 몬스터를 불러오는 중…'); return LD.all([town, loadGrid('town/grid.png'), getJ('npcs/npcs.json').then(j => { NPD = j; }).catch(() => {}), getJ('chars/weapons.json').then(j => { WPN = j; }).catch(() => {}).then(() => heroComp()), getJ('mobs/mobs.json').then(j => { MOB = j; }).catch(() => {}), loadImg('npc', 'npc.webp'), loadImg('minimap', 'town/minimap.webp'), getJ('world/world.json').then(j => { WJ[0] = j; }).catch(() => {}), getJ('world/props.json').then(j => { WJ[1] = j; }).catch(() => {}), document.fonts ? Promise.race([Promise.all([document.fonts.load('24px "Black Han Sans"'), document.fonts.load('800 14px "Nanum Myeongjo"'), document.fonts.load('700 14px "Cinzel"')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0]); }).then(([map]) => {
   GM = map.grid; map.col = []; map.river = []; map.rw = 0; map.bridge = { at: [0, 0], len: 0, w: 0 }; map.bridgeYaw = 0;
   // closed door: drawn just after the wall run it sits in
   for (const b of map.blds) if (b.door && b.walls) { const s = map.spr[b.walls.s], dX = (b.door.X - map.X0) * map.PPM; let k = b.door.Z; for (const r of b.walls.r) { const x0 = s[5] + r[0] / s[7], x1 = s[5] + r[1] / s[7]; if (dX >= x0 - 20 && dX <= x1 + 20) k = Math.max(k, r[2]); } b.dk = k + 0.002; }
