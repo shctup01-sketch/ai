@@ -658,7 +658,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=315" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=316" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -740,14 +740,14 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=315"></script>
+<script src="audio.js?v=316"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 315;
+const CELL = 80, AX = 40, AY = 60, V = 316;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -4918,6 +4918,9 @@ function gSel(pick) { const d = ACC.db(), u = d.u[GATE.s.id], srv = GATE.s.srv, 
       ['archer_m', '시험레인저', base('archer', { wpn: 'bw_obsid', helm: 'hm_shadow', armor: 'ar_shadow', shirt: 'sh_oath_d', cloak: 'ck_dk', gloves: 'gl_archer', boots: 'bt_shadow', neck: 'nk_shadow', ring1: 'rg_archer', ring2: 'rg_orc', ear: 'er_flame', belt: 'bl_chief' }, ['bw_frost'], { job: 'r', bp: { c: 0, h: 30, w: 0, s: 30 } })],
       ['archer_f', '시험드루이드', base('archer', { wpn: 'bw_obsid', helm: 'hm_fsilver', armor: 'ar_sage', shirt: 'sh_oath_d', cloak: 'ck_star', gloves: 'gl_fsilver', boots: 'bt_yeti', neck: 'nk_shadow', ring1: 'rg_frost', ring2: 'rg_mana', ear: 'er_sap', belt: 'bl_yeti' }, ['ck_dk'], { job: 'd', bp: { c: 0, h: 0, w: 0, s: 30 }, pets: { wolf: { lv: 70, exp: 0 }, eagle: { lv: 70, exp: 0 }, bear: { lv: 70, exp: 0 }, lion: { lv: 70, exp: 0 } } })],
       ['mage_f', '시험마법사', base('mage', { wpn: 'st_dark', helm: 'hm_witch', armor: 'ar_sage', shirt: 'sh_oath_i', cloak: 'ck_star', gloves: 'gl_witch', boots: 'bt_yeti', neck: 'nk_wis', ring1: 'rg_frost', ring2: 'rg_mana', ear: 'er_sap', belt: 'bl_yeti' }, ['st_obsid'], { bp: { c: 0, h: 0, w: 30, s: 30 } })]];
+    /* 시험기사: 마법 부여된 최고 검(+7) 3자루 — 체인 라이트닝 · 불기둥 · 유성. 이미 만들어진 시험기사에게도 한 번 넣어 준다 */
+    const MGW = () => ['m_chain', 'm_pillar', 'm_meteor'].map(mg => ({ id: 'sw_dk', en: 7, mg })), MGL = g => MGW().concat(g.filter(x => x.id !== 'bl_chief' && x.id !== 'hp2').map(x => x.id === 'hp3' && x.n > 60 ? Object.assign({}, x, { n: 60 }) : x)); T[0][2].bag = MGL(T[0][2].bag); T[0][2].mgk = 1;   /* 검 3자루(180) 무게만큼 예비 벨트·주홍 물약을 빼고 강한 물약 60개: 무게 50% 아래 유지 */
+    for (const cid of (u.c || {})[srv] || []) { const j = ACC.get(cid); if (j && j.nm === '시험기사' && !j.mgk) { j.bag = MGL(j.bag || []); j.mgk = 1; try { localStorage.setItem(ACC.ck(cid), JSON.stringify(j)); } catch (e) {} } }
     let add = 0, full = 0; for (const [ch, nm, b] of T) { if (gTaken(d, srv, nm)) continue; if (((u.c || {})[srv] || []).length >= ACC.MAX) { full++; continue; } const cid = ACC.make(d, u.id, srv, ch, nm, b); if (cid) { add++; u.last = cid; if (pick == null) pick = cid; } }
     if (add || full) { ACC.put(d); gToast(add ? `시험 캐릭터 ${add}명을 만들었어요 (Lv70 · 최고 장비 · 스킬 전부)${full ? ` — 캐릭터 칸이 모자라 ${full}명은 못 만들었어요` : ''}` : `캐릭터 칸이 모자라 시험 캐릭터 ${full}명을 못 만들었어요. 캐릭터를 지우고 다시 열어 주세요`); } }
   GATE.list = ((u.c || {})[srv] || []).map(cid => [cid, ACC.get(cid)]).filter(a => a[1]);
