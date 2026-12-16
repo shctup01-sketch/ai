@@ -658,7 +658,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=306" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=307" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -740,14 +740,14 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=306"></script>
+<script src="audio.js?v=307"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 306;
+const CELL = 80, AX = 40, AY = 60, V = 307;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -775,7 +775,7 @@ const ACC = { key: 'draen-acc-v1', sk: 'draen-sess', MAX: 6, IDS: ['knight_m', '
   db() { let d = null; try { d = JSON.parse(localStorage.getItem(ACC.key) || 'null'); } catch (e) {} if (!d || typeof d !== 'object' || !d.u) d = { u: {}, n: {} }; if (!d.n) d.n = {}; return d; },
   put(d) { try { localStorage.setItem(ACC.key, JSON.stringify(d)); return true; } catch (e) { return false; } },
   ck: cid => SAVE_KEY + ':u:' + cid,
-  get(cid) { try { return JSON.parse(localStorage.getItem(ACC.ck(cid)) || 'null'); } catch (e) { return null; } },
+  get(cid) { if (window.__svFlush) window.__svFlush(); try { return JSON.parse(localStorage.getItem(ACC.ck(cid)) || 'null'); } catch (e) { return null; } },
   sess() { let s = null; try { s = JSON.parse(sessionStorage.getItem(ACC.sk) || 'null'); } catch (e) {}
     if (!s) try { const a = JSON.parse(localStorage.getItem(ACC.sk) || 'null'); if (a && a.id) s = { id: a.id, srv: a.srv, auto: 1 }; } catch (e) {}
     return s && s.id && ACC.db().u[s.id] ? s : null; },
@@ -812,7 +812,13 @@ const NET = (() => { let u = null; try { u = new URLSearchParams(location.search
 // online, the server owns these: the local save keeps its own offline values for them
 const NET_BASE = NET ? JSON.parse(JSON.stringify({ lv: S.lv, exp: S.exp, gold: S.gold, pot: S.pot, bp: S.bp, bf: S.bf, kills: S.kills, scrW: S.scrW, scrA: S.scrA, st: S.st, en: S.en })) : null;
 if (!Array.isArray(S.off)) S.off = [];
-const save = () => { if (!S.ch || !S.cid) return; if (WOK) wUpd(); S.la = Date.now(); try { if (POSOK && !P.dead && isFinite(P.x) && isFinite(P.z)) { S.px = +P.x.toFixed(2); S.pz = +P.z.toFixed(2); } } catch (e) {} try { if (ZN) S.zn = ZN.n; } catch (e) {} try { localStorage.setItem(ACC.ck(S.cid), JSON.stringify(NET_BASE ? Object.assign({}, S, NET_BASE) : S)); } catch (e) {} };
+// saving is coalesced: a crowd dying under one spell used to write the whole save to storage twice per monster in a single frame
+// (80 writes for 40 kills, a visible hitch on phones). Now many save() calls in a row make one write, at most every 0.4 s; it is
+// written at once when the page is hidden or left, and before the save is read back (ACC.get)
+const SVQ = { q: 0, t: -1e9 }; function saveFlush() { if (!SVQ.q) return; SVQ.q = 0; SVQ.t = performance.now(); save0(); } window.__svFlush = saveFlush;
+const save = () => { if (SVQ.q) return; SVQ.q = 1; const w = 400 - (performance.now() - SVQ.t); if (w <= 0) Promise.resolve().then(saveFlush); else setTimeout(saveFlush, w); };
+addEventListener('pagehide', saveFlush); document.addEventListener('visibilitychange', () => { if (document.hidden) saveFlush(); });
+const save0 = () => { if (!S.ch || !S.cid) return; if (WOK) wUpd(); S.la = Date.now(); try { if (POSOK && !P.dead && isFinite(P.x) && isFinite(P.z)) { S.px = +P.x.toFixed(2); S.pz = +P.z.toFixed(2); } } catch (e) {} try { if (ZN) S.zn = ZN.n; } catch (e) {} try { localStorage.setItem(ACC.ck(S.cid), JSON.stringify(NET_BASE ? Object.assign({}, S, NET_BASE) : S)); } catch (e) {} };
 // offline: Lv1~12 are set from bot play-throughs (tools/play/play1.js, a careful auto-hunting player of each class) so a level takes about 2 min at Lv1 growing steadily to
 // about 15 min at Lv10 (Lv10 after roughly 45 min); from Lv13 the formula (Lv20 21,900 · Lv30 53,400 · Lv45 130,000). Online keeps the server's curve until it is ported.
 const NEED0 = [0, 100, 300, 320, 600, 1800, 2000, 2400, 2900, 3000, 3400, 4500, 5800];   // the dip at Lv4 and the step at Lv5 even out the first quest rewards
@@ -1718,15 +1724,17 @@ function hurtMob(m, mult, kind) {
 }
 function killMob(m) {
   m.dead = true; m.deadT = 0; m.hp = 0; if (P.target === m) P.target = null;
-  if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; if (T.dragon) dragonDie(m); else { SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); } HIT.stop = Math.max(HIT.stop, 0.09); shake = Math.max(shake, 4); SND.play('coins', m.x, m.z, T.boss ? 12 : m.elite ? 8 : 5); gainExp(Math.max(1, Math.round(T.exp * m.rw * expMul(m.lv)))); const DR = DROP[m.type], [LT, jack] = NET ? [[], 0] : loot(m), g = Math.round(T.gold * m.rw * (!NET && DR ? DR[1] : 1) * (0.7 + Math.random() * 0.6)), jg = jack ? Math.round(T.gold * jack * (0.9 + Math.random() * 0.2)) : 0; if (g + jg > 0) dropItem('gold', g + jg, jg ? 1 : 0, m.x, m.z);
+  if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; if (T.dragon) dragonDie(m); else { SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); } if (T.boss || clock - (HIT.kT || -9) > 1.2) { HIT.kT = clock; HIT.stop = Math.max(HIT.stop, 0.09); } shake = Math.max(shake, 4);   /* the kill pause at most once per 1.2 s: a crowd dying tick after tick under an area spell froze the fight at every tick */ SND.play('coins', m.x, m.z, T.boss ? 12 : m.elite ? 8 : 5); gainExp(Math.max(1, Math.round(T.exp * m.rw * expMul(m.lv)))); const DR = DROP[m.type], [LT, jack] = NET ? [[], 0] : loot(m), g = Math.round(T.gold * m.rw * (!NET && DR ? DR[1] : 1) * (0.7 + Math.random() * 0.6)), jg = jack ? Math.round(T.gold * jack * (0.9 + Math.random() * 0.2)) : 0; if (g + jg > 0) dropItem('gold', g + jg, jg ? 1 : 0, m.x, m.z);
     for (let i = 0; i < (T.boss ? 14 : m.elite ? 8 : 5); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 2.4, vz: (Math.random() - 0.5) * 1.6, vh: 2.5 + Math.random() * 1.5, t: 0 });
     if (jg) { toast(`${jack >= 20 ? '대박!' : '루엔 주머니!'} 루엔 ${jg.toLocaleString()}`); log(`${jack >= 20 ? '대박! ' : ''}묵직한 루엔 주머니가 떨어졌습니다.`); SND.play('coins', m.x, m.z, 12); for (let i = 0; i < (jack >= 20 ? 26 : 12); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 3.4, vz: (Math.random() - 0.5) * 2.4, vh: 2.5 + Math.random() * 2.5, t: -Math.random() * 0.25 }); }
     for (const [id, n, e] of LT) dropItem(id, n, e, m.x, m.z); if (T.boss) { toast(T.name + ' 처치!'); shake = Math.max(shake, 6); }
     else if (m.elite && m.rw > 1) toast('정예 처치!');
     qEvent(m.type); S.kills++; }
   else { m.anim = 'scareHit'; m.t = 0; gainExp(30); log('허수아비를 쓰러뜨렸습니다.'); }
-  save(); renderQuest();
+  save(); rqSoon();
 }
+// the quest panel is rebuilt once per frame however many kills land in it (a crowd dying at once rebuilt it per monster)
+const RQS = { q: 0 }; function rqSoon() { if (RQS.q) return; RQS.q = 1; requestAnimationFrame(() => { RQS.q = 0; renderQuest(); }); }
 // level gap: 5+ levels below you → -10%/level (min 10%), above you → +5%/level (max +25%)
 const expMul = lv => { const d = S.lv - lv; return d >= 5 ? Math.max(0.1, 1 - 0.1 * (d - 4)) : d < 0 ? Math.min(1.25, 1 - 0.05 * d) : 1; };
 function gainExp(v) { const sh = sumExp(v); v -= sh; S.exp += v; log(`경험치를 획득했습니다. (${v}${sh ? ' · 소환수 ' + sh : ''})`); while (S.exp >= need(S.lv)) { S.exp -= need(S.lv); S.lv++; ST = stats(); P.hp = ST.maxHp; P.mp = ST.maxMp; log(`레벨이 올랐습니다! (Lv. ${S.lv})`); toast('LEVEL UP!'); addFx({ t: 'lvup', x: P.x, z: P.z, life: 1.4 }); for (const q of SUM) sumFit(q); if (S.lv >= 10 && !S.job && CID === 'archer') setTimeout(jobAsk, 1200); } save(); }
@@ -1976,7 +1984,7 @@ function updateSkills(dt) {
       const M = alive(o.x, o.z, 2.6), hitNow = (o.tick -= dt) <= 0; if (hitNow) o.tick = 0.4;   // one shared beat: every 0.4 s all caught in it are cut together (one small kick, not one per monster)
       for (const m of M) { if (m.kind === 'wolf' && !isBoss(m)) { const px = m.x + o.dx * o.sp * dt * 0.75, pz = m.z + o.dz * o.sp * dt * 0.75; if (!blocked(px, pz, m.r)) { m.x = px; m.z = pz; } }
         if (hitNow) { const r = mRoll(1, 6, S.lv / 14, 'water'); skHit(m, r, { magic: 1, el: 'water', slow: 0.6, col: '#cfe8ff', dot: 1, fx: M.length <= 6 || Math.random() < 6 / M.length }); } }
-      if (hitNow && M.length) { shake = Math.max(shake, 1.5); HIT.stop = Math.max(HIT.stop, 0.02); } }
+      if (hitNow && M.length) { shake = Math.max(shake, 1.5); } }
     else if (o.t === 'hole') { const rp = Math.min(1, o.age / 0.8, (o.life - o.age) / 0.4); if ((o.snd -= dt) <= 0) { o.snd = 1.6; SND.play('wind', o.x, o.z); }   // the pull: slow at the rim, firmer near the middle, a little sideways so they spiral in
       for (const m of alive(o.x, o.z, o.r)) { if (m.kind !== 'wolf') continue; const ddx = o.x - m.x, ddz = o.z - m.z, d = Math.hypot(ddx, ddz); if (d < 0.7) continue; const sp = (isBoss(m) ? 0.6 : 2.4) * rp * (0.55 + 0.45 * (1 - d / o.r)), st = Math.min(d - 0.6, sp * dt), sw = sp * 0.3 * dt, nx = m.x + ddx / d * st - ddz / d * sw, nz = m.z + ddz / d * st + ddx / d * sw;
         if (!blocked(nx, nz, m.r || 0.4)) { m.x = nx; m.z = nz; } else if (!blocked(m.x + ddx / d * st, m.z, m.r || 0.4)) m.x += ddx / d * st; else if (!blocked(m.x, m.z + ddz / d * st, m.r || 0.4)) m.z += ddz / d * st; m.slowT = Math.max(m.slowT || 0, 0.25); } }
@@ -2772,7 +2780,7 @@ const PG = [];
 function pageImg(i) { PGT[i] = clock; let im = PG[i]; if (!im) im = PG[i] = getImg(i >= 1000 ? `world/p${i - 1000}.webp?v=${V}` : `town/a${i}.webp?v=${V}`, 1); if (!im.rdy) return null;
   if (i >= 1000 && WPH && im.chk === undefined) { im.chk = WPH[i - 1000] == null || im.naturalHeight === WPH[i - 1000]; if (!im.chk) staleBuild(); } return im.chk === false ? null : bmOf(im); }
 let WPH = null, STALE = false;
-function staleBuild() { if (STALE) return; STALE = true; const d = document.createElement('div'); d.id = 'stale'; d.innerHTML = '<b>게임이 업데이트되었어요</b><span>저장하고 곧 최신 버전으로 이어서 시작해요</span><button class="btn pri">새로고침</button>'; const go = () => { try { save(); } catch (e) {} location.reload(); }; d.querySelector('button').onclick = go; document.body.appendChild(d);
+function staleBuild() { if (STALE) return; STALE = true; const d = document.createElement('div'); d.id = 'stale'; d.innerHTML = '<b>게임이 업데이트되었어요</b><span>저장하고 곧 최신 버전으로 이어서 시작해요</span><button class="btn pri">새로고침</button>'; const go = () => { try { save(); saveFlush(); } catch (e) {} location.reload(); }; d.querySelector('button').onclick = go; document.body.appendChild(d);
   // an old tab would keep drawing new atlas pages with its old sprite table (torn rocks, trees cut off, props left out while their footprint still blocks): save and move on by itself
   setTimeout(go, 4000); }
 // the build on the server is looked at now and then: a newer one is announced before it can mix its files into this one
@@ -3262,6 +3270,9 @@ function bfx(c, o, k, M) {
 const JDG = 0.9;   // seconds from the cast to the blade striking the ground
 // painted once: hoarfrost (ice needles branching out from a centre, the way frost grows on glass) and a drift of lying snow
 let ICETX = null, SNOWTX = null;
+// the blizzard's frost textures take a moment to grow (about 0.1 s on a phone): a mage who knows the spell gets them made while idle
+// a few seconds into play, not on the first cast in the middle of a fight
+setTimeout(function warmIce() { try { if (!S.cid || !S.skl) return setTimeout(warmIce, 3000); if (known('m_blizzard')) { const go = () => { iceTex(); snowTex(); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go(); } } catch (e) {} }, 5000);
 function iceTex() { if (ICETX) return ICETX; const N = UI.pc ? 512 : 320, H2 = N / 2, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'); let sd = 9157; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const hz = x.createRadialGradient(H2, H2, 0, H2, H2, H2); hz.addColorStop(0, 'rgba(236,246,255,.6)'); hz.addColorStop(0.35, 'rgba(222,238,255,.28)'); hz.addColorStop(0.8, 'rgba(220,238,255,.05)'); hz.addColorStop(1, 'rgba(220,238,255,0)'); x.fillStyle = hz; x.fillRect(0, 0, N, N);
   x.lineCap = 'round';
@@ -3384,7 +3395,6 @@ function holeDraw(c, o, M) { if (o.bad > 2) return; const A = o.age, ap = Math.m
   c.globalAlpha = 1; }
 // 블리자드: the whole view whitens, snow in three depths driven down and across by the wind, blown drifts racing over the ground
 function blizDraw(c, o, M) { if (o.bad > 2) return; const A = o.age, ap = Math.max(0, Math.min(1, A / 0.8, (o.life - A) / 0.8)); if (ap <= 0) return; const W = innerWidth, H = innerHeight, s = Math.min(W, H) / 400;
-  c.save(); c.globalCompositeOperation = 'source-over'; const vg = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.2, W / 2, H / 2, Math.max(W, H) * 0.75); vg.addColorStop(0, 'rgba(200,222,245,0.08)'); vg.addColorStop(1, 'rgba(226,238,255,0.4)'); c.globalAlpha = ap; c.fillStyle = vg; c.fillRect(0, 0, W, H); c.restore();
   for (let i = 0; i < 10; i++) { const u = (A * 0.32 + sfH(i, 3, 50)) % 1, gx = o.x + 16 - 32 * u, gz = o.z + (sfH(i, 3, 51) - 0.5) * 24 - 6 * u; fxGr(c, 'smoke', '#d0e2f4', ...toScr(gx, gz, 0.3), (3 + sfH(i, 3, 52) * 2) * M, A * 0.4 + i, ap * 0.28 * Math.sin(u * Math.PI)); }
   for (let i = 0; i < 22; i++) { const ph = A * 1.25 + sfH(i, 4, 70), cy = Math.floor(ph), u = ph - cy; if (A > o.life - 0.5) break; const d = 15 * Math.sqrt(sfH(i, cy, 71)), an = sfH(i, cy, 72) * 6.283, gx = o.x + Math.cos(an) * d, gz = o.z + Math.sin(an) * d;   // ice shards slanting down with the wind, shattering where they land
     if (u < 0.7) { const q = u / 0.7, h = 9 * (1 - q), wx = 2.4 * (1 - q), [X1, Y1] = toScr(gx + wx, gz - wx * 0.4, h), [X0, Y0] = toScr(gx + wx + 0.55, gz - wx * 0.4 - 0.22, h + 1.1), dl = Math.hypot(X1 - X0, Y1 - Y0) || 1, nx = -(Y1 - Y0) / dl, ny = (X1 - X0) / dl, w = (0.07 + 0.05 * sfH(i, cy, 73)) * M;
@@ -3392,15 +3402,20 @@ function blizDraw(c, o, M) { if (o.bad > 2) return; const A = o.age, ap = Math.m
       fxSp(c, 'glow', '#cfe8ff', X1, Y1, 0.4 * M, 0.4 * M, 0, ap * 0.6); }
     else { const q = (u - 0.7) / 0.3, [Xg, Yg] = toScr(gx, gz, 0); texFlat(c, iceTex(), Xg, Yg, (0.5 + q * 0.8) * M, SP, an, (1 - q) * ap * 0.9); fxGr(c, 'ring', '#eef8ff', Xg, Yg, (0.2 + q * 1.1) * M, 0, (1 - q) * ap * 0.8);
       for (let j = 0; j < 4; j++) { const a2 = an + j * 1.57, [Xs, Ys] = toScr(gx + Math.cos(a2) * q * 0.8, gz + Math.sin(a2) * q * 0.8, 0.5 * q * (1 - q) * 4 * 0.4); fxSp(c, 'chip', '#e8f6ff', Xs, Ys, 0.22 * M, 0.22 * M, a2 + q * 5, (1 - q) * ap); } } }
-  const N = W > 1200 ? 170 : UI.pc ? 110 : 76, fl = fxTint('glow', '#f4f8ff'), sk = fxTint('sparkle', '#ffffff');   // snow in three depths: far specks, drifting flakes, a few big soft ones close to the eye
-  for (let L = 0; L < 3; L++) { const dp = 0.5 + L * 0.45, vx = -(120 + 120 * dp) * s, vy = (150 + 150 * dp) * s, WW = W + 120, HH = H + 120, n = L === 2 ? N * 0.35 | 0 : N;
-    for (let i = 0; i < n; i++) { const r1 = sfH(i, L, 63), x0 = sfH(i, L, 61) * WW, y0 = sfH(i, L, 62) * HH, ph = A * (1.6 + r1 * 1.4) + i, wob = Math.sin(ph) * (6 + L * 6) * s, x = ((x0 + vx * A * (0.8 + r1 * 0.4)) % WW + WW) % WW - 60 + wob, y = ((y0 + vy * A * (0.8 + sfH(i, L, 64) * 0.4)) % HH + HH) % HH - 60 + Math.cos(ph * 0.7) * 3 * s;
-      const sz = (L === 0 ? 3.4 + r1 * 2.4 : L === 1 ? 6 + r1 * 5 : 12 + r1 * 10) * s, al = ap * (L === 0 ? 0.75 : L === 1 ? 0.95 : 0.55);
-      c.globalAlpha = al; if (L === 1) { c.save(); c.translate(x, y); c.rotate(Math.atan2(vy, vx)); c.drawImage(fl, -sz * 1.3, -sz * 0.5, sz * 2.6, sz); c.restore(); } else c.drawImage(fl, x - sz / 2, y - sz / 2, sz, sz);
-      if (L === 1 && i % 5 === 0) { c.globalAlpha = al * 0.9; c.drawImage(sk, x - sz * 0.45, y - sz * 0.45, sz * 0.9, sz * 0.9); } } }
-  for (let i = 0; i < 9; i++) { const u = (A * 0.55 + sfH(i, 9, 65)) % 1, y = (0.08 + 0.84 * sfH(i, 9, 66)) * H + u * 180 * s, x = W * 1.15 - u * W * 1.5, ln = (220 + 200 * sfH(i, 9, 67)) * s; fxSp(c, 'streak', '#eef6ff', x, y, ln, (14 + 10 * sfH(i, 9, 68)) * s, Math.atan2(150, -260), ap * 0.22 * Math.sin(u * Math.PI)); fxSp(c, 'smoke', '#e4efff', x + ln * 0.2, y - 20 * s, ln * 0.6, ln * 0.22, -0.5, ap * 0.12 * Math.sin(u * Math.PI)); }   // gusts: soft bands of blown snow sweeping across
-  const fr = ap * Math.min(1, A / 2), FR = Math.max(W, H) * 0.34;   // frost creeping in from the corners of the view
-  c.save(); c.globalCompositeOperation = 'source-over'; for (const [cx, cy, r0] of [[0, 0, 0.3], [W, 0, 1.9], [0, H, 4.2], [W, H, 2.6]]) { const g0 = FR * (0.8 + 0.3 * Math.min(1, A / 3)); texFlat(c, iceTex(), cx, cy, g0, 1, r0, fr * 0.8); if (UI.pc) texFlat(c, iceTex(), cx, cy, g0 * 0.55, 1, r0 + 2.2, fr * 0.55); } c.restore();
+  // the storm stays where it was cast: snow falls through the 18 m circle in the world (none drawn on the screen glass), thinning at the rim
+  const R = o.r, fl = fxTint('glow', '#f4f8ff'), sk = fxTint('sparkle', '#ffffff'), wx = 2.6, wz = -0.9, [Xa, Ya] = toScr(o.x, o.z, 1), [Xb, Yb] = toScr(o.x + wx * 0.12, o.z + wz * 0.12, 0), ang = Math.atan2(Yb - Ya, Xb - Xa);
+  if (!o.fs || o.fa !== ang) { o.fa = ang; const q = o.fs || (o.fs = document.createElement('canvas')); q.width = q.height = 48; const x = q.getContext('2d'); x.clearRect(0, 0, 48, 48); x.translate(24, 24); x.rotate(ang); x.drawImage(fl, -22, -7, 44, 14); }
+  { const [Xc, Yc] = toScr(o.x, o.z, 0), Rx = R * M, hz = c.createRadialGradient(Xc, Yc, Rx * 0.2, Xc, Yc, Rx); hz.addColorStop(0, 'rgba(214,232,252,0.3)'); hz.addColorStop(0.75, 'rgba(206,226,250,0.2)'); hz.addColorStop(1, 'rgba(206,226,250,0)');   // cold white-out haze over the storm's circle only
+    c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = ap; c.fillStyle = hz; c.translate(Xc, Yc); c.scale(1, SP); c.translate(-Xc, -Yc); c.beginPath(); c.arc(Xc, Yc, Rx, 0, 6.283); c.fill(); c.restore(); }
+  const N = UI.pc ? (W > 1200 ? 300 : 220) : 140, ca = Math.cos(ang), sa = Math.sin(ang), fs = o.fs, m8 = -0.08 * M;
+  for (let i = 0; i < N; i++) { const r1 = sfH(i, 5, 63), d = R * Math.sqrt(sfH(i, 5, 61)), an = sfH(i, 5, 62) * 6.283, sp = 0.55 + r1 * 0.5, ph = A * sp + sfH(i, 5, 64), cy = Math.floor(ph), u = ph - cy, h = 10 * (1 - u);
+    const gx = o.x + Math.cos(an + cy * 2.4) * d + wx * u * 2.2 + Math.sin(ph * 6 + i) * 0.25, gz = o.z + Math.sin(an + cy * 2.4) * d * 0.9 + wz * u * 2.2, ed = Math.min(1, (R - Math.hypot(gx - o.x, gz - o.z)) / 3.5); if (ed <= 0) continue;
+    const [X, Y] = toScr(gx, gz, h); if (X < -30 || Y < -30 || X > W + 30 || Y > H + 30) continue;
+    const big = i % 9 === 0, sz = (big ? 0.55 + r1 * 0.3 : 0.2 + r1 * 0.22) * M, al = ap * ed * Math.min(1, u * 8, (1 - u) * 6) * (big ? 0.6 : 0.9); c.globalAlpha = al;
+    if (i % 3 === 0) c.drawImage(fs, X - sz * 1.1, Y - sz * 1.1, sz * 2.2, sz * 2.2); else c.drawImage(fl, X - sz / 2, Y - sz / 2, sz, sz);
+    if (big) { c.globalAlpha = al * 0.8; c.drawImage(sk, X - sz * 0.4, Y - sz * 0.4, sz * 0.8, sz * 0.8); } }
+  for (let i = 0; i < 8; i++) { const u = (A * 0.5 + sfH(i, 9, 65)) % 1, d = R * 0.85 * Math.sqrt(sfH(i, 9, 66)), an = sfH(i, 9, 67) * 6.283, gx = o.x + Math.cos(an) * d - wx * 3 + wx * 6 * u, gz = o.z + Math.sin(an) * d * 0.9 - wz * 3 + wz * 6 * u, [X, Y] = toScr(gx, gz, 1 + 1.6 * sfH(i, 9, 68)), ln = (5 + 3 * sfH(i, 9, 69)) * M;   // gusts: soft bands of blown snow crossing the storm
+    fxSp(c, 'streak', '#eef6ff', X, Y, ln, 0.5 * M, ang, ap * 0.2 * Math.sin(u * Math.PI)); fxSp(c, 'smoke', '#e4efff', X, Y + m8, ln * 0.6, ln * 0.2, ang, ap * 0.1 * Math.sin(u * Math.PI)); }
   c.lineCap = 'butt'; }
 function healFx(e, g, q) { const me = e === P; addFx({ t: 'mheal', e: me ? null : e, me: me ? 1 : 0, x: e.x, z: e.z, g, life: g > 1 ? 1.6 : 1.35, nos: 1 }); if (!q) SND.play('buf', e.x, e.z, g > 1 ? 'holy' : 'bless'); }
 function skFx(c, o, k, z) { const s = c.save && c !== NUL ? 1 : 0; try { return skFx0(c, o, k, z); } catch (e) { o.age = o.life + 1; gErr(e, o.t); try { if (s) c.restore(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; } catch (e2) {} return true; } }
@@ -3594,12 +3609,27 @@ function drawFx() {
       if (o.big || o.aoe) { c.globalAlpha = 0.5 + 0.2 * Math.sin(t * 0.02); c.strokeStyle = '#ffd890'; c.lineWidth = Math.max(1, s); c.beginPath(); c.arc(X, Y, R0 * 1.5, t * 0.004, t * 0.004 + 4.2); c.stroke(); c.globalAlpha = 1; } }
     c.restore(); }
   if (P.buff > 0) { const [X, Y] = toScr(P.x, P.z, 0); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35 + Math.sin(clock * 6) * 0.1; c.beginPath(); c.ellipse(X, Y, 0.7 * PPM * z, 0.7 * PPM * z * SP, 0, 0, 7); c.strokeStyle = '#ffd36a'; c.lineWidth = 3; c.shadowColor = '#ffc040'; c.shadowBlur = 12; c.stroke(); c.restore(); }
-  // damage numbers
-  for (const n of nums) { const [X, Y0] = toScr(n.x, n.z, n.h), Y = Y0 - n.age * 34 + (n.kind === 'taken' ? 10 : 0), a = Math.min(1, (1.1 - n.age) * 3), pop = n.age < 0.12 ? 1.5 - n.age * 4 : 1; const size = (n.kind === 'crit' ? 30 : n.kind === 'skill' ? 28 : n.kind === 'taken' || n.kind === 'heal' || n.kind === 'mana' || n.kind === 'miss' ? 20 : 24) * pop * Math.max(0.8, z / 2.2);
-    c.save(); c.globalAlpha = a; c.font = `${size}px "Black Han Sans"`; c.textAlign = 'center'; const t = n.kind === 'miss' ? 'MISS' : n.kind === 'block' ? 'BLOCK' : (n.kind === 'heal' || n.kind === 'mana' ? '+' : '') + n.v.toLocaleString(); c.lineWidth = Math.max(3, size / 6); c.strokeStyle = '#1a0c04'; c.lineJoin = 'round'; c.strokeText(t, X, Y);
-    const gr = c.createLinearGradient(0, Y - size, 0, Y); const cs = { crit: ['#fff0a0', '#ff4a1a'], skill: ['#e8f8ff', '#3a9aff'], taken: ['#ffb0a0', '#e0281a'], heal: ['#d0ffc0', '#2ac040'], mana: ['#e0f0ff', '#3a86ff'], miss: ['#f0f0f0', '#8a8a8a'], block: ['#eaf4ff', '#5a9ae8'], hit: ['#fff2a0', '#ff9a1a'] }[n.kind]; gr.addColorStop(0, cs[0]); gr.addColorStop(1, cs[1]);
-    c.fillStyle = gr; c.fillText(t, X, Y); if (n.kind === 'crit') { c.font = `900 ${size * 0.42}px "Noto Sans KR"`; c.lineWidth = 3; c.strokeText('치명타', X, Y - size * 0.95); c.fillStyle = '#ffdf6a'; c.fillText('치명타', X, Y - size * 0.95); } c.restore(); }
+  // damage numbers: each (text, kind, size) is lettered once into a small sprite and reused for the second it floats; lettering every number
+  // every frame (outline stroke + gradient fill in a web font) was the costliest part of a crowd fight on phones
+  for (const n of nums) { const [X, Y0] = toScr(n.x, n.z, n.h), Y = Y0 - n.age * 34 + (n.kind === 'taken' ? 10 : 0), a = Math.min(1, (1.1 - n.age) * 3), pop = n.age < 0.12 ? 1.5 - n.age * 4 : 1; const base = Math.round((n.kind === 'crit' ? 30 : n.kind === 'skill' ? 28 : n.kind === 'taken' || n.kind === 'heal' || n.kind === 'mana' || n.kind === 'miss' ? 20 : 24) * Math.max(0.8, z / 2.2)), size = base * pop;
+    const t = n.kind === 'miss' ? 'MISS' : n.kind === 'block' ? 'BLOCK' : (n.kind === 'heal' || n.kind === 'mana' ? '+' : '') + n.v.toLocaleString(), e = numSp(t, n.kind, base);
+    if (e) { const k = pop / e.s; c.globalAlpha = a; c.drawImage(e.cv, X - e.ax * k, Y - e.ay * k, e.cv.width * k, e.cv.height * k); c.globalAlpha = 1; continue; }
+    c.save(); c.globalAlpha = a; numInk(c, t, n.kind, size, X, Y); c.restore(); }
+
 }
+
+const NUMC = { crit: ['#fff0a0', '#ff4a1a'], skill: ['#e8f8ff', '#3a9aff'], taken: ['#ffb0a0', '#e0281a'], heal: ['#d0ffc0', '#2ac040'], mana: ['#e0f0ff', '#3a86ff'], miss: ['#f0f0f0', '#8a8a8a'], block: ['#eaf4ff', '#5a9ae8'], hit: ['#fff2a0', '#ff9a1a'] };
+function numInk(c, t, kind, size, X, Y) { c.font = `${size}px "Black Han Sans"`; c.textAlign = 'center'; c.lineWidth = Math.max(3, size / 6); c.strokeStyle = '#1a0c04'; c.lineJoin = 'round'; c.strokeText(t, X, Y);
+  const gr = c.createLinearGradient(0, Y - size, 0, Y), cs = NUMC[kind] || NUMC.hit; gr.addColorStop(0, cs[0]); gr.addColorStop(1, cs[1]);
+  c.fillStyle = gr; c.fillText(t, X, Y); if (kind === 'crit') { c.font = `900 ${size * 0.42}px "Noto Sans KR"`; c.lineWidth = 3; c.strokeText('치명타', X, Y - size * 0.95); c.fillStyle = '#ffdf6a'; c.fillText('치명타', X, Y - size * 0.95); } }
+// the sprite is lettered at 1.5x (the pop-in scale) times the screen density, so it is never enlarged; built only once the web font is in
+const NSC = new Map();
+function numSp(t, kind, base) { const key = kind + '|' + t + '|' + base; let e = NSC.get(key); if (e) return e;
+  try { if (document.fonts && document.fonts.check && !document.fonts.check(`${base}px "Black Han Sans"`)) return null; } catch (er) { return null; }
+  if (NSC.size > 320) NSC.clear(); const sc = 1.5 * Math.min(UI.pc ? 3 : 2, devicePixelRatio || 1), px = base * sc, lw = Math.max(3, px / 6), cv = document.createElement('canvas'), x = cv.getContext('2d');
+  x.font = `${px}px "Black Han Sans"`; let w = x.measureText(t).width; if (kind === 'crit') { x.font = `900 ${px * 0.42}px "Noto Sans KR"`; w = Math.max(w, x.measureText('치명타').width); }
+  const top = (kind === 'crit' ? px * 1.42 : px * 0.95) + lw, W = Math.ceil(w + lw * 2 + 6), H = Math.ceil(top + px * 0.28 + lw); cv.width = W; cv.height = H;
+  numInk(x, t, kind, px, W / 2, top); e = { cv, ax: W / 2, ay: top, s: sc }; NSC.set(key, e); return e; }
 
 // ================= day and night =================
 // One day lasts DAYMIN real minutes and is the same for everyone (read from the wall clock). Night is a multiply layer over the world
@@ -3853,7 +3883,9 @@ function hud() {
 const LOG = [];
 const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // t: a system line (string), or online a chat line {n: speaker, m: text, g: global}
-function log(t) { if (AUTOQ) return; LOG.push(t); if (LOG.length > 3) LOG.shift(); $('log').innerHTML = LOG.map((l, i) => `<div style="opacity:${(0.55 + 0.45 * (i + 4 - LOG.length) / 3).toFixed(2)}">${typeof l === 'string' ? `<b>[시스템]</b> ${l.replace(/</g, '&lt;')}` : `<b class="${l.g ? 'cg' : 'cl'}">${l.g ? '[전체] ' : ''}${esc(l.n)}:</b> ${esc(l.m)}`}</div>`).join(''); }
+// the three-line log is redrawn once per frame (a crowd killed at once logged a line per monster, each rebuilding the box)
+const LGS = { q: 0 }; function log(t) { if (AUTOQ) return; LOG.push(t); if (LOG.length > 3) LOG.shift(); if (!LGS.q) { LGS.q = 1; requestAnimationFrame(logDraw); } }
+function logDraw() { LGS.q = 0; $('log').innerHTML = LOG.map((l, i) => `<div style="opacity:${(0.55 + 0.45 * (i + 4 - LOG.length) / 3).toFixed(2)}">${typeof l === 'string' ? `<b>[시스템]</b> ${l.replace(/</g, '&lt;')}` : `<b class="${l.g ? 'cg' : 'cl'}">${l.g ? '[전체] ' : ''}${esc(l.n)}:</b> ${esc(l.m)}`}</div>`).join(''); }
 let toastT = 0; function toast(t) { if (AUTOQ) return; const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1600); }
 let tab = 'q';
 // ---- quest chain: training yard -> hunter's camp -> the meadow -> the boss; then the guard's repeatable hunt ----
@@ -3873,7 +3905,7 @@ const QD = [
 const curQ = () => QD[Math.min(S.qi, QD.length - 1)];
 const qGoal = () => { const q = curQ(); return q.rep ? S.qGoal : q.goal; };
 const giverName = id => (npcs.find(n => n.id === id) || {}).name || '';
-function qEvent(ev) { const q = curQ(); if (!S.qa || q.ev !== ev || S.qn >= qGoal()) return; S.qn++; if (S.qn >= qGoal()) { toast('퀘스트 완료!'); log(`[${q.t}] 완료 — ${giverName(q.giver)}에게 보고하세요.`); } save(); renderQuest(); }
+function qEvent(ev) { const q = curQ(); if (!S.qa || q.ev !== ev || S.qn >= qGoal()) return; S.qn++; if (S.qn >= qGoal()) { toast('퀘스트 완료!'); log(`[${q.t}] 완료 — ${giverName(q.giver)}에게 보고하세요.`); } save(); rqSoon(); }
 function qReward() { const q = curQ(), r = q.rw;
   if (NET) { log(`[${q.t}] 완료! 온라인에서는 아직 퀘스트 보상이 지급되지 않아요.`); toast('퀘스트 완료!'); }   // 루엔, exp and items belong to the server
   else { S.gold += r.gold; if (r.pot) S.pot += r.pot; if (r.scrA) S.scrA += r.scrA; if (r.scrW) S.scrW += r.scrW;
@@ -4107,8 +4139,8 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'fs') { FS.toggle(); }
   else if (k === 'gq') { GQ.v = (GQ.v + 1) & 3; GQ.auto = 1; GQ.hold = clock + 5; try { localStorage.setItem(GQ.key, GQ.v); localStorage.removeItem(GQ.key + 'a'); } catch (err) {} resize(); openDlg('settings'); toast(['자동: 기기 성능에 맞춰 해상도를 조절합니다', '높음: 가장 선명하지만 무거워요', '보통: 선명함과 속도의 균형', '낮음: 가장 부드럽게 움직여요'][GQ.v]); }
   else if (k === 'bgm' || k === 'sfx') { SND.cycle(k); openDlg('settings'); }
-  else if (k === 'rechar') { save(); const ss = ACC.sess(); if (ss) { ss.cid = null; ACC.setSess(ss); } location.reload(); }
-  else if (k === 'logout') { save(); ACC.setSess(null); ACC.setAuto(null); location.reload(); } });
+  else if (k === 'rechar') { save(); saveFlush(); const ss = ACC.sess(); if (ss) { ss.cid = null; ACC.setSess(ss); } location.reload(); }
+  else if (k === 'logout') { save(); saveFlush(); ACC.setSess(null); ACC.setAuto(null); location.reload(); } });
 document.querySelector('.port').addEventListener('click', () => openDlg('char'));
 $('modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') closeDlg(); });
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
