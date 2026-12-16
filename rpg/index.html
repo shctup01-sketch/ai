@@ -658,7 +658,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=310" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=311" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -740,14 +740,14 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=310"></script>
+<script src="audio.js?v=311"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 310;
+const CELL = 80, AX = 40, AY = 60, V = 311;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1098,7 +1098,7 @@ const DROP = {
   hdog: ["H",1,[["hp2",0.05],["@s",0.02],["hm_int",0.002],["sw_seria",0.002],["ph",0.09],["m_fang",0.044,1,2],["@e",0.0006]]],
   fboar: ["P",1,[["hp2",0.15],["@s",0.02],["hm_int",0.002],["sw_seria",0.002],["m_hide",0.044,1,2],["@e",0.0006]]],
   bear: ["C",1,[["hp2",0.06],["@s",0.02],["hm_int",0.002],["sw_seria",0.002],["pc",0.09],["m_bear",0.044,1,2],["ar_bear",0.0016,0,0,1],["gl_bear",0.0016,0,0,1],["bl_bear",0.0016,0,0,1],["hm_con",0.0016,0,0,1],["nk_con",0.0016,0,0,1],["@e",0.0006]]],
-  raider: ["G",2.2,[["hp2",0.06],["@s",0.02],["hm_int",0.002],["gs_steel",0.002],["$",0.05,8,12],["m_silver",0.044,1,2],["rg_guard",0.008,0,0,1],["@e",0.0006]]],
+  raider: ["G",2.2,[["hp2",0.06],["@s",0.02],["hm_int",0.002],["gs_steel",0.002],["$",0.05,8,12],["m_silver",0.044,1,2],["rg_guard",0.008,0,0,1],["@e",0.0006],["bk_archer_n_bear",5e-06,0,0,1]]],
   wpig: ["C",1,[["hp1",0.04],["@s",0.02],["bt_iron",0.015],["sw_miner",0.015],["pc",0.09],["m_hide",0.044,1,2],["ax_wood",0.008,0,0,1]]],
   gspider: ["T",1,[["hp1",0.045],["@s",0.02],["sd_big",0.015],["sw_miner",0.015],["m_thread",0.0968,1,3],["m_shard",0.012],["ar_web",0.008,0,0,1]]],
   crab: ["A",1,[["hp1",0.025],["@s",0.02],["ar_tough",0.015],["st_oak",0.015],["sd_big",0.025],["m_crystal",0.044,1,2],["m_bone",0.024,1,2]]],
@@ -1144,43 +1144,43 @@ const DROP = {
   w31: ["H",1,[["hp2",0.0348],["@s",0.02],["ck_guard",0.002],["sw_seria",0.002],["ph",0.09],["m_fang",0.044,1,2],["@e",0.0006]]],
   w32: ["P",1,[["hp2",0.15],["@s",0.02],["ck_guard",0.002],["sw_seria",0.002],["m_hide",0.044,1,2],["@e",0.0006]]],
   w33: ["C",1,[["hp2",0.0364],["@s",0.02],["hm_int",0.002],["sw_seria",0.002],["pc",0.09],["m_bear",0.044,1,2],["ar_bear",0.0016,0,0,1],["gl_bear",0.0016,0,0,1],["bl_bear",0.0016,0,0,1],["hm_con",0.0016,0,0,1],["nk_con",0.0016,0,0,1],["@e",0.0006]]],
-  w34: ["G",2.2,[["hp2",0.0372],["@s",0.02],["ck_guard",0.002],["sw_seria",0.002],["$",0.05,8,12],["m_silver",0.044,1,2],["rg_guard",0.008,0,0,1],["@e",0.0006]]],
+  w34: ["G",2.2,[["hp2",0.0372],["@s",0.02],["ck_guard",0.002],["sw_seria",0.002],["$",0.05,8,12],["m_silver",0.044,1,2],["rg_guard",0.008,0,0,1],["@e",0.0006],["bk_archer_a_rain",5e-06,0,0,1]]],
   w35: ["R",1,[["hp2",0.038],["@s",0.02],["ck_guard",0.002],["sw_seria",0.002],["rg_guard",0.012],["m_fang",0.044,1,2],["m_shard",0.024],["m_mstone",0.008],["nk_fang",0.016,0,0,1],["@e",0.0006]]],
   w36: ["P",1,[["hp2",0.15],["@s",0.02],["gl_archer",0.002],["bl_warrior",0.002],["m_charm",0.044,1,2],["m_orc",0.024,1,2],["sw_orc",0.001,0,0,1],["ax_orc",0.001,0,0,1],["bw_orc",0.001,0,0,1],["st_orc",0.001,0,0,1],["ar_orc",0.001,0,0,1],["hm_orc",0.001,0,0,1],["sd_orc",0.001,0,0,1],["rg_orc",0.001,0,0,1],["bl_orc",0.001,0,0,1],["@e",0.0006]]],
   w37: ["H",1,[["hp2",0.0396],["@s",0.02],["hm_steel",0.002],["bl_warrior",0.002],["ph",0.09],["m_charm",0.044,1,2],["m_orc",0.024,1,2],["sw_orc",0.001,0,0,1],["ax_orc",0.001,0,0,1],["bw_orc",0.001,0,0,1],["st_orc",0.001,0,0,1],["ar_orc",0.001,0,0,1],["hm_orc",0.001,0,0,1],["sd_orc",0.001,0,0,1],["rg_orc",0.001,0,0,1],["bl_orc",0.001,0,0,1],["@e",0.0006]]],
   w38: ["X",1,[["hp2",0.0404],["@s",0.02],["sd_steel",0.002],["bl_warrior",0.002],["sw_seria",0.02],["m_charm",0.044,1,2],["m_orc",0.024,1,2],["m_fang",0.024,1,2],["sw_orc",0.001,0,0,1],["ax_orc",0.001,0,0,1],["bw_orc",0.001,0,0,1],["st_orc",0.001,0,0,1],["ar_orc",0.001,0,0,1],["hm_orc",0.001,0,0,1],["sd_orc",0.001,0,0,1],["rg_orc",0.001,0,0,1],["bl_orc",0.001,0,0,1],["@e",0.0006]]],
-  w39: ["W",1,[["hp2",0.0412],["@s",0.02],["bt_steel",0.002],["bl_warrior",0.002],["pw",0.09],["m_charm",0.044,1,2],["m_orc",0.024,1,2],["sw_orc",0.001,0,0,1],["ax_orc",0.001,0,0,1],["bw_orc",0.001,0,0,1],["st_orc",0.001,0,0,1],["ar_orc",0.001,0,0,1],["hm_orc",0.001,0,0,1],["sd_orc",0.001,0,0,1],["rg_orc",0.001,0,0,1],["bl_orc",0.001,0,0,1],["@e",0.0006]]],
+  w39: ["W",1,[["hp2",0.0412],["@s",0.02],["bt_steel",0.002],["bl_warrior",0.002],["pw",0.09],["m_charm",0.044,1,2],["m_orc",0.024,1,2],["sw_orc",0.001,0,0,1],["ax_orc",0.001,0,0,1],["bw_orc",0.001,0,0,1],["st_orc",0.001,0,0,1],["ar_orc",0.001,0,0,1],["hm_orc",0.001,0,0,1],["sd_orc",0.001,0,0,1],["rg_orc",0.001,0,0,1],["bl_orc",0.001,0,0,1],["@e",0.0006],["bk_mage_m_pillar",5e-06,0,0,1]]],
   w40: ["A",1,[["hp2",0.042],["@s",0.02],["sd_steel",0.002],["bl_warrior",0.002],["ar_steel",0.025],["m_charm",0.044,1,2],["m_orc",0.024,1,2],["m_shard",0.024],["m_mstone",0.008],["sw_orc",0.001455,0,0,1],["ax_orc",0.001455,0,0,1],["bw_orc",0.001455,0,0,1],["st_orc",0.001455,0,0,1],["ar_orc",0.001455,0,0,1],["hm_orc",0.001455,0,0,1],["sd_orc",0.001455,0,0,1],["rg_orc",0.001455,0,0,1],["bl_orc",0.001455,0,0,1],["hm_chief",0.001455,0,0,1],["bl_chief",0.001455,0,0,1],["@e",0.0006]]],
   w41: ["M",1,[["hp2",0.0428],["@s",0.02],["sd_steel",0.002],["bl_warrior",0.002],["pw",0.05],["m_dew",0.044,1,2],["st_spirit",0.001,0,0,1],["ar_spirit",0.001,0,0,1],["bl_water",0.001,0,0,1],["bl_wind",0.001,0,0,1],["bl_earth",0.001,0,0,1],["nk_int",0.001,0,0,1],["nk_wis",0.001,0,0,1],["rg_mana",0.001,0,0,1],["@e",0.0006]]],
   w42: ["P",1,[["hp2",0.15],["@s",0.02],["gl_archer",0.002],["bl_warrior",0.002],["m_lizard",0.044,1,2],["sp_lizard",0.004,0,0,1],["sd_lizard",0.004,0,0,1],["@e",0.0006]]],
   w43: ["X",1,[["hp2",0.0444],["@s",0.02],["bt_steel",0.002],["bl_warrior",0.002],["sw_orc",0.02],["m_lizard",0.044,1,2],["sp_lizard",0.004,0,0,1],["sd_lizard",0.004,0,0,1],["@e",0.0006]]],
-  w44: ["W",1,[["hp2",0.0452],["@s",0.02],["gl_archer",0.002],["bl_warrior",0.002],["pw",0.09],["m_dew",0.044,1,2],["bw_siren",0.0016,0,0,1],["bl_wind",0.0016,0,0,1],["nk_int",0.0016,0,0,1],["nk_wis",0.0016,0,0,1],["rg_mana",0.0016,0,0,1],["@e",0.0006]]],
+  w44: ["W",1,[["hp2",0.0452],["@s",0.02],["gl_archer",0.002],["bl_warrior",0.002],["pw",0.09],["m_dew",0.044,1,2],["bw_siren",0.0016,0,0,1],["bl_wind",0.0016,0,0,1],["nk_int",0.0016,0,0,1],["nk_wis",0.0016,0,0,1],["rg_mana",0.0016,0,0,1],["@e",0.0006],["bk_mage_s3",5e-06,0,0,1]]],
   w45: ["R",1,[["hp2",0.046],["@s",0.02],["sd_steel",0.002],["bl_warrior",0.002],["nk_int",0.012],["m_lizard",0.044,1,2],["m_shard",0.024],["m_mstone",0.008],["ck_hydra",0.016,0,0,1],["@e",0.0006]]],
   w46: ["T",1,[["hp2",0.0468],["@s",0.02],["bl_wind",0.002],["ar_spirit",0.002],["m_crystal",0.0968,1,3],["m_shard",0.012],["sw_sand",0.004,0,0,1],["er_crystal",0.004,0,0,1],["@e",0.0006]]],
   w47: ["P",1,[["hp2",0.15],["@s",0.02],["ck_hydra",0.002],["bl_water",0.002],["m_crystal",0.044,1,2],["sw_sand",0.004,0,0,1],["bl_earth",0.004,0,0,1],["@e",0.0006]]],
   w48: ["Z",1,[["hp2",0.0484],["@s",0.16],["bw_siren",0.002],["rg_golem",0.002],["@z",0.03],["@e",0.0015],["m_wrap",0.044,1,2],["m_crystal",0.024,1,2],["sw_sand",0.002,0,0,1],["er_crystal",0.002,0,0,1],["nk_int",0.002,0,0,1],["nk_wis",0.002,0,0,1],["@e",0.0006]]],
-  w49: ["M",1,[["hp2",0.0492],["@s",0.02],["sd_lizard",0.002],["bl_earth",0.002],["pw",0.05],["m_lava",0.044,1,2],["@e",0.0006]]],
+  w49: ["M",1,[["hp2",0.0492],["@s",0.02],["sd_lizard",0.002],["bl_earth",0.002],["pw",0.05],["m_lava",0.044,1,2],["@e",0.0006],["bk_knight_k_berserk",5e-06,0,0,1]]],
   w50: ["J",1,[["hp2",0.05],["@s",0.02],["bl_water",0.002],["bw_siren",0.002],["$",0.015,30,50],["bt_yeti",0.006],["st_frost",0.006],["m_mstone",0.006],["@e",0.003],["m_crystal",0.044,1,2],["m_shard",0.024],["m_mstone",0.008],["m_hstone",0.004],["sw_sand",0.005333,0,0,1],["rg_golem",0.005333,0,0,1],["bl_earth",0.005333,0,0,1],["@e",0.0006]]],
   w51: ["H",1,[["hp2",0.0508],["@s",0.02],["bl_yeti",0.002],["ar_yeti",0.002],["ph",0.09],["m_fang",0.044,1,2],["m_frost",0.024,1,2],["sw_frost",0.001,0,0,1],["dg_frost",0.001,0,0,1],["bw_frost",0.001,0,0,1],["st_frost",0.001,0,0,1],["ar_frostrobe",0.001,0,0,1],["ar_fsilver",0.001,0,0,1],["hm_fsilver",0.001,0,0,1],["gl_fsilver",0.001,0,0,1],["sd_fsilver",0.001,0,0,1],["rg_frost",0.001,0,0,1],["sw_witch",0.001,0,0,1],["@e",0.0006]]],
   w52: ["P",1,[["hp2",0.15],["@s",0.02],["gs_giant",0.002],["bl_giant",0.002],["m_frost",0.044,1,2],["m_fsilver",0.024,1,2],["sw_frost",0.001,0,0,1],["dg_frost",0.001,0,0,1],["bw_frost",0.001,0,0,1],["st_frost",0.001,0,0,1],["ar_frostrobe",0.001,0,0,1],["ar_fsilver",0.001,0,0,1],["hm_fsilver",0.001,0,0,1],["gl_fsilver",0.001,0,0,1],["sd_fsilver",0.001,0,0,1],["rg_frost",0.001,0,0,1],["@e",0.0006]]],
-  w53: ["M",1,[["hp2",0.0524],["@s",0.02],["gl_giant",0.002],["gs_giant",0.002],["pw",0.05],["m_frost",0.044,1,2],["sw_frost",0.001,0,0,1],["dg_frost",0.001,0,0,1],["bw_frost",0.001,0,0,1],["st_frost",0.001,0,0,1],["ar_frostrobe",0.001,0,0,1],["ar_fsilver",0.001,0,0,1],["hm_fsilver",0.001,0,0,1],["gl_fsilver",0.001,0,0,1],["sd_fsilver",0.001,0,0,1],["rg_frost",0.001,0,0,1],["@e",0.0006]]],
-  w54: ["A",1,[["hp2",0.0532],["@s",0.02],["ar_frostrobe",0.002],["dg_frost",0.002],["sd_fsilver",0.025],["m_yeti",0.044,1,2],["ar_yeti",0.002667,0,0,1],["bt_yeti",0.002667,0,0,1],["bl_yeti",0.002667,0,0,1],["@e",0.0006]]],
-  w55: ["X",1,[["hp3",0.054],["@s",0.02],["rg_golem",0.002],["bt_yeti",0.002],["sw_sand",0.02],["m_frost",0.044,1,2],["m_fsilver",0.024,1,2],["m_shard",0.024],["m_mstone",0.008],["m_hstone",0.004],["sw_frost",0.001231,0,0,1],["dg_frost",0.001231,0,0,1],["bw_frost",0.001231,0,0,1],["st_frost",0.001231,0,0,1],["ar_frostrobe",0.001231,0,0,1],["ar_fsilver",0.001231,0,0,1],["hm_fsilver",0.001231,0,0,1],["gl_fsilver",0.001231,0,0,1],["sd_fsilver",0.001231,0,0,1],["rg_frost",0.001231,0,0,1],["gs_giant",0.001231,0,0,1],["gl_giant",0.001231,0,0,1],["bl_giant",0.001231,0,0,1],["@e",0.0006]]],
+  w53: ["M",1,[["hp2",0.0524],["@s",0.02],["gl_giant",0.002],["gs_giant",0.002],["pw",0.05],["m_frost",0.044,1,2],["sw_frost",0.001,0,0,1],["dg_frost",0.001,0,0,1],["bw_frost",0.001,0,0,1],["st_frost",0.001,0,0,1],["ar_frostrobe",0.001,0,0,1],["ar_fsilver",0.001,0,0,1],["hm_fsilver",0.001,0,0,1],["gl_fsilver",0.001,0,0,1],["sd_fsilver",0.001,0,0,1],["rg_frost",0.001,0,0,1],["@e",0.0006],["bk_mage_m_prison",5e-06,0,0,1]]],
+  w54: ["A",1,[["hp2",0.0532],["@s",0.02],["ar_frostrobe",0.002],["dg_frost",0.002],["sd_fsilver",0.025],["m_yeti",0.044,1,2],["ar_yeti",0.002667,0,0,1],["bt_yeti",0.002667,0,0,1],["bl_yeti",0.002667,0,0,1],["@e",0.0006],["bk_archer_a_mark",5e-06,0,0,1]]],
+  w55: ["X",1,[["hp3",0.054],["@s",0.02],["rg_golem",0.002],["bt_yeti",0.002],["sw_sand",0.02],["m_frost",0.044,1,2],["m_fsilver",0.024,1,2],["m_shard",0.024],["m_mstone",0.008],["m_hstone",0.004],["sw_frost",0.001231,0,0,1],["dg_frost",0.001231,0,0,1],["bw_frost",0.001231,0,0,1],["st_frost",0.001231,0,0,1],["ar_frostrobe",0.001231,0,0,1],["ar_fsilver",0.001231,0,0,1],["hm_fsilver",0.001231,0,0,1],["gl_fsilver",0.001231,0,0,1],["sd_fsilver",0.001231,0,0,1],["rg_frost",0.001231,0,0,1],["gs_giant",0.001231,0,0,1],["gl_giant",0.001231,0,0,1],["bl_giant",0.001231,0,0,1],["@e",0.0006],["bk_knight_k_thirst",5e-06,0,0,1]]],
   w56: ["J",1,[["hp3",0.0548],["@s",0.02],["nk_shadow",0.002],["ar_abyss",0.002],["$",0.015,30,50],["bw_obsid",0.006],["bt_shadow",0.006],["m_mstone",0.006],["@e",0.003],["m_bark",0.044,1,2],["sw_witch",0.0016,0,0,1],["ar_witch",0.0016,0,0,1],["hm_witch",0.0016,0,0,1],["hm_wknight",0.0016,0,0,1],["gl_witch",0.0016,0,0,1],["@e",0.0006]]],
   w57: ["W",1,[["hp3",0.0556],["@s",0.02],["ck_shadow",0.002],["sw_witch",0.002],["pw",0.09],["m_bark",0.044,1,2],["er_curse",0.008,0,0,1],["@e",0.0006]]],
   w58: ["P",1,[["hp3",0.15],["@s",0.02],["bw_frost",0.002],["rg_frost",0.002],["m_bark",0.044,1,2],["sw_witch",0.0016,0,0,1],["ar_witch",0.0016,0,0,1],["hm_witch",0.0016,0,0,1],["hm_wknight",0.0016,0,0,1],["gl_witch",0.0016,0,0,1],["@e",0.0006]]],
-  w59: ["H",1,[["hp3",0.0572],["@s",0.02],["ar_fsilver",0.002],["bl_giant",0.002],["ph",0.09],["m_fang",0.044,1,2],["m_shadow",0.024,1,2],["ar_shadow",0.001143,0,0,1],["hm_shadow",0.001143,0,0,1],["ck_shadow",0.001143,0,0,1],["bt_shadow",0.001143,0,0,1],["nk_shadow",0.001143,0,0,1],["bw_obsid",0.001143,0,0,1],["sw_witch",0.001143,0,0,1],["@e",0.0006]]],
+  w59: ["H",1,[["hp3",0.0572],["@s",0.02],["ar_fsilver",0.002],["bl_giant",0.002],["ph",0.09],["m_fang",0.044,1,2],["m_shadow",0.024,1,2],["ar_shadow",0.001143,0,0,1],["hm_shadow",0.001143,0,0,1],["ck_shadow",0.001143,0,0,1],["bt_shadow",0.001143,0,0,1],["nk_shadow",0.001143,0,0,1],["bw_obsid",0.001143,0,0,1],["sw_witch",0.001143,0,0,1],["@e",0.0006],["bk_mage_m_hole",5e-06,0,0,1]]],
   w60: ["X",1,[["hp3",0.058],["@s",0.02],["ar_shadow",0.002],["er_curse",0.002],["bw_frost",0.02],["m_bark",0.044,1,2],["m_shard",0.024],["m_mstone",0.008],["m_hstone",0.004],["sw_witch",0.0032,0,0,1],["ar_witch",0.0032,0,0,1],["hm_witch",0.0032,0,0,1],["hm_wknight",0.0032,0,0,1],["gl_witch",0.0032,0,0,1],["@e",0.0006]]],
   w61: ["P",1,[["hp3",0.15],["@s",0.02],["er_flame",0.002],["mc_fire",0.002],["m_lava",0.044,1,2],["gs_obsid",0.001333,0,0,1],["sw_obsid",0.001333,0,0,1],["bw_obsid",0.001333,0,0,1],["st_obsid",0.001333,0,0,1],["ar_obsid",0.001333,0,0,1],["bt_lava",0.001333,0,0,1],["@e",0.0006]]],
   w62: ["A",1,[["hp3",0.0596],["@s",0.02],["hm_shadow",0.002],["er_flame",0.002],["hm_wknight",0.025],["m_lava",0.044,1,2],["m_obsid",0.024,1,2],["m_heart",0.003],["gs_obsid",0.001333,0,0,1],["sw_obsid",0.001333,0,0,1],["bw_obsid",0.001333,0,0,1],["st_obsid",0.001333,0,0,1],["ar_obsid",0.001333,0,0,1],["bl_fire",0.001333,0,0,1],["@e",0.0006]]],
-  w63: ["J",1,[["hp3",0.0604],["@s",0.02],["bl_fire",0.002],["mc_fire",0.002],["$",0.015,30,50],["ck_dk",0.006],["m_mstone",0.006],["@e",0.003],["m_lava",0.044,1,2],["m_heart",0.003],["gs_obsid",0.0016,0,0,1],["sw_obsid",0.0016,0,0,1],["bw_obsid",0.0016,0,0,1],["st_obsid",0.0016,0,0,1],["ar_obsid",0.0016,0,0,1],["@e",0.0006]]],
-  w64: ["W",1,[["hp3",0.0612],["@s",0.02],["sw_witch",0.002],["hm_shadow",0.002],["pw",0.09],["m_lava",0.044,1,2],["gs_obsid",0.001333,0,0,1],["sw_obsid",0.001333,0,0,1],["bw_obsid",0.001333,0,0,1],["st_obsid",0.001333,0,0,1],["ar_obsid",0.001333,0,0,1],["st_flame",0.001333,0,0,1],["@e",0.0006]]],
-  w65: ["X",1,[["hp3",0.062],["@s",0.02],["hm_wknight",0.002],["st_flame",0.002],["sw_witch",0.02],["m_lava",0.044,1,2],["m_obsid",0.024,1,2],["m_heart",0.008],["m_shard",0.024],["m_mstone",0.008],["m_hstone",0.004],["gs_obsid",0.002,0,0,1],["sw_obsid",0.002,0,0,1],["bw_obsid",0.002,0,0,1],["st_obsid",0.002,0,0,1],["ar_obsid",0.002,0,0,1],["mc_fire",0.002,0,0,1],["er_flame",0.002,0,0,1],["bl_fire",0.002,0,0,1],["@e",0.0006]]],
+  w63: ["J",1,[["hp3",0.0604],["@s",0.02],["bl_fire",0.002],["mc_fire",0.002],["$",0.015,30,50],["ck_dk",0.006],["m_mstone",0.006],["@e",0.003],["m_lava",0.044,1,2],["m_heart",0.003],["gs_obsid",0.0016,0,0,1],["sw_obsid",0.0016,0,0,1],["bw_obsid",0.0016,0,0,1],["st_obsid",0.0016,0,0,1],["ar_obsid",0.0016,0,0,1],["@e",0.0006],["bk_archer_n_roar",5e-06,0,0,1]]],
+  w64: ["W",1,[["hp3",0.0612],["@s",0.02],["sw_witch",0.002],["hm_shadow",0.002],["pw",0.09],["m_lava",0.044,1,2],["gs_obsid",0.001333,0,0,1],["sw_obsid",0.001333,0,0,1],["bw_obsid",0.001333,0,0,1],["st_obsid",0.001333,0,0,1],["ar_obsid",0.001333,0,0,1],["st_flame",0.001333,0,0,1],["@e",0.0006],["bk_archer_a_wind",5e-06,0,0,1]]],
+  w65: ["X",1,[["hp3",0.062],["@s",0.02],["hm_wknight",0.002],["st_flame",0.002],["sw_witch",0.02],["m_lava",0.044,1,2],["m_obsid",0.024,1,2],["m_heart",0.008],["m_shard",0.024],["m_mstone",0.008],["m_hstone",0.004],["gs_obsid",0.002,0,0,1],["sw_obsid",0.002,0,0,1],["bw_obsid",0.002,0,0,1],["st_obsid",0.002,0,0,1],["ar_obsid",0.002,0,0,1],["mc_fire",0.002,0,0,1],["er_flame",0.002,0,0,1],["bl_fire",0.002,0,0,1],["@e",0.0006],["bk_mage_m_meteor",5e-06,0,0,1]]],
   w66: ["X",1,[["hp3",0.0628],["@s",0.02],["sd_garg",0.002],["sw_dk",0.02],["m_asteel",0.044,1,2],["ar_fallen",0.0016,0,0,1],["hm_fallen",0.0016,0,0,1],["gl_fallen",0.0016,0,0,1],["bt_fallen",0.0016,0,0,1],["@e",0.0006]]],
-  w67: ["A",1,[["hp3",0.0636],["@s",0.02],["bt_fallen",0.002],["sw_obsid",0.002],["hm_fallen",0.025],["m_asteel",0.044,1,2],["sp_garg",0.002667,0,0,1],["sd_garg",0.002667,0,0,1],["@e",0.0006]]],
-  w68: ["Z",1,[["hp3",0.0644],["@s",0.16],["gl_fallen",0.002],["dg_shadow",0.002],["@z",0.03],["@e",0.0015],["m_abyss",0.044,1,2],["st_dark",0.0015,0,0,1],["ar_sage",0.0008,0,0,1],["@e",0.0006]]],
-  w69: ["P",1,[["hp3",0.15],["@s",0.02],["sp_garg",0.002],["ar_fallen",0.002],["m_shadow",0.044,1,2],["m_abyss",0.024,1,2],["bw_obsid",0.004,0,0,1],["dg_shadow",0.004,0,0,1],["@e",0.0006]]],
-  w70: ["X",1,[["hp3",0.066],["@s",0.02],["bt_fallen",0.002],["sp_garg",0.002],["bw_obsid",0.02],["m_asteel",0.044,1,2],["m_abyss",0.024,1,2],["m_shard",0.024],["m_mstone",0.008],["m_hstone",0.004],["sw_dk",0.008,0,0,1],["ck_dk",0.008,0,0,1],["@e",0.0006]]],
+  w67: ["A",1,[["hp3",0.0636],["@s",0.02],["bt_fallen",0.002],["sw_obsid",0.002],["hm_fallen",0.025],["m_asteel",0.044,1,2],["sp_garg",0.002667,0,0,1],["sd_garg",0.002667,0,0,1],["@e",0.0006],["bk_knight_k_will",5e-06,0,0,1]]],
+  w68: ["Z",1,[["hp3",0.0644],["@s",0.16],["gl_fallen",0.002],["dg_shadow",0.002],["@z",0.03],["@e",0.0015],["m_abyss",0.044,1,2],["st_dark",0.0015,0,0,1],["ar_sage",0.0008,0,0,1],["@e",0.0006],["bk_mage_m_stop",5e-06,0,0,1]]],
+  w69: ["P",1,[["hp3",0.15],["@s",0.02],["sp_garg",0.002],["ar_fallen",0.002],["m_shadow",0.044,1,2],["m_abyss",0.024,1,2],["bw_obsid",0.004,0,0,1],["dg_shadow",0.004,0,0,1],["@e",0.0006],["bk_mage_m_blizzard",5e-06,0,0,1]]],
+  w70: ["X",1,[["hp3",0.066],["@s",0.02],["bt_fallen",0.002],["sp_garg",0.002],["bw_obsid",0.02],["m_asteel",0.044,1,2],["m_abyss",0.024,1,2],["m_shard",0.024],["m_mstone",0.008],["m_hstone",0.004],["sw_dk",0.008,0,0,1],["ck_dk",0.008,0,0,1],["@e",0.0006],["bk_archer_a_reaper",5e-06,0,0,1]]],
   x_shroom_red: ["P",1,[["hp1",0.15],["@s",0.02],["gl_leather",0.015],["sw_miner",0.015],["m_moss",0.044,1,2]]],
   x_shroom_violet: ["M",1,[["hp1",0.043],["@s",0.02],["gl_leather",0.015],["sw_miner",0.015],["pw",0.05],["m_moss",0.044,1,2]]],
   x_toadfolk: ["A",1,[["hp1",0.041],["@s",0.02],["ar_tough",0.015],["bl_leather",0.015],["ar_plate0",0.025],["m_lava",0.044,1,2],["m_moss",0.024,1,2],["ar_swamp",0.002667,0,0,1],["bt_swamp",0.002667,0,0,1],["ar_scale",0.002667,0,0,1]]],
@@ -1193,12 +1193,12 @@ const DROP = {
   x_beetle_war: ["A",1,[["hp1",0.0252],["@s",0.02],["hm_seal",0.002],["st_crystal",0.002],["ar_chain",0.025],["m_bone",0.044,1,2]]],
   x_hyena_spot: ["H",1,[["hp1",0.0228],["@s",0.02],["ar_chain",0.002],["st_crystal",0.002],["ph",0.09],["m_fang",0.044,1,2]]],
   x_hyena_red: ["C",1,[["hp1",0.0244],["@s",0.02],["ar_chain",0.002],["st_crystal",0.002],["pc",0.09],["m_fang",0.044,1,2]]],
-  x_beast_thorn: ["P",1,[["hp1",0.15],["@s",0.02],["ar_chain",0.002],["st_crystal",0.002],["m_hide",0.044,1,2]]],
+  x_beast_thorn: ["P",1,[["hp1",0.15],["@s",0.02],["ar_chain",0.002],["st_crystal",0.002],["m_hide",0.044,1,2],["bk_mage_m_chain",5e-06,0,0,1]]],
   x_lioness_rock: ["R",1,[["hp1",0.026],["@s",0.02],["ar_chain",0.002],["st_crystal",0.002],["rg_claw",0.012],["m_hide",0.044,1,2],["m_shard",0.024],["m_mstone",0.008]]],
   x_plague_mutant: ["M",1,[["hp1",0.0316],["@s",0.02],["gs_steel",0.002],["sh_linen",0.002],["pw",0.05],["m_ash",0.044,1,2]]],
   x_plague_maw: ["P",1,[["hp1",0.15],["@s",0.02],["gs_steel",0.002],["sh_linen",0.002],["m_ash",0.044,1,2]]],
   x_plague_alch: ["P",1,[["hp2",0.15],["@s",0.02],["nk_str",0.002],["gs_steel",0.002],["m_ash",0.044,1,2],["m_shard",0.024],["m_mstone",0.008],["@e",0.0006]]],
-  x_stitched: ["A",1,[["hp1",0.0332],["@s",0.02],["sh_linen",0.002],["gs_steel",0.002],["ar_shroud",0.025],["m_ash",0.044,1,2]]],
+  x_stitched: ["A",1,[["hp1",0.0332],["@s",0.02],["sh_linen",0.002],["gs_steel",0.002],["ar_shroud",0.025],["m_ash",0.044,1,2],["bk_mage_m_shower",5e-06,0,0,1]]],
   x_bull_iron: ["A",1,[["hp2",0.0356],["@s",0.02],["hm_int",0.002],["sw_seria",0.002],["ck_guard",0.025],["m_hide",0.044,1,2],["hm_con",0.004,0,0,1],["nk_con",0.004,0,0,1],["@e",0.0006]]],
   x_behemoth_tusk: ["J",1,[["hp2",0.0364],["@s",0.02],["ck_guard",0.002],["sw_seria",0.002],["$",0.015,30,50],["ar_steel",0.006],["bl_warrior",0.006],["m_mstone",0.006],["@e",0.003],["m_hide",0.044,1,2],["hm_con",0.004,0,0,1],["nk_con",0.004,0,0,1],["@e",0.0006]]],
   x_minotaur: ["X",1,[["hp2",0.038],["@s",0.02],["ck_guard",0.002],["gs_steel",0.002],["sw_seria",0.02],["m_bear",0.044,1,2],["m_shard",0.024],["m_mstone",0.008],["hm_con",0.008,0,0,1],["nk_con",0.008,0,0,1],["@e",0.0006]]],
@@ -1208,24 +1208,24 @@ const DROP = {
   x_pirate_captain: ["J",1,[["hp2",0.042],["@s",0.02],["hm_steel",0.002],["sw_seria",0.002],["$",0.015,30,50],["gl_archer",0.006],["bl_warrior",0.006],["m_mstone",0.006],["@e",0.003],["m_silver",0.044,1,2],["m_shard",0.024],["m_mstone",0.008],["@e",0.0006]]],
   x_bone_sailor: ["P",1,[["hp2",0.15],["@s",0.02],["bt_steel",0.002],["bl_warrior",0.002],["m_ash",0.044,1,2],["@e",0.0006]]],
   x_bone_deck: ["A",1,[["hp2",0.0404],["@s",0.02],["sd_steel",0.002],["bl_warrior",0.002],["ar_steel",0.025],["m_ash",0.044,1,2],["@e",0.0006]]],
-  x_bone_mate: ["Z",1,[["hp2",0.0412],["@s",0.16],["gl_archer",0.002],["bl_warrior",0.002],["@z",0.03],["@e",0.0015],["m_ash",0.044,1,2],["@e",0.0006]]],
+  x_bone_mate: ["Z",1,[["hp2",0.0412],["@s",0.16],["gl_archer",0.002],["bl_warrior",0.002],["@z",0.03],["@e",0.0015],["m_ash",0.044,1,2],["@e",0.0006],["bk_archer_n_wild",5e-06,0,0,1]]],
   x_bone_captain: ["J",1,[["hp2",0.042],["@s",0.02],["gl_steel",0.002],["bl_warrior",0.002],["$",0.015,30,50],["bt_steel",0.006],["sp_lizard",0.006],["m_mstone",0.006],["@e",0.003],["m_ash",0.044,1,2],["m_shard",0.024],["m_mstone",0.008],["@e",0.0006]]],
   x_shell_azure: ["A",1,[["hp2",0.0428],["@s",0.02],["ar_steel",0.002],["bl_warrior",0.002],["hm_steel",0.025],["m_bone",0.044,1,2],["@e",0.0006]]],
   x_shell_jade: ["R",1,[["hp2",0.0436],["@s",0.02],["gl_steel",0.002],["bl_warrior",0.002],["bl_orc",0.012],["m_bone",0.044,1,2],["@e",0.0006]]],
   x_golem_coral: ["J",1,[["hp2",0.0444],["@s",0.02],["hm_steel",0.002],["bl_warrior",0.002],["$",0.015,30,50],["ck_star",0.006],["nk_wis",0.006],["m_mstone",0.006],["@e",0.003],["rg_golem",0.008,0,0,1],["@e",0.0006]]],
   x_shell_conch: ["Z",1,[["hp2",0.0444],["@s",0.16],["ar_steel",0.002],["bl_warrior",0.002],["@z",0.03],["@e",0.0015],["m_bone",0.044,1,2],["@e",0.0006]]],
-  x_shell_claw: ["A",1,[["hp2",0.0452],["@s",0.02],["sd_steel",0.002],["bl_warrior",0.002],["gl_steel",0.025],["m_bone",0.044,1,2],["@e",0.0006]]],
-  x_turtle_rock: ["C",1,[["hp2",0.0452],["@s",0.02],["gl_archer",0.002],["bl_warrior",0.002],["pc",0.09],["m_bone",0.044,1,2],["@e",0.0006]]],
+  x_shell_claw: ["A",1,[["hp2",0.0452],["@s",0.02],["sd_steel",0.002],["bl_warrior",0.002],["gl_steel",0.025],["m_bone",0.044,1,2],["@e",0.0006],["bk_archer_n_grove",5e-06,0,0,1]]],
+  x_turtle_rock: ["C",1,[["hp2",0.0452],["@s",0.02],["gl_archer",0.002],["bl_warrior",0.002],["pc",0.09],["m_bone",0.044,1,2],["@e",0.0006],["bk_knight_k_charge",5e-06,0,0,1]]],
   x_turtle_iron: ["A",1,[["hp2",0.046],["@s",0.02],["hm_steel",0.002],["bl_warrior",0.002],["gl_steel",0.025],["m_bone",0.044,1,2],["m_shard",0.024],["m_mstone",0.008],["@e",0.0006]]],
-  x_croc_swamp: ["T",1,[["hp2",0.0452],["@s",0.02],["bt_steel",0.002],["bl_warrior",0.002],["m_lizard",0.0968,1,3],["m_shard",0.012],["sp_lizard",0.004,0,0,1],["sd_lizard",0.004,0,0,1],["@e",0.0006]]],
-  x_jackal_guard: ["X",1,[["hp2",0.0484],["@s",0.02],["rg_mana",0.002],["sw_sand",0.002],["st_spirit",0.02],["m_wrap",0.044,1,2],["ck_star",0.008,0,0,1],["@e",0.0006]]],
+  x_croc_swamp: ["T",1,[["hp2",0.0452],["@s",0.02],["bt_steel",0.002],["bl_warrior",0.002],["m_lizard",0.0968,1,3],["m_shard",0.012],["sp_lizard",0.004,0,0,1],["sd_lizard",0.004,0,0,1],["@e",0.0006],["bk_archer_a_pierce",5e-06,0,0,1]]],
+  x_jackal_guard: ["X",1,[["hp2",0.0484],["@s",0.02],["rg_mana",0.002],["sw_sand",0.002],["st_spirit",0.02],["m_wrap",0.044,1,2],["ck_star",0.008,0,0,1],["@e",0.0006],["bk_mage_m_judge",5e-06,0,0,1]]],
   x_tomb_king: ["J",1,[["hp2",0.05],["@s",0.02],["nk_wis",0.002],["st_spirit",0.002],["$",0.015,30,50],["hm_fsilver",0.006],["sw_frost",0.006],["m_mstone",0.006],["@e",0.003],["m_wrap",0.044,1,2],["m_shard",0.024],["m_mstone",0.008],["m_hstone",0.004],["ck_star",0.016,0,0,1],["@e",0.0006]]],
-  x_golem_iron: ["A",1,[["hp2",0.0492],["@s",0.02],["er_crystal",0.002],["ar_spirit",0.002],["ck_star",0.025],["m_bone",0.044,1,2],["rg_golem",0.008,0,0,1],["@e",0.0006]]],
+  x_golem_iron: ["A",1,[["hp2",0.0492],["@s",0.02],["er_crystal",0.002],["ar_spirit",0.002],["ck_star",0.025],["m_bone",0.044,1,2],["rg_golem",0.008,0,0,1],["@e",0.0006],["bk_archer_n_lion",5e-06,0,0,1]]],
   x_succubus: ["R",1,[["hp3",0.0564],["@s",0.02],["ar_witch",0.002],["er_curse",0.002],["nk_shadow",0.012],["m_shadow",0.044,1,2],["ar_abyss",0.004,0,0,1],["st_obsid",0.004,0,0,1],["@e",0.0006]]],
   x_gorgon_queen: ["J",1,[["hp3",0.058],["@s",0.02],["hm_witch",0.002],["st_frost",0.002],["$",0.015,30,50],["st_flame",0.006],["bt_lava",0.006],["m_mstone",0.006],["@e",0.003],["m_shadow",0.044,1,2],["m_shard",0.024],["m_mstone",0.008],["m_hstone",0.004],["ar_abyss",0.008,0,0,1],["st_obsid",0.008,0,0,1],["@e",0.0006]]],
   x_hound_magma: ["C",1,[["hp3",0.0596],["@s",0.02],["gl_witch",0.002],["bl_fire",0.002],["pc",0.09],["m_lava",0.044,1,2],["gs_obsid",0.001333,0,0,1],["sw_obsid",0.001333,0,0,1],["bw_obsid",0.001333,0,0,1],["st_obsid",0.001333,0,0,1],["ar_obsid",0.001333,0,0,1],["bt_lava",0.001333,0,0,1],["@e",0.0006]]],
-  x_hound_three: ["R",1,[["hp3",0.062],["@s",0.02],["st_obsid",0.002],["ar_obsid",0.002],["er_curse",0.012],["m_obsid",0.044,1,2],["m_heart",0.008],["m_shard",0.024],["m_mstone",0.008],["m_hstone",0.004],["@e",0.0006]]],
-  x_bone_tyrant: ["J",1,[["hp3",0.0652],["@s",0.02],["gs_obsid",0.002],["ar_obsid",0.002],["$",0.015,30,50],["hm_fallen",0.006],["m_mstone",0.006],["@e",0.003],["m_ash",0.044,1,2],["m_asteel",0.024,1,2],["m_shard",0.024],["m_mstone",0.008],["m_hstone",0.004],["@e",0.0006]]] };
+  x_hound_three: ["R",1,[["hp3",0.062],["@s",0.02],["st_obsid",0.002],["ar_obsid",0.002],["er_curse",0.012],["m_obsid",0.044,1,2],["m_heart",0.008],["m_shard",0.024],["m_mstone",0.008],["m_hstone",0.004],["@e",0.0006],["bk_knight_k_cleave",5e-06,0,0,1]]],
+  x_bone_tyrant: ["J",1,[["hp3",0.0652],["@s",0.02],["gs_obsid",0.002],["ar_obsid",0.002],["$",0.015,30,50],["hm_fallen",0.006],["m_mstone",0.006],["@e",0.003],["m_ash",0.044,1,2],["m_asteel",0.024,1,2],["m_shard",0.024],["m_mstone",0.008],["m_hstone",0.004],["@e",0.0006],["bk_archer_n_breath",5e-06,0,0,1]]] };
 /*>DROPS*/
 // 처음 지급하는 장비 (현재 빌드는 Lv45 시연 캐릭터라 그 구간 장비 + 가죽 벨트)
 const KIT_NET = { knight: { wpn: 'sw_seria', helm: 'hm_steel', armor: 'ar_steel', shield: 'sd_steel', cloak: 'ck_guard', gloves: 'gl_steel', boots: 'bt_steel', belt: 'bl_leather' },
@@ -1362,7 +1362,6 @@ function loot(m) { const D = DROP[m.type] || DROP[(MT[m.type] || {}).drop] || DR
     else if (k === '@b') for (let i = 0; i < n; i++) add(rnd(['pc', 'ph', 'pw']), 1);
     else if (k[0] === '@') { let G = DPOOL[k.slice(1)] || []; const mine = G.filter(id => canWear(IT[id])); if (mine.length && Math.random() < 0.6) G = mine; if (G.length) add(rnd(G), 1); }   // more often than not a piece the hero's class can wear
     else add(k, n); }
-  if (!NET) { const bk = bookDrop(m); if (bk) add(bk, 1); }
   for (const [id, c] of XDROP[m.type] || []) if (Math.random() < c) add(id, 1);   // 우두머리만의 로망 장비 (표와 따로, 그대로의 확률)
   return [L.map(([id, n]) => { const v = Math.random(); return [id, n, IT[id].st ? null : { un: 1, bl: v < 0.05 ? 1 : v < 0.1 ? -1 : 0, en: IT[id].acc || Math.random() > 0.1 ? 0 : 1 + (Math.random() * 3 | 0) }]; }), jack]; }
 // what lies on the ground. It pops out of the monster, lands within a step of it and waits DLIFE seconds for someone to pick it up
@@ -1438,11 +1437,11 @@ const SHOP = { tab: 'use' }, SHOP_USE = ['hp1', 'hp2', 'hp3', 'pw', 'ps', 'tp_ho
 const townN = () => WORLD ? tpHere().n : '바람결 마을';
 const sellP = it => it.sv != null ? it.sv : it.pr ? Math.floor(it.pr * 0.4) : it.k === 'wpn' ? (it.ws[1] + it.wl[1]) * 25 + it.add * 100 : it.ac != null ? 200 + it.ac * 250 : it.acc ? 600 : 0;   // 상점에서 팔지 않는 장비는 설계서에 되파는 값이 없어 임시 값
 function shopHtml() { const tn = townN(), tab = SHOP.tab, row = (ic, name, d, btns) => `<div class="item">${ic}<div><b>${name}</b>${d}</div>${btns}</div>`;
-  let h = `<h3>${esc(tn)} 상인</h3><p class="sm">보유 루엔 ${fmt(S.gold)} · 무게 ${Math.floor(WT.r * 100)}% · 가방 ${bagUsed()}/${bagN()}</p><div class="tabs2">${[['use', '소모품'], ['wpn', '무기'], ['arm', '방어구'], ['acc', '장신구'], ['sell', '판매']].map(([k, t]) => `<button class="btn${k === tab ? ' pri' : ''}" data-a="st_${k}">${t}</button>`).join('')}</div><div class="list">`;
+  let h = `<h3>${esc(tn)} 상인</h3><p class="sm">보유 루엔 ${fmt(S.gold)} · 무게 ${Math.floor(WT.r * 100)}% · 가방 ${bagUsed()}/${bagN()}</p><div class="tabs2">${[['use', '소모품'], ['wpn', '무기'], ['arm', '방어구'], ['acc', '장신구'], ['bk', '스킬북'], ['sell', '판매']].map(([k, t]) => `<button class="btn${k === tab ? ' pri' : ''}" data-a="st_${k}">${t}</button>`).join('')}</div><div class="list">`;
   if (tab === 'sell') { const L = bagItems().filter(o => o.sell > 0); for (const o of L) h += row(o.icon, o.name + (o.n > 1 ? ` ×${o.n}` : ''), `개당 ${fmt(o.sell)} 루엔`, `<button class="btn" data-a="ss_${o.id}_1">판매</button>${o.n > 1 ? `<button class="btn" data-a="ss_${o.id}_0">전부</button>` : ''}`); if (!L.length) h += '<p class="sm">팔 물건이 없어요.</p>'; }
-  else { const ids = tab === 'use' ? SHOP_USE : Object.keys(IT).filter(id => { const it = IT[id]; return it.pr && !it.st && (!it.tw || it.tw === tn) && (tab === 'wpn' ? it.k === 'wpn' : tab === 'acc' ? it.acc : !it.acc && it.k !== 'wpn') && canWear(it); });
-    for (const id of ids) { const it = IT[id]; h += row(iIcon(id), it.n, idesc(it).replace(/<br>/g, ' · ') + (it.st ? ` · 보유 ${have(id)}` : ''), `<button class="btn" data-a="sb_${id}_1">${fmt(it.pr)}</button>${it.st && it.pr <= 1000 ? `<button class="btn" data-a="sb_${id}_10">×10</button>` : ''}`); }
-    if (!ids.length) h += '<p class="sm">이 마을 상인은 이런 물건을 팔지 않아요.</p>'; else if (tab !== 'use') h += `<p class="sm">${CC.name}이(가) 착용할 수 있는 것만 보여요. 더 좋은 장비는 잿빛 야영지와 왕도 세리아 상인, 장인 제작, 몬스터 드롭으로 얻어요.</p>`; }
+  else { const ids = tab === 'use' ? SHOP_USE : tab === 'bk' ? Object.keys(IT).filter(id => { const it = IT[id]; return it.use === 'learn' && it.pr && it.cls === CID && (!it.job || it.job === S.job); }).sort((a, b) => IT[a].lv - IT[b].lv) : Object.keys(IT).filter(id => { const it = IT[id]; return it.pr && !it.st && (!it.tw || it.tw === tn) && (tab === 'wpn' ? it.k === 'wpn' : tab === 'acc' ? it.acc : !it.acc && it.k !== 'wpn') && canWear(it); });
+    for (const id of ids) { const it = IT[id]; h += row(iIcon(id), it.n, idesc(it).replace(/<br>/g, ' · ') + (it.use === 'learn' ? (S.skl[it.sk] ? ' · 이미 배운 스킬' : '') : it.st ? ` · 보유 ${have(id)}` : ''), `<button class="btn" data-a="sb_${id}_1">${fmt(it.pr)}</button>${it.st && it.pr <= 1000 ? `<button class="btn" data-a="sb_${id}_10">×10</button>` : ''}`); }
+    if (!ids.length) h += '<p class="sm">이 마을 상인은 이런 물건을 팔지 않아요.</p>'; else if (tab === 'bk') h += `<p class="sm">${CC.name}의 상점 판매 스킬만 보여요. 기본 스킬은 레벨이 되면 저절로 익히고, 강력한 스킬의 ${SKBOOK[CID]}는 정해진 몬스터만 아주 드물게 떨어뜨려요.</p>`; else if (tab !== 'use') h += `<p class="sm">${CC.name}이(가) 착용할 수 있는 것만 보여요. 더 좋은 장비는 잿빛 야영지와 왕도 세리아 상인, 장인 제작, 몬스터 드롭으로 얻어요.</p>`; }
   return h + `</div><button class="x" data-a="close" aria-label="닫기">✕</button>`; }
 // ---- 제작: 장인마다 만드는 물건이 정해져 있고 그 마을까지 재료를 들고 가야 한다
 const CRAFT_AS = { smith: 'smith', tailor: 'tailor', leatherworker: 'tailor', jeweler: 'jeweler' };
@@ -1538,21 +1537,20 @@ const SKL = [], SKI = {}; for (const s of SKD[CID]) SKI[s.id] = s; function sklF
 for (const id of ['s1', 's2', 's3']) Object.assign(CC.sk[id], { name: SKI[id].n, mp: SKI[id].mp, cd: SKI[id].cd });
 if (!S.skl || typeof S.skl !== 'object') { S.skl = { s1: 1 }; if (S.exp > 0 || S.lv > 1) for (const s of SKL) if (/^s[23]$/.test(s.id) && s.lv <= S.lv) S.skl[s.id] = 1; }   // 예전 캐릭터는 원래 쓰던 스킬을 잃지 않는다
 if (S.job === 'd') for (const s of SKL) if (s.gift) S.skl[s.id] = 1;   // 드루이드 전직 때 저절로 배우는 스킬 (네이처 힐 · 늑대 소환): 비급서 없이, 예전에 전직한 캐릭터도
+function baseLearn(quiet) { if (NET) return; for (const s of SKL) if (s.src === 'base' && S.lv >= s.lv && !S.skl[s.id]) { S.skl[s.id] = 1; if (!quiet) { log(`새 스킬을 익혔습니다: ${s.n}`); toast(`새 스킬: ${s.n}`); } } }   // 기본 제공 스킬: 그 레벨이 되면 책 없이 저절로
 // 스킬북: 기사 기술서 · 궁수 비급서 · 마법사 마법서. Lv1 스킬은 처음부터 안다. sv는 설계서의 상인 매입가
 const BKSV = { 5: 100, 10: 300, 15: 800, 20: 3000, 25: 6000, 30: 10000, 35: 20000, 40: 30000, 45: 50000, 50: 80000, 55: 120000, 60: 200000, 65: 320000, 70: 500000 };
-// 스킬북 등급 (성능 기준): 일반 · 희귀 · 영웅 · 전설. 좋은 스킬일수록 극히 드물게 떨어진다
-// 한 번 처치에 그 책이 떨어질 확률 = 1 / (등급 기준 × (1 + 레벨/70 × 1.5)) — 정예 ×3, 우두머리 ×10. 책의 레벨 −3 ~ +14 몬스터만 떨어뜨린다
-const BKT = { knight: { k_shove: 'C', s2: 'B', s3: 'C', k_taunt: 'C', k_def: 'B', k_wall: 'B', k_guard: 'B', k_charge: 'A', k_berserk: 'A', k_thirst: 'S', k_cleave: 'A', k_will: 'S' },
-  archer: { a_trap: 'C', s2: 'B', s3: 'B', a_roll: 'C', a_frost: 'B', a_rain: 'A', a_pierce: 'A', a_mark: 'A', a_wind: 'A', a_reaper: 'S', n_bark: 'B', n_eagle: 'B', n_regen: 'B', n_bear: 'A', n_wild: 'A', n_grove: 'A', n_lion: 'S', n_roar: 'A', n_breath: 'S' },
-  mage: { m_mshield: 'C', m_heal: 'C', m_frost: 'C', m_chain: 'A', m_blink: 'B', m_haste: 'C', m_shower: 'A', m_tornado: 'B', s2: 'B', m_pillar: 'A', m_gheal: 'B', s3: 'A', m_judge: 'S', m_mheal: 'B', m_prison: 'A', m_hole: 'A', m_meteor: 'S', m_blizzard: 'S', m_stop: 'S' } };
-const BKTN = { C: '일반', B: '희귀', A: '영웅', S: '전설' }, BKTD = { C: 40, B: 700, A: 3500, S: 25000 };
-const bkTier = (c, s) => (BKT[c] || {})[s.id] || 'B', bkRate = (c, s) => 1 / (BKTD[bkTier(c, s)] * (1 + s.lv / 70 * 1.5));
+// 스킬을 얻는 길은 셋: 기본 제공 (그 레벨이 되면 저절로) · 상점 판매 (아무 마을 상인의 '스킬북' 칸, 비싸다) · 드랍 전용 (정해진 몬스터 한 종만, 20만 마리에 1번)
+// 드랍 전용 책은 몬스터마다 한 권씩만 겹치지 않게 나눠 두었다 (드랍 표 DROP의 'bk_' 항목, tools/drops/build.py BOOKDROP). 다른 직업 책도 떨어지고, 상인이 아주 비싸게 사 준다
+const SKSRC = { knight: { base: 'k_shove s2 s3', shop: 'k_taunt k_def k_wall k_guard' }, archer: { base: 'a_trap s2 s3 n_bark', shop: 'a_roll a_frost n_eagle n_regen' }, mage: { base: 'm_mshield m_heal m_frost', shop: 'm_blink m_haste m_tornado s2 m_gheal m_mheal' } };
+const BKBUY = { 20: 150000, 25: 250000, 30: 400000, 35: 600000, 50: 1200000 };   // 상점에서 사는 값
+const BKSELL = { 15: 500000, 25: 800000, 30: 1000000, 35: 1500000, 40: 2000000, 45: 2500000, 50: 3000000, 55: 4000000, 60: 5000000, 65: 6000000, 70: 8000000 };   // 드랍 전용 책을 상인에게 팔 때 값
+const skSrc = (c, s) => s.lv <= 1 || s.gift ? 'base' : SKSRC[c].base.split(' ').includes(s.id) ? 'base' : SKSRC[c].shop.split(' ').includes(s.id) ? 'shop' : 'drop';
+for (const c in SKD) for (const s of SKD[c]) s.src = skSrc(c, s);
+baseLearn(1);   // 예전 캐릭터도 이미 지난 레벨의 기본 스킬을 바로 익힌다
 const BOOKS = [];
-for (const c in SKD) for (const s of SKD[c]) if (s.lv > 1) { const id = 'bk_' + c + '_' + s.id; s.bk = id; BOOKS.push(id); iU(id, `${SKBOOK[c]}: ${s.n}`, 2, 0, `[${BKTN[bkTier(c, s)]}] 읽으면 ${CLS[c].name}${s.job ? ' ' + JOBS[s.job] : ''} 스킬 「${s.n}」을(를) 배운다 (Lv${s.lv} 이상). ${s.d}`, { use: 'learn', sk: s.id, cls: c, lv: s.lv, sv: BKSV[s.lv] || 1000, ic: ['book_' + c] }); }
+for (const c in SKD) for (const s of SKD[c]) if (s.lv > 1) { const id = 'bk_' + c + '_' + s.id; s.bk = id; BOOKS.push(id); iU(id, `${SKBOOK[c]}: ${s.n}`, 2, s.src === 'shop' ? BKBUY[s.lv] || 300000 : 0, `${s.src === 'drop' ? '[희귀 드랍] ' : ''}읽으면 ${CLS[c].name}${s.job ? ' ' + JOBS[s.job] : ''} 스킬 「${s.n}」을(를) 배운다 (Lv${s.lv} 이상). ${s.d}`, { use: 'learn', sk: s.id, cls: c, job: s.job, lv: s.lv, sv: s.src === 'drop' ? BKSELL[s.lv] || 1000000 : s.src === 'shop' ? Math.floor((BKBUY[s.lv] || 300000) * 0.2) : BKSV[s.lv] || 1000, ic: ['book_' + c] }); }
 function allwBooks() { if (ALLW && S.ch) { S.allwK = 1; for (const s of SKL) if (s.bk && !S.skl[s.id] && !S.bag.some(b => b.id === s.bk)) S.bag.push({ id: s.bk, n: 1, tw: 1 }); } } allwBooks();   // 시험용 링크: 내 직업 책을 전부 준다 (레벨 제한 없이 읽힘)
-function bookDrop(m) { const ml = MT[m.type] ? MT[m.type].lv : 1, pool = [];
-  for (const c in SKD) for (const s of SKD[c]) { if (s.lv <= 1 || s.gift || ml < s.lv - 3 || ml > s.lv + 14) continue; if (s.lv <= 15 && c !== CID) continue; if (c === CID && !jobOk(s)) continue; pool.push([c, s]); }
-  const k = MT[m.type] && MT[m.type].boss ? 10 : m.elite ? 3 : 1; for (const [c, s] of pool) if (Math.random() < bkRate(c, s) * k) return s.bk; return null; }
 const AUTO1 = ['m_frost', 's1'];   // the mage's single-target spells, the only skills auto battle may cast
 const known = id => id === 'pot' || !!(S.skl && S.skl[id]) && (!SKI[id] || jobOk(SKI[id])) || NET && /^s[123]$/.test(id);
 const skMp = s => CID === 'mage' && P.sb && P.sb.s3 > 0 && s.id !== 's3' ? Math.ceil(s.mp * 0.5) : s.mp;
@@ -1747,7 +1745,7 @@ function killMob(m) {
 const RQS = { q: 0 }; function rqSoon() { if (RQS.q) return; RQS.q = 1; requestAnimationFrame(() => { RQS.q = 0; renderQuest(); }); }
 // level gap: 5+ levels below you → -10%/level (min 10%), above you → +5%/level (max +25%)
 const expMul = lv => { const d = S.lv - lv; return d >= 5 ? Math.max(0.1, 1 - 0.1 * (d - 4)) : d < 0 ? Math.min(1.25, 1 - 0.05 * d) : 1; };
-function gainExp(v) { const sh = sumExp(v); v -= sh; S.exp += v; log(`경험치를 획득했습니다. (${v}${sh ? ' · 소환수 ' + sh : ''})`); while (S.exp >= need(S.lv)) { S.exp -= need(S.lv); S.lv++; ST = stats(); P.hp = ST.maxHp; P.mp = ST.maxMp; log(`레벨이 올랐습니다! (Lv. ${S.lv})`); toast('LEVEL UP!'); addFx({ t: 'lvup', x: P.x, z: P.z, life: 1.4 }); for (const q of SUM) sumFit(q); if (S.lv >= 10 && !S.job && CID === 'archer') setTimeout(jobAsk, 1200); } save(); }
+function gainExp(v) { const sh = sumExp(v); v -= sh; S.exp += v; log(`경험치를 획득했습니다. (${v}${sh ? ' · 소환수 ' + sh : ''})`); while (S.exp >= need(S.lv)) { S.exp -= need(S.lv); S.lv++; ST = stats(); P.hp = ST.maxHp; P.mp = ST.maxMp; log(`레벨이 올랐습니다! (Lv. ${S.lv})`); toast('LEVEL UP!'); addFx({ t: 'lvup', x: P.x, z: P.z, life: 1.4 }); for (const q of SUM) sumFit(q); baseLearn(); if (S.lv >= 10 && !S.job && CID === 'archer') setTimeout(jobAsk, 1200); } save(); }
 // archers and casters among the monsters (mobs.json ranged / cast): they stop 7 m off with a clear line to the hero and shoot; the arrow or
 // fire bolt leaves on the attack's hit frame and the blow (hit roll, damage) lands when it arrives
 const mobRng = m => { const sp = MOB && MOB[MT[m.type].spr]; return sp && (sp.ranged || sp.cast) ? 7 : 0; };
@@ -2129,7 +2127,7 @@ const JOBW = { sel: '' };
 function jobHtml() { if (S.job) return `<h3>전직</h3><p>이미 ${JOBS[S.job]}의 길을 걷고 있습니다.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   const card = j => { const [n, kd, d, ic, L] = JOBD[j]; return `<button class="jobc${JOBW.sel === j ? ' on' : ''}" data-a="jsel_${j}">${ICO(ic)}<b>${n}</b><i>${kd}</i><p>${d}</p><ul>${L.map(x => `<li>${x}</li>`).join('')}</ul></button>`; };
   return `<h3>전직 <small>엘프 · Lv10</small></h3><p class="hint">엘프는 Lv10에 두 갈래 길 가운데 하나를 고릅니다. 한 번 고르면 바꿀 수 없어요.</p><div class="jobw">${card('r')}${card('d')}</div><div class="row"><button class="btn${JOBW.sel ? ' pri' : ' off'}" data-a="jobgo">${JOBW.sel ? JOBD[JOBW.sel][0] + '로 전직' : '길을 고르세요'}</button><button class="btn" data-a="close">나중에</button></div>`; }
-function jobPick(j) { if (S.job || !JOBD[j] || CID !== 'archer' || S.lv < 10) return; S.job = j; sklFit(); const give = j === 'd' ? SKL.filter(s => s.gift).map(s => s.id) : ['s2'];
+function jobPick(j) { if (S.job || !JOBD[j] || CID !== 'archer' || S.lv < 10) return; S.job = j; sklFit(); baseLearn(); const give = j === 'd' ? SKL.filter(s => s.gift).map(s => s.id) : ['s2'];
   for (const id of give) { S.skl[id] = 1; if (!S.qs.includes(id)) { const f = S.qs.indexOf(null); if (f >= 0) S.qs[f] = id; } }
   for (let i = 0; i < S.qs.length; i++) if (S.qs[i] && SKI[S.qs[i]] && !jobOk(SKI[S.qs[i]])) S.qs[i] = null; for (let i = 0; i < S.ab.length; i++) if (S.ab[i] && SKI[S.ab[i]] && !jobOk(SKI[S.ab[i]])) S.ab[i] = null;
   if (j === 'd') { setLook(); heroComp(); if (S.bf.h > 0) { S.bf.h = 0; log('사냥꾼의 물약의 효과가 사라졌습니다. (드루이드는 사용할 수 없습니다)'); } for (let i = 0; i < S.qs.length; i++) if (S.qs[i] && IT[S.qs[i]] && IT[S.qs[i]].bp === 'h') S.qs[i] = null; } allwBooks(); SND.need(Object.values(NSND)); addFx({ t: 'lvup', x: P.x, z: P.z, life: 1.4 }); natFx(j === 'd' ? 'n_breath' : 'n_wild', P); toast(`${JOBD[j][0]}로 전직했습니다!`); log(`엘프 ${JOBD[j][0]}로 전직했습니다. 새 스킬: ${give.map(id => SKI[id].n).join(' · ')}`); qPaint(); save(); closeDlg(); }
@@ -3891,15 +3889,16 @@ function qPaint() { for (const q of ALLS) { const e = sGet(q.k, q.i), c = q.cv.g
     if (src) { c.drawImage(src, 0, 0, s, s); q.qi.innerHTML = ''; } else if (e && SKI[e]) { const im = skImg(SKI[e].ic); c.fillStyle = '#080605'; c.fillRect(0, 0, s, s); if (im.complete && im.naturalWidth) c.drawImage(im, 0, 0, s, s); q.qi.innerHTML = ''; } else { const g = c.createRadialGradient(s * 0.42, s * 0.35, s * 0.05, s / 2, s / 2, s * 0.62); g.addColorStop(0, '#2a201a'); g.addColorStop(1, '#080605'); c.fillStyle = g; c.fillRect(0, 0, s, s); q.qi.innerHTML = e && IT[e.slice(2)] ? iIcon(e.slice(2)) : ''; } } }
 const SKW = { sel: null };
 function skHtml() { const sel = SKI[SKW.sel] ? SKI[SKW.sel] : SKL[0], bkOf = s => s.bk && S.bag.find(b => b.id === s.bk);
-  const st = s => known(s.id) ? (s.pas ? '상시 적용' : '습득') : bkOf(s) ? (S.lv >= s.lv || ALLW ? '읽을 수 있음' : `Lv${s.lv} 필요`) : `${SKBOOK[CID]} 필요`;
+  const st = s => known(s.id) ? (s.pas ? '상시 적용' : '습득') : bkOf(s) ? (S.lv >= s.lv || ALLW ? '읽을 수 있음' : `Lv${s.lv} 필요`) : s.src === 'base' ? `Lv${s.lv}에 익힘` : s.src === 'shop' ? '상점 판매' : '희귀 드랍';
+  const from = s => { for (const k in DROP) for (const e of DROP[k][2]) if (e[0] === s.bk) return MT[k] ? MT[k].name : ''; return ''; };
   const cell = s => `<button class="skc${known(s.id) ? '' : ' lk'}${s === sel ? ' on' : ''}${!known(s.id) && bkOf(s) ? ' rd' : ''}" data-a="ssel_${s.id}">${ICO(s.ic)}<b>${esc(s.n)}</b><i>Lv${s.lv}</i></button>`;
   const k = known(sel.id), bk = bkOf(sel), q = S.qs.indexOf(sel.id);
   const btn = k ? (sel.pas ? '<button class="btn off">상시 적용 중</button>' : '')
-    : bk ? `<button class="btn${S.lv >= sel.lv || ALLW ? ' pri' : ' off'}" data-a="use_${sel.bk}">${SKBOOK[CID]} 읽기</button>` : `<button class="btn off">${SKBOOK[CID]}가 필요합니다</button>`;
+    : bk ? `<button class="btn${S.lv >= sel.lv || ALLW ? ' pri' : ' off'}" data-a="use_${sel.bk}">${SKBOOK[CID]} 읽기</button>` : sel.src === 'base' ? `<button class="btn off">Lv${sel.lv}에 저절로 익힙니다</button>` : `<button class="btn off">${SKBOOK[CID]}가 필요합니다</button>`;
   const n = SKL.filter(s => known(s.id)).length;
   return `<h3>스킬 <small>${CLS[CID].name}${S.job && CID === 'archer' ? ' ' + JOBS[S.job] : ''} · ${n} / ${SKL.length} 습득</small></h3>${CID === 'archer' && !S.job && !NET ? `<p class="hint jobn">엘프는 Lv10에 전직해 레인저(전투) 또는 드루이드(자연)의 스킬을 엽니다.${S.lv >= 10 ? ' <button class="btn pri" data-a="jobopen">전직하기</button>' : ''}</p>` : ''}<div class="skw"><div class="skg">${SKL.map(cell).join('')}</div>
     <div class="skd">${ICO(sel.ic)}<h4>${esc(sel.n)}${sel.add ? ' <em>비전</em>' : ''}</h4><p class="skm">Lv${sel.lv} · ${esc(sel.k)}${sel.pas ? '' : ` · ${sel.hp ? 'HP ' + sel.hp : 'MP ' + skMp(sel)} · ${sel.cd ? '재사용 ' + sel.cd + '초' : '재사용 없음'}`}${sel.sb ? ` · 지속 ${sel.sb}초` : ''}</p><p>${esc(sel.d)}</p>${petInfo(sel.id)}
-    <p class="sks ${k ? 'ok' : ''}">${st(sel)}${!k && sel.lv > 1 ? ` — 「${SKBOOK[CID]}: ${esc(sel.n)}」를 읽으면 배웁니다.${sel.lv <= 15 ? ' 비슷한 레벨의 사냥터 몬스터가 떨어뜨립니다.' : sel.lv >= 50 ? ' 정예 몬스터만 아주 드물게 떨어뜨립니다.' : ' 사냥터 몬스터가 드물게 떨어뜨립니다.'}` : ''}</p>
+    <p class="sks ${k ? 'ok' : ''}">${st(sel)}${!k && sel.lv > 1 ? (sel.src === 'base' ? ` — 기본 스킬: Lv${sel.lv}이 되면 책 없이 저절로 익힙니다.` : ` — 「${SKBOOK[CID]}: ${esc(sel.n)}」를 읽으면 배웁니다.${sel.src === 'shop' ? ` 아무 마을 상인의 스킬북 칸에서 ${fmt(IT[sel.bk].pr)} 루엔에 팝니다.` : ` 상점에 없고, ${esc(from(sel) || '정해진 몬스터')}만 아주 드물게 (20만 마리에 1번) 떨어뜨립니다.`}`) : ''}</p>
     ${k && !sel.pas ? `<p class="dghint">아이콘을 끌어서 단축 슬롯${abOk(sel.id) ? '이나 자동 버프 칸' : ''}에 놓으세요.${q >= 0 ? ` (${qLab(q)})` : ''}${S.ab.includes(sel.id) ? ' (자동 버프 등록됨)' : ''}</p>` : ''}<div class="row">${btn}<button class="btn" data-a="close">닫기</button></div></div></div>`; }
 function qHtml() { const tile = (i, a) => { const e = S.qs[i]; return `<button class="btn qt" data-a="${a}"><b>${(i % QN + 1) % 10}</b>${e ? esc(qName(e)) : '<i>비어 있음</i>'}</button>`; };
   if (QSD.item || QSD.sk) return `<h3>단축바 등록</h3><p>${esc(QSD.sk ? SKI[QSD.sk].n : IT[QSD.item].n)}을(를) 넣을 칸을 고르세요.</p><div class="qgrid">${[...Array(QN)].map((_, i) => tile(S.qp * QN + i, 'qput_' + (S.qp * QN + i))).join('')}</div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;

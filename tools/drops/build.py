@@ -49,6 +49,8 @@ cat = lambda i: 'w' if IT[i]['k'] == 'wpn' else 'r' if IT[i]['k'] in ('neck', 'r
 # (20레벨 이상 몬스터의 완제 장비는 게임에서 다시 ×0.05 — 성좌 명상의 로브: 어둠 마법사 1/25,000)
 # 우두머리(물안개 탑의 주인 · 흑룡 드라엔)는 이 표가 아니라 게임의 XDROP으로 따로 굴린다
 ROMAN = {'ar_sage': [('어둠 마법사', 0.0008)], 'st_dark': [('어둠 마법사', 0.0015)]}
+# 드랍 전용 스킬북: 몬스터 한 종에 한 권씩, 겹치지 않게 (게임의 SKSRC에서 'drop'인 책). 20만 마리에 1번
+BOOKDROP = {"bk_mage_m_chain": "x_beast_thorn", "bk_mage_m_shower": "x_stitched", "bk_archer_a_rain": "w34", "bk_archer_n_bear": "raider", "bk_archer_n_wild": "x_bone_mate", "bk_mage_m_pillar": "w39", "bk_archer_a_pierce": "x_croc_swamp", "bk_archer_n_grove": "x_shell_claw", "bk_knight_k_charge": "x_turtle_rock", "bk_mage_s3": "w44", "bk_archer_n_lion": "x_golem_iron", "bk_knight_k_berserk": "w49", "bk_mage_m_judge": "x_jackal_guard", "bk_archer_a_mark": "w54", "bk_knight_k_thirst": "w55", "bk_mage_m_prison": "w53", "bk_mage_m_hole": "w59", "bk_archer_a_wind": "w64", "bk_archer_n_roar": "w63", "bk_knight_k_cleave": "x_hound_three", "bk_mage_m_meteor": "w65", "bk_mage_m_blizzard": "w69", "bk_archer_a_reaper": "w70", "bk_archer_n_breath": "x_bone_tyrant", "bk_knight_k_will": "w67", "bk_mage_m_stop": "w68"}
 POOL = {}   # w<b> / a<b> / r<b>: that band's gear and the band below it; g<b>: all three
 for i, b in BAND.items():
     if i.endswith('_app') or i in ('ar_robe', 'hm_cap', 'sd_wood', 'bt_leather') or i in ROMAN: continue   # the starting kit never drops
@@ -110,6 +112,8 @@ for mid, T in MT.items():
         for i, ib in BAND.items():
             if abs(ib - b) <= 1 and re.search(ik, IT[i]['n']) and not i.endswith('_app') and i not in sig and i not in ROMAN: sig.append(i)
     for i in sig: L.append([i, r4(max(0.001, (0.016 if el else 0.008) / len(sig))), 0, 0, 1])
+    for bk, bm in BOOKDROP.items():
+        if bm == mid: L.append([bk, 0.000005, 0, 0, 1])
     for i, src in ROMAN.items():
         for mn, pc in src:
             if n == mn: L.append([i, pc, 0, 0, 1])   # 5th field: signature (shown first in the guide)
