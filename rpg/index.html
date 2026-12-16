@@ -658,7 +658,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=303" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=304" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -733,14 +733,14 @@ body.pc #game { cursor: default; }
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
-<script src="audio.js?v=303"></script>
+<script src="audio.js?v=304"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 303;
+const CELL = 80, AX = 40, AY = 60, V = 304;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1936,11 +1936,11 @@ function castSk(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) ret
     case 'm_mheal': { pay(); swing('skill'); addFx({ t: 'mhring', x: P.x, z: P.z, life: 1.6, nos: 1 }); SND.play('buf', P.x, P.z, 'holy'); let n = 0, tot = 0;
       for (const e of allies()) if (Math.hypot(e.x - P.x, e.z - P.z) <= 10) { tot += healEnt(e, dice(3, 10) + S.lv + spNow() * 2); const d = Math.hypot(e.x - P.x, e.z - P.z) * 0.045; if (d < 0.02) healFx(e, 1, 1); else skAfter(d, () => healFx(e, 1, 1)); n++; } log(`매스 힐: 아군 ${n}명 HP +${tot}`); return true; }
     case 'm_shower': { pay(); swing('skill'); P.sb[id] = s.sb; addFx({ t: 'mshow', x: P.x, z: P.z, life: 0.9, nos: 1 }); SND.play('buf', P.x, P.z, 'focus'); SND.play('frostset', P.x, P.z); log('마나 샤워: 10초 동안 MP가 빠르게 차오릅니다.'); return true; }
-    case 'm_judge': { if (!needT(14)) return false; pay(); swing('skill'); const tx = T.x, tz = T.z; SND.play('cast', P.x, P.z, true); SND.play('bless', T.x, T.z); addFx({ t: 'judge', x: T.x, z: T.z, m: T, life: 1.9, nos: 1 }); skAfter(JDG - 0.3, () => SND.play('blink', T.x, T.z, true));
+    case 'm_judge': { if (!needT(14)) return false; pay(); swing('skill'); const tx = T.x, tz = T.z; SND.play('cast', P.x, P.z, true); SND.play('bless', T.x, T.z); addFx({ t: 'judge', x: T.x, z: T.z, m: T, life: 2.4, nos: 1 }); jswIm(); skAfter(JDG - 0.3, () => SND.play('blink', T.x, T.z, true));
       skAfter(JDG, () => { const x = T.dead ? tx : T.x, z = T.dead ? tz : T.z; SND.play('meteorhit', x, z); SND.play('chain', x, z); shake = 8; HIT.stop = Math.max(HIT.stop, 0.08); if (!T.dead) { const r = mRoll(6, 10, 10 + S.lv / 2, 'air'); skHit(T, r, { magic: 1, el: 'air', big: 1, stun: 0.5, col: '#fff2b0' }); } }); return true; }
     case 'm_hole': { const ma = mouseAt(14); if (!T && !ma) T = P.target = aimMob(); const [dx, dz] = fwd(), ok = T && Math.hypot(T.x - P.x, T.z - P.z) < 14, x = ma ? ma[0] : ok ? T.x : P.x + dx * 7, z = ma ? ma[1] : ok ? T.z : P.z + dz * 7; P.dir = dirOf(x - P.x, z - P.z); pay(); swing('skill'); SND.play('cast', P.x, P.z, true); SND.play('stop', x, z);
       SOBJ.push({ t: 'hole', x, z, r: 20, life: 6, age: 0, snd: 0.4 }); shake = 3; log('블랙홀: 6초 동안 주변의 적을 빨아들입니다.'); return true; }
-    case 'm_blizzard': { pay(); swing('skill'); SND.play('cast', P.x, P.z, true); SND.play('frostset', P.x, P.z); SND.play('wind', P.x, P.z, true); SOBJ.push({ t: 'bliz', x: P.x, z: P.z, r: 18, life: 4.6, age: 0, tick: 0.45, snd: 1.4 }); shake = 2; log('블리자드: 눈보라가 몰아칩니다.'); return true; }
+    case 'm_blizzard': { pay(); swing('skill'); SND.play('cast', P.x, P.z, true); SND.play('frostset', P.x, P.z); SND.play('wind', P.x, P.z, true); iceTex(); snowTex(); SOBJ.push({ t: 'bliz', x: P.x, z: P.z, r: 18, life: 4.6, age: 0, tick: 0.45, snd: 1.4 }); shake = 2; log('블리자드: 눈보라가 몰아칩니다.'); return true; }
     case 'm_meteor': { const ma = mouseAt(13); if (!T && !ma) T = P.target = aimMob(); const [dx, dz] = fwd(), ok = T && Math.hypot(T.x - P.x, T.z - P.z) < 13, x = ma ? ma[0] : ok ? T.x : P.x + dx * 6, z = ma ? ma[1] : ok ? T.z : P.z + dz * 6; P.dir = dirOf(x - P.x, z - P.z); pay(); swing('skill'); SND.play('cast', P.x, P.z, true);
       meteorAt(x, z); return true; }
     case 'm_stop': { pay(); P.sb[id] = s.sb; P.goal = null; P.engage = false; buffFx(id, { t: 'stopfx', x: P.x, z: P.z, life: 3 }); log('Time Stop: 3초간 무적'); return true; }
@@ -3252,10 +3252,10 @@ function bfx(c, o, k, M) {
     for (let i = 0; i < 16; i++) { const u = (A * 0.45 + i * 0.137) % 1, an = i * 2.4, r = 0.6 + (i * 0.618 % 1) * 4.2, [x, y] = toScr(o.x + Math.cos(an) * r, o.z + Math.sin(an) * r, u * 2.2); leaf(c, x + Math.sin(A * 2 + i) * 0.15 * M, y, 0.3 * M, A * 1.5 + i, fi * Math.sin(u * Math.PI) * 0.9, i % 3 ? '#a8f890' : '#f0ffc0'); } }
 }
 // ----- 새 마법 연출: 하늘의 심판 · 치유 3종 · 마나 샤워 · 블랙홀 · 블리자드 -----
-const JDG = 0.62;   // seconds from the cast to the blade striking the ground
+const JDG = 0.9;   // seconds from the cast to the blade striking the ground
 // painted once: hoarfrost (ice needles branching out from a centre, the way frost grows on glass) and a drift of lying snow
 let ICETX = null, SNOWTX = null;
-function iceTex() { if (ICETX) return ICETX; const N = 512, H2 = N / 2, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'); let sd = 9157; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+function iceTex() { if (ICETX) return ICETX; const N = UI.pc ? 512 : 320, H2 = N / 2, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'); let sd = 9157; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const hz = x.createRadialGradient(H2, H2, 0, H2, H2, H2); hz.addColorStop(0, 'rgba(236,246,255,.6)'); hz.addColorStop(0.35, 'rgba(222,238,255,.28)'); hz.addColorStop(0.8, 'rgba(220,238,255,.05)'); hz.addColorStop(1, 'rgba(220,238,255,0)'); x.fillStyle = hz; x.fillRect(0, 0, N, N);
   x.lineCap = 'round';
   // a fern of ice: a stem that wanders a little, needles off both sides all along it (shorter toward the tip), and finer needles off the longer ones
@@ -3263,7 +3263,7 @@ function iceTex() { if (ICETX) return ICETX; const N = 512, H2 = N / 2, cv = doc
       x.strokeStyle = `rgba(248,252,255,${(0.75 - f * 0.45) * (0.5 + w / 3)})`; x.lineWidth = w * (1 - f * 0.7); x.beginPath(); x.moveTo(cx, cy); x.lineTo(nx, ny); x.stroke();
       if (d > 0 && s > 4 && (s / st | 0) % 2 === 0) for (const sg of [-1, 1]) { const nl = (len - s) * (0.32 + R() * 0.18) * (d > 1 ? 1 : 0.7); if (nl > 3) fern(nx, ny, a + sg * (1.0 + (R() - 0.5) * 0.2), nl, w * 0.5, d - 1); }
       cx = nx; cy = ny; s += st; a += (R() - 0.5) * 0.09; } };
-  for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283 + (R() - 0.5) * 0.2, r0 = R() * N * 0.05; fern(H2 + Math.cos(a) * r0, H2 + Math.sin(a) * r0, a, N * (0.2 + R() * 0.26), 1.7, 2); }
+  const NF = UI.pc ? 26 : 16; for (let i = 0; i < NF; i++) { const a = i / NF * 6.283 + (R() - 0.5) * 0.2, r0 = R() * N * 0.05; fern(H2 + Math.cos(a) * r0, H2 + Math.sin(a) * r0, a, N * (0.2 + R() * 0.26), UI.pc ? 1.7 : 1.3, 2); }
   for (let i = 0; i < 26; i++) { const a = R() * 6.283, d = N * (0.12 + R() * 0.25); fern(H2 + Math.cos(a) * d, H2 + Math.sin(a) * d, a + (R() - 0.5) * 1.2, N * (0.04 + R() * 0.07), 1.0, 1); }   // small crystals seeded in the gaps
   for (let i = 0; i < 420; i++) { const a = R() * 6.283, d = Math.pow(R(), 0.8) * N * 0.46; x.fillStyle = `rgba(255,255,255,${0.25 + R() * 0.6})`; const z = 0.8 + R() * 1.4; x.fillRect(H2 + Math.cos(a) * d, H2 + Math.sin(a) * d, z, z); }   // glints of rime
   return ICETX = cv; }
@@ -3274,37 +3274,34 @@ function snowTex() { if (SNOWTX) return SNOWTX; const N = 224, H2 = N / 2, cv = 
 function texFlat(c, im, X, Y, R, sq, rot, al) { if (al <= 0.01) return; c.save(); c.globalAlpha = Math.min(1, al); c.translate(X, Y); c.scale(1, sq); c.rotate(rot); c.drawImage(im, -R, -R, R * 2, R * 2); c.restore(); }
 // a sprite laid flat (squashed by sq) and spun in its own plane: a disk seen from the side
 function flatSp(c, name, col, X, Y, R, sq, rot, al) { if (al <= 0.01) return; c.save(); c.globalAlpha = Math.min(1, al); c.translate(X, Y); c.scale(1, sq); c.rotate(rot); c.drawImage(fxTint(name, col), -R, -R, R * 2, R * 2); c.restore(); }
-// a great sword made of light, drawn from its point (Xt,Yt) to the end of its pommel (Xh,Yh): tapered blade with a fuller, swept guard with a gem, wrapped grip, pommel
-function lightSword(c, Xt, Yt, Xh, Yh, al) { const L = Math.hypot(Xh - Xt, Yh - Yt) || 1; c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = al; c.translate(Xt, Yt); c.rotate(Math.atan2(Yh - Yt, Xh - Xt));
-  const bl = c.createLinearGradient(0, 0, L * 0.72, 0); bl.addColorStop(0, '#fffdf2'); bl.addColorStop(0.45, '#ffe49a'); bl.addColorStop(1, '#ffbf48');
-  c.fillStyle = bl; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(L * 0.08, -L * 0.085, L * 0.17, -L * 0.095); c.lineTo(L * 0.66, -L * 0.105); c.lineTo(L * 0.72, -L * 0.115); c.lineTo(L * 0.72, L * 0.115); c.lineTo(L * 0.66, L * 0.105); c.lineTo(L * 0.17, L * 0.095); c.quadraticCurveTo(L * 0.08, L * 0.085, 0, 0); c.fill();
-  c.strokeStyle = '#c98a24'; c.lineWidth = L * 0.012; c.stroke(); const cr = c.createLinearGradient(0, -L * 0.1, 0, L * 0.1); cr.addColorStop(0, 'rgba(255,190,80,0)'); cr.addColorStop(0.5, 'rgba(255,255,255,.75)'); cr.addColorStop(1, 'rgba(255,190,80,0)'); c.fillStyle = cr; c.fill();   // edges in deep gold, the flat of the blade bright down its middle
-  c.strokeStyle = '#ffffff'; c.lineWidth = L * 0.03; c.lineCap = 'round'; c.beginPath(); c.moveTo(L * 0.1, 0); c.lineTo(L * 0.64, 0); c.stroke(); c.strokeStyle = 'rgba(255,214,120,.8)'; c.lineWidth = L * 0.006; for (const sg of [-1, 1]) { c.beginPath(); c.moveTo(L * 0.17, sg * L * 0.05); c.lineTo(L * 0.66, sg * L * 0.058); c.stroke(); }   // fuller: the bright spine
-  const gd = c.createLinearGradient(L * 0.72, -L * 0.2, L * 0.72, L * 0.2); gd.addColorStop(0, '#ffe7a0'); gd.addColorStop(0.5, '#fff6d8'); gd.addColorStop(1, '#ffc850');
-  c.strokeStyle = '#b8781c'; c.lineWidth = L * 0.008; c.fillStyle = gd; c.beginPath(); c.moveTo(L * 0.785, 0); c.quadraticCurveTo(L * 0.78, -L * 0.2, L * 0.67, -L * 0.34); c.quadraticCurveTo(L * 0.74, -L * 0.17, L * 0.708, -L * 0.06); c.lineTo(L * 0.708, L * 0.06); c.quadraticCurveTo(L * 0.74, L * 0.17, L * 0.67, L * 0.34); c.quadraticCurveTo(L * 0.78, L * 0.2, L * 0.785, 0); c.fill(); c.stroke();   // guard, its wings swept toward the point
-  c.fillStyle = '#b8862e'; c.fillRect(L * 0.775, -L * 0.04, L * 0.155, L * 0.08);   // grip
-  c.strokeStyle = '#fff0c0'; c.lineWidth = L * 0.008; c.beginPath(); for (let i = 0; i < 6; i++) { const gx = L * (0.775 + i * 0.026); c.moveTo(gx + L * 0.008, -L * 0.04); c.lineTo(gx + L * 0.026, L * 0.04); } c.stroke();   // its wrapping
-  c.fillStyle = '#fff2c4'; c.beginPath(); c.arc(L * 0.955, 0, L * 0.058, 0, 6.283); c.fill(); c.beginPath(); c.moveTo(L * 0.985, -L * 0.012); c.lineTo(L * 1.0, 0); c.lineTo(L * 0.985, L * 0.012); c.fill();   // pommel
-  c.fillStyle = '#ffffff'; c.beginPath(); c.arc(L * 0.745, 0, L * 0.042, 0, 6.283); c.fill(); c.restore(); c.save(); c.globalCompositeOperation = 'lighter';   // the gem at the guard
-  fxSp(c, 'flash1', '#fff6d0', Xt + (Xh - Xt) * 0.745, Yt + (Yh - Yt) * 0.745, L * 0.22, L * 0.22, 0, al * 0.9); fxSp(c, 'glow', '#ffe9a0', (Xt + Xh) / 2, (Yt + Yh) / 2, L * 0.45, L * 1.1, Math.atan2(Yh - Yt, Xh - Xt) - Math.PI / 2, al * 0.35); c.restore(); }
-// 하늘의 심판: the sky opens over the target, a sword of light drops out of the rift and drives into the ground
+// 하늘의 심판: a rift of light opens high in the sky on a slant, the celestial sword (a Meshy model, rendered once to fx/judge_sword.webp)
+// drops out of it point first like the meteor, trailing light, drives into the ground at the target and then fades into motes
+const JSW = { im: null }; function jswIm() { if (!JSW.im) { JSW.im = new Image(); JSW.im.src = 'fx/judge_sword.webp?v=' + V; } return JSW.im.complete && JSW.im.naturalWidth ? JSW.im : null; }
+const jdgPos = (o, p) => { const q = 1 - p; return [o.x - 6 * q, o.z - 3 * q, 18 * q]; };   // 18 m up and back on a slant; p = 1 is the target on the ground
+function jdgSword(c, X, Y, ang, Lp, al) { const im = jswIm(); if (!im || al <= 0.01) return; const w = Lp * im.naturalWidth / im.naturalHeight; c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = al; c.translate(X, Y); c.rotate(ang - Math.PI / 2); c.drawImage(im, -w / 2, -Lp, w, Lp); c.restore(); }   // (X,Y) is the point; the picture runs back from it along -ang
 function judgeDraw(c, o, k, M) { const a = o.age, m = o.m; if (a < JDG && m && !m.dead) { o.x = m.x; o.z = m.z; }
-  const x = o.x, z = o.z, HS = 9, [Xg, Yg] = toScr(x, z, 0), pre = Math.min(1, a / JDG), post = a < JDG ? 0 : (a - JDG) / (o.life - JDG), op = Math.min(1, a / 0.22) * (a < JDG ? 1 : Math.max(0, 1 - post * 2.2));
-  if (a < JDG) { fxGr(c, 'holy', '#ffe2a0', Xg, Yg, (2.6 - pre * 1.2) * M, a * 2.5, 0.25 + pre * 0.6); fxGr(c, 'circle', '#fff0c0', Xg, Yg, (1.9 - pre * 0.6) * M, -a * 1.5, 0.2 + pre * 0.5); fxGr(c, 'glow', '#ffd060', Xg, Yg, 1.6 * M, 0, pre * pre * 0.6); }   // the seal tightening over the mark
-  else { const q = Math.min(1, post * 1.6), f = 1 - post; fxGr(c, 'crack', '#fff0c0', Xg, Yg, 2.4 * M, o.rot, f * 0.95); fxGr(c, 'firecrack', '#ffc860', Xg, Yg, 2.0 * M, o.rot + 1, f * f * 0.8); fxGr(c, 'ring', '#fff6dc', Xg, Yg, (0.6 + q * 6) * M, 0, (1 - q) * 0.95); fxGr(c, 'ring', '#ffd27a', Xg, Yg, (0.4 + q * 3.6) * M, 0, (1 - q) * 0.7); fxGr(c, 'dust', '#d8c8a0', Xg, Yg, (1 + q * 2.6) * M, o.rot, (1 - q) * 0.5); fxGr(c, 'glow', '#ffd060', Xg, Yg, 2.4 * M, 0, f * f * 0.8); }   // cracked, glowing ground and the shock ring
-  const [Xr, Yr] = toScr(x, z, HS);   // the rift in the sky: parting cloud, a turning wheel of light
-  flatSp(c, 'smoke', '#9a9cb4', Xr, Yr, 3.6 * M, 0.42, a * 0.4, op * 0.5); flatSp(c, 'swirl', '#ffe8b0', Xr, Yr, 2.7 * M, 0.42, -a * 1.6, op * 0.85); flatSp(c, 'holy', '#fff4d0', Xr, Yr, 1.7 * M, 0.42, a * 2.4, op); fxSp(c, 'glow', '#ffe090', Xr, Yr, 4.2 * M, 1.7 * M, 0, op * 0.8);
-  const bw = (a < JDG ? 0.3 + pre * 0.3 : 1.5 * (1 - post)) * M, ba = a < JDG ? 0.14 + pre * 0.22 : Math.max(0, 1 - post * 1.8) * 0.85;   // the shaft from the rift: thin while it aims, the full column when it strikes
-  if (ba > 0.01) { const gr = c.createLinearGradient(0, Yr, 0, Yg); gr.addColorStop(0, 'rgba(255,236,180,0)'); gr.addColorStop(0.2, 'rgba(255,236,180,1)'); gr.addColorStop(1, 'rgba(255,250,232,1)'); c.globalAlpha = ba; c.fillStyle = gr; c.beginPath(); c.moveTo(Xr - bw * 0.55, Yr); c.lineTo(Xr + bw * 0.55, Yr); c.lineTo(Xg + bw, Yg); c.lineTo(Xg - bw, Yg); c.closePath(); c.fill(); }
-  const SL = 5, ht = a < JDG ? HS - 1 - (HS + 0.2) * pre * pre * pre : -1.2, sa = a < JDG ? Math.min(1, a / 0.12) : Math.max(0, 1 - post * 1.25);
-  if (sa > 0.01) { const [Xt, Yt] = toScr(x, z, ht), [Xh, Yh] = toScr(x, z, ht + SL), Lp = Yt - Yh;
-    if (a < JDG && pre > 0.12) { const tl = Lp * (0.4 + pre * 1.6), gr = c.createLinearGradient(0, Yh - tl, 0, Yh + Lp * 0.5); gr.addColorStop(0, 'rgba(255,240,200,0)'); gr.addColorStop(1, 'rgba(255,240,200,0.75)'); c.globalAlpha = sa; c.fillStyle = gr; c.beginPath(); c.moveTo(Xh - 0.05 * M, Yh - tl); c.lineTo(Xh + 0.05 * M, Yh - tl); c.lineTo(Xh + 0.55 * M, Yh + Lp * 0.5); c.lineTo(Xh - 0.55 * M, Yh + Lp * 0.5); c.closePath(); c.fill(); }   // the streak of its fall
-    fxSp(c, 'aura', '#ffd870', Xt, (Yt + Yh) / 2, 2 * M, Lp * 1.3, 0, sa * 0.3); fxSp(c, 'glow', '#fff0b0', Xh, Yh + Lp * 0.25, 1.7 * M, 1.7 * M, 0, sa * 0.55);
-    c.save(); if (a >= JDG) { c.beginPath(); c.rect(Xg - 3 * M, Yh - 3 * M, 6 * M, Yg - Yh + 3 * M); c.clip(); } lightSword(c, Xt, Yt, Xh, Yh, sa); c.restore(); }   // driven in: what is under the ground is not drawn
-  if (a >= JDG) { const q = post, [X1, Y1] = toScr(x, z, 0.8);
-    if (q < 0.35) { const f = 1 - q / 0.35; fxSp(c, 'flash1', '#ffffff', X1, Y1, (2 + q * 8) * M, (2 + q * 8) * M, o.rot, f); fxSp(c, 'star', '#fff4c8', X1, Y1, 4.5 * M * f, 4.5 * M * f, o.rot * 2, f); fxSp(c, 'flare', '#ffe090', X1, Y1, 6.5 * M, 2 * M, 0, f * 0.8); }
-    const [Xp, Yp] = toScr(x, z, 4); fxSp(c, 'aura', '#ffe8a8', Xp, Yp, 2.4 * M * (1 - q * 0.6), 10 * M, 0, (1 - q) * (1 - q) * 0.75);
-    for (let i = 0; i < 22; i++) { const an = i * 2.39996 + o.rot, sp = 2 + (i % 5) * 0.9, d = sp * q * 1.6, h = 0.3 + (3 + (i % 3)) * q - 6 * q * q; if (h < 0) continue; const [Xs, Ys] = toScr(x + Math.cos(an) * d, z + Math.sin(an) * d, h); fxSp(c, i & 1 ? 'sparkle' : 'ember', i % 3 ? '#fff2c0' : '#ffd060', Xs, Ys, 0.32 * M, 0.32 * M, an + q * 6, (1 - q)); } } }
+  const x = o.x, z = o.z, [Xg, Yg] = toScr(x, z, 0), pre = Math.min(1, a / JDG), post = a < JDG ? 0 : (a - JDG) / (o.life - JDG), op = Math.min(1, a / 0.2) * (a < JDG ? 1 : Math.max(0, 1 - post * 2.5)), Lp = 6.8 * M;
+  if (a < JDG) { fxGr(c, 'holy', '#ffe2a0', Xg, Yg, (2.8 - pre * 1.3) * M, a * 2.5, 0.25 + pre * 0.6); fxGr(c, 'circle', '#fff0c0', Xg, Yg, (2 - pre * 0.6) * M, -a * 1.5, 0.2 + pre * 0.5); fxGr(c, 'glow', '#ffd060', Xg, Yg, 1.8 * M, 0, pre * pre * 0.7);   // the seal tightening over the mark
+    for (let i = 0; i < 2; i++) { const ph = (a * 2.2 + i * 0.5) % 1; fxGr(c, 'ring', '#fff0c8', Xg, Yg, (3.2 - ph * 2.6) * M, 0, Math.sin(ph * Math.PI) * 0.55); } }
+  else { const q = Math.min(1, post * 1.6), f = 1 - post; fxGr(c, 'crack', '#fff0c0', Xg, Yg, 2.6 * M, o.rot, f * 0.95); fxGr(c, 'firecrack', '#ffc860', Xg, Yg, 2.2 * M, o.rot + 1, f * f * 0.8); fxGr(c, 'ring', '#fff6dc', Xg, Yg, (0.6 + q * 7) * M, 0, (1 - q) * 0.95); fxGr(c, 'ring', '#ffd27a', Xg, Yg, (0.4 + q * 4.2) * M, 0, (1 - q) * 0.7); fxGr(c, 'glow', '#ffd060', Xg, Yg, 2.6 * M, 0, f * f * 0.8); }   // cracked, glowing ground and the shock rings
+  const [rx, rz, rh] = jdgPos(o, 0), [Xr, Yr] = toScr(rx, rz, rh);   // the rift where the blade comes from: parting cloud, a turning wheel of light
+  flatSp(c, 'smoke', '#9a9cb4', Xr, Yr, 4 * M, 0.42, a * 0.4, op * 0.45); flatSp(c, 'swirl', '#ffe8b0', Xr, Yr, 3 * M, 0.42, -a * 1.6, op * 0.85); flatSp(c, 'holy', '#fff4d0', Xr, Yr, 1.9 * M, 0.42, a * 2.4, op); fxSp(c, 'glow', '#ffe090', Xr, Yr, 4.6 * M, 1.9 * M, 0, op * 0.8);
+  if (a < JDG) { c.globalAlpha = (0.12 + pre * 0.2) * op; const gr = c.createLinearGradient(Xr, Yr, Xg, Yg); gr.addColorStop(0, 'rgba(255,236,180,0.9)'); gr.addColorStop(1, 'rgba(255,250,232,0.4)'); c.strokeStyle = gr; c.lineWidth = (0.18 + pre * 0.25) * M; c.lineCap = 'round'; c.beginPath(); c.moveTo(Xr, Yr); c.lineTo(Xg, Yg); c.stroke(); c.lineCap = 'butt'; }   // the line it will fall along
+  const s = (a - JDG * 0.3) / (JDG * 0.7);   // the fall: it shows from 30% of the wait, gathering speed
+  if (a < JDG && s > 0) { const p = Math.pow(Math.min(1, s), 1.8), [wx, wz, wh] = jdgPos(o, p), [X, Y] = toScr(wx, wz, wh), [Xb, Yb] = toScr(...jdgPos(o, Math.max(0, p - 0.06))), ang = Math.atan2(Y - Yb, X - Xb), sa = Math.min(1, s * 5);
+    o.sm = o.sm || []; if (!o.st || clock - o.st > 0.03) { o.st = clock; o.sm.push([wx, wz, wh, clock]); }
+    for (const t of o.sm) { const g = clock - t[3]; if (g > 0.7) continue; const [Xs, Ys] = toScr(t[0], t[1], t[2] + g * 0.4); fxSp(c, (t[3] * 100 | 0) % 2 ? 'sparkle' : 'glow', '#fff2c8', Xs + Math.sin(t[3] * 37) * 0.3 * M, Ys, (0.5 - g * 0.5) * M, (0.5 - g * 0.5) * M, t[3] * 9, (1 - g / 0.7) * 0.9); }   // light shed behind it
+    c.save(); c.translate(X, Y); c.rotate(ang); const TL = Lp * (1.2 + p * 0.8), gr = c.createLinearGradient(-TL, 0, 0, 0); gr.addColorStop(0, 'rgba(255,230,170,0)'); gr.addColorStop(0.7, 'rgba(255,240,200,.55)'); gr.addColorStop(1, 'rgba(255,255,240,.9)'); c.globalAlpha = sa; c.fillStyle = gr; c.beginPath(); c.moveTo(-TL, -0.08 * M); c.lineTo(-Lp * 0.35, -0.7 * M); c.lineTo(0, -0.18 * M); c.lineTo(0, 0.18 * M); c.lineTo(-Lp * 0.35, 0.7 * M); c.lineTo(-TL, 0.08 * M); c.closePath(); c.fill(); c.restore();   // the streak of its fall
+    fxSp(c, 'aura', '#ffd870', X - Math.cos(ang) * Lp * 0.5, Y - Math.sin(ang) * Lp * 0.5, Lp * 1.2, 2.4 * M, ang, sa * 0.5); fxSp(c, 'glow', '#fff0c0', X - Math.cos(ang) * Lp * 0.73, Y - Math.sin(ang) * Lp * 0.73, 2.6 * M, 2.6 * M, 0, sa * 0.55);   // a halo behind it, so the blade itself stays sharp
+    jdgSword(c, X, Y, ang, Lp, sa); fxSp(c, 'sparkle', '#ffffff', X - Math.cos(ang) * Lp * 0.73, Y - Math.sin(ang) * Lp * 0.73, 1 * M, 1 * M, clock * 5, sa * 0.6); fxSp(c, 'glow', '#fffbe8', X, Y, 0.6 * M, 0.6 * M, 0, sa * 0.7); }
+  if (a >= JDG) { const q = post, [X1, Y1] = toScr(x, z, 0.8), [X0, Y0] = toScr(...jdgPos(o, 0.9)), ang = Math.atan2(Yg - Y0, Xg - X0), sa = Math.max(0, 1 - Math.max(0, post - 0.35) / 0.55);
+    if (sa > 0.01) { const dp = 0.22 * Lp; c.save(); c.beginPath(); c.rect(Xg - Lp * 1.5, Yg - Lp * 1.6, Lp * 3, Lp * 1.6 + 0.05 * M); c.clip(); jdgSword(c, Xg + Math.cos(ang) * dp, Yg + Math.sin(ang) * dp, ang, Lp, sa); c.restore();   // driven in a quarter of its length; what is under the ground is not drawn
+      fxSp(c, 'glow', '#ffe9a0', Xg - Math.cos(ang) * Lp * 0.35, Yg - Math.sin(ang) * Lp * 0.35, Lp * 0.9, 1.4 * M, ang, sa * (0.35 + 0.25 * Math.sin(a * 14)));
+      if (post > 0.35) for (let i = 0; i < 14; i++) { const u = Math.min(1, (post - 0.35) / 0.55 * 1.3 - i * 0.02); if (u <= 0) continue; const t = 0.1 + 0.7 * sfH(i, 3, 77), [Xs, Ys] = toScr(x, z, 0); fxSp(c, i & 1 ? 'sparkle' : 'glow', '#fff2c0', Xs - Math.cos(ang) * Lp * t + Math.sin(i * 2.3) * 0.4 * M, Ys - Math.sin(ang) * Lp * t - u * 1.6 * M, 0.3 * M, 0.3 * M, i + u * 4, Math.sin(u * Math.PI) * 0.9); } }   // it comes apart into motes of light
+    if (q < 0.35) { const f = 1 - q / 0.35; fxSp(c, 'flash1', '#ffffff', X1, Y1, (2 + q * 9) * M, (2 + q * 9) * M, o.rot, f); fxSp(c, 'star', '#fff4c8', X1, Y1, 5 * M * f, 5 * M * f, o.rot * 2, f); fxSp(c, 'flare', '#ffe090', X1, Y1, 7 * M, 2.2 * M, 0, f * 0.8); }
+    if (q < 0.6 && FX2.smoke) { c.save(); c.globalCompositeOperation = 'source-over'; for (let i = 0; i < 8; i++) { const an = i * 0.785 + o.rot, s2 = q / 0.6, d = (0.4 + s2 * 2.4), [Xs, Ys] = toScr(x + Math.cos(an) * d, z + Math.sin(an) * d, 0.2 + s2 * 0.6), r = (0.6 + s2 * 1.4) * M; fxIm(c, FX2.smoke, Xs, Ys, 2 * r, 1.5 * r, an, 0.4 * (1 - s2) * Math.min(1, q * 12)); } c.restore(); }   // dust thrown up
+    const [Xp, Yp] = toScr(x, z, 4.5); fxSp(c, 'aura', '#ffe8a8', Xp, Yp, 2.6 * M * (1 - q * 0.6), 11 * M, 0, (1 - q) * (1 - q) * 0.75);   // a column of light where it struck
+    for (let i = 0; i < 24; i++) { const an = i * 2.39996 + o.rot, sp = 2 + (i % 5) * 0.9, d = sp * q * 1.6, h = 0.3 + (3 + (i % 3)) * q - 6 * q * q; if (h < 0) continue; const [Xs, Ys] = toScr(x + Math.cos(an) * d, z + Math.sin(an) * d, h); fxSp(c, i & 1 ? 'sparkle' : 'ember', i % 3 ? '#fff2c0' : '#ffd060', Xs, Ys, 0.32 * M, 0.32 * M, an + q * 6, 1 - q); } } }
 // a cross of light: two crossed bars with a soft glow
 function lightCross(c, X, Y, s, al, col) { if (al <= 0.01) return; fxSp(c, 'glow', col, X, Y, s * 4, s * 4, 0, al * 0.7); c.globalAlpha = al; c.fillStyle = '#fffbea'; c.fillRect(X - s * 0.17, Y - s, s * 0.34, s * 2); c.fillRect(X - s * 0.68, Y - s * 0.5, s * 1.36, s * 0.34); }
 // 힐 · 그레이터 힐 (and each friend reached by 매스 힐): a shaft of warm light from above, a seal underfoot, motes and small crosses rising up the body
@@ -3334,21 +3331,45 @@ function showerDraw(c, M) { const T = P.sb.m_shower, al = Math.min(1, T * 1.5, (
     if (u > 0.88) { const q = (u - 0.88) / 0.12; fxGr(c, 'ring', '#bfe0ff', ...toScr(px, pz, 0), (0.08 + q * 0.28) * M, 0, (1 - q) * al * 0.9); continue; }
     const h = 4.6 * (1 - u / 0.88), [X1, Y1] = toScr(px, pz, h), [X0, Y0] = toScr(px, pz, h + 0.4), gr = c.createLinearGradient(X0, Y0, X1, Y1); gr.addColorStop(0, 'rgba(140,190,255,0)'); gr.addColorStop(1, '#e4f2ff');
     c.globalAlpha = al * 0.9; c.strokeStyle = gr; c.beginPath(); c.moveTo(X0, Y0); c.lineTo(X1, Y1); c.stroke(); fxSp(c, 'glow', '#9ccaff', X1, Y1, 0.18 * M, 0.18 * M, 0, al * 0.8); } c.lineCap = 'butt'; }
-// 블랙홀: an unlit sphere hanging over the ground in a turning disk of violet light, matter spiralling in from the edge of its pull
-function holeDraw(c, o, M) { const A = o.age, ap = Math.max(0, Math.min(1, A / 0.7, (o.life - A) / 0.6)), hc = 1.7, sz = 0.6 + 0.4 * ap, [Xc, Yc] = toScr(o.x, o.z, hc); if (ap <= 0) return;
-  c.lineCap = 'round';
+// 블랙홀: the view itself bends round it (the picture behind is pulled in and twisted), an unlit sphere in a turning disk of hot violet light
+// (inner bands faster than outer, the side coming toward you brighter), violet discharges striking the ground, dust drawn up in a funnel, matter spiralling in
+function holeLens(c, Xc, Yc, RL, A, ap) { if (ap < 0.05 || RL < 10) return; const D = DPR, n = 12, FA = [0.18, 0.38, 0.6, 0.82]; c.save(); c.globalCompositeOperation = 'source-over';
+  for (let i = 0; i < n; i++) { const f = 1 - i / n, r = RL * f, q = (1 - f) * (1 - f), rs = r * (1 + 1.3 * q * ap), tw = (2.4 * q + 0.06 * Math.sin(A * 1.7 + i * 0.8)) * ap;
+    c.save(); c.beginPath(); c.arc(Xc, Yc, r, 0, 6.283); c.clip(); c.globalAlpha = i < 4 ? FA[i] : 1; c.translate(Xc, Yc); c.rotate(-tw); c.drawImage(gc, (Xc - rs) * D, (Yc - rs) * D, rs * 2 * D, rs * 2 * D, -r, -r, r * 2, r * 2); c.restore(); }
+  const dk = c.createRadialGradient(Xc, Yc, 0, Xc, Yc, RL); dk.addColorStop(0, 'rgba(10,0,24,.55)'); dk.addColorStop(0.5, 'rgba(24,6,48,.22)'); dk.addColorStop(1, 'rgba(24,6,48,0)'); c.globalAlpha = ap; c.fillStyle = dk; c.beginPath(); c.arc(Xc, Yc, RL, 0, 6.283); c.fill(); c.restore(); }
+function holeDisk(c, Xc, Yc, R0, A, ap, near) { const sq = 0.3; c.save(); c.beginPath(); if (near) c.rect(Xc - R0 * 6, Yc, R0 * 12, R0 * 4); else c.rect(Xc - R0 * 6, Yc - R0 * 4, R0 * 12, R0 * 4); c.clip(); c.lineCap = 'round';
+  const COL = ['#fff4ff', '#f0d4ff', '#d8a8ff', '#b47cff', '#9050f0', '#6a2ad8'];
+  for (let i = 0; i < 16; i++) { const u = i / 15, r = R0 * (1.18 + u * 2.5), om = 2.4 / Math.pow(0.55 + u * 2, 1.5), col = COL[Math.min(5, u * 6 | 0)];
+    c.strokeStyle = col; c.lineWidth = R0 * (0.07 + 0.07 * (1 - u)) * (0.7 + 0.3 * sfH(i, 0, 94));
+    for (let s = 0; s < 6; s++) { const a0 = sfH(i, s, 95) * 6.283 - A * om * 2.6, len = 0.35 + sfH(i, s, 96) * 1.5, mid = a0 + len / 2, dop = 0.45 + 0.55 * Math.max(0, Math.cos(mid - 3.3));
+      c.globalAlpha = Math.min(1, ap * (1 - u * 0.62) * dop * (0.55 + 0.45 * sfH(i, s, 97))); c.beginPath(); c.ellipse(Xc, Yc, r, r * sq, 0, a0, a0 + len); c.stroke(); } }
+  c.restore(); }
+function holeDraw(c, o, M) { if (o.bad > 2) return; const A = o.age, ap = Math.max(0, Math.min(1, A / 0.7, (o.life - A) / 0.6)), hc = 1.8, sz = 0.6 + 0.4 * ap, [Xc, Yc] = toScr(o.x, o.z, hc), [Xg, Yg] = toScr(o.x, o.z, 0), R0 = 0.85 * M * sz; if (A > o.life) return;
+  c.save(); c.globalCompositeOperation = 'source-over'; holeLens(c, Xc, Yc, 2.7 * M * sz, A, ap);
+  for (let i = 0; i < 16; i++) { const u = (A * 0.5 + sfH(i, 2, 88)) % 1, r = 0.7 + 3.2 * (1 - u), an = sfH(i, 2, 89) * 6.283 + A * 1.4 + 4 / (r + 0.4), [X, Y] = toScr(o.x + Math.cos(an) * r, o.z + Math.sin(an) * r * 0.9, u * hc * 0.95);   // dust drawn up in a funnel into the disk
+    fxIm(c, FX2.smoke, X, Y, (0.6 + u * 0.9) * M, (0.5 + u * 0.6) * M, an, ap * 0.32 * Math.sin(u * Math.PI)); }
+  c.restore(); c.lineCap = 'round';
   for (let i = 0; i < 48; i++) { const u = (A * 0.42 + sfH(i, 1, 91)) % 1, r = 0.9 + (15 + 4 * sfH(i, 1, 92)) * Math.pow(1 - u, 1.6), an = sfH(i, 1, 93) * 6.283 + A * 0.6 + 7 / (r + 0.6), hh = 0.05 + (hc - 0.05) * u * u, [X, Y] = toScr(o.x + Math.cos(an) * r, o.z + Math.sin(an) * r, hh), a2 = an - 0.1 - 0.35 / (r + 0.5), [X2, Y2] = toScr(o.x + Math.cos(a2) * r * 1.05, o.z + Math.sin(a2) * r * 1.05, hh * 0.85), ln = Math.hypot(X - X2, Y - Y2);   // matter drawn in: soft comet streaks along the spiral
     fxSp(c, 'streak', i % 3 ? '#c9a8ff' : '#8a5cff', (X + X2) / 2, (Y + Y2) / 2, ln * 1.4 + 0.2 * M, (0.12 + 0.2 * u) * M, Math.atan2(Y - Y2, X - X2), ap * Math.min(1, u * 5) * (1 - u * 0.35) * 0.9); if (i % 4 === 0) fxSp(c, 'glow', '#e0ccff', X, Y, 0.22 * M, 0.22 * M, 0, ap * Math.min(1, u * 4) * 0.8); }
-  for (let i = 0; i < 12; i++) { const u = (A * 0.3 + i * 0.414) % 1, r = 1 + 14 * (1 - u) * (1 - u), an = i * 1.7 + A * 0.5 + 6 / (r + 0.6), [X, Y] = toScr(o.x + Math.cos(an) * r, o.z + Math.sin(an) * r, 0.1 + 1.2 * u * u); fxSp(c, 'chip', '#b8a4d8', X, Y, 0.3 * M, 0.3 * M, A * 5 + i, ap * Math.min(1, u * 4) * (1 - u) * 1.2); }   // stones torn loose
+  for (let i = 0; i < 12; i++) { const u = (A * 0.3 + i * 0.414) % 1, r = 1 + 14 * (1 - u) * (1 - u), an = i * 1.7 + A * 0.5 + 6 / (r + 0.6), [X, Y] = toScr(o.x + Math.cos(an) * r, o.z + Math.sin(an) * r, 0.1 + 1.4 * u * u); c.globalCompositeOperation = 'source-over'; fxSp(c, 'chip', '#5a4a6a', X, Y, 0.3 * M, 0.3 * M, A * 5 + i, ap * Math.min(1, u * 4) * (1 - u) * 1.2); c.globalCompositeOperation = 'lighter'; fxSp(c, 'chip', '#b8a4d8', X, Y, 0.3 * M, 0.3 * M, A * 5 + i, ap * Math.min(1, u * 4) * (1 - u) * 0.5); }   // stones torn loose, dark with a lit edge
+  // discharges: violet lightning between the disk and the ground, a new crooked path every few frames
+  if (ap > 0.4) { const gen = Math.floor(A / 0.08); for (let j = 0; j < 3; j++) { if (sfH(gen, j, 98) > 0.5) continue; const an = sfH(gen, j, 99) * 6.283, d = 1.6 + 2.6 * sfH(gen, j, 100), [Xe, Ye] = toScr(o.x + Math.cos(an) * d, o.z + Math.sin(an) * d, 0), Xs = Xc + Math.cos(an) * R0 * 2.9, Ys = Yc + Math.sin(an) * R0 * 0.85, pts = [[Xs, Ys]];
+      for (let k = 1; k < 8; k++) { const t = k / 8, jx = (sfH(gen * 9 + k, j, 101) - 0.5) * 0.7 * M, jy = (sfH(gen * 9 + k, j, 102) - 0.5) * 0.4 * M; pts.push([Xs + (Xe - Xs) * t + jx, Ys + (Ye - Ys) * t + jy]); } pts.push([Xe, Ye]);
+      for (const [w, col, al] of [[0.16, '#8a4cff', 0.35], [0.06, '#e8d8ff', 0.9], [0.022, '#ffffff', 1]]) { c.globalAlpha = al * ap; c.strokeStyle = col; c.lineWidth = w * M; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (const p of pts) c.lineTo(p[0], p[1]); c.stroke(); }
+      fxSp(c, 'glow', '#b48cff', Xe, Ye, 1.2 * M, 0.6 * M, 0, ap * 0.8); fxSp(c, 'sparkle', '#ffffff', Xe, Ye, 0.4 * M, 0.4 * M, gen, ap); } }
   c.lineCap = 'butt';
-  fxSp(c, 'glow', '#7a3cff', Xc, Yc, 6.5 * M * sz, 4 * M * sz, 0, ap * 0.55); flatSp(c, 'swirl', '#9a6aff', Xc, Yc, 3.3 * M * sz, 0.34, -A * 3.2, ap * 0.85); flatSp(c, 'vortex', '#d8b8ff', Xc, Yc, 2.3 * M * sz, 0.34, -A * 5, ap * 0.8);
-  const R0 = 0.85 * M * sz; c.save(); c.globalCompositeOperation = 'source-over'; const gr = c.createRadialGradient(Xc, Yc, 0, Xc, Yc, R0 * 1.25); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.78, 'rgba(3,0,8,1)'); gr.addColorStop(1, 'rgba(12,0,28,0)'); c.globalAlpha = ap; c.fillStyle = gr; c.beginPath(); c.arc(Xc, Yc, R0 * 1.25, 0, 6.283); c.fill(); c.restore();   // the hole: nothing comes back out of it
-  c.globalAlpha = ap * 0.5; c.strokeStyle = '#a070ff'; c.lineWidth = 0.12 * M; c.beginPath(); c.arc(Xc, Yc, R0 * 1.06, 0, 6.283); c.stroke(); c.globalAlpha = ap * 0.9; c.strokeStyle = '#f2e6ff'; c.lineWidth = 0.035 * M; c.beginPath(); c.arc(Xc, Yc, R0 * 1.01, 0, 6.283); c.stroke();   // the bright rim of bent light
-  c.globalAlpha = ap * 0.6; c.strokeStyle = '#d8c0ff'; c.lineWidth = 0.05 * M; c.beginPath(); c.ellipse(Xc, Yc - R0 * 0.05, R0 * 1.4, R0 * 1.2, 0, Math.PI * 1.08, Math.PI * 1.92); c.stroke();   // the far side of the disk, bent up over the top
-  c.save(); c.beginPath(); c.rect(Xc - 6 * M, Yc, 12 * M, 6 * M); c.clip(); flatSp(c, 'swirl', '#b48cff', Xc, Yc, 3.3 * M * sz, 0.34, -A * 3.2, ap * 0.9); flatSp(c, 'ring', '#f0e4ff', Xc, Yc, 1.6 * M * sz, 0.34, 0, ap * 0.85); c.restore();   // the near half of the disk passes in front
-  fxSp(c, 'sparkle', '#ffffff', Xc + Math.cos(A * 4) * R0 * 1.6, Yc + Math.sin(A * 4) * R0 * 0.55, 0.35 * M, 0.35 * M, A * 6, ap * 0.8); }
+  fxSp(c, 'glow', '#7a3cff', Xc, Yc, 7 * M * sz, 4.4 * M * sz, 0, ap * 0.6); flatSp(c, 'swirl', '#8a5aff', Xc, Yc, 3.4 * M * sz, 0.3, -A * 2.6, ap * 0.55);
+  holeDisk(c, Xc, Yc, R0, A, ap, 0);   // the far half of the disk, behind the sphere
+  c.save(); c.globalCompositeOperation = 'source-over'; const gr = c.createRadialGradient(Xc, Yc, 0, Xc, Yc, R0 * 1.25); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.8, 'rgba(2,0,6,1)'); gr.addColorStop(1, 'rgba(12,0,28,0)'); c.globalAlpha = ap; c.fillStyle = gr; c.beginPath(); c.arc(Xc, Yc, R0 * 1.25, 0, 6.283); c.fill(); c.restore();   // the hole: nothing comes back out of it
+  c.globalAlpha = ap * 0.55; c.strokeStyle = '#a070ff'; c.lineWidth = 0.12 * M; c.beginPath(); c.arc(Xc, Yc, R0 * 1.06, 0, 6.283); c.stroke(); c.globalAlpha = ap * 0.95; c.strokeStyle = '#f6eeff'; c.lineWidth = 0.03 * M; c.beginPath(); c.arc(Xc, Yc, R0 * 1.01, 0, 6.283); c.stroke();   // the bright rim of bent light
+  for (const [ry, a0, a1, al] of [[1.2, 1.06, 1.94, 0.7], [0.55, 0.08, 0.92, 0.35]]) { c.globalAlpha = ap * al; c.strokeStyle = '#e4d0ff'; c.lineWidth = 0.05 * M; c.beginPath(); c.ellipse(Xc, Yc - (ry > 1 ? 0.04 : -0.04) * R0, R0 * 1.42, R0 * ry, 0, Math.PI * a0, Math.PI * a1); c.stroke(); }   // the disk's far side, bent over the top and, fainter, under the bottom
+  holeDisk(c, Xc, Yc, R0, A, ap, 1); flatSp(c, 'ring', '#f0e4ff', Xc, Yc, 1.6 * M * sz, 0.3, 0, ap * 0.6);   // the near half passes in front
+  fxSp(c, 'sparkle', '#ffffff', Xc + Math.cos(A * 4) * R0 * 1.6, Yc + Math.sin(A * 4) * R0 * 0.5, 0.35 * M, 0.35 * M, A * 6, ap * 0.8);
+  if (A < 0.6) { const q = A / 0.6; flatSp(c, 'ring', '#e8d8ff', Xc, Yc, (1 - q) * 7 * M + R0, 0.3, 0, q * 0.9); fxGr(c, 'ring', '#c8a8ff', Xg, Yg, (1 - q) * 9 * M, 0, q * 0.7); if (q > 0.75) fxSp(c, 'flash1', '#f0e4ff', Xc, Yc, 3 * M, 3 * M, 0, (1 - q) * 4); }   // opening: everything nearby rushes in
+  const e = (A - (o.life - 0.45)) / 0.45; if (e > 0) { fxSp(c, 'flash1', '#f4ecff', Xc, Yc, (1 + e * 5) * M, (1 + e * 5) * M, 0, (1 - e) * 0.9); flatSp(c, 'ring', '#d8c0ff', Xc, Yc, (0.5 + e * 8) * M, 0.3, 0, (1 - e)); fxGr(c, 'ring', '#b090ff', Xg, Yg, (0.5 + e * 10) * M, 0, (1 - e) * 0.8); }   // closing: it collapses and lets go with a ring of light
+  c.globalAlpha = 1; }
 // 블리자드: the whole view whitens, snow in three depths driven down and across by the wind, blown drifts racing over the ground
-function blizDraw(c, o, M) { const A = o.age, ap = Math.max(0, Math.min(1, A / 0.8, (o.life - A) / 0.8)); if (ap <= 0) return; const W = innerWidth, H = innerHeight, s = Math.min(W, H) / 400;
+function blizDraw(c, o, M) { if (o.bad > 2) return; const A = o.age, ap = Math.max(0, Math.min(1, A / 0.8, (o.life - A) / 0.8)); if (ap <= 0) return; const W = innerWidth, H = innerHeight, s = Math.min(W, H) / 400;
   c.save(); c.globalCompositeOperation = 'source-over'; const vg = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.2, W / 2, H / 2, Math.max(W, H) * 0.75); vg.addColorStop(0, 'rgba(200,222,245,0.08)'); vg.addColorStop(1, 'rgba(226,238,255,0.4)'); c.globalAlpha = ap; c.fillStyle = vg; c.fillRect(0, 0, W, H); c.restore();
   for (let i = 0; i < 10; i++) { const u = (A * 0.32 + sfH(i, 3, 50)) % 1, gx = o.x + 16 - 32 * u, gz = o.z + (sfH(i, 3, 51) - 0.5) * 24 - 6 * u; fxGr(c, 'smoke', '#d0e2f4', ...toScr(gx, gz, 0.3), (3 + sfH(i, 3, 52) * 2) * M, A * 0.4 + i, ap * 0.28 * Math.sin(u * Math.PI)); }
   for (let i = 0; i < 22; i++) { const ph = A * 1.25 + sfH(i, 4, 70), cy = Math.floor(ph), u = ph - cy; if (A > o.life - 0.5) break; const d = 15 * Math.sqrt(sfH(i, cy, 71)), an = sfH(i, cy, 72) * 6.283, gx = o.x + Math.cos(an) * d, gz = o.z + Math.sin(an) * d;   // ice shards slanting down with the wind, shattering where they land
@@ -3368,7 +3389,8 @@ function blizDraw(c, o, M) { const A = o.age, ap = Math.max(0, Math.min(1, A / 0
   c.save(); c.globalCompositeOperation = 'source-over'; for (const [cx, cy, r0] of [[0, 0, 0.3], [W, 0, 1.9], [0, H, 4.2], [W, H, 2.6]]) { const g0 = FR * (0.8 + 0.3 * Math.min(1, A / 3)); texFlat(c, iceTex(), cx, cy, g0, 1, r0, fr * 0.8); texFlat(c, iceTex(), cx, cy, g0 * 0.55, 1, r0 + 2.2, fr * 0.55); } c.restore();
   c.lineCap = 'butt'; }
 function healFx(e, g, q) { const me = e === P; addFx({ t: 'mheal', e: me ? null : e, me: me ? 1 : 0, x: e.x, z: e.z, g, life: g > 1 ? 1.6 : 1.35, nos: 1 }); if (!q) SND.play('buf', e.x, e.z, g > 1 ? 'holy' : 'bless'); }
-function skFx(c, o, k, z) { if (!FXT.ok) return false; const M = PPM * z, t = o.t, e = 1 - (1 - k) * (1 - k), rot = o.rot || (o.rot = Math.random() * 6); let hit = true; c.save(); c.globalCompositeOperation = 'lighter';
+function skFx(c, o, k, z) { const s = c.save && c !== NUL ? 1 : 0; try { return skFx0(c, o, k, z); } catch (e) { o.age = o.life + 1; gErr(e, o.t); try { if (s) c.restore(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; } catch (e2) {} return true; } }
+function skFx0(c, o, k, z) { if (!FXT.ok) return false; const M = PPM * z, t = o.t, e = 1 - (1 - k) * (1 - k), rot = o.rot || (o.rot = Math.random() * 6); let hit = true; c.save(); c.globalCompositeOperation = 'lighter';
   if (t === 'bfx') bfx(c, o, k, M);
   else if (t === 'shove') { const [X, Y] = toScr(o.x, o.z, 0.9); fxSp(c, 'hit', '#ffe2a0', X, Y, (0.8 + e) * M, (0.8 + e) * M, rot, 1 - k); fxSp(c, 'crack', '#fff4d0', X, Y, 1.2 * M, 1.2 * M, rot * 2, (1 - k) * 0.8); const [Xg, Yg] = toScr(o.x, o.z, 0); fxGr(c, 'dust', '#d8c8a8', Xg, Yg, (0.5 + e * 1.2) * M, rot, (1 - k) * 0.5); }
   else if (t === 'taunt') { const [X, Y] = toScr(o.x, o.z, 0); fxGr(c, 'ring', '#ff5a3a', X, Y, (0.6 + e * 5.6) * M, 0, (1 - k) * 0.8); fxGr(c, 'spike', '#ff8a5a', X, Y, (0.5 + e * 2.2) * M, rot, (1 - k) * 0.7); const [Xh, Yh] = toScr(o.x, o.z, 1.6); fxSp(c, 'aura', '#ff4a2a', Xh, Yh, 1.6 * M, 2.4 * M, 0, Math.sin(k * Math.PI) * 0.6); }
@@ -3498,7 +3520,7 @@ function drawFx() {
       if (o.t === 'lvup') { const hh = 70 * z, ww = 26 * z; const gr = c.createLinearGradient(0, Y - hh, 0, Y); gr.addColorStop(0, 'rgba(255,220,120,0)'); gr.addColorStop(1, 'rgba(255,220,120,.6)'); c.fillStyle = gr; c.fillRect(X - ww / 2, Y - hh, ww, hh); }
       for (let i = 0; i < 10; i++) { const a = i * 0.63 + o.age * 2, rr = 14 * z, hh = (k * 60 + i * 5) * z / 2; c.fillStyle = `rgba(${col},${1 - k})`; c.fillRect(X + Math.cos(a) * rr, Y - hh, 3, 3); } c.restore(); }
   }
-  skDraw(c, z);
+  try { skDraw(c, z); } catch (e) { gErr(e, 'skDraw'); for (const o of SOBJ) if (o.t === 'hole' || o.t === 'bliz') o.bad = (o.bad || 0) + 1; c.restore(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
   if (embers.length) { c.save(); c.globalCompositeOperation = 'lighter'; const px = Math.max(1, Math.round(z * 0.9)); for (const e of embers) { const u = e.age / e.life, [X, Y] = toScr(e.x, e.z, e.h); c.globalAlpha = 1 - u * u; c.fillStyle = u < 0.3 ? '#fff2c0' : u < 0.6 ? '#ffae40' : '#e8501a'; const w = px * e.s; c.fillRect(Math.round(X - w / 2), Math.round(Y - w / 2), w, w); } c.restore(); }
   for (const o of shots) { if (o.wait > 0 || o.hd > 0) continue; const [X, Y] = toScr(o.x, o.z, o.h); c.save(); c.globalCompositeOperation = 'lighter';
     if (o.kind === 'arrow' && o.vol) {   // 연사: a spectral hunting arrow - a tapering wind ribbon along its real path with two wisps winding round it and motes shed off it,
@@ -4484,13 +4506,16 @@ function audioTick(dt) { battleTick(); const sh = MAP.shore || [], E = AENV;
   if (aShore >= 0) { const s = aShore * 0.5, ph = clock / 7.5 - s * 0.004 + 0.25 * Math.sin(s * 0.031) + 0.15 * Math.sin(s * 0.083 + 1), cy = Math.floor(ph); E.u = ph - cy; E.amp = 0.8 + 1.4 * (0.5 + 0.5 * Math.sin(cy * 2.4 + s * 0.045) * Math.cos(cy * 1.3 - s * 0.021)); }
   E.sea = Math.max(0, Math.min(1, 1 - (aShoreD - 3) / 40)); E.gulls = E.sea * 0.8; E.wind = Math.max(ZN.w || 0.5, E.sea * 0.6); E.birds = (ZN.b || 0) * (1 - E.sea * 0.8);
   SND.tick(dt, P.x, P.z, E); }
-function frame(t) {
+/* one bad frame must never stop the game: the error is shown once in the chat log, the effect that threw is dropped, the loop goes on */
+function gErr(e, where) { try { console.error(e); if (!gErr.s) gErr.s = new Set(); const k = where + ':' + (e && e.message); if (gErr.s.has(k) || gErr.s.size > 8) return; gErr.s.add(k); log(`[그래픽 오류] ${where}: ${(e && e.message || e + '').slice(0, 90)}`); } catch (e2) {} }
+function frame(t) { try { frame0(t); } catch (e) { lastT = t; gErr(e, 'frame'); try { g.setTransform(1, 0, 0, 1, 0, 0); f2.setTransform(1, 0, 0, 1, 0, 0); } catch (e2) {} } requestAnimationFrame(frame); }
+function frame0(t) {
   const raw = Math.min(0.2, (t - lastT) / 1000 || 0), sub = Math.max(1, Math.ceil(raw / 0.05 - 1e-6)); gqTick(t - lastT); let dt = raw / sub; lastT = t; clock += dt; camDt = raw; if (HIT.stop > 0) { HIT.stop -= raw; dt *= 0.06; }   // hit-stop: the fight freezes for a few hundredths, the camera does not
   if (P.talk && !P.goal) { const n = P.talk; P.talk = null; if (Math.hypot(n.x - P.x, n.z - P.z) < 2.6) openDlg(n.id); }
   for (let i = 1; i < sub; i++) { clock += dt; wTick(); zoneTick(); updatePlayer(dt); if (NET) updateNet(dt); else updateMobs(dt); updateFx(dt); }
   if (!NET) for (let i = 1; i < (window.__ts | 0); i++) { clock += dt; wTick(); zoneTick(); updatePlayer(dt); updateMobs(dt); updateFx(dt); }   // automated play-throughs run the world several steps per frame
   wTick(); zoneTick(); audioTick(dt); updatePlayer(dt); if (NET) updateNet(dt); else updateMobs(dt); updateFx(dt); if (tapMark) tapMark.age += dt; { const on = !P.dead && !!nearDrop(9); if (on !== lootOn) { lootOn = on; $('bLoot').classList.toggle('on', on); } }
-  draw(); if ((fno++ & 1) === 0) drawMini(); if (WM.on && (fno & 7) === 0) wmDraw(); hud(); trainHud(); if ((fno & 15) === 0) todHud(); requestAnimationFrame(frame);   // minimap at half rate
+  draw(); if ((fno++ & 1) === 0) drawMini(); if (WM.on && (fno & 7) === 0) wmDraw(); hud(); trainHud(); if ((fno & 15) === 0) todHud();   // minimap at half rate
 }
 
 // ================= character select: shown until a character is chosen; the choice sets class stats and reloads =================
