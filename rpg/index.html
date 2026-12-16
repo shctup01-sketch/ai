@@ -658,7 +658,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=313" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=314" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8b8f0"/><stop offset=".5" stop-color="#5a3ea8"/><stop offset="1" stop-color="#160a3a"/></linearGradient></defs><path d="M16 3l9 8-9 18-9-18z" fill="url(#gg)" stroke="#06020f" stroke-width="1.4"/><path d="M7 11h18M16 3l-4 8 4 18 4-18z" fill="none" stroke="#d8ccff" stroke-width=".8" opacity=".55"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -740,14 +740,14 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=313"></script>
+<script src="audio.js?v=314"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 313;
+const CELL = 80, AX = 40, AY = 60, V = 314;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -850,6 +850,8 @@ const TWN = { A: '잿빛 야영지', S: '왕도 세리아', W: '바람결 마을
 const GEARX = 20;   // 상점에서 파는 완제 장비 값은 표의 20배 (되팔 때 값은 표 기준 그대로)
 const pr2 = (it, p) => { const b = Array.isArray(p) ? p[0] : p; if (Array.isArray(p)) it.tw = TWN[p[1]]; if (b) { it.pr = b * GEARX; it.sv = Math.floor(b * 0.4); } return it; };
 const iW = (id, n, wt, s, l, hit, add, w, safe, mat, cls, p, o) => IT[id] = pr2({ n, k: 'wpn', wt, ws: [1, s, 0], wl: [1, l, 0], hit, add, w, safe, mat, cls, o: o || {}, two: /2$/.test(wt) || wt === 'bow' || wt === 'staff' }, p);
+/* 리니지 클래식식 MR 강화: 망토 1당 +2, 투구·금속 갑옷 1당 +1, 로브·방패·셔츠는 그대로 */
+const mrPer = it => it.k === 'cloak' ? 2 : it.k === 'helm' || it.k === 'armor' && it.mat !== '천' ? 1 : 0;
 const iA = (id, n, k, ac, w, safe, mat, cls, p, o, set) => IT[id] = pr2({ n, k, ac, w: w || (typeof DW[k] === 'object' ? DW[k][mat] : DW[k]) || 10, safe, mat, cls, o: o || {}, set }, p);
 const iC = (id, n, k, cls, p, o, uq) => IT[id] = pr2({ n, k, w: DW[k], cls, o, acc: 1, uq }, p);
 // ---- 한손검
@@ -1292,7 +1294,7 @@ const stats = () => { const lv = S.lv, B = { str: 0, dex: 0, con: 0, int: 0, wis
   const add = o => { for (const k in o) if (k === 'all') for (const s of STK) B[s] += o.all; else if (k === 'pr') pr.push(o.pr); else if (k in B) B[k] += o[k]; };
   let ac = 10, wi = null, wen = 0;
   for (const k of SLOTS) { const e = eqOf(k); if (!e) continue; const it = IT[e.id], bl = e.bl || 0; add(it.o);
-    if (it.k === 'wpn') { wi = it; wen = (e.en || 0) + bl; if (e.mg && ENCH[e.mg]) pr.push([ENCH[e.mg], 'spell', e.mg]); } else if (it.ac != null) ac -= it.ac + (e.en || 0) + bl; if (it.k !== 'wpn' && it.o && it.o.mr && !it.acc) B.mr += (e.en || 0) + bl;   /* MR 옵션이 붙은 방어구는 강화할 때 MR도 1씩 */   // 축복은 1 더 좋고 저주는 1 나쁘다
+    if (it.k === 'wpn') { wi = it; wen = (e.en || 0) + bl; if (e.mg && ENCH[e.mg]) pr.push([ENCH[e.mg], 'spell', e.mg]); } else if (it.ac != null) ac -= it.ac + (e.en || 0) + bl; if (it.k !== 'wpn' && it.o && it.o.mr && !it.acc) B.mr += ((e.en || 0) + bl) * mrPer(it);   /* MR 강화 상승량은 mrPer */   // 축복은 1 더 좋고 저주는 1 나쁘다
     if (it.set) sets[it.set] = (sets[it.set] || 0) + 1; }
   for (const s in sets) if (sets[s] >= SETS[s].n) { add(SETS[s].o); on.push(s); }
   for (const id in S.bss) if (S.bss[id] > 0 && IT[id]) add(IT[id].bo);
@@ -1333,7 +1335,7 @@ const optTxt = o => Object.keys(o).map(k => k === 't' ? o.t : k === 'pr' ? `공�
 const clsTxt = it => !it.cls || it.cls.length > 2 ? '모든 클래스' : it.cls.split('').map(c => ({ k: '기사', a: it.dj ? '드루이드' : '엘프', m: '마법사' })[c]).join('·') + ' 전용';
 function idesc(it, b) { if (it.st) return (it.bp ? BP[it.bp].d + (S.bf[it.bp] > 0 ? ` · 남은 시간 ${Math.ceil(S.bf[it.bp] / 60)}분` : '') : it.d) + ` · 무게 ${it.w}`; const L = [], en = b && !b.un ? (b.en || 0) + (b.bl || 0) : 0;
   if (it.k === 'wpn' && it.wt === 'staff') L.push(`지팡이 · 주문력 +${it.add + en} (속성 마법 +${(it.add + en) * 10}%, 강화 1당 주문력 +1)`); else if (it.k === 'wpn') L.push(`${WTYPE[it.wt]} · 타격 ${it.ws[1]}${it.wl[1] !== it.ws[1] ? '/' + it.wl[1] : ''} · 명중 ${it.hit + en >= 0 ? '+' : ''}${it.hit + en} · ${it.wt === 'staff' ? '주문력' : '추가 대미지'} +${it.add + en}`); else L.push(KNAME[it.k] + (it.ac != null ? ` · AC ${it.ac + en}` : ''));
-  if (b && b.mg && ENCH[b.mg]) L.push(enchTxt(b.mg)); const o = optTxt(it.o); if (o) L.push(o + (it.k !== 'wpn' && it.o.mr && !it.acc ? ` (강화 1당 MR +1${en ? ` · 지금 MR +${it.o.mr + en}` : ''})` : '')); if (it.set) L.push(`${SETS[it.set].name}(${SETS[it.set].n}부위): ${optTxt(SETS[it.set].o)}`);
+  if (b && b.mg && ENCH[b.mg]) L.push(enchTxt(b.mg)); const o = optTxt(it.o); if (o) L.push(o + (it.k !== 'wpn' && it.o.mr && !it.acc ? (mrPer(it) ? ` (강화 1당 MR +${mrPer(it)}${en ? ` · 지금 MR +${it.o.mr + en * mrPer(it)}` : ''})` : ' (강화해도 MR은 오르지 않는다)') : '')); if (it.set) L.push(`${SETS[it.set].name}(${SETS[it.set].n}부위): ${optTxt(SETS[it.set].o)}`);
   L.push(`${it.mat ? '재질 ' + it.mat + ' · ' : ''}무게 ${it.w}${it.acc ? ' · 강화 불가' : ' · 안전 +' + it.safe} · ${clsTxt(it)}`);
   if (b && b.un) L.push('미확인 — 확인 주문서를 쓰면 축복·저주와 강화 수치가 보여요'); return L.join('<br>'); }
 const MATF = { 강철: 'saturate(.5) brightness(1.15)', 은: 'saturate(.2) brightness(1.4)', 서리은: 'hue-rotate(165deg) saturate(1.1) brightness(1.25)', 흑요석: 'saturate(.6) brightness(.55) hue-rotate(230deg)', 뼈: 'sepia(.8) saturate(.5) brightness(1.3)', '오크 강철': 'hue-rotate(70deg) saturate(.8) brightness(.8)', 돌: 'grayscale(1) brightness(.85)', 비늘: 'hue-rotate(110deg) saturate(1.2)' };
