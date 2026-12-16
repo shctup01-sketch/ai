@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Long capes / tabards that flare and stretch with the stride: below the hips the cloth was skinned to the thighs and calves, so it
 spread sideways whenever a leg swung out and tore open between the leg-weighted and body-weighted parts.
-   python3 tools/autorig/capefix.py <id> [--keep 0.25] [--purple | --back z0,z1] [--dry]
+   python3 tools/autorig/capefix.py <id> [--keep 0.25] [--purple | --back z0,z1] [--arms z0,z1] [--dry]
+--arms z0,z1: also the cloth behind the back between the hips and the neck (the middle strip, and wider out only what is purple cloth, not the shoulder plates): what it had on the arm bones (clavicle, upper/lower arm,
+hand, sleeve chain) goes to spine_03 (fading in from z0 to z1, same sign rule as --back), so swinging the sword arm no longer drags a flap of
+the cape out sideways.
 --back z0,z1: cloth is what hangs behind the legs: a vertex below the pelvis whose z (bind pose, m) is past z0 starts handing over, past z1 fully
 (sign of z0/z1 = the model's back side; the death knight's cape trails toward +z).
 --purple: cloth is told by colour instead (the base-colour texture under the vertex's UV is purple), for a cape over spiked leg armour
@@ -42,7 +45,7 @@ for ni, node in enumerate(G['nodes']):
         at = prim['attributes']; P, _, _ = acc(at['POSITION']); J, joff, jdt = acc(at['JOINTS_0']); W, woff, wdt = acc(at['WEIGHTS_0'])
         Wf = W.astype(float) / (1 if W.dtype.kind == 'f' else np.iinfo(W.dtype).max); Pw = P.astype(float); Jn = J.copy(); Wn = Wf.copy(); ch = 0
         purple = None
-        if '--purple' in sys.argv:
+        if '--purple' in sys.argv or '--arms' in sys.argv:
             mt = G['materials'][prim.get('material', 0)]; img = G['images'][G['textures'][mt['pbrMetallicRoughness']['baseColorTexture']['index']]['source']]; bv = G['bufferViews'][img['bufferView']]
             tex = np.asarray(Image.open(io.BytesIO(bytes(BIN[bv.get('byteOffset', 0):bv.get('byteOffset', 0) + bv['byteLength']]))).convert('RGB').resize((256, 256), Image.BOX)).astype(int)
             UV, _, _ = acc(at['TEXCOORD_0']); u = np.clip((UV[:, 0] % 1) * 256, 0, 255).astype(int); vv = np.clip((UV[:, 1] % 1) * 256, 0, 255).astype(int); c = tex[vv, u]
@@ -53,7 +56,7 @@ for ni, node in enumerate(G['nodes']):
             p = Pw[v]
             if '--back' in sys.argv:
                 z0, z1 = [float(t) for t in sys.argv[sys.argv.index('--back') + 1].split(',')]; f = float(np.clip((p[2] - z0) / (z1 - z0), 0, 1))
-            elif purple is not None:
+            elif purple is not None and '--purple' in sys.argv:
                 if not purple[v]: continue
                 f = 1.0
             else: d = min(seg(p, a, b) for a, b in SEGS); f = np.clip((d - r0) / (r1 - r0), 0, 1)
@@ -69,6 +72,25 @@ for ni, node in enumerate(G['nodes']):
             w[PV] += mv; top = sorted(w.items(), key=lambda t: -t[1])[:4]; tt = sum(x for _, x in top) or 1
             for s in range(4): Jn[v, s], Wn[v, s] = (top[s][0], top[s][1] / tt) if s < len(top) else (top[0][0], 0.0)
             ch += 1
+        if '--arms' in sys.argv and 'spine_03' in ix:
+            a0, a1 = [float(t) for t in sys.argv[sys.argv.index('--arms') + 1].split(',')]; S3 = ix['spine_03']
+            arm = np.array([n.startswith(('clavicle_', 'upperarm_', 'lowerarm_', 'hand_', 'sway_sleeve', 'index_', 'middle_', 'thumb_', 'ring_', 'pinky_')) for n in jn])
+            sy = max(jp['upperarm_l'][1], jp['upperarm_r'][1]); na = 0
+            hy = jp['Head'][1] if 'Head' in jp else sy * 1.1   # above the arm pits only the strip between the shoulder plates (where the cape hangs from)
+            for v in np.nonzero((Pw[:, 1] >= py) & (Pw[:, 1] < hy) & ((np.abs(Pw[:, 0]) < 0.12 * H) | purple))[0]:
+                f = float(np.clip((Pw[v, 2] - a0) / (a1 - a0), 0, 1))
+                if purple[v]: f = max(f, float(np.clip((Pw[v, 2] - a0 + 2 * (a1 - a0) * 0.4) / ((a1 - a0) * 0.8), 0, 1)))   # cape cloth wraps round the sides: hand it over from 0.8 band ahead of z0
+                if f <= 0: continue
+                w = collections.defaultdict(float); mv = 0.0
+                for s in range(4):
+                    if Wf[v, s] <= 0: continue
+                    if arm[J[v, s]]: give = Wf[v, s] * f; mv += give; w[int(J[v, s])] += Wf[v, s] - give
+                    else: w[int(J[v, s])] += Wf[v, s]
+                if mv < 1e-3: continue
+                w[S3] += mv; top = sorted(w.items(), key=lambda t: -t[1])[:4]; tt = sum(x for _, x in top) or 1
+                for s in range(4): Jn[v, s], Wn[v, s] = (top[s][0], top[s][1] / tt) if s < len(top) else (top[0][0], 0.0)
+                na += 1
+            print('%s: %d back-cloth vertices taken off the arms' % (node.get('name'), na)); ch += na
         print('%s: %d of %d vertices below the pelvis moved toward the pelvis (keep %.2f), height %.2f' % (node.get('name'), ch, int((Pw[:, 1] < py).sum()), keep, H)); tot += ch
         if not dry and ch:
             BIN[joff:joff + Jn.nbytes] = Jn.astype(jdt).tobytes(); Wo = Wn if W.dtype.kind == 'f' else np.round(Wn * np.iinfo(W.dtype).max); BIN[woff:woff + W.nbytes] = Wo.astype(wdt).tobytes()
