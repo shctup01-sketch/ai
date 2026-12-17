@@ -964,7 +964,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=335" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=336" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32" viewBox="0 0 32 32"><defs><radialGradient id="gg" cx=".34" cy=".3" r=".85"><stop offset="0" stop-color="#e6fff4"/><stop offset=".42" stop-color="#3cc597"/><stop offset="1" stop-color="#0a4a39"/></radialGradient></defs><circle cx="16" cy="16" r="13" fill="url(#gg)" stroke="#04241b" stroke-width="1.4"/><circle cx="16" cy="16" r="9.8" fill="none" stroke="#e6fff4" stroke-opacity=".45" stroke-width=".9"/><path d="M20.6 11.4a6.2 6.2 0 1 0 0 9.2" fill="none" stroke="#063a2c" stroke-width="2.8" stroke-linecap="round"/><path d="M20.1 10.9a6.2 6.2 0 1 0 0 9.2" fill="none" stroke="#f2fff9" stroke-width="1.1" stroke-linecap="round" stroke-opacity=".75"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -1048,14 +1048,14 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=335"></script>
+<script src="audio.js?v=336"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 335;
+const CELL = 80, AX = 40, AY = 60, V = 336;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1811,16 +1811,15 @@ function shopHtml() { const tn = townN(), tab = SHOP.tab, row = (ic, name, d, bt
 // ---- 캐시샵 (캐시 상점): 캐시(S.gem)로 편의·성장·상자·외형 상품을 산다. 강한 장비를 직접 팔지 않는다 (리니지식 혼합).
 //   캐시 충전(실제 결제)은 정식 출시 때 결제 서버와 함께 연다 — 지금은 충전 버튼이 안내만 띄운다. 확률형 상자는 확률을 모두 공개한다.
 const CGEM = '<svg class="cgem" viewBox="0 0 32 32"><defs><radialGradient id="cgg" cx=".34" cy=".3" r=".85"><stop offset="0" stop-color="#e6fff4"/><stop offset=".42" stop-color="#3cc597"/><stop offset="1" stop-color="#0a4a39"/></radialGradient></defs><circle cx="16" cy="16" r="13" fill="url(#cgg)" stroke="#04241b" stroke-width="1.4"/><circle cx="16" cy="16" r="9.8" fill="none" stroke="#e6fff4" stroke-opacity=".45" stroke-width=".9"/><path d="M20.6 11.4a6.2 6.2 0 1 0 0 9.2" fill="none" stroke="#063a2c" stroke-width="2.8" stroke-linecap="round"/><path d="M20.1 10.9a6.2 6.2 0 1 0 0 9.2" fill="none" stroke="#f2fff9" stroke-width="1.1" stroke-linecap="round" stroke-opacity=".75"/></svg>';
-const CTAB = [['rec', '추천'], ['conv', '편의'], ['grow', '성장'], ['box', '상자'], ['look', '외형'], ['dia', '캐시 충전']];
+const CTAB = [['rec', '추천'], ['conv', '편의'], ['look', '외형'], ['dia', '캐시 충전']];
 const CBOX = {
   b1: [['tp_home', 5, 34], ['tp_rand', 10, 30], ['c_gold', 1, 16], ['c_exp', 1, 10], ['c_luck', 1, 10]] };
-// the 캐시 상점 sells only convenience: nothing that makes a character stronger (no potions, buff or enchant scrolls, no stats)
+// the 캐시 상점 sells only convenience: nothing that makes a character stronger or grow faster (no potions, buff or enchant scrolls,
+// no stats, no exp / drop / Ruen boosts). The boost items and boxes sold before keep working for whoever still holds them
 const CTTL = { t1: ['새벽의 수호자', '#e8d9a8'], t2: ['잿빛 사냥꾼', '#c8c2b8'], t3: ['심연을 걷는 자', '#c9a8ff'], t4: ['드라엔의 영웅', '#ffd36a'] };
 const CBL = { xp: 20, gd: 20 }, CBLW = 300, DAY = 864e5;
 const CSP = {
-  newbie: { tab: 'rec', n: '신규 모험가 꾸러미', ic: 'c_newbie', pr: 3000, lim: 1, bd: '1회 한정', hot: 1, s: '여우 펫 · 가방 +8칸 · 비약 3개', d: '처음 드라엔에 발을 들인 모험가를 위한 꾸러미예요. 황금 여우가 이미 있으면 대신 캐시 1,500을 돌려드려요.', got: [['pet_fox', 1], ['@bag', 1], ['c_exp', 3], ['tp_rand', 20], ['tp_home', 10], ['hp2', 30]] },
-  bless: { tab: 'rec', n: '드라엔의 축복 (30일)', ic: 'c_bless', pr: 4900, bd: 'BEST', hot: 1, s: '경험치 +20% · 루엔 +20% · 무게 +300', d: '30일 동안 경험치 +20%, 루엔 획득 +20%, 최대 무게 +300이 적용돼요. 접속하지 않아도 기간은 흘러요. 다시 사면 기간이 30일 늘어나요.', got: [['@bless', 30]] },
-  grow: { tab: 'rec', n: '성장 꾸러미', ic: 'c_exp', pr: 4500, wk: 3, bd: '25% 할인', s: '성장의 비약 5 + 행운의 부적 5', d: '성장의 비약 5개와 행운의 부적 5개를 묶었어요. 따로 살 때보다 25% 싸요. 한 주에 3번까지 살 수 있어요.', got: [['c_exp', 5], ['c_luck', 5]] },
+  newbie: { tab: 'rec', n: '신규 모험가 꾸러미', ic: 'c_newbie', pr: 3000, lim: 1, bd: '1회 한정', hot: 1, s: '여우 펫 · 가방 +8칸 · 주문서 30장', d: '처음 드라엔에 발을 들인 모험가를 위한 꾸러미예요. 황금 여우가 이미 있으면 대신 캐시 1,500을 돌려드려요.', got: [['pet_fox', 1], ['@bag', 1], ['tp_rand', 20], ['tp_home', 10]] },
   fox: { tab: 'conv', n: '황금 여우 (루팅 펫)', ic: 'c_fox', pr: 4000, lim: 1, s: '떨어진 루엔과 아이템을 대신 주움', d: '곁을 따라다니며 주인 근처 9m 안에 떨어진 루엔과 아이템을 달려가 대신 주워 와요. 영구 소장 상품이에요.', got: [['pet_fox', 1]] },
   bag: { tab: 'conv', n: '가방 확장권', ic: 'c_bag', pr: 1500, s: '가방 +8칸 (최대 80칸)', d: '가방을 8칸 넓혀요. 루엔 확장과 합쳐 최대 5번(80칸)까지 늘릴 수 있어요.', got: [['@bag', 1]], max: () => BAGX.length - (S.bx || 0) },
   vend_s: { tab: 'conv', n: '소형 자판대 설치권 (30일)', ic: 'c_vend_s', pr: 5900, q: 1, bd: 'NEW', s: '나무 좌판 · 판매 6칸 · 매입 2칸', d: '드라엔 시장의 빈 자리에 소박한 나무 좌판을 세워요. 팔 물건 6칸, 살 물건 2칸을 올려 두면 시장 손님들과 30일 동안 알아서 거래해요. 사냥 중이거나 접속하지 않아도 거래는 계속돼요. 판매 수수료가 없어요. 이미 자판대가 있으면 기간이 30일 늘고 좌판이 소형으로 바뀌어요.', got: [['c_vend_s', 1]] },
@@ -1828,11 +1827,6 @@ const CSP = {
   vend_l: { tab: 'conv', n: '대형 자판대 설치권 (30일)', ic: 'c_vend_l', pr: 19900, q: 1, bd: 'BEST', hot: 1, s: '금장식 벨벳 천막 · 판매 16칸 · 매입 8칸', d: '금장식 기둥과 벨벳 천막, 갑옷과 검을 진열한 화려한 대형 자판대를 세워요. 시장에서 가장 눈에 띄어요. 팔 물건 16칸, 살 물건 8칸으로 30일 동안 알아서 거래해요. 접속하지 않아도 거래는 계속돼요. 판매 수수료가 없어요. 이미 자판대가 있으면 기간이 30일 늘고 좌판이 대형으로 바뀌어요.', got: [['c_vend_l', 1]] },
   tp: { tab: 'conv', n: '순간이동 주문서 50장', ic: 'c_tp', pr: 600, q: 1, s: '근처 무작위 위치로 이동', d: '순간이동 주문서 50장 묶음이에요.', got: [['tp_rand', 50]] },
   home: { tab: 'conv', n: '마을 귀환 주문서 30장', ic: 'scroll_home', pr: 600, q: 1, s: '가장 가까운 마을로 귀환', d: '마을 귀환 주문서 30장 묶음이에요.', got: [['tp_home', 30]] },
-  exp: { tab: 'grow', n: '성장의 비약', ic: 'c_exp', pr: 600, q: 1, s: '1시간 경험치 +50%', d: '마시면 1시간(사냥한 시간 기준) 동안 몬스터 경험치가 50% 늘어나요. 겹쳐 마시면 시간이 늘어나요 (최대 4시간).', got: [['c_exp', 1]] },
-  luck: { tab: 'grow', n: '행운의 부적', ic: 'c_luck', pr: 600, q: 1, s: '1시간 아이템 드랍 +30%', d: '지니면 1시간 동안 몬스터가 아이템을 떨어뜨릴 확률이 30% 올라가요. 루엔 드랍에는 영향이 없어요.', got: [['c_luck', 1]] },
-  gold: { tab: 'grow', n: '풍요의 주머니', ic: 'c_gold', pr: 400, q: 1, s: '1시간 루엔 획득 +50%', d: '1시간 동안 몬스터가 루엔을 더 자주, 더 많이 떨어뜨려요. 한 번에 떨어지는 루엔은 그래도 400을 넘지 않아요.', got: [['c_gold', 1]] },
-  box1: { tab: 'box', n: '모험가의 보급 상자', ic: 'c_box1', pr: 300, box: 'b1', q: 1, s: '귀환·순간이동 주문서 · 비약 · 부적', d: '열면 아래 목록 중 하나가 나와요.' },
-  box1x: { tab: 'box', n: '보급 상자 10+1', ic: 'c_box1', pr: 3000, box: 'b1', cnt: 11, bd: '1개 더', s: '상자 11개를 한 번에', d: '보급 상자 10개 값에 11개를 열어요.' },
   t1: { tab: 'look', n: '칭호 「새벽의 수호자」', ic: 'c_title', pr: 2000, lim: 1, ttl: 't1', s: '이름 위에 칭호 표시', d: '캐릭터 이름 위에 칭호가 표시돼요. 산 뒤에는 외형 탭에서 언제든 바꿔 달 수 있어요. 능력치는 오르지 않아요.' },
   t2: { tab: 'look', n: '칭호 「잿빛 사냥꾼」', ic: 'c_title', pr: 2000, lim: 1, ttl: 't2', s: '이름 위에 칭호 표시', d: '캐릭터 이름 위에 칭호가 표시돼요. 능력치는 오르지 않아요.' },
   t3: { tab: 'look', n: '칭호 「심연을 걷는 자」', ic: 'c_title', pr: 3000, lim: 1, ttl: 't3', s: '보랏빛 칭호', d: '보랏빛으로 빛나는 칭호예요. 능력치는 오르지 않아요.' },
@@ -1852,13 +1846,13 @@ const cPrice = (v, big) => `<span class="cpr${big ? ' big' : ''}">${CGEM}<b>${fm
 function cashHtml() { const tab = CASH.tab;
   let h = `<div class="cs"><aside class="cs-nav"><div class="cs-logo"><i>DRAEN</i><b>캐시 상점</b></div><nav>${CTAB.map(([k, t]) => `<button class="${k === tab ? 'on' : ''}${k === 'dia' ? ' dia' : ''}" data-a="cst_${k}">${t}</button>`).join('')}</nav>
     <div class="cs-bal"><small>보유 캐시</small>${cPrice(S.gem, 1)}<button class="btn pri" data-a="cst_dia">충전</button></div></aside><main class="cs-main">`;
-  if (tab === 'rec') h += `<div class="cs-ban" style="background-image:url('${AV('icons/cs_banner.webp')}')"><div><small>${cblOn() ? `축복 적용 중 · ${Math.ceil((S.cbl - Date.now()) / DAY)}일 남음` : '30일 동안 계속되는 혜택'}</small><b>드라엔의 축복</b><p>경험치 +20% · 루엔 +20% · 무게 +300</p><button class="btn pri" data-a="cp_bless">자세히 보기</button></div></div>`;
+  if (tab === 'rec') h += `<div class="cs-ban" style="background-image:url('${AV('icons/cs_banner.webp')}')"><div><small>드라엔 시장 · 접속하지 않아도 알아서 팔고 사는 내 가게</small><b>대형 자판대</b><p>금장식 벨벳 천막 · 판매 16칸 · 매입 8칸 · 30일</p><button class="btn pri" data-a="cp_vend_l">자세히 보기</button></div></div>`;
   if (tab === 'dia') { h += `<div class="cs-hd"><b>캐시 충전</b><span>처음 충전하는 상품은 보너스 캐시가 2배예요</span></div><div class="cs-grid">`;
     CDIA.forEach(([n, b, won, ic], i) => { const fst = !(S.cdf || {})[i]; h += `<button class="cs-card dia" data-a="cpay_${i}">${fst && b ? '<i class="cbd">첫 충전 2배</i>' : ''}<span class="cs-art"><span class="cgi cbg">${CGEM}</span></span><b>캐시 ${fmt(n)}</b><small>${b ? `+ 보너스 ${fmt(fst ? b * 2 : b)}` : '&nbsp;'}</small><span class="cwon">₩${fmt(won)}</span></button>`; });
     h += '</div>'; }
   else { if (tab !== 'rec') h += `<div class="cs-hd"><b>${CTAB.find(t => t[0] === tab)[1]}</b><span>${{ conv: '사냥을 편하게 해 주는 상품', grow: '사냥한 시간 동안 효과가 이어져요', box: '확률형 상품 · 상품을 누르면 모든 확률을 볼 수 있어요', look: '능력치에 영향을 주지 않는 꾸미기 상품' }[tab]}</span></div>`;
     h += '<div class="cs-grid">';
-    const POP = ['fox', 'vend_l', 'bag', 'exp'];
+    const POP = ['fox', 'vend_l', 'bag', 'home'];
     for (const [id, p] of Object.entries(CSP).filter(e => e[1].tab === tab).concat(tab === 'rec' ? POP.map(i => [i, CSP[i]]) : [])) { if (tab === 'rec' && id === POP[0]) h += '</div><div class="cs-hd sub"><b>인기 상품</b><span>많이 찾는 상품</span></div><div class="cs-grid">'; const left = cLeft(id), own = p.ttl && cBought(id), wear = own && S.ttl === p.ttl;
       h += `<button class="cs-card${left ? '' : ' sold'}${p.hot ? ' hot' : ''}" data-a="cp_${id}">${p.bd ? `<i class="cbd">${p.bd}</i>` : ''}<span class="cs-art">${cIco(p.ic)}</span><b>${p.n}</b><small${p.ttl ? ` class="tt" style="color:${CTTL[p.ttl][1]}"` : ''}>${p.ttl ? `「${CTTL[p.ttl][0]}」` : p.s}</small>${own ? `<span class="cown">${wear ? '장착 중' : '보유'}</span>` : left ? cPrice(p.pr) : `<span class="cown">${p.wk ? '이번 주 구매 완료' : '구매 완료'}</span>`}${p.wk && left ? `<em>이번 주 ${left}/${p.wk}</em>` : p.lim && left ? '<em>1회 한정</em>' : ''}</button>`; }
     h += '</div>'; }
