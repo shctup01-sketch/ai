@@ -154,3 +154,31 @@ about a screen (10 updates a second: who came into view, who moved, who left, wi
 weapons, level, guild and title). Chat: nearby (30 m), whole realm (once per 5 s) and whisper by
 name. One character per account is in the world at a time; a second login closes the first.
 Positions still come from the clients in this stage; monsters and combat move to the server next.
+
+## The economy is judged by the server (stage 3/4)
+
+Everything that creates value is rolled on the server: `src/econ.js` (the rules, ported from the client) and `src/ops.js`
+(the actions), served as `POST /api/op/:cid {op, a, data}`.
+
+- **Kills** (`kill`): the client reports which monster died where; the server checks the type lives near that spot
+  (`src/where.js`, from `rpg/world/world.json`), the player's live position (within 60 m, when connected to `/live`), a
+  kill-rate and monster-HP-per-second budget, boss cooldowns per realm, and an elite budget. EXP (level gap, buffs, druid pet
+  share, level-ups, base skills), 루엔 and item drops are rolled here; drops get server ids.
+- **Pick-ups** (`pick`): only drops the server handed to this character, once, with bag room.
+- **Quest rewards** (`quest`): paid once, only when the server's own kill count for the quest is reached; `train` counts
+  scarecrow hits for the first quest.
+- **Shop** (`buy` / `sell`), **enchanting** (`enchant`), **crafting** (`craft`), **bag expansion** (`bagx`).
+- **Cash**: the balance lives on the account (`accounts.cash`); `cbuy` spends it in the cash shop. `cpay` charges it with test
+  payments until a real payment provider is wired (`CASH_TEST=0` turns that off).
+- **Saves** (`PUT /api/char/:cid` and the `data` sent with every op) are guarded: level/EXP, 루엔, the item multiset (bag +
+  equipment + counters), skills, bag size, cash purchases and buffs can only go down. The few gains made on the client by
+  rule (reading a skill book, a base skill by level, a druid's gift skills, a buff scroll's time) are allowed when what pays
+  for them is gone in the same save. Anything else that went up is clamped back and returned as `g`; a save older than the
+  last op (`gs` behind) keeps the stored values.
+- A new character starts from the server's starting state, whatever the client sent.
+
+`shared/gamedata.json` is the client's own tables (monsters, drop tables, items, skills, quests, recipes, cash shop), dumped
+by `node tools/gamedata.js` (Playwright). Re-run it after changing those tables in `rpg/index.html`.
+
+Not judged by the server yet: monster HP, movement and damage still run on the client (the server bounds what a kill can be
+worth, not whether the fight happened).

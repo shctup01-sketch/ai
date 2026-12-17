@@ -39,11 +39,11 @@ test('register, login, characters, saves, delete', async () => {
     assert.equal((await call('GET', '/api/name?srv=draen&nm=' + encodeURIComponent('불꽃'))).s, 401);
     assert.equal((await call('GET', '/api/name?srv=draen&nm=' + encodeURIComponent('불꽃'), null, tok)).j.free, false);
 
-    // save: identity fields are forced back to the server's row
-    const sv = await call('PUT', '/api/char/' + cid, { data: { lv: 7, gold: 999, nm: '해킹', acc: 'other', ch: 'knight_m' } }, tok);
+    // save: identity fields are forced back to the server's row; level and 루엔 cannot go up through a save (econ.test.js)
+    const sv = await call('PUT', '/api/char/' + cid, { data: { lv: 7, gold: 250, nm: '해킹', acc: 'other', ch: 'knight_m', zn: 'x' } }, tok);
     assert.equal(sv.s, 200);
     const me = await call('GET', '/api/me', null, tok), row = me.j.chars.find(x => x.cid === cid), d = JSON.parse(row.data);
-    assert.equal(row.lv, 7); assert.equal(d.gold, 999); assert.equal(d.nm, '불꽃'); assert.equal(d.acc, 'hero01'); assert.equal(d.ch, 'mage_f');
+    assert.equal(row.lv, 1); assert.equal(d.gold, 250); assert.equal(d.zn, 'x'); assert.equal(d.nm, '불꽃'); assert.equal(d.acc, 'hero01'); assert.equal(d.ch, 'mage_f');
 
     // another account cannot touch it
     const o = (await call('POST', '/api/register', { id: 'other1', pw: 'pass99' })).j.tok;

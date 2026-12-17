@@ -37,6 +37,7 @@ class Db {
       accLogin: q('UPDATE accounts SET last_login = ?, fails = 0, lock_until = 0 WHERE id = ?'),
       accFail: q('UPDATE accounts SET fails = ?, lock_until = ? WHERE id = ?'),
       accMeta: q('UPDATE accounts SET meta = ? WHERE id = ?'),
+      accCash: q('UPDATE accounts SET cash = ? WHERE id = ?'),
       tokAdd: q('INSERT INTO tokens (hash, acc, created, expires) VALUES (?, ?, ?, ?)'),
       tokGet: q('SELECT acc, expires FROM tokens WHERE hash = ?'),
       tokDel: q('DELETE FROM tokens WHERE hash = ?'),
@@ -80,6 +81,8 @@ class Db {
   gc() { this.q.tokGc.run(Date.now()); }
   account(id) { const a = this.q.accGet.get(id); if (!a) return null; let meta = {}; try { meta = JSON.parse(a.meta); } catch (e) {} return { id: a.id, meta, cash: a.cash, created: a.created }; }
   setMeta(id, meta) { this.q.accMeta.run(JSON.stringify(meta), id); }
+  setCash(id, v) { this.q.accCash.run(Math.max(0, Math.floor(v)), id); }
+  tx(fn) { this.d.exec('BEGIN IMMEDIATE'); try { const r = fn(); this.d.exec('COMMIT'); return r; } catch (e) { try { this.d.exec('ROLLBACK'); } catch (e2) {} throw e; } }
 
   // ---- characters
   chars(acc) { return this.q.chList.all(acc).map(r => ({ cid: r.cid, srv: r.srv, nm: r.nm, ch: r.ch, lv: r.lv, up: r.updated, data: r.data })); }

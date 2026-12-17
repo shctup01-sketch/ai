@@ -25,8 +25,8 @@ async function main() {
   world.start();
   const db = new Db(process.env.DB_FILE || path.join(cfg.DATA_DIR, 'draen.db'));
   const gw = new Gateway({ cfg, bus, store, world });
-  gw.api = new Api({ cfg, db, ipOf: req => gw.ipOf(req) });
   gw.live = new Live({ cfg, db });
+  gw.api = new Api({ cfg, db, ipOf: req => gw.ipOf(req), live: gw.live });
   gw.startHeartbeat();
   await gw.listen();
   console.log(`[draen] listening on ${cfg.HOST}:${cfg.PORT} (ws path /ws) tick ${cfg.TICK_HZ} Hz, snap ${cfg.SNAP_HZ} Hz, max ${cfg.MAX_PLAYERS} players, data ${cfg.DATA_DIR}`);

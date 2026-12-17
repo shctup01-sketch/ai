@@ -1,0 +1,125 @@
+'use strict';
+// Stage 3/4 economy: saves can only lose value, kills / picks / quests / shop / enchant / craft / cash are judged by the server.
+const test = require('node:test');
+const assert = require('node:assert');
+const http = require('http');
+const { Db } = require('../src/db');
+const { Api } = require('../src/api');
+const E = require('../src/econ');
+const { seeded } = require('./helpers');
+
+async function boot(cfg) {
+  const db = new Db(':memory:'), api = new Api({ cfg: cfg || {}, db, ipOf: () => '1.2.3.4' });
+  api.ops.R = seeded(7);
+  const srv = http.createServer((req, res) => { if (!api.handle(req, res)) { res.writeHead(404); res.end(); } });
+  await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  const call = async (m, p, body, tok) => { const r = await fetch(base + p, { method: m, headers: Object.assign({ 'content-type': 'application/json' }, tok ? { authorization: 'Bearer ' + tok } : {}), body: body ? JSON.stringify(body) : undefined }); return { s: r.status, j: await r.json().catch(() => null) }; };
+  const tok = (await call('POST', '/api/register', { id: 'hero01', pw: 'abc123' })).j.tok;
+  const cid = (await call('POST', '/api/char', { srv: 'draen', ch: 'knight_m', nm: '용사', data: { lv: 99, gold: 1e9, bag: [{ id: 'scrW', n: 99 }] } }, tok)).j.cid;
+  const get = async () => JSON.parse((await call('GET', '/api/me', null, tok)).j.chars.find(c => c.cid === cid).data);
+  const op = (op, a, data) => call('POST', '/api/op/' + cid, { op, a, data }, tok);
+  return { db, api, call, tok, cid, get, op, stop: () => { api.close(); srv.close(); db.close(); } };
+}
+
+test('a new character starts from the server state, not the one sent', async () => {
+  const T = await boot();
+  try { const d = await T.get(); assert.equal(d.lv, 1); assert.equal(d.gold, 300); assert.equal(d.bag.length, 0); assert.equal(d.eq.wpn.id, 'sw_app'); assert.ok(d.skl.s1); }
+  finally { T.stop(); }
+});
+
+test('PUT: value can go down, never up', async () => {
+  const T = await boot();
+  try {
+    const d = await T.get(); const cheat = Object.assign({}, d, { lv: 50, gold: 999999, pot: 9999, bag: [{ id: 'ar_sage', en: 9 }], skl: Object.assign({ s2: 1 }, d.skl), eq: Object.assign({}, d.eq, { ring1: { id: 'rg_ruby', en: 0 } }) });
+    const r = await T.call('PUT', '/api/char/' + T.cid, { data: cheat }, T.tok); assert.equal(r.s, 200); assert.ok(r.j.fix && r.j.g);
+    const s = await T.get(); assert.equal(s.lv, 1); assert.equal(s.gold, 300); assert.equal(s.pot, 10); assert.equal(s.bag.length, 0); assert.ok(!s.skl.s2); assert.ok(!s.eq.ring1);
+    const down = Object.assign({}, s, { gold: 100, pot: 3 }); delete down.eq.helm;   // spending is fine
+    const r2 = await T.call('PUT', '/api/char/' + T.cid, { data: down }, T.tok); assert.ok(!r2.j.fix);
+    const s2 = await T.get(); assert.equal(s2.gold, 100); assert.equal(s2.pot, 3); assert.ok(!s2.eq.helm);
+  } finally { T.stop(); }
+});
+
+test('kills are rolled on the server: EXP, levels, drops, pick-up; places and rates are checked', async () => {
+  const T = await boot();
+  try {
+    let r = await T.op('kill', { k: [{ t: 'w01', x: 0, z: 0 }] }); assert.equal(r.s, 200);
+    const k = r.j.r.k[0]; assert.ok(k.exp >= 1, JSON.stringify(k)); assert.equal(r.j.g.exp, k.exp); assert.equal(r.j.g.kills, 1);
+    r = await T.op('kill', { k: [{ t: 'w70', x: 0, z: 0 }] }); assert.equal(r.j.r.k[0].no, 'place', 'a Lv70 monster does not live in the starting town');
+    r = await T.op('kill', { k: [{ t: 'nope', x: 0, z: 0 }] }); assert.equal(r.j.r.k[0].no, 'type');
+    // many kills: levels go up and base skills come with them; gold and items drop as server drop ids
+    let drops = []; for (let i = 0; i < 6; i++) { r = await T.op('kill', { k: Array.from({ length: 10 }, () => ({ t: 'boar', x: -6, z: 118 })) }); for (const x of r.j.r.k) drops.push(...(x.drops || [])); }
+    assert.ok(r.j.g.lv > 1, 'levelled: ' + r.j.g.lv); assert.ok(drops.length > 0);
+    const g0 = r.j.g.gold, gd = drops.filter(x => x.id === 'gold'), it = drops.filter(x => x.id !== 'gold');
+    r = await T.op('pick', { d: drops.map(x => x.d) }); assert.equal(r.j.g.gold, g0 + gd.reduce((a, x) => a + x.n, 0));
+    r = await T.op('pick', { d: [drops[0].d] }); assert.equal(r.j.r.got[0].no, 'gone', 'a drop is picked once');
+    if (it.length) assert.ok(r.j.g.bag.length + Object.keys(r.j.g.eq).length > 0);
+    // the kill-rate bucket: a flood of kills stops paying
+    let no = 0; for (let i = 0; i < 6; i++) { r = await T.op('kill', { k: Array.from({ length: 40 }, () => ({ t: 'w01', x: 0, z: 0 })) }); no += r.j.r.k.filter(x => x.no === 'rate').length; }
+    assert.ok(no > 0, 'rate limited');
+  } finally { T.stop(); }
+});
+
+test('quests pay once, only for kills the server counted', async () => {
+  const T = await boot();
+  try {
+    const d = await T.get(); d.qa = 1; d.qn = 0; await T.call('PUT', '/api/char/' + T.cid, { data: d }, T.tok);
+    let r = await T.op('quest', { qi: 0 }); assert.equal(r.j.err, 'not_done');
+    const q = E.QD[0]; assert.ok(q);
+    // quest 0's event: count what it needs
+    if (q.ev === 'scare') await T.op('train', { n: q.goal }); else for (let i = 0; i < q.goal; i++) await T.op('kill', { k: [{ t: q.ev, x: 0, z: 0 }] });
+    r = await T.op('quest', { qi: 0 }); assert.ok(!r.j.err, JSON.stringify(r.j) + JSON.stringify(q)); assert.equal(r.j.g.qi, 1);
+    r = await T.op('quest', { qi: 0 }); assert.ok(r.j.err);
+  } finally { T.stop(); }
+});
+
+test('shop, sell, enchant, craft, bag', async () => {
+  const T = await boot();
+  try {
+    let r = await T.op('buy', { id: 'ar_sage', n: 1 }); assert.equal(r.j.err, 'not_sold');
+    r = await T.op('buy', { id: 'hp1', n: 5 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.pot, 15); assert.equal(r.j.g.gold, 300 - 5 * E.IT.hp1.pr);
+    r = await T.op('buy', { id: 'scrW', n: 1 }); assert.equal(r.j.err, 'gold');
+    r = await T.op('sell', { c: 'c_hp1', n: 2, sell: 1 }); assert.equal(r.j.g.pot, 13); assert.equal(r.j.r.gold, 2 * E.IT.hp1.sv);
+    // enchant: give scrolls through the db (as if bought), then enchant the weapon up to its safe level
+    const d = await T.get(); d.scrW = 3; d._sv.gs = d._sv.gs || 0; T.db.saveChar('hero01', T.cid, d);
+    const safe = E.IT[d.eq.wpn.id].safe; r = await T.op('enchant', { slot: 'wpn' });
+    if (safe > 0) { assert.equal(r.j.r.ok, 1); assert.equal(r.j.g.eq.wpn.en, 1); } assert.equal(r.j.g.scrW, 2);
+    r = await T.op('enchant', { slot: 'ring1' }); assert.equal(r.j.err, 'bad_slot');
+    r = await T.op('craft', { i: 0 }); assert.equal(r.j.err, 'mats');
+    r = await T.op('bagx', {}); assert.equal(r.j.err, 'gold');
+    r = await T.op('nope', {}); assert.equal(r.j.err, 'bad_op');
+  } finally { T.stop(); }
+});
+
+test('cash: charge (test payments) and the cash shop; cash cannot be written by a save', async () => {
+  const T = await boot();
+  try {
+    let r = await T.op('cbuy', { id: 'bag' }); assert.equal(r.j.err, 'cash');
+    r = await T.op('cpay', { i: 1 }); assert.ok(!r.j.err); const c1 = r.j.g.gem; assert.ok(c1 > 5900);
+    r = await T.op('cbuy', { id: 'bag' }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.bx, 1); assert.equal(r.j.g.gem, c1 - E.CSP.bag.pr);
+    r = await T.op('cbuy', { id: 't1' }); assert.equal(r.j.g.ttl, 't1'); r = await T.op('cbuy', { id: 't1' }); assert.equal(r.j.err, 'limit');
+    const d = await T.get(); d.gem = 1e9; d.bx = 5; await T.call('PUT', '/api/char/' + T.cid, { data: d }, T.tok);
+    const s = await T.get(); assert.equal(s.gem, c1 - E.CSP.bag.pr - E.CSP.t1.pr); assert.equal(s.bx, 1);
+    const T2 = await boot({ CASH_TEST: '0' }); try { assert.equal((await T2.op('cpay', { i: 0 })).j.err, 'no_payments'); } finally { T2.stop(); }
+  } finally { T.stop(); }
+});
+
+test('a save older than the last op keeps the stored guarded fields', async () => {
+  const T = await boot();
+  try {
+    const old = await T.get();   // gs 0
+    await T.op('buy', { id: 'hp1', n: 2 });
+    old.gold = 0; old.pot = 0;   // e.g. spent before the op landed: the stale copy does not win
+    const r = await T.call('PUT', '/api/char/' + T.cid, { data: old }, T.tok); assert.ok(r.j.g);
+    const s = await T.get(); assert.equal(s.pot, 12); assert.equal(s.gold, 300 - 2 * E.IT.hp1.pr);
+  } finally { T.stop(); }
+});
+
+test('reading a skill book in the save learns it; a buff scroll gives its time', () => {
+  const prev = E.fresh({ ch: 'knight_m' }, 'knight_m'); prev.lv = 20; prev._sv = { gs: 0 };
+  const s = E.GD.SKD.knight.find(x => x.bk && E.IT[x.bk] && x.src !== 'base' && !x.job); prev.bag = [{ id: s.bk, n: 1 }, { id: 'c_exp', n: 2 }];
+  const next = JSON.parse(JSON.stringify(prev)); next.bag = []; next.skl[s.id] = 1; next.bss = { c_exp: 7200 };
+  E.guard(prev, next, 0); assert.ok(next.skl[s.id]); assert.equal(next.bss.c_exp, 7200);
+  const cheat = JSON.parse(JSON.stringify(prev)); cheat.skl[s.id] = 1; cheat.bss = { c_exp: 7200 };
+  E.guard(prev, cheat, 0); assert.ok(!cheat.skl[s.id]); assert.ok(!cheat.bss.c_exp);
+});

@@ -970,7 +970,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=339" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=340" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32" viewBox="0 0 32 32"><defs><radialGradient id="gg" cx=".34" cy=".3" r=".85"><stop offset="0" stop-color="#e6fff4"/><stop offset=".42" stop-color="#3cc597"/><stop offset="1" stop-color="#0a4a39"/></radialGradient></defs><circle cx="16" cy="16" r="13" fill="url(#gg)" stroke="#04241b" stroke-width="1.4"/><circle cx="16" cy="16" r="9.8" fill="none" stroke="#e6fff4" stroke-opacity=".45" stroke-width=".9"/><path d="M20.6 11.4a6.2 6.2 0 1 0 0 9.2" fill="none" stroke="#063a2c" stroke-width="2.8" stroke-linecap="round"/><path d="M20.1 10.9a6.2 6.2 0 1 0 0 9.2" fill="none" stroke="#f2fff9" stroke-width="1.1" stroke-linecap="round" stroke-opacity=".75"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -1055,14 +1055,14 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=339"></script>
+<script src="audio.js?v=340"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 339;
+const CELL = 80, AX = 40, AY = 60, V = 340;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1150,7 +1150,7 @@ if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL
     if (keep && raw.length > 60000) return;
     if (keep) { clearTimeout(ONL.tm); ONL.tm = 0; }
     const r = await ONL.call('PUT', '/char/' + cid, '{"data":' + raw + '}', keep);
-    if (r.s === 200) { if (ONL.dirty()[cid] === v) ONL.setDirty(cid, 0); ONL.lostT = 0; }
+    if (r.s === 200) { if (ONL.dirty()[cid] === v) ONL.setDirty(cid, 0); ONL.lostT = 0; if (r.j && r.j.g && typeof svPut === 'function') svPut(cid, r.j.g); }
     else if (r.s === 404) ONL.setDirty(cid, 0);
     else if (r.s === 401) { if (!ONL.lostT) { ONL.lostT = 1; if (typeof toast === 'function') toast('로그인이 만료되어 서버에 저장하지 못했어요. 다시 로그인해 주세요'); } }
     else if (!keep && ONL.dirty()[cid] && !ONL.tm) ONL.tm = setTimeout(() => { ONL.tm = 0; ONL.push(cid); }, r.s === 429 ? 8000 : 15000); },
@@ -1618,7 +1618,7 @@ const KIT = NET ? KIT_NET : { knight: { wpn: 'sw_app', shield: 'sd_wood', helm: 
 const SLOTS = ['wpn', 'shield', 'helm', 'armor', 'shirt', 'cloak', 'gloves', 'boots', 'neck', 'ring1', 'ring2', 'ear', 'belt'];
 // 가방 확장: 기본 40칸, 루엔으로 한 번에 8칸씩 5번까지 (최대 80칸). S.bx = 확장한 횟수 (캐릭터마다)
 const BAGX = [100000, 300000, 600000, 1000000, 2000000], bagN = () => 40 + 8 * Math.min(BAGX.length, S.bx || 0);
-function bagExpand() { const i = S.bx || 0, c = BAGX[i]; if (NET || c == null) return; if (S.gold < c) { toast(`루엔이 부족합니다 (${fmt(c)} 루엔 필요)`); return; } S.gold -= c; S.bx = i + 1; log(`가방을 확장했습니다. (${bagN() - 8} → ${bagN()}칸, −${fmt(c)} 루엔)`); toast(`가방 ${bagN()}칸`); SND.play('pickup', P.x, P.z, 'gold'); save(); }
+function bagExpand() { const i = S.bx || 0, c = BAGX[i]; if (NET || c == null) return; if (S.gold < c) { toast(`루엔이 부족합니다 (${fmt(c)} 루엔 필요)`); return; } if (ONL) { svOp('bagx', {}).then(x => { if (x.err) { svErr(x); return; } log(`가방을 확장했습니다. (${bagN() - 8} → ${bagN()}칸, −${fmt(c)} 루엔)`); toast(`가방 ${bagN()}칸`); SND.play('pickup', P.x, P.z, 'gold'); if ($('modal').classList.contains('on')) openDlg(dlgKind); }); return; } S.gold -= c; S.bx = i + 1; log(`가방을 확장했습니다. (${bagN() - 8} → ${bagN()}칸, −${fmt(c)} 루엔)`); toast(`가방 ${bagN()}칸`); SND.play('pickup', P.x, P.z, 'gold'); save(); }
 // carried things: S.eq[slot] = worn piece { id, en(강화), bl(1 축복, −1 저주), un(미확인) } · S.bag = pieces and stacks { id, n } · potions and enchant scrolls stay in their old counters (the server knows those)
 const CNT = { hp1: ['pot'], scrW: ['scrW'], scrA: ['scrA'], pc: ['bp', 'c'], ph: ['bp', 'h'], pw: ['bp', 'w'], ps: ['bp', 's'] };
 const cGet = id => { const c = CNT[id]; return (c[1] ? S[c[0]][c[1]] : S[c[0]]) || 0; }, cAdd = (id, n) => { const c = CNT[id]; if (c[1]) S[c[0]][c[1]] = cGet(id) + n; else S[c[0]] = cGet(id) + n; };
@@ -1784,14 +1784,14 @@ function nearDrop(maxD, skip) { let best = null, bd = maxD; for (const d of drop
 function startPick(d, chain) { if (P.dead || !d) return; P.engage = false; P.wantSkill = null; P.talk = null; if (Math.hypot(d.tx - P.x, d.tz - P.z) > 1.4) goTo(d.tx, d.tz); else { P.goal = null; P.path = null; } P.pick = d; P.chain = chain; P.pickT = 0; }
 function lootBtn() { if (P.dead) return; const d = nearDrop(9, 1) || nearDrop(9); if (d) startPick(d, 0); else log('주변에 주울 물건이 없습니다.'); }
 // the hero bends down (KA.pick): everything within reach of the hand goes into the bag in one motion
-function takeDrops() { let got = 0; const one = P.pd && drops.indexOf(P.pd) >= 0 && Math.hypot(P.pd.tx - P.x, P.pd.tz - P.z) <= 1.6 ? P.pd : nearDrop(1.15); P.pd = null; for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; if (d !== one) continue;
+function takeDrops() { let got = 0; const one = P.pd && drops.indexOf(P.pd) >= 0 && Math.hypot(P.pd.tx - P.x, P.pd.tz - P.z) <= 1.6 ? P.pd : nearDrop(1.15); P.pd = null; if (ONL) { if (one) svPick(one); return; } for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; if (d !== one) continue;
     if (d.id === 'gold') { S.gold += d.n; drops.splice(i, 1); got = 2; log(`루엔을 획득했습니다. (+${d.n.toLocaleString()})`); addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); }
     else if (give(d.id, d.n, d.e)) { drops.splice(i, 1); got++; log(`아이템을 획득했습니다. (${d.e ? '미확인 ' : ''}${dropName(d)})`); addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); }
     else { d.no = 1; log(`${IT[d.id].n}을(를) 주울 수 없습니다. (${WT.lv >= 3 ? '무게 초과' : '가방 가득'})`); } }
   if (got) { SND.play('pickup', P.x, P.z, got === 2 ? 'gold' : 'item'); save(); } }
 // ---- 루팅 펫(캐시): S.pet이 켜져 있으면 곁을 따라다니다 주인 근처(9m)에 떨어진 것을 달려가 대신 줍는다
 let PET = null; const PET_R = 30;   // 황금 여우 습득 거리(m): 플레이어 기준
-function petGrab(d) { const i = drops.indexOf(d); if (i < 0) return;
+function petGrab(d) { const i = drops.indexOf(d); if (i < 0) return; if (ONL) { svPick(d, 1); return; }
   if (d.id === 'gold') { S.gold += d.n; log(`황금 여우가 루엔을 주워 왔습니다. (+${d.n.toLocaleString()})`); }
   else if (give(d.id, d.n, d.e)) log(`황금 여우가 아이템을 주워 왔습니다. (${d.e ? '미확인 ' : ''}${dropName(d)})`);
   else { d.no = 1; return; }
@@ -1934,6 +1934,7 @@ function cashBuy(id) { const p = CSP[id], left = cLeft(id), q = Math.max(1, Math
   const real = items.filter(([g]) => g[0] !== '@'), newSlots = real.filter(([g]) => !IT[g].st || !have(g)).length;
   if (real.length && WT.lv >= 3) { toast('무게 100% — 가방을 비운 뒤에 사 주세요'); return; }
   if (newSlots > bagN() - bagUsed()) { toast(`가방 칸이 ${newSlots - (bagN() - bagUsed())}칸 모자라요`); return; }
+  if (ONL) { svOp('cbuy', { id, q }).then(x => { if (x.err) { svErr(x); return; } SND.ui('open'); log(`[캐시 상점] ${p.n}${q > 1 ? ' ×' + q : ''} — 캐시 ${fmt(cost)}`); CASH.pop = null; CASH.q = 1; CASH.got = { title: p.ttl ? `칭호 「${CTTL[p.ttl][0]}」 장착` : p.n, items: p.ttl ? [] : x.r.items }; if (dlgKind === 'cash' && $('modal').classList.contains('on')) openDlg('cash'); }); return; }
   S.gem -= cost; S.cb = S.cb || {}; S.cb[id] = (S.cb[id] || 0) + q; if (p.wk) { if (!S.cbw || S.cbw.w !== cwk()) S.cbw = { w: cwk() }; S.cbw[id] = (S.cbw[id] || 0) + q; }
   for (const [g, n] of items) { if (g === '@bag') S.bx = Math.min(BAGX.length, (S.bx || 0) + n); else if (g === '@bless') S.cbl = Math.max(Date.now(), S.cbl || 0) + n * DAY; else give(g, n); }
   if (id === 'newbie' && !items.some(g => g[0] === 'pet_fox')) { S.gem += 1500; items.push(['@gem', 1500]); }
@@ -2420,6 +2421,7 @@ function craftHtml(kind) { const who = CRAFT_AS[kind], tn = townN(), L = RCP.map
   return h + `</div><button class="x" data-a="close" aria-label="닫기">✕</button>`; }
 function craft(i) { const r = RCP[i], fee = rcpFee(r), it = IT[r[2]]; if (S.gold < fee) { toast('루엔이 부족합니다'); return; } if (!r.slice(4).every(([id, n]) => have(id) >= n)) { toast('재료가 부족합니다'); return; }
   if (WT.lv >= 3 || bagUsed() >= bagN() && !have(r[2])) { toast(WT.lv >= 3 ? '무게 100% — 더 들 수 없습니다' : '가방이 가득 찼습니다'); return; }
+  if (ONL) { svOp('craft', { i, cf: ST.cf || 0 }).then(x => { if (x.err) { svErr(x); return; } log(`${it.n}을(를) 만들었습니다.`); toast('제작 완료'); if (dlgKind && $('modal').classList.contains('on')) openDlg(dlgKind); }); return; }
   for (const [id, n] of r.slice(4)) take(id, n); S.gold -= fee; give(r[2], 1); log(`${it.n}을(를) 만들었습니다.`); toast('제작 완료'); save(); }
 let ST = stats(); P.hp = ST.maxHp; P.mp = ST.maxMp; wUpd(); WOK = 1;
 // ---- buff potions (design doc 물약): drop-only class potions last 10 min, 신속 물약 5 min; attack and move speed bonuses all add up (용기 + 신속 stack) ----
@@ -2702,19 +2704,53 @@ function hurtMob(m, mult, kind) {
 }
 function killMob(m) {
   m.dead = true; m.deadT = 0; m.hp = 0; if (P.target === m) P.target = null;
-  if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; if (T.dragon) dragonDie(m); else { SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); } if (T.boss || clock - (HIT.kT || -9) > 1.2) { HIT.kT = clock; HIT.stop = Math.max(HIT.stop, 0.09); } shake = Math.max(shake, 4);   /* the kill pause at most once per 1.2 s: a crowd dying tick after tick under an area spell froze the fight at every tick */ gainExp(Math.max(1, Math.round(T.exp * m.rw * (T.tank || 1) * expMul(m.lv) * cbm('xp')))); gdKill(T); const DR = DROP[m.type], [LT, jack] = NET ? [[], 0] : loot(m), [g, jg] = NET ? [Math.round(T.gold * m.rw * (0.7 + Math.random() * 0.6)), 0] : goldRoll(m, T, jack, cbm('gd')); if (g + jg > 0) { dropItem('gold', g + jg, jg ? 1 : 0, m.x, m.z); SND.play('coins', m.x, m.z, T.boss ? 12 : m.elite ? 8 : 5); }
+  if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; if (T.dragon) dragonDie(m); else { SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); } if (T.boss || clock - (HIT.kT || -9) > 1.2) { HIT.kT = clock; HIT.stop = Math.max(HIT.stop, 0.09); } shake = Math.max(shake, 4);   /* the kill pause at most once per 1.2 s: a crowd dying tick after tick under an area spell froze the fight at every tick */ if (ONL) { svKill(m); gdKill(T); qEvent(m.type); } else { gainExp(Math.max(1, Math.round(T.exp * m.rw * (T.tank || 1) * expMul(m.lv) * cbm('xp')))); gdKill(T); const DR = DROP[m.type], [LT, jack] = NET ? [[], 0] : loot(m), [g, jg] = NET ? [Math.round(T.gold * m.rw * (0.7 + Math.random() * 0.6)), 0] : goldRoll(m, T, jack, cbm('gd')); if (g + jg > 0) { dropItem('gold', g + jg, jg ? 1 : 0, m.x, m.z); SND.play('coins', m.x, m.z, T.boss ? 12 : m.elite ? 8 : 5); }
     if (g + jg > 0) for (let i = 0; i < (T.boss ? 14 : m.elite ? 8 : 5); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 2.4, vz: (Math.random() - 0.5) * 1.6, vh: 2.5 + Math.random() * 1.5, t: 0 });
     if (jg) { toast(`${jack >= 20 ? '대박!' : '루엔 주머니!'} 루엔 ${jg.toLocaleString()}`); log(`${jack >= 20 ? '대박! ' : ''}묵직한 루엔 주머니가 떨어졌습니다.`); SND.play('coins', m.x, m.z, 12); for (let i = 0; i < (jack >= 20 ? 26 : 12); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 3.4, vz: (Math.random() - 0.5) * 2.4, vh: 2.5 + Math.random() * 2.5, t: -Math.random() * 0.25 }); }
     for (const [id, n, e] of LT) dropItem(id, n, e, m.x, m.z); if (T.boss) { toast(T.name + ' 처치!'); shake = Math.max(shake, 6); }
     else if (m.elite && m.rw > 1) toast('정예 처치!');
-    qEvent(m.type); S.kills++; }
-  else { m.anim = 'scareHit'; m.t = 0; gainExp(30); log('허수아비를 쓰러뜨렸습니다.'); }
+    qEvent(m.type); S.kills++; } }
+  else { m.anim = 'scareHit'; m.t = 0; if (ONL) svKill(m, 1); else gainExp(30); log('허수아비를 쓰러뜨렸습니다.'); }
   save(); rqSoon();
 }
 // the quest panel is rebuilt once per frame however many kills land in it (a crowd dying at once rebuilt it per monster)
 const RQS = { q: 0 }; function rqSoon() { if (RQS.q) return; RQS.q = 1; requestAnimationFrame(() => { RQS.q = 0; renderQuest(); }); }
 // level gap: 5+ levels below you → -10%/level (min 10%), above you → +5%/level (max +25%)
 const expMul = lv => { const d = S.lv - lv; return d >= 5 ? Math.max(0.1, 1 - 0.1 * (d - 4)) : d < 0 ? Math.min(1.25, 1 - 0.05 * d) : 1; };
+// ---- online: the server judges everything that creates value (EXP, 루엔, items, skills, cash). Kills, pick-ups, quest rewards,
+//   the shop, enchanting, crafting, bag and cash purchases go to /api/op with the save so far; the answer carries the stored
+//   values (lv, exp, 루엔, bag, equipment, skills ...) and the client takes them over. Offline nothing here runs.
+const SVK = ['lv', 'exp', 'gold', 'gem', 'pot', 'scrW', 'scrA', 'bp', 'bag', 'eq', 'skl', 'bss', 'bx', 'cbl', 'cb', 'cbw', 'cdf', 'ttl', 'pets', 'qi', 'qa', 'qn', 'qGoal', 'kills', 'job'];
+const SV = { q: Promise.resolve(), n: 0, kq: [], kT: 0, tr: 0, trT: 0 };
+const SVERR = { gold: '루엔이 부족합니다', full: '가방이 가득 찼습니다', cash: '캐시가 부족해요', limit: '더 살 수 없는 상품이에요', not_sold: '상점에서 팔지 않는 물건이에요', no_scroll: '강화 주문서가 없습니다', mats: '재료가 부족합니다', max: '가방이 최대로 확장되었습니다', net: '서버와 연결되지 않아요. 잠시 뒤 다시 해 주세요', auth: '로그인이 만료되었어요. 다시 로그인해 주세요' };
+const svErr = r => toast(SVERR[r.err] || '서버가 거절했어요 (' + r.err + ')');
+function svOp(op, a) { if (!ONL || !S.cid) return Promise.resolve({ err: 'net' }); SV.n++; const cid = S.cid;
+  const p = SV.q.then(async () => { try { const r = await ONL.call('POST', '/op/' + cid, JSON.stringify({ op, a, data: S })); if (r.s === 200 && r.j) { if (r.j.g && S.cid === cid) svApply(r.j.g); return r.j; } return { err: r.s === 401 ? 'auth' : r.s === 429 ? 'slow' : 'net' }; } finally { SV.n--; } });
+  SV.q = p.catch(() => {}); return p; }
+function svApply(g) { const lv0 = S.lv, pl = {}; for (const k in S.pets || {}) pl[k] = (S.pets[k] || {}).lv;
+  for (const k of SVK) { if (g[k] != null) S[k] = g[k]; else if (/^(bx|cbl|kills|qn|qa|qi)$/.test(k)) S[k] = 0; else if (/^(cb|cdf|bss|skl|eq)$/.test(k)) S[k] = {}; else if (k === 'bag') S.bag = []; else if (k !== 'pets' && k !== 'bp' && k !== 'lv' && k !== 'exp' && k !== 'gold') delete S[k]; }
+  S.gs = g.gs; ST = stats(); wUpd();
+  if (S.lv > lv0) { P.hp = ST.maxHp; P.mp = ST.maxMp; log(`레벨이 올랐습니다! (Lv. ${S.lv})`); toast('LEVEL UP!'); addFx({ t: 'lvup', x: P.x, z: P.z, life: 1.4 }); for (const q of SUM) sumFit(q); baseLearn(); if (S.lv >= 10 && !S.job && CID === 'archer') setTimeout(jobAsk, 1200); }
+  for (const q of SUM) if (S.pets && S.pets[q.sum] && S.pets[q.sum].lv !== pl[q.sum]) sumFit(q);
+  save(); rqSoon(); }
+// kills are sent in small batches (an area spell drops a crowd at once); the drops land where each monster fell
+function svKill(m, scare) { SV.kq.push({ m, k: scare ? { s: 1 } : { t: m.type, x: +m.x.toFixed(1), z: +m.z.toFixed(1), e: m.elite && m.rw > 1 ? 1 : 0, lv: m.lv } }); if (!SV.kT) SV.kT = setTimeout(svKillGo, 150); }
+async function svKillGo() { SV.kT = 0; const L = SV.kq.splice(0, 40); if (SV.kq.length) SV.kT = setTimeout(svKillGo, 150); if (!L.length) return;
+  const r = await svOp('kill', { k: L.map(o => o.k), pets: SUM.filter(p => !p.dead).map(p => p.sum) }); if (!r.r) return;
+  r.r.k.forEach((x, i) => { const m = L[i].m, T = MT[m.type] || {}; if (!x || x.no) return; if (x.exp) log(`경험치를 획득했습니다. (${x.exp}${x.sh ? ' · 소환수 ' + x.sh : ''})`);
+    for (const d of x.drops || []) { if (d.id === 'gold') { dropItem('gold', d.n, d.j ? 1 : 0, m.x, m.z); SND.play('coins', m.x, m.z, T.boss ? 12 : x.el ? 8 : 5); for (let k = 0; k < (T.boss ? 14 : x.el ? 8 : 5) + (d.j ? 12 : 0); k++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 2.4, vz: (Math.random() - 0.5) * 1.6, vh: 2.5 + Math.random() * 1.5, t: 0 });
+        if (d.j) { toast(`${d.j > 1 ? '대박!' : '루엔 주머니!'} 루엔 ${d.n.toLocaleString()}`); log(`${d.j > 1 ? '대박! ' : ''}묵직한 루엔 주머니가 떨어졌습니다.`); } }
+      else dropItem(d.id, d.n, d.e, m.x, m.z); drops[drops.length - 1].sd = d.d; }
+    if (T.boss) { toast(T.name + ' 처치!'); shake = Math.max(shake, 6); } else if (x.el) toast('정예 처치!'); }); }
+// picking up: the server hands the drop over (or says the bag is full / it is gone)
+function svPick(d, pet) { if (d.busy || !d.sd) return; d.busy = 1;
+  svOp('pick', { d: [d.sd] }).then(r => { d.busy = 0; const x = r.r && r.r.got && r.r.got[0], i = drops.indexOf(d); if (!x) { if (r.err) svErr(r); return; }
+    if (x.no === 'full') { d.no = 1; log(`${IT[d.id] ? IT[d.id].n : '물건'}을(를) 주울 수 없습니다. (가방 가득)`); return; }
+    if (x.no === 'far') return; if (i >= 0) drops.splice(i, 1); if (x.no) return;
+    log(d.id === 'gold' ? `${pet ? '황금 여우가 루엔을 주워 왔습니다' : '루엔을 획득했습니다'}. (+${d.n.toLocaleString()})` : `${pet ? '황금 여우가 아이템을 주워 왔습니다' : '아이템을 획득했습니다'}. (${d.e ? '미확인 ' : ''}${dropName(d)})`);
+    addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); SND.play('pickup', d.tx, d.tz, d.id === 'gold' ? 'gold' : 'item'); }); }
+function svPut(cid, g) { if (!S || S.cid !== cid || SV.n || (S.gs || 0) > (g.gs || 0)) return; svApply(g); }
+function svTrain() { SV.tr++; if (!SV.trT) SV.trT = setTimeout(() => { SV.trT = 0; const n = SV.tr; SV.tr = 0; svOp('train', { n }); }, 1000); }
 function gainExp(v) { const sh = sumExp(v); v -= sh; S.exp += v; log(`경험치를 획득했습니다. (${v}${sh ? ' · 소환수 ' + sh : ''})`); while (S.exp >= need(S.lv)) { S.exp -= need(S.lv); S.lv++; ST = stats(); P.hp = ST.maxHp; P.mp = ST.maxMp; log(`레벨이 올랐습니다! (Lv. ${S.lv})`); toast('LEVEL UP!'); addFx({ t: 'lvup', x: P.x, z: P.z, life: 1.4 }); for (const q of SUM) sumFit(q); baseLearn(); if (S.lv >= 10 && !S.job && CID === 'archer') setTimeout(jobAsk, 1200); } save(); }
 // archers and casters among the monsters (mobs.json ranged / cast): they stop 7 m off with a clear line to the hero and shoot; the arrow or
 // fire bolt leaves on the attack's hit frame and the blow (hit roll, damage) lands when it arrives
@@ -4985,6 +5021,9 @@ const qGoal = () => { const q = curQ(); return q.rep ? S.qGoal : q.goal; };
 const giverName = id => (npcs.find(n => n.id === id) || {}).name || '';
 function qEvent(ev) { const q = curQ(); if (!S.qa || q.ev !== ev || S.qn >= qGoal()) return; S.qn++; if (S.qn >= qGoal()) { toast('퀘스트 완료!'); log(`[${q.t}] 완료 — ${giverName(q.giver)}에게 보고하세요.`); } save(); rqSoon(); }
 function qReward() { const q = curQ(), r = q.rw;
+  if (ONL) { svOp('quest', { qi: S.qi }).then(x => { if (x.err) { toast(x.err === 'not_done' ? `서버에 기록된 처치가 모자라요 (${x.n || 0}/${x.goal || '?'})` : '보상을 받지 못했어요'); return; }
+      log(`[${q.t}] 보상: 루엔 ${fmt(r.gold)}${r.pot ? ` · 물약 ${r.pot}개` : ''}${r.scrA ? ' · 방어구 강화 주문서' : ''}${r.scrW ? ' · 무기 강화 주문서' : ''}`); toast('퀘스트 보상 획득!'); if (x.r.exp) log(`경험치를 획득했습니다. (${x.r.exp})`);
+      renderQuest(); const nq = curQ(); if (!q.rep && nq.giver === q.giver) { openDlg(q.giver); return; } closeDlg(); if (!q.rep) log(`다음 의뢰: ${giverName(nq.giver)}에게 말을 거세요.`); }); return; }
   if (NET) { log(`[${q.t}] 완료! 온라인에서는 아직 퀘스트 보상이 지급되지 않아요.`); toast('퀘스트 완료!'); }   // 루엔, exp and items belong to the server
   else { S.gold += r.gold; if (r.pot) S.pot += r.pot; if (r.scrA) S.scrA += r.scrA; if (r.scrW) S.scrW += r.scrW;
   log(`[${q.t}] 보상: 루엔 ${fmt(r.gold)}${r.pot ? ` · 물약 ${r.pot}개` : ''}${r.scrA ? ' · 방어구 강화 주문서' : ''}${r.scrW ? ' · 무기 강화 주문서' : ''}`); toast('퀘스트 보상 획득!'); gainExp(r.exp); }
@@ -5021,7 +5060,7 @@ function zoneTick() { let zn; if (!WORLD || inOld(P.x, P.z, 0)) { const [x, z] =
   const zt = $('zoneT'); zt.querySelector('em').textContent = zn.n; zt.classList.toggle('war', !zn.safe); log(`${zn.n}에 들어섰습니다.${zn.safe ? '' : ' (전투 지역)'}`); }
 // ---- training: damage meter while hitting scarecrows ----
 const TR = { t0: 0, last: -9, dmg: 0, hits: 0, best: 0 }; let trT = 0;
-function train(v) { if (clock - TR.last > 4) { TR.t0 = clock; TR.dmg = 0; TR.hits = 0; } TR.last = clock; TR.dmg += v; TR.hits++; TR.best = Math.max(TR.best, v); qEvent('scare'); trT = 1; }
+function train(v) { if (clock - TR.last > 4) { TR.t0 = clock; TR.dmg = 0; TR.hits = 0; } TR.last = clock; TR.dmg += v; TR.hits++; TR.best = Math.max(TR.best, v); qEvent('scare'); if (ONL) svTrain(); trT = 1; }
 function trainHud() { const on = clock - TR.last < 4.5; setv('dpsOn', on, v => $('dps').classList.toggle('on', v)); if (!on) return; const dps = TR.dmg / Math.max(1.3, clock - TR.t0); setv('dps', `${Math.round(dps)}|${TR.hits}|${TR.best}`, () => $('dps').innerHTML = `훈련 기록<span>|</span>초당 대미지<b>${Math.round(dps)}</b><span>|</span>타격<b>${TR.hits}</b><span>|</span>최고<b>${TR.best}</b>`); }
 // ---- paths: A* over a coarse walkability grid (0.5 m cells, body clearance baked in), then pulled tight along clear sight lines ----
 let NAV = null;
@@ -5065,7 +5104,11 @@ const ICO = n => `<img class="ico" src="${AV(`icons/${n}.webp`)}" alt="" draggab
 const BP_ICON = { c: 'pot_courage', h: 'pot_hunter', w: 'pot_wisdom', s: 'pot_swift' }, SK_ICON = { knight: ['skill_bash', 'skill_whirl', 'skill_warcry'], archer: ['skill_aim', 'skill_volley', 'skill_hawkeye'], mage: ['skill_fireball', 'skill_firestorm', 'skill_focus'] };
 const ICON_POT = '<svg viewBox="0 0 36 36"><path d="M14 4h8v6c6 2 9 7 8 13-1 7-6 10-12 10S7 30 6 23c-1-6 2-11 8-13z" fill="#c8202a" stroke="#3a0608" stroke-width="1.6"/><path d="M8 20c4 3 16 3 20 0" stroke="#ff8a8a" stroke-width="2" fill="none"/><rect x="13" y="2" width="10" height="4" rx="1" fill="#9a6a3a" stroke="#3a2008"/><ellipse cx="13" cy="17" rx="2" ry="4" fill="#ffd0d0" opacity=".7"/></svg>';
 // enchanting: always succeeds up to the safe level; past it the chance drops with each level and a failure destroys the item (a plain +0 one replaces it)
-function enchant(slot) { if (NET) { toast('온라인에서는 아직 강화할 수 없어요'); return; } const e = eqOf(slot), it = e && IT[e.id]; if (!it || it.acc) return; const sc = it.k === 'wpn' ? 'scrW' : 'scrA', n = e.en || 0; if (!have(sc)) { toast('강화 주문서가 없습니다'); return; }
+function enchant(slot) { if (NET) { toast('온라인에서는 아직 강화할 수 없어요'); return; }
+  if (ONL) { const e = eqOf(slot), it = e && IT[e.id]; if (!it || it.acc) return; const sc = it.k === 'wpn' ? 'scrW' : 'scrA', n = e.en || 0; if (!have(sc)) { toast('강화 주문서가 없습니다'); return; }
+    svOp('enchant', { slot }).then(x => { if (x.err) { svErr(x); return; } const o = x.r;
+      if (o.ok) { log(`+${n} ${it.n}이(가) 한 순간 푸르게 빛납니다. (+${n + 1})`); toast(`강화 성공! +${n + 1}`); } else if (o.kept) { log(`+${n} ${it.n}이(가) 강렬하게 빛났지만 축복 덕분에 사라지지 않았습니다. (+0)`); toast('강화 실패… 축복이 장비를 지켰습니다'); } else { log(`+${n} ${it.n}이(가) 강렬하게 빛나더니 사라졌습니다…`); toast('강화 실패… 장비가 사라졌습니다'); }
+      gearCh(slot === 'wpn' || slot === 'shield'); openDlg('char'); }); return; } const e = eqOf(slot), it = e && IT[e.id]; if (!it || it.acc) return; const sc = it.k === 'wpn' ? 'scrW' : 'scrA', n = e.en || 0; if (!have(sc)) { toast('강화 주문서가 없습니다'); return; }
   take(sc, 1); const p = n < it.safe ? 1 : Math.max(0.1, 0.55 - (n - it.safe) * 0.12);
   if (Math.random() < p) { e.en = n + 1; log(`+${n} ${it.n}이(가) 한 순간 푸르게 빛납니다. (+${n + 1})`); toast(`강화 성공! +${n + 1}`); }
   else if (e.bl > 0 && Math.random() < 0.5) { e.en = 0; log(`+${n} ${it.n}이(가) 강렬하게 빛났지만 축복 덕분에 사라지지 않았습니다. (+0)`); toast('강화 실패… 축복이 장비를 지켰습니다'); }
@@ -5174,6 +5217,15 @@ function invHtml() { const st = ST.st, sel = INV.sel, bagL = bagItems(), items =
     <section class="bs"><header><b>가방</b><button class="btn bsrt" data-a="bagsort">자동 정리</button><span>${bagL.length} / ${bagN()}${NET ? '' : ` · 무게 ${Math.round(WT.w)} / ${WT.cap} (${Math.floor(WT.r * 100)}%)`}</span></header>${NET ? '' : `<div class="wbar w${wl}"><i style="width:${Math.min(100, WT.r * 100).toFixed(1)}%"></i></div>`}<div class="grid">${cells}</div>${sel && info ? `<div class="info ipop">${info}<button class="ipx" data-a="iclose" aria-label="닫기">×</button></div>` : ''}<footer><span>루엔 <b>${fmt(S.gold)}</b></span><span>캐시 <b>${fmt(S.gem)}</b></span></footer></section>
     <button class="x" data-a="close" aria-label="닫기">✕</button></div>`; }
 // sell or throw away n (0 = all) of the bag cell 'c_<counter id>' or 'b<index>'
+// online shop: buying and selling go through the server (the legacy buttons map to the same items)
+const SVGATE = /^(mkbuy$|mkreg$|mkcan_|mkcol$|mktok$|vdreg$|vdbreg$|vdbuy$|vdcol$|vdtake$|vdbx_|vdinst_|vdrm$|gmake$|gdon_|gput_|gget_|gbuy_|gday$|gcr_)/;
+function svShop(k) { let id, n, sell = null;
+  if (k.startsWith('ss_')) { const i = k.lastIndexOf('_'); sell = k.slice(3, i); n = +k.slice(i + 1); }
+  else if (k.startsWith('sb_')) { const i = k.lastIndexOf('_'); id = k.slice(3, i); n = +k.slice(i + 1); } else { id = { buy1: 'hp1', buy10: 'hp1', buyW: 'scrW', buyA: 'scrA', buyS: 'ps' }[k]; n = k === 'buy10' ? 10 : 1; }
+  const re = () => { if ($('modal').classList.contains('on')) openDlg(dlgKind); };
+  if (sell) { const c = sell, nm = c[0] === 'c' ? IT[c.slice(2)].n : iname(S.bag[+c.slice(1)] || {}); svOp('sell', { c, n, sell: 1 }).then(x => { if (x.err) { svErr(x); return; } log(`${nm}${x.r.n > 1 ? ' ' + x.r.n + '개' : ''}을(를) 팔았습니다. (+${fmt(x.r.gold)} 루엔)`); INV.sel = ''; re(); }); return; }
+  const it = IT[id]; if (!it) return; if (S.gold < it.pr * n) { toast('루엔이 부족합니다'); return; }
+  svOp('buy', { id, n }).then(x => { if (x.err) { svErr(x); return; } SND.ui('open'); log(`${it.n}${n > 1 ? ' ' + n + '개' : ''}을(를) 구입했습니다.`); re(); }); }
 function bagOut(cid, n, sell) { let id, b = null, max; if (cid[0] === 'c') { id = cid.slice(2); max = cGet(id); } else { b = S.bag[+cid.slice(1)]; if (!b) return; id = b.id; max = b.n || 1; } n = n ? Math.min(n, max) : max; if (n <= 0) return; const it = IT[id];
   if (b) { if (b.n > n) b.n -= n; else S.bag.splice(S.bag.indexOf(b), 1); } else cAdd(id, -n);
   if (sell) { const g = sellP(it) * n; S.gold += g; log(`${it.n}${n > 1 ? ' ' + n + '개' : ''}을(를) 팔았습니다. (+${fmt(g)} 루엔)`); } else log(`${b ? iname(b) : it.n}${n > 1 ? ' ' + n + '개' : ''}을(를) 버렸습니다.`); wUpd(); save(); }
@@ -5186,6 +5238,8 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'go') { closeDlg(); questGo(); }
   else if (k === 'qacc') { S.qa = 1; S.qn = 0; save(); renderQuest(); const q = curQ(); log(`[${q.t}] 수락 — ${q.d} ${qGoal()}`); toast('퀘스트 수락'); openDlg(dlgKind); }
   else if (k === 'qrw') qReward();
+  else if (ONL && /^(sb_|buy1$|buy10$|buyW$|buyA$|buyS$|ss_)/.test(k)) svShop(k);
+  else if (ONL && SVGATE.test(k)) toast('온라인 서버에서는 아직 준비 중이에요');
   else if (NET && /^buy/.test(k)) netBuy(k);
   else if (/^g(cr_|make$|join_|tab_|day$|don_|nt|leave|rec$|put_|get_|buy_)/.test(k)) gdAct(k);
   else if (/^mk/.test(k)) mkAct(k);

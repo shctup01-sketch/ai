@@ -11,26 +11,38 @@
 //   PUT    /api/char/:cid  {data}                 -> {ok, up}
 //   DELETE /api/char/:cid                         -> {ok}
 //   GET    /api/name?srv=&nm=                     -> {free}
+//   POST   /api/op/:cid    {op, a, data?, gs?}    -> {r | err, g, gs}  an action the server judges (kill, pick, quest, buy, sell,
+//                                                                    enchant, craft, bagx, cpay, cbuy); data = the client's save
+//                                                                    so far (guarded first), g = the guarded fields afterwards
+// Saves are guarded (econ.js): a PUT can lose value but never gain it. Whatever went up comes back as g (the stored values)
+// together with gs, the save's op counter; a PUT older than the last op (gs behind) keeps the stored guarded fields.
 // Errors: HTTP 4xx with {err: code}. Identity fields inside a save (owner, server, name, class) are always
 // rewritten from the server's own row, so a tampered save cannot move a character to another account or rename it.
 const { Bucket } = require('./ratelimit');
+const E = require('./econ'), { Ops } = require('./ops'), { Where } = require('./where');
+// the fields only the server may raise; sent back to the client after an op or a clamped save
+const GUARDED = ['lv', 'exp', 'gold', 'gem', 'pot', 'scrW', 'scrA', 'bp', 'bag', 'eq', 'skl', 'bss', 'bx', 'cbl', 'cb', 'cbw', 'cdf', 'ttl', 'pets', 'qi', 'qa', 'qn', 'qGoal', 'kills', 'job'];
+const gpart = d => { const o = {}; for (const k of GUARDED) o[k] = d[k] === undefined ? null : d[k]; o.gs = (d._sv || {}).gs || 0; return o; };
 
 const ID_RE = /^[a-z0-9_]{4,16}$/;
 const NAME_RE = /^[0-9A-Za-z가-힣]{2,12}$/, NAME_BAN = /운영자|관리자|^gm|admin|시스템/i;
 const CHARS = ['knight_m', 'archer_m', 'archer_f', 'mage_m', 'mage_f', 'knight_f'];
 const REALMS = ['draen', 'ashveil', 'bloodmoon'];
 const MAX_CHARS = 6;
+const STATS = { knight: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, archer: { str: 11, dex: 18, con: 14, int: 10, wis: 11, cha: 10 }, mage: { str: 8, dex: 10, con: 12, int: 18, wis: 16, cha: 10 } };
 const MAX_BODY = 512 * 1024;   // one character save
 const pwOk = pw => typeof pw === 'string' && pw.length >= 6 && pw.length <= 64 && /[A-Za-z]/.test(pw) && /[0-9]/.test(pw);
 
 class Api {
-  constructor({ cfg, db, ipOf }) {
-    this.cfg = cfg; this.db = db; this.ipOf = ipOf;
+  constructor({ cfg, db, ipOf, live, ops }) {
+    this.cfg = cfg; this.db = db; this.ipOf = ipOf; this.live = live || null;
+    this.ops = ops || new Ops({ where: cfg.NO_WHERE ? null : new Where(cfg.WORLD_JSON) });
+    this.opAcc = new Map();
     this.origins = cfg.ORIGINS ? new Set(cfg.ORIGINS.split(',').map(s => s.trim())) : null;
     this.authIp = new Map();   // ip -> bucket for register/login (brute force)
     this.callAcc = new Map();  // account -> bucket for everything else
     this.gcT = setInterval(() => { this.db.gc(); const now = Date.now() / 1000;
-      for (const m of [this.authIp, this.callAcc]) for (const [k, b] of m) if (b.full && b.full(now)) m.delete(k); }, 10 * 60 * 1000);
+      for (const m of [this.authIp, this.callAcc, this.opAcc]) for (const [k, b] of m) if (b.full && b.full(now)) m.delete(k); }, 10 * 60 * 1000);
     this.gcT.unref();
   }
   close() { clearInterval(this.gcT); }
@@ -116,8 +128,8 @@ class Api {
       if (!REALMS.includes(b.srv)) return this.send(res, 400, { err: 'bad_srv' });
       if (!CHARS.includes(b.ch)) return this.send(res, 400, { err: 'bad_char' });
       if (!NAME_RE.test(nm) || NAME_BAN.test(nm)) return this.send(res, 400, { err: 'bad_name' });
-      const data = b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? b.data : {};
-      Object.assign(data, { acc, srv: b.srv, nm, ch: b.ch });
+      const raw = b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? b.data : {};
+      const data = E.fresh(Object.assign({}, raw, { acc, srv: b.srv, nm, ch: b.ch, st: null }), b.ch); data.st = Object.assign({}, STATS[b.ch.split('_')[0]]); data.gem = this.db.account(acc).cash;
       const r = this.db.createChar(acc, b.srv, b.ch, nm, data, MAX_CHARS);
       if (r.err) return this.send(res, 409, r);
       return this.send(res, 200, { cid: r.cid });
@@ -129,12 +141,37 @@ class Api {
       if (m === 'PUT') {
         const b = await this.body(req), data = b.data;
         if (!data || typeof data !== 'object' || Array.isArray(data)) return this.send(res, 400, { err: 'bad_data' });
-        Object.assign(data, { acc, srv: row.srv, nm: row.nm, ch: row.ch }); delete data.cid;
-        this.db.saveChar(acc, row.cid, data); return this.send(res, 200, { ok: 1, up: Date.now() });
+        const out = this.db.tx(() => { const cur = this.db.char(row.cid), prev = JSON.parse(cur.data), d = this.merge(prev, data, row, acc); this.db.saveChar(acc, row.cid, d.d); return d; });
+        return this.send(res, 200, Object.assign({ ok: 1, up: Date.now() }, out.fixed || out.stale ? { g: gpart(out.d), fix: out.fixed } : { gs: (out.d._sv || {}).gs || 0 }));
       }
       if (m === 'DELETE') { this.db.deleteChar(acc, row.cid); return this.send(res, 200, { ok: 1 }); }
     }
+    const om = /^\/api\/op\/([0-9a-z]{6,40})$/.exec(p);
+    if (om && m === 'POST') {
+      if (!this.bucket(this.opAcc, acc, 20, 120)) return this.send(res, 429, { err: 'slow_down' });
+      const b = await this.body(req), row = this.db.char(om[1]); if (!row || row.acc !== acc) return this.send(res, 404, { err: 'no_char' });
+      const out = this.db.tx(() => {
+        const a0 = this.db.account(acc), prev = JSON.parse(this.db.char(row.cid).data);
+        const { d } = b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? this.merge(prev, b.data, row, acc) : { d: Object.assign(prev, { gem: a0.cash, _sv: prev._sv || {} }) };
+        let cash = a0.cash; const meta = a0.meta, lp = this.live && this.live.posOf ? this.live.posOf(row.cid) : null;
+        const ctx = { cid: row.cid, srv: row.srv, pos: lp, cash, meta, cashTest: this.cfg.CASH_TEST !== '0', glv: 0, setCash: v => { cash = v; } };
+        const r = this.ops.run(String(b.op || ''), d, b.a || {}, ctx);
+        if (!r.err) { d._sv.gs = (d._sv.gs || 0) + 1; if (cash !== a0.cash) this.db.setCash(acc, cash); if (meta.cdf) this.db.setMeta(acc, meta); d.gem = cash; }
+        this.db.saveChar(acc, row.cid, d); return { r, d };
+      });
+      return this.send(res, 200, Object.assign({}, out.r, { g: gpart(out.d) }));
+    }
     return this.send(res, 404, { err: 'not_found' });
+  }
+
+  // a save from the client over the stored one: identity from the row, guarded fields clamped (or, if it is older than the
+  // last op, taken from the stored copy outright)
+  merge(prev, data, row, acc) {
+    Object.assign(data, { acc, srv: row.srv, nm: row.nm, ch: row.ch }); delete data.cid;
+    prev._sv = prev._sv || { gs: 0 }; const stale = (+data.gs || 0) < (prev._sv.gs || 0);
+    if (stale) for (const k of GUARDED) data[k] = prev[k];
+    const fixed = E.guard(prev, data, this.db.account(acc).cash); data.gs = prev._sv.gs || 0;
+    return { d: data, fixed: fixed.length ? fixed : null, stale };
   }
 }
 

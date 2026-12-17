@@ -53,6 +53,8 @@ class Live {
     this.tickT = setInterval(() => this.tick(), 100); this.tickT.unref && this.tickT.unref();
     this.cntT = setInterval(() => this.counts(), 10000); this.cntT.unref && this.cntT.unref();
   }
+  // where a character stands now (metres), if it is connected: the API checks kills and pickups against it
+  posOf(cid) { for (const p of this.all) if (p.id && p.cid === cid) return [p.x / 100, p.z / 100]; return null; }
   realm(id) { let r = this.realms.get(id); if (!r) this.realms.set(id, r = new Realm(id)); return r; }
 
   // a new socket (already upgraded): it has HELLO_TIMEOUT to say hi
