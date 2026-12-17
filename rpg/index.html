@@ -610,7 +610,12 @@ b.hi { color: #ffd36a !important; } b.bl { color: #9fd8ff !important; } b.cu { c
 #chatIn { position: fixed; left: 50%; top: 8px; transform: translateX(-50%); width: min(520px, calc(100vw - 32px)); display: none; gap: 6px; z-index: 8; padding: 6px; background: rgba(10,9,8,.94); border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(160,132,82,.5), 0 4px 14px rgba(0,0,0,.7); }
 #chatIn.on { display: flex; } #chatIn .btn { min-width: 0; height: 36px; padding: 0 12px; flex: none; }
 .netin { flex: 1; min-width: 0; width: 100%; height: 36px; padding: 0 10px; background: #0b0a09; color: var(--bone); border: 1px solid #5a4528; font: 500 16px "Noto Sans KR", sans-serif; -webkit-user-select: text; user-select: text; outline: none; }
-.log b.cl { color: #e8d49a; } .log b.cg { color: #f0a860; }
+.log b.cl, .chist b.cl { color: #e8d49a; } .log b.cg, .chist b.cg { color: #f0a860; } .log b.cwh, .chist b.cwh { color: #ef9ad6; } .chist b { color: #c8574a; font-weight: 700; } .chist b.cgd { color: #9fd88a; }
+#chatIn .chist { position: absolute; left: 0; right: 0; top: calc(100% + 4px); max-height: min(232px, 44vh); overflow-y: auto; padding: 6px 9px; background: rgba(10,9,8,.86); border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(160,132,82,.35); font-size: 12px; line-height: 1.6; color: #d6ccb6; }
+#chatIn .chist:empty { display: none; } #chatIn .chist div { overflow-wrap: anywhere; }
+#chatIn .cmode { min-width: 66px; color: #e8d49a; } #chatIn .cmode.m1 { color: #f0a860; } #chatIn .cmode.m2 { color: #ef9ad6; }
+#chatIn .netin { flex: 1; min-width: 0; }
+.chat .bub.live { cursor: pointer; pointer-events: auto; } .chat .bub.live:hover { box-shadow: inset 0 0 0 1px rgba(200,170,110,.75); }
 .toast { position: fixed; left: 50%; top: 24%; transform: translate(-50%, -50%); font-size: 28px; color: #f0d8a8; pointer-events: none; opacity: 0; transition: opacity .3s, transform .3s; z-index: 4; white-space: nowrap; font-family: "Cinzel", "Nanum Myeongjo", serif; font-weight: 700; letter-spacing: .08em; text-shadow: 0 0 2px #000, 0 2px 4px #000, 0 0 18px rgba(200,60,20,.65); padding: 4px 40px; background: linear-gradient(90deg, rgba(0,0,0,0), rgba(0,0,0,.55) 25%, rgba(0,0,0,.55) 75%, rgba(0,0,0,0)); }
 .toast.on { opacity: 1; transform: translate(-50%, -70%); }
 #revive { left: 50%; top: 55%; transform: translate(-50%, -50%); display: none; height: 44px; font-size: 15px; }
@@ -964,7 +969,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=337" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=338" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32" viewBox="0 0 32 32"><defs><radialGradient id="gg" cx=".34" cy=".3" r=".85"><stop offset="0" stop-color="#e6fff4"/><stop offset=".42" stop-color="#3cc597"/><stop offset="1" stop-color="#0a4a39"/></radialGradient></defs><circle cx="16" cy="16" r="13" fill="url(#gg)" stroke="#04241b" stroke-width="1.4"/><circle cx="16" cy="16" r="9.8" fill="none" stroke="#e6fff4" stroke-opacity=".45" stroke-width=".9"/><path d="M20.6 11.4a6.2 6.2 0 1 0 0 9.2" fill="none" stroke="#063a2c" stroke-width="2.8" stroke-linecap="round"/><path d="M20.1 10.9a6.2 6.2 0 1 0 0 9.2" fill="none" stroke="#f2fff9" stroke-width="1.1" stroke-linecap="round" stroke-opacity=".75"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -1048,14 +1053,14 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=337"></script>
+<script src="audio.js?v=338"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 337;
+const CELL = 80, AX = 40, AY = 60, V = 338;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -4558,6 +4563,19 @@ function skDraw(c, z) { if (!FXT.ok) return; const M = PPM * z; c.save(); c.glob
     if (P.sb.m_mshield > 0 && P.ms > 0) { fxSp(c, 'ripple', '#8ab8ff', Xb, Yb, 1.7 * M, 2.3 * M, 0, 0.35 + Math.sin(clock * 5) * 0.08); }
   }
   c.restore(); }
+// what a player just said, in a bubble over the name (and guild / title) for a few seconds; up to two lines, then cut with …
+function sayDraw(c, z) {
+  const f1 = Math.round(9 + z * 1.6), f2 = Math.round(8 + z * 1.3), fs = f2 + 1, mw = Math.round(150 + z * 30);
+  for (const e of [P, ...others]) { if (!e.say || clock > e.sayT || e.dead) continue;
+    const [X, Y0] = toScr(e.x, e.z, 2.6 * SZ.hero); if (X < -120 || X > innerWidth + 120 || Y0 < -60 || Y0 > innerHeight + 60) continue;
+    const gd = e === P ? S.gd && S.gd.n : e.gd, tt = e === P ? CTTL[S.ttl] : CTTL[e.ttl]; let Y = Y0 - f1 - 6 - (gd ? f2 + 3 : 0) - (tt ? f2 + 3 : 0);
+    c.font = `600 ${fs}px "Noto Sans KR", sans-serif`; const L = []; let cur = '';
+    for (const ch of e.say) { if (c.measureText(cur + ch).width > mw) { L.push(cur); cur = ''; if (L.length === 2) break; } cur += ch; } if (L.length < 2 && cur) L.push(cur); else if (cur || L.join('').length < e.say.length) L[1] = L[1].slice(0, -1) + '…';
+    const w = Math.max(...L.map(t => c.measureText(t).width)) + 14, lh = fs + 4, h = L.length * lh + 8, x0 = Math.round(X - w / 2), y0 = Math.round(Y - h - 6), a = Math.min(1, (e.sayT - clock) / 0.4);
+    c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(14,12,10,.9)'; c.strokeStyle = 'rgba(196,164,108,.75)'; c.lineWidth = 1;
+    c.beginPath(); c.roundRect ? c.roundRect(x0 + 0.5, y0 + 0.5, w, h, 5) : c.rect(x0 + 0.5, y0 + 0.5, w, h); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(X - 5, y0 + h); c.lineTo(X, y0 + h + 6); c.lineTo(X + 5, y0 + h); c.closePath(); c.fill(); c.beginPath(); c.moveTo(X - 5, y0 + h + 0.5); c.lineTo(X, y0 + h + 6); c.lineTo(X + 5, y0 + h + 0.5); c.stroke();
+    c.fillStyle = '#f2ead8'; c.textAlign = 'center'; c.textBaseline = 'top'; L.forEach((t, i) => c.fillText(t, X, y0 + 5 + i * lh)); c.restore(); } }
 function drawFx() {
   const c = f2; c.setTransform(FD, 0, 0, FD, 0, 0); c.clearRect(0, 0, innerWidth, innerHeight); const z = SC; drawNightFx(c);
   const lvCol = m => { if (isBoss(m)) return '#f0b048'; const d = m.lv - S.lv; return d >= 5 ? '#ff6a50' : d >= -2 ? '#f0e0a0' : d >= -9 ? '#9ad070' : '#a8a49c'; };
@@ -4567,7 +4585,7 @@ function drawFx() {
   for (const q of SUM) if (!q.dead) plate(q, null, '', mobH(q) * 1.45 + 0.3 + (PETD[q.sum].fly ? 1.1 : 0), q.hp / q.max, ['#86b860', '#2c4e1a'], q.lv);
   if (S.names) { plate(P, S.nm || '용사', '#efe6d2', 2.6 * SZ.hero, P.hp / ST.maxHp, ['#86b860', '#2c4e1a']); { const [X, Y] = toScr(P.x, P.z, 2.6 * SZ.hero), f1 = Math.round(9 + z * 1.6), f2 = Math.round(8 + z * 1.3); let y = Y - f1 - 2;
     if (S.gd && !NET) { const w = ctext(c, `[${S.gd.n}]`, X + f2 * 0.9, y, `700 ${f2}px "Noto Sans KR", sans-serif`, f2, '#9fd88a'), im = gdImg(S.gd.cr), sz = Math.round(f2 * 2.2); if (im.complete && im.naturalWidth) c.drawImage(im, Math.round(X + f2 * 0.9 - w / 2 - sz + 5), Math.round(y - f2 * 1.55), sz, sz); y -= f2 + 3; }
-    if (S.ttl && CTTL[S.ttl]) ctext(c, `「${CTTL[S.ttl][0]}」`, X, y, `700 ${f2}px "Nanum Myeongjo", serif`, f2, CTTL[S.ttl][1]); } for (const o of others) if (!o.dead) plate(o, o.name, '#a8d4ff', 2.6 * SZ.hero, o.hp < o.max ? o.hp / o.max : null, ['#86b860', '#2c4e1a'], o.lv); for (const n of npcs) { if (n.lot != null) { if (n.vd) vdSign(c, n, z); continue; } plate(n, n.name, '#d8c08a', 2.6 * SZ.hero); } for (const m of mobs) { if (m.dead || m.kind !== 'wolf') continue; const near = Math.hypot(m.x - P.x, m.z - P.z); if (m === P.target || m.hp < m.max || near < (isBoss(m) ? 14 : 6)) plate(m, m.name, lvCol(m), mobH(m) + 0.35, m === P.target || m.hp < m.max || isBoss(m) ? m.hp / m.max : null, ['#d04a36', '#6a0e08'], m.lv); } }
+    if (S.ttl && CTTL[S.ttl]) ctext(c, `「${CTTL[S.ttl][0]}」`, X, y, `700 ${f2}px "Nanum Myeongjo", serif`, f2, CTTL[S.ttl][1]); } for (const o of others) if (!o.dead) { plate(o, o.name, '#a8d4ff', 2.6 * SZ.hero, o.hp < o.max ? o.hp / o.max : null, ['#86b860', '#2c4e1a'], o.lv); if (o.live && (o.gd || CTTL[o.ttl])) { const [X, Y] = toScr(o.x, o.z, 2.6 * SZ.hero), f1 = Math.round(9 + z * 1.6), f2 = Math.round(8 + z * 1.3); if (X > -90 && X < innerWidth + 90 && Y > -30 && Y < innerHeight + 40) { let y = Y - f1 - 2; if (o.gd) { ctext(c, `[${o.gd}]`, X, y, `700 ${f2}px "Noto Sans KR", sans-serif`, f2, '#9fd88a'); y -= f2 + 3; } if (CTTL[o.ttl]) ctext(c, `「${CTTL[o.ttl][0]}」`, X, y, `700 ${f2}px "Nanum Myeongjo", serif`, f2, CTTL[o.ttl][1]); } } } if (LIV) sayDraw(c, z); for (const n of npcs) { if (n.lot != null) { if (n.vd) vdSign(c, n, z); continue; } plate(n, n.name, '#d8c08a', 2.6 * SZ.hero); } for (const m of mobs) { if (m.dead || m.kind !== 'wolf') continue; const near = Math.hypot(m.x - P.x, m.z - P.z); if (m === P.target || m.hp < m.max || near < (isBoss(m) ? 14 : 6)) plate(m, m.name, lvCol(m), mobH(m) + 0.35, m === P.target || m.hp < m.max || isBoss(m) ? m.hp / m.max : null, ['#d04a36', '#6a0e08'], m.lv); } }
   // quest marker over the guard
   const q = curQ(), gd = q && npcs.find(n => n.id === q.giver), mk = q && (!S.qa || S.qn >= qGoal()); if (gd && mk) { const [X, Y] = toScr(gd.x, gd.z, 3.55); const by = Math.sin(clock * 4) * 3, ch = S.qa ? '?' : '!'; const fs = Math.round(18 + z * 4); c.font = `${fs}px "Black Han Sans"`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = '#1a1006'; c.strokeText(ch, X, Y + by); const gr = c.createLinearGradient(0, Y + by - fs * 0.8, 0, Y + by); gr.addColorStop(0, '#f8e0a0'); gr.addColorStop(1, '#c87818'); c.fillStyle = gr; c.fillText(ch, X, Y + by); }
   for (const o of fx) {
@@ -4939,8 +4957,9 @@ const LOG = [];
 const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // t: a system line (string), or online a chat line {n: speaker, m: text, g: global}
 // the three-line log is redrawn once per frame (a crowd killed at once logged a line per monster, each rebuilding the box)
-const LGS = { q: 0 }; function log(t) { if (AUTOQ) return; LOG.push(t); if (LOG.length > 3) LOG.shift(); if (!LGS.q) { LGS.q = 1; requestAnimationFrame(logDraw); } }
-function logDraw() { LGS.q = 0; $('log').innerHTML = LOG.map((l, i) => `<div style="opacity:${(0.55 + 0.45 * (i + 4 - LOG.length) / 3).toFixed(2)}">${typeof l === 'string' ? `<b>[시스템]</b> ${l.replace(/</g, '&lt;')}` : `<b class="${l.gd ? 'cgd' : l.g ? 'cg' : 'cl'}">${l.g ? '[전체] ' : ''}${esc(l.n)}:</b> ${esc(l.m)}`}</div>`).join(''); }
+const LGS = { q: 0 }; function log(t) { if (AUTOQ) return; LOG.push(t); while (LOG.length > (UI.pc ? 5 : 3)) LOG.shift(); if (!LGS.q) { LGS.q = 1; requestAnimationFrame(logDraw); } }
+const logLine = l => typeof l === 'string' ? `<b>[시스템]</b> ${l.replace(/</g, '&lt;')}` : l.w != null ? `<b class="cwh">[귓속말] ${l.w ? `→ ${esc(l.w)}` : esc(l.n)}:</b> ${esc(l.m)}` : `<b class="${l.gd ? 'cgd' : l.g ? 'cg' : 'cl'}">${l.g ? '[전체] ' : ''}${esc(l.n)}:</b> ${esc(l.m)}`;
+function logDraw() { LGS.q = 0; const n = LOG.length; $('log').innerHTML = LOG.map((l, i) => `<div style="opacity:${(0.55 + 0.45 * (i + 1) / n).toFixed(2)}">${logLine(l)}</div>`).join(''); }
 let toastT = 0; function toast(t) { if (AUTOQ) return; const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1600); }
 let tab = 'q';
 // ---- quest chain: training yard -> hunter's camp -> the meadow -> the boss; then the guard's repeatable hunt ----
@@ -5610,6 +5629,120 @@ function updateNet(dt) {
   if ((fno & 255) === 0) releaseSheets();
 }
 
+
+// ================= live world (online, ?server=): everyone on this realm, in every map and dungeon, plus chat =================
+// The account server's /live socket says who is in view (players within about a screen), where they walk and what they wear;
+// they are drawn like the hero (their own sheets, with their weapons), name plate with guild and title, speech over their head.
+// Monsters and fights are still each player's own until stage 3 moves them to the server.
+const LIV = ONL ? { ws: null, id: 0, up: false, on: false, stop: false, tries: 0, timer: 0, ents: new Map(), mv: [NaN, NaN, -1, -1], mvT: 0, pingT: 0, apT: 0, apK: '',
+  n: 0, off: null, hist: [], mode: 0, reply: '', swing: 0, lastAt: 0, chip: null, inp: null } : null;
+const LIV_AN = ['idle', 'walk', 'atk', 'skill', 'hit', 'death', 'pick'], LIV_MODE = [['일반', '주변 사람에게 · /전체 /귓 이름 /답'], ['전체', '이 서버 전체에게 (5초에 한 번)'], ['귓속말', '받는 사람 이름, 한 칸 띄우고 메시지']];
+const livSend = o => { const w = LIV.ws; if (w && w.readyState === 1) w.send(JSON.stringify(o)); };
+const livAp = () => ({ lk: LK, ly: myLayers(), lv: S.lv, ttl: S.ttl || '', gd: S.gd && S.gd.n || '' });
+function livStart() { livUI(); livConnect(); }
+function livConnect() {
+  clearTimeout(LIV.timer); if (LIV.stop) return; const old = LIV.ws; LIV.ws = null; if (old) { old.onclose = old.onmessage = null; try { old.close(); } catch (e) {} }
+  let ws; try { ws = new WebSocket(ONL.api.replace(/^http/i, 'ws').replace(/\/api$/, '/live')); } catch (e) { return livRetry(); }
+  LIV.ws = ws; livChip('서버 연결 중…');
+  ws.onopen = () => { LIV.up = true; const a = livAp(); LIV.apK = JSON.stringify(a); livSend({ t: 'hi', v: 1, tok: ONL.tok(), cid: S.cid, x: Math.round(P.x * 100), z: Math.round(P.z * 100), d: P.dir, ap: a }); };
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } livMsg(m); };
+  ws.onerror = () => {};
+  ws.onclose = () => { if (LIV.ws !== ws) return; const was = LIV.on; LIV.ws = null; LIV.up = LIV.on = false; livClear(); if (was) log('서버와의 연결이 끊어졌습니다. 다시 연결하는 중…'); livRetry(); };
+}
+function livRetry() { clearTimeout(LIV.timer); if (LIV.stop) return; const d = Math.min(15000, 1000 * Math.pow(2, LIV.tries++)) * (0.75 + Math.random() * 0.5); livChip('연결 끊김 — 다시 연결하는 중', 1); LIV.timer = setTimeout(livConnect, d); }
+function livChip(t, bad) { const c = LIV.chip; if (!c) return; c.textContent = t || ''; c.style.display = t ? '' : 'none'; c.classList.toggle('bad', !!bad); }
+function livEnd(t) { LIV.stop = true; clearTimeout(LIV.timer); const w = LIV.ws; LIV.ws = null; if (w) { w.onclose = null; try { w.close(); } catch (e) {} } LIV.on = false; livClear(); livChip(t, 1); toast(t); }
+function livMsg(m) {
+  switch (m.t) {
+    case 's': return livSnap(m);
+    case 'ok': LIV.id = m.id; LIV.on = true; LIV.tries = 0; LIV.n = m.n; LIV.off = null; livCount(); if (!LIV.joined) { LIV.joined = 1; log(`${(ACC.SRV.find(v => v.id === S.srv) || {}).n || ''} 서버에 접속했습니다. 지금 ${m.n}명이 모험 중이에요.`); } return;
+    case 'cnt': LIV.n = m.n; return livCount();
+    case 'chat': return livHear(m);
+    case 'pong': return;
+    case 'bye': return livEnd(m.c === 'dup' ? '다른 곳에서 이 계정으로 접속해 연결이 끊어졌어요' : '서버와의 연결이 끊어졌어요');
+    case 'err': return livErr(m.c);
+  }
+}
+function livErr(c) {
+  if (c === 'auth') return livEnd('로그인이 만료되었어요. 다시 로그인해 주세요');
+  if (c === 'version') return livEnd('게임 버전이 달라요 — 새로고침해 주세요');
+  if (c === 'no_char') return livEnd('이 캐릭터로는 접속할 수 없어요');
+  const T = { no_target: '그 이름의 모험가는 지금 접속해 있지 않아요', flood: '채팅을 너무 빨리 보내고 있어요', shout: '전체 채팅은 5초에 한 번 보낼 수 있어요', bad_args: '보낼 내용이 없어요' };
+  if (T[c]) toast(T[c]);
+}
+// the realm and how many are on it, where the offline game shows its channel (over the minimap); the chip above is only for connecting / lost
+function livCount() { if (!LIV.on) return; livChip(''); const h = document.querySelector('.mini header > span:last-child'); if (h) setv('livn', Math.max(LIV.n, others.length + 1), n => { h.textContent = `${(ACC.SRV.find(v => v.id === S.srv) || {}).n || ''} · ${n}명`; h.title = '이 서버에 접속한 모험가'; }); }
+// rows: a [id, name, look, x, z, d, anim] · u [id, x, z, d, anim] · r id. Times are the server's 10 Hz ticks.
+function livSnap(m) {
+  const st = m.tk / 10, o = performance.now() / 1000 - st; if (LIV.off == null || o < LIV.off) LIV.off = o; else LIV.off += (o - LIV.off) * 0.03;
+  if (m.r) for (const id of m.r) livRemove(id);
+  if (m.a) for (const r of m.a) livAdd(r, st);
+  if (m.u) for (const r of m.u) { const e = LIV.ents.get(r[0]); if (!e) continue; e.nx = r[1] / 100; e.nz = r[2] / 100; netSample(e, st, e.nx, e.nz); e.dir = r[3] & 7; livAnim(e, r[4]); }
+}
+function livAdd(r, st) {
+  const [id, nm, ap, x0, z0, d, a] = r, x = x0 / 100, z = z0 / 100, old = LIV.ents.get(id);
+  const type = CHL && CHL[ap.lk] ? ap.lk : (CHL && CHL.knight_m ? 'knight_m' : ap.lk), ly = (WPN && WPN.chars && WPN.chars[type] ? ap.ly.filter(i => (WPN.chars[type].items || []).indexOf(i) >= 0) : []);
+  if (old) { old.name = nm; old.lv = ap.lv; old.gd = ap.gd; old.ttl = ap.ttl; if (old.type !== type || old.ly.join() !== ly.join()) { old.type = type; old.ly = ly; old.sh = null; livSheet(old); } return; }
+  const e = { kind: 'pc', live: 1, id, type, ly, name: nm, lv: ap.lv, gd: ap.gd, ttl: ap.ttl, x, z, dir: d & 7, anim: 'idle', t: 0, f: 0, hp: 1, max: 1, r: 0.3, dead: false, sh: null, ka: null,
+    code: -1, nx: x, nz: z, sb: new Float64Array(12), sn: 0, spd: 0, wa: { r: 0, ms: 120, loop: 1, n: 8 } };
+  livSheet(e); livAnim(e, a); netSample(e, st, x, z); LIV.ents.set(id, e); others.push(e);
+}
+// anim: code (0-7) + attack count (3 bits) so every swing of a remote auto-attack plays, not only the first
+function livAnim(e, a) {
+  if (a === e.code) return; const sw = (a >> 3) !== (e.code >> 3); e.code = a; const n = LIV_AN[a & 7] || 'idle';
+  if (n === 'death') { if (!e.dead) { e.dead = true; e.anim = 'death'; e.t = 0; } return; } if (e.dead) { e.dead = false; e.anim = 'idle'; e.t = 0; }
+  if (n === e.anim && !(sw && (n === 'atk' || n === 'skill'))) return; e.anim = n; e.t = 0;
+}
+function livRemove(id) { const e = LIV.ents.get(id); if (!e) return; LIV.ents.delete(id); e.gone = true; if (FT === e) FT = null; const i = others.indexOf(e); if (i >= 0) { others[i] = others[others.length - 1]; others.pop(); } }
+function livClear() { for (const id of [...LIV.ents.keys()]) livRemove(id); }
+// a sheet per look (character + worn weapon layers), shared by everyone wearing it, let go 30 s after the last of them left
+function livSheet(e) {
+  const c = CHL && CHL[e.type]; if (!c) return; const k = e.skey = 'L|' + e.type + '|' + e.ly.join(); let s = SHEETS[k];
+  if (!s) { s = SHEETS[k] = { ok: 0, im: [], seen: clock };
+    compSheets(e.type, e.ly.length ? e.ly : wornItems(e.type, [])).then(a => { if (SHEETS[k] !== s) { for (const im of a) if (im.close) im.close(); return; } s.im = a; s.ok = 6; for (const o of others) if (o.skey === k) { o.sh = a; o.ka = c.ka; } }).catch(() => {}); }
+  if (s.ok === 6) { e.sh = s.im; e.ka = c.ka; }
+}
+function livTick(dt) {
+  const now = performance.now(), rt = now / 1000 - (LIV.off || 0) - NET_DELAY;
+  for (let i = 0; i < others.length; i++) { const o = others[i]; if (!o.live) continue; netPos(o, rt, dt); o.t += dt * 1000; const ka = o.ka || KA; let A = ka[o.anim] || ka.idle;
+    if (o.anim === 'walk') { A = o.wa; A.r = ka.walk.r; A.n = ka.walk.n; A.ms = walkMs(DSX[o.dir], DSZ[o.dir]) / Math.max(0.7, Math.min(1.6, o.spd / WSPD || 1)); }
+    o.f = frameN(A, o.t); if (FEND && !A.hold && o.anim !== 'death') { o.anim = (o.code & 7) === 1 ? 'walk' : 'idle'; o.t = 0; } }
+  if (!LIV.on) return;
+  if (P.anim === 'atk' && P.t < LIV.lastAt) LIV.swing = (LIV.swing + 1) & 7; LIV.lastAt = P.anim === 'atk' ? P.t : 1e9;
+  if (now - LIV.mvT >= 100) { const x = Math.round(P.x * 100), z = Math.round(P.z * 100), c = P.dead ? 5 : Math.max(0, LIV_AN.indexOf(P.anim)), a = c | (c === 2 || c === 3 ? LIV.swing << 3 : 0), v = LIV.mv;
+    if (x !== v[0] || z !== v[1] || P.dir !== v[2] || a !== v[3]) { v[0] = x; v[1] = z; v[2] = P.dir; v[3] = a; LIV.mvT = now; livSend({ t: 'mv', x, z, d: P.dir, a }); } }
+  if (now - LIV.apT > 1000) { LIV.apT = now; const ap = livAp(), k = JSON.stringify(ap); if (k !== LIV.apK) { LIV.apK = k; livSend(Object.assign({ t: 'ap' }, ap)); } }
+  if (now - LIV.pingT > 25000) { LIV.pingT = now; livSend({ t: 'ping', c: Date.now() }); }
+  if ((fno & 63) === 0) { livCount(); for (const o of others) { const s = SHEETS[o.skey]; if (s) s.seen = clock; } }
+  if ((fno & 255) === 0) for (const k in SHEETS) { const s = SHEETS[k]; if (k[0] === 'L' && k[1] === '|' && clock - s.seen > 30) { delete SHEETS[k]; for (const bm of s.im) if (bm && bm.close) bm.close(); } }
+}
+// ---- chat: the speech bubble opens it (Enter on PC). /전체 · /귓 이름 · /답 work in any mode; the mode button picks the default
+function livHear(m) {
+  const me = m.n === S.nm, L = { n: m.n, m: m.m, g: m.c === 1, w: m.c === 2 ? (me ? m.to : '') : null };
+  if (m.c === 2 && !me) LIV.reply = m.n; log(L); LIV.hist.push(L); if (LIV.hist.length > 60) LIV.hist.shift(); livHist();
+  if (m.c !== 2) { const e = me ? P : others.find(o => o.name === m.n); if (e) { e.say = m.m; e.sayT = clock + Math.min(8, 3.5 + m.m.length * 0.08); } }
+  if (!me) SND.ui && m.c === 2 && SND.ui('open');
+}
+function livHist() { const h = LIV.histEl; if (!h || !LIV.form.classList.contains('on')) return; h.innerHTML = LIV.hist.slice(-14).map(l => `<div>${logLine(l)}</div>`).join(''); h.scrollTop = 1e6; }
+function livUI() {
+  const c = document.createElement('div'); c.id = 'netChip'; c.className = 'stroke'; $('hud').appendChild(c); LIV.chip = c;
+  const f = document.createElement('form'); f.id = 'chatIn'; f.autocomplete = 'off'; LIV.form = f;
+  f.innerHTML = '<div class="chist"></div><button class="btn cmode" type="button"></button><input class="netin" maxlength="80" enterkeyhint="send"><button class="btn pri" type="submit">보내기</button><button class="btn" type="button" data-x="1">닫기</button>';
+  document.body.appendChild(f); const inp = LIV.inp = f.querySelector('input'), mb = f.querySelector('.cmode'); LIV.histEl = f.querySelector('.chist');
+  const paint = () => { mb.textContent = LIV_MODE[LIV.mode][0]; mb.className = 'btn cmode m' + LIV.mode; inp.placeholder = LIV_MODE[LIV.mode][1]; };
+  const open = on => { f.classList.toggle('on', on); if (on) { paint(); livHist(); inp.focus(); } else inp.blur(); }; LIV.open = open; paint();
+  mb.onclick = () => { LIV.mode = (LIV.mode + 1) % 3; if (LIV.mode === 2 && LIV.reply && !inp.value) inp.value = LIV.reply + ' '; paint(); inp.focus(); };
+  f.querySelector('[data-x]').onclick = () => open(false);
+  const bub = document.querySelector('.chat .bub'); if (bub) { bub.classList.add('tap', 'live'); bub.addEventListener('click', () => open(!f.classList.contains('on'))); }
+  inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') open(false); });   // typing never reaches the game keys
+  addEventListener('keydown', e => { if (e.key === 'Enter' && !f.classList.contains('on') && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) && !$('modal').classList.contains('on')) { e.preventDefault(); open(true); } });
+  f.addEventListener('submit', e => { e.preventDefault(); let t = inp.value.trim(), c = LIV.mode, to = '';
+    const cmd = /^\/(\S+)\s*(.*)$/.exec(t); if (cmd) { const k = cmd[1]; if (k === '전체' || k === '!') { c = 1; t = cmd[2]; } else if (k === '일반') { c = 0; t = cmd[2]; } else if (k === '귓' || k === '귓속말' || k === 'w') { c = 2; t = cmd[2]; } else if (k === '답' || k === 'r') { c = 2; t = (LIV.reply ? LIV.reply + ' ' : '') + cmd[2]; } }
+    if (c === 2) { const w = /^(\S+)\s+(.+)$/.exec(t); if (!w) { toast('받는 사람 이름과 메시지를 함께 적어 주세요'); return; } to = w[1]; t = w[2]; }
+    if (!t) { open(false); return; } if (!LIV.on) { toast('서버에 연결되어 있지 않아요'); return; }
+    livSend(c === 2 ? { t: 'chat', c, to, m: t.slice(0, 80) } : { t: 'chat', c, m: t.slice(0, 80) }); inp.value = c === 2 && LIV.mode === 2 ? to + ' ' : ''; if (!UI.pc || c !== LIV.mode) open(false); });
+}
+
 // ================= main loop =================
 let fno = 0;
 // ---- sound environment: sea swash in step with the drawn waves (same phase as drawSea), wind/birds per region, the mills' creak ----
@@ -5631,7 +5764,7 @@ function frame0(t) {
   if (P.talk && !P.goal) { const n = P.talk; P.talk = null; if (Math.hypot(n.x - P.x, n.z - P.z) < 2.6) openDlg(n.id); }
   for (let i = 1; i < sub; i++) { clock += dt; wTick(); zoneTick(); updatePlayer(dt); if (NET) updateNet(dt); else updateMobs(dt); updateFx(dt); }
   if (!NET) for (let i = 1; i < (window.__ts | 0); i++) { clock += dt; wTick(); zoneTick(); updatePlayer(dt); updateMobs(dt); updateFx(dt); }   // automated play-throughs run the world several steps per frame
-  wTick(); zoneTick(); audioTick(dt); updatePlayer(dt); if (NET) updateNet(dt); else updateMobs(dt); updateFx(dt); if (tapMark) tapMark.age += dt; { const on = !P.dead && !!nearDrop(9); if (on !== lootOn) { lootOn = on; $('bLoot').classList.toggle('on', on); } }
+  wTick(); zoneTick(); audioTick(dt); updatePlayer(dt); if (NET) updateNet(dt); else updateMobs(dt); updateFx(dt); if (LIV) livTick(dt); if (tapMark) tapMark.age += dt; { const on = !P.dead && !!nearDrop(9); if (on !== lootOn) { lootOn = on; $('bLoot').classList.toggle('on', on); } }
   draw(); if ((fno++ & 1) === 0) drawMini(); if (WM.on && (fno & 7) === 0) wmDraw(); hud(); trainHud(); if ((fno & 15) === 0) todHud();   // minimap at half rate
 }
 
@@ -6074,7 +6207,7 @@ pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'
   try { if (!NET && !DRAEN && S.px != null && isFinite(S.px) && isFinite(S.pz)) { P.x = S.px; P.z = S.pz; P.path = null; P.goal = null; P.target = null; } } catch (e) {}
   POSOK = 1; setInterval(() => { if (!document.hidden) save(); }, 4000); addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
   resize(); setInterval(releasePages, 5000); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) pageImg(s[0]); } paintButtons(); renderQuest(); syncAuto(); log('용사의 마을에 오신 것을 환영합니다.'); log('왼쪽 위 퀘스트를 누르면 목적지까지 자동으로 이동해요.'); { const [x, z] = T2(P.x, P.z); ZN = ZONES.find(o => o.t(x, z)); $('zoneT').querySelector('em').textContent = ZN.n; $('zoneT').classList.toggle('war', !ZN.safe); }
-  $('load').style.display = 'none'; requestAnimationFrame(frame); if (NET) netStart();
+  $('load').style.display = 'none'; requestAnimationFrame(frame); if (NET) netStart(); if (LIV && S.cid) livStart();
   window.__town = MAP; window.__blocked = blocked;
   window.__rpg = { tpHere: () => tpHere(), recomp: () => heroComp(), hurt: hurtMob, st: () => ST, optTxt, myLayers, blocked, clearLine, findPath, toScr, drops, dropItem, lootBtn, DROP, kill: killMob, mobs, equip, canWear, clock: () => clock, need, restat: () => (ST = stats()), mobHp, loot, dmgRoll, pcHit: pcHitChance, KA: () => KA, fxt: () => FXT.ok, fxHold: (L, k) => { for (let i = fx.length - 1; i >= 0; i--) if (fx[i].hold) fx.splice(i, 1); for (const o of L) { o.hold = 1; o.age = o.life * k; fx.push(o); } }, clearLine, wmOpen, wmZoom, WM, teleport, world: () => WORLD, WBLK, blocked, P, mobs, npcs, others, compSheets, wornItems, net: NET ? ON : null, S, SK, shots, spawnMob, SF, sfScan, sfRich, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy, IT, WT, give, take, loot, killMob, st: () => ST, useItem, pet: () => PET, useSkill, castSk, SKI, SKL, fx, skHtml, sobj: () => SOBJ };   // handle for automated checks
 }).catch(e => { $('load').querySelector('span').textContent = '불러오기 실패: ' + e; });

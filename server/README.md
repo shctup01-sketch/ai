@@ -34,6 +34,7 @@ server/
   src/store.js         Store interface, JsonFileStore (atomic), MemoryStore
   src/db.js            accounts, login tokens, characters in SQLite (node:sqlite, DATA_DIR/draen.db)
   src/api.js           HTTP JSON API /api/*: register, login, character create / save / delete
+  src/live.js          WebSocket /live: everyone on a realm (all maps and dungeons), who sees whom, chat
   src/ratelimit.js     token bucket
   tools/grid2bin.js    grid.png -> grid.bin (pure Node PNG decode; verified cell-for-cell against PIL)
   bots/bots.js         headless load-test clients
@@ -143,3 +144,13 @@ stored hashed) and each character's save live in `DATA_DIR/draen.db`; see `src/a
 endpoints. The client keeps a mirror of its characters in the browser and sends each save within a
 few seconds; a save that could not be sent wins over the server copy at the next login and is sent
 then. Without `?server=` the game stays fully offline as before. Node 22.5+ is needed (built-in SQLite).
+
+## Live world and chat (`/live`)
+
+In online play the client also opens `wss://<host>/live` and says hello with its login token and
+character id. Each realm (드라엔 / 잿빛 장막 / 핏빛 달) is one room; the whole world, dungeons
+included, is one coordinate space, and a 40 m grid sends each player the nearest 80 players within
+about a screen (10 updates a second: who came into view, who moved, who left, with their look,
+weapons, level, guild and title). Chat: nearby (30 m), whole realm (once per 5 s) and whisper by
+name. One character per account is in the world at a time; a second login closes the first.
+Positions still come from the clients in this stage; monsters and combat move to the server next.

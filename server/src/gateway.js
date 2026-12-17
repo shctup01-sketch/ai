@@ -18,7 +18,7 @@ const DROP_LIMIT = 200;         // rate-limited messages before the connection i
 
 class Gateway {
   constructor({ cfg, bus, store, world, api }) {
-    this.cfg = cfg; this.bus = bus; this.store = store; this.world = world; this.api = api || null;
+    this.cfg = cfg; this.bus = bus; this.store = store; this.world = world; this.api = api || null; this.live = null;
     this.sessions = new Map();    // sid -> session
     this.names = new Set();       // names online (lower-cased)
     this.perIp = new Map();
@@ -38,7 +38,7 @@ class Gateway {
     const url = (req.url || '/').split('?')[0];
     if (req.method === 'GET' && (url === '/' || url === '/health')) {
       const body = JSON.stringify(Object.assign({ ok: true, name: 'draen-server', pv: PR.version, rv: R.version, max: this.cfg.MAX_PLAYERS,
-        uptime: Math.round(process.uptime()) }, this.world.health(), { net: this.stats }));
+        uptime: Math.round(process.uptime()) }, this.world.health(), this.live ? this.live.health() : {}, { net: this.stats }));
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
       res.end(body);
       return;
@@ -53,10 +53,15 @@ class Gateway {
 
   onUpgrade(req, sock, head) {
     const reject = code => { sock.write(`HTTP/1.1 ${code}\r\nConnection: close\r\n\r\n`); sock.destroy(); };
-    if ((req.url || '').split('?')[0] !== '/ws') return reject('404 Not Found');
+    const path = (req.url || '').split('?')[0];
+    if (path !== '/ws' && !(path === '/live' && this.live)) return reject('404 Not Found');
     if (this.origins && !this.origins.has(req.headers.origin)) return reject('403 Forbidden');
     const ip = this.ipOf(req), loop = ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
     if (!loop && (this.perIp.get(ip) || 0) >= this.cfg.MAX_CONN_PER_IP) return reject('429 Too Many Requests');
+    if (path === '/live') return this.wss.handleUpgrade(req, sock, head, ws => {
+      this.perIp.set(ip, (this.perIp.get(ip) || 0) + 1);
+      ws.on('close', () => { const n = (this.perIp.get(ip) || 1) - 1; if (n > 0) this.perIp.set(ip, n); else this.perIp.delete(ip); });
+      this.live.conn(ws, ip); });
     this.wss.handleUpgrade(req, sock, head, ws => this.onConn(ws, ip));
   }
 
@@ -139,12 +144,14 @@ class Gateway {
         if (!s.alive || now - s.last > this.cfg.IDLE_TIMEOUT_S) { s.ws.terminate(); continue; }
         s.alive = false; s.ws.ping();
       }
+      if (this.live) this.live.heartbeat(this.cfg.IDLE_TIMEOUT_S);
     }, 15000);
   }
 
   close() {
     clearInterval(this.hb);
     for (const s of this.sessions.values()) s.ws.close(1001, 'server shutdown');
+    if (this.live) this.live.close();
     return new Promise(ok => this.http.close(() => ok()));
   }
 }
