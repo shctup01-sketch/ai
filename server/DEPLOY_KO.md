@@ -31,7 +31,7 @@
    |---|---|
    | Name | `draen-server` (원하는 이름. 주소에 들어갑니다) |
    | Region | **Singapore** (한국에서 가장 가까움) |
-   | Branch | `main` |
+   | Branch | `main` (PR #1 을 합친 뒤) — 합치기 전이면 `ccr-7c6b1095-v7y1gf` |
    | Language (또는 Runtime) | **Docker** |
    | Root Directory | **비워 두기** |
    | Instance Type | **Free** |

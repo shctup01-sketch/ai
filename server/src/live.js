@@ -53,7 +53,7 @@ class Live {
   constructor({ cfg, db, ipOf, tickets, terrain }) {
     this.cfg = cfg; this.db = db; this.ipOf = ipOf; this.tickets = tickets || null;
     if (this.tickets && terrain === undefined) { try { terrain = new Terrain(); } catch (e) { console.error('[live] no terrain, monsters stay on the clients:', e.message); terrain = null; this.tickets = null; } }
-    this.terrain = terrain || null;
+    this.terrain = terrain || null; this.lastPos = new Map();
     this.realms = new Map(); this.byAcc = new Map(); this.byName = new Map(); this.all = new Set(); this.nextId = 1; this.tk = 0;
     this.stats = { joins: 0, msgs: 0, chat: 0, out: 0 };
     this.tickT = setInterval(() => this.tick(), 100); this.tickT.unref && this.tickT.unref();
@@ -92,10 +92,8 @@ class Live {
     if (m.t === 'mv') {
       const x = num(m.x, 1e8), z = num(m.z, 1e8); if (x == null || z == null) return;
       const jump = Math.hypot(x - p.x, z - p.z) > 2000; if (x !== p.x || z !== p.z) p.mvT = now; if (jump) p.fillT = now + 3;
-      // through a wall (the server's ground is the client's, cell for cell): refused, and the client is put back. Jumps (teleports,
-      // return scrolls, dungeon stairs) are not walks and are let through; how fast anyone walks is not limited
-      if (this.terrain && p.realm.wild && !jump && p.id && (x !== p.x || z !== p.z)) { const T = this.terrain, ox = p.x / 100, oz = p.z / 100, nx = x / 100, nz = z / 100;
-        if ((T.blocked(nx, nz, 0.05) && !T.blocked(ox, oz, 0.05)) || (Math.hypot(nx - ox, nz - oz) > 1.5 && !T.blocked(ox, oz, 0.05) && !T.clearLine(ox, oz, nx, nz, 0))) { p.wallN = (p.wallN || 0) + 1; this.send(p, { t: 'pos', x: p.x, z: p.z }); return; } }
+      // walks through walls and teleports nobody granted are refused and the client is put back (moveOk); how fast anyone walks is not limited
+      if (this.terrain && p.realm.wild && p.id && (x !== p.x || z !== p.z) && !this.moveOk(p, p.x / 100, p.z / 100, x / 100, z / 100, now)) { this.send(p, { t: 'pos', x: p.x, z: p.z, j: jump ? 1 : 0 }); return; }
       p.x = x; p.z = z; p.d = (m.d | 0) & 7; p.a = Math.max(0, Math.min(ANIMS - 1, m.a | 0)); p.mv++; p.realm.place(p);
       if (m.f != null) { p.safe = !!(m.f & 2) && this.nearTown(x / 100, z / 100); if (p.realm.wild) this.vit(p, m.f, m.h, m.hm, now); else p.dead = !!(m.f & 1); } return;
     }
@@ -103,8 +101,33 @@ class Live {
     if (m.t === 'chat') return this.chat(p, m, now);
     if (m.t === 'h') return this.hits(p, m, now);
     if (m.t === 'pt') return this.petsOf(p, m);
+    if (m.t === 'tp') return this.tpAsk(p, m, now);
     if (m.t === 'df') return this.defs(p, m);
   }
+  // ---- moves. The server's ground is the client's cell for cell (src/terrain.js), so:
+  //  - a walk (under 20 m) may not end in or cross ground that is blocked;
+  //  - a jump (20 m or more) must be a way the game has: a portal (standing on it, to where it leads), or to a place anyone may
+  //    be sent to from anywhere — a town's arrival point (return scroll, the teleporter, waking up after a fall), the hero's start,
+  //    the market's gate and the market's way home;
+  //  - the two moves a player asks for just before (tp): a mage's blink (up to 8 m, over a wall, onto open ground) and a
+  //    teleport scroll (up to 40 m, onto open ground, only with one in the bag).
+  arrivals() { if (this.arr) return this.arr; const W = this.terrain.world, A = [], spawn = (this.terrain.town.spawn || {}).hero;
+    for (const T of W.towns || []) A.push(T.a || T.p); if (spawn) A.push(spawn); if (W.mkt && W.mkt.in) A.push(W.mkt.in);
+    const M = W.mkt; if (M) for (const q of W.portals || []) if (q.p[0] >= M.x0 && q.p[0] < M.x0 + (M.w || 256) && q.p[1] >= M.z0 && q.p[1] < M.z0 + (M.w || 256)) A.push(q.to);
+    return (this.arr = A); }
+  jumpOk(ox, oz, nx, nz) { const W = this.terrain.world, near = (a, x, z, r) => Math.hypot(a[0] - x, a[1] - z) <= r;
+    for (const q of W.portals || []) if (near(q.to, nx, nz, 4) && near(q.p, ox, oz, q.r + 3)) return true;
+    for (const a of this.arrivals()) if (near(a, nx, nz, 4)) return true; return false; }
+  moveOk(p, ox, oz, nx, nz, now) {
+    const T = this.terrain, d = Math.hypot(nx - ox, nz - oz), g = p.grant;
+    if (g && now < g.t) { const lim = g.k === 'blink' ? 8.6 : 41; if (d <= lim && !T.blocked(nx, nz, 0.05)) { p.grant = null; return true; } }
+    if (d >= 20) { if (this.jumpOk(ox, oz, nx, nz)) return true; p.tpBad = (p.tpBad || 0) + 1; return false; }
+    if (T.blocked(ox, oz, 0.05)) return true;   // already stuck in a wall (a stale position): let it walk out
+    if (T.blocked(nx, nz, 0.05) || !T.reach(ox, oz, nx, nz)) { p.wallN = (p.wallN || 0) + 1; return false; }
+    return true; }
+  tpAsk(p, m, now) { if (now < (p.tpT || 0)) return; p.tpT = now + 0.5;
+    if (m.k === 'blink' && /^mage/.test(p.ch)) p.grant = { k: 'blink', t: now + 1.5 };
+    else if (m.k === 'rand') { const row = this.db.char(p.cid); let d = {}; try { d = JSON.parse(row.data); } catch (e) {} if ((d.bag || []).some(b => b && b.id === 'tp_rand')) p.grant = { k: 'rand', t: now + 2 }; } }
   nearTown(x, z) { if (!this.terrain) return true; for (const t of this.terrain.world.towns || []) if (Math.hypot(t.p[0] - x, t.p[1] - z) < 140) return true; return false; }
   // a player's defence as their client works it out (AC, evasion, damage reduction, MR), kept inside what their level allows
   defs(p, m) { const lv = p.cap ? p.lvS : 1, n = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v || 0)));
@@ -143,15 +166,17 @@ class Live {
     const old = this.byAcc.get(acc); if (old) { this.send(old, { t: 'bye', c: 'dup' }); old.ws.close(4009, 'dup'); this.leave(old); }
     clearTimeout(p.helloT);
     p.id = this.nextId++; p.acc = acc; p.cid = row.cid; p.nm = row.nm; p.realm = this.realm(row.srv);
-    p.x = num(m.x, 1e8) || 0; p.z = num(m.z, 1e8) || 0; p.d = (m.d | 0) & 7; p.ap = cleanAp(m.ap, row.ch); p.fillT = Date.now() / 1000 + 3;
+    p.x = num(m.x, 1e8) || 0; p.z = num(m.z, 1e8) || 0; p.d = (m.d | 0) & 7; p.ap = cleanAp(m.ap, row.ch); p.fillT = Date.now() / 1000 + 3; p.ch = row.ch;
+    // back in the world: where the server last saw this character, unless the client starts at a place anyone may be sent to
+    const lp = this.lastPos.get(row.cid); let moved = false; if (lp && this.terrain && Math.hypot(lp[0] - p.x, lp[1] - p.z) > 3000 && !this.jumpOk(1e9, 1e9, p.x / 100, p.z / 100)) { p.x = lp[0]; p.z = lp[1]; moved = true; }
     { const c = this.capOf(row); p.cap = c.cap; p.lvS = c.lv; p.def.lv = c.lv; p.capT = Date.now(); }
     p.realm.ps.set(p.id, p); p.realm.place(p); this.byAcc.set(acc, p); this.byName.set(row.srv + ':' + row.nm.toLowerCase(), p); this.stats.joins++;
-    this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0 });
+    this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0 }); if (moved) this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 });
   }
 
   leave(p) {
     if (!this.all.delete(p)) return; clearTimeout(p.helloT); if (!p.id) return;
-    const r = p.realm; r.ps.delete(p.id); r.unplace(p);
+    const r = p.realm; r.ps.delete(p.id); r.unplace(p); this.lastPos.set(p.cid, [p.x, p.z]); if (this.lastPos.size > 50000) this.lastPos.delete(this.lastPos.keys().next().value);
     if (this.byAcc.get(p.acc) === p) this.byAcc.delete(p.acc);
     const k = r.id + ':' + p.nm.toLowerCase(); if (this.byName.get(k) === p) this.byName.delete(k);
     for (const q of r.ps.values()) if (q.seen.delete(p.id)) (q.gone || (q.gone = [])).push(p.id);

@@ -46,7 +46,9 @@ async function boot() {
     ws.on('open', () => ws.send(JSON.stringify({ t: 'hi', v: VERSION, tok: a.tok, cid: a.cid, x, z, ap: { lk: 'knight_m', ly: [], lv: 30 } })));
     const c = { ws, box, send: o => ws.send(JSON.stringify(o)), wait: async (f, ms = 3000) => { const t = Date.now(); for (;;) { const i = box.findIndex(f); if (i >= 0) return box.splice(i, 1)[0]; if (Date.now() - t > ms) return null; await new Promise(r => setTimeout(r, 20)); } } };
     c.wait(m => m.t === 'ok' || m.t === 'err').then(m => m && m.t === 'ok' ? ok(Object.assign(c, { id: m.id, wild: m.wild })) : no(new Error('join ' + JSON.stringify(m)))); });
-  return { live, acct, join, op, stop: () => { live.close(); wss.close(); srv.close(); api.close(); db.close(); } };
+  // put a player somewhere on the server's side (a test standing in for walking there)
+  const put = (c, x, z) => { for (const r of live.realms.values()) for (const q of r.ps.values()) if (q.id === c.id) { q.x = x; q.z = z; r.place(q); } };
+  return { live, acct, join, op, put, stop: () => { live.close(); wss.close(); srv.close(); api.close(); db.close(); } };
 }
 
 test('live: two players see the same monster and HP; the killer gets a ticket that pays once', async () => {
@@ -58,9 +60,9 @@ test('live: two players see the same monster and HP; the killer gets a ticket th
     const row = sa.ma.find(r => sb.ma.some(q => q[0] === r[0])); assert.ok(row, 'the same monster for both');
     const [id, type, mx, mz] = row;
     // out of reach: nothing
-    a.send({ t: 'mv', x: mx + 4000, z: mz, d: 0, a: 0 }); await new Promise(r => setTimeout(r, 150)); a.send({ t: 'h', L: [[id, 5]] }); await new Promise(r => setTimeout(r, 150));
+    B.put(a, mx + 4000, mz); a.send({ t: 'mv', x: mx + 4000, z: mz, d: 0, a: 0 }); await new Promise(r => setTimeout(r, 150)); a.send({ t: 'h', L: [[id, 5]] }); await new Promise(r => setTimeout(r, 150));
     assert.equal(B.live.realms.get('draen').wild.mobs.get(id).by.size, 0, 'a hit from 40 m away does nothing');
-    a.send({ t: 'mv', x: mx + 100, z: mz, d: 0, a: 0 }); await new Promise(r => setTimeout(r, 150));
+    B.put(a, mx + 100, mz); a.send({ t: 'mv', x: mx + 100, z: mz, d: 0, a: 0 }); await new Promise(r => setTimeout(r, 150));
     a.send({ t: 'h', L: [[id, 3]] });
     const hu = await b.wait(m => m.t === 's' && m.mu && m.mu.some(r => r[0] === id && r[5] < row[6])); assert.ok(hu, 'b sees the HP a took');
     a.send({ t: 'h', L: [[id, 1e9]] });   // clamped to the hit size; keep hitting until it dies
@@ -81,7 +83,7 @@ test('live: a monster that sees a player attacks them', async () => {
     const ka = await B.acct('cccc', '마바'), a = await B.join(ka, -9504, 5544);
     const W = B.live.realms.get('draen').wild; await a.wait(m => m.t === 's' && m.ma);
     const m = [...W.mobs.values()][0]; m.T = Object.assign({}, m.T, { aggro: 6, at: [100, 300], dmg: [1, 2, 0] });
-    a.send({ t: 'df', ac: 10, ev: 0, dr: 0, mr: 0 }); a.send({ t: 'mv', x: Math.round(m.x * 100) + 120, z: Math.round(m.z * 100), d: 0, a: 1 });
+    a.send({ t: 'df', ac: 10, ev: 0, dr: 0, mr: 0 }); B.put(a, Math.round(m.x * 100) + 120, Math.round(m.z * 100)); a.send({ t: 'mv', x: Math.round(m.x * 100) + 120, z: Math.round(m.z * 100), d: 0, a: 1 });
     const h = await a.wait(x => x.t === 'mh' && x.id === m.id, 8000); assert.ok(h, 'player is attacked'); assert.ok(h.v >= 0 && h.k === 'melee' || h.k === 'arrow' || h.k === 'fire');
     a.ws.close();
   } finally { B.stop(); }
@@ -101,7 +103,7 @@ test('live: a pet that strikes draws the monster, which then bites the pet; a cl
     const ka = await B.acct('pppp', '소환'), a = await B.join(ka, -9504, 5544); const sa = await a.wait(m => m.t === 's' && m.ma);
     const W = B.live.realms.get('draen').wild, m = [...W.mobs.values()][0]; m.T = Object.assign({}, m.T, { at: [100, 300], dmg: [1, 2, 0] });
     const mx = Math.round(m.x * 100), mz = Math.round(m.z * 100);
-    a.send({ t: 'mv', x: mx + 300, z: mz, d: 0, a: 0, f: 0, h: 100, hm: 100 }); a.send({ t: 'pt', L: [[0, mx + 100, mz]] }); await new Promise(r => setTimeout(r, 150));
+    B.put(a, mx + 300, mz); a.send({ t: 'mv', x: mx + 300, z: mz, d: 0, a: 0, f: 0, h: 100, hm: 100 }); a.send({ t: 'pt', L: [[0, mx + 100, mz]] }); await new Promise(r => setTimeout(r, 150));
     a.send({ t: 'h', L: [[m.id, 1, 0, 0, 0, 0]] }); await new Promise(r => setTimeout(r, 150));
     assert.ok(m.tgt && m.tgt.pet, 'the pet drew it');
     const h = await a.wait(x => x.t === 'mh' && x.pt === 0, 6000); assert.ok(h, 'the monster went for the pet');
@@ -122,7 +124,31 @@ test('live: a walk into a wall is refused and the player put back; a jump is let
     const T = ter(); let wx = null; for (let d = 0.5; d < 60; d += 0.25) if (T.blocked(-9.9 + d, 3.96, 0.05)) { wx = -9.9 + d; break; } assert.ok(wx, 'a wall east of the spawn');
     const ka = await B.acct('wwww', '벽꾼'), a = await B.join(ka, Math.round((wx - 1) * 100), 396); await a.wait(m => m.t === 's', 800);
     a.send({ t: 'mv', x: Math.round((wx + 0.3) * 100), z: 396, d: 2, a: 1 }); const back = await a.wait(m => m.t === 'pos'); assert.ok(back); assert.equal(back.x, Math.round((wx - 1) * 100));
-    a.send({ t: 'mv', x: -9504, z: 5544, d: 0, a: 0 }); assert.equal(await a.wait(m => m.t === 'pos', 300), null, 'a teleport is not a walk');
+    a.send({ t: 'mv', x: -990, z: 396, d: 0, a: 0 }); assert.equal(await a.wait(m => m.t === 'pos', 300), null, 'a jump to the start (waking up, return scroll) passes');
+    a.send({ t: 'mv', x: -9504, z: 5544, d: 0, a: 0 }); const j = await a.wait(m => m.t === 'pos', 600); assert.ok(j && j.j === 1, 'a jump nobody granted is refused'); assert.equal(j.x, -990);
     a.ws.close();
+  } finally { B.stop(); }
+});
+
+test('live: teleports — portals, return points, a blink, a teleport scroll; the next login starts where the server last saw them', async () => {
+  const B = await boot();
+  try {
+    const W = ter().world, q = W.portals[0], ka = await B.acct('tttt', '문지기'), a = await B.join(ka, -990, 396); await a.wait(m => m.t === 's', 500);
+    const tp = async (x, z) => { a.send({ t: 'mv', x: Math.round(x * 100), z: Math.round(z * 100), d: 0, a: 0 }); return a.wait(m => m.t === 'pos', 400); };
+    assert.ok(await tp(q.to[0], q.to[1]), 'to a portal\'s far end without standing on it: refused');
+    B.put(a, Math.round(q.p[0] * 100), Math.round(q.p[1] * 100)); assert.equal(await tp(q.to[0], q.to[1]), null, 'through the portal');
+    const T = W.towns[3], at = T.a || T.p; assert.equal(await tp(at[0], at[1]), null, 'to a town (return scroll, teleporter)');
+    // a blink is a mage's; a knight asking for one still may not cross a wall
+    const T2 = ter(); let w = null; for (let d = 0.5; d < 60 && !w; d += 0.25) if (T2.blocked(at[0] + d, at[1], 0.05)) { let s0 = d - 0.25; while (s0 > 0 && T2.blocked(at[0] + s0, at[1], 0.3)) s0 -= 0.25; for (let e = d; e < d + 6; e += 0.25) if (!T2.blocked(at[0] + e, at[1], 0.3)) { w = [at[0] + s0, at[0] + e + 0.2]; break; } }
+    if (w) { B.put(a, Math.round(w[0] * 100), Math.round(at[1] * 100)); a.send({ t: 'tp', k: 'blink' }); assert.ok(await tp(w[1], at[1]), 'a knight cannot blink over a wall'); }
+    // the teleport scroll: only with one in the stored bag
+    B.put(a, Math.round(at[0] * 100), Math.round(at[1] * 100)); await new Promise(r => setTimeout(r, 600)); a.send({ t: 'tp', k: 'rand' });
+    let fr = null; for (let k = 0; k < 200 && !fr; k++) { const g = Math.random() * 6.28, d = 22 + Math.random() * 15, x = at[0] + Math.cos(g) * d, z = at[1] + Math.sin(g) * d; if (!T2.blocked(x, z, 0.3)) fr = [x, z]; }
+    assert.ok(await tp(fr[0], fr[1]), 'no scroll in the bag: refused');
+    const row = B.live.db.char(ka.cid), d = JSON.parse(row.data); d.bag = [{ id: 'tp_rand', n: 1 }]; B.live.db.d.prepare('UPDATE chars SET data = ? WHERE cid = ?').run(JSON.stringify(d), ka.cid);
+    await new Promise(r => setTimeout(r, 600)); a.send({ t: 'tp', k: 'rand' }); assert.equal(await tp(fr[0], fr[1]), null, 'with a scroll');
+    a.ws.close(); await new Promise(r => setTimeout(r, 100));
+    const b = await B.join(ka, 500000, 500000); const back = await b.wait(m => m.t === 'pos', 500); assert.ok(back && back.j, 'a login far from the last place is put back'); assert.equal(back.x, Math.round(fr[0] * 100));
+    b.ws.close();
   } finally { B.stop(); }
 });

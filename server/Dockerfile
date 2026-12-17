@@ -7,7 +7,9 @@ COPY server/package.json server/package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY server/shared ./shared
 COPY server/src ./src
-COPY rpg/town/town.json rpg/town/grid.bin /app/rpg/town/
+COPY rpg/town/town.json rpg/town/grid.bin rpg/town/grid.png /app/rpg/town/
+# the world's ground for the server's monsters and wall checks (world.json + 321 block PNGs, about 4 MB)
+COPY rpg/world/world.json rpg/world/d_*.png /app/rpg/world/
 RUN mkdir -p /app/server/data && chown node:node /app/server/data
 ENV NODE_ENV=production MAP_DIR=/app/rpg/town DATA_DIR=/app/server/data PORT=8080
 USER node

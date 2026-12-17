@@ -42,6 +42,13 @@ class Terrain {
   blocked(x, z, r) { for (let k = 0; k < 18; k += 2) if (this.cellB(x + PROBE[k] * r, z + PROBE[k + 1] * r)) return true; return false; }
   zoneAt(x, z) { const c = this.cell(x, z); return c ? this.world.zones[c[0].G[c[1]] - 1] || null : null; }
   red(x, z) { const c = this.cell(x, z); return c ? c[0].R[c[1]] : -1; }
+  // can one walk from a to b over open ground within a short way round (a 0.25 m lattice, side steps only, 1.5 m either side)?
+  // a straight line that clips a corner still counts; a wall with no way round does not
+  reach(ax, az, bx, bz) { if (this.clearLine(ax, az, bx, bz, 0)) return true; const S = 0.25, M = 1.5, x0 = Math.min(ax, bx) - M, z0 = Math.min(az, bz) - M, W = Math.ceil((Math.abs(bx - ax) + 2 * M) / S) + 1, H = Math.ceil((Math.abs(bz - az) + 2 * M) / S) + 1;
+    if (W * H > 9000) return false; const seen = new Uint8Array(W * H), at = (x, z) => Math.round((z - z0) / S) * W + Math.round((x - x0) / S), goal = at(bx, bz), q = [at(ax, az)]; seen[q[0]] = 1;
+    while (q.length) { const c = q.pop(); if (c === goal) return true; const i = c % W, j = (c / W) | 0;
+      for (const [u, v] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) { if (u < 0 || v < 0 || u >= W || v >= H) continue; const e = v * W + u; if (seen[e]) continue; seen[e] = 1; if (e !== goal && this.cellB(x0 + u * S, z0 + v * S)) continue; q.push(e); } }
+    return false; }
   clearLine(ax, az, bx, bz, r) { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.2); for (let k = 1; k <= n; k++) { const t = k / n; if (this.blocked(ax + (bx - ax) * t, az + (bz - az) * t, r == null ? 0.3 : r)) return false; } return true; }
   // a cell for the path grid: blocked, or within 0.3 m of something blocked
   cellBD(x, z) { if (inOld(x, z, 6.5)) return this.cellB(x, z) || this.cellB(x - 0.3, z) || this.cellB(x + 0.3, z) || this.cellB(x, z - 0.3) || this.cellB(x, z + 0.3) ? 1 : 0;

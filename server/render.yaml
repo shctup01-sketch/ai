@@ -15,6 +15,9 @@ services:
         - server/**
         - rpg/town/town.json
         - rpg/town/grid.bin
+        - rpg/town/grid.png
+        - rpg/world/world.json
+        - rpg/world/d_*.png
     envVars:
       - key: TRUST_PROXY
         value: "1"

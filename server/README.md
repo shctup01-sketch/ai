@@ -37,7 +37,7 @@ server/
   src/live.js          WebSocket /live: everyone on a realm (all maps and dungeons), who sees whom, chat
   src/ratelimit.js     token bucket
   src/wild.js          the realm's monsters on /live: spawn sites, AI, hits, kill tickets (stage 3)
-  src/terrain.js       world ground for them: town grid + world blocks, line of sight, A* paths
+  src/terrain.js       world ground for them: town grid + world blocks, line of sight, A* paths, reach on foot
   src/png.js           small PNG reader (world blocks)
   src/tickets.js       kill tickets handed to the top damage dealer, taken once by the kill op
   tools/grid2bin.js    grid.png -> grid.bin (pure Node PNG decode; verified cell-for-cell against PIL)
@@ -186,7 +186,16 @@ times a second, and each player gets the monsters within about a screen in the s
   ignored and monsters leave them until their client shows them down and up again. `hp {v}` also caps a client that runs ahead.
 - **Walls**: a walk (a move of under 20 m) into or through ground the server holds blocked is refused and the player is
   put back (`pos`); the server's ground matched the client's `blocked()` at every one of 39,000 sampled points (towns,
-  fields, dungeons). Teleports, return scrolls and stairs are jumps and pass; walking speed is not limited.
+  fields, dungeons). A short hop is checked too: the landing must be reachable on foot from where the player stood
+  (`Terrain.reach`, a small search round the wall). Walking speed is not limited.
+- **Teleports** (a move of 20 m or more) pass only when the server can name them, otherwise the player is put back
+  (`pos {x, z, j: 1}`, the client jumps there):
+  - a portal or stairs: the player stood on its mouth (radius + 3 m) and lands within 4 m of where it leads;
+  - a town arrival (teleporter NPC, return scroll, revive), the hero spawn, the market entrance and its exits;
+  - blink and the random teleport scroll ask first (`tp {k: 'blink' | 'rand'}`): blink only for a mage (8.6 m), the
+    scroll only if the saved bag holds one (41 m); the grant lasts 1.5-2 s and is used once;
+  - logging back in more than 30 m from where the player left (not at a town) puts them back where they left
+    (kept in memory, so a server restart forgets it).
 - **Kills**: when a monster dies, the player who did the most damage gets `kill {id, tk, ty}`; the kill op takes that
   ticket once (`src/tickets.js`, 10 minutes) and rolls EXP and drops for that monster where it fell. With tickets on, a
   kill without one is refused (scarecrows excepted). `WILD=0` keeps the stage 2 rules (client monsters, checked kills).
