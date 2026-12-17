@@ -39,7 +39,7 @@ const pwOk = pw => typeof pw === 'string' && pw.length >= 6 && pw.length <= 64 &
 class Api {
   constructor({ cfg, db, ipOf, live, ops }) {
     this.cfg = cfg; this.db = db; this.ipOf = ipOf; this.live = live || null;
-    this.ops = ops || new Ops({ where: cfg.NO_WHERE ? null : new Where(cfg.WORLD_JSON) });
+    this.ops = ops || new Ops({ where: cfg.NO_WHERE ? null : new Where(cfg.WORLD_JSON), tickets: live && live.tickets });
     this.opAcc = new Map(); this.market = new Market(db); this.guild = new Guild(db, { online: cid => !!(this.live && this.live.posOf && this.live.posOf(cid)) }); this.stall = new Stall(db); this.trade = new Trade(db, { online: cid => !(this.live && this.live.posOf) || !!this.live.posOf(cid) }); this.svc = [this.market, this.guild, this.stall, this.trade];
     this.origins = cfg.ORIGINS ? new Set(cfg.ORIGINS.split(',').map(s => s.trim())) : null;
     this.authIp = new Map();   // ip -> bucket for register/login (brute force)

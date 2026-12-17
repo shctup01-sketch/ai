@@ -9,6 +9,7 @@ const { Gateway } = require('./gateway');
 const { Db } = require('./db');
 const { Api } = require('./api');
 const { Live } = require('./live');
+const { Tickets } = require('./tickets');
 const path = require('path');
 
 function makeStore() {
@@ -25,7 +26,7 @@ async function main() {
   world.start();
   const db = new Db(process.env.DB_FILE || path.join(cfg.DATA_DIR, 'draen.db'));
   const gw = new Gateway({ cfg, bus, store, world });
-  gw.live = new Live({ cfg, db });
+  gw.live = new Live({ cfg, db, tickets: cfg.WILD === '0' ? null : new Tickets() });
   gw.api = new Api({ cfg, db, ipOf: req => gw.ipOf(req), live: gw.live });
   gw.startHeartbeat();
   await gw.listen();

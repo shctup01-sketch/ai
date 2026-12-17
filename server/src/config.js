@@ -27,4 +27,5 @@ module.exports = {
   HELLO_TIMEOUT_S: num('HELLO_TIMEOUT_S', 10),
   ORIGINS: str('ORIGINS', ''),                  // comma-separated allowed Origin headers; empty = any
   LOG_LEVEL: str('LOG_LEVEL', 'info'),
+  WILD: str('WILD', '1'),                       // 0: monsters stay on the clients (stage 2 rules for kills)
 };

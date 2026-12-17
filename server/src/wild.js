@@ -1,0 +1,139 @@
+'use strict';
+// The realm's monsters, run by the server (stage 3). Ported from rpg/index.html: spawn sites (sfTown / sfCell / sfRoom /
+// bossSites, the same hashes, so a site is where the offline game puts it), the monster AI (updateMobs: idle, wander,
+// chase, attack, home), the hit and damage rolls of a monster's attack (mobHitChance / mobAttack / mobSpell).
+// Players' hits are bounded here (reach, rate, size) and take the monster's HP; when it dies, the player who did the most
+// damage gets a kill ticket that the kill op turns into EXP and drops.
+// Only sites near players are awake: they spawn as someone comes near and a calm monster left alone long enough goes away.
+const { GD } = require('./econ');
+const { inOld } = require('./terrain');
+const MT = GD.MT, MIX = GD.SPAWN_MIX || {};
+const SF = { C: 16, R: 34, FAR: 44, AWAY: 180, COOL: 3, CORPSE: 6, MEAN: 1.35 };
+const WAKE = 64, VIEW = 60, DIRX = [0, 1, 1, 1, 0, -1, -1, -1].map((v, i) => Math.sin(i * Math.PI / 4)), DIRZ = [0, 1, 1, 1, 0, -1, -1, -1].map((v, i) => Math.cos(i * Math.PI / 4));
+const A = { idle: 0, walk: 1, atk: 2, dead: 3 };
+const sfH = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+function sfRich(x, z) { const L = 48, fx = x / L, fz = z / L, i = Math.floor(fx), j = Math.floor(fz), sm = t => t * t * (3 - 2 * t), u = sm(fx - i), v = sm(fz - j), a = sfH(i, j, 7), b = sfH(i + 1, j, 7), c = sfH(i, j + 1, 7), d = sfH(i + 1, j + 1, 7), n = (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; return n < 0.36 ? 0.4 : n < 0.6 ? 1 : n < 0.72 ? 2 : 3; }
+const dirOf = (dx, dz) => ((Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) % 8) + 8) % 8;
+const dice = (n, s, R) => { let t = 0; for (let i = 0; i < n; i++) t += 1 + Math.floor(R() * s); return t; };
+const chance = v => Math.max(0.05, Math.min(0.95, v));
+
+class Wild {
+  // T: Terrain · opts: { R (random), now (ms clock), ticket(cid, kill) }
+  constructor(T, o = {}) {
+    this.T = T; this.R = o.R || Math.random; this.now = o.now || Date.now; this.ticket = o.ticket || (() => null);
+    this.cells = new Map(); this.rest = new Map(); this.fixed = []; this.mobs = new Map(); this.nid = 1; this.scanT = 0;
+    const S2 = T.town.spawn || {};
+    for (const k of Object.keys(MIX)) (S2[k] || []).forEach((h, i) => { const r = sfRich(h[0], h[1]), n = r < 1 ? 1 : r === 1 ? 2 : r === 2 ? 3 : 4;
+      for (let q = 0; q < n; q++) { const a = sfH(i, q, k.length * 31 + 11) * 6.283, d = q ? 1.5 + sfH(i, q, 13) * 2 : 0; this.fixed.push({ x: h[0] + Math.cos(a) * d, z: h[1] + Math.sin(a) * d, type: MIX[k][(i + q * 3) % MIX[k].length], ready: 0, mob: null, k: `t:${k}:${i}:${q}`, jit: 1 }); } });
+    if (S2.boss && MT.boss) this.fixed.push({ x: S2.boss[0], z: S2.boss[1], type: 'boss', ready: 0, mob: null, k: 'tboss', boss: 1, jit: 1 });
+    for (const [type, x, z] of GD.BOSS_AT || []) if (MT[type]) this.fixed.push({ x, z, type, ready: 0, mob: null, k: 'boss:' + type, boss: 1 });
+  }
+  // ---- spawn sites (sfCell + sfRoom): up to 20 per 16 m cell, as many as the zone's density and the ground's richness ask
+  room(x, z) { const T = this.T; if (T.blocked(x, z, 0.55)) return false; const N = 33, H = 16, ok = new Int8Array(N * N), q = [H * N + H]; ok[H * N + H] = 1; let n = 0;
+    const wb = (X, Z) => { const r = T.red(X, Z); return r >= 0 && (r & 1) === 1; }, fr = (i, j) => { const X = x + (i - H) * 0.5, Z = z + (j - H) * 0.5; return !wb(X, Z) && !wb(X + 0.5, Z) && !wb(X - 0.5, Z) && !wb(X, Z + 0.5) && !wb(X, Z - 0.5); };
+    while (q.length) { const c = q.pop(), i = c % N, j = (c / N) | 0; n++; if (n >= 300 || i === 0 || j === 0 || i === N - 1 || j === N - 1) return true;
+      for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) { const e = b * N + a; if (ok[e]) continue; ok[e] = 1; if (fr(a, b)) q.push(e); } }
+    return false; }
+  cell(cx, cz) {
+    const key = cx + ',' + cz; let c = this.cells.get(key); if (c) return c; const C = SF.C, T = this.T; c = { cx, cz, s: [] };
+    if (T.red((cx + 0.5) * C, (cz + 0.5) * C) >= 0) { const rich = sfRich((cx + 0.5) * C, (cz + 0.5) * C);
+      for (let q = 0; q < 20; q++) { const x = (cx + sfH(cx, cz, q * 2 + 1)) * C, z = (cz + sfH(cx, cz, q * 2 + 2)) * C, r = T.red(x, z); if (r < 0 || (r & (x > 6000 ? 1 : 3))) continue;
+        const Z = T.zoneAt(x, z); if (!Z || !Z.m || inOld(x, z, -12)) continue;
+        const want = 2 * C * C / (Z.k === 4 ? 80 : 375) * rich / SF.MEAN; if (q >= Math.floor(want) + (sfH(cx, cz, 99) < want % 1 ? 1 : 0)) continue; if (!this.room(x, z)) continue;
+        const type = Z.m[(sfH(cx, cz, q + 50) * Z.m.length) | 0]; if (!MT[type]) continue; const id = key + ':' + q; c.s.push({ x, z, type, ready: this.rest.get(id) || 0, mob: null, k: id }); } }
+    this.cells.set(key, c); return c;
+  }
+  free(x, z) { for (let k = 0; k < 40 && this.T.blocked(x, z, 0.5); k++) { x += (this.R() - 0.5) * 1.5; z += (this.R() - 0.5) * 1.5; } return [x, z]; }
+  spawn(s, chase) {
+    const T = MT[s.type], R = this.R, el = !T.boss && !T.elite && R() < (GD.eliteP || 0.05), hp = el ? Math.round(T.hp * 1.4) : T.hp, [x, z] = s.jit ? this.free(s.x, s.z) : [s.x, s.z];
+    const m = { id: this.nid++, type: s.type, T, el, dm: el ? 1.15 : 1, x, z, home: [x, z], d: Math.floor(R() * 8), a: A.idle, aT: 0, hp, max: hp, r: 0.38 * (T.sc || 1), lv: T.lv,
+      st: 'idle', wait: 1 + R() * 3, wt: null, cool: 0, tgt: null, seek: 0, by: new Map(), dead: 0, site: s, awayT: 0, stun: 0, slow: 0, path: null, pathT: 0, losT: 0, seeT: 0, mv: 1, hitDone: 0 };
+    if (chase && T.aggro > 0 && !s.boss) { m.st = 'chase'; m.seek = 1; m.tgt = chase; }
+    s.mob = m; this.mobs.set(m.id, m); return m;
+  }
+  // wake the sites round each player: as one arrives (a jump of over 20 m) everything not right beside them fills in,
+  // afterwards a site comes back only out of sight (22 m or more from everyone)
+  scan(ps) {
+    const now = this.now() / 1000, C = SF.C;
+    for (const p of ps) {
+      const px = p.x / 100, pz = p.z / 100, fill = now < (p.fillT || 0);
+      const sites = this.fixed.filter(s => Math.abs(s.x - px) < SF.R + 2 && Math.abs(s.z - pz) < SF.R + 2), i0 = Math.floor((px - SF.R) / C), i1 = Math.floor((px + SF.R) / C), j0 = Math.floor((pz - SF.R) / C), j1 = Math.floor((pz + SF.R) / C);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const s of this.cell(i, j).s) sites.push(s);
+      for (const s of sites) { if (s.mob || now < s.ready) continue; const d = Math.hypot(s.x - px, s.z - pz); if (d > SF.R) continue;
+        let dmin = 1e9; for (const q of ps) dmin = Math.min(dmin, Math.hypot(s.x - q.x / 100, s.z - q.z / 100)); if (dmin < (fill ? 9 : 22)) continue;
+        this.spawn(s, !fill && !p.dead && !p.safe ? p : null); }
+    }
+    if (this.cells.size > 4000) for (const [k, c] of this.cells) if (!c.s.some(s => s.mob)) this.cells.delete(k);
+    if (this.rest.size > 20000) for (const [k, t] of this.rest) if (t < now) this.rest.delete(k);
+  }
+  // ---- what a player sees of a monster's attack: hit chance by level / AC / evasion (mobHitChance), then damage
+  bite(m, p) {
+    const R = this.R, f = p.def || {}, ac = f.ac == null ? 10 : f.ac, H = m.lv + Math.round((m.T.hitB || 0) / 4) - (f.ev || 0); let n = 0, ch;
+    if (ac >= 0) { for (let d = 2; d <= 19; d++) if (d + H - 1 > 10 - ac) n++; ch = (n + 1) / 20; } else { const Ac = -ac; for (let d = 2; d <= 19; d++) { const k = d + H - 1 - 10; n += Math.max(0, Math.min(Ac, k - 1)) / Ac; } ch = (n + 1) / 20; }
+    if (R() > ch) return 0; const D = m.T.dmg;
+    let v = Math.round((dice(D[0], D[1], R) + D[2]) * m.dm); if (ac < 0) v -= Math.floor(R() * (Math.floor(-ac / 4) + 1)); return Math.max(1, v - (f.dr || 0));
+  }
+  spell(m, p) { const R = this.R, f = p.def || {}; if (R() > chance(0.9 + (m.lv - (f.lv || 1)) * 0.02 - (f.mr || 0) * 0.006)) return 0; const D = m.T.dmg; return Math.max(1, Math.round((dice(D[0], D[1], R) + D[2]) * m.dm * 0.75)); }
+  // ---- a player's hit (already bounded by the caller): takes HP, wakes the monster on them; at 0 the top damage dealer gets the kill
+  hurt(p, m, v, stun, slow) {
+    if (m.dead) return; v = Math.max(0, Math.min(v, m.hp)); m.hp -= v; m.by.set(p.cid, (m.by.get(p.cid) || 0) + v); m.mv++;
+    if (stun > 0) m.stun = Math.max(m.stun, Math.min(5, stun)); if (slow > 0) m.slow = Math.max(m.slow, Math.min(8, slow));
+    if (m.st !== 'chase' || !m.tgt || m.tgt.dead) { m.st = 'chase'; m.tgt = p; m.path = null; } m.prov = this.now() / 1000 + 4;
+    if (m.hp <= 0) this.kill(m);
+  }
+  kill(m) {
+    m.dead = 1; m.a = A.dead; m.aT = 0; m.deadT = 0; m.mv++; let best = null, bv = -1; for (const [cid, v] of m.by) if (v > bv) { bv = v; best = cid; }
+    if (best) this.ticket(best, { t: m.type, e: m.el ? 1 : 0, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id });
+  }
+  tgtOf(m, ps) { const q = m.tgt; return q && ps.includes(q) && !q.dead ? q : null; }
+  // ---- the AI, once per tick for each awake monster (dt in seconds); hits on players come back as [player, monster, v, kind]
+  tick(dt, ps) {
+    const now = this.now() / 1000, T = this.T, out = []; this.pf = 3; this.scanT -= dt; if (this.scanT <= 0) { this.scanT = 0.5; this.scan(ps); }
+    for (const m of this.mobs.values()) {
+      let dn = 1e9, near = null; for (const q of ps) { const d = Math.hypot(q.x / 100 - m.x, q.z / 100 - m.z); if (d < dn) { dn = d; near = q; } }
+      if (m.dead) { m.deadT += dt; m.aT += dt; if (m.deadT > SF.CORPSE) { const s = m.site, Tt = m.T; s.ready = now + (s.boss ? Tt.re : Tt.re * SF.COOL * (0.8 + this.R() * 0.6)); if (!s.boss && !s.jit) this.rest.set(s.k, s.ready); s.mob = null; this.mobs.delete(m.id); m.gone = 1; } continue; }
+      // a calm monster nobody is near heals, and after a while goes (it comes back when someone comes)
+      const calm = m.st !== 'chase'; if (dn > SF.FAR && calm) { if (m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * 0.05 * dt); else { m.awayT += dt; if (m.awayT > SF.AWAY && !m.T.elite) { m.site.mob = null; this.mobs.delete(m.id); m.gone = 1; continue; } } } else m.awayT = 0;
+      if (dn > WAKE) continue;
+      m.aT += dt; m.cool = Math.max(0, m.cool - dt); if (m.stun > 0) m.stun -= dt; if (m.slow > 0) m.slow -= dt;
+      const Tt = m.T; let Q = this.tgtOf(m, ps);
+      // first attackers see a player within 1.5x their aggro range, from farther (2x + 4 m) one who is moving and in plain sight
+      if (Tt.aggro && m.st !== 'chase' && now > m.seeT) { m.seeT = now + 0.15 + this.R() * 0.1;
+        for (const q of ps) { if (q.dead || q.safe) continue; const d = Math.hypot(q.x / 100 - m.x, q.z / 100 - m.z), nr = Tt.aggro * 1.5, far = now - (q.mvT || 0) < 1.5 ? Tt.aggro * 2 + 4 : nr;
+          if (d < nr || (d < far && T.clearLine(m.x, m.z, q.x / 100, q.z / 100))) { m.st = 'chase'; m.tgt = Q = q; m.path = null; break; } } }
+      if (m.st === 'chase' && (!Q || (Q.safe && now > (m.prov || 0)))) { m.st = 'home'; m.tgt = null; m.seek = 0; m.path = null; Q = null; }
+      if (m.st === 'home' && m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * 0.06 * dt);
+      const qx = Q ? Q.x / 100 : 0, qz = Q ? Q.z / 100 : 0, dP = Q ? Math.hypot(qx - m.x, qz - m.z) : 1e9;
+      if (m.st === 'chase' && dP > (m.seek ? 60 : 24)) { m.st = 'idle'; m.seek = 0; m.tgt = null; m.home = [m.x, m.z]; m.wait = 1 + this.R() * 2; }
+      // the attack: wind up, land on its hit frame (the sheet's timing), then recover
+      if (m.a === A.atk) { const at = Tt.at || [450, 900];
+        if (!m.hitDone && m.aT * 1000 >= at[0]) { m.hitDone = 1; if (Q) { const rg = Tt.rng ? 7 : 0, d = Math.hypot(qx - m.x, qz - m.z);
+            if (rg ? d < rg + 2 : d < 1.5 + m.r + 0.3) out.push([Q, m, Tt.rng === 2 ? this.spell(m, Q) : this.bite(m, Q), Tt.rng === 1 ? 'arrow' : Tt.rng === 2 ? 'fire' : 'melee']); } }
+        if (m.aT * 1000 >= at[1]) { m.a = A.idle; m.aT = 0; m.mv++; }
+        continue; }
+      if (m.stun > 0) continue;
+      let sp = 0, vx = 0, vz = 0;
+      if (m.st === 'chase' && Q) { const dx = qx - m.x, dz = qz - m.z, rg = Tt.rng ? 7 : 0;
+        if (rg ? dP > rg || !T.clearLine(m.x, m.z, qx, qz) : dP > 0.9 + m.r + 0.3) { vx = dx / dP; vz = dz / dP; sp = Tt.pace; if (m.seek && dP <= 10) m.seek = 0; }
+        else { const nd = dirOf(dx, dz); if (nd !== m.d) { m.d = nd; m.mv++; } if (m.cool <= 0) { m.a = A.atk; m.aT = 0; m.hitDone = 0; m.cool = 1.7 + this.R() * 0.5; m.mv++; } } }
+      else if (m.st === 'home') { const dx = m.home[0] - m.x, dz = m.home[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.5) m.st = 'idle'; else { vx = dx / d; vz = dz / d; sp = Tt.pace; } }
+      else if (m.st === 'wander') { const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.35) { m.st = 'idle'; m.wait = 2 + this.R() * 4; } else { vx = dx / d; vz = dz / d; sp = Tt.pace; } }
+      else { m.wait -= dt; if (m.wait <= 0) { const a = this.R() * 6.28, r = 1 + this.R() * 3, k = dirOf(Math.cos(a), Math.sin(a)); m.wt = [m.x + DIRX[k] * r, m.z + DIRZ[k] * r]; m.st = T.blocked(m.wt[0], m.wt[1], 0.5) ? 'idle' : 'wander'; m.wait = 1; } }
+      if (m.slow > 0) sp *= 0.5;
+      // held up by a rock or a wall on the way to its target (or home): a path round it, followed until the target is in sight again
+      const go = sp && (m.st === 'chase' || m.st === 'home'), tx = m.st === 'chase' ? qx : m.home[0], tz = m.st === 'chase' ? qz : m.home[1];
+      if (go && !m.path && now > m.losT) { m.losT = now + 0.5 + this.R() * 0.3; if (this.pf > 0 && Math.hypot(tx - m.x, tz - m.z) > 1.2 && !T.clearLine(m.x, m.z, tx, tz)) { this.pf--; const np = T.findPath(m.x, m.z, tx, tz); if (np && np.length) { m.path = np; m.pathT = now + 2; } } }
+      if (go && m.path) { if (!m.path.length || (now > m.pathT && T.clearLine(m.x, m.z, tx, tz))) m.path = null; else { const w = m.path[0], dx = w[0] - m.x, dz = w[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.4) m.path.shift(); else { vx = dx / d; vz = dz / d; } } } else if (!go) m.path = null;
+      if (sp) { const nd = dirOf(vx, vz); if (nd !== m.d) m.d = nd; vx = DIRX[m.d]; vz = DIRZ[m.d]; const s = sp * dt, rr = go ? Math.min(m.r, 0.3) : m.r;
+        const nx = m.x + vx * s, nz = m.z + vz * s; let moved = true;
+        if (!T.blocked(nx, nz, rr)) { m.x = nx; m.z = nz; } else if (!T.blocked(nx, m.z, rr)) m.x = nx; else if (!T.blocked(m.x, nz, rr)) m.z = nz; else { moved = false; if (m.st === 'wander') m.st = 'idle'; else if (go && !m.path) m.losT = 0; }
+        if (m.a !== A.walk) { m.a = A.walk; m.aT = 0; } if (moved) m.mv++; }
+      else if (m.a === A.walk) { m.a = A.idle; m.aT = 0; m.mv++; }
+    }
+    return out;
+  }
+  // the monsters a player is shown, as rows: [id, type, x cm, z cm, dir, anim, hp, max, flags (1 elite, 2 comes in seeking)]
+  row(m) { return [m.id, m.type, Math.round(m.x * 100), Math.round(m.z * 100), m.d, m.a, Math.ceil(m.hp), m.max, (m.el ? 1 : 0) | (m.seek ? 2 : 0)]; }
+  near(p) { const px = p.x / 100, pz = p.z / 100, L = []; for (const m of this.mobs.values()) if (Math.abs(m.x - px) < VIEW && Math.abs(m.z - pz) < VIEW + 12) L.push(m); return L; }
+}
+module.exports = { Wild, sfH, sfRich, A };

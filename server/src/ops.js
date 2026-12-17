@@ -12,7 +12,7 @@ const DROP_LIFE = 300e3, BOSS_RE = 300e3;
 function bucket(sv, k, rate, burst, cost, now) { const b = sv[k] || (sv[k] = { v: burst, t: now }); b.v = Math.min(burst, b.v + (now - b.t) / 1000 * rate); b.t = now; if (b.v < cost) return false; b.v -= cost; return true; }
 
 class Ops {
-  constructor({ where, R, now }) { this.where = where; this.R = R || Math.random; this.now = now || Date.now; this.drops = new Map(); this.boss = new Map(); this.did = 0; }
+  constructor({ where, R, now, tickets }) { this.where = where; this.tickets = tickets || null; this.R = R || Math.random; this.now = now || Date.now; this.drops = new Map(); this.boss = new Map(); this.did = 0; }
   dropsOf(cid) { let m = this.drops.get(cid); if (!m) this.drops.set(cid, m = new Map()); const t = this.now(); for (const [k, v] of m) if (t - v.t > DROP_LIFE) m.delete(k); return m; }
   forget(cid) { this.drops.delete(cid); }
 
@@ -23,14 +23,19 @@ class Ops {
   op_kill(d, a, ctx) {
     const L = Array.isArray(a.k) ? a.k.slice(0, 40) : [], now = this.now(), sv = d._sv, R = this.R, out = []; let up = 0;
     for (const k of L) {
-      if (!k || typeof k !== 'object') continue; const x = num(k.x), z = num(k.z);
+      if (!k || typeof k !== 'object') continue; let x = num(k.x), z = num(k.z);
       if (k.s) { if (!bucket(sv, 'sc', 2, 20, 1, now)) { out.push({ no: 'rate' }); continue; } const g = E.gainExp(d, 30); up += g.up; out.push({ exp: g.v }); this.qk(d, 'scare'); continue; }
+      // stage 3: the monster lived on the server, which handed the top damage dealer a ticket for it; the ticket says what died where
+      let tk = null; if (this.tickets) { tk = this.tickets.take(ctx.cid, k.tk); if (!tk) { out.push({ no: 'ticket' }); continue; } k.t = tk.t; k.e = tk.e; k.lv = 0; }
       const T = MT[k.t]; if (!T || T.name == null || /^pet/.test(k.t)) { out.push({ no: 'type' }); continue; }
-      if (ctx.pos && Math.hypot(ctx.pos[0] - x, ctx.pos[1] - z) > 60) { out.push({ no: 'far' }); continue; }
-      if (this.where && !this.where.ok(k.t, x, z)) { out.push({ no: 'place' }); continue; }
-      if (!bucket(sv, 'kn', 10, 80, 1, now) || !bucket(sv, 'hp', HPR(d.lv), HPR(d.lv) * 40, num(T.hp) * (T.tank || 1), now)) { out.push({ no: 'rate' }); continue; }
-      if (T.boss) { const bk = ctx.srv + ':' + k.t; if (now - (this.boss.get(bk) || 0) < BOSS_RE) { out.push({ no: 'boss' }); continue; } this.boss.set(bk, now); }
-      const mlv = Math.max(T.lv - 3, Math.min(T.lv + 3, int(k.lv) || T.lv)), elite = !!k.e && !T.boss && bucket(sv, 'el', 0.02, 3, 1, now), rw = elite ? 1.5 : 1, m = { type: k.t, elite, lv: T.lv };
+      if (tk) { if (!bucket(sv, 'kn', 10, 80, 1, now)) { out.push({ no: 'rate' }); continue; } x = tk.x; z = tk.z; }
+      else {
+        if (ctx.pos && Math.hypot(ctx.pos[0] - x, ctx.pos[1] - z) > 60) { out.push({ no: 'far' }); continue; }
+        if (this.where && !this.where.ok(k.t, x, z)) { out.push({ no: 'place' }); continue; }
+        if (!bucket(sv, 'kn', 10, 80, 1, now) || !bucket(sv, 'hp', HPR(d.lv), HPR(d.lv) * 40, num(T.hp) * (T.tank || 1), now)) { out.push({ no: 'rate' }); continue; }
+      }
+      if (T.boss && !tk) { const bk = ctx.srv + ':' + k.t; if (now - (this.boss.get(bk) || 0) < BOSS_RE) { out.push({ no: 'boss' }); continue; } this.boss.set(bk, now); }
+      const mlv = Math.max(T.lv - 3, Math.min(T.lv + 3, int(k.lv) || T.lv)), elite = !!k.e && !T.boss && (tk || bucket(sv, 'el', 0.02, 3, 1, now)), rw = elite ? 1.5 : 1, m = { type: k.t, elite, lv: T.lv };
       const g = E.gainExp(d, Math.max(1, Math.round(num(T.exp) * rw * (T.tank || 1) * E.expMul(d.lv, mlv) * E.cbm(d, 'xp', now, ctx.glv))), a.pets); up += g.up;
       const [LT, jack] = E.loot(m, d, E.cbm(d, 'dr', now, 0), R), [gold, jg] = E.goldRoll(m, T, jack, E.cbm(d, 'gd', now, 0), R), dm = this.dropsOf(ctx.cid), drops = [];
       if (gold + jg > 0) { const id = ++this.did; dm.set(id, { id: 'gold', n: gold + jg, x, z, t: now }); drops.push({ d: id, id: 'gold', n: gold + jg, j: jg ? (jack >= 20 ? 2 : 1) : 0 }); }

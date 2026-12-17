@@ -36,6 +36,10 @@ server/
   src/api.js           HTTP JSON API /api/*: register, login, character create / save / delete
   src/live.js          WebSocket /live: everyone on a realm (all maps and dungeons), who sees whom, chat
   src/ratelimit.js     token bucket
+  src/wild.js          the realm's monsters on /live: spawn sites, AI, hits, kill tickets (stage 3)
+  src/terrain.js       world ground for them: town grid + world blocks, line of sight, A* paths
+  src/png.js           small PNG reader (world blocks)
+  src/tickets.js       kill tickets handed to the top damage dealer, taken once by the kill op
   tools/grid2bin.js    grid.png -> grid.bin (pure Node PNG decode; verified cell-for-cell against PIL)
   bots/bots.js         headless load-test clients
   test/*.test.js       node --test
@@ -153,14 +157,34 @@ included, is one coordinate space, and a 40 m grid sends each player the nearest
 about a screen (10 updates a second: who came into view, who moved, who left, with their look,
 weapons, level, guild and title). Chat: nearby (30 m), whole realm (once per 5 s) and whisper by
 name. One character per account is in the world at a time; a second login closes the first.
-Positions still come from the clients in this stage; monsters and combat move to the server next.
+Player positions still come from the clients.
+
+## Monsters and combat on the server (`/live`, stage 3)
+
+Each realm runs its own monsters (`src/wild.js`) on the ground the client walks on (`src/terrain.js` reads
+`rpg/world/world.json`, the town grid and the 0.5 m world blocks with `src/png.js`). Spawn sites are the offline game's
+(town lists, bosses, the 16 m cells with the same hashes, zone density and ground richness), woken only near players.
+The monster AI (idle, wander, chase, go home, attack on its sheet's hit frame, paths round rocks and walls) runs ten
+times a second, and each player gets the monsters within about a screen in the same snapshot as the players
+(`ma` new rows, `mu` moves / HP, `mr` gone). Monster stats, pace and attack timing come from `shared/gamedata.json`
+(`node tools/gamedata.js` rebuilds it from the client).
+
+- **Hits** (`h {L: [[id, damage, stun s, slow s]]}`): must reach (18 m + the monster's size from the player's server
+  position), keep within the player's hit rate and a hit size from their level, class and weapon enchant; the server
+  keeps the HP, and every player near sees it.
+- **Monster attacks**: the server rolls them against the player's defence (`df {ac, ev, dr, mr}`, bounded by level) and
+  sends `mh {id, v, k}` (melee, arrow or spell). Players marked down or in a safe area near a town (`mv` flag `f`) are
+  left alone.
+- **Kills**: when a monster dies, the player who did the most damage gets `kill {id, tk, ty}`; the kill op takes that
+  ticket once (`src/tickets.js`, 10 minutes) and rolls EXP and drops for that monster where it fell. With tickets on, a
+  kill without one is refused (scarecrows excepted). `WILD=0` keeps the stage 2 rules (client monsters, checked kills).
 
 ## The economy is judged by the server (stage 3/4)
 
 Everything that creates value is rolled on the server: `src/econ.js` (the rules, ported from the client) and `src/ops.js`
 (the actions), served as `POST /api/op/:cid {op, a, data}`.
 
-- **Kills** (`kill`): the client reports which monster died where; the server checks the type lives near that spot
+- **Kills** (`kill`): with the live world's monsters (above) the kill is a ticket the server handed out. Otherwise (`WILD=0`, or no live server) the client reports which monster died where; the server checks the type lives near that spot
   (`src/where.js`, from `rpg/world/world.json`), the player's live position (within 60 m, when connected to `/live`), a
   kill-rate and monster-HP-per-second budget, boss cooldowns per realm, and an elite budget. EXP (level gap, buffs, druid pet
   share, level-ups, base skills), 루엔 and item drops are rolled here; drops get server ids.

@@ -12,6 +12,9 @@
 //   ping {c}                                                 cnt  {n}   pong {c}   err {c}   bye {c}
 const { encode, decode } = require('./codec');
 const { Bucket } = require('./ratelimit');
+const { Wild } = require('./wild');
+const { Terrain } = require('./terrain');
+const E = require('./econ');
 
 const VERSION = 1;
 const CELL = 40;                 // m, grid cell
@@ -32,7 +35,7 @@ const cleanAp = (a, ch) => {
 const num = (v, lim) => Number.isFinite(v) && Math.abs(v) < lim ? Math.round(v) : null;
 
 class Realm {
-  constructor(id) { this.id = id; this.ps = new Map(); this.grid = new Map(); }
+  constructor(id, wild) { this.id = id; this.ps = new Map(); this.grid = new Map(); this.wild = wild; }
   key(x, z) { return Math.floor(x / CELL) + ',' + Math.floor(z / CELL); }
   place(p) { const k = this.key(p.x / 100, p.z / 100); if (k === p.cell) return; if (p.cell) this.unplace(p); p.cell = k; let s = this.grid.get(k); if (!s) this.grid.set(k, s = new Set()); s.add(p); }
   unplace(p) { const s = this.grid.get(p.cell); if (s) { s.delete(p); if (!s.size) this.grid.delete(p.cell); } p.cell = null; }
@@ -46,8 +49,11 @@ class Realm {
 }
 
 class Live {
-  constructor({ cfg, db, ipOf }) {
-    this.cfg = cfg; this.db = db; this.ipOf = ipOf;
+  // tickets: where kills are handed out (null: monsters stay on the clients, as stage 2); terrain: the world's ground
+  constructor({ cfg, db, ipOf, tickets, terrain }) {
+    this.cfg = cfg; this.db = db; this.ipOf = ipOf; this.tickets = tickets || null;
+    if (this.tickets && terrain === undefined) { try { terrain = new Terrain(); } catch (e) { console.error('[live] no terrain, monsters stay on the clients:', e.message); terrain = null; this.tickets = null; } }
+    this.terrain = terrain || null;
     this.realms = new Map(); this.byAcc = new Map(); this.byName = new Map(); this.all = new Set(); this.nextId = 1; this.tk = 0;
     this.stats = { joins: 0, msgs: 0, chat: 0, out: 0 };
     this.tickT = setInterval(() => this.tick(), 100); this.tickT.unref && this.tickT.unref();
@@ -55,13 +61,18 @@ class Live {
   }
   // where a character stands now (metres), if it is connected: the API checks kills and pickups against it
   posOf(cid) { for (const p of this.all) if (p.id && p.cid === cid) return [p.x / 100, p.z / 100]; return null; }
-  realm(id) { let r = this.realms.get(id); if (!r) this.realms.set(id, r = new Realm(id)); return r; }
+  realm(id) { let r = this.realms.get(id); if (!r) this.realms.set(id, r = new Realm(id, this.terrain && this.tickets ? new Wild(this.terrain, { ticket: (cid, k) => this.onKill(id, cid, k) }) : null)); return r; }
+  // the top damage dealer of a monster that died gets a ticket for its kill op
+  onKill(srv, cid, k) { const tk = this.tickets.add(cid, k), r = this.realms.get(srv), p = r && [...r.ps.values()].find(q => q.cid === cid); if (p) this.send(p, { t: 'kill', id: k.id, tk, ty: k.t, e: k.e, x: k.x, z: k.z }); }
+  // the most one hit may take (a bound, not the damage roll): level, weapon and its enchant, with room for skills and criticals
+  capOf(row) { let d = {}; try { d = JSON.parse(row.data); } catch (e) {} const lv = Math.max(1, row.lv | 0), w = d.eq && d.eq.wpn, en = w ? Math.max(0, w.en | 0) : 0, mage = /^mage/.test(row.ch);
+    return { lv, cap: Math.round((60 + lv * 6 + en * 12) * (mage ? 1.5 : 1) * 4) }; }
 
   // a new socket (already upgraded): it has HELLO_TIMEOUT to say hi
   conn(ws, ip) {
     const now = Date.now() / 1000, c = this.cfg;
     const p = { ws, ip, id: 0, acc: null, cid: null, nm: '', realm: null, x: 0, z: 0, d: 0, a: 0, ap: null, mv: 0, av: 0, cell: null, seen: new Map(),
-      last: now, alive: true, bucket: new Bucket(c.MSG_RATE || 30, c.MSG_BURST || 60, now), chat: new Bucket(1, 4, now), shout: new Bucket(0.2, 2, now), lastChat: '', drops: 0 };
+      last: now, alive: true, bucket: new Bucket(c.MSG_RATE || 30, c.MSG_BURST || 60, now), chat: new Bucket(1, 4, now), shout: new Bucket(0.2, 2, now), lastChat: '', drops: 0, mseen: new Map(), hits: new Bucket(c.HIT_RATE || 40, c.HIT_BURST || 120, now), def: { ac: 10, ev: 0, dr: 0, mr: 0, lv: 1 }, cap: 0, dead: false, safe: false, mvT: 0, fillT: 0 };
     this.all.add(p);
     p.helloT = setTimeout(() => { if (!p.id) ws.close(4001, 'hello timeout'); }, (c.HELLO_TIMEOUT_S || 10) * 1000);
     ws.on('pong', () => { p.alive = true; });
@@ -80,10 +91,26 @@ class Live {
     if (!p.id) { if (m.t === 'hi' && !p.joining) this.hello(p, m); else this.err(p, 'hello_first'); return; }
     if (m.t === 'mv') {
       const x = num(m.x, 1e8), z = num(m.z, 1e8); if (x == null || z == null) return;
-      p.x = x; p.z = z; p.d = (m.d | 0) & 7; p.a = Math.max(0, Math.min(ANIMS - 1, m.a | 0)); p.mv++; p.realm.place(p); return;
+      const jump = Math.hypot(x - p.x, z - p.z) > 2000; if (x !== p.x || z !== p.z) p.mvT = now; if (jump) p.fillT = now + 3;
+      p.x = x; p.z = z; p.d = (m.d | 0) & 7; p.a = Math.max(0, Math.min(ANIMS - 1, m.a | 0)); p.mv++; p.realm.place(p);
+      if (m.f != null) { p.dead = !!(m.f & 1); p.safe = !!(m.f & 2) && this.nearTown(x / 100, z / 100); } return;
     }
     if (m.t === 'ap') { p.ap = cleanAp(m, p.ap.lk); p.av++; return; }
     if (m.t === 'chat') return this.chat(p, m, now);
+    if (m.t === 'h') return this.hits(p, m, now);
+    if (m.t === 'df') return this.defs(p, m);
+  }
+  nearTown(x, z) { if (!this.terrain) return true; for (const t of this.terrain.world.towns || []) if (Math.hypot(t.p[0] - x, t.p[1] - z) < 140) return true; return false; }
+  // a player's defence as their client works it out (AC, evasion, damage reduction, MR), kept inside what their level allows
+  defs(p, m) { const lv = p.cap ? p.lvS : 1, n = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v || 0)));
+    p.def = { lv, ac: n(m.ac, -(20 + lv * 2), 10), ev: n(m.ev, 0, 18 + lv / 3), dr: n(m.dr, 0, 6 + lv / 2), mr: n(m.mr, 0, 50 + lv) }; }
+  // hits on monsters: [[id, damage, stun s, slow s], ...]. Each must reach (18 m), be within the player's hit size, and the
+  // player's rate of hits; the monster's HP is the server's
+  hits(p, m, now) {
+    const W = p.realm.wild; if (!W || !Array.isArray(m.L) || p.dead) return;
+    for (const h of m.L.slice(0, 24)) { if (!Array.isArray(h) || !p.hits.take(now)) continue; const mob = W.mobs.get(h[0] | 0); if (!mob || mob.dead) continue;
+      if (Math.hypot(mob.x - p.x / 100, mob.z - p.z / 100) > 18 + mob.r) continue;
+      const v = Math.max(0, Math.min(p.cap || 0, Math.floor(+h[1] || 0))); W.hurt(p, mob, v, Math.min(5, +h[2] || 0), Math.min(8, +h[3] || 0)); }
   }
 
   hello(p, m) {
@@ -94,9 +121,10 @@ class Live {
     const old = this.byAcc.get(acc); if (old) { this.send(old, { t: 'bye', c: 'dup' }); old.ws.close(4009, 'dup'); this.leave(old); }
     clearTimeout(p.helloT);
     p.id = this.nextId++; p.acc = acc; p.cid = row.cid; p.nm = row.nm; p.realm = this.realm(row.srv);
-    p.x = num(m.x, 1e8) || 0; p.z = num(m.z, 1e8) || 0; p.d = (m.d | 0) & 7; p.ap = cleanAp(m.ap, row.ch);
+    p.x = num(m.x, 1e8) || 0; p.z = num(m.z, 1e8) || 0; p.d = (m.d | 0) & 7; p.ap = cleanAp(m.ap, row.ch); p.fillT = Date.now() / 1000 + 3;
+    { const c = this.capOf(row); p.cap = c.cap; p.lvS = c.lv; p.def.lv = c.lv; p.capT = Date.now(); }
     p.realm.ps.set(p.id, p); p.realm.place(p); this.byAcc.set(acc, p); this.byName.set(row.srv + ':' + row.nm.toLowerCase(), p); this.stats.joins++;
-    this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size });
+    this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0 });
   }
 
   leave(p) {
@@ -127,6 +155,9 @@ class Live {
   // 10 Hz: each client gets who came into its view, who moved, who left
   tick() {
     this.tk++;
+    for (const r of this.realms.values()) { if (!r.wild || !r.ps.size) continue; const ps = [...r.ps.values()];
+      if (this.tk % 50 === 0) for (const p of ps) { const row = this.db.char(p.cid); if (row) { const c = this.capOf(row); p.cap = c.cap; p.lvS = c.lv; } }
+      for (const [p, mob, v, k] of r.wild.tick(0.1, ps)) this.send(p, { t: 'mh', id: mob.id, v, k }); }
     for (const r of this.realms.values()) for (const p of r.ps.values()) {
       let vis = r.near(p, VIEW_X, VIEW_Z);
       if (vis.length > MAX_SEEN) { const x = p.x, z = p.z; vis.sort((a, b) => ((a.x - x) ** 2 + (a.z - z) ** 2) - ((b.x - x) ** 2 + (b.z - z) ** 2)); vis.length = MAX_SEEN; }
@@ -135,7 +166,12 @@ class Live {
         if (!s || s.av !== q.av) { A.push([q.id, q.nm, q.ap, q.x, q.z, q.d, q.a]); p.seen.set(q.id, { mv: q.mv, av: q.av }); }
         else if (s.mv !== q.mv) { U.push([q.id, q.x, q.z, q.d, q.a]); s.mv = q.mv; } }
       if (p.seen.size > now.size) for (const id of p.seen.keys()) if (!now.has(id)) { p.seen.delete(id); R.push(id); }
-      if (A.length || U.length || R.length) { const o = { t: 's', tk: this.tk }; if (A.length) o.a = A; if (U.length) o.u = U; if (R.length) o.r = R; this.send(p, o); }
+      const o = { t: 's', tk: this.tk }; if (A.length) o.a = A; if (U.length) o.u = U; if (R.length) o.r = R;
+      if (r.wild) { const MA = [], MU = [], MR = [], ms = new Set();
+        for (const mob of r.wild.near(p)) { ms.add(mob.id); const s = p.mseen.get(mob.id); if (s == null) { MA.push(r.wild.row(mob)); p.mseen.set(mob.id, mob.mv); } else if (s !== mob.mv) { MU.push([mob.id, Math.round(mob.x * 100), Math.round(mob.z * 100), mob.d, mob.a, Math.ceil(mob.hp)]); p.mseen.set(mob.id, mob.mv); } }
+        if (p.mseen.size > ms.size) for (const id of p.mseen.keys()) if (!ms.has(id)) { p.mseen.delete(id); MR.push(id); }
+        if (MA.length) o.ma = MA; if (MU.length) o.mu = MU; if (MR.length) o.mr = MR; }
+      if (o.a || o.u || o.r || o.ma || o.mu || o.mr) this.send(p, o);
     }
   }
   counts() { for (const r of this.realms.values()) { const o = { t: 'cnt', n: r.ps.size }; for (const p of r.ps.values()) this.send(p, o); } }
