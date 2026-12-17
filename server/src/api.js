@@ -13,14 +13,16 @@
 //   GET    /api/name?srv=&nm=                     -> {free}
 //   POST   /api/op/:cid    {op, a, data?, gs?}    -> {r | err, g, gs}  an action the server judges (kill, pick, quest, buy, sell,
 //                                                                    enchant, craft, bagx, cpay, cbuy; 거래소 mkls, mklist,
-//                                                                    mkbuy, mkcan, mkcol); data = the client's save
+//                                                                    mkbuy, mkcan, mkcol; 혈맹 gls, gme, gmake, gjoin, gleave,
+//                                                                    gday, gdon, gnt, gput, gget, gbuy); data = the client's save
 //                                                                    so far (guarded first), g = the guarded fields afterwards
 // Saves are guarded (econ.js): a PUT can lose value but never gain it. Whatever went up comes back as g (the stored values)
 // together with gs, the save's op counter; a PUT older than the last op (gs behind) keeps the stored guarded fields.
 // Errors: HTTP 4xx with {err: code}. Identity fields inside a save (owner, server, name, class) are always
 // rewritten from the server's own row, so a tampered save cannot move a character to another account or rename it.
 const { Bucket } = require('./ratelimit');
-const E = require('./econ'), { Ops } = require('./ops'), { Where } = require('./where'), { Market } = require('./market');
+const E = require('./econ'), { Ops } = require('./ops'), { Where } = require('./where'), { Market } = require('./market'), { Guild } = require('./guild');
+const READ_OPS = new Set(['mkls', 'gls', 'gme', 'vdls', 'trls']);   // ops that only look
 // the fields only the server may raise; sent back to the client after an op or a clamped save
 const GUARDED = ['lv', 'exp', 'gold', 'gem', 'pot', 'scrW', 'scrA', 'bp', 'bag', 'eq', 'skl', 'bss', 'bx', 'cbl', 'cb', 'cbw', 'cdf', 'ttl', 'pets', 'qi', 'qa', 'qn', 'qGoal', 'kills', 'job'];
 const gpart = d => { const o = {}; for (const k of GUARDED) o[k] = d[k] === undefined ? null : d[k]; o.gs = (d._sv || {}).gs || 0; return o; };
@@ -38,7 +40,7 @@ class Api {
   constructor({ cfg, db, ipOf, live, ops }) {
     this.cfg = cfg; this.db = db; this.ipOf = ipOf; this.live = live || null;
     this.ops = ops || new Ops({ where: cfg.NO_WHERE ? null : new Where(cfg.WORLD_JSON) });
-    this.opAcc = new Map(); this.market = new Market(db);
+    this.opAcc = new Map(); this.market = new Market(db); this.guild = new Guild(db, { online: cid => !!(this.live && this.live.posOf && this.live.posOf(cid)) }); this.svc = [this.market, this.guild];
     this.origins = cfg.ORIGINS ? new Set(cfg.ORIGINS.split(',').map(s => s.trim())) : null;
     this.authIp = new Map();   // ip -> bucket for register/login (brute force)
     this.callAcc = new Map();  // account -> bucket for everything else
@@ -155,9 +157,11 @@ class Api {
         const a0 = this.db.account(acc), prev = JSON.parse(this.db.char(row.cid).data);
         const { d } = b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? this.merge(prev, b.data, row, acc) : { d: Object.assign(prev, { gem: a0.cash, _sv: prev._sv || {} }) };
         let cash = a0.cash; const meta = a0.meta, lp = this.live && this.live.posOf ? this.live.posOf(row.cid) : null;
-        const ctx = { cid: row.cid, srv: row.srv, pos: lp, cash, meta, cashTest: this.cfg.CASH_TEST !== '0', glv: 0, setCash: v => { cash = v; } };
-        const on = String(b.op || ''), mk = /^mk/.test(on) && this.market['op_' + on], r = mk ? (typeof b.a === 'object' && b.a ? mk.call(this.market, d, b.a, Object.assign(ctx, { nm: row.nm })) : { err: 'bad_op' }) : this.ops.run(on, d, b.a || {}, ctx);
-        if (!r.err && on !== 'mkls') { d._sv.gs = (d._sv.gs || 0) + 1; if (cash !== a0.cash) this.db.setCash(acc, cash); if (meta.cdf) this.db.setMeta(acc, meta); d.gem = cash; }
+        const ctx = { cid: row.cid, srv: row.srv, pos: lp, cash, meta, cashTest: this.cfg.CASH_TEST !== '0', glv: this.guild.level(row.cid), nm: row.nm, ch: row.ch, setCash: v => { cash = v; } };
+        const on = String(b.op || ''), a = b.a && typeof b.a === 'object' && !Array.isArray(b.a) ? b.a : {}, sv = /^[a-z]+$/.test(on) && this.svc.find(x => typeof x['op_' + on] === 'function');
+        const r = sv ? sv['op_' + on](d, a, ctx) : this.ops.run(on, d, a, ctx);
+        if (on === 'kill' && r.r) this.guild.onKills(row.cid, (a.k || []).filter((k, i) => k && k.t && r.r.k[i] && !r.r.k[i].no).map(k => k.t), this.ops.R);
+        if (!r.err && !READ_OPS.has(on)) { d._sv.gs = (d._sv.gs || 0) + 1; if (cash !== a0.cash) this.db.setCash(acc, cash); if (meta.cdf) this.db.setMeta(acc, meta); d.gem = cash; }
         this.db.saveChar(acc, row.cid, d); return { r, d };
       });
       return this.send(res, 200, Object.assign({}, out.r, { g: gpart(out.d) }));

@@ -178,12 +178,17 @@ Everything that creates value is rolled on the server: `src/econ.js` (the rules,
 - **거래소** (`src/market.js`, `mkls` / `mklist` / `mkbuy` / `mkcan` / `mkcol`): one shared market per realm in SQLite. A
   listing takes the item out of the seller's save; the buyer pays the price, the seller's share (less the 5% fee) waits on the
   listing until collected; listings run for a day and give the item back when taken down.
+- **혈맹** (`src/guild.js`, `gls` / `gme` / `gmake` / `gjoin` / `gleave` / `gday` / `gdon` / `gnt` / `gput` / `gget` / `gbuy`):
+  real guilds shared per realm. Founding (Lv20, 50,000 루엔), joining from the realm's list (up to the level's member cap),
+  attendance and donations (contribution points per member, guild EXP and levels), the lord's notice, a shared warehouse
+  (anyone can take out; leaving returns your own deposits, the lord leaving dissolves it), the shop paid in contribution.
+  Members' kills feed the guild's EXP, and the guild level's EXP bonus is applied to kills by the server.
 - A new character starts from the server's starting state, whatever the client sent.
 
 `shared/gamedata.json` is the client's own tables (monsters, drop tables, items, skills, quests, recipes, cash shop), dumped
 by `node tools/gamedata.js` (Playwright). Re-run it after changing those tables in `rpg/index.html`.
 
 Not on the server yet: monster HP, movement and damage still run on the client (the server bounds what a kill can be worth,
-not whether the fight happened). 자판대 (stalls), 혈맹 (guild: donations, warehouse, guild shop, attendance) and the 1:1 trade
+not whether the fight happened). 자판대 (stalls) and the 1:1 trade
 still run as the client's single-player simulation, so online the game holds those actions ("준비 중") instead of letting a
 save create value.

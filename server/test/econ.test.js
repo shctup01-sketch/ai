@@ -143,3 +143,28 @@ test('거래소: shared per realm — list, buy, collect, cancel', async () => {
     await T.op('mklist', { c: 'c_hp1', n: 1, p: 9 }); r = await T.call('POST', '/api/op/' + c3, { op: 'mkls', a: {} }, t2); assert.equal(r.j.r.L.length, 0);
   } finally { T.stop(); }
 });
+
+test('혈맹: shared guild — create, join, attendance, donate, warehouse, shop, hunting EXP, leave', async () => {
+  const T = await boot();
+  try {
+    let r = await T.op('gmake', { n: '새벽', cr: 'cr_sun' }); assert.equal(r.j.err, 'lv');
+    const d = await T.get(); d._sv.gs = d._sv.gs || 0; d.lv = 25; d.gold = 300000; T.db.saveChar('hero01', T.cid, d);   // as if grown
+    r = await T.op('gmake', { n: '새벽', cr: 'cr_sun' }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.r.gd.own, 1); assert.equal(r.j.g.gold, 250000);
+    const t2 = (await T.call('POST', '/api/register', { id: 'member1', pw: 'abc123' })).j.tok, c2 = (await T.call('POST', '/api/char', { srv: 'draen', ch: 'archer_f', nm: '궁수', data: {} }, t2)).j.cid;
+    const op2 = (op, a) => T.call('POST', '/api/op/' + c2, { op, a }, t2);
+    r = await op2('gls', {}); assert.equal(r.j.r.L.length, 1); assert.equal(r.j.r.L[0].n, '새벽');
+    r = await op2('gjoin', { gid: r.j.r.L[0].gid }); assert.ok(!r.j.err); assert.equal(r.j.r.gd.mem.length, 1); assert.equal(r.j.r.gd.mem[0].n, '용사');
+    r = await op2('gday', {}); assert.equal(r.j.r.gd.pt, 50); r = await op2('gday', {}); assert.equal(r.j.err, 'done');
+    r = await T.op('gdon', { v: 100000 }); assert.equal(r.j.r.gd.pt, 1000); assert.equal(r.j.r.gd.lv, 1); assert.equal(r.j.r.gd.ex, 10500);
+    // warehouse: the member deposits 10 potions, the lord takes them
+    r = await op2('gput', { c: 'c_hp1' }); assert.equal(r.j.g.pot, 0); assert.equal(r.j.r.gd.wh[0].n, 10);
+    r = await T.op('gget', { i: 0, id: 'hp1' }); assert.equal(r.j.g.pot, 20); assert.equal(r.j.r.gd.wh.length, 0);
+    r = await T.op('gbuy', { i: 0 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.r.gd.pt, 1000 - 60);
+    r = await T.op('gnt', { t: '모두 환영' }); assert.equal(r.j.r.gd.nt, '모두 환영'); r = await op2('gnt', { t: 'x' }); assert.equal(r.j.err, 'lord');
+    // hunting: kills feed the guild
+    const ex0 = (await op2('gme', {})).j.r.gd.ex; await op2('kill', { k: [{ t: 'w01', x: 0, z: 0 }, { t: 'w01', x: 0, z: 0 }] }); assert.ok((await op2('gme', {})).j.r.gd.ex > ex0);
+    // the member leaves with their own deposits; the lord leaving dissolves it
+    await op2('gput', { c: 'c_hp1' }).catch(() => {}); r = await op2('gleave', {}); assert.equal(r.j.r.gd, null);
+    r = await T.op('gleave', {}); assert.equal(r.j.r.gone, 1); r = await op2('gls', {}); assert.equal(r.j.r.L.length, 0);
+  } finally { T.stop(); }
+});

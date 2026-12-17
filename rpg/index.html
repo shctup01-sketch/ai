@@ -970,7 +970,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=341" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=342" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32" viewBox="0 0 32 32"><defs><radialGradient id="gg" cx=".34" cy=".3" r=".85"><stop offset="0" stop-color="#e6fff4"/><stop offset=".42" stop-color="#3cc597"/><stop offset="1" stop-color="#0a4a39"/></radialGradient></defs><circle cx="16" cy="16" r="13" fill="url(#gg)" stroke="#04241b" stroke-width="1.4"/><circle cx="16" cy="16" r="9.8" fill="none" stroke="#e6fff4" stroke-opacity=".45" stroke-width=".9"/><path d="M20.6 11.4a6.2 6.2 0 1 0 0 9.2" fill="none" stroke="#063a2c" stroke-width="2.8" stroke-linecap="round"/><path d="M20.1 10.9a6.2 6.2 0 1 0 0 9.2" fill="none" stroke="#f2fff9" stroke-width="1.1" stroke-linecap="round" stroke-opacity=".75"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -1055,14 +1055,14 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=341"></script>
+<script src="audio.js?v=342"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 341;
+const CELL = 80, AX = 40, AY = 60, V = 342;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1967,21 +1967,22 @@ function gdNew(name, cr, lv, own) { const g = { n: name, cr, lv, ex: own ? 0 : M
   if (!own) { g.mem[0].rk = 4; g.mem[0].lv = Math.max(g.mem[0].lv, 40 + lv * 3); if (g.mem[1]) g.mem[1].rk = 3; if (g.mem[2]) g.mem[2].rk = 2; }
   return g; }
 // 하루가 바뀌면 혈맹원들이 사냥한 만큼 혈맹 경험치가 쌓이고, 접속 상태가 바뀐다 (접속하지 않은 날 수도 최대 7일까지 반영)
-function gdTick() { const g = S.gd; if (!g) return; const d = gdDay();
+function gdTick() { const g = S.gd; if (!g || ONL) return; const d = gdDay();
   if (g.sd !== d) { const days = g.sd ? Math.min(7, d - g.sd) : 0; for (let k = 0; k < days; k++) for (const m of g.mem) { const v = Math.round(40 + m.lv * (6 + Math.random() * 10)); g.ex += v; m.ct += Math.round(v / 20); if (Math.random() < 0.08 && m.lv < 70) m.lv++; } g.sd = d; gdLvUp(); }
   const h = new Date().getHours(); for (const m of g.mem) if (Math.random() < 0.002) m.on = Math.random() < (h >= 19 || h < 1 ? 0.6 : h < 8 ? 0.12 : 0.35); }
 function gdLvUp() { const g = S.gd; while (g.lv < GMAX && g.ex >= gdNeed()) { g.ex -= gdNeed(); g.lv++; log(`혈맹 「${g.n}」이(가) ${g.lv}레벨이 되었습니다! (경험치 +${GPERK(g.lv).xp}% · 창고 ${GPERK(g.lv).wh}칸)`); toast(`혈맹 레벨 ${g.lv}!`); } if (g.lv >= GMAX) g.ex = Math.min(g.ex, 0); }
-function gdKill(T) { const g = S.gd; if (!g || NET) return; g.ex += Math.max(1, Math.round(T.exp * 0.05)); if (Math.random() < 0.25) g.pt += 1; gdLvUp(); }
+function gdKill(T) { const g = S.gd; if (!g || NET || ONL) return; g.ex += Math.max(1, Math.round(T.exp * 0.05)); if (Math.random() < 0.25) g.pt += 1; gdLvUp(); }
 // 혈맹 채팅: 접속한 혈맹원이 가끔 한마디 한다
-function gdChat(dt) { const g = S.gd; if (!g || NET) return; if ((GD.chatT -= dt) > 0) return; GD.chatT = 70 + Math.random() * 150; const on = g.mem.filter(m => m.on); if (!on.length) return; const m = rnd(on); LOG.push({ n: '[혈맹] ' + m.n, m: rnd(GLINE), gd: 1 }); if (LOG.length > 3) LOG.shift(); if (!LGS.q) { LGS.q = 1; requestAnimationFrame(logDraw); } }
+function gdChat(dt) { const g = S.gd; if (!g || NET || ONL) return; if ((GD.chatT -= dt) > 0) return; GD.chatT = 70 + Math.random() * 150; const on = g.mem.filter(m => m.on); if (!on.length) return; const m = rnd(on); LOG.push({ n: '[혈맹] ' + m.n, m: rnd(GLINE), gd: 1 }); if (LOG.length > 3) LOG.shift(); if (!LGS.q) { LGS.q = 1; requestAnimationFrame(logDraw); } }
 const gdWhN = () => GPERK(S.gd.lv).wh;
-function gdHtml() { const g = S.gd;
+function gdHtml() { if (ONL) gdSync(); const g = S.gd;
   if (!g) { let h = `<h3>혈맹</h3><div class="gd-none"><section class="gd-mk"><header><b>혈맹 창설</b><span>Lv${GLV} 이상 · ${fmt(GCOST)} 루엔</span></header>
       <label>혈맹 이름<input id="gdName" maxlength="10" placeholder="2~10자" autocomplete="off" spellcheck="false"></label><div class="gd-crs">${GCR.map(c => `<button class="${GD.mk.cr === c ? 'on' : ''}" data-a="gcr_${c}">${gdIco(c)}</button>`).join('')}</div>
       <div class="gd-prev">${gdIco(GD.mk.cr, 'gcrb')}<p>문장을 고르고 이름을 정하면 내가 군주가 되는 혈맹이 생겨요. 혈맹원은 모집 공고로 받을 수 있어요.</p></div>
       <button class="btn pri${S.lv >= GLV && S.gold >= GCOST ? '' : ' off'}" data-a="gmake">창설하기</button></section>
       <section class="gd-join"><header><b>혈맹 가입</b><span>가입 신청하면 바로 받아 줘요</span></header><div class="gd-list">`;
-    for (const [i, c] of GCLAN.entries()) h += `<div class="gd-cl">${gdIco(c.cr)}<div><b>${c.n} <i>Lv${c.lv}</i></b><small>${c.d}</small></div><button class="btn${S.lv >= c.min ? '' : ' off'}" data-a="gjoin_${i}">${S.lv >= c.min ? '가입' : 'Lv' + c.min}</button></div>`;
+    if (ONL) { for (const [i, c] of GDS.L.entries()) h += `<div class="gd-cl">${gdIco(c.cr)}<div><b>${esc(c.n)} <i>Lv${c.lv}</i></b><small>혈맹원 ${c.mem}/${c.max} · ${esc(c.d)}</small></div><button class="btn${c.mem < c.max ? '' : ' off'}" data-a="gjoin_${i}">${c.mem < c.max ? '가입' : '가득 참'}</button></div>`; if (!GDS.L.length) h += `<p class="sm">${GDS.t ? '아직 이 서버에 혈맹이 없어요. 직접 창설해 보세요.' : '혈맹 목록을 불러오는 중…'}</p>`; }
+    else for (const [i, c] of GCLAN.entries()) h += `<div class="gd-cl">${gdIco(c.cr)}<div><b>${c.n} <i>Lv${c.lv}</i></b><small>${c.d}</small></div><button class="btn${S.lv >= c.min ? '' : ' off'}" data-a="gjoin_${i}">${S.lv >= c.min ? '가입' : 'Lv' + c.min}</button></div>`;
     return h + `</div></section></div><button class="x" data-a="close" aria-label="닫기">✕</button>`; }
   gdTick(); const P0 = GPERK(g.lv), tab = GD.tab, need = gdNeed();
   let h = `<div class="gd-top">${gdIco(g.cr, 'gcrb')}<div class="gd-ti"><b>${esc(g.n)}</b><span>Lv${g.lv} 혈맹 · 혈맹원 ${g.mem.length + 1}/${P0.mem} · 나의 등급 <em>${GRK[g.rk]}</em></span><div class="gd-xp"><i style="width:${g.lv >= GMAX ? 100 : Math.min(100, g.ex / need * 100).toFixed(1)}%"></i><s>${g.lv >= GMAX ? '최고 레벨' : `${fmt(g.ex)} / ${fmt(need)}`}</s></div></div><div class="gd-pt"><small>나의 기여도</small><b>${fmt(g.pt)}</b></div></div>
@@ -1994,14 +1995,35 @@ function gdHtml() { const g = S.gd;
       <div class="row gd-leave"><button class="btn" data-a="gleave0">${g.own ? '혈맹 해산' : '혈맹 탈퇴'}</button></div></div></div>`; }
   else if (tab === 'mem') { const L = [{ n: S.nm || '용사', c: CID, lv: S.lv, rk: g.rk, ct: g.pt, on: 1, me: 1 }].concat(g.mem).sort((a, b) => b.rk - a.rk || b.on - a.on || b.lv - a.lv);
     h += `<table class="gd-mt"><tr><th>이름</th><th>직업</th><th>레벨</th><th>등급</th><th>기여도</th><th>상태</th></tr>${L.map(m => `<tr class="${m.me ? 'me' : ''}${m.on ? '' : ' off'}"><td>${esc(m.n)}</td><td>${CLS[m.c] ? CLS[m.c].name : ''}</td><td>${m.lv}</td><td class="rk${m.rk}">${GRK[m.rk]}</td><td>${fmt(m.ct)}</td><td>${m.on ? '<i class="on">접속 중</i>' : '접속 안 함'}</td></tr>`).join('')}</table>`;
-    if (g.own) h += `<div class="row gd-rec"><span class="sm">모집 공고 10,000 루엔 — 새 혈맹원 1~2명이 들어와요 (최대 ${P0.mem}명)</span><button class="btn pri${S.gold >= 10000 && g.mem.length + 1 < P0.mem ? '' : ' off'}" data-a="grec">모집 공고</button></div>`; }
+    if (g.own && !ONL) h += `<div class="row gd-rec"><span class="sm">모집 공고 10,000 루엔 — 새 혈맹원 1~2명이 들어와요 (최대 ${P0.mem}명)</span><button class="btn pri${S.gold >= 10000 && g.mem.length + 1 < P0.mem ? '' : ' off'}" data-a="grec">모집 공고</button></div>`; }
   else if (tab === 'wh') { const B = bagItems().filter(o => o.id[0] === 'b' || o.id.startsWith('c_')), W = g.wh, N = gdWhN();
     h += `<div class="gd-wh"><section><header><b>내 가방</b><span>눌러서 맡기기</span></header><div class="gd-grid">${B.map(o => `<button class="cell" data-a="gput_${o.id}" title="${esc(o.name)}">${o.icon}${o.n > 1 ? `<i>${fmt(o.n)}</i>` : ''}${o.en ? `<em>+${o.en}</em>` : ''}</button>`).join('')}</div></section>
       <section><header><b>혈맹 창고</b><span>${W.length} / ${N}칸 · 눌러서 꺼내기</span></header><div class="gd-grid">${W.map((o, i) => `<button class="cell" data-a="gget_${i}" title="${esc(iname(o))}">${iIcon(o.id)}${(o.n || 1) > 1 ? `<i>${fmt(o.n)}</i>` : ''}${!IT[o.id].st && o.en ? `<em>+${o.en}</em>` : ''}</button>`).join('')}${Array.from({ length: Math.max(0, N - W.length) }, () => '<span class="cell e"></span>').join('')}</div></section></div><p class="sm">혈맹 창고는 무게에 들어가지 않아요. 쌓이는 물건은 한 번에 전부 옮겨져요.</p>`; }
   else { h += `<div class="list">${GSHOP.map(([id, n, c, lv], i) => { const ok = g.lv >= lv; return `<div class="item">${iIcon(id)}<div><b>${IT[id].n}${n > 1 ? ' ×' + n : ''}</b>${ok ? IT[id].d || '' : `혈맹 Lv${lv}부터`}</div><button class="btn${ok && g.pt >= c ? '' : ' off'}" data-a="gbuy_${i}">기여도 ${fmt(c)}</button></div>`; }).join('')}</div>`; }
   if (GD.cf) h += `<div class="gd-cf"><div><b>${g.own ? '혈맹 해산' : '혈맹 탈퇴'}</b><p>${g.own ? `혈맹 「${esc(g.n)}」을(를) 해산할까요? 혈맹 창고의 물건은 가방에 들어가는 만큼 돌아오고, 들어가지 못한 물건은 사라져요.` : `혈맹 「${esc(g.n)}」에서 탈퇴할까요? 쌓인 기여도는 사라지고, 혈맹 창고에 맡긴 물건은 가방에 들어가는 만큼 돌려받아요.`}</p><div class="row"><button class="btn" data-a="gleavex">취소</button><button class="btn pri" data-a="gleave">${g.own ? '해산' : '탈퇴'}</button></div></div></div>`;
   return h + `</div><button class="x" data-a="close" aria-label="닫기">✕</button>`; }
+// online: the guild is the server's (shared with the other members on the realm); S.gd is the server's view of it
+const GDS = { L: [], t: 0, busy: 0 };
+function gdSync(force) { if (!ONL || GDS.busy || (!force && Date.now() - GDS.t < 1500)) return; GDS.busy = 1;
+  const first = !GDS.t; svOp('gls', {}).then(x => { GDS.busy = 0; if (!x.r) return; GDS.t = Date.now(); const was = JSON.stringify([S.gd || null, GDS.L]); GDS.L = x.r.L; S.gd = x.r.gd;
+    if (dlgKind === 'guild' && $('modal').classList.contains('on') && (force || first || JSON.stringify([S.gd || null, GDS.L]) !== was)) openDlg('guild'); }); }
+if (ONL) setTimeout(() => gdSync(1), 4000);
+const GDERR = { lv: `Lv${GLV}부터 혈맹을 만들 수 있어요`, name_taken: '이미 있는 혈맹 이름이에요', bad_name: '혈맹 이름은 한글·영문·숫자 2~10자예요', guild_full: '혈맹원이 가득 찼어요', gone: '이미 사라졌거나 바뀌었어요', done: '오늘은 이미 출석했어요', don_max: '오늘은 더 기부할 수 없어요 (하루 100만 루엔)', wh_full: '혈맹 창고가 가득 찼습니다', pt: '기여도가 부족합니다', glv: '혈맹 레벨이 부족해요', lord: '군주만 할 수 있어요', in_guild: '이미 혈맹에 들어 있어요', no_guild: '혈맹에 들어 있지 않아요' };
+function gdOnl(k) { const g = S.gd, go = (op, a, ok) => svOp(op, a).then(x => { if (x.err) { toast(GDERR[x.err] || SVERR[x.err] || '서버가 거절했어요'); GDS.t = 0; gdSync(1); return; } if ('gd' in x.r) S.gd = x.r.gd; if (ok) ok(x.r); openDlg('guild'); });
+  if (k === 'gmake') { const v = (($('gdName') || {}).value || '').trim(); if (S.lv < GLV) return toast(GDERR.lv); if (S.gold < GCOST) return toast('루엔이 부족합니다'); if (!/^[가-힣A-Za-z0-9]{2,10}$/.test(v)) return toast(GDERR.bad_name);
+    return go('gmake', { n: v, cr: GD.mk.cr }, () => { GD.tab = 'info'; log(`혈맹 「${v}」을(를) 창설했습니다. 이제 군주입니다.`); toast('혈맹 창설!'); SND.ui('open'); }); }
+  if (k.startsWith('gjoin_')) { const c = GDS.L[+k.slice(6)]; if (!c) return; return go('gjoin', { gid: c.gid }, () => { GD.tab = 'info'; log(`혈맹 「${c.n}」에 가입했습니다.`); toast('혈맹 가입!'); SND.ui('open'); }); }
+  if (!g) return;
+  if (k === 'gday') return go('gday', {}, () => toast('출석 완료 — 기여도 +50'));
+  if (k.startsWith('gdon_')) { const v = +k.slice(5); if (S.gold < v) return toast('루엔이 부족합니다'); return go('gdon', { v }, () => log(`혈맹에 ${fmt(v)} 루엔을 기부했습니다. (기여도 +${fmt(v / 100)})`)); }
+  if (k === 'gnts') { const t = (($('gdNt') || {}).value || '').trim().slice(0, 60); GD.ed = false; if (!t) return openDlg('guild'); return go('gnt', { t }); }
+  if (k === 'gleave') { GD.cf = false; const n = g.n, own = g.own; return go('gleave', {}, () => { log(own ? `혈맹 「${n}」을(를) 해산했습니다.` : `혈맹 「${n}」에서 탈퇴했습니다.`); GDS.t = 0; }); }
+  if (k === 'grec') return toast('온라인에서는 혈맹 목록에서 모험가들이 직접 가입해요');
+  if (k.startsWith('gput_')) { const c = k.slice(5), b = c[0] === 'b' ? S.bag[+c.slice(1)] : null; return go('gput', { c, id: b ? b.id : c.slice(2) }, () => SND.ui('click')); }
+  if (k.startsWith('gget_')) { const i = +k.slice(5), o = g.wh[i]; if (!o) return; return go('gget', { i, id: o.id }, () => SND.ui('click')); }
+  if (k.startsWith('gbuy_')) { const i = +k.slice(5), [id, n, c, lv] = GSHOP[i]; if (g.lv < lv) return toast(`혈맹 Lv${lv}부터 살 수 있어요`); if (g.pt < c) return toast('기여도가 부족합니다'); return go('gbuy', { i }, () => log(`혈맹 상점에서 ${IT[id].n}${n > 1 ? ' ' + n + '개' : ''}을(를) 받았습니다.`)); } }
 function gdAct(k) { const g = S.gd;
+  if (ONL && /^(gmake$|gjoin_|gday$|gdon_|gnts$|gleave$|grec$|gput_|gget_|gbuy_)/.test(k)) return gdOnl(k);
   if (k.startsWith('gcr_')) { GD.mk.cr = k.slice(4); const v = ($('gdName') || {}).value; openDlg('guild'); if (v && $('gdName')) $('gdName').value = v; return; }
   if (k === 'gmake') { const v = (($('gdName') || {}).value || '').trim(); if (S.lv < GLV) return toast(`Lv${GLV}부터 혈맹을 만들 수 있어요`); if (S.gold < GCOST) return toast('루엔이 부족합니다');
     if (!/^[가-힣A-Za-z0-9]{2,10}$/.test(v)) return toast('혈맹 이름은 한글·영문·숫자 2~10자예요'); if (GCLAN.some(c => c.n === v)) return toast('이미 있는 혈맹 이름이에요');
@@ -5233,7 +5255,7 @@ function invHtml() { const st = ST.st, sel = INV.sel, bagL = bagItems(), items =
     <button class="x" data-a="close" aria-label="닫기">✕</button></div>`; }
 // sell or throw away n (0 = all) of the bag cell 'c_<counter id>' or 'b<index>'
 // online shop: buying and selling go through the server (the legacy buttons map to the same items)
-const SVGATE = /^(mktok$|vdreg$|vdbreg$|vdbuy$|vdcol$|vdtake$|vdbx_|vdinst_|vdrm$|gmake$|gdon_|gput_|gget_|gbuy_|gday$|gcr_)/;
+const SVGATE = /^(mktok$|vdreg$|vdbreg$|vdbuy$|vdcol$|vdtake$|vdbx_|vdinst_|vdrm$)/;
 function svShop(k) { let id, n, sell = null;
   if (k.startsWith('ss_')) { const i = k.lastIndexOf('_'); sell = k.slice(3, i); n = +k.slice(i + 1); }
   else if (k.startsWith('sb_')) { const i = k.lastIndexOf('_'); id = k.slice(3, i); n = +k.slice(i + 1); } else { id = { buy1: 'hp1', buy10: 'hp1', buyW: 'scrW', buyA: 'scrA', buyS: 'ps' }[k]; n = k === 'buy10' ? 10 : 1; }
