@@ -1,0 +1,62 @@
+"""Market props as Meshy text-to-3D models (preview -> refine -> GLB), rendered later by the prop forge (forge5_market.js).
+  python3 tools/world/meshy3d.py [ids...]     # paid: preview + refine per model; task ids kept in tools/world/meshy/tasks.json, so a
+                                               # rerun waits on what it already paid for. The GLBs are git-ignored (tools/world/meshy/<id>.glb)."""
+import sys, os, json, subprocess, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+D = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'meshy'); os.makedirs(D, exist_ok=True)
+CLI = ['npm', 'exec', '--yes', '--package=meshy-cli@0.4.0', '--', 'meshy']; TAIL = ['--output-schema', 'v1', '--format', 'json', '--no-update-check']
+STYLE = ("Game-ready prop for a dark medieval fantasy MMORPG, realistic hand-crafted look, weathered and well used, rich believable materials, "
+         "single object standing on the ground, no base plate, no ground slab, no people, no text, no letters.")
+NSTYLE = "Game-ready character for a dark medieval fantasy MMORPG, realistic, A-pose, arms away from the body, no weapon, no base."
+TEX = "Weathered dark medieval fantasy materials: aged oak wood, rusted wrought iron, faded dyed canvas, worn stone; muted earthy palette with a few rich accent colours; no text."
+A = {
+ 'mk_stall_a': "A medieval fantasy armourer's market stall: sturdy dark timber booth with a deep crimson canvas awning, a wooden mannequin stand wearing a steel breastplate and chainmail at one side, steel helmets, gauntlets and leather armour pieces neatly laid on the counter, two heater shields with painted crests hanging on the back boards. About 3 metres wide.",
+ 'mk_stall_b': "A medieval fantasy alchemist's potion market stall: dark timber booth with a deep teal and gold canvas awning, tiered wooden shelves crowded with glass potion bottles and flasks of glowing red and blue liquid, corked vials in wooden racks, rolled parchment scrolls with wax seals and a few leather-bound spell books on the counter, a brass scale. About 3 metres wide.",
+ 'mk_stall_c': "A medieval fantasy weaponsmith's market stall: dark timber booth with a charcoal grey canvas awning, a tall wooden weapon rack at the back densely filled with longswords, battle axes, spears, a war hammer and a longbow, daggers and short swords laid out on a dark cloth on the counter, a quiver of arrows and a wizard's staff leaning at the side. About 3 metres wide.",
+ 'mk_vend': "A compact merchant's display stand for one adventurer trader: a sturdy dark wooden counter cabinet with a small purple and gold canopy on two carved posts, on top a displayed steel longsword on a stand, a small round shield, a row of red and blue glass potion bottles and rolled scrolls, an open strongbox of gold coins, a hanging brass lantern. About 1.8 metres wide.",
+ 'mk_vend_s': "A small humble street trader's stall for one adventurer: a plain weathered oak trestle table covered with a faded indigo cloth, a simple slanted plank shelf behind, on it a short sword, a dagger, a few leather gloves, a row of small red potion flasks and two rolled scrolls, a small wooden coin box, one wooden post with a tiny oil lantern. No roof. About 1.3 metres wide.",
+ 'mk_vend_l': "A grand luxurious merchant pavilion stall for a rich adventurer trader: a long carved dark walnut counter with gilded gold trim and lion-head corners, a tall rich royal purple velvet canopy with gold fringe and tassels on four gilded twisted posts topped with small gold finials and purple pennants, on display a polished knight's plate helmet on a stand, a gleaming longsword and a jewelled greatsword on a rack, a crest shield, rows of glowing red, blue and green potion bottles, glowing magic scrolls, an open gold-filled treasure chest, two hanging brass lanterns. About 2.6 metres wide.",
+ 'mk_fountain': "A grand ornate stone town-square fountain: a wide round octagonal basin of carved grey stone with water, a tall central pedestal with three tiers of shell-shaped bowls, topped by a stone statue of a robed queen holding a lantern aloft, moss in the cracks. About 7 metres wide.",
+ 'mk_lamp': "A tall wrought iron medieval street lamp post with a decorative scrolled bracket holding one hanging glass lantern with a candle, on a square stone foot. About 3.5 metres tall.",
+ 'mk_crates': "A pile of merchant goods: stacked wooden crates with iron corners, two oak barrels, burlap sacks of grain and a coil of rope, arranged together as one group. About 2 metres wide.",
+ 'mk_tent': "A large medieval merchant pavilion tent: square canvas tent with a peaked roof in faded crimson and gold stripes, scalloped valance edge, front flaps tied open showing carpets and cushions inside, wooden poles with small pennant flags on top. About 5 metres wide.",
+ 'mk_gate': "A grand medieval stone market archway gate: two thick square stone pillars joined by a carved round arch, iron lanterns on brackets on both pillars, a wooden hanging sign board with a carved balance scale symbol under the arch, ivy on one side. About 7 metres wide and 7 metres tall.",
+ 'mk_cart': "A medieval merchant's covered wagon: four large wooden spoked wheels, wooden cargo bed loaded with crates and barrels, a curved off-white canvas cover on hoops, a wooden shaft at the front, no horse. About 4 metres long.",
+ 'mk_board': "A medieval town notice board: a wooden frame with a small shingled roof on two posts, covered with pinned parchment notices and wanted posters with no readable text. About 2.2 metres tall.",
+ 'mk_wall': "A straight section of a medieval town wall: grey weathered stone block masonry with a crenellated parapet on top, a few moss patches, a small iron torch bracket, a single long straight segment with flat cut ends. About 8 metres long, 1.5 metres thick and 5 metres tall.",
+ 'mk_bench': "A long carved stone park bench with a curved backrest and lion paw feet, weathered grey stone with moss. About 2.2 metres long.",
+ 'mk_planter': "A large square stone flower planter box with carved rim, filled with soil, red and purple flowers and a small trimmed shrub. About 1.6 metres wide.",
+ 'mk_banner': "A tall wooden pole with an iron crossbar holding a long hanging cloth banner in deep purple with gold trim and a gold embroidered balance-scale emblem, the banner gently waving, on a heavy stone foot. About 6 metres tall.",
+ 'npc_mkguide': "A market herald of a dark medieval fantasy city, full body human man in his forties standing straight: a deep burgundy wool doublet with gold trim over a cream linen shirt, a short dark green shoulder cape with a brass clasp, brown leather belt with a coin purse and a brass key ring, dark trousers and leather boots, a feathered dark cap, trimmed beard, empty hands, realistic adult proportions.",
+ 'mk_well': "A round medieval stone well with a wooden roof frame, a crank with rope and a wooden bucket. About 2.5 metres wide.",
+}
+def cli(*a):
+    out = subprocess.run(CLI + list(a) + TAIL, capture_output=True, text=True).stdout
+    return json.loads(out[out.index('{'):])
+TF = os.path.join(D, 'tasks.json'); T = json.load(open(TF)) if os.path.exists(TF) else {}
+def save(): json.dump(T, open(TF, 'w'), indent=1)
+import time
+def one(i):
+    time.sleep(list(A).index(i) % 4 * 6)
+    glb = os.path.join(D, i + '.glb')
+    if os.path.exists(glb): return i, 'kept'
+    t = T.setdefault(i, {})
+    if 'pre' not in t:
+        r = cli('text-to-3d', 'create', '--mode', 'preview', '--prompt', (A[i] + ' ' + (NSTYLE if i.startswith('npc_') else STYLE))[:600], *(['--pose-mode', 'a-pose'] if i.startswith('npc_') else []), '--async')
+        if not r.get('ok'): return i, 'preview create failed ' + json.dumps(r.get('error'))[:200]
+        t['pre'] = r['result']['submission']['task_id']; save()
+    r = cli('text-to-3d', 'wait', t['pre'], '--timeout', '1200'); s = ((r.get('result') or {}).get('task') or {}).get('status')
+    if s != 'SUCCEEDED': return i, 'preview ' + str(s) + ' ' + json.dumps(r.get('error'))[:200]
+    if 'ref' not in t:
+        r = cli('text-to-3d', 'create', '--mode', 'refine', '--preview-task-id', t['pre'], '--texture-prompt', TEX, '--texture-resolution', '2k', '--enable-pbr', 'false', '--async')
+        if not r.get('ok'): return i, 'refine create failed ' + json.dumps(r.get('error'))[:200]
+        t['ref'] = r['result']['submission']['task_id']; save()
+    r = cli('text-to-3d', 'wait', t['ref'], '--timeout', '1800'); k = (r.get('result') or {}).get('task') or {}
+    if k.get('status') != 'SUCCEEDED': return i, 'refine ' + str(k.get('status')) + ' ' + json.dumps(r.get('error'))[:200]
+    u = (k.get('model_urls') or {}).get('glb')
+    if not u: return i, 'no glb url ' + json.dumps(list(k.keys()))
+    urllib.request.urlretrieve(u, glb); return i, 'ok %d KB' % (os.path.getsize(glb) // 1024)
+ids = sys.argv[1:] or list(A)
+# one submission at a time first so the CLI's token refresh is not raced, then the waits run side by side
+with ThreadPoolExecutor(4) as ex:
+    for i, st in ex.map(one, ids): print(i, st, flush=True)

@@ -4177,5 +4177,20 @@
   "atkMo": 1,
   "upright": 10,
   "walkLay": 20
+ },
+ "mkguide": {
+  "model": "/repo/tools/autorig/models/mkguide.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "talk": "talk"
+  },
+  "npc": 1,
+  "frames": {
+   "idle": 120,
+   "walk": 32,
+   "talk": 88
+  }
  }
 }

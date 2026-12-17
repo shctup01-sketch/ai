@@ -1,0 +1,78 @@
+{
+ "mk_fountain": {
+  "pre": "01a28126-8397-7595-b177-318b5aff1896",
+  "ref": "01a28127-2e82-766a-807e-f696a3851cb1"
+ },
+ "mk_lamp": {
+  "pre": "01a28126-aab6-7275-8f5e-8d576f4d63f2",
+  "ref": "01a28127-1a8d-772d-a5f1-5f2b3122c92b"
+ },
+ "mk_crates": {
+  "pre": "01a28127-3489-7745-9034-f5e66187525b",
+  "ref": "01a28127-dec3-75a5-ae7a-ad602dca6b83"
+ },
+ "mk_gate": {
+  "pre": "01a28127-8988-7115-9f9c-055f25851ad6",
+  "ref": "01a28128-d236-76e8-8916-0bcb20dea6aa"
+ },
+ "mk_tent": {
+  "pre": "01a28127-8c92-77e5-aee2-e2edbb5220c6",
+  "ref": "01a28128-86b4-7531-9512-9f5d7761f5ef"
+ },
+ "mk_cart": {
+  "pre": "01a28128-4c07-7761-aa00-791fbec7e4bc",
+  "ref": "01a28128-fb22-71b7-8b0d-aca86b8cceca"
+ },
+ "mk_board": {
+  "pre": "01a28129-12cf-7743-8f2e-e53ddff22781",
+  "ref": "01a28129-bdd1-7714-be48-dd74a6e7f71f"
+ },
+ "mk_well": {
+  "pre": "01a2812a-1ad0-7618-b7f4-d11edbece371",
+  "ref": "01a2812a-c5b5-7064-9705-3da03d271999"
+ },
+ "mk_bench": {
+  "pre": "01a2812e-1b07-7379-bf2f-c1b7b2f22d5b",
+  "ref": "01a2812e-89b8-76a6-aa6d-6b4d16ae1ae9"
+ },
+ "mk_planter": {
+  "pre": "01a2812e-3259-7299-96da-5f1bff6fb0e7",
+  "ref": "01a2812f-2cc4-77df-8bb7-f2146a157365"
+ },
+ "mk_banner": {
+  "pre": "01a2812e-49de-7186-827f-fbafe3702a1a",
+  "ref": "01a2812e-ba74-756f-8396-1fdeeb7d8335"
+ },
+ "mk_wall": {
+  "pre": "01a2812e-613b-7070-911a-b1124fecfb92",
+  "ref": "01a2812f-0c77-77d1-878d-2742b5c31da4"
+ },
+ "npc_mkguide": {
+  "pre": "01a2812f-d83f-72ae-bb3e-0b99aebced6d",
+  "ref": "01a28130-827b-761b-a973-631f3e5e3a4d"
+ },
+ "mk_stall_a": {
+  "pre": "01a28144-98fb-7203-b560-34e0152e1eb0",
+  "ref": "01a28145-4503-70c5-b3c7-0b480f3226e3"
+ },
+ "mk_stall_b": {
+  "pre": "01a28144-aeae-755b-98d9-599dc9e51709",
+  "ref": "01a28145-647c-7773-a3c4-aa7b117a8c86"
+ },
+ "mk_stall_c": {
+  "pre": "01a28144-c64c-73b2-ac14-db6f872b9028",
+  "ref": "01a28145-7173-71c5-b468-57dec7aa63b8"
+ },
+ "mk_vend": {
+  "pre": "01a28144-dd8d-7377-8e7a-abcab209e4cf",
+  "ref": "01a28145-895c-755c-8f9d-7ec988b12de0"
+ },
+ "mk_vend_s": {
+  "pre": "01a28162-bd5a-7127-9dc0-afdbd437488e",
+  "ref": "01a28163-67e4-7511-8cc5-fe504bfa3bcf"
+ },
+ "mk_vend_l": {
+  "pre": "01a28162-d33f-734d-91ff-3c3cdf48ffd7",
+  "ref": "01a28163-7fd7-7064-aa29-1de4e433e9cd"
+ }
+}

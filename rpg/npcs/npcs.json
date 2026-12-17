@@ -237,5 +237,19 @@
    "ms": 150
   },
   "trim": [46,41,113,114]
+ },
+ "mkguide": {
+  "name": "시장 안내인 로렌",
+  "s": "npcs/mkguide/s.webp",
+  "port": "npcs/mkguide/port.webp",
+  "idle": {
+   "n": 32,
+   "ms": 105
+  },
+  "talk": {
+   "n": 12,
+   "ms": 167
+  },
+  "trim": [55,44,99,111]
  }
 }

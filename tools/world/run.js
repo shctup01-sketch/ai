@@ -3,11 +3,12 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
 const Q = 'pxm=8&fw=2&fh=2&yaw=0.7854&ws=1.4&shake=1&cob=1&lush=1&fine=1&nat=1&rag=1&grd=1&rw=1&ki=2.0&hi=0.7&exp=1.0&forge=1';
 (async () => { const [out, filt] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--js-flags=--max-old-space-size=6000'] }); const p = await b.newPage();
-  const root = path.join(__dirname, '..'); await p.route('http://map.local/**', r => r.fulfill({ path: path.join(root, new URL(r.request().url()).pathname) }));
+  const root = path.join(__dirname, '..'); await p.route('http://map.local/**', r => { const f = path.join(root, new URL(r.request().url()).pathname); return fs.existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: '' }); });
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await p.goto('http://map.local/world/forge.html?' + Q); await p.waitForFunction(() => window.DONE, null, { timeout: 600000 }); const st = await p.evaluate(() => window.DONE); if (st !== true) { console.log('fail', st, errs); process.exit(1); }
   const src = fs.readdirSync(__dirname).filter(f => /^forge\d.*\.js$/.test(f)).sort().map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
   const fe = await p.evaluate(s => { try { window.FEV(s); return 'ok'; } catch (e) { return 'ERR ' + e.message + ' ' + (e.stack || '').slice(0, 600); } }, src); if (fe !== 'ok') { console.log(fe); process.exit(1); }
+  await p.waitForFunction(() => !window.FWAIT || window.FWAIT(), null, { timeout: 600000 });   // models still loading (forge5)
   let names = await p.evaluate(() => window.FORGE.names); if (filt) { const re = new RegExp(filt); names = names.filter(n => re.test(n)); }
   const metaF = path.join(out, 'meta.json'), meta = fs.existsSync(metaF) ? JSON.parse(fs.readFileSync(metaF)) : {}; const t0 = Date.now();
   // FOOT=1: only the fine footprints are worked out and merged into meta.json (no pictures)
