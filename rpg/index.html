@@ -970,7 +970,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=340" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=341" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32" viewBox="0 0 32 32"><defs><radialGradient id="gg" cx=".34" cy=".3" r=".85"><stop offset="0" stop-color="#e6fff4"/><stop offset=".42" stop-color="#3cc597"/><stop offset="1" stop-color="#0a4a39"/></radialGradient></defs><circle cx="16" cy="16" r="13" fill="url(#gg)" stroke="#04241b" stroke-width="1.4"/><circle cx="16" cy="16" r="9.8" fill="none" stroke="#e6fff4" stroke-opacity=".45" stroke-width=".9"/><path d="M20.6 11.4a6.2 6.2 0 1 0 0 9.2" fill="none" stroke="#063a2c" stroke-width="2.8" stroke-linecap="round"/><path d="M20.1 10.9a6.2 6.2 0 1 0 0 9.2" fill="none" stroke="#f2fff9" stroke-width="1.1" stroke-linecap="round" stroke-opacity=".75"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -1055,14 +1055,14 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=340"></script>
+<script src="audio.js?v=341"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 340;
+const CELL = 80, AX = 40, AY = 60, V = 341;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -2070,11 +2070,25 @@ function mkGen() { const P = mkPool(); let id; for (let k = 0; k < 30; k++) { id
   else { const sf = it.safe || 0; if (!it.acc) { const r = Math.random(); b.en = r < 0.45 ? 0 : r < 0.92 ? 1 + (Math.random() * Math.max(1, sf) | 0) : sf + 1 + (Math.random() < 0.25); } if (Math.random() < 0.08) b.bl = 1; }
   const v = mkV(b); return { u: (S.un = (S.un || 0) + 1), b, n: b.n || 1, p: mkNice(v * (0.85 + Math.random() * 0.5)), s: mkNm(), t: Date.now() - Math.random() * 20 * 36e5 }; }
 // 목록은 20분마다 1/3쯤 바뀐다 (팔리고 새로 올라온다)
-function mkList() { const N = S.mkN || (S.mkN = { t: 0, L: [] }), now = Date.now();
+// online: the 거래소 is the server's, shared by everyone on the realm. The list and my own listings come from it (refreshed
+// when the window opens, at most every few seconds); buying, listing, taking down and collecting are server ops
+const MKS = { L: [], t: 0, busy: 0 };
+function mkSync(force) { if (!ONL || MKS.busy || (!force && Date.now() - MKS.t < 4000)) return; MKS.busy = 1;
+  svOp('mkls', {}).then(x => { MKS.busy = 0; if (!x.r) return; MKS.t = Date.now(); MKS.L = x.r.L; if (!S.mk) S.mk = { ls: [], h: [] }; S.mk.ls = x.r.mine; if (dlgKind === 'trade' && $('modal').classList.contains('on') && !MK.tr) openDlg('trade'); }); }
+function mkOnl(k) { const re = () => { MKS.t = 0; mkSync(1); };
+  if (k === 'mkbuy') { const l = MKS.L.find(x => x.u === MK.pop.u); if (!l) return; const q = Math.max(1, Math.min(MK.pop.q, l.n)), tot = l.p * q; if (S.gold < tot) return toast('루엔이 부족합니다');
+    svOp('mkbuy', { u: l.u, q }).then(x => { if (x.err) { toast(x.err === 'gone' ? '이미 팔렸거나 내려간 물건이에요' : SVERR[x.err] || '살 수 없어요'); return re(); } mkHist(`구매 ${iname(l.b)}${q > 1 ? ' ×' + q : ''} ← ${l.s}`, -tot); log(`거래소에서 ${iname(l.b)}${q > 1 ? ' ' + fmt(q) + '개' : ''}을(를) ${fmt(tot)} 루엔에 샀습니다.`); SND.ui('open'); MK.pop = null; re(); }); return; }
+  if (k === 'mkreg') { const o = mkBag().find(x => x.k === MK.sel); if (!o || !mkOk(o.b.id)) return; if (S.mk.ls.length >= MKMAX) return toast(`한 번에 ${MKMAX}개까지 올릴 수 있어요`);
+    const q = Math.max(1, Math.min(MK.sq, o.n)), p = Math.max(1, MK.sp || mkNice(mkVs(o.b)));
+    svOp('mklist', { c: o.k, n: q, p, id: o.b.id }).then(x => { if (x.err) { toast(SVERR[x.err] || '올리지 못했어요'); return re(); } log(`거래소에 ${iname(x.r.b)}${q > 1 ? ' ' + fmt(q) + '개' : ''}을(를) 개당 ${fmt(p)} 루엔에 올렸습니다.`); toast('거래소에 올렸어요'); SND.ui('open'); MK.sel = null; re(); }); return; }
+  if (k.startsWith('mkcan_')) { const l = S.mk.ls[+k.slice(6)]; if (!l || l.st === 1) return;
+    svOp('mkcan', { u: l.u }).then(x => { if (x.err) { toast(SVERR[x.err] || '내리지 못했어요'); return re(); } log(`${iname(l.b)}을(를) 거래소에서 ${l.st === 2 ? '돌려받았습니다' : '내렸습니다'}.${x.r.g ? ` (판매 루엔 ${fmt(x.r.g)} 정산)` : ''}`); re(); }); return; }
+  if (k === 'mkcol') { svOp('mkcol', {}).then(x => { if (x.err) return re(); log(`거래소 판매 루엔 ${fmt(x.r.g)}을(를) 정산 받았습니다.`); toast(`+${fmt(x.r.g)} 루엔`); SND.play('coins', P.x, P.z, 5); re(); }); return; } }
+function mkList() { if (ONL) return MKS.L; const N = S.mkN || (S.mkN = { t: 0, L: [] }), now = Date.now();
   if (now - N.t > 20 * 6e4) { const k = N.t ? Math.min(N.L.length, Math.round(N.L.length * Math.min(1, (now - N.t) / 36e5) * 0.35) + 2) : N.L.length; for (let i = 0; i < k; i++) N.L.splice(Math.random() * N.L.length | 0, 1); while (N.L.length < MKN) N.L.push(mkGen()); N.t = now; }
   return N.L; }
 // 내 판매 물건이 팔리는지: 시세 대비 가격이 낮을수록 빨리 팔린다 (시세 그대로면 평균 10분, 20% 비싸면 40분, 두 배 이상이면 안 팔린다). 꺼져 있던 시간도 반영
-function mkTick() { const M = S.mk; if (!M || NET) return; const now = Date.now(), t0 = M.t || now; let msg = 0;
+function mkTick() { const M = S.mk; if (!M || NET || ONL) return; const now = Date.now(), t0 = M.t || now; let msg = 0;
   for (const l of M.ls) { if (l.st) continue; const end = l.t + MKDUR, a = Math.max(t0, l.t), z = Math.min(now, end);
     let t = 0, dt = Math.max(0, z - a) / 6e4;
     while (l.n > 0) { const r = l.p / (mkVs(l.b) || 1), mt = r >= 2 ? Infinity : Math.max(1.5, 10 * Math.pow(4, (r - 1) / 0.2)); if (mt === Infinity) break; t += -mt * Math.log(1 - Math.random()); if (t > dt) break; const q = IT[l.b.id].st ? Math.max(1, Math.min(l.n, Math.ceil(l.n * Math.random() * 0.7))) : 1;
@@ -2089,7 +2103,7 @@ function mkCell(b, n, a, extra) { return `<button class="cell${extra || ''}" dat
 function mkRow(b) { const it = IT[b.id]; return `<b class="${b.bl > 0 ? 'bl' : b.bl < 0 ? 'cu' : (b.en || 0) > (it.safe || 0) ? 'hi' : ''}">${esc(iname(b))}</b>`; }
 // 내 가방 중 올릴 수 있는 것 (쌓이는 물건 · 장비 하나하나). 착용 중인 장비는 빼야 올릴 수 있다
 function mkBag() { const L = []; for (const id in CNT) { const n = cGet(id); if (n > 0) L.push({ k: 'c_' + id, b: { id }, n }); } S.bag.forEach((b, i) => L.push({ k: 'b' + i, b, n: b.n || 1 })); return L; }
-function mkHtml() { if (!S.mk) S.mk = { ls: [], h: [] }; mkTick(); const tab = MK.tab, pend = mkPend();
+function mkHtml() { if (!S.mk) S.mk = { ls: [], h: [] }; mkTick(); mkSync(); const tab = MK.tab, pend = mkPend();
   let h = `<div class="mk-top"><img class="mk-logo" src="${AV('icons/a_mk_logo.webp')}" alt=""><div class="mk-ti"><b>드라엔 거래소</b><span>모험가끼리 물건을 사고팔아요 · 판매 수수료 ${MKFEE * 100}%</span></div><div class="mk-bal"><small>보유 루엔</small>${mkGold(S.gold)}</div></div>
     <div class="tabs2">${[['buy', '구매'], ['sell', '판매 등록'], ['my', `내 판매${S.mk.ls.length ? ` (${S.mk.ls.length})` : ''}`], ['tr', '1:1 교환']].map(([k, t]) => `<button class="btn${k === tab ? ' pri' : ''}${k === 'my' && pend ? ' dot' : ''}" data-a="mktab_${k}">${t}</button>`).join('')}</div><div class="mk-body">`;
   if (tab === 'buy') { const q = MK.q.trim(); let L = mkList().filter(l => (MK.cat === 'all' || mkCatOf(IT[l.b.id]) === MK.cat) && (!q || iname(l.b).indexOf(q) >= 0));
@@ -2099,7 +2113,7 @@ function mkHtml() { if (!S.mk) S.mk = { ls: [], h: [] }; mkTick(); const tab = M
       <div class="mk-sort">${[['p', '낮은 가격'], ['P', '높은 가격'], ['v', '시세 대비'], ['t', '최신']].map(([k, t]) => `<button class="${k === MK.sort ? 'on' : ''}" data-a="mksort_${k}">${t}</button>`).join('')}</div></div>
       <div class="mk-tbl"><div class="mk-hd"><span>물건</span><span>판매자</span><span>개당 가격</span><span>시세</span><span></span></div>${L.length ? L.map(l => { const v = mkV(l.b), r = l.p / (v || 1);
         return `<div class="mk-r">${iIcon(l.b.id)}<div class="mk-nm">${mkRow(l.b)}<small>${l.n > 1 ? `${fmt(l.n)}개 · 합계 ${fmt(l.p * l.n)}` : mkCatName(IT[l.b.id])}</small></div><span class="mk-s">${esc(l.s)}<small>${mkTime(l.t)}</small></span><span class="mk-p">${mkGold(l.p)}</span><span class="mk-v ${r <= 0.92 ? 'lo' : r >= 1.12 ? 'hi' : ''}">${r <= 0.92 ? '저렴' : r >= 1.12 ? '비쌈' : '적정'}<small>${Math.round(r * 100)}%</small></span><button class="btn pri" data-a="mkb_${l.u}">구매</button></div>`; }).join('') : '<p class="mk-empty">찾는 물건이 없어요. 다른 분류나 이름으로 찾아보세요.</p>'}</div>
-      <p class="sm">목록은 20분마다 새 물건이 올라와요. 시세 = 최근 거래 기준 가격 · 저렴할수록 금방 팔려요.</p>`; }
+      <p class="sm">${ONL ? '같은 서버의 모험가들이 올린 물건이에요.' : '목록은 20분마다 새 물건이 올라와요.'} 시세 = 최근 거래 기준 가격 · 저렴할수록 금방 팔려요.</p>`; }
   else if (tab === 'sell') { const B = mkBag(), sel = MK.sel && B.find(o => o.k === MK.sel), cnt = S.mk.ls.length;
     h += `<div class="mk-sell"><section><header><b>내 가방</b><span>올릴 물건을 고르세요 · 착용 중인 장비는 벗어야 올릴 수 있어요</span></header><div class="gd-grid">${B.map(o => mkCell(o.b, o.n, 'mks_' + o.k, (mkOk(o.b.id) ? '' : ' no') + (o.k === MK.sel ? ' on' : ''))).join('')}</div></section><section class="mk-form">`;
     if (!sel) h += `<div class="mk-hint"><img src="${AV('icons/a_mk_trade.webp')}" alt=""><p>왼쪽 가방에서 팔 물건을 누르세요.<br>값을 정해 올리면 거래소에 24시간 동안 걸려요.<br>팔리면 수수료 ${MKFEE * 100}%를 뺀 루엔이 <b>내 판매</b>에 쌓여요.</p><small>등록 ${cnt} / ${MKMAX}</small></div>`;
@@ -2144,6 +2158,7 @@ function mkAct(k) { const pe = $('mkPr'); if (pe) MK.sp = Math.max(1, Math.floor
   if (k.startsWith('mkb_')) { MK.pop = { u: +k.slice(4), q: 1 }; return openDlg('trade'); }
   if (k === 'mkpx') { MK.pop = null; return openDlg('trade'); }
   if (k.startsWith('mkpq_')) { const l = mkList().find(x => x.u === MK.pop.u), v = k.slice(5); if (!l) return; MK.pop.q = v === 'max' ? Math.max(1, Math.min(l.n, Math.floor(S.gold / l.p))) : Math.max(1, Math.min(l.n, MK.pop.q + +v)); return openDlg('trade'); }
+  if (ONL && /^(mkbuy$|mkreg$|mkcan_|mkcol$)/.test(k)) return mkOnl(k);
   if (k === 'mkbuy') { const L = mkList(), l = L.find(x => x.u === MK.pop.u); if (!l) return; const q = Math.max(1, Math.min(MK.pop.q, l.n)), tot = l.p * q; if (S.gold < tot) return toast('루엔이 부족합니다');
     if (!mkGive(l.b, q)) return; S.gold -= tot; l.n -= q; if (IT[l.b.id].st) l.b.n = l.n; if (l.n <= 0) L.splice(L.indexOf(l), 1); mkHist(`구매 ${iname(l.b)}${q > 1 ? ' ×' + q : ''} ← ${l.s}`, -tot);
     log(`거래소에서 ${iname(l.b)}${q > 1 ? ' ' + fmt(q) + '개' : ''}을(를) ${fmt(tot)} 루엔에 샀습니다.`); SND.ui('open'); MK.pop = null; save(); return openDlg('trade'); }
@@ -5218,7 +5233,7 @@ function invHtml() { const st = ST.st, sel = INV.sel, bagL = bagItems(), items =
     <button class="x" data-a="close" aria-label="닫기">✕</button></div>`; }
 // sell or throw away n (0 = all) of the bag cell 'c_<counter id>' or 'b<index>'
 // online shop: buying and selling go through the server (the legacy buttons map to the same items)
-const SVGATE = /^(mkbuy$|mkreg$|mkcan_|mkcol$|mktok$|vdreg$|vdbreg$|vdbuy$|vdcol$|vdtake$|vdbx_|vdinst_|vdrm$|gmake$|gdon_|gput_|gget_|gbuy_|gday$|gcr_)/;
+const SVGATE = /^(mktok$|vdreg$|vdbreg$|vdbuy$|vdcol$|vdtake$|vdbx_|vdinst_|vdrm$|gmake$|gdon_|gput_|gget_|gbuy_|gday$|gcr_)/;
 function svShop(k) { let id, n, sell = null;
   if (k.startsWith('ss_')) { const i = k.lastIndexOf('_'); sell = k.slice(3, i); n = +k.slice(i + 1); }
   else if (k.startsWith('sb_')) { const i = k.lastIndexOf('_'); id = k.slice(3, i); n = +k.slice(i + 1); } else { id = { buy1: 'hp1', buy10: 'hp1', buyW: 'scrW', buyA: 'scrA', buyS: 'ps' }[k]; n = k === 'buy10' ? 10 : 1; }

@@ -123,3 +123,23 @@ test('reading a skill book in the save learns it; a buff scroll gives its time',
   const cheat = JSON.parse(JSON.stringify(prev)); cheat.skl[s.id] = 1; cheat.bss = { c_exp: 7200 };
   E.guard(prev, cheat, 0); assert.ok(!cheat.skl[s.id]); assert.ok(!cheat.bss.c_exp);
 });
+
+test('거래소: shared per realm — list, buy, collect, cancel', async () => {
+  const T = await boot();
+  try {
+    let r = await T.op('buy', { id: 'hp1', n: 5 }); assert.equal(r.j.g.pot, 15);
+    r = await T.op('mklist', { c: 'c_hp1', n: 4, p: 20 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.pot, 11); const u = r.j.r.u;
+    r = await T.op('mkbuy', { u, q: 1 }); assert.equal(r.j.err, 'own');
+    // a second account on the same realm buys 3 of them
+    const t2 = (await T.call('POST', '/api/register', { id: 'buyer1', pw: 'abc123' })).j.tok, c2 = (await T.call('POST', '/api/char', { srv: 'draen', ch: 'mage_m', nm: '손님', data: {} }, t2)).j.cid;
+    const op2 = (op, a) => T.call('POST', '/api/op/' + c2, { op, a }, t2);
+    r = await op2('mkls', {}); assert.equal(r.j.r.L.length, 1); assert.equal(r.j.r.L[0].n, 4);
+    r = await op2('mkbuy', { u, q: 3 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.gold, 300 - 60); assert.equal(r.j.g.pot, 13);
+    r = await T.op('mkls', {}); assert.equal(r.j.r.mine[0].n, 1); assert.equal(r.j.r.mine[0].g, 57);
+    const g0 = r.j.g.gold; r = await T.op('mkcol', {}); assert.equal(r.j.g.gold, g0 + 57);
+    r = await T.op('mkcan', { u }); assert.equal(r.j.g.pot, 12); r = await op2('mkbuy', { u, q: 1 }); assert.equal(r.j.err, 'gone');
+    // other realms do not see it
+    const c3 = (await T.call('POST', '/api/char', { srv: 'ashveil', ch: 'mage_m', nm: '손님', data: {} }, t2)).j.cid;
+    await T.op('mklist', { c: 'c_hp1', n: 1, p: 9 }); r = await T.call('POST', '/api/op/' + c3, { op: 'mkls', a: {} }, t2); assert.equal(r.j.r.L.length, 0);
+  } finally { T.stop(); }
+});
