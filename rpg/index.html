@@ -964,7 +964,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=336" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=337" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32" viewBox="0 0 32 32"><defs><radialGradient id="gg" cx=".34" cy=".3" r=".85"><stop offset="0" stop-color="#e6fff4"/><stop offset=".42" stop-color="#3cc597"/><stop offset="1" stop-color="#0a4a39"/></radialGradient></defs><circle cx="16" cy="16" r="13" fill="url(#gg)" stroke="#04241b" stroke-width="1.4"/><circle cx="16" cy="16" r="9.8" fill="none" stroke="#e6fff4" stroke-opacity=".45" stroke-width=".9"/><path d="M20.6 11.4a6.2 6.2 0 1 0 0 9.2" fill="none" stroke="#063a2c" stroke-width="2.8" stroke-linecap="round"/><path d="M20.1 10.9a6.2 6.2 0 1 0 0 9.2" fill="none" stroke="#f2fff9" stroke-width="1.1" stroke-linecap="round" stroke-opacity=".75"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -1048,14 +1048,14 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=336"></script>
+<script src="audio.js?v=337"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 336;
+const CELL = 80, AX = 40, AY = 60, V = 337;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1084,13 +1084,18 @@ function frameOf(A, t) { const n = A.n || 8; if (Array.isArray(A.ms)) { let f = 
 const dirOf = (dx, dz) => ((Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) % 8) + 8) % 8;
 
 // ================= game state =================
-const SAVE_KEY = 'rpg-village-v2'; var WOK = 0, POSOK = 0;
+// online (?server=host:port or an http(s) URL): accounts and character saves live on that server, and this device keeps only a mirror of them,
+// under keys of their own per server host so an offline save and an online one never mix. null when playing offline (the default).
+const ONL = (() => { let u = null; try { u = new URLSearchParams(location.search).get('server'); } catch (e) {} if (!u || !(u = u.trim())) return null;
+  if (!/^[a-z]+:\/\//i.test(u)) u = (/^(localhost|127\.|\[::1\])/i.test(u) ? 'http://' : 'https://') + u; u = u.replace(/^ws(s?):/i, 'http$1:'); if (!/^https?:\/\//i.test(u)) return null;
+  u = u.replace(/\/+$/, '').replace(/\/ws$/, ''); let h = ''; try { h = new URL(u).host; } catch (e) { return null; } return { api: u + '/api', host: h, sfx: '@' + h }; })();
+const SAVE_KEY = 'rpg-village-v2' + (ONL ? ONL.sfx : ''); var WOK = 0, POSOK = 0;
 const S = { lv: 1, exp: 0, gold: 300, gem: 0, pot: 10, bp: { c: 0, h: 0, w: 0, s: 0 }, bf: {}, off: [], kills: 0, qGoal: 20, qDone: 0, qi: 0, qa: 0, qn: 0, names: 1, st: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, en: { wpn: 0, helm: 0, armor: 0, shield: 0, cloak: 0, gloves: 0, boots: 0 }, scrW: 0, scrA: 0 };
 const S0 = JSON.stringify(S);   // a new character starts from this state
 // ================= 계정 (온라인 게임식): 계정(아이디 + PBKDF2 비밀번호 해시) → 서버 → 서버마다 캐릭터 6칸, 서버마다 이름은 하나뿐 =================
 // 지금은 이 기기의 localStorage가 계정 서버 역할을 한다. 저장소를 만지는 곳이 ACC 하나뿐이라, 진짜 계정 서버가 생기면 이 함수들만 서버 요청으로 바꾸면 된다.
 // 캐릭터 저장: SAVE_KEY:u:<캐릭터 id>. 로그인: sessionStorage(탭을 닫으면 끝) · 자동 로그인을 고르면 localStorage에 아이디와 서버만.
-const ACC = { key: 'draen-acc-v1', sk: 'draen-sess', MAX: 6, IDS: ['knight_m', 'archer_m', 'archer_f', 'mage_m', 'mage_f', 'knight_f'],
+const ACC = { key: 'draen-acc-v1' + (ONL ? ONL.sfx : ''), sk: 'draen-sess' + (ONL ? ONL.sfx : ''), MAX: 6, IDS: ['knight_m', 'archer_m', 'archer_f', 'mage_m', 'mage_f', 'knight_f'],
   ST: { knight: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, archer: { str: 11, dex: 18, con: 14, int: 10, wis: 11, cha: 10 }, mage: { str: 8, dex: 10, con: 12, int: 18, wis: 16, cha: 10 } },
   SRV: [{ id: 'draen', n: '드라엔', d: '시작의 대륙 · 처음이라면 이곳', tag: '추천' }, { id: 'ashveil', n: '잿빛 장막', d: '안개에 잠긴 북부 대륙', tag: '' }, { id: 'bloodmoon', n: '핏빛 달', d: '붉은 달이 뜨는 남부 대륙', tag: '신규' }],
   db() { let d = null; try { d = JSON.parse(localStorage.getItem(ACC.key) || 'null'); } catch (e) {} if (!d || typeof d !== 'object' || !d.u) d = { u: {}, n: {} }; if (!d.n) d.n = {}; return d; },
@@ -1104,20 +1109,55 @@ const ACC = { key: 'draen-acc-v1', sk: 'draen-sess', MAX: 6, IDS: ['knight_m', '
   setAuto(s) { try { if (s) localStorage.setItem(ACC.sk, JSON.stringify({ id: s.id, srv: s.srv })); else localStorage.removeItem(ACC.sk); } catch (e) {} },
   newId: () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
   // a new character on account acc, server srv: the starting state (or an imported save in base), its class stats, name, owner
-  make(d, acc, srv, ch, nm, base) { const cid = ACC.newId(), cls = ch.split('_')[0], j = Object.assign(JSON.parse(S0), base || {}, { ch, nm, acc, srv, ct: (base && base.ct) || Date.now() });
-    if (!(base && base.st)) j.st = Object.assign({}, ACC.ST[cls] || ACC.ST.knight);
+  // online the server hands out the id (cid); without one there it makes nothing, so the offline test shortcuts stay offline
+  init(acc, srv, ch, nm, base) { const cls = ch.split('_')[0], j = Object.assign(JSON.parse(S0), base || {}, { ch, nm, acc, srv, ct: (base && base.ct) || Date.now() });
+    if (!(base && base.st)) j.st = Object.assign({}, ACC.ST[cls] || ACC.ST.knight); return j; },
+  make(d, acc, srv, ch, nm, base, sid) { if (ONL && !sid) return null; const cid = sid || ACC.newId(), j = ACC.init(acc, srv, ch, nm, base);
     try { localStorage.setItem(ACC.ck(cid), JSON.stringify(j)); } catch (e) { return null; }
     const u = d.u[acc]; u.c = u.c || {}; (u.c[srv] = u.c[srv] || []).push(cid); (d.n[srv] = d.n[srv] || {})[nm.toLowerCase()] = cid; return cid; } };
+// online: talking to the account server. The token sits in sessionStorage (this tab) or, with auto-login, localStorage.
+// Every character save is written here first, marked unsent, and sent within a few seconds (at once when the page is hidden);
+// a save still unsent when the account next loads (closed tab, no network) wins over the server's copy and is sent then.
+if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL.sfx, tm: 0, lostT: 0,
+  tok() { try { return sessionStorage.getItem(ONL.tk) || localStorage.getItem(ONL.tk) || ''; } catch (e) { return ''; } },
+  setTok(t, keep) { try { sessionStorage.removeItem(ONL.tk); localStorage.removeItem(ONL.tk); if (t) (keep ? localStorage : sessionStorage).setItem(ONL.tk, t); } catch (e) {} },
+  dirty() { try { return JSON.parse(localStorage.getItem(ONL.dk) || '{}') || {}; } catch (e) { return {}; } },
+  setDirty(cid, v) { const o = ONL.dirty(); if (v) o[cid] = v; else delete o[cid]; try { localStorage.setItem(ONL.dk, JSON.stringify(o)); } catch (e) {} },
+  async call(m, p, body, keep) { let r; const t = ONL.tok();
+    try { r = await fetch(ONL.api + p, { method: m, headers: Object.assign({ 'content-type': 'application/json' }, t ? { authorization: 'Bearer ' + t } : {}), body: body == null ? undefined : typeof body === 'string' ? body : JSON.stringify(body), keepalive: !!keep, cache: 'no-store' }); }
+    catch (e) { return { s: 0, j: { err: 'net' } }; }
+    let j = null; try { j = await r.json(); } catch (e) {} return { s: r.status, j: j || {} }; },
+  // the server's account and characters into this device's mirror
+  mirror(p) { const d = ACC.db(), id = p.acc.id, old = d.u[id] || {}, dt = ONL.dirty(), keep = new Set();
+    const u = d.u[id] = { id, h: '', c: {}, srv: p.acc.srv || old.srv || null, last: p.acc.last || old.last || null, ct: old.ct || Date.now(), la: Date.now() };
+    for (const c of p.chars) { keep.add(c.cid); (u.c[c.srv] = u.c[c.srv] || []).push(c.cid); (d.n[c.srv] = d.n[c.srv] || {})[c.nm.toLowerCase()] = c.cid;
+      if (!dt[c.cid]) try { localStorage.setItem(ACC.ck(c.cid), c.data); } catch (e) {} }
+    for (const srv in (old.c || {})) for (const cid of old.c[srv]) if (!keep.has(cid)) { try { localStorage.removeItem(ACC.ck(cid)); } catch (e) {} ONL.setDirty(cid, 0);
+      const n = d.n[srv] || {}; for (const k in n) if (n[k] === cid) delete n[k]; }
+    ACC.put(d); for (const cid in dt) if (keep.has(cid)) ONL.push(cid); },
+  async me() { const r = await ONL.call('GET', '/me'); if (r.s === 200) { ONL.mirror(r.j); return 1; } return r.s; },
+  meta(u, keep) { if (u && ONL.tok()) ONL.call('PUT', '/me', { srv: u.srv || null, last: u.last || null }, keep); },
+  mark(cid) { ONL.setDirty(cid, Date.now() + Math.random()); if (!ONL.tm) ONL.tm = setTimeout(() => { ONL.tm = 0; ONL.push(cid); }, 4000); },
+  // send one character's save; keep: the page is going away (a keepalive request, which browsers cap at 64 KB)
+  async push(cid, keep) { let raw = null; try { raw = localStorage.getItem(ACC.ck(cid)); } catch (e) {} const v = ONL.dirty()[cid]; if (!raw || !v || !ONL.tok()) return;
+    if (keep && raw.length > 60000) return;
+    if (keep) { clearTimeout(ONL.tm); ONL.tm = 0; }
+    const r = await ONL.call('PUT', '/char/' + cid, '{"data":' + raw + '}', keep);
+    if (r.s === 200) { if (ONL.dirty()[cid] === v) ONL.setDirty(cid, 0); ONL.lostT = 0; }
+    else if (r.s === 404) ONL.setDirty(cid, 0);
+    else if (r.s === 401) { if (!ONL.lostT) { ONL.lostT = 1; if (typeof toast === 'function') toast('로그인이 만료되어 서버에 저장하지 못했어요. 다시 로그인해 주세요'); } }
+    else if (!keep && ONL.dirty()[cid] && !ONL.tm) ONL.tm = setTimeout(() => { ONL.tm = 0; ONL.push(cid); }, r.s === 429 ? 8000 : 15000); },
+  logout() { if (ONL.tok()) ONL.call('POST', '/logout', null, 1); ONL.setTok(null); } });
 // automated checks (?play=<number | character id>): a throwaway test account gets a new character of that kind and goes straight in
 { let pl = null; try { pl = new URLSearchParams(location.search).get('play'); } catch (e) {}
-  if (pl != null && !(ACC.sess() || {}).cid) { const d = ACC.db(), ch = ACC.IDS[+pl] || (ACC.IDS.indexOf(pl) >= 0 ? pl : ACC.IDS[0]);
+  if (pl != null && !ONL && !(ACC.sess() || {}).cid) { const d = ACC.db(), ch = ACC.IDS[+pl] || (ACC.IDS.indexOf(pl) >= 0 ? pl : ACC.IDS[0]);
     if (!d.u.tester) d.u.tester = { id: 'tester', h: '', c: {}, ct: Date.now() };
     const cid = ACC.make(d, 'tester', 'draen', ch, '시험' + Math.floor(1000 + Math.random() * 9000)); ACC.put(d); ACC.setSess({ id: 'tester', srv: 'draen', cid }); } }
 // the character being played: the one this tab's login session chose (it must belong to that account)
 { const ss = ACC.sess(); try { const L = ss && ss.cid ? ACC.get(ss.cid) : null; if (L && L.acc === ss.id) { Object.assign(S, L, { st: Object.assign(S.st, L.st || {}), en: Object.assign(S.en, L.en || {}) }); S.cid = ss.cid; } } catch (e) {} }
 // 다이아 → 캐시 (1 다이아 = 10원 = 10 캐시): an old save's balance is carried over at that rate
 if (!S.cv) { S.gem = Math.round((S.gem || 0) * 10); S.cv = 1; }
-// online mode (?server=wss://host/ws, http(s)/ws URLs and bare hosts accepted, /ws appended): null when playing offline
+// old town-only online prototype (?net=wss://host/ws, http(s)/ws URLs and bare hosts accepted, /ws appended): null otherwise
 const FS = { on: () => !!(document.fullscreenElement || document.webkitFullscreenElement),
   want() { try { return localStorage.getItem('rpg-fs') !== '0'; } catch (e) { return true; } },
   toggle(quiet) { const el = document.documentElement, no = () => { if (!quiet) toast('이 브라우저는 전체 화면을 지원하지 않습니다'); };
@@ -1129,7 +1169,7 @@ for (const ev of ['click', 'touchend']) addEventListener(ev, e => { if (UI.pc ||
 for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { const d = document.getElementById('dlg'); if (d && d.querySelector('[data-a="fs"]')) d.querySelector('[data-a="fs"]').textContent = FS.on() ? '켜짐' : '꺼짐'; });
 const UI = { pc: false, key: 'rpg-ui', set(v) { UI.pc = v === 'pc'; document.body.classList.toggle('pc', UI.pc); requestAnimationFrame(dockFit); } };
 { let v = null; try { v = new URLSearchParams(location.search).get('ui') || localStorage.getItem(UI.key); } catch (e) {} UI.set(v === 'pc' || v === 'mobile' ? v : (matchMedia('(hover: hover) and (pointer: fine)').matches ? 'pc' : 'mobile')); }
-const NET = (() => { let u = null; try { u = new URLSearchParams(location.search).get('server'); } catch (e) {} if (!u || !(u = u.trim())) return null;
+const NET = (() => { let u = null; try { u = new URLSearchParams(location.search).get('net'); } catch (e) {} if (!u || !(u = u.trim())) return null;
   if (!/^[a-z]+:\/\//i.test(u)) u = (/^(localhost|127\.|\[::1\])/i.test(u) ? 'ws://' : 'wss://') + u; u = u.replace(/^http(s?):/i, 'ws$1:'); if (!/^wss?:\/\//i.test(u)) return null;
   u = u.replace(/\/+$/, ''); if (!/\/ws$/.test(u)) u += '/ws'; return u; })();
 // online, the server owns these: the local save keeps its own offline values for them
@@ -1140,8 +1180,9 @@ if (!Array.isArray(S.off)) S.off = [];
 // written at once when the page is hidden or left, and before the save is read back (ACC.get)
 const SVQ = { q: 0, t: -1e9 }; function saveFlush() { if (!SVQ.q) return; SVQ.q = 0; SVQ.t = performance.now(); save0(); } window.__svFlush = saveFlush;
 const save = () => { if (SVQ.q) return; SVQ.q = 1; const w = 400 - (performance.now() - SVQ.t); if (w <= 0) Promise.resolve().then(saveFlush); else setTimeout(saveFlush, w); };
-addEventListener('pagehide', saveFlush); document.addEventListener('visibilitychange', () => { if (document.hidden) saveFlush(); });
-const save0 = () => { if (!S.ch || !S.cid) return; if (WOK) wUpd(); S.la = Date.now(); try { if (POSOK && !P.dead && isFinite(P.x) && isFinite(P.z)) { S.px = +P.x.toFixed(2); S.pz = +P.z.toFixed(2); } } catch (e) {} try { if (ZN) S.zn = ZN.n; } catch (e) {} try { localStorage.setItem(ACC.ck(S.cid), JSON.stringify(NET_BASE ? Object.assign({}, S, NET_BASE) : S)); } catch (e) {} };
+const svGone = () => { saveFlush(); if (ONL && S.cid) ONL.push(S.cid, 1); };
+addEventListener('pagehide', svGone); document.addEventListener('visibilitychange', () => { if (document.hidden) svGone(); });
+const save0 = () => { if (!S.ch || !S.cid) return; if (WOK) wUpd(); S.la = Date.now(); try { if (POSOK && !P.dead && isFinite(P.x) && isFinite(P.z)) { S.px = +P.x.toFixed(2); S.pz = +P.z.toFixed(2); } } catch (e) {} try { if (ZN) S.zn = ZN.n; } catch (e) {} try { localStorage.setItem(ACC.ck(S.cid), JSON.stringify(NET_BASE ? Object.assign({}, S, NET_BASE) : S)); } catch (e) {} if (ONL) ONL.mark(S.cid); };
 // offline: Lv1~12 are set from bot play-throughs (tools/play/play1.js, a careful auto-hunting player of each class) so a level takes about 2 min at Lv1 growing steadily to
 // about 15 min at Lv10 (Lv10 after roughly 45 min); from Lv13 the formula (Lv20 21,900 · Lv30 53,400 · Lv45 130,000). Online keeps the server's curve until it is ported.
 const NEED0 = [0, 100, 300, 320, 600, 1800, 2000, 2400, 2900, 3000, 3400, 4500, 5800];   // the dip at Lv4 and the step at Lv5 even out the first quest rewards
@@ -5170,7 +5211,7 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'gq') { GQ.v = (GQ.v + 1) & 3; GQ.auto = 1; GQ.hold = clock + 5; try { localStorage.setItem(GQ.key, GQ.v); localStorage.removeItem(GQ.key + 'a'); } catch (err) {} resize(); openDlg('settings'); toast(['자동: 기기 성능에 맞춰 해상도를 조절합니다', '높음: 가장 선명하지만 무거워요', '보통: 선명함과 속도의 균형', '낮음: 가장 부드럽게 움직여요'][GQ.v]); }
   else if (k === 'bgm' || k === 'sfx') { SND.cycle(k); openDlg('settings'); }
   else if (k === 'rechar') { save(); saveFlush(); const ss = ACC.sess(); if (ss) { ss.cid = null; ACC.setSess(ss); } location.reload(); }
-  else if (k === 'logout') { save(); saveFlush(); ACC.setSess(null); ACC.setAuto(null); location.reload(); } });
+  else if (k === 'logout') { save(); saveFlush(); if (ONL) { ONL.push(S.cid, 1); ONL.logout(); } ACC.setSess(null); ACC.setAuto(null); location.reload(); } });
 document.querySelector('.port').addEventListener('click', () => openDlg('char'));
 $('modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') closeDlg(); });
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
@@ -5872,7 +5913,7 @@ function gShow(id) { for (const s of document.querySelectorAll('#gate .gs')) if 
 function gForm(reg) { gq('gLogin').style.display = reg ? 'none' : ''; gq('gReg').style.display = reg ? '' : 'none'; gq('gTitle').classList.add('form'); const f = gq(reg ? 'gRId' : (gq('gId').value ? 'gPw' : 'gId')); if (UI.pc) setTimeout(() => f.focus(), 60); }
 function gAfterLogin() { const u = ACC.db().u[GATE.s.id]; if (GATE.s.srv && ACC.SRV.some(v => v.id === GATE.s.srv)) gSel(); else { GATE.s.srv = u.srv || null; gSrv(); } }
 function gImport() {   // saves made on this device before accounts existed (one per character kind) move into the first account that logs in
-  try { if (localStorage.getItem('draen-legacy')) return; } catch (e) { return; }
+  if (ONL) return; try { if (localStorage.getItem('draen-legacy')) return; } catch (e) { return; }
   const d = ACC.db(), u = d.u[GATE.s.id], srv = ACC.SRV[0].id; let n = 0;
   for (const id of ACC.IDS) { let j = null; try { j = JSON.parse(localStorage.getItem(SAVE_KEY + ':' + id) || 'null'); } catch (e) {} if (!j || !GATE.L[id]) continue; if (((u.c || {})[srv] || []).length >= ACC.MAX) break;
     let nm = j.nm && !gNameErr(j.nm) && !gTaken(d, srv, j.nm) ? j.nm : null; const b = CLS[GATE.L[id].cls].name; for (let k = 1; !nm && k < 999; k++) { const v = k === 1 ? b : b + k; if (!gTaken(d, srv, v)) nm = v; }
@@ -5880,7 +5921,7 @@ function gImport() {   // saves made on this device before accounts existed (one
   if (n) { u.srv = u.srv || srv; GATE.s.srv = GATE.s.srv || srv; } ACC.put(d); try { localStorage.setItem('draen-legacy', '1'); } catch (e) {} GATE.imp = n; }
 function gSrv() { const u = ACC.db().u[GATE.s.id]; GATE.srvSel = GATE.s.srv || ACC.SRV[0].id; gWarmAcc();
   gq('gSrvL').innerHTML = ACC.SRV.map(v => `<button type="button" class="gsv${v.id === GATE.srvSel ? ' sel' : ''}" data-srv="${v.id}"><span class="gem"></span><span><b>${v.n}${v.tag ? `<span class="gtag">${v.tag}</span>` : ''}</b><em>${v.d}</em></span><span class="gst"><i>원활</i>${(cs => cs.length ? `<span class="gpp">${cs.map(j => `<img src="${AV((GATE.L[j.ch] || {}).port)}" alt="">`).join('')}<u>내 캐릭터 ${cs.length}명</u></span>` : '<span class="gpp none">캐릭터 없음</span>')(((u.c || {})[v.id] || []).map(c => ACC.get(c)).filter(Boolean))}</span></button>`).join(''); gShow('gSrv'); }
-function gSrvGo(id) { const d = ACC.db(), u = d.u[GATE.s.id]; GATE.s.srv = id; u.srv = id; ACC.put(d); ACC.setSess(GATE.s); try { if (localStorage.getItem(ACC.sk)) ACC.setAuto(GATE.s); } catch (e) {} gSel(); }
+function gSrvGo(id) { const d = ACC.db(), u = d.u[GATE.s.id]; GATE.s.srv = id; u.srv = id; ACC.put(d); if (ONL) ONL.meta(u); ACC.setSess(GATE.s); try { if (localStorage.getItem(ACC.sk)) ACC.setAuto(GATE.s); } catch (e) {} gSel(); }
 function gSel(pick) { const d = ACC.db(), u = d.u[GATE.s.id], srv = GATE.s.srv, sv = ACC.SRV.find(v => v.id === srv) || ACC.SRV[0];
   // 시험용 링크 ?maxmage=1: 로그인한 계정의 이 서버에 Lv70 마법사 '대마법사'를 한 번 만든다 (마법사 스킬 전부 습득)
   if (MAXM && !NET && u && srv && !gTaken(d, srv, '대마법사') && ((u.c || {})[srv] || []).length < ACC.MAX) { const cid = ACC.make(d, u.id, srv, 'mage_m', '대마법사', { lv: 70, exp: 0, gold: 1000000, pot: 100, skl: Object.fromEntries(SKD.mage.map(s => [s.id, 1])) });
@@ -5928,7 +5969,7 @@ function gSelPick(i) { GATE.slot = i; const a = GATE.list[i]; document.querySele
 ${eq.length ? `<div class="geq">${eq.map(e => `<span title="${KNAME[e[0]]} · ${gEsc(IT[e[1]].name || '')}">${iIcon(e[1])}${e[2] ? `<u>+${e[2]}</u>` : ''}</span>`).join('')}</div>` : ''}`;
   gq('gInfo').innerHTML = `<dt>위치</dt><dd>${gEsc(j.zn || '용사의 마을')}</dd><dt>루엔</dt><dd class="gold">${(j.gold || 0).toLocaleString('ko-KR')}</dd><dt>처치한 몬스터</dt><dd>${(j.kills || 0).toLocaleString('ko-KR')}</dd><dt>생성일</dt><dd>${j.ct ? new Date(j.ct).toLocaleDateString('ko-KR') : '-'}</dd><dt>최근 접속</dt><dd>${gAgo(j.la)}</dd>`; }
 function gStart() { const a = GATE.list[GATE.slot]; if (!a) return gMake(); if (GSTG.sel.go) return;
-  const d = ACC.db(); d.u[GATE.s.id].last = a[0]; ACC.put(d); GATE.s.cid = a[0]; ACC.setSess(GATE.s); SND.ui('open');
+  const d = ACC.db(); d.u[GATE.s.id].last = a[0]; ACC.put(d); if (ONL) ONL.meta(d.u[GATE.s.id], 1); GATE.s.cid = a[0]; ACC.setSess(GATE.s); SND.ui('open');
   GSTG.sel.go = performance.now(); setTimeout(() => gq('gate').classList.add('out'), 700); setTimeout(() => location.reload(), 1450); }
 function gMake() { if (GATE.list.length >= ACC.MAX) return gToast('캐릭터는 서버마다 ' + ACC.MAX + '명까지 만들 수 있어요'); GATE.mk = { cls: 'knight', sex: 'm' }; gq('gName').value = ''; gMsg('gMMsg', ''); gMakeUpd(); gShow('gMake'); }
 function gMakeUpd() { const m = GATE.mk, id = gChId(m.cls, m.sex), cl = CLS[m.cls], D = CLSD[m.cls];
@@ -5945,14 +5986,22 @@ function gMakeUpd() { const m = GATE.mk, id = gChId(m.cls, m.sex), cl = CLS[m.cl
   for (const k of ['knight', 'archer', 'mage']) if (k !== m.cls) gWarm(gChId(k, m.sex), null, 1); gWarm(gChId(m.cls, m.sex === 'm' ? 'f' : 'm'), null, 1); }
 function gArt(el, src) { const im = gq(el).querySelector('img'), u = src ? AV(src) : ''; if (im.dataset.u === u) return; im.dataset.u = u; im.classList.remove('on'); if (!u) { im.removeAttribute('src'); return; } im.onload = () => im.classList.add('on'); im.src = u; }
 function gToast(t) { const e = document.createElement('div'); e.className = 'gmsg ok'; e.style.cssText = 'position:absolute;left:50%;bottom:20%;transform:translateX(-50%);z-index:7;padding:10px 18px;background:rgba(10,8,6,.92);border:1px solid #8a6a3c;font-size:13px;white-space:nowrap;pointer-events:none;transition:opacity .5s'; e.textContent = t; gq('gate').appendChild(e); setTimeout(() => { e.style.opacity = 0; }, 2600); setTimeout(() => e.remove(), 3200); }
-function gLogout() { ACC.setSess(null); ACC.setAuto(null); GATE.s = null; gq('gPw').value = ''; gMsg('gMsg', ''); gShow('gTitle'); gForm(false); }
+// a remembered login: offline straight on; online the account and its characters are fetched again first (another device may have played)
+async function gResume() { if (!ONL) return gAfterLogin(); if (!ONL.tok()) { gLogout(); gForm(false); return gMsg('gMsg', '다시 로그인해 주세요.'); }
+  gForm(false); gMsg('gMsg', '서버에서 계정을 불러오는 중…', 1); const r = await ONL.me();
+  if (r === 1) { gMsg('gMsg', ''); return gAfterLogin(); }
+  if (r === 401) { gLogout(); gForm(false); return gMsg('gMsg', '로그인이 만료되었어요. 다시 로그인해 주세요.'); }
+  gMsg('gMsg', '서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.'); }
+const gNetErr = r => r.s === 0 ? '서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.' : r.j.err === 'slow_down' ? '요청이 너무 잦아요. 잠시 뒤에 다시 해 주세요.'
+  : r.j.err === 'locked' ? `비밀번호를 여러 번 틀려 잠시 잠겼어요. ${r.j.wait || 60}초 뒤에 다시 해 주세요.` : '서버 오류가 났어요. 잠시 뒤에 다시 시도해 주세요.';
+function gLogout() { if (ONL) ONL.logout(); ACC.setSess(null); ACC.setAuto(null); GATE.s = null; gq('gPw').value = ''; gMsg('gMsg', ''); gShow('gTitle'); gForm(false); }
 function gK() { gq('gate').style.setProperty('--k', Math.max(1, Math.min(1.7, innerHeight / 600, innerWidth / 1150)).toFixed(3)); }
-function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); addEventListener('resize', gK); gq('gFoot').textContent = 'DRAEN  ·  BUILD ' + V; SND.mood('title');
+function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); addEventListener('resize', gK); gq('gFoot').textContent = 'DRAEN  ·  BUILD ' + V + (ONL ? '  ·  ONLINE ' + ONL.host : ''); SND.mood('title');
   gStage('sel', gq('gStageS')); gStage('make', gq('gStageM'));
   try { const sid = localStorage.getItem('draen-saveid'); if (sid) { gq('gId').value = sid; gq('gSaveId').checked = true; } gq('gAuto').checked = !!localStorage.getItem(ACC.sk); } catch (e) {}
   gate.addEventListener('keydown', e => e.stopPropagation()); gate.addEventListener('keyup', e => e.stopPropagation());
   gate.addEventListener('click', e => { const b = e.target.closest('[data-g],[data-srv],[data-slot],[data-cls],[data-sex]'); const tl = gq('gTitle');
-    if (!b) { if (GATE.scr === 'gTitle' && !tl.classList.contains('form')) { GATE.s = ACC.sess(); if (GATE.s) gAfterLogin(); else gForm(false); } return; }
+    if (!b) { if (GATE.scr === 'gTitle' && !tl.classList.contains('form')) { GATE.s = ACC.sess(); if (GATE.s) gResume(); else gForm(false); } return; }
     if (b.dataset.srv) { if (GATE.srvSel === b.dataset.srv) return gSrvGo(b.dataset.srv); GATE.srvSel = b.dataset.srv; document.querySelectorAll('#gSrvL .gsv').forEach(e => e.classList.toggle('sel', e === b)); return; }
     if (b.dataset.slot != null) { if (GATE.slot === +b.dataset.slot && e.detail > 1) return gStart(); return gSelPick(+b.dataset.slot); }
     if (b.dataset.cls) { GATE.mk.cls = b.dataset.cls; return gMakeUpd(); } if (b.dataset.sex) { GATE.mk.sex = b.dataset.sex; return gMakeUpd(); }
@@ -5964,6 +6013,10 @@ function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); a
   gq('gLogin').addEventListener('submit', async e => { e.preventDefault(); const id = gq('gId').value.trim().toLowerCase(), pw = gq('gPw').value;
     if (Date.now() < GATE.lockT) return gMsg('gMsg', `시도가 너무 많아요. ${Math.ceil((GATE.lockT - Date.now()) / 1000)}초 뒤에 다시 해 주세요.`);
     if (!id || !pw) return gMsg('gMsg', '아이디와 비밀번호를 입력해 주세요.');
+    if (ONL) { gMsg('gMsg', '접속 중…', 1); const r = await ONL.call('POST', '/login', { id, pw });
+      if (r.s !== 200) return gMsg('gMsg', r.j.err === 'bad_login' || r.j.err === 'bad_id' ? '아이디 또는 비밀번호가 올바르지 않습니다.' : gNetErr(r));
+      ONL.setTok(r.j.tok, gq('gAuto').checked); ONL.mirror(r.j); try { if (gq('gSaveId').checked) localStorage.setItem('draen-saveid', id); else localStorage.removeItem('draen-saveid'); } catch (er) {}
+      GATE.s = { id, srv: r.j.acc.srv || null }; ACC.setSess(GATE.s); ACC.setAuto(gq('gAuto').checked ? GATE.s : null); gq('gPw').value = ''; gMsg('gMsg', ''); return gAfterLogin(); }
     gMsg('gMsg', '접속 중…', 1); const d = ACC.db(), u = d.u[id]; let ok = false; try { ok = !!(u && u.h && u.salt && (await gHash(pw, u.salt, u.h.slice(0, 2))) === u.h); } catch (er) {}
     if (!ok) { if (++GATE.fails >= 5) { GATE.fails = 0; GATE.lockT = Date.now() + 30000; } return gMsg('gMsg', '아이디 또는 비밀번호가 올바르지 않습니다.'); }
     GATE.fails = 0; u.la = Date.now(); ACC.put(d); try { if (gq('gSaveId').checked) localStorage.setItem('draen-saveid', id); else localStorage.removeItem('draen-saveid'); } catch (er) {}
@@ -5971,21 +6024,30 @@ function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); a
   gq('gReg').addEventListener('submit', async e => { e.preventDefault(); const id = gq('gRId').value.trim().toLowerCase(), pw = gq('gRPw').value, pw2 = gq('gRPw2').value;
     if (!GID.test(id)) return gMsg('gRMsg', '아이디는 영문 소문자·숫자·_ 4~16자예요.'); if (id === 'tester') return gMsg('gRMsg', '사용할 수 없는 아이디예요.');
     if (pw.length < 6 || !/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) return gMsg('gRMsg', '비밀번호는 영문과 숫자를 섞어 6자 이상이어야 해요.'); if (pw !== pw2) return gMsg('gRMsg', '비밀번호 확인이 일치하지 않아요.');
+    if (ONL) { gMsg('gRMsg', '계정을 만드는 중…', 1); const r = await ONL.call('POST', '/register', { id, pw });
+      if (r.s !== 200) return gMsg('gRMsg', r.j.err === 'id_taken' ? '이미 사용 중인 아이디예요.' : r.j.err === 'id_banned' || r.j.err === 'bad_id' ? '사용할 수 없는 아이디예요.' : r.j.err === 'bad_pw' ? '비밀번호는 영문과 숫자를 섞어 6자 이상이어야 해요.' : gNetErr(r));
+      ONL.setTok(r.j.tok, gq('gAuto').checked); ONL.mirror(r.j);
+      gq('gRPw').value = gq('gRPw2').value = ''; gMsg('gRMsg', ''); gq('gId').value = id; GATE.s = { id, srv: null }; ACC.setSess(GATE.s); ACC.setAuto(gq('gAuto').checked ? GATE.s : null); gToast('계정이 생성되었습니다. 드라엔에 오신 것을 환영합니다'); return gAfterLogin(); }
     let d = ACC.db(); if (d.u[id]) return gMsg('gRMsg', '이미 사용 중인 아이디예요.'); gMsg('gRMsg', '계정을 만드는 중…', 1);
     const salt = gHex(crypto.getRandomValues(new Uint8Array(16))), h = await gHash(pw, salt); d = ACC.db(); if (d.u[id]) return gMsg('gRMsg', '이미 사용 중인 아이디예요.');
     d.u[id] = { id, salt, h, c: {}, ct: Date.now(), la: Date.now() }; if (!ACC.put(d)) return gMsg('gRMsg', '저장 공간이 부족해 계정을 만들지 못했어요.');
     gq('gRPw').value = gq('gRPw2').value = ''; gMsg('gRMsg', ''); gq('gId').value = id; GATE.s = { id, srv: null }; ACC.setSess(GATE.s); ACC.setAuto(gq('gAuto').checked ? GATE.s : null); gImport(); gToast('계정이 생성되었습니다. 드라엔에 오신 것을 환영합니다'); gAfterLogin(); });
   gq('gName').addEventListener('input', () => { gMsg('gMMsg', ''); gq('gStageM').querySelector('.gnm b').textContent = gq('gName').value.trim() || CLS[GATE.mk.cls].name; });
-  gq('gMakeF').addEventListener('submit', e => { e.preventDefault(); const nm = gq('gName').value.trim(), er = gNameErr(nm); if (er) return gMsg('gMMsg', er);
-    const d = ACC.db(), u = d.u[GATE.s.id], srv = GATE.s.srv; if (gTaken(d, srv, nm)) return gMsg('gMMsg', '이미 사용 중인 이름이에요.');
+  gq('gMakeF').addEventListener('submit', async e => { e.preventDefault(); const nm = gq('gName').value.trim(), er = gNameErr(nm); if (er) return gMsg('gMMsg', er);
+    if (GATE.busy) return; let d = ACC.db(), u = d.u[GATE.s.id]; const srv = GATE.s.srv, ch = gChId(GATE.mk.cls, GATE.mk.sex); if (gTaken(d, srv, nm)) return gMsg('gMMsg', '이미 사용 중인 이름이에요.');
     if (((u.c || {})[srv] || []).length >= ACC.MAX) return gMsg('gMMsg', '빈 슬롯이 없어요.');
-    const cid = ACC.make(d, u.id, srv, gChId(GATE.mk.cls, GATE.mk.sex), nm); if (!cid) return gMsg('gMMsg', '저장 공간이 부족해요.'); u.last = cid; if (!ACC.put(d)) return gMsg('gMMsg', '저장 공간이 부족해요.');
+    let sid = null; if (ONL) { gMsg('gMMsg', '캐릭터를 만드는 중…', 1); GATE.busy = 1; const j = ACC.init(u.id, srv, ch, nm), r = await ONL.call('POST', '/char', { srv, ch, nm, data: j }); GATE.busy = 0;
+      if (r.s !== 200) return gMsg('gMMsg', r.j.err === 'name_taken' ? '이미 사용 중인 이름이에요.' : r.j.err === 'bad_name' ? '사용할 수 없는 이름이에요.' : r.j.err === 'slots_full' ? '빈 슬롯이 없어요.' : r.s === 401 ? '로그인이 만료되었어요. 다시 로그인해 주세요.' : gNetErr(r));
+      gMsg('gMMsg', ''); sid = r.j.cid; d = ACC.db(); u = d.u[GATE.s.id]; }
+    const cid = ACC.make(d, u.id, srv, ch, nm, null, sid); if (!cid) return gMsg('gMMsg', '저장 공간이 부족해요.'); if (ONL) ONL.meta(Object.assign(u, { last: cid })); u.last = cid; if (!ACC.put(d)) return gMsg('gMMsg', '저장 공간이 부족해요.');
     gq('gName').blur(); gSel(cid); gToast(`${nm}, 드라엔의 땅에 첫발을 내딛습니다`); });
-  gq('gConf').querySelector('form').addEventListener('submit', e => { e.preventDefault(); const a = GATE.list[GATE.slot]; if (!a) return; if (gq('gConfIn').value.trim() !== a[1].nm) return gMsg('gConfM', '이름이 일치하지 않아요.');
+  gq('gConf').querySelector('form').addEventListener('submit', async e => { e.preventDefault(); const a = GATE.list[GATE.slot]; if (!a) return; if (gq('gConfIn').value.trim() !== a[1].nm) return gMsg('gConfM', '이름이 일치하지 않아요.');
+    if (ONL) { if (GATE.busy) return; GATE.busy = 1; gMsg('gConfM', '삭제하는 중…', 1); const r = await ONL.call('DELETE', '/char/' + a[0]); GATE.busy = 0;
+      if (r.s !== 200 && r.s !== 404) return gMsg('gConfM', r.s === 401 ? '로그인이 만료되었어요. 다시 로그인해 주세요.' : gNetErr(r)); gMsg('gConfM', ''); ONL.setDirty(a[0], 0); }
     const d = ACC.db(), u = d.u[GATE.s.id], srv = GATE.s.srv; u.c[srv] = (u.c[srv] || []).filter(c => c !== a[0]); if (d.n[srv]) delete d.n[srv][a[1].nm.toLowerCase()]; if (u.last === a[0]) delete u.last; ACC.put(d);
     try { localStorage.removeItem(ACC.ck(a[0])); } catch (er) {} gq('gConf').classList.remove('on'); gSel(); gToast(`${a[1].nm} 캐릭터를 삭제했어요`); });
   setTimeout(gWarmAcc, 1500);
-  GATE.s = ACC.sess(); try { if (GATE.s && sessionStorage.getItem(ACC.sk)) { gShow('gTitle'); gq('gTitle').classList.add('form'); gAfterLogin(); } else gShow('gTitle'); } catch (e) { gShow('gTitle'); }
+  GATE.s = ACC.sess(); try { if (GATE.s && sessionStorage.getItem(ACC.sk)) { gShow('gTitle'); gq('gTitle').classList.add('form'); gResume(); } else gShow('gTitle'); } catch (e) { gShow('gTitle'); }
   if (!GFX.run) { GFX.run = true; requestAnimationFrame(gLoop); } }
 function pickChar() { return PAKP.then(pickChar0); }
 function pickChar0() { return Promise.all([getJ('chars/chars.json'), getJ('chars/weapons.json').catch(() => null), getJ('chars/sel/sel.json').catch(() => null)]).then(([L, W, HS]) => new Promise(ok => {

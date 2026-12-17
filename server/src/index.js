@@ -6,6 +6,9 @@ const { LocalBus } = require('./bus');
 const { JsonFileStore, MemoryStore } = require('./store');
 const { World } = require('./world');
 const { Gateway } = require('./gateway');
+const { Db } = require('./db');
+const { Api } = require('./api');
+const path = require('path');
 
 function makeStore() {
   const kind = process.env.STORE || 'json';
@@ -19,7 +22,9 @@ async function main() {
   const world = new World({ cfg, bus, store });
   world.assign(cfg.ZONE);                 // open channel 1 now so mobs are already roaming
   world.start();
+  const db = new Db(process.env.DB_FILE || path.join(cfg.DATA_DIR, 'draen.db'));
   const gw = new Gateway({ cfg, bus, store, world });
+  gw.api = new Api({ cfg, db, ipOf: req => gw.ipOf(req) });
   gw.startHeartbeat();
   await gw.listen();
   console.log(`[draen] listening on ${cfg.HOST}:${cfg.PORT} (ws path /ws) tick ${cfg.TICK_HZ} Hz, snap ${cfg.SNAP_HZ} Hz, max ${cfg.MAX_PLAYERS} players, data ${cfg.DATA_DIR}`);
@@ -31,6 +36,7 @@ async function main() {
     world.stop(); world.saveAll();
     await gw.close().catch(() => {});
     await store.close();
+    gw.api.close(); db.close();
     process.exit(0);
   };
   process.on('SIGTERM', () => stop('SIGTERM'));

@@ -17,8 +17,8 @@ const MAX_BUFFERED = 1 << 20;   // a socket that falls 1 MB behind is cut off
 const DROP_LIMIT = 200;         // rate-limited messages before the connection is closed
 
 class Gateway {
-  constructor({ cfg, bus, store, world }) {
-    this.cfg = cfg; this.bus = bus; this.store = store; this.world = world;
+  constructor({ cfg, bus, store, world, api }) {
+    this.cfg = cfg; this.bus = bus; this.store = store; this.world = world; this.api = api || null;
     this.sessions = new Map();    // sid -> session
     this.names = new Set();       // names online (lower-cased)
     this.perIp = new Map();
@@ -34,6 +34,7 @@ class Gateway {
   listen() { return new Promise(ok => this.http.listen(this.cfg.PORT, this.cfg.HOST, ok)); }
 
   onHttp(req, res) {
+    if (this.api && this.api.handle(req, res)) return;
     const url = (req.url || '/').split('?')[0];
     if (req.method === 'GET' && (url === '/' || url === '/health')) {
       const body = JSON.stringify(Object.assign({ ok: true, name: 'draen-server', pv: PR.version, rv: R.version, max: this.cfg.MAX_PLAYERS,

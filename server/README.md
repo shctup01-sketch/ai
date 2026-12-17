@@ -32,6 +32,8 @@ server/
   src/map.js           collision grid (grid.bin) + spawn table from town.json
   src/codec.js         encode/decode (JSON v1; swap for binary here)
   src/store.js         Store interface, JsonFileStore (atomic), MemoryStore
+  src/db.js            accounts, login tokens, characters in SQLite (node:sqlite, DATA_DIR/draen.db)
+  src/api.js           HTTP JSON API /api/*: register, login, character create / save / delete
   src/ratelimit.js     token bucket
   tools/grid2bin.js    grid.png -> grid.bin (pure Node PNG decode; verified cell-for-cell against PIL)
   bots/bots.js         headless load-test clients
@@ -52,7 +54,8 @@ and `grid.bin` (16-byte header `DGR1`, GW, GH, flags; then 1 bit per cell, LSB f
 | `ZONE` | town | map players log into |
 | `CHANNEL_CAP` / `MAX_CHANNELS` | 150 / 4 | players per channel, channels per map |
 | `STORE` | json | `json` (files under `DATA_DIR/players`) or `memory` |
-| `DATA_DIR` | ./data | JSON store location |
+| `DATA_DIR` | ./data | JSON store and `draen.db` (accounts + characters) location |
+| `DB_FILE` | DATA_DIR/draen.db | account database file |
 | `MAP_DIR` | ../rpg/town | town.json + grid.bin |
 | `SAVE_EVERY_S` | 60 | periodic save per player (staggered); also saved on logout and SIGTERM |
 | `MAX_MSG_BYTES` | 2048 | max frame size |
@@ -131,3 +134,12 @@ the 150-bot rows are dominated by that crowd. The tick budget at 20 Hz is 50 ms:
 crowded channel use ~5% of it. Bandwidth, not CPU, is the first limit on a free host (150 x 12.8 KB/s
 = 1.9 MB/s), which is why channels are capped and a binary codec is on the path above.
 Errors seen were only gameplay refusals (`cd`, `no_target`: bot timing races), no protocol errors.
+
+## Accounts and character saves
+
+The game client talks to this server when it is opened with `?server=<host>` (for example
+`index.html?server=localhost:8080`). Accounts (scrypt-hashed passwords), login tokens (30 days,
+stored hashed) and each character's save live in `DATA_DIR/draen.db`; see `src/api.js` for the
+endpoints. The client keeps a mirror of its characters in the browser and sends each save within a
+few seconds; a save that could not be sent wins over the server copy at the next login and is sent
+then. Without `?server=` the game stays fully offline as before. Node 22.5+ is needed (built-in SQLite).
