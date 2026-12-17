@@ -183,12 +183,18 @@ Everything that creates value is rolled on the server: `src/econ.js` (the rules,
   attendance and donations (contribution points per member, guild EXP and levels), the lord's notice, a shared warehouse
   (anyone can take out; leaving returns your own deposits, the lord leaving dissolves it), the shop paid in contribution.
   Members' kills feed the guild's EXP, and the guild level's EXP bonus is applied to kills by the server.
+- **자판대** (`src/stall.js`, `vdls` / `vdinst` / `vdreg` / `vdsx` / `vdbreg` / `vdbx` / `vdcol` / `vdtake` / `vdnm` / `vdrm` /
+  `vdbuy` / `vdss`): players' stands on the 드라엔 시장 lots, shared per realm. A permit (설치권, from the cash shop) puts up
+  one stand per character on a free lot (near it) for its days, or extends the stand already up. The owner lays out goods
+  (taken out of the save) and buy orders (their gold held on the stand); other players in the market buy from it and sell
+  into it while the owner is away; sales and bought goods wait on the stand until collected. A stand whose time ran out keeps
+  everything but nobody can trade with it; taking it down returns the goods, the sales and the held gold. Online there are no
+  hired sellers or passing buyers: every stand is a player's.
 - A new character starts from the server's starting state, whatever the client sent.
 
 `shared/gamedata.json` is the client's own tables (monsters, drop tables, items, skills, quests, recipes, cash shop), dumped
 by `node tools/gamedata.js` (Playwright). Re-run it after changing those tables in `rpg/index.html`.
 
 Not on the server yet: monster HP, movement and damage still run on the client (the server bounds what a kill can be worth,
-not whether the fight happened). 자판대 (stalls) and the 1:1 trade
-still run as the client's single-player simulation, so online the game holds those actions ("준비 중") instead of letting a
-save create value.
+not whether the fight happened). The 1:1 trade still runs as the client's single-player simulation, so online the game holds
+it ("준비 중") instead of letting a save create value.

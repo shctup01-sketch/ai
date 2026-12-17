@@ -970,7 +970,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=342" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=343" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32" viewBox="0 0 32 32"><defs><radialGradient id="gg" cx=".34" cy=".3" r=".85"><stop offset="0" stop-color="#e6fff4"/><stop offset=".42" stop-color="#3cc597"/><stop offset="1" stop-color="#0a4a39"/></radialGradient></defs><circle cx="16" cy="16" r="13" fill="url(#gg)" stroke="#04241b" stroke-width="1.4"/><circle cx="16" cy="16" r="9.8" fill="none" stroke="#e6fff4" stroke-opacity=".45" stroke-width=".9"/><path d="M20.6 11.4a6.2 6.2 0 1 0 0 9.2" fill="none" stroke="#063a2c" stroke-width="2.8" stroke-linecap="round"/><path d="M20.1 10.9a6.2 6.2 0 1 0 0 9.2" fill="none" stroke="#f2fff9" stroke-width="1.1" stroke-linecap="round" stroke-opacity=".75"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -1055,14 +1055,14 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=342"></script>
+<script src="audio.js?v=343"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 342;
+const CELL = 80, AX = 40, AY = 60, V = 343;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -2277,11 +2277,45 @@ function vdGen(i, per, head) { const R0 = Math.random; Math.random = vdRng(i * 7
   } finally { Math.random = R0; } }
 // what was bought from (or sold to) a seller this half hour: { per, s: { 'lot:u': n bought }, b: { 'lot:id': n sold } }
 function vdDone() { const per = Math.floor(Date.now() / VDPER); if (!S.vdB || S.vdB.per !== per) S.vdB = { per, s: {}, b: {} }; return S.vdB; }
-function vdShop(i) { const per = Math.floor(Date.now() / VDPER); if (MKT.per !== per) { MKT.per = per; MKT.shop = []; } if (MKT.shop[i] === undefined) MKT.shop[i] = vdGen(i, per); const o = MKT.shop[i]; if (!o) return null;
+function vdShop(i) { if (ONL) return vdShopS(i); const per = Math.floor(Date.now() / VDPER); if (MKT.per !== per) { MKT.per = per; MKT.shop = []; } if (MKT.shop[i] === undefined) MKT.shop[i] = vdGen(i, per); const o = MKT.shop[i]; if (!o) return null;
   const D = vdDone(); for (const x of o.sell) x.left = x.n - (D.s[i + ':' + x.u] || 0); for (const x of o.buy) x.left = x.n - (D.b[i + ':' + x.id] || 0); return o; }
 // who keeps a lot this half hour (name, look, shop sign) without drawing up the goods: the market has hundreds of lots, the goods are
 // made only for a stall someone opens
-function vdHead(i) { const per = Math.floor(Date.now() / VDPER); if (MKT.hper !== per) { MKT.hper = per; MKT.head = []; } if (MKT.head[i] === undefined) MKT.head[i] = vdGen(i, per, 1); return MKT.head[i]; }
+function vdHead(i) { if (ONL) { const o = VDS.by[i]; return o ? { i, ch: o.ch, nm: o.nm, sn: o.sn, tier: o.tier } : null; } const per = Math.floor(Date.now() / VDPER); if (MKT.hper !== per) { MKT.hper = per; MKT.head = []; } if (MKT.head[i] === undefined) MKT.head[i] = vdGen(i, per, 1); return MKT.head[i]; }
+// online: every stand in the market is a player's on this realm, kept by the server (no hired sellers, no passing buyers). The
+// stands come from the server while you are in the market (every few seconds) and when a stand window opens; S.vd is the
+// server's copy of your own stand, and the window shows a stand's goods as the server last told
+const VDS = { L: [], by: {}, t: 0, busy: 0, k: '', dk: '' };
+const VDERR = { no_stall: '자판대가 없어요', lot_taken: '방금 다른 모험가가 이 자리에 자판대를 세웠어요', far: '자판대 가까이에서 해 주세요', closed: '영업이 끝난 자판대예요', own: '내 자판대예요', max: '칸이 가득 찼어요', none: '가진 물건이 없어요', gone: '이미 팔렸거나 바뀌었어요', bad_price: '가격이나 수량을 확인해 주세요', bad_lot: '자판대를 세울 수 없는 자리예요', bad_item: '이 물건은 올릴 수 없어요', no_trade: '이 물건은 팔 수 없어요 (캐시 상점 상품 · 귀속 물건 · 값이 없는 물건)', bad_name: '상점 이름을 적어 주세요' };
+function vdShopS(i) { const o = VDS.by[i]; if (!o) return null; const L = x => Object.assign({}, x, { left: o.open ? x.n : 0 });
+  return { i, ch: o.ch, nm: o.nm, sn: o.sn, tier: o.tier, open: o.open, sell: o.sell.map(L), buy: o.buy.map(L) }; }
+function vdSet(v) { const g0 = S.vd ? (S.vd.g || 0) + S.vd.got.reduce((a, o) => a + o.n, 0) : 0; if (v) S.vd = v; else delete S.vd;
+  if (v && (v.g || 0) + v.got.reduce((a, o) => a + o.n, 0) > g0 && VDS.t) { toast('자판대 거래 성사!'); log('내 자판대에서 거래가 이루어졌습니다. 정산 · 보관함을 확인하세요.'); } }
+function vdDk() { const k = dlgKind; return k === 'vend' ? JSON.stringify(S.vd || null) : String(k).startsWith('lot:') ? JSON.stringify([VDS.by[+k.slice(4)] || null, S.vd || null]) : ''; }
+function vdSync(force) { if (!ONL || VDS.busy || (!force && Date.now() - VDS.t < 3000)) return; VDS.busy = 1;
+  svOp('vdls', {}).then(x => { VDS.busy = 0; if (!x.r) return; vdSet(x.r.vd); VDS.t = Date.now(); VDS.L = x.r.L; VDS.by = {}; for (const o of x.r.L) VDS.by[o.lot] = o;
+    const k = JSON.stringify([x.r.L.map(o => [o.lot, o.nm, o.sn, o.tier, o.ch, o.open]), S.vd ? [S.vd.lot, S.vd.tier, S.vd.nm] : 0]); if (k !== VDS.k) { VDS.k = k; mktBuild(); }
+    if ($('modal').classList.contains('on') && (dlgKind === 'vend' || String(dlgKind).startsWith('lot:'))) { const dk = vdDk(); if (dk !== VDS.dk && !$('vdPr') && !$('vdBp') && !(VD.tab === 'set' && dlgKind === 'vend')) { VDS.dk = dk; openDlg(dlgKind); } } }); }
+// one stand op: the server answers with my stand (vd) or the stand I traded with (st); then the window is drawn again
+function vdGo(op, a, ok) { return svOp(op, a).then(x => { if (x.err) { toast(VDERR[x.err] || SVERR[x.err] || '서버가 거절했어요'); VDS.t = 0; vdSync(1); return; }
+    if ('vd' in x.r) vdSet(x.r.vd); if (x.r.st) VDS.by[x.r.st.lot] = x.r.st; if (ok) ok(x.r); VDS.dk = vdDk(); if (String(dlgKind).startsWith('lot:') || dlgKind === 'vend') { if ($('modal').classList.contains('on')) openDlg(dlgKind); } VDS.t = 0; vdSync(1); }); }
+function vdOnl(k) { const v = vdMine();
+  if (k === 'vdbuy') { const i = VD.pop.i, o = vdShop(i), x = o && o.sell.find(s => s.u === VD.pop.u); if (!x || x.left <= 0) return; const q = Math.max(1, Math.min(VD.pop.q, x.left)), tot = x.p * q; if (S.gold < tot) return toast('루엔이 부족합니다');
+    return vdGo('vdbuy', { lot: i, u: x.u, q }, r => { log(`${o.sn}에서 ${iname(x.b)}${r.q > 1 ? ' ' + fmt(r.q) + '개' : ''}을(를) ${fmt(r.tot)} 루엔에 샀습니다.`); SND.play('coins', P.x, P.z, 3); VD.pop = null; }); }
+  if (k.startsWith('vdss_')) { const [i, id] = k.slice(5).split(/_(.+)/), o = vdShop(+i); if (!o) return;
+    return vdGo('vdss', { lot: +i, id }, r => { log(`${o.sn}에 ${IT[id].n} ${fmt(r.n)}개를 ${fmt(r.g)} 루엔에 팔았습니다.`); toast(`+${fmt(r.g)} 루엔`); SND.play('coins', P.x, P.z, 4); }); }
+  if (!v) return;
+  if (k === 'vdreg') { const o = mkBag().find(x => x.k === VD.sel); if (!o || !mkOk(o.b.id)) return; if (v.sell.length >= vdT(v).sell) return toast(`판매 칸은 ${vdT(v).sell}개예요`);
+    const q = Math.max(1, Math.min(VD.sq, o.n)), p = Math.max(1, VD.sp || mkNice(mkVs(o.b)));
+    return vdGo('vdreg', { c: o.k, n: q, p, id: o.b.id }, () => { log(`자판대에 ${iname(o.b)}${q > 1 ? ' ' + fmt(q) + '개' : ''}을(를) 개당 ${fmt(p)} 루엔에 올렸습니다.`); SND.ui('open'); VD.sel = null; }); }
+  if (k.startsWith('vdsx_')) { const i = +k.slice(5), l = v.sell[i]; if (!l) return; return vdGo('vdsx', { i, u: l.u }, () => log(`${iname(l.b)}을(를) 자판대에서 내렸습니다.`)); }
+  if (k === 'vdbreg') { const id = VD.bid; if (!id || !IT[id]) return; if (v.buy.length >= vdT(v).buy) return toast(`매입 칸은 ${vdT(v).buy}개예요`); const n = Math.max(1, VD.bn), p = Math.max(1, VD.bp || mkNice(mkV({ id }) * 0.9)); if (S.gold < n * p) return toast('루엔이 부족합니다');
+    return vdGo('vdbreg', { id, n, p }, () => { log(`자판대에 ${IT[id].n} ${fmt(n)}개 매입을 올렸습니다. (개당 ${fmt(p)} · ${fmt(n * p)} 루엔 맡김)`); SND.ui('open'); VD.bid = null; }); }
+  if (k.startsWith('vdbx_')) { const i = +k.slice(5), o = v.buy[i]; if (!o) return; return vdGo('vdbx', { i, id: o.id }, () => log(`${IT[o.id].n} 매입을 그만두었습니다. (루엔 ${fmt(o.esc)} 돌려받음)`)); }
+  if (k === 'vdcol') { if (!v.g) return; return vdGo('vdcol', {}, r => { log(`자판대 판매 루엔 ${fmt(r.g)}을(를) 정산 받았습니다.`); toast(`+${fmt(r.g)} 루엔`); SND.play('coins', P.x, P.z, 5); }); }
+  if (k === 'vdtake') { if (!v.got.length) return; return vdGo('vdtake', {}, r => { if (r.left) toast('가방이 가득 차서 다 꺼내지 못했어요'); }); }
+  if (k === 'vdnm') { const e = $('vdNm'), t = (e ? e.value : '').replace(/[<>]/g, '').trim().slice(0, 14); if (!t) return toast('상점 이름을 적어 주세요'); return vdGo('vdnm', { t }, () => toast('상점 이름을 바꿨어요')); }
+  if (k === 'vdrm') return vdGo('vdrm', {}, r => { log(`자판대를 거두었습니다.${r.g ? ` 루엔 ${fmt(r.g)} 정산` : ''}${r.back ? ` · 물건 ${r.back}종 회수` : ''}`); $('modal').classList.remove('on'); }); }
 const vdMine = () => S.vd && S.vd.lot != null ? S.vd : null;
 const vdOpen = () => { const v = vdMine(); return v && v.exp > Date.now(); };
 const vdDays = v => { const m = Math.max(0, Math.ceil((v.exp - Date.now()) / 6e4)); return m >= 1440 ? `${Math.floor(m / 1440)}일 ${Math.floor(m % 1440 / 60)}시간` : m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`; };
@@ -2302,7 +2336,7 @@ function mktCells() { const L = VDT.l; for (const e of MKT.ents) { const T = e.v
       const b = WBLK.get(Math.floor(x / WB) + ',' + Math.floor(z / WB)); if (!b || b.st !== 1 || !b.R) continue; const k = (((z - b.bj * WB) * 2) | 0) * 512 + (((x - b.bi * WB) * 2) | 0); if (k < 0 || k >= 262144) continue;
       const on = T && z >= e.z + T.fz[0] - 0.01 && z <= e.z + T.fz[1] + 0.01 && x >= e.x + T.fx[0] - 0.01 && x <= e.x + T.fx[1] + 0.01; b.R[k] = on ? b.R[k] | 1 : b.R[k] & ~1; } } }
 // shoppers: a few people stand in front of the stalls looking at the goods; every so often one moves on and another turns up
-function mktShoppers(dt) { if (!inMkt() || !MKT.ents.length) return; MKT.sT -= dt;
+function mktShoppers(dt) { if (!inMkt() || !MKT.ents.length) return; if (ONL) vdSync(); MKT.sT -= dt;
   for (const s of MKT.shop2 || []) { s.a = Math.max(0, Math.min(1, s.a + (s.go ? -dt : dt) * 1.6)); s.t += dt * 1000; }
   if (MKT.shop2) MKT.shop2 = MKT.shop2.filter(s => !(s.go && s.a <= 0));
   if (MKT.sT > 0) return; MKT.sT = 4 + Math.random() * 6; const L = MKT.shop2 || (MKT.shop2 = []), busy = new Set(L.filter(s => !s.go).map(s => s.e));
@@ -2333,7 +2367,7 @@ function drawLot(e) { const X = sx(e.x + 0.3), Y = sy(e.z), w = 2.0 * PPM, h = 1
   for (const [sx0, sy0] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const x = X + sx0 * w, y = Y + sy0 * h; g.moveTo(x - sx0 * c, y); g.lineTo(x, y); g.lineTo(x, y - sy0 * c * 0.48); } g.stroke();
   g.fillStyle = 'rgba(236,214,160,.32)'; g.font = `700 ${Math.round(PPM * 0.42)}px "Noto Sans KR", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`${e.lot + 1}`, X, Y); g.restore(); }
 // ---- your stand trading by itself: what you lay out sells and what you ask for comes in, faster the better your price; offline time counts
-function vdTick() { const v = vdMine(); if (!v || NET) return; const now = Date.now(), t0 = v.t || now, end = Math.min(now, v.exp); if (end <= t0) { v.t = now; return; } const dt = (end - t0) / 6e4; let sold = 0, got = 0;
+function vdTick() { const v = vdMine(); if (!v || NET || ONL) return; const now = Date.now(), t0 = v.t || now, end = Math.min(now, v.exp); if (end <= t0) { v.t = now; return; } const dt = (end - t0) / 6e4; let sold = 0, got = 0;
   for (const l of v.sell) { let t = 0; while (l.n > 0) { const r = l.p / (mkVs(l.b) || 1), mt = r >= 2 ? Infinity : Math.max(1.2, 8 * Math.pow(4, (r - 1) / 0.2)); if (mt === Infinity) break; t += -mt * Math.log(1 - Math.random()); if (t > dt) break;
       const q = IT[l.b.id].st ? Math.max(1, Math.min(l.n, Math.ceil(l.n * Math.random() * 0.6))) : 1; l.n -= q; mkSold(l.b.id, q); const g = q * l.p; v.g = (v.g || 0) + g; vdHist(v, `판매 ${iname(l.b)}${q > 1 ? ' ×' + q : ''} → ${mkNm()}`, g); sold++; } }
   v.sell = v.sell.filter(l => l.n > 0);
@@ -2344,10 +2378,11 @@ function vdTick() { const v = vdMine(); if (!v || NET) return; const now = Date.
 function vdHist(v, t, g) { const H = v.h || (v.h = []); H.unshift({ t, g, d: Date.now() }); if (H.length > 30) H.length = 30; }
 // ---- install / extend with the 자판대 설치권 (used from the bag, or from the lot)
 function vdUse(id) { const it = IT[id]; if (!inMkt()) { toast('드라엔 시장에서 빈 자리를 골라 사용하세요'); log('자판대는 드라엔 시장의 빈 자리에 세울 수 있습니다. 바람결 마을의 시장 안내인이 시장으로 데려다 줍니다.'); return; }
-  const v = vdMine(); if (v) { vdTick(); take(id, 1); v.exp = Math.max(v.exp, Date.now()) + it.vd * DAY; v.t = Date.now(); const t = it.vt || 'm', ch = (v.tier || 'm') !== t; v.tier = t; log(`자판대 영업 기간을 ${it.vd}일 늘렸습니다.${ch ? ` 좌판을 ${VDT[t].n}으로 바꿨습니다.` : ''} (남은 기간 ${vdDays(v)})`); toast('자판대 기간 연장!'); save(); mktBuild(); return; }
+  const v = vdMine(); if (v && ONL) return vdGo('vdinst', { id }, r => { log(`자판대 영업 기간을 ${it.vd}일 늘렸습니다. (남은 기간 ${vdDays(r.vd)})`); toast('자판대 기간 연장!'); }); if (v) { vdTick(); take(id, 1); v.exp = Math.max(v.exp, Date.now()) + it.vd * DAY; v.t = Date.now(); const t = it.vt || 'm', ch = (v.tier || 'm') !== t; v.tier = t; log(`자판대 영업 기간을 ${it.vd}일 늘렸습니다.${ch ? ` 좌판을 ${VDT[t].n}으로 바꿨습니다.` : ''} (남은 기간 ${vdDays(v)})`); toast('자판대 기간 연장!'); save(); mktBuild(); return; }
   let best = -1, bd = 7; MKT.ents.forEach((e, i) => { if (e.vd) return; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < bd) { bd = d; best = i; } });
   if (best < 0) { toast('빈 자리 가까이에서 사용하세요 (바닥의 하얀 모서리 표시)'); return; } vdInstall(best, id); }
 function vdInstall(i, id) { if (vdMine()) return toast('자판대는 하나만 세울 수 있어요'); if (!have(id)) return toast('자판대 설치권이 없어요'); const e = MKT.ents[i]; if (!e || e.vd) return toast('이미 다른 상인이 쓰는 자리예요');
+  if (ONL) return vdGo('vdinst', { lot: i, id }, r => { if (Math.hypot(e.x - P.x, e.z + 1.2 - P.z) < 2.2) { P.z = e.z + 1.9; P.x = e.x; } addFx({ t: 'heal', x: e.x, z: e.z, life: 0.8, nos: 1 }); SND.ui('open'); log(`${i + 1}번 자리에 ${VDT[r.vd.tier].n} 자판대를 세웠습니다. 팔 물건과 살 물건을 올려 두면 다른 모험가들이 사고팔아요.`); VD.tab = 'sell'; openDlg('vend'); });
   take(id, 1); S.vd = { lot: i, tier: IT[id].vt || 'm', exp: Date.now() + IT[id].vd * DAY, t: Date.now(), nm: `${S.nm || '용사'}의 상점`, sell: [], buy: [], got: [], g: 0, h: [] }; if (Math.hypot(e.x - P.x, e.z + 1.2 - P.z) < 2.2) { P.z = e.z + 1.9; P.x = e.x; }
   mktBuild(); addFx({ t: 'heal', x: e.x, z: e.z, life: 0.8, nos: 1 }); SND.ui('open'); log(`${i + 1}번 자리에 ${VDT[S.vd.tier].n} 자판대를 세웠습니다. 팔 물건과 살 물건을 올려 두면 알아서 거래합니다.`); save(); VD.tab = 'sell'; openDlg('vend'); }
 function vdRemove() { const v = vdMine(); if (!v) return; const back = v.sell.map(l => ({ b: l.b, n: l.n })).concat(v.got.map(o => ({ b: { id: o.id }, n: o.n })));
@@ -2358,12 +2393,12 @@ function mkguideHtml() { const here = inMkt(), v = vdMine();
   return `<h3>시장 안내인 로렌</h3><div class="vd-intro"><img src="${AV('icons/a_c_vend.webp')}" alt=""><p>${here ? '드라엔 시장에 잘 오셨습니다! 광장 곳곳의 상인 자판대를 누르면 물건을 사고팔 수 있어요. <b>자판대 설치권</b>이 있으면 바닥에 하얀 모서리로 표시된 빈 자리에 내 자판대를 세울 수 있답니다. 세워 두면 사냥하러 가거나 접속하지 않은 동안에도 알아서 팔고 사 둬요.' : '광장 가득 자판대가 늘어선 <b>드라엔 시장</b>으로 모셔다 드릴까요? 수많은 모험가가 물건을 사고팔고, 캐시 상점의 <b>자판대 설치권</b>으로 내 자판대를 세울 수도 있어요. 오가는 길은 무료입니다.'}</p></div>
     ${v ? `<div class="vd-mine">${cIco('c_vend')}<div><b>${esc(v.nm)}</b><small>${S.vd.lot + 1}번 자리 · ${vdOpen() ? '영업 중 · ' + vdDays(v) + ' 남음' : '영업 종료 (설치권으로 연장)'}${v.g ? ` · 정산 ${fmt(v.g)} 루엔` : ''}${v.got.length ? ` · 매입품 ${v.got.length}종` : ''}</small></div></div>` : ''}
     <div class="row">${here ? `<button class="btn" data-a="vdgo_home">바람결 마을로</button>${v ? '<button class="btn" data-a="vdgo_mine">내 자판대로 가기</button>' : ''}<button class="btn pri" data-a="vdcash">자판대 설치권 보기</button>` : `<button class="btn" data-a="close">다음에</button><button class="btn pri" data-a="vdgo_mkt">시장으로 이동</button>`}</div>`; }
-function lotHtml(i) { const has = VDIDS.filter(id => have(id)), v = vdMine();
+function lotHtml(i) { vdSync(); const has = VDIDS.filter(id => have(id)), v = vdMine();
   const tiers = `<div class="vd-tiers">${['s', 'm', 'l'].map(t => { const T = VDT[t], id = 'c_vend_' + t; return `<div class="vd-tier t${t}">${cIco(t === 'm' ? 'c_vend' : id)}<b>${T.n}</b><small>판매 ${T.sell}칸 · 매입 ${T.buy}칸</small><em>${have(id) ? `보유 ${have(id)}장` : `${fmt(CSP['vend_' + t].pr)} 캐시`}</em></div>`; }).join('')}</div>`;
   return `<h3>${i + 1}번 자리 <small class="vd-sub">빈 자리</small></h3><div class="vd-intro"><img src="${AV('icons/a_c_vend.webp')}" alt=""><p>${v ? `이미 ${S.vd.lot + 1}번 자리에 자판대가 있어요. 자판대는 한 사람에 하나만 세울 수 있어요.` : has.length ? `이 자리에 자판대를 세울까요? 설치권 1장으로 ${IT[has[0]].vd}일 동안 영업해요. 크기가 클수록 더 화려하고 물건을 더 많이 올릴 수 있어요.` : '자판대를 세우려면 캐시 상점의 <b>자판대 설치권</b>이 필요해요. 크기가 클수록 더 화려하고 물건을 더 많이 올릴 수 있어요.'}</p></div>${v ? '' : tiers}
     <div class="row"><button class="btn" data-a="close">닫기</button>${v ? '' : has.length ? has.map(id => `<button class="btn pri" data-a="vdinst_${i}_${id}">${VDT[IT[id].vt || 'm'].n}${IT[id].vd !== 30 ? ` (${IT[id].vd}일)` : ''} 세우기</button>`).join('') : '<button class="btn pri" data-a="vdcash">캐시 상점</button>'}</div>`; }
-function stallHtml(i) { const o = vdShop(i), e = MKT.ents[i]; if (!o || !e) return `<h3>빈 자리</h3><p>상인이 자리를 정리하고 떠났어요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`; const D = vdDone();
-  let h = `<div class="vd-hd"><img src="${AV('icons/a_mk_logo.webp')}" alt=""><div><b>${esc(o.sn)}</b><small>${esc(o.nm)} · ${VDCN[o.ch.split('_')[0]] || ''} · ${i + 1}번 자리</small></div><div class="mk-bal"><small>보유 루엔</small>${mkGold(S.gold)}</div></div><div class="vd-body">`;
+function stallHtml(i) { vdSync(); const o = vdShop(i), e = MKT.ents[i]; if (!o || !e) return `<h3>빈 자리</h3><p>상인이 자리를 정리하고 떠났어요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`; const D = vdDone();
+  let h = `<div class="vd-hd"><img src="${AV('icons/a_mk_logo.webp')}" alt=""><div><b>${esc(o.sn)}</b><small>${esc(o.nm)} · ${VDCN[o.ch.split('_')[0]] || ''} · ${i + 1}번 자리${o.open === 0 ? ' · <em>영업 종료</em>' : ''}</small></div><div class="mk-bal"><small>보유 루엔</small>${mkGold(S.gold)}</div></div><div class="vd-body">`;
   h += `<section><header><b>팝니다</b><span>눌러서 사기</span></header>${o.sell.map(x => { const left = x.left, v = mkV(x.b), r = x.p / (v || 1); return `<div class="mk-r${left > 0 ? '' : ' out'}">${iIcon(x.b.id)}<div class="mk-nm">${mkRow(x.b)}<small>${left > 0 ? (left > 1 ? `${fmt(left)}개 남음` : mkCatName(IT[x.b.id])) : '다 팔림'}</small></div><span class="mk-p">${mkGold(x.p)}</span><span class="mk-v ${r <= 0.92 ? 'lo' : r >= 1.12 ? 'hi' : ''}">${r <= 0.92 ? '저렴' : r >= 1.12 ? '비쌈' : '적정'}<small>${Math.round(r * 100)}%</small></span><button class="btn pri${left > 0 ? '' : ' off'}" data-a="vdsb_${i}_${x.u}">구매</button></div>`; }).join('')}</section>`;
   if (o.buy.length) h += `<section><header><b>삽니다</b><span>내 가방에 있으면 바로 팔 수 있어요</span></header>${o.buy.map(x => { const mine = have(x.id), q = Math.min(mine, x.left); return `<div class="mk-r${x.left > 0 ? '' : ' out'}">${iIcon(x.id)}<div class="mk-nm"><b>${esc(IT[x.id].n)}</b><small>${x.left > 0 ? `${fmt(x.left)}개까지 · 내 가방 ${fmt(mine)}개` : '다 샀어요'}</small></div><span class="mk-p">${mkGold(x.p)}</span><span class="mk-v">개당<small>시세 ${fmt(mkV({ id: x.id }))}</small></span><button class="btn${q > 0 ? ' pri' : ' off'}" data-a="vdss_${i}_${x.id}">${q > 0 ? `${fmt(q)}개 팔기` : '없음'}</button></div>`; }).join('')}</section>`;
   if (VD.pop && VD.pop.i === i) { const x = o.sell.find(s => s.u === VD.pop.u); if (x && x.left > 0) { const it = IT[x.b.id], q = Math.max(1, Math.min(VD.pop.q, x.left)), tot = x.p * q;
@@ -2372,7 +2407,7 @@ function stallHtml(i) { const o = vdShop(i), e = MKT.ents[i]; if (!o || !e) retu
         <div class="mk-sum"><span>결제 ${mkGold(tot)}</span><span>구매 후 ${mkGold(S.gold - tot)}</span><span>무게 +${+(it.w * q).toFixed(1)}</span></div>
         <div class="row"><button class="btn" data-a="vdpx">취소</button><button class="btn pri${S.gold >= tot ? '' : ' off'}" data-a="vdbuy">구매하기</button></div></div></div>`; } else VD.pop = null; }
   return h + `</div><button class="x" data-a="close" aria-label="닫기">✕</button>`; }
-function vendHtml() { const v = vdMine(); if (!v) return lotHtml(0); vdTick(); const tab = VD.tab, open = vdOpen(), esc0 = v.buy.reduce((a, o) => a + o.esc, 0);
+function vendHtml() { vdSync(); const v = vdMine(); if (!v) return lotHtml(0); vdTick(); const tab = VD.tab, open = vdOpen(), esc0 = v.buy.reduce((a, o) => a + o.esc, 0);
   let h = `<div class="vd-hd mine">${cIco(v.tier === 's' ? 'c_vend_s' : v.tier === 'l' ? 'c_vend_l' : 'c_vend')}<div><b>${esc(v.nm)}</b><small>${vdT(v).n} 자판대 · ${v.lot + 1}번 자리 · ${open ? `<em class="on">영업 중</em> ${vdDays(v)} 남음` : '<em>영업 종료</em> 설치권을 쓰면 다시 열려요'}</small></div><div class="mk-bal"><small>보유 루엔</small>${mkGold(S.gold)}</div></div>
     <div class="tabs2">${[['sell', `판매 목록 (${v.sell.length}/${vdT(v).sell})`], ['buy', `매입 목록 (${v.buy.length}/${vdT(v).buy})`], ['box', '정산 · 보관함'], ['set', '설정']].map(([k, t]) => `<button class="btn${k === tab ? ' pri' : ''}${k === 'box' && (v.g || v.got.length) ? ' dot' : ''}" data-a="vdtab_${k}">${t}</button>`).join('')}</div><div class="mk-body vd-b">`;
   if (tab === 'sell') { const B = mkBag(), sel = VD.sel && B.find(o => o.k === VD.sel);
@@ -2410,6 +2445,7 @@ function vendHtml() { const v = vdMine(); if (!v) return lotHtml(0); vdTick(); c
       <div class="vd-set"><p>자판대를 거두면 올린 물건과 보관함 물건은 가방으로, 판 루엔과 맡긴 루엔은 지갑으로 돌아와요. 남은 영업 기간은 사라져요.</p><button class="btn" data-a="vdrm">자판대 거두기</button></div>`;
   return h + `</div><button class="x" data-a="close" aria-label="닫기">✕</button>`; }
 function vdAct(k) { const pe = $('vdPr'); if (pe) VD.sp = Math.max(1, Math.floor(+pe.value || 0)); const be = $('vdBp'); if (be) VD.bp = Math.max(1, Math.floor(+be.value || 0)); const qe = $('vdQ'); if (qe) VD.bq = qe.value.slice(0, 12);
+  if (ONL && /^(vdbuy$|vdss_|vdreg$|vdsx_|vdbreg$|vdbx_|vdcol$|vdtake$|vdnm$|vdrm$)/.test(k)) return vdOnl(k);
   const v = vdMine(), re = () => openDlg(dlgKind);
   if (k === 'vdcash') { CASH.tab = 'conv'; return openDlg('cash'); }
   if (k.startsWith('vdgo_')) { const w = k.slice(5); $('modal').classList.remove('on');
@@ -5255,7 +5291,7 @@ function invHtml() { const st = ST.st, sel = INV.sel, bagL = bagItems(), items =
     <button class="x" data-a="close" aria-label="닫기">✕</button></div>`; }
 // sell or throw away n (0 = all) of the bag cell 'c_<counter id>' or 'b<index>'
 // online shop: buying and selling go through the server (the legacy buttons map to the same items)
-const SVGATE = /^(mktok$|vdreg$|vdbreg$|vdbuy$|vdcol$|vdtake$|vdbx_|vdinst_|vdrm$)/;
+const SVGATE = /^(mktok$)/;
 function svShop(k) { let id, n, sell = null;
   if (k.startsWith('ss_')) { const i = k.lastIndexOf('_'); sell = k.slice(3, i); n = +k.slice(i + 1); }
   else if (k.startsWith('sb_')) { const i = k.lastIndexOf('_'); id = k.slice(3, i); n = +k.slice(i + 1); } else { id = { buy1: 'hp1', buy10: 'hp1', buyW: 'scrW', buyA: 'scrA', buyS: 'ps' }[k]; n = k === 'buy10' ? 10 : 1; }

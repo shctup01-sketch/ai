@@ -6,6 +6,18 @@ const E = require('./econ');
 const { IT } = E, { int } = E;
 const MKFEE = 0.05, MKMAX = 10, MKDUR = 864e5, SHOWN = 200;   // as the client (index.html MKFEE, MKMAX, MKDUR)
 
+// take what a bag cell holds out of the save, for a listing or a stall: a.c is the client's cell key ('c_<id>' for the counted
+// stacks, 'b<i>' for a bag slot, a.id the item it should be), a.n how many. Only what has a value can be traded
+const tradable = id => !!IT[id] && (IT[id].sv > 0 || IT[id].pr > 0 || IT[id].k === 'mat');
+function takeCell(d, a) {
+  const c = String(a.c || ''); let b, n;
+  if (c.startsWith('c_')) { const id = c.slice(2); if (!E.GD.CNT[id]) return { err: 'bad_cell' }; if (!tradable(id)) return { err: 'no_trade' }; n = Math.min(int(a.n) || 1, E.cGet(d, id)); if (n < 1) return { err: 'none' }; E.cSet(d, id, E.cGet(d, id) - n); b = { id, n }; }
+  else { const i = int(c.slice(1)), o = (d.bag || [])[i]; if (!/^b\d+$/.test(c) || !o || !IT[o.id] || (a.id && a.id !== o.id)) return { err: 'bad_cell' }; if (!tradable(o.id)) return { err: 'no_trade' }; const it = IT[o.id];
+    if (it.st) { n = Math.max(1, Math.min(int(a.n) || 1, int(o.n) || 1)); if (int(o.n) > n) o.n = int(o.n) - n; else d.bag.splice(i, 1); b = { id: o.id, n }; }
+    else { n = 1; d.bag.splice(i, 1); b = Object.assign({}, o); delete b.u; delete b.tw; } }
+  return { b, n };
+}
+
 class Market {
   constructor(db, now) {
     this.now = now || Date.now; const d = db.d;
@@ -23,14 +35,9 @@ class Market {
   // ops (d = the character's save, already guarded; ctx = { cid, srv, nm })
   op_mkls(d, a, ctx) { return { r: this.list(ctx.srv, ctx.cid) }; }
   op_mklist(d, a, ctx) {
-    const c = String(a.c || ''), p = int(a.p); if (!(p >= 1 && p <= 2e9)) return { err: 'bad_price' };
+    const p = int(a.p); if (!(p >= 1 && p <= 2e9)) return { err: 'bad_price' };
     if (this.q.mine.all(ctx.cid).length >= MKMAX) return { err: 'max' };
-    let b, n;
-    if (c.startsWith('c_')) { const id = c.slice(2); if (!E.GD.CNT[id]) return { err: 'bad_cell' }; n = Math.min(int(a.n) || 1, E.cGet(d, id)); if (n < 1) return { err: 'none' }; E.cSet(d, id, E.cGet(d, id) - n); b = { id, n }; }
-    else { const i = int(c.slice(1)), o = (d.bag || [])[i]; if (!o || !IT[o.id] || (a.id && a.id !== o.id)) return { err: 'bad_cell' }; const it = IT[o.id];
-      if (it.st) { n = Math.min(int(a.n) || 1, int(o.n) || 1); if (int(o.n) > n) o.n = int(o.n) - n; else d.bag.splice(i, 1); b = { id: o.id, n }; }
-      else { n = 1; d.bag.splice(i, 1); b = Object.assign({}, o); delete b.u; delete b.tw; } }
-    if (!(IT[b.id].sv > 0 || IT[b.id].pr > 0 || IT[b.id].k === 'mat')) return { err: 'no_trade' };
+    const t = takeCell(d, a); if (t.err) return t; const { b, n } = t;
     const r = this.q.add.run(ctx.srv, ctx.cid, ctx.nm, JSON.stringify(b), n, n, p, this.now()); return { r: { u: Number(r.lastInsertRowid), b, n, p } };
   }
   op_mkbuy(d, a, ctx) {
@@ -49,4 +56,4 @@ class Market {
   }
   op_mkcol(d, a, ctx) { const g = this.q.mine.all(ctx.cid).reduce((x, r) => x + r.g, 0); if (!g) return { err: 'none' }; d.gold = int(d.gold) + g; this.q.col.run(ctx.cid); this.q.gone.run(ctx.cid); return { r: { g } }; }
 }
-module.exports = { Market, MKFEE, MKMAX, MKDUR };
+module.exports = { Market, MKFEE, MKMAX, MKDUR, takeCell, tradable };
