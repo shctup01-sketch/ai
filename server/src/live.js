@@ -92,12 +92,17 @@ class Live {
     if (m.t === 'mv') {
       const x = num(m.x, 1e8), z = num(m.z, 1e8); if (x == null || z == null) return;
       const jump = Math.hypot(x - p.x, z - p.z) > 2000; if (x !== p.x || z !== p.z) p.mvT = now; if (jump) p.fillT = now + 3;
+      // through a wall (the server's ground is the client's, cell for cell): refused, and the client is put back. Jumps (teleports,
+      // return scrolls, dungeon stairs) are not walks and are let through; how fast anyone walks is not limited
+      if (this.terrain && p.realm.wild && !jump && p.id && (x !== p.x || z !== p.z)) { const T = this.terrain, ox = p.x / 100, oz = p.z / 100, nx = x / 100, nz = z / 100;
+        if ((T.blocked(nx, nz, 0.05) && !T.blocked(ox, oz, 0.05)) || (Math.hypot(nx - ox, nz - oz) > 1.5 && !T.blocked(ox, oz, 0.05) && !T.clearLine(ox, oz, nx, nz, 0))) { p.wallN = (p.wallN || 0) + 1; this.send(p, { t: 'pos', x: p.x, z: p.z }); return; } }
       p.x = x; p.z = z; p.d = (m.d | 0) & 7; p.a = Math.max(0, Math.min(ANIMS - 1, m.a | 0)); p.mv++; p.realm.place(p);
-      if (m.f != null) { p.dead = !!(m.f & 1); p.safe = !!(m.f & 2) && this.nearTown(x / 100, z / 100); } return;
+      if (m.f != null) { p.safe = !!(m.f & 2) && this.nearTown(x / 100, z / 100); if (p.realm.wild) this.vit(p, m.f, m.h, m.hm, now); else p.dead = !!(m.f & 1); } return;
     }
     if (m.t === 'ap') { p.ap = cleanAp(m, p.ap.lk); p.av++; return; }
     if (m.t === 'chat') return this.chat(p, m, now);
     if (m.t === 'h') return this.hits(p, m, now);
+    if (m.t === 'pt') return this.petsOf(p, m);
     if (m.t === 'df') return this.defs(p, m);
   }
   nearTown(x, z) { if (!this.terrain) return true; for (const t of this.terrain.world.towns || []) if (Math.hypot(t.p[0] - x, t.p[1] - z) < 140) return true; return false; }
@@ -106,12 +111,29 @@ class Live {
     p.def = { lv, ac: n(m.ac, -(20 + lv * 2), 10), ev: n(m.ev, 0, 18 + lv / 3), dr: n(m.dr, 0, 6 + lv / 2), mr: n(m.mr, 0, 50 + lv) }; }
   // hits on monsters: [[id, damage, stun s, slow s], ...]. Each must reach (18 m), be within the player's hit size, and the
   // player's rate of hits; the monster's HP is the server's
+  // [id, damage, stun s, slow s, pet index (-1: the player), root s]; a pet's blow is measured from the pet, which stays near its owner
   hits(p, m, now) {
     const W = p.realm.wild; if (!W || !Array.isArray(m.L) || p.dead) return;
     for (const h of m.L.slice(0, 24)) { if (!Array.isArray(h) || !p.hits.take(now)) continue; const mob = W.mobs.get(h[0] | 0); if (!mob || mob.dead) continue;
-      if (Math.hypot(mob.x - p.x / 100, mob.z - p.z / 100) > 18 + mob.r) continue;
-      const v = Math.max(0, Math.min(p.cap || 0, Math.floor(+h[1] || 0))); W.hurt(p, mob, v, Math.min(5, +h[2] || 0), Math.min(8, +h[3] || 0)); }
+      const pi = h[4] == null ? -1 : h[4] | 0, pet = pi >= 0 ? (p.pets || [])[pi] : null; if (pi >= 0 && (!pet || pet.dead)) continue; const by = pet || p;
+      if (Math.hypot(mob.x - by.x / 100, mob.z - by.z / 100) > 18 + mob.r) continue;
+      const v = Math.max(0, Math.min(p.cap || 0, Math.floor(+h[1] || 0))); W.hurt(p, mob, v, Math.min(5, +h[2] || 0), Math.min(8, +h[3] || 0), pet, Math.min(6, +h[5] || 0)); }
   }
+  // the player's summons: [[index, x cm, z cm], ...] — those not listed are gone (fallen or sent away). Within 40 m of their owner
+  petsOf(p, m) { if (!Array.isArray(m.L)) return; const was = p.pets || [], now = []; for (const r of m.L.slice(0, 6)) { if (!Array.isArray(r)) continue; const i = r[0] | 0, x = num(r[1], 1e8), z = num(r[2], 1e8); if (i < 0 || i > 5 || x == null || z == null || Math.hypot(x - p.x, z - p.z) > 4000) continue;
+      const o = was[i] && !was[i].dead ? was[i] : { pet: 1, i, own: p, dead: false, def: {} }; o.x = x; o.z = z; now[i] = o; }
+    for (const o of was) if (o && now[o.i] !== o) o.dead = true; p.pets = now; }
+  // the player's HP as the server sees it: the client's word, less the monsters' blows, and healing no faster than potions, skills and
+  // regeneration can (a bank of 1.5x max HP refilled at 30% of max + 40 a second, which also covers shields and damage cuts).
+  // Down by the server's count: no more hits from them and the monsters leave them, until their client has shown them down and back up
+  vit(p, f, h, hm, now) {
+    const cap = 150 + (p.lvS || 1) * 45; hm = Math.max(1, Math.min(cap, num(hm, 1e6) || 1)); h = Math.max(0, Math.min(hm, num(h, 1e6) || 0)); const dead = !!(f & 1); p.hpT = now;
+    if (p.down) { if (dead) p.sawDead = 1; else if (p.sawDead) { p.down = 0; p.sawDead = 0; p.hpE = h; p.hm = hm; p.hb = hm; } p.dead = !!p.down || dead; return; }
+    p.dead = dead; if (dead || p.hpE == null || hm !== p.hm) { p.hpE = h; p.hm = hm; p.hb = hm * 1.5; p.hbT = now; return; }
+    p.hb = Math.min(hm * 1.5, p.hb + (now - p.hbT) * (hm * 0.3 + 40)); p.hbT = now;
+    if (h > p.hpE) { const g = Math.min(h - p.hpE, p.hb); p.hb -= g; p.hpE += g; } else p.hpE = h;
+    if (p.hpE <= 0) this.down(p); else if (h > p.hpE + 1) this.send(p, { t: 'hp', v: Math.floor(p.hpE) }); }
+  down(p) { p.down = 1; p.dead = true; p.sawDead = 0; p.hpE = 0; this.send(p, { t: 'hp', v: 0 }); }
 
   hello(p, m) {
     if (m.v !== VERSION) return this.err(p, 'version');
@@ -157,7 +179,10 @@ class Live {
     this.tk++;
     for (const r of this.realms.values()) { if (!r.wild || !r.ps.size) continue; const ps = [...r.ps.values()];
       if (this.tk % 50 === 0) for (const p of ps) { const row = this.db.char(p.cid); if (row) { const c = this.capOf(row); p.cap = c.cap; p.lvS = c.lv; } }
-      for (const [p, mob, v, k] of r.wild.tick(0.1, ps)) this.send(p, { t: 'mh', id: mob.id, v, k }); }
+      const now = Date.now() / 1000;
+      for (const [q, mob, v, k] of r.wild.tick(0.1, ps)) { if (q.pet) { this.send(q.own, { t: 'mh', id: mob.id, v, k, pt: q.i }); continue; }
+        this.send(q, { t: 'mh', id: mob.id, v, k }); if (q.hpE != null && !q.down) q.hpE -= v; }
+      for (const p of ps) if (!p.down && p.hpE != null && p.hpE <= 0 && now - (p.hpT || 0) > 1.5) this.down(p); }
     for (const r of this.realms.values()) for (const p of r.ps.values()) {
       let vis = r.near(p, VIEW_X, VIEW_Z);
       if (vis.length > MAX_SEEN) { const x = p.x, z = p.z; vis.sort((a, b) => ((a.x - x) ** 2 + (a.z - z) ** 2) - ((b.x - x) ** 2 + (b.z - z) ** 2)); vis.length = MAX_SEEN; }
@@ -168,7 +193,7 @@ class Live {
       if (p.seen.size > now.size) for (const id of p.seen.keys()) if (!now.has(id)) { p.seen.delete(id); R.push(id); }
       const o = { t: 's', tk: this.tk }; if (A.length) o.a = A; if (U.length) o.u = U; if (R.length) o.r = R;
       if (r.wild) { const MA = [], MU = [], MR = [], ms = new Set();
-        for (const mob of r.wild.near(p)) { ms.add(mob.id); const s = p.mseen.get(mob.id); if (s == null) { MA.push(r.wild.row(mob)); p.mseen.set(mob.id, mob.mv); } else if (s !== mob.mv) { MU.push([mob.id, Math.round(mob.x * 100), Math.round(mob.z * 100), mob.d, mob.a, Math.ceil(mob.hp)]); p.mseen.set(mob.id, mob.mv); } }
+        for (const mob of r.wild.near(p)) { ms.add(mob.id); const s = p.mseen.get(mob.id); if (s == null) { MA.push(r.wild.row(mob)); p.mseen.set(mob.id, mob.mv); } else if (s !== mob.mv) { MU.push([mob.id, Math.round(mob.x * 100), Math.round(mob.z * 100), mob.d, r.wild.code(mob), Math.ceil(mob.hp)]); p.mseen.set(mob.id, mob.mv); } }
         if (p.mseen.size > ms.size) for (const id of p.mseen.keys()) if (!ms.has(id)) { p.mseen.delete(id); MR.push(id); }
         if (MA.length) o.ma = MA; if (MU.length) o.mu = MU; if (MR.length) o.mr = MR; }
       if (o.a || o.u || o.r || o.ma || o.mu || o.mr) this.send(p, o);

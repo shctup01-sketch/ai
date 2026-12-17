@@ -175,6 +175,18 @@ times a second, and each player gets the monsters within about a screen in the s
 - **Monster attacks**: the server rolls them against the player's defence (`df {ac, ev, dr, mr}`, bounded by level) and
   sends `mh {id, v, k}` (melee, arrow or spell). Players marked down or in a safe area near a town (`mv` flag `f`) are
   left alone.
+- **Summons** (`pt {L: [[index, x, z]]}`): a druid's pets are known to the server; a pet's blow (`h` with its index) is
+  measured from the pet and draws the monster to it (unless its owner hit it in the last 3 s), which then bites the pet
+  (`mh` with `pt`). Taunt sends a zero hit that turns a monster on the player; stun, slow and root are bounded (bosses less).
+- **The dragon**: roars first, then bites, claws, sweeps its tail (everyone within 5.2 m) or breathes fire (from 5-12 m too;
+  everyone in the sweeping cone burns every 0.28 s), timed from its own attack sheets; sent as anim codes 4-7.
+- **Player HP**: the client reports HP with its moves (`mv` `h`, `hm`, max bounded by level); the server takes the monsters'
+  blows off its own count and lets healing (potions, skills, regeneration, shields) back on only as fast as a bank of 1.5x
+  max HP refilled at 30% of max + 40 a second. Below 0 by that count the player is down (`hp {v: 0}`): their hits are
+  ignored and monsters leave them until their client shows them down and up again. `hp {v}` also caps a client that runs ahead.
+- **Walls**: a walk (a move of under 20 m) into or through ground the server holds blocked is refused and the player is
+  put back (`pos`); the server's ground matched the client's `blocked()` at every one of 39,000 sampled points (towns,
+  fields, dungeons). Teleports, return scrolls and stairs are jumps and pass; walking speed is not limited.
 - **Kills**: when a monster dies, the player who did the most damage gets `kill {id, tk, ty}`; the kill op takes that
   ticket once (`src/tickets.js`, 10 minutes) and rolls EXP and drops for that monster where it fell. With tickets on, a
   kill without one is refused (scarecrows excepted). `WILD=0` keeps the stage 2 rules (client monsters, checked kills).

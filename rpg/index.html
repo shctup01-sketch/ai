@@ -971,7 +971,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=345" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=346" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32" viewBox="0 0 32 32"><defs><radialGradient id="gg" cx=".34" cy=".3" r=".85"><stop offset="0" stop-color="#e6fff4"/><stop offset=".42" stop-color="#3cc597"/><stop offset="1" stop-color="#0a4a39"/></radialGradient></defs><circle cx="16" cy="16" r="13" fill="url(#gg)" stroke="#04241b" stroke-width="1.4"/><circle cx="16" cy="16" r="9.8" fill="none" stroke="#e6fff4" stroke-opacity=".45" stroke-width=".9"/><path d="M20.6 11.4a6.2 6.2 0 1 0 0 9.2" fill="none" stroke="#063a2c" stroke-width="2.8" stroke-linecap="round"/><path d="M20.1 10.9a6.2 6.2 0 1 0 0 9.2" fill="none" stroke="#f2fff9" stroke-width="1.1" stroke-linecap="round" stroke-opacity=".75"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -1056,14 +1056,14 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=345"></script>
+<script src="audio.js?v=346"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 345;
+const CELL = 80, AX = 40, AY = 60, V = 346;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -2898,7 +2898,7 @@ function dragonFar(m, dP, dx, dz) { if (m.anim === 'atk' || m.anim === 'hit' || 
 function dragonJet(m, u) { const k = HS * (MT[m.type].dsc || 1), sw = Math.sin(6.283 * 1.25 * (u - 0.42)), a0 = Math.atan2(DSX[m.dir], DSZ[m.dir]), fx_ = Math.sin(a0), fz = Math.cos(a0), a = a0 + DRJ.yaw * sw * DRJ.sg, ux = Math.sin(a), uz = Math.cos(a), sd = DRJ.sd * k * sw * DRJ.sg, f = DRJ.fwd * k;
   return { x: m.x + fx_ * f + fz * sd, z: m.z + fz * f - fx_ * sd, h: DRJ.h * k, ux, uz, L: Math.max(1.4, (m.bg || f + 2) - f) }; }
 const DRJ = { fwd: 2.5, h: 2.45, sd: 0.42, yaw: 0.45, sg: 1, wash: 3.4, u0: 0.42, u1: 0.84 };
-function dragonHit(m, f, hf, A, dt) { const d = Math.hypot(P.x - m.x, P.z - m.z), dmg = k => { let v = Math.round((dice(m.dmg[0], m.dmg[1]) + m.dmg[2]) * k); v -= ST.dr; hurtPlayer(Math.max(1, v), m); };
+function dragonHit(m, f, hf, A, dt) { const d = Math.hypot(P.x - m.x, P.z - m.z), dmg = k => { if (m.sv) return; let v = Math.round((dice(m.dmg[0], m.dmg[1]) + m.dmg[2]) * k); v -= ST.dr; hurtPlayer(Math.max(1, v), m); };
   if (m.av === 'breath') { const T = A.n * A.ms, u = m.t / T;
     if (u >= DRJ.u0 && !m.done.b) { m.done.b = 1; m.btk = 0; const life = (DRJ.u1 - DRJ.u0) * T / 1000; addFx({ t: 'dbreath', m, x: m.x, z: m.z, life: life + 0.25, T, nos: 1 }); SND.play('dbreath', m.x, m.z, life); shake = Math.max(shake, 3); }
     if (u >= DRJ.u0 && u < DRJ.u1) { const J = dragonJet(m, u), ex = J.x + J.ux * J.L, ez = J.z + J.uz * J.L;
@@ -2909,7 +2909,7 @@ function dragonHit(m, f, hf, A, dt) { const d = Math.hypot(P.x - m.x, P.z - m.z)
   if (f < hf || m.done[hf]) return; m.done[hf] = 1;
   if (m.av === 'skill') { SND.play('droar', m.x, m.z); shake = Math.max(shake, 7); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.7, r: 3.2 }); return; }
   if (m.av === 'tail') { SND.play('spin', m.x, m.z); shake = Math.max(shake, 5); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: 4.2 }); if (d < 5.2 && !P.dead) dmg(1.35); return; }
-  if (d < 2.2 + m.r + P.r) { if (Math.random() > mobHitChance(m)) addNum(P, 0, 'miss'); else { dmg(m.av === 'claw' ? 1.15 : 1); shake = Math.max(shake, 3); } } }
+  if (!m.sv && d < 2.2 + m.r + P.r) { if (Math.random() > mobHitChance(m)) addNum(P, 0, 'miss'); else { dmg(m.av === 'claw' ? 1.15 : 1); shake = Math.max(shake, 3); } } }   /* a server dragon: the server rolls its blows (mh), this only shows them */
 // the stream: a cone of fire from the jaws to the ground, fireballs rolling down it, flames and smoke where it lands
 function dbreathDraw(c, o, z) { const m = o.m, M = PPM * z; if (!m || m.dead || !FX2.col) return; const fl = o.life - 0.25, u = DRJ.u0 + (DRJ.u1 - DRJ.u0) * Math.min(1, o.age / fl), J = dragonJet(m, u), gr = 1 - Math.pow(1 - Math.min(1, o.age / 0.25), 2), fade = o.age > fl ? 1 - (o.age - fl) / 0.25 : 1;
   const ex = J.x + J.ux * J.L, ez = J.z + J.uz * J.L, [X0, Y0] = toScr(J.x, J.z, J.h), [Xe, Ye] = toScr(ex, ez, 0.15), X1 = X0 + (Xe - X0) * gr, Y1 = Y0 + (Ye - Y0) * gr, dx = X1 - X0, dy = Y1 - Y0, Ls = Math.hypot(dx, dy) || 1, ang = Math.atan2(dy, dx), fk = 1 + 0.07 * Math.sin(clock * 53) + 0.05 * Math.sin(clock * 31);
@@ -3192,7 +3192,7 @@ function sumHit(p, m, mul) { const D = PETD[p.sum], L = p.lv, crit = Math.random
   let v = (D.at[0] + D.at[1] * L) * (0.8 + Math.random() * 0.4) * (p.sb.n_wild > 0 ? 1.25 : 1) * (p.sb.n_roar > 0 ? 1.3 : 1) * (p.sb.p_roar > 0 ? 1.2 : 1) * (mul || 1) * (crit ? 2 : 1) * (m.markT > 0 ? 1.12 : 1); v = Math.max(1, Math.round(v));
   if (m.kind === 'wolf') { batT = clock; if (!batOn) { batOn = true; SND.battle(true); } }
   if (Math.random() > 0.9 - Math.max(0, (m.lv || 1) - L) * 0.02) { addNum(m, 0, 'miss'); if (m.kind === 'wolf') { m.state = 'chase'; m.prov = clock + 8; if (!m.tgp) m.tgp = p; } return; }
-  m.hp -= v; m.hitT = 0.35; addNum(m, v, crit ? 'crit' : 'hit'); addFx({ t: 'spark', x: m.x, z: m.z, h: m.kind === 'wolf' ? mobC(m) : 1.1, life: 0.2, big: crit });
+  if (m.sv) svmHit(m); m.hp -= v; if (m.sv) svmHit(m, SUM.indexOf(p)); m.hitT = 0.35; addNum(m, v, crit ? 'crit' : 'hit'); addFx({ t: 'spark', x: m.x, z: m.z, h: m.kind === 'wolf' ? mobC(m) : 1.1, life: 0.2, big: crit });
   if (m.kind === 'scare') { train(v); if (m.hp <= 0) m.hp = m.max; m.anim = 'scareHit'; m.t = 0; m.flip = m.x < p.x; m.flash = 1; return; }
   if (m.anim !== 'atk' && !(m.stunT > 0) && dragonFlinch(m)) { m.anim = 'hit'; m.t = 0; } m.state = 'chase'; m.prov = clock + 8; if (!MT[m.type].dragon && (D.taunt || !m.tgp || !SUM.includes(m.tgp)) && !(m.pcT > clock && !D.taunt)) m.tgp = p;
   if (m.hp <= 0) killMob(m); }
@@ -5842,6 +5842,8 @@ function livMsg(m) {
   switch (m.t) {
     case 's': return livSnap(m);
     case 'mh': return svmBite(m);
+    case 'hp': return svmHp(m.v);
+    case 'pos': if (SVM.on && Math.hypot(m.x / 100 - P.x, m.z / 100 - P.z) < 30) { P.x = m.x / 100; P.z = m.z / 100; P.goal = null; LIV.mv[0] = NaN; } return;   /* the server put the hero back (a walk through a wall) */
     case 'kill': return svmKill(m);
     case 'ok': if (m.wild) svmOn(); LIV.id = m.id; LIV.on = true; LIV.tries = 0; LIV.n = m.n; LIV.off = null; livCount(); if (!LIV.joined) { LIV.joined = 1; log(`${(ACC.SRV.find(v => v.id === S.srv) || {}).n || ''} 서버에 접속했습니다. 지금 ${m.n}명이 모험 중이에요.`); } return;
     case 'cnt': LIV.n = m.n; return livCount();
@@ -5895,23 +5897,31 @@ function svmAdd(r) { const [id, type, x0, z0, d, a, hp, max, fl] = r, T = MT[typ
   Object.assign(m, { sv: id, elite: el || !!T.elite, dm: el ? 1.15 : 1, rw: el ? 1.5 : 1, name: (el ? '정예 ' : '') + T.name, hp, max, lhp: hp, dir: d & 7, nx: m.x, nz: m.z, code: a, sentT: -9, state: 'idle' });
   if (a === 3) { m.dead = true; m.anim = 'die'; m.t = 1e5; m.hp = m.lhp = 0; } else if (a === 2) { m.anim = 'atk'; m.t = 0; m.done = {}; }
   mobs.push(m); SVM.ids.set(id, m); }
+const SVM_AV = { 4: 'skill', 5: 'breath', 6: 'claw', 7: 'tail' };
 function svmUpd(r) { const m = SVM.ids.get(r[0]); if (!m) return; m.nx = r[1] / 100; m.nz = r[2] / 100; const a = r[4], hp = r[5];
   // HP: the server's, except that hits sent in the last second (not counted there yet) stay off it
   m.hp = clock - m.sentT > 1 ? hp : Math.min(m.hp, hp); m.lhp = m.hp; if (a !== 2 || m.anim !== 'atk') m.dir = r[3] & 7;
   if (a === 3) { if (!m.dead) svmDie(m); } else if (m.dead) { m.dead = false; m.deadT = 0; m.anim = 'idle'; m.t = 0; }   // a kill this client foresaw that the server did not count (the blow was over the hit size)
-  else if (a === 2 && m.code !== 2 && m.anim !== 'atk') { m.anim = 'atk'; m.t = 0; m.done = {}; m.av = null; }
+  else if (a >= 2 && a !== 3 && m.code !== a && m.anim !== 'atk') { m.anim = 'atk'; m.t = 0; m.done = {}; m.av = SVM_AV[a] || null; if (m.av === 'breath') m.bg = Math.max(DRJ.fwd * HS * (MT[m.type].dsc || 1) + 1.6, Math.min(13, Math.hypot(P.x - m.x, P.z - m.z) + 1)); }   /* 4-7: the dragon's roar, breath, claw, tail */
   m.code = a; }
 function svmGone(id) { const m = SVM.ids.get(id); if (!m) return; SVM.ids.delete(id); const i = mobs.indexOf(m); if (i >= 0) mobs.splice(i, 1); if (P.target === m) P.target = null; }
 // what the monster lost since the last look goes to the server, summed per monster for a tenth of a second
-function svmHit(m) { if (!(m.hp < m.lhp)) return; let q = SVM.hq.get(m.sv); if (!q) SVM.hq.set(m.sv, q = [m.sv, 0, 0, 0]); q[1] += m.lhp - Math.max(0, m.hp); q[2] = Math.max(q[2], m.stunT || 0); q[3] = Math.max(q[3], m.slowT || 0); m.lhp = Math.max(0, m.hp); m.sentT = clock; }
+//   [id, damage, stun, slow, pet (-1: the hero), root]; a pet's blows go apart (they are measured from the pet, and it draws the monster)
+function svmHit(m, pi, force) { pi = pi == null || pi < 0 ? -1 : pi; if (!(m.hp < m.lhp) && !force) return; const key = m.sv + ':' + pi; let q = SVM.hq.get(key); if (!q) SVM.hq.set(key, q = [m.sv, 0, 0, 0, pi, 0, 0]);
+  q[1] += Math.max(0, m.lhp - Math.max(0, m.hp)); q[2] = Math.max(q[2], m.stunT || 0); q[3] = Math.max(q[3], m.slowT || 0); q[5] = Math.max(q[5], m.rootT || 0); if (force) q[6] = 1; m.lhp = Math.max(0, m.hp); m.sentT = clock; }
 function svmDie(m) { m.dead = true; m.deadT = 0; m.hp = 0; m.lhp = 0; if (P.target === m) P.target = null; const T = MT[m.type]; m.anim = 'die'; m.t = 0;
   if (T.dragon) dragonDie(m); else { SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); }
   if (Math.hypot(m.x - P.x, m.z - P.z) < 20) { if (T.boss || clock - (HIT.kT || -9) > 1.2) { HIT.kT = clock; HIT.stop = Math.max(HIT.stop, 0.09); } shake = Math.max(shake, 4); } }
 // a bite / arrow / spell the server rolled against the hero: melee lands now, arrows and spells fly from the bow or the hand first
-function svmBite(o) { if (P.dead) return; const m = SVM.ids.get(o.id);
-  if (o.k === 'melee' || !m) { if (o.v > 0) hurtPlayer(o.v, m || null); else addNum(P, 0, 'miss'); return; }
+function svmBite(o) { const m = SVM.ids.get(o.id);
+  if (o.pt != null) { const q = SUM[o.pt]; if (q && !q.dead) { if (o.v > 0) sumHurt(q, o.v, m); else addNum(q, 0, 'miss'); } return; }   /* on a summon: lands at once, as offline (mobBite) */
+  if (P.dead) return; if (o.k === 'drag' && o.v > 0) shake = Math.max(shake, 3);
+  if ((o.k !== 'arrow' && o.k !== 'fire') || !m) { if (o.v > 0) hurtPlayer(o.v, m || null); else addNum(P, 0, 'miss'); return; }
   shotSnd(m, o.k, false, 0); shots.push({ ...mobShotOrg(m), T: P, mult: 0, big: false, aoe: 0, wait: 0, kind: o.k, sp: o.k === 'arrow' ? 24 : 10, age: 0, mob: m, src: m, sv: o.v }); }
 function svmKill(o) { const T = MT[o.ty]; if (!T) return; SV.kq.push({ m: { type: o.ty, x: o.x, z: o.z }, k: { tk: o.tk } }); if (!SV.kT) SV.kT = setTimeout(svKillGo, 150); gdKill(T); qEvent(o.ty); S.kills = (S.kills || 0) + 1; rqSoon(); }
+// the server's count of the hero's HP: never above it, and down when it says so (the client healed faster than it could)
+function svmHp(v) { if (P.dead) return; if (v > 0) { P.hp = Math.min(P.hp, v); return; }
+  P.hp = 0; P.dead = true; P.anim = 'death'; P.t = 0; P.auto = false; syncAuto(); P.target = null; SND.play('death'); log('쓰러졌습니다…'); setTimeout(() => $('revive').style.display = 'block', 1500); }
 function svmTick(dt) {
   for (let i = 0; i < mobs.length; i++) { const m = mobs[i]; m.t += dt * 1000; m.hitT = Math.max(0, (m.hitT || 0) - dt);
     if (m.kind === 'scare') { m.flash = Math.max(0, m.flash - dt * 8); const [f, end] = frameOf(NA[m.anim], m.t); m.f = f; if (end) { m.anim = 'scare'; m.t = 0; } continue; }
@@ -5919,14 +5929,16 @@ function svmTick(dt) {
     if (m.dead) { m.deadT += dt; m.f = frameOf(mobKA(m, 'die'), m.t)[0]; if (MT[m.type].dragon) dragonDying(m, dt); continue; }
     if (m.stunT > 0) m.stunT -= dt; if (m.slowT > 0) m.slowT -= dt; if (m.rootT > 0) m.rootT -= dt; if (m.markT > 0) m.markT -= dt;
     if (m.poiT > 0) { m.poiT -= dt; m.poiA += dt; if (m.poiA >= 1) { m.poiA -= 1; m.hp -= m.poi; addNum(m, m.poi, 'skill'); svmHit(m); } }
+    if (m.tauntT > 0) { if (!m.tsent) { m.tsent = 1; svmHit(m, -1, 1); } } else m.tsent = 0;   /* 타운트: the server turns it on the hero */
     // the server's place, ten times a second: walked toward at the monster's own pace (a little faster when behind), snapped if far off
     const T = MT[m.type], dx = m.nx - m.x, dz = m.nz - m.z, d = Math.hypot(dx, dz), pc = mobPace(T); let mv = 0;
     if (d > 8) { m.x = m.nx; m.z = m.nz; } else if (d > 0.02) { const st = Math.min(d, Math.max(pc, d * 6) * dt); m.x += dx / d * st; m.z += dz / d * st; mv = pc; }
     if (m.anim === 'walk' || m.anim === 'idle') { const w = m.code === 1 || d > 0.15; if (w && m.anim !== 'walk') { m.anim = 'walk'; m.t = 0; } else if (!w && m.anim === 'walk') { m.anim = 'idle'; m.t = 0; } }
     m.walkV = mv || pc; let A = mobKA(m, m.anim); if (m.anim === 'walk') { A = m.wa || (m.wa = { r: 0, n: 16, ms: 110, loop: 1 }); const k = mobMoveKA(m, m.walkV); A.r = k.r; A.n = k.n; A.ms = mobWalkMs(m, m.walkV); }
-    const [f, end] = frameOf(A, m.t); m.f = f; if (end) { m.anim = m.code === 1 ? 'walk' : 'idle'; m.t = 0; m.av = null; } }
-  const now = performance.now(); if (SVM.hq.size && now - SVM.hT >= 100) { SVM.hT = now; const L = []; for (const q of SVM.hq.values()) if (q[1] > 0) L.push([q[0], Math.round(q[1]), +q[2].toFixed(1), +q[3].toFixed(1)]); SVM.hq.clear(); if (L.length) livSend({ t: 'h', L }); }
+    const [f, end] = frameOf(A, m.t); m.f = f; if (m.anim === 'atk' && m.av && T.dragon) dragonHit(m, f, A.hit != null ? A.hit : 4, A, dt); if (end) { m.anim = m.code === 1 ? 'walk' : 'idle'; m.t = 0; m.av = null; } }
+  const now = performance.now(); if (SVM.hq.size && now - SVM.hT >= 100) { SVM.hT = now; const L = []; for (const q of SVM.hq.values()) if (q[1] > 0 || q[6]) L.push([q[0], Math.round(q[1]), +q[2].toFixed(1), +q[3].toFixed(1), q[4], +q[5].toFixed(1)]); SVM.hq.clear(); if (L.length) livSend({ t: 'h', L }); }
   if (now - SVM.dfT > 300) { SVM.dfT = now; const df = { ac: acNow(), ev: (ST.ev || 0) + (P.sb && P.sb.a_roll > 0 ? 10 : 0), dr: ST.dr || 0, mr: ST.mr || 0 }, k = JSON.stringify(df); if (k !== SVM.dfK && LIV && LIV.on) { SVM.dfK = k; livSend(Object.assign({ t: 'df' }, df)); } }
+  if (LIV && LIV.on && now - (SVM.ptT || 0) > 200) { SVM.ptT = now; const L = []; SUM.forEach((q, i) => { if (!q.dead) L.push([i, Math.round(q.x * 100), Math.round(q.z * 100)]); }); const k = JSON.stringify(L); if (k !== SVM.ptK || now - (SVM.ptF || 0) > 2000) { SVM.ptK = k; SVM.ptF = now; livSend({ t: 'pt', L }); } }   /* summons, so monsters can go for them */
   for (const n of npcs) n.t += dt * 1000;
 }
 
@@ -5944,8 +5956,8 @@ function livTick(dt) {
     o.f = frameN(A, o.t); if (FEND && !A.hold && o.anim !== 'death') { o.anim = (o.code & 7) === 1 ? 'walk' : 'idle'; o.t = 0; } }
   if (!LIV.on) return;
   if (P.anim === 'atk' && P.t < LIV.lastAt) LIV.swing = (LIV.swing + 1) & 7; LIV.lastAt = P.anim === 'atk' ? P.t : 1e9;
-  if (now - LIV.mvT >= 100) { const x = Math.round(P.x * 100), z = Math.round(P.z * 100), c = P.dead ? 5 : Math.max(0, LIV_AN.indexOf(P.anim)), a = c | (c === 2 || c === 3 ? LIV.swing << 3 : 0), v = LIV.mv, f = (P.dead ? 1 : 0) | (ZN.safe ? 2 : 0);   /* f: down / in a safe area (monsters leave the hero alone) */
-    if (x !== v[0] || z !== v[1] || P.dir !== v[2] || a !== v[3] || f !== v[4]) { v[0] = x; v[1] = z; v[2] = P.dir; v[3] = a; v[4] = f; LIV.mvT = now; livSend({ t: 'mv', x, z, d: P.dir, a, f }); } }
+  if (now - LIV.mvT >= 100) { const x = Math.round(P.x * 100), z = Math.round(P.z * 100), c = P.dead ? 5 : Math.max(0, LIV_AN.indexOf(P.anim)), a = c | (c === 2 || c === 3 ? LIV.swing << 3 : 0), v = LIV.mv, f = (P.dead ? 1 : 0) | (ZN.safe ? 2 : 0), h = Math.ceil(P.hp), hm = Math.round(ST.maxHp);   /* f: down / in a safe area (monsters leave the hero alone) · h, hm: HP for the server's count */
+    if (x !== v[0] || z !== v[1] || P.dir !== v[2] || a !== v[3] || f !== v[4] || h !== v[5] || hm !== v[6]) { v[0] = x; v[1] = z; v[2] = P.dir; v[3] = a; v[4] = f; v[5] = h; v[6] = hm; LIV.mvT = now; livSend({ t: 'mv', x, z, d: P.dir, a, f, h, hm }); } }
   if (now - LIV.apT > 1000) { LIV.apT = now; const ap = livAp(), k = JSON.stringify(ap); if (k !== LIV.apK) { LIV.apK = k; livSend(Object.assign({ t: 'ap' }, ap)); } }
   if (now - LIV.pingT > 25000) { LIV.pingT = now; livSend({ t: 'ping', c: Date.now() }); }
   if ((fno & 63) === 0) { livCount(); for (const o of others) { const s = SHEETS[o.skey]; if (s) s.seen = clock; } }

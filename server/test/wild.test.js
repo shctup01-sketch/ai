@@ -86,3 +86,43 @@ test('live: a monster that sees a player attacks them', async () => {
     a.ws.close();
   } finally { B.stop(); }
 });
+
+test('wild: the dragon roars first, then claws, sweeps its tail or breathes fire on everyone in front', () => {
+  const W = new Wild(ter(), {}), p = { cid: 'a', x: 0, z: 0, def: {} }, s = { x: -9.9, z: 3.96, type: 'draen', ready: 0, mob: null, k: 'd', boss: 1 };
+  const m = W.spawn(s); p.x = Math.round((m.x + 3) * 100); p.z = Math.round(m.z * 100); m.st = 'chase'; m.tgt = p;
+  const kinds = new Set(), avs = new Set(); let hits = 0;
+  for (let i = 0; i < 3000; i++) { for (const [q, , v, k] of W.tick(0.1, [p])) { kinds.add(k); if (v > 0) hits++; } if (m.av) avs.add(m.av); p.x = Math.round((m.x + 3) * 100); p.z = Math.round(m.z * 100); }
+  assert.ok(avs.has('skill') && avs.has('breath') && avs.has('claw') && avs.has('tail'), [...avs].join()); assert.ok(kinds.has('drag')); assert.ok(hits > 10);
+});
+
+test('live: a pet that strikes draws the monster, which then bites the pet; a client that heals past the server is put down', async () => {
+  const B = await boot();
+  try {
+    const ka = await B.acct('pppp', '소환'), a = await B.join(ka, -9504, 5544); const sa = await a.wait(m => m.t === 's' && m.ma);
+    const W = B.live.realms.get('draen').wild, m = [...W.mobs.values()][0]; m.T = Object.assign({}, m.T, { at: [100, 300], dmg: [1, 2, 0] });
+    const mx = Math.round(m.x * 100), mz = Math.round(m.z * 100);
+    a.send({ t: 'mv', x: mx + 300, z: mz, d: 0, a: 0, f: 0, h: 100, hm: 100 }); a.send({ t: 'pt', L: [[0, mx + 100, mz]] }); await new Promise(r => setTimeout(r, 150));
+    a.send({ t: 'h', L: [[m.id, 1, 0, 0, 0, 0]] }); await new Promise(r => setTimeout(r, 150));
+    assert.ok(m.tgt && m.tgt.pet, 'the pet drew it');
+    const h = await a.wait(x => x.t === 'mh' && x.pt === 0, 6000); assert.ok(h, 'the monster went for the pet');
+    // the monster hits the player hard; the client keeps saying it has full HP
+    const p = [...B.live.realms.get('draen').ps.values()][0]; a.send({ t: 'pt', L: [] }); await new Promise(r => setTimeout(r, 100));
+    for (let i = 0; i < 6; i++) { p.hpE -= 100; a.send({ t: 'mv', x: mx + 300 + i, z: mz, d: 0, a: 0, f: 0, h: 100, hm: 100 }); await new Promise(r => setTimeout(r, 60)); }
+    const d = await a.wait(x => x.t === 'hp' && x.v === 0, 2000); assert.ok(d, 'put down'); assert.ok(p.dead);
+    a.send({ t: 'h', L: [[m.id, 5]] }); await new Promise(r => setTimeout(r, 100)); assert.equal(m.by.get(ka.cid), 1, 'no hits while down');
+    a.send({ t: 'mv', x: mx + 400, z: mz, d: 0, a: 5, f: 1, h: 0, hm: 100 }); await new Promise(r => setTimeout(r, 60)); a.send({ t: 'mv', x: mx + 400, z: mz, d: 0, a: 0, f: 0, h: 100, hm: 100 }); await new Promise(r => setTimeout(r, 100));
+    assert.ok(!p.dead && !p.down, 'back up after the client showed it down');
+    a.ws.close();
+  } finally { B.stop(); }
+});
+
+test('live: a walk into a wall is refused and the player put back; a jump is let through', async () => {
+  const B = await boot();
+  try {
+    const T = ter(); let wx = null; for (let d = 0.5; d < 60; d += 0.25) if (T.blocked(-9.9 + d, 3.96, 0.05)) { wx = -9.9 + d; break; } assert.ok(wx, 'a wall east of the spawn');
+    const ka = await B.acct('wwww', '벽꾼'), a = await B.join(ka, Math.round((wx - 1) * 100), 396); await a.wait(m => m.t === 's', 800);
+    a.send({ t: 'mv', x: Math.round((wx + 0.3) * 100), z: 396, d: 2, a: 1 }); const back = await a.wait(m => m.t === 'pos'); assert.ok(back); assert.equal(back.x, Math.round((wx - 1) * 100));
+    a.send({ t: 'mv', x: -9504, z: 5544, d: 0, a: 0 }); assert.equal(await a.wait(m => m.t === 'pos', 300), null, 'a teleport is not a walk');
+    a.ws.close();
+  } finally { B.stop(); }
+});
