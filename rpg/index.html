@@ -94,6 +94,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 .pill button { width: 22px; height: 22px; border: 1px solid #000; background: linear-gradient(#3a3430, #161412); box-shadow: inset 0 0 0 1px rgba(160,132,82,.6); font-size: 15px; font-weight: 700; line-height: 1; display: grid; place-items: center; padding: 0; color: var(--brass2); }
 /* ---------- top-right icons ---------- */
 .menu { top: 6px; right: 10px; transform: scale(var(--ut, 1)); transform-origin: 100% 0; display: flex; gap: 5px; align-items: flex-start; }
+body:not(.pc) .cur { left: calc(50% - 24px); } body:not(.pc) .menu { gap: 1px; } body:not(.pc) .menu .ib { width: 44px; } body:not(.pc) .menu .ib span { font-size: 10.5px; letter-spacing: -.02em; }
 .ib { width: 48px; display: flex; flex-direction: column; align-items: center; background: none; border: 0; padding: 0; }
 .ib svg { width: 38px; height: 38px; padding: 7px; background: linear-gradient(#24211e, #0b0a09); border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(160,132,82,.5), inset 0 0 10px rgba(0,0,0,.9), 0 2px 6px rgba(0,0,0,.6); }
 .ib span { margin-top: -1px; font-size: 11px; font-weight: 700; color: var(--bone); font-family: "Nanum Myeongjo", serif; }
@@ -969,13 +970,14 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=338" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=339" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32" viewBox="0 0 32 32"><defs><radialGradient id="gg" cx=".34" cy=".3" r=".85"><stop offset="0" stop-color="#e6fff4"/><stop offset=".42" stop-color="#3cc597"/><stop offset="1" stop-color="#0a4a39"/></radialGradient></defs><circle cx="16" cy="16" r="13" fill="url(#gg)" stroke="#04241b" stroke-width="1.4"/><circle cx="16" cy="16" r="9.8" fill="none" stroke="#e6fff4" stroke-opacity=".45" stroke-width=".9"/><path d="M20.6 11.4a6.2 6.2 0 1 0 0 9.2" fill="none" stroke="#063a2c" stroke-width="2.8" stroke-linecap="round"/><path d="M20.1 10.9a6.2 6.2 0 1 0 0 9.2" fill="none" stroke="#f2fff9" stroke-width="1.1" stroke-linecap="round" stroke-opacity=".75"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
     <button class="ib tap cashb" data-open="cash"><svg viewBox="0 0 24 24"><g fill="none" stroke-linecap="round"><circle cx="12" cy="12" r="8.6" fill="#1f8a68" fill-opacity=".5" stroke="#d4c29a" stroke-width="1.5"/><path d="M15.2 9a4.2 4.2 0 1 0 0 6" stroke="#e6fff4" stroke-width="1.7"/></g></svg><span class="stroke">캐시샵</span></button>
     <button class="ib tap" data-open="guild"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l7 2.5v6c0 4.4-3 7.8-7 9.5-4-1.7-7-5.1-7-9.5v-6z"/><path d="M8.5 9.5l7 6M15.5 9.5l-7 6" stroke="#c84a3a"/></g></svg><span class="stroke">혈맹</span></button>
     <button class="ib tap" data-open="trade"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h13.5M14.5 5.5l3 3-3 3M20 15.5H6.5M9.5 12.5l-3 3 3 3"/></g><circle cx="5.5" cy="8.5" r="2.2" fill="#e8c56a" stroke="#6a4a1a" stroke-width=".8"/><circle cx="18.5" cy="15.5" r="2.2" fill="#e8c56a" stroke="#6a4a1a" stroke-width=".8"/></svg><span class="stroke">거래소</span></button>
+    <button class="ib tap" data-open="codex"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M12 6.5c-2.2-1.6-5-2-8-1.6v12.6c3-.4 5.8 0 8 1.6 2.2-1.6 5-2 8-1.6V4.9c-3-.4-5.8 0-8 1.6z"/><path d="M12 6.5v12.6"/><path d="M6.5 8.6c1.4-.1 2.6.1 3.6.6M6.5 11.4c1.4-.1 2.6.1 3.6.6M13.9 9.2c1-.5 2.2-.7 3.6-.6" stroke="#a08452" stroke-width="1.1"/></g><path d="M16 11.2l1.3 1.7 1.3-1.7v5.4l-1.3-1-1.3 1z" fill="#c84a3a"/></svg><span class="stroke">백과사전</span></button>
     <button class="ib tap" data-open="shop"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M8 20h8M5 7h14"/><path d="M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/><circle cx="12" cy="4" r="1"/></g></svg><span class="stroke">상점</span></button>
     <button class="ib tap" data-open="bag"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 9l2-4h12l2 4"/><path d="M9 9v4h6V9"/><path d="M12 13v1.5"/></g></svg><span class="stroke">가방</span></button>
     <button class="ib tap" data-open="skills"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h10.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h10.5"/><path d="M11.2 7.2l1 2.1 2.2.3-1.6 1.5.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.5 2.2-.3z"/><path d="M19.5 8v10"/></g></svg><span class="stroke">스킬</span></button><button class="ib tap" data-open="settings"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/></g></svg><span class="stroke">설정</span></button>
@@ -1053,14 +1055,14 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=338"></script>
+<script src="audio.js?v=339"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 338;
+const CELL = 80, AX = 40, AY = 60, V = 339;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -2587,7 +2589,7 @@ const MT = {
 MT.pet = { name: '황금 여우', lv: 999, spr: 'fox_field', dsc: 0.72, tint: [['multiply', '#ffc65a', 0.6], ['source-atop', '#fff0b0', 0.12]] };   // 루팅 펫 (임시 모델: 들여우를 금빛으로 칠해 씀) — 몬스터 목록이 아니라 drawMob 그리기용
 // 흑룡 드라엔: 아직 서식지가 없어 시험 링크(?draen=1, 오프라인)로만 마을 옆에 불러낸다 — 능력치는 임시 값.
 // dragon: 물기(atk)·앞발 할퀴기(claw)·꼬리 휩쓸기(tail)·불뿜기(breath)·포효(skill) 가운데 골라 쓴다 (dragonPick / dragonFar / dragonHit)
-MT.draen = { name: '흑룡 드라엔', mv: [2.4, 0.62], lv: 70, hp: 40000, ac: -8, hitB: 40, dmg: [4, 10, 60], sc: 6, aggro: 14, exp: 0, gold: 0, pot: 0, re: 1800, elite: 1, boss: 1, spr: 'draen', dsc: 1.2, dragon: 1 };
+MT.draen = { name: '흑룡 드라엔', mv: [2.4, 0.62], lv: 70, hp: 40000, ac: -8, hitB: 40, dmg: [4, 10, 60], sc: 6, aggro: 14, exp: 0, gold: 0, pot: 0, re: 1800, elite: 1, boss: 1, spr: 'draen', dsc: 1.2, dragon: 1, drop: 'w70' };   // 드롭: 둥지에 사는 최고 레벨(죽음의 기사) 표 + XDROP (표가 없으면 들쥐 표로 떨어지던 것)
 // dungeon bosses (one on the last floor of each dungeon, BOSS_AT). Stats and drops are provisional: about 12x the HP of an elite of the floor's level
 Object.assign(MT, {
   boss_goblin: { name: '고블린 대장', mv: [2.6, 0.8], lv: 8, hp: 700, ac: 7, hitB: 4, dmg: [1, 6, 8], sc: 1.4, aggro: 6, exp: 500, gold: 200, pot: 1, re: 1800, elite: 1, boss: 1, spr: 'boss_goblin', dsc: 1.35, drop: 'w10' },
@@ -3045,11 +3047,13 @@ function petCast(p, T) { const D = PETD[p.sum], ps = D.ps, L = p.lv; p.mp -= p.m
   else if (p.sum === 'bear') { shake = Math.max(shake, 3); addFx({ t: 'puff', x: p.x, z: p.z, life: 0.55, r: 1.8 }); SND.play('yelp', p.x, p.z, { size: 2 }); for (const m of alive(p.x, p.z, 3.2)) { if (m.kind !== 'wolf' || m.dead) continue; sumHit(p, m, 1.3); if (!m.dead && !isBoss(m) && !MT[m.type].dragon) { m.stunT = Math.max(m.stunT || 0, 1.5); m.tgp = p; m.tgT = clock + 5; } } }
   else { sumHit(p, T, 1.5); P.lionT = clock + 10; for (const q of SUM) if (!q.dead) q.sb.p_roar = 10; natFx('n_roar', p); SND.play('yelp', p.x, p.z, { size: 2 }); }
   log(`${p.name}의 ${ps.n}!`); }
-// 사냥 경험치는 주인과 곁에 나와 있는 소환수가 똑같이 나눈다 (늑대 하나면 반반, 둘이면 셋이 1/3씩). 소환수는 주인의 레벨을 넘지 못한다
-function sumExp(v) { const L = SUM.filter(p => !p.dead); if (NET || !L.length) return 0; const each = v / (L.length + 1), sh = Math.max(1, Math.round(each * L.length));
-  for (const p of L) { const st = S.pets[p.sum]; st.exp += each; while (st.exp >= petNeed(st.lv)) { if (st.lv >= S.lv) { st.exp = petNeed(st.lv) - 1; break; } st.exp -= petNeed(st.lv); st.lv++; const g0 = p.stg, n0 = p.name; sumFit(p); p.hp = p.max; addFx({ t: 'lvup', x: p.x, z: p.z, life: 1.4, nos: 1 }); natFx('n_heal', p);
+// 사냥 경험치는 주인과 곁에 나와 있는 소환수가 똑같이 나눈다 (늑대 하나면 반반, 둘이면 셋이 1/3씩). 소환수는 주인의 레벨을 넘지 못한다:
+// 주인 레벨에 닿아 더 받을 수 없는 소환수는 나눔에서 빠지고, 받다가 한도에 닿으면 넘친 몫은 주인에게 돌아간다
+const petFull = st => st.lv >= S.lv && st.exp >= petNeed(st.lv) - 1;
+function sumExp(v) { const L = SUM.filter(p => !p.dead && !petFull(S.pets[p.sum])); if (NET || !L.length) return 0; const each = v / (L.length + 1); let back = 0;
+  for (const p of L) { const st = S.pets[p.sum]; st.exp += each; while (st.exp >= petNeed(st.lv)) { if (st.lv >= S.lv) { back += st.exp - (petNeed(st.lv) - 1); st.exp = petNeed(st.lv) - 1; break; } st.exp -= petNeed(st.lv); st.lv++; const g0 = p.stg, n0 = p.name; sumFit(p); p.hp = p.max; addFx({ t: 'lvup', x: p.x, z: p.z, life: 1.4, nos: 1 }); natFx('n_heal', p);
       if (p.stg !== g0) { toast(`${n0}이(가) ${p.name}(으)로 자랐습니다!`); log(`${n0}이(가) 무럭무럭 자라 ${p.name}이(가) 되었습니다! (Lv. ${st.lv})`); natFx('n_breath', p); } else log(`${p.name}의 레벨이 올랐습니다! (Lv. ${st.lv})`); } }
-  return sh; }
+  return Math.max(0, Math.round(each * L.length - back)); }
 let SUM0 = 0, JOB0 = 0; const SUMF = { a: Math.PI, x: null, z: null, vx: 0, vz: 0, sp: 0 };
 function updateSum(dt) { if (NET) return; if (!JOB0 && clock > 3) { JOB0 = 1; jobAsk(); } if (CID !== 'archer' || S.job !== 'd') { if (SUM.length) SUM.length = 0; return; }
   if (!SUM0) { SUM0 = 1; for (const k of S.sum) if (PETD[k] && known(PETD[k].sk)) sumNew(k, true); }
@@ -5102,6 +5106,7 @@ function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CAS
   else if (kind === 'guild') h = gdHtml();
   else if (kind === 'trade') h = mkHtml();
   else if (kind === 'mkguide') h = mkguideHtml();
+  else if (kind === 'codex') h = window.cdxHtml ? cdxHtml() : (cdxLoad(), '<h3>백과사전</h3><p>기록을 펼치는 중…</p>');
   else if (kind.startsWith('lot:')) { const i = +kind.slice(4), e = MKT.ents[i]; if (e && e.vd === 2) { kind = 'vend'; h = vendHtml(); } else h = e && e.vd ? stallHtml(i) : lotHtml(i); }
   else if (kind === 'vend') h = vendHtml();
   else if (kind === 'qslot') h = qHtml();
@@ -5112,7 +5117,7 @@ function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CAS
   else h = `<h3>${{ event: '이벤트', gems: '캐시 충전', menu: '메뉴' }[kind] || '알림'}</h3><p>아직 준비 중인 기능이에요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   // re-rendering the same window keeps every scrolled box (bag grid, item info, shop list…) where it was
   const keep = dlgKind === kind && $('modal').classList.contains('on') ? [...d.querySelectorAll('*')].map((e, i) => e.scrollTop > 0 ? [e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim(), d.querySelectorAll(e.tagName).length && [...d.querySelectorAll(e.tagName)].indexOf(e), e.scrollTop] : null).filter(Boolean) : [];
-  d.innerHTML = h; ipopPlace(d); for (const [k, ix, y] of keep) { const e = [...d.querySelectorAll(k.split('.')[0])][ix]; if (e && e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim() === k) e.scrollTop = y; } d.classList.toggle('wide', /^(menu|char|bag|skills|job)$/.test(kind)); d.classList.toggle('cashd', kind === 'cash'); d.classList.toggle('gdd', kind === 'guild'); d.classList.toggle('mkd', kind === 'trade' || kind === 'vend' || /^lot:/.test(kind) && h.indexOf('vd-hd') >= 0); $('dlg').classList.toggle('vdst', /^lot:/.test(kind) && h.indexOf('vd-hd') >= 0);  d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on'); invFit();
+  d.innerHTML = h; ipopPlace(d); for (const [k, ix, y] of keep) { const e = [...d.querySelectorAll(k.split('.')[0])][ix]; if (e && e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim() === k) e.scrollTop = y; } d.classList.toggle('wide', /^(menu|char|bag|skills|job)$/.test(kind)); d.classList.toggle('cashd', kind === 'cash'); d.classList.toggle('gdd', kind === 'guild'); d.classList.toggle('cxd', kind === 'codex' && !!window.cdxHtml); if (kind === 'codex' && window.cdxPost) cdxPost(d); d.classList.toggle('mkd', kind === 'trade' || kind === 'vend' || /^lot:/.test(kind) && h.indexOf('vd-hd') >= 0); $('dlg').classList.toggle('vdst', /^lot:/.test(kind) && h.indexOf('vd-hd') >= 0);  d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on'); invFit();
 }
 // ---- status window + bag (one two-pane window, opened from the portrait, 가방 or the menu) ----
 const INV = { sel: '' };
@@ -5172,6 +5177,8 @@ function invHtml() { const st = ST.st, sel = INV.sel, bagL = bagItems(), items =
 function bagOut(cid, n, sell) { let id, b = null, max; if (cid[0] === 'c') { id = cid.slice(2); max = cGet(id); } else { b = S.bag[+cid.slice(1)]; if (!b) return; id = b.id; max = b.n || 1; } n = n ? Math.min(n, max) : max; if (n <= 0) return; const it = IT[id];
   if (b) { if (b.n > n) b.n -= n; else S.bag.splice(S.bag.indexOf(b), 1); } else cAdd(id, -n);
   if (sell) { const g = sellP(it) * n; S.gold += g; log(`${it.n}${n > 1 ? ' ' + n + '개' : ''}을(를) 팔았습니다. (+${fmt(g)} 루엔)`); } else log(`${b ? iname(b) : it.n}${n > 1 ? ' ' + n + '개' : ''}을(를) 버렸습니다.`); wUpd(); save(); }
+// 백과사전은 처음 열 때 codex.js를 불러온다 (게임 첫 로딩에 무게를 더하지 않게)
+function cdxLoad() { if (cdxLoad.on) return; cdxLoad.on = 1; const e = document.createElement('script'); e.src = 'codex.js?v=' + V; e.onload = () => { if (!window.CDX_MAKE) return; CDX_MAKE({ AV, MT, DROP, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg, get WORLD() { return WORLD; }, get CID() { return CID; }, get UI() { return UI; } }); window.CDX_MAKE = null; if (dlgKind === 'codex' && $('modal').classList.contains('on')) openDlg('codex'); }; e.onerror = () => { cdxLoad.on = 0; toast('백과사전을 불러오지 못했어요'); }; document.body.appendChild(e); }
 const closeDlg = () => { $('modal').classList.remove('on'); invFit(); };
 $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a;
   if (k.startsWith('tp:') && WORLD) { const T = WORLD.towns[+k.slice(3)], c = tpCost(tpHere(), T); if (S.gold < c) { toast('루엔이 부족합니다'); return; } S.gold -= c; $('modal').classList.remove('on'); const a = T.a || T.p; teleport(a[0], a[1], T.n); return; }
@@ -5182,6 +5189,7 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (NET && /^buy/.test(k)) netBuy(k);
   else if (/^g(cr_|make$|join_|tab_|day$|don_|nt|leave|rec$|put_|get_|buy_)/.test(k)) gdAct(k);
   else if (/^mk/.test(k)) mkAct(k);
+  else if (/^cx[tcsg]/.test(k)) { if (window.cdxAct) cdxAct(k); }
   else if (/^vd/.test(k)) vdAct(k);
   else if (k.startsWith('cst_')) { CASH.tab = k.slice(4); CASH.pop = CASH.got = CASH.pay = null; const g = $('dlg').querySelector('.cs-main'); if (g) g.scrollTop = 0; SND.ui('click'); openDlg('cash'); }
   else if (k.startsWith('cp_')) { CASH.pop = k.slice(3); CASH.q = 1; CASH.got = CASH.pay = null; SND.ui('click'); openDlg('cash'); }

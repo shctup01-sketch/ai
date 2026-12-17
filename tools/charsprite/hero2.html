@@ -276,6 +276,16 @@ const GRIP = { bow: { p: [0.0, 0.09, 0.03], r: [0, Math.PI / 2, Math.PI / 2] }, 
   const out = document.createElement('canvas'), ox = out.getContext('2d'); window.SHEET = out;
   const YAW = (U.C.yaw || 0) * Math.PI / 180;   // models.json "yaw" (deg): a model built facing away from the camera is turned round so row 0 faces down
   if (Q.get('port')) { ground.visible = false; U.w.visible = false; root.rotation.y = -0.45 + YAW; pose('idle', 0.2); const hp = U.B.Head.getWorldPosition(V()); cam.fov = 22; cam.updateProjectionMatrix(); cam.position.set(hp.x + 0.15, hp.y + 0.12, hp.z + 1.55); cam.lookAt(hp.x + 0.05, hp.y - 0.12, hp.z); R.render(scene, cam); out.width = CELL; out.height = CELL; ox.drawImage(R.domElement, 0, 0); window.DONE = 1; return; }
+  // ?full=1: the whole body (weapon in hand) in a three-quarter view, framed to fit, no ground: the encyclopedia's picture of a monster
+  if (Q.get('full')) { ground.visible = false; scene.traverse(n => { if (n.isMesh && n !== ground && (n.material.isShaderMaterial || n.material.isShadowMaterial)) { let p = n; while (p && p !== root) p = p.parent; if (!p) n.visible = false; } });   // a flyer's projected shadow too
+    root.rotation.y = -0.6 + YAW; pose('idle', 0.2); root.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(root), c = bx.getCenter(V()), sz = bx.getSize(V());
+    // skinned bounds are the bind pose (a flyer hovers well above them): frame wide first, find the body in the pixels, then render just that square (setViewOffset)
+    cam.fov = 20; cam.updateProjectionMatrix(); const h = Math.max(sz.y, Math.max(sz.x, sz.z) * 0.85) * 3.2, dist = h / 2 / Math.tan(cam.fov * Math.PI / 360);
+    cam.position.set(c.x + dist * 0.06, c.y + dist * 0.26, c.z + dist * 0.96); cam.lookAt(c.x, c.y - h * 0.02, c.z); R.render(scene, cam);
+    const gl = R.getContext(), px = new Uint8Array(CELL * CELL * 4); gl.readPixels(0, 0, CELL, CELL, gl.RGBA, gl.UNSIGNED_BYTE, px); let x0 = CELL, y0 = CELL, x1 = -1, y1 = -1;
+    for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) if (px[(y * CELL + x) * 4 + 3] > 16) { const yy = CELL - 1 - y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+    if (x1 >= 0) { const side = Math.max(x1 - x0, y1 - y0) * 1.08 + 4, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; cam.setViewOffset(CELL, CELL, cx - side / 2, cy - side / 2, side, side); R.render(scene, cam); }
+    out.width = CELL; out.height = CELL; ox.drawImage(R.domElement, 0, 0); window.DONE = 1; return; }
   if (Q.get('look')) { const rows = (Q.get('rows') || 'idle').split(','); out.width = CELL * 4; out.height = CELL * rows.length; rows.forEach((k, r) => [0, 1, 2, 6].forEach((d, i) => { root.rotation.y = d * Math.PI / 4 + YAW; pose(k, +(Q.get('t') || 0.3)); R.render(scene, cam); ox.drawImage(R.domElement, i * CELL, r * CELL); })); window.DONE = 1; return; }
   const rows = (Q.get('rows') || 'idle').split(','); out.width = CELL * FR; out.height = CELL * rows.length; root.rotation.y = DIR * Math.PI / 4 + YAW;
   // drawing archers: where the arrow leaves on the release frame (atk frame ?hit=, default 6), px in this cell from the foot point (x, y) + depth toward the viewer (px at 1 m = its x scale); the game's arrow starts there
