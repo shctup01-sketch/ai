@@ -190,11 +190,17 @@ Everything that creates value is rolled on the server: `src/econ.js` (the rules,
   into it while the owner is away; sales and bought goods wait on the stand until collected. A stand whose time ran out keeps
   everything but nobody can trade with it; taking it down returns the goods, the sales and the held gold. Online there are no
   hired sellers or passing buyers: every stand is a player's.
+- **1:1 교환** (`src/trade.js`, `trls` / `trpost` / `trunpost` / `trask` / `tracc` / `trno` / `trset` / `trlock` / `trok`): between
+  two players online on the same realm. One puts up a request on the realm's board (with a note), another asks, the first
+  accepts; both lay out goods (bag cells, checked against the save) and 루엔, press 확인 and then 교환. Any change to an offer
+  takes both 확인 off. When both have pressed 교환 the server checks both saves again (goods, 루엔, bag room) and swaps them in
+  one transaction; the other player's stored copy moves on a step, so a save they send from before the swap cannot undo it.
+  Boards and sessions live in memory (a restart only cancels open trades).
 - A new character starts from the server's starting state, whatever the client sent.
 
 `shared/gamedata.json` is the client's own tables (monsters, drop tables, items, skills, quests, recipes, cash shop), dumped
 by `node tools/gamedata.js` (Playwright). Re-run it after changing those tables in `rpg/index.html`.
 
 Not on the server yet: monster HP, movement and damage still run on the client (the server bounds what a kill can be worth,
-not whether the fight happened). The 1:1 trade still runs as the client's single-player simulation, so online the game holds
-it ("준비 중") instead of letting a save create value.
+not whether the fight happened). Every economy action (shop, enchant, craft, cash, 거래소, 혈맹, 자판대, 1:1 교환) is a
+server op online; offline play keeps its single-player simulation (hired sellers, NPC traders).

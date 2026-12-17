@@ -414,6 +414,7 @@ b.hi { color: #ffd36a !important; } b.bl { color: #9fd8ff !important; } b.cu { c
 .mk-pop > div { width: min(480px, 92%); display: flex; flex-direction: column; gap: 8px; } .dlg .mk-sel { margin: 0; font-size: 12.5px; color: #d6ccb6; } .mk-pop .row { justify-content: flex-end; }
 .tr-req { display: flex; flex-direction: column; gap: 6px; } .dlg .tr-req > p { margin: 0 0 2px; }
 .tr-c { display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: rgba(0,0,0,.4); box-shadow: inset 0 0 0 1px rgba(160,132,82,.2); } .tr-c > div { flex: 1; min-width: 0; }
+.tr-c.tr-my { background: linear-gradient(90deg, rgba(70,48,20,.55), rgba(0,0,0,.4)); box-shadow: inset 0 0 0 1px rgba(196,158,92,.45); margin-bottom: 4px; } .tr-c input { width: 100%; height: 30px; margin-top: 3px; padding: 0 9px; background: #070605; border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(160,132,82,.45); color: var(--bone); font: 700 13px "Noto Sans KR", sans-serif; outline: none; } .tr-c input:focus { box-shadow: inset 0 0 0 1px var(--brass2); }
 .tr-c b { display: block; font: 800 14px "Nanum Myeongjo", serif; color: var(--bone); } .tr-c b i { font: 700 11px "Noto Sans KR", sans-serif; font-style: normal; color: var(--dim); margin-left: 4px; }
 .tr-c small { display: block; font-size: 12.5px; color: #d6ccb6; } .tr-c em { font-style: normal; font-weight: 800; padding: 0 5px; margin-right: 4px; font-size: 11px; } .tr-c em.b { background: #2f5a1c; color: #c8f0b0; } .tr-c em.s { background: #5a2a1c; color: #ffc8b0; }
 .tr-c .btn { min-width: 92px; height: 34px; }
@@ -970,7 +971,7 @@ body.pc #game { cursor: default; }
     <div class="qbody" id="qBody"></div>
   </div>
   <div class="cur">
-    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=343" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
+    <div class="pill"><img class="pcoin" src="icons/gold.webp?v=344" alt="" draggable="false"><span class="num stroke" id="goldT"></span><button class="tap stroke" data-open="shop">+</button></div>
     <div class="pill gem"><svg viewBox="0 0 32 32" viewBox="0 0 32 32"><defs><radialGradient id="gg" cx=".34" cy=".3" r=".85"><stop offset="0" stop-color="#e6fff4"/><stop offset=".42" stop-color="#3cc597"/><stop offset="1" stop-color="#0a4a39"/></radialGradient></defs><circle cx="16" cy="16" r="13" fill="url(#gg)" stroke="#04241b" stroke-width="1.4"/><circle cx="16" cy="16" r="9.8" fill="none" stroke="#e6fff4" stroke-opacity=".45" stroke-width=".9"/><path d="M20.6 11.4a6.2 6.2 0 1 0 0 9.2" fill="none" stroke="#063a2c" stroke-width="2.8" stroke-linecap="round"/><path d="M20.1 10.9a6.2 6.2 0 1 0 0 9.2" fill="none" stroke="#f2fff9" stroke-width="1.1" stroke-linecap="round" stroke-opacity=".75"/></svg><span class="num stroke" id="gemT"></span><button class="tap stroke" data-open="gems">+</button></div>
   </div>
   <div class="menu">
@@ -1055,14 +1056,14 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=343"></script>
+<script src="audio.js?v=344"></script>
 <script>
 (() => {
 'use strict';
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 343;
+const CELL = 80, AX = 40, AY = 60, V = 344;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -2198,6 +2199,56 @@ function mkAct(k) { const pe = $('mkPr'); if (pe) MK.sp = Math.max(1, Math.floor
   if (k === 'mkcol') { const g = mkPend(); if (!g) return; S.gold += g; for (const l of S.mk.ls) l.g = 0; S.mk.ls = S.mk.ls.filter(l => l.st !== 1); log(`거래소 판매 루엔 ${fmt(g)}을(를) 정산 받았습니다.`); toast(`+${fmt(g)} 루엔`); SND.play('coins', P.x, P.z, 5); save(); return openDlg('trade'); }
   if (k.startsWith('mkt')) return trAct(k); }
 
+// online: the 1:1 trade is between players on the realm. A player puts up a request (with a note) on the board; another asks,
+// the first accepts, both lay out goods and 루엔, press 확인 and then 교환, and the server swaps them in one go. My offer is
+// kept here as bag cells (TRS.my) and sent whole on every change; the session as both sides see it comes from the server
+const TRS = { L: [], mine: null, s: null, t: 0, busy: 0, my: [], g: 0, sid: '', dk: '' };
+const TRERR = { gone: '상대가 자리를 비웠거나 교환이 끝났어요', own: '내 요청이에요', busy: '상대가 다른 모험가와 교환 중이에요', busy_me: '이미 교환 중이에요', none: '가진 것보다 많이 올릴 수 없어요', no_trade: '이 물건은 교환할 수 없어요 (캐시 상점 상품 · 귀속 물건 · 값이 없는 물건)', bad_cell: '물건이 바뀌었어요. 다시 올려 주세요', not_locked: '둘 다 확인을 눌러야 교환할 수 있어요', changed: '교환할 물건이 바뀌어 교환이 취소되었어요', full: '가방 칸이 모자라요', full_you: '상대의 가방 칸이 모자라요' };
+const trList = L => L.map(o => iname(o.b) + (o.n > 1 ? ' ' + fmt(o.n) + '개' : ''));
+function trTook(r) { const g = r.got || [], gv = r.gave || []; log(`${r.nm}님과 교환했습니다. 준 것: ${trList(gv).concat(r.gg ? [fmt(r.gg) + ' 루엔'] : []).join(', ') || '없음'} · 받은 것: ${trList(g).concat(r.g ? [fmt(r.g) + ' 루엔'] : []).join(', ') || '없음'}`); toast('교환 완료!'); SND.ui('open'); }
+function trTake(r) { if (!r) return; const was = TRS.s; TRS.L = r.L || TRS.L; if ('mine' in r) TRS.mine = r.mine; TRS.s = r.s;
+  if (r.note) { if (typeof r.note === 'string') { toast(r.note); log(r.note); } else trTook(r.note); }
+  if (r.done) trTook(r.done);
+  if (!TRS.s || TRS.s.id !== TRS.sid) { TRS.my = []; TRS.g = 0; TRS.sid = TRS.s ? TRS.s.id : ''; }
+  const s = TRS.s, open = $('modal').classList.contains('on') && dlgKind === 'trade' && MK.tab === 'tr';
+  if (s && s.st === 'ask' && !s.asker && (!was || was.id !== s.id)) { log(`${s.you.nm}님이 1:1 교환을 신청했어요. 거래소 → 1:1 교환에서 수락할 수 있어요.`); toast(`${s.you.nm}님의 교환 신청`); SND.ui('open'); }
+  if (s && s.st === 'open' && was && was.st === 'ask' && !open) { MK.tab = 'tr'; MK.pop = null; openDlg('trade'); return; }
+  const dk = JSON.stringify([TRS.L, TRS.mine, TRS.s]); if (open && dk !== TRS.dk && !(document.activeElement && /^(trM|trG)$/.test(document.activeElement.id))) { TRS.dk = dk; openDlg('trade'); } }
+function trSync(force) { if (!ONL || TRS.busy || (!force && Date.now() - TRS.t < 1500)) return; TRS.busy = 1;
+  svOp('trls', {}).then(x => { TRS.busy = 0; TRS.t = Date.now(); if (x.r) trTake(x.r); }); }
+setInterval(() => { if (ONL && (TRS.mine || TRS.s || (dlgKind === 'trade' && MK.tab === 'tr' && $('modal').classList.contains('on')))) trSync(); }, 2000);
+function trGo(op, a) { return svOp(op, a).then(x => { if (x.err) { toast(TRERR[x.err] || SVERR[x.err] || '서버가 거절했어요'); TRS.t = 0; trSync(1); return; } trTake(x.r); TRS.dk = ''; if (dlgKind === 'trade') openDlg('trade'); }); }
+const trSend = () => trGo('trset', { it: TRS.my.map(m => { const o = mkBag().find(x => x.k === m.k); return { c: m.k, n: m.n, id: o ? o.b.id : '' }; }), g: TRS.g });
+function trHtmlS() { trSync(); const s = TRS.s;
+  if (!s) { const M = TRS.mine;
+    return `<div class="tr-req"><p class="sm">교환 요청을 올린 모험가들이에요. 신청해서 상대가 받아 주면 1:1 교환 창이 열려요. 서로 올린 물건과 루엔을 확인하고 <b>둘 다 확인</b>한 뒤 <b>둘 다 교환</b>을 누르면 교환돼요.</p>
+      <div class="tr-c tr-my"><img class="tr-av" src="${AV('icons/a_mk_trade.webp')}" alt=""><div>${M ? `<b>내 교환 요청 <i>올려 둠</i></b><small>${esc(M.m || '메모 없음')} · 다른 모험가가 신청하면 알려 드려요</small>` : `<b>내 교환 요청</b><input id="trM" maxlength="40" placeholder="예: 체력 물약 삽니다 · +3 장검 팝니다" autocomplete="off" spellcheck="false">`}</div>${M ? '<button class="btn" data-a="mktup">내리기</button>' : '<button class="btn pri" data-a="mktp">올리기</button>'}</div>
+      ${TRS.L.length ? TRS.L.map((r, i) => `<div class="tr-c"><img class="tr-av" src="${AV('icons/a_mk_trade.webp')}" alt=""><div><b>${esc(r.nm)} <i>Lv${r.lv} ${CLS[r.c] ? CLS[r.c].name : ''}</i></b><small>${esc(r.m || '교환 원해요')}</small></div><button class="btn${r.busy ? ' off' : ' pri'}" data-a="mktr_${i}">${r.busy ? '교환 중' : '교환 신청'}</button></div>`).join('') : '<p class="mk-empty">지금 교환 요청을 올린 모험가가 없어요.</p>'}</div>`; }
+  if (s.st === 'ask') return `<div class="tr-req"><div class="tr-c"><img class="tr-av" src="${AV('icons/a_mk_trade.webp')}" alt=""><div><b>${esc(s.you.nm)} <i>Lv${s.you.lv} ${CLS[s.you.c] ? CLS[s.you.c].name : ''}</i></b><small>${s.asker ? '교환을 신청했어요. 상대가 받아 주기를 기다리는 중…' : '1:1 교환을 신청했어요.'}</small></div>${s.asker ? '<button class="btn" data-a="mktx">취소</button>' : '<button class="btn" data-a="mktx">거절</button><button class="btn pri" data-a="mktacc">수락</button>'}</div></div>`;
+  const B = mkBag().filter(o => mkOk(o.b.id)), used = k => (TRS.my.find(m => m.k === k) || {}).n || 0, me = s.me, you = s.you;
+  const side = (who, L, g, lock, ok, mine) => `<section class="tr-s${lock ? ' lk' : ''}"><header><b>${who}</b>${ok ? '<span class="ok">교환 누름</span>' : lock ? '<span class="ok">확인 완료</span>' : '<span>준비 중</span>'}</header><div class="tr-items">${L.length ? L.map((o, i) => `<div class="tr-i">${iIcon(o.b.id)}<div>${mkRow(o.b)}<small>${o.n > 1 ? fmt(o.n) + '개 · ' : ''}시세 ${fmt(mkV(o.b) * o.n)}</small></div>${mine ? `${IT[o.b.id].st && o.max > 1 ? `<span class="tr-n"><button data-a="mktn_${i}_-1">−</button><button data-a="mktn_${i}_1">+</button></span>` : ''}<button class="tr-x" data-a="mktrm_${i}" aria-label="빼기">✕</button>` : ''}</div>`).join('') : '<p class="mk-empty">올린 물건 없음</p>'}</div><div class="tr-gold">${mine ? `<small>루엔</small><input id="trG" type="number" inputmode="numeric" min="0" value="${g || ''}" placeholder="0"><button class="btn" data-a="mktg_1000">+1천</button><button class="btn" data-a="mktg_10000">+1만</button><button class="btn" data-a="mktg_0">0</button>` : `<small>루엔</small>${mkGold(g)}`}</div></section>`;
+  const mine = TRS.my.map(m => { const o = B.find(x => x.k === m.k); return o ? { b: o.b, n: m.n, max: o.n } : null; }).filter(Boolean), both = me.lk && you.lk;
+  return `<div class="tr-w"><div class="tr-hd"><b>${esc(you.nm)}</b>님과 교환 중 <small>Lv${you.lv} ${CLS[you.c] ? CLS[you.c].name : ''} · ${me.ok ? '상대가 교환을 누르기를 기다리는 중' : you.ok ? '상대가 교환을 눌렀어요' : both ? '둘 다 확인했어요. 교환을 누르세요' : '물건과 루엔을 올리고 확인을 누르세요'}</small></div>
+    <div class="tr-cols">${side(esc(you.nm), you.it, you.g, you.lk, you.ok, 0)}${side('나', mine, TRS.g, me.lk, me.ok, 1)}</div>
+    <div class="tr-bag"><small>내 가방 — 눌러서 교환 창에 올리기</small><div class="gd-grid">${B.map(o => mkCell(o.b, o.n - used(o.k), 'mkta_' + o.k, used(o.k) >= o.n ? ' on' : '')).join('')}</div></div>
+    <div class="row tr-act"><button class="btn" data-a="mktx">교환 취소</button><button class="btn${me.lk ? ' on' : ''}" data-a="mktl">${me.lk ? '확인 풀기' : '확인'}</button><button class="btn pri${both && !me.ok ? '' : ' off'}" data-a="mktok">${me.ok ? '기다리는 중' : '교환'}</button></div></div>`; }
+function trOnl(k) { const ge = $('trG'), s = TRS.s; let chg = 0; if (ge && s && s.st === 'open') { const v = Math.max(0, Math.min(S.gold, Math.floor(+ge.value || 0))); if (v !== TRS.g) { TRS.g = v; chg = 1; } }
+  if (k === 'mktp') { const e = $('trM'); return trGo('trpost', { m: e ? e.value : '' }); }
+  if (k === 'mktup') return trGo('trunpost', {});
+  if (k.startsWith('mktr_')) { const r = TRS.L[+k.slice(5)]; if (!r || r.busy) return; return trGo('trask', { cid: r.cid }); }
+  if (!s) return openDlg('trade');
+  if (k === 'mktacc') return trGo('tracc', {});
+  if (k === 'mktx') return trGo('trno', {});
+  if (s.st !== 'open') return;
+  const B = mkBag();
+  if (k.startsWith('mkta_')) { const id = k.slice(5), o = B.find(x => x.k === id); if (!o || !mkOk(o.b.id)) return; const m = TRS.my.find(x => x.k === id);
+    if (m) { if (m.n >= o.n) return; m.n = o.n; } else { if (TRS.my.length >= 8) return toast('한 번에 8가지까지 올릴 수 있어요'); TRS.my.push({ k: id, n: o.n }); } SND.ui('click'); return trSend(); }
+  if (k.startsWith('mktrm_')) { TRS.my.splice(+k.slice(6), 1); return trSend(); }
+  if (k.startsWith('mktn_')) { const [i, d] = k.slice(5).split('_').map(Number), m = TRS.my[i], o = m && B.find(x => x.k === m.k); if (!o) return; m.n = Math.max(1, Math.min(o.n, m.n + d)); return trSend(); }
+  if (k.startsWith('mktg_')) { const v = +k.slice(5); TRS.g = v ? Math.min(S.gold, TRS.g + v) : 0; return trSend(); }
+  if (chg) { trSend(); if (k === 'mktl' && !s.me.lk) trGo('trlock', { on: 1 }); return; }
+  if (k === 'mktl') return trGo('trlock', { on: s.me.lk ? 0 : 1 });
+  if (k === 'mktok') { if (!s.me.lk || !s.you.lk || s.me.ok) return; return trGo('trok', {}); } }
 // ---- 1:1 교환. 상대(지금은 NPC 모험가)는 교환 요청을 올려 두고, 내가 신청하면 교환 창이 열린다.
 //   상대는 자기가 올린 것의 시세와 내가 올린 것의 시세를 견주어 확인을 누른다 (원하는 물건은 시세보다 25% 더 쳐 준다).
 function trGen() { const lv = S.lv, c = rnd(GCLS), nm = mkNm(), mine = mkBag().filter(o => mkOk(o.b.id) && IT[o.b.id].st);
@@ -2206,7 +2257,7 @@ function trGen() { const lv = S.lv, c = rnd(GCLS), nm = mkNm(), mine = mkBag().f
   let x = mkGen(); for (let k = 0; k < 20 && mkV(x.b) * x.n < 300; k++) x = mkGen(); x.b.n = x.n; return { nm, c, lv: Math.max(1, Math.min(70, lv + (Math.random() * 16 - 8 | 0))), ty: 'sell', give: [x.b], g: 0, ask: mkNice(mkV(x.b) * x.n * (0.85 + Math.random() * 0.1)), t: Date.now() }; }
 function trReqs() { const R = S.mkR || (S.mkR = { t: 0, L: [] }); if (Date.now() - R.t > 30 * 6e4) { R.L = R.L.filter(() => Math.random() < 0.3); while (R.L.length < 4) R.L.push(trGen()); R.t = Date.now(); } return R.L; }
 const trVal = (L, want) => L.reduce((a, o) => a + mkV(o.b) * o.n * (want && o.b.id === want ? 1.25 : 1), 0);
-function trHtml() { const T = MK.tr;
+function trHtml() { if (ONL) return trHtmlS(); const T = MK.tr;
   if (!T) { const R = trReqs(); return `<div class="tr-req"><p class="sm">교환 요청을 올린 모험가들이에요. 신청하면 1:1 교환 창이 열려요. 서로 올린 물건과 루엔을 확인하고 <b>둘 다 확인</b>을 누르면 교환할 수 있어요.</p>${R.map((r, i) => `<div class="tr-c">${r.ty === 'buy' ? iIcon(r.want) : iIcon(r.give[0].id)}<div><b>${esc(r.nm)} <i>Lv${r.lv} ${CLS[r.c] ? CLS[r.c].name : ''}</i></b><small>${r.ty === 'buy' ? `<em class="b">삽니다</em> ${IT[r.want].n} ${fmt(r.wn)}개 → ${fmt(r.g)} 루엔 드려요` : `<em class="s">팝니다</em> ${esc(iname(r.give[0]))}${r.give[0].n > 1 ? ' ' + fmt(r.give[0].n) + '개' : ''} · ${fmt(r.ask)} 루엔 정도면 좋아요`}</small></div><button class="btn pri" data-a="mktr_${i}">교환 신청</button></div>`).join('')}</div>`; }
   const r = T.r, their = r.give.map(b => ({ b, n: b.n || 1 })), B = mkBag().filter(o => mkOk(o.b.id)), used = k => (T.my.find(m => m.k === k) || {}).n || 0;
   const side = (who, L, g, lock, me) => `<section class="tr-s${lock ? ' lk' : ''}"><header><b>${who}</b>${lock ? '<span class="ok">확인 완료</span>' : '<span>준비 중</span>'}</header><div class="tr-items">${L.length ? L.map((o, i) => `<div class="tr-i">${iIcon(o.b.id)}<div>${mkRow(o.b)}<small>${o.n > 1 ? fmt(o.n) + '개 · ' : ''}시세 ${fmt(mkV(o.b) * o.n)}</small></div>${me ? `${IT[o.b.id].st && o.max > 1 ? `<span class="tr-n"><button data-a="mktn_${i}_-1">−</button><button data-a="mktn_${i}_1">+</button></span>` : ''}<button class="tr-x" data-a="mktrm_${i}" aria-label="빼기">✕</button>` : ''}</div>`).join('') : '<p class="mk-empty">올린 물건 없음</p>'}</div><div class="tr-gold">${me ? `<small>루엔</small><input id="mkTg" type="number" inputmode="numeric" min="0" value="${g || ''}" placeholder="0"><button class="btn" data-a="mktg_1000">+1천</button><button class="btn" data-a="mktg_10000">+1만</button><button class="btn" data-a="mktg_0">0</button>` : `<small>루엔</small>${mkGold(g)}`}</div></section>`;
@@ -2217,7 +2268,7 @@ function trHtml() { const T = MK.tr;
     <div class="tr-bag"><small>내 가방 — 눌러서 교환 창에 올리기</small><div class="gd-grid">${B.map(o => mkCell(o.b, o.n - used(o.k), 'mkta_' + o.k, used(o.k) >= o.n ? ' on' : '')).join('')}</div></div>
     <div class="row tr-act"><button class="btn" data-a="mktx">교환 취소</button><button class="btn${T.ml ? ' on' : ''}" data-a="mktl">${T.ml ? '확인 풀기' : '확인'}</button><button class="btn pri${T.ml && T.pl ? '' : ' off'}" data-a="mktok">교환</button></div></div>`;
   return h; }
-function trAct(k) { const ge = $('mkTg'), T = MK.tr; if (ge && T) { const v = Math.max(0, Math.min(S.gold, Math.floor(+ge.value || 0))); if (v !== T.g) { T.g = v; T.ml = T.pl = 0; } }
+function trAct(k) { if (ONL) return trOnl(k); const ge = $('mkTg'), T = MK.tr; if (ge && T) { const v = Math.max(0, Math.min(S.gold, Math.floor(+ge.value || 0))); if (v !== T.g) { T.g = v; T.ml = T.pl = 0; } }
   if (k.startsWith('mktr_')) { const r = trReqs()[+k.slice(5)]; if (!r) return; MK.tr = { r, my: [], g: 0, ml: 0, pl: 0, msg: r.ty === 'buy' ? `안녕하세요! ${IT[r.want].n} ${fmt(r.wn)}개 있으시면 ${fmt(r.g)} 루엔 드릴게요.` : `안녕하세요! ${fmt(r.ask)} 루엔 정도 생각하고 있어요.` };
     if (r.ty === 'buy') { const o = mkBag().find(x => x.b.id === r.want); if (o) MK.tr.my.push({ k: o.k, n: Math.min(o.n, r.wn) }); } SND.ui('open'); return openDlg('trade'); }
   if (!T) return openDlg('trade');
@@ -5291,7 +5342,6 @@ function invHtml() { const st = ST.st, sel = INV.sel, bagL = bagItems(), items =
     <button class="x" data-a="close" aria-label="닫기">✕</button></div>`; }
 // sell or throw away n (0 = all) of the bag cell 'c_<counter id>' or 'b<index>'
 // online shop: buying and selling go through the server (the legacy buttons map to the same items)
-const SVGATE = /^(mktok$)/;
 function svShop(k) { let id, n, sell = null;
   if (k.startsWith('ss_')) { const i = k.lastIndexOf('_'); sell = k.slice(3, i); n = +k.slice(i + 1); }
   else if (k.startsWith('sb_')) { const i = k.lastIndexOf('_'); id = k.slice(3, i); n = +k.slice(i + 1); } else { id = { buy1: 'hp1', buy10: 'hp1', buyW: 'scrW', buyA: 'scrA', buyS: 'ps' }[k]; n = k === 'buy10' ? 10 : 1; }
@@ -5312,7 +5362,6 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'qacc') { S.qa = 1; S.qn = 0; save(); renderQuest(); const q = curQ(); log(`[${q.t}] 수락 — ${q.d} ${qGoal()}`); toast('퀘스트 수락'); openDlg(dlgKind); }
   else if (k === 'qrw') qReward();
   else if (ONL && /^(sb_|buy1$|buy10$|buyW$|buyA$|buyS$|ss_)/.test(k)) svShop(k);
-  else if (ONL && SVGATE.test(k)) toast('온라인 서버에서는 아직 준비 중이에요');
   else if (NET && /^buy/.test(k)) netBuy(k);
   else if (/^g(cr_|make$|join_|tab_|day$|don_|nt|leave|rec$|put_|get_|buy_)/.test(k)) gdAct(k);
   else if (/^mk/.test(k)) mkAct(k);

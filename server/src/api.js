@@ -21,8 +21,8 @@
 // Errors: HTTP 4xx with {err: code}. Identity fields inside a save (owner, server, name, class) are always
 // rewritten from the server's own row, so a tampered save cannot move a character to another account or rename it.
 const { Bucket } = require('./ratelimit');
-const E = require('./econ'), { Ops } = require('./ops'), { Where } = require('./where'), { Market } = require('./market'), { Guild } = require('./guild'), { Stall } = require('./stall');
-const READ_OPS = new Set(['mkls', 'gls', 'gme', 'vdls', 'trls']);   // ops that only look
+const E = require('./econ'), { Ops } = require('./ops'), { Where } = require('./where'), { Market } = require('./market'), { Guild } = require('./guild'), { Stall } = require('./stall'), { Trade } = require('./trade');
+const READ_OPS = new Set(['mkls', 'gls', 'gme', 'vdls', 'trls', 'trpost', 'trunpost', 'trask', 'tracc', 'trno', 'trset', 'trlock']);   // ops that change nothing in the save
 // the fields only the server may raise; sent back to the client after an op or a clamped save
 const GUARDED = ['lv', 'exp', 'gold', 'gem', 'pot', 'scrW', 'scrA', 'bp', 'bag', 'eq', 'skl', 'bss', 'bx', 'cbl', 'cb', 'cbw', 'cdf', 'ttl', 'pets', 'qi', 'qa', 'qn', 'qGoal', 'kills', 'job'];
 const gpart = d => { const o = {}; for (const k of GUARDED) o[k] = d[k] === undefined ? null : d[k]; o.gs = (d._sv || {}).gs || 0; return o; };
@@ -40,7 +40,7 @@ class Api {
   constructor({ cfg, db, ipOf, live, ops }) {
     this.cfg = cfg; this.db = db; this.ipOf = ipOf; this.live = live || null;
     this.ops = ops || new Ops({ where: cfg.NO_WHERE ? null : new Where(cfg.WORLD_JSON) });
-    this.opAcc = new Map(); this.market = new Market(db); this.guild = new Guild(db, { online: cid => !!(this.live && this.live.posOf && this.live.posOf(cid)) }); this.stall = new Stall(db); this.svc = [this.market, this.guild, this.stall];
+    this.opAcc = new Map(); this.market = new Market(db); this.guild = new Guild(db, { online: cid => !!(this.live && this.live.posOf && this.live.posOf(cid)) }); this.stall = new Stall(db); this.trade = new Trade(db, { online: cid => !(this.live && this.live.posOf) || !!this.live.posOf(cid) }); this.svc = [this.market, this.guild, this.stall, this.trade];
     this.origins = cfg.ORIGINS ? new Set(cfg.ORIGINS.split(',').map(s => s.trim())) : null;
     this.authIp = new Map();   // ip -> bucket for register/login (brute force)
     this.callAcc = new Map();  // account -> bucket for everything else

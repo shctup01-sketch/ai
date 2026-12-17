@@ -202,3 +202,33 @@ test('자판대: a real stand per realm — set up, lay out, buy from it, sell i
     assert.equal(T.api.stall.near([0, 0], 3), false); const L = T.api.stall.mkt.lots[3]; assert.equal(T.api.stall.near([L[0] + 2, L[1] + 3], 3), true);
   } finally { T.stop(); }
 });
+
+test('1:1 교환: request board, ask/accept, offers, lock, both press 교환 → one swap; a changed offer unlocks', async () => {
+  const T = await boot();
+  try {
+    const d = await T.get(); d.gold = 5000; d.bag.push({ id: 'sw_orc', en: 3 }); T.db.saveChar('hero01', T.cid, d);
+    const t2 = (await T.call('POST', '/api/register', { id: 'trader', pw: 'abc123' })).j.tok, c2 = (await T.call('POST', '/api/char', { srv: 'draen', ch: 'archer_f', nm: '궁수', data: {} }, t2)).j.cid;
+    const op2 = (op, a) => T.call('POST', '/api/op/' + c2, { op, a }, t2);
+    let r = await op2('trpost', { m: '물약 삽니다<b>' }); assert.equal(r.j.r.mine.m, '물약 삽니다b');
+    r = await T.op('trls', {}); assert.equal(r.j.r.L.length, 1); assert.equal(r.j.r.L[0].nm, '궁수'); const who = r.j.r.L[0].cid;
+    r = await T.op('trask', { cid: who }); assert.equal(r.j.r.s.st, 'ask'); assert.equal(r.j.r.s.asker, 1);
+    r = await op2('trls', {}); assert.equal(r.j.r.s.st, 'ask'); assert.equal(r.j.r.s.you.nm, '용사');
+    r = await op2('tracc', {}); assert.equal(r.j.r.s.st, 'open');
+    const i = (await T.get()).bag.findIndex(b => b.id === 'sw_orc');
+    r = await T.op('trset', { it: [{ c: 'b' + i, id: 'sw_orc' }, { c: 'c_hp1', n: 4 }], g: 1000 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.r.s.me.it.length, 2);
+    r = await T.op('trset', { it: [{ c: 'c_hp1', n: 99 }] }); assert.equal(r.j.err, 'none');   // more than I have
+    r = await op2('trset', { it: [{ c: 'c_hp1', n: 2 }], g: 0 }); assert.ok(!r.j.err); assert.equal(r.j.r.s.you.it[0].b.id, 'sw_orc'); assert.equal(r.j.r.s.you.g, 1000);
+    r = await T.op('trok', {}); assert.equal(r.j.err, 'not_locked');
+    await T.op('trlock', { on: 1 }); await op2('trlock', { on: 1 }); r = await T.op('trok', {}); assert.equal(r.j.r.s.me.ok, 1);
+    r = await op2('trset', { it: [{ c: 'c_hp1', n: 3 }], g: 0 }); assert.equal(r.j.r.s.me.lk, 0); assert.equal(r.j.r.s.you.lk, 0); assert.equal(r.j.r.s.you.ok, 0);   // a change unlocks both
+    await T.op('trlock', { on: 1 }); await op2('trlock', { on: 1 }); await T.op('trok', {});
+    r = await op2('trok', {}); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.ok(r.j.r.done); assert.equal(r.j.r.s, null);
+    assert.equal(r.j.g.gold, 300 + 1000); assert.equal(r.j.g.pot, 10 - 3 + 4); assert.ok(r.j.g.bag.some(b => b.id === 'sw_orc' && b.en === 3));
+    const a = await T.get(); assert.equal(a.gold, 4000); assert.equal(a.pot, 10 - 4 + 3); assert.ok(!a.bag.some(b => b.id === 'sw_orc'));
+    r = await T.op('trls', {}); assert.equal(r.j.r.note.done, 1); assert.equal(r.j.r.s, null);
+    // the other side's next save, older than the swap, cannot undo it
+    const old = Object.assign({}, a, { gold: 3000, gs: 0 }); r = await T.call('PUT', '/api/char/' + T.cid, { data: old }, T.tok); assert.equal((await T.get()).gold, 4000);
+    // declining a request
+    await op2('trpost', { m: '' }); r = await T.op('trask', { cid: who }); r = await op2('trno', {}); r = await T.op('trls', {}); assert.equal(r.j.r.note, '상대가 교환을 거절했어요'); assert.equal(r.j.r.s, null);
+  } finally { T.stop(); }
+});
