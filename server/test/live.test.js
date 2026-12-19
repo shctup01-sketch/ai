@@ -1,0 +1,65 @@
+'use strict';
+// Live world over real WebSockets: who sees whom, moving, leaving, chat kinds, one character per account.
+const test = require('node:test');
+const assert = require('node:assert');
+const http = require('http');
+const WebSocket = require('ws');
+const { Db } = require('../src/db');
+const { Live, VERSION } = require('../src/live');
+
+async function boot() {
+  const db = new Db(':memory:'), live = new Live({ cfg: {}, db });
+  const wss = new WebSocket.Server({ noServer: true }), srv = http.createServer();
+  srv.on('upgrade', (req, sock, head) => wss.handleUpgrade(req, sock, head, ws => live.conn(ws, '1.1.1.1')));
+  await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
+  const url = `ws://127.0.0.1:${srv.address().port}/live`;
+  const acct = async (id, srvId, nm) => { const r = await db.register(id, 'abc123'); const c = db.createChar(id, srvId, 'knight_m', nm, { lv: 5 }, 6); return { tok: r.tok, cid: c.cid }; };
+  const join = (a, x, z) => new Promise((ok, no) => { const ws = new WebSocket(url), box = [];
+    ws.on('message', d => box.push(JSON.parse(d))); ws.on('error', no);
+    ws.on('open', () => ws.send(JSON.stringify({ t: 'hi', v: VERSION, tok: a.tok, cid: a.cid, x, z, ap: { lk: 'knight_m', ly: ['sword1'], lv: 5 } })));
+    const c = { ws, box, send: o => ws.send(JSON.stringify(o)), wait: async (f, ms = 1500) => { const t = Date.now(); for (;;) { const i = box.findIndex(f); if (i >= 0) return box.splice(i, 1)[0]; if (Date.now() - t > ms) return null; await new Promise(r => setTimeout(r, 20)); } } };
+    c.wait(m => m.t === 'ok' || m.t === 'err').then(m => m && m.t === 'ok' ? ok(Object.assign(c, { id: m.id })) : no(new Error('join ' + JSON.stringify(m)))); });
+  return { db, live, acct, join, stop: () => { live.close(); wss.close(); srv.close(); db.close(); } };
+}
+
+test('players see each other, moves, leaves; far and other-realm players are hidden', async () => {
+  const B = await boot();
+  try {
+    const a = await B.join(await B.acct('aaaa', 'draen', '가나'), 0, 0), b = await B.join(await B.acct('bbbb', 'draen', '다라'), 1000, 500);
+    const c = await B.join(await B.acct('cccc', 'draen', '마바'), 50000, 0), d = await B.join(await B.acct('dddd', 'ashveil', '사아'), 0, 0);
+    const sa = await a.wait(m => m.t === 's' && m.a); assert.ok(sa, 'a gets a snapshot');
+    const ids = sa.a.map(r => r[0]); assert.ok(ids.includes(b.id)); assert.ok(!ids.includes(c.id), 'far player hidden'); assert.ok(!ids.includes(d.id), 'other realm hidden');
+    const row = sa.a.find(r => r[0] === b.id); assert.equal(row[1], '다라'); assert.deepEqual(row[2].ly, ['sword1']);
+    b.send({ t: 'mv', x: 1200, z: 600, d: 3, a: 1 });
+    const u = await a.wait(m => m.t === 's' && m.u && m.u.some(r => r[0] === b.id)); assert.deepEqual(u.u.find(r => r[0] === b.id), [b.id, 1200, 600, 3, 1]);
+    b.send({ t: 'mv', x: 90000, z: 0, d: 0, a: 0 });   // walks out of view
+    assert.ok(await a.wait(m => m.t === 's' && m.r && m.r.includes(b.id)), 'b leaves a view');
+    c.send({ t: 'mv', x: 500, z: 0, d: 0, a: 0 }); assert.ok(await a.wait(m => m.t === 's' && m.a && m.a.some(r => r[0] === c.id)), 'c walks into view');
+    c.ws.close(); assert.ok(await a.wait(m => m.t === 's' && m.r && m.r.includes(c.id)), 'c disconnect removes it');
+    b.ws.close(); d.ws.close(); a.ws.close();
+  } finally { B.stop(); }
+});
+
+test('chat: nearby, realm-wide, whisper; flood; duplicate login', async () => {
+  const B = await boot();
+  try {
+    const ka = await B.acct('eeee', 'draen', '하나'), a = await B.join(ka, 0, 0), b = await B.join(await B.acct('ffff', 'draen', '두울'), 500, 0), c = await B.join(await B.acct('gggg', 'draen', '세엣'), 90000, 0);
+    a.send({ t: 'chat', c: 0, m: '안녕' });
+    assert.equal((await b.wait(m => m.t === 'chat')).m, '안녕'); assert.equal(await c.wait(m => m.t === 'chat', 400), null, 'far player does not hear');
+    a.send({ t: 'chat', c: 1, m: '모두 안녕' }); assert.equal((await c.wait(m => m.t === 'chat')).c, 1);
+    a.send({ t: 'chat', c: 2, to: '세엣', m: '비밀' }); const w = await c.wait(m => m.t === 'chat'); assert.equal(w.c, 2); assert.equal(w.n, '하나'); assert.equal(await b.wait(m => m.t === 'chat' && m.c === 2, 300), null);
+    a.send({ t: 'chat', c: 2, to: '없는이름', m: 'x' }); assert.equal((await a.wait(m => m.t === 'err')).c, 'no_target');
+    a.send({ t: 'chat', c: 1, m: '또' }); assert.equal((await a.wait(m => m.t === 'err')).c, 'shout', 'realm-wide chat is slowed');
+    const a2 = await B.join(ka, 0, 0); assert.equal((await a.wait(m => m.t === 'bye')).c, 'dup'); assert.ok(a2.id);
+    for (const x of [a2, b, c]) x.ws.close();
+  } finally { B.stop(); }
+});
+
+test('bad hello is refused', async () => {
+  const B = await boot();
+  try {
+    const k = await B.acct('hhhh', 'draen', '네엣');
+    await assert.rejects(B.join({ tok: 'x'.repeat(40), cid: k.cid }, 0, 0));
+    const other = await B.acct('iiii', 'draen', '다섯'); await assert.rejects(B.join({ tok: k.tok, cid: other.cid }, 0, 0), /no_char/);
+  } finally { B.stop(); }
+});

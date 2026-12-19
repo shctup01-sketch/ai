@@ -1,0 +1,28 @@
+// 공룡 상단 · Firestore 보안 규칙
+// Firebase 콘솔 → Firestore Database → 규칙 탭에 이 내용을 그대로 붙여 넣고 "게시"를 누르세요.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 저장: 본인만 읽고 쓸 수 있어요
+    match /saves/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.d is string && request.resource.data.d.size() < 950000;
+    }
+    // 순위·친선전 정보: 로그인한 사람은 모두 읽고, 자기 것만 써요
+    match /ranks/{uid} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.n is string && request.resource.data.n.size() <= 10
+        && request.resource.data.p is number && request.resource.data.team is string && request.resource.data.team.size() <= 20000;
+    }
+    // 전체 채팅: 로그인한 사람은 읽고, 자기 이름으로 새 글만 올릴 수 있어요 (수정·삭제 불가)
+    match /chat/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.u == request.auth.uid
+        && request.resource.data.m is string && request.resource.data.m.size() <= 80
+        && request.resource.data.n is string && request.resource.data.n.size() <= 10
+        && request.resource.data.t is number;
+    }
+  }
+}

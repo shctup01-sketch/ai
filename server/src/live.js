@@ -1,0 +1,236 @@
+'use strict';
+// Live world (WebSocket /live): who is where, what they look like, and chat — for every map and dungeon of a realm.
+// The whole game world, dungeons included, is one coordinate space per realm (portals are teleports inside it), so each
+// realm is one room and a spatial grid decides who sees whom. Positions come from the clients for now (stage 2);
+// monsters, combat and rewards move to the server in stage 3.
+//
+// client -> server                                         server -> client
+//   hi   {tok, cid, v, x, z, d, ap:{lk,ly,lv,ttl,gd}}        ok   {id, nm, n}          joined (n = players on this realm)
+//   mv   {x, z, d, a}    position (cm), direction 0-7, anim   s    {a, u, r}            players coming into view / moving / leaving
+//   ap   {lk, ly, lv, ttl, gd}  look / level / title / guild    a: [id, nm, ap, x, z, d, a]   u: [id, x, z, d, a]   r: [id]
+//   chat {c, m, to}  c 0 nearby · 1 whole realm · 2 whisper    chat {c, n, m, to}
+//   ping {c}                                                 cnt  {n}   pong {c}   err {c}   bye {c}
+const { encode, decode } = require('./codec');
+const { Bucket } = require('./ratelimit');
+const { Wild } = require('./wild');
+const { Terrain } = require('./terrain');
+const E = require('./econ');
+
+const VERSION = 1;
+const CELL = 40;                 // m, grid cell
+const VIEW_X = 56, VIEW_Z = 72;  // m, half extents of what a client draws (a little over the screen at the widest zoom)
+const MAX_SEEN = 80;             // nearest players sent to one client
+const SAY_R = 30;                // m, "nearby" chat reach
+const CHAT_CTRL = /[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e]/g;
+const CHAT_MAX = 80;
+const LOOK_RE = /^[a-z0-9_]{1,24}$/, ITEM_RE = /^[A-Za-z0-9_]{1,40}$/;
+const ANIMS = 64;            // anim code (3 bits) + attack count (3 bits)
+
+const cleanAp = (a, ch) => {
+  a = a && typeof a === 'object' ? a : {};
+  const ly = Array.isArray(a.ly) ? a.ly.filter(s => typeof s === 'string' && ITEM_RE.test(s)).slice(0, 4) : [];
+  return { lk: typeof a.lk === 'string' && LOOK_RE.test(a.lk) ? a.lk : ch, ly, lv: Math.max(1, Math.min(999, a.lv | 0)),
+    ttl: typeof a.ttl === 'string' && ITEM_RE.test(a.ttl) ? a.ttl : '', gd: typeof a.gd === 'string' ? a.gd.replace(CHAT_CTRL, '').slice(0, 12) : '' };
+};
+const num = (v, lim) => Number.isFinite(v) && Math.abs(v) < lim ? Math.round(v) : null;
+
+class Realm {
+  constructor(id, wild) { this.id = id; this.ps = new Map(); this.grid = new Map(); this.wild = wild; }
+  key(x, z) { return Math.floor(x / CELL) + ',' + Math.floor(z / CELL); }
+  place(p) { const k = this.key(p.x / 100, p.z / 100); if (k === p.cell) return; if (p.cell) this.unplace(p); p.cell = k; let s = this.grid.get(k); if (!s) this.grid.set(k, s = new Set()); s.add(p); }
+  unplace(p) { const s = this.grid.get(p.cell); if (s) { s.delete(p); if (!s.size) this.grid.delete(p.cell); } p.cell = null; }
+  near(p, hx, hz) {
+    const x = p.x / 100, z = p.z / 100, out = [];
+    const cx0 = Math.floor((x - hx) / CELL), cx1 = Math.floor((x + hx) / CELL), cz0 = Math.floor((z - hz) / CELL), cz1 = Math.floor((z + hz) / CELL);
+    for (let cx = cx0; cx <= cx1; cx++) for (let cz = cz0; cz <= cz1; cz++) { const s = this.grid.get(cx + ',' + cz); if (!s) continue;
+      for (const q of s) if (q !== p && Math.abs(q.x / 100 - x) <= hx && Math.abs(q.z / 100 - z) <= hz) out.push(q); }
+    return out;
+  }
+}
+
+class Live {
+  // tickets: where kills are handed out (null: monsters stay on the clients, as stage 2); terrain: the world's ground
+  constructor({ cfg, db, ipOf, tickets, terrain }) {
+    this.cfg = cfg; this.db = db; this.ipOf = ipOf; this.tickets = tickets || null;
+    if (this.tickets && terrain === undefined) { try { terrain = new Terrain(); } catch (e) { console.error('[live] no terrain, monsters stay on the clients:', e.message); terrain = null; this.tickets = null; } }
+    this.terrain = terrain || null; this.lastPos = new Map();
+    this.realms = new Map(); this.byAcc = new Map(); this.byName = new Map(); this.all = new Set(); this.nextId = 1; this.tk = 0;
+    this.stats = { joins: 0, msgs: 0, chat: 0, out: 0 };
+    this.tickT = setInterval(() => this.tick(), 100); this.tickT.unref && this.tickT.unref();
+    this.cntT = setInterval(() => this.counts(), 10000); this.cntT.unref && this.cntT.unref();
+  }
+  // where a character stands now (metres), if it is connected: the API checks kills and pickups against it
+  posOf(cid) { for (const p of this.all) if (p.id && p.cid === cid) return [p.x / 100, p.z / 100]; return null; }
+  realm(id) { let r = this.realms.get(id); if (!r) this.realms.set(id, r = new Realm(id, this.terrain && this.tickets ? new Wild(this.terrain, { ticket: (cid, k) => this.onKill(id, cid, k) }) : null)); return r; }
+  // the top damage dealer of a monster that died gets a ticket for its kill op
+  onKill(srv, cid, k) { const tk = this.tickets.add(cid, k), r = this.realms.get(srv), p = r && [...r.ps.values()].find(q => q.cid === cid); if (p) this.send(p, { t: 'kill', id: k.id, tk, ty: k.t, e: k.e, x: k.x, z: k.z }); }
+  // the most one hit may take (a bound, not the damage roll): level, weapon and its enchant, with room for skills and criticals
+  capOf(row) { let d = {}; try { d = JSON.parse(row.data); } catch (e) {} const lv = Math.max(1, row.lv | 0), w = d.eq && d.eq.wpn, en = w ? Math.max(0, w.en | 0) : 0, mage = /^mage/.test(row.ch);
+    return { lv, cap: Math.round((60 + lv * 6 + en * 12) * (mage ? 1.5 : 1) * 4) }; }
+
+  // a new socket (already upgraded): it has HELLO_TIMEOUT to say hi
+  conn(ws, ip) {
+    const now = Date.now() / 1000, c = this.cfg;
+    const p = { ws, ip, id: 0, acc: null, cid: null, nm: '', realm: null, x: 0, z: 0, d: 0, a: 0, ap: null, mv: 0, av: 0, cell: null, seen: new Map(),
+      last: now, alive: true, bucket: new Bucket(c.MSG_RATE || 30, c.MSG_BURST || 60, now), chat: new Bucket(1, 4, now), shout: new Bucket(0.2, 2, now), lastChat: '', drops: 0, mseen: new Map(), hits: new Bucket(c.HIT_RATE || 40, c.HIT_BURST || 120, now), def: { ac: 10, ev: 0, dr: 0, mr: 0, lv: 1 }, cap: 0, dead: false, safe: false, mvT: 0, fillT: 0 };
+    this.all.add(p);
+    p.helloT = setTimeout(() => { if (!p.id) ws.close(4001, 'hello timeout'); }, (c.HELLO_TIMEOUT_S || 10) * 1000);
+    ws.on('pong', () => { p.alive = true; });
+    ws.on('message', (data, bin) => this.onMsg(p, data, bin));
+    ws.on('close', () => this.leave(p));
+    ws.on('error', () => {});
+  }
+  send(p, o) { const ws = p.ws; if (ws.readyState !== 1) return; if (ws.bufferedAmount > (1 << 20)) { ws.terminate(); return; } const s = encode(o); ws.send(s); this.stats.out += s.length; }
+  err(p, c) { this.send(p, { t: 'err', c }); }
+
+  onMsg(p, data, bin) {
+    const now = Date.now() / 1000; p.last = now; this.stats.msgs++;
+    if (!p.bucket.take(now)) { if (++p.drops > 200) p.ws.close(4008, 'rate'); return; }
+    const m = bin ? null : decode(data); if (!m) return this.err(p, 'bad_msg');
+    if (m.t === 'ping') return this.send(p, { t: 'pong', c: m.c });
+    if (!p.id) { if (m.t === 'hi' && !p.joining) this.hello(p, m); else this.err(p, 'hello_first'); return; }
+    if (m.t === 'mv') {
+      const x = num(m.x, 1e8), z = num(m.z, 1e8); if (x == null || z == null) return;
+      const jump = Math.hypot(x - p.x, z - p.z) > 2000; if (x !== p.x || z !== p.z) p.mvT = now; if (jump) p.fillT = now + 3;
+      // walks through walls and teleports nobody granted are refused and the client is put back (moveOk); how fast anyone walks is not limited
+      if (this.terrain && p.realm.wild && p.id && (x !== p.x || z !== p.z) && !this.moveOk(p, p.x / 100, p.z / 100, x / 100, z / 100, now)) { this.send(p, { t: 'pos', x: p.x, z: p.z, j: jump ? 1 : 0 }); return; }
+      p.x = x; p.z = z; p.d = (m.d | 0) & 7; p.a = Math.max(0, Math.min(ANIMS - 1, m.a | 0)); p.mv++; p.realm.place(p);
+      if (m.f != null) { p.safe = !!(m.f & 2) && this.nearTown(x / 100, z / 100); if (p.realm.wild) this.vit(p, m.f, m.h, m.hm, now); else p.dead = !!(m.f & 1); } return;
+    }
+    if (m.t === 'ap') { p.ap = cleanAp(m, p.ap.lk); p.av++; return; }
+    if (m.t === 'chat') return this.chat(p, m, now);
+    if (m.t === 'h') return this.hits(p, m, now);
+    if (m.t === 'pt') return this.petsOf(p, m);
+    if (m.t === 'tp') return this.tpAsk(p, m, now);
+    if (m.t === 'df') return this.defs(p, m);
+  }
+  // ---- moves. The server's ground is the client's cell for cell (src/terrain.js), so:
+  //  - a walk (under 20 m) may not end in or cross ground that is blocked;
+  //  - a jump (20 m or more) must be a way the game has: a portal (standing on it, to where it leads), or to a place anyone may
+  //    be sent to from anywhere — a town's arrival point (return scroll, the teleporter, waking up after a fall), the hero's start,
+  //    the market's gate and the market's way home;
+  //  - the two moves a player asks for just before (tp): a mage's blink (up to 8 m, over a wall, onto open ground) and a
+  //    teleport scroll (up to 40 m, onto open ground, only with one in the bag).
+  arrivals() { if (this.arr) return this.arr; const W = this.terrain.world, A = [], spawn = (this.terrain.town.spawn || {}).hero;
+    for (const T of W.towns || []) A.push(T.a || T.p); if (spawn) A.push(spawn); if (W.mkt && W.mkt.in) A.push(W.mkt.in);
+    const M = W.mkt; if (M) for (const q of W.portals || []) if (q.p[0] >= M.x0 && q.p[0] < M.x0 + (M.w || 256) && q.p[1] >= M.z0 && q.p[1] < M.z0 + (M.w || 256)) A.push(q.to);
+    return (this.arr = A); }
+  jumpOk(ox, oz, nx, nz) { const W = this.terrain.world, near = (a, x, z, r) => Math.hypot(a[0] - x, a[1] - z) <= r;
+    for (const q of W.portals || []) if (near(q.to, nx, nz, 4) && near(q.p, ox, oz, q.r + 3)) return true;
+    for (const a of this.arrivals()) if (near(a, nx, nz, 4)) return true; return false; }
+  moveOk(p, ox, oz, nx, nz, now) {
+    const T = this.terrain, d = Math.hypot(nx - ox, nz - oz), g = p.grant;
+    if (g && now < g.t) { const lim = g.k === 'blink' ? 8.6 : 41; if (d <= lim && !T.blocked(nx, nz, 0.05)) { p.grant = null; return true; } }
+    if (d >= 20) { if (this.jumpOk(ox, oz, nx, nz)) return true; p.tpBad = (p.tpBad || 0) + 1; return false; }
+    if (T.blocked(ox, oz, 0.05)) return true;   // already stuck in a wall (a stale position): let it walk out
+    if (T.blocked(nx, nz, 0.05) || !T.reach(ox, oz, nx, nz)) { p.wallN = (p.wallN || 0) + 1; return false; }
+    return true; }
+  tpAsk(p, m, now) { if (now < (p.tpT || 0)) return; p.tpT = now + 0.5;
+    if (m.k === 'blink' && /^mage/.test(p.ch)) p.grant = { k: 'blink', t: now + 1.5 };
+    else if (m.k === 'rand') { const row = this.db.char(p.cid); let d = {}; try { d = JSON.parse(row.data); } catch (e) {} if ((d.bag || []).some(b => b && b.id === 'tp_rand')) p.grant = { k: 'rand', t: now + 2 }; } }
+  nearTown(x, z) { if (!this.terrain) return true; for (const t of this.terrain.world.towns || []) if (Math.hypot(t.p[0] - x, t.p[1] - z) < 140) return true; return false; }
+  // a player's defence as their client works it out (AC, evasion, damage reduction, MR), kept inside what their level allows
+  defs(p, m) { const lv = p.cap ? p.lvS : 1, n = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v || 0)));
+    p.def = { lv, ac: n(m.ac, -(20 + lv * 2), 10), ev: n(m.ev, 0, 18 + lv / 3), dr: n(m.dr, 0, 6 + lv / 2), mr: n(m.mr, 0, 50 + lv) }; }
+  // hits on monsters: [[id, damage, stun s, slow s], ...]. Each must reach (18 m), be within the player's hit size, and the
+  // player's rate of hits; the monster's HP is the server's
+  // [id, damage, stun s, slow s, pet index (-1: the player), root s]; a pet's blow is measured from the pet, which stays near its owner
+  hits(p, m, now) {
+    const W = p.realm.wild; if (!W || !Array.isArray(m.L) || p.dead) return;
+    for (const h of m.L.slice(0, 24)) { if (!Array.isArray(h) || !p.hits.take(now)) continue; const mob = W.mobs.get(h[0] | 0); if (!mob || mob.dead) continue;
+      const pi = h[4] == null ? -1 : h[4] | 0, pet = pi >= 0 ? (p.pets || [])[pi] : null; if (pi >= 0 && (!pet || pet.dead)) continue; const by = pet || p;
+      if (Math.hypot(mob.x - by.x / 100, mob.z - by.z / 100) > 18 + mob.r) continue;
+      const v = Math.max(0, Math.min(p.cap || 0, Math.floor(+h[1] || 0))); W.hurt(p, mob, v, Math.min(5, +h[2] || 0), Math.min(8, +h[3] || 0), pet, Math.min(6, +h[5] || 0)); }
+  }
+  // the player's summons: [[index, x cm, z cm], ...] — those not listed are gone (fallen or sent away). Within 40 m of their owner
+  petsOf(p, m) { if (!Array.isArray(m.L)) return; const was = p.pets || [], now = []; for (const r of m.L.slice(0, 6)) { if (!Array.isArray(r)) continue; const i = r[0] | 0, x = num(r[1], 1e8), z = num(r[2], 1e8); if (i < 0 || i > 5 || x == null || z == null || Math.hypot(x - p.x, z - p.z) > 4000) continue;
+      const o = was[i] && !was[i].dead ? was[i] : { pet: 1, i, own: p, dead: false, def: {} }; o.x = x; o.z = z; now[i] = o; }
+    for (const o of was) if (o && now[o.i] !== o) o.dead = true; p.pets = now; }
+  // the player's HP as the server sees it: the client's word, less the monsters' blows, and healing no faster than potions, skills and
+  // regeneration can (a bank of 1.5x max HP refilled at 30% of max + 40 a second, which also covers shields and damage cuts).
+  // Down by the server's count: no more hits from them and the monsters leave them, until their client has shown them down and back up
+  vit(p, f, h, hm, now) {
+    const cap = 150 + (p.lvS || 1) * 45; hm = Math.max(1, Math.min(cap, num(hm, 1e6) || 1)); h = Math.max(0, Math.min(hm, num(h, 1e6) || 0)); const dead = !!(f & 1); p.hpT = now;
+    if (p.down) { if (dead) p.sawDead = 1; else if (p.sawDead) { p.down = 0; p.sawDead = 0; p.hpE = h; p.hm = hm; p.hb = hm; } p.dead = !!p.down || dead; return; }
+    p.dead = dead; if (dead || p.hpE == null || hm !== p.hm) { p.hpE = h; p.hm = hm; p.hb = hm * 1.5; p.hbT = now; return; }
+    p.hb = Math.min(hm * 1.5, p.hb + (now - p.hbT) * (hm * 0.3 + 40)); p.hbT = now;
+    if (h > p.hpE) { const g = Math.min(h - p.hpE, p.hb); p.hb -= g; p.hpE += g; } else p.hpE = h;
+    if (p.hpE <= 0) this.down(p); else if (h > p.hpE + 1) this.send(p, { t: 'hp', v: Math.floor(p.hpE) }); }
+  down(p) { p.down = 1; p.dead = true; p.sawDead = 0; p.hpE = 0; this.send(p, { t: 'hp', v: 0 }); }
+
+  hello(p, m) {
+    if (m.v !== VERSION) return this.err(p, 'version');
+    const acc = this.db.auth(m.tok); if (!acc) return this.err(p, 'auth');
+    const row = typeof m.cid === 'string' ? this.db.char(m.cid) : null; if (!row || row.acc !== acc) return this.err(p, 'no_char');
+    // one character per account in the world: the older connection makes way
+    const old = this.byAcc.get(acc); if (old) { this.send(old, { t: 'bye', c: 'dup' }); old.ws.close(4009, 'dup'); this.leave(old); }
+    clearTimeout(p.helloT);
+    p.id = this.nextId++; p.acc = acc; p.cid = row.cid; p.nm = row.nm; p.realm = this.realm(row.srv);
+    p.x = num(m.x, 1e8) || 0; p.z = num(m.z, 1e8) || 0; p.d = (m.d | 0) & 7; p.ap = cleanAp(m.ap, row.ch); p.fillT = Date.now() / 1000 + 3; p.ch = row.ch;
+    // back in the world: where the server last saw this character, unless the client starts at a place anyone may be sent to
+    const lp = this.lastPos.get(row.cid); let moved = false; if (lp && this.terrain && Math.hypot(lp[0] - p.x, lp[1] - p.z) > 3000 && !this.jumpOk(1e9, 1e9, p.x / 100, p.z / 100)) { p.x = lp[0]; p.z = lp[1]; moved = true; }
+    { const c = this.capOf(row); p.cap = c.cap; p.lvS = c.lv; p.def.lv = c.lv; p.capT = Date.now(); }
+    p.realm.ps.set(p.id, p); p.realm.place(p); this.byAcc.set(acc, p); this.byName.set(row.srv + ':' + row.nm.toLowerCase(), p); this.stats.joins++;
+    this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0 }); if (moved) this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 });
+  }
+
+  leave(p) {
+    if (!this.all.delete(p)) return; clearTimeout(p.helloT); if (!p.id) return;
+    const r = p.realm; r.ps.delete(p.id); r.unplace(p); this.lastPos.set(p.cid, [p.x, p.z]); if (this.lastPos.size > 50000) this.lastPos.delete(this.lastPos.keys().next().value);
+    if (this.byAcc.get(p.acc) === p) this.byAcc.delete(p.acc);
+    const k = r.id + ':' + p.nm.toLowerCase(); if (this.byName.get(k) === p) this.byName.delete(k);
+    for (const q of r.ps.values()) if (q.seen.delete(p.id)) (q.gone || (q.gone = [])).push(p.id);
+  }
+
+  chat(p, m, now) {
+    const text = typeof m.m === 'string' ? m.m.replace(CHAT_CTRL, '').trim().slice(0, CHAT_MAX) : '';
+    if (!text) return this.err(p, 'bad_args');
+    const c = m.c === 1 || m.c === 2 ? m.c : 0;
+    if (text === p.lastChat && c !== 2) return this.err(p, 'flood');
+    if (!p.chat.take(now) || (c === 1 && !p.shout.take(now))) return this.err(p, c === 1 ? 'shout' : 'flood');
+    p.lastChat = text; this.stats.chat++;
+    if (c === 2) {
+      const to = typeof m.to === 'string' ? m.to.trim().toLowerCase() : '', q = this.byName.get(p.realm.id + ':' + to);
+      if (!q) return this.err(p, 'no_target');
+      const o = { t: 'chat', c: 2, n: p.nm, to: q.nm, m: text }; this.send(q, o); if (q !== p) this.send(p, o); return;
+    }
+    const o = { t: 'chat', c, n: p.nm, m: text };
+    if (c === 1) { for (const q of p.realm.ps.values()) this.send(q, o); return; }
+    this.send(p, o); for (const q of p.realm.near(p, SAY_R, SAY_R)) this.send(q, o);
+  }
+
+  // 10 Hz: each client gets who came into its view, who moved, who left
+  tick() {
+    this.tk++;
+    for (const r of this.realms.values()) { if (!r.wild || !r.ps.size) continue; const ps = [...r.ps.values()];
+      if (this.tk % 50 === 0) for (const p of ps) { const row = this.db.char(p.cid); if (row) { const c = this.capOf(row); p.cap = c.cap; p.lvS = c.lv; } }
+      const now = Date.now() / 1000;
+      for (const [q, mob, v, k] of r.wild.tick(0.1, ps)) { if (q.pet) { this.send(q.own, { t: 'mh', id: mob.id, v, k, pt: q.i }); continue; }
+        this.send(q, { t: 'mh', id: mob.id, v, k }); if (q.hpE != null && !q.down) q.hpE -= v; }
+      for (const p of ps) if (!p.down && p.hpE != null && p.hpE <= 0 && now - (p.hpT || 0) > 1.5) this.down(p); }
+    for (const r of this.realms.values()) for (const p of r.ps.values()) {
+      let vis = r.near(p, VIEW_X, VIEW_Z);
+      if (vis.length > MAX_SEEN) { const x = p.x, z = p.z; vis.sort((a, b) => ((a.x - x) ** 2 + (a.z - z) ** 2) - ((b.x - x) ** 2 + (b.z - z) ** 2)); vis.length = MAX_SEEN; }
+      const A = [], U = [], R = p.gone || []; p.gone = null; const now = new Set();
+      for (const q of vis) { now.add(q.id); const s = p.seen.get(q.id);
+        if (!s || s.av !== q.av) { A.push([q.id, q.nm, q.ap, q.x, q.z, q.d, q.a]); p.seen.set(q.id, { mv: q.mv, av: q.av }); }
+        else if (s.mv !== q.mv) { U.push([q.id, q.x, q.z, q.d, q.a]); s.mv = q.mv; } }
+      if (p.seen.size > now.size) for (const id of p.seen.keys()) if (!now.has(id)) { p.seen.delete(id); R.push(id); }
+      const o = { t: 's', tk: this.tk }; if (A.length) o.a = A; if (U.length) o.u = U; if (R.length) o.r = R;
+      if (r.wild) { const MA = [], MU = [], MR = [], ms = new Set();
+        for (const mob of r.wild.near(p)) { ms.add(mob.id); const s = p.mseen.get(mob.id); if (s == null) { MA.push(r.wild.row(mob)); p.mseen.set(mob.id, mob.mv); } else if (s !== mob.mv) { MU.push([mob.id, Math.round(mob.x * 100), Math.round(mob.z * 100), mob.d, r.wild.code(mob), Math.ceil(mob.hp)]); p.mseen.set(mob.id, mob.mv); } }
+        if (p.mseen.size > ms.size) for (const id of p.mseen.keys()) if (!ms.has(id)) { p.mseen.delete(id); MR.push(id); }
+        if (MA.length) o.ma = MA; if (MU.length) o.mu = MU; if (MR.length) o.mr = MR; }
+      if (o.a || o.u || o.r || o.ma || o.mu || o.mr) this.send(p, o);
+    }
+  }
+  counts() { for (const r of this.realms.values()) { const o = { t: 'cnt', n: r.ps.size }; for (const p of r.ps.values()) this.send(p, o); } }
+  heartbeat(idleS) {
+    const now = Date.now() / 1000;
+    for (const p of this.all) { if (!p.alive || now - p.last > idleS) { p.ws.terminate(); continue; } p.alive = false; try { p.ws.ping(); } catch (e) {} }
+  }
+  health() { let n = 0; for (const r of this.realms.values()) n += r.ps.size; return { live: n, liveRealms: Object.fromEntries([...this.realms].map(([k, r]) => [k, r.ps.size])) }; }
+  close() { clearInterval(this.tickT); clearInterval(this.cntT); for (const p of this.all) p.ws.close(1001, 'server shutdown'); }
+}
+
+module.exports = { Live, VERSION };
