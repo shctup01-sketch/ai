@@ -8,6 +8,12 @@ B4 = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 
 
 def grade(rgb): return ImageEnhance.Contrast(ImageEnhance.Color(rgb).enhance(SAT)).enhance(CON)
 
+REAL = bool(os.environ.get('REAL'))   # realistic re-render (realrender.py): already at texture scale; no outline, palette or dither, soft alpha
+def post_real(name, pal=None):
+    im = Image.open(SRC + name + '.png').convert('RGBA'); a = np.asarray(im).astype(np.float32)
+    al = a[..., 3:4] / 255; a[..., 3] = np.where(a[..., 3] < 8, 0, a[..., 3])
+    rgb = Image.fromarray(np.clip(a[..., :3], 0, 255).astype(np.uint8)).filter(ImageFilter.UnsharpMask(radius=1, percent=25, threshold=2))
+    return Image.fromarray(np.dstack([np.asarray(rgb), a[..., 3].astype(np.uint8)]), 'RGBA')
 def post(name, pal=None):
     """grade, outline from the normal pass, box-downsample 2x (premultiplied), dither, quantize; alpha made binary"""
     im = Image.open(SRC + name + '.png').convert('RGBA'); w, h = im.width // 2, im.height // 2
@@ -36,11 +42,12 @@ names = sorted(f[:-4] for f in os.listdir(SRC) if f.endswith('.png') and not f.e
 tiles = [n for n in names if n.startswith('t_')]; sprites = [n for n in names if not n.startswith('t_')]
 print('tiles', len(tiles), 'sprites', len(sprites))
 samp = []
-for n in tiles[::3] + sprites[::25]:
+for n in ([] if REAL else tiles[::3] + sprites[::25]):
     im = post(n); a = np.asarray(im); m = a[..., 3] > 0
     if m.sum(): samp.append(a[m][::7, :3])
-S = np.concatenate(samp); side = int(math.sqrt(len(S))) + 1; S = np.vstack([S, np.zeros((side * side - len(S), 3), np.uint8) + S[0]])
-PAL = Image.fromarray(S.reshape(side, side, 3)).quantize(colors=128, method=Image.Quantize.MEDIANCUT)
+S = np.concatenate(samp) if samp else np.zeros((1, 3), np.uint8); side = int(math.sqrt(len(S))) + 1; S = np.vstack([S, np.zeros((side * side - len(S), 3), np.uint8) + S[0]])
+PAL = None if REAL else Image.fromarray(S.reshape(side, side, 3)).quantize(colors=128, method=Image.Quantize.MEDIANCUT)
+if REAL: post = post_real
 print('palette ok')
 
 # ---- tiles ----
@@ -49,7 +56,7 @@ for n in tiles:
     im = post(n, PAL)
     if not im.getbbox(): continue
     _, tx, ty = n.split('_'); tl.append([int(tx), int(ty)])
-    im.save(OUT + f't_{tx}_{ty}.webp', quality=92, method=6)
+    im.save(OUT + f't_{tx}_{ty}.webp', quality=88 if REAL else 92, method=6)
 print('tiles saved', len(tl))
 
 # ---- sprites: crop, pack ----
@@ -82,7 +89,7 @@ for k in order:
     s['p'] = len(pages) - 1; s['ax'], s['ay'] = cur['x'], cur['y']; cur['img'].paste(s['img'], (cur['x'], cur['y'])); cur['x'] += iw + 2; cur['sh'] = max(cur['sh'], ih)
 for i, p in enumerate(pages):
     bb = p['img'].getbbox(); im = p['img'].crop((0, 0, PW, bb[3] if bb else 4)) if i == len(pages) - 1 else p['img']
-    im.save(OUT + f'a{i}.webp', lossless=True, method=6)
+    im.save(OUT + f'a{i}.webp', quality=88, alpha_quality=95, method=6) if REAL else im.save(OUT + f'a{i}.webp', lossless=True, method=6)
 idx = {k: i for i, k in enumerate(order)}
 SPR = [[spr[k]['p'], spr[k]['ax'], spr[k]['ay'], spr[k]['img'].width, spr[k]['img'].height, round(spr[k]['x'], 2), round(spr[k]['y'], 2), round(spr[k]['sc'], 5)] for k in order]
 
