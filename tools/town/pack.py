@@ -153,6 +153,9 @@ spawn = dict(hero=E(-3, 7), guard=E(*NPC['guard']), merchant=E(*NPC['merchant'])
              mill=[E(-30, -76), E(-5, -97), E(-44, -84), E(-36, -97), E(12, -78), E(-22, -107), E(-12, -110), E(4, -104), E(6, -92), E(-46, -104),
                    E(31, -96), E(39, -102), E(27, -100.5), E(40, -94), E(24, -110), E(42, -109)],
              wolves=[E(-40, 119), E(38, 120), E(-48, 113), E(46, 115), E(-22, 117), E(-6, 119.5), E(12, 118), E(26, 117)])
+# the jetty deck is flat ground paint: the live surf (index.html drawSea) is kept off it. Same numbers as the jetty in zones.js (LZ, x0, x1, Wd), a little wider for the piles
+LZ = 1.5; LX = SHORE(LZ); JX0, JX1, JW = LX + 4.5, LX - 15, 2.4 + 0.5
+NOSURF = [[E(JX0 + 0.6, LZ - JW / 2), E(JX1 - 0.5, LZ - JW / 2), E(JX1 - 0.5, LZ + JW / 2), E(JX0 + 0.6, LZ + JW / 2)]]
 # ---- grid -> 1 bit, minimap ----
 g = Image.open(SRC + 'grid.png').getchannel('A').point(lambda v: 255 if v > 100 else 0).convert('L'); g.save(OUT + 'grid.png', optimize=True)
 W, H = M['W'], M['H']; mk = 0.25; mm = Image.new('RGBA', (round(W * mk), round(H * mk)), (26, 36, 16, 255))
@@ -164,7 +167,7 @@ for k in sorted(spr, key=lambda k: spr[k]['y'] + spr[k]['img'].height / spr[k]['
     mm.alpha_composite(im, (round(s['x'] * mk), round(s['y'] * mk))) if round(s['x'] * mk) >= 0 and round(s['y'] * mk) >= 0 else None
 mm.convert('RGB').save(OUT + 'minimap.webp', quality=85); mm.convert('RGB').save(SRC + 'town_minimap_prev.png')
 out = dict(W=W, H=H, PPM=M['PPM'], PITCH=M['PITCH'], X0=M['X0'], TOP=M['TOP'], tiles=dict(T=TILE, list=tl), pages=len(pages), spr=SPR, units=units, blds=blds,
-           grid=dict(Xmin=M['Xmin'], Zmin=M['Zmin'], CELLM=M['CELLM'], GW=M['GW'], GH=M['GH']), spawn=spawn, mk=mk, yaw=M['YAW'], ws=M['WS'], shore=M.get('shore', []), mills=M.get('mills', []))
+           grid=dict(Xmin=M['Xmin'], Zmin=M['Zmin'], CELLM=M['CELLM'], GW=M['GW'], GH=M['GH']), spawn=spawn, mk=mk, yaw=M['YAW'], ws=M['WS'], shore=M.get('shore', []), mills=M.get('mills', []), nosurf=NOSURF)
 json.dump(out, open(OUT + 'town.json', 'w'), separators=(',', ':'))
 # drop atlas pages and tiles left over from an earlier, larger pack
 keep = {f'a{i}.webp' for i in range(len(pages))} | {f't_{tx}_{ty}.webp' for tx, ty in tl}

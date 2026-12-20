@@ -3893,7 +3893,8 @@ function* chunkGen(ci, cj, c) { const cv = c.cv, x = cv.getContext('2d'), S2 = C
   c.fm = null; const fgx0 = wx0 / PPM + X0, fgx1 = wx1 / PPM + X0, fgz0 = (wy0 / PPM - TOP) / SP, fgz1 = (wy1 / PPM - TOP) / SP; if (WORLD) for (const m of [7, 8]) { let y = null; for (const b of WBLK.values()) { if (b.st !== 1 || !b.mats.includes(m) || b.x1 < wx0 || b.x0 > wx1 || b.y1 < wy0 || b.y0 > wy1 || !wHasMat(b, m, fgx0, fgx1, fgz0, fgz1)) continue;
       if (!y) { const cv = document.createElement('canvas'); cv.width = cv.height = S2; y = cv.getContext('2d'); y.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS); y.imageSmoothingEnabled = true; (c.fm || (c.fm = {}))[m] = cv; }
       y.drawImage(wMask(b, m), b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); }
-    if (y) { y.globalCompositeOperation = 'destination-out'; y.imageSmoothingEnabled = false; stamp++; const G = []; wQuery(G, wx0, wx1, wy0, wy1, -2e9, 1); for (const it of G) if (it.gk !== 1) drawSp(it, y); for (const it of Q) drawSp(it, y); y.globalAlpha = 1; } }
+    if (y) { y.globalCompositeOperation = 'destination-out'; y.imageSmoothingEnabled = false; stamp++; const G = []; wQuery(G, wx0, wx1, wy0, wy1, -2e9, 1); for (const it of G) if (it.gk !== 1) drawSp(it, y); for (const it of Q) drawSp(it, y); y.globalAlpha = 1;
+      if (MAP.nosurf) { y.fillStyle = '#000'; for (const pl of MAP.nosurf) { y.beginPath(); pl.forEach((q, k) => k ? y.lineTo(sx(q[0]), sy(q[1])) : y.moveTo(sx(q[0]), sy(q[1]))); y.closePath(); y.fill(); } }   /* the jetty deck is ground paint: no moving water over it */ } }
   c.ok = ok; c.inb = INSIDE; c.at = clock; c.seq = seq; }
 function buildChunk(ci, cj, c) { const g = chunkGen(ci, cj, c); while (!g.next().done); }
 // a look-ahead chunk (just off screen) is painted a few ms a frame, into a canvas of its own that joins CHUNKS when done: one chunk used to cost a
@@ -4058,6 +4059,8 @@ function drawSea() { const sh = MAP.shore; if (!sh || !sh.length) return; const 
   { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let k = 0; k < n; k += 2) for (const d of [-9.5, 3.5]) { const [x, y] = P(i0 + k, d); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     x0 = Math.max(0, x0) + ox; x1 = Math.min(W, x1) + ox; y0 = Math.max(0, y0) + oy; y1 = Math.min(H, y1) + oy;
     if (x1 > x0 && y1 > y0) { c.setTransform(1, 0, 0, 1, -ox, -oy); c.globalCompositeOperation = 'destination-out'; for (const it of query(x0, x1, y0, y1, -1e9)) drawSp(it, c); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0); } }
+  // the jetty deck is painted into the ground: no surf over its planks (town.json nosurf, pack.py)
+  if (MAP.nosurf) { c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; for (const pl of MAP.nosurf) { c.beginPath(); pl.forEach((q, k) => { const x = sx(q[0]) - ox, y = sy(q[1]) - oy; k ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); c.fill(); } c.globalCompositeOperation = 'source-over'; }
   g.drawImage(SEA, ox, oy); }
 // windmill sails: the sail plane projects through one fixed affine (u, v = world px per metre across and up the plane), so turning them in 2D is exact
 const SAIL = {};
