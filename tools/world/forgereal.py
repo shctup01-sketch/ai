@@ -66,3 +66,4 @@ for n in names:
     cam.data.ortho_scale = max(w, h); sc.render.resolution_x = max(2, round(w * FPX * FSS)); sc.render.resolution_y = max(2, round(h * FPX * FSS))
     sc.render.filepath = out; bpy.ops.render.render(write_still=True)
     print('PROP', n, sc.render.resolution_x, 'x', sc.render.resolution_y, round(time.time() - t0, 1), 's', flush=True)
+    if os.environ.get('DELGLB'): os.remove(os.path.join(EXP, n + '.glb'))   # disk is tight: a rendered model is not needed again
