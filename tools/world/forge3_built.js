@@ -164,6 +164,23 @@ function dCob(g, zf, H, P, v) { const top = H - P.cap - 0.01;
       pg.computeVertexNormals(); const ct = cobCan(300 + ((rnd() * 9000) | 0)), m = addM(g, pg, new THREE.MeshStandardMaterial({ map: ct, transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 1, color: 0xb4b4a8 }), cx, top - h / 2 + 0.02, sg * (zf + 0.05), { cast: false, ry: sg > 0 ? 0 : Math.PI }); m.userData.noFoot = 1; } }
   if (v === 9) { const sc = cv(64, 128), x = sc.getContext('2d'), gr = x.createRadialGradient(32, 120, 2, 32, 96, 70); gr.addColorStop(0, 'rgba(0,0,0,.85)'); gr.addColorStop(0.5, 'rgba(0,0,0,.4)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 128); const t = new THREE.CanvasTexture(sc); addM(g, new THREE.PlaneGeometry(0.8, 1.3), new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 1 }), 0, 2.85, zf + P.jit + 0.014, { cast: false }).userData.noFoot = 1; } }
 for (const k of ['crypt', 'dungeon', 'tower']) for (const d of ['x', 'z']) { C(`wall_${k}_${d}`, 6, i => { dunWall(d, k, i, 0); return { cls: 'wall', foot: 'hull' }; }); C(`wall_${k}low_${d}`, 2, i => { dunWall(d, k, i, 1); return { cls: 'wall', foot: 'hull' }; }); C(`wall_${k}_torch_${d}`, 1, i => { dunWall(d, k, 9, 0); return { cls: 'wall', foot: 'hull', glow: 1 }; }); }
+// corner piers: where wall pieces meet (a corner, a T, or a tall wall stepping down to a low one) a squared pier of the same masonry stands over the
+// joint, so no cut end or notch shows. Quoins: each course lies across the other way, long stones alternating like a real built corner; the
+// plinth and cap run round all four sides at the wall's own heights, a little proud of both walls. low = the 0.8 m parapet height.
+function dunCorner(kind, low, v) { const P = DP[kind], M = P.mats, th = kind === 'dungeon' ? 1.0 : 0.9, H = (low ? 0.8 : kind === 'dungeon' ? 3.6 : 3.4) + (low ? 0.08 : 0.16), S = th + 0.26, g = grp();
+  const pl = low ? 0.3 : P.plinth, cap = low ? 0.17 : P.cap + 0.04, top = H - cap; addM(g, new THREE.BoxGeometry(S - 0.14, H - 0.1, S - 0.14), P.core, 0, H / 2 - 0.05, 0);
+  blk(g, M[3], S + 2 * P.pOut + 0.04, pl - 0.02, S + 2 * P.pOut + 0.04, 0, pl / 2, 0, { bev: P.bev + 0.01 });
+  let y = pl, k = v; const pat = P.pat; while (top - y > 0.05) { let h = pat[k % pat.length]; if (top - y - h < 0.3) h = top - y; const j = () => rr(-P.jit * 0.3, P.jit * 0.6);
+    // one long stone the full width, one short stone behind it, turned 90 degrees each course
+    const L = S + j(), sh = S * rr(0.42, 0.55); if (k % 2) { blk(g, M, L, h - P.gap, sh - P.gap, 0, y + h / 2, (S - sh) / 2, { bev: P.bev }); blk(g, M, L, h - P.gap, S - sh - P.gap, 0, y + h / 2, -sh / 2, { bev: P.bev }); }
+    else { blk(g, M, sh - P.gap, h - P.gap, L, (S - sh) / 2, y + h / 2, 0, { bev: P.bev }); blk(g, M, S - sh - P.gap, h - P.gap, L, -sh / 2, y + h / 2, 0, { bev: P.bev }); }
+    y += h; k++; }
+  blk(g, M[low ? 3 : 4], S + 2 * P.tOut + 0.06, cap, S + 2 * P.tOut + 0.06, 0, top + cap / 2, 0, { bev: P.bev + 0.015 });
+  if (!low && kind === 'tower') { cyl(g, DBRONZE, 0.1, 0.12, 0.06, 0, H + 0.03, 0, 8); const og = new THREE.OctahedronGeometry(0.09, 0); og.scale(1, 1.6, 1); addM(g, og, DCRY, 0, H + 0.17, 0, { cast: false }); }
+  if (!low && kind === 'crypt' && v) dSkullAt(g, 0.12, 0, H, 0, rr(0, 6));
+  if (!low && kind === 'dungeon') for (const yy of [P.plinth + 0.9, top - 0.5]) box(g, DIRON, S + 0.03, 0.08, S + 0.03, 0, yy, 0);
+  return g; }
+for (const k of ['crypt', 'dungeon', 'tower']) { C(`zz_pier_${k}`, 2, i => { dunCorner(k, 0, i); return { cls: 'wall', foot: 'hull' }; }); C(`zz_pier_${k}low`, 2, i => { dunCorner(k, 1, i); return { cls: 'wall', foot: 'hull' }; }); }
 // piers: the prison's iron-bound block pier, the crypt's eight-sided drum column with its ring of skulls, the tower's fluted marble with a band of runes, the desert's plain drums
 function dunPier(i) { const g = grp(), kind = ['dungeon', 'crypt', 'tower', 'sand'][i], P = i === 3 ? DPS : DP[kind], M = P.mats;
   if (i === 0) { blk(g, M[1], 1.5, 0.3, 1.5, 0, 0.15, 0, { bev: 0.05 }); blk(g, M[3], 1.32, 0.2, 1.32, 0, 0.4, 0, { bev: 0.05 }); addM(g, new THREE.BoxGeometry(1.0, 3.9, 1.0), P.core, 0, 2.45, 0); let y = 0.5, k = 0; while (y < 4.39) { const h = Math.min([0.4, 0.36, 0.44, 0.38][k % 4], 4.4 - y), s = 1.1 + rr(-0.02, 0.05); for (const e of [-1, 1]) if (k % 2) blk(g, M, s / 2 - 0.02, h - 0.03, s + rr(-0.03, 0.03), e * s / 4, y + h / 2, 0, { bev: 0.05 }); else blk(g, M, s + rr(-0.03, 0.03), h - 0.03, s / 2 - 0.02, 0, y + h / 2, e * s / 4, { bev: 0.05 }); y += h; k++; }
