@@ -267,5 +267,59 @@
  "dg_darkaltar": {
   "pre": "01a291c8-9cd5-721b-b80c-91bff5dfb53e",
   "ref": "01a291c9-9b25-7732-8e10-0900f901b79c"
+ },
+ "rk_stalag_a": {
+  "pre": "01a291f2-858a-73af-ab95-b99ede826e6c",
+  "ref": "01a291f3-7f67-75ce-8e40-8202239e87f5"
+ },
+ "rk_stalag_b": {
+  "pre": "01a291f2-9bd9-75fa-97d1-1aa226bcc59a",
+  "ref": "01a291f3-978b-7153-ae9a-af42e87cf1df"
+ },
+ "rk_boulder_a": {
+  "pre": "01a291f2-b361-77b9-bc8d-9c5204532020",
+  "ref": "01a291f3-ae68-75c1-9ff3-3bf9e0450106"
+ },
+ "rk_boulder_b": {
+  "pre": "01a291f2-ca8f-731e-aa5e-7892c8ea2422",
+  "ref": "01a291f3-c383-7453-ab63-2b84c2acdc4e"
+ },
+ "rk_boulder_c": {
+  "pre": "01a291f4-d5eb-7301-bce2-e3a978899a64",
+  "ref": "01a291f5-d02f-755d-aaa8-44d9046d33fd"
+ },
+ "rk_outcrop_a": {
+  "pre": "01a291f5-17d7-75dd-bc57-94df5efa04eb",
+  "ref": "01a291f6-11da-72d1-b345-d5c756148ae6"
+ },
+ "rk_outcrop_b": {
+  "pre": "01a291f5-65fb-725a-a930-571a86ff6af6",
+  "ref": "01a291f6-625e-73e8-bc49-39951fb60f31"
+ },
+ "rk_crag_a": {
+  "pre": "01a291f5-ae32-72a0-8895-88edbb206c96",
+  "ref": "01a291f6-aa0a-77fc-ac89-7a7d6f589cf1"
+ },
+ "rk_crag_b": {
+  "pre": "01a291f6-cfec-7620-9be5-c76488b82c04",
+  "ref": "01a291f7-cb6c-7070-bb73-e2326bf05a14"
+ },
+ "rk_cliff_a": {
+  "pre": "01a291f7-2c56-7707-bc11-19f902cebcaa",
+  "ref": "01a291f8-2d01-76d5-b06b-68dc3ec8e861"
+ },
+ "rk_cliff_b": {
+  "pre": "01a291f7-90c1-7522-ae15-4d7ec3328fc1",
+  "ref": "01a291f8-951b-715d-bc84-4ba5c5a7800e"
+ },
+ "rk_stone_a": {
+  "pre": "01a291f7-f341-77f0-8667-939ba444d151",
+  "ref": "01a291f8-fdec-71c1-b5dd-047351b28bf2"
+ },
+ "rk_crystal_a": {
+  "pre": "01a291f9-7197-77f5-be13-4065cfe51419"
+ },
+ "rk_crystal_b": {
+  "pre": "01a291f9-929d-70de-9ca6-257723f4ec81"
  }
 }

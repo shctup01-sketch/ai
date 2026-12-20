@@ -1,0 +1,55 @@
+// ===== dungeon rocks from Meshy (meshy3d.py rk_*), replacing the procedural icosphere rocks under the SAME prop names =====
+// (the blocks' o_ files already place them: realswap.py swaps the pictures and footprints in place).
+// The models come out neutral grey; each theme recolours the texture by luminance into its own stone (cave limestone, basalt,
+// obsidian, glacier ice, crystal colours), keeping all the carved detail. Each variant is a model + a turn + a height, so a field
+// of them never repeats one stamp. Sizes: the old variant's height (t), so walls of crags and cliffs keep their mass.
+const RKR = {   // theme: [dark, mid, light] (0-255), roughness, emissive glow of the light end
+  cave: [[16, 14, 12], [70, 62, 53], [146, 132, 112], 0.92],
+  lava: [[12, 10, 9], [52, 42, 37], [118, 98, 86], 0.9],
+  volc: [[18, 12, 11], [70, 50, 44], [140, 108, 92], 0.9],
+  dark: [[14, 12, 14], [54, 47, 51], [116, 104, 106], 0.92],
+  obsid: [[5, 5, 8], [30, 28, 38], [104, 98, 124], 0.38],
+  ice: [[34, 58, 82], [120, 162, 196], [222, 238, 250], 0.32],
+  blue: [[6, 18, 52], [36, 92, 196], [186, 220, 255], 0.2, 0.55], cyan: [[4, 34, 34], [30, 150, 146], [190, 255, 246], 0.2, 0.55],
+  violet: [[20, 8, 44], [104, 56, 196], [226, 196, 255], 0.2, 0.55], red: [[40, 6, 4], [176, 40, 24], [255, 186, 150], 0.2, 0.55],
+  white: [[48, 54, 64], [170, 182, 198], [246, 250, 255], 0.2, 0.25], green: [[4, 30, 10], [36, 150, 64], [196, 255, 200], 0.2, 0.55],
+};
+const RKC = new Map();
+function rkRecolor(tex, th) { const k = tex.uuid + th; if (RKC.has(k)) return RKC.get(k); const im = tex.image, w = im.width, h = im.height, q = document.createElement('canvas'); q.width = w; q.height = h;
+  const x = q.getContext('2d'); x.drawImage(im, 0, 0); const id = x.getImageData(0, 0, w, h), d = id.data, [a, b, c] = RKR[th];
+  // stretch the texture's own value range (2%..98%) over the ramp: a pale scan and a dark scan land on the same stone
+  const hist = new Uint32Array(256); let tot = 0; for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 8) { hist[(0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) | 0]++; tot++; }
+  let acc = 0, L0 = 0, L1 = 255; for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc < tot * 0.02) L0 = v; if (acc < tot * 0.98) L1 = v; } L1 = Math.max(L1, L0 + 20);
+  for (let i = 0; i < d.length; i += 4) { let l = (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2] - L0) / (L1 - L0); l = Math.min(1, Math.max(0, l));
+    const lo = l < 0.5, t = lo ? l * 2 : (l - 0.5) * 2, p = lo ? a : b, r = lo ? b : c; d[i] = p[0] + (r[0] - p[0]) * t; d[i + 1] = p[1] + (r[1] - p[1]) * t; d[i + 2] = p[2] + (r[2] - p[2]) * t; }
+  x.putImageData(id, 0, 0); const t2 = new THREE.CanvasTexture(q); t2.flipY = tex.flipY; t2.wrapS = tex.wrapS; t2.wrapT = tex.wrapT; t2.encoding = tex.encoding; t2.repeat.copy(tex.repeat); t2.offset.copy(tex.offset); t2.needsUpdate = true; RKC.set(k, t2); return t2; }
+const RKM2 = new Map();
+function rkPut(id, h, yaw, th, foot) { const o = mkPut(id, ['h', h / FWS], yaw, 0); const R = RKR[th];
+  o.traverse(m => { if (!m.isMesh || !m.material) return; const src = m.material, k = src.uuid + th; let mt = RKM2.get(k);
+    if (!mt) { mt = src.clone(); if (src.map && src.map.image) mt.map = rkRecolor(src.map, th); mt.color.setRGB(1, 1, 1); mt.roughness = R[3]; mt.metalness = 0;
+      if (R[4]) { mt.emissive = new THREE.Color(R[1][0] / 255, R[1][1] / 255, R[1][2] / 255); mt.emissiveMap = mt.map; mt.emissiveIntensity = R[4]; }
+      RKM2.set(k, mt); }
+    m.material = mt; });
+  return o; }
+// old heights per variant (props.json t), so a swapped prop stands as tall as the one it replaces
+const RKH = (() => { try { const r = new XMLHttpRequest(); r.open('GET', 'http://map.local/world/rkfit.json', false); r.send(); return r.status === 200 ? JSON.parse(r.responseText) : {}; } catch (e) { return {}; } })();
+const rkh = (name, i, d) => (RKH[name + '_' + i] || d);
+const RKSET = [   // base, themes, models, variants, default height, collision
+  ['stone', ['cave', 'lava', 'ice', 'obsid'], ['rk_outcrop_a', 'rk_boulder_c', 'rk_stone_a'], 6, 0.4, i => ({ cls: 'stone', rad: 0.5 })],
+  ['boulder', ['cave', 'lava', 'ice', 'obsid'], ['rk_boulder_c', 'rk_outcrop_a', 'rk_outcrop_b'], 7, 1.5, () => ({ cls: 'rock', foot: 'hull' })],
+  ['outcrop', ['cave', 'lava', 'ice', 'obsid'], ['rk_outcrop_a', 'rk_outcrop_b'], 6, 2.8, () => ({ cls: 'rock', foot: 'hull' })],
+  ['crag', ['cave', 'volc', 'ice', 'obsid'], ['rk_crag_a', 'rk_crag_b'], 7, 7.2, () => ({ cls: 'crag', foot: 'hull' })],
+  ['cliff', ['cave', 'volc', 'ice', 'obsid'], ['rk_cliff_a'], 4, 11, () => ({ cls: 'crag', foot: 'hull' })],
+];
+const RKYAW = [0, 140, -70, 210, 60, -150, 100];
+const RKYF = [0, -32, 30, 14];   // cliffs: their back is a bare flat face, so they only ever turn a little
+// (rk_boulder_a read as a ball and rk_boulder_b as a split nut at boulder size: unused)   // (rk_cliff_b came out as a curved masonry wall, not rock: unused)
+for (const [base, ths, models, n, h0, ret] of RKSET) for (const th of ths) { const name = base + '_' + th; for (const id of models) mkLoad(id, name);
+  C(name, n, i => { rkPut(models[i % models.length], rkh(name, i, h0), (base === 'cliff' ? RKYF : RKYAW)[i % 7 % (base === 'cliff' ? 4 : 7)], th); return ret(i); }); }
+{ const th = ['cave', 'cave', 'ice', 'volc', 'dark', 'cave']; for (const id of ['rk_stalag_a', 'rk_stalag_b']) mkLoad(id, 'stalagmite');
+  C('stalagmite', 6, i => { rkPut(i % 2 ? 'rk_stalag_b' : 'rk_stalag_a', rkh('stalagmite', i, 2.8), RKYAW[i], th[i]); return { cls: 'rock', rad: 1.4 }; }); }
+// crystals and the ice spire wait for their models (rk_crystal_a/b refine and rk_icespire were not paid for yet)
+if (window.RK_CRYSTAL) for (const k of ['blue', 'cyan', 'violet', 'red', 'white', 'green']) { const name = 'crystal_' + k; for (const id of ['rk_crystal_a', 'rk_crystal_b']) mkLoad(id, name);
+  C(name, 4, i => { rkPut(i % 2 ? 'rk_crystal_b' : 'rk_crystal_a', rkh(name, i, 3.4), RKYAW[i] + 25, k); return { cls: 'rock', rad: 1.12, glow: 1 }; }); }
+if (window.RK_CRYSTAL) { mkLoad('rk_icespire', 'spire_ice'); C('spire_ice', 5, i => { rkPut('rk_icespire', rkh('spire_ice', i, 5), RKYAW[i], 'ice'); return { cls: 'rock', foot: 'hull' }; }); }
+mkLoad('dg_cage', 'cage'); C('cage', 2, i => { mkPut('dg_cage', ['h', rkh('cage', i, 3.2) / FWS], i ? 35 : -20, 0); return { cls: 'stone', rad: 1.26 }; });

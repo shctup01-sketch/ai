@@ -8,8 +8,26 @@ CLI = ['npm', 'exec', '--yes', '--package=meshy-cli@0.4.0', '--', 'meshy']; TAIL
 STYLE = ("Game-ready prop for a dark medieval fantasy MMORPG, realistic hand-crafted look, weathered and well used, rich believable materials, "
          "single object standing on the ground, no base plate, no ground slab, no people, no text, no letters.")
 NSTYLE = "Game-ready character for a dark medieval fantasy MMORPG, realistic, A-pose, arms away from the body, no weapon, no base."
+TEXK = {'rk_crystal': "Realistic natural quartz: pale clear translucent crystal with milky inner fractures and bright edges, on rough grey stone; no moss, no text.",
+        'rk_ice': "Realistic glacier ice: pale blue-white with frosted surfaces, darker blue depths, trapped bubbles; no text.",
+        'rk_': "Realistic natural rock like a photogrammetry scan: neutral grey limestone and granite, fine mineral grain, subtle cracks and weathering, darker dusty crevices; no moss, no lichen, no plants, no text."}
 TEX = "Weathered dark medieval fantasy materials: aged oak wood, rusted wrought iron, faded dyed canvas, worn stone; muted earthy palette with a few rich accent colours; no text."
 A = {
+ 'rk_stalag_a': "A cluster of five limestone stalagmites rising from a cave floor: tall tapering dripstone cones of different heights fused together at their bases, ribbed wet flowstone surface, small drip cups at the tips. About 2.5 metres tall.",
+ 'rk_stalag_b': "One massive knobbly stalagmite with two smaller stalagmites leaning against its base, thick dripstone with flowing ridges and bulges like melted wax, a few fallen stone chips around it. About 3 metres tall.",
+ 'rk_boulder_a': "A large weathered cave boulder of grey limestone, rounded mass broken by sharp flat fracture faces, deep cracks, two small rocks resting at its foot. About 2.5 metres wide.",
+ 'rk_boulder_b': "A split angular granite boulder broken into two big halves leaning against each other, sharp fresh fracture faces and rounded weathered outer edges, chips of stone at the base. About 3 metres wide.",
+ 'rk_boulder_c': "A low flat-topped slab boulder of layered sedimentary rock with clear bedding lines, chipped broken edges and a crack through the middle. About 3 metres wide and 1.2 metres tall.",
+ 'rk_outcrop_a': "A low rocky outcrop of broken limestone slabs and blocks piled together, jagged angular fractures, rubble and small stones around the base. About 6 metres wide and 2.5 metres tall.",
+ 'rk_outcrop_b': "A wide low ridge of weathered grey bedrock breaking out of the ground, tilted layered strata, deep cracks, loose stones along its sides. About 7 metres wide and 2 metres tall.",
+ 'rk_crag_a': "A tall jagged rock crag in a cave: several sharp vertical rock spires grown together into one mass, deep fissures between them, fallen boulders around the base. About 11 metres wide and 7 metres tall.",
+ 'rk_crag_b': "A massive broken rock formation of stepped ledges and fractured blocky columns, overhanging shelves, rubble and boulders piled around its base. About 12 metres wide and 8 metres tall.",
+ 'rk_cliff_a': "A long section of rugged cave cliff wall: a steep rock face with vertical fissures, overhangs and narrow ledges, scree and boulders piled along its foot, seen from the front. About 16 metres long, 3 metres deep and 10 metres tall.",
+ 'rk_cliff_b': "A gently curved wall of layered sedimentary cliff rock with deep horizontal cracks and jutting slabs, a fallen rock pile at its foot, seen from the front. About 16 metres long, 3 metres deep and 10 metres tall.",
+ 'rk_stone_a': "A small group of three angular rocks lying on the ground, the biggest knee high, grey stone with sharp fracture faces and weathered edges. About 1.2 metres wide.",
+ 'rk_crystal_a': "A cluster of large quartz crystals growing out of a broken rock base: long six-sided crystal prisms with pointed tips fanning out in different directions, clear pale crystal. About 2.5 metres tall.",
+ 'rk_crystal_b': "A tall crystal spire: one great six-sided crystal column with many smaller pointed crystals crowded around its base on a cracked rock, clear pale crystal. About 4 metres tall.",
+ 'rk_icespire': "A tall jagged spire of glacier ice with sharp broken facets, layered compressed ice, broken ice chunks heaped around its base. About 4.5 metres tall.",
  'mk_stall_a': "A medieval fantasy armourer's market stall: sturdy dark timber booth with a deep crimson canvas awning, a wooden mannequin stand wearing a steel breastplate and chainmail at one side, steel helmets, gauntlets and leather armour pieces neatly laid on the counter, two heater shields with painted crests hanging on the back boards. About 3 metres wide.",
  'mk_stall_b': "A medieval fantasy alchemist's potion market stall: dark timber booth with a deep teal and gold canvas awning, tiered wooden shelves crowded with glass potion bottles and flasks of glowing red and blue liquid, corked vials in wooden racks, rolled parchment scrolls with wax seals and a few leather-bound spell books on the counter, a brass scale. About 3 metres wide.",
  'mk_stall_c': "A medieval fantasy weaponsmith's market stall: dark timber booth with a charcoal grey canvas awning, a tall wooden weapon rack at the back densely filled with longswords, battle axes, spears, a war hammer and a longbow, daggers and short swords laid out on a dark cloth on the counter, a quiver of arrows and a wizard's staff leaning at the side. About 3 metres wide.",
@@ -95,7 +113,7 @@ def one(i):
     r = cli('text-to-3d', 'wait', t['pre'], '--timeout', '1200'); s = ((r.get('result') or {}).get('task') or {}).get('status')
     if s != 'SUCCEEDED': return i, 'preview ' + str(s) + ' ' + json.dumps(r.get('error'))[:200]
     if 'ref' not in t:
-        r = cli('text-to-3d', 'create', '--mode', 'refine', '--preview-task-id', t['pre'], '--texture-prompt', TEX, '--texture-resolution', '2k', '--enable-pbr', 'false', '--async')
+        r = cli('text-to-3d', 'create', '--mode', 'refine', '--preview-task-id', t['pre'], '--texture-prompt', next((v for k, v in TEXK.items() if i.startswith(k)), TEX), '--texture-resolution', '2k', '--enable-pbr', 'false', '--async')
         if not r.get('ok'): return i, 'refine create failed ' + json.dumps(r.get('error'))[:200]
         t['ref'] = r['result']['submission']['task_id']; save()
     r = cli('text-to-3d', 'wait', t['ref'], '--timeout', '1800'); k = (r.get('result') or {}).get('task') or {}
