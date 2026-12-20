@@ -91,6 +91,7 @@ def mask(v, ox, oz):
     if v.get('poly'): d.polygon([(ox + x * 2, oz + z * 2) for x, z in v['poly']], fill=255)
     elif v.get('rad'): r = v['rad'] * 2; d.ellipse([ox - r, oz - r, ox + r, oz + r], fill=255)
     return np.asarray(im) > 0
+KEEP = re.compile(os.environ['KEEPRX']) if os.environ.get('KEEPRX') else None   # props whose old blocked cells stay blocked
 blk = {}; cells = [0, 0]
 for k in W['blocks']:
     f = f'{dst}/o_{k}.bin'
@@ -101,9 +102,11 @@ for k in W['blocks']:
     old = np.zeros_like(bl); new = np.zeros_like(bl); oth = np.zeros_like(bl)
     for p, x, z in o:
         n = NAMES[p]; v = P[n]
-        if n in RS: old |= mask(v, x / 8, z / 8); new |= mask(NP[n], x / 8, z / 8)
+        if n in RS and KEEP and KEEP.search(n): new |= mask(NP[n], x / 8, z / 8); oth |= mask(v, x / 8, z / 8)   # wall-forming rocks: never open what they blocked, only add
+        elif n in RS: old |= mask(v, x / 8, z / 8); new |= mask(NP[n], x / 8, z / 8)
         elif v.get('poly') or v.get('rad'): oth |= mask(v, x / 8, z / 8)
-    nb = (bl & ~(old & ~new & ~oth)) | (new & ~old)   # cells both footprints cover keep their state (later fix passes opened some); cells[0] += int((bl & ~nb).sum()); cells[1] += int((nb & ~bl).sum())
+    nb = (bl & ~(old & ~new & ~oth)) | (new & ~old)   # cells both footprints cover keep their state (later fix passes opened some)
+    cells[0] += int((bl & ~nb).sum()); cells[1] += int((nb & ~bl).sum())
     a[..., 0] = (a[..., 0] & 0xFE) | nb.astype(np.uint8); blk[k] = a
 print('blocks', len(blk), 'cells freed', cells[0], 'newly blocked', cells[1])
 if not WRITE: print('dry run (add "write")'); raise SystemExit
