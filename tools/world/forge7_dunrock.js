@@ -1,4 +1,4 @@
-// ===== dungeon rocks from Meshy (meshy3d.py rk_*), replacing the procedural icosphere rocks under the SAME prop names =====
+// ===== rocks from Meshy (dungeons and fields) (meshy3d.py rk_*), replacing the procedural icosphere rocks under the SAME prop names =====
 // (the blocks' o_ files already place them: realswap.py swaps the pictures and footprints in place).
 // The models come out neutral grey; each theme recolours the texture by luminance into its own stone (cave limestone, basalt,
 // obsidian, glacier ice, crystal colours), keeping all the carved detail. Each variant is a model + a turn + a height, so a field
@@ -7,6 +7,14 @@ const RKR = {   // theme: [dark, mid, light] (0-255), roughness, emissive glow o
   cave: [[16, 14, 12], [70, 62, 53], [146, 132, 112], 0.92],
   lava: [[12, 10, 9], [52, 42, 37], [118, 98, 86], 0.9],
   volc: [[18, 12, 11], [70, 50, 44], [140, 108, 92], 0.9],
+  temp: [[22, 20, 17], [92, 86, 76], [178, 170, 156], 0.92],
+  grey: [[20, 20, 21], [86, 86, 87], [174, 174, 172], 0.92],
+  red: [[30, 14, 9], [124, 64, 43], [206, 148, 112], 0.92],
+  sand: [[38, 30, 20], [146, 124, 92], [226, 208, 170], 0.95],
+  snow: [[24, 26, 30], [98, 104, 112], [234, 238, 244], 0.85],
+  moss: [[15, 19, 11], [66, 78, 52], [146, 156, 120], 0.95],
+  swamp: [[15, 17, 11], [60, 63, 46], [128, 130, 102], 0.95],
+  salt: [[58, 54, 50], [186, 180, 172], [250, 248, 244], 0.8],
   dark: [[14, 12, 14], [54, 47, 51], [116, 104, 106], 0.92],
   obsid: [[5, 5, 8], [30, 28, 38], [104, 98, 124], 0.38],
   ice: [[34, 58, 82], [120, 162, 196], [222, 238, 250], 0.32],
@@ -35,11 +43,11 @@ function rkPut(id, h, yaw, th, foot) { const o = mkPut(id, ['h', h / FWS], yaw, 
 const RKH = (() => { try { const r = new XMLHttpRequest(); r.open('GET', 'http://map.local/world/rkfit.json', false); r.send(); return r.status === 200 ? JSON.parse(r.responseText) : {}; } catch (e) { return {}; } })();
 const rkh = (name, i, d) => (RKH[name + '_' + i] || d);
 const RKSET = [   // base, themes, models, variants, default height, collision
-  ['stone', ['cave', 'lava', 'ice', 'obsid'], ['rk_outcrop_a', 'rk_boulder_c', 'rk_stone_a'], 6, 0.4, i => ({ cls: 'stone', rad: 0.5 })],
-  ['boulder', ['cave', 'lava', 'ice', 'obsid'], ['rk_boulder_c', 'rk_outcrop_a', 'rk_outcrop_b'], 7, 1.5, () => ({ cls: 'rock', foot: 'hull' })],
-  ['outcrop', ['cave', 'lava', 'ice', 'obsid'], ['rk_outcrop_a', 'rk_outcrop_b'], 6, 2.8, () => ({ cls: 'rock', foot: 'hull' })],
-  ['crag', ['cave', 'volc', 'ice', 'obsid'], ['rk_crag_a', 'rk_crag_b'], 7, 7.2, () => ({ cls: 'crag', foot: 'hull' })],
-  ['cliff', ['cave', 'volc', 'ice', 'obsid'], ['rk_cliff_a'], 4, 11, () => ({ cls: 'crag', foot: 'hull' })],
+  ['stone', ['cave', 'lava', 'ice', 'obsid', 'temp', 'grey', 'red', 'sand', 'snow', 'volc', 'moss', 'swamp', 'dark', 'salt'], ['rk_outcrop_a', 'rk_boulder_c', 'rk_stone_a'], 6, 0.4, i => ({ cls: 'stone', rad: 0.5 })],
+  ['boulder', ['cave', 'lava', 'ice', 'obsid', 'temp', 'grey', 'red', 'sand', 'snow', 'volc', 'moss', 'swamp', 'dark', 'salt'], ['rk_boulder_c', 'rk_outcrop_a', 'rk_outcrop_b'], 7, 1.5, () => ({ cls: 'rock', foot: 'hull' })],
+  ['outcrop', ['cave', 'lava', 'ice', 'obsid', 'temp', 'grey', 'red', 'sand', 'snow', 'volc', 'moss', 'swamp', 'dark', 'salt'], ['rk_outcrop_a', 'rk_outcrop_b'], 6, 2.8, () => ({ cls: 'rock', foot: 'hull' })],
+  ['crag', ['cave', 'volc', 'ice', 'obsid', 'temp', 'grey', 'red', 'sand', 'snow', 'lava', 'moss', 'swamp', 'dark', 'salt'], ['rk_crag_a', 'rk_crag_b'], 7, 7.2, () => ({ cls: 'crag', foot: 'hull' })],
+  ['cliff', ['cave', 'volc', 'ice', 'obsid', 'temp', 'grey', 'red', 'sand', 'snow', 'lava', 'moss', 'swamp', 'dark', 'salt'], ['rk_cliff_a'], 4, 11, () => ({ cls: 'crag', foot: 'hull' })],
 ];
 const RKYAW = [0, 140, -70, 210, 60, -150, 100];
 const RKYF = [0, -32, 30, 14];   // cliffs: their back is a bare flat face, so they only ever turn a little
