@@ -1,6 +1,7 @@
 # python3 tools/world/fieldthin.py [write]
 # Field hunting grounds (zone k == 0): fewer things in the way of a fight, the look kept.
-#   - small low things (stones, bushes, stumps) stay where they are but stop blocking: you walk over/through them;
+#   - bushes and only really small stones (footprint under SMALL m2) stay where they are but stop blocking; anything bigger
+#     (stumps, wide stones, every rock) keeps its full outline so no one is ever drawn standing on top of it;
 #   - free-standing rocks (boulder/outcrop/crag/cliff) and thorn patches in a narrow gap (floor narrower than NARROW m) go;
 #   - out on open ground rocks keep one every RKEEP metres (a landmark-ish feature now and then), thorns one every TKEEP;
 #   - rock walls (any blocked mass bigger than WALLAREA cells: cliffs, canyon sides, water) are terrain and stay.
@@ -13,7 +14,8 @@ WRITE = len(sys.argv) > 1 and sys.argv[1] == 'write'
 D = 'rpg/world'; W = json.load(open(D + '/world.json')); P = json.load(open(D + '/props.json'))['props']; N = list(P); IDX = {n: i for i, n in enumerate(N)}
 ZK = [z.get('k') for z in W['zones']]
 NARROW, RKEEP, TKEEP, WALLAREA = 9.0, 14.0, 5.0, 3000
-WALK = re.compile(r'^(stone_|bush|stump)')
+WALK = re.compile(r'^(stone_|bush)')
+SMALL = 0.6
 ROCK = re.compile(r'^(boulder_|outcrop_|crag_|cliff_)')
 THORN = re.compile(r'^thorns')
 KEEP = re.compile(r'^zz_')
@@ -51,7 +53,7 @@ for k in W['blocks']:
     for i in order:
         p, x, z = map(int, o[i]); n = N[p]; v = P[n]; b = v['b']; cx, cz = int(x / 8), int(z / 8)
         if M[i] is None or not (0 <= cx < 512 and 0 <= cz < 512) or not fz[cz, cx] or KEEP.match(n): continue
-        if WALK.match(b): solid[i] = False; tot['walk'] += 1; continue
+        if WALK.match(b) and (b.startswith('bush') or M[i].sum() * 0.25 < SMALL): solid[i] = False; tot['walk'] += 1; continue
         isR, isT = ROCK.match(b), THORN.match(b)
         if not (isR or isT) or (M[i] & big).sum() > 0.3 * M[i].sum(): continue
         near = lambda L, r: any((x - q[0]) ** 2 + (z - q[1]) ** 2 < (r * 16) ** 2 for q in L)

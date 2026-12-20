@@ -43,19 +43,37 @@ function rkPut(id, h, yaw, th, foot) { const o = mkPut(id, ['h', h / FWS], yaw, 
 const RKH = (() => { try { const r = new XMLHttpRequest(); r.open('GET', 'http://map.local/world/rkfit.json', false); r.send(); return r.status === 200 ? JSON.parse(r.responseText) : {}; } catch (e) { return {}; } })();
 const rkh = (name, i, d) => (RKH[name + '_' + i] || d);
 const RKSET = [   // base, themes, models, variants, default height, collision
-  ['stone', ['cave', 'lava', 'ice', 'obsid', 'temp', 'grey', 'red', 'sand', 'snow', 'volc', 'moss', 'swamp', 'dark', 'salt'], ['rk_outcrop_a', 'rk_boulder_c', 'rk_stone_a'], 6, 0.4, i => ({ cls: 'stone', rad: 0.5 })],
-  ['boulder', ['cave', 'lava', 'ice', 'obsid', 'temp', 'grey', 'red', 'sand', 'snow', 'volc', 'moss', 'swamp', 'dark', 'salt'], ['rk_boulder_c', 'rk_outcrop_a', 'rk_outcrop_b'], 7, 1.5, () => ({ cls: 'rock', foot: 'hull' })],
-  ['outcrop', ['cave', 'lava', 'ice', 'obsid', 'temp', 'grey', 'red', 'sand', 'snow', 'volc', 'moss', 'swamp', 'dark', 'salt'], ['rk_outcrop_a', 'rk_outcrop_b'], 6, 2.8, () => ({ cls: 'rock', foot: 'hull' })],
-  ['crag', ['cave', 'volc', 'ice', 'obsid', 'temp', 'grey', 'red', 'sand', 'snow', 'lava', 'moss', 'swamp', 'dark', 'salt'], ['rk_crag_a', 'rk_crag_b'], 7, 7.2, () => ({ cls: 'crag', foot: 'hull' })],
-  ['cliff', ['cave', 'volc', 'ice', 'obsid', 'temp', 'grey', 'red', 'sand', 'snow', 'lava', 'moss', 'swamp', 'dark', 'salt'], ['rk_cliff_a'], 4, 11, () => ({ cls: 'crag', foot: 'hull' })],
+  ['stone', ['cave', 'lava', 'ice', 'obsid', 'temp', 'grey', 'red', 'sand', 'snow', 'volc', 'moss', 'swamp', 'dark', 'salt'], ['rk_outcrop_a', 'rk_boulder_c', 'rk_stone_a'], 6, 0.4, i => ({ cls: 'stone', foot: 'vhull' })],
+  ['boulder', ['cave', 'lava', 'ice', 'obsid', 'temp', 'grey', 'red', 'sand', 'snow', 'volc', 'moss', 'swamp', 'dark', 'salt'], ['rk_boulder_c', 'rk_outcrop_a', 'rk_outcrop_b'], 7, 1.5, () => ({ cls: 'rock', foot: 'vhull' })],
+  ['outcrop', ['cave', 'lava', 'ice', 'obsid', 'temp', 'grey', 'red', 'sand', 'snow', 'volc', 'moss', 'swamp', 'dark', 'salt'], ['rk_outcrop_a', 'rk_outcrop_b'], 6, 2.8, () => ({ cls: 'rock', foot: 'vhull' })],
+  ['crag', ['cave', 'volc', 'ice', 'obsid', 'temp', 'grey', 'red', 'sand', 'snow', 'lava', 'moss', 'swamp', 'dark', 'salt'], ['rk_crag_a', 'rk_crag_b'], 7, 7.2, () => ({ cls: 'crag', foot: 'vhull' })],
+  ['cliff', ['cave', 'volc', 'ice', 'obsid', 'temp', 'grey', 'red', 'sand', 'snow', 'lava', 'moss', 'swamp', 'dark', 'salt'], ['rk_cliff_a'], 4, 11, () => ({ cls: 'crag', foot: 'vhull' })],
 ];
 const RKYAW = [0, 140, -70, 210, 60, -150, 100];
 const RKYF = [0, -32, 30, 14];   // cliffs: their back is a bare flat face, so they only ever turn a little
 // (rk_boulder_a read as a ball and rk_boulder_b as a split nut at boulder size: unused)   // (rk_cliff_b came out as a curved masonry wall, not rock: unused)
-for (const [base, ths, models, n, h0, ret] of RKSET) for (const th of ths) { const name = base + '_' + th; for (const id of models) mkLoad(id, name);
-  C(name, n, i => { rkPut(models[i % models.length], rkh(name, i, h0), (base === 'cliff' ? RKYF : RKYAW)[i % 7 % (base === 'cliff' ? 4 : 7)], th); return ret(i); }); }
+// Few models, many rocks: every variant of every theme is its own rock. Seeded by the prop's name (so cave boulder 3 and grey
+// boulder 3 differ): the model, a free turn, a slight lean, a different depth sunk into the ground (the ground cuts a new
+// silhouette), a mild natural width/depth change (<= 12 %, never a visible stretch) and one or two smaller stones of another
+// model resting at its foot. No mirroring (it turns faces inside out in the path tracer).
+const RKSMALL = ['rk_stone_a', 'rk_boulder_c', 'rk_outcrop_a', 'rk_outcrop_b', 'rk_boulder_a'];
+function rkVary(o, h, base) { const sink = base === 'cliff' ? rr(0, 0.08) : base === 'stone' ? rr(0, 0.15) : rr(0.04, 0.24), lean = base === 'cliff' || base === 'crag' ? 0.05 : 0.11;
+  const inner = o.children[0]; inner.scale.x *= rr(0.9, 1.12); inner.scale.z *= rr(0.9, 1.12); inner.scale.y *= 1 / (1 - sink);   // the sunk part is made up so it stands as tall as fitted
+  o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o), R = Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2;
+  const ln = Math.min(lean, 0.06 * (b.max.y - b.min.y) / Math.max(R, 1e-3)), ax = rr(-ln, ln), az = rr(-ln, ln);   // long low rocks lean less: the lift stays small o.rotation.x = ax; o.rotation.z = az;
+  // a lean lifts one edge: sink that much more so no edge ever floats over the ground
+  o.position.y = -sink * (h / FWS) / (1 - sink) - (Math.abs(Math.sin(ax)) + Math.abs(Math.sin(az))) * R; return o; }
+function rkRock(base, models, name, i, h0, th) { const h = rkh(name, i, h0), id = models[(i + (rnd() * models.length | 0)) % models.length];
+  const yaw = base === 'cliff' ? RKYF[i % 4] + rr(-8, 8) : rr(0, 360); const o = rkVary(rkPut(id, h, yaw, th), h, base);
+  if (base === 'boulder' || base === 'outcrop' || base === 'crag') { G.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o).applyMatrix4(new THREE.Matrix4().copy(G.matrixWorld).invert()), rx = (b.max.x - b.min.x) / 2, rz = (b.max.z - b.min.z) / 2;
+    const n = base === 'crag' ? 1 + (rnd() < 0.5 ? 1 : 0) : rnd() < 0.75 ? 1 + (rnd() < 0.35 ? 1 : 0) : 0;
+    for (let q = 0; q < n; q++) { const sid = pick(RKSMALL.filter(m => m !== id)), sh = h * rr(0.18, 0.34), a = rnd() * 6.283, c = rkPut(sid, sh, rr(0, 360), th); rkVary(c, sh, 'stone');
+      c.position.x = (b.min.x + b.max.x) / 2 + Math.cos(a) * rx * rr(0.55, 0.75); c.position.z = (b.min.z + b.max.z) / 2 + Math.sin(a) * rz * rr(0.55, 0.75); } }
+  return o; }
+for (const [base, ths, models, n, h0, ret] of RKSET) for (const th of ths) { const name = base + '_' + th; for (const id of models.concat(RKSMALL)) mkLoad(id, name);
+  C(name, n, i => { rkRock(base, models, name, i, h0, th); return ret(i); }); }
 { const th = ['cave', 'cave', 'ice', 'volc', 'dark', 'cave']; for (const id of ['rk_stalag_a', 'rk_stalag_b']) mkLoad(id, 'stalagmite');
-  C('stalagmite', 6, i => { rkPut(i % 2 ? 'rk_stalag_b' : 'rk_stalag_a', rkh('stalagmite', i, 2.8), RKYAW[i], th[i]); return { cls: 'rock', rad: 1.4 }; }); }
+  C('stalagmite', 6, i => { rkPut(i % 2 ? 'rk_stalag_b' : 'rk_stalag_a', rkh('stalagmite', i, 2.8), RKYAW[i], th[i]); return { cls: 'rock', foot: 'vhull' }; }); }
 // crystals and the ice spire wait for their models (rk_crystal_a/b refine and rk_icespire were not paid for yet)
 if (window.RK_CRYSTAL) for (const k of ['blue', 'cyan', 'violet', 'red', 'white', 'green']) { const name = 'crystal_' + k; for (const id of ['rk_crystal_a', 'rk_crystal_b']) mkLoad(id, name);
   C(name, 4, i => { rkPut(i % 2 ? 'rk_crystal_b' : 'rk_crystal_a', rkh(name, i, 3.4), RKYAW[i] + 25, 'x' + k); return { cls: 'rock', rad: 1.12, glow: 1 }; }); }
