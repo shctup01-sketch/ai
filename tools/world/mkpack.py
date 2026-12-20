@@ -7,13 +7,14 @@ import numpy as np
 src = sys.argv[1]; pre = sys.argv[2] if len(sys.argv) > 2 else 'zz_mk_'; dst = 'rpg/world'
 J = json.load(open(dst + '/props.json')); M = json.load(open(src + '/meta.json'))
 p0 = J.get('mkp0', J['pages'])
+OLDI = {k: i for i, k in enumerate(J['props']) if k.startswith(pre)}   # what was here before keeps its place (blocks' o_ files point at the index)
 for k in [k for k in J['props'] if k.startswith(pre)]: del J['props'][k]
 if any(v['s'][0] >= p0 or ('sh' in v and v['sh'][0] >= p0) for v in J['props'].values()): raise SystemExit('a prop outside %s* lives on the appended pages' % pre)
 for f in glob.glob(dst + '/p*.webp'):
     if re.fullmatch(r'p\d+\.webp', os.path.basename(f)) and int(os.path.basename(f)[1:-5]) >= p0: os.remove(f)
 J['ph'] = J['ph'][:p0]; J['pages'] = p0
 items = []
-for n, m in sorted(M.items()):
+for n, m in sorted(M.items(), key=lambda q: (OLDI.get(q[0], 1 << 30), q[0])):
     if not n.startswith(pre) or not os.path.exists(f'{src}/{n}.png'): continue
     im = Image.open(f'{src}/{n}.png').convert('RGBA'); im = im.resize((max(1, im.width // 2), max(1, im.height // 2)), Image.LANCZOS)
     a = np.array(im)[:, :, 3]; ys, xs = np.where(a > 8); x0, x1, y0, y1 = int(xs.min()), int(xs.max()) + 1, int(ys.min()), int(ys.max()) + 1; im = im.crop((x0, y0, x1, y1))
@@ -46,6 +47,8 @@ for it in items:
 tot = 0
 for i, p in enumerate(pages):
     im = p['im'].crop((0, 0, PW, min(p['lim'], p['y'] + p['rh'] + 2))); f = f'{dst}/p{p0 + i}.webp'; im.save(f, 'WEBP', quality=88, alpha_quality=92, method=6); J['ph'].append(im.height); tot += os.path.getsize(f)
+NEWI = {k: i for i, k in enumerate(J['props'])}; bad = [k for k, i in OLDI.items() if NEWI.get(k) != i]
+if bad: raise SystemExit('prop indices would move (%s...): nothing written to props.json' % bad[:3])
 J['pages'] = p0 + len(pages); J['mkp0'] = p0
 json.dump(J, open(dst + '/props.json', 'w'), separators=(',', ':'))
 print(len(items), 'props on', len(pages), 'pages from p%d' % p0, round(tot / 1e6, 2), 'MB; prop index of', items[0]['n'], '=', list(J['props']).index(items[0]['n']))

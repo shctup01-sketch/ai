@@ -79,5 +79,49 @@
   "pre": "01a2915e-86fc-7709-a88b-30fd1178bc84",
   "ref": "01a2915f-cace-7259-8f95-8dfca93bb830",
   "note": "training dummy (rpg/npc.webp rows 0-1); reduced to tools/world/meshy/scare/scare_s.glb with gltf-transform weld + simplify 0.06 + resize 1024"
+ },
+ "lm_wagon": {
+  "pre": "01a2918b-ed96-7520-8bd7-43b734c0b6e3",
+  "ref": "01a2918d-377f-71d4-984a-d57a26951eb3"
+ },
+ "lm_wreck": {
+  "pre": "01a2918c-023f-7424-9a3c-48e5c7ffc37f",
+  "ref": "01a2918c-fcba-75b3-a8d7-134d73356256"
+ },
+ "lm_menhir": {
+  "pre": "01a2918c-1c58-7688-967d-e56059505ab3",
+  "ref": "01a2918d-187d-7691-8027-44c0d792d170"
+ },
+ "lm_shrine": {
+  "pre": "01a2918c-31cb-73d1-81f9-3620cd95f3a7",
+  "ref": "01a2918d-2dca-773d-8de1-81a25d6b5802"
+ },
+ "lm_bigstump": {
+  "pre": "01a2918e-0a1c-7762-b463-91dccc46fa3d",
+  "ref": "01a2918f-5452-7717-a507-d550df1d30f2"
+ },
+ "lm_idol": {
+  "pre": "01a2918e-2022-71e7-bc77-246f0b668a9c",
+  "ref": "01a2918f-6ad3-71dd-86c7-9876caf5c2bb"
+ },
+ "lm_woodcamp": {
+  "pre": "01a2918e-4bef-7785-a8be-8b65242c5009",
+  "ref": "01a2918f-963b-746a-b94d-15cf02522fa5"
+ },
+ "lm_cairn": {
+  "pre": "01a2918e-a495-7703-b3dd-181325184790",
+  "ref": "01a2918f-a0b5-70cb-afc1-41883cd62593"
+ },
+ "lg_log_b": {
+  "pre": "01a2919d-27a9-7776-bfbf-9a30e469ca58",
+  "ref": "01a2919d-d68f-76aa-9c22-92853044aee5"
+ },
+ "lg_log_c": {
+  "pre": "01a2919d-3dab-7512-bfbd-566c5b84e7cc",
+  "ref": "01a2919d-ea1f-76d0-babe-d1ee27f26422"
+ },
+ "lg_log_a": {
+  "pre": "01a2919d-6cd7-746c-ac4b-f6315a9533e7",
+  "ref": "01a2919e-19d3-74a2-9ee6-e206088d6258"
  }
 }
