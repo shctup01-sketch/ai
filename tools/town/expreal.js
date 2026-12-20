@@ -76,14 +76,26 @@ const EXPO = process.env.GLTFEXP || path.join(T, 'three/package/examples/js/expo
   const cells = new Map(); for (const j of info.jobs) { const cx = Math.floor((j.x + j.w / 2) / CW), cy = Math.floor((j.y + j.h / 2) / CH), k = cx + ',' + cy; if (!cells.has(k)) cells.set(k, { cx, cy, jobs: [] }); cells.get(k).jobs.push(j); }
   [...cells.values()].sort((a, b) => a.cy - b.cy || a.cx - b.cx).forEach(c => mk(c.cx * CW, c.cy * CH, CW, CH, c.jobs));
   list.forEach((c, i) => c.id = i);
-  { const jf = path.join(OUT, 'jobs.json'); if (fs.existsSync(jf)) { const old = new Map(); for (const c of JSON.parse(fs.readFileSync(jf)).chunks) for (const j of c.jobs) old.set(j.name, [j.x, j.y, j.w, j.h].join()); let bad = 0; for (const j of info.jobs) if (old.get(j.name) !== [j.x, j.y, j.w, j.h].join()) bad++; console.log('vs previous jobs.json: mismatched rects', bad); } }
+  { const jf = path.join(OUT, 'jobs.json'); if (fs.existsSync(jf)) { const old = new Map(); for (const c of JSON.parse(fs.readFileSync(jf)).chunks) for (const j of c.jobs) old.set(j.name, [j.x, j.y, j.w, j.h].join()); let bad = 0; for (const j of info.jobs) if (old.get(j.name) !== [j.x, j.y, j.w, j.h].join()) bad++; console.log('vs previous jobs.json: mismatched rects', bad); if (process.env.MAXBAD && bad > +process.env.MAXBAD) { console.log('too many moved: unit ids shifted? stop before touching anything'); await b.close(); process.exit(3); } } }
   { const gi = await p.evaluate(() => window.EXPINFO()); fs.writeFileSync(path.join(OUT, 'meta.json'), JSON.stringify(gi.meta)); fs.writeFileSync(path.join(OUT, 'grid.png'), Buffer.from(gi.grid.split(',')[1], 'base64')); }
   fs.writeFileSync(path.join(OUT, 'jobs.json'), JSON.stringify({ meta: M, ground: info.ground, sun: info.sun, tpx: +TPX, chunks: list.map(({ id, cx, cy, rect, jobs, ids }) => ({ id, cx, cy, rect, jobs, n: ids.length })) }));
   console.log('chunks', list.length, list.map(c => c.ids.length).join(' '));
+  // REDO_TAG=<userData key>: meshes under a group carrying that tag were remodelled; drop (once) the renders of the units that show them and of the
+  // ground tiles they shade, so the next pass redoes just those
+  for (const tag of (process.env.REDO_TAG || "").split(",").filter(Boolean)) { const pngd = path.join(OUT, 'png');
+    const tids = new Set(await p.evaluate(tag => { const out = []; window.__REG.forEach((e, id) => { for (let o = e.m; o; o = o.parent) if (o.userData && o.userData[tag]) { out.push(id); break; } }); return out; }, tag));
+    let nd = 0; const drop = n => { const mk = path.join(pngd, n + '.' + tag); if (fs.existsSync(mk)) return; try { fs.unlinkSync(path.join(pngd, n + '.png')); nd++; } catch (e) {} fs.writeFileSync(mk, ''); };
+    for (const j of info.jobs) { if (j.kind !== 'tile') { if (j.cam.some(id => tids.has(id))) drop(j.name); continue; }
+      for (const id of tids) { const r = info.rects[id]; if (r[2] >= j.x - 60 && r[0] <= j.x + j.w + 60 && r[3] >= j.y - 60 && r[1] <= j.y + j.h + 60) { drop(j.name); break; } } }
+    console.log('redo tag', tag, 'meshes', tids.size, 'renders dropped', nd); }
   // units whose prop groups get a sculpted model (files in <out>/props, see realrender.py): drop their old renders once, so they are redone
   { const pd = path.join(OUT, 'props'), pngd = path.join(OUT, 'png'); if (fs.existsSync(pd)) { const fns = new Set(fs.readdirSync(pd).filter(f => f.endsWith('.glb')).map(f => f.slice(0, -4).replace(/_[a-z0-9]+$/, '')).concat(fs.readdirSync(pd).filter(f => f.endsWith('.glb')).map(f => f.slice(0, -4)))); let nd = 0; const cnt = {};
     for (const j of info.jobs) for (const pr of j.props || []) { cnt[pr.fn] = (cnt[pr.fn] || 0) + 1; if (fns.has(pr.fn) && pr.ids.length) { const mk = path.join(pngd, j.name + '.swap'); if (!fs.existsSync(mk)) { try { fs.unlinkSync(path.join(pngd, j.name + '.png')); nd++; } catch (e) {} fs.mkdirSync(pngd, { recursive: true }); fs.writeFileSync(mk, ''); } } }
-    console.log('prop groups', JSON.stringify(cnt), 'redo', nd); } }
+    // the ground tiles under a swapped prop carry its shadow: redo them once too, so the shadow is the new model's
+    const sw = new Set(); for (const j of info.jobs) for (const pr of j.props || []) if (fns.has(pr.fn) && /^(tent|well|stall|cart|haystack|noticeBoard|lampPost|anvil|woodpile)/.test(pr.fn)) for (const id of pr.ids) sw.add(id);   /* big props only: a barrel's shadow is the same blob either way */ let nt = 0;
+    for (const j of info.jobs) { if (j.kind !== 'tile') continue; const mk = path.join(pngd, j.name + '.swapt'); if (fs.existsSync(mk)) continue;
+      for (const id of sw) { const r = info.rects[id]; if (r && r[2] >= j.x - 200 && r[0] <= j.x + j.w + 200 && r[3] >= j.y - 200 && r[1] <= j.y + j.h + 200) { try { fs.unlinkSync(path.join(pngd, j.name + '.png')); nt++; } catch (e) {} fs.writeFileSync(mk, ''); break; } } }
+    console.log('prop groups', JSON.stringify(cnt), 'redo', nd, 'tiles', nt); } }
   // ---- export each chunk ----
   const only = process.env.ONLY ? new Set(process.env.ONLY.split(',').map(Number)) : null;
   for (const c of list) { if (only && !only.has(c.id)) continue; const f = path.join(OUT, `c${c.id}.glb`); if ((fs.existsSync(f) || c.jobs.every(j => fs.existsSync(path.join(OUT, 'png', j.name + '.png')))) && !process.env.FORCE) continue;

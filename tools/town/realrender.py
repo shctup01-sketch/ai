@@ -180,11 +180,13 @@ def lib_objs(path):
     _LIBC[path] = (ms, lo, hi); return _LIBC[path]
 PROP_GAIN = {'woodpile': 1.25}
 def swap_props(sc, ch, obj):
-    _LIBC.clear(); n = 0
-    for j in ch['jobs']:
+    _LIBC.clear(); n = 0; seen = set()
+    # every unit's props, not just this chunk's: a tile in another chunk still gets the prop's shadow, and it must be the new model's
+    for j in [j for c in J['chunks'] for j in c['jobs']]:
         for pr in j.get('props') or []:
             files = _lib(pr['fn'])
-            if not files or not pr['ids']: continue
+            if not files or not pr['ids'] or pr['ids'][0] in seen or not any(obj.get(g) for g in pr['ids']): continue
+            seen.add(pr['ids'][0])
             ms, lo, hi = lib_objs(files[sum(map(ord, j['name'])) % len(files)])
             ex, ey, ez = hi - lo
             (l0, l1), gs = pr['local'], pr['scale']

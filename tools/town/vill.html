@@ -15,7 +15,7 @@ const load = f => new Promise((ok, no) => new THREE.GLTFLoader().load(f, ok, und
 
 // ---------- texture helpers ----------
 // a painted texture covering wm x hm metres; returns colour + bump maps that repeat in metre UVs
-function tex(wm, hm, pm, paint) { const W = Math.round(wm * pm), H = Math.round(hm * pm), C = cv(W, H), B = cv(W, H), c = C.getContext('2d'), b = B.getContext('2d'); b.fillStyle = '#808080'; b.fillRect(0, 0, W, H); paint(c, b, W, H, pm);
+function tex(wm, hm, pm, paint) { pm *= +(new URLSearchParams(location.search).get('tpx') || 1); const W = Math.round(wm * pm), H = Math.round(hm * pm), C = cv(W, H), B = cv(W, H), c = C.getContext('2d'), b = B.getContext('2d'); b.fillStyle = '#808080'; b.fillRect(0, 0, W, H); paint(c, b, W, H, pm); C._kind = B._kind = (((new Error().stack || '').split('\n')[2] || '').trim().split(' ')[1] || '');   /* which painter made it (the realistic re-render picks its surface by this) */
   const mk = (can, srgb) => { const t = new THREE.CanvasTexture(can); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / wm, 1 / hm); t.anisotropy = 8; if (srgb) t.encoding = THREE.sRGBEncoding; return t; };
   return { map: mk(C, true), bump: mk(B, false) }; }
 // grain noise overlay: many faint streaks along x

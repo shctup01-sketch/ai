@@ -20,6 +20,17 @@ def post_real(name, pal=None):
         from scipy import ndimage as ndi
         solid = ndi.binary_opening(A >= 250, np.ones((5, 5), bool)); rim = ndi.binary_dilation(solid, np.ones((3, 3), bool))
         A = np.where(solid, 255, np.where(rim, A, 0))
+        # ground sealed under a closed footprint (a well, a house) got no light: realrender refilled it from the nearest ground, but that nearest
+        # ground is the dark contact rim, so a prop smaller than its old footprint (the wells) still stood in a black hole. Refill from ground a
+        # little further out, only lightly darkened: a soft contact shade
+        rgbA = np.asarray(rgb).astype(np.float32); blk = (rgbA.max(-1) < 18) & (A > 0)
+        if blk.any() and not blk.all():
+            from scipy.ndimage import distance_transform_edt, gaussian_filter
+            reg = ndi.binary_dilation(blk, np.ones((3, 3), bool), iterations=16)   # sample beyond the dark rim
+            _, (iy, ix) = distance_transform_edt(reg, return_indices=True)
+            fill = gaussian_filter(rgbA[iy, ix], (9, 9, 0)) * 0.74
+            k = gaussian_filter(ndi.binary_dilation(blk, np.ones((3, 3), bool), iterations=7).astype(np.float32), 4)[..., None]
+            rgb = Image.fromarray(np.clip(rgbA * (1 - k) + fill * k, 0, 255).astype(np.uint8))
     if name.endswith('_walls') and os.path.exists(SRC + name[:-6] + '_roof.png'):
         # the walls pass sees the roof's own parts (chimney, gable boards) as unlit black stand-ins; the roof sprite covers them, but the game
         # repaints a wall run over the roof when someone walks past it, so they must not be there at all

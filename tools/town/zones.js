@@ -85,8 +85,23 @@
       if (!o.flip) { for (const u of [-0.7, 0.35]) box(hull, T.beamLt, 0.2, 0.05, W * 0.85, u, 0.4, 0); for (const sg of [-1, 1]) { box(hull, T.beamLt, 2.2, 0.04, 0.06, -0.2, 0.47, sg * 0.18, { ry: sg * 0.05 }); box(hull, T.beamLt, 0.4, 0.03, 0.12, 0.85, 0.47, sg * 0.24); } if (o.water) { const w = box(hull, T.water, L - 1.4, 0.02, W * 0.5, -0.25, 0.12, 0, { cast: false }); w.receiveShadow = true; } }
       if (o.flip) { hull.rotation.x = Math.PI; hull.position.y = 0.72; for (const u of [-0.9, 0.8]) box(g, driftDk, 0.3, 0.2, W * 0.9, u, 0.1, 0); }
       if (o.tilt) hull.rotation.z = o.tilt; AO.push([x, z, L / 2 + 0.2, W / 2 + 0.3, 0.45]); return g; }
-    function driftLog(x, z, ry, L, dk) { const g = grp(x, z, ry), m = cyl(g, dk ? driftDk : drift, 0.16, 0.22, L, 0, 0.14, 0, { rz: Math.PI / 2, seg: 8 }); m.rotation.y = rr(-0.1, 0.1); if (rnd() < 0.7) cyl(g, dk ? driftDk : drift, 0.03, 0.06, rr(0.35, 0.7), L * rr(-0.2, 0.3), 0.2, 0.16, { rx: rr(-1.3, -1.0), rz: rr(-0.4, 0.4), seg: 6 });
-      if (rnd() < 0.6) { const r = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 6), dk ? driftDk : drift); r.scale.set(1, 0.7, 1.2); r.position.set(-L / 2, 0.16, 0); r.castShadow = true; g.add(r); } AO.push([x, z, L / 2 * Math.abs(Math.cos(ry)) + 0.4, L / 2 * Math.abs(Math.sin(ry)) + 0.4, 0.38]); }
+    function driftLog(x, z, ry, L, dk) {   // a weathered trunk washed up: gnarled and bent, a broken splintered tip, a root flare with splayed root stubs
+      // the shared random stream is drawn exactly as the old round-ended log drew it (everything placed later keeps its spot); the shape has its own stream
+      rnd(); const br = rnd() < 0.7, bp = br ? [rr(0.35, 0.7), rr(-0.2, 0.3), rr(-1.3, -1.0), rr(-0.4, 0.4)] : null; rnd();
+      let ls = (Math.abs(Math.round(x * 977 + z * 131)) % 2147483646) + 1; const lr = (a, b) => a + (b - a) * ((ls = (ls * 16807) % 2147483647) / 2147483647);
+      const g = grp(x, z, ry), M = dk ? (driftLog.dk || (driftLog.dk = Object.assign(driftDk.clone(), { name: 'driftLogDk' }))) : (driftLog.lt || (driftLog.lt = Object.assign(drift.clone(), { name: 'driftLog' }))), geo = new THREE.CylinderGeometry(0.12, 0.2, L, 11, 10), p = geo.attributes.position, ph = lr(0, 6), bend = lr(-0.16, 0.16);
+      for (let i = 0; i < p.count; i++) { let X = p.getX(i), Y = p.getY(i), Z = p.getZ(i); const t = Y / L + 0.5, an = Math.atan2(Z, X), n = 1 + 0.12 * Math.sin(an * 3 + ph + t * 9) + 0.06 * Math.sin(an * 5 - t * 17 + ph * 2);
+        X *= n; Z *= n; if (Y > L / 2 - 1e-3) Y += lr(-0.14, 0.05) - (Math.hypot(X, Z) < 0.01 ? 0.06 : 0); else if (Y < -L / 2 + 1e-3) Y += lr(-0.03, 0.03);
+        Z += bend * Math.sin(t * Math.PI) * L * 0.22; p.setXYZ(i, X, Y, Z); }
+      if (!M.__tint) { M.__tint = 1; M.color.multiply(new THREE.Color(0.84, 0.78, 0.72)); }   // darker, browner weathered wood (the shared drift wood of posts and boats stays as it was)
+      g.userData.drift = 1; geo.computeVertexNormals(); mUV(geo); const m = new THREE.Mesh(geo, M); m.rotation.z = Math.PI / 2; m.position.y = 0.14; m.castShadow = m.receiveShadow = true; g.add(m);
+      // root stubs at the thick end (+x): short tapering roots splayed round the axis and swept back, the lower ones sunk in the sand
+      const up = new THREE.Vector3(0, 1, 0), nR = 4 + ((lr(0, 3)) | 0), th0 = lr(0, 6);
+      for (let k = 0; k < nR; k++) { const th = th0 + k * 6.283 / nR + lr(-0.3, 0.3), d = new THREE.Vector3(lr(0.25, 0.6), Math.cos(th), Math.sin(th)).normalize(), len = lr(0.22, 0.45);
+        const geoR = new THREE.CylinderGeometry(0.015, lr(0.05, 0.075), len, 6); mUV(geoR); const r = new THREE.Mesh(geoR, M); r.quaternion.setFromUnitVectors(up, d);
+        r.position.set(L / 2 - 0.06 + d.x * len / 2, 0.14 + d.y * len / 2, d.z * len / 2); r.castShadow = r.receiveShadow = true; g.add(r); }
+      if (br) cyl(g, M, 0.02, 0.05, bp[0] * 0.7, L * bp[1], 0.2, 0.14, { rx: bp[2], rz: bp[3], seg: 6 });
+      AO.push([x, z, L / 2 * Math.abs(Math.cos(ry)) + 0.4, L / 2 * Math.abs(Math.sin(ry)) + 0.4, 0.38]); }
     function post(x, z, h, r, m, lean) { const g = grp(x, z, rnd() * 6); cyl(g, m || driftDk, r * 0.9, r, h, 0, h / 2 - 0.25, 0, { rz: lean || 0, seg: 8 }); AO.push([x, z, r * 2.2, r * 2, 0.4]); return g; }
     function crabPot(g, x, y, z, ry) { const p = new THREE.Group(); p.position.set(x, y, z); p.rotation.y = ry; g.add(p); box(p, T.beamLt, 0.8, 0.05, 0.55, 0, 0.03, 0); for (const u of [-0.38, 0, 0.38]) { const a = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.018, 4, 10, Math.PI), T.beamLt); a.position.set(u, 0.05, 0); a.castShadow = true; p.add(a); } box(p, netM, 0.78, 0.5, 0.02, 0, 0.18, 0.26, { cast: false }); box(p, netM, 0.78, 0.5, 0.02, 0, 0.18, -0.26, { cast: false }); box(p, rope, 0.04, 0.04, 0.6, 0, 0.32, 0, { ry: 1.57 }); }
     function buoy(g, x, y, z, s) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.14 * s, 10, 8), rnd() < 0.5 ? buoyR : buoyW); b.position.set(x, y + 0.13 * s, z); b.scale.y = 0.85; b.castShadow = true; g.add(b); }
