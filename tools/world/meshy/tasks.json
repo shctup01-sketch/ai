@@ -74,5 +74,10 @@
  "mk_vend_l": {
   "pre": "01a28162-d33f-734d-91ff-3c3cdf48ffd7",
   "ref": "01a28163-7fd7-7064-aa29-1de4e433e9cd"
+ },
+ "scarecrow_dummy": {
+  "pre": "01a2915e-86fc-7709-a88b-30fd1178bc84",
+  "ref": "01a2915f-cace-7259-8f95-8dfca93bb830",
+  "note": "training dummy (rpg/npc.webp rows 0-1); reduced to tools/world/meshy/scare/scare_s.glb with gltf-transform weld + simplify 0.06 + resize 1024"
  }
 }
