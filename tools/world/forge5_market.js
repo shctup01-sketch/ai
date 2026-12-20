@@ -3,7 +3,9 @@
 // Each model is stood on the ground, centred, scaled to its real size and turned so its front faces the given way
 // (a = 0: straight at the camera, down the screen; ±90: to the side). run.js waits on window.FWAIT before shooting.
 const MKG = {}; let MKW = 0;
-function mkLoad(id) { if (id in MKG) return; MKG[id] = undefined; MKW++; load('meshy/s/' + id + '.glb').then(g => { MKG[id] = g.scene; MKW--; }, e => { MKG[id] = null; MKW--; console.error('mk glb ' + id + ' ' + e); }); }
+// run.js sets window.FFILT to its name filter: a model only loads when one of its props will be drawn (dozens of Meshy models do not fit in memory together)
+const mkWant = name => !window.FFILT || new RegExp(window.FFILT).test(name);
+function mkLoad(id, name) { if (name && !mkWant(name)) return; if (id in MKG) return; MKG[id] = undefined; MKW++; load('meshy/s/' + id + '.glb').then(g => { MKG[id] = g.scene; MKW--; }, e => { MKG[id] = null; MKW--; console.error('mk glb ' + id + ' ' + e); }); }
 window.FWAIT = () => MKW === 0;
 // id: model, fit: ['w' | 'h', metres], fr: yaw that turns the model's own front (+z) at the camera, a: the extra turn of this variant (degrees)
 function mkPut(id, fit, a, fr, tint) { const src = MKG[id]; if (!src) throw new Error('model missing ' + id);
@@ -33,7 +35,7 @@ const MKP = [   // name, model, fit, front yaw (rad), variants (deg), cls, extra
   ['zz_mk_banner', 'mk_banner', ['h', 6.2 / 1.4], 0, [0], 'stone', { rad: 0.45 }],
 ];
 window.MKFR = window.MKFR || {};   // per-model front correction found by looking at the test shots
-for (const [name, id, fit, fr, va, cls, ex] of MKP) { mkLoad(id);
+for (const [name, id, fit, fr, va, cls, ex] of MKP) { mkLoad(id, name);
   C(name, va.length, i => { mkPut(id, fit, va[i], (window.MKFR[id] ?? fr), ex && ex.tint); const o = Object.assign({ cls, foot: (ex && ex.rad) ? undefined : 'hull' }, ex || {}); delete o.tint; return o; }); }
 // the 자판대 item's icon (not packed into the world: tools/world/mkicon step in mkmarket's notes)
 C('zz_ic_vend', 1, () => { mkPut('mk_vend', ['w', 1.9], -32, 0); return { cls: 'bld', shadow: false }; });

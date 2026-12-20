@@ -68,6 +68,14 @@ A = {
  'lm_dragonskull': "The enormous ancient skull of a dragon lying on the ground, long horned crest, huge jaw with fangs, cracked grey-brown bone, rocks and dirt partly covering it. About 6 metres long.",
  'lm_warbanner': "A tattered black war banner on a tall broken wooden spear pole stuck in a heap of rubble, the torn black cloth with a faded dark red sigil shape (no letters), a broken shield and a dented helmet at its foot. About 4.5 metres tall.",
  'lm_mistlantern': "A tall old carved stone lantern of a misty shrine path: a square stone post with a lantern housing on top with a faint pale glow, moss and lichen, a few stone steps at its base. About 2.8 metres tall.",
+ 'dg_goblinfire': "A crude goblin cave campfire: a ring of rough stones around glowing embers and burning logs, a wooden spit with a roasting boar leg over it, two tree-stump stools, a dented cooking pot, scattered bones and a ragged hide rug. About 2.8 metres wide.",
+ 'dg_oreheap': "A kobold miners' ore pile in a mine: a heap of dark rock and glinting copper and silver ore chunks, two rusty pickaxes and a shovel stuck in it, a wooden bucket of ore and a small oil lantern on a crate. About 2.5 metres wide.",
+ 'dg_sarcophagus': "An ancient stone sarcophagus in a crypt: a long carved grey stone coffin on a low stepped base, the lid carved with the effigy of a sleeping knight holding a sword on his chest, cracked corners, cobwebs and dust, a few melted candles on the steps. About 2.8 metres long.",
+ 'dg_arcane': "A wizard tower's arcane pedestal: a carved dark stone pedestal with silver runic inlay (no letters) holding a floating glowing pale blue crystal orb, stacks of old leather books and scrolls and a brass astrolabe around its base. About 2 metres tall.",
+ 'dg_dragonegg': "A dragon's nest in a volcanic cave: three large scaly dragon eggs, dark red and black with glowing orange cracks, nestled in a ring of blackened rocks, charred bones and warm embers. About 2.6 metres wide.",
+ 'dg_cage': "A rusted iron prison cage in a dungeon: a tall square cage of thick iron bars on a stone floor, the barred door hanging open, a heavy chain and broken shackles, scattered straw and a skeleton slumped inside. About 2.4 metres tall.",
+ 'dg_bonepile': "A huge heap of bones in a dragon's lair: skulls of men and beasts, long ribs, broken armour, a rusted helmet, a few gold coins glinting, a giant dragon claw resting on the pile. About 3 metres wide.",
+ 'dg_darkaltar': "A dark obsidian altar of a black dragon cult: a jagged black glassy stone slab on a stepped base, carved with a dragon wing motif (no letters), dark purple glowing crystals growing from its corners, chains and old dried blood stains. About 2.6 metres wide.",
 }
 def cli(*a):
     out = subprocess.run(CLI + list(a) + TAIL, capture_output=True, text=True).stdout

@@ -235,5 +235,37 @@
  "lm_mistlantern": {
   "pre": "01a291bd-0e5b-7642-985d-eaab42a197cf",
   "ref": "01a291be-06a8-7116-bed9-218ac7ec3155"
+ },
+ "dg_sarcophagus": {
+  "pre": "01a291c5-9cae-73d4-8ae3-49e227183b64",
+  "ref": "01a291c6-95a2-7461-9047-66b78b178d05"
+ },
+ "dg_arcane": {
+  "pre": "01a291c5-b318-70f0-8e98-d5ce036ae383",
+  "ref": "01a291c6-aaf8-7240-8e34-6cb51777122b"
+ },
+ "dg_goblinfire": {
+  "pre": "01a291c5-ca74-70f7-bd9a-adafea4a7041",
+  "ref": "01a291c6-c46c-7453-bfe4-b21b16b62de7"
+ },
+ "dg_oreheap": {
+  "pre": "01a291c5-e1f5-74bd-b7f8-3334af917a49",
+  "ref": "01a291c6-d972-7072-9a6c-f288436e788b"
+ },
+ "dg_bonepile": {
+  "pre": "01a291c7-c407-724d-9a34-f22feaa99c14",
+  "ref": "01a291c8-be32-7592-b789-ea108c818f86"
+ },
+ "dg_dragonegg": {
+  "pre": "01a291c7-c6e7-7156-8631-93604d566ea9",
+  "ref": "01a291c8-bef2-75e7-a8cb-9424d17e63cf"
+ },
+ "dg_cage": {
+  "pre": "01a291c7-f573-7111-878a-5a440b852173",
+  "ref": "01a291c8-edb9-75d3-a7d1-33199974d3bb"
+ },
+ "dg_darkaltar": {
+  "pre": "01a291c8-9cd5-721b-b80c-91bff5dfb53e",
+  "ref": "01a291c9-9b25-7732-8e10-0900f901b79c"
  }
 }

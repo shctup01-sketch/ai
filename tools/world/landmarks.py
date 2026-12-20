@@ -75,6 +75,26 @@ PLAN = {
   '용의 무덤': ((SOIL, ROCK), [('dragonskull', 2)]),
   '드라엔 성채 폐허': ((SOIL, ROCK), [('warbanner', 2), ('ruinwall', 1)]),
   '망각의 섬': ((SOIL, SAND), [('menhir', 'ring'), ('dragonskull', 1)]),
+  # dungeon floors: any floor, 3 m off the walls, one every ~24 m
+  '고블린 동굴 1층': ((), [('goblinfire', 2)], {'edge': 6, 'wall': 6, 'gap': 24}),
+  '고블린 동굴 2층': ((), [('goblinfire', 2), ('bonepile', 1)], {'edge': 6, 'wall': 6, 'gap': 24}),
+  '코볼트 심층 굴 1층': ((), [('oreheap', 2), ('minecart', 1)], {'edge': 6, 'wall': 6, 'gap': 24}),
+  '코볼트 심층 굴 2층': ((), [('oreheap', 2), ('minecart', 1)], {'edge': 6, 'wall': 6, 'gap': 24}),
+  '코볼트 심층 굴 3층': ((), [('oreheap', 2), ('crystal', 1)], {'edge': 6, 'wall': 6, 'gap': 24}),
+  '망자의 지하 묘실 1층': ((), [('sarcophagus', 2)], {'edge': 6, 'wall': 6, 'gap': 24}),
+  '망자의 지하 묘실 2층': ((), [('sarcophagus', 2), ('mourner', 1)], {'edge': 6, 'wall': 6, 'gap': 24}),
+  '망자의 지하 묘실 3층': ((), [('sarcophagus', 3)], {'edge': 6, 'wall': 6, 'gap': 24}),
+  **{'물안개 탑 %d층' % i: ((), [('arcane', 2)], {'edge': 6, 'wall': 6, 'gap': 24}) for i in range(1, 11)},
+  '빙하 동굴 1층': ((), [('frozenknight', 2)], {'edge': 6, 'wall': 6, 'gap': 24}),
+  '빙하 동굴 2층': ((), [('frozenknight', 1), ('iceshrine', 1)], {'edge': 6, 'wall': 6, 'gap': 24}),
+  '용의 심장 동굴 1층': ((), [('dragonegg', 1), ('lavaspire', 1)], {'edge': 6, 'wall': 6, 'gap': 24}),
+  '용의 심장 동굴 2층': ((), [('dragonegg', 2)], {'edge': 6, 'wall': 6, 'gap': 24}),
+  '용의 심장 동굴 3층': ((), [('dragonegg', 2), ('bonepile', 1)], {'edge': 6, 'wall': 6, 'gap': 24}),
+  '성채 지하 감옥 1층': ((), [('cage', 2)], {'edge': 6, 'wall': 6, 'gap': 24}),
+  '성채 지하 감옥 2층': ((), [('cage', 2)], {'edge': 6, 'wall': 6, 'gap': 24}),
+  '성채 지하 감옥 3층': ((), [('cage', 2), ('bonepile', 1)], {'edge': 6, 'wall': 6, 'gap': 24}),
+  '흑룡의 둥지 1층': ((), [('bonepile', 2), ('darkaltar', 1)], {'edge': 6, 'wall': 6, 'gap': 24}),
+  '흑룡의 둥지 2층': ((), [('darkaltar', 1), ('dragonskull', 1), ('bonepile', 1)], {'edge': 6, 'wall': 6, 'gap': 24}),
 }
 def variants(b): return [n for n in NAMES if re.fullmatch('zz_lm_%s_\\d+' % b, n)]
 def rad(n):
@@ -126,7 +146,8 @@ def hidden(g, n):
     return False
 SP = math.sin(0.5)
 placed = []; out = []
-for zname, (mats, want) in PLAN.items():
+for zname, spec in PLAN.items():
+    mats, want = spec[:2]; O = spec[2] if len(spec) > 2 else {}   # O: dungeon floors are narrower (edge / wall clearance in cells, gap in m)
     if zname not in ZN: print('no zone', zname); continue
     zid = ZN.index(zname); rnd = random.Random(sum(map(ord, zname)) * 7 + 3)
     # candidate cells: the zone's own open ground, 14 m inside its edge, 7 m off roads / water / blocked ground
@@ -136,7 +157,7 @@ for zname, (mats, want) in PLAN.items():
         a = b['a']; Z = a[..., 1] == zid + 1
         if not Z.any(): continue
         bi, bj = map(int, k.split('_')); M = a[..., 2]; B = (a[..., 0] & 1) > 0
-        ok = ndi.binary_erosion(Z, iterations=28, border_value=1) & np.isin(M, mats) & ~ndi.binary_dilation(B | (M == WATER) | (M == SOIL) * (SOIL not in mats) | (M == LAVA), iterations=14)
+        ok = ndi.binary_erosion(Z, iterations=O.get('edge', 28), border_value=1) & (np.isin(M, mats) if mats else True) & ~ndi.binary_dilation(B | (M == WATER) | (M == SOIL) * (bool(mats) and SOIL not in mats) | (M == LAVA), iterations=O.get('wall', 14))
         ok[:14] = ok[-14:] = False; ok[:, :14] = ok[:, -14:] = False   # 7 m off the block's own edge, so its outline stamps whole in this block
         jj, ii = np.nonzero(ok[::8, ::8]); cand += [(bi * 256 + i * 4 + 0.25, bj * 256 + j * 4 + 0.25, int(M[j * 8, i * 8])) for i, j in zip(ii, jj)]
     if not cand: print(zname, 'no room'); continue
@@ -150,7 +171,7 @@ for zname, (mats, want) in PLAN.items():
             if n_need <= 0: break
             x, z, cm = c
             if base in ONLY and cm not in ONLY[base]: continue   # a wrecked boat lies on the sand, not out in a meadow
-            if any(math.hypot(x - a, z - b2) < 45 for a, b2 in mine + placed): continue   # sparse: one landmark every ~45 m at most
+            if any(math.hypot(x - a, z - b2) < O.get('gap', 45) for a, b2 in mine + placed): continue   # sparse: one landmark every ~45 m at most
             group = [(x, z)] if cnt != 'ring' else [(x + 3.4 * math.cos(t), z + 3.4 * math.sin(t)) for t in (0.3, 2.4, 4.3)]
             r0 = USED.get(base, rnd.randrange(len(vs))); USED[base] = r0 + len(group); names = [vs[(i + r0) % len(vs)] for i in range(len(group))]   # a ring uses each shape once
             if not all(not T.query_ball_point(g, rad(n) + 3.5) for g, n in zip(group, names)): continue

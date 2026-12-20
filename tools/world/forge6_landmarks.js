@@ -40,8 +40,17 @@ const LMP = [   // name, model, fit, front yaw (rad), variants (deg), cls, extra
   ['zz_lm_dragonskull', 'lm_dragonskull', ['w', 6.2 / 1.4], 0, [-30, 30], 'rock'],
   ['zz_lm_warbanner', 'lm_warbanner', ['h', 4.6 / 1.4], 0, [0, -35, 35], 'stone'],
   ['zz_lm_mistlantern', 'lm_mistlantern', ['h', 2.9 / 1.4], 0, [0, -40, 40], 'stone'],
+  // dungeon floors (Meshy dg_*)
+  ['zz_lm_goblinfire', 'dg_goblinfire', ['w', 3.5 / 1.4], 0, [0, 60], 'rock'],
+  ['zz_lm_oreheap', 'dg_oreheap', ['w', 3.2 / 1.4], 0, [0, -50, 50], 'rock'],
+  ['zz_lm_sarcophagus', 'dg_sarcophagus', ['w', 3.3 / 1.4], 0, [-20, 20, 160], 'rock'],
+  ['zz_lm_arcane', 'dg_arcane', ['h', 2.9 / 1.4], 0, [0, -40, 40], 'stone'],
+  ['zz_lm_dragonegg', 'dg_dragonegg', ['w', 3.3 / 1.4], 0, [0, 70, -70], 'rock'],
+  ['zz_lm_cage', 'dg_cage', ['h', 2.9 / 1.4], 0, [0, -35, 35], 'stone'],
+  ['zz_lm_bonepile', 'dg_bonepile', ['w', 3.8 / 1.4], 0, [0, 70, -70], 'rock'],
+  ['zz_lm_darkaltar', 'dg_darkaltar', ['w', 3.3 / 1.4], 0, [0, -35, 35], 'rock'],
 ];
-for (const [name, id, fit, fr, va, cls, ex] of LMP) { mkLoad(id);
+for (const [name, id, fit, fr, va, cls, ex] of LMP) { mkLoad(id, name);
   C(name, va.length, i => { mkPut(id, fit, va[i], (window.MKFR[id] ?? fr), ex && ex.tint); const o = Object.assign({ cls, foot: (ex && ex.rad) ? undefined : 'hull' }, ex || {}); delete o.tint; return o; }); }
 // ===== fallen logs (Meshy lg_*), replacing the old procedural cylinders. Each is laid across the screen (fr turns its long side
 // to screen-x; measured in the forge by MKLONG) and the variants only lean it a little, so none points at the camera.
@@ -50,6 +59,6 @@ const LGP = [
   ['zz_lg_log_b', 'lg_log_b', ['w', 4.0 / 1.4], [0, -20, 26, 180], null],
   ['zz_lg_log_c', 'lg_log_c', ['w', 5.2 / 1.4], [0, 18, -22, 180], [0.66, 0.68, 0.74]],   // terracotta: weathered grey-brown
 ];
-for (const [name, id, fit, va, tint] of LGP) { mkLoad(id);
+for (const [name, id, fit, va, tint] of LGP) { mkLoad(id, name);
   C(name, va.length, i => { const src = MKG[id]; const sz = new THREE.Box3().setFromObject(src).getSize(new THREE.Vector3());
     mkPut(id, fit, va[i], sz.z > sz.x ? Math.PI / 2 : 0, tint); return { cls: 'rock', foot: 'hull' }; }); }
