@@ -171,5 +171,69 @@
  "lm_watchfire": {
   "pre": "01a291aa-6daa-7736-abff-de4c45dc6cb4",
   "ref": "01a291ab-66e2-74eb-bb93-3ce2051d3adf"
+ },
+ "lm_anchor": {
+  "pre": "01a291b5-a6e6-77e2-8138-25c2ca289412",
+  "ref": "01a291b6-a251-7118-9961-6a51432de9ea"
+ },
+ "lm_obelisk": {
+  "pre": "01a291b5-be7b-7328-bab4-f273eb6ef529",
+  "ref": "01a291b6-6ae3-7659-b00b-50729bd97075"
+ },
+ "lm_lizardtotem": {
+  "pre": "01a291b5-d5a2-7363-9d20-ab53effa7cbc",
+  "ref": "01a291b6-cfbf-731d-8bc5-90cfe93df269"
+ },
+ "lm_searock": {
+  "pre": "01a291b5-ed1a-72d3-8c3b-4381ed550961",
+  "ref": "01a291b6-e6f5-76a8-84a0-8629ab7d078d"
+ },
+ "lm_sandribs": {
+  "pre": "01a291b7-4791-714c-b916-09e8bd310c4e",
+  "ref": "01a291b8-41b4-7672-827b-86e9184a7b13"
+ },
+ "lm_crystal": {
+  "pre": "01a291b7-e80b-756c-9bb7-d007e3926aed",
+  "ref": "01a291b8-e1ef-7599-9d56-fff009940f2c"
+ },
+ "lm_saltpillar": {
+  "pre": "01a291b8-15fc-744c-b862-206e186412a1",
+  "ref": "01a291b9-107c-70be-8975-700297c92fdc"
+ },
+ "lm_frozenknight": {
+  "pre": "01a291b8-fae5-7155-8a86-52b807668e04",
+  "ref": "01a291b9-f523-7407-be8b-f3c8e82e8b89"
+ },
+ "lm_iceshrine": {
+  "pre": "01a291b9-6c85-70b2-ba17-c43c0287401b",
+  "ref": "01a291ba-65a2-7605-963e-dd45d2b4f4b9"
+ },
+ "lm_thornarch": {
+  "pre": "01a291ba-1061-719e-af22-cb3be61c9334",
+  "ref": "01a291bb-0aeb-7556-8dc1-21361bb9619e"
+ },
+ "lm_witchaltar": {
+  "pre": "01a291ba-27a2-7375-9110-b050a8c22aaa",
+  "ref": "01a291bb-2668-77df-8b5f-36120acd1982"
+ },
+ "lm_burnthouse": {
+  "pre": "01a291ba-bae7-752c-bac2-10ec5ad3af8f",
+  "ref": "01a291bc-03b4-752c-b4fd-8d0547e5c6fe"
+ },
+ "lm_lavaspire": {
+  "pre": "01a291bb-96f6-73a0-84a5-eeeec0b5e373",
+  "ref": "01a291bc-456d-76cf-ae42-f3185d57812f"
+ },
+ "lm_warbanner": {
+  "pre": "01a291bc-7e89-73b9-a1ff-3efdb534a4c3",
+  "ref": "01a291bd-7954-715f-993d-b1400af3b595"
+ },
+ "lm_dragonskull": {
+  "pre": "01a291bc-ada3-750f-9328-d096a0f8fedd",
+  "ref": "01a291bd-a86e-72d1-8d81-93454181ce53"
+ },
+ "lm_mistlantern": {
+  "pre": "01a291bd-0e5b-7642-985d-eaab42a197cf",
+  "ref": "01a291be-06a8-7116-bed9-218ac7ec3155"
  }
 }

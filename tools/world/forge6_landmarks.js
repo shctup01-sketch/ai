@@ -23,6 +23,23 @@ const LMP = [   // name, model, fit, front yaw (rad), variants (deg), cls, extra
   ['zz_lm_sunkstatue', 'lm_sunkstatue', ['w', 3.8 / 1.4], 0, [0, -40, 40], 'rock'],
   ['zz_lm_signpost', 'lm_signpost', ['h', 3.0 / 1.4], 0, [0, -40, 40], 'stone'],
   ['zz_lm_watchfire', 'lm_watchfire', ['h', 2.5 / 1.4], 0, [0, 60], 'stone'],
+  // region 3+ (Lv41-66)
+  ['zz_lm_lizardtotem', 'lm_lizardtotem', ['h', 3.8 / 1.4], 0, [0, -40, 40], 'stone'],
+  ['zz_lm_searock', 'lm_searock', ['w', 4.2 / 1.4], 0, [0, -35, 35], 'rock'],
+  ['zz_lm_anchor', 'lm_anchor', ['h', 3.5 / 1.4], 0, [0, -45], 'stone'],
+  ['zz_lm_obelisk', 'lm_obelisk', ['h', 4.6 / 1.4], 0, [0, -30, 30], 'stone'],
+  ['zz_lm_sandribs', 'lm_sandribs', ['w', 6.2 / 1.4], 0, [-25, 25], 'rock'],
+  ['zz_lm_saltpillar', 'lm_saltpillar', ['h', 3.0 / 1.4], 0, [0, 70, -60], 'rock'],
+  ['zz_lm_crystal', 'lm_crystal', ['h', 3.6 / 1.4], 0, [0, 60, -60], 'rock'],
+  ['zz_lm_frozenknight', 'lm_frozenknight', ['h', 3.1 / 1.4], 0, [0, -30, 30], 'stone'],
+  ['zz_lm_iceshrine', 'lm_iceshrine', ['h', 2.9 / 1.4], 0, [0, -40, 40], 'stone'],
+  ['zz_lm_witchaltar', 'lm_witchaltar', ['w', 2.8 / 1.4], 0, [0, -40, 40], 'rock'],
+  ['zz_lm_thornarch', 'lm_thornarch', ['h', 4.0 / 1.4], 0, [0, -35, 35], 'rock'],
+  ['zz_lm_burnthouse', 'lm_burnthouse', ['w', 5.0 / 1.4], 0, [0, -40, 30], 'rock'],
+  ['zz_lm_lavaspire', 'lm_lavaspire', ['h', 4.6 / 1.4], 0, [0, 80, -70], 'rock'],
+  ['zz_lm_dragonskull', 'lm_dragonskull', ['w', 6.2 / 1.4], 0, [-30, 30], 'rock'],
+  ['zz_lm_warbanner', 'lm_warbanner', ['h', 4.6 / 1.4], 0, [0, -35, 35], 'stone'],
+  ['zz_lm_mistlantern', 'lm_mistlantern', ['h', 2.9 / 1.4], 0, [0, -40, 40], 'stone'],
 ];
 for (const [name, id, fit, fr, va, cls, ex] of LMP) { mkLoad(id);
   C(name, va.length, i => { mkPut(id, fit, va[i], (window.MKFR[id] ?? fr), ex && ex.tint); const o = Object.assign({ cls, foot: (ex && ex.rad) ? undefined : 'hull' }, ex || {}); delete o.tint; return o; }); }

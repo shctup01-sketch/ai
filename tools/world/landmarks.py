@@ -9,7 +9,7 @@ from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
 D = 'rpg/world'; WRITE = 'write' in sys.argv
 PJ = json.load(open(D + '/props.json'))['props']; NAMES = list(PJ); IDX = {n: i for i, n in enumerate(NAMES)}; W = json.load(open(D + '/world.json')); ZN = [z['n'] for z in W['zones']]
-GRASS, SOIL, SAND, ROCK, COBBLE, DARK, WATER, LAVA, FARM, SWAMP, LITTER = 1, 0, 2, 3, 4, 6, 7, 8, 10, 11, 13
+GRASS, SOIL, SAND, ROCK, COBBLE, DARK, WATER, LAVA, SNOW, FARM, SWAMP, ICE, LITTER, SALT = 1, 0, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14
 # zone -> floor materials it may stand on, [(landmark, how many)]; a 'ring' is three of them a few metres apart (a broken stone circle)
 PLAN = {
   '바람결 초원': ((GRASS,), [('menhir', 'ring'), ('shrine', 1), ('wagon', 1)]),
@@ -40,6 +40,41 @@ PLAN = {
   '수몰된 숲': ((SWAMP, GRASS), [('sunkstatue', 2)]),
   '오크 보급로': ((SOIL, GRASS), [('orctotem', 1), ('wagon', 1)]),
   '오크 전초기지': ((SOIL, GRASS), [('orctotem', 2)]),
+  # region 3+ (Lv41-66): misty coast and lakes, swamps, crystal fields, snow, red desert, salt, volcano, cursed woods, blight
+  '세이렌 해안': ((GRASS, SAND, ROCK), [('searock', 2), ('anchor', 1)]),
+  '거북 섬': ((GRASS, SAND), [('anchor', 1), ('wreck', 1)]),
+  '리자드맨 습지': ((GRASS, SWAMP), [('lizardtotem', 3)]),
+  '안개 호수': ((GRASS, LITTER, SAND), [('mistlantern', 2), ('sunkstatue', 1)]),
+  '늪지 유적': ((GRASS, SWAMP, ROCK), [('sunkstatue', 1), ('lizardtotem', 1), ('ruinwall', 1)]),
+  '안개 계곡': ((GRASS, ROCK), [('mistlantern', 2), ('crystal', 1)]),
+  '운무 고원': ((GRASS, ROCK), [('mistlantern', 1), ('menhir', 'ring')]),
+  '수정 들판': ((SOIL, GRASS, ROCK), [('crystal', 3)]),
+  '얼어붙은 산맥': ((SNOW, ROCK), [('frozenknight', 1), ('iceshrine', 1)]),
+  '설인 계곡': ((SNOW, ROCK), [('iceshrine', 1), ('beastskull', 1)]),
+  '서리 요새 폐허': ((SNOW,), [('frozenknight', 2), ('warbanner', 1)]),
+  '북풍 고개': ((SNOW, ROCK), [('iceshrine', 1), ('signpost', 1)]),
+  '빙설 숲': ((SNOW, ICE), [('iceshrine', 1), ('frozenknight', 1)]),
+  '거인 묘지': ((SNOW,), [('giantsword', 2), ('frozenknight', 1)]),
+  '고대 왕의 계곡': ((SAND, ROCK), [('obelisk', 3)]),
+  '전갈 협곡': ((SAND, ROCK), [('sandribs', 1), ('obelisk', 1)]),
+  '오아시스 외곽': ((GRASS, SOIL, SAND), [('obelisk', 1), ('wagon', 1)]),
+  '붉은 사막': ((SAND,), [('sandribs', 2), ('obelisk', 1)]),
+  '모래 폭풍 평원': ((SAND,), [('sandribs', 2), ('obelisk', 1)]),
+  '소금 호수': ((SAND, SALT), [('saltpillar', 3)]),
+  '화산 분화구': ((ROCK, SOIL), [('lavaspire', 2)]),
+  '불타는 협곡': ((ROCK, SOIL), [('lavaspire', 2)]),
+  '용암 강': ((ROCK, SOIL), [('lavaspire', 1), ('charred', 1)]),
+  '비룡 둥지 외곽': ((ROCK, SOIL), [('dragonskull', 1), ('lavaspire', 1)]),
+  '용암 동굴': ((ROCK, SOIL), [('lavaspire', 2)]),
+  '잿더미 마을': ((SOIL, DARK), [('burnthouse', 2), ('charred', 1)]),
+  '피의 숲': ((GRASS, ROCK), [('thornarch', 2), ('gibbet', 1)]),
+  '검은 가시밭': ((GRASS, SOIL, LITTER), [('thornarch', 2)]),
+  '저주받은 늪': ((GRASS, SWAMP), [('witchaltar', 1), ('thornarch', 1)]),
+  '마녀의 숲': ((GRASS, LITTER), [('witchaltar', 2)]),
+  '성채 외성벽': ((SOIL, ROCK), [('warbanner', 2)]),
+  '용의 무덤': ((SOIL, ROCK), [('dragonskull', 2)]),
+  '드라엔 성채 폐허': ((SOIL, ROCK), [('warbanner', 2), ('ruinwall', 1)]),
+  '망각의 섬': ((SOIL, SAND), [('menhir', 'ring'), ('dragonskull', 1)]),
 }
 def variants(b): return [n for n in NAMES if re.fullmatch('zz_lm_%s_\\d+' % b, n)]
 def rad(n):
@@ -49,7 +84,7 @@ def rad(n):
     return p['s'][3] / 39.6 * 0.3
 # how far a prop reaches on screen: a giant mushroom or a tree is a thin stem under a wide cap, and nothing may stand under it
 def vrad(n): return max(rad(n), PJ[n]['s'][3] / 39.6 * 0.45)
-ONLY = {'wreck': (SAND,), 'sunkstatue': (SWAMP, GRASS)}
+ONLY = {'wreck': (SAND,), 'sunkstatue': (SWAMP, GRASS), 'sandribs': (SAND,)}
 LM = set(i for i, n in enumerate(NAMES) if n.startswith('zz_lm_'))
 blocks = {}
 def blk(k):

@@ -52,6 +52,22 @@ A = {
  'lm_sunkstatue': "The upper half of a toppled giant stone king statue lying tilted in a shallow marsh, a crowned bearded head and one shoulder above the water line, covered in moss, algae and dripping vines, cracked weathered stone. About 3.5 metres wide.",
  'lm_signpost': "A weathered wooden crossroads signpost: a tall leaning post with three arrow-shaped wooden boards pointing different ways with no text, a small iron lantern hanging from a hook, a pile of stones at its foot. About 3 metres tall.",
  'lm_watchfire': "An abandoned stone watch-fire brazier: a large wrought-iron fire basket on a short round stone pillar, cold black coals inside, scorch marks, a broken spear and a dented helmet leaning at its base. About 2.4 metres tall.",
+ 'lm_lizardtotem': "A tribal lizardman swamp totem: a tall crooked driftwood pole carved with a reptile head on top, hung with animal skulls, green and teal feathers, fish bones and woven reed charms, set in a mound of mud and stones. About 3.8 metres tall.",
+ 'lm_searock': "A natural sea-worn rock arch on the shore: dark weathered stone forming a small arch, crusted with barnacles, seaweed and pale lichen near the base, a few smooth pebbles around. About 4 metres wide, 3 metres tall.",
+ 'lm_anchor': "A giant rusted iron ship anchor half buried at an angle in the ground, one fluke sticking up, a heavy corroded chain trailing from its ring, barnacles and dried seaweed stuck to it. About 3.5 metres tall.",
+ 'lm_obelisk': "An ancient weathered red sandstone obelisk, slightly leaning and half buried in sand, carved with worn abstract symbols and a sun disc (no letters), chipped corners, a broken top. About 4.5 metres tall.",
+ 'lm_sandribs': "The huge bleached ribcage and spine of a giant desert serpent arching out of the sand in a row of curved ribs, a long skull with fangs at one end resting on the ground. About 6 metres long.",
+ 'lm_saltpillar': "A natural salt crystal formation: a cluster of tall white and pale pink cube-faceted salt columns rising from a crusted salt flat, crystalline edges, a few fallen salt chunks. About 3 metres tall.",
+ 'lm_crystal': "A large cluster of glowing translucent blue-violet magic crystals erupting from dark rock, several long pointed hexagonal shards at different angles, faint inner glow, small shards scattered around. About 3.5 metres tall.",
+ 'lm_frozenknight': "A knight in full plate armour frozen solid inside a tall block of clear blue glacial ice, standing with a sword raised, frost and icicles on the ice, snow piled at the base. About 3 metres tall.",
+ 'lm_iceshrine': "A small ruined northern stone shrine: three thick standing stone slabs with a capstone, carved with knotwork (no letters), heavily frosted, long icicles hanging, snow drifts against it. About 2.8 metres tall.",
+ 'lm_witchaltar': "A sinister witch's ritual altar in a dark forest: a rough black stone slab on two stones, covered in melted candles, a goat skull, dried herbs and a small cauldron, a circle of stones around it, purple-tinted moss. About 2.4 metres wide.",
+ 'lm_thornarch': "A twisted arch of gnarled dead black thorny vines and roots growing out of the ground and curling over into an archway, long sharp thorns, a few dark red withered leaves. About 4 metres tall.",
+ 'lm_burnthouse': "The burnt-out frame of a small medieval timber house: blackened charred posts and roof beams still standing, a stone chimney intact, collapsed half-burnt planks and ash piles inside, faint smoke. About 5 metres wide.",
+ 'lm_lavaspire': "A jagged black obsidian volcanic rock spire with glowing orange lava veins running through its cracks, sharp glassy edges, cooled lava rock around the base. About 4.5 metres tall.",
+ 'lm_dragonskull': "The enormous ancient skull of a dragon lying on the ground, long horned crest, huge jaw with fangs, cracked grey-brown bone, rocks and dirt partly covering it. About 6 metres long.",
+ 'lm_warbanner': "A tattered black war banner on a tall broken wooden spear pole stuck in a heap of rubble, the torn black cloth with a faded dark red sigil shape (no letters), a broken shield and a dented helmet at its foot. About 4.5 metres tall.",
+ 'lm_mistlantern': "A tall old carved stone lantern of a misty shrine path: a square stone post with a lantern housing on top with a faint pale glow, moss and lichen, a few stone steps at its base. About 2.8 metres tall.",
 }
 def cli(*a):
     out = subprocess.run(CLI + list(a) + TAIL, capture_output=True, text=True).stdout
