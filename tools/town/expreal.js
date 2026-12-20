@@ -31,11 +31,13 @@ const EXPO = process.env.GLTFEXP || path.join(T, 'three/package/examples/js/expo
     for (const j of J.jobs) if (j.open && !openOf.has(j.b.id)) { const B = BLD[+j.b.id.slice(1)]; const hs = []; for (const h of B.gD.children) { hs.push([h, h.rotation.y]); h.rotation.y += 1.35; } B.gD.updateMatrixWorld(true);
       const baked = j.meshes.map(m => { const g = m.geometry.clone(); g.applyMatrix4(m.matrixWorld); const o = new THREE.Mesh(g, m.material); o.updateMatrixWorld(true); return o; });
       for (const [h, r] of hs) h.rotation.y = r; B.gD.updateMatrixWorld(true); openOf.set(j.b.id, baked); }
+    // a prop is the outermost tagged group that is still one object: never climb into a zone's or a district's whole group
+    const nmC = new Map(), nMesh = g => { if (nmC.has(g)) return nmC.get(g); let n = 0; g.traverse(x => { if (x.isMesh) n++; }); nmC.set(g, n); return n; };
     const jobs = J.jobs.map(j => {
       const name = j.kind === 'tile' ? `t_${j.tx}_${j.ty}` : j.kind === 'b' ? `${j.b.id}_${j.layer}` : j.u.id;
       const ms = j.open ? openOf.get(j.b.id) : j.meshes;
       const o = { name, kind: j.kind === 'b' ? j.layer : j.kind === 'u' ? j.u.kind : 'tile', x: j.x, y: j.y, w: j.w, h: j.h, cam: ms.filter(m => m !== gm).map(m => add(m, !!j.open)), hold: (j.depth || []).map(m => add(m, false)) };
-      if (j.kind === 'u') { const gs = new Set(); for (const m of ms) { let top = null; for (let a = m.parent; a && a !== scene; a = a.parent) if (a.isGroup && a.userData.fn) top = a; if (top) gs.add(top); }
+      if (j.kind === 'u') { const gs = new Set(); for (const m of ms) { let top = null; for (let a = m.parent; a && a !== scene; a = a.parent) { if (nMesh(a) > 400) break; if (a.isGroup && a.userData.fn) top = a; } if (top) gs.add(top); }
         const rot = new THREE.Matrix4().makeRotationY(-YAW), v3 = new THREE.Vector3(), q = new THREE.Quaternion(), sc3 = new THREE.Vector3();
         o.props = [...gs].map(g => { g.updateMatrixWorld(true); g.matrixWorld.decompose(v3, q, sc3); const e = new THREE.Euler().setFromQuaternion(q, 'YXZ'); const bb = new THREE.Box3().setFromObject(g); const c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
           const lb = new THREE.Box3(); g.traverse(m => { if (m.isMesh) { m.geometry.computeBoundingBox(); const b2 = m.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert().multiply(m.matrixWorld)); lb.union(b2); } });
@@ -45,7 +47,7 @@ const EXPO = process.env.GLTFEXP || path.join(T, 'three/package/examples/js/expo
       if (j.kind === 'b') { const Bd = BLD[+j.b.id.slice(1)]; const sh = []; Bd.gS.traverse(m => { if (m.isMesh) sh.push(add(m, false)); }); o.shell = sh; }
       return o; });
     // every other visible mesh casts shadows / bounces light: register it too
-    scene.traverse(o => { if (!o.isMesh || o === gm) return; for (let a = o; a; a = a.parent) if (!a.visible) return; const mt = Array.isArray(o.material) ? o.material[0] : o.material; if (!mt || mt.colorWrite === false) return; add(o, false); });
+    scene.traverse(o => { if (!o.isMesh || o === gm) return; for (let a = o; a; a = a.parent) if (!a.visible) return; const mt = Array.isArray(o.material) ? o.material[0] : o.material; if (!mt || mt.colorWrite === false || mt.visible === false) return; add(o, false); });
     const v = new THREE.Vector3(), rects = reg.map(({ m, open }) => { const g = m.geometry; g.computeBoundingBox(); const bb = g.boundingBox; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
       for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) { v.set(x, y, z); if (!open) v.applyMatrix4(m.matrixWorld); const [X, Z] = EX(v.x, v.z), [px, py] = wpx(X, Z, v.y); x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
       return [x0 | 0, y0 | 0, Math.ceil(x1), Math.ceil(y1)]; });
@@ -85,6 +87,7 @@ const EXPO = process.env.GLTFEXP || path.join(T, 'three/package/examples/js/expo
   // ---- export each chunk ----
   const only = process.env.ONLY ? new Set(process.env.ONLY.split(',').map(Number)) : null;
   for (const c of list) { if (only && !only.has(c.id)) continue; const f = path.join(OUT, `c${c.id}.glb`); if ((fs.existsSync(f) || c.jobs.every(j => fs.existsSync(path.join(OUT, 'png', j.name + '.png')))) && !process.env.FORCE) continue;
+    { const st = fs.statfsSync(OUT); if (st.bavail * st.bsize < 3.2e9) { console.log('disk low: stop exporting, render first'); break; } }
     sink = fs.openSync(f + '.part', 'w'); const t1 = Date.now();
     const r = await p.evaluate(async ids => {
       const { THREE, YAW } = window.EXPCTX, reg = window.__REG, rot = new THREE.Matrix4().makeRotationY(-YAW), root = new THREE.Scene(), mats = new Map(); let tris = 0;
@@ -95,7 +98,7 @@ const EXPO = process.env.GLTFEXP || path.join(T, 'three/package/examples/js/expo
           emissive: mt.emissive || new THREE.Color(0), emissiveIntensity: mt.emissiveIntensity == null ? 1 : mt.emissiveIntensity, emissiveMap: texOk(mt.emissiveMap), alphaTest: mt.alphaTest || (mt.transparent && mt.map ? 0.5 : 0), side: mt.side, normalMap: texOk(mt.normalMap) });
         if (mt.bumpMap && mt.bumpMap.image) o.aoMap = mt.bumpMap;
         o.name = kindOf(mt) + '__' + mats.size; mats.set(mt, o); return o; };
-      for (const id of ids) { const { m, open } = reg[id]; const g0 = m.geometry; if (!g0.attributes.position) continue;
+      for (const id of ids) { const { m, open } = reg[id]; const g0 = m.geometry; if (!g0.attributes.position) continue; { const m0 = Array.isArray(m.material) ? m.material[0] : m.material; if (m0 && m0.visible === false) continue; }
         const g = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'uv', 'color']) if (g0.attributes[a]) g.setAttribute(a, g0.attributes[a].clone()); if (g0.index) g.setIndex(g0.index.clone());
         for (const gr of g0.groups) g.addGroup(gr.start, gr.count, gr.materialIndex);
         if (!open) g.applyMatrix4(m.matrixWorld); g.applyMatrix4(rot); if (!g.attributes.normal) g.computeVertexNormals();

@@ -31,6 +31,29 @@ def bump_image(m):
                 if any(h.type == 'GROUP' and 'Occlusion' in h.inputs for h in hops):
                     n.image.colorspace_settings.name = 'Non-Color'; return n.outputs['Color']
     return None
+def foliage(m):
+    # leaf cards: the grime/relief pass is made for solid surfaces. On thin alpha-cut cards the luminance bump tips the normals away from
+    # the light and the canopy renders black; leaves instead get no bump and pass some light through (backlit leaves glow)
+    if not m.use_nodes: return
+    nt = m.node_tree; N, L = nt.nodes, nt.links
+    bs = next((n for n in N if n.type == 'BSDF_PRINCIPLED'), None); out = next((n for n in N if n.type == 'OUTPUT_MATERIAL'), None)
+    if bs is None or out is None: return
+    for n in N:
+        if n.type == 'TEX_IMAGE': n.interpolation = 'Cubic'
+    bs.inputs['Roughness'].default_value = 0.7; bs.inputs['Specular IOR Level'].default_value = 0.3
+    src = bs.inputs['Base Color'].links[0].from_socket if bs.inputs['Base Color'].links else None
+    tl = N.new('ShaderNodeBsdfTranslucent')
+    if src is not None: L.new(src, tl.inputs['Color'])
+    else: tl.inputs['Color'].default_value = bs.inputs['Base Color'].default_value
+    mx = N.new('ShaderNodeMixShader'); mx.inputs[0].default_value = 0.3
+    surf = out.inputs['Surface'].links[0].from_socket if out.inputs['Surface'].links else bs.outputs[0]
+    # keep the alpha cut: the principled BSDF carries it, so mix the translucent part inside that cut
+    tr = N.new('ShaderNodeBsdfTransparent'); amx = N.new('ShaderNodeMixShader')
+    al = bs.inputs['Alpha'].links[0].from_socket if bs.inputs['Alpha'].links else None
+    L.new(surf, mx.inputs[1]); L.new(tl.outputs[0], mx.inputs[2])
+    if al is not None:
+        L.new(al, amx.inputs[0]); L.new(tr.outputs[0], amx.inputs[1]); L.new(mx.outputs[0], amx.inputs[2]); L.new(amx.outputs[0], out.inputs['Surface'])
+    else: L.new(mx.outputs[0], out.inputs['Surface'])
 def upgrade(m):
     if not m.use_nodes: return
     nt = m.node_tree; N, L = nt.nodes, nt.links
@@ -144,7 +167,18 @@ def lib_objs(path):
     lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))); hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
     for o in new:
         for c in o.users_collection: c.objects.unlink(o)
+    gain = PROP_GAIN.get(os.path.basename(path)[:-4], 1.0)
+    if gain != 1.0:   # very dark bark/iron reads as a black hole at sprite size: lift the albedo a little
+        for o in ms:
+            for sl in o.material_slots:
+                m = sl.material
+                if not m or not m.use_nodes or m.get('gain'): continue
+                bs = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+                if not bs or not bs.inputs['Base Color'].links: continue
+                src = bs.inputs['Base Color'].links[0].from_socket; hs = m.node_tree.nodes.new('ShaderNodeHueSaturation'); hs.inputs['Value'].default_value = gain
+                m.node_tree.links.new(src, hs.inputs['Color']); m.node_tree.links.new(hs.outputs['Color'], bs.inputs['Base Color']); m['gain'] = gain
     _LIBC[path] = (ms, lo, hi); return _LIBC[path]
+PROP_GAIN = {'woodpile': 1.25}
 def swap_props(sc, ch, obj):
     _LIBC.clear(); n = 0
     for j in ch['jobs']:
@@ -194,7 +228,7 @@ def setup(ch):
             k = o.name.split('.')[0]
             if k.startswith('o') and k[1:].isdigit(): obj.setdefault(int(k[1:]), []).append(o)
     for m in list(bpy.data.materials):
-        if m.node_tree and m.users: upgrade(m)
+        if m.node_tree and m.users: (foliage if m.blend_method == 'CLIP' or m.name.startswith(('Leaves', 'Flowers')) else upgrade)(m)
     swap_props(sc, ch, obj)
     # flat decals (rugs, path patches) sit exactly on the floor in the source and win there by polygon offset: lift them a hair
     for os_ in obj.values():
@@ -225,7 +259,7 @@ def setup(ch):
     cam.rotation_euler = (math.pi / 2 - M['PITCH'], 0, 0); cam.data.clip_start = 1; cam.data.clip_end = 1500
     sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = SMP; sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.04
     sc.cycles.use_denoising = True; sc.cycles.max_bounces = 6; sc.cycles.diffuse_bounces = 3; sc.cycles.glossy_bounces = 2; sc.cycles.transmission_bounces = 2; sc.cycles.volume_bounces = 0
-    sc.cycles.caustics_reflective = False; sc.cycles.caustics_refractive = False; sc.render.use_persistent_data = True
+    sc.cycles.caustics_reflective = False; sc.cycles.caustics_refractive = False; sc.cycles.transparent_max_bounces = int(os.environ.get('TRB', '96')); sc.render.use_persistent_data = True
     try: sc.view_settings.view_transform = os.environ.get('VT', 'Khronos PBR Neutral'); sc.view_settings.look = 'None'; sc.view_settings.exposure = float(os.environ.get('EXPO', '0.0'))
     except Exception: sc.view_settings.view_transform = 'Filmic'
     sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'; sc.render.film_transparent = True; sc.render.resolution_percentage = 100
@@ -234,19 +268,74 @@ def setup(ch):
 _HM = []
 def holdmat():
     # depth-only like three's DEPTH material (front faces only): front faces cut a hole, back faces let what's behind through
-    if _HM and _HM[0].name in bpy.data.materials: return _HM[0]
+    try:
+        if _HM and _HM[0].name in bpy.data.materials: return _HM[0]
+    except ReferenceError: pass   # the previous chunk's file reset freed it
     m = bpy.data.materials.new('HOLD'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
     out = nt.nodes.new('ShaderNodeOutputMaterial'); hd = nt.nodes.new('ShaderNodeHoldout'); tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader'); geo = nt.nodes.new('ShaderNodeNewGeometry')
     nt.links.new(geo.outputs['Backfacing'], mx.inputs[0]); nt.links.new(hd.outputs[0], mx.inputs[1]); nt.links.new(tr.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs['Surface'])
     _HM[:] = [m]; return m
 SWAP = []
-def render_job(sc, obj, gobj, em, cam, j):
+_BB = {}
+def intruders(obj, camset):
+    # a neighbour that pokes into the sprite (a bush through a barrel, a shed post through a cart) seals part of it off from all light and it
+    # renders pure black. Those neighbours keep out of this sprite's lighting; everything else still shades it (tree shade, walls)
+    import numpy as np
+    if _BB.get('obj') is not obj:
+        ids, lo, hi = [], [], []
+        for i, os_ in obj.items():
+            for o in os_:
+                if o.type != 'MESH': continue
+                cs = np.array([tuple(o.matrix_world @ Vector(c)) for c in o.bound_box]); ids.append(i); lo.append(cs.min(0)); hi.append(cs.max(0))
+        _BB.clear(); _BB.update(obj=obj, ids=np.array(ids), lo=np.array(lo), hi=np.array(hi))
+    I, LO, HI = _BB['ids'], _BB['lo'], _BB['hi']
+    if not len(I): return set()
+    sub = np.isin(I, list(camset))
+    if not sub.any(): return set()
+    SL, SH = LO[sub] + 0.02, HI[sub] - 0.02
+    out = set()
+    oth = np.nonzero(~sub)[0]
+    for k in range(0, len(oth), 4096):
+        o = oth[k:k + 4096]
+        hit = ((LO[o][:, None, :] < SH[None]) & (HI[o][:, None, :] > SL[None])).all(-1).any(1)
+        out.update(I[o][hit].tolist())
+    return out
+def fill_black(path):
+    # the ground sealed inside a closed footprint (a house, a well, a mill) gets no light at all and renders pure black; the sprite covers it
+    # in the game, but any edge that peeks out must read as deep contact shade, not a hole: refill from the nearest lit ground, darkened
+    import numpy as np
+    from PIL import Image
+    from scipy.ndimage import distance_transform_edt, gaussian_filter
+    im = np.asarray(Image.open(path).convert('RGBA')).astype(np.float32); rgb = im[..., :3]
+    blk = (rgb.max(-1) < 14) & (im[..., 3] > 0)
+    if not blk.any() or blk.all(): return
+    _, (iy, ix) = distance_transform_edt(blk, return_indices=True)
+    fill = gaussian_filter(rgb[iy, ix], (6, 6, 0)) * 0.42
+    k = gaussian_filter(blk.astype(np.float32), 1.5)[..., None]
+    rgb[:] = rgb * (1 - k) + fill * k
+    Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).save(path)
+def black_frac(path):
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(Image.open(path).convert('RGBA')); m = a[..., 3] > 128
+    return float(((a[..., :3].max(-1) < 14) & m).sum()) / max(1, int(m.sum()))
+UNIT = lambda j: j['kind'] not in ('tile', 'walls', 'roof', 'int', 'doorC', 'doorO')
+def render_job(sc, obj, gobj, em, cam, j, solo=False):
     out = os.path.join(PNG, j['name'] + '.png')
-    if os.path.exists(out) and not os.environ.get('FORCE'): return False
+    if os.path.exists(out) and not os.environ.get('FORCE') and not solo: return False
     camset = set(j['cam']) | (set(j['hold']) if os.environ.get('NOHOLD') else set()); hold = set() if os.environ.get('NOHOLD') else set(j['hold']) - camset;
     if os.environ.get('PLUS'): camset |= set(J2[os.environ['PLUS']]['cam'])
     noshadow = (set(j.get('shell', [])) | set(J2.get(j['name'][:-4] + '_doorC', {}).get('cam', []))) if j['kind'] == 'int' else set()
-    if os.environ.get('SOLO'): noshadow = set(obj) - camset
+    if os.environ.get('SOLO') or solo: noshadow = set(obj) - camset
+    if os.environ.get('NOSELF'): noshadow = set(obj)
+    if j['kind'] not in ('tile', 'walls', 'roof', 'int', 'doorC', 'doorO'):
+        itr = intruders(obj, camset); noshadow = noshadow | itr
+        if os.environ.get('DBG'):
+            import numpy as np
+            sub = np.isin(_BB['ids'], list(camset)); c = (_BB['lo'][sub].min(0) + _BB['hi'][sub].max(0)) / 2; ext = (_BB['hi'][sub].max(0) - _BB['lo'][sub].min(0))
+            d = np.maximum(0, np.maximum(_BB['lo'] - c, c - _BB['hi'])).max(1); near = np.argsort(d)[:15]
+            print('DBG intruders', len(itr), 'centre', c.round(2), 'ext', ext.round(2))
+            for k in near: print('  near', _BB['ids'][k], [o.name for o in obj[_BB['ids'][k]]][:1], 'dist', round(float(d[k]), 3), (_BB['hi'][k] - _BB['lo'][k]).round(2), 'in' if _BB['ids'][k] in itr else '', 'cam' if _BB['ids'][k] in camset else '')
     for i, os_ in obj.items():
         for o in os_:
             vc, vs = i in camset or i in hold, i not in noshadow   # only touch what changes: every write re-syncs the object in Cycles
@@ -276,9 +365,14 @@ def render_job(sc, obj, gobj, em, cam, j):
         for o, ms in SWAP:
             for sl, m in zip(o.material_slots, ms): sl.material = m
         SWAP.clear()
+    if g_: fill_black(out)
     if small:
         from PIL import Image
         im = Image.open(out); im.resize((max(1, round(w * TQ)), max(1, round(h * TQ))), Image.LANCZOS).save(out)
+    if not solo and UNIT(j) and not os.environ.get('NOFALL'):
+        bf = black_frac(out)
+        if bf > (0.5 if j['kind'] in ('tree', 'plant') else 0.12):   # foliage is naturally dark inside the canopy   # sealed off by some neighbour: render it lit on its own (it is drawn over its neighbours anyway)
+            print('BLACK', j['name'], round(bf, 2), '-> solo', flush=True); return render_job(sc, obj, gobj, em, cam, j, solo=True)
     return True
 
 chs = J['chunks'] if CH == 'all' else [c for c in J['chunks'] if str(c['id']) in CH.split(',')]

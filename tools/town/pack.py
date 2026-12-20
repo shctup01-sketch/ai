@@ -13,7 +13,19 @@ def post_real(name, pal=None):
     im = Image.open(SRC + name + '.png').convert('RGBA'); a = np.asarray(im).astype(np.float32)
     al = a[..., 3:4] / 255; a[..., 3] = np.where(a[..., 3] < 8, 0, a[..., 3])
     rgb = Image.fromarray(np.clip(a[..., :3], 0, 255).astype(np.uint8)).filter(ImageFilter.UnsharpMask(radius=1, percent=25, threshold=2))
-    return Image.fromarray(np.dstack([np.asarray(rgb), a[..., 3].astype(np.uint8)]), 'RGBA')
+    A = a[..., 3]
+    if name.startswith('t_'):
+        # the ground is opaque; outside the town the render leaves a faint noisy veil (alpha ~0.2-0.8) that the old pipeline never had.
+        # keep only solid ground (opened to drop speckles), plus its 1px antialiased rim
+        from scipy import ndimage as ndi
+        solid = ndi.binary_opening(A >= 250, np.ones((5, 5), bool)); rim = ndi.binary_dilation(solid, np.ones((3, 3), bool))
+        A = np.where(solid, 255, np.where(rim, A, 0))
+    if name.endswith('_walls') and os.path.exists(SRC + name[:-6] + '_roof.png'):
+        # the walls pass sees the roof's own parts (chimney, gable boards) as unlit black stand-ins; the roof sprite covers them, but the game
+        # repaints a wall run over the roof when someone walks past it, so they must not be there at all
+        R = np.asarray(Image.open(SRC + name[:-6] + '_roof.png').convert('RGBA'))[..., 3]
+        A = np.where((R > 128) & (a[..., :3].max(-1) < 14), 0, A)
+    return Image.fromarray(np.dstack([np.asarray(rgb), A.astype(np.uint8)]), 'RGBA')
 def post(name, pal=None):
     """grade, outline from the normal pass, box-downsample 2x (premultiplied), dither, quantize; alpha made binary"""
     im = Image.open(SRC + name + '.png').convert('RGBA'); w, h = im.width // 2, im.height // 2
@@ -115,6 +127,8 @@ for b in M['blds']:
         if n in spr: e[L] = dict(s=idx[n], r=runs(n, b['x'], b['strips']))
     for L in ['int', 'doorC', 'doorO']:
         n = f"{b['id']}_{L}"
+        # a door on the far side of the house (facing away from the camera) shows only its unlit back: an opaque black slab drawn over the roof
+        if REAL and L != 'int' and b['door'] and b['door']['nz'] < 0: continue
         if n in spr: e[L] = idx[n]
     blds.append(e)
 

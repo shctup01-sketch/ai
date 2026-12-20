@@ -106,8 +106,9 @@ def ground_material(base_img):
 
     # ---------- earth ----------
     en = B.noise(P, 1.3, 8, 0.6); ed = B.rng(en.outputs['Fac'], 0.35, 0.68)
-    earth = B.mix(ed, (0.20, 0.155, 0.11, 1), (0.30, 0.245, 0.18, 1))
-    earth = B.mix(B.math('MULTIPLY', mac, 0.5), earth, (0.36, 0.31, 0.24, 1))                  # dry, pale crusts
+    # the painted earth keeps its own colour and pattern (furrows, ruts, the farmyard), the procedural layers only add the fine detail
+    earth = B.mix(1.0, base.outputs['Color'], B.gray(B.rng(ed, 0.0, 1.0, 0.86, 1.12)), 'MULTIPLY')
+    earth = B.mix(B.math('MULTIPLY', mac, 0.3), earth, B.mix(1.0, base.outputs['Color'], (1.25, 1.2, 1.15, 1), 'MULTIPLY'))   # dry, paler crusts
     grit = B.noise(P, 140, 4, 0.8); gg = B.gray(B.rng(grit.outputs['Fac'], 0.25, 0.75, 0.75, 1.2))
     earth = B.mix(1.0, earth, gg, 'MULTIPLY')
     # pebbles: two sizes, only some cells hold one
@@ -117,7 +118,7 @@ def ground_material(base_img):
         on = B.math('GREATER_THAN', pc.outputs[0], keep)
         d = B.rng(pv.outputs['Distance'], thr, 0.0, 0.0, 1.0, True)
         h = B.math('MULTIPLY', B.math('POWER', d, 0.5), on)
-        col = B.mix(pc.outputs[1], (0.25, 0.235, 0.21, 1), (0.40, 0.37, 0.33, 1))
+        col = B.mix(pc.outputs[1], (0.13, 0.12, 0.105, 1), (0.24, 0.22, 0.19, 1))
         earth = B.mix(B.math('MULTIPLY', B.rng(d, 0.0, 0.15), on), earth, col)
         pebH = h if pebH is None else B.math('MAXIMUM', pebH, h)
     earthH = B.math('ADD', B.math('MULTIPLY', pebH, 0.8), B.math('MULTIPLY', grit.outputs['Fac'], 0.15))
