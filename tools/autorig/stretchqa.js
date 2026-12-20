@@ -1,5 +1,5 @@
 // Visible-stretch check for a rigged model, run before any sheet is rendered.
-//   node tools/autorig/stretchqa.js tools/autorig/models/<id>.glb [--n 16] [--ratio 1.5] [--fail 0.6] [--png out.png]
+//   node tools/autorig/stretchqa.js tools/autorig/models/<id>.glb [--n 16] [--ratio 1.5] [--fail 0.6] [--png out.png] [--clip idle]
 // Every clip is sampled at --n frames. Per frame, each triangle gets its worst edge ratio (posed / bind length). The model is then
 // drawn from the 8 game directions (camera 30 deg down) with a triangle-id colour per face, so only what the camera can actually
 // see counts: inner layers (the body under a coat) that tear invisibly are ignored. Reported per clip:
@@ -16,7 +16,7 @@ if (!fs.existsSync(glb)) { console.error('usage: stretchqa.js <model.glb> [--n 1
 const CS = path.join(__dirname, '../charsprite'), W = 256;
 const page = `<!doctype html><meta charset=utf-8><body style="margin:0;background:#223">
 <script src="/cs/three/build/three.min.js"></script><script src="/cs/three/examples/js/loaders/GLTFLoader.js"></script><script>
-window.run = async (N, RATIO, W, PNG) => {
+window.run = async (N, RATIO, W, PNG, ONLY) => {
   const G = await new Promise((ok, no) => new THREE.GLTFLoader().load('/model.glb', ok, undefined, no)), root = G.scene; root.updateMatrixWorld(true);
   const R = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); R.setSize(W, W); R.setPixelRatio(1); document.body.appendChild(R.domElement);
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0); scene.add(root);
@@ -45,7 +45,7 @@ window.run = async (N, RATIO, W, PNG) => {
   // cloth (sway chains: skirts, sleeves, coat tails, hair) and the pelvis (skirt/apron skin) may stretch like cloth does: reported, not failed
   const RIGID = n => !/^sway_|pelvis|root/i.test(n);
   const mixer = new THREE.AnimationMixer(root), out = []; let worst = null;
-  for (const C of G.animations) { mixer.stopAllAction(); mixer.clipAction(C).play(); const death = /death|die/i.test(C.name);
+  for (const C of G.animations) { if (ONLY && C.name !== ONLY) continue; mixer.stopAllAction(); mixer.clipAction(C).play(); const death = /death|die/i.test(C.name);
     const r = { clip: C.name, vis: 0, cloth: 0, worst: 1, frame: 0, view: 0, bones: {} };
     for (let f = 0; f < N; f++) { mixer.setTime(Math.min(C.duration - 1e-3, C.duration * f / N)); root.updateMatrixWorld(true); ratios();
       for (let d = 0; d < 8; d++) { view(d); const cnt = new Map(); let tot = 0, bad = 0, cloth = 0;
@@ -68,7 +68,7 @@ window.run = async (N, RATIO, W, PNG) => {
     if (u === '/') return r.fulfill({ body: page, contentType: 'text/html' }); if (u === '/model.glb') return r.fulfill({ path: glb });
     if (u.startsWith('/cs/')) return r.fulfill({ path: path.join(CS, u.slice(4)) }); return r.fulfill({ status: 404 }); });
   const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto('http://qa.local/'); const R = await p.evaluate(([n, ra, w, png]) => window.run(n, ra, w, png), [N, RATIO, W, !!PNG]);
+  await p.goto('http://qa.local/'); const R = await p.evaluate(([n, ra, w, png, only]) => window.run(n, ra, w, png, only), [N, RATIO, W, !!PNG, opt('clip')]);
   if (PNG && R.png) fs.writeFileSync(PNG, Buffer.from(R.png.split(',')[1], 'base64'));
   let bad = 0; console.log(path.basename(glb), 'height', R.H.toFixed(2), 'm, tris', R.tris);
   for (const r of R.out) { const fail = r.vis > FAIL; if (fail) bad++;

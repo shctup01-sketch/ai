@@ -3642,6 +3642,121 @@ def rig_blob(ob, H, args):
 # =====================================================================================================================
 # 9. export + registry
 # =====================================================================================================================
+def destretch(arm, ob, thr, keep=None, iters=240, seam=False):
+    """--destretch: a text-to-3D body is one fused skin (pelt, belt, loincloth, straps all welded to the flesh), so wherever two
+    neighbouring vertices follow different bones the face between them is pulled into a plank as soon as the bones part. Every clip is
+    sampled; where an edge grows past thr x its bind length in any sample, the weights round it are relaxed towards their neighbours
+    (a fold of cloth between the thighs ends up shared by both, a strap from chest to arm bends along its length), until nothing
+    stretches. keep: vertices that never change (the weapon rigid in the fist). Weights stay at 4 bones a vertex, as the game loads them."""
+    me = ob.data; nv = len(me.vertices); bones = [b.name for b in arm.data.bones if b.name in ob.vertex_groups]; bi = {n: i for i, n in enumerate(bones)}; nb = len(bones)
+    gi = {g.index: bi[g.name] for g in ob.vertex_groups if g.name in bi}; W = np.zeros((nv, nb), np.float32)
+    for v in me.vertices:
+        for g in v.groups:
+            if g.group in gi: W[v.index, gi[g.group]] = g.weight
+    def top4(W):
+        idx = np.argpartition(-W, 3, axis=1)[:, :4]; out = np.zeros_like(W); r = np.arange(len(W))[:, None]; out[r, idx] = W[r, idx]; sm = out.sum(1, keepdims=True); sm[sm < 1e-8] = 1; return out / sm
+    W = top4(W); W0 = W.copy()
+    P = np.ones((nv, 4), np.float32); P[:, :3] = np.array([ob.matrix_world @ v.co for v in me.vertices], np.float32) @ np.array(arm.matrix_world.inverted().to_3x3()).T + np.array(arm.matrix_world.inverted().translation)
+    # the skin comes in thousands of UV islands (vertices doubled along every seam): everything below works on the welded surface, or each island relaxes on
+    # its own and they drift apart as flakes
+    _, first, inv = np.unique(np.round(P[:, :3] / 1e-5).astype(np.int64), axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); nvf = nv; nv = len(first); W0f = W0
+    cnt = np.bincount(inv, minlength=nv).astype(np.float32); Ww = np.zeros((nv, nb), np.float32); np.add.at(Ww, inv, W); W = top4(Ww / cnt[:, None]); W0 = W.copy(); P = P[first]
+    if keep is not None and len(keep) == nvf: kw = np.zeros(nv, bool); kw[inv[np.asarray(keep, bool)]] = True; keep = kw
+    E = np.unique(np.sort(inv[np.array([e.vertices[:] for e in me.edges], np.int64)], axis=1), axis=0); E = E[E[:, 0] != E[:, 1]]
+    L0 = np.linalg.norm(P[E[:, 0], :3] - P[E[:, 1], :3], axis=1); ok = L0 > 1e-6; E = E[ok]; L0 = L0[ok]
+    # skinning matrices of every sample (armature space)
+    ad = arm.animation_data; mute = [(t, t.mute) for t in ad.nla_tracks] if ad else []; M = []
+    for t, _ in mute: t.mute = True
+    for act in [a for a in bpy.data.actions]:
+        ad.action = act; f0, f1 = act.frame_range; n = 10 if f1 - f0 > 20 else 7
+        for k in range(n):
+            bpy.context.scene.frame_set(int(round(f0 + (f1 - f0) * k / (n - 1)))); bpy.context.view_layer.update()
+            M.append(np.array([np.array(arm.pose.bones[b].matrix @ arm.data.bones[b].matrix_local.inverted())[:3] for b in bones], np.float32))
+    ad.action = None
+    for t, m in mute: t.mute = m
+    for pb in arm.pose.bones: pb.matrix_basis = Matrix()
+    bpy.context.scene.frame_set(0); M = np.array(M); ns = len(M)   # ns x nb x 3 x 4
+    Mf = M.reshape(ns, nb, 12)
+    fixed = np.zeros(nv, bool) if keep is None or len(keep) != nv else np.asarray(keep, bool).copy()
+    # limb cores never change: relaxing a cloak fused over an arm dissolved the arm itself (the bracer stayed at the hip while the fist rose). Forearms, hands,
+    # shins and feet are fixed whole; of the upper arm / thigh only the flesh inside the limb's own radius (measured on the forearm / shin), past the first third
+    def segd(a_, b_):
+        d = b_ - a_; t = np.clip(((P[:, :3] - a_) @ d) / max(float(d @ d), 1e-9), 0, 1); return np.linalg.norm(P[:, :3] - (a_ + t[:, None] * d), axis=1), t
+    hd = lambda n: np.array(arm.data.bones[n].head_local, np.float32); core = 0; lim = np.full(nv, -1, np.int32); chains = []
+    for sd in ('r', 'l'):
+        for up, lo, end, far, t0 in (('upperarm_', 'lowerarm_', 'hand_', ('lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky', 'finger'), 0.3), ('thigh_', 'calf_', 'foot_', ('calf', 'foot', 'ball', 'toe'), 0.35)):
+            if not all(n + sd in bi for n in (up, lo, end)): continue
+            fb = [bi[n] for n in bones if n.endswith('_' + sd) and any(k in n for k in far)]; m = W[:, fb].sum(1) >= 0.7
+            dl, _ = segd(hd(lo + sd), hd(end + sd)); dom = m & (W[:, bi[lo + sd]] >= 0.7)
+            if dom.sum() < 20: continue
+            rad = float(np.median(dl[dom])) * 1.45; du, tu = segd(hd(up + sd), hd(lo + sd)); mu = (du < rad) & (tu > t0) & (W[:, bi[up + sd]] + W[:, fb].sum(1) >= 0.5)
+            core += int((m | mu).sum()); al = np.zeros(nb, bool); al[fb] = True; al[bi[up + sd]] = True; lim[(m | mu) & ~fixed] = len(chains); chains.append(al)   # a core may still relax, within its own limb (knee, wrist)
+    if core: log('destretch: %d limb-core vertices keep to their own limb' % core)
+    # ... and those islands are not even doubled along the seams: a text-to-3D skin is thousands of loose patches lying a millimetre or two apart. Vertices of
+    # different patches closer than 0.4 of an edge are tied by seam links: weights relax across them, and a gap opening by a whole edge counts as stretched x1.5
+    from scipy import sparse
+    from scipy.sparse.csgraph import connected_components
+    from scipy.spatial import cKDTree
+    med = float(np.median(L0)); _, lab = connected_components(sparse.coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), shape=(nv, nv)), directed=False)
+    S_ = cKDTree(P[:, :3]).query_pairs(0.4 * med if seam else 1e-9, output_type='ndarray'); S_ = S_[(lab[S_[:, 0]] != lab[S_[:, 1]]) & (lim[S_[:, 0]] == lim[S_[:, 1]]) & (fixed[S_[:, 0]] == fixed[S_[:, 1]])] if len(S_) else np.zeros((0, 2), np.int64)   # never a limb to what it rests against, nor the weapon to the body
+    pad = np.r_[np.zeros(len(E), np.float32), np.full(len(S_), 2 * med, np.float32)]; L0 = np.r_[L0, np.linalg.norm(P[S_[:, 0], :3] - P[S_[:, 1], :3], axis=1)].astype(np.float32); E = np.r_[E, S_]
+    log('destretch: %d loose patches, %d seam links' % (int(lab.max()) + 1, len(S_)))
+    A = sparse.coo_matrix((np.ones(len(E) * 2, np.float32), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(nv, nv)).tocsr(); deg = np.asarray(A.sum(1)).ravel(); deg[deg == 0] = 1
+    def worst(W):
+        r = np.zeros(len(E), np.float32)
+        for s in range(ns):
+            T = (W @ Mf[s]).reshape(nv, 3, 4); Q = np.einsum('vij,vj->vi', T, P); r = np.maximum(r, (np.linalg.norm(Q[E[:, 0]] - Q[E[:, 1]], axis=1) + pad) / (L0 + pad))
+        return r
+    r = worst(W); bad0 = int((r > thr).sum()); act = np.zeros(nv, bool); it = 0
+    while it < iters:
+        bad = r > thr
+        if not bad.any(): break
+        act[E[bad].ravel()] = True; act &= ~fixed
+        for _ in range(3):
+            Wn = np.asarray(A @ W) / deg[:, None]; W[act] = 0.5 * W[act] + 0.5 * Wn[act]
+        for c, al in enumerate(chains):
+            sel = np.where(act & (lim == c))[0]
+            if len(sel): Wc = W[sel] * al[None, :]; sm = Wc.sum(1, keepdims=True); good = sm[:, 0] > 1e-6; Wc[good] /= sm[good]; Wc[~good] = W0[sel][~good]; W[sel] = Wc
+        W = top4(W); W[fixed] = W0[fixed]; r = worst(W); it += 1
+    # what relaxing cannot cure: fur or cloth lying across two bones that part by a metre (forearm fur on the hip, a flap between the thighs) would need a hundred
+    # edges to spread that over. Each loose patch that still stretches moves as one piece instead (one weight for the whole patch: no stretch inside it, it slides
+    # against its neighbours like a tuft); shared by two bones that are not parent and child, it goes to the trunk bone they both hang from
+    par = {n: (arm.data.bones[n].parent.name if arm.data.bones[n].parent else None) for n in bones}
+    def chain(n):
+        o = []
+        while n is not None: o.append(n); n = par.get(n)
+        return o
+    bad = (r > thr) & (pad == 0) & seam; isl = np.unique(lab[E[bad].ravel()]); nrig = nlca = 0; order = np.argsort(lab, kind='stable'); st = np.searchsorted(lab[order], np.arange(lab.max() + 2))
+    for c in isl.tolist():
+        vs = order[st[c]:st[c + 1]]
+        if fixed[vs].any() or (lim[vs] >= 0).any(): continue
+        m = W[vs].mean(0); o2 = np.argsort(-m)[:2]; a_, b_ = bones[o2[0]], bones[o2[1]]; ca, cb = chain(a_), chain(b_)
+        if m[o2[1]] > 0.2 and a_ not in cb[:3] and b_ not in ca[:3]:
+            l = next((x for x in ca if x in cb and x in bi), None)
+            if l is not None: m = np.zeros(nb, np.float32); m[bi[l]] = 1; nlca += 1
+        W[vs] = m; nrig += 1
+    if nrig: W = top4(W); r = worst(W); log('destretch: %d patches made to move as one piece (%d of them given to the trunk)' % (nrig, nlca))
+    if os.environ.get('DESTRETCH_DBG'):
+        bd = r > thr; a_, b_ = lim[E[bd, 0]], lim[E[bd, 1]]; sm_ = pad[bd] > 0; fx = fixed[E[bd, 0]] | fixed[E[bd, 1]]
+        log('destretch dbg: bad %d: seam %d real %d | both free %d, core-free %d, same core %d, two cores %d, fixed %d' % (int(bd.sum()), int(sm_.sum()), int((~sm_).sum()), int(((a_ < 0) & (b_ < 0) & ~fx).sum()), int((((a_ < 0) != (b_ < 0)) & ~fx).sum()), int(((a_ >= 0) & (a_ == b_)).sum()), int(((a_ >= 0) & (b_ >= 0) & (a_ != b_)).sum()), int(fx.sum())))
+        dom = W.argmax(1); from collections import Counter; c = Counter((bones[min(x, y)], bones[max(x, y)]) for x, y in zip(dom[E[bd, 0]].tolist(), dom[E[bd, 1]].tolist())); log('destretch dbg: ' + str(c.most_common(12)))
+    W = W[inv]; ch = np.where(np.abs(W - W0f).max(1) > 1e-3)[0]; nv = nvf
+    for g in ob.vertex_groups:
+        if g.name in bi: g.remove([int(i) for i in ch])
+    vg = [ob.vertex_groups[n] for n in bones]
+    for i in ch:
+        for b in np.nonzero(W[i] > 1e-4)[0]: vg[b].add([int(i)], float(W[i, b]), 'REPLACE')
+    # what still stretches hard joins two limb cores (a forearm modelled against the thigh, a fist against the belt): web faces between separate things - cut
+    tear = max(thr * 1.7, 2.6); bad = (r > tear) | ((r > thr) & (lim[E[:, 0]] >= 0) & (lim[E[:, 1]] >= 0) & (lim[E[:, 0]] != lim[E[:, 1]])); bad &= pad == 0; ncut = 0   # and anything joining two different limbs
+    if bad.any():
+        import bmesh
+        bk = set(map(tuple, np.sort(E[bad], axis=1).tolist())); bm = bmesh.new(); bm.from_mesh(me)
+        kill = [f for f in bm.faces if any(tuple(sorted((int(inv[e.verts[0].index]), int(inv[e.verts[1].index])))) in bk for e in f.edges)]; ncut = len(kill)
+        bmesh.ops.delete(bm, geom=kill, context='FACES'); bm.to_mesh(me); bm.free(); me.update()
+        log('destretch: %d web faces (edges still past x%.1f) cut' % (ncut, tear))
+    log('destretch: %d edges past x%.2f -> %d after %d rounds; %d of %d vertices re-weighted (worst edge now x%.2f)' % (bad0, thr, int((r > thr).sum()), it, len(ch), nv, float(r.max())))
+
+
 def shrink_textures(size):
     for im in bpy.data.images:
         if im.size[0] > size or im.size[1] > size:
@@ -3793,6 +3908,8 @@ def main():
     ap.add_argument('--rigid-head', type=float, default=0, help='quad: everything within this distance (x height) of the head pivot rides rigidly on the head (curled horns), e.g. 0.22')
     ap.add_argument('--tail-straighten', action='store_true', help='quad, experimental: trace a tail curled off to one side and unroll it straight back (check the result: it can grab the wrong surface)')
     ap.add_argument('--no-straighten', action='store_true', help='quad: skip the standard straightening (a head/neck modelled turned to one side is yawed back onto the centre line and applied as the rest pose)')
+    ap.add_argument('--destretch', type=float, help='after rigging: relax the weights wherever an edge stretches past this x its bind length in any clip (fused pelts, belts, loincloths and straps of a text-to-3D body): about 1.5')
+    ap.add_argument('--destretch-seam', action='store_true', help='with --destretch: tie the loose patches of the skin together across their seams and move a patch that still stretches as one piece (experimental)')
     ap.add_argument('--tex', type=int, default=1024, help='shrink textures larger than this (0 = keep)')
     a = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:])
     reset(); ob = load_mesh(a.inp); kind = a.kind
@@ -3812,6 +3929,7 @@ def main():
     arm, info = {'humanoid': rig_humanoid, 'quad': rig_quad, 'blob': rig_blob, 'crab': rig_crab, 'snake': rig_snake, 'bird': rig_bird, 'spider': rig_spider, 'insect': rig_insect}[kind](ob, H, a)
     if a.tex: shrink_textures(a.tex)
     if getattr(a, 'fingers', False): mitten_fingers(ob, arm, log)
+    if getattr(a, 'destretch', None): destretch(arm, ob, a.destretch, info.get('held_mask') if isinstance(info, dict) else None, seam=bool(getattr(a, 'destretch_seam', False)))
     export(a.out, arm, ob); log('wrote %s (%d bones)' % (a.out, len(arm.data.bones)))
     if a.name: register(a.name, a.out, kind, a.style, info.get('mounts') if isinstance(info, dict) else None, info.get('frames') if isinstance(info, dict) else None, info.get('fly') if isinstance(info, dict) else None, info.get('sheets') if isinstance(info, dict) else None)
     log('done in %.1fs' % (time.time() - T0))
