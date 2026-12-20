@@ -10,6 +10,19 @@ const LMP = [   // name, model, fit, front yaw (rad), variants (deg), cls, extra
   ['zz_lm_woodcamp', 'lm_woodcamp', ['w', 3.0 / 1.4], 0, [0, -70], 'rock'],
   ['zz_lm_idol', 'lm_idol', ['h', 3.5 / 1.4], 0, [0, -30, 30], 'rock'],
   ['zz_lm_cairn', 'lm_cairn', ['h', 2.3 / 1.4], 0, [0, 90], 'stone'],
+  // region 2 (Lv16-40)
+  ['zz_lm_minecart', 'lm_minecart', ['w', 2.6 / 1.4], 0, [-40, 35], 'rock'],
+  ['zz_lm_ruinwall', 'lm_ruinwall', ['w', 4.4 / 1.4], 0, [0, -45, -20], 'rock'],   // its back is a bare plaster face: keep the open side to the camera
+  ['zz_lm_charred', 'lm_charred', ['h', 4.6 / 1.4], 0, [0, 80, -70], 'rock', { tint: [0.3, 0.27, 0.26] }],   // came out plain brown: burnt black
+  ['zz_lm_beastskull', 'lm_beastskull', ['w', 3.8 / 1.4], 0, [-30, 30], 'rock', { tint: [1.0, 1.42, 1.75] }],   // came out terracotta: bleached bone
+  ['zz_lm_mourner', 'lm_mourner', ['h', 3.5 / 1.4], 0, [0, -30, 30], 'stone'],
+  ['zz_lm_gibbet', 'lm_gibbet', ['h', 4.2 / 1.4], 0, [-30, 30], 'stone'],
+  ['zz_lm_orctotem', 'lm_orctotem', ['h', 4.2 / 1.4], 0, [0, -40, 40], 'stone'],
+  ['zz_lm_ballista', 'lm_ballista', ['w', 3.8 / 1.4], 0, [-40, 40], 'rock'],
+  ['zz_lm_giantsword', 'lm_giantsword', ['h', 4.8 / 1.4], 0, [0, -35, 35], 'stone'],
+  ['zz_lm_sunkstatue', 'lm_sunkstatue', ['w', 3.8 / 1.4], 0, [0, -40, 40], 'rock'],
+  ['zz_lm_signpost', 'lm_signpost', ['h', 3.0 / 1.4], 0, [0, -40, 40], 'stone'],
+  ['zz_lm_watchfire', 'lm_watchfire', ['h', 2.5 / 1.4], 0, [0, 60], 'stone'],
 ];
 for (const [name, id, fit, fr, va, cls, ex] of LMP) { mkLoad(id);
   C(name, va.length, i => { mkPut(id, fit, va[i], (window.MKFR[id] ?? fr), ex && ex.tint); const o = Object.assign({ cls, foot: (ex && ex.rad) ? undefined : 'hull' }, ex || {}); delete o.tint; return o; }); }

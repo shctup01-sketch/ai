@@ -123,5 +123,53 @@
  "lg_log_a": {
   "pre": "01a2919d-6cd7-746c-ac4b-f6315a9533e7",
   "ref": "01a2919e-19d3-74a2-9ee6-e206088d6258"
+ },
+ "lm_charred": {
+  "pre": "01a291a5-53ae-72bd-ae2c-f3a416fde643",
+  "ref": "01a291a5-fde0-7035-a7b6-87f38116a508"
+ },
+ "lm_beastskull": {
+  "pre": "01a291a5-69e3-7544-90d8-a81064847ad7",
+  "ref": "01a291a6-634e-7725-858c-1ebe8caac5c0"
+ },
+ "lm_minecart": {
+  "pre": "01a291a5-811d-7426-b9c4-60f85320f99f",
+  "ref": "01a291a6-7b81-7441-8b7c-df2396a6d8ba"
+ },
+ "lm_ruinwall": {
+  "pre": "01a291a5-989e-7186-903c-4231b012dfd2",
+  "ref": "01a291a6-92ea-7392-a6f6-6662be7b5caf"
+ },
+ "lm_mourner": {
+  "pre": "01a291a7-2bf2-7046-8f62-8a440499dd14",
+  "ref": "01a291a8-272c-7341-a8d4-afdfa74cf28a"
+ },
+ "lm_orctotem": {
+  "pre": "01a291a7-808e-70c9-89f6-3c43d854d071",
+  "ref": "01a291a8-7b79-7071-a0aa-dff8e2dd44c1"
+ },
+ "lm_gibbet": {
+  "pre": "01a291a7-ac9d-71a7-827c-eb9daf9c840f",
+  "ref": "01a291a8-a907-719b-98dc-d390c69aa770"
+ },
+ "lm_ballista": {
+  "pre": "01a291a8-aecf-7566-89dc-af2630a35f95",
+  "ref": "01a291a9-a70f-73b1-81c4-11159c4d04b8"
+ },
+ "lm_giantsword": {
+  "pre": "01a291a9-0143-717c-8a6b-52e78f0f2f2a",
+  "ref": "01a291a9-acb2-7518-b2dd-9e1569b8a0a8"
+ },
+ "lm_signpost": {
+  "pre": "01a291a9-54e6-70b8-b659-70ddf7815ffe",
+  "ref": "01a291aa-017a-7459-8371-25be0438c7a5"
+ },
+ "lm_sunkstatue": {
+  "pre": "01a291a9-72c1-70aa-ad23-ccfa856c5b2c",
+  "ref": "01a291aa-6ca7-7428-85f2-f4e1c30306b7"
+ },
+ "lm_watchfire": {
+  "pre": "01a291aa-6daa-7736-abff-de4c45dc6cb4",
+  "ref": "01a291ab-66e2-74eb-bb93-3ce2051d3adf"
  }
 }

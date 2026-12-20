@@ -9,7 +9,7 @@ from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
 D = 'rpg/world'; WRITE = 'write' in sys.argv
 PJ = json.load(open(D + '/props.json'))['props']; NAMES = list(PJ); IDX = {n: i for i, n in enumerate(NAMES)}; W = json.load(open(D + '/world.json')); ZN = [z['n'] for z in W['zones']]
-GRASS, SOIL, SAND, ROCK, DARK, WATER, LAVA, FARM, SWAMP, LITTER = 1, 0, 2, 3, 6, 7, 8, 10, 11, 13
+GRASS, SOIL, SAND, ROCK, COBBLE, DARK, WATER, LAVA, FARM, SWAMP, LITTER = 1, 0, 2, 3, 4, 6, 7, 8, 10, 11, 13
 # zone -> floor materials it may stand on, [(landmark, how many)]; a 'ring' is three of them a few metres apart (a broken stone circle)
 PLAN = {
   '바람결 초원': ((GRASS,), [('menhir', 'ring'), ('shrine', 1), ('wagon', 1)]),
@@ -22,6 +22,24 @@ PLAN = {
   '갈대 늪지': ((GRASS, SWAMP), [('idol', 2)]),
   '강변 갈대숲': ((GRASS, SWAMP, LITTER), [('idol', 1)]),
   '산적 야영지': ((GRASS, SOIL), [('wagon', 1)]),
+  # region 2 (Lv16-40): mines, ruins, ash lands, graves, orc plains, giant hills, misty marsh
+  '버려진 광산': ((GRASS, ROCK, SOIL), [('minecart', 2), ('signpost', 1)]),
+  '폐허 마을': ((GRASS,), [('ruinwall', 2), ('watchfire', 1)]),
+  '독수리 절벽': ((SOIL, ROCK), [('charred', 1), ('beastskull', 1)]),
+  '재의 평원': ((SOIL, GRASS), [('charred', 2), ('beastskull', 1)]),
+  '잿빛 협곡': ((SOIL, ROCK), [('beastskull', 1), ('charred', 1)]),
+  '망자의 묘지': ((GRASS, LITTER), [('mourner', 1), ('gibbet', 1)]),
+  '버려진 수도원': ((GRASS, LITTER), [('mourner', 2)]),
+  '유령 마을': ((GRASS, COBBLE), [('gibbet', 1), ('ruinwall', 1), ('mourner', 1)]),
+  '거인의 언덕': ((SOIL, GRASS), [('giantsword', 2), ('beastskull', 1)]),
+  '굶주린 들판': ((GRASS, LITTER), [('ballista', 1), ('signpost', 1), ('beastskull', 1)]),
+  '약탈자 요새': ((SOIL, GRASS), [('watchfire', 1), ('ballista', 1)]),
+  '은빛 갈대밭': ((GRASS,), [('sunkstatue', 1), ('signpost', 1)]),
+  '늑대 기수 평원': ((GRASS,), [('orctotem', 2), ('ballista', 1)]),
+  '버려진 등대': ((GRASS, SAND), [('wreck', 1), ('watchfire', 1)]),
+  '수몰된 숲': ((SWAMP, GRASS), [('sunkstatue', 2)]),
+  '오크 보급로': ((SOIL, GRASS), [('orctotem', 1), ('wagon', 1)]),
+  '오크 전초기지': ((SOIL, GRASS), [('orctotem', 2)]),
 }
 def variants(b): return [n for n in NAMES if re.fullmatch('zz_lm_%s_\\d+' % b, n)]
 def rad(n):
@@ -31,7 +49,7 @@ def rad(n):
     return p['s'][3] / 39.6 * 0.3
 # how far a prop reaches on screen: a giant mushroom or a tree is a thin stem under a wide cap, and nothing may stand under it
 def vrad(n): return max(rad(n), PJ[n]['s'][3] / 39.6 * 0.45)
-ONLY = {'wreck': (SAND,)}
+ONLY = {'wreck': (SAND,), 'sunkstatue': (SWAMP, GRASS)}
 LM = set(i for i, n in enumerate(NAMES) if n.startswith('zz_lm_'))
 blocks = {}
 def blk(k):
