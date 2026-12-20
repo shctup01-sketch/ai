@@ -100,18 +100,23 @@ for n in [k for k in spr if spr[k]['img'].width > 2000]:
         a, b = i * im.width // parts, (i + 1) * im.width // parts
         spr[f'{n}#{i}'] = dict(img=im.crop((a, 0, b, im.height)), x=s['x'] + a / s['sc'], y=s['y'], sc=s['sc'], ox=s['ox'] + a)
 print('sprites', len(spr))
-order = sorted(spr, key=lambda k: (int((spr[k]['y'] + spr[k]['img'].height / spr[k]['sc']) // 900), int(spr[k]['x'] // 1400), -spr[k]['img'].height)); PW = 2048; pages = []; cur = None
-def newpage():
-    global cur; cur = dict(img=Image.new('RGBA', (PW, PW)), x=0, y=0, sh=0); pages.append(cur)
-newpage()
+# pages are small and hold one patch of town each, so a view decodes only the pages of the sprites near it (phones run out of
+# image memory when a page also carries far-off sprites); a sprite bigger than a page gets a page of its own size
+CW, CH, PW = int(os.environ.get('TCW', 640)), int(os.environ.get('TCH', 400)), int(os.environ.get('TPW', 1024))
+cell = lambda k: (int((spr[k]['y'] + spr[k]['img'].height / spr[k]['sc']) // CH), int(spr[k]['x'] // CW))
+order = sorted(spr, key=lambda k: (cell(k), -spr[k]['img'].height)); pages = []; cur = None
+def newpage(w=PW, h=PW):
+    global cur; cur = dict(img=Image.new('RGBA', (w, h)), x=0, y=0, sh=0, c=None); pages.append(cur)
 for k in order:
-    s = spr[k]; iw, ih = s['img'].size
-    if iw > PW: raise SystemExit('too wide ' + k)
+    s = spr[k]; iw, ih = s['img'].size; c = cell(k)
+    if iw > PW or ih > PW:
+        keep = cur; newpage(iw, ih); s['p'] = len(pages) - 1; s['ax'] = s['ay'] = 0; cur['img'].paste(s['img'], (0, 0)); cur['x'] = cur['y'] = 10 ** 6; cur = keep; continue
+    if cur is None or (cur['c'] is not None and cur['c'] != c and cur['y'] + cur['sh'] > PW * 0.55): newpage()   # a new patch starts a new page unless this one is still mostly empty
     if cur['x'] + iw > PW: cur['x'] = 0; cur['y'] += cur['sh'] + 2; cur['sh'] = 0
     if cur['y'] + ih > PW: newpage()
-    s['p'] = len(pages) - 1; s['ax'], s['ay'] = cur['x'], cur['y']; cur['img'].paste(s['img'], (cur['x'], cur['y'])); cur['x'] += iw + 2; cur['sh'] = max(cur['sh'], ih)
+    cur['c'] = c; s['p'] = len(pages) - 1; s['ax'], s['ay'] = cur['x'], cur['y']; cur['img'].paste(s['img'], (cur['x'], cur['y'])); cur['x'] += iw + 2; cur['sh'] = max(cur['sh'], ih)
 for i, p in enumerate(pages):
-    bb = p['img'].getbbox(); im = p['img'].crop((0, 0, PW, bb[3] if bb else 4)) if i == len(pages) - 1 else p['img']
+    bb = p['img'].getbbox(); im = p['img'].crop((0, 0, p['img'].width, bb[3] if bb else 4)) if p['x'] < 10 ** 6 else p['img']   # trim the empty bottom of a page
     im.save(OUT + f'a{i}.webp', quality=88, alpha_quality=95, method=6) if REAL else im.save(OUT + f'a{i}.webp', lossless=True, method=6)
 idx = {k: i for i, k in enumerate(order)}
 SPR = [[spr[k]['p'], spr[k]['ax'], spr[k]['ay'], spr[k]['img'].width, spr[k]['img'].height, round(spr[k]['x'], 2), round(spr[k]['y'], 2), round(spr[k]['sc'], 5)] for k in order]
