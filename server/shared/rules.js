@@ -51,7 +51,7 @@
       hp: { base: 120, perLv: [[0, 7]] },
       mp: { base: 250, perLv: 8 },
       eq: { wpn: { name: '수정 지팡이', small: [1, 8, 2], large: [1, 8, 2], hit: 3 }, helm: { name: '마법사 두건', ac: 1 }, armor: { name: '마법사 로브', ac: 3 }, cloak: { name: '마력의 망토', ac: 1 }, gloves: { name: '천 장갑', ac: 0 }, boots: { name: '천 신발', ac: 1 } },
-      sk: { s1: { name: '화염구', mp: 15, cd: 3 }, s2: { name: '화염 폭풍', mp: 50, cd: 8 }, s3: { name: '마력 집중', mp: 30, cd: 20 } } },
+      sk: { s1: { name: '화염구', mp: 2, cd: 3 }, s2: { name: '화염 폭풍', mp: 50, cd: 8 }, s3: { name: '마력 집중', mp: 30, cd: 20 } } },
   };
 
   // ---------- combat ----------

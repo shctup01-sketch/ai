@@ -1209,7 +1209,7 @@ const CLS = {
   archer: { name: '엘프', main: 'dex', range: 12, shot: 'arrow', st: ACC.ST.archer, hp: lv => NET ? 150 + lv * 10 : 26 + lv * 12, mp: lv => NET ? 200 + lv * 3 : 30 + lv * 4,
     sk: { s1: { name: '에임드 샷', mp: NET ? 20 : 12, cd: 4 }, s2: { name: '트리플 샷', mp: NET ? 40 : 22, cd: 8 }, s3: { name: '호크 아이', mp: NET ? 30 : 18, cd: 20, msg: '호크 아이! 300초간 치명 +10%, 사거리 +6m.' } } },
   mage: { name: '마법사', main: 'int', range: 12, shot: 'fire', st: ACC.ST.mage, hp: lv => NET ? 120 + lv * 7 : 22 + lv * 8, mp: lv => NET ? 250 + lv * 8 : 50 + lv * 10,
-    sk: { s1: { name: '파이어볼', mp: NET ? 15 : 10, cd: 3 }, s2: { name: '파이어스톰', mp: NET ? 50 : 30, cd: 8 }, s3: { name: '아케인 포커스', mp: NET ? 30 : 20, cd: 20, msg: '아케인 포커스! 10초간 명중 +5, 추가 대미지 +5.' } } } };
+    sk: { s1: { name: '파이어볼', mp: 2, cd: 3 }, s2: { name: '파이어스톰', mp: NET ? 50 : 30, cd: 8 }, s3: { name: '아케인 포커스', mp: NET ? 30 : 20, cd: 20, msg: '아케인 포커스! 10초간 명중 +5, 추가 대미지 +5.' } } } };
 const CID = CLS[(S.ch || '').split('_')[0]] ? S.ch.split('_')[0] : 'knight', CC = CLS[CID];
 // ================= items (설계서: 아이템 구성 원칙 · 무기 · 방어구 · 장신구 · 벨트 체계 · 물약 · 재료) =================
 // no grades: every named item has its own numbers, material, weight, safe enchant level, classes and source.
@@ -2605,7 +2605,7 @@ const SKD = {
     { id: 'n_roar', job: 'd', lv: 60, n: '포효 명령', k: '제어 · 강화', mp0: 50, cd: 25, d: '소환수가 포효한다. 반경 6m 몬스터가 6초간 소환수를 노리고, 소환수 대미지 +30% (12초)' },
     { id: 'n_breath', job: 'd', lv: 70, n: '대지의 숨결', k: '생존', mp0: 100, cd: 120, d: '반경 8m 아군의 HP 60% 회복, 쓰러진 소환수가 곧바로 다시 일어선다' } ],
   mage: [
-    { id: 's1', lv: 1, n: '파이어볼', k: '단일 공격', mp0: 12, cd: 1.5, ic: 'skill_fireball', d: '불 속성 · 2d6 + 2 + L/8 (주문력 1당 +10%)' },
+    { id: 's1', lv: 1, n: '파이어볼', k: '단일 공격', mp0: 2, mpx: 2, cd: 1.5, ic: 'skill_fireball', d: '불 속성 · 2d6 + 2 + L/8 (주문력 1당 +10%)' },
     { id: 'm_mshield', lv: 5, n: '마나 실드', k: '방어', mp0: 30, cd: 30, sb: 15, d: '피해 (20 + L×3) 흡수, 15초' },
     { id: 'm_heal', lv: 10, n: '힐', k: '치유', mp0: 20, cd: 1.5, d: '고른 아군(다른 유저, 고르지 않았으면 자신)의 HP를 2d8 + L + 주문력×2 회복' },
     { id: 'm_frost', lv: 10, n: '프로스트 볼트', k: '제어', mp0: 18, cd: 4, d: '물 속성 · 2d5 + 1 + L/8 (주문력 1당 +10%), 3초 둔화' },
@@ -2626,7 +2626,7 @@ const SKD = {
     { id: 'm_blizzard', lv: 65, n: '블리자드', k: '초광역', mp0: 180, cd: 40, d: '화면 전체(반경 18m)에 4초 동안 눈보라가 몰아친다. 0.5초마다 2d6 + L/8 · 물 속성 (주문력 1당 +10%), 둔화' },
     { id: 'm_stop', lv: 70, n: '타임 스톱', k: '생존', mp0: 100, cd: 180, sb: 3, d: '3초간 무적, 행동 불가, 이후 MP 30% 회복' } ] };
 const SKMF = { knight: 0.34, archer: 0.58, mage: 0.6 };
-for (const c in SKD) for (const s of SKD[c]) { s.cls = c; s.mp = NET ? s.mp0 : Math.round(s.mp0 * SKMF[c]); if (!s.ic) s.ic = 'skill_' + s.id; }
+for (const c in SKD) for (const s of SKD[c]) { s.cls = c; s.mp = s.mpx != null ? s.mpx : NET ? s.mp0 : Math.round(s.mp0 * SKMF[c]);   /* mpx: a cost fixed by hand (the mage's fireball: 2) */ if (!s.ic) s.ic = 'skill_' + s.id; }
 P.sb = {}; P.ms = 0; SND.need(({ knight: ['cry', 'k_def', 'k_wall', 'k_guard', 'k_berserk', 'k_will'], archer: S.job === 'd' ? ['bless', 'holy', 'k_berserk', 'a_wind', 'cry'] : ['hawk', 'a_wind', 'a_reaper'], mage: ['m_mshield', 'm_haste', 'focus', 'm_stop'] })[CID].concat(['bless', 'holy']));
 const SKL = [], SKI = {}; for (const s of SKD[CID]) SKI[s.id] = s; function sklFit() { SKL.length = 0; for (const s of SKD[CID]) if (jobOk(s)) SKL.push(s); } sklFit();   /* SKL: what this character's path can learn */
 // the class's own skill values (MP, cooldown, name) feed the old button skills too
@@ -3345,7 +3345,7 @@ function startSwing(kind) { if (kind === 'atk') P.atkT = clock + 1.6; const T = 
 // 1초마다 행동 점수를 쌓는다: 가만히 4 · 이동 2 · 공격 1 (그 1초 동안 가장 낮은 값). 그래서 이동 중엔 2배, 전투 중엔 4배 느리게 찬다
 // 피틱: (레벨표 × 4)점마다 한 번 — 가만히 있을 때 Lv1 30초 · Lv2 25 · Lv3 20 · Lv4 16 · Lv5 14 · Lv6 12 · Lv7 11 · Lv8 10 · Lv9 9 · Lv10 이상 3초 · 기사 Lv30 이상 2초
 //   회복량 = 1 ~ 최대치 중 무작위 + 장비 HP 회복. 최대치는 Lv12 이상이고 CON 14 이상일 때 CON − 12 (CON 26 이상은 14), 그 밖엔 1
-// 엠틱: 8초마다 한 번 (가만히 · 이동 · 전투 모두 같음, 무게 82% 이상일 때만 멈춤) — WIS 14 이하 1 · 15~16 2 · 17 이상 3, 지혜의 물약 중엔 + (WIS − 10), 장비 MP 회복은 그대로 더한다
+// 엠틱: 8초마다 한 번 (가만히 · 이동 · 전투 모두 같음, 무게 82% 이상일 때만 멈춤) — 마법사는 기본 10, 그 밖에는 WIS 14 이하 1 · 15~16 2 · 17 이상 3, 지혜의 물약 중엔 + (WIS − 10), 장비 MP 회복은 그대로 더한다
 // 무게 50% 초과: 피틱 0 · 82% 이상: 엠틱 0 (마이너스 장비 수치만 남는다) · 버서커 중: 피틱 0
 const RG = { t: 0, st: 4, hp: 0, mp: 0, x: 0, z: 0 }, RGL = [30, 25, 20, 16, 14, 12, 11, 10, 9, 3, 2];
 function rgTick(dt) {
@@ -3359,7 +3359,7 @@ function rgTick(dt) {
       const con = st.con || 0, mb = lv > 11 && con >= 14 ? Math.min(14, con - 12) : 1; let b = 1 + Math.floor(Math.random() * mb), e = ST.hpr || 0;
       if (heavy || P.sb && P.sb.k_berserk > 0) { b = 0; if (e > 0) e = 0; }
       if (b + e && P.hp < ST.maxHp) P.hp = Math.max(1, Math.min(ST.maxHp, P.hp + b + e)); }
-    if (RG.mp >= 32) { RG.mp = 0; const w = st.wis || 0; let b = w >= 17 ? 3 : w >= 15 ? 2 : 1, e = ST.mpr || 0;
+    if (RG.mp >= 32) { RG.mp = 0; const w = st.wis || 0; let b = CID === 'mage' ? 10 : w >= 17 ? 3 : w >= 15 ? 2 : 1, e = ST.mpr || 0;   /* 마법사의 기본 엠틱은 10 */
       if (S.bf.w > 0) b += Math.max(11, w) - 10;
       if (WT.lv >= 2) { b = 0; if (e > 0) e = 0; }   /* MP는 무게 82% 이상일 때만 멈춘다 */
       if (b + e && P.mp < ST.maxMp) P.mp = Math.max(0, Math.min(ST.maxMp, P.mp + b + e)); } } }
