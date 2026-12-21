@@ -37,9 +37,9 @@ const MAX_BODY = 512 * 1024;   // one character save
 const pwOk = pw => typeof pw === 'string' && pw.length >= 6 && pw.length <= 64 && /[A-Za-z]/.test(pw) && /[0-9]/.test(pw);
 
 class Api {
-  constructor({ cfg, db, ipOf, live, ops, stats }) {
+  constructor({ cfg, db, ipOf, live, ops, stats, tune }) {
     this.cfg = cfg; this.db = db; this.ipOf = ipOf; this.live = live || null; this.st = stats || null;
-    this.weekly = new Weekly({ db }); this.ops = ops || new Ops({ where: cfg.NO_WHERE ? null : new Where(cfg.WORLD_JSON), tickets: live && live.tickets, weekly: this.weekly });
+    this.weekly = new Weekly({ db }); this.ops = ops || new Ops({ where: cfg.NO_WHERE ? null : new Where(cfg.WORLD_JSON), tickets: live && live.tickets, weekly: this.weekly, tune });
     this.opAcc = new Map(); this.market = new Market(db); this.guild = new Guild(db, { online: cid => !!(this.live && this.live.posOf && this.live.posOf(cid)) }); this.stall = new Stall(db); this.trade = new Trade(db, { online: cid => !(this.live && this.live.posOf) || !!this.live.posOf(cid) }); this.svc = [this.market, this.guild, this.stall, this.trade];
     this.origins = cfg.ORIGINS ? new Set(cfg.ORIGINS.split(',').map(s => s.trim())) : null;
     this.authIp = new Map();   // ip -> bucket for register/login (brute force)

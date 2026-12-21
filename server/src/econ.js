@@ -131,7 +131,8 @@ function loot(m, d, drm, R, wk) {
   const mineOf = G => G.filter(id => IT[id] && canWear(IT[id], cls, d.job));
   for (const r of D[2]) { if (!r || !r[0]) continue; const q = r[5]; if (far && (q === 'Z' || q === 'D')) continue; let p = r[1];
     if (q) { const w = wk ? wk.p(r) : -1; if (w >= 0) p = w; } else if (p < 1) p *= em * (r[0] === '$' ? 1 : drm);
-    if (R() >= p) continue; if (q && wk) wk.got(r);
+    if (p < 1 && wk && wk.mul) p = Math.min(1, p * wk.mul(r, !!B));   /* 운영실 배율 · 전체 드랍 이벤트 (확정 드랍은 그대로) */
+    if (R() >= p) continue; if (q && wk && wk.got) wk.got(r);
     const n = r[2] ? r[2] + Math.floor(R() * (r[3] - r[2] + 1)) : 1, k = r[0];
     if (k === '$') jack += n; else if (k === '@s') add(pick(['tp_home', 'tp_rand'], R), 1); else if (k === '@z') add(pick(['bless', 'holy'], R), 1); else if (k === '@e') add(R() < 0.4 ? 'scrW' : 'scrA', 1);
     else if (k === '@b') for (let i = 0; i < n; i++) add(pick(['pc', 'ph', 'pw'], R), 1);
