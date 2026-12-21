@@ -682,6 +682,7 @@ b.hi { color: #ffd36a !important; } b.bl { color: #9fd8ff !important; } b.cu { c
 @keyframes gpulse { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
 #gTitle .glog { width: clamp(calc(270px * var(--k)), 22vw, calc(340px * var(--k))); padding: calc(20px * var(--k)) calc(20px * var(--k)) calc(16px * var(--k)); margin-top: 6vh; display: none; }
 #gTitle.form .glog { display: block; } #gTitle.form .gtap { display: none; }
+.glegal { position: absolute; left: max(calc(12px * var(--k)), env(safe-area-inset-left)); bottom: max(calc(8px * var(--k)), env(safe-area-inset-bottom)); z-index: 3; font: calc(10.5px * var(--k)) "Nanum Myeongjo", serif; letter-spacing: .04em; } .glegal a { color: rgba(214,196,156,.72); text-decoration: none; padding: calc(4px * var(--k)) calc(2px * var(--k)); } .glegal a:hover { color: #f3e2bb; text-decoration: underline; } .glegal i { margin: 0 calc(6px * var(--k)); color: rgba(200,180,140,.4); font-style: normal; } #gate.dim .glegal { display: none; }
 .gfoot { position: absolute; left: 0; right: 0; bottom: max(calc(8px * var(--k)), env(safe-area-inset-bottom)); text-align: center; font: calc(10px * var(--k)) "Cinzel", serif; color: rgba(200,180,140,.42); letter-spacing: .3em; pointer-events: none; z-index: 2; }
 
 /* 로그인: 문장(紋章)을 얹은 계정 패널 */
@@ -1047,7 +1048,7 @@ body.pc #game { cursor: default; }
    <button class="gbtn pri" type="submit">캐릭터 생성</button></form></div></section>
 <div id="gConf"><form class="gpanel" autocomplete="off"><i class="gk"></i><h4>캐릭터 삭제</h4><p id="gConfP"></p><label class="gin"><span>이름 확인</span><input id="gConfIn" maxlength="12" spellcheck="false"></label><p class="gmsg" id="gConfM"></p>
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
-<div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
+<div class="gfoot" id="gFoot"></div><div class="glegal" onclick="event.stopPropagation()"><a href="terms.html" target="_blank" rel="noopener">이용약관</a><i>·</i><a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></div><div class="gcut"></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>하르벤 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
 <script>
 /* 시작 오류 표시: 화면이 검게 멈추면 원인을 화면에 보여 준다 */
