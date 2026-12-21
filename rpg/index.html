@@ -5569,10 +5569,10 @@ btn('bPg', () => { const a = document.querySelector('.act'), on = a.classList.to
 const APOT = { low: 3, buy: 20, far: 150 };
 function potSeller(id) { let b = null, bd = 1e9; for (const n of npcs) { if (n.mkt || !(n.id === 'merchant' || n.id === 'peddler' || (n.id === 'hunter' && id === 'hp1'))) continue; const d = Math.hypot(n.x - P.x, n.z - P.z); if (d < bd) { bd = d; b = n; } } return b; }
 function potRun() { let R = P.prun; const near = (x, z, r) => Math.hypot(x - P.x, z - P.z) < r;
-  if (!R) { if (potN() > APOT.low || clock < (P.prunT || 0) || (P.target && !P.target.dead && P.engage)) return;
+  if (!R) { if (potN() > APOT.low || clock < (P.prunT || 0) || (potN() > 0 && P.target && !P.target.dead && P.engage)) return;   /* a fight is finished first, unless the last potion is gone: then it leaves at once */
     let id = S.lv < 15 ? 'hp1' : S.lv < 35 ? 'hp2' : 'hp3'; while (id !== 'hp1' && S.gold < IT[id].pr * 5) id = id === 'hp3' ? 'hp2' : 'hp1';
     const npc = potSeller(id); if (!npc || S.gold < IT[id].pr) { P.prunT = clock + 60; return; }
-    R = P.prun = { st: 'go', id, npc, back: P.ahome ? [P.ahome[0], P.ahome[1]] : null, t: clock, n: 0, w: 0 }; P.target = null; P.engage = false; P.roam = false; log('체력 물약이 떨어져 사러 갑니다.');
+    R = P.prun = { st: 'go', id, npc, back: P.ahome ? [P.ahome[0], P.ahome[1]] : P.goal && S.qa && curQ() && curQ().ev !== 'scare' && S.qn < qGoal() ? null : [P.x, P.z], t: clock   /* no hunting spot noted yet (auto battle switched on with few potions, or monsters never let up): the place it leaves from is the one to come back to; only a quest walk still under way is taken up again instead */, n: 0, w: 0 }; P.target = null; P.engage = false; P.roam = false; log('체력 물약이 떨어져 사러 갑니다.');
     if (WORLD && have('tp_home') && !near(npc.x, npc.z, APOT.far)) { useItem('tp_home'); R.npc = null; R.w = clock + 3; } else goTo(npc.x + 0.2, npc.z + 1.1); return; }
   const stop = msg => { P.prun = null; P.prunT = clock + 60; P.ahome = null; if (msg) log(msg); };
   if (clock - R.t > 420) { stop('물약을 사러 가는 길이 너무 멀어 그만둡니다.'); return; }
