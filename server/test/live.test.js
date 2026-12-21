@@ -63,3 +63,20 @@ test('bad hello is refused', async () => {
     const other = await B.acct('iiii', 'draen', '다섯'); await assert.rejects(B.join({ tok: k.tok, cid: other.cid }, 0, 0), /no_char/);
   } finally { B.stop(); }
 });
+
+test('a skill cast is shown to those who see the caster: which and where, nothing else; far, flooded and wild points are dropped', async () => {
+  const B = await boot();
+  try {
+    const a = await B.join(await B.acct('aaaa', 'draen', '가나'), 0, 0), b = await B.join(await B.acct('bbbb', 'draen', '다라'), 1000, 500), c = await B.join(await B.acct('cccc', 'draen', '마바'), 50000, 0);
+    await a.wait(m => m.t === 's' && m.a);
+    b.send({ t: 'sk', k: 7, x: 1400.4, z: 900 });
+    const s = await a.wait(m => m.t === 's' && m.c); assert.deepEqual(s.c, [[b.id, 7, 1400, 900]]);
+    assert.equal(await c.wait(m => m.t === 's' && m.c, 400), null, 'out of view: not told');
+    assert.equal(await b.wait(m => m.t === 's' && m.c, 300), null, 'the caster is not told of its own cast');
+    b.send({ t: 'sk', k: 7, x: 90000, z: 0 }); b.send({ t: 'sk', k: 999, x: 1000, z: 500 }); b.send({ t: 'sk', k: 'x', x: 'y', z: 1 });
+    assert.equal(await a.wait(m => m.t === 's' && m.c, 400), null, 'a point far from the caster or a bad kind is dropped');
+    for (let i = 0; i < 40; i++) b.send({ t: 'sk', k: 1, x: 1000, z: 500 }); await new Promise(r => setTimeout(r, 500));
+    const n = a.box.filter(m => m.t === 's' && m.c).length; assert.ok(n >= 1 && n <= 7, 'flood is held to the bucket: ' + n);
+    a.ws.close(); b.ws.close(); c.ws.close();
+  } finally { B.stop(); }
+});

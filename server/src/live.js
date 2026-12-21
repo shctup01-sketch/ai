@@ -102,6 +102,11 @@ class Live {
     if (m.t === 'h') return this.hits(p, m, now);
     if (m.t === 'pt') return this.petsOf(p, m);
     if (m.t === 'tp') return this.tpAsk(p, m, now);
+    // a skill was cast: those who see the caster are told which and where, in their next snapshot (the look only: no numbers,
+    // what it hits is judged as before). At most a few a second each; the point must be near the caster.
+    if (m.t === 'sk') { const k = m.k | 0, x = num(m.x, 1e8), z = num(m.z, 1e8); if (!(k >= 0 && k < 256) || x == null || z == null || p.dead || p.down) return;
+      if (!p.skB) p.skB = new Bucket(3, 6, now); if (!p.skB.take(now)) return; if (Math.abs(x - p.x) > 3000 || Math.abs(z - p.z) > 3000) return;
+      p.cs = [k, Math.round(x), Math.round(z)]; p.csT = this.tk + 1; return; }
     if (m.t === 'df') return this.defs(p, m);
   }
   // ---- moves. The server's ground is the client's cell for cell (src/terrain.js), so:
@@ -215,17 +220,18 @@ class Live {
     for (const r of this.realms.values()) for (const p of r.ps.values()) {
       let vis = r.near(p, VIEW_X, VIEW_Z);
       if (vis.length > MAX_SEEN) { const x = p.x, z = p.z; for (const q of vis) q._d = (q.x - x) ** 2 + (q.z - z) ** 2; vis.sort((a, b) => a._d - b._d || a.id - b.id); vis.length = MAX_SEEN; }   /* each distance worked out once, not in every comparison */
-      const A = [], U = [], R = p.gone || []; p.gone = null; const now = new Set();
+      const A = [], U = [], R = p.gone || []; p.gone = null; const now = new Set(); let C = null;
       for (const q of vis) { now.add(q.id); const s = p.seen.get(q.id);
         if (!s || s.av !== q.av) { A.push([q.id, q.nm, q.ap, q.x, q.z, q.d, q.a]); p.seen.set(q.id, { mv: q.mv, av: q.av }); }
-        else if (s.mv !== q.mv) { U.push([q.id, q.x, q.z, q.d, q.a]); s.mv = q.mv; } }
+        else if (s.mv !== q.mv) { U.push([q.id, q.x, q.z, q.d, q.a]); s.mv = q.mv; }
+        if (q.csT === this.tk) (C || (C = [])).push([q.id, q.cs[0], q.cs[1], q.cs[2]]); }
       if (p.seen.size > now.size) for (const id of p.seen.keys()) if (!now.has(id)) { p.seen.delete(id); R.push(id); }
-      const o = { t: 's', tk: this.tk }; if (A.length) o.a = A; if (U.length) o.u = U; if (R.length) o.r = R;
+      const o = { t: 's', tk: this.tk }; if (A.length) o.a = A; if (U.length) o.u = U; if (R.length) o.r = R; if (C) o.c = C;
       if (r.wild) { const MA = [], MU = [], MR = [], ms = new Set();
         for (const mob of r.wild.near(p)) { ms.add(mob.id); const s = p.mseen.get(mob.id); if (s == null) { MA.push(r.wild.row(mob)); p.mseen.set(mob.id, mob.mv); } else if (s !== mob.mv) { MU.push([mob.id, Math.round(mob.x * 100), Math.round(mob.z * 100), mob.d, r.wild.code(mob), Math.ceil(mob.hp)]); p.mseen.set(mob.id, mob.mv); } }
         if (p.mseen.size > ms.size) for (const id of p.mseen.keys()) if (!ms.has(id)) { p.mseen.delete(id); MR.push(id); }
         if (MA.length) o.ma = MA; if (MU.length) o.mu = MU; if (MR.length) o.mr = MR; }
-      if (o.a || o.u || o.r || o.ma || o.mu || o.mr) this.send(p, o);
+      if (o.a || o.u || o.r || o.c || o.ma || o.mu || o.mr) this.send(p, o);
     }
   }
   counts() { for (const r of this.realms.values()) { const o = { t: 'cnt', n: r.ps.size }; for (const p of r.ps.values()) this.send(p, o); } }

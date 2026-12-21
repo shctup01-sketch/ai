@@ -1061,7 +1061,9 @@ body.pc #game { cursor: default; }
 <script>
 (() => {
 'use strict';
-if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
+if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };
+/* GHO: set while another player's skill is being run for show (1 full, 2 middle, 3 light). Then nothing is hit (alive() is empty) and the light ones make no sound */
+let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
 const CELL = 80, AX = 40, AY = 60, V = 365;
@@ -3026,7 +3028,7 @@ const sbOn = id => P.sb && P.sb[id] > 0;
 const fwd = () => { const a = P.dir * Math.PI / 4; return [Math.sin(a), Math.cos(a)]; };
 const toward = T => { if (!T) return fwd(); const dx = T.x - P.x, dz = T.z - P.z, d = Math.hypot(dx, dz) || 1; return [dx / d, dz / d]; };
 const isBoss = m => !!(MT[m.type] || {}).boss;
-const alive = (x, z, r) => mobs.filter(m => !m.dead && (m.kind === 'wolf' || m.kind === 'scare') && Math.hypot(m.x - x, m.z - z) < r + (m.r || 0.3));
+const NOMOB = [], alive = (x, z, r) => GHO ? NOMOB : mobs.filter(m => !m.dead && (m.kind === 'wolf' || m.kind === 'scare') && Math.hypot(m.x - x, m.z - z) < r + (m.r || 0.3));
 const wRoll = m => dmgRoll(m, '');
 // 체인 라이트닝: T부터 가장 가까운 몹으로 최대 n대상까지 (한 번에 12m) 튄다. 마법사 스킬과 뇌명의 검(무기 발동)이 함께 쓴다
 function chainBolt(T, n, proc) { if (!T || T.dead) return; SND.play('chain', P.x, P.z); const ho = shotOrg(P, LK), pts = [[ho.x, ho.z, ho.h]], hit = [T]; let cur = T;
@@ -3079,7 +3081,40 @@ function heroDash(dx, dz, dist, dur, done, hop) { let L = 0; for (let s = 0.2; s
 // PC: the mage's ground spells land where the mouse points (only while the cursor is over the game view, not the hotbar; never for auto battle)
 const MW = { on: false, cx: 0, cy: 0 }; let AUTOQ = 0;
 function mouseAt(maxR) { if (!UI.pc || !MW.on || AUTOQ) return null; let [x, z] = toWorld(MW.cx, MW.cy), dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz); if (d > maxR) { x = P.x + dx / d * maxR; z = P.z + dz / d * maxR; } return [x, z]; }
-function castSk(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) return false; if (NET) { toast('온라인에서는 아직 쓸 수 없는 스킬이에요'); return false; }
+/* other players' skills (online): mine is told to the server as which skill and where; theirs come back in the snapshot and are
+   drawn by ghostCast for show only. How much is drawn goes by fxTier: 0 full (aimed at me or at my target), 1 middle (close by), 2 light (the rest) */
+const SKNET = (() => { const L = []; for (const c of Object.keys(SKD).sort()) for (const k of SKD[c]) if (!L.includes(k.id)) L.push(k.id); return L; })();
+function castSk(id, inR) { const st = SK[id], t0 = st ? st.t : 0, f0 = fx.length, s0 = SOBJ.length, ok = castSk0(id, inR);
+  if (ok && LIV && LIV.ws && st && st.t > 0 && !(t0 > 0)) { let x = P.x, z = P.z; const o = SOBJ.length > s0 ? SOBJ[SOBJ.length - 1] : null, T = P.target && !P.target.dead ? P.target : null, f = fx.length > f0 ? fx.slice(f0).find(q => isFinite(q.x) && isFinite(q.z) && Math.hypot(q.x - P.x, q.z - P.z) > 0.5) : null;
+    if (o && isFinite(o.x)) { x = o.x + (o.dx || 0) * 6; z = o.z + (o.dz || 0) * 6; } else if (T && Math.hypot(T.x - P.x, T.z - P.z) < 20) { x = T.x; z = T.z; } else if (f) { x = f.x; z = f.z; }
+    const k = SKNET.indexOf(id); if (k >= 0) livSend({ t: 'sk', k, x: Math.round(x * 100), z: Math.round(z * 100) }); }
+  return ok; }
+const OSK = { key: 'rpg_osk', v: 1, N: ['전부', '가볍게', '끄기'] }; try { const v = +localStorage.getItem(OSK.key); if (v === 0 || v === 2) OSK.v = v; } catch (e) { }
+const ghN = () => { let n = 0; for (const o of SOBJ) if (o.g) n++; for (const o of fx) if (o.g) n++; return n; };
+function fxTier(e, x, z) { const T = P.target && !P.target.dead ? P.target : null; if (Math.hypot(x - P.x, z - P.z) < 2.5 || (T && Math.hypot(x - T.x, z - T.z) < 2.5)) return 0;
+  return Math.hypot(e.x - P.x, e.z - P.z) < 10 || Math.hypot(x - P.x, z - P.z) < 10 ? 1 : 2; }
+function ghostCast(r) { const e = LIV.ents.get(r[0]), id = SKNET[r[1]]; if (!e || !id || e.dead) return; const x = r[2] / 100, z = r[3] / 100; let t = fxTier(e, x, z);
+  if (t) { if (OSK.v === 2 || GHQ <= 0) return; if (t === 1 && (OSK.v === 1 || GHQ < 1)) t = 2; if (t === 2 && ghN() >= 24) return; }   /* 설정·자동 품질·동시 개수: 나와 상관없는 것부터 줄인다 */
+  const g = t + 1, lite = t === 2, d = Math.hypot(x - e.x, z - e.z) || 1, dx = (x - e.x) / d, dz = (z - e.z) / d, add = o => { o.g = g; if (lite) o.nos = 1; addFx(o); }, so = o => { o.g = g; o.age = 0; SOBJ.push(o); };
+  const flash = (rr, life) => add({ t: 'boom', x, z, life: life || 0.45, r: rr, nos: 1 }); GHO = lite ? 3 : 0;   /* GHO here only quiets the light ones' sounds */
+  try { switch (id) {
+    case 'm_pillar': if (lite) { skAfter(0.45, () => { flash(1.8); flash(1.1, 0.7); }); }   /* light: one burst of flame, no warning circle, no three more blasts */ else so({ t: 'pillar', x, z, life: 3.45, boom: 0.45, tk: 0 }); break;
+    case 'm_chain': if (!lite || fx.reduce((n, o) => n + (o.t === 'chain' && o.g ? 1 : 0), 0) < 8) add({ t: 'chain', pts: [[e.x, e.z, 1.2], [x, z, 1]], life: lite ? 0.3 : 0.6 }); break;
+    case 'm_tornado': so({ t: 'tornado', x: e.x + dx * 0.8, z: e.z + dz * 0.8, dx, dz, sp: 5.2, life: 2.3, tick: 0 }); break;
+    case 'a_rain': so({ t: 'rain', x, z, r: 4.5, life: 3.2, tick: 0, wx: dx, wz: dz }); SOBJ[SOBJ.length - 1].age = -0.2; break;
+    case 'm_judge': if (lite) skAfter(JDG, () => flash(1.6)); else add({ t: 'judge', x, z, life: 2.4, nos: 1 }); break;
+    case 'm_prison': add({ t: 'prison', x: e.x, z: e.z, life: 0.9 }); break;
+    case 'm_frost': add({ t: 'iceburst', x, z, life: 0.45, r: 0.8 }); break;
+    case 'm_meteor': add({ t: 'meteor', x, z, life: MET_WAIT }); skAfter(MET_WAIT, () => { flash(5.5, 0.8); if (!lite) { GHO = g; fireBurst(x, z, true); GHO = 0; } }); break;
+    case 'm_hole': so({ t: 'hole', x, z, r: 20, life: 6, snd: 0.4 }); break;
+    case 'm_blizzard': iceTex(); snowTex(); so({ t: 'bliz', x: e.x, z: e.z, r: 18, life: 4.6, tick: 0.45, snd: 1.4 }); break;
+    case 'k_taunt': add({ t: 'taunt', x: e.x, z: e.z, life: 1.0 }); break;
+    case 'k_shove': add({ t: 'shove', x, z, life: 0.45, dir: e.dir }); break;
+    case 'k_charge': add({ t: 'dashtr', x: e.x, z: e.z, x1: x, z1: z, life: 0.7 }); break;
+    case 'm_heal': case 'm_gheal': case 'm_mheal': if (!lite) add({ t: 'mhring', x: e.x, z: e.z, life: 1.6, nos: 1 }); break;
+    default: if (!lite && BFXL[id]) add({ t: 'bfx', b: id, x: e.x, z: e.z, life: BFXL[id], nos: 1 });
+  } } finally { GHO = 0; } }
+function castSk0(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) return false; if (NET) { toast('온라인에서는 아직 쓸 수 없는 스킬이에요'); return false; }
   if (!known(id)) { toast(`아직 배우지 않은 스킬입니다 (${SKBOOK[CID]} · Lv${s.lv})`); return false; } if (s.pas) { toast(`${s.n}: 상시 적용되는 스킬입니다`); return false; }
   if (st.t > 0 || sbOn('m_stop') || P.dash) return false; if (heavy()) return false; const mp = skMp(s); if (P.mp < mp) { log('MP가 부족합니다.'); return false; }
   let T = P.target && !P.target.dead ? P.target : null; const pay = () => { P.mp -= mp; st.t = s.cd; P.cool = Math.max(P.cool, 0.45); };
@@ -3159,7 +3194,8 @@ function updateSkills(dt) {
     skAfter(0.1, () => { const r = wRoll(T); r.v = r.v * 4 + dice(6, 10); if (r.crit) r.v *= 2; skHit(T, r, { big: 1 }); SND.play('reaperhit', T.x, T.z); addFx({ t: 'impact', x: T.x, z: T.z, life: 0.5, col: '#ffb0e0' }); shake = 8; }); } } }
   for (let i = SPJ.length - 1; i >= 0; i--) { const o = SPJ[i], T = o.T; o.age += dt; const th = T.kind === 'wolf' ? mobC(T) : 1, dx = T.x - o.x, dz = T.z - o.z, d = Math.hypot(dx, dz), st = o.sp * dt; o.tr.unshift([o.x, o.z, o.h]); if (o.tr.length > 10) o.tr.pop();
     if (d <= st || o.age > 2 || T.dead) { SPJ.splice(i, 1); if (!T.dead && d <= st + 0.5) o.onHit(); continue; } o.x += dx / d * st; o.z += dz / d * st; o.h += (th - o.h) * Math.min(1, st / d); }
-  for (let i = SOBJ.length - 1; i >= 0; i--) { const o = SOBJ[i]; o.age += dt; if (o.age > o.life) { SOBJ.splice(i, 1); continue; }
+  for (let i = SOBJ.length - 1; i >= 0; i--) { const o = SOBJ[i]; if (GHSK != null) { shake = GHSK; GHSK = null; } GHO = o.g || 0; if (GHO) GHSK = shake;   /* someone else's: looks only, and it does not shake my screen */
+    o.age += dt; if (o.age > o.life) { SOBJ.splice(i, 1); continue; }
     if (o.t === 'snare') { for (const m of alive(o.x, o.z, 0.7)) { if (m.kind !== 'wolf') continue; skHit(m, { v: 1, crit: false }, { root: 3, fx: false }); addFx({ t: 'snap', x: o.x, z: o.z, life: 0.6 }); SOBJ.splice(i, 1); log(`${mname(m)}이(가) 덫에 걸렸습니다. (3초 속박)`); break; } }
     else if (o.t === 'frost') { if (o.age < o.arm) continue; const M = alive(o.x, o.z, 1.0).filter(m => m.kind === 'wolf'); if (M.length) { addFx({ t: 'iceburst', x: o.x, z: o.z, life: 0.7, r: 2.2, big: 1 }); shake = 4; for (const m of alive(o.x, o.z, 2)) { const r = wRoll(m); r.v = Math.round(r.v * 0.6); skHit(m, r, { frz: 2.5, frzB: 0.6, slow: 4, fx: false }); } SOBJ.splice(i, 1); SND.play('iceboom', o.x, o.z, true); } }
     else if (o.t === 'rain') { if (o.age < 0) continue; o.tick -= dt; if (o.tick <= 0) { o.tick = 1; for (const m of alive(o.x, o.z, o.r)) { const r = wRoll(m); r.v = Math.round(r.v * 0.7); skHit(m, r, { col: '#e4ffb4', dot: 1 }); } } }
@@ -3174,10 +3210,11 @@ function updateSkills(dt) {
         if (!blocked(nx, nz, m.r || 0.4)) { m.x = nx; m.z = nz; } else if (!blocked(m.x + ddx / d * st, m.z, m.r || 0.4)) m.x += ddx / d * st; else if (!blocked(m.x, m.z + ddz / d * st, m.r || 0.4)) m.z += ddz / d * st; m.slowT = Math.max(m.slowT || 0, 0.25); } }
     else if (o.t === 'bliz') { if ((o.snd -= dt) <= 0) { o.snd = 1.5; SND.play('wind', o.x, o.z, true); } if (o.age < 4.3 && (o.tick -= dt) <= 0) { o.tick = 0.5; const M = alive(o.x, o.z, o.r).filter(m => m.kind === 'wolf');
         for (const m of M) { const r = mRoll(2, 6, S.lv / 8, 'water'); skHit(m, r, { magic: 1, el: 'water', slow: 1, col: '#d8f0ff', dot: 1, fx: M.length <= 8 || Math.random() < 8 / M.length }); if (M.length <= 10 || Math.random() < 10 / M.length) addFx({ t: 'iceburst', x: m.x, z: m.z, life: 0.45, r: 0.7, nos: 1 }); } if (M.length) SND.play('frosthit', o.x, o.z); } }
-    else if (o.t === 'pillar') { if (o.boom > 0 && (o.boom -= dt) <= 0) { o.boom = -1; shake = 6; SND.play('pillar', o.x, o.z, o.life - o.age); fireBurst(o.x, o.z, true); DEC.push({ x: o.x, z: o.z, r: 2.0, age: 0, life: 6, hot: 2.2, rot: Math.random() * 6 }); addFx({ t: 'boom', x: o.x, z: o.z, life: 0.5, r: 1.8, nos: 1 }); for (const m of alive(o.x, o.z, 1.8)) { const r = mRoll(3, 6, S.lv / 5, 'fire'); skHit(m, r, { magic: 1, el: 'fire', big: 1, burn: Math.max(1, Math.round((1 + S.lv / 12) * (1 + spNow() / 10) * (1 - (mobMag(m).res.fire || 0) / 100))) }); } }
+    else if (o.t === 'pillar') { if (o.boom > 0 && (o.boom -= dt) <= 0) { o.boom = -1; shake = 6; SND.play('pillar', o.x, o.z, o.life - o.age); fireBurst(o.x, o.z, true); if (!GHO || DEC.length < 12) DEC.push({ x: o.x, z: o.z, r: 2.0, age: 0, life: 6, hot: 2.2, rot: Math.random() * 6 }); addFx({ t: 'boom', x: o.x, z: o.z, life: 0.5, r: 1.8, nos: 1 }); for (const m of alive(o.x, o.z, 1.8)) { const r = mRoll(3, 6, S.lv / 5, 'fire'); skHit(m, r, { magic: 1, el: 'fire', big: 1, burn: Math.max(1, Math.round((1 + S.lv / 12) * (1 + spNow() / 10) * (1 - (mobMag(m).res.fire || 0) / 100))) }); } }
       else if (o.boom < 0 && (o.tk -= dt) <= 0) { o.tk = 0.5; const bn = Math.max(2, Math.round(S.lv / 3 + skPow() / 2)); for (const m of alive(o.x, o.z, 1.8)) if (!(m.burnT > 1)) { m.poiT = 3; m.poi = bn; m.poiA = m.poiA || 0; m.burnT = 3; if (m.state !== 'chase') { m.state = 'chase'; m.prov = clock + 8; } } }   // the standing pillar keeps setting whatever walks into it alight
       if (o.boom < 0) { let n = dt * 70; while (n > 0) { if (n < 1 && Math.random() > n) break; n--; const a = Math.random() * 6.283, r = Math.random() * 0.8; emberAt(o.x + Math.cos(a) * r, o.z + Math.sin(a) * r, 0.3 + Math.random() * 4.5, Math.cos(a) * 0.6, Math.sin(a) * 0.6, 4 + Math.random() * 3, 0.5 + Math.random() * 0.5); } }
       else if (Math.random() < dt * 30) { const a = Math.random() * 6.283; emberAt(o.x + Math.cos(a) * 1.7, o.z + Math.sin(a) * 1.7, 0.05, 0, 0, 2.5, 0.45); } } }
+  if (GHSK != null) { shake = GHSK; GHSK = null; } GHO = 0;
   for (const m of mobs) { if (m.dead) continue; if (m.rootT > 0) m.rootT -= dt; if (m.frzT > 0) m.frzT -= dt; if (m.markT > 0) m.markT -= dt; if (m.burnT > 0) m.burnT -= dt; if (m.tauntT > 0) { m.tauntT -= dt; if (m.state !== 'chase') { m.state = 'chase'; m.prov = clock + 2; } } } }
 
 // ================= 엘프 전직 (Lv10): 레인저(전투 계열) · 드루이드(자연 계열) + 소환수 =================
@@ -3913,7 +3950,7 @@ const lowFx = () => GQ.v === 3 || (!GQ.v && GQ.auto < 0.45);   // 낮음, or 자
 // and fill back in when there is room again; the screen resolution is left alone while big spells are on screen (a burst of spells
 // used to lower it for good, and the resize itself was a hitch)
 let FXQ = 1; const FQ = { s: 0, n: 0 }; const nq = n => Math.max(1, Math.round(n * FXQ * CRW));
-function fxqTick(ms) { if (ms > 250) return; FQ.s += ms; if (++FQ.n < 24) return; const a = FQ.s / FQ.n; FQ.s = FQ.n = 0; if (a > 21) FXQ = Math.max(0.3, FXQ * (a > 30 ? 0.7 : 0.85)); else if (a < 17.5) FXQ = Math.min(1, FXQ + 0.06); }
+function fxqTick(ms) { if (ms > 250) return; FQ.s += ms; if (++FQ.n < 24) return; const a = FQ.s / FQ.n; FQ.s = FQ.n = 0; if (a > 21) { if (GHQ > 0 && ghN()) GHQ = Math.max(0, GHQ - 0.5); else FXQ = Math.max(0.3, FXQ * (a > 30 ? 0.7 : 0.85)); } else if (a < 17.5) { if (FXQ < 1) FXQ = Math.min(1, FXQ + 0.06); else GHQ = Math.min(1, GHQ + 0.1); } }   /* 느려지면 남의 스킬 효과부터 줄이고(GHQ), 그래도 느릴 때만 내 것(FXQ)을 줄인다 */
 const bigFx = () => SOBJ.some(o => o.t === 'hole' || o.t === 'bliz' || o.t === 'pillar' || o.t === 'tornado') || fx.some(o => o.t === 'judge' || o.t === 'meteor' || o.t === 'mshow');
 function gqTick(ms) { fxqTick(ms); if (GQ.v || clock < GQ.hold || ms > 250 || bigFx()) { GQ.n = GQ.s = 0; return; } GQ.s += ms; if (++GQ.n < 90) return; const avg = GQ.s / GQ.n; GQ.n = GQ.s = 0;
   if (avg > 30 && GQ.auto > 0.4) { const was = DPR; GQ.auto = Math.max(0.4, GQ.auto * 0.8); try { localStorage.setItem(GQ.key + 'a', GQ.auto.toFixed(3)); } catch (e) {} resize(); GQ.hold = clock + (DPR === was ? 1 : 5); } }
@@ -5986,6 +6023,7 @@ function livSnap(m) {
   if (m.mr) for (const id of m.mr) svmGone(id); if (m.ma) for (const r of m.ma) svmAdd(r); if (m.mu) for (const r of m.mu) svmUpd(r);
   if (m.r) for (const id of m.r) livRemove(id);
   if (m.a) for (const r of m.a) livAdd(r, st);
+  if (m.c) for (const r of m.c) ghostCast(r);
   if (m.u) for (const r of m.u) { const e = LIV.ents.get(r[0]); if (!e) continue; e.nx = r[1] / 100; e.nz = r[2] / 100; netSample(e, st, e.nx, e.nz); e.dir = r[3] & 7; livAnim(e, r[4]); }
 }
 function livAdd(r, st) {
