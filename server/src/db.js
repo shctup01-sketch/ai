@@ -47,6 +47,7 @@ class Db {
       chName: q('SELECT cid FROM chars WHERE srv = ? AND nm_l = ?'),
       chCount: q('SELECT COUNT(*) n FROM chars WHERE acc = ? AND srv = ?'),
       chAdd: q('INSERT INTO chars (cid, acc, srv, nm, nm_l, ch, lv, data, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'),
+      chLook: q('UPDATE chars SET ch = ? WHERE cid = ? AND acc = ?'),
       chSave: q('UPDATE chars SET data = ?, lv = ?, updated = ? WHERE cid = ? AND acc = ?'),
       chDel: q('DELETE FROM chars WHERE cid = ? AND acc = ?'),
       counts: q('SELECT (SELECT COUNT(*) FROM accounts) accounts, (SELECT COUNT(*) FROM chars) chars'),
@@ -100,6 +101,7 @@ class Db {
     } catch (e) { try { this.d.exec('ROLLBACK'); } catch (e2) {} if (/UNIQUE/.test(e.message)) return { err: 'name_taken' }; throw e; }
     return { ok: 1, cid };
   }
+  setLook(acc, cid, ch) { return this.q.chLook.run(ch, cid, acc).changes > 0; }
   saveChar(acc, cid, data) { const r = this.q.chSave.run(JSON.stringify(data), Math.max(1, data.lv | 0), Date.now(), cid, acc); return r.changes > 0; }
   deleteChar(acc, cid) { return this.q.chDel.run(cid, acc).changes > 0; }
   counts() { return this.q.counts.get(); }

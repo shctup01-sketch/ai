@@ -614,6 +614,14 @@ b.hi { color: #ffd36a !important; }
 .encs { flex: 1; min-width: 0; height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: rgba(0,0,0,.45); box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); font-size: 11px; color: var(--dim); text-align: center; }
 .encs.on, .encs.res b { color: #e8d8b0; } .encs.res b { font-size: 13px; color: #c8a8ff; } .encs .ico { width: 30px; height: 30px; } .encs b { font-weight: 600; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .item.sel { box-shadow: inset 0 0 0 1px #c8a8ff; } .dlg .item .no { color: #d8705a; } .dlg .item .ok { color: #9fcf7a; } .dlg .item .btn { flex: none; min-width: 58px; padding: 0 8px; } .dlg .item .btn + .btn { margin-left: -5px; min-width: 44px; }
+.dlg .toggle.det { display: block; }
+.dlg .toggle.det > span { display: block; margin-bottom: 6px; }
+.dlg .toggle.det small { display: block; margin-top: 6px; color: #9a8c70; font-size: 11.5px; line-height: 1.45; }
+.detl { display: flex; flex-wrap: wrap; gap: 6px; }
+.detc { flex: 1 1 auto; display: flex; align-items: center; gap: 7px; padding: 8px 10px; font: inherit; font-size: 12.5px; color: #cfc3a6; background: rgba(0,0,0,.35); border: 1px solid rgba(160,132,82,.35); border-radius: 4px; cursor: pointer; white-space: nowrap; }
+.detc i { flex: none; width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid #a08452; box-sizing: border-box; }
+.detc.on { color: #f3e7c8; border-color: #d6ac5c; background: rgba(120,90,40,.28); }
+.detc.on i { background: radial-gradient(circle, #f0cf82 0 42%, transparent 48%); border-color: #f0cf82; }
 .dlg .toggle { display: flex; justify-content: space-between; align-items: center; padding: 8px 2px; font-size: 13.5px; border-bottom: 1px solid rgba(160,132,82,.18); }
 /* ---------- online mode (?server=): status chip, chat button and input ---------- */
 #netChip { left: 50%; top: calc(46px * var(--ut, 1)); transform: translateX(-50%); padding: 1px 10px 2px; font-size: 11px; font-weight: 700; color: #b8e0a0; background: rgba(10,9,8,.72); border: 1px solid rgba(160,132,82,.45); border-radius: 10px; white-space: nowrap; pointer-events: none; }
@@ -1442,6 +1450,7 @@ iU('pet_fox', '황금 여우 (루팅 펫)', 0, 0, '캐시 펫 — 사용하면 �
 iU('c_exp', '성장의 비약', 0.1, 0, '1시간 동안 몬스터 경험치 +50% · 사냥한 시간 기준, 겹쳐 쓰면 최대 4시간', { use: 'cbuff', dur: 3600, cb: { xp: 50 }, sv: 0, ic: ['a_c_exp'] });
 iU('c_luck', '행운의 부적', 0.1, 0, '1시간 동안 아이템 드랍 확률 +30% · 겹쳐 쓰면 최대 4시간', { use: 'cbuff', dur: 3600, cb: { dr: 30 }, sv: 0, ic: ['a_c_luck'] });
 iU('c_vend', '자판대 설치권 (7일)', 0.5, 0, '드라엔 시장의 빈 자리에 내 자판대를 세운다 · 7일 동안 알아서 팔고 산다 (이미 있으면 7일 연장)', { use: 'vend', vd: 7, sv: 0, ic: ['a_c_vend'] });
+iU('c_look', '외형 변경권', 0.1, 0, '같은 직업의 다른 모습(남 ↔ 여)으로 바꾼다 · 능력치·스킬·장비는 그대로 · 쓰면 바로 바뀌고 잠시 화면을 다시 불러온다', { use: 'look', sv: 0, ic: ['a_c_look'] });
 iU('c_vend30', '자판대 설치권 (30일)', 0.5, 0, '드라엔 시장의 빈 자리에 내 자판대를 세운다 · 30일 동안 알아서 팔고 산다 (이미 있으면 30일 연장)', { use: 'vend', vd: 30, sv: 0, ic: ['a_c_vend'] });
 iU('c_vend_s', '소형 자판대 설치권 (30일)', 0.5, 0, '드라엔 시장의 빈 자리에 소박한 나무 좌판을 세운다 · 판매 6칸 · 매입 2칸 · 30일 동안 알아서 팔고 산다 (이미 있으면 30일 연장, 좌판은 소형으로)', { use: 'vend', vd: 30, vt: 's', sv: 0, ic: ['a_c_vend_s'] });
 iU('c_vend_m', '중형 자판대 설치권 (30일)', 0.5, 0, '드라엔 시장의 빈 자리에 천막 달린 자판대를 세운다 · 판매 10칸 · 매입 4칸 · 30일 동안 알아서 팔고 산다 (이미 있으면 30일 연장, 좌판은 중형으로)', { use: 'vend', vd: 30, vt: 'm', sv: 0, ic: ['a_c_vend'] });
@@ -1877,6 +1886,9 @@ function useItem(id) { const it = IT[id]; if (P.dead || !it || !have(id)) return
     else for (let i = 0; i < 40 && !to; i++) { const a = Math.random() * 6.283, d = 12 + Math.random() * 28, x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d; if (!blocked(x, z, 0.5)) to = [x, z, '']; }
     if (!to) { toast('이동할 곳을 찾지 못했습니다'); return; } if (it.use === 'rand' && SVM.on) livSend({ t: 'tp', k: 'rand' }); take(id, 1); closeDlg(); teleport(to[0], to[1], to[2]); if (!to[2]) log('순간이동했습니다.'); }
   else if (it.use === 'pet') { S.pet = S.pet ? 0 : 1; PET = null; log(S.pet ? '황금 여우를 불렀습니다. 떨어진 루엔과 아이템을 대신 주워 옵니다.' : '황금 여우를 돌려보냈습니다.'); }
+  else if (it.use === 'look') { const [c, g] = S.ch.split('_'), to = c + '_' + (g === 'm' ? 'f' : 'm'); if (!CHL || !CHL[to]) { toast('이 직업은 바꿀 수 있는 다른 모습이 아직 없어요'); return; }
+    const done = () => { SND.ui('open'); toast('모습을 바꿨어요. 화면을 다시 불러옵니다…'); save(); saveFlush(); setTimeout(() => location.reload(), 900); };
+    $('modal').classList.remove('on'); if (ONL) svOp('look', {}).then(x => { if (x.err) return svErr(x); S.ch = to; done(); }); else { take(id, 1); S.ch = to; done(); } }
   else if (it.use === 'vend') { $('modal').classList.remove('on'); vdUse(id); }
   else if (it.use === 'cbuff') { if (!CBUFF_ON) { toast('지금은 효과가 꺼져 있는 물건이에요'); log(`${it.n}: 경험치·드랍·루엔 버프는 지금 적용되지 않습니다. 물건은 그대로 남아 있어요.`); return; } take(id, 1); S.bss[id] = Math.min(14400, (S.bss[id] || 0) + it.dur); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7, nos: 1 }); SND.play('gulp0', P.x, P.z); log(`${it.n}을(를) 사용했습니다. (남은 시간 ${Math.ceil(S.bss[id] / 60)}분)`); }
   else if (it.use === 'buff') { take(id, 1); S.bss[id] = 1200; ST = stats(); if (BFXL[id]) buffFx(id); else { addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7, nos: 1 }); SND.play('gulp0', P.x, P.z); } log(`${it.n}를 사용했습니다. (20분)`); }
@@ -1930,6 +1942,7 @@ const CSP = {
   vend_s: { tab: 'conv', n: '소형 자판대 설치권 (30일)', ic: 'c_vend_s', pr: 5900, q: 1, bd: 'NEW', s: '나무 좌판 · 판매 6칸 · 매입 2칸', d: '드라엔 시장의 빈 자리에 소박한 나무 좌판을 세워요. 팔 물건 6칸, 살 물건 2칸을 올려 두면 시장 손님들과 30일 동안 알아서 거래해요. 사냥 중이거나 접속하지 않아도 거래는 계속돼요. 판매 수수료가 없어요. 이미 자판대가 있으면 기간이 30일 늘고 좌판이 소형으로 바뀌어요.', got: [['c_vend_s', 1]] },
   vend_m: { tab: 'conv', n: '중형 자판대 설치권 (30일)', ic: 'c_vend', pr: 9900, q: 1, bd: 'NEW', s: '천막 자판대 · 판매 10칸 · 매입 4칸', d: '보라색 천막을 친 단단한 자판대를 세워요. 팔 물건 10칸, 살 물건 4칸으로 30일 동안 알아서 거래해요. 사냥 중이거나 접속하지 않아도 거래는 계속돼요. 판매 수수료가 없어요. 이미 자판대가 있으면 기간이 30일 늘고 좌판이 중형으로 바뀌어요.', got: [['c_vend_m', 1]] },
   vend_l: { tab: 'conv', n: '대형 자판대 설치권 (30일)', ic: 'c_vend_l', pr: 19900, q: 1, bd: 'BEST', hot: 1, s: '금장식 벨벳 천막 · 판매 16칸 · 매입 8칸', d: '금장식 기둥과 벨벳 천막, 갑옷과 검을 진열한 화려한 대형 자판대를 세워요. 시장에서 가장 눈에 띄어요. 팔 물건 16칸, 살 물건 8칸으로 30일 동안 알아서 거래해요. 접속하지 않아도 거래는 계속돼요. 판매 수수료가 없어요. 이미 자판대가 있으면 기간이 30일 늘고 좌판이 대형으로 바뀌어요.', got: [['c_vend_l', 1]] },
+  look: { tab: 'look', n: '외형 변경권', ic: 'c_look', pr: 9900, q: 1, bd: 'NEW', s: '같은 직업의 다른 모습으로 (남 ↔ 여)', d: '캐릭터의 모습을 같은 직업의 다른 모습(남 ↔ 여)으로 바꿔요. 가방에서 쓰면 바로 바뀌어요. 레벨·능력치·스킬·장비·이름은 그대로예요. 능력치는 오르지 않아요.', got: [['c_look', 1]] },
   t1: { tab: 'look', n: '칭호 「새벽의 수호자」', ic: 'c_title', pr: 2000, lim: 1, ttl: 't1', s: '이름 위에 칭호 표시', d: '캐릭터 이름 위에 칭호가 표시돼요. 산 뒤에는 외형 탭에서 언제든 바꿔 달 수 있어요. 능력치는 오르지 않아요.' },
   t2: { tab: 'look', n: '칭호 「잿빛 사냥꾼」', ic: 'c_title', pr: 2000, lim: 1, ttl: 't2', s: '이름 위에 칭호 표시', d: '캐릭터 이름 위에 칭호가 표시돼요. 능력치는 오르지 않아요.' },
   t3: { tab: 'look', n: '칭호 「심연을 걷는 자」', ic: 'c_title', pr: 3000, lim: 1, ttl: 't3', s: '보랏빛 칭호', d: '보랏빛으로 빛나는 칭호예요. 능력치는 오르지 않아요.' },
@@ -3639,7 +3652,7 @@ function updateMobs(dt) {
     m.cool = Math.max(0, m.cool - dt); const Q = mobTg(m), dP = Math.hypot(Q.x - m.x, Q.z - m.z), busy = m.anim === 'atk' || m.anim === 'hit' || m.stunT > 0;
     // first-attackers notice the hero within 1.5x their aggro range, and from much farther (2x + 4 m) if the hero moved in the last 1.5 s and is in plain sight (a monster
     // that gave up or is walking home turns round again); checked a few times a second, not every frame
-    const T = MT[m.type]; if (T.aggro && m.state !== 'chase' && !P.dead && !ZN.safe && clock > (m.seeT || 0)) { m.seeT = clock + 0.12 + Math.random() * 0.1; const near = T.aggro * 1.5, far = clock < (P.mvT || 0) || P.anim === 'walk' ? T.aggro * 2 + 4 : near; if (dP < near || dP < far && clearLine(m.x, m.z, P.x, P.z)) { m.state = 'chase'; m.path = null; } }
+    const T = MT[m.type], ag = aggOf(T); if (ag && m.state !== 'chase' && !P.dead && !ZN.safe && clock > (m.seeT || 0)) { m.seeT = clock + 0.12 + Math.random() * 0.1; const near = ag * 1.5, far = clock < (P.mvT || 0) || P.anim === 'walk' ? ag * 2 + 4 : near; if (dP < near || dP < far && clearLine(m.x, m.z, P.x, P.z)) { m.state = 'chase'; m.path = null; } }
     // no leash: a monster follows as far as it must. It turns back only when the hero dies or reaches a safe area (walks home, healed), and when the hero gets 24 m away it gives up and stays where it is
     if (m.state === 'chase' && (P.dead || ZN.safe && clock > (m.prov || 0))) m.state = 'home';   // no full heal on turning back; a monster that was just hit keeps fighting even at a safe zone's edge
     if (m.state === 'home' && m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * 0.06 * dt);
@@ -3858,13 +3871,16 @@ function updateFx(dt) {
 let WORLD = null, WP = [], wT = 0, tpT = 0, WZ = null;
 const WB = 256, WBLK = new Map(), WK = 39.6 / 26.83, C45 = Math.SQRT1_2, NBIN = 16, PAT = {}, PATP = {};
 const AGGK = /^(회색 늑대|숲 거미|해골 광부|붉은갈기 하이에나|바위 트롤|묘지 망령|구울|굶주린 곰|오크 늑대 기수|해골 항해사|붉은두건 해적|안개 세이렌|늪악어 전사|리자드맨 창병|사막 미라|사막 전갈|설인|그림자 늑대|마녀의 피조물|용암 사냥개|그림자 암살자|타락한 기사)$/;
+/* the player's own choice (S.det, settings): 1 = every monster notices me, 2 = none does, 0 = each monster's own nature. Bosses always keep theirs */
+const aggOf = T => T.boss ? T.aggro : S.det === 1 ? T.ag0 || 3 : S.det === 2 ? 0 : T.aggro;
+const DETN = ['원래대로', '모든 몬스터가 나를 감지', '모든 몬스터가 나를 감지 안 함'];
 const MATN = ['soil', 'grass', 'sand', 'rock', 'cobble', 'flag', 'dark', 'water', 'lava', 'snow', 'farm', 'swamp', 'ice', 'litter', 'salt', 'cave', 'dcrypt', 'dtower', 'dprison', 'plaza'];
 const inOld = (x, z, m) => { const X = (x + z) * C45, Z = (z - x) * C45; return X > -182 + m && X < 179.2 - m && Z > -165.2 + m && Z < 173.6 - m; };
 const under = () => P.x > 6000;   // dungeon floors lie far to the east of the continent
 let WPR = null;
 function wInit(w, props) { WORLD = w; WPR = props.props; WP = Object.values(props.props); WPH = props.ph || null; for (const p of WP) if (p.an) p.anP = p.an.map(n => props.props[n]).filter(Boolean); Object.assign(MT, w.mt); tankApply();   // an: frames the prop cycles (fluttering banners)
   /* who attacks first: bosses, elites, and a few hunters per ground (AGGK). Everything else waits to be hit, so a hunting ground no longer mobs the hero all at once */
-  for (const k in MT) { const T = MT[k]; if (!T.elite && !T.boss && !(T.lv > 10 && AGGK.test(T.name))) T.aggro = 0; }
+  for (const k in MT) { const T = MT[k]; if (T.ag0 == null) T.ag0 = T.aggro || 0; if (!T.elite && !T.boss && !(T.lv > 10 && AGGK.test(T.name))) T.aggro = 0; }
   for (const n of MATN) { const im = new Image(); im.onload = () => ARR++; blobImg(im, `world/m_${n}.webp`); PAT[n] = im; } }
 // depth of a wide prop, strip by strip: the front edge of its footprint under each 32 px column (a house or a cliff is in front of you on one side, behind you on the other)
 // only built things are cut into depth strips (a walker passes along a long wall); rocks, crags and cliffs heap against each other and their strips
@@ -5189,7 +5205,7 @@ function drawMini() {
   const dot = (x, z, col, r, ring) => { const a = X(x), b = Y(z); if (!seen(a, b)) return; m.fillStyle = col; m.beginPath(); m.arc(a, b, r * DPR, 0, 7); m.fill(); m.strokeStyle = ring || 'rgba(0,0,0,.75)'; m.lineWidth = ring ? 1.3 * DPR : DPR; m.stroke(); };
   if (WORLD) for (const p of WORLD.portals) { const a = X(p.p[0]), b = Y(p.p[1]); if (!seen(a, b)) continue; m.strokeStyle = '#0a1a24'; m.lineWidth = 3 * DPR; m.beginPath(); m.arc(a, b, 3.2 * DPR, 0, 7); m.stroke(); m.strokeStyle = '#7fe6ff'; m.lineWidth = 1.5 * DPR; m.stroke(); }
   // monsters: red comes at you, amber leaves you alone, a gold ring is an elite, purple the chief
-  for (const o of mobs) { if (o.dead) continue; if (isBoss(o)) dot(o.x, o.z, '#d070ff', 3.2); else if (o.kind !== 'wolf') dot(o.x, o.z, '#e0a040', 1.6); else dot(o.x, o.z, (MT[o.type] || {}).aggro > 0 ? '#ff4a3a' : '#f0b050', o.elite ? 2.4 : 1.9, o.elite ? '#ffe070' : null); }
+  for (const o of mobs) { if (o.dead) continue; if (isBoss(o)) dot(o.x, o.z, '#d070ff', 3.2); else if (o.kind !== 'wolf') dot(o.x, o.z, '#e0a040', 1.6); else dot(o.x, o.z, MT[o.type] && aggOf(MT[o.type]) > 0 ? '#ff4a3a' : '#f0b050', o.elite ? 2.4 : 1.9, o.elite ? '#ffe070' : null); }
   for (const o of others) dot(o.x, o.z, '#8ad8ff', 2.1); const cq = curQ(); for (const n of npcs) if (n.lot == null) dot(n.x, n.z, cq && n.id === cq.giver && (!S.qa || S.qn >= qGoal()) ? '#ffd040' : '#5ab0ff', 2.3);
   m.save(); m.translate(W / 2, H / 2); m.fillStyle = '#ffe14a'; m.strokeStyle = '#3a2a00'; m.lineWidth = DPR; m.beginPath(); for (let i = 0; i < 10; i++) { const r = (i % 2 ? 2.3 : 5.4) * DPR, a = i * Math.PI / 5 - Math.PI / 2; m.lineTo(Math.cos(a) * r, Math.sin(a) * r); } m.closePath(); m.fill(); m.stroke(); m.restore();
   setv('xy', `(${Math.round(P.x * 2 + 110)}, ${Math.round(P.z * 2 + 60)})`, v => $('xyT').textContent = v);
@@ -5447,7 +5463,7 @@ function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CAS
   else if (kind === 'skills') h = skHtml();
   else if (kind === 'job') h = jobHtml();
   else if (kind === 'menu' || kind === 'char' || kind === 'bag') h = invHtml();
-  else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">배경음 <button class="btn" data-a="bgm">${SND.label('bgm')}</button></div><div class="toggle">효과음 <button class="btn" data-a="sfx">${SND.label('sfx')}</button></div><div class="toggle">화면 방식 <button class="btn" data-a="ui">${UI.pc ? 'PC' : '모바일'}</button></div><div class="toggle">그래픽 품질 <button class="btn" data-a="gq">${GQ.N[GQ.v]}</button></div><div class="toggle">전체 화면 <button class="btn" data-a="fs">${FS.on() ? '켜짐' : '꺼짐'}</button></div><div class="toggle">캐릭터 선택 <button class="btn" data-a="rechar">${gEsc(S.nm || CHR.name)}</button></div><div class="toggle">계정 ${gEsc(S.acc || '')} <button class="btn" data-a="logout">로그아웃</button></div><div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">배경음 <button class="btn" data-a="bgm">${SND.label('bgm')}</button></div><div class="toggle">효과음 <button class="btn" data-a="sfx">${SND.label('sfx')}</button></div><div class="toggle det"><span>몬스터 감지</span><div class="detl">${DETN.map((t, i) => `<button class="detc${(S.det || 0) === i ? ' on' : ''}" data-a="det_${i}"><i></i>${t}</button>`).join('')}</div><small>우두머리(보스)는 이 설정과 상관없이 늘 먼저 공격해요. 내가 먼저 때린 몬스터는 언제나 반격해요.</small></div><div class="toggle">화면 방식 <button class="btn" data-a="ui">${UI.pc ? 'PC' : '모바일'}</button></div><div class="toggle">그래픽 품질 <button class="btn" data-a="gq">${GQ.N[GQ.v]}</button></div><div class="toggle">전체 화면 <button class="btn" data-a="fs">${FS.on() ? '켜짐' : '꺼짐'}</button></div><div class="toggle">캐릭터 선택 <button class="btn" data-a="rechar">${gEsc(S.nm || CHR.name)}</button></div><div class="toggle">계정 ${gEsc(S.acc || '')} <button class="btn" data-a="logout">로그아웃</button></div><div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
   else h = `<h3>${{ event: '이벤트', gems: '캐시 충전', menu: '메뉴' }[kind] || '알림'}</h3><p>아직 준비 중인 기능이에요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   // re-rendering the same window keeps every scrolled box (bag grid, item info, shop list…) where it was
   const keep = dlgKind === kind && $('modal').classList.contains('on') ? [...d.querySelectorAll('*')].map((e, i) => e.scrollTop > 0 ? [e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim(), d.querySelectorAll(e.tagName).length && [...d.querySelectorAll(e.tagName)].indexOf(e), e.scrollTop] : null).filter(Boolean) : [];
@@ -5577,6 +5593,7 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'usepot') { useSkill('pot'); openDlg(dlgKind); }
   else if (k.startsWith('en_')) enchant(k.slice(3));
   else if (k === 'ui') { const v = UI.pc ? 'mobile' : 'pc'; UI.set(v); try { localStorage.setItem(UI.key, v); } catch (err) {} resize(); openDlg('settings'); toast(UI.pc ? 'PC 화면: 마우스로 이동·대상 선택, 1·2·3 스킬, Q 물약, Space 공격, F 자동 전투, I 가방' : '모바일 화면: 조이스틱과 터치 버튼'); }
+  else if (/^det_[012]$/.test(k)) { S.det = +k.slice(4); save(); if (LIV && LIV.up) livSend({ t: 'det', v: S.det }); openDlg('settings'); }
   else if (k === 'names') { S.names = S.names ? 0 : 1; save(); openDlg('settings'); }
   else if (k === 'fs') { FS.toggle(); }
   else if (k === 'gq') { GQ.v = (GQ.v + 1) & 3; GQ.auto = 1; GQ.hold = clock + 5; try { localStorage.setItem(GQ.key, GQ.v); localStorage.removeItem(GQ.key + 'a'); } catch (err) {} resize(); openDlg('settings'); toast(['자동: 기기 성능에 맞춰 해상도를 조절합니다', '높음: 가장 선명하지만 무거워요', '보통: 선명함과 속도의 균형', '낮음: 가장 부드럽게 움직여요'][GQ.v]); }
@@ -6015,7 +6032,7 @@ function livConnect() {
   clearTimeout(LIV.timer); if (LIV.stop) return; const old = LIV.ws; LIV.ws = null; if (old) { old.onclose = old.onmessage = null; try { old.close(); } catch (e) {} }
   let ws; try { ws = new WebSocket(ONL.api.replace(/^http/i, 'ws').replace(/\/api$/, '/live')); } catch (e) { return livRetry(); }
   LIV.ws = ws; livChip('서버 연결 중…');
-  ws.onopen = () => { LIV.up = true; const a = livAp(); LIV.apK = JSON.stringify(a); livSend({ t: 'hi', v: 1, tok: ONL.tok(), cid: S.cid, x: Math.round(P.x * 100), z: Math.round(P.z * 100), d: P.dir, ap: a }); };
+  ws.onopen = () => { LIV.up = true; const a = livAp(); LIV.apK = JSON.stringify(a); livSend({ t: 'hi', v: 1, tok: ONL.tok(), cid: S.cid, x: Math.round(P.x * 100), z: Math.round(P.z * 100), d: P.dir, ap: a, det: S.det || 0 }); };
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } livMsg(m); };
   ws.onerror = () => {};
   ws.onclose = () => { if (LIV.ws !== ws) return; const was = LIV.on; LIV.ws = null; LIV.up = LIV.on = false; livClear(); if (was) log('서버와의 연결이 끊어졌습니다. 다시 연결하는 중…'); livRetry(); };

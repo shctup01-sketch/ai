@@ -116,7 +116,7 @@ class Wild {
   roll(m, p, mul) { const D = m.T.dmg, f = p.def || {}; return Math.max(1, Math.round((dice(D[0], D[1], this.R) + D[2]) * mul) - (f.dr || 0)); }
   // ---- the AI, once per tick for each awake monster (dt in seconds); hits on players come back as [player, monster, v, kind]
   tick(dt, ps) {
-    const now = this.now() / 1000, T = this.T, out = []; this.pf = 3; this.grid(ps); this.pgFor = ps; this.mg = null; this.scanT -= dt; if (this.scanT <= 0) { this.scanT = 0.5; this.scan(ps); }
+    const now = this.now() / 1000, T = this.T, out = []; this.pf = 3; this.det1 = 0; for (const q of ps) if (q.det === 1) { this.det1 = 1; break; } this.grid(ps); this.pgFor = ps; this.mg = null; this.scanT -= dt; if (this.scanT <= 0) { this.scanT = 0.5; this.scan(ps); }
     for (const m of this.mobs.values()) {
       const dn = this.nearD(m.x, m.z, WAKE);   /* beyond WAKE nobody counts: the monster is asleep either way */
       if (m.dead) { m.deadT += dt; m.aT += dt; if (m.deadT > SF.CORPSE) { const s = m.site, Tt = m.T; s.ready = s.boss ? bossAt(s.type, now * 1000, 1, this.salt) / 1000 : now + Tt.re * SF.COOL * (0.8 + this.R() * 0.6);   /* 우두머리는 다음 출몰 시각에 */ if (!s.boss && !s.jit) this.rest.set(s.k, s.ready); s.mob = null; this.mobs.delete(m.id); m.gone = 1; } continue; }
@@ -126,8 +126,10 @@ class Wild {
       m.aT += dt; m.cool = Math.max(0, m.cool - dt); if (m.stun > 0) m.stun -= dt; if (m.slow > 0) m.slow -= dt; if (m.root > 0) m.root -= dt;
       const Tt = m.T; let Q = this.tgtOf(m, ps);
       // first attackers see a player within 1.5x their aggro range, from farther (2x + 4 m) one who is moving and in plain sight
-      if (Tt.aggro && m.st !== 'chase' && now > m.seeT) { m.seeT = now + 0.15 + this.R() * 0.1;
-        for (const q of this.around(m.x, m.z, Tt.aggro * 2 + 4)) { if (q.dead || q.safe) continue; const d = Math.hypot(q.x / 100 - m.x, q.z / 100 - m.z), nr = Tt.aggro * 1.5, far = now - (q.mvT || 0) < 1.5 ? Tt.aggro * 2 + 4 : nr;
+      /* each player's own choice (det): 1 = every monster notices them, 2 = none does (bosses always do), 0 = the monster's own nature */
+      const aAll = Tt.boss ? Tt.aggro : Tt.ag0 || 3, aMax = this.det1 ? Math.max(Tt.aggro, aAll) : Tt.aggro;
+      if (aMax && m.st !== 'chase' && now > m.seeT) { m.seeT = now + 0.15 + this.R() * 0.1;
+        for (const q of this.around(m.x, m.z, aMax * 2 + 4)) { if (q.dead || q.safe) continue; const ag = q.det === 1 ? aAll : q.det === 2 && !Tt.boss ? 0 : Tt.aggro; if (!ag) continue; const d = Math.hypot(q.x / 100 - m.x, q.z / 100 - m.z), nr = ag * 1.5, far = now - (q.mvT || 0) < 1.5 ? ag * 2 + 4 : nr;
           if (d < nr || (d < far && T.clearLine(m.x, m.z, q.x / 100, q.z / 100))) { m.st = 'chase'; m.tgt = Q = q; m.path = null; break; } } }
       if (m.st === 'chase' && (!Q || (Q.safe && now > (m.prov || 0)))) { m.st = 'home'; m.tgt = null; m.seek = 0; m.path = null; Q = null; }
       if (m.st === 'home' && m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * 0.06 * dt);

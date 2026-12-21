@@ -230,3 +230,10 @@ test('a boss killed before a restart stays away until its next appearance, and t
   db = new Db(f); B = new BossState(db); assert.equal(B.salt('draen'), salt); assert.equal(B.get('draen', type), t0); assert.equal(B.all('draen').get(type), t0);
   assert.ok(bossAt(type, t0, 1, salt) > t0); assert.equal(bossAt(type, t0, 1, salt), bossAt(type, t0, 1, B.salt('draen'))); db.d.close();
 });
+
+test('wild: the detection choice — a calm kind stays calm by default, notices one who chose "all", and a first attacker ignores one who chose "none" (bosses never do)', () => {
+  const mk = () => new Wild(ter(), { ticket: () => 'x' }), at = (W, m, det) => ({ cid: 'a' + det, x: Math.round(m.x * 100) + 150, z: Math.round(m.z * 100), fillT: 0, def: {}, det, mvT: W.now() / 1000 });
+  const run = (T, det) => { const W = mk(), p0 = { cid: 'z', x: -9504, z: 5544, fillT: Date.now() / 1000 + 3, def: {} }; W.tick(0.1, [p0]); const m = W.near(p0)[0]; m.T = Object.assign({}, m.T, T); m.st = 'idle'; m.seeT = 0; const p = at(W, m, det); for (let i = 0; i < 5; i++) { m.seeT = 0; W.tick(0.1, [p]); } return m.st === 'chase' && m.tgt === p; };
+  assert.equal(run({ aggro: 0, ag0: 3, boss: 0 }, 0), false); assert.equal(run({ aggro: 0, ag0: 3, boss: 0 }, 1), true); assert.equal(run({ aggro: 0, ag0: 0, boss: 0 }, 1), true);
+  assert.equal(run({ aggro: 3, ag0: 3, boss: 0 }, 0), true); assert.equal(run({ aggro: 3, ag0: 3, boss: 0 }, 2), false); assert.equal(run({ aggro: 3, ag0: 3, boss: 1 }, 2), true);
+});

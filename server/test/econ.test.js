@@ -336,3 +336,15 @@ test('enchanting past the safe level: the chance falls, a failure destroys the p
   const e = { eq: { armor: { id: Object.keys(E.IT).find(k => E.IT[k].k === 'armor'), en: 0 } }, bag: [], scrW: 5, scrA: 0 };
   assert.equal(O.op_enchant(e, { slot: 'armor' }).err, 'no_scroll');   // armour needs its own scroll
 });
+
+test('look change ticket: bought in the cash shop, swaps the body of the same class once per ticket, nothing else changes', async () => {
+  const T = await boot();
+  try {
+    assert.equal((await T.op('look', {})).j.err, 'no_item');
+    await T.op('cpay', { i: 2 }); let r = await T.op('cbuy', { id: 'look' }); assert.ok(!r.j.err, JSON.stringify(r.j));
+    const d0 = await T.get(), ch0 = T.db.char(T.cid).ch, [c, g] = ch0.split('_'); assert.ok(d0.bag.some(b => b.id === 'c_look'));
+    r = await T.op('look', {}); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.r.ch, c + '_' + (g === 'm' ? 'f' : 'm')); assert.equal(T.db.char(T.cid).ch, r.j.ch);
+    const d1 = await T.get(); assert.equal(d1.ch, r.j.r.ch); assert.equal(d1.lv, d0.lv); assert.deepEqual(d1.st, d0.st); assert.ok(!d1.bag.some(b => b.id === 'c_look'));
+    assert.equal((await T.op('look', {})).j.err, 'no_item'); assert.ok(!E.IT.c_look.cb && !E.CSP.look.box, 'no stats on the ticket');
+  } finally { T.stop(); }
+});
