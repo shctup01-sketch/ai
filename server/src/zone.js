@@ -234,7 +234,7 @@ class Zone {
   }
 
   killMob(m, killer) {
-    m.dead = true; m.hp = 0; m.a = MOB_ANIM.die; m.deadT = 0; m.biteT = -1;
+    m.dead = true; m.hp = 0; m.a = MOB_ANIM.die; m.deadT = 0; m.biteT = -1; if (R.mobs[m.type].boss) m.backAt = require('./bosstime').bossAt(m.type, Date.now(), 1);
     const o = ownerOf(m, this.players) || killer, T = R.mobs[m.type];
     this.event(m.x, m.z, null, ['k', m.id, o.id]);
     m.tgt = null; m.dmgBy.clear();
@@ -242,11 +242,11 @@ class Zone {
     const g = goldRoll(T, m.boost, this.rnd);
     o.gold += g; this.event(0, 0, o, ['gold', g]);
     this.gainExp(o, Math.max(1, Math.round(T.exp * (m.boost ? R.elite.exp : 1) * R.expMult(o.lv, m.lv))));
-    if (this.rnd() < T.pot) this.give(o, 'pot', T.drops ? T.drops.pot : 1);
+    if (this.rnd() < T.pot && (!T.drops || T.drops.pot)) this.give(o, 'pot', T.drops ? T.drops.pot : 1);
     if (T.drops) {
       if (T.drops.scrA) this.give(o, 'scrA', T.drops.scrA);
       if (this.rnd() < T.drops.scrW) this.give(o, 'scrW', 1);
-      const bp = {}; for (let i = 0; i < T.drops.buffPots; i++) { const k = R.buffPots[Math.floor(this.rnd() * R.buffPots.length)]; bp[k] = (bp[k] || 0) + 1; }
+      const bp = {}; for (let i = 0; i < (T.drops.buffPots || 0); i++) { const k = R.buffPots[Math.floor(this.rnd() * R.buffPots.length)]; bp[k] = (bp[k] || 0) + 1; }
       for (const k in bp) this.give(o, k, bp[k]);
     }
     o.kills++;

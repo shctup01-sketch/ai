@@ -1234,7 +1234,7 @@ const iC = (id, n, k, cls, p, o, uq) => IT[id] = pr2({ n, k, w: DW[k], cls, o, a
 iW('sw_app', '견습 장검', 's1', 6, 8, 1, 0, 40, 6, '철', 'ka', 50);
 iW('sw_wind', '하르벤 장검', 's1', 8, 10, 2, 1, 40, 6, '철', 'ka', 800);
 iW('sw_miner', '광부의 넓은 검', 's1', 7, 13, 1, 1, 70, 6, '철', 'ka', 0);
-iW('sw_kobold', '코볼트족 강철검', 's1', 10, 12, 3, 2, 45, 6, '강철', 'ka', 0, { str: 1 });
+iW('sw_kobold', '코볼트족 강철검', 's1', 10, 12, 3, 2, 45, 6, '강철', 'ka', [10500, 'A'], { str: 1 });
 iW('sw_bandit', '도적의 곡도', 's1', 13, 9, 4, 2, 35, 6, '철', 'ka', 0);
 iW('sw_oath', '서약단의 검', 's1', 12, 15, 4, 3, 50, 6, '은', 'ka', [7000, 'A'], { ud: 15 });
 iW('sw_seria', '세리아 근위검', 's1', 14, 16, 5, 3, 40, 6, '강철', 'ka', [11000, 'S']);
@@ -1265,10 +1265,10 @@ iW('dg_shadow', '암살자의 단검', 'dg', 13, 8, 8, 3, 15, 6, '흑요석', 'k
 // ---- 활 (타격치는 대상 크기와 관계없이 같다)
 iW('bw_app', '견습 단궁', 'bow', 4, 4, 2, 0, 30, 6, '나무', 'a', 50);
 iW('bw_hunter', '사냥꾼의 활', 'bow', 6, 6, 3, 1, 40, 6, '나무', 'a', 800, { dex: 1 });
-iW('bw_harpy', '하피족 활', 'bow', 8, 8, 4, 1, 35, 6, '나무', 'a');
+iW('bw_harpy', '하피족 활', 'bow', 8, 8, 4, 1, 35, 6, '나무', 'a', [10500, 'A']);
 iW('bw_bone', '해골 궁수의 활', 'bow', 10, 10, 7, 1, 20, 0, '뼈', 'a', 0, { t: '가볍고 명중이 높다' });
 iW('bw_silver', '서약단의 활', 'bow', 10, 10, 5, 2, 40, 6, '은', 'a', [7000, 'A'], { ud: 15 });
-iW('bw_orc', '검은엄니 활', 'bow', 13, 13, 6, 3, 60, 6, '오크 강철', 'a', 0, { dex: 1, crit: 2 });
+iW('bw_orc', '검은엄니 활', 'bow', 13, 13, 6, 3, 60, 6, '오크 강철', 'a', [16500, 'S'], { dex: 1, crit: 2 });
 iW('bw_siren', '세이렌의 활', 'bow', 11, 11, 6, 3, 30, 6, '나무', 'a', 0, { t: '화살을 쓰지 않는다' });
 iW('bw_frost', '서리은 활', 'bow', 15, 15, 7, 4, 35, 6, '서리은', 'a', 0, { dex: 2 });
 iW('bw_obsid', '흑요석 활', 'bow', 17, 17, 8, 5, 45, 6, '흑요석', 'a', 0, { dex: 2, multi: 5 });
@@ -1276,8 +1276,8 @@ iW('bw_obsid', '흑요석 활', 'bow', 17, 17, 8, 5, 45, 6, '흑요석', 'a', 0,
 iW('st_app', '견습 지팡이', 'staff', 4, 4, 0, 0, 30, 6, '나무', 'm', 50, { mpr: 1 });
 iW('st_oak', '참나무 지팡이', 'staff', 5, 5, 1, 2, 30, 6, '나무', 'm', 800, { mp: 15 });
 iW('st_skull', '해골 지팡이', 'staff', 6, 6, 1, 3, 20, 0, '뼈', 'm', 0, { mp: 30, pr: [0.1, 'poison', 4] });
-iW('st_crystal', '수정 지팡이', 'staff', 6, 6, 1, 3, 30, 6, '나무', 'm', 0, { mp: 20, mpr: 1 });
-iW('st_silver', '서약단의 지팡이', 'staff', 6, 6, 2, 4, 40, 6, '은', 'm', [7000, 'A'], { mpr: 2, ud: 15 });
+iW('st_crystal', '수정 지팡이', 'staff', 6, 6, 1, 3, 30, 6, '나무', 'm', [10500, 'A'], { mp: 20, mpr: 1 });
+iW('st_silver', '서약단의 지팡이', 'staff', 6, 6, 2, 4, 40, 6, '은', 'm', [16500, 'A'], { mpr: 2, ud: 15 });
 iW('st_orc', '검은엄니 주술 지팡이', 'staff', 7, 7, 2, 5, 40, 6, '나무', 'm', 0, { int: 1, crit: 2 });
 iW('st_spirit', '정령의 지팡이', 'staff', 7, 7, 2, 5, 30, 6, '나무', 'm', 0, { mp: 60, mpr: 2 });
 iW('st_frost', '서리 별의 지팡이', 'staff', 8, 8, 3, 6, 30, 6, '서리은', 'm', 0, { int: 1, mpr: 3 });
@@ -1287,8 +1287,8 @@ iW('st_dark', '어둠 마법사의 지팡이', 'staff', 9, 9, 3, 8, 25, 0, '뼈'
 // ---- 갑옷: 로브(모두) · 가죽(기·궁) · 사슬·판금
 iA('ar_robe', '무명 로브', 'armor', 2, 10, 4, '천', 'kam', 100, { mp: 10 });
 iA('ar_sap', '수액 로브', 'armor', 2, 10, 4, '천', 'kam', 550, { mp: 20, mr: 3, mpr: 1 });
-iA('ar_web', '거미줄 로브', 'armor', 3, 10, 4, '천', 'kam', 0, { mp: 60, mr: 8 });
-iA('ar_shroud', '망자의 수의', 'armor', 4, 15, 4, '천', 'kam', 0, { mp: 70, mr: 12, mpr: 1 });
+iA('ar_web', '거미줄 로브', 'armor', 3, 10, 4, '천', 'kam', [6500, 'A'], { mp: 60, mr: 8 });
+iA('ar_shroud', '망자의 수의', 'armor', 4, 15, 4, '천', 'kam', [10000, 'S'], { mp: 70, mr: 12, mpr: 1 });
 iA('ar_spirit', '정령의 로브', 'armor', 5, 10, 4, '천', 'kam', 0, { mp: 100, mr: 12, mpr: 2 });
 iA('ar_frostrobe', '서리 로브', 'armor', 6, 15, 4, '천', 'kam', 0, { mp: 170, int: 1, mr: 18 });
 iA('ar_abyss', '심연의 로브', 'armor', 7, 15, 4, '천', 'kam', 0, { mp: 220, int: 2, mr: 22 });
@@ -1297,19 +1297,19 @@ iA('ar_witch', '마녀의 예복', 'armor', 6, 10, 4, '천', 'm', 0, { mp: 150, 
 iA('ar_sage', '성좌의 로브', 'armor', 4, 10, 4, '천', 'am', 0, { mp: 120, wis: 1, mr: 15, mpr: 5, t: '상점에서 팔지 않는다 · 극히 드물게 떨어진다' }); IT.ar_sage.dj = 1;
 iA('ar_tough', '질긴 가죽 갑옷', 'armor', 2, 60, 4, '가죽', 'ka', 100, { ev: 1 });
 iA('ar_swamp', '늪 가죽 갑옷', 'armor', 3, 70, 4, '가죽', 'ka', 600, { t: '독 저항 +10%' });
-iA('ar_wolf', '늑대 가죽 갑옷', 'armor', 4, 70, 4, '가죽', 'ka', 0, { ev: 1, mv: 3 });
+iA('ar_wolf', '늑대 가죽 갑옷', 'armor', 4, 70, 4, '가죽', 'ka', [6500, 'A'], { ev: 1, mv: 3 });
 iA('ar_fur', '잿빛 모피 갑옷', 'armor', 5, 80, 4, '가죽', 'ka', 0, { ev: 2, dex: 1 });
 iA('ar_bear', '곰 가죽 갑옷', 'armor', 6, 100, 4, '가죽', 'ka', 0, { ev: 2, hp: 60 });
-iA('ar_ranger', '숲지기 사슬 갑옷', 'armor', 7, 150, 6, '서리은', 'a', 0, { t: '가볍다. 안전 강화가 높다' });
+iA('ar_ranger', '숲지기 사슬 갑옷', 'armor', 7, 150, 6, '서리은', 'a', [16500, 'S'], { t: '가볍다. 안전 강화가 높다' });
 iA('ar_yeti', '설인 가죽 갑옷', 'armor', 8, 110, 4, '가죽', 'ka', 0, { ev: 3, t: '냉기 저항 +20%' });
 iA('ar_shadow', '그림자 가죽 갑옷', 'armor', 9, 80, 4, '가죽', 'a', 0, { ev: 4, dex: 1 }, 'shadow');
 iA('ar_plate0', '견습 판금 갑옷', 'armor', 3, 250, 4, '철', 'k', 150);
 iA('ar_scale', '비늘 갑옷', 'armor', 4, 250, 4, '철', 'ka', 1100, { dr: 1 });
-iA('ar_chain', '사슬 갑옷', 'armor', 5, 300, 4, '철', 'ka', 3300, { dr: 1 });
+iA('ar_chain', '사슬 갑옷', 'armor', 5, 300, 4, '철', 'ka', 8000, { dr: 1 });
 iA('ar_bone', '뼈 갑옷', 'armor', 5, 150, 0, '뼈', 'ka', 0, { t: '가볍다' }, 'bone');
 iA('ar_orc', '검은엄니 사슬 갑옷', 'armor', 6, 300, 4, '오크 강철', 'ka', 0, { dr: 2 }, 'orc');
 iA('ar_oath', '서약단의 판금 갑옷', 'armor', 7, 450, 4, '은', 'k', [20000, 'A'], { dr: 2, udr: 10 });
-iA('ar_steel', '강철 판금 갑옷', 'armor', 8, 470, 4, '강철', 'k', [33000, 'S'], { dr: 3 }, 'steel');
+iA('ar_steel', '강철 판금 갑옷', 'armor', 8, 470, 4, '강철', 'k', [16500, 'S'], { dr: 3 }, 'steel');
 iA('ar_fsilver', '서리은 판금 갑옷', 'armor', 10, 250, 4, '서리은', 'k', 0, { dr: 4, t: '가볍다' });
 iA('ar_obsid', '흑요석 판금 갑옷', 'armor', 12, 420, 4, '흑요석', 'k', 0, { dr: 5, t: '받는 치명타 −20%' });
 iA('ar_fallen', '타락한 기사단의 판금 갑옷', 'armor', 12, 400, 4, '흑요석', 'k', 0, { dr: 5 }, 'fallen');
@@ -1318,11 +1318,11 @@ iA('hm_cap', '가죽 모자', 'helm', 1, 0, 4, '가죽', 'kam', 60);
 iA('hm_iron', '철 투구', 'helm', 1, 0, 4, '철', 'ka', 500);
 iA('hm_bone', '해골 투구', 'helm', 2, 0, 0, '뼈', 'ka', 0, {}, 'bone');
 iA('hm_orc', '검은엄니 투구', 'helm', 2, 0, 4, '철', 'ka', 0, {}, 'orc');
-iA('hm_seal', '봉인의 투구', 'helm', 2, 0, 4, '철', 'kam', [5500, 'S'], { mr: 4 });
+iA('hm_seal', '봉인의 투구', 'helm', 2, 0, 4, '철', 'kam', [6500, 'S'], { mr: 4 });
 iA('hm_dex', '민첩의 두건', 'helm', 1, 0, 6, '가죽', 'kam', 0, { dex: 1 });
 iA('hm_con', '체력의 투구', 'helm', 1, 0, 6, '철', 'kam', 0, { con: 1 });
 iA('hm_int', '지혜의 관', 'helm', 1, 0, 6, '천', 'kam', 0, { int: 1 });
-iA('hm_steel', '강철 면갑', 'helm', 3, 0, 4, '강철', 'k', [13000, 'S'], {}, 'steel');
+iA('hm_steel', '강철 면갑', 'helm', 3, 0, 4, '강철', 'k', [6500, 'S'], {}, 'steel');
 iA('hm_chief', '전투대장의 투구', 'helm', 4, 0, 4, '오크 강철', 'ka', 0, { t: '기절 저항 +15%' });
 iA('hm_fsilver', '서리은 투구', 'helm', 3, 0, 4, '서리은', 'ka', 0, { mr: 3, t: '가볍다' });
 iA('hm_witch', '마녀의 모자', 'helm', 2, 0, 4, '천', 'm', 0, { mp: 40 }, 'witch');
@@ -1331,15 +1331,15 @@ iA('hm_wknight', '마녀 기사의 투구', 'helm', 5, 0, 4, '흑요석', 'k', 0
 iA('hm_fallen', '타락한 기사단의 투구', 'helm', 4, 0, 4, '흑요석', 'k', 0, {}, 'fallen');
 // ---- 망토 · 셔츠
 iA('ck_travel', '여행자 망토', 'cloak', 1, 0, 4, '천', 'kam', 80);
-iA('ck_star', '별무늬 망토', 'cloak', 1, 0, 4, '천', 'kam', 0, { mr: 8, mpr: 1 });
+iA('ck_star', '별무늬 망토', 'cloak', 1, 0, 4, '천', 'kam', [6500, 'S'], { mr: 8, mpr: 1 });
 iA('ck_wolf', '잿빛 늑대 망토', 'cloak', 2, 0, 4, '가죽', 'kam', 0, { ev: 2 });
-iA('ck_ranger', '숲지기 망토', 'cloak', 2, 0, 6, '천', 'kam', 0, { hpr: 1, t: '안전 강화가 높다' });
+iA('ck_ranger', '숲지기 망토', 'cloak', 2, 0, 6, '천', 'kam', [6500, 'S'], { hpr: 1, t: '안전 강화가 높다' });
 iA('ck_guard', '경비대 망토', 'cloak', 3, 0, 4, '천', 'kam', [19000, 'S']);
 iA('ck_hydra', '히드라 비늘 망토', 'cloak', 3, 0, 4, '비늘', 'kam', 0, { hpr: 3 });
 iA('ck_shadow', '그림자 망토', 'cloak', 4, 0, 4, '천', 'kam', 0, { ev: 1 });
 iA('ck_dk', '죽음의 기사 망토', 'cloak', 5, 0, 4, '천', 'kam', 0, { all: 1, t: '받는 치명타 −10%' });
 iA('sh_linen', '리넨 셔츠', 'shirt', 1, 0, 4, '천', 'kam', [19000, 'S']);
-iA('sh_ranger', '숲지기 셔츠', 'shirt', 1, 0, 6, '천', 'kam', 0, { mr: 3, t: '안전 강화가 높다' });
+iA('sh_ranger', '숲지기 셔츠', 'shirt', 1, 0, 6, '천', 'kam', [5000, 'S'], { mr: 3, t: '안전 강화가 높다' });
 iA('sh_oath_s', '서약단의 속옷 (힘)', 'shirt', 1, 0, 4, '천', 'kam', 0, { str: 1 });
 iA('sh_oath_d', '서약단의 속옷 (민첩)', 'shirt', 1, 0, 4, '천', 'kam', 0, { dex: 1 });
 iA('sh_oath_i', '서약단의 속옷 (지능)', 'shirt', 1, 0, 4, '천', 'kam', 0, { int: 1 });
@@ -1348,7 +1348,7 @@ iA('gl_leather', '가죽 장갑', 'gloves', 1, 0, 4, '가죽', 'kam', 400);
 iA('gl_smith', '대장장이의 장갑', 'gloves', 2, 0, 4, '가죽', 'kam', 0, { cf: 10 });
 iA('gl_bear', '곰 발 장갑', 'gloves', 0, 0, 4, '가죽', 'kam', 0, { str: 2 });
 iA('gl_archer', '궁사의 장갑', 'gloves', 1, 0, 4, '가죽', 'a', [19000, 'S'], { hit: 2 });
-iA('gl_steel', '강철 장갑', 'gloves', 2, 0, 4, '강철', 'k', [19000, 'S'], {}, 'steel');
+iA('gl_steel', '강철 장갑', 'gloves', 2, 0, 4, '강철', 'k', [6500, 'S'], {}, 'steel');
 iA('gl_witch', '마녀의 장갑', 'gloves', 2, 0, 4, '천', 'm', 0, { sp: 1 }, 'witch');
 iA('gl_fsilver', '서리은 장갑', 'gloves', 3, 0, 4, '서리은', 'ka', 0, { t: '가볍다' });
 iA('gl_giant', '얼음 거인의 장갑', 'gloves', 4, 0, 4, '서리은', 'k', 0, { dmg: 2, t: '빙결 저항 +20%' });
@@ -1357,7 +1357,7 @@ iA('bt_leather', '가죽 장화', 'boots', 1, 0, 4, '가죽', 'kam', 300);
 iA('bt_dog', '들개 가죽 장화', 'boots', 1, 0, 4, '가죽', 'kam', 0, { mv: 3 });
 iA('bt_iron', '철 장화', 'boots', 2, 0, 4, '철', 'ka', 1500);
 iA('bt_swamp', '늪지 장화', 'boots', 2, 0, 4, '가죽', 'kam', 0, { t: '독 저항 +20%, 늪에서 느려지지 않음' });
-iA('bt_steel', '강철 장화', 'boots', 3, 0, 4, '강철', 'k', [27000, 'S'], {}, 'steel');
+iA('bt_steel', '강철 장화', 'boots', 3, 0, 4, '강철', 'k', [8250, 'S'], {}, 'steel');
 iA('bt_yeti', '설인 털 장화', 'boots', 3, 0, 4, '가죽', 'kam', 0, { rw: 20, t: '얼음 바닥에서 미끄러지지 않음' });
 iA('bt_shadow', '그림자 장화', 'boots', 4, 0, 4, '가죽', 'a', 0, { ev: 1 }, 'shadow');
 iA('bt_lava', '용암 장화', 'boots', 4, 0, 4, '가죽', 'kam', 0, { t: '용암 지형 피해 −50%' });
@@ -1367,7 +1367,7 @@ iA('sd_wood', '나무 방패', 'shield', 1, 40, 4, '나무', 'kam', 100);
 iA('sd_big', '큰 방패', 'shield', 2, 100, 4, '철', 'k', 700);
 iA('sd_bone', '뼈 방패', 'shield', 2, 40, 0, '뼈', 'ka', 0, {}, 'bone');
 iA('sd_orc', '검은엄니 방패', 'shield', 3, 120, 4, '철', 'k', 0, {}, 'orc');
-iA('sd_steel', '강철 방패', 'shield', 3, 120, 4, '강철', 'k', [11000, 'S'], {}, 'steel');
+iA('sd_steel', '강철 방패', 'shield', 3, 120, 4, '강철', 'k', [6500, 'S'], {}, 'steel');
 iA('sd_lizard', '리자드족 방패', 'shield', 3, 80, 4, '비늘', 'k', 0, { rw: 10 });
 iA('sd_fsilver', '서리은 방패', 'shield', 4, 60, 4, '서리은', 'k', 0, { mr: 5, t: '가볍다' });
 iA('sd_garg', '가고일 방패', 'shield', 5, 250, 4, '돌', 'k', 0, { t: '받는 원거리 피해 −5%' });
@@ -1382,7 +1382,7 @@ iC('nk_fang', '굶주림의 목걸이', 'neck', 'kam', 0, { hp: 90, ls: 1 });
 iC('nk_shadow', '그림자 목걸이', 'neck', 'kam', 0, { hp: 170, crit: 2 });
 iC('rg_hunter', '사냥꾼의 반지', 'ring', 'kam', 0, { dmg: 1, hit: 1 });
 iC('rg_guard', '수호의 반지', 'ring', 'kam', 0, { ac: 2, hp: 40 });
-iC('rg_mana', '마나의 반지', 'ring', 'kam', 0, { mp: 60, sp: 1 });
+iC('rg_mana', '마나의 반지', 'ring', 'kam', [10000, 'S'], { mp: 60, sp: 1 });
 iC('rg_claw', '늑대인간의 반지', 'ring', 'kam', 0, { dmg: 1, crit: 1 });
 iC('rg_archer', '해골 궁수의 반지', 'ring', 'kam', 0, { hit: 3, ud: 5 });
 iC('rg_orc', '검은엄니 반지', 'ring', 'kam', 0, { dmg: 3, hit: 3, str: 1 });
@@ -1412,8 +1412,8 @@ iU('hp2', '중급 체력 물약', 0.5, 120, 'HP 90~120 회복 · 재사용 1.5�
 iU('hp3', '상급 체력 물약', 0.5, 300, 'HP 180~230 회복 · 재사용 1.5초', { heal: [180, 230], ic: ['pot_hp3'] });
 iU('pc', '용기의 물약', 0.5, 0, '', { bp: 'c', ic: ['pot_courage'] }); iU('ph', '사냥꾼의 물약', 0.5, 0, '', { bp: 'h', ic: ['pot_hunter'] });
 iU('pw', '지혜의 물약', 0.5, 400, '', { bp: 'w', ic: ['pot_wisdom'] }); iU('ps', '신속 물약', 0.5, 200, '', { bp: 's', ic: ['pot_swift'] });
-iU('scrW', '무기 강화 주문서', 0.2, 40000, '무기 +1 · 안전 강화를 넘기면 실패할 때 무기가 사라져요. 무기 칸을 눌러 강화해요', { ic: ['scroll_wpn'] });
-iU('scrA', '방어구 강화 주문서', 0.2, 15000, '방어구 +1 (AC −1) · 방어구 칸을 눌러 강화해요', { ic: ['scroll_arm'] });
+iU('scrW', '무기 강화 주문서', 0.2, 40000, '무기 +1 · 안전 강화를 넘기면 실패할 때 무기가 사라져요. 무기 칸을 눌러 강화해요', { ic: ['scroll_wpn'], sv: 2000 });
+iU('scrA', '방어구 강화 주문서', 0.2, 15000, '방어구 +1 (AC −1) · 방어구 칸을 눌러 강화해요', { ic: ['scroll_arm'], sv: 800 });
 iU('tp_home', '귀환 주문서', 0.2, 65, '가장 가까운 마을로 돌아간다', { use: 'home', ic: ['scroll_home'] });
 iU('tp_rand', '순간이동 주문서', 0.2, 50, '근처의 무작위 위치로 이동한다', { use: 'rand', ic: ['scroll_tele'] });
 iU('bless', '축복의 주문서', 0.2, 500, '명중 +2, 추가 대미지 +1, AC −2 · 20분', { use: 'buff', bo: { hit: 2, dmg: 1, ac: 2 }, ic: ['scroll_bless'] });
@@ -1445,24 +1445,26 @@ const iM = (id, n, sh, c, sv) => IT[id] = { n, k: 'mat', w: 0.1, sv, st: 1, d: '
   ['i_iron', '철 주괴', 'ingot', '#8a8a90', 0], ['i_steel', '강철 주괴', 'ingot', '#b0b8c0', 0], ['i_silver', '은 주괴', 'ingot', '#e0e4e8', 0], ['i_fsilver', '서리은 주괴', 'ingot', '#a8e0f0', 0], ['i_obsid', '흑요석 판', 'ingot', '#2a2630', 0],
   ['t_hide', '무두질한 질긴 가죽', 'hide', '#b8824a', 0], ['t_fur', '무두질한 잿빛 모피', 'hide', '#a0a0aa', 0], ['t_bear', '무두질한 곰 가죽', 'hide', '#6e4a2c', 0], ['t_yeti', '무두질한 설인 가죽', 'hide', '#f0f4f8', 0]].forEach(a => iM(...a));
 // ---- 제작 (설계서: 제작 재료와 제작법). [장인, 마을('' = 모든 마을), 결과, 수수료, 재료…] 성공률 100%. 장인: smith 대장장이 · tailor 재봉사·가죽공 · jeweler 세공사
-const RCP = [['smith', '', 'i_iron', 30, ['m_iron', 5]], ['smith', '', 'i_steel', 100, ['i_iron', 3], ['m_tool', 1]], ['smith', '', 'i_steel', 100, ['i_iron', 3], ['m_lava', 1]], ['smith', '', 'i_silver', 120, ['m_silver', 5], ['i_iron', 1]], ['smith', '', 'i_fsilver', 600, ['m_fsilver', 5], ['i_silver', 1]], ['smith', '', 'i_obsid', 1200, ['m_obsid', 3], ['m_lava', 5]],
-  ['tailor', '', 't_hide', 20, ['m_hide', 5], ['m_moss', 2]], ['tailor', '', 't_fur', 60, ['m_fur', 5], ['m_moss', 2]], ['tailor', '', 't_bear', 100, ['m_bear', 5], ['m_moss', 2]], ['tailor', '', 't_yeti', 140, ['m_yeti', 5], ['m_moss', 2]], ['jeweler', '', 'm_mstone', 50, ['m_shard', 10]], ['jeweler', '', 'm_hstone', 500, ['m_mstone', 5]],
-  ['smith', 'W', 'sw_kobold', 1500, ['i_steel', 4], ['m_tool', 2], ['m_shard', 5]], ['smith', 'W', 'gs_steel', 2000, ['i_steel', 6], ['m_tool', 3], ['m_shard', 5]], ['smith', 'W', 'bw_harpy', 1500, ['m_wood', 8], ['i_iron', 2], ['m_feather', 10], ['m_shard', 5]], ['smith', 'W', 'st_crystal', 1500, ['m_wood', 5], ['m_thread', 6], ['m_shard', 5]],
-  ['tailor', 'W', 'ar_web', 1000, ['m_thread', 20]], ['tailor', 'W', 'ar_wolf', 1000, ['t_hide', 6], ['m_fang', 10]],
-  ['smith', 'A', 'sw_orc', 15000, ['m_orc', 12], ['m_lizard', 4], ['m_mstone', 2]], ['smith', 'A', 'bw_orc', 15000, ['m_orc', 6], ['m_bear', 6], ['m_mstone', 2]], ['tailor', 'A', 'ar_fur', 4000, ['t_fur', 8], ['m_mstone', 1]], ['tailor', 'A', 'ar_bear', 10000, ['t_bear', 10], ['m_mstone', 2]], ['tailor', 'A', 'gl_bear', 20000, ['m_bear', 50], ['m_mstone', 5]],
-  ['smith', 'M', 'st_spirit', 15000, ['m_charm', 4], ['m_dew', 6], ['m_mstone', 2]], ['tailor', 'M', 'ar_spirit', 10000, ['m_dew', 12], ['m_mstone', 2]], ['smith', 'M', 'sd_lizard', 8000, ['m_lizard', 20], ['i_iron', 4]],
-  ['smith', 'S', 'sw_frost', 40000, ['i_fsilver', 3], ['m_yeti', 4], ['m_mstone', 4]], ['smith', 'S', 'bw_frost', 40000, ['i_fsilver', 2], ['m_frost', 6], ['m_mstone', 4]], ['smith', 'S', 'st_frost', 40000, ['m_crystal', 6], ['m_frost', 6], ['m_mstone', 4]], ['smith', 'S', 'dg_frost', 25000, ['i_fsilver', 2], ['m_frost', 4], ['m_mstone', 2]],
-  ['smith', 'S', 'ar_fsilver', 30000, ['i_fsilver', 6], ['m_mstone', 2]], ['smith', 'S', 'hm_fsilver', 12000, ['i_fsilver', 2], ['m_mstone', 2]], ['smith', 'S', 'gl_fsilver', 12000, ['i_fsilver', 2], ['m_mstone', 2]], ['smith', 'S', 'sd_fsilver', 15000, ['i_fsilver', 3], ['m_mstone', 2]],
-  ['smith', 'S', 'ar_steel', 16500, ['i_steel', 15]], ['smith', 'S', 'hm_steel', 6500, ['i_steel', 6]], ['smith', 'S', 'gl_steel', 9500, ['i_steel', 6]], ['smith', 'S', 'bt_steel', 13500, ['i_steel', 8]], ['smith', 'S', 'sd_steel', 5500, ['i_steel', 10]],
-  ['tailor', 'S', 'sh_linen', 8000, ['m_thread', 30], ['m_wrap', 10], ['m_shadow', 5]], ['tailor', 'S', 'ck_guard', 8000, ['m_wrap', 20]], ['tailor', 'S', 'ar_frostrobe', 25000, ['m_frost', 12], ['m_wrap', 10]], ['tailor', 'S', 'ar_yeti', 25000, ['t_yeti', 12]], ['tailor', 'S', 'bt_yeti', 10000, ['t_yeti', 5]],
+// 서버가 제작법을 번호로 찾는다: 줄의 순서를 바꾸거나 지우지 말고, 새 제작법은 맨 뒤에 붙인다. 장인이 'off'인 줄은 없앤 제작법(고급 마력석)
+const RCP = [['smith', '', 'i_iron', 30, ['m_iron', 5]], ['smith', '', 'i_steel', 100, ['i_iron', 3], ['m_tool', 1]], ['smith', '', 'i_steel', 100, ['i_iron', 3], ['m_lava', 1]], ['smith', '', 'i_silver', 120, ['m_silver', 5], ['i_iron', 1]],
+  ['smith', '', 'i_fsilver', 600, ['m_fsilver', 5], ['i_silver', 1]], ['smith', '', 'i_obsid', 1200, ['m_obsid', 3], ['m_lava', 5]], ['tailor', '', 't_hide', 20, ['m_hide', 5], ['m_moss', 2]], ['tailor', '', 't_fur', 60, ['m_fur', 5], ['m_moss', 2]],
+  ['tailor', '', 't_bear', 100, ['m_bear', 5], ['m_moss', 2]], ['tailor', '', 't_yeti', 140, ['m_yeti', 5], ['m_moss', 2]], ['jeweler', '', 'm_mstone', 50, ['m_shard', 10]], ['off', '', 'm_hstone', 500, ['m_mstone', 5]],
+  ['smith', 'W', 'sw_kobold', 21000, ['i_steel', 4], ['m_tool', 2], ['m_shard', 5]], ['smith', 'W', 'gs_steel', 21000, ['i_steel', 4], ['m_tool', 3], ['m_shard', 5]], ['smith', 'W', 'bw_harpy', 21000, ['m_wood', 20], ['i_iron', 2], ['m_feather', 25], ['m_shard', 10]], ['smith', 'W', 'st_crystal', 21000, ['m_wood', 20], ['m_thread', 40], ['m_shard', 15]],
+  ['tailor', 'W', 'ar_web', 13000, ['m_thread', 50]], ['tailor', 'W', 'ar_wolf', 13000, ['t_hide', 4], ['m_fang', 15]], ['smith', 'A', 'sw_orc', 33000, ['m_orc', 40], ['m_charm', 10], ['m_mstone', 10]], ['smith', 'A', 'bw_orc', 33000, ['m_orc', 25], ['m_bear', 25], ['m_mstone', 10]],
+  ['tailor', 'A', 'ar_fur', 16000, ['t_fur', 6], ['m_mstone', 2]], ['tailor', 'A', 'ar_bear', 33000, ['t_bear', 9], ['m_mstone', 3]], ['tailor', 'A', 'gl_bear', 13000, ['m_bear', 20], ['m_mstone', 4]], ['smith', 'M', 'st_spirit', 15000, ['m_charm', 4], ['m_dew', 6], ['m_mstone', 2]],
+  ['tailor', 'M', 'ar_spirit', 10000, ['m_dew', 12], ['m_mstone', 2]], ['smith', 'M', 'sd_lizard', 8000, ['m_lizard', 20], ['i_iron', 4]], ['smith', 'S', 'sw_frost', 40000, ['i_fsilver', 3], ['m_yeti', 4], ['m_mstone', 4]], ['smith', 'S', 'bw_frost', 40000, ['i_fsilver', 2], ['m_frost', 6], ['m_mstone', 4]],
+  ['smith', 'S', 'st_frost', 40000, ['m_crystal', 6], ['m_frost', 6], ['m_mstone', 4]], ['smith', 'S', 'dg_frost', 25000, ['i_fsilver', 2], ['m_frost', 4], ['m_mstone', 2]], ['smith', 'S', 'ar_fsilver', 30000, ['i_fsilver', 6], ['m_mstone', 2]], ['smith', 'S', 'hm_fsilver', 12000, ['i_fsilver', 2], ['m_mstone', 2]],
+  ['smith', 'S', 'gl_fsilver', 12000, ['i_fsilver', 2], ['m_mstone', 2]], ['smith', 'S', 'sd_fsilver', 15000, ['i_fsilver', 3], ['m_mstone', 2]], ['smith', 'S', 'ar_steel', 33000, ['i_steel', 6]], ['smith', 'S', 'hm_steel', 13000, ['i_steel', 2]],
+  ['smith', 'S', 'gl_steel', 13000, ['i_steel', 2]], ['smith', 'S', 'bt_steel', 16500, ['i_steel', 3]], ['smith', 'S', 'sd_steel', 13000, ['i_steel', 2]], ['tailor', 'S', 'sh_linen', 8000, ['m_thread', 30], ['m_wrap', 10], ['m_shadow', 5]],
+  ['tailor', 'S', 'ck_guard', 8000, ['m_wrap', 20]], ['tailor', 'S', 'ar_frostrobe', 25000, ['m_frost', 12], ['m_wrap', 10]], ['tailor', 'S', 'ar_yeti', 25000, ['t_yeti', 12]], ['tailor', 'S', 'bt_yeti', 10000, ['t_yeti', 5]],
   ['smith', 'H', 'sw_witch', 80000, ['i_fsilver', 5], ['m_shadow', 10], ['m_hstone', 1]], ['smith', 'H', 'sw_obsid', 100000, ['i_obsid', 3], ['m_heart', 2], ['m_hstone', 1]], ['smith', 'H', 'gs_obsid', 150000, ['i_obsid', 5], ['m_heart', 3], ['m_hstone', 2]], ['smith', 'H', 'bw_obsid', 100000, ['m_bark', 8], ['m_heart', 2], ['m_hstone', 1]],
-  ['smith', 'H', 'st_obsid', 100000, ['m_bark', 6], ['m_shadow', 6], ['m_heart', 2], ['m_hstone', 1]], ['smith', 'H', 'ar_obsid', 80000, ['i_obsid', 6], ['m_heart', 2], ['m_hstone', 1]],
-  ['tailor', 'H', 'ar_abyss', 60000, ['m_shadow', 30], ['m_hstone', 1]], ['tailor', 'H', 'ar_shadow', 60000, ['m_shadow', 15], ['t_yeti', 10], ['m_hstone', 1]], ['tailor', 'H', 'ck_shadow', 30000, ['m_shadow', 15], ['m_hstone', 1]],
-  // 세공사: 재료는 장신구 표, 수수료는 설계서 범위(2,000~30,000) 안에서 구간에 맞춰 잡은 값
-  ['jeweler', 'W', 'nk_tooth', 2000, ['m_fang', 20]], ['jeweler', 'W', 'er_sap', 2000, ['m_sap', 20]], ['jeweler', 'W', 'rg_hunter', 3000, ['m_fang', 10], ['m_shard', 5]],
-  ['jeweler', 'A', 'rg_guard', 8000, ['i_silver', 3]], ['jeweler', 'A', 'rg_mana', 8000, ['m_ash', 30]], ['jeweler', 'A', 'bl_bear', 8000, ['m_bear', 30]], ['jeweler', 'A', 'bl_warrior', 10000, ['m_charm', 20]],
+  ['smith', 'H', 'st_obsid', 100000, ['m_bark', 6], ['m_shadow', 6], ['m_heart', 2], ['m_hstone', 1]], ['smith', 'H', 'ar_obsid', 80000, ['i_obsid', 6], ['m_heart', 2], ['m_hstone', 1]], ['tailor', 'H', 'ar_abyss', 60000, ['m_shadow', 30], ['m_hstone', 1]], ['tailor', 'H', 'ar_shadow', 60000, ['m_shadow', 15], ['t_yeti', 10], ['m_hstone', 1]],
+  ['tailor', 'H', 'ck_shadow', 30000, ['m_shadow', 15], ['m_hstone', 1]], ['jeweler', 'W', 'nk_tooth', 1500, ['m_fang', 10]], ['jeweler', 'W', 'er_sap', 2500, ['m_sap', 7]], ['jeweler', 'W', 'rg_hunter', 1500, ['m_fang', 5], ['m_shard', 4]],
+  ['jeweler', 'A', 'rg_guard', 10000, ['i_silver', 3]], ['jeweler', 'A', 'rg_mana', 20000, ['m_ash', 40]], ['jeweler', 'A', 'bl_bear', 10000, ['m_bear', 20]], ['jeweler', 'A', 'bl_warrior', 10000, ['m_charm', 15]],
   ['jeweler', 'S', 'er_crystal', 15000, ['m_crystal', 30]], ['jeweler', 'S', 'bl_yeti', 20000, ['m_yeti', 30]], ['jeweler', 'H', 'er_curse', 30000, ['m_bark', 40]], ['jeweler', 'H', 'nk_shadow', 30000, ['m_shadow', 40]],
-  ['jeweler', 'M', 'bl_fire', 20000, ['m_heart', 5], ['bl_orc', 1]], ['jeweler', 'M', 'bl_water', 20000, ['m_dew', 20], ['bl_orc', 1]], ['jeweler', 'M', 'bl_wind', 20000, ['m_feather', 40], ['bl_orc', 1]], ['jeweler', 'M', 'bl_earth', 20000, ['m_crystal', 20], ['bl_orc', 1]]];
+  ['jeweler', 'M', 'bl_fire', 20000, ['m_heart', 5], ['bl_orc', 1]], ['jeweler', 'M', 'bl_water', 20000, ['m_dew', 20], ['bl_orc', 1]], ['jeweler', 'M', 'bl_wind', 20000, ['m_feather', 40], ['bl_orc', 1]], ['jeweler', 'M', 'bl_earth', 20000, ['m_crystal', 20], ['bl_orc', 1]],
+  ['smith', '', 'ar_chain', 16000, ['i_iron', 8], ['m_tool', 4], ['m_fang', 10]], ['smith', '', 'ar_ranger', 33000, ['i_silver', 4], ['m_bear', 30]], ['tailor', '', 'ck_ranger', 13000, ['m_bear', 15], ['m_feather', 12]], ['tailor', '', 'sh_ranger', 10000, ['m_thread', 20], ['m_hide', 8]],
+  ['smith', '', 'st_silver', 33000, ['i_silver', 3], ['m_wood', 20], ['m_mstone', 24]], ['tailor', '', 'ar_shroud', 20000, ['m_ash', 30], ['m_thread', 18]], ['smith', '', 'ax_orc', 33000, ['m_orc', 40], ['m_charm', 10], ['m_mstone', 10]], ['smith', '', 'st_orc', 33000, ['m_charm', 30], ['m_mstone', 24]]];
 // ---- 드롭: 몬스터마다 특색 하나(물약·대박·용기·무기 …) + 공통 표. 장비는 레벨대(5레벨 묶음)별로 놓고, 몬스터 이름이 붙은 장비는 그 몬스터가 직접 떨군다.
 /*DROPS<*/
 // generated by tools/drops/build.py — edit the tables there, not here. DROP[monster] = [trait, gold multiplier, [[item | @pool | $, chance, min, max, named, weekly share L/B/Z/D], ...]]
@@ -1852,7 +1854,7 @@ function unequip(s) { const e = eqOf(s); if (!e || P.dead) return; if (bagUsed()
 // online the server owns the class kit (enchant levels and which pieces are off); nothing else is in the bag there yet
 function netGear(y) { S.eq = {}; S.bag = []; const off = Array.isArray(y.off) ? y.off : []; for (const k in y.en || {}) { const id = KIT[CID][k]; if (!id) continue; const b = { id, en: y.en[k] || 0, ns: 1 }; if (off.indexOf(k) >= 0) S.bag.push(b); else S.eq[k] = b; } }
 // ---- 상점 (설계서 상점 규칙): 소모품·기본 장비는 마을 상인, 비싼 것은 적힌 마을에서만. 되팔 때는 구입가의 40%, 재료는 매입가
-const SHOP = { tab: 'use' }, SHOP_USE = ['hp1', 'hp2', 'hp3', 'pw', 'ps', 'tp_home', 'tp_rand', 'bless', 'holy', 'scrW', 'scrA'];
+const SHOP = { tab: 'use' }, SHOP_USE = ['hp1', 'hp2', 'hp3', 'pw', 'ps', 'tp_home', 'tp_rand', 'bless', 'holy'];   /* 강화 주문서는 팔지 않는다: 우두머리와 정해진 몬스터에게서만 */
 const townN = () => WORLD ? tpHere().n : '하르벤 마을';
 const sellP = it => it.sv != null ? it.sv : it.pr ? Math.floor(it.pr * 0.4) : it.k === 'wpn' ? (it.ws[1] + it.wl[1]) * 25 + it.add * 100 : it.ac != null ? 200 + it.ac * 250 : it.acc ? 600 : 0;   // 상점에서 팔지 않는 장비는 설계서에 되파는 값이 없어 임시 값
 function shopHtml() { const tn = townN(), tab = SHOP.tab, row = (ic, name, d, btns) => `<div class="item">${ic}<div><b>${name}</b>${d}</div>${btns}</div>`;
@@ -1958,7 +1960,7 @@ const GCLAN = [
   { n: '새벽서약', cr: 'cr_sun', lv: 2, min: 1, d: '서로 돕는 따뜻한 혈맹. 처음이라면 여기서 시작하세요.' },
   { n: '검은돛', cr: 'cr_raven', lv: 6, min: 30, d: '해안과 던전을 누비는 정예 혈맹. Lv30 이상만 받습니다.' },
   { n: '가시장미', cr: 'cr_rose', lv: 5, min: 20, d: '마법사와 엘프가 많은 혈맹. 차분하게 성장합니다.' }];
-const GSHOP = [['hp3', 10, 60, 1], ['tp_home', 10, 20, 1], ['bless', 1, 40, 1], ['holy', 1, 30, 1], ['c_exp', 1, 300, 3], ['scrA', 1, 1500, 5], ['scrW', 1, 4000, 8]];
+const GSHOP = [['hp3', 10, 60, 1], ['tp_home', 10, 20, 1], ['bless', 1, 40, 1], ['holy', 1, 30, 1], ['c_exp', 1, 300, 3]];
 const GDNM = ['붉은달', '서리검', '바람결', '흑요석', '은빛화살', '잿불', '밤까마귀', '철벽', '노을빛', '푸른늑대', '무쇠심장', '들불', '별사냥꾼', '고요한숲', '칼바람', '검은서약', '새벽별', '천둥곰', '그림자발', '황금사자', '얼음꽃', '피의맹세', '떠돌이', '돌방패', '하늘매', '불꽃손', '안개걸음', '깊은물', '여명', '모래폭풍', '은방울', '가시덤불'];
 const GLINE = ['오늘 사냥터 사람 많네요', '수고 많으세요!', '혈맹 창고에 물약 조금 넣어 뒀어요', '누가 같이 던전 가실 분?', '방금 강화 성공했어요 ㅎㅎ', '그라드 야영지 쪽 몬스터 잘 나와요', '오늘도 출석 완료!', '보스 잡으러 갈 사람 모여요', '무게 꽉 차서 마을 갑니다', '다들 화이팅입니다', '드랍 운이 좋네요 오늘', '군주님 오셨습니까!'];
 const GCLS = ['knight', 'archer', 'mage', 'archer'];
@@ -2548,7 +2550,7 @@ function craftHtml(kind) { const who = CRAFT_AS[kind], tn = townN(), L = RCP.map
   for (const [r, i] of L) { const it = IT[r[2]], fee = rcpFee(r), ok = S.gold >= fee && r.slice(4).every(([id, n]) => have(id) >= n);
     h += `<div class="item">${iIcon(r[2])}<div><b>${it.n}</b>${it.st ? '' : idesc(it).replace(/<br>/g, ' · ') + '<br>'}${r.slice(4).map(([id, n]) => `<span class="${have(id) >= n ? 'ok' : 'no'}">${IT[id].n} ${have(id)}/${n}</span>`).join(' · ')}</div><button class="btn${ok ? '' : ' off'}" data-a="cr_${i}">${fmt(fee)}</button></div>`; }
   return h + `</div><button class="x" data-a="close" aria-label="닫기">✕</button>`; }
-function craft(i) { const r = RCP[i], fee = rcpFee(r), it = IT[r[2]]; if (S.gold < fee) { toast('루엔이 부족합니다'); return; } if (!r.slice(4).every(([id, n]) => have(id) >= n)) { toast('재료가 부족합니다'); return; }
+function craft(i) { const r = RCP[i]; if (!r || r[0] === 'off') return; const fee = rcpFee(r), it = IT[r[2]]; if (S.gold < fee) { toast('루엔이 부족합니다'); return; } if (!r.slice(4).every(([id, n]) => have(id) >= n)) { toast('재료가 부족합니다'); return; }
   if (WT.lv >= 3 || bagUsed() >= bagN() && !have(r[2])) { toast(WT.lv >= 3 ? '무게 100% — 더 들 수 없습니다' : '가방이 가득 찼습니다'); return; }
   if (ONL) { svOp('craft', { i, cf: ST.cf || 0 }).then(x => { if (x.err) { svErr(x); return; } log(`${it.n}을(를) 만들었습니다.`); toast('제작 완료'); if (dlgKind && $('modal').classList.contains('on')) openDlg(dlgKind); }); return; }
   for (const [id, n] of r.slice(4)) take(id, n); S.gold -= fee; give(r[2], 1); log(`${it.n}을(를) 만들었습니다.`); toast('제작 완료'); save(); }
@@ -2640,8 +2642,8 @@ function baseLearn(quiet) { if (NET) return; for (const s of SKL) if (s.src === 
 const BKSV = { 5: 100, 10: 300, 15: 800, 20: 3000, 25: 6000, 30: 10000, 35: 20000, 40: 30000, 45: 50000, 50: 80000, 55: 120000, 60: 200000, 65: 320000, 70: 500000 };
 // 스킬을 얻는 길은 셋: 기본 제공 (그 레벨이 되면 저절로) · 상점 판매 (아무 마을 상인의 '스킬북' 칸, 비싸다) · 드랍 전용 (정해진 몬스터 한 종만, 20만 마리에 1번)
 // 드랍 전용 책은 몬스터마다 한 권씩만 겹치지 않게 나눠 두었다 (드랍 표 DROP의 'bk_' 항목, tools/drops/build.py BOOKDROP). 다른 직업 책도 떨어지고, 상인이 아주 비싸게 사 준다
-const SKSRC = { knight: { base: 'k_shove s2 s3', shop: 'k_taunt k_def k_wall k_guard' }, archer: { base: 'a_trap s2 s3 n_bark', shop: 'a_roll a_frost n_eagle n_regen' }, mage: { base: 'm_mshield m_heal m_frost', shop: 'm_blink m_haste m_tornado s2 m_gheal m_mheal' } };
-const BKBUY = { 20: 150000, 25: 250000, 30: 400000, 35: 600000, 50: 1200000 };   // 상점에서 사는 값
+const SKSRC = { knight: { base: 'k_shove s2 s3', shop: 'k_taunt k_def k_wall k_guard' }, archer: { base: 'a_trap s2 s3 n_bark', shop: 'a_roll a_frost n_eagle n_regen' }, mage: { base: 'm_mshield m_heal m_frost', shop: 'm_chain m_blink m_haste m_tornado s2 m_gheal m_mheal' } };
+const BKBUY = { 15: 100000, 20: 150000, 25: 250000, 30: 400000, 35: 600000, 50: 1200000 };   // 상점에서 사는 값
 const BKSELL = { 15: 500000, 25: 800000, 30: 1000000, 35: 1500000, 40: 2000000, 45: 2500000, 50: 3000000, 55: 4000000, 60: 5000000, 65: 6000000, 70: 8000000 };   // 드랍 전용 책을 상인에게 팔 때 값
 const skSrc = (c, s) => s.lv <= 1 || s.gift ? 'base' : SKSRC[c].base.split(' ').includes(s.id) ? 'base' : SKSRC[c].shop.split(' ').includes(s.id) ? 'shop' : 'drop';
 for (const c in SKD) for (const s of SKD[c]) s.src = skSrc(c, s);
@@ -5201,9 +5203,9 @@ const QD = [
     ask: '어서 오게, 신참. 초원에 나가기 전에 몸부터 풀어야지. 훈련장의 허수아비를 15번 제대로 맞혀 보게. 공격 버튼과 스킬을 섞어 써 보는 걸 잊지 말고.', wait: '아직이군. 허수아비는 쓰러지지 않으니 마음껏 두들기게.', done: '좋은 솜씨야! 이 정도면 초원에 나가도 되겠어. 남쪽 길 끝 야영지의 사냥꾼 에드릭을 찾아가 보게.' },
   { t: '초원의 어린 늑대', d: '어린 늑대 처치', goal: 10, giver: 'hunter', ev: 'young', at: [0, 81], rw: { gold: 250, exp: 500, pot: 10 },
     ask: '교관이 보냈다고? 마침 잘 왔네. 바람결 초원 입구에 어린 늑대들이 너무 불어났어. 녀석들은 먼저 덤비지 않으니 연습 상대로 딱이지. 10마리만 줄여 주게.', wait: '어린 늑대는 야영지 바로 남쪽 풀밭에 몰려 있다네.', done: '깔끔하군! 자, 수고비일세. 물약도 좀 챙겨 가게.' },
-  { t: '숲 멧돼지 사냥', d: '숲 멧돼지 처치', goal: 8, giver: 'hunter', ev: 'boar', at: [-6, 118], rw: { gold: 600, exp: 2500, scrA: 1 },
+  { t: '숲 멧돼지 사냥', d: '숲 멧돼지 처치', goal: 8, giver: 'hunter', ev: 'boar', at: [-6, 118], rw: { gold: 1500, exp: 2500, pot: 10 },
     ask: '초원 남쪽 끝의 숲 멧돼지(Lv 11)들이 밭을 다 헤집고 다니네. 초원 안쪽의 뱀과 새끼 멧돼지로 힘을 기른 뒤(Lv 8쯤), 8마리를 처치해 주게.', wait: '숲 멧돼지는 초원 안쪽을 지나 남쪽 끝을 어슬렁거리지.', done: '대단해! 이건 내가 아껴 두던 방어구 강화 주문서라네.' },
-  { t: '잿빛 송곳니', d: '잿빛 송곳니 처치', goal: 1, giver: 'hunter', ev: 'boss', at: [23, 97], rw: { gold: 2000, exp: 8000, scrW: 1 },
+  { t: '잿빛 송곳니', d: '잿빛 송곳니 처치', goal: 1, giver: 'hunter', ev: 'boss', at: [23, 97], rw: { gold: 6000, exp: 8000, pot: 20 },
     ask: '짐승들이 이렇게 날뛰는 건 우두머리 때문이야. 동쪽 바위 굴의 잿빛 송곳니(Lv 12)… 덩치가 보통 늑대의 두 배는 되지. 준비가 됐다면 녀석을 쓰러뜨려 주게.', wait: '잿빛 송곳니는 초원 동쪽 끝 바위 굴에 산다네. 물약을 넉넉히 챙기게.', done: '정말 해냈군! 초원에 평화가 돌아오겠어. 마을 경비병도 자네를 찾고 있었다네.' },
   NET ? { t: '마을을 지켜라', d: '굶주린 늑대 처치', goal: 20, giver: 'guard', ev: 'hungry', rep: 1, at: [52, 2], rw: { gold: 5000, exp: 2000 },
     ask: '여행자여, 굶주린 늑대들이 동쪽 성벽 밖과 초원 남쪽 끝을 배회하고 있소. 녀석들은 매우 사납소. 처치해 주겠소?', wait: '굶주린 늑대는 동쪽 성벽 바깥에 특히 많소.', done: '정말 고맙소, 여행자여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.' }
@@ -5333,7 +5335,7 @@ function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CAS
   else if (kind === 'hunter') h = `<h3>사냥꾼 에드릭</h3>${questDlg('hunter') || '<p>초원은 바람이 좋지. 사냥에 필요한 물약은 여기서도 살 수 있네.</p>'}<div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약 ×10</b>야영지 특가</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (!NET && /^(merchant|shop|peddler)$/.test(kind)) h = shopHtml();
   else if (!NET && CRAFT_AS[kind]) h = craftHtml(kind);
-  else if (kind === 'merchant' || kind === 'shop') h = `<h3>마을 상인</h3><p>어서 오세요! 여행에 필요한 물건이 있답니다. (보유 루엔 ${fmt(S.gold)})</p><div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약 ×10</b>한 번에 10개</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="item">${potIcon(BP.s.col)}<div><b>신속 물약</b>${BP.s.d} · 보유 ${S.bp.s}개</div><button class="btn" data-a="buyS">200 루엔</button></div><div class="item">${ICON_SCROLL}<div><b>무기 강화 주문서</b>무기 +1 · 안전 강화 이후엔 실패하면 무기가 사라져요 · 보유 ${S.scrW}장</div><button class="btn" data-a="buyW">30,000 루엔</button></div><div class="item">${ICON_SCROLL}<div><b>방어구 강화 주문서</b>방어구 +1 (AC -1) · 보유 ${S.scrA}장</div><button class="btn" data-a="buyA">15,000 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'merchant' || kind === 'shop') h = `<h3>마을 상인</h3><p>어서 오세요! 여행에 필요한 물건이 있답니다. (보유 루엔 ${fmt(S.gold)})</p><div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약 ×10</b>한 번에 10개</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="item">${potIcon(BP.s.col)}<div><b>신속 물약</b>${BP.s.d} · 보유 ${S.bp.s}개</div><button class="btn" data-a="buyS">200 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'teleporter' && WORLD) h = tpHtml();
   else if (!NET && kind === 'seria') h = enchHtml(kind);
   else if (NPC_TALK[kind]) h = `<h3>${esc(giverName(kind) || kind)}</h3><p>${NPC_TALK[kind]}</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
@@ -5412,7 +5414,7 @@ function invHtml() { const st = ST.st, sel = INV.sel, bagL = bagItems(), items =
 // online shop: buying and selling go through the server (the legacy buttons map to the same items)
 function svShop(k) { let id, n, sell = null;
   if (k.startsWith('ss_')) { const i = k.lastIndexOf('_'); sell = k.slice(3, i); n = +k.slice(i + 1); }
-  else if (k.startsWith('sb_')) { const i = k.lastIndexOf('_'); id = k.slice(3, i); n = +k.slice(i + 1); } else { id = { buy1: 'hp1', buy10: 'hp1', buyW: 'scrW', buyA: 'scrA', buyS: 'ps' }[k]; n = k === 'buy10' ? 10 : 1; }
+  else if (k.startsWith('sb_')) { const i = k.lastIndexOf('_'); id = k.slice(3, i); n = +k.slice(i + 1); } else { id = { buy1: 'hp1', buy10: 'hp1', buyS: 'ps' }[k]; n = k === 'buy10' ? 10 : 1; }
   const re = () => { if ($('modal').classList.contains('on')) openDlg(dlgKind); };
   if (sell) { const c = sell, nm = c[0] === 'c' ? IT[c.slice(2)].n : iname(S.bag[+c.slice(1)] || {}); svOp('sell', { c, n, sell: 1 }).then(x => { if (x.err) { svErr(x); return; } log(`${nm}${x.r.n > 1 ? ' ' + x.r.n + '개' : ''}을(를) 팔았습니다. (+${fmt(x.r.gold)} 루엔)`); INV.sel = ''; re(); }); return; }
   const it = IT[id]; if (!it) return; if (S.gold < it.pr * n) { toast('루엔이 부족합니다'); return; }
@@ -5431,7 +5433,7 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'go') { closeDlg(); questGo(); }
   else if (k === 'qacc') { S.qa = 1; S.qn = 0; save(); renderQuest(); const q = curQ(); log(`[${q.t}] 수락 — ${q.d} ${qGoal()}`); toast('퀘스트 수락'); openDlg(dlgKind); }
   else if (k === 'qrw') qReward();
-  else if (ONL && /^(sb_|buy1$|buy10$|buyW$|buyA$|buyS$|ss_)/.test(k)) svShop(k);
+  else if (ONL && /^(sb_|buy1$|buy10$|buyS$|ss_)/.test(k)) svShop(k);
   else if (NET && /^buy/.test(k)) netBuy(k);
   else if (/^g(cr_|make$|join_|tab_|day$|don_|nt|leave|rec$|put_|get_|buy_)/.test(k)) gdAct(k);
   else if (/^mk/.test(k)) mkAct(k);
@@ -5463,7 +5465,6 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k.startsWith('uneq_')) { unequip(k.slice(5)); openDlg(dlgKind); }
   else if (k.startsWith('drop_')) { const c = k.slice(5); if (INV.drop === c) { INV.drop = ''; INV.sel = ''; bagOut(c, 0, 0); } else INV.drop = c; openDlg(dlgKind); }
   else if (k === 'buy1' || k === 'buy10') { const n = k === 'buy1' ? 1 : 10, cost = n * 30; if (S.gold >= cost && give('hp1', n)) { S.gold -= cost; log(`하급 체력 물약 ${n}개를 구입했습니다.`); save(); openDlg(dlgKind); } else toast('루엔이 부족합니다'); }
-  else if (k === 'buyW' || k === 'buyA') { const cost = k === 'buyW' ? 30000 : 15000; if (S.gold >= cost) { S.gold -= cost; if (k === 'buyW') S.scrW++; else S.scrA++; log(`${k === 'buyW' ? '무기' : '방어구'} 강화 주문서를 구입했습니다.`); save(); openDlg('shop'); } else toast('루엔이 부족합니다'); }
   else if (k === 'buyS') { if (S.gold >= 200) { S.gold -= 200; S.bp.s++; log('신속 물약을 구입했습니다.'); save(); openDlg(dlgKind); } else toast('루엔이 부족합니다'); }
   else if (k.startsWith('dr_')) { if (drink(k.slice(3))) openDlg('bag'); }
   else if (k === 'bagx_do') { bagExpand(); if ((S.bx || 0) >= BAGX.length) INV.sel = ''; openDlg(dlgKind); }

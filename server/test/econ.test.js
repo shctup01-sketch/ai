@@ -78,7 +78,8 @@ test('shop, sell, enchant, craft, bag', async () => {
   try {
     let r = await T.op('buy', { id: 'ar_sage', n: 1 }); assert.equal(r.j.err, 'not_sold');
     r = await T.op('buy', { id: 'hp1', n: 5 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.pot, 15); assert.equal(r.j.g.gold, 300 - 5 * E.IT.hp1.pr);
-    r = await T.op('buy', { id: 'scrW', n: 1 }); assert.equal(r.j.err, 'gold');
+    r = await T.op('buy', { id: 'scrW', n: 1 }); assert.equal(r.j.err, 'not_sold');   // enchant scrolls are no longer sold
+    r = await T.op('buy', { id: 'hp3', n: 99 }); assert.equal(r.j.err, 'gold');
     r = await T.op('sell', { c: 'c_hp1', n: 2, sell: 1 }); assert.equal(r.j.g.pot, 13); assert.equal(r.j.r.gold, 2 * E.IT.hp1.sv);
     // enchant: give scrolls through the db (as if bought), then enchant the weapon up to its safe level
     const d = await T.get(); d.scrW = 3; d._sv.gs = d._sv.gs || 0; T.db.saveChar('hero01', T.cid, d);
@@ -86,6 +87,10 @@ test('shop, sell, enchant, craft, bag', async () => {
     if (safe > 0) { assert.equal(r.j.r.ok, 1); assert.equal(r.j.g.eq.wpn.en, 1); } assert.equal(r.j.g.scrW, 2);
     r = await T.op('enchant', { slot: 'ring1' }); assert.equal(r.j.err, 'bad_slot');
     r = await T.op('craft', { i: 0 }); assert.equal(r.j.err, 'mats');
+    r = await T.op('craft', { i: 11 }); assert.equal(r.j.err, 'bad_recipe');   // 고급 마력석: the recipe is gone, its number stays
+    { const d2 = await T.get(); d2.gold = 100000; d2.bag.push({ id: 'i_iron', n: 8 }, { id: 'm_tool', n: 4 }, { id: 'm_fang', n: 10 }); T.db.saveChar('hero01', T.cid, d2);
+      const i = E.RCP.findIndex(x => x[2] === 'ar_chain'); assert.equal(i, 68); r = await T.op('craft', { i }); assert.equal(r.j.r.id, 'ar_chain'); assert.equal(r.j.r.fee, 16000);
+      const d3 = await T.get(); assert.equal(d3.gold, 84000); assert.ok(d3.bag.some(b => b.id === 'ar_chain')); assert.ok(!d3.bag.some(b => b.id === 'i_iron' || b.id === 'm_tool' || b.id === 'm_fang')); }
     r = await T.op('bagx', {}); assert.equal(r.j.err, 'gold');
     r = await T.op('nope', {}); assert.equal(r.j.err, 'bad_op');
   } finally { T.stop(); }

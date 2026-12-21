@@ -101,7 +101,7 @@
     crow:   { name: '들판 까마귀',     mv: [3.9, 1.7], lv: 8,  hp: 58,  ac: 8,  hitB: 3,  dmg: [1, 4, 6],  sc: 0.7, aggro: 0,   exp: 68,  gold: 15, pot: 0.1,  re: 8 },
     gob:    { name: '곡식 도둑 고블린', mv: [3.0, 1.0], lv: 10, hp: 82, ac: 8, hitB: 4,  dmg: [1, 6, 4],  sc: 0.9, aggro: 3.0, exp: 90,  gold: 22, pot: 0.15, re: 9 },
     boss:   { name: '잿빛 송곳니', mv: [3.4, 0.8], lv: 25, hp: 1200, ac: -6, hitB: 10, dmg: [3, 8, 8],  sc: 1.4, aggro: 4.2, exp: 1500, gold: [1500, 2600], pot: 1,    re: 60, boss: 1,
-      drops: { pot: 5, scrA: 1, scrW: 0.5, buffPots: 10 } },   // scrW = chance; buffPots = random 용기/사냥꾼/지혜 mix
+      drops: { scrA: 1, scrW: 1 } },   // 확정: 방어구 · 무기 강화 주문서 한 장씩. 잡으면 다음 출몰 시각(하루 두 번)까지 나오지 않는다 (re는 쓰지 않음)
   };
   // which kind stands on the n-th point of each map spawn list (client SPAWN_MIX is the same table)
   R.spawnMix = { mill: ['golem', 'golem', 'crow', 'golem', 'crow', 'golem', 'crow', 'crow', 'golem', 'crow', 'gob', 'gob', 'gob', 'gob', 'gob', 'gob'], hills: ['sheep', 'sheep', 'sheep', 'fox', 'ram', 'sheep', 'sheep', 'sheep', 'fox', 'sheep', 'sheep', 'ram', 'fox', 'sheep'], coast: ['crab', 'gull', 'crab', 'turtle', 'gull', 'crab', 'crab', 'gull', 'turtle', 'crab', 'gull', 'crab', 'turtle', 'gull'], young: ['young', 'rat', 'young', 'hare', 'young', 'snake', 'rat', 'young', 'stray'], grey: ['grey', 'boar', 'spider', 'grey', 'treant', 'boar', 'grey', 'wscout'], wolves: ['hungry', 'hdog', 'fboar', 'hungry', 'raider', 'bear', 'hungry', 'raider'] };

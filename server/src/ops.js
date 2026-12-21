@@ -101,7 +101,7 @@ class Ops {
 
   // ---- crafting: the recipe's materials and fee for its result (cf: the hero's craft discount, at most 30%)
   op_craft(d, a) {
-    const r = RCP[int(a.i)]; if (!r) return { err: 'bad_recipe' }; const fee = Math.round(r[3] * (1 - Math.min(30, Math.max(0, num(a.cf))) / 100));
+    const r = RCP[int(a.i)]; if (!r || r[0] === 'off') return { err: 'bad_recipe' }; const fee = Math.round(r[3] * (1 - Math.min(30, Math.max(0, num(a.cf))) / 100));
     if (int(d.gold) < fee) return { err: 'gold' }; if (!r.slice(4).every(([id, n]) => E.have(d, id) >= n)) return { err: 'mats' };
     for (const [id, n] of r.slice(4)) E.take(d, id, n); d.gold = int(d.gold) - fee; E.give(d, r[2], 1); return { r: { id: r[2], fee } };
   }

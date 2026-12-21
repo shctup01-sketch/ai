@@ -46,7 +46,7 @@ function goHome(m) { m.state = 'home'; m.tgt = null; m.hp = m.max; m.dmgBy.clear
 // One AI step. Returns nothing; emits events through zone.
 function tickMob(zone, m, dt) {
   if (m.kind === KIND.scare) return;
-  if (m.dead) { m.deadT += dt; if (m.deadT > R.mobs[m.type].re) zone.respawn(m); return; }
+  if (m.dead) { m.deadT += dt; if (m.backAt ? Date.now() >= m.backAt : m.deadT > R.mobs[m.type].re) { m.backAt = 0; zone.respawn(m); } return; }   // a boss waits for its next hour (zone.js sets backAt)
   if (m.animT > 0) { m.animT -= dt; if (m.animT <= 0) { m.animT = 0; m.a = A.idle; } }
   if (m.biteT >= 0) {           // bite lands at the hit frame if the target is still close
     m.biteT -= dt;
