@@ -1158,7 +1158,8 @@ const S0 = JSON.stringify(S);   // a new character starts from this state
 // 캐릭터 저장: SAVE_KEY:u:<캐릭터 id>. 로그인: sessionStorage(탭을 닫으면 끝) · 자동 로그인을 고르면 localStorage에 아이디와 서버만.
 const ACC = { key: 'draen-acc-v1' + (ONL ? ONL.sfx : ''), sk: 'draen-sess' + (ONL ? ONL.sfx : ''), MAX: 6, IDS: ['knight_m', 'archer_m', 'archer_f', 'mage_m', 'mage_f', 'knight_f'],
   ST: { knight: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, archer: { str: 11, dex: 18, con: 14, int: 10, wis: 11, cha: 10 }, mage: { str: 8, dex: 10, con: 12, int: 18, wis: 16, cha: 10 } },
-  SRV: [{ id: 'draen', n: '드라엔', d: '시작의 대륙 · 처음이라면 이곳', tag: '추천' }, { id: 'ashveil', n: '잿빛 장막', d: '안개에 잠긴 북부 대륙', tag: '' }, { id: 'bloodmoon', n: '핏빛 달', d: '붉은 달이 뜨는 남부 대륙', tag: '신규' }],
+  /* only the test server is listed for now. The other two are kept (off: 1) and come back by taking the flag away; their saved characters are untouched */
+  SRV: [{ id: 'draen', n: '드라엔', d: '테스트 서버 · 지금은 이곳만 열려 있어요', tag: '테스트' }, { id: 'ashveil', n: '잿빛 장막', d: '안개에 잠긴 북부 대륙', tag: '', off: 1 }, { id: 'bloodmoon', n: '핏빛 달', d: '붉은 달이 뜨는 남부 대륙', tag: '신규', off: 1 }].filter(v => !v.off),
   db() { let d = null; try { d = JSON.parse(localStorage.getItem(ACC.key) || 'null'); } catch (e) {} if (!d || typeof d !== 'object' || !d.u) d = { u: {}, n: {} }; if (!d.n) d.n = {}; return d; },
   put(d) { try { localStorage.setItem(ACC.key, JSON.stringify(d)); return true; } catch (e) { return false; } },
   ck: cid => SAVE_KEY + ':u:' + cid,
