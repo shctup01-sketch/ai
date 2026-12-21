@@ -3605,7 +3605,7 @@ function sfRoom(x, z) { if (blocked(x, z, 0.55)) return false; const N = 33, H =
   return false; }
 const sfSeen = (x, z) => { const X = sx(x), Y = sy(z), M = 70; return X > cam.x - M && X < cam.x + VW + M && Y > cam.y - M - 40 && Y < cam.y + VH + M; };
 // an aggressive monster brought out by the hero's walking has seen who woke it: it comes (m.seek: a trot until it is within 10 m)
-function sfSpawn(s, fill) { if (s.mob && !s.mob.rm) return; if (clock < s.ready) return; const d = Math.hypot(s.x - P.x, s.z - P.z); if (d > SF.R) return; if (fill ? d < 9 : sfSeen(s.x, s.z)) return; const m = spawnMob(s.type, s.k ? [s.x, s.z] : free([s.x, s.z])); m.site = s; if (s.blk) m.blk = s.blk; if (!fill) { m.spawnT = 0.8; if (MT[s.type].aggro > 0 && !ZN.safe && !P.dead && !s.boss) { m.state = 'chase'; m.seek = 1; } } s.mob = m; mobs.push(m); }
+function sfSpawn(s, fill) { if (s.mob && !s.mob.rm) return; if (clock < s.ready) return; const d = Math.hypot(s.x - P.x, s.z - P.z); if (d > SF.R) return; if (fill ? d < 9 : sfSeen(s.x, s.z)) return; const m = spawnMob(s.type, s.k ? [s.x, s.z] : free([s.x, s.z])); m.site = s; if (s.blk) m.blk = s.blk; if (!fill) m.spawnT = 0.8; s.mob = m; mobs.push(m); }
 function sfScan(fill) { for (const s of SF.fixed) sfSpawn(s, fill); if (!WORLD) return; const C = SF.C, i0 = Math.floor((P.x - SF.R) / C), i1 = Math.floor((P.x + SF.R) / C), j0 = Math.floor((P.z - SF.R) / C), j1 = Math.floor((P.z + SF.R) / C);
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = sfCell(i, j); if (c) for (const s of c.s) sfSpawn(s, fill); }
   if (SF.cells.size > 500) for (const [k, c] of SF.cells) if ((Math.abs((c.cx + 0.5) * C - P.x) > 130 || Math.abs((c.cz + 0.5) * C - P.z) > 130) && !c.s.some(s => s.mob && !s.mob.rm)) SF.cells.delete(k);
@@ -3857,12 +3857,14 @@ function updateFx(dt) {
 // image (tileable detail patterns are laid over it per material), a cell grid (blocked / zone / material) and a list of props from shared atlases.
 let WORLD = null, WP = [], wT = 0, tpT = 0, WZ = null;
 const WB = 256, WBLK = new Map(), WK = 39.6 / 26.83, C45 = Math.SQRT1_2, NBIN = 16, PAT = {}, PATP = {};
+const AGGK = /^(회색 늑대|숲 거미|해골 광부|붉은갈기 하이에나|바위 트롤|묘지 망령|구울|굶주린 곰|오크 늑대 기수|해골 항해사|붉은두건 해적|안개 세이렌|늪악어 전사|리자드맨 창병|사막 미라|사막 전갈|설인|그림자 늑대|마녀의 피조물|용암 사냥개|그림자 암살자|타락한 기사)$/;
 const MATN = ['soil', 'grass', 'sand', 'rock', 'cobble', 'flag', 'dark', 'water', 'lava', 'snow', 'farm', 'swamp', 'ice', 'litter', 'salt', 'cave', 'dcrypt', 'dtower', 'dprison', 'plaza'];
 const inOld = (x, z, m) => { const X = (x + z) * C45, Z = (z - x) * C45; return X > -182 + m && X < 179.2 - m && Z > -165.2 + m && Z < 173.6 - m; };
 const under = () => P.x > 6000;   // dungeon floors lie far to the east of the continent
 let WPR = null;
 function wInit(w, props) { WORLD = w; WPR = props.props; WP = Object.values(props.props); WPH = props.ph || null; for (const p of WP) if (p.an) p.anP = p.an.map(n => props.props[n]).filter(Boolean); Object.assign(MT, w.mt); tankApply();   // an: frames the prop cycles (fluttering banners)
-  if (!NET) for (const k in MT) { const T = MT[k]; if (T.lv <= 10 && !T.elite && !T.boss) T.aggro = 0; }   // the first hunting grounds (Lv1~10): only elites and bosses attack first; everything else waits to be hit
+  /* who attacks first: bosses, elites, and a few hunters per ground (AGGK). Everything else waits to be hit, so a hunting ground no longer mobs the hero all at once */
+  for (const k in MT) { const T = MT[k]; if (!T.elite && !T.boss && !(T.lv > 10 && AGGK.test(T.name))) T.aggro = 0; }
   for (const n of MATN) { const im = new Image(); im.onload = () => ARR++; blobImg(im, `world/m_${n}.webp`); PAT[n] = im; } }
 // depth of a wide prop, strip by strip: the front edge of its footprint under each 32 px column (a house or a cliff is in front of you on one side, behind you on the other)
 // only built things are cut into depth strips (a walker passes along a long wall); rocks, crags and cliffs heap against each other and their strips
