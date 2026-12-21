@@ -156,7 +156,9 @@ class Live {
     p.hb = Math.min(hm * 1.5, p.hb + (now - p.hbT) * (hm * 0.3 + 40)); p.hbT = now;
     if (h > p.hpE) { const g = Math.min(h - p.hpE, p.hb); p.hb -= g; p.hpE += g; } else p.hpE = h;
     if (p.hpE <= 0) this.down(p); else if (h > p.hpE + 1) this.send(p, { t: 'hp', v: Math.floor(p.hpE) }); }
-  down(p) { p.down = 1; p.dead = true; p.sawDead = 0; p.hpE = 0; this.send(p, { t: 'hp', v: 0 }); }
+  // a client already lying dead on its own screen has shown it: without that, one put down a second time while it lay there (silent, so
+  // its HP went stale) never showed "dead" again after reviving and stayed down - no hits either way - until it reconnected
+  down(p) { p.sawDead = p.dead ? 1 : 0; p.down = 1; p.dead = true; p.hpE = 0; this.send(p, { t: 'hp', v: 0 }); }
 
   hello(p, m) {
     if (m.v !== VERSION) return this.err(p, 'version');
@@ -207,7 +209,7 @@ class Live {
       const now = Date.now() / 1000;
       for (const [q, mob, v, k] of r.wild.tick(0.1, ps)) { if (q.pet) { this.send(q.own, { t: 'mh', id: mob.id, v, k, pt: q.i }); continue; }
         this.send(q, { t: 'mh', id: mob.id, v, k }); if (q.hpE != null && !q.down) q.hpE -= v; }
-      for (const p of ps) if (!p.down && p.hpE != null && p.hpE <= 0 && now - (p.hpT || 0) > 1.5) this.down(p); }
+      for (const p of ps) if (!p.down && !p.dead && p.hpE != null && p.hpE <= 0 && now - (p.hpT || 0) > 1.5) this.down(p); }
     for (const r of this.realms.values()) for (const p of r.ps.values()) {
       let vis = r.near(p, VIEW_X, VIEW_Z);
       if (vis.length > MAX_SEEN) { const x = p.x, z = p.z; vis.sort((a, b) => ((a.x - x) ** 2 + (a.z - z) ** 2) - ((b.x - x) ** 2 + (b.z - z) ** 2)); vis.length = MAX_SEEN; }

@@ -152,3 +152,22 @@ test('live: teleports — portals, return points, a blink, a teleport scroll; th
     b.ws.close();
   } finally { B.stop(); }
 });
+
+test('live: one who died on their own screen and lay there is hit and hits again after reviving, without reconnecting', async () => {
+  const B = await boot();
+  try {
+    const ka = await B.acct('rrrr', '부활'), a = await B.join(ka, -9504, 5544); await a.wait(m => m.t === 's' && m.ma);
+    const W = B.live.realms.get('draen').wild, m = [...W.mobs.values()][0], mx = Math.round(m.x * 100), mz = Math.round(m.z * 100);
+    B.put(a, mx + 300, mz); a.send({ t: 'mv', x: mx + 300, z: mz, d: 0, a: 0, f: 0, h: 100, hm: 100 }); await new Promise(r => setTimeout(r, 100));
+    const p = [...B.live.realms.get('draen').ps.values()][0];
+    // dies by its own count, then says nothing more while it lies there (nothing changes on its screen)
+    a.send({ t: 'mv', x: mx + 300, z: mz, d: 0, a: 5, f: 1, h: 0, hm: 100 }); await new Promise(r => setTimeout(r, 2000));
+    assert.ok(p.dead, 'dead while it lies there');
+    // the old fault, forced: put down by the server while already dead
+    B.live.down(p);
+    a.send({ t: 'mv', x: mx + 301, z: mz, d: 0, a: 0, f: 0, h: 100, hm: 100 }); await new Promise(r => setTimeout(r, 100));
+    assert.ok(!p.dead && !p.down, 'up again after reviving');
+    a.send({ t: 'h', L: [[m.id, 5]] }); await new Promise(r => setTimeout(r, 150)); assert.equal(m.by.get(ka.cid), 5, 'its hits count again');
+    a.ws.close();
+  } finally { B.stop(); }
+});

@@ -1662,8 +1662,9 @@ const MRES = [[/불꽃|화염|용암|불의|지옥견|비룡|흑룡|드라엔/, 
   [/세이렌|거북|게|리자드|악어|개구리|두꺼비|히드라|거머리|갑판|해적/, { water: 30, air: -25 }], [/하피|박쥐|호넷|까마귀|갈매기|독수리|비룡/, { air: 30, earth: -20 }],
   [/해골|좀비|구울|망령|미라|무덤|영면|유령|시체|뼈/, { water: 20, fire: -25 }], [/나무 정령|버섯|덩굴/, { earth: 25, fire: -30 }], [/정령/, { fire: 10, water: 10, air: 10, earth: 10 }]];
 const MRMAG = /주술사|마녀|마법사|술사|정령|망령|서큐버스|인큐버스|뱀머리|드라엔/;
-function mobMag(m) { const T = MT[m.type]; if (!T._mg) { const n = T.name || '', r = {}; for (const [re, o] of MRES) if (re.test(n)) for (const k in o) r[k] = (r[k] || 0) + o[k];
+function mobMag(m) { const T = MT[m.type]; if (!T) return MG0;   /* the training scarecrow is no monster type: no magic resistance (this threw, and the mage's first quest froze) */ if (!T._mg) { const n = T.name || '', r = {}; for (const [re, o] of MRES) if (re.test(n)) for (const k in o) r[k] = (r[k] || 0) + o[k];
     T._mg = { mr: Math.round((T.lv || 1) * 0.5) + (MRMAG.test(n) ? 10 : 0) + (T.boss ? 20 : 0), res: r }; } return T._mg; }
+const MG0 = { mr: 0, res: {} };
 const magHit = m => chance(0.92 + (S.lv - m.lv) * 0.02 - mobMag(m).mr * 0.006);   // 같은 레벨 · MR 0이면 92%, 레벨 1 차이마다 2%, MR 1 = −0.6%
 const spNow = () => (ST.sp || 0) + (CID === 'mage' && P.sb && P.sb.s3 > 0 ? 3 : 0) + (S.bf.w > 0 && CID === 'mage' ? BP.w.sp : 0);
 // 몬스터가 쏜 마법: 레벨과 플레이어 MR로만 빗나가고 (AC·회피 상관없음), 플레이어의 그 속성 저항만큼 깎인다. AC로 막을 수 없게 된 만큼 위력은 ×0.75
@@ -3280,7 +3281,7 @@ const LEAFC = {}; function leafCv(col) { let cv = LEAFC[col]; if (!cv) { cv = LE
 function leaf(c, X, Y, s, rot, al, col) { if (al <= 0.01 || c === NUL) return; c.save(); c.globalAlpha = Math.min(1, al); c.translate(X, Y); c.rotate(rot); c.scale(1, 0.5 + 0.5 * Math.abs(Math.cos(rot * 1.3))); c.drawImage(leafCv(col), -s / 2, -s / 2, s, s); c.restore(); }
 
 // ================= player actions =================
-function nearestMob(maxD, wolvesOnly, pref, screen) { let best = null, bd = maxD; for (const m of mobs) { if (m.dead || (wolvesOnly && m.kind !== 'wolf')) continue; if (screen) { const [X, Y] = toScr(m.x, m.z, 0.5); if (X < 0 || Y < 0 || X > innerWidth || Y > innerHeight) continue; } const d = Math.hypot(m.x - P.x, m.z - P.z) * (pref && m.type !== pref ? 3 : 1); if (d < bd) { bd = d; best = m; } } return best; }
+function nearestMob(maxD, wolvesOnly, pref, screen, only) { let best = null, bd = maxD; for (const m of mobs) { if (m.dead || (wolvesOnly && m.kind !== 'wolf') || (only && m.type !== only)) continue; if (screen) { const [X, Y] = toScr(m.x, m.z, 0.5); if (X < 0 || Y < 0 || X > innerWidth || Y > innerHeight) continue; } const d = Math.hypot(m.x - P.x, m.z - P.z) * (pref && m.type !== pref ? 3 : 1); if (d < bd) { bd = d; best = m; } } return best; }
 // auto battle with nothing on screen: walk on and look. First toward the nearest monster the game knows of (within reach of where the
 // hunt began), else a few strides in a fresh direction (keeping the last heading, turning back toward the start when too far out), never
 // out of this hunting ground and never in a town. Any monster that comes on screen ends the walk at once (the target pick above runs each frame).
@@ -3381,8 +3382,10 @@ function updatePlayer(dt) {
   // auto battle: pick targets, fire skills, drink when low
   if (P.auto && !P.dead && (!P.goal || P.roam) && !P.pick && P.anim !== 'pick') {
     if (P.target && !P.target.dead && !P.engage && !P.dash) P.engage = true;   // a move, a dash (blink, roll) or a hand-picked target dropped the engagement: auto battle takes the target up again instead of standing still
-    // auto battle no longer walks over to pick up drops (줍기 is done by hand: the Z button / clicking the item)
-    if (!P.pick && (!P.target || P.target.dead)) { const q = curQ(), pref = S.qa && q && q.ev !== 'scare' ? q.ev : null; P.target = nearestMob(1e9, true, pref, true); /* TEMP (auto-hunt still under consideration): any monster on screen, was nearestMob(16, true, pref) */ if (P.target) { P.engage = true; if (P.roam) { P.roam = false; P.goal = null; P.path = null; } } else roamStep(dt); }
+    /* between fights auto battle bends for Ruen lying within 9 m (items stay a hand job: the Z button / clicking them). The golden fox, when out, fetches it instead */
+    if (!P.pick && (!P.target || P.target.dead) && !PET) { let g = null, gd = 9; for (const d of drops) { if (d.id !== 'gold' || d.t < DPOP || d.no) continue; const k = Math.hypot(d.tx - P.x, d.tz - P.z); if (k < gd) { gd = k; g = d; } } if (g) { P.target = null; startPick(g, 0); } }
+    /* the running quest's monster comes first: any of them within 40 m (on screen or just off it) before whatever else is on screen */
+    if (!P.pick && (!P.target || P.target.dead)) { const q = curQ(), pref = S.qa && q && q.ev !== 'scare' && S.qn < qGoal() ? q.ev : null; P.target = (pref && nearestMob(40, true, null, false, pref)) || nearestMob(1e9, true, pref, true); /* TEMP (auto-hunt still under consideration): any monster on screen, was nearestMob(16, true, pref) */ if (P.target) { P.engage = true; if (P.roam) { P.roam = false; P.goal = null; P.path = null; } } else roamStep(dt); }
     if (P.target && P.engage) { const ctr = CC.range ? P.target : P; let near = 0; for (const m of mobs) if (!m.dead && Math.hypot(m.x - ctr.x, m.z - ctr.z) < 3) near++; /* auto battle is plain attacks only; a mage also fires the single-target spells it has on the quick bar (fireball, frost bolt) */
       if (CID === 'mage' && !P.wantSkill && P.anim !== 'skill' && (P.aqT = (P.aqT || 0) - dt) <= 0) { P.aqT = 0.3; for (const id of AUTO1) { const s = SKI[id]; if (!s || !known(id) || !S.qs.includes(id) || SK[id].t > 0 || P.mp < skMp(s) + 10) continue; if (id === 's1') { P.wantSkill = 's1'; break; } AUTOQ = 1; let ok = false; try { ok = castSk(id); } finally { AUTOQ = 0; } if (ok) break; } } }
   }
@@ -5167,7 +5170,7 @@ function renderQuest() { const b = $('qBody'); if (tab === 'p') { b.innerHTML = 
 const E2 = (x, z) => { const c = Math.cos(MAP.yaw || 0.7854), s2 = Math.sin(MAP.yaw || 0.7854), w = MAP.ws || 1.4; return [(x * c - z * s2) * w, (x * s2 + z * c) * w]; };
 const T2 = (X, Z) => { const c = Math.cos(MAP.yaw || 0.7854), s2 = Math.sin(MAP.yaw || 0.7854), w = MAP.ws || 1.4; return [(X * c + Z * s2) / w, (-X * s2 + Z * c) / w]; };
 function questGo() { if (P.dead) return; const q = curQ(); P.engage = false; P.target = null;
-  if (!S.qa || S.qn >= qGoal()) { const g2 = npcs.find(n => n.id === q.giver); if (!g2) return; goTo(g2.x + 0.2, g2.z + 1.1); P.talk = g2; log(`${g2.name}에게 이동합니다.`); return; }
+  if (!S.qa || S.qn >= qGoal()) { const g2 = npcs.find(n => n.id === q.giver); if (!g2) return; goTo(g2.x + 0.2, g2.z + 1.1); P.talk = g2; P.talkN = 0; log(`${g2.name}에게 이동합니다.`); return; }
   const [x, z] = E2(q.at[0], q.at[1]); goTo(x, z); if (q.ev !== 'scare') { P.auto = true; syncAuto(); log(`${q.d.replace(' 처치', '')}의 서식지로 이동합니다. (도착하면 자동 전투)`); } else log('훈련장으로 이동합니다.'); }
 // ---- zones: name banner when crossing in, safe areas where monsters give up the chase ----
 const ZONES = [
@@ -6011,7 +6014,7 @@ function gErr(e, where) { try { console.error(e); if (!gErr.s) gErr.s = new Set(
 function frame(t) { try { frame0(t); } catch (e) { lastT = t; gErr(e, 'frame'); try { g.setTransform(1, 0, 0, 1, 0, 0); f2.setTransform(1, 0, 0, 1, 0, 0); } catch (e2) {} } requestAnimationFrame(frame); }
 function frame0(t) {
   const raw = Math.min(0.2, (t - lastT) / 1000 || 0), sub = Math.max(1, Math.ceil(raw / 0.05 - 1e-6)); gqTick(t - lastT); let dt = raw / sub; lastT = t; clock += dt; camDt = raw; if (HIT.stop > 0) { HIT.stop -= raw; dt *= 0.06; }   // hit-stop: the fight freezes for a few hundredths, the camera does not
-  if (P.talk && !P.goal) { const n = P.talk; P.talk = null; if (Math.hypot(n.x - P.x, n.z - P.z) < 2.6) openDlg(n.id); }
+  if (P.talk && !P.goal) { const n = P.talk; /* a walk to someone that gave up part-way (stuck on a corner) sets off again, a few times, rather than leaving the hero standing short of them */ if (Math.hypot(n.x - P.x, n.z - P.z) < 2.6) { P.talk = null; P.talkN = 0; openDlg(n.id); } else if (!P.dead && (P.talkN = (P.talkN || 0) + 1) <= 8) { goTo(n.x + 0.2, n.z + 1.1); P.repath = 0; } else { P.talk = null; P.talkN = 0; } }
   for (let i = 1; i < sub; i++) { clock += dt; wTick(); zoneTick(); updatePlayer(dt); if (NET) updateNet(dt); else updateMobs(dt); updateFx(dt); }
   if (!NET) for (let i = 1; i < (window.__ts | 0); i++) { clock += dt; wTick(); zoneTick(); updatePlayer(dt); updateMobs(dt); updateFx(dt); }   // automated play-throughs run the world several steps per frame
   wTick(); zoneTick(); audioTick(dt); updatePlayer(dt); if (NET) updateNet(dt); else updateMobs(dt); updateFx(dt); if (LIV) livTick(dt); if (tapMark) tapMark.age += dt; { const on = !P.dead && !!nearDrop(9); if (on !== lootOn) { lootOn = on; $('bLoot').classList.toggle('on', on); } }
