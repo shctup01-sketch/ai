@@ -12,6 +12,8 @@ const { Live } = require('./live');
 const { Tickets } = require('./tickets');
 const { Admin } = require('./admin');
 const { Stats } = require('./stats');
+const { Tune } = require('./tune');
+const { Control } = require('./control');
 const path = require('path');
 
 function makeStore() {
@@ -30,8 +32,11 @@ async function main() {
   const gw = new Gateway({ cfg, bus, store, world });
   gw.live = new Live({ cfg, db, tickets: cfg.WILD === '0' ? null : new Tickets() });
   const stats = new Stats({ db }); gw.live.rec = stats; stats.census = () => gw.live.census();
-  gw.api = new Api({ cfg, db, ipOf: req => gw.ipOf(req), live: gw.live, stats });
   gw.admin = new Admin({ cfg, db, ipOf: req => gw.ipOf(req) }); if (gw.admin.boot) await gw.admin.boot;
+  const tune = new Tune({ db, audit: (...x) => gw.admin.audit(...x) });
+  gw.api = new Api({ cfg, db, ipOf: req => gw.ipOf(req), live: gw.live, stats, tune });
+  const control = new Control({ cfg, db, admin: gw.admin, stats, tune, weekly: gw.api.weekly, live: gw.live, world });
+  const ctlT = setInterval(() => { try { control.tick(); } catch (e) { console.error('[control]', e); } }, 60e3); ctlT.unref();
   gw.startHeartbeat();
   await gw.listen();
   console.log(`[draen] listening on ${cfg.HOST}:${cfg.PORT} (ws path /ws) tick ${cfg.TICK_HZ} Hz, snap ${cfg.SNAP_HZ} Hz, max ${cfg.MAX_PLAYERS} players, data ${cfg.DATA_DIR}`);
