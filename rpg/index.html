@@ -1224,7 +1224,8 @@ const DW = { helm: { 천: 5, 가죽: 10, 뼈: 15, 철: 30, 강철: 40, '오크 �
 const TWN = { A: '그라드 야영지', S: '왕도 세리아', W: '하르벤 마을', M: '네벨 마을', H: '베스카 마을' };
 const GEARX = 20;   // 상점에서 파는 완제 장비 값은 표의 20배 (되팔 때 값은 표 기준 그대로)
 const pr2 = (it, p) => { const b = Array.isArray(p) ? p[0] : p; if (Array.isArray(p)) it.tw = TWN[p[1]]; if (b) { it.pr = b * GEARX; it.sv = Math.floor(b * 0.4); } return it; };
-const iW = (id, n, wt, s, l, hit, add, w, safe, mat, cls, p, o) => IT[id] = pr2({ n, k: 'wpn', wt, ws: [1, s, 0], wl: [1, l, 0], hit, add, w, safe, mat, cls, o: o || {}, two: /2$/.test(wt) || wt === 'bow' || wt === 'staff' }, p);
+/* s, l: the old strike pair (small / large target). Monster size no longer matters: one strike value, the middle of the two (wl is kept as a copy) */
+const iW = (id, n, wt, s, l, hit, add, w, safe, mat, cls, p, o) => IT[id] = pr2({ n, k: 'wpn', wt, ws: [1, Math.round((s + l) / 2), 0], wl: [1, Math.round((s + l) / 2), 0], hit, add, w, safe, mat, cls, o: o || {}, two: /2$/.test(wt) || wt === 'bow' || wt === 'staff' }, p);
 /* 리니지 클래식식 MR 강화: 망토 1당 +2, 투구·금속 갑옷 1당 +1, 로브·방패·셔츠는 그대로 */
 const mrPer = it => it.k === 'cloak' ? 2 : it.k === 'helm' || it.k === 'armor' && it.mat !== '천' ? 1 : 0;
 const iA = (id, n, k, ac, w, safe, mat, cls, p, o, set) => IT[id] = pr2({ n, k, ac, w: w || (typeof DW[k] === 'object' ? DW[k][mat] : DW[k]) || 10, safe, mat, cls, o: o || {}, set }, p);
@@ -1232,15 +1233,15 @@ const iC = (id, n, k, cls, p, o, uq) => IT[id] = pr2({ n, k, w: DW[k], cls, o, a
 // ---- 한손검
 iW('sw_app', '견습 장검', 's1', 6, 8, 1, 0, 40, 6, '철', 'ka', 50);
 iW('sw_wind', '하르벤 장검', 's1', 8, 10, 2, 1, 40, 6, '철', 'ka', 800);
-iW('sw_miner', '광부의 넓은 검', 's1', 7, 13, 1, 1, 70, 6, '철', 'ka', 0, { t: '큰 대상용' });
+iW('sw_miner', '광부의 넓은 검', 's1', 7, 13, 1, 1, 70, 6, '철', 'ka', 0);
 iW('sw_kobold', '코볼트족 강철검', 's1', 10, 12, 3, 2, 45, 6, '강철', 'ka', 0, { str: 1 });
-iW('sw_bandit', '도적의 곡도', 's1', 13, 9, 4, 2, 35, 6, '철', 'ka', 0, { t: '작은 대상용' });
+iW('sw_bandit', '도적의 곡도', 's1', 13, 9, 4, 2, 35, 6, '철', 'ka', 0);
 iW('sw_oath', '서약단의 검', 's1', 12, 15, 4, 3, 50, 6, '은', 'ka', [7000, 'A'], { ud: 15 });
 iW('sw_seria', '세리아 근위검', 's1', 14, 16, 5, 3, 40, 6, '강철', 'ka', [11000, 'S']);
 iW('sw_orc', '검은엄니 대도', 's1', 15, 17, 5, 4, 60, 6, '오크 강철', 'ka', 0, { str: 1, hp: 30 });
 iW('sw_sand', '모래 물결검', 's1', 16, 15, 6, 4, 45, 6, '강철', 'ka', 0, { t: '손상되지 않음' });
 iW('sw_frost', '서리은 장검', 's1', 17, 19, 6, 5, 40, 6, '서리은', 'ka', 0, { str: 2, crit: 3, ud: 15 });
-iW('sw_witch', '마녀 사냥꾼의 세검', 's1', 21, 12, 8, 4, 35, 6, '서리은', 'ka', 0, { ud: 15, t: '작은 대상용' });
+iW('sw_witch', '마녀 사냥꾼의 세검', 's1', 21, 12, 8, 4, 35, 6, '서리은', 'ka', 0, { ud: 15 });
 iW('sw_obsid', '흑요석 처형검', 's1', 19, 21, 7, 6, 55, 6, '흑요석', 'ka', 0, { str: 2, pr: [0.03, 'drain', 15] });
 iW('sw_dk', '죽음의 기사의 불꽃검', 's1', 24, 17, 7, 6, 60, 6, '흑요석', 'k', 0, { pr: [0.04, 'hit', 30] });
 iW('sw_thunder', '뇌명의 검', 's1', 22, 20, 7, 6, 50, 6, '서리은', 'k', 0, { pr: [0.1, 'chain', 8] });   // 시험용 (상점·드랍 없음): 때릴 때 10% 확률로 체인 라이트닝
@@ -1248,13 +1249,13 @@ iW('sw_thunder', '뇌명의 검', 's1', 22, 20, 7, 6, 50, 6, '서리은', 'k', 0
 iW('ax_wood', '벌목 도끼', 'ax2', 8, 12, 0, 1, 120, 6, '철', 'k', 400);
 iW('mc_troll', '트롤족 곤봉', 'mc1', 11, 11, 2, 2, 110, 0, '뼈', 'k', 0, { pr: [0.02, 'stun', 1], t: '손상되지 않음' });
 iW('gs_steel', '강철 대검', 's2', 13, 15, 2, 2, 120, 6, '강철', 'k');
-iW('ax_orc', '검은엄니 전투 도끼', 'ax2', 13, 22, 3, 3, 200, 6, '오크 강철', 'k', 0, { t: '큰 대상용' });
+iW('ax_orc', '검은엄니 전투 도끼', 'ax2', 13, 22, 3, 3, 200, 6, '오크 강철', 'k', 0);
 iW('sp_lizard', '리자드족 삼지창', 'sp2', 14, 14, 5, 3, 60, 6, '철', 'k', 0, { reach: 1 });
 iW('gs_oath', '서약단의 대검', 's2', 15, 18, 4, 3, 110, 6, '은', 'k', [12000, 'A'], { ud: 15 });
 iW('gs_giant', '얼음 거인의 대검', 's2', 20, 24, 5, 5, 180, 6, '서리은', 'k', 0, { pr: [0.05, 'slow', 2] });
 iW('gs_obsid', '흑요석 참수검', 's2', 22, 25, 6, 6, 150, 6, '흑요석', 'k', 0, { str: 2 });
 iW('sp_garg', '가고일 석창', 'sp2', 19, 20, 8, 5, 140, 6, '돌', 'k', 0, { reach: 1, t: '손상되지 않음' });
-iW('mc_fire', '불의 수호자의 망치', 'mc2', 18, 27, 5, 6, 220, 6, '흑요석', 'k', 0, { dmg: 5, t: '큰 대상용, 손상되지 않음 (화염 피해 +5 포함)' });
+iW('mc_fire', '불의 수호자의 망치', 'mc2', 18, 27, 5, 6, 220, 6, '흑요석', 'k', 0, { dmg: 5, t: '손상되지 않음 (화염 피해 +5 포함)' });
 // ---- 단검
 iW('dg_app', '견습 단검', 'dg', 4, 3, 2, 0, 15, 6, '철', 'kam', 30);
 iW('dg_gob', '고블린족 독 단검', 'dg', 5, 4, 3, 0, 15, 6, '철', 'kam', 0, { pr: [0.03, 'poison', 3] });
@@ -1765,8 +1766,8 @@ function goldRoll(m, T, jack, gm) { gm = gm || 1; const R = T.boss ? [1, 250, 40
   g = g > 0 ? Math.round(Math.max(20, Math.min(g, GOLDMAX))) : 0;   /* 떨굴 때는 최소 20 루엔 (안 떨구면 0) */ jg = Math.round(Math.min(jg, GOLDMAX - g)); return [g, jg]; }
 // 체력이 큰 몬스터: 곳곳의 사냥터에 이미 사는 몇몇 종을 4~6배 체력으로 (경험치도 같은 배수). 루엔은 늘 떨어뜨리고 대체로 크게 (최대 400),
 // 대박 물건 두 가지(한 단계 위 장비 · 강화 주문서)가 드랍 표에 따로 붙는다
-const TANK = { '허수아비 골렘': 4, '성난 바다거북': 5, '배불뚝이 두꺼비족': 4, '나무 정령': 5, '돌 정령': 6, '갑충 전사': 5, '바위 트롤': 6, '프랑켄슈타인': 5, '쇠가죽 황소': 4,
-  '엄니뿔 거수': 6, '산호 골렘': 5, '바위등 거북 전사': 5, '강철 파수 골렘': 6, '얼음 트롤': 5, '설인': 4, '저주받은 나무': 5, '화염 골렘': 6 };
+const TANK = { '허수아비 골렘': 2, '성난 바다거북': 2, '배불뚝이 두꺼비족': 2, '나무 정령': 2, '돌 정령': 2.5, '갑충 전사': 2, '바위 트롤': 2.5, '프랑켄슈타인': 2, '쇠가죽 황소': 2,
+  '엄니뿔 거수': 2.5, '산호 골렘': 2, '바위등 거북 전사': 2, '강철 파수 골렘': 2.5, '얼음 트롤': 2, '설인': 2, '저주받은 나무': 2, '화염 골렘': 2.5 };   /* halved and more (were 4, 5 and 6 times): the early ones took too long to bring down */
 function loot(m) { const D = DROP[m.type] || DROP[(MT[m.type] || {}).drop] || DROP.w01, L = [], em = m.elite ? 1.5 : 1, gm = (MT[m.type] && MT[m.type].lv >= 20) ? 0.05 : 0.5, add = (id, n) => { if (!IT[id]) return; const o = IT[id].st && L.find(l => l[0] === id); if (o) o[1] += n; else L.push([id, n]); }; let jack = 0; const drm = cbm('dr');
   for (const d of D[2]) { if (!d || !d[0]) continue; if (Math.random() >= (d[1] >= 1 ? 1 : d[1] * em * (d[0] === '$' ? 1 : drm)) * (GEARK(d[0]) ? gm : 1)) continue;   // 완제 장비는 1/2, 20레벨 이상 몬스터는 1/20
     const n = d[2] ? d[2] + Math.floor(Math.random() * (d[3] - d[2] + 1)) : 1, k = d[0];
@@ -1811,12 +1812,12 @@ function updatePet(dt) { if (NET || !S.pet || !have('pet_fox')) { PET = null; re
   const k = v ? mobMoveKA(p, v) : mobKA(p, 'idle'), ms = v ? mobWalkMs(p, v) : k.ms; p.f = Math.floor(p.t * 1000 / ms) % k.n; }
 // ---- 쓰기: 물약(같은 재사용 대기 1.5초), 이동·해제·버프 주문서, 확인
 const potN = () => have('hp1') + have('hp2') + have('hp3');
-const hpPick = () => { const miss = ST.maxHp - P.hp, L = ['hp3', 'hp2', 'hp1'].filter(id => have(id)); return L.find(id => IT[id].heal[1] <= miss) || L[L.length - 1]; };   // the biggest potion that would not be wasted
+const hpPick = () => ['hp1', 'hp2', 'hp3'].find(id => have(id));   // the potion slot drinks the smallest potion held, the one its picture shows: never a bigger one behind the player's back
 function quaff(id) { const it = IT[id], s = SK.pot; if (P.dead || s.t > 0 || !have(id) || (it.heal ? P.hp >= ST.maxHp : P.mp >= ST.maxMp)) return 0; if (NET) { if (id === 'hp1' && netUse('pot')) s.t = s.cd; return 1; }
   take(id, 1); s.t = s.cd; if (it.heal) { const h = it.heal[0] + Math.floor(Math.random() * (it.heal[1] - it.heal[0] + 1)); P.hp = Math.min(ST.maxHp, P.hp + h); addNum(P, h, 'heal'); } else P.mp = Math.min(ST.maxMp, P.mp + it.mana);
   addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7 }); save(); return 1; }
 function useItem(id) { const it = IT[id]; if (P.dead || !it || !have(id)) return; if (it.bp) { drink(it.bp); return; } if (it.heal || it.mana) { quaff(id); return; } if (NET) { toast('온라인에서는 아직 쓸 수 없어요'); return; }
-  if (it.use === 'home' || it.use === 'rand') { if (!WORLD) return; let to = null; if (it.use === 'home') { const T = tpHere(), a = T.a || T.p; to = [a[0], a[1], T.n]; }
+  if (it.use === 'home' || it.use === 'rand') { if (!WORLD) return; let to = null; if (it.use === 'home') { const N = tpHere(), T = (N.c && WORLD.towns.find(q => !q.c && q.t === N.t)) || tpHere(1), a = T.a || T.p;   /* beside a castle: the village of that castle's own land, not whichever village happens to lie a few steps nearer across the border */ to = [a[0], a[1], T.n]; }
     else for (let i = 0; i < 40 && !to; i++) { const a = Math.random() * 6.283, d = 12 + Math.random() * 28, x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d; if (!blocked(x, z, 0.5)) to = [x, z, '']; }
     if (!to) { toast('이동할 곳을 찾지 못했습니다'); return; } if (it.use === 'rand' && SVM.on) livSend({ t: 'tp', k: 'rand' }); take(id, 1); closeDlg(); teleport(to[0], to[1], to[2]); if (!to[2]) log('순간이동했습니다.'); }
   else if (it.use === 'uncurse') { let n = 0; for (const k of SLOTS) { const e = eqOf(k); if (e && e.bl < 0) { e.bl = 0; n++; } } if (!n) { toast('저주받은 장비를 착용하고 있지 않습니다'); return; } take(id, 1); ST = stats(); log('장비의 저주가 풀렸습니다.'); }
@@ -2779,6 +2780,7 @@ function drawMob0(m, a) { const T = MT[m.type] || MT.grey, J = MOB[T.spr]; if (!
   if (J.split) m.ld = [im, sxx, syy, sw, sh, dx - X, dy - Y, dw, dh];
   if (m.dead && T.dragon) { dragonDeathDraw(m, im, sxx, syy, sw, sh, dx, dy, dw, dh); return R; }
   /* the mouse resting on a monster: a red-gold outline around it (its name shows with it, see drawFx) */
+  m.bl = [im, sxx, syy, sw, sh, dx, dy, dw, dh];
   if (!m.dead && m.kind === 'wolf' && mobHover() === m) hovOutline(im, sxx, syy, sw, sh, dx, dy, dw, dh, [255, 176, 120]);
   if (!T.tint && !fl) { g.globalAlpha = a; g.drawImage(im, sxx, syy, sw, sh, dx, dy, dw, dh); g.globalAlpha = 1; return R; }
   if (!fl) { const o = MIM[T.spr], tk = T.tk || (T.tk = JSON.stringify(T.tint)), A = (o.tint || (o.tint = {}))[tk] || (o.tint[tk] = []); let ti = A[k.r];
@@ -2816,7 +2818,7 @@ function setup() {
 // weapon traits (offline rules): undead take more from silver and frost-silver, a blow from behind (the target is not facing the hero) hurts more
 const UDRE = /해골|구울|좀비|망령|미라|시체|역병|영면의 왕|죽음의 기사|뼈 폭군|타락한 기사/, isUD = m => m.kind === 'wolf' && UDRE.test((MT[m.type] || {}).name || '');
 const behind = m => { if (m.kind !== 'wolf') return false; const a = m.dir * Math.PI / 4; return Math.sin(a) * (P.x - m.x) + Math.cos(a) * (P.z - m.z) < 0; };
-function dmgRoll(m, sk) { const d = m.size === 'large' ? ST.wl : ST.ws, crit = Math.random() * 100 < (ST.crit || 5) + (CID === 'archer' && P.sb && P.sb.s3 > 0 ? 10 : 0);
+function dmgRoll(m, sk) { const d = ST.ws, crit = Math.random() * 100 < (ST.crit || 5) + (CID === 'archer' && P.sb && P.sb.s3 > 0 ? 10 : 0);
   let v = (crit ? d[0] * d[1] : dice(d[0], d[1])) + d[2] + ST.dmg + (P.buff > 0 ? 5 : 0) + (P.sb && P.sb.k_berserk > 0 ? 10 : 0) + (P.lionT > clock ? 5 : 0) + (P.sb && P.sb.n_wild > 0 ? 6 : 0) + (S.bf.w > 0 && CID === 'mage' ? BP.w.sp : 0);
   if (sk === 's1') v += dice(2, 12) + 10; else if (sk === 's2') v += dice(1, 10);
   if (!NET) { let k = 1; if (ST.ud && isUD(m)) k += ST.ud / 100; if (ST.back && behind(m)) k += ST.back / 100; if (ST.fire && CID === 'mage') k += ST.fire / 100; if (k > 1) v = Math.round(v * k); }
@@ -3290,7 +3292,7 @@ const LEAFC = {}; function leafCv(col) { let cv = LEAFC[col]; if (!cv) { cv = LE
 function leaf(c, X, Y, s, rot, al, col) { if (al <= 0.01 || c === NUL) return; c.save(); c.globalAlpha = Math.min(1, al); c.translate(X, Y); c.rotate(rot); c.scale(1, 0.5 + 0.5 * Math.abs(Math.cos(rot * 1.3))); c.drawImage(leafCv(col), -s / 2, -s / 2, s, s); c.restore(); }
 
 // ================= player actions =================
-function nearestMob(maxD, wolvesOnly, pref, screen, only) { let best = null, bd = maxD; for (const m of mobs) { if (m.dead || (wolvesOnly && m.kind !== 'wolf') || (only && m.type !== only)) continue; if (screen) { const [X, Y] = toScr(m.x, m.z, 0.5); if (X < 0 || Y < 0 || X > innerWidth || Y > innerHeight) continue; } const d = Math.hypot(m.x - P.x, m.z - P.z) * (pref && m.type !== pref ? 3 : 1); if (d < bd) { bd = d; best = m; } } return best; }
+function nearestMob(maxD, wolvesOnly, pref, screen, only) { let best = null, bd = maxD; for (const m of mobs) { if (m.dead || (wolvesOnly && m.kind !== 'wolf') || (only && m.type !== only) || (P.auto && m.noT > clock)) continue; if (screen) { const [X, Y] = toScr(m.x, m.z, 0.5); if (X < 0 || Y < 0 || X > innerWidth || Y > innerHeight) continue; } const d = Math.hypot(m.x - P.x, m.z - P.z) * (pref && m.type !== pref ? 3 : 1); if (d < bd) { bd = d; best = m; } } return best; }
 // auto battle with nothing on screen: walk on and look. First toward the nearest monster the game knows of (within reach of where the
 // hunt began), else a few strides in a fresh direction (keeping the last heading, turning back toward the start when too far out), never
 // out of this hunting ground and never in a town. Any monster that comes on screen ends the walk at once (the target pick above runs each frame).
@@ -3411,8 +3413,14 @@ function updatePlayer(dt) {
     else if (P.target && !P.target.dead && P.engage) {
       const T = P.target, dx = T.x - P.x, dz = T.z - P.z, d = Math.hypot(dx, dz), reach = (CC.range ? CC.range + (CID === 'archer' && P.sb && P.sb.s3 > 0 ? 6 : 0) : (P.wantSkill === 's2' ? 1.8 : 1.45) + (NET ? 0 : ST.reach * 0.8)) + (T.r || 0.3);
       if (P.inT !== T) { P.inT = T; P.inR = false; } const slack = CC.range ? 1.5 : 0.75; if (P.inR ? d > reach + slack : d > reach - (CC.range ? 0.5 : 0.2)) P.inR = false; else P.inR = true;
-      if (!P.inR) { [mvx, mvz] = routeTo(T.x, T.z); }
-      else { P.dir = dirOf(dx, dz); if (P.wantSkill && P.wantSkill.includes('_')) { const w = P.wantSkill; P.wantSkill = null; castSk(w, true); } else if (P.wantSkill) { const s = SK[P.wantSkill], sm = skMp(SKI[P.wantSkill] || s); if (s.t <= 0 && P.mp >= sm) { P.mp -= sm; s.t = s.cd; startSwing(P.wantSkill); P.cool = 1.25 / aspd() + (NET ? 0.05 : 0); } P.wantSkill = null; } else if (P.cool <= 0 && !NOATK()) { startSwing('atk'); P.cool = (CC.range || NET ? 1.3 : 1.05) / aspd() / (CID === 'archer' && !NET ? ARCH_AS : 1) + (NET ? 0.05 : 0); } }
+      if (!P.inR) { [mvx, mvz] = routeTo(T.x, T.z);
+        /* walking at a target and getting nowhere (a wall, a cliff, water in between): checked every 2 s. Barely moved, or no nearer for 8 s -> first the route is looked for afresh;
+           still no good -> the target is given up for 20 s, and auto battle takes the next nearest monster instead of marching on the spot */
+        if (P.chT !== T) { P.chT = T; P.chX = P.x; P.chZ = P.z; P.chD = d; P.chC = clock; P.chN = 0; P.chF = 0; }
+        else if (clock - P.chC > 2) { const still = Math.hypot(P.x - P.chX, P.z - P.chZ) < 0.7, far = d > P.chD - 0.3; P.chF = far ? P.chF + 1 : 0; P.chN = still ? P.chN + 1 : 0; P.chX = P.x; P.chZ = P.z; P.chC = clock; if (!far) P.chD = d;
+          if (P.chN === 1 || P.chF === 2) { P.cp = null; P.cpT = 0; }
+          else if (P.chN >= 2 || P.chF >= 4) { T.noT = clock + 20; P.chT = null; P.cp = null; P.wantSkill = null; if (P.auto) P.target = null; else P.engage = false; mvx = mvz = 0; } } }
+      else { P.chT = null; P.dir = dirOf(dx, dz); if (P.wantSkill && P.wantSkill.includes('_')) { const w = P.wantSkill; P.wantSkill = null; castSk(w, true); } else if (P.wantSkill) { const s = SK[P.wantSkill], sm = skMp(SKI[P.wantSkill] || s); if (s.t <= 0 && P.mp >= sm) { P.mp -= sm; s.t = s.cd; startSwing(P.wantSkill); P.cool = 1.25 / aspd() + (NET ? 0.05 : 0); } P.wantSkill = null; } else if (P.cool <= 0 && !NOATK()) { startSwing('atk'); P.cool = (CC.range || NET ? 1.3 : 1.05) / aspd() / (CID === 'archer' && !NET ? ARCH_AS : 1) + (NET ? 0.05 : 0); } }
     } else if (P.wantSkill === 's2' && !CC.range) { const s = SK.s2; if (P.mp >= s.mp) { P.mp -= s.mp; s.t = s.cd; startSwing('s2'); P.cool = 1.25 / aspd() + (NET ? 0.05 : 0); } P.wantSkill = null; }
     // the hero only ever moves along its 8 sprite directions (no gliding sideways while facing another way): the heading is the
     // nearest of the 8, then kept while the goal is still less than 45 deg off it, i.e. until the goal lines up with the neighbouring
@@ -3532,7 +3540,7 @@ function updateMobs(dt) {
       if (m.state === 'chase') { const dx = Q.x - m.x, dz = Q.z - m.z, rg = mobRng(m); if (T.dragon && dragonFar(m, dP, dx, dz)) { } else if (rg ? dP > rg || !clearLine(m.x, m.z, Q.x, Q.z) : dP > 0.9 + m.r + Q.r) { vx = dx / dP; vz = dz / dP; mv = mobPace(T); if (m.seek && dP <= 10) m.seek = 0; } else { m.dir = dirOf(dx, dz); if (m.cool <= 0) { m.anim = 'atk'; m.t = 0; m.done = {}; m.cool = 1.7 + Math.random() * 0.5; if (T.dragon) dragonPick(m); } } }
       else if (m.state === 'home') { const dx = m.home[0] - m.x, dz = m.home[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.5) m.state = 'idle'; else { vx = dx / d; vz = dz / d; mv = mobPace(T); } }
       else if (m.state === 'wander') { const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.35) { m.state = 'idle'; m.wait = 2 + Math.random() * 4; } else { vx = dx / d; vz = dz / d; mv = mobPace(T); } }
-      else { m.wait -= dt; if (m.wait <= 0) { const a = Math.random() * 6.28, r = 1 + Math.random() * 3; m.wt = [m.home[0] + Math.cos(a) * r, m.home[1] + Math.sin(a) * r]; { const k = dirOf(m.wt[0] - m.x, m.wt[1] - m.z), d = Math.hypot(m.wt[0] - m.x, m.wt[1] - m.z); m.wt = [m.x + DSX[k] * d, m.z + DSZ[k] * d]; } m.state = blocked(m.wt[0], m.wt[1], 0.5) ? 'idle' : 'wander'; m.wait = 1; } }
+      else { m.wait -= dt; if (m.wait <= 0) { /* a stroll goes only where the whole way is open (not just the far end): up to five places are tried, so a monster beside a wall turns toward the open side */ let ok = false; for (let i = 0; i < 5 && !ok; i++) { const a = Math.random() * 6.28, r = 1 + Math.random() * 3; m.wt = [m.home[0] + Math.cos(a) * r, m.home[1] + Math.sin(a) * r]; { const k = dirOf(m.wt[0] - m.x, m.wt[1] - m.z), d = Math.hypot(m.wt[0] - m.x, m.wt[1] - m.z); m.wt = [m.x + DSX[k] * d, m.z + DSZ[k] * d]; } ok = !blocked(m.wt[0], m.wt[1], 0.5) && clearLine(m.x, m.z, m.wt[0], m.wt[1]); } m.state = ok ? 'wander' : 'idle'; m.wait = 1; m.wst = 0; } }
       // a monster going for the hero (or home) that is held up by a rock, a tree or a wall finds its way round: it asks for a path and walks it
       // until it sees its target in a straight line again
       if (m.slowT > 0) mv *= 0.5; if (m.rootT > 0) mv = 0;
@@ -3541,7 +3549,7 @@ function updateMobs(dt) {
       if (go && m.path && clock > m.pathT && (pfT === clock || (pfT = clock, pfN = 1)) && pfN > 0 && !clearLine(m.x, m.z, tx, tz)) { pfN--; const np = findPath(m.x, m.z, tx, tz); m.path = np && np.length ? np : null; m.pathT = clock + 2; }   // the hero moves: the way is looked up again as it goes
       if (go && m.path) { if (!m.path.length || clearLine(m.x, m.z, tx, tz)) m.path = null; else { const w = m.path[0], dx = w[0] - m.x, dz = w[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.4) m.path.shift(); else { vx = dx / d; vz = dz / d; } } } else if (!go) m.path = null;
       if (mv) { const ox = m.x, oz = m.z; face8(m, vx, vz); vx = DSX[m.dir]; vz = DSZ[m.dir];   // like the hero, monsters walk only along their 8 directions: the body faces the way it really moves (no crab-walk on four legs)
-        let mr = go ? Math.min(m.r, P.r) : m.r; if (go && blocked(m.x, m.z, mr)) mr = 0.02; const mvd = moveEnt(m, vx * mv * dt, vz * mv * dt, mr); if (go && m.path && Math.hypot(m.x - ox, m.z - oz) < mv * dt * 0.5) moveEnt(m, vx * mv * dt, vz * mv * dt, 0.02); else if (!mvd && m.state === 'wander') m.state = 'idle'; if (m.anim !== 'walk') { m.anim = 'walk'; m.t = 0; } m.walkV = mv;   // going for its target a big body squeezes through where the hero can (the same width the path and the line of sight are measured with)
+        let mr = go ? Math.min(m.r, P.r) : m.r; if (go && blocked(m.x, m.z, mr)) mr = 0.02; const mvd = moveEnt(m, vx * mv * dt, vz * mv * dt, mr); if (go && m.path && Math.hypot(m.x - ox, m.z - oz) < mv * dt * 0.5) moveEnt(m, vx * mv * dt, vz * mv * dt, 0.02); else if (m.state === 'wander') { /* held up on its stroll (stopped, or only scraping along something): it does not keep walking into it - a moment later it picks a new, open way */ if (!mvd || Math.hypot(m.x - ox, m.z - oz) < mv * dt * 0.6) { if ((m.wst = (m.wst || 0) + dt) > 0.2) { m.wst = 0; m.state = 'idle'; m.wait = 0.15 + Math.random() * 0.35; } } else m.wst = 0; } if (m.anim !== 'walk') { m.anim = 'walk'; m.t = 0; } m.walkV = mv;   // going for its target a big body squeezes through where the hero can (the same width the path and the line of sight are measured with)
         if (go) { const got = Math.hypot(m.x - ox, m.z - oz), dT = Math.hypot(tx - m.x, tz - m.z); m.stk = got < mv * dt * 0.35 ? (m.stk || 0) + dt : Math.max(0, (m.stk || 0) - dt * 2);
           if (clock > (m.chkT || 0)) { if (m.chkT && !m.path && dT > m.chkD - 0.4) m.stk = 1; m.noP = m.chkT && Math.hypot(m.x - m.chkX, m.z - m.chkZ) < 0.3 ? (m.noP || 0) + 1 : 0; m.chkT = clock + 1.5; m.chkD = dT; m.chkX = m.x; m.chkZ = m.z;
             if (m.noP >= 3) { m.noP = 0; m.path = null; if (m.state === 'chase') { m.state = 'home'; m.seek = 0; m.prov = 0; } else { m.home = [m.x, m.z]; m.state = 'idle'; m.wait = 2; } } }   // sliding along a wall without getting nearer counts as held up too
@@ -3595,7 +3603,10 @@ function fx2Make() { if (FX2.col) return;
   FX2.smoke = fx2Tex(96, 96, (x, y) => { const dx = (x + 0.5) / 48 - 1, dy = (y + 0.5) / 48 - 1, r = Math.hypot(dx, dy), n = fbm(n4, x / 96 * 5 + 3, y / 96 * 5, 4), a = cl01((1 - r * (0.7 + 0.6 * n)) * 1.7); return [74 + 40 * n, 64 + 34 * n, 58 + 28 * n, 235 * a * a]; });
   // burnt ground: soot with ragged edge and streaks thrown outward
   FX2.burn = fx2Tex(128, 128, (x, y) => { const dx = (x + 0.5) / 64 - 1, dy = (y + 0.5) / 64 - 1, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx), st = fbm(n2, a / 6.283 * 64, 0.5, 3), n = fbm(n3, x / 128 * 8, y / 128 * 8, 4), e = cl01((1 - r * (0.75 + 0.5 * n) - (r > 0.4 ? (1 - st) * 0.5 * (r - 0.4) * 3 : 0)) * 2.2); return [22 + 20 * n, 14 + 12 * n, 10 + 8 * n, 235 * e]; }); }
-function fxIm(c, im, X, Y, w, h, rot, al) { if (al <= 0.01 || w < 1) return; c.globalAlpha = Math.min(1, al); if (rot) { c.save(); c.translate(X, Y); c.rotate(rot); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); } else c.drawImage(im, X - w / 2, Y - h / 2, w, h); }
+/* a turned sprite without save()/restore(): the turn is applied and then taken back by its exact inverse. In a crowded fight thousands of these are drawn
+   a frame, and saving the whole canvas state for each one cost more than the drawing itself */
+function fxRot(c, im, X, Y, w, h, rot) { const cs = Math.cos(rot), sn = Math.sin(rot); c.transform(cs, sn, -sn, cs, X, Y); c.drawImage(im, -w / 2, -h / 2, w, h); c.transform(cs, -sn, sn, cs, -(cs * X + sn * Y), sn * X - cs * Y); }
+function fxIm(c, im, X, Y, w, h, rot, al) { if (al <= 0.01 || w < 1) return; c.globalAlpha = Math.min(1, al); if (rot) fxRot(c, im, X, Y, w, h, rot); else c.drawImage(im, X - w / 2, Y - h / 2, w, h); }
 // a scrolling column of fire: two layers rising at different speeds, faded out toward the top through a mask
 function fireCol(c, X, Yb, Yt, W, sc, al, soft) { if (al <= 0.01 || Yb - Yt < 2) return; const x = FX2.tmp.getContext('2d'), s1 = Math.floor((sc * 256) % 256), s2 = Math.floor((sc * 1.7 * 256 + 97) % 256);
   x.globalCompositeOperation = 'copy'; x.globalAlpha = 1; x.drawImage(FX2.col, 0, s1, 96, 256, 0, 0, 96, 256); x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.8; x.drawImage(FX2.col, 0, s2, 96, 256, 22, 0, 52, 256);
@@ -3632,18 +3643,25 @@ function pillarDraw(c, o, X, Y, M) {
   if (v < 0.5) { const s = v / 0.5, e = 1 - Math.pow(1 - s, 3); fxGr(c, 'ring', '#ffe0b0', X, Y, (0.8 + e * 3.6) * M, 0, (1 - s) * 0.9); }
   if (v < 0.16) { const f = 1 - v / 0.16; fxSp(c, 'glow', '#fff6e0', X, Y - 2 * M, 4.5 * M * f, 8 * M * f, 0, f); fxSp(c, 'flash3', '#ffffff', X, Y - 0.6 * M, 4 * M, 4 * M, o.age * 3, f); } }
 // upright sprite (faces the screen) and ground sprite (lies on the ground: squashed by the camera pitch, turning about the vertical)
-function fxSp(c, name, col, X, Y, w, h, rot, al) { if (al <= 0.01) return; c.globalAlpha = Math.min(1, al); const cv = fxTint(name, col); if (rot) { c.save(); c.translate(X, Y); c.rotate(rot); c.drawImage(cv, -w / 2, -h / 2, w, h); c.restore(); } else c.drawImage(cv, X - w / 2, Y - h / 2, w, h); }
+function fxSp(c, name, col, X, Y, w, h, rot, al) { if (al <= 0.01) return; c.globalAlpha = Math.min(1, al); const cv = fxTint(name, col); if (rot) fxRot(c, cv, X, Y, w, h, rot); else c.drawImage(cv, X - w / 2, Y - h / 2, w, h); }
 /* ground decals lie under whatever stands on them: the effect list is run twice a frame, once before the sprites with a context that swallows
    every call (NUL) so that only fxGr draws, onto the game canvas, and once on the effects layer, where fxGr then keeps out (FXG) */
 const NUL = new Proxy(function () {}, { get: (t, p) => p === Symbol.toPrimitive ? () => 0 : NUL, set: () => true, apply: () => NUL }); let FXG = 0, FXB = 0;
+/* an effect whose spot is well off the screen is not drawn at all (10 m to the sides and above, 34 m below for the tall ones); those that follow a body are left alone */
+/* crowd budget: the small hit flashes (a spark, a puff of dust, a splinter of ice) are all drawn until about 110 of them are alive at once - more than one
+   player's biggest spell ever makes. Past that, in a mass fight, an even share of them is left out (each one decided once, so nothing flickers);
+   the spells themselves - pillars, meteors, storms, rings, auras - are never thinned */
+let FXS = 1; const FXSMALL = { spark: 1, puff: 1, iceburst: 1 };
+const fxThin = o => FXS < 1 && FXSMALL[o.t] && !o.big && !(o.r > 1.5) && (o.th === undefined ? (o.th = Math.random()) : o.th) > FXS;
+function fxOff(o) { if (fxThin(o)) return true;  if (o.ent || typeof o.x !== 'number' || typeof o.z !== 'number') return false; const [X, Y] = toScr(o.x, o.z, 0), m = PPM * SC; return X < -10 * m || X > innerWidth + 10 * m || Y < -10 * m || Y > innerHeight + 34 * m; }
 function drawFxGround(kx, ky) { if (!fx.length || !FXT.ok) return; g.save(); g.setTransform(K / SC, 0, 0, K / SC, kx * K, ky * K); g.imageSmoothingEnabled = true;
-  for (const o of fx) { if (o.age < 0 || o.t === 'dbreath' || o.t === 'dburn') continue; const k = o.age / o.life; g.globalCompositeOperation = 'lighter'; if (!skFx(NUL, o, k, SC)) fxTex(NUL, o, k, SC); }
+  for (const o of fx) { if (o.age < 0 || o.t === 'dbreath' || o.t === 'dburn' || fxOff(o)) continue; const k = o.age / o.life; g.globalCompositeOperation = 'lighter'; if (!skFx(NUL, o, k, SC)) fxTex(NUL, o, k, SC); }
   g.restore(); g.imageSmoothingEnabled = false; }
 /* whatever circles the body is drawn in two halves: the far half on the game canvas just before the hero's sprite, so that the body hides it
    (FXB: only what bfx sends to its far side is drawn), the near half on the effects layer over him */
 function drawFxBack(kx, ky, ent) { ent = ent || null; if (!FXT.ok || !fx.some(o => o.t === 'bfx' && o.age >= 0 && (o.ent || null) === ent)) return; g.save(); g.setTransform(K / SC, 0, 0, K / SC, kx * K, ky * K); g.imageSmoothingEnabled = true; g.globalCompositeOperation = 'lighter';
   FXB = 1; for (const o of fx) if (o.t === 'bfx' && o.age >= 0 && (o.ent || null) === ent) bfx(g, o, o.age / o.life, PPM * SC); FXB = 0; g.restore(); g.imageSmoothingEnabled = false; }
-function fxGr(c, name, col, X, Y, R, rot, al) { if (al <= 0.01) return; if (FXB) return; if (c === NUL) c = g; else if (FXG && c === f2) return; c.save(); c.globalAlpha = Math.min(1, al); c.translate(X, Y); c.scale(1, SP); if (rot) c.rotate(rot); c.drawImage(fxTint(name, col), -R, -R, R * 2, R * 2); c.restore(); }
+function fxGr(c, name, col, X, Y, R, rot, al) { if (al <= 0.01) return; if (FXB) return; if (c === NUL) c = g; else if (FXG && c === f2) return; const ga = c.globalAlpha, cs = rot ? Math.cos(rot) : 1, sn = rot ? Math.sin(rot) : 0; c.globalAlpha = Math.min(1, al); c.transform(cs, SP * sn, -sn, SP * cs, X, Y); c.drawImage(fxTint(name, col), -R, -R, R * 2, R * 2); c.transform(cs, -sn, sn / SP, cs / SP, -(cs * X + sn * Y / SP), sn * X - cs * Y / SP); c.globalAlpha = ga; }
 const FXCOL = { knight: '#ffd27a', archer: '#e4ffb4', mage: '#ff9a40' };
 // 휠윈드: the blade's path as a tapered steel crescent swept once round the body at waist height (bright honed edge outside, the trail thinning and
 // cooling behind it), a second fainter after-image, wind dragged round in streaks, dust thrown out along the ground, sparks flung off the tip
@@ -3716,7 +3734,7 @@ function updateFx(dt) {
   updateShots(dt);
   for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.t += dt; if (d.t < DPOP) { const u = d.t / DPOP; d.x = d.ox + (d.tx - d.ox) * u; d.z = d.oz + (d.tz - d.oz) * u; d.h = 0.5 * (1 - u) + Math.sin(u * Math.PI) * 0.9; } else { d.x = d.tx; d.z = d.tz; d.h = 0; if (d.t > DLIFE) drops.splice(i, 1); } }
   updatePet(dt); updateSum(dt);
-  for (const o of fx) if (!o.hold) o.age += dt; for (let i = DEC.length - 1; i >= 0; i--) if ((DEC[i].age += dt) > DEC[i].life) DEC.splice(i, 1); for (let i = fx.length - 1; i >= 0; i--) if (fx[i].age > fx[i].life) fx.splice(i, 1);
+  { let n = 0; for (const o of fx) { if (!o.hold) o.age += dt; if (FXSMALL[o.t] && !o.big) n++; } FXS = n > 110 ? 110 / n : 1; } for (let i = DEC.length - 1; i >= 0; i--) if ((DEC[i].age += dt) > DEC[i].life) DEC.splice(i, 1); for (let i = fx.length - 1; i >= 0; i--) if (fx[i].age > fx[i].life) fx.splice(i, 1);
   for (let i = embers.length - 1; i >= 0; i--) { const e = embers[i]; e.age += dt; if (e.age > e.life) { embers.splice(i, 1); continue; } const dr = Math.exp(-dt * 3.2); e.vx *= dr; e.vz *= dr; e.vh = e.vh * dr + dt * 0.8; e.x += e.vx * dt; e.z += e.vz * dt; e.h = Math.max(0.02, e.h + e.vh * dt); }
   for (const n of nums) n.age += dt; for (let i = nums.length - 1; i >= 0; i--) if (nums[i].age > 1.1) nums.splice(i, 1);
   for (let i = coins.length - 1; i >= 0; i--) { const c = coins[i]; c.t += dt;
@@ -4139,11 +4157,11 @@ function draw() {
       if (!cc || !sameO || ca < cc.a || cb < cc.b || ca + cw > cc.a + cc.w || cb + ch > cc.b + cc.h || cc.seq !== ARR || cc.ins !== INSIDE || cc.k !== K) { if (cc) shut(cc.im); const px = Math.ceil(cw / 3), py = Math.ceil(ch / 3); cc = ent.cov = { a: ca - px, b: cb - py, w: cw + 2 * px, h: ch + 2 * py, O: O.slice(), seq: ARR, ins: INSIDE, k: K, n: 0, im: null, u: 0 }; } cc.u = clock;
       /* only something that has kept the same cover for a third of a second gets a snapshot: one made for a walker is thrown away a few steps later, and in a walled dungeon full of chasing monsters that was a new texture every frame */ if (!cc.im && ++cc.n >= 20 && covN > 0 && cc.w * cc.h < 1.5e6) { covN--; let ok = true; const Rp = [cc.a / K, (cc.a + cc.w) / K, cc.b / K, (cc.b + cc.h) / K]; const im = snap(cc.w, cc.h, x => { x.imageSmoothingEnabled = false; x.setTransform(K, 0, 0, K, -cc.a, -cc.b); for (const o of O) if (!drawSpR(o, Rp, x)) ok = false; }); if (ok) cc.im = im; else { shut(im); cc.n = 0; } } }
     const cim = cc && cc.im; if (cim) g.drawImage(cim, ca - cc.a, cb - cc.b, cw, ch, cx0, cy0, cw / K, ch / K); else { g.save(); g.beginPath(); g.rect(cx0, cy0, cw / K, ch / K); g.clip(); }
-    const gm = it.m && !it.m.dead && it.m.kind === 'wolf' && (it.m === P.target || isBoss(it.m) || it.m.state === 'chase') ? it.m : null, w4 = (R[1] - R[0]) * 0.3, mx0 = R[0] + w4, mx1 = R[1] - w4, my0 = R[2] + (R[3] - R[2]) * 0.45, my1 = R[3] - (R[3] - R[2]) * 0.2; let mc = false;
-    for (const o of O) { if (!cim) drawSpR(o, R); if (it.me && o.x1 > hx0 && o.x0 < hx1 && o.y1 > hy0 && o.y0 < hy1 && occl(o, hx0, hx1, hy0, hy1)) HO.push(o); if (gm && !mc && o.x1 > mx0 && o.x0 < mx1 && o.y1 > my0 && o.y0 < my1 && occl(o, mx0, mx1, my0, my1)) { mc = true; GM2.push(gm); } }
+    const gm = it.m && !it.m.dead && it.m.kind === 'wolf' && GM2.length < 16 ? it.m : null, w4 = (R[1] - R[0]) * 0.3, mx0 = R[0] + w4, mx1 = R[1] - w4, my0 = R[2] + (R[3] - R[2]) * 0.45, my1 = R[3] - (R[3] - R[2]) * 0.2; let mc = false;
+    for (const o of O) { if (!cim) drawSpR(o, R); if (it.me && o.x1 > hx0 && o.x0 < hx1 && o.y1 > hy0 && o.y0 < hy1 && occl(o, hx0, hx1, hy0, hy1)) HO.push(o); if (gm && !mc && o.x1 > mx0 && o.x0 < mx1 && o.y1 > my0 && o.y0 < my1 && occl(o, mx0, mx1, my0, my1)) { mc = true; GM2.push([gm, O]); } }
     if (!cim) g.restore();
   }
-  for (const m of GM2) drawMob(m, 0.55);
+  for (const q of GM2) mobSil(q[0], q[1]);
   ghostHero(HO);
   for (const c of coins) { const X = Math.round(sx(c.x)), Y = Math.round(sy(c.z, c.h)); g.fillStyle = '#5a3a06'; g.fillRect(X - 2, Y - 2, 4, 4); g.fillStyle = (c.t * 12 | 0) % 2 ? '#ffe27a' : '#f2b62a'; g.fillRect(X - 1, Y - 1, 2, 2); }
   drawClouds();
@@ -4172,6 +4190,20 @@ function drawDrop(d) { const X = sx(d.x), Y = sy(d.z, d.h), s = Math.max(16, 1.0
 function drawHero(e) { e = e || P; const ka = e.ka || KA, A = ka[e.anim] || ka.idle, r = A.r, W = CELL * HS; let X = Math.round((sx(e.x) - AX * HS) * K) / K, Y = Math.round((sy(e.z) - AY * HS) * K) / K;
   g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; /* smooth hero sheets (no pixel pass). the attack sheet is rendered with a 1.25x wider camera (room for the raised sword); drawn 1.25x larger about the cell centre so the body matches */ const im = e.sh ? e.sh[r] : IMG['h_' + r], ks = im.ks || A.s || 1, Wk = W * ks, o = (Wk - W) / 2, q = im.trim, fr = Math.min(e.f, (A.n || 8) - 1);
   if (q) { const i = e.dir * 5, u = Wk / HC; g.drawImage(im, fr * q[i + 2], q[i + 4], q[i + 2], q[i + 3], X - o + Math.round(q[i] * u * K) / K, Y - o + Math.round(q[i + 1] * u * K) / K, q[i + 2] * u, q[i + 3] * u); } else g.drawImage(im, fr * HC, e.dir * HC, HC, HC, X - o, Y - o, Wk, Wk); g.restore(); g.imageSmoothingEnabled = false; }
+/* a monster standing behind a tree, a rock or a wall: its silhouette shows through, in one flat colour and only over the part that is hidden.
+   The flat shape of each animation frame (without the soft ground shadow baked into the picture) is made once and kept */
+const MSILC = new Map(); let MSIL = null;
+function mobSil(m, O) { const b = m.bl; if (!b || !b[0] || !b[0].width) return; const [im, sx0, sy0, sw, sh, dx, dy, dw, dh] = b; if (sw < 2 || sh < 2) return;
+  let per = MSILC.get(im); if (!per) { if (MSILC.size > 40) MSILC.clear(); MSILC.set(im, per = new Map()); } const key = sx0 + ',' + sy0; let sil = per.get(key);
+  if (!sil) { if (per.size > 80) per.clear(); sil = document.createElement('canvas'); sil.width = sw; sil.height = sh; const x = sil.getContext('2d', { willReadFrequently: true }); x.drawImage(im, sx0, sy0, sw, sh, 0, 0, sw, sh);
+    try { const D = x.getImageData(0, 0, sw, sh), d = D.data; for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 170) d[i + 3] = 0; else { d[i] = 255; d[i + 1] = 122; d[i + 2] = 92; d[i + 3] = 255; } } x.putImageData(D, 0, 0); } catch (e) { return; } per.set(key, sil); }
+  /* the masked shape is kept per monster and made again only when its frame, its place or what stands in front of it changes: a monster at rest behind a tree costs one picture a frame */
+  const pw = Math.ceil(dw * K) + 2, ph = Math.ceil(dh * K) + 2; let c = m.sl; const same = c && c.sil === sil && c.dx === dx && c.dy === dy && c.k === K && c.O.length === O.length && c.O.every((o, i) => o === O[i]) && !O.some(o => o.an);
+  if (!same) { if (!c) c = m.sl = { cv: document.createElement('canvas') }; c.sil = sil; c.dx = dx; c.dy = dy; c.k = K; c.O = O.slice(); const a = c.cv; if (a.width !== pw || a.height !== ph) { a.width = pw; a.height = ph; } if (!MSIL) MSIL = document.createElement('canvas'); const mk = MSIL; if (mk.width < pw || mk.height < ph) { mk.width = Math.max(mk.width, pw); mk.height = Math.max(mk.height, ph); }
+    const x = a.getContext('2d'), y = mk.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, pw, ph); x.imageSmoothingEnabled = true; x.drawImage(sil, 0, 0, sw, sh, 1, 1, dw * K, dh * K);
+    y.setTransform(1, 0, 0, 1, 0, 0); y.globalAlpha = 1; y.clearRect(0, 0, pw, ph); y.setTransform(K, 0, 0, K, -(dx * K - 1), -(dy * K - 1)); y.imageSmoothingEnabled = false; for (const o of O) drawSp(o, y, 1); y.setTransform(1, 0, 0, 1, 0, 0); y.globalAlpha = 1;
+    x.globalCompositeOperation = 'destination-in'; x.drawImage(mk, 0, 0, pw, ph, 0, 0, pw, ph); x.globalCompositeOperation = 'source-over'; }
+  const ga = g.globalAlpha, sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.globalAlpha = m === P.target ? 0.62 : 0.46; g.drawImage(c.cv, 0, 0, pw, ph, dx - 1 / K, dy - 1 / K, pw / K, ph / K); g.globalAlpha = ga; g.imageSmoothingEnabled = sm; }
 // hero seen through a building or tree: a light rim around the silhouette plus the body at partial opacity
 let GH = null, GA = 0;
 // hero seen through whatever stands in front: the outline and faded body appear only on the hidden part, and only once a real share of the body is hidden
@@ -4758,6 +4790,10 @@ function sayDraw(c, z) {
     c.beginPath(); c.roundRect ? c.roundRect(x0 + 0.5, y0 + 0.5, w, h, 5) : c.rect(x0 + 0.5, y0 + 0.5, w, h); c.fill(); c.stroke();
     c.beginPath(); c.moveTo(X - 5, y0 + h); c.lineTo(X, y0 + h + 6); c.lineTo(X + 5, y0 + h); c.closePath(); c.fill(); c.beginPath(); c.moveTo(X - 5, y0 + h + 0.5); c.lineTo(X, y0 + h + 6); c.lineTo(X + 5, y0 + h + 0.5); c.stroke();
     c.fillStyle = '#f2ead8'; c.textAlign = 'center'; c.textBaseline = 'top'; L.forEach((t, i) => c.fillText(t, X, y0 + 5 + i * lh)); c.restore(); } }
+let BOOMT = null;
+function boomTex() { if (BOOMT) return BOOMT; const mk = (n, fn) => { const cv = document.createElement('canvas'); cv.width = cv.height = n; fn(cv.getContext('2d'), n / 2); return cv; }, rad = stops => mk(128, (x, h) => { const gr = x.createRadialGradient(h, h, 0, h, h, h); for (const [q, v] of stops) gr.addColorStop(q, v); x.fillStyle = gr; x.fillRect(0, 0, h * 2, h * 2); });
+  return BOOMT = { scorch: rad([[0, '#ff8a30'], [1, 'rgba(255,60,0,0)']]), ball: rad([[0, '#fff4c0'], [0.4, '#ff9a30'], [1, 'rgba(255,60,0,0)']]), flash: rad([[0, '#ffffff'], [0.5, 'rgba(255,240,190,.7)'], [1, 'rgba(255,200,120,0)']]),
+    ring: mk(256, (x, h) => { x.strokeStyle = '#ffb060'; x.lineWidth = 3; x.shadowColor = '#ff6a10'; x.shadowBlur = 9; x.beginPath(); x.arc(h, h, h * 0.8, 0, 7); x.stroke(); }) }; }
 function drawFx() {
   const c = f2; c.setTransform(FD, 0, 0, FD, 0, 0); c.clearRect(0, 0, innerWidth, innerHeight); const z = SC; drawNightFx(c);
   const plate = (e, name, col, h, bar, barCol, lv) => { const [X, Y] = toScr(e.x, e.z, h); if (X < -90 || Y < -30 || X > innerWidth + 90 || Y > innerHeight + 40) return; const f1 = Math.round(9 + z * 1.6), t = lv ? `Lv.${lv} ${name}` : name; if (name != null) ctext(c, t, X, Y, `800 ${f1}px "Nanum Myeongjo", serif`, f1, col);
@@ -4770,15 +4806,17 @@ function drawFx() {
   // quest marker over the guard
   const q = curQ(), gd = q && npcs.find(n => n.id === q.giver), mk = q && (!S.qa || S.qn >= qGoal()); if (gd && mk) { const [X, Y] = toScr(gd.x, gd.z, 3.55); const by = Math.sin(clock * 4) * 3, ch = S.qa ? '?' : '!'; const fs = Math.round(18 + z * 4); c.font = `${fs}px "Black Han Sans"`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = '#1a1006'; c.strokeText(ch, X, Y + by); const gr = c.createLinearGradient(0, Y + by - fs * 0.8, 0, Y + by); gr.addColorStop(0, '#f8e0a0'); gr.addColorStop(1, '#c87818'); c.fillStyle = gr; c.fillText(ch, X, Y + by); }
   for (const o of fx) {
-    const k = o.age / o.life; if (o.t === 'dbreath') { dbreathDraw(c, o, z); continue; } if (o.t === 'dburn') { dburnDraw(c, o, z); continue; } FXG = 1; if (skFx(c, o, k, z)) { FXG = 0; continue; } if (FXT.ok && fxTex(c, o, k, z)) { FXG = 0; continue; } FXG = 0;
+    const k = o.age / o.life; if (o.t === 'dbreath') { dbreathDraw(c, o, z); continue; } if (o.t === 'dburn') { dburnDraw(c, o, z); continue; } if (fxOff(o)) continue; FXG = 1; if (skFx(c, o, k, z)) { FXG = 0; continue; } if (FXT.ok && fxTex(c, o, k, z)) { FXG = 0; continue; } FXG = 0;
     if (o.t === 'spark') { const [X, Y] = toScr(o.x, o.z, o.h); const R = (o.big ? 34 : 22) * (0.6 + k) * z / 2; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - k; const gr = c.createRadialGradient(X, Y, 0, X, Y, R); gr.addColorStop(0, '#fffbe0'); gr.addColorStop(0.3, '#ffcf4a'); gr.addColorStop(1, 'rgba(255,120,20,0)'); c.fillStyle = gr; c.beginPath(); c.arc(X, Y, R, 0, 7); c.fill(); c.strokeStyle = '#fff2b0'; c.lineWidth = 2; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.3, r1 = R * 0.3, r2 = R * (1.1 + (i % 2) * 0.5); c.beginPath(); c.moveTo(X + Math.cos(a) * r1, Y + Math.sin(a) * r1); c.lineTo(X + Math.cos(a) * r2, Y + Math.sin(a) * r2); c.stroke(); } c.restore(); }
     else if (o.t === 'crescent') { const [X, Y] = toScr(o.x, o.z, 0.9); const R = 46 * z / 2 * (0.8 + k * 0.4), a0 = -2.4 + k * 1.2; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - k * k; c.translate(X, Y); c.scale(1, 0.75); for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(0, 0, R - i * 5, a0, a0 + 2.6); c.strokeStyle = i ? 'rgba(90,170,255,.55)' : '#e8f6ff'; c.lineWidth = (i ? 9 : 4) * z / 2; c.shadowColor = '#4aa8ff'; c.shadowBlur = 14; c.stroke(); } c.restore(); }
-    else if (o.t === 'boom') { const [X, Y] = toScr(o.x, o.z, o.h || 0.3), [Xg, Yg] = toScr(o.x, o.z, 0), ga = o.h ? 0.3 : 1;   /* ga: a burst up in the air only throws a faint light on the ground */ const R = (0.3 + k * 0.9) * o.r * PPM * z, e = 1 - (1 - k) * (1 - k); c.save(); c.globalCompositeOperation = 'lighter';
-      const Rr = (0.25 + e * 1.15) * o.r * PPM * z; c.globalAlpha = (1 - k) * 0.8 * ga; c.beginPath(); c.ellipse(Xg, Yg, Rr, Rr * SP, 0, 0, 7); c.strokeStyle = '#ffb060'; c.lineWidth = Math.max(1, (1 - k) * 4 * z / 2); c.shadowColor = '#ff6a10'; c.shadowBlur = 10; c.stroke(); c.shadowBlur = 0;   // shock ring on the ground
-      c.globalAlpha = (1 - k) * 0.35 * ga; const gg = c.createRadialGradient(Xg, Yg, 0, Xg, Yg, Rr * 1.2); gg.addColorStop(0, '#ff8a30'); gg.addColorStop(1, 'rgba(255,60,0,0)'); c.fillStyle = gg; c.beginPath(); c.ellipse(Xg, Yg, Rr * 1.2, Rr * 1.2 * SP, 0, 0, 7); c.fill();   // scorch light
-      c.globalAlpha = 1 - k; const gr = c.createRadialGradient(X, Y, 0, X, Y, R); gr.addColorStop(0, '#fff4c0'); gr.addColorStop(0.4, '#ff9a30'); gr.addColorStop(1, 'rgba(255,60,0,0)'); c.fillStyle = gr; c.beginPath(); c.ellipse(X, Y, R, R * Math.max(0.55, SP), 0, 0, 7); c.fill();
-      if (k < 0.3) { const f = 1 - k / 0.3, Rf = o.r * PPM * z * 0.45; c.globalAlpha = f; const fl = c.createRadialGradient(X, Y, 0, X, Y, Rf); fl.addColorStop(0, '#ffffff'); fl.addColorStop(0.5, 'rgba(255,240,190,.7)'); fl.addColorStop(1, 'rgba(255,200,120,0)'); c.fillStyle = fl; c.beginPath(); c.arc(X, Y, Rf, 0, 7); c.fill(); }   // white flash
-      c.restore(); }
+    else if (o.t === 'boom') { const [X, Y] = toScr(o.x, o.z, o.h || 0.3), [Xg, Yg] = toScr(o.x, o.z, 0), ga = o.h ? 0.3 : 1;   /* ga: a burst up in the air only throws a faint light on the ground */ const R = (0.3 + k * 0.9) * o.r * PPM * z, e = 1 - (1 - k) * (1 - k), ca = c.globalAlpha, co = c.globalCompositeOperation; c.globalCompositeOperation = 'lighter';
+      /* the same glows as before, from pictures made once (BOOMT) instead of a blurred stroke and three new gradients per blast per frame: in a crowded fight that was the costliest effect of all */
+      const Rr = (0.25 + e * 1.15) * o.r * PPM * z, T = boomTex(), bt = (im, x, y, rx, ry, al) => { if (al <= 0.01 || rx < 0.5) return; c.globalAlpha = Math.min(1, al); c.drawImage(im, x - rx, y - ry, rx * 2, ry * 2); };
+      bt(T.ring, Xg, Yg, Rr * 1.25, Rr * 1.25 * SP, (1 - k) * 0.8 * ga);   // shock ring on the ground
+      bt(T.scorch, Xg, Yg, Rr * 1.2, Rr * 1.2 * SP, (1 - k) * 0.35 * ga);   // scorch light
+      bt(T.ball, X, Y, R, R * Math.max(0.55, SP), 1 - k);
+      if (k < 0.3) { const Rf = o.r * PPM * z * 0.45; bt(T.flash, X, Y, Rf, Rf, 1 - k / 0.3); }   // white flash
+      c.globalAlpha = ca; c.globalCompositeOperation = co; }
     else if (o.t === 'whirl') { const [X, Y] = toScr(o.x, o.z, 0.7); const R = (1.2 + k * 1.6) * PPM * z; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - k; c.translate(X, Y); c.scale(1, SP); c.rotate(k * 5); for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(0, 0, R * (1 - i * 0.12), i * 2.1, i * 2.1 + 1.9); c.strokeStyle = i ? 'rgba(110,190,255,.6)' : '#eaf8ff'; c.lineWidth = 7 * z / 2; c.shadowColor = '#4aa8ff'; c.shadowBlur = 16; c.stroke(); } c.restore(); }
     else if (o.t === 'cry' || o.t === 'heal' || o.t === 'lvup') { const [X, Y] = toScr(o.x, o.z, 0); const col = o.t === 'heal' ? '120,255,140' : '255,210,90'; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - k; const R = (0.5 + k * 1.6) * PPM * z; c.beginPath(); c.ellipse(X, Y, R, R * SP, 0, 0, 7); c.strokeStyle = `rgb(${col})`; c.lineWidth = 4; c.shadowColor = `rgb(${col})`; c.shadowBlur = 18; c.stroke();
       if (o.t === 'lvup') { const hh = 70 * z, ww = 26 * z; const gr = c.createLinearGradient(0, Y - hh, 0, Y); gr.addColorStop(0, 'rgba(255,220,120,0)'); gr.addColorStop(1, 'rgba(255,220,120,.6)'); c.fillStyle = gr; c.fillRect(X - ww / 2, Y - hh, ww, hh); }
@@ -5116,7 +5154,7 @@ function qHtml() { const tile = (i, a) => { const e = S.qs[i]; return `<button c
   const opt = (code, icon, name, sub) => `<div class="item${cur === code ? ' on' : ''}">${icon}<div><b>${esc(name)}</b>${sub}</div><button class="btn${cur === code ? ' off' : ''}" data-a="qset_${code}">${cur === code ? '등록됨' : '등록'}</button></div>`;
   return `<h3>${qLab(i)}${UI.pc ? ` <small>(키 ${(i % QN + 1) % 10})</small>` : ''}</h3><p class="hint">스킬이나 소모품을 골라 이 칸에 등록합니다. 칸을 길게 누르면${UI.pc ? '(또는 우클릭)' : ''} 언제든 바꿀 수 있어요.</p><div class="list qlist">`
     + SKL.filter(s => !s.pas && known(s.id)).map(s => opt(s.id, ICO(s.ic), s.n, `${s.hp ? 'HP ' + s.hp : 'MP ' + skMp(s)} · ${s.cd ? '재사용 ' + s.cd + '초' : '재사용 없음'}`)).join('')
-    + opt('pot', ICO('pot_hp1'), '체력 물약 (자동)', `가진 체력 물약 중 알맞은 것을 마십니다 (${potN()}개)`)
+    + opt('pot', ICO('pot_hp1'), '체력 물약 (자동)', `가진 체력 물약 중 가장 낮은 등급부터 마십니다 (${potN()}개)`)
     + [...ids].map(id => opt('i:' + id, iIcon(id), IT[id].n, `${have(id)}개 보유`)).join('')
     + `</div><div class="row">${cur ? '<button class="btn" data-a="qclr">비우기</button>' : ''}<button class="btn" data-a="close">닫기</button></div>`; }
 function hud() {
@@ -5127,7 +5165,7 @@ function hud() {
   { // every effect on the hero: skill buffs, potion buffs, the blessing / holy scroll; the quest panel then moves down to clear the row
     const sb = Object.keys(P.sb || {}).filter(k => P.sb[k] > 0 && SKI[k] && SKI[k].sb), bs = Object.keys(S.bss).filter(id => S.bss[id] > 0 && IT[id]), tm = v => v >= 60 ? Math.ceil(v / 60) + '분' : Math.ceil(v);
     setv('bufs', Object.keys(BP).map(k => S.bf[k] > 0 ? k + tm(S.bf[k]) : '').join('') + '|' + sb.map(k => k + tm(P.sb[k])).join() + '|' + bs.map(id => id + tm(S.bss[id])).join() + '|' + (cblOn() ? Math.ceil((S.cbl - Date.now()) / DAY) : ''), () => { $('bufs').innerHTML = sb.map(k => `<i class="bi sk" title="${esc(SKI[k].n)}">${ICO(SKI[k].ic)}<b>${tm(P.sb[k])}</b></i>`).join('') + Object.keys(BP).filter(k => S.bf[k] > 0).map(k => `<i class="bi" style="--c:${BP[k].col}" title="${BP[k].name}">${BP_ICON[k] ? ICO(BP_ICON[k]) : BP[k].name[0]}<b>${tm(S.bf[k])}</b></i>`).join('') + bs.map(id => `<i class="bi sc" title="${esc(IT[id].n)}">${iIcon(id)}<b>${tm(S.bss[id])}</b></i>`).join('') + (cblOn() ? `<i class="bi sc" title="드라엔의 축복">${ICO('a_c_bless')}<b>${Math.ceil((S.cbl - Date.now()) / DAY)}일</b></i>` : ''); qpFit(); }); }
-  setv('qart', Object.keys(S.ar || {}).join() + '|' + Object.keys(S.abx || {}).join() + '|' + S.qs.join() + '|' + S.qp + '|' + S.hq + '|' + S.ab.join() + '|' + S.abp + '|' + Math.floor(clock), qPaint);
+  setv('qart', Object.keys(S.ar || {}).join() + '|' + Object.keys(S.abx || {}).join() + '|' + S.qs.join() + '|' + S.qp + '|' + S.hq + '|' + S.ab.join() + '|' + S.abp + '|' + hpPick() + '|' + Math.floor(clock), qPaint);
   for (const { k: sk, i: si, b, cd, ct, cn } of ALLS) { const i = sk + si, e = sGet(sk, si), s = qSk(e), p = s ? Math.ceil(s.t / s.cd * 180) * 2 : 0, id = e && !SK[e] ? e.slice(2) : null;
     setv('cd' + i, p, p => cd.style.background = p > 0 ? `conic-gradient(rgba(0,0,0,.66) ${p}deg, transparent 0)` : 'none');
     setv('ct' + i, s && s.t > 0 ? Math.ceil(s.t) : '', v => ct.textContent = v);
@@ -5264,7 +5302,7 @@ const TADJ = { 1: [2, 5], 2: [1, 3], 3: [2, 4, 6], 4: [3, 5, 6], 5: [1, 4, 6], 6
 function surfacePos(x, z) { for (let k = 0; k < 16 && z > 7000; k++) { let best = null;
     for (const p of WORLD.portals) { if (Math.abs(p.p[0] - x) > 600 || Math.abs(p.p[1] - z) > 600) continue; const up = p.to[1] < 7000 ? 0 : p.to[0] < x ? 1 : 2; if (up < 2 && (!best || up < best.up)) best = { up, to: p.to }; }
     if (!best) break; x = best.to[0]; z = best.to[1]; } return [x, z]; }
-function tpHere() { const [x, z] = surfacePos(P.x, P.z); let best = null, bd = 1e9; for (const T of WORLD.towns) { const d = Math.hypot(T.p[0] - x, T.p[1] - z); if (d < bd) { bd = d; best = T; } } return best; }
+function tpHere(vill) { const [x, z] = surfacePos(P.x, P.z); let best = null, bd = 1e9; for (const T of WORLD.towns) { if (vill && T.c) continue;   /* vill: villages only, the castles (no shops, no teleporter) are passed over */ const d = Math.hypot(T.p[0] - x, T.p[1] - z); if (d < bd) { bd = d; best = T; } } return best; }
 function tpCost(a, b) { return a.t === b.t ? 100 : (TADJ[a.t] || []).includes(b.t) ? 300 : 1000; }
 function tpHtml() { const here = tpHere(); return `<h3>순간이동사</h3><p>어디로 모셔다 드릴까요? (보유 루엔 ${fmt(S.gold)})</p>` + WORLD.towns.map((T, i) => T === here ? '' : `<div class="item"><div><b>${esc(T.n)}</b>${esc(WORLD.terr[T.t] || '')}${T.c ? ' · 성' : ''}</div><button class="btn" data-a="tp:${i}">${fmt(tpCost(here, T))} 루엔</button></div>`).join('') + `<div class="row"><button class="btn" data-a="close">닫기</button></div>`; }
 // the bag's item window floats beside the clicked item (right of it, or left when there is no room), inside the character window
@@ -5484,7 +5522,7 @@ for (const q of ALLS) { const { b, k, i } = q; let tm = 0, held = false, down = 
 // ---- drag and drop. Sources: skill window icons, bag consumables, the slots themselves. Mouse: starts after a few px of movement.
 // Touch: a slot starts at once (they never scroll); in a window, a short hold or a sideways move starts it (an up/down move scrolls the list)
 const DND = { on: false, arm: null, gh: null, over: null, pgT: 0 };
-const dIcon = e => e === 'pot' ? ICO('pot_hp1') : SKI[e] ? ICO(SKI[e].ic) : IT[e.slice(2)] ? iIcon(e.slice(2)) : '';
+const dIcon = e => e === 'pot' ? ICO(IT[hpPick() || 'hp1'].ic[0]) : SKI[e] ? ICO(SKI[e].ic) : IT[e.slice(2)] ? iIcon(e.slice(2)) : '';
 const bagEntry = sid => { const id = sid.startsWith('c_') ? sid.slice(2) : /^b\d+$/.test(sid) ? (S.bag[+sid.slice(1)] || {}).id : null; return id && IT[id] && qOk(id) ? 'i:' + id : null; };
 // does the list this icon sits in scroll? (if it does not, a touch drag may start at once in any direction)
 const dndScr = el => { for (let n = el && el.parentElement; n && n !== document.body; n = n.parentElement) { if (n.scrollHeight > n.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return true; } return false; };
