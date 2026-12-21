@@ -112,12 +112,15 @@ for pk, fs in groups.items():
 
 # every other file: the hash of its folder (names and bytes of what is in it), so a folder nobody touched keeps its address across updates
 dh = collections.defaultdict(hashlib.sha1)
+loose = {}   # pre.json: every file outside the packs with its size - what the game stores on the device ahead of time (index.html: KEEP)
 for dp, dn, fn in os.walk(ROOT):
     dn.sort()
     for f in sorted(fn):
         p = os.path.join(dp, f); r = rel(p)
-        if r in ('index.html', 'pak.json') or f.endswith('.pak'): continue
+        if r in ('index.html', 'pak.json', 'pre.json') or f.endswith('.pak'): continue
         h = dh[rel(dp)]; h.update(f.encode()); h.update(open(p, 'rb').read())
+        if r not in ('sw.js', 'manifest.webmanifest') and not f.endswith('.html'): loose[r] = os.path.getsize(p)
 man['d'] = {k if k != '.' else '': v.hexdigest()[:10] for k, v in sorted(dh.items())}
 json.dump(man, open(os.path.join(ROOT, 'pak.json'), 'w'), separators=(',', ':'))
+json.dump(loose, open(os.path.join(ROOT, 'pre.json'), 'w'), separators=(',', ':'))
 print('packed %d files into %d packs; %d folders hashed; pak.json %d KB' % (n0, n1, len(man['d']), os.path.getsize(os.path.join(ROOT, 'pak.json')) // 1024))
