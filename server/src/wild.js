@@ -162,7 +162,10 @@ class Wild {
       const go = sp && (m.st === 'chase' || m.st === 'home'), tx = m.st === 'chase' ? qx : m.home[0], tz = m.st === 'chase' ? qz : m.home[1];
       if (go && !m.path && now > m.losT) { m.losT = now + 0.5 + this.R() * 0.3; if (this.pf > 0 && Math.hypot(tx - m.x, tz - m.z) > 1.2 && !T.clearLine(m.x, m.z, tx, tz)) { this.pf--; const np = T.findPath(m.x, m.z, tx, tz); if (np && np.length) { m.path = np; m.pathT = now + 2; } } }
       if (go && m.path) { if (!m.path.length || (now > m.pathT && T.clearLine(m.x, m.z, tx, tz))) m.path = null; else { const w = m.path[0], dx = w[0] - m.x, dz = w[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.4) m.path.shift(); else { vx = dx / d; vz = dz / d; } } } else if (!go) m.path = null;
-      if (sp) { const nd = dirOf(vx, vz); if (nd !== m.d) m.d = nd; vx = DIRX[m.d]; vz = DIRZ[m.d]; const s = sp * dt, rr = go ? Math.min(m.r, 0.3) : m.r;
+      /* monsters walk along their 8 directions. The direction is held (the client's face8): it changes only when the way to go is more than 0.5 rad off, and not twice
+         within 0.22 s unless far off - so a monster coming in at an in-between angle takes long straight legs instead of flipping left-right every tick */
+      if (sp) { let e = Math.atan2(vx, vz) - m.d * Math.PI / 4; e = Math.abs(Math.atan2(Math.sin(e), Math.cos(e)));
+        if (m.a !== A.walk || e > (now - (m.dT || 0) < 0.22 ? 1.25 : 0.5)) { const nd = dirOf(vx, vz); if (nd !== m.d) { m.d = nd; m.dT = now; } } vx = DIRX[m.d]; vz = DIRZ[m.d]; const s = sp * dt, rr = go ? Math.min(m.r, 0.3) : m.r;
         const nx = m.x + vx * s, nz = m.z + vz * s; let moved = true;
         if (!T.blocked(nx, nz, rr)) { m.x = nx; m.z = nz; } else if (!T.blocked(nx, m.z, rr)) m.x = nx; else if (!T.blocked(m.x, nz, rr)) m.z = nz; else { moved = false; if (m.st === 'wander') m.st = 'idle'; else if (go && !m.path) m.losT = 0; }
         if (m.a !== A.walk) { m.a = A.walk; m.aT = 0; } if (moved) m.mv++; }

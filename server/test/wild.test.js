@@ -248,3 +248,14 @@ test('live: the detection choice is kept only for a character that bought the lo
     a.ws.close();
   } finally { B.stop(); }
 });
+
+test('wild: a monster coming in at an in-between angle keeps its direction (a few turns, not one every tick)', () => {
+  let worst = 0, n = 0;
+  for (let k = 0; k < 12; k++) { const W = new Wild(ter(), { ticket: () => 'x' }), p0 = { cid: 'z', x: -9504, z: 5544, fillT: Date.now() / 1000 + 3, def: {} }; W.tick(0.1, [p0]);
+    const m = W.near(p0).find(m => !m.T.rng); if (!m) continue; const a = k / 12 * 6.283 + 0.13, p = { cid: 'a', x: Math.round((m.x + Math.sin(a) * 14) * 100), z: Math.round((m.z + Math.cos(a) * 14) * 100), fillT: 0, def: {}, mvT: 0 };
+    for (const o of W.mobs.values()) if (o !== m) o.T = Object.assign({}, o.T, { aggro: 0, ag0: 0 });
+    m.st = 'chase'; m.tgt = p; m.path = null; let ch = 0, last = m.d, d0 = Math.hypot(p.x / 100 - m.x, p.z / 100 - m.z), d = d0;
+    for (let i = 0; i < 400 && m.st === 'chase'; i++) { W.tick(0.05, [p]); d = Math.hypot(p.x / 100 - m.x, p.z / 100 - m.z); if (d < 1.6 + m.r) break; if (m.d !== last) { ch++; last = m.d; } }
+    assert.ok(d < d0 - 3, 'it still comes closer'); worst = Math.max(worst, ch); n++; }
+  assert.ok(n > 6); assert.ok(worst <= 8, 'direction changes on the way in: ' + worst);
+});
