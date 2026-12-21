@@ -2881,7 +2881,7 @@ function killMob(m) {
     if (jg) { toast(`${jack >= 20 ? '대박!' : '루엔 주머니!'} 루엔 ${jg.toLocaleString()}`); log(`${jack >= 20 ? '대박! ' : ''}묵직한 루엔 주머니가 떨어졌습니다.`); SND.play('coins', m.x, m.z, 12); for (let i = 0; i < (jack >= 20 ? 26 : 12); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 3.4, vz: (Math.random() - 0.5) * 2.4, vh: 2.5 + Math.random() * 2.5, t: -Math.random() * 0.25 }); }
     for (const [id, n, e] of LT) dropItem(id, n, e, m.x, m.z); if (T.boss) { toast(T.name + ' 처치!'); shake = Math.max(shake, 6); }
     else if (m.elite && m.rw > 1) toast('정예 처치!');
-    qEvent(m.type); S.kills++; } }
+    qEvent(m.type, m.x, m.z); S.kills++; } }
   else { m.anim = 'scareHit'; m.t = 0; if (ONL) svKill(m, 1); else gainExp(30); log('허수아비를 쓰러뜨렸습니다.'); }
   save(); rqSoon();
 }
@@ -5272,16 +5272,17 @@ const QD = [
     ask: '교관이 보냈다고? 마침 잘 왔네. 바람결 초원 입구에 어린 늑대들이 너무 불어났어. 녀석들은 먼저 덤비지 않으니 연습 상대로 딱이지. 10마리만 줄여 주게.', wait: '어린 늑대는 야영지 바로 남쪽 풀밭에 몰려 있다네.', done: '깔끔하군! 자, 수고비일세. 물약도 좀 챙겨 가게.' },
   { t: '숲 멧돼지 사냥', d: '숲 멧돼지 처치', goal: 8, giver: 'hunter', ev: 'boar', at: [-6, 118], rw: { gold: 1500, exp: 2500, pot: 10 },
     ask: '초원 남쪽 끝의 숲 멧돼지(Lv 11)들이 밭을 다 헤집고 다니네. 초원 안쪽의 뱀과 새끼 멧돼지로 힘을 기른 뒤(Lv 8쯤), 8마리를 처치해 주게.', wait: '숲 멧돼지는 초원 안쪽을 지나 남쪽 끝을 어슬렁거리지.', done: '대단해! 이건 내가 아껴 두던 방어구 강화 주문서라네.' },
-  { t: '잿빛 송곳니', d: '잿빛 송곳니 처치', goal: 1, giver: 'hunter', ev: 'boss', at: [23, 97], rw: { gold: 6000, exp: 8000, pot: 20 },
-    ask: '짐승들이 이렇게 날뛰는 건 우두머리 때문이야. 동쪽 바위 굴의 잿빛 송곳니(Lv 12)… 덩치가 보통 늑대의 두 배는 되지. 준비가 됐다면 녀석을 쓰러뜨려 주게.', wait: '잿빛 송곳니는 초원 동쪽 끝 바위 굴에 산다네. 물약을 넉넉히 챙기게.', done: '정말 해냈군! 초원에 평화가 돌아오겠어. 마을 경비병도 자네를 찾고 있었다네.' },
+  { t: '잿빛 송곳니', d: '굴 주변 짐승 처치 (우두머리를 쓰러뜨리면 즉시 완료)', goal: 12, giver: 'hunter', ev: 'boss', den: [-73.3, 123.7, 45], at: [23, 97],   /* den [x, z, r]: 우두머리는 하루 두 번만 나오므로, 굴 둘레의 짐승을 잡아도 채워진다 */ rw: { gold: 6000, exp: 8000, pot: 20 },
+    ask: '짐승들이 이렇게 날뛰는 건 우두머리 때문이야. 동쪽 바위 굴의 잿빛 송곳니(Lv 12)… 덩치가 보통 늑대의 두 배는 되지. 녀석은 하루에 두 번만 모습을 드러내니, 굴 둘레의 짐승 12마리를 솎아 내 주게. 마침 녀석과 마주쳐 쓰러뜨린다면 그걸로 충분하네.', wait: '잿빛 송곳니의 굴은 초원 동쪽 끝에 있다네. 굴 둘레의 짐승을 잡거나, 우두머리가 나타났을 때 쓰러뜨리게. 물약을 넉넉히 챙기게.', done: '정말 해냈군! 초원에 평화가 돌아오겠어. 마을 경비병도 자네를 찾고 있었다네.' },
   NET ? { t: '마을을 지켜라', d: '굶주린 늑대 처치', goal: 20, giver: 'guard', ev: 'hungry', rep: 1, at: [52, 2], rw: { gold: 5000, exp: 2000 },
     ask: '여행자여, 굶주린 늑대들이 동쪽 성벽 밖과 초원 남쪽 끝을 배회하고 있소. 녀석들은 매우 사납소. 처치해 주겠소?', wait: '굶주린 늑대는 동쪽 성벽 바깥에 특히 많소.', done: '정말 고맙소, 여행자여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.' }
   : { t: '마을을 지켜라', d: '풀숲 거미 처치', goal: 20, giver: 'guard', ev: 'gspider', rep: 1, at: [-6, 118], rw: { gold: 400, exp: 800 },
     ask: '여행자여, 풀숲 거미 떼가 초원 남쪽 끝까지 내려와 사람을 문다 하오. 처치해 주겠소?', wait: '풀숲 거미는 초원 안쪽과 남쪽 끝에 많소.', done: '정말 고맙소, 여행자여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.' } ];
 const curQ = () => QD[Math.min(S.qi, QD.length - 1)];
+if (!S.qv) { const q0 = curQ(); if (!ONL && q0 && q0.den && S.qa && S.qn >= 1) S.qn = q0.goal; S.qv = 2; }   /* 예전 조건(우두머리 1마리)으로 이미 끝낸 퀘스트는 끝난 것으로 */
 const qGoal = () => { const q = curQ(); return q.rep ? S.qGoal : q.goal; };
 const giverName = id => (npcs.find(n => n.id === id) || {}).name || '';
-function qEvent(ev) { const q = curQ(); if (!S.qa || q.ev !== ev || S.qn >= qGoal()) return; S.qn++; if (S.qn >= qGoal()) { toast('퀘스트 완료!'); log(`[${q.t}] 완료 — ${giverName(q.giver)}에게 보고하세요.`); } save(); rqSoon(); }
+function qEvent(ev, x, z) { const q = curQ(); if (!S.qa || S.qn >= qGoal()) return; const den = !!q.den && ev !== q.ev && ev !== 'scare' && !!MT[ev] && Math.hypot((x == null ? P.x : x) - q.den[0], (z == null ? P.z : z) - q.den[1]) < q.den[2]; if (q.ev !== ev && !den) return; if (q.den && !den) S.qn = qGoal(); else S.qn++; if (S.qn >= qGoal()) { toast('퀘스트 완료!'); log(`[${q.t}] 완료 — ${giverName(q.giver)}에게 보고하세요.`); } save(); rqSoon(); }
 function qReward() { const q = curQ(), r = q.rw;
   if (ONL) { svOp('quest', { qi: S.qi }).then(x => { if (x.err) { toast(x.err === 'not_done' ? `서버에 기록된 처치가 모자라요 (${x.n || 0}/${x.goal || '?'})` : '보상을 받지 못했어요'); return; }
       log(`[${q.t}] 보상: 루엔 ${fmt(r.gold)}${r.pot ? ` · 물약 ${r.pot}개` : ''}${r.scrA ? ' · 방어구 강화 주문서' : ''}${r.scrW ? ' · 무기 강화 주문서' : ''}`); toast('퀘스트 보상 획득!'); if (x.r.exp) log(`경험치를 획득했습니다. (${x.r.exp})`);
@@ -6074,7 +6075,7 @@ function svmBite(o) { const m = SVM.ids.get(o.id);
   if (P.dead) return; if (o.k === 'drag' && o.v > 0) shake = Math.max(shake, 3);
   if ((o.k !== 'arrow' && o.k !== 'fire') || !m) { if (o.v > 0) hurtPlayer(o.v, m || null); else addNum(P, 0, 'miss'); return; }
   shotSnd(m, o.k, false, 0); shots.push({ ...mobShotOrg(m), T: P, mult: 0, big: false, aoe: 0, wait: 0, kind: o.k, sp: o.k === 'arrow' ? 24 : 10, age: 0, mob: m, src: m, sv: o.v }); }
-function svmKill(o) { const T = MT[o.ty]; if (!T) return; SV.kq.push({ m: { type: o.ty, x: o.x, z: o.z }, k: { tk: o.tk } }); if (!SV.kT) SV.kT = setTimeout(svKillGo, 150); gdKill(T); qEvent(o.ty); S.kills = (S.kills || 0) + 1; rqSoon(); }
+function svmKill(o) { const T = MT[o.ty]; if (!T) return; SV.kq.push({ m: { type: o.ty, x: o.x, z: o.z }, k: { tk: o.tk } }); if (!SV.kT) SV.kT = setTimeout(svKillGo, 150); gdKill(T); qEvent(o.ty, o.x, o.z); S.kills = (S.kills || 0) + 1; rqSoon(); }
 // the server's count of the hero's HP: never above it, and down when it says so (the client healed faster than it could)
 function svmHp(v) { if (P.dead) return; if (v > 0) { P.hp = Math.min(P.hp, v); return; }
   P.hp = 0; P.dead = true; P.anim = 'death'; P.t = 0; P.auto = false; syncAuto(); P.target = null; SND.play('death'); log('쓰러졌습니다…'); setTimeout(() => $('revive').style.display = 'block', 1500); }

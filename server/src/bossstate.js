@@ -1,0 +1,13 @@
+'use strict';
+// When each boss was last killed, kept in the database so that a server restart neither brings a dead boss back
+// before its next appearance nor moves the appearance minutes (the salt they are hashed from is kept too).
+class BossState {
+  constructor(db) { const d = db.d; d.exec('CREATE TABLE IF NOT EXISTS boss_state (srv TEXT NOT NULL, boss TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (srv, boss))');
+    this.qg = d.prepare('SELECT t FROM boss_state WHERE srv = ? AND boss = ?'); this.qs = d.prepare('INSERT INTO boss_state (srv, boss, t) VALUES (?, ?, ?) ON CONFLICT (srv, boss) DO UPDATE SET t = excluded.t'); this.qa = d.prepare('SELECT boss, t FROM boss_state WHERE srv = ?'); }
+  get(srv, boss) { const r = this.qg.get(String(srv), String(boss)); return r ? Number(r.t) : 0; }
+  set(srv, boss, t) { this.qs.run(String(srv), String(boss), Math.floor(t)); }
+  all(srv) { const m = new Map(); for (const r of this.qa.all(String(srv))) m.set(r.boss, Number(r.t)); return m; }
+  // one salt per realm, made once
+  salt(srv) { let v = this.get('salt:' + srv, '-'); if (!v) { v = 1 + Math.floor(Math.random() * 9e15); this.set('salt:' + srv, '-', v); } return String(v); }
+}
+module.exports = { BossState };

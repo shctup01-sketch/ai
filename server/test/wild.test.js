@@ -221,3 +221,12 @@ test('a debuff monster tries its spell once in 12 seconds; the others never do',
   assert.equal(W.debuff(plain, p, 0), null);
   const W2 = new Wild(ter(), { R: () => 0.99 }); assert.equal(W2.debuff({ type: 'w28', lv: 28 }, p, 0), null);   // the roll fails
 });
+
+test('a boss killed before a restart stays away until its next appearance, and the appearance minutes do not move', () => {
+  const { Db } = require('../src/db'), { BossState } = require('../src/bossstate'), { bossAt, BOSS_HR } = require('../src/bosstime');
+  const os = require('os'), fs = require('fs'), path = require('path'), f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bs-')), 'b.db');
+  let db = new Db(f), B = new BossState(db); const salt = B.salt('draen'), type = Object.keys(BOSS_HR)[0], t0 = Date.UTC(2026, 0, 5, 3, 0, 0);
+  assert.equal(B.get('draen', type), 0); B.set('draen', type, t0); db.d.close();
+  db = new Db(f); B = new BossState(db); assert.equal(B.salt('draen'), salt); assert.equal(B.get('draen', type), t0); assert.equal(B.all('draen').get(type), t0);
+  assert.ok(bossAt(type, t0, 1, salt) > t0); assert.equal(bossAt(type, t0, 1, salt), bossAt(type, t0, 1, B.salt('draen'))); db.d.close();
+});

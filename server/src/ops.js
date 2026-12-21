@@ -12,7 +12,7 @@ const DROP_LIFE = 300e3, { bossAt } = require('./bosstime');
 function bucket(sv, k, rate, burst, cost, now) { const b = sv[k] || (sv[k] = { v: burst, t: now }); b.v = Math.min(burst, b.v + (now - b.t) / 1000 * rate); b.t = now; if (b.v < cost) return false; b.v -= cost; return true; }
 
 class Ops {
-  constructor({ where, R, now, tickets, weekly, tune }) { this.weekly = weekly || null; this.tune = tune || null; this.where = where; this.tickets = tickets || null; this.R = R || Math.random; this.now = now || Date.now; this.drops = new Map(); this.boss = new Map(); this.did = 0; }
+  constructor({ where, R, now, tickets, weekly, tune }) { this.weekly = weekly || null; this.tune = tune || null; this.where = where; this.tickets = tickets || null; this.R = R || Math.random; this.now = now || Date.now; this.drops = new Map(); this.boss = new Map(); this.did = 0; this.bossStore = null; }
   dropsOf(cid) { let m = this.drops.get(cid); if (!m) this.drops.set(cid, m = new Map()); const t = this.now(); for (const [k, v] of m) if (t - v.t > DROP_LIFE) m.delete(k); return m; }
   forget(cid) { this.drops.delete(cid); }
 
@@ -34,7 +34,7 @@ class Ops {
         if (this.where && !this.where.ok(k.t, x, z)) { out.push({ no: 'place' }); continue; }
         if (!bucket(sv, 'kn', 10, 80, 1, now) || !bucket(sv, 'hp', HPR(d.lv), HPR(d.lv) * 40, num(T.hp) * (T.tank || 1), now)) { out.push({ no: 'rate' }); continue; }
       }
-      if (T.boss && !tk) { const bk = ctx.srv + ':' + k.t; if ((this.boss.get(bk) || 0) >= bossAt(k.t, now)) { out.push({ no: 'boss' }); continue; } this.boss.set(bk, now); }   // 한 번의 출몰에 한 번만: 잡은 뒤로 다음 출몰 시각이 지나야 한다
+      if (T.boss && !tk) { const bk = ctx.srv + ':' + k.t; const B = this.bossStore; if ((this.boss.get(bk) || (B ? B.get('ops:' + ctx.srv, k.t) : 0) || 0) >= bossAt(k.t, now)) { out.push({ no: 'boss' }); continue; } this.boss.set(bk, now); if (B) B.set('ops:' + ctx.srv, k.t, now); }   // 한 번의 출몰에 한 번만: 잡은 뒤로 다음 출몰 시각이 지나야 한다
       const mlv = Math.max(T.lv - 3, Math.min(T.lv + 3, int(k.lv) || T.lv)), elite = !!k.e && !T.boss && (tk || bucket(sv, 'el', 0.02, 3, 1, now)), rw = elite ? 1.5 : 1, m = { type: k.t, elite, lv: T.lv };
       const g = E.gainExp(d, Math.max(1, Math.round(num(T.exp) * rw * (T.tank || 1) * E.expMul(d.lv, mlv) * E.cbm(d, 'xp', now, ctx.glv))), a.pets); up += g.up;
       const W = this.weekly, U = this.tune, wk = (W || U) && { p: W ? r => W.p(ctx.srv, r, T, now) : () => -1, got: W ? r => W.got(ctx.srv, r, T, now) : null, mul: U ? (r, boss) => U.mulFor(r, boss) : null }; if (W && !T.boss) W.count(ctx.srv, T, int(d.lv), now); if (ctx.st) ctx.st.kill(ctx.srv, k.t, now);   // 주간 몫: 종별 처치 수를 세고 이번 주 확률을 쓴다
@@ -42,14 +42,16 @@ class Ops {
       if (gold + jg > 0) { const id = ++this.did; dm.set(id, { id: 'gold', n: gold + jg, x, z, t: now }); drops.push({ d: id, id: 'gold', n: gold + jg, j: jg ? (jack >= 20 ? 2 : 1) : 0 }); }
       for (const [id, n, e] of LT) { const di = ++this.did; dm.set(di, { id, n, e, x, z, t: now }); drops.push({ d: di, id, n, e }); if (ctx.st) ctx.st.drop(ctx.srv, ctx.cid, id, n, !!T.boss || !!T.dragon, k.t, now); }
       if (ctx.st && (T.boss || T.dragon)) ctx.st.boss(ctx.srv, k.t, 'kill', ctx.cid, ctx.gid, LT.map(x => [x[0], x[1]]), now);
-      d.kills = int(d.kills) + 1; this.qk(d, k.t);
+      d.kills = int(d.kills) + 1; this.qk(d, k.t, x, z);
       out.push({ exp: g.v, sh: g.sh, el: elite ? 1 : 0, drops });
     }
     return { r: { k: out, up } };
   }
   // hits on a training scarecrow (the first quest counts them); no EXP
   op_train(d, a) { const n = Math.min(20, int(a.n)), now = this.now(); let c = 0; for (let i = 0; i < n; i++) if (bucket(d._sv, 'tr', 3, 20, 1, now)) { c++; this.qk(d, 'scare'); } return { r: { n: c } }; }
-  qk(d, t) { const sv = d._sv, q = QD[Math.min(int(d.qi), QD.length - 1)]; if (q && d.qa && q.ev === t) sv.qn = int(sv.qn) + 1; }
+  // den [x, z, r]: a quest for a boss that shows only twice a day is also filled by the monsters killed around its den; the boss itself finishes it at once
+  qk(d, t, x, z) { const sv = d._sv, q = QD[Math.min(int(d.qi), QD.length - 1)]; if (!q || !d.qa) return; const den = !!q.den && t !== q.ev && t !== 'scare' && !!MT[t] && Math.hypot(Number(x) - q.den[0], Number(z) - q.den[1]) < q.den[2];
+    if (q.ev === t) sv.qn = q.den ? Math.max(int(sv.qn) + 1, q.goal) : int(sv.qn) + 1; else if (den) sv.qn = int(sv.qn) + 1; }
 
   // ---- picking up: drop ids this character was given. 루엔 into the purse, items into the bag (if there is room)
   op_pick(d, a, ctx) {

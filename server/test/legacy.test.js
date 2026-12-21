@@ -49,3 +49,11 @@ test('level cap 50: the one-year table, exp past the cap is kept, a character ab
   cleanup(db); const r = db.char('c9'), D = JSON.parse(r.data); assert.equal(D.lv, 50); assert.equal(D.exp, 0); assert.equal(r.lv, 50); assert.equal(D.gold, 5);
   api.close(); db.close();
 });
+
+test('den quest: monsters killed around the den fill it, the boss finishes it at once, kills elsewhere do not count', () => {
+  const { Ops } = require('../src/ops'), { GD } = require('../src/econ'), i = GD.QD.findIndex(q => q.den), q = GD.QD[i]; assert.ok(i >= 0 && q.goal > 1 && q.ev === 'boss');
+  const o = new Ops({}), other = Object.keys(GD.MT || require('../src/econ').MT).find(k => k !== 'boss' && k !== 'scare');
+  const d = { qi: i, qa: 1, _sv: { qn: 0 } }; o.qk(d, other, q.den[0] + 3, q.den[1]); assert.equal(d._sv.qn, 1); o.qk(d, other, q.den[0] + q.den[2] + 5, q.den[1]); assert.equal(d._sv.qn, 1);
+  o.qk(d, 'scare', q.den[0], q.den[1]); assert.equal(d._sv.qn, 1); o.qk(d, 'boss', 0, 0); assert.ok(d._sv.qn >= q.goal);
+  const e = { qi: 1, qa: 1, _sv: { qn: 0 } }; o.qk(e, GD.QD[1].ev, 0, 0); o.qk(e, 'boss', 0, 0); assert.equal(e._sv.qn, 1);
+});
