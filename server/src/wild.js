@@ -25,12 +25,14 @@ const MDB = GD.MDB || {}, DB_CD = GD.DB_CD || 12;
 class Wild {
   // T: Terrain · opts: { R (random), now (ms clock), ticket(cid, kill) }
   constructor(T, o = {}) {
-    this.T = T; this.R = o.R || Math.random; this.now = o.now || Date.now; this.salt = o.salt === undefined ? String(Math.random()) : o.salt; this.bossT = o.bossT || null;   /* bossT: Map type -> when it was last killed (ms), from before a restart */ this.onBossDown = o.onBossDown || null;   /* 출몰 분을 화면 쪽 계산으로 미리 알 수 없게 */ this.ticket = o.ticket || (() => null); this.onBoss = o.onBoss || null;
+    this.T = T; this.R = o.R || Math.random; this.now = o.now || Date.now; this.salt = o.salt === undefined ? String(Math.random()) : o.salt; this.bossT = o.bossT || null; this.openT = o.openT || 0;   /* bossT: Map type -> when it was last killed (ms), from before a restart */ this.onBossDown = o.onBossDown || null;   /* 출몰 분을 화면 쪽 계산으로 미리 알 수 없게 */ this.ticket = o.ticket || (() => null); this.onBoss = o.onBoss || null;
     this.cells = new Map(); this.rest = new Map(); this.fixed = []; this.mobs = new Map(); this.nid = 1; this.scanT = 0;
     const S2 = T.town.spawn || {};
     for (const k of Object.keys(MIX)) (S2[k] || []).forEach((h, i) => { const r = sfRich(h[0], h[1]), n = r < 1 ? 1 : r === 1 ? 2 : r === 2 ? 3 : 4;
       for (let q = 0; q < n; q++) { const a = sfH(i, q, k.length * 31 + 11) * 6.283, d = q ? 1.5 + sfH(i, q, 13) * 2 : 0; this.fixed.push({ x: h[0] + Math.cos(a) * d, z: h[1] + Math.sin(a) * d, type: MIX[k][(i + q * 3) % MIX[k].length], ready: 0, mob: null, k: `t:${k}:${i}:${q}`, jit: 1 }); } });
-    const back = type => { const t = this.bossT && this.bossT.get(type); return t ? bossAt(type, t, 1, this.salt) / 1000 : 0; };   /* killed before the restart: not back until its next appearance */
+    /* killed before the restart: not back until its next appearance. Never killed in this realm: its first appearance after the realm opened - a new server does not
+       start with every boss already standing there; once that hour has come it stays until killed, restarts or not */
+    const back = type => { const t = (this.bossT && this.bossT.get(type)) || this.openT; return t ? bossAt(type, t, 1, this.salt) / 1000 : 0; };
     if (S2.boss && MT.boss) this.fixed.push({ x: S2.boss[0], z: S2.boss[1], type: 'boss', ready: back('boss'), mob: null, k: 'tboss', boss: 1, jit: 1 });
     for (const [type, x, z] of GD.BOSS_AT || []) if (MT[type]) this.fixed.push({ x, z, type, ready: back(type), mob: null, k: 'boss:' + type, boss: 1 });
   }

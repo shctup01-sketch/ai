@@ -259,3 +259,12 @@ test('wild: a monster coming in at an in-between angle keeps its direction (a fe
     assert.ok(d < d0 - 3, 'it still comes closer'); worst = Math.max(worst, ch); n++; }
   assert.ok(n > 6); assert.ok(worst <= 8, 'direction changes on the way in: ' + worst);
 });
+
+test('wild: on a newly opened realm a boss is not there at the start; it first comes at its hour and then stays through a restart until killed', () => {
+  let now = Date.UTC(2026, 11, 21, 3); const open = now, mk = () => new Wild(ter(), { now: () => now, salt: 's', openT: open }), p = { cid: 'a', x: 0, z: 0, def: {} };
+  let W = mk(); const site = W => W.fixed.find(f => f.type === 'boss_goblin'); let s = site(W); p.x = Math.round((s.x + 28) * 100); p.z = Math.round(s.z * 100);
+  const alive = () => !!(s.mob && !s.mob.dead), run = sec => { for (let i = 0; i < sec; i++) { now += 1000; W.tick(1, [p]); } };
+  run(10); assert.ok(!alive(), 'not there when the server opens');
+  const first = bossAt('boss_goblin', open, 1, 's'); now = first - 60e3; run(5); assert.ok(!alive(), 'not a minute early'); now = first + 1000; run(5); assert.ok(alive(), 'there at its hour');
+  now += 3 * 3600e3; W = mk(); s = site(W); run(5); assert.ok(alive(), 'still there after a restart, because nobody killed it');
+});

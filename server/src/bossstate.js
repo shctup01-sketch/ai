@@ -7,6 +7,8 @@ class BossState {
   get(srv, boss) { const r = this.qg.get(String(srv), String(boss)); return r ? Number(r.t) : 0; }
   set(srv, boss, t) { this.qs.run(String(srv), String(boss), Math.floor(t)); }
   all(srv) { const m = new Map(); for (const r of this.qa.all(String(srv))) m.set(r.boss, Number(r.t)); return m; }
+  // when the realm was first opened (kept): a boss nobody has killed yet first comes at its first hour after this, not the moment the server starts
+  opened(srv, now) { let v = this.get('open:' + srv, '-'); if (!v) { v = Math.floor(now || Date.now()); this.set('open:' + srv, '-', v); } return v; }
   // one salt per realm, made once
   salt(srv) { let v = this.get('salt:' + srv, '-'); if (!v) { v = 1 + Math.floor(Math.random() * 9e15); this.set('salt:' + srv, '-', v); } return String(v); }
 }
