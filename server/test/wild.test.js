@@ -268,3 +268,13 @@ test('wild: on a newly opened realm a boss is not there at the start; it first c
   const first = bossAt('boss_goblin', open, 1, 's'); now = first - 60e3; run(5); assert.ok(!alive(), 'not a minute early'); now = first + 1000; run(5); assert.ok(alive(), 'there at its hour');
   now += 3 * 3600e3; W = mk(); s = site(W); run(5); assert.ok(alive(), 'still there after a restart, because nobody killed it');
 });
+
+test('wild: the first quests have enough targets, and a crowded ground fills up again faster (alone nothing changes)', () => {
+  const W = new Wild(ter(), { ticket: () => 'x' }), n = t => W.fixed.filter(s => s.type === t).length;
+  assert.ok(n('young') >= 12 && n('boar') >= 12 && n('gspider') >= 20, [n('young'), n('boar'), n('gspider')].join());
+  const mk = k => Array.from({ length: k }, (_, i) => ({ cid: 'p' + i, x: -9504 + i * 50, z: 5544, fillT: 0, def: {} }));
+  const f = k => { const ps = mk(k); W.tick(0.05, ps); return W.crowd(-95.04, 55.44); };
+  assert.equal(f(1), 1); assert.ok(Math.abs(f(2) - 1 / 1.6) < 1e-9); assert.ok(f(5) > f(10)); assert.equal(f(30), 0.2);
+  assert.ok(5 * f(5) > 1 && 5 * f(5) ** -1 * 0 === 0);   /* five hunters: kills come 3.4 times as fast, less than five times - nobody earns more than alone */
+  assert.ok(1 / f(5) < 5 && 1 / f(10) <= 5);
+});

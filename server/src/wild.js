@@ -8,6 +8,7 @@
 const { GD } = require('./econ');
 const { inOld } = require('./terrain'), { bossAt } = require('./bosstime');
 const MT = GD.MT, MIX = GD.SPAWN_MIX || {};
+const CROWD_R = 40, QUEST_MORE = { young: 'young', wolves: 'boar', grey: 'gspider' };   /* the first quests' targets: one more at every hearth of their ground (a quest ten people do at once) */
 const SF = { C: 16, R: 34, FAR: 44, AWAY: 180, COOL: 3, CORPSE: 6, MEAN: 1.35 };
 const WAKE = 64, VIEW = 60, DIRX = [0, 1, 1, 1, 0, -1, -1, -1].map((v, i) => Math.sin(i * Math.PI / 4)), DIRZ = [0, 1, 1, 1, 0, -1, -1, -1].map((v, i) => Math.cos(i * Math.PI / 4));
 const A = { idle: 0, walk: 1, atk: 2, dead: 3 };
@@ -29,7 +30,8 @@ class Wild {
     this.cells = new Map(); this.rest = new Map(); this.fixed = []; this.mobs = new Map(); this.nid = 1; this.scanT = 0;
     const S2 = T.town.spawn || {};
     for (const k of Object.keys(MIX)) (S2[k] || []).forEach((h, i) => { const r = sfRich(h[0], h[1]), n = r < 1 ? 1 : r === 1 ? 2 : r === 2 ? 3 : 4;
-      for (let q = 0; q < n; q++) { const a = sfH(i, q, k.length * 31 + 11) * 6.283, d = q ? 1.5 + sfH(i, q, 13) * 2 : 0; this.fixed.push({ x: h[0] + Math.cos(a) * d, z: h[1] + Math.sin(a) * d, type: MIX[k][(i + q * 3) % MIX[k].length], ready: 0, mob: null, k: `t:${k}:${i}:${q}`, jit: 1 }); } });
+      for (let q = 0; q < n; q++) { const a = sfH(i, q, k.length * 31 + 11) * 6.283, d = q ? 1.5 + sfH(i, q, 13) * 2 : 0; this.fixed.push({ x: h[0] + Math.cos(a) * d, z: h[1] + Math.sin(a) * d, type: MIX[k][(i + q * 3) % MIX[k].length], ready: 0, mob: null, k: `t:${k}:${i}:${q}`, jit: 1 }); }
+      if (QUEST_MORE[k] && MT[QUEST_MORE[k]]) { const a = sfH(i, 9, k.length * 31 + 17) * 6.283; this.fixed.push({ x: h[0] + Math.cos(a) * 3.2, z: h[1] + Math.sin(a) * 3.2, type: QUEST_MORE[k], ready: 0, mob: null, k: `t:${k}:${i}:x`, jit: 1 }); } });
     /* killed before the restart: not back until its next appearance. Never killed in this realm: its first appearance after the realm opened - a new server does not
        start with every boss already standing there; once that hour has come it stays until killed, restarts or not */
     const back = type => { const t = (this.bossT && this.bossT.get(type)) || this.openT; return t ? bossAt(type, t, 1, this.salt) / 1000 : 0; };
@@ -61,6 +63,9 @@ class Wild {
   // ---- who is where, in 16 m squares, rebuilt each tick: a crowd in one place must not cost players x monsters
   grid(ps) { const g = new Map(), C = SF.C; let i = 0; for (const q of ps) { q._i = i++; const k = Math.floor(q.x / 100 / C) + ',' + Math.floor(q.z / 100 / C); let L = g.get(k); if (!L) g.set(k, L = []); L.push(q); } this.pg = g; this.pset = new Set(ps); }
   // the players within r of a point, in the order they stand in ps (so choices among them stay as they were)
+  // a crowded ground fills up again faster: 1 for one hunter (nothing changes alone), then shorter with each one more within CROWD_R, down to a fifth.
+  // The rate rises slower than the head count, so nobody earns more than alone - they only wait less.
+  crowd(x, z) { let n = 0; for (const q of this.around(x, z, CROWD_R)) if (!q.dead && !q.pet && Math.hypot(q.x / 100 - x, q.z / 100 - z) < CROWD_R) n++; return Math.max(0.2, 1 / (1 + 0.6 * Math.max(0, n - 1))); }
   around(x, z, r) { const C = SF.C, g = this.pg, L = [], i0 = Math.floor((x - r) / C), i1 = Math.floor((x + r) / C), j0 = Math.floor((z - r) / C), j1 = Math.floor((z + r) / C);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = g.get(i + ',' + j); if (c) for (const q of c) L.push(q); } if (L.length > 1) L.sort((a, b) => a._i - b._i); return L; }
   // how far the nearest player is, looking no farther than r (1e9 when nobody is that near)
@@ -121,7 +126,7 @@ class Wild {
     const now = this.now() / 1000, T = this.T, out = []; this.pf = 3; this.det1 = 0; for (const q of ps) if (q.det === 1) { this.det1 = 1; break; } this.grid(ps); this.pgFor = ps; this.mg = null; this.scanT -= dt; if (this.scanT <= 0) { this.scanT = 0.5; this.scan(ps); }
     for (const m of this.mobs.values()) {
       const dn = this.nearD(m.x, m.z, WAKE);   /* beyond WAKE nobody counts: the monster is asleep either way */
-      if (m.dead) { m.deadT += dt; m.aT += dt; if (m.deadT > SF.CORPSE) { const s = m.site, Tt = m.T; s.ready = s.boss ? bossAt(s.type, now * 1000, 1, this.salt) / 1000 : now + Tt.re * SF.COOL * (0.8 + this.R() * 0.6);   /* 우두머리는 다음 출몰 시각에 */ if (!s.boss && !s.jit) this.rest.set(s.k, s.ready); s.mob = null; this.mobs.delete(m.id); m.gone = 1; } continue; }
+      if (m.dead) { m.deadT += dt; m.aT += dt; if (m.deadT > SF.CORPSE) { const s = m.site, Tt = m.T; s.ready = s.boss ? bossAt(s.type, now * 1000, 1, this.salt) / 1000 : now + Tt.re * SF.COOL * (0.8 + this.R() * 0.6) * this.crowd(m.x, m.z);   /* 우두머리는 다음 출몰 시각에 */ if (!s.boss && !s.jit) this.rest.set(s.k, s.ready); s.mob = null; this.mobs.delete(m.id); m.gone = 1; } continue; }
       // a calm monster nobody is near heals, and after a while goes (it comes back when someone comes)
       const calm = m.st !== 'chase'; if (dn > SF.FAR && calm) { if (m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * 0.05 * dt); else { m.awayT += dt; if (m.awayT > SF.AWAY && !m.T.elite) { m.site.mob = null; this.mobs.delete(m.id); m.gone = 1; continue; } } } else m.awayT = 0;
       if (dn > WAKE) continue;
