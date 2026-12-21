@@ -9,7 +9,7 @@ const { chromium } = require('playwright'), fs = require('fs');
     const R = window.__rpg, o = {};
     for (const f of R.SF.fixed) {
       const [x, z] = R.T2(f.x, f.z);
-      const zn = z >= 114.5 && Math.abs(x) < 60 ? '남쪽 끝' : z >= 91 && Math.abs(x) < 60 ? '초원 안쪽' : z >= 69 && Math.abs(x) < 60 ? '마을 앞 초원' : x < -62 ? '서쪽 해안' : x > 60 ? '동쪽 언덕' : z < -46.5 ? '북쪽 풍차 들판' : '마을 외곽';
+      const zn = z >= 114.5 && Math.abs(x) < 60 ? '남쪽 끝' : z >= 91 && Math.abs(x) < 60 ? '초원 안쪽' : z >= 69 && Math.abs(x) < 60 ? '마을 앞 초원' : x < -62 ? '서쪽 해안' : x > 60 ? '동쪽 언덕' : z < -46.5 ? '북쪽 풍차 들판' : '하르벤 외곽';
       if (!o[zn]) o[zn] = {};
       o[zn][f.type] = (o[zn][f.type] || 0) + 1;
     }

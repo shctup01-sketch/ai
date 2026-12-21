@@ -43,13 +43,13 @@
    "default": true
   },
   "sw_wind": {
-   "name": "바람결 장검",
+   "name": "하르벤 장검",
    "type": "sword",
    "slot": "main",
    "cls": "knight"
   },
   "sw_oath": {
-   "name": "은빛 서약검",
+   "name": "서약단의 검",
    "type": "sword",
    "slot": "main",
    "cls": "knight"
@@ -68,7 +68,7 @@
    "mo": "tw"
   },
   "sw_frost": {
-   "name": "서리은 왕관검",
+   "name": "서리은 장검",
    "type": "sword",
    "slot": "main",
    "cls": "knight"
@@ -111,43 +111,43 @@
    "cls": "archer"
   },
   "bw_hunter": {
-   "name": "사냥꾼의 장궁",
+   "name": "사냥꾼의 활",
    "type": "bow",
    "slot": "main",
    "cls": "archer"
   },
   "bw_orc": {
-   "name": "오크 전투궁",
+   "name": "검은엄니 활",
    "type": "bow",
    "slot": "main",
    "cls": "archer"
   },
   "bw_harpy": {
-   "name": "하피 깃 합성궁",
+   "name": "하피족 활",
    "type": "bow",
    "slot": "main",
    "cls": "archer"
   },
   "bw_frost": {
-   "name": "서리은 바람궁",
+   "name": "서리은 활",
    "type": "bow",
    "slot": "main",
    "cls": "archer"
   },
   "bw_silver": {
-   "name": "은빛 사냥궁",
+   "name": "서약단의 활",
    "type": "bow",
    "slot": "main",
    "cls": "archer"
   },
   "bw_obsid": {
-   "name": "흑요석 그림자궁",
+   "name": "흑요석 활",
    "type": "bow",
    "slot": "main",
    "cls": "archer"
   },
   "bw_siren": {
-   "name": "세이렌의 현궁",
+   "name": "세이렌의 활",
    "type": "bow",
    "slot": "main",
    "cls": "archer"
@@ -171,7 +171,7 @@
    "cls": "mage"
   },
   "st_silver": {
-   "name": "은빛 지혜의 지팡이",
+   "name": "서약단의 지팡이",
    "type": "staff",
    "slot": "main",
    "cls": "mage"
@@ -195,7 +195,7 @@
    "cls": "mage"
   },
   "st_obsid": {
-   "name": "흑요석 심연의 지팡이",
+   "name": "심연의 지팡이",
    "type": "staff",
    "slot": "main",
    "cls": "mage"
@@ -213,7 +213,7 @@
    "cls": "knight"
   },
   "sd_orc": {
-   "name": "오크 방패",
+   "name": "검은엄니 방패",
    "type": "shield",
    "slot": "off",
    "cls": "knight"
@@ -225,7 +225,7 @@
    "cls": "knight"
   },
   "sd_lizard": {
-   "name": "리자드 비늘 방패",
+   "name": "리자드족 방패",
    "type": "shield",
    "slot": "off",
    "cls": "knight"
@@ -237,7 +237,7 @@
    "cls": "knight"
   },
   "sd_garg": {
-   "name": "가고일 석판 방패",
+   "name": "가고일 방패",
    "type": "shield",
    "slot": "off",
    "cls": "knight"
@@ -250,14 +250,14 @@
    "mo": "tw"
   },
   "ax_orc": {
-   "name": "오크 전투도끼",
+   "name": "검은엄니 전투 도끼",
    "type": "axe",
    "slot": "main",
    "cls": "knight",
    "mo": "tw"
   },
   "mc_troll": {
-   "name": "트롤 뼈 곤봉",
+   "name": "트롤족 곤봉",
    "type": "club",
    "slot": "main",
    "cls": "knight"
@@ -270,7 +270,7 @@
    "mo": "tw"
   },
   "sp_lizard": {
-   "name": "리자드맨 삼지창",
+   "name": "리자드족 삼지창",
    "type": "spear",
    "slot": "main",
    "cls": "knight",
@@ -291,14 +291,14 @@
    "mo": "tw"
   },
   "gs_oath": {
-   "name": "은빛 서약 대검",
+   "name": "서약단의 대검",
    "type": "sword",
    "slot": "main",
    "cls": "knight",
    "mo": "tw"
   },
   "bw_bone": {
-   "name": "해골 궁수의 뼈활",
+   "name": "해골 궁수의 활",
    "type": "bow",
    "slot": "main",
    "cls": "archer"
@@ -310,13 +310,13 @@
    "cls": "mage"
   },
   "st_skull": {
-   "name": "주술사의 해골 지팡이",
+   "name": "해골 지팡이",
    "type": "staff",
    "slot": "main",
    "cls": "mage"
   },
   "st_orc": {
-   "name": "오크 주술 지팡이",
+   "name": "검은엄니 주술 지팡이",
    "type": "staff",
    "slot": "main",
    "cls": "mage"
@@ -329,7 +329,7 @@
    "mo": "st"
   },
   "dg_gob": {
-   "name": "고블린 독단검",
+   "name": "고블린족 독 단검",
    "type": "sword",
    "slot": "main",
    "cls": "knight",
@@ -350,7 +350,7 @@
    "mo": "st"
   },
   "dg_shadow": {
-   "name": "그림자 암살자의 단검",
+   "name": "암살자의 단검",
    "type": "sword",
    "slot": "main",
    "cls": "knight",

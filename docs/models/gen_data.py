@@ -516,19 +516,19 @@ CH = [
 # ------------------------------------------------------------- NPCs
 # (id, name, where, P, subject, palette, features, note, base_id or None, variant desc/pal)
 NPC_BASE = [
- ('npc_guard', '마을 경비병 (롤프)', '용사의 마을 입구', 1, 'A sturdy middle-aged human village guard',
+ ('npc_guard', '마을 경비병 (롤프)', '하르벤 마을 입구', 1, 'A sturdy middle-aged human village guard',
   'dull steel helmet and chain shirt, faded red tabard, brown leather', 'short beard, nasal helmet, round face, belt with horn, empty hands (spear is a separate prop)',
   '마을을 지켜라 퀘스트를 줘요. 창은 소품을 붙여요.'),
- ('npc_merchant', '마을 상인', '용사의 마을', 1, 'A cheerful plump human village merchant',
+ ('npc_merchant', '마을 상인', '하르벤 마을', 1, 'A cheerful plump human village merchant',
   'warm brown vest, cream shirt, green apron, brass buttons', 'round belly, mustache, coin pouch and small scales on the belt, rolled sleeves, empty hands',
   '물약·화살을 팔고 스킬북을 사요.'),
- ('npc_trainer', '훈련 교관 (하겐)', '마을 훈련장', 1, 'A grizzled older human drill instructor, a former knight lieutenant',
+ ('npc_trainer', '훈련 교관 (하겐)', '하르벤 훈련장', 1, 'A grizzled older human drill instructor, a former knight lieutenant',
   'worn silver half plate, faded deep blue cloth, dark leather', 'gray crew cut, scar across one eye, broad shoulders, faded silver-oath emblem, empty hands',
   '기사의 첫 스승이에요. 옛 은빛 서약 기사단 부관이에요.'),
  ('npc_edric', '사냥꾼 에드릭', '남쪽 길 끝 야영지', 1, 'A weathered human hunter in his forties',
   'forest green and brown leather, wolf-fur collar, dark hood', 'stubble beard, hood down, quiver on back, trophy fangs on a cord, skinning knife sheathed, empty hands',
   '1~3장 사냥 퀘스트를 줘요. 궁수의 첫 스승이에요.'),
- ('npc_elder', '장로 볼든', '용사의 마을', 2, 'An old human village elder',
+ ('npc_elder', '장로 볼든', '하르벤 마을', 2, 'An old human village elder',
   'undyed wool robe, deep green shawl, wooden beads', 'long white beard, bald head, kind eyes, slightly hunched, wooden prayer beads, empty hands',
   '메인 퀘스트를 줘요. 지금 마을엔 아직 없어요.'),
  ('npc_smith', '대장장이', '각 마을', 2, 'A muscular human village blacksmith',

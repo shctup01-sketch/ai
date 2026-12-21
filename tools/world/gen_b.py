@@ -118,7 +118,7 @@ def features(R):
     for s in S:
         if s['kind'] == 'town' and s['style'] != 'old': town(R, s)
         if s['kind'] == 'castle': castle(R, s)
-    old = S[[q['name'] for q in S].index('바람결 마을')]; x0, x1, z0, z1 = L.OLD; R.area(x0, z0, x1, z1)       # the hand-built town: nothing new grows on it
+    old = S[[q['name'] for q in S].index('하르벤 마을')]; x0, x1, z0, z1 = L.OLD; R.area(x0, z0, x1, z1)       # the hand-built town: nothing new grows on it
     R.towns.insert(0, dict(name=old['name'], X=L.XT - 4, Z=L.ZT - 3, npcs=[], safe=[L.XT - 86, L.ZT - 78, L.XT + 86, L.ZT + 78], terr=1, old=1))
     for s in S:
         f = s['feat']; cx, cz = s['X'], s['Z']; r = R.rng

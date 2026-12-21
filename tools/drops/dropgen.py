@@ -52,8 +52,8 @@ def zone(name, kind, pairs):
               'g': round(cls('gu') * 100, 2), 'p': round(cls('p', 1) * 100, 1), 'mt': round(cls('m', 1) * 100, 1), 'tr': ''.join(sorted(set(M[t]['tr'] for t, _ in ms)))})
 ORDER = ['마을 앞 초원', '동쪽 언덕', '서쪽 해안', '초원 안쪽', '북쪽 풍차 들판', '남쪽 끝']
 for n in ORDER:
-    if n in FX: zone('바람결 마을 · ' + n, '시작 지역', list(FX[n].items()))
-zone('바람결 마을 · 남서쪽 보스', '보스', [('boss', 1)])
+    if n in FX: zone('하르벤 마을 · ' + n, '시작 지역', list(FX[n].items()))
+zone('하르벤 마을 · 남서쪽 보스', '보스', [('boss', 1)])
 for z in D['zones']:
     if z.get('m'):
         c = {}

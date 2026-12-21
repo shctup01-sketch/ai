@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#070605">
-<title>용사의 마을</title>
+<title>하르벤 마을</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Cinzel:wght@700&family=Nanum+Myeongjo:wght@700;800&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -1048,7 +1048,7 @@ body.pc #game { cursor: default; }
 <div id="gConf"><form class="gpanel" autocomplete="off"><i class="gk"></i><h4>캐릭터 삭제</h4><p id="gConfP"></p><label class="gin"><span>이름 확인</span><input id="gConfIn" maxlength="12" spellcheck="false"></label><p class="gmsg" id="gConfM"></p>
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
 <div class="gfoot" id="gFoot"></div><div class="gcut"></div></div>
-<div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>용사의 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
+<div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>하르벤 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
 <script>
 /* 시작 오류 표시: 화면이 검게 멈추면 원인을 화면에 보여 준다 */
 (function () { var n = 0; function show(m) { if (n++ > 4) return; try { var d = document.getElementById('bootErr'); if (!d) { d = document.createElement('div'); d.id = 'bootErr'; d.style.cssText = 'position:fixed;left:6px;right:6px;bottom:6px;z-index:99999;background:rgba(40,0,0,.88);color:#ffb4a8;font:12px/1.4 sans-serif;padding:6px 8px;border:1px solid #a33;border-radius:4px;white-space:pre-wrap;pointer-events:none'; (document.body || document.documentElement).appendChild(d); } d.textContent += (d.textContent ? '\n' : '') + '[오류] ' + m; } catch (e) {} }
@@ -1063,7 +1063,7 @@ body.pc #game { cursor: default; }
 if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, tick() { }, label: () => '-', cycle() { } };   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 364;
+const CELL = 80, AX = 40, AY = 60, V = 365;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1220,7 +1220,7 @@ const KNAME = { wpn: '무기', shield: '방패', helm: '투구', armor: '갑옷'
 // weights the tables don't list (투구·망토·셔츠·장갑·장화·장신구): by material, kept under the listed armour of the same material
 const DW = { helm: { 천: 5, 가죽: 10, 뼈: 15, 철: 30, 강철: 40, '오크 강철': 40, 서리은: 20, 흑요석: 40 }, gloves: { 천: 3, 가죽: 8, 강철: 30, 서리은: 15, 흑요석: 30 }, boots: { 가죽: 12, 철: 35, 강철: 40, 흑요석: 40 }, cloak: 10, shirt: 5, neck: 3, ring: 2, ear: 2, belt: 10 };
 // price: number = every town, [price, town] = that town's merchant only
-const TWN = { A: '잿빛 야영지', S: '왕도 세리아', W: '바람결 마을', M: '안개 호수 마을', H: '마녀 사냥꾼 마을' };
+const TWN = { A: '그라드 야영지', S: '왕도 세리아', W: '하르벤 마을', M: '네벨 마을', H: '베스카 마을' };
 const GEARX = 20;   // 상점에서 파는 완제 장비 값은 표의 20배 (되팔 때 값은 표 기준 그대로)
 const pr2 = (it, p) => { const b = Array.isArray(p) ? p[0] : p; if (Array.isArray(p)) it.tw = TWN[p[1]]; if (b) { it.pr = b * GEARX; it.sv = Math.floor(b * 0.4); } return it; };
 const iW = (id, n, wt, s, l, hit, add, w, safe, mat, cls, p, o) => IT[id] = pr2({ n, k: 'wpn', wt, ws: [1, s, 0], wl: [1, l, 0], hit, add, w, safe, mat, cls, o: o || {}, two: /2$/.test(wt) || wt === 'bow' || wt === 'staff' }, p);
@@ -1230,61 +1230,61 @@ const iA = (id, n, k, ac, w, safe, mat, cls, p, o, set) => IT[id] = pr2({ n, k, 
 const iC = (id, n, k, cls, p, o, uq) => IT[id] = pr2({ n, k, w: DW[k], cls, o, acc: 1, uq }, p);
 // ---- 한손검
 iW('sw_app', '견습 장검', 's1', 6, 8, 1, 0, 40, 6, '철', 'ka', 50);
-iW('sw_wind', '바람결 장검', 's1', 8, 10, 2, 1, 40, 6, '철', 'ka', 800);
+iW('sw_wind', '하르벤 장검', 's1', 8, 10, 2, 1, 40, 6, '철', 'ka', 800);
 iW('sw_miner', '광부의 넓은 검', 's1', 7, 13, 1, 1, 70, 6, '철', 'ka', 0, { t: '큰 대상용' });
-iW('sw_kobold', '코볼트 강철검', 's1', 10, 12, 3, 2, 45, 6, '강철', 'ka', 0, { str: 1 });
+iW('sw_kobold', '코볼트족 강철검', 's1', 10, 12, 3, 2, 45, 6, '강철', 'ka', 0, { str: 1 });
 iW('sw_bandit', '도적의 곡도', 's1', 13, 9, 4, 2, 35, 6, '철', 'ka', 0, { t: '작은 대상용' });
-iW('sw_oath', '은빛 서약검', 's1', 12, 15, 4, 3, 50, 6, '은', 'ka', [7000, 'A'], { ud: 15 });
-iW('sw_seria', '세리아 왕국검', 's1', 14, 16, 5, 3, 40, 6, '강철', 'ka', [11000, 'S']);
-iW('sw_orc', '오크 강철 대도', 's1', 15, 17, 5, 4, 60, 6, '오크 강철', 'ka', 0, { str: 1, hp: 30 });
+iW('sw_oath', '서약단의 검', 's1', 12, 15, 4, 3, 50, 6, '은', 'ka', [7000, 'A'], { ud: 15 });
+iW('sw_seria', '세리아 근위검', 's1', 14, 16, 5, 3, 40, 6, '강철', 'ka', [11000, 'S']);
+iW('sw_orc', '검은엄니 대도', 's1', 15, 17, 5, 4, 60, 6, '오크 강철', 'ka', 0, { str: 1, hp: 30 });
 iW('sw_sand', '모래 물결검', 's1', 16, 15, 6, 4, 45, 6, '강철', 'ka', 0, { t: '손상되지 않음' });
-iW('sw_frost', '서리은 왕관검', 's1', 17, 19, 6, 5, 40, 6, '서리은', 'ka', 0, { str: 2, crit: 3, ud: 15 });
+iW('sw_frost', '서리은 장검', 's1', 17, 19, 6, 5, 40, 6, '서리은', 'ka', 0, { str: 2, crit: 3, ud: 15 });
 iW('sw_witch', '마녀 사냥꾼의 세검', 's1', 21, 12, 8, 4, 35, 6, '서리은', 'ka', 0, { ud: 15, t: '작은 대상용' });
 iW('sw_obsid', '흑요석 처형검', 's1', 19, 21, 7, 6, 55, 6, '흑요석', 'ka', 0, { str: 2, pr: [0.03, 'drain', 15] });
 iW('sw_dk', '죽음의 기사의 불꽃검', 's1', 24, 17, 7, 6, 60, 6, '흑요석', 'k', 0, { pr: [0.04, 'hit', 30] });
 iW('sw_thunder', '뇌명의 검', 's1', 22, 20, 7, 6, 50, 6, '서리은', 'k', 0, { pr: [0.1, 'chain', 8] });   // 시험용 (상점·드랍 없음): 때릴 때 10% 확률로 체인 라이트닝
 // ---- 양손 무기 · 둔기 · 창
 iW('ax_wood', '벌목 도끼', 'ax2', 8, 12, 0, 1, 120, 6, '철', 'k', 400);
-iW('mc_troll', '트롤 뼈 곤봉', 'mc1', 11, 11, 2, 2, 110, 0, '뼈', 'k', 0, { pr: [0.02, 'stun', 1], t: '손상되지 않음' });
+iW('mc_troll', '트롤족 곤봉', 'mc1', 11, 11, 2, 2, 110, 0, '뼈', 'k', 0, { pr: [0.02, 'stun', 1], t: '손상되지 않음' });
 iW('gs_steel', '강철 대검', 's2', 13, 15, 2, 2, 120, 6, '강철', 'k');
-iW('ax_orc', '오크 전투도끼', 'ax2', 13, 22, 3, 3, 200, 6, '오크 강철', 'k', 0, { t: '큰 대상용' });
-iW('sp_lizard', '리자드맨 삼지창', 'sp2', 14, 14, 5, 3, 60, 6, '철', 'k', 0, { reach: 1 });
-iW('gs_oath', '은빛 서약 대검', 's2', 15, 18, 4, 3, 110, 6, '은', 'k', [12000, 'A'], { ud: 15 });
+iW('ax_orc', '검은엄니 전투 도끼', 'ax2', 13, 22, 3, 3, 200, 6, '오크 강철', 'k', 0, { t: '큰 대상용' });
+iW('sp_lizard', '리자드족 삼지창', 'sp2', 14, 14, 5, 3, 60, 6, '철', 'k', 0, { reach: 1 });
+iW('gs_oath', '서약단의 대검', 's2', 15, 18, 4, 3, 110, 6, '은', 'k', [12000, 'A'], { ud: 15 });
 iW('gs_giant', '얼음 거인의 대검', 's2', 20, 24, 5, 5, 180, 6, '서리은', 'k', 0, { pr: [0.05, 'slow', 2] });
 iW('gs_obsid', '흑요석 참수검', 's2', 22, 25, 6, 6, 150, 6, '흑요석', 'k', 0, { str: 2 });
 iW('sp_garg', '가고일 석창', 'sp2', 19, 20, 8, 5, 140, 6, '돌', 'k', 0, { reach: 1, t: '손상되지 않음' });
 iW('mc_fire', '불의 수호자의 망치', 'mc2', 18, 27, 5, 6, 220, 6, '흑요석', 'k', 0, { dmg: 5, t: '큰 대상용, 손상되지 않음 (화염 피해 +5 포함)' });
 // ---- 단검
 iW('dg_app', '견습 단검', 'dg', 4, 3, 2, 0, 15, 6, '철', 'kam', 30);
-iW('dg_gob', '고블린 독단검', 'dg', 5, 4, 3, 0, 15, 6, '철', 'kam', 0, { pr: [0.03, 'poison', 3] });
+iW('dg_gob', '고블린족 독 단검', 'dg', 5, 4, 3, 0, 15, 6, '철', 'kam', 0, { pr: [0.03, 'poison', 3] });
 iW('dg_steel', '강철 단검', 'dg', 7, 6, 4, 1, 20, 6, '강철', 'kam', [5000, 'S']);
 iW('dg_frost', '서리은 단검', 'dg', 8, 7, 5, 1, 15, 6, '서리은', 'kam', 0, { sp: 1, mpr: 3, ud: 15 });
-iW('dg_shadow', '그림자 암살자의 단검', 'dg', 13, 8, 8, 3, 15, 6, '흑요석', 'kam', 0, { crit: 5, back: 20 });
+iW('dg_shadow', '암살자의 단검', 'dg', 13, 8, 8, 3, 15, 6, '흑요석', 'kam', 0, { crit: 5, back: 20 });
 // ---- 활 (타격치는 대상 크기와 관계없이 같다)
 iW('bw_app', '견습 단궁', 'bow', 4, 4, 2, 0, 30, 6, '나무', 'a', 50);
-iW('bw_hunter', '사냥꾼의 장궁', 'bow', 6, 6, 3, 1, 40, 6, '나무', 'a', 800, { dex: 1 });
-iW('bw_harpy', '하피 깃 합성궁', 'bow', 8, 8, 4, 1, 35, 6, '나무', 'a');
-iW('bw_bone', '해골 궁수의 뼈활', 'bow', 10, 10, 7, 1, 20, 0, '뼈', 'a', 0, { t: '가볍고 명중이 높다' });
-iW('bw_silver', '은빛 사냥궁', 'bow', 10, 10, 5, 2, 40, 6, '은', 'a', [7000, 'A'], { ud: 15 });
-iW('bw_orc', '오크 전투궁', 'bow', 13, 13, 6, 3, 60, 6, '오크 강철', 'a', 0, { dex: 1, crit: 2 });
-iW('bw_siren', '세이렌의 현궁', 'bow', 11, 11, 6, 3, 30, 6, '나무', 'a', 0, { t: '화살을 쓰지 않는다' });
-iW('bw_frost', '서리은 바람궁', 'bow', 15, 15, 7, 4, 35, 6, '서리은', 'a', 0, { dex: 2 });
-iW('bw_obsid', '흑요석 그림자궁', 'bow', 17, 17, 8, 5, 45, 6, '흑요석', 'a', 0, { dex: 2, multi: 5 });
+iW('bw_hunter', '사냥꾼의 활', 'bow', 6, 6, 3, 1, 40, 6, '나무', 'a', 800, { dex: 1 });
+iW('bw_harpy', '하피족 활', 'bow', 8, 8, 4, 1, 35, 6, '나무', 'a');
+iW('bw_bone', '해골 궁수의 활', 'bow', 10, 10, 7, 1, 20, 0, '뼈', 'a', 0, { t: '가볍고 명중이 높다' });
+iW('bw_silver', '서약단의 활', 'bow', 10, 10, 5, 2, 40, 6, '은', 'a', [7000, 'A'], { ud: 15 });
+iW('bw_orc', '검은엄니 활', 'bow', 13, 13, 6, 3, 60, 6, '오크 강철', 'a', 0, { dex: 1, crit: 2 });
+iW('bw_siren', '세이렌의 활', 'bow', 11, 11, 6, 3, 30, 6, '나무', 'a', 0, { t: '화살을 쓰지 않는다' });
+iW('bw_frost', '서리은 활', 'bow', 15, 15, 7, 4, 35, 6, '서리은', 'a', 0, { dex: 2 });
+iW('bw_obsid', '흑요석 활', 'bow', 17, 17, 8, 5, 45, 6, '흑요석', 'a', 0, { dex: 2, multi: 5 });
 // ---- 지팡이 (추가 대미지 칸 = 주문력)
 iW('st_app', '견습 지팡이', 'staff', 4, 4, 0, 1, 30, 6, '나무', 'm', 50, { mpr: 1 });
 iW('st_oak', '참나무 지팡이', 'staff', 5, 5, 1, 2, 30, 6, '나무', 'm', 800, { mp: 15 });
-iW('st_skull', '주술사의 해골 지팡이', 'staff', 6, 6, 1, 3, 20, 0, '뼈', 'm', 0, { mp: 30, pr: [0.1, 'poison', 4] });
+iW('st_skull', '해골 지팡이', 'staff', 6, 6, 1, 3, 20, 0, '뼈', 'm', 0, { mp: 30, pr: [0.1, 'poison', 4] });
 iW('st_crystal', '수정 지팡이', 'staff', 6, 6, 1, 3, 30, 6, '나무', 'm', 0, { mp: 20, mpr: 1 });
-iW('st_silver', '은빛 지혜의 지팡이', 'staff', 6, 6, 2, 4, 40, 6, '은', 'm', [7000, 'A'], { mpr: 2, ud: 15 });
-iW('st_orc', '오크 주술 지팡이', 'staff', 7, 7, 2, 5, 40, 6, '나무', 'm', 0, { int: 1, crit: 2 });
+iW('st_silver', '서약단의 지팡이', 'staff', 6, 6, 2, 4, 40, 6, '은', 'm', [7000, 'A'], { mpr: 2, ud: 15 });
+iW('st_orc', '검은엄니 주술 지팡이', 'staff', 7, 7, 2, 5, 40, 6, '나무', 'm', 0, { int: 1, crit: 2 });
 iW('st_spirit', '정령의 지팡이', 'staff', 7, 7, 2, 5, 30, 6, '나무', 'm', 0, { mp: 60, mpr: 2 });
 iW('st_frost', '서리 별의 지팡이', 'staff', 8, 8, 3, 6, 30, 6, '서리은', 'm', 0, { int: 1, mpr: 3 });
 iW('st_flame', '불꽃 술사의 지팡이', 'staff', 8, 8, 3, 6, 35, 6, '나무', 'm', 0, { fire: 10, int: 1 });
-iW('st_obsid', '흑요석 심연의 지팡이', 'staff', 8, 8, 3, 7, 45, 6, '흑요석', 'm', 0, { int: 2, crit: 5 });
+iW('st_obsid', '심연의 지팡이', 'staff', 8, 8, 3, 7, 45, 6, '흑요석', 'm', 0, { int: 2, crit: 5 });
 iW('st_dark', '어둠 마법사의 지팡이', 'staff', 9, 9, 3, 8, 25, 0, '뼈', 'm', 0, { mpls: 4, mpr: 2, t: '극히 드물게 떨어진다' });
 // ---- 갑옷: 로브(모두) · 가죽(기·궁) · 사슬·판금
 iA('ar_robe', '무명 로브', 'armor', 2, 10, 4, '천', 'kam', 100, { mp: 10 });
-iA('ar_sap', '수액 물든 로브', 'armor', 2, 10, 4, '천', 'kam', 550, { mp: 20, mr: 3, mpr: 1 });
+iA('ar_sap', '수액 로브', 'armor', 2, 10, 4, '천', 'kam', 550, { mp: 20, mr: 3, mpr: 1 });
 iA('ar_web', '거미줄 로브', 'armor', 3, 10, 4, '천', 'kam', 0, { mp: 60, mr: 8 });
 iA('ar_shroud', '망자의 수의', 'armor', 4, 15, 4, '천', 'kam', 0, { mp: 70, mr: 12, mpr: 1 });
 iA('ar_spirit', '정령의 로브', 'armor', 5, 10, 4, '천', 'kam', 0, { mp: 100, mr: 12, mpr: 2 });
@@ -1292,7 +1292,7 @@ iA('ar_frostrobe', '서리 로브', 'armor', 6, 15, 4, '천', 'kam', 0, { mp: 17
 iA('ar_abyss', '심연의 로브', 'armor', 7, 15, 4, '천', 'kam', 0, { mp: 220, int: 2, mr: 22 });
 iA('ar_witch', '마녀의 예복', 'armor', 6, 10, 4, '천', 'm', 0, { mp: 150, sp: 1 }, 'witch');
 // 마법사·드루이드의 로망: 엠틱이 가장 강한 로브. 상점에 없고 어둠 마법사 · 물안개 탑의 주인 · 흑룡 드라엔만 아주 드물게 떨어뜨린다
-iA('ar_sage', '성좌 명상의 로브', 'armor', 4, 10, 4, '천', 'am', 0, { mp: 120, wis: 1, mr: 15, mpr: 5, t: '상점에서 팔지 않는다 · 극히 드물게 떨어진다' }); IT.ar_sage.dj = 1;
+iA('ar_sage', '성좌의 로브', 'armor', 4, 10, 4, '천', 'am', 0, { mp: 120, wis: 1, mr: 15, mpr: 5, t: '상점에서 팔지 않는다 · 극히 드물게 떨어진다' }); IT.ar_sage.dj = 1;
 iA('ar_tough', '질긴 가죽 갑옷', 'armor', 2, 60, 4, '가죽', 'ka', 100, { ev: 1 });
 iA('ar_swamp', '늪 가죽 갑옷', 'armor', 3, 70, 4, '가죽', 'ka', 600, { t: '독 저항 +10%' });
 iA('ar_wolf', '늑대 가죽 갑옷', 'armor', 4, 70, 4, '가죽', 'ka', 0, { ev: 1, mv: 3 });
@@ -1305,28 +1305,28 @@ iA('ar_plate0', '견습 판금 갑옷', 'armor', 3, 250, 4, '철', 'k', 150);
 iA('ar_scale', '비늘 갑옷', 'armor', 4, 250, 4, '철', 'ka', 1100, { dr: 1 });
 iA('ar_chain', '사슬 갑옷', 'armor', 5, 300, 4, '철', 'ka', 3300, { dr: 1 });
 iA('ar_bone', '뼈 갑옷', 'armor', 5, 150, 0, '뼈', 'ka', 0, { t: '가볍다' }, 'bone');
-iA('ar_orc', '오크 사슬 갑옷', 'armor', 6, 300, 4, '오크 강철', 'ka', 0, { dr: 2 }, 'orc');
-iA('ar_oath', '은빛 서약 판금', 'armor', 7, 450, 4, '은', 'k', [20000, 'A'], { dr: 2, udr: 10 });
+iA('ar_orc', '검은엄니 사슬 갑옷', 'armor', 6, 300, 4, '오크 강철', 'ka', 0, { dr: 2 }, 'orc');
+iA('ar_oath', '서약단의 판금 갑옷', 'armor', 7, 450, 4, '은', 'k', [20000, 'A'], { dr: 2, udr: 10 });
 iA('ar_steel', '강철 판금 갑옷', 'armor', 8, 470, 4, '강철', 'k', [33000, 'S'], { dr: 3 }, 'steel');
-iA('ar_fsilver', '서리은 판금', 'armor', 10, 250, 4, '서리은', 'k', 0, { dr: 4, t: '가볍다' });
-iA('ar_obsid', '흑요석 판금', 'armor', 12, 420, 4, '흑요석', 'k', 0, { dr: 5, t: '받는 치명타 −20%' });
-iA('ar_fallen', '타락한 기사단 판금', 'armor', 12, 400, 4, '흑요석', 'k', 0, { dr: 5 }, 'fallen');
+iA('ar_fsilver', '서리은 판금 갑옷', 'armor', 10, 250, 4, '서리은', 'k', 0, { dr: 4, t: '가볍다' });
+iA('ar_obsid', '흑요석 판금 갑옷', 'armor', 12, 420, 4, '흑요석', 'k', 0, { dr: 5, t: '받는 치명타 −20%' });
+iA('ar_fallen', '타락한 기사단의 판금 갑옷', 'armor', 12, 400, 4, '흑요석', 'k', 0, { dr: 5 }, 'fallen');
 // ---- 투구
 iA('hm_cap', '가죽 모자', 'helm', 1, 0, 4, '가죽', 'kam', 60);
 iA('hm_iron', '철 투구', 'helm', 1, 0, 4, '철', 'ka', 500);
 iA('hm_bone', '해골 투구', 'helm', 2, 0, 0, '뼈', 'ka', 0, {}, 'bone');
-iA('hm_orc', '오크 투구', 'helm', 2, 0, 4, '철', 'ka', 0, {}, 'orc');
-iA('hm_seal', '봉인 문양 투구', 'helm', 2, 0, 4, '철', 'kam', [5500, 'S'], { mr: 4 });
+iA('hm_orc', '검은엄니 투구', 'helm', 2, 0, 4, '철', 'ka', 0, {}, 'orc');
+iA('hm_seal', '봉인의 투구', 'helm', 2, 0, 4, '철', 'kam', [5500, 'S'], { mr: 4 });
 iA('hm_dex', '민첩의 두건', 'helm', 1, 0, 6, '가죽', 'kam', 0, { dex: 1 });
 iA('hm_con', '체력의 투구', 'helm', 1, 0, 6, '철', 'kam', 0, { con: 1 });
 iA('hm_int', '지혜의 관', 'helm', 1, 0, 6, '천', 'kam', 0, { int: 1 });
 iA('hm_steel', '강철 면갑', 'helm', 3, 0, 4, '강철', 'k', [13000, 'S'], {}, 'steel');
 iA('hm_chief', '전투대장의 투구', 'helm', 4, 0, 4, '오크 강철', 'ka', 0, { t: '기절 저항 +15%' });
 iA('hm_fsilver', '서리은 투구', 'helm', 3, 0, 4, '서리은', 'ka', 0, { mr: 3, t: '가볍다' });
-iA('hm_witch', '마녀의 뾰족 모자', 'helm', 2, 0, 4, '천', 'm', 0, { mp: 40 }, 'witch');
+iA('hm_witch', '마녀의 모자', 'helm', 2, 0, 4, '천', 'm', 0, { mp: 40 }, 'witch');
 iA('hm_shadow', '그림자 두건', 'helm', 3, 0, 4, '가죽', 'a', 0, { ev: 1 }, 'shadow');
 iA('hm_wknight', '마녀 기사의 투구', 'helm', 5, 0, 4, '흑요석', 'k', 0, { mr: 10 });
-iA('hm_fallen', '타락한 기사단 투구', 'helm', 4, 0, 4, '흑요석', 'k', 0, {}, 'fallen');
+iA('hm_fallen', '타락한 기사단의 투구', 'helm', 4, 0, 4, '흑요석', 'k', 0, {}, 'fallen');
 // ---- 망토 · 셔츠
 iA('ck_travel', '여행자 망토', 'cloak', 1, 0, 4, '천', 'kam', 80);
 iA('ck_star', '별무늬 망토', 'cloak', 1, 0, 4, '천', 'kam', 0, { mr: 8, mpr: 1 });
@@ -1334,7 +1334,7 @@ iA('ck_wolf', '잿빛 늑대 망토', 'cloak', 2, 0, 4, '가죽', 'kam', 0, { ev
 iA('ck_ranger', '숲지기 망토', 'cloak', 2, 0, 6, '천', 'kam', 0, { hpr: 1, t: '안전 강화가 높다' });
 iA('ck_guard', '경비대 망토', 'cloak', 3, 0, 4, '천', 'kam', [19000, 'S']);
 iA('ck_hydra', '히드라 비늘 망토', 'cloak', 3, 0, 4, '비늘', 'kam', 0, { hpr: 3 });
-iA('ck_shadow', '그림자 천 망토', 'cloak', 4, 0, 4, '천', 'kam', 0, { ev: 1 });
+iA('ck_shadow', '그림자 망토', 'cloak', 4, 0, 4, '천', 'kam', 0, { ev: 1 });
 iA('ck_dk', '죽음의 기사 망토', 'cloak', 5, 0, 4, '천', 'kam', 0, { all: 1, t: '받는 치명타 −10%' });
 iA('sh_linen', '리넨 셔츠', 'shirt', 1, 0, 4, '천', 'kam', [19000, 'S']);
 iA('sh_ranger', '숲지기 셔츠', 'shirt', 1, 0, 6, '천', 'kam', 0, { mr: 3, t: '안전 강화가 높다' });
@@ -1343,14 +1343,14 @@ iA('sh_oath_d', '서약단의 속옷 (민첩)', 'shirt', 1, 0, 4, '천', 'kam', 
 iA('sh_oath_i', '서약단의 속옷 (지능)', 'shirt', 1, 0, 4, '천', 'kam', 0, { int: 1 });
 // ---- 장갑 · 장화
 iA('gl_leather', '가죽 장갑', 'gloves', 1, 0, 4, '가죽', 'kam', 400);
-iA('gl_smith', '대장장이의 가죽 장갑', 'gloves', 2, 0, 4, '가죽', 'kam', 0, { cf: 10 });
+iA('gl_smith', '대장장이의 장갑', 'gloves', 2, 0, 4, '가죽', 'kam', 0, { cf: 10 });
 iA('gl_bear', '곰 발 장갑', 'gloves', 0, 0, 4, '가죽', 'kam', 0, { str: 2 });
-iA('gl_archer', '궁사의 깍지 장갑', 'gloves', 1, 0, 4, '가죽', 'a', [19000, 'S'], { hit: 2 });
+iA('gl_archer', '궁사의 장갑', 'gloves', 1, 0, 4, '가죽', 'a', [19000, 'S'], { hit: 2 });
 iA('gl_steel', '강철 장갑', 'gloves', 2, 0, 4, '강철', 'k', [19000, 'S'], {}, 'steel');
-iA('gl_witch', '마녀의 비단 장갑', 'gloves', 2, 0, 4, '천', 'm', 0, { sp: 1 }, 'witch');
+iA('gl_witch', '마녀의 장갑', 'gloves', 2, 0, 4, '천', 'm', 0, { sp: 1 }, 'witch');
 iA('gl_fsilver', '서리은 장갑', 'gloves', 3, 0, 4, '서리은', 'ka', 0, { t: '가볍다' });
-iA('gl_giant', '얼음 거인의 건틀릿', 'gloves', 4, 0, 4, '서리은', 'k', 0, { dmg: 2, t: '빙결 저항 +20%' });
-iA('gl_fallen', '타락한 기사단 장갑', 'gloves', 4, 0, 4, '흑요석', 'k', 0, {}, 'fallen');
+iA('gl_giant', '얼음 거인의 장갑', 'gloves', 4, 0, 4, '서리은', 'k', 0, { dmg: 2, t: '빙결 저항 +20%' });
+iA('gl_fallen', '타락한 기사단의 장갑', 'gloves', 4, 0, 4, '흑요석', 'k', 0, {}, 'fallen');
 iA('bt_leather', '가죽 장화', 'boots', 1, 0, 4, '가죽', 'kam', 300);
 iA('bt_dog', '들개 가죽 장화', 'boots', 1, 0, 4, '가죽', 'kam', 0, { mv: 3 });
 iA('bt_iron', '철 장화', 'boots', 2, 0, 4, '철', 'ka', 1500);
@@ -1358,17 +1358,17 @@ iA('bt_swamp', '늪지 장화', 'boots', 2, 0, 4, '가죽', 'kam', 0, { t: '독 
 iA('bt_steel', '강철 장화', 'boots', 3, 0, 4, '강철', 'k', [27000, 'S'], {}, 'steel');
 iA('bt_yeti', '설인 털 장화', 'boots', 3, 0, 4, '가죽', 'kam', 0, { rw: 20, t: '얼음 바닥에서 미끄러지지 않음' });
 iA('bt_shadow', '그림자 장화', 'boots', 4, 0, 4, '가죽', 'a', 0, { ev: 1 }, 'shadow');
-iA('bt_lava', '용암 걸음 장화', 'boots', 4, 0, 4, '가죽', 'kam', 0, { t: '용암 지형 피해 −50%' });
-iA('bt_fallen', '타락한 기사단 장화', 'boots', 5, 0, 4, '흑요석', 'k', 0, {}, 'fallen');
+iA('bt_lava', '용암 장화', 'boots', 4, 0, 4, '가죽', 'kam', 0, { t: '용암 지형 피해 −50%' });
+iA('bt_fallen', '타락한 기사단의 장화', 'boots', 5, 0, 4, '흑요석', 'k', 0, {}, 'fallen');
 // ---- 방패
 iA('sd_wood', '나무 방패', 'shield', 1, 40, 4, '나무', 'kam', 100);
 iA('sd_big', '큰 방패', 'shield', 2, 100, 4, '철', 'k', 700);
 iA('sd_bone', '뼈 방패', 'shield', 2, 40, 0, '뼈', 'ka', 0, {}, 'bone');
-iA('sd_orc', '오크 방패', 'shield', 3, 120, 4, '철', 'k', 0, {}, 'orc');
+iA('sd_orc', '검은엄니 방패', 'shield', 3, 120, 4, '철', 'k', 0, {}, 'orc');
 iA('sd_steel', '강철 방패', 'shield', 3, 120, 4, '강철', 'k', [11000, 'S'], {}, 'steel');
-iA('sd_lizard', '리자드 비늘 방패', 'shield', 3, 80, 4, '비늘', 'k', 0, { rw: 10 });
+iA('sd_lizard', '리자드족 방패', 'shield', 3, 80, 4, '비늘', 'k', 0, { rw: 10 });
 iA('sd_fsilver', '서리은 방패', 'shield', 4, 60, 4, '서리은', 'k', 0, { mr: 5, t: '가볍다' });
-iA('sd_garg', '가고일 석판 방패', 'shield', 5, 250, 4, '돌', 'k', 0, { t: '받는 원거리 피해 −5%' });
+iA('sd_garg', '가고일 방패', 'shield', 5, 250, 4, '돌', 'k', 0, { t: '받는 원거리 피해 −5%' });
 // ---- 세트: 정해진 부위를 모두 착용해야 효과가 난다
 const SETS = { bone: { n: 3, name: '망자 병사 세트', o: { ac: 2, hp: 30 } }, orc: { n: 3, name: '오크 전사 세트', o: { str: 1, hp: 50, t: '기절 저항 +10%' } }, steel: { n: 5, name: '강철 기사 세트', o: { ac: 3, hp: 80 } },
   witch: { n: 3, name: '마녀의 예복 세트', o: { sp: 2, mpr: 2 } }, shadow: { n: 3, name: '그림자 추적자 세트', o: { ev: 3, mv: 5 } }, fallen: { n: 4, name: '타락한 기사단 세트', o: { ac: 4, str: 2 } } };
@@ -1376,29 +1376,29 @@ const SETS = { bone: { n: 3, name: '망자 병사 세트', o: { ac: 2, hp: 30 } 
 iC('nk_tooth', '이빨 목걸이', 'neck', 'kam', 0, { hp: 40 });
 iC('nk_str', '힘의 목걸이', 'neck', 'kam', 0, { str: 1 }); iC('nk_dex', '민첩의 목걸이', 'neck', 'kam', 0, { dex: 1 }); iC('nk_con', '체력의 목걸이', 'neck', 'kam', 0, { con: 1 });
 iC('nk_int', '지능의 목걸이', 'neck', 'kam', 0, { int: 1 }); iC('nk_wis', '지혜의 목걸이', 'neck', 'kam', 0, { wis: 1 });
-iC('nk_fang', '굶주림의 송곳니 목걸이', 'neck', 'kam', 0, { hp: 90, ls: 1 });
+iC('nk_fang', '굶주림의 목걸이', 'neck', 'kam', 0, { hp: 90, ls: 1 });
 iC('nk_shadow', '그림자 목걸이', 'neck', 'kam', 0, { hp: 170, crit: 2 });
 iC('rg_hunter', '사냥꾼의 반지', 'ring', 'kam', 0, { dmg: 1, hit: 1 });
 iC('rg_guard', '수호의 반지', 'ring', 'kam', 0, { ac: 2, hp: 40 });
 iC('rg_mana', '마나의 반지', 'ring', 'kam', 0, { mp: 60, sp: 1 });
-iC('rg_claw', '늑대인간의 발톱 반지', 'ring', 'kam', 0, { dmg: 1, crit: 1 });
-iC('rg_archer', '해골 궁수의 깍지 반지', 'ring', 'kam', 0, { hit: 3, ud: 5 });
-iC('rg_orc', '오크 강철 반지', 'ring', 'kam', 0, { dmg: 3, hit: 3, str: 1 });
-iC('rg_golem', '골렘 핵 반지', 'ring', 'kam', 0, { ac: 2, dr: 1 }, 1);
+iC('rg_claw', '늑대인간의 반지', 'ring', 'kam', 0, { dmg: 1, crit: 1 });
+iC('rg_archer', '해골 궁수의 반지', 'ring', 'kam', 0, { hit: 3, ud: 5 });
+iC('rg_orc', '검은엄니 반지', 'ring', 'kam', 0, { dmg: 3, hit: 3, str: 1 });
+iC('rg_golem', '골렘의 반지', 'ring', 'kam', 0, { ac: 2, dr: 1 }, 1);
 iC('rg_frost', '서리 마나의 반지', 'ring', 'kam', 0, { mp: 130, sp: 3, int: 1 });
 iC('er_sap', '수액 귀걸이', 'ear', 'kam', 0, { mp: 15, mpr: 1 });
-iC('er_bone', '주술사의 뼈 귀걸이', 'ear', 'kam', 0, { mp: 30, t: '독 저항 +20%' });
+iC('er_bone', '주술사의 귀걸이', 'ear', 'kam', 0, { mp: 30, t: '독 저항 +20%' });
 iC('er_crystal', '수정 귀걸이', 'ear', 'kam', 0, { ev: 2, mr: 8 });
 iC('er_curse', '저주 나무 귀걸이', 'ear', 'kam', 0, { ev: 3, mr: 12 });
-iC('er_flame', '수호자의 불꽃 귀걸이', 'ear', 'kam', 0, { ev: 3, pr: [0.03, 'hit', 20], rf: 20 });
+iC('er_flame', '불의 수호자의 귀걸이', 'ear', 'kam', 0, { ev: 3, pr: [0.03, 'hit', 20], rf: 20 });
 // ---- 벨트 체계: 전투 벨트(HP·MP) · 무게 벨트(몬스터 이름, 소지 무게 한도 +수치) · 정령 벨트. 벨트 칸은 1개라 둘 중 하나만 고른다
 iC('bl_leather', '가죽 벨트', 'belt', 'kam', 1500, { hp: 20, mp: 10, wc: 100 });
 iC('bl_bear', '곰 가죽 벨트', 'belt', 'kam', 0, { hp: 50, mp: 20, wc: 150 });
 iC('bl_warrior', '전사의 벨트', 'belt', 'kam', 0, { hp: 80, mp: 30, t: '기절 저항 +5%' });
 iC('bl_yeti', '설인 가죽 벨트', 'belt', 'kam', 0, { hp: 120, mp: 50, t: '받는 치명타 −10%' });
 iC('bl_troll', '트롤 가죽 벨트', 'belt', 'kam', 0, { wc: 200 });
-iC('bl_orc', '오크 대장의 벨트', 'belt', 'kam', 0, { wc: 300, hp: 30 });
-iC('bl_giant', '거인의 허리띠', 'belt', 'k', 0, { wc: 500, hp: 80 });
+iC('bl_orc', '검은엄니 대장의 벨트', 'belt', 'kam', 0, { wc: 300, hp: 30 });
+iC('bl_giant', '거인의 벨트', 'belt', 'k', 0, { wc: 500, hp: 80 });
 iC('bl_test', '시험용 무한 벨트', 'belt', 'kam', 0, { wc: 999999, t: '시험용 — 무게 한도 무제한' });   // ?allw=1 시험 링크로만 받는다 (상점·드랍 없음, tools/drops/build.py TEST)
 iC('bl_fire', '불꽃 정령의 벨트', 'belt', 'kam', 0, { wc: 150, rf: 10 }); iC('bl_water', '물 정령의 벨트', 'belt', 'kam', 0, { wc: 150, rw: 10 });
 iC('bl_wind', '바람 정령의 벨트', 'belt', 'kam', 0, { wc: 150, ra: 10 }); iC('bl_earth', '대지 정령의 벨트', 'belt', 'kam', 0, { wc: 150, re: 10 });
@@ -1412,7 +1412,7 @@ iU('pc', '용기의 물약', 0.5, 0, '', { bp: 'c', ic: ['pot_courage'] }); iU('
 iU('pw', '지혜의 물약', 0.5, 400, '', { bp: 'w', ic: ['pot_wisdom'] }); iU('ps', '신속 물약', 0.5, 200, '', { bp: 's', ic: ['pot_swift'] });
 iU('scrW', '무기 강화 주문서', 0.2, 40000, '무기 +1 · 안전 강화를 넘기면 실패할 때 무기가 사라져요. 무기 칸을 눌러 강화해요', { ic: ['scroll_wpn'] });
 iU('scrA', '방어구 강화 주문서', 0.2, 15000, '방어구 +1 (AC −1) · 방어구 칸을 눌러 강화해요', { ic: ['scroll_arm'] });
-iU('tp_home', '마을 귀환 주문서', 0.2, 65, '가장 가까운 마을로 돌아간다', { use: 'home', ic: ['scroll_home'] });
+iU('tp_home', '귀환 주문서', 0.2, 65, '가장 가까운 마을로 돌아간다', { use: 'home', ic: ['scroll_home'] });
 iU('tp_rand', '순간이동 주문서', 0.2, 50, '근처의 무작위 위치로 이동한다', { use: 'rand', ic: ['scroll_tele'] });
 iU('ident', '확인 주문서', 0.2, 70, '미확인 장비의 축복·저주와 강화 수치를 알아낸다. 미확인 장비를 눌러 사용해요', { ic: ['scroll_ident'] });
 iU('uncurse', '해제 주문서', 0.2, 200, '착용 중인 저주받은 장비의 저주를 푼다', { use: 'uncurse', ic: ['scroll_uncurse'] });
@@ -1749,7 +1749,7 @@ function iIcon(id) { const it = IT[id]; if (it.ic) return icoF(it.ic[0], it.ic[1
 const TRAITN = { P: '체력 물약', M: '지혜의 물약', C: '용기의 물약', H: '사냥꾼의 물약', W: '지혜의 물약', S: '신속 물약', G: '루엔 주머니', J: '대박', X: '무기', A: '방어구', R: '장신구', T: '재료', Z: '주문서' };
 const rnd = a => a[Math.random() * a.length | 0];
 const GEARK = k => k[0] === '@' ? !['@s', '@z', '@e', '@b'].includes(k) : k !== '$' && IT[k] && !IT[k].st && IT[k].k !== 'use';   // a finished piece of gear (a pool or a named item), not stuff or scrolls
-const XDROP = { boss_tower: [['ar_sage', 0.02], ['st_dark', 0.015]], draen: [['ar_sage', 0.03]] };   // 물안개 탑의 주인 · 흑룡 드라엔: 성좌 명상의 로브 2% · 3%, 어둠 마법사의 지팡이 1.5%
+const XDROP = { boss_tower: [['ar_sage', 0.02], ['st_dark', 0.015]], draen: [['ar_sage', 0.03]] };   // 물안개 탑의 주인 · 흑룡 드라엔: 성좌의 로브 2% · 3%, 어둠 마법사의 지팡이 1.5%
 // 루엔: 레벨과 상관없이 몬스터마다 정해진 씀씀이. 짐승·벌레는 한 푼도 없고, 사람 모양은 조금, 도적·해적·고블린처럼 훔치고 모으는 무리는 많이.
 // 한 마리가 떨어뜨리는 루엔은 400을 넘지 않는다. 대부분은 적게, 가끔 크게 (폭이 넓다). 거대 몬스터와 우두머리는 늘 떨어뜨리고, 대체로 크게
 const GOLD3 = /고블린|산적|도적|밀렵꾼|대장장이|약탈자|주먹패|해적|선장|전투대장|무덤지기|영면의 왕|어둠 마법사|암살자|들여우/,
@@ -1849,14 +1849,14 @@ function unequip(s) { const e = eqOf(s); if (!e || P.dead) return; if (e.bl < 0)
 function netGear(y) { S.eq = {}; S.bag = []; const off = Array.isArray(y.off) ? y.off : []; for (const k in y.en || {}) { const id = KIT[CID][k]; if (!id) continue; const b = { id, en: y.en[k] || 0, ns: 1 }; if (off.indexOf(k) >= 0) S.bag.push(b); else S.eq[k] = b; } }
 // ---- 상점 (설계서 상점 규칙): 소모품·기본 장비는 마을 상인, 비싼 것은 적힌 마을에서만. 되팔 때는 구입가의 40%, 재료는 매입가
 const SHOP = { tab: 'use' }, SHOP_USE = ['hp1', 'hp2', 'hp3', 'pw', 'ps', 'tp_home', 'tp_rand', 'ident', 'uncurse', 'bless', 'holy', 'scrW', 'scrA'];
-const townN = () => WORLD ? tpHere().n : '바람결 마을';
+const townN = () => WORLD ? tpHere().n : '하르벤 마을';
 const sellP = it => it.sv != null ? it.sv : it.pr ? Math.floor(it.pr * 0.4) : it.k === 'wpn' ? (it.ws[1] + it.wl[1]) * 25 + it.add * 100 : it.ac != null ? 200 + it.ac * 250 : it.acc ? 600 : 0;   // 상점에서 팔지 않는 장비는 설계서에 되파는 값이 없어 임시 값
 function shopHtml() { const tn = townN(), tab = SHOP.tab, row = (ic, name, d, btns) => `<div class="item">${ic}<div><b>${name}</b>${d}</div>${btns}</div>`;
   let h = `<h3>${esc(tn)} 상인</h3><p class="sm">보유 루엔 ${fmt(S.gold)} · 무게 ${Math.floor(WT.r * 100)}% · 가방 ${bagUsed()}/${bagN()}</p><div class="tabs2">${[['use', '소모품'], ['wpn', '무기'], ['arm', '방어구'], ['acc', '장신구'], ['bk', '스킬북'], ['sell', '판매']].map(([k, t]) => `<button class="btn${k === tab ? ' pri' : ''}" data-a="st_${k}">${t}</button>`).join('')}</div><div class="list">`;
   if (tab === 'sell') { const L = bagItems().filter(o => o.sell > 0); for (const o of L) h += row(o.icon, o.name + (o.n > 1 ? ` ×${o.n}` : ''), `개당 ${fmt(o.sell)} 루엔`, `<button class="btn" data-a="ss_${o.id}_1">판매</button>${o.n > 1 ? `<button class="btn" data-a="ss_${o.id}_0">전부</button>` : ''}`); if (!L.length) h += '<p class="sm">팔 물건이 없어요.</p>'; }
   else { const ids = tab === 'use' ? SHOP_USE : tab === 'bk' ? Object.keys(IT).filter(id => { const it = IT[id]; return it.use === 'learn' && it.pr && it.cls === CID && (!it.job || it.job === S.job); }).sort((a, b) => IT[a].lv - IT[b].lv) : Object.keys(IT).filter(id => { const it = IT[id]; return it.pr && !it.st && (!it.tw || it.tw === tn) && (tab === 'wpn' ? it.k === 'wpn' : tab === 'acc' ? it.acc : !it.acc && it.k !== 'wpn') && canWear(it); });
     for (const id of ids) { const it = IT[id]; h += row(iIcon(id), it.n, idesc(it).replace(/<br>/g, ' · ') + (it.use === 'learn' ? (S.skl[it.sk] ? ' · 이미 배운 스킬' : '') : it.st ? ` · 보유 ${have(id)}` : ''), `<button class="btn" data-a="sb_${id}_1">${fmt(it.pr)}</button>${it.st && it.pr <= 1000 ? `<button class="btn" data-a="sb_${id}_10">×10</button>` : ''}`); }
-    if (!ids.length) h += '<p class="sm">이 마을 상인은 이런 물건을 팔지 않아요.</p>'; else if (tab === 'bk') h += `<p class="sm">${CC.name}의 상점 판매 스킬만 보여요. 기본 스킬은 레벨이 되면 저절로 익히고, 강력한 스킬의 ${SKBOOK[CID]}는 정해진 몬스터만 아주 드물게 떨어뜨려요.</p>`; else if (tab !== 'use') h += `<p class="sm">${CC.name}이(가) 착용할 수 있는 것만 보여요. 더 좋은 장비는 잿빛 야영지와 왕도 세리아 상인, 장인 제작, 몬스터 드롭으로 얻어요.</p>`; }
+    if (!ids.length) h += '<p class="sm">이 마을 상인은 이런 물건을 팔지 않아요.</p>'; else if (tab === 'bk') h += `<p class="sm">${CC.name}의 상점 판매 스킬만 보여요. 기본 스킬은 레벨이 되면 저절로 익히고, 강력한 스킬의 ${SKBOOK[CID]}는 정해진 몬스터만 아주 드물게 떨어뜨려요.</p>`; else if (tab !== 'use') h += `<p class="sm">${CC.name}이(가) 착용할 수 있는 것만 보여요. 더 좋은 장비는 그라드 야영지와 왕도 세리아 상인, 장인 제작, 몬스터 드롭으로 얻어요.</p>`; }
   return h + `</div><button class="x" data-a="close" aria-label="닫기">✕</button>`; }
 // ---- 캐시샵 (캐시 상점): 캐시(S.gem)로 편의·성장·상자·외형 상품을 산다. 강한 장비를 직접 팔지 않는다 (리니지식 혼합).
 //   캐시 충전(실제 결제)은 정식 출시 때 결제 서버와 함께 연다 — 지금은 충전 버튼이 안내만 띄운다. 확률형 상자는 확률을 모두 공개한다.
@@ -1876,7 +1876,7 @@ const CSP = {
   vend_m: { tab: 'conv', n: '중형 자판대 설치권 (30일)', ic: 'c_vend', pr: 9900, q: 1, bd: 'NEW', s: '천막 자판대 · 판매 10칸 · 매입 4칸', d: '보라색 천막을 친 단단한 자판대를 세워요. 팔 물건 10칸, 살 물건 4칸으로 30일 동안 알아서 거래해요. 사냥 중이거나 접속하지 않아도 거래는 계속돼요. 판매 수수료가 없어요. 이미 자판대가 있으면 기간이 30일 늘고 좌판이 중형으로 바뀌어요.', got: [['c_vend_m', 1]] },
   vend_l: { tab: 'conv', n: '대형 자판대 설치권 (30일)', ic: 'c_vend_l', pr: 19900, q: 1, bd: 'BEST', hot: 1, s: '금장식 벨벳 천막 · 판매 16칸 · 매입 8칸', d: '금장식 기둥과 벨벳 천막, 갑옷과 검을 진열한 화려한 대형 자판대를 세워요. 시장에서 가장 눈에 띄어요. 팔 물건 16칸, 살 물건 8칸으로 30일 동안 알아서 거래해요. 접속하지 않아도 거래는 계속돼요. 판매 수수료가 없어요. 이미 자판대가 있으면 기간이 30일 늘고 좌판이 대형으로 바뀌어요.', got: [['c_vend_l', 1]] },
   tp: { tab: 'conv', n: '순간이동 주문서 50장', ic: 'c_tp', pr: 600, q: 1, s: '근처 무작위 위치로 이동', d: '순간이동 주문서 50장 묶음이에요.', got: [['tp_rand', 50]] },
-  home: { tab: 'conv', n: '마을 귀환 주문서 30장', ic: 'scroll_home', pr: 600, q: 1, s: '가장 가까운 마을로 귀환', d: '마을 귀환 주문서 30장 묶음이에요.', got: [['tp_home', 30]] },
+  home: { tab: 'conv', n: '귀환 주문서 30장', ic: 'scroll_home', pr: 600, q: 1, s: '가장 가까운 마을로 귀환', d: '귀환 주문서 30장 묶음이에요.', got: [['tp_home', 30]] },
   t1: { tab: 'look', n: '칭호 「새벽의 수호자」', ic: 'c_title', pr: 2000, lim: 1, ttl: 't1', s: '이름 위에 칭호 표시', d: '캐릭터 이름 위에 칭호가 표시돼요. 산 뒤에는 외형 탭에서 언제든 바꿔 달 수 있어요. 능력치는 오르지 않아요.' },
   t2: { tab: 'look', n: '칭호 「잿빛 사냥꾼」', ic: 'c_title', pr: 2000, lim: 1, ttl: 't2', s: '이름 위에 칭호 표시', d: '캐릭터 이름 위에 칭호가 표시돼요. 능력치는 오르지 않아요.' },
   t3: { tab: 'look', n: '칭호 「심연을 걷는 자」', ic: 'c_title', pr: 3000, lim: 1, ttl: 't3', s: '보랏빛 칭호', d: '보랏빛으로 빛나는 칭호예요. 능력치는 오르지 않아요.' },
@@ -1913,7 +1913,7 @@ function cashPop(id) { const p = CSP[id], left = cLeft(id), q = Math.max(1, Math
   let h = `<div class="cs-pop"><div class="cs-box"><div class="cs-pa">${cIco(p.ic, 'cbig')}</div><div class="cs-pb"><b>${p.n}</b><p>${p.d}</p>`;
   if (p.got) h += `<ul class="cs-inc">${p.got.map(([g, n]) => `<li>${cIcon(g)}<span>${cName(g, n)}</span></li>`).join('')}</ul>`;
   if (p.box) { const T = CBOX[p.box], s = T.reduce((a, r) => a + r[2], 0); h += `<table class="cs-prob"><tr><th>나오는 상품</th><th>확률</th></tr>${T.map(([g, n, w]) => `<tr><td>${cIcon(g)}${cName(g, n)}</td><td>${(w / s * 100).toFixed(w / s * 100 % 1 ? 1 : 0)}%</td></tr>`).join('')}</table>`; }
-  if (p.ttl) h += `<p class="cs-ttl" style="color:${CTTL[p.ttl][1]}">「${CTTL[p.ttl][0]}」<br><span>${esc(S.nm || '용사')}</span></p>`;
+  if (p.ttl) h += `<p class="cs-ttl" style="color:${CTTL[p.ttl][1]}">「${CTTL[p.ttl][0]}」<br><span>${esc(S.nm || '모험가')}</span></p>`;
   h += '</div></div><div class="cs-buy">';
   if (own) h += `<span class="cs-left">보유 중인 칭호예요</span><button class="btn" data-a="cpx">닫기</button><button class="btn pri" data-a="cttl_${p.ttl}">${S.ttl === p.ttl ? '칭호 떼기' : '칭호 달기'}</button>`;
   else { if (p.q && left > 1) h += `<span class="cs-q"><button class="btn" data-a="cq_-1">−</button><b>${q}</b><button class="btn" data-a="cq_1">+</button></span>`;
@@ -1956,7 +1956,7 @@ const GCLAN = [
   { n: '가시장미', cr: 'cr_rose', lv: 5, min: 20, d: '마법사와 엘프가 많은 혈맹. 차분하게 성장합니다.' }];
 const GSHOP = [['hp3', 10, 60, 1], ['tp_home', 10, 20, 1], ['bless', 1, 40, 1], ['holy', 1, 30, 1], ['ident', 5, 25, 2], ['c_exp', 1, 300, 3], ['scrA', 1, 1500, 5], ['scrW', 1, 4000, 8]];
 const GDNM = ['붉은달', '서리검', '바람결', '흑요석', '은빛화살', '잿불', '밤까마귀', '철벽', '노을빛', '푸른늑대', '무쇠심장', '들불', '별사냥꾼', '고요한숲', '칼바람', '검은서약', '새벽별', '천둥곰', '그림자발', '황금사자', '얼음꽃', '피의맹세', '떠돌이', '돌방패', '하늘매', '불꽃손', '안개걸음', '깊은물', '여명', '모래폭풍', '은방울', '가시덤불'];
-const GLINE = ['오늘 사냥터 사람 많네요', '수고 많으세요!', '혈맹 창고에 물약 조금 넣어 뒀어요', '누가 같이 던전 가실 분?', '방금 강화 성공했어요 ㅎㅎ', '잿빛 야영지 쪽 몬스터 잘 나와요', '오늘도 출석 완료!', '보스 잡으러 갈 사람 모여요', '무게 꽉 차서 마을 갑니다', '다들 화이팅입니다', '드랍 운이 좋네요 오늘', '군주님 오셨습니까!'];
+const GLINE = ['오늘 사냥터 사람 많네요', '수고 많으세요!', '혈맹 창고에 물약 조금 넣어 뒀어요', '누가 같이 던전 가실 분?', '방금 강화 성공했어요 ㅎㅎ', '그라드 야영지 쪽 몬스터 잘 나와요', '오늘도 출석 완료!', '보스 잡으러 갈 사람 모여요', '무게 꽉 차서 마을 갑니다', '다들 화이팅입니다', '드랍 운이 좋네요 오늘', '군주님 오셨습니까!'];
 const GCLS = ['knight', 'archer', 'mage', 'archer'];
 const GD = { tab: 'info', mk: { cr: 'cr_wolf' }, sel: null, chatT: 30 }, GDIMG = {};
 const gdImg = cr => GDIMG[cr] || (GDIMG[cr] = Object.assign(new Image(), { src: AV(`icons/a_${cr}.webp`) }));
@@ -1995,7 +1995,7 @@ function gdHtml() { if (ONL) gdSync(); const g = S.gd;
       <div><div class="gd-act"><small>출석 체크</small><p>하루 한 번 기여도 50과 혈맹 경험치 500</p><button class="btn pri${g.day === d ? ' off' : ''}" data-a="gday">${g.day === d ? '오늘 출석 완료' : '출석하기'}</button></div>
       <div class="gd-act"><small>루엔 기부</small><p>1,000 루엔마다 혈맹 경험치 100 · 기여도 10 (하루 최대 100만 루엔, 오늘 ${fmt(g.don || 0)})</p><div class="row">${[1000, 10000, 100000].map(v => `<button class="btn${S.gold >= v ? '' : ' off'}" data-a="gdon_${v}">${fmt(v)}</button>`).join('')}</div></div>
       <div class="row gd-leave"><button class="btn" data-a="gleave0">${g.own ? '혈맹 해산' : '혈맹 탈퇴'}</button></div></div></div>`; }
-  else if (tab === 'mem') { const L = [{ n: S.nm || '용사', c: CID, lv: S.lv, rk: g.rk, ct: g.pt, on: 1, me: 1 }].concat(g.mem).sort((a, b) => b.rk - a.rk || b.on - a.on || b.lv - a.lv);
+  else if (tab === 'mem') { const L = [{ n: S.nm || '모험가', c: CID, lv: S.lv, rk: g.rk, ct: g.pt, on: 1, me: 1 }].concat(g.mem).sort((a, b) => b.rk - a.rk || b.on - a.on || b.lv - a.lv);
     h += `<table class="gd-mt"><tr><th>이름</th><th>직업</th><th>레벨</th><th>등급</th><th>기여도</th><th>상태</th></tr>${L.map(m => `<tr class="${m.me ? 'me' : ''}${m.on ? '' : ' off'}"><td>${esc(m.n)}</td><td>${CLS[m.c] ? CLS[m.c].name : ''}</td><td>${m.lv}</td><td class="rk${m.rk}">${GRK[m.rk]}</td><td>${fmt(m.ct)}</td><td>${m.on ? '<i class="on">접속 중</i>' : '접속 안 함'}</td></tr>`).join('')}</table>`;
     if (g.own && !ONL) h += `<div class="row gd-rec"><span class="sm">모집 공고 10,000 루엔 — 새 혈맹원 1~2명이 들어와요 (최대 ${P0.mem}명)</span><button class="btn pri${S.gold >= 10000 && g.mem.length + 1 < P0.mem ? '' : ' off'}" data-a="grec">모집 공고</button></div>`; }
   else if (tab === 'wh') { const B = bagItems().filter(o => o.id[0] === 'b' || o.id.startsWith('c_')), W = g.wh, N = gdWhN();
@@ -2298,7 +2298,7 @@ function trAct(k) { if (ONL) return trOnl(k); const ge = $('mkTg'), T = MK.tr; i
     mkHist(`1:1 교환 ↔ ${r.nm}`, r.g - T.g); log(`${r.nm}님과 교환했습니다. 준 것: ${gone.map(b => iname(b) + ((b.n || 1) > 1 ? ' ' + b.n + '개' : '')).concat(T.g ? [fmt(T.g) + ' 루엔'] : []).join(', ') || '없음'} · 받은 것: ${r.give.map(b => iname(b) + ((b.n || 1) > 1 ? ' ' + b.n + '개' : '')).concat(r.g ? [fmt(r.g) + ' 루엔'] : []).join(', ')}`);
     LOG.push({ n: r.nm, m: '거래 감사합니다! 좋은 사냥 되세요 :)' }); if (LOG.length > 3) LOG.shift();
     toast('교환 완료!'); SND.ui('open'); MK.tr = null; ST = stats(); wUpd(); save(); return openDlg('trade'); } }
-// ---- 드라엔 시장 (tools/world/mkmarket.py): a wide plaza far to the east, reached from the market guide in 바람결 마을.
+// ---- 드라엔 시장 (tools/world/mkmarket.py): a wide plaza far to the east, reached from the market guide in 하르벤 마을.
 //   Its vending lots (WORLD.mkt.lots) hold the other adventurers' stands: a seller beside a little stand cart, a shop sign over it,
 //   now and then a shopper looking at the goods. The sellers change every half hour (seeded by the lot and the half hour, so nothing
 //   of theirs is saved but what you bought from them). With a 자판대 설치권 from the 캐시 상점 you put up your own stand on a
@@ -2429,13 +2429,13 @@ function vdTick() { const v = vdMine(); if (!v || NET || ONL) return; const now 
     log(`내 자판대에서 ${sold ? `물건 ${sold}건이 팔렸` : ''}${sold && got ? '고, ' : ''}${got ? `매입 ${got}건이 들어왔` : ''}습니다.`); toast('자판대 거래 성사!'); save(); if (dlgKind === 'vend') openDlg('vend'); } }
 function vdHist(v, t, g) { const H = v.h || (v.h = []); H.unshift({ t, g, d: Date.now() }); if (H.length > 30) H.length = 30; }
 // ---- install / extend with the 자판대 설치권 (used from the bag, or from the lot)
-function vdUse(id) { const it = IT[id]; if (!inMkt()) { toast('드라엔 시장에서 빈 자리를 골라 사용하세요'); log('자판대는 드라엔 시장의 빈 자리에 세울 수 있습니다. 바람결 마을의 시장 안내인이 시장으로 데려다 줍니다.'); return; }
+function vdUse(id) { const it = IT[id]; if (!inMkt()) { toast('드라엔 시장에서 빈 자리를 골라 사용하세요'); log('자판대는 드라엔 시장의 빈 자리에 세울 수 있습니다. 하르벤 마을의 시장 안내인이 시장으로 데려다 줍니다.'); return; }
   const v = vdMine(); if (v && ONL) return vdGo('vdinst', { id }, r => { log(`자판대 영업 기간을 ${it.vd}일 늘렸습니다. (남은 기간 ${vdDays(r.vd)})`); toast('자판대 기간 연장!'); }); if (v) { vdTick(); take(id, 1); v.exp = Math.max(v.exp, Date.now()) + it.vd * DAY; v.t = Date.now(); const t = it.vt || 'm', ch = (v.tier || 'm') !== t; v.tier = t; log(`자판대 영업 기간을 ${it.vd}일 늘렸습니다.${ch ? ` 좌판을 ${VDT[t].n}으로 바꿨습니다.` : ''} (남은 기간 ${vdDays(v)})`); toast('자판대 기간 연장!'); save(); mktBuild(); return; }
   let best = -1, bd = 7; MKT.ents.forEach((e, i) => { if (e.vd) return; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < bd) { bd = d; best = i; } });
   if (best < 0) { toast('빈 자리 가까이에서 사용하세요 (바닥의 하얀 모서리 표시)'); return; } vdInstall(best, id); }
 function vdInstall(i, id) { if (vdMine()) return toast('자판대는 하나만 세울 수 있어요'); if (!have(id)) return toast('자판대 설치권이 없어요'); const e = MKT.ents[i]; if (!e || e.vd) return toast('이미 다른 상인이 쓰는 자리예요');
   if (ONL) return vdGo('vdinst', { lot: i, id }, r => { if (Math.hypot(e.x - P.x, e.z + 1.2 - P.z) < 2.2) { P.z = e.z + 1.9; P.x = e.x; } addFx({ t: 'heal', x: e.x, z: e.z, life: 0.8, nos: 1 }); SND.ui('open'); log(`${i + 1}번 자리에 ${VDT[r.vd.tier].n} 자판대를 세웠습니다. 팔 물건과 살 물건을 올려 두면 다른 모험가들이 사고팔아요.`); VD.tab = 'sell'; openDlg('vend'); });
-  take(id, 1); S.vd = { lot: i, tier: IT[id].vt || 'm', exp: Date.now() + IT[id].vd * DAY, t: Date.now(), nm: `${S.nm || '용사'}의 상점`, sell: [], buy: [], got: [], g: 0, h: [] }; if (Math.hypot(e.x - P.x, e.z + 1.2 - P.z) < 2.2) { P.z = e.z + 1.9; P.x = e.x; }
+  take(id, 1); S.vd = { lot: i, tier: IT[id].vt || 'm', exp: Date.now() + IT[id].vd * DAY, t: Date.now(), nm: `${S.nm || '모험가'}의 상점`, sell: [], buy: [], got: [], g: 0, h: [] }; if (Math.hypot(e.x - P.x, e.z + 1.2 - P.z) < 2.2) { P.z = e.z + 1.9; P.x = e.x; }
   mktBuild(); addFx({ t: 'heal', x: e.x, z: e.z, life: 0.8, nos: 1 }); SND.ui('open'); log(`${i + 1}번 자리에 ${VDT[S.vd.tier].n} 자판대를 세웠습니다. 팔 물건과 살 물건을 올려 두면 알아서 거래합니다.`); save(); VD.tab = 'sell'; openDlg('vend'); }
 function vdRemove() { const v = vdMine(); if (!v) return; const back = v.sell.map(l => ({ b: l.b, n: l.n })).concat(v.got.map(o => ({ b: { id: o.id }, n: o.n })));
   for (const o of back) if (!mkGive(o.b, o.n)) return toast('가방이 가득 차서 돌려받을 수 없어요. 가방을 비우고 다시 해 주세요');
@@ -2444,7 +2444,7 @@ function vdRemove() { const v = vdMine(); if (!v) return; const back = v.sell.ma
 function mkguideHtml() { const here = inMkt(), v = vdMine();
   return `<h3>시장 안내인 로렌</h3><div class="vd-intro"><img src="${AV('icons/a_c_vend.webp')}" alt=""><p>${here ? '드라엔 시장에 잘 오셨습니다! 광장 곳곳의 상인 자판대를 누르면 물건을 사고팔 수 있어요. <b>자판대 설치권</b>이 있으면 바닥에 하얀 모서리로 표시된 빈 자리에 내 자판대를 세울 수 있답니다. 세워 두면 사냥하러 가거나 접속하지 않은 동안에도 알아서 팔고 사 둬요.' : '광장 가득 자판대가 늘어선 <b>드라엔 시장</b>으로 모셔다 드릴까요? 수많은 모험가가 물건을 사고팔고, 캐시 상점의 <b>자판대 설치권</b>으로 내 자판대를 세울 수도 있어요. 오가는 길은 무료입니다.'}</p></div>
     ${v ? `<div class="vd-mine">${cIco('c_vend')}<div><b>${esc(v.nm)}</b><small>${S.vd.lot + 1}번 자리 · ${vdOpen() ? '영업 중 · ' + vdDays(v) + ' 남음' : '영업 종료 (설치권으로 연장)'}${v.g ? ` · 정산 ${fmt(v.g)} 루엔` : ''}${v.got.length ? ` · 매입품 ${v.got.length}종` : ''}</small></div></div>` : ''}
-    <div class="row">${here ? `<button class="btn" data-a="vdgo_home">바람결 마을로</button>${v ? '<button class="btn" data-a="vdgo_mine">내 자판대로 가기</button>' : ''}<button class="btn pri" data-a="vdcash">자판대 설치권 보기</button>` : `<button class="btn" data-a="close">다음에</button><button class="btn pri" data-a="vdgo_mkt">시장으로 이동</button>`}</div>`; }
+    <div class="row">${here ? `<button class="btn" data-a="vdgo_home">하르벤 마을로</button>${v ? '<button class="btn" data-a="vdgo_mine">내 자판대로 가기</button>' : ''}<button class="btn pri" data-a="vdcash">자판대 설치권 보기</button>` : `<button class="btn" data-a="close">다음에</button><button class="btn pri" data-a="vdgo_mkt">시장으로 이동</button>`}</div>`; }
 function lotHtml(i) { vdSync(); const has = VDIDS.filter(id => have(id)), v = vdMine();
   const tiers = `<div class="vd-tiers">${['s', 'm', 'l'].map(t => { const T = VDT[t], id = 'c_vend_' + t; return `<div class="vd-tier t${t}">${cIco(t === 'm' ? 'c_vend' : id)}<b>${T.n}</b><small>판매 ${T.sell}칸 · 매입 ${T.buy}칸</small><em>${have(id) ? `보유 ${have(id)}장` : `${fmt(CSP['vend_' + t].pr)} 캐시`}</em></div>`; }).join('')}</div>`;
   return `<h3>${i + 1}번 자리 <small class="vd-sub">빈 자리</small></h3><div class="vd-intro"><img src="${AV('icons/a_c_vend.webp')}" alt=""><p>${v ? `이미 ${S.vd.lot + 1}번 자리에 자판대가 있어요. 자판대는 한 사람에 하나만 세울 수 있어요.` : has.length ? `이 자리에 자판대를 세울까요? 설치권 1장으로 ${IT[has[0]].vd}일 동안 영업해요. 크기가 클수록 더 화려하고 물건을 더 많이 올릴 수 있어요.` : '자판대를 세우려면 캐시 상점의 <b>자판대 설치권</b>이 필요해요. 크기가 클수록 더 화려하고 물건을 더 많이 올릴 수 있어요.'}</p></div>${v ? '' : tiers}
@@ -2502,7 +2502,7 @@ function vdAct(k) { const pe = $('vdPr'); if (pe) VD.sp = Math.max(1, Math.floor
   if (k === 'vdcash') { CASH.tab = 'conv'; return openDlg('cash'); }
   if (k.startsWith('vdgo_')) { const w = k.slice(5); $('modal').classList.remove('on');
     if (w === 'mkt') { const a = WORLD.mkt.in; return teleport(a[0], a[1], '드라엔 시장'); }
-    if (w === 'home') { const M = WORLD.mkt, p = WORLD.portals.find(q => q.p[0] >= M.x0 && q.p[0] < M.x0 + (M.w || 256) && q.p[1] >= M.z0 && q.p[1] < M.z0 + (M.w || 256)); return teleport(p.to[0], p.to[1], '바람결 마을'); }
+    if (w === 'home') { const M = WORLD.mkt, p = WORLD.portals.find(q => q.p[0] >= M.x0 && q.p[0] < M.x0 + (M.w || 256) && q.p[1] >= M.z0 && q.p[1] < M.z0 + (M.w || 256)); return teleport(p.to[0], p.to[1], '하르벤 마을'); }
     if (w === 'mine' && v) { const e = MKT.ents[v.lot]; if (e) { goTo(e.x, e.z + 1.9); log('내 자판대로 이동합니다.'); } return; } }
   if (k.startsWith('vdinst_')) { const [i, id] = k.slice(7).split(/_(.+)/); return vdInstall(+i, id); }
   if (k.startsWith('vdsb_')) { const [i, u] = k.slice(5).split('_').map(Number); VD.pop = { i, u, q: 1 }; return re(); }
@@ -2741,7 +2741,7 @@ function free(p) { let [x, z] = p; for (let k = 0; k < 40 && blocked(x, z, 0.5);
 // town NPCs: sheets from npcs/npcs.json (one front-facing row: idle loop, then a short talk played when the dialog opens; tools/autorig/npcstrip.py)
 const NPC_AT = { smith: [2.28, 27.22], leatherworker: [-26.73, 11.68], keeper: [18.61, 70.48], elder: [-19.01, 3.56], kael: [5.35, -14.06], spiritpriest: [-11.68, -20.99], seria: [-7.72, -16.83], peddler: [10.89, 22.37], jeweler: [21.38, 66.13], tailor: [-22.77, 12.87], teleporter: [-5.54, -4.36], cartographer: [9.9, 1.19], irene: [-39.6, 85.53] };
 let NPD = null; const NIM = {}; let nimSweep = 0;
-// the market guide stands by the teleporter in 바람결 마을 (and again inside the market, WORLD.mkt.npcs)
+// the market guide stands by the teleporter in 하르벤 마을 (and again inside the market, WORLD.mkt.npcs)
 const MKG_AT = [-2.2, -5.4];
 function townNpcs(S2) { const add = (id, p) => { if (!p) return; const d = NPD && NPD[id]; npcs.push({ kind: 'npc', id, name: d ? d.name : id, x: p[0], z: p[1], anim: id === 'merchant' ? 'merchant' : 'guard', t: Math.random() * 4000, r: 0.35 }); };
   add('mkguide', MKG_AT); add('guard', S2.guard); add('merchant', S2.merchant); add('instructor', S2.instructor); add('hunter', S2.hunter); const at = S2.npc || NPC_AT; for (const k in at) if (!/^(guard|merchant|instructor|hunter)$/.test(k)) add(k, at[k]); }
@@ -4755,7 +4755,7 @@ function drawFx() {
     if (bar != null) { const w = 26 + z * 12, hh = 2 + z * 1.3; c.fillStyle = 'rgba(0,0,0,.85)'; c.fillRect(X - w / 2 - 1, Y + 3, w + 2, hh + 2); c.fillStyle = '#140806'; c.fillRect(X - w / 2, Y + 4, w, hh); const gr = c.createLinearGradient(0, Y + 4, 0, Y + 4 + hh); gr.addColorStop(0, barCol[0]); gr.addColorStop(1, barCol[1]); c.fillStyle = gr; c.fillRect(X - w / 2, Y + 4, w * Math.max(0, bar), hh); } };
   for (const d of drops) { if (d.t < DPOP || (DLIFE - d.t < 12 && (clock * 5 | 0) % 2)) continue; const [X, Y] = toScr(d.tx, d.tz, 1.15 + d.li * 0.28); if (X < -60 || Y < -20 || X > innerWidth + 60 || Y > innerHeight + 20) continue; const f1 = Math.round(8 + z * 1.3); ctext(c, dropName(d), X, Y, `700 ${f1}px "Noto Sans KR", sans-serif`, f1, d.rare === 2 ? '#ff9cf0' : d.rare ? '#ffe28c' : d.id === 'gold' ? '#f2cf6a' : IT[d.id].k === 'use' ? '#bfe6a8' : '#d6d0c4'); }
   for (const q of SUM) if (!q.dead) plate(q, null, '', mobH(q) * 1.45 + 0.3 + (PETD[q.sum].fly ? 1.1 : 0), q.hp / q.max, ['#86b860', '#2c4e1a'], q.lv);
-  if (S.names) { plate(P, S.nm || '용사', '#efe6d2', 2.6 * SZ.hero, P.hp / ST.maxHp, ['#86b860', '#2c4e1a']); { const [X, Y] = toScr(P.x, P.z, 2.6 * SZ.hero), f1 = Math.round(9 + z * 1.6), f2 = Math.round(8 + z * 1.3); let y = Y - f1 - 2;
+  if (S.names) { plate(P, S.nm || '모험가', '#efe6d2', 2.6 * SZ.hero, P.hp / ST.maxHp, ['#86b860', '#2c4e1a']); { const [X, Y] = toScr(P.x, P.z, 2.6 * SZ.hero), f1 = Math.round(9 + z * 1.6), f2 = Math.round(8 + z * 1.3); let y = Y - f1 - 2;
     if (S.gd && !NET) { const w = ctext(c, `[${S.gd.n}]`, X + f2 * 0.9, y, `700 ${f2}px "Noto Sans KR", sans-serif`, f2, '#9fd88a'), im = gdImg(S.gd.cr), sz = Math.round(f2 * 2.2); if (im.complete && im.naturalWidth) c.drawImage(im, Math.round(X + f2 * 0.9 - w / 2 - sz + 5), Math.round(y - f2 * 1.55), sz, sz); y -= f2 + 3; }
     if (S.ttl && CTTL[S.ttl]) ctext(c, `「${CTTL[S.ttl][0]}」`, X, y, `700 ${f2}px "Nanum Myeongjo", serif`, f2, CTTL[S.ttl][1]); } for (const o of others) if (!o.dead) { plate(o, o.name, '#a8d4ff', 2.6 * SZ.hero, o.hp < o.max ? o.hp / o.max : null, ['#86b860', '#2c4e1a'], o.lv); if (o.live && (o.gd || CTTL[o.ttl])) { const [X, Y] = toScr(o.x, o.z, 2.6 * SZ.hero), f1 = Math.round(9 + z * 1.6), f2 = Math.round(8 + z * 1.3); if (X > -90 && X < innerWidth + 90 && Y > -30 && Y < innerHeight + 40) { let y = Y - f1 - 2; if (o.gd) { ctext(c, `[${o.gd}]`, X, y, `700 ${f2}px "Noto Sans KR", sans-serif`, f2, '#9fd88a'); y -= f2 + 3; } if (CTTL[o.ttl]) ctext(c, `「${CTTL[o.ttl][0]}」`, X, y, `700 ${f2}px "Nanum Myeongjo", serif`, f2, CTTL[o.ttl][1]); } } } if (LIV) sayDraw(c, z); for (const n of npcs) { if (n.lot != null) { if (n.vd) vdSign(c, n, z); continue; } plate(n, n.name, '#d8c08a', 2.6 * SZ.hero); } for (const m of mobs) { if (m.dead || m.kind !== 'wolf') continue; const near = Math.hypot(m.x - P.x, m.z - P.z); if (m === P.target || m.hp < m.max || near < (isBoss(m) ? 14 : 6)) plate(m, m.name, lvCol(m), mobH(m) + 0.35, m === P.target || m.hp < m.max || isBoss(m) ? m.hp / m.max : null, ['#d04a36', '#6a0e08'], m.lv); } }
   // quest marker over the guard
@@ -5145,9 +5145,9 @@ const QD = [
   { t: '잿빛 송곳니', d: '잿빛 송곳니 처치', goal: 1, giver: 'hunter', ev: 'boss', at: [23, 97], rw: { gold: 2000, exp: 8000, scrW: 1 },
     ask: '짐승들이 이렇게 날뛰는 건 우두머리 때문이야. 동쪽 바위 굴의 잿빛 송곳니(Lv 12)… 덩치가 보통 늑대의 두 배는 되지. 준비가 됐다면 녀석을 쓰러뜨려 주게.', wait: '잿빛 송곳니는 초원 동쪽 끝 바위 굴에 산다네. 물약을 넉넉히 챙기게.', done: '정말 해냈군! 초원에 평화가 돌아오겠어. 마을 경비병도 자네를 찾고 있었다네.' },
   NET ? { t: '마을을 지켜라', d: '굶주린 늑대 처치', goal: 20, giver: 'guard', ev: 'hungry', rep: 1, at: [52, 2], rw: { gold: 5000, exp: 2000 },
-    ask: '용사여, 굶주린 늑대들이 동쪽 성벽 밖과 초원 남쪽 끝을 배회하고 있소. 녀석들은 매우 사납소. 처치해 주겠소?', wait: '굶주린 늑대는 동쪽 성벽 바깥에 특히 많소.', done: '정말 고맙소, 용사여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.' }
+    ask: '여행자여, 굶주린 늑대들이 동쪽 성벽 밖과 초원 남쪽 끝을 배회하고 있소. 녀석들은 매우 사납소. 처치해 주겠소?', wait: '굶주린 늑대는 동쪽 성벽 바깥에 특히 많소.', done: '정말 고맙소, 여행자여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.' }
   : { t: '마을을 지켜라', d: '풀숲 거미 처치', goal: 20, giver: 'guard', ev: 'gspider', rep: 1, at: [-6, 118], rw: { gold: 400, exp: 800 },
-    ask: '용사여, 풀숲 거미 떼가 초원 남쪽 끝까지 내려와 사람을 문다 하오. 처치해 주겠소?', wait: '풀숲 거미는 초원 안쪽과 남쪽 끝에 많소.', done: '정말 고맙소, 용사여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.' } ];
+    ask: '여행자여, 풀숲 거미 떼가 초원 남쪽 끝까지 내려와 사람을 문다 하오. 처치해 주겠소?', wait: '풀숲 거미는 초원 안쪽과 남쪽 끝에 많소.', done: '정말 고맙소, 여행자여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.' } ];
 const curQ = () => QD[Math.min(S.qi, QD.length - 1)];
 const qGoal = () => { const q = curQ(); return q.rep ? S.qGoal : q.goal; };
 const giverName = id => (npcs.find(n => n.id === id) || {}).name || '';
@@ -5174,8 +5174,8 @@ function questGo() { if (P.dead) return; const q = curQ(); P.engage = false; P.t
   const [x, z] = E2(q.at[0], q.at[1]); goTo(x, z); if (q.ev !== 'scare') { P.auto = true; syncAuto(); log(`${q.d.replace(' 처치', '')}의 서식지로 이동합니다. (도착하면 자동 전투)`); } else log('훈련장으로 이동합니다.'); }
 // ---- zones: name banner when crossing in, safe areas where monsters give up the chase ----
 const ZONES = [
-  { n: '용사의 마을', sub: '안전 지역', safe: 1, mu: 'town', gr: 'stone', w: 0.3, b: 0.7, t: (x, z) => Math.abs(x) < 50.5 && Math.abs(z) < 44.5 },
-  { n: '마을 훈련장', sub: '안전 지역 · 허수아비 훈련', safe: 1, mu: 'town', gr: 'grass', w: 0.5, b: 0.8, t: (x, z) => x > -30 && x < -6 && z > 50.5 && z < 66.5 },
+  { n: '하르벤 마을', sub: '안전 지역', safe: 1, mu: 'town', gr: 'stone', w: 0.3, b: 0.7, t: (x, z) => Math.abs(x) < 50.5 && Math.abs(z) < 44.5 },
+  { n: '하르벤 훈련장', sub: '안전 지역 · 허수아비 훈련', safe: 1, mu: 'town', gr: 'grass', w: 0.5, b: 0.8, t: (x, z) => x > -30 && x < -6 && z > 50.5 && z < 66.5 },
   { n: '사냥꾼 야영지', sub: '안전 지역 · 사냥꾼 에드릭', safe: 1, mu: 'camp', gr: 'grass', w: 0.6, b: 0.8, t: (x, z) => x > 4 && x < 24 && z > 53 && z < 69 },
   { n: '잿빛 송곳니의 굴', sub: '위험 · 우두머리 Lv.12', mu: 'danger', gr: 'grass', w: 0.5, b: 0, t: (x, z) => Math.hypot(x - 29, z - 103.5) < 10.5 },
   { n: '바람결 초원', sub: '들짐승 Lv.1~3', mu: 'field', gr: 'grass', w: 1, b: 0.6, t: (x, z) => z >= 69 && z < 91 && Math.abs(x) < 60 },
@@ -5184,7 +5184,7 @@ const ZONES = [
   { n: '해안 모래밭', sub: '바닷가 짐승 Lv.1~5', mu: 'coast', gr: 'sand', w: 0.6, b: 0.1, t: (x, z) => x < -62 },
   { n: '언덕 목초지', sub: '들판 짐승 Lv.1~5', mu: 'field', gr: 'grass', w: 1, b: 0.7, t: (x, z) => x > 60 },
   { n: '풍차 들판', sub: '곡식 도둑 무리 Lv.5~10', mu: 'mill', gr: 'grass', w: 1, b: 0.9, t: (x, z) => z < -46.5 },
-  { n: '마을 외곽', sub: '들짐승 출몰', mu: 'field', gr: 'grass', w: 0.7, b: 0.5, t: () => true } ];
+  { n: '하르벤 외곽', sub: '들짐승 출몰', mu: 'field', gr: 'grass', w: 0.7, b: 0.5, t: () => true } ];
 let ZN = ZONES[0], zbT = 0;
 function zoneTick() { let zn; if (!WORLD || inOld(P.x, P.z, 0)) { const [x, z] = T2(P.x, P.z); zn = ZONES.find(o => o.t(x, z)); }
   else { const Q = wZone(P.x, P.z); if (!Q) return; zn = Q.zo || (Q.zo = { n: Q.n || '험한 산', sub: Q.k === 1 ? '안전 지역 · 마을' : Q.k === 2 ? '안전 지역 · 성' : Q.k === 4 ? `던전 · Lv.${Q.lv}~${Q.lv + 4}` : Q.k === 3 ? '길 없는 산' : `사냥터 · Lv.${Q.lv}~${Q.lv + 4}`, safe: Q.k === 1 || Q.k === 2 ? 1 : 0, mu: Q.k === 1 || Q.k === 2 ? 'town' : Q.k === 4 || Q.lv >= 31 ? 'danger' : 'field', gr: 'grass', w: 0.6, b: 0.4 }); }
@@ -5247,7 +5247,7 @@ function enchant(slot) { if (NET) { toast('온라인에서는 아직 강화할 �
   else { delete S.eq[slot]; log(`+${n} ${it.n}이(가) 강렬하게 빛나더니 사라졌습니다…`); toast('강화 실패… 장비가 사라졌습니다'); }
   gearCh(slot === 'wpn' || slot === 'shield'); openDlg('char'); }
 let dlgKind = '';
-const NPC_TALK = {"elder": "바람결 마을에 온 걸 환영하네. 이 늙은이가 마을을 지킨 지도 벌써 사십 년이군. 모르는 게 있으면 언제든 찾아오게.", "smith": "쇠는 두드릴수록 단단해지는 법이지. 장비가 무뎌지면 들르게. 좋은 날은 목숨을 지켜 준다네.", "teleporter": "먼 곳으로 떠나고 싶으신가요? 길이 열리면 제가 안내해 드릴게요. 아직은 마을 근처 길만 다닐 수 있어요.", "peddler": "하하! 떠돌이 장사꾼이라 오늘은 여기, 내일은 저기라오. 진귀한 물건이 들어오면 제일 먼저 보여 드리지.", "keeper": "창고는 내가 맡고 있소. 짐이 무거워지면 맡겨 두시오. 열쇠는 전부 이 허리춤에 있으니 걱정 마시고.", "cartographer": "이 근방 지도는 내가 다 그렸지. 초원 너머 잿빛 협곡까지는 길이 험하니 단단히 준비하게.", "jeweler": "흠, 좋은 원석은 빛을 숨기는 법이지요. 쓸 만한 보석을 찾으면 가져오세요. 제값에 다듬어 드리죠.", "leatherworker": "이 바느질 좀 보게. 늑대 가죽도 내 손을 거치면 쓸 만한 갑옷이 되지. 가죽을 모아 오면 얘기가 달라질 걸세.", "tailor": "어머, 옷자락이 다 해졌네요. 모험가라면 옷도 갑옷만큼 중요하답니다. 천이 생기면 언제든 오세요.", "spiritpriest": "바람과 불, 물과 땅의 정령이 이 마을을 지켜 주고 있다네. 그대의 길에도 정령의 가호가 함께하길.", "seria": "나는 마탑의 주인 세리아. 그대에게서 아직 덜 다듬어진 힘이 느껴지는군요. 때가 되면 다시 만나게 될 거예요.", "kael": "카엘이라 하오. 드라엔 성채의 이야기를 아는 이는 이제 많지 않지. 그대가 더 강해지면 들려주겠소.", "irene": "숲은 우리 숲지기들이 지킨다. 굶주린 늑대들이 숲을 어지럽히고 있지. 사냥꾼 에드릭을 도와준다면 기억해 두겠다."};
+const NPC_TALK = {"elder": "하르벤 마을에 온 걸 환영하네. 이 늙은이가 마을을 지킨 지도 벌써 사십 년이군. 모르는 게 있으면 언제든 찾아오게.", "smith": "쇠는 두드릴수록 단단해지는 법이지. 장비가 무뎌지면 들르게. 좋은 날은 목숨을 지켜 준다네.", "teleporter": "먼 곳으로 떠나고 싶으신가요? 길이 열리면 제가 안내해 드릴게요. 아직은 마을 근처 길만 다닐 수 있어요.", "peddler": "하하! 떠돌이 장사꾼이라 오늘은 여기, 내일은 저기라오. 진귀한 물건이 들어오면 제일 먼저 보여 드리지.", "keeper": "창고는 내가 맡고 있소. 짐이 무거워지면 맡겨 두시오. 열쇠는 전부 이 허리춤에 있으니 걱정 마시고.", "cartographer": "이 근방 지도는 내가 다 그렸지. 초원 너머 잿빛 협곡까지는 길이 험하니 단단히 준비하게.", "jeweler": "흠, 좋은 원석은 빛을 숨기는 법이지요. 쓸 만한 보석을 찾으면 가져오세요. 제값에 다듬어 드리죠.", "leatherworker": "이 바느질 좀 보게. 늑대 가죽도 내 손을 거치면 쓸 만한 갑옷이 되지. 가죽을 모아 오면 얘기가 달라질 걸세.", "tailor": "어머, 옷자락이 다 해졌네요. 모험가라면 옷도 갑옷만큼 중요하답니다. 천이 생기면 언제든 오세요.", "spiritpriest": "바람과 불, 물과 땅의 정령이 이 마을을 지켜 주고 있다네. 그대의 길에도 정령의 가호가 함께하길.", "seria": "나는 마탑의 주인 세리아. 그대에게서 아직 덜 다듬어진 힘이 느껴지는군요. 때가 되면 다시 만나게 될 거예요.", "kael": "카엘이라 하오. 드라엔 성채의 이야기를 아는 이는 이제 많지 않지. 그대가 더 강해지면 들려주겠소.", "irene": "숲은 우리 숲지기들이 지킨다. 굶주린 늑대들이 숲을 어지럽히고 있지. 사냥꾼 에드릭을 도와준다면 기억해 두겠다."};
 // ---- town to town (설계서: 옆 영지 300루엔, 그 밖 1,000루엔)
 const TADJ = { 1: [2, 5], 2: [1, 3], 3: [2, 4, 6], 4: [3, 5, 6], 5: [1, 4, 6], 6: [3, 4, 5] };
 // underground floors lie far off in their own strip (z > 7000): climb the stairs of the floor the hero is on (the portal on this floor leading
@@ -5267,7 +5267,7 @@ function ipopPlace(d) { const pp = d.querySelector('.ipop'); if (!pp) return; co
     let y = cy - 4; y = Math.max(4 + op.scrollTop, Math.min(y, op.scrollTop + op.clientHeight - H - 4)); pp.style.left = x + 'px'; pp.style.top = Math.max(0, y) + 'px'; pp.style.visibility = 'visible'; }); }
 function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CASH.got = CASH.pay = null; kind = 'cash'; } else if (kind === 'cash' && dlgKind !== 'cash') { CASH.pop = CASH.got = CASH.pay = null; }
   SND.ui('open'); const d = $('dlg'); let h = ''; { const tn = npcs.find(n => n.id === kind); if (tn) tn.tk = tn.t; }
-  if (kind === 'guardOld') { const done = S.qDone >= S.qGoal; h = done ? `<h3>마을 경비병</h3><p>정말 고맙소, 용사여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.</p><div class="row"><button class="btn pri" data-a="reward">보상 받기 (5,000 루엔 · 경험치 2,000)</button></div>` : `<h3>마을 경비병</h3><p>숲에서 내려온 늑대들이 다리 건너 동쪽 들판을 어슬렁거리고 있소. 늑대 ${S.qGoal}마리를 처치해 주시오. (${S.qDone}/${S.qGoal})</p><div class="row"><button class="btn" data-a="close">알겠소</button><button class="btn pri" data-a="go">사냥터로 이동</button></div>`; }
+  if (kind === 'guardOld') { const done = S.qDone >= S.qGoal; h = done ? `<h3>마을 경비병</h3><p>정말 고맙소, 여행자여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.</p><div class="row"><button class="btn pri" data-a="reward">보상 받기 (5,000 루엔 · 경험치 2,000)</button></div>` : `<h3>마을 경비병</h3><p>숲에서 내려온 늑대들이 다리 건너 동쪽 들판을 어슬렁거리고 있소. 늑대 ${S.qGoal}마리를 처치해 주시오. (${S.qDone}/${S.qGoal})</p><div class="row"><button class="btn" data-a="close">알겠소</button><button class="btn pri" data-a="go">사냥터로 이동</button></div>`; }
   else if (kind === 'guard') h = `<h3>마을 경비병</h3>${questDlg('guard') || '<p>마을은 내가 지키고 있소. 초원에 나간다면 훈련장 교관과 야영지의 사냥꾼부터 만나 보시오.</p>'}<div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'instructor') h = `<h3>훈련 교관 하겐</h3>${questDlg('instructor') || '<p>허수아비는 언제든 자네를 기다리고 있네. 배쉬와 휠윈드를 섞어 초당 대미지를 끌어올려 보게.</p>'}<div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'hunter') h = `<h3>사냥꾼 에드릭</h3>${questDlg('hunter') || '<p>초원은 바람이 좋지. 사냥에 필요한 물약은 여기서도 살 수 있네.</p>'}<div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약 ×10</b>야영지 특가</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
@@ -5602,7 +5602,7 @@ function askName(msg) {
       if (v.length < N.min || v.length > N.max || !new RegExp(N.re).test(v)) { $('netNameMsg').textContent = '이름은 한글·영문·숫자·_ 로 1~12자까지 쓸 수 있어요.'; return; }
       S.nm = v; save(); box.style.display = 'none'; ON.typed = true; ON.ntk = 0; ON.tries = 0; netConnect(); }); }
   box.style.display = ''; $('netNameMsg').textContent = msg || '다른 모험가들에게 보일 이름을 정해 주세요. (한글·영문·숫자 1~12자)';
-  const inp = $('netNameIn'); inp.value = S.nm || '용사' + (1000 + Math.floor(Math.random() * 9000)); chip('이름을 정해 주세요');
+  const inp = $('netNameIn'); inp.value = S.nm || '모험가' + (1000 + Math.floor(Math.random() * 9000)); chip('이름을 정해 주세요');
 }
 function closeWs() { const w = ON.ws; ON.ws = null; ON.up = false; ON.welcomed = false; if (w) { w.onclose = w.onmessage = w.onopen = w.onerror = null; try { w.close(); } catch (e) {} } }
 function netConnect() {
@@ -6340,7 +6340,7 @@ function gSel(pick) { const d = ACC.db(), u = d.u[GATE.s.id], srv = GATE.s.srv, 
   let i = pick != null ? GATE.list.findIndex(a => a[0] === pick) : GATE.list.findIndex(a => a[0] === u.last); GATE.slot = Math.max(0, i);
   gq('gSrvN').textContent = sv.n + ' 서버'; gq('gAcc').textContent = u.id; gq('gAcc2').textContent = u.id;
   let h = '<i class="gk"></i>'; for (let k = 0; k < ACC.MAX; k++) { const a = GATE.list[k];
-    if (a) { const j = a[1], c = GATE.L[gLook(j)] || {}; const xp = Math.max(0, Math.min(100, (j.exp || 0) / need(j.lv || 1) * 100)); h += `<button type="button" class="gslot" data-slot="${k}" style="--tc:${(GTH[c.cls] || GTH.none).join(',')}"><span class="gpt"><img src="${AV(c.port)}" alt=""></span><div><b>${gEsc(j.nm)}</b><em><u>Lv ${j.lv || 1}</u> · ${(CLS[c.cls] || {}).name || ''}</em><em class="gzn">${gEsc(j.zn || '용사의 마을')}</em><s><i style="width:${xp.toFixed(1)}%"></i></s></div><span class="gsn">${'ⅠⅡⅢⅣⅤⅥⅦⅧ'[k] || k + 1}</span></button>`; }
+    if (a) { const j = a[1], c = GATE.L[gLook(j)] || {}; const xp = Math.max(0, Math.min(100, (j.exp || 0) / need(j.lv || 1) * 100)); h += `<button type="button" class="gslot" data-slot="${k}" style="--tc:${(GTH[c.cls] || GTH.none).join(',')}"><span class="gpt"><img src="${AV(c.port)}" alt=""></span><div><b>${gEsc(j.nm)}</b><em><u>Lv ${j.lv || 1}</u> · ${(CLS[c.cls] || {}).name || ''}</em><em class="gzn">${gEsc(j.zn || '하르벤 마을')}</em><s><i style="width:${xp.toFixed(1)}%"></i></s></div><span class="gsn">${'ⅠⅡⅢⅣⅤⅥⅦⅧ'[k] || k + 1}</span></button>`; }
     else h += k === GATE.list.length ? '<button type="button" class="gslot empty" data-g="new"><span class="gplus"></span><span>새 캐릭터 생성</span></button>' : '<div class="gslot empty lock"><span class="glk"></span><span>빈 슬롯</span></div>'; }
   gq('gSlots').innerHTML = h; gSelPick(GATE.slot); gShow('gSel'); for (const a of GATE.list) gWarm(gLook(a[1]), a[1]); if (GATE.list.length < ACC.MAX) gWarm('knight_m', null, 1);
   if (GATE.imp) { gToast(`이 기기에서 키우던 캐릭터 ${GATE.imp}명을 계정으로 옮겼어요`); GATE.imp = 0; } }
@@ -6355,7 +6355,7 @@ function gSelPick(i) { GATE.slot = i; const a = GATE.list[i]; document.querySele
   gq('gInfoH').innerHTML = `<div class="ghd"><span class="glv"><i>Lv</i>${lv}</span><div><b>${gEsc(j.nm)}</b><em>${cl.name || ''} · ${c.sex === 'f' ? '여성' : '남성'}</em></div></div><div class="gxp"><s><i style="width:${xp.toFixed(1)}%"></i></s><span>EXP ${xp.toFixed(1)}%</span></div>
 <div class="gst6">${[['str', 'STR'], ['dex', 'DEX'], ['con', 'CON'], ['int', 'INT'], ['wis', 'WIS'], ['cha', 'CHA']].map(a => `<div><i>${a[1]}</i><b>${st[a[0]] || 0}</b></div>`).join('')}</div>
 ${eq.length ? `<div class="geq">${eq.map(e => `<span title="${KNAME[e[0]]} · ${gEsc(IT[e[1]].name || '')}">${iIcon(e[1])}${e[2] ? `<u>+${e[2]}</u>` : ''}</span>`).join('')}</div>` : ''}`;
-  gq('gInfo').innerHTML = `<dt>위치</dt><dd>${gEsc(j.zn || '용사의 마을')}</dd><dt>루엔</dt><dd class="gold">${(j.gold || 0).toLocaleString('ko-KR')}</dd><dt>처치한 몬스터</dt><dd>${(j.kills || 0).toLocaleString('ko-KR')}</dd><dt>생성일</dt><dd>${j.ct ? new Date(j.ct).toLocaleDateString('ko-KR') : '-'}</dd><dt>최근 접속</dt><dd>${gAgo(j.la)}</dd>`; }
+  gq('gInfo').innerHTML = `<dt>위치</dt><dd>${gEsc(j.zn || '하르벤 마을')}</dd><dt>루엔</dt><dd class="gold">${(j.gold || 0).toLocaleString('ko-KR')}</dd><dt>처치한 몬스터</dt><dd>${(j.kills || 0).toLocaleString('ko-KR')}</dd><dt>생성일</dt><dd>${j.ct ? new Date(j.ct).toLocaleDateString('ko-KR') : '-'}</dd><dt>최근 접속</dt><dd>${gAgo(j.la)}</dd>`; }
 function gStart() { const a = GATE.list[GATE.slot]; if (!a) return gMake(); if (GSTG.sel.go) return;
   const d = ACC.db(); d.u[GATE.s.id].last = a[0]; ACC.put(d); if (ONL) ONL.meta(d.u[GATE.s.id], 1); GATE.s.cid = a[0]; ACC.setSess(GATE.s); SND.ui('open');
   GSTG.sel.go = performance.now(); setTimeout(() => gq('gate').classList.add('out'), 700); setTimeout(() => location.reload(), 1450); }
@@ -6461,7 +6461,7 @@ pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'
   /* the character comes back where it was when the game was last closed (kept with the save: every few seconds, and when the page is hidden or closed) */
   try { if (!NET && !DRAEN && S.px != null && isFinite(S.px) && isFinite(S.pz)) { P.x = S.px; P.z = S.pz; P.path = null; P.goal = null; P.target = null; } } catch (e) {}
   POSOK = 1; setInterval(() => { if (!document.hidden) save(); }, 4000); addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
-  resize(); setInterval(releasePages, 5000); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) pageImg(s[0]); } paintButtons(); renderQuest(); syncAuto(); log('용사의 마을에 오신 것을 환영합니다.'); log('왼쪽 위 퀘스트를 누르면 목적지까지 자동으로 이동해요.'); { const [x, z] = T2(P.x, P.z); ZN = ZONES.find(o => o.t(x, z)); $('zoneT').querySelector('em').textContent = ZN.n; $('zoneT').classList.toggle('war', !ZN.safe); }
+  resize(); setInterval(releasePages, 5000); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) pageImg(s[0]); } paintButtons(); renderQuest(); syncAuto(); log('하르벤 마을에 오신 것을 환영합니다.'); log('왼쪽 위 퀘스트를 누르면 목적지까지 자동으로 이동해요.'); { const [x, z] = T2(P.x, P.z); ZN = ZONES.find(o => o.t(x, z)); $('zoneT').querySelector('em').textContent = ZN.n; $('zoneT').classList.toggle('war', !ZN.safe); }
   $('load').style.display = 'none'; requestAnimationFrame(frame); if (NET) netStart(); if (LIV && S.cid) livStart();
   window.__town = MAP; window.__blocked = blocked;
   window.__rpg = { tpHere: () => tpHere(), recomp: () => heroComp(), hurt: hurtMob, st: () => ST, optTxt, myLayers, blocked, clearLine, findPath, toScr, drops, dropItem, lootBtn, DROP, kill: killMob, mobs, equip, canWear, clock: () => clock, need, restat: () => (ST = stats()), mobHp, loot, dmgRoll, pcHit: pcHitChance, KA: () => KA, fxt: () => FXT.ok, fxHold: (L, k) => { for (let i = fx.length - 1; i >= 0; i--) if (fx[i].hold) fx.splice(i, 1); for (const o of L) { o.hold = 1; o.age = o.life * k; fx.push(o); } }, clearLine, wmOpen, wmZoom, WM, teleport, world: () => WORLD, WBLK, blocked, P, mobs, npcs, others, compSheets, wornItems, net: NET ? ON : null, S, SK, shots, spawnMob, SF, sfScan, sfRich, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy, IT, WT, give, take, loot, killMob, st: () => ST, useItem, pet: () => PET, useSkill, castSk, SKI, SKL, fx, skHtml, sobj: () => SOBJ };   // handle for automated checks

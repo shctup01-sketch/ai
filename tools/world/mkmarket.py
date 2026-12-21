@@ -253,8 +253,8 @@ for j in range(NB):
 Z = {'n': '드라엔 시장', 'k': 1, 'lv': 0, 't': 1, 'th': 'meadow', 'c': [OX + CX, OZ + CZ]}
 if zi < len(W['zones']): W['zones'][zi] = Z
 else: W['zones'].append(Z)
-W['portals'] = [p for p in W['portals'] if not (p.get('n') == '바람결 마을' and OX <= p['p'][0] < OX + SZ and OZ <= p['p'][1] < OZ + SZ)]
-W['portals'].append({'p': [OX + CX, OZ + GATE_Z + 4.2], 'r': 2.0, 'to': [-3.2, -1.8], 'n': '바람결 마을'})
+W['portals'] = [p for p in W['portals'] if not (p.get('n') == '하르벤 마을' and OX <= p['p'][0] < OX + SZ and OZ <= p['p'][1] < OZ + SZ)]
+W['portals'].append({'p': [OX + CX, OZ + GATE_Z + 4.2], 'r': 2.0, 'to': [-3.2, -1.8], 'n': '하르벤 마을'})
 W['mkt'] = {'n': '드라엔 시장', 'x0': OX, 'z0': OZ, 'w': SZ, 'c': [OX + CX, OZ + CZ], 'in': [OX + CX, OZ + PZ1 - 16],
             'lots': [[OX + x, OZ + z] for x, z in LOTS], 'npcs': [['mkguide', OX + CX + 4.5, OZ + PZ1 - 14.5], ['mkguide', OX + CX + 5.5, OZ + CZ + 24]]}
 json.dump(W, open(D + '/world.json', 'w'), ensure_ascii=False, separators=(',', ':'))

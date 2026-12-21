@@ -125,7 +125,7 @@
   ]
  },
  "st_hex": {
-  "name": "오크 주술사의 해골 지팡이",
+  "name": "오크 해골 지팡이",
   "kind": "staff",
   "hand": "right",
   "model": "/repo/tools/autorig/props/st_hex.glb",

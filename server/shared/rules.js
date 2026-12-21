@@ -44,7 +44,7 @@
       st: { str: 11, dex: 18, con: 14, int: 10, wis: 11, cha: 10 },
       hp: { base: 150, perLv: [[0, 10]] },
       mp: { base: 200, perLv: 3 },
-      eq: { wpn: { name: '사냥꾼의 장궁', small: [1, 10, 1], large: [1, 10, 1], hit: 5 }, helm: { name: '가죽 두건', ac: 1 }, armor: { name: '레인저 가죽 갑옷', ac: 5, dr: 1 }, cloak: { name: '숲의 망토', ac: 1 }, gloves: { name: '궁수 장갑', ac: 1 }, boots: { name: '가죽 장화', ac: 1 } },
+      eq: { wpn: { name: '사냥꾼의 활', small: [1, 10, 1], large: [1, 10, 1], hit: 5 }, helm: { name: '가죽 두건', ac: 1 }, armor: { name: '레인저 가죽 갑옷', ac: 5, dr: 1 }, cloak: { name: '숲의 망토', ac: 1 }, gloves: { name: '궁수 장갑', ac: 1 }, boots: { name: '가죽 장화', ac: 1 } },
       sk: { s1: { name: '조준 사격', mp: 20, cd: 4 }, s2: { name: '연사', mp: 40, cd: 8 }, s3: { name: '매의 눈', mp: 30, cd: 20 } } },
     mage: { name: '마법사', main: 'int', range: 7, shot: 'fire',
       st: { str: 8, dex: 10, con: 12, int: 18, wis: 16, cha: 10 },
@@ -140,8 +140,8 @@
   // ---------- map regions (client ZONES): safe areas make mobs give up and never aggro ----------
   // Tested in "design" coordinates: T2(x,z) = rotate world by -yaw and divide by ws (from town.json)
   R.regions = [
-    { n: '용사의 마을', safe: 1, box: [-50.5, 50.5, -44.5, 44.5] },
-    { n: '마을 훈련장', safe: 1, box: [-30, -6, 50.5, 66.5] },
+    { n: '하르벤 마을', safe: 1, box: [-50.5, 50.5, -44.5, 44.5] },
+    { n: '하르벤 훈련장', safe: 1, box: [-30, -6, 50.5, 66.5] },
     { n: '사냥꾼 야영지', safe: 1, box: [4, 24, 53, 69] },
   ];
 

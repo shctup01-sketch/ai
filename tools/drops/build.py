@@ -46,7 +46,7 @@ TEST = {'bl_test', 'sw_thunder'}   # test-only items (rpg ?allw=1), never droppe
 miss = [i for i, t in IT.items() if t['k'] in GEARK and i not in BAND and i not in TEST]; assert not miss, miss
 cat = lambda i: 'w' if IT[i]['k'] == 'wpn' else 'r' if IT[i]['k'] in ('neck', 'ring', 'ear', 'belt') else 'a'
 # 로망 장비: 어떤 무작위 묶음에도, 이름이 닮은 몬스터의 시그니처에도 들지 않고 여기 적은 몬스터만 이 확률로 떨어뜨린다
-# (20레벨 이상 몬스터의 완제 장비는 게임에서 다시 ×0.05 — 성좌 명상의 로브: 어둠 마법사 1/25,000)
+# (20레벨 이상 몬스터의 완제 장비는 게임에서 다시 ×0.05 — 성좌의 로브: 어둠 마법사 1/25,000)
 # 우두머리(물안개 탑의 주인 · 흑룡 드라엔)는 이 표가 아니라 게임의 XDROP으로 따로 굴린다
 ROMAN = {'ar_sage': [('어둠 마법사', 0.0008)], 'st_dark': [('어둠 마법사', 0.0015)]}
 # 드랍 전용 스킬북: 몬스터 한 종에 한 권씩, 겹치지 않게 (게임의 SKSRC에서 'drop'인 책). 20만 마리에 1번

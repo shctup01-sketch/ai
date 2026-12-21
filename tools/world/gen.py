@@ -57,7 +57,7 @@ if __name__ == '__main__':
     for r in res:
         if r[0] < 30: G[(r[1] - j0) * 128:(r[1] - j0 + 1) * 128, (r[0] - i0) * 128:(r[0] - i0 + 1) * 128] = np.asarray(__import__('PIL.Image', fromlist=['x']).fromarray(r[4]).resize((128, 128), 0))
     ox0, ox1, oz0, oz1 = L.OLD; lab, n = ndi.label(~G); at = lambda X, Z: lab[int((togame(X, Z)[1] - j0 * 256) / 2), int((togame(X, Z)[0] - i0 * 256) / 2)]
-    main = at(L.XT + 1, L.ZT + 185); bad = [z['name'] for z in zones[:nsite] if z['kind'] != 'mount' and z['name'] not in ('바람결 마을', '망각의 섬') and at(*gen_b.S[z['id']].get('pt', (z['X'], z['Z']))) != main]
+    main = at(L.XT + 1, L.ZT + 185); bad = [z['name'] for z in zones[:nsite] if z['kind'] != 'mount' and z['name'] not in ('하르벤 마을', '망각의 섬') and at(*gen_b.S[z['id']].get('pt', (z['X'], z['Z']))) != main]
     print('NOT REACHABLE:', bad); print('portals off the main land:', [p['key'] for p in R.portals if at(p['X'], p['Z']) != main])
     # ---- world.json
     mt, byname = monsters(); Z = []
@@ -78,7 +78,7 @@ if __name__ == '__main__':
             dn = [q for q in a['P'] if q['kind'] == 'down'][0]; up = [q for q in b['P'] if q['kind'] == 'up'][0]
             PT.append(dict(p=g2(dn['X'], dn['Z']), r=dn['r'], to=g2(*up['arr']), n='%s %d층' % (b['name'], b['fl'] + 1))); PT.append(dict(p=g2(up['X'], up['Z']), r=up['r'], to=g2(*dn['arr']), n='%s %d층' % (a['name'], a['fl'] + 1)))
     a, b = R.boat; PT.append(dict(p=g2(*a), r=2.6, to=g2(b[0] + 5, b[1] + 1), n='망각의 섬')); PT.append(dict(p=g2(*b), r=2.6, to=g2(a[0] - 5, a[1] + 1), n='은빛 갈대밭 나루'))
-    A = R.A; cut = [[g2(x, z) for x, z in A['polys'][q]] for q, l in enumerate(A['links']) if 0 in (gen_b.S[l[0]]['id'], gen_b.S[l[1]]['id']) or '바람결 마을' in (gen_b.S[l[0]]['name'], gen_b.S[l[1]]['name'])]
+    A = R.A; cut = [[g2(x, z) for x, z in A['polys'][q]] for q, l in enumerate(A['links']) if 0 in (gen_b.S[l[0]]['id'], gen_b.S[l[1]]['id']) or '하르벤 마을' in (gen_b.S[l[0]]['name'], gen_b.S[l[1]]['name'])]
     W = dict(B=256, blocks={'%d_%d' % (r[0], r[1]): [r[2], r[3]] for r in res}, zones=Z, towns=towns, portals=PT, mt=mt, old=dict(rect=[-182.0, 179.2, -165.2, 173.6], cut=cut), terr=[''] + [T['name'] for T in L.TERR])
     json.dump(W, open(os.path.join(out, 'world.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     sz = sum(os.path.getsize(f) for f in glob.glob(out + '/*')); print('world dir %.1f MB, blocks %d, time %.0f' % (sz / 1e6, len(res), time.time() - t))

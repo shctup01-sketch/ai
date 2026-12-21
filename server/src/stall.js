@@ -56,7 +56,7 @@ class Stall {
     const lot = int(a.lot); if (!this.lotOk(lot)) return { err: 'bad_lot' }; if (!this.near(ctx.pos, lot)) return { err: 'far' };
     if (this.q.at.get(ctx.srv, lot)) return { err: 'lot_taken' };
     E.take(d, id, 1);
-    const nv = { lot, tier: P[1], exp: this.now() + P[0] * DAY, t: this.now(), nm: `${ctx.nm || '용사'}의 상점`, sell: [], buy: [], got: [], g: 0, h: [], un: 0 };
+    const nv = { lot, tier: P[1], exp: this.now() + P[0] * DAY, t: this.now(), nm: `${ctx.nm || '모험가'}의 상점`, sell: [], buy: [], got: [], g: 0, h: [], un: 0 };
     this.q.add.run(ctx.cid, ctx.srv, lot, ctx.nm || '', ctx.ch || '', JSON.stringify(nv)); return this.mine(ctx);
   }
   own(ctx) { return this.load(this.q.me.get(ctx.cid)); }
