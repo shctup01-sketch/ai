@@ -2,8 +2,8 @@
 // and reads the game's own tables (MT, DROP, DPOOL, XDROP, IT, SKD, WORLD), so what it shows is what the game does.
 // Pictures: monsters rpg/mobs/<spr>/full.webp (tools/codex/mobfull.py), chapters rpg/codex/c1..c7.webp, banner codex/cov.webp.
 window.CDX_MAKE = G => {   // G: the game's tables and helpers (index.html cdxLoad); G.WORLD / G.CID / G.UI are read live
-const { AV, MT, DROP, BOSSDROP, GLVM, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg } = G;
-const CX = window.CX = { tab: 'story', sel: { story: 0, item: null, mob: null, boss: null, skill: null }, cat: { item: 'all', mob: 'all', skill: null }, q: '' };
+const { AV, MT, DROP, BOSSDROP, GLVM, BOSS_HR, RCP, TWN, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg } = G;
+const CX = window.CX = { tab: 'story', sel: { story: 0, item: null, mob: null, boss: null, skill: null, craft: null }, cat: { item: 'all', mob: 'all', skill: null, craft: 'all' }, q: '' };
 const OLD = { mill: '풍차 들판', hills: '언덕 목초지', coast: '해안 모래밭', young: '바람결 초원', grey: '초원 안쪽', wolves: '초원 남쪽 끝' };
 const FLOOR = { boss: '바람결 초원 · 잿빛 송곳니의 굴', boss_goblin: '고블린 동굴 2층', boss_kobold: '코볼트 심층 굴 3층', boss_crypt: '망자의 지하 묘실 3층', boss_tower: '물안개 탑 10층',
   boss_glacier: '빙하 동굴 2층', boss_heart: '용의 심장 동굴 3층', boss_jailer: '성채 지하 감옥 3층', draen: '흑룡의 둥지 2층' };
@@ -72,7 +72,7 @@ const ST = document.createElement('style'); ST.textContent = `.dlg.cxd { width: 
 .cx-det h5 { margin: 12px 0 6px; font: 800 14px "Nanum Myeongjo", serif; color: var(--brass2); border-bottom: 1px solid rgba(160,132,82,.3); padding-bottom: 4px; } .cx-det h5 small { font: 500 11px "Noto Sans KR", sans-serif; color: var(--dim); margin-left: 6px; }
 .dlg .cx-lore { margin: 6px 0; font-size: 13px; line-height: 1.75; color: #d8cdb4; }
 .cx-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin: 8px 0; } .cx-stats span { padding: 5px 8px; background: rgba(0,0,0,.4); box-shadow: inset 0 0 0 1px rgba(160,132,82,.2); } .cx-stats small { display: block; font-size: 10.5px; color: var(--dim); } .cx-stats b { font: 800 14px "Noto Sans KR", sans-serif; color: #f0e6cc; }
-.cx-chips { display: flex; flex-wrap: wrap; gap: 4px; } .cx-chips span { padding: 3px 9px; font-size: 12px; background: rgba(60,80,40,.35); box-shadow: inset 0 0 0 1px rgba(140,170,100,.4); color: #cfe0b8; } .cx-chips span.dg { background: rgba(90,40,30,.4); box-shadow: inset 0 0 0 1px rgba(200,110,80,.45); color: #f0c8b0; } .cx-chips span.tw { background: rgba(50,60,90,.4); box-shadow: inset 0 0 0 1px rgba(120,150,210,.45); color: #c8d8f8; } .cx-chips small { color: inherit; opacity: .7; }
+.cx-chips { display: flex; flex-wrap: wrap; gap: 4px; } .cx-chips .cx-chip { padding: 3px 9px; font: 600 12px "Noto Sans KR", sans-serif; background: rgba(0,0,0,.35); border: 0; box-shadow: inset 0 0 0 1px rgba(200,160,90,.45); color: #f0e0b8; cursor: pointer; } .cx-chips .cx-chip:hover { box-shadow: inset 0 0 0 1px #ffd36a; } .dlg .cx-mk { flex-wrap: wrap; color: #d6ccb6; } .cx-mk .btn { padding: 2px 10px; font-size: 12px; } .cx-chips span { padding: 3px 9px; font-size: 12px; background: rgba(60,80,40,.35); box-shadow: inset 0 0 0 1px rgba(140,170,100,.4); color: #cfe0b8; } .cx-chips span.dg { background: rgba(90,40,30,.4); box-shadow: inset 0 0 0 1px rgba(200,110,80,.45); color: #f0c8b0; } .cx-chips span.tw { background: rgba(50,60,90,.4); box-shadow: inset 0 0 0 1px rgba(120,150,210,.45); color: #c8d8f8; } .cx-chips small { color: inherit; opacity: .7; }
 .cx-drops, .cx-src { display: flex; flex-direction: column; gap: 2px; }
 .cx-dr, .cx-sr { position: relative; display: flex; align-items: center; gap: 8px; padding: 3px 8px 3px 3px; background: rgba(0,0,0,.35); border: 0; box-shadow: inset 0 0 0 1px rgba(160,132,82,.16); color: #d6ccb6; text-align: left; font: inherit; } button.cx-dr, .cx-sr { cursor: pointer; } button.cx-dr:hover, .cx-sr:hover { background: rgba(80,60,30,.35); }
 .cx-dr > b, .cx-sr > span { flex: 1; min-width: 0; font: 700 13px "Noto Sans KR", sans-serif; color: #f0e6cc; } .cx-dr > b small, .cx-sr i { display: block; font: 500 11px "Noto Sans KR", sans-serif; font-style: normal; color: #a89c84; } .cx-sr b { font-weight: 700; }
@@ -113,7 +113,8 @@ function build() {
   MON = Object.values(byName).filter(k => MT[k] && !MT[k].boss).sort((a, b) => MT[a].lv - MT[b].lv || MT[a].name.localeCompare(MT[b].name));
   BOSSES = Object.keys(FLOOR).filter(k => MT[k]).sort((a, b) => MT[a].lv - MT[b].lv);
   IDX = {}; for (const k of MON.concat(BOSSES)) for (const r of rows(k)) if (r.ids) for (const id of r.ids) (IDX[id] = IDX[id] || []).push({ k, p: r.p / r.ids.length, n: r.n });
-  for (const id in IDX) IDX[id].sort((a, b) => b.p - a.p);
+  for (const id in IDX) IDX[id].sort((a, b) => MT[a.k].lv - MT[b.k].lv);
+  crBuild();
 }
 const dropT = k => BOSSDROP[k] ? [0, 1, BOSSDROP[k]] : DROP[k] || DROP[(MT[k] || {}).drop] || DROP.w01;
 // one monster's table as the game rolls it (loot): chance × elite 1.5 (not for the weekly-share lines: sixth field); pools split evenly among their pieces
@@ -122,16 +123,16 @@ function rows(k) { const T = MT[k], D = dropT(k), em = T.elite ? 1.5 : 1, R = []
     if (key === '$') R.push({ gold: 1, p: Math.min(1, p), n: (n[0] >= 20 ? [150, 400] : [40, 200]).map(v => Math.round(v * GLVM(T))), lab: '루엔 주머니' });
     else if (key === '@s') put(['tp_home', 'tp_rand'], p, n, '주문서 (귀환 · 순간이동 중 하나)');
     else if (key === '@z') put(['bless', 'holy'], p, n, '주문서 (축복 · 신성한 갑옷 중 하나)');
-    else if (key === '@e') put(['scrW', 'scrA'], p, n, '강화 주문서 (무기 40% · 방어구 60%)');
+    else if (key === '@e') put(['scrW', 'scrA'], p, n, '강화 주문서 (무기 · 방어구 중 하나)');
     else if (key === '@b') put(['pc', 'ph', 'pw'], p, n, '물약 (용기 · 사냥꾼 · 지혜 중)');
     else if (key[0] === '@') put(DPOOL[key.slice(1)] || [], p, n, '무작위 장비', key.slice(1));
     else put([key], p, n); }
-  for (const [id, c] of XDROP[k] || []) put([id], c, [1, 1]);
+  for (const [id, c, n] of XDROP[k] || []) put([id], c, [n || 1, n || 1]);
   // same single item twice (a table entry and a boss extra) → one row
   const out = []; for (const r of R) { const o = r.ids && r.ids.length === 1 && !r.lab && out.find(x => x.ids && x.ids.length === 1 && !x.lab && x.ids[0] === r.ids[0]); if (o) o.p = Math.min(1, o.p + r.p); else out.push(r); }
-  return out.sort((a, b) => b.p - a.p); }
+  return out.map((r, i) => (r.i = i, r)).sort((a, b) => (b.p >= 1) - (a.p >= 1) || a.i - b.i); }   /* 확정 보상이 먼저, 나머지는 표의 순서대로 (확률은 보여 주지 않는다) */
 function goldOf(k) { const T = MT[k]; const R = T.boss ? [1, 250, 400] : T.tank ? [1, 80, 400] : GOLDR[goldC(T)]; const lm = GLVM(T); return R ? { p: Math.min(1, R[0] + (T.elite ? 0.1 : 0)), a: Math.max(20, Math.round(R[1] * lm)), b: Math.round(Math.min(GOLDMAX, R[2] * (T.elite && !T.boss ? 1.5 : 1)) * lm) } : null; }
-const pct = p => p >= 0.9995 ? '100%' : p >= 0.01 ? (p * 100).toFixed(p >= 0.1 ? 0 : 1) + '%' : p >= 0.001 ? (p * 100).toFixed(2) + '%' : '1/' + fmt(Math.round(1 / p));
+const SURE = '<em class="cx-sure">확정</em>';
 const nRng = n => n && (n[0] !== 1 || n[1] !== 1) ? (n[0] === n[1] ? ` ×${n[0]}` : ` ×${n[0]}~${n[1]}`) : '';
 // where it lives: field zones as they are, dungeon floors folded into '<dungeon> 1~3층'
 function zonesOf(k) { const L = ZOF[k] || [], f = [], dg = {};
@@ -160,26 +161,50 @@ const big = id => `<span class="cx-bico">${iIcon(id)}</span>`;
 const lvTag = T => `<em class="cx-lv">Lv${T.lv}</em>`;
 function mobCard(k, on) { const T = MT[k], z = zonesOf(k)[0]; return `<button class="cx-card${on ? ' on' : ''}" data-a="cxs_${k}" data-n="${esc(T.name)}">${mimg(k, 'cx-th', 'port')}<span><b>${esc(T.name)}</b><i>${lvTag(T)}${T.elite && !T.boss ? '<em class="cx-el">정예</em>' : ''}${z ? esc(z.n) : ''}</i></span></button>`; }
 function statsHtml(k) { const T = MT[k], lo = T.dmg[0] + T.dmg[2], hi = T.dmg[0] * T.dmg[1] + T.dmg[2], g = goldOf(k);
-  return `<div class="cx-stats">${[['레벨', T.lv], ['체력', fmt(T.hp)], ['방어 (AC)', T.ac], ['공격', `${lo}~${hi}`], ['경험치', T.exp ? fmt(T.exp) : '—'], ['성향', T.aggro ? '선공' : '비선공'], ['루엔', g ? `${g.p < 1 ? pct(g.p) + ' · ' : ''}${g.a}~${g.b}` : '없음'], ['재등장', T.re >= 60 ? Math.round(T.re / 60) + '분' : T.re + '초']].map(([a, b]) => `<span><small>${a}</small><b>${b}</b></span>`).join('')}</div>`; }
+  return `<div class="cx-stats">${[['레벨', T.lv], ['체력', fmt(T.hp)], ['방어 (AC)', T.ac], ['공격', `${lo}~${hi}`], ['경험치', T.exp ? fmt(T.exp) : '—'], ['성향', T.aggro ? '선공' : '비선공'], ['루엔', g ? `${g.a}~${g.b}` : '없음'], [BOSS_HR[k] ? '출몰' : '재등장', BOSS_HR[k] ? `하루 ${BOSS_HR[k].length}번 · ${BOSS_HR[k].map(h => h + '시').join(' · ')} 무렵` : T.re >= 60 ? Math.round(T.re / 60) + '분' : T.re + '초']].map(([a, b]) => `<span><small>${a}</small><b>${b}</b></span>`).join('')}</div>`; }
 function dropHtml(k) { const R = rows(k), g = goldOf(k);
-  const row = r => { if (r.gold) return `<div class="cx-dr"><span class="cx-di"><img class="ico" src="${AV('icons/gold.webp')}" alt=""></span><b>${r.lab}<small>${r.n[0]}~${r.n[1]} 루엔</small></b><em>${pct(r.p)}</em></div>`;
-    if (r.ids.length === 1) { const id = r.ids[0]; return `<button class="cx-dr" data-a="cxgo_item_${id}"><span class="cx-di">${iIcon(id)}</span><b>${esc(IT[id].n)}${nRng(r.n)}<small>${esc(ITK[itCat(id, IT[id])])}${r.lab ? ' · ' + esc(r.lab) : ''}</small></b><em>${pct(r.p)}</em></button>`; }
-    return `<div class="cx-dr cx-pool"><span class="cx-di">${iIcon(r.ids[0])}</span><b>${esc(r.lab)}${nRng(r.n)}<small>${r.ids.length}가지 중 하나 · 각 ${pct(r.p / r.ids.length)}</small></b><em>${pct(r.p)}</em><span class="cx-strip">${r.ids.map(id => `<button data-a="cxgo_item_${id}" title="${esc(IT[id].n)}">${iIcon(id)}</button>`).join('')}</span></div>`; };
-  return `<h5>드롭 표 <small>한 마리 기준 · 행운 효과 제외</small></h5><div class="cx-drops">${g ? `<div class="cx-dr"><span class="cx-di"><img class="ico" src="${AV('icons/gold.webp')}" alt=""></span><b>루엔<small>${g.a}~${g.b} 루엔</small></b><em>${pct(g.p)}</em></div>` : ''}${R.map(row).join('') || '<p class="hint">떨어뜨리는 물건이 없습니다.</p>'}</div>`; }
+  const row = r => { if (r.gold) return `<div class="cx-dr"><span class="cx-di"><img class="ico" src="${AV('icons/gold.webp')}" alt=""></span><b>${r.lab}<small>${r.n[0]}~${r.n[1]} 루엔</small></b></div>`;
+    if (r.ids.length === 1) { const id = r.ids[0]; return `<button class="cx-dr" data-a="${IT[id].k === 'mat' ? 'cxgo_craft_m:' : 'cxgo_item_'}${id}"><span class="cx-di">${iIcon(id)}</span><b>${esc(IT[id].n)}${nRng(r.n)}<small>${esc(ITK[itCat(id, IT[id])])}${r.lab ? ' · ' + esc(r.lab) : ''}</small></b>${r.p >= 1 ? SURE : ''}</button>`; }
+    return `<div class="cx-dr cx-pool"><span class="cx-di">${iIcon(r.ids[0])}</span><b>${esc(r.lab)}${nRng(r.n)}<small>${r.ids.length}가지 중 하나</small></b><span class="cx-strip">${r.ids.map(id => `<button data-a="cxgo_item_${id}" title="${esc(IT[id].n)}">${iIcon(id)}</button>`).join('')}</span></div>`; };
+  return `<h5>주는 물건</h5><div class="cx-drops">${g ? `<div class="cx-dr"><span class="cx-di"><img class="ico" src="${AV('icons/gold.webp')}" alt=""></span><b>루엔<small>${g.a}~${g.b} 루엔</small></b>${g.p >= 1 ? SURE : ''}</div>` : ''}${R.map(row).join('') || '<p class="hint">떨어뜨리는 물건이 없습니다.</p>'}</div>`; }
 const zoneChips = k => { const Z = zonesOf(k); return Z.length ? `<div class="cx-chips">${Z.map(z => `<span class="${z.dg ? 'dg' : ''}">${z.dg ? '던전 · ' : ''}${esc(z.n)}${z.lv ? ` <small>Lv${z.lv}~</small>` : ''}</span>`).join('')}</div>` : ''; };
 function mobDet(k, boss) { const T = MT[k];
   return `<div class="cx-hero${boss ? ' boss' : ''}">${mimg(k, 'cx-full')}<div class="cx-ht"><b>${esc(T.name)}</b><span>${lvTag(T)}${boss ? '<em class="cx-bs">우두머리</em>' : T.elite ? '<em class="cx-el">정예</em>' : ''}${T.tank ? '<em class="cx-tk">거대</em>' : ''}</span></div></div>
     ${boss ? `<p class="cx-lore">${esc(BLORE[k] || '')}</p><h5>출현 장소</h5><div class="cx-chips"><span class="dg">${esc(FLOOR[k])}</span></div>` : `<h5>출몰 지역</h5>${zoneChips(k) || '<p class="hint">정해진 사냥터가 없습니다.</p>'}`}
     ${statsHtml(k)}${dropHtml(k)}`; }
-function itemDet(id) { const it = IT[id], src = IDX[id] || [];
+const srcHtml = src => `<div class="cx-src">${src.map(s => { const T = MT[s.k], z = T.boss ? FLOOR[s.k] : (zonesOf(s.k).map(z => z.n).slice(0, 3).join(' · ')); return `<button class="cx-sr" data-a="cxgo_${T.boss ? 'boss' : 'mob'}_${s.k}">${mimg(s.k, 'cx-th', 'port')}<span><b>${esc(T.name)} ${lvTag(T)}</b><i>${esc(z || '')}</i></span></button>`; }).join('')}</div>`;
+function itemDet(id) { const it = IT[id], src = IDX[id] || [], rc = RC[id], use = USE[id];
   return `<div class="cx-ihd">${big(id)}<div><b>${esc(it.n)}</b><span>${esc(ITK[itCat(id, it)])}${it.k && KNAME[it.k] && it.k !== 'wpn' ? ' · ' + KNAME[it.k] : ''}</span></div></div>
     <div class="cx-desc">${idesc(it)}</div>${it.pr ? `<p class="cx-shop"><img class="ico" src="${AV('icons/gold.webp')}" alt=""> 상점 판매 ${fmt(it.pr)} 루엔${it.tw ? ` · ${esc(it.tw)} 상인` : ' · 모든 마을 상인'}</p>` : ''}
-    <h5>드롭하는 몬스터 <small>${src.length ? src.length + '종' : ''}</small></h5>${src.length ? `<div class="cx-src">${src.map(s => { const T = MT[s.k], z = T.boss ? FLOOR[s.k] : (zonesOf(s.k).map(z => z.n).slice(0, 3).join(' · ')); return `<button class="cx-sr" data-a="cxgo_${T.boss ? 'boss' : 'mob'}_${s.k}">${mimg(s.k, 'cx-th', 'port')}<span><b>${esc(T.name)} ${lvTag(T)}</b><i>${esc(z || '')}</i></span><em>${pct(s.p)}</em></button>`; }).join('')}</div>`
-      : `<p class="hint">${it.pr ? '몬스터는 떨어뜨리지 않고, 상점에서 살 수 있습니다.' : bookSet().has(id) ? '스킬 창에서 얻는 방법을 확인하세요.' : '몬스터가 떨어뜨리지 않는 물건입니다 (제작 · 보상 · 상점 등).'}</p>`}`; }
+    ${rc ? `<p class="cx-shop cx-mk">제작 · ${WHO[rc[0][0]]} · ${rc[0].slice(4).map(([m, n]) => esc(IT[m].n) + ' ×' + n).join(', ')} · 수수료 ${fmt(rc[0][3])} 루엔 <button class="btn" data-a="cxgo_craft_${id}">제작 탭에서 보기</button></p>` : ''}
+    ${use ? `<h5>쓰는 곳 <small>${use.length}가지</small></h5><div class="cx-chips">${use.map(u => `<button class="cx-chip" data-a="cxgo_craft_${u}">${esc(IT[u].n)}</button>`).join('')}</div>` : ''}
+    <h5>드롭하는 몬스터 <small>${src.length ? src.length + '종' : ''}</small></h5>${src.length ? srcHtml(src)
+      : `<p class="hint">${it.pr ? '몬스터는 떨어뜨리지 않고, 상점에서 살 수 있습니다.' : bookSet().has(id) ? '스킬 창에서 얻는 방법을 확인하세요.' : rc ? '몬스터가 떨어뜨리지 않고, 제작으로 만듭니다.' : it.k === 'mat' ? '지금은 얻을 수 없습니다.' : '몬스터가 떨어뜨리지 않는 물건입니다 (보상 · 상점 등).'}</p>`}`; }
+// ---- 제작 탭: 제작품 → 장인 · 수수료 · 재료, 재료를 누르면 얻는 곳과 쓰는 곳 (확률은 보여 주지 않는다). 게임의 제작 화면과 같은 RCP를 읽는다
+const WHO = { smith: '대장장이', tailor: '재봉사', jeweler: '세공사' }, CRK = { all: '전체', wpn: '무기', arm: '방어구', acc: '장신구', mid: '중간 재료' };
+let RC = {}, USE = {};
+function crBuild() { RC = {}; USE = {}; for (const r of RCP || []) { if (!WHO[r[0]] || !IT[r[2]]) continue; (RC[r[2]] = RC[r[2]] || []).push(r); for (const [m] of r.slice(4)) { const L = USE[m] = USE[m] || []; if (!L.includes(r[2])) L.push(r[2]); } } }
+const crCat = id => { const c = itCat(id, IT[id]); return c === 'wpn' || c === 'arm' || c === 'acc' ? c : 'mid'; };
+const crList = () => Object.keys(RC).sort((a, b) => Object.keys(CRK).indexOf(crCat(a)) - Object.keys(CRK).indexOf(crCat(b)) || RC[a][0][3] - RC[b][0][3] || IT[a].n.localeCompare(IT[b].n));
+const isMid = m => RC[m] && !IDX[m];   /* 몬스터가 주지 않고 만들어야만 하는 재료 (주괴 · 무두질 가죽) */
+function crRaw(id, n, acc, dep) { const r = RC[id][0]; acc.fee += r[3] * n; for (const [m, q] of r.slice(4)) { if (isMid(m) && (dep || 0) < 4) crRaw(m, q * n, acc, (dep || 0) + 1); else acc.m[m] = (acc.m[m] || 0) + q * n; } return acc; }
+const matRow = ([m, n]) => `<button class="cx-dr" data-a="cxgo_craft_m:${m}"><span class="cx-di">${iIcon(m)}</span><b>${esc(IT[m].n)}<small>${isMid(m) ? '중간 재료 · ' + RC[m][0].slice(4).map(([x, q]) => esc(IT[x].n) + ' ×' + q).join(', ') + ' · 수수료 ' + fmt(RC[m][0][3]) : IDX[m] ? '몬스터가 줍니다' : RC[m] ? '제작' : '재료'}</small></b><em>×${n}</em></button>`;
+function craftDet(id) { const it = IT[id], W2 = RC[id], raw = crRaw(id, 1, { m: {}, fee: 0 }), deep = W2[0].slice(4).some(([m]) => isMid(m));
+  return `<div class="cx-ihd">${big(id)}<div><b>${esc(it.n)}</b><span>${CRK[crCat(id)]} · 제작</span></div></div>
+    ${W2.map((r, i) => `<h5>만드는 법${W2.length > 1 ? ' ' + (i + 1) : ''} <small>${WHO[r[0]]} · ${r[1] && TWN[r[1]] ? esc(TWN[r[1]]) : '모든 마을'}</small></h5><div class="cx-drops"><div class="cx-dr"><span class="cx-di"><img class="ico" src="${AV('icons/gold.webp')}" alt=""></span><b>수수료<small>${WHO[r[0]]}에게 냅니다</small></b><em>${fmt(r[3])} 루엔</em></div>${r.slice(4).map(matRow).join('')}</div>`).join('')}
+    ${deep ? `<h5>처음부터 모으면 <small>중간 재료를 풀어서</small></h5><div class="cx-chips">${Object.entries(raw.m).map(([m, n]) => `<button class="cx-chip" data-a="cxgo_craft_m:${m}">${esc(IT[m].n)} ×${fmt(n)}</button>`).join('')}<span class="tw">수수료 합계 ${fmt(raw.fee)} 루엔</span></div>` : ''}
+    ${it.pr ? `<p class="cx-shop"><img class="ico" src="${AV('icons/gold.webp')}" alt=""> 상점에서도 팝니다 · ${fmt(it.pr)} 루엔${it.tw ? ` · ${esc(it.tw)} 상인` : ''}</p>` : ''}
+    <div class="row"><button class="btn" data-a="cxgo_item_${id}">아이템 탭에서 보기</button></div>`; }
+function matDet(id) { const it = IT[id], src = IDX[id] || [], use = USE[id] || [];
+  return `<div class="cx-ihd">${big(id)}<div><b>${esc(it.n)}</b><span>재료</span></div></div>
+    <h5>얻는 곳 <small>${src.length ? '몬스터 ' + src.length + '종' : ''}</small></h5>${src.length ? srcHtml(src) : ''}
+    ${RC[id] ? `<div class="cx-drops"><button class="cx-dr" data-a="cxgo_craft_${id}"><span class="cx-di">${iIcon(id)}</span><b>제작으로 만듭니다<small>${WHO[RC[id][0][0]]} · ${RC[id][0].slice(4).map(([x, q]) => esc(IT[x].n) + ' ×' + q).join(', ')}</small></b><em>만드는 법</em></button></div>` : ''}
+    ${!src.length && !RC[id] ? '<p class="hint">지금은 얻을 수 없습니다.</p>' : ''}
+    <h5>쓰는 곳 <small>${use.length ? use.length + '가지' : ''}</small></h5>${use.length ? `<div class="cx-drops">${use.map(u => `<button class="cx-dr" data-a="cxgo_craft_${u}"><span class="cx-di">${iIcon(u)}</span><b>${esc(IT[u].n)}<small>${CRK[crCat(u)]} · ${WHO[RC[u][0][0]]}</small></b><em>×${(RC[u].map(r => r.slice(4).find(([m]) => m === id)).find(Boolean) || [0, 1])[1]}</em></button>`).join('')}</div>` : '<p class="hint">이 재료를 쓰는 제작법이 없습니다.</p>'}`; }
 const CLS3 = [['knight', '기사', 'knight_m'], ['archer', '엘프', 'archer_f'], ['mage', '마법사', 'mage_f']];
 function skFrom(s) { if (s.src === 'base') return `기본 스킬 — Lv${s.lv}이 되면 저절로 익힙니다.`; const bn = ((SKBOOK || {})[s.cls] || '스킬북');
   if (s.src === 'shop' && s.bk && IT[s.bk]) return `「${bn}: ${s.n}」 — 마을 상인의 스킬북 칸에서 ${fmt(IT[s.bk].pr || 0)} 루엔.`;
-  const who = s.bk && IDX[s.bk] ? IDX[s.bk].map(x => MT[x.k].name).slice(0, 3).join(', ') : ''; return `「${bn}: ${s.n}」 — 상점에 없고 ${who || '정해진 몬스터'}가 아주 드물게 떨어뜨립니다.`; }
+  const who = s.bk && IDX[s.bk] ? [...new Set(IDX[s.bk].map(x => MT[x.k].name))].slice(0, 4).join(', ') : ''; return `「${bn}: ${s.n}」 — 상점에 없고 ${who || '정해진 몬스터'}가 떨어뜨립니다.`; }
 function skDet(s) { const ca = CLS3.find(c => c[0] === s.cls); return `<div class="cx-ihd cx-skh" style="background-image:linear-gradient(90deg, rgba(12,10,8,.96) 40%, rgba(12,10,8,.35)), url(${AV(`chars/art/${ca[2]}.webp`)})">${`<span class="cx-bico">${ICO(s.ic)}</span>`}<div><b>${esc(s.n)}${s.add ? ' <em class="cx-el">비전</em>' : ''}</b><span>${CLS3.find(c => c[0] === s.cls)[1]}${s.job ? ' · ' + JOBS[s.job] : ''} · ${esc(s.k)}</span></div></div>
   <div class="cx-stats">${[['습득 레벨', 'Lv' + s.lv], ['소모', s.pas ? '—' : s.hp ? 'HP ' + s.hp : 'MP ' + (s.mp || s.mp0)], ['재사용', s.pas ? '상시' : s.cd ? s.cd + '초' : '없음'], ['지속', s.sb ? s.sb + '초' : '—']].map(([a, b]) => `<span><small>${a}</small><b>${b}</b></span>`).join('')}</div>
   <div class="cx-desc">${esc(s.d)}</div>${petInfo ? petInfo(s.id) : ''}<h5>배우는 방법</h5><p class="cx-how">${s.bk && IT[s.bk] ? `<span class="cx-di">${iIcon(s.bk)}</span>` : ''}${esc(skFrom(s))}</p>`; }
@@ -208,7 +233,11 @@ window.cdxHtml = function () { if (!MON) build(); const t = CX.tab, q = CX.q;
     const grp = c === 'archer' ? [['', '공용'], ['r', '레인저'], ['d', '드루이드']] : [['', '']];
     list = grp.map(([j, n]) => { const G = L.filter(s => (s.job || '') === j); return G.length ? (n ? `<div class="cx-gh">${n}</div>` : '') + `<div class="cx-skg">${G.map(s => `<button class="cx-sk${s.id === CX.sel.skill ? ' on' : ''}" data-a="cxs_${s.id}">${ICO(s.ic)}<b>${esc(s.n)}</b><i>Lv${s.lv}</i></button>`).join('')}</div>` : ''; }).join('');
     det = skDet(L.find(s => s.id === CX.sel.skill)); }
-  const TABS = [['story', '시나리오', art('cov')], ['item', '아이템', null, 'scrW'], ['mob', '몬스터', null, null, 'wolf_grey'], ['boss', '보스', null, null, 'dreadfang'], ['skill', '스킬', null, null, null, 'skill_bash']];
+  else if (t === 'craft') { const c = CX.cat.craft || 'all', L = crList().filter(id => c === 'all' || crCat(id) === c), cur = CX.sel.craft; if (!cur || (cur.slice(0, 2) === 'm:' ? !IT[cur.slice(2)] : !L.includes(cur))) CX.sel.craft = L[0];
+    bar = `<div class="cx-cats">${Object.entries(CRK).map(([k, n]) => `<button class="${c === k ? 'on' : ''}" data-a="cxc_${k}">${n}</button>`).join('')}</div>${search('제작품 · 재료 이름')}`;
+    list = L.map(id => `<button class="cx-card cx-it${id === CX.sel.craft ? ' on' : ''}" data-a="cxs_${id}" data-n="${esc(IT[id].n + ' ' + RC[id].map(r => r.slice(4).map(([m]) => IT[m].n).join(' ')).join(' '))}"><span class="cx-di">${iIcon(id)}</span><span><b>${esc(IT[id].n)}</b><i>${WHO[RC[id][0][0]]} · ${CRK[crCat(id)]}</i></span></button>`).join('');
+    det = CX.sel.craft ? (CX.sel.craft.slice(0, 2) === 'm:' ? matDet(CX.sel.craft.slice(2)) : craftDet(CX.sel.craft)) : ''; }
+  const TABS = [['story', '시나리오', art('cov')], ['item', '아이템', null, 'scrW'], ['craft', '제작', null, 'i_steel'], ['mob', '몬스터', null, null, 'wolf_grey'], ['boss', '보스', null, null, 'dreadfang'], ['skill', '스킬', null, null, null, 'skill_bash']];
   return `<div class="cx-top"><div class="cx-ti"><b>드라엔 백과사전</b><span>이 땅의 이야기와 몬스터, 물건과 기술을 모아 둔 기록</span></div></div>
   <div class="cx-tabs">${TABS.map(([k, n, im, it, mob, ic]) => `<button class="${k === t ? 'on' : ''}" data-a="cxt_${k}">${im ? `<img src="${im}" alt="">` : it ? iIcon(it) : mob ? `<img src="${AV(`mobs/${mob}/port.webp`)}" alt="">` : ICO(ic)}<b>${n}</b></button>`).join('')}</div>
   <div class="cx-body cx-${t}"><div class="cx-side">${bar}<div class="cx-list" id="cxL">${list}</div></div><div class="cx-det" id="cxD">${det}</div></div>
@@ -219,7 +248,7 @@ window.cdxAct = function (k) {
   if (k.startsWith('cxt_')) { CX.tab = k.slice(4); CX.q = ''; SND.ui('click'); const d = $('dlg').querySelector('.cx-list'); if (d) d.scrollTop = 0; }
   else if (k.startsWith('cxc_')) { const c = k.slice(4); if (CX.tab === 'skill') CX.cat.skill = c; else CX.cat[CX.tab] = c; SND.ui('click'); }
   else if (k.startsWith('cxs_')) { const v = k.slice(4); CX.sel[CX.tab] = CX.tab === 'story' ? +v : v; SND.ui('click'); const dd = $('cxD'); if (dd) dd.scrollTop = 0; if (G.UI && !G.UI.pc) CX.scroll = 1; }
-  else if (k.startsWith('cxgo_')) { const [, tab, ...r] = k.split('_'), v = r.join('_'); CX.tab = tab; CX.q = ''; if (tab === 'mob') CX.cat.mob = 'all'; if (tab === 'item') CX.cat.item = 'all'; CX.sel[tab] = v; CX.scroll = 1; SND.ui('click'); const dd = $('cxD'); if (dd) dd.scrollTop = 0; }
+  else if (k.startsWith('cxgo_')) { const [, tab, ...r] = k.split('_'), v = r.join('_'); CX.tab = tab; CX.q = ''; if (tab === 'mob') CX.cat.mob = 'all'; if (tab === 'item') CX.cat.item = 'all'; if (tab === 'craft') CX.cat.craft = 'all'; CX.sel[tab] = v; CX.scroll = 1; SND.ui('click'); const dd = $('cxD'); if (dd) dd.scrollTop = 0; }
   openDlg('codex'); };
 $('dlg').addEventListener('input', e => { if (e.target.id !== 'cxQ') return; CX.q = e.target.value.slice(0, 20); filt($('dlg')); });
 };

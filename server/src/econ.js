@@ -137,7 +137,7 @@ function loot(m, d, drm, R, wk) {
     else if (k === '@b') for (let i = 0; i < n; i++) add(pick(['pc', 'ph', 'pw'], R), 1);
     else if (k[0] === '@') { let G = DPOOL[k.slice(1)] || []; const mine = mineOf(G); if (mine.length && R() < 0.6) G = mine; if (G.length) add(pick(G, R), 1); }
     else add(k, n); }
-  for (const [id, c] of XDROP[m.type] || []) if (R() < c) add(id, 1);
+  for (const [id, c, n] of XDROP[m.type] || []) if (R() < c) add(id, n || 1);
   return [L.map(([id, n]) => { return [id, n, IT[id].st ? null : { en: IT[id].acc || R() > 0.1 ? 0 : 1 + (R() * 3 | 0) }]; }), jack];
 }
 
