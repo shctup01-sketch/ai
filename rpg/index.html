@@ -382,7 +382,7 @@ button.cell { background: linear-gradient(#24201c, #100e0c); box-shadow: inset 0
 .mk-r { border-bottom: 1px solid rgba(160,132,82,.1); } .mk-r:hover { background: rgba(212,183,122,.05); }
 .mk-r > .ico, .mk-r > img, .mk-it > .ico, .mk-it > img, .tr-i > .ico, .tr-i > img, .tr-c > .ico, .tr-c > img { width: 40px; height: 40px; object-fit: contain; background: radial-gradient(#2a241c, #0c0a08 70%); box-shadow: inset 0 0 0 1px rgba(160,132,82,.35); }
 .mk-nm { min-width: 0; } .mk-nm b, .mk-it b, .tr-i b { display: block; font: 700 13.5px "Noto Sans KR", sans-serif; color: #efe6d2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-b.hi { color: #ffd36a !important; } b.bl { color: #9fd8ff !important; } b.cu { color: #ff8a7a !important; }
+b.hi { color: #ffd36a !important; } b.cu { color: #ff8a7a !important; }
 .mk-nm small, .mk-s small, .mk-v small, .mk-st small { display: block; font-size: 11px; color: var(--dim); }
 .mk-s { font-size: 12.5px; color: #d6ccb6; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mk-v { font: 800 12px "Noto Sans KR", sans-serif; color: #d6ccb6; } .mk-v.lo { color: #9fd88a; } .mk-v.hi { color: #ff9a7a; }
@@ -1416,7 +1416,7 @@ iU('scrW', '무기 강화 주문서', 0.2, 40000, '무기 +1 · 안전 강화를
 iU('scrA', '방어구 강화 주문서', 0.2, 15000, '방어구 +1 (AC −1) · 방어구 칸을 눌러 강화해요', { ic: ['scroll_arm'] });
 iU('tp_home', '귀환 주문서', 0.2, 65, '가장 가까운 마을로 돌아간다', { use: 'home', ic: ['scroll_home'] });
 iU('tp_rand', '순간이동 주문서', 0.2, 50, '근처의 무작위 위치로 이동한다', { use: 'rand', ic: ['scroll_tele'] });
-iU('ident', '확인 주문서', 0.2, 70, '미확인 장비의 축복·저주와 강화 수치를 알아낸다. 미확인 장비를 눌러 사용해요', { ic: ['scroll_ident'] });
+iU('ident', '확인 주문서', 0.2, 70, '예전에 장비를 확인하던 주문서. 이제 장비는 처음부터 확인된 채로 나와서 쓸 곳이 없다. 상점에 팔 수 있어요', { ic: ['scroll_ident'] });
 iU('uncurse', '해제 주문서', 0.2, 200, '착용 중인 저주받은 장비의 저주를 푼다', { use: 'uncurse', ic: ['scroll_uncurse'] });
 iU('bless', '축복의 주문서', 0.2, 500, '명중 +2, 추가 대미지 +1, AC −2 · 20분', { use: 'buff', bo: { hit: 2, dmg: 1, ac: 2 }, ic: ['scroll_bless'] });
 iU('pet_fox', '황금 여우 (루팅 펫)', 0, 0, '캐시 펫 — 사용하면 부르기/돌려보내기 · 곁을 따라다니며 떨어진 루엔과 아이템을 대신 주워 온다', { use: 'pet', sv: 0, ic: ['a_c_fox'] });   // 시험 링크(?allw=1)로만 받는다
@@ -1622,7 +1622,7 @@ const SLOTS = ['wpn', 'shield', 'helm', 'armor', 'shirt', 'cloak', 'gloves', 'bo
 // 가방 확장: 기본 40칸, 루엔으로 한 번에 8칸씩 5번까지 (최대 80칸). S.bx = 확장한 횟수 (캐릭터마다)
 const BAGX = [100000, 300000, 600000, 1000000, 2000000], bagN = () => 40 + 8 * Math.min(BAGX.length, S.bx || 0);
 function bagExpand() { const i = S.bx || 0, c = BAGX[i]; if (NET || c == null) return; if (S.gold < c) { toast(`루엔이 부족합니다 (${fmt(c)} 루엔 필요)`); return; } if (ONL) { svOp('bagx', {}).then(x => { if (x.err) { svErr(x); return; } log(`가방을 확장했습니다. (${bagN() - 8} → ${bagN()}칸, −${fmt(c)} 루엔)`); toast(`가방 ${bagN()}칸`); SND.play('pickup', P.x, P.z, 'gold'); if ($('modal').classList.contains('on')) openDlg(dlgKind); }); return; } S.gold -= c; S.bx = i + 1; log(`가방을 확장했습니다. (${bagN() - 8} → ${bagN()}칸, −${fmt(c)} 루엔)`); toast(`가방 ${bagN()}칸`); SND.play('pickup', P.x, P.z, 'gold'); save(); }
-// carried things: S.eq[slot] = worn piece { id, en(강화), bl(1 축복, −1 저주), un(미확인) } · S.bag = pieces and stacks { id, n } · potions and enchant scrolls stay in their old counters (the server knows those)
+// carried things: S.eq[slot] = worn piece { id, en(강화), bl(−1 저주) } (축복·미확인은 없앴다: 옛 저장의 bl 1과 un은 불러올 때 지운다) · S.bag = pieces and stacks { id, n } · potions and enchant scrolls stay in their old counters (the server knows those)
 const CNT = { hp1: ['pot'], scrW: ['scrW'], scrA: ['scrA'], pc: ['bp', 'c'], ph: ['bp', 'h'], pw: ['bp', 'w'], ps: ['bp', 's'] };
 const cGet = id => { const c = CNT[id]; return (c[1] ? S[c[0]][c[1]] : S[c[0]]) || 0; }, cAdd = (id, n) => { const c = CNT[id]; if (c[1]) S[c[0]][c[1]] = cGet(id) + n; else S[c[0]] = cGet(id) + n; };
 const have = id => CNT[id] ? cGet(id) : S.bag.reduce((a, b) => a + (b.id === id ? b.n || 1 : 0), 0);
@@ -1638,6 +1638,7 @@ const canWear = it => it.k !== 'wpn' ? (!it.cls || it.cls.indexOf(CID[0]) >= 0) 
 { if (!Array.isArray(S.bag)) S.bag = []; if (!S.kit) S.kit = {};
   { const MPR = { mp1: 60, mp2: 200, mp3: 600 }; let g = 0; S.bag = S.bag.filter(b => { if (!b || !MPR[b.id]) return true; g += MPR[b.id] * (b.n || 1); return false; }); if (g) { S.gold += g; setTimeout(() => log(`즉시 회복 마나 물약이 없어져 산 값으로 돌려드렸습니다. (+${g.toLocaleString()} 루엔)`), 1500); } }   // 하급·중급·상급 마나 물약을 없앤 뒤 (마나 물약은 지혜의 물약 하나)
   S.bag = S.bag.filter(b => b && IT[b.id]);
+  { const cl = b => { if (b && typeof b === 'object') { if (b.un) delete b.un; if (b.bl > 0) delete b.bl; } }; S.bag.forEach(cl); for (const k in S.eq || {}) cl(S.eq[k]); }
   if (!S.ch) { if (!S.eq) S.eq = {}; }   // no character chosen yet (the pick screen reloads the page): the kit is handed out after that
   else { if (S.eq && S.eqc !== CID) { for (const k in S.eq) if (S.eq[k]) S.bag.push(S.eq[k]); S.eq = null; }   // another class was chosen: its gear goes to the bag
     if (S.eq) { let lost = false; for (const k in S.eq) if (S.eq[k] && !IT[S.eq[k].id]) { delete S.eq[k]; lost = lost || k === 'wpn'; } if (lost && KIT[CID] && KIT[CID].wpn) S.eq.wpn = { id: KIT[CID].wpn, en: 0 }; }   // gear that no longer exists in the game (crossbows) is dropped; a lost weapon is replaced by the class's starting one
@@ -1678,7 +1679,7 @@ const enchBk = id => { const m = /^bk_mage_(.+)$/.exec(id || ''); return m && EN
 const stats = () => { const lv = S.lv, B = { str: 0, dex: 0, con: 0, int: 0, wis: 0, hp: 0, mp: 0, mr: 0, ev: 0, dr: 0, crit: 0, sp: 0, mpr: 0, hpr: 0, mv: 0, wc: 0, hit: 0, dmg: 0, ac: 0, ls: 0, cf: 0, ud: 0, udr: 0, back: 0, multi: 0, reach: 0, mpls: 0, fire: 0, rf: 0, rw: 0, ra: 0, re: 0 }, pr = [], sets = {}, on = [];
   const add = o => { for (const k in o) if (k === 'all') for (const s of STK) B[s] += o.all; else if (k === 'pr') pr.push(o.pr); else if (k in B) B[k] += o[k]; };
   let ac = 10, wi = null, wen = 0;
-  for (const k of SLOTS) { const e = eqOf(k); if (!e) continue; const it = IT[e.id], bl = e.bl || 0; add(it.o);
+  for (const k of SLOTS) { const e = eqOf(k); if (!e) continue; const it = IT[e.id], bl = Math.min(0, e.bl || 0); add(it.o);
     if (it.k === 'wpn') { wi = it; wen = (e.en || 0) + bl; if (e.mg && ENCH[e.mg]) pr.push([ENCH[e.mg], 'spell', e.mg]); } else if (it.ac != null) ac -= it.ac + (e.en || 0) + bl; if (it.k !== 'wpn' && it.o && it.o.mr && !it.acc) B.mr += ((e.en || 0) + bl) * mrPer(it);   /* MR 강화 상승량은 mrPer */   // 축복은 1 더 좋고 저주는 1 나쁘다
     if (it.set) sets[it.set] = (sets[it.set] || 0) + 1; }
   for (const s in sets) if (sets[s] >= SETS[s].n) { add(SETS[s].o); on.push(s); }
@@ -1722,17 +1723,17 @@ function give(id, n, x) { const it = IT[id]; n = n || 1; if (!it) return 0; if (
   wUpd(); return 1; }
 function take(id, n) { n = n || 1; if (have(id) < n) return 0; if (CNT[id]) cAdd(id, -n); else for (let i = S.bag.length - 1; i >= 0 && n > 0; i--) { const b = S.bag[i]; if (b.id !== id) continue; const k = Math.min(n, b.n || 1); n -= k; if (b.n > k) b.n -= k; else S.bag.splice(i, 1); } wUpd(); return 1; }
 // ---- names, descriptions, icons. Icons: the painted icon of that kind of item, tinted by material (each item does not have its own painting yet)
-const iname = b => { const it = IT[b.id]; return it.st ? it.n : b.un ? '미확인 ' + it.n : (b.bl > 0 ? '축복받은 ' : b.bl < 0 ? '저주받은 ' : '') + (it.acc ? '' : `+${b.en || 0} `) + it.n; };
+const iname = b => { const it = IT[b.id]; return it.st ? it.n : (b.bl < 0 ? '저주받은 ' : '') + (it.acc ? '' : `+${b.en || 0} `) + it.n; };
 const OPT = { str: '힘 +', dex: '민첩 +', con: '체력 +', int: '지능 +', wis: '지혜 +', all: '모든 능력치 +', hp: 'HP +', mp: 'MP +', mr: 'MR +', ev: '회피 +', dr: '대미지 감소 ', sp: '주문력 +', hit: '명중 +', dmg: '추가 대미지 +', ac: 'AC −', mpr: 'MP 회복 +', hpr: 'HP 회복 +', wc: '소지 무게 +', reach: '공격 거리 +' };
 const OPTP = { crit: '치명 +', mv: '이동 속도 +', cf: '제작 수수료 −', ud: '언데드에게 주는 피해 +', udr: '언데드에게 받는 피해 −', back: '뒤에서 공격하면 피해 +', multi: '한 번 더 발사할 확률 ', mpls: '주문 피해의 MP 흡수 ', fire: '화염 마법 피해 +', rf: '불 저항 +', rw: '물 저항 +', ra: '바람 저항 +', re: '땅 저항 +' };
 const PRT = { drain: n => 'HP 흡수 ' + n, hit: n => '추가 피해 ' + n, stun: n => n + '초 기절 (우두머리 제외)', slow: n => n + '초 둔화', poison: n => `중독 (5초 동안 초당 ${n})`, chain: n => `체인 라이트닝 (최대 ${n}대상 연쇄)` };
 const optTxt = o => Object.keys(o).map(k => k === 't' ? o.t : k === 'pr' ? `공격 시 ${Math.round(o.pr[0] * 100)}% 확률로 ${PRT[o.pr[1]](o.pr[2])}` : k === 'ls' ? `입힌 피해의 ${o.ls}%를 HP로 회복` : OPTP[k] ? OPTP[k] + o[k] + '%' : OPT[k] + o[k]).join(', ');
 const clsTxt = it => !it.cls || it.cls.length > 2 ? '모든 클래스' : it.cls.split('').map(c => ({ k: '기사', a: it.dj ? '드루이드' : '엘프', m: '마법사' })[c]).join('·') + ' 전용';
-function idesc(it, b) { if (it.st) return (it.bp ? BP[it.bp].d + (S.bf[it.bp] > 0 ? ` · 남은 시간 ${Math.ceil(S.bf[it.bp] / 60)}분` : '') : it.d) + ` · 무게 ${it.w}`; const L = [], en = b && !b.un ? (b.en || 0) + (b.bl || 0) : 0;
+function idesc(it, b) { if (it.st) return (it.bp ? BP[it.bp].d + (S.bf[it.bp] > 0 ? ` · 남은 시간 ${Math.ceil(S.bf[it.bp] / 60)}분` : '') : it.d) + ` · 무게 ${it.w}`; const L = [], en = b ? (b.en || 0) + Math.min(0, b.bl || 0) : 0;
   if (it.k === 'wpn' && it.wt === 'staff') L.push(`지팡이 · 주문력 +${it.add + en} (속성 마법 +${(it.add + en) * 10}%, 강화 1당 주문력 +1)`); else if (it.k === 'wpn') L.push(`${WTYPE[it.wt]} · 타격 ${it.ws[1]}${it.wl[1] !== it.ws[1] ? '/' + it.wl[1] : ''} · 명중 ${it.hit + en >= 0 ? '+' : ''}${it.hit + en} · ${it.wt === 'staff' ? '주문력' : '추가 대미지'} +${it.add + en}`); else L.push(KNAME[it.k] + (it.ac != null ? ` · AC ${it.ac + en}` : ''));
   if (b && b.mg && ENCH[b.mg]) L.push(enchTxt(b.mg)); const o = optTxt(it.o); if (o) L.push(o + (it.k !== 'wpn' && it.o.mr && !it.acc ? (mrPer(it) ? ` (강화 1당 MR +${mrPer(it)}${en ? ` · 지금 MR +${it.o.mr + en * mrPer(it)}` : ''})` : ' (강화해도 MR은 오르지 않는다)') : '')); if (it.set) L.push(`${SETS[it.set].name}(${SETS[it.set].n}부위): ${optTxt(SETS[it.set].o)}`);
   L.push(`${it.mat ? '재질 ' + it.mat + ' · ' : ''}무게 ${it.w}${it.acc ? ' · 강화 불가' : ' · 안전 +' + it.safe} · ${clsTxt(it)}`);
-  if (b && b.un) L.push('미확인 — 확인 주문서를 쓰면 축복·저주와 강화 수치가 보여요'); return L.join('<br>'); }
+  return L.join('<br>'); }
 const MATF = { 강철: 'saturate(.5) brightness(1.15)', 은: 'saturate(.2) brightness(1.4)', 서리은: 'hue-rotate(165deg) saturate(1.1) brightness(1.25)', 흑요석: 'saturate(.6) brightness(.55) hue-rotate(230deg)', 뼈: 'sepia(.8) saturate(.5) brightness(1.3)', '오크 강철': 'hue-rotate(70deg) saturate(.8) brightness(.8)', 돌: 'grayscale(1) brightness(.85)', 비늘: 'hue-rotate(110deg) saturate(1.2)' };
 const icoF = (n, f) => `<img class="ico" src="${AV(`icons/${n}.webp`)}" alt="" draggable="false"${f ? ` style="filter:${f}"` : ''}>`;
 // 올려 주신 모델로 만든 고유 아이콘 (icons/w_<id>.webp). 착용 외형 레이어도 같은 id (chars/weapons.json)
@@ -1747,7 +1748,7 @@ function iIcon(id) { const it = IT[id]; if (it.ic) return icoF(it.ic[0], it.ic[1
   const n = it.k === 'wpn' ? (/bow/.test(it.wt) ? 'eq_longbow' : it.wt === 'staff' ? 'eq_crystal_staff' : 'eq_sword') : it.k === 'helm' ? (it.mat === '천' ? 'eq_mage_hood' : it.mat === '가죽' ? 'eq_leather_hood' : 'eq_steel_helm') : it.k === 'armor' ? (it.mat === '천' ? 'eq_mage_robe' : it.mat === '가죽' ? 'eq_ranger_armor' : 'eq_plate_armor')
     : it.k === 'shirt' ? 'eq_mage_robe' : it.k === 'cloak' ? ['eq_travel_cloak', 'eq_forest_cloak', 'eq_mana_cloak'][h % 3] : it.k === 'gloves' ? (it.mat === '천' ? 'eq_cloth_gloves' : it.cls === 'a' ? 'eq_archer_gloves' : 'eq_leather_gloves') : it.k === 'boots' ? (it.mat === '가죽' ? 'eq_leather_boots' : 'eq_steel_boots') : it.k === 'shield' ? 'eq_wood_shield' : it.k === 'neck' || it.k === 'ear' ? 'amulet' : it.k;
   return icoF(n, MATF[it.mat] || (it.k === 'belt' ? `hue-rotate(${(h % 5) * 18 - 36}deg) saturate(.8)` : it.acc ? `hue-rotate(${(h % 9) * 40 - 160}deg)` : soft && !it.pr ? `hue-rotate(${(h % 7) * 14 - 42}deg)` : '')); }
-// ---- 드롭: 표의 항목마다 따로 굴린다. 떨어진 물건은 바닥에 놓이고(drops), 다가가 주워야 가방에 들어온다. 장비는 미확인, 5% 축복 · 5% 저주, 낮은 확률로 +1~+3
+// ---- 드롭: 표의 항목마다 따로 굴린다. 떨어진 물건은 바닥에 놓이고(drops), 다가가 주워야 가방에 들어온다. 장비는 5% 저주, 낮은 확률로 +1~+3
 const TRAITN = { P: '체력 물약', M: '지혜의 물약', C: '용기의 물약', H: '사냥꾼의 물약', W: '지혜의 물약', S: '신속 물약', G: '루엔 주머니', J: '대박', X: '무기', A: '방어구', R: '장신구', T: '재료', Z: '주문서' };
 const rnd = a => a[Math.random() * a.length | 0];
 const GEARK = k => k[0] === '@' ? !['@s', '@z', '@e', '@b'].includes(k) : k !== '$' && IT[k] && !IT[k].st && IT[k].k !== 'use';   // a finished piece of gear (a pool or a named item), not stuff or scrolls
@@ -1771,14 +1772,14 @@ const TANK = { '허수아비 골렘': 2, '성난 바다거북': 2, '배불뚝이
 function loot(m) { const D = DROP[m.type] || DROP[(MT[m.type] || {}).drop] || DROP.w01, L = [], em = m.elite ? 1.5 : 1, gm = (MT[m.type] && MT[m.type].lv >= 20) ? 0.05 : 0.5, add = (id, n) => { if (!IT[id]) return; const o = IT[id].st && L.find(l => l[0] === id); if (o) o[1] += n; else L.push([id, n]); }; let jack = 0; const drm = cbm('dr');
   for (const d of D[2]) { if (!d || !d[0]) continue; if (Math.random() >= (d[1] >= 1 ? 1 : d[1] * em * (d[0] === '$' ? 1 : drm)) * (GEARK(d[0]) ? gm : 1)) continue;   // 완제 장비는 1/2, 20레벨 이상 몬스터는 1/20
     const n = d[2] ? d[2] + Math.floor(Math.random() * (d[3] - d[2] + 1)) : 1, k = d[0];
-    if (k === '$') jack += n; else if (k === '@s') add(rnd(['tp_home', 'tp_rand', 'ident']), 1); else if (k === '@z') add(rnd(['bless', 'holy', 'uncurse']), 1); else if (k === '@e') add(Math.random() < 0.4 ? 'scrW' : 'scrA', 1);
+    if (k === '$') jack += n; else if (k === '@s') add(rnd(['tp_home', 'tp_rand']), 1); else if (k === '@z') add(rnd(['bless', 'holy', 'uncurse']), 1); else if (k === '@e') add(Math.random() < 0.4 ? 'scrW' : 'scrA', 1);
     else if (k === '@b') for (let i = 0; i < n; i++) add(rnd(['pc', 'ph', 'pw']), 1);
     else if (k[0] === '@') { let G = DPOOL[k.slice(1)] || []; const mine = G.filter(id => canWear(IT[id])); if (mine.length && Math.random() < 0.6) G = mine; if (G.length) add(rnd(G), 1); }   // more often than not a piece the hero's class can wear
     else add(k, n); }
   for (const [id, c] of XDROP[m.type] || []) if (Math.random() < c) add(id, 1);
   if ((MT[m.type] || {}).tank) { const T = MT[m.type], G = DPOOL['g' + Math.min(14, Math.floor((T.lv - 1) / 5) + 2)] || [], mine = G.filter(id => canWear(IT[id])), P2 = mine.length && Math.random() < 0.6 ? mine : G;   // 체력이 큰 몬스터의 대박: 한 단계 위 장비 6% · 강화 주문서 6%
     if (P2.length && Math.random() < 0.06) add(rnd(P2), 1); if (Math.random() < 0.06) add(Math.random() < 0.4 ? 'scrW' : 'scrA', 1); }   // 우두머리만의 로망 장비 (표와 따로, 그대로의 확률)
-  return [L.map(([id, n]) => { const v = Math.random(); return [id, n, IT[id].st ? null : { un: 1, bl: v < 0.05 ? 1 : v < 0.1 ? -1 : 0, en: IT[id].acc || Math.random() > 0.1 ? 0 : 1 + (Math.random() * 3 | 0) }]; }), jack]; }
+  return [L.map(([id, n]) => { const v = Math.random(); return [id, n, IT[id].st ? null : { bl: v < 0.05 ? -1 : 0, en: IT[id].acc || Math.random() > 0.1 ? 0 : 1 + (Math.random() * 3 | 0) }]; }), jack]; }
 // what lies on the ground. It pops out of the monster, lands within a step of it and waits DLIFE seconds for someone to pick it up
 const drops = [], DLIFE = 180, DPOP = 0.5; let lootOn = false, dropN = 0;
 function dropItem(id, n, e, ox, oz) { let a = Math.random() * 6.283, tx = ox, tz = oz; for (let k = 0; k < 7; k++, a += 2.4) { const r = 0.45 + Math.random() * 0.6, x = ox + Math.sin(a) * r, z = oz + Math.cos(a) * r * 0.8; if (!blocked(x, z, 0.25) && !drops.some(d => Math.hypot(d.tx - x, d.tz - z) < 0.3)) { tx = x; tz = z; break; } }
@@ -1790,14 +1791,14 @@ function lootBtn() { if (P.dead) return; const d = nearDrop(9, 1) || nearDrop(9)
 // the hero bends down (KA.pick): everything within reach of the hand goes into the bag in one motion
 function takeDrops() { let got = 0; const one = P.pd && drops.indexOf(P.pd) >= 0 && Math.hypot(P.pd.tx - P.x, P.pd.tz - P.z) <= 1.6 ? P.pd : nearDrop(1.15); P.pd = null; if (ONL) { if (one) svPick(one); return; } for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; if (d !== one) continue;
     if (d.id === 'gold') { S.gold += d.n; drops.splice(i, 1); got = 2; log(`루엔을 획득했습니다. (+${d.n.toLocaleString()})`); addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); }
-    else if (give(d.id, d.n, d.e)) { drops.splice(i, 1); got++; log(`아이템을 획득했습니다. (${d.e ? '미확인 ' : ''}${dropName(d)})`); addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); }
+    else if (give(d.id, d.n, d.e)) { drops.splice(i, 1); got++; log(`아이템을 획득했습니다. (${dropName(d)})`); addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); }
     else { d.no = 1; log(`${IT[d.id].n}을(를) 주울 수 없습니다. (${WT.lv >= 3 ? '무게 초과' : '가방 가득'})`); } }
   if (got) { SND.play('pickup', P.x, P.z, got === 2 ? 'gold' : 'item'); save(); } }
 // ---- 루팅 펫(캐시): S.pet이 켜져 있으면 곁을 따라다니다 주인 근처(9m)에 떨어진 것을 달려가 대신 줍는다
 let PET = null; const PET_R = 30;   // 황금 여우 습득 거리(m): 플레이어 기준
 function petGrab(d) { const i = drops.indexOf(d); if (i < 0) return; if (ONL) { svPick(d, 1); return; }
   if (d.id === 'gold') { S.gold += d.n; log(`황금 여우가 루엔을 주워 왔습니다. (+${d.n.toLocaleString()})`); }
-  else if (give(d.id, d.n, d.e)) log(`황금 여우가 아이템을 주워 왔습니다. (${d.e ? '미확인 ' : ''}${dropName(d)})`);
+  else if (give(d.id, d.n, d.e)) log(`황금 여우가 아이템을 주워 왔습니다. (${dropName(d)})`);
   else { d.no = 1; return; }
   drops.splice(i, 1); addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); SND.play('pickup', d.tx, d.tz, d.id === 'gold' ? 'gold' : 'item'); save(); }
 function updatePet(dt) { if (NET || !S.pet || !have('pet_fox')) { PET = null; return; }
@@ -1832,7 +1833,6 @@ function useItem(id) { const it = IT[id]; if (P.dead || !it || !have(id)) return
     if (S.lv < it.lv && !ALLW) { toast(`Lv${it.lv}부터 배울 수 있습니다`); return; }
     take(id, 1); S.skl[it.sk] = 1; addFx({ t: 'heal', x: P.x, z: P.z, life: 0.9, nos: 1 }); SND.play('gulp0', P.x, P.z); SND.play('focus'); log(`새 스킬을 배웠습니다: ${sk.n}`); toast(`스킬 습득: ${sk.n}`); if ($('modal').classList.contains('on') && /^(skills|bag|menu|char)$/.test(dlgKind)) openDlg(dlgKind); }
   else return; save(); }
-function identify(i) { const b = S.bag[i]; if (!b || !b.un || !take('ident', 1)) return; b.un = 0; log(`${iname(b)}(으)로 확인되었습니다.`); toast(b.bl > 0 ? '축복받은 장비!' : b.bl < 0 ? '저주받은 장비…' : '확인 완료'); INV.sel = 'b' + S.bag.indexOf(b); save(); }
 // ---- 착용: 양손 무기와 방패는 함께 못 든다, 저주받은 장비는 해제 주문서 전까지 벗을 수 없다, 반지는 2칸
 function gearCh(vis) { ST = stats(); P.hp = Math.min(P.hp, ST.maxHp); P.mp = Math.min(P.mp, ST.maxMp); wUpd(); save(); if (vis) heroComp(); }
 function equip(i) { const b = S.bag[i], it = b && IT[b.id]; if (!it || it.st || P.dead) return; if (!canWear(it)) { toast(it.k === 'wpn' ? `${CC.name}은(는) 다룰 수 없는 무기입니다` : `${clsTxt(it)} 장비입니다`); return; }
@@ -1843,14 +1843,14 @@ function equip(i) { const b = S.bag[i], it = b && IT[b.id]; if (!it || it.st || 
   if (cur && cur.bl < 0 || it.two && sh && sh.bl < 0) { toast('저주받은 장비는 벗을 수 없습니다'); return; }
   S.bag.splice(i, 1); if (cur) S.bag.push(cur); S.eq[s] = b; if (it.two && sh) { S.bag.push(sh); delete S.eq.shield; }
   if (NET && b.ns) netSend({ t: 'eq', s, on: 1 }); log(`${iname(b)}을(를) 착용했습니다.`);
-  if (b.bl < 0) { b.un = 0; log('저주받은 장비입니다! 손에서 떨어지지 않습니다.'); toast('저주받은 장비…'); }
+  if (b.bl < 0) { log('저주받은 장비입니다! 손에서 떨어지지 않습니다.'); toast('저주받은 장비…'); }
   INV.sel = 'eq_' + s; gearCh(s === 'wpn' || s === 'shield' || it.two); }
 function unequip(s) { const e = eqOf(s); if (!e || P.dead) return; if (e.bl < 0) { toast('저주받은 장비는 벗을 수 없습니다 (해제 주문서)'); return; } if (bagUsed() >= bagN()) { toast('가방이 가득 찼습니다'); return; }
   delete S.eq[s]; S.bag.push(e); if (NET && e.ns) netSend({ t: 'eq', s, on: 0 }); log(`${iname(e)}을(를) 벗었습니다.`); INV.sel = 'b' + (S.bag.length - 1); gearCh(s === 'wpn' || s === 'shield'); }
 // online the server owns the class kit (enchant levels and which pieces are off); nothing else is in the bag there yet
 function netGear(y) { S.eq = {}; S.bag = []; const off = Array.isArray(y.off) ? y.off : []; for (const k in y.en || {}) { const id = KIT[CID][k]; if (!id) continue; const b = { id, en: y.en[k] || 0, ns: 1 }; if (off.indexOf(k) >= 0) S.bag.push(b); else S.eq[k] = b; } }
 // ---- 상점 (설계서 상점 규칙): 소모품·기본 장비는 마을 상인, 비싼 것은 적힌 마을에서만. 되팔 때는 구입가의 40%, 재료는 매입가
-const SHOP = { tab: 'use' }, SHOP_USE = ['hp1', 'hp2', 'hp3', 'pw', 'ps', 'tp_home', 'tp_rand', 'ident', 'uncurse', 'bless', 'holy', 'scrW', 'scrA'];
+const SHOP = { tab: 'use' }, SHOP_USE = ['hp1', 'hp2', 'hp3', 'pw', 'ps', 'tp_home', 'tp_rand', 'uncurse', 'bless', 'holy', 'scrW', 'scrA'];
 const townN = () => WORLD ? tpHere().n : '하르벤 마을';
 const sellP = it => it.sv != null ? it.sv : it.pr ? Math.floor(it.pr * 0.4) : it.k === 'wpn' ? (it.ws[1] + it.wl[1]) * 25 + it.add * 100 : it.ac != null ? 200 + it.ac * 250 : it.acc ? 600 : 0;   // 상점에서 팔지 않는 장비는 설계서에 되파는 값이 없어 임시 값
 function shopHtml() { const tn = townN(), tab = SHOP.tab, row = (ic, name, d, btns) => `<div class="item">${ic}<div><b>${name}</b>${d}</div>${btns}</div>`;
@@ -1956,7 +1956,7 @@ const GCLAN = [
   { n: '새벽서약', cr: 'cr_sun', lv: 2, min: 1, d: '서로 돕는 따뜻한 혈맹. 처음이라면 여기서 시작하세요.' },
   { n: '검은돛', cr: 'cr_raven', lv: 6, min: 30, d: '해안과 던전을 누비는 정예 혈맹. Lv30 이상만 받습니다.' },
   { n: '가시장미', cr: 'cr_rose', lv: 5, min: 20, d: '마법사와 엘프가 많은 혈맹. 차분하게 성장합니다.' }];
-const GSHOP = [['hp3', 10, 60, 1], ['tp_home', 10, 20, 1], ['bless', 1, 40, 1], ['holy', 1, 30, 1], ['ident', 5, 25, 2], ['c_exp', 1, 300, 3], ['scrA', 1, 1500, 5], ['scrW', 1, 4000, 8]];
+const GSHOP = [['hp3', 10, 60, 1], ['tp_home', 10, 20, 1], ['bless', 1, 40, 1], ['holy', 1, 30, 1], ['c_exp', 1, 300, 3], ['scrA', 1, 1500, 5], ['scrW', 1, 4000, 8]];
 const GDNM = ['붉은달', '서리검', '바람결', '흑요석', '은빛화살', '잿불', '밤까마귀', '철벽', '노을빛', '푸른늑대', '무쇠심장', '들불', '별사냥꾼', '고요한숲', '칼바람', '검은서약', '새벽별', '천둥곰', '그림자발', '황금사자', '얼음꽃', '피의맹세', '떠돌이', '돌방패', '하늘매', '불꽃손', '안개걸음', '깊은물', '여명', '모래폭풍', '은방울', '가시덤불'];
 const GLINE = ['오늘 사냥터 사람 많네요', '수고 많으세요!', '혈맹 창고에 물약 조금 넣어 뒀어요', '누가 같이 던전 가실 분?', '방금 강화 성공했어요 ㅎㅎ', '그라드 야영지 쪽 몬스터 잘 나와요', '오늘도 출석 완료!', '보스 잡으러 갈 사람 모여요', '무게 꽉 차서 마을 갑니다', '다들 화이팅입니다', '드랍 운이 좋네요 오늘', '군주님 오셨습니까!'];
 const GCLS = ['knight', 'archer', 'mage', 'archer'];
@@ -2049,7 +2049,7 @@ function gdAct(k) { const g = S.gd;
   if (k.startsWith('gput_')) { gdIn(k.slice(5)); return openDlg('guild'); }
   if (k.startsWith('gget_')) { gdOut(+k.slice(5)); return openDlg('guild'); }
   if (k.startsWith('gbuy_')) { const [id, n, c, lv] = GSHOP[+k.slice(5)]; if (g.lv < lv) return toast(`혈맹 Lv${lv}부터 살 수 있어요`); if (g.pt < c) return toast('기여도가 부족합니다'); if (give(id, n)) { g.pt -= c; log(`혈맹 상점에서 ${IT[id].n}${n > 1 ? ' ' + n + '개' : ''}을(를) 받았습니다.`); save(); } return openDlg('guild'); } }
-// 창고에 넣기: 쌓이는 물건은 전부, 장비는 그 한 개 (장비 상태 — 강화·축복·미확인 — 그대로)
+// 창고에 넣기: 쌓이는 물건은 전부, 장비는 그 한 개 (장비 상태 — 강화·저주 — 그대로)
 function gdIn(cid) { const g = S.gd, W = g.wh; let id, n, obj = null;
   if (cid.startsWith('c_')) { id = cid.slice(2); n = cGet(id); } else { const b = S.bag[+cid.slice(1)]; if (!b) return; id = b.id; n = b.n || 1; if (!IT[id].st) obj = b; }
   if (!n) return; const st = IT[id].st, slot = st && W.find(o => o.id === id); if (!slot && W.length >= gdWhN()) return toast('혈맹 창고가 가득 찼습니다');
@@ -2074,10 +2074,10 @@ function mkBase(id) { if (MKB[id] != null) return MKB[id]; const it = IT[id]; if
   else if (it.st) v = /^(c_|pet_)/.test(id) ? 0 : (it.pr || 0) * 0.75;
   else v = sellP(it) * 2.6;
   return MKB[id] = Math.max(0, Math.round(v)); }
-// 한 개의 시세: 안전 강화까지는 1당 +30%, 그 위로는 1당 2.2배. 축복 +30% · 저주 −60% · 미확인 −15% · 마법 부여 +50%
-function mkV(b) { const it = IT[b.id]; let v = mkBase(b.id); if (!v || it.st) return v; if (b.un) return Math.round(v * 0.85);
+// 한 개의 시세: 안전 강화까지는 1당 +30%, 그 위로는 1당 2.2배. 저주 −60% · 마법 부여 +50%
+function mkV(b) { const it = IT[b.id]; let v = mkBase(b.id); if (!v || it.st) return v;
   const en = it.acc ? 0 : b.en || 0, sf = it.safe || 0; v *= (1 + 0.3 * Math.max(0, Math.min(en, sf))) * Math.pow(2.2, Math.max(0, en - sf));
-  if (b.bl > 0) v *= 1.3; else if (b.bl < 0) v *= 0.4; if (b.mg) v *= 1.5; return Math.round(v); }
+  if (b.bl < 0) v *= 0.4; if (b.mg) v *= 1.5; return Math.round(v); }
 // 내가 같은 물건을 많이 팔면 사려는 사람이 줄어 시세가 내려간다 (팔 때마다 +1, 6시간마다 절반으로 회복)
 const mkSat = id => { const x = S.mk && S.mk.sat && S.mk.sat[id]; return x ? x[0] * Math.pow(0.5, (Date.now() - x[1]) / 216e5) : 0; };
 const mkVs = b => Math.round(mkV(b) / (1 + 0.15 * mkSat(b.id)));
@@ -2089,11 +2089,11 @@ const mkLeft = t => { const m = Math.max(0, Math.ceil((t + MKDUR - Date.now()) /
 let MKPOOL = null;
 function mkPool() { if (MKPOOL) return MKPOOL; const s = new Set(); for (const k in DPOOL) DPOOL[k].forEach(i => s.add(i)); SHOP_USE.forEach(i => s.add(i)); for (const id in IT) if (IT[id].k === 'mat') s.add(id);
   return MKPOOL = [...s].filter(id => IT[id] && mkOk(id)); }
-// 다른 모험가의 판매 물건 하나: 싼 물건일수록 자주 나오고, 장비는 강화 · 축복이 붙어 있을 수 있다. 가격은 시세의 85~135%
+// 다른 모험가의 판매 물건 하나: 싼 물건일수록 자주 나오고, 장비는 강화가 붙어 있을 수 있다. 가격은 시세의 85~135%
 function mkGen() { const P = mkPool(); let id; for (let k = 0; k < 30; k++) { id = rnd(P); if (Math.random() < Math.min(1, Math.sqrt(400 / mkBase(id)))) break; }
   const it = IT[id], b = { id };
   if (it.st) b.n = it.k === 'mat' ? rnd([1, 3, 5, 10, 10, 20, 30, 50]) : it.heal || it.mana ? rnd([5, 10, 20, 30, 50]) : rnd([1, 1, 2, 3, 5]);
-  else { const sf = it.safe || 0; if (!it.acc) { const r = Math.random(); b.en = r < 0.45 ? 0 : r < 0.92 ? 1 + (Math.random() * Math.max(1, sf) | 0) : sf + 1 + (Math.random() < 0.25); } if (Math.random() < 0.08) b.bl = 1; }
+  else { const sf = it.safe || 0; if (!it.acc) { const r = Math.random(); b.en = r < 0.45 ? 0 : r < 0.92 ? 1 + (Math.random() * Math.max(1, sf) | 0) : sf + 1 + (Math.random() < 0.25); } }
   const v = mkV(b); return { u: (S.un = (S.un || 0) + 1), b, n: b.n || 1, p: mkNice(v * (0.85 + Math.random() * 0.5)), s: mkNm(), t: Date.now() - Math.random() * 20 * 36e5 }; }
 // 목록은 20분마다 1/3쯤 바뀐다 (팔리고 새로 올라온다)
 // online: the 거래소 is the server's, shared by everyone on the realm. The list and my own listings come from it (refreshed
@@ -2125,8 +2125,8 @@ const mkPend = () => (S.mk ? S.mk.ls : []).reduce((a, l) => a + (l.g || 0), 0);
 function mkHist(t, g) { const M = S.mk || (S.mk = { ls: [], h: [] }); M.h.unshift({ t, g, d: Date.now() }); if (M.h.length > 30) M.h.length = 30; }
 const mkTime = d => { const m = Math.floor((Date.now() - d) / 6e4); return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.floor(m / 60) + '시간 전' : Math.floor(m / 1440) + '일 전'; };
 const mkGold = v => `<span class="mk-g"><img src="${AV('icons/gold.webp')}" alt="">${fmt(v)}</span>`;
-function mkCell(b, n, a, extra) { return `<button class="cell${extra || ''}" data-a="${a}" title="${esc(iname(b))}">${iIcon(b.id)}${n > 1 ? `<i>${fmt(n)}</i>` : ''}${!IT[b.id].st && !IT[b.id].acc && b.en && !b.un ? `<em>+${b.en}</em>` : ''}</button>`; }
-function mkRow(b) { const it = IT[b.id]; return `<b class="${b.bl > 0 ? 'bl' : b.bl < 0 ? 'cu' : (b.en || 0) > (it.safe || 0) ? 'hi' : ''}">${esc(iname(b))}</b>`; }
+function mkCell(b, n, a, extra) { return `<button class="cell${extra || ''}" data-a="${a}" title="${esc(iname(b))}">${iIcon(b.id)}${n > 1 ? `<i>${fmt(n)}</i>` : ''}${!IT[b.id].st && !IT[b.id].acc && b.en ? `<em>+${b.en}</em>` : ''}</button>`; }
+function mkRow(b) { const it = IT[b.id]; return `<b class="${b.bl < 0 ? 'cu' : (b.en || 0) > (it.safe || 0) ? 'hi' : ''}">${esc(iname(b))}</b>`; }
 // 내 가방 중 올릴 수 있는 것 (쌓이는 물건 · 장비 하나하나). 착용 중인 장비는 빼야 올릴 수 있다
 function mkBag() { const L = []; for (const id in CNT) { const n = cGet(id); if (n > 0) L.push({ k: 'c_' + id, b: { id }, n }); } S.bag.forEach((b, i) => L.push({ k: 'b' + i, b, n: b.n || 1 })); return L; }
 function mkHtml() { if (!S.mk) S.mk = { ls: [], h: [] }; mkTick(); mkSync(); const tab = MK.tab, pend = mkPend();
@@ -2884,7 +2884,7 @@ function svPick(d, pet) { if (d.busy || !d.sd) return; d.busy = 1;
   svOp('pick', { d: [d.sd] }).then(r => { d.busy = 0; const x = r.r && r.r.got && r.r.got[0], i = drops.indexOf(d); if (!x) { if (r.err) svErr(r); return; }
     if (x.no === 'full') { d.no = 1; log(`${IT[d.id] ? IT[d.id].n : '물건'}을(를) 주울 수 없습니다. (가방 가득)`); return; }
     if (x.no === 'far') return; if (i >= 0) drops.splice(i, 1); if (x.no) return;
-    log(d.id === 'gold' ? `${pet ? '황금 여우가 루엔을 주워 왔습니다' : '루엔을 획득했습니다'}. (+${d.n.toLocaleString()})` : `${pet ? '황금 여우가 아이템을 주워 왔습니다' : '아이템을 획득했습니다'}. (${d.e ? '미확인 ' : ''}${dropName(d)})`);
+    log(d.id === 'gold' ? `${pet ? '황금 여우가 루엔을 주워 왔습니다' : '루엔을 획득했습니다'}. (+${d.n.toLocaleString()})` : `${pet ? '황금 여우가 아이템을 주워 왔습니다' : '아이템을 획득했습니다'}. (${dropName(d)})`);
     addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); SND.play('pickup', d.tx, d.tz, d.id === 'gold' ? 'gold' : 'item'); }); }
 function svPut(cid, g) { if (!S || S.cid !== cid || SV.n || (S.gs || 0) > (g.gs || 0)) return; svApply(g); }
 function svTrain() { SV.tr++; if (!SV.trT) SV.trT = setTimeout(() => { SV.trT = 0; const n = SV.tr; SV.tr = 0; svOp('train', { n }); }, 1000); }
@@ -3012,7 +3012,7 @@ function spellProc(T, sid) { if (!T || T.dead) return;
   if (sid === 'm_meteor') meteorAt(T.x, T.z); }
 // the enchanting window: two slots (sword, spell book) and the button
 const ENC = { w: '', b: '' };
-const encW = () => [['eq', S.eq.wpn], ...S.bag.map((o, i) => ['b' + i, o])].filter(([, o]) => o && enchOk(IT[o.id]) && !o.un);
+const encW = () => [['eq', S.eq.wpn], ...S.bag.map((o, i) => ['b' + i, o])].filter(([, o]) => o && enchOk(IT[o.id]));
 const encB = () => S.bag.map((o, i) => ['b' + i, o]).filter(([, o]) => o && enchBk(o.id));
 const encGet = k => k === 'eq' ? S.eq.wpn : k ? S.bag[+k.slice(1)] : null;
 function enchHtml(kind) { const W = encW(), B = encB(); if (!W.some(a => a[0] === ENC.w)) ENC.w = ''; if (!B.some(a => a[0] === ENC.b)) ENC.b = '';
@@ -3021,7 +3021,7 @@ function enchHtml(kind) { const W = encW(), B = encB(); if (!W.some(a => a[0] ==
   let h = `<h3>${esc(giverName(kind) || '세리아')} · 마법 부여</h3><p class="sm">기사의 검에 마법사의 공격 마법을 깃들게 해 드려요. 검과 마법서를 한 칸씩 올려 주세요. 마법서는 사라지고, 검에 이미 깃든 마법은 새 마법으로 바뀌어요.</p>
 <div class="encr">${slot(w, '검')}<i>+</i>${slot(b, '마법서')}<i>→</i><div class="encs res">${sid ? `<b>${SKI_ALL(sid).n}</b><span>공격 시 ${Math.round(ENCH[sid] * 100)}% 발동</span>` : '<span>결과</span>'}</div></div>
 ${w && w.mg ? `<p class="sm">지금 이 검: ${SKI_ALL(w.mg).n} (${Math.round(ENCH[w.mg] * 100)}%)</p>` : ''}<div class="row"><button class="btn pri${w && sid ? '' : ' off'}" data-a="encgo">마법 부여</button></div>
-<p class="sm"><b>검</b></p><div class="list">${W.length ? W.map(([k, o]) => `<div class="item${k === ENC.w ? ' sel' : ''}">${iIcon(o.id)}<div><b>${(o.en ? '+' + o.en + ' ' : '') + IT[o.id].n}${k === 'eq' ? ' (착용 중)' : ''}</b>${o.mg ? SKI_ALL(o.mg).n + ' 부여됨' : '부여된 마법 없음'}</div><button class="btn" data-a="encw_${k}">${k === ENC.w ? '올림' : '올리기'}</button></div>`).join('') : '<p class="sm">기사의 한손검·양손검이 없어요. (확인되지 않은 검은 먼저 확인 주문서로 확인해 주세요)</p>'}</div>
+<p class="sm"><b>검</b></p><div class="list">${W.length ? W.map(([k, o]) => `<div class="item${k === ENC.w ? ' sel' : ''}">${iIcon(o.id)}<div><b>${(o.en ? '+' + o.en + ' ' : '') + IT[o.id].n}${k === 'eq' ? ' (착용 중)' : ''}</b>${o.mg ? SKI_ALL(o.mg).n + ' 부여됨' : '부여된 마법 없음'}</div><button class="btn" data-a="encw_${k}">${k === ENC.w ? '올림' : '올리기'}</button></div>`).join('') : '<p class="sm">기사의 한손검·양손검이 없어요.</p>'}</div>
 <p class="sm"><b>마법서</b></p><div class="list">${B.length ? B.map(([k, o]) => { const s = enchBk(o.id); return `<div class="item${k === ENC.b ? ' sel' : ''}">${iIcon(o.id)}<div><b>${IT[o.id].n}</b>공격 시 ${Math.round(ENCH[s] * 100)}% 발동 · 보유 ${o.n || 1}</div><button class="btn" data-a="encb_${k}">${k === ENC.b ? '올림' : '올리기'}</button></div>`; }).join('') : '<p class="sm">부여할 수 있는 마법서가 없어요. (체인 라이트닝 · 플레임 필라 · 메테오)</p>'}</div>`;
   return h + `<button class="x" data-a="close" aria-label="닫기">✕</button>`; }
 function enchGo() { const w = encGet(ENC.w), b = encGet(ENC.b), sid = b && enchBk(b.id); if (!w || !sid || !enchOk(IT[w.id])) return;
@@ -5286,11 +5286,10 @@ const ICON_POT = '<svg viewBox="0 0 36 36"><path d="M14 4h8v6c6 2 9 7 8 13-1 7-6
 function enchant(slot) { if (NET) { toast('온라인에서는 아직 강화할 수 없어요'); return; }
   if (ONL) { const e = eqOf(slot), it = e && IT[e.id]; if (!it || it.acc) return; const sc = it.k === 'wpn' ? 'scrW' : 'scrA', n = e.en || 0; if (!have(sc)) { toast('강화 주문서가 없습니다'); return; }
     svOp('enchant', { slot }).then(x => { if (x.err) { svErr(x); return; } const o = x.r;
-      if (o.ok) { log(`+${n} ${it.n}이(가) 한 순간 푸르게 빛납니다. (+${n + 1})`); toast(`강화 성공! +${n + 1}`); } else if (o.kept) { log(`+${n} ${it.n}이(가) 강렬하게 빛났지만 축복 덕분에 사라지지 않았습니다. (+0)`); toast('강화 실패… 축복이 장비를 지켰습니다'); } else { log(`+${n} ${it.n}이(가) 강렬하게 빛나더니 사라졌습니다…`); toast('강화 실패… 장비가 사라졌습니다'); }
+      if (o.ok) { log(`+${n} ${it.n}이(가) 한 순간 푸르게 빛납니다. (+${n + 1})`); toast(`강화 성공! +${n + 1}`); } else { log(`+${n} ${it.n}이(가) 강렬하게 빛나더니 사라졌습니다…`); toast('강화 실패… 장비가 사라졌습니다'); }
       gearCh(slot === 'wpn' || slot === 'shield'); openDlg('char'); }); return; } const e = eqOf(slot), it = e && IT[e.id]; if (!it || it.acc) return; const sc = it.k === 'wpn' ? 'scrW' : 'scrA', n = e.en || 0; if (!have(sc)) { toast('강화 주문서가 없습니다'); return; }
   take(sc, 1); const p = n < it.safe ? 1 : Math.max(0.1, 0.55 - (n - it.safe) * 0.12);
   if (Math.random() < p) { e.en = n + 1; log(`+${n} ${it.n}이(가) 한 순간 푸르게 빛납니다. (+${n + 1})`); toast(`강화 성공! +${n + 1}`); }
-  else if (e.bl > 0 && Math.random() < 0.5) { e.en = 0; log(`+${n} ${it.n}이(가) 강렬하게 빛났지만 축복 덕분에 사라지지 않았습니다. (+0)`); toast('강화 실패… 축복이 장비를 지켰습니다'); }
   else { delete S.eq[slot]; log(`+${n} ${it.n}이(가) 강렬하게 빛나더니 사라졌습니다…`); toast('강화 실패… 장비가 사라졌습니다'); }
   gearCh(slot === 'wpn' || slot === 'shield'); openDlg('char'); }
 let dlgKind = '';
@@ -5348,7 +5347,7 @@ const SLOT_POS = { ear: [14, 9], helm: [50, 9], neck: [86, 9], cloak: [14, 29], 
 const slotName = k => KNAME[k.replace(/\d/, '')];
 function bagItems() { const L = [];
   for (const id in CNT) { const n = cGet(id), it = IT[id]; if (n > 0) L.push({ id: 'c_' + id, key: 'c_' + id, n, icon: iIcon(id), name: it.n, d: idesc(it), sell: NET ? 0 : sellP(it), act: it.bp ? (bpOk(it.bp) ? [['use_' + id, '마시기']].concat(abAct(id)) : []) : it.heal || it.mana ? [['use_' + id, '사용']] : id === 'scrW' ? [['sel_eq_wpn', '무기 보기']] : [] }); }
-  S.bag.forEach((b, i) => { const it = IT[b.id]; if (!b.u) b.u = S.un = (S.un || 0) + 1; L.push({ id: 'b' + i, key: 'u' + b.u, n: b.n || 1, en: !it.st && !it.acc && !b.un ? b.en : 0, un: b.un, icon: iIcon(b.id), name: iname(b), d: idesc(it, b), sell: sellP(it), act: it.st ? (it.use === 'learn' ? (it.cls === CID ? [['use_' + b.id, S.skl[it.sk] ? '배움' : '읽기']] : []) : it.use || it.heal || it.mana ? [['use_' + b.id, '사용']].concat(abAct(b.id)) : []) : [['eq_' + i, '착용']].concat(b.un && have('ident') ? [['id_' + i, '확인']] : []) }); });
+  S.bag.forEach((b, i) => { const it = IT[b.id]; if (!b.u) b.u = S.un = (S.un || 0) + 1; L.push({ id: 'b' + i, key: 'u' + b.u, n: b.n || 1, en: !it.st && !it.acc ? b.en : 0, icon: iIcon(b.id), name: iname(b), d: idesc(it, b), sell: sellP(it), act: it.st ? (it.use === 'learn' ? (it.cls === CID ? [['use_' + b.id, S.skl[it.sk] ? '배움' : '읽기']] : []) : it.use || it.heal || it.mana ? [['use_' + b.id, '사용']].concat(abAct(b.id)) : []) : [['eq_' + i, '착용']] }); });
   return L; }
 // bag order (S.bo): the key of what sits in each cell, so the player can arrange the bag by dragging; things that are used up leave their cell empty,
 // new things take the first empty cell
@@ -5356,7 +5355,7 @@ function bagItems() { const L = [];
 function bagSort() { const itOf = o => IT[o.id.startsWith('c_') ? o.id.slice(2) : o.id.startsWith('eq_') ? (S.eq[o.id.slice(3)] || {}).id : (S.bag[+o.id.slice(1)] || {}).id] || {},
     AO = ['helm', 'armor', 'cloak', 'glove', 'boots', 'belt'], cat = it => it.heal || it.mana || it.bp ? 0 : it.st ? (it.use === 'learn' ? 6 : it.use ? 1 : 7) : it.k === 'wpn' ? 2 : it.k === 'shield' ? 3 : it.acc ? 5 : 4,
     sub = it => it.k && AO.indexOf(it.k) >= 0 ? AO.indexOf(it.k) : 9, L = bagItems().concat(eqItems()).map(o => ({ o, it: itOf(o) }));
-  L.sort((a, b) => cat(a.it) - cat(b.it) || sub(a.it) - sub(b.it) || (b.o.eq ? 1 : 0) - (a.o.eq ? 1 : 0) || (a.o.un ? 1 : 0) - (b.o.un ? 1 : 0) || sellP(b.it) - sellP(a.it) || String(a.o.name).localeCompare(String(b.o.name), 'ko') || (b.o.en || 0) - (a.o.en || 0));
+  L.sort((a, b) => cat(a.it) - cat(b.it) || sub(a.it) - sub(b.it) || (b.o.eq ? 1 : 0) - (a.o.eq ? 1 : 0) || sellP(b.it) - sellP(a.it) || String(a.o.name).localeCompare(String(b.o.name), 'ko') || (b.o.en || 0) - (a.o.en || 0));
   S.bo = L.map(x => x.o.key); INV.sel = ''; save(); SND.ui && SND.ui('open'); }
 // 착용한 장비도 가방 칸에 남는다 (E 표시): 벗기 전까지 그 자리를 지킨다. 가방 칸 수(무게 · 줍기)에는 들어가지 않는다
 function eqItems() { const L = []; for (const k in S.eq) { const e = eqOf(k); if (!e) continue; if (!e.u) e.u = S.un = (S.un || 0) + 1; const it = IT[e.id];
@@ -5381,7 +5380,7 @@ function invFit() { const d = $('dlg'), m = $('modal'); m.classList.toggle('clea
 function invHtml() { const st = ST.st, sel = INV.sel, bagL = bagItems(), items = bagL.concat(eqItems()), asp = Math.round((aspd() - 1) * 100), msp = Math.round((mspd() - 1) * 100), wl = Math.max(0, WT.lv);
   const slots = Object.keys(SLOT_POS).map(k => { const [x, y] = SLOT_POS[k], e = eqOf(k);
     return `<button class="slot${e ? ' on' : ''}${sel === 'eq_' + k ? ' sel' : ''}" style="left:${x}%;top:${y}%" data-a="sel_eq_${k}" aria-label="${slotName(k)}">${e ? iIcon(e.id) + (e.en ? `<i>+${e.en}</i>` : '') : `<span>${slotName(k)}</span>`}</button>`; }).join('');
-  const lay = bagLayout(items), cells = Array.from({ length: Math.max(bagN(), lay.length) }, (_, i) => { const it = lay[i]; return it ? `<button class="cell${sel === it.id ? ' sel' : ''}" data-i="${i}" data-a="sel_${it.id}">${it.icon}${it.eq ? '<b class="eqm">E</b>' : ''}${it.n > 1 ? `<i>${it.n > 999 ? '999+' : it.n}</i>` : it.un ? '<i>?</i>' : it.en ? `<i>+${it.en}</i>` : ''}</button>` : `<span class="cell" data-i="${i}"></span>`; }).join('') + (!NET && (S.bx || 0) < BAGX.length ? `<button class="cell bx${sel === 'bagx' ? ' sel' : ''}" data-a="sel_bagx" aria-label="가방 확장"><span>＋</span></button>` : '');
+  const lay = bagLayout(items), cells = Array.from({ length: Math.max(bagN(), lay.length) }, (_, i) => { const it = lay[i]; return it ? `<button class="cell${sel === it.id ? ' sel' : ''}" data-i="${i}" data-a="sel_${it.id}">${it.icon}${it.eq ? '<b class="eqm">E</b>' : ''}${it.n > 1 ? `<i>${it.n > 999 ? '999+' : it.n}</i>` : it.en ? `<i>+${it.en}</i>` : ''}</button>` : `<span class="cell" data-i="${i}"></span>`; }).join('') + (!NET && (S.bx || 0) < BAGX.length ? `<button class="cell bx${sel === 'bagx' ? ' sel' : ''}" data-a="sel_bagx" aria-label="가방 확장"><span>＋</span></button>` : '');
   let info = '<p class="hint">칸을 누르면 자세한 내용이 나와요. 장비는 가방에서 두 번 누르면 착용하고(E 표시), 한 번 더 두 번 누르면 벗어요. 착용 칸을 누르면 강화할 수 있어요.</p>';
   if (sel.startsWith('eq_')) { const k = sel.slice(3), e = eqOf(k);
     if (!e) info = `<b>${slotName(k)} — 비어 있음</b><p class="hint">${k === 'wpn' ? '지금은 맨손이에요 (타격 2). ' : ''}가방에서 ${slotName(k)}을(를) 눌러 착용하세요.</p>`;
@@ -5444,7 +5443,6 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k.startsWith('ssel_')) { SKW.sel = k.slice(5); openDlg('skills'); }
   else if (k.startsWith('ab_')) { abReg(k.slice(3)); if ($('modal').classList.contains('on')) openDlg(dlgKind); }
   else if (k.startsWith('use_')) { useItem(k.slice(4)); if ($('modal').classList.contains('on')) openDlg(dlgKind); }
-  else if (k.startsWith('id_')) { identify(+k.slice(3)); openDlg(dlgKind); }
   else if (k.startsWith('eq_')) { equip(+k.slice(3)); openDlg(dlgKind); }
   else if (k.startsWith('uneq_')) { unequip(k.slice(5)); openDlg(dlgKind); }
   else if (k.startsWith('drop_')) { const c = k.slice(5); if (INV.drop === c) { INV.drop = ''; INV.sel = ''; bagOut(c, 0, 0); } else INV.drop = c; openDlg(dlgKind); }
@@ -6391,7 +6389,7 @@ function gSel(pick) { const d = ACC.db(), u = d.u[GATE.s.id], srv = GATE.s.srv, 
     if (cid) { u.last = cid; ACC.put(d); pick = cid; gToast('Lv70 대드루이드가 추가되었어요 (자연 계열 스킬 전부 습득)'); } }
   // ?maxall=1: 밸런스 시험용 — 네 직업을 Lv70 · 최고 장비(무기 +7 · 방어구는 안전 강화까지) · 스킬 전부 · 물약·버프 물약·주문서 넉넉히 · 1,000만 루엔으로 한 번씩 만든다 (이미 있는 이름은 건드리지 않는다)
   if (MAXALL && !NET && u && srv) { const enx = id => IT[id].acc ? 0 : IT[id].k === 'wpn' ? 7 : IT[id].safe || 0, E = o => Object.fromEntries(Object.entries(o).filter(([k, v]) => IT[v]).map(([k, v]) => [k, { id: v, en: enx(v) }])), G = a => a.filter(id => IT[id]).map(id => ({ id, en: enx(id) }));   // 무기 +7, 방어구는 안전 강화까지, 장신구 +0
-    const USE = [['hp3', 100], ['hp2', 50], ['tp_home', 30], ['tp_rand', 30], ['bless', 30], ['holy', 30], ['ident', 10], ['uncurse', 5]].map(([id, n]) => ({ id, n }));
+    const USE = [['hp3', 100], ['hp2', 50], ['tp_home', 30], ['tp_rand', 30], ['bless', 30], ['holy', 30], ['uncurse', 5]].map(([id, n]) => ({ id, n }));
     const base = (cls, eq, bag, x) => Object.assign({ lv: 70, exp: 0, gold: 10000000, gem: 50000, pot: 0, scrW: 20, scrA: 20, eqc: cls, kit: { [cls]: 1 }, eq: E(eq), bag: G(bag).concat(USE), skl: Object.fromEntries(SKD[cls].filter(s => !s.job || !x || !x.job || s.job === x.job).map(s => [s.id, 1])) }, x || {});
     const T = [['knight_m', '시험기사', base('knight', { wpn: 'sw_dk', shield: 'sd_garg', helm: 'hm_fallen', armor: 'ar_fallen', shirt: 'sh_oath_s', cloak: 'ck_dk', gloves: 'gl_fallen', boots: 'bt_fallen', neck: 'nk_shadow', ring1: 'rg_orc', ring2: 'rg_golem', ear: 'er_flame', belt: 'bl_giant' }, ['bl_chief'], { bp: { c: 30, h: 0, w: 0, s: 30 } })],
       ['archer_m', '시험레인저', base('archer', { wpn: 'bw_obsid', helm: 'hm_shadow', armor: 'ar_shadow', shirt: 'sh_oath_d', cloak: 'ck_dk', gloves: 'gl_archer', boots: 'bt_shadow', neck: 'nk_shadow', ring1: 'rg_archer', ring2: 'rg_orc', ear: 'er_flame', belt: 'bl_chief' }, ['bw_frost'], { job: 'r', bp: { c: 0, h: 30, w: 0, s: 30 } })],

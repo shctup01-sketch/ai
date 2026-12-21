@@ -89,13 +89,12 @@ class Ops {
   }
   op_bagx(d) { const i = int(d.bx), c = BAGX[i]; if (c == null) return { err: 'max' }; if (int(d.gold) < c) return { err: 'gold' }; d.gold = int(d.gold) - c; d.bx = i + 1; return { r: { bx: d.bx, cost: c } }; }
 
-  // ---- enchanting an equipped piece: safe up to its safe level, then a falling chance; a failure destroys it (or, blessed, half the time only resets it)
+  // ---- enchanting an equipped piece: safe up to its safe level, then a falling chance; a failure destroys it
   op_enchant(d, a) {
     const s = String(a.slot), e = d.eq && d.eq[s], it = e && IT[e.id]; if (!it || it.acc) return { err: 'bad_slot' };
     const sc = it.k === 'wpn' ? 'scrW' : 'scrA', n = int(e.en); if (!E.take(d, sc, 1)) return { err: 'no_scroll' };
     const p = n < it.safe ? 1 : Math.max(0.1, 0.55 - (n - it.safe) * 0.12), R = this.R;
     if (R() < p) { e.en = n + 1; return { r: { ok: 1, en: n + 1 } }; }
-    if (num(e.bl) > 0 && R() < 0.5) { e.en = 0; return { r: { ok: 0, kept: 1, en: 0 } }; }
     delete d.eq[s]; return { r: { ok: 0, gone: 1 } };
   }
 
