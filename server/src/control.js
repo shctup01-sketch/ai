@@ -21,6 +21,7 @@ const LINES = [
   { key: 'lux_boss', name: '명품 (보스)', goal: LUX.size * Q.L }, { key: 'lux_mob', name: '명품 (일반 몬스터)', goal: LUX.size * Q.L },
   { key: 'book_boss', name: '스킬북 (보스)', goal: BOOKS.size * Q.B }, { key: 'book_mob', name: '스킬북 (일반 몬스터)', goal: BOOKS.size * Q.B },
   { key: 'mr', name: 'MR 방어구', goal: null } ];
+const REOPEN_MS = 3600e3;
 const HOURLY = [14300, 26100, 27200, 33000, 33000];   // 그 레벨대 자동사냥 한 시간 루엔 (구성안의 가정값): 큰 거래를 가리는 기준
 const IN_KINDS = { 'pick+': '사냥', 'sell+': '상점에 팔기', 'quest+': '퀘스트' }, OUT_KINDS = { 'buy-': '상점에서 사기', 'craft-': '제작 수수료', 'bagx-': '가방 넓히기', 'mkfee-': '거래소 수수료' };
 const P2P = /^(mk|vd)/;   // 사람끼리 오간 루엔 (생긴 것도 사라진 것도 아님)
@@ -29,8 +30,10 @@ class Control {
   constructor({ cfg, db, admin, stats, tune, weekly, live, world, now, env }) {
     this.cfg = cfg || {}; this.db = db; this.d = db.d; this.admin = admin; this.stats = stats; this.tune = tune; this.weekly = weekly || null; this.live = live || null; this.world = world || null; this.now = now || Date.now; this.env = env || process.env;
     this.d.exec(`CREATE TABLE IF NOT EXISTS alerts (n INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, kind TEXT NOT NULL, target TEXT NOT NULL, detail TEXT NOT NULL, sev INTEGER NOT NULL DEFAULT 1, state TEXT NOT NULL DEFAULT 'new', memo TEXT NOT NULL DEFAULT '', seen INTEGER NOT NULL DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS alert_memo (n INTEGER PRIMARY KEY AUTOINCREMENT, alert INTEGER NOT NULL, t INTEGER NOT NULL, admin TEXT NOT NULL, state TEXT NOT NULL, memo TEXT NOT NULL DEFAULT ''); CREATE INDEX IF NOT EXISTS alert_memo_a ON alert_memo(alert);
       CREATE INDEX IF NOT EXISTS alerts_state ON alerts(state);
       CREATE TABLE IF NOT EXISTS ruen_total (day INTEGER NOT NULL, srv TEXT NOT NULL, sum INTEGER NOT NULL, PRIMARY KEY (day, srv));`);
+    for (const c of ['done_at', 'done_sev']) try { this.d.exec(`ALTER TABLE alerts ADD COLUMN ${c} INTEGER NOT NULL DEFAULT 0`); } catch (x) { /* already there */ }
     this.lastScan = 0; this.lastTotal = 0; this.lastOver = 0;
     const A = admin, own = 'owner';
     A.route('GET', 'summary', 'viewer', () => this.summary());
@@ -56,13 +59,13 @@ class Control {
   drops(srv) {
     this.stats.flush(this.now());
     const t = this.now(), w0 = weekStart(t), el = Math.max(HOUR, t - w0), V = this.tune.view(), got = Object.fromEntries(this.all('SELECT cat, SUM(n) n FROM drops_log WHERE t >= ? AND srv = ? GROUP BY cat', w0, srv).map(r => [r.cat, r.n]));
-    const odds = {};   // per key: the chances of its lines right now (base, before the operator's multiplier)
+    const odds = {}, ML = (r, boss) => this.tune.mulFor ? this.tune.mulFor(r, boss) : 1;   // per key: the chances of its lines right now, the operator's multiplier included (a weekly line: target × multiplier, under its cap)
     const put = (k, p) => { if (k && p > 0 && p < 1) (odds[k] || (odds[k] = [])).push(p); };
-    for (const type in GD.DROP) { const T = MT[type]; if (!T || T.name == null) continue; for (const r of GD.DROP[type][2]) { const k = keyOf(r, false); if (!k) continue; let p = r[1]; if (r[5] && this.weekly) { const w = this.weekly.p(srv, r, T, t); if (w >= 0) p = w; } put(k, p); } }
-    for (const type in GD.BOSSDROP || {}) for (const r of GD.BOSSDROP[type]) put(keyOf(r, true), r[1]);
+    for (const type in GD.DROP) { const T = MT[type]; if (!T || T.name == null) continue; for (const r of GD.DROP[type][2]) { const k = keyOf(r, false); if (!k) continue; let p = r[1], wm = 0; if (r[5] && this.weekly) { const w = this.weekly.p(srv, r, T, t, ML(r, false)); if (w >= 0) { p = w; wm = 1; } } put(k, wm ? p : Math.min(1, p * ML(r, false))); } }
+    for (const type in GD.BOSSDROP || {}) for (const r of GD.BOSSDROP[type]) put(keyOf(r, true), Math.min(1, r[1] * ML(r, true)));
     const rows = LINES.map(L => { const n = got[L.key] || 0, v = V.keys[L.key], O = (odds[L.key] || []).sort((a, b) => a - b), mult = v ? v.mult : 1;
-      return { key: L.key, name: L.name, goal: L.goal, sofar: n, forecast: Math.round(n * WEEK / el), fixed: L.fixed ? 1 : 0, can: KEYS.includes(L.key) ? 1 : 0,
-        one_in: O.length ? [Math.round(1 / (O[O.length - 1] * mult)), Math.round(1 / (O[0] * mult))] : null, mult, mult_name: LNAME[mult], active: v ? v.active : null, scheduled: v ? v.scheduled : null }; });
+      return { key: L.key, name: L.name, goal: L.goal && !L.fixed ? Math.round(L.goal * mult * 10) / 10 : L.goal, goal0: L.goal, sofar: n, forecast: Math.round(n * WEEK / el), fixed: L.fixed ? 1 : 0, can: KEYS.includes(L.key) ? 1 : 0,
+        one_in: O.length ? [Math.round(1 / O[O.length - 1]), Math.round(1 / O[0])] : null, mult, mult_name: LNAME[mult], active: v ? v.active : null, scheduled: v ? v.scheduled : null }; });
     return { srv, week_start: w0, week_end: w0 + WEEK, now: t, early: el < DAY ? 1 : 0, rows, event: V.event, levels: Object.keys(LNAME).map(Number).sort((a, b) => a - b).map(m => ({ mult: m, name: LNAME[m] })) };
   }
   light(rows, early) { let s = 0; if (early) return 0; for (const r of rows) { if (!r.goal) continue; const x = r.forecast / r.goal; if (x > 2) s = 2; else if ((x > 1.3 || x < 0.5) && s < 1) s = 1; } return s; }
@@ -111,11 +114,22 @@ class Control {
   }
 
   // ---- alerts
-  alerts() { return { now: this.now(), rows: this.all("SELECT * FROM alerts ORDER BY (state = 'done'), n DESC LIMIT 200") }; }
+  // hist: the earlier memos and what happened to the alert (newest first) — a memo can be rewritten, the old words stay here
+  alerts() { const rows = this.all("SELECT * FROM alerts ORDER BY (state = 'done'), n DESC LIMIT 200"), H = {};
+    if (rows.length) for (const h of this.all(`SELECT alert, t, admin, state, memo FROM alert_memo WHERE alert IN (${rows.map(r => r.n | 0).join(',')}) ORDER BY n DESC`)) (H[h.alert] || (H[h.alert] = [])).push(h);
+    for (const r of rows) r.hist = (H[r.n] || []).slice(0, 20); return { now: this.now(), rows }; }
   alertState(a, b) { const n = b.n | 0, st = String(b.state || ''), cur = this.one('SELECT * FROM alerts WHERE n = ?', n); if (!cur || !['new', 'watch', 'done'].includes(st)) return { code: 400, err: 'bad_input' };
-    const memo = typeof b.memo === 'string' ? b.memo.replace(/[<>]/g, '').slice(0, 300) : cur.memo; this.d.prepare('UPDATE alerts SET state = ?, memo = ? WHERE n = ?').run(st, memo, n);
-    this.admin.audit(a.id, 'alert.state', '#' + n, { state: cur.state }, { state: st }, memo); return { ok: 1 }; }
-  raise(t, kind, target, detail, sev) { const cur = this.one("SELECT n FROM alerts WHERE kind = ? AND target = ? AND (state != 'done' OR t > ?)", kind, target, t - DAY); if (cur) { this.d.prepare('UPDATE alerts SET seen = ?, detail = ?, sev = MAX(sev, ?) WHERE n = ?').run(t, detail, sev || 1, cur.n); return; }
+    const memo = typeof b.memo === 'string' ? b.memo.replace(/[<>]/g, '').slice(0, 300) : cur.memo, t = this.now(); if (st === cur.state && memo === cur.memo) return { ok: 1 };
+    this.d.prepare('UPDATE alerts SET state = ?, memo = ?, done_at = ?, done_sev = ? WHERE n = ?').run(st, memo, st === 'done' ? t : 0, st === 'done' ? cur.sev : 0, n);
+    this.d.prepare('INSERT INTO alert_memo (alert, t, admin, state, memo) VALUES (?, ?, ?, ?, ?)').run(n, t, a.id, st, memo);   /* every version of the memo is kept */
+    this.admin.audit(a.id, st === cur.state ? 'alert.memo' : 'alert.state', '#' + n, { state: cur.state, memo: cur.memo }, { state: st, memo }, memo); return { ok: 1 }; }
+  // the same trouble seen again: one row, kept up to date. A row someone closed opens again when the trouble is back an hour or more after
+  // it was closed, or at once when it got worse than it was then; one that is only being watched goes back to 'new' when it gets worse.
+  raise(t, kind, target, detail, sev) { sev = sev || 1; const cur = this.one("SELECT * FROM alerts WHERE kind = ? AND target = ? AND (state != 'done' OR seen > ?) ORDER BY n DESC LIMIT 1", kind, target, t - 30 * DAY);
+    if (cur) { const worse = sev > (cur.state === 'done' ? cur.done_sev || cur.sev : cur.sev), back = cur.state === 'done' && (worse || t - (cur.done_at || cur.seen) >= REOPEN_MS), up = cur.state === 'watch' && worse;
+      this.d.prepare('UPDATE alerts SET seen = ?, detail = ?, sev = ?, state = ?, done_at = ? WHERE n = ?').run(t, detail, back ? sev : Math.max(cur.sev, sev), back || up ? 'new' : cur.state, back ? 0 : cur.done_at || 0, cur.n);
+      if (back || up) { const why = worse ? '더 심해져서 다시 열림' : '다시 나타나서 다시 열림'; this.d.prepare('INSERT INTO alert_memo (alert, t, admin, state, memo) VALUES (?, ?, ?, ?, ?)').run(cur.n, t, 'system', 'new', why); this.admin.audit('system', 'alert.reopen', '#' + cur.n, { state: cur.state, sev: cur.sev }, { state: 'new', sev }, why); }
+      return; }
     this.d.prepare('INSERT INTO alerts (t, kind, target, detail, sev, seen) VALUES (?, ?, ?, ?, ?, ?)').run(t, kind, target, detail, sev || 1, t); }
   // what is worth a look (every ten minutes). Nothing is done to anyone here.
   scan(t) {

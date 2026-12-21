@@ -276,7 +276,11 @@ test('weekly share: chance = target / last week kills, first week uses the table
   for (let i = 0; i < 300000; i++) W.count('s', T, 30, t);
   assert.equal(W.p('s', line, T, t), line[1]);                                                    // this week's kills do not count yet
   t += 7 * 86400e3; assert.ok(Math.abs(W.p('s', line, T, t) - 1 / 300000) < 1e-12);               // next week: 1 piece / 300,000 kills
+  // the control room's multiplier moves the weekly target with it: x2 = 2 pieces a week, x0.5 = half a piece
+  assert.ok(Math.abs(W.p('s', line, T, t, 2) - 2 / 300000) < 1e-12); assert.ok(Math.abs(W.p('s', line, T, t, 0.5) - 0.5 / 300000) < 1e-12);
   W.got('s', line, T, t); assert.ok(Math.abs(W.p('s', line, T, t) - 0.5 / 300000) < 1e-12);       // already out this week: half
+  assert.ok(Math.abs(W.p('s', line, T, t, 2) - 2 / 300000) < 1e-12);                              // with x2 the target is 2: one out is not yet the target
+  W.got('s', line, T, t); assert.ok(Math.abs(W.p('s', line, T, t, 2) - 1 / 300000) < 1e-12); assert.ok(Math.abs(W.p('s', line, T, t) - 0.5 / 300000) < 1e-12);
   assert.equal(W.p('other', line, T, t), line[1]);                                                // another server keeps its own count
   const bl = E.GD.DROP.w28[2].find(r => r[5] === 'B'), T28 = E.MT.w28; t -= 7 * 86400e3; for (let i = 0; i < 100000; i++) W.count('s', T28, 28, t); t += 7 * 86400e3;
   assert.ok(Math.abs(W.p('s', bl, T28, t) - 2 / 100000) < 1e-12);                                 // books: 2 a week
@@ -290,7 +294,8 @@ test('weekly share of the enchant scrolls is by level band, and the week turns o
   for (let i = 0; i < 50000; i++) W.count('s', E.MT.turtle, 30, t);                               // far below the hunter's level: not counted
   t += 60e3; assert.ok(Math.abs(W.p('s', zl('turtle'), E.MT.turtle, t) - 14 / 70000) < 1e-12); assert.ok(Math.abs(W.p('s', zl('x_toadfolk'), E.MT.x_toadfolk, t) - 14 / 70000) < 1e-12);
   assert.equal(W.p('s', zl('w13'), E.MT.w13, t), zl('w13')[1]);                                   // the next band has no history
-  const W2 = new Weekly({ now: () => t }); W2.count('s', E.MT.turtle, 5, t - 60e3 - 1); t += 0; assert.equal(W2.p('s', zl('turtle'), E.MT.turtle, t), zl('turtle')[1] * 10);   // a quiet week: capped at 10 times the table value
+  const W2 = new Weekly({ now: () => t }); W2.count('s', E.MT.turtle, 5, t - 60e3 - 1); t += 0; assert.equal(W2.p('s', zl('turtle'), E.MT.turtle, t), zl('turtle')[1] * 10); assert.equal(W2.p('s', zl('turtle'), E.MT.turtle, t, 2), zl('turtle')[1] * 10); assert.equal(W.p('s', zl('w13'), E.MT.w13, t, 2), zl('w13')[1] * 2);   // the multiplier never lifts a chance over that cap; in a first week it multiplies the table value
+    // a quiet week: capped at 10 times the table value
 });
 
 test('a hero 10 levels above a monster never gets its enchant scroll; the weekly chance is used as given', () => {
@@ -306,6 +311,15 @@ test('루엔 scales with the monster level band, cap included', () => {
   const [a15] = avg(k15, 60000), [a25, m25] = avg(k25, 60000), [a35, m35] = avg(k35, 60000);
   assert.ok(Math.abs(a25 / a15 - 1.4) < 0.08, 'x1.4: ' + a25 / a15); assert.ok(Math.abs(a35 / a15 - 1.8) < 0.1, 'x1.8: ' + a35 / a15); assert.ok(m25 <= 560 && m35 <= 720);
   for (let i = 0; i < 2000; i++) { const [g] = E.goldRoll({ type: 'boss_goblin' }, E.MT.boss_goblin, 0, 1, seeded(i)); assert.ok(g >= 250 && g <= 400); }
+});
+
+test('루엔 comes from people-shaped monsters only: none from beasts, bugs, spirits, golems or the giant ones', () => {
+  const none = k => { const T = E.MT[k], R = seeded(16); assert.ok(T, k); for (let i = 0; i < 3000; i++) assert.equal(E.goldRoll({ type: k, elite: i % 7 === 0 }, T, 0, 1, R)[0], 0, T.name); };
+  const byName = n => Object.keys(E.MT).find(k => E.MT[k].name === n);
+  for (const n of ['들쥐', '어린 늑대', '들여우', '숲 멧돼지', '회색 늑대', '광산 박쥐', '붉은갓 버섯지기', '들판 까마귀', '나무 정령', '허수아비 골렘', '돌 정령', '갑충 전사', '바위 트롤', '프랑켄슈타인', '쇠가죽 황소', '엄니뿔 거수', '협곡 하피', '묘지 망령', '잿빛 송곳니']) none(byName(n));
+  for (const k in E.MT) if (E.MT[k].tank && !/두꺼비족|거북 전사/.test(E.MT[k].name)) assert.equal(E.MT[k].gc, 0, E.MT[k].name);   // the giant ones (두꺼비족 and 거북 전사 are people-shaped)
+  const some = n => { const k = byName(n), T = E.MT[k], R = seeded(17); let s = 0; for (let i = 0; i < 3000; i++) s += E.goldRoll({ type: k }, T, 0, 1, R)[0]; assert.ok(s > 0, n); };
+  for (const n of ['늪 고블린', '산적 졸개', '코볼트 광부', '해골 병사', '오크 보병', '좀비', '리자드맨']) some(n);
 });
 
 test('enchanting past the safe level: the chance falls, a failure destroys the piece, each try costs one scroll', () => {

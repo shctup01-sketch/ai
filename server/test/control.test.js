@@ -92,6 +92,17 @@ test('the ten-minute look: long sessions, one address with many characters, a sp
     let r = await T.call('POST', '/admin/api/alerts/state', { n: K('macro')[0].n, state: 'done', memo: '확인함 <b>' }, T.own); assert.equal(r.s, 200);
     const done = (await T.call('GET', '/admin/api/alerts', null, T.own)).j.rows.find(a => a.kind === 'macro'); assert.equal(done.state, 'done'); assert.equal(done.memo, '확인함 b');
     assert.equal((await T.call('POST', '/admin/api/alerts/state', { n: 999, state: 'done' }, T.own)).s, 400);
+    // the memo can be rewritten; what it said before stays in the history
+    const mn = K('macro')[0].n, rows = async () => (await T.call('GET', '/admin/api/alerts', null, T.own)).j.rows, one = async n => (await rows()).find(x => x.n === n);
+    assert.equal((await T.call('POST', '/admin/api/alerts/state', { n: mn, state: 'done', memo: '다시 봤음' }, T.own)).s, 200);
+    let m = await one(mn); assert.equal(m.memo, '다시 봤음'); assert.deepEqual(m.hist.map(h => h.memo), ['다시 봤음', '확인함 b']); assert.equal(m.hist[0].admin, 'boss_one');
+    // closed, and seen again ten minutes later: stays closed. Seen again an hour later: open again, with the memo and its history kept
+    T.ctl.raise(t + 1200e3, 'macro', 'longone', '또 보임', 1); assert.equal((await one(mn)).state, 'done');
+    const tc = (await one(mn)).done_at; T.ctl.raise(tc + 3601e3, 'macro', 'longone', '한 시간 뒤 또 보임', 1); m = await one(mn); assert.equal(m.state, 'new'); assert.equal(m.memo, '다시 봤음'); assert.match(m.hist[0].memo, /다시 열림/); assert.equal((await rows()).filter(x => x.kind === 'macro').length, 1);
+    // closed and at once worse than when it was closed: open again; one that is being watched goes back to new when it gets worse
+    await T.call('POST', '/admin/api/alerts/state', { n: mn, state: 'done' }, T.own); T.ctl.raise(tc + 3700e3, 'macro', 'longone', '더 심함', 2); m = await one(mn); assert.equal(m.state, 'new'); assert.equal(m.sev, 2);
+    const sn = K('same_ip')[0].n; await T.call('POST', '/admin/api/alerts/state', { n: sn, state: 'watch' }, T.own); T.ctl.raise(tc + 3700e3, 'same_ip', K('same_ip')[0].target, '같은 정도', 1); assert.equal((await one(sn)).state, 'watch');
+    T.ctl.raise(tc + 3700e3, 'same_ip', K('same_ip')[0].target, '더 많아짐', 2); assert.equal((await one(sn)).state, 'new');
   } finally { T.stop(); }
 });
 

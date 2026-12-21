@@ -21,6 +21,8 @@ services:
     envVars:
       - key: TRUST_PROXY
         value: "1"
+      - key: TRUSTED_PROXIES   # Render's own edge writes X-Forwarded-For; the app is not reachable around it
+        value: "*"
       - key: MAX_PLAYERS
         value: "40"
       - key: TICK_HZ

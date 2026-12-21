@@ -7,7 +7,10 @@
 // 한 주는 월요일 00:00(Asia/Seoul)에 바뀐다. 이번 주에 이미 목표만큼 나온 물건은 남은 기간 확률이 절반.
 const { MT, GD } = require('./econ'), DROP = GD.DROP;
 const WEEK = 7 * 86400e3, KST = 9 * 3600e3, MON = 4 * 86400e3;   // 1970-01-05 was a Monday
-const Q = { L: 1, B: 2, Z: 14, D: 14 }, CAP = 10;                // CAP: 조용했던 주 다음에 확률이 치솟지 않게, 표의 첫 주 값의 10배까지만
+const Q = { L: 1, B: 2, Z: 14, D: 14 };
+// CAP (안전장치, 기획 문서에는 없는 값): 지난주에 어떤 종이 거의 안 잡혔으면 '목표 ÷ 처치 수'가 터무니없이 커진다
+// (예: 지난주 3마리 → 명품 확률 33%). 그래서 표에 적힌 첫 주 값의 10배까지만 올린다. 운영실 배율을 곱한 뒤에도 이 상한을 넘지 못한다.
+const CAP = 10;
 const band = lv => lv <= 10 ? 0 : lv <= 20 ? 1 : lv <= 30 ? 2 : 3;
 const SCR = {};   // 'Z0' → the names of the monsters that give 방어구 강화 주문서 at Lv1~10, ...
 for (const k in DROP) { const T = MT[k]; if (!T) continue; for (const r of DROP[k][2]) if (r[5] === 'Z' || r[5] === 'D') { const s = SCR[r[5] + band(T.lv)] || (SCR[r[5] + band(T.lv)] = new Set()); s.add(T.name); } }
@@ -27,9 +30,10 @@ class Weekly {
   // a kill of T by a character of level lv
   count(srv, T, lv, t) { const w = this.week(t); this.add(w, srv, 'k:' + T.name, 1); if (lv - T.lv < 10) this.add(w, srv, 'z:' + T.name, 1); if (t - this.last > 5000) this.flush(t); }
   // this week's chance of the weekly-share line r of monster T
-  p(srv, r, T, t) { const w = this.week(t), kind = r[5], q = Q[kind]; if (!q) return -1; let n = 0;
+  // mul: 운영실 배율(항목 배율 × 전체 이벤트). 주간 목표도 같은 배율로 늘거나 줄고(목표 × 배율), 결과는 상한(첫 주 값 × CAP)을 넘지 못한다
+  p(srv, r, T, t, mul) { const w = this.week(t), kind = r[5]; mul = mul > 0 ? mul : 1; const q = Q[kind] * mul; if (!q) return -1; let n = 0;
     if (kind === 'Z' || kind === 'D') for (const nm of SCR[kind + band(T.lv)] || []) n += this.get(w - 1, srv, 'z:' + nm); else n = this.get(w - 1, srv, 'k:' + T.name);
-    let p = n > 0 ? Math.min(q / n, r[1] * CAP) : r[1];
+    let p = Math.min(n > 0 ? q / n : r[1] * mul, r[1] * CAP);
     if (this.get(w, srv, this.gk(r, T)) >= q) p /= 2;
     return p; }
   gk(r, T) { return r[5] === 'Z' || r[5] === 'D' ? 'g:' + r[5] + band(T.lv) : 'g:' + r[0]; }

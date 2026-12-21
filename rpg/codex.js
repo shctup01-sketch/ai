@@ -3,7 +3,7 @@
 // Pictures: monsters rpg/mobs/<spr>/full.webp (tools/codex/mobfull.py), chapters rpg/codex/c1..c7.webp, banner codex/cov.webp.
 window.CDX_MAKE = G => {   // G: the game's tables and helpers (index.html cdxLoad); G.WORLD / G.CID / G.UI are read live
 const MDB = G.MDB || {}, DBF = G.DBF || {};
-const { AV, MT, DROP, BOSSDROP, GLVM, BOSS_HR, RCP, TWN, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg } = G;
+const { SHOP_USE, AV, MT, DROP, BOSSDROP, GLVM, BOSS_HR, RCP, TWN, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg } = G;
 const CX = window.CX = { tab: 'story', sel: { story: 0, item: null, mob: null, boss: null, skill: null, craft: null }, cat: { item: 'all', mob: 'all', skill: null, craft: 'all' }, q: '' };
 const OLD = { mill: '풍차 들판', hills: '언덕 목초지', coast: '해안 모래밭', young: '바람결 초원', grey: '초원 안쪽', wolves: '초원 남쪽 끝' };
 const FLOOR = { boss: '바람결 초원 · 잿빛 송곳니의 굴', boss_goblin: '고블린 동굴 2층', boss_kobold: '코볼트 심층 굴 3층', boss_crypt: '망자의 지하 묘실 3층', boss_tower: '물안개 탑 10층',
@@ -132,7 +132,7 @@ function rows(k) { const T = MT[k], D = dropT(k), em = T.elite ? 1.5 : 1, R = []
   // same single item twice (a table entry and a boss extra) → one row
   const out = []; for (const r of R) { const o = r.ids && r.ids.length === 1 && !r.lab && out.find(x => x.ids && x.ids.length === 1 && !x.lab && x.ids[0] === r.ids[0]); if (o) o.p = Math.min(1, o.p + r.p); else out.push(r); }
   return out.map((r, i) => (r.i = i, r)).sort((a, b) => (b.p >= 1) - (a.p >= 1) || a.i - b.i); }   /* 확정 보상이 먼저, 나머지는 표의 순서대로 (확률은 보여 주지 않는다) */
-function goldOf(k) { const T = MT[k]; const R = T.boss ? [1, 250, 400] : T.tank ? [1, 80, 400] : GOLDR[goldC(T)]; const lm = GLVM(T); return R ? { p: Math.min(1, R[0] + (T.elite ? 0.1 : 0)), a: Math.max(20, Math.round(R[1] * lm)), b: Math.round(Math.min(GOLDMAX, R[2] * (T.elite && !T.boss ? 1.5 : 1)) * lm) } : null; }
+function goldOf(k) { const T = MT[k]; const R = T.boss && goldC(T) ? [1, 250, 400] : GOLDR[goldC(T)]; const lm = GLVM(T); return R ? { p: Math.min(1, R[0] + (T.elite ? 0.1 : 0)), a: Math.max(20, Math.round(R[1] * lm)), b: Math.round(Math.min(GOLDMAX, R[2] * (T.elite && !T.boss ? 1.5 : 1)) * lm) } : null; }
 const SURE = '<em class="cx-sure">확정</em>';
 const nRng = n => n && (n[0] !== 1 || n[1] !== 1) ? (n[0] === n[1] ? ` ×${n[0]}` : ` ×${n[0]}~${n[1]}`) : '';
 // where it lives: field zones as they are, dungeon floors folded into '<dungeon> 1~3층'
@@ -176,7 +176,7 @@ function mobDet(k, boss) { const T = MT[k];
 const srcHtml = src => `<div class="cx-src">${src.map(s => { const T = MT[s.k], z = T.boss ? FLOOR[s.k] : (zonesOf(s.k).map(z => z.n).slice(0, 3).join(' · ')); return `<button class="cx-sr" data-a="cxgo_${T.boss ? 'boss' : 'mob'}_${s.k}">${mimg(s.k, 'cx-th', 'port')}<span><b>${esc(T.name)} ${lvTag(T)}</b><i>${esc(z || '')}</i></span></button>`; }).join('')}</div>`;
 function itemDet(id) { const it = IT[id], src = IDX[id] || [], rc = RC[id], use = USE[id];
   return `<div class="cx-ihd">${big(id)}<div><b>${esc(it.n)}</b><span>${esc(ITK[itCat(id, it)])}${it.k && KNAME[it.k] && it.k !== 'wpn' ? ' · ' + KNAME[it.k] : ''}</span></div></div>
-    <div class="cx-desc">${idesc(it)}</div>${it.pr ? `<p class="cx-shop"><img class="ico" src="${AV('icons/gold.webp')}" alt=""> 상점 판매 ${fmt(it.pr)} 루엔${it.tw ? ` · ${esc(it.tw)} 상인` : ' · 모든 마을 상인'}</p>` : ''}
+    <div class="cx-desc">${idesc(it)}</div>${it.pr && (it.use ? it.use === 'learn' || SHOP_USE.includes(id) : !it.st) ? `<p class="cx-shop"><img class="ico" src="${AV('icons/gold.webp')}" alt=""> 상점 판매 ${fmt(it.pr)} 루엔${it.tw ? ` · ${esc(it.tw)} 상인` : ' · 모든 마을 상인'}</p>` : ''}
     ${rc ? `<p class="cx-shop cx-mk">제작 · ${WHO[rc[0][0]]} · ${rc[0].slice(4).map(([m, n]) => esc(IT[m].n) + ' ×' + n).join(', ')} · 수수료 ${fmt(rc[0][3])} 루엔 <button class="btn" data-a="cxgo_craft_${id}">제작 탭에서 보기</button></p>` : ''}
     ${use ? `<h5>쓰는 곳 <small>${use.length}가지</small></h5><div class="cx-chips">${use.map(u => `<button class="cx-chip" data-a="cxgo_craft_${u}">${esc(IT[u].n)}</button>`).join('')}</div>` : ''}
     <h5>드롭하는 몬스터 <small>${src.length ? src.length + '종' : ''}</small></h5>${src.length ? srcHtml(src)
@@ -190,8 +190,14 @@ const crList = () => Object.keys(RC).sort((a, b) => Object.keys(CRK).indexOf(crC
 const isMid = m => RC[m] && !IDX[m];   /* 몬스터가 주지 않고 만들어야만 하는 재료 (주괴 · 무두질 가죽) */
 function crRaw(id, n, acc, dep) { const r = RC[id][0]; acc.fee += r[3] * n; for (const [m, q] of r.slice(4)) { if (isMid(m) && (dep || 0) < 4) crRaw(m, q * n, acc, (dep || 0) + 1); else acc.m[m] = (acc.m[m] || 0) + q * n; } return acc; }
 const matRow = ([m, n]) => `<button class="cx-dr" data-a="cxgo_craft_m:${m}"><span class="cx-di">${iIcon(m)}</span><b>${esc(IT[m].n)}<small>${isMid(m) ? '중간 재료 · ' + RC[m][0].slice(4).map(([x, q]) => esc(IT[x].n) + ' ×' + q).join(', ') + ' · 수수료 ' + fmt(RC[m][0][3]) : IDX[m] ? '몬스터가 줍니다' : RC[m] ? '제작' : '재료'}</small></b><em>×${n}</em></button>`;
+/* 제작품의 레벨대: Lv1~40 제작품은 구성안의 국민템 시기(Lv15~25 · Lv30~40) 그대로. 그 밖의 것(중간 재료, Lv41 이상 장비)은 재료를 주는 몬스터로 구한다 —
+   재료마다 가장 낮은 레벨의 몬스터를 찾고, 그중 가장 높은 것이 속한 구간 (그 구간에 가야 재료가 다 모인다) */
+const CRB = {}; for (const id of 'sw_kobold gs_steel bw_harpy st_crystal ar_web ar_wolf ar_chain nk_tooth rg_hunter er_sap ar_fur'.split(' ')) CRB[id] = 'Lv 15~25';
+for (const id of 'rg_guard ar_steel hm_steel gl_steel bt_steel sd_steel bw_orc ar_ranger ck_ranger sh_ranger st_silver ar_shroud rg_mana ar_bear bl_bear gl_bear bl_warrior sw_orc ax_orc st_orc'.split(' ')) CRB[id] = 'Lv 30~40';
+function crBand(id) { if (CRB[id] !== undefined) return CRB[id]; let lv = 0; for (const m in crRaw(id, 1, { m: {}, fee: 0 }).m) { const src = IDX[m]; if (src && src.length) lv = Math.max(lv, MT[src[0].k].lv || 1); }
+  return CRB[id] = !lv ? '' : lv > 60 ? 'Lv 61 이상' : `Lv ${Math.floor((lv - 1) / 10) * 10 + 1}~${Math.floor((lv - 1) / 10) * 10 + 10}`; }
 function craftDet(id) { const it = IT[id], W2 = RC[id], raw = crRaw(id, 1, { m: {}, fee: 0 }), deep = W2[0].slice(4).some(([m]) => isMid(m));
-  return `<div class="cx-ihd">${big(id)}<div><b>${esc(it.n)}</b><span>${CRK[crCat(id)]} · 제작</span></div></div>
+  return `<div class="cx-ihd">${big(id)}<div><b>${esc(it.n)}</b><span>${CRK[crCat(id)]} · 제작${crBand(id) ? ' · ' + crBand(id) : ''}</span></div></div>
     ${W2.map((r, i) => `<h5>만드는 법${W2.length > 1 ? ' ' + (i + 1) : ''} <small>${WHO[r[0]]} · ${r[1] && TWN[r[1]] ? esc(TWN[r[1]]) : '모든 마을'}</small></h5><div class="cx-drops"><div class="cx-dr"><span class="cx-di"><img class="ico" src="${AV('icons/gold.webp')}" alt=""></span><b>수수료<small>${WHO[r[0]]}에게 냅니다</small></b><em>${fmt(r[3])} 루엔</em></div>${r.slice(4).map(matRow).join('')}</div>`).join('')}
     ${deep ? `<h5>처음부터 모으면 <small>중간 재료를 풀어서</small></h5><div class="cx-chips">${Object.entries(raw.m).map(([m, n]) => `<button class="cx-chip" data-a="cxgo_craft_m:${m}">${esc(IT[m].n)} ×${fmt(n)}</button>`).join('')}<span class="tw">수수료 합계 ${fmt(raw.fee)} 루엔</span></div>` : ''}
     ${it.pr ? `<p class="cx-shop"><img class="ico" src="${AV('icons/gold.webp')}" alt=""> 상점에서도 팝니다 · ${fmt(it.pr)} 루엔${it.tw ? ` · ${esc(it.tw)} 상인` : ''}</p>` : ''}
@@ -236,7 +242,7 @@ window.cdxHtml = function () { if (!MON) build(); const t = CX.tab, q = CX.q;
     det = skDet(L.find(s => s.id === CX.sel.skill)); }
   else if (t === 'craft') { const c = CX.cat.craft || 'all', L = crList().filter(id => c === 'all' || crCat(id) === c), cur = CX.sel.craft; if (!cur || (cur.slice(0, 2) === 'm:' ? !IT[cur.slice(2)] : !L.includes(cur))) CX.sel.craft = L[0];
     bar = `<div class="cx-cats">${Object.entries(CRK).map(([k, n]) => `<button class="${c === k ? 'on' : ''}" data-a="cxc_${k}">${n}</button>`).join('')}</div>${search('제작품 · 재료 이름')}`;
-    list = L.map(id => `<button class="cx-card cx-it${id === CX.sel.craft ? ' on' : ''}" data-a="cxs_${id}" data-n="${esc(IT[id].n + ' ' + RC[id].map(r => r.slice(4).map(([m]) => IT[m].n).join(' ')).join(' '))}"><span class="cx-di">${iIcon(id)}</span><span><b>${esc(IT[id].n)}</b><i>${WHO[RC[id][0][0]]} · ${CRK[crCat(id)]}</i></span></button>`).join('');
+    list = L.map(id => `<button class="cx-card cx-it${id === CX.sel.craft ? ' on' : ''}" data-a="cxs_${id}" data-n="${esc(IT[id].n + ' ' + RC[id].map(r => r.slice(4).map(([m]) => IT[m].n).join(' ')).join(' '))}"><span class="cx-di">${iIcon(id)}</span><span><b>${esc(IT[id].n)}</b><i>${WHO[RC[id][0][0]]} · ${CRK[crCat(id)]}${crBand(id) ? ' · ' + crBand(id) : ''}</i></span></button>`).join('');
     det = CX.sel.craft ? (CX.sel.craft.slice(0, 2) === 'm:' ? matDet(CX.sel.craft.slice(2)) : craftDet(CX.sel.craft)) : ''; }
   const TABS = [['story', '시나리오', art('cov')], ['item', '아이템', null, 'scrW'], ['craft', '제작', null, 'i_steel'], ['mob', '몬스터', null, null, 'wolf_grey'], ['boss', '보스', null, null, 'dreadfang'], ['skill', '스킬', null, null, null, 'skill_bash']];
   return `<div class="cx-top"><div class="cx-ti"><b>드라엔 백과사전</b><span>이 땅의 이야기와 몬스터, 물건과 기술을 모아 둔 기록</span></div></div>

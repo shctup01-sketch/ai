@@ -16,6 +16,15 @@ const CHAT_CTRL = /[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e]/g;   // contr
 const MAX_BUFFERED = 1 << 20;   // a socket that falls 1 MB behind is cut off
 const DROP_LIMIT = 200;         // rate-limited messages before the connection is closed
 
+const LOOP = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+const v4 = a => { const m = /^(?:::ffff:)?(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(a); return m ? ((+m[1] << 24) | (+m[2] << 16) | (+m[3] << 8) | +m[4]) >>> 0 : null; };
+// TRUSTED_PROXIES → { any, has(address) }
+function proxyList(spec) { const exact = new Set(), nets = []; let any = false;
+  for (const w of String(spec === undefined ? 'loopback' : spec).split(',').map(s => s.trim()).filter(Boolean)) {
+    if (w === '*') any = true; else if (w === 'loopback' || w === 'private') { for (const a of LOOP) exact.add(a); if (w === 'private') nets.push([v4('10.0.0.0'), 8], [v4('172.16.0.0'), 12], [v4('192.168.0.0'), 16]); }
+    else if (w.includes('/')) { const [a, b] = w.split('/'), n = v4(a); if (n !== null && +b >= 0 && +b <= 32) nets.push([n, +b]); } else exact.add(w); }
+  return { any, has: a => { if (exact.has(a)) return true; const n = v4(a); return n !== null && nets.some(([net, bits]) => bits === 0 || (n >>> (32 - bits)) === (net >>> (32 - bits))); } }; }
+
 class Gateway {
   constructor({ cfg, bus, store, world, api }) {
     this.cfg = cfg; this.bus = bus; this.store = store; this.world = world; this.api = api || null; this.live = null;
@@ -38,8 +47,10 @@ class Gateway {
     if (this.admin && this.admin.handle(req, res)) return;   // the control room: answers only when ADMIN_ENABLE=1
     const url = (req.url || '/').split('?')[0];
     if (req.method === 'GET' && (url === '/' || url === '/health')) {
-      const body = JSON.stringify(Object.assign({ ok: true, name: 'draen-server', pv: PR.version, rv: R.version, max: this.cfg.MAX_PLAYERS,
-        uptime: Math.round(process.uptime()) }, this.world.health(), this.live ? this.live.health() : {}, { net: this.stats }));
+      // the outside sees only "it is up" and how many are playing; the timings and traffic are for this machine itself (curl localhost:PORT/health)
+      const W = this.world.health(), peer = req.socket.remoteAddress || '', local = LOOP.has(peer) && !req.headers['x-forwarded-for'];
+      const body = JSON.stringify(local ? Object.assign({ ok: true, name: 'draen-server', pv: PR.version, rv: R.version, max: this.cfg.MAX_PLAYERS,
+        uptime: Math.round(process.uptime()) }, W, this.live ? this.live.health() : {}, { net: this.stats }) : { ok: true, name: 'draen-server', pv: PR.version, players: W.players | 0 });
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
       res.end(body);
       return;
@@ -47,9 +58,13 @@ class Gateway {
     res.writeHead(404, { 'content-type': 'text/plain' }); res.end('not found');
   }
 
+  // the client's address. X-Forwarded-For is believed only when the connection itself comes from a trusted proxy, and then the address
+  // taken is the last one a trusted proxy wrote (reading from the right, skipping trusted hops) — what a client typed in front is ignored
   ipOf(req) {
-    if (this.cfg.TRUST_PROXY && req.headers['x-forwarded-for']) return String(req.headers['x-forwarded-for']).split(',')[0].trim();
-    return req.socket.remoteAddress || '?';
+    const peer = req.socket.remoteAddress || '?', xf = req.headers['x-forwarded-for'];
+    if (!this.cfg.TRUST_PROXY || !xf) return peer; const T = this.trusted || (this.trusted = proxyList(this.cfg.TRUSTED_PROXIES));
+    if (T.any) return String(xf).split(',')[0].trim(); if (!T.has(peer)) return peer;
+    const hops = String(xf).split(',').map(s => s.trim()).filter(Boolean); for (let i = hops.length - 1; i >= 0; i--) if (!T.has(hops[i])) return hops[i]; return hops[0] || peer;
   }
 
   onUpgrade(req, sock, head) {
@@ -157,4 +172,4 @@ class Gateway {
   }
 }
 
-module.exports = { Gateway };
+module.exports = { proxyList, Gateway };

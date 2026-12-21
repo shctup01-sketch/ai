@@ -118,8 +118,8 @@ function gainExp(d, v, pets) { const sh = pets ? petShare(d, v, pets) : 0; v -= 
 // ---- 루엔 and loot (as the client: goldRoll, loot)
 const goldC = T => T.gc;
 const GLV = T => T.boss || T.lv > 40 ? 1 : T.lv <= 10 ? 0.6 : T.lv <= 20 ? 1 : T.lv <= 30 ? 1.4 : 1.8;   // 루엔 레벨 배수 (최대치도 같은 배수)
-function goldRoll(m, T, jack, gm, R) { gm = gm || 1; const Rr = T.boss ? [1, 250, 400] : T.tank ? [1, 80, 400] : GOLDR[goldC(T)], lm = GLV(T), mx = GOLDMAX * lm; let g = 0, jg = 0;
-  if (Rr && R() < Math.min(1, (Rr[0] + (m.elite ? 0.1 : 0)) * (1 + (gm - 1) / 2))) g = (Rr[1] + (Rr[2] - Rr[1]) * Math.pow(R(), T.boss || T.tank ? 0.7 : 2.2)) * (m.elite && !T.boss ? 1.5 : 1) * gm * lm;
+function goldRoll(m, T, jack, gm, R) { gm = gm || 1; const Rr = T.boss && goldC(T) ? [1, 250, 400] : GOLDR[goldC(T)], lm = GLV(T), mx = GOLDMAX * lm; let g = 0, jg = 0;
+  if (Rr && R() < Math.min(1, (Rr[0] + (m.elite ? 0.1 : 0)) * (1 + (gm - 1) / 2))) g = (Rr[1] + (Rr[2] - Rr[1]) * Math.pow(R(), T.boss ? 0.7 : 2.2)) * (m.elite && !T.boss ? 1.5 : 1) * gm * lm;
   if (jack) jg = (jack >= 20 ? 150 + R() * 250 : 40 + R() * 160) * lm;
   g = g > 0 ? Math.round(Math.max(20, Math.min(g, mx))) : 0; jg = Math.round(Math.min(jg, mx - g)); return [g, jg]; }
 const GEARK = k => k[0] === '@' ? !['@s', '@z', '@e', '@b'].includes(k) : k !== '$' && IT[k] && !IT[k].st && IT[k].k !== 'use';
@@ -130,9 +130,9 @@ function loot(m, d, drm, R, wk) {
   const T = MT[m.type] || {}, B = (BOSSDROP || {})[m.type], D = B ? [0, 1, B] : DROP[m.type] || DROP[T.drop] || DROP.w01, L = [], em = m.elite ? 1.5 : 1, cls = clsOf(d.ch), far = int(d.lv) - (T.lv || 1) >= 10;
   const add = (id, n) => { if (!IT[id]) return; const o = IT[id].st && L.find(l => l[0] === id); if (o) o[1] += n; else L.push([id, n]); }; let jack = 0;
   const mineOf = G => G.filter(id => IT[id] && canWear(IT[id], cls, d.job));
-  for (const r of D[2]) { if (!r || !r[0]) continue; const q = r[5]; if (far && (q === 'Z' || q === 'D')) continue; let p = r[1];
-    if (q) { const w = wk ? wk.p(r) : -1; if (w >= 0) p = w; } else if (p < 1) p *= em * (r[0] === '$' ? 1 : drm);
-    if (p < 1 && wk && wk.mul) p = Math.min(1, p * wk.mul(r, !!B));   /* 운영실 배율 · 전체 드랍 이벤트 (확정 드랍은 그대로) */
+  for (const r of D[2]) { if (!r || !r[0]) continue; const q = r[5]; if (far && (q === 'Z' || q === 'D')) continue; let p = r[1], wm = 0;
+    if (q) { const w = wk ? wk.p(r) : -1; if (w >= 0) { p = w; wm = 1; } } else if (p < 1) p *= em * (r[0] === '$' ? 1 : drm);
+    if (p < 1 && wk && wk.mul && !wm) p = Math.min(1, p * wk.mul(r, !!B));   /* 운영실 배율 · 전체 드랍 이벤트 (확정 드랍은 그대로). 주간 몫 줄은 wk.p가 배율을 이미 넣어 돌려준다(목표 × 배율, 상한 안) */
     if (R() >= p) continue; if (q && wk && wk.got) wk.got(r);
     const n = r[2] ? r[2] + Math.floor(R() * (r[3] - r[2] + 1)) : 1, k = r[0];
     if (k === '$') jack += n; else if (k === '@s') add(pick(['tp_home', 'tp_rand'], R), 1); else if (k === '@z') add(pick(['bless', 'holy'], R), 1); else if (k === '@e') add(R() < 0.4 ? 'scrW' : 'scrA', 1);

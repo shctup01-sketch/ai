@@ -119,12 +119,25 @@
     <div class="card"><h3>지켜 주는 장치</h3><ul>
       <li>검색에 나오지 않고, 게임 화면 어디에도 이 주소가 없어요.</li>
       <li>비밀번호와 휴대폰 인증 숫자를 둘 다 넣어야 열려요.</li>
-      <li>5번 틀리면 1분 동안 잠겨요. 30분 안 쓰면 저절로 나가져요.</li>
+      <li>같은 곳에서 5번 틀리면 1분 잠기고, 되풀이하면 더 길게 잠겨요.</li>
+      <li>처음 보는 곳에서 자꾸 틀리면 기다리는 시간이 점점 길어져요. 늘 쓰던 곳의 본인은 막히지 않아요.</li>
+      <li>30분 안 쓰면 저절로 나가져요.</li>
       <li>모든 변경이 작업 기록에 남고 지울 수 없어요.</li>
       <li>드랍 변경은 한 번 더 확인하고, 다음 정각에 적용돼요.</li>
       <li>결제 스위치와 아이템 직접 지급은 화면에서 못 해요.</li>
     </ul></div>
   </div>
+  <div id="bootwarn"></div>
+  <form class="card" id="pf" autocomplete="off"><h3>내 비밀번호 바꾸기</h3>
+    <p class="why tight">바꾸면 다른 기기에 남아 있던 내 로그인은 모두 끊겨요.</p>
+    <div class="grid3">
+      <label>지금 비밀번호<input id="ppw" type="password" required autocomplete="current-password"></label>
+      <label>새 비밀번호 (10자 이상)<input id="pnpw" type="password" required minlength="10" autocomplete="new-password"></label>
+      <label>새 비밀번호 한 번 더<input id="pnpw2" type="password" required minlength="10" autocomplete="new-password"></label>
+    </div>
+    <p class="err" id="perr" role="alert"></p>
+    <div class="btns"><button class="main" type="submit">비밀번호 바꾸기</button><button type="button" id="outall">모든 기기에서 로그아웃</button></div>
+  </form>
   <form class="card own" id="af" autocomplete="off"><h3>관리자 추가</h3>
     <p class="why tight">총괄: 전부 · 운영자: 보기와 이상 징후 처리 · 보기 전용: 보기만. 새 관리자는 처음 들어올 때 자기 휴대폰 인증 앱을 연결해요.</p>
     <div class="grid3">

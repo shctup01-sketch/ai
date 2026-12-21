@@ -18,6 +18,7 @@ const TABS = [['home', '한눈에'], ['drop', '드랍', 'drops'], ['boss', '보�
 const GO = { pay: 'pay', drops: 'drop', alerts: 'watch', boss: 'boss', economy: 'econ', people: 'people', server: 'people' };
 const ROLE = { owner: '총괄', operator: '운영자', viewer: '보기 전용' };
 const ERR = { bad_login: '아이디, 비밀번호 또는 인증 숫자가 맞지 않아요.', locked: '여러 번 틀려서 잠시 잠겼어요. 1분 뒤에 다시 해 주세요.', slow_down: '너무 빨리 여러 번 시도했어요. 잠시 뒤에 다시 해 주세요.', need_code: '인증 앱의 숫자 6자리를 넣어 주세요.', role: '이 일을 할 권한이 없어요.', bad_input: '입력한 값을 다시 확인해 주세요.', id_taken: '이미 있는 아이디예요.', event_exists: '이미 예약됐거나 진행 중인 이벤트가 있어요. 먼저 끄고 다시 해 주세요.', forbidden: '요청이 막혔어요. 화면을 새로 고쳐 주세요.', off: '운영실이 꺼져 있어요.' };
+Object.assign(ERR, { bad_pw: '지금 비밀번호가 맞지 않아요.', self: '자기 자신은 지울 수 없어요.', no_admin: '그런 관리자가 없어요.', locked: '여러 번 틀려서 잠시 잠겼어요. 조금 뒤에 다시 해 주세요.' });
 const say = e => ERR[e] || '잘 안 됐어요. 잠시 뒤에 다시 해 주세요.';
 
 let me = null, lights = {}, D = null, pendAdj = {}, dur = 'week', evMult = 1.5, evHours = 48, timer = 0, dlgDo = null;
@@ -83,7 +84,7 @@ function drawDrop() {
     const exp = Math.round(r.sofar + (r.forecast - r.sofar) * (a / (r.mult || 1)));
     return `<div class="card"><div class="row"><div><h3>${esc(r.name)}</h3><span class="sample">지금 확률: ${oneIn(r)}</span></div>${s == null ? pill('n', r.goal ? '판단 전' : '목표 없음') : pill(SC[s], SN[s])}</div>
 <div class="bar" aria-hidden="true"><span style="width:${r.forecast / max * 100}%;background:${col};opacity:.3"></span><span style="width:${r.sofar / max * 100}%;background:${col}"></span>${r.goal ? `<i style="left:${r.goal / max * 100}%"></i>` : ''}</div>
-<div class="cap"><span>지금까지 <b>${num(r.sofar)}</b></span><span>이대로면 일요일까지 <b>${num(r.forecast)}</b></span>${r.goal ? `<span>목표 <b>${num(r.goal)}</b></span>` : ''}</div>
+<div class="cap"><span>지금까지 <b>${num(r.sofar)}</b></span><span>이대로면 일요일까지 <b>${num(r.forecast)}</b></span>${r.goal ? `<span>목표 <b>${num(r.goal)}</b>${r.goal0 && r.goal0 !== r.goal ? ` (기본 ${num(r.goal0)} × 조정 ${r.mult})` : ''}</span>` : ''}</div>
 ${r.fixed ? '<p class="sample top8">보스가 반드시 주는 것은 조정하지 않아요.</p>' : !r.can ? '' : own ? `<label for="r-${r.key}" class="effect own">조정: <b>${esc(L.name)}</b>${a !== base ? ` → 일요일까지 약 ${num(exp)}${r.goal ? ` (목표 ${num(r.goal)})` : ''} · 아직 적용 안 됨` : ''}<input type="range" id="r-${r.key}" min="0" max="${D.levels.length - 1}" step="1" value="${lvIdx(a)}" data-id="${r.key}" aria-valuetext="${esc(L.name)}"></label>` : `<p class="effect">조정: <b>${esc(D.levels[lvIdx(r.mult)].name)}</b></p>`}</div>`; }).join('');
   const e = D.event;
   $('evnow').innerHTML = e ? `${e.state === 'active' ? '지금 진행 중' : '예약됨'}: <b>${e.mult}배</b> · ${when(e.start_at)} ~ ${when(e.end_at)}${e.exclude_rare ? ' · 귀한 물건은 빼고' : ' · 귀한 물건도 함께'} ${own ? '<button type="button" id="evoff" class="small">이벤트 끄기</button>' : ''}` : '지금은 이벤트가 없어요.';
@@ -157,15 +158,15 @@ const AST = { new: '새로 뜸', watch: '지켜보는 중', done: '확인 끝남
 async function watch() {
   const A = await api('GET', 'alerts'), can = me.role !== 'viewer';
   $('alerts').innerHTML = A.rows.length ? A.rows.map(a => { const k = AK[a.kind] || [a.kind, ''], done = a.state === 'done';
-    return `<div class="alert ${done ? 'n' : a.sev >= 2 ? 'r' : ''}"><div class="row"><h3>${esc(k[0])}</h3>${pill(done ? 'n' : a.sev >= 2 ? 'r' : 'y', AST[a.state] || a.state)}</div><p><b>${esc(a.detail)}</b></p><p class="sample">${esc(k[1])}</p><p class="sample">처음 보인 때 ${when(a.t)} · 마지막으로 보인 때 ${when(a.seen)}</p>${a.memo ? `<p class="effect">메모: ${esc(a.memo)}</p>` : ''}
-${can ? `<label class="top8">메모 (선택)<textarea data-memo="${a.n}" rows="1" maxlength="300">${esc(a.memo || '')}</textarea></label><div class="btns">${done ? `<button type="button" data-n="${a.n}" data-st="watch">다시 지켜보기</button>` : `${a.state !== 'watch' ? `<button type="button" data-n="${a.n}" data-st="watch">지켜보기</button>` : ''}<button type="button" class="main" data-n="${a.n}" data-st="done">확인 끝남</button>`}</div>` : ''}</div>`; }).join('')
+    return `<div class="alert ${done ? 'n' : a.sev >= 2 ? 'r' : ''}"><div class="row"><h3>${esc(k[0])}</h3>${pill(done ? 'n' : a.sev >= 2 ? 'r' : 'y', AST[a.state] || a.state)}</div><p><b>${esc(a.detail)}</b></p><p class="sample">${esc(k[1])}</p><p class="sample">처음 보인 때 ${when(a.t)} · 마지막으로 보인 때 ${when(a.seen)}</p>${a.memo ? `<p class="effect">메모: ${esc(a.memo)}</p>` : ''}${a.hist && a.hist.length > 1 ? `<details class="top8"><summary>지난 기록 ${a.hist.length - 1}개</summary><ul class="sample">${a.hist.slice(1).map(h => `<li>${when(h.t)} · ${esc(h.admin === 'system' ? '자동' : h.admin)} · ${esc(AST[h.state] || h.state)}${h.memo ? ' · ' + esc(h.memo) : ''}</li>`).join('')}</ul></details>` : ''}
+${can ? `<label class="top8">메모 (선택)<textarea data-memo="${a.n}" rows="1" maxlength="300">${esc(a.memo || '')}</textarea></label><div class="btns"><button type="button" data-n="${a.n}" data-st="${a.state}">메모만 저장</button>${done ? `<button type="button" data-n="${a.n}" data-st="watch">다시 지켜보기</button>` : `${a.state !== 'watch' ? `<button type="button" data-n="${a.n}" data-st="watch">지켜보기</button>` : ''}<button type="button" class="main" data-n="${a.n}" data-st="done">확인 끝남</button>`}</div>` : ''}</div>`; }).join('')
     : '<div class="card"><h3>살펴볼 일이 없어요</h3><p class="sample">10분마다 한 번씩 살펴봐요. 오래 쉬지 않는 접속, 한 주소의 여러 캐릭터, 한 몬스터에 몰린 사냥, 큰 루엔 거래를 찾아요.</p></div>';
 }
 $('alerts').addEventListener('click', async e => { const n = e.target.dataset.n; if (!n) return; const m = document.querySelector(`[data-memo="${n}"]`);
   try { await api('POST', 'alerts/state', { n: +n, state: e.target.dataset.st, memo: m ? m.value : '' }); toast('기록했어요.'); await watch(); } catch (x) { if (x.message !== 'login') toast(say(x.message)); } });
 
 /* ---- 결제·설정 + 작업 기록 */
-const ACT = { login: '들어옴', 'login.fail': '로그인 실패', logout: '나감', 'admin.create': '관리자 추가', 'drop.schedule': '드랍 조정 예약', 'drop.apply': '드랍 조정 적용', 'drop.end': '드랍 조정 끝남', 'drop.revert': '드랍 조정 되돌림', 'event.schedule': '이벤트 예약', 'event.apply': '이벤트 시작', 'event.end': '이벤트 끝남', 'event.off': '이벤트 끔', 'alert.state': '이상 징후 처리', 'totp.enroll': '휴대폰 인증 연결' };
+const ACT = { login: '들어옴', 'login.fail': '로그인 실패', logout: '나감', 'admin.create': '관리자 추가', 'drop.schedule': '드랍 조정 예약', 'drop.apply': '드랍 조정 적용', 'drop.end': '드랍 조정 끝남', 'drop.revert': '드랍 조정 되돌림', 'event.schedule': '이벤트 예약', 'event.apply': '이벤트 시작', 'event.end': '이벤트 끝남', 'event.off': '이벤트 끔', 'alert.state': '이상 징후 처리', 'totp.enroll': '휴대폰 인증 연결', 'totp.reset': '휴대폰 인증 다시 연결하게 함', 'admin.delete': '관리자 삭제', 'admin.logout_all': '모든 기기에서 로그아웃', 'admin.password': '비밀번호 바꿈', 'admin.password.fail': '비밀번호 바꾸기 실패', 'alert.memo': '이상 징후 메모 고침', 'alert.reopen': '이상 징후 다시 열림' };
 async function pay() {
   const [S, A] = await Promise.all([api('GET', 'settings'), api('GET', 'audit')]), bad = S.rows.filter(r => r.bad);
   $('setwarn').innerHTML = bad.map(r => `<div class="alert r"><h3>${esc(r.name)}: ${esc(r.v)}</h3><p>${esc(r.why)}</p></div>`).join('');
@@ -176,12 +177,20 @@ async function pay() {
 
 /* ---- 관리자 */
 async function access() {
+  $('bootwarn').innerHTML = me.boot_left ? '<div class="alert r"><h3>처음 비밀번호가 서버 설정 파일에 아직 적혀 있어요</h3><p>지금은 아무 일도 하지 않지만, 남겨 둘 이유가 없어요. 아래에서 비밀번호를 바꾸고, 서버 설정 파일(/etc/draen.env)에서 ADMIN_BOOTSTRAP 줄을 지워 달라고 개발 담당에게 말해 주세요.</p></div>' : '';
   if (me.role !== 'owner') { $('admins').innerHTML = `<p>지금 들어온 사람: <b>${esc(me.id)}</b> (${ROLE[me.role]})</p><p class="sample">관리자 목록은 총괄만 볼 수 있어요.</p>`; return; }
   const A = await api('GET', 'admins');
-  $('admins').innerHTML = `<table class="stack"><thead><tr><th>아이디</th><th>역할</th><th>휴대폰 인증</th><th>마지막 접속</th></tr></thead><tbody>${A.rows.map(r => `<tr><td><b>${esc(r.id)}</b></td><td>${ROLE[r.role] || esc(r.role)}</td><td>${r.totp_ok ? pill('g', '연결됨') : pill('y', '아직 안 함')}</td><td>${when(r.last_login)}</td></tr>`).join('')}</tbody></table>`; stack();
+  $('admins').innerHTML = `<table class="stack"><thead><tr><th>아이디</th><th>역할</th><th>휴대폰 인증</th><th>마지막 접속</th><th>관리</th></tr></thead><tbody>${A.rows.map(r => `<tr><td><b>${esc(r.id)}</b></td><td>${ROLE[r.role] || esc(r.role)}</td><td>${r.totp_ok ? pill('g', '연결됨') : pill('y', '아직 안 함')}</td><td>${when(r.last_login)}</td><td><div class="btns flat"><button type="button" class="small" data-adm="logout" data-id="${esc(r.id)}">로그아웃시키기</button><button type="button" class="small" data-adm="otp" data-id="${esc(r.id)}">휴대폰 인증 다시</button>${r.id !== me.id ? `<button type="button" class="small" data-adm="remove" data-id="${esc(r.id)}">삭제</button>` : ''}</div></td></tr>`).join('')}</tbody></table>`; stack();
 }
 $('af').addEventListener('submit', async e => { e.preventDefault(); $('aerr').textContent = '';
   try { await api('POST', 'admins', { id: $('aid').value.trim().toLowerCase(), pw: $('apw').value, role: $('arole').value }); $('af').reset(); toast('관리자를 추가했어요.'); await access(); } catch (x) { if (x.message !== 'login') $('aerr').textContent = say(x.message); } });
+
+const ADM = { logout: ['로그아웃시키기', id => [`${id}의 모든 기기 로그인이 바로 끊겨요.`, '비밀번호와 휴대폰 인증은 그대로예요.'], '로그아웃시켰어요.'], otp: ['휴대폰 인증 다시 연결', id => [`${id}의 휴대폰 인증이 지워지고 로그인이 모두 끊겨요.`, '다음에 들어올 때 인증 앱을 처음부터 다시 연결해야 해요.', '휴대폰을 잃어버렸거나 바꿨을 때 써요.'], '다음 로그인 때 다시 연결하게 했어요.'], remove: ['관리자 삭제', id => [`${id}는 더 이상 들어올 수 없어요.`, '그 사람이 한 일의 기록은 그대로 남아요.'], '삭제했어요.'] };
+$('admins').addEventListener('click', e => { const k = e.target.dataset.adm, id = e.target.dataset.id, A = ADM[k]; if (!A) return;
+  confirmBox(`${A[0]}: ${id}`, A[1](id), '', A[0], async () => { await api('POST', 'admins/' + k, { id }); toast(A[2]); if (k !== 'remove' && id === me.id) return showLogin(); await access(); }); });
+$('pf').addEventListener('submit', async e => { e.preventDefault(); $('perr').textContent = ''; if ($('pnpw').value !== $('pnpw2').value) { $('perr').textContent = '새 비밀번호 두 칸이 서로 달라요.'; return; }
+  try { await api('POST', 'me/password', { pw: $('ppw').value, npw: $('pnpw').value }); $('pf').reset(); toast('비밀번호를 바꿨어요.'); } catch (x) { if (x.message !== 'login') $('perr').textContent = say(x.message); } });
+$('outall').addEventListener('click', () => confirmBox('모든 기기에서 로그아웃', ['이 기기를 포함해 내 로그인이 모두 끊겨요.', '다시 들어오려면 비밀번호와 인증 숫자가 필요해요.'], '', '로그아웃', async () => { await api('POST', 'me/logout_all', {}); showLogin(); }));
 
 /* narrow screens: each cell says which column it is */
 function stack() { for (const c of document.querySelectorAll('.stack td:not([data-l])')) { let i = 0, p = c; while ((p = p.previousElementSibling)) i += p.colSpan; const h = c.closest('table').rows[0].cells[i]; c.dataset.l = h ? h.textContent : ''; } }

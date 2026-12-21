@@ -9,7 +9,7 @@ const { Admin, totp, b32enc, b32dec } = require('../src/admin');
 
 async function boot(env, clock) {
   const db = new Db(':memory:'), api = new Api({ cfg: { NO_WHERE: 1 }, db, ipOf: () => '1.2.3.4' });
-  const adm = new Admin({ db, ipOf: () => '9.9.9.9', env, now: clock || Date.now }); if (adm.boot) await adm.boot;
+  const adm = new Admin({ db, ipOf: req => req.headers['x-test-ip'] || '9.9.9.9', env, now: clock || Date.now }); if (adm.boot) await adm.boot;
   const srv = http.createServer((req, res) => { if (api.handle(req, res)) return; if (adm.handle(req, res)) return; res.writeHead(404); res.end('not found'); });
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok)); const base = `http://127.0.0.1:${srv.address().port}`;
   const call = async (m, p, body, h) => { const r = await fetch(base + p, { method: m, redirect: 'manual', headers: Object.assign({ 'content-type': 'application/json' }, m === 'GET' ? {} : { 'x-requested-with': 'draen-admin' }, h || {}), body: body ? JSON.stringify(body) : undefined });
@@ -43,7 +43,7 @@ test('login needs the password and a code; the first login enrolls the authentic
     r = await T.call('POST', '/admin/api/login', { id: 'boss_one', pw: 'long-password-1', code: '000000' === code ? '111111' : '000000' }); assert.equal(r.s, 401);
     r = await T.call('POST', '/admin/api/login', { id: 'boss_one', pw: 'long-password-1', code }); assert.equal(r.s, 200); const c = r.h.get('set-cookie');
     assert.match(c, /HttpOnly/); assert.match(c, /Secure/); assert.match(c, /SameSite=Strict/); assert.match(c, /Path=\/admin/);
-    r = await T.call('GET', '/admin/api/me', null, { cookie: ck(r) }); assert.deepEqual(r.j, { id: 'boss_one', role: 'owner' });
+    r = await T.call('GET', '/admin/api/me', null, { cookie: ck(r) }); assert.deepEqual(r.j, { id: 'boss_one', role: 'owner', boot_left: 1 });
     assert.equal(r.h.get('access-control-allow-origin'), null); assert.match(r.h.get('x-robots-tag'), /noindex/); assert.equal(r.h.get('cache-control'), 'no-store');
     // the same code again: refused; without a code now: the secret is not shown again
     r = await T.call('POST', '/admin/api/login', { id: 'boss_one', pw: 'long-password-1', code }); assert.equal(r.s, 401);
@@ -80,7 +80,7 @@ test('thirty idle minutes end a login; five wrong tries lock the id for a minute
     now += 29 * 60e3; assert.equal((await T.call('GET', '/admin/api/me', null, { cookie: o.cookie })).s, 200);
     now += 29 * 60e3; assert.equal((await T.call('GET', '/admin/api/me', null, { cookie: o.cookie })).s, 200);   // used in between: still in
     now += 31 * 60e3; assert.equal((await T.call('GET', '/admin/api/me', null, { cookie: o.cookie })).s, 401);
-    T.adm.tries.clear(); for (let i = 0; i < 5; i++) assert.equal((await T.call('POST', '/admin/api/login', { id: 'boss_one', pw: 'wrong-password-1' })).s, 401);
+    T.adm.tries.clear(); for (let i = 0; i < 5; i++) assert.equal((await T.call('POST', '/admin/api/login', { id: 'boss_one', pw: 'wrong-password-1', code: '123456' })).s, 401);
     let r = await T.call('POST', '/admin/api/login', { id: 'boss_one', pw: 'long-password-1', code: totp(o.sec, Math.floor(now / 30000)) }); assert.equal(r.s, 429); assert.equal(r.j.err, 'locked');
     now += 61e3; T.adm.tries.clear(); r = await T.call('POST', '/admin/api/login', { id: 'boss_one', pw: 'long-password-1', code: totp(o.sec, Math.floor(now / 30000)) }); assert.equal(r.s, 200);
     // the bootstrap variable does nothing once an owner exists
@@ -91,4 +91,71 @@ test('thirty idle minutes end a login; five wrong tries lock the id for a minute
 test('pages come only from the admin folder', async () => {
   const T = await boot(ENV);
   try { for (const p of ['/admin/..%2fsrc%2fadmin.js', '/admin/../package.json', '/admin/nothing.html', '/admin/.env']) assert.equal((await T.call('GET', p)).s, 404, p); assert.equal((await T.call('GET', '/admin')).s, 302); } finally { T.stop(); }
+});
+
+test('wrong tries are all counted when they arrive together from many addresses; the owner at a known address is not locked out', async () => {
+  let now = Date.UTC(2026, 11, 21, 3); const T = await boot(ENV, () => now);
+  try {
+    const o = await signIn(T, 'boss_one', 'long-password-1', () => now); assert.equal(o.r.s, 200);   // 9.9.9.9 is now a known address of this id
+    // 60 wrong tries at the same instant, each from another address
+    const R = await Promise.all(Array.from({ length: 60 }, (_, i) => T.call('POST', '/admin/api/login', { id: 'boss_one', pw: 'wrong-password-1', code: '123456' }, { 'x-test-ip': '10.0.0.' + i })));
+    const bad = R.filter(r => r.s === 401).length, held = R.filter(r => r.s === 429).length; assert.equal(bad + held, 60); assert.equal(bad, 5, 'only five tries got as far as the password; the rest were refused');
+    assert.equal(T.adm.q.fGet.get('boss_one', '*').n, 5); assert.equal(T.db.d.prepare("SELECT COUNT(*) n FROM audit WHERE action = 'login.fail'").get().n, 5);
+    // a new address must wait, and each further wrong try makes the wait longer
+    let r = await T.call('POST', '/admin/api/login', { id: 'boss_one', pw: 'wrong-password-1', code: '123456' }, { 'x-test-ip': '10.0.1.1' }); assert.equal(r.s, 429); assert.equal(r.j.err, 'locked'); assert.ok(r.j.wait <= 10);
+    now += 11e3; r = await T.call('POST', '/admin/api/login', { id: 'boss_one', pw: 'wrong-password-1', code: '123456' }, { 'x-test-ip': '10.0.1.2' }); assert.equal(r.s, 401);
+    r = await T.call('POST', '/admin/api/login', { id: 'boss_one', pw: 'wrong-password-1', code: '123456' }, { 'x-test-ip': '10.0.1.3' }); assert.equal(r.s, 429); assert.ok(r.j.wait > 10 && r.j.wait <= 20);
+    // the owner, at the address they always use, gets in all the same
+    now += 30e3; r = await T.call('POST', '/admin/api/login', { id: 'boss_one', pw: 'long-password-1', code: totp(o.sec, Math.floor(now / 30000)) }); assert.equal(r.s, 200);
+    // the records hold the address only as a keyed hash, and the view-only role does not see even that
+    const note = T.db.d.prepare("SELECT note FROM audit WHERE action = 'login.fail' LIMIT 1").get().note; assert.match(note, /^addr [0-9a-f]{16}$/);
+    assert.ok(!note.includes(require('crypto').createHash('sha256').update('10.0.0.0').digest('hex').slice(0, 12)), 'not a plain hash of the address');
+    await T.call('POST', '/admin/api/admins', { id: 'look_only', pw: 'long-password-3', role: 'viewer' }, { cookie: ck(r) }); const v = await signIn(T, 'look_only', 'long-password-3', () => now);
+    const rows = (await T.call('GET', '/admin/api/audit', null, { cookie: v.cookie })).j.rows.filter(x => x.action === 'login.fail'); assert.ok(rows.length >= 5 && rows.every(x => x.note === ''));
+    assert.ok((await T.call('GET', '/admin/api/audit', null, { cookie: ck(r) })).j.rows.some(x => x.action === 'login.fail' && /^addr /.test(x.note)));
+  } finally { T.stop(); }
+});
+
+test('the same one-time code cannot open two logins at once; a missing code tells nothing about the password', async () => {
+  let now = Date.UTC(2026, 11, 21, 3); const T = await boot(ENV, () => now);
+  try {
+    const o = await signIn(T, 'boss_one', 'long-password-1', () => now); now += 60e3; const code = totp(o.sec, Math.floor(now / 30000));
+    const R = await Promise.all(Array.from({ length: 6 }, () => T.call('POST', '/admin/api/login', { id: 'boss_one', pw: 'long-password-1', code }))); assert.equal(R.filter(r => r.s === 200).length, 1);
+    // no code: the same answer for a right password, a wrong one and an id that does not exist — and none of them counts as a wrong try
+    T.adm.tries.clear(); T.db.d.exec('DELETE FROM admin_fail'); const n0 = T.db.d.prepare("SELECT COUNT(*) n FROM audit WHERE action = 'login.fail'").get().n;
+    for (const b of [{ id: 'boss_one', pw: 'long-password-1' }, { id: 'boss_one', pw: 'wrong-password-1' }, { id: 'nobody_here', pw: 'wrong-password-1' }]) { const r = await T.call('POST', '/admin/api/login', b); assert.equal(r.s, 401); assert.deepEqual(r.j, { err: 'need_code' }); }
+    assert.equal(T.db.d.prepare("SELECT COUNT(*) n FROM audit WHERE action = 'login.fail'").get().n, n0);
+    for (const b of [{ id: 'boss_one', pw: 'wrong-password-1', code: '123456' }, { id: 'nobody_here', pw: 'wrong-password-1', code: '123456' }]) assert.deepEqual((await T.call('POST', '/admin/api/login', b)).j, { err: 'bad_login' });
+  } finally { T.stop(); }
+});
+
+test('an owner can end logins, reset the authenticator and remove an administrator; anyone can change their password and log out everywhere', async () => {
+  let now = Date.UTC(2026, 11, 21, 3); const T = await boot(ENV, () => now);
+  try {
+    const o = await signIn(T, 'boss_one', 'long-password-1', () => now), H = { cookie: o.cookie };
+    await T.call('POST', '/admin/api/admins', { id: 'helper_1', pw: 'long-password-2', role: 'operator' }, H); now += 60e3;
+    let h = await signIn(T, 'helper_1', 'long-password-2', () => now); assert.equal((await T.call('GET', '/admin/api/me', null, { cookie: h.cookie })).s, 200);
+    // not for an operator
+    for (const p of ['admins/logout', 'admins/otp', 'admins/remove']) assert.equal((await T.call('POST', '/admin/api/' + p, { id: 'boss_one' }, { cookie: h.cookie })).s, 403);
+    // end the helper's logins
+    assert.equal((await T.call('POST', '/admin/api/admins/logout', { id: 'helper_1' }, H)).s, 200); assert.equal((await T.call('GET', '/admin/api/me', null, { cookie: h.cookie })).s, 401);
+    // reset the authenticator: the old code no longer works, the next login shows a new secret
+    now += 60e3; h = await signIn(T, 'helper_1', 'long-password-2', () => now); const old = h.sec; assert.equal((await T.call('POST', '/admin/api/admins/otp', { id: 'helper_1' }, H)).s, 200);
+    assert.equal((await T.call('GET', '/admin/api/me', null, { cookie: h.cookie })).s, 401); now += 60e3;
+    let r = await T.call('POST', '/admin/api/login', { id: 'helper_1', pw: 'long-password-2' }); assert.ok(r.j.enroll && r.j.enroll.secret !== old);
+    assert.equal((await T.call('POST', '/admin/api/login', { id: 'helper_1', pw: 'long-password-2', code: totp(old, Math.floor(now / 30000)) })).s, 401);
+    h = await signIn(T, 'helper_1', 'long-password-2', () => now); assert.equal(h.r.s, 200);
+    // the helper changes the password: the old one is refused, a second login of theirs ends
+    now += 60e3; const h2 = await signIn(T, 'helper_1', 'long-password-2', () => now);
+    assert.equal((await T.call('POST', '/admin/api/me/password', { pw: 'not-the-password', npw: 'long-password-9' }, { cookie: h.cookie })).s, 403);
+    assert.equal((await T.call('POST', '/admin/api/me/password', { pw: 'long-password-2', npw: 'long-password-9' }, { cookie: h.cookie })).s, 200);
+    assert.equal((await T.call('GET', '/admin/api/me', null, { cookie: h2.cookie })).s, 401); assert.equal((await T.call('GET', '/admin/api/me', null, { cookie: h.cookie })).s, 200);
+    now += 60e3; assert.equal((await T.call('POST', '/admin/api/login', { id: 'helper_1', pw: 'long-password-2', code: totp(h.sec, Math.floor(now / 30000)) })).s, 401);
+    // log out everywhere
+    assert.equal((await T.call('POST', '/admin/api/me/logout_all', {}, { cookie: h.cookie })).s, 200); assert.equal((await T.call('GET', '/admin/api/me', null, { cookie: h.cookie })).s, 401);
+    // remove: not oneself; the removed one can no longer log in; all of it is in the records
+    assert.equal((await T.call('POST', '/admin/api/admins/remove', { id: 'boss_one' }, H)).s, 400); assert.equal((await T.call('POST', '/admin/api/admins/remove', { id: 'helper_1' }, H)).s, 200);
+    assert.equal((await T.call('GET', '/admin/api/admins', null, H)).j.rows.length, 1);
+    const acts = T.db.d.prepare('SELECT action FROM audit').all().map(x => x.action); for (const k of ['admin.logout_all', 'totp.reset', 'admin.password', 'admin.delete']) assert.ok(acts.includes(k), k);
+  } finally { T.stop(); }
 });

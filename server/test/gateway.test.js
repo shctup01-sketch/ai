@@ -89,3 +89,22 @@ test('gateway: login validation, relog persistence, chat limits, health', async 
     for (const x of [b, c, d]) x.ws.close();
   } finally { await s.stop(); }
 });
+
+test('X-Forwarded-For is believed only from trusted proxies; /health tells the outside little', async () => {
+  const { Gateway, proxyList } = require('../src/gateway');
+  const ip = (cfg, peer, xf) => Gateway.prototype.ipOf.call({ cfg }, { socket: { remoteAddress: peer }, headers: xf ? { 'x-forwarded-for': xf } : {} });
+  assert.strictEqual(ip({ TRUST_PROXY: false }, '8.8.8.8', '1.1.1.1'), '8.8.8.8');
+  const L = { TRUST_PROXY: true, TRUSTED_PROXIES: 'loopback' };
+  assert.strictEqual(ip(L, '8.8.8.8', '1.1.1.1'), '8.8.8.8');                         // a stranger's header is ignored
+  assert.strictEqual(ip(L, '127.0.0.1', '1.1.1.1'), '1.1.1.1');                       // the proxy on this machine is believed
+  assert.strictEqual(ip(L, '::ffff:127.0.0.1', '6.6.6.6, 1.1.1.1'), '1.1.1.1');       // what the client typed in front does not count
+  const P = { TRUST_PROXY: true, TRUSTED_PROXIES: 'private, 203.0.113.0/24' };
+  assert.strictEqual(ip(P, '10.2.3.4', '6.6.6.6, 1.1.1.1, 203.0.113.9, 192.168.0.7'), '1.1.1.1'); assert.strictEqual(ip(P, '11.2.3.4', '1.1.1.1'), '11.2.3.4');
+  assert.strictEqual(ip({ TRUST_PROXY: true, TRUSTED_PROXIES: '*' }, '8.8.8.8', '1.1.1.1, 2.2.2.2'), '1.1.1.1');
+  assert.ok(proxyList('172.16.0.0/12').has('172.31.255.1') && !proxyList('172.16.0.0/12').has('172.32.0.1'));
+  const s = await boot();
+  try { const full = await (await fetch(`http://127.0.0.1:${s.port}/health`)).json(); assert.ok('tickMs' in full && 'uptime' in full);
+    const out = await (await fetch(`http://127.0.0.1:${s.port}/health`, { headers: { 'x-forwarded-for': '1.1.1.1' } })).json();   // as it arrives through the proxy
+    assert.deepStrictEqual(Object.keys(out).sort(), ['name', 'ok', 'players', 'pv']);
+  } finally { await s.stop(); }
+});

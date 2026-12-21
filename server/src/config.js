@@ -22,7 +22,10 @@ module.exports = {
   MSG_RATE: num('MSG_RATE', 30),                // client messages per second (token refill)
   MSG_BURST: num('MSG_BURST', 60),
   MAX_CONN_PER_IP: num('MAX_CONN_PER_IP', 8),   // loopback is exempt (local bots)
-  TRUST_PROXY: num('TRUST_PROXY', 0) === 1,     // use X-Forwarded-For (set to 1 behind Render/Fly/nginx)
+  TRUST_PROXY: num('TRUST_PROXY', 0) === 1,     // use X-Forwarded-For (set to 1 behind Caddy/nginx/Render), but only from the proxies below
+  // whose X-Forwarded-For is believed: 'loopback' (a proxy on this machine), 'private' (10/8, 172.16/12, 192.168/16 too), exact addresses,
+  // IPv4 ranges like 10.1.0.0/16, or '*' (anyone — only where the host's own edge always rewrites the header)
+  TRUSTED_PROXIES: str('TRUSTED_PROXIES', 'loopback'),
   IDLE_TIMEOUT_S: num('IDLE_TIMEOUT_S', 90),
   HELLO_TIMEOUT_S: num('HELLO_TIMEOUT_S', 10),
   ORIGINS: str('ORIGINS', ''),                  // comma-separated allowed Origin headers; empty = any
