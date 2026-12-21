@@ -26,6 +26,8 @@ const CHAT_MAX = 80;
 const LOOK_RE = /^[a-z0-9_]{1,24}$/, ITEM_RE = /^[A-Za-z0-9_]{1,40}$/;
 const ANIMS = 64;            // anim code (3 bits) + attack count (3 bits)
 
+/* skills are named on the wire by their place in this list, built the same way as the client's (SKNET) */
+const SKNET = (() => { const L = [], D = E.GD.SKD || {}; for (const c of Object.keys(D).sort()) for (const k of D[c]) if (!L.includes(k.id)) L.push(k.id); return L; })();
 const cleanAp = (a, ch) => {
   a = a && typeof a === 'object' ? a : {};
   const ly = Array.isArray(a.ly) ? a.ly.filter(s => typeof s === 'string' && ITEM_RE.test(s)).slice(0, 4) : [];
@@ -66,7 +68,10 @@ class Live {
   onKill(srv, cid, k) { const tk = this.tickets.add(cid, k), r = this.realms.get(srv), p = r && [...r.ps.values()].find(q => q.cid === cid); if (p) this.send(p, { t: 'kill', id: k.id, tk, ty: k.t, e: k.e, x: k.x, z: k.z }); }
   // the most one hit may take (a bound, not the damage roll): level, weapon and its enchant, with room for skills and criticals
   capOf(row) { let d = {}; try { d = JSON.parse(row.data); } catch (e) {} const lv = Math.max(1, row.lv | 0), w = d.eq && d.eq.wpn, en = w ? Math.max(0, w.en | 0) : 0, mage = /^mage/.test(row.ch);
-    return { lv, cap: Math.round((60 + lv * 6 + en * 12) * (mage ? 1.5 : 1) * 4) }; }
+    const skl = new Set(); if (d.skl && typeof d.skl === 'object') for (const k in d.skl) if (d.skl[k]) skl.add(k);
+    const F = E.GD.MORF || {}, mor = typeof d.mor === 'string' && d.cb && d.cb.look > 0 && F[d.mor] && lv >= F[d.mor][1] ? d.mor : '';   /* the shape this character really wears: saved by the server, book owned, level reached */
+    return { lv, skl, mor, book: d.cb && d.cb.look > 0 ? 1 : 0, cap: Math.round((60 + lv * 6 + en * 12) * (mage ? 1.5 : 1) * 4) }; }
+  capSet(p, row) { const c = this.capOf(row); p.cap = c.cap; p.lvS = c.lv; p.skl = c.skl; p.book = c.book; if (p.morS !== c.mor) { p.morS = c.mor; if (p.ap) { p.ap.mo = c.mor; p.av++; } } return c; }
 
   // a new socket (already upgraded): it has HELLO_TIMEOUT to say hi
   conn(ws, ip) {
@@ -98,7 +103,8 @@ class Live {
       if (m.f != null) { p.safe = !!(m.f & 2) && this.nearTown(x / 100, z / 100); if (p.realm.wild) this.vit(p, m.f, m.h, m.hm, now); else p.dead = !!(m.f & 1); } return;
     }
     if (m.t === 'det') { p.det = this.detOf(this.db.char(p.cid), m.v); return; }
-    if (m.t === 'ap') { const a = cleanAp(m, p.ap.lk); if (a.mo && !p.book) p.book = this.bookOf(this.db.char(p.cid)); if (!p.book) a.mo = ''; p.ap = a; p.av++; return; }
+    if (m.t === 'ap') { const a = cleanAp(m, p.ap.lk); if (a.mo !== (p.morS || '')) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* a new shape: look at what the server saved, never at what the client says */
+      a.mo = p.morS || ''; p.ap = a; p.av++; return; }
     if (m.t === 'chat') return this.chat(p, m, now);
     if (m.t === 'h') return this.hits(p, m, now);
     if (m.t === 'pt') return this.petsOf(p, m);
@@ -106,6 +112,7 @@ class Live {
     // a skill was cast: those who see the caster are told which and where, in their next snapshot (the look only: no numbers,
     // what it hits is judged as before). At most a few a second each; the point must be near the caster.
     if (m.t === 'sk') { const k = m.k | 0, x = num(m.x, 1e8), z = num(m.z, 1e8); if (!(k >= 0 && k < 256) || x == null || z == null || p.dead || p.down) return;
+      { const id = SKNET[k]; if (!id) return; if (!(p.skl && p.skl.has(id))) { if (now - (p.sklT || 0) < 2) return; p.sklT = now; const row = this.db.char(p.cid); if (row) this.capSet(p, row); if (!p.skl.has(id)) return; } }   /* only a skill this character has learned is shown to the others (one fresh look at most every 2 s, for one just learned) */
       if (!p.skB) p.skB = new Bucket(3, 6, now); if (!p.skB.take(now)) return; if (Math.abs(x - p.x) > 3000 || Math.abs(z - p.z) > 3000) return;
       p.cs = [k, Math.round(x), Math.round(z)]; p.csT = this.tk + 1; return; }
     if (m.t === 'df') return this.defs(p, m);
@@ -177,10 +184,10 @@ class Live {
     const old = this.byAcc.get(acc); if (old) { this.send(old, { t: 'bye', c: 'dup' }); old.ws.close(4009, 'dup'); this.leave(old); }
     clearTimeout(p.helloT);
     p.id = this.nextId++; p.acc = acc; p.cid = row.cid; p.nm = row.nm; p.realm = this.realm(row.srv);
-    p.x = num(m.x, 1e8) || 0; p.z = num(m.z, 1e8) || 0; p.d = (m.d | 0) & 7; p.ap = cleanAp(m.ap, row.ch); p.fillT = Date.now() / 1000 + 3; p.ch = row.ch; p.det = this.detOf(row, m.det); p.book = this.bookOf(row); if (!p.book) p.ap.mo = '';
+    p.x = num(m.x, 1e8) || 0; p.z = num(m.z, 1e8) || 0; p.d = (m.d | 0) & 7; p.ap = cleanAp(m.ap, row.ch); p.fillT = Date.now() / 1000 + 3; p.ch = row.ch; p.det = this.detOf(row, m.det);
     // back in the world: where the server last saw this character, unless the client starts at a place anyone may be sent to
     const lp = this.lastPos.get(row.cid); let moved = false; if (lp && this.terrain && Math.hypot(lp[0] - p.x, lp[1] - p.z) > 3000 && !this.jumpOk(1e9, 1e9, p.x / 100, p.z / 100)) { p.x = lp[0]; p.z = lp[1]; moved = true; }
-    { const c = this.capOf(row); p.cap = c.cap; p.lvS = c.lv; p.def.lv = c.lv; p.capT = Date.now(); }
+    { p.morS = null; const c = this.capSet(p, row); p.def.lv = c.lv; p.capT = Date.now(); }
     p.realm.ps.set(p.id, p); p.realm.place(p); this.byAcc.set(acc, p); this.byName.set(row.srv + ':' + row.nm.toLowerCase(), p); this.stats.joins++; if (this.rec) this.rec.sessStart(p.cid, row.srv, p.ip);
     this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0 }); if (moved) this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 });
   }
@@ -215,7 +222,7 @@ class Live {
   tick() {
     this.tk++;
     for (const r of this.realms.values()) { if (!r.wild || !r.ps.size) continue; const ps = [...r.ps.values()];
-      for (const p of ps) if ((p.id + this.tk) % 50 === 0) { const row = this.db.char(p.cid); if (row) { const c = this.capOf(row); p.cap = c.cap; p.lvS = c.lv; } }   /* each player once every 5 s, spread over the ticks instead of everyone in one */
+      for (const p of ps) if ((p.id + this.tk) % 50 === 0) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* each player once every 5 s, spread over the ticks instead of everyone in one */
       const now = Date.now() / 1000;
       for (const [q, mob, v, k] of r.wild.tick(0.1, ps)) { if (q.pet) { this.send(q.own, { t: 'mh', id: mob.id, v, k, pt: q.i }); continue; }
         if (k[0] === 'd' && k[1] === 'b' && k[2] === ':') { this.send(q, { t: 'db', id: mob.id, k: k.slice(3), lv: mob.lv }); continue; }   /* a debuff that took: the client shows and runs it */
@@ -249,4 +256,4 @@ class Live {
   close() { clearInterval(this.tickT); clearInterval(this.cntT); for (const p of this.all) p.ws.close(1001, 'server shutdown'); }
 }
 
-module.exports = { Live, VERSION };
+module.exports = { Live, VERSION, SKNET };

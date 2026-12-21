@@ -30,7 +30,8 @@ function cleanup(db) {
       if (D.eq && typeof D.eq === 'object') for (const s in D.eq) ch += clean(D.eq[s]);
       for (const [b, n] of back.get(r.cid) || []) { if (!Array.isArray(D.bag)) D.bag = []; if (IT[b.id].st) give(D, b.id, n); else { const o = Object.assign({}, b); delete o.n; D.bag.push(o); } ch = 1; }
       if (int(D.lv) > LV_CAP) { D.lv = LV_CAP; D.exp = 0; ch = 1; }
-      if (g) { D.gold = int(D.gold) + g; out.refund += g; ch = 1; } if (ch) { up.run(JSON.stringify(D), Math.max(1, int(D.lv)), r.cid); out.chars++; } }
+      if (g) { D.gold = int(D.gold) + g; out.refund += g; ch = 1; } if (ch) { D._sv = D._sv && typeof D._sv === 'object' ? D._sv : { gs: 0 }; D._sv.gs = (int(D._sv.gs) || 0) + 1;   /* a newer save number: a phone left open since before the restart cannot write its old bag and 루엔 over what was just given back */
+        up.run(JSON.stringify(D), Math.max(1, int(D.lv)), r.cid); out.chars++; } }
     d.exec('COMMIT');
   } catch (e) { d.exec('ROLLBACK'); throw e; }
   return out;

@@ -34,6 +34,8 @@ test('start-up clearing: old scrolls come back as 루엔 wherever they lay, mark
   assert.equal(d.prepare('SELECT COUNT(*) n FROM market').get().n, 0); assert.deepEqual(b.bag, [{ id: 'sw_wind', en: 0 }]);   /* the market is closed: listings went home */
   const v = JSON.parse(d.prepare('SELECT v FROM stalls').get().v); assert.deepEqual(v.sell.map(x => x.b.id), ['hp1']); assert.deepEqual(v.buy, []); assert.equal(v.un, 2);
   assert.ok(out.refund > 0 && out.removed === 5);
+  assert.equal(a._sv.gs, 1); assert.equal(b._sv.gs, 1);   /* each touched character gets a newer save number */
+  { const old = { lv: 5, gold: 1000, gs: 0, bag: [{ id: 'ident', n: 3 }], eq: {} }, m = api.merge(ch('c1'), old, db.char('c1'), 'acc1'); assert.equal(m.d.gold, a.gold, 'a phone open since before the restart cannot write its old 루엔 back'); assert.deepEqual(m.d.bag, a.bag); }
   const again = cleanup(db); assert.deepEqual(again, { chars: 0, refund: 0, removed: 0 }); assert.equal(ch('c1').gold, a.gold);
   api.close(); db.close();
 });
