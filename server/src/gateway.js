@@ -35,6 +35,7 @@ class Gateway {
 
   onHttp(req, res) {
     if (this.api && this.api.handle(req, res)) return;
+    if (this.admin && this.admin.handle(req, res)) return;   // the control room: answers only when ADMIN_ENABLE=1
     const url = (req.url || '/').split('?')[0];
     if (req.method === 'GET' && (url === '/' || url === '/health')) {
       const body = JSON.stringify(Object.assign({ ok: true, name: 'draen-server', pv: PR.version, rv: R.version, max: this.cfg.MAX_PLAYERS,
