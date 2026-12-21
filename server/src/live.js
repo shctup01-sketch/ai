@@ -206,7 +206,7 @@ class Live {
   tick() {
     this.tk++;
     for (const r of this.realms.values()) { if (!r.wild || !r.ps.size) continue; const ps = [...r.ps.values()];
-      if (this.tk % 50 === 0) for (const p of ps) { const row = this.db.char(p.cid); if (row) { const c = this.capOf(row); p.cap = c.cap; p.lvS = c.lv; } }
+      for (const p of ps) if ((p.id + this.tk) % 50 === 0) { const row = this.db.char(p.cid); if (row) { const c = this.capOf(row); p.cap = c.cap; p.lvS = c.lv; } }   /* each player once every 5 s, spread over the ticks instead of everyone in one */
       const now = Date.now() / 1000;
       for (const [q, mob, v, k] of r.wild.tick(0.1, ps)) { if (q.pet) { this.send(q.own, { t: 'mh', id: mob.id, v, k, pt: q.i }); continue; }
         if (k[0] === 'd' && k[1] === 'b' && k[2] === ':') { this.send(q, { t: 'db', id: mob.id, k: k.slice(3), lv: mob.lv }); continue; }   /* a debuff that took: the client shows and runs it */
@@ -214,7 +214,7 @@ class Live {
       for (const p of ps) if (!p.down && !p.dead && p.hpE != null && p.hpE <= 0 && now - (p.hpT || 0) > 1.5) this.down(p); }
     for (const r of this.realms.values()) for (const p of r.ps.values()) {
       let vis = r.near(p, VIEW_X, VIEW_Z);
-      if (vis.length > MAX_SEEN) { const x = p.x, z = p.z; vis.sort((a, b) => ((a.x - x) ** 2 + (a.z - z) ** 2) - ((b.x - x) ** 2 + (b.z - z) ** 2)); vis.length = MAX_SEEN; }
+      if (vis.length > MAX_SEEN) { const x = p.x, z = p.z; for (const q of vis) q._d = (q.x - x) ** 2 + (q.z - z) ** 2; vis.sort((a, b) => a._d - b._d || a.id - b.id); vis.length = MAX_SEEN; }   /* each distance worked out once, not in every comparison */
       const A = [], U = [], R = p.gone || []; p.gone = null; const now = new Set();
       for (const q of vis) { now.add(q.id); const s = p.seen.get(q.id);
         if (!s || s.av !== q.av) { A.push([q.id, q.nm, q.ap, q.x, q.z, q.d, q.a]); p.seen.set(q.id, { mv: q.mv, av: q.av }); }

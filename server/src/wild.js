@@ -56,16 +56,24 @@ class Wild {
     if (chase && T.aggro > 0 && !s.boss) { m.st = 'chase'; m.seek = 1; m.tgt = chase; }
     s.mob = m; this.mobs.set(m.id, m); if (s.boss && this.onBoss) this.onBoss(s.type, 'spawn'); return m;
   }
+  // ---- who is where, in 16 m squares, rebuilt each tick: a crowd in one place must not cost players x monsters
+  grid(ps) { const g = new Map(), C = SF.C; let i = 0; for (const q of ps) { q._i = i++; const k = Math.floor(q.x / 100 / C) + ',' + Math.floor(q.z / 100 / C); let L = g.get(k); if (!L) g.set(k, L = []); L.push(q); } this.pg = g; this.pset = new Set(ps); }
+  // the players within r of a point, in the order they stand in ps (so choices among them stay as they were)
+  around(x, z, r) { const C = SF.C, g = this.pg, L = [], i0 = Math.floor((x - r) / C), i1 = Math.floor((x + r) / C), j0 = Math.floor((z - r) / C), j1 = Math.floor((z + r) / C);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = g.get(i + ',' + j); if (c) for (const q of c) L.push(q); } if (L.length > 1) L.sort((a, b) => a._i - b._i); return L; }
+  // how far the nearest player is, looking no farther than r (1e9 when nobody is that near)
+  nearD(x, z, r) { const C = SF.C, g = this.pg, i0 = Math.floor((x - r) / C), i1 = Math.floor((x + r) / C), j0 = Math.floor((z - r) / C), j1 = Math.floor((z + r) / C); let dn = 1e9;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = g.get(i + ',' + j); if (c) for (const q of c) { const d = Math.hypot(q.x / 100 - x, q.z / 100 - z); if (d < dn) dn = d; } } return dn <= r ? dn : 1e9; }
   // wake the sites round each player: as one arrives (a jump of over 20 m) everything not right beside them fills in,
   // afterwards a site comes back only out of sight (22 m or more from everyone)
   scan(ps) {
-    const now = this.now() / 1000, C = SF.C;
+    const now = this.now() / 1000, C = SF.C, seen = new Map(); if (!this.pg || this.pgFor !== ps) { this.grid(ps); this.pgFor = ps; }
     for (const p of ps) {
       const px = p.x / 100, pz = p.z / 100, fill = now < (p.fillT || 0);
       const sites = this.fixed.filter(s => Math.abs(s.x - px) < SF.R + 2 && Math.abs(s.z - pz) < SF.R + 2), i0 = Math.floor((px - SF.R) / C), i1 = Math.floor((px + SF.R) / C), j0 = Math.floor((pz - SF.R) / C), j1 = Math.floor((pz + SF.R) / C);
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const s of this.cell(i, j).s) sites.push(s);
       for (const s of sites) { if (s.mob || now < s.ready) continue; const d = Math.hypot(s.x - px, s.z - pz); if (d > SF.R) continue;
-        let dmin = 1e9; for (const q of ps) dmin = Math.min(dmin, Math.hypot(s.x - q.x / 100, s.z - q.z / 100)); if (dmin < (fill ? 9 : 22)) continue;
+        let dmin = seen.get(s); if (dmin === undefined) seen.set(s, dmin = this.nearD(s.x, s.z, 22)); if (dmin < (fill ? 9 : 22)) continue;   /* the nearest player, found once per site and scan */
         this.spawn(s, !fill && !p.dead && !p.safe ? p : null); }
     }
     if (this.cells.size > 4000) for (const [k, c] of this.cells) if (!c.s.some(s => s.mob)) this.cells.delete(k);
@@ -96,7 +104,7 @@ class Wild {
     if (best) this.ticket(best, { t: m.type, e: m.el ? 1 : 0, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id });
   }
   // a pet target counts while its owner is here and still has it out; when it goes, the monster turns on the owner
-  tgtOf(m, ps) { const q = m.tgt; if (!q) return null; if (q.pet) { const o = q.own; if (!ps.includes(o) || o.dead) return null; if (!q.dead && o.pets && o.pets[q.i] === q) return q; m.tgt = o; return o; } return ps.includes(q) && !q.dead ? q : null; }
+  tgtOf(m, ps) { const q = m.tgt; if (!q) return null; if (q.pet) { const o = q.own; if (!(this.pset ? this.pset.has(o) : ps.includes(o)) || o.dead) return null; if (!q.dead && o.pets && o.pets[q.i] === q) return q; m.tgt = o; return o; } return (this.pset ? this.pset.has(q) : ps.includes(q)) && !q.dead ? q : null; }
   // the dragon's next attack
   dpick(m, now, dP) { if (!m.roared) { m.roared = 1; m.av = 'skill'; m.cool = 2.6; return; } const r = this.R(); if (now >= (m.bcd || 0) && r < 0.3) return this.breath(m, now, dP); m.av = r < 0.58 ? null : r < 0.8 ? 'claw' : 'tail'; m.cool = 2.3 + this.R() * 0.7; }
   breath(m, now, dP) { m.bcd = now + 10 + this.R() * 5; m.av = 'breath'; m.cool = 3.2; m.btk = 0; m.bg = Math.max(DRJ.fwd * HS * (m.T.dsc || 1) + 1.6, Math.min(13, (dP || 6) + 1)); }
@@ -108,9 +116,9 @@ class Wild {
   roll(m, p, mul) { const D = m.T.dmg, f = p.def || {}; return Math.max(1, Math.round((dice(D[0], D[1], this.R) + D[2]) * mul) - (f.dr || 0)); }
   // ---- the AI, once per tick for each awake monster (dt in seconds); hits on players come back as [player, monster, v, kind]
   tick(dt, ps) {
-    const now = this.now() / 1000, T = this.T, out = []; this.pf = 3; this.scanT -= dt; if (this.scanT <= 0) { this.scanT = 0.5; this.scan(ps); }
+    const now = this.now() / 1000, T = this.T, out = []; this.pf = 3; this.grid(ps); this.pgFor = ps; this.mg = null; this.scanT -= dt; if (this.scanT <= 0) { this.scanT = 0.5; this.scan(ps); }
     for (const m of this.mobs.values()) {
-      let dn = 1e9, near = null; for (const q of ps) { const d = Math.hypot(q.x / 100 - m.x, q.z / 100 - m.z); if (d < dn) { dn = d; near = q; } }
+      const dn = this.nearD(m.x, m.z, WAKE);   /* beyond WAKE nobody counts: the monster is asleep either way */
       if (m.dead) { m.deadT += dt; m.aT += dt; if (m.deadT > SF.CORPSE) { const s = m.site, Tt = m.T; s.ready = s.boss ? bossAt(s.type, now * 1000, 1, this.salt) / 1000 : now + Tt.re * SF.COOL * (0.8 + this.R() * 0.6);   /* 우두머리는 다음 출몰 시각에 */ if (!s.boss && !s.jit) this.rest.set(s.k, s.ready); s.mob = null; this.mobs.delete(m.id); m.gone = 1; } continue; }
       // a calm monster nobody is near heals, and after a while goes (it comes back when someone comes)
       const calm = m.st !== 'chase'; if (dn > SF.FAR && calm) { if (m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * 0.05 * dt); else { m.awayT += dt; if (m.awayT > SF.AWAY && !m.T.elite) { m.site.mob = null; this.mobs.delete(m.id); m.gone = 1; continue; } } } else m.awayT = 0;
@@ -119,7 +127,7 @@ class Wild {
       const Tt = m.T; let Q = this.tgtOf(m, ps);
       // first attackers see a player within 1.5x their aggro range, from farther (2x + 4 m) one who is moving and in plain sight
       if (Tt.aggro && m.st !== 'chase' && now > m.seeT) { m.seeT = now + 0.15 + this.R() * 0.1;
-        for (const q of ps) { if (q.dead || q.safe) continue; const d = Math.hypot(q.x / 100 - m.x, q.z / 100 - m.z), nr = Tt.aggro * 1.5, far = now - (q.mvT || 0) < 1.5 ? Tt.aggro * 2 + 4 : nr;
+        for (const q of this.around(m.x, m.z, Tt.aggro * 2 + 4)) { if (q.dead || q.safe) continue; const d = Math.hypot(q.x / 100 - m.x, q.z / 100 - m.z), nr = Tt.aggro * 1.5, far = now - (q.mvT || 0) < 1.5 ? Tt.aggro * 2 + 4 : nr;
           if (d < nr || (d < far && T.clearLine(m.x, m.z, q.x / 100, q.z / 100))) { m.st = 'chase'; m.tgt = Q = q; m.path = null; break; } } }
       if (m.st === 'chase' && (!Q || (Q.safe && now > (m.prov || 0)))) { m.st = 'home'; m.tgt = null; m.seek = 0; m.path = null; Q = null; }
       if (m.st === 'home' && m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * 0.06 * dt);
@@ -162,6 +170,9 @@ class Wild {
   }
   // the monsters a player is shown, as rows: [id, type, x cm, z cm, dir, anim, hp, max, flags (1 elite, 2 comes in seeking)]
   row(m) { return [m.id, m.type, Math.round(m.x * 100), Math.round(m.z * 100), m.d, this.code(m), Math.ceil(m.hp), m.max, (m.el ? 1 : 0) | (m.seek ? 2 : 0)]; }
-  near(p) { const px = p.x / 100, pz = p.z / 100, L = []; for (const m of this.mobs.values()) if (Math.abs(m.x - px) < VIEW && Math.abs(m.z - pz) < VIEW + 12) L.push(m); return L; }
+  near(p) { const px = p.x / 100, pz = p.z / 100, L = [], C = 32; let g = this.mg;
+    if (!g) { g = this.mg = new Map(); for (const m of this.mobs.values()) { const k = Math.floor(m.x / C) + ',' + Math.floor(m.z / C); let c = g.get(k); if (!c) g.set(k, c = []); c.push(m); } }   /* built once a tick, used by every player */
+    const i0 = Math.floor((px - VIEW) / C), i1 = Math.floor((px + VIEW) / C), j0 = Math.floor((pz - VIEW - 12) / C), j1 = Math.floor((pz + VIEW + 12) / C);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = g.get(i + ',' + j); if (c) for (const m of c) if (!m.gone && Math.abs(m.x - px) < VIEW && Math.abs(m.z - pz) < VIEW + 12) L.push(m); } return L; }
 }
 module.exports = { Wild, sfH, sfRich, A, AV, mrEv, dbChance };
