@@ -1,11 +1,11 @@
 name: Deploy game
 
-# Publishes the pixel game to the gh-pages branch, which GitHub Pages serves.
+# Publishes the game to the gh-pages branch, which GitHub Pages serves.
 # Every push that touches the game goes live a minute or two later.
 on:
   push:
     branches: [main, ccr-7c6b1095-v7y1gf]
-    paths: ['pixel/**', 'dino/models/**', 'zombie/**', 'strategy/**', 'rpg/**', 'tools/build/**', '.github/workflows/deploy-game.yml']
+    paths: ['web/**', 'zombie/**', 'strategy/**', 'rpg/**', 'tools/build/**', '.github/workflows/deploy-game.yml']
   workflow_dispatch:
 
 permissions:
@@ -24,11 +24,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Assemble site
         run: |
-          sh pixel/build.sh
-          mkdir -p site/models
-          cp pixel/index.html pixel/version.json pixel/sw.js pixel/manifest.webmanifest pixel/privacy.html pixel/terms.html pixel/*.png site/
-          cp dino/models/*.b64.txt dino/models/props.json dino/models/LICENSE-*.txt site/models/
-          cp -r pixel/art site/art
+          mkdir -p site
+          cp web/index.html web/sw.js site/
           cp -r zombie site/zombie
           cp -r strategy site/strategy
           cp -r rpg site/rpg
