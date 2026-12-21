@@ -237,3 +237,14 @@ test('wild: the detection choice — a calm kind stays calm by default, notices 
   assert.equal(run({ aggro: 0, ag0: 3, boss: 0 }, 0), false); assert.equal(run({ aggro: 0, ag0: 3, boss: 0 }, 1), true); assert.equal(run({ aggro: 0, ag0: 0, boss: 0 }, 1), true);
   assert.equal(run({ aggro: 3, ag0: 3, boss: 0 }, 0), true); assert.equal(run({ aggro: 3, ag0: 3, boss: 0 }, 2), false); assert.equal(run({ aggro: 3, ag0: 3, boss: 1 }, 2), true);
 });
+
+test('live: the detection choice is kept only for a character that bought the look change ticket', async () => {
+  const B = await boot();
+  try {
+    const ka = await B.acct('dddd', '사아'), a = await B.join(ka, -9504, 5544), p = [...B.live.byAcc.values()][0], wait = () => new Promise(r => setTimeout(r, 150));
+    a.send({ t: 'det', v: 2 }); await wait(); assert.equal(p.det, 0);
+    const row = B.live.db.char(p.cid), d = JSON.parse(row.data); d.cb = { look: 1 }; B.live.db.saveChar(row.acc, row.cid, d);
+    a.send({ t: 'det', v: 2 }); await wait(); assert.equal(p.det, 2); a.send({ t: 'det', v: 1 }); await wait(); assert.equal(p.det, 1); a.send({ t: 'det', v: 7 }); await wait(); assert.equal(p.det, 0);
+    a.ws.close();
+  } finally { B.stop(); }
+});
