@@ -1649,9 +1649,15 @@ const arcOn = () => CID === 'archer' && !NET && P.anim === 'atk' && P.swing === 
 const canWear = it => it.k !== 'wpn' ? (!it.cls || it.cls.indexOf(CID[0]) >= 0) && (!it.dj || CID !== 'archer' || S.job === 'd') : CID === 'archer' ? /bow/.test(it.wt) : CID === 'mage' ? it.wt === 'staff' : !/bow|staff/.test(it.wt);   // each class swings only what it has motions for: 기사 근접 무기, 궁수 활, 마법사 지팡이
 { if (!Array.isArray(S.bag)) S.bag = []; if (!S.kit) S.kit = {};
   { const MPR = { mp1: 60, mp2: 200, mp3: 600 }; let g = 0; S.bag = S.bag.filter(b => { if (!b || !MPR[b.id]) return true; g += MPR[b.id] * (b.n || 1); return false; }); if (g) { S.gold += g; setTimeout(() => log(`즉시 회복 마나 물약이 없어져 산 값으로 돌려드렸습니다. (+${g.toLocaleString()} 루엔)`), 1500); } }   // 하급·중급·상급 마나 물약을 없앤 뒤 (마나 물약은 지혜의 물약 하나)
-  { const OLD = { ident: 28, uncurse: 80 }; let g = 0; S.bag = S.bag.filter(b => { if (!b || !OLD[b.id]) return true; g += OLD[b.id] * (b.n || 1); return false; }); if (g) { S.gold += g; setTimeout(() => log(`확인 주문서와 해제 주문서가 없어져 상점 판매가로 돌려드렸습니다. (+${g.toLocaleString()} 루엔)`), 1500); } }   /* 장비의 축복·저주·미확인을 없앤 뒤 */
+  { const OLD = { ident: 28, uncurse: 80 }; let g = 0; S.bag = S.bag.filter(b => { if (!b || !OLD[b.id]) return true; g += OLD[b.id] * (b.n || 1); return false; }); if (g && !ONL) { S.gold += g; setTimeout(() => log(`확인 주문서와 해제 주문서가 없어져 상점 판매가로 돌려드렸습니다. (+${g.toLocaleString()} 루엔)`), 1500); } }   /* 장비의 축복·저주·미확인을 없앤 뒤 */
   S.bag = S.bag.filter(b => b && IT[b.id]);
   { const cl = b => { if (b && typeof b === 'object') { delete b.un; delete b.bl; } }; S.bag.forEach(cl); for (const k in S.eq || {}) cl(S.eq[k]); }
+  { const OLD = { ident: 28, uncurse: 80 }, cl = b => { if (b && typeof b === 'object') { delete b.un; delete b.bl; } }; let g = 0;   /* 가방 밖(혈맹 창고·거래소·자판대)에 남은 옛 물건: 없는 물건은 빼고, 옛 주문서 값은 돌려준다 (온라인은 서버가 시작할 때 정리한다) */
+    const sift = (L, back) => Array.isArray(L) ? L.filter(x => { const id = x && (x.b ? x.b.id : x.id); if (id && IT[id]) { cl(x.b || x); return true; } g += back(x, id); return false; }) : L, val = (x, id) => (OLD[id] || 0) * Math.max(1, (x && x.n) | 0);
+    if (S.gd && typeof S.gd === 'object') S.gd.wh = sift(S.gd.wh, val) || [];
+    if (S.mk && Array.isArray(S.mk.ls)) S.mk.ls = sift(S.mk.ls, (x, id) => val(x, id) + ((x && x.g) | 0));
+    if (S.vd && typeof S.vd === 'object') { S.vd.sell = sift(S.vd.sell, val) || []; S.vd.buy = sift(S.vd.buy, x => (x && x.esc) | 0) || []; S.vd.got = sift(S.vd.got, val) || []; }
+    if (g && !ONL) { S.gold += g; setTimeout(() => log(`창고와 판매 목록에 남아 있던 옛 주문서를 상점 판매가로 돌려드렸습니다. (+${g.toLocaleString()} 루엔)`), 1800); } }
   if (!S.ch) { if (!S.eq) S.eq = {}; }   // no character chosen yet (the pick screen reloads the page): the kit is handed out after that
   else { if (S.eq && S.eqc !== CID) { for (const k in S.eq) if (S.eq[k]) S.bag.push(S.eq[k]); S.eq = null; }   // another class was chosen: its gear goes to the bag
     if (S.eq) { let lost = false; for (const k in S.eq) if (S.eq[k] && !IT[S.eq[k].id]) { delete S.eq[k]; lost = lost || k === 'wpn'; } if (lost && KIT[CID] && KIT[CID].wpn) S.eq.wpn = { id: KIT[CID].wpn, en: 0 }; }   // gear that no longer exists in the game (crossbows) is dropped; a lost weapon is replaced by the class's starting one
