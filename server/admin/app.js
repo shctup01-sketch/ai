@@ -1,0 +1,199 @@
+'use strict';
+/* The control room's screen. It only shows what /admin/api says and sends the few changes an owner may make. */
+(() => {
+const $ = i => document.getElementById(i);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = n => Math.round(n || 0).toLocaleString('en-US');
+/* big 루엔 amounts in the units people say: 만 · 억 */
+const won = n => { const a = Math.abs(n || 0), s = n < 0 ? '-' : ''; return a >= 1e8 ? s + (a / 1e8).toFixed(a >= 1e9 ? 1 : 2) + '억' : a >= 1e4 ? s + num(a / 1e4) + '만' : s + num(a); };
+const KST = 9 * 3600e3, DAY = 86400e3, WD = ['일', '월', '화', '수', '목', '금', '토'];
+const p2 = n => String(n).padStart(2, '0');
+const kst = t => new Date(t + KST);   /* read with getUTC*: the server keeps Korean time */
+const hm = t => { const d = kst(t); return p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()); };
+const when = t => { if (!t) return '-'; const d = kst(t); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} (${WD[d.getUTCDay()]}) ${hm(t)}`; };
+const dayLabel = day => { const d = new Date(day * DAY); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} (${WD[d.getUTCDay()]})`; };
+const SC = ['g', 'y', 'r'], SN = ['정상', '주의', '위험'];
+const pill = (s, t) => `<span class="pill ${s}">${esc(t)}</span>`;
+const TABS = [['home', '한눈에'], ['drop', '드랍', 'drops'], ['boss', '보스', 'boss'], ['econ', '경제', 'economy'], ['people', '접속자', 'people'], ['watch', '이상 징후', 'alerts'], ['pay', '결제·설정', 'pay'], ['access', '관리자']];
+const GO = { pay: 'pay', drops: 'drop', alerts: 'watch', boss: 'boss', economy: 'econ', people: 'people', server: 'people' };
+const ROLE = { owner: '총괄', operator: '운영자', viewer: '보기 전용' };
+const ERR = { bad_login: '아이디, 비밀번호 또는 인증 숫자가 맞지 않아요.', locked: '여러 번 틀려서 잠시 잠겼어요. 1분 뒤에 다시 해 주세요.', slow_down: '너무 빨리 여러 번 시도했어요. 잠시 뒤에 다시 해 주세요.', need_code: '인증 앱의 숫자 6자리를 넣어 주세요.', role: '이 일을 할 권한이 없어요.', bad_input: '입력한 값을 다시 확인해 주세요.', id_taken: '이미 있는 아이디예요.', event_exists: '이미 예약됐거나 진행 중인 이벤트가 있어요. 먼저 끄고 다시 해 주세요.', forbidden: '요청이 막혔어요. 화면을 새로 고쳐 주세요.', off: '운영실이 꺼져 있어요.' };
+const say = e => ERR[e] || '잘 안 됐어요. 잠시 뒤에 다시 해 주세요.';
+
+let me = null, lights = {}, D = null, pendAdj = {}, dur = 'week', evMult = 1.5, evHours = 48, timer = 0, dlgDo = null;
+
+async function api(m, p, body) {
+  const r = await fetch('/admin/api/' + p, { method: m, credentials: 'same-origin', headers: m === 'GET' ? {} : { 'content-type': 'application/json', 'x-requested-with': 'draen-admin' }, body: body ? JSON.stringify(body) : undefined });
+  let j = null; try { j = await r.json(); } catch (e) { }
+  if (r.status === 401 && p !== 'login') { showLogin(); throw new Error('login'); }
+  if (!r.ok) { const e = new Error((j && j.err) || 'server'); e.wait = j && j.wait; throw e; }
+  return j || {};
+}
+let tt; const toast = m => { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, 4000); };
+const confirmBox = (title, lines, note, yes, fn) => { $('dlgh').textContent = title; $('dlglist').innerHTML = lines.map(l => `<li>${esc(l)}</li>`).join(''); $('dlgnote').textContent = note || ''; $('yes').textContent = yes || '적용하기'; dlgDo = fn; $('dlg').showModal(); };
+
+/* ---- login */
+function showLogin() { clearInterval(timer); me = null; $('app').hidden = true; $('login').hidden = false; $('lpw').value = ''; $('lcode').value = ''; $('enroll').hidden = true; $('lcl').hidden = true; $('lerr').textContent = ''; }
+$('lf').addEventListener('submit', async ev => {
+  ev.preventDefault(); $('lerr').textContent = ''; const b = { id: $('lid').value.trim().toLowerCase(), pw: $('lpw').value, code: $('lcode').value.trim() };
+  try { const r = await api('POST', 'login', b);
+    if (r.enroll) { $('ekey').textContent = r.enroll.secret.replace(/(.{4})/g, '$1 ').trim(); $('enroll').hidden = false; $('lcl').hidden = false; $('lcode').focus(); return; }
+    $('login').hidden = true; start();
+  } catch (e) { if (e.message === 'need_code') { $('lcl').hidden = false; $('lcode').focus(); } $('lerr').textContent = say(e.message); }
+});
+$('out').addEventListener('click', async () => { try { await api('POST', 'logout', {}); } catch (e) { } showLogin(); });
+
+/* ---- tabs */
+function tabs() { $('tabs').innerHTML = TABS.map(([k, n, l]) => { const s = l && lights[l] != null ? lights[l] : null; return `<a href="#${k}" data-k="${k}">${s != null ? `<s style="background:var(--${SC[s]})" title="${SN[s]}"></s>` : ''}${n}</a>`; }).join(''); mark(); }
+const cur = () => { const k = location.hash.slice(1); return TABS.some(t => t[0] === k) ? k : 'home'; };
+function mark() { const k = cur(); document.querySelectorAll('#tabs a').forEach(a => a.dataset.k === k ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); const c = document.querySelector('#tabs a[aria-current]'); if (c) $('tabs').scrollLeft = c.offsetLeft - 16; }
+function show() { const k = cur(); for (const [t] of TABS) $(t).hidden = t !== k; mark(); $('pend').hidden = k !== 'drop' || !changes().length; load(k); }
+addEventListener('hashchange', () => { show(); scrollTo(0, 0); });
+const LOAD = { home, drop, boss, econ, people, watch, pay, access };
+async function load(k) { try { await LOAD[k](); } catch (e) { if (e.message !== 'login') toast(say(e.message)); } }
+
+/* ---- 한눈에 */
+async function home() {
+  const S = await api('GET', 'summary'); lights = {}; for (const l of S.lights) lights[l.k] = l.s; lights.pay = lights.pay;
+  const red = S.lights.filter(l => l.s === 2).length, yel = S.lights.filter(l => l.s === 1).length;
+  $('headline').textContent = red ? `바로 손볼 것 ${red}개${yel ? `, 오늘 볼 것 ${yel}개` : ''}가 있어요` : yel ? `대체로 괜찮아요. 오늘 볼 것 ${yel}개` : '오늘 드라엔은 모두 정상이에요';
+  $('asof').textContent = when(S.now) + ' 기준 · 1분마다 새로 불러와요';
+  $('lamps').innerHTML = S.lights.map(l => `<a class="lamp ${SC[l.s]}" href="#${GO[l.k] || 'home'}"><span class="dot ${SC[l.s]}">${SN[l.s]}</span><span><b>${esc(l.name)}</b><small>${esc(l.say)}</small></span></a>`).join('');
+  $('big').innerHTML = S.big.map(b => `<div>${esc(b.name)}<b>${b.unit === '루엔' ? (b.v > 0 ? '+' : '') + won(b.v) : num(b.v) + esc(b.unit)}</b></div>`).join('');
+  tabs();
+}
+
+/* ---- 드랍 */
+const oneIn = r => { if (r.fixed) return '보스를 잡으면 반드시 나와요'; if (!r.one_in) return '지금은 나오는 곳이 없어요'; const [a, b] = r.one_in, boss = /_boss$/.test(r.key), u = boss ? '번 잡으면' : '마리 잡으면';
+  return a === b ? `약 ${num(a)}${u} 1개` : `약 ${num(a)}~${num(b)}${u} 1개 (몬스터마다 달라요)`; };
+const rowLight = (r, early) => { if (!r.goal || early) return null; const x = r.forecast / r.goal; return x > 2 ? 2 : x > 1.3 || x < 0.5 ? 1 : 0; };
+const lvIdx = m => D.levels.findIndex(l => l.mult === m);
+const setOf = r => r.scheduled ? r.scheduled.mult : r.active ? r.active.mult : 1;   /* what is already chosen for this row */
+const changes = () => D ? D.rows.filter(r => r.can && pendAdj[r.key] != null && pendAdj[r.key] !== setOf(r)) : [];
+async function drop() { D = await api('GET', 'drops'); drawDrop(); }
+function drawDrop() {
+  const own = me.role === 'owner';
+  $('dweek').textContent = `이번 주: ${when(D.week_start)} ~ ${when(D.week_end)}` + (D.early ? ' · 이번 주가 시작된 지 하루가 안 되어 아직 색으로 판단하지 않아요.' : '');
+  const on = D.rows.filter(r => r.active || r.scheduled);
+  $('onlist').innerHTML = on.length ? on.map(r => { const a = r.scheduled || r.active, sch = !!r.scheduled;
+    return `<div class="row line"><div><b>${esc(r.name)}</b><br><span class="sample">${esc(a.name)} ×${a.mult} · ${a.dur === 'week' ? '이번 주만 (월요일 0시에 끝)' : '끌 때까지'} · ${sch ? when(a.start_at) + '부터 적용 예정' : when(a.start_at) + '부터 적용 중'} · ${esc(a.by)}</span></div>${own ? `<button type="button" data-rev="${esc(r.key)}">되돌리기</button>` : ''}</div>`; }).join('')
+    : '<p class="sample">적용 중인 조정이 없어요. 모든 확률이 자동 값 그대로예요.</p>';
+  $('dur').innerHTML = [['week', '이번 주만'], ['keep', '끌 때까지']].map(([k, n]) => `<button type="button" aria-pressed="${dur === k}" data-d="${k}">${n}</button>`).join('');
+  $('drops').innerHTML = D.rows.map(r => { const s = rowLight(r, D.early), max = Math.max(r.goal || 0, r.forecast, r.sofar, 1) * 1.15, col = `var(--${SC[s || 0]})`, base = setOf(r), a = pendAdj[r.key] != null ? pendAdj[r.key] : base, L = D.levels[lvIdx(a)];
+    const exp = Math.round(r.sofar + (r.forecast - r.sofar) * (a / (r.mult || 1)));
+    return `<div class="card"><div class="row"><div><h3>${esc(r.name)}</h3><span class="sample">지금 확률: ${oneIn(r)}</span></div>${s == null ? pill('n', r.goal ? '판단 전' : '목표 없음') : pill(SC[s], SN[s])}</div>
+<div class="bar" aria-hidden="true"><span style="width:${r.forecast / max * 100}%;background:${col};opacity:.3"></span><span style="width:${r.sofar / max * 100}%;background:${col}"></span>${r.goal ? `<i style="left:${r.goal / max * 100}%"></i>` : ''}</div>
+<div class="cap"><span>지금까지 <b>${num(r.sofar)}</b></span><span>이대로면 일요일까지 <b>${num(r.forecast)}</b></span>${r.goal ? `<span>목표 <b>${num(r.goal)}</b></span>` : ''}</div>
+${r.fixed ? '<p class="sample top8">보스가 반드시 주는 것은 조정하지 않아요.</p>' : !r.can ? '' : own ? `<label for="r-${r.key}" class="effect own">조정: <b>${esc(L.name)}</b>${a !== base ? ` → 일요일까지 약 ${num(exp)}${r.goal ? ` (목표 ${num(r.goal)})` : ''} · 아직 적용 안 됨` : ''}<input type="range" id="r-${r.key}" min="0" max="${D.levels.length - 1}" step="1" value="${lvIdx(a)}" data-id="${r.key}" aria-valuetext="${esc(L.name)}"></label>` : `<p class="effect">조정: <b>${esc(D.levels[lvIdx(r.mult)].name)}</b></p>`}</div>`; }).join('');
+  const e = D.event;
+  $('evnow').innerHTML = e ? `${e.state === 'active' ? '지금 진행 중' : '예약됨'}: <b>${e.mult}배</b> · ${when(e.start_at)} ~ ${when(e.end_at)}${e.exclude_rare ? ' · 귀한 물건은 빼고' : ' · 귀한 물건도 함께'} ${own ? '<button type="button" id="evoff" class="small">이벤트 끄기</button>' : ''}` : '지금은 이벤트가 없어요.';
+  $('evform').hidden = !!e;
+  $('evm').innerHTML = [[1.5, '1.5배 (주말)'], [2, '2배 (명절)']].map(([v, n]) => `<button type="button" aria-pressed="${evMult === v}" data-v="${v}">${n}</button>`).join('');
+  $('evh').innerHTML = [24, 48, 72].map(h => `<button type="button" aria-pressed="${evHours === h}" data-h="${h}">${h}시간</button>`).join('');
+  pend();
+}
+function pend() { const ch = changes(); $('pend').hidden = cur() !== 'drop' || !ch.length; $('pendtxt').textContent = `바꾼 것 ${ch.length}개, 아직 적용 안 됨`; }
+$('drops').addEventListener('input', e => { const id = e.target.dataset.id; if (!id) return; pendAdj[id] = D.levels[+e.target.value].mult; drawDrop(); const r = $('r-' + id); if (r) r.focus(); });
+$('dur').addEventListener('click', e => { const k = e.target.dataset.d; if (k) { dur = k; drawDrop(); } });
+$('undo').addEventListener('click', () => { pendAdj = {}; drawDrop(); });
+$('apply').addEventListener('click', () => { const ch = changes(); if (!ch.length) return;
+  confirmBox('이렇게 바꿀까요?', ch.map(r => { const m = pendAdj[r.key], L = D.levels[lvIdx(m)]; return `${r.name}: ${L.name} ×${m}` + (m === 1 ? ' (자동 값으로, 바로)' : ` · ${dur === 'week' ? '이번 주만' : '끌 때까지'}`); }),
+    '다음 정각부터 적용되고 작업 기록에 남아요. 언제든 되돌리기로 바로 자동 값으로 돌아갈 수 있어요.', '적용하기', async () => {
+      for (const r of ch) { const m = pendAdj[r.key]; if (m === 1) await api('POST', 'drops/revert', { key: r.key }); else await api('POST', 'drops/override', { key: r.key, mult: m, dur }); }
+      pendAdj = {}; await drop(); toast('기록했어요. 다음 정각부터 적용돼요.'); }); });
+$('onlist').addEventListener('click', e => { const k = e.target.dataset.rev; if (!k) return; const r = D.rows.find(x => x.key === k);
+  confirmBox('자동 값으로 되돌릴까요?', [r.name + ': 지금 바로 자동 값으로'], '되돌리기는 기다리지 않고 바로 적용되고 작업 기록에 남아요.', '되돌리기', async () => { await api('POST', 'drops/revert', { key: k }); delete pendAdj[k]; await drop(); toast('자동 값으로 바로 돌아갔어요.'); }); });
+$('evm').addEventListener('click', e => { const v = e.target.dataset.v; if (v) { evMult = +v; drawDrop(); } });
+$('evh').addEventListener('click', e => { const h = e.target.dataset.h; if (h) { evHours = +h; drawDrop(); } });
+$('evgo').addEventListener('click', () => { const x = $('evx').checked;
+  confirmBox('전체 드랍 이벤트를 예약할까요?', [`모든 몬스터의 드랍 ${evMult}배`, `${evHours}시간 동안, 다음 정각부터`, x ? '젤·데이·명품·스킬북은 빼고' : '젤·데이·명품·스킬북도 함께 늘어나요'], '끝나는 시각이 되면 저절로 꺼져요. 작업 기록에 남아요.', '예약하기', async () => { await api('POST', 'drops/event', { mult: evMult, hours: evHours, exclude_rare: x }); await drop(); toast('이벤트를 예약했어요.'); }); });
+$('evnow').addEventListener('click', e => { if (e.target.id !== 'evoff') return; confirmBox('이벤트를 끌까요?', ['전체 드랍 이벤트를 지금 바로 끕니다'], '작업 기록에 남아요.', '끄기', async () => { await api('DELETE', 'drops/event'); await drop(); toast('이벤트를 껐어요.'); }); });
+
+/* ---- 보스 */
+const BST = { down: ['처치됨', 'g'], up: ['나와 있음', 'y'], late: ['오래 안 잡힘', 'r'], none: ['아직 안 나옴', 'n'] };
+async function boss() {
+  const B = await api('GET', 'bosses'), now = B.now, d = kst(now), nowMin = d.getUTCHours() * 60 + d.getUTCMinutes(), hNow = d.getUTCHours();
+  $('day').innerHTML = [0, 6, 12, 18, 24].map(h => `<span class="tk${h === 24 ? ' end' : ''}" style="left:${h / 24 * 100}%">${h}시</span>`).join('')
+    + B.rows.flatMap(r => r.hours.map(h => { const last = Math.max(...r.hours.filter(x => x <= hNow), -1), c = h > hNow ? 'var(--mute)' : h === last && r.state !== 'down' ? (r.state === 'late' ? 'var(--r)' : 'var(--y)') : 'var(--g)'; return `<span class="m" title="${esc(r.name)} ${h}시" style="left:${(h + 0.25) / 24 * 100}%;background:${c}"></span>`; })).join('')
+    + `<span class="now" style="left:${nowMin / 1440 * 100}%"></span>`;
+  $('bosses').innerHTML = B.rows.map(r => { const k = r.last_kill, st = BST[r.state] || BST.none;
+    return `<tr><td><b>${esc(r.name)}</b> <span class="sample">Lv${r.lv}</span></td><td>${r.hours.map(h => h + '시대').join(', ')}</td><td>${pill(st[1], st[0])}</td>
+<td>${k ? `${esc(k.by || '?')}${k.guild ? ` · ${esc(k.guild)}` : ''} · ${when(k.t)}${k.drops.length ? `<br><span class="sample">${esc(k.drops.join(', '))}</span>` : ''}` : '기록 없음'}</td>
+<td>${num(r.kills7)}번${r.top_guild ? `<br><span class="sample">${esc(r.top_guild.name)} 혈맹이 ${Math.round(r.top_guild.share * 100)}%</span>` : ''}</td></tr>`; }).join('');
+  stack();
+}
+
+/* ---- 경제 */
+async function econ() {
+  const E = await api('GET', 'economy?days=7'), T = E.total, mx = Math.max(...T.map(r => r.sum), 1), mn = Math.min(...T.map(r => r.sum), mx) * 0.9;
+  $('money').className = 'cols' + (T.length ? '' : ' none'); $('money').innerHTML = T.length ? T.map((r, i) => `<div class="${i === T.length - 1 ? 'hi' : ''}" style="height:${Math.max(3, (r.sum - mn) / Math.max(1, mx - mn) * 100)}%" title="${dayLabel(r.day)} ${won(r.sum)}"></div>`).join('') : '아직 잰 값이 없어요. 한 시간 안에 첫 값이 생겨요.';
+  $('moneyax').innerHTML = T.length ? `<span>${dayLabel(T[0].day)}</span><span>${dayLabel(T[T.length - 1].day)} · ${won(T[T.length - 1].sum)}</span>` : '';
+  $('grow').textContent = E.growth7 == null ? '일주일 전과 비교할 값이 아직 없어요.' : `일주일 전보다 ${E.growth7 >= 0 ? '+' : ''}${(E.growth7 * 100).toFixed(1)}% · 10%를 넘으면 노랑, 25%를 넘으면 빨강이 돼요.`;
+  const today = E.days[E.days.length - 1] || { kinds: {}, in: 0, out: 0 }, K = Object.entries(today.kinds).sort((a, b) => b[1] - a[1]), top = Math.max(...K.map(k => Math.abs(k[1])), 1);
+  $('flow').innerHTML = (K.length ? K.map(([n, v]) => `<div class="hbar"><span>${esc(n)}</span><div class="bar"><span style="width:${Math.abs(v) / top * 100}%;background:var(--${v >= 0 ? 'g' : 'r'})"></span></div><b>${v >= 0 ? '+' : ''}${won(v)}</b></div>`).join('') : '<p class="sample">오늘은 아직 기록이 없어요.</p>')
+    + `<p class="effect">오늘 ${today.in - today.out >= 0 ? '늘어난' : '줄어든'} 양: <b>${won(Math.abs(today.in - today.out))} 루엔</b>. 초록은 생긴 것, 빨강은 사라진 것이에요.</p>`;
+  $('prices').innerHTML = E.prices.length ? E.prices.map(p => { const c = p.change, s = c == null ? 'n' : c <= -0.3 ? 'y' : 'g'; return `<tr><td><b>${esc(p.name)}</b></td><td>${num(p.avg)} 루엔</td><td>${num(p.sold)}개</td><td>${pill(s, c == null ? '지난주 기록 없음' : (c >= 0 ? '+' : '') + Math.round(c * 100) + '%')}${c != null && c <= -0.3 ? ' <span class="sample">많이 풀려서 값이 내려가요</span>' : ''}</td></tr>`; }).join('') : '<tr><td colspan="4" class="sample">최근 7일 동안 거래소나 자판대에서 팔린 것이 없어요.</td></tr>';
+  stack();
+}
+
+/* ---- 접속자 */
+const CLS = { knight: '기사', archer: '궁수', mage: '마법사', druid: '드루이드' }, LVB = ['Lv1~10', 'Lv11~20', 'Lv21~30', 'Lv31~40', 'Lv41 이상'];
+async function people() {
+  const P = await api('GET', 'people');
+  $('pbig').innerHTML = [['지금 접속', num(P.online) + '명'], ['오늘 새로 가입', num(P.new_today) + '명'], ['가입한 사람', num(P.accounts) + '명'], ['7일 넘게 안 들어온 사람', Math.round(P.idle7 * 100) + '%']].concat(P.tick ? [['서버 처리 시간', (P.tick.ms || 0).toFixed(1) + 'ms']] : []).map(([n, v]) => `<div>${n}<b>${v}</b></div>`).join('');
+  const H = new Array(24).fill(0); for (const r of P.series) { const i = 23 - Math.min(23, Math.floor((P.now - r.t) / 3600e3)); if (r.n > H[i]) H[i] = r.n; }
+  const mx = Math.max(...H, 1), hi = H.indexOf(Math.max(...H));
+  $('hours').className = 'cols' + (P.series.length ? '' : ' none'); $('hours').innerHTML = P.series.length ? H.map((v, i) => `<div class="${i === hi ? 'hi' : ''}" style="height:${v / mx * 100}%" title="${23 - i}시간 전 최고 ${v}명"></div>`).join('') : '아직 기록이 없어요. 5분마다 한 번씩 쌓여요.';
+  $('peak').textContent = `최근 24시간 최고 ${num(P.peak)}명` + (P.cap ? ` · 서버 한도 ${num(P.cap)}명의 ${Math.round(P.peak / P.cap * 100)}%예요. 90%를 넘으면 노랑이 돼요.` : '');
+  const tot = P.levels.reduce((a, b) => a + b, 0) || 1, lm = Math.max(...P.levels, 1);
+  $('levels').innerHTML = P.levels.map((v, i) => `<div class="hbar"><span>${LVB[i]}</span><div class="bar"><span style="width:${v / lm * 100}%;background:var(--ink)"></span></div><b>${num(v)}명 · ${Math.round(v / tot * 100)}%</b></div>`).join('');
+  const C = Object.entries(P.classes).sort((a, b) => b[1] - a[1]), cm = Math.max(...C.map(c => c[1]), 1);
+  $('classes').innerHTML = C.length ? C.map(([k, v]) => `<div class="hbar"><span>${esc(CLS[k] || k)}</span><div class="bar"><span style="width:${v / cm * 100}%;background:var(--mute)"></span></div><b>${num(v)}명 · ${Math.round(v / tot * 100)}%</b></div>`).join('') : '<p class="sample">아직 캐릭터가 없어요.</p>';
+}
+
+/* ---- 이상 징후 */
+const AK = { macro: ['쉬지 않고 접속 중 (매크로 의심)', '사람은 보통 서너 시간마다 쉬어요. 12시간 넘게 거의 쉬지 않으면 자동 프로그램일 수 있어요.'], same_ip: ['한 주소에서 여러 캐릭터', '같은 인터넷 주소에서 캐릭터 여러 개가 한꺼번에 들어와 있어요. PC방일 수도, 작업장일 수도 있어요.'], mob_rush: ['한 몬스터에 사냥이 몰림', '귀한 것을 주는 몬스터라면 작업장이 몰렸을 수 있어요. 다음 주 자동 조정이 확률을 낮춰요.'], big_trade: ['큰 루엔을 1:1로 넘김', '현금 거래나 작업장 물건 넘기기일 수 있어요. 같은 혈맹 지원처럼 정상인 경우도 많아요.'] };
+const AST = { new: '새로 뜸', watch: '지켜보는 중', done: '확인 끝남' };
+async function watch() {
+  const A = await api('GET', 'alerts'), can = me.role !== 'viewer';
+  $('alerts').innerHTML = A.rows.length ? A.rows.map(a => { const k = AK[a.kind] || [a.kind, ''], done = a.state === 'done';
+    return `<div class="alert ${done ? 'n' : a.sev >= 2 ? 'r' : ''}"><div class="row"><h3>${esc(k[0])}</h3>${pill(done ? 'n' : a.sev >= 2 ? 'r' : 'y', AST[a.state] || a.state)}</div><p><b>${esc(a.detail)}</b></p><p class="sample">${esc(k[1])}</p><p class="sample">처음 보인 때 ${when(a.t)} · 마지막으로 보인 때 ${when(a.seen)}</p>${a.memo ? `<p class="effect">메모: ${esc(a.memo)}</p>` : ''}
+${can ? `<label class="top8">메모 (선택)<textarea data-memo="${a.n}" rows="1" maxlength="300">${esc(a.memo || '')}</textarea></label><div class="btns">${done ? `<button type="button" data-n="${a.n}" data-st="watch">다시 지켜보기</button>` : `${a.state !== 'watch' ? `<button type="button" data-n="${a.n}" data-st="watch">지켜보기</button>` : ''}<button type="button" class="main" data-n="${a.n}" data-st="done">확인 끝남</button>`}</div>` : ''}</div>`; }).join('')
+    : '<div class="card"><h3>살펴볼 일이 없어요</h3><p class="sample">10분마다 한 번씩 살펴봐요. 오래 쉬지 않는 접속, 한 주소의 여러 캐릭터, 한 몬스터에 몰린 사냥, 큰 루엔 거래를 찾아요.</p></div>';
+}
+$('alerts').addEventListener('click', async e => { const n = e.target.dataset.n; if (!n) return; const m = document.querySelector(`[data-memo="${n}"]`);
+  try { await api('POST', 'alerts/state', { n: +n, state: e.target.dataset.st, memo: m ? m.value : '' }); toast('기록했어요.'); await watch(); } catch (x) { if (x.message !== 'login') toast(say(x.message)); } });
+
+/* ---- 결제·설정 + 작업 기록 */
+const ACT = { login: '들어옴', 'login.fail': '로그인 실패', logout: '나감', 'admin.create': '관리자 추가', 'drop.schedule': '드랍 조정 예약', 'drop.apply': '드랍 조정 적용', 'drop.end': '드랍 조정 끝남', 'drop.revert': '드랍 조정 되돌림', 'event.schedule': '이벤트 예약', 'event.apply': '이벤트 시작', 'event.end': '이벤트 끝남', 'event.off': '이벤트 끔', 'alert.state': '이상 징후 처리', 'totp.enroll': '휴대폰 인증 연결' };
+async function pay() {
+  const [S, A] = await Promise.all([api('GET', 'settings'), api('GET', 'audit')]), bad = S.rows.filter(r => r.bad);
+  $('setwarn').innerHTML = bad.map(r => `<div class="alert r"><h3>${esc(r.name)}: ${esc(r.v)}</h3><p>${esc(r.why)}</p></div>`).join('');
+  $('sets').innerHTML = S.rows.map(r => `<tr><td>${esc(r.name)}</td><td>${pill(r.bad ? 'r' : 'n', r.v)}</td><td>${esc(r.why)}</td></tr>`).join('');
+  $('log').innerHTML = A.rows.length ? A.rows.map(r => `<li><time>${when(r.t)} · ${esc(r.admin === 'system' ? '자동' : r.admin)}</time><b>${esc(ACT[r.action] || r.action)}</b>${r.note ? ' · ' + esc(r.note) : ''}</li>`).join('') : '<li class="sample">아직 기록이 없어요.</li>';
+  stack();
+}
+
+/* ---- 관리자 */
+async function access() {
+  if (me.role !== 'owner') { $('admins').innerHTML = `<p>지금 들어온 사람: <b>${esc(me.id)}</b> (${ROLE[me.role]})</p><p class="sample">관리자 목록은 총괄만 볼 수 있어요.</p>`; return; }
+  const A = await api('GET', 'admins');
+  $('admins').innerHTML = `<table class="stack"><thead><tr><th>아이디</th><th>역할</th><th>휴대폰 인증</th><th>마지막 접속</th></tr></thead><tbody>${A.rows.map(r => `<tr><td><b>${esc(r.id)}</b></td><td>${ROLE[r.role] || esc(r.role)}</td><td>${r.totp_ok ? pill('g', '연결됨') : pill('y', '아직 안 함')}</td><td>${when(r.last_login)}</td></tr>`).join('')}</tbody></table>`; stack();
+}
+$('af').addEventListener('submit', async e => { e.preventDefault(); $('aerr').textContent = '';
+  try { await api('POST', 'admins', { id: $('aid').value.trim().toLowerCase(), pw: $('apw').value, role: $('arole').value }); $('af').reset(); toast('관리자를 추가했어요.'); await access(); } catch (x) { if (x.message !== 'login') $('aerr').textContent = say(x.message); } });
+
+/* narrow screens: each cell says which column it is */
+function stack() { for (const c of document.querySelectorAll('.stack td:not([data-l])')) { let i = 0, p = c; while ((p = p.previousElementSibling)) i += p.colSpan; const h = c.closest('table').rows[0].cells[i]; c.dataset.l = h ? h.textContent : ''; } }
+
+$('no').addEventListener('click', () => $('dlg').close());
+$('yes').addEventListener('click', async () => { const fn = dlgDo; dlgDo = null; $('dlg').close(); if (!fn) return; try { await fn(); } catch (e) { if (e.message !== 'login') toast(say(e.message)); } });
+
+async function start() {
+  try { me = await api('GET', 'me'); } catch (e) { return; }
+  $('login').hidden = true; $('app').hidden = false; document.body.classList.toggle('view', me.role !== 'owner'); $('who').textContent = `${me.id} · ${ROLE[me.role] || me.role}`;
+  tabs(); if (cur() !== 'home') { try { await home(); } catch (e) { } } show();
+  clearInterval(timer); timer = setInterval(() => { if (document.hidden || $('dlg').open) return; const k = cur(); if (k === 'drop' && changes().length) return; if (k === 'watch' && document.activeElement && document.activeElement.tagName === 'TEXTAREA') return; if (k === 'access') return; load(k); if (k !== 'home') home().catch(() => { }); }, 60000);
+}
+start();
+})();

@@ -25,7 +25,7 @@ async function boot(cfg) {
   const own = await login('boss_one', 'long-password-1');
   const tok = (await call('POST', '/api/register', { id: 'hero01', pw: 'abc123' })).j.tok, cid = (await call('POST', '/api/char', { srv: 'draen', ch: 'knight_m', nm: '용사', data: {} }, { authorization: 'Bearer ' + tok })).j.cid;
   const op = (name, a) => call('POST', '/api/op/' + cid, { op: name, a }, { authorization: 'Bearer ' + tok });
-  return { db, api, adm, stats, tune, ctl, call, login, own, op, cid, tick: ms => { now += ms; }, now: clock, stop: () => { srv.close(); api.close(); stats.close(); db.close(); } };
+  return { base, db, api, adm, stats, tune, ctl, call, login, own, op, cid, tick: ms => { now += ms; }, now: clock, stop: () => { srv.close(); api.close(); stats.close(); db.close(); } };
 }
 
 test('every page answers on an empty server; the lights say what is wrong in plain words', async () => {
@@ -92,5 +92,17 @@ test('the ten-minute look: long sessions, one address with many characters, a sp
     let r = await T.call('POST', '/admin/api/alerts/state', { n: K('macro')[0].n, state: 'done', memo: '확인함 <b>' }, T.own); assert.equal(r.s, 200);
     const done = (await T.call('GET', '/admin/api/alerts', null, T.own)).j.rows.find(a => a.kind === 'macro'); assert.equal(done.state, 'done'); assert.equal(done.memo, '확인함 b');
     assert.equal((await T.call('POST', '/admin/api/alerts/state', { n: 999, state: 'done' }, T.own)).s, 400);
+  } finally { T.stop(); }
+});
+
+test('the screen itself: served from /admin/ with no inline script, nothing outside the folder, and no link to it from the game', async () => {
+  const T = await boot();
+  try {
+    const get = async p => { const r = await fetch(T.base + p); return { s: r.status, h: r.headers, t: await r.text() }; };
+    const page = await get('/admin/'); assert.equal(page.s, 200); assert.match(page.h.get('content-security-policy'), /default-src 'self'/); assert.match(page.h.get('x-robots-tag') || '', /noindex/);
+    assert.ok(!/<script(?![^>]*\bsrc=)[^>]*>/.test(page.t), 'no inline script'); assert.ok(!/\son[a-z]+=/.test(page.t), 'no inline handlers'); assert.ok(!/https?:\/\//.test(page.t), 'nothing loaded from elsewhere');
+    for (const f of ['app.js', 'app.css']) assert.equal((await get('/admin/' + f)).s, 200, f);
+    for (const f of ['..%2Fsrc%2Fadmin.js', 'nope.js', 'app.js.map']) assert.equal((await get('/admin/' + f)).s, 404, f);
+    const fs = require('fs'), path = require('path'); assert.ok(!/\/admin\b/.test(fs.readFileSync(path.join(__dirname, '../../rpg/index.html'), 'utf8')), 'the game does not mention the control room');
   } finally { T.stop(); }
 });
