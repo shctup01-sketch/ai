@@ -232,3 +232,66 @@ test('1:1 교환: request board, ask/accept, offers, lock, both press 교환 →
     await op2('trpost', { m: '' }); r = await T.op('trask', { cid: who }); r = await op2('trno', {}); r = await T.op('trls', {}); assert.equal(r.j.r.note, '상대가 교환을 거절했어요'); assert.equal(r.j.r.s, null);
   } finally { T.stop(); }
 });
+
+// ---- 드랍 개편: 우두머리 전용 표, 주간 몫, 루엔 레벨 배수
+const { Weekly } = require('../src/weekly');
+const HERO = lv => ({ ch: 'knight_m', lv });
+const has = (LT, id) => LT.some(l => l[0] === id);
+
+test('a boss gives its fixed reward every time and a luxury piece about once in 14', () => {
+  const R = seeded(11), N = 100000; let lux = 0, book = 0;
+  for (let i = 0; i < N; i++) { const [LT] = E.loot({ type: 'boss_kobold' }, HERO(25), 1, R);
+    if (i < 100) { assert.equal(LT.find(l => l[0] === 'scrA')[1], 1); assert.equal(LT.find(l => l[0] === 'scrW')[1], 1); const ms = LT.find(l => l[0] === 'm_mstone'); assert.ok(ms && ms[1] >= 2 && ms[1] <= 3); }
+    if (has(LT, 'gl_smith')) lux++; if (has(LT, 'bk_mage_m_shower')) book++; }
+  assert.ok(Math.abs(lux / N - 1 / 14) < 0.1 / 14, 'luxury ' + lux / N); assert.ok(Math.abs(book / N - 2 / 14) < 0.2 / 14, 'book ' + book / N);
+});
+
+test('big monsters no longer roll the extra gear and scroll lines; plain gear drops at the table chance', () => {
+  const R = seeded(12), N = 200000; let scr = 0, helm = 0, other = 0;
+  for (let i = 0; i < N; i++) { const [LT] = E.loot({ type: 'turtle' }, HERO(5), 1, R); for (const l of LT) { if (l[0] === 'scrA' || l[0] === 'scrW') scr++; else if (l[0] === 'hm_iron') helm++; else if (E.IT[l[0]].gear) other++; } }
+  assert.equal(other, 0); assert.ok(scr < 40, 'scrolls ' + scr); assert.ok(Math.abs(helm / N - 1 / 300) < 0.15 / 300, 'helm ' + helm / N);
+});
+
+test('materials: 5% for the common-gear ones, 4% for the rest, one at a time', () => {
+  const R = seeded(13), N = 10000; let iron = 0, ash = 0;
+  for (let i = 0; i < N; i++) { const [LT] = E.loot({ type: 'w18' }, HERO(18), 1, R); for (const l of LT) { if (l[0] === 'm_iron') { iron++; assert.equal(l[1], 1); } if (l[0] === 'm_ash') { ash++; assert.equal(l[1], 1); } } }
+  assert.ok(Math.abs(iron - 500) < 75, 'iron ' + iron); assert.ok(Math.abs(ash - 400) < 70, 'ash ' + ash);
+});
+
+test('weekly share: chance = target / last week kills, first week uses the table value', () => {
+  let t = Date.UTC(2026, 11, 21, 3); const W = new Weekly({ now: () => t }), T = E.MT.w30, line = E.GD.DROP.w30[2].find(r => r[0] === 'bw_bone');
+  assert.equal(line[5], 'L'); assert.equal(W.p('s', line, T, t), line[1]);                       // no history: the table's first-week value
+  for (let i = 0; i < 300000; i++) W.count('s', T, 30, t);
+  assert.equal(W.p('s', line, T, t), line[1]);                                                    // this week's kills do not count yet
+  t += 7 * 86400e3; assert.ok(Math.abs(W.p('s', line, T, t) - 1 / 300000) < 1e-12);               // next week: 1 piece / 300,000 kills
+  W.got('s', line, T, t); assert.ok(Math.abs(W.p('s', line, T, t) - 0.5 / 300000) < 1e-12);       // already out this week: half
+  assert.equal(W.p('other', line, T, t), line[1]);                                                // another server keeps its own count
+  const bl = E.GD.DROP.w28[2].find(r => r[5] === 'B'), T28 = E.MT.w28; t -= 7 * 86400e3; for (let i = 0; i < 100000; i++) W.count('s', T28, 28, t); t += 7 * 86400e3;
+  assert.ok(Math.abs(W.p('s', bl, T28, t) - 2 / 100000) < 1e-12);                                 // books: 2 a week
+});
+
+test('weekly share of the enchant scrolls is by level band, and the week turns on Monday 00:00 in Seoul', () => {
+  let t = Date.UTC(2026, 11, 20, 14, 59); const W = new Weekly({ now: () => t });                // Sunday 23:59 KST
+  const w0 = W.week(t); assert.equal(W.week(t + 60e3), w0 + 1); assert.equal(W.week(t + 60e3 + 7 * 86400e3 - 1), w0 + 1);
+  const zl = k => E.GD.DROP[k][2].find(r => r[5] === 'Z');
+  for (let i = 0; i < 40000; i++) W.count('s', E.MT.turtle, 5, t); for (let i = 0; i < 30000; i++) W.count('s', E.MT.x_toadfolk, 8, t);
+  for (let i = 0; i < 50000; i++) W.count('s', E.MT.turtle, 30, t);                               // far below the hunter's level: not counted
+  t += 60e3; assert.ok(Math.abs(W.p('s', zl('turtle'), E.MT.turtle, t) - 14 / 70000) < 1e-12); assert.ok(Math.abs(W.p('s', zl('x_toadfolk'), E.MT.x_toadfolk, t) - 14 / 70000) < 1e-12);
+  assert.equal(W.p('s', zl('w13'), E.MT.w13, t), zl('w13')[1]);                                   // the next band has no history
+  const W2 = new Weekly({ now: () => t }); W2.count('s', E.MT.turtle, 5, t - 60e3 - 1); t += 0; assert.equal(W2.p('s', zl('turtle'), E.MT.turtle, t), zl('turtle')[1] * 10);   // a quiet week: capped at 10 times the table value
+});
+
+test('a hero 10 levels above a monster never gets its enchant scroll; the weekly chance is used as given', () => {
+  const R = seeded(14), wk = { p: () => 1, got() { this.n = (this.n || 0) + 1; } };
+  for (let i = 0; i < 10000; i++) { const [LT] = E.loot({ type: 'golem' }, HERO(40), 1, R, wk); assert.ok(!has(LT, 'scrW')); }
+  const [LT] = E.loot({ type: 'golem', elite: true }, HERO(14), 1, R, wk); assert.ok(has(LT, 'scrW')); assert.equal(wk.n, 1);
+});
+
+test('루엔 scales with the monster level band, cap included', () => {
+  const avg = (type, n) => { const R = seeded(15), T = E.MT[type]; let s = 0, mx = 0; for (let i = 0; i < n; i++) { const [g, j] = E.goldRoll({ type }, T, 0, 1, R); s += g; mx = Math.max(mx, g + j); assert.ok(g === 0 || g >= 20); } return [s / n, mx]; };
+  const one = (lo, hi) => Object.keys(E.MT).find(k => { const T = E.MT[k]; return T.gc === 2 && T.lv > lo && T.lv <= hi && !T.tank && !T.boss; }), k15 = one(10, 20), k25 = one(20, 30), k35 = one(30, 40);
+  assert.ok(k15 && k25 && k35, [k15, k25, k35].join());
+  const [a15] = avg(k15, 60000), [a25, m25] = avg(k25, 60000), [a35, m35] = avg(k35, 60000);
+  assert.ok(Math.abs(a25 / a15 - 1.4) < 0.08, 'x1.4: ' + a25 / a15); assert.ok(Math.abs(a35 / a15 - 1.8) < 0.1, 'x1.8: ' + a35 / a15); assert.ok(m25 <= 560 && m35 <= 720);
+  for (let i = 0; i < 2000; i++) { const [g] = E.goldRoll({ type: 'boss_goblin' }, E.MT.boss_goblin, 0, 1, seeded(i)); assert.ok(g >= 250 && g <= 400); }
+});

@@ -2,7 +2,7 @@
 // and reads the game's own tables (MT, DROP, DPOOL, XDROP, IT, SKD, WORLD), so what it shows is what the game does.
 // Pictures: monsters rpg/mobs/<spr>/full.webp (tools/codex/mobfull.py), chapters rpg/codex/c1..c7.webp, banner codex/cov.webp.
 window.CDX_MAKE = G => {   // G: the game's tables and helpers (index.html cdxLoad); G.WORLD / G.CID / G.UI are read live
-const { AV, MT, DROP, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg } = G;
+const { AV, MT, DROP, BOSSDROP, GLVM, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg } = G;
 const CX = window.CX = { tab: 'story', sel: { story: 0, item: null, mob: null, boss: null, skill: null }, cat: { item: 'all', mob: 'all', skill: null }, q: '' };
 const OLD = { mill: '풍차 들판', hills: '언덕 목초지', coast: '해안 모래밭', young: '바람결 초원', grey: '초원 안쪽', wolves: '초원 남쪽 끝' };
 const FLOOR = { boss: '바람결 초원 · 잿빛 송곳니의 굴', boss_goblin: '고블린 동굴 2층', boss_kobold: '코볼트 심층 굴 3층', boss_crypt: '망자의 지하 묘실 3층', boss_tower: '물안개 탑 10층',
@@ -115,11 +115,11 @@ function build() {
   IDX = {}; for (const k of MON.concat(BOSSES)) for (const r of rows(k)) if (r.ids) for (const id of r.ids) (IDX[id] = IDX[id] || []).push({ k, p: r.p / r.ids.length, n: r.n });
   for (const id in IDX) IDX[id].sort((a, b) => b.p - a.p);
 }
-const dropT = k => DROP[k] || DROP[(MT[k] || {}).drop] || DROP.w01;
-// one monster's table as the game rolls it (loot): chance × elite 1.5 × (finished gear ½, or 1/20 at Lv20+); pools split evenly among their pieces
-function rows(k) { const T = MT[k], D = dropT(k), em = T.elite ? 1.5 : 1, gm = T.lv >= 20 ? 0.05 : 0.5, R = [], put = (ids, p, n, lab, pool) => { ids = ids.filter(id => IT[id]); if (ids.length && p > 0) R.push({ ids, p: Math.min(1, p), n, lab, pool }); };
-  for (const d of D[2]) { if (!d || !d[0]) continue; const key = d[0], p = (d[1] >= 1 ? 1 : d[1] * (key === '$' ? 1 : em)) * (GEARK(key) ? gm : 1), n = d[2] ? [d[2], d[3]] : [1, 1];
-    if (key === '$') R.push({ gold: 1, p: Math.min(1, p), n: n[0] >= 20 ? [150, 400] : [40, 200], lab: '루엔 주머니' });
+const dropT = k => BOSSDROP[k] ? [0, 1, BOSSDROP[k]] : DROP[k] || DROP[(MT[k] || {}).drop] || DROP.w01;
+// one monster's table as the game rolls it (loot): chance × elite 1.5 (not for the weekly-share lines: sixth field); pools split evenly among their pieces
+function rows(k) { const T = MT[k], D = dropT(k), em = T.elite ? 1.5 : 1, R = [], put = (ids, p, n, lab, pool) => { ids = ids.filter(id => IT[id]); if (ids.length && p > 0) R.push({ ids, p: Math.min(1, p), n, lab, pool }); };
+  for (const d of D[2]) { if (!d || !d[0]) continue; const key = d[0], p = d[1] >= 1 ? 1 : d[1] * (key === '$' || d[5] ? 1 : em), n = d[2] ? [d[2], d[3]] : [1, 1];
+    if (key === '$') R.push({ gold: 1, p: Math.min(1, p), n: (n[0] >= 20 ? [150, 400] : [40, 200]).map(v => Math.round(v * GLVM(T))), lab: '루엔 주머니' });
     else if (key === '@s') put(['tp_home', 'tp_rand'], p, n, '주문서 (귀환 · 순간이동 중 하나)');
     else if (key === '@z') put(['bless', 'holy'], p, n, '주문서 (축복 · 신성한 갑옷 중 하나)');
     else if (key === '@e') put(['scrW', 'scrA'], p, n, '강화 주문서 (무기 40% · 방어구 60%)');
@@ -127,11 +127,10 @@ function rows(k) { const T = MT[k], D = dropT(k), em = T.elite ? 1.5 : 1, gm = T
     else if (key[0] === '@') put(DPOOL[key.slice(1)] || [], p, n, '무작위 장비', key.slice(1));
     else put([key], p, n); }
   for (const [id, c] of XDROP[k] || []) put([id], c, [1, 1]);
-  if (T.tank) { const pk = 'g' + Math.min(14, Math.floor((T.lv - 1) / 5) + 2); put(DPOOL[pk] || [], 0.06, [1, 1], '대박: 한 단계 위 장비', pk); put(['scrW', 'scrA'], 0.06, [1, 1], '대박: 강화 주문서'); }
   // same single item twice (a table entry and a boss extra) → one row
   const out = []; for (const r of R) { const o = r.ids && r.ids.length === 1 && !r.lab && out.find(x => x.ids && x.ids.length === 1 && !x.lab && x.ids[0] === r.ids[0]); if (o) o.p = Math.min(1, o.p + r.p); else out.push(r); }
   return out.sort((a, b) => b.p - a.p); }
-function goldOf(k) { const T = MT[k]; const R = T.boss ? [1, 250, 400] : T.tank ? [1, 80, 400] : GOLDR[goldC(T)]; return R ? { p: Math.min(1, R[0] + (T.elite ? 0.1 : 0)), a: R[1], b: Math.min(GOLDMAX, Math.round(R[2] * (T.elite && !T.boss ? 1.5 : 1))) } : null; }
+function goldOf(k) { const T = MT[k]; const R = T.boss ? [1, 250, 400] : T.tank ? [1, 80, 400] : GOLDR[goldC(T)]; const lm = GLVM(T); return R ? { p: Math.min(1, R[0] + (T.elite ? 0.1 : 0)), a: Math.max(20, Math.round(R[1] * lm)), b: Math.round(Math.min(GOLDMAX, R[2] * (T.elite && !T.boss ? 1.5 : 1)) * lm) } : null; }
 const pct = p => p >= 0.9995 ? '100%' : p >= 0.01 ? (p * 100).toFixed(p >= 0.1 ? 0 : 1) + '%' : p >= 0.001 ? (p * 100).toFixed(2) + '%' : '1/' + fmt(Math.round(1 / p));
 const nRng = n => n && (n[0] !== 1 || n[1] !== 1) ? (n[0] === n[1] ? ` ×${n[0]}` : ` ×${n[0]}~${n[1]}`) : '';
 // where it lives: field zones as they are, dungeon floors folded into '<dungeon> 1~3층'

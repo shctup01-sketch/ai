@@ -5,7 +5,9 @@
 Every monster has ONE trait (what it is worth hunting for) on top of a small common table:
   P potions  M wisdom potions (the one mana potion: MP regen)  C courage  H hunter  W wisdom  S haste  G gold  J jackpot  X weapons  A armour  R jewellery  T materials  Z scrolls
 Gear is placed by level band (band b = levels 5b-4 .. 5b); an item named after a monster also drops from that monster (signature)."""
-import sys, json, re
+import sys, json, re, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from table40 import T40, NATIONAL, BANDOF, GEARP, LUXN, SCR, BOSS40
 D = json.load(open(sys.argv[1])); MT, IT = D['MT'], D['IT']
 
 TRAIT = {  # by monster name
@@ -74,10 +76,31 @@ MATK = [('하피', 'm_feather'), ('오크', 'm_charm'), ('오크', 'm_orc'), ('�
         ('개구리|거머리|두꺼비|버섯', 'm_moss')]
 RARE = {'m_heart': '화염 골렘|불의 수호자|지옥견|비룡', 'm_hstone': None, 'm_mstone': None}
 bandmat = lambda lv: ['m_hide', 'm_bone'] if lv <= 5 else ['m_moss', 'm_bone'] if lv <= 10 else ['m_fang', 'm_sap'] if lv <= 15 else ['m_iron'] if lv <= 20 else ['m_fang'] if lv <= 25 else ['m_ash'] if lv <= 30 else ['m_bear'] if lv <= 35 else []
+GONE = {'m_bone', 'm_asteel', 'm_abyss'}   # 쓰는 제작법이 없는 재료: 어떤 몬스터도 주지 않는다
 MATDIV = 5   # every material (m_*) chance is divided by this
 r4 = lambda p: float('%.4g' % p)
 
-OUT = {}
+OUT = {}; BOSSOUT = {}; SKIP = set()
+def low40(mid, T):
+    """Lv1~40: 공통(체력 물약 조금 · 귀환/순간이동 2%) + 재료 한두 가지 + 핵심 득템 한두 가지 (table40.py).
+    여섯째 칸: 주간 몫으로 서버가 확률을 다시 정하는 줄 — L 명품 · B 스킬북 · Z 방어구 강화 주문서 · D 무기 강화 주문서 (적힌 확률은 첫 주 · 혼자 하는 버전 값)"""
+    n, lv = T['name'], T['lv']; mats, core = T40[n]; q = BANDOF(lv); hp = 'hp2' if lv >= 30 else 'hp1'
+    L = [[hp, r4(min(0.1, T['pot'] * (0.5 if lv <= 10 else 0.2)))], ['@s', 0.02]]
+    for m in mats.split(): assert m in IT, m; L.append([m, 0.05 if m in NATIONAL else 0.04, 1, 1])
+    for c in core.split():
+        if c == 'P': L[0] = [hp, 0.15, 1, 2]
+        elif c == 'M': L.append(['pw', 0.05])
+        elif c in 'CH': L.append(['p' + c.lower(), 0.09])
+        elif c == 'S': L.append(['ps', 0.06])
+        elif c == 'gold': L.append(['$', 0.05, 8, 12])
+        elif c == 'jack': L.append(['$', 0.05, 30, 50])
+        elif c == 'shard': L.append(['m_shard', 0.08, 1, 2])
+        elif c in SCR: L.append([SCR[c][0], r4(1 / SCR[c][1][q]), 1, 1, 0, 'Z' if c == 'zel' else 'D'])
+        else:
+            k, i = c.split(':')
+            if i not in IT: SKIP.add(i); continue      # 아직 만들지 않은 아이템 (주문 방어 방어구 5종)
+            L.append([i, r4(GEARP[q]), 0, 0, 1] if k == 'g' else [i, r4(1 / 1500), 0, 0, 1] if k == 'mr' else [i, r4(1 / LUXN[q]), 0, 0, 1, 'L'] if k == 'lux' else [i, r4(2 / LUXN[q]), 0, 0, 1, 'B'])
+    return [TRAIT.get(n, 'P'), 1, L]
 for mid, T in MT.items():
     if mid == 'pet' or T.get('drop') or T['name'] not in TRAIT: continue   # the loot pet's look, summoned pets, bosses that borrow a table (drop: 'w65') or have their own loot (드라엔)
     n, lv = T['name'], T['lv']; b = (lv - 1) // 5 + 1; el = bool(T.get('elite')); boss = bool(T.get('boss')); tr = TRAIT[n]
@@ -120,7 +143,7 @@ for mid, T in MT.items():
     if lv >= 30: L.append(['@e', 0.0006])
     if T.get('bp'): L.append(['@b', 1, T['bp'], T['bp']])
     if boss: L += [['hp2', 1, 2, 2], ['scrA', 1], ['scrW', 0.5], ['m_fur', 1, 3, 6], ['m_mstone', 1], ['ar_wolf', 0.4], ['rg_claw', 0.3], ['ck_wolf', 0.3], ['bl_troll', 0.05], ['bl_orc', 0.02]]
-    L = [[e[0], r4(e[1] / MATDIV)] + e[2:] if e[0].startswith('m_') else e for e in L]   # materials drop 5× less (MATDIV)
+    L = [[e[0], r4(e[1] / MATDIV)] + e[2:] if e[0].startswith('m_') else e for e in L if e[0] not in GONE]   # materials drop 5× less (MATDIV); 쓰는 곳 없는 재료는 뺀다
     OUT[mid] = [tr, gm, L]
 
 # --- named gear instead of a random pick: every monster but a boss drops chosen pieces, not "one of band N"
@@ -146,18 +169,31 @@ for mid in sorted(OUT, key=lambda m: (MT[m]['lv'], m)):
             if o: pick[1] = o
         for i in pick: used[i] += 1; have.add(i); NL.append([i, r4(e[1] / len(pick))])
     OUT[mid][2] = NL
-never = [i for i in BAND if not i.endswith('_app') and i not in ('ar_robe', 'hm_cap', 'sd_wood', 'bt_leather') and not any(e[0] == i for v in OUT.values() for e in v[2])]
-print('gear no monster drops:', never)
+# Lv1~40과 그 우두머리는 위에서 고른 것 대신 정해진 표로 바꾼다 (위 계산은 Lv41 이상의 장비 배정이 흔들리지 않게 그대로 둔다)
+for mid, T in MT.items():
+    if T['name'] in BOSS40: OUT.pop(mid, None); BOSSOUT[mid] = [[e[0], 1 if e[1] >= 1 else r4(e[1])] + e[2:] for e in BOSS40[T['name']]]
+    elif T['name'] in T40: OUT[mid] = low40(mid, T)
+# Lv41 이상은 이번 개편에서 손대지 않는다: 게임에 들어 있던 표(high41.json, v365)를 그대로 쓰되
+# 쓰는 곳 없는 재료 줄만 빼고, 게임이 굴릴 때 곱하던 완제 장비 배율(×0.05)을 미리 곱해 둔다 (게임 쪽 배율은 없앴다)
+HIGH = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'high41.json'), encoding='utf-8'))
+for mid, v in HIGH.items():
+    assert mid in MT and MT[mid]['lv'] > 40, mid
+    OUT[mid] = [v[0], v[1], [[e[0], r4(e[1] * 0.05)] + e[2:] if e[0] in BAND and e[1] < 1 else e for e in v[2] if e[0] not in GONE]]
+assert not [m for m in OUT if MT[m]['lv'] > 40 and m not in HIGH]
+ALLD = list(OUT.values()) + [[0, 1, v] for v in BOSSOUT.values()]
+never = [i for i in BAND if not i.endswith('_app') and i not in ('ar_robe', 'hm_cap', 'sd_wood', 'bt_leather') and not any(e[0] == i for v in ALLD for e in v[2])]
+print('gear no monster drops:', never); print('not made yet, left out:', sorted(SKIP))
 
-js = '/*DROPS<*/\n// generated by tools/drops/build.py — edit the tables there, not here. DROP[monster] = [trait, gold multiplier, [[item | @pool | $, chance, min, max], ...]]\n'
+js = '/*DROPS<*/\n// generated by tools/drops/build.py — edit the tables there, not here. DROP[monster] = [trait, gold multiplier, [[item | @pool | $, chance, min, max, named, weekly share L/B/Z/D], ...]]\n'
 js += 'const DPOOL = ' + json.dumps(POOL, ensure_ascii=False, separators=(',', ':')) + ';\n'
-js += 'const DROP = {\n' + ',\n'.join('  %s: %s' % (k, json.dumps(v, ensure_ascii=False, separators=(',', ':'))) for k, v in OUT.items()) + ' };\n/*>DROPS*/'
+js += 'const DROP = {\n' + ',\n'.join('  %s: %s' % (k, json.dumps(v, ensure_ascii=False, separators=(',', ':'))) for k, v in OUT.items()) + ' };\n'
+js += '// 우두머리 전용 표 (일반 표를 빌리지 않는다): 확정 보상 + 명품 · 스킬북\nconst BOSSDROP = {\n' + ',\n'.join('  %s: %s' % (k, json.dumps(v, ensure_ascii=False, separators=(',', ':'))) for k, v in BOSSOUT.items()) + ' };\n/*>DROPS*/'
 if '--write' in sys.argv:
     p = 'rpg/index.html'; s = open(p, encoding='utf-8').read(); a, z = s.index('/*DROPS<*/'), s.index('/*>DROPS*/') + len('/*>DROPS*/'); open(p, 'w', encoding='utf-8').write(s[:a] + js + s[z:])
 from collections import Counter
 print(len(js), 'bytes;', Counter(v[0] for v in OUT.values()))
 for z in D['zones']:
-    if z.get('m'): print(z['n'], ''.join(sorted(OUT[t][0] for t in set(z['m']))))
+    if z.get('m'): print(z['n'], ''.join(sorted(OUT[t][0] for t in set(z['m']) if t in OUT)))
 if '-v' in sys.argv:
     for k in ('w01', 'w13', 'w40', 'w55', 'x_tomb_king', 'w70'): print(k, MT[k]['name'], [[IT[x[0]]['n'] if x[0] in IT else x[0]] + x[1:] for x in OUT[k][2]])
     print({k: len(v) for k, v in sorted(POOL.items())})

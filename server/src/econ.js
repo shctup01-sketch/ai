@@ -12,7 +12,7 @@
 //
 // The numbers come from shared/gamedata.json, dumped from the client by tools/gamedata.js, so both sides play by one table.
 const GD = require('../shared/gamedata.json');
-const { IT, MT, DROP, DPOOL, XDROP, CNT, NEED, PNEED, SKD, SKG, QD, KIT, RCP, SHOP_USE, CSP, CBOX, CDIA, CBL, BAGX, GOLDR, GOLDMAX, GPERK, GSHOP } = GD;
+const { IT, MT, DROP, BOSSDROP, DPOOL, XDROP, CNT, NEED, PNEED, SKD, SKG, QD, KIT, RCP, SHOP_USE, CSP, CBOX, CDIA, CBL, BAGX, GOLDR, GOLDMAX, GPERK, GSHOP } = GD;
 
 const DAY = 864e5, num = v => typeof v === 'number' && isFinite(v) ? v : 0, int = v => Math.max(0, Math.floor(num(v)));
 const clsOf = ch => String(ch || '').split('_')[0];
@@ -116,25 +116,28 @@ function gainExp(d, v, pets) { const sh = pets ? petShare(d, v, pets) : 0; v -= 
 
 // ---- 루엔 and loot (as the client: goldRoll, loot)
 const goldC = T => T.gc;
-function goldRoll(m, T, jack, gm, R) { gm = gm || 1; const Rr = T.boss ? [1, 250, 400] : T.tank ? [1, 80, 400] : GOLDR[goldC(T)]; let g = 0, jg = 0;
-  if (Rr && R() < Math.min(1, (Rr[0] + (m.elite ? 0.1 : 0)) * (1 + (gm - 1) / 2))) g = (Rr[1] + (Rr[2] - Rr[1]) * Math.pow(R(), T.boss || T.tank ? 0.7 : 2.2)) * (m.elite && !T.boss ? 1.5 : 1) * gm;
-  if (jack) jg = jack >= 20 ? 150 + R() * 250 : 40 + R() * 160;
-  g = g > 0 ? Math.round(Math.max(20, Math.min(g, GOLDMAX))) : 0; jg = Math.round(Math.min(jg, GOLDMAX - g)); return [g, jg]; }
+const GLV = T => T.boss || T.lv > 40 ? 1 : T.lv <= 10 ? 0.6 : T.lv <= 20 ? 1 : T.lv <= 30 ? 1.4 : 1.8;   // 루엔 레벨 배수 (최대치도 같은 배수)
+function goldRoll(m, T, jack, gm, R) { gm = gm || 1; const Rr = T.boss ? [1, 250, 400] : T.tank ? [1, 80, 400] : GOLDR[goldC(T)], lm = GLV(T), mx = GOLDMAX * lm; let g = 0, jg = 0;
+  if (Rr && R() < Math.min(1, (Rr[0] + (m.elite ? 0.1 : 0)) * (1 + (gm - 1) / 2))) g = (Rr[1] + (Rr[2] - Rr[1]) * Math.pow(R(), T.boss || T.tank ? 0.7 : 2.2)) * (m.elite && !T.boss ? 1.5 : 1) * gm * lm;
+  if (jack) jg = (jack >= 20 ? 150 + R() * 250 : 40 + R() * 160) * lm;
+  g = g > 0 ? Math.round(Math.max(20, Math.min(g, mx))) : 0; jg = Math.round(Math.min(jg, mx - g)); return [g, jg]; }
 const GEARK = k => k[0] === '@' ? !['@s', '@z', '@e', '@b'].includes(k) : k !== '$' && IT[k] && !IT[k].st && IT[k].k !== 'use';
 function canWear(it, cls, job) { return it.k !== 'wpn' ? (!it.cls || it.cls.indexOf(cls[0]) >= 0) && (!it.dj || cls !== 'archer' || job === 'd') : cls === 'archer' ? /bow/.test(it.wt) : cls === 'mage' ? it.wt === 'staff' : !/bow|staff/.test(it.wt || ''); }
-function loot(m, d, drm, R) {
-  const T = MT[m.type], D = DROP[m.type] || DROP[(T || {}).drop] || DROP.w01, L = [], em = m.elite ? 1.5 : 1, gm = T && T.lv >= 20 ? 0.05 : 0.5, cls = clsOf(d.ch);
+// 우두머리는 전용 표(BOSSDROP), 그 밖은 DROP. 여섯째 칸이 있는 줄은 주간 몫(명품 L · 스킬북 B · 강화 주문서 Z D):
+// wk.p(줄)이 이번 주 확률을 주면 그 값을, 아니면 표의 첫 주 값을 쓴다. 정예·버프 배수 없음, 강화 주문서는 레벨이 10 이상 낮은 몬스터에게서 안 나온다
+function loot(m, d, drm, R, wk) {
+  const T = MT[m.type] || {}, B = (BOSSDROP || {})[m.type], D = B ? [0, 1, B] : DROP[m.type] || DROP[T.drop] || DROP.w01, L = [], em = m.elite ? 1.5 : 1, cls = clsOf(d.ch), far = int(d.lv) - (T.lv || 1) >= 10;
   const add = (id, n) => { if (!IT[id]) return; const o = IT[id].st && L.find(l => l[0] === id); if (o) o[1] += n; else L.push([id, n]); }; let jack = 0;
   const mineOf = G => G.filter(id => IT[id] && canWear(IT[id], cls, d.job));
-  for (const r of D[2]) { if (!r || !r[0]) continue; if (R() >= (r[1] >= 1 ? 1 : r[1] * em * (r[0] === '$' ? 1 : drm)) * (GEARK(r[0]) ? gm : 1)) continue;
+  for (const r of D[2]) { if (!r || !r[0]) continue; const q = r[5]; if (far && (q === 'Z' || q === 'D')) continue; let p = r[1];
+    if (q) { const w = wk ? wk.p(r) : -1; if (w >= 0) p = w; } else if (p < 1) p *= em * (r[0] === '$' ? 1 : drm);
+    if (R() >= p) continue; if (q && wk) wk.got(r);
     const n = r[2] ? r[2] + Math.floor(R() * (r[3] - r[2] + 1)) : 1, k = r[0];
     if (k === '$') jack += n; else if (k === '@s') add(pick(['tp_home', 'tp_rand'], R), 1); else if (k === '@z') add(pick(['bless', 'holy'], R), 1); else if (k === '@e') add(R() < 0.4 ? 'scrW' : 'scrA', 1);
     else if (k === '@b') for (let i = 0; i < n; i++) add(pick(['pc', 'ph', 'pw'], R), 1);
     else if (k[0] === '@') { let G = DPOOL[k.slice(1)] || []; const mine = mineOf(G); if (mine.length && R() < 0.6) G = mine; if (G.length) add(pick(G, R), 1); }
     else add(k, n); }
   for (const [id, c] of XDROP[m.type] || []) if (R() < c) add(id, 1);
-  if (T && T.tank) { const G = DPOOL['g' + Math.min(14, Math.floor((T.lv - 1) / 5) + 2)] || [], mine = mineOf(G), P2 = mine.length && R() < 0.6 ? mine : G;
-    if (P2.length && R() < 0.06) add(pick(P2, R), 1); if (R() < 0.06) add(R() < 0.4 ? 'scrW' : 'scrA', 1); }
   return [L.map(([id, n]) => { return [id, n, IT[id].st ? null : { en: IT[id].acc || R() > 0.1 ? 0 : 1 + (R() * 3 | 0) }]; }), jack];
 }
 
