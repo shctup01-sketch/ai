@@ -16,7 +16,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const R = { version: 3 };
+  const R = { version: 4 };
 
   // ---------- movement ----------
   R.move = {
@@ -151,7 +151,9 @@
   R.name = { min: 1, max: 12, re: '^[0-9A-Za-z가-힣_]+$' };
 
   // ---------- formulas (shared by server and client) ----------
-  R.need = lv => 3200 + (lv - 45) * 450;                // exp to next level (demo curve)
+  // exp to next level: the game's own table (as rpg/index.html need() and gamedata NEED), no longer the flat demo curve
+  R.need0 = [0, 100, 300, 320, 600, 1800, 2000, 2400, 2900, 3000, 3400, 4500, 5800];
+  R.need = lv => R.need0[lv] || Math.round(0.07045 * Math.pow(1.12, lv - 1) * 600 * 3.45 * Math.pow(lv, 1.344) / 100) * 100;
   R.statBonus = v => Math.max(0, Math.floor((v - 8) / 3));
   R.chance = v => Math.max(R.combat.chanceMin, Math.min(R.combat.chanceMax, v));
   R.dice = (n, sd, rnd) => { rnd = rnd || Math.random; let t = 0; for (let i = 0; i < n; i++) t += 1 + Math.floor(rnd() * sd); return t; };

@@ -1198,7 +1198,7 @@ const NEED0 = [0, 100, 300, 320, 600, 1800, 2000, 2400, 2900, 3000, 3400, 4500, 
 // from Lv15 on each level asks more: x1.5 at Lv15, rising by 0.1 a level to x4 at Lv40 and beyond
 /* 오프라인 성장 속도: Lv70까지 약 2년(하루 2시간 · 시간당 같은 레벨 몬스터 600마리 기준 약 1,460시간). 한 레벨에 드는 시간이 레벨마다 12%씩 늘고
    (Lv20 0.6시간 · Lv40 6시간 · Lv50 18시간 · Lv60 57시간 · Lv69 157시간), 필요 경험치 = 그 시간 × 600 × 그 레벨 몬스터 한 마리 경험치(3.45 × Lv^1.344). Lv12까지는 첫 퀘스트에 맞춘 표 */
-const need = lv => NET ? 3200 + (lv - 45) * 450 : NEED0[lv] || Math.round(0.07045 * Math.pow(1.12, lv - 1) * 600 * 3.45 * Math.pow(lv, 1.344) / 100) * 100;
+const need = lv => NEED0[lv] || Math.round(0.07045 * Math.pow(1.12, lv - 1) * 600 * 3.45 * Math.pow(lv, 1.344) / 100) * 100;
 const P = { x: -1, z: -0.5, r: 0.3, dir: 0, anim: 'idle', t: 0, f: 0, hp: 0, mp: 0, target: null, engage: false, auto: false, wantSkill: null, cool: 0, done: {}, dead: false, goal: null, talk: null, buff: 0, hurtT: 0, swing: null };
 // ---- attack / defence: armour class (AC, lower is better), to-hit rolls, weapon dice, enchant levels ----
 // weapon dice: [count, sides, bonus] against small and large targets; armour: base AC, damage reduction, safe enchant level
