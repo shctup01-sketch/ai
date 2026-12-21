@@ -6,7 +6,7 @@
 // damage gets a kill ticket that the kill op turns into EXP and drops.
 // Only sites near players are awake: they spawn as someone comes near and a calm monster left alone long enough goes away.
 const { GD } = require('./econ');
-const { inOld } = require('./terrain');
+const { inOld } = require('./terrain'), { bossAt } = require('./bosstime');
 const MT = GD.MT, MIX = GD.SPAWN_MIX || {};
 const SF = { C: 16, R: 34, FAR: 44, AWAY: 180, COOL: 3, CORPSE: 6, MEAN: 1.35 };
 const WAKE = 64, VIEW = 60, DIRX = [0, 1, 1, 1, 0, -1, -1, -1].map((v, i) => Math.sin(i * Math.PI / 4)), DIRZ = [0, 1, 1, 1, 0, -1, -1, -1].map((v, i) => Math.cos(i * Math.PI / 4));
@@ -22,7 +22,7 @@ const chance = v => Math.max(0.05, Math.min(0.95, v));
 class Wild {
   // T: Terrain · opts: { R (random), now (ms clock), ticket(cid, kill) }
   constructor(T, o = {}) {
-    this.T = T; this.R = o.R || Math.random; this.now = o.now || Date.now; this.ticket = o.ticket || (() => null);
+    this.T = T; this.R = o.R || Math.random; this.now = o.now || Date.now; this.salt = o.salt === undefined ? String(Math.random()) : o.salt;   /* 출몰 분을 화면 쪽 계산으로 미리 알 수 없게 */ this.ticket = o.ticket || (() => null);
     this.cells = new Map(); this.rest = new Map(); this.fixed = []; this.mobs = new Map(); this.nid = 1; this.scanT = 0;
     const S2 = T.town.spawn || {};
     for (const k of Object.keys(MIX)) (S2[k] || []).forEach((h, i) => { const r = sfRich(h[0], h[1]), n = r < 1 ? 1 : r === 1 ? 2 : r === 2 ? 3 : 4;
@@ -106,7 +106,7 @@ class Wild {
     const now = this.now() / 1000, T = this.T, out = []; this.pf = 3; this.scanT -= dt; if (this.scanT <= 0) { this.scanT = 0.5; this.scan(ps); }
     for (const m of this.mobs.values()) {
       let dn = 1e9, near = null; for (const q of ps) { const d = Math.hypot(q.x / 100 - m.x, q.z / 100 - m.z); if (d < dn) { dn = d; near = q; } }
-      if (m.dead) { m.deadT += dt; m.aT += dt; if (m.deadT > SF.CORPSE) { const s = m.site, Tt = m.T; s.ready = now + (s.boss ? Tt.re : Tt.re * SF.COOL * (0.8 + this.R() * 0.6)); if (!s.boss && !s.jit) this.rest.set(s.k, s.ready); s.mob = null; this.mobs.delete(m.id); m.gone = 1; } continue; }
+      if (m.dead) { m.deadT += dt; m.aT += dt; if (m.deadT > SF.CORPSE) { const s = m.site, Tt = m.T; s.ready = s.boss ? bossAt(s.type, now * 1000, 1, this.salt) / 1000 : now + Tt.re * SF.COOL * (0.8 + this.R() * 0.6);   /* 우두머리는 다음 출몰 시각에 */ if (!s.boss && !s.jit) this.rest.set(s.k, s.ready); s.mob = null; this.mobs.delete(m.id); m.gone = 1; } continue; }
       // a calm monster nobody is near heals, and after a while goes (it comes back when someone comes)
       const calm = m.st !== 'chase'; if (dn > SF.FAR && calm) { if (m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * 0.05 * dt); else { m.awayT += dt; if (m.awayT > SF.AWAY && !m.T.elite) { m.site.mob = null; this.mobs.delete(m.id); m.gone = 1; continue; } } } else m.awayT = 0;
       if (dn > WAKE) continue;

@@ -171,3 +171,33 @@ test('live: one who died on their own screen and lay there is hit and hits again
     a.ws.close();
   } finally { B.stop(); }
 });
+
+// ---- 우두머리 출몰: 하루 두 번(흑룡 드라엔은 한 번), 정해진 시부터 30분 안
+const { bossAt, BOSS_HR } = require('../src/bosstime');
+test('bosses appear twice a day (the dragon once), each within 30 minutes of its hour in Seoul', () => {
+  const day0 = Date.UTC(2026, 11, 20, 15);   // Monday 00:00 in Seoul
+  for (const type of Object.keys(BOSS_HR)) for (const salt of ['', 'x1']) for (let d = 0; d < 30; d++) {
+    const t0 = day0 + d * 86400e3, got = []; let t = t0 - 1; for (;;) { t = bossAt(type, t, 1, salt); if (t >= t0 + 86400e3) break; got.push(t); }
+    assert.equal(got.length, type === 'draen' ? 1 : 2, type + ' day ' + d);
+    got.forEach((v, i) => { const off = v - (t0 + BOSS_HR[type][i] * 3600e3); assert.ok(off >= 0 && off < 1800e3, type + ' ' + off); assert.equal(bossAt(type, v, 0, salt), v); assert.equal(bossAt(type, v - 1, 1, salt), v); });
+  }
+  const mins = new Set(); for (let d = 0; d < 30; d++) mins.add(bossAt('boss_kobold', day0 + d * 86400e3, 1) % 3600e3); assert.ok(mins.size > 20, 'the minute changes from day to day');
+});
+
+test('wild: a boss that was killed stays away until its next hour, then comes back once', () => {
+  let now = Date.UTC(2026, 11, 21, 3); const W = new Wild(ter(), { now: () => now, salt: 's' }), p = { cid: 'a', x: 0, z: 0, def: {} };
+  const s = W.fixed.find(f => f.type === 'boss_goblin'); assert.ok(s && s.boss); p.x = Math.round((s.x + 28) * 100); p.z = Math.round(s.z * 100);
+  const alive = () => !!(s.mob && !s.mob.dead), run = sec => { for (let i = 0; i < sec; i++) { now += 1000; W.tick(1, [p]); } };
+  run(5); assert.ok(alive(), 'there at the start');
+  let n = 0; const end = now + 86400e3;
+  while (now < end) { if (alive()) { n++; const at = now, was = bossAt('boss_goblin', at, 0, 's'); assert.ok(at - was < 120e3 || n === 1, 'came back at its hour'); W.hurt(p, s.mob, 1e9); run(20); assert.ok(!alive()); assert.ok(Math.abs(s.ready * 1000 - bossAt('boss_goblin', at, 1, 's')) < 30e3); }
+    now += 60e3; W.tick(1, [p]); }
+  assert.equal(n, 3, 'the one waiting at the start, then two in the day');
+});
+
+test('kill op: one boss kill per appearance', async () => {
+  const { Ops } = require('../src/ops'); let now = Date.UTC(2026, 11, 21, 5); const O = new Ops({ where: null, now: () => now, R: () => 0.5 });
+  const d = { ch: 'knight_m', lv: 30, exp: 0, bag: [], _sv: {} }, kill = () => O.run('kill', d, { k: [{ t: 'boss_goblin', x: 0, z: 0 }] }, { cid: 'c', srv: 's', pos: null }).r.k[0];
+  assert.ok(!kill().no); assert.equal(kill().no, 'boss'); now += 3600e3; assert.equal(kill().no, 'boss');
+  now = bossAt('boss_goblin', now, 1) + 1000; assert.ok(!kill().no); assert.equal(kill().no, 'boss');
+});

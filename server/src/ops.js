@@ -7,7 +7,7 @@ const { IT, MT, QD, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP } = E;
 const { int, num } = E, CNT = E.GD.CNT;
 
 const HPR = lv => 12 * (30 + 6 * lv);            // monster HP a hero may put down per second, generous (area spells, pets)
-const DROP_LIFE = 300e3, BOSS_RE = 300e3;
+const DROP_LIFE = 300e3, { bossAt } = require('./bosstime');
 // a token bucket kept inside the character's server-only state
 function bucket(sv, k, rate, burst, cost, now) { const b = sv[k] || (sv[k] = { v: burst, t: now }); b.v = Math.min(burst, b.v + (now - b.t) / 1000 * rate); b.t = now; if (b.v < cost) return false; b.v -= cost; return true; }
 
@@ -34,7 +34,7 @@ class Ops {
         if (this.where && !this.where.ok(k.t, x, z)) { out.push({ no: 'place' }); continue; }
         if (!bucket(sv, 'kn', 10, 80, 1, now) || !bucket(sv, 'hp', HPR(d.lv), HPR(d.lv) * 40, num(T.hp) * (T.tank || 1), now)) { out.push({ no: 'rate' }); continue; }
       }
-      if (T.boss && !tk) { const bk = ctx.srv + ':' + k.t; if (now - (this.boss.get(bk) || 0) < BOSS_RE) { out.push({ no: 'boss' }); continue; } this.boss.set(bk, now); }
+      if (T.boss && !tk) { const bk = ctx.srv + ':' + k.t; if ((this.boss.get(bk) || 0) >= bossAt(k.t, now)) { out.push({ no: 'boss' }); continue; } this.boss.set(bk, now); }   // 한 번의 출몰에 한 번만: 잡은 뒤로 다음 출몰 시각이 지나야 한다
       const mlv = Math.max(T.lv - 3, Math.min(T.lv + 3, int(k.lv) || T.lv)), elite = !!k.e && !T.boss && (tk || bucket(sv, 'el', 0.02, 3, 1, now)), rw = elite ? 1.5 : 1, m = { type: k.t, elite, lv: T.lv };
       const g = E.gainExp(d, Math.max(1, Math.round(num(T.exp) * rw * (T.tank || 1) * E.expMul(d.lv, mlv) * E.cbm(d, 'xp', now, ctx.glv))), a.pets); up += g.up;
       const W = this.weekly, wk = W && { p: r => W.p(ctx.srv, r, T, now), got: r => W.got(ctx.srv, r, T, now) }; if (W && !T.boss) W.count(ctx.srv, T, int(d.lv), now);   // 주간 몫: 종별 처치 수를 세고 이번 주 확률을 쓴다
