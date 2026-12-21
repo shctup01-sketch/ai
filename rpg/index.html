@@ -1653,10 +1653,10 @@ const strBonus = str => Math.max(0, Math.floor((str - 8) / 3)); // hit and damag
 // buff scrolls (S.bss: scroll id → seconds left): each kind runs on its own, so different scrolls stack; reading the same one again refreshes it
 if (!S.bss || typeof S.bss !== 'object') { S.bss = {}; if (S.bs && S.bs.t > 0 && S.bs.id) S.bss[S.bs.id] = S.bs.t; } if (!NET_BASE) S.bs = null;
 // ================= 속성 마법 =================
-// 주문력(SP) 1 = 속성 마법 피해 +10%. 마법사의 주문력 = 레벨 단계 + INT 단계 + 지팡이(강화 1당 +1) + 장비 옵션 (+ 아케인 포커스 3 · 지혜의 물약 2)
+// 주문력(SP) 1 = 속성 마법 피해 +10%. 마법사의 주문력 = INT 단계 + 지팡이(강화 1당 +1) + 장비 옵션 (+ 아케인 포커스 3 · 지혜의 물약 2)
 // 속성 마법은 명중·AC와 상관없이 (시전자 레벨 − 대상 레벨)과 대상 MR로만 빗나가고, 들어가면 대상의 그 속성 저항만큼 깎인다
-const lvSP = lv => lv < 10 ? 0 : Math.floor(lv / 5) - 1 + (lv >= 50 ? 1 : 0) + (lv >= 70 ? 1 : 0);   // Lv10 1 · 20 3 · 30 5 · 40 7 · 50 10 · 60 12 · 70 15
-const intSP = v => v <= 18 ? 0 : Math.floor((v - 18) / 4);   // a mage's own INT 18 gives nothing (Lv1 주문력 0); above it +1 per 4 INT: 22 1 · 26 2 · 30 3 · 38 5 (was INT 18 4 · 20 5 · 30 10)
+const lvSP = lv => 0;   // levelling up no longer raises 주문력 (was Lv10 1 · 30 5 · 50 10 · 70 15): it comes from INT, the staff and gear
+const intSP = v => v <= 18 ? 0 : Math.floor((v - 18) / 2);   // a mage's own INT 18 gives nothing (Lv1 주문력 0); above it +1 per 2 INT: 20 1 · 24 3 · 30 6
 const wisMR = v => v < 11 ? 0 : v <= 20 ? v - 10 : v <= 30 ? 10 + Math.floor((v - 20) * 1.5) : 25 + (v - 30) * 2;   // WIS 12 2 · 14 4 · 16 6 · 18 8 · 20 10 · 25 17 · 30 25 · 40 45
 const ELN = { fire: '불', water: '물', air: '바람', earth: '땅' }, ELK = { fire: 'rf', water: 'rw', air: 'ra', earth: 're' };
 // 몬스터의 MR(레벨 × 0.5, 마법을 쓰는 몬스터 +10, 우두머리 +20)과 속성 저항(이름으로 성질, 음수 = 약점)
