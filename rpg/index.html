@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#070605">
 <title>하르벤 마을</title>
@@ -998,7 +1000,7 @@ body.pc #game { cursor: default; }
 <body>
 <canvas id="game"></canvas><canvas id="cloud"></canvas><canvas id="night"></canvas><div id="vig"></div>
 <canvas id="fx"></canvas>
-<div id="rot"><svg viewBox="0 0 64 64" fill="none" stroke="#c8a468" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><rect x="20" y="8" width="24" height="48" rx="4"/><path d="M29 13h6M30 51h4"/></svg><div>기기를 가로로 돌려 주세요<small>이 게임은 가로 화면 전용입니다</small></div></div>
+<div id="rot"><svg viewBox="0 0 64 64" fill="none" stroke="#c8a468" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><rect x="20" y="8" width="24" height="48" rx="4"/><path d="M29 13h6M30 51h4"/></svg><div>화면을 한 번 눌러 주세요<small>가로 화면으로 고정됩니다 · 바뀌지 않으면 기기를 가로로 돌려 주세요</small></div></div>
 <div class="hud" id="hud">
   <div class="me">
     <div class="port tap"><i><img id="portImg" alt=""></i><div class="lv stroke num">Lv <span id="lvT">45</span></div></div>
@@ -1222,8 +1224,12 @@ const FS = { on: () => !!(document.fullscreenElement || document.webkitFullscree
     if (!quiet) { try { localStorage.setItem('rpg-fs', FS.on() ? '0' : '1'); } catch (e) { } }
     if (FS.on()) { const x = document.exitFullscreen || document.webkitExitFullscreen; if (x) x.call(document); return; }
     const r = el.requestFullscreen || el.webkitRequestFullscreen; if (!r) return no();
-    try { Promise.resolve(r.call(el, { navigationUI: 'hide' })).then(() => { try { const o = screen.orientation; if (o && o.lock && !UI.pc) o.lock('landscape').catch(() => { }); } catch (e) { } }).catch(no); } catch (e) { no(); } } };
-for (const ev of ['click', 'touchend']) addEventListener(ev, e => { if (UI.pc || FS.on() || !FS.want() || (e.target.closest && e.target.closest('[data-a="fs"]'))) return; FS.toggle(true); }, { capture: true, passive: true });
+    try { Promise.resolve(r.call(el, { navigationUI: 'hide' })).then(FS.lock).catch(no); } catch (e) { no(); } },
+  /* a phone: the screen is held in landscape. A browser allows that only in full screen (or as an installed app), so a phone held upright goes to full screen on the next touch even with the full-screen setting off */
+  lock() { try { const o = screen.orientation; if (o && o.lock && !UI.pc) o.lock('landscape').catch(() => { }); } catch (e) { } },
+  tall: () => { try { return matchMedia('(orientation: portrait)').matches; } catch (e) { return false; } } };
+for (const ev of ['click', 'touchend']) addEventListener(ev, e => { if (UI.pc) return; if (FS.on()) { if (FS.tall()) FS.lock(); return; } if ((!FS.want() && !FS.tall()) || (e.target.closest && e.target.closest('[data-a="fs"]'))) return; FS.toggle(true); }, { capture: true, passive: true });
+addEventListener('load', () => FS.lock()); try { screen.orientation.addEventListener('change', () => FS.lock()); } catch (e) { }
 for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { const d = document.getElementById('dlg'); if (d && d.querySelector('[data-a="fs"]')) d.querySelector('[data-a="fs"]').textContent = FS.on() ? '켜짐' : '꺼짐'; });
 const UI = { pc: false, key: 'rpg-ui', set(v) { UI.pc = v === 'pc'; document.body.classList.toggle('pc', UI.pc); requestAnimationFrame(dockFit); } };
 { let v = null; try { v = new URLSearchParams(location.search).get('ui') || localStorage.getItem(UI.key); } catch (e) {} UI.set(v === 'pc' || v === 'mobile' ? v : (matchMedia('(hover: hover) and (pointer: fine)').matches ? 'pc' : 'mobile')); }
