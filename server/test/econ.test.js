@@ -129,23 +129,30 @@ test('reading a skill book in the save learns it; a buff scroll gives its time',
   E.guard(prev, cheat, 0); assert.ok(!cheat.skl[s.id]); assert.ok(!cheat.bss.c_exp);
 });
 
-test('거래소: shared per realm — list, buy, collect, cancel', async () => {
+test('다이아 거래소: 다이아 for 루엔 between players - lots, the 5% fee, the daily cap, new accounts wait; the item market is closed', async () => {
   const T = await boot();
   try {
-    let r = await T.op('buy', { id: 'hp1', n: 5 }); assert.equal(r.j.g.pot, 15);
-    r = await T.op('mklist', { c: 'c_hp1', n: 4, p: 20 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.pot, 11); const u = r.j.r.u;
-    r = await T.op('mkbuy', { u, q: 1 }); assert.equal(r.j.err, 'own');
-    // a second account on the same realm buys 3 of them
+    const d = T.db.d, old = id => d.prepare('UPDATE accounts SET created = ?, cash = ? WHERE id = ?').run(Date.now() - 8 * 864e5, 5000, id);
+    let r = await T.op('mkls', {}); assert.equal(r.j.err, 'bad_op'); r = await T.op('mklist', { c: 'c_hp1', n: 1, p: 9 }); assert.equal(r.j.err, 'bad_op');
+    d.prepare('UPDATE accounts SET cash = 5000 WHERE id = ?').run('hero01');
+    r = await T.op('dxsell', { n: 1000, p: 300 }); assert.equal(r.j.err, 'dx_new'); assert.ok(r.j.wait > 6 * 864e5);   // a new account waits 7 days
+    old('hero01'); r = await T.op('dxsell', { n: 150, p: 300 }); assert.equal(r.j.err, 'bad_n'); r = await T.op('dxsell', { n: 100000, p: 300 }); assert.equal(r.j.err, 'bad_n');
+    r = await T.op('dxsell', { n: 1000, p: 300 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.gem, 5000 - 1050); const u = r.j.r.u;   // 1000 and the 5% fee are held
+    r = await T.op('dxbuy', { u, n: 100 }); assert.equal(r.j.err, 'own');
     const t2 = (await T.call('POST', '/api/register', { id: 'buyer1', pw: 'abc123' })).j.tok, c2 = (await T.call('POST', '/api/char', { srv: 'draen', ch: 'mage_m', nm: '손님', data: {} }, t2)).j.cid;
-    const op2 = (op, a) => T.call('POST', '/api/op/' + c2, { op, a }, t2);
-    r = await op2('mkls', {}); assert.equal(r.j.r.L.length, 1); assert.equal(r.j.r.L[0].n, 4);
-    r = await op2('mkbuy', { u, q: 3 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.gold, 300 - 60); assert.equal(r.j.g.pot, 13);
-    r = await T.op('mkls', {}); assert.equal(r.j.r.mine[0].n, 1); assert.equal(r.j.r.mine[0].g, 57);
-    const g0 = r.j.g.gold; r = await T.op('mkcol', {}); assert.equal(r.j.g.gold, g0 + 57);
-    r = await T.op('mkcan', { u }); assert.equal(r.j.g.pot, 12); r = await op2('mkbuy', { u, q: 1 }); assert.equal(r.j.err, 'gone');
+    const op2 = (op, a) => T.call('POST', '/api/op/' + c2, { op, a }, t2); d.prepare("UPDATE chars SET data = json_set(data, '$.gold', 5000) WHERE cid = ?").run(c2);
+    r = await op2('dxls', {}); assert.equal(r.j.r.L.length, 1); assert.equal(r.j.r.L[0].n, 1000); assert.ok(r.j.r.wait > 0);
+    r = await op2('dxbuy', { u, n: 300 }); assert.equal(r.j.err, 'dx_new'); old('buyer1'); d.prepare('UPDATE accounts SET cash = 0 WHERE id = ?').run('buyer1');
+    r = await op2('dxbuy', { u, n: 250 }); assert.equal(r.j.err, 'bad_n'); r = await op2('dxbuy', { u, n: 5000 }); assert.equal(r.j.err, 'gone');
+    r = await op2('dxbuy', { u, n: 300 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.gold, 5000 - 900); assert.equal(r.j.g.gem, 300);   // the buyer gets all 300
+    r = await T.op('dxls', {}); assert.equal(r.j.r.mine[0].n, 700); assert.equal(r.j.r.mine[0].g, 900); assert.equal(r.j.r.used, 1000);
+    const g0 = r.j.g.gold; r = await T.op('dxcol', {}); assert.equal(r.j.g.gold, g0 + 900);
+    r = await T.op('dxcan', { u }); assert.equal(r.j.r.back, 735); assert.equal(r.j.g.gem, 5000 - 1050 + 735);   // 700 unsold and their fee come back: 300 sold cost the seller 315
+    r = await op2('dxbuy', { u, n: 100 }); assert.equal(r.j.err, 'gone');
+    // the daily cap counts what an account sells and buys
+    d.prepare('UPDATE accounts SET cash = 99999 WHERE id = ?').run('hero01'); r = await T.op('dxsell', { n: 19000, p: 1 }); assert.ok(!r.j.err, JSON.stringify(r.j)); r = await T.op('dxsell', { n: 100, p: 1 }); assert.equal(r.j.err, 'dx_day');
     // other realms do not see it
-    const c3 = (await T.call('POST', '/api/char', { srv: 'ashveil', ch: 'mage_m', nm: '손님', data: {} }, t2)).j.cid;
-    await T.op('mklist', { c: 'c_hp1', n: 1, p: 9 }); r = await T.call('POST', '/api/op/' + c3, { op: 'mkls', a: {} }, t2); assert.equal(r.j.r.L.length, 0);
+    const c3 = (await T.call('POST', '/api/char', { srv: 'ashveil', ch: 'mage_m', nm: '손님', data: {} }, t2)).j.cid; r = await T.call('POST', '/api/op/' + c3, { op: 'dxls', a: {} }, t2); assert.equal(r.j.r.L.length, 0);
   } finally { T.stop(); }
 });
 

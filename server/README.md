@@ -220,9 +220,11 @@ Everything that creates value is rolled on the server: `src/econ.js` (the rules,
   rule (reading a skill book, a base skill by level, a druid's gift skills, a buff scroll's time) are allowed when what pays
   for them is gone in the same save. Anything else that went up is clamped back and returned as `g`; a save older than the
   last op (`gs` behind) keeps the stored values.
-- **거래소** (`src/market.js`, `mkls` / `mklist` / `mkbuy` / `mkcan` / `mkcol`): one shared market per realm in SQLite. A
-  listing takes the item out of the seller's save; the buyer pays the price, the seller's share (less the 5% fee) waits on the
-  listing until collected; listings run for a day and give the item back when taken down.
+- **캐시 거래소** (`src/exchange.js`, `dxls` / `dxsell` / `dxbuy` / `dxcan` / `dxcol`): the only exchange. Players sell 캐시
+  (the account's cash) to each other for 루엔 at their own prices, in lots of 100; the seller pays a 5% fee in 캐시 (held
+  with the order, given back for what does not sell); an account trades at most 20,000 캐시 a day and not at all in its
+  first 7 days. The item market is closed: `src/legacy.js` hands every old listing back to its owner at start-up
+  (`src/market.js` only keeps the bag helpers the stalls use). Items change hands at stalls and by 1:1 교환.
 - **혈맹** (`src/guild.js`, `gls` / `gme` / `gmake` / `gjoin` / `gleave` / `gday` / `gdon` / `gnt` / `gput` / `gget` / `gbuy`):
   real guilds shared per realm. Founding (Lv20, 50,000 루엔), joining from the realm's list (up to the level's member cap),
   attendance and donations (contribution points per member, guild EXP and levels), the lord's notice, a shared warehouse

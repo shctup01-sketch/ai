@@ -95,6 +95,7 @@ function guard(prev, next, cash) {
 const expMul = (plv, lv) => { const d = plv - lv; return d >= 5 ? Math.max(0.1, 1 - 0.1 * (d - 4)) : d < 0 ? Math.min(1.25, 1 - 0.05 * d) : 1; };
 function cbm(d, k, now, glv) {
   let v = k === 'xp' && glv ? (GPERK[glv] || GPERK[GPERK.length - 1]).xp : 0;
+  if (!GD.CBUFF) return 1 + v / 100;   // the bought boosts are switched off (index.html CBUFF_ON)
   for (const id in d.bss || {}) if (num(d.bss[id]) > 0 && IT[id] && IT[id].cb) v += IT[id].cb[k] || 0;
   if (num(d.cbl) > now) v += CBL[k] || 0;
   return 1 + v / 100;
