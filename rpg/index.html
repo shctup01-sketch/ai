@@ -3380,7 +3380,8 @@ function updatePlayer(dt) {
       if (s.sb ? (P.sb[e] > 0 || !near) : !T) continue; if (NET && !/^s[123]$/.test(e)) continue;
       AUTOQ = 1; try { if (/^s[123]$/.test(e)) useSkill(e); else castSk(e); } finally { AUTOQ = 0; } if (SK[e].t > 0 || P.wantSkill || P.anim === 'skill') break; } }
   // auto battle: pick targets, fire skills, drink when low
-  if (P.auto && !P.dead && (!P.goal || P.roam) && !P.pick && P.anim !== 'pick') {
+  if (!P.auto || P.dead) P.prun = null; else potRun();
+  if (P.auto && !P.dead && !P.prun && (!P.goal || P.roam) && !P.pick && P.anim !== 'pick') {
     if (P.target && !P.target.dead && !P.engage && !P.dash) P.engage = true;   // a move, a dash (blink, roll) or a hand-picked target dropped the engagement: auto battle takes the target up again instead of standing still
     /* between fights auto battle bends for Ruen lying within 9 m (items stay a hand job: the Z button / clicking them). The golden fox, when out, fetches it instead */
     if (!P.pick && (!P.target || P.target.dead) && !PET) { let g = null, gd = 9; for (const d of drops) { if (d.id !== 'gold' || d.t < DPOP || d.no) continue; const k = Math.hypot(d.tx - P.x, d.tz - P.z); if (k < gd) { gd = k; g = d; } } if (g) { P.target = null; startPick(g, 0); } }
@@ -3392,7 +3393,7 @@ function updatePlayer(dt) {
   if (P.auto && !P.dead && P.hp < ST.maxHp * 0.4 && SK.pot.t <= 0) hqUse();   // the HP slot's potion
   if (P.auto && !P.dead && P.target && P.engage) { const k = { knight: 'c', archer: 'h', mage: 'w' }[CID]; if (S.bf[k] <= 0 && S.bp[k] > 0 && bpOk(k)) drink(k); }
   const j = joy.on ? [joy.dx, joy.dy] : keyVec(), manual = Math.hypot(j[0], j[1]) > 0.15 && !P.dead && !P.dash && !P.aim && !sbOn('m_stop'), free = (P.anim === 'idle' || P.anim === 'walk' || P.rv != null) && !P.dash && !P.aim && !sbOn('m_stop');
-  if (manual) { P.engage = false; P.wantSkill = null; P.goal = null; P.path = null; P.talk = null; P.pick = null; P.roam = false; P.ahome = null; }
+  if (manual) { P.engage = false; P.wantSkill = null; P.goal = null; P.path = null; P.talk = null; P.pick = null; P.roam = false; P.ahome = null; P.prun = null; }
   if (!P.dead && free) {
     let mvx = 0, mvz = 0;
     if (manual) { const a = Math.round(Math.atan2(j[0], j[1]) / (Math.PI / 4)) * (Math.PI / 4); mvx = Math.sin(a); mvz = Math.cos(a); }   // stick input moves in the sprite's 8 directions so the feet never slide sideways
@@ -5443,7 +5444,7 @@ gc.addEventListener('pointerdown', e => {
   const joyZone = !UI.pc && (nearJoy || (e.clientX < innerWidth * 0.4 && e.clientY > innerHeight * 0.45));
   if (joyZone && !joy.on) { joy.on = true; joy.id = e.pointerId; if (!nearJoy) { const U = joyU(); joyEl.style.left = (e.clientX - 68 * U) + 'px'; joyEl.style.top = (e.clientY - 136 + 68 * U) + 'px'; joyEl.style.bottom = 'auto'; } const [cx, cy] = joyHome(); joy.cx = cx; joy.cy = cy; joyMove(e); try { gc.setPointerCapture(e.pointerId); } catch (err) {} return; }
   // tap the ground: walk there
-  const [wx, wz] = toWorld(e.clientX, e.clientY); if (!P.dead) { goTo(wx, wz); P.engage = false; P.wantSkill = null; P.talk = null; tapMark = { x: wx, z: wz, age: 0 }; if (UI.pc && e.button === 0) { hold.id = e.pointerId; hold.t = clock; try { gc.setPointerCapture(e.pointerId); } catch (err) {} } }
+  const [wx, wz] = toWorld(e.clientX, e.clientY); if (!P.dead) { goTo(wx, wz); P.engage = false; P.wantSkill = null; P.talk = null; P.prun = null; tapMark = { x: wx, z: wz, age: 0 }; if (UI.pc && e.button === 0) { hold.id = e.pointerId; hold.t = clock; try { gc.setPointerCapture(e.pointerId); } catch (err) {} } }
 });
 const hold = { id: null, t: 0 };   // PC: the left button held on the ground
 gc.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { MW.on = true; MW.cx = e.clientX; MW.cy = e.clientY; } }); gc.addEventListener('pointerleave', () => { MW.on = false; });
@@ -5516,7 +5517,26 @@ function qPage(d) { S.qp = (S.qp + d + QR) % QR; $('qPgT').textContent = S.qp + 
 btn('qUp', () => qPage(-1)); btn('qDn', () => qPage(1)); $('qPgT').textContent = S.qp + 1;
 btn('aUp', () => abPage(-1)); btn('aDn', () => abPage(1)); $('aPgT').textContent = S.abp + 1;
 btn('bPg', () => { const a = document.querySelector('.act'), on = a.classList.toggle('pg2'); $('bPg').querySelector('b').textContent = on ? 2 : 1; });
-function autoBtn() { P.auto = !P.auto; syncAuto(); P.ahome = null; if (!P.auto) { P.engage = false; P.wantSkill = null; if (P.roam) { P.roam = false; P.goal = null; P.path = null; } } log(P.auto ? '자동 전투를 시작합니다.' : '자동 전투를 멈춥니다.'); }
+/* auto battle goes shopping: with APOT.low health potions or fewer left it walks (or reads a return scroll, when the seller is far) to the nearest potion seller, buys up to APOT.buy - as many as the Ruen allows - and walks back to where it was hunting */
+const APOT = { low: 3, buy: 20, far: 150 };
+function potSeller(id) { let b = null, bd = 1e9; for (const n of npcs) { if (n.mkt || !(n.id === 'merchant' || n.id === 'peddler' || (n.id === 'hunter' && id === 'hp1'))) continue; const d = Math.hypot(n.x - P.x, n.z - P.z); if (d < bd) { bd = d; b = n; } } return b; }
+function potRun() { let R = P.prun; const near = (x, z, r) => Math.hypot(x - P.x, z - P.z) < r;
+  if (!R) { if (potN() > APOT.low || clock < (P.prunT || 0) || (P.target && !P.target.dead && P.engage)) return;
+    let id = S.lv < 15 ? 'hp1' : S.lv < 35 ? 'hp2' : 'hp3'; while (id !== 'hp1' && S.gold < IT[id].pr * 5) id = id === 'hp3' ? 'hp2' : 'hp1';
+    const npc = potSeller(id); if (!npc || S.gold < IT[id].pr) { P.prunT = clock + 60; return; }
+    R = P.prun = { st: 'go', id, npc, back: P.ahome ? [P.ahome[0], P.ahome[1]] : null, t: clock, n: 0, w: 0 }; P.target = null; P.engage = false; P.roam = false; log('체력 물약이 떨어져 사러 갑니다.');
+    if (WORLD && have('tp_home') && !near(npc.x, npc.z, APOT.far)) { useItem('tp_home'); R.npc = null; R.w = clock + 3; } else goTo(npc.x + 0.2, npc.z + 1.1); return; }
+  const stop = msg => { P.prun = null; P.prunT = clock + 60; P.ahome = null; if (msg) log(msg); };
+  if (clock - R.t > 420) { stop('물약을 사러 가는 길이 너무 멀어 그만둡니다.'); return; }
+  if (R.st === 'go') { if (!R.npc) { if (clock < R.w) return; R.npc = potSeller(R.id); if (!R.npc) { stop(); return; } }
+    if (near(R.npc.x, R.npc.z, 2.6)) { const it = IT[R.id], n = Math.min(APOT.buy - potN(), Math.floor(S.gold / it.pr));
+      if (n > 0) { if (ONL) svShop(`sb_${R.id}_${n}`); else if (give(R.id, n)) { S.gold -= it.pr * n; SND.ui('open'); log(`${it.n} ${n}개를 구입했습니다.`); save(); } }
+      /* no hunting spot yet (the run began on the way out): the running quest's walk is taken up again */ if (!R.back) { P.prun = null; P.prunT = clock + 20; const q = curQ(); if (S.qa && q && q.ev !== 'scare' && S.qn < qGoal()) questGo(); return; }
+      R.st = 'back'; R.n = 0; goTo(R.back[0], R.back[1]); log('사냥터로 돌아갑니다.'); return; }
+    if (!P.goal) { if (++R.n > 12) { stop(); return; } goTo(R.npc.x + 0.2, R.npc.z + 1.1); P.repath = 0; } return; }
+  if (near(R.back[0], R.back[1], 6)) { P.prun = null; P.prunT = clock + 20; return; }
+  if (!P.goal) { if (++R.n > 12) { stop(); return; } goTo(R.back[0], R.back[1]); P.repath = 0; } }
+function autoBtn() { P.auto = !P.auto; syncAuto(); P.ahome = null; P.prun = null; if (!P.auto) { P.engage = false; P.wantSkill = null; if (P.roam) { P.roam = false; P.goal = null; P.path = null; } } log(P.auto ? '자동 전투를 시작합니다.' : '자동 전투를 멈춥니다.'); }
 btn('bAuto', autoBtn); btn('bLoot', lootBtn);
 
 // ================= button art (painted once into the round buttons) =================
