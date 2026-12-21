@@ -99,7 +99,7 @@ function cbm(d, k, now, glv) {
   if (num(d.cbl) > now) v += CBL[k] || 0;
   return 1 + v / 100;
 }
-const need = lv => NEED[lv] || NEED[NEED.length - 1];
+const need = lv => NEED[lv] || NEED[NEED.length - 1], LV_CAP = GD.LV_CAP || 50;   // levels stop at the cap; exp past it is kept
 function baseLearn(d) { const cls = clsOf(d.ch), got = []; d.skl = d.skl || {};
   for (const s of skOf(cls)) if (s.src === 'base' && s.lv <= d.lv && !d.skl[s.id] && (!s.job || s.job === d.job)) { d.skl[s.id] = 1; got.push(s.id); } return got; }
 // the pets out with the hero (keys of d.pets the client says are summoned) share the EXP; full ones sit out, overflow comes back
@@ -112,7 +112,7 @@ function petShare(d, v, out) {
   return Math.max(0, Math.round(each * A.length - back));
 }
 function gainExp(d, v, pets) { const sh = pets ? petShare(d, v, pets) : 0; v -= sh; d.exp = num(d.exp) + v; let up = 0;
-  while (d.exp >= need(d.lv) && d.lv < NEED.length - 1) { d.exp -= need(d.lv); d.lv++; up++; } if (up) baseLearn(d); return { v, sh, up }; }
+  while (d.exp >= need(d.lv) && d.lv < LV_CAP) { d.exp -= need(d.lv); d.lv++; up++; } if (up) baseLearn(d); return { v, sh, up }; }
 
 // ---- 루엔 and loot (as the client: goldRoll, loot)
 const goldC = T => T.gc;
@@ -151,4 +151,4 @@ function fresh(data, ch) {
   return d;
 }
 
-module.exports = { GD, IT, MT, QD, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP, items, have, take, give, gkey, ikey, bagN, bagUsed, cGet, cSet, guard, gainExp, cbm, expMul, goldRoll, loot, canWear, fresh, clsOf, num, int, need, DAY };
+module.exports = { GD, IT, MT, QD, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP, items, have, take, give, gkey, ikey, bagN, bagUsed, cGet, cSet, guard, gainExp, cbm, expMul, goldRoll, loot, canWear, fresh, clsOf, num, int, need, LV_CAP, DAY };

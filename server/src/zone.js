@@ -256,7 +256,7 @@ class Zone {
   gainExp(p, v) {
     p.exp += v; this.event(0, 0, p, ['exp', v]);
     let up = false;
-    while (p.exp >= R.need(p.lv)) { p.exp -= R.need(p.lv); p.lv++; up = true; }
+    while (p.lv < R.LV_CAP && p.exp >= R.need(p.lv)) { p.exp -= R.need(p.lv); p.lv++; up = true; }
     if (up) { p.recalc(); p.hp = p.stats.maxHp; p.mp = p.stats.maxMp; this.event(p.x, p.z, null, ['l', p.id, p.lv]); }
   }
 

@@ -9,7 +9,7 @@ const HOOK = `window.__GD = () => { const it = {}; for (const id in IT) { const 
   const skd = {}; for (const c in SKD) skd[c] = SKD[c].map(s => ({ id: s.id, lv: s.lv, job: s.job || null, bk: s.bk || null, src: s.src || null, gift: s.gift ? 1 : 0, n: s.n }));
   const skg = {}; for (const c in SKD) skg[c] = SKD[c].filter(s => s.gift).map(s => s.id);
   return JSON.stringify({ v: V, S0: JSON.parse(S0), KIT, RCP, SHOP_USE, GSHOP, BAGX, CSP: Object.fromEntries(Object.entries(CSP).map(([k, p]) => [k, { pr: p.pr, lim: p.lim || 0, wk: p.wk || 0, q: p.q || 0, got: p.got || null, box: p.box || null, cnt: p.cnt || 0, ttl: p.ttl || null, vend: /^vend_/.test(k) ? 1 : 0 }])), CBOX: typeof CBOX !== 'undefined' ? CBOX : {}, CDIA, CBL, SKG: skg, SPAWN_MIX: typeof SPAWN_MIX !== 'undefined' ? SPAWN_MIX : null, GPERK: [0,1,2,3,4,5,6,7,8,9,10].map(GPERK), IT: it, MT: mt, DROP, BOSSDROP, DPOOL, XDROP, TANK, CNT, SKD: skd, BOSS_AT, BOSS_HR, MDB, DB_CD, QD: QD.map(q => ({ t: q.t, goal: q.goal, ev: q.ev, rw: q.rw, rep: q.rep ? 1 : 0 })),
-    GOLDR, GOLDMAX, NEED: Array.from({ length: 101 }, (_, i) => i ? need(i) : 0), PNEED: Array.from({ length: 101 }, (_, i) => i ? petNeed(i) : 0), eliteP: RULE.eliteP }); };
+    GOLDR, GOLDMAX, LV_CAP, NEED: Array.from({ length: 101 }, (_, i) => i ? need(i) : 0), PNEED: Array.from({ length: 101 }, (_, i) => i ? petNeed(i) : 0), eliteP: RULE.eliteP }); };
 `;
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }); const p = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage(); p.on('pageerror', e => console.log('PAGEERR', e.message)); p.on('requestfailed', r => console.log('FAIL', r.url()));

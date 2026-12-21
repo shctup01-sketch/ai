@@ -151,9 +151,10 @@
   R.name = { min: 1, max: 12, re: '^[0-9A-Za-z가-힣_]+$' };
 
   // ---------- formulas (shared by server and client) ----------
-  // exp to next level: the game's own table (as rpg/index.html need() and gamedata NEED), no longer the flat demo curve
-  R.need0 = [0, 100, 300, 320, 600, 1800, 2000, 2400, 2900, 3000, 3400, 4500, 5800];
-  R.need = lv => R.need0[lv] || Math.round(0.07045 * Math.pow(1.12, lv - 1) * 600 * 3.45 * Math.pow(lv, 1.344) / 100) * 100;
+  // exp to next level: the game's own table (as rpg/index.html need() and gamedata NEED), about a year of ten-hour days of auto hunting to Lv50
+  R.LV_CAP = 50;   // first release: levels stop here; exp past it is kept for when the cap is raised
+  R.need1y = [0, 100, 300, 320, 600, 1800, 2000, 2400, 2900, 3000, 3400, 4500, 5800, 20900, 30000, 42700, 60100, 83900, 116200, 159900, 218500, 296700, 400400, 537200, 716600, 950800, 1254800, 1647500, 2152400, 2798300, 3620800, 4663200, 5978300, 7629900, 9694900, 12265300, 15450700, 19381300, 24210400, 30118100, 37314600, 46044100, 56588700, 69272700, 84466500, 102591300, 124123300, 149597600, 179611900, 214830100, 238072200, 263694300, 291930700, 323038200, 357298200, 395018900, 436537600, 482224100, 532482800, 587756700, 648530600, 715334900, 788750300, 869411900, 958014400, 1055317700, 1162153100, 1279429200, 1408139800, 1549371300, 1704311200, 1874257400, 2060628400, 2264974300, 2488988700, 2734521900, 3003595400, 3298416800, 3621397700, 3975171500, 4362613600, 4786864000, 5251350400, 5759814800, 6316342100, 6925390400, 7591825500, 8320956900, 9118578700, 9991012400, 10945154900, 11988530300, 13129345900, 14376553700, 15739917300, 17230084800, 18858667800, 20638327500, 22582869300, 24707344300, 27028161000];
+  R.need = lv => R.need1y[lv] || R.need1y[R.need1y.length - 1];
   R.statBonus = v => Math.max(0, Math.floor((v - 8) / 3));
   R.chance = v => Math.max(R.combat.chanceMin, Math.min(R.combat.chanceMax, v));
   R.dice = (n, sd, rnd) => { rnd = rnd || Math.random; let t = 0; for (let i = 0; i < n; i++) t += 1 + Math.floor(rnd() * sd); return t; };

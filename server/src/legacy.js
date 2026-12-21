@@ -3,8 +3,9 @@
 //   · 확인 주문서 / 해제 주문서 — gone with blessed, cursed and unidentified gear. Wherever one still lies (a bag, a
 //     blood pledge's storehouse, the market, a stall) it is removed and its owner gets its shop price in 루엔.
 //   · the "blessed" / "unidentified" marks on gear are dropped, so a piece is the same piece before and after.
+//   · a character above the level cap comes back at the cap (before release).
 //   · anything else whose id the game does not know is removed from the shared places, where it could only break a list.
-const { IT, int } = require('./econ');
+const { IT, int, LV_CAP } = require('./econ');
 const OLD = { ident: 28, uncurse: 80 };
 const clean = b => { if (b && typeof b === 'object' && (b.bl != null || b.un != null)) { delete b.bl; delete b.un; return 1; } return 0; };
 
@@ -20,11 +21,12 @@ function cleanup(db) {
     if (has('stalls')) { const up = d.prepare('UPDATE stalls SET v = ? WHERE cid = ?'); for (const r of d.prepare('SELECT cid, v FROM stalls').all()) { let v; try { v = JSON.parse(r.v); } catch (e) { continue; } let ch = 0;
       const idOf = x => x && (x.b ? x.b.id : x.id), sift = (L, back) => Array.isArray(L) ? L.filter(x => { const id = idOf(x); if (id && IT[id]) { ch += clean(x.b || x); return true; } owe(r.cid, back(x, id)); out.removed++; ch = 1; return false; }) : L;
       v.sell = sift(v.sell, (x, id) => val(id, x && x.n)); v.buy = sift(v.buy, x => int(x && x.esc)); v.got = sift(v.got, (x, id) => val(id, x && x.n)); if (ch) up.run(JSON.stringify(v), r.cid); } }
-    const up = d.prepare('UPDATE chars SET data = ? WHERE cid = ?');
+    const up = d.prepare('UPDATE chars SET data = ?, lv = ? WHERE cid = ?');
     for (const r of d.prepare('SELECT cid, data FROM chars').all()) { let D; try { D = JSON.parse(r.data); } catch (e) { continue; } if (!D || typeof D !== 'object') continue; let ch = 0, g = owed.get(r.cid) || 0; owed.delete(r.cid);
       if (Array.isArray(D.bag)) { const n0 = D.bag.length; D.bag = D.bag.filter(b => { if (b && OLD[b.id]) { g += val(b.id, b.n); return false; } ch += clean(b); return true; }); if (D.bag.length !== n0) ch = 1; }
       if (D.eq && typeof D.eq === 'object') for (const s in D.eq) ch += clean(D.eq[s]);
-      if (g) { D.gold = int(D.gold) + g; out.refund += g; ch = 1; } if (ch) { up.run(JSON.stringify(D), r.cid); out.chars++; } }
+      if (int(D.lv) > LV_CAP) { D.lv = LV_CAP; D.exp = 0; ch = 1; }
+      if (g) { D.gold = int(D.gold) + g; out.refund += g; ch = 1; } if (ch) { up.run(JSON.stringify(D), Math.max(1, int(D.lv)), r.cid); out.chars++; } }
     d.exec('COMMIT');
   } catch (e) { d.exec('ROLLBACK'); throw e; }
   return out;
