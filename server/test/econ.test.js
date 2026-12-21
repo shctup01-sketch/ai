@@ -300,3 +300,18 @@ test('루엔 scales with the monster level band, cap included', () => {
   assert.ok(Math.abs(a25 / a15 - 1.4) < 0.08, 'x1.4: ' + a25 / a15); assert.ok(Math.abs(a35 / a15 - 1.8) < 0.1, 'x1.8: ' + a35 / a15); assert.ok(m25 <= 560 && m35 <= 720);
   for (let i = 0; i < 2000; i++) { const [g] = E.goldRoll({ type: 'boss_goblin' }, E.MT.boss_goblin, 0, 1, seeded(i)); assert.ok(g >= 250 && g <= 400); }
 });
+
+test('enchanting past the safe level: the chance falls, a failure destroys the piece, each try costs one scroll', () => {
+  const { Ops } = require('../src/ops');
+  const id = Object.keys(E.IT).find(k => E.IT[k].k === 'wpn' && E.IT[k].safe === 6), safe = 6;
+  let roll = 0; const O = new Ops({ R: () => roll, now: () => 0 });
+  const d = { eq: { wpn: { id, en: 0 } }, bag: [], scrW: 20, scrA: 0 };
+  roll = 0.999; for (let n = 0; n < safe; n++) { const r = O.op_enchant(d, { slot: 'wpn' }); assert.equal(r.r.ok, 1); }   // safe: always
+  assert.equal(d.eq.wpn.en, safe); assert.equal(d.scrW, 20 - safe);
+  roll = 0.54; let r = O.op_enchant(d, { slot: 'wpn' }); assert.equal(r.r.ok, 1); assert.equal(d.eq.wpn.en, safe + 1);   // 55% at the safe level
+  roll = 0.44; r = O.op_enchant(d, { slot: 'wpn' }); assert.equal(r.r.ok, 0); assert.equal(d.eq.wpn, undefined);   // 43% one above: 0.44 fails, the weapon is gone
+  assert.equal(d.scrW, 20 - safe - 2);
+  r = O.op_enchant(d, { slot: 'wpn' }); assert.equal(r.err, 'bad_slot');
+  const e = { eq: { armor: { id: Object.keys(E.IT).find(k => E.IT[k].k === 'armor'), en: 0 } }, bag: [], scrW: 5, scrA: 0 };
+  assert.equal(O.op_enchant(e, { slot: 'armor' }).err, 'no_scroll');   // armour needs its own scroll
+});
