@@ -61,6 +61,8 @@ for n in names:
     out = os.path.join(OUT, n + '.png')
     if os.path.exists(out) and not os.environ.get('FORCE'): continue
     t0 = time.time(); fr = json.load(open(os.path.join(EXP, n + '.json')))['frame']; sc, cam = scene_for(os.path.join(EXP, n + '.glb'))
+    hk = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'realhook', n + '.py')   # per-prop model fix-ups
+    if os.path.exists(hk): exec(open(hk).read())
     x0, y0, x1, y1 = fr; w, h = x1 - x0, y1 - y0; xc = (x0 + x1) / 2; vc = -(y0 + y1) / 2
     up = Vector((0, SP, CP)); back = Vector((0, -CP, SP)); cam.location = Vector((xc, 0, 0)) + up * vc + back * 400
     cam.data.ortho_scale = max(w, h); sc.render.resolution_x = max(2, round(w * FPX * FSS)); sc.render.resolution_y = max(2, round(h * FPX * FSS))
