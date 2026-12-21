@@ -121,7 +121,7 @@ function rows(k) { const T = MT[k], D = dropT(k), em = T.elite ? 1.5 : 1, gm = T
   for (const d of D[2]) { if (!d || !d[0]) continue; const key = d[0], p = (d[1] >= 1 ? 1 : d[1] * (key === '$' ? 1 : em)) * (GEARK(key) ? gm : 1), n = d[2] ? [d[2], d[3]] : [1, 1];
     if (key === '$') R.push({ gold: 1, p: Math.min(1, p), n: n[0] >= 20 ? [150, 400] : [40, 200], lab: '루엔 주머니' });
     else if (key === '@s') put(['tp_home', 'tp_rand'], p, n, '주문서 (귀환 · 순간이동 중 하나)');
-    else if (key === '@z') put(['bless', 'holy', 'uncurse'], p, n, '주문서 (축복 · 신성 · 저주 해제 중 하나)');
+    else if (key === '@z') put(['bless', 'holy'], p, n, '주문서 (축복 · 신성한 갑옷 중 하나)');
     else if (key === '@e') put(['scrW', 'scrA'], p, n, '강화 주문서 (무기 40% · 방어구 60%)');
     else if (key === '@b') put(['pc', 'ph', 'pw'], p, n, '물약 (용기 · 사냥꾼 · 지혜 중)');
     else if (key[0] === '@') put(DPOOL[key.slice(1)] || [], p, n, '무작위 장비', key.slice(1));

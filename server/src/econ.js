@@ -128,14 +128,14 @@ function loot(m, d, drm, R) {
   const mineOf = G => G.filter(id => IT[id] && canWear(IT[id], cls, d.job));
   for (const r of D[2]) { if (!r || !r[0]) continue; if (R() >= (r[1] >= 1 ? 1 : r[1] * em * (r[0] === '$' ? 1 : drm)) * (GEARK(r[0]) ? gm : 1)) continue;
     const n = r[2] ? r[2] + Math.floor(R() * (r[3] - r[2] + 1)) : 1, k = r[0];
-    if (k === '$') jack += n; else if (k === '@s') add(pick(['tp_home', 'tp_rand'], R), 1); else if (k === '@z') add(pick(['bless', 'holy', 'uncurse'], R), 1); else if (k === '@e') add(R() < 0.4 ? 'scrW' : 'scrA', 1);
+    if (k === '$') jack += n; else if (k === '@s') add(pick(['tp_home', 'tp_rand'], R), 1); else if (k === '@z') add(pick(['bless', 'holy'], R), 1); else if (k === '@e') add(R() < 0.4 ? 'scrW' : 'scrA', 1);
     else if (k === '@b') for (let i = 0; i < n; i++) add(pick(['pc', 'ph', 'pw'], R), 1);
     else if (k[0] === '@') { let G = DPOOL[k.slice(1)] || []; const mine = mineOf(G); if (mine.length && R() < 0.6) G = mine; if (G.length) add(pick(G, R), 1); }
     else add(k, n); }
   for (const [id, c] of XDROP[m.type] || []) if (R() < c) add(id, 1);
   if (T && T.tank) { const G = DPOOL['g' + Math.min(14, Math.floor((T.lv - 1) / 5) + 2)] || [], mine = mineOf(G), P2 = mine.length && R() < 0.6 ? mine : G;
     if (P2.length && R() < 0.06) add(pick(P2, R), 1); if (R() < 0.06) add(R() < 0.4 ? 'scrW' : 'scrA', 1); }
-  return [L.map(([id, n]) => { const v = R(); return [id, n, IT[id].st ? null : { bl: v < 0.05 ? -1 : 0, en: IT[id].acc || R() > 0.1 ? 0 : 1 + (R() * 3 | 0) }]; }), jack];
+  return [L.map(([id, n]) => { return [id, n, IT[id].st ? null : { en: IT[id].acc || R() > 0.1 ? 0 : 1 + (R() * 3 | 0) }]; }), jack];
 }
 
 // ---- a new character: the starting state is the server's, whatever the client sent
