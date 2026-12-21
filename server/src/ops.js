@@ -115,10 +115,14 @@ class Ops {
     const first = !(ctx.meta.cdf || {})[i], add = c[0] + (first ? c[1] * 2 : c[1]); ctx.meta.cdf = Object.assign({}, ctx.meta.cdf, { [i]: 1 }); ctx.setCash(ctx.cash + add); d.cdf = ctx.meta.cdf;
     return { r: { add, first: first ? 1 : 0 } };
   }
-  // the look change ticket: the same class in its other body (stats, skills and gear stay as they are)
+  // the book of forms (cash shop, bought once): the same class in its other body, or the shape of a monster. Only the look changes
   op_look(d, a, ctx) {
-    if (!E.have(d, 'c_look')) return { err: 'no_item' }; const [c, g] = String(ctx.ch || '').split('_'), ch = c + '_' + (g === 'm' ? 'f' : 'm');
-    if (!ctx.setLook || !ctx.setLook(ch)) return { err: 'bad_char' }; E.take(d, 'c_look', 1); d.ch = ch; return { r: { ch } };
+    if (!(d.cb && d.cb.look > 0)) return { err: 'no_book' }; const [c, g] = String(ctx.ch || '').split('_'), ch = c + '_' + (g === 'm' ? 'f' : 'm');
+    if (!ctx.setLook || !ctx.setLook(ch)) return { err: 'bad_char' }; d.ch = ch; return { r: { ch } };
+  }
+  op_mor(d, a) {
+    if (!(d.cb && d.cb.look > 0)) return { err: 'no_book' }; const k = typeof a.k === 'string' ? a.k : '', F = (E.GD.MORF || {})[k];
+    if (k && (!F || !MT[k])) return { err: 'bad_form' }; if (k && int(d.lv) < F[1]) return { err: 'low_level' }; d.mor = k; return { r: { mor: k } };
   }
   op_cbuy(d, a, ctx) {
     const id = String(a.id), p = CSP[id]; if (!p) return { err: 'bad_item' }; const cb = d.cb || (d.cb = {}), wk = Math.floor((this.now() / E.DAY + 3) / 7);

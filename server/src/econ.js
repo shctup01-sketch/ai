@@ -86,6 +86,7 @@ function guard(prev, next, cash) {
   for (const id in nb) { const it = IT[id]; let cap = num(pb[id]); if (it && used[id] > 0) cap = it.use === 'cbuff' ? Math.min(14400, cap + used[id] * it.dur) : it.use === 'buff' ? 1200 : cap; const v = num(nb[id]); if (v > 0) ob[id] = Math.min(v, cap); }
   next.bss = ob;
   // titles only from the ones bought; a druid's pets never above the owner
+  if (next.mor && next.mor !== prev.mor && !((prev.cb || {}).look > 0 && (GD.MORF || {})[next.mor] && int(prev.lv) >= GD.MORF[next.mor][1])) next.mor = prev.mor || '';   /* a shape only with the book of forms, and only one it may take */
   if (next.ttl && !Object.keys(CSP).some(id => CSP[id].ttl === next.ttl && (prev.cb || {})[id])) next.ttl = prev.ttl || '';
   if (next.pets && typeof next.pets === 'object') for (const k in next.pets) { const p = next.pets[k]; if (!p || typeof p !== 'object') { delete next.pets[k]; continue; } if (int(p.lv) > lv) { p.lv = lv; p.exp = 0; } }
   return fixed;

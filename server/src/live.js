@@ -29,7 +29,7 @@ const ANIMS = 64;            // anim code (3 bits) + attack count (3 bits)
 const cleanAp = (a, ch) => {
   a = a && typeof a === 'object' ? a : {};
   const ly = Array.isArray(a.ly) ? a.ly.filter(s => typeof s === 'string' && ITEM_RE.test(s)).slice(0, 4) : [];
-  return { lk: typeof a.lk === 'string' && LOOK_RE.test(a.lk) ? a.lk : ch, ly, lv: Math.max(1, Math.min(999, a.lv | 0)),
+  return { mo: typeof a.mo === 'string' && LOOK_RE.test(a.mo) ? a.mo : '', lk: typeof a.lk === 'string' && LOOK_RE.test(a.lk) ? a.lk : ch, ly, lv: Math.max(1, Math.min(999, a.lv | 0)),
     ttl: typeof a.ttl === 'string' && ITEM_RE.test(a.ttl) ? a.ttl : '', gd: typeof a.gd === 'string' ? a.gd.replace(CHAT_CTRL, '').slice(0, 12) : '' };
 };
 const num = (v, lim) => Number.isFinite(v) && Math.abs(v) < lim ? Math.round(v) : null;
@@ -98,7 +98,7 @@ class Live {
       if (m.f != null) { p.safe = !!(m.f & 2) && this.nearTown(x / 100, z / 100); if (p.realm.wild) this.vit(p, m.f, m.h, m.hm, now); else p.dead = !!(m.f & 1); } return;
     }
     if (m.t === 'det') { p.det = this.detOf(this.db.char(p.cid), m.v); return; }
-    if (m.t === 'ap') { p.ap = cleanAp(m, p.ap.lk); p.av++; return; }
+    if (m.t === 'ap') { const a = cleanAp(m, p.ap.lk); if (a.mo && !p.book) p.book = this.bookOf(this.db.char(p.cid)); if (!p.book) a.mo = ''; p.ap = a; p.av++; return; }
     if (m.t === 'chat') return this.chat(p, m, now);
     if (m.t === 'h') return this.hits(p, m, now);
     if (m.t === 'pt') return this.petsOf(p, m);
@@ -167,7 +167,8 @@ class Live {
   down(p) { p.sawDead = p.dead ? 1 : 0; p.down = 1; p.dead = true; p.hpE = 0; this.send(p, { t: 'hp', v: 0 }); }
 
   // the detection choice belongs to those who bought the look change ticket; everyone else stays on the monsters' own nature
-  detOf(row, v) { if (v !== 1 && v !== 2) return 0; try { const d = JSON.parse(row.data); return d.cb && d.cb.look > 0 ? v : 0; } catch (e) { return 0; } }
+  bookOf(row) { try { const d = JSON.parse(row.data); return d.cb && d.cb.look > 0 ? 1 : 0; } catch (e) { return 0; } }
+  detOf(row, v) { return (v === 1 || v === 2) && this.bookOf(row) ? v : 0; }
   hello(p, m) {
     if (m.v !== VERSION) return this.err(p, 'version');
     const acc = this.db.auth(m.tok); if (!acc) return this.err(p, 'auth');
@@ -176,7 +177,7 @@ class Live {
     const old = this.byAcc.get(acc); if (old) { this.send(old, { t: 'bye', c: 'dup' }); old.ws.close(4009, 'dup'); this.leave(old); }
     clearTimeout(p.helloT);
     p.id = this.nextId++; p.acc = acc; p.cid = row.cid; p.nm = row.nm; p.realm = this.realm(row.srv);
-    p.x = num(m.x, 1e8) || 0; p.z = num(m.z, 1e8) || 0; p.d = (m.d | 0) & 7; p.ap = cleanAp(m.ap, row.ch); p.fillT = Date.now() / 1000 + 3; p.ch = row.ch; p.det = this.detOf(row, m.det);
+    p.x = num(m.x, 1e8) || 0; p.z = num(m.z, 1e8) || 0; p.d = (m.d | 0) & 7; p.ap = cleanAp(m.ap, row.ch); p.fillT = Date.now() / 1000 + 3; p.ch = row.ch; p.det = this.detOf(row, m.det); p.book = this.bookOf(row); if (!p.book) p.ap.mo = '';
     // back in the world: where the server last saw this character, unless the client starts at a place anyone may be sent to
     const lp = this.lastPos.get(row.cid); let moved = false; if (lp && this.terrain && Math.hypot(lp[0] - p.x, lp[1] - p.z) > 3000 && !this.jumpOk(1e9, 1e9, p.x / 100, p.z / 100)) { p.x = lp[0]; p.z = lp[1]; moved = true; }
     { const c = this.capOf(row); p.cap = c.cap; p.lvS = c.lv; p.def.lv = c.lv; p.capT = Date.now(); }

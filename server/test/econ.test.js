@@ -337,14 +337,18 @@ test('enchanting past the safe level: the chance falls, a failure destroys the p
   assert.equal(O.op_enchant(e, { slot: 'armor' }).err, 'no_scroll');   // armour needs its own scroll
 });
 
-test('look change ticket: bought in the cash shop, swaps the body of the same class once per ticket, nothing else changes', async () => {
+test('the book of forms: bought once, then the other body of the same class and monster shapes; nothing else changes, and none of it without the book', async () => {
   const T = await boot();
   try {
-    assert.equal((await T.op('look', {})).j.err, 'no_item');
-    await T.op('cpay', { i: 2 }); let r = await T.op('cbuy', { id: 'look' }); assert.ok(!r.j.err, JSON.stringify(r.j));
-    const d0 = await T.get(), ch0 = T.db.char(T.cid).ch, [c, g] = ch0.split('_'); assert.ok(d0.bag.some(b => b.id === 'c_look'));
+    assert.equal((await T.op('look', {})).j.err, 'no_book'); assert.equal((await T.op('mor', { k: 'w27' })).j.err, 'no_book');
+    { const d = await T.get(); d.mor = 'w70'; await T.call('PUT', '/api/char/' + T.cid, { data: d }, T.tok); assert.ok(!(await T.get()).mor, 'a save cannot set a shape'); }
+    await T.op('cpay', { i: 2 }); let r = await T.op('cbuy', { id: 'look' }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal((await T.op('cbuy', { id: 'look' })).j.err, 'limit');
+    const d0 = await T.get(), ch0 = T.db.char(T.cid).ch, [c, g] = ch0.split('_');
     r = await T.op('look', {}); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.r.ch, c + '_' + (g === 'm' ? 'f' : 'm')); assert.equal(T.db.char(T.cid).ch, r.j.r.ch);
-    const d1 = await T.get(); assert.equal(d1.ch, r.j.r.ch); assert.equal(d1.lv, d0.lv); assert.deepEqual(d1.st, d0.st); assert.ok(!d1.bag.some(b => b.id === 'c_look'));
-    assert.equal((await T.op('look', {})).j.err, 'no_item'); assert.ok(!E.IT.c_look.cb && !E.CSP.look.box, 'no stats on the ticket');
+    r = await T.op('look', {}); assert.equal(r.j.r.ch, ch0, 'and back again, as often as they like');
+    r = await T.op('mor', { k: 'w27' }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.mor, 'w27');
+    assert.equal((await T.op('mor', { k: 'draen' })).j.err, 'bad_form'); assert.equal((await T.op('mor', { k: 'w70' })).j.err, 'low_level');
+    const d1 = await T.get(); assert.equal(d1.mor, 'w27'); assert.equal(d1.lv, d0.lv); assert.deepEqual(d1.st, d0.st);
+    r = await T.op('mor', { k: '' }); assert.equal(r.j.g.mor, ''); assert.ok(E.GD.MORF.w70 && !E.CSP.look.box && !E.CSP.look.got, 'a look only');
   } finally { T.stop(); }
 });

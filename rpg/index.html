@@ -614,6 +614,34 @@ b.hi { color: #ffd36a !important; }
 .encs { flex: 1; min-width: 0; height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: rgba(0,0,0,.45); box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); font-size: 11px; color: var(--dim); text-align: center; }
 .encs.on, .encs.res b { color: #e8d8b0; } .encs.res b { font-size: 13px; color: #c8a8ff; } .encs .ico { width: 30px; height: 30px; } .encs b { font-weight: 600; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .item.sel { box-shadow: inset 0 0 0 1px #c8a8ff; } .dlg .item .no { color: #d8705a; } .dlg .item .ok { color: #9fcf7a; } .dlg .item .btn { flex: none; min-width: 58px; padding: 0 8px; } .dlg .item .btn + .btn { margin-left: -5px; min-width: 44px; }
+.dlg.lookd { width: min(980px, 97vw); height: min(640px, 94vh); max-height: none; padding: 0; overflow: hidden; }
+.lk { display: flex; flex-direction: column; height: 100%; }
+.lk-hd { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid rgba(160,132,82,.3); background: linear-gradient(180deg, rgba(70,48,20,.35), transparent); }
+.lk-hd b { display: block; font: 800 19px/1.2 "Nanum Myeongjo", serif; color: #f0d79a; letter-spacing: .04em; }
+.lk-hd span { font-size: 12px; color: #a89a7c; }
+.lk-own { display: flex; align-items: center; gap: 10px; padding: 10px 16px 6px; }
+.lk-own em { font-style: normal; font-size: 12px; color: #a89a7c; margin-right: 4px; }
+.lk-own .lk-card { flex: 0 0 176px; display: grid; grid-template-columns: 46px 1fr; grid-template-rows: auto auto; column-gap: 9px; text-align: left; padding: 6px 8px; }
+.lk-own .lk-art { grid-row: 1 / 3; width: 46px; height: 46px; border-radius: 50%; }
+.lk-own .lk-art img { width: 100%; height: 100%; object-fit: cover; }
+.lk-own .lk-card b { align-self: end; }
+.lk-tabs { display: flex; gap: 6px; padding: 6px 16px 8px; }
+.lk-tabs button { padding: 6px 16px; font: inherit; font-size: 13px; color: #b9ab8a; background: rgba(0,0,0,.4); border: 1px solid rgba(160,132,82,.3); border-radius: 3px; cursor: pointer; }
+.lk-tabs button.on { color: #f3e7c8; border-color: #d6ac5c; background: rgba(120,90,40,.3); }
+.lk-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 9px; padding: 4px 16px 14px; align-content: start; }
+.lk-card { position: relative; display: flex; flex-direction: column; align-items: center; padding: 8px 6px 9px; font: inherit; color: #d8ccb0; background: linear-gradient(180deg, rgba(34,28,20,.9), rgba(10,9,8,.95)); border: 1px solid rgba(160,132,82,.32); border-radius: 4px; cursor: pointer; transition: border-color .15s, transform .15s; }
+.lk-card:hover { border-color: #d6ac5c; transform: translateY(-2px); }
+.lk-art { display: block; width: 100%; height: 132px; overflow: hidden; background: radial-gradient(ellipse at 50% 78%, rgba(150,110,50,.28), transparent 68%); }
+.lk-grid .lk-art img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 6px rgba(0,0,0,.7)); }
+.lk-card b { margin-top: 5px; font-size: 13px; color: #f0e4c4; white-space: nowrap; }
+.lk-card small { font-size: 11px; color: #9a8c70; white-space: nowrap; }
+.lk-card small u { text-decoration: none; color: #d0705a; }
+.lk-card.on { border-color: #f0cf82; box-shadow: 0 0 0 1px #f0cf82, 0 0 18px rgba(240,200,110,.28); }
+.lk-card.lock .lk-art img { filter: grayscale(.85) brightness(.55); }
+.lk-on { position: absolute; top: 6px; right: 6px; padding: 2px 7px; font: 700 10.5px/1.4 sans-serif; font-style: normal; color: #1a1206; background: linear-gradient(180deg, #f6dc98, #c99a48); border-radius: 2px; }
+.lk-own .lk-on { display: none; }
+.lk-buy { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 16px; border-top: 1px solid rgba(160,132,82,.3); background: rgba(0,0,0,.45); font-size: 13px; color: #cfc3a6; }
+@media (max-height: 480px) { .dlg.lookd { width: 98vw; height: 96vh; } .lk-hd { padding: 7px 12px; } .lk-hd b { font-size: 16px; } .lk-own { padding: 6px 12px 3px; } .lk-own .lk-card { flex-basis: 132px; padding: 4px 7px; } .lk-own .lk-art { width: 36px; height: 36px; } .lk-tabs { padding: 4px 12px 6px; } .lk-tabs button { padding: 4px 13px; } .lk-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 7px; padding: 3px 12px 10px; } .lk-art { height: 96px; } .lk-buy { padding: 7px 12px; } }
 .dlg .toggle.det { display: block; }
 .dlg .toggle.det > span { display: block; margin-bottom: 6px; }
 .dlg .toggle.det small { display: block; margin-top: 6px; color: #9a8c70; font-size: 11.5px; line-height: 1.45; }
@@ -1451,7 +1479,6 @@ iU('pet_fox', '황금 여우 (루팅 펫)', 0, 0, '캐시 펫 — 사용하면 �
 iU('c_exp', '성장의 비약', 0.1, 0, '1시간 동안 몬스터 경험치 +50% · 사냥한 시간 기준, 겹쳐 쓰면 최대 4시간', { use: 'cbuff', dur: 3600, cb: { xp: 50 }, sv: 0, ic: ['a_c_exp'] });
 iU('c_luck', '행운의 부적', 0.1, 0, '1시간 동안 아이템 드랍 확률 +30% · 겹쳐 쓰면 최대 4시간', { use: 'cbuff', dur: 3600, cb: { dr: 30 }, sv: 0, ic: ['a_c_luck'] });
 iU('c_vend', '자판대 설치권 (7일)', 0.5, 0, '드라엔 시장의 빈 자리에 내 자판대를 세운다 · 7일 동안 알아서 팔고 산다 (이미 있으면 7일 연장)', { use: 'vend', vd: 7, sv: 0, ic: ['a_c_vend'] });
-iU('c_look', '외형 변경권', 0.1, 0, '같은 직업의 다른 모습(남 ↔ 여)으로 바꾼다 · 능력치·스킬·장비는 그대로 · 쓰면 바로 바뀌고 잠시 화면을 다시 불러온다', { use: 'look', sv: 0, ic: ['a_c_look'] });
 iU('c_vend30', '자판대 설치권 (30일)', 0.5, 0, '드라엔 시장의 빈 자리에 내 자판대를 세운다 · 30일 동안 알아서 팔고 산다 (이미 있으면 30일 연장)', { use: 'vend', vd: 30, sv: 0, ic: ['a_c_vend'] });
 iU('c_vend_s', '소형 자판대 설치권 (30일)', 0.5, 0, '드라엔 시장의 빈 자리에 소박한 나무 좌판을 세운다 · 판매 6칸 · 매입 2칸 · 30일 동안 알아서 팔고 산다 (이미 있으면 30일 연장, 좌판은 소형으로)', { use: 'vend', vd: 30, vt: 's', sv: 0, ic: ['a_c_vend_s'] });
 iU('c_vend_m', '중형 자판대 설치권 (30일)', 0.5, 0, '드라엔 시장의 빈 자리에 천막 달린 자판대를 세운다 · 판매 10칸 · 매입 4칸 · 30일 동안 알아서 팔고 산다 (이미 있으면 30일 연장, 좌판은 중형으로)', { use: 'vend', vd: 30, vt: 'm', sv: 0, ic: ['a_c_vend'] });
@@ -1887,9 +1914,6 @@ function useItem(id) { const it = IT[id]; if (P.dead || !it || !have(id)) return
     else for (let i = 0; i < 40 && !to; i++) { const a = Math.random() * 6.283, d = 12 + Math.random() * 28, x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d; if (!blocked(x, z, 0.5)) to = [x, z, '']; }
     if (!to) { toast('이동할 곳을 찾지 못했습니다'); return; } if (it.use === 'rand' && SVM.on) livSend({ t: 'tp', k: 'rand' }); take(id, 1); closeDlg(); teleport(to[0], to[1], to[2]); if (!to[2]) log('순간이동했습니다.'); }
   else if (it.use === 'pet') { S.pet = S.pet ? 0 : 1; PET = null; log(S.pet ? '황금 여우를 불렀습니다. 떨어진 루엔과 아이템을 대신 주워 옵니다.' : '황금 여우를 돌려보냈습니다.'); }
-  else if (it.use === 'look') { const [c, g] = S.ch.split('_'), to = c + '_' + (g === 'm' ? 'f' : 'm'); if (!CHL || !CHL[to]) { toast('이 직업은 바꿀 수 있는 다른 모습이 아직 없어요'); return; }
-    const done = () => { SND.ui('open'); toast('모습을 바꿨어요. 화면을 다시 불러옵니다…'); save(); saveFlush(); setTimeout(() => location.reload(), 900); };
-    $('modal').classList.remove('on'); if (ONL) svOp('look', {}).then(x => { if (x.err) return svErr(x); S.ch = to; done(); }); else { take(id, 1); S.ch = to; done(); } }
   else if (it.use === 'vend') { $('modal').classList.remove('on'); vdUse(id); }
   else if (it.use === 'cbuff') { if (!CBUFF_ON) { toast('지금은 효과가 꺼져 있는 물건이에요'); log(`${it.n}: 경험치·드랍·루엔 버프는 지금 적용되지 않습니다. 물건은 그대로 남아 있어요.`); return; } take(id, 1); S.bss[id] = Math.min(14400, (S.bss[id] || 0) + it.dur); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7, nos: 1 }); SND.play('gulp0', P.x, P.z); log(`${it.n}을(를) 사용했습니다. (남은 시간 ${Math.ceil(S.bss[id] / 60)}분)`); }
   else if (it.use === 'buff') { take(id, 1); S.bss[id] = 1200; ST = stats(); if (BFXL[id]) buffFx(id); else { addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7, nos: 1 }); SND.play('gulp0', P.x, P.z); } log(`${it.n}를 사용했습니다. (20분)`); }
@@ -1943,7 +1967,7 @@ const CSP = {
   vend_s: { tab: 'conv', n: '소형 자판대 설치권 (30일)', ic: 'c_vend_s', pr: 5900, q: 1, bd: 'NEW', s: '나무 좌판 · 판매 6칸 · 매입 2칸', d: '드라엔 시장의 빈 자리에 소박한 나무 좌판을 세워요. 팔 물건 6칸, 살 물건 2칸을 올려 두면 시장 손님들과 30일 동안 알아서 거래해요. 사냥 중이거나 접속하지 않아도 거래는 계속돼요. 판매 수수료가 없어요. 이미 자판대가 있으면 기간이 30일 늘고 좌판이 소형으로 바뀌어요.', got: [['c_vend_s', 1]] },
   vend_m: { tab: 'conv', n: '중형 자판대 설치권 (30일)', ic: 'c_vend', pr: 9900, q: 1, bd: 'NEW', s: '천막 자판대 · 판매 10칸 · 매입 4칸', d: '보라색 천막을 친 단단한 자판대를 세워요. 팔 물건 10칸, 살 물건 4칸으로 30일 동안 알아서 거래해요. 사냥 중이거나 접속하지 않아도 거래는 계속돼요. 판매 수수료가 없어요. 이미 자판대가 있으면 기간이 30일 늘고 좌판이 중형으로 바뀌어요.', got: [['c_vend_m', 1]] },
   vend_l: { tab: 'conv', n: '대형 자판대 설치권 (30일)', ic: 'c_vend_l', pr: 19900, q: 1, bd: 'BEST', hot: 1, s: '금장식 벨벳 천막 · 판매 16칸 · 매입 8칸', d: '금장식 기둥과 벨벳 천막, 갑옷과 검을 진열한 화려한 대형 자판대를 세워요. 시장에서 가장 눈에 띄어요. 팔 물건 16칸, 살 물건 8칸으로 30일 동안 알아서 거래해요. 접속하지 않아도 거래는 계속돼요. 판매 수수료가 없어요. 이미 자판대가 있으면 기간이 30일 늘고 좌판이 대형으로 바뀌어요.', got: [['c_vend_l', 1]] },
-  look: { tab: 'look', n: '외형 변경권', ic: 'c_look', pr: 9900, q: 1, bd: 'NEW', s: '같은 직업의 다른 모습으로 (남 ↔ 여)', d: '캐릭터의 모습을 같은 직업의 다른 모습(남 ↔ 여)으로 바꿔요. 가방에서 쓰면 바로 바뀌어요. 레벨·능력치·스킬·장비·이름은 그대로예요. 능력치는 오르지 않아요. 한 번이라도 산 캐릭터는 설정에서 몬스터 감지 방식(원래대로 · 모두 감지 · 모두 감지 안 함)을 고를 수 있어요.', got: [['c_look', 1]] },
+  look: { tab: 'look', n: '변신의 서', ic: 'c_look', pr: 9900, lim: 1, bd: 'NEW', hot: 1, s: '25가지 모습으로 변신 · 영구 소장', d: '한 번 사면 이 캐릭터가 영원히 가져요. 죽음의 기사·오크 전투대장·늑대인간·서큐버스·어둠 마법사 등 25가지 모습으로 언제든 변신하고, 본래 모습(남 ↔ 여)도 자유롭게 바꿀 수 있어요. 변신한 모습은 다른 모험가에게도 그대로 보여요. 설정에서 몬스터 감지 방식(원래대로 · 모두 감지 · 모두 감지 안 함)도 고를 수 있어요. 레벨·능력치·스킬·장비는 그대로이고, 능력치는 오르지 않아요.' },
   t1: { tab: 'look', n: '칭호 「새벽의 수호자」', ic: 'c_title', pr: 2000, lim: 1, ttl: 't1', s: '이름 위에 칭호 표시', d: '캐릭터 이름 위에 칭호가 표시돼요. 산 뒤에는 외형 탭에서 언제든 바꿔 달 수 있어요. 능력치는 오르지 않아요.' },
   t2: { tab: 'look', n: '칭호 「잿빛 사냥꾼」', ic: 'c_title', pr: 2000, lim: 1, ttl: 't2', s: '이름 위에 칭호 표시', d: '캐릭터 이름 위에 칭호가 표시돼요. 능력치는 오르지 않아요.' },
   t3: { tab: 'look', n: '칭호 「심연을 걷는 자」', ic: 'c_title', pr: 3000, lim: 1, ttl: 't3', s: '보랏빛 칭호', d: '보랏빛으로 빛나는 칭호예요. 능력치는 오르지 않아요.' },
@@ -1982,10 +2006,28 @@ function cashPop(id) { const p = CSP[id], left = cLeft(id), q = Math.max(1, Math
   if (p.box) { const T = CBOX[p.box], s = T.reduce((a, r) => a + r[2], 0); h += `<table class="cs-prob"><tr><th>나오는 상품</th><th>확률</th></tr>${T.map(([g, n, w]) => `<tr><td>${cIcon(g)}${cName(g, n)}</td><td>${(w / s * 100).toFixed(w / s * 100 % 1 ? 1 : 0)}%</td></tr>`).join('')}</table>`; }
   if (p.ttl) h += `<p class="cs-ttl" style="color:${CTTL[p.ttl][1]}">「${CTTL[p.ttl][0]}」<br><span>${esc(S.nm || '모험가')}</span></p>`;
   h += '</div></div><div class="cs-buy">';
-  if (own) h += `<span class="cs-left">보유 중인 칭호예요</span><button class="btn" data-a="cpx">닫기</button><button class="btn pri" data-a="cttl_${p.ttl}">${S.ttl === p.ttl ? '칭호 떼기' : '칭호 달기'}</button>`;
+  if (id === 'look' && cBought(id)) h += `<span class="cs-left">이 캐릭터가 가진 상품이에요</span><button class="btn" data-a="cpx">닫기</button><button class="btn pri" data-a="look">변신의 서 펼치기</button>`;
+  else if (own) h += `<span class="cs-left">보유 중인 칭호예요</span><button class="btn" data-a="cpx">닫기</button><button class="btn pri" data-a="cttl_${p.ttl}">${S.ttl === p.ttl ? '칭호 떼기' : '칭호 달기'}</button>`;
   else { if (p.q && left > 1) h += `<span class="cs-q"><button class="btn" data-a="cq_-1">−</button><b>${q}</b><button class="btn" data-a="cq_1">+</button></span>`;
     h += `<span class="cs-left">${left ? `구매 후 캐시 ${fmt(Math.max(0, S.gem - cost))}` : '더 살 수 없어요'}</span><button class="btn" data-a="cpx">취소</button><button class="btn pri${left && S.gem >= cost ? '' : ' off'}" data-a="cbuy_${id}">${cPrice(cost)}${p.box ? ' 열기' : ' 구매'}</button>`; }
   return h + '</div></div>'; }
+/* the book of forms: pick a shape (or the hero's own, in either body) */
+const LOOKW = { g: '전체' };
+function lookHtml() { const ok = detOk(), cur = morOf(), [c, sx0] = S.ch.split('_'), alt = c + '_' + (sx0 === 'm' ? 'f' : 'm'), G = ['전체', '전사', '궁수', '술사'];
+  const card = (k, on, lock, img, nm, sub2, act) => `<button class="lk-card${on ? ' on' : ''}${lock ? ' lock' : ''}" data-a="${act}"><span class="lk-art"><img src="${img}" alt="" loading="lazy" draggable="false"></span><b>${nm}</b><small>${sub2}</small>${on ? '<i class="lk-on">사용 중</i>' : ''}</button>`;
+  let h = `<div class="lk"><div class="lk-hd"><div><b>변신의 서</b><span>${ok ? '모습을 고르면 바로 변신해요. 능력치·스킬·장비는 그대로예요.' : '캐시 상점에서 「변신의 서」를 사면 이 캐릭터가 영원히 쓸 수 있어요.'}</span></div><button class="btn" data-a="close">닫기</button></div>`;
+  h += `<div class="lk-own"><em>본래 모습</em>${card('', !cur, 0, AV(`chars/art/${S.ch}_face.webp`), sx0 === 'm' ? '남자' : '여자', cur ? '본래 모습으로 돌아가기' : '지금 모습', 'mor_')}${CHL && CHL[alt] ? card('', 0, !ok, AV(`chars/art/${alt}_face.webp`), sx0 === 'm' ? '여자' : '남자', '본래 모습을 바꾸기', 'lookg') : ''}</div>`;
+  h += `<div class="lk-tabs">${G.map(t => `<button class="${LOOKW.g === t ? 'on' : ''}" data-a="lkg_${t}">${t}</button>`).join('')}</div><div class="lk-grid">`;
+  for (const k of Object.keys(MORF).sort((a, b) => MORF[a][1] - MORF[b][1] || MT[a].lv - MT[b].lv)) { const T = MT[k], [grp, lv] = MORF[k]; if (!T || !MOB[T.spr] || (LOOKW.g !== '전체' && LOOKW.g !== grp)) continue; const low = S.lv < lv;
+    h += card(k, cur === k, !ok || low, AV(`mobs/${T.spr}/full.webp`), T.name, low ? `<u>Lv ${lv} 이상</u>` : `${grp} · Lv ${lv}`, 'mor_' + k); }
+  h += '</div>'; if (!ok) h += `<div class="lk-buy"><span>아직 「변신의 서」가 없어요</span><button class="btn pri" data-a="lkshop">캐시 상점에서 보기</button></div>`;
+  return h + '</div>'; }
+function morSet(k) { if (!detOk()) { toast('캐시 상점에서 「변신의 서」를 산 캐릭터만 변신할 수 있어요'); return; } if (k && (!MORF[k] || !MT[k])) return; if (k && S.lv < MORF[k][1]) { toast(`Lv ${MORF[k][1]} 이상부터 변신할 수 있는 모습이에요`); return; } if ((S.mor || '') === k) return;
+  const go = () => { S.mor = k; P.mor = morOf(); P._mp = null; natFx('focus', P); save(); if (LIV && LIV.up) { const a = livAp(); LIV.apK = JSON.stringify(a); livSend(Object.assign({ t: 'ap' }, a)); } log(k ? `${MT[k].name}의 모습으로 변신했습니다.` : '본래 모습으로 돌아왔습니다.'); if (dlgKind === 'look') openDlg('look'); };
+  if (ONL) svOp('mor', { k }).then(x => { if (x.err) return svErr(x); go(); }); else go(); }
+function lookSwap() { if (!detOk()) { toast('캐시 상점에서 「변신의 서」를 산 캐릭터만 바꿀 수 있어요'); return; } const [c, g0] = S.ch.split('_'), to = c + '_' + (g0 === 'm' ? 'f' : 'm'); if (!CHL || !CHL[to]) return;
+  const done = () => { S.ch = to; SND.ui('open'); toast('본래 모습을 바꿨어요. 화면을 다시 불러옵니다…'); save(); saveFlush(); setTimeout(() => location.reload(), 900); };
+  if (ONL) svOp('look', {}).then(x => { if (x.err) return svErr(x); done(); }); else done(); }
 function cashGot() { const L = CASH.got;
   return `<div class="cs-pop got"><div class="cs-rays"></div><div class="cs-gt"><small>획득</small><b>${L.title}</b></div><ul class="cs-gl">${L.items.map(([g, n], i) => `<li class="${/^scr[WA]$/.test(g) ? 'r2' : /^(c_|pet_fox|@)/.test(g) ? 'r1' : ''}" style="--d:${(i * 0.06).toFixed(2)}s">${cIcon(g)}<span>${cName(g, n)}</span></li>`).join('')}</ul><div class="cs-buy"><button class="btn pri" data-a="cpx">확인</button></div></div>`; }
 function cashPay(i) { const [n, b, won, ic] = CDIA[i], fst = !(S.cdf || {})[i];
@@ -2935,7 +2977,7 @@ const expMul = lv => { const d = S.lv - lv; return d >= 5 ? Math.max(0.1, 1 - 0.
 //   values (lv, exp, 루엔, bag, equipment, skills ...) and the client takes them over. Offline nothing here runs.
 const SVK = ['lv', 'exp', 'gold', 'gem', 'pot', 'scrW', 'scrA', 'bp', 'bag', 'eq', 'skl', 'bss', 'bx', 'cbl', 'cb', 'cbw', 'cdf', 'ttl', 'pets', 'qi', 'qa', 'qn', 'qGoal', 'kills', 'job'];
 const SV = { q: Promise.resolve(), n: 0, kq: [], kT: 0, tr: 0, trT: 0 };
-const SVERR = { gold: '루엔이 부족합니다', full: '가방이 가득 찼습니다', cash: '캐시가 부족해요', limit: '더 살 수 없는 상품이에요', not_sold: '상점에서 팔지 않는 물건이에요', no_scroll: '강화 주문서가 없습니다', mats: '재료가 부족합니다', max: '가방이 최대로 확장되었습니다', net: '서버와 연결되지 않아요. 잠시 뒤 다시 해 주세요', auth: '로그인이 만료되었어요. 다시 로그인해 주세요' };
+const SVERR = { no_book: '「변신의 서」를 가진 캐릭터만 쓸 수 있어요', bad_form: '변신할 수 없는 모습이에요', low_level: '레벨이 모자라요', gold: '루엔이 부족합니다', full: '가방이 가득 찼습니다', cash: '캐시가 부족해요', limit: '더 살 수 없는 상품이에요', not_sold: '상점에서 팔지 않는 물건이에요', no_scroll: '강화 주문서가 없습니다', mats: '재료가 부족합니다', max: '가방이 최대로 확장되었습니다', net: '서버와 연결되지 않아요. 잠시 뒤 다시 해 주세요', auth: '로그인이 만료되었어요. 다시 로그인해 주세요' };
 const svErr = r => toast(SVERR[r.err] || '서버가 거절했어요 (' + r.err + ')');
 function svOp(op, a) { if (!ONL || !S.cid) return Promise.resolve({ err: 'net' }); SV.n++; const cid = S.cid;
   const p = SV.q.then(async () => { try { const r = await ONL.call('POST', '/op/' + cid, JSON.stringify({ op, a, data: S })); if (r.s === 200 && r.j) { if (r.j.g && S.cid === cid) svApply(r.j.g); return r.j; } return { err: r.s === 401 ? 'auth' : r.s === 429 ? 'slow' : 'net' }; } finally { SV.n--; } });
@@ -3875,6 +3917,10 @@ const AGGK = /^(회색 늑대|숲 거미|해골 광부|붉은갈기 하이에나
 /* the player's own choice (S.det, settings): 1 = every monster notices me, 2 = none does, 0 = each monster's own nature. Bosses always keep theirs */
 const detOk = () => !!((S.cb || {}).look), detV = () => detOk() ? S.det || 0 : 0;   /* only for those who bought the look change ticket */
 const aggOf = T => { const v = detV(); return T.boss ? T.aggro : v === 1 ? T.ag0 || 3 : v === 2 ? 0 : T.aggro; };
+/* transformation (the book of forms, cash shop): the hero is drawn as one of these monsters; only the look changes. [group, level needed] */
+const MORF = { w27: ['전사', 1], x_bandit_grunt: ['전사', 1], w36: ['전사', 10], w43: ['전사', 15], x_pirate_captain: ['전사', 20], x_bone_captain: ['전사', 20], w15: ['전사', 25], x_jackal_guard: ['전사', 25], w40: ['전사', 30], x_minotaur: ['전사', 30], w69: ['전사', 35], w60: ['전사', 35], w66: ['전사', 40], w65: ['전사', 40], w70: ['전사', 45],
+  x_poacher: ['궁수', 1], w30: ['궁수', 15], w37: ['궁수', 25], w58: ['술사', 1], w44: ['술사', 15], w64: ['술사', 20], x_succubus: ['술사', 25], w67: ['술사', 30], x_gorgon_queen: ['술사', 35], w68: ['술사', 40] };
+const morOf = () => detOk() && S.mor && MORF[S.mor] && MT[S.mor] && MOB[MT[S.mor].spr] ? S.mor : '';
 const DETN = ['원래대로', '모든 몬스터가 나를 감지', '모든 몬스터가 나를 감지 안 함'];
 const MATN = ['soil', 'grass', 'sand', 'rock', 'cobble', 'flag', 'dark', 'water', 'lava', 'snow', 'farm', 'swamp', 'ice', 'litter', 'salt', 'cave', 'dcrypt', 'dtower', 'dprison', 'plaza'];
 const inOld = (x, z, m) => { const X = (x + z) * C45, Z = (z - x) * C45; return X > -182 + m && X < 179.2 - m && Z > -165.2 + m && Z < 173.6 - m; };
@@ -4316,7 +4362,17 @@ function drawDrop(d) { const X = sx(d.x), Y = sy(d.z, d.h), s = Math.max(16, 1.0
     const rg = g.createRadialGradient(X, Y - s * 0.3, 0, X, Y - s * 0.3, s * 0.75); rg.addColorStop(0, `rgba(${col},${a * 0.5})`); rg.addColorStop(1, `rgba(${col},0)`); g.fillStyle = rg; g.fillRect(X - s, Y - s * 1.1, s * 2, s * 1.6); g.globalCompositeOperation = 'source-over'; }
   if (o) { g.imageSmoothingEnabled = true; g.drawImage(o.cv, X - s / 2, Y - s * 0.82, s, s); g.imageSmoothingEnabled = false; } else { g.fillStyle = '#c8b27a'; g.fillRect(X - 3, Y - 6, 6, 6); }
   g.restore(); return [X - s, X + s, Y - s * (d.rare === 2 ? 3.5 : 1.6), Y + 4]; }
-function drawHero(e) { e = e || P; const ka = e.ka || KA, A = ka[e.anim] || ka.idle, r = A.r, W = CELL * HS; let X = Math.round((sx(e.x) - AX * HS) * K) / K, Y = Math.round((sy(e.z) - AY * HS) * K) / K;
+/* a transformed player: the monster's own sheets, played in step with the player's motion (the blow lands on the monster's hit frame; steps follow the ground covered) */
+const tagH = e => e.mor && MT[e.mor] && MOB[MT[e.mor].spr] ? Math.max(2.6 * SZ.hero, mobH({ type: e.mor }) + 0.5) : 2.6 * SZ.hero;   /* a tall shape carries its name plate higher */
+function drawMorph(e, mo, A) { const T = MT[mo], J = MOB[T.spr], M = e._mp && e._mp.type === mo ? e._mp : (e._mp = { type: mo, kind: 'morph', hitT: 0, d: 0, px: e.x, pz: e.z, r: 0.3 });
+  const an = e.anim === 'walk' ? 'walk' : /^(death|dead|die)$/.test(e.anim) ? 'die' : e.anim === 'hit' ? 'hit' : e.anim === 'idle' || !e.anim ? 'idle' : 'atk', k = J.ka[MKA[an]] || J.ka.idle, n = A.n || 8, f = Math.min(e.f || 0, n - 1);
+  const mv = Math.hypot(e.x - M.px, e.z - M.pz); if (mv < 3) M.d += mv; M.px = e.x; M.pz = e.z;
+  if (an === 'walk') { M.dir = e.dir; const fd = Math.max(0.03, 3 * mobWalkMs(M, 3) / 1000); M.f = Math.floor(M.d / fd) % k.n; }
+  else if (an === 'idle') M.f = Math.floor(clock * 1000 / (k.ms || 120)) % k.n;
+  else if (an === 'atk' && A.hit != null && k.hit != null && A.hit > 0 && n - 1 > A.hit) M.f = f <= A.hit ? Math.round(f / A.hit * k.hit) : k.hit + Math.round((f - A.hit) / (n - 1 - A.hit) * (k.n - 1 - k.hit));
+  else M.f = Math.min(k.n - 1, Math.round(f / Math.max(1, n - 1) * (k.n - 1)));
+  M.x = e.x; M.z = e.z; M.dir = e.dir; M.anim = an; M.dead = an === 'die'; M.walkV = 0; M.spd = 0; M.av = null; return drawMob(M, g.globalAlpha); }
+function drawHero(e) { e = e || P; if (e.mor && MT[e.mor] && MOB[MT[e.mor].spr]) { const ka0 = e.ka || KA; return drawMorph(e, e.mor, ka0[e.anim] || ka0.idle); } const ka = e.ka || KA, A = ka[e.anim] || ka.idle, r = A.r, W = CELL * HS; let X = Math.round((sx(e.x) - AX * HS) * K) / K, Y = Math.round((sy(e.z) - AY * HS) * K) / K;
   g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; /* smooth hero sheets (no pixel pass). the attack sheet is rendered with a 1.25x wider camera (room for the raised sword); drawn 1.25x larger about the cell centre so the body matches */ const im = e.sh ? e.sh[r] : IMG['h_' + r], ks = im.ks || A.s || 1, Wk = W * ks, o = (Wk - W) / 2, q = im.trim, fr = Math.min(e.f, (A.n || 8) - 1);
   if (q) { const i = e.dir * 5, u = Wk / HC; g.drawImage(im, fr * q[i + 2], q[i + 4], q[i + 2], q[i + 3], X - o + Math.round(q[i] * u * K) / K, Y - o + Math.round(q[i + 1] * u * K) / K, q[i + 2] * u, q[i + 3] * u); } else g.drawImage(im, fr * HC, e.dir * HC, HC, HC, X - o, Y - o, Wk, Wk); g.restore(); g.imageSmoothingEnabled = false; }
 /* a monster standing behind a tree, a rock or a wall: its silhouette shows through, in one flat colour and only over the part that is hidden.
@@ -4911,7 +4967,7 @@ function skDraw(c, z) { if (!FXT.ok) return; const M = PPM * z; c.save(); c.glob
 function sayDraw(c, z) {
   const f1 = Math.round(9 + z * 1.6), f2 = Math.round(8 + z * 1.3), fs = f2 + 1, mw = Math.round(150 + z * 30);
   for (const e of [P, ...others]) { if (!e.say || clock > e.sayT || e.dead) continue;
-    const [X, Y0] = toScr(e.x, e.z, 2.6 * SZ.hero); if (X < -120 || X > innerWidth + 120 || Y0 < -60 || Y0 > innerHeight + 60) continue;
+    const [X, Y0] = toScr(e.x, e.z, tagH(e)); if (X < -120 || X > innerWidth + 120 || Y0 < -60 || Y0 > innerHeight + 60) continue;
     const gd = e === P ? S.gd && S.gd.n : e.gd, tt = e === P ? CTTL[S.ttl] : CTTL[e.ttl]; let Y = Y0 - f1 - 6 - (gd ? f2 + 3 : 0) - (tt ? f2 + 3 : 0);
     c.font = `600 ${fs}px "Noto Sans KR", sans-serif`; const L = []; let cur = '';
     for (const ch of e.say) { if (c.measureText(cur + ch).width > mw) { L.push(cur); cur = ''; if (L.length === 2) break; } cur += ch; } if (L.length < 2 && cur) L.push(cur); else if (cur || L.join('').length < e.say.length) L[1] = L[1].slice(0, -1) + '…';
@@ -4930,9 +4986,9 @@ function drawFx() {
     if (bar != null) { const w = 26 + z * 12, hh = 2 + z * 1.3; c.fillStyle = 'rgba(0,0,0,.85)'; c.fillRect(X - w / 2 - 1, Y + 3, w + 2, hh + 2); c.fillStyle = '#140806'; c.fillRect(X - w / 2, Y + 4, w, hh); const gr = c.createLinearGradient(0, Y + 4, 0, Y + 4 + hh); gr.addColorStop(0, barCol[0]); gr.addColorStop(1, barCol[1]); c.fillStyle = gr; c.fillRect(X - w / 2, Y + 4, w * Math.max(0, bar), hh); } };
   for (const d of drops) { if (d.t < DPOP || (DLIFE - d.t < 12 && (clock * 5 | 0) % 2)) continue; const [X, Y] = toScr(d.tx, d.tz, 1.15 + d.li * 0.28); if (X < -60 || Y < -20 || X > innerWidth + 60 || Y > innerHeight + 20) continue; const f1 = Math.round(8 + z * 1.3); ctext(c, dropName(d), X, Y, `700 ${f1}px "Noto Sans KR", sans-serif`, f1, d.rare === 2 ? '#ff9cf0' : d.rare ? '#ffe28c' : d.id === 'gold' ? '#f2cf6a' : IT[d.id].k === 'use' ? '#bfe6a8' : '#d6d0c4'); }
   for (const q of SUM) if (!q.dead) plate(q, null, '', mobH(q) * 1.45 + 0.3 + (PETD[q.sum].fly ? 1.1 : 0), q.hp / q.max, ['#86b860', '#2c4e1a'], q.lv);
-  if (S.names) { plate(P, S.nm || '모험가', '#efe6d2', 2.6 * SZ.hero, P.hp / ST.maxHp, ['#86b860', '#2c4e1a']); { const [X, Y] = toScr(P.x, P.z, 2.6 * SZ.hero), f1 = Math.round(9 + z * 1.6), f2 = Math.round(8 + z * 1.3); let y = Y - f1 - 2;
+  if (S.names) { plate(P, S.nm || '모험가', '#efe6d2', tagH(P), P.hp / ST.maxHp, ['#86b860', '#2c4e1a']); { const [X, Y] = toScr(P.x, P.z, tagH(P)), f1 = Math.round(9 + z * 1.6), f2 = Math.round(8 + z * 1.3); let y = Y - f1 - 2;
     if (S.gd && !NET) { const w = ctext(c, `[${S.gd.n}]`, X + f2 * 0.9, y, `700 ${f2}px "Noto Sans KR", sans-serif`, f2, '#9fd88a'), im = gdImg(S.gd.cr), sz = Math.round(f2 * 2.2); if (im.complete && im.naturalWidth) c.drawImage(im, Math.round(X + f2 * 0.9 - w / 2 - sz + 5), Math.round(y - f2 * 1.55), sz, sz); y -= f2 + 3; }
-    if (S.ttl && CTTL[S.ttl]) ctext(c, `「${CTTL[S.ttl][0]}」`, X, y, `700 ${f2}px "Nanum Myeongjo", serif`, f2, CTTL[S.ttl][1]); } for (const o of others) if (!o.dead) { plate(o, o.name, '#a8d4ff', 2.6 * SZ.hero, o.hp < o.max ? o.hp / o.max : null, ['#86b860', '#2c4e1a'], o.lv); if (o.live && (o.gd || CTTL[o.ttl])) { const [X, Y] = toScr(o.x, o.z, 2.6 * SZ.hero), f1 = Math.round(9 + z * 1.6), f2 = Math.round(8 + z * 1.3); if (X > -90 && X < innerWidth + 90 && Y > -30 && Y < innerHeight + 40) { let y = Y - f1 - 2; if (o.gd) { ctext(c, `[${o.gd}]`, X, y, `700 ${f2}px "Noto Sans KR", sans-serif`, f2, '#9fd88a'); y -= f2 + 3; } if (CTTL[o.ttl]) ctext(c, `「${CTTL[o.ttl][0]}」`, X, y, `700 ${f2}px "Nanum Myeongjo", serif`, f2, CTTL[o.ttl][1]); } } } if (LIV) sayDraw(c, z); for (const n of npcs) { if (n.lot != null) { if (n.vd) vdSign(c, n, z); continue; } plate(n, n.name, '#d8c08a', 2.6 * SZ.hero); } for (const m of mobs) { if (m.dead || m.kind !== 'wolf') continue; /* a monster's name shows under the mouse, on the target, once it is hurt, and on a boss close by: one colour for all (a boss in gold), no level in front */ if (m === MHV || m === P.target || m.hp < m.max || (isBoss(m) && Math.hypot(m.x - P.x, m.z - P.z) < 14)) plate(m, m.name, isBoss(m) ? '#f0b048' : '#f0e0a0', mobH(m) + 0.35, m === P.target || m.hp < m.max || isBoss(m) ? m.hp / m.max : null, ['#d04a36', '#6a0e08']); } }
+    if (S.ttl && CTTL[S.ttl]) ctext(c, `「${CTTL[S.ttl][0]}」`, X, y, `700 ${f2}px "Nanum Myeongjo", serif`, f2, CTTL[S.ttl][1]); } for (const o of others) if (!o.dead) { plate(o, o.name, '#a8d4ff', tagH(o), o.hp < o.max ? o.hp / o.max : null, ['#86b860', '#2c4e1a'], o.lv); if (o.live && (o.gd || CTTL[o.ttl])) { const [X, Y] = toScr(o.x, o.z, tagH(o)), f1 = Math.round(9 + z * 1.6), f2 = Math.round(8 + z * 1.3); if (X > -90 && X < innerWidth + 90 && Y > -30 && Y < innerHeight + 40) { let y = Y - f1 - 2; if (o.gd) { ctext(c, `[${o.gd}]`, X, y, `700 ${f2}px "Noto Sans KR", sans-serif`, f2, '#9fd88a'); y -= f2 + 3; } if (CTTL[o.ttl]) ctext(c, `「${CTTL[o.ttl][0]}」`, X, y, `700 ${f2}px "Nanum Myeongjo", serif`, f2, CTTL[o.ttl][1]); } } } if (LIV) sayDraw(c, z); for (const n of npcs) { if (n.lot != null) { if (n.vd) vdSign(c, n, z); continue; } plate(n, n.name, '#d8c08a', 2.6 * SZ.hero); } for (const m of mobs) { if (m.dead || m.kind !== 'wolf') continue; /* a monster's name shows under the mouse, on the target, once it is hurt, and on a boss close by: one colour for all (a boss in gold), no level in front */ if (m === MHV || m === P.target || m.hp < m.max || (isBoss(m) && Math.hypot(m.x - P.x, m.z - P.z) < 14)) plate(m, m.name, isBoss(m) ? '#f0b048' : '#f0e0a0', mobH(m) + 0.35, m === P.target || m.hp < m.max || isBoss(m) ? m.hp / m.max : null, ['#d04a36', '#6a0e08']); } }
   // quest marker over the guard
   const q = curQ(), gd = q && npcs.find(n => n.id === q.giver), mk = q && (!S.qa || S.qn >= qGoal()); if (gd && mk) { const [X, Y] = toScr(gd.x, gd.z, 3.55); const by = Math.sin(clock * 4) * 3, ch = S.qa ? '?' : '!'; const fs = Math.round(18 + z * 4); c.font = `${fs}px "Black Han Sans"`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = '#1a1006'; c.strokeText(ch, X, Y + by); const gr = c.createLinearGradient(0, Y + by - fs * 0.8, 0, Y + by); gr.addColorStop(0, '#f8e0a0'); gr.addColorStop(1, '#c87818'); c.fillStyle = gr; c.fillText(ch, X, Y + by); }
   for (const o of fx) {
@@ -5465,11 +5521,12 @@ function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CAS
   else if (kind === 'skills') h = skHtml();
   else if (kind === 'job') h = jobHtml();
   else if (kind === 'menu' || kind === 'char' || kind === 'bag') h = invHtml();
-  else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">배경음 <button class="btn" data-a="bgm">${SND.label('bgm')}</button></div><div class="toggle">효과음 <button class="btn" data-a="sfx">${SND.label('sfx')}</button></div><div class="toggle det"><span>몬스터 감지</span><div class="detl">${DETN.map((t, i) => `<button class="detc${detV() === i ? ' on' : ''}${detOk() ? '' : ' off'}" data-a="det_${i}"><i></i>${t}</button>`).join('')}</div><small>${detOk() ? '' : '캐시 상점에서 외형 변경권을 산 캐릭터만 고를 수 있어요. '}우두머리(보스)는 이 설정과 상관없이 늘 먼저 공격해요. 내가 먼저 때린 몬스터는 언제나 반격해요.</small></div><div class="toggle">화면 방식 <button class="btn" data-a="ui">${UI.pc ? 'PC' : '모바일'}</button></div><div class="toggle">그래픽 품질 <button class="btn" data-a="gq">${GQ.N[GQ.v]}</button></div><div class="toggle">전체 화면 <button class="btn" data-a="fs">${FS.on() ? '켜짐' : '꺼짐'}</button></div><div class="toggle">캐릭터 선택 <button class="btn" data-a="rechar">${gEsc(S.nm || CHR.name)}</button></div><div class="toggle">계정 ${gEsc(S.acc || '')} <button class="btn" data-a="logout">로그아웃</button></div><div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'look') h = lookHtml();
+  else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">변신 · 외형 <button class="btn" data-a="look">변신의 서</button></div><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">배경음 <button class="btn" data-a="bgm">${SND.label('bgm')}</button></div><div class="toggle">효과음 <button class="btn" data-a="sfx">${SND.label('sfx')}</button></div><div class="toggle det"><span>몬스터 감지</span><div class="detl">${DETN.map((t, i) => `<button class="detc${detV() === i ? ' on' : ''}${detOk() ? '' : ' off'}" data-a="det_${i}"><i></i>${t}</button>`).join('')}</div><small>${detOk() ? '' : '캐시 상점에서 「변신의 서」를 산 캐릭터만 고를 수 있어요. '}우두머리(보스)는 이 설정과 상관없이 늘 먼저 공격해요. 내가 먼저 때린 몬스터는 언제나 반격해요.</small></div><div class="toggle">화면 방식 <button class="btn" data-a="ui">${UI.pc ? 'PC' : '모바일'}</button></div><div class="toggle">그래픽 품질 <button class="btn" data-a="gq">${GQ.N[GQ.v]}</button></div><div class="toggle">전체 화면 <button class="btn" data-a="fs">${FS.on() ? '켜짐' : '꺼짐'}</button></div><div class="toggle">캐릭터 선택 <button class="btn" data-a="rechar">${gEsc(S.nm || CHR.name)}</button></div><div class="toggle">계정 ${gEsc(S.acc || '')} <button class="btn" data-a="logout">로그아웃</button></div><div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
   else h = `<h3>${{ event: '이벤트', gems: '캐시 충전', menu: '메뉴' }[kind] || '알림'}</h3><p>아직 준비 중인 기능이에요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   // re-rendering the same window keeps every scrolled box (bag grid, item info, shop list…) where it was
   const keep = dlgKind === kind && $('modal').classList.contains('on') ? [...d.querySelectorAll('*')].map((e, i) => e.scrollTop > 0 ? [e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim(), d.querySelectorAll(e.tagName).length && [...d.querySelectorAll(e.tagName)].indexOf(e), e.scrollTop] : null).filter(Boolean) : [];
-  d.innerHTML = h; ipopPlace(d); for (const [k, ix, y] of keep) { const e = [...d.querySelectorAll(k.split('.')[0])][ix]; if (e && e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim() === k) e.scrollTop = y; } d.classList.toggle('wide', /^(menu|char|bag|skills|job)$/.test(kind)); d.classList.toggle('cashd', kind === 'cash'); d.classList.toggle('gdd', kind === 'guild'); d.classList.toggle('cxd', kind === 'codex' && !!window.cdxHtml); if (kind === 'codex' && window.cdxPost) cdxPost(d); d.classList.toggle('mkd', kind === 'trade' || kind === 'vend' || /^lot:/.test(kind) && h.indexOf('vd-hd') >= 0); $('dlg').classList.toggle('vdst', /^lot:/.test(kind) && h.indexOf('vd-hd') >= 0);  d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on'); invFit();
+  d.innerHTML = h; ipopPlace(d); for (const [k, ix, y] of keep) { const e = [...d.querySelectorAll(k.split('.')[0])][ix]; if (e && e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim() === k) e.scrollTop = y; } d.classList.toggle('wide', /^(menu|char|bag|skills|job)$/.test(kind)); d.classList.toggle('cashd', kind === 'cash'); d.classList.toggle('lookd', kind === 'look'); d.classList.toggle('gdd', kind === 'guild'); d.classList.toggle('cxd', kind === 'codex' && !!window.cdxHtml); if (kind === 'codex' && window.cdxPost) cdxPost(d); d.classList.toggle('mkd', kind === 'trade' || kind === 'vend' || /^lot:/.test(kind) && h.indexOf('vd-hd') >= 0); $('dlg').classList.toggle('vdst', /^lot:/.test(kind) && h.indexOf('vd-hd') >= 0);  d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on'); invFit();
 }
 // ---- status window + bag (one two-pane window, opened from the portrait, 가방 or the menu) ----
 const INV = { sel: '' };
@@ -5595,7 +5652,12 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'usepot') { useSkill('pot'); openDlg(dlgKind); }
   else if (k.startsWith('en_')) enchant(k.slice(3));
   else if (k === 'ui') { const v = UI.pc ? 'mobile' : 'pc'; UI.set(v); try { localStorage.setItem(UI.key, v); } catch (err) {} resize(); openDlg('settings'); toast(UI.pc ? 'PC 화면: 마우스로 이동·대상 선택, 1·2·3 스킬, Q 물약, Space 공격, F 자동 전투, I 가방' : '모바일 화면: 조이스틱과 터치 버튼'); }
-  else if (/^det_[012]$/.test(k)) { if (!detOk()) { toast('캐시 상점에서 외형 변경권을 산 캐릭터만 쓸 수 있어요'); return; } S.det = +k.slice(4); save(); if (LIV && LIV.up) livSend({ t: 'det', v: detV() }); openDlg('settings'); }
+  else if (k === 'look') openDlg('look');
+  else if (k === 'lkshop') { CASH.tab = 'look'; CASH.pop = 'look'; CASH.q = 1; CASH.got = CASH.pay = null; openDlg('cash'); }
+  else if (k.startsWith('lkg_')) { LOOKW.g = k.slice(4); openDlg('look'); }
+  else if (k === 'lookg') lookSwap();
+  else if (k.startsWith('mor_')) morSet(k.slice(4));
+  else if (/^det_[012]$/.test(k)) { if (!detOk()) { toast('캐시 상점에서 「변신의 서」를 산 캐릭터만 쓸 수 있어요'); return; } S.det = +k.slice(4); save(); if (LIV && LIV.up) livSend({ t: 'det', v: detV() }); openDlg('settings'); }
   else if (k === 'names') { S.names = S.names ? 0 : 1; save(); openDlg('settings'); }
   else if (k === 'fs') { FS.toggle(); }
   else if (k === 'gq') { GQ.v = (GQ.v + 1) & 3; GQ.auto = 1; GQ.hold = clock + 5; try { localStorage.setItem(GQ.key, GQ.v); localStorage.removeItem(GQ.key + 'a'); } catch (err) {} resize(); openDlg('settings'); toast(['자동: 기기 성능에 맞춰 해상도를 조절합니다', '높음: 가장 선명하지만 무거워요', '보통: 선명함과 속도의 균형', '낮음: 가장 부드럽게 움직여요'][GQ.v]); }
@@ -6028,7 +6090,7 @@ const LIV = ONL ? { ws: null, id: 0, up: false, on: false, stop: false, tries: 0
   n: 0, off: null, hist: [], mode: 0, reply: '', swing: 0, lastAt: 0, chip: null, inp: null } : null;
 const LIV_AN = ['idle', 'walk', 'atk', 'skill', 'hit', 'death', 'pick'], LIV_MODE = [['일반', '주변 사람에게 · /전체 /귓 이름 /답'], ['전체', '이 서버 전체에게 (5초에 한 번)'], ['귓속말', '받는 사람 이름, 한 칸 띄우고 메시지']];
 const livSend = o => { const w = LIV.ws; if (w && w.readyState === 1) w.send(JSON.stringify(o)); };
-const livAp = () => ({ lk: LK, ly: myLayers(), lv: S.lv, ttl: S.ttl || '', gd: S.gd && S.gd.n || '' });
+const livAp = () => ({ mo: morOf(), lk: LK, ly: myLayers(), lv: S.lv, ttl: S.ttl || '', gd: S.gd && S.gd.n || '' });
 function livStart() { livUI(); livConnect(); }
 function livConnect() {
   clearTimeout(LIV.timer); if (LIV.stop) return; const old = LIV.ws; LIV.ws = null; if (old) { old.onclose = old.onmessage = null; try { old.close(); } catch (e) {} }
@@ -6079,8 +6141,8 @@ function livSnap(m) {
 function livAdd(r, st) {
   const [id, nm, ap, x0, z0, d, a] = r, x = x0 / 100, z = z0 / 100, old = LIV.ents.get(id);
   const type = CHL && CHL[ap.lk] ? ap.lk : (CHL && CHL.knight_m ? 'knight_m' : ap.lk), ly = (WPN && WPN.chars && WPN.chars[type] ? ap.ly.filter(i => (WPN.chars[type].items || []).indexOf(i) >= 0) : []);
-  if (old) { old.name = nm; old.lv = ap.lv; old.gd = ap.gd; old.ttl = ap.ttl; if (old.type !== type || old.ly.join() !== ly.join()) { old.type = type; old.ly = ly; old.sh = null; livSheet(old); } return; }
-  const e = { kind: 'pc', live: 1, id, type, ly, name: nm, lv: ap.lv, gd: ap.gd, ttl: ap.ttl, x, z, dir: d & 7, anim: 'idle', t: 0, f: 0, hp: 1, max: 1, r: 0.3, dead: false, sh: null, ka: null,
+  if (old) { old.mor = MORF[ap.mo] ? ap.mo : ''; old.name = nm; old.lv = ap.lv; old.gd = ap.gd; old.ttl = ap.ttl; if (old.type !== type || old.ly.join() !== ly.join()) { old.type = type; old.ly = ly; old.sh = null; livSheet(old); } return; }
+  const e = { kind: 'pc', live: 1, mor: MORF[ap.mo] ? ap.mo : '', id, type, ly, name: nm, lv: ap.lv, gd: ap.gd, ttl: ap.ttl, x, z, dir: d & 7, anim: 'idle', t: 0, f: 0, hp: 1, max: 1, r: 0.3, dead: false, sh: null, ka: null,
     code: -1, nx: x, nz: z, sb: new Float64Array(12), sn: 0, spd: 0, wa: { r: 0, ms: 120, loop: 1, n: 8 } };
   livSheet(e); livAnim(e, a); netSample(e, st, x, z); LIV.ents.set(id, e); others.push(e);
 }
@@ -6224,7 +6286,7 @@ function frame0(t) {
 // ================= character select: shown until a character is chosen; the choice sets class stats and reloads =================
 let CHR = null, CHL = null, LK = S.ch;   /* LK: the sheets the hero is drawn with — a druid (S.job 'd') wears the druid's look, everyone else their own character's */
 const lookId = (ch, job) => { const d = job === 'd' && CHL ? 'druid_' + (ch || '').split('_')[1] : ''; return d && CHL[d] ? d : ch; };
-function setLook() { LK = lookId(S.ch, S.job); CHR = CHL[LK]; KA = CHR.ka; if (!KA.pick) KA.pick = { r: 0, ms: 60, n: 7, hit: 3 }; WALK_D = CHR.walk; const pi = $('portImg'); if (pi) pi.src = AV(CHR.port); }   // CHL: every character (chars.json), for other players' sheets online
+function setLook() { P.mor = morOf(); LK = lookId(S.ch, S.job); CHR = CHL[LK]; KA = CHR.ka; if (!KA.pick) KA.pick = { r: 0, ms: 60, n: 7, hit: 3 }; WALK_D = CHR.walk; const pi = $('portImg'); if (pi) pi.src = AV(CHR.port); }   // CHL: every character (chars.json), for other players' sheets online
 // weapons: the body sheets are bare-handed; each worn item is a layer sheet of the same size (chars/weapons.json), drawn over the body
 // once into one canvas per sheet, so the hero costs no more memory or draw calls than before. Taking an item off redraws without it.
 let WPN = null; const SLOT_EQ = { main: 'wpn', off: 'shield' };
