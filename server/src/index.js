@@ -11,6 +11,7 @@ const { Api } = require('./api');
 const { Live } = require('./live');
 const { Tickets } = require('./tickets');
 const { Admin } = require('./admin');
+const { Stats } = require('./stats');
 const path = require('path');
 
 function makeStore() {
@@ -28,7 +29,8 @@ async function main() {
   const db = new Db(process.env.DB_FILE || path.join(cfg.DATA_DIR, 'draen.db'));
   const gw = new Gateway({ cfg, bus, store, world });
   gw.live = new Live({ cfg, db, tickets: cfg.WILD === '0' ? null : new Tickets() });
-  gw.api = new Api({ cfg, db, ipOf: req => gw.ipOf(req), live: gw.live });
+  const stats = new Stats({ db }); gw.live.rec = stats; stats.census = () => gw.live.census();
+  gw.api = new Api({ cfg, db, ipOf: req => gw.ipOf(req), live: gw.live, stats });
   gw.admin = new Admin({ cfg, db, ipOf: req => gw.ipOf(req) }); if (gw.admin.boot) await gw.admin.boot;
   gw.startHeartbeat();
   await gw.listen();
@@ -41,7 +43,7 @@ async function main() {
     world.stop(); world.saveAll();
     await gw.close().catch(() => {});
     await store.close();
-    gw.api.close(); db.close();
+    gw.api.close(); stats.close(); db.close();
     process.exit(0);
   };
   process.on('SIGTERM', () => stop('SIGTERM'));

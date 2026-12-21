@@ -37,8 +37,8 @@ const MAX_BODY = 512 * 1024;   // one character save
 const pwOk = pw => typeof pw === 'string' && pw.length >= 6 && pw.length <= 64 && /[A-Za-z]/.test(pw) && /[0-9]/.test(pw);
 
 class Api {
-  constructor({ cfg, db, ipOf, live, ops }) {
-    this.cfg = cfg; this.db = db; this.ipOf = ipOf; this.live = live || null;
+  constructor({ cfg, db, ipOf, live, ops, stats }) {
+    this.cfg = cfg; this.db = db; this.ipOf = ipOf; this.live = live || null; this.st = stats || null;
     this.weekly = new Weekly({ db }); this.ops = ops || new Ops({ where: cfg.NO_WHERE ? null : new Where(cfg.WORLD_JSON), tickets: live && live.tickets, weekly: this.weekly });
     this.opAcc = new Map(); this.market = new Market(db); this.guild = new Guild(db, { online: cid => !!(this.live && this.live.posOf && this.live.posOf(cid)) }); this.stall = new Stall(db); this.trade = new Trade(db, { online: cid => !(this.live && this.live.posOf) || !!this.live.posOf(cid) }); this.svc = [this.market, this.guild, this.stall, this.trade];
     this.origins = cfg.ORIGINS ? new Set(cfg.ORIGINS.split(',').map(s => s.trim())) : null;
@@ -157,9 +157,10 @@ class Api {
         const a0 = this.db.account(acc), prev = JSON.parse(this.db.char(row.cid).data);
         const { d } = b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? this.merge(prev, b.data, row, acc) : { d: Object.assign(prev, { gem: a0.cash, _sv: prev._sv || {} }) };
         let cash = a0.cash; const meta = a0.meta, lp = this.live && this.live.posOf ? this.live.posOf(row.cid) : null;
-        const ctx = { cid: row.cid, srv: row.srv, pos: lp, cash, meta, cashTest: this.cfg.CASH_TEST !== '0', glv: this.guild.level(row.cid), nm: row.nm, ch: row.ch, setCash: v => { cash = v; } };
+        const gm = this.guild.mine(row.cid), ctx = { cid: row.cid, srv: row.srv, pos: lp, cash, meta, cashTest: this.cfg.CASH_TEST !== '0', glv: gm ? gm.g.lv : 0, gid: gm ? gm.g.gid : 0, nm: row.nm, ch: row.ch, setCash: v => { cash = v; }, st: this.st }; const g0 = E.int(d.gold);
         const on = String(b.op || ''), a = b.a && typeof b.a === 'object' && !Array.isArray(b.a) ? b.a : {}, sv = /^[a-z]+$/.test(on) && this.svc.find(x => typeof x['op_' + on] === 'function');
         const r = sv ? sv['op_' + on](d, a, ctx) : this.ops.run(on, d, a, ctx);
+        if (this.st && !r.err && !/^tr/.test(on)) this.st.ruen(row.srv, on, E.int(d.gold) - g0);   /* 루엔이 생기고 사라진 곳: 1:1 교환은 두 사람 사이를 오갈 뿐이라 세지 않는다 */
         if (on === 'kill' && r.r) this.guild.onKills(row.cid, (a.k || []).filter((k, i) => k && k.t && r.r.k[i] && !r.r.k[i].no).map(k => k.t), this.ops.R);
         if (!r.err && !READ_OPS.has(on)) { d._sv.gs = (d._sv.gs || 0) + 1; if (cash !== a0.cash) this.db.setCash(acc, cash); if (meta.cdf) this.db.setMeta(acc, meta); d.gem = cash; }
         this.db.saveChar(acc, row.cid, d); return { r, d };

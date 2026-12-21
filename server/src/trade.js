@@ -70,6 +70,8 @@ class Trade {
     if (why) { this.end(m.s, '교환할 물건이 바뀌어 교환이 취소되었어요', ctx.cid); return { err: why }; }
     yd._sv = yd._sv || {}; yd._sv.gs = (yd._sv.gs || 0) + 1; this.db.saveChar(row.acc, row.cid, yd);
     const got = m.you.it.map(o => ({ b: o.b, n: o.n })), gave = m.me.it.map(o => ({ b: o.b, n: o.n }));
+    if (ctx.st) { for (const o of gave) ctx.st.trade(ctx.srv, o.b.id, o.n || 1, 0, 'trade', ctx.cid, m.you.cid); for (const o of got) ctx.st.trade(ctx.srv, o.b.id, o.n || 1, 0, 'trade', m.you.cid, ctx.cid);
+      if (m.me.g) ctx.st.trade(ctx.srv, 'gold', 1, m.me.g, 'trade', ctx.cid, m.you.cid); if (m.you.g) ctx.st.trade(ctx.srv, 'gold', 1, m.you.g, 'trade', m.you.cid, ctx.cid); }
     this.notes.set(m.you.cid, { done: 1, nm: m.me.nm, got: gave, g: m.me.g, gave: got, gg: m.you.g });
     this.end(m.s); return this.res(ctx.cid, { done: { nm: m.you.nm, got, g: m.you.g, gave, gg: m.me.g } });
   }

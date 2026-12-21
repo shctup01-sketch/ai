@@ -25,7 +25,7 @@ const MDB = GD.MDB || {}, DB_CD = GD.DB_CD || 12;
 class Wild {
   // T: Terrain · opts: { R (random), now (ms clock), ticket(cid, kill) }
   constructor(T, o = {}) {
-    this.T = T; this.R = o.R || Math.random; this.now = o.now || Date.now; this.salt = o.salt === undefined ? String(Math.random()) : o.salt;   /* 출몰 분을 화면 쪽 계산으로 미리 알 수 없게 */ this.ticket = o.ticket || (() => null);
+    this.T = T; this.R = o.R || Math.random; this.now = o.now || Date.now; this.salt = o.salt === undefined ? String(Math.random()) : o.salt;   /* 출몰 분을 화면 쪽 계산으로 미리 알 수 없게 */ this.ticket = o.ticket || (() => null); this.onBoss = o.onBoss || null;
     this.cells = new Map(); this.rest = new Map(); this.fixed = []; this.mobs = new Map(); this.nid = 1; this.scanT = 0;
     const S2 = T.town.spawn || {};
     for (const k of Object.keys(MIX)) (S2[k] || []).forEach((h, i) => { const r = sfRich(h[0], h[1]), n = r < 1 ? 1 : r === 1 ? 2 : r === 2 ? 3 : 4;
@@ -54,7 +54,7 @@ class Wild {
     const m = { id: this.nid++, type: s.type, T, el, dm: el ? 1.15 : 1, x, z, home: [x, z], d: Math.floor(R() * 8), a: A.idle, aT: 0, hp, max: hp, r: 0.38 * (T.sc || 1), lv: T.lv,
       st: 'idle', wait: 1 + R() * 3, wt: null, cool: 0, tgt: null, seek: 0, by: new Map(), dead: 0, site: s, awayT: 0, stun: 0, slow: 0, path: null, pathT: 0, losT: 0, seeT: 0, mv: 1, hitDone: 0, av: null, root: 0, pcT: 0 };
     if (chase && T.aggro > 0 && !s.boss) { m.st = 'chase'; m.seek = 1; m.tgt = chase; }
-    s.mob = m; this.mobs.set(m.id, m); return m;
+    s.mob = m; this.mobs.set(m.id, m); if (s.boss && this.onBoss) this.onBoss(s.type, 'spawn'); return m;
   }
   // wake the sites round each player: as one arrives (a jump of over 20 m) everything not right beside them fills in,
   // afterwards a site comes back only out of sight (22 m or more from everyone)

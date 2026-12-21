@@ -105,7 +105,7 @@ class Stall {
     const l = v.sell.find(x => x.u === int(a.u)); if (!l) return { err: 'gone' };
     const q = IT[l.b.id].st ? Math.max(1, Math.min(int(a.q) || 1, l.n)) : 1, tot = q * l.p; if (int(d.gold) < tot) return { err: 'gold' }; if (!this.fits(d, l.b)) return { err: 'full' };
     d.gold = int(d.gold) - tot; this.toBag(d, l.b, q); l.n -= q; if (l.n <= 0) v.sell.splice(v.sell.indexOf(l), 1);
-    v.g = (v.g || 0) + tot; this.hist(v, `판매 ${IT[l.b.id].n}${q > 1 ? ' ×' + q : ''} → ${ctx.nm || '모험가'}`, tot); this.store(v);
+    v.g = (v.g || 0) + tot; this.hist(v, `판매 ${IT[l.b.id].n}${q > 1 ? ' ×' + q : ''} → ${ctx.nm || '모험가'}`, tot); this.store(v); if (ctx.st) ctx.st.trade(ctx.srv, l.b.id, q, tot, 'stall', v.cid, ctx.cid);
     return { r: { q, tot, st: this.pub(v) } };
   }
   op_vdss(d, a, ctx) {
@@ -115,7 +115,7 @@ class Stall {
     E.take(d, o.id, n); const g = n * o.p; d.gold = int(d.gold) + g; o.n -= n; o.esc -= g;
     if (o.n <= 0 || o.esc < o.p) { v.g = (v.g || 0) + o.esc; v.buy.splice(v.buy.indexOf(o), 1); }
     const it = v.got.find(x => x.id === o.id); if (it) it.n += n; else v.got.push({ id: o.id, n });
-    this.hist(v, `매입 ${IT[o.id].n} ×${n} ← ${ctx.nm || '모험가'}`, -g); this.store(v);
+    this.hist(v, `매입 ${IT[o.id].n} ×${n} ← ${ctx.nm || '모험가'}`, -g); this.store(v); if (ctx.st) ctx.st.trade(ctx.srv, o.id, n, g, 'stall', ctx.cid, v.cid);
     return { r: { n, g, st: this.pub(v) } };
   }
 }

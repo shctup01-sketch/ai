@@ -40,7 +40,8 @@ class Ops {
       const W = this.weekly, wk = W && { p: r => W.p(ctx.srv, r, T, now), got: r => W.got(ctx.srv, r, T, now) }; if (W && !T.boss) W.count(ctx.srv, T, int(d.lv), now);   // 주간 몫: 종별 처치 수를 세고 이번 주 확률을 쓴다
       const [LT, jack] = E.loot(m, d, E.cbm(d, 'dr', now, 0), R, wk), [gold, jg] = E.goldRoll(m, T, jack, E.cbm(d, 'gd', now, 0), R), dm = this.dropsOf(ctx.cid), drops = [];
       if (gold + jg > 0) { const id = ++this.did; dm.set(id, { id: 'gold', n: gold + jg, x, z, t: now }); drops.push({ d: id, id: 'gold', n: gold + jg, j: jg ? (jack >= 20 ? 2 : 1) : 0 }); }
-      for (const [id, n, e] of LT) { const di = ++this.did; dm.set(di, { id, n, e, x, z, t: now }); drops.push({ d: di, id, n, e }); }
+      for (const [id, n, e] of LT) { const di = ++this.did; dm.set(di, { id, n, e, x, z, t: now }); drops.push({ d: di, id, n, e }); if (ctx.st) ctx.st.drop(ctx.srv, ctx.cid, id, n, !!T.boss || !!T.dragon, k.t, now); }
+      if (ctx.st && (T.boss || T.dragon)) ctx.st.boss(ctx.srv, k.t, 'kill', ctx.cid, ctx.gid, LT.map(x => [x[0], x[1]]), now);
       d.kills = int(d.kills) + 1; this.qk(d, k.t);
       out.push({ exp: g.v, sh: g.sh, el: elite ? 1 : 0, drops });
     }

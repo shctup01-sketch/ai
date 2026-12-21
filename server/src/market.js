@@ -46,6 +46,7 @@ class Market {
     if (!(E.GD.CNT[b.id] || (it.st && E.have(d, b.id) > 0)) && E.bagUsed(d) >= E.bagN(d)) return { err: 'full' };
     d.gold = int(d.gold) - tot; if (it.st) E.give(d, b.id, q); else { const o = Object.assign({}, b); delete o.n; d.bag.push(o); }
     const left = l.n - q; if (it.st) b.n = left; this.q.sold.run(left, left <= 0 ? 1 : 0, Math.floor(q * l.p * (1 - MKFEE)), JSON.stringify(b), l.u);
+    if (ctx.st) { ctx.st.trade(ctx.srv, b.id, q, tot, 'market', l.cid, ctx.cid); ctx.st.ruen(ctx.srv, 'mkfee', -(tot - Math.floor(q * l.p * (1 - MKFEE)))); }
     return { r: { u: l.u, q, tot, s: l.s } };
   }
   op_mkcan(d, a, ctx) {
