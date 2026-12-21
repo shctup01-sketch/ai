@@ -2,6 +2,7 @@
 // and reads the game's own tables (MT, DROP, DPOOL, XDROP, IT, SKD, WORLD), so what it shows is what the game does.
 // Pictures: monsters rpg/mobs/<spr>/full.webp (tools/codex/mobfull.py), chapters rpg/codex/c1..c7.webp, banner codex/cov.webp.
 window.CDX_MAKE = G => {   // G: the game's tables and helpers (index.html cdxLoad); G.WORLD / G.CID / G.UI are read live
+const MDB = G.MDB || {}, DBF = G.DBF || {};
 const { AV, MT, DROP, BOSSDROP, GLVM, BOSS_HR, RCP, TWN, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg } = G;
 const CX = window.CX = { tab: 'story', sel: { story: 0, item: null, mob: null, boss: null, skill: null, craft: null }, cat: { item: 'all', mob: 'all', skill: null, craft: 'all' }, q: '' };
 const OLD = { mill: '풍차 들판', hills: '언덕 목초지', coast: '해안 모래밭', young: '바람결 초원', grey: '초원 안쪽', wolves: '초원 남쪽 끝' };
@@ -161,7 +162,7 @@ const big = id => `<span class="cx-bico">${iIcon(id)}</span>`;
 const lvTag = T => `<em class="cx-lv">Lv${T.lv}</em>`;
 function mobCard(k, on) { const T = MT[k], z = zonesOf(k)[0]; return `<button class="cx-card${on ? ' on' : ''}" data-a="cxs_${k}" data-n="${esc(T.name)}">${mimg(k, 'cx-th', 'port')}<span><b>${esc(T.name)}</b><i>${lvTag(T)}${T.elite && !T.boss ? '<em class="cx-el">정예</em>' : ''}${z ? esc(z.n) : ''}</i></span></button>`; }
 function statsHtml(k) { const T = MT[k], lo = T.dmg[0] + T.dmg[2], hi = T.dmg[0] * T.dmg[1] + T.dmg[2], g = goldOf(k);
-  return `<div class="cx-stats">${[['레벨', T.lv], ['체력', fmt(T.hp)], ['방어 (AC)', T.ac], ['공격', `${lo}~${hi}`], ['경험치', T.exp ? fmt(T.exp) : '—'], ['성향', T.aggro ? '선공' : '비선공'], ['루엔', g ? `${g.a}~${g.b}` : '없음'], [BOSS_HR[k] ? '출몰' : '재등장', BOSS_HR[k] ? `하루 ${BOSS_HR[k].length}번 · ${BOSS_HR[k].map(h => h + '시').join(' · ')} 무렵` : T.re >= 60 ? Math.round(T.re / 60) + '분' : T.re + '초']].map(([a, b]) => `<span><small>${a}</small><b>${b}</b></span>`).join('')}</div>`; }
+  return `<div class="cx-stats">${[['레벨', T.lv], ['체력', fmt(T.hp)], ['방어 (AC)', T.ac], ['공격', `${lo}~${hi}`], ['경험치', T.exp ? fmt(T.exp) : '—'], ['성향', T.aggro ? '선공' : '비선공'], ['루엔', g ? `${g.a}~${g.b}` : '없음'], [BOSS_HR[k] ? '출몰' : '재등장', BOSS_HR[k] ? `하루 ${BOSS_HR[k].length}번 · ${BOSS_HR[k].map(h => h + '시').join(' · ')} 무렵` : T.re >= 60 ? Math.round(T.re / 60) + '분' : T.re + '초']].concat(MDB[k] ? [['디버프 마법', MDB[k].map(d => `${DBF[d].n} (${DBF[d].d} · ${DBF[d].dur}초)`).join(' · ')]] : []).map(([a, b]) => `<span><small>${a}</small><b>${b}</b></span>`).join('')}</div>`; }
 function dropHtml(k) { const R = rows(k), g = goldOf(k);
   const row = r => { if (r.gold) return `<div class="cx-dr"><span class="cx-di"><img class="ico" src="${AV('icons/gold.webp')}" alt=""></span><b>${r.lab}<small>${r.n[0]}~${r.n[1]} 루엔</small></b></div>`;
     if (r.ids.length === 1) { const id = r.ids[0]; return `<button class="cx-dr" data-a="${IT[id].k === 'mat' ? 'cxgo_craft_m:' : 'cxgo_item_'}${id}"><span class="cx-di">${iIcon(id)}</span><b>${esc(IT[id].n)}${nRng(r.n)}<small>${esc(ITK[itCat(id, IT[id])])}${r.lab ? ' · ' + esc(r.lab) : ''}</small></b>${r.p >= 1 ? SURE : ''}</button>`; }

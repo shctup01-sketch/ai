@@ -201,3 +201,23 @@ test('kill op: one boss kill per appearance', async () => {
   assert.ok(!kill().no); assert.equal(kill().no, 'boss'); now += 3600e3; assert.equal(kill().no, 'boss');
   now = bossAt('boss_goblin', now, 1) + 1000; assert.ok(!kill().no); assert.equal(kill().no, 'boss');
 });
+
+test('magic resistance dodges at most 40 points of a monster spell, and of a debuff (50% + 2% a level, never under 5%)', () => {
+  const { mrEv, dbChance } = require('../src/wild');
+  assert.equal(mrEv(0), 0); assert.ok(Math.abs(mrEv(56) - 0.336) < 1e-9); assert.equal(mrEv(100), 0.4); assert.equal(mrEv(500), 0.4);
+  assert.equal(dbChance(30, 30, 0), 0.5); assert.ok(Math.abs(dbChance(35, 30, 0) - 0.6) < 1e-9); assert.ok(Math.abs(dbChance(30, 30, 50) - 0.2) < 1e-9);
+  assert.ok(Math.abs(dbChance(30, 30, 200) - 0.1) < 1e-9); assert.equal(dbChance(10, 40, 100), 0.05);
+  let s = 5; const R = () => (s = (s * 16807) % 2147483647) / 2147483647, W = new Wild(ter(), { R });
+  const m = { lv: 30, dm: 1, T: { dmg: [2, 6, 10] } }, rate = mr => { let n = 0; for (let i = 0; i < 20000; i++) if (W.spell(m, { def: { lv: 30, mr } })) n++; return n / 20000; };
+  const a = rate(0), b = rate(56), c = rate(100), d = rate(300);
+  assert.ok(Math.abs(a - 0.9) < 0.012, 'MR 0: ' + a); assert.ok(Math.abs((a - b) - 0.336) < 0.02, 'MR 56: ' + b); assert.ok(Math.abs((a - c) - 0.4) < 0.02, 'MR 100: ' + c); assert.ok(Math.abs(c - d) < 0.02, 'no more past the cap: ' + d);
+});
+
+test('a debuff monster tries its spell once in 12 seconds; the others never do', () => {
+  const E2 = require('../src/econ'); if (!E2.GD.MDB) return;
+  let now = 0; const W = new Wild(ter(), { R: () => 0.01, now: () => now * 1000 }), p = { def: { lv: 10, mr: 0 } };
+  const sh = { type: 'w10', lv: 10 }, plain = { type: 'w01', lv: 1 };
+  assert.equal(W.debuff(sh, p, 0), 'poison'); assert.equal(W.debuff(sh, p, 5), null); assert.equal(W.debuff(sh, p, 11.9), null); assert.equal(W.debuff(sh, p, 12), 'poison');
+  assert.equal(W.debuff(plain, p, 0), null);
+  const W2 = new Wild(ter(), { R: () => 0.99 }); assert.equal(W2.debuff({ type: 'w28', lv: 28 }, p, 0), null);   // the roll fails
+});

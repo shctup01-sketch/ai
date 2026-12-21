@@ -208,6 +208,7 @@ class Live {
       if (this.tk % 50 === 0) for (const p of ps) { const row = this.db.char(p.cid); if (row) { const c = this.capOf(row); p.cap = c.cap; p.lvS = c.lv; } }
       const now = Date.now() / 1000;
       for (const [q, mob, v, k] of r.wild.tick(0.1, ps)) { if (q.pet) { this.send(q.own, { t: 'mh', id: mob.id, v, k, pt: q.i }); continue; }
+        if (k[0] === 'd' && k[1] === 'b' && k[2] === ':') { this.send(q, { t: 'db', id: mob.id, k: k.slice(3), lv: mob.lv }); continue; }   /* a debuff that took: the client shows and runs it */
         this.send(q, { t: 'mh', id: mob.id, v, k }); if (q.hpE != null && !q.down) q.hpE -= v; }
       for (const p of ps) if (!p.down && !p.dead && p.hpE != null && p.hpE <= 0 && now - (p.hpT || 0) > 1.5) this.down(p); }
     for (const r of this.realms.values()) for (const p of r.ps.values()) {

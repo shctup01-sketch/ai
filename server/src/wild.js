@@ -18,6 +18,9 @@ function sfRich(x, z) { const L = 48, fx = x / L, fz = z / L, i = Math.floor(fx)
 const dirOf = (dx, dz) => ((Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) % 8) + 8) % 8;
 const dice = (n, s, R) => { let t = 0; for (let i = 0; i < n; i++) t += 1 + Math.floor(R() * s); return t; };
 const chance = v => Math.max(0.05, Math.min(0.95, v));
+// MR dodges at most 40 points of a spell or a debuff (the client's mrEv / dbChance)
+const mrEv = mr => Math.min(0.4, Math.max(0, mr || 0) * 0.006), dbChance = (mlv, plv, mr) => Math.max(0.05, Math.min(0.95, 0.5 + (mlv - plv) * 0.02 - mrEv(mr)));
+const MDB = GD.MDB || {}, DB_CD = GD.DB_CD || 12;
 
 class Wild {
   // T: Terrain · opts: { R (random), now (ms clock), ticket(cid, kill) }
@@ -75,8 +78,10 @@ class Wild {
     if (R() > ch) return 0; const D = m.T.dmg;
     let v = Math.round((dice(D[0], D[1], R) + D[2]) * m.dm); if (ac < 0) v -= Math.floor(R() * (Math.floor(-ac / 4) + 1)); return Math.max(1, v - (f.dr || 0));
   }
+  // a debuff spell (poison / curse / slow) goes with the monster's attack, once in DB_CD seconds: returns which one took, or null
+  debuff(m, p, now) { const L = MDB[m.type]; if (!L || now < (m.dbT || 0)) return null; m.dbT = now + DB_CD; const f = p.def || {}; return this.R() < dbChance(m.lv, f.lv || 1, f.mr) ? L[Math.floor(this.R() * L.length)] : null; }
   petBite(m) { if (this.R() > 0.8) return 0; const D = m.T.dmg; return Math.max(1, Math.round((dice(D[0], D[1], this.R) + D[2]) * m.dm)); }
-  spell(m, p) { const R = this.R, f = p.def || {}; if (R() > chance(0.9 + (m.lv - (f.lv || 1)) * 0.02 - (f.mr || 0) * 0.006)) return 0; const D = m.T.dmg; return Math.max(1, Math.round((dice(D[0], D[1], R) + D[2]) * m.dm * 0.75)); }
+  spell(m, p) { const R = this.R, f = p.def || {}; if (R() > chance(0.9 + (m.lv - (f.lv || 1)) * 0.02 - mrEv(f.mr))) return 0; const D = m.T.dmg; return Math.max(1, Math.round((dice(D[0], D[1], R) + D[2]) * m.dm * 0.75)); }
   // ---- a player's hit (already bounded by the caller): takes HP, wakes the monster on them; at 0 the top damage dealer gets the kill
   // pet: the summon that struck (its owner gets the credit); it draws the monster unless the owner hit it in the last 3 s (pcAggro)
   hurt(p, m, v, stun, slow, pet, root) {
@@ -129,7 +134,7 @@ class Wild {
           else if (Q && Q.pet) { if (d < (Tt.rng ? 9 : 1.5 + m.r + 0.3)) out.push([Q, m, this.petBite(m), Tt.rng === 1 ? 'arrow' : Tt.rng === 2 ? 'fire' : 'melee']); }
           else if (Q && Tt.dragon) { if (d < 2.2 + m.r + 0.3) { const v = this.bite(m, Q); out.push([Q, m, v ? this.roll(m, Q, m.av === 'claw' ? 1.15 : 1) : 0, 'drag']); } }
           else if (Q) { const rg = Tt.rng ? 7 : 0;
-            if (rg ? d < rg + 2 : d < 1.5 + m.r + 0.3) out.push([Q, m, Tt.rng === 2 ? this.spell(m, Q) : this.bite(m, Q), Tt.rng === 1 ? 'arrow' : Tt.rng === 2 ? 'fire' : 'melee']); } }
+            if (rg ? d < rg + 2 : d < 1.5 + m.r + 0.3) { const k = this.debuff(m, Q, now); if (k) out.push([Q, m, 0, 'db:' + k]); out.push([Q, m, Tt.rng === 2 ? this.spell(m, Q) : this.bite(m, Q), Tt.rng === 1 ? 'arrow' : Tt.rng === 2 ? 'fire' : 'melee']); } } }
         if (m.aT * 1000 >= at[1]) { m.a = A.idle; m.aT = 0; m.av = null; m.mv++; }
         continue; }
       if (m.stun > 0) continue;
@@ -159,4 +164,4 @@ class Wild {
   row(m) { return [m.id, m.type, Math.round(m.x * 100), Math.round(m.z * 100), m.d, this.code(m), Math.ceil(m.hp), m.max, (m.el ? 1 : 0) | (m.seek ? 2 : 0)]; }
   near(p) { const px = p.x / 100, pz = p.z / 100, L = []; for (const m of this.mobs.values()) if (Math.abs(m.x - px) < VIEW && Math.abs(m.z - pz) < VIEW + 12) L.push(m); return L; }
 }
-module.exports = { Wild, sfH, sfRich, A, AV };
+module.exports = { Wild, sfH, sfRich, A, AV, mrEv, dbChance };
