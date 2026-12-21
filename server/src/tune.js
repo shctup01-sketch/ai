@@ -50,7 +50,8 @@ class Tune {
   revert(key, by) { if (!KEYS.includes(key)) return { err: 'bad_input' }; const t = this.now(); this.tick(t); const cur = this.mult(key); let n = 0;
     for (const r of this.rows) if (r.key === key && (r.state === 'scheduled' || r.state === 'active')) { this.q.set.run('reverted', t, r.n); n++; }
     if (n) this.audit(by, 'drop.revert', key, { mult: cur }, { mult: 1 }, '바로 자동 값으로 되돌림'); this.load(); return { ok: 1, n }; }
-  event(mult, hours, excludeRare, by) { mult = Number(mult); hours = Math.round(Number(hours) || 48); if (!EV_MULT.includes(mult) || hours < 1 || hours > EV_MAX_H) return { err: 'bad_input' };
+  event(mult, hours, excludeRare, by) { mult = Number(mult); hours = hours === undefined || hours === null || hours === '' ? 48 : Math.round(Number(hours));   /* no length given = 48 hours; 0, a word or a negative number is refused, not turned into 48 */
+    if (!EV_MULT.includes(mult) || !Number.isFinite(hours) || hours < 1 || hours > EV_MAX_H) return { err: 'bad_input' };
     const t = this.now(); this.tick(t); if (this.evs.some(e => e.state === 'scheduled' || e.state === 'active')) return { err: 'event_exists' };
     const at = nextHour(t), ex = excludeRare === false || excludeRare === 0 ? 0 : 1; this.q.evAdd.run(mult, at, at + hours * HOUR, ex, by, t, 'scheduled');
     this.audit(by, 'event.schedule', 'all', '', { mult, hours, exclude_rare: ex, start_at: at }, `전체 드랍 ×${mult} · ${hours}시간 · 귀한 물건 ${ex ? '제외' : '포함'} · 다음 정각 시작 예약`); this.load(); return { ok: 1, start_at: at, end_at: at + hours * HOUR }; }

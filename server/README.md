@@ -67,7 +67,7 @@ and `grid.bin` (16-byte header `DGR1`, GW, GH, flags; then 1 bit per cell, LSB f
 | `MSG_RATE` / `MSG_BURST` | 30 / 60 | per-connection message token bucket |
 | `MAX_CONN_PER_IP` | 8 | loopback exempt |
 | `TRUST_PROXY` | 0 | 1 = take client IP from X-Forwarded-For, but only when the connection comes from a proxy in `TRUSTED_PROXIES` |
-| `TRUSTED_PROXIES` | loopback | whose X-Forwarded-For is believed: `loopback` (Caddy/nginx on this machine), `private`, exact addresses, IPv4 ranges (`10.1.0.0/16`), or `*` (any — only behind a host edge that always rewrites the header, e.g. Render). The address used is the last one a trusted proxy wrote; what a client put in front is ignored |
+| `TRUSTED_PROXIES` | loopback | whose X-Forwarded-For is believed: `loopback` (Caddy/nginx on this machine), `private`, exact addresses, IPv4 ranges (`10.1.0.0/16`), or `*` (any — only behind a host edge that always rewrites the header, e.g. Render). The address used is the last one a trusted proxy wrote; what a client put in front is ignored. With `*` the game takes the first entry, but the control room (/admin) takes only the last one - the one the nearest proxy wrote - so a typed header cannot dodge its locks. Add `hops:N` (e.g. `*, hops:1`) when exactly N proxies stand in front: the Nth entry from the end is used everywhere |
 | `IDLE_TIMEOUT_S` / `HELLO_TIMEOUT_S` | 90 / 10 | |
 | `ORIGINS` | (any) | comma list of allowed `Origin`s, e.g. `https://shctup01-sketch.github.io` |
 

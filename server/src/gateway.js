@@ -19,11 +19,11 @@ const DROP_LIMIT = 200;         // rate-limited messages before the connection i
 const LOOP = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const v4 = a => { const m = /^(?:::ffff:)?(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(a); return m ? ((+m[1] << 24) | (+m[2] << 16) | (+m[3] << 8) | +m[4]) >>> 0 : null; };
 // TRUSTED_PROXIES → { any, has(address) }
-function proxyList(spec) { const exact = new Set(), nets = []; let any = false;
+function proxyList(spec) { const exact = new Set(), nets = []; let any = false, hops = 0;
   for (const w of String(spec === undefined ? 'loopback' : spec).split(',').map(s => s.trim()).filter(Boolean)) {
-    if (w === '*') any = true; else if (w === 'loopback' || w === 'private') { for (const a of LOOP) exact.add(a); if (w === 'private') nets.push([v4('10.0.0.0'), 8], [v4('172.16.0.0'), 12], [v4('192.168.0.0'), 16]); }
+    if (w === '*') any = true; else if (/^hops:\d+$/.test(w)) hops = Math.max(1, Math.min(8, +w.slice(5))); else if (w === 'loopback' || w === 'private') { for (const a of LOOP) exact.add(a); if (w === 'private') nets.push([v4('10.0.0.0'), 8], [v4('172.16.0.0'), 12], [v4('192.168.0.0'), 16]); }
     else if (w.includes('/')) { const [a, b] = w.split('/'), n = v4(a); if (n !== null && +b >= 0 && +b <= 32) nets.push([n, +b]); } else exact.add(w); }
-  return { any, has: a => { if (exact.has(a)) return true; const n = v4(a); return n !== null && nets.some(([net, bits]) => bits === 0 || (n >>> (32 - bits)) === (net >>> (32 - bits))); } }; }
+  return { any, hops, has: a => { if (exact.has(a)) return true; const n = v4(a); return n !== null && nets.some(([net, bits]) => bits === 0 || (n >>> (32 - bits)) === (net >>> (32 - bits))); } }; }
 
 class Gateway {
   constructor({ cfg, bus, store, world, api }) {
@@ -60,11 +60,14 @@ class Gateway {
 
   // the client's address. X-Forwarded-For is believed only when the connection itself comes from a trusted proxy, and then the address
   // taken is the last one a trusted proxy wrote (reading from the right, skipping trusted hops) — what a client typed in front is ignored
-  ipOf(req) {
+  // strict (the control room): never an entry the caller could have written itself. With "*" that is the last entry only, the one the nearest proxy added
+  // (several people may then share one address, which only makes the locks stricter). "hops:N" = exactly N proxies stand in front: the Nth entry from the end.
+  ipOf(req, strict) {
     const peer = req.socket.remoteAddress || '?', xf = req.headers['x-forwarded-for'];
     if (!this.cfg.TRUST_PROXY || !xf) return peer; const T = this.trusted || (this.trusted = proxyList(this.cfg.TRUSTED_PROXIES));
-    if (T.any) return String(xf).split(',')[0].trim(); if (!T.has(peer)) return peer;
-    const hops = String(xf).split(',').map(s => s.trim()).filter(Boolean); for (let i = hops.length - 1; i >= 0; i--) if (!T.has(hops[i])) return hops[i]; return hops[0] || peer;
+    const hops = String(xf).split(',').map(s => s.trim()).filter(Boolean); if (!hops.length) return peer;
+    if (T.hops) return hops[Math.max(0, hops.length - T.hops)];
+    if (T.any) return strict ? hops[hops.length - 1] : hops[0]; if (!T.has(peer)) return peer; for (let i = hops.length - 1; i >= 0; i--) if (!T.has(hops[i])) return hops[i]; return hops[0] || peer;
   }
 
   onUpgrade(req, sock, head) {

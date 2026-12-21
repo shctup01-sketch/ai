@@ -35,7 +35,7 @@ function totp(secret, step) { const b = Buffer.alloc(8); b.writeUInt32BE(Math.fl
   const h = crypto.createHmac('sha1', b32dec(secret)).update(b).digest(), o = h[19] & 15; return String(((h.readUInt32BE(o) & 0x7fffffff) % 1e6)).padStart(6, '0'); }
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' };
 const MAX_BODY = 64 * 1024;
-const FAIL_N = 5, ADDR_LOCK = 60e3, ADDR_LOCK_MAX = 3600e3, ID_WIN = 15 * 60e3, ID_WAIT = 10e3, ID_WAIT_MAX = 300e3, QUEUE_MAX = 8;
+const FAIL_N = 5, ADDR_LOCK = 60e3, ADDR_LOCK_MAX = 3600e3, ID_WIN = 15 * 60e3, ID_WAIT = 10e3, ID_WAIT_MAX = 300e3, QUEUE_MAX = 8, PW_WIN = 15 * 60e3, KNOWN_MS = 90 * 86400e3, KNOWN_MAX = 20;
 
 class Admin {
   // db: the Db (its SQLite handle is shared) · ipOf(req) · now(): ms clock · env: the process environment (tests pass their own)
@@ -56,14 +56,14 @@ class Admin {
     // the key the addresses in the records are hashed with: from the environment, else made once and kept beside the data
     let key = E.ADMIN_LOG_KEY; if (!key) { const r = d.prepare("SELECT v FROM admin_meta WHERE k = 'log_key'").get(); key = r ? r.v : crypto.randomBytes(32).toString('hex'); if (!r) d.prepare("INSERT INTO admin_meta (k, v) VALUES ('log_key', ?)").run(key); }
     this.addr = ip => ip === '?' ? '?' : crypto.createHmac('sha256', key).update(String(ip)).digest('hex').slice(0, 16);
-    this.chain = new Map(); this.bootLeft = !!E.ADMIN_BOOTSTRAP;
+    this.chain = new Map(); this.pwTry = new Map(); this.bootLeft = !!E.ADMIN_BOOTSTRAP;
     const q = s => d.prepare(s);
-    this.q = { get: q('SELECT * FROM admins WHERE id = ?'), count: q('SELECT COUNT(*) n FROM admins'), list: q('SELECT id, role, created, last_login, totp_ok FROM admins ORDER BY created'),
+    this.q = { get: q('SELECT * FROM admins WHERE id = ?'), count: q('SELECT COUNT(*) n FROM admins'), owners: q("SELECT id FROM admins WHERE role = 'owner'"), list: q('SELECT id, role, created, last_login, totp_ok FROM admins ORDER BY created'),
       add: q('INSERT INTO admins (id, role, salt, hash, totp, created) VALUES (?, ?, ?, ?, ?, ?)'), fail: q('UPDATE admins SET fails = ?, lock_until = ? WHERE id = ?'),
       okLogin: q('UPDATE admins SET fails = 0, lock_until = 0, last_login = ?, totp_ok = 1, totp_step = ? WHERE id = ? AND totp_step < ?'),
       fGet: q('SELECT n, until, last FROM admin_fail WHERE id = ? AND addr = ?'), fPut: q('INSERT INTO admin_fail (id, addr, n, until, last) VALUES (?, ?, ?, ?, ?) ON CONFLICT (id, addr) DO UPDATE SET n = excluded.n, until = excluded.until, last = excluded.last'),
       fDel: q('DELETE FROM admin_fail WHERE id = ? AND addr = ?'), fDelId: q('DELETE FROM admin_fail WHERE id = ?'), fGc: q('DELETE FROM admin_fail WHERE last < ? AND until < ?'),
-      known: q('SELECT 1 x FROM admin_known WHERE id = ? AND addr = ?'), knownAdd: q('INSERT INTO admin_known (id, addr, t) VALUES (?, ?, ?) ON CONFLICT (id, addr) DO UPDATE SET t = excluded.t'), knownDel: q('DELETE FROM admin_known WHERE id = ?'),
+      known: q('SELECT 1 x FROM admin_known WHERE id = ? AND addr = ?'), knownAdd: q('INSERT INTO admin_known (id, addr, t) VALUES (?, ?, ?) ON CONFLICT (id, addr) DO UPDATE SET t = excluded.t'), knownDel: q('DELETE FROM admin_known WHERE id = ?'), knownGc: q('DELETE FROM admin_known WHERE t < ?'), knownCap: q('DELETE FROM admin_known WHERE id = ? AND addr NOT IN (SELECT addr FROM admin_known WHERE id = ? ORDER BY t DESC LIMIT ?)'),
       tokDelAdm: q('DELETE FROM admin_tokens WHERE admin = ?'), tokDelOthers: q('DELETE FROM admin_tokens WHERE admin = ? AND hash != ?'), del: q('DELETE FROM admins WHERE id = ?'),
       setPw: q('UPDATE admins SET salt = ?, hash = ? WHERE id = ?'), setTotp: q('UPDATE admins SET totp = ?, totp_ok = 0, totp_step = 0 WHERE id = ?'),
       tokAdd: q('INSERT INTO admin_tokens (hash, admin, created, seen) VALUES (?, ?, ?, ?)'), tokGet: q('SELECT t.admin, t.created, t.seen, a.role FROM admin_tokens t JOIN admins a ON a.id = t.admin WHERE t.hash = ?'),
@@ -80,7 +80,12 @@ class Admin {
     this.route('GET', 'audit', 'viewer', a => ({ rows: this.q.auditList.all(200).map(r => a.role === 'viewer' && /^login/.test(r.action) ? Object.assign(r, { note: '' }) : r) }));
     // one's own password (the other logins of this id end)
     this.route('POST', 'me/password', 'viewer', async (a, body) => { const cur = this.q.get.get(a.id); if (!cur || !pwOk(body.npw) || typeof body.pw !== 'string') return { code: 400, err: 'bad_input' };
-      if (!crypto.timingSafeEqual(await scrypt(body.pw.slice(0, 128), cur.salt), Buffer.from(cur.hash, 'hex'))) { this.audit(a.id, 'admin.password.fail', a.id, '', ''); return { code: 403, err: 'bad_pw' }; }
+      const now = this.now(), W = this.pwTry.get(a.id) || { n: 0, t: now }; if (now - W.t > PW_WIN) { W.n = 0; W.t = now; }
+      if (!crypto.timingSafeEqual(await scrypt(body.pw.slice(0, 128), cur.salt), Buffer.from(cur.hash, 'hex'))) { W.n++; this.pwTry.set(a.id, W); this.audit(a.id, 'admin.password.fail', a.id, '', '');
+        /* five wrong tries at the current password: whoever holds this login is not its owner. Every login of the id ends; coming back takes the password and the phone code */
+        if (W.n >= FAIL_N) { this.pwTry.delete(a.id); this.q.tokDelAdm.run(a.id); this.audit(a.id, 'admin.password.lock', a.id, '', '', '현재 비밀번호를 5번 틀려 모든 기기에서 로그아웃됨'); return { code: 401, err: 'login' }; }
+        return { code: 403, err: 'bad_pw' }; }
+      this.pwTry.delete(a.id);
       const salt = crypto.randomBytes(16).toString('hex'); this.q.setPw.run(salt, (await scrypt(body.npw, salt)).toString('hex'), a.id); this.q.tokDelOthers.run(a.id, a.h); this.audit(a.id, 'admin.password', a.id, '', '', '비밀번호를 바꿈 · 다른 기기의 로그인은 끊김'); return { ok: 1 }; });
     // log out everywhere: every login of this id, this one too
     this.route('POST', 'me/logout_all', 'viewer', a => { this.q.tokDelAdm.run(a.id); this.audit(a.id, 'admin.logout_all', a.id, '', '', '모든 기기에서 로그아웃'); return { ok: 1 }; });
@@ -90,6 +95,7 @@ class Admin {
     this.route('POST', 'admins/otp', 'owner', (a, body) => { const t = other(a, body); if (!t) return { code: 404, err: 'no_admin' };
       this.q.setTotp.run(b32enc(crypto.randomBytes(20)), t.id); this.q.tokDelAdm.run(t.id); this.q.knownDel.run(t.id); this.audit(a.id, 'totp.reset', t.id, '', '', '휴대폰 인증을 처음부터 다시 연결하게 함 · 로그인은 모두 끊김'); return { ok: 1 }; });
     this.route('POST', 'admins/remove', 'owner', (a, body) => { const t = other(a, body); if (!t) return { code: 404, err: 'no_admin' }; if (t.id === a.id) return { code: 400, err: 'self' };
+      { const me = this.q.get.get(a.id); if (!me || me.role !== 'owner') return { code: 401, err: 'login' }; if (!this.q.owners.all().some(o => o.id !== t.id)) return { code: 400, err: 'last_owner' }; }   /* whoever asks must still be an owner right now, and an owner must remain */
       this.q.tokDelAdm.run(t.id); this.q.fDelId.run(t.id); this.q.knownDel.run(t.id); this.q.del.run(t.id); this.audit(a.id, 'admin.delete', t.id, t.role, ''); return { ok: 1 }; });
     this.route('GET', 'admins', 'owner', () => ({ rows: this.q.list.all() }));
     this.route('POST', 'admins', 'owner', async (a, body) => { const id = String(body.id || '').toLowerCase(), role = String(body.role || '');
@@ -117,7 +123,8 @@ class Admin {
 
   // one login at a time per id: what one try changes (failure counts, the used code) is seen by the next
   login(req, res, body) {
-    const ip = this.ipOf(req), now = this.now(); let b = this.tries.get(ip); if (!b) this.tries.set(ip, b = new Bucket(0.1, 8, now / 1000)); if (!b.take(now / 1000)) return this.send(res, 429, { err: 'slow_down' });
+    const ip = this.ipOf(req), now = this.now(); if (this.tries.size > 5000) { for (const [k, v] of this.tries) if (now / 1000 - (v.t || 0) > 600) this.tries.delete(k); if (this.tries.size > 5000) this.tries.clear(); }
+    let b = this.tries.get(ip); if (!b) this.tries.set(ip, b = new Bucket(0.1, 8, now / 1000)); if (!b.take(now / 1000)) return this.send(res, 429, { err: 'slow_down' });
     const id = String(body.id || '').toLowerCase().slice(0, 24), c = this.chain.get(id) || { p: Promise.resolve(), n: 0 }; if (c.n >= QUEUE_MAX) return this.send(res, 429, { err: 'slow_down' });
     c.n++; this.chain.set(id, c); const run = c.p.then(() => this.login1(res, body, id, ip)); c.p = run.catch(() => {}).then(() => { if (!--c.n) this.chain.delete(id); }); return run;
   }
@@ -127,20 +134,23 @@ class Admin {
     if (!a) { if (!code) return this.send(res, 401, { err: 'need_code' }); await scrypt(pw, 'x'.repeat(32)); return this.send(res, 401, { err: 'bad_login' }); }
     const F = this.q.fGet.get(id, ad) || { n: 0, until: 0, last: 0 }, G = this.q.fGet.get(id, '*') || { n: 0, until: 0, last: 0 }, known = !!this.q.known.get(id, ad);
     if (F.until > now) return this.send(res, 429, { err: 'locked', wait: Math.ceil((F.until - now) / 1000) });
-    if (!known && G.until > now) return this.send(res, 429, { err: 'locked', wait: Math.ceil((G.until - now) / 1000) });
-    // no code yet: say so without looking at the password (so this answer tells nothing about it). Only an id whose app is not linked yet goes on
-    if (!code && a.totp_ok) return this.send(res, 401, { err: 'need_code' });
+    const st = Math.floor(now / 30000); let hit = 0; if (code) for (const s of [st - 1, st, st + 1]) if (s > a.totp_step && crypto.timingSafeEqual(Buffer.from(totp(a.totp, s)), Buffer.from(code.padStart(6, '0').slice(-6)))) hit = s;
+    /* the id is being tried from many places: a new address waits - unless it brings the right phone code. Someone hammering the id from outside cannot
+       make that code, so they cannot keep the real owner out. Tries during the wait are refused without being looked at, so they do not lengthen it */
+    if (!known && G.until > now && !(a.totp_ok && hit)) return this.send(res, 429, { err: 'locked', wait: Math.ceil((G.until - now) / 1000) });
     const bad = () => { const t = this.now(), fn = F.n + 1, k = Math.floor(fn / FAIL_N), gn = (t - G.last > ID_WIN ? 0 : G.n) + 1;   /* all in one step: nothing else runs between these lines */
       this.q.fPut.run(id, ad, fn, fn % FAIL_N ? 0 : t + Math.min(ADDR_LOCK * 2 ** (k - 1), ADDR_LOCK_MAX), t);
       this.q.fPut.run(id, '*', gn, gn >= FAIL_N ? t + Math.min(ID_WAIT * 2 ** (gn - FAIL_N), ID_WAIT_MAX) : 0, t);
-      this.audit(id, 'login.fail', '', '', '', ad === '?' ? '' : 'addr ' + ad); return this.send(res, 401, { err: 'bad_login' }); };
+      this.q.fGc.run(t - 86400e3, t); this.audit(id, 'login.fail', '', '', '', ad === '?' ? '' : 'addr ' + ad); return this.send(res, 401, { err: noCode ? 'need_code' : 'bad_login' }); };
+    // no code yet: say so without looking at the password (so this answer tells nothing about it). Only an id whose app is not linked yet goes on,
+    // and a wrong password there gets the same "the code, please" (so it cannot be told from an id that is linked, or from one that is not there)
+    if (!code && a.totp_ok) return this.send(res, 401, { err: 'need_code' }); const noCode = !code;
     if (!crypto.timingSafeEqual(await scrypt(pw, a.salt), Buffer.from(a.hash, 'hex'))) return bad();
     // the password is right and the app is not linked yet: show what to put in the authenticator app
     if (!code) return this.send(res, 200, { enroll: { secret: a.totp, uri: `otpauth://totp/${encodeURIComponent('DRAEN 운영실:' + id)}?secret=${a.totp}&issuer=${encodeURIComponent('DRAEN 운영실')}&digits=6&period=30` } });
-    const st = Math.floor(now / 30000); let hit = 0; for (const s of [st - 1, st, st + 1]) if (s > a.totp_step && crypto.timingSafeEqual(Buffer.from(totp(a.totp, s)), Buffer.from(code.padStart(6, '0').slice(-6)))) hit = s;
     if (!hit || !this.q.okLogin.run(now, hit, id, hit).changes) return bad();   /* a code works once: the UPDATE only passes while its step is still unused */
     const tok = crypto.randomBytes(32).toString('base64url'); this.q.tokAdd.run(sha(tok), id, now, now); this.q.tokGc.run(now - IDLE_MS, now - MAX_MS);
-    this.q.fDel.run(id, ad); this.q.fDel.run(id, '*'); this.q.knownAdd.run(id, ad, now); this.q.fGc.run(now - 86400e3, now); this.audit(id, 'login', '', '', '');
+    this.q.fDel.run(id, ad); this.q.fDel.run(id, '*'); this.q.knownAdd.run(id, ad, now); this.q.knownGc.run(now - KNOWN_MS); this.q.knownCap.run(id, id, KNOWN_MAX); this.q.fGc.run(now - 86400e3, now); this.audit(id, 'login', '', '', '');
     return this.send(res, 200, { ok: 1, id, role: a.role }, { 'set-cookie': this.setCookie(tok) });
   }
 
@@ -162,7 +172,10 @@ class Admin {
       if (name === 'logout' && m === 'POST') { this.q.tokDel.run(a.h); this.audit(a.id, 'logout', '', '', ''); return this.send(res, 200, { ok: 1 }, { 'set-cookie': this.setCookie('') }); }
       const r = this.routes.get(m + ' ' + name); if (!r) return this.send(res, 404, { err: 'not_found' });
       if (ROLES.indexOf(a.role) < ROLES.indexOf(r.role)) return this.send(res, 403, { err: 'role' });
-      const out = await r.fn(a, m === 'GET' ? {} : await this.body(req), new URL(req.url, 'http://x')); if (out && out.err) return this.send(res, out.code || 400, { err: out.err });
+      const body = m === 'GET' ? {} : await this.body(req);
+      /* the body took a moment to arrive: look again at who is asking (an administrator removed, logged out or lowered meanwhile does nothing more) */
+      const a2 = this.auth(req); if (!a2 || a2.id !== a.id) return this.send(res, 401, { err: 'login' }); if (ROLES.indexOf(a2.role) < ROLES.indexOf(r.role)) return this.send(res, 403, { err: 'role' });
+      const out = await r.fn(a2, body, new URL(req.url, 'http://x')); if (out && out.err) return this.send(res, out.code || 400, { err: out.err });
       return this.send(res, 200, out || { ok: 1 });
     }
     if (req.method !== 'GET') return this.send(res, 405, { err: 'method' });

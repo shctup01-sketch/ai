@@ -32,7 +32,9 @@ async function main() {
   const gw = new Gateway({ cfg, bus, store, world });
   gw.live = new Live({ cfg, db, tickets: cfg.WILD === '0' ? null : new Tickets() });
   const stats = new Stats({ db }); gw.live.rec = stats; stats.census = () => gw.live.census();
-  gw.admin = new Admin({ cfg, db, ipOf: req => gw.ipOf(req) }); if (gw.admin.boot) await gw.admin.boot;
+  /* the settings file may hold the control room's first password: say so when others on the machine can read it */
+  try { const st = require('fs').statSync('/etc/draen.env'); if (st.mode & 0o077) console.warn('[admin] /etc/draen.env can be read by other users of this machine. Run: sudo chown root:root /etc/draen.env && sudo chmod 600 /etc/draen.env'); } catch (e) { }
+  gw.admin = new Admin({ cfg, db, ipOf: req => gw.ipOf(req, true) }); if (gw.admin.boot) await gw.admin.boot;
   const tune = new Tune({ db, audit: (...x) => gw.admin.audit(...x) });
   gw.api = new Api({ cfg, db, ipOf: req => gw.ipOf(req), live: gw.live, stats, tune });
   const control = new Control({ cfg, db, admin: gw.admin, stats, tune, weekly: gw.api.weekly, live: gw.live, world });

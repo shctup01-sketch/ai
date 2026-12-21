@@ -159,3 +159,36 @@ test('an owner can end logins, reset the authenticator and remove an administrat
     const acts = T.db.d.prepare('SELECT action FROM audit').all().map(x => x.action); for (const k of ['admin.logout_all', 'totp.reset', 'admin.password', 'admin.delete']) assert.ok(acts.includes(k), k);
   } finally { T.stop(); }
 });
+
+test('review fixes: the last owner stays, an owner removed mid-request does nothing, a hammered id still opens to the right code, an unlinked id is not told apart', async () => {
+  let now = Date.UTC(2026, 11, 21, 3); const T = await boot(ENV, () => now);
+  try {
+    const o = await signIn(T, 'boss_one', 'long-password-1', () => now);
+    await T.call('POST', '/admin/api/admins', { id: 'boss_two', pw: 'long-password-2', role: 'owner' }, { cookie: o.cookie }); now += 31e3; const p = await signIn(T, 'boss_two', 'long-password-2', () => now);
+    /* boss_two's request is still on its way (the body arrives late) when boss_one removes boss_two: it must not go through */
+    const late = new Promise(ok => { const u = new URL(T.base + '/admin/api/admins/remove'), body = JSON.stringify({ id: 'boss_one' });
+      const rq = http.request({ host: u.hostname, port: u.port, path: u.pathname, method: 'POST', headers: { 'content-type': 'application/json', 'x-requested-with': 'draen-admin', cookie: p.cookie, 'content-length': Buffer.byteLength(body) } }, rs => { rs.resume(); rs.on('end', () => ok(rs.statusCode)); });
+      rq.flushHeaders(); setTimeout(() => rq.end(body), 300); });
+    await new Promise(r => setTimeout(r, 100)); assert.equal((await T.call('POST', '/admin/api/admins/remove', { id: 'boss_two' }, { cookie: o.cookie })).s, 200);
+    assert.equal(await late, 401); assert.ok(T.adm.q.get.get('boss_one'), 'the last owner is still there');
+    /* a lowered owner cannot remove the only one left either */
+    T.db.d.prepare("INSERT INTO admins (id, role, salt, hash, totp, created) SELECT 'ghost_own', 'owner', salt, hash, totp, created FROM admins WHERE id = 'boss_one'").run();
+    T.db.d.prepare("UPDATE admins SET role = 'viewer' WHERE id = 'boss_one'").run(); assert.equal((await T.call('POST', '/admin/api/admins/remove', { id: 'ghost_own' }, { cookie: o.cookie })).s, 403);
+    T.db.d.prepare("UPDATE admins SET role = 'owner' WHERE id = 'boss_one'").run(); T.db.d.prepare("DELETE FROM admins WHERE id = 'ghost_own'").run();
+    /* the id is hammered from elsewhere: a new address without the code waits, the owner at a new address with the right code gets in */
+    for (let i = 0; i < 6; i++) await T.call('POST', '/admin/api/login', { id: 'boss_one', pw: 'wrong-password-1', code: '123456' }, { 'x-test-ip': '10.0.5.' + i });
+    let r = await T.call('POST', '/admin/api/login', { id: 'boss_one', pw: 'long-password-1', code: '000000' }, { 'x-test-ip': '10.9.9.9' }); assert.equal(r.s, 429);
+    now += 31e3; for (let i = 0; i < 3; i++) await T.call('POST', '/admin/api/login', { id: 'boss_one', pw: 'wrong-password-1', code: '123456' }, { 'x-test-ip': '10.0.6.' + i });
+    r = await T.call('POST', '/admin/api/login', { id: 'boss_one', pw: 'long-password-1', code: totp(o.sec, Math.floor(now / 30000)) }, { 'x-test-ip': '10.9.9.9' }); assert.equal(r.s, 200, 'the right phone code passes the wait');
+    /* an id whose app is not linked yet answers a wrong password like any other id */
+    await T.call('POST', '/admin/api/admins', { id: 'fresh_one', pw: 'long-password-4', role: 'viewer' }, { cookie: ck(r) });
+    const a = await T.call('POST', '/admin/api/login', { id: 'fresh_one', pw: 'wrong-password-4' }, { 'x-test-ip': '10.7.0.1' }), b = await T.call('POST', '/admin/api/login', { id: 'nobody_here', pw: 'wrong-password-4' }, { 'x-test-ip': '10.7.0.2' });
+    assert.equal(a.s, 401); assert.deepEqual(a.j, b.j);
+    /* the list of known addresses is kept short, and old ones go */
+    const ka = T.db.d.prepare('INSERT INTO admin_known (id, addr, t) VALUES (?, ?, ?)'); for (let i = 0; i < 40; i++) ka.run('boss_one', 'x' + i, now - i * 1000); ka.run('boss_one', 'old', now - 100 * 86400e3);
+    now += 31e3; const q = await signIn(T, 'boss_one', 'long-password-1', () => now); assert.equal(q.r.s, 200); assert.ok(T.db.d.prepare("SELECT COUNT(*) n FROM admin_known WHERE id = 'boss_one'").get().n <= 20); assert.ok(!T.db.d.prepare("SELECT 1 x FROM admin_known WHERE addr = 'old'").get());
+    /* five wrong tries at the current password on the change screen end every login of the id */
+    for (let i = 0; i < 4; i++) assert.equal((await T.call('POST', '/admin/api/me/password', { pw: 'guess-number-' + i, npw: 'long-password-9' }, { cookie: q.cookie })).s, 403);
+    assert.equal((await T.call('POST', '/admin/api/me/password', { pw: 'guess-number-5', npw: 'long-password-9' }, { cookie: q.cookie })).s, 401); assert.equal((await T.call('GET', '/admin/api/me', null, { cookie: q.cookie })).s, 401);
+  } finally { T.stop(); }
+});

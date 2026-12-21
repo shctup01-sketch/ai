@@ -59,7 +59,10 @@ IP=$(curl -fsS https://checkip.amazonaws.com | tr -d '[:space:]')
 DOMAIN=${DOMAIN:-${IP//./-}.sslip.io}
 
 say "6/7 서비스 등록 ($DOMAIN)"
-cat > /etc/draen.env <<ENV
+# lines added by hand later (the control room's ADMIN_* settings and the like) are kept when this script runs again
+KEEP=$( [ -f /etc/draen.env ] && grep -Ev '^(NODE_ENV|HOST|PORT|DATA_DIR|MAP_DIR|TRUST_PROXY|ORIGINS|MAX_PLAYERS)=' /etc/draen.env || true )
+( umask 077; : > /etc/draen.env.new )
+cat > /etc/draen.env.new <<ENV
 NODE_ENV=production
 HOST=127.0.0.1
 PORT=8080
@@ -69,6 +72,9 @@ TRUST_PROXY=1
 ORIGINS=$ORIGINS
 MAX_PLAYERS=$MAX_PLAYERS
 ENV
+[ -n "$KEEP" ] && printf '%s\n' "$KEEP" >> /etc/draen.env.new
+# only root reads it (systemd reads it as root before it starts the server as the draen user): passwords may be written here
+chown root:root /etc/draen.env.new && chmod 600 /etc/draen.env.new && mv -f /etc/draen.env.new /etc/draen.env
 cat > /etc/systemd/system/draen.service <<UNIT
 [Unit]
 Description=DRAEN game server
