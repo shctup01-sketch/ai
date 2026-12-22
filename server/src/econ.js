@@ -81,7 +81,7 @@ function guard(prev, next, cash) {
   const cls = clsOf(prev.ch), lv = int(next.lv), ps = prev.skl && typeof prev.skl === 'object' ? prev.skl : {}, ns = next.skl && typeof next.skl === 'object' ? next.skl : {}, out = {};
   next.job = jobOf(prev.ch, prev.job);   // the path comes with the character (ranger / druid), never from the client
   for (const id in ns) { if (!ns[id]) continue; const s = skOf(cls).find(x => x.id === id);
-    if (ps[id] || (s && s.src === 'base' && (!s.job || s.job === next.job)) || (s && s.gift && next.job === 'd' && (SKG[cls] || []).includes(id)) || (s && s.bk && used[s.bk] > 0 && (used[s.bk]--, 1))) out[id] = 1;
+    if (ps[id] || (s && s.src === 'base' && (!s.job || s.job === next.job)) || (s && s.gift && next.job === 'd' && (SKG[cls] || []).includes(id)) || (s && s.bk && (!s.job || s.job === next.job) && used[s.bk] > 0 && (used[s.bk]--, 1))) out[id] = 1;   /* a book of the other path (ranger / druid) teaches nothing */
     else fixed.push('skl:' + id); }
   for (const s of skOf(cls)) if ((s.src === 'base' || s.gift && next.job === 'd') && (!s.job || s.job === next.job)) out[s.id] = 1;   /* a given skill is had from the start: skills have no level */
   next.skl = out;

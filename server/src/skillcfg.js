@@ -19,7 +19,7 @@ const GRADES = [
 const gradeOf = lv => lv <= 20 ? 0 : lv <= 35 ? 1 : lv <= 45 ? 2 : lv <= 60 ? 3 : 4;   /* the first grade of a skill, by its level (the game uses the same rule) */
 const BK = GD.BK || { BKBUY: { 15: 100000, 20: 150000, 25: 250000, 30: 400000, 35: 600000, 50: 1200000 }, BKSELL: { 15: 500000, 25: 800000, 30: 1000000, 35: 1500000, 40: 2000000, 45: 2500000, 50: 3000000, 55: 4000000, 60: 5000000, 65: 6000000, 70: 8000000 }, BKSV: { 5: 100, 10: 300, 15: 800, 20: 3000, 25: 6000, 30: 10000, 35: 20000, 40: 30000, 45: 50000, 50: 80000, 55: 120000, 60: 200000, 65: 320000, 70: 500000 } };
 /* a drop-only book with no place of its own in the tables drops by its grade: the higher the grade, the harder the ground (monster levels) and the boss */
-const GBAND = [[11, 24], [21, 34], [31, 42], [41, 47], [46, 50]], GBOSS = [[1, 10], [11, 20], [21, 30], [31, 50], [31, 50]];
+const GBAND = [[11, 24], [21, 34], [31, 42], [51, 61], [62, 70]], GBOSS = [[1, 10], [11, 20], [21, 30], [31, 65], [66, 70]];
 const WEEK0 = 2, PMAX = 100000000, CLSN = { knight: '기사', archer: '레인저 · 드루이드', mage: '마법사' }, JOBN = { r: '레인저', d: '드루이드' };
 const svOf = (src, lv, pr) => src === 'drop' ? BK.BKSELL[lv] || 1000000 : src === 'shop' ? Math.floor(pr * 0.2) : BK.BKSV[lv] || 1000;
 

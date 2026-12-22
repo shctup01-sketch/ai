@@ -389,8 +389,9 @@ test('live: an allowance holds for its own target - a one-target skill for the f
   clr(m); hit(m, now + 0.6, 0.1, 0, 0); assert.ok(m.stun > 0, 'the same monster may still take the rest of the chain');
 });
 
-test('closed grounds (Lv51 and above until the cap is raised): no monsters, no bosses, nobody walks or jumps in - and one setting opens them', () => {
-  const T = ter(); assert.equal(T.lockLv, 51);
+test('grounds can be closed by level with one setting (off by default: everything is open): no monsters, no bosses, nobody walks or jumps in', () => {
+  { const T0 = ter(); assert.equal(T0.lockLv, 0); const z = T0.world.zones.find(z => z.n === '얼어붙은 산맥'); assert.ok(!T0.locked(z.c[0], z.c[1])); assert.equal(new Wild(T0, { ticket: () => 'x' }).fixed.filter(f => f.boss).length, 9); }
+  const T = ter(); T.setLock(51);
   const z51 = T.world.zones.find(z => z.n === '얼어붙은 산맥'), z46 = T.world.zones.find(z => z.n === '수정 들판'), f5 = T.world.zones.find(z => z.n === '물안개 탑 5층'), f4 = T.world.zones.find(z => z.n === '물안개 탑 4층');
   assert.deepEqual([z51.lk, z46.lk, f5.lk, f4.lk], [1, 0, 1, 0]); for (const n of ['오르덴 성', '베스카 마을', '타른 전초기지']) assert.equal(T.world.zones.find(z => z.n === n).lk, 1, n); for (const n of ['하르벤 마을', '네벨 마을', '왕도 세리아', '드라엔 시장']) assert.equal(T.world.zones.find(z => z.n === n).lk, 0, n);
   assert.ok(T.locked(z51.c[0], z51.c[1])); assert.ok(!T.locked(z46.c[0], z46.c[1])); const land = T.world.portals.find(p => p.n === '물안개 탑 5층').to, land4 = T.world.portals.find(p => p.n === '물안개 탑 4층').to; assert.ok(T.locked(land[0], land[1])); assert.ok(!T.locked(land4[0], land4[1]));

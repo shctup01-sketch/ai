@@ -180,7 +180,7 @@ function itemDet(id) { const it = IT[id], src = IDX[id] || [], rc = RC[id], use 
     <div class="cx-desc">${idesc(it)}</div>${it.pr && (it.use ? it.use === 'learn' || SHOP_USE.includes(id) : !it.st) ? `<p class="cx-shop"><img class="ico" src="${AV('icons/gold.webp')}" alt=""> 상점 판매 ${fmt(it.pr)} 루엔${it.tw ? ` · ${esc(it.tw)} 상인` : ' · 모든 마을 상인'}</p>` : ''}
     ${rc ? `<p class="cx-shop cx-mk">제작 · ${WHO[rc[0][0]]} · ${rc[0].slice(4).map(([m, n]) => esc(IT[m].n) + ' ×' + n).join(', ')} · 수수료 ${fmt(rc[0][3])} 루엔 <button class="btn" data-a="cxgo_craft_${id}">제작 탭에서 보기</button></p>` : ''}
     ${use ? `<h5>쓰는 곳 <small>${use.length}가지</small></h5><div class="cx-chips">${use.map(u => `<button class="cx-chip" data-a="cxgo_craft_${u}">${esc(IT[u].n)}</button>`).join('')}</div>` : ''}
-    <h5>드롭하는 몬스터 <small>${src.length ? src.length + '종' : ''}</small></h5>${src.length ? srcHtml(src)
+    ${src.length ? `<h5>주는 몬스터 <small>${src.length}종</small></h5>` + srcHtml(src)
       : `<p class="hint">${it.pr ? '몬스터는 떨어뜨리지 않고, 상점에서 살 수 있습니다.' : bookSet().has(id) ? '스킬 창에서 얻는 방법을 확인하세요.' : rc ? '몬스터가 떨어뜨리지 않고, 제작으로 만듭니다.' : it.k === 'mat' ? '지금은 얻을 수 없습니다.' : '몬스터가 떨어뜨리지 않는 물건입니다 (보상 · 상점 등).'}</p>`}`; }
 // ---- 제작 탭: 제작품 → 장인 · 수수료 · 재료, 재료를 누르면 얻는 곳과 쓰는 곳 (확률은 보여 주지 않는다). 게임의 제작 화면과 같은 RCP를 읽는다
 const WHO = { smith: '대장장이', tailor: '재봉사', jeweler: '세공사' }, CRK = { all: '전체', wpn: '무기', arm: '방어구', acc: '장신구', mid: '중간 재료' };
@@ -213,7 +213,7 @@ const CLS3 = [['knight', '기사', 'knight_m'], ['archer', '레인저 · 드루�
 const CXGR = s => (G.SKGR || [])[s.gr] || '일반';
 function skFrom(s) { if (s.src === 'base') return `기본 스킬 — 책 없이 처음부터 가집니다.`; const bn = ((SKBOOK || {})[s.cls] || '스킬북');
   if (s.src === 'shop' && s.bk && IT[s.bk]) return `「${bn}: ${s.n}」 — 마을 상인의 스킬북 칸에서 ${fmt(IT[s.bk].pr || 0)} 루엔.`;
-  const who = s.bk && IDX[s.bk] ? [...new Set(IDX[s.bk].map(x => MT[x.k].name))].slice(0, 4).join(', ') : ''; return s.auto ? `「${bn}: ${s.n}」 — 상점에 없고 등급에 맞는 사냥터의 몬스터와 우두머리가 떨어뜨립니다.` : `「${bn}: ${s.n}」 — 상점에 없고 ${who || '정해진 몬스터'}가 떨어뜨립니다.`; }
+  const who = s.bk && IDX[s.bk] ? [...new Set(IDX[s.bk].map(x => MT[x.k].name))].slice(0, 4).join(', ') : ''; return s.auto ? `「${bn}: ${s.n}」 — 상점에 없고 등급에 맞는 사냥터의 몬스터와 우두머리가 떨어뜨립니다.` : `「${bn}: ${s.n}」 — 상점에 없고 ${who || '정해진 몬스터'}에게서 나옵니다.`; }
 function skDet(s) { const ca = CLS3.find(c => c[0] === s.cls); return `<div class="cx-ihd cx-skh" style="background-image:linear-gradient(90deg, rgba(12,10,8,.96) 40%, rgba(12,10,8,.35)), url(${AV(`chars/art/${ca[2]}.webp`)})">${`<span class="cx-bico">${ICO(s.ic)}</span>`}<div><b>${esc(s.n)}${s.add ? ' <em class="cx-el">비전</em>' : ''}</b><span>${CLS3.find(c => c[0] === s.cls)[1]}${s.job ? ' · ' + JOBS[s.job] : ''} · ${esc(s.k)} · ${(G.SKGR || [])[s.gr] || '일반'} 등급</span></div></div>
   <div class="cx-stats">${[['등급', CXGR(s)], ['소모', s.pas ? '—' : s.hp ? 'HP ' + s.hp : 'MP ' + (s.mp || s.mp0)], ['재사용', s.pas ? '상시' : s.cd ? s.cd + '초' : '없음'], ['지속', s.sb ? s.sb + '초' : '—']].map(([a, b]) => `<span><small>${a}</small><b>${b}</b></span>`).join('')}</div>
   <div class="cx-desc">${esc(s.d)}</div>${petInfo ? petInfo(s.id) : ''}<h5>배우는 방법</h5><p class="cx-how">${s.bk && IT[s.bk] ? `<span class="cx-di">${iIcon(s.bk)}</span>` : ''}${esc(skFrom(s))}</p>`; }

@@ -254,8 +254,8 @@ test('a boss gives its fixed reward every time and a luxury piece about once in 
   const R = seeded(11), N = 100000; let lux = 0, book = 0;
   for (let i = 0; i < N; i++) { const [LT] = E.loot({ type: 'boss_kobold' }, HERO(25), 1, R);
     if (i < 100) { assert.equal(LT.find(l => l[0] === 'scrA')[1], 1); assert.equal(LT.find(l => l[0] === 'scrW')[1], 1); const ms = LT.find(l => l[0] === 'm_mstone'); assert.ok(ms && ms[1] >= 2 && ms[1] <= 3); }
-    if (has(LT, 'gl_smith')) lux++; if (has(LT, 'bk_archer_n_bform')) book++; }
-  assert.ok(Math.abs(lux / N - 1 / 14) < 0.1 / 14, 'luxury ' + lux / N); assert.ok(Math.abs(book / N - 1 / 40) < 0.2 / 40, 'book (a hero grade book from a boss: about once in 40) ' + book / N);
+    if (has(LT, 'gl_smith')) lux++; if (has(LT, 'bk_knight_k_berserk')) book++; }
+  assert.ok(Math.abs(lux / N - 1 / 14) < 0.1 / 14, 'luxury ' + lux / N); assert.ok(Math.abs(book / N - 1 / 15) < 0.1 / 15, 'book (a rare grade book from a boss: about once in 15) ' + book / N);
   assert.ok(!E.GD.BOSSDROP.boss_kobold.some(r => r[0] === 'bk_mage_m_shower') && !E.GD.DROP.w70[2].some(r => r[0] === 'bk_archer_a_reaper'), 'a book sold in the shop is in no drop table');
 });
 
@@ -391,4 +391,10 @@ test('guild list, trade board and market stall show an old archer on the druid p
   g.view('c_old', old); assert.equal(row('c_old').tg, 'druid'); g.view('c_rng', { lv: 20, job: 'r' }); assert.equal(row('c_rng').tg, 'archer'); assert.equal(g.view('c_rng', { lv: 20, job: 'r' }).mem.find(o => o.n === '옛드루').c, 'druid');
   const st = new Stall(db, {}); assert.equal(st.pub({ lot: 1, own: 'a', ch: 'archer_m', tg: 'druid', nm: 's', tier: 0, sell: [], buy: [] }).c, 'druid'); assert.equal(st.pub({ lot: 1, own: 'a', ch: 'archer_m', nm: 's', tier: 0, sell: [], buy: [] }).c, 'archer'); assert.equal(st.pub({ lot: 1, own: 'a', ch: 'druid_f', nm: 's', tier: 0, sell: [], buy: [] }).c, 'druid');
   db.close();
+});
+
+test('a book of the other path teaches nothing: a ranger reading a druid book (or the reverse) keeps the book and learns no skill', () => {
+  const read = (ch, bk, id) => { const prev = E.fresh({ ch }, ch); prev._sv = { gs: 0 }; prev.bag = [{ id: bk, n: 1 }]; const next = JSON.parse(JSON.stringify(prev)); next.bag = []; next.skl = Object.assign({}, prev.skl, { [id]: 1 }); E.guard(prev, next, 0); return next; };
+  assert.ok(!read('archer_m', 'bk_archer_n_lion', 'n_lion').skl.n_lion, 'a ranger with a druid book'); assert.ok(!read('druid_f', 'bk_archer_a_rain', 'a_rain').skl.a_rain, 'a druid with a ranger book');
+  assert.ok(read('druid_f', 'bk_archer_n_lion', 'n_lion').skl.n_lion); assert.ok(read('archer_m', 'bk_archer_a_rain', 'a_rain').skl.a_rain); assert.ok(!read('knight_m', 'bk_archer_a_rain', 'a_rain').skl.a_rain);
 });

@@ -64,7 +64,7 @@ test('the grade sets how often a book comes: lower grades far more often, at mon
   for (const g of [0, 1, 2]) { skc.set('mage:s3', { grade: g }, 'o'); got.push(count(skc, 'x_bone_captain', 'bk_mage_s3', n, 5 + g)); }
   assert.ok(got[0] > got[1] && got[1] > got[2], got.join(' ')); assert.ok(Math.abs(got[0] - n / 20000) < 14, got.join(' '));
   skc.set('mage:s3', { grade: 4 }, 'o'); assert.strictEqual(skc.chance('bk_mage_s3', 0), 1 / 2000000);
-  const boss = Object.keys(E.GD.BOSSDROP).find(k => E.GD.BOSSDROP[k].some(r => r[0] === 'bk_archer_a_rain')), b = [];
+  const boss = 'boss_heart', b = []; assert.ok(E.GD.DROP[boss][2].some(r => r[0] === 'bk_archer_a_rain'));
   for (const g of [0, 4]) { skc.set('archer:a_rain', { grade: g }, 'o'); b.push(count(skc, boss, 'bk_archer_a_rain', 3000, 9)); }
   assert.ok(Math.abs(b[0] - 750) < 80 && Math.abs(b[1] - 25) < 16, b.join(' '));
   skc.set('archer:a_rain', { grade: 0 }, 'o'); assert.strictEqual(skc.weekMul('bk_archer_a_rain'), 2); skc.set('archer:a_rain', { grade: 4 }, 'o'); assert.strictEqual(skc.weekMul('bk_archer_a_rain'), 0.1);
@@ -90,9 +90,10 @@ test('the user\'s table is the first value: grades, shop prices, and every drop 
   for (const k in want) { const s = by(k), w = want[k]; assert.ok(s, k); if (w[0]) assert.strictEqual(s.grade, G(w[0]), k + ' grade'); assert.strictEqual(s.base ? 'base' : s.shop ? 'shop' : 'drop', w[1], k + ' source'); if (w[2]) assert.strictEqual(s.price, w[2], k + ' price'); }
   const perBoss = {}; for (const s of V.skills) { if (s.base || s.shop || s.lock) { assert.strictEqual(s.places.length, 0, s.key + ' is in no drop table'); continue; }
     const lvOf = n => Math.min(...Object.values(E.MT).filter(T => T.name === n).map(T => T.lv)), b = s.places.filter(p => p.boss), m = s.places.filter(p => !p.boss);
-    assert.ok(m.some(p => lvOf(p.n) <= 50), s.key + ' at a monster of an open ground (Lv50 or under)'); assert.ok(b.some(p => lvOf(p.n) <= 50), s.key + ' at a boss that is open at release'); assert.ok(b.length <= 2);
-    if (s.grade >= 3) assert.strictEqual(b.length, 2, s.key + ': a hero or legend book is also at a boss that opens later'); for (const p of b) perBoss[p.n] = (perBoss[p.n] || 0) + 1; }
-  assert.strictEqual(Object.keys(perBoss).length, 9, 'spread over all nine bosses'); for (const n in perBoss) assert.ok(perBoss[n] >= 4 && perBoss[n] <= 16, n + ' ' + perBoss[n]);
+    assert.ok(m.length >= 1, s.key + ' at a monster'); assert.strictEqual(b.length, 1, s.key + ' at one boss'); const bl = lvOf(b[0].n), ml = Math.max(...m.map(p => lvOf(p.n)));
+    if (s.grade >= 4) { assert.ok(bl >= 63, s.key + ': a legend book at a high boss'); assert.ok(ml >= 62, s.key + ': a legend book at monsters of Lv62 and above'); } else if (s.grade === 3) assert.ok(bl >= 38, s.key + ': a hero book at the crypt priest or above'); else assert.ok(bl <= 23, s.key + ': a lower book at a lower boss');
+    perBoss[b[0].n] = (perBoss[b[0].n] || 0) + 1; }
+  assert.strictEqual(Object.keys(perBoss).length, 9, 'spread over all nine bosses'); for (const n in perBoss) assert.ok(perBoss[n] >= 3 && perBoss[n] <= 4, n + ' ' + perBoss[n]);
 });
 
 test('a name that is no skill is refused, whatever it is - never a server error', () => {
@@ -117,6 +118,6 @@ test('a drop-only book with no place of its own drops by its grade: the higher t
   const { skc } = boot(); assert.ok(!skc.set('knight:k_taunt', { grade: 0, base: 0, shop: 0, price: 0 }, 'o').err);
   let lo = Object.keys(skc.auto).filter(t => skc.auto[t].some(a => a[0] === 'bk_knight_k_taunt')); assert.ok(lo.length); for (const t of lo) assert.ok(E.MT[t].lv <= 24, t);
   assert.ok(!skc.set('knight:k_taunt', { grade: 4, base: 0, shop: 0, price: 0 }, 'o').err);
-  const hi = Object.keys(skc.auto).filter(t => skc.auto[t].some(a => a[0] === 'bk_knight_k_taunt')); assert.ok(hi.length); for (const t of hi) assert.ok(E.MT[t].lv <= 50 && (E.MT[t].boss ? E.MT[t].lv >= 31 : E.MT[t].lv >= 46), t + ' is open at release and hard');
+  const hi = Object.keys(skc.auto).filter(t => skc.auto[t].some(a => a[0] === 'bk_knight_k_taunt')); assert.ok(hi.length); for (const t of hi) assert.ok(E.MT[t].boss ? E.MT[t].lv >= 66 : E.MT[t].lv >= 62, t + ' is of the hardest grounds');
   skc.reset('knight:k_taunt', 'o');
 });

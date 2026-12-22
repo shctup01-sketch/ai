@@ -40,16 +40,18 @@ test('start-up clearing: old scrolls come back as 루엔 wherever they lay, mark
   api.close(); db.close();
 });
 
-test('level cap 50: the one-year table, exp past the cap is kept, a character above it comes back at 50', () => {
+test('level cap 70: the one-year table to Lv50 and the long road after it, exp past the cap is kept, a character above it comes back at 70', () => {
   const R = require('../shared/rules');
-  assert.equal(E.LV_CAP, 50); assert.equal(E.need(13), 20900); assert.equal(E.need(49), 214830100); assert.equal(R.need(30), E.need(30)); assert.equal(R.LV_CAP, 50);
+  assert.equal(E.LV_CAP, 70); assert.equal(E.need(13), 20900); assert.equal(E.need(49), 214830100); assert.equal(R.need(30), E.need(30)); assert.equal(R.LV_CAP, 70);
+  for (let lv = 49; lv < 70; lv++) assert.ok(E.need(lv + 1) > E.need(lv) * 1.05 && E.need(lv + 1) < E.need(lv) * 1.1, 'each level after 50 asks a little more: ' + lv);
   for (let lv = 1; lv <= 100; lv++) assert.equal(R.need(lv), E.need(lv), 'lv ' + lv);
   const d = { lv: 49, exp: 0, bag: [], eq: {} }; E.gainExp(d, E.need(49) + 5); assert.equal(d.lv, 50); assert.equal(d.exp, 5);
-  E.gainExp(d, E.need(50) * 3); assert.equal(d.lv, 50); assert.equal(d.exp, 5 + E.need(50) * 3);
+  d.lv = 69; d.exp = 0; E.gainExp(d, E.need(69) + 5); assert.equal(d.lv, 70); assert.equal(d.exp, 5);
+  E.gainExp(d, E.need(70) * 3); assert.equal(d.lv, 70); assert.equal(d.exp, 5 + E.need(70) * 3);
   const db = new Db(':memory:'), api = new Api({ cfg: { NO_WHERE: 1 }, db, ipOf: () => '1.1.1.1' });
   db.d.prepare("INSERT INTO accounts (id, salt, hash, created) VALUES ('acc1', 'x', 'y', 1)").run();
-  db.d.prepare("INSERT INTO chars (cid, acc, srv, nm, nm_l, ch, lv, data, created, updated) VALUES ('c9', 'acc1', 'draen', 'c9', 'c9', 'knight_m', 70, ?, 1, 1)").run(JSON.stringify({ lv: 70, exp: 1234, gold: 5, bag: [], eq: {} }));
-  cleanup(db); const r = db.char('c9'), D = JSON.parse(r.data); assert.equal(D.lv, 50); assert.equal(D.exp, 0); assert.equal(r.lv, 50); assert.equal(D.gold, 5);
+  db.d.prepare("INSERT INTO chars (cid, acc, srv, nm, nm_l, ch, lv, data, created, updated) VALUES ('c9', 'acc1', 'draen', 'c9', 'c9', 'knight_m', 90, ?, 1, 1)").run(JSON.stringify({ lv: 90, exp: 1234, gold: 5, bag: [], eq: {} }));
+  cleanup(db); const r = db.char('c9'), D = JSON.parse(r.data); assert.equal(D.lv, 70); assert.equal(D.exp, 0); assert.equal(r.lv, 70); assert.equal(D.gold, 5);
   api.close(); db.close();
 });
 
