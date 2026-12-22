@@ -81,9 +81,9 @@ function guard(prev, next, cash) {
   const cls = clsOf(prev.ch), lv = int(next.lv), ps = prev.skl && typeof prev.skl === 'object' ? prev.skl : {}, ns = next.skl && typeof next.skl === 'object' ? next.skl : {}, out = {};
   next.job = jobOf(prev.ch, prev.job);   // the path comes with the character (ranger / druid), never from the client
   for (const id in ns) { if (!ns[id]) continue; const s = skOf(cls).find(x => x.id === id);
-    if (ps[id] || (s && s.src === 'base' && s.lv <= lv && (!s.job || s.job === next.job)) || (s && s.gift && s.lv <= lv && next.job === 'd' && (SKG[cls] || []).includes(id)) || (s && s.bk && used[s.bk] > 0 && (used[s.bk]--, 1))) out[id] = 1;
+    if (ps[id] || (s && s.src === 'base' && (!s.job || s.job === next.job)) || (s && s.gift && next.job === 'd' && (SKG[cls] || []).includes(id)) || (s && s.bk && used[s.bk] > 0 && (used[s.bk]--, 1))) out[id] = 1;
     else fixed.push('skl:' + id); }
-  for (const s of skOf(cls)) if ((s.src === 'base' || s.gift && next.job === 'd') && s.lv <= lv && (!s.job || s.job === next.job)) out[s.id] = 1;   /* a skill that is given: had at once, also by one who passed its level before it became a given skill */
+  for (const s of skOf(cls)) if ((s.src === 'base' || s.gift && next.job === 'd') && (!s.job || s.job === next.job)) out[s.id] = 1;   /* a given skill is had from the start: skills have no level */
   next.skl = out;
   // buffs read from a scroll: as much time as the scrolls that went away
   const pb = prev.bss || {}, nb = next.bss && typeof next.bss === 'object' ? next.bss : {}, ob = {};
@@ -107,7 +107,7 @@ function cbm(d, k, now, glv) {
 }
 const need = lv => NEED[lv] || NEED[NEED.length - 1], LV_CAP = GD.LV_CAP || 50;   // levels stop at the cap; exp past it is kept
 function baseLearn(d) { const cls = clsOf(d.ch), got = []; d.skl = d.skl || {};
-  for (const s of skOf(cls)) if ((s.src === 'base' || s.gift) && s.lv <= d.lv && !d.skl[s.id] && (!s.job || s.job === d.job)) { d.skl[s.id] = 1; got.push(s.id); } return got; }
+  for (const s of skOf(cls)) if ((s.src === 'base' || s.gift) && !d.skl[s.id] && (!s.job || s.job === d.job)) { d.skl[s.id] = 1; got.push(s.id); } return got; }
 // the pets out with the hero (keys of d.pets the client says are summoned) share the EXP; full ones sit out, overflow comes back
 function petShare(d, v, out) {
   const L = [...new Set(Array.isArray(out) ? out : [])].filter(k => d.pets && d.pets[k] && typeof d.pets[k] === 'object').slice(0, 3);

@@ -180,8 +180,8 @@ function drawSkill() { if (!SK) return; const own = me.role === 'owner', [c, , j
   $('skcls').innerHTML = SKC.map(x => `<button type="button" data-c="${x[0] + (x[2] || '')}" aria-pressed="${x[0] + (x[2] || '') === skCls}">${x[1]}</button>`).join('');
   const L = SK.skills.filter(o => o.cls === c && (!j || o.job === j)).sort((a, b) => a.lv - b.lv);
   $('skills').innerHTML = L.map(o => { const v = skNow(o.key), how = skHow(v), ch = skDiff(o), dis = own && !o.lock ? '' : ' disabled';
-    const pl = o.places.length ? o.places.map(p => esc(p.n) + (p.boss ? ' (우두머리)' : p.wk ? ' <i>주간</i>' : '')).join(', ') : how === 'drop' ? `적용하면 Lv${o.lv}~${o.lv + SK.band} 몬스터와 우두머리` : '-';
-    return `<div class="card sk${ch ? ' ch' : ''}" data-k="${esc(o.key)}"><h3>${esc(o.n)} <span class="sample">Lv${o.lv}</span> ${pill('n', SK.grades[o.grade].n)} ${pill(o.base ? 'g' : 'n', HOWN[skHow(o)] + (o.shop && !o.base ? ' ' + num(o.price) : ''))}${o.changed ? ' ' + pill('y', '바꿈 · ' + esc(o.changed.by)) : ''}</h3>
+    const pl = o.places.length ? o.places.map(p => esc(p.n) + (p.boss ? ' (우두머리)' : p.wk ? ' <i>주간</i>' : '')).join(', ') : how === 'drop' ? `적용하면 ${SK.bands[v.grade]}` : '-';
+    return `<div class="card sk${ch ? ' ch' : ''}" data-k="${esc(o.key)}"><h3>${esc(o.n)} ${pill('n', SK.grades[o.grade].n)} ${pill(o.base ? 'g' : 'n', HOWN[skHow(o)] + (o.shop && !o.base ? ' ' + num(o.price) : ''))}${o.changed ? ' ' + pill('y', '바꿈 · ' + esc(o.changed.by)) : ''}</h3>
       ${o.lock ? '<p class="sample">처음부터 가지고 시작하는 스킬이라 바꿀 수 없어요.</p>' : `<div class="skrow"><label>등급 <select data-f="grade"${dis}>${SK.grades.map(g => `<option value="${g.k}"${g.k === v.grade ? ' selected' : ''}>${esc(g.n)}</option>`).join('')}</select></label>
       <label>얻는 방법 <select data-f="how"${dis}>${Object.keys(HOWN).map(h => `<option value="${h}"${h === how ? ' selected' : ''}>${HOWN[h]}</option>`).join('')}</select></label>
       <label${how === 'shop' ? '' : ' hidden'}>상점 값 (루엔) <input data-f="price" type="number" inputmode="numeric" min="1" step="1000" value="${v.price || o.def.price || 100000}"${dis}></label></div>
@@ -195,7 +195,7 @@ $('skills').addEventListener('change', e => { const f = e.target.dataset.f, card
 $('skills').addEventListener('click', e => { const d = e.target.dataset.do, card = e.target.closest('.sk'); if (!d || !card) return; const k = card.dataset.k, o = SK.skills.find(x => x.key === k);
   if (d === 'undo') { delete skEd[k]; return drawSkill(); }
   const v = d === 'reset' ? o.def : skNow(k); if (v.shop && !v.base && !(v.price >= 1)) return toast('상점 값을 1 루엔 이상으로 넣어 주세요.');
-  confirmBox(`${o.n} (Lv${o.lv}) 을 이렇게 바꿀까요?`, ['지금: ' + skSay(o), '바꾼 뒤: ' + skSay(v), v.base ? '이 스킬의 책은 더 나오지도, 상점에서 팔지도 않아요.' : skHow(v) === 'drop' && skHow(o) !== 'drop' ? '상점에서 사라지고 사냥으로만 얻게 돼요.' : '책이 나올 확률은 등급 표를 따라요.'], '바로 적용되고 기록에 남아요.', '적용하기',
+  confirmBox(`${o.n} 을(를) 이렇게 바꿀까요?`, ['지금: ' + skSay(o), '바꾼 뒤: ' + skSay(v), v.base ? '이 스킬의 책은 더 나오지도, 상점에서 팔지도 않아요.' : skHow(v) === 'drop' && skHow(o) !== 'drop' ? '상점에서 사라지고 사냥으로만 얻게 돼요.' : '책이 나올 확률은 등급 표를 따라요.'], '바로 적용되고 기록에 남아요.', '적용하기',
     async () => { await api('POST', d === 'reset' ? 'skills/reset' : 'skills/set', Object.assign({ key: k }, v)); delete skEd[k]; toast('바꿨어요.'); await skill(); }); });
 
 /* ---- 결제·설정 + 작업 기록 */

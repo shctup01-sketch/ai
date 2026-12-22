@@ -54,14 +54,14 @@ test('base: learnt at the level for nothing, its book neither sold nor dropped; 
   skc.set('knight:k_charge', { grade: 2, shop: 1, price: 2500000 }, 'o');
   a = d(); assert.ok(!ops.op_buy(a, { id: 'bk_knight_k_charge', n: 1 }).err); assert.strictEqual(a.gold, 2500000);
   /* mage s3 drops from 안개 세이렌 (w44): as a base skill its book is gone from the table */
-  skc.set('mage:s3', { grade: 0 }, 'o'); assert.ok(count(skc, 'w44', 'bk_mage_s3', 60000) > 0);
-  skc.set('mage:s3', { grade: 0, base: 1 }, 'o'); assert.strictEqual(count(skc, 'w44', 'bk_mage_s3', 60000), 0);
+  skc.set('mage:s3', { grade: 0 }, 'o'); assert.ok(count(skc, 'x_bone_captain', 'bk_mage_s3', 60000) > 0);
+  skc.set('mage:s3', { grade: 0, base: 1 }, 'o'); assert.strictEqual(count(skc, 'x_bone_captain', 'bk_mage_s3', 60000), 0);
   for (const k of ['knight:k_taunt', 'knight:k_charge', 'mage:s3']) skc.reset(k, 'o'); assert.deepStrictEqual(skc.pub(), {});
 });
 
 test('the grade sets how often a book comes: lower grades far more often, at monsters and at bosses', () => {
   const { skc } = boot(), n = 400000, got = [];
-  for (const g of [0, 1, 2]) { skc.set('mage:s3', { grade: g }, 'o'); got.push(count(skc, 'w44', 'bk_mage_s3', n, 5 + g)); }
+  for (const g of [0, 1, 2]) { skc.set('mage:s3', { grade: g }, 'o'); got.push(count(skc, 'x_bone_captain', 'bk_mage_s3', n, 5 + g)); }
   assert.ok(got[0] > got[1] && got[1] > got[2], got.join(' ')); assert.ok(Math.abs(got[0] - n / 20000) < 14, got.join(' '));
   skc.set('mage:s3', { grade: 4 }, 'o'); assert.strictEqual(skc.chance('bk_mage_s3', 0), 1 / 2000000);
   const boss = Object.keys(E.GD.BOSSDROP).find(k => E.GD.BOSSDROP[k].some(r => r[0] === 'bk_archer_a_rain')), b = [];
@@ -71,10 +71,10 @@ test('the grade sets how often a book comes: lower grades far more often, at mon
   for (const k of ['mage:s3', 'archer:a_rain']) skc.reset(k, 'o');
 });
 
-test('a shop book turned drop-only gets automatic places: monsters and bosses from its level to nine above', () => {
+test('a shop book turned drop-only gets automatic places: the monsters and bosses of the grounds that fit its grade', () => {
   const { skc } = boot(); skc.set('knight:k_taunt', { grade: 0 }, 'o');   /* Lv20 */
   const P = skc.view().skills.find(s => s.key === 'knight:k_taunt').places; assert.ok(P.length > 3 && P.every(p => p.auto));
-  for (const t in skc.auto) assert.ok(E.MT[t].lv >= 20 && E.MT[t].lv <= 29, t);
+  for (const t in skc.auto) assert.ok(E.MT[t].boss ? E.MT[t].lv <= 10 : E.MT[t].lv >= 11 && E.MT[t].lv <= 24, t);   /* 일반 등급: the easy grounds */
   const t = Object.keys(skc.auto).find(k => !E.MT[k].boss), n = 300000, c = count(skc, t, 'bk_knight_k_taunt', n, 21);
   assert.ok(Math.abs(c - n / 20000) < 13, String(c));
   const out = Object.keys(E.MT).find(k => !E.MT[k].boss && E.MT[k].lv > 35 && E.GD.DROP[k]); assert.strictEqual(count(skc, out, 'bk_knight_k_taunt', 50000), 0);
@@ -89,8 +89,10 @@ test('the user\'s table is the first value: grades, shop prices, and every drop 
     'mage:m_tornado': [null, 'shop', 1000000], 'mage:m_pillar': ['영웅', 'drop'], 'mage:m_judge': ['전설', 'drop'], 'mage:m_mheal': ['희귀', 'shop', 1200000], 'mage:m_meteor': ['전설', 'drop'] };
   for (const k in want) { const s = by(k), w = want[k]; assert.ok(s, k); if (w[0]) assert.strictEqual(s.grade, G(w[0]), k + ' grade'); assert.strictEqual(s.base ? 'base' : s.shop ? 'shop' : 'drop', w[1], k + ' source'); if (w[2]) assert.strictEqual(s.price, w[2], k + ' price'); }
   const perBoss = {}; for (const s of V.skills) { if (s.base || s.shop || s.lock) { assert.strictEqual(s.places.length, 0, s.key + ' is in no drop table'); continue; }
-    const b = s.places.filter(p => p.boss), m = s.places.filter(p => !p.boss); assert.strictEqual(b.length, 1, s.key + ' at one boss'); assert.ok(m.length >= 1, s.key + ' at a monster'); perBoss[b[0].n] = (perBoss[b[0].n] || 0) + 1; }
-  assert.strictEqual(Object.keys(perBoss).length, 9, 'spread over all nine bosses'); for (const n in perBoss) assert.ok(perBoss[n] >= 2 && perBoss[n] <= 6, n + ' ' + perBoss[n]);
+    const lvOf = n => Math.min(...Object.values(E.MT).filter(T => T.name === n).map(T => T.lv)), b = s.places.filter(p => p.boss), m = s.places.filter(p => !p.boss);
+    assert.ok(m.some(p => lvOf(p.n) <= 50), s.key + ' at a monster of an open ground (Lv50 or under)'); assert.ok(b.some(p => lvOf(p.n) <= 50), s.key + ' at a boss that is open at release'); assert.ok(b.length <= 2);
+    if (s.grade >= 3) assert.strictEqual(b.length, 2, s.key + ': a hero or legend book is also at a boss that opens later'); for (const p of b) perBoss[p.n] = (perBoss[p.n] || 0) + 1; }
+  assert.strictEqual(Object.keys(perBoss).length, 9, 'spread over all nine bosses'); for (const n in perBoss) assert.ok(perBoss[n] >= 4 && perBoss[n] <= 16, n + ' ' + perBoss[n]);
 });
 
 test('a name that is no skill is refused, whatever it is - never a server error', () => {
@@ -99,10 +101,22 @@ test('a name that is no skill is refused, whatever it is - never a server error'
   assert.deepStrictEqual(skc.pub(), {}); assert.strictEqual(skc.chance('__proto__', 0), -1); assert.strictEqual(skc.weekMul('constructor'), 1);
 });
 
-test('a skill made a given one is had at once by a character already past its level: at login and at the next save', () => {
-  const d = { ch: 'knight_m', lv: 30, job: null, skl: { s1: 1 } }, s2 = E.GD.SKD.knight.find(s => s.id === 's2'), old = s2.src;
-  assert.strictEqual(old, 'drop'); E.baseLearn(d); assert.ok(!d.skl.s2, 'a drop skill is not given');
+test('skills have no level: the given skills are had from the first day, and one made a given skill is had at the next login or save', () => {
+  const fresh = E.fresh ? null : null; const d = { ch: 'knight_m', lv: 1, job: null, skl: { s1: 1 } }, s2 = E.GD.SKD.knight.find(s => s.id === 's2'), old = s2.src;
+  assert.strictEqual(old, 'drop'); const got = E.baseLearn(d); assert.ok(!d.skl.s2, 'a drop skill is not given');
+  for (const s of E.GD.SKD.knight) assert.strictEqual(!!d.skl[s.id], s.src === 'base', s.id + ' at level 1'); assert.ok(got.includes('s3') && got.includes('k_shove'));
   try { s2.src = 'base'; assert.ok(E.baseLearn(d).includes('s2')); assert.strictEqual(d.skl.s2, 1);
-    const prev = { ch: 'knight_m', lv: 30, exp: 0, job: null, skl: { s1: 1 }, bag: [], eq: {}, _sv: {} }, next = JSON.parse(JSON.stringify(prev)); E.guard(prev, next, 0); assert.strictEqual(next.skl.s2, 1, 'the save gives it too'); }
+    const prev = { ch: 'knight_m', lv: 1, exp: 0, job: null, skl: { s1: 1 }, bag: [], eq: {}, _sv: {} }, next = JSON.parse(JSON.stringify(prev)); E.guard(prev, next, 0); assert.strictEqual(next.skl.s2, 1, 'the save gives it too'); }
   finally { s2.src = old; }
+  // a book is read at any level: a level 1 knight who used up a book keeps the skill
+  const prev = { ch: 'knight_m', lv: 1, exp: 0, job: null, skl: { s1: 1 }, bag: [{ id: 'bk_knight_k_will', n: 1 }], eq: {}, _sv: {} }, next = JSON.parse(JSON.stringify(prev)); next.bag = []; next.skl.k_will = 1;
+  const fixed = E.guard(prev, next, 0); assert.strictEqual(next.skl.k_will, 1, 'no level is asked: ' + fixed.join(','));
+});
+
+test('a drop-only book with no place of its own drops by its grade: the higher the grade, the harder the ground', () => {
+  const { skc } = boot(); assert.ok(!skc.set('knight:k_taunt', { grade: 0, base: 0, shop: 0, price: 0 }, 'o').err);
+  let lo = Object.keys(skc.auto).filter(t => skc.auto[t].some(a => a[0] === 'bk_knight_k_taunt')); assert.ok(lo.length); for (const t of lo) assert.ok(E.MT[t].lv <= 24, t);
+  assert.ok(!skc.set('knight:k_taunt', { grade: 4, base: 0, shop: 0, price: 0 }, 'o').err);
+  const hi = Object.keys(skc.auto).filter(t => skc.auto[t].some(a => a[0] === 'bk_knight_k_taunt')); assert.ok(hi.length); for (const t of hi) assert.ok(E.MT[t].lv <= 50 && (E.MT[t].boss ? E.MT[t].lv >= 31 : E.MT[t].lv >= 46), t + ' is open at release and hard');
+  skc.reset('knight:k_taunt', 'o');
 });

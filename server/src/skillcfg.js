@@ -18,7 +18,9 @@ const GRADES = [
   { k: 4, n: '전설', mob: 1 / 2000000, week: 0.2, boss: 1 / 120 }];
 const gradeOf = lv => lv <= 20 ? 0 : lv <= 35 ? 1 : lv <= 45 ? 2 : lv <= 60 ? 3 : 4;   /* the first grade of a skill, by its level (the game uses the same rule) */
 const BK = GD.BK || { BKBUY: { 15: 100000, 20: 150000, 25: 250000, 30: 400000, 35: 600000, 50: 1200000 }, BKSELL: { 15: 500000, 25: 800000, 30: 1000000, 35: 1500000, 40: 2000000, 45: 2500000, 50: 3000000, 55: 4000000, 60: 5000000, 65: 6000000, 70: 8000000 }, BKSV: { 5: 100, 10: 300, 15: 800, 20: 3000, 25: 6000, 30: 10000, 35: 20000, 40: 30000, 45: 50000, 50: 80000, 55: 120000, 60: 200000, 65: 320000, 70: 500000 } };
-const WEEK0 = 2, BAND = 9, PMAX = 100000000, CLSN = { knight: '기사', archer: '레인저 · 드루이드', mage: '마법사' }, JOBN = { r: '레인저', d: '드루이드' };
+/* a drop-only book with no place of its own in the tables drops by its grade: the higher the grade, the harder the ground (monster levels) and the boss */
+const GBAND = [[11, 24], [21, 34], [31, 42], [41, 47], [46, 50]], GBOSS = [[1, 10], [11, 20], [21, 30], [31, 50], [31, 50]];
+const WEEK0 = 2, PMAX = 100000000, CLSN = { knight: '기사', archer: '레인저 · 드루이드', mage: '마법사' }, JOBN = { r: '레인저', d: '드루이드' };
 const svOf = (src, lv, pr) => src === 'drop' ? BK.BKSELL[lv] || 1000000 : src === 'shop' ? Math.floor(pr * 0.2) : BK.BKSV[lv] || 1000;
 
 // every skill, with what the game shipped with (the first values)
@@ -47,7 +49,7 @@ class SkillCfg {
   apply() { this.auto = Object.create(null); this.v = Object.create(null);
     for (const o of ALL) { const v = this.cur(o), src = this.srcOf(v); this.v[o.key] = v; o.s.src = src; const it = o.bk && IT[o.bk];
       if (it) { it.pr = src === 'shop' ? v.price : 0; it.sv = svOf(src, o.lv, v.price); }
-      if (o.bk && src === 'drop' && !PLACE[o.bk]) for (const t in MT) { const T = MT[t]; if (T.lv >= o.lv && T.lv <= o.lv + BAND && (T.boss ? BOSSDROP[t] : DROP[t] || DROP[T.drop])) (this.auto[t] = this.auto[t] || []).push([o.bk, T.boss ? GRADES[v.grade].boss : GRADES[v.grade].mob]); } }
+      if (o.bk && src === 'drop' && !PLACE[o.bk]) for (const t in MT) { const T = MT[t], b = (T.boss ? GBOSS : GBAND)[v.grade]; if (T.lv >= b[0] && T.lv <= b[1] && (T.boss ? BOSSDROP[t] || DROP[t] : DROP[t] || DROP[T.drop])) (this.auto[t] = this.auto[t] || []).push([o.bk, T.boss ? GRADES[v.grade].boss : GRADES[v.grade].mob]); } }
   }
   // ---- used by the drop rolls
   // the chance of a book line of a drop table (0: this book does not drop any more)
@@ -62,7 +64,7 @@ class SkillCfg {
   places(o, v) { const src = this.srcOf(v); if (src === 'base') return []; const P = PLACE[o.bk] || [], nm = t => (MT[t] || {}).name || t;
     if (P.length) { const seen = new Set(); return P.map(p => ({ n: nm(p.t), boss: p.boss, wk: p.wk })).filter(p => !seen.has(p.n + p.boss) && seen.add(p.n + p.boss)); }
     if (src !== 'drop') return []; const L = []; for (const t in this.auto) if (this.auto[t].some(a => a[0] === o.bk)) L.push({ n: nm(t), boss: MT[t].boss ? 1 : 0, wk: 0, auto: 1 }); return L; }
-  view() { return { grades: GRADES.map(g => ({ k: g.k, n: g.n, mob: Math.round(1 / g.mob), week: g.week, boss: Math.round(1 / g.boss) })), band: BAND, classes: CLSN, jobs: JOBN,
+  view() { return { grades: GRADES.map(g => ({ k: g.k, n: g.n, mob: Math.round(1 / g.mob), week: g.week, boss: Math.round(1 / g.boss) })), bands: GBAND.map((b, i) => `Lv${b[0]}~${b[1]} 몬스터 · Lv${GBOSS[i][0]}~${GBOSS[i][1]} 우두머리`), classes: CLSN, jobs: JOBN,
     skills: ALL.map(o => { const v = this.v[o.key], c = this.m[o.key]; return { key: o.key, cls: o.cls, n: o.n, lv: o.lv, job: o.job, lock: o.lock, grade: v.grade, base: v.base, shop: v.shop, price: v.price, def: o.def, changed: c ? { by: c.by, at: c.at } : null, places: this.places(o, v) }; }) }; }
   // ---- changes (by: the administrator's id)
   set(key, b, by) { const o = typeof key === 'string' ? BY[key] : null; if (!o || !b || typeof b !== 'object') return { err: 'bad_input' }; if (o.lock) return { err: 'locked' };
@@ -72,7 +74,7 @@ class SkillCfg {
     if (same('grade') && same('base') && same('shop') && same('price')) return { ok: 1, same: 1 };
     const t = this.now(), d = o.def; if (d.grade === grade && d.base === base && d.shop === shop && d.price === price) { delete this.m[o.key]; if (this.q) this.q.del.run(o.key); }
     else { this.m[o.key] = Object.assign({ by, at: t }, v); if (this.q) this.q.put.run(o.key, grade, base, shop, price, by, t); }
-    this.apply(); this.audit(by, 'skill.set', o.key, was, v, `${o.n} (Lv${o.lv}) · ${GRADES[grade].n} · ${base ? '기본 제공' : shop ? '상점 판매 ' + price.toLocaleString('en') + ' 루엔' : '드랍 전용'}`); return { ok: 1 }; }
+    this.apply(); this.audit(by, 'skill.set', o.key, was, v, `${o.n} · ${GRADES[grade].n} · ${base ? '기본 제공' : shop ? '상점 판매 ' + price.toLocaleString('en') + ' 루엔' : '드랍 전용'}`); return { ok: 1 }; }
   reset(key, by) { const o = typeof key === 'string' ? BY[key] : null; if (!o) return { err: 'bad_input' }; return o.lock ? { err: 'locked' } : this.set(key, o.def, by); }
 }
 module.exports = { SkillCfg, GRADES, gradeOf };

@@ -326,7 +326,7 @@ test('live: only a cast leaves the right to pull or freeze - class, cooldown and
   L.inTown = () => true; L.cast(p, 's2', now); hit(now + 0.2, 0, [m.x + 3, m.z]); assert.equal(m.x, x1, 'not into a town'); delete L.inTown; now += 20;
   p.safe = true; L.cast(p, 's2', now); hit(now + 0.2, 0, [m.x + 3, m.z]); assert.equal(m.x, x1); p.safe = false; now += 20;
   // MP by the server's count: with the pool empty the cast leaves nothing
-  { const q = { lvS: 1, clsS: 'knight', mpB: 3, mpT: 5000, skl: new Set(['s2']) }; L.cast(q, 's2', 5000.5); assert.ok(!(q.tkS && q.tkS.s2), 'no MP, no chain'); L.cast(q, 's2', 5010); assert.ok(q.tkS.s2 > 5010, 'filled up again'); }
+  { const q = { lvS: 1, clsS: 'knight', mpB: 0, mpT: 5000, skl: new Set(['s2']) }; L.cast(q, 's2', 5000.5); assert.ok(!(q.tkS && q.tkS.s2), 'no MP, no chain'); L.cast(q, 's2', 5010); assert.ok(q.tkS.s2 > 5010, 'filled up again'); }
   // the ranger's frost arrow: the roll is the server's - a monster with MR 0 at a lower level is frozen about 9 times in 10, never without the cast
   p.clsS = 'archer'; p.jobS = 'r'; m.T = Object.assign({}, m.T, { lv: 40, mr: 0 }); let ok = 0; const rnd = Math.random; let k = 0; Math.random = () => (k++ % 100) / 100;
   try { for (let i = 0; i < 100; i++) { m.chill = 0; L.cast(p, 'a_ice', now); hit(now + 0.2, 10); if (m.chill > 0) ok++; assert.equal(sent.pop().ok, m.chill > 0 ? 1 : 0); now += 20; } } finally { Math.random = rnd; }

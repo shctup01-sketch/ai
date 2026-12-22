@@ -1940,7 +1940,6 @@ function useItem(id) { const it = IT[id]; if (P.dead || !it || !have(id)) return
     if (it.cls !== CID) { toast(`${CLS[it.cls].name}만 읽을 수 있는 ${SKBOOK[it.cls]}입니다`); return; }
     if (sk.job && sk.job !== S.job) { toast(`${JOBS[sk.job]}만 배울 수 있는 스킬입니다`); return; }
     if (S.skl[it.sk]) { toast(`이미 배운 스킬입니다: ${sk.n}`); return; }
-    if (S.lv < it.lv && !ALLW) { toast(`Lv${it.lv}부터 배울 수 있습니다`); return; }
     take(id, 1); S.skl[it.sk] = 1; addFx({ t: 'heal', x: P.x, z: P.z, life: 0.9, nos: 1 }); SND.play('gulp0', P.x, P.z); SND.play('focus'); log(`새 스킬을 배웠습니다: ${sk.n}`); toast(`스킬 습득: ${sk.n}`); if ($('modal').classList.contains('on') && /^(skills|bag|menu|char)$/.test(dlgKind)) openDlg(dlgKind); }
   else return; save(); }
 // ---- 착용: 양손 무기와 방패는 함께 못 든다, 반지는 2칸
@@ -2699,25 +2698,26 @@ const bpOk = k => { const b = BP[k]; return !!b && (!b.cls || b.cls === CID) && 
 function drink(k) { const b = BP[k]; if (!bpOk(k)) { toast(k === 'h' && CID === 'archer' ? '드루이드는 사냥꾼의 물약을 마실 수 없습니다' : `${CLS[b.cls].name} 전용 물약입니다`); return false; } if (S.bp[k] <= 0) return false; if (NET) return netUse(BP2INV[k]); S.bp[k]--; wUpd(); S.bf[k] = b.dur; log(`${b.name}을 마셨습니다. (${b.dur / 60}분)`); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7 }); save(); return true; }
 // ================= 클래스별 스킬 (설계서: 클래스별 스킬 표 + 추가 스킬) =================
 // 직업마다 Lv1 스킬은 기본으로 알고, 나머지는 몬스터가 떨어뜨리는 책(기사 기술서 · 레인저·드루이드 비급서 · 마법사 마법서)을 읽어 배운다.
+// 기사는 MP를 채울 스킬이 없다: 쓰는 MP를 손으로 낮게 정했다 (mpx)
 // mp0 = 설계서의 MP(온라인 기준), mp = 오프라인 MP 풀에 맞춘 값. s1·s2·s3 은 예전부터 있던 버튼 스킬 id 를 그대로 쓴다.
 // k: 종류 · go: 대상에게 다가가서 쓴다 · sb: 버프(초) · pas: 상시 · d: 설명
 const SKBOOK = { knight: '기술서', archer: '비급서', mage: '마법서' }, ALLW = !NET && /[?&]allw=1(&|$)/.test(location.search);
 const JOBS = { r: '레인저', d: '드루이드' }, jobOk = s => !s.job || s.job === S.job;   /* 레인저(r)와 드루이드(d)는 캐릭터를 만들 때 갈린다 */
 const SKD = {
   knight: [
-    { id: 's1', lv: 1, n: '배쉬', k: '단일 공격', mp0: 30, cd: 5, ic: 'skill_bash', d: '무기 대미지 + 2d12 + 10' },
-    { id: 'k_shove', lv: 5, n: '실드 쇼브', k: '제어', mp0: 20, cd: 12, go: 1, d: '무기 대미지 + 1d6, 1.5초 기절 (방패 필요)' },
-    { id: 's2', lv: 10, n: '체인 바인드', k: '제어', mp0: 45, cd: 12, ic: 'skill_k_chain', d: '10m 안의 대상에게 갈고리 사슬을 던져 눈앞까지 끌어당긴다. 무기 대미지 + 1d10, 끌려온 적은 3초간 이동 불가 (우두머리는 끌려오지 않고 잠깐만 묶인다)' },
-    { id: 's3', lv: 15, n: '워 크라이', k: '강화', mp0: 40, cd: 20, ic: 'skill_warcry', sb: 10, d: '10초간 명중 +5, 추가 대미지 +5' },
-    { id: 'k_taunt', lv: 20, n: '타운트', k: '제어', mp0: 15, cd: 8, d: '반경 6m 몬스터가 6초간 나를 공격' },
-    { id: 'k_def', lv: 25, n: '디펜스', k: '강화', mp0: 40, cd: 5, sb: 300, add: 1, d: '300초간 AC −8' },
-    { id: 'k_wall', lv: 30, n: '아이언 월', k: '방어', mp0: 50, cd: 60, sb: 8, d: '8초간 받는 피해 −40%' },
-    { id: 'k_guard', lv: 35, n: '실드 워드', k: '방어', mp0: 40, cd: 5, sb: 300, add: 1, d: '300초간 화살·마법 같은 원거리 공격을 30% 확률로 막아낸다 (방패 필요)' },
-    { id: 'k_charge', lv: 40, n: '차지', k: '이동 공격', mp0: 40, cd: 10, d: '대상에게 15m 돌진, 무기 대미지 + 2d8 + L/4, 부딪힌 적 3~5초 기절' },
-    { id: 'k_berserk', lv: 45, n: '버서커', k: '강화', mp0: 50, cd: 5, sb: 300, add: 1, d: '300초간 추가 대미지 +10, 대신 AC +10 (방어가 약해진다) · HP 자연 회복 정지' },
+    { id: 's1', mpx: 2, lv: 1, n: '배쉬', k: '단일 공격', mp0: 30, cd: 5, ic: 'skill_bash', d: '무기 대미지 + 2d12 + 10' },
+    { id: 'k_shove', mpx: 2, lv: 5, n: '실드 쇼브', k: '제어', mp0: 20, cd: 12, go: 1, d: '무기 대미지 + 1d6, 1.5초 기절 (방패 필요)' },
+    { id: 's2', mpx: 3, lv: 10, n: '체인 바인드', k: '제어', mp0: 45, cd: 12, ic: 'skill_k_chain', d: '10m 안의 대상에게 갈고리 사슬을 던져 눈앞까지 끌어당긴다. 무기 대미지 + 1d10, 끌려온 적은 3초간 이동 불가 (우두머리는 끌려오지 않고 잠깐만 묶인다)' },
+    { id: 's3', mpx: 3, lv: 15, n: '워 크라이', k: '강화', mp0: 40, cd: 20, ic: 'skill_warcry', sb: 10, d: '10초간 명중 +5, 추가 대미지 +5' },
+    { id: 'k_taunt', mpx: 1, lv: 20, n: '타운트', k: '제어', mp0: 15, cd: 8, d: '반경 6m 몬스터가 6초간 나를 공격' },
+    { id: 'k_def', mpx: 3, lv: 25, n: '디펜스', k: '강화', mp0: 40, cd: 5, sb: 300, add: 1, d: '300초간 AC −8' },
+    { id: 'k_wall', mpx: 4, lv: 30, n: '아이언 월', k: '방어', mp0: 50, cd: 60, sb: 8, d: '8초간 받는 피해 −40%' },
+    { id: 'k_guard', mpx: 3, lv: 35, n: '실드 워드', k: '방어', mp0: 40, cd: 5, sb: 300, add: 1, d: '300초간 화살·마법 같은 원거리 공격을 30% 확률로 막아낸다 (방패 필요)' },
+    { id: 'k_charge', mpx: 3, lv: 40, n: '차지', k: '이동 공격', mp0: 40, cd: 10, d: '대상에게 15m 돌진, 무기 대미지 + 2d8 + L/4, 부딪힌 적 3~5초 기절' },
+    { id: 'k_berserk', mpx: 4, lv: 45, n: '버서커', k: '강화', mp0: 50, cd: 5, sb: 300, add: 1, d: '300초간 추가 대미지 +10, 대신 AC +10 (방어가 약해진다) · HP 자연 회복 정지' },
     { id: 'k_thirst', lv: 50, n: '블러드서스트', k: '지속', mp0: 0, cd: 0, pas: 1, d: '입힌 물리 피해의 4%를 HP로 회복 (상시)' },
     { id: 'k_cleave', lv: 60, n: '블러드 러시', k: '강화', mp0: 0, cd: 30, sb: 20, hp: 100, d: '생명력 100을 희생해 20초간 공격 속도 +50%' },
-    { id: 'k_will', lv: 70, n: '언일딩 윌', k: '생존', mp0: 60, cd: 180, sb: 6, d: '6초 동안 HP가 1 아래로 내려가지 않음' } ],
+    { id: 'k_will', mpx: 4, lv: 70, n: '언일딩 윌', k: '생존', mp0: 60, cd: 180, sb: 6, d: '6초 동안 HP가 1 아래로 내려가지 않음' } ],
   archer: [
     { id: 's1', job: 'r', lv: 1, n: '에임드 샷', k: '단일 공격', mp0: 20, cd: 4, ic: 'skill_aim', d: '활 대미지 + 2d8 + 4, 명중 +5' },
     { id: 'a_trap', job: 'r', lv: 5, n: '스네어 트랩', k: '제어', mp0: 25, cd: 15, d: '발밑에 덫을 놓는다. 밟은 몬스터 3초 속박 (최대 2개, 60초 유지)' },
@@ -2774,8 +2774,8 @@ const SKL = [], SKI = {}; for (const s of SKD[CID]) SKI[s.id] = s; function sklF
 // the class's own skill values (MP, cooldown, name) feed the old button skills too
 for (const id of ['s1', 's2', 's3']) Object.assign(CC.sk[id], { name: SKI[id].n, mp: SKI[id].mp, cd: SKI[id].cd });
 if (!S.skl || typeof S.skl !== 'object') { S.skl = { s1: 1 }; if (S.exp > 0 || S.lv > 1) for (const s of SKL) if (/^s[23]$/.test(s.id) && s.lv <= S.lv) S.skl[s.id] = 1; }   // 예전 캐릭터는 원래 쓰던 스킬을 잃지 않는다
-if (S.job === 'd') for (const s of SKL) if (s.gift && S.lv >= s.lv) S.skl[s.id] = 1;   // 드루이드 전직 때 저절로 배우는 스킬 (네이처 힐 · 늑대 소환): 비급서 없이, 예전에 전직한 캐릭터도
-function baseLearn(quiet) { if (NET) return; for (const s of SKL) if ((s.src === 'base' || s.gift) && S.lv >= s.lv && !S.skl[s.id]) { S.skl[s.id] = 1; if (!quiet) { log(`새 스킬을 익혔습니다: ${s.n}`); toast(`새 스킬: ${s.n}`); } } }   // 기본 제공 스킬: 그 레벨이 되면 책 없이 저절로
+if (S.job === 'd') for (const s of SKL) if (s.gift) S.skl[s.id] = 1;   // 드루이드 전직 때 저절로 배우는 스킬 (네이처 힐 · 늑대 소환): 비급서 없이, 예전에 전직한 캐릭터도
+function baseLearn(quiet) { if (NET) return; for (const s of SKL) if ((s.src === 'base' || s.gift) && !S.skl[s.id]) { S.skl[s.id] = 1; if (!quiet) { log(`새 스킬을 익혔습니다: ${s.n}`); toast(`새 스킬: ${s.n}`); } } }   // 기본 제공 스킬: 처음부터 전부 가진다 (스킬에는 레벨 제한이 없다)
 // 스킬북: 기사 기술서 · 레인저·드루이드 비급서 · 마법사 마법서. Lv1 스킬은 처음부터 안다. sv는 설계서의 상인 매입가
 const BKSV = { 5: 100, 10: 300, 15: 800, 20: 3000, 25: 6000, 30: 10000, 35: 20000, 40: 30000, 45: 50000, 50: 80000, 55: 120000, 60: 200000, 65: 320000, 70: 500000 };
 // 스킬을 얻는 길은 셋: 기본 제공 (그 레벨이 되면 저절로) · 상점 판매 (아무 마을 상인의 '스킬북' 칸, 비싸다) · 드랍 전용 (정해진 몬스터 한 종만, 20만 마리에 1번)
@@ -2784,12 +2784,12 @@ const SKSRC = { knight: { base: 'k_shove s3', shop: 'k_taunt k_def k_wall' }, ar
 /* 스킬 등급 (0 일반 · 1 고급 · 2 희귀 · 3 영웅 · 4 전설): 적지 않은 스킬은 레벨로 정한다 (skGr0). 상점 값: 적지 않은 책은 BKBUY */
 const SKGRD = { knight: { s2: 2, k_guard: 3, k_charge: 4 }, archer: { s2: 4, s3: 3, a_frost: 3, a_rain: 3, a_ice: 3, a_mark: 0, a_reaper: 4, n_wform: 3, n_bform: 3, n_lion: 4 }, mage: { m_chain: 1, m_haste: 3, m_shower: 4, m_pillar: 3, m_judge: 4, m_mheal: 2, m_meteor: 4 } };
 const SKPR0 = { archer: { n_eagle: 1500000, a_reaper: 30000000 }, mage: { m_tornado: 1000000, m_shower: 10000000 } };
-/* 책이 나오는 곳: 책마다 일반 몬스터(종류, 끝의 '*' = 주간 몫)와 우두머리 하나. 확률은 등급이 정한다: BKP[등급] = [일반 몬스터, 우두머리] */
+/* 책이 나오는 곳: 책마다 일반 몬스터(종류, 끝의 '*' = 주간 몫)와 우두머리. 스킬에는 레벨이 없다: 등급이 높을수록 어려운 사냥터 (일반 Lv11~20 · 고급 Lv21~30 · 희귀 Lv31~40 · 영웅 Lv41~45 · 전설 Lv46~50). 모두 출시 때 열려 있는 곳이고, 영웅 · 전설 책은 나중에 열릴 우두머리(셋째 칸)에게도 있다. 확률은 등급이 정한다: BKP[등급] = [일반 몬스터, 우두머리] */
 const BKP = [[1 / 20000, 1 / 4], [1 / 60000, 1 / 7], [1 / 200000, 1 / 15], [1 / 600000, 1 / 40], [1 / 2000000, 1 / 120]];
-const BKPL = { knight: { s2: ['x_bandit_grunt', 'boss_goblin'], k_guard: ['w36', 'boss_crypt'], k_charge: ['x_turtle_rock', 'boss_glacier'], k_berserk: ['w49', 'boss_glacier'], k_thirst: ['w55', 'boss_heart'], k_cleave: ['x_hound_three', 'boss_jailer'], k_will: ['w67', 'draen'] },
-  archer: { s2: ['x_poacher', 'boss_goblin'], s3: ['x_ratman', 'boss'], a_frost: ['w24', 'boss_kobold'], a_rain: ['raider w34 *', 'boss_crypt'], a_ice: ['w37', 'boss_crypt'], a_pierce: ['x_croc_swamp', 'boss_glacier'], a_mark: ['w54', 'boss_heart'], a_wind: ['w64', 'boss_jailer'],
-    n_wform: ['wscout w15', 'boss'], n_bform: ['bear w33', 'boss_kobold'], n_bear: ['raider w34 *', 'boss_kobold'], n_wild: ['x_bone_mate *', 'boss_crypt'], n_grove: ['x_shell_claw', 'boss_glacier'], n_lion: ['x_golem_iron', 'boss_heart'], n_roar: ['w63', 'boss_jailer'], n_breath: ['x_bone_tyrant', 'draen'] },
-  mage: { m_chain: ['w19', 'boss'], m_haste: ['w21', 'boss_kobold'], m_pillar: ['w39 *', 'boss_crypt'], s3: ['w44', 'boss_glacier'], m_judge: ['x_jackal_guard', 'boss_heart'], m_prison: ['w53', 'boss_heart'], m_hole: ['w59', 'boss_tower'], m_meteor: ['w65', 'boss_tower'], m_blizzard: ['w69', 'boss_tower'], m_stop: ['w68', 'draen'] } };
+const BKPL = { knight: { s2: ['w36', 'boss'], k_berserk: ['w40', 'boss'], k_guard: ['x_turtle_iron', 'boss_kobold', 'boss_glacier'], k_thirst: ['w45', 'boss_crypt', 'boss_heart'], k_cleave: ['x_golem_coral', 'boss_crypt', 'boss_jailer'], k_charge: ['x_golem_iron', 'boss_crypt', 'boss_tower'], k_will: ['x_tomb_king', 'boss_crypt', 'draen'] },
+  archer: { a_mark: ['w17', 'boss_goblin'], a_pierce: ['w37', 'boss'], s3: ['x_croc_swamp', 'boss_kobold', 'boss_glacier'], a_frost: ['x_shell_azure', 'boss_kobold', 'boss_glacier'], a_ice: ['w43', 'boss_kobold', 'boss_heart'], a_rain: ['raider w34 *', 'boss_crypt', 'boss_heart'], a_wind: ['x_shell_conch', 'boss_crypt', 'boss_jailer'], s2: ['x_jackal_guard', 'boss_crypt', 'boss_tower'],
+    n_bear: ['raider w34 *', 'boss_goblin'], n_wild: ['x_bone_mate *', 'boss_goblin'], n_grove: ['x_behemoth_tusk', 'boss'], n_wform: ['x_shell_jade', 'boss_kobold', 'boss_glacier'], n_bform: ['x_turtle_rock', 'boss_kobold', 'boss_heart'], n_roar: ['x_shell_claw', 'boss_crypt', 'boss_jailer'], n_lion: ['w47', 'boss_crypt', 'boss_tower'], n_breath: ['w50', 'boss_crypt', 'draen'] },
+  mage: { m_chain: ['w23', 'boss_goblin'], s3: ['x_bone_captain', 'boss'], m_haste: ['w41', 'boss_kobold', 'boss_glacier'], m_pillar: ['w39 *', 'boss_kobold', 'boss_heart'], m_prison: ['w44', 'boss_crypt', 'boss_jailer'], m_hole: ['w42', 'boss_crypt', 'boss_jailer'], m_judge: ['w48', 'boss_crypt', 'boss_tower'], m_meteor: ['w49', 'boss_crypt', 'boss_tower'], m_blizzard: ['w46', 'boss_crypt', 'draen'], m_stop: ['x_tomb_king', 'boss_crypt', 'draen'] } };
 const BKBUY = { 15: 100000, 20: 150000, 25: 250000, 30: 400000, 35: 600000, 50: 1200000 };   // 상점에서 사는 값
 const BKSELL = { 15: 500000, 25: 800000, 30: 1000000, 35: 1500000, 40: 2000000, 45: 2500000, 50: 3000000, 55: 4000000, 60: 5000000, 65: 6000000, 70: 8000000 };   // 드랍 전용 책을 상인에게 팔 때 값
 let SKC_RAW = null; const SKC = (() => { if (!NET && !ONL) return {}; try { SKC_RAW = localStorage.getItem('draen-skc') || '{}'; return JSON.parse(SKC_RAW) || {}; } catch (e) { SKC_RAW = null; return {}; } })();   /* 온라인: 운영자가 바꾼 스킬 설정 [등급, 얻는 방법, 상점 값] (바뀐 것만 온다) */
@@ -2798,7 +2798,7 @@ const skSrc = (c, s) => s.lv <= 1 || s.gift ? 'base' : (SKC[c + ':' + s.id] || [
 for (const c in SKD) for (const s of SKD[c]) { const o = s.lv > 1 && !s.gift && SKC[c + ':' + s.id] || null; s.src = skSrc(c, s); s.gr = o && SKGR[o[0]] ? o[0] : (SKGRD[c] || {})[s.id] != null ? SKGRD[c][s.id] : skGr0(s.lv); s.pr = s.src === 'shop' ? (o && o[2] > 0 ? o[2] : (SKPR0[c] || {})[s.id] || BKBUY[s.lv] || 300000) : 0; s.auto = 0; }
 baseLearn(1);   // 예전 캐릭터도 이미 지난 레벨의 기본 스킬을 바로 익힌다
 const BOOKS = [];
-for (const c in SKD) for (const s of SKD[c]) if (s.lv > 1) { const id = 'bk_' + c + '_' + s.id; s.bk = id; BOOKS.push(id); iU(id, `${SKBOOK[c]}: ${s.n}`, 2, s.pr, `${s.src === 'drop' ? '[드랍 전용] ' : ''}읽으면 ${s.job ? JOBS[s.job] : CLS[c].name} 스킬 「${s.n}」을(를) 배운다 (Lv${s.lv} 이상). ${s.d}`, { use: 'learn', sk: s.id, cls: c, job: s.job, lv: s.lv, sv: s.src === 'drop' ? BKSELL[s.lv] || 1000000 : s.src === 'shop' ? Math.floor(s.pr * 0.2) : BKSV[s.lv] || 1000, ic: ['book_' + c] }); }
+for (const c in SKD) for (const s of SKD[c]) if (s.lv > 1) { const id = 'bk_' + c + '_' + s.id; s.bk = id; BOOKS.push(id); iU(id, `${SKBOOK[c]}: ${s.n}`, 2, s.pr, `${s.src === 'drop' ? '[드랍 전용] ' : ''}읽으면 ${s.job ? JOBS[s.job] : CLS[c].name} 스킬 「${s.n}」을(를) 배운다. ${s.d}`, { use: 'learn', sk: s.id, cls: c, job: s.job, lv: s.lv, sv: s.src === 'drop' ? BKSELL[s.lv] || 1000000 : s.src === 'shop' ? Math.floor(s.pr * 0.2) : BKSV[s.lv] || 1000, ic: ['book_' + c] }); }
 function allwBooks() { if (ALLW && S.ch) { S.allwK = 1; for (const s of SKL) if (s.bk && !S.skl[s.id] && !S.bag.some(b => b.id === s.bk)) S.bag.push({ id: s.bk, n: 1, tw: 1 }); } } allwBooks();   // 시험용 링크: 내 직업 책을 전부 준다 (레벨 제한 없이 읽힘)
 const AUTO1 = ['m_frost', 's1'];   // the mage's single-target spells, the only skills auto battle may cast
 const known = id => id === 'pot' || !!(S.skl && S.skl[id]) && (!SKI[id] || jobOk(SKI[id])) || NET && !DRU && /^s[123]$/.test(id) && (SKI[id] || {}).src === 'base';
@@ -3211,7 +3211,7 @@ const SKNET = (() => { const L = []; for (const c of Object.keys(SKD).sort()) fo
 // ---- 체인 바인드 (the knight's s2): a hooked chain is thrown, bites, goes taut, drags the monster in and leaves it bound for 3 s ----
 // kchain fx: st 0 flying out · 1 bitten (taut, ringing) · 2 dragging · 3 slack · the last 0.2 s it is hauled back.  T.pl: the drag (CHN moves the monster along it)
 const CHN = { R: 10, list: [] };
-function chainCast() { const s = SKI.s2, st = SK.s2; if (st.t > 0 || P.dead || sbOn('m_stop') || P.dash || P.aim) return false; if (!known('s2')) { toast(`아직 배우지 않은 스킬입니다 (${SKBOOK[CID]} · Lv${s.lv})`); return false; } if (heavy()) return false; const mp = skMp(s); if (P.mp < mp) { log('MP가 부족합니다.'); return false; }
+function chainCast() { const s = SKI.s2, st = SK.s2; if (st.t > 0 || P.dead || sbOn('m_stop') || P.dash || P.aim) return false; if (!known('s2')) { toast(`아직 배우지 않은 스킬입니다 (${SKBOOK[CID]} 필요)`); return false; } if (heavy()) return false; const mp = skMp(s); if (P.mp < mp) { log('MP가 부족합니다.'); return false; }
   let T = P.target && !P.target.dead ? P.target : aimMob(); if (!T || (T.kind !== 'wolf' && T.kind !== 'scare')) { log('대상이 없습니다.'); return false; } const d0 = Math.hypot(T.x - P.x, T.z - P.z);
   if (d0 > CHN.R + (T.r || 0.3)) { log('사슬이 닿지 않습니다. (10m 안)'); return false; } if (!clearLine(P.x, P.z, T.x, T.z)) { log('사이가 가로막혀 사슬을 던질 수 없습니다.'); return false; }
   P.mp -= mp; st.t = s.cd; P.cool = Math.max(P.cool, 0.6); P.target = T; P.goal = null; P.path = null; P.wantSkill = null; P.engage = false; P.dir = dirOf(T.x - P.x, T.z - P.z); P.anim = 'atk'; P.t = 0; P.done = { 2: 1, 4: 1, 5: 1 }; P.swing = 'k_chain'; P.atkT = clock + 1.6;
@@ -3261,7 +3261,7 @@ function ghostCast(r) { const e = LIV.ents.get(r[0]), id = SKNET[r[1]]; if (!e |
     default: if (!lite && BFXL[id]) add({ t: 'bfx', b: id, x: e.x, z: e.z, life: BFXL[id], nos: 1 });
   } } finally { GHO = 0; } }
 function castSk0(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) return false; if (NET) { toast('온라인에서는 아직 쓸 수 없는 스킬이에요'); return false; }
-  if (!known(id)) { toast(`아직 배우지 않은 스킬입니다 (${SKBOOK[CID]} · Lv${s.lv})`); return false; } if (s.pas) { toast(`${s.n}: 상시 적용되는 스킬입니다`); return false; }
+  if (!known(id)) { toast(`아직 배우지 않은 스킬입니다 (${SKBOOK[CID]} 필요)`); return false; } if (s.pas) { toast(`${s.n}: 상시 적용되는 스킬입니다`); return false; }
   if (st.t > 0 || sbOn('m_stop') || P.dash) return false; if (heavy()) return false; const mp = skMp(s); if (P.mp < mp) { log('MP가 부족합니다.'); return false; }
   let T = P.target && !P.target.dead ? P.target : null; const pay = () => { P.mp -= mp; st.t = s.cd; P.cool = Math.max(P.cool, 0.45); };
   const needT = r => { if (!T) T = P.target = aimMob(); if (!T || Math.hypot(T.x - P.x, T.z - P.z) > r) { if (T && r < 3) { P.target = T; P.wantSkill = id; P.engage = true; P.goal = null; return null; } log('대상이 없습니다.'); return null; } P.target = T; P.dir = dirOf(T.x - P.x, T.z - P.z); return T; };
@@ -3561,7 +3561,7 @@ const aimMob = () => nearestMob(1e9, false, null, true) || nearestMob(Math.max(1
 function attackBtn() { if (P.dead || heavy()) return; P.pick = null; if (!P.target || P.target.dead) P.target = aimMob(); if (P.target) { P.goal = null; P.engage = !NOATK(); } else log('주변에 공격할 대상이 없습니다.'); }
 function useSkill(id) {
   if (P.dead) return; if (id !== 'pot' && !/^s[123]$/.test(id)) { castSk(id); return; } const s = SK[id]; if (s.t > 0) return;
-  if (id !== 'pot' && !known(id)) { toast(`아직 배우지 않은 스킬입니다 (${SKBOOK[CID]} · Lv${SKI[id].lv})`); return; } if (id !== 'pot' && (sbOn('m_stop') || P.dash || P.aim)) return;
+  if (id !== 'pot' && !known(id)) { toast(`아직 배우지 않은 스킬입니다 (${SKBOOK[CID]} 필요)`); return; } if (id !== 'pot' && (sbOn('m_stop') || P.dash || P.aim)) return;
   if (id === 'pot') { if (potN() <= 0) { log('체력 물약이 없습니다.'); return; } quaff(hpPick()); return; }
   if (heavy()) return;
   if (P.mp < skMp(SKI[id] || s)) { log('MP가 부족합니다.'); return; }
@@ -3718,7 +3718,7 @@ function sfRich(x, z) { const L = 48, fx = x / L, fz = z / L, i = Math.floor(fx)
   for (const t in MT) { const T = MT[t], src = T.boss && !BOSSDROP[t] && !DROP[t] && DROP[T.drop]; if (src) DROP[t] = [src[0], src[1], src[2].slice()]; }   /* 남의 드랍표를 빌려 쓰던 우두머리는 같은 내용의 제 표를 갖는다 (책 줄을 따로 넣으려고) */
   for (const c in SKD) for (const s of SKD[c]) { if (!s.bk || s.src !== 'drop') continue; const pl = (BKPL[c] || {})[s.id]; if (!pl) { s.auto = 1; continue; }
     const wk = pl[0].endsWith('*'); for (const t of pl[0].replace('*', '').trim().split(' ')) if (DROP[t]) DROP[t][2].push(wk ? [s.bk, BKP[s.gr][0], 0, 0, 1, 'B'] : [s.bk, BKP[s.gr][0], 0, 0, 1]);
-    const B = bossL(pl[1]); if (B) B.push([s.bk, BKP[s.gr][1], 0, 0, 1]); } }
+    for (const bt of pl.slice(1)) { const B = bossL(bt); if (B) B.push([s.bk, BKP[s.gr][1], 0, 0, 1]); } } }
 const BOSS_AT = [['draen', 35875, 8245], ['boss_goblin', 9239.4, 8249.3], ['boss_kobold', 12250.6, 8257.8], ['boss_crypt', 15351.2, 8260.7], ['boss_tower', 25598.1, 8258.2], ['boss_glacier', 27652.6, 8276.4], ['boss_heart', 30732.1, 8248.2], ['boss_jailer', 33804.1, 8247.6]];
 // 우두머리 출몰 시각: 하루 두 번(흑룡 드라엔은 한 번). 정해진 시(Asia/Seoul)부터 30분 안의 어느 때에 나타나고, 그 분은 날마다 · 우두머리마다 다르다.
 // 한 번 나타나면 잡힐 때까지 그 자리에 있고, 잡히면 다음 출몰 시각까지 나오지 않는다. 서로 시간이 겹치지 않게 엇갈려 있다
@@ -5504,16 +5504,16 @@ function qPaint() { for (const q of ALLS) { const e = sGet(q.k, q.i), c = q.cv.g
     if (src) { c.drawImage(src, 0, 0, s, s); q.qi.innerHTML = ''; } else if (e && SKI[e]) { const im = skImg(SKI[e].ic); c.fillStyle = '#080605'; c.fillRect(0, 0, s, s); if (im.complete && im.naturalWidth) c.drawImage(im, 0, 0, s, s); q.qi.innerHTML = ''; } else { const g = c.createRadialGradient(s * 0.42, s * 0.35, s * 0.05, s / 2, s / 2, s * 0.62); g.addColorStop(0, '#2a201a'); g.addColorStop(1, '#080605'); c.fillStyle = g; c.fillRect(0, 0, s, s); q.qi.innerHTML = e && IT[e.slice(2)] ? iIcon(e.slice(2)) : ''; } } }
 const SKW = { sel: null };
 function skHtml() { const sel = SKI[SKW.sel] ? SKI[SKW.sel] : SKL[0], bkOf = s => s.bk && S.bag.find(b => b.id === s.bk);
-  const st = s => known(s.id) ? (s.pas ? '상시 적용' : '습득') : bkOf(s) ? (S.lv >= s.lv || ALLW ? '읽을 수 있음' : `Lv${s.lv} 필요`) : s.src === 'base' ? `Lv${s.lv}에 익힘` : s.src === 'shop' ? '상점 판매' : '희귀 드랍';
+  const st = s => known(s.id) ? (s.pas ? '상시 적용' : '습득') : bkOf(s) ? '읽을 수 있음' : s.src === 'base' ? '기본 스킬' : s.src === 'shop' ? '상점 판매' : '희귀 드랍';
   const from = s => { for (const k in DROP) for (const e of DROP[k][2]) if (e[0] === s.bk) return MT[k] ? MT[k].name : ''; return ''; };
-  const cell = s => `<button class="skc${known(s.id) ? '' : ' lk'}${s === sel ? ' on' : ''}${!known(s.id) && bkOf(s) ? ' rd' : ''}" data-a="ssel_${s.id}">${ICO(s.ic)}<b>${esc(s.n)}</b><i>Lv${s.lv}</i></button>`;
+  const cell = s => `<button class="skc${known(s.id) ? '' : ' lk'}${s === sel ? ' on' : ''}${!known(s.id) && bkOf(s) ? ' rd' : ''}" data-a="ssel_${s.id}">${ICO(s.ic)}<b>${esc(s.n)}</b><i>${SKGR[s.gr] || ''}</i></button>`;
   const k = known(sel.id), bk = bkOf(sel), q = S.qs.indexOf(sel.id);
   const btn = k ? (sel.pas ? '<button class="btn off">상시 적용 중</button>' : '')
-    : bk ? `<button class="btn${S.lv >= sel.lv || ALLW ? ' pri' : ' off'}" data-a="use_${sel.bk}">${SKBOOK[CID]} 읽기</button>` : sel.src === 'base' ? `<button class="btn off">Lv${sel.lv}에 저절로 익힙니다</button>` : `<button class="btn off">${SKBOOK[CID]}가 필요합니다</button>`;
+    : bk ? `<button class="btn pri" data-a="use_${sel.bk}">${SKBOOK[CID]} 읽기</button>` : sel.src === 'base' ? `<button class="btn off">기본 스킬</button>` : `<button class="btn off">${SKBOOK[CID]}가 필요합니다</button>`;
   const n = SKL.filter(s => known(s.id)).length;
   return `<h3>스킬 <small>${CC.name} · ${n} / ${SKL.length} 습득</small></h3><div class="skw"><div class="skg">${SKL.map(cell).join('')}</div>
-    <div class="skd">${ICO(sel.ic)}<h4>${esc(sel.n)}${sel.add ? ' <em>비전</em>' : ''}</h4><p class="skm">Lv${sel.lv} · ${esc(sel.k)}${sel.pas ? '' : ` · ${sel.hp ? 'HP ' + sel.hp : 'MP ' + skMp(sel)} · ${sel.cd ? '재사용 ' + sel.cd + '초' : '재사용 없음'}`}${sel.sb ? ` · 지속 ${sel.sb}초` : ''}</p><p>${esc(sel.d)}</p>${petInfo(sel.id)}
-    <p class="sks ${k ? 'ok' : ''}">${st(sel)}${!k && sel.lv > 1 ? (sel.src === 'base' ? ` — 기본 스킬: Lv${sel.lv}이 되면 책 없이 저절로 익힙니다.` : ` — 「${SKBOOK[CID]}: ${esc(sel.n)}」를 읽으면 배웁니다.${sel.src === 'shop' ? ` 아무 마을 상인의 스킬북 칸에서 ${fmt(IT[sel.bk].pr)} 루엔에 팝니다.` : ` 상점에 없고, ${esc(from(sel) || '정해진 몬스터')}만 아주 드물게 (20만 마리에 1번) 떨어뜨립니다.`}`) : ''}</p>
+    <div class="skd">${ICO(sel.ic)}<h4>${esc(sel.n)}${sel.add ? ' <em>비전</em>' : ''}</h4><p class="skm">${SKGR[sel.gr] || '일반'} 등급 · ${esc(sel.k)}${sel.pas ? '' : ` · ${sel.hp ? 'HP ' + sel.hp : 'MP ' + skMp(sel)} · ${sel.cd ? '재사용 ' + sel.cd + '초' : '재사용 없음'}`}${sel.sb ? ` · 지속 ${sel.sb}초` : ''}</p><p>${esc(sel.d)}</p>${petInfo(sel.id)}
+    <p class="sks ${k ? 'ok' : ''}">${st(sel)}${!k && sel.lv > 1 ? (sel.src === 'base' ? ` — 기본 스킬: 책 없이 처음부터 가집니다.` : ` — 「${SKBOOK[CID]}: ${esc(sel.n)}」를 읽으면 배웁니다.${sel.src === 'shop' ? ` 아무 마을 상인의 스킬북 칸에서 ${fmt(IT[sel.bk].pr)} 루엔에 팝니다.` : ` 상점에 없고, ${esc(from(sel) || '정해진 몬스터')}에게서 아주 드물게 나옵니다.`}`) : ''}</p>
     ${k && !sel.pas ? `<p class="dghint">아이콘을 끌어서 단축 슬롯${abOk(sel.id) ? '이나 자동 버프 칸' : ''}에 놓으세요.${q >= 0 ? ` (${qLab(q)})` : ''}${S.ab.includes(sel.id) ? ' (자동 버프 등록됨)' : ''}</p>` : ''}<div class="row">${btn}<button class="btn" data-a="close">닫기</button></div></div></div>`; }
 function qHtml() { const tile = (i, a) => { const e = S.qs[i]; return `<button class="btn qt" data-a="${a}"><b>${(i % QN + 1) % 10}</b>${e ? esc(qName(e)) : '<i>비어 있음</i>'}</button>`; };
   if (QSD.item || QSD.sk) return `<h3>단축바 등록</h3><p>${esc(QSD.sk ? SKI[QSD.sk].n : IT[QSD.item].n)}을(를) 넣을 칸을 고르세요.</p><div class="qgrid">${[...Array(QN)].map((_, i) => tile(S.qp * QN + i, 'qput_' + (S.qp * QN + i))).join('')}</div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
