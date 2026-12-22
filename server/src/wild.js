@@ -23,7 +23,7 @@ const chance = v => Math.max(0.05, Math.min(0.95, v));
 const mrEv = mr => Math.min(0.4, Math.max(0, mr || 0) * 0.006), dbChance = (mlv, plv, mr) => Math.max(0.05, Math.min(0.95, 0.5 + (mlv - plv) * 0.02 - mrEv(mr)));
 const MDB = GD.MDB || {}, DB_CD = GD.DB_CD || 12;
 
-const QUEST_T = new Set(Object.values(QUEST_MORE));
+const QUEST_T = new Set(Object.values(QUEST_MORE)); for (const q of GD.QD || []) if (!q.den && MT[q.ev]) { QUEST_T.add(q.ev); for (const t of q.also || []) QUEST_T.add(t); }   /* every quest's monsters: a crowded ground fills up again faster */
 class Wild {
   // T: Terrain · opts: { R (random), now (ms clock), ticket(cid, kill) }
   constructor(T, o = {}) {

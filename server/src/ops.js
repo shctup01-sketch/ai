@@ -52,7 +52,7 @@ class Ops {
   op_train(d, a) { const n = Math.min(20, int(a.n)), now = this.now(); let c = 0; for (let i = 0; i < n; i++) if (bucket(d._sv, 'tr', 3, 20, 1, now)) { c++; this.qk(d, 'scare'); } return { r: { n: c } }; }
   // den [x, z, r]: a quest for a boss that shows only twice a day is also filled by the monsters killed around its den; the boss itself finishes it at once
   qk(d, t, x, z) { const sv = d._sv, q = QD[Math.min(int(d.qi), QD.length - 1)]; if (!q || !d.qa) return; const den = !!q.den && t !== q.ev && t !== 'scare' && !!MT[t] && Math.hypot(Number(x) - q.den[0], Number(z) - q.den[1]) < q.den[2];
-    if (q.ev === t) sv.qn = q.den ? Math.max(int(sv.qn) + 1, q.goal) : int(sv.qn) + 1; else if (den) sv.qn = int(sv.qn) + 1; }
+    if (q.ev === t) sv.qn = q.den ? Math.max(int(sv.qn) + 1, q.goal) : int(sv.qn) + 1; else if (den || (!q.den && Array.isArray(q.also) && q.also.includes(t))) sv.qn = int(sv.qn) + 1; }   /* also: the other monsters of the ground that count */
 
   // ---- picking up: drop ids this character was given. 루엔 into the purse, items into the bag (if there is room)
   op_pick(d, a, ctx) {
