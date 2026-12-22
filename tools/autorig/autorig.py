@@ -2970,6 +2970,7 @@ def rig_spider(ob, H, args):
     log('spider: rest leg extension (hip-foot / leg length) %s' % ' '.join('%s%d %.2f' % (nm + ((tip0[nm] - Vh('leg_%s%d_a' % nm)).length / reach[nm],)) for nm in sorted(LEGS)))
     clips = {}
 
+    LOWK = 0.25 if DRS.get('rear', 1.0) != 1.0 else 1.0   # a long raised tail (scorpion) magnifies every tip of the body: keep twitches and recoils small
     def idle(i):   # breathing (body bob, abdomen swells), a front leg lifts and feels the air, other legs shuffle; twitchy: quick jerks
         u = i / 60; w = 2 * math.pi * u; ft = {}; feel = 0.0; am = {}
         for nm, a, kind in ((('l', 1), 0.04, 1), (('r', 3), 0.3, 0), (('r', 1), 0.52, 1), (('l', 3), 0.76, 0)):
@@ -2978,7 +2979,7 @@ def rig_spider(ob, H, args):
             else: ft[nm] = Vector((0.05 * H * sg * q, -0.04 * H * q, 0.18 * H * q))   # lifted and set down again
         twc = MO['tw'] * (0.12 * tw(u, 0.25, 0.02) - 0.1 * tw(u, 0.68, 0.02))
         return pose(body_t=Vector((0, 0, 0.018 * H * math.sin(2 * w) + 0.02 * H * feel)), abd=0.07 * math.sin(2 * w + 0.8), puff=0.05 * math.sin(2 * w),
-                    yaw=0.05 * math.sin(w) + twc, pitch=0.03 * math.sin(w) - 0.1 * feel, roll=0.03 * math.sin(w + 1), feet=ft, aim=am)
+                    yaw=0.05 * math.sin(w) + twc * LOWK, pitch=0.03 * math.sin(w) - 0.1 * feel * LOWK, roll=0.03 * math.sin(w + 1), feet=ft, aim=am)
     clips['idle'] = (60, idle)
     stride = 0.36 * H; lift = 0.24 * H; PH = {}   # tetrapod groups L1 R2 L3 R4 / R1 L2 R3 L4 (counting real legs only)
     for sd in 'lr':
@@ -3010,7 +3011,9 @@ def rig_spider(ob, H, args):
 
     def atk(i):   # rears up (front legs raised high and spread, fangs bared), holds, then snaps forward and down into the fang strike (sample 5), recovers
         if MO['pounce']: return atk_pounce(i)
-        u = i / 27; up = smooth(0.0, 0.3, u); st = smooth(0.34, 0.415, u); rec = smooth(0.52, 0.95, u); upn = up * (1 - st); e = st * (1 - rec)
+        u = i / 27; up = smooth(0.0, 0.3, u); st = smooth(0.34, 0.415, u); rec = smooth(0.52, 0.95, u)
+        if DRS.get('rear', 1.0) != 1.0: st = smooth(0.34, 0.5, u); rec = smooth(0.6, 0.97, u)   # scorpion: the strike is seen (claws thrust out over two frames and held), not a one-frame snap back to rest
+        upn = up * (1 - st); e = st * (1 - rec)
         shk = 0.04 * math.sin(2 * math.pi * 30 * u) * smooth(0.2, 0.3, u) * (1 - st)   # quivering at the top of the wind-up
         ft = {}; am = {}
         for nm in LEGS:
@@ -3024,8 +3027,10 @@ def rig_spider(ob, H, args):
         RS = DRS.get('rear', 1.0)   # a scorpion keeps low: it lifts its claws and snaps them shut in front while the tail whips forward
         if RS != 1.0:
             for nm in ft: ft[nm] = Vector((ft[nm].x, ft[nm].y, ft[nm].z * (0.45 if nm[1] <= 2 else 1)))
-            return pose(body_t=Vector((0, 0.1 * H * upn - 0.24 * H * e, 0.15 * H * upn * RS - 0.03 * H * e)), pitch=-0.75 * RS * upn + 0.2 * e + shk, roll=shk,
-                        abd=-0.18 * upn + 0.5 * e, feet=ft, aim=am)
+            for nm in ft:
+                if nm[1] == 1: ft[nm] = ft[nm] + Vector((-0.05 * H * sgn(nm) * e, -0.12 * H * e, 0.16 * H * e)); am[nm] = (Vector((0.15 * sgn(nm), -1.0, 0.25)), max(am[nm][1], 0.9 * e))   # claws thrust straight out at chest height and close in
+            return pose(body_t=Vector((0, 0.1 * H * upn - 0.3 * H * e, 0.15 * H * upn * RS - 0.03 * H * e)), pitch=-0.75 * RS * upn + 0.2 * e + shk * 0.5, roll=shk * 0.5,
+                        abd=-0.18 * upn + 0.7 * e, feet=ft, aim=am)
         return pose(body_t=Vector((0, 0.1 * H * upn - 0.28 * H * e, 0.15 * H * upn - 0.04 * H * e)), pitch=-0.75 * upn + 0.38 * e + shk, roll=shk,
                     abd=-0.45 * upn - 0.2 * e, puff=0.04 * upn, feet=ft, aim=am)
     clips['atk'] = (27, atk); clips['skill'] = (27, atk)
@@ -3036,7 +3041,7 @@ def rig_spider(ob, H, args):
         for nm in LEGS:
             o = (tip0[nm] - Vh('pelvis')); o = Vector((o.x, o.y, 0)).normalized() * 0.12 * H * k; up_ = (0.45 if nm[1] == 1 else 0.2 if nm[1] == 2 else 0.03) * H * k
             ft[nm] = o + Vector((0, (0.06 if nm[1] <= 2 else 0.16) * H * k, up_))
-        return pose(body_t=Vector((0, 0.22 * H * k, 0.08 * H * k)), pitch=-0.3 * k, roll=0.14 * sh, yaw=0.14 * k, abd=-0.45 * k, puff=-0.04 * k, feet=ft, aim=am)
+        return pose(body_t=Vector((0, 0.22 * H * k, 0.08 * H * k)), pitch=-0.3 * k * LOWK, roll=0.14 * sh, yaw=0.14 * k * LOWK, abd=-0.45 * k * LOWK, puff=-0.04 * k, feet=ft, aim=am)
     clips['hit'] = (10, hit)
     pz = Vh('pelvis').z; ztop = float(V[:, 2].max())
 
