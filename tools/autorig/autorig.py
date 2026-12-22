@@ -2836,51 +2836,60 @@ def rig_spider(ob, H, args):
     E = np.r_[E, Q] if len(Q) else E; Ew = np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1) + 1e-6
     G = coo_matrix((np.r_[Ew, Ew], (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(n, n)).tocsr()
     # feet: low vertex clusters, the 8 farthest from the body axis (raise the cut until 8 are found: front legs can be held up a little)
-    span = max(np.ptp(x), np.ptp(y))
-    for zc in (0.06, 0.09, 0.12, 0.16, 0.2):
-        low = np.nonzero(z < zc * H)[0]; feet = []
-        for c in components2d(V[low][:, :2], 0.03 * H):
-            P = V[low[c]]; r = np.hypot(P[:, 0].mean(), P[:, 1].mean())
-            if r > 0.22 * span: feet.append((r, low[c][np.argmin(P[:, 2])], P[:, 0].mean(), P[:, 1].mean()))
-        if len(feet) >= 8: break
-    feet = sorted(feet, reverse=True)[:8]
-    if len(feet) < 8: raise SystemExit('spider: found %d feet, need 8' % len(feet))
-    # leg path foot -> body top: it climbs to the knee (farthest from the chord), then dips along the femur to the hip where it meets the
-    # cephalothorax and climbs the carapace. Traced twice: to the body top first, then to the carapace top above the hips found (so the
-    # rear legs are not routed over the abdomen)
-    def trace(top):
-        D, pred = dijkstra(G, indices=top, return_predecessors=True); legs = []
-        for _, f, fx, fy in feet:
-            path = [f]
-            while pred[path[-1]] >= 0 and path[-1] != top: path.append(pred[path[-1]])
-            P = V[path]; ax_ = np.abs(P[:, 0])   # foot -> top
-            c_ = np.nonzero(ax_ < 0.04 * H)[0]; cend = max(int(c_.min()) if len(c_) else len(P), 2)
-            ln = P[cend - 1] - P[0]; ln = ln / max(np.linalg.norm(ln), 1e-9); r = P[:cend] - P[0]; t = r @ ln
-            k = int(np.argmax(np.linalg.norm(r - t[:, None] * ln, axis=1)))   # knee: the path point farthest from the foot -> centre line chord
-            jj = np.nonzero(ax_[k + 1:cend] < 0.45 * ax_[k])[0]; j = k + 1 + int(jj[0]) if len(jj) else cend - 1
-            seg = P[k + 1:j + 1, 2]; h = k + 1 + int(np.nonzero(seg <= seg.min() + 0.03 * H)[0][-1]) if len(seg) else k   # hip: end of the low femur run
-            legs.append(dict(sd='l' if fx > 0 else 'r', fy=fy, hip=P[h].copy(), knee=P[k].copy(), tip=V[f], path=P[:h + 1][::-1], P=P, ok=np.linalg.norm(P[h] - P[k]) > 0.1 * H))
-        return legs
-    legs = trace(int(np.argmax(z - 0.5 * np.abs(x))))
-    good = [l['hip'][1] for l in legs if l['ok']]
-    if good:
-        cy = float(np.median(good)); sel = np.nonzero((np.abs(x) < 0.08 * H) & (np.abs(y - cy) < 0.12 * H))[0]
-        if len(sel): legs = trace(int(sel[np.argmax(z[sel])]))
-    # a leg whose path never dips into the body (the rear pair, routed over the abdomen): hip set behind the last good hip of that side
-    # (one hip spacing back), knee = the path point farthest from the hip-foot line
-    for l in legs:
-        G_ = sorted([g for g in legs if g['ok'] and g['sd'] == l['sd']], key=lambda g: g['fy'])
-        if l['ok'] or not G_ or l['fy'] < G_[-1]['fy']: continue
-        hl = G_[-1]['hip']; dy = max(hl[1] - G_[-2]['hip'][1], 0.06 * H) if len(G_) > 1 else 0.1 * H
-        hp = hl + np.array([0, dy if l['fy'] > G_[-1]['fy'] else -dy, 0]); P = l['P']; ln = l['tip'] - hp; L_ = np.linalg.norm(ln); ln = ln / L_
-        r = P - hp; t = r @ ln; dperp = np.linalg.norm(r - t[:, None] * ln, axis=1); dperp[(t < 0.15 * L_) | (t > 0.85 * L_) | (P[:, 2] > hp[2] + 0.15 * H)] = -1
-        k = int(np.argmax(dperp)); l.update(hip=hp, knee=P[k].copy(), path=np.r_[[hp], P[:k + 1][::-1]])
+    # --joints file.json: {"legs": {"l1": [hip, knee, tip], ... "r4": ...}, "stub": ["l1", "r1"], "rad": {"l1": 0.12}, "waist": y, "tail_z": z,
+    #   "rear": 0.4, "death": "drop"}: legs placed by hand (a scorpion: its claws are "legs" l1/r1 that barely step and strike in the attack, the
+    #   tail rides on the abdomen bone: body skin behind "waist" or above "tail_z"). m, after --height scaling, left = +x, front = -y
+    DRS = json.load(open(args.joints)) if getattr(args, 'joints', None) else {}; HAND = bool(DRS.get('legs'))
+    if HAND:
+        legs = [dict(sd=k[0], name=(k[0], int(k[1])), hip=np.array(v[0], float), knee=np.array(v[1], float), tip=np.array(v[2], float), fy=v[2][1], path=np.array(v, float), ok=True) for k, v in sorted(DRS['legs'].items())]
+    else:
+        span = max(np.ptp(x), np.ptp(y))
+        for zc in (0.06, 0.09, 0.12, 0.16, 0.2):
+            low = np.nonzero(z < zc * H)[0]; feet = []
+            for c in components2d(V[low][:, :2], 0.03 * H):
+                P = V[low[c]]; r = np.hypot(P[:, 0].mean(), P[:, 1].mean())
+                if r > 0.22 * span: feet.append((r, low[c][np.argmin(P[:, 2])], P[:, 0].mean(), P[:, 1].mean()))
+            if len(feet) >= 8: break
+        feet = sorted(feet, reverse=True)[:8]
+        if len(feet) < 8: raise SystemExit('spider: found %d feet, need 8' % len(feet))
+        # leg path foot -> body top: it climbs to the knee (farthest from the chord), then dips along the femur to the hip where it meets the
+        # cephalothorax and climbs the carapace. Traced twice: to the body top first, then to the carapace top above the hips found (so the
+        # rear legs are not routed over the abdomen)
+        def trace(top):
+            D, pred = dijkstra(G, indices=top, return_predecessors=True); legs = []
+            for _, f, fx, fy in feet:
+                path = [f]
+                while pred[path[-1]] >= 0 and path[-1] != top: path.append(pred[path[-1]])
+                P = V[path]; ax_ = np.abs(P[:, 0])   # foot -> top
+                c_ = np.nonzero(ax_ < 0.04 * H)[0]; cend = max(int(c_.min()) if len(c_) else len(P), 2)
+                ln = P[cend - 1] - P[0]; ln = ln / max(np.linalg.norm(ln), 1e-9); r = P[:cend] - P[0]; t = r @ ln
+                k = int(np.argmax(np.linalg.norm(r - t[:, None] * ln, axis=1)))   # knee: the path point farthest from the foot -> centre line chord
+                jj = np.nonzero(ax_[k + 1:cend] < 0.45 * ax_[k])[0]; j = k + 1 + int(jj[0]) if len(jj) else cend - 1
+                seg = P[k + 1:j + 1, 2]; h = k + 1 + int(np.nonzero(seg <= seg.min() + 0.03 * H)[0][-1]) if len(seg) else k   # hip: end of the low femur run
+                legs.append(dict(sd='l' if fx > 0 else 'r', fy=fy, hip=P[h].copy(), knee=P[k].copy(), tip=V[f], path=P[:h + 1][::-1], P=P, ok=np.linalg.norm(P[h] - P[k]) > 0.1 * H))
+            return legs
+        legs = trace(int(np.argmax(z - 0.5 * np.abs(x))))
+        good = [l['hip'][1] for l in legs if l['ok']]
+        if good:
+            cy = float(np.median(good)); sel = np.nonzero((np.abs(x) < 0.08 * H) & (np.abs(y - cy) < 0.12 * H))[0]
+            if len(sel): legs = trace(int(sel[np.argmax(z[sel])]))
+        # a leg whose path never dips into the body (the rear pair, routed over the abdomen): hip set behind the last good hip of that side
+        # (one hip spacing back), knee = the path point farthest from the hip-foot line
+        for l in legs:
+            G_ = sorted([g for g in legs if g['ok'] and g['sd'] == l['sd']], key=lambda g: g['fy'])
+            if l['ok'] or not G_ or l['fy'] < G_[-1]['fy']: continue
+            hl = G_[-1]['hip']; dy = max(hl[1] - G_[-2]['hip'][1], 0.06 * H) if len(G_) > 1 else 0.1 * H
+            hp = hl + np.array([0, dy if l['fy'] > G_[-1]['fy'] else -dy, 0]); P = l['P']; ln = l['tip'] - hp; L_ = np.linalg.norm(ln); ln = ln / L_
+            r = P - hp; t = r @ ln; dperp = np.linalg.norm(r - t[:, None] * ln, axis=1); dperp[(t < 0.15 * L_) | (t > 0.85 * L_) | (P[:, 2] > hp[2] + 0.15 * H)] = -1
+            k = int(np.argmax(dperp)); l.update(hip=hp, knee=P[k].copy(), path=np.r_[[hp], P[:k + 1][::-1]])
     bodyw = float(np.median([abs(l['hip'][0]) for l in legs]))   # cephalothorax half-width at the hips
     for l in legs: l['len'] = np.linalg.norm(l['knee'] - l['hip']) + np.linalg.norm(l['tip'] - l['knee'])
     for l in legs: l['stub'] = l['len'] < 0.6 * np.median([g['len'] for g in legs])   # a short ground contact (fang, pedipalp) taken for a foot: barely steps
     for sd in 'lr':
         L = sorted([l for l in legs if l['sd'] == sd], key=lambda l: l['fy'])
-        for i, l in enumerate(L): l['name'] = (sd, i + 1)
+        for i, l in enumerate(L): l['name'] = l['name'] if HAND else (sd, i + 1)
+    if HAND:
+        for l in legs: l['stub'] = '%s%d' % l['name'] in DRS.get('stub', [])
     if sorted(l['name'] for l in legs if 'name' in l) != sorted([(s, i) for s in 'lr' for i in range(1, 5)]): raise SystemExit('spider: legs per side %s' % [l['sd'] for l in legs])
     # vertex -> leg: near the leg's polyline, outside the body
     def seg_dist(P, A, B):
@@ -2889,21 +2898,23 @@ def rig_spider(ob, H, args):
     for j, l in enumerate(legs):
         pl = l['path']
         for a, b in zip(pl[:-1], pl[1:]): dl[:, j] = np.minimum(dl[:, j], seg_dist(V, a, b)[0])
-    rad = 0.07 * H; best = np.argmin(dl, 1); near = dl[np.arange(n), best] < rad
+    rad = np.array([DRS.get('rad', {}).get('%s%d' % l['name'], 0.07 * H) for l in legs]); best = np.argmin(dl / rad, 1); near = dl[np.arange(n), best] < rad[best]
     hipd = np.array([np.linalg.norm(V - l['hip'], axis=1) for l in legs]).T
     part = np.full(n, 'body', object)
     for j, l in enumerate(legs):
-        k = near & (best == j) & ((np.abs(x) > 0.85 * abs(l['hip'][0])) | (hipd[:, j] > 0.08 * H)) & (z < l['knee'][2] + 0.05 * H)
+        k = near & (best == j) if HAND else near & (best == j) & ((np.abs(x) > 0.85 * abs(l['hip'][0])) | (hipd[:, j] > 0.08 * H)) & (z < l['knee'][2] + 0.05 * H)
         part[k] = 'leg_%s%d' % l['name']
     # waist: narrowest body slice between the front and back thirds
     B = V[part == 'body']; ys = np.linspace(np.percentile(B[:, 1], 25), np.percentile(B[:, 1], 80), 30)
     wid = [np.ptp(B[np.abs(B[:, 1] - yy) < 0.02 * H, 0]) if (np.abs(B[:, 1] - yy) < 0.02 * H).sum() > 3 else 9 for yy in ys]; yw = ys[int(np.argmin(wid))]
+    if HAND and 'waist' in DRS:
+        yw = float(DRS['waist']); tz = float(DRS.get('tail_z', 9)); bi = np.nonzero(part == 'body')[0]; part[bi[(V[bi, 1] > yw + 0.08 * H) | (V[bi, 2] > tz)]] = 'abd'   # the tail curls forward over the back: by height too
     ceph = B[B[:, 1] < yw]; abd = B[B[:, 1] >= yw]
     J = {'root': np.zeros(3), 'pelvis': np.array([0, np.median(ceph[:, 1]), np.percentile(ceph[:, 2], 50)])}
     J['abdomen'] = np.array([0, yw, np.percentile(abd[:, 2], 40)]); J['Head'] = np.array([0, ceph[:, 1].min() + 0.05 * H, J['pelvis'][2]])
     tails = {'root': [0, 0.1 * H, 0], 'pelvis': J['pelvis'] + [0, 0, 0.15 * H], 'abdomen': np.array([0, abd[:, 1].max(), J['abdomen'][2] + 0.05 * H]), 'Head': J['Head'] + [0, -0.1 * H, 0]}
     bones = [('root', None), ('pelvis', 'root'), ('abdomen', 'pelvis'), ('Head', 'pelvis')]
-    allowed = {'body': ['pelvis', 'abdomen']}; names_leg = []
+    allowed = {'body': ['pelvis', 'abdomen'], 'abd': ['abdomen']}; names_leg = []
     for l in legs:
         a, b = 'leg_%s%d_a' % l['name'], 'leg_%s%d_b' % l['name']; J[a] = l['hip']; tails[a] = l['knee']; J[b] = l['knee']; tails[b] = l['tip']
         bones += [(a, 'pelvis'), (b, a)]; allowed['leg_%s%d' % l['name']] = [a, b]; names_leg.append(l['name'])
@@ -3010,6 +3021,11 @@ def rig_spider(ob, H, args):
             elif nm[1] == 2: ft[nm] = Vector((0.14 * H * sg * upn, -0.05 * H * upn - 0.3 * H * e, 0.36 * H * upn))
             elif nm[1] == 3: ft[nm] = Vector((0, -0.16 * H * e, 0.06 * H * bump(u, 0.34, 0.45)))
             else: ft[nm] = Vector((0, -0.1 * H * e, 0.04 * H * bump(u, 0.36, 0.47)))
+        RS = DRS.get('rear', 1.0)   # a scorpion keeps low: it lifts its claws and snaps them shut in front while the tail whips forward
+        if RS != 1.0:
+            for nm in ft: ft[nm] = Vector((ft[nm].x, ft[nm].y, ft[nm].z * (0.45 if nm[1] <= 2 else 1)))
+            return pose(body_t=Vector((0, 0.1 * H * upn - 0.24 * H * e, 0.15 * H * upn * RS - 0.03 * H * e)), pitch=-0.75 * RS * upn + 0.2 * e + shk, roll=shk,
+                        abd=-0.18 * upn + 0.5 * e, feet=ft, aim=am)
         return pose(body_t=Vector((0, 0.1 * H * upn - 0.28 * H * e, 0.15 * H * upn - 0.04 * H * e)), pitch=-0.75 * upn + 0.38 * e + shk, roll=shk,
                     abd=-0.45 * upn - 0.2 * e, puff=0.04 * upn, feet=ft, aim=am)
     clips['atk'] = (27, atk); clips['skill'] = (27, atk)
@@ -3036,6 +3052,16 @@ def rig_spider(ob, H, args):
         rt = pv - rr @ pv + Vector((0, 0, 0.14 * H * j * (1 - f) + (ztop - 2 * pz) * f + 0.04 * H * math.sin(math.pi * smooth(0.55, 0.7, u))))
         return pose(body_t=rt, root_r=rr, abd=0.25 * c, fk_legs=legs)
     clips['death'] = (48, death)
+
+    def death_drop(i):   # no flip (a scorpion's tail and claws would end up under it): it shudders, the legs give way outward, the body sinks to the ground, the tail tips over to one side
+        u = i / 48; sh = (1 - smooth(0.1, 0.5, u)) * math.sin(2 * math.pi * 7 * u); fall = smooth(0.12, 0.5, u); lie = smooth(0.4, 0.85, u); lt = math.sin(math.pi * smooth(0.82, 0.92, u))
+        gz = max(pz - 0.15 * H, 0.0); ft = {}
+        for k, nm in enumerate(LEGS):
+            o = tip0[nm] - Vh('pelvis'); o = Vector((o.x, o.y, 0)).normalized(); up_ = sgn(nm) > 0   # it keels over to its right: the left legs come off the ground and curl
+            ft[nm] = o * ((0.16 if not up_ else -0.05) * H * fall + 0.02 * H * sh * (1 - fall)) + Vector((0, 0, 0.06 * H * abs(sh) * (1 - fall) * (k % 2) + (0.16 * H * lie if up_ else 0) + 0.015 * H * lt * (k % 3 == 0)))
+        return pose(body_t=Vector((-0.06 * H * lie, 0, -gz * fall + 0.03 * H * sh * (1 - fall))), roll=0.12 * sh * (1 - fall) - 0.5 * lie, pitch=0.08 * fall,
+                    abd=0.12 * fall - 0.3 * lie, abd_roll=-0.95 * lie - 0.06 * lt, feet=ft)
+    if DRS.get('death') == 'drop': clips['death'] = (48, death_drop)
     info = {'frames': {}}
     for nm in ('idle', 'walk', 'atk', 'skill', 'hit', 'death'):
         k, pf = clips[nm]; bake(arm, nm, k, pf); info['frames'][nm] = k
