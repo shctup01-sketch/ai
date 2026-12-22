@@ -412,3 +412,12 @@ test('the quests run on to Lv70: one for each hunting ground, none that asks for
   assert.equal(ops.op_quest(d, { qi: i }).err, 'not_done'); ops.qk(d, q.ev, 0, 0); const g0 = d.gold, r = ops.op_quest(d, { qi: i }); assert.ok(r.r, JSON.stringify(r)); assert.equal(d.gold - g0, q.rw.gold); assert.equal(d.qi, i + 1); assert.equal(d.qa, 0);
   assert.equal(ops.op_quest(d, { qi: i }).err, 'no_quest', 'not twice');
 });
+
+test('a quest taken starts its count at nothing: kills left over from an older quest never finish a new one', () => {
+  const { Ops } = require('../src/ops'), ops = Object.create(Ops.prototype), prev = E.fresh({ ch: 'knight_m' }, 'knight_m'); prev.qi = 3; prev.qa = 0; prev._sv = { gs: 0, qn: 47 };   /* 47 spiders of the old repeatable quest */
+  const next = JSON.parse(JSON.stringify(prev)); next.qa = 1; E.guard(prev, next, 0); assert.equal(next._sv.qn, 0); assert.equal(ops.op_quest(next, { qi: 3 }).err, 'not_done');
+  // a count in the making is kept by an ordinary save
+  next._sv.qn = 12; const n2 = JSON.parse(JSON.stringify(next)); n2._sv = undefined; E.guard(next, n2, 0); assert.equal(n2._sv.qn, 12);
+  // dropping back to an earlier quest clears it too
+  const n3 = JSON.parse(JSON.stringify(n2)); n3.qi = 2; E.guard(n2, n3, 0); assert.equal(n3._sv.qn, 0);
+});

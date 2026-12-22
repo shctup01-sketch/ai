@@ -61,6 +61,7 @@ function guard(prev, next, cash) {
   if (!(num(next.gold) >= 0) || num(next.gold) > num(prev.gold)) { if (num(next.gold) !== num(prev.gold)) fixed.push('gold'); next.gold = prev.gold; }
   next.gold = int(next.gold);
   for (const k of ['bx', 'qi', 'kills']) if (!(num(next[k]) >= 0) || num(next[k]) > num(prev[k])) next[k] = prev[k];
+  if ((!prev.qa && next.qa) || int(next.qi) !== int(prev.qi)) next._sv.qn = 0;   /* a quest taken (or another quest than before): its count starts at nothing, whatever an older quest left behind */
   if (num(next.cbl) > num(prev.cbl)) { next.cbl = prev.cbl; fixed.push('cbl'); }
   if (num(next.qGoal) !== num(prev.qGoal)) next.qGoal = prev.qGoal;
   for (const k of ['cb', 'cdf']) next[k] = prev[k];
