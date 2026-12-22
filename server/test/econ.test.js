@@ -165,18 +165,30 @@ test('혈맹: shared guild — create, join, attendance, donate, warehouse, shop
     const t2 = (await T.call('POST', '/api/register', { id: 'member1', pw: 'abc123' })).j.tok, c2 = (await T.call('POST', '/api/char', { srv: 'draen', ch: 'archer_f', nm: '궁수', data: {} }, t2)).j.cid;
     const op2 = (op, a) => T.call('POST', '/api/op/' + c2, { op, a }, t2);
     r = await op2('gls', {}); assert.equal(r.j.r.L.length, 1); assert.equal(r.j.r.L[0].n, '새벽');
-    r = await op2('gjoin', { gid: r.j.r.L[0].gid }); assert.ok(!r.j.err); assert.equal(r.j.r.gd.mem.length, 1); assert.equal(r.j.r.gd.mem[0].n, '용사');
+    // joining is asking: nothing until the lord says yes; only the lord may say it; the lord sees who asked
+    const gid = r.j.r.L[0].gid; r = await op2('gjoin', { gid }); assert.ok(!r.j.err); assert.equal(r.j.r.gd, null); assert.equal(r.j.r.ap, gid); assert.equal((await op2('gme', {})).j.r.gd, null); assert.equal((await op2('gget', { i: 0 })).j.err, 'no_guild');
+    assert.equal((await op2('gapp', { n: '궁수', ok: 1 })).j.err, 'no_guild'); r = await T.op('gme', {}); assert.deepEqual(r.j.r.gd.app.map(o => o.n), ['궁수']);
+    r = await T.op('gapp', { n: '궁수', ok: 0 }); assert.equal(r.j.r.gd.app.length, 0); assert.equal((await op2('gme', {})).j.r.gd, null); await op2('gjoin', { gid });
+    r = await T.op('gapp', { n: '궁수', ok: 1 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.r.gd.mem.length, 1); assert.equal((await T.op('gapp', { n: '궁수', ok: 1 })).j.err, 'gone');
+    r = await op2('gme', {}); assert.equal(r.j.r.gd.mem.length, 1); assert.equal(r.j.r.gd.mem[0].n, '용사'); assert.equal(r.j.r.gd.app.length, 0);
     r = await op2('gday', {}); assert.equal(r.j.r.gd.pt, 50); r = await op2('gday', {}); assert.equal(r.j.err, 'done');
     r = await T.op('gdon', { v: 100000 }); assert.equal(r.j.r.gd.pt, 1000); assert.equal(r.j.r.gd.lv, 1); assert.equal(r.j.r.gd.ex, 10500);
     // warehouse: the member deposits 10 potions, the lord takes them
     r = await op2('gput', { c: 'c_hp1' }); assert.equal(r.j.g.pot, 0); assert.equal(r.j.r.gd.wh[0].n, 10);
+    assert.equal(r.j.r.gd.wh[0].mine, 1); assert.ok(!('by' in r.j.r.gd.wh[0]));
     r = await T.op('gget', { i: 0, id: 'hp1' }); assert.equal(r.j.g.pot, 20); assert.equal(r.j.r.gd.wh.length, 0);
+    // a member takes out only what they put in: the lord's pile stays, and a pile is kept for each who put it there
+    r = await T.op('gput', { c: 'c_hp1' }); assert.equal(r.j.r.gd.wh[0].n, 20); r = await op2('gget', { i: 0, id: 'hp1' }); assert.equal(r.j.err, 'wh_own'); assert.equal((await T.op('gme', {})).j.r.gd.wh[0].n, 20);
+    r = await T.op('gget', { i: 0, id: 'hp1' }); assert.equal(r.j.g.pot, 20);
     r = await T.op('gbuy', { i: 0 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.r.gd.pt, 1000 - 60);
     r = await T.op('gnt', { t: '모두 환영' }); assert.equal(r.j.r.gd.nt, '모두 환영'); r = await op2('gnt', { t: 'x' }); assert.equal(r.j.err, 'lord');
     // hunting: kills feed the guild
     const ex0 = (await op2('gme', {})).j.r.gd.ex; await op2('kill', { k: [{ t: 'w01', x: 0, z: 0 }, { t: 'w01', x: 0, z: 0 }] }); assert.ok((await op2('gme', {})).j.r.gd.ex > ex0);
     // the member leaves with their own deposits; the lord leaving dissolves it
     await op2('gput', { c: 'c_hp1' }).catch(() => {}); r = await op2('gleave', {}); assert.equal(r.j.r.gd, null);
+    // leaving and coming back: a day's wait before asking again, and no second attendance that day
+    r = await op2('gjoin', { gid }); assert.equal(r.j.err, 'g_wait'); const d2 = JSON.parse(T.db.char(c2).data); assert.ok(d2._sv.gout > 0 && d2._sv.gday > 0); d2._sv.gout = 1; T.db.saveChar('member1', c2, d2);
+    r = await op2('gjoin', { gid }); assert.ok(!r.j.err, JSON.stringify(r.j)); await T.op('gapp', { n: '궁수', ok: 1 }); r = await op2('gday', {}); assert.equal(r.j.err, 'done'); assert.equal((await op2('gme', {})).j.r.gd.pt, 0);
     r = await T.op('gleave', {}); assert.equal(r.j.r.gone, 1); r = await op2('gls', {}); assert.equal(r.j.r.L.length, 0);
   } finally { T.stop(); }
 });
@@ -428,4 +440,15 @@ test('a quest taken starts its count at nothing: kills left over from an older q
 
 test('a new character is on the present quest line, and a save cannot take that mark away (the one-time move of old characters never runs on it again)', () => {
   const d = E.fresh({ ch: 'knight_m' }, 'knight_m'); assert.equal(d.qv, 4); const n = JSON.parse(JSON.stringify(d)); delete n.qv; E.guard(d, n, 0); assert.equal(n.qv, 4); const m = JSON.parse(JSON.stringify(d)); m.qv = 0; E.guard(d, m, 0); assert.equal(m.qv, 4);
+});
+
+test('Lv41~70: enchant scrolls of ordinary monsters are on the weekly share by ten-level band; the four high bosses have tables of their own with scrolls for certain', () => {
+  const D = E.GD.DROP, B = E.GD.BOSSDROP;
+  for (const k in D) { const T = E.MT[k]; if (!T || T.lv <= 40) continue; assert.ok(!D[k][2].some(r => r[0] === '@e'), k);
+    for (const r of D[k][2]) if (r[0] === 'scrA' || r[0] === 'scrW') { if (T.boss) assert.ok(r[1] >= 1, k); else assert.equal(r[5], r[0] === 'scrA' ? 'Z' : 'D', k); } }
+  for (const k of ['boss_glacier', 'boss_heart', 'boss_jailer', 'boss_tower']) { assert.ok(B[k].some(r => r[0] === 'scrA' && r[1] === 1 && r[2] >= 2), k); assert.ok(B[k].some(r => r[0] === 'scrW' && r[1] === 1), k); assert.ok(B[k].some(r => /^bk_/.test(r[0])), k + ' books'); assert.ok(E.MT[k].gold > 0 && E.MT[k].gc > 0, k + ' ruen'); }
+  // a band of its own for 41~50, 51~60, 61~70: kills in one do not thin the chance of another
+  let t = Date.UTC(2026, 11, 21, 3); const W = new Weekly({ now: () => t }), zl = k => D[k][2].find(r => r[5] === 'Z');
+  for (let i = 0; i < 1000; i++) W.count('s', E.MT.w45, 45, t); t += 7 * 86400e3;
+  assert.ok(Math.abs(W.p('s', zl('w45'), E.MT.w45, t) - Math.min(14 / 1000, zl('w45')[1] * 10)) < 1e-9); assert.equal(W.p('s', zl('w55'), E.MT.w55, t), zl('w55')[1]); assert.equal(W.p('s', zl('w70'), E.MT.w70, t), zl('w70')[1]);
 });

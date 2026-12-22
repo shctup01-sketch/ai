@@ -64,7 +64,7 @@ test('the grade sets how often a book comes: lower grades far more often, at mon
   for (const g of [0, 1, 2]) { skc.set('mage:s3', { grade: g }, 'o'); got.push(count(skc, 'x_bone_captain', 'bk_mage_s3', n, 5 + g)); }
   assert.ok(got[0] > got[1] && got[1] > got[2], got.join(' ')); assert.ok(Math.abs(got[0] - n / 20000) < 14, got.join(' '));
   skc.set('mage:s3', { grade: 4 }, 'o'); assert.strictEqual(skc.chance('bk_mage_s3', 0), 1 / 2000000);
-  const boss = 'boss_heart', b = []; assert.ok(E.GD.DROP[boss][2].some(r => r[0] === 'bk_archer_a_rain'));
+  const boss = 'boss_heart', b = []; assert.ok(E.GD.BOSSDROP[boss].some(r => r[0] === 'bk_archer_a_rain'));
   for (const g of [0, 4]) { skc.set('archer:a_rain', { grade: g }, 'o'); b.push(count(skc, boss, 'bk_archer_a_rain', 3000, 9)); }
   assert.ok(Math.abs(b[0] - 750) < 80 && Math.abs(b[1] - 25) < 16, b.join(' '));
   skc.set('archer:a_rain', { grade: 0 }, 'o'); assert.strictEqual(skc.weekMul('bk_archer_a_rain'), 2); skc.set('archer:a_rain', { grade: 4 }, 'o'); assert.strictEqual(skc.weekMul('bk_archer_a_rain'), 0.1);

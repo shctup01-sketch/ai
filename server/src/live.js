@@ -36,6 +36,8 @@ const CCX = (() => { const D = E.GD.SKD || {}, o = {}, f = (c, id, C) => { const
   f('archer', 'a_trap', { root: 3, n: 1, w: 63, one: 1 }); f('archer', 'a_frost', { stun: 2.5, slow: 4, n: 12, w: 23 });
   f('mage', 'm_frost', { slow: 3, n: 2, w: 4 }); f('mage', 'm_prison', { stun: 2.5, n: 12, w: 4 }); f('mage', 'm_judge', { stun: 0.5, n: 8, w: 4 }); f('mage', 'm_chain', { stun: 0.15, n: 8, w: 3 });
   f('mage', 'm_tornado', { slow: 0.6, n: 80, w: 5 }); f('mage', 'm_hole', { slow: 0.25, n: 400, w: 9 }); f('mage', 'm_blizzard', { slow: 1, n: 200, w: 7 }); return o; })();
+const DMG_RATE = 0.25, DMG_BANK = 10;   /* damage a second = a quarter of the one-hit bound; ten seconds of it may be saved up */
+const PET_SK = (() => { const L = []; for (const c in E.GD.SKD || {}) for (const k of E.GD.SKD[c]) if (k.job === 'd' && / 소환$/.test(k.n || '')) L.push(k.id); return L; })(), PET_HP = [60, 24], PET_BACK = 5;   /* the summoning skills; the sturdiest summon's HP (base, per level); seconds a fallen one stays away */
 const CCK = ['stun', 'slow', 'root'], PROC = { stun: v => ({ stun: v, cost: 1 }), slow: v => ({ slow: v, cost: 1 }), chain: v => ({ stun: 0.15, cost: 1 / Math.max(1, v) }) };   /* a weapon's own chance effect */
 const FORMS = { n_wform: 'w15', n_bform: 'w33' }, TWO = /^(s2|ax2|mc2|sp2)$/;
 const SKNET = (() => { const L = [], D = E.GD.SKD || {}; for (const c of Object.keys(D).sort()) for (const k of D[c]) if (!L.includes(k.id)) L.push(k.id); return L; })();
@@ -66,7 +68,8 @@ class Live {
   constructor({ cfg, db, ipOf, tickets, terrain }) {
     this.cfg = cfg; this.db = db; this.ipOf = ipOf; this.tickets = tickets || null;
     if (this.tickets && terrain === undefined) { try { terrain = new Terrain(); } catch (e) { console.error('[live] no terrain, monsters stay on the clients:', e.message); terrain = null; this.tickets = null; } }
-    this.terrain = terrain || null; this.lastPos = new Map(); this.bossSt = null; if (db && db.d) { try { this.bossSt = new BossState(db); } catch (e) { console.error('[live] boss times are not kept:', e.message); } }
+    this.terrain = terrain || null; this.lastPos = new Map(); this.posQ = null;
+    if (db && db.d) { try { db.d.exec('CREATE TABLE IF NOT EXISTS char_pos (cid TEXT PRIMARY KEY, x INTEGER NOT NULL, z INTEGER NOT NULL)'); this.posQ = { get: db.d.prepare('SELECT x, z FROM char_pos WHERE cid = ?'), set: db.d.prepare('INSERT INTO char_pos (cid, x, z) VALUES (?, ?, ?) ON CONFLICT (cid) DO UPDATE SET x = excluded.x, z = excluded.z') }; } catch (e) { console.error('[live] positions are not kept:', e.message); } }   /* where each character was last seen, kept over a restart */ this.bossSt = null; if (db && db.d) { try { this.bossSt = new BossState(db); } catch (e) { console.error('[live] boss times are not kept:', e.message); } }
     this.realms = new Map(); this.byAcc = new Map(); this.byName = new Map(); this.all = new Set(); this.nextId = 1; this.tk = 0;
     this.stats = { joins: 0, msgs: 0, chat: 0, out: 0 };
     this.tickT = setInterval(() => this.tick(), 100); this.tickT.unref && this.tickT.unref();
@@ -126,7 +129,7 @@ class Live {
       a.mo = p.morS || ''; p.ap = a; p.av++; return; }
     if (m.t === 'chat') return this.chat(p, m, now);
     if (m.t === 'h') return this.hits(p, m, now);
-    if (m.t === 'pt') return this.petsOf(p, m);
+    if (m.t === 'pt') return this.petsOf(p, m, now);
     if (m.t === 'tp') return this.tpAsk(p, m, now);
     // a skill was cast: those who see the caster are told which and where, in their next snapshot (the look only: no numbers,
     // what it hits is judged as before). At most a few a second each; the point must be near the caster.
@@ -191,6 +194,9 @@ class Live {
       const pi = h[4] == null ? -1 : h[4] | 0, pet = pi >= 0 ? (p.pets || [])[pi] : null; if (pi >= 0 && (!pet || pet.dead)) continue; const by = pet || p;
       if (Math.hypot(mob.x - by.x / 100, mob.z - by.z / 100) > 18 + mob.r) continue;
       let v = Math.max(0, Math.min(p.cap || 0, Math.floor(+h[1] || 0))), chill = 0, pull = null;
+      /* all the damage one player (summons included) may deal in a second: a quarter of the one-hit bound, with ten seconds' worth banked for a burst over many monsters.
+         A fair weapon deals about a tenth of this on one target; hits past it count for what is left, then nothing */
+      { const R = (p.cap || 0) * DMG_RATE; if (p.dmB == null) { p.dmB = R * DMG_BANK; p.dmT = now; } p.dmB = Math.min(R * DMG_BANK, p.dmB + (now - p.dmT) * R); p.dmT = now; if (v > p.dmB) { v = Math.floor(p.dmB); p.dmCut = (p.dmCut || 0) + 1; } p.dmB -= v; }
       if (!pet && +h[6] > 0) {   /* frost arrow: whether it takes is rolled here, by the monster's MR and the levels (the client's magHit) - dodged altogether, or hit and frozen. The caster is told which */
         const ok = this.ticket(p, 'a_ice', now) && Math.random() < Math.max(0.05, Math.min(0.95, 0.92 + ((p.lvS || 1) - mob.T.lv) * 0.02 - (mob.T.mr || 0) * 0.006));
         if (ok) chill = 10; else v = 0; this.send(p, { t: 'ice', m: mob.id, ok: ok ? 1 : 0 }); }
@@ -204,9 +210,15 @@ class Live {
       W.hurt(p, mob, v, st, sl, pet, ro, chill, pull); }
   }
   // the player's summons: [[index, x cm, z cm], ...] — those not listed are gone (fallen or sent away). Within 40 m of their owner
-  petsOf(p, m) { if (!Array.isArray(m.L)) return; const was = p.pets || [], now = []; for (const r of m.L.slice(0, 6)) { if (!Array.isArray(r)) continue; const i = r[0] | 0, x = num(r[1], 1e8), z = num(r[2], 1e8); if (i < 0 || i > 5 || x == null || z == null || Math.hypot(x - p.x, z - p.z) > 4000) continue;
+  // Only a druid has them, and no more than the summoning skills learned. Each has HP by the server's count (the most a summon of the owner's level can have,
+  // mending slowly): monsters' blows take it down, and one that falls is gone for PET_BACK seconds (the summoning skill's cooldown) whatever the client says
+  petsOf(p, m, t) { if (!Array.isArray(m.L)) return; const was = p.pets || [], now = [], T = t == null ? Date.now() / 1000 : t; let max = 0; if (p.jobS === 'd' && p.skl) for (const k of PET_SK) if (p.skl.has(k)) max++;
+    const H = p.petH || (p.petH = []), cap = PET_HP[0] + PET_HP[1] * (p.lvS || 1);
+    for (const r of m.L.slice(0, 6)) { if (!Array.isArray(r)) continue; const i = r[0] | 0, x = num(r[1], 1e8), z = num(r[2], 1e8); if (i < 0 || i >= max || x == null || z == null || Math.hypot(x - p.x, z - p.z) > 4000) continue;
+      const h = H[i] || (H[i] = { hp: cap, t: T, back: 0 }); if (T < h.back) continue; h.hp = Math.min(cap, (h.hp <= 0 ? cap : h.hp) + (T - h.t) * cap * 0.03); h.t = T;
       const o = was[i] && !was[i].dead ? was[i] : { pet: 1, i, own: p, dead: false, def: {} }; o.x = x; o.z = z; now[i] = o; }
     for (const o of was) if (o && now[o.i] !== o) o.dead = true; p.pets = now; }
+  petHurt(q, v, t) { const p = q.own, h = p.petH && p.petH[q.i]; if (!h || q.dead) return; h.hp -= v; if (h.hp <= 0) { q.dead = true; h.back = t + PET_BACK; if (p.pets && p.pets[q.i] === q) p.pets[q.i] = undefined; this.send(p, { t: 'pd', i: q.i }); } }
   // the player's HP as the server sees it: the client's word, less the monsters' blows, and healing no faster than potions, skills and
   // regeneration can (a bank of 1.5x max HP refilled at 30% of max + 40 a second, which also covers shields and damage cuts).
   // Down by the server's count: no more hits from them and the monsters leave them, until their client has shown them down and back up
@@ -234,7 +246,11 @@ class Live {
     p.id = this.nextId++; p.acc = acc; p.cid = row.cid; p.nm = row.nm; p.realm = this.realm(row.srv);
     p.x = num(m.x, 1e8) || 0; p.z = num(m.z, 1e8) || 0; p.d = (m.d | 0) & 7; p.ap = cleanAp(m.ap, row.ch); p.fillT = Date.now() / 1000 + 3; p.ch = row.ch; p.det = this.detOf(row, m.det);
     // back in the world: where the server last saw this character, unless the client starts at a place anyone may be sent to
-    const lp = this.lastPos.get(row.cid); let moved = false; if (lp && this.terrain && Math.hypot(lp[0] - p.x, lp[1] - p.z) > 3000 && !this.jumpOk(1e9, 1e9, p.x / 100, p.z / 100)) { p.x = lp[0]; p.z = lp[1]; moved = true; }
+    // A character the server has never seen starts where new characters and arrivals do (the client's word only if it is such a place), else at the first town.
+    let lp = this.lastPos.get(row.cid), moved = false; if (!lp && this.posQ) { const r = this.posQ.get.get(row.cid); if (r) lp = [Number(r.x), Number(r.z)]; }
+    if (this.terrain && !this.jumpOk(1e9, 1e9, p.x / 100, p.z / 100)) {
+      if (lp) { if (Math.hypot(lp[0] - p.x, lp[1] - p.z) > 3000) { p.x = lp[0]; p.z = lp[1]; moved = true; } }
+      else { const h = (this.terrain.town.spawn || {}).hero || (this.terrain.world.towns[0] || {}).p || [0, 0]; p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); moved = true; } }
     if (this.terrain && this.terrain.lockLv && this.terrain.locked(p.x / 100, p.z / 100)) { const h = (this.terrain.world.towns[0] || {}).p || [0, 0]; p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); moved = true; }   /* enters at a closed ground: the first town */
     { p.morS = null; const c = this.capSet(p, row); p.def.lv = c.lv; p.capT = Date.now(); }
     p.realm.ps.set(p.id, p); p.realm.place(p); this.byAcc.set(acc, p); this.byName.set(row.srv + ':' + row.nm.toLowerCase(), p); this.stats.joins++; if (this.rec) this.rec.sessStart(p.cid, row.srv, p.ip);
@@ -244,7 +260,7 @@ class Live {
   leave(p) {
     if (!this.all.delete(p)) return; clearTimeout(p.helloT); if (!p.id) return;
     if (this.rec) this.rec.sessEnd(p.cid);
-    const r = p.realm; r.ps.delete(p.id); r.unplace(p); this.lastPos.set(p.cid, [p.x, p.z]); if (this.lastPos.size > 50000) this.lastPos.delete(this.lastPos.keys().next().value);
+    const r = p.realm; r.ps.delete(p.id); r.unplace(p); this.lastPos.set(p.cid, [p.x, p.z]); if (this.posQ) { try { this.posQ.set.run(p.cid, Math.round(p.x), Math.round(p.z)); } catch (e) {} } if (this.lastPos.size > 50000) this.lastPos.delete(this.lastPos.keys().next().value);
     if (this.byAcc.get(p.acc) === p) this.byAcc.delete(p.acc);
     const k = r.id + ':' + p.nm.toLowerCase(); if (this.byName.get(k) === p) this.byName.delete(k);
     for (const q of r.ps.values()) if (q.seen.delete(p.id)) (q.gone || (q.gone = [])).push(p.id);
@@ -273,7 +289,7 @@ class Live {
     for (const r of this.realms.values()) { if (!r.wild || !r.ps.size) continue; const ps = [...r.ps.values()];
       for (const p of ps) if ((p.id + this.tk) % 50 === 0) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* each player once every 5 s, spread over the ticks instead of everyone in one */
       const now = Date.now() / 1000;
-      for (const [q, mob, v, k] of r.wild.tick(0.1, ps)) { if (q.pet) { this.send(q.own, { t: 'mh', id: mob.id, v, k, pt: q.i }); continue; }
+      for (const [q, mob, v, k] of r.wild.tick(0.1, ps)) { if (q.pet) { this.send(q.own, { t: 'mh', id: mob.id, v, k, pt: q.i }); this.petHurt(q, v, now); continue; }
         if (k[0] === 'd' && k[1] === 'b' && k[2] === ':') { this.send(q, { t: 'db', id: mob.id, k: k.slice(3), lv: mob.lv }); continue; }   /* a debuff that took: the client shows and runs it */
         this.send(q, { t: 'mh', id: mob.id, v, k }); if (q.hpE != null && !q.down) q.hpE -= v; }
       for (const p of ps) if (!p.down && !p.dead && p.hpE != null && p.hpE <= 0 && now - (p.hpT || 0) > 1.5) this.down(p); }

@@ -179,7 +179,19 @@ for mid, T in MT.items():
 HIGH = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'high41.json'), encoding='utf-8'))
 for mid, v in HIGH.items():
     assert mid in MT and MT[mid]['lv'] > 40, mid
-    OUT[mid] = [v[0], v[1], [[e[0], r4(e[1] * 0.05)] + e[2:] if e[0] in BAND and e[1] < 1 else e for e in v[2] if e[0] not in GONE]]
+    L = [[e[0], r4(e[1] * 0.05)] + e[2:] if e[0] in BAND and e[1] < 1 else e for e in v[2] if e[0] not in GONE]
+    # 강화 주문서(@e: 무기 40% · 방어구 60%)는 Lv41 이상에서도 주간 몫에 묶는다 (Z 방어구 · D 무기): 몬스터에게서는 귀하게, 우두머리에게서는 확정으로
+    pe = sum(e[1] for e in L if e[0] == '@e'); L = [e for e in L if e[0] != '@e']
+    if pe: L += [['scrA', r4(pe * 0.6), 1, 1, 0, 'Z'], ['scrW', r4(pe * 0.4), 1, 1, 0, 'D']]
+    OUT[mid] = [v[0], v[1], L]
+# Lv41 이상의 우두머리 넷: 남의 표(drop: 'w50' …)를 빌리지 않고 전용 표를 갖는다 - 확정 주문서 · 마력석 + 그 사냥터의 이름난 장비(마리당 1/14, 여덟 가지인 흑요석 장비는 1/20)
+BOSS70 = {'boss_glacier': (2, 2, [['m_mstone', 1, 3, 5], ['m_hstone', 1, 1, 2]], 14, 'sw_sand rg_golem bl_earth'),
+          'boss_heart': (3, 2, [['m_mstone', 1, 4, 6], ['m_hstone', 1, 2, 3]], 14, 'sw_witch ar_witch hm_witch hm_wknight gl_witch'),
+          'boss_jailer': (3, 3, [['m_mstone', 1, 5, 7], ['m_hstone', 1, 2, 4]], 20, 'gs_obsid sw_obsid bw_obsid st_obsid ar_obsid mc_fire er_flame bl_fire'),
+          'boss_tower': (3, 3, [['m_mstone', 1, 5, 7], ['m_hstone', 1, 2, 4]], 20, 'gs_obsid sw_obsid bw_obsid st_obsid ar_obsid mc_fire er_flame bl_fire')}
+for mid, (za, zw, mats, den, gear) in BOSS70.items():
+    assert mid in MT and MT[mid].get('boss') and all(i in IT for i in gear.split()) and all(m[0] in IT for m in mats), mid
+    BOSSOUT[mid] = [['scrA', 1, za, za], ['scrW', 1, zw, zw]] + mats + [[i, r4(1 / den), 0, 0, 1] for i in gear.split()]
 assert not [m for m in OUT if MT[m]['lv'] > 40 and m not in HIGH]
 ALLD = list(OUT.values()) + [[0, 1, v] for v in BOSSOUT.values()]
 never = [i for i in BAND if not i.endswith('_app') and i not in ('ar_robe', 'hm_cap', 'sd_wood', 'bt_leather') and not any(e[0] == i for v in ALLD for e in v[2])]

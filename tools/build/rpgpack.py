@@ -124,3 +124,9 @@ man['d'] = {k if k != '.' else '': v.hexdigest()[:10] for k, v in sorted(dh.item
 json.dump(man, open(os.path.join(ROOT, 'pak.json'), 'w'), separators=(',', ':'))
 json.dump(loose, open(os.path.join(ROOT, 'pre.json'), 'w'), separators=(',', ':'))
 print('packed %d files into %d packs; %d folders hashed; pak.json %d KB' % (n0, n1, len(man['d']), os.path.getsize(os.path.join(ROOT, 'pak.json')) // 1024))
+# ver.txt: the build number alone (index.html "AY = 60, V = <n>"), a few bytes: the open game asks for this every few minutes to learn of an update,
+# instead of downloading the whole page each time. Written after the walk above, so it is in no list of files to keep on the device
+import re as _re
+_m = _re.search(r'AY = 60, V = (\d+)', open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read())
+if _m: open(os.path.join(ROOT, 'ver.txt'), 'w').write(_m.group(1))
+

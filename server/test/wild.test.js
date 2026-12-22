@@ -42,7 +42,8 @@ async function boot() {
   const port = srv.address().port, url = `ws://127.0.0.1:${port}/live`;
   const acct = async (id, nm) => { const r = await db.register(id, 'abc123'); const c = db.createChar(id, 'draen', 'knight_m', nm, { lv: 30 }, 30); return { tok: r.tok, cid: c.cid }; };
   const op = async (a, o, arg) => { const r = await fetch(`http://127.0.0.1:${port}/api/op/${a.cid}`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + a.tok }, body: JSON.stringify({ op: o, a: arg }) }); return r.json(); };
-  const join = (a, x, z) => new Promise((ok, no) => { const ws = new WebSocket(url), box = [];
+  // fresh: 1 = a character the server has never seen (else: as if the server last saw them at x, z - a character starts where the server knows it to be)
+  const join = (a, x, z, fresh) => new Promise((ok, no) => { if (!fresh && !live.lastPos.has(a.cid)) live.lastPos.set(a.cid, [x, z]); const ws = new WebSocket(url), box = [];
     ws.on('message', d => box.push(JSON.parse(d))); ws.on('error', no);
     ws.on('open', () => ws.send(JSON.stringify({ t: 'hi', v: VERSION, tok: a.tok, cid: a.cid, x, z, ap: { lk: 'knight_m', ly: [], lv: 30 } })));
     const c = { ws, box, send: o => ws.send(JSON.stringify(o)), wait: async (f, ms = 3000) => { const t = Date.now(); for (;;) { const i = box.findIndex(f); if (i >= 0) return box.splice(i, 1)[0]; if (Date.now() - t > ms) return null; await new Promise(r => setTimeout(r, 20)); } } };
@@ -102,6 +103,7 @@ test('live: a pet that strikes draws the monster, which then bites the pet; a cl
   const B = await boot();
   try {
     const ka = await B.acct('pppp', '소환'), a = await B.join(ka, -9504, 5544); const sa = await a.wait(m => m.t === 's' && m.ma);
+    for (const q of B.live.realms.get('draen').ps.values()) { q.jobS = 'd'; q.skl = new Set(['n_wolf']); }   /* a druid who learned the wolf (summons are theirs alone) */
     const W = B.live.realms.get('draen').wild, m = [...W.mobs.values()][0]; m.T = Object.assign({}, m.T, { at: [100, 300], dmg: [1, 2, 0] });
     const mx = Math.round(m.x * 100), mz = Math.round(m.z * 100);
     B.put(a, mx + 300, mz); a.send({ t: 'mv', x: mx + 300, z: mz, d: 0, a: 0, f: 0, h: 100, hm: 100 }); a.send({ t: 'pt', L: [[0, mx + 100, mz]] }); await new Promise(r => setTimeout(r, 150));
@@ -244,6 +246,8 @@ test('a boss down: everyone who did a fair part gets a ticket (EXP); who barely 
   const g1 = pick('p3', [gold.d, gold.d]); assert.equal(g1[0].n, gold.n); assert.equal(g1[1].no, 'gone', 'not twice'); assert.equal(D.p3.gold, gold.n); assert.equal(pick('p1', [gold.d])[0].no, 'gone'); assert.deepEqual(sent[1], { t: 'gx', d: gold.d });
   now += 29e3; assert.equal(pick('p4', [item.d])[0].no, 'prio'); now += 2e3; const g2 = pick('p4', [item.d]); assert.equal(g2[0].id, item.id); assert.ok(D.p4.bag.find(x => x.id === item.id) || D.p4[item.id] >= 1 || E.have(D.p4, item.id) > 0); assert.equal(pick('p2', [item.d])[0].no, 'gone');
   const rest = ids.filter(i => i !== gold.d && i !== item.d); now += 300e3; if (rest.length) assert.equal(pick('p1', [rest[0]])[0].no, 'gone', 'gone after five minutes');
+  // a ticket brought late (they live ten minutes) finds the spoils gone: no second set, and nothing told to those near
+  now += 200e3; const n0 = sent.length, late = kill('p4'); assert.ok(late.exp > 0); assert.deepEqual(late.drops, []); assert.equal(sent.length, n0); assert.equal(O.ground.size, 0);
 });
 
 test('magic resistance dodges at most 40 points of a monster spell, and of a debuff (50% + 2% a level, never under 5%)', () => {
@@ -451,4 +455,33 @@ test('grounds can be closed by level with one setting (off by default: everythin
   const q = { cid: 'b', x: Math.round(z51.c[0] * 100), z: Math.round(z51.c[1] * 100), fillT: 0, realm: { wild: W } }; for (let i = 0; i < 5; i++) W.tick(0.1, [q]); assert.equal(W.near(q).filter(m => !m.T.boss).length, 0);
   // the one setting
   T.setLock(0); assert.ok(!T.locked(z51.c[0], z51.c[1])); assert.equal(new Wild(T, { ticket: () => 'x' }).fixed.filter(f => f.boss).length, types.length + 5); T.setLock(51);
+});
+
+test('live: the damage one player deals in a second is bounded; summons only for a druid who learned them, with HP by the server', () => {
+  const W = new Wild(ter(), { ticket: () => 'x' }), sent = [], L = Object.create(Live.prototype); L.terrain = ter(); L.send = (p, o) => sent.push(o);
+  const p = { cid: 'a', x: -9504, z: 5544, fillT: Date.now() / 1000 + 3, def: {}, realm: { wild: W }, hits: { take: () => true }, cap: 400, lvS: 40, clsS: 'archer', jobS: 'r', skl: new Set(['n_wolf', 'n_bear']) };
+  W.tick(0.1, [p]); const m = W.near(p).find(q => !q.T.boss && !q.dead); assert.ok(m); m.hp = m.max = 1e7; p.x = Math.round(m.x * 100) + 200; p.z = Math.round(m.z * 100);
+  // forty hits at the one-hit bound in one moment: no more than the bank (10 s x cap/4) goes in; then cap/4 a second
+  let t = 1000; const blast = () => L.hits(p, { L: Array.from({ length: 24 }, () => [m.id, 400, 0, 0, -1, 0]) }, t), lost = () => m.max - m.hp;
+  blast(); blast(); assert.equal(lost(), 1000); blast(); assert.equal(lost(), 1000);
+  for (let i = 0; i < 100; i++) { t += 0.1; blast(); m.hp = Math.max(m.hp, 1e6); } assert.ok(Math.abs(lost() - 2000) <= 2, 'in ten seconds ' + lost());
+  // a fair player (a tenth of that) loses nothing
+  const h0 = m.hp; for (let i = 0; i < 100; i++) { t += 1; L.hits(p, { L: [[m.id, 30, 0, 0, -1, 0]] }, t); } assert.equal(h0 - m.hp, 3000);
+  // summons: a ranger has none whatever the client lists; a druid as many as the summoning skills learned
+  const list = n => L.petsOf(p, { L: Array.from({ length: n }, (_, i) => [i, p.x + 50, p.z]) }, t), alive = () => (p.pets || []).filter(q => q && !q.dead).length;
+  list(6); assert.equal(alive(), 0); p.jobS = 'd'; list(6); assert.equal(alive(), 2); p.skl = new Set(['n_wolf']); list(6); assert.equal(alive(), 1);
+  // the server counts a summon's HP: it falls by the monsters' blows though the client keeps listing it, and stays away for a while
+  const q = p.pets[0], cap = 60 + 24 * 40; L.petHurt(q, cap - 1, t); assert.equal(q.dead, false); L.petHurt(q, 5, t); assert.equal(q.dead, true); assert.deepEqual(sent.pop(), { t: 'pd', i: 0 });
+  t += 1; list(1); assert.equal(alive(), 0); t += 5; list(1); assert.equal(alive(), 1); assert.ok(p.petH[0].hp === cap);
+});
+
+test('live: a character starts where the server last saw it, kept over a restart; one never seen starts at the arrival place, not where its client says', async () => {
+  const B = await boot();
+  try {
+    const ka = await B.acct('aaaa', '가나'), at = c => { for (const r of B.live.realms.values()) for (const q of r.ps.values()) if (q.id === c.id) return [q.x, q.z]; };
+    const a = await B.join(ka, 250000, 250000, 1), p0 = at(a); assert.ok(Math.hypot(p0[0] - 250000, p0[1] - 250000) > 3000, 'not at the far place it named'); assert.ok(B.live.jumpOk(1e9, 1e9, p0[0] / 100, p0[1] / 100), 'at an arrival place');
+    assert.ok(await a.wait(m => m.t === 'pos' && m.j === 1), 'told where it is');
+    B.put(a, -9504, 5544); a.ws.close(); await new Promise(r => setTimeout(r, 150)); B.live.lastPos.clear();   /* as after a restart: only the kept table knows */
+    const b = await B.join(ka, 250000, 250000, 1); assert.deepEqual(at(b), [-9504, 5544]); b.ws.close();
+  } finally { B.stop(); }
 });

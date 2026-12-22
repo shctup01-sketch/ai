@@ -7,7 +7,7 @@ const { IT, MT, QD, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP } = E;
 const { int, num } = E, CNT = E.GD.CNT;
 
 const HPR = lv => 12 * (30 + 6 * lv);            // monster HP a hero may put down per second, generous (area spells, pets)
-const DROP_LIFE = 300e3, PRIO = 30e3, PICK_R = 6, { bossAt } = require('./bosstime');
+const DROP_LIFE = 300e3, ROLLED = 1800e3, PRIO = 30e3, PICK_R = 6, { bossAt } = require('./bosstime');
 // a token bucket kept inside the character's server-only state
 function bucket(sv, k, rate, burst, cost, now) { const b = sv[k] || (sv[k] = { v: burst, t: now }); b.v = Math.min(burst, b.v + (now - b.t) / 1000 * rate); b.t = now; if (b.v < cost) return false; b.v -= cost; return true; }
 
@@ -59,7 +59,7 @@ class Ops {
   // ---- picking up: drop ids this character was given. 루엔 into the purse, items into the bag (if there is room)
   // ---- a boss's spoils, the old way: they fall on the ground once (rolled when the first of those who fought brings their ticket, without anyone's bought boosts), where everyone near sees them.
   // For PRIO the one who hurt it most, and their guild, may pick them up; after that anyone standing by them may. They lie for DROP_LIFE. All of it is counted here
-  raidDrops(ctx, tk, m, T, d, wk, x, z, now) { const key = ctx.srv + ':' + tk.kid; for (const [k, v] of this.raidLoot) if (now - v.t > DROP_LIFE) this.raidLoot.delete(k); for (const [k, v] of this.ground) if (now - v.t > DROP_LIFE) this.ground.delete(k);
+  raidDrops(ctx, tk, m, T, d, wk, x, z, now) { const key = ctx.srv + ':' + tk.kid; for (const [k, v] of this.raidLoot) if (now - v.t > ROLLED) this.raidLoot.delete(k);   /* that a kill's spoils were rolled is remembered longer than any ticket for it lives (10 min): a ticket brought after the spoils have gone finds them gone, never a second set */ for (const [k, v] of this.ground) if (now - v.t > DROP_LIFE) this.ground.delete(k);
     let G = this.raidLoot.get(key);
     if (!G) { const R = this.R, [LT, jack] = E.loot(m, d, 1, R, wk), [gold, jg] = E.goldRoll(m, T, jack, 1, R), gid = ctx.gidOf ? ctx.gidOf(tk.top) || 0 : 0; G = { t: now, L: [] }; this.raidLoot.set(key, G);
       const put = (id, n, e, j) => { const di = ++this.did; this.ground.set(di, { id, n, e, x, z, t: now, srv: ctx.srv, top: tk.top, gid, ty: m.type }); G.L.push({ d: di, id, n, e, j, g: 1 }); };
