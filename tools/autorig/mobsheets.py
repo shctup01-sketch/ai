@@ -21,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import npcsheets as N   # same render/pack helpers (render.js, pix2, stylematch)
 REPO = N.REPO; MOBS = os.path.join(REPO, 'rpg/mobs'); MJ = os.path.join(MOBS, 'mobs.json'); RAW = N.RAW
 SHEETS = [('idle', 12, 'loop'), ('walk', 16, 'loop'), ('atk', 16, 'hit'), ('hit', 8, None), ('death', 12, 'hold')]
+# EXTRAQ (env): extra hero2.html query for every strip, e.g. EXTRAQ='&plant=walk' for a walker whose feet hang above the ground
 EVEN = {'draen'}   # deaths kept in even time (the game plays effects against the dragon's death frames)
 MAXS = 1.2   # large monsters (--rk above this): packed into cells of 192 x rk / MAXS px and drawn scaled up by MAXS (quality: no blocky upscale)
 CS = lambda cell: round(cell * 256 / 192)   # raw render cell for a packed cell: the same 4:3 supersampling as the 192 px sheets
@@ -41,7 +42,7 @@ def render(cid, jobs, rk=1.0, only=None, cell=192):
         for r, (c, n, _) in enumerate(sheets_of(cid)):
             if only and c not in only: continue
             dr = {'walk': f'{RAW}/mob_{cid}_drift_{d}.txt', 'run': f'{RAW}/mob_{cid}_rdrift_{d}.txt'}.get(c)
-            work.append((['node', os.path.join(HERE, 'render.js'), f'?ch={cid}&dir={d}&fr={n}&rows={c}{zq}' + ('&drel=1' if dr else '') + ('&tw=arc' if c == 'death' and cid not in EVEN else ''), f'{RAW}/mob_{cid}_{r}_{d}.png'], dr))
+            work.append((['node', os.path.join(HERE, 'render.js'), f'?ch={cid}&dir={d}&fr={n}&rows={c}{zq}' + ('&drel=1' if dr else '') + ('&tw=arc' if c == 'death' and cid not in EVEN else '') + ('&floor=death' if c == 'death' else '') + os.environ.get('EXTRAQ', ''), f'{RAW}/mob_{cid}_{r}_{d}.png'], dr))
     if not only: work.append((['node', os.path.join(HERE, 'render.js'), f'?ch={cid}&port=1', f'{RAW}/mob_{cid}_port.png'], None))
     from concurrent.futures import ThreadPoolExecutor
     import subprocess, time
