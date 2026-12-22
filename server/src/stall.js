@@ -37,13 +37,14 @@ class Stall {
     const w = M.w || 256; return pos[0] >= M.x0 - 8 && pos[0] <= M.x0 + w + 8 && pos[1] >= M.z0 - 8 && pos[1] <= M.z0 + w + 8;
   }
   hist(v, t, g) { const H = v.h || (v.h = []); H.unshift({ t, g, d: this.now() }); if (H.length > HIST) H.length = HIST; }
-  view(cid) { const v = this.load(this.q.me.get(cid)); if (!v) return null; delete v.cid; delete v.own; delete v.ch; delete v.un; return v; }
+  view(cid) { const v = this.load(this.q.me.get(cid)); if (!v) return null; delete v.cid; delete v.own; delete v.ch; delete v.un; delete v.tg; return v; }
   // a stand as others see it: what is for sale, what is wanted (only as much as the gold held on it pays for)
   pub(v) {
-    return { lot: v.lot, nm: v.own, ch: v.ch, sn: v.nm, tier: v.tier, open: this.open(v) ? 1 : 0,
+    return { lot: v.lot, nm: v.own, ch: v.ch, c: v.tg || E.tagOf(v.ch), sn: v.nm, tier: v.tier, open: this.open(v) ? 1 : 0,
       sell: v.sell.map(l => ({ u: l.u, b: l.b, n: l.n, p: l.p })), buy: v.buy.map(o => ({ id: o.id, n: Math.min(o.n, Math.floor(o.esc / o.p)), p: o.p })).filter(o => o.n > 0) };
   }
-  mine(ctx) { return { r: { vd: this.view(ctx.cid) } }; }
+  mine(ctx) { if (ctx.tag) { const v = this.load(this.q.me.get(ctx.cid)); if (v && v.tg !== ctx.tag) { v.tg = ctx.tag; this.store(v); } }   /* the owner's shown class (an old archer that took the druid job is a druid) */
+    return { r: { vd: this.view(ctx.cid) } }; }
   fits(d, b) { return E.GD.CNT[b.id] || (IT[b.id].st && E.have(d, b.id) > 0) || E.bagUsed(d) < E.bagN(d); }
   toBag(d, b, n) { if (IT[b.id].st) E.give(d, b.id, n); else { const o = Object.assign({}, b); delete o.n; d.bag.push(o); } }
 

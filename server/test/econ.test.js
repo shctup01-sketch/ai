@@ -367,3 +367,27 @@ test('the druid is its own character: path fixed by the character, two-handers a
     assert.ok(E.canWear(E.GD.IT.ax_wood, 'archer', 'd')); assert.ok(E.canWear(E.GD.IT.bw_app, 'archer', 'd')); assert.ok(!E.canWear(E.GD.IT.sw_app, 'archer', 'd')); assert.ok(!E.canWear(E.GD.IT.ax_wood, 'archer', 'r')); assert.ok(E.canWear(E.GD.IT.bw_app, 'archer', 'r'));
   } finally { T.stop(); }
 });
+
+test('a save with gear the class may not wear puts it back in the bag; an old archer that took the druid job is shown as a druid', () => {
+  const two = Object.keys(E.IT).find(k => E.IT[k].wt === 's2'), bow = Object.keys(E.IT).find(k => E.IT[k].wt === 'bow'), one = Object.keys(E.IT).find(k => E.IT[k].wt === 's1'), cnt = (d, id) => (d.bag || []).filter(b => b.id === id).length + Object.values(d.eq || {}).filter(e => e && e.id === id).length;
+  const go = (ch, job, have, wear) => { const prev = E.fresh({ ch }, ch); prev._sv = { gs: 0 }; if (job) prev.job = job; prev.eq = {}; prev.bag = [{ id: have, en: 0 }]; const next = JSON.parse(JSON.stringify(prev)); next.bag = []; next.eq = { wpn: { id: wear, en: 0 } }; E.guard(prev, next, 0); return next; };
+  let n = go('archer_m', null, two, two); assert.ok(!n.eq.wpn, 'a ranger with a two-hander'); assert.equal(cnt(n, two), 1, 'kept, in the bag');
+  n = go('druid_m', null, one, one); assert.ok(!n.eq.wpn, 'a druid with a one-handed sword'); assert.equal(cnt(n, one), 1);
+  n = go('knight_m', null, bow, bow); assert.ok(!n.eq.wpn); n = go('mage_f', null, two, two); assert.ok(!n.eq.wpn);
+  n = go('druid_m', null, two, two); assert.equal(n.eq.wpn.id, two); n = go('druid_f', null, bow, bow); assert.equal(n.eq.wpn.id, bow); n = go('archer_f', null, bow, bow); assert.equal(n.eq.wpn.id, bow);
+  n = go('archer_m', 'd', two, two); assert.equal(n.eq.wpn.id, two, 'an old archer on the druid path keeps the two-hander'); n = go('knight_m', null, two, two); assert.equal(n.eq.wpn.id, two);
+  assert.equal(E.tagOf('archer_m', 'd'), 'druid'); assert.equal(E.tagOf('archer_m', 'r'), 'archer'); assert.equal(E.tagOf('archer_m'), 'archer'); assert.equal(E.tagOf('druid_f', 'd'), 'druid'); assert.equal(E.tagOf('knight_m', 'd'), 'knight'); assert.equal(E.clsOf('archer_m'), 'archer');
+});
+
+test('guild list, trade board and market stall show an old archer on the druid path as a druid', () => {
+  const { Db } = require('../src/db'), { Trade } = require('../src/trade'), { Guild } = require('../src/guild'), { Stall } = require('../src/stall');
+  const db = new Db(':memory:'), old = { lv: 30, job: 'd' }, ctxO = { cid: 'c_old', srv: 'draen', nm: '옛드루', ch: 'archer_m', tag: E.tagOf('archer_m', old.job) }, ctxR = { cid: 'c_rng', srv: 'draen', nm: '레인저', ch: 'archer_f', tag: E.tagOf('archer_f', 'r') };
+  const tr = new Trade(db, {}); tr.op_trpost(old, { m: '팝니다' }, ctxO); tr.op_trpost({ lv: 20, job: 'r' }, { m: '삽니다' }, ctxR);
+  const seen = tr.op_trls({ lv: 1 }, {}, { cid: 'c_x', srv: 'draen' }).r.L; assert.equal(seen.find(p => p.cid === 'c_old').c, 'druid'); assert.equal(seen.find(p => p.cid === 'c_rng').c, 'archer');
+  assert.equal(tr.pub(tr.side(old, ctxO)).c, 'druid'); assert.equal(tr.pub(tr.side(old, { cid: 'c_old', ch: 'archer_m' })).c, 'druid', 'from the saved path when the caller gave no tag');
+  const g = new Guild(db, {}), gid = Number(g.q.add.run('draen', '숲의맹', '숲의맹', 0, '', 'c_rng', 0).lastInsertRowid); g.q.join.run('c_old', gid, '옛드루', 'archer_m', 30, 0, 0); g.q.join.run('c_rng', gid, '레인저', 'archer_f', 20, 4, 0);
+  const row = cid => g.q.mems.all(gid).find(o => o.cid === cid); assert.equal(row('c_old').tg, '');
+  g.view('c_old', old); assert.equal(row('c_old').tg, 'druid'); g.view('c_rng', { lv: 20, job: 'r' }); assert.equal(row('c_rng').tg, 'archer'); assert.equal(g.view('c_rng', { lv: 20, job: 'r' }).mem.find(o => o.n === '옛드루').c, 'druid');
+  const st = new Stall(db, {}); assert.equal(st.pub({ lot: 1, own: 'a', ch: 'archer_m', tg: 'druid', nm: 's', tier: 0, sell: [], buy: [] }).c, 'druid'); assert.equal(st.pub({ lot: 1, own: 'a', ch: 'archer_m', nm: 's', tier: 0, sell: [], buy: [] }).c, 'archer'); assert.equal(st.pub({ lot: 1, own: 'a', ch: 'druid_f', nm: 's', tier: 0, sell: [], buy: [] }).c, 'druid');
+  db.close();
+});

@@ -2,6 +2,7 @@
 // Stage 3 combat: the realm's monsters run on the server. Terrain, spawns at the offline sites, shared HP,
 // hits bounded by reach and size, monster attacks, and kill tickets that the kill op turns into EXP and drops.
 const test = require('node:test');
+const E = require('../src/econ');
 const assert = require('node:assert');
 const http = require('http');
 const WebSocket = require('ws');
@@ -309,7 +310,7 @@ test('wild: a chain pull moves the monster to open ground near the puller; froze
 
 test('live: only a cast leaves the right to pull or freeze - class, cooldown and MP by the server, the frost roll by MR, the chain within 10 m with nothing between and never into a town', () => {
   const W = new Wild(ter(), { ticket: () => 'x' }), sent = [], L = Object.create(Live.prototype); L.terrain = ter(); L.send = (p, o) => sent.push(o);
-  const p = { cid: 'a', x: -9504, z: 5544, fillT: Date.now() / 1000 + 3, def: {}, realm: { wild: W }, hits: { take: () => true }, cap: 500, lvS: 40, clsS: 'knight', jobS: null };
+  const p = { cid: 'a', x: -9504, z: 5544, fillT: Date.now() / 1000 + 3, def: {}, realm: { wild: W }, hits: { take: () => true }, cap: 500, lvS: 40, clsS: 'knight', jobS: null, skl: new Set(['s2', 'a_ice', 'k_shove']) };
   W.tick(0.1, [p]); const pick = () => W.near(p).find(q => !q.T.boss && !q.dead && L.terrain.clearLine(q.x + 6, q.z, q.x, q.z, 0.3)), m = pick(); assert.ok(m); m.hp = m.max = 1e6;
   const at = (dx) => { p.x = Math.round((m.x + dx) * 100); p.z = Math.round(m.z * 100); }, hit = (now, chill, pull) => L.hits(p, { L: [[m.id, 5, 0, 0, -1, 3, chill || 0].concat(pull ? [Math.round(pull[0] * 100), Math.round(pull[1] * 100)] : [])] }, now);
   at(6); const x0 = m.x; let now = 1000;
@@ -325,9 +326,52 @@ test('live: only a cast leaves the right to pull or freeze - class, cooldown and
   L.inTown = () => true; L.cast(p, 's2', now); hit(now + 0.2, 0, [m.x + 3, m.z]); assert.equal(m.x, x1, 'not into a town'); delete L.inTown; now += 20;
   p.safe = true; L.cast(p, 's2', now); hit(now + 0.2, 0, [m.x + 3, m.z]); assert.equal(m.x, x1); p.safe = false; now += 20;
   // MP by the server's count: with the pool empty the cast leaves nothing
-  { const q = { lvS: 1, clsS: 'knight', mpB: 3, mpT: 5000 }; L.cast(q, 's2', 5000.5); assert.ok(!(q.tkS && q.tkS.s2), 'no MP, no chain'); L.cast(q, 's2', 5010); assert.ok(q.tkS.s2 > 5010, 'filled up again'); }
+  { const q = { lvS: 1, clsS: 'knight', mpB: 3, mpT: 5000, skl: new Set(['s2']) }; L.cast(q, 's2', 5000.5); assert.ok(!(q.tkS && q.tkS.s2), 'no MP, no chain'); L.cast(q, 's2', 5010); assert.ok(q.tkS.s2 > 5010, 'filled up again'); }
   // the ranger's frost arrow: the roll is the server's - a monster with MR 0 at a lower level is frozen about 9 times in 10, never without the cast
   p.clsS = 'archer'; p.jobS = 'r'; m.T = Object.assign({}, m.T, { lv: 40, mr: 0 }); let ok = 0; const rnd = Math.random; let k = 0; Math.random = () => (k++ % 100) / 100;
   try { for (let i = 0; i < 100; i++) { m.chill = 0; L.cast(p, 'a_ice', now); hit(now + 0.2, 10); if (m.chill > 0) ok++; assert.equal(sent.pop().ok, m.chill > 0 ? 1 : 0); now += 20; } } finally { Math.random = rnd; }
   assert.equal(ok, 92); p.jobS = 'd'; m.chill = 0; L.cast(p, 'a_ice', now); hit(now + 0.2, 10); assert.ok(!(m.chill > 0), 'a druid has no frost arrow');
+});
+
+test('live: stun, slow and root only with an allowance - a cast skill that is learned and off cooldown, or the weapon\'s own chance effect; never from a plain hit', () => {
+  const W = new Wild(ter(), { ticket: () => 'x' }), L = Object.create(Live.prototype); L.terrain = ter(); L.send = () => {};
+  const p = { cid: 'a', x: -9504, z: 5544, fillT: Date.now() / 1000 + 3, def: {}, realm: { wild: W }, hits: { take: () => true }, cap: 500, lvS: 40, clsS: 'archer', jobS: 'r', skl: new Set(['a_trap']) };
+  W.tick(0.1, [p]); const M = W.near(p).filter(q => !q.T.boss && !q.dead), m = M[0], m2 = M[1]; assert.ok(m && m2); for (const q of M) q.hp = q.max = 1e6; p.x = Math.round(m.x * 100) + 300; p.z = Math.round(m.z * 100);
+  const hit = (q, now, st, sl, ro, pet) => L.hits(p, { L: [[q.id, 5, st, sl, pet == null ? -1 : pet, ro]] }, now), clr = q => { q.stun = q.slow = q.root = 0; };
+  let now = 5000;
+  // the review's case: a ranger's plain shot that asks for stun 5 s, slow 8 s, root 6 s, once a second - the monster is never held
+  for (let i = 0; i < 20; i++) { hit(m, now + i, 5, 8, 6); assert.deepEqual([m.stun, m.slow, m.root], [0, 0, 0]); } assert.ok(m.hp < 1e6, 'the damage still counts');
+  // a skill that is not learned, or of another class, leaves nothing
+  L.cast(p, 'a_frost', now); L.cast(p, 'k_charge', now); hit(m, now + 0.2, 5, 8, 6); assert.deepEqual([m.stun, m.slow, m.root], [0, 0, 0]);
+  // the snare trap: one monster, 3 s at most, and only root; then it is spent until the next cast after the cooldown
+  now += 100; L.cast(p, 'a_trap', now); hit(m, now + 30, 5, 8, 6); assert.deepEqual([m.stun, m.slow, m.root], [0, 0, 3]); hit(m2, now + 31, 0, 0, 3); assert.equal(m2.root, 0, 'one trap, one monster');
+  clr(m); L.cast(p, 'a_trap', now + 5); hit(m, now + 40, 0, 0, 3); assert.equal(m.root, 0, 'no second trap inside the cooldown');
+  now += 100; L.cast(p, 'a_trap', now); hit(m, now + 70, 0, 0, 3); assert.equal(m.root, 0, 'the trap is gone after a minute');
+  // a druid may not use the ranger's trap; a mage's blizzard slows many, by 1 s at most, while it lasts
+  p.jobS = 'd'; now += 100; L.cast(p, 'a_trap', now); hit(m, now + 1, 0, 0, 3); assert.equal(m.root, 0);
+  p.clsS = 'mage'; p.jobS = null; p.skl = new Set(['m_blizzard', 'm_frost']); now += 100; L.cast(p, 'm_blizzard', now);
+  for (const q of [m, m2]) { hit(q, now + 1, 2, 8, 2); assert.deepEqual([q.stun, q.slow, q.root], [0, 1, 0]); } clr(m); hit(m, now + 9, 0, 1, 0); assert.equal(m.slow, 0, 'not after the storm');
+  // what the monster already has is not asked for again: it uses up nothing
+  now += 100; clr(m); clr(m2); L.cast(p, 'm_frost', now); hit(m, now + 0.2, 0, 3, 0); assert.equal(m.slow, 3); hit(m, now + 0.4, 0, 2.8, 0); hit(m2, now + 0.6, 0, 3, 0); assert.equal(m2.slow, 3, 'the second use was not wasted on a repeat'); hit(m2, now + 0.8, 0, 8, 0); assert.equal(m2.slow, 3);
+  // a weapon with a 2% stun: 1 s at most, and no oftener than three times its chance
+  p.clsS = 'knight'; p.skl = new Set(); p.ccS = []; p.prS = { c: 0.02, stun: 1, cost: 1 }; p.prB = null; let n = 0; now += 100;
+  for (let i = 0; i < 1000; i++) { clr(m); hit(m, now + i * 0.5, 5, 0, 0); if (m.stun > 0) { assert.equal(m.stun, 1); n++; } } assert.ok(n >= 55 && n <= 62, String(n));
+  // a pet's blow: only the bear's stun (1.5 s), only for a druid who learned it
+  p.prS = null; p.pets = [{ pet: 1, i: 0, x: p.x, z: p.z, dead: false, def: {} }]; clr(m); hit(m, now + 900, 5, 8, 6, 0); assert.deepEqual([m.stun, m.slow, m.root], [0, 0, 0]);
+  p.clsS = 'archer'; p.jobS = 'd'; p.skl = new Set(['n_bear']); hit(m, now + 901, 5, 8, 6, 0); assert.deepEqual([m.stun, m.slow, m.root], [1.5, 0, 0]);
+});
+
+test('live: a druid\'s shape is shown only with the skill learned and a two-handed weapon saved in hand; a bow halves the druid\'s hit allowance; a weapon\'s chance effect is read from the saved gear', () => {
+  const L = Object.create(Live.prototype), row = (ch, d, lv) => ({ ch, lv: lv || 40, data: JSON.stringify(d) });
+  const two = Object.keys(E.IT).find(k => E.IT[k].wt === 's2'), bow = Object.keys(E.IT).find(k => E.IT[k].wt === 'bow');
+  let c = L.capOf(row('druid_m', { eq: { wpn: { id: two } }, skl: { n_wform: 1 } })); assert.deepEqual([...c.fm], ['w15']);
+  c = L.capOf(row('druid_m', { eq: { wpn: { id: two } }, skl: { n_wform: 1, n_bform: 1 } })); assert.deepEqual([...c.fm].sort(), ['w15', 'w33']);
+  const full = c.cap; c = L.capOf(row('druid_m', { eq: { wpn: { id: bow } }, skl: { n_wform: 1, n_bform: 1 } })); assert.equal(c.fm.size, 0, 'not with a bow'); assert.equal(c.cap, Math.round(full / 2));
+  assert.equal(L.capOf(row('druid_m', { eq: {}, skl: { n_wform: 1 } })).fm.size, 0); assert.equal(L.capOf(row('druid_m', { eq: { wpn: { id: two } }, skl: {} })).fm.size, 0, 'not without the skill');
+  assert.equal(L.capOf(row('archer_m', { eq: { wpn: { id: two } }, skl: { n_wform: 1 } })).fm.size, 0, 'a ranger never'); assert.equal(L.capOf(row('archer_m', { job: 'd', eq: { wpn: { id: two } }, skl: { n_wform: 1 } })).fm.size, 1, 'an old archer that took the druid job may');
+  assert.equal(L.capOf(row('archer_m', { eq: { wpn: { id: bow } } })).cap, L.capOf(row('archer_f', { eq: { wpn: { id: bow } } })).cap); assert.equal(L.capOf(row('archer_m', { eq: { wpn: { id: bow } } })).cap, full, 'a ranger\'s bow is not slowed');
+  assert.deepEqual(L.capOf(row('knight_m', { eq: { wpn: { id: 'mc_troll' } } })).pc, { c: 0.02, stun: 1, cost: 1 }); assert.equal(L.capOf(row('knight_m', { eq: { wpn: { id: two } } })).pc, null);
+  // what the player says it looks like: kept only when the server agrees; dropped as soon as the saved gear no longer allows it
+  const p = { ap: { fm: 'w15', mo: '' }, av: 0 }; L.capSet(p, row('druid_m', { eq: { wpn: { id: two } }, skl: { n_wform: 1 } })); assert.equal(p.ap.fm, 'w15');
+  L.capSet(p, row('druid_m', { eq: { wpn: { id: bow } }, skl: { n_wform: 1 } })); assert.equal(p.ap.fm, ''); assert.ok(p.av > 0);
 });

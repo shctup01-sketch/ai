@@ -16,7 +16,7 @@ const { IT, MT, DROP, BOSSDROP, DPOOL, XDROP, CNT, NEED, PNEED, SKD, SKG, QD, KI
 
 const DAY = 864e5, num = v => typeof v === 'number' && isFinite(v) ? v : 0, int = v => Math.max(0, Math.floor(num(v)));
 // druid_*: a class of its own to the player; in the rules it is the archer line with job 'd' (so is an old archer_* that took the druid job). tagOf: what is shown, clsOf: whose rules apply
-const tagOf = ch => String(ch || '').split('_')[0], clsOf = ch => tagOf(ch) === 'druid' ? 'archer' : tagOf(ch);
+const tagOf = (ch, job) => { const t = String(ch || '').split('_')[0]; return t === 'archer' && job === 'd' ? 'druid' : t; }, clsOf = ch => tagOf(ch) === 'druid' ? 'archer' : tagOf(ch);   /* tagOf with the job: an old archer_* that took the druid job is shown as a druid */
 const jobOf = (ch, job) => tagOf(ch) === 'druid' ? 'd' : tagOf(ch) === 'archer' ? (job === 'd' ? 'd' : 'r') : null;
 const pick = (a, R) => a[Math.floor(R() * a.length) % a.length];
 
@@ -75,6 +75,8 @@ function guard(prev, next, cash) {
     for (const s in next.eq || {}) if (over > 0 && next.eq[s] && IT[next.eq[s].id] && ikey(next.eq[s]) === k) { delete next.eq[s]; over--; } }
   if (Array.isArray(next.bag)) next.bag = next.bag.filter(b => b && IT[b.id]);
   if (next.eq && typeof next.eq === 'object') { for (const s in next.eq) if (!next.eq[s] || !IT[next.eq[s].id] || IT[next.eq[s].id].st) delete next.eq[s]; } else next.eq = prev.eq || {};
+  { const c0 = clsOf(prev.ch), j0 = jobOf(prev.ch, prev.job);   /* worn gear must be what this class (and path) may wear: anything else goes back to the bag */
+    for (const s in next.eq) if (!canWear(IT[next.eq[s].id], c0, j0)) { if (!Array.isArray(next.bag)) next.bag = []; next.bag.push(next.eq[s]); delete next.eq[s]; fixed.push('eq:' + s); } }
   // skills: what the stored copy had, plus the free ones (base skills up to the level, druid gifts) and books that were read
   const cls = clsOf(prev.ch), lv = int(next.lv), ps = prev.skl && typeof prev.skl === 'object' ? prev.skl : {}, ns = next.skl && typeof next.skl === 'object' ? next.skl : {}, out = {};
   next.job = jobOf(prev.ch, prev.job);   // the path comes with the character (ranger / druid), never from the client

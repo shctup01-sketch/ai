@@ -21,10 +21,10 @@ class Trade {
     for (const [cid, p] of this.posts) if (t - p.t > POST_T || !this.online(cid)) this.posts.delete(cid);
     for (const s of this.ses.values()) if (t - s.t > SES_T || !this.online(s.a.cid) || !this.online(s.b.cid)) this.end(s, '교환이 취소되었어요');
   }
-  side(d, ctx) { return { cid: ctx.cid, nm: ctx.nm || '', ch: ctx.ch || '', lv: int(d.lv), it: [], g: 0, lk: 0, ok: 0 }; }
+  side(d, ctx) { return { cid: ctx.cid, nm: ctx.nm || '', ch: ctx.ch || '', c: ctx.tag || E.tagOf(ctx.ch, d.job), lv: int(d.lv), it: [], g: 0, lk: 0, ok: 0 }; }
   mine(cid) { const s = this.ses.get(this.by.get(cid)); if (!s) return null; return { s, me: s.a.cid === cid ? s.a : s.b, you: s.a.cid === cid ? s.b : s.a }; }
   end(s, why, by) { this.ses.delete(s.id); for (const x of [s.a, s.b]) { this.by.delete(x.cid); if (why && x.cid !== by) this.notes.set(x.cid, why); } }
-  pub(x) { return { nm: x.nm, c: E.tagOf(x.ch), lv: x.lv, it: x.it.map(o => ({ b: o.b, n: o.n })), g: x.g, lk: x.lk, ok: x.ok }; }
+  pub(x) { return { nm: x.nm, c: x.c || E.tagOf(x.ch), lv: x.lv, it: x.it.map(o => ({ b: o.b, n: o.n })), g: x.g, lk: x.lk, ok: x.ok }; }
   view(cid) {
     const m = this.mine(cid); if (!m) return null; const { s, me, you } = m;
     return { id: s.id, st: s.st, asker: s.a.cid === cid ? 1 : 0, me: this.pub(me), you: this.pub(you) };
@@ -33,15 +33,15 @@ class Trade {
 
   op_trls(d, a, ctx) {
     this.sweep(); const mp = this.posts.get(ctx.cid); if (mp) mp.t = this.now();
-    const L = [...this.posts.values()].filter(p => p.srv === ctx.srv && p.cid !== ctx.cid).map(p => ({ cid: p.cid, nm: p.nm, c: E.tagOf(p.ch), lv: p.lv, m: p.m, busy: this.by.has(p.cid) ? 1 : 0 }));
+    const L = [...this.posts.values()].filter(p => p.srv === ctx.srv && p.cid !== ctx.cid).map(p => ({ cid: p.cid, nm: p.nm, c: p.c || E.tagOf(p.ch), lv: p.lv, m: p.m, busy: this.by.has(p.cid) ? 1 : 0 }));
     return this.res(ctx.cid, { L, mine: mp ? { m: mp.m } : null });
   }
-  op_trpost(d, a, ctx) { const m = String(a.m || '').replace(/[<>]/g, '').trim().slice(0, NOTE); this.posts.set(ctx.cid, { cid: ctx.cid, srv: ctx.srv, nm: ctx.nm || '', ch: ctx.ch || '', lv: int(d.lv), m, t: this.now() }); return this.op_trls(d, a, ctx); }
+  op_trpost(d, a, ctx) { const m = String(a.m || '').replace(/[<>]/g, '').trim().slice(0, NOTE); this.posts.set(ctx.cid, { cid: ctx.cid, srv: ctx.srv, nm: ctx.nm || '', ch: ctx.ch || '', c: ctx.tag || E.tagOf(ctx.ch, d.job), lv: int(d.lv), m, t: this.now() }); return this.op_trls(d, a, ctx); }
   op_trunpost(d, a, ctx) { this.posts.delete(ctx.cid); return this.op_trls(d, a, ctx); }
   op_trask(d, a, ctx) {
     this.sweep(); const p = this.posts.get(String(a.cid || '')); if (!p || p.srv !== ctx.srv) return { err: 'gone' }; if (p.cid === ctx.cid) return { err: 'own' };
     if (this.by.has(ctx.cid)) return { err: 'busy_me' }; if (this.by.has(p.cid)) return { err: 'busy' };
-    const id = 't' + (++this.n), s = { id, srv: ctx.srv, st: 'ask', t: this.now(), a: this.side(d, ctx), b: { cid: p.cid, nm: p.nm, ch: p.ch, lv: p.lv, it: [], g: 0, lk: 0, ok: 0 } };
+    const id = 't' + (++this.n), s = { id, srv: ctx.srv, st: 'ask', t: this.now(), a: this.side(d, ctx), b: { cid: p.cid, nm: p.nm, ch: p.ch, c: p.c, lv: p.lv, it: [], g: 0, lk: 0, ok: 0 } };
     this.ses.set(id, s); this.by.set(ctx.cid, id); this.by.set(p.cid, id); return this.res(ctx.cid);
   }
   op_tracc(d, a, ctx) { const m = this.mine(ctx.cid); if (!m || m.s.st !== 'ask' || m.s.a.cid === ctx.cid) return { err: 'gone' }; m.s.st = 'open'; m.s.t = this.now(); m.me.lv = int(d.lv); return this.res(ctx.cid); }

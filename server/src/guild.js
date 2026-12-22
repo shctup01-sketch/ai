@@ -19,12 +19,13 @@ class Guild {
       CREATE TABLE IF NOT EXISTS gmem (cid TEXT PRIMARY KEY, gid INTEGER NOT NULL, nm TEXT NOT NULL, ch TEXT NOT NULL, lv INTEGER NOT NULL DEFAULT 1, rk INTEGER NOT NULL DEFAULT 0,
         pt INTEGER NOT NULL DEFAULT 0, ct INTEGER NOT NULL DEFAULT 0, day INTEGER NOT NULL DEFAULT 0, dd INTEGER NOT NULL DEFAULT 0, don INTEGER NOT NULL DEFAULT 0, t INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS gmem_gid ON gmem(gid);`);
+    try { d.exec("ALTER TABLE gmem ADD COLUMN tg TEXT NOT NULL DEFAULT ''"); } catch (e) {}   /* the member's shown class (druid for an old archer that took the job) */
     const q = s => d.prepare(s);
     this.q = { g: q('SELECT * FROM guilds WHERE gid = ?'), list: q('SELECT g.*, (SELECT COUNT(*) FROM gmem m WHERE m.gid = g.gid) n_mem FROM guilds g WHERE srv = ? ORDER BY lv DESC, ex DESC LIMIT 50'),
       name: q('SELECT gid FROM guilds WHERE srv = ? AND n_l = ?'), add: q('INSERT INTO guilds (srv, n, n_l, cr, nt, own, t0) VALUES (?, ?, ?, ?, ?, ?, ?)'),
       upd: q('UPDATE guilds SET lv = ?, ex = ?, nt = ?, wh = ? WHERE gid = ?'), del: q('DELETE FROM guilds WHERE gid = ?'),
       me: q('SELECT * FROM gmem WHERE cid = ?'), mems: q('SELECT * FROM gmem WHERE gid = ?'), cnt: q('SELECT COUNT(*) n FROM gmem WHERE gid = ?'),
-      join: q('INSERT INTO gmem (cid, gid, nm, ch, lv, rk, t) VALUES (?, ?, ?, ?, ?, ?, ?)'), mset: q('UPDATE gmem SET lv = ?, pt = ?, ct = ?, day = ?, dd = ?, don = ? WHERE cid = ?'),
+      join: q('INSERT INTO gmem (cid, gid, nm, ch, lv, rk, t) VALUES (?, ?, ?, ?, ?, ?, ?)'), mtag: q('UPDATE gmem SET tg = ? WHERE cid = ?'), mset: q('UPDATE gmem SET lv = ?, pt = ?, ct = ?, day = ?, dd = ?, don = ? WHERE cid = ?'),
       out: q('DELETE FROM gmem WHERE cid = ?'), outAll: q('DELETE FROM gmem WHERE gid = ?') };
   }
   mine(cid) { const m = this.q.me.get(cid); if (!m) return null; const g = this.q.g.get(m.gid); if (!g) { this.q.out.run(cid); return null; } g.wh = JSON.parse(g.wh); return { m, g }; }
@@ -36,7 +37,8 @@ class Guild {
   view(cid, d) {
     const x = this.mine(cid); if (!x) return null; const { m, g } = x;
     if (d && (m.lv !== int(d.lv))) { m.lv = int(d.lv); this.saveM(m); }
-    const mem = this.q.mems.all(g.gid).filter(o => o.cid !== cid).map(o => ({ n: o.nm, c: E.tagOf(o.ch), lv: o.lv, rk: o.rk, ct: o.ct, on: this.online(o.cid) ? 1 : 0 }));
+    if (d) { const tg = E.tagOf(m.ch, d.job); if ((m.tg || '') !== tg) { m.tg = tg; this.q.mtag.run(tg, m.cid); } }   /* shown class: an old archer that took the druid job is a druid */
+    const mem = this.q.mems.all(g.gid).filter(o => o.cid !== cid).map(o => ({ n: o.nm, c: o.tg || E.tagOf(o.ch), lv: o.lv, rk: o.rk, ct: o.ct, on: this.online(o.cid) ? 1 : 0 }));
     return { gid: g.gid, n: g.n, cr: g.cr, lv: g.lv, ex: g.ex, own: g.own === cid ? 1 : 0, rk: m.rk, mem, wh: g.wh, pt: m.pt, day: m.day, don: m.dd === kday(this.now()) ? m.don : 0, dd: m.dd, nt: g.nt, sd: kday(this.now()), t0: g.t0, srv: 1 };
   }
   list(srv) { return this.q.list.all(srv).map(g => ({ gid: g.gid, n: g.n, cr: g.cr, lv: g.lv, mem: g.n_mem, max: GPERK(g.lv).mem, d: g.nt })); }

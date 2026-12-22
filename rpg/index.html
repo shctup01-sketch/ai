@@ -2472,14 +2472,14 @@ function vdShop(i) { if (ONL) return vdShopS(i); const per = Math.floor(Date.now
   const D = vdDone(); for (const x of o.sell) x.left = x.n - (D.s[i + ':' + x.u] || 0); for (const x of o.buy) x.left = x.n - (D.b[i + ':' + x.id] || 0); return o; }
 // who keeps a lot this half hour (name, look, shop sign) without drawing up the goods: the market has hundreds of lots, the goods are
 // made only for a stall someone opens
-function vdHead(i) { if (ONL) { const o = VDS.by[i]; return o ? { i, ch: o.ch, nm: o.nm, sn: o.sn, tier: o.tier } : null; } const per = Math.floor(Date.now() / VDPER); if (MKT.hper !== per) { MKT.hper = per; MKT.head = []; } if (MKT.head[i] === undefined) MKT.head[i] = vdGen(i, per, 1); return MKT.head[i]; }
+function vdHead(i) { if (ONL) { const o = VDS.by[i]; return o ? { i, ch: o.ch, c: o.c, nm: o.nm, sn: o.sn, tier: o.tier } : null; } const per = Math.floor(Date.now() / VDPER); if (MKT.hper !== per) { MKT.hper = per; MKT.head = []; } if (MKT.head[i] === undefined) MKT.head[i] = vdGen(i, per, 1); return MKT.head[i]; }
 // online: every stand in the market is a player's on this realm, kept by the server (no hired sellers, no passing buyers). The
 // stands come from the server while you are in the market (every few seconds) and when a stand window opens; S.vd is the
 // server's copy of your own stand, and the window shows a stand's goods as the server last told
 const VDS = { L: [], by: {}, t: 0, busy: 0, k: '', dk: '' };
 const VDERR = { no_stall: '자판대가 없어요', lot_taken: '방금 다른 모험가가 이 자리에 자판대를 세웠어요', far: '자판대 가까이에서 해 주세요', closed: '영업이 끝난 자판대예요', own: '내 자판대예요', max: '칸이 가득 찼어요', none: '가진 물건이 없어요', gone: '이미 팔렸거나 바뀌었어요', bad_price: '가격이나 수량을 확인해 주세요', bad_lot: '자판대를 세울 수 없는 자리예요', bad_item: '이 물건은 올릴 수 없어요', no_trade: '이 물건은 팔 수 없어요 (캐시 상점 상품 · 귀속 물건 · 값이 없는 물건)', bad_name: '상점 이름을 적어 주세요' };
 function vdShopS(i) { const o = VDS.by[i]; if (!o) return null; const L = x => Object.assign({}, x, { left: o.open ? x.n : 0 });
-  return { i, ch: o.ch, nm: o.nm, sn: o.sn, tier: o.tier, open: o.open, sell: o.sell.map(L), buy: o.buy.map(L) }; }
+  return { i, ch: o.ch, c: o.c, nm: o.nm, sn: o.sn, tier: o.tier, open: o.open, sell: o.sell.map(L), buy: o.buy.map(L) }; }
 function vdSet(v) { const g0 = S.vd ? (S.vd.g || 0) + S.vd.got.reduce((a, o) => a + o.n, 0) : 0; if (v) S.vd = v; else delete S.vd;
   if (v && (v.g || 0) + v.got.reduce((a, o) => a + o.n, 0) > g0 && VDS.t) { toast('자판대 거래 성사!'); log('내 자판대에서 거래가 이루어졌습니다. 정산 · 보관함을 확인하세요.'); } }
 function vdDk() { const k = dlgKind; return k === 'vend' ? JSON.stringify(S.vd || null) : String(k).startsWith('lot:') ? JSON.stringify([VDS.by[+k.slice(4)] || null, S.vd || null]) : ''; }
@@ -2516,7 +2516,7 @@ function mktBuild() { if (!WORLD || !WORLD.mkt) return; const M = WORLD.mkt; for
   M.lots.forEach(([x, z], i) => { const mine = vdMine() && S.vd.lot === i, o = mine ? null : vdHead(i);
     const e = { kind: 'npc', mkt: 1, id: 'lot:' + i, lot: i, name: '', x, z, t: Math.random() * 4000, r: 0.35 };
     if (mine) Object.assign(e, { vd: 2, tier: S.vd.tier || 'm', name: S.nm || '나', sn: S.vd.nm || '나의 자판대', strip: 'v' + LK + '_f' });
-    else if (o) Object.assign(e, { vd: 1, tier: o.tier, name: o.nm, sn: o.sn, strip: 'v' + o.ch + '_f', cls: o.ch.split('_')[0] });
+    else if (o) Object.assign(e, { vd: 1, tier: o.tier, name: o.nm, sn: o.sn, strip: 'v' + o.ch + '_f', cls: o.c || o.ch.split('_')[0] });
     npcs.push(e); MKT.ents.push(e); });
   for (const q of M.npcs || []) { const d = NPD && NPD[q[0]]; npcs.push({ kind: 'npc', mkt: 1, id: q[0], name: d ? d.name : '시장 안내인', x: q[1], z: q[2], anim: 'guard', t: Math.random() * 4000, r: 0.35 }); }
   MKT.built = per; mktCells(); }
@@ -2589,7 +2589,7 @@ function lotHtml(i) { vdSync(); const has = VDIDS.filter(id => have(id)), v = vd
   return `<h3>${i + 1}번 자리 <small class="vd-sub">빈 자리</small></h3><div class="vd-intro"><img src="${AV('icons/a_c_vend.webp')}" alt=""><p>${v ? `이미 ${S.vd.lot + 1}번 자리에 자판대가 있어요. 자판대는 한 사람에 하나만 세울 수 있어요.` : has.length ? `이 자리에 자판대를 세울까요? 설치권 1장으로 ${IT[has[0]].vd}일 동안 영업해요. 크기가 클수록 더 화려하고 물건을 더 많이 올릴 수 있어요.` : '자판대를 세우려면 캐시 상점의 <b>자판대 설치권</b>이 필요해요. 크기가 클수록 더 화려하고 물건을 더 많이 올릴 수 있어요.'}</p></div>${v ? '' : tiers}
     <div class="row"><button class="btn" data-a="close">닫기</button>${v ? '' : has.length ? has.map(id => `<button class="btn pri" data-a="vdinst_${i}_${id}">${VDT[IT[id].vt || 'm'].n}${IT[id].vd !== 30 ? ` (${IT[id].vd}일)` : ''} 세우기</button>`).join('') : '<button class="btn pri" data-a="vdcash">캐시 상점</button>'}</div>`; }
 function stallHtml(i) { vdSync(); const o = vdShop(i), e = MKT.ents[i]; if (!o || !e) return `<h3>빈 자리</h3><p>상인이 자리를 정리하고 떠났어요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`; const D = vdDone();
-  let h = `<div class="vd-hd"><img src="${AV('icons/a_mk_logo.webp')}" alt=""><div><b>${esc(o.sn)}</b><small>${esc(o.nm)} · ${VDCN[o.ch.split('_')[0]] || ''} · ${i + 1}번 자리${o.open === 0 ? ' · <em>영업 종료</em>' : ''}</small></div><div class="mk-bal"><small>보유 루엔</small>${mkGold(S.gold)}</div></div><div class="vd-body">`;
+  let h = `<div class="vd-hd"><img src="${AV('icons/a_mk_logo.webp')}" alt=""><div><b>${esc(o.sn)}</b><small>${esc(o.nm)} · ${VDCN[o.c || o.ch.split('_')[0]] || ''} · ${i + 1}번 자리${o.open === 0 ? ' · <em>영업 종료</em>' : ''}</small></div><div class="mk-bal"><small>보유 루엔</small>${mkGold(S.gold)}</div></div><div class="vd-body">`;
   h += `<section><header><b>팝니다</b><span>눌러서 사기</span></header>${o.sell.map(x => { const left = x.left, v = mkV(x.b), r = x.p / (v || 1); return `<div class="mk-r${left > 0 ? '' : ' out'}">${iIcon(x.b.id)}<div class="mk-nm">${mkRow(x.b)}<small>${left > 0 ? (left > 1 ? `${fmt(left)}개 남음` : mkCatName(IT[x.b.id])) : '다 팔림'}</small></div><span class="mk-p">${mkGold(x.p)}</span><span class="mk-v ${r <= 0.92 ? 'lo' : r >= 1.12 ? 'hi' : ''}">${r <= 0.92 ? '저렴' : r >= 1.12 ? '비쌈' : '적정'}<small>${Math.round(r * 100)}%</small></span><button class="btn pri${left > 0 ? '' : ' off'}" data-a="vdsb_${i}_${x.u}">구매</button></div>`; }).join('')}</section>`;
   if (o.buy.length) h += `<section><header><b>삽니다</b><span>내 가방에 있으면 바로 팔 수 있어요</span></header>${o.buy.map(x => { const mine = have(x.id), q = Math.min(mine, x.left); return `<div class="mk-r${x.left > 0 ? '' : ' out'}">${iIcon(x.id)}<div class="mk-nm"><b>${esc(IT[x.id].n)}</b><small>${x.left > 0 ? `${fmt(x.left)}개까지 · 내 가방 ${fmt(mine)}개` : '다 샀어요'}</small></div><span class="mk-p">${mkGold(x.p)}</span><span class="mk-v">개당<small>시세 ${fmt(mkV({ id: x.id }))}</small></span><button class="btn${q > 0 ? ' pri' : ' off'}" data-a="vdss_${i}_${x.id}">${q > 0 ? `${fmt(q)}개 팔기` : '없음'}</button></div>`; }).join('')}</section>`;
   if (VD.pop && VD.pop.i === i) { const x = o.sell.find(s => s.u === VD.pop.u); if (x && x.left > 0) { const it = IT[x.b.id], q = Math.max(1, Math.min(VD.pop.q, x.left)), tot = x.p * q;
