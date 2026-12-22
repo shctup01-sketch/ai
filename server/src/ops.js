@@ -7,12 +7,12 @@ const { IT, MT, QD, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP } = E;
 const { int, num } = E, CNT = E.GD.CNT;
 
 const HPR = lv => 12 * (30 + 6 * lv);            // monster HP a hero may put down per second, generous (area spells, pets)
-const DROP_LIFE = 300e3, { bossAt } = require('./bosstime');
+const DROP_LIFE = 300e3, PRIO = 30e3, PICK_R = 6, { bossAt } = require('./bosstime');
 // a token bucket kept inside the character's server-only state
 function bucket(sv, k, rate, burst, cost, now) { const b = sv[k] || (sv[k] = { v: burst, t: now }); b.v = Math.min(burst, b.v + (now - b.t) / 1000 * rate); b.t = now; if (b.v < cost) return false; b.v -= cost; return true; }
 
 class Ops {
-  constructor({ where, R, now, tickets, weekly, tune, skc }) { this.weekly = weekly || null; this.tune = tune || null; this.skc = skc || null; this.where = where; this.tickets = tickets || null; this.R = R || Math.random; this.now = now || Date.now; this.drops = new Map(); this.boss = new Map(); this.did = 0; this.bossStore = null; }
+  constructor({ where, R, now, tickets, weekly, tune, skc }) { this.weekly = weekly || null; this.tune = tune || null; this.skc = skc || null; this.where = where; this.tickets = tickets || null; this.R = R || Math.random; this.now = now || Date.now; this.drops = new Map(); this.ground = new Map(); this.raidLoot = new Map(); this.onGround = null; this.boss = new Map(); this.did = 0; this.bossStore = null; }
   dropsOf(cid) { let m = this.drops.get(cid); if (!m) this.drops.set(cid, m = new Map()); const t = this.now(); for (const [k, v] of m) if (t - v.t > DROP_LIFE) m.delete(k); return m; }
   forget(cid) { this.drops.delete(cid); }
 
@@ -38,9 +38,9 @@ class Ops {
       if (T.boss && !tk) { const bk = ctx.srv + ':' + k.t; const B = this.bossStore; if ((this.boss.get(bk) || (B ? B.get('ops:' + ctx.srv, k.t) : 0) || 0) >= bossAt(k.t, now)) { out.push({ no: 'boss' }); continue; } this.boss.set(bk, now); if (B) B.set('ops:' + ctx.srv, k.t, now); }   // 한 번의 출몰에 한 번만: 잡은 뒤로 다음 출몰 시각이 지나야 한다
       const mlv = Math.max(T.lv - 3, Math.min(T.lv + 3, int(k.lv) || T.lv)), elite = !!k.e && !T.boss && (tk || bucket(sv, 'el', 0.02, 3, 1, now)), rw = elite ? 1.5 : 1, m = { type: k.t, elite, lv: T.lv };
       const g = E.gainExp(d, Math.max(1, Math.round(num(T.exp) * rw * (T.tank || 1) * E.expMul(d.lv, mlv) * E.cbm(d, 'xp', now, ctx.glv))), a.pets); up += g.up;
-      if (tk && tk.nl) { out.push({ exp: g.v, sh: g.sh, el: 0, drops: [] }); continue; }   /* a boss fought by many: this one did their part and has the EXP; the spoils went to another */
       const W = this.weekly, U = this.tune, K = this.skc, bkw = r => K && r[5] === 'B' ? K.weekMul(r[0]) : 1, wk = (W || U || K) && { p: W ? r => W.p(ctx.srv, r, T, now, (U ? U.mulFor(r, !!T.boss) : 1) * bkw(r)) : () => -1, got: W ? r => W.got(ctx.srv, r, T, now) : null, mul: U ? (r, boss) => U.mulFor(r, boss) : null,
-        bk: K ? (id, boss) => K.chance(id, boss) : null, auto: K ? (t, R, boss) => K.roll(t, R, U ? U.mult(boss ? 'book_boss' : 'book_mob') : 1) : null }; if (W && !T.boss) W.count(ctx.srv, T, int(d.lv), now); if (ctx.st) ctx.st.kill(ctx.srv, k.t, now);   // 주간 몫: 종별 처치 수를 세고 이번 주 확률을 쓴다
+        bk: K ? (id, boss) => K.chance(id, boss) : null, auto: K ? (t, R, boss) => K.roll(t, R, U ? U.mult(boss ? 'book_boss' : 'book_mob') : 1) : null }; if (W && !T.boss) W.count(ctx.srv, T, int(d.lv), now); if (ctx.st && !(tk && tk.rd)) ctx.st.kill(ctx.srv, k.t, now);   // 주간 몫: 종별 처치 수를 세고 이번 주 확률을 쓴다
+      if (tk && tk.rd) { out.push({ exp: g.v, sh: g.sh, el: 0, drops: this.raidDrops(ctx, tk, m, T, d, wk, x, z, now) }); d.kills = int(d.kills) + 1; continue; }   /* a boss fought by many: the EXP is this one's, the spoils lie on the ground for all */
       const [LT, jack] = E.loot(m, d, E.cbm(d, 'dr', now, 0), R, wk), [gold, jg] = E.goldRoll(m, T, jack, E.cbm(d, 'gd', now, 0), R), dm = this.dropsOf(ctx.cid), drops = [];
       if (gold + jg > 0) { const id = ++this.did; dm.set(id, { id: 'gold', n: gold + jg, x, z, t: now }); drops.push({ d: id, id: 'gold', n: gold + jg, j: jg ? (jack >= 20 ? 2 : 1) : 0 }); }
       for (const [id, n, e] of LT) { const di = ++this.did; dm.set(di, { id, n, e, x, z, t: now }); drops.push({ d: di, id, n, e }); if (ctx.st) ctx.st.drop(ctx.srv, ctx.cid, id, n, !!T.boss || !!T.dragon, k.t, now); }
@@ -57,9 +57,27 @@ class Ops {
     if (q.ev === t) sv.qn = q.den ? Math.max(int(sv.qn) + 1, q.goal) : int(sv.qn) + 1; else if (den || (!q.den && Array.isArray(q.also) && q.also.includes(t))) sv.qn = int(sv.qn) + 1; }   /* also: the other monsters of the ground that count */
 
   // ---- picking up: drop ids this character was given. 루엔 into the purse, items into the bag (if there is room)
+  // ---- a boss's spoils, the old way: they fall on the ground once (rolled when the first of those who fought brings their ticket, without anyone's bought boosts), where everyone near sees them.
+  // For PRIO the one who hurt it most, and their guild, may pick them up; after that anyone standing by them may. They lie for DROP_LIFE. All of it is counted here
+  raidDrops(ctx, tk, m, T, d, wk, x, z, now) { const key = ctx.srv + ':' + tk.kid; for (const [k, v] of this.raidLoot) if (now - v.t > DROP_LIFE) this.raidLoot.delete(k); for (const [k, v] of this.ground) if (now - v.t > DROP_LIFE) this.ground.delete(k);
+    let G = this.raidLoot.get(key);
+    if (!G) { const R = this.R, [LT, jack] = E.loot(m, d, 1, R, wk), [gold, jg] = E.goldRoll(m, T, jack, 1, R), gid = ctx.gidOf ? ctx.gidOf(tk.top) || 0 : 0; G = { t: now, L: [] }; this.raidLoot.set(key, G);
+      const put = (id, n, e, j) => { const di = ++this.did; this.ground.set(di, { id, n, e, x, z, t: now, srv: ctx.srv, top: tk.top, gid, ty: m.type }); G.L.push({ d: di, id, n, e, j, g: 1 }); };
+      if (gold + jg > 0) put('gold', gold + jg, 0, jg ? (jack >= 20 ? 2 : 1) : 0); for (const [id, n, e] of LT) put(id, n, e, 0);
+      if (ctx.st) { ctx.st.kill(ctx.srv, m.type, now); ctx.st.boss(ctx.srv, m.type, 'kill', tk.top, gid, LT.map(v => [v[0], v[1]]), now); }
+      if (this.onGround) this.onGround(ctx.srv, x, z, { t: 'gd', x, z, ty: m.type, w: PRIO / 1000, L: G.L }); }
+    return G.L.filter(o => this.ground.has(o.d)).map(o => Object.assign({ w: this.first(this.ground.get(o.d), ctx, now) }, o)); }
+  // seconds this one still has to wait for a boss drop (0: may pick it up now)
+  first(o, ctx, now) { return now - o.t >= PRIO || ctx.cid === o.top || (o.gid && ctx.gid === o.gid) ? 0 : Math.ceil((PRIO - (now - o.t)) / 1000); }
   op_pick(d, a, ctx) {
-    const dm = this.dropsOf(ctx.cid), got = [];
-    for (const id of Array.isArray(a.d) ? a.d.slice(0, 80) : []) { const o = dm.get(+id); if (!o) { got.push({ d: id, no: 'gone' }); continue; }
+    const dm = this.dropsOf(ctx.cid), got = [], now = this.now();
+    for (const id of Array.isArray(a.d) ? a.d.slice(0, 80) : []) { const gr = !dm.has(+id) ? this.ground.get(+id) : null;
+      if (gr) {   /* a boss's spoils on the ground: still there, this realm, standing by it (the server's own word for where), and one's turn */
+        if (now - gr.t > DROP_LIFE) { this.ground.delete(+id); got.push({ d: id, no: 'gone' }); continue; } if (gr.srv !== ctx.srv) { got.push({ d: id, no: 'gone' }); continue; }
+        if (!ctx.pos || Math.hypot(ctx.pos[0] - gr.x, ctx.pos[1] - gr.z) > PICK_R) { got.push({ d: id, no: 'far' }); continue; } const w = this.first(gr, ctx, now); if (w > 0) { got.push({ d: id, no: 'prio', w }); continue; }
+        if (gr.id === 'gold') d.gold = int(d.gold) + gr.n; else { const it = IT[gr.id]; if (!(CNT[gr.id] || (it.st && E.have(d, gr.id) > 0)) && E.bagUsed(d) >= E.bagN(d)) { got.push({ d: id, no: 'full' }); continue; } E.give(d, gr.id, gr.n, gr.e); if (ctx.st) ctx.st.drop(ctx.srv, ctx.cid, gr.id, gr.n, true, gr.ty, now); }
+        this.ground.delete(+id); got.push({ d: id, id: gr.id, n: gr.n }); if (this.onGround) this.onGround(ctx.srv, gr.x, gr.z, { t: 'gx', d: +id }); continue; }
+      const o = dm.get(+id); if (!o) { got.push({ d: id, no: 'gone' }); continue; }
       if (ctx.pos && Math.hypot(ctx.pos[0] - o.x, ctx.pos[1] - o.z) > 60) { got.push({ d: id, no: 'far' }); continue; }
       if (o.id === 'gold') d.gold = int(d.gold) + o.n;
       else { const it = IT[o.id]; if (!(CNT[o.id] || (it.st && E.have(d, o.id) > 0)) && E.bagUsed(d) >= E.bagN(d)) { got.push({ d: id, no: 'full' }); continue; } E.give(d, o.id, o.n, o.e); }

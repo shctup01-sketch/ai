@@ -122,10 +122,9 @@ class Wild {
   }
   kill(m) {
     m.dead = 1; m.a = A.dead; m.aT = 0; m.deadT = 0; m.mv++; if (m.site && m.site.boss && this.onBossDown) this.onBossDown(m.type, this.now()); let best = null, bv = -1; for (const [cid, v] of m.by) if (v > bv) { bv = v; best = cid; }
-    if (m.raid && best) {   /* a boss: everyone who did a fair part (a quarter of one's share among the recommended number) gets the kill's EXP; the spoils go to one of them, drawn by the damage each did */
-      let tot = 0; for (const v of m.by.values()) tot += v; const need = tot / (m.raid.n * 4), L = [...m.by].filter(([, v]) => v >= need && v > 0); let r = this.R() * L.reduce((a, [, v]) => a + v, 0), win = L.length ? L[L.length - 1][0] : best;
-      for (const [cid, v] of L) { r -= v; if (r < 0) { win = cid; break; } }
-      for (const [cid] of L) this.ticket(cid, Object.assign({ t: m.type, e: 0, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id }, cid === win ? null : { nl: 1 })); return; }
+    if (m.raid && best) {   /* a boss: everyone who did a fair part (a quarter of one's share among the recommended number) gets the kill's EXP; the spoils fall on the ground once, and the one who hurt it most (with their guild) may take them first (ops.js) */
+      let tot = 0; for (const v of m.by.values()) tot += v; const need = tot / (m.raid.n * 4), kid = m.id + ':' + Math.round(this.now());
+      for (const [cid, v] of m.by) if (v >= need && v > 0) this.ticket(cid, { t: m.type, e: 0, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id, rd: 1, kid, top: best }); return; }
     if (best) this.ticket(best, { t: m.type, e: m.el ? 1 : 0, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id });
   }
   // a pet target counts while its owner is here and still has it out; when it goes, the monster turns on the owner

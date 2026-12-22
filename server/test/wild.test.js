@@ -230,12 +230,20 @@ test('a boss in a fight: wrath when too few stand against it, rage after ten min
   r = raidSim('boss_kobold', rd.n, Math.round(rd.c * 0.5), 60); const hp = r.m.hp; assert.ok(hp < r.m.max * 0.9); let now2 = r.W.now(); r.W.now = () => now2; for (let i = 0; i < 40; i++) { now2 += 1000; r.W.tick(1, []); } assert.equal(r.m.hp, r.m.max); assert.equal(r.m.cbT, 0); assert.equal(r.m.by.size, 0);
 });
 
-test('a boss down: everyone who did a fair part gets a ticket (EXP), one of them the spoils; who barely touched it gets nothing; the kill op gives EXP only on a ticket without spoils', () => {
-  const rd = E.GD.RAID.boss_goblin, r = raidSim('boss_goblin', rd.n + 1, (p, t) => p.cid === 'p0' ? (t === 0 ? 1 : 0) : rd.c, 600); assert.ok(r.dead);
-  assert.equal(r.got.length, rd.n); assert.ok(!r.got.find(g => g[0] === 'p0'), 'one blow is no part'); assert.equal(r.got.filter(g => !g[1].nl).length, 1, 'one winner of the spoils');
-  const { Ops } = require('../src/ops'), TK = new Tickets(), O = new Ops({ where: null, tickets: TK, R: () => 0.01 }), d = { ch: 'knight_m', lv: 8, exp: 0, gold: 0, bag: [], _sv: {} };
-  const a = O.run('kill', d, { k: [{ tk: TK.add('c', { t: 'boss_goblin', e: 0, x: 0, z: 0, id: 1, nl: 1 }) }] }, { cid: 'c', srv: 's', pos: null }).r.k[0]; assert.ok(a.exp > 0); assert.deepEqual(a.drops, []);
-  const b = O.run('kill', d, { k: [{ tk: TK.add('c', { t: 'boss_goblin', e: 0, x: 0, z: 0, id: 1 }) }] }, { cid: 'c', srv: 's', pos: null }).r.k[0]; assert.ok(b.exp > 0 && b.drops.length > 0, JSON.stringify(b));
+test('a boss down: everyone who did a fair part gets a ticket (EXP); who barely touched it gets nothing; the spoils fall on the ground once, the one who hurt it most and their guild first, then anyone standing by', () => {
+  const rd = E.GD.RAID.boss_goblin, r = raidSim('boss_goblin', rd.n + 1, (p, t) => p.cid === 'p0' ? (t === 0 ? 1 : 0) : p.cid === 'p1' ? rd.c : rd.c - 2, 600); assert.ok(r.dead);
+  assert.equal(r.got.length, rd.n); assert.ok(!r.got.find(g => g[0] === 'p0'), 'one blow is no part'); assert.ok(r.got.every(g => g[1].rd && g[1].top === 'p1' && g[1].kid === r.got[0][1].kid));
+  const { Ops } = require('../src/ops'); let now = 1e12; const TK = new Tickets(() => now), O = new Ops({ where: null, tickets: TK, R: () => 0.01, now: () => now }), sent = []; O.onGround = (srv, x, z, o) => sent.push(o);
+  const mk = () => ({ ch: 'knight_m', lv: 8, exp: 0, gold: 0, bag: [], _sv: {} }), D = { p1: mk(), p2: mk(), p3: mk(), p4: mk() }, GID = { p1: 7, p3: 7 }, K = { t: 'boss_goblin', e: 0, x: 100, z: 100, id: 1, rd: 1, kid: '1:5', top: 'p1' };
+  const ctx = (c, pos) => ({ cid: c, srv: 's', pos: pos === undefined ? [101, 100] : pos, gid: GID[c] || 0, gidOf: x => GID[x] || 0 }), kill = c => O.run('kill', D[c], { k: [{ tk: TK.add(c, K) }] }, ctx(c)).r.k[0], pick = (c, ids, pos) => O.run('pick', D[c], { d: ids }, ctx(c, pos)).r.got;
+  const a = kill('p2'); assert.ok(a.exp > 0 && a.drops.length > 1, JSON.stringify(a)); assert.ok(a.drops.every(d => d.g === 1 && d.w === 30), 'not the top, not its guild: waits'); assert.equal(sent.length, 1); assert.equal(sent[0].t, 'gd'); assert.equal(sent[0].L.length, a.drops.length); assert.ok(!('top' in sent[0]));
+  const b = kill('p1'); assert.deepEqual(b.drops.map(d => d.d), a.drops.map(d => d.d), 'rolled once: the same spoils for all'); assert.ok(b.drops.every(d => d.w === 0)); assert.ok(kill('p3').drops.every(d => d.w === 0), 'the guild of the top'); assert.equal(sent.length, 1);
+  const ids = a.drops.map(d => d.d), gold = a.drops.find(d => d.id === 'gold'), item = a.drops.find(d => d.id !== 'gold');
+  assert.equal(pick('p2', [ids[0]])[0].no, 'prio'); assert.equal(pick('p4', [ids[0]])[0].no, 'prio'); assert.equal(pick('p1', [ids[0]], [200, 100])[0].no, 'far', 'not from afar'); assert.equal(pick('p1', [ids[0]], null)[0].no, 'far', 'nor unseen by the server');
+  assert.equal(O.run('pick', D.p1, { d: [ids[0]] }, Object.assign(ctx('p1'), { srv: 'other' })).r.got[0].no, 'gone', 'another realm');
+  const g1 = pick('p3', [gold.d, gold.d]); assert.equal(g1[0].n, gold.n); assert.equal(g1[1].no, 'gone', 'not twice'); assert.equal(D.p3.gold, gold.n); assert.equal(pick('p1', [gold.d])[0].no, 'gone'); assert.deepEqual(sent[1], { t: 'gx', d: gold.d });
+  now += 29e3; assert.equal(pick('p4', [item.d])[0].no, 'prio'); now += 2e3; const g2 = pick('p4', [item.d]); assert.equal(g2[0].id, item.id); assert.ok(D.p4.bag.find(x => x.id === item.id) || D.p4[item.id] >= 1 || E.have(D.p4, item.id) > 0); assert.equal(pick('p2', [item.d])[0].no, 'gone');
+  const rest = ids.filter(i => i !== gold.d && i !== item.d); now += 300e3; if (rest.length) assert.equal(pick('p1', [rest[0]])[0].no, 'gone', 'gone after five minutes');
 });
 
 test('magic resistance dodges at most 40 points of a monster spell, and of a debuff (50% + 2% a level, never under 5%)', () => {

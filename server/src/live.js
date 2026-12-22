@@ -99,6 +99,8 @@ class Live {
     ws.on('close', () => this.leave(p));
     ws.on('error', () => {});
   }
+  // to everyone of a realm within r metres of a spot
+  around(srv, x, z, r, o) { const R = this.realms.get(srv); if (R) for (const q of R.ps.values()) if (Math.hypot(q.x / 100 - x, q.z / 100 - z) <= r) this.send(q, o); }
   send(p, o) { const ws = p.ws; if (ws.readyState !== 1) return; if (ws.bufferedAmount > (1 << 20)) { ws.terminate(); return; } const s = encode(o); ws.send(s); this.stats.out += s.length; }
   err(p, c) { this.send(p, { t: 'err', c }); }
 
