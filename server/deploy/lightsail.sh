@@ -60,7 +60,7 @@ DOMAIN=${DOMAIN:-${IP//./-}.sslip.io}
 
 say "6/7 서비스 등록 ($DOMAIN)"
 # lines added by hand later (the control room's ADMIN_* settings and the like) are kept when this script runs again
-KEEP=$( [ -f /etc/draen.env ] && grep -Ev '^(NODE_ENV|HOST|PORT|DATA_DIR|MAP_DIR|TRUST_PROXY|ORIGINS|MAX_PLAYERS)=' /etc/draen.env || true )
+KEEP=$( [ -f /etc/draen.env ] && grep -Ev '^(NODE_ENV|HOST|PORT|DATA_DIR|MAP_DIR|TRUST_PROXY|ORIGINS|MAX_PLAYERS|CASH_TEST)=' /etc/draen.env || true )
 ( umask 077; : > /etc/draen.env.new )
 cat > /etc/draen.env.new <<ENV
 NODE_ENV=production
@@ -71,6 +71,7 @@ MAP_DIR=$APP/repo/rpg/town
 TRUST_PROXY=1
 ORIGINS=$ORIGINS
 MAX_PLAYERS=$MAX_PLAYERS
+CASH_TEST=${CASH_TEST:-0}
 ENV
 [ -n "$KEEP" ] && printf '%s\n' "$KEEP" >> /etc/draen.env.new
 # only root reads it (systemd reads it as root before it starts the server as the draen user): passwords may be written here

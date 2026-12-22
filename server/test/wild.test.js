@@ -461,12 +461,14 @@ test('live: the damage one player deals in a second is bounded; summons only for
   const W = new Wild(ter(), { ticket: () => 'x' }), sent = [], L = Object.create(Live.prototype); L.terrain = ter(); L.send = (p, o) => sent.push(o);
   const p = { cid: 'a', x: -9504, z: 5544, fillT: Date.now() / 1000 + 3, def: {}, realm: { wild: W }, hits: { take: () => true }, cap: 400, lvS: 40, clsS: 'archer', jobS: 'r', skl: new Set(['n_wolf', 'n_bear']) };
   W.tick(0.1, [p]); const m = W.near(p).find(q => !q.T.boss && !q.dead); assert.ok(m); m.hp = m.max = 1e7; p.x = Math.round(m.x * 100) + 200; p.z = Math.round(m.z * 100);
-  // forty hits at the one-hit bound in one moment: no more than the bank (10 s x cap/4) goes in; then cap/4 a second
-  let t = 1000; const blast = () => L.hits(p, { L: Array.from({ length: 24 }, () => [m.id, 400, 0, 0, -1, 0]) }, t), lost = () => m.max - m.hp;
-  blast(); blast(); assert.equal(lost(), 1000); blast(); assert.equal(lost(), 1000);
-  for (let i = 0; i < 100; i++) { t += 0.1; blast(); m.hp = Math.max(m.hp, 1e6); } assert.ok(Math.abs(lost() - 2000) <= 2, 'in ten seconds ' + lost());
-  // a fair player (a tenth of that) loses nothing
-  const h0 = m.hp; for (let i = 0; i < 100; i++) { t += 1; L.hits(p, { L: [[m.id, 30, 0, 0, -1, 0]] }, t); } assert.equal(h0 - m.hp, 3000);
+  // on one monster: the saved-up 1.5 B (B = cap / 4 = 100) at once, then 0.3 B a second, however many hits are sent
+  let t = 1000; const blast = q => L.hits(p, { L: Array.from({ length: 24 }, () => [q.id, 400, 0, 0, -1, 0]) }, t), lost = () => m.max - m.hp;
+  blast(m); blast(m); assert.equal(lost(), 150); for (let i = 0; i < 100; i++) { t += 0.1; blast(m); } assert.ok(Math.abs(lost() - 450) <= 3, 'in ten seconds ' + lost());
+  // a fair player (a tenth of B a second) loses nothing
+  const h0 = m.hp; t += 60; for (let i = 0; i < 100; i++) { t += 1; L.hits(p, { L: [[m.id, 10, 0, 0, -1, 0]] }, t); } assert.equal(h0 - m.hp, 1000);
+  // on many monsters at once: each takes its own 1.5 B until the saved-up 10 B of all damage is spent, then 1 B a second in all
+  const M = W.near(p).filter(q => !q.T.boss && !q.dead && q !== m).slice(0, 11); assert.ok(M.length >= 8, 'monsters around: ' + M.length); for (const q of M) { q.x = m.x; q.z = m.z; q.hp = q.max = 1e7; } t += 60;
+  const all = () => M.reduce((a, q) => a + q.max - q.hp, 0); for (const q of M) blast(q); assert.equal(all(), Math.min(1000, M.length * 150)); const a0 = all(); for (let i = 0; i < 100; i++) { t += 0.1; for (const q of M) blast(q); } assert.ok(Math.abs(all() - a0 - 1000) <= M.length + 2, 'ten more seconds ' + (all() - a0));
   // summons: a ranger has none whatever the client lists; a druid as many as the summoning skills learned
   const list = n => L.petsOf(p, { L: Array.from({ length: n }, (_, i) => [i, p.x + 50, p.z]) }, t), alive = () => (p.pets || []).filter(q => q && !q.dead).length;
   list(6); assert.equal(alive(), 0); p.jobS = 'd'; list(6); assert.equal(alive(), 2); p.skl = new Set(['n_wolf']); list(6); assert.equal(alive(), 1);
@@ -483,5 +485,23 @@ test('live: a character starts where the server last saw it, kept over a restart
     assert.ok(await a.wait(m => m.t === 'pos' && m.j === 1), 'told where it is');
     B.put(a, -9504, 5544); a.ws.close(); await new Promise(r => setTimeout(r, 150)); B.live.lastPos.clear();   /* as after a restart: only the kept table knows */
     const b = await B.join(ka, 250000, 250000, 1); assert.deepEqual(at(b), [-9504, 5544]); b.ws.close();
+  } finally { B.stop(); }
+});
+
+test('live: walking has a budget well above any pace of the game - a client hopping about is put back; fair running, buffs and granted jumps pass', async () => {
+  const B = await boot();
+  try {
+    const ka = await B.acct('aaaa', '가나'), a = await B.join(ka, -9504, 5544), me = [...B.live.realms.get('draen').ps.values()][0], T = B.live.terrain;
+    // a straight open stretch to run along
+    let dir = null; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { let ok = 1; for (let i = 1; i <= 100 && ok; i++) if (T.blocked(-95.04 + dx * i, 55.44 + dz * i, 0.05)) ok = 0; if (ok) { dir = [dx, dz]; break; } } assert.ok(dir, 'open ground');
+    const step = (m, t) => B.live.onMsg(me, JSON.stringify({ t: 'mv', x: me.x + Math.round(dir[0] * m * 100), z: me.z + Math.round(dir[1] * m * 100), d: 0, a: 1 }), false);
+    const real = Date.now; let now = real(); Date.now = () => now;
+    try { me.bucket = { take: () => true }; const x0 = [me.x, me.z], gone = () => Math.hypot(me.x - x0[0], me.z - x0[1]) / 100;
+      // 8 m/s (every buff on) for five seconds: all of it passes
+      for (let i = 0; i < 50; i++) { now += 100; step(0.8); } assert.ok(Math.abs(gone() - 40) < 0.5, 'ran ' + gone());
+      // 15 m hops ten times a second: the saved-up budget, then no faster than MOVE_MAX
+      me.x = x0[0]; me.z = x0[1]; me.mvB = null; for (let i = 0; i < 10; i++) { now += 100; step(15); } const g = gone(); assert.ok(g <= 3.5 * 3 * 7 + 1 && g >= 45, 'hopped ' + g); assert.ok(me.fastN > 0);
+      assert.ok(await a.wait(m => m.t === 'pos' && m.j === 0), 'put back');
+    } finally { Date.now = real; }
   } finally { B.stop(); }
 });

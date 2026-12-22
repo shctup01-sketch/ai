@@ -33,5 +33,5 @@ module.exports = {
   ORIGINS: str('ORIGINS', ''),                  // comma-separated allowed Origin headers; empty = any
   LOG_LEVEL: str('LOG_LEVEL', 'info'),
   WILD: str('WILD', '1'),                       // 0: monsters stay on the clients (stage 2 rules for kills)
-  CASH_TEST: str('CASH_TEST', '1'),             // 1: the diamond shop hands out free test top-ups (no payment provider yet); 0: off
+  CASH_TEST: str('CASH_TEST', '0'),             // 0 (default): no free top-ups; 1: the cash shop hands out free test top-ups - only ever on a closed test server
 };

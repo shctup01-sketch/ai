@@ -1150,6 +1150,9 @@ const dirOf = (dx, dz) => ((Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) % 8) 
 // under keys of their own per server host so an offline save and an online one never mix. null when playing offline (the default).
 /* a home-screen shortcut opens the bare address, which is the practice game: opened as an app (standalone) with no ?server=, go on with the server last played on.
    In a browser tab the bare address stays what it was */
+/* iPhone / iPad: a home-screen app has storage of its own (nothing of Safari's is there), and with a manifest it opens the manifest's bare start address.
+   So while playing on a server there, the manifest link is taken out: the shortcut then keeps the address as it is now, ?server= included */
+try { const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); if (ios && !navigator.standalone && new URLSearchParams(location.search).get('server')) { const l = document.querySelector('link[rel="manifest"]'); if (l) l.remove(); } } catch (e) {}
 try { const q = new URLSearchParams(location.search), sv = (q.get('server') || '').trim(); if (sv) localStorage.setItem('rpg-srv', sv);
   else if (!q.has('net') && !q.has('offline') && (matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone)) { const was = localStorage.getItem('rpg-srv'); if (was) { q.set('server', was); location.replace(location.pathname + '?' + q.toString()); } } } catch (e) {}
 const ONL = (() => { let u = null; try { u = new URLSearchParams(location.search).get('server'); } catch (e) {} if (!u || !(u = u.trim())) return null;

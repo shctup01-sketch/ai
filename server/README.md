@@ -215,7 +215,7 @@ Everything that creates value is rolled on the server: `src/econ.js` (the rules,
   scarecrow hits for the first quest.
 - **Shop** (`buy` / `sell`), **enchanting** (`enchant`), **crafting** (`craft`), **bag expansion** (`bagx`).
 - **Cash**: the balance lives on the account (`accounts.cash`); `cbuy` spends it in the cash shop. `cpay` charges it with test
-  payments until a real payment provider is wired (`CASH_TEST=0` turns that off).
+  payments only when `CASH_TEST=1` is set (off by default; the install script writes `CASH_TEST=0`).
 - **Saves** (`PUT /api/char/:cid` and the `data` sent with every op) are guarded: level/EXP, 루엔, the item multiset (bag +
   equipment + counters), skills, bag size, cash purchases and buffs can only go down. The few gains made on the client by
   rule (reading a skill book, a base skill by level, a druid's gift skills, a buff scroll's time) are allowed when what pays
