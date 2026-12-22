@@ -2554,7 +2554,7 @@ def rig_quad(ob, H, args):
             feet[leg] = paws0[leg] + Vector((sx * 0.12 * leglen * fall, (-0.25 if fr_ else 0.12) * leglen * fall, 0)); paw[leg] = (-0.5 if fr_ else -0.2) * fall
         return pose(body_pitch=0.14 * blow - DD.get('pitch', 0.5) * fall + 0.03 * bounce, body_t=Vector((0, -0.04 * L * fall, 0.05 * H * blow - drop + 0.03 * H * bounce)),
                     neck_p=0.25 * blow - DD.get('neck', 0.75) * nfall + 0.1 * whip, head_p=0.3 * blow - DD.get('head', 0.2) * nfall + 0.12 * whip + 0.03 * breath, head_y=0.25 * nfall,
-                    spine=0.06 * blow - 0.12 * fall + 0.03 * breath, tail_p=0.2 * blow - 0.25 * fall, tail_y=0.1 * fall, roll=0.05 * fall, feet=feet, paw=paw)
+                    spine=0.06 * blow - 0.12 * fall + 0.03 * breath, tail_p=0.2 * blow - DD.get('tail', 0.25) * fall, tail_y=0.1 * fall, roll=0.05 * fall, feet=feet, paw=paw)
     if DR.get('death') == 'drop': clips['death'] = (54, death_drop)
 
     def death_ash(i):
