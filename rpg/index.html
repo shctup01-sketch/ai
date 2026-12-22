@@ -2802,9 +2802,9 @@ const SKPR0 = { archer: { n_eagle: 1500000, a_reaper: 30000000 }, mage: { m_torn
 /* 책이 나오는 곳: 책마다 일반 몬스터(종류, 끝의 '*' = 주간 몫)와 우두머리. 스킬에는 레벨이 없다: 등급이 높을수록 어려운 사냥터 (일반 Lv11~20 · 고급 Lv21~30대 · 희귀 Lv31~40 · 영웅 Lv51~61 · 전설 Lv64~70). 우두머리 아홉에게 3~4권씩 고르게: 낮은 등급은 낮은 우두머리, 영웅 · 전설은 높은 우두머리. 확률은 등급이 정한다: BKP[등급] = [일반 몬스터, 우두머리] */
 const BKP = [[1 / 20000, 1 / 4], [1 / 60000, 1 / 7], [1 / 200000, 1 / 15], [1 / 600000, 1 / 40], [1 / 2000000, 1 / 120]];
 const BKPL = { knight: { s2: ['w36', 'boss'], k_berserk: ['w40', 'boss_kobold'], k_guard: ['w55', 'boss_crypt'], k_thirst: ['w60', 'boss_heart'], k_cleave: ['x_gorgon_queen', 'boss_jailer'], k_charge: ['w66', 'boss_jailer'], k_will: ['w70', 'draen'] },
-  archer: { a_mark: ['w17', 'boss_goblin'], a_pierce: ['w37', 'boss'], s3: ['w54', 'boss_crypt'], a_frost: ['w51', 'boss_glacier'], a_ice: ['w52', 'boss_glacier'], a_rain: ['raider w34 *', 'boss_heart'], a_wind: ['w59', 'boss_jailer'], s2: ['w69', 'boss_tower'],
+  archer: { a_mark: ['w17', 'boss_goblin'], a_pierce: ['w37', 'boss'], s3: ['w54', 'boss_crypt'], a_frost: ['w51', 'boss_glacier'], a_ice: ['w52', 'boss_glacier'], a_rain: ['w63', 'boss_heart'], a_wind: ['w59', 'boss_jailer'], s2: ['w69', 'boss_tower'],
     n_bear: ['raider w34 *', 'boss_goblin'], n_wild: ['x_bone_mate *', 'boss'], n_grove: ['x_behemoth_tusk', 'boss_kobold'], n_wform: ['w56', 'boss_crypt'], n_bform: ['w57', 'boss_glacier'], n_roar: ['w61', 'boss_heart'], n_lion: ['x_hound_three', 'boss_tower'], n_breath: ['x_bone_tyrant', 'draen'] },
-  mage: { m_chain: ['w23', 'boss_goblin'], s3: ['x_bone_captain', 'boss_kobold'], m_haste: ['w58', 'boss_crypt'], m_pillar: ['w39 *', 'boss_glacier'], m_prison: ['w53', 'boss_heart'], m_hole: ['x_succubus', 'boss_jailer'], m_judge: ['w65', 'boss_tower'], m_meteor: ['w64', 'boss_tower'], m_blizzard: ['w68', 'draen'], m_stop: ['w67', 'draen'] } };
+  mage: { m_chain: ['w23', 'boss_goblin'], s3: ['x_bone_captain', 'boss_kobold'], m_haste: ['w58', 'boss_crypt'], m_pillar: ['w62', 'boss_glacier'], m_prison: ['w53', 'boss_heart'], m_hole: ['x_succubus', 'boss_jailer'], m_judge: ['w65', 'boss_tower'], m_meteor: ['w64', 'boss_tower'], m_blizzard: ['w68', 'draen'], m_stop: ['w67', 'draen'] } };
 const BKBUY = { 15: 100000, 20: 150000, 25: 250000, 30: 400000, 35: 600000, 50: 1200000 };   // 상점에서 사는 값
 const BKSELL = { 15: 500000, 25: 800000, 30: 1000000, 35: 1500000, 40: 2000000, 45: 2500000, 50: 3000000, 55: 4000000, 60: 5000000, 65: 6000000, 70: 8000000 };   // 드랍 전용 책을 상인에게 팔 때 값
 let ZLRL = 0; const ZLOCK_SEEN = () => typeof ZLOCK === 'number' ? ZLOCK : 51;
@@ -3743,9 +3743,9 @@ function sfRich(x, z) { const L = 48, fx = x / L, fz = z / L, i = Math.floor(fx)
     for (const bt of pl.slice(1)) { const B = bossL(bt); if (B) B.push([s.bk, BKP[s.gr][1], 0, 0, 1]); } } }
 /* 우두머리는 혼자 잡는 상대가 아니다 (서버 게임): 종류마다 권하는 인원 n. 한 사람이 넣을 수 있는 대미지는 초당 c = 20 + 우두머리 레벨까지만 세고,
    우두머리는 싸우는 동안 초마다 rg(= 0.3 · n · c)씩 회복한다 - 혼자서는 넣는 것보다 회복이 빠르다. 체력 hp = 60 · n · c (권한 인원이 보통 장비로 5분쯤).
-   enr초(10분)가 지나면 광폭화(대미지 3배 · 회복 2배), 싸우는 사람이 min명보다 적으면 분노(대미지 2.5배 · 회복 1.5배), 8초마다 둘레 7m를 휩쓴다. 혼자 하는 연습 게임(오프라인)은 그대로 */
-const RAID_N = { boss_goblin: 5, boss: 5, boss_kobold: 8, boss_crypt: 10, boss_glacier: 15, boss_heart: 20, boss_jailer: 25, boss_tower: 25, draen: 40 };
-const raidOf = t => { const n = RAID_N[t], T = MT[t]; if (!n || !T) return null; const c = 20 + T.lv; return { n, c, hp: 60 * n * c, rg: Math.round(0.3 * n * c), enr: 600, min: Math.max(3, Math.ceil(n / 3)), dm: 2 }; };
+   enr초(10분)가 지나면 광폭화(대미지 3배 · 회복 2배), 싸우는 사람이 min명(가장 약한 우두머리도 10명)보다 적으면 분노(대미지 2.5배 · 회복은 min명이 한도까지 넣는 것만큼: 그 수로는 절대 못 잡는다), 8초마다 둘레 7m를 휩쓴다. 혼자 하는 연습 게임(오프라인)은 그대로 */
+const RAID_N = { boss_goblin: 10, boss: 10, boss_kobold: 10, boss_crypt: 10, boss_glacier: 15, boss_heart: 20, boss_jailer: 25, boss_tower: 25, draen: 40 };
+const raidOf = t => { const n = RAID_N[t], T = MT[t]; if (!n || !T) return null; const c = 20 + T.lv; return { n, c, hp: 60 * n * c, rg: Math.round(0.3 * n * c), enr: 600, min: Math.max(10, Math.ceil(n / 3)), dm: 2 }; };
 const BOSS_AT = [['draen', 35875, 8245], ['boss_goblin', 9239.4, 8249.3], ['boss_kobold', 12250.6, 8257.8], ['boss_crypt', 15351.2, 8260.7], ['boss_tower', 25598.1, 8258.2], ['boss_glacier', 27652.6, 8276.4], ['boss_heart', 30732.1, 8248.2], ['boss_jailer', 33804.1, 8247.6]];
 // 우두머리 출몰 시각: 하루 두 번(흑룡 드라엔은 한 번). 정해진 시(Asia/Seoul)부터 30분 안의 어느 때에 나타나고, 그 분은 날마다 · 우두머리마다 다르다.
 // 한 번 나타나면 잡힐 때까지 그 자리에 있고, 잡히면 다음 출몰 시각까지 나오지 않는다. 서로 시간이 겹치지 않게 엇갈려 있다

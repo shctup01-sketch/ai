@@ -139,12 +139,12 @@ class Wild {
       if (al > m.r * 0.8 && al < (m.bg || 7) + DRJ.wash + 0.6 && off < 1.4 + al * 0.13 + Math.abs(DRJ.sd * k * sw)) out.push([q, m, this.roll(m, q, 0.55), 'drag']); } }
   roll(m, p, mul) { const D = m.T.dmg, f = p.def || {}; return Math.max(1, Math.round((dice(D[0], D[1], this.R) + D[2]) * mul * (m.raid ? m.dm : 1)) - (f.dr || 0)); }
   // ---- a boss in a fight, once a second: it heals (rg a second - more than one attacker may take), after enr seconds it rages (three times the damage, twice the healing),
-  // with fewer than min attackers in the last 12 s it is in wrath (2.5 times the damage, half again the healing), and every 8 s it sweeps everyone within 7 m. Left alone for 30 s it is whole again
+  // with fewer than min attackers in the last 12 s it is in wrath (2.5 times the damage, and it heals as fast as min players can hit at their cap: fewer than min never bring it down), and every 8 s it sweeps everyone within 7 m. Left alone for 30 s it is whole again
   raid(m, now, dt, out) { const rd = m.raid; if (!m.cbT) return;
     if (now - m.lastT > 30 || m.st === 'home') { m.cbT = 0; m.rb.clear(); m.by.clear(); m.enr = 0; m.dm = rd.dm; m.hp = m.max; m.mv++; return; }
     if ((m.rT -= dt) > 0) return; m.rT += 1; let n = 0; for (const b of m.rb.values()) if (now - b.last < 12) n++;
     const enr = now - m.cbT > rd.enr ? 1 : 0; if (enr !== m.enr) { m.enr = enr; m.mv++; } m.lone = n < rd.min ? 1 : 0; m.dm = rd.dm * (m.lone ? 2.5 : 1) * (enr ? 3 : 1);
-    if (m.hp < m.max) { m.hp = Math.min(m.max, m.hp + rd.rg * (enr ? 2 : 1) * (m.lone ? 1.5 : 1)); m.mv++; }
+    if (m.hp < m.max) { m.hp = Math.min(m.max, m.hp + (m.lone ? Math.max(rd.rg * 1.5, rd.min * rd.c) : rd.rg) * (enr ? 2 : 1)); m.mv++; }
     if (now >= m.swT && m.st === 'chase' && !(m.stun > 0)) { m.swT = now + 8; for (const q of this.around(m.x, m.z, 7.5)) { if (q.dead || q.safe || q.pet || Math.hypot(q.x / 100 - m.x, q.z / 100 - m.z) > 7 + m.r) continue; const D = m.T.dmg, f = q.def || {}; out.push([q, m, Math.max(1, Math.round((dice(D[0], D[1], this.R) + D[2]) * 0.6 * m.dm) - (f.dr || 0)), m.T.dragon ? 'drag' : m.T.rng === 2 ? 'fire' : 'melee']); } } }
   // ---- the AI, once per tick for each awake monster (dt in seconds); hits on players come back as [player, monster, v, kind]
   tick(dt, ps) {

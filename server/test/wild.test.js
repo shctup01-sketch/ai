@@ -219,6 +219,12 @@ test('a boss alone: whatever one attacker claims - a full-geared hunter or a che
     r = raidSim(type, 2, 1e9, 900); assert.ok(!r.dead, type + ': nor two'); }
 });
 
+test('a boss is never brought down by fewer than ten, whatever they hit for', () => {
+  for (const type in E.GD.RAID) { const rd = E.GD.RAID[type]; assert.ok(rd.n >= 10 && rd.min >= 10, type + ': meant for ten or more');
+    const nine = raidSim(type, rd.min - 1, 1e9, 900); assert.ok(!nine.dead, type + ': ' + (rd.min - 1) + ' at the damage cap'); }
+  const ten = raidSim('boss_goblin', 10, 1e9, 900); assert.ok(ten.dead, 'the goblin chief falls to ten');
+});
+
 test('a boss with the recommended number, at half of what one may deal (ordinary gear, no buffs): down in about five minutes; with too few it rages first', () => {
   for (const type in E.GD.RAID) { const rd = E.GD.RAID[type]; const r = raidSim(type, rd.n, Math.round(rd.c * 0.5), 900);
     assert.ok(r.dead, type + ' with ' + rd.n); assert.ok(r.t > 200 && r.t < 420, type + ': ' + r.t + ' s');

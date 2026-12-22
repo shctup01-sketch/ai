@@ -21,7 +21,7 @@ test('first values: what the game shipped with, nothing sent to the game, no aut
   assert.deepStrictEqual([by('knight:s1').lock, by('knight:s1').base], [1, 1]);
   assert.deepStrictEqual([by('knight:k_taunt').shop, by('knight:k_taunt').price, by('knight:k_taunt').grade], [1, 150000, gradeOf(20)]);
   assert.deepStrictEqual([by('mage:s3').base, by('mage:s3').shop, by('mage:s3').grade], [0, 0, 2]);
-  assert.ok(by('mage:s3').places.length && by('archer:a_rain').places.some(p => p.boss) && by('archer:a_rain').places.some(p => p.wk));
+  assert.ok(by('mage:s3').places.length && by('archer:a_rain').places.some(p => p.boss) && !by('archer:a_rain').places.some(p => p.wk) && by('archer:n_bear').places.some(p => p.wk));   /* 애로우 레인 moved to a Lv63 monster: no weekly mark there; the bear book still has one */
   assert.strictEqual(by('knight:s3').places.length, 0);
   assert.strictEqual(skc.chance('bk_mage_s3', 0), 1 / 200000);   /* 희귀 = the table's old 1/200,000 */
   assert.strictEqual(skc.chance('bk_archer_a_rain', 1), 1 / 40);   /* 영웅 */ assert.strictEqual(skc.weekMul('bk_archer_a_rain'), 0.25);
