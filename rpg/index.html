@@ -3581,7 +3581,7 @@ function startSwing(kind) { if (kind === 'atk') P.atkT = clock + 1.6; const T = 
 // 1초마다 행동 점수를 쌓는다: 가만히 4 · 이동 2 · 공격 1 (그 1초 동안 가장 낮은 값). 그래서 이동 중엔 2배, 전투 중엔 4배 느리게 찬다
 // 피틱: (레벨표 × 4)점마다 한 번 — 가만히 있을 때 Lv1 30초 · Lv2 25 · Lv3 20 · Lv4 16 · Lv5 14 · Lv6 12 · Lv7 11 · Lv8 10 · Lv9 9 · Lv10 이상 3초 · 기사 Lv30 이상 2초
 //   회복량 = 1 ~ 최대치 중 무작위 + 장비 HP 회복. 최대치는 Lv12 이상이고 CON 14 이상일 때 CON − 12 (CON 26 이상은 14), 그 밖엔 1
-// 엠틱: 8초마다 한 번 (가만히 · 이동 · 전투 모두 같음, 무게 82% 이상일 때만 멈춤) — 마법사는 기본 10, 그 밖에는 WIS 14 이하 1 · 15~16 2 · 17 이상 3, 지혜의 물약 중엔 + (WIS − 10), 장비 MP 회복은 그대로 더한다
+// 엠틱: 8초마다 한 번 (가만히 · 이동 · 전투 모두 같음, 무게 82% 이상일 때만 멈춤) — 마법사는 기본 10, 기사는 기본 4 (MP를 채울 스킬이 없어서), 그 밖에는 WIS 14 이하 1 · 15~16 2 · 17 이상 3, 지혜의 물약 중엔 + (WIS − 10), 장비 MP 회복은 그대로 더한다
 // 무게 50% 초과: 피틱 0 · 82% 이상: 엠틱 0 (마이너스 장비 수치만 남는다) · 버서커 중: 피틱 0
 const RG = { t: 0, st: 4, hp: 0, mp: 0, x: 0, z: 0 }, RGL = [30, 25, 20, 16, 14, 12, 11, 10, 9, 3, 2];
 function rgTick(dt) {
@@ -3595,7 +3595,7 @@ function rgTick(dt) {
       const con = st.con || 0, mb = lv > 11 && con >= 14 ? Math.min(14, con - 12) : 1; let b = 1 + Math.floor(Math.random() * mb), e = ST.hpr || 0;
       if (heavy || P.sb && P.sb.k_berserk > 0) { b = 0; if (e > 0) e = 0; }
       if (b + e && P.hp < ST.maxHp) P.hp = Math.max(1, Math.min(ST.maxHp, P.hp + b + e)); }
-    if (RG.mp >= 32) { RG.mp = 0; const w = st.wis || 0; let b = CID === 'mage' ? 10 : w >= 17 ? 3 : w >= 15 ? 2 : 1, e = ST.mpr || 0;   /* 마법사의 기본 엠틱은 10 */
+    if (RG.mp >= 32) { RG.mp = 0; const w = st.wis || 0; let b = CID === 'mage' ? 10 : CID === 'knight' ? 4 : w >= 17 ? 3 : w >= 15 ? 2 : 1, e = ST.mpr || 0;   /* 마법사의 기본 엠틱은 10 */
       if (S.bf.w > 0) b += Math.max(11, w) - 10;
       if (WT.lv >= 2) { b = 0; if (e > 0) e = 0; }   /* MP는 무게 82% 이상일 때만 멈춘다 */
       if (b + e && P.mp < ST.maxMp) P.mp = Math.max(0, Math.min(ST.maxMp, P.mp + b + e)); } } }
