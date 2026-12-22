@@ -2923,12 +2923,13 @@ function drawMob0(m, a) { const T = MT[m.type] || MT.grey, J = MOB[T.spr]; if (!
   /* the mouse resting on a monster: a red-gold outline around it (its name shows with it, see drawFx) */
   m.bl = [im, sxx, syy, sw, sh, dx, dy, dw, dh];
   if (!m.dead && m.kind === 'wolf' && mobHover() === m) hovOutline(im, sxx, syy, sw, sh, dx, dy, dw, dh, [255, 176, 120]);
-  if (!T.tint && !fl) { g.globalAlpha = a; g.drawImage(im, sxx, syy, sw, sh, dx, dy, dw, dh); g.globalAlpha = 1; return R; }
-  if (!fl) { const o = MIM[T.spr], tk = T.tk || (T.tk = JSON.stringify(T.tint)), A = (o.tint || (o.tint = {}))[tk] || (o.tint[tk] = []); let ti = A[k.r];
+  const ch = !m.dead && m.chillT > 0 ? Math.min(1, m.chillT) : 0;   /* frozen stiff: the whole body goes ice blue (fading back in the last second) */
+  if (!T.tint && !fl && !ch) { g.globalAlpha = a; g.drawImage(im, sxx, syy, sw, sh, dx, dy, dw, dh); g.globalAlpha = 1; return R; }
+  if (!fl && !ch) { const o = MIM[T.spr], tk = T.tk || (T.tk = JSON.stringify(T.tint)), A = (o.tint || (o.tint = {}))[tk] || (o.tint[tk] = []); let ti = A[k.r];
     if (!ti && tintN > 0) { tintN--; const w = im.width, h = im.height; ti = A[k.r] = snap(w, h, x => { x.drawImage(im, 0, 0); for (const [op, col, al] of T.tint) { x.globalCompositeOperation = op; x.globalAlpha = al; x.fillStyle = col; x.fillRect(0, 0, w, h); } x.globalAlpha = 1; x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0); }); }
     if (ti) { g.globalAlpha = a; g.drawImage(ti, sxx, syy, sw, sh, dx, dy, dw, dh); g.globalAlpha = 1; return R; } }
   if (TC.width < sw || TC.height < sh) { TC.width = Math.max(TC.width, sw); TC.height = Math.max(TC.height, sh); }   /* grow only: resizing a canvas for every flashing monster reallocated it many times a frame in a crowd */ TX.globalCompositeOperation = 'source-over'; TX.globalAlpha = 1; TX.clearRect(0, 0, sw, sh); TX.drawImage(im, sxx, syy, sw, sh, 0, 0, sw, sh);
-  for (const [op, col, al] of fl ? [['source-atop', '#ffffff', 0.8]] : T.tint) { TX.globalCompositeOperation = op; TX.globalAlpha = al; TX.fillStyle = col; TX.fillRect(0, 0, sw, sh); } TX.globalAlpha = 1; TX.globalCompositeOperation = 'destination-in'; TX.drawImage(im, sxx, syy, sw, sh, 0, 0, sw, sh); TX.globalCompositeOperation = 'source-over';
+  for (const [op, col, al] of fl ? [['source-atop', '#ffffff', 0.8]] : ch ? (T.tint || []).concat([['source-atop', '#5aa8f0', 0.5 * ch], ['source-atop', '#e4f6ff', 0.16 * ch]]) : T.tint) { TX.globalCompositeOperation = op; TX.globalAlpha = al; TX.fillStyle = col; TX.fillRect(0, 0, sw, sh); } TX.globalAlpha = 1; TX.globalCompositeOperation = 'destination-in'; TX.drawImage(im, sxx, syy, sw, sh, 0, 0, sw, sh); TX.globalCompositeOperation = 'source-over';
   g.globalAlpha = a; g.drawImage(TC, 0, 0, sw, sh, dx, dy, dw, dh); g.globalAlpha = 1; return R; }
 function drawNpc(n) { if (n.lot != null) return n.vd ? drawStall(n) : [-1e9, -1e9, -1e9, -1e9]; const W = CELL * HS, X = Math.round((sx(n.x) - AX * HS) * K) / K, Y = Math.round((sy(n.z) - AY * HS) * K) / K; if (X + W < cam.x || X > cam.x + VW || Y + W < cam.y || Y > cam.y + VH) return [X, X + W, Y, Y + W];
   const d = NPD && NPD[n.id], im = d && npcImg(n.id); if (!im) return [X, X + W, Y, Y + W]; let col = Math.floor(n.t / d.idle.ms) % d.idle.n;
@@ -3171,6 +3172,11 @@ function enchGo() { const w = encGet(ENC.w), b = encGet(ENC.b), sid = b && enchB
   toast(`${IT[w.id].n}에 ${SKI_ALL(sid).n}이(가) 깃들었습니다`); log(`마법 부여: ${IT[w.id].n} ← ${SKI_ALL(sid).n} (공격 시 ${Math.round(ENCH[sid] * 100)}% 발동)`); save(); }
 const mRoll = (n, s, extra, el, mul) => { const crit = Math.random() * 100 < (ST.crit || 5); let v = ((crit ? n * s : dice(n, s)) + (extra || 0)) * (mul || 1 + spNow() / 10); if (el === 'fire' && ST.fire) v *= 1 + ST.fire / 100; v = Math.max(1, Math.round(v)); return { v: crit ? Math.round(v * 1.5) : v, crit }; };   // 속성 마법: (주사위 + 기본) × (1 + 주문력/10)
 // one blow from a skill: damage, the hunter's mark, the knight's blood thirst, then the effect (stun / slow / root / burn)
+function iceTake(T, sec) { T.chillT = Math.max(T.chillT || 0, sec); T.frzT = Math.max(T.frzT || 0, 0.3); SND.play('frosthit', T.x, T.z); addFx({ t: 'iceburst', x: T.x, z: T.z, life: 0.5, r: 0.9 }); log(`${mname(T)}이(가) 얼어붙었습니다. (${sec}초간 이동·공격 속도 −80%)`); }
+/* the server's word on a frost arrow: frozen (its damage is already counted there - shown here, not sent again) or dodged */
+function iceAns(o) { const T = SVM.ids.get(o.m), q = T && T.iceQ; if (!q) return; T.iceQ = null; if (T.dead) return;
+  if (!o.ok) { addNum(T, 0, 'miss'); log(`${mname(T)}이(가) 서리 화살을 피했습니다.`); return; }
+  skHit(T, q.r, { big: 1, col: '#bfe6ff' }); T.lhp = Math.max(0, T.hp); if (!T.dead) iceTake(T, q.sec); }
 function skHit(m, r, o) { if (!m || m.dead) return; o = o || {}; if (m.kind === 'wolf') { batT = clock; if (!batOn) { batOn = true; SND.battle(true); } }
   if (o.el) { if (Math.random() > magHit(m)) { if (!o.dot) addNum(m, 0, 'miss'); m.state = 'chase'; m.prov = clock + 8; pcAggro(m); return; } const rs = mobMag(m).res[o.el] || 0; if (rs) r = { v: Math.max(1, Math.round(r.v * (1 - rs / 100))), crit: r.crit }; }   // 속성 마법: 빗나감은 레벨·MR로, 피해는 속성 저항만큼 깎인다
   let v = Math.max(1, Math.round(r.v * (m.markT > 0 ? 1.12 : 1))); m.hp -= v; m.hitT = 0.35; addNum(m, v, r.crit ? 'crit' : 'skill');
@@ -3283,9 +3289,10 @@ function castSk0(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) re
     /* 프로즌 애로우: one frost arrow. Whether it takes goes by the target's MR and level (magHit, as for spells): dodged altogether, or hit and frozen stiff */
     case 'a_ice': { if (!CC.range) { toast('활을 들어야 쓸 수 있습니다'); return false; } if (!needT(CC.range + (sbOn('s3') ? 6 : 0) + 1)) return false; pay(); swing(); SND.play('aimshot', P.x, P.z); const d0 = Math.hypot(T.x - P.x, T.z - P.z);
       skAfter(0.2, () => { shots.push(Object.assign(shotOrg(P, LK), { T, mult: 0, big: true, aoe: 0, wait: 0, kind: 'arrow', sp: 34, age: 0, vis: 1, ice: 1, src: P })); });
-      skAfter(0.2 + d0 / 34, () => { if (T.dead) return; if (Math.random() > magHit(T)) { addNum(T, 0, 'miss'); if (T.kind === 'wolf') { T.state = 'chase'; T.prov = clock + 8; pcAggro(T); } log(`${mname(T)}이(가) 서리 화살을 피했습니다.`); return; }
-        const r = wRoll(T); r.v += dice(1, 8); skHit(T, r, { big: 1, col: '#bfe6ff' }); if (T.dead || T.kind !== 'wolf') return; const sec = isBoss(T) || (MT[T.type] || {}).dragon ? 5 : 10; T.chillT = Math.max(T.chillT || 0, sec); T.chS = sec; T.frzT = Math.max(T.frzT || 0, 0.3); if (T.sv) svmHit(T, -1, 1);
-        SND.play('frosthit', T.x, T.z); addFx({ t: 'iceburst', x: T.x, z: T.z, life: 0.5, r: 0.9 }); log(`${mname(T)}이(가) 얼어붙었습니다. (${sec}초간 이동·공격 속도 −80%)`); }); return true; }
+      skAfter(0.2 + d0 / 34, () => { if (T.dead) return;
+        if (T.sv) { const r = wRoll(T); r.v += dice(1, 8); T.iceQ = { r, sec: isBoss(T) || (MT[T.type] || {}).dragon ? 5 : 10 }; SVM.hq.set(T.sv + ':ice', [T.sv, r.v, 0, 0, -1, 0, 0, T.iceQ.sec, null]); return; }   /* online the server rolls dodge or frozen (its MR, the levels) and answers: iceAns */
+        if (Math.random() > magHit(T)) { addNum(T, 0, 'miss'); if (T.kind === 'wolf') { T.state = 'chase'; T.prov = clock + 8; pcAggro(T); } log(`${mname(T)}이(가) 서리 화살을 피했습니다.`); return; }
+        const r = wRoll(T); r.v += dice(1, 8); skHit(T, r, { big: 1, col: '#bfe6ff' }); if (T.dead || T.kind !== 'wolf') return; iceTake(T, isBoss(T) || (MT[T.type] || {}).dragon ? 5 : 10); }); return true; }
     case 'a_reaper': { if (P.hp <= s.hp + 1) { toast('생명력이 부족합니다'); return false; } pay(); P.hp -= s.hp; P.hurtT = Math.max(P.hurtT, 0.3); P.sb[id] = s.sb; buffFx(id); log(`${s.n}! ${s.d}`); return true; }   // 스틸 화살 (id는 예전 사신의 화살 그대로: 배운 스킬·책·단축창이 이어진다)
     // ---------------- mage
     case 'm_mshield': { pay(); P.sb[id] = s.sb; P.ms = 20 + S.lv * 3; buffFx(id); log(`Mana Shield: 피해 ${P.ms} 흡수`); return true; }
@@ -3748,7 +3755,7 @@ function updateMobs(dt) {
     if (m.site && !m.dead) { const far = Math.hypot(m.x - P.x, m.z - P.z) > SF.FAR, calm = m.state !== 'chase'; if (far && calm && m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * 0.05 * dt);
       if (far && calm && m.hp >= m.max) { m.awayT = (m.awayT || 0) + dt; if (m.awayT > SF.AWAY && !MT[m.type].elite) { m.site.mob = null; m.rm = 1; SF.dirty = 1; continue; } } else m.awayT = 0; }
     if (m.blk && (Math.abs(m.x - P.x) > 60 || Math.abs(m.z - P.z) > 80) && !m.dead) continue;   // far monsters sleep
-    m.t += dt * 1000; m.hitT = Math.max(0, (m.hitT || 0) - dt);
+    m.t += dt * (m.chillT > 0 && !m.dead ? 300 : 1000); m.hitT = Math.max(0, (m.hitT || 0) - dt);
     if (m.kind === 'scare') { m.flash = Math.max(0, m.flash - dt * 8); const [f, end] = frameOf(NA[m.anim], m.t); m.f = f; if (end) { m.anim = 'scare'; m.t = 0; }  continue; }
     if (m.dead) { m.deadT += dt; m.f = frameOf(mobKA(m, 'die'), m.t)[0]; if (MT[m.type].dragon) dragonDying(m, dt); if (m.site) { if (m.deadT > (MT[m.type].dragon ? DDT.end + 3 : SF.CORPSE)) { const s = m.site; s.ready = s.boss ? bossDown(m.type) : clock + MT[m.type].re * SF.COOL * (0.8 + Math.random() * 0.6); s.mob = null; if (s.k) SF.rest.set(s.k, s.ready); m.rm = 1; SF.dirty = 1; } continue; } if (m.deadT > MT[m.type].re) { mobs[i] = spawnMob(m.type, free(m.home)); mobs[i].spawnT = 0.8; if (m.blk) mobs[i].blk = m.blk; if (m.type === 'boss' && Math.hypot(m.x - P.x, m.z - P.z) < 60) { toast('잿빛 송곳니 출현'); log('초원 깊은 곳에서 잿빛 송곳니의 울음소리가 들립니다.'); } } continue; }
     if (m.spawnT) m.spawnT = Math.max(0, m.spawnT - dt);
@@ -3924,7 +3931,7 @@ const KPT = new Float32Array(2 * 34);
 function fxKChain(c, o, z) { const S0 = o.src; if (!S0 || c === NUL) return; kchSprites(); const M = PPM * z, m = o.m && !o.m.dead ? o.m : null, age = o.age, th = o.th, da = (S0.dir || 0) * Math.PI / 4, ax = S0.x + Math.sin(da) * 0.32, az = S0.z + Math.cos(da) * 0.32, ah = 1.4;
   if (o.gh) { o.st = age < th ? 0 : age < th + 0.5 ? 2 : 3; if (o.st === 3 && o.ht == null) o.ht = th + 0.5; }
   const tx = m ? m.x : o.x1 != null ? o.x1 : ax, tz = m ? m.z : o.z1 != null ? o.z1 : az, tH = m && m.kind === 'wolf' ? mobC(m) : 0.9, st = o.st; let bx = tx, bz = tz, bh = tH, sag = 0.012, wav = 0, vib = 0, taut = 1, al = 1;
-  if (!st) { const u = Math.min(1, age / th), e = 1 - Math.pow(1 - u, 1.7); bx = ax + (tx - ax) * e; bz = az + (tz - az) * e; bh = ah + (tH - ah) * e + Math.sin(u * Math.PI) * 0.32; sag = 0.05 + 0.26 * (1 - u); wav = 0.2 * (1 - u * 0.8); taut = 0; }
+  if (!st) { const u = Math.min(1, age / th), e = 1 - Math.pow(1 - u, 1.7); bx = ax + (tx - ax) * e; bz = az + (tz - az) * e; bh = ah + (tH - ah) * e + Math.sin(u * Math.PI) * 0.32; sag = 0.015 + 0.06 * (1 - u); wav = 0.09 * (1 - u * 0.8); taut = 0; }   /* thrown: it flies nearly straight behind the hook with a light ripple - iron links, not a slack rope */
   else if (st === 1) { vib = 0.075 * Math.exp(-(age - (o.lt || 0)) * 15); }
   else if (st === 2) { vib = 0.018; }
   else { const q = Math.min(1, (age - (o.ht != null ? o.ht : age)) / 0.3); sag = 0.012 + 0.2 * q; taut = 1 - q; vib = 0.03 * (1 - q); }
@@ -6219,7 +6226,7 @@ function frameN(A, t) { const n = A.n || 8; if (Array.isArray(A.ms)) { let f = 0
 // per frame, online, in place of updateMobs: interpolate remote entities, animate them, send own moves
 function updateNet(dt) {
   const now = performance.now(), rt = now / 1000 - (ON.off || 0) - NET_DELAY;
-  for (let i = 0; i < mobs.length; i++) { const m = mobs[i]; netPos(m, rt, dt); m.t += dt * 1000; m.hitT = Math.max(0, (m.hitT || 0) - dt);
+  for (let i = 0; i < mobs.length; i++) { const m = mobs[i]; netPos(m, rt, dt); m.t += dt * (m.chillT > 0 && !m.dead ? 300 : 1000); m.hitT = Math.max(0, (m.hitT || 0) - dt);
     if (m.kind === 'scare') { m.flash = Math.max(0, m.flash - dt * 8); m.f = frameN(NA[m.anim], m.t); if (FEND) { m.anim = 'scare'; m.t = 0; } continue; }
     if (m.spawnT) m.spawnT = Math.max(0, m.spawnT - dt);
     if (m.dead) { m.deadT += dt; m.f = frameN(mobKA(m, 'die'), m.t); continue; }
@@ -6267,6 +6274,7 @@ function livMsg(m) {
     case 'mh': return svmBite(m);
     case 'db': if (DBF[m.k] && !(P.sb && P.sb.m_stop > 0)) dbApply(m.k, m.lv); return;
     case 'hp': return svmHp(m.v);
+    case 'ice': return iceAns(m);
     case 'pos': if (!SVM.on) return; if (m.j) teleport(m.x / 100, m.z / 100, ''); else if (Math.hypot(m.x / 100 - P.x, m.z / 100 - P.z) < 30) { P.x = m.x / 100; P.z = m.z / 100; P.goal = null; } LIV.mv[0] = NaN; return;   /* the server put the hero back: a walk through a wall, a jump it did not allow, or where it last saw them at login */
     case 'kill': return svmKill(m);
     case 'ok': if (m.wild) svmOn(); LIV.id = m.id; LIV.on = true; LIV.tries = 0; LIV.n = m.n; LIV.off = null; livCount(); if (!LIV.joined) { LIV.joined = 1; log(`${(ACC.SRV.find(v => v.id === S.srv) || {}).n || ''} 서버에 접속했습니다. 지금 ${m.n}명이 모험 중이에요.`); } return;
@@ -6348,7 +6356,7 @@ function svmKill(o) { const T = MT[o.ty]; if (!T) return; SV.kq.push({ m: { type
 function svmHp(v) { if (P.dead) return; if (v > 0) { P.hp = Math.min(P.hp, v); return; }
   P.hp = 0; P.dead = true; P.anim = 'death'; P.t = 0; P.auto = false; syncAuto(); P.target = null; SND.play('death'); log('쓰러졌습니다…'); setTimeout(() => $('revive').style.display = 'block', 1500); }
 function svmTick(dt) {
-  for (let i = 0; i < mobs.length; i++) { const m = mobs[i]; m.t += dt * 1000; m.hitT = Math.max(0, (m.hitT || 0) - dt);
+  for (let i = 0; i < mobs.length; i++) { const m = mobs[i]; m.t += dt * (m.chillT > 0 && !m.dead ? 300 : 1000); m.hitT = Math.max(0, (m.hitT || 0) - dt);
     if (m.kind === 'scare') { m.flash = Math.max(0, m.flash - dt * 8); const [f, end] = frameOf(NA[m.anim], m.t); m.f = f; if (end) { m.anim = 'scare'; m.t = 0; } continue; }
     if (!m.sv) continue; svmHit(m);
     if (m.dead) { m.deadT += dt; m.f = frameOf(mobKA(m, 'die'), m.t)[0]; if (MT[m.type].dragon) dragonDying(m, dt); continue; }

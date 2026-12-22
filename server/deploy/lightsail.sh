@@ -110,6 +110,7 @@ lock0=\$(git rev-parse HEAD:server/package-lock.json)
 git reset -q --hard FETCH_HEAD
 for f in server/src/*.js; do node --check "\$f" || { echo "draen-update: \$f does not parse, staying on \$old"; git reset -q --hard "\$old"; exit 1; }; done
 [ "\$lock0" = "\$(git rev-parse HEAD:server/package-lock.json)" ] || (cd server && npm ci --omit=dev --no-audit --no-fund)
+chown root:root /etc/draen.env && chmod 600 /etc/draen.env   # every update, not only at install: a hand edit may have loosened it
 systemctl restart draen
 echo "draen-update: \$old -> \$new"
 UPD

@@ -103,9 +103,11 @@ class Admin {
     this.route('GET', 'admins', 'owner', () => ({ rows: this.q.list.all() }));
     this.route('POST', 'admins', 'owner', async (a, body) => { const id = String(body.id || '').toLowerCase(), role = String(body.role || '');
       if (!ID_RE.test(id) || !pwOk(body.pw) || !ROLES.includes(role)) return { code: 400, err: 'bad_input' }; if (this.q.get.get(id)) return { code: 409, err: 'id_taken' };
-      await this.create(id, body.pw, role, a.id); return { ok: 1 }; });
+      const r = await this.create(id, body.pw, role, a.id, 1); return r || { ok: 1 }; });
   }
-  async create(id, pw, role, by) { const salt = crypto.randomBytes(16).toString('hex'), hash = (await scrypt(pw, salt)).toString('hex');
+  // own: made by an owner - hashing takes a while, so who asked is looked at again in the same step as the insert (they may have been removed meanwhile)
+  async create(id, pw, role, by, own) { const salt = crypto.randomBytes(16).toString('hex'), hash = (await scrypt(pw, salt)).toString('hex');
+    if (own) { const me = this.q.get.get(by); if (!me || me.role !== 'owner') return { code: 401, err: 'login' }; if (this.q.get.get(id)) return { code: 409, err: 'id_taken' }; }
     this.q.add.run(id, role, salt, hash, b32enc(crypto.randomBytes(20)), this.now()); this.audit(by, 'admin.create', id, '', role); }
   audit(admin, action, target, before, after, note) { this.q.audit.run(this.now(), String(admin), action, String(target || ''), typeof before === 'string' ? before : JSON.stringify(before === undefined ? '' : before), typeof after === 'string' ? after : JSON.stringify(after === undefined ? '' : after), String(note || '')); }
   // other modules add their pages of the API here: fn(admin, body, url) -> object | { code, err }
@@ -133,8 +135,12 @@ class Admin {
   }
   async login1(res, body, id, ip) {
     const now = this.now(), pw = typeof body.pw === 'string' ? body.pw.slice(0, 128) : '', code = String(body.code || '').replace(/\D/g, ''), a = ID_RE.test(id) ? this.q.get.get(id) : null, ad = this.addr(ip);
-    // an id that is not there answers like one that is: first "the code, please", then "wrong"
-    if (!a) { if (!code) return this.send(res, 401, { err: 'need_code' }); await scrypt(pw, 'x'.repeat(32)); return this.send(res, 401, { err: 'bad_login' }); }
+    // an id that is not there is walked through the very same steps as one that is (a stand-in whose password and code never match): the same work, the same counting, the same locks
+    if (!a) return this.login2(res, body, id, ip, now, pw, code, { fake: 1, salt: 'x'.repeat(32), hash: '00'.repeat(32), totp: b32enc(crypto.createHash('sha1').update('none:' + id).digest()), totp_ok: 1, totp_step: Infinity }, ad);
+    return this.login2(res, body, id, ip, now, pw, code, a, ad);
+  }
+  async login2(res, body, id, ip, now, pw, code, a, ad) {
+    const audit = (...x) => { if (!a.fake) this.audit(...x); };
     const F = this.q.fGet.get(id, ad) || { n: 0, until: 0, last: 0 }, G = this.q.fGet.get(id, '*') || { n: 0, until: 0, last: 0 }, known = !!this.q.known.get(id, ad);
     if (F.until > now) return this.send(res, 429, { err: 'locked', wait: Math.ceil((F.until - now) / 1000) });
     const st = Math.floor(now / 30000); let hit = 0; if (code) for (const s of [st - 1, st, st + 1]) if (s > a.totp_step && crypto.timingSafeEqual(Buffer.from(totp(a.totp, s)), Buffer.from(code.padStart(6, '0').slice(-6)))) hit = s;
@@ -144,24 +150,25 @@ class Admin {
       /* During the wait a new address gets in only with the right phone code AND the right password. Anything less is answered exactly like the wait itself (so the answer
          never says whether the code was right), is counted against that address, and at most WAIT_TRIES such tries are looked at per wait - the code cannot be guessed at
          through it. None of this lengthens the wait, so a stranger still cannot keep the owner (at a known address) out. */
-      const X = this.q.fGet.get(id, '#') || { n: 0, until: 0 }, xn = X.until === G.until ? X.n : 0; if (xn >= WAIT_TRIES) return wait();
-      this.q.fPut.run(id, '#', xn + 1, G.until, now);
+      const X = this.q.fGet.get(id, '#' + ad) || { n: 0, until: 0 }, xn = X.until === G.until ? X.n : 0; if (xn >= WAIT_TRIES) return wait();   /* counted per address: a stranger using up their own tries takes none from the owner */
+      this.q.fPut.run(id, '#' + ad, xn + 1, G.until, now);
       const pwOk1 = crypto.timingSafeEqual(await scrypt(pw, a.salt), Buffer.from(a.hash, 'hex'));
       if (!(a.totp_ok && hit && pwOk1)) { const t = this.now(), fn = F.n + 1, k = Math.floor(fn / FAIL_N); this.q.fPut.run(id, ad, fn, fn % FAIL_N ? 0 : t + Math.min(ADDR_LOCK * 2 ** (k - 1), ADDR_LOCK_MAX), t);
-        this.audit(id, 'login.fail', '', '', '', ad === '?' ? '' : 'addr ' + ad); return wait(); } }
-    const bad = () => { const t = this.now(), fn = F.n + 1, k = Math.floor(fn / FAIL_N), gn = (t - G.last > ID_WIN ? 0 : G.n) + 1;   /* all in one step: nothing else runs between these lines */
+        audit(id, 'login.fail', '', '', '', ad === '?' ? '' : 'addr ' + ad); return wait(); } }
+    const bad = quiet => { const t = this.now(), fn = F.n + 1, k = Math.floor(fn / FAIL_N), gn = (t - G.last > ID_WIN ? 0 : G.n) + 1;   /* all in one step: nothing else runs between these lines */
       this.q.fPut.run(id, ad, fn, fn % FAIL_N ? 0 : t + Math.min(ADDR_LOCK * 2 ** (k - 1), ADDR_LOCK_MAX), t);
       this.q.fPut.run(id, '*', gn, gn >= FAIL_N ? t + Math.min(ID_WAIT * 2 ** (gn - FAIL_N), ID_WAIT_MAX) : 0, t);
-      this.q.fGc.run(t - 86400e3, t); this.audit(id, 'login.fail', '', '', '', ad === '?' ? '' : 'addr ' + ad); return this.send(res, 401, { err: noCode ? 'need_code' : 'bad_login' }); };
+      this.q.fGc.run(t - 86400e3, t); if (!quiet) audit(id, 'login.fail', '', '', '', ad === '?' ? '' : 'addr ' + ad); return this.send(res, 401, { err: noCode ? 'need_code' : 'bad_login' }); };
     // no code yet: say so without looking at the password (so this answer tells nothing about it). Only an id whose app is not linked yet goes on,
     // and a wrong password there gets the same "the code, please" (so it cannot be told from an id that is linked, or from one that is not there)
-    if (!code && a.totp_ok) return this.send(res, 401, { err: 'need_code' }); const noCode = !code;
+    // (the same hashing is still done, so the time taken does not tell a linked id from one that is not linked or not there)
+    const noCode = !code; if (noCode && a.totp_ok) { await scrypt(pw, a.salt); return bad(1); }   /* counted like any other try (not written to the log: every ordinary login starts this way), so the locks too look the same for every id */
     if (!crypto.timingSafeEqual(await scrypt(pw, a.salt), Buffer.from(a.hash, 'hex'))) return bad();
     // the password is right and the app is not linked yet: show what to put in the authenticator app
     if (!code) return this.send(res, 200, { enroll: { secret: a.totp, uri: `otpauth://totp/${encodeURIComponent('DRAEN 운영실:' + id)}?secret=${a.totp}&issuer=${encodeURIComponent('DRAEN 운영실')}&digits=6&period=30` } });
     if (!hit || !this.q.okLogin.run(now, hit, id, hit).changes) return bad();   /* a code works once: the UPDATE only passes while its step is still unused */
     const tok = crypto.randomBytes(32).toString('base64url'); this.q.tokAdd.run(sha(tok), id, now, now); this.q.tokGc.run(now - IDLE_MS, now - MAX_MS);
-    this.q.fDel.run(id, ad); this.q.fDel.run(id, '*'); this.q.fDel.run(id, '#'); this.q.knownAdd.run(id, ad, now); this.q.knownGc.run(now - KNOWN_MS); this.q.knownCap.run(id, id, KNOWN_MAX); this.q.fGc.run(now - 86400e3, now); this.audit(id, 'login', '', '', '');
+    this.q.fDel.run(id, ad); this.q.fDel.run(id, '*'); this.q.fDel.run(id, '#' + ad); this.q.knownAdd.run(id, ad, now); this.q.knownGc.run(now - KNOWN_MS); this.q.knownCap.run(id, id, KNOWN_MAX); this.q.fGc.run(now - 86400e3, now); this.audit(id, 'login', '', '', '');
     return this.send(res, 200, { ok: 1, id, role: a.role }, { 'set-cookie': this.setCookie(tok) });
   }
 

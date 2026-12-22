@@ -37,6 +37,7 @@ class Terrain {
   }
   // [block, index] of a 0.5 m world cell, or null
   cell(x, z) { const bi = Math.floor(x / WB), bj = Math.floor(z / WB), b = this.block(bi, bj); if (!b) return null; return [b, (((z - bj * WB) * 2) | 0) * 512 + (((x - bi * WB) * 2) | 0)]; }
+  inOld(x, z, m) { return inOld(x, z, m || 0); }
   wBlocked(x, z) { const c = this.cell(x, z); return !c || (c[0].R[c[1]] & 1) === 1; }
   cellB(x, z) { if (!inOld(x, z, 7)) return this.wBlocked(x, z); const GM = this.GM, c = GM.CELLM, i = Math.floor((x - GM.Xmin) / c), j = Math.floor((z - GM.Zmin) / c); return i < 0 || j < 0 || i >= GM.GW || j >= GM.GH || !!this.GRID[j * GM.GW + i]; }
   blocked(x, z, r) { for (let k = 0; k < 18; k += 2) if (this.cellB(x + PROBE[k] * r, z + PROBE[k + 1] * r)) return true; return false; }

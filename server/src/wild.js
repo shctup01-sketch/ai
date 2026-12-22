@@ -66,11 +66,11 @@ class Wild {
   // the players within r of a point, in the order they stand in ps (so choices among them stay as they were)
   // a crowded ground fills up again faster: 1 for one hunter (nothing changes alone), then shorter with each one more within CROWD_R, down to a fifth.
   // The rate rises slower than the head count, so nobody earns more than alone - they only wait less.
-  // Only the first quests' targets (QUEST_T), and only hunters who are really at it count: someone who walked or struck in the last CROWD_ACT seconds,
-  // one per account and one per address - a row of idle second characters parked on the ground speeds nothing up.
-  crowd(x, z, type) { if (type && !QUEST_T.has(type)) return 1; const now = this.now() / 1000, A = new Set(), I = new Set(); let n = 0;
+  // Only the first quests' targets (QUEST_T), and only hunters who are really at it count: someone who struck a monster in the last CROWD_ACT seconds (walking does not count:
+  // a macro can walk), one per account - a row of second characters parked or marched about on the ground speeds nothing up. Addresses are not looked at: a PC room is many people.
+  crowd(x, z, type) { if (type && !QUEST_T.has(type)) return 1; const now = this.now() / 1000, A = new Set(); let n = 0;
     for (const q of this.around(x, z, CROWD_R)) { if (q.dead || q.pet || now - (q.actT || -1e9) > CROWD_ACT || Math.hypot(q.x / 100 - x, q.z / 100 - z) >= CROWD_R) continue;
-      const a = q.acc || q.cid; if (A.has(a) || (q.ip && I.has(q.ip))) continue; A.add(a); if (q.ip) I.add(q.ip); n++; }
+      const a = q.acc || q.cid; if (A.has(a)) continue; A.add(a); n++; }
     return Math.max(0.2, 1 / (1 + 0.6 * Math.max(0, n - 1))); }
   around(x, z, r) { const C = SF.C, g = this.pg, L = [], i0 = Math.floor((x - r) / C), i1 = Math.floor((x + r) / C), j0 = Math.floor((z - r) / C), j1 = Math.floor((z + r) / C);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = g.get(i + ',' + j); if (c) for (const q of c) L.push(q); } if (L.length > 1) L.sort((a, b) => a._i - b._i); return L; }
@@ -110,7 +110,7 @@ class Wild {
     if (m.dead) return; const now = this.now() / 1000; if (!pet || v > 0) p.actT = now; v = Math.max(0, Math.min(v, m.hp)); m.hp -= v; m.by.set(p.cid, (m.by.get(p.cid) || 0) + v); m.mv++;
     const boss = m.T.boss || m.T.dragon; if (stun > 0) m.stun = Math.max(m.stun, Math.min(boss ? 1.5 : 5, stun)); if (slow > 0) m.slow = Math.max(m.slow, Math.min(8, slow)); if (root > 0) m.root = Math.max(m.root, Math.min(boss ? 1.5 : 6, root));
     if (chill > 0) { if (!(m.chill > 0)) m.mv++; m.chill = Math.max(m.chill || 0, Math.min(boss ? 5 : 10, chill)); }
-    if (pull && !boss && Number.isFinite(pull[0]) && Number.isFinite(pull[1]) && Math.hypot(pull[0] - p.x / 100, pull[1] - p.z / 100) <= 12 && Math.hypot(pull[0] - m.x, pull[1] - m.z) <= 14 && !this.T.blocked(pull[0], pull[1], Math.min(m.r, 0.3))) { m.x = pull[0]; m.z = pull[1]; m.path = null; m.wt = null; if (m.st === 'wander') m.st = 'idle'; }
+    if (pull && !boss && Number.isFinite(pull[0]) && Number.isFinite(pull[1]) && Math.hypot(pull[0] - p.x / 100, pull[1] - p.z / 100) <= Math.hypot(m.x - p.x / 100, m.z - p.z / 100) + 0.5 && Math.hypot(pull[0] - m.x, pull[1] - m.z) <= 11.5 && !this.T.blocked(pull[0], pull[1], Math.min(m.r, 0.3)) && (!this.T.clearLine || this.T.clearLine(m.x, m.z, pull[0], pull[1], Math.min(m.r, 0.3))))   /* toward the puller, no farther than the chain, over open ground all the way */ { m.x = pull[0]; m.z = pull[1]; m.path = null; m.wt = null; if (m.st === 'wander') m.st = 'idle'; }
     if (pet) { if (m.st !== 'chase' || !m.tgt || m.tgt.dead || (!m.tgt.pet && now > m.pcT)) { m.st = 'chase'; m.tgt = pet; m.path = null; } }
     else { m.pcT = now + 3; if (m.st !== 'chase' || !m.tgt || m.tgt.dead || m.tgt.pet) { m.st = 'chase'; m.tgt = p; m.path = null; } } m.prov = now + 4;
     if (m.hp <= 0) this.kill(m);
@@ -133,7 +133,6 @@ class Wild {
   // ---- the AI, once per tick for each awake monster (dt in seconds); hits on players come back as [player, monster, v, kind]
   tick(dt, ps) {
     const now = this.now() / 1000, T = this.T, out = []; this.pf = 3; this.det1 = 0; for (const q of ps) if (q.det === 1) { this.det1 = 1; break; }
-    for (const p of ps) { if (p._ax === undefined) { p._ax = p.x; p._az = p.z; } else if (Math.abs(p.x - p._ax) + Math.abs(p.z - p._az) > 100) { p._ax = p.x; p._az = p.z; p.actT = now; } }   /* walked a metre: at it (crowd) */
     this.grid(ps); this.pgFor = ps; this.mg = null; this.scanT -= dt; if (this.scanT <= 0) { this.scanT = 0.5; this.scan(ps); }
     for (const m of this.mobs.values()) {
       const dn = this.nearD(m.x, m.z, WAKE);   /* beyond WAKE nobody counts: the monster is asleep either way */

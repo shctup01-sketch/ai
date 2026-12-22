@@ -106,12 +106,15 @@ test('during the id-wide wait a wrong phone code is counted, the answer never sa
     assert.equal(T.adm.q.fGet.get('boss_one', '*').until, until, 'the wait itself is not lengthened');
     // the right code and the right password still get a new address in
     let r = await try1('long-password-1', next(), '10.0.2.4'); assert.equal(r.s, 200);
-    // again: after five looked-at tries in one wait, nothing more is looked at - not even a right one
+    // again, in a new wait: each address has its own few tries. A stranger who uses up theirs is no longer looked at - and takes nothing from the owner at another new address
+    now += 60e3;
     for (let i = 0; i < 5; i++) assert.equal((await try1('wrong-password-1', '123456', '10.0.3.' + i)).s, 401);
-    for (let i = 0; i < 5; i++) assert.equal((await try1('wrong-password-1', '123456', '10.0.4.' + i)).s, 429);
+    for (let i = 0; i < 5; i++) assert.equal((await try1('wrong-password-1', '123456', '10.0.4.1')).s, 429);
     const fails = T.db.d.prepare("SELECT COUNT(*) n FROM audit WHERE action = 'login.fail'").get().n;
-    now += 1000; r = await try1('long-password-1', totp(o.sec, Math.floor(now / 30000) + 2 > 0 ? Math.floor(now / 30000) - 1 : 0), '10.0.5.1'); assert.equal(r.s, 429); assert.equal(r.j.err, 'locked');
-    assert.equal(T.db.d.prepare("SELECT COUNT(*) n FROM audit WHERE action = 'login.fail'").get().n, fails, 'not looked at');
+    r = await try1('long-password-1', next(), '10.0.4.1'); assert.equal(r.s, 429); assert.equal(r.j.err, 'locked');
+    assert.equal(T.db.d.prepare("SELECT COUNT(*) n FROM audit WHERE action = 'login.fail'").get().n, fails, 'that address is not looked at any more');
+    for (let k = 0; k < 20; k++) await try1('wrong-password-1', '123456', '10.0.6.' + k);   /* many strangers, each spending their own tries */
+    now += 1000; assert.ok(T.adm.q.fGet.get('boss_one', '*').until > now); r = await try1('long-password-1', next(), '10.0.5.1'); assert.equal(r.s, 200, 'the owner at a new address still gets in with the right password and code');
     // the owner at the known address is never held by any of this
     now += 60e3; r = await T.call('POST', '/admin/api/login', { id: 'boss_one', pw: 'long-password-1', code: totp(o.sec, Math.floor(now / 30000)) }); assert.equal(r.s, 200);
   } finally { T.stop(); }
@@ -225,5 +228,28 @@ test('review fixes: the last owner stays, an owner removed mid-request does noth
     /* five wrong tries at the current password on the change screen end every login of the id */
     for (let i = 0; i < 4; i++) assert.equal((await T.call('POST', '/admin/api/me/password', { pw: 'guess-number-' + i, npw: 'long-password-9' }, { cookie: q.cookie })).s, 403);
     assert.equal((await T.call('POST', '/admin/api/me/password', { pw: 'guess-number-5', npw: 'long-password-9' }, { cookie: q.cookie })).s, 401); assert.equal((await T.call('GET', '/admin/api/me', null, { cookie: q.cookie })).s, 401);
+  } finally { T.stop(); }
+});
+
+test('an id that is not there cannot be told from one that is: it is counted and locked just the same; no code yet is counted too', async () => {
+  let now = Date.UTC(2026, 11, 21, 3); const T = await boot(ENV, () => now);
+  try {
+    await signIn(T, 'boss_one', 'long-password-1', () => now); now += 60e3; T.db.d.exec('DELETE FROM admin_fail');
+    const seq = async (id, body) => { const out = []; for (let i = 0; i < 7; i++) { const r = await T.call('POST', '/admin/api/login', Object.assign({ id }, body), { 'x-test-ip': id === 'boss_one' ? '10.9.0.1' : '10.9.0.2' }); out.push(r.s + ':' + r.j.err); T.adm.tries.clear(); } return out; };
+    assert.deepEqual(await seq('boss_one', { pw: 'wrong-password-1', code: '123456' }), await seq('nobody_here', { pw: 'wrong-password-1', code: '123456' }));
+    assert.ok(T.adm.q.fGet.get('nobody_here', T.adm.addr('10.9.0.2')).until > now, 'locked like a real id');
+    T.db.d.exec('DELETE FROM admin_fail');
+    const a = await seq('boss_one', { pw: 'wrong-password-1' }), b = await seq('nobody_here', { pw: 'wrong-password-1' }); assert.deepEqual(a, b); assert.ok(a.includes('429:locked'), a.join());
+    assert.equal(T.db.d.prepare("SELECT COUNT(*) n FROM audit WHERE admin = 'nobody_here'").get().n, 0, 'nothing is written to the log for an id that is not there');
+  } finally { T.stop(); }
+});
+
+test('an owner removed while the new admin is being made: nothing is made', async () => {
+  const T = await boot(ENV);
+  try {
+    await T.adm.create('boss_two', 'long-password-2', 'owner', 'test');
+    const p = T.adm.create('late_one', 'long-password-3', 'gm', 'boss_two', 1); T.adm.q.del.run('boss_two');   /* gone while the password is being hashed */
+    assert.deepEqual(await p, { code: 401, err: 'login' }); assert.equal(T.adm.q.get.get('late_one'), undefined);
+    assert.equal(await T.adm.create('fine_one', 'long-password-3', 'gm', 'boss_one', 1), undefined); assert.ok(T.adm.q.get.get('fine_one'));
   } finally { T.stop(); }
 });

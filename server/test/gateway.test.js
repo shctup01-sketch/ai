@@ -105,6 +105,9 @@ test('X-Forwarded-For is believed only from trusted proxies; /health tells the o
   const ipS = (cfg, peer, xf) => Gateway.prototype.ipOf.call({ cfg }, { socket: { remoteAddress: peer }, headers: { 'x-forwarded-for': xf } }, true);
   assert.strictEqual(ipS({ TRUST_PROXY: true, TRUSTED_PROXIES: '*' }, '8.8.8.8', '6.6.6.6, 2.2.2.2'), '2.2.2.2');
   assert.strictEqual(ipS({ TRUST_PROXY: true, TRUSTED_PROXIES: '*, hops:2' }, '8.8.8.8', '6.6.6.6, 1.1.1.1, 10.0.0.9'), '1.1.1.1'); assert.strictEqual(ip({ TRUST_PROXY: true, TRUSTED_PROXIES: 'hops:2' }, '8.8.8.8', '1.1.1.1'), '8.8.8.8');   // shorter than the proxies in front: not believed at all
+  /* "hops:N": the header counts only when the connection itself comes from a proxy we trust - a direct caller cannot write itself an address */
+  assert.strictEqual(ip({ TRUST_PROXY: true, TRUSTED_PROXIES: 'hops:1' }, '8.8.8.8', '1.1.1.1'), '8.8.8.8'); assert.strictEqual(ip({ TRUST_PROXY: true, TRUSTED_PROXIES: 'hops:1' }, '127.0.0.1', '6.6.6.6, 1.1.1.1'), '1.1.1.1');
+  assert.strictEqual(ip({ TRUST_PROXY: true, TRUSTED_PROXIES: 'hops:2, 10.0.0.0/8' }, '8.8.8.8', '1.1.1.1, 2.2.2.2'), '8.8.8.8'); assert.strictEqual(ip({ TRUST_PROXY: true, TRUSTED_PROXIES: 'hops:2, 10.0.0.0/8' }, '10.1.1.1', '1.1.1.1, 2.2.2.2'), '1.1.1.1');
   assert.ok(proxyList('172.16.0.0/12').has('172.31.255.1') && !proxyList('172.16.0.0/12').has('172.32.0.1'));
   const s = await boot();
   try { const full = await (await fetch(`http://127.0.0.1:${s.port}/health`)).json(); assert.ok('tickMs' in full && 'uptime' in full);

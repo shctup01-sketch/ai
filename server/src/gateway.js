@@ -23,6 +23,7 @@ function proxyList(spec) { const exact = new Set(), nets = []; let any = false, 
   for (const w of String(spec === undefined ? 'loopback' : spec).split(',').map(s => s.trim()).filter(Boolean)) {
     if (w === '*') any = true; else if (/^hops:\d+$/.test(w)) hops = Math.max(1, Math.min(8, +w.slice(5))); else if (w === 'loopback' || w === 'private') { for (const a of LOOP) exact.add(a); if (w === 'private') nets.push([v4('10.0.0.0'), 8], [v4('172.16.0.0'), 12], [v4('192.168.0.0'), 16]); }
     else if (w.includes('/')) { const [a, b] = w.split('/'), n = v4(a); if (n !== null && +b >= 0 && +b <= 32) nets.push([n, +b]); } else exact.add(w); }
+  if (hops && !any && !exact.size && !nets.length) for (const a of LOOP) exact.add(a);   /* "hops:N" alone: the proxies are on this machine */
   return { any, hops, has: a => { if (exact.has(a)) return true; const n = v4(a); return n !== null && nets.some(([net, bits]) => bits === 0 || (n >>> (32 - bits)) === (net >>> (32 - bits))); } }; }
 
 class Gateway {
@@ -66,7 +67,7 @@ class Gateway {
     const peer = req.socket.remoteAddress || '?', xf = req.headers['x-forwarded-for'];
     if (!this.cfg.TRUST_PROXY || !xf) return peer; const T = this.trusted || (this.trusted = proxyList(this.cfg.TRUSTED_PROXIES));
     const hops = String(xf).split(',').map(s => s.trim()).filter(Boolean); if (!hops.length) return peer;
-    if (T.hops) return hops.length >= T.hops ? hops[hops.length - T.hops] : peer;   /* fewer entries than proxies: it did not come through them all, and what is written is the sender's own word */
+    if (T.hops) return (T.any || T.has(peer)) && hops.length >= T.hops ? hops[hops.length - T.hops] : peer;   /* a connection that did not come from a proxy we trust wrote the header itself: its own address counts */   /* fewer entries than proxies: it did not come through them all, and what is written is the sender's own word */
     if (T.any) return hops[hops.length - 1];   /* any proxy: only the last entry was surely written by one (the first is whatever the client typed) - for the game as for the control room */
     if (!T.has(peer)) return peer; for (let i = hops.length - 1; i >= 0; i--) if (!T.has(hops[i])) return hops[i]; return hops[0] || peer;
   }

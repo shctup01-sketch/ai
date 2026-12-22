@@ -15,6 +15,7 @@ const { Bucket } = require('./ratelimit');
 const { Wild } = require('./wild'), { BossState } = require('./bossstate');
 const { Terrain } = require('./terrain');
 const E = require('./econ');
+const R = require('../shared/rules');
 
 const VERSION = 1;
 const CELL = 40;                 // m, grid cell
@@ -27,6 +28,8 @@ const LOOK_RE = /^[a-z0-9_]{1,24}$/, ITEM_RE = /^[A-Za-z0-9_]{1,40}$/;
 const ANIMS = 64;            // anim code (3 bits) + attack count (3 bits)
 
 /* skills are named on the wire by their place in this list, built the same way as the client's (SKNET) */
+// the skills the server itself keeps count of (see cast): cooldown and MP from the game data
+const CHAIN_R = 10, SKX = (() => { const D = E.GD.SKD || {}, f = (c, id, cd, mp) => { const k = (D[c] || []).find(q => q.id === id) || {}; return { cd: k.cd || cd, mp: k.mp || mp, job: k.job || null }; }; return { 'knight:s2': f('knight', 's2', 12, 45), 'archer:a_ice': f('archer', 'a_ice', 10, 30) }; })();
 const SKNET = (() => { const L = [], D = E.GD.SKD || {}; for (const c of Object.keys(D).sort()) for (const k of D[c]) if (!L.includes(k.id)) L.push(k.id); return L; })();
 const cleanAp = (a, ch) => {
   a = a && typeof a === 'object' ? a : {};
@@ -70,8 +73,8 @@ class Live {
   capOf(row) { let d = {}; try { d = JSON.parse(row.data); } catch (e) {} const lv = Math.max(1, row.lv | 0), w = d.eq && d.eq.wpn, en = w ? Math.max(0, w.en | 0) : 0, mage = /^mage/.test(row.ch);
     const skl = new Set(); if (d.skl && typeof d.skl === 'object') for (const k in d.skl) if (d.skl[k]) skl.add(k);
     const F = E.GD.MORF || {}, mor = typeof d.mor === 'string' && d.cb && d.cb.look > 0 && F[d.mor] && lv >= F[d.mor][1] ? d.mor : '';   /* the shape this character really wears: saved by the server, book owned, level reached */
-    return { lv, skl, mor, book: d.cb && d.cb.look > 0 ? 1 : 0, cap: Math.round((60 + lv * 6 + en * 12) * (mage ? 1.5 : 1) * 4) }; }
-  capSet(p, row) { const c = this.capOf(row); p.cap = c.cap; p.lvS = c.lv; p.skl = c.skl; p.book = c.book; if (p.morS !== c.mor) { p.morS = c.mor; if (p.ap) { p.ap.mo = c.mor; p.av++; } } return c; }
+    return { lv, skl, mor, cls: E.clsOf(row.ch), job: E.jobOf(row.ch, d.job), book: d.cb && d.cb.look > 0 ? 1 : 0, cap: Math.round((60 + lv * 6 + en * 12) * (mage ? 1.5 : 1) * 4) }; }
+  capSet(p, row) { const c = this.capOf(row); p.cap = c.cap; p.lvS = c.lv; p.skl = c.skl; p.clsS = c.cls; p.jobS = c.job; p.book = c.book; if (p.morS !== c.mor) { p.morS = c.mor; if (p.ap) { p.ap.mo = c.mor; p.av++; } } return c; }
 
   // a new socket (already upgraded): it has HELLO_TIMEOUT to say hi
   conn(ws, ip) {
@@ -114,7 +117,7 @@ class Live {
     if (m.t === 'sk') { const k = m.k | 0, x = num(m.x, 1e8), z = num(m.z, 1e8); if (!(k >= 0 && k < 256) || x == null || z == null || p.dead || p.down) return;
       { const id = SKNET[k]; if (!id) return; if (!(p.skl && p.skl.has(id))) { if (now - (p.sklT || 0) < 2) return; p.sklT = now; const row = this.db.char(p.cid); if (row) this.capSet(p, row); if (!p.skl.has(id)) return; } }   /* only a skill this character has learned is shown to the others (one fresh look at most every 2 s, for one just learned) */
       if (!p.skB) p.skB = new Bucket(3, 6, now); if (!p.skB.take(now)) return; if (Math.abs(x - p.x) > 3000 || Math.abs(z - p.z) > 3000) return;
-      p.cs = [k, Math.round(x), Math.round(z)]; p.csT = this.tk + 1; return; }
+      this.cast(p, SKNET[k], now); p.cs = [k, Math.round(x), Math.round(z)]; p.csT = this.tk + 1; return; }
     if (m.t === 'df') return this.defs(p, m);
   }
   // ---- moves. The server's ground is the client's cell for cell (src/terrain.js), so:
@@ -141,6 +144,8 @@ class Live {
   tpAsk(p, m, now) { if (now < (p.tpT || 0)) return; p.tpT = now + 0.5;
     if (m.k === 'blink' && /^mage/.test(p.ch)) p.grant = { k: 'blink', t: now + 1.5 };
     else if (m.k === 'rand') { const row = this.db.char(p.cid); let d = {}; try { d = JSON.parse(row.data); } catch (e) {} if ((d.bag || []).some(b => b && b.id === 'tp_rand')) p.grant = { k: 'rand', t: now + 2 }; } }
+  // safe ground: on the first map the towns' own safe boxes (shared rules, as the client), elsewhere a town or castle zone of the world map
+  inTown(x, z) { const T = this.terrain; if (!T) return false; if (T.inOld && T.inOld(x, z, 0)) return R.inSafe(x, z, T.town.yaw, T.town.ws); const zn = T.zoneAt(x, z); return !!(zn && (zn.k === 1 || zn.k === 2)); }
   nearTown(x, z) { if (!this.terrain) return true; for (const t of this.terrain.world.towns || []) if (Math.hypot(t.p[0] - x, t.p[1] - z) < 140) return true; return false; }
   // a player's defence as their client works it out (AC, evasion, damage reduction, MR), kept inside what their level allows
   defs(p, m) { const lv = p.cap ? p.lvS : 1, n = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v || 0)));
@@ -148,12 +153,27 @@ class Live {
   // hits on monsters: [[id, damage, stun s, slow s], ...]. Each must reach (18 m), be within the player's hit size, and the
   // player's rate of hits; the monster's HP is the server's
   // [id, damage, stun s, slow s, pet index (-1: the player), root s, chill s, pull x cm, pull z cm]; a pet's blow is measured from the pet, which stays near its owner
+  // The two skills that do more than damage (the knight's chain: a pull; the ranger's frost arrow: frozen stiff) leave a ticket when they are cast:
+  // the right class, the skill learned (checked by the caller), its own cooldown over, and MP for it by the server's own count (a pool that fills as fast as
+  // potions and rest can at most). Only a hit that comes with a live ticket may pull or freeze, once - any other hit asking for it is an ordinary hit.
+  cast(p, id, now) { const S = SKX[p.clsS + ':' + id]; if (!S || (S.job && p.jobS !== S.job)) return;
+    const cd = p.cdS || (p.cdS = {}); if (now - (cd[id] || -1e9) < S.cd * 0.9) return;
+    const cap = 120 + (p.lvS || 1) * 20; if (p.mpB == null) { p.mpB = cap; p.mpT = now; } p.mpB = Math.min(cap, p.mpB + (now - p.mpT) * (4 + (p.lvS || 1) * 0.3)); p.mpT = now; if (p.mpB < S.mp) return;
+    p.mpB -= S.mp; cd[id] = now; (p.tkS || (p.tkS = {}))[id] = now + 4; }
+  ticket(p, id, now) { const t = p.tkS && p.tkS[id]; if (!t || now > t) return false; p.tkS[id] = 0; return true; }
   hits(p, m, now) {
     const W = p.realm.wild; if (!W || !Array.isArray(m.L) || p.dead) return;
     for (const h of m.L.slice(0, 24)) { if (!Array.isArray(h) || !p.hits.take(now)) continue; const mob = W.mobs.get(h[0] | 0); if (!mob || mob.dead) continue;
       const pi = h[4] == null ? -1 : h[4] | 0, pet = pi >= 0 ? (p.pets || [])[pi] : null; if (pi >= 0 && (!pet || pet.dead)) continue; const by = pet || p;
       if (Math.hypot(mob.x - by.x / 100, mob.z - by.z / 100) > 18 + mob.r) continue;
-      const v = Math.max(0, Math.min(p.cap || 0, Math.floor(+h[1] || 0))); W.hurt(p, mob, v, Math.min(5, +h[2] || 0), Math.min(8, +h[3] || 0), pet, Math.min(6, +h[5] || 0), pet ? 0 : Math.min(10, +h[6] || 0), !pet && h[7] != null && h[8] != null ? [+h[7] / 100, +h[8] / 100] : null); }
+      let v = Math.max(0, Math.min(p.cap || 0, Math.floor(+h[1] || 0))), chill = 0, pull = null;
+      if (!pet && +h[6] > 0) {   /* frost arrow: whether it takes is rolled here, by the monster's MR and the levels (the client's magHit) - dodged altogether, or hit and frozen. The caster is told which */
+        const ok = this.ticket(p, 'a_ice', now) && Math.random() < Math.max(0.05, Math.min(0.95, 0.92 + ((p.lvS || 1) - mob.T.lv) * 0.02 - (mob.T.mr || 0) * 0.006));
+        if (ok) chill = 10; else v = 0; this.send(p, { t: 'ice', m: mob.id, ok: ok ? 1 : 0 }); }
+      if (!pet && h[7] != null && h[8] != null && this.ticket(p, 's2', now)) {   /* chain: within 10 m, nothing between the two, never into a town or onto a caster standing safe */
+        const px = p.x / 100, pz = p.z / 100, T = this.terrain;
+        if (Math.hypot(mob.x - px, mob.z - pz) <= CHAIN_R + mob.r + 1 && !p.safe && (!T || (T.clearLine(px, pz, mob.x, mob.z, 0.3) && !this.inTown(+h[7] / 100, +h[8] / 100)))) pull = [+h[7] / 100, +h[8] / 100]; }
+      W.hurt(p, mob, v, Math.min(5, +h[2] || 0), Math.min(8, +h[3] || 0), pet, Math.min(6, +h[5] || 0), chill, pull); }
   }
   // the player's summons: [[index, x cm, z cm], ...] — those not listed are gone (fallen or sent away). Within 40 m of their owner
   petsOf(p, m) { if (!Array.isArray(m.L)) return; const was = p.pets || [], now = []; for (const r of m.L.slice(0, 6)) { if (!Array.isArray(r)) continue; const i = r[0] | 0, x = num(r[1], 1e8), z = num(r[2], 1e8); if (i < 0 || i > 5 || x == null || z == null || Math.hypot(x - p.x, z - p.z) > 4000) continue;

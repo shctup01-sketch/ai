@@ -153,7 +153,13 @@
 2. 서버에서 `sudo sed -i '/^ADMIN_BOOTSTRAP=/d' /etc/draen.env && sudo systemctl restart draen`
 3. 운영 화면을 새로 고쳐 빨간 안내가 사라졌는지 봐요.
 
-설정 파일은 관리자만 읽을 수 있어야 해요. 서버에서 한 번 실행해 주세요(설치 스크립트를 새로 돌리면 자동으로 돼요. 손으로 넣은 `ADMIN_...` 줄도 그대로 남아요):
-`sudo chown root:root /etc/draen.env && sudo chmod 600 /etc/draen.env`
+설정 파일은 관리자만 읽을 수 있어야 해요. **새 버전을 배포할 때마다 순서에 넣어 주세요** (이미 돌아가는 서버는 설치 스크립트를 다시 돌리기 전까지 자동으로 안 돼요):
+
+1. 서버에 접속해요.
+2. `sudo chown root:root /etc/draen.env && sudo chmod 600 /etc/draen.env`
+3. `sudo ls -l /etc/draen.env` 를 쳐서 맨 앞이 `-rw-------` 이고 주인이 `root root` 인지 봐요.
+4. `sudo draen-update` 로 새 버전을 받아요.
+
+설치 스크립트를 새로 돌린 서버는 그 뒤로 업데이트 때마다 2번이 자동으로 돼요(손으로 넣은 `ADMIN_...` 줄도 그대로 남아요).
 
 기록에 남는 접속 주소는 비밀 열쇠로 바꾼 값으로만 저장돼요. 열쇠를 직접 정하고 싶으면 `ADMIN_LOG_KEY=<긴 무작위 글자>`를 설정 파일에 넣어요(안 넣으면 서버가 처음 켜질 때 하나 만들어 데이터 폴더에 보관해요).

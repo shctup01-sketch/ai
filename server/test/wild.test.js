@@ -288,11 +288,12 @@ test('wild: the first quests have enough targets, and a crowded ground fills up 
   assert.equal(f(1), 1); assert.ok(Math.abs(f(2) - 1 / 1.6) < 1e-9); assert.ok(f(5) > f(10)); assert.equal(f(30), 0.2);
   assert.ok(5 * f(5) > 1 && 5 * f(5) ** -1 * 0 === 0);   /* five hunters: kills come 3.4 times as fast, less than five times - nobody earns more than alone */
   assert.ok(1 / f(5) < 5 && 1 / f(10) <= 5);
-  // only who is at it counts: idle ones do not, nor a second character of one account, nor a second one from one address; and only the quests' targets fill faster
+  // only who is at it counts: idle ones do not, nor a second character of one account, walking alone does not count; people behind one address (a PC room) each count; and only the quests' targets fill faster
   assert.equal(f(10, i => ({ actT: i ? T0 / 1000 - 31 : T0 / 1000 })), 1, 'nine parked characters change nothing');
-  assert.equal(f(10, () => ({ acc: 'same' })), 1); assert.equal(f(10, () => ({ ip: '9.9.9.9' })), 1);
+  assert.equal(f(10, () => ({ acc: 'same' })), 1); assert.ok(Math.abs(f(10, () => ({ ip: '9.9.9.9' })) - f(10)) < 1e-9);
   assert.ok(f(5, null, 'boar') < 1); assert.equal(f(30, null, 'w40'), 1, 'other monsters come back as always');
-  { T0 += 5000; const ps = mk(2, () => ({ actT: undefined })); W.tick(0.05, ps); assert.equal(W.crowd(-95.04, 55.44), 1); T0 += 5000; ps[1].x += 300; W.tick(0.05, ps); T0 += 5000; ps[0].x += 300; W.tick(0.05, ps); assert.ok(W.crowd(-95.04, 55.44) < 1, 'walking counts'); }
+  { T0 += 5000; const ps = mk(2, () => ({ actT: undefined })); W.tick(0.05, ps); assert.equal(W.crowd(-95.04, 55.44), 1); T0 += 5000; ps[1].x += 300; W.tick(0.05, ps); T0 += 5000; ps[0].x += 300; W.tick(0.05, ps); assert.equal(W.crowd(-95.04, 55.44), 1, 'walking does not count');
+    const m = [...W.mobs.values()].find(q => !q.dead && !q.T.boss); for (const q of ps) W.hurt(q, m, 0); assert.ok(W.crowd(-95.04, 55.44) < 1, 'striking counts'); }
 });
 
 test('wild: a chain pull moves the monster to open ground near the puller; frozen stiff it walks and strikes at a fifth; bosses are not dragged', () => {
@@ -304,4 +305,29 @@ test('wild: a chain pull moves the monster to open ground near the puller; froze
   m.root = 0; m.stun = 0; p.x = Math.round((m.x + 9) * 100); const a = [m.x, m.z]; for (let i = 0; i < 10; i++) W.tick(0.1, [p]); const d1 = Math.hypot(m.x - a[0], m.z - a[1]);
   m.chill = 0; const b = [m.x, m.z]; for (let i = 0; i < 10; i++) W.tick(0.1, [p]); const d2 = Math.hypot(m.x - b[0], m.z - b[1]); assert.ok(d2 > 0.5 && d1 < d2 * 0.3, d1 + ' ' + d2);
   const s = W.fixed.find(f => f.boss && f.type === 'boss_goblin'); s.ready = 0; const q = { cid: 'b', x: Math.round((s.x + 6) * 100), z: Math.round(s.z * 100), fillT: 0, def: {} }; W.tick(0.1, [q]); if (s.mob) { const bx = s.mob.x; W.hurt(q, s.mob, 1, 0, 0, null, 3, 99, [s.x + 5, s.z]); assert.equal(s.mob.x, bx); assert.equal(s.mob.chill, 5); assert.ok(s.mob.root <= 1.5); }
+});
+
+test('live: only a cast leaves the right to pull or freeze - class, cooldown and MP by the server, the frost roll by MR, the chain within 10 m with nothing between and never into a town', () => {
+  const W = new Wild(ter(), { ticket: () => 'x' }), sent = [], L = Object.create(Live.prototype); L.terrain = ter(); L.send = (p, o) => sent.push(o);
+  const p = { cid: 'a', x: -9504, z: 5544, fillT: Date.now() / 1000 + 3, def: {}, realm: { wild: W }, hits: { take: () => true }, cap: 500, lvS: 40, clsS: 'knight', jobS: null };
+  W.tick(0.1, [p]); const pick = () => W.near(p).find(q => !q.T.boss && !q.dead && L.terrain.clearLine(q.x + 6, q.z, q.x, q.z, 0.3)), m = pick(); assert.ok(m); m.hp = m.max = 1e6;
+  const at = (dx) => { p.x = Math.round((m.x + dx) * 100); p.z = Math.round(m.z * 100); }, hit = (now, chill, pull) => L.hits(p, { L: [[m.id, 5, 0, 0, -1, 3, chill || 0].concat(pull ? [Math.round(pull[0] * 100), Math.round(pull[1] * 100)] : [])] }, now);
+  at(6); const x0 = m.x; let now = 1000;
+  // an ordinary hit that asks for a freeze and a pull: just a hit
+  hit(now, 10, [m.x + 4, m.z]); assert.equal(m.x, x0); assert.ok(!(m.chill > 0)); assert.deepEqual(sent.pop(), { t: 'ice', m: m.id, ok: 0 }); assert.equal(m.hp, 1e6, 'a dodged frost arrow does nothing');
+  // the knight casts the chain: one pull, then the ticket is spent; again only after the cooldown
+  L.cast(p, 's2', now); hit(now + 0.3, 0, [m.x + 4, m.z]); assert.equal(m.x, x0 + 4); hit(now + 0.5, 0, [m.x + 1, m.z]); assert.equal(m.x, x0 + 4, 'one pull a cast');
+  L.cast(p, 's2', now + 3); hit(now + 3.2, 0, [m.x + 1, m.z]); assert.equal(m.x, x0 + 4, 'still cooling down'); now += 20;
+  // a knight has no frost arrow; from 14 m the chain does not reach
+  L.cast(p, 'a_ice', now); hit(now + 0.1, 10); assert.ok(!(m.chill > 0)); at(14); L.cast(p, 's2', now); const x1 = m.x; hit(now + 0.2, 0, [m.x + 6, m.z]); assert.equal(m.x, x1, 'not from beyond the chain'); now += 20;
+  // nothing between: the same throw with a wall in the way is refused
+  at(6); const T0 = L.terrain, wall = Object.create(T0); wall.clearLine = () => false; L.terrain = wall; L.cast(p, 's2', now); hit(now + 0.2, 0, [m.x + 3, m.z]); assert.equal(m.x, x1, 'not through a wall'); L.terrain = T0; now += 20;
+  L.inTown = () => true; L.cast(p, 's2', now); hit(now + 0.2, 0, [m.x + 3, m.z]); assert.equal(m.x, x1, 'not into a town'); delete L.inTown; now += 20;
+  p.safe = true; L.cast(p, 's2', now); hit(now + 0.2, 0, [m.x + 3, m.z]); assert.equal(m.x, x1); p.safe = false; now += 20;
+  // MP by the server's count: with the pool empty the cast leaves nothing
+  { const q = { lvS: 1, clsS: 'knight', mpB: 3, mpT: 5000 }; L.cast(q, 's2', 5000.5); assert.ok(!(q.tkS && q.tkS.s2), 'no MP, no chain'); L.cast(q, 's2', 5010); assert.ok(q.tkS.s2 > 5010, 'filled up again'); }
+  // the ranger's frost arrow: the roll is the server's - a monster with MR 0 at a lower level is frozen about 9 times in 10, never without the cast
+  p.clsS = 'archer'; p.jobS = 'r'; m.T = Object.assign({}, m.T, { lv: 40, mr: 0 }); let ok = 0; const rnd = Math.random; let k = 0; Math.random = () => (k++ % 100) / 100;
+  try { for (let i = 0; i < 100; i++) { m.chill = 0; L.cast(p, 'a_ice', now); hit(now + 0.2, 10); if (m.chill > 0) ok++; assert.equal(sent.pop().ok, m.chill > 0 ? 1 : 0); now += 20; } } finally { Math.random = rnd; }
+  assert.equal(ok, 92); p.jobS = 'd'; m.chill = 0; L.cast(p, 'a_ice', now); hit(now + 0.2, 10); assert.ok(!(m.chill > 0), 'a druid has no frost arrow');
 });
