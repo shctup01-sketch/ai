@@ -7,6 +7,7 @@ const { Db } = require('../src/db');
 const { Api } = require('../src/api');
 const { Admin, totp } = require('../src/admin');
 const { Stats, dayOf } = require('../src/stats');
+const { SkillCfg } = require('../src/skillcfg');
 const { Tune } = require('../src/tune');
 const { Control, weekStart } = require('../src/control');
 const { seeded } = require('./helpers');
@@ -15,9 +16,9 @@ async function boot(cfg) {
   let now = Date.UTC(2026, 11, 23, 3, 10);   // 수요일 12:10 (Asia/Seoul)
   const clock = () => now, db = new Db(':memory:'), stats = new Stats({ db, every: 0, now: clock });
   const adm = new Admin({ db, ipOf: () => '9.9.9.9', env: { ADMIN_ENABLE: '1', ADMIN_BOOTSTRAP: 'boss_one:long-password-1' }, now: clock }); await adm.boot;
-  const tune = new Tune({ db, now: clock, audit: (...x) => adm.audit(...x) }), api = new Api({ cfg: Object.assign({ NO_WHERE: 1, MAX_PLAYERS: 40 }, cfg), db, ipOf: () => '1.2.3.4', stats, tune });
+  const tune = new Tune({ db, now: clock, audit: (...x) => adm.audit(...x) }), skc = new SkillCfg({ db, now: clock, audit: (...x) => adm.audit(...x) }), api = new Api({ cfg: Object.assign({ NO_WHERE: 1, MAX_PLAYERS: 40 }, cfg), db, ipOf: () => '1.2.3.4', stats, tune, skc });
   api.ops.R = seeded(3); api.ops.now = clock; api.weekly.now = clock;
-  const ctl = new Control({ cfg: api.cfg, db, admin: adm, stats, tune, weekly: api.weekly, now: clock, env: {} });
+  const ctl = new Control({ cfg: api.cfg, db, admin: adm, stats, tune, skc, weekly: api.weekly, now: clock, env: {} });
   const srv = http.createServer((req, res) => { if (api.handle(req, res)) return; if (adm.handle(req, res)) return; res.writeHead(404); res.end(); }); await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
   const base = `http://127.0.0.1:${srv.address().port}`;
   const call = async (m, p, body, h) => { const r = await fetch(base + p, { method: m, headers: Object.assign({ 'content-type': 'application/json' }, m === 'GET' ? {} : { 'x-requested-with': 'draen-admin' }, h || {}), body: body ? JSON.stringify(body) : undefined }); return { s: r.status, j: await r.json().catch(() => null), h: r.headers }; };
@@ -117,4 +118,22 @@ test('the screen itself: served from /admin/ with no inline script, nothing outs
     for (const f of ['..%2Fsrc%2Fadmin.js', 'nope.js', 'app.js.map']) assert.equal((await get('/admin/' + f)).s, 404, f);
     const fs = require('fs'), path = require('path'); assert.ok(!/\/admin\b/.test(fs.readFileSync(path.join(__dirname, '../../rpg/index.html'), 'utf8')), 'the game does not mention the control room');
   } finally { T.stop(); }
+});
+
+test('skills: anyone signed in sees the list, only the owner changes it, the game is told the result without any chance', async () => {
+  const T = await boot();
+  try {
+    await T.call('POST', '/admin/api/admins', { id: 'look_only', pw: 'viewer-password-9', role: 'viewer' }, T.own); const v = await T.login('look_only', 'viewer-password-9');
+    assert.equal((await T.call('GET', '/admin/api/skills')).s, 401);
+    let r = await T.call('GET', '/admin/api/skills', null, v); assert.equal(r.s, 200); assert.equal(r.j.grades.length, 5); assert.ok(r.j.skills.length >= 50);
+    assert.equal((await T.call('POST', '/admin/api/skills/set', { key: 'knight:k_def', grade: 3, shop: 1, price: 900000 }, v)).s, 403);
+    assert.equal((await T.call('POST', '/admin/api/skills/set', { key: 'knight:k_def', grade: 8 }, T.own)).s, 400);
+    r = await T.call('POST', '/admin/api/skills/set', { key: 'knight:k_def', grade: 3, shop: 1, price: 900000 }, T.own); assert.equal(r.s, 200);
+    r = await T.call('GET', '/admin/api/skills', null, v); const k = r.j.skills.find(x => x.key === 'knight:k_def'); assert.deepEqual([k.grade, k.shop, k.price, k.changed.by], [3, 1, 900000, 'boss_one']);
+    r = await T.call('GET', '/admin/api/audit', null, T.own); assert.ok(r.j.rows.some(x => x.action === 'skill.set' && x.admin === 'boss_one'));
+    await T.call('POST', '/api/register', { id: 'skplayer', pw: 'player-pass-1' }); const tok = (await T.call('POST', '/api/login', { id: 'skplayer', pw: 'player-pass-1' })).j.tok;
+    const me = await T.call('GET', '/api/me', null, { authorization: 'Bearer ' + tok }); assert.deepEqual(me.j.skc, { 'knight:k_def': [3, 'shop', 900000] });
+    r = await T.call('POST', '/admin/api/skills/reset', { key: 'knight:k_def' }, T.own); assert.equal(r.s, 200);
+    assert.deepEqual((await T.call('GET', '/api/me', null, { authorization: 'Bearer ' + tok })).j.skc, {});
+  } finally { await T.stop(); }
 });

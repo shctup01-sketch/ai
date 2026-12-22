@@ -1194,6 +1194,7 @@ if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL
     const u = d.u[id] = { id, h: '', c: {}, srv: p.acc.srv || old.srv || null, last: p.acc.last || old.last || null, ct: old.ct || Date.now(), la: Date.now() };
     for (const c of p.chars) { keep.add(c.cid); (u.c[c.srv] = u.c[c.srv] || []).push(c.cid); (d.n[c.srv] = d.n[c.srv] || {})[c.nm.toLowerCase()] = c.cid;
       if (!dt[c.cid]) try { localStorage.setItem(ACC.ck(c.cid), c.data); } catch (e) {} }
+    try { localStorage.setItem('draen-skc', JSON.stringify(p.skc || {})); } catch (e) {}
     for (const srv in (old.c || {})) for (const cid of old.c[srv]) if (!keep.has(cid)) { try { localStorage.removeItem(ACC.ck(cid)); } catch (e) {} ONL.setDirty(cid, 0);
       const n = d.n[srv] || {}; for (const k in n) if (n[k] === cid) delete n[k]; }
     ACC.put(d); for (const cid in dt) if (keep.has(cid)) ONL.push(cid); },
@@ -2782,11 +2783,16 @@ const BKSV = { 5: 100, 10: 300, 15: 800, 20: 3000, 25: 6000, 30: 10000, 35: 2000
 const SKSRC = { knight: { base: 'k_shove s2 s3', shop: 'k_taunt k_def k_wall k_guard' }, archer: { base: 'a_trap s2 s3 n_bark', shop: 'a_roll a_frost n_eagle n_regen a_sharp a_guide a_ice n_wform n_bform' }, mage: { base: 'm_mshield m_heal m_frost', shop: 'm_chain m_blink m_haste m_tornado s2 m_gheal m_mheal' } };
 const BKBUY = { 15: 100000, 20: 150000, 25: 250000, 30: 400000, 35: 600000, 50: 1200000 };   // 상점에서 사는 값
 const BKSELL = { 15: 500000, 25: 800000, 30: 1000000, 35: 1500000, 40: 2000000, 45: 2500000, 50: 3000000, 55: 4000000, 60: 5000000, 65: 6000000, 70: 8000000 };   // 드랍 전용 책을 상인에게 팔 때 값
-const skSrc = (c, s) => s.lv <= 1 || s.gift ? 'base' : SKSRC[c].base.split(' ').includes(s.id) ? 'base' : SKSRC[c].shop.split(' ').includes(s.id) ? 'shop' : 'drop';
-for (const c in SKD) for (const s of SKD[c]) s.src = skSrc(c, s);
+const SKC = (() => { if (!NET) return {}; try { return JSON.parse(localStorage.getItem('draen-skc') || '{}') || {}; } catch (e) { return {}; } })();   /* 온라인: 운영자가 바꾼 스킬 설정 [등급, 얻는 방법, 상점 값] (바뀐 것만 온다) */
+const SKGR = ['일반', '고급', '희귀', '영웅', '전설'], skGr0 = lv => lv <= 20 ? 0 : lv <= 35 ? 1 : lv <= 45 ? 2 : lv <= 60 ? 3 : 4;
+const skSrc = (c, s) => s.lv <= 1 || s.gift ? 'base' : (SKC[c + ':' + s.id] || [])[1] || (SKSRC[c].base.split(' ').includes(s.id) ? 'base' : SKSRC[c].shop.split(' ').includes(s.id) ? 'shop' : 'drop');
+for (const c in SKD) for (const s of SKD[c]) { const o = s.lv > 1 && !s.gift && SKC[c + ':' + s.id] || null; s.src = skSrc(c, s); s.gr = o && SKGR[o[0]] ? o[0] : skGr0(s.lv); s.pr = s.src === 'shop' ? (o && o[2] > 0 ? o[2] : BKBUY[s.lv] || 300000) : 0; s.auto = 0; }
 baseLearn(1);   // 예전 캐릭터도 이미 지난 레벨의 기본 스킬을 바로 익힌다
 const BOOKS = [];
-for (const c in SKD) for (const s of SKD[c]) if (s.lv > 1) { const id = 'bk_' + c + '_' + s.id; s.bk = id; BOOKS.push(id); iU(id, `${SKBOOK[c]}: ${s.n}`, 2, s.src === 'shop' ? BKBUY[s.lv] || 300000 : 0, `${s.src === 'drop' ? '[드랍 전용] ' : ''}읽으면 ${s.job ? JOBS[s.job] : CLS[c].name} 스킬 「${s.n}」을(를) 배운다 (Lv${s.lv} 이상). ${s.d}`, { use: 'learn', sk: s.id, cls: c, job: s.job, lv: s.lv, sv: s.src === 'drop' ? BKSELL[s.lv] || 1000000 : s.src === 'shop' ? Math.floor((BKBUY[s.lv] || 300000) * 0.2) : BKSV[s.lv] || 1000, ic: ['book_' + c] }); }
+for (const c in SKD) for (const s of SKD[c]) if (s.lv > 1) { const id = 'bk_' + c + '_' + s.id; s.bk = id; BOOKS.push(id); iU(id, `${SKBOOK[c]}: ${s.n}`, 2, s.pr, `${s.src === 'drop' ? '[드랍 전용] ' : ''}읽으면 ${s.job ? JOBS[s.job] : CLS[c].name} 스킬 「${s.n}」을(를) 배운다 (Lv${s.lv} 이상). ${s.d}`, { use: 'learn', sk: s.id, cls: c, job: s.job, lv: s.lv, sv: s.src === 'drop' ? BKSELL[s.lv] || 1000000 : s.src === 'shop' ? Math.floor(s.pr * 0.2) : BKSV[s.lv] || 1000, ic: ['book_' + c] }); }
+if (Object.keys(SKC).length) { const off = new Set(), has = new Set(), cut = L => { for (let i = L.length - 1; i >= 0; i--) { const id = L[i] && L[i][0]; if (off.has(id)) L.splice(i, 1); else if (typeof id === 'string' && id.startsWith('bk_')) has.add(id); } };   /* 기본 제공이 된 스킬의 책은 드랍표에서 뺀다. 드랍표에 자리가 없는 드랍 전용 책은 레벨 구간에서 나온다 */
+  for (const c in SKD) for (const s of SKD[c]) if (s.bk && s.src === 'base') off.add(s.bk); for (const k in DROP) cut(DROP[k][2] || []); for (const k in BOSSDROP) cut(BOSSDROP[k] || []);
+  for (const c in SKD) for (const s of SKD[c]) if (s.bk && s.src === 'drop' && !has.has(s.bk)) s.auto = 1; }
 function allwBooks() { if (ALLW && S.ch) { S.allwK = 1; for (const s of SKL) if (s.bk && !S.skl[s.id] && !S.bag.some(b => b.id === s.bk)) S.bag.push({ id: s.bk, n: 1, tw: 1 }); } } allwBooks();   // 시험용 링크: 내 직업 책을 전부 준다 (레벨 제한 없이 읽힘)
 const AUTO1 = ['m_frost', 's1'];   // the mage's single-target spells, the only skills auto battle may cast
 const known = id => id === 'pot' || !!(S.skl && S.skl[id]) && (!SKI[id] || jobOk(SKI[id])) || NET && !DRU && /^s[123]$/.test(id);
@@ -5757,7 +5763,7 @@ function bagOut(cid, n, sell) { let id, b = null, max; if (cid[0] === 'c') { id 
   if (b) { if (b.n > n) b.n -= n; else S.bag.splice(S.bag.indexOf(b), 1); } else cAdd(id, -n);
   if (sell) { const g = sellP(it) * n; S.gold += g; log(`${it.n}${n > 1 ? ' ' + n + '개' : ''}을(를) 팔았습니다. (+${fmt(g)} 루엔)`); } else log(`${b ? iname(b) : it.n}${n > 1 ? ' ' + n + '개' : ''}을(를) 버렸습니다.`); wUpd(); save(); }
 // 백과사전은 처음 열 때 codex.js를 불러온다 (게임 첫 로딩에 무게를 더하지 않게)
-function cdxLoad() { if (cdxLoad.on) return; cdxLoad.on = 1; const e = document.createElement('script'); e.src = 'codex.js?v=' + V; e.onload = () => { if (!window.CDX_MAKE) return; CDX_MAKE({ SHOP_USE, MDB, DBF, BOSSDROP, GLVM, BOSS_HR, RCP, TWN, AV, MT, DROP, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg, get WORLD() { return WORLD; }, get CID() { return CID; }, get UI() { return UI; } }); window.CDX_MAKE = null; if (dlgKind === 'codex' && $('modal').classList.contains('on')) openDlg('codex'); }; e.onerror = () => { cdxLoad.on = 0; toast('백과사전을 불러오지 못했어요'); }; document.body.appendChild(e); }
+function cdxLoad() { if (cdxLoad.on) return; cdxLoad.on = 1; const e = document.createElement('script'); e.src = 'codex.js?v=' + V; e.onload = () => { if (!window.CDX_MAKE) return; CDX_MAKE({ SKGR, SHOP_USE, MDB, DBF, BOSSDROP, GLVM, BOSS_HR, RCP, TWN, AV, MT, DROP, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg, get WORLD() { return WORLD; }, get CID() { return CID; }, get UI() { return UI; } }); window.CDX_MAKE = null; if (dlgKind === 'codex' && $('modal').classList.contains('on')) openDlg('codex'); }; e.onerror = () => { cdxLoad.on = 0; toast('백과사전을 불러오지 못했어요'); }; document.body.appendChild(e); }
 const closeDlg = () => { $('modal').classList.remove('on'); INV.sel = ''; INV.drop = ''; INV.ct = 0; invFit(); };
 /* the item info window goes away on a click anywhere that is not the window itself or a button (a bag cell opens another one) */
 document.addEventListener('click', e => { if (!INV.sel || !e.target || !e.target.closest || e.target.closest('.ipop') || e.target.closest('[data-a]')) return; INV.sel = ''; INV.drop = ''; INV.ct = 0; if ($('modal').classList.contains('on') && /^(menu|bag|char)$/.test(dlgKind)) openDlg(dlgKind); });

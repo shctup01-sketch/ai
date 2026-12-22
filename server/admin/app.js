@@ -14,11 +14,12 @@ const when = t => { if (!t) return '-'; const d = kst(t); return `${d.getUTCMont
 const dayLabel = day => { const d = new Date(day * DAY); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} (${WD[d.getUTCDay()]})`; };
 const SC = ['g', 'y', 'r'], SN = ['정상', '주의', '위험'];
 const pill = (s, t) => `<span class="pill ${s}">${esc(t)}</span>`;
-const TABS = [['home', '한눈에'], ['drop', '드랍', 'drops'], ['boss', '보스', 'boss'], ['econ', '경제', 'economy'], ['people', '접속자', 'people'], ['watch', '이상 징후', 'alerts'], ['pay', '결제·설정', 'pay'], ['access', '관리자']];
+const TABS = [['home', '한눈에'], ['drop', '드랍', 'drops'], ['boss', '보스', 'boss'], ['skill', '스킬'], ['econ', '경제', 'economy'], ['people', '접속자', 'people'], ['watch', '이상 징후', 'alerts'], ['pay', '결제·설정', 'pay'], ['access', '관리자']];
 const GO = { pay: 'pay', drops: 'drop', alerts: 'watch', boss: 'boss', economy: 'econ', people: 'people', server: 'people' };
 const ROLE = { owner: '총괄', operator: '운영자', viewer: '보기 전용' };
 const ERR = { bad_login: '아이디, 비밀번호 또는 인증 숫자가 맞지 않아요.', locked: '여러 번 틀려서 잠시 잠겼어요. 1분 뒤에 다시 해 주세요.', slow_down: '너무 빨리 여러 번 시도했어요. 잠시 뒤에 다시 해 주세요.', need_code: '인증 앱의 숫자 6자리를 넣어 주세요.', role: '이 일을 할 권한이 없어요.', bad_input: '입력한 값을 다시 확인해 주세요.', id_taken: '이미 있는 아이디예요.', event_exists: '이미 예약됐거나 진행 중인 이벤트가 있어요. 먼저 끄고 다시 해 주세요.', forbidden: '요청이 막혔어요. 화면을 새로 고쳐 주세요.', off: '운영실이 꺼져 있어요.' };
 Object.assign(ERR, { last_owner: '마지막 남은 주인 계정은 지울 수 없어요.', bad_pw: '지금 비밀번호가 맞지 않아요. (5번 틀리면 모든 기기에서 로그아웃돼요)', self: '자기 자신은 지울 수 없어요.', no_admin: '그런 관리자가 없어요.', locked: '여러 번 틀려서 잠시 잠겼어요. 조금 뒤에 다시 해 주세요.' });
+Object.assign(ERR, { off: '이 서버에서는 스킬 설정을 쓸 수 없어요.' });
 const say = e => ERR[e] || '잘 안 됐어요. 잠시 뒤에 다시 해 주세요.';
 
 let me = null, lights = {}, D = null, pendAdj = {}, dur = 'week', evMult = 1.5, evHours = 48, timer = 0, dlgDo = null;
@@ -50,7 +51,7 @@ const cur = () => { const k = location.hash.slice(1); return TABS.some(t => t[0]
 function mark() { const k = cur(); document.querySelectorAll('#tabs a').forEach(a => a.dataset.k === k ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); const c = document.querySelector('#tabs a[aria-current]'); if (c) $('tabs').scrollLeft = c.offsetLeft - 16; }
 function show() { const k = cur(); for (const [t] of TABS) $(t).hidden = t !== k; mark(); $('pend').hidden = k !== 'drop' || !changes().length; load(k); }
 addEventListener('hashchange', () => { show(); scrollTo(0, 0); });
-const LOAD = { home, drop, boss, econ, people, watch, pay, access };
+const LOAD = { home, drop, boss, skill, econ, people, watch, pay, access };
 async function load(k) { try { await LOAD[k](); } catch (e) { if (e.message !== 'login') toast(say(e.message)); } }
 
 /* ---- 한눈에 */
@@ -165,8 +166,40 @@ ${can ? `<label class="top8">메모 (선택)<textarea data-memo="${a.n}" rows="1
 $('alerts').addEventListener('click', async e => { const n = e.target.dataset.n; if (!n) return; const m = document.querySelector(`[data-memo="${n}"]`);
   try { await api('POST', 'alerts/state', { n: +n, state: e.target.dataset.st, memo: m ? m.value : '' }); toast('기록했어요.'); await watch(); } catch (x) { if (x.message !== 'login') toast(say(x.message)); } });
 
+
+/* ---- 스킬: 등급 · 기본 제공 · 상점 판매 · 가격 */
+let SK = null, skCls = 'knight', skEd = {};
+const SKC = [['knight', '기사', null], ['archer', '레인저', 'r'], ['archer', '드루이드', 'd'], ['mage', '마법사', null]];
+const skHow = v => v.base ? 'base' : v.shop ? 'shop' : 'drop', HOWN = { base: '기본 제공', shop: '상점 판매', drop: '드랍 전용' };
+const skNow = k => skEd[k] || (() => { const o = SK.skills.find(x => x.key === k); return { grade: o.grade, base: o.base, shop: o.shop, price: o.price }; })();
+const skSay = v => `${SK.grades[v.grade].n} 등급 · ${HOWN[skHow(v)]}${v.shop && !v.base ? ' ' + num(v.price) + ' 루엔' : ''}`;
+const skDiff = o => { const e = skEd[o.key]; return !!e && (e.grade !== o.grade || !!e.base !== !!o.base || !!e.shop !== !!o.shop || (e.shop && +e.price !== o.price)); };
+async function skill() { SK = await api('GET', 'skills'); if (SK.err) throw new Error(SK.err); drawSkill(); }
+function drawSkill() { if (!SK) return; const own = me.role === 'owner', [c, , j] = SKC.find(x => x[0] + (x[2] || '') === skCls) || SKC[0];
+  $('skgr').innerHTML = SK.grades.map(g => `<tr><td><b>${esc(g.n)}</b></td><td>${num(g.mob)}마리에 1권</td><td>${num(g.boss)}번에 1권</td><td>한 주 ${g.week}권</td></tr>`).join('');
+  $('skcls').innerHTML = SKC.map(x => `<button type="button" data-c="${x[0] + (x[2] || '')}" aria-pressed="${x[0] + (x[2] || '') === skCls}">${x[1]}</button>`).join('');
+  const L = SK.skills.filter(o => o.cls === c && (!j || o.job === j)).sort((a, b) => a.lv - b.lv);
+  $('skills').innerHTML = L.map(o => { const v = skNow(o.key), how = skHow(v), ch = skDiff(o), dis = own && !o.lock ? '' : ' disabled';
+    const pl = o.places.length ? o.places.map(p => esc(p.n) + (p.boss ? ' (우두머리)' : p.wk ? ' <i>주간</i>' : '')).join(', ') : how === 'drop' ? `적용하면 Lv${o.lv}~${o.lv + SK.band} 몬스터와 우두머리` : '-';
+    return `<div class="card sk${ch ? ' ch' : ''}" data-k="${esc(o.key)}"><h3>${esc(o.n)} <span class="sample">Lv${o.lv}</span> ${pill('n', SK.grades[o.grade].n)} ${pill(o.base ? 'g' : 'n', HOWN[skHow(o)] + (o.shop && !o.base ? ' ' + num(o.price) : ''))}${o.changed ? ' ' + pill('y', '바꿈 · ' + esc(o.changed.by)) : ''}</h3>
+      ${o.lock ? '<p class="sample">처음부터 가지고 시작하는 스킬이라 바꿀 수 없어요.</p>' : `<div class="skrow"><label>등급 <select data-f="grade"${dis}>${SK.grades.map(g => `<option value="${g.k}"${g.k === v.grade ? ' selected' : ''}>${esc(g.n)}</option>`).join('')}</select></label>
+      <label>얻는 방법 <select data-f="how"${dis}>${Object.keys(HOWN).map(h => `<option value="${h}"${h === how ? ' selected' : ''}>${HOWN[h]}</option>`).join('')}</select></label>
+      <label${how === 'shop' ? '' : ' hidden'}>상점 값 (루엔) <input data-f="price" type="number" inputmode="numeric" min="1" step="1000" value="${v.price || o.def.price || 100000}"${dis}></label></div>
+      <p class="sample">책이 나오는 곳: ${pl}</p>
+      <div class="btns own">${ch ? `<button type="button" class="main" data-do="set">적용하기</button><button type="button" class="small" data-do="undo">고친 것 지우기</button>` : ''}${o.changed && !ch ? `<button type="button" class="small" data-do="reset">처음 값으로</button>` : ''}</div>`}</div>`; }).join('') || '<p class="sample">스킬이 없어요.</p>';
+}
+$('skcls').addEventListener('click', e => { const c = e.target.dataset.c; if (c) { skCls = c; drawSkill(); } });
+$('skills').addEventListener('change', e => { const f = e.target.dataset.f, card = e.target.closest('.sk'); if (!f || !card) return; const k = card.dataset.k, v = Object.assign({}, skNow(k)), o = SK.skills.find(x => x.key === k);
+  if (f === 'grade') v.grade = +e.target.value; else if (f === 'how') { v.base = e.target.value === 'base' ? 1 : 0; v.shop = e.target.value === 'shop' ? 1 : 0; if (v.shop && !v.price) v.price = o.def.price || 100000; } else v.price = Math.round(+e.target.value) || 0;
+  skEd[k] = v; drawSkill(); });
+$('skills').addEventListener('click', e => { const d = e.target.dataset.do, card = e.target.closest('.sk'); if (!d || !card) return; const k = card.dataset.k, o = SK.skills.find(x => x.key === k);
+  if (d === 'undo') { delete skEd[k]; return drawSkill(); }
+  const v = d === 'reset' ? o.def : skNow(k); if (v.shop && !v.base && !(v.price >= 1)) return toast('상점 값을 1 루엔 이상으로 넣어 주세요.');
+  confirmBox(`${o.n} (Lv${o.lv}) 을 이렇게 바꿀까요?`, ['지금: ' + skSay(o), '바꾼 뒤: ' + skSay(v), v.base ? '이 스킬의 책은 더 나오지도, 상점에서 팔지도 않아요.' : skHow(v) === 'drop' && skHow(o) !== 'drop' ? '상점에서 사라지고 사냥으로만 얻게 돼요.' : '책이 나올 확률은 등급 표를 따라요.'], '바로 적용되고 기록에 남아요.', '적용하기',
+    async () => { await api('POST', d === 'reset' ? 'skills/reset' : 'skills/set', Object.assign({ key: k }, v)); delete skEd[k]; toast('바꿨어요.'); await skill(); }); });
+
 /* ---- 결제·설정 + 작업 기록 */
-const ACT = { login: '들어옴', 'login.fail': '로그인 실패', logout: '나감', 'admin.create': '관리자 추가', 'drop.schedule': '드랍 조정 예약', 'drop.apply': '드랍 조정 적용', 'drop.end': '드랍 조정 끝남', 'drop.revert': '드랍 조정 되돌림', 'event.schedule': '이벤트 예약', 'event.apply': '이벤트 시작', 'event.end': '이벤트 끝남', 'event.off': '이벤트 끔', 'alert.state': '이상 징후 처리', 'totp.enroll': '휴대폰 인증 연결', 'totp.reset': '휴대폰 인증 다시 연결하게 함', 'admin.delete': '관리자 삭제', 'admin.logout_all': '모든 기기에서 로그아웃', 'admin.password': '비밀번호 바꿈', 'admin.password.fail': '비밀번호 바꾸기 실패', 'alert.memo': '이상 징후 메모 고침', 'alert.reopen': '이상 징후 다시 열림' };
+const ACT = { login: '들어옴', 'login.fail': '로그인 실패', logout: '나감', 'admin.create': '관리자 추가', 'skill.set': '스킬 설정 바꿈', 'drop.schedule': '드랍 조정 예약', 'drop.apply': '드랍 조정 적용', 'drop.end': '드랍 조정 끝남', 'drop.revert': '드랍 조정 되돌림', 'event.schedule': '이벤트 예약', 'event.apply': '이벤트 시작', 'event.end': '이벤트 끝남', 'event.off': '이벤트 끔', 'alert.state': '이상 징후 처리', 'totp.enroll': '휴대폰 인증 연결', 'totp.reset': '휴대폰 인증 다시 연결하게 함', 'admin.delete': '관리자 삭제', 'admin.logout_all': '모든 기기에서 로그아웃', 'admin.password': '비밀번호 바꿈', 'admin.password.fail': '비밀번호 바꾸기 실패', 'alert.memo': '이상 징후 메모 고침', 'alert.reopen': '이상 징후 다시 열림' };
 async function pay() {
   const [S, A] = await Promise.all([api('GET', 'settings'), api('GET', 'audit')]), bad = S.rows.filter(r => r.bad);
   $('setwarn').innerHTML = bad.map(r => `<div class="alert r"><h3>${esc(r.name)}: ${esc(r.v)}</h3><p>${esc(r.why)}</p></div>`).join('');
@@ -202,7 +235,7 @@ async function start() {
   try { me = await api('GET', 'me'); } catch (e) { return; }
   $('login').hidden = true; $('app').hidden = false; document.body.classList.toggle('view', me.role !== 'owner'); $('who').textContent = `${me.id} · ${ROLE[me.role] || me.role}`;
   tabs(); if (cur() !== 'home') { try { await home(); } catch (e) { } } show();
-  clearInterval(timer); timer = setInterval(() => { if (document.hidden || $('dlg').open) return; const k = cur(); if (k === 'drop' && changes().length) return; if (k === 'watch' && document.activeElement && document.activeElement.tagName === 'TEXTAREA') return; if (k === 'access') return; load(k); if (k !== 'home') home().catch(() => { }); }, 60000);
+  clearInterval(timer); timer = setInterval(() => { if (document.hidden || $('dlg').open) return; const k = cur(); if (k === 'drop' && changes().length) return; if (k === 'watch' && document.activeElement && document.activeElement.tagName === 'TEXTAREA') return; if (k === 'access') return; if (k === 'skill' && Object.keys(skEd).length) return; load(k); if (k !== 'home') home().catch(() => { }); }, 60000);
 }
 start();
 })();

@@ -132,16 +132,18 @@ function loot(m, d, drm, R, wk) {
   const T = MT[m.type] || {}, B = (BOSSDROP || {})[m.type], D = B ? [0, 1, B] : DROP[m.type] || DROP[T.drop] || DROP.w01, L = [], em = m.elite ? 1.5 : 1, cls = clsOf(d.ch), far = int(d.lv) - (T.lv || 1) >= 10;
   const add = (id, n) => { if (!IT[id]) return; const o = IT[id].st && L.find(l => l[0] === id); if (o) o[1] += n; else L.push([id, n]); }; let jack = 0;
   const mineOf = G => G.filter(id => IT[id] && canWear(IT[id], cls, d.job));
-  for (const r of D[2]) { if (!r || !r[0]) continue; const q = r[5]; if (far && (q === 'Z' || q === 'D')) continue; let p = r[1], wm = 0;
-    if (q) { const w = wk ? wk.p(r) : -1; if (w >= 0) { p = w; wm = 1; } } else if (p < 1) p *= em * (r[0] === '$' ? 1 : drm);
+  for (const r of D[2]) { if (!r || !r[0]) continue; const q = r[5]; if (far && (q === 'Z' || q === 'D')) continue; let p = r[1], wm = 0, rr = r;
+    if (wk && wk.bk && r[0][0] === 'b' && r[0][1] === 'k') { const g = wk.bk(r[0], !!B); if (g === 0) continue; if (g > 0) { rr = r.slice(); rr[1] = p = g; } }   /* 스킬북: 등급이 확률을 정한다 (기본 제공이 된 스킬의 책은 안 나온다) */
+    if (q) { const w = wk ? wk.p(rr) : -1; if (w >= 0) { p = w; wm = 1; } } else if (p < 1) p *= em * (r[0] === '$' ? 1 : drm);
     if (p < 1 && wk && wk.mul && !wm) p = Math.min(1, p * wk.mul(r, !!B));   /* 운영실 배율 · 전체 드랍 이벤트 (확정 드랍은 그대로). 주간 몫 줄은 wk.p가 배율을 이미 넣어 돌려준다(목표 × 배율, 상한 안) */
-    if (R() >= p) continue; if (q && wk && wk.got) wk.got(r);
+    if (R() >= p) continue; if (q && wk && wk.got) wk.got(rr);
     const n = r[2] ? r[2] + Math.floor(R() * (r[3] - r[2] + 1)) : 1, k = r[0];
     if (k === '$') jack += n; else if (k === '@s') add(pick(['tp_home', 'tp_rand'], R), 1); else if (k === '@z') add(pick(['bless', 'holy'], R), 1); else if (k === '@e') add(R() < 0.4 ? 'scrW' : 'scrA', 1);
     else if (k === '@b') for (let i = 0; i < n; i++) add(pick(['pc', 'ph', 'pw'], R), 1);
     else if (k[0] === '@') { let G = DPOOL[k.slice(1)] || []; const mine = mineOf(G); if (mine.length && R() < 0.6) G = mine; if (G.length) add(pick(G, R), 1); }
     else add(k, n); }
   for (const [id, c, n] of XDROP[m.type] || []) if (R() < c) add(id, n || 1);
+  if (wk && wk.auto) { const id = wk.auto(m.type, R, !!B); if (id) add(id, 1); }   /* 드랍표에 자리가 없는 드랍 전용 스킬북 */
   return [L.map(([id, n]) => { return [id, n, IT[id].st ? null : { en: IT[id].acc || R() > 0.1 ? 0 : 1 + (R() * 3 | 0) }]; }), jack];
 }
 

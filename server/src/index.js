@@ -13,6 +13,7 @@ const { Tickets } = require('./tickets');
 const { Admin } = require('./admin');
 const { Stats } = require('./stats');
 const { Tune } = require('./tune');
+const { SkillCfg } = require('./skillcfg');
 const { Control } = require('./control');
 const path = require('path');
 
@@ -36,8 +37,9 @@ async function main() {
   try { const st = require('fs').statSync('/etc/draen.env'); if (st.mode & 0o077) console.warn('[admin] /etc/draen.env can be read by other users of this machine. Run: sudo chown root:root /etc/draen.env && sudo chmod 600 /etc/draen.env'); } catch (e) { }
   gw.admin = new Admin({ cfg, db, ipOf: req => gw.ipOf(req, true) }); if (gw.admin.boot) await gw.admin.boot;
   const tune = new Tune({ db, audit: (...x) => gw.admin.audit(...x) });
-  gw.api = new Api({ cfg, db, ipOf: req => gw.ipOf(req), live: gw.live, stats, tune });
-  const control = new Control({ cfg, db, admin: gw.admin, stats, tune, weekly: gw.api.weekly, live: gw.live, world });
+  const skc = new SkillCfg({ db, audit: (...x) => gw.admin.audit(...x) });
+  gw.api = new Api({ cfg, db, ipOf: req => gw.ipOf(req), live: gw.live, stats, tune, skc });
+  const control = new Control({ cfg, db, admin: gw.admin, stats, tune, skc, weekly: gw.api.weekly, live: gw.live, world });
   const ctlT = setInterval(() => { try { control.tick(); } catch (e) { console.error('[control]', e); } }, 60e3); ctlT.unref();
   gw.startHeartbeat();
   await gw.listen();

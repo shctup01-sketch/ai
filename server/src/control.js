@@ -27,7 +27,7 @@ const IN_KINDS = { 'pick+': '사냥', 'sell+': '상점에 팔기', 'quest+': '�
 const P2P = /^(mk|vd)/;   // 사람끼리 오간 루엔 (생긴 것도 사라진 것도 아님)
 
 class Control {
-  constructor({ cfg, db, admin, stats, tune, weekly, live, world, now, env }) {
+  constructor({ cfg, db, admin, stats, tune, weekly, live, world, now, env, skc }) { this.skc = skc || null;
     this.cfg = cfg || {}; this.db = db; this.d = db.d; this.admin = admin; this.stats = stats; this.tune = tune; this.weekly = weekly || null; this.live = live || null; this.world = world || null; this.now = now || Date.now; this.env = env || process.env;
     this.d.exec(`CREATE TABLE IF NOT EXISTS alerts (n INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, kind TEXT NOT NULL, target TEXT NOT NULL, detail TEXT NOT NULL, sev INTEGER NOT NULL DEFAULT 1, state TEXT NOT NULL DEFAULT 'new', memo TEXT NOT NULL DEFAULT '', seen INTEGER NOT NULL DEFAULT 0);
       CREATE TABLE IF NOT EXISTS alert_memo (n INTEGER PRIMARY KEY AUTOINCREMENT, alert INTEGER NOT NULL, t INTEGER NOT NULL, admin TEXT NOT NULL, state TEXT NOT NULL, memo TEXT NOT NULL DEFAULT ''); CREATE INDEX IF NOT EXISTS alert_memo_a ON alert_memo(alert);
@@ -47,6 +47,9 @@ class Control {
     A.route('POST', 'drops/revert', own, (a, b) => this.tune.revert(String(b.key), a.id));
     A.route('POST', 'drops/event', own, (a, b) => this.tune.event(b.mult, b.hours, b.exclude_rare, a.id));
     A.route('DELETE', 'drops/event', own, a => this.tune.eventOff(a.id));
+    A.route('GET', 'skills', 'viewer', () => this.skc ? this.skc.view() : { err: 'off' });
+    A.route('POST', 'skills/set', own, (a, b) => this.skc ? this.skc.set(b.key, b, a.id) : { err: 'off' });
+    A.route('POST', 'skills/reset', own, (a, b) => this.skc ? this.skc.reset(b.key, a.id) : { err: 'off' });
     A.route('POST', 'alerts/state', 'operator', (a, b) => this.alertState(a, b));
   }
   all(sql, ...p) { return this.d.prepare(sql).all(...p); }

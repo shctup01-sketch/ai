@@ -103,3 +103,5 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 body.view .own{display:none}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.skrow{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:8px 0}.skrow label{display:flex;flex-direction:column;gap:4px;font-size:14px}.skrow select,.skrow input{padding:6px 10px;min-width:140px}.sk.ch{outline:2px solid var(--y)}.sk h3{margin:0 0 4px}.scrollx{overflow-x:auto}
