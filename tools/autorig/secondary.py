@@ -273,6 +273,13 @@ def simulate(arm, chains, names, n, pf, loop, fps, H, J, bones):
                 hb = c.get('hangbone', 'pelvis'); Dp = D[hb]; f = Dp[:3, :3] @ np.array([0, -1.0, 0]); yaw = np.arctan2(f[0], -f[1]); cy, sy = np.cos(yaw), np.sin(yaw)
                 Rz = np.array([[cy, -sy, 0], [sy, cy, 0], [0, 0, 1]]); o = Dp[:3, :3] @ J[hb] + Dp[:3, 3]
                 hg = (c['pts'] - J[hb]) @ Rz.T + o; hg += t_[0] - hg[0]; hw = c['hang'] * float(np.clip(((Dp[:3, :3] @ np.array([0, 0, 1.0]))[2] - 0.55) / 0.35, 0, 1)); t_ = (1 - hw) * t_ + hw * hg   # lying down (death): no plumb line, the robe lies on the legs
+            if c['kind'] == 'cape':   # the ground: a cape behind the back of someone lying down (death) lies flat on the floor under them, not through it
+                FL = 0.025 * H
+                for j in range(1, len(t_)):
+                    if t_[j, 2] < FL:
+                        ln = np.linalg.norm(c['pts'][j] - c['pts'][j - 1]); dz = min(FL - t_[j - 1, 2], 0.0) if t_[j - 1, 2] >= FL else 0.0; d = t_[j] - t_[j - 1]; d[2] = 0
+                        hl = np.sqrt(max(ln * ln - dz * dz, 1e-9)); dn = np.linalg.norm(d); d = d / dn if dn > 1e-6 else np.array([0, 1.0, 0])
+                        sh = t_[j - 1] + d * hl + np.array([0, 0, dz]) - t_[j]; sh[2] = max(t_[j - 1, 2], FL) + dz - t_[j, 2]; t_[j:] += sh
             tg.append(t_); u, _, vt = np.linalg.svd(M[0, :3, :3]); rb.append(u @ vt)
         TG.append(tg); RB.append(rb)
         cap = [(np.array(Pm['thigh_' + s].translation), np.array(Pm['calf_' + s].translation)) for s in 'lr']
@@ -321,6 +328,7 @@ def simulate(arm, chains, names, n, pf, loop, fps, H, J, bones):
                         if c['kind'] == 'hair':
                             a_, b_ = cap[2]; ab = b_ - a_; t = np.clip((Xn[j] - a_) @ ab / (ab @ ab), 0, 1); q = a_ + t * ab; d = Xn[j] - q; dn = np.linalg.norm(d)
                             if dn < restd[ci][j]: Xn[j] = q + d / max(dn, 1e-9) * restd[ci][j]
+                        if c['kind'] == 'cape' and Xn[j][2] < 0.025 * H: Xn[j][2] = 0.025 * H
                         dv = Xn[j] - Xn[j - 1]; Xn[j] = Xn[j - 1] + dv / max(np.linalg.norm(dv), 1e-9) * L[ci][j - 1]   # keep the rest lengths
                         _limit(Xn, tg, j, np.deg2rad(MAXANG['robe' if c.get('phys') else c['kind']]))
                         if c.get('phys'):   # the leg wins over the swing limit: cloth goes round the knee, never through it
