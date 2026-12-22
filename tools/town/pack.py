@@ -9,6 +9,7 @@ B4 = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 
 def grade(rgb): return ImageEnhance.Contrast(ImageEnhance.Color(rgb).enhance(SAT)).enhance(CON)
 
 REAL = bool(os.environ.get('REAL'))   # realistic re-render (realrender.py): already at texture scale; no outline, palette or dither, soft alpha
+HEAL = []
 def post_real(name, pal=None):
     im = Image.open(SRC + name + '.png').convert('RGBA'); a = np.asarray(im).astype(np.float32)
     al = a[..., 3:4] / 255; a[..., 3] = np.where(a[..., 3] < 8, 0, a[..., 3])
@@ -25,12 +26,8 @@ def post_real(name, pal=None):
         # little further out, only lightly darkened: a soft contact shade
         rgbA = np.asarray(rgb).astype(np.float32); blk = (rgbA.max(-1) < 18) & (A > 0)
         if blk.any() and not blk.all():
-            from scipy.ndimage import distance_transform_edt, gaussian_filter
-            reg = ndi.binary_dilation(blk, np.ones((3, 3), bool), iterations=16)   # sample beyond the dark rim
-            _, (iy, ix) = distance_transform_edt(reg, return_indices=True)
-            fill = gaussian_filter(rgbA[iy, ix], (9, 9, 0)) * 0.74
-            k = gaussian_filter(ndi.binary_dilation(blk, np.ones((3, 3), bool), iterations=7).astype(np.float32), 4)[..., None]
-            rgb = Image.fromarray(np.clip(rgbA * (1 - k) + fill * k, 0, 255).astype(np.uint8))
+            import groundheal   # real ground from close by instead of a blurred dark fill (that read as a rubbed-out smudge)
+            rgb = Image.fromarray(np.clip(groundheal.heal(rgbA, A > 0, blk, HEAL), 0, 255).astype(np.uint8))
     if name.endswith('_walls') and os.path.exists(SRC + name[:-6] + '_roof.png'):
         # the walls pass sees the roof's own parts (chimney, gable boards) as unlit black stand-ins; the roof sprite covers them, but the game
         # repaints a wall run over the roof when someone walks past it, so they must not be there at all
@@ -81,6 +78,8 @@ for n in tiles:
     _, tx, ty = n.split('_'); tl.append([int(tx), int(ty)])
     im.save(OUT + f't_{tx}_{ty}.webp', quality=88 if REAL else 92, method=6)
 print('tiles saved', len(tl))
+if HEAL: print('ground holes', sum(h[0] for h in HEAL), 'healed', sum(h[1] for h in HEAL), 'soft-filled', sum(h[2] for h in HEAL))
+if os.environ.get('TILES_ONLY'): raise SystemExit   # re-save the ground tiles only (the atlas and town.json stay as they are)
 
 # ---- sprites: crop, pack ----
 spr = {}  # name -> dict
@@ -106,7 +105,7 @@ CW, CH, PW = int(os.environ.get('TCW', 640)), int(os.environ.get('TCH', 400)), i
 cell = lambda k: (int((spr[k]['y'] + spr[k]['img'].height / spr[k]['sc']) // CH), int(spr[k]['x'] // CW))
 order = sorted(spr, key=lambda k: (cell(k), -spr[k]['img'].height)); pages = []; cur = None
 def newpage(w=PW, h=PW):
-    global cur; cur = dict(img=Image.new('RGBA', (w, h)), x=0, y=0, sh=0, c=None); pages.append(cur)
+    global cur; cur = dict(img=Image.new('RGBA', (w, h)), x=0, y=0, sh=0, c=None, i=len(pages)); pages.append(cur)   # i: the page's own number (the last page made is not always the one being filled: an oversize sprite gets a page of its own in between)
 for k in order:
     s = spr[k]; iw, ih = s['img'].size; c = cell(k)
     if iw > PW or ih > PW:
@@ -114,7 +113,7 @@ for k in order:
     if cur is None or (cur['c'] is not None and cur['c'] != c and cur['y'] + cur['sh'] > PW * 0.55): newpage()   # a new patch starts a new page unless this one is still mostly empty
     if cur['x'] + iw > PW: cur['x'] = 0; cur['y'] += cur['sh'] + 2; cur['sh'] = 0
     if cur['y'] + ih > PW: newpage()
-    cur['c'] = c; s['p'] = len(pages) - 1; s['ax'], s['ay'] = cur['x'], cur['y']; cur['img'].paste(s['img'], (cur['x'], cur['y'])); cur['x'] += iw + 2; cur['sh'] = max(cur['sh'], ih)
+    cur['c'] = c; s['p'] = cur['i']; s['ax'], s['ay'] = cur['x'], cur['y']; cur['img'].paste(s['img'], (cur['x'], cur['y'])); cur['x'] += iw + 2; cur['sh'] = max(cur['sh'], ih)
 for i, p in enumerate(pages):
     bb = p['img'].getbbox(); im = p['img'].crop((0, 0, p['img'].width, bb[3] if bb else 4)) if p['x'] < 10 ** 6 else p['img']   # trim the empty bottom of a page
     im.save(OUT + f'a{i}.webp', quality=88, alpha_quality=95, method=6) if REAL else im.save(OUT + f'a{i}.webp', lossless=True, method=6)

@@ -516,3 +516,16 @@ test('live: walking has a budget well above any pace of the game - a client hopp
     } finally { Date.now = real; }
   } finally { B.stop(); }
 });
+
+test('wild: a monster coming at an in-between angle walks straight at its target (no tacking left-right)', () => {
+  const T = ter(), W = new Wild(T, { ticket: () => 'x' }), p = { cid: 'a', x: -9504, z: 5544, fillT: Date.now() / 1000 + 3, def: {} };
+  W.tick(0.1, [p]); const m = W.near(p)[0]; assert.ok(m, 'a monster to walk');
+  /* a clear 11 m run to the player at an angle between two of the 8 directions */
+  let a0 = null; for (let k = 0; k < 16 && a0 == null; k++) { const a = (20 + k * 45) * Math.PI / 180, x = -95.04 + Math.sin(a) * 11, z = 55.44 + Math.cos(a) * 11; if (!T.blocked(x, z, 0.6) && T.clearLine(x, z, -95.04, 55.44)) a0 = a; }
+  assert.ok(a0 != null, 'open ground for the run');
+  const sx = -95.04 + Math.sin(a0) * 11, sz = 55.44 + Math.cos(a0) * 11; m.x = sx; m.z = sz; m.home = [sx, sz]; m.st = 'chase'; m.tgt = p; m.path = null; m.prov = 1e12; m.hp = m.max = 1e6;
+  const ux = (-95.04 - sx) / 11, uz = (55.44 - sz) / 11; let dev = 0, len = 0, turns = 0, d0 = m.d, n = 0;
+  for (let i = 0; i < 60; i++) { const ox = m.x, oz = m.z; W.tick(0.1, [p]); const st = Math.hypot(m.x - ox, m.z - oz); if (st < 1e-4) continue; len += st; n++; dev = Math.max(dev, Math.abs((m.x - sx) * uz - (m.z - sz) * ux)); if (n > 1 && m.d !== d0) turns++; d0 = m.d; }
+  const straight = Math.hypot(m.x - sx, m.z - sz);
+  assert.ok(len > 3, 'it walked'); assert.ok(dev < 0.15, 'off the straight line by ' + dev.toFixed(2) + ' m'); assert.ok(len < straight * 1.01, 'walked ' + len.toFixed(2) + ' m for ' + straight.toFixed(2)); assert.ok(turns <= 1, turns + ' turns');
+});
