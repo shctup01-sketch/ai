@@ -502,6 +502,17 @@ test('live: walking has a budget well above any pace of the game - a client hopp
       // 15 m hops ten times a second: the saved-up budget, then no faster than MOVE_MAX
       me.x = x0[0]; me.z = x0[1]; me.mvB = null; for (let i = 0; i < 10; i++) { now += 100; step(15); } const g = gone(); assert.ok(g <= 3.5 * 3 * 7 + 1 && g >= 45, 'hopped ' + g); assert.ok(me.fastN > 0);
       assert.ok(await a.wait(m => m.t === 'pos' && m.j === 0), 'put back');
+      // a grant covers ONE jump: asking for a blink every half second and hopping 15 m ten times a second gets nowhere faster
+      const tp = k => B.live.onMsg(me, JSON.stringify({ t: 'tp', k }), false); me.clsS = 'mage'; me.skl = new Set(['m_blink']); me.lvS = 30; me.cdS = null; me.mpB = null;
+      now += 60e3; me.x = x0[0]; me.z = x0[1]; me.mvB = null; me.grant = null; for (let i = 0; i < 20; i++) { now += 100; if (i % 5 === 0) tp('blink'); step(15); } assert.ok(gone() <= 3.5 * 3 * 8 + 1, 'blink-hopped ' + gone());
+      // the blink itself: one 8 m jump outside the budget, then not again until its cooldown is over; a knight gets none
+      now += 60e3; me.x = x0[0]; me.z = x0[1]; me.mvB = 0; me.mvBT = now / 1000; tp('blink'); assert.equal(me.grant.k, 'blink'); step(8); assert.ok(Math.abs(gone() - 8) < 0.1); assert.equal(me.grant, null);
+      now += 2e3; tp('blink'); assert.equal(me.grant, null, 'cooldown'); now += 12e3; me.clsS = 'knight'; tp('blink'); assert.equal(me.grant, null, 'not a mage');
+      // a teleport scroll: one grant for each scroll the saved bag holds, no more until the save shows them gone
+      const row = B.live.db.char(ka.cid), d = JSON.parse(row.data); d.bag = [{ id: 'tp_rand', n: 2 }]; B.live.db.saveChar('aaaa', ka.cid, d);
+      let n = 0; for (let i = 0; i < 6; i++) { now += 3e3; me.grant = null; tp('rand'); if (me.grant) n++; } assert.equal(n, 2);
+      d.bag = [{ id: 'tp_rand', n: 1 }]; B.live.db.saveChar('aaaa', ka.cid, d); now += 3e3; me.grant = null; tp('rand'); assert.equal(me.grant, null, 'one used scroll shown gone, one still owed');
+      d.bag = [{ id: 'tp_rand', n: 3 }]; B.live.db.saveChar('aaaa', ka.cid, d); now += 3e3; tp('rand'); assert.ok(me.grant, 'new scrolls');
     } finally { Date.now = real; }
   } finally { B.stop(); }
 });

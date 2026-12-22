@@ -38,6 +38,7 @@ const CCX = (() => { const D = E.GD.SKD || {}, o = {}, f = (c, id, C) => { const
   f('mage', 'm_tornado', { slow: 0.6, n: 80, w: 5 }); f('mage', 'm_hole', { slow: 0.25, n: 400, w: 9 }); f('mage', 'm_blizzard', { slow: 1, n: 200, w: 7 }); return o; })();
 const DMG_RATE = 0.25, DMG_BANK = 10;   /* damage a second on all monsters together = a quarter of the one-hit bound (B); ten seconds of it may be saved up */
 const ONE_RATE = 0.3, ONE_BANK = 1.5;   /* on any ONE monster: 0.3 B a second (a fair weapon with every buff deals 0.1~0.25 B), 1.5 B saved up for a skill's big blow */
+const BLINK = (() => { const k = ((E.GD.SKD || {}).mage || []).find(q => q.id === 'm_blink') || {}; return { cd: k.cd || 12, mp: k.mp || 15 }; })();
 const MOVE_MAX = 3.5 * 3, MOVE_BANK = 6;   /* walking: three times the plain pace (every speed buff together is under 2.5 times), six seconds of it saved up for a stalled connection */
 const PET_SK = (() => { const L = []; for (const c in E.GD.SKD || {}) for (const k of E.GD.SKD[c]) if (k.job === 'd' && / 소환$/.test(k.n || '')) L.push(k.id); return L; })(), PET_HP = [60, 24], PET_BACK = 5;   /* the summoning skills; the sturdiest summon's HP (base, per level); seconds a fallen one stays away */
 const CCK = ['stun', 'slow', 'root'], PROC = { stun: v => ({ stun: v, cost: 1 }), slow: v => ({ slow: v, cost: 1 }), chain: v => ({ stun: 0.15, cost: 1 / Math.max(1, v) }) };   /* a weapon's own chance effect */
@@ -122,9 +123,9 @@ class Live {
       if (this.terrain && this.terrain.lockLv && p.id && this.terrain.locked(x / 100, z / 100)) { if (this.terrain.locked(p.x / 100, p.z / 100)) { const h = (this.terrain.world.towns[0] || {}).p || [0, 0]; p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); p.realm.place(p); } p.lockN = (p.lockN || 0) + 1; this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 }); return; }
       // walks through walls and teleports nobody granted are refused and the client is put back (moveOk). Walking itself has a budget far above any pace the game
       // gives (MOVE_MAX): a client that hops from monster to monster is put back. Granted jumps (portals, scrolls, the mage's blink) are outside it
-      if (this.terrain && p.realm.wild && p.id && (x !== p.x || z !== p.z)) { const d = Math.hypot(x - p.x, z - p.z) / 100, free = d >= 20 || (p.grant && now < p.grant.t);
+      if (this.terrain && p.realm.wild && p.id && (x !== p.x || z !== p.z)) { const d = Math.hypot(x - p.x, z - p.z) / 100; p.jumped = 0;
         if (!this.moveOk(p, p.x / 100, p.z / 100, x / 100, z / 100, now)) { this.send(p, { t: 'pos', x: p.x, z: p.z, j: jump ? 1 : 0 }); return; }
-        if (!free) { if (p.mvB == null) { p.mvB = MOVE_MAX * MOVE_BANK; p.mvBT = now; } p.mvB = Math.min(MOVE_MAX * MOVE_BANK, p.mvB + (now - p.mvBT) * MOVE_MAX); p.mvBT = now;
+        if (d < 20 && !p.jumped) { if (p.mvB == null) { p.mvB = MOVE_MAX * MOVE_BANK; p.mvBT = now; } p.mvB = Math.min(MOVE_MAX * MOVE_BANK, p.mvB + (now - p.mvBT) * MOVE_MAX); p.mvBT = now;
           if (d > p.mvB) { p.fastN = (p.fastN || 0) + 1; this.send(p, { t: 'pos', x: p.x, z: p.z, j: 0 }); return; } p.mvB -= d; } }
       p.x = x; p.z = z; p.d = (m.d | 0) & 7; p.a = Math.max(0, Math.min(ANIMS - 1, m.a | 0)); p.mv++; p.realm.place(p);
       if (m.f != null) { p.safe = !!(m.f & 2) && this.nearTown(x / 100, z / 100); if (p.realm.wild) this.vit(p, m.f, m.h, m.hm, now); else p.dead = !!(m.f & 1); } return;
@@ -161,14 +162,20 @@ class Live {
     for (const a of this.arrivals()) if (near(a, nx, nz, 4)) return true; return false; }
   moveOk(p, ox, oz, nx, nz, now) {
     const T = this.terrain, d = Math.hypot(nx - ox, nz - oz), g = p.grant;
-    if (g && now < g.t) { const lim = g.k === 'blink' ? 8.6 : 41; if (d <= lim && !T.blocked(nx, nz, 0.05)) { p.grant = null; return true; } }
+    if (g && now >= g.t) p.grant = null; else if (g) { const lim = g.k === 'blink' ? 8.6 : 41; if (d > 1.5 && d <= lim && !T.blocked(nx, nz, 0.05)) { p.grant = null; p.jumped = 1; return true; } }   /* a grant is for ONE jump (an ordinary walking step neither uses it nor rides on it) */
     if (d >= 20) { if (this.jumpOk(ox, oz, nx, nz)) return true; p.tpBad = (p.tpBad || 0) + 1; return false; }
     if (T.blocked(ox, oz, 0.05)) return true;   // already stuck in a wall (a stale position): let it walk out
     if (T.blocked(nx, nz, 0.05) || !T.reach(ox, oz, nx, nz)) { p.wallN = (p.wallN || 0) + 1; return false; }
     return true; }
+  // a jump is granted for what was really done: the mage's blink with the skill learned, its cooldown over and MP for it by the server's count;
+  // a teleport scroll once for each scroll the saved bag holds (a grant counts against the bag until the save shows the scroll gone)
   tpAsk(p, m, now) { if (now < (p.tpT || 0)) return; p.tpT = now + 0.5;
-    if (m.k === 'blink' && /^mage/.test(p.ch)) p.grant = { k: 'blink', t: now + 1.5 };
-    else if (m.k === 'rand') { const row = this.db.char(p.cid); let d = {}; try { d = JSON.parse(row.data); } catch (e) {} if ((d.bag || []).some(b => b && b.id === 'tp_rand')) p.grant = { k: 'rand', t: now + 2 }; } }
+    if (m.k === 'blink') { const S = BLINK; if (p.clsS !== 'mage' || !(p.skl && p.skl.has('m_blink'))) return; const cd = p.cdS || (p.cdS = {}); if (now - (cd.m_blink || -1e9) < S.cd * 0.9) return;
+      const cap = 120 + (p.lvS || 1) * 20; if (p.mpB == null) { p.mpB = cap; p.mpT = now; } p.mpB = Math.min(cap, p.mpB + (now - p.mpT) * (4 + (p.lvS || 1) * 0.3)); p.mpT = now; if (p.mpB < S.mp) return;
+      p.mpB -= S.mp; cd.m_blink = now; p.grant = { k: 'blink', t: now + 1.5 }; }
+    else if (m.k === 'rand') { const row = this.db.char(p.cid); let d = {}; try { d = JSON.parse(row.data); } catch (e) {} let n = 0; for (const b of d.bag || []) if (b && b.id === 'tp_rand') n += Math.max(1, b.n | 0);
+      const O = this.randOwed || (this.randOwed = new Map()); let o = O.get(p.cid); if (!o) { if (O.size > 50000) O.clear(); O.set(p.cid, o = { n, owed: 0 }); }
+      if (n < o.n) o.owed = Math.max(0, o.owed - (o.n - n)); o.n = n; if (n - o.owed < 1) return; o.owed++; p.grant = { k: 'rand', t: now + 2 }; } }
   // safe ground: on the first map the towns' own safe boxes (shared rules, as the client), elsewhere a town or castle zone of the world map
   inTown(x, z) { const T = this.terrain; if (!T) return false; if (T.inOld && T.inOld(x, z, 0)) return R.inSafe(x, z, T.town.yaw, T.town.ws); const zn = T.zoneAt(x, z); return !!(zn && (zn.k === 1 || zn.k === 2)); }
   nearTown(x, z) { if (!this.terrain) return true; for (const t of this.terrain.world.towns || []) if (Math.hypot(t.p[0] - x, t.p[1] - z) < 140) return true; return false; }
