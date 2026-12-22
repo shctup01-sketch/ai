@@ -40,7 +40,7 @@ def render(cid, jobs, rk=1.0, only=None, cell=192):
         for r, (c, n, _) in enumerate(sheets_of(cid)):
             if only and c not in only: continue
             dr = {'walk': f'{RAW}/mob_{cid}_drift_{d}.txt', 'run': f'{RAW}/mob_{cid}_rdrift_{d}.txt'}.get(c)
-            work.append((['node', os.path.join(HERE, 'render.js'), f'?ch={cid}&dir={d}&fr={n}&rows={c}{zq}' + ('&drel=1' if dr else ''), f'{RAW}/mob_{cid}_{r}_{d}.png'], dr))
+            work.append((['node', os.path.join(HERE, 'render.js'), f'?ch={cid}&dir={d}&fr={n}&rows={c}{zq}' + ('&drel=1' if dr else '') + ('&tw=arc' if c == 'death' else ''), f'{RAW}/mob_{cid}_{r}_{d}.png'], dr))
     if not only: work.append((['node', os.path.join(HERE, 'render.js'), f'?ch={cid}&port=1', f'{RAW}/mob_{cid}_port.png'], None))
     from concurrent.futures import ThreadPoolExecutor
     import subprocess, time

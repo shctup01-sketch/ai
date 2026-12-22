@@ -2225,6 +2225,7 @@ def rig_quad(ob, H, args):
     deform = [b for b, _ in bones if b != 'root']
 
     RH = getattr(args, 'rigid_head', 0); SHELL = getattr(args, 'motion', '') == 'turtle'
+    SPRAWL = float(DR.get('sprawl', 0))   # --joints "sprawl": r (m): legs held out to the side (lizard): elbows/knees bend outward, leg skin by distance r from the leg bones
 
     def allow(P, names):   # legs only below the body; left legs not on the right side; tail only behind the hips
         A = np.ones((len(P), len(names))); z = P[:, 2]; bz = info['belly'] * H
@@ -2236,8 +2237,12 @@ def rig_quad(ob, H, args):
                 elif n == 'spine_03': A[wm & ~near, j] = 0
                 else: A[wm, j] = 0
         for j, n in enumerate(names):
-            if n in ('upperarm_l', 'upperarm_r', 'thigh_l', 'thigh_r'): A[z > (bz + 0.03 * H if SHELL else bz + 0.5 * (J['spine_02'][2] - bz) + 0.05 * H), j] = 0   # shell: the rim stays on the body
+            if SPRAWL: pass   # sprawled legs (lizard) leave the flank at body height: no height rule, the distance rule below keeps them off the trunk
+            elif n in ('upperarm_l', 'upperarm_r', 'thigh_l', 'thigh_r'): A[z > (bz + 0.03 * H if SHELL else bz + 0.5 * (J['spine_02'][2] - bz) + 0.05 * H), j] = 0   # shell: the rim stays on the body
             elif any(n in v for v in QUAD_LEGS.values()): A[z > bz + 0.04 * H, j] = 0
+            if SPRAWL and any(n in v for v in QUAD_LEGS.values()):   # a leg bone takes only skin within SPRAWL (m) of its own leg's bone line
+                lg = next(v for v in QUAD_LEGS.values() if n in v); dl = np.min([seg_dist(P, J[x_], J[y_]) for x_, y_ in zip(lg, lg[1:] + (lg[-1] + '_end',))], 0)
+                A[dl > SPRAWL, j] = 0
             if SHELL and any(n in v for v in QUAD_LEGS.values()):   # shell: a leg bone only takes the flipper/leg skin close around it, never the shell rim
                 lg = next(v for v in QUAD_LEGS.values() if n in v); dl = np.min([seg_dist(P, J[x_], J[y_]) for x_, y_ in zip(lg, lg[1:] + (lg[-1] + '_end',))], 0)
                 A[dl > 0.11 * H, j] = 0
@@ -2285,9 +2290,11 @@ def rig_quad(ob, H, args):
                 for n in ('neck_01', 'Head'): rest[n].translation = rest[n].translation - Vector((0, retract, 0))
         if feet:
             for leg, tgt in feet.items():
-                a, b, c, d = QUAD_LEGS[leg]; hip = Pd[a]; bend = (Vh(b) - (Vh(a) + Vh(c)) / 2); bend.x = 0
+                a, b, c, d = QUAD_LEGS[leg]; hip = Pd[a]; bend = (Vh(b) - (Vh(a) + Vh(c)) / 2)
+                if not SPRAWL: bend.x = 0
                 if bend.length < 0.01 * H: bend = Vector((0, -1 if leg[0] == 'h' else 1, 0))
                 hx = Vector((1, 0, 0)); hx = hx if hx.cross(Vh(c) - Vh(a)).dot(bend) >= 0 else -hx   # hinge axis, signed so the rest knee side is kept
+                if SPRAWL: hx = (Vh(c) - Vh(a)).cross(bend).normalized()   # the elbow/knee stays out to the side: the hinge is the normal of the rest leg plane
                 R0 = root_r or Matrix.Identity(3); bend = R0 @ bend   # a rolled/tipped body (death) carries the knee plane and the leg twist with it
                 K, A = ik2(hip, Vh(a), Vh(b), Vh(c), tgt, bend.normalized(), R0 @ hx)
                 world[a] = swing(R0 @ (Vh(b) - Vh(a)), K - hip) @ R0; world[b] = swing(R0 @ (Vh(c) - Vh(b)), A - K) @ R0
