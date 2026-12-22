@@ -29,12 +29,12 @@ const gpart = d => { const o = {}; for (const k of GUARDED) o[k] = d[k] === unde
 
 const ID_RE = /^[a-z0-9_]{4,16}$/;
 const NAME_RE = /^[0-9A-Za-z가-힣]{2,12}$/, NAME_BAN = /운영자|관리자|^gm|admin|시스템/i;
-const CHARS = ['knight_m', 'archer_m', 'archer_f', 'mage_m', 'mage_f', 'knight_f'];
+const CHARS = ['knight_m', 'archer_m', 'archer_f', 'druid_m', 'druid_f', 'mage_m', 'mage_f', 'knight_f'];
 const REALMS = ['draen', 'ashveil', 'bloodmoon'];
 // Realms that take new characters. The others are closed: nothing new can be made or chosen there (asked directly or not), what already exists in them is kept as it is.
 const OPEN = new Set((process.env.REALMS_OPEN || 'draen').split(',').map(r => r.trim()).filter(r => REALMS.includes(r)));
 const MAX_CHARS = 6;
-const STATS = { knight: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, archer: { str: 11, dex: 18, con: 14, int: 10, wis: 11, cha: 10 }, mage: { str: 8, dex: 10, con: 12, int: 18, wis: 16, cha: 10 } };
+const STATS = { knight: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, archer: { str: 11, dex: 18, con: 14, int: 10, wis: 11, cha: 10 }, druid: { str: 16, dex: 12, con: 16, int: 10, wis: 12, cha: 10 }, mage: { str: 8, dex: 10, con: 12, int: 18, wis: 16, cha: 10 } };
 const MAX_BODY = 512 * 1024;   // one character save
 const pwOk = pw => typeof pw === 'string' && pw.length >= 6 && pw.length <= 64 && /[A-Za-z]/.test(pw) && /[0-9]/.test(pw);
 

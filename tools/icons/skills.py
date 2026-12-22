@@ -1070,6 +1070,31 @@ def skill_n_lion(g):
     return summon(g, 'lion')
 
 
+def claws(g, cx, cy, ln, a, n=3, gap=0.085, w=0.034):
+    # claw marks: n tapering slashes side by side
+    c, s = math.cos(a), math.sin(a)
+    for i in range(n):
+        o = (i - (n - 1) / 2) * gap
+        x, y = cx - s * o, cy + c * o
+        k = 1 - 0.18 * abs(i - (n - 1) / 2)
+        pts = [(x - c * ln * k / 2, y - s * ln * k / 2), (x - s * w / 2, y + c * w / 2), (x + c * ln * k / 2, y + s * ln * k / 2), (x + s * w / 2, y - c * w / 2)]
+        g.poly(pts)
+
+
+def skill_n_wform(g):
+    # the werewolf mid-strike under a thin moon
+    sil(g, 'wform', 0.47, 0.57, 0.8)
+    overlay(g, lambda t: t.poly(crescent(0.79, 0.21, 0.13, -2.2, 1.1, 0.085)), 0.02)
+    return 'nature'
+
+
+def skill_n_bform(g):
+    # the bear rearing to strike, claw marks torn across the corner
+    sil(g, 'bform', 0.46, 0.57, 0.84)
+    overlay(g, lambda t: claws(t, 0.8, 0.22, 0.26, 2.2), 0.02)
+    return 'nature'
+
+
 SKILLS.update({k: v for k, v in dict(globals()).items() if k.startswith(('skill_k_', 'skill_a_', 'skill_m_', 'skill_n_'))})
 
 

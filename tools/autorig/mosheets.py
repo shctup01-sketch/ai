@@ -21,7 +21,7 @@ import wsheets as W
 from wsheets import HERE, RAW, CS
 
 SETS = {'tw': {'shield': False}, 'th': {'shield': False}, 'st': {'shield': True}, 'xb': {'shield': False}}
-CHARS = {'knight_m': {'fr': 16, 'hit': 9, 'ns': False}, 'knight_f': {'fr': 12, 'hit': 4, 'ns': True}, 'archer_m': {'fr': 12, 'hit': 6, 'ns': False}, 'archer_f': {'fr': 12, 'hit': 6, 'ns': False}}   # = chars.json ka.atk
+CHARS = {'knight_m': {'fr': 16, 'hit': 9, 'ns': False}, 'knight_f': {'fr': 12, 'hit': 4, 'ns': True}, 'archer_m': {'fr': 12, 'hit': 6, 'ns': False}, 'archer_f': {'fr': 12, 'hit': 6, 'ns': False}, 'druidt_m': {'fr': 12, 'hit': 6, 'ns': False}, 'druidt_f': {'fr': 12, 'hit': 6, 'ns': False}}   # = chars.json ka.atk
 # sheet -> (row, frames) of the two renderers; which sheets a set replaces: wsheets.MO_ROWS (th: the long spear needs the wider camera on every row it leaves the cell in)
 KN_ROW = {2: ('p_mo', 16), 3: ('p_spin', 12), 5: ('p_death', 8), 6: ('p_pick', 8)}; H2_ROW = {2: ('atk', 12), 3: ('skill', 12), 5: ('death', 8), 6: ('pick', 8)}
 

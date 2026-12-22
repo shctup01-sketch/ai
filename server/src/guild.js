@@ -36,7 +36,7 @@ class Guild {
   view(cid, d) {
     const x = this.mine(cid); if (!x) return null; const { m, g } = x;
     if (d && (m.lv !== int(d.lv))) { m.lv = int(d.lv); this.saveM(m); }
-    const mem = this.q.mems.all(g.gid).filter(o => o.cid !== cid).map(o => ({ n: o.nm, c: E.clsOf(o.ch), lv: o.lv, rk: o.rk, ct: o.ct, on: this.online(o.cid) ? 1 : 0 }));
+    const mem = this.q.mems.all(g.gid).filter(o => o.cid !== cid).map(o => ({ n: o.nm, c: E.tagOf(o.ch), lv: o.lv, rk: o.rk, ct: o.ct, on: this.online(o.cid) ? 1 : 0 }));
     return { gid: g.gid, n: g.n, cr: g.cr, lv: g.lv, ex: g.ex, own: g.own === cid ? 1 : 0, rk: m.rk, mem, wh: g.wh, pt: m.pt, day: m.day, don: m.dd === kday(this.now()) ? m.don : 0, dd: m.dd, nt: g.nt, sd: kday(this.now()), t0: g.t0, srv: 1 };
   }
   list(srv) { return this.q.list.all(srv).map(g => ({ gid: g.gid, n: g.n, cr: g.cr, lv: g.lv, mem: g.n_mem, max: GPERK(g.lv).mem, d: g.nt })); }

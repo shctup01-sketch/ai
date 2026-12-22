@@ -208,7 +208,7 @@ function matDet(id) { const it = IT[id], src = IDX[id] || [], use = USE[id] || [
     ${RC[id] ? `<div class="cx-drops"><button class="cx-dr" data-a="cxgo_craft_${id}"><span class="cx-di">${iIcon(id)}</span><b>제작으로 만듭니다<small>${WHO[RC[id][0][0]]} · ${RC[id][0].slice(4).map(([x, q]) => esc(IT[x].n) + ' ×' + q).join(', ')}</small></b><em>만드는 법</em></button></div>` : ''}
     ${!src.length && !RC[id] ? '<p class="hint">지금은 얻을 수 없습니다.</p>' : ''}
     <h5>쓰는 곳 <small>${use.length ? use.length + '가지' : ''}</small></h5>${use.length ? `<div class="cx-drops">${use.map(u => `<button class="cx-dr" data-a="cxgo_craft_${u}"><span class="cx-di">${iIcon(u)}</span><b>${esc(IT[u].n)}<small>${CRK[crCat(u)]} · ${WHO[RC[u][0][0]]}</small></b><em>×${(RC[u].map(r => r.slice(4).find(([m]) => m === id)).find(Boolean) || [0, 1])[1]}</em></button>`).join('')}</div>` : '<p class="hint">이 재료를 쓰는 제작법이 없습니다.</p>'}`; }
-const CLS3 = [['knight', '기사', 'knight_m'], ['archer', '엘프', 'archer_f'], ['mage', '마법사', 'mage_f']];
+const CLS3 = [['knight', '기사', 'knight_m'], ['archer', '레인저 · 드루이드', 'archer_f'], ['mage', '마법사', 'mage_f']];
 function skFrom(s) { if (s.src === 'base') return `기본 스킬 — Lv${s.lv}이 되면 저절로 익힙니다.`; const bn = ((SKBOOK || {})[s.cls] || '스킬북');
   if (s.src === 'shop' && s.bk && IT[s.bk]) return `「${bn}: ${s.n}」 — 마을 상인의 스킬북 칸에서 ${fmt(IT[s.bk].pr || 0)} 루엔.`;
   const who = s.bk && IDX[s.bk] ? [...new Set(IDX[s.bk].map(x => MT[x.k].name))].slice(0, 4).join(', ') : ''; return `「${bn}: ${s.n}」 — 상점에 없고 ${who || '정해진 몬스터'}가 떨어뜨립니다.`; }

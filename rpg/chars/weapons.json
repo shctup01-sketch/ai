@@ -697,6 +697,56 @@
    "default": {
     "main": "bow"
    }
+  },
+  "druidt_m": {
+   "items": [
+    "gs_steel",
+    "gs_giant",
+    "ax_wood",
+    "ax_orc",
+    "mc_fire",
+    "sp_lizard",
+    "sp_garg",
+    "gs_obsid",
+    "gs_oath"
+   ],
+   "default": {
+    "main": "gs_steel"
+   },
+   "mo": {
+    "tw": 1.25,
+    "th": {
+     "2": 1.1,
+     "3": 1.3,
+     "5": 1.78,
+     "6": 1.15
+    }
+   }
+  },
+  "druidt_f": {
+   "items": [
+    "gs_steel",
+    "gs_giant",
+    "ax_wood",
+    "ax_orc",
+    "mc_fire",
+    "sp_lizard",
+    "sp_garg",
+    "gs_obsid",
+    "gs_oath"
+   ],
+   "default": {
+    "main": "gs_steel"
+   },
+   "mo": {
+    "tw": 1.2,
+    "th": {
+     "2": 1.05,
+     "3": 1.3,
+     "5": 1.78,
+     "6": 1.12
+    }
+   }
   }
  }
 }

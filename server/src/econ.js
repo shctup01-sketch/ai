@@ -15,7 +15,9 @@ const GD = require('../shared/gamedata.json');
 const { IT, MT, DROP, BOSSDROP, DPOOL, XDROP, CNT, NEED, PNEED, SKD, SKG, QD, KIT, RCP, SHOP_USE, CSP, CBOX, CDIA, CBL, BAGX, GOLDR, GOLDMAX, GPERK, GSHOP } = GD;
 
 const DAY = 864e5, num = v => typeof v === 'number' && isFinite(v) ? v : 0, int = v => Math.max(0, Math.floor(num(v)));
-const clsOf = ch => String(ch || '').split('_')[0];
+// druid_*: a class of its own to the player; in the rules it is the archer line with job 'd' (so is an old archer_* that took the druid job). tagOf: what is shown, clsOf: whose rules apply
+const tagOf = ch => String(ch || '').split('_')[0], clsOf = ch => tagOf(ch) === 'druid' ? 'archer' : tagOf(ch);
+const jobOf = (ch, job) => tagOf(ch) === 'druid' ? 'd' : tagOf(ch) === 'archer' ? (job === 'd' ? 'd' : 'r') : null;
 const pick = (a, R) => a[Math.floor(R() * a.length) % a.length];
 
 // ---- items as a multiset. Gear is keyed by id, enchant level (the old blessed flag only still separates pieces saved before it was removed); stackables and counters by id
@@ -75,10 +77,9 @@ function guard(prev, next, cash) {
   if (next.eq && typeof next.eq === 'object') { for (const s in next.eq) if (!next.eq[s] || !IT[next.eq[s].id] || IT[next.eq[s].id].st) delete next.eq[s]; } else next.eq = prev.eq || {};
   // skills: what the stored copy had, plus the free ones (base skills up to the level, druid gifts) and books that were read
   const cls = clsOf(prev.ch), lv = int(next.lv), ps = prev.skl && typeof prev.skl === 'object' ? prev.skl : {}, ns = next.skl && typeof next.skl === 'object' ? next.skl : {}, out = {};
-  if (next.job !== prev.job && !(prev.job == null || prev.job === '') ) next.job = prev.job;   // a job is picked once
-  if (next.job && !(cls === 'archer' && lv >= 10 && (next.job === 'r' || next.job === 'd'))) next.job = prev.job || null;
+  next.job = jobOf(prev.ch, prev.job);   // the path comes with the character (ranger / druid), never from the client
   for (const id in ns) { if (!ns[id]) continue; const s = skOf(cls).find(x => x.id === id);
-    if (ps[id] || (s && s.src === 'base' && s.lv <= lv && (!s.job || s.job === next.job)) || (s && s.gift && next.job === 'd' && (SKG[cls] || []).includes(id)) || (s && s.bk && used[s.bk] > 0 && (used[s.bk]--, 1))) out[id] = 1;
+    if (ps[id] || (s && s.src === 'base' && s.lv <= lv && (!s.job || s.job === next.job)) || (s && s.gift && s.lv <= lv && next.job === 'd' && (SKG[cls] || []).includes(id)) || (s && s.bk && used[s.bk] > 0 && (used[s.bk]--, 1))) out[id] = 1;
     else fixed.push('skl:' + id); }
   next.skl = out;
   // buffs read from a scroll: as much time as the scrolls that went away
@@ -103,7 +104,7 @@ function cbm(d, k, now, glv) {
 }
 const need = lv => NEED[lv] || NEED[NEED.length - 1], LV_CAP = GD.LV_CAP || 50;   // levels stop at the cap; exp past it is kept
 function baseLearn(d) { const cls = clsOf(d.ch), got = []; d.skl = d.skl || {};
-  for (const s of skOf(cls)) if (s.src === 'base' && s.lv <= d.lv && !d.skl[s.id] && (!s.job || s.job === d.job)) { d.skl[s.id] = 1; got.push(s.id); } return got; }
+  for (const s of skOf(cls)) if ((s.src === 'base' || s.gift) && s.lv <= d.lv && !d.skl[s.id] && (!s.job || s.job === d.job)) { d.skl[s.id] = 1; got.push(s.id); } return got; }
 // the pets out with the hero (keys of d.pets the client says are summoned) share the EXP; full ones sit out, overflow comes back
 function petShare(d, v, out) {
   const L = [...new Set(Array.isArray(out) ? out : [])].filter(k => d.pets && d.pets[k] && typeof d.pets[k] === 'object').slice(0, 3);
@@ -124,7 +125,7 @@ function goldRoll(m, T, jack, gm, R) { gm = gm || 1; const Rr = T.boss && goldC(
   if (jack) jg = (jack >= 20 ? 150 + R() * 250 : 40 + R() * 160) * lm;
   g = g > 0 ? Math.round(Math.max(20, Math.min(g, mx))) : 0; jg = Math.round(Math.min(jg, mx - g)); return [g, jg]; }
 const GEARK = k => k[0] === '@' ? !['@s', '@z', '@e', '@b'].includes(k) : k !== '$' && IT[k] && !IT[k].st && IT[k].k !== 'use';
-function canWear(it, cls, job) { return it.k !== 'wpn' ? (!it.cls || it.cls.indexOf(cls[0]) >= 0) && (!it.dj || cls !== 'archer' || job === 'd') : cls === 'archer' ? /bow/.test(it.wt) : cls === 'mage' ? it.wt === 'staff' : !/bow|staff/.test(it.wt || ''); }
+function canWear(it, cls, job) { return it.k !== 'wpn' ? (!it.cls || it.cls.indexOf(cls[0]) >= 0) && (!it.dj || cls !== 'archer' || job === 'd') : cls === 'archer' ? (job === 'd' ? /^(bow|s2|ax2|mc2|sp2)$/ : /bow/).test(it.wt || '') : cls === 'mage' ? it.wt === 'staff' : !/bow|staff/.test(it.wt || ''); }
 // 우두머리는 전용 표(BOSSDROP), 그 밖은 DROP. 여섯째 칸이 있는 줄은 주간 몫(명품 L · 스킬북 B · 강화 주문서 Z D):
 // wk.p(줄)이 이번 주 확률을 주면 그 값을, 아니면 표의 첫 주 값을 쓴다. 정예·버프 배수 없음, 강화 주문서는 레벨이 10 이상 낮은 몬스터에게서 안 나온다
 function loot(m, d, drm, R, wk) {
@@ -146,11 +147,11 @@ function loot(m, d, drm, R, wk) {
 
 // ---- a new character: the starting state is the server's, whatever the client sent
 function fresh(data, ch) {
-  const cls = clsOf(ch), d = JSON.parse(JSON.stringify(GD.S0));
+  const cls = clsOf(ch), kit = tagOf(ch) === 'druid' ? 'druid' : cls, d = JSON.parse(JSON.stringify(GD.S0));
   for (const k of ['nm', 'ch', 'acc', 'srv', 'ct', 'st']) if (data[k] !== undefined) d[k] = data[k];
-  d.eq = {}; for (const s in KIT[cls] || {}) d.eq[s] = { id: KIT[cls][s], en: 0 }; d.kit = { [cls]: 1 }; d.eqc = cls; d.bag = []; delete d.en; delete d.off;
-  d.skl = {}; d.lv = 1; baseLearn(d); d._sv = { gs: 0 };
+  d.eq = {}; for (const s in KIT[kit] || {}) d.eq[s] = { id: KIT[kit][s], en: 0 }; d.kit = { [kit]: 1 }; d.eqc = cls; d.bag = []; delete d.en; delete d.off;
+  d.skl = {}; d.lv = 1; d.job = jobOf(ch, null); baseLearn(d); d._sv = { gs: 0 };
   return d;
 }
 
-module.exports = { GD, IT, MT, QD, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP, items, have, take, give, gkey, ikey, bagN, bagUsed, cGet, cSet, guard, gainExp, cbm, expMul, goldRoll, loot, canWear, fresh, clsOf, num, int, need, LV_CAP, DAY };
+module.exports = { GD, IT, MT, QD, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP, items, have, take, give, gkey, ikey, bagN, bagUsed, cGet, cSet, guard, gainExp, cbm, expMul, goldRoll, loot, canWear, fresh, clsOf, tagOf, jobOf, num, int, need, LV_CAP, DAY };

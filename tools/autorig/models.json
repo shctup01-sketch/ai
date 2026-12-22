@@ -4192,5 +4192,95 @@
    "walk": 32,
    "talk": 88
   }
+ },
+ "druidt_m": {
+  "model": "/repo/tools/autorig/models/druid_m.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "Spell_Simple_Shoot",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     -0.02354,
+     0.66901,
+     -0.74288,
+     0.0,
+     -0.9997,
+     -0.02061,
+     0.01312,
+     0.0,
+     -0.00654,
+     0.74297,
+     0.66929,
+     0.0,
+     -0.01273,
+     0.07694,
+     0.00468,
+     1.0
+    ]
+   }
+  },
+  "narrow": {
+   "walk": 0.26,
+   "idle": 0.36
+  }
+ },
+ "druidt_f": {
+  "model": "/repo/tools/autorig/models/druid_f.glb",
+  "kind": "humanoid",
+  "clips": {
+   "idle": "idle",
+   "walk": "walk",
+   "atk": "atk",
+   "skill": "Spell_Simple_Shoot",
+   "hit": "hit",
+   "death": "death"
+  },
+  "hits": {
+   "atk": 4,
+   "skill": [
+    6
+   ]
+  },
+  "mounts": {
+   "sword": {
+    "bone": "hand_r",
+    "m": [
+     -0.02354,
+     0.66901,
+     -0.74288,
+     0.0,
+     -0.9997,
+     -0.02061,
+     0.01312,
+     0.0,
+     -0.00654,
+     0.74297,
+     0.66929,
+     0.0,
+     -0.01273,
+     0.07694,
+     0.00468,
+     1.0
+    ]
+   }
+  },
+  "narrow": {
+   "walk": 0.26,
+   "idle": 0.36
+  }
  }
 }

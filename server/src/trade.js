@@ -24,7 +24,7 @@ class Trade {
   side(d, ctx) { return { cid: ctx.cid, nm: ctx.nm || '', ch: ctx.ch || '', lv: int(d.lv), it: [], g: 0, lk: 0, ok: 0 }; }
   mine(cid) { const s = this.ses.get(this.by.get(cid)); if (!s) return null; return { s, me: s.a.cid === cid ? s.a : s.b, you: s.a.cid === cid ? s.b : s.a }; }
   end(s, why, by) { this.ses.delete(s.id); for (const x of [s.a, s.b]) { this.by.delete(x.cid); if (why && x.cid !== by) this.notes.set(x.cid, why); } }
-  pub(x) { return { nm: x.nm, c: E.clsOf(x.ch), lv: x.lv, it: x.it.map(o => ({ b: o.b, n: o.n })), g: x.g, lk: x.lk, ok: x.ok }; }
+  pub(x) { return { nm: x.nm, c: E.tagOf(x.ch), lv: x.lv, it: x.it.map(o => ({ b: o.b, n: o.n })), g: x.g, lk: x.lk, ok: x.ok }; }
   view(cid) {
     const m = this.mine(cid); if (!m) return null; const { s, me, you } = m;
     return { id: s.id, st: s.st, asker: s.a.cid === cid ? 1 : 0, me: this.pub(me), you: this.pub(you) };
@@ -33,7 +33,7 @@ class Trade {
 
   op_trls(d, a, ctx) {
     this.sweep(); const mp = this.posts.get(ctx.cid); if (mp) mp.t = this.now();
-    const L = [...this.posts.values()].filter(p => p.srv === ctx.srv && p.cid !== ctx.cid).map(p => ({ cid: p.cid, nm: p.nm, c: E.clsOf(p.ch), lv: p.lv, m: p.m, busy: this.by.has(p.cid) ? 1 : 0 }));
+    const L = [...this.posts.values()].filter(p => p.srv === ctx.srv && p.cid !== ctx.cid).map(p => ({ cid: p.cid, nm: p.nm, c: E.tagOf(p.ch), lv: p.lv, m: p.m, busy: this.by.has(p.cid) ? 1 : 0 }));
     return this.res(ctx.cid, { L, mine: mp ? { m: mp.m } : null });
   }
   op_trpost(d, a, ctx) { const m = String(a.m || '').replace(/[<>]/g, '').trim().slice(0, NOTE); this.posts.set(ctx.cid, { cid: ctx.cid, srv: ctx.srv, nm: ctx.nm || '', ch: ctx.ch || '', lv: int(d.lv), m, t: this.now() }); return this.op_trls(d, a, ctx); }

@@ -352,3 +352,18 @@ test('the book of forms: bought once, then the other body of the same class and 
     r = await T.op('mor', { k: '' }); assert.equal(r.j.g.mor, ''); assert.ok(E.GD.MORF.w70 && !E.CSP.look.box && !E.CSP.look.got, 'a look only');
   } finally { T.stop(); }
 });
+
+test('the druid is its own character: path fixed by the character, two-handers and bows, the ranger keeps to bows', async () => {
+  const T = await boot();
+  try {
+    const mk = async (ch, nm) => { const cid = (await T.call('POST', '/api/char', { srv: 'draen', ch, nm, data: { job: ch[0] === 'd' ? 'r' : 'd' } }, T.tok)).j.cid; return { cid, get: async () => JSON.parse((await T.call('GET', '/api/me', null, T.tok)).j.chars.find(c => c.cid === cid).data) }; };
+    const dr = await mk('druid_f', '숲지기'), ra = await mk('archer_m', '활잡이');
+    let d = await dr.get(); assert.equal(d.job, 'd'); assert.equal(d.eq.wpn.id, 'ax_wood'); assert.deepEqual(d.st, { str: 16, dex: 12, con: 16, int: 10, wis: 12, cha: 10 }); assert.ok(d.skl.n_heal); assert.ok(!d.skl.s1);
+    let r = await ra.get(); assert.equal(r.job, 'r'); assert.equal(r.eq.wpn.id, 'bw_app'); assert.ok(r.skl.s1); assert.ok(!r.skl.n_heal);
+    // a save cannot switch the path either way
+    await T.call('PUT', '/api/char/' + dr.cid, { data: Object.assign(d, { job: 'r' }) }, T.tok); assert.equal((await dr.get()).job, 'd');
+    await T.call('PUT', '/api/char/' + ra.cid, { data: Object.assign(r, { job: 'd' }) }, T.tok); assert.equal((await ra.get()).job, 'r');
+    assert.equal(E.clsOf('druid_m'), 'archer'); assert.equal(E.tagOf('druid_m'), 'druid'); assert.equal(E.jobOf('archer_f', 'd'), 'd');   // an old elf who took the druid path stays a druid
+    assert.ok(E.canWear(E.GD.IT.ax_wood, 'archer', 'd')); assert.ok(E.canWear(E.GD.IT.bw_app, 'archer', 'd')); assert.ok(!E.canWear(E.GD.IT.sw_app, 'archer', 'd')); assert.ok(!E.canWear(E.GD.IT.ax_wood, 'archer', 'r')); assert.ok(E.canWear(E.GD.IT.bw_app, 'archer', 'r'));
+  } finally { T.stop(); }
+});
