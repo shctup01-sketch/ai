@@ -272,7 +272,10 @@ def simulate(arm, chains, names, n, pf, loop, fps, H, J, bones):
             if c.get('hang'):   # robe: cloth hangs plumb from the waist; a pelvis tipped forward does not swing the hem back (only its turn and travel carry it)
                 hb = c.get('hangbone', 'pelvis'); Dp = D[hb]; f = Dp[:3, :3] @ np.array([0, -1.0, 0]); yaw = np.arctan2(f[0], -f[1]); cy, sy = np.cos(yaw), np.sin(yaw)
                 Rz = np.array([[cy, -sy, 0], [sy, cy, 0], [0, 0, 1]]); o = Dp[:3, :3] @ J[hb] + Dp[:3, 3]
-                hg = (c['pts'] - J[hb]) @ Rz.T + o; hg += t_[0] - hg[0]; hw = c['hang'] * float(np.clip(((Dp[:3, :3] @ np.array([0, 0, 1.0]))[2] - 0.55) / 0.35, 0, 1)); t_ = (1 - hw) * t_ + hw * hg   # lying down (death): no plumb line, the robe lies on the legs
+                hg = (c['pts'] - J[hb]) @ Rz.T + o; hg += t_[0] - hg[0]; hw = c['hang'] * float(np.clip(((Dp[:3, :3] @ np.array([0, 0, 1.0]))[2] - 0.55) / 0.35, 0, 1))
+                if c['kind'] == 'cape':   # bowing forward (a chop): the cape lies on the back; a plumb line from the shoulders would drop it through the hips and legs
+                    upv = Dp[:3, :3] @ np.array([0, 0, 1.0]); fh = np.array([f[0], f[1], 0.0]); fh /= max(np.linalg.norm(fh), 1e-9); hw *= float(np.clip(1 - (upv @ fh) / 0.3, 0, 1))
+                t_ = (1 - hw) * t_ + hw * hg   # lying down (death): no plumb line, the robe lies on the legs
             if c['kind'] == 'cape':   # the ground: a cape behind the back of someone lying down (death) lies flat on the floor under them, not through it
                 FL = 0.025 * H
                 for j in range(1, len(t_)):
