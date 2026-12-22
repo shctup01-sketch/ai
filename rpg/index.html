@@ -2897,7 +2897,8 @@ Object.assign(MT, {
   boss_heart: { name: '심장 수호 용', mv: [2.6, 0.7], lv: 63, hp: 4800, ac: -1, hitB: 26, dmg: [3, 12, 34], sc: 3.0, aggro: 7, exp: 16000, gold: 1900, pot: 1, re: 1800, elite: 1, boss: 1, spr: 'boss_heart', dsc: 1.35, drop: 'w60' },
   boss_jailer: { name: '감옥장', mv: [2.3, 0.65], lv: 68, hp: 5400, ac: -2, hitB: 28, dmg: [3, 12, 38], sc: 2.0, aggro: 6, exp: 19000, gold: 2100, pot: 1, re: 1800, elite: 1, boss: 1, spr: 'boss_jailer', dsc: 1.2, drop: 'w65' },
   boss_tower: { name: '물안개 탑의 주인', mv: [2.3, 0.7], lv: 68, hp: 5000, ac: -2, hitB: 28, dmg: [3, 12, 36], sc: 1.5, aggro: 8, exp: 19000, gold: 2100, pot: 1, re: 1800, elite: 1, boss: 1, spr: 'boss_tower', dsc: 1.2, drop: 'w65' } });
-const tankApply = () => { if (!NET) for (const T of Object.values(MT)) if (T && TANK[T.name] && !T.boss && !T.tank) { T.tank = TANK[T.name]; T.hp = Math.round(T.hp * T.tank); } }; tankApply();   // 체력이 큰 몬스터 (TANK); the world's own table (wInit) is applied again
+const EASY_LV = 15, EASY_HP = 0.7;   /* the first hunts: ordinary monsters up to Lv15 carry 70 % of the table's HP (bosses keep theirs; exp and drops unchanged) */
+const tankApply = () => { for (const T of Object.values(MT)) if (T && T.hp > 0 && !T.boss && T.lv <= EASY_LV && !T.ez) { T.ez = 1; T.hp = Math.max(1, Math.round(T.hp * EASY_HP)); } if (!NET) for (const T of Object.values(MT)) if (T && TANK[T.name] && !T.boss && !T.tank) { T.tank = TANK[T.name]; T.hp = Math.round(T.hp * T.tank); } }; tankApply();   // 체력이 큰 몬스터 (TANK); the world's own table (wInit) is applied again
 const DRAEN = !NET && /[?&]draen=1(&|$)/.test(location.search);
 // 5% of normal spawns come out elite (정예): HP x1.4, hits x1.15, exp and 루엔 x1.5 — types that are elite by design already carry it
 const mobHp = T => T.hp;   // the design table's HP as it is (a raise for Lv1~7 was tried in v95 and made the first hunts too hard)
