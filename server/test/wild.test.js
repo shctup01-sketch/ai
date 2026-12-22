@@ -388,3 +388,23 @@ test('live: an allowance holds for its own target - a one-target skill for the f
   p.clsS = 'knight'; p.skl = new Set(['s2']); now += 100; clr(m); clr(m2); L.cast(p, 's2', now, m.x, m.z); hit(m, now + 0.2, 0, 0, 3); assert.equal(m.root, 3); hit(m2, now + 0.4, 0, 0, 3); assert.equal(m2.root, 0, 'one chain, one monster');
   clr(m); hit(m, now + 0.6, 0.1, 0, 0); assert.ok(m.stun > 0, 'the same monster may still take the rest of the chain');
 });
+
+test('closed grounds (Lv51 and above until the cap is raised): no monsters, no bosses, nobody walks or jumps in - and one setting opens them', () => {
+  const T = ter(); assert.equal(T.lockLv, 51);
+  const z51 = T.world.zones.find(z => z.n === '얼어붙은 산맥'), z46 = T.world.zones.find(z => z.n === '수정 들판'), f5 = T.world.zones.find(z => z.n === '물안개 탑 5층'), f4 = T.world.zones.find(z => z.n === '물안개 탑 4층');
+  assert.deepEqual([z51.lk, z46.lk, f5.lk, f4.lk], [1, 0, 1, 0]); for (const n of ['오르덴 성', '베스카 마을', '타른 전초기지']) assert.equal(T.world.zones.find(z => z.n === n).lk, 1, n); for (const n of ['하르벤 마을', '네벨 마을', '왕도 세리아', '드라엔 시장']) assert.equal(T.world.zones.find(z => z.n === n).lk, 0, n);
+  assert.ok(T.locked(z51.c[0], z51.c[1])); assert.ok(!T.locked(z46.c[0], z46.c[1])); const land = T.world.portals.find(p => p.n === '물안개 탑 5층').to, land4 = T.world.portals.find(p => p.n === '물안개 탑 4층').to; assert.ok(T.locked(land[0], land[1])); assert.ok(!T.locked(land4[0], land4[1]));
+  // the server refuses the move whatever way it comes (walk, portal, typed coordinates) and puts the player back
+  const L = Object.create(Live.prototype), sent = []; L.terrain = T; L.send = (p, m) => sent.push(m); L.cfg = {};
+  const W = new Wild(T, { ticket: () => 'x' }), p = { id: 1, cid: 'a', x: Math.round(z46.c[0] * 100), z: Math.round(z46.c[1] * 100), realm: { wild: W, place() {} }, mv: 0 };
+  L.stats = { msgs: 0 }; p.bucket = { take: () => true }; const mv = o => L.onMsg(p, JSON.stringify(o), false);
+  for (const to of [z51.c, land]) { sent.length = 0; const x0 = p.x, z0 = p.z; mv({ t: 'mv', x: Math.round(to[0] * 100), z: Math.round(to[1] * 100), d: 0, a: 0 }); assert.deepEqual([p.x, p.z], [x0, z0]); assert.equal(sent[0].t, 'pos'); assert.equal(sent[0].j, 1); }
+  // one who was saved inside: the first town
+  p.x = Math.round(z51.c[0] * 100); p.z = Math.round(z51.c[1] * 100); mv({ t: 'mv', x: p.x + 100, z: p.z, d: 0, a: 0 }); assert.ok(!T.locked(p.x / 100, p.z / 100)); assert.ok(Math.hypot(p.x / 100 - T.world.towns[0].p[0], p.z / 100 - T.world.towns[0].p[1]) < 1);
+  // no boss of a closed ground stands anywhere; the open ones do
+  const types = W.fixed.filter(f => f.boss).map(f => f.type); for (const t of ['boss_glacier', 'boss_heart', 'boss_jailer', 'boss_tower', 'draen']) assert.ok(!types.includes(t), t); for (const t of ['boss_goblin', 'boss_kobold', 'boss_crypt']) assert.ok(types.includes(t), t);
+  // no monster is born in a closed ground
+  const q = { cid: 'b', x: Math.round(z51.c[0] * 100), z: Math.round(z51.c[1] * 100), fillT: 0, realm: { wild: W } }; for (let i = 0; i < 5; i++) W.tick(0.1, [q]); assert.equal(W.near(q).filter(m => !m.T.boss).length, 0);
+  // the one setting
+  T.setLock(0); assert.ok(!T.locked(z51.c[0], z51.c[1])); assert.equal(new Wild(T, { ticket: () => 'x' }).fixed.filter(f => f.boss).length, types.length + 5); T.setLock(51);
+});

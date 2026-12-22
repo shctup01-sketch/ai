@@ -80,7 +80,7 @@ class Api {
   payload(id) {
     const a = this.db.account(id);
     return { acc: { id: a.id, srv: a.meta.srv || null, last: a.meta.last || null, cash: a.cash },
-      chars: this.db.chars(id).map(c => ({ cid: c.cid, srv: c.srv, nm: c.nm, ch: c.ch, lv: c.lv, up: c.up, data: this.given(id, c) })), skc: this.skc ? this.skc.pub() : {} };
+      chars: this.db.chars(id).map(c => ({ cid: c.cid, srv: c.srv, nm: c.nm, ch: c.ch, lv: c.lv, up: c.up, data: this.given(id, c) })), skc: this.skc ? this.skc.pub() : {}, zl: require('./config').ZONE_LOCK_LV > 0 ? require('./config').ZONE_LOCK_LV : 0 };
   }
 
   // returns true when it handled the request

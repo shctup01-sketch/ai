@@ -111,6 +111,8 @@ class Live {
     if (m.t === 'mv') {
       const x = num(m.x, 1e8), z = num(m.z, 1e8); if (x == null || z == null) return;
       const jump = Math.hypot(x - p.x, z - p.z) > 2000; if (x !== p.x || z !== p.z) p.mvT = now; if (jump) p.fillT = now + 3;
+      // a closed ground (Lv51 and above until the cap is raised): nobody walks, teleports or sends coordinates into it. One who is standing in it (saved there before it closed) goes to the first town
+      if (this.terrain && this.terrain.lockLv && p.id && this.terrain.locked(x / 100, z / 100)) { if (this.terrain.locked(p.x / 100, p.z / 100)) { const h = (this.terrain.world.towns[0] || {}).p || [0, 0]; p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); p.realm.place(p); } p.lockN = (p.lockN || 0) + 1; this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 }); return; }
       // walks through walls and teleports nobody granted are refused and the client is put back (moveOk); how fast anyone walks is not limited
       if (this.terrain && p.realm.wild && p.id && (x !== p.x || z !== p.z) && !this.moveOk(p, p.x / 100, p.z / 100, x / 100, z / 100, now)) { this.send(p, { t: 'pos', x: p.x, z: p.z, j: jump ? 1 : 0 }); return; }
       p.x = x; p.z = z; p.d = (m.d | 0) & 7; p.a = Math.max(0, Math.min(ANIMS - 1, m.a | 0)); p.mv++; p.realm.place(p);
@@ -231,6 +233,7 @@ class Live {
     p.x = num(m.x, 1e8) || 0; p.z = num(m.z, 1e8) || 0; p.d = (m.d | 0) & 7; p.ap = cleanAp(m.ap, row.ch); p.fillT = Date.now() / 1000 + 3; p.ch = row.ch; p.det = this.detOf(row, m.det);
     // back in the world: where the server last saw this character, unless the client starts at a place anyone may be sent to
     const lp = this.lastPos.get(row.cid); let moved = false; if (lp && this.terrain && Math.hypot(lp[0] - p.x, lp[1] - p.z) > 3000 && !this.jumpOk(1e9, 1e9, p.x / 100, p.z / 100)) { p.x = lp[0]; p.z = lp[1]; moved = true; }
+    if (this.terrain && this.terrain.lockLv && this.terrain.locked(p.x / 100, p.z / 100)) { const h = (this.terrain.world.towns[0] || {}).p || [0, 0]; p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); moved = true; }   /* enters at a closed ground: the first town */
     { p.morS = null; const c = this.capSet(p, row); p.def.lv = c.lv; p.capT = Date.now(); }
     p.realm.ps.set(p.id, p); p.realm.place(p); this.byAcc.set(acc, p); this.byName.set(row.srv + ':' + row.nm.toLowerCase(), p); this.stats.joins++; if (this.rec) this.rec.sessStart(p.cid, row.srv, p.ip);
     this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0 }); if (moved) this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 });

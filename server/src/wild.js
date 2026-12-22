@@ -37,7 +37,7 @@ class Wild {
        start with every boss already standing there; once that hour has come it stays until killed, restarts or not */
     const back = type => { const t = (this.bossT && this.bossT.get(type)) || this.openT; return t ? bossAt(type, t, 1, this.salt) / 1000 : 0; };
     if (S2.boss && MT.boss) this.fixed.push({ x: S2.boss[0], z: S2.boss[1], type: 'boss', ready: back('boss'), mob: null, k: 'tboss', boss: 1, jit: 1 });
-    for (const [type, x, z] of GD.BOSS_AT || []) if (MT[type]) this.fixed.push({ x, z, type, ready: back(type), mob: null, k: 'boss:' + type, boss: 1 });
+    for (const [type, x, z] of GD.BOSS_AT || []) if (MT[type] && !(T.lockLv > 0 && MT[type].lv >= T.lockLv)) this.fixed.push({ x, z, type, ready: back(type), mob: null, k: 'boss:' + type, boss: 1 });
   }
   // ---- spawn sites (sfCell + sfRoom): up to 20 per 16 m cell, as many as the zone's density and the ground's richness ask
   room(x, z) { const T = this.T; if (T.blocked(x, z, 0.55)) return false; const N = 33, H = 16, ok = new Int8Array(N * N), q = [H * N + H]; ok[H * N + H] = 1; let n = 0;
@@ -49,7 +49,7 @@ class Wild {
     const key = cx + ',' + cz; let c = this.cells.get(key); if (c) return c; const C = SF.C, T = this.T; c = { cx, cz, s: [] };
     if (T.red((cx + 0.5) * C, (cz + 0.5) * C) >= 0) { const rich = sfRich((cx + 0.5) * C, (cz + 0.5) * C);
       for (let q = 0; q < 20; q++) { const x = (cx + sfH(cx, cz, q * 2 + 1)) * C, z = (cz + sfH(cx, cz, q * 2 + 2)) * C, r = T.red(x, z); if (r < 0 || (r & (x > 6000 ? 1 : 3))) continue;
-        const Z = T.zoneAt(x, z); if (!Z || !Z.m || inOld(x, z, -12)) continue;
+        const Z = T.zoneAt(x, z); if (!Z || !Z.m || Z.lk || inOld(x, z, -12)) continue;   /* a closed ground has no monsters */
         const want = 2 * C * C / (Z.k === 4 ? 80 : 375) * rich / SF.MEAN; if (q >= Math.floor(want) + (sfH(cx, cz, 99) < want % 1 ? 1 : 0)) continue; if (!this.room(x, z)) continue;
         const type = Z.m[(sfH(cx, cz, q + 50) * Z.m.length) | 0]; if (!MT[type]) continue; const id = key + ':' + q; c.s.push({ x, z, type, ready: this.rest.get(id) || 0, mob: null, k: id }); } }
     this.cells.set(key, c); return c;

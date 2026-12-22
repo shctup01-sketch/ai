@@ -136,9 +136,10 @@ function goldOf(k) { const T = MT[k]; const R = T.boss && goldC(T) ? [1, 250, 40
 const SURE = '<em class="cx-sure">확정</em>';
 const nRng = n => n && (n[0] !== 1 || n[1] !== 1) ? (n[0] === n[1] ? ` ×${n[0]}` : ` ×${n[0]}~${n[1]}`) : '';
 // where it lives: field zones as they are, dungeon floors folded into '<dungeon> 1~3층'
+const ZLK = z => G.zLock && !z.old && G.zLock(z) ? 1 : 0;
 function zonesOf(k) { const L = ZOF[k] || [], f = [], dg = {};
-  for (const z of L) { const m = z.k === 4 && /^(.*) (\d+)층$/.exec(z.n); if (m) (dg[m[1]] = dg[m[1]] || []).push(+m[2]); else if (!f.some(x => x.n === z.n)) f.push({ n: z.n, lv: z.lv, old: z.old }); }
-  return f.concat(Object.entries(dg).map(([n, F]) => { F = [...new Set(F)].sort((a, b) => a - b); return { n: n + ' ' + (F.length > 1 && F[F.length - 1] - F[0] === F.length - 1 ? F[0] + '~' + F[F.length - 1] : F.join('·')) + '층', dg: 1 }; })); }
+  for (const z of L) { const m = z.k === 4 && /^(.*) (\d+)층$/.exec(z.n); if (m) (dg[m[1]] = dg[m[1]] || []).push(+m[2]); else if (!f.some(x => x.n === z.n)) f.push({ n: z.n, lv: z.lv, old: z.old, lk: ZLK(z) }); if (m && ZLK(z)) (dg['!' + m[1]] = dg['!' + m[1]] || []).push(+m[2]); }
+  return f.concat(Object.entries(dg).filter(([n]) => n[0] !== '!').map(([n, F]) => { const LK = dg['!' + n] || [], lk = LK.length >= new Set(F).size ? 1 : 0, part = !lk && LK.length ? ` (${Math.min(...LK)}층부터 준비 중)` : ''; F = [...new Set(F)].sort((a, b) => a - b); return { n: n + ' ' + (F.length > 1 && F[F.length - 1] - F[0] === F.length - 1 ? F[0] + '~' + F[F.length - 1] : F.join('·')) + '층' + part, dg: 1, lk }; })); }
 const ITK = { all: '전체', wpn: '무기', arm: '방어구', acc: '장신구', book: '스킬북', use: '소모품', mat: '재료' };
 let BK = null; const bookSet = () => BK || (BK = new Set(Object.values(SKD).flat().map(s => s.bk).filter(Boolean)));
 const itCat = (id, it) => bookSet().has(id) ? 'book' : it.k === 'wpn' ? 'wpn' : it.acc ? 'acc' : KNAME[it.k] ? 'arm' : it.k === 'mat' ? 'mat' : 'use';
@@ -168,10 +169,10 @@ function dropHtml(k) { const R = rows(k), g = goldOf(k);
     if (r.ids.length === 1) { const id = r.ids[0]; return `<button class="cx-dr" data-a="${IT[id].k === 'mat' ? 'cxgo_craft_m:' : 'cxgo_item_'}${id}"><span class="cx-di">${iIcon(id)}</span><b>${esc(IT[id].n)}${nRng(r.n)}<small>${esc(ITK[itCat(id, IT[id])])}${r.lab ? ' · ' + esc(r.lab) : ''}</small></b>${r.p >= 1 ? SURE : ''}</button>`; }
     return `<div class="cx-dr cx-pool"><span class="cx-di">${iIcon(r.ids[0])}</span><b>${esc(r.lab)}${nRng(r.n)}<small>${r.ids.length}가지 중 하나</small></b><span class="cx-strip">${r.ids.map(id => `<button data-a="cxgo_item_${id}" title="${esc(IT[id].n)}">${iIcon(id)}</button>`).join('')}</span></div>`; };
   return `<h5>주는 물건</h5><div class="cx-drops">${g ? `<div class="cx-dr"><span class="cx-di"><img class="ico" src="${AV('icons/gold.webp')}" alt=""></span><b>루엔<small>${g.a}~${g.b} 루엔</small></b>${g.p >= 1 ? SURE : ''}</div>` : ''}${R.map(row).join('') || '<p class="hint">떨어뜨리는 물건이 없습니다.</p>'}</div>`; }
-const zoneChips = k => { const Z = zonesOf(k); return Z.length ? `<div class="cx-chips">${Z.map(z => `<span class="${z.dg ? 'dg' : ''}">${z.dg ? '던전 · ' : ''}${esc(z.n)}${z.lv ? ` <small>Lv${z.lv}~</small>` : ''}</span>`).join('')}</div>` : ''; };
+const zoneChips = k => { const Z = zonesOf(k); return Z.length ? `<div class="cx-chips">${Z.map(z => `<span class="${z.dg ? 'dg' : ''}">${z.dg ? '던전 · ' : ''}${esc(z.n)}${z.lk ? ' <small>준비 중</small>' : z.lv ? ` <small>Lv${z.lv}~</small>` : ''}</span>`).join('')}</div>` : ''; };
 function mobDet(k, boss) { const T = MT[k];
   return `<div class="cx-hero${boss ? ' boss' : ''}">${mimg(k, 'cx-full')}<div class="cx-ht"><b>${esc(T.name)}</b><span>${lvTag(T)}${boss ? '<em class="cx-bs">우두머리</em>' : T.elite ? '<em class="cx-el">정예</em>' : ''}${T.tank ? '<em class="cx-tk">거대</em>' : ''}</span></div></div>
-    ${boss ? `<p class="cx-lore">${esc(BLORE[k] || '')}</p><h5>출현 장소</h5><div class="cx-chips"><span class="dg">${esc(FLOOR[k])}</span></div>` : `<h5>출몰 지역</h5>${zoneChips(k) || '<p class="hint">정해진 사냥터가 없습니다.</p>'}`}
+    ${boss ? `<p class="cx-lore">${esc(BLORE[k] || '')}</p><h5>출현 장소</h5><div class="cx-chips"><span class="dg">${esc(FLOOR[k])}${G.bossLk && G.bossLk(k) ? ' <small>준비 중</small>' : ''}</span></div>` : `<h5>출몰 지역</h5>${zoneChips(k) || '<p class="hint">정해진 사냥터가 없습니다.</p>'}`}
     ${statsHtml(k)}${dropHtml(k)}`; }
 const srcHtml = src => `<div class="cx-src">${src.map(s => { const T = MT[s.k], z = T.boss ? FLOOR[s.k] : (zonesOf(s.k).map(z => z.n).slice(0, 3).join(' · ')); return `<button class="cx-sr" data-a="cxgo_${T.boss ? 'boss' : 'mob'}_${s.k}">${mimg(s.k, 'cx-th', 'port')}<span><b>${esc(T.name)} ${lvTag(T)}</b><i>${esc(z || '')}</i></span></button>`; }).join('')}</div>`;
 function itemDet(id) { const it = IT[id], src = IDX[id] || [], rc = RC[id], use = USE[id];

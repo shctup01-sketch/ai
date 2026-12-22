@@ -12,6 +12,8 @@ module.exports = {
   MAX_PLAYERS: num('MAX_PLAYERS', 40),          // per process (gateway), across all zones
   TICK_HZ: num('TICK_HZ', 20),
   SNAP_HZ: num('SNAP_HZ', 10),
+  // grounds, dungeon floors and bosses of this level and above stay closed until the level cap is raised (the towns inside them too). 0 opens everything.
+  ZONE_LOCK_LV: num('ZONE_LOCK_LV', 51),
   ZONE: str('ZONE', 'town'),                    // map id players enter
   CHANNEL_CAP: num('CHANNEL_CAP', 150),         // players per channel (zone instance) before a new one opens
   MAX_CHANNELS: num('MAX_CHANNELS', 4),         // per map, per process

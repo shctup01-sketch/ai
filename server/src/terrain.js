@@ -11,12 +11,13 @@ const WB = 256, C45 = Math.SQRT1_2, KEEP = 96, NW = 520;
 const PROBE = [0, 0, 1, 0, -1, 0, 0, 1, 0, -1, 0.7, 0.7, -0.7, 0.7, 0.7, -0.7, -0.7, -0.7];
 const inOld = (x, z, m) => { const X = (x + z) * C45, Z = (z - x) * C45; return X > -182 + m && X < 179.2 - m && Z > -165.2 + m && Z < 173.6 - m; };
 
+const LOCK_TOWNS = ['오르덴 성', '베스카 마을', '타른 전초기지'];
 class Terrain {
-  constructor(root) {
+  constructor(root, lockLv) {
     this.root = root || path.join(__dirname, '../../rpg');
     this.world = JSON.parse(fs.readFileSync(path.join(this.root, 'world/world.json'), 'utf8'));
     this.town = JSON.parse(fs.readFileSync(path.join(this.root, 'town/town.json'), 'utf8'));
-    this.blk = new Map(); this.used = 0;
+    this.blk = new Map(); this.used = 0; this.setLock(lockLv === undefined ? require('./config').ZONE_LOCK_LV : lockLv);
     const GM = this.GM = this.town.grid, g = readPng(fs.readFileSync(path.join(this.root, 'town/grid.png'))), G = this.GRID = new Uint8Array(g.w * g.h);
     for (let i = 0; i < G.length; i++) G[i] = g.px[i * g.ch] > 127 ? 1 : 0;
     // the world's roads leave the old town through its grid (as the client does at load)
@@ -41,6 +42,9 @@ class Terrain {
   wBlocked(x, z) { const c = this.cell(x, z); return !c || (c[0].R[c[1]] & 1) === 1; }
   cellB(x, z) { if (!inOld(x, z, 7)) return this.wBlocked(x, z); const GM = this.GM, c = GM.CELLM, i = Math.floor((x - GM.Xmin) / c), j = Math.floor((z - GM.Zmin) / c); return i < 0 || j < 0 || i >= GM.GW || j >= GM.GH || !!this.GRID[j * GM.GW + i]; }
   blocked(x, z, r) { for (let k = 0; k < 18; k += 2) if (this.cellB(x + PROBE[k] * r, z + PROBE[k + 1] * r)) return true; return false; }
+  // ---- closed at release: hunting grounds and dungeon floors of the lock level and above, and the towns that lie inside them (the game draws the same line: zLock)
+  setLock(lv) { this.lockLv = lv > 0 ? lv : 0; for (const z of this.world.zones) z.lk = this.lockLv > 0 && ((z.k === 0 || z.k === 4) && z.lv >= this.lockLv || LOCK_TOWNS.includes(z.n)) ? 1 : 0; }
+  locked(x, z) { if (!this.lockLv || inOld(x, z, 0)) return false; const zn = this.zoneAt(x, z); return !!(zn && zn.lk); }
   zoneAt(x, z) { const c = this.cell(x, z); return c ? this.world.zones[c[0].G[c[1]] - 1] || null : null; }
   red(x, z) { const c = this.cell(x, z); return c ? c[0].R[c[1]] : -1; }
   // can one walk from a to b over open ground within a short way round (a 0.25 m lattice, side steps only, 1.5 m either side)?
