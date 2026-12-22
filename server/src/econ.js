@@ -60,8 +60,10 @@ function guard(prev, next, cash) {
   // 루엔
   if (!(num(next.gold) >= 0) || num(next.gold) > num(prev.gold)) { if (num(next.gold) !== num(prev.gold)) fixed.push('gold'); next.gold = prev.gold; }
   next.gold = int(next.gold);
-  for (const k of ['bx', 'qi', 'kills']) if (!(num(next[k]) >= 0) || num(next[k]) > num(prev[k])) next[k] = prev[k];
-  if ((!prev.qa && next.qa) || int(next.qi) !== int(prev.qi)) next._sv.qn = 0;   /* a quest taken (or another quest than before): its count starts at nothing, whatever an older quest left behind */
+  for (const k of ['bx', 'kills']) if (!(num(next[k]) >= 0) || num(next[k]) > num(prev[k])) next[k] = prev[k];
+  if (int(next.qi) !== int(prev.qi)) fixed.push('qi'); next.qi = int(prev.qi);   /* which quest one is at is the server's alone (the reward and the one-time move change it): a save can neither raise it nor lower it - going back one quest and taking its reward again, over and over, was nine times the EXP of hunting */
+  if (prev.qv != null) next.qv = prev.qv; else if (next.qv != null) next.qv = int(next.qv) >= 4 ? 4 : undefined;
+  if (!prev.qa && next.qa) next._sv.qn = 0;   /* a quest taken (or another quest than before): its count starts at nothing, whatever an older quest left behind */
   if (num(next.cbl) > num(prev.cbl)) { next.cbl = prev.cbl; fixed.push('cbl'); }
   if (num(next.qGoal) !== num(prev.qGoal)) next.qGoal = prev.qGoal;
   for (const k of ['cb', 'cdf']) next[k] = prev[k];
@@ -156,7 +158,7 @@ function fresh(data, ch) {
   const cls = clsOf(ch), kit = tagOf(ch) === 'druid' ? 'druid' : cls, d = JSON.parse(JSON.stringify(GD.S0));
   for (const k of ['nm', 'ch', 'acc', 'srv', 'ct', 'st']) if (data[k] !== undefined) d[k] = data[k];
   d.eq = {}; for (const s in KIT[kit] || {}) d.eq[s] = { id: KIT[kit][s], en: 0 }; d.kit = { [kit]: 1 }; d.eqc = cls; d.bag = []; delete d.en; delete d.off;
-  d.skl = {}; d.lv = 1; d.job = jobOf(ch, null); baseLearn(d); d._sv = { gs: 0 };
+  d.skl = {}; d.lv = 1; d.job = jobOf(ch, null); baseLearn(d); d._sv = { gs: 0 }; d.qv = 4;   /* on the present quest line from the start (legacy.js moves only those from before it) */
   return d;
 }
 

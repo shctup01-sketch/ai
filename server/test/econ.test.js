@@ -418,6 +418,14 @@ test('a quest taken starts its count at nothing: kills left over from an older q
   const next = JSON.parse(JSON.stringify(prev)); next.qa = 1; E.guard(prev, next, 0); assert.equal(next._sv.qn, 0); assert.equal(ops.op_quest(next, { qi: 3 }).err, 'not_done');
   // a count in the making is kept by an ordinary save
   next._sv.qn = 12; const n2 = JSON.parse(JSON.stringify(next)); n2._sv = undefined; E.guard(next, n2, 0); assert.equal(n2._sv.qn, 12);
-  // dropping back to an earlier quest clears it too
-  const n3 = JSON.parse(JSON.stringify(n2)); n3.qi = 2; E.guard(n2, n3, 0); assert.equal(n3._sv.qn, 0);
+  // the quest number is the server's: a save can neither lower it (to do an earlier quest again for its reward) nor raise it
+  const hi = E.fresh({ ch: 'knight_m' }, 'knight_m'); hi.lv = 69; hi.qi = 59; hi.qa = 1; hi._sv = { gs: 0, qn: 3 };
+  const back = JSON.parse(JSON.stringify(hi)); back.qi = 58; back.qa = 1; E.guard(hi, back, 0); assert.equal(back.qi, 59); assert.equal(back._sv.qn, 3);
+  for (let k = 0; k < 60; k++) ops.qk(back, E.QD[58].ev, 0, 0); assert.equal(ops.op_quest(back, { qi: 58 }).err, 'no_quest', 'the earlier quest pays nothing');
+  const up = JSON.parse(JSON.stringify(hi)); up.qi = 60; E.guard(hi, up, 0); assert.equal(up.qi, 59);
+  const z = E.fresh({ ch: 'knight_m' }, 'knight_m'), z2 = JSON.parse(JSON.stringify(z)); z2.qi = 5; E.guard(z, z2, 0); assert.equal(z2.qi, 0);
+});
+
+test('a new character is on the present quest line, and a save cannot take that mark away (the one-time move of old characters never runs on it again)', () => {
+  const d = E.fresh({ ch: 'knight_m' }, 'knight_m'); assert.equal(d.qv, 4); const n = JSON.parse(JSON.stringify(d)); delete n.qv; E.guard(d, n, 0); assert.equal(n.qv, 4); const m = JSON.parse(JSON.stringify(d)); m.qv = 0; E.guard(d, m, 0); assert.equal(m.qv, 4);
 });
