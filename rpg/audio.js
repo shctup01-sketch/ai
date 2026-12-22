@@ -202,6 +202,7 @@
   const twang = (o, t, f, v) => { os({ t, w: 'triangle', lp: 1100, fp: [[0, f * 2], [0.34, f * 1.6]], g: [[0, 0], [0.002, v * 0.7], [0.34, 0]], v: o.v, pan: o.pan }); os({ t, w: 'sawtooth', lp: 600, fp: [[0, f], [0.24, f * 0.94]], g: [[0, 0], [0.002, v * 0.5], [0.24, 0]], v: o.v, pan: o.pan });   // the bowstring as it was (the user preferred it to the plucked string)
     nz({ t, type: 'highpass', q: 0.6, fp: [[0, 2600]], g: [[0, 0], [0.001, v * 0.6], [0.03, 0]], v: o.v, pan: o.pan }); sub(o, t, 150, 70, 0.07, v * 0.6); };
   // debris falling back: pebbles bouncing
+  const clinks = (o, t, n, spread, v) => { for (let i = 0; i < n; i++) { const tt = t + (i + Math.random() * 0.7) / n * spread, f = rnd(1300, 2900); ring({ v: o.v, pan: o.pan + rnd(-0.15, 0.15) }, tt, f, rnd(0.035, 0.08), v * rnd(0.45, 1), [[1, 1, 1], [1.59, 0.6, 0.7], [2.83, 0.4, 0.5], [4.3, 0.2, 0.3]], 0.12); nz({ t: tt, type: 'highpass', q: 0.7, fp: [[0, 4200]], g: [[0, 0], [0.001, v * 0.7], [0.014, 0]], v: o.v, pan: o.pan }); } };   // links of a chain knocking together
   const debris = (o, t, n, spread, v) => { for (let i = 0; i < n; i++) { const tt = t + Math.pow(Math.random(), 0.7) * spread, f = rnd(700, 2600); nz({ t: tt, type: 'bandpass', q: 3, fp: [[0, f]], g: [[0, 0], [0.002, v * rnd(0.3, 1)], [rnd(0.02, 0.06), 0]], v: o.v, pan: o.pan + rnd(-0.3, 0.3) }); if (Math.random() < 0.4) os({ t: tt, fp: [[0, rnd(140, 260)], [0.05, 90]], g: [[0, 0], [0.002, v * 0.5], [0.06, 0]], v: o.v, pan: o.pan }); } };
 
   Object.assign(FX, {
@@ -261,6 +262,14 @@
     // 돌진 (start): a stamp, gravel spat back and the rush of the run with mail rattling
     rush(o, d) { const t = now(); d = Math.max(0.25, d || 0.4); sub(o, t, 95, 34, 0.2, 0.9); grit(o, t, 12, 0.12, 900, 3500, 0.25); nz({ t, type: 'lowpass', q: 0.6, fp: [[0, 1600], [0.15, 300]], g: [[0, 0], [0.004, 0.4], [0.18, 0]], v: o.v, pan: o.pan });
       air(o, t + 0.02, d + 0.1, 300, 1700, 900, 0.7, 0.9, 0.15); for (let i = 0; i < 8; i++) ring(o, t + 0.05 + i * d / 8 + rnd(0, 0.02), rnd(4200, 6500), 0.05, 0.02, [[1, 1, 1], [2.4, 0.5, 0.6]], 0.1); },
+    // 체인 바인드: iron chain. Every link is a small dull clink (inharmonic, very short), so a run of them rattles; under them the whoosh of the throw, the bite of the hook, the scrape of the drag
+    chainthrow(o) { const t = now(); air(o, t, 0.3, 500, 1700, 800, 0.35, 1.4, 0.1); clinks(o, t + 0.02, 9, 0.3, 0.16); },
+    chainhit(o) { const t = now(); sub(o, t, 130, 48, 0.16, 0.8); nz({ t, type: 'highpass', q: 0.7, fp: [[0, 3200]], g: [[0, 0], [0.001, 0.6], [0.04, 0]], v: o.v, pan: o.pan });
+      ring(o, t, rnd(520, 580), 0.22, 0.5, [[1, 1, 1], [1.62, 0.7, 0.7], [2.9, 0.45, 0.5], [4.4, 0.25, 0.3]], 0.25); clinks(o, t + 0.03, 5, 0.12, 0.2);
+      nz({ t: t + 0.04, type: 'bandpass', q: 14, fp: [[0, 300], [0.16, 430]], g: [[0, 0], [0.03, 0.45], [0.18, 0]], v: o.v, pan: o.pan, am: [46, 0.6] }); },   // the chain creaking as it goes taut
+    chainpull(o) { const t = now(); clinks(o, t, 16, 0.42, 0.2); nz({ t, type: 'lowpass', q: 0.7, ws: 3, fp: [[0, 500], [0.4, 260]], g: [[0, 0], [0.05, 0.5], [0.45, 0]], v: o.v, pan: o.pan, rev: 0.2 }); air(o, t, 0.4, 300, 900, 400, 0.22, 1, 0.1); },
+    chainbind(o) { const t = now(); sub(o, t, 110, 40, 0.2, 0.8); ring(o, t, rnd(430, 480), 0.3, 0.5, [[1, 1, 1], [1.62, 0.7, 0.7], [2.9, 0.45, 0.5], [4.4, 0.25, 0.3]], 0.3); for (let i = 0; i < 4; i++) clinks(o, t + 0.07 + i * 0.055, 2, 0.02, 0.22);
+      nz({ t: t + 0.3, type: 'lowpass', q: 1, fp: [[0, 700], [0.08, 200]], g: [[0, 0], [0.002, 0.7], [0.1, 0]], v: o.v, pan: o.pan }); debris(o, t + 0.32, 4, 0.12, 0.12); },   // the pin driven into the ground
     // 돌진 (impact): a full-weight collision: a deep crash, crunch, armour clang and the dust settling
     crash(o) { const t = now(); sub(o, t, 110, 26, 0.6, 1.3); sub(o, t, 55, 25, 0.9, 0.7);
       nz({ t, type: 'lowpass', q: 0.8, ws: 4, fp: [[0, 3200], [0.5, 150]], g: [[0, 0], [0.002, 1.0], [0.55, 0]], v: o.v, pan: o.pan, rev: 0.3 });

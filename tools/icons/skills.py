@@ -537,6 +537,80 @@ def skill_a_reaper(g):
     return 'arcane'
 
 
+def skill_k_chain(g):
+    # a taut chain running up to a three-clawed hook: flat links (rings) alternate with links seen edge-on (bars)
+    a = math.atan2(-0.56, 0.56)
+    c, s = math.cos(a), math.sin(a)
+    x0, y0, n, step = 0.1, 0.9, 6, 0.092
+    for k in range(n):
+        cx, cy = x0 + c * step * (k + 0.5), y0 + s * step * (k + 0.5)
+        if k % 2 == 0:
+            ell(g, cx, cy, 0.075, 0.048, a)
+            ell(g, cx, cy, 0.04, 0.017, a, 0)
+        else:
+            g.line([(cx - c * 0.05, cy - s * 0.05), (cx + c * 0.05, cy + s * 0.05)], 0.04)
+    hx, hy = x0 + c * step * n, y0 + s * step * n
+    g.line([(hx - c * 0.02, hy - s * 0.02), (hx + c * 0.12, hy + s * 0.12)], 0.05)
+    g.circle(hx + c * 0.1, hy + s * 0.1, 0.05)
+    bx, by = hx + c * 0.1, hy + s * 0.1
+    for sg in (-1, 1):   # two side claws sweeping forward and hooking back
+        pts = []
+        for i in range(13):
+            t = i / 12
+            b = a + sg * (0.15 + 2.15 * t)
+            r = 0.2 - 0.02 * t
+            pts.append((bx + c * 0.02 + math.cos(b) * r * (0.35 + 0.65 * t ** 0.5), by + s * 0.02 + math.sin(b) * r * (0.35 + 0.65 * t ** 0.5)))
+        g.line(pts[:10], 0.042)
+        g.poly([pts[9], pts[12], (pts[9][0] + c * 0.045, pts[9][1] + s * 0.045)])
+    g.poly([(bx - s * 0.03, by + c * 0.03), (bx + c * 0.26, by + s * 0.26), (bx + s * 0.03, by - c * 0.03)])   # the middle spike
+    for k, t in enumerate((0.25, 0.62)):   # strain marks off the taut chain
+        mx, my = x0 + c * 0.56 * t, y0 + s * 0.56 * t
+        for sg in (-1, 1):
+            g.line([(mx - s * sg * 0.09, my + c * sg * 0.09), (mx - s * sg * 0.14, my + c * sg * 0.14)], 0.018)
+    return 'knight'
+
+
+def skill_a_ice(g):
+    # an arrow whose head is a shard of ice, frost crystals breaking off behind it
+    arrow(g, 0.12, 0.88, 0.6, 0.4, w=0.04, head=0.02, fl=True)
+    g.poly([(0.9, 0.1), (0.72, 0.42), (0.6, 0.47), (0.53, 0.4), (0.58, 0.28)])
+    g.poly([(0.84, 0.16), (0.68, 0.38), (0.62, 0.32)], 0)
+    snowflake(g, 0.3, 0.3, 0.17, w=0.026)
+    g.circle(0.3, 0.3, 0.04)
+    for x, y, r in ((0.72, 0.7, 0.07), (0.84, 0.56, 0.045), (0.58, 0.82, 0.04)):
+        g.poly([(x, y - r * 1.5), (x + r * 0.6, y), (x, y + r * 1.5), (x - r * 0.6, y)])
+    return 'ice'
+
+
+def skill_a_sharp(g):
+    # a marksman's reticle with the arrow already in its centre
+    g.ring(0.46, 0.54, 0.33, 0.045)
+    g.ring(0.46, 0.54, 0.17, 0.035)
+    for k in range(4):
+        b = TAU * k / 4
+        g.line([(0.46 + math.cos(b) * 0.27, 0.54 + math.sin(b) * 0.27), (0.46 + math.cos(b) * 0.42, 0.54 + math.sin(b) * 0.42)], 0.04)
+    g.circle(0.46, 0.54, 0.055)
+    g.line([(0.5, 0.5), (0.86, 0.14)], 0.06, 0)
+    arrow(g, 0.9, 0.1, 0.47, 0.53, w=0.032, head=0.09, fl=True)
+    return 'archer'
+
+
+def skill_a_guide(g):
+    # an arrow carried on a current of wind: two streams winding round the shaft and curling off
+    arrow(g, 0.1, 0.78, 0.9, 0.22, w=0.036, head=0.11, fl=True)
+    for sg, ph in ((1, 0.0), (-1, 0.5)):
+        pts = []
+        for i in range(25):
+            t = i / 24
+            x, y = 0.16 + 0.6 * t, 0.74 - 0.42 * t
+            off = sg * math.sin((t * 1.5 + ph) * math.pi) * 0.17
+            pts.append((x + off * 0.573, y + off * 0.82))
+        g.line(pts, 0.03)
+        ex, ey = pts[-1]
+        g.poly(crescent(ex + 0.02, ey - sg * 0.055, 0.055, math.radians(60 if sg > 0 else -60), math.radians(300 if sg > 0 else 180), 0.03))
+    return 'archer'
+
+
 def drop(g, cx, cy, r, v=255):
     # a falling drop: round belly, pointed top
     g.circle(cx, cy, r, v)

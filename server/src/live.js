@@ -147,13 +147,13 @@ class Live {
     p.def = { lv, ac: n(m.ac, -(20 + lv * 2), 10), ev: n(m.ev, 0, 18 + lv / 3), dr: n(m.dr, 0, 6 + lv / 2), mr: n(m.mr, 0, 50 + lv) }; }
   // hits on monsters: [[id, damage, stun s, slow s], ...]. Each must reach (18 m), be within the player's hit size, and the
   // player's rate of hits; the monster's HP is the server's
-  // [id, damage, stun s, slow s, pet index (-1: the player), root s]; a pet's blow is measured from the pet, which stays near its owner
+  // [id, damage, stun s, slow s, pet index (-1: the player), root s, chill s, pull x cm, pull z cm]; a pet's blow is measured from the pet, which stays near its owner
   hits(p, m, now) {
     const W = p.realm.wild; if (!W || !Array.isArray(m.L) || p.dead) return;
     for (const h of m.L.slice(0, 24)) { if (!Array.isArray(h) || !p.hits.take(now)) continue; const mob = W.mobs.get(h[0] | 0); if (!mob || mob.dead) continue;
       const pi = h[4] == null ? -1 : h[4] | 0, pet = pi >= 0 ? (p.pets || [])[pi] : null; if (pi >= 0 && (!pet || pet.dead)) continue; const by = pet || p;
       if (Math.hypot(mob.x - by.x / 100, mob.z - by.z / 100) > 18 + mob.r) continue;
-      const v = Math.max(0, Math.min(p.cap || 0, Math.floor(+h[1] || 0))); W.hurt(p, mob, v, Math.min(5, +h[2] || 0), Math.min(8, +h[3] || 0), pet, Math.min(6, +h[5] || 0)); }
+      const v = Math.max(0, Math.min(p.cap || 0, Math.floor(+h[1] || 0))); W.hurt(p, mob, v, Math.min(5, +h[2] || 0), Math.min(8, +h[3] || 0), pet, Math.min(6, +h[5] || 0), pet ? 0 : Math.min(10, +h[6] || 0), !pet && h[7] != null && h[8] != null ? [+h[7] / 100, +h[8] / 100] : null); }
   }
   // the player's summons: [[index, x cm, z cm], ...] — those not listed are gone (fallen or sent away). Within 40 m of their owner
   petsOf(p, m) { if (!Array.isArray(m.L)) return; const was = p.pets || [], now = []; for (const r of m.L.slice(0, 6)) { if (!Array.isArray(r)) continue; const i = r[0] | 0, x = num(r[1], 1e8), z = num(r[2], 1e8); if (i < 0 || i > 5 || x == null || z == null || Math.hypot(x - p.x, z - p.z) > 4000) continue;

@@ -1264,7 +1264,7 @@ const P = { x: -1, z: -0.5, r: 0.3, dir: 0, anim: 'idle', t: 0, f: 0, hp: 0, mp:
 // ---- classes: the chosen character (S.ch, e.g. 'archer_f') decides the class; each class has its own start stats, gear, reach and skills ----
 const CLS = {
   knight: { name: '기사', main: 'str', range: 0, st: ACC.ST.knight, hp: (lv, st) => NET ? 150 + lv * (st.con >= 18 ? 15 : st.con >= 15 ? 13 : 11) : 36 + lv * (st.con >= 18 ? 18 : st.con >= 15 ? 16 : 14), mp: lv => NET ? 230 + lv * 2 : 20 + lv * 2,
-    sk: { s1: { name: '배쉬', mp: NET ? 30 : 10, cd: 5 }, s2: { name: '휠윈드', mp: NET ? 60 : 18, cd: 9 }, s3: { name: '워 크라이', mp: NET ? 40 : 15, cd: 20, msg: '워 크라이! 10초간 명중 +5, 추가 대미지 +5.' } } },
+    sk: { s1: { name: '배쉬', mp: NET ? 30 : 10, cd: 5 }, s2: { name: '체인 바인드', mp: NET ? 45 : 15, cd: 12 }, s3: { name: '워 크라이', mp: NET ? 40 : 15, cd: 20, msg: '워 크라이! 10초간 명중 +5, 추가 대미지 +5.' } } },
   archer: { name: '엘프', main: 'dex', range: 12, shot: 'arrow', st: ACC.ST.archer, hp: lv => NET ? 150 + lv * 10 : 26 + lv * 12, mp: lv => NET ? 200 + lv * 3 : 30 + lv * 4,
     sk: { s1: { name: '에임드 샷', mp: NET ? 20 : 12, cd: 4 }, s2: { name: '트리플 샷', mp: NET ? 40 : 22, cd: 8 }, s3: { name: '호크 아이', mp: NET ? 30 : 18, cd: 20, msg: '호크 아이! 300초간 치명 +10%, 사거리 +6m.' } } },
   mage: { name: '마법사', main: 'int', range: 12, shot: 'fire', st: ACC.ST.mage, hp: lv => NET ? 120 + lv * 7 : 22 + lv * 8, mp: lv => NET ? 250 + lv * 8 : 50 + lv * 10,
@@ -1788,7 +1788,8 @@ const chance = v => Math.max(0.05, Math.min(0.95, v));
 // 명중: 리니지(L1J 서버 L1Attack) 방식. 레벨끼리 견주지 않고, 공격하는 쪽의 명중(레벨 + 힘·민첩 · 무기 · 강화 · 장비 명중)을 지키는 쪽의 AC와 20면 주사위로 겨룬다.
 // 주사위 1은 언제나 빗나가고 20은 언제나 맞는다 (최저 5% · 최고 95%)
 // 캐릭터 → 몬스터: d20 + 명중 − 10 > 10 − 몬스터 AC 이면 명중. 맨몸(AC 10) 몬스터는 명중 9 이상이면 95%
-const pcHitChance = m => { const H = ST.hit + (P.buff > 0 ? 5 : 0) - (dbOn('curse') ? 5 : 0); let n = 1; for (let d = 2; d <= 19; d++) if (d + H - 10 > 10 - m.ac) n++; return n / 20; };
+const rngHit = () => CID === 'archer' && CC.range ? (known('a_sharp') ? 5 : 0) + (P.sb && P.sb.a_guide > 0 ? 10 : 0) : 0;   /* 원거리 명중: 샤프 아이(상시 +5) · 윈드 가이드(버프 +10), 활을 들었을 때만 */
+const pcHitChance = m => { const H = ST.hit + rngHit() + (P.buff > 0 ? 5 : 0) - (dbOn('curse') ? 5 : 0); let n = 1; for (let d = 2; d <= 19; d++) if (d + H - 10 > 10 - m.ac) n++; return n / 20; };
 // 버프가 얹힌 지금의 AC: 버서커 +10, 디펜스 −8
 const acNow = () => ST.ac + (P.sb && P.sb.k_berserk > 0 ? 10 : 0) - (P.sb && P.sb.k_def > 0 ? 8 : 0) - (P.sb && P.sb.n_bark > 0 ? 4 : 0);
 // 몬스터 → 캐릭터: d20 + 몬스터 레벨 + 몬스터 명중 − 1 > 지키는 값. AC 0 이상이면 지키는 값 10 − AC (사실상 95%),
@@ -2696,7 +2697,7 @@ const SKD = {
   knight: [
     { id: 's1', lv: 1, n: '배쉬', k: '단일 공격', mp0: 30, cd: 5, ic: 'skill_bash', d: '무기 대미지 + 2d12 + 10' },
     { id: 'k_shove', lv: 5, n: '실드 쇼브', k: '제어', mp0: 20, cd: 12, go: 1, d: '무기 대미지 + 1d6, 1.5초 기절 (방패 필요)' },
-    { id: 's2', lv: 10, n: '휠윈드', k: '광역', mp0: 60, cd: 9, ic: 'skill_whirl', d: '반경 2.5m 모두에게 무기 대미지 + 1d10' },
+    { id: 's2', lv: 10, n: '체인 바인드', k: '제어', mp0: 45, cd: 12, ic: 'skill_k_chain', d: '10m 안의 대상에게 갈고리 사슬을 던져 눈앞까지 끌어당긴다. 무기 대미지 + 1d10, 끌려온 적은 3초간 이동 불가 (우두머리는 끌려오지 않고 잠깐만 묶인다)' },
     { id: 's3', lv: 15, n: '워 크라이', k: '강화', mp0: 40, cd: 20, ic: 'skill_warcry', sb: 10, d: '10초간 명중 +5, 추가 대미지 +5' },
     { id: 'k_taunt', lv: 20, n: '타운트', k: '제어', mp0: 15, cd: 8, d: '반경 6m 몬스터가 6초간 나를 공격' },
     { id: 'k_def', lv: 25, n: '디펜스', k: '강화', mp0: 40, cd: 5, sb: 300, add: 1, d: '300초간 AC −8' },
@@ -2712,6 +2713,9 @@ const SKD = {
     { id: 'a_trap', lv: 5, n: '스네어 트랩', k: '제어', mp0: 25, cd: 15, d: '발밑에 덫을 놓는다. 밟은 몬스터 3초 속박 (최대 2개, 60초 유지)' },
     { id: 's2', job: 'r', lv: 10, n: '트리플 샷', k: '단일 공격', mp0: 40, cd: 0, ic: 'skill_volley', d: '화살 3발, 각 일반 공격과 같은 대미지·명중 (곁에 다른 몬스터가 있으면 나눠 쏘고, 없으면 대상 하나에 3발 모두)' },
     { id: 's3', job: 'r', lv: 15, n: '호크 아이', k: '강화', mp0: 30, cd: 30, ic: 'skill_hawkeye', sb: 300, d: '300초간 치명 +10%, 사거리 +6m' },
+    { id: 'a_sharp', lv: 20, n: '샤프 아이', k: '지속', mp0: 0, cd: 0, pas: 1, d: '활을 들고 있으면 원거리 명중 +5 (상시)' },
+    { id: 'a_guide', lv: 30, n: '윈드 가이드', k: '강화', mp0: 30, cd: 5, sb: 300, d: '바람이 화살을 이끈다. 300초간 원거리 명중 +10 (활 필요)' },
+    { id: 'a_ice', lv: 35, n: '프로즌 애로우', k: '제어', mp0: 35, cd: 12, d: '서리 화살 한 발. 대상의 마법 저항(MR)과 레벨에 따라 회피하거나 빙결된다. 맞으면 활 대미지 + 1d8, 빙결된 적은 10초간 이동 속도·공격 속도 −80% (우두머리 5초)' },
     { id: 'a_roll', job: 'r', lv: 20, n: '백 롤', k: '이동', mp0: 20, cd: 10, d: '5m 뒤로 구르고 1초간 회피 +10' },
     { id: 'a_frost', job: 'r', lv: 25, n: '프로스트 트랩 리프', k: '제어 · 이동', mp0: 45, cd: 16, add: 1, d: '제자리에 얼음 덫을 던지고 뒤로 6m 재빨리 물러난다. 덫이 터지면 반경 2m 몬스터 2.5초 빙결 + 4초 둔화' },
     { id: 'a_rain', job: 'r', lv: 30, n: '애로우 레인', k: '광역', mp0: 70, cd: 12, d: '활 사거리 안 대상 지점 반경 4.5m에 3초간 초당 활 대미지 × 0.7' },
@@ -2764,7 +2768,7 @@ function baseLearn(quiet) { if (NET) return; for (const s of SKL) if (s.src === 
 const BKSV = { 5: 100, 10: 300, 15: 800, 20: 3000, 25: 6000, 30: 10000, 35: 20000, 40: 30000, 45: 50000, 50: 80000, 55: 120000, 60: 200000, 65: 320000, 70: 500000 };
 // 스킬을 얻는 길은 셋: 기본 제공 (그 레벨이 되면 저절로) · 상점 판매 (아무 마을 상인의 '스킬북' 칸, 비싸다) · 드랍 전용 (정해진 몬스터 한 종만, 20만 마리에 1번)
 // 드랍 전용 책은 몬스터마다 한 권씩만 겹치지 않게 나눠 두었다 (드랍 표 DROP의 'bk_' 항목, tools/drops/build.py BOOKDROP). 다른 직업 책도 떨어지고, 상인이 아주 비싸게 사 준다
-const SKSRC = { knight: { base: 'k_shove s2 s3', shop: 'k_taunt k_def k_wall k_guard' }, archer: { base: 'a_trap s2 s3 n_bark', shop: 'a_roll a_frost n_eagle n_regen' }, mage: { base: 'm_mshield m_heal m_frost', shop: 'm_chain m_blink m_haste m_tornado s2 m_gheal m_mheal' } };
+const SKSRC = { knight: { base: 'k_shove s2 s3', shop: 'k_taunt k_def k_wall k_guard' }, archer: { base: 'a_trap s2 s3 n_bark', shop: 'a_roll a_frost n_eagle n_regen a_sharp a_guide a_ice' }, mage: { base: 'm_mshield m_heal m_frost', shop: 'm_chain m_blink m_haste m_tornado s2 m_gheal m_mheal' } };
 const BKBUY = { 15: 100000, 20: 150000, 25: 250000, 30: 400000, 35: 600000, 50: 1200000 };   // 상점에서 사는 값
 const BKSELL = { 15: 500000, 25: 800000, 30: 1000000, 35: 1500000, 40: 2000000, 45: 2500000, 50: 3000000, 55: 4000000, 60: 5000000, 65: 6000000, 70: 8000000 };   // 드랍 전용 책을 상인에게 팔 때 값
 const skSrc = (c, s) => s.lv <= 1 || s.gift ? 'base' : SKSRC[c].base.split(' ').includes(s.id) ? 'base' : SKSRC[c].shop.split(' ').includes(s.id) ? 'shop' : 'drop';
@@ -3175,6 +3179,27 @@ function mouseAt(maxR) { if (!UI.pc || !MW.on || AUTOQ) return null; let [x, z] 
 /* other players' skills (online): mine is told to the server as which skill and where; theirs come back in the snapshot and are
    drawn by ghostCast for show only. How much is drawn goes by fxTier: 0 full (aimed at me or at my target), 1 middle (close by), 2 light (the rest) */
 const SKNET = (() => { const L = []; for (const c of Object.keys(SKD).sort()) for (const k of SKD[c]) if (!L.includes(k.id)) L.push(k.id); return L; })();
+// ---- 체인 바인드 (the knight's s2): a hooked chain is thrown, bites, goes taut, drags the monster in and leaves it bound for 3 s ----
+// kchain fx: st 0 flying out · 1 bitten (taut, ringing) · 2 dragging · 3 slack · the last 0.2 s it is hauled back.  T.pl: the drag (CHN moves the monster along it)
+const CHN = { R: 10, list: [] };
+function chainCast() { const s = SKI.s2, st = SK.s2; if (st.t > 0 || P.dead || sbOn('m_stop') || P.dash || P.aim) return false; if (!known('s2')) { toast(`아직 배우지 않은 스킬입니다 (${SKBOOK[CID]} · Lv${s.lv})`); return false; } if (heavy()) return false; const mp = skMp(s); if (P.mp < mp) { log('MP가 부족합니다.'); return false; }
+  let T = P.target && !P.target.dead ? P.target : aimMob(); if (!T || (T.kind !== 'wolf' && T.kind !== 'scare')) { log('대상이 없습니다.'); return false; } const d0 = Math.hypot(T.x - P.x, T.z - P.z);
+  if (d0 > CHN.R + (T.r || 0.3)) { log('사슬이 닿지 않습니다. (10m 안)'); return false; } if (!clearLine(P.x, P.z, T.x, T.z)) { log('사이가 가로막혀 사슬을 던질 수 없습니다.'); return false; }
+  P.mp -= mp; st.t = s.cd; P.cool = Math.max(P.cool, 0.6); P.target = T; P.goal = null; P.path = null; P.wantSkill = null; P.engage = false; P.dir = dirOf(T.x - P.x, T.z - P.z); P.anim = 'atk'; P.t = 0; P.done = { 2: 1, 4: 1, 5: 1 }; P.swing = 'k_chain'; P.atkT = clock + 1.6;
+  const th = 0.1 + d0 * 0.016, F = { t: 'kchain', src: P, m: T, x: P.x, z: P.z, life: th + 1.3, th, st: 0 }; addFx(F); SND.play('chainthrow', P.x, P.z); skAfter(th, () => chainLatch(F));
+  if (LIV && LIV.ws) { const k = SKNET.indexOf('s2'); if (k >= 0) livSend({ t: 'sk', k, x: Math.round(T.x * 100), z: Math.round(T.z * 100) }); } return true; }
+function chainLatch(F) { const T = F.m, back = () => { F.st = 3; F.ht = F.age; F.life = F.age + 0.22; }; if (!T || T.dead || P.dead) return back();
+  const r = wRoll(T); r.v += dice(1, 10); const fix = T.kind !== 'wolf' || isBoss(T) || !!(MT[T.type] || {}).dragon; F.st = 1; F.lt = F.age;
+  skHit(T, r, { root: fix ? 3 : 0.6, big: 1, col: '#ffe0a8' }); SND.play('chainhit', T.x, T.z); HIT.stop = Math.max(HIT.stop, 0.07); shake = Math.max(shake, 5); if (T.dead) return back();
+  if (fix) { F.life = F.age + 0.8; skAfter(0.45, () => { F.st = 3; F.ht = F.age; }); if (T.kind === 'wolf') { addFx({ t: 'kbind', m: T, x: T.x, z: T.z, life: Math.max(0.5, T.rootT || 0.9), ux: 0, uz: 0 }); log(`${mname(T)}은(는) 끌려오지 않습니다.`); } return; }
+  /* dragged along the straight line toward the knight, as far as the ground is open, to just in front of him */
+  const dx = P.x - T.x, dz = P.z - T.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, stop = 1.15 + (T.r || 0.3) + P.r, rr = Math.min(T.r || 0.3, 0.3); let L = 0; for (let q = 0.2; q <= d - stop + 1e-6; q += 0.2) { if (blocked(T.x + ux * q, T.z + uz * q, rr)) break; L = q; }
+  const pd = 0.16 + L * 0.032; F.life = F.age + 0.12 + pd + 0.6; T.rootT = Math.max(T.rootT || 0, 0.2 + pd + 3);
+  skAfter(0.12, () => { if (T.dead) return back(); F.st = 2; T.pl = { x0: T.x, z0: T.z, x1: T.x + ux * L, z1: T.z + uz * L, t: 0, dur: pd, ux, uz, dt: 0, F }; CHN.list.push(T); T.plS = [T.pl.x1, T.pl.z1]; if (T.sv) svmHit(T, -1, 1); SND.play('chainpull', T.x, T.z); }); }
+function chainTick(dt) { for (let i = CHN.list.length - 1; i >= 0; i--) { const m = CHN.list[i], q = m.pl; if (!q || m.dead) { if (q && q.F) { q.F.st = 3; q.F.ht = q.F.age; } m.pl = null; CHN.list.splice(i, 1); continue; }
+    q.t += dt; const u = Math.min(1, q.t / q.dur), e = 1 - Math.pow(1 - u, 2.3);   /* a hard jerk at first, easing as it arrives */ m.x = q.x0 + (q.x1 - q.x0) * e; m.z = q.z0 + (q.z1 - q.z0) * e; m.dir = dirOf(q.ux, q.uz); m.path = null; m.stunT = Math.max(m.stunT || 0, 0.06); if (m.anim === 'walk' || m.anim === 'atk') { m.anim = 'hit'; m.t = 0; }
+    q.dt += dt; if (q.dt > 0.045 && u < 1) { q.dt = 0; addFx({ t: 'puff', x: m.x - q.ux * 0.25 + (Math.random() - 0.5) * 0.3, z: m.z - q.uz * 0.25 + (Math.random() - 0.5) * 0.3, life: 0.5, r: 0.36 + (m.r || 0.3) * 0.5 }); }
+    if (u >= 1) { m.pl = null; CHN.list.splice(i, 1); m.rootT = 3; m.home = m.home && m.state !== 'chase' ? [m.x, m.z] : m.home; if (m.sv) svmHit(m, -1, 1); if (q.F) { q.F.st = 3; q.F.ht = q.F.age; } addFx({ t: 'kbind', m, x: m.x, z: m.z, life: 3.05, ux: q.ux, uz: q.uz }); SND.play('chainbind', m.x, m.z); shake = Math.max(shake, 4); for (let j = 0; j < 5; j++) { const an = j * 1.2566; addFx({ t: 'puff', x: m.x + Math.cos(an) * 0.5, z: m.z + Math.sin(an) * 0.5, life: 0.5, r: 0.4 }); } } } }
 function castSk(id, inR) { const st = SK[id], t0 = st ? st.t : 0, f0 = fx.length, s0 = SOBJ.length, ok = castSk0(id, inR);
   if (ok && LIV && LIV.ws && st && st.t > 0 && !(t0 > 0)) { let x = P.x, z = P.z; const o = SOBJ.length > s0 ? SOBJ[SOBJ.length - 1] : null, T = P.target && !P.target.dead ? P.target : null, f = fx.length > f0 ? fx.slice(f0).find(q => isFinite(q.x) && isFinite(q.z) && Math.hypot(q.x - P.x, q.z - P.z) > 0.5) : null;
     if (o && isFinite(o.x)) { x = o.x + (o.dx || 0) * 6; z = o.z + (o.dz || 0) * 6; } else if (T && Math.hypot(T.x - P.x, T.z - P.z) < 20) { x = T.x; z = T.z; } else if (f) { x = f.x; z = f.z; }
@@ -3199,6 +3224,7 @@ function ghostCast(r) { const e = LIV.ents.get(r[0]), id = SKNET[r[1]]; if (!e |
     case 'm_meteor': add({ t: 'meteor', x, z, life: MET_WAIT }); skAfter(MET_WAIT, () => { flash(5.5, 0.8); if (!lite) { GHO = g; fireBurst(x, z, true); GHO = 0; } }); break;
     case 'm_hole': so({ t: 'hole', x, z, r: 20, life: 6, snd: 0.4 }); break;
     case 'm_blizzard': iceTex(); snowTex(); so({ t: 'bliz', x: e.x, z: e.z, r: 18, life: 4.6, tick: 0.45, snd: 1.4 }); break;
+    case 's2': if (/^knight/.test(e.type || '') && d > 0.8) { let m = null, bd = 2.5; for (const q of mobs) { if (q.dead || q.kind !== 'wolf') continue; const dd = Math.hypot(q.x - x, q.z - z); if (dd < bd) { bd = dd; m = q; } } const th = 0.1 + d * 0.016; add({ t: 'kchain', src: e, m, x: e.x, z: e.z, x1: x, z1: z, life: th + (lite ? 0.75 : 1.0), th, st: 0, gh: 1 }); } break;
     case 'k_taunt': add({ t: 'taunt', x: e.x, z: e.z, life: 1.0 }); break;
     case 'k_shove': add({ t: 'shove', x, z, life: 0.45, dir: e.dir }); break;
     case 'k_charge': add({ t: 'dashtr', x: e.x, z: e.z, x1: x, z1: z, life: 0.7 }); break;
@@ -3242,6 +3268,13 @@ function castSk0(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) re
         skAfter(0.04 + u / 36, () => { if (m.dead) return; const r = wRoll(m); r.v += dice(3, 8) + Math.floor(S.lv / 4); skHit(m, r, { big: 1, col: '#e4ffb4' }); }); } return true; }
     case 'a_mark': { if (!needT(14)) return false; pay(); swing('skill'); T.markT = 15; SND.play('mark', T.x, T.z); addFx({ t: 'mark', x: T.x, z: T.z, life: 0.8, m: T }); log(`${mname(T)}에게 헌터즈 마크를 남겼습니다.`); return true; }
     case 'a_wind': { pay(); P.sb[id] = s.sb; buffFx(id); log(`${s.n}! ${s.d}`); return true; }
+    case 'a_guide': { if (!CC.range) { toast('활을 들어야 쓸 수 있습니다'); return false; } pay(); P.sb[id] = s.sb; buffFx('a_wind'); log(`${s.n}! ${s.d}`); return true; }
+    /* 프로즌 애로우: one frost arrow. Whether it takes goes by the target's MR and level (magHit, as for spells): dodged altogether, or hit and frozen stiff */
+    case 'a_ice': { if (!CC.range) { toast('활을 들어야 쓸 수 있습니다'); return false; } if (!needT(CC.range + (sbOn('s3') ? 6 : 0) + 1)) return false; pay(); swing(); SND.play('aimshot', P.x, P.z); const d0 = Math.hypot(T.x - P.x, T.z - P.z);
+      skAfter(0.2, () => { shots.push(Object.assign(shotOrg(P, LK), { T, mult: 0, big: true, aoe: 0, wait: 0, kind: 'arrow', sp: 34, age: 0, vis: 1, ice: 1, src: P })); });
+      skAfter(0.2 + d0 / 34, () => { if (T.dead) return; if (Math.random() > magHit(T)) { addNum(T, 0, 'miss'); if (T.kind === 'wolf') { T.state = 'chase'; T.prov = clock + 8; pcAggro(T); } log(`${mname(T)}이(가) 서리 화살을 피했습니다.`); return; }
+        const r = wRoll(T); r.v += dice(1, 8); skHit(T, r, { big: 1, col: '#bfe6ff' }); if (T.dead || T.kind !== 'wolf') return; const sec = isBoss(T) || (MT[T.type] || {}).dragon ? 5 : 10; T.chillT = Math.max(T.chillT || 0, sec); T.chS = sec; T.frzT = Math.max(T.frzT || 0, 0.3); if (T.sv) svmHit(T, -1, 1);
+        SND.play('frosthit', T.x, T.z); addFx({ t: 'iceburst', x: T.x, z: T.z, life: 0.5, r: 0.9 }); log(`${mname(T)}이(가) 얼어붙었습니다. (${sec}초간 이동·공격 속도 −80%)`); }); return true; }
     case 'a_reaper': { if (P.hp <= s.hp + 1) { toast('생명력이 부족합니다'); return false; } pay(); P.hp -= s.hp; P.hurtT = Math.max(P.hurtT, 0.3); P.sb[id] = s.sb; buffFx(id); log(`${s.n}! ${s.d}`); return true; }   // 스틸 화살 (id는 예전 사신의 화살 그대로: 배운 스킬·책·단축창이 이어진다)
     // ---------------- mage
     case 'm_mshield': { pay(); P.sb[id] = s.sb; P.ms = 20 + S.lv * 3; buffFx(id); log(`Mana Shield: 피해 ${P.ms} 흡수`); return true; }
@@ -3277,6 +3310,7 @@ function updateSkills(dt) {
   dbTick(dt);
   if (!P.sb) P.sb = {}; for (const k in P.sb) if (P.sb[k] > 0 && (P.sb[k] -= dt) <= 0) { P.sb[k] = 0; if (k === 'm_mshield') P.ms = 0; if (k === 'm_stop') { SND.play('resume', P.x, P.z); P.mp = Math.min(ST.maxMp, P.mp + ST.maxMp * 0.3); log('시간이 다시 흐릅니다. (MP 30% 회복)'); } else if (SKI[k] && SKI[k].sb) log(`${SKI[k].n}의 효과가 끝났습니다.`); }
   for (let i = SKQ.length - 1; i >= 0; i--) if ((SKQ[i].t -= dt) <= 0) { const q = SKQ.splice(i, 1)[0]; q.fn(); }
+  if (CHN.list.length) chainTick(dt);
   if (P.ghosts) { for (const q of P.ghosts) q.a -= dt * 1.5; P.ghosts = P.ghosts.filter(q => q.a > 0); if (!P.ghosts.length) P.ghosts = null; }
   if (P.dash) { const D = P.dash; D.t += dt; const u = Math.min(1, D.t / D.dur), e = 1 - (1 - u) * (1 - u); P.x = D.x0 + (D.x1 - D.x0) * e; P.z = D.z0 + (D.z1 - D.z0) * e; P.hop = D.hop ? Math.sin(u * Math.PI) * D.hop : 0;
     if (D.fx) { const F = D.fx; F.gt += dt; F.dt += dt; if (F.gt > 0.03) { F.gt = 0; (P.ghosts || (P.ghosts = [])).push({ x: P.x, z: P.z, f: P.f, anim: P.anim, dir: P.dir, a: 0.62 }); } if (F.dt > 0.07) { F.dt = 0; addFx({ t: 'puff', x: P.x - F.dx * 0.35 + (Math.random() - 0.5) * 0.3, z: P.z - F.dz * 0.35 + (Math.random() - 0.5) * 0.3, life: 0.5, r: 0.38 }); } }
@@ -3306,7 +3340,7 @@ function updateSkills(dt) {
       if (o.boom < 0) { let n = dt * 70; while (n > 0) { if (n < 1 && Math.random() > n) break; n--; const a = Math.random() * 6.283, r = Math.random() * 0.8; emberAt(o.x + Math.cos(a) * r, o.z + Math.sin(a) * r, 0.3 + Math.random() * 4.5, Math.cos(a) * 0.6, Math.sin(a) * 0.6, 4 + Math.random() * 3, 0.5 + Math.random() * 0.5); } }
       else if (Math.random() < dt * 30) { const a = Math.random() * 6.283; emberAt(o.x + Math.cos(a) * 1.7, o.z + Math.sin(a) * 1.7, 0.05, 0, 0, 2.5, 0.45); } } }
   if (GHSK != null) { shake = GHSK; GHSK = null; } GHO = 0;
-  for (const m of mobs) { if (m.dead) continue; if (m.rootT > 0) m.rootT -= dt; if (m.frzT > 0) m.frzT -= dt; if (m.markT > 0) m.markT -= dt; if (m.burnT > 0) m.burnT -= dt; if (m.tauntT > 0) { m.tauntT -= dt; if (m.state !== 'chase') { m.state = 'chase'; m.prov = clock + 2; } } } }
+  for (const m of mobs) { if (m.dead) continue; if (m.rootT > 0) m.rootT -= dt; if (m.frzT > 0) m.frzT -= dt; if (m.chillT > 0) m.chillT -= dt; if (m.markT > 0) m.markT -= dt; if (m.burnT > 0) m.burnT -= dt; if (m.tauntT > 0) { m.tauntT -= dt; if (m.state !== 'chase') { m.state = 'chase'; m.prov = clock + 2; } } } }
 
 // ================= 엘프 전직 (Lv10): 레인저(전투 계열) · 드루이드(자연 계열) + 소환수 =================
 // 드루이드의 소환수는 주인과 경험치를 나눠 갖고(사냥 경험치를 주인과 나와 있는 소환수가 똑같이 나눈다) 따로 자란다: 아기(Lv1~9) → 어린(Lv10~24) → 다 자란(Lv25~) 모습.
@@ -3494,6 +3528,7 @@ function useSkill(id) {
   if (id === 'pot') { if (potN() <= 0) { log('체력 물약이 없습니다.'); return; } quaff(hpPick()); return; }
   if (heavy()) return;
   if (P.mp < skMp(SKI[id] || s)) { log('MP가 부족합니다.'); return; }
+  if (id === 's2' && CID === 'knight' && !NET) { chainCast(); return; }
   if (id === 's3' && CID !== 'knight') { P.mp -= skMp(SKI.s3); s.t = s.cd; P.sb.s3 = SKI.s3.sb; buffFx(CID === 'mage' ? 'focus' : 'hawk'); log(`${SKI.s3.n}! ${SKI.s3.d}`); if (NET) netSwing('s3', null); return; }
   if (id === 's3') { P.mp -= s.mp; s.t = s.cd; P.buff = 10; P.sb.s3 = 10; buffFx('cry'); log(s.msg); if (NET) netSwing('s3', null); return; }
   if (id === 's2' && CID === 'mage') { const ma = mouseAt(14); if (ma) { let b = null, bd = 3.2; for (const m of alive(ma[0], ma[1], 3.2)) { const d = Math.hypot(m.x - ma[0], m.z - ma[1]); if (d < bd) { bd = d; b = m; } } if (b) P.target = b; } }
@@ -3710,13 +3745,13 @@ function updateMobs(dt) {
     if (m.state === 'chase' && dP > (m.seek ? 60 : 24)) { m.state = 'idle'; m.seek = 0; m.home = [m.x, m.z]; m.wait = 1 + Math.random() * 2; }
     let mv = 0, vx = 0, vz = 0;
     if (!busy) {
-      if (m.state === 'chase') { const dx = Q.x - m.x, dz = Q.z - m.z, rg = mobRng(m); if (T.dragon && dragonFar(m, dP, dx, dz)) { } else if (rg ? dP > rg || !clearLine(m.x, m.z, Q.x, Q.z) : dP > 0.9 + m.r + Q.r) { vx = dx / dP; vz = dz / dP; mv = mobPace(T); if (m.seek && dP <= 10) m.seek = 0; } else { m.dir = dirOf(dx, dz); if (m.cool <= 0) { m.anim = 'atk'; m.t = 0; m.done = {}; m.cool = 1.7 + Math.random() * 0.5; if (T.dragon) dragonPick(m); } } }
+      if (m.state === 'chase') { const dx = Q.x - m.x, dz = Q.z - m.z, rg = mobRng(m); if (T.dragon && dragonFar(m, dP, dx, dz)) { } else if (rg ? dP > rg || !clearLine(m.x, m.z, Q.x, Q.z) : dP > 0.9 + m.r + Q.r) { vx = dx / dP; vz = dz / dP; mv = mobPace(T); if (m.seek && dP <= 10) m.seek = 0; } else { m.dir = dirOf(dx, dz); if (m.cool <= 0) { m.anim = 'atk'; m.t = 0; m.done = {}; m.cool = (1.7 + Math.random() * 0.5) * (m.chillT > 0 ? 5 : 1); if (T.dragon) dragonPick(m); } } }
       else if (m.state === 'home') { const dx = m.home[0] - m.x, dz = m.home[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.5) m.state = 'idle'; else { vx = dx / d; vz = dz / d; mv = mobPace(T); } }
       else if (m.state === 'wander') { const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.35) { m.state = 'idle'; m.wait = 2 + Math.random() * 4; } else { vx = dx / d; vz = dz / d; mv = mobPace(T); } }
       else { m.wait -= dt; if (m.wait <= 0) { /* a stroll goes only where the whole way is open (not just the far end): up to five places are tried, so a monster beside a wall turns toward the open side */ let ok = false; for (let i = 0; i < 5 && !ok; i++) { const a = Math.random() * 6.28, r = 1 + Math.random() * 3; m.wt = [m.home[0] + Math.cos(a) * r, m.home[1] + Math.sin(a) * r]; { const k = dirOf(m.wt[0] - m.x, m.wt[1] - m.z), d = Math.hypot(m.wt[0] - m.x, m.wt[1] - m.z); m.wt = [m.x + DSX[k] * d, m.z + DSZ[k] * d]; } ok = !blocked(m.wt[0], m.wt[1], 0.5) && clearLine(m.x, m.z, m.wt[0], m.wt[1]); } m.state = ok ? 'wander' : 'idle'; m.wait = 1; m.wst = 0; } }
       // a monster going for the hero (or home) that is held up by a rock, a tree or a wall finds its way round: it asks for a path and walks it
       // until it sees its target in a straight line again
-      if (m.slowT > 0) mv *= 0.5; if (m.rootT > 0) mv = 0;
+      if (m.chillT > 0) mv *= 0.2; else if (m.slowT > 0) mv *= 0.5; if (m.rootT > 0) mv = 0;
       const go = mv && (m.state === 'chase' || m.state === 'home'), tx = m.state === 'chase' ? Q.x : m.home[0], tz = m.state === 'chase' ? Q.z : m.home[1];
       if (go && !m.path && clock > (m.losT || 0)) { if (pfT !== clock) { pfT = clock; pfN = 1; } /* one way-finding a frame for the whole pack (three at once was a visible hitch when a group gave chase); whoever is left asks again next frame */ if (Math.hypot(tx - m.x, tz - m.z) > 1.2 && !clearLine(m.x, m.z, tx, tz)) { if (pfN > 0) { pfN--; m.losT = clock + 0.35 + Math.random() * 0.2; const np = findPath(m.x, m.z, tx, tz); if (np && np.length) { m.path = np; m.pathT = clock + 2; } } } else m.losT = clock + 0.35 + Math.random() * 0.2; }
       if (go && m.path && clock > m.pathT && (pfT === clock || (pfT = clock, pfN = 1)) && pfN > 0 && !clearLine(m.x, m.z, tx, tz)) { pfN--; const np = findPath(m.x, m.z, tx, tz); m.path = np && np.length ? np : null; m.pathT = clock + 2; }   // the hero moves: the way is looked up again as it goes
@@ -3852,6 +3887,53 @@ function fxWhirl(c, o, k, e, M) { const [X, Y] = toScr(o.x, o.z, 0.95), [Xg, Yg]
   const tx = X + Math.cos(head) * R, ty = Y + Math.sin(head) * R * SP; fxSp(c, 'glow', '#cfe4ff', tx, ty, 1.5 * M, 1.5 * M, 0, fade * 0.8); fxSp(c, 'star', '#ffffff', tx, ty, 1.5 * M, 1.5 * M, head * 2, fade); fxSp(c, 'glow', '#ffffff', tx, ty, 0.5 * M, 0.5 * M, 0, fade);
   for (let i = 0; i < 9; i++) { const born = (i / 9) * 0.7; if (k < born) continue; const u = (k - born) / 0.3; if (u >= 1) continue; const ha = a0 + dir * (0.6 + (1 - (1 - born) * (1 - born)) * 6.6), ta = ha + dir * Math.PI / 2, d = u * (0.9 + (i % 3) * 0.35) * M, px = X + Math.cos(ha) * R + Math.cos(ta) * d + Math.cos(ha) * d * 0.5, py = Y + (Math.sin(ha) * R + Math.sin(ta) * d + Math.sin(ha) * d * 0.5) * SP - u * (1 - u) * 0.5 * M, sz = (0.36 - u * 0.2) * M; fxSp(c, 'glow', i % 2 ? '#ffe2a8' : '#ffffff', px, py, sz, sz, 0, (1 - u) * 0.95); }
   for (let i = 0; i < 6; i++) { const an = a0 + i * 1.047 + dir * e * 1.3, rr = (1.0 + e * 1.7) * M, px = Xg + Math.cos(an) * rr, py = Yg + Math.sin(an) * rr * SP - e * 0.25 * M; c.globalCompositeOperation = 'source-over'; fxIm(c, FX2.smoke, px, py, (0.7 + e * 0.9) * M, (0.5 + e * 0.6) * M, an, (1 - k) * 0.4 * Math.min(1, k * 6)); c.globalCompositeOperation = 'lighter'; } }
+// ---- the knight's chain, drawn link by link ----
+// Every second link is seen flat (an oval ring), the ones between edge-on (a bar): that is what makes it read as a chain and not a rope. The four sprites are painted once.
+const KCH = { a: null, b: null, hook: null, pin: null };
+function kchSprites() { if (KCH.a) return; const iron = (x, y0, y1) => { const g = x.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#e6dfd0'); g.addColorStop(0.3, '#a09a8e'); g.addColorStop(0.62, '#5a5650'); g.addColorStop(1, '#2b2926'); return g; };
+  KCH.a = snap(44, 28, x => { x.lineWidth = 8.6; x.strokeStyle = '#15110d'; x.beginPath(); x.ellipse(22, 14, 15.2, 7.8, 0, 0, 6.2832); x.stroke(); x.lineWidth = 5.4; x.strokeStyle = iron(x, 3, 25); x.beginPath(); x.ellipse(22, 14, 15.2, 7.8, 0, 0, 6.2832); x.stroke();
+    x.lineWidth = 1.3; x.lineCap = 'round'; x.strokeStyle = 'rgba(255,250,236,.8)'; x.beginPath(); x.ellipse(22, 13.2, 15, 7.4, 0, 3.55, 5.5); x.stroke(); x.strokeStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(22, 14.9, 15, 7.4, 0, 0.5, 2.6); x.stroke(); });
+  KCH.b = snap(44, 28, x => { x.lineCap = 'round'; x.lineWidth = 9.4; x.strokeStyle = '#15110d'; x.beginPath(); x.moveTo(9, 14); x.lineTo(35, 14); x.stroke(); x.lineWidth = 6.2; x.strokeStyle = iron(x, 10.5, 17.5); x.beginPath(); x.moveTo(9, 14); x.lineTo(35, 14); x.stroke();
+    x.lineWidth = 1.2; x.strokeStyle = 'rgba(255,250,236,.75)'; x.beginPath(); x.moveTo(10, 12.3); x.lineTo(33, 12.3); x.stroke(); });
+  /* the hook: a three-clawed grapnel, pointing right (+x) */
+  KCH.hook = snap(72, 52, x => { const claws = w => { x.lineWidth = w; x.beginPath(); x.moveTo(6, 26); x.lineTo(40, 26); x.stroke(); for (const sg of [-1, 0, 1]) { x.beginPath(); x.moveTo(34, 26); if (sg) { x.bezierCurveTo(50, 26 + sg * 4, 66, 26 + sg * 12, 56, 26 + sg * 22); x.lineTo(47, 26 + sg * 17); } else { x.lineTo(68, 26); } x.stroke(); } };
+    x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#15110d'; claws(9); x.strokeStyle = iron(x, 4, 48); claws(5.6); x.strokeStyle = 'rgba(255,250,236,.7)'; x.lineWidth = 1.3; x.beginPath(); x.moveTo(8, 24.3); x.lineTo(60, 24.3); x.stroke();
+    x.fillStyle = '#15110d'; x.beginPath(); x.arc(36, 26, 6.5, 0, 6.2832); x.fill(); x.fillStyle = iron(x, 20, 32); x.beginPath(); x.arc(36, 26, 4.6, 0, 6.2832); x.fill(); });
+  /* the pin driven into the ground, head up */
+  KCH.pin = snap(20, 40, x => { x.fillStyle = '#15110d'; x.beginPath(); x.moveTo(3, 3); x.lineTo(17, 3); x.lineTo(17, 10); x.lineTo(13, 10); x.lineTo(10.5, 38); x.lineTo(9.5, 38); x.lineTo(7, 10); x.lineTo(3, 10); x.closePath(); x.fill(); const g = x.createLinearGradient(3, 0, 17, 0); g.addColorStop(0, '#d6cfc0'); g.addColorStop(0.5, '#7c776e'); g.addColorStop(1, '#34312d'); x.fillStyle = g; x.beginPath(); x.moveTo(4.6, 4.5); x.lineTo(15.4, 4.5); x.lineTo(15.4, 8.6); x.lineTo(12, 8.6); x.lineTo(10, 34); x.lineTo(8.2, 8.6); x.lineTo(4.6, 8.6); x.closePath(); x.fill(); }); }
+const kchLink = (c, i, X, Y, an, lw, al) => { c.globalAlpha = al; c.translate(X, Y); c.rotate(an); c.drawImage(i & 1 ? KCH.b : KCH.a, -lw / 2, -lw * 0.318, lw, lw * 0.636); c.rotate(-an); c.translate(-X, -Y); };
+const KPT = new Float32Array(2 * 34);
+function fxKChain(c, o, z) { const S0 = o.src; if (!S0 || c === NUL) return; kchSprites(); const M = PPM * z, m = o.m && !o.m.dead ? o.m : null, age = o.age, th = o.th, da = (S0.dir || 0) * Math.PI / 4, ax = S0.x + Math.sin(da) * 0.32, az = S0.z + Math.cos(da) * 0.32, ah = 1.4;
+  if (o.gh) { o.st = age < th ? 0 : age < th + 0.5 ? 2 : 3; if (o.st === 3 && o.ht == null) o.ht = th + 0.5; }
+  const tx = m ? m.x : o.x1 != null ? o.x1 : ax, tz = m ? m.z : o.z1 != null ? o.z1 : az, tH = m && m.kind === 'wolf' ? mobC(m) : 0.9, st = o.st; let bx = tx, bz = tz, bh = tH, sag = 0.012, wav = 0, vib = 0, taut = 1, al = 1;
+  if (!st) { const u = Math.min(1, age / th), e = 1 - Math.pow(1 - u, 1.7); bx = ax + (tx - ax) * e; bz = az + (tz - az) * e; bh = ah + (tH - ah) * e + Math.sin(u * Math.PI) * 0.32; sag = 0.05 + 0.26 * (1 - u); wav = 0.2 * (1 - u * 0.8); taut = 0; }
+  else if (st === 1) { vib = 0.075 * Math.exp(-(age - (o.lt || 0)) * 15); }
+  else if (st === 2) { vib = 0.018; }
+  else { const q = Math.min(1, (age - (o.ht != null ? o.ht : age)) / 0.3); sag = 0.012 + 0.2 * q; taut = 1 - q; vib = 0.03 * (1 - q); }
+  const rt = o.life - 0.2; if (age > rt) { const u = Math.min(1, (age - rt) / 0.2), e = u * u; bx += (ax - bx) * e; bz += (az - bz) * e; bh += (ah - bh) * e; sag *= 1 - u; wav = 0.14 * (1 - u); taut = 0; al = 1 - u * u * 0.7; }
+  const Lw = Math.hypot(bx - ax, bz - az); if (Lw < 0.15) return; const px = -(bz - az) / Lw, pz = (bx - ax) / Lw, K = Math.max(6, Math.min(32, Math.ceil(Lw / 0.4))), drop = sag * Math.min(Lw, 7) * 2.2;
+  c.save(); c.globalCompositeOperation = 'source-over';
+  if (!o.gh || o.g < 3) { c.globalAlpha = 0.2 * al; c.strokeStyle = '#000'; c.lineWidth = Math.max(1, 0.07 * M); c.lineCap = 'round'; c.beginPath(); for (let i = 0; i <= K; i++) { const s = i / K, off = Math.sin(s * 10 - age * 40) * wav * Math.sin(Math.PI * s), [X, Y] = toScr(ax + (bx - ax) * s + px * off, az + (bz - az) * s + pz * off, 0.02); if (i) c.lineTo(X, Y); else c.moveTo(X, Y); } c.stroke(); }
+  for (let i = 0; i <= K; i++) { const s = i / K, off = Math.sin(s * 10 - age * 40) * wav * Math.sin(Math.PI * s) + Math.sin(Math.PI * s * 3) * Math.cos(age * 85) * vib, [X, Y] = toScr(ax + (bx - ax) * s + px * off, az + (bz - az) * s + pz * off, Math.max(0.06, ah + (bh - ah) * s - drop * 4 * s * (1 - s))); KPT[i * 2] = X; KPT[i * 2 + 1] = Y; }
+  /* links laid along the curve at an even pitch (they overlap a little: each one hooks into the next) */
+  const lw = Math.max(0.33 * M, 10), pitch = lw * 0.62; let n = 0, need = pitch * 0.5, la = 0;
+  for (let i = 0; i < K; i++) { const x0 = KPT[i * 2], y0 = KPT[i * 2 + 1], dx = KPT[i * 2 + 2] - x0, dy = KPT[i * 2 + 3] - y0, sl = Math.hypot(dx, dy); if (sl < 0.01) continue; la = Math.atan2(dy, dx); let at = need; while (at <= sl && n < 140) { kchLink(c, n++, x0 + dx * at / sl, y0 + dy * at / sl, la, lw, al); at += pitch; } need = at - sl; }
+  { const X = KPT[K * 2], Y = KPT[K * 2 + 1], hw = Math.max(0.7 * M, 20); c.globalAlpha = al; c.translate(X, Y); c.rotate(la); c.drawImage(KCH.hook, -hw * 0.45, -hw * 0.36, hw, hw * 0.72); c.rotate(-la); c.translate(-X, -Y); }
+  if (taut > 0.02) {   /* under load: a hard line of light down the iron, a glint running along it, and the grip straining */
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.26 * taut; c.strokeStyle = '#ffe9c0'; c.lineWidth = Math.max(1, 0.03 * M); c.beginPath(); c.moveTo(KPT[0], KPT[1]); for (let i = 1; i <= K; i++) c.lineTo(KPT[i * 2], KPT[i * 2 + 1]); c.stroke();
+    if (FXT.ok) { const g = ((age * 2.7) % 1) * K, gi = Math.min(K - 1, g | 0), gf = g - gi, gx = KPT[gi * 2] + (KPT[gi * 2 + 2] - KPT[gi * 2]) * gf, gy = KPT[gi * 2 + 1] + (KPT[gi * 2 + 3] - KPT[gi * 2 + 1]) * gf; fxSp(c, 'glow', '#fff0c8', gx, gy, 0.55 * M, 0.55 * M, 0, 0.55 * taut); fxSp(c, 'star', '#ffffff', KPT[0], KPT[1], 0.5 * M, 0.5 * M, age * 9, 0.5 * taut * Math.abs(Math.sin(age * 37)));
+      if (st === 1) fxSp(c, 'flash1', '#fff2d0', KPT[K * 2], KPT[K * 2 + 1], 1.3 * M, 1.3 * M, age * 5, Math.exp(-(age - (o.lt || 0)) * 12)); } }
+  c.restore(); }
+/* bound: two loops of chain round the body (the far half is dimmer), drawn tight by a short length pinned to the ground; at the end the links burst apart */
+function fxKBind(c, o, k, z) { const m = o.m; if (!m || m.dead || c === NUL) return; kchSprites(); const M = PPM * z, age = o.age, hh = mobC(m), R0 = Math.max(0.4, (m.r || 0.4) * 1.12), tight = 1 + 0.75 * Math.pow(Math.max(0, 1 - age / 0.2), 2), out = k > 0.93 ? (k - 0.93) / 0.07 : 0, al = 1 - out, lw = Math.max(0.3 * M, 9), tug = age > 0.3 ? Math.exp(-(age % 0.95) * 6) : 0;
+  c.save(); c.globalCompositeOperation = 'source-over';
+  for (let pass = 0; pass < 2; pass++) for (let j = 0; j < 2; j++) { const R = R0 * (j ? 0.9 : 1) * (tight + out * 0.8), tilt = (j ? -0.24 : 0.2) + Math.sin(age * 15 + j * 2) * tug * 0.12, ct = Math.cos(tilt), sn = Math.sin(tilt), [X, Y] = toScr(m.x, m.z, hh * (j ? 1.28 : 0.72)), n = Math.max(8, Math.round(R * M * 5.2 / (lw * 0.62)));
+      for (let i = 0; i < n; i++) { const an = i / n * 6.2832, sa = Math.sin(an), ca = Math.cos(an); if ((sa < 0) !== (pass === 0)) continue; const ex = ca * R * M, ey = sa * R * M * SP; kchLink(c, i, X + ex * ct - ey * sn, Y + ex * sn + ey * ct, Math.atan2(ca * SP, -sa) + tilt, lw, al * (sa < 0 ? 0.26 : 1)); } }
+  if (o.ux || o.uz) { const gx = m.x + o.ux * (R0 + 0.62), gz = m.z + o.uz * (R0 + 0.62), [X0, Y0] = toScr(m.x + o.ux * R0 * 0.95, m.z + o.uz * R0 * 0.95, hh * 0.72 - 0.05), [X1, Y1] = toScr(gx, gz, 0.1), dx = X1 - X0, dy = Y1 - Y0, sl = Math.hypot(dx, dy) || 1, an = Math.atan2(dy, dx), nn = Math.max(2, Math.round(sl / (lw * 0.62))), q = tug * 0.05 * M;
+    for (let i = 0; i < nn; i++) { const s = (i + 0.5) / nn; kchLink(c, i, X0 + dx * s - dy / sl * Math.sin(s * 3.1416) * q, Y0 + dy * s + dx / sl * Math.sin(s * 3.1416) * q, an, lw, al); }
+    const ph = Math.max(0.55 * M, 16); c.globalAlpha = al; c.drawImage(KCH.pin, X1 - ph * 0.25, Y1 - ph * 0.55, ph * 0.5, ph); }
+  if (out > 0) for (let i = 0; i < 8; i++) { const an = i * 0.785 + 0.4, d = out * (0.5 + (i % 3) * 0.3), [X, Y] = toScr(m.x + Math.cos(an) * (R0 + d), m.z + Math.sin(an) * (R0 + d), hh + Math.sin(out * 3.1416) * 0.45 - out * 0.35); kchLink(c, i, X, Y, out * 9 + i, lw, 1 - out); }
+  c.restore(); }
 // returns true when the textured version replaces the drawn one; false when it only adds to it (boom) or does not know the effect
 function fxTex(c, o, k, z) { const M = PPM * z, t = o.t, e = 1 - (1 - k) * (1 - k), rot = o.rot || (o.rot = 0.3 + Math.random() * 6); let done = true; c.save(); c.globalCompositeOperation = 'lighter';
   if (t === 'spark') { const [X, Y] = toScr(o.x, o.z, o.h), R = (o.big ? 0.95 : 0.62) * M, col = o.col || FXCOL[CID] || FXCOL.knight;
@@ -4995,6 +5077,9 @@ function skDraw(c, z) { if (!FXT.ok) return; const M = PPM * z; c.save(); c.glob
   // statuses over the monsters: stun stars, frozen in ice, roots at the feet, the hunter's mark, burning
   for (const m of mobs) { if (m.dead || m.kind !== 'wolf') continue; const h = mobH(m);
     if (m.frzT > 0) { const [X, Y] = toScr(m.x, m.z, h * 0.5), R = Math.max(0.6, (m.r || 0.4) * 2.2) * M; fxSp(c, 'frost', '#bfe6ff', X, Y, R * 1.3, R * 1.6, 0, 0.55); fxSp(c, 'aura', '#d8f0ff', X, Y, R * 1.2, R * 1.8, 0, 0.35); }
+    else if (m.chillT > 0) {   /* frozen stiff (프로즌 애로우): rime over the body, ice creeping at the feet, a slow drift of cold mist - fading out in the last second */ const fi = Math.min(1, m.chillT), [X, Y] = toScr(m.x, m.z, h * 0.5), [Xg, Yg] = toScr(m.x, m.z, 0.05), R = Math.max(0.55, (m.r || 0.4) * 2) * M;
+      fxSp(c, 'glow', '#5aa8ff', X, Y, R * 1.5, R * 1.7, 0, 0.34 * fi); fxSp(c, 'frost', '#bfe6ff', X, Y, R * 1.15, R * 1.4, 0.4, 0.5 * fi); fxSp(c, 'aura', '#d8f0ff', X, Y, R, R * 1.5, 0, 0.3 * fi * (0.8 + 0.2 * Math.sin(clock * 3))); fxSp(c, 'frost', '#e6f6ff', Xg, Yg, R * 1.7, R * 1.7 * SP, m.x * 3, 0.6 * fi);
+      for (let i = 0; i < 3; i++) { const u = (clock * 0.35 + i / 3) % 1, a = i * 2.1 + m.z; fxSp(c, 'glow', '#dff3ff', X + Math.cos(a) * R * 0.45, Y + R * 0.3 - u * R * 1.1, 0.34 * M, 0.34 * M, 0, 0.3 * fi * Math.sin(u * 3.1416)); } }
     else if (m.stunT > 0) { const fi = Math.min(1, m.stunT * 3), R0 = Math.max(0.32, (m.r || 0.4) * 0.9), [Xc, Yc] = toScr(m.x, m.z, h + 0.12);   // stunned: a dizzy halo with stars and birds-of-light circling the head
       fxGr(c, 'swirl', '#ffd870', Xc, Yc, R0 * 1.3 * M, -clock * 5, 0.4 * fi); fxSp(c, 'glow', '#ffd060', Xc, Yc, R0 * 2.4 * M, R0 * 1.2 * M, 0, 0.3 * fi);
       for (let i = 0; i < 5; i++) { const a = clock * 4.2 + i * 1.2566, b = Math.sin(a), d = (b + 1) * 0.5, [X, Y] = toScr(m.x + Math.cos(a) * R0, m.z + b * R0, h + 0.22 + 0.07 * Math.sin(clock * 6 + i)), sz = (0.5 + 0.22 * d) * M;   // the far side of the circle is smaller and dimmer
@@ -5040,7 +5125,7 @@ function drawFx() {
   // quest marker over the guard
   const q = curQ(), gd = q && npcs.find(n => n.id === q.giver), mk = q && (!S.qa || S.qn >= qGoal()); if (gd && mk) { const [X, Y] = toScr(gd.x, gd.z, 3.55); const by = Math.sin(clock * 4) * 3, ch = S.qa ? '?' : '!'; const fs = Math.round(18 + z * 4); c.font = `${fs}px "Black Han Sans"`; c.textAlign = 'center'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = '#1a1006'; c.strokeText(ch, X, Y + by); const gr = c.createLinearGradient(0, Y + by - fs * 0.8, 0, Y + by); gr.addColorStop(0, '#f8e0a0'); gr.addColorStop(1, '#c87818'); c.fillStyle = gr; c.fillText(ch, X, Y + by); }
   for (const o of fx) {
-    const k = o.age / o.life; if (o.t === 'dbreath') { dbreathDraw(c, o, z); continue; } if (o.t === 'dburn') { dburnDraw(c, o, z); continue; } if (fxOff(o)) continue; FXG = 1; if (skFx(c, o, k, z)) { FXG = 0; continue; } if (FXT.ok && fxTex(c, o, k, z)) { FXG = 0; continue; } FXG = 0;
+    const k = o.age / o.life; if (o.t === 'dbreath') { dbreathDraw(c, o, z); continue; } if (o.t === 'dburn') { dburnDraw(c, o, z); continue; } if (fxOff(o)) continue; if (o.t === 'kchain') { fxKChain(c, o, z); continue; } if (o.t === 'kbind') { fxKBind(c, o, k, z); continue; } FXG = 1; if (skFx(c, o, k, z)) { FXG = 0; continue; } if (FXT.ok && fxTex(c, o, k, z)) { FXG = 0; continue; } FXG = 0;
     if (o.t === 'spark') { const [X, Y] = toScr(o.x, o.z, o.h); const R = (o.big ? 34 : 22) * (0.6 + k) * z / 2; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - k; const gr = c.createRadialGradient(X, Y, 0, X, Y, R); gr.addColorStop(0, '#fffbe0'); gr.addColorStop(0.3, '#ffcf4a'); gr.addColorStop(1, 'rgba(255,120,20,0)'); c.fillStyle = gr; c.beginPath(); c.arc(X, Y, R, 0, 7); c.fill(); c.strokeStyle = '#fff2b0'; c.lineWidth = 2; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.3, r1 = R * 0.3, r2 = R * (1.1 + (i % 2) * 0.5); c.beginPath(); c.moveTo(X + Math.cos(a) * r1, Y + Math.sin(a) * r1); c.lineTo(X + Math.cos(a) * r2, Y + Math.sin(a) * r2); c.stroke(); } c.restore(); }
     else if (o.t === 'crescent') { const [X, Y] = toScr(o.x, o.z, 0.9); const R = 46 * z / 2 * (0.8 + k * 0.4), a0 = -2.4 + k * 1.2; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - k * k; c.translate(X, Y); c.scale(1, 0.75); for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(0, 0, R - i * 5, a0, a0 + 2.6); c.strokeStyle = i ? 'rgba(90,170,255,.55)' : '#e8f6ff'; c.lineWidth = (i ? 9 : 4) * z / 2; c.shadowColor = '#4aa8ff'; c.shadowBlur = 14; c.stroke(); } c.restore(); }
     else if (o.t === 'boom') { const [X, Y] = toScr(o.x, o.z, o.h || 0.3), [Xg, Yg] = toScr(o.x, o.z, 0), ga = o.h ? 0.3 : 1;   /* ga: a burst up in the air only throws a faint light on the ground */ const R = (0.3 + k * 0.9) * o.r * PPM * z, e = 1 - (1 - k) * (1 - k), ca = c.globalAlpha, co = c.globalCompositeOperation; c.globalCompositeOperation = 'lighter';
@@ -5096,7 +5181,8 @@ function drawFx() {
       c.lineCap = 'round'; c.strokeStyle = gr; c.lineWidth = (o.big ? 5 : 2.5) * s; c.beginPath(); c.moveTo(X3, Y3); c.lineTo(X, Y); c.stroke(); c.globalCompositeOperation = 'source-over';
       c.strokeStyle = '#4a2e16'; c.lineWidth = 1.7 * s; c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X - ux * hd * 0.8, Y - uy * hd * 0.8); c.stroke();
       c.fillStyle = '#e8ecf0'; c.beginPath(); c.moveTo(X + ux * hd * 0.2, Y + uy * hd * 0.2); c.lineTo(X - ux * hd + nx * hw, Y - uy * hd + ny * hw); c.lineTo(X - ux * hd * 0.7, Y - uy * hd * 0.7); c.lineTo(X - ux * hd - nx * hw, Y - uy * hd - ny * hw); c.closePath(); c.fill();
-      c.fillStyle = o.big ? '#9fd4ff' : '#d8cdb8'; for (const sg of [1, -1]) { c.beginPath(); c.moveTo(X2 + ux * fl, Y2 + uy * fl); c.lineTo(X2 + ux * 0.6 * s + nx * fw * sg, Y2 + uy * 0.6 * s + ny * fw * sg); c.lineTo(X2 - ux * 0.8 * s + nx * fw * sg, Y2 - uy * 0.8 * s + ny * fw * sg); c.lineTo(X2, Y2); c.closePath(); c.fill(); } }
+      c.fillStyle = o.big ? '#9fd4ff' : '#d8cdb8'; for (const sg of [1, -1]) { c.beginPath(); c.moveTo(X2 + ux * fl, Y2 + uy * fl); c.lineTo(X2 + ux * 0.6 * s + nx * fw * sg, Y2 + uy * 0.6 * s + ny * fw * sg); c.lineTo(X2 - ux * 0.8 * s + nx * fw * sg, Y2 - uy * 0.8 * s + ny * fw * sg); c.lineTo(X2, Y2); c.closePath(); c.fill(); }
+      if (o.ice && FXT.ok) { const M = PPM * z; c.globalCompositeOperation = 'lighter'; fxSp(c, 'frost', '#d8f0ff', X, Y, 0.75 * M, 0.75 * M, o.age * 8, 0.9); fxSp(c, 'glow', '#9fd4ff', X, Y, 0.9 * M, 0.9 * M, 0, 0.6); for (let i = 1; i <= 4; i++) fxSp(c, 'glow', '#bfe6ff', X + (X3 - X) * i * 0.3, Y + (Y3 - Y) * i * 0.3, (0.5 - i * 0.07) * M, (0.5 - i * 0.07) * M, 0, 0.45 - i * 0.08); } }
     else {   // fire bolt: light on the ground, a tapering tail of flame along its real path, flickering tongues streaming back, a hot halo and a white core
       const s = z / 2, R0 = (o.aoe ? 0.36 : o.big ? 0.3 : 0.24) * PPM * z, t = clock * 1000, sd = o.sd || (o.sd = Math.random() * 100), tr = o.tr || [];
       const [Xg, Yg] = toScr(o.x, o.z, 0), Rg = R0 * 5; let gg = c.createRadialGradient(Xg, Yg, 0, Xg, Yg, Rg); gg.addColorStop(0, 'rgba(255,130,40,.28)'); gg.addColorStop(1, 'rgba(255,90,20,0)'); c.fillStyle = gg; c.beginPath(); c.ellipse(Xg, Yg, Rg, Rg * SP, 0, 0, 7); c.fill();
@@ -5515,7 +5601,7 @@ const ICON_SCROLL = '<svg viewBox="0 0 36 36"><rect x="7" y="6" width="22" heigh
 const potIcon = c => ICON_POT.replace('#c8202a', c);
 // painted item / skill icons (rpg/icons, made by tools/icons); the inline SVGs stay as fallbacks for slots without one
 const ICO = n => `<img class="ico" src="${AV(`icons/${n}.webp`)}" alt="" draggable="false">`;
-const BP_ICON = { c: 'pot_courage', h: 'pot_hunter', w: 'pot_wisdom', s: 'pot_swift' }, SK_ICON = { knight: ['skill_bash', 'skill_whirl', 'skill_warcry'], archer: ['skill_aim', 'skill_volley', 'skill_hawkeye'], mage: ['skill_fireball', 'skill_firestorm', 'skill_focus'] };
+const BP_ICON = { c: 'pot_courage', h: 'pot_hunter', w: 'pot_wisdom', s: 'pot_swift' }, SK_ICON = { knight: ['skill_bash', 'skill_k_chain', 'skill_warcry'], archer: ['skill_aim', 'skill_volley', 'skill_hawkeye'], mage: ['skill_fireball', 'skill_firestorm', 'skill_focus'] };
 const ICON_POT = '<svg viewBox="0 0 36 36"><path d="M14 4h8v6c6 2 9 7 8 13-1 7-6 10-12 10S7 30 6 23c-1-6 2-11 8-13z" fill="#c8202a" stroke="#3a0608" stroke-width="1.6"/><path d="M8 20c4 3 16 3 20 0" stroke="#ff8a8a" stroke-width="2" fill="none"/><rect x="13" y="2" width="10" height="4" rx="1" fill="#9a6a3a" stroke="#3a2008"/><ellipse cx="13" cy="17" rx="2" ry="4" fill="#ffd0d0" opacity=".7"/></svg>';
 // enchanting: always succeeds up to the safe level; past it the chance drops with each level and a failure destroys the item (a plain +0 one replaces it)
 function enchant(slot) { if (NET) { toast('온라인에서는 아직 강화할 수 없어요'); return; }
@@ -5550,7 +5636,7 @@ function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CAS
   SND.ui('open'); const d = $('dlg'); let h = ''; { const tn = npcs.find(n => n.id === kind); if (tn) tn.tk = tn.t; }
   if (kind === 'guardOld') { const done = S.qDone >= S.qGoal; h = done ? `<h3>마을 경비병</h3><p>정말 고맙소, 여행자여! 덕분에 마을이 한결 조용해졌소. 약소하지만 받아 주시오.</p><div class="row"><button class="btn pri" data-a="reward">보상 받기 (5,000 루엔 · 경험치 2,000)</button></div>` : `<h3>마을 경비병</h3><p>숲에서 내려온 늑대들이 다리 건너 동쪽 들판을 어슬렁거리고 있소. 늑대 ${S.qGoal}마리를 처치해 주시오. (${S.qDone}/${S.qGoal})</p><div class="row"><button class="btn" data-a="close">알겠소</button><button class="btn pri" data-a="go">사냥터로 이동</button></div>`; }
   else if (kind === 'guard') h = `<h3>마을 경비병</h3>${questDlg('guard') || '<p>마을은 내가 지키고 있소. 초원에 나간다면 훈련장 교관과 야영지의 사냥꾼부터 만나 보시오.</p>'}<div class="row"><button class="btn" data-a="close">닫기</button></div>`;
-  else if (kind === 'instructor') h = `<h3>훈련 교관 하겐</h3>${questDlg('instructor') || '<p>허수아비는 언제든 자네를 기다리고 있네. 배쉬와 휠윈드를 섞어 초당 대미지를 끌어올려 보게.</p>'}<div class="row"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'instructor') h = `<h3>훈련 교관 하겐</h3>${questDlg('instructor') || '<p>허수아비는 언제든 자네를 기다리고 있네. 배쉬와 체인 바인드를 섞어 초당 대미지를 끌어올려 보게.</p>'}<div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'hunter') h = `<h3>사냥꾼 에드릭</h3>${questDlg('hunter') || '<p>초원은 바람이 좋지. 사냥에 필요한 물약은 여기서도 살 수 있네.</p>'}<div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약 ×10</b>야영지 특가</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (!NET && /^(merchant|shop|peddler)$/.test(kind)) h = shopHtml();
   else if (!NET && CRAFT_AS[kind]) h = craftHtml(kind);
@@ -5626,7 +5712,7 @@ function invHtml() { const st = ST.st, sel = INV.sel, bagL = bagItems(), items =
   const row = (a, b, c) => `<div><span>${a}</span><b${c ? ` class="${c}"` : ''}>${b}</b></div>`;
   return `<div class="cw"><section class="cs"><header><b>${CC.name} Lv ${S.lv}</b><span>${expTxt(S.exp, S.lv)}</span></header>
     <div class="cbody"><div class="doll">${DOLL_SVG}${slots}</div>
-    <div class="kv">${row('HP', `${fmt(Math.ceil(P.hp))} / ${fmt(ST.maxHp)}`)}${row('MP', `${fmt(Math.floor(P.mp))} / ${fmt(ST.maxMp)}`)}${row('AC', acNow())}${row('대미지 감소', ST.dr)}${row('명중', '+' + (ST.hit - S.lv))}${row('추가 대미지', '+' + (ST.dmg + (P.sb && P.sb.k_berserk > 0 ? 10 : 0)))}${row('치명', ST.crit + '%')}${row('회피', '+' + ST.ev)}${row('마법 저항', `${ST.mr} (마법 회피 +${Math.round(mrEv(ST.mr) * 100)}%)`)}${CID === 'mage' ? row('주문력', `${spNow()} (속성 마법 +${spNow() * 10}%)`) : ''}${['rf', 'rw', 'ra', 're'].filter(k => ST[k]).map(k => row({ rf: '불 저항', rw: '물 저항', ra: '바람 저항', re: '땅 저항' }[k], ST[k] + '%')).join('')}${row('공격 속도', (asp < 0 ? '' : '+') + asp + '%')}${row('이동 속도', '+' + msp + '%')}${NET ? '' : row('무게', `${Math.round(WT.w)} / ${WT.cap}`, 'w' + wl)}${ST.sets.map(s => row('세트', SETS[s].name)).join('')}${Object.keys(S.bss).filter(id => S.bss[id] > 0 && IT[id]).map(id => row(IT[id].n, Math.ceil(S.bss[id] / 60) + '분')).join('')}
+    <div class="kv">${row('HP', `${fmt(Math.ceil(P.hp))} / ${fmt(ST.maxHp)}`)}${row('MP', `${fmt(Math.floor(P.mp))} / ${fmt(ST.maxMp)}`)}${row('AC', acNow())}${row('대미지 감소', ST.dr)}${row('명중', '+' + (ST.hit - S.lv) + (rngHit() ? ` (원거리 +${rngHit()})` : ''))}${row('추가 대미지', '+' + (ST.dmg + (P.sb && P.sb.k_berserk > 0 ? 10 : 0)))}${row('치명', ST.crit + '%')}${row('회피', '+' + ST.ev)}${row('마법 저항', `${ST.mr} (마법 회피 +${Math.round(mrEv(ST.mr) * 100)}%)`)}${CID === 'mage' ? row('주문력', `${spNow()} (속성 마법 +${spNow() * 10}%)`) : ''}${['rf', 'rw', 'ra', 're'].filter(k => ST[k]).map(k => row({ rf: '불 저항', rw: '물 저항', ra: '바람 저항', re: '땅 저항' }[k], ST[k] + '%')).join('')}${row('공격 속도', (asp < 0 ? '' : '+') + asp + '%')}${row('이동 속도', '+' + msp + '%')}${NET ? '' : row('무게', `${Math.round(WT.w)} / ${WT.cap}`, 'w' + wl)}${ST.sets.map(s => row('세트', SETS[s].name)).join('')}${Object.keys(S.bss).filter(id => S.bss[id] > 0 && IT[id]).map(id => row(IT[id].n, Math.ceil(S.bss[id] / 60) + '분')).join('')}
     <div class="s6">${['str', 'dex', 'con', 'int', 'wis', 'cha'].map(k => `<span>${k.toUpperCase()}<b>${st[k]}</b></span>`).join('')}</div></div></div></section>
     <section class="bs"><header><b>가방</b><button class="btn bsrt" data-a="bagsort">자동 정리</button><span>${bagL.length} / ${bagN()}${NET ? '' : ` · 무게 ${Math.round(WT.w)} / ${WT.cap} (${Math.floor(WT.r * 100)}%)`}</span></header>${NET ? '' : `<div class="wbar w${wl}"><i style="width:${Math.min(100, WT.r * 100).toFixed(1)}%"></i></div>`}<div class="grid">${cells}</div>${sel && info ? `<div class="info ipop">${info}<button class="ipx" data-a="iclose" aria-label="닫기">×</button></div>` : ''}<footer><span>루엔 <b>${fmt(S.gold)}</b></span><span>캐시 <b>${fmt(S.gem)}</b></span></footer></section>
     <button class="x" data-a="close" aria-label="닫기">✕</button></div>`; }
@@ -6214,19 +6300,19 @@ function svmClear() { if (!SVM.on) return; for (let i = mobs.length - 1; i >= 0;
 function svmAdd(r) { const [id, type, x0, z0, d, a, hp, max, fl] = r, T = MT[type]; if (!T || SVM.ids.has(id)) return; const el = !!(fl & 1), m = spawnMob(type, [x0 / 100, z0 / 100]);
   Object.assign(m, { sv: id, elite: el || !!T.elite, dm: el ? 1.15 : 1, rw: el ? 1.5 : 1, name: (el ? '정예 ' : '') + T.name, hp, max, lhp: hp, dir: d & 7, nx: m.x, nz: m.z, code: a, sentT: -9, state: 'idle' });
   if (a === 3) { m.dead = true; m.anim = 'die'; m.t = 1e5; m.hp = m.lhp = 0; } else if (a === 2) { m.anim = 'atk'; m.t = 0; m.done = {}; }
-  mobs.push(m); SVM.ids.set(id, m); }
+  if (fl & 4) m.chF = 1; mobs.push(m); SVM.ids.set(id, m); }
 const SVM_AV = { 4: 'skill', 5: 'breath', 6: 'claw', 7: 'tail' };
 function svmUpd(r) { const m = SVM.ids.get(r[0]); if (!m) return; m.nx = r[1] / 100; m.nz = r[2] / 100; const a = r[4], hp = r[5];
   // HP: the server's, except that hits sent in the last second (not counted there yet) stay off it
   m.hp = clock - m.sentT > 1 ? hp : Math.min(m.hp, hp); m.lhp = m.hp; if (a !== 2 || m.anim !== 'atk') m.dir = r[3] & 7;
   if (a === 3) { if (!m.dead) svmDie(m); } else if (m.dead) { m.dead = false; m.deadT = 0; m.anim = 'idle'; m.t = 0; }   // a kill this client foresaw that the server did not count (the blow was over the hit size)
   else if (a >= 2 && a !== 3 && m.code !== a && m.anim !== 'atk') { m.anim = 'atk'; m.t = 0; m.done = {}; m.av = SVM_AV[a] || null; if (m.av === 'breath') m.bg = Math.max(DRJ.fwd * HS * (MT[m.type].dsc || 1) + 1.6, Math.min(13, Math.hypot(P.x - m.x, P.z - m.z) + 1)); }   /* 4-7: the dragon's roar, breath, claw, tail */
-  m.code = a; }
+  m.chF = r[6] ? 1 : 0; m.code = a; }   /* r[6]: frozen stiff (someone's ice arrow) */
 function svmGone(id) { const m = SVM.ids.get(id); if (!m) return; SVM.ids.delete(id); const i = mobs.indexOf(m); if (i >= 0) mobs.splice(i, 1); if (P.target === m) P.target = null; }
 // what the monster lost since the last look goes to the server, summed per monster for a tenth of a second
 //   [id, damage, stun, slow, pet (-1: the hero), root]; a pet's blows go apart (they are measured from the pet, and it draws the monster)
-function svmHit(m, pi, force) { pi = pi == null || pi < 0 ? -1 : pi; if (!(m.hp < m.lhp) && !force) return; const key = m.sv + ':' + pi; let q = SVM.hq.get(key); if (!q) SVM.hq.set(key, q = [m.sv, 0, 0, 0, pi, 0, 0]);
-  q[1] += Math.max(0, m.lhp - Math.max(0, m.hp)); q[2] = Math.max(q[2], m.stunT || 0); q[3] = Math.max(q[3], m.slowT || 0); q[5] = Math.max(q[5], m.rootT || 0); if (force) q[6] = 1; m.lhp = Math.max(0, m.hp); m.sentT = clock; }
+function svmHit(m, pi, force) { pi = pi == null || pi < 0 ? -1 : pi; if (!(m.hp < m.lhp) && !force) return; const key = m.sv + ':' + pi; let q = SVM.hq.get(key); if (!q) SVM.hq.set(key, q = [m.sv, 0, 0, 0, pi, 0, 0, 0, null]);
+  q[1] += Math.max(0, m.lhp - Math.max(0, m.hp)); q[2] = Math.max(q[2], m.stunT || 0); q[3] = Math.max(q[3], m.slowT || 0); q[5] = Math.max(q[5], m.rootT || 0); if (force) q[6] = 1; if (pi < 0) { if (m.chS) { q[7] = Math.max(q[7], m.chS); m.chS = 0; } if (m.plS) { q[8] = m.plS; m.plS = null; } } m.lhp = Math.max(0, m.hp); m.sentT = clock; }
 function svmDie(m) { m.dead = true; m.deadT = 0; m.hp = 0; m.lhp = 0; if (P.target === m) P.target = null; const T = MT[m.type]; m.anim = 'die'; m.t = 0;
   if (T.dragon) dragonDie(m); else { SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); }
   if (Math.hypot(m.x - P.x, m.z - P.z) < 20) { if (T.boss || clock - (HIT.kT || -9) > 1.2) { HIT.kT = clock; HIT.stop = Math.max(HIT.stop, 0.09); } shake = Math.max(shake, 4); } }
@@ -6245,7 +6331,7 @@ function svmTick(dt) {
     if (m.kind === 'scare') { m.flash = Math.max(0, m.flash - dt * 8); const [f, end] = frameOf(NA[m.anim], m.t); m.f = f; if (end) { m.anim = 'scare'; m.t = 0; } continue; }
     if (!m.sv) continue; svmHit(m);
     if (m.dead) { m.deadT += dt; m.f = frameOf(mobKA(m, 'die'), m.t)[0]; if (MT[m.type].dragon) dragonDying(m, dt); continue; }
-    if (m.stunT > 0) m.stunT -= dt; if (m.slowT > 0) m.slowT -= dt; if (m.rootT > 0) m.rootT -= dt; if (m.markT > 0) m.markT -= dt;
+    if (m.stunT > 0) m.stunT -= dt; if (m.slowT > 0) m.slowT -= dt; if (m.rootT > 0) m.rootT -= dt; if (m.markT > 0) m.markT -= dt; if (m.chF) m.chillT = Math.max(m.chillT || 0, 0.3); if (m.pl) { m.nx = m.x; m.nz = m.z; }   /* dragged on a chain: the server's place is taken again when it lets go */
     if (m.poiT > 0) { m.poiT -= dt; m.poiA += dt; if (m.poiA >= 1) { m.poiA -= 1; m.hp -= m.poi; addNum(m, m.poi, 'skill'); svmHit(m); } }
     if (m.tauntT > 0) { if (!m.tsent) { m.tsent = 1; svmHit(m, -1, 1); } } else m.tsent = 0;   /* 타운트: the server turns it on the hero */
     // the server's place, ten times a second: walked toward at the monster's own pace (a little faster when behind), snapped if far off
@@ -6254,7 +6340,7 @@ function svmTick(dt) {
     if (m.anim === 'walk' || m.anim === 'idle') { const w = m.code === 1 || d > 0.15; if (w && m.anim !== 'walk') { m.anim = 'walk'; m.t = 0; } else if (!w && m.anim === 'walk') { m.anim = 'idle'; m.t = 0; } }
     m.walkV = mv || pc; let A = mobKA(m, m.anim); if (m.anim === 'walk') { A = m.wa || (m.wa = { r: 0, n: 16, ms: 110, loop: 1 }); const k = mobMoveKA(m, m.walkV); A.r = k.r; A.n = k.n; A.ms = mobWalkMs(m, m.walkV); }
     const [f, end] = frameOf(A, m.t); m.f = f; if (m.anim === 'atk' && m.av && T.dragon) dragonHit(m, f, A.hit != null ? A.hit : 4, A, dt); if (end) { m.anim = m.code === 1 ? 'walk' : 'idle'; m.t = 0; m.av = null; } }
-  const now = performance.now(); if (SVM.hq.size && now - SVM.hT >= 100) { SVM.hT = now; const L = []; for (const q of SVM.hq.values()) if (q[1] > 0 || q[6]) L.push([q[0], Math.round(q[1]), +q[2].toFixed(1), +q[3].toFixed(1), q[4], +q[5].toFixed(1)]); SVM.hq.clear(); if (L.length) livSend({ t: 'h', L }); }
+  const now = performance.now(); if (SVM.hq.size && now - SVM.hT >= 100) { SVM.hT = now; const L = []; for (const q of SVM.hq.values()) if (q[1] > 0 || q[6] || q[7] || q[8]) { const r = [q[0], Math.round(q[1]), +q[2].toFixed(1), +q[3].toFixed(1), q[4], +q[5].toFixed(1)]; if (q[7] || q[8]) { r.push(+q[7].toFixed(1)); if (q[8]) r.push(Math.round(q[8][0] * 100), Math.round(q[8][1] * 100)); } L.push(r); } SVM.hq.clear(); if (L.length) livSend({ t: 'h', L }); }
   if (now - SVM.dfT > 300) { SVM.dfT = now; const df = { ac: acNow(), ev: (ST.ev || 0) + (P.sb && P.sb.a_roll > 0 ? 10 : 0), dr: ST.dr || 0, mr: ST.mr || 0 }, k = JSON.stringify(df); if (k !== SVM.dfK && LIV && LIV.on) { SVM.dfK = k; livSend(Object.assign({ t: 'df' }, df)); } }
   if (LIV && LIV.on && now - (SVM.ptT || 0) > 200) { SVM.ptT = now; const L = []; SUM.forEach((q, i) => { if (!q.dead) L.push([i, Math.round(q.x * 100), Math.round(q.z * 100)]); }); const k = JSON.stringify(L); if (k !== SVM.ptK || now - (SVM.ptF || 0) > 2000) { SVM.ptK = k; SVM.ptF = now; livSend({ t: 'pt', L }); } }   /* summons, so monsters can go for them */
   for (const n of npcs) n.t += dt * 1000;
@@ -6370,7 +6456,7 @@ function heroComp() { const n = ++compN; return compSheets(LK, myLayers()).then(
 // ================= 입장 화면: 타이틀 → 로그인·계정 생성 → 서버 선택 → 캐릭터 선택·생성 → (새로고침) 게임 =================
 // 배경은 키아트(loading.webp), 위에 불씨 입자(#gfx). 캐릭터는 게임과 같은 시트(대기 동작 + 기본/착용 무기 레이어)를 룬 제단 위에 그린다.
 const GATE = { L: null, s: null, list: [], slot: 0, mk: { cls: 'knight', sex: 'm' }, scr: '', fails: 0, lockT: 0, srvSel: null, imp: 0 };
-const CLSD = { knight: { role: ['근거리', '전열', '방어'], hard: 1, desc: '강철 갑옷과 방패로 전열을 지키는 전사. 두터운 체력과 방어로 적의 공세를 받아 내고, 배쉬와 휠윈드로 적을 쓸어 버린다.' },
+const CLSD = { knight: { role: ['근거리', '전열', '방어'], hard: 1, desc: '강철 갑옷과 방패로 전열을 지키는 전사. 두터운 체력과 방어로 적의 공세를 받아 내고, 배쉬로 적을 무너뜨리고, 사슬을 던져 끌어당겨 묶는다.' },
   archer: { role: ['원거리', '연사', '기동'], hard: 2, desc: '숲에서 자란 사냥꾼. 적이 닿기 전에 화살을 퍼부어 쓰러뜨리고, 호크 아이로 갑옷의 틈을 꿰뚫는다.' },
   mage: { role: ['원거리', '광역', '마법'], hard: 3, desc: '금지된 화염의 주문을 다루는 학자. 몸은 약하지만 파이어스톰 한 번으로 몰려드는 적의 무리를 잿더미로 만든다.' } };
 const GNAME = /^[0-9A-Za-z가-힣]{2,12}$/, GBAN = /운영자|관리자|^gm|admin|시스템/i, GID = /^[a-z0-9_]{4,16}$/;

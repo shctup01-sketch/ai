@@ -278,3 +278,14 @@ test('wild: the first quests have enough targets, and a crowded ground fills up 
   assert.ok(5 * f(5) > 1 && 5 * f(5) ** -1 * 0 === 0);   /* five hunters: kills come 3.4 times as fast, less than five times - nobody earns more than alone */
   assert.ok(1 / f(5) < 5 && 1 / f(10) <= 5);
 });
+
+test('wild: a chain pull moves the monster to open ground near the puller; frozen stiff it walks and strikes at a fifth; bosses are not dragged', () => {
+  const W = new Wild(ter(), { ticket: () => 'x' }), p = { cid: 'a', x: -9504, z: 5544, fillT: Date.now() / 1000 + 3, def: {} };
+  W.tick(0.1, [p]); const m = W.near(p).find(q => !q.T.boss); assert.ok(m); p.x = Math.round((m.x + 8) * 100); p.z = Math.round(m.z * 100);
+  const to = [m.x + 6.5, m.z]; W.hurt(p, m, 1, 0, 0, null, 3, 0, to); assert.deepEqual([m.x, m.z], to); assert.ok(m.root > 2.9);
+  const x0 = m.x; W.hurt(p, m, 0, 0, 0, null, 0, 0, [m.x + 40, m.z]); assert.equal(m.x, x0, 'not farther than a chain reaches');
+  W.hurt(p, m, 0, 0, 0, null, 0, 99); assert.equal(m.chill, 10); assert.equal(W.row(m)[8] & 4, 4);
+  m.root = 0; m.stun = 0; p.x = Math.round((m.x + 9) * 100); const a = [m.x, m.z]; for (let i = 0; i < 10; i++) W.tick(0.1, [p]); const d1 = Math.hypot(m.x - a[0], m.z - a[1]);
+  m.chill = 0; const b = [m.x, m.z]; for (let i = 0; i < 10; i++) W.tick(0.1, [p]); const d2 = Math.hypot(m.x - b[0], m.z - b[1]); assert.ok(d2 > 0.5 && d1 < d2 * 0.3, d1 + ' ' + d2);
+  const s = W.fixed.find(f => f.boss && f.type === 'boss_goblin'); s.ready = 0; const q = { cid: 'b', x: Math.round((s.x + 6) * 100), z: Math.round(s.z * 100), fillT: 0, def: {} }; W.tick(0.1, [q]); if (s.mob) { const bx = s.mob.x; W.hurt(q, s.mob, 1, 0, 0, null, 3, 99, [s.x + 5, s.z]); assert.equal(s.mob.x, bx); assert.equal(s.mob.chill, 5); assert.ok(s.mob.root <= 1.5); }
+});
