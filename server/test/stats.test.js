@@ -28,7 +28,8 @@ test('a boss kill leaves its confirmed scrolls and a boss row; shop buying and s
   const T = await boot();
   try {
     const d = JSON.parse(T.db.char(T.cid).data); d.lv = 60; d.gold = 5000; d._sv = d._sv || {}; T.db.saveChar('hero01', T.cid, d);
-    let r = await T.op('kill', { k: [{ t: 'boss_goblin', x: 0, z: 0 }] }); assert.ok(r.j.r.k[0].drops, JSON.stringify(r.j));
+    const TK = new (require('../src/tickets').Tickets)(); T.api.ops.tickets = TK;   /* a boss is the server's own count: its kill comes with a ticket */
+    let r = await T.op('kill', { k: [{ tk: TK.add(T.cid, { t: 'boss_goblin', e: 0, x: 0, z: 0, id: 1 }) }] }); T.api.ops.tickets = null; assert.ok(r.j.r.k[0].drops, JSON.stringify(r.j));
     const picks = r.j.r.k[0].drops.map(x => x.d); r = await T.op('pick', { d: picks }); const g1 = r.j.g.gold;
     r = await T.op('buy', { id: 'hp1', n: 4 }); r = await T.op('sell', { c: 'c_hp1', n: 1, sell: 1 });
     assert.equal(T.all('drops_log').length, 0); T.stats.flush();   // nothing is written before the flush

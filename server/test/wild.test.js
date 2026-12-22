@@ -191,16 +191,51 @@ test('wild: a boss that was killed stays away until its next hour, then comes ba
   const alive = () => !!(s.mob && !s.mob.dead), run = sec => { for (let i = 0; i < sec; i++) { now += 1000; W.tick(1, [p]); } };
   run(5); assert.ok(alive(), 'there at the start');
   let n = 0; const end = now + 86400e3;
-  while (now < end) { if (alive()) { n++; const at = now, was = bossAt('boss_goblin', at, 0, 's'); assert.ok(at - was < 120e3 || n === 1, 'came back at its hour'); W.hurt(p, s.mob, 1e9); run(20); assert.ok(!alive()); assert.ok(Math.abs(s.ready * 1000 - bossAt('boss_goblin', at, 1, 's')) < 30e3); }
+  while (now < end) { if (alive()) { n++; const at = now, was = bossAt('boss_goblin', at, 0, 's'); assert.ok(at - was < 120e3 || n === 1, 'came back at its hour'); s.mob.hp = 1; W.hurt(p, s.mob, 1e9); run(20); assert.ok(!alive()); assert.ok(Math.abs(s.ready * 1000 - bossAt('boss_goblin', at, 1, 's')) < 30e3); }
     now += 60e3; W.tick(1, [p]); }
   assert.equal(n, 3, 'the one waiting at the start, then two in the day');
 });
 
-test('kill op: one boss kill per appearance', async () => {
+test('kill op: a boss cannot be claimed - its kill comes only from the server\'s own fight, with a ticket', async () => {
   const { Ops } = require('../src/ops'); let now = Date.UTC(2026, 11, 21, 5); const O = new Ops({ where: null, now: () => now, R: () => 0.5 });
-  const d = { ch: 'knight_m', lv: 30, exp: 0, bag: [], _sv: {} }, kill = () => O.run('kill', d, { k: [{ t: 'boss_goblin', x: 0, z: 0 }] }, { cid: 'c', srv: 's', pos: null }).r.k[0];
-  assert.ok(!kill().no); assert.equal(kill().no, 'boss'); now += 3600e3; assert.equal(kill().no, 'boss');
-  now = bossAt('boss_goblin', now, 1) + 1000; assert.ok(!kill().no); assert.equal(kill().no, 'boss');
+  const d = { ch: 'knight_m', lv: 30, exp: 0, bag: [], _sv: {} }, kill = t => O.run('kill', d, { k: [{ t, x: 0, z: 0 }] }, { cid: 'c', srv: 's', pos: null }).r.k[0];
+  for (const t in E.GD.RAID) assert.equal(kill(t).no, 'boss', t); assert.equal(Object.keys(E.GD.RAID).length, 9); for (const t in E.MT) if (E.MT[t].boss) assert.ok(E.GD.RAID[t], t + ': every boss is a fight for many');
+});
+
+// ---- a boss is a fight for many
+const raidSim = (type, n, dps, sec, o) => { let now = Date.UTC(2026, 11, 21, 3); const W = new Wild(ter(), { now: () => now, salt: 's', R: seeded(3) }), s = W.fixed.find(f => f.type === type), got = [], hitsOn = new Map(); W.ticket = (cid, k) => got.push([cid, k]);
+  const ps = []; for (let i = 0; i < n; i++) ps.push({ cid: 'p' + i, x: Math.round((s.x + 1.5) * 100), z: Math.round((s.z + (i % 5) * 0.3) * 100), def: { ac: -5, lv: 70, dr: 0 }, hits: null });
+  for (const p of ps) p.x += 2650; for (let i = 0; i < 5; i++) { now += 1000; W.tick(1, ps); } for (const p of ps) p.x -= 2650; const m = s.mob; assert.ok(m && m.raid, type); let t = 0, low = m.hp;
+  for (; t < sec && !m.dead; t++) { for (const p of ps) W.hurt(p, m, typeof dps === 'function' ? dps(p, t) : dps); now += 1000; for (let k = 0; k < 10; k++) for (const h of W.tick(0.1, ps)) hitsOn.set(h[0].cid, (hitsOn.get(h[0].cid) || 0) + h[2]); low = Math.min(low, m.hp); if (o && o.each) o.each(m, t, W, ps); }
+  return { m, t, dead: !!m.dead, low, got, hitsOn, W, ps }; };
+function seeded(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+test('a boss alone: whatever one attacker claims - a full-geared hunter or a cheat - it heals faster than it is hurt, for every boss', () => {
+  for (const type in E.GD.RAID) { const rd = E.GD.RAID[type];
+    assert.ok(rd.rg > rd.c * 1.4 && rd.n >= 5 && rd.hp >= 60 * rd.n * rd.c, type + ': the numbers');
+    let r = raidSim(type, 1, 1e9, 900); assert.ok(!r.dead, type + ' alone, any damage'); assert.ok(r.low > r.m.max * 0.97, type + ': never under 97% (' + (r.low / r.m.max).toFixed(3) + ')'); assert.equal(r.got.length, 0);
+    r = raidSim(type, 2, 1e9, 900); assert.ok(!r.dead, type + ': nor two'); }
+});
+
+test('a boss with the recommended number, at half of what one may deal (ordinary gear, no buffs): down in about five minutes; with too few it rages first', () => {
+  for (const type in E.GD.RAID) { const rd = E.GD.RAID[type]; const r = raidSim(type, rd.n, Math.round(rd.c * 0.5), 900);
+    assert.ok(r.dead, type + ' with ' + rd.n); assert.ok(r.t > 200 && r.t < 420, type + ': ' + r.t + ' s');
+    const few = raidSim(type, Math.ceil(rd.n * 0.6), Math.round(rd.c * 0.5), 900); assert.ok(!few.dead, type + ': six in ten of them cannot'); }
+});
+
+test('a boss in a fight: wrath when too few stand against it, rage after ten minutes, a sweep over everyone near, whole again when left alone', () => {
+  const rd = E.GD.RAID.boss_kobold; let r = raidSim('boss_kobold', 1, 5, 20); assert.equal(r.m.lone, 1); assert.equal(r.m.dm, rd.dm * 2.5);
+  r = raidSim('boss_kobold', rd.n, 5, 30); assert.equal(r.m.lone, 0); assert.equal(r.m.dm, rd.dm); assert.ok(r.hitsOn.size >= rd.n - 1, 'the sweep reaches all who stand near: ' + r.hitsOn.size);
+  r = raidSim('boss_kobold', rd.n, 1, 640); assert.equal(r.m.enr, 1); assert.equal(r.m.dm, rd.dm * 3);
+  r = raidSim('boss_kobold', rd.n, Math.round(rd.c * 0.5), 60); const hp = r.m.hp; assert.ok(hp < r.m.max * 0.9); let now2 = r.W.now(); r.W.now = () => now2; for (let i = 0; i < 40; i++) { now2 += 1000; r.W.tick(1, []); } assert.equal(r.m.hp, r.m.max); assert.equal(r.m.cbT, 0); assert.equal(r.m.by.size, 0);
+});
+
+test('a boss down: everyone who did a fair part gets a ticket (EXP), one of them the spoils; who barely touched it gets nothing; the kill op gives EXP only on a ticket without spoils', () => {
+  const rd = E.GD.RAID.boss_goblin, r = raidSim('boss_goblin', rd.n + 1, (p, t) => p.cid === 'p0' ? (t === 0 ? 1 : 0) : rd.c, 600); assert.ok(r.dead);
+  assert.equal(r.got.length, rd.n); assert.ok(!r.got.find(g => g[0] === 'p0'), 'one blow is no part'); assert.equal(r.got.filter(g => !g[1].nl).length, 1, 'one winner of the spoils');
+  const { Ops } = require('../src/ops'), TK = new Tickets(), O = new Ops({ where: null, tickets: TK, R: () => 0.01 }), d = { ch: 'knight_m', lv: 8, exp: 0, gold: 0, bag: [], _sv: {} };
+  const a = O.run('kill', d, { k: [{ tk: TK.add('c', { t: 'boss_goblin', e: 0, x: 0, z: 0, id: 1, nl: 1 }) }] }, { cid: 'c', srv: 's', pos: null }).r.k[0]; assert.ok(a.exp > 0); assert.deepEqual(a.drops, []);
+  const b = O.run('kill', d, { k: [{ tk: TK.add('c', { t: 'boss_goblin', e: 0, x: 0, z: 0, id: 1 }) }] }, { cid: 'c', srv: 's', pos: null }).r.k[0]; assert.ok(b.exp > 0 && b.drops.length > 0, JSON.stringify(b));
 });
 
 test('magic resistance dodges at most 40 points of a monster spell, and of a debuff (50% + 2% a level, never under 5%)', () => {

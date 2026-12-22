@@ -34,9 +34,11 @@ class Ops {
         if (this.where && !this.where.ok(k.t, x, z)) { out.push({ no: 'place' }); continue; }
         if (!bucket(sv, 'kn', 10, 80, 1, now) || !bucket(sv, 'hp', HPR(d.lv), HPR(d.lv) * 40, num(T.hp) * (T.tank || 1), now)) { out.push({ no: 'rate' }); continue; }
       }
+      if (!tk && (E.GD.RAID || {})[k.t]) { out.push({ no: 'boss' }); continue; }   /* a boss is a fight for many, kept by the server's own count: there is no claiming one */
       if (T.boss && !tk) { const bk = ctx.srv + ':' + k.t; const B = this.bossStore; if ((this.boss.get(bk) || (B ? B.get('ops:' + ctx.srv, k.t) : 0) || 0) >= bossAt(k.t, now)) { out.push({ no: 'boss' }); continue; } this.boss.set(bk, now); if (B) B.set('ops:' + ctx.srv, k.t, now); }   // 한 번의 출몰에 한 번만: 잡은 뒤로 다음 출몰 시각이 지나야 한다
       const mlv = Math.max(T.lv - 3, Math.min(T.lv + 3, int(k.lv) || T.lv)), elite = !!k.e && !T.boss && (tk || bucket(sv, 'el', 0.02, 3, 1, now)), rw = elite ? 1.5 : 1, m = { type: k.t, elite, lv: T.lv };
       const g = E.gainExp(d, Math.max(1, Math.round(num(T.exp) * rw * (T.tank || 1) * E.expMul(d.lv, mlv) * E.cbm(d, 'xp', now, ctx.glv))), a.pets); up += g.up;
+      if (tk && tk.nl) { out.push({ exp: g.v, sh: g.sh, el: 0, drops: [] }); continue; }   /* a boss fought by many: this one did their part and has the EXP; the spoils went to another */
       const W = this.weekly, U = this.tune, K = this.skc, bkw = r => K && r[5] === 'B' ? K.weekMul(r[0]) : 1, wk = (W || U || K) && { p: W ? r => W.p(ctx.srv, r, T, now, (U ? U.mulFor(r, !!T.boss) : 1) * bkw(r)) : () => -1, got: W ? r => W.got(ctx.srv, r, T, now) : null, mul: U ? (r, boss) => U.mulFor(r, boss) : null,
         bk: K ? (id, boss) => K.chance(id, boss) : null, auto: K ? (t, R, boss) => K.roll(t, R, U ? U.mult(boss ? 'book_boss' : 'book_mob') : 1) : null }; if (W && !T.boss) W.count(ctx.srv, T, int(d.lv), now); if (ctx.st) ctx.st.kill(ctx.srv, k.t, now);   // 주간 몫: 종별 처치 수를 세고 이번 주 확률을 쓴다
       const [LT, jack] = E.loot(m, d, E.cbm(d, 'dr', now, 0), R, wk), [gold, jg] = E.goldRoll(m, T, jack, E.cbm(d, 'gd', now, 0), R), dm = this.dropsOf(ctx.cid), drops = [];

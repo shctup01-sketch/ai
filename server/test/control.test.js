@@ -67,7 +67,8 @@ test('what the game did shows up: watched drops against the target, the boss kil
   const T = await boot();
   try {
     const d = JSON.parse(T.db.char(T.cid).data); d.lv = 60; d.gold = 100000; d._sv = d._sv || {}; T.db.saveChar('hero01', T.cid, d);
-    let r = await T.op('kill', { k: [{ t: 'boss_goblin', x: 0, z: 0 }] }); await T.op('pick', { d: r.j.r.k[0].drops.map(x => x.d) }); await T.op('buy', { id: 'hp1', n: 10 });
+    const TK = new (require('../src/tickets').Tickets)(); T.api.ops.tickets = TK;   /* a boss is the server's own count: its kill comes with a ticket */
+    let r = await T.op('kill', { k: [{ tk: TK.add(T.cid, { t: 'boss_goblin', e: 0, x: 0, z: 0, id: 1 }) }] }); T.api.ops.tickets = null; await T.op('pick', { d: r.j.r.k[0].drops.map(x => x.d) }); await T.op('buy', { id: 'hp1', n: 10 });
     const D = (await T.call('GET', '/admin/api/drops', null, T.own)).j, R = Object.fromEntries(D.rows.map(x => [x.key, x])); assert.equal(R.zel_boss.sofar, 1); assert.equal(R.day_boss.sofar, 1); assert.ok(R.zel_boss.forecast >= 1);
     const B = (await T.call('GET', '/admin/api/bosses', null, T.own)).j.rows.find(x => x.id === 'boss_goblin'); assert.equal(B.kills7, 1); assert.equal(B.last_kill.by, '용사'); assert.ok(B.last_kill.drops.some(x => /강화 주문서/.test(x))); assert.equal(B.state, 'down');
     const late = (await T.call('GET', '/admin/api/bosses', null, T.own)).j.rows.find(x => x.id === 'boss_heart'); assert.equal(late.state, 'late');   // due at 10:00, nobody killed it by 12:10
