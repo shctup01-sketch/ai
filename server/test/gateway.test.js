@@ -100,11 +100,11 @@ test('X-Forwarded-For is believed only from trusted proxies; /health tells the o
   assert.strictEqual(ip(L, '::ffff:127.0.0.1', '6.6.6.6, 1.1.1.1'), '1.1.1.1');       // what the client typed in front does not count
   const P = { TRUST_PROXY: true, TRUSTED_PROXIES: 'private, 203.0.113.0/24' };
   assert.strictEqual(ip(P, '10.2.3.4', '6.6.6.6, 1.1.1.1, 203.0.113.9, 192.168.0.7'), '1.1.1.1'); assert.strictEqual(ip(P, '11.2.3.4', '1.1.1.1'), '11.2.3.4');
-  assert.strictEqual(ip({ TRUST_PROXY: true, TRUSTED_PROXIES: '*' }, '8.8.8.8', '1.1.1.1, 2.2.2.2'), '1.1.1.1');
+  assert.strictEqual(ip({ TRUST_PROXY: true, TRUSTED_PROXIES: '*' }, '8.8.8.8', '1.1.1.1, 2.2.2.2'), '2.2.2.2');   // "*": the caller's own first entry is not believed by the game either
   /* the control room asks strictly: with "*" a caller's own first entry is not believed, only what the nearest proxy wrote; "hops:N" counts from the end */
   const ipS = (cfg, peer, xf) => Gateway.prototype.ipOf.call({ cfg }, { socket: { remoteAddress: peer }, headers: { 'x-forwarded-for': xf } }, true);
   assert.strictEqual(ipS({ TRUST_PROXY: true, TRUSTED_PROXIES: '*' }, '8.8.8.8', '6.6.6.6, 2.2.2.2'), '2.2.2.2');
-  assert.strictEqual(ipS({ TRUST_PROXY: true, TRUSTED_PROXIES: '*, hops:2' }, '8.8.8.8', '6.6.6.6, 1.1.1.1, 10.0.0.9'), '1.1.1.1'); assert.strictEqual(ip({ TRUST_PROXY: true, TRUSTED_PROXIES: 'hops:2' }, '8.8.8.8', '1.1.1.1'), '1.1.1.1');
+  assert.strictEqual(ipS({ TRUST_PROXY: true, TRUSTED_PROXIES: '*, hops:2' }, '8.8.8.8', '6.6.6.6, 1.1.1.1, 10.0.0.9'), '1.1.1.1'); assert.strictEqual(ip({ TRUST_PROXY: true, TRUSTED_PROXIES: 'hops:2' }, '8.8.8.8', '1.1.1.1'), '8.8.8.8');   // shorter than the proxies in front: not believed at all
   assert.ok(proxyList('172.16.0.0/12').has('172.31.255.1') && !proxyList('172.16.0.0/12').has('172.32.0.1'));
   const s = await boot();
   try { const full = await (await fetch(`http://127.0.0.1:${s.port}/health`)).json(); assert.ok('tickMs' in full && 'uptime' in full);

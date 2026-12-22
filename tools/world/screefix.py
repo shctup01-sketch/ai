@@ -22,7 +22,7 @@ import collections; DBG = collections.Counter() if os.environ.get('DBG') else No
 tot = 0; totc = 0; totg = 0; per = {}
 for k in blocks:
     bi, bj = map(int, k.split('_'))
-    if abs(bi) >= 100 or abs(bj) >= 100: continue
+    if abs(bi) >= 20 or abs(bj) >= 20: continue   # the dungeons (blocks 31.. along the far row) are not fields: their blocking is the rooms' own
     if os.environ.get('ONLY') and k not in os.environ['ONLY'].split(','): continue
     c = load(bi, bj)
     if c is None: continue

@@ -8,7 +8,7 @@
 const { GD } = require('./econ');
 const { inOld } = require('./terrain'), { bossAt } = require('./bosstime');
 const MT = GD.MT, MIX = GD.SPAWN_MIX || {};
-const CROWD_R = 40, QUEST_MORE = { young: 'young', wolves: 'boar', grey: 'gspider' };   /* the first quests' targets: one more at every hearth of their ground (a quest ten people do at once) */
+const CROWD_R = 40, CROWD_ACT = 30, QUEST_MORE = { young: 'young', wolves: 'boar', grey: 'gspider' };   /* the first quests' targets: one more at every hearth of their ground (a quest ten people do at once) */
 const SF = { C: 16, R: 34, FAR: 44, AWAY: 180, COOL: 3, CORPSE: 6, MEAN: 1.35 };
 const WAKE = 64, VIEW = 60, DIRX = [0, 1, 1, 1, 0, -1, -1, -1].map((v, i) => Math.sin(i * Math.PI / 4)), DIRZ = [0, 1, 1, 1, 0, -1, -1, -1].map((v, i) => Math.cos(i * Math.PI / 4));
 const A = { idle: 0, walk: 1, atk: 2, dead: 3 };
@@ -23,6 +23,7 @@ const chance = v => Math.max(0.05, Math.min(0.95, v));
 const mrEv = mr => Math.min(0.4, Math.max(0, mr || 0) * 0.006), dbChance = (mlv, plv, mr) => Math.max(0.05, Math.min(0.95, 0.5 + (mlv - plv) * 0.02 - mrEv(mr)));
 const MDB = GD.MDB || {}, DB_CD = GD.DB_CD || 12;
 
+const QUEST_T = new Set(Object.values(QUEST_MORE));
 class Wild {
   // T: Terrain · opts: { R (random), now (ms clock), ticket(cid, kill) }
   constructor(T, o = {}) {
@@ -65,7 +66,12 @@ class Wild {
   // the players within r of a point, in the order they stand in ps (so choices among them stay as they were)
   // a crowded ground fills up again faster: 1 for one hunter (nothing changes alone), then shorter with each one more within CROWD_R, down to a fifth.
   // The rate rises slower than the head count, so nobody earns more than alone - they only wait less.
-  crowd(x, z) { let n = 0; for (const q of this.around(x, z, CROWD_R)) if (!q.dead && !q.pet && Math.hypot(q.x / 100 - x, q.z / 100 - z) < CROWD_R) n++; return Math.max(0.2, 1 / (1 + 0.6 * Math.max(0, n - 1))); }
+  // Only the first quests' targets (QUEST_T), and only hunters who are really at it count: someone who walked or struck in the last CROWD_ACT seconds,
+  // one per account and one per address - a row of idle second characters parked on the ground speeds nothing up.
+  crowd(x, z, type) { if (type && !QUEST_T.has(type)) return 1; const now = this.now() / 1000, A = new Set(), I = new Set(); let n = 0;
+    for (const q of this.around(x, z, CROWD_R)) { if (q.dead || q.pet || now - (q.actT || -1e9) > CROWD_ACT || Math.hypot(q.x / 100 - x, q.z / 100 - z) >= CROWD_R) continue;
+      const a = q.acc || q.cid; if (A.has(a) || (q.ip && I.has(q.ip))) continue; A.add(a); if (q.ip) I.add(q.ip); n++; }
+    return Math.max(0.2, 1 / (1 + 0.6 * Math.max(0, n - 1))); }
   around(x, z, r) { const C = SF.C, g = this.pg, L = [], i0 = Math.floor((x - r) / C), i1 = Math.floor((x + r) / C), j0 = Math.floor((z - r) / C), j1 = Math.floor((z + r) / C);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = g.get(i + ',' + j); if (c) for (const q of c) L.push(q); } if (L.length > 1) L.sort((a, b) => a._i - b._i); return L; }
   // how far the nearest player is, looking no farther than r (1e9 when nobody is that near)
@@ -101,7 +107,7 @@ class Wild {
   // pet: the summon that struck (its owner gets the credit); it draws the monster unless the owner hit it in the last 3 s (pcAggro)
   // chill: frozen stiff (the archer's ice arrow) - moves and strikes at a fifth of its speed for that long. pull: [x, z] where a chain drags it to (the knight's chain)
   hurt(p, m, v, stun, slow, pet, root, chill, pull) {
-    if (m.dead) return; const now = this.now() / 1000; v = Math.max(0, Math.min(v, m.hp)); m.hp -= v; m.by.set(p.cid, (m.by.get(p.cid) || 0) + v); m.mv++;
+    if (m.dead) return; const now = this.now() / 1000; if (!pet || v > 0) p.actT = now; v = Math.max(0, Math.min(v, m.hp)); m.hp -= v; m.by.set(p.cid, (m.by.get(p.cid) || 0) + v); m.mv++;
     const boss = m.T.boss || m.T.dragon; if (stun > 0) m.stun = Math.max(m.stun, Math.min(boss ? 1.5 : 5, stun)); if (slow > 0) m.slow = Math.max(m.slow, Math.min(8, slow)); if (root > 0) m.root = Math.max(m.root, Math.min(boss ? 1.5 : 6, root));
     if (chill > 0) { if (!(m.chill > 0)) m.mv++; m.chill = Math.max(m.chill || 0, Math.min(boss ? 5 : 10, chill)); }
     if (pull && !boss && Number.isFinite(pull[0]) && Number.isFinite(pull[1]) && Math.hypot(pull[0] - p.x / 100, pull[1] - p.z / 100) <= 12 && Math.hypot(pull[0] - m.x, pull[1] - m.z) <= 14 && !this.T.blocked(pull[0], pull[1], Math.min(m.r, 0.3))) { m.x = pull[0]; m.z = pull[1]; m.path = null; m.wt = null; if (m.st === 'wander') m.st = 'idle'; }
@@ -126,10 +132,12 @@ class Wild {
   roll(m, p, mul) { const D = m.T.dmg, f = p.def || {}; return Math.max(1, Math.round((dice(D[0], D[1], this.R) + D[2]) * mul) - (f.dr || 0)); }
   // ---- the AI, once per tick for each awake monster (dt in seconds); hits on players come back as [player, monster, v, kind]
   tick(dt, ps) {
-    const now = this.now() / 1000, T = this.T, out = []; this.pf = 3; this.det1 = 0; for (const q of ps) if (q.det === 1) { this.det1 = 1; break; } this.grid(ps); this.pgFor = ps; this.mg = null; this.scanT -= dt; if (this.scanT <= 0) { this.scanT = 0.5; this.scan(ps); }
+    const now = this.now() / 1000, T = this.T, out = []; this.pf = 3; this.det1 = 0; for (const q of ps) if (q.det === 1) { this.det1 = 1; break; }
+    for (const p of ps) { if (p._ax === undefined) { p._ax = p.x; p._az = p.z; } else if (Math.abs(p.x - p._ax) + Math.abs(p.z - p._az) > 100) { p._ax = p.x; p._az = p.z; p.actT = now; } }   /* walked a metre: at it (crowd) */
+    this.grid(ps); this.pgFor = ps; this.mg = null; this.scanT -= dt; if (this.scanT <= 0) { this.scanT = 0.5; this.scan(ps); }
     for (const m of this.mobs.values()) {
       const dn = this.nearD(m.x, m.z, WAKE);   /* beyond WAKE nobody counts: the monster is asleep either way */
-      if (m.dead) { m.deadT += dt; m.aT += dt; if (m.deadT > SF.CORPSE) { const s = m.site, Tt = m.T; s.ready = s.boss ? bossAt(s.type, now * 1000, 1, this.salt) / 1000 : now + Tt.re * SF.COOL * (0.8 + this.R() * 0.6) * this.crowd(m.x, m.z);   /* 우두머리는 다음 출몰 시각에 */ if (!s.boss && !s.jit) this.rest.set(s.k, s.ready); s.mob = null; this.mobs.delete(m.id); m.gone = 1; } continue; }
+      if (m.dead) { m.deadT += dt; m.aT += dt; if (m.deadT > SF.CORPSE) { const s = m.site, Tt = m.T; s.ready = s.boss ? bossAt(s.type, now * 1000, 1, this.salt) / 1000 : now + Tt.re * SF.COOL * (0.8 + this.R() * 0.6) * this.crowd(m.x, m.z, s.type);   /* 우두머리는 다음 출몰 시각에 */ if (!s.boss && !s.jit) this.rest.set(s.k, s.ready); s.mob = null; this.mobs.delete(m.id); m.gone = 1; } continue; }
       // a calm monster nobody is near heals, and after a while goes (it comes back when someone comes)
       const calm = m.st !== 'chase'; if (dn > SF.FAR && calm) { if (m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * 0.05 * dt); else { m.awayT += dt; if (m.awayT > SF.AWAY && !m.T.elite) { m.site.mob = null; this.mobs.delete(m.id); m.gone = 1; continue; } } } else m.awayT = 0;
       if (dn > WAKE) continue;

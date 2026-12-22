@@ -1001,7 +1001,7 @@ body.pc #game { cursor: default; }
 <body>
 <canvas id="game"></canvas><canvas id="cloud"></canvas><canvas id="night"></canvas><div id="vig"></div>
 <canvas id="fx"></canvas>
-<div id="rot"><svg viewBox="0 0 64 64" fill="none" stroke="#c8a468" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><rect x="20" y="8" width="24" height="48" rx="4"/><path d="M29 13h6M30 51h4"/></svg><div>화면을 한 번 눌러 주세요<small>가로 화면으로 고정됩니다 · 바뀌지 않으면 기기를 가로로 돌려 주세요</small></div></div>
+<div id="rot"><svg viewBox="0 0 64 64" fill="none" stroke="#c8a468" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><rect x="20" y="8" width="24" height="48" rx="4"/><path d="M29 13h6M30 51h4"/></svg><div id="rotT">화면을 한 번 눌러 주세요<small>가로 화면으로 고정됩니다 · 바뀌지 않으면 기기를 가로로 돌려 주세요</small></div></div>
 <div class="hud" id="hud">
   <div class="me">
     <div class="port tap"><i><img id="portImg" alt=""></i><div class="lv stroke num">Lv <span id="lvT">45</span></div></div>
@@ -1232,6 +1232,9 @@ const FS = { on: () => !!(document.fullscreenElement || document.webkitFullscree
   tall: () => { try { return matchMedia('(orientation: portrait)').matches; } catch (e) { return false; } } };
 for (const ev of ['click', 'touchend']) addEventListener(ev, e => { if (UI.pc) return; if (FS.on()) { if (FS.tall()) FS.lock(); return; } if ((!FS.want() && !FS.tall()) || (e.target.closest && e.target.closest('[data-a="fs"], #inst'))) return; FS.toggle(true); }, { capture: true, passive: true });
 addEventListener('load', () => FS.lock()); try { screen.orientation.addEventListener('change', () => FS.lock()); } catch (e) { }
+/* where the page cannot turn the screen by itself (an iPhone: no full screen for a page, no orientation lock), a touch does nothing - so it says what does work */
+{ const el = document.documentElement, can = !!(el.requestFullscreen || el.webkitRequestFullscreen) && !!(screen.orientation && screen.orientation.lock), t = document.getElementById('rotT');
+  if (!can && t) t.innerHTML = '기기를 가로로 돌려 주세요<small>이 게임은 가로 화면 전용이에요 · 돌려도 바뀌지 않으면 제어 센터에서 화면 회전 잠금을 풀어 주세요</small>'; }
 for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { const d = document.getElementById('dlg'); if (d && d.querySelector('[data-a="fs"]')) d.querySelector('[data-a="fs"]').textContent = FS.on() ? '켜짐' : '꺼짐'; });
 const UI = { pc: false, key: 'rpg-ui', set(v) { UI.pc = v === 'pc'; document.body.classList.toggle('pc', UI.pc); requestAnimationFrame(dockFit); } };
 { let v = null; try { v = new URLSearchParams(location.search).get('ui') || localStorage.getItem(UI.key); } catch (e) {} UI.set(v === 'pc' || v === 'mobile' ? v : (matchMedia('(hover: hover) and (pointer: fine)').matches ? 'pc' : 'mobile')); }
@@ -4277,7 +4280,9 @@ setInterval(() => { if (STALE || document.hidden) return; if (KEEP.reg) KEEP.reg
 const KEEP = { C: 'draen-files-1', key: 'rpg-keep', on: 0, run: 0, stop: 0, n: 0, N: 0, all: 0, done: '', sz: 0, reg: null,
   start() { if (!('serviceWorker' in navigator) || !window.caches) return; PAKP.then(p => { if (!p) return;   /* a local checkout has no file hashes: nothing may be kept there */
     navigator.serviceWorker.register('sw.js').then(r => { KEEP.reg = r; return navigator.serviceWorker.ready; }).then(r => { KEEP.on = 1; if (r.active) r.active.postMessage({ t: 'keep', V, v: [...new Set([...Object.values(p.d), ...Object.values(p.p).map(e => e[0])])] });
-      try { KEEP.all = localStorage.getItem(KEEP.key) === 'all' ? 1 : 0; } catch (e) {} setTimeout(() => { const c = navigator.connection; if (c ? c.saveData || c.type === 'cellular' : INST.ios) return;   /* never on mobile data by itself (an iPhone does not say which it is on) */ KEEP.pull(KEEP.all); }, 25000); }).catch(() => {}); }); },
+      try { KEEP.all = localStorage.getItem(KEEP.key) === 'all' ? 1 : 0; } catch (e) {} setTimeout(() => { if (KEEP.wifi()) KEEP.pull(KEEP.all); }, 25000); }).catch(() => {}); }); },
+  /* by itself only on a line known not to be mobile data: the browser says wifi/ethernet, or (where it cannot say, as desktop browsers) the device is not a phone or tablet. A phone that cannot say (Firefox on Android, any iPhone) waits for the button. */
+  wifi() { const c = navigator.connection; if (c && c.saveData) return false; if (c && c.type) return c.type === 'wifi' || c.type === 'ethernet'; return !(INST.ios || /Android|Mobile|Tablet/i.test(navigator.userAgent)); },
   base(f) { if (f.indexOf('/') < 0) return true; for (const d of ['snd/', 'icons/', 'fx/', 'npcs/', 'town/', 'world/', 'codex/']) if (f.startsWith(d)) return true; if (/^chars\/[^/]+$/.test(f)) return true;
     for (const c of [CHL && CHL[S.ch], CHR]) if (c && c.dir && f.startsWith(c.dir)) return true; return false; },
   files(all) { return fetch('pre.json?v=' + V).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(L => { const o = []; for (const k in PAK.p) if (all || KEEP.base(k)) o.push([k + '?v=' + PAK.p[k][0], PAK.p[k][1].reduce((a, e) => a + e[1], 0)]);
@@ -4288,7 +4293,7 @@ const KEEP = { C: 'draen-files-1', key: 'rpg-keep', on: 0, run: 0, stop: 0, n: 0
     try { const L = await KEEP.files(all), c = await caches.open(KEEP.C), have = new Set((await c.keys()).map(r => r.url)), todo = L.filter(e => !have.has(new URL(e[0], location.href).href)); KEEP.N = todo.reduce((a, e) => a + e[1], 0); KEEP.n = 0; KEEP.tick();
       try { const q = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null; if (q && q.quota && q.quota - (q.usage || 0) < KEEP.N + 3e7) { full = 1; if (loud) toast('기기 저장 공간이 모자라 모두 받을 수 없어요'); } } catch (e) {}
       if (!full) { if (all) try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
-        for (const e of todo) { if (KEEP.stop) break; while (document.hidden && !KEEP.stop) await new Promise(r => setTimeout(r, 2000));
+        for (const e of todo) { if (KEEP.stop) break; while (document.hidden && !KEEP.stop) await new Promise(r => setTimeout(r, 2000)); if (!loud && !KEEP.wifi()) { bad++; break; }   /* the line changed under us (left the wifi): asked again before every file */
           try { const r = await fetch(e[0], { headers: { 'x-keep': '1' }, priority: 'low' }); if (r.ok) await c.put(e[0], r); else bad++; } catch (err) { if (err && err.name === 'QuotaExceededError') { full = 1; if (loud) toast('기기 저장 공간이 가득 찼어요'); break; } if (++bad > 8) break; await new Promise(r => setTimeout(r, 3000)); }
           KEEP.n += e[1]; KEEP.tick(); }
         if (!KEEP.stop && !bad && !full) { KEEP.done = all ? 'all' : 'base'; if (loud) toast('게임 파일을 모두 저장했어요'); } }

@@ -1,4 +1,5 @@
 'use strict';
+require('../src/api').OPEN.add('ashveil');   // a second realm, as if opened, for the tests that need two
 // Live world over real WebSockets: who sees whom, moving, leaving, chat kinds, one character per account.
 const test = require('node:test');
 const assert = require('node:assert');

@@ -66,8 +66,9 @@ class Gateway {
     const peer = req.socket.remoteAddress || '?', xf = req.headers['x-forwarded-for'];
     if (!this.cfg.TRUST_PROXY || !xf) return peer; const T = this.trusted || (this.trusted = proxyList(this.cfg.TRUSTED_PROXIES));
     const hops = String(xf).split(',').map(s => s.trim()).filter(Boolean); if (!hops.length) return peer;
-    if (T.hops) return hops[Math.max(0, hops.length - T.hops)];
-    if (T.any) return strict ? hops[hops.length - 1] : hops[0]; if (!T.has(peer)) return peer; for (let i = hops.length - 1; i >= 0; i--) if (!T.has(hops[i])) return hops[i]; return hops[0] || peer;
+    if (T.hops) return hops.length >= T.hops ? hops[hops.length - T.hops] : peer;   /* fewer entries than proxies: it did not come through them all, and what is written is the sender's own word */
+    if (T.any) return hops[hops.length - 1];   /* any proxy: only the last entry was surely written by one (the first is whatever the client typed) - for the game as for the control room */
+    if (!T.has(peer)) return peer; for (let i = hops.length - 1; i >= 0; i--) if (!T.has(hops[i])) return hops[i]; return hops[0] || peer;
   }
 
   onUpgrade(req, sock, head) {

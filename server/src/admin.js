@@ -35,7 +35,7 @@ function totp(secret, step) { const b = Buffer.alloc(8); b.writeUInt32BE(Math.fl
   const h = crypto.createHmac('sha1', b32dec(secret)).update(b).digest(), o = h[19] & 15; return String(((h.readUInt32BE(o) & 0x7fffffff) % 1e6)).padStart(6, '0'); }
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' };
 const MAX_BODY = 64 * 1024;
-const FAIL_N = 5, ADDR_LOCK = 60e3, ADDR_LOCK_MAX = 3600e3, ID_WIN = 15 * 60e3, ID_WAIT = 10e3, ID_WAIT_MAX = 300e3, QUEUE_MAX = 8, PW_WIN = 15 * 60e3, KNOWN_MS = 90 * 86400e3, KNOWN_MAX = 20;
+const FAIL_N = 5, ADDR_LOCK = 60e3, ADDR_LOCK_MAX = 3600e3, ID_WIN = 15 * 60e3, ID_WAIT = 10e3, ID_WAIT_MAX = 300e3, QUEUE_MAX = 8, PW_WIN = 15 * 60e3, WAIT_TRIES = 5, KNOWN_MS = 90 * 86400e3, KNOWN_MAX = 20;
 
 class Admin {
   // db: the Db (its SQLite handle is shared) · ipOf(req) · now(): ms clock · env: the process environment (tests pass their own)
@@ -80,12 +80,15 @@ class Admin {
     this.route('GET', 'audit', 'viewer', a => ({ rows: this.q.auditList.all(200).map(r => a.role === 'viewer' && /^login/.test(r.action) ? Object.assign(r, { note: '' }) : r) }));
     // one's own password (the other logins of this id end)
     this.route('POST', 'me/password', 'viewer', async (a, body) => { const cur = this.q.get.get(a.id); if (!cur || !pwOk(body.npw) || typeof body.pw !== 'string') return { code: 400, err: 'bad_input' };
-      const now = this.now(), W = this.pwTry.get(a.id) || { n: 0, t: now }; if (now - W.t > PW_WIN) { W.n = 0; W.t = now; }
-      if (!crypto.timingSafeEqual(await scrypt(body.pw.slice(0, 128), cur.salt), Buffer.from(cur.hash, 'hex'))) { W.n++; this.pwTry.set(a.id, W); this.audit(a.id, 'admin.password.fail', a.id, '', '');
-        /* five wrong tries at the current password: whoever holds this login is not its owner. Every login of the id ends; coming back takes the password and the phone code */
-        if (W.n >= FAIL_N) { this.pwTry.delete(a.id); this.q.tokDelAdm.run(a.id); this.audit(a.id, 'admin.password.lock', a.id, '', '', '현재 비밀번호를 5번 틀려 모든 기기에서 로그아웃됨'); return { code: 401, err: 'login' }; }
-        return { code: 403, err: 'bad_pw' }; }
-      this.pwTry.delete(a.id);
+      /* a try is counted before the password is looked at (nothing runs between reading and writing the count), so tries sent at the same instant cannot all read "none yet".
+         Five in the window: whoever holds this login is not its owner. Every login of the id ends; coming back takes the password and the phone code - and a try still being looked at then counts for nothing. */
+      const now = this.now(); let W = this.pwTry.get(a.id); if (!W || now - W.t > PW_WIN) this.pwTry.set(a.id, W = { n: 0, t: now });
+      const lock = () => { this.q.tokDelAdm.run(a.id); this.audit(a.id, 'admin.password.lock', a.id, '', '', '현재 비밀번호를 5번 틀려 모든 기기에서 로그아웃됨'); return { code: 401, err: 'login' }; };
+      if (W.n >= FAIL_N) return lock(); W.n++;
+      const ok = crypto.timingSafeEqual(await scrypt(body.pw.slice(0, 128), cur.salt), Buffer.from(cur.hash, 'hex'));
+      if (!this.q.tokGet.get(a.h)) return { code: 401, err: 'login' };   /* this login ended while the password was being looked at */
+      if (!ok) { this.audit(a.id, 'admin.password.fail', a.id, '', ''); return W.n >= FAIL_N ? lock() : { code: 403, err: 'bad_pw' }; }
+      if (this.pwTry.get(a.id) === W) this.pwTry.delete(a.id);
       const salt = crypto.randomBytes(16).toString('hex'); this.q.setPw.run(salt, (await scrypt(body.npw, salt)).toString('hex'), a.id); this.q.tokDelOthers.run(a.id, a.h); this.audit(a.id, 'admin.password', a.id, '', '', '비밀번호를 바꿈 · 다른 기기의 로그인은 끊김'); return { ok: 1 }; });
     // log out everywhere: every login of this id, this one too
     this.route('POST', 'me/logout_all', 'viewer', a => { this.q.tokDelAdm.run(a.id); this.audit(a.id, 'admin.logout_all', a.id, '', '', '모든 기기에서 로그아웃'); return { ok: 1 }; });
@@ -137,7 +140,15 @@ class Admin {
     const st = Math.floor(now / 30000); let hit = 0; if (code) for (const s of [st - 1, st, st + 1]) if (s > a.totp_step && crypto.timingSafeEqual(Buffer.from(totp(a.totp, s)), Buffer.from(code.padStart(6, '0').slice(-6)))) hit = s;
     /* the id is being tried from many places: a new address waits - unless it brings the right phone code. Someone hammering the id from outside cannot
        make that code, so they cannot keep the real owner out. Tries during the wait are refused without being looked at, so they do not lengthen it */
-    if (!known && G.until > now && !(a.totp_ok && hit)) return this.send(res, 429, { err: 'locked', wait: Math.ceil((G.until - now) / 1000) });
+    if (!known && G.until > now) { const wait = () => this.send(res, 429, { err: 'locked', wait: Math.ceil((G.until - now) / 1000) });
+      /* During the wait a new address gets in only with the right phone code AND the right password. Anything less is answered exactly like the wait itself (so the answer
+         never says whether the code was right), is counted against that address, and at most WAIT_TRIES such tries are looked at per wait - the code cannot be guessed at
+         through it. None of this lengthens the wait, so a stranger still cannot keep the owner (at a known address) out. */
+      const X = this.q.fGet.get(id, '#') || { n: 0, until: 0 }, xn = X.until === G.until ? X.n : 0; if (xn >= WAIT_TRIES) return wait();
+      this.q.fPut.run(id, '#', xn + 1, G.until, now);
+      const pwOk1 = crypto.timingSafeEqual(await scrypt(pw, a.salt), Buffer.from(a.hash, 'hex'));
+      if (!(a.totp_ok && hit && pwOk1)) { const t = this.now(), fn = F.n + 1, k = Math.floor(fn / FAIL_N); this.q.fPut.run(id, ad, fn, fn % FAIL_N ? 0 : t + Math.min(ADDR_LOCK * 2 ** (k - 1), ADDR_LOCK_MAX), t);
+        this.audit(id, 'login.fail', '', '', '', ad === '?' ? '' : 'addr ' + ad); return wait(); } }
     const bad = () => { const t = this.now(), fn = F.n + 1, k = Math.floor(fn / FAIL_N), gn = (t - G.last > ID_WIN ? 0 : G.n) + 1;   /* all in one step: nothing else runs between these lines */
       this.q.fPut.run(id, ad, fn, fn % FAIL_N ? 0 : t + Math.min(ADDR_LOCK * 2 ** (k - 1), ADDR_LOCK_MAX), t);
       this.q.fPut.run(id, '*', gn, gn >= FAIL_N ? t + Math.min(ID_WAIT * 2 ** (gn - FAIL_N), ID_WAIT_MAX) : 0, t);
@@ -150,7 +161,7 @@ class Admin {
     if (!code) return this.send(res, 200, { enroll: { secret: a.totp, uri: `otpauth://totp/${encodeURIComponent('DRAEN 운영실:' + id)}?secret=${a.totp}&issuer=${encodeURIComponent('DRAEN 운영실')}&digits=6&period=30` } });
     if (!hit || !this.q.okLogin.run(now, hit, id, hit).changes) return bad();   /* a code works once: the UPDATE only passes while its step is still unused */
     const tok = crypto.randomBytes(32).toString('base64url'); this.q.tokAdd.run(sha(tok), id, now, now); this.q.tokGc.run(now - IDLE_MS, now - MAX_MS);
-    this.q.fDel.run(id, ad); this.q.fDel.run(id, '*'); this.q.knownAdd.run(id, ad, now); this.q.knownGc.run(now - KNOWN_MS); this.q.knownCap.run(id, id, KNOWN_MAX); this.q.fGc.run(now - 86400e3, now); this.audit(id, 'login', '', '', '');
+    this.q.fDel.run(id, ad); this.q.fDel.run(id, '*'); this.q.fDel.run(id, '#'); this.q.knownAdd.run(id, ad, now); this.q.knownGc.run(now - KNOWN_MS); this.q.knownCap.run(id, id, KNOWN_MAX); this.q.fGc.run(now - 86400e3, now); this.audit(id, 'login', '', '', '');
     return this.send(res, 200, { ok: 1, id, role: a.role }, { 'set-cookie': this.setCookie(tok) });
   }
 

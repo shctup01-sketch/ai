@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const http = require('http');
 const { Db } = require('../src/db');
-const { Api } = require('../src/api');
+const { Api, OPEN } = require('../src/api'); OPEN.add('ashveil');   // a second realm, as if opened, for the tests that need two
 const E = require('../src/econ');
 const { seeded } = require('./helpers');
 

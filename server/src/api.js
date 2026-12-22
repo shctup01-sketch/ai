@@ -31,6 +31,8 @@ const ID_RE = /^[a-z0-9_]{4,16}$/;
 const NAME_RE = /^[0-9A-Za-z가-힣]{2,12}$/, NAME_BAN = /운영자|관리자|^gm|admin|시스템/i;
 const CHARS = ['knight_m', 'archer_m', 'archer_f', 'mage_m', 'mage_f', 'knight_f'];
 const REALMS = ['draen', 'ashveil', 'bloodmoon'];
+// Realms that take new characters. The others are closed: nothing new can be made or chosen there (asked directly or not), what already exists in them is kept as it is.
+const OPEN = new Set((process.env.REALMS_OPEN || 'draen').split(',').map(r => r.trim()).filter(r => REALMS.includes(r)));
 const MAX_CHARS = 6;
 const STATS = { knight: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, archer: { str: 11, dex: 18, con: 14, int: 10, wis: 11, cha: 10 }, mage: { str: 8, dex: 10, con: 12, int: 18, wis: 16, cha: 10 } };
 const MAX_BODY = 512 * 1024;   // one character save
@@ -119,18 +121,19 @@ class Api {
     if (p === '/api/me' && m === 'GET') return this.send(res, 200, this.payload(acc));
     if (p === '/api/me' && m === 'PUT') {
       const b = await this.body(req), meta = this.db.account(acc).meta;
-      if (REALMS.includes(b.srv)) meta.srv = b.srv;
+      if (OPEN.has(b.srv)) meta.srv = b.srv;
       if (b.last === null || (typeof b.last === 'string' && /^[0-9a-z]{6,40}$/.test(b.last))) meta.last = b.last;
       this.db.setMeta(acc, meta); return this.send(res, 200, { ok: 1 });
     }
     if (p === '/api/name' && m === 'GET') {
       const srv = url.searchParams.get('srv'), nm = url.searchParams.get('nm') || '';
       if (!REALMS.includes(srv) || !NAME_RE.test(nm)) return this.send(res, 400, { err: 'bad_name' });
-      return this.send(res, 200, { free: !NAME_BAN.test(nm) && !this.db.nameTaken(srv, nm) });
+      return this.send(res, 200, { free: OPEN.has(srv) && !NAME_BAN.test(nm) && !this.db.nameTaken(srv, nm) });
     }
     if (p === '/api/char' && m === 'POST') {
       const b = await this.body(req), nm = typeof b.nm === 'string' ? b.nm.trim() : '';
       if (!REALMS.includes(b.srv)) return this.send(res, 400, { err: 'bad_srv' });
+      if (!OPEN.has(b.srv)) return this.send(res, 403, { err: 'srv_closed' });
       if (!CHARS.includes(b.ch)) return this.send(res, 400, { err: 'bad_char' });
       if (!NAME_RE.test(nm) || NAME_BAN.test(nm)) return this.send(res, 400, { err: 'bad_name' });
       const raw = b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? b.data : {};
@@ -183,4 +186,4 @@ class Api {
   }
 }
 
-module.exports = { Api, CHARS, REALMS, MAX_CHARS };
+module.exports = { Api, CHARS, REALMS, OPEN, MAX_CHARS };

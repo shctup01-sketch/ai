@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const http = require('http');
 const { Db } = require('../src/db');
-const { Api } = require('../src/api');
+const { Api, OPEN } = require('../src/api'); OPEN.add('ashveil');   // a second realm, as if opened, for the tests that need two
 
 async function boot() {
   const db = new Db(':memory:'), api = new Api({ cfg: {}, db, ipOf: () => '1.2.3.4' });
@@ -36,6 +36,10 @@ test('register, login, characters, saves, delete', async () => {
     assert.equal((await call('POST', '/api/char', { srv: 'draen', ch: 'knight_m', nm: '불꽃', data: {} }, tok)).j.err, 'name_taken');
     assert.equal((await call('POST', '/api/char', { srv: 'ashveil', ch: 'knight_m', nm: '불꽃', data: {} }, tok)).s, 200, 'same name on another realm');
     assert.equal((await call('POST', '/api/char', { srv: 'draen', ch: 'knight_m', nm: '운영자1', data: {} }, tok)).j.err, 'bad_name');
+    // a closed realm takes nothing new, however it is asked
+    { const r = await call('POST', '/api/char', { srv: 'bloodmoon', ch: 'knight_m', nm: '닫힌곳', data: {} }, tok); assert.equal(r.s, 403); assert.equal(r.j.err, 'srv_closed');
+      assert.equal((await call('GET', '/api/name?srv=bloodmoon&nm=' + encodeURIComponent('닫힌곳'), null, tok)).j.free, false);
+      await call('PUT', '/api/me', { srv: 'bloodmoon' }, tok); assert.notEqual((await call('GET', '/api/me', null, tok)).j.acc.srv, 'bloodmoon'); }
     assert.equal((await call('GET', '/api/name?srv=draen&nm=' + encodeURIComponent('불꽃'))).s, 401);
     assert.equal((await call('GET', '/api/name?srv=draen&nm=' + encodeURIComponent('불꽃'), null, tok)).j.free, false);
 

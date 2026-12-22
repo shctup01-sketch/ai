@@ -93,6 +93,41 @@ test('pages come only from the admin folder', async () => {
   try { for (const p of ['/admin/..%2fsrc%2fadmin.js', '/admin/../package.json', '/admin/nothing.html', '/admin/.env']) assert.equal((await T.call('GET', p)).s, 404, p); assert.equal((await T.call('GET', '/admin')).s, 302); } finally { T.stop(); }
 });
 
+test('during the id-wide wait a wrong phone code is counted, the answer never says whether the code was right, and only a few tries are looked at', async () => {
+  let now = Date.UTC(2026, 11, 21, 3); const T = await boot(ENV, () => now);
+  try {
+    const o = await signIn(T, 'boss_one', 'long-password-1', () => now), next = () => totp(o.sec, Math.floor(now / 30000) + 1), try1 = (pw, code, ip) => T.call('POST', '/admin/api/login', { id: 'boss_one', pw, code }, { 'x-test-ip': ip });
+    for (let i = 0; i < 5; i++) assert.equal((await try1('wrong-password-1', '123456', '10.0.0.' + i)).s, 401);
+    const until = T.adm.q.fGet.get('boss_one', '*').until; assert.ok(until > now);
+    // right code + wrong password, wrong code + right password, both wrong: one and the same answer
+    const A = await try1('wrong-password-1', next(), '10.0.2.1'), B = await try1('long-password-1', '000000', '10.0.2.2'), C = await try1('wrong-password-1', '000000', '10.0.2.3');
+    for (const r of [A, B, C]) { assert.equal(r.s, 429); assert.deepEqual(Object.keys(r.j).sort(), ['err', 'wait']); assert.equal(r.j.err, 'locked'); } assert.equal(A.j.wait, B.j.wait); assert.equal(B.j.wait, C.j.wait);
+    for (const ip of ['10.0.2.1', '10.0.2.2', '10.0.2.3']) assert.equal(T.adm.q.fGet.get('boss_one', T.adm.addr(ip)).n, 1, 'counted against the address');
+    assert.equal(T.adm.q.fGet.get('boss_one', '*').until, until, 'the wait itself is not lengthened');
+    // the right code and the right password still get a new address in
+    let r = await try1('long-password-1', next(), '10.0.2.4'); assert.equal(r.s, 200);
+    // again: after five looked-at tries in one wait, nothing more is looked at - not even a right one
+    for (let i = 0; i < 5; i++) assert.equal((await try1('wrong-password-1', '123456', '10.0.3.' + i)).s, 401);
+    for (let i = 0; i < 5; i++) assert.equal((await try1('wrong-password-1', '123456', '10.0.4.' + i)).s, 429);
+    const fails = T.db.d.prepare("SELECT COUNT(*) n FROM audit WHERE action = 'login.fail'").get().n;
+    now += 1000; r = await try1('long-password-1', totp(o.sec, Math.floor(now / 30000) + 2 > 0 ? Math.floor(now / 30000) - 1 : 0), '10.0.5.1'); assert.equal(r.s, 429); assert.equal(r.j.err, 'locked');
+    assert.equal(T.db.d.prepare("SELECT COUNT(*) n FROM audit WHERE action = 'login.fail'").get().n, fails, 'not looked at');
+    // the owner at the known address is never held by any of this
+    now += 60e3; r = await T.call('POST', '/admin/api/login', { id: 'boss_one', pw: 'long-password-1', code: totp(o.sec, Math.floor(now / 30000)) }); assert.equal(r.s, 200);
+  } finally { T.stop(); }
+});
+
+test('wrong guesses at the current password sent together are counted one by one', async () => {
+  let now = Date.UTC(2026, 11, 21, 3); const T = await boot(ENV, () => now);
+  try {
+    const o = await signIn(T, 'boss_one', 'long-password-1', () => now);
+    const R = await Promise.all(Array.from({ length: 40 }, (_, i) => T.call('POST', '/admin/api/me/password', { pw: i === 39 ? 'long-password-1' : 'wrong-guess-' + i + 'xx', npw: 'stolen-password-9' }, { cookie: o.cookie })));
+    assert.equal(R.filter(r => r.s === 200).length, 0, 'the right one, hidden among forty, does not get through'); assert.equal((await T.call('GET', '/admin/api/me', null, { cookie: o.cookie })).s, 401, 'every login of the id ended');
+    assert.ok(T.db.d.prepare("SELECT COUNT(*) n FROM audit WHERE action = 'admin.password.fail'").get().n <= 5);
+    now += 60e3; assert.equal((await T.call('POST', '/admin/api/login', { id: 'boss_one', pw: 'long-password-1', code: totp(o.sec, Math.floor(now / 30000)) })).s, 200, 'the password is unchanged');
+  } finally { T.stop(); }
+});
+
 test('wrong tries are all counted when they arrive together from many addresses; the owner at a known address is not locked out', async () => {
   let now = Date.UTC(2026, 11, 21, 3); const T = await boot(ENV, () => now);
   try {
@@ -100,8 +135,8 @@ test('wrong tries are all counted when they arrive together from many addresses;
     // 60 wrong tries at the same instant, each from another address
     const R = await Promise.all(Array.from({ length: 60 }, (_, i) => T.call('POST', '/admin/api/login', { id: 'boss_one', pw: 'wrong-password-1', code: '123456' }, { 'x-test-ip': '10.0.0.' + i })));
     const bad = R.filter(r => r.s === 401).length, held = R.filter(r => r.s === 429).length; assert.equal(bad + held, 60); assert.equal(bad, 5, 'only five tries got as far as the password; the rest were refused');
-    assert.equal(T.adm.q.fGet.get('boss_one', '*').n, 5); assert.equal(T.db.d.prepare("SELECT COUNT(*) n FROM audit WHERE action = 'login.fail'").get().n, 5);
-    // a new address must wait, and each further wrong try makes the wait longer
+    assert.equal(T.adm.q.fGet.get('boss_one', '*').n, 5); assert.equal(T.db.d.prepare("SELECT COUNT(*) n FROM audit WHERE action = 'login.fail'").get().n, 9, 'the five, and the four more that were looked at (and counted) during the wait');
+    // a new address must wait, and each further wrong try after it makes the next wait longer
     let r = await T.call('POST', '/admin/api/login', { id: 'boss_one', pw: 'wrong-password-1', code: '123456' }, { 'x-test-ip': '10.0.1.1' }); assert.equal(r.s, 429); assert.equal(r.j.err, 'locked'); assert.ok(r.j.wait <= 10);
     now += 11e3; r = await T.call('POST', '/admin/api/login', { id: 'boss_one', pw: 'wrong-password-1', code: '123456' }, { 'x-test-ip': '10.0.1.2' }); assert.equal(r.s, 401);
     r = await T.call('POST', '/admin/api/login', { id: 'boss_one', pw: 'wrong-password-1', code: '123456' }, { 'x-test-ip': '10.0.1.3' }); assert.equal(r.s, 429); assert.ok(r.j.wait > 10 && r.j.wait <= 20);

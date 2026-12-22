@@ -269,14 +269,30 @@ test('wild: on a newly opened realm a boss is not there at the start; it first c
   now += 3 * 3600e3; W = mk(); s = site(W); run(5); assert.ok(alive(), 'still there after a restart, because nobody killed it');
 });
 
+test('boss state: a realm played before the opening time was kept counts as open long ago (its bosses stay); a new one opens now', () => {
+  const { BossState } = require('../src/bossstate'); const { DatabaseSync } = require('node:sqlite'); const d = new DatabaseSync(':memory:');
+  d.exec('CREATE TABLE chars (cid TEXT PRIMARY KEY, srv TEXT NOT NULL, created INTEGER NOT NULL)'); const now = Date.UTC(2026, 11, 22, 3);
+  d.prepare('INSERT INTO chars VALUES (?, ?, ?)').run('a', 'draen', now - 30 * 86400e3); d.prepare('INSERT INTO chars VALUES (?, ?, ?)').run('b', 'newone', now - 5000);
+  const B = new BossState({ d }); assert.equal(B.opened('draen', now), 1); assert.equal(B.opened('newone', now), now); assert.equal(B.opened('empty', now), now); assert.equal(B.opened('newone', now + 9e6), now, 'kept');
+  // open long ago: an unkilled boss is there at once
+  let t = now; const W = new Wild(ter(), { now: () => t, salt: 's', openT: 1 }), s = W.fixed.find(f => f.type === 'boss_goblin'), p = { cid: 'a', x: Math.round((s.x + 28) * 100), z: Math.round(s.z * 100), def: {} };
+  for (let i = 0; i < 5; i++) { t += 1000; W.tick(1, [p]); } assert.ok(s.mob && !s.mob.dead);
+});
+
 test('wild: the first quests have enough targets, and a crowded ground fills up again faster (alone nothing changes)', () => {
   const W = new Wild(ter(), { ticket: () => 'x' }), n = t => W.fixed.filter(s => s.type === t).length;
   assert.ok(n('young') >= 12 && n('boar') >= 12 && n('gspider') >= 20, [n('young'), n('boar'), n('gspider')].join());
-  const mk = k => Array.from({ length: k }, (_, i) => ({ cid: 'p' + i, x: -9504 + i * 50, z: 5544, fillT: 0, def: {} }));
-  const f = k => { const ps = mk(k); W.tick(0.05, ps); return W.crowd(-95.04, 55.44); };
+  let T0 = 1e6; W.now = () => T0;
+  const mk = (k, o) => Array.from({ length: k }, (_, i) => Object.assign({ cid: 'p' + i, acc: 'a' + i, ip: '1.1.' + (i >> 8) + '.' + (i & 255), x: -9504 + i * 50, z: 5544, fillT: 0, def: {}, actT: T0 / 1000 }, o ? o(i) : {}));
+  const f = (k, o, type) => { const ps = mk(k, o); W.tick(0.05, ps); return W.crowd(-95.04, 55.44, type); };
   assert.equal(f(1), 1); assert.ok(Math.abs(f(2) - 1 / 1.6) < 1e-9); assert.ok(f(5) > f(10)); assert.equal(f(30), 0.2);
   assert.ok(5 * f(5) > 1 && 5 * f(5) ** -1 * 0 === 0);   /* five hunters: kills come 3.4 times as fast, less than five times - nobody earns more than alone */
   assert.ok(1 / f(5) < 5 && 1 / f(10) <= 5);
+  // only who is at it counts: idle ones do not, nor a second character of one account, nor a second one from one address; and only the quests' targets fill faster
+  assert.equal(f(10, i => ({ actT: i ? T0 / 1000 - 31 : T0 / 1000 })), 1, 'nine parked characters change nothing');
+  assert.equal(f(10, () => ({ acc: 'same' })), 1); assert.equal(f(10, () => ({ ip: '9.9.9.9' })), 1);
+  assert.ok(f(5, null, 'boar') < 1); assert.equal(f(30, null, 'w40'), 1, 'other monsters come back as always');
+  { T0 += 5000; const ps = mk(2, () => ({ actT: undefined })); W.tick(0.05, ps); assert.equal(W.crowd(-95.04, 55.44), 1); T0 += 5000; ps[1].x += 300; W.tick(0.05, ps); T0 += 5000; ps[0].x += 300; W.tick(0.05, ps); assert.ok(W.crowd(-95.04, 55.44) < 1, 'walking counts'); }
 });
 
 test('wild: a chain pull moves the monster to open ground near the puller; frozen stiff it walks and strikes at a fifth; bosses are not dragged', () => {
