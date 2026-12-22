@@ -10,10 +10,12 @@ from scipy import ndimage as ndi
 WRITE = len(sys.argv) > 1 and sys.argv[1] == 'write'
 D = 'rpg/world'; P = json.load(open(D + '/props.json'))['props']; N = list(P)
 SOIL, ROCK = 0, 3
+# MATS=11 MAXA=200: the same for another ground (a puddle-sized bit of swamp floor out in the grass reads as a dark smear)
+FIXM = tuple(int(x) for x in os.environ.get('MATS', '0,3').split(','))
 KEEPC = {'rock', 'stone', 'crag', 'cliff', 'wall', 'bld', 'portal', 'gate', 'floor'}
 LOW = 0.6                 # a stone lower than this is a slab in the grass: walked over, and it holds no worn patch
 GHOST = 160               # blocked cells in one piece (40 m2): more is the land's own blocking
-MAXA, NEAR = 900, 5       # cells (0.25 m2 each): bigger is a road, a yard, a rock field; NEAR cells = 2.5 m around a kept thing
+MAXA, NEAR = int(os.environ.get('MAXA', 900)), 5       # cells (0.25 m2 each): bigger is a road, a yard, a rock field; NEAR cells = 2.5 m around a kept thing
 def load(bi, bj):
     f = '%s/d_%d_%d.png' % (D, bi, bj)
     return np.array(Image.open(f).convert('RGB')) if os.path.exists(f) else None
@@ -63,7 +65,7 @@ for k in blocks:
                 DBG[(int(np.bincount(Mm[q][Lb[q] == i + 1]).argmax()), nr[2] if nr and (nr[0] - cx) ** 2 + (nr[1] - cz) ** 2 < 16 else '-', 'S' if ab[i] <= 12 else 'M' if ab[i] <= 50 else 'L')] += int(ab[i])
     gh = gh[512:1024, 512:1024]; ng = int(gh.sum()); totg += ng; dirty = False
     if ng and WRITE: c[..., 0] = np.where(gh, c[..., 0] & 0xFE, c[..., 0]); dirty = True
-    S = np.isin(Mm, (SOIL, ROCK)); L, n = ndi.label(S, structure=np.ones((3, 3)))
+    S = np.isin(Mm, FIXM); L, n = ndi.label(S, structure=np.ones((3, 3)))
     if not n:
         if dirty: Image.fromarray(c).save('%s/d_%d_%d.png' % (D, bi, bj), optimize=True)
         continue
