@@ -3036,10 +3036,11 @@ def rig_spider(ob, H, args):
     clips['atk'] = (27, atk); clips['skill'] = (27, atk)
 
     def hit(i):   # sharp recoil (peak on sample 1 of 8): knocked back and up, nose up, front legs fling up, legs splay, then a shaky settle
-        u = i / 10; k = smooth(0, 0.12, u) if u < 0.12 else 1 - smooth(0.12, 1.0, u); sh = math.sin(2 * math.pi * 3 * u) * (1 - smooth(0.2, 1.0, u))
-        ft = {}; am = {nm: (Vector((0.6 * sgn(nm), -0.3, 1.0)), 0.75 * k) for nm in LEGS if nm[1] == 1}
+        PK = 0.12 if LOWK == 1 else 0.28   # a scorpion's big claws: the rise takes two frames of the eight and is lower, or they flick up in one
+        u = i / 10; k = smooth(0, PK, u) if u < PK else 1 - smooth(PK, 1.0, u); sh = math.sin(2 * math.pi * 3 * u) * (1 - smooth(0.2, 1.0, u))
+        ft = {}; am = {nm: (Vector((0.6 * sgn(nm), -0.3, 1.0)), 0.75 * k * (1 if LOWK == 1 else 0.5)) for nm in LEGS if nm[1] == 1}
         for nm in LEGS:
-            o = (tip0[nm] - Vh('pelvis')); o = Vector((o.x, o.y, 0)).normalized() * 0.12 * H * k; up_ = (0.45 if nm[1] == 1 else 0.2 if nm[1] == 2 else 0.03) * H * k
+            o = (tip0[nm] - Vh('pelvis')); o = Vector((o.x, o.y, 0)).normalized() * 0.12 * H * k; up_ = ((0.45 if LOWK == 1 else 0.22) if nm[1] == 1 else 0.2 if nm[1] == 2 else 0.03) * H * k
             ft[nm] = o + Vector((0, (0.06 if nm[1] <= 2 else 0.16) * H * k, up_))
         return pose(body_t=Vector((0, 0.22 * H * k, 0.08 * H * k)), pitch=-0.3 * k * LOWK, roll=0.14 * sh, yaw=0.14 * k * LOWK, abd=-0.45 * k * LOWK, puff=-0.04 * k, feet=ft, aim=am)
     clips['hit'] = (10, hit)
