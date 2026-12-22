@@ -142,6 +142,7 @@ function zonesOf(k) { const L = ZOF[k] || [], f = [], dg = {};
   for (const z of L) { const m = z.k === 4 && /^(.*) (\d+)층$/.exec(z.n); if (m) (dg[m[1]] = dg[m[1]] || []).push(+m[2]); else if (!f.some(x => x.n === z.n)) f.push({ n: z.n, lv: z.lv, old: z.old, lk: ZLK(z) }); if (m && ZLK(z)) (dg['!' + m[1]] = dg['!' + m[1]] || []).push(+m[2]); }
   return f.concat(Object.entries(dg).filter(([n]) => n[0] !== '!').map(([n, F]) => { const LK = dg['!' + n] || [], lk = LK.length >= new Set(F).size ? 1 : 0, part = !lk && LK.length ? ` (${Math.min(...LK)}층부터 준비 중)` : ''; F = [...new Set(F)].sort((a, b) => a - b); return { n: n + ' ' + (F.length > 1 && F[F.length - 1] - F[0] === F.length - 1 ? F[0] + '~' + F[F.length - 1] : F.join('·')) + '층' + part, dg: 1, lk }; })); }
 const ITK = { all: '전체', wpn: '무기', arm: '방어구', acc: '장신구', book: '스킬북', use: '소모품', mat: '재료' };
+let BK0 = null; const baseBk = () => BK0 || (BK0 = new Set(Object.values(SKD).flat().filter(s => s.bk && s.src === 'base').map(s => s.bk)));
 let BK = null; const bookSet = () => BK || (BK = new Set(Object.values(SKD).flat().map(s => s.bk).filter(Boolean)));
 const itCat = (id, it) => bookSet().has(id) ? 'book' : it.k === 'wpn' ? 'wpn' : it.acc ? 'acc' : KNAME[it.k] ? 'arm' : it.k === 'mat' ? 'mat' : 'use';
 let ITL = null; const items = () => ITL || (ITL = Object.keys(IT).filter(id => IT[id] && IT[id].n && id !== 'bl_test' && id !== 'gold').sort((a, b) => { const A = IT[a], B = IT[b], ca = Object.keys(ITK).indexOf(itCat(a, A)), cb = Object.keys(ITK).indexOf(itCat(b, B)); return ca - cb || (A.pr || 0) - (B.pr || 0) || A.n.localeCompare(B.n); }));
@@ -182,7 +183,7 @@ function itemDet(id) { const it = IT[id], src = IDX[id] || [], rc = RC[id], use 
     ${rc ? `<p class="cx-shop cx-mk">제작 · ${WHO[rc[0][0]]} · ${rc[0].slice(4).map(([m, n]) => esc(IT[m].n) + ' ×' + n).join(', ')} · 수수료 ${fmt(rc[0][3])} 루엔 <button class="btn" data-a="cxgo_craft_${id}">제작 탭에서 보기</button></p>` : ''}
     ${use ? `<h5>쓰는 곳 <small>${use.length}가지</small></h5><div class="cx-chips">${use.map(u => `<button class="cx-chip" data-a="cxgo_craft_${u}">${esc(IT[u].n)}</button>`).join('')}</div>` : ''}
     ${src.length ? `<h5>주는 몬스터 <small>${src.length}종</small></h5>` + srcHtml(src)
-      : `<p class="hint">${it.pr ? '몬스터는 떨어뜨리지 않고, 상점에서 살 수 있습니다.' : bookSet().has(id) ? '스킬 창에서 얻는 방법을 확인하세요.' : rc ? '몬스터가 떨어뜨리지 않고, 제작으로 만듭니다.' : it.k === 'mat' ? '지금은 얻을 수 없습니다.' : '몬스터가 떨어뜨리지 않는 물건입니다 (보상 · 상점 등).'}</p>`}`; }
+      : `<p class="hint">${it.pr ? '몬스터는 떨어뜨리지 않고, 상점에서 살 수 있습니다.' : rc ? '몬스터가 떨어뜨리지 않고, 제작으로 만듭니다.' : baseBk().has(id) ? '처음부터 주어지는 스킬의 책이라 몬스터가 떨어뜨리지 않습니다.' : bookSet().has(id) || it.k === 'mat' ? '' : '몬스터가 떨어뜨리지 않는 물건입니다 (보상 · 상점 등).'}</p>`.replace('<p class="hint"></p>', '<h5>주는 몬스터 <small>준비 중</small></h5><p class="hint">아직 이 물건을 주는 몬스터가 정해지지 않았습니다.</p>')}`; }   /* a drop-only thing (a skill book, a material) no monster gives yet: 준비 중, never an empty place */
 // ---- 제작 탭: 제작품 → 장인 · 수수료 · 재료, 재료를 누르면 얻는 곳과 쓰는 곳 (확률은 보여 주지 않는다). 게임의 제작 화면과 같은 RCP를 읽는다
 const WHO = { smith: '대장장이', tailor: '재봉사', jeweler: '세공사' }, CRK = { all: '전체', wpn: '무기', arm: '방어구', acc: '장신구', mid: '중간 재료' };
 let RC = {}, USE = {};
