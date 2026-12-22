@@ -55,10 +55,13 @@ test('level cap 70: the one-year table to Lv50 and the long road after it, exp p
   api.close(); db.close();
 });
 
-test('den quest: monsters killed around the den fill it, the boss finishes it at once, kills elsewhere do not count', () => {
-  const { Ops } = require('../src/ops'), { GD } = require('../src/econ'), i = GD.QD.findIndex(q => q.den), q = GD.QD[i]; assert.ok(i >= 0 && q.goal > 1 && q.ev === 'boss');
-  const o = new Ops({}), other = Object.keys(GD.MT || require('../src/econ').MT).find(k => k !== 'boss' && k !== 'scare');
-  const d = { qi: i, qa: 1, _sv: { qn: 0 } }; o.qk(d, other, q.den[0] + 3, q.den[1]); assert.equal(d._sv.qn, 1); o.qk(d, other, q.den[0] + q.den[2] + 5, q.den[1]); assert.equal(d._sv.qn, 1);
-  o.qk(d, 'scare', q.den[0], q.den[1]); assert.equal(d._sv.qn, 1); o.qk(d, 'boss', 0, 0); assert.ok(d._sv.qn >= q.goal);
-  const e = { qi: 1, qa: 1, _sv: { qn: 0 } }; o.qk(e, GD.QD[1].ev, 0, 0); o.qk(e, 'boss', 0, 0); assert.equal(e._sv.qn, 1);
+test('no boss quests: the quest line has none, and a saved character that was at the old boss quest or the repeatable one goes on from the first new quest', () => {
+  const { GD } = require('../src/econ'); assert.equal(GD.QD.filter(q => q.den || (E.MT[q.ev] && E.MT[q.ev].boss)).length, 0); assert.equal(GD.QD[3].t, '포자 날리는 골짜기');
+  const db = new Db(':memory:'); db.d.prepare("INSERT INTO accounts (id, salt, hash, created) VALUES ('acc1', 'x', 'y', 1)").run();
+  const put = (cid, D) => db.d.prepare("INSERT INTO chars (cid, acc, srv, nm, nm_l, ch, lv, data, created, updated) VALUES (?, 'acc1', 'draen', ?, ?, 'knight_m', 20, ?, 1, 1)").run(cid, cid, cid, JSON.stringify(Object.assign({ lv: 20, exp: 0, gold: 5, bag: [], eq: {} }, D)));
+  put('a', { qi: 3, qa: 1, qn: 7, _sv: { gs: 1, qn: 7 } }); put('b', { qi: 4, qa: 1, qn: 3, qGoal: 35 }); put('c', { qi: 2, qa: 1, qn: 5, _sv: { gs: 1, qn: 5 } }); put('d', { qi: 9, qa: 1, qn: 2, qv: 4 });
+  cleanup(db); const get = c => JSON.parse(db.char(c).data);
+  assert.deepEqual([get('a').qi, get('a').qa, get('a')._sv.qn], [3, 0, 0]); assert.deepEqual([get('b').qi, get('b').qa, get('b').gold], [3, 0, 5]); assert.deepEqual([get('c').qi, get('c').qa, get('c')._sv.qn], [2, 1, 5], 'an earlier quest goes on as it was');
+  assert.deepEqual([get('d').qi, get('d').qa], [9, 1], 'one already on the new line is left alone'); cleanup(db); assert.equal(get('a').qi, 3); assert.equal(get('d').qi, 9);
+  db.close();
 });

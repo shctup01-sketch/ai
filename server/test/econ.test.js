@@ -399,20 +399,16 @@ test('a book of the other path teaches nothing: a ranger reading a druid book (o
   assert.ok(read('druid_f', 'bk_archer_n_lion', 'n_lion').skl.n_lion); assert.ok(read('archer_m', 'bk_archer_a_rain', 'a_rain').skl.a_rain); assert.ok(!read('knight_m', 'bk_archer_a_rain', 'a_rain').skl.a_rain);
 });
 
-test('the quests run on to Lv70: one for each ground and each boss, counted and paid by the server, never a book or a piece of gear', () => {
-  const Q = E.QD, NEED = E.GD.NEED; assert.equal(Q.length, 69); assert.ok(Q[Q.length - 1].rep, 'the repeatable one stays last');
-  const mid = Q.slice(4, -1); assert.equal(mid.length, 64); let last = 0, sum = 0, all = 0;
-  for (const q of mid) { assert.ok(E.MT[q.ev], q.t + ': its monster exists'); for (const t of q.also || []) assert.ok(E.MT[t], q.t + ' ' + t); assert.ok(q.ch >= 1 && q.ch <= 6 && q.lv >= 13 && q.lv <= 70, q.t);
-    assert.deepEqual(Object.keys(q.rw).filter(k => !['gold', 'exp', 'pot', 'scrA', 'scrW'].includes(k)), [], q.t + ': only ruen, exp, potions and (at a boss) one scroll each');
-    assert.ok(q.rw.exp <= NEED[q.lv] * (q.den ? 0.5 : 0.25) * 1.05, q.t + ': never more than a quarter of the level (half at a boss)'); assert.ok(!!q.den === !!E.MT[q.ev].boss, q.t); if (q.den) assert.equal((q.rw.scrA || 0) + (q.rw.scrW || 0), 2); else assert.ok(!q.rw.scrA && !q.rw.scrW);
-    sum += q.rw.exp; last = Math.max(last, q.lv); }
+test('the quests run on to Lv70: one for each hunting ground, none that asks for a boss, counted and paid by the server, never a book, a scroll or a piece of gear', () => {
+  const Q = E.QD, NEED = E.GD.NEED; assert.equal(Q.length, 60); assert.ok(Q[Q.length - 1].rep, 'the repeatable one stays last');
+  const mid = Q.slice(3, -1); assert.equal(mid.length, 56); let last = 0, sum = 0, all = 0;
+  for (const q of Q) { assert.ok(!q.den, q.t + ': no boss quest'); if (E.MT[q.ev]) assert.ok(!E.MT[q.ev].boss, q.t); assert.deepEqual(Object.keys(q.rw).filter(k => !['gold', 'exp', 'pot'].includes(k)), [], q.t + ': only ruen, exp and potions'); }
+  for (const q of mid) { assert.ok(E.MT[q.ev], q.t + ': its monster exists'); for (const t of q.also || []) assert.ok(E.MT[t] && !E.MT[t].boss, q.t + ' ' + t); assert.ok(q.ch >= 1 && q.ch <= 6 && q.lv >= 13 && q.lv <= 70, q.t);
+    assert.ok(q.rw.exp <= NEED[q.lv] * 0.25 * 1.05, q.t + ': never more than a quarter of the level'); sum += q.rw.exp; last = Math.max(last, q.lv); }
   for (let l = 1; l < 70; l++) all += NEED[l]; assert.equal(last, 70); assert.ok(sum / all < 0.005, 'all the quests together are under half a percent of the road to Lv70: ' + sum / all);
-  assert.equal(mid.filter(q => q.den).length, 8, 'the eight bosses after the first');
-  // the count: the ground's own monsters (the named one and the others of the quest), nothing else; the reward once, then the next quest
-  const { Ops } = require('../src/ops'), ops = Object.create(Ops.prototype), i = 4, q = Q[i], d = E.fresh({ ch: 'knight_m' }, 'knight_m'); d._sv = { qn: 0 }; d.qi = i; d.qa = 1; d.lv = 13;
-  ops.qk(d, 'crow', 0, 0); assert.equal(d._sv.qn, 0); for (let k = 0; k < q.goal - 1; k++) ops.qk(d, k % 2 ? q.ev : q.also[0], 0, 0); assert.equal(d._sv.qn, q.goal - 1);
+  // the count: the ground's own monsters (the named one and the others of the quest), nothing else - a boss killed counts for nothing; the reward once, then the next quest
+  const { Ops } = require('../src/ops'), ops = Object.create(Ops.prototype), i = 3, q = Q[i], d = E.fresh({ ch: 'knight_m' }, 'knight_m'); d._sv = { qn: 0 }; d.qi = i; d.qa = 1; d.lv = 13;
+  ops.qk(d, 'crow', 0, 0); ops.qk(d, 'boss', 0, 0); ops.qk(d, 'boss_goblin', 0, 0); assert.equal(d._sv.qn, 0); for (let k = 0; k < q.goal - 1; k++) ops.qk(d, k % 2 ? q.ev : q.also[0], 0, 0); assert.equal(d._sv.qn, q.goal - 1);
   assert.equal(ops.op_quest(d, { qi: i }).err, 'not_done'); ops.qk(d, q.ev, 0, 0); const g0 = d.gold, r = ops.op_quest(d, { qi: i }); assert.ok(r.r, JSON.stringify(r)); assert.equal(d.gold - g0, q.rw.gold); assert.equal(d.qi, i + 1); assert.equal(d.qa, 0);
   assert.equal(ops.op_quest(d, { qi: i }).err, 'no_quest', 'not twice');
-  // a boss quest: the monsters around the boss count one each, the boss itself ends it
-  const j = Q.findIndex(x => x.ev === 'boss_kobold'), b = Q[j]; d.qi = j; d.qa = 1; d._sv.qn = 0; ops.qk(d, 'w23', b.den[0] + 20, b.den[1]); assert.equal(d._sv.qn, 1); ops.qk(d, 'w23', b.den[0] + 400, b.den[1]); assert.equal(d._sv.qn, 1, 'too far from the boss'); ops.qk(d, 'boss_kobold', b.den[0], b.den[1]); assert.ok(d._sv.qn >= b.goal);
 });

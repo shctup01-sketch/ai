@@ -70,7 +70,7 @@ class Ops {
     const i = Math.min(int(d.qi), QD.length - 1), q = QD[i], sv = d._sv; if (!q || int(a.qi) !== int(d.qi) || !d.qa) return { err: 'no_quest' };
     const goal = q.rep ? int(d.qGoal) || q.goal : q.goal; if (int(sv.qn) < goal) return { err: 'not_done', n: int(sv.qn), goal };
     const r = q.rw || {}; d.gold = int(d.gold) + int(r.gold); if (r.pot) E.give(d, 'hp1', int(r.pot)); if (r.scrA) E.give(d, 'scrA', int(r.scrA)); if (r.scrW) E.give(d, 'scrW', int(r.scrW));
-    const g = E.gainExp(d, int(r.exp)); d.qa = 0; d.qn = 0; sv.qn = 0; if (q.rep) d.qGoal = int(d.qGoal) + 5; else d.qi = int(d.qi) + 1;
+    const g = E.gainExp(d, int(r.exp)); d.qa = 0; d.qn = 0; sv.qn = 0; d.qv = 4; if (q.rep) d.qGoal = int(d.qGoal) + 5; else d.qi = int(d.qi) + 1;
     return { r: { gold: int(r.gold), exp: g.v, up: g.up } };
   }
 
