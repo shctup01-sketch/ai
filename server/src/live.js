@@ -32,8 +32,8 @@ const ANIMS = 64;            // anim code (3 bits) + attack count (3 bits)
 const CHAIN_R = 10, SKX = (() => { const D = E.GD.SKD || {}, f = (c, id, cd, mp) => { const k = (D[c] || []).find(q => q.id === id) || {}; return { cd: k.cd || cd, mp: k.mp || mp, job: k.job || null }; }; return { 'knight:s2': f('knight', 's2', 12, 45), 'archer:a_ice': f('archer', 'a_ice', 10, 30) }; })();
 // what each skill may do to a monster besides damage, at most (seconds), on how many hits (n) within how long after the cast (w, seconds). From the game's own skills.
 const CCX = (() => { const D = E.GD.SKD || {}, o = {}, f = (c, id, C) => { const k = (D[c] || []).find(q => q.id === id); if (k) o[c + ':' + id] = Object.assign({ cd: k.cd || 0, mp: k.mp || 0, job: k.job || null }, C); };
-  f('knight', 'k_shove', { stun: 1.5, n: 2, w: 3 }); f('knight', 'k_charge', { stun: 5, n: 10, w: 4 }); f('knight', 's2', { root: 4, stun: 0.1, n: 3, w: 6 });
-  f('archer', 'a_trap', { root: 3, n: 1, w: 63 }); f('archer', 'a_frost', { stun: 2.5, slow: 4, n: 12, w: 23 });
+  f('knight', 'k_shove', { stun: 1.5, n: 2, w: 3 }); f('knight', 'k_charge', { stun: 5, n: 10, w: 4 }); f('knight', 's2', { root: 4, stun: 0.1, n: 3, w: 6, one: 1 });
+  f('archer', 'a_trap', { root: 3, n: 1, w: 63, one: 1 }); f('archer', 'a_frost', { stun: 2.5, slow: 4, n: 12, w: 23 });
   f('mage', 'm_frost', { slow: 3, n: 2, w: 4 }); f('mage', 'm_prison', { stun: 2.5, n: 12, w: 4 }); f('mage', 'm_judge', { stun: 0.5, n: 8, w: 4 }); f('mage', 'm_chain', { stun: 0.15, n: 8, w: 3 });
   f('mage', 'm_tornado', { slow: 0.6, n: 80, w: 5 }); f('mage', 'm_hole', { slow: 0.25, n: 400, w: 9 }); f('mage', 'm_blizzard', { slow: 1, n: 200, w: 7 }); return o; })();
 const CCK = ['stun', 'slow', 'root'], PROC = { stun: v => ({ stun: v, cost: 1 }), slow: v => ({ slow: v, cost: 1 }), chain: v => ({ stun: 0.15, cost: 1 / Math.max(1, v) }) };   /* a weapon's own chance effect */
@@ -129,7 +129,7 @@ class Live {
     if (m.t === 'sk') { const k = m.k | 0, x = num(m.x, 1e8), z = num(m.z, 1e8); if (!(k >= 0 && k < 256) || x == null || z == null || p.dead || p.down) return;
       { const id = SKNET[k]; if (!id) return; if (!(p.skl && p.skl.has(id))) { if (now - (p.sklT || 0) < 2) return; p.sklT = now; const row = this.db.char(p.cid); if (row) this.capSet(p, row); if (!p.skl.has(id)) return; } }   /* only a skill this character has learned is shown to the others (one fresh look at most every 2 s, for one just learned) */
       if (!p.skB) p.skB = new Bucket(3, 6, now); if (!p.skB.take(now)) return; if (Math.abs(x - p.x) > 3000 || Math.abs(z - p.z) > 3000) return;
-      this.cast(p, SKNET[k], now); p.cs = [k, Math.round(x), Math.round(z)]; p.csT = this.tk + 1; return; }
+      this.cast(p, SKNET[k], now, x / 100, z / 100); p.cs = [k, Math.round(x), Math.round(z)]; p.csT = this.tk + 1; return; }
     if (m.t === 'df') return this.defs(p, m);
   }
   // ---- moves. The server's ground is the client's cell for cell (src/terrain.js), so:
@@ -168,15 +168,16 @@ class Live {
   // The two skills that do more than damage (the knight's chain: a pull; the ranger's frost arrow: frozen stiff) leave a ticket when they are cast:
   // the right class, the skill learned (checked by the caller), its own cooldown over, and MP for it by the server's own count (a pool that fills as fast as
   // potions and rest can at most). Only a hit that comes with a live ticket may pull or freeze, once - any other hit asking for it is an ordinary hit.
-  cast(p, id, now) { const key = p.clsS + ':' + id, X = SKX[key], C = CCX[key], S = X || C; if (!S || (S.job && p.jobS !== S.job) || !(p.skl && p.skl.has(id))) return;
+  cast(p, id, now, x, z) { const key = p.clsS + ':' + id, X = SKX[key], C = CCX[key], S = X || C; if (!S || (S.job && p.jobS !== S.job) || !(p.skl && p.skl.has(id))) return;
     const cd = p.cdS || (p.cdS = {}); if (now - (cd[id] || -1e9) < S.cd * 0.9) return;
     const cap = 120 + (p.lvS || 1) * 20; if (p.mpB == null) { p.mpB = cap; p.mpT = now; } p.mpB = Math.min(cap, p.mpB + (now - p.mpT) * (4 + (p.lvS || 1) * 0.3)); p.mpT = now; if (p.mpB < S.mp) return;
     p.mpB -= S.mp; cd[id] = now; if (X) (p.tkS || (p.tkS = {}))[id] = now + 4;
-    if (C) { const L = p.ccS || (p.ccS = []); if (L.length > 12) L.shift(); L.push({ C, n: C.n, until: now + C.w }); } }
+    if (C) { const L = p.ccS || (p.ccS = []); if (L.length > 12) L.shift(); L.push({ C, n: C.n, until: now + C.w, mob: null, x: Number.isFinite(x) ? x : p.x / 100, z: Number.isFinite(z) ? z : p.z / 100 }); } }
   // how long this hit may stun, slow and root (w: which of the three it asks for): the most that a live allowance of a cast skill gives - each one it
   // draws on loses a use - or else the weapon's own chance effect, no oftener than three times its chance. Anything else: nothing.
-  cc(p, now, w) { const out = { stun: 0, slow: 0, root: 0 }, L = p.ccS;
-    if (L) for (let i = L.length - 1; i >= 0; i--) { const t = L[i]; if (now > t.until || t.n <= 0) { L.splice(i, 1); continue; } let u = 0; for (const k of CCK) if (w[k] && (t.C[k] || 0) > out[k]) { out[k] = t.C[k]; u = 1; } if (u) t.n--; }
+  // An allowance holds for its own target only: a one-target skill for the first monster it touches, the others for monsters within 25 m of where the skill was cast.
+  cc(p, now, w, mob) { const out = { stun: 0, slow: 0, root: 0 }, L = p.ccS;
+    if (L) for (let i = L.length - 1; i >= 0; i--) { const t = L[i]; if (now > t.until || t.n <= 0) { L.splice(i, 1); continue; } if (mob && (t.C.one ? t.mob != null && t.mob !== mob.id : Math.hypot(mob.x - t.x, mob.z - t.z) > 25 + mob.r)) continue; let u = 0; for (const k of CCK) if (w[k] && (t.C[k] || 0) > out[k]) { out[k] = t.C[k]; u = 1; } if (u) { t.n--; if (mob && t.C.one) t.mob = mob.id; } }
     const pr = p.prS; if (pr) for (const k of CCK) if (w[k] && !out[k] && pr[k] && (p.prB || 0) >= pr.cost) { p.prB -= pr.cost; out[k] = pr[k]; }
     return out; }
   ticket(p, id, now) { const t = p.tkS && p.tkS[id]; if (!t || now > t) return false; p.tkS[id] = 0; return true; }
@@ -195,7 +196,7 @@ class Live {
       /* stun, slow, root: only what would lengthen the monster's own count is a request, and a request needs an allowance (a pet's blow: the bear's stun, with the skill learned) */
       let st = Math.min(5, +h[2] || 0), sl = Math.min(8, +h[3] || 0), ro = Math.min(6, +h[5] || 0); if (!(st > (mob.stun || 0) + 0.05)) st = 0; if (!(sl > (mob.slow || 0) + 0.05)) sl = 0; if (!(ro > (mob.root || 0) + 0.05)) ro = 0;
       if (!pet && p.prS) p.prB = Math.min(2, (p.prB == null ? 1 : p.prB) + p.prS.c * 3);
-      if (st > 0 || sl > 0 || ro > 0) { if (pet) { st = p.jobS === 'd' && p.skl && p.skl.has('n_bear') ? Math.min(st, 1.5) : 0; sl = ro = 0; } else { const a = this.cc(p, now, { stun: st > 0, slow: sl > 0, root: ro > 0 }); st = Math.min(st, a.stun); sl = Math.min(sl, a.slow); ro = Math.min(ro, a.root); } }
+      if (st > 0 || sl > 0 || ro > 0) { if (pet) { st = p.jobS === 'd' && p.skl && p.skl.has('n_bear') ? Math.min(st, 1.5) : 0; sl = ro = 0; } else { const a = this.cc(p, now, { stun: st > 0, slow: sl > 0, root: ro > 0 }, mob); st = Math.min(st, a.stun); sl = Math.min(sl, a.slow); ro = Math.min(ro, a.root); } }
       W.hurt(p, mob, v, st, sl, pet, ro, chill, pull); }
   }
   // the player's summons: [[index, x cm, z cm], ...] — those not listed are gone (fallen or sent away). Within 40 m of their owner

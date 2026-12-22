@@ -254,8 +254,9 @@ test('a boss gives its fixed reward every time and a luxury piece about once in 
   const R = seeded(11), N = 100000; let lux = 0, book = 0;
   for (let i = 0; i < N; i++) { const [LT] = E.loot({ type: 'boss_kobold' }, HERO(25), 1, R);
     if (i < 100) { assert.equal(LT.find(l => l[0] === 'scrA')[1], 1); assert.equal(LT.find(l => l[0] === 'scrW')[1], 1); const ms = LT.find(l => l[0] === 'm_mstone'); assert.ok(ms && ms[1] >= 2 && ms[1] <= 3); }
-    if (has(LT, 'gl_smith')) lux++; if (has(LT, 'bk_mage_m_shower')) book++; }
-  assert.ok(Math.abs(lux / N - 1 / 14) < 0.1 / 14, 'luxury ' + lux / N); assert.ok(Math.abs(book / N - 2 / 14) < 0.2 / 14, 'book ' + book / N);
+    if (has(LT, 'gl_smith')) lux++; if (has(LT, 'bk_archer_n_bform')) book++; }
+  assert.ok(Math.abs(lux / N - 1 / 14) < 0.1 / 14, 'luxury ' + lux / N); assert.ok(Math.abs(book / N - 1 / 40) < 0.2 / 40, 'book (a hero grade book from a boss: about once in 40) ' + book / N);
+  assert.ok(!E.GD.BOSSDROP.boss_kobold.some(r => r[0] === 'bk_mage_m_shower') && !E.GD.DROP.w70[2].some(r => r[0] === 'bk_archer_a_reaper'), 'a book sold in the shop is in no drop table');
 });
 
 test('big monsters no longer roll the extra gear and scroll lines; plain gear drops at the table chance', () => {
@@ -282,8 +283,8 @@ test('weekly share: chance = target / last week kills, first week uses the table
   assert.ok(Math.abs(W.p('s', line, T, t, 2) - 2 / 300000) < 1e-12);                              // with x2 the target is 2: one out is not yet the target
   W.got('s', line, T, t); assert.ok(Math.abs(W.p('s', line, T, t, 2) - 1 / 300000) < 1e-12); assert.ok(Math.abs(W.p('s', line, T, t) - 0.5 / 300000) < 1e-12);
   assert.equal(W.p('other', line, T, t), line[1]);                                                // another server keeps its own count
-  const bl = E.GD.DROP.w28[2].find(r => r[5] === 'B'), T28 = E.MT.w28; t -= 7 * 86400e3; for (let i = 0; i < 100000; i++) W.count('s', T28, 28, t); t += 7 * 86400e3;
-  assert.ok(Math.abs(W.p('s', bl, T28, t) - 2 / 100000) < 1e-12);                                 // books: 2 a week
+  const bl = E.GD.DROP.w34[2].find(r => r[5] === 'B'), T28 = E.MT.w34; t -= 7 * 86400e3; for (let i = 0; i < 300000; i++) W.count('s', T28, 34, t); t += 7 * 86400e3;
+  assert.ok(Math.abs(W.p('s', bl, T28, t) - 2 / 300000) < 1e-12);                                 // books: 2 a week
 });
 
 test('weekly share of the enchant scrolls is by level band, and the week turns on Monday 00:00 in Seoul', () => {

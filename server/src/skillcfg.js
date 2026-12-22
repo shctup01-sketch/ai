@@ -22,20 +22,20 @@ const WEEK0 = 2, BAND = 9, PMAX = 100000000, CLSN = { knight: '기사', archer: 
 const svOf = (src, lv, pr) => src === 'drop' ? BK.BKSELL[lv] || 1000000 : src === 'shop' ? Math.floor(pr * 0.2) : BK.BKSV[lv] || 1000;
 
 // every skill, with what the game shipped with (the first values)
-const ALL = [], BY = {}, BYBK = {};
+const ALL = [], BY = Object.create(null), BYBK = Object.create(null);   /* no inherited names: a key such as __proto__ is simply not a skill */
 for (const c of Object.keys(SKD)) for (const s of SKD[c]) { const it = s.bk && IT[s.bk], lock = s.lv <= 1 || s.gift ? 1 : 0;
-  const o = { key: c + ':' + s.id, cls: c, id: s.id, n: s.n, lv: s.lv, job: s.job || null, bk: s.bk || null, lock, s, def: { grade: gradeOf(s.lv), base: s.src === 'base' || lock ? 1 : 0, shop: s.src === 'shop' ? 1 : 0, price: s.src === 'shop' && it ? it.pr : 0 } };
+  const o = { key: c + ':' + s.id, cls: c, id: s.id, n: s.n, lv: s.lv, job: s.job || null, bk: s.bk || null, lock, s, def: { grade: GRADES[s.gr] ? s.gr : gradeOf(s.lv), base: s.src === 'base' || lock ? 1 : 0, shop: s.src === 'shop' ? 1 : 0, price: s.src === 'shop' && it ? it.pr : 0 } };
   ALL.push(o); BY[o.key] = o; if (o.bk) BYBK[o.bk] = o; }
 // where each book has a place in the drop tables: monsters (weekly: a weekly-share line) and bosses
-const PLACE = {};
+const PLACE = Object.create(null);
 const put = (bk, t, boss, wk) => { if (BYBK[bk]) (PLACE[bk] = PLACE[bk] || []).push({ t, boss, wk }); };
-for (const k in DROP) for (const r of DROP[k][2] || []) if (r && /^bk_/.test(r[0])) put(r[0], k, 0, r[5] === 'B' ? 1 : 0);
+for (const k in DROP) for (const r of DROP[k][2] || []) if (r && /^bk_/.test(r[0])) put(r[0], k, MT[k] && MT[k].boss ? 1 : 0, r[5] === 'B' ? 1 : 0);
 for (const k in BOSSDROP) for (const r of BOSSDROP[k] || []) if (r && /^bk_/.test(r[0])) put(r[0], k, 1, 0);
 
 class SkillCfg {
   // audit(admin, action, target, before, after, note)
   constructor({ db, now, audit } = {}) {
-    this.now = now || Date.now; this.audit = audit || (() => {}); this.m = {}; this.q = null;
+    this.now = now || Date.now; this.audit = audit || (() => {}); this.m = Object.create(null); this.q = null;
     if (db && db.d) { db.d.exec('CREATE TABLE IF NOT EXISTS skill_cfg (key TEXT PRIMARY KEY, grade INTEGER NOT NULL, base INTEGER NOT NULL, shop INTEGER NOT NULL, price INTEGER NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL)');
       const q = s => db.d.prepare(s); this.q = { all: q('SELECT * FROM skill_cfg'), put: q('INSERT INTO skill_cfg (key, grade, base, shop, price, by, at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (key) DO UPDATE SET grade = excluded.grade, base = excluded.base, shop = excluded.shop, price = excluded.price, by = excluded.by, at = excluded.at'), del: q('DELETE FROM skill_cfg WHERE key = ?') };
       for (const r of this.q.all.all()) if (BY[r.key] && !BY[r.key].lock) this.m[r.key] = { grade: r.grade, base: r.base, shop: r.shop, price: r.price, by: r.by, at: r.at }; }
@@ -44,7 +44,7 @@ class SkillCfg {
   cur(o) { const c = this.m[o.key]; return c ? { grade: c.grade, base: c.base, shop: c.shop, price: c.price } : Object.assign({}, o.def); }
   srcOf(v) { return v.base ? 'base' : v.shop ? 'shop' : 'drop'; }
   // the settings into the game's own tables (what the shop sells, what levelling teaches), and the automatic drop places
-  apply() { this.auto = {}; this.v = {};
+  apply() { this.auto = Object.create(null); this.v = Object.create(null);
     for (const o of ALL) { const v = this.cur(o), src = this.srcOf(v); this.v[o.key] = v; o.s.src = src; const it = o.bk && IT[o.bk];
       if (it) { it.pr = src === 'shop' ? v.price : 0; it.sv = svOf(src, o.lv, v.price); }
       if (o.bk && src === 'drop' && !PLACE[o.bk]) for (const t in MT) { const T = MT[t]; if (T.lv >= o.lv && T.lv <= o.lv + BAND && (T.boss ? BOSSDROP[t] : DROP[t] || DROP[T.drop])) (this.auto[t] = this.auto[t] || []).push([o.bk, T.boss ? GRADES[v.grade].boss : GRADES[v.grade].mob]); } }
@@ -65,7 +65,7 @@ class SkillCfg {
   view() { return { grades: GRADES.map(g => ({ k: g.k, n: g.n, mob: Math.round(1 / g.mob), week: g.week, boss: Math.round(1 / g.boss) })), band: BAND, classes: CLSN, jobs: JOBN,
     skills: ALL.map(o => { const v = this.v[o.key], c = this.m[o.key]; return { key: o.key, cls: o.cls, n: o.n, lv: o.lv, job: o.job, lock: o.lock, grade: v.grade, base: v.base, shop: v.shop, price: v.price, def: o.def, changed: c ? { by: c.by, at: c.at } : null, places: this.places(o, v) }; }) }; }
   // ---- changes (by: the administrator's id)
-  set(key, b, by) { const o = BY[String(key)]; if (!o || !b || typeof b !== 'object') return { err: 'bad_input' }; if (o.lock) return { err: 'locked' };
+  set(key, b, by) { const o = typeof key === 'string' ? BY[key] : null; if (!o || !b || typeof b !== 'object') return { err: 'bad_input' }; if (o.lock) return { err: 'locked' };
     const grade = Number(b.grade), base = b.base ? 1 : 0, shop = !base && b.shop ? 1 : 0, price = shop ? Math.round(Number(b.price)) : 0;
     if (!Number.isInteger(grade) || !GRADES[grade] || (shop && !(price >= 1 && price <= PMAX))) return { err: 'bad_input' };
     const was = this.cur(o), v = { grade, base, shop, price }, same = k => was[k] === v[k];
@@ -73,6 +73,6 @@ class SkillCfg {
     const t = this.now(), d = o.def; if (d.grade === grade && d.base === base && d.shop === shop && d.price === price) { delete this.m[o.key]; if (this.q) this.q.del.run(o.key); }
     else { this.m[o.key] = Object.assign({ by, at: t }, v); if (this.q) this.q.put.run(o.key, grade, base, shop, price, by, t); }
     this.apply(); this.audit(by, 'skill.set', o.key, was, v, `${o.n} (Lv${o.lv}) · ${GRADES[grade].n} · ${base ? '기본 제공' : shop ? '상점 판매 ' + price.toLocaleString('en') + ' 루엔' : '드랍 전용'}`); return { ok: 1 }; }
-  reset(key, by) { const o = BY[String(key)]; if (!o) return { err: 'bad_input' }; return o.lock ? { err: 'locked' } : this.set(key, o.def, by); }
+  reset(key, by) { const o = typeof key === 'string' ? BY[key] : null; if (!o) return { err: 'bad_input' }; return o.lock ? { err: 'locked' } : this.set(key, o.def, by); }
 }
 module.exports = { SkillCfg, GRADES, gradeOf };

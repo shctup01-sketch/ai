@@ -1194,10 +1194,10 @@ if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL
     const u = d.u[id] = { id, h: '', c: {}, srv: p.acc.srv || old.srv || null, last: p.acc.last || old.last || null, ct: old.ct || Date.now(), la: Date.now() };
     for (const c of p.chars) { keep.add(c.cid); (u.c[c.srv] = u.c[c.srv] || []).push(c.cid); (d.n[c.srv] = d.n[c.srv] || {})[c.nm.toLowerCase()] = c.cid;
       if (!dt[c.cid]) try { localStorage.setItem(ACC.ck(c.cid), c.data); } catch (e) {} }
-    try { localStorage.setItem('draen-skc', JSON.stringify(p.skc || {})); } catch (e) {}
+    let rl = 0; try { const nx = JSON.stringify(p.skc || {}); localStorage.setItem('draen-skc', nx); rl = typeof SKC_RAW === 'string' && nx !== SKC_RAW && localStorage.getItem('draen-skc') === nx; } catch (e) {}   /* 운영자가 스킬 설정을 바꿨다: 이 화면은 옛 값으로 열렸으니 한 번 다시 연다 (상점 목록 · 값 · 등급이 서버와 같아지게) */
     for (const srv in (old.c || {})) for (const cid of old.c[srv]) if (!keep.has(cid)) { try { localStorage.removeItem(ACC.ck(cid)); } catch (e) {} ONL.setDirty(cid, 0);
       const n = d.n[srv] || {}; for (const k in n) if (n[k] === cid) delete n[k]; }
-    ACC.put(d); for (const cid in dt) if (keep.has(cid)) ONL.push(cid); },
+    ACC.put(d); for (const cid in dt) if (keep.has(cid)) ONL.push(cid); if (rl && !Object.keys(dt).some(c => keep.has(c))) location.reload(); },
   async me() { const r = await ONL.call('GET', '/me'); if (r.s === 200) { ONL.mirror(r.j); return 1; } return r.s; },
   meta(u, keep) { if (u && ONL.tok()) ONL.call('PUT', '/me', { srv: u.srv || null, last: u.last || null }, keep); },
   mark(cid) { ONL.setDirty(cid, Date.now() + Math.random()); if (!ONL.tm) ONL.tm = setTimeout(() => { ONL.tm = 0; ONL.push(cid); }, 4000); },
@@ -2780,22 +2780,28 @@ function baseLearn(quiet) { if (NET) return; for (const s of SKL) if ((s.src ===
 const BKSV = { 5: 100, 10: 300, 15: 800, 20: 3000, 25: 6000, 30: 10000, 35: 20000, 40: 30000, 45: 50000, 50: 80000, 55: 120000, 60: 200000, 65: 320000, 70: 500000 };
 // 스킬을 얻는 길은 셋: 기본 제공 (그 레벨이 되면 저절로) · 상점 판매 (아무 마을 상인의 '스킬북' 칸, 비싸다) · 드랍 전용 (정해진 몬스터 한 종만, 20만 마리에 1번)
 // 드랍 전용 책은 몬스터마다 한 권씩만 겹치지 않게 나눠 두었다 (드랍 표 DROP의 'bk_' 항목, tools/drops/build.py BOOKDROP). 다른 직업 책도 떨어지고, 상인이 아주 비싸게 사 준다
-const SKSRC = { knight: { base: 'k_shove s2 s3', shop: 'k_taunt k_def k_wall k_guard' }, archer: { base: 'a_trap s2 s3 n_bark', shop: 'a_roll a_frost n_eagle n_regen a_sharp a_guide a_ice n_wform n_bform' }, mage: { base: 'm_mshield m_heal m_frost', shop: 'm_chain m_blink m_haste m_tornado s2 m_gheal m_mheal' } };
+const SKSRC = { knight: { base: 'k_shove s3', shop: 'k_taunt k_def k_wall' }, archer: { base: 'a_trap n_bark', shop: 'a_roll n_eagle n_regen a_sharp a_guide a_reaper' }, mage: { base: 'm_mshield m_heal m_frost', shop: 'm_blink m_tornado s2 m_gheal m_mheal m_shower' } };   /* 나머지는 드랍 전용 */
+/* 스킬 등급 (0 일반 · 1 고급 · 2 희귀 · 3 영웅 · 4 전설): 적지 않은 스킬은 레벨로 정한다 (skGr0). 상점 값: 적지 않은 책은 BKBUY */
+const SKGRD = { knight: { s2: 2, k_guard: 3, k_charge: 4 }, archer: { s2: 4, s3: 3, a_frost: 3, a_rain: 3, a_ice: 3, a_mark: 0, a_reaper: 4, n_wform: 3, n_bform: 3, n_lion: 4 }, mage: { m_chain: 1, m_haste: 3, m_shower: 4, m_pillar: 3, m_judge: 4, m_mheal: 2, m_meteor: 4 } };
+const SKPR0 = { archer: { n_eagle: 1500000, a_reaper: 30000000 }, mage: { m_tornado: 1000000, m_shower: 10000000 } };
+/* 책이 나오는 곳: 책마다 일반 몬스터(종류, 끝의 '*' = 주간 몫)와 우두머리 하나. 확률은 등급이 정한다: BKP[등급] = [일반 몬스터, 우두머리] */
+const BKP = [[1 / 20000, 1 / 4], [1 / 60000, 1 / 7], [1 / 200000, 1 / 15], [1 / 600000, 1 / 40], [1 / 2000000, 1 / 120]];
+const BKPL = { knight: { s2: ['x_bandit_grunt', 'boss_goblin'], k_guard: ['w36', 'boss_crypt'], k_charge: ['x_turtle_rock', 'boss_glacier'], k_berserk: ['w49', 'boss_glacier'], k_thirst: ['w55', 'boss_heart'], k_cleave: ['x_hound_three', 'boss_jailer'], k_will: ['w67', 'draen'] },
+  archer: { s2: ['x_poacher', 'boss_goblin'], s3: ['x_ratman', 'boss'], a_frost: ['w24', 'boss_kobold'], a_rain: ['raider w34 *', 'boss_crypt'], a_ice: ['w37', 'boss_crypt'], a_pierce: ['x_croc_swamp', 'boss_glacier'], a_mark: ['w54', 'boss_heart'], a_wind: ['w64', 'boss_jailer'],
+    n_wform: ['wscout w15', 'boss'], n_bform: ['bear w33', 'boss_kobold'], n_bear: ['raider w34 *', 'boss_kobold'], n_wild: ['x_bone_mate *', 'boss_crypt'], n_grove: ['x_shell_claw', 'boss_glacier'], n_lion: ['x_golem_iron', 'boss_heart'], n_roar: ['w63', 'boss_jailer'], n_breath: ['x_bone_tyrant', 'draen'] },
+  mage: { m_chain: ['w19', 'boss'], m_haste: ['w21', 'boss_kobold'], m_pillar: ['w39 *', 'boss_crypt'], s3: ['w44', 'boss_glacier'], m_judge: ['x_jackal_guard', 'boss_heart'], m_prison: ['w53', 'boss_heart'], m_hole: ['w59', 'boss_tower'], m_meteor: ['w65', 'boss_tower'], m_blizzard: ['w69', 'boss_tower'], m_stop: ['w68', 'draen'] } };
 const BKBUY = { 15: 100000, 20: 150000, 25: 250000, 30: 400000, 35: 600000, 50: 1200000 };   // 상점에서 사는 값
 const BKSELL = { 15: 500000, 25: 800000, 30: 1000000, 35: 1500000, 40: 2000000, 45: 2500000, 50: 3000000, 55: 4000000, 60: 5000000, 65: 6000000, 70: 8000000 };   // 드랍 전용 책을 상인에게 팔 때 값
-const SKC = (() => { if (!NET) return {}; try { return JSON.parse(localStorage.getItem('draen-skc') || '{}') || {}; } catch (e) { return {}; } })();   /* 온라인: 운영자가 바꾼 스킬 설정 [등급, 얻는 방법, 상점 값] (바뀐 것만 온다) */
+let SKC_RAW = null; const SKC = (() => { if (!NET && !ONL) return {}; try { SKC_RAW = localStorage.getItem('draen-skc') || '{}'; return JSON.parse(SKC_RAW) || {}; } catch (e) { SKC_RAW = null; return {}; } })();   /* 온라인: 운영자가 바꾼 스킬 설정 [등급, 얻는 방법, 상점 값] (바뀐 것만 온다) */
 const SKGR = ['일반', '고급', '희귀', '영웅', '전설'], skGr0 = lv => lv <= 20 ? 0 : lv <= 35 ? 1 : lv <= 45 ? 2 : lv <= 60 ? 3 : 4;
 const skSrc = (c, s) => s.lv <= 1 || s.gift ? 'base' : (SKC[c + ':' + s.id] || [])[1] || (SKSRC[c].base.split(' ').includes(s.id) ? 'base' : SKSRC[c].shop.split(' ').includes(s.id) ? 'shop' : 'drop');
-for (const c in SKD) for (const s of SKD[c]) { const o = s.lv > 1 && !s.gift && SKC[c + ':' + s.id] || null; s.src = skSrc(c, s); s.gr = o && SKGR[o[0]] ? o[0] : skGr0(s.lv); s.pr = s.src === 'shop' ? (o && o[2] > 0 ? o[2] : BKBUY[s.lv] || 300000) : 0; s.auto = 0; }
+for (const c in SKD) for (const s of SKD[c]) { const o = s.lv > 1 && !s.gift && SKC[c + ':' + s.id] || null; s.src = skSrc(c, s); s.gr = o && SKGR[o[0]] ? o[0] : (SKGRD[c] || {})[s.id] != null ? SKGRD[c][s.id] : skGr0(s.lv); s.pr = s.src === 'shop' ? (o && o[2] > 0 ? o[2] : (SKPR0[c] || {})[s.id] || BKBUY[s.lv] || 300000) : 0; s.auto = 0; }
 baseLearn(1);   // 예전 캐릭터도 이미 지난 레벨의 기본 스킬을 바로 익힌다
 const BOOKS = [];
 for (const c in SKD) for (const s of SKD[c]) if (s.lv > 1) { const id = 'bk_' + c + '_' + s.id; s.bk = id; BOOKS.push(id); iU(id, `${SKBOOK[c]}: ${s.n}`, 2, s.pr, `${s.src === 'drop' ? '[드랍 전용] ' : ''}읽으면 ${s.job ? JOBS[s.job] : CLS[c].name} 스킬 「${s.n}」을(를) 배운다 (Lv${s.lv} 이상). ${s.d}`, { use: 'learn', sk: s.id, cls: c, job: s.job, lv: s.lv, sv: s.src === 'drop' ? BKSELL[s.lv] || 1000000 : s.src === 'shop' ? Math.floor(s.pr * 0.2) : BKSV[s.lv] || 1000, ic: ['book_' + c] }); }
-if (Object.keys(SKC).length) { const off = new Set(), has = new Set(), cut = L => { for (let i = L.length - 1; i >= 0; i--) { const id = L[i] && L[i][0]; if (off.has(id)) L.splice(i, 1); else if (typeof id === 'string' && id.startsWith('bk_')) has.add(id); } };   /* 기본 제공이 된 스킬의 책은 드랍표에서 뺀다. 드랍표에 자리가 없는 드랍 전용 책은 레벨 구간에서 나온다 */
-  for (const c in SKD) for (const s of SKD[c]) if (s.bk && s.src === 'base') off.add(s.bk); for (const k in DROP) cut(DROP[k][2] || []); for (const k in BOSSDROP) cut(BOSSDROP[k] || []);
-  for (const c in SKD) for (const s of SKD[c]) if (s.bk && s.src === 'drop' && !has.has(s.bk)) s.auto = 1; }
 function allwBooks() { if (ALLW && S.ch) { S.allwK = 1; for (const s of SKL) if (s.bk && !S.skl[s.id] && !S.bag.some(b => b.id === s.bk)) S.bag.push({ id: s.bk, n: 1, tw: 1 }); } } allwBooks();   // 시험용 링크: 내 직업 책을 전부 준다 (레벨 제한 없이 읽힘)
 const AUTO1 = ['m_frost', 's1'];   // the mage's single-target spells, the only skills auto battle may cast
-const known = id => id === 'pot' || !!(S.skl && S.skl[id]) && (!SKI[id] || jobOk(SKI[id])) || NET && !DRU && /^s[123]$/.test(id);
+const known = id => id === 'pot' || !!(S.skl && S.skl[id]) && (!SKI[id] || jobOk(SKI[id])) || NET && !DRU && /^s[123]$/.test(id) && (SKI[id] || {}).src === 'base';
 const skMp = s => CID === 'mage' && P.sb && P.sb.s3 > 0 && s.id !== 's3' ? Math.ceil(s.mp * 0.5) : s.mp;
 const skPow = () => spNow();   // 주문력 (예전 이름 주력)
 const SK = { s1: Object.assign({ t: 0 }, CC.sk.s1), s2: Object.assign({ t: 0 }, CC.sk.s2), s3: Object.assign({ t: 0 }, CC.sk.s3), pot: { cd: 1.5, t: 0 } };
@@ -3498,7 +3504,7 @@ const JOBW = { sel: '' };
 function jobHtml() { if (S.job) return `<h3>전직</h3><p>이미 ${JOBS[S.job]}의 길을 걷고 있습니다.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   const card = j => { const [n, kd, d, ic, L] = JOBD[j]; return `<button class="jobc${JOBW.sel === j ? ' on' : ''}" data-a="jsel_${j}">${ICO(ic)}<b>${n}</b><i>${kd}</i><p>${d}</p><ul>${L.map(x => `<li>${x}</li>`).join('')}</ul></button>`; };
   return `<h3>전직 <small>레인저 · Lv10</small></h3><p class="hint">레인저는 Lv10에 두 갈래 길 가운데 하나를 고릅니다. 한 번 고르면 바꿀 수 없어요.</p><div class="jobw">${card('r')}${card('d')}</div><div class="row"><button class="btn${JOBW.sel ? ' pri' : ' off'}" data-a="jobgo">${JOBW.sel ? JOBD[JOBW.sel][0] + '로 전직' : '길을 고르세요'}</button><button class="btn" data-a="close">나중에</button></div>`; }
-function jobPick(j) { if (S.job || !JOBD[j] || CID !== 'archer' || S.lv < 10) return; S.job = j; sklFit(); baseLearn(); const give = j === 'd' ? SKL.filter(s => s.gift).map(s => s.id) : ['s2'];
+function jobPick(j) { if (S.job || !JOBD[j] || CID !== 'archer' || S.lv < 10) return; S.job = j; sklFit(); baseLearn(); const give = j === 'd' ? SKL.filter(s => s.gift).map(s => s.id) : SKI.s2 && SKI.s2.src === 'base' ? ['s2'] : [];
   for (const id of give) { S.skl[id] = 1; if (!S.qs.includes(id)) { const f = S.qs.indexOf(null); if (f >= 0) S.qs[f] = id; } }
   for (let i = 0; i < S.qs.length; i++) if (S.qs[i] && SKI[S.qs[i]] && !jobOk(SKI[S.qs[i]])) S.qs[i] = null; for (let i = 0; i < S.ab.length; i++) if (S.ab[i] && SKI[S.ab[i]] && !jobOk(SKI[S.ab[i]])) S.ab[i] = null;
   if (j === 'd') { setLook(); heroComp(); if (S.bf.h > 0) { S.bf.h = 0; log('사냥꾼의 물약의 효과가 사라졌습니다. (드루이드는 사용할 수 없습니다)'); } for (let i = 0; i < S.qs.length; i++) if (S.qs[i] && IT[S.qs[i]] && IT[S.qs[i]].bp === 'h') S.qs[i] = null; } allwBooks(); SND.need(Object.values(NSND)); addFx({ t: 'lvup', x: P.x, z: P.z, life: 1.4 }); natFx(j === 'd' ? 'n_breath' : 'n_wild', P); toast(`${JOBD[j][0]}로 전직했습니다!`); log(`${JOBD[j][0]}로 전직했습니다. 새 스킬: ${give.map(id => SKI[id].n).join(' · ')}`); qPaint(); save(); closeDlg(); }
@@ -3706,6 +3712,13 @@ const sfH = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0
 function sfRich(x, z) { const L = 48, fx = x / L, fz = z / L, i = Math.floor(fx), j = Math.floor(fz), sm = t => t * t * (3 - 2 * t), u = sm(fx - i), v = sm(fz - j), a = sfH(i, j, 7), b = sfH(i + 1, j, 7), c = sfH(i, j + 1, 7), d = sfH(i + 1, j + 1, 7), n = (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; return n < 0.36 ? 0.4 : n < 0.6 ? 1 : n < 0.72 ? 2 : 3; }
 // 던전 최상층 보스: [몬스터 종류, x, z] - 그 던전 마지막 층의 가장 넓은 방. 자리가 고정이고(SF.fixed), 잡으면 다음 출몰 시각(BOSS_HR)에 같은 자리에 다시 나온다.
 // 다시 나오는 시각은 기기에 저장한다(새로고침해도 이어진다). 오프라인 전용: 서버에는 던전이 없다.
+{ /* 드랍표의 스킬북 줄은 여기서 다시 쓴다: 표(BKPL)의 자리에, 등급의 확률로. 기본 제공 · 상점 판매인 책은 나오지 않는다. 운영자가 드랍 전용으로 바꾼 책 가운데 자리가 없는 것은 레벨 구간에서 나온다 (s.auto) */
+  const strip = L => { for (let i = L.length - 1; i >= 0; i--) if (L[i] && typeof L[i][0] === 'string' && L[i][0].startsWith('bk_')) L.splice(i, 1); }, bossL = t => BOSSDROP[t] || (DROP[t] && DROP[t][2]);
+  for (const k in DROP) strip(DROP[k][2] || []); for (const k in BOSSDROP) strip(BOSSDROP[k] || []);
+  for (const t in MT) { const T = MT[t], src = T.boss && !BOSSDROP[t] && !DROP[t] && DROP[T.drop]; if (src) DROP[t] = [src[0], src[1], src[2].slice()]; }   /* 남의 드랍표를 빌려 쓰던 우두머리는 같은 내용의 제 표를 갖는다 (책 줄을 따로 넣으려고) */
+  for (const c in SKD) for (const s of SKD[c]) { if (!s.bk || s.src !== 'drop') continue; const pl = (BKPL[c] || {})[s.id]; if (!pl) { s.auto = 1; continue; }
+    const wk = pl[0].endsWith('*'); for (const t of pl[0].replace('*', '').trim().split(' ')) if (DROP[t]) DROP[t][2].push(wk ? [s.bk, BKP[s.gr][0], 0, 0, 1, 'B'] : [s.bk, BKP[s.gr][0], 0, 0, 1]);
+    const B = bossL(pl[1]); if (B) B.push([s.bk, BKP[s.gr][1], 0, 0, 1]); } }
 const BOSS_AT = [['draen', 35875, 8245], ['boss_goblin', 9239.4, 8249.3], ['boss_kobold', 12250.6, 8257.8], ['boss_crypt', 15351.2, 8260.7], ['boss_tower', 25598.1, 8258.2], ['boss_glacier', 27652.6, 8276.4], ['boss_heart', 30732.1, 8248.2], ['boss_jailer', 33804.1, 8247.6]];
 // 우두머리 출몰 시각: 하루 두 번(흑룡 드라엔은 한 번). 정해진 시(Asia/Seoul)부터 30분 안의 어느 때에 나타나고, 그 분은 날마다 · 우두머리마다 다르다.
 // 한 번 나타나면 잡힐 때까지 그 자리에 있고, 잡히면 다음 출몰 시각까지 나오지 않는다. 서로 시간이 겹치지 않게 엇갈려 있다

@@ -76,13 +76,14 @@ function guard(prev, next, cash) {
   if (Array.isArray(next.bag)) next.bag = next.bag.filter(b => b && IT[b.id]);
   if (next.eq && typeof next.eq === 'object') { for (const s in next.eq) if (!next.eq[s] || !IT[next.eq[s].id] || IT[next.eq[s].id].st) delete next.eq[s]; } else next.eq = prev.eq || {};
   { const c0 = clsOf(prev.ch), j0 = jobOf(prev.ch, prev.job);   /* worn gear must be what this class (and path) may wear: anything else goes back to the bag */
-    for (const s in next.eq) if (!canWear(IT[next.eq[s].id], c0, j0)) { if (!Array.isArray(next.bag)) next.bag = []; next.bag.push(next.eq[s]); delete next.eq[s]; fixed.push('eq:' + s); } }
+    for (const s in next.eq) if (!canWear(IT[next.eq[s].id], c0, j0)) { if (!Array.isArray(next.bag)) next.bag = []; next.bag.push(next.eq[s]); delete next.eq[s]; fixed.push('eq:' + s); } }   /* a full bag takes it all the same (an item is never destroyed); the bag then holds no more until there is room */
   // skills: what the stored copy had, plus the free ones (base skills up to the level, druid gifts) and books that were read
   const cls = clsOf(prev.ch), lv = int(next.lv), ps = prev.skl && typeof prev.skl === 'object' ? prev.skl : {}, ns = next.skl && typeof next.skl === 'object' ? next.skl : {}, out = {};
   next.job = jobOf(prev.ch, prev.job);   // the path comes with the character (ranger / druid), never from the client
   for (const id in ns) { if (!ns[id]) continue; const s = skOf(cls).find(x => x.id === id);
     if (ps[id] || (s && s.src === 'base' && s.lv <= lv && (!s.job || s.job === next.job)) || (s && s.gift && s.lv <= lv && next.job === 'd' && (SKG[cls] || []).includes(id)) || (s && s.bk && used[s.bk] > 0 && (used[s.bk]--, 1))) out[id] = 1;
     else fixed.push('skl:' + id); }
+  for (const s of skOf(cls)) if ((s.src === 'base' || s.gift && next.job === 'd') && s.lv <= lv && (!s.job || s.job === next.job)) out[s.id] = 1;   /* a skill that is given: had at once, also by one who passed its level before it became a given skill */
   next.skl = out;
   // buffs read from a scroll: as much time as the scrolls that went away
   const pb = prev.bss || {}, nb = next.bss && typeof next.bss === 'object' ? next.bss : {}, ob = {};
@@ -135,7 +136,7 @@ function loot(m, d, drm, R, wk) {
   const add = (id, n) => { if (!IT[id]) return; const o = IT[id].st && L.find(l => l[0] === id); if (o) o[1] += n; else L.push([id, n]); }; let jack = 0;
   const mineOf = G => G.filter(id => IT[id] && canWear(IT[id], cls, d.job));
   for (const r of D[2]) { if (!r || !r[0]) continue; const q = r[5]; if (far && (q === 'Z' || q === 'D')) continue; let p = r[1], wm = 0, rr = r;
-    if (wk && wk.bk && r[0][0] === 'b' && r[0][1] === 'k') { const g = wk.bk(r[0], !!B); if (g === 0) continue; if (g > 0) { rr = r.slice(); rr[1] = p = g; } }   /* 스킬북: 등급이 확률을 정한다 (기본 제공이 된 스킬의 책은 안 나온다) */
+    if (wk && wk.bk && r[0][0] === 'b' && r[0][1] === 'k') { const g = wk.bk(r[0], !!B || !!T.boss); if (g === 0) continue; if (g > 0) { rr = r.slice(); rr[1] = p = g; } }   /* 스킬북: 등급이 확률을 정한다 (기본 제공이 된 스킬의 책은 안 나온다) */
     if (q) { const w = wk ? wk.p(rr) : -1; if (w >= 0) { p = w; wm = 1; } } else if (p < 1) p *= em * (r[0] === '$' ? 1 : drm);
     if (p < 1 && wk && wk.mul && !wm) p = Math.min(1, p * wk.mul(r, !!B));   /* 운영실 배율 · 전체 드랍 이벤트 (확정 드랍은 그대로). 주간 몫 줄은 wk.p가 배율을 이미 넣어 돌려준다(목표 × 배율, 상한 안) */
     if (R() >= p) continue; if (q && wk && wk.got) wk.got(rr);
@@ -158,4 +159,4 @@ function fresh(data, ch) {
   return d;
 }
 
-module.exports = { GD, IT, MT, QD, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP, items, have, take, give, gkey, ikey, bagN, bagUsed, cGet, cSet, guard, gainExp, cbm, expMul, goldRoll, loot, canWear, fresh, clsOf, tagOf, jobOf, num, int, need, LV_CAP, DAY };
+module.exports = { baseLearn, GD, IT, MT, QD, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP, items, have, take, give, gkey, ikey, bagN, bagUsed, cGet, cSet, guard, gainExp, cbm, expMul, goldRoll, loot, canWear, fresh, clsOf, tagOf, jobOf, num, int, need, LV_CAP, DAY };

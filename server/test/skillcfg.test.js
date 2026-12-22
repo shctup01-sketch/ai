@@ -24,7 +24,7 @@ test('first values: what the game shipped with, nothing sent to the game, no aut
   assert.ok(by('mage:s3').places.length && by('archer:a_rain').places.some(p => p.boss) && by('archer:a_rain').places.some(p => p.wk));
   assert.strictEqual(by('knight:s3').places.length, 0);
   assert.strictEqual(skc.chance('bk_mage_s3', 0), 1 / 200000);   /* 희귀 = the table's old 1/200,000 */
-  assert.strictEqual(skc.chance('bk_archer_a_rain', 1), 1 / 7); assert.strictEqual(skc.weekMul('bk_archer_a_rain'), 1);
+  assert.strictEqual(skc.chance('bk_archer_a_rain', 1), 1 / 40);   /* 영웅 */ assert.strictEqual(skc.weekMul('bk_archer_a_rain'), 0.25);
   assert.strictEqual(skc.chance('hp1', 0), -1);
 });
 
@@ -80,4 +80,29 @@ test('a shop book turned drop-only gets automatic places: monsters and bosses fr
   const out = Object.keys(E.MT).find(k => !E.MT[k].boss && E.MT[k].lv > 35 && E.GD.DROP[k]); assert.strictEqual(count(skc, out, 'bk_knight_k_taunt', 50000), 0);
   assert.strictEqual(skc.roll(t, () => 0.00004, 2), 'bk_knight_k_taunt'); assert.strictEqual(skc.roll(t, () => 0.00006, 1), null);   /* the control room's multiplier widens the roll */
   skc.reset('knight:k_taunt', 'o'); assert.strictEqual(Object.keys(skc.auto).length, 0);
+});
+
+test('the user\'s table is the first value: grades, shop prices, and every drop book at one monster and one boss', () => {
+  const { skc } = boot(), V = skc.view(), by = k => V.skills.find(s => s.key === k), G = n => GRADES.findIndex(g => g.n === n);
+  const want = { 'knight:s2': ['희귀', 'drop'], 'knight:k_guard': ['영웅', 'drop'], 'knight:k_charge': ['전설', 'drop'], 'archer:s2': ['전설', 'drop'], 'archer:s3': ['영웅', 'drop'], 'archer:a_frost': ['영웅', 'drop'], 'archer:a_rain': ['영웅', 'drop'], 'archer:a_ice': ['영웅', 'drop'], 'archer:a_mark': ['일반', 'drop'],
+    'archer:a_reaper': ['전설', 'shop', 30000000], 'archer:n_wform': ['영웅', 'drop'], 'archer:n_bform': ['영웅', 'drop'], 'archer:n_eagle': [null, 'shop', 1500000], 'archer:n_lion': ['전설', 'drop'], 'mage:m_chain': ['고급', 'drop'], 'mage:m_haste': ['영웅', 'drop'], 'mage:m_shower': ['전설', 'shop', 10000000],
+    'mage:m_tornado': [null, 'shop', 1000000], 'mage:m_pillar': ['영웅', 'drop'], 'mage:m_judge': ['전설', 'drop'], 'mage:m_mheal': ['희귀', 'shop', 1200000], 'mage:m_meteor': ['전설', 'drop'] };
+  for (const k in want) { const s = by(k), w = want[k]; assert.ok(s, k); if (w[0]) assert.strictEqual(s.grade, G(w[0]), k + ' grade'); assert.strictEqual(s.base ? 'base' : s.shop ? 'shop' : 'drop', w[1], k + ' source'); if (w[2]) assert.strictEqual(s.price, w[2], k + ' price'); }
+  const perBoss = {}; for (const s of V.skills) { if (s.base || s.shop || s.lock) { assert.strictEqual(s.places.length, 0, s.key + ' is in no drop table'); continue; }
+    const b = s.places.filter(p => p.boss), m = s.places.filter(p => !p.boss); assert.strictEqual(b.length, 1, s.key + ' at one boss'); assert.ok(m.length >= 1, s.key + ' at a monster'); perBoss[b[0].n] = (perBoss[b[0].n] || 0) + 1; }
+  assert.strictEqual(Object.keys(perBoss).length, 9, 'spread over all nine bosses'); for (const n in perBoss) assert.ok(perBoss[n] >= 2 && perBoss[n] <= 6, n + ' ' + perBoss[n]);
+});
+
+test('a name that is no skill is refused, whatever it is - never a server error', () => {
+  const { skc } = boot();
+  for (const k of ['__proto__', 'constructor', 'toString', 'hasOwnProperty', 'knight:__proto__', '', null, undefined, 5, {}, ['knight:s2']]) { let r; assert.doesNotThrow(() => { r = skc.set(k, { grade: 1 }, 'o'); }, String(k)); assert.ok(r && r.err, 'refused: ' + String(k)); assert.doesNotThrow(() => { r = skc.reset(k, 'o'); }); assert.ok(r && r.err); }
+  assert.deepStrictEqual(skc.pub(), {}); assert.strictEqual(skc.chance('__proto__', 0), -1); assert.strictEqual(skc.weekMul('constructor'), 1);
+});
+
+test('a skill made a given one is had at once by a character already past its level: at login and at the next save', () => {
+  const d = { ch: 'knight_m', lv: 30, job: null, skl: { s1: 1 } }, s2 = E.GD.SKD.knight.find(s => s.id === 's2'), old = s2.src;
+  assert.strictEqual(old, 'drop'); E.baseLearn(d); assert.ok(!d.skl.s2, 'a drop skill is not given');
+  try { s2.src = 'base'; assert.ok(E.baseLearn(d).includes('s2')); assert.strictEqual(d.skl.s2, 1);
+    const prev = { ch: 'knight_m', lv: 30, exp: 0, job: null, skl: { s1: 1 }, bag: [], eq: {}, _sv: {} }, next = JSON.parse(JSON.stringify(prev)); E.guard(prev, next, 0); assert.strictEqual(next.skl.s2, 1, 'the save gives it too'); }
+  finally { s2.src = old; }
 });

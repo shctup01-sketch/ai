@@ -375,3 +375,16 @@ test('live: a druid\'s shape is shown only with the skill learned and a two-hand
   const p = { ap: { fm: 'w15', mo: '' }, av: 0 }; L.capSet(p, row('druid_m', { eq: { wpn: { id: two } }, skl: { n_wform: 1 } })); assert.equal(p.ap.fm, 'w15');
   L.capSet(p, row('druid_m', { eq: { wpn: { id: bow } }, skl: { n_wform: 1 } })); assert.equal(p.ap.fm, ''); assert.ok(p.av > 0);
 });
+
+test('live: an allowance holds for its own target - a one-target skill for the first monster it touches, an area skill for monsters near where it was cast', () => {
+  const W = new Wild(ter(), { ticket: () => 'x' }), L = Object.create(Live.prototype); L.terrain = ter(); L.send = () => {};
+  const p = { cid: 'a', x: -9504, z: 5544, fillT: Date.now() / 1000 + 3, def: {}, realm: { wild: W }, hits: { take: () => true }, cap: 500, lvS: 60, clsS: 'mage', jobS: null, skl: new Set(['m_blizzard']) };
+  W.tick(0.1, [p]); const M = W.near(p).filter(q => !q.T.boss && !q.dead), m = M[0], m2 = M[1]; assert.ok(m && m2); for (const q of M) q.hp = q.max = 1e6; p.x = Math.round(m.x * 100) + 300; p.z = Math.round(m.z * 100);
+  const hit = (q, now, st, sl, ro) => L.hits(p, { L: [[q.id, 5, st, sl, -1, ro]] }, now), clr = q => { q.stun = q.slow = q.root = 0; };
+  // the storm was cast 200 m away: a monster here is not slowed by it; cast here, it is
+  let now = 9000; L.cast(p, 'm_blizzard', now, m.x + 200, m.z); hit(m, now + 1, 0, 8, 0); assert.equal(m.slow, 0, 'the storm is elsewhere');
+  now += 100; L.cast(p, 'm_blizzard', now, m.x, m.z); hit(m, now + 1, 0, 8, 0); assert.equal(m.slow, 1);
+  // the knight's chain: the monster it took first, and no other
+  p.clsS = 'knight'; p.skl = new Set(['s2']); now += 100; clr(m); clr(m2); L.cast(p, 's2', now, m.x, m.z); hit(m, now + 0.2, 0, 0, 3); assert.equal(m.root, 3); hit(m2, now + 0.4, 0, 0, 3); assert.equal(m2.root, 0, 'one chain, one monster');
+  clr(m); hit(m, now + 0.6, 0.1, 0, 0); assert.ok(m.stun > 0, 'the same monster may still take the rest of the chain');
+});
