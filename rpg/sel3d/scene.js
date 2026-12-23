@@ -253,6 +253,7 @@ export async function mount(host, opt = {}) {
   const loading = {};
   api.has = (cls, sex) => !!HEROES[cls + '_' + sex];
   api.show = async (cls, sex) => { const id = cls + '_' + sex; api.want = id; if (!HEROES[id]) { api.choose(null); return false; }
+    if (!heroes[id] && api.chosen && api.chosen.id !== id) api.choose(null);   /* while the wanted one loads, nobody else stands in for it */
     const H = heroes[id] || await (loading[id] = loading[id] || addHero(cls, id).then(h => { h.g.visible = false; return h; })); if (api.want !== id) return true;
     for (const k in heroes) { const o = heroes[k]; if (o !== H && o.cls === cls && o.g.visible) { if (o.state === 'home') o.g.visible = false; else o.leave = true; } }
     H.leave = false; H.g.visible = true; api.choose(H); return true; };
