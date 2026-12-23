@@ -10,9 +10,9 @@ const KM = { sword: [-0.02354, 0.66901, -0.74288, 0, -0.9997, -0.02061, 0.01312,
 const BOW = { file: 'bw_hunter', bone: 'hand_l', up: 1, p: [0.02, -0.07, 0.02], r: [0.1, -1.35, 0.12] }, STAFF = { file: 'st_oak', bone: 'hand_r', up: 1, p: [-0.02, -0.02, 0.03], r: [0.06, 0, 0.05] };
 // the heroes there are models for (class_sex): stature, the motions shown on the oath stone, what they carry
 export const HEROES = {
-  knight_f: { h: 1.72, sig: ['atk'], gear: [{ file: 'sw_oath', bone: 'hand_r', m: KM.sword }, { file: 'shield_wood_round', bone: 'lowerarm_l', m: KM.shield }] },
-  archer_m: { h: 1.8, sig: ['atk'], gear: [BOW] }, archer_f: { h: 1.72, sig: ['atk'], gear: [BOW] },
-  mage_m: { h: 1.78, sig: ['skill'], gear: [STAFF] }, mage_f: { h: 1.7, sig: ['skill'], gear: [STAFF] } };
+  knight_f: { h: 1.72, sig: ['atk'], grip: { r: 1.18, l: 0.95 }, gear: [{ file: 'sw_oath', bone: 'hand_r', m: KM.sword }, { file: 'shield_wood_round', bone: 'lowerarm_l', m: KM.shield }] },
+  archer_m: { h: 1.8, sig: ['atk'], grip: { l: 1.0 }, draw: 'r', gear: [BOW] }, archer_f: { h: 1.72, sig: ['atk'], grip: { l: 1.0 }, draw: 'r', gear: [BOW] },
+  mage_m: { h: 1.78, sig: ['skill'], grip: { r: 0.92 }, cast: 'l', gear: [STAFF] }, mage_f: { h: 1.7, sig: ['skill'], grip: { r: 0.92 }, cast: 'l', gear: [STAFF] } };
 const QUAL = { high: { px: 2, sh: 2048, parts: 1, grass: 1 }, mid: { px: 1.5, sh: 1024, parts: 0.6, grass: 0.6 }, low: { px: 1, sh: 0, parts: 0.3, grass: 0.3 } };
 
 export async function mount(host, opt = {}) {
@@ -233,13 +233,16 @@ export async function mount(host, opt = {}) {
     // walking speed from the feet: how far a planted foot travels back in one cycle of the clip
     const foot = root.getObjectByName('foot_l') || root.getObjectByName('ball_l'), W = act.walk.getClip(); let speed = 1.3;
     if (foot) { act.idle.stop(); act.walk.play(); let mn = 1e9, mxz = -1e9; const v = new THREE.Vector3(); for (let i = 0; i < 24; i++) { mx.setTime(W.duration * i / 24); root.updateMatrixWorld(true); foot.getWorldPosition(v); mn = Math.min(mn, v.z); mxz = Math.max(mxz, v.z); } speed = 2 * (mxz - mn) / W.duration; act.walk.stop(); mx.setTime(0); act.idle.play(); }
-    const hm = HOME[cls], H = { cls, id, g, root, mx, act, speed, cur: 'idle', state: 'home', yaw: hm[2], home: new THREE.Vector3(hm[0], 0, hm[1]), homeYaw: hm[2], v: 0, sig: o.sig || ['atk'], wait: 0, head: root.getObjectByName('Head'), neck: root.getObjectByName('neck_01'), look: 0 };
+    const hm = HOME[cls], H = { cls, id, g, root, mx, act, speed, cur: 'idle', state: 'home', yaw: hm[2], home: new THREE.Vector3(hm[0], 0, hm[1]), homeYaw: hm[2], v: 0, sig: o.sig || ['atk'], draw: o.draw, cast: o.cast, wait: 0, head: root.getObjectByName('Head'), neck: root.getObjectByName('neck_01'), look: 0 };
     // gear in the hands: a 4x4 from the rig's mount table, or a grip (position, rotation) in the hand bone's space
     for (const w of o.gear || []) { const b = root.getObjectByName(w.bone); if (!b) continue; const wg = (await glb('w/' + w.file)).scene; sh(wg); const h = new THREE.Group(); h.add(wg);
       // carried upright: the weapon keeps its own bearing in the hero's frame and only follows the fist; the fingers of that hand close on it
       if (w.up) { root.add(h); const sd = w.bone.slice(-1), fing = []; for (const f of ['index', 'middle', 'ring', 'pinky']) for (const n of ['01', '02', '03']) { const fb = root.getObjectByName(`${f}_${n}_${sd}`); if (fb) fing.push(fb); } const th = ['01', '02', '03'].map(n => root.getObjectByName(`thumb_${n}_${sd}`)).filter(Boolean);
         (H.up = H.up || []).push({ h, b, w, fing, th }); continue; }
       if (w.m) { h.matrixAutoUpdate = false; h.matrix.fromArray(w.m); } else { h.position.set(...w.p); h.rotation.set(...w.r); if (w.s) h.scale.setScalar(w.s); } b.add(h); (H.gear = H.gear || {})[w.file] = h; }
+    const B = n => root.getObjectByName(n); H.legs = ['l', 'r'].map(sd => ({ sd, th: B('thigh_' + sd), ca: B('calf_' + sd), ft: B('foot_' + sd), h: 0, pin: new THREE.Vector3(), pw: 0 })).filter(L => L.th && L.ca && L.ft); H.pelvis = B('pelvis'); H.spine = B('spine_02'); H.chest = B('spine_03');
+    H.sway = []; root.traverse(b => { if (b.isBone && /^sway_/.test(b.name)) H.sway.push({ b, p: new THREE.Vector3(), L: new THREE.Vector3(), V: new THREE.Vector3(), first: 1, k: /hair/.test(b.name) ? 1.3 : /sleeve/.test(b.name) ? 1.1 : 0.8 }); });
+    H.fing = {}; for (const sd of ['l', 'r']) H.fing[sd] = ['thumb', 'index', 'middle', 'ring', 'pinky'].map(f => ['01', '02', '03'].map(n => B(`${f}_${n}_${sd}`)).filter(Boolean)); H.grip = o.grip || {}; H.ph = Math.random() * 9;
     act.idle.time = Math.random() * 2; g.position.copy(H.home); g.rotation.y = H.yaw; sc.add(g); heroes[id] = H; return H; };
   const fade = (H, name, d = 0.3, once) => { if (H.cur === name && !once) return; const a = H.act[name], b = H.act[H.cur]; if (!a) return; a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = !!once; a.setEffectiveTimeScale(1).setEffectiveWeight(1); a.play(); if (b && b !== a) b.crossFadeTo(a, d, false); H.cur = name; };
   api.chosen = null;
@@ -254,14 +257,17 @@ export async function mount(host, opt = {}) {
     for (const k in heroes) { const o = heroes[k]; if (o !== H && o.cls === cls && o.g.visible) { if (o.state === 'home') o.g.visible = false; else o.leave = true; } }
     H.leave = false; H.g.visible = true; api.choose(H); return true; };
   const camYaw = H => yawTo(H.g.position.x, H.g.position.z, cam.position.x, cam.position.z);
-  const walkTo = (H, dst, dt) => { const p = H.g.position, dx = dst.x - p.x, dz = dst.z - p.z, d = Math.hypot(dx, dz), want = yawTo(p.x, p.z, dst.x, dst.z);
-    const turned = Math.abs(wrap(want - H.yaw)) < 0.5; H.yaw = ease(H.yaw, want, Math.min(1, dt * 5.5));
-    const vmax = H.speed * 1.18 * Math.min(1, d / 0.55 + 0.25), tv = turned ? vmax : 0; H.v += (tv - H.v) * Math.min(1, dt * 4.5);
-    if (H.v > 0.08) { fade(H, 'walk', 0.28); H.act.walk.setEffectiveTimeScale(Math.max(0.35, H.v / H.speed)); }
-    const st = Math.min(d, H.v * dt); if (d > 1e-4) { p.x += dx / d * st; p.z += dz / d * st; } return d < 0.04; };
+  // walking: the body goes where it faces and steers toward the goal, so a turn is a curve of real steps; speed and the clip keep one rhythm
+  const walkTo = (H, dst, dt, endYaw) => { const p = H.g.position, dx = dst.x - p.x, dz = dst.z - p.z, d = Math.hypot(dx, dz); let want = yawTo(p.x, p.z, dst.x, dst.z); if (endYaw != null && d < 1.1) want = H.yaw + wrap(want - H.yaw) * (d / 1.1) + wrap(endYaw - H.yaw) * (1 - d / 1.1);
+    const err = wrap(want - H.yaw), rate = 3.0 * dt; H.yaw += Math.max(-rate, Math.min(rate, err * Math.min(1, dt * 7) / Math.max(dt, 1e-3) * dt));
+    const vmax = H.speed * 1.18 * Math.min(1, d / 0.6 + 0.22) * Math.max(0.3, Math.cos(Math.min(1.5, Math.abs(err)))); H.v += (vmax - H.v) * Math.min(1, dt * 4);
+    fade(H, 'walk', 0.3); H.act.walk.setEffectiveTimeScale(Math.max(0.5, H.v / H.speed));
+    const near = Math.max(0, 1 - d / 0.7), fx = Math.sin(H.yaw) * (1 - near) + (d > 1e-4 ? dx / d : 0) * near, fz = Math.cos(H.yaw) * (1 - near) + (d > 1e-4 ? dz / d : 0) * near, fl = Math.hypot(fx, fz) || 1, st = Math.min(d, H.v * dt); p.x += fx / fl * st; p.z += fz / fl * st; return d < 0.05; };
+  // a turn on the spot is stepped, never slid: the walk marks time while the body comes round
+  const turnTo = (H, yaw, dt) => { const err = wrap(yaw - H.yaw); if (Math.abs(err) < 0.04) { H.yaw = yaw; if (H.cur !== 'idle') fade(H, 'idle', 0.35); return true; } const big = Math.abs(err) > 0.3 || (H.cur === 'walk' && Math.abs(err) > 0.08);
+    if (big) { fade(H, 'walk', 0.25); H.act.walk.setEffectiveTimeScale(0.75); } else if (H.cur !== 'idle') fade(H, 'idle', 0.35); const rate = (big ? 2.7 : 0.9) * dt; H.yaw += Math.max(-rate, Math.min(rate, err)); return false; };
   const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
   const carry = H => { for (const u of H.up || []) { const w = u.w, c = w.curl == null ? 1.0 : w.curl, ax = w.cax || [0, 0, 1];
-      for (const f of u.fing) f.quaternion.multiply(_q.setFromAxisAngle(_v.set(...ax), c)); for (const f of u.th) f.quaternion.multiply(_q.setFromAxisAngle(_v.set(...(w.tax || ax)), c * 0.45));
       H.root.updateMatrixWorld(true); u.b.getWorldPosition(_v); H.root.worldToLocal(_v); const k = 1 / H.root.scale.x; u.h.position.set(_v.x + w.p[0] * k, _v.y + w.p[1] * k, _v.z + w.p[2] * k); u.h.rotation.set(...w.r); } };
   // the head follows what matters: the chosen one meets the eye of whoever is choosing, those who wait watch the one on the stone
   const _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _hp = new THREE.Vector3(), _ax = new THREE.Vector3();
@@ -293,16 +299,47 @@ export async function mount(host, opt = {}) {
     if (ringT >= 0) { ringT += dt; const u = ringT / 0.9; ring.scale.setScalar(0.3 + u * 2.3); ring.material.opacity = Math.max(0, 1 - u) * 0.8; if (u >= 1) { ringT = -1; ring.material.opacity = 0; } }
     if (arrow.t >= 0) { arrow.t += dt; arrow.p.addScaledVector(arrow.v, dt); arrow.v.y -= 3 * dt; streak.position.copy(arrow.p); streak.lookAt(cam.position); _ax.copy(arrow.v).normalize().applyQuaternion(_q.copy(streak.quaternion).invert()); streak.rotateZ(Math.atan2(_ax.y, _ax.x)); streak.scale.set(2.6, 0.09, 1); streak.material.opacity = Math.max(0, 1 - arrow.t / 2.2); if (arrow.t > 2.2) { arrow.t = -1; streak.material.opacity = 0; } }
     if (!api.chosen || api.chosen.cls !== 'mage') { orbA += (0 - orbA) * Math.min(1, dt * 4); orb.material.opacity = Math.min(1, orbA); orbL.intensity = orbA * 14; } };
-  api.onStep = dt => { fxStep(dt); for (const k in heroes) { const H = heroes[k]; if (!H.g.visible) continue; H.mx.update(dt); carry(H);
-      if (H.state === 'out') { if (walkTo(H, OATH, dt)) { H.state = 'settle'; H.v = 0; H.wait = 0.55; fade(H, 'idle', 0.35); rune.to = 1; } }
-      else if (H.state === 'settle') { H.yaw = ease(H.yaw, camYaw(H), Math.min(1, dt * 4)); H.wait -= dt; if (H.wait <= 0 && Math.abs(wrap(camYaw(H) - H.yaw)) < 0.12) { H.state = 'show'; H.sigQ = H.sig.slice(); H.wait = 0; H.fx = { t: -0.28 }; } }
-      else if (H.state === 'show') { H.yaw = ease(H.yaw, camYaw(H), Math.min(1, dt * 3)); const a = H.act[H.cur];
+  // ---- the body's own life, laid over the clips
+  const _pq = new THREE.Quaternion(), _wq = new THREE.Quaternion(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _t = new THREE.Vector3(), _n = new THREE.Vector3(), _d1 = new THREE.Vector3(), _d2 = new THREE.Vector3(), _fq = new THREE.Quaternion();
+  const rotW = (b, q) => { b.parent.updateWorldMatrix(true, false); b.parent.getWorldQuaternion(_pq); _wq.copy(_pq).multiply(b.quaternion); b.quaternion.copy(_pq.invert()).multiply(_fq.copy(q).multiply(_wq)); };   /* turn a bone by a rotation given in the world */
+  const groundAt = (x, z) => { const d = Math.hypot(x - OATH.x, z - OATH.z); return d < 1.5 ? DH : d < 2.24 ? 0.08 : 0; };
+  // breath and a slow shift of weight
+  const micro = (H, dt) => { const t = api.time + H.ph, idle = H.cur === 'idle' ? 1 : 0.35; if (H.spine) rotW(H.spine, _q.setFromAxisAngle(_ax.set(Math.cos(H.yaw), 0, -Math.sin(H.yaw)), Math.sin(t * 1.55) * 0.011 * idle)); if (H.chest) rotW(H.chest, _q.setFromAxisAngle(_ax.set(Math.sin(H.yaw), 0, Math.cos(H.yaw)), Math.sin(t * 0.37) * 0.014 * idle));
+    if (H.pelvis && idle === 1) { const sx = Math.sin(t * 0.37) * 0.012, k = 1 / H.root.scale.x; H.pelvis.position.x += Math.cos(H.yaw - H.g.rotation.y) * sx * k; } };
+  // the hands: a grip that fits what is held, an easy curl when empty, the string fingers of a draw, the open hand of a casting
+  const hands = (H, dt) => { const t = api.time + H.ph, a = H.act[H.cur], ct = a ? a.time : 0; for (const sd of ['l', 'r']) { const F = H.fing[sd]; if (!F) continue; let g = H.grip[sd];
+      for (let i = 0; i < F.length; i++) { let c; if (g != null) c = i === 0 ? g * 0.42 : g * (1 + (i - 2.5) * 0.05); else { c = i === 0 ? 0.1 : 0.16 + i * 0.07 + Math.sin(t * 0.6 + i * 1.3 + (sd === 'l' ? 2 : 0)) * 0.035;
+          if (H.draw === sd && H.cur === 'atk') { const u = Math.min(1, ct / 0.35) * (ct < 0.86 ? 1 : Math.max(0, 1 - (ct - 0.86) / 0.1)); c = i >= 1 && i <= 3 ? c + (1.05 - c) * u : i === 4 ? c + (1.3 - c) * u : c + (0.55 - c) * u; }
+          if (H.cast === sd && H.cur === 'skill') { const u = Math.sin(Math.min(1, Math.max(0, (ct - 0.35) / 1.2)) * Math.PI); c = c + (-0.2 - c) * u; } }
+        H.fc = H.fc || {}; const key = sd + i, cur = H.fc[key] == null ? c : H.fc[key] + (c - H.fc[key]) * Math.min(1, dt * 10); H.fc[key] = cur; const J = F[i]; for (let j = 0; j < J.length; j++) J[j].quaternion.multiply(_q.setFromAxisAngle(_ax.set(0, 0, 1), cur * (i === 0 ? [0.5, 1, 0.8][j] : [0.85, 1.12, 0.8][j]))); } } };
+  // the feet: each finds the height of the ground under it; standing, they stay where they were set down
+  const feet = (H, dt) => { const still = H.cur === 'idle' && H.v < 0.02 && (H.state === 'home' || H.state === 'ready' || H.state === 'show' || H.state === 'settle'); H.g.updateMatrixWorld(true); let low = 1e9;
+    for (const L of H.legs) { L.ft.getWorldPosition(_c); const gh = groundAt(_c.x, _c.z); L.h += (gh - L.h) * Math.min(1, dt * 11); low = Math.min(low, L.h); }
+    if (H.pelvis) { H.ph2 = (H.ph2 == null ? low : H.ph2 + (low - H.ph2) * Math.min(1, dt * 9)); H.pelvis.parent.updateWorldMatrix(true, false); H.pelvis.getWorldPosition(_t); _t.y += H.ph2; H.pelvis.parent.worldToLocal(_t); H.pelvis.position.copy(_t); H.g.updateMatrixWorld(true); }
+    for (const L of H.legs) { L.th.getWorldPosition(_a); L.ca.getWorldPosition(_b); L.ft.getWorldPosition(_c); L.ft.getWorldQuaternion(_fq2); _t.copy(_c); _t.y += L.h - H.ph2;
+      L.pw += ((still ? 1 : 0) - L.pw) * Math.min(1, dt * (still ? 3 : 9)); if (!still) L.set = 0; if (!L.set) { L.pin.copy(_t); L.set = still ? 1 : 0; L.pw = 0; } else { _t.x += (L.pin.x - _t.x) * L.pw; _t.z += (L.pin.z - _t.z) * L.pw; }
+      const l1 = _a.distanceTo(_b), l2 = _b.distanceTo(_c), dd = Math.min(l1 + l2 - 1e-3, Math.max(Math.abs(l1 - l2) + 1e-3, _a.distanceTo(_t)));
+      _d1.subVectors(_b, _a); _d2.subVectors(_c, _b); _n.crossVectors(_d1, _d2); if (_n.lengthSq() < 1e-8) _n.set(Math.cos(H.yaw), 0, -Math.sin(H.yaw)); _n.normalize();
+      const k0 = Math.acos(Math.max(-1, Math.min(1, _d1.clone().normalize().dot(_d2.clone().normalize())))), k1 = Math.PI - Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + l2 * l2 - dd * dd) / (2 * l1 * l2))));
+      if (Math.abs(k1 - k0) > 1e-4) { rotW(L.ca, _q.setFromAxisAngle(_n, k1 - k0)); L.ca.updateWorldMatrix(true, true); }
+      L.ft.getWorldPosition(_c); _d1.subVectors(_c, _a).normalize(); _d2.subVectors(_t, _a).normalize(); rotW(L.th, _q.setFromUnitVectors(_d1, _d2)); L.th.updateWorldMatrix(true, true);
+      L.ft.parent.getWorldQuaternion(_pq); L.ft.quaternion.copy(_pq.invert()).multiply(_fq2); } };
+  const _fq2 = new THREE.Quaternion();
+  // hair, sleeves and skirts lag behind the body and swing back; a breath of wind keeps them alive when it stands
+  const sway = (H, dt) => { if (!H.sway.length) return; H.g.updateMatrixWorld(true); const t = api.time;
+    for (const S of H.sway) { S.b.getWorldPosition(_a); if (S.first) { S.p.copy(_a); S.first = 0; } _b.subVectors(_a, S.p).divideScalar(Math.max(dt, 1e-3)); S.p.copy(_a); if (_b.lengthSq() > 9) _b.setLength(3);      /* speeds first, from the clip's own pose, so one bone's swing never feeds the next */
+      _t.copy(_b).multiplyScalar(-0.11 * S.k); _t.x += Math.sin(t * 1.1 + _a.z * 2 + _a.y) * 0.022 * S.k; _t.z += Math.sin(t * 0.8 + _a.x * 2) * 0.016 * S.k; const h = Math.min(dt, 0.034);
+      S.V.x += ((_t.x - S.L.x) * 70 - S.V.x * 7.5) * h; S.V.y += ((_t.y - S.L.y) * 70 - S.V.y * 7.5) * h; S.V.z += ((_t.z - S.L.z) * 70 - S.V.z * 7.5) * h; S.L.addScaledVector(S.V, h); if (S.L.lengthSq() > 0.3) S.L.setLength(0.55); }
+    for (const S of H.sway) { _n.set(0, -1, 0).cross(S.L); const an = Math.min(0.5, _n.length()); if (an > 1e-4) rotW(S.b, _q.setFromAxisAngle(_n.normalize(), an)); } };
+  api.onStep = dt => { fxStep(dt); for (const k in heroes) { const H = heroes[k]; if (!H.g.visible) continue; H.mx.update(dt); H.g.updateMatrixWorld(true); micro(H, dt); hands(H, dt); carry(H);
+      if (H.state === 'out') { if (walkTo(H, OATH, dt, camYaw(H))) { H.state = 'settle'; H.v = 0; H.wait = 0.5; fade(H, 'idle', 0.4); rune.to = 1; } }
+      else if (H.state === 'settle') { const ok = turnTo(H, camYaw(H), dt); H.wait -= dt; if (ok && H.wait <= 0) { H.state = 'show'; H.sigQ = H.sig.slice(); H.wait = 0; H.fx = { t: -0.28 }; } }
+      else if (H.state === 'show') { const a = H.act[H.cur];
         if (H.cur === 'idle' || (a && a.loop === THREE.LoopOnce && a.time >= a.getClip().duration - 0.32)) { if (H.sigQ && H.sigQ.length) fade(H, H.sigQ.shift(), 0.28, true); else if (H.cur !== 'idle') { fade(H, 'idle', 0.4); H.state = 'ready'; } else H.state = 'ready'; } }
-      else if (H.state === 'ready') { H.yaw = ease(H.yaw, camYaw(H), Math.min(1, dt * 2)); }
-      else if (H.state === 'back') { if (H.cur !== 'walk' && H.cur !== 'idle') fade(H, 'idle', 0.25); if (walkTo(H, H.home, dt)) { H.state = 'turn'; H.v = 0; fade(H, 'idle', 0.35); } }
-      else if (H.state === 'turn') { H.yaw = ease(H.yaw, H.homeYaw, Math.min(1, dt * 4)); if (Math.abs(wrap(H.homeYaw - H.yaw)) < 0.03) { H.state = 'home'; if (H.leave) { H.leave = false; H.g.visible = false; } } }
-      { const d = Math.hypot(H.g.position.x - OATH.x, H.g.position.z - OATH.z), u = Math.min(1, Math.max(0, (1.95 - d) / 0.5)); H.g.position.y = DH * u * u * (3 - 2 * u); }   /* the step up onto the stone */
-      H.g.rotation.y = H.yaw; if (H.state === 'show' || H.state === 'ready' || (H.cls === 'mage' && H.fx)) fx(H, dt); if (H.state === 'home') H.fx = null; look(H, dt); } };
+      else if (H.state === 'ready') { }
+      else if (H.state === 'back') { if (H.cur !== 'walk' && H.cur !== 'idle') fade(H, 'idle', 0.25); if (walkTo(H, H.home, dt)) { H.state = 'turn'; H.v = 0; } }
+      else if (H.state === 'turn') { if (turnTo(H, H.homeYaw, dt)) { H.state = 'home'; if (H.leave) { H.leave = false; H.g.visible = false; } } }
+      H.g.rotation.y = H.yaw; feet(H, dt); sway(H, dt); if (H.state === 'show' || H.state === 'ready' || (H.cls === 'mage' && H.fx)) fx(H, dt); if (H.state === 'home') H.fx = null; look(H, dt); } };
   if (opt.residents !== false) await Promise.all((opt.residents || ['knight_f', 'archer_m', 'mage_f']).map(id => addHero(id.split('_')[0], id)));
   return api;
 }
