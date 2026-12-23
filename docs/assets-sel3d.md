@@ -27,3 +27,9 @@
 ## 캐릭터 생성 화면 UI 재질 (`rpg/sel3d/ui/`)
 
 - frame / edge / edge_on (청동 테, 리벳), slate (판), leather (가죽), enamel (붉은 칠), well (글 상자 바닥), boss (네 갈래 별 장식): **전부 직접 제작.** `tools/sel3d/ui_tex.py` 가 계산으로 만들어 냄(외부 그림·사진 없음). 다시 만들기: `python3 tools/sel3d/ui_tex.py rpg/sel3d/ui`
+
+## 게임 화면·창 재질 (10차)
+
+- 캐릭터 생성 화면에서 만든 재질을 로그인·서버 선택·캐릭터 선택 화면과 게임 안 화면(체력·마나 막대, 퀘스트 판, 미니맵, 채팅, 메뉴 단추, PC 단축칸 받침, 모든 창과 단추, 가방·장비 칸)에 같은 방식으로 입혔다.
+- 새로 만든 질감: `rpg/sel3d/ui/band.webp` (중간 굵기 청동 테, 96px). 나머지는 기존 `frame / edge / edge_on / slate / leather / enamel / well / boss` 를 다시 썼다. 모두 `tools/sel3d/ui_tex.py` 로 직접 만든 것이며 외부 자료는 쓰지 않았다.
+- 방식: CSS 9칸 테두리(border-image, 바깥으로 그려 배치는 그대로)와 작은 반복 무늬. 스크립트·배치·단축키·크기는 바꾸지 않았다.

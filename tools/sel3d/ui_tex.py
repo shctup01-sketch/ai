@@ -47,6 +47,11 @@ S, B = 64, 14; prof = [(0, 0), (2, 3.2), (5, 3.6), (7, 1.6), (9, 3.4), (11, 2.2)
 H, d = frame(S, B, prof); c = metal(H, BRONZE, 21, 0.6, 1.9); a = np.clip((B - 0.5 - d) / 1.2, 0, 1) * np.clip(d / 1.0, 0, 1); sh = np.clip(1 - (d - B) / 7, 0, 1) * (d >= B - 1); a2 = np.maximum(a, sh * 0.6 * (1 - a))
 save('edge', c * (a[..., None] > 0), a2)
 H, d = frame(S, B, prof); c = metal(H, (0.95, 0.74, 0.40), 22, 0.3, 2.1) * 1.08; save('edge_on', c * (a[..., None] > 0), a2)      # the chosen one: polished
+# 2b. the middle frame for the play screen's plates and the windows: one bead, a flat and a bevel, so it still reads at 9 to 13 px (border 22 of 96)
+S, B = 96, 22; prof = [(0, 0), (2, 4.4), (6, 5.2), (8, 2.3), (11, 2.5), (13, 5.0), (18, 5.3), (20, 1.4), (22, 0)]
+H, d = frame(S, B, prof, [(11.5, 11.5), (S - 11.5, 11.5), (11.5, S - 11.5), (S - 11.5, S - 11.5)], 3.3)
+c = metal(H, BRONZE, 15, 0.55, 1.8); a = np.clip((B - 0.5 - d) / 1.3, 0, 1) * np.clip(d / 1.0, 0, 1); sh = np.clip(1 - (d - B) / 9, 0, 1) * (d >= B - 1); a2 = np.maximum(a, sh * 0.6 * (1 - a)); c = c * a[..., None]
+save('band', c / np.maximum(a2, 1e-3)[..., None] * (a[..., None] > 0), a2)
 # 3. plates (tileable): dark slate for the panels, tooled leather for buttons, crimson enamel for the main button, parchment-dark for text wells
 def plate(n, base, seed, rough=1.0, crack=0.5):
     g = noise(n, 1.9, seed); f = noise(n, 0.9, seed + 1); m = noise(n, 2.6, seed + 2); H = g * 9 * rough + f * 2.2 * rough
