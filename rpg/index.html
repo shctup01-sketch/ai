@@ -3065,7 +3065,9 @@ function svApply(g) { const lv0 = S.lv, pl = {}; for (const k in S.pets || {}) p
 // kills are sent in small batches (an area spell drops a crowd at once); the drops land where each monster fell
 function svKill(m, scare) { SV.kq.push({ m, k: scare ? { s: 1 } : { t: m.type, x: +m.x.toFixed(1), z: +m.z.toFixed(1), e: m.elite && m.rw > 1 ? 1 : 0, lv: m.lv } }); if (!SV.kT) SV.kT = setTimeout(svKillGo, 150); }
 async function svKillGo() { SV.kT = 0; const L = SV.kq.splice(0, 40); if (SV.kq.length) SV.kT = setTimeout(svKillGo, 150); if (!L.length) return;
-  const r = await svOp('kill', { k: L.map(o => o.k), pets: SUM.filter(p => !p.dead).map(p => p.sum) }); if (!r.r) return;
+  const r = await svOp('kill', { k: L.map(o => o.k), pets: SUM.filter(p => !p.dead).map(p => p.sum) });
+  if (!r.r) { /* no answer (a bad moment on the line, the server restarting): the tickets are good for ten minutes, so the same kills go again a little later instead of being lost with their 루엔 */
+    if (r.err === 'net' || r.err === 'slow') { const K = L.filter(o => (o.n = (o.n || 0) + 1) <= 8); if (K.length) { SV.kq.unshift(...K); if (SV.kT) clearTimeout(SV.kT); SV.kT = setTimeout(svKillGo, Math.min(20000, 1000 * Math.pow(2, K[0].n))); } } return; }
   r.r.k.forEach((x, i) => { const m = L[i].m, T = MT[m.type] || {}; if (!x || x.no) return; if (x.exp) log(`경험치를 획득했습니다. (${x.exp}${x.sh ? ' · 소환수 ' + x.sh : ''})`);
     for (const d of x.drops || []) { if (d.g) { gdPut(d, m.x, m.z, d.w); continue; } if (d.id === 'gold') { dropItem('gold', d.n, d.j ? 1 : 0, m.x, m.z); SND.play('coins', m.x, m.z, T.boss ? 12 : x.el ? 8 : 5); for (let k = 0; k < (T.boss ? 14 : x.el ? 8 : 5) + (d.j ? 12 : 0); k++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 2.4, vz: (Math.random() - 0.5) * 1.6, vh: 2.5 + Math.random() * 1.5, t: 0 });
         if (d.j) { toast(`${d.j > 1 ? '대박!' : '루엔 주머니!'} 루엔 ${d.n.toLocaleString()}`); log(`${d.j > 1 ? '대박! ' : ''}묵직한 루엔 주머니가 떨어졌습니다.`); } }
@@ -3819,12 +3821,13 @@ const paceOf = T => { if (T.pc) return T.pc; const nm = T.name || ''; let b = 1.
 const mobPace = T => NET ? (T.mv ? T.mv[0] : 3) : T.name ? paceOf(T) : Math.max(1.3, Math.min(2.4, (T.mv ? T.mv[1] : 0.9) * 1.7));
 // 8-direction walking: the facing changes when the way to go is clearly off it (a little past half-way to the next direction), and not twice within a moment unless it is far off
 function face8(m, vx, vz) { let e = Math.atan2(vx, vz) - m.dir * Math.PI / 4; e = Math.abs(Math.atan2(Math.sin(e), Math.cos(e))); if (m.anim !== 'walk' || e > (clock - (m.dT || 0) < 0.22 ? 1.25 : 0.5)) { const nd = dirOf(vx, vz); if (nd !== m.dir) { m.dir = nd; m.dT = clock; } } }
+const FGT = 10;   // seconds after the last blow, given or taken, before a monster may mend (server/src/wild.js has the same)
 function updateMobs(dt) {
   if (SVM.on) return svmTick(dt);
   sfTick();
   for (let i = 0; i < mobs.length; i++) {
     const m = mobs[i];
-    if (m.site && !m.dead) { const far = Math.hypot(m.x - P.x, m.z - P.z) > SF.FAR, calm = m.state !== 'chase'; if (far && calm && m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * 0.05 * dt);
+    if (m.site && !m.dead) { const far = Math.hypot(m.x - P.x, m.z - P.z) > SF.FAR, calm = m.state !== 'chase'; if (m.hp < (m.hpL == null ? m.max : m.hpL) || m.anim === 'atk') m.fgT = clock; if (far && calm && m.hp < m.max && clock - (m.fgT || -99) > FGT) m.hp = Math.min(m.max, m.hp + m.max * 0.05 * dt);
       if (far && calm && m.hp >= m.max) { m.awayT = (m.awayT || 0) + dt; if (m.awayT > SF.AWAY && !MT[m.type].elite) { m.site.mob = null; m.rm = 1; SF.dirty = 1; continue; } } else m.awayT = 0; }
     if (m.blk && (Math.abs(m.x - P.x) > 60 || Math.abs(m.z - P.z) > 80) && !m.dead) continue;   // far monsters sleep
     m.t += dt * (m.chillT > 0 && !m.dead ? 300 : 1000); m.hitT = Math.max(0, (m.hitT || 0) - dt);
@@ -3838,7 +3841,7 @@ function updateMobs(dt) {
     const T = MT[m.type], ag = aggOf(T); if (ag && m.state !== 'chase' && !P.dead && !ZN.safe && clock > (m.seeT || 0)) { m.seeT = clock + 0.12 + Math.random() * 0.1; const near = ag * 1.5, far = clock < (P.mvT || 0) || P.anim === 'walk' ? ag * 2 + 4 : near; if (dP < near || dP < far && clearLine(m.x, m.z, P.x, P.z)) { m.state = 'chase'; m.path = null; } }
     // no leash: a monster follows as far as it must. It turns back only when the hero dies or reaches a safe area (walks home, healed), and when the hero gets 24 m away it gives up and stays where it is
     if (m.state === 'chase' && (P.dead || ZN.safe && clock > (m.prov || 0))) m.state = 'home';   // no full heal on turning back; a monster that was just hit keeps fighting even at a safe zone's edge
-    if (m.state === 'home' && m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * 0.06 * dt);
+    if (m.state === 'home' && m.hp < m.max && clock - (m.fgT || -99) > FGT) m.hp = Math.min(m.max, m.hp + m.max * 0.06 * dt); m.hpL = m.hp;   /* a wound taken or a blow struck in the last ten seconds is a fight: nothing mends in one */
     if (m.state === 'chase' && dP > (m.seek ? 60 : 24)) { m.state = 'idle'; m.seek = 0; m.home = [m.x, m.z]; m.wait = 1 + Math.random() * 2; }
     let mv = 0, vx = 0, vz = 0;
     if (!busy) {
@@ -6482,7 +6485,8 @@ function svmAdd(r) { const [id, type, x0, z0, d, a, hp, max, fl] = r, T = MT[typ
   if (a === 3) { m.dead = true; m.anim = 'die'; m.t = 1e5; m.hp = m.lhp = 0; } else if (a === 2) { m.anim = 'atk'; m.t = 0; m.done = {}; }
   if (fl & 4) m.chF = 1; mobs.push(m); SVM.ids.set(id, m); }
 const SVM_AV = { 4: 'skill', 5: 'breath', 6: 'claw', 7: 'tail' };
-function svmUpd(r) { const m = SVM.ids.get(r[0]); if (!m) return; m.nx = r[1] / 100; m.nz = r[2] / 100; const a = r[4], hp = r[5];
+function svmUpd(r) { const m = SVM.ids.get(r[0]); if (!m) return; if (!m.dead) svmHit(m);   /* a blow that landed since the last look goes on its way before the server's HP is taken: the word of a moment ago used to wipe it out, and the bar filled up again in mid-fight */
+  m.nx = r[1] / 100; m.nz = r[2] / 100; const a = r[4], hp = r[5];
   // HP: the server's, except that hits sent in the last second (not counted there yet) stay off it
   m.hp = clock - m.sentT > 1 ? hp : Math.min(m.hp, hp); m.lhp = m.hp; if (a !== 2 || m.anim !== 'atk') m.dir = r[3] & 7;
   if (a === 3) { if (!m.dead) svmDie(m); } else if (m.dead) { m.dead = false; m.deadT = 0; m.anim = 'idle'; m.t = 0; }   // a kill this client foresaw that the server did not count (the blow was over the hit size)
@@ -6589,6 +6593,17 @@ function audioTick(dt) { battleTick(); const sh = MAP.shore || [], E = AENV;
   SND.tick(dt, P.x, P.z, E); }
 /* one bad frame must never stop the game: the error is shown once in the chat log, the effect that threw is dropped, the loop goes on */
 function gErr(e, where) { try { console.error(e); if (!gErr.s) gErr.s = new Set(); const k = where + ':' + (e && e.message); if (gErr.s.has(k) || gErr.s.size > 8) return; gErr.s.add(k); if (where === 'frame' && window.__bootErr) window.__bootErr(`frame: ${(e && e.message || e + '').slice(0, 120)}`); log(`[그래픽 오류] ${where}: ${(e && e.message || e + '').slice(0, 90)}`); } catch (e2) {} }
+// online the world goes on whether this window is looked at or not. A hidden page gets no frames, and its timers are held to one a second or fewer, so while it is
+// hidden a small worker keeps time (ten a second) and the hero, the auto battle and the line to the server go on without a picture. Offline a hidden game rests, as before
+const BGT = { w: null, t: 0, last: 0 };
+function bgStep() { const now = performance.now(); if (!document.hidden) return; BGT.last = now; let el = Math.min(1.5, (now - lastT) / 1000 || 0); if (el < 0.02) return; lastT = now; HIT.stop = 0; shake = 0;
+  try { const n = Math.max(1, Math.ceil(el / 0.05 - 1e-6)), dt = el / n; for (let i = 0; i < n; i++) { clock += dt; camSnap(); wTick(); zoneTick(); updatePlayer(dt); updateMobs(dt); updateFx(dt); } livTick(el); fno++; } catch (e) { gErr(e, 'bg'); } }
+function camSnap() { cam.fx = WORLD ? sx(P.x) - VW / 2 : MAP.W < VW ? (MAP.W - VW) / 2 : Math.max(0, Math.min(MAP.W - VW, sx(P.x) - VW / 2)); cam.fy = WORLD ? sy(P.z) - VH * 0.56 : MAP.H < VH ? (MAP.H - VH) / 2 : Math.max(0, Math.min(MAP.H - VH, sy(P.z) - VH * 0.56)); cam.x = Math.round(cam.fx * K) / K; cam.y = Math.round(cam.fy * K) / K; }   /* what is on the screen decides whom auto battle goes for */
+function bgOn() { if (BGT.w || BGT.t) return; BGT.last = performance.now(); try { const u = URL.createObjectURL(new Blob(['setInterval(function () { postMessage(0); }, 100);'], { type: 'text/javascript' })); BGT.w = new Worker(u); URL.revokeObjectURL(u); BGT.w.onmessage = bgStep; BGT.w.onerror = () => { bgOff(); BGT.t = setInterval(bgStep, 1000); }; } catch (e) { BGT.w = null; BGT.t = setInterval(bgStep, 1000); } }
+function bgOff() { if (BGT.w) { BGT.w.terminate(); BGT.w = null; } if (BGT.t) { clearInterval(BGT.t); BGT.t = 0; } }
+// back in view. A phone may have put the page to sleep altogether (the screen off, another app for a while): the line is then taken up afresh at once, and with it where everything stands
+function bgBack() { const slept = BGT.last ? performance.now() - BGT.last : 0; bgOff(); BGT.last = 0; lastT = performance.now(); if (!LIV || LIV.stop) return; const w = LIV.ws; if (!w || w.readyState > 1 || slept > 8000) { LIV.tries = 0; if (w) LIV.on = LIV.up = false, livClear(); livConnect(); } }
+function bgInit() { if (!LIV || NET) return; const f = () => document.hidden ? bgOn() : bgBack(); document.addEventListener('visibilitychange', f); document.addEventListener('resume', () => { if (!document.hidden) bgBack(); }); if (document.hidden) bgOn(); }
 function frame(t) { try { frame0(t); } catch (e) { lastT = t; gErr(e, 'frame'); try { g.setTransform(1, 0, 0, 1, 0, 0); f2.setTransform(1, 0, 0, 1, 0, 0); } catch (e2) {} } requestAnimationFrame(frame); }
 function frame0(t) {
   const raw = Math.min(0.2, (t - lastT) / 1000 || 0), sub = Math.max(1, Math.ceil(raw / 0.05 - 1e-6)); gqTick(t - lastT); let dt = raw / sub; lastT = t; clock += dt; camDt = raw; if (HIT.stop > 0) { HIT.stop -= raw; dt *= 0.06; }   // hit-stop: the fight freezes for a few hundredths, the camera does not
@@ -7043,9 +7058,9 @@ pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'
   buildStatic(); setup();
   /* the character comes back where it was when the game was last closed (kept with the save: every few seconds, and when the page is hidden or closed) */
   try { if (!NET && !DRAEN && S.px != null && isFinite(S.px) && isFinite(S.pz)) { P.x = S.px; P.z = S.pz; P.path = null; P.goal = null; P.target = null; } } catch (e) {}
-  POSOK = 1; setInterval(() => { if (!document.hidden) save(); }, 4000); addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+  POSOK = 1; setInterval(() => { if (!document.hidden || LIV) save(); }, 4000); addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
   resize(); setInterval(releasePages, 5000); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) pageImg(s[0]); } paintButtons(); renderQuest(); syncAuto(); log('하르벤 마을에 오신 것을 환영합니다.'); log('왼쪽 위 퀘스트를 누르면 목적지까지 자동으로 이동해요.'); { const [x, z] = T2(P.x, P.z); ZN = ZONES.find(o => o.t(x, z)); $('zoneT').querySelector('em').textContent = ZN.n; $('zoneT').classList.toggle('war', !ZN.safe); }
-  $('load').style.display = 'none'; requestAnimationFrame(frame); if (NET) netStart(); if (LIV && S.cid) livStart();
+  $('load').style.display = 'none'; requestAnimationFrame(frame); if (NET) netStart(); if (LIV && S.cid) { livStart(); bgInit(); }
   window.__town = MAP; window.__blocked = blocked;
   window.__rpg = { keep: KEEP, inst: INST, build: V, tpHere: () => tpHere(), recomp: () => heroComp(), hurt: hurtMob, st: () => ST, optTxt, myLayers, blocked, clearLine, findPath, toScr, drops, dropItem, lootBtn, DROP, kill: killMob, mobs, equip, canWear, clock: () => clock, need, restat: () => (ST = stats()), mobHp, loot, dmgRoll, pcHit: pcHitChance, KA: () => KA, fxt: () => FXT.ok, fxHold: (L, k) => { for (let i = fx.length - 1; i >= 0; i--) if (fx[i].hold) fx.splice(i, 1); for (const o of L) { o.hold = 1; o.age = o.life * k; fx.push(o); } }, clearLine, wmOpen, wmZoom, WM, teleport, world: () => WORLD, WBLK, blocked, P, mobs, npcs, others, compSheets, wornItems, net: NET ? ON : null, S, SK, shots, spawnMob, SF, sfScan, sfRich, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy, IT, WT, give, take, loot, killMob, st: () => ST, useItem, pet: () => PET, useSkill, castSk, SKI, SKL, fx, skHtml, sobj: () => SOBJ };   // handle for automated checks
 }).catch(e => { $('load').querySelector('span').textContent = '불러오기 실패: ' + e; });
