@@ -57,10 +57,10 @@ def plate(n, base, seed, rough=1.0, crack=0.5):
     g = noise(n, 1.9, seed); f = noise(n, 0.9, seed + 1); m = noise(n, 2.6, seed + 2); H = g * 9 * rough + f * 2.2 * rough
     ck = np.clip(1 - np.abs(noise(n, 2.1, seed + 3) - 0.5) * 34, 0, 1) * (noise(n, 2.4, seed + 4) > 0.55) * crack; H -= ck * 3
     d, s = shade(H, 0.9); c = np.array(base)[None, None] * (0.5 + 0.75 * d[..., None]) * (0.78 + 0.44 * m[..., None]); return c * (1 - 0.6 * ck[..., None]) + s[..., None] * 0.05
-save('slate', plate(256, (0.115, 0.105, 0.10), 31), q=86)
-lt = plate(128, (0.20, 0.125, 0.075), 41, 0.55, 0.9); save('leather', lt, q=86)
+save('slate', plate(256, (0.27, 0.277, 0.29), 31), q=86)
+lt = plate(128, (0.19, 0.17, 0.155), 41, 0.55, 0.9); save('leather', lt, q=86)
 en = plate(128, (0.50, 0.085, 0.05), 51, 0.35, 0.35); save('enamel', en * 1.05, q=88)
-save('well', plate(128, (0.062, 0.055, 0.05), 61, 0.7, 0.2), q=84)
+save('well', plate(128, (0.07, 0.072, 0.078), 61, 0.7, 0.2), q=84)
 # 4. the boss that sits on a frame: the four-point star over a ring of rune cuts, cast in bronze, the ground between sunk and dark
 S = 192; y, x = np.mgrid[0:S, 0:S] + 0.5 - S / 2; r = np.hypot(x, y); th = np.arctan2(y, x)
 def star(rot, tip, p):          # 1 on the ridge lines, 0 at the outline: a concave four-point star
