@@ -46,3 +46,10 @@
 ## App icon (rpg/icons/app512·app192·app180·app512m.png, draen.ico)
 Self-made: the steel D is our own render (`tools/icons/app_icon.py`, drawn after the D of the game's logo); the dragon is taken from the game's own title picture (`rpg/loading.webp`) and put together by `tools/icons/app_icon_head.py <outdir> all`.
 `rpg/icons/draen.ico` holds 256, 128, 64, 48, 32, 24 and 16 px and is the file for the desktop shortcut.
+
+## 캐릭터 선택 화면 (생성 화면과 같은 3D 마당을 함께 씀)
+
+- 계정의 캐릭터가 모두 마당에 서고, 고른 캐릭터가 서약의 돌로 걸어 나옵니다. 장면은 `rpg/sel3d/scene.js` 의 `roster / pickKey / turn / depart`, 화면 연결은 `rpg/index.html` 의 `g3Sel`.
+- 손에 든 무기와 방패는 실제로 착용한 것입니다. `rpg/sel3d/w/*.glb` = 게임 무기 원본(`tools/autorig/weapons`)을 `tools/sel3d/pack_w.sh` 로 줄인 것. 착용한 것만 내려받습니다.
+- 3D 모델이 아직 없는 캐릭터(남자 기사, 드루이드 남·녀)는 게임의 고화질 그림이 같은 자리에 대신 섭니다. `rpg/sel3d/m/<직업>_<성별>.glb` 를 넣고 `HEROES` 에 한 줄을 더하면 3D로 바뀝니다.
+- 바위·뿌리·그루터기·통·사자 머리·석상은 화면에서 차이가 없을 만큼 삼각형 수를 더 줄였습니다(Poly Haven CC0 그대로).
