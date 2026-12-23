@@ -82,6 +82,8 @@ class Live {
   }
   // where a character stands now (metres), if it is connected: the API checks kills and pickups against it
   posOf(cid) { for (const p of this.all) if (p.id && p.cid === cid) return [p.x / 100, p.z / 100]; return null; }
+  // one jump to a place the hero had remembered (op tmgo): false if nobody can stand there
+  jumpTo(cid, x, z) { const T = this.terrain, p = [...this.all].find(q => q.id && q.cid === cid); if (!p || p.dead || T && (T.blocked(x, z, 0.05) || T.lockLv && T.locked(x, z))) return false; p.go = { x, z, t: Date.now() / 1000 + 6 }; return true; }
   realm(id) { let r = this.realms.get(id); if (!r) this.realms.set(id, r = new Realm(id, this.terrain && this.tickets ? new Wild(this.terrain, { ticket: (cid, k) => this.onKill(id, cid, k), ...(this.bossSt ? { salt: this.bossSt.salt(id), bossT: this.bossSt.all(id), openT: this.bossSt.opened(id), onBossDown: (type, t) => this.bossSt.set(id, type, t) } : {}), onBoss: (type, ev) => { if (this.rec) this.rec.boss(id, type, ev); } }) : null)); return r; }
   // the top damage dealer of a monster that died gets a ticket for its kill op
   onKill(srv, cid, k) { const tk = this.tickets.add(cid, k), r = this.realms.get(srv), p = r && [...r.ps.values()].find(q => q.cid === cid); if (p) this.send(p, { t: 'kill', id: k.id, tk, ty: k.t, e: k.e, x: k.x, z: k.z }); }
@@ -164,7 +166,8 @@ class Live {
     for (const q of W.portals || []) if (near(q.to, nx, nz, 4) && near(q.p, ox, oz, q.r + 3)) return true;
     for (const a of this.arrivals()) if (near(a, nx, nz, 4)) return true; return false; }
   moveOk(p, ox, oz, nx, nz, now) {
-    const T = this.terrain, d = Math.hypot(nx - ox, nz - oz), g = p.grant;
+    const T = this.terrain, d = Math.hypot(nx - ox, nz - oz), g = p.grant, G = p.go;
+    if (G) { if (now >= G.t) p.go = null; else if (Math.hypot(nx - G.x, nz - G.z) < 2 && !T.blocked(nx, nz, 0.05)) { p.go = null; p.jumped = 1; return true; } }
     if (g && now >= g.t) p.grant = null; else if (g) { const lim = g.k === 'blink' ? 8.6 : 41; if (d > 1.5 && d <= lim && !T.blocked(nx, nz, 0.05)) { p.grant = null; p.jumped = 1; return true; } }   /* a grant is for ONE jump (an ordinary walking step neither uses it nor rides on it) */
     if (d >= 20) { if (this.jumpOk(ox, oz, nx, nz)) return true; p.tpBad = (p.tpBad || 0) + 1; return false; }
     if (T.blocked(ox, oz, 0.05)) return true;   // already stuck in a wall (a stale position): let it walk out

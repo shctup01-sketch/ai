@@ -258,6 +258,7 @@ body.pc .qs .ar { width: 19px; height: 19px; } .qs.as .ar, body.pc .qs.as .ar { 
 .dlg .stat6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-bottom: 6px; } .dlg .stat6.two { grid-template-columns: repeat(4, 1fr); } .dlg .stat6 span { background: rgba(0,0,0,.45); padding: 4px 2px; text-align: center; font-size: 10.5px; color: var(--dim); box-shadow: inset 0 0 0 1px rgba(160,132,82,.22); font-family: "Cinzel", "Noto Sans KR", serif; } .dlg .stat6 b { display: block; font-size: 15px; color: var(--bone); font-family: "Cinzel", serif; }
 .dlg .sm { font-size: 12px; margin: 4px 0 8px; color: var(--dim); } .dlg .eqs { max-height: 38vh; overflow-y: auto; } .dlg .eq { padding: 5px 8px; margin-bottom: 5px; font-size: 12px; } .dlg .eq b { display: block; font-size: 13px; } .dlg .safe { color: #8f9e6a; } .dlg .btn.off { opacity: .4; }
 .dlg .item { display: flex; align-items: center; gap: 10px; padding: 8px; background: rgba(0,0,0,.4); margin-bottom: 7px; box-shadow: inset 0 0 0 1px rgba(160,132,82,.22); }
+.dlg .item .tmb { display: flex; gap: 6px; flex: none; } .dlg .item .tmb .btn { white-space: nowrap; }
 .dlg .item svg { width: 34px; height: 34px; flex: none; }
 .dlg .item div { flex: 1; font-size: 12.5px; color: var(--dim); }
 .dlg .item b { display: block; font-size: 13.5px; color: var(--bone); font-family: "Nanum Myeongjo", serif; }
@@ -1358,18 +1359,18 @@ const P = { x: -1, z: -0.5, r: 0.3, dir: 0, anim: 'idle', t: 0, f: 0, hp: 0, mp:
 // weapon dice: [count, sides, bonus] against small and large targets; armour: base AC, damage reduction, safe enchant level
 // ---- classes: the chosen character (S.ch, e.g. 'archer_f') decides the class; each class has its own start stats, gear, reach and skills ----
 const CLS = {
-  knight: { name: '기사', main: 'str', range: 0, st: ACC.ST.knight, hp: (lv, st) => NET ? 150 + lv * (st.con >= 18 ? 15 : st.con >= 15 ? 13 : 11) : 36 + lv * (st.con >= 18 ? 18 : st.con >= 15 ? 16 : 14), mp: lv => NET ? 230 + lv * 2 : 20 + lv * 2,
+  knight: { name: '기사', main: 'str', range: 0, st: ACC.ST.knight, hp: (lv, st) => NET ? 150 + lv * (st.con >= 18 ? 15 : st.con >= 15 ? 13 : 11) : 16 + 12 * (lv - 1), mp: lv => NET ? 230 + lv * 2 : Math.max(2, Math.floor(1 + 1.5 * (lv - 1))),   /* HP and MP grow as in the classic (the averages of a level-up); a new knight and ranger start with the MP their first skill needs */
     sk: { s1: { name: '배쉬', mp: NET ? 30 : 10, cd: 5 }, s2: { name: '체인 바인드', mp: NET ? 45 : 15, cd: 12 }, s3: { name: '워 크라이', mp: NET ? 40 : 15, cd: 20, msg: '워 크라이! 10초간 명중 +5, 추가 대미지 +5.' } } },
-  archer: { name: '레인저', main: 'dex', range: 12, shot: 'arrow', st: ACC.ST.archer, hp: lv => NET ? 150 + lv * 10 : 26 + lv * 12, mp: lv => NET ? 200 + lv * 3 : 30 + lv * 4,
+  archer: { name: '레인저', main: 'dex', range: 12, shot: 'arrow', st: ACC.ST.archer, hp: lv => NET ? 150 + lv * 10 : Math.floor(15 + 7.5 * (lv - 1)), mp: lv => NET ? 200 + lv * 3 : Math.max(12, Math.floor(4 + 3.5 * (lv - 1))),
     sk: { s1: { name: '에임드 샷', mp: NET ? 20 : 12, cd: 4 }, s2: { name: '트리플 샷', mp: NET ? 40 : 22, cd: 8 }, s3: { name: '호크 아이', mp: NET ? 30 : 18, cd: 20, msg: '호크 아이! 300초간 치명 +10%, 사거리 +6m.' } } },
-  mage: { name: '마법사', main: 'int', range: 12, shot: 'fire', st: ACC.ST.mage, hp: lv => NET ? 120 + lv * 7 : 22 + lv * 8, mp: lv => NET ? 250 + lv * 8 : 50 + lv * 10,
+  mage: { name: '마법사', main: 'int', range: 12, shot: 'fire', st: ACC.ST.mage, hp: lv => NET ? 120 + lv * 7 : Math.floor(12 + 4.5 * (lv - 1)), mp: lv => NET ? 250 + lv * 8 : Math.floor(4 + 8.5 * (lv - 1)),
     sk: { s1: { name: '파이어볼', mp: 2, cd: 3 }, s2: { name: '파이어스톰', mp: NET ? 50 : 30, cd: 8 }, s3: { name: '아케인 포커스', mp: NET ? 30 : 20, cd: 20, msg: '아케인 포커스! 10초간 명중 +5, 추가 대미지 +5.' } } } };
 /* 드루이드: 캐릭터를 만들 때 고르는 직업 (druid_m / druid_f). 안에서는 레인저와 같은 갈래(archer)에 job 'd'로 둔다 — 예전에 엘프에서 전직한 드루이드(archer_* + job d)도 그대로 드루이드.
    주무기는 양손 근접 무기(양손검 · 양손 도끼 · 양손 둔기 · 창). 활도 들 수 있지만 공격 속도가 절반이다. 사거리 · 주 능력치는 든 무기를 따른다 */
 const CH0 = (S.ch || '').split('_')[0], DRU = CH0 === 'druid' || CH0 === 'archer' && S.job === 'd';
 const CID = DRU ? 'archer' : CLS[CH0] ? CH0 : 'knight', KID = DRU ? 'druid' : CID; if (CID === 'archer') S.job = DRU ? 'd' : 'r';
 const wptOf = () => { const e = S.eq && S.eq.wpn, it = e && IT[e.id]; return it ? it.wt : ''; }, bowOn = () => wptOf() === 'bow', thOn = () => /^(s2|ax2|mc2|sp2)$/.test(wptOf());
-CLS.druid = { name: '드루이드', get main() { return bowOn() ? 'dex' : 'str'; }, get range() { return bowOn() ? 12 : 0; }, get shot() { return bowOn() ? 'arrow' : null; }, st: ACC.ST.druid, hp: lv => NET ? 150 + lv * 12 : 30 + lv * 13, mp: lv => NET ? 220 + lv * 4 : 30 + lv * 5, sk: CLS.archer.sk };
+CLS.druid = { name: '드루이드', get main() { return bowOn() ? 'dex' : 'str'; }, get range() { return bowOn() ? 12 : 0; }, get shot() { return bowOn() ? 'arrow' : null; }, st: ACC.ST.druid, hp: lv => NET ? 150 + lv * 12 : Math.floor(15 + 8.5 * (lv - 1)), mp: lv => NET ? 220 + lv * 4 : Math.floor(4 + 4.5 * (lv - 1)), sk: CLS.archer.sk };
 const CC = DRU ? CLS.druid : CLS[CID];
 // ================= items (설계서: 아이템 구성 원칙 · 무기 · 방어구 · 장신구 · 벨트 체계 · 물약 · 재료) =================
 // no grades: every named item has its own numbers, material, weight, safe enchant level, classes and source.
@@ -1583,6 +1584,7 @@ iU('scrW', '무기 강화 주문서', 0.2, 40000, '무기 +1 · 안전 강화를
 iU('scrA', '방어구 강화 주문서', 0.2, 15000, '방어구 +1 (AC −1) · 방어구 칸을 눌러 강화해요 · 내 레벨보다 10 이상 낮은 몬스터에게서는 나오지 않아요', { ic: ['scroll_arm'], sv: 800 });
 iU('tp_home', '귀환 주문서', 0.2, 65, '가장 가까운 마을로 돌아간다', { use: 'home', ic: ['scroll_home'] });
 iU('tp_rand', '순간이동 주문서', 0.2, 50, '근처의 무작위 위치로 이동한다', { use: 'rand', ic: ['scroll_tele'] });
+iU('tp_mark', '축복의 순간이동 주문서', 0.2, 0, '기억해 둔 자리로 한 번에 이동한다 (축순) · 지금 선 자리를 열 곳까지 기억할 수 있다 · 던전에서는 그 던전의 마법나침반을 지녀야 쓸 수 있다', { use: 'mark', sv: 0, ic: ['scroll_mark'] });
 iU('bless', '축복의 주문서', 0.2, 500, '명중 +2, 추가 대미지 +1, AC −2 · 20분', { use: 'buff', bo: { hit: 2, dmg: 1, ac: 2 }, ic: ['scroll_bless'] });
 iU('pet_fox', '황금 여우 (루팅 펫)', 0, 0, '캐시 펫 — 사용하면 부르기/돌려보내기 · 곁을 따라다니며 떨어진 루엔과 아이템을 대신 주워 온다', { use: 'pet', sv: 0, ic: ['a_c_fox'] });   // 시험 링크(?allw=1)로만 받는다
 iU('c_exp', '성장의 비약', 0.1, 0, '1시간 동안 몬스터 경험치 +50% · 사냥한 시간 기준, 겹쳐 쓰면 최대 4시간', { use: 'cbuff', dur: 3600, cb: { xp: 50 }, sv: 0, ic: ['a_c_exp'] });
@@ -1612,6 +1614,12 @@ const iM = (id, n, sh, c, sv) => IT[id] = { n, k: 'mat', w: 0.1, sv, st: 1, d: '
   ['i_iron', '철 주괴', 'ingot', '#8a8a90', 0], ['i_steel', '강철 주괴', 'ingot', '#b0b8c0', 0], ['i_silver', '은 주괴', 'ingot', '#e0e4e8', 0], ['i_fsilver', '서리은 주괴', 'ingot', '#a8e0f0', 0], ['i_obsid', '흑요석 판', 'ingot', '#2a2630', 0],
   ['t_hide', '무두질한 질긴 가죽', 'hide', '#b8824a', 0], ['t_fur', '무두질한 잿빛 모피', 'hide', '#a0a0aa', 0], ['t_bear', '무두질한 곰 가죽', 'hide', '#6e4a2c', 0], ['t_yeti', '무두질한 설인 가죽', 'hide', '#f0f4f8', 0]].forEach(a => iM(...a));
 // ---- 제작 (설계서: 제작 재료와 제작법). [장인, 마을('' = 모든 마을), 결과, 수수료, 재료…] 성공률 100%. 장인: smith 대장장이 · tailor 재봉사·가죽공 · jeweler 세공사
+/* 던전 여덟 곳: [이름표, 이름, 첫 층, 끝 층] (층 번호는 지하 띠에서 서쪽부터 센 순서). 몬스터는 자기 던전의 나침반 부품을 떨구고(CPART), 부품 50개가 마법나침반 하나 */
+const DUNG = [['gob', '고블린 동굴', 0, 1], ['kob', '코볼트 심층 굴', 2, 4], ['crypt', '망자의 지하 묘실', 5, 7], ['tower', '물안개 탑', 8, 17], ['ice', '빙하 동굴', 18, 19], ['lava', '용의 심장 동굴', 20, 22], ['prison', '성채 지하 감옥', 23, 25], ['dragon', '흑룡의 둥지', 26, 27]], CPART = 0.002, CPN = 50, MARKP = 0.003, MARKN = 10;
+for (const [k, n] of DUNG) { iM('cp_' + k, n + ' 나침반 부품', '', '', 0); Object.assign(IT['cp_' + k], { ic: ['cpt_' + k], d: `${n}의 몬스터가 드물게 떨어뜨린다 · ${CPN}개를 모으면 세공사가 마법나침반으로 만들어 준다` });
+  iU('cmp_' + k, n + ' 마법나침반', 0.5, 0, `가방에 지니고 있으면 ${n} 안에서도 자리를 기억하고 축복의 순간이동 주문서를 쓸 수 있다 · 써도 사라지지 않는다 · 거래할 수 없다`, { use: 'mark', sv: 0, ic: ['cmp_' + k] }); }
+/* the dungeon a place belongs to, or null above ground (floors lie 1024 m apart in the strip z 7000..9500) */
+const dunOf = (x, z) => { if (!(z > 7000 && z < 9500)) return null; const f = Math.floor((Math.floor(x / 256) - 31) / 4); return DUNG.find(d => f >= d[2] && f <= d[3]) || null; };
 // 서버가 제작법을 번호로 찾는다: 줄의 순서를 바꾸거나 지우지 말고, 새 제작법은 맨 뒤에 붙인다. 장인이 'off'인 줄은 없앤 제작법(고급 마력석)
 const RCP = [['smith', '', 'i_iron', 30, ['m_iron', 5]], ['smith', '', 'i_steel', 100, ['i_iron', 3], ['m_tool', 1]], ['smith', '', 'i_steel', 100, ['i_iron', 3], ['m_lava', 1]], ['smith', '', 'i_silver', 120, ['m_silver', 5], ['i_iron', 1]],
   ['smith', '', 'i_fsilver', 600, ['m_fsilver', 5], ['i_silver', 1]], ['smith', '', 'i_obsid', 1200, ['m_obsid', 3], ['m_lava', 5]], ['tailor', '', 't_hide', 20, ['m_hide', 5], ['m_moss', 2]], ['tailor', '', 't_fur', 60, ['m_fur', 5], ['m_moss', 2]],
@@ -1631,7 +1639,8 @@ const RCP = [['smith', '', 'i_iron', 30, ['m_iron', 5]], ['smith', '', 'i_steel'
   ['jeweler', 'S', 'er_crystal', 15000, ['m_crystal', 30]], ['jeweler', 'S', 'bl_yeti', 20000, ['m_yeti', 30]], ['jeweler', 'H', 'er_curse', 30000, ['m_bark', 40]], ['jeweler', 'H', 'nk_shadow', 30000, ['m_shadow', 40]],
   ['jeweler', 'M', 'bl_fire', 20000, ['m_heart', 5], ['bl_orc', 1]], ['jeweler', 'M', 'bl_water', 20000, ['m_dew', 20], ['bl_orc', 1]], ['jeweler', 'M', 'bl_wind', 20000, ['m_feather', 40], ['bl_orc', 1]], ['jeweler', 'M', 'bl_earth', 20000, ['m_crystal', 20], ['bl_orc', 1]],
   ['smith', '', 'ar_chain', 16000, ['i_iron', 8], ['m_tool', 4], ['m_fang', 10]], ['smith', '', 'ar_ranger', 33000, ['i_silver', 4], ['m_bear', 30]], ['tailor', '', 'ck_ranger', 13000, ['m_bear', 15], ['m_feather', 12]], ['tailor', '', 'sh_ranger', 10000, ['m_thread', 20], ['m_hide', 8]],
-  ['smith', '', 'st_silver', 33000, ['i_silver', 3], ['m_wood', 20], ['m_mstone', 24]], ['tailor', '', 'ar_shroud', 20000, ['m_ash', 30], ['m_thread', 18]], ['smith', '', 'ax_orc', 33000, ['m_orc', 40], ['m_charm', 10], ['m_mstone', 10]], ['smith', '', 'st_orc', 33000, ['m_charm', 30], ['m_mstone', 24]]];
+  ['smith', '', 'st_silver', 33000, ['i_silver', 3], ['m_wood', 20], ['m_mstone', 24]], ['tailor', '', 'ar_shroud', 20000, ['m_ash', 30], ['m_thread', 18]], ['smith', '', 'ax_orc', 33000, ['m_orc', 40], ['m_charm', 10], ['m_mstone', 10]], ['smith', '', 'st_orc', 33000, ['m_charm', 30], ['m_mstone', 24]],
+  ...DUNG.map(([k]) => ['jeweler', '', 'cmp_' + k, 0, ['cp_' + k, CPN]])];
 // ---- 드롭: 몬스터마다 특색 하나(물약·대박·용기·무기 …) + 공통 표. 장비는 레벨대(5레벨 묶음)별로 놓고, 몬스터 이름이 붙은 장비는 그 몬스터가 직접 떨군다.
 /*DROPS<*/
 // generated by tools/drops/build.py — edit the tables there, not here. DROP[monster] = [trait, gold multiplier, [[item | @pool | $, chance, min, max, named, weekly share L/B/Z/D], ...]]
@@ -1961,11 +1970,13 @@ const XDROP = { boss_tower: [['ar_sage', 0.02], ['st_dark', 0.015]], draen: [['a
 const GOLD3 = /고블린|산적|도적|밀렵꾼|대장장이|약탈자|주먹패|해적|선장|전투대장|무덤지기|영면의 왕|어둠 마법사|암살자/,
   GOLD0 = /^(늑대|독수리|곰|사자)$|여우|잿빛 송곳니|버섯지기|허수아비|까마귀|정령|골렘|갑충|하피|망령|역병 변이체|역병 아귀|프랑켄슈타인|트롤|설인|거인|피조물|저주받은 나무|비룡|지옥견|폭군|히드라|쥐$|게$|들양|토끼|어린 늑대|갈매기|풀숲 뱀|들개|바다거북|숫양|멧돼지|호넷|거머리|거미|회색 늑대|박쥐|하이에나|암사자|잿빛 늑대|굶주린|황소|설원 늑대|도마뱀|사냥개|모래 벌레|전갈|그림자 늑대|가시등 야수|엄니뿔 거수/,
   GOLD1 = /좀비|구울|미노타우로스|악어 전사|거북 전사|수호자|수호병|파수병|파수꾼/,
-  GOLDR = [null, [0.75, 20, 260], [0.75, 20, 260], [0.9, 20, 400]], GOLDMAX = 400;   // [떨어뜨릴 확률, 최소, 최대] — 1 · 2: 보통 사람형(같은 값), 3: 주머니가 두둑한 도적 · 고블린 · 해적 · 대장
+  GOLDR = [null, [0.75, 20, 260], [0.75, 20, 260], [0.9, 20, 400], [0.6, 20, 100]], GOLDMAX = 400;   // [떨어뜨릴 확률, 최소, 최대] — 1 · 2: 보통 사람형(같은 값), 3: 주머니가 두둑한 도적 · 고블린 · 해적 · 대장, 4: 초보 사냥터(Lv15까지)의 짐승
 /* 12월 21일 자동사냥 실측(기사, 그 레벨대 국민 장비 +0, 10분씩)에 맞춘 값. 사람형 사냥터의 시간당 루엔이 구성안 가정(14,300 · 26,100 · 27,200 · 33,000)의
    83~117%가 되게 보통 사람형의 최대치를 150 → 260으로 올렸다. 짐승만 나오는 사냥터는 루엔이 없다 */
-/* 루엔은 사람형(두 발로 걷고 손에 무기나 도구를 든 종족, 사람이었던 언데드)만 준다. 짐승·벌레·정령·골렘·거대 몬스터는 주지 않는다 */
-const goldC = T => T.gc !== undefined ? T.gc : (T.gc = GOLD3.test(T.name) ? 3 : GOLD1.test(T.name) ? 1 : GOLD0.test(T.name) ? 0 : 2);
+/* 루엔은 사람형(두 발로 걷고 손에 무기나 도구를 든 종족, 사람이었던 언데드)만 준다. 짐승·벌레·정령·골렘·거대 몬스터는 주지 않는다.
+   다만 Lv15까지의 초보 사냥터에서는 짐승도 조금 준다: 첫 장비와 물약을 상점에서 살 수 있게 (허수아비 · 소환수 · 우두머리 제외) */
+const markDrop = T => T.lv >= 15 && goldC(T) >= 1 && goldC(T) <= 3;   /* 축순을 떨구는 몬스터: Lv15부터의 사람형 */
+const goldC = T => T.gc !== undefined ? T.gc : (T.gc = GOLD3.test(T.name) ? 3 : GOLD1.test(T.name) ? 1 : GOLD0.test(T.name) ? (T.exp > 0 && T.lv <= 15 && !T.boss ? 4 : 0) : 2);
 /* 루엔 레벨 배수: 한 마리 최대치(400)도 같은 배수. 우두머리와 Lv41 이상은 그대로 */
 const GLVM = T => T.boss || T.lv > 40 ? 1 : T.lv <= 10 ? 0.6 : T.lv <= 20 ? 1 : T.lv <= 30 ? 1.4 : 1.8;
 function goldRoll(m, T, jack, gm) { gm = gm || 1; const R = T.boss && goldC(T) ? [1, 250, 400] : GOLDR[goldC(T)], lm = GLVM(T), mx = GOLDMAX * lm; let g = 0, jg = 0;
@@ -1985,6 +1996,7 @@ function loot(m) { const T = MT[m.type] || {}, B = BOSSDROP[m.type], D = B ? [0,
     else if (k[0] === '@') { let G = DPOOL[k.slice(1)] || []; const mine = G.filter(id => canWear(IT[id])); if (mine.length && Math.random() < 0.6) G = mine; if (G.length) add(rnd(G), 1); }   // more often than not a piece the hero's class can wear
     else add(k, n); }
   for (const [id, c, n] of XDROP[m.type] || []) if (Math.random() < c) add(id, n || 1);   // 우두머리만의 로망 장비 (표와 따로, 그대로의 확률)
+  { const D = dunOf(m.x, m.z); if (D && Math.random() < CPART) add('cp_' + D[0], 1); if (markDrop(T) && Math.random() < MARKP) add('tp_mark', 1); }   /* 나침반 부품과 축순: 정예·버프 배수 없이 그대로의 확률 */
   return [L.map(([id, n]) => { return [id, n, IT[id].st ? null : { en: IT[id].acc || Math.random() > 0.1 ? 0 : 1 + (Math.random() * 3 | 0) }]; }), jack]; }
 // what lies on the ground. It pops out of the monster, lands within a step of it and waits DLIFE seconds for someone to pick it up
 const drops = [], DLIFE = 180, DPOP = 0.5; let lootOn = false, dropN = 0;
@@ -2027,6 +2039,7 @@ function useItem(id) { const it = IT[id]; if (P.dead || !it || !have(id)) return
   if (it.use === 'home' || it.use === 'rand') { if (!WORLD) return; let to = null; if (it.use === 'home') { const N = tpHere(), T = (N.c && WORLD.towns.find(q => !q.c && q.t === N.t)) || tpHere(1), a = T.a || T.p;   /* beside a castle: the village of that castle's own land, not whichever village happens to lie a few steps nearer across the border */ to = [a[0], a[1], T.n]; }
     else for (let i = 0; i < 40 && !to; i++) { const a = Math.random() * 6.283, d = 12 + Math.random() * 28, x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d; if (!blocked(x, z, 0.5)) to = [x, z, '']; }
     if (!to) { toast('이동할 곳을 찾지 못했습니다'); return; } if (it.use === 'rand' && SVM.on) livSend({ t: 'tp', k: 'rand' }); take(id, 1); closeDlg(); teleport(to[0], to[1], to[2]); if (!to[2]) log('순간이동했습니다.'); }
+  else if (it.use === 'mark') { if (WORLD) openDlg('mark'); }
   else if (it.use === 'pet') { S.pet = S.pet ? 0 : 1; PET = null; log(S.pet ? '황금 여우를 불렀습니다. 떨어진 루엔과 아이템을 대신 주워 옵니다.' : '황금 여우를 돌려보냈습니다.'); }
   else if (it.use === 'vend') { $('modal').classList.remove('on'); vdUse(id); }
   else if (it.use === 'cbuff') { if (!CBUFF_ON) { toast('지금은 효과가 꺼져 있는 물건이에요'); log(`${it.n}: 경험치·드랍·루엔 버프는 지금 적용되지 않습니다. 물건은 그대로 남아 있어요.`); return; } take(id, 1); S.bss[id] = Math.min(14400, (S.bss[id] || 0) + it.dur); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7, nos: 1 }); SND.play('gulp0', P.x, P.z); log(`${it.n}을(를) 사용했습니다. (남은 시간 ${Math.ceil(S.bss[id] / 60)}분)`); }
@@ -2777,7 +2790,7 @@ const rcpFee = r => Math.round(r[3] * (1 - ST.cf / 100));
 function craftHtml(kind) { const who = CRAFT_AS[kind], tn = townN(), L = RCP.map((r, i) => [r, i]).filter(([r]) => r[0] === who && (!r[1] || TWN[r[1]] === tn));
   let h = `<h3>${esc(giverName(kind) || kind)}</h3><p class="sm">${NPC_TALK[kind] || ''}</p><p class="sm">제작 (성공률 100%) · 보유 루엔 ${fmt(S.gold)}</p><div class="list">`;
   for (const [r, i] of L) { const it = IT[r[2]], fee = rcpFee(r), ok = S.gold >= fee && r.slice(4).every(([id, n]) => have(id) >= n);
-    h += `<div class="item">${iIcon(r[2])}<div><b>${it.n}</b>${it.st ? '' : idesc(it).replace(/<br>/g, ' · ') + '<br>'}${r.slice(4).map(([id, n]) => `<span class="${have(id) >= n ? 'ok' : 'no'}">${IT[id].n} ${have(id)}/${n}</span>`).join(' · ')}</div><button class="btn${ok ? '' : ' off'}" data-a="cr_${i}">${fmt(fee)}</button></div>`; }
+    h += `<div class="item">${iIcon(r[2])}<div><b>${it.n}</b>${it.st ? '' : idesc(it).replace(/<br>/g, ' · ') + '<br>'}${r.slice(4).map(([id, n]) => `<span class="${have(id) >= n ? 'ok' : 'no'}">${IT[id].n} ${have(id)}/${n}</span>`).join(' · ')}</div><button class="btn${ok ? '' : ' off'}" data-a="cr_${i}">${fee ? fmt(fee) : '제작'}</button></div>`; }
   return h + `</div><button class="x" data-a="close" aria-label="닫기">✕</button>`; }
 function craft(i) { const r = RCP[i]; if (!r || r[0] === 'off') return; const fee = rcpFee(r), it = IT[r[2]]; if (S.gold < fee) { toast('루엔이 부족합니다'); return; } if (!r.slice(4).every(([id, n]) => have(id) >= n)) { toast('재료가 부족합니다'); return; }
   if (WT.lv >= 3 || bagUsed() >= bagN() && !have(r[2])) { toast(WT.lv >= 3 ? '무게 100% — 더 들 수 없습니다' : '가방이 가득 찼습니다'); return; }
@@ -2831,16 +2844,16 @@ const SKD = {
     { id: 'a_wind', job: 'r', lv: 60, n: '윈드 워크', k: '강화', mp0: 60, cd: 30, sb: 20, d: '20초간 공격 속도 +20%, 이동 속도 +20%' },
     { id: 'a_reaper', job: 'r', lv: 70, n: '스틸 애로우', k: '강화', mp0: 0, cd: 5, sb: 300, hp: 50, ic: 'skill_a_steal', d: '생명력 50을 희생해 300초간 평타(기본 공격) 대미지의 20%만큼 MP를 흡수한다 (스킬 공격은 제외)' },
     { id: 'n_heal', job: 'd', lv: 1, gift: 1, n: '네이처 힐', k: '치유', mp0: 25, cd: 2, d: '고른 아군(소환수 · 다른 유저, 고르지 않았으면 자신)의 HP를 3d8 + L×2 회복' },
-    { id: 'n_wolf', job: 'd', lv: 5, gift: 1, n: '늑대 소환', k: '소환', mp0: 40, cd: 5, d: '늑대를 불러 함께 싸운다. 아기 늑대에서 시작해 자란다. 소환수와 경험치를 나눈다 (다시 쓰면 돌려보낸다)' },
+    { id: 'n_wolf', job: 'd', lv: 5, gift: 1, n: '늑대 소환', k: '소환', mp0: 40, cd: 5, d: '늑대를 불러 함께 싸운다. 아기 늑대에서 시작해 자란다. 소환수도 주인이 얻는 만큼 경험치를 얻는다 (다시 쓰면 돌려보낸다)' },
     { id: 'n_wform', job: 'd', lv: 15, n: '늑대인간 변신', k: '변신', mp0: 40, cd: 10, sb: 300, ic: 'skill_n_wform', d: '300초간 늑대인간이 된다. 공격 속도 +25% · 이동 속도 +20% · 명중 +3. 양손 근접 무기를 들고 있을 때만 변신할 수 있고, 무기를 바꾸거나 벗으면 풀린다 (다시 쓰면 본래 모습으로)' },
     { id: 'n_bform', job: 'd', lv: 30, n: '곰인간 변신', k: '변신', mp0: 60, cd: 10, sb: 300, ic: 'skill_n_bform', d: '300초간 곰인간이 된다. 추가 대미지 +8 · AC −6 · 이동 속도 −10%. 양손 근접 무기를 들고 있을 때만 변신할 수 있고, 무기를 바꾸거나 벗으면 풀린다 (다시 쓰면 본래 모습으로)' },
     { id: 'n_bark', job: 'd', lv: 15, n: '바크 스킨', k: '강화', mp0: 30, cd: 3, sb: 300, d: '300초간 고른 아군의 AC −4 (소환수는 받는 피해 −20%)' },
-    { id: 'n_eagle', job: 'd', lv: 20, n: '독수리 소환', k: '소환', mp0: 45, cd: 5, d: '독수리를 불러 함께 싸운다. 하늘에서 내리꽂아 치명타가 잦고 잘 맞지 않는다. 소환수와 경험치를 나눈다' },
+    { id: 'n_eagle', job: 'd', lv: 20, n: '독수리 소환', k: '소환', mp0: 45, cd: 5, d: '독수리를 불러 함께 싸운다. 하늘에서 내리꽂아 치명타가 잦고 잘 맞지 않는다. 소환수도 주인이 얻는 만큼 경험치를 얻는다' },
     { id: 'n_regen', job: 'd', lv: 25, n: '리쥬브네이션', k: '치유', mp0: 35, cd: 6, sb: 15, d: '15초간 고른 아군이 3초마다 HP 8 + L 회복' },
-    { id: 'n_bear', job: 'd', lv: 30, n: '곰 소환', k: '소환', mp0: 55, cd: 5, d: '곰을 불러 함께 싸운다. 곰에게 맞은 몬스터는 곰을 노린다 — 든든한 방패. 소환수와 경험치를 나눈다' },
+    { id: 'n_bear', job: 'd', lv: 30, n: '곰 소환', k: '소환', mp0: 55, cd: 5, d: '곰을 불러 함께 싸운다. 곰에게 맞은 몬스터는 곰을 노린다 — 든든한 방패. 소환수도 주인이 얻는 만큼 경험치를 얻는다' },
     { id: 'n_wild', job: 'd', lv: 35, n: '야성의 축복', k: '강화', mp0: 45, cd: 3, sb: 300, d: '300초간 고른 아군의 추가 대미지 +6 · 공격 속도 +10% (소환수는 대미지 +25% · 이동 속도 +30%)' },
     { id: 'n_grove', job: 'd', lv: 40, n: '생명의 숲', k: '광역 치유', mp0: 70, cd: 30, d: '발밑 반경 5m에 8초간 숲의 기운이 깃든다. 안에 있는 모든 아군이 초마다 회복' },
-    { id: 'n_lion', job: 'd', lv: 45, n: '사자 소환', k: '소환', mp0: 65, cd: 5, d: '사자를 불러 함께 싸운다. 소환수 가운데 가장 강한 일격. 소환수와 경험치를 나눈다' },
+    { id: 'n_lion', job: 'd', lv: 45, n: '사자 소환', k: '소환', mp0: 65, cd: 5, d: '사자를 불러 함께 싸운다. 소환수 가운데 가장 강한 일격. 소환수도 주인이 얻는 만큼 경험치를 얻는다' },
     { id: 'n_roar', job: 'd', lv: 60, n: '포효 명령', k: '제어 · 강화', mp0: 50, cd: 25, d: '소환수가 포효한다. 반경 6m 몬스터가 6초간 소환수를 노리고, 소환수 대미지 +30% (12초)' },
     { id: 'n_breath', job: 'd', lv: 70, n: '대지의 숨결', k: '생존', mp0: 100, cd: 120, d: '반경 8m 아군의 HP 60% 회복, 쓰러진 소환수가 곧바로 다시 일어선다' } ],
   mage: [
@@ -3111,9 +3124,9 @@ const expMul = lv => { const d = S.lv - lv; return d >= 5 ? Math.max(0.1, 1 - 0.
 // ---- online: the server judges everything that creates value (EXP, 루엔, items, skills, cash). Kills, pick-ups, quest rewards,
 //   the shop, enchanting, crafting, bag and cash purchases go to /api/op with the save so far; the answer carries the stored
 //   values (lv, exp, 루엔, bag, equipment, skills ...) and the client takes them over. Offline nothing here runs.
-const SVK = ['lv', 'exp', 'gold', 'gem', 'pot', 'scrW', 'scrA', 'bp', 'bag', 'eq', 'skl', 'bss', 'bx', 'cbl', 'cb', 'cbw', 'cdf', 'ttl', 'pets', 'qi', 'qa', 'qn', 'qGoal', 'kills', 'job'];
+const SVK = ['lv', 'exp', 'gold', 'gem', 'pot', 'scrW', 'scrA', 'bp', 'bag', 'eq', 'skl', 'bss', 'bx', 'cbl', 'cb', 'cbw', 'cdf', 'ttl', 'pets', 'qi', 'qa', 'qn', 'qGoal', 'kills', 'job', 'tpm'];
 const SV = { q: Promise.resolve(), n: 0, kq: [], kT: 0, tr: 0, trT: 0 };
-const SVERR = { no_book: '「변신의 서」를 가진 캐릭터만 쓸 수 있어요', bad_form: '변신할 수 없는 모습이에요', low_level: '레벨이 모자라요', gold: '루엔이 부족합니다', full: '가방이 가득 찼습니다', cash: '캐시가 부족해요', limit: '더 살 수 없는 상품이에요', not_sold: '상점에서 팔지 않는 물건이에요', no_scroll: '강화 주문서가 없습니다', mats: '재료가 부족합니다', max: '가방이 최대로 확장되었습니다', net: '서버와 연결되지 않아요. 잠시 뒤 다시 해 주세요', auth: '로그인이 만료되었어요. 다시 로그인해 주세요' };
+const SVERR = { compass: '그 던전의 마법나침반을 지녀야 합니다', tm_full: '더 기억할 수 없습니다', tm_bad: '그 자리로는 갈 수 없습니다', no_mark: '축복의 순간이동 주문서가 없습니다', no_book: '「변신의 서」를 가진 캐릭터만 쓸 수 있어요', bad_form: '변신할 수 없는 모습이에요', low_level: '레벨이 모자라요', gold: '루엔이 부족합니다', full: '가방이 가득 찼습니다', cash: '캐시가 부족해요', limit: '더 살 수 없는 상품이에요', not_sold: '상점에서 팔지 않는 물건이에요', no_scroll: '강화 주문서가 없습니다', mats: '재료가 부족합니다', max: '가방이 최대로 확장되었습니다', net: '서버와 연결되지 않아요. 잠시 뒤 다시 해 주세요', auth: '로그인이 만료되었어요. 다시 로그인해 주세요' };
 const svErr = r => toast(SVERR[r.err] || '서버가 거절했어요 (' + r.err + ')');
 function svOp(op, a) { if (!ONL || !S.cid) return Promise.resolve({ err: 'net' }); SV.n++; const cid = S.cid;
   const p = SV.q.then(async () => { try { const r = await ONL.call('POST', '/op/' + cid, JSON.stringify({ op, a, data: S })); if (r.s === 200 && r.j) { if (r.j.g && S.cid === cid) svApply(r.j.g); return r.j; } return { err: r.s === 401 ? 'auth' : r.s === 429 ? 'slow' : 'net' }; } finally { SV.n--; } });
@@ -3150,7 +3163,7 @@ function svPick(d, pet) { if (d.busy || !d.sd) return; d.busy = 1;
     addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); SND.play('pickup', d.tx, d.tz, d.id === 'gold' ? 'gold' : 'item'); }); }
 function svPut(cid, g) { if (!S || S.cid !== cid || SV.n || (S.gs || 0) > (g.gs || 0)) return; svApply(g); }
 function svTrain() { SV.tr++; if (!SV.trT) SV.trT = setTimeout(() => { SV.trT = 0; const n = SV.tr; SV.tr = 0; svOp('train', { n }); }, 1000); }
-function gainExp(v) { const sh = sumExp(v); v -= sh; S.exp += v; log(`경험치를 획득했습니다. (${v}${sh ? ' · 소환수 ' + sh : ''})`); while (S.lv < LV_CAP && S.exp >= need(S.lv)) { S.exp -= need(S.lv); S.lv++; ST = stats(); P.hp = ST.maxHp; P.mp = ST.maxMp; log(`레벨이 올랐습니다! (Lv. ${S.lv})`); toast('LEVEL UP!'); addFx({ t: 'lvup', x: P.x, z: P.z, life: 1.4 }); for (const q of SUM) sumFit(q); baseLearn(); } save(); }
+function gainExp(v) { const sh = sumExp(v); S.exp += v; log(`경험치를 획득했습니다. (${v}${sh ? ' · 소환수 ' + sh : ''})`); while (S.lv < LV_CAP && S.exp >= need(S.lv)) { S.exp -= need(S.lv); S.lv++; ST = stats(); P.hp = ST.maxHp; P.mp = ST.maxMp; log(`레벨이 올랐습니다! (Lv. ${S.lv})`); toast('LEVEL UP!'); addFx({ t: 'lvup', x: P.x, z: P.z, life: 1.4 }); for (const q of SUM) sumFit(q); baseLearn(); } save(); }
 // archers and casters among the monsters (mobs.json ranged / cast): they stop 7 m off with a clear line to the hero and shoot; the arrow or
 // fire bolt leaves on the attack's hit frame and the blow (hit roll, damage) lands when it arrives
 const mobRng = m => { const sp = MOB && MOB[MT[m.type].spr]; return sp && (sp.ranged || sp.cast) ? 7 : 0; };
@@ -3485,15 +3498,15 @@ function updateSkills(dt) {
   for (const m of mobs) { if (m.dead) continue; if (m.rootT > 0) m.rootT -= dt; if (m.frzT > 0) m.frzT -= dt; if (m.chillT > 0) m.chillT -= dt; if (m.markT > 0) m.markT -= dt; if (m.burnT > 0) m.burnT -= dt; if (m.tauntT > 0) { m.tauntT -= dt; if (m.state !== 'chase') { m.state = 'chase'; m.prov = clock + 2; } } } }
 
 // ================= 엘프 전직 (Lv10): 레인저(전투 계열) · 드루이드(자연 계열) + 소환수 =================
-// 드루이드의 소환수는 주인과 경험치를 나눠 갖고(사냥 경험치를 주인과 나와 있는 소환수가 똑같이 나눈다) 따로 자란다: 아기(Lv1~9) → 어린(Lv10~24) → 다 자란(Lv25~) 모습.
+// 드루이드의 소환수는 주인이 얻는 경험치만큼 따로 얻어(주인 몫은 줄지 않는다) 자란다: 아기(Lv1~9) → 어린(Lv10~24) → 다 자란(Lv25~) 모습.
 // 힐·버프는 고른 아군(소환수 · 다른 유저, FT)에게 쓰고, 고르지 않았으면 자신에게 쓴다.
 // PETD: hp/at = [기본, 레벨당] · as 공격 간격(초) · mv 이동 속도 · ev 회피 · taunt 맞은 몬스터가 이 소환수를 노린다
 const PETD = {
-  wolf: { n: '늑대', sk: 'n_wolf', hp: [30, 14], at: [3, 1.1], as: 1.25, mv: 0.96, ev: 0.2, r: 0.3, d: '가장 빠르게 물어뜯는 사냥꾼 — 공격 속도가 가장 빠르다', ps: { n: '급소 물기', d: '1.8배로 물어뜯고 5초 동안 피를 흘리게 한다', c: 0.3, cd: 7 } },
-  eagle: { n: '독수리', sk: 'n_eagle', hp: [22, 10], at: [3, 1.0], as: 1.05, mv: 1, ev: 0.5, crit: 0.25, r: 0.22, fly: 1, d: '하늘에서 내리꽂는 발톱 — 치명타가 잦고 잘 맞지 않는다', ps: { n: '마나 강탈', d: '적의 마나를 낚아채 주인의 MP를 채운다', c: 0.25, cd: 6 } },
-  bear: { n: '곰', sk: 'n_bear', hp: [60, 24], at: [4, 1.3], as: 1.9, mv: 0.84, ev: 0.08, r: 0.45, taunt: 1, d: '몬스터의 공격을 대신 받아내는 든든한 방패 — 체력이 가장 많다', ps: { n: '대지 강타', d: '앞발로 땅을 내리쳐 주변 적을 때리고 1.5초 기절시키며 자신에게 끌어온다', c: 0.4, cd: 11 } },
-  lion: { n: '사자', sk: 'n_lion', hp: [45, 18], at: [5, 1.6], as: 1.5, mv: 0.9, ev: 0.18, r: 0.4, d: '가장 강한 일격을 가진 맹수의 왕', ps: { n: '왕의 포효', d: '포효와 함께 1.5배로 할퀴고, 10초 동안 주인과 모든 소환수의 대미지를 올린다', c: 0.45, cd: 16 } } };
-const PSTG = lv => lv >= 25 ? 2 : lv >= 10 ? 1 : 0, PSTN = ['아기 ', '어린 ', ''], petNeed = lv => Math.max(40, Math.round((NEED0[lv] || Math.round((70 + 30 * Math.pow(lv, 2.2)) * (lv < 15 ? 1 : Math.min(4, 1.5 + (lv - 15) * 0.1)) / 10) * 10) * 0.5));   /* 소환수는 예전 성장표 그대로 */
+  wolf: { n: '늑대', sk: 'n_wolf', hp: [30, 14], at: [0.95, 0.55], as: 1.25, mv: 0.96, ev: 0.2, r: 0.3, d: '가장 빠르게 물어뜯는 사냥꾼 — 공격 속도가 가장 빠르다', ps: { n: '급소 물기', d: '1.8배로 물어뜯고 5초 동안 피를 흘리게 한다', c: 0.3, cd: 7 } },
+  eagle: { n: '독수리', sk: 'n_eagle', hp: [22, 10], at: [1, 0.5], as: 1.05, mv: 1, ev: 0.5, crit: 0.25, r: 0.22, fly: 1, d: '하늘에서 내리꽂는 발톱 — 치명타가 잦고 잘 맞지 않는다', ps: { n: '마나 강탈', d: '적의 마나를 낚아채 주인의 MP를 채운다', c: 0.25, cd: 6 } },
+  bear: { n: '곰', sk: 'n_bear', hp: [60, 24], at: [1.35, 0.65], as: 1.9, mv: 0.84, ev: 0.08, r: 0.45, taunt: 1, d: '몬스터의 공격을 대신 받아내는 든든한 방패 — 체력이 가장 많다', ps: { n: '대지 강타', d: '앞발로 땅을 내리쳐 주변 적을 때리고 1.5초 기절시키며 자신에게 끌어온다', c: 0.4, cd: 11 } },
+  lion: { n: '사자', sk: 'n_lion', hp: [45, 18], at: [1.7, 0.8], as: 1.5, mv: 0.9, ev: 0.18, r: 0.4, d: '가장 강한 일격을 가진 맹수의 왕', ps: { n: '왕의 포효', d: '포효와 함께 1.5배로 할퀴고, 10초 동안 주인과 모든 소환수의 대미지를 올린다', c: 0.45, cd: 16 } } };
+const PSTG = lv => lv >= 25 ? 2 : lv >= 10 ? 1 : 0, PSTN = ['아기 ', '어린 ', ''], petNeed = lv => need(lv);   /* 성장에 필요한 경험치는 주인과 같은 표 */
 for (const k in PETD) MT['pet_' + k] = { name: PETD[k].n, lv: 1, spr: 'pet_' + k + '_b', dsc: 1 };   /* 그리기용 (몬스터 목록이 아니다): 단계와 레벨에 따라 spr·dsc 를 바꿔 쓴다 */
 if (!S.pets || typeof S.pets !== 'object') S.pets = {}; if (!Array.isArray(S.sum)) S.sum = [];
 const SUM = []; let FT = null;
@@ -3564,13 +3577,13 @@ function petCast(p, T) { const D = PETD[p.sum], ps = D.ps, L = p.lv; p.mp -= p.m
   else if (p.sum === 'bear') { shake = Math.max(shake, 3); addFx({ t: 'puff', x: p.x, z: p.z, life: 0.55, r: 1.8 }); SND.play('yelp', p.x, p.z, { size: 2 }); for (const m of alive(p.x, p.z, 3.2)) { if (m.kind !== 'wolf' || m.dead) continue; sumHit(p, m, 1.3); if (!m.dead && !isBoss(m) && !MT[m.type].dragon) { m.stunT = Math.max(m.stunT || 0, 1.5); m.tgp = p; m.tgT = clock + 5; } } }
   else { sumHit(p, T, 1.5); P.lionT = clock + 10; for (const q of SUM) if (!q.dead) q.sb.p_roar = 10; natFx('n_roar', p); SND.play('yelp', p.x, p.z, { size: 2 }); }
   log(`${p.name}의 ${ps.n}!`); }
-// 사냥 경험치는 주인과 곁에 나와 있는 소환수가 똑같이 나눈다 (늑대 하나면 반반, 둘이면 셋이 1/3씩). 소환수는 주인의 레벨을 넘지 못한다:
-// 주인 레벨에 닿아 더 받을 수 없는 소환수는 나눔에서 빠지고, 받다가 한도에 닿으면 넘친 몫은 주인에게 돌아간다
+// 사냥 경험치는 주인이 전부 받고, 곁에 나와 있는 소환수도 저마다 같은 양을 따로 받는다 (주인의 몫은 줄지 않는다).
+// 소환수는 주인의 레벨을 넘지 못한다: 주인 레벨에 닿아 가득 찬 소환수는 더 받지 않는다
 const petFull = st => st.lv >= S.lv && st.exp >= petNeed(st.lv) - 1;
-function sumExp(v) { const L = SUM.filter(p => !p.dead && !petFull(S.pets[p.sum])); if (NET || !L.length) return 0; const each = v / (L.length + 1); let back = 0;
-  for (const p of L) { const st = S.pets[p.sum]; st.exp += each; while (st.exp >= petNeed(st.lv)) { if (st.lv >= S.lv) { back += st.exp - (petNeed(st.lv) - 1); st.exp = petNeed(st.lv) - 1; break; } st.exp -= petNeed(st.lv); st.lv++; const g0 = p.stg, n0 = p.name; sumFit(p); p.hp = p.max; addFx({ t: 'lvup', x: p.x, z: p.z, life: 1.4, nos: 1 }); natFx('n_heal', p);
+function sumExp(v) { const L = SUM.filter(p => !p.dead && !petFull(S.pets[p.sum])); if (NET || !L.length) return 0; const each = v;
+  for (const p of L) { const st = S.pets[p.sum]; st.exp += each; while (st.exp >= petNeed(st.lv)) { if (st.lv >= S.lv) { st.exp = petNeed(st.lv) - 1; break; } st.exp -= petNeed(st.lv); st.lv++; const g0 = p.stg, n0 = p.name; sumFit(p); p.hp = p.max; addFx({ t: 'lvup', x: p.x, z: p.z, life: 1.4, nos: 1 }); natFx('n_heal', p);
       if (p.stg !== g0) { toast(`${n0}이(가) ${p.name}(으)로 자랐습니다!`); log(`${n0}이(가) 무럭무럭 자라 ${p.name}이(가) 되었습니다! (Lv. ${st.lv})`); natFx('n_breath', p); } else log(`${p.name}의 레벨이 올랐습니다! (Lv. ${st.lv})`); } }
-  return Math.max(0, Math.round(each * L.length - back)); }
+  return Math.round(each); }   /* what each summon got */
 let SUM0 = 0, JOB0 = 0; const SUMF = { a: Math.PI, x: null, z: null, vx: 0, vz: 0, sp: 0 };
 function updateSum(dt) { if (DRU) { formChk(); const m = morOf(); if (m !== P.mor) { P.mor = m; P._mp = null; } } if (!DRU) { if (SUM.length) SUM.length = 0; return; }
   if (NET) { if (P.sb.n_regen > 0 && !P.dead) { P.rgA = (P.rgA || 0) + dt; if (P.rgA >= 3) { P.rgA -= 3; healEnt(P, 8 + S.lv); } } return; }   /* 서버: 소환수와 아군 대상 주문은 서버 판정이 생길 때까지 닫아 둔다 (변신 · 자기 치유 · 자기 강화만) */
@@ -3611,7 +3624,7 @@ const pcAggro = m => { m.pcT = clock + 3; if (m.tgp && !(m.tgT > clock) && !PETD
 function mobBite(m, q) { if (Math.random() > 0.8) { addNum(q, 0, 'miss'); return; } sumHurt(q, Math.max(1, Math.round((dice(m.dmg[0], m.dmg[1]) + m.dmg[2]) * (m.dm || 1))), m); }
 // ---- 전직 ----
 const JOBD = { r: ['레인저', '전투 계열', '활 하나로 전장을 지배하는 명사수. 트리플 샷 · 애로우 레인 · 피어싱 샷 같은 강력한 활 기술을 이어서 배웁니다.', 'skill_volley', ['트리플 샷', '호크 아이', '애로우 레인', '피어싱 샷', '윈드 워크']],
-  d: ['드루이드', '자연 계열', '숲의 힘으로 아군을 치유하고 동물을 불러 함께 싸웁니다. 소환수와 경험치를 나눠 갖고, 아기에서 다 자란 맹수로 따로 성장합니다.', 'skill_n_heal', ['네이처 힐', '늑대 소환', '바크 스킨', '독수리 · 곰 · 사자 소환', '생명의 숲']] };
+  d: ['드루이드', '자연 계열', '숲의 힘으로 아군을 치유하고 동물을 불러 함께 싸웁니다. 소환수는 주인이 얻는 만큼 경험치를 따로 얻어, 아기에서 다 자란 맹수로 성장합니다.', 'skill_n_heal', ['네이처 힐', '늑대 소환', '바크 스킨', '독수리 · 곰 · 사자 소환', '생명의 숲']] };
 const JOBW = { sel: '' };
 function jobHtml() { if (S.job) return `<h3>전직</h3><p>이미 ${JOBS[S.job]}의 길을 걷고 있습니다.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   const card = j => { const [n, kd, d, ic, L] = JOBD[j]; return `<button class="jobc${JOBW.sel === j ? ' on' : ''}" data-a="jsel_${j}">${ICO(ic)}<b>${n}</b><i>${kd}</i><p>${d}</p><ul>${L.map(x => `<li>${x}</li>`).join('')}</ul></button>`; };
@@ -3630,7 +3643,7 @@ function petHud() { const el = $('petHud'); if (!el) return; const L = SUM, key 
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#petHud .pf'); if (!b) return; const q = SUM.find(x => x.sum === b.dataset.p); if (q && !q.dead) ftPick(q); else if (!b.dataset.p) { FT = null; log('힐·버프 대상: 자신'); } });
 // the skill window's note under a summon skill: this animal's level, growth stage and what it is good at
 function petInfo(id) { const k = Object.keys(PETD).find(q => PETD[q].sk === id); if (!k) return ''; const D = PETD[k], st = S.pets[k] || { lv: 1, exp: 0 }, g = PSTG(st.lv), has = !!S.pets[k];
-  return `<p class="petn"><b>${PSTN[g]}${D.n}${has ? ' · Lv' + st.lv + ' (' + Math.floor(st.exp / petNeed(st.lv) * 100) + '%)' : ''}</b><br>${D.d}<br>이동 속도: 주인의 ${Math.round(D.mv * 100)}% (야성의 축복을 받으면 더 빨라진다)<br><em class="on">고유 스킬 · ${D.ps.n}</em>: ${D.ps.d} (소환수의 마나로 스스로 사용)<br>성장: <em class="${g === 0 ? 'on' : ''}">아기 Lv1~9</em> → <em class="${g === 1 ? 'on' : ''}">어린 Lv10~24</em> → <em class="${g === 2 ? 'on' : ''}">다 자란 Lv25~</em><br>소환수와 경험치를 나눕니다. 쓰러지면 경험치를 잃습니다. 주인의 레벨을 넘지 못합니다.</p>`; }
+  return `<p class="petn"><b>${PSTN[g]}${D.n}${has ? ' · Lv' + st.lv + ' (' + Math.floor(st.exp / petNeed(st.lv) * 100) + '%)' : ''}</b><br>${D.d}<br>이동 속도: 주인의 ${Math.round(D.mv * 100)}% (야성의 축복을 받으면 더 빨라진다)<br><em class="on">고유 스킬 · ${D.ps.n}</em>: ${D.ps.d} (소환수의 마나로 스스로 사용)<br>성장: <em class="${g === 0 ? 'on' : ''}">아기 Lv1~9</em> → <em class="${g === 1 ? 'on' : ''}">어린 Lv10~24</em> → <em class="${g === 2 ? 'on' : ''}">다 자란 Lv25~</em><br>주인이 얻는 만큼 소환수도 따로 경험치를 얻습니다. 쓰러지면 경험치를 잃습니다. 주인의 레벨을 넘지 못합니다.</p>`; }
 function ftPick(e) { FT = FT === e ? null : e; log(FT ? `${entName(FT)}을(를) 힐·버프 대상으로 골랐습니다. (다시 누르면 해제 → 자신)` : '힐·버프 대상: 자신'); }
 // a drifting leaf of light (made once per colour): the nature effects' own sprite
 const LEAFC = {}; function leafCv(col) { let cv = LEAFC[col]; if (!cv) { cv = LEAFC[col] = document.createElement('canvas'); cv.width = cv.height = 48; const x = cv.getContext('2d'); x.translate(24, 24); const gr = x.createLinearGradient(-20, 0, 21, 0); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.45, col); gr.addColorStop(1, col); x.fillStyle = gr; x.beginPath(); x.moveTo(-20, 0); x.bezierCurveTo(-10, -13, 8, -12, 21, 0); x.bezierCurveTo(8, 12, -10, 13, -20, 0); x.fill(); x.globalCompositeOperation = 'destination-out'; x.strokeStyle = 'rgba(0,0,0,.6)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(-18, 0); x.lineTo(19, 0); for (let i = -2; i <= 2; i++) { x.moveTo(i * 6 - 2, 0); x.lineTo(i * 6 + 4, -6 + Math.abs(i)); x.moveTo(i * 6 - 2, 0); x.lineTo(i * 6 + 4, 6 - Math.abs(i)); } x.stroke(); } return cv; }
@@ -5924,6 +5937,19 @@ function surfacePos(x, z) { for (let k = 0; k < 16 && z > 7000; k++) { let best 
 function tpHere(vill) { const [x, z] = surfacePos(P.x, P.z); let best = null, bd = 1e9; for (const T of WORLD.towns) { if (T.lk || vill && T.c) continue;   /* vill: villages only, the castles (no shops, no teleporter) are passed over */ const d = Math.hypot(T.p[0] - x, T.p[1] - z); if (d < bd) { bd = d; best = T; } } return best; }
 function tpCost(a, b) { return a.t === b.t ? 100 : (TADJ[a.t] || []).includes(b.t) ? 300 : 1000; }
 function tpHtml() { const here = tpHere(); return `<h3>순간이동사</h3><p>어디로 모셔다 드릴까요? (보유 루엔 ${fmt(S.gold)})</p>` + WORLD.towns.map((T, i) => T === here ? '' : T.lk ? `<div class="item"><div><b>${esc(T.n)}</b>${esc(WORLD.terr[T.t] || '')} · 준비 중</div><button class="btn off">준비 중</button></div>` : `<div class="item"><div><b>${esc(T.n)}</b>${esc(WORLD.terr[T.t] || '')}${T.c ? ' · 성' : ''}</div><button class="btn" data-a="tp:${i}">${fmt(tpCost(here, T))} 루엔</button></div>`).join('') + `<div class="row"><button class="btn" data-a="close">닫기</button></div>`; }
+// ---- 축순: 기억해 둔 자리로 한 번에 간다. 자리는 S.tpm = [{ n, x, z }] (온라인에서는 서버가 자리와 주문서를 맡는다: op tmset · tmdel · tmgo).
+//   던전은 그 던전의 마법나침반을 가방에 지녔을 때만 (기억하기 · 던전 안에서 쓰기 · 던전 안으로 가기 모두)
+const TM = { del: -1, busy: 0 }, tmNeed = (x, z) => { const D = dunOf(x, z); return D && !(have('cmp_' + D[0]) > 0) ? D : null; }, tmMkt = (x, z) => x > 12000 && z > 12000;
+function tmName() { const D = dunOf(P.x, P.z), T = D ? null : tpHere(), n0 = (ZN && ZN.n) || (D ? D[1] : T.n), b = (T && T.n !== n0 && !n0.includes(T.n) ? T.n + ' · ' : '') + n0; let n = b; for (let i = 2; (S.tpm || []).some(m => m.n === n); i++) n = b + ' ' + i; return n; }
+const tmSay = D => toast(`${D[1]}에서는 「${D[1]} 마법나침반」을 지녀야 쓸 수 있습니다`);
+function tmHtml() { const L = S.tpm || [], n = have('tp_mark'), D0 = tmNeed(P.x, P.z), mk = tmMkt(P.x, P.z);
+  return `<h3>축복의 순간이동 주문서</h3><p>남은 주문서 ${fmt(n)}장 · 기억한 자리 ${L.length}/${MARKN}${D0 ? `<br>지금은 쓸 수 없습니다 — 「${esc(D0[1])} 마법나침반」이 필요합니다` : ''}</p><div class="row"><button class="btn ${L.length < MARKN && !D0 && !mk ? 'pri' : 'off'}" data-a="tms">지금 자리 기억하기</button><button class="btn" data-a="close">닫기</button></div>` + (L.length ? L.map((m, i) => { const D = tmNeed(m.x, m.z), ok = n > 0 && !D && !D0; return `<div class="item"><div><b>${esc(m.n)}</b>${D ? '마법나침반 필요' : dunOf(m.x, m.z) ? '던전' : ''}</div><span class="tmb"><button class="btn" data-a="tmd:${i}">${TM.del === i ? '정말 지우기' : '지우기'}</button><button class="btn ${ok ? 'pri' : 'off'}" ${ok ? `data-a="tmg:${i}"` : ''}>이동</button></span></div>`; }).join('') : '<p class="sm">아직 기억한 자리가 없습니다. 자주 가는 사냥터에 서서 「지금 자리 기억하기」를 눌러 두세요.</p>'); }
+const tmShow = () => { if (dlgKind === 'mark' && $('modal').classList.contains('on')) openDlg('mark'); };
+async function tmSet() { const D = tmNeed(P.x, P.z), L = S.tpm || []; if (P.dead || TM.busy) return; if (D) return tmSay(D); if (tmMkt(P.x, P.z)) return toast('시장에서는 자리를 기억할 수 없습니다'); if (L.length >= MARKN) return toast(`자리는 ${MARKN}곳까지 기억할 수 있습니다`); const n = tmName(); TM.del = -1;
+  if (ONL) { TM.busy = 1; const r = await svOp('tmset', { n }); TM.busy = 0; if (r.err) return svErr(r); } else { S.tpm = L.concat({ n, x: +P.x.toFixed(2), z: +P.z.toFixed(2) }); save(); } toast('자리를 기억했습니다'); log(`${n} — 자리를 기억했습니다.`); tmShow(); }
+async function tmDel(i) { if (!(S.tpm || [])[i] || TM.busy) return; if (TM.del !== i) { TM.del = i; tmShow(); return; } TM.del = -1; if (ONL) { TM.busy = 1; const r = await svOp('tmdel', { i }); TM.busy = 0; if (r.err) return svErr(r); } else { S.tpm.splice(i, 1); save(); } tmShow(); }
+async function tmGo(i) { const m = (S.tpm || [])[i]; if (!m || P.dead || TM.busy) return; const D = tmNeed(P.x, P.z) || tmNeed(m.x, m.z); if (D) return tmSay(D); if (!have('tp_mark')) return toast('축복의 순간이동 주문서가 없습니다'); TM.del = -1; let to = [m.x, m.z];
+  if (ONL) { TM.busy = 1; const r = await svOp('tmgo', { i }); TM.busy = 0; if (r.err) return svErr(r); to = [r.r.x, r.r.z]; if (P.dead) return; } else { take('tp_mark', 1); save(); } closeDlg(); teleport(to[0], to[1], m.n); }
 // the bag's item window floats beside the clicked item (right of it, or left when there is no room), inside the character window
 function ipopPlace(d) { const pp = d.querySelector('.ipop'); if (!pp) return; const sid = INV.sel, an = d.querySelector(`.grid .cell[data-a="sel_${sid}"]`) || d.querySelector(`[data-a="sel_${sid}"]`), op = pp.offsetParent;
   if (!an || !op) { pp.style.visibility = 'visible'; return; }
@@ -5941,6 +5967,7 @@ function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CAS
   else if (!NET && CRAFT_AS[kind]) h = craftHtml(kind);
   else if (kind === 'merchant' || kind === 'shop') h = `<h3>마을 상인</h3><p>어서 오세요! 여행에 필요한 물건이 있답니다. (보유 루엔 ${fmt(S.gold)})</p><div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약 ×10</b>한 번에 10개</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="item">${potIcon(BP.s.col)}<div><b>신속 물약</b>${BP.s.d} · 보유 ${S.bp.s}개</div><button class="btn" data-a="buyS">200 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'teleporter' && WORLD) h = tpHtml();
+  else if (kind === 'mark' && WORLD) h = tmHtml();
   else if (!NET && kind === 'seria') h = enchHtml(kind);
   else if (NPC_TALK[kind]) { const nn = nearNpc(kind); h = `<h3>${esc(nn ? nn.name : giverName(kind) || kind)}</h3>${questDlg(kind) || `<p>${nn && nn.town ? NPC_TALK[kind].replace('하르벤 마을', nn.town) : NPC_TALK[kind]}</p>`}<div class="row"><button class="btn" data-a="close">닫기</button></div>`; }
   else if (kind === 'cash') h = cashHtml();
@@ -6030,11 +6057,12 @@ function bagOut(cid, n, sell) { let id, b = null, max; if (cid[0] === 'c') { id 
   if (b) { if (b.n > n) b.n -= n; else S.bag.splice(S.bag.indexOf(b), 1); } else cAdd(id, -n);
   if (sell) { const g = sellP(it) * n; S.gold += g; log(`${it.n}${n > 1 ? ' ' + n + '개' : ''}을(를) 팔았습니다. (+${fmt(g)} 루엔)`); } else log(`${b ? iname(b) : it.n}${n > 1 ? ' ' + n + '개' : ''}을(를) 버렸습니다.`); wUpd(); save(); }
 // 백과사전은 처음 열 때 codex.js를 불러온다 (게임 첫 로딩에 무게를 더하지 않게)
-function cdxLoad() { if (cdxLoad.on) return; cdxLoad.on = 1; const e = document.createElement('script'); e.src = 'codex.js?v=' + V; e.onload = () => { if (!window.CDX_MAKE) return; CDX_MAKE({ QD, raidOf, qAt: () => [S.qi, S.qa], zLock, bossLk, SKGR, SHOP_USE, MDB, DBF, BOSSDROP, GLVM, BOSS_HR, RCP, TWN, AV, MT, DROP, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg, get WORLD() { return WORLD; }, get CID() { return CID; }, get UI() { return UI; } }); window.CDX_MAKE = null; if (dlgKind === 'codex' && $('modal').classList.contains('on')) openDlg('codex'); }; e.onerror = () => { cdxLoad.on = 0; toast('백과사전을 불러오지 못했어요'); }; document.body.appendChild(e); }
+function cdxLoad() { if (cdxLoad.on) return; cdxLoad.on = 1; const e = document.createElement('script'); e.src = 'codex.js?v=' + V; e.onload = () => { if (!window.CDX_MAKE) return; CDX_MAKE({ QD, raidOf, qAt: () => [S.qi, S.qa], zLock, bossLk, SKGR, SHOP_USE, MDB, DBF, BOSSDROP, GLVM, BOSS_HR, RCP, DUNG, CPART, MARKP, markDrop, TWN, AV, MT, DROP, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg, get WORLD() { return WORLD; }, get CID() { return CID; }, get UI() { return UI; } }); window.CDX_MAKE = null; if (dlgKind === 'codex' && $('modal').classList.contains('on')) openDlg('codex'); }; e.onerror = () => { cdxLoad.on = 0; toast('백과사전을 불러오지 못했어요'); }; document.body.appendChild(e); }
 const closeDlg = () => { $('modal').classList.remove('on'); INV.sel = ''; INV.drop = ''; INV.ct = 0; invFit(); };
 /* the item info window goes away on a click anywhere that is not the window itself or a button (a bag cell opens another one) */
 document.addEventListener('click', e => { if (!INV.sel || !e.target || !e.target.closest || e.target.closest('.ipop') || e.target.closest('[data-a]')) return; INV.sel = ''; INV.drop = ''; INV.ct = 0; if ($('modal').classList.contains('on') && /^(menu|bag|char)$/.test(dlgKind)) openDlg(dlgKind); });
 $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (!a) return; const k = a.dataset.a;
+  if (k === 'tms') { tmSet(); return; } if (k.startsWith('tmg:')) { tmGo(+k.slice(4)); return; } if (k.startsWith('tmd:')) { tmDel(+k.slice(4)); return; }
   if (k.startsWith('tp:') && WORLD) { const T = WORLD.towns[+k.slice(3)]; if (!T || T.lk) { zlSay(); return; } const c = tpCost(tpHere(), T); if (S.gold < c) { toast('루엔이 부족합니다'); return; } S.gold -= c; $('modal').classList.remove('on'); const a = T.a || T.p; teleport(a[0], a[1], T.n); return; }
   if (k === 'close') closeDlg();
   else if (k === 'go') { closeDlg(); questGo(); }
