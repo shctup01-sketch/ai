@@ -262,7 +262,7 @@ const PVRULE = `<h5>모험가끼리의 싸움과 성향 <small>서버 게임</sm
   <p class="hint">· 다른 모험가는 직접 지정해야만 공격됩니다. 상대를 누른 뒤 「공격」을 누르거나(PC는 Ctrl + 클릭), 그 상태에서 스킬을 씁니다. 범위 스킬이 지정하지 않은 모험가에게 번지지 않습니다.</p>
   <p class="hint">· 성향은 0에서 시작합니다. 몬스터를 사냥하면 조금씩 오르고(라우풀), 먼저 공격하지 않은 모험가를 쓰러뜨리면 크게 내려가 0 아래(카오틱)가 됩니다.</p>
   <p class="hint">· 이름 색: 먼저 공격한 모험가는 한동안 <b style="color:#c98bff">보라색</b>, 카오틱은 <b style="color:#ff5a4a">붉은색</b>입니다. 보라색·붉은색 이름은 누가 공격해도 성향이 내려가지 않습니다.</p>
-  <p class="hint">· 카오틱인 채로 쓰러지면(몬스터에게 쓰러져도) 경험치 일부를 잃고, 성향이 낮을수록 높은 확률로 가방이나 몸에 지닌 물건 하나를 그 자리에 떨어뜨립니다. 성향이 0 이상이면 쓰러져도 잃는 것이 없습니다.</p>`;
+  <p class="hint">· 쓰러지면(몬스터에게 쓰러져도) 가방이나 몸에 지닌 물건 하나를 그 자리에 떨어뜨릴 수 있습니다. 카오틱은 반드시 떨어뜨리고 경험치도 일부 잃습니다. 성향이 0 이상이면 낮은 확률로 떨어뜨리며, 성향이 높을수록 확률이 줄어 최대(32767)에 이르면 떨어뜨리지 않습니다. Lv15 이하는 떨어뜨리지 않습니다.</p>`;
 window.cdxPost = function (d) { tintPass(d); if (CX.q) filt(d); const on = d.querySelector('.cx-list .on'); if (on && CX.scroll) { on.scrollIntoView({ block: 'nearest' }); CX.scroll = 0; } };
 function filt(d) { const q = CX.q.trim(); for (const c of d.querySelectorAll('.cx-list .cx-card')) c.style.display = !q || (c.dataset.n || '').indexOf(q) >= 0 ? '' : 'none'; }
 window.cdxAct = function (k) {
