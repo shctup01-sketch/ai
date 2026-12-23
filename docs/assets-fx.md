@@ -11,3 +11,6 @@ All self-made. The fire is a 3D gas simulation of our own (`tools/fx/pillar_sim.
 
 ## 체인 라이트닝 (rpg/fx/bolt.webp)
 Self-made: forked bolts, crawling current, bursts and ground figures grown at random and lit by blurring (`tools/fx/bolt.py`).
+
+## 블리자드 (rpg/fx/bliz.webp)
+Self-made: ice clusters, lances and frost modelled and rendered with Cycles (`tools/fx/bliz.py`), packed with snow and gusts grown from noise (`tools/fx/bliz_pack.py`).
