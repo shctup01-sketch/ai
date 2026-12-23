@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#223;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"/sel3d/lib/three.js"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { GLTFLoader } from '/sel3d/lib/GLTFLoader.js'; import { MeshoptDecoder } from '/sel3d/lib/meshopt_decoder.module.js';
+const q = new URLSearchParams(location.search), r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0x8090a8); sc.add(new THREE.HemisphereLight(0xffffff, 0x554433, 1.6)); const d = new THREE.DirectionalLight(0xffffff, 2.5); d.position.set(5, 10, 8); sc.add(d);
+const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const G = await L.loadAsync('/sel3d/e/' + (q.get('m') || 'modular_fort_01') + '.glb'); sc.add(G.scene); sc.add(new THREE.GridHelper(120, 120, 0xff0000, 0x333333)); sc.add(new THREE.AxesHelper(8));
+const bb = new THREE.Box3().setFromObject(G.scene), c = bb.getCenter(new THREE.Vector3()), s = bb.getSize(new THREE.Vector3()); window.__info = { min: bb.min.toArray().map(v => +v.toFixed(1)), max: bb.max.toArray().map(v => +v.toFixed(1)), kids: G.scene.children.map(o => o.name) };
+const v = q.get('v') || 'iso', D = Math.max(s.x, s.y, s.z) * (+q.get('d') || 1.1); const cam = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 500);
+if (v === 'top') cam.position.set(c.x, c.y + D * 1.4, c.z + 0.01); else if (v === 'front') cam.position.set(c.x, c.y + D * 0.2, c.z + D * 1.5); else cam.position.set(c.x + D * 0.9, c.y + D * 0.7, c.z + D * 0.9); cam.lookAt(c); r.render(sc, cam); window.__done = 1;
+</script>
