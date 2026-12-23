@@ -56,11 +56,14 @@ save('slate', plate(256, (0.115, 0.105, 0.10), 31), q=86)
 lt = plate(128, (0.20, 0.125, 0.075), 41, 0.55, 0.9); save('leather', lt, q=86)
 en = plate(128, (0.50, 0.085, 0.05), 51, 0.35, 0.35); save('enamel', en * 1.05, q=88)
 save('well', plate(128, (0.062, 0.055, 0.05), 61, 0.7, 0.2), q=84)
-# 4. the boss that sits on a frame: the four-point star in a rune ring, cast in bronze
-S = 96; y, x = np.mgrid[0:S, 0:S] + 0.5 - S / 2; r = np.hypot(x, y); th = np.arctan2(y, x)
-star = lambda rot, lo, hi: np.clip((hi * lo / (np.abs(np.cos(th + rot)) * lo + np.abs(np.sin(th + rot)) * hi + 1e-6) * 0 + (1 - (np.abs(x * np.cos(rot) + y * np.sin(rot)) / hi) ** 0.62 - (np.abs(-x * np.sin(rot) + y * np.cos(rot)) / hi) ** 0.62)), -1, 1)
-s4 = star(0, 8, 40); s4b = star(np.pi / 4, 6, 22)
-H = np.where(r < 44, 2.0, 0) + np.exp(-((r - 40) / 2.4) ** 2) * 5.5 + np.exp(-((r - 31) / 1.3) ** 2) * 2.0
-H += np.clip(s4, 0, 1) * 16 + np.clip(s4b, 0, 1) * 9 * (s4 <= 0) + (r < 4.5) * np.sqrt(np.clip(4.5 ** 2 - r ** 2, 0, None)) * 1.2
-ticks = (np.abs(((th / (2 * np.pi) * 24) % 1) - 0.5) < 0.09) * (np.abs(r - 35.5) < 2.2); H -= ticks * 1.6
-c = metal(H, (0.80, 0.60, 0.30), 71, 0.95, 1.5); a = np.clip((44.5 - r) / 1.4, 0, 1); save('boss', c * (a[..., None] > 0), a)
+# 4. the boss that sits on a frame: the four-point star over a ring of rune cuts, cast in bronze, the ground between sunk and dark
+S = 192; y, x = np.mgrid[0:S, 0:S] + 0.5 - S / 2; r = np.hypot(x, y); th = np.arctan2(y, x)
+def star(rot, tip, p):          # 1 on the ridge lines, 0 at the outline: a concave four-point star
+    u, v = np.abs(x * np.cos(rot) + y * np.sin(rot)) / tip, np.abs(-x * np.sin(rot) + y * np.cos(rot)) / tip; return 1 - (u ** p + v ** p) ** (1 / p)
+s4 = star(0, 78, 0.5); s4b = star(np.pi / 4, 50, 0.5)
+H = np.where(r < 90, 3.0, 0) + np.exp(-((r - 84) / 4.5) ** 2) * 12 + np.exp(-((r - 70) / 2.2) ** 2) * 4 + np.exp(-((r - 58) / 1.8) ** 2) * 3
+ticks = (np.abs(((th / (2 * np.pi) * 24 + 0.5) % 1) - 0.5) < 0.1) * (np.abs(r - 64) < 4.2); H -= ticks * 3.2
+ground = (s4 <= 0) & (s4b <= 0) & (r < 56); H -= ground * 2.5
+H += np.clip(s4b, 0, 1) * 30 * (s4 <= 0) + np.clip(s4, 0, 1) * 62 + (r < 9) * np.sqrt(np.clip(81 - r * r, 0, None)) * 1.6
+c = metal(H, (0.84, 0.63, 0.31), 71, 0.9, 0.75); c *= np.where(ground, 0.42, 1.0)[..., None]; c += (np.clip(s4, 0, 1) ** 0.5 * 0.10)[..., None] * np.array([1, 0.85, 0.55])
+a = np.clip((90.5 - r) / 1.6, 0, 1); save('boss', c * (a[..., None] > 0), a, 92)
