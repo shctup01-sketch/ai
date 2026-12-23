@@ -1,4 +1,4 @@
-<!-- Renders the equipment doll (rpg/sel3d/ui/doll.webp): copy this page and tools/charsprite/c2/ual.glb (as _ual.glb) into rpg/, open ?m=_ual.glb&a=A_TPose&arm=66&c=%238d939e&me=0.7&ro=0.5, save the 600x960 canvas, crop to the figure, pad to 1:2 and scale to 320x640. -->
+<!-- Renders the equipment doll (rpg/sel3d/ui/doll.webp): copy this page and tools/charsprite/c2/ual.glb (as _ual.glb) into rpg/, open ?m=_ual.glb&a=Idle_Loop&t=0&arm=-12, save the 600x960 canvas, then python3 tools/sel3d/doll_sil.py shot.png rpg/sel3d/ui/doll.webp (dark shadow figure with a thin lit contour, 640 high). -->
 <!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style><script type="module">
 import * as THREE from './sel3d/lib/three.js'; import { GLTFLoader } from './sel3d/lib/GLTFLoader.js'; import { MeshoptDecoder } from './sel3d/lib/meshopt_decoder.module.js';
 const q = new URLSearchParams(location.search), W = 600, H = 960;

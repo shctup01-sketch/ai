@@ -269,7 +269,7 @@ body.pc .qs .ar { width: 19px; height: 19px; } .qs.as .ar, body.pc .qs.as .ar { 
 .cw .x { position: absolute; right: -2px; top: -2px; width: 30px; height: 30px; border: 1px solid #000; background: linear-gradient(#3a2a24, #160e0c); color: var(--bone); font-size: 14px; box-shadow: inset 0 0 0 1px rgba(160,132,82,.6); }
 .cbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
 .doll { position: relative; min-height: 0; background: radial-gradient(ellipse at 50% 45%, rgba(90,70,40,.25), transparent 70%); }
-.doll .sil { position: absolute; left: 8%; top: 2%; width: 84%; height: 96%; object-fit: contain; opacity: .9; pointer-events: none; -webkit-user-select: none; user-select: none; }
+.doll .sil { position: absolute; left: 8%; top: 2%; width: 84%; height: 96%; object-fit: contain; opacity: 1; pointer-events: none; -webkit-user-select: none; user-select: none; }
 .doll .sil .dl path, .doll .sil .dl rect { stroke-linejoin: round; } .doll .sil .m { fill: url(#dlM); stroke: rgba(170,140,90,.38); stroke-width: .5; } .doll .sil .d { fill: url(#dlD); stroke: rgba(150,120,80,.25); stroke-width: .45; } .doll .sil .h { fill: rgba(220,190,130,.13); stroke: rgba(225,195,135,.32); stroke-width: .5; }
 .slot { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; padding: 0; border: 1px solid #000; background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); display: grid; place-items: center; }
 .slot span { font-size: 10px; color: var(--ash); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
@@ -5857,7 +5857,7 @@ function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CAS
 }
 // ---- status window + bag (one two-pane window, opened from the portrait, 가방 or the menu) ----
 const INV = { sel: '' };
-const DOLL_SVG = '<img class="sil" src="sel3d/ui/doll.webp?v=3" alt="" draggable="false">';
+const DOLL_SVG = '<img class="sil" src="sel3d/ui/doll.webp?v=4" alt="" draggable="false">';
 const SLOT_POS = { ear: [14, 9], helm: [50, 9], neck: [86, 9], cloak: [14, 29], armor: [50, 29], shirt: [86, 29], wpn: [14, 49], belt: [50, 49], shield: [86, 49], gloves: [14, 69], ring1: [86, 69], boots: [50, 89], ring2: [86, 89] };
 const slotName = k => KNAME[k.replace(/\d/, '')];
 function bagItems() { const L = [];
