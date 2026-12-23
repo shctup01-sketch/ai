@@ -21,7 +21,7 @@
 // Errors: HTTP 4xx with {err: code}. Identity fields inside a save (owner, server, name, class) are always
 // rewritten from the server's own row, so a tampered save cannot move a character to another account or rename it.
 const { Bucket } = require('./ratelimit');
-const E = require('./econ'), { Ops } = require('./ops'), { Weekly } = require('./weekly'), { Where } = require('./where'), { Exchange } = require('./exchange'), { Guild } = require('./guild'), { Stall } = require('./stall'), { Trade } = require('./trade');
+const E = require('./econ'), Master = require('./master'), { Ops } = require('./ops'), { Weekly } = require('./weekly'), { Where } = require('./where'), { Exchange } = require('./exchange'), { Guild } = require('./guild'), { Stall } = require('./stall'), { Trade } = require('./trade');
 const READ_OPS = new Set(['dxls', 'gls', 'gme', 'vdls', 'trls', 'trpost', 'trunpost', 'trask', 'tracc', 'trno', 'trset', 'trlock']);   // ops that change nothing in the save
 // the fields only the server may raise; sent back to the client after an op or a clamped save
 const GUARDED = ['lv', 'exp', 'gold', 'gem', 'pot', 'scrW', 'scrA', 'bp', 'bag', 'eq', 'skl', 'bss', 'bx', 'cbl', 'cb', 'cbw', 'cdf', 'ttl', 'pets', 'qi', 'qa', 'qn', 'qGoal', 'kills', 'job', 'mor', 'tpm'];
@@ -78,7 +78,7 @@ class Api {
   bucket(map, key, rate, burst) { let b = map.get(key); if (!b) map.set(key, b = new Bucket(rate, burst, Date.now() / 1000)); return b.take(Date.now() / 1000); }
 
   // the given (base) skills of a character, learned the moment it is read: one who passed a skill's level before the skill became a given one has it at the next login
-  given(acc, c) { try { const d = JSON.parse(c.data); if (!d || typeof d !== 'object') return c.data; d.ch = d.ch || c.ch; if (!(d.lv >= 1)) d.lv = c.lv; if (!E.baseLearn(d).length) return c.data; this.db.saveChar(acc, c.cid, d); return JSON.stringify(d); } catch (e) { return c.data; } }
+  given(acc, c) { try { const d = JSON.parse(c.data); if (!d || typeof d !== 'object') return c.data; d.ch = d.ch || c.ch; if (!(d.lv >= 1)) d.lv = c.lv; const got = E.baseLearn(d).length, mst = Master.isMaster(acc) && Master.grant(d, d.ch); if (!got && !mst) return c.data; this.db.saveChar(acc, c.cid, d); return JSON.stringify(d); } catch (e) { return c.data; } }
   payload(id) {
     const a = this.db.account(id);
     return { acc: { id: a.id, srv: a.meta.srv || null, last: a.meta.last || null, cash: a.cash },
@@ -107,6 +107,7 @@ class Api {
       if (p === '/api/register') {
         if (id === 'tester' || NAME_BAN.test(id)) return this.send(res, 400, { err: 'id_banned' });
         if (!pwOk(b.pw)) return this.send(res, 400, { err: 'bad_pw' });
+        if (Master.isMaster(id)) return this.send(res, 409, { err: 'id_taken' });   /* the owner's id is never given out: only the account that already exists is the master one */
         // a closed test: a new account needs an invitation code (invite.js); the place on the code is taken first and given back if the account is not made
         const inv = this.invite && this.invite.only ? this.invite : null; let took = null;
         if (inv) { if (this.db.q.accGet.get(id)) return this.send(res, 409, { err: 'id_taken' }); took = inv.take(b.code); if (took.err) return this.send(res, 403, took); }
@@ -187,6 +188,7 @@ class Api {
   // last op, taken from the stored copy outright)
   merge(prev, data, row, acc) {
     Object.assign(data, { acc, srv: row.srv, nm: row.nm, ch: row.ch }); delete data.cid;
+    if (prev.mst) data.mst = prev.mst; else delete data.mst;
     prev._sv = prev._sv || { gs: 0 }; const stale = (+data.gs || 0) < (prev._sv.gs || 0);
     if (stale) for (const k of GUARDED) data[k] = prev[k];
     const fixed = E.guard(prev, data, this.db.account(acc).cash); data.gs = prev._sv.gs || 0;
