@@ -14,3 +14,6 @@ Self-made: forked bolts, crawling current, bursts and ground figures grown at ra
 
 ## 블리자드 (rpg/fx/bliz.webp)
 Self-made: ice clusters, lances and frost modelled and rendered with Cycles (`tools/fx/bliz.py`), packed with snow and gusts grown from noise (`tools/fx/bliz_pack.py`).
+
+## 체인 바인드 (rpg/fx/kchain.webp)
+Self-made: chain links, grapnel and stake modelled and rendered with Cycles (`tools/fx/kchain.py`); the torn ground is grown from noise (`tools/fx/kchain_pack.py`).
