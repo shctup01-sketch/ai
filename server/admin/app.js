@@ -18,7 +18,7 @@ const TABS = [['home', '한눈에'], ['drop', '드랍', 'drops'], ['boss', '보�
 const GO = { pay: 'pay', drops: 'drop', alerts: 'watch', boss: 'boss', economy: 'econ', people: 'people', server: 'people' };
 const ROLE = { owner: '총괄', operator: '운영자', viewer: '보기 전용' };
 const ERR = { bad_login: '아이디, 비밀번호 또는 인증 숫자가 맞지 않아요.', locked: '여러 번 틀려서 잠시 잠겼어요. 1분 뒤에 다시 해 주세요.', slow_down: '너무 빨리 여러 번 시도했어요. 잠시 뒤에 다시 해 주세요.', need_code: '인증 앱의 숫자 6자리를 넣어 주세요.', role: '이 일을 할 권한이 없어요.', bad_input: '입력한 값을 다시 확인해 주세요.', id_taken: '이미 있는 아이디예요.', event_exists: '이미 예약됐거나 진행 중인 이벤트가 있어요. 먼저 끄고 다시 해 주세요.', forbidden: '요청이 막혔어요. 화면을 새로 고쳐 주세요.', off: '운영실이 꺼져 있어요.' };
-Object.assign(ERR, { last_owner: '마지막 남은 주인 계정은 지울 수 없어요.', bad_pw: '지금 비밀번호가 맞지 않아요. (5번 틀리면 모든 기기에서 로그아웃돼요)', self: '자기 자신은 지울 수 없어요.', no_admin: '그런 관리자가 없어요.', locked: '여러 번 틀려서 잠시 잠겼어요. 조금 뒤에 다시 해 주세요.' });
+Object.assign(ERR, { no_acc: '그런 게임 계정이 없어요.', last_owner: '마지막 남은 주인 계정은 지울 수 없어요.', bad_pw: '지금 비밀번호가 맞지 않아요. (5번 틀리면 모든 기기에서 로그아웃돼요)', self: '자기 자신은 지울 수 없어요.', no_admin: '그런 관리자가 없어요.', locked: '여러 번 틀려서 잠시 잠겼어요. 조금 뒤에 다시 해 주세요.' });
 Object.assign(ERR, { off: '이 서버에서는 스킬 설정을 쓸 수 없어요.' });
 const say = e => ERR[e] || '잘 안 됐어요. 잠시 뒤에 다시 해 주세요.';
 
@@ -199,7 +199,7 @@ $('skills').addEventListener('click', e => { const d = e.target.dataset.do, card
     async () => { await api('POST', d === 'reset' ? 'skills/reset' : 'skills/set', Object.assign({ key: k }, v)); delete skEd[k]; toast('바꿨어요.'); await skill(); }); });
 
 /* ---- 결제·설정 + 작업 기록 */
-const ACT = { login: '들어옴', 'login.fail': '로그인 실패', logout: '나감', 'admin.create': '관리자 추가', 'skill.set': '스킬 설정 바꿈', 'drop.schedule': '드랍 조정 예약', 'drop.apply': '드랍 조정 적용', 'drop.end': '드랍 조정 끝남', 'drop.revert': '드랍 조정 되돌림', 'event.schedule': '이벤트 예약', 'event.apply': '이벤트 시작', 'event.end': '이벤트 끝남', 'event.off': '이벤트 끔', 'alert.state': '이상 징후 처리', 'totp.enroll': '휴대폰 인증 연결', 'totp.reset': '휴대폰 인증 다시 연결하게 함', 'admin.delete': '관리자 삭제', 'admin.logout_all': '모든 기기에서 로그아웃', 'admin.password': '비밀번호 바꿈', 'admin.password.fail': '비밀번호 바꾸기 실패', 'alert.memo': '이상 징후 메모 고침', 'alert.reopen': '이상 징후 다시 열림' };
+const ACT = { 'account.password': '게임 계정 비밀번호 바꿈', login: '들어옴', 'login.fail': '로그인 실패', logout: '나감', 'admin.create': '관리자 추가', 'skill.set': '스킬 설정 바꿈', 'drop.schedule': '드랍 조정 예약', 'drop.apply': '드랍 조정 적용', 'drop.end': '드랍 조정 끝남', 'drop.revert': '드랍 조정 되돌림', 'event.schedule': '이벤트 예약', 'event.apply': '이벤트 시작', 'event.end': '이벤트 끝남', 'event.off': '이벤트 끔', 'alert.state': '이상 징후 처리', 'totp.enroll': '휴대폰 인증 연결', 'totp.reset': '휴대폰 인증 다시 연결하게 함', 'admin.delete': '관리자 삭제', 'admin.logout_all': '모든 기기에서 로그아웃', 'admin.password': '비밀번호 바꿈', 'admin.password.fail': '비밀번호 바꾸기 실패', 'alert.memo': '이상 징후 메모 고침', 'alert.reopen': '이상 징후 다시 열림' };
 async function pay() {
   const [S, A] = await Promise.all([api('GET', 'settings'), api('GET', 'audit')]), bad = S.rows.filter(r => r.bad);
   $('setwarn').innerHTML = bad.map(r => `<div class="alert r"><h3>${esc(r.name)}: ${esc(r.v)}</h3><p>${esc(r.why)}</p></div>`).join('');
@@ -237,6 +237,10 @@ $('admins').addEventListener('click', e => { const k = e.target.dataset.adm, id 
   confirmBox(`${A[0]}: ${id}`, A[1](id), '', A[0], async () => { await api('POST', 'admins/' + k, { id }); toast(A[2]); if (k !== 'remove' && id === me.id) return showLogin(); await access(); }); });
 $('pf').addEventListener('submit', async e => { e.preventDefault(); $('perr').textContent = ''; if ($('pnpw').value !== $('pnpw2').value) { $('perr').textContent = '새 비밀번호 두 칸이 서로 달라요.'; return; }
   try { await api('POST', 'me/password', { pw: $('ppw').value, npw: $('pnpw').value }); $('pf').reset(); toast('비밀번호를 바꿨어요.'); } catch (x) { if (x.message !== 'login') $('perr').textContent = say(x.message); } });
+$('gf').addEventListener('submit', e => { e.preventDefault(); $('gerr').textContent = ''; const id = $('gid').value.trim().toLowerCase(), pw = $('gpw').value, no = t => { $('gerr').textContent = t; };
+  if (pw !== $('gpw2').value) return no('새 비밀번호 두 칸이 서로 달라요.'); if (pw.length < 6 || !/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) return no('비밀번호는 영어와 숫자를 섞어 6자 이상이어야 해요.');
+  confirmBox(`게임 계정 비밀번호 바꾸기: ${id}`, ['이 계정의 로그인이 모든 기기에서 바로 끊겨요.', '캐릭터와 아이템은 그대로예요.'], '바꾼 사실만 작업 기록에 남아요. 비밀번호는 남지 않아요.', '바꾸기',
+    async () => { try { const r = await api('POST', 'accounts/password', { id, pw }); $('gf').reset(); toast(`비밀번호를 바꿨어요. (캐릭터 ${r.chars}명은 그대로)`); } catch (x) { if (x.message !== 'login') no(say(x.message)); } }); });
 $('outall').addEventListener('click', () => confirmBox('모든 기기에서 로그아웃', ['이 기기를 포함해 내 로그인이 모두 끊겨요.', '다시 들어오려면 비밀번호와 인증 숫자가 필요해요.'], '', '로그아웃', async () => { await api('POST', 'me/logout_all', {}); showLogin(); }));
 
 /* narrow screens: each cell says which column it is */

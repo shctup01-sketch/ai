@@ -23,7 +23,7 @@ function grant(d, ch) {
   for (const s of E.GD.SKD[cls] || []) if ((!s.job || s.job === job) && !d.skl[s.id]) { d.skl[s.id] = 1; did = true; }
   if (!d.mst) {
     const G = Object.assign({}, JEWEL, SET[E.tagOf(ch) === 'druid' || job === 'd' ? 'druid' : cls]), old = d.eq && typeof d.eq === 'object' ? d.eq : {}; d.bag = Array.isArray(d.bag) ? d.bag : [];
-    const kit = Object.values(E.GD.KIT[E.tagOf(ch) === 'druid' ? 'druid' : cls] || {});   /* the plain starting kit is dropped: carried on top of the set it would be too heavy to fight in */
+    const fresh = !(d.lv > 1) && !(d.exp > 0) && !(d.kills > 0) && !d.bag.length, kit = fresh ? Object.values(E.GD.KIT[E.tagOf(ch) === 'druid' ? 'druid' : cls] || {}) : [];   /* only a character that has done nothing yet loses its plain starting kit (carried on top of the set it would be too heavy to fight in); one already played keeps all it wore */
     for (const s in old) if (old[s] && E.IT[old[s].id] && !(kit.includes(old[s].id) && !old[s].en)) d.bag.push(old[s]);
     d.eq = {}; for (const s in G) { const it = E.IT[G[s]]; if (it && E.canWear(it, cls, job)) d.eq[s] = { id: G[s], en: it.acc ? 0 : s === 'wpn' ? EN.wpn : EN.other }; }
     d.mst = 1; did = true;

@@ -3,6 +3,7 @@
 //   GET  summary · drops · bosses · economy · people · alerts · settings      (viewer and up)
 //   POST drops/override {key, mult, dur} · drops/revert {key} · drops/event {mult, hours, exclude_rare} · DELETE drops/event   (owner)
 //   POST alerts/state {n, state, memo}                                          (operator and up)
+//   POST accounts/password {id, pw}   a new password for a game account; all its logins end, its characters stay  (owner)
 // Nothing here changes payment settings, hands out items or 루엔, or suspends anyone. Secrets are never sent: settings shows what is on, not keys.
 // Every ten minutes the records are searched for things worth a look (alerts); nothing is punished automatically.
 const { GD, IT, MT } = require('./econ');
@@ -10,6 +11,7 @@ const { BOSS_HR } = require('./bosstime');
 const { Q } = require('./weekly');
 const { LUX, dayOf, band } = require('./stats');
 const { KEYS, LNAME, keyOf, week } = require('./tune');
+const { pwOk } = require('./db');
 const HOUR = 3600e3, DAY = 86400e3, WEEK = 7 * DAY, KST = 9 * HOUR, MON = 4 * DAY;
 const weekStart = t => week(t) * WEEK + MON - KST;
 const BOOKS = new Set(); for (const k in GD.DROP) for (const r of GD.DROP[k][2]) if (r[5] === 'B') BOOKS.add(r[0]);
@@ -50,8 +52,15 @@ class Control {
     A.route('GET', 'skills', 'viewer', () => this.skc ? this.skc.view() : { err: 'off' });
     A.route('POST', 'skills/set', own, (a, b) => this.skc ? this.skc.set(b.key, b, a.id) : { err: 'off' });
     A.route('POST', 'skills/reset', own, (a, b) => this.skc ? this.skc.reset(b.key, a.id) : { err: 'off' });
+    A.route('POST', 'accounts/password', own, (a, b) => this.accPw(a, b));
     A.route('POST', 'alerts/state', 'operator', (a, b) => this.alertState(a, b));
   }
+  // the password itself is written nowhere: the record says only whose it was and who changed it
+  async accPw(a, b) { const id = typeof b.id === 'string' ? b.id.trim().toLowerCase() : ''; if (!/^[a-z0-9_]{4,16}$/.test(id) || !pwOk(b.pw)) return { code: 400, err: 'bad_input' };
+    const may = () => { const t = this.admin.q.tokGet.get(a.h); return !!t && t.admin === a.id && t.role === 'owner'; };   /* whoever asked must still be a logged-in owner when it happens */
+    const r = await this.db.setPassword(id, b.pw, () => this.admin.audit(a.id, 'account.password', id, '', '', '게임 계정 비밀번호를 바꿈 · 그 계정의 로그인은 모두 끊김'), may);
+    if (r.err) return { code: r.err === 'login' ? 401 : 404, err: r.err };
+    if (this.live && this.live.kick) this.live.kick(id, 'auth'); return { ok: 1, chars: this.db.chars(id).length }; }
   all(sql, ...p) { return this.d.prepare(sql).all(...p); }
   one(sql, ...p) { return this.d.prepare(sql).get(...p); }
   // once a minute (index.js): start and end what is due, and now and then look for trouble and note the day's 루엔 total
