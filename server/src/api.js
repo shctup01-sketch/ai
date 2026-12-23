@@ -36,7 +36,7 @@ const OPEN = new Set((process.env.REALMS_OPEN || 'draen').split(',').map(r => r.
 const MAX_CHARS = 6;
 const STATS = { knight: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, archer: { str: 11, dex: 18, con: 14, int: 10, wis: 11, cha: 10 }, druid: { str: 16, dex: 12, con: 16, int: 10, wis: 12, cha: 10 }, mage: { str: 8, dex: 10, con: 12, int: 18, wis: 16, cha: 10 } };
 const MAX_BODY = 512 * 1024;   // one character save
-const pwOk = pw => typeof pw === 'string' && pw.length >= 6 && pw.length <= 64 && /[A-Za-z]/.test(pw) && /[0-9]/.test(pw);
+const { pwOk } = require('./db');
 
 class Api {
   constructor({ cfg, db, ipOf, live, ops, stats, tune, skc }) { this.skc = skc || null;
@@ -92,7 +92,7 @@ class Api {
     this.cors(req, res);
     if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return true; }
     this.route(req, res, p, url).catch(e => {
-      if (e && e.code >= 400 && e.code < 500) return this.send(res, e.code, { err: e.code === 413 ? 'too_big' : 'bad_json' });
+      if (e && e.code >= 400 && e.code < 500) return this.send(res, e.code, { err: e.code === 413 ? 'too_big' : e.code === 401 ? 'auth' : 'bad_json' });
       console.error('[api]', req.method, p, e); this.send(res, 500, { err: 'server' });
     });
     return true;
@@ -124,12 +124,14 @@ class Api {
 
     const tok = String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''), acc = this.db.auth(tok);
     if (!acc) return this.send(res, 401, { err: 'auth' });
+    /* a body takes a moment to arrive: a login that ended meanwhile (the password was changed) writes nothing more */
+    const bodyOf = async () => { const b = await this.body(req); if (this.db.auth(tok) !== acc) throw Object.assign(new Error('auth'), { code: 401 }); return b; };
     if (!this.bucket(this.callAcc, acc, 4, 40)) return this.send(res, 429, { err: 'slow_down' });
 
     if (p === '/api/logout' && m === 'POST') { this.db.logout(tok); return this.send(res, 200, { ok: 1 }); }
     if (p === '/api/me' && m === 'GET') return this.send(res, 200, this.payload(acc));
     if (p === '/api/me' && m === 'PUT') {
-      const b = await this.body(req), meta = this.db.account(acc).meta;
+      const b = await bodyOf(), meta = this.db.account(acc).meta;
       if (OPEN.has(b.srv)) meta.srv = b.srv;
       if (b.last === null || (typeof b.last === 'string' && /^[0-9a-z]{6,40}$/.test(b.last))) meta.last = b.last;
       this.db.setMeta(acc, meta); return this.send(res, 200, { ok: 1 });
@@ -140,7 +142,7 @@ class Api {
       return this.send(res, 200, { free: OPEN.has(srv) && !NAME_BAN.test(nm) && !this.db.nameTaken(srv, nm) });
     }
     if (p === '/api/char' && m === 'POST') {
-      const b = await this.body(req), nm = typeof b.nm === 'string' ? b.nm.trim() : '';
+      const b = await bodyOf(), nm = typeof b.nm === 'string' ? b.nm.trim() : '';
       if (!REALMS.includes(b.srv)) return this.send(res, 400, { err: 'bad_srv' });
       if (!OPEN.has(b.srv)) return this.send(res, 403, { err: 'srv_closed' });
       if (!CHARS.includes(b.ch)) return this.send(res, 400, { err: 'bad_char' });
@@ -156,7 +158,7 @@ class Api {
       const row = this.db.char(cm[1]);
       if (!row || row.acc !== acc) return this.send(res, 404, { err: 'no_char' });
       if (m === 'PUT') {
-        const b = await this.body(req), data = b.data;
+        const b = await bodyOf(), data = b.data;
         if (!data || typeof data !== 'object' || Array.isArray(data)) return this.send(res, 400, { err: 'bad_data' });
         const out = this.db.tx(() => { const cur = this.db.char(row.cid), prev = JSON.parse(cur.data), d = this.merge(prev, data, row, acc); this.db.saveChar(acc, row.cid, d.d); return d; });
         return this.send(res, 200, Object.assign({ ok: 1, up: Date.now() }, out.fixed || out.stale ? { g: gpart(out.d), fix: out.fixed } : { gs: (out.d._sv || {}).gs || 0 }));
@@ -166,7 +168,7 @@ class Api {
     const om = /^\/api\/op\/([0-9a-z]{6,40})$/.exec(p);
     if (om && m === 'POST') {
       if (!this.bucket(this.opAcc, acc, 20, 120)) return this.send(res, 429, { err: 'slow_down' });
-      const b = await this.body(req), row = this.db.char(om[1]); if (!row || row.acc !== acc) return this.send(res, 404, { err: 'no_char' });
+      const b = await bodyOf(), row = this.db.char(om[1]); if (!row || row.acc !== acc) return this.send(res, 404, { err: 'no_char' });
       const out = this.db.tx(() => {
         const a0 = this.db.account(acc), prev = JSON.parse(this.db.char(row.cid).data);
         const { d } = b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? this.merge(prev, b.data, row, acc) : { d: Object.assign(prev, { gem: a0.cash, _sv: prev._sv || {} }) };

@@ -36,6 +36,8 @@ class Db {
       accAdd: q('INSERT INTO accounts (id, salt, hash, created, last_login) VALUES (?, ?, ?, ?, ?)'),
       accLogin: q('UPDATE accounts SET last_login = ?, fails = 0, lock_until = 0 WHERE id = ?'),
       accFail: q('UPDATE accounts SET fails = ?, lock_until = ? WHERE id = ?'),
+      accPw: q('UPDATE accounts SET salt = ?, hash = ?, fails = 0, lock_until = 0 WHERE id = ?'),
+      tokDelAcc: q('DELETE FROM tokens WHERE acc = ?'),
       accMeta: q('UPDATE accounts SET meta = ? WHERE id = ?'),
       accCash: q('UPDATE accounts SET cash = ? WHERE id = ?'),
       tokAdd: q('INSERT INTO tokens (hash, acc, created, expires) VALUES (?, ?, ?, ?)'),
@@ -67,10 +69,19 @@ class Db {
     if (!a) { await scrypt(pw, 'x'.repeat(32)); return { err: 'bad_login' }; }   // same cost whether or not the id exists
     if (this.gate && this.gate(id)) { await scrypt(pw, 'x'.repeat(32)); return { err: 'shut' }; }
     if (a.lock_until > now) return { err: 'locked', wait: Math.ceil((a.lock_until - now) / 1000) };
-    const k = await scrypt(pw, a.salt), ok = crypto.timingSafeEqual(k, Buffer.from(a.hash, 'hex'));
+    const k = await scrypt(pw, a.salt), ok = crypto.timingSafeEqual(k, Buffer.from(a.hash, 'hex')), b = this.q.accGet.get(id);
+    if (!b || b.hash !== a.hash) return { err: 'bad_login' };   // the password was changed while this one was being looked at: it opens nothing any more
     if (!ok) { const f = a.fails + 1; this.q.accFail.run(f >= 5 ? 0 : f, f >= 5 ? now + 60000 : 0, id); return { err: 'bad_login' }; }
     this.q.accLogin.run(now, id);
     return { ok: 1, tok: this.issue(id) };
+  }
+  // a new password for an account that exists (the control room, tools/setpw.js). Every login it had ends in the same step; characters, items and cash are not touched.
+  // note: written down in that step too, so there is no change without its record. may: looked at again after the slow hashing (false: nothing happens)
+  async setPassword(id, pw, note, may) {
+    if (!this.q.accGet.get(id)) return { err: 'no_acc' };
+    const salt = crypto.randomBytes(16).toString('hex'), hash = (await scrypt(pw, salt)).toString('hex');
+    if (may && !may()) return { err: 'login' };
+    return this.tx(() => { if (!this.q.accPw.run(salt, hash, id).changes) return { err: 'no_acc' }; const out = Number(this.q.tokDelAcc.run(id).changes); if (note) note(); return { ok: 1, out }; });
   }
   issue(id) { const t = crypto.randomBytes(32).toString('base64url'), now = Date.now(); this.q.tokAdd.run(sha(t), id, now, now + TOKEN_DAYS * 864e5); return t; }
   auth(tok) {
@@ -110,4 +121,6 @@ class Db {
   close() { try { this.d.close(); } catch (e) {} }
 }
 
-module.exports = { Db };
+// what a game account's password must be: 6-64 letters, with a letter and a digit
+const pwOk = pw => typeof pw === 'string' && pw.length >= 6 && pw.length <= 64 && /[A-Za-z]/.test(pw) && /[0-9]/.test(pw);
+module.exports = { Db, pwOk };

@@ -173,6 +173,16 @@
     <p class="err" id="perr" role="alert"></p>
     <div class="btns"><button class="main" type="submit">비밀번호 바꾸기</button><button type="button" id="outall">모든 기기에서 로그아웃</button></div>
   </form>
+  <form class="card own" id="gf" autocomplete="off"><h3>게임 계정 비밀번호 바꾸기</h3>
+    <p class="why tight">비밀번호를 잊은 사람을 다시 들어오게 할 때 써요. 본인이 맞는지 꼭 확인하고 바꿔 주세요. 그 계정의 로그인은 모두 끊기고, 캐릭터와 아이템은 그대로예요.</p>
+    <div class="grid3">
+      <label>게임 아이디<input id="gid" autocapitalize="none" spellcheck="false" required maxlength="16"></label>
+      <label>새 비밀번호 (영어와 숫자 섞어 6자 이상)<input id="gpw" type="password" required minlength="6" maxlength="64" autocomplete="new-password"></label>
+      <label>새 비밀번호 한 번 더<input id="gpw2" type="password" required minlength="6" maxlength="64" autocomplete="new-password"></label>
+    </div>
+    <p class="err" id="gerr" role="alert"></p>
+    <div class="btns"><button class="main" type="submit">비밀번호 바꾸기</button></div>
+  </form>
   <form class="card own" id="af" autocomplete="off"><h3>관리자 추가</h3>
     <p class="why tight">총괄: 전부 · 운영자: 보기와 이상 징후 처리 · 보기 전용: 보기만. 새 관리자는 처음 들어올 때 자기 휴대폰 인증 앱을 연결해요.</p>
     <div class="grid3">

@@ -299,7 +299,7 @@ class Live {
     // one character per account in the world: the older connection makes way
     const old = this.byAcc.get(acc); if (old) { this.send(old, { t: 'bye', c: 'dup' }); old.ws.close(4009, 'dup'); this.leave(old); }
     clearTimeout(p.helloT);
-    p.id = this.nextId++; p.acc = acc; p.cid = row.cid; p.nm = row.nm; p.realm = this.realm(row.srv);
+    p.id = this.nextId++; p.acc = acc; p.tok = m.tok; p.cid = row.cid; p.nm = row.nm; p.realm = this.realm(row.srv);
     p.x = num(m.x, 1e8) || 0; p.z = num(m.z, 1e8) || 0; p.d = (m.d | 0) & 7; p.ap = cleanAp(m.ap, row.ch); p.fillT = Date.now() / 1000 + 3; p.ch = row.ch; p.det = this.detOf(row, m.det);
     // back in the world: where the server last saw this character, unless the client starts at a place anyone may be sent to
     // A character the server has never seen starts where new characters and arrivals do (the client's word only if it is such a place), else at the first town.
@@ -367,9 +367,11 @@ class Live {
     }
   }
   counts() { for (const r of this.realms.values()) { const o = { t: 'cnt', n: r.ps.size }; for (const p of r.ps.values()) this.send(p, o); } }
+  // the world is left at once by everyone of this account (its password was changed)
+  kick(acc, why) { const p = this.byAcc.get(acc); if (!p) return 0; this.send(p, { t: 'bye', c: why }); try { p.ws.close(4010, why); } catch (e) {} this.leave(p); return 1; }
   heartbeat(idleS) {
     const now = Date.now() / 1000;
-    for (const p of this.all) { if (!p.alive || now - p.last > idleS) { p.ws.terminate(); continue; } p.alive = false; try { p.ws.ping(); } catch (e) {} }
+    for (const p of this.all) { if (!p.alive || now - p.last > idleS) { p.ws.terminate(); continue; } if (p.id && p.tok && this.db.auth(p.tok) !== p.acc) { this.kick(p.acc, 'auth'); continue; }   /* its login has ended (a password changed by tools/setpw.js, an account shut out) */ p.alive = false; try { p.ws.ping(); } catch (e) {} }
   }
   // everyone in the world now, for the control room's five-minute count
   census() { const L = []; for (const [id, r] of this.realms) for (const p of r.ps.values()) L.push({ srv: id, lv: p.lvS || 1, ch: p.ch || '' }); return L; }
