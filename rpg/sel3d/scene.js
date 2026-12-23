@@ -7,12 +7,12 @@ import { MeshoptDecoder } from './lib/meshopt_decoder.module.js';
 
 const BASE = new URL('.', import.meta.url).href;
 const KM = { sword: [-0.02354, 0.66901, -0.74288, 0, -0.9997, -0.02061, 0.01312, 0, -0.00654, 0.74297, 0.66929, 0, -0.01273, 0.07694, 0.00468, 1], shield: [0.09766, -0.60659, -0.789, 0, 0.97489, -0.1011, 0.1984, 0, -0.20011, -0.78856, 0.58148, 0, 0.07603, 0.17752, -0.04917, 1] };
-const BOW = { file: 'bw_hunter', bone: 'hand_l', up: 1, p: [0.02, -0.07, 0.02], r: [0.1, -1.35, 0.12] }, STAFF = { file: 'st_oak', bone: 'hand_r', up: 1, p: [-0.02, -0.02, 0.03], r: [0.06, 0, 0.05] };
+const BOW = { file: 'bw_hunter', bone: 'hand_l', up: 1, p: [0.02, -0.07, 0.02], r: [0.1, -1.35, 0.12] }, STAFF = { file: 'st_oak', bone: 'hand_r', up: 1, p: [-0.05, -0.02, 0.05], r: [0.1, 0, -0.09] };
 // the heroes there are models for (class_sex): stature, the motions shown on the oath stone, what they carry
 export const HEROES = {
   knight_f: { h: 1.72, sig: ['atk'], grip: { r: 1.18, l: 0.95 }, gear: [{ file: 'sw_oath', bone: 'hand_r', m: KM.sword }, { file: 'shield_wood_round', bone: 'lowerarm_l', m: KM.shield }] },
   archer_m: { h: 1.8, sig: ['atk'], grip: { l: 1.0 }, draw: 'r', gear: [BOW] }, archer_f: { h: 1.72, sig: ['atk'], grip: { l: 1.0 }, draw: 'r', gear: [BOW] },
-  mage_m: { h: 1.78, sig: ['skill'], grip: { r: 0.92 }, cast: 'l', gear: [STAFF] }, mage_f: { h: 1.7, sig: ['skill'], grip: { r: 0.92 }, cast: 'l', gear: [STAFF] } };
+  mage_m: { h: 1.78, sig: ['skill'], narrow: 0.5, grip: { r: 0.92 }, cast: 'l', gear: [STAFF] }, mage_f: { h: 1.7, sig: ['skill'], narrow: 0.5, grip: { r: 0.92 }, cast: 'l', gear: [STAFF] } };
 const QUAL = { high: { px: 2, sh: 2048, parts: 1, grass: 1 }, mid: { px: 1.5, sh: 1024, parts: 0.6, grass: 0.6 }, low: { px: 1, sh: 0, parts: 0.3, grass: 0.3 } };
 
 export async function mount(host, opt = {}) {
@@ -224,8 +224,14 @@ export async function mount(host, opt = {}) {
   const HOME = { knight: [-2.2, 0.6, 0.3], archer: [0.65, 0.8, 0.0], mage: [-3.6, 0.4, 0.42], druid: [1.9, -1.8, -0.2] };   /* each stands where the eye finds it past the chosen one, clear of the others' way to the stone */
   const UP = new THREE.Vector3(0, 1, 0), heroes = api.heroes, yawTo = (fx, fz, tx, tz) => Math.atan2(tx - fx, tz - fz), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   const ease = (a, b, k) => a + wrap(b - a) * k;
+  // the bodies come with one normal per face: round them, keeping only the real edges (armour plates, hems) sharp
+  const soft = (geo, deg = 62) => { const P = geo.attributes.position, N = geo.attributes.normal; if (!P || !N) return; const cs = Math.cos(deg * DEG), at = {}, n = P.count, nx = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { nx[i * 3] = N.getX(i); nx[i * 3 + 1] = N.getY(i); nx[i * 3 + 2] = N.getZ(i); const k = Math.round(P.getX(i) * 4000) + '_' + Math.round(P.getY(i) * 4000) + '_' + Math.round(P.getZ(i) * 4000); (at[k] = at[k] || []).push(i); }
+    for (const k in at) { const L = at[k]; if (L.length < 2) continue; for (const i of L) { let x = 0, y = 0, z = 0; const ax = nx[i * 3], ay = nx[i * 3 + 1], az = nx[i * 3 + 2], al = Math.hypot(ax, ay, az) || 1;
+        for (const j of L) { const bx = nx[j * 3], by = nx[j * 3 + 1], bz = nx[j * 3 + 2], bl = Math.hypot(bx, by, bz) || 1; if ((ax * bx + ay * by + az * bz) / (al * bl) >= cs) { x += bx / bl; y += by / bl; z += bz / bl; } } const l = Math.hypot(x, y, z) || 1; N.setXYZ(i, x / l, y / l, z / l); } }
+    N.needsUpdate = true; };
   const addHero = api.addHero = async (cls, id, o = HEROES[id] || {}) => {
-    const G = await glb('m/' + id), root = G.scene, g = new THREE.Group(); g.add(root); sh(root); root.traverse(m => { if (m.isSkinnedMesh) m.frustumCulled = false; if (m.isMesh && m.material) { m.material.envMapIntensity = 0.6; } });
+    const G = await glb('m/' + id), root = G.scene, g = new THREE.Group(); g.add(root); sh(root); root.traverse(m => { if (m.isSkinnedMesh) { m.frustumCulled = false; soft(m.geometry); } if (m.isMesh && m.material) { m.material.envMapIntensity = 0.6; } });
     const mx = new THREE.AnimationMixer(root), act = {}; for (const c of G.animations) { act[c.name] = mx.clipAction(c); }
     // height: pose the idle, measure the skinned body, scale to the wanted stature
     act.idle.play(); mx.update(0.01); root.updateMatrixWorld(true); const bb = new THREE.Box3(); root.traverse(m => { if (m.isSkinnedMesh) { m.computeBoundingBox(); bb.union(m.boundingBox.clone().applyMatrix4(m.matrixWorld)); } });
@@ -242,7 +248,7 @@ export async function mount(host, opt = {}) {
       if (w.m) { h.matrixAutoUpdate = false; h.matrix.fromArray(w.m); } else { h.position.set(...w.p); h.rotation.set(...w.r); if (w.s) h.scale.setScalar(w.s); } b.add(h); (H.gear = H.gear || {})[w.file] = h; }
     const B = n => root.getObjectByName(n); H.legs = ['l', 'r'].map(sd => ({ sd, th: B('thigh_' + sd), ca: B('calf_' + sd), ft: B('foot_' + sd), h: 0, pin: new THREE.Vector3(), pw: 0 })).filter(L => L.th && L.ca && L.ft); H.pelvis = B('pelvis'); H.spine = B('spine_02'); H.chest = B('spine_03');
     H.sway = []; root.traverse(b => { if (b.isBone && /^sway_/.test(b.name)) H.sway.push({ b, p: new THREE.Vector3(), L: new THREE.Vector3(), V: new THREE.Vector3(), first: 1, k: /hair/.test(b.name) ? 1.3 : /sleeve/.test(b.name) ? 1.1 : 0.8 }); });
-    H.fing = {}; for (const sd of ['l', 'r']) H.fing[sd] = ['thumb', 'index', 'middle', 'ring', 'pinky'].map(f => ['01', '02', '03'].map(n => B(`${f}_${n}_${sd}`)).filter(Boolean)); H.grip = o.grip || {}; H.ph = Math.random() * 9;
+    H.fing = {}; for (const sd of ['l', 'r']) H.fing[sd] = ['thumb', 'index', 'middle', 'ring', 'pinky'].map(f => ['01', '02', '03'].map(n => B(`${f}_${n}_${sd}`)).filter(Boolean)); H.grip = o.grip || {}; H.narrow = o.narrow || 0; H.ph = Math.random() * 9;
     act.idle.time = Math.random() * 2; g.position.copy(H.home); g.rotation.y = H.yaw; sc.add(g); heroes[id] = H; return H; };
   const fade = (H, name, d = 0.3, once) => { if (H.cur === name && !once) return; const a = H.act[name], b = H.act[H.cur]; if (!a) return; a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = !!once; a.setEffectiveTimeScale(1).setEffectiveWeight(1); a.play(); if (b && b !== a) b.crossFadeTo(a, d, false); H.cur = name; };
   api.chosen = null;
@@ -314,10 +320,10 @@ export async function mount(host, opt = {}) {
           if (H.cast === sd && H.cur === 'skill') { const u = Math.sin(Math.min(1, Math.max(0, (ct - 0.35) / 1.2)) * Math.PI); c = c + (-0.2 - c) * u; } }
         H.fc = H.fc || {}; const key = sd + i, cur = H.fc[key] == null ? c : H.fc[key] + (c - H.fc[key]) * Math.min(1, dt * 10); H.fc[key] = cur; const J = F[i]; for (let j = 0; j < J.length; j++) J[j].quaternion.multiply(_q.setFromAxisAngle(_ax.set(0, 0, 1), cur * (i === 0 ? [0.5, 1, 0.8][j] : [0.85, 1.12, 0.8][j]))); } } };
   // the feet: each finds the height of the ground under it; standing, they stay where they were set down
-  const feet = (H, dt) => { const still = H.cur === 'idle' && H.v < 0.02 && (H.state === 'home' || H.state === 'ready' || H.state === 'show' || H.state === 'settle'); H.g.updateMatrixWorld(true); let low = 1e9;
+  const feet = (H, dt) => { const iw = H.act.idle ? H.act.idle.getEffectiveWeight() : 0; const still = H.cur === 'idle' && H.v < 0.02 && (H.state === 'home' || H.state === 'ready' || H.state === 'show' || H.state === 'settle'); H.g.updateMatrixWorld(true); let low = 1e9;
     for (const L of H.legs) { L.ft.getWorldPosition(_c); const gh = groundAt(_c.x, _c.z); L.h += (gh - L.h) * Math.min(1, dt * 11); low = Math.min(low, L.h); }
     if (H.pelvis) { H.ph2 = (H.ph2 == null ? low : H.ph2 + (low - H.ph2) * Math.min(1, dt * 9)); H.pelvis.parent.updateWorldMatrix(true, false); H.pelvis.getWorldPosition(_t); _t.y += H.ph2; H.pelvis.parent.worldToLocal(_t); H.pelvis.position.copy(_t); H.g.updateMatrixWorld(true); }
-    for (const L of H.legs) { L.th.getWorldPosition(_a); L.ca.getWorldPosition(_b); L.ft.getWorldPosition(_c); L.ft.getWorldQuaternion(_fq2); _t.copy(_c); _t.y += L.h - H.ph2;
+    for (const L of H.legs) { L.th.getWorldPosition(_a); L.ca.getWorldPosition(_b); L.ft.getWorldPosition(_c); L.ft.getWorldQuaternion(_fq2); _t.copy(_c); _t.y += L.h - H.ph2; if (H.narrow && iw > 0.01) { const lx = Math.cos(H.yaw), lz = -Math.sin(H.yaw), d = (_t.x - H.g.position.x) * lx + (_t.z - H.g.position.z) * lz, k = d * (1 - H.narrow) * iw; _t.x -= lx * k; _t.z -= lz * k; }
       L.pw += ((still ? 1 : 0) - L.pw) * Math.min(1, dt * (still ? 3 : 9)); if (!still) L.set = 0; if (!L.set) { L.pin.copy(_t); L.set = still ? 1 : 0; L.pw = 0; } else { _t.x += (L.pin.x - _t.x) * L.pw; _t.z += (L.pin.z - _t.z) * L.pw; }
       const l1 = _a.distanceTo(_b), l2 = _b.distanceTo(_c), dd = Math.min(l1 + l2 - 1e-3, Math.max(Math.abs(l1 - l2) + 1e-3, _a.distanceTo(_t)));
       _d1.subVectors(_b, _a); _d2.subVectors(_c, _b); _n.crossVectors(_d1, _d2); if (_n.lengthSq() < 1e-8) _n.set(Math.cos(H.yaw), 0, -Math.sin(H.yaw)); _n.normalize();
