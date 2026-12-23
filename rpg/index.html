@@ -653,11 +653,11 @@ b.hi { color: #ffd36a !important; }
 .detc i { flex: none; width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid #a08452; box-sizing: border-box; }
 .detc.off { opacity: .5; }
 #qgrid { display: contents; } body:not(.pc) #qgrid .q2 { display: none !important; }
-/* PC: two rows of twelve, a little smaller than the other dock buttons; the key of each slot on its corner */
-body.pc #qgrid { order: 2; display: grid; grid-template-columns: repeat(12, 46px); gap: 10px 6px; align-self: center; }
-body.pc #hud .act #qgrid button { width: 46px; height: 46px; order: 0; margin-left: 0; } body.pc #qgrid button:nth-child(12n+7) { margin-left: 0; }
+/* PC: two rows of ten, a little smaller than the other dock buttons; the key of each slot on its corner */
+body.pc #qgrid { order: 2; display: grid; grid-template-columns: repeat(10, 46px); gap: 10px 6px; align-self: center; }
+body.pc #hud .act #qgrid button { width: 46px; height: 46px; order: 0; margin-left: 0; }
 body.pc #hud .act #qgrid button::after { font-size: 9px; top: -8px; }
-.kbg { grid-template-columns: repeat(4, 1fr) !important; } .kbg .qt.on { outline: 2px solid #e8b448; }
+.kbg { grid-template-columns: repeat(5, 1fr) !important; } .kbg .qt.on { outline: 2px solid #e8b448; }
 .auh { margin: 12px 0 2px; font-size: 13px; color: #d6ac5c; letter-spacing: .04em; }
 .detc.on { color: #f3e7c8; border-color: #d6ac5c; background: rgba(120,90,40,.28); }
 .detc.on i { background: radial-gradient(circle, #f0cf82 0 42%, transparent 48%); border-color: #f0cf82; }
@@ -1053,30 +1053,26 @@ body.pc #game { cursor: default; }
   <div class="act">
     <button class="rb tap" id="bAuto"><canvas width="120" height="120"></canvas><span class="lab stroke"><span>자동<b class="l2"><br>전투</b></span></span></button>
     <div id="qgrid">
-    <button class="rb tap qs" id="q0" data-k="F1" data-slot="q0"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
-    <button class="rb tap qs" id="q1" data-k="F2" data-slot="q1"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
-    <button class="rb tap qs" id="q2" data-k="F3" data-slot="q2"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
-    <button class="rb tap qs" id="q3" data-k="F4" data-slot="q3"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
-    <button class="rb tap qs" id="q4" data-k="F5" data-slot="q4"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
-    <button class="rb tap qs" id="q5" data-k="F6" data-slot="q5"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
-    <button class="rb tap qs" id="q6" data-k="F7" data-slot="q6"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
-    <button class="rb tap qs" id="q7" data-k="F8" data-slot="q7"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
-    <button class="rb tap qs" id="q8" data-k="F9" data-slot="q8"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
-    <button class="rb tap qs" id="q9" data-k="F10" data-slot="q9"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
-    <button class="rb tap qs q2" id="q10" data-k="F11" data-slot="q10"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
-    <button class="rb tap qs q2" id="q11" data-k="F12" data-slot="q11"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
-    <button class="rb tap qs q2" id="q12" data-k="⇧F1" data-slot="q12"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
-    <button class="rb tap qs q2" id="q13" data-k="⇧F2" data-slot="q13"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
-    <button class="rb tap qs q2" id="q14" data-k="⇧F3" data-slot="q14"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
-    <button class="rb tap qs q2" id="q15" data-k="⇧F4" data-slot="q15"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
-    <button class="rb tap qs q2" id="q16" data-k="⇧F5" data-slot="q16"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
-    <button class="rb tap qs q2" id="q17" data-k="⇧F6" data-slot="q17"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
-    <button class="rb tap qs q2" id="q18" data-k="⇧F7" data-slot="q18"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
-    <button class="rb tap qs q2" id="q19" data-k="⇧F8" data-slot="q19"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
-    <button class="rb tap qs q2" id="q20" data-k="⇧F9" data-slot="q20"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
-    <button class="rb tap qs q2" id="q21" data-k="⇧F10" data-slot="q21"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
-    <button class="rb tap qs q2" id="q22" data-k="⇧F11" data-slot="q22"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
-    <button class="rb tap qs q2" id="q23" data-k="⇧F12" data-slot="q23"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
+    <button class="rb tap qs" id="q0" data-k="1" data-slot="q0"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
+    <button class="rb tap qs" id="q1" data-k="2" data-slot="q1"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
+    <button class="rb tap qs" id="q2" data-k="3" data-slot="q2"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
+    <button class="rb tap qs" id="q3" data-k="4" data-slot="q3"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
+    <button class="rb tap qs" id="q4" data-k="5" data-slot="q4"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
+    <button class="rb tap qs" id="q5" data-k="6" data-slot="q5"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
+    <button class="rb tap qs" id="q6" data-k="7" data-slot="q6"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
+    <button class="rb tap qs" id="q7" data-k="8" data-slot="q7"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
+    <button class="rb tap qs" id="q8" data-k="9" data-slot="q8"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
+    <button class="rb tap qs" id="q9" data-k="0" data-slot="q9"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
+    <button class="rb tap qs q2" id="q10" data-k="F1" data-slot="q10"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
+    <button class="rb tap qs q2" id="q11" data-k="F2" data-slot="q11"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
+    <button class="rb tap qs q2" id="q12" data-k="F3" data-slot="q12"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
+    <button class="rb tap qs q2" id="q13" data-k="F4" data-slot="q13"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
+    <button class="rb tap qs q2" id="q14" data-k="F5" data-slot="q14"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
+    <button class="rb tap qs q2" id="q15" data-k="F6" data-slot="q15"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
+    <button class="rb tap qs q2" id="q16" data-k="F7" data-slot="q16"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
+    <button class="rb tap qs q2" id="q17" data-k="F8" data-slot="q17"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
+    <button class="rb tap qs q2" id="q18" data-k="F9" data-slot="q18"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
+    <button class="rb tap qs q2" id="q19" data-k="F10" data-slot="q19"><canvas width="128" height="128"></canvas><span class="qi"></span><i class="cd"></i><span class="cdt num stroke"></span><span class="cnt num stroke"></span></button>
     </div>
     <div class="qpg" id="qpg"><button class="tap" id="qUp" title="이전 줄">▲</button><b id="qPgT">1</b><button class="tap" id="qDn" title="다음 줄">▼</button></div>
     <button class="tap" id="bPg"><b>1</b><i>/2</i></button>
@@ -5530,11 +5526,11 @@ if (!S.abx || typeof S.abx !== 'object') S.abx = {};
 function abToggle(i) { const e = S.ab[S.abp * AB_N + i]; if (!abOk(e)) return; if (S.abx[e]) delete S.abx[e]; else S.abx[e] = 1; save(); qPaint(); toast(`${SKI[e] ? SKI[e].n : IT[e.slice(2)].n}: 자동 사용 ${S.abx[e] ? '끔' : '켬'}`); }
 // ---- quick slots (S.qs): 's1' 's2' 's3' = the class skills, 'pot' = the best HP potion in the bag, 'i:<item id>' = any usable consumable
 // quick bar: 4 rows of 10 (S.qp = the row shown); the old single row of 8 becomes the start of row 1
-const QN = 10, QR = 4, QP = 12, QT = 48; if (!Array.isArray(S.qs)) S.qs = ['s1', 's2', 's3']; if (S.qs.length !== QT) S.qs = [...S.qs.slice(0, QT), ...Array(QT).fill(null)].slice(0, QT);
-// PC shows two rows of twelve at once (S.qc = which set of 24), the phone a row of ten (S.qp); both read the same 48 entries from the start
+const QN = 10, QR = 4, QP = 10, QT = 40; if (!Array.isArray(S.qs)) S.qs = ['s1', 's2', 's3']; if (S.qs.length !== QT) S.qs = [...S.qs.slice(0, QT), ...Array(QT).fill(null)].slice(0, QT);
+// PC shows two rows of ten at once (S.qc = which set of 20), the phone a row of ten (S.qp); both read the same 40 entries, so a PC row is a phone row
 if (!(S.qc >= 0 && S.qc < 2)) S.qc = 0; const qI = i => UI.pc ? S.qc * QP * 2 + i : S.qp * QN + i, qV = () => UI.pc ? QP * 2 : QN;
-// PC keys of the 24 slots on screen (S.kb: slot -> key, 'S+' = with Shift, '-' = none): F1-F12 the upper row, Shift+F1-F12 the lower, until the player chooses others
-const KB0 = i => i < QP ? 'F' + (i + 1) : 'S+F' + (i - QP + 1), kbGet = i => (S.kb && S.kb[i]) || KB0(i), kbOf = c => { for (let i = 0; i < QP * 2; i++) if (kbGet(i) === c) return i; return -1; };
+// PC keys of the 20 slots on screen (S.kb: slot -> key, 'S+' = with Shift, '-' = none): 1-0 the upper row, F1-F10 the lower, until the player chooses others
+const KB0 = i => i < QP ? 'Digit' + (i + 1) % 10 : 'F' + (i - QP + 1), kbGet = i => (S.kb && S.kb[i]) || KB0(i), kbOf = c => { for (let i = 0; i < QP * 2; i++) if (kbGet(i) === c) return i; return -1; };
 const kbLab = c => !c || c === '-' ? '' : c.replace('S+', '⇧').replace(/(Digit|Key|Numpad)/, ''), KBFIX = new Set(['Space', 'Enter', 'Escape', 'Tab', 'KeyJ', 'KeyQ', 'KeyF', 'KeyZ', 'KeyI', 'KeyK', 'KeyO', 'KeyB', 'KeyM', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']), KBW = { i: -1 };
 if (!(S.qp >= 0 && S.qp < QR)) S.qp = 0;
 // the HP potion has its own slot (S.hq, key Q) and auto battle its own 4-slot skill bar (S.aq); old saves: the potion moves out of the quick bar, and the skills that were on it seed the auto bar
