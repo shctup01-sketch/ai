@@ -3659,6 +3659,7 @@ function updatePlayer(dt) {
     if (P.target && P.engage) { const ctr = CC.range ? P.target : P; let near = 0; for (const m of mobs) if (!m.dead && Math.hypot(m.x - ctr.x, m.z - ctr.z) < 3) near++; /* auto battle is plain attacks only; a mage also fires the single-target spells it has on the quick bar (fireball, frost bolt) */
       if (CID === 'mage' && !P.wantSkill && P.anim !== 'skill' && (P.aqT = (P.aqT || 0) - dt) <= 0) { P.aqT = 0.3; for (const id of AUTO1) { const s = SKI[id]; if (!s || !known(id) || !S.qs.includes(id) || SK[id].t > 0 || P.mp < skMp(s) + 10) continue; if (id === 's1') { P.wantSkill = 's1'; break; } AUTOQ = 1; let ok = false; try { ok = castSk(id); } finally { AUTOQ = 0; } if (ok) break; } } }
   }
+  if (P.auto && !P.dead && potN() <= 0) potOut();   /* no health potion left: auto battle ends, by a return scroll when one is held */
   if (P.auto && !P.dead && P.hp < ST.maxHp * 0.4 && SK.pot.t <= 0) hqUse();   // the HP slot's potion
   if (P.auto && !P.dead && P.target && P.engage) { const k = { knight: 'c', archer: 'h', mage: 'w' }[CID]; if (S.bf[k] <= 0 && S.bp[k] > 0 && bpOk(k)) drink(k); }
   const j = joy.on ? [joy.dx, joy.dy] : keyVec(), manual = Math.hypot(j[0], j[1]) > 0.15 && !P.dead && !P.dash && !P.aim && !sbOn('m_stop'), free = (P.anim === 'idle' || P.anim === 'walk' || P.rv != null) && !P.dash && !P.aim && !sbOn('m_stop');
@@ -5990,6 +5991,8 @@ function qPage(d) { S.qp = (S.qp + d + QR) % QR; $('qPgT').textContent = S.qp + 
 btn('qUp', () => qPage(-1)); btn('qDn', () => qPage(1)); $('qPgT').textContent = S.qp + 1;
 btn('aUp', () => abPage(-1)); btn('aDn', () => abPage(1)); $('aPgT').textContent = S.abp + 1;
 btn('bPg', () => { const a = document.querySelector('.act'), on = a.classList.toggle('pg2'); $('bPg').querySelector('b').textContent = on ? 2 : 1; });
+/* auto battle with no health potion left: it reads a return scroll to the town and stops; with no scroll either it only stops. Nothing is bought and it does not walk back */
+function potOut() { const home = !ZN.safe && have('tp_home') > 0; log(home ? '물약이 떨어져 마을로 귀환합니다.' : ZN.safe ? '체력 물약이 없어 자동 사냥을 멈춥니다.' : '물약과 귀환 주문서가 없어 자동 사냥을 멈춥니다.'); toast(home ? '물약이 떨어져 마을로 귀환합니다' : '물약이 없어 자동 사냥을 멈춥니다'); autoBtn(); P.target = null; P.goal = null; P.path = null; if (home) useItem('tp_home'); }
 function autoBtn() { P.auto = !P.auto; syncAuto(); P.ahome = null; if (!P.auto) { P.engage = false; P.wantSkill = null; if (P.roam) { P.roam = false; P.goal = null; P.path = null; } } log(P.auto ? '자동 전투를 시작합니다.' : '자동 전투를 멈춥니다.'); }
 btn('bAuto', autoBtn); btn('bLoot', lootBtn);
 
