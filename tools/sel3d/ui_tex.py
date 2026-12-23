@@ -8,7 +8,7 @@ METALS = { 'bronze': ((0.62, 0.45, 0.23), (0.95, 0.74, 0.40), (0.84, 0.63, 0.31)
            'iron':   ((0.21, 0.22, 0.235), (0.60, 0.63, 0.68), (0.46, 0.48, 0.52), (0.86, 0.92, 1.0), 0.0),
            'pewter': ((0.47, 0.47, 0.46), (0.80, 0.80, 0.78), (0.64, 0.64, 0.62), (1.0, 1.0, 0.96), 0.25),
            'rust':   ((0.34, 0.255, 0.15), (0.64, 0.49, 0.27), (0.50, 0.38, 0.21), (0.9, 0.78, 0.58), 1.7) }
-BRONZE, M_ON, M_BOSS, GLINT, PATINA = METALS[sys.argv[2] if len(sys.argv) > 2 else 'bronze']
+BRONZE, M_ON, M_BOSS, GLINT, PATINA = METALS[sys.argv[2] if len(sys.argv) > 2 else 'iron']        # iron is the one in the game
 
 def noise(n, beta, seed):            # tileable noise in 0..1 (spectrum 1/f^beta)
     r = np.random.default_rng(seed); f = np.fft.fftfreq(n); fx, fy = np.meshgrid(f, f); k = np.hypot(fx, fy); k[0, 0] = 1
