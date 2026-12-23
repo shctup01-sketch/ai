@@ -81,7 +81,7 @@ th{font-size:14px;color:var(--mute);font-weight:500}
 .hbar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:8px;align-items:center;margin:6px 0;font-size:15px}
 .hbar .bar{margin:0}.hbar b{text-align:end;font-variant-numeric:tabular-nums}
 .alert{border-left:6px solid var(--y);background:var(--soft);border-radius:0 14px 14px 0;padding:14px 16px;margin-bottom:12px}
-.alert.r{border-color:var(--r)}.alert.n{border-color:var(--line)}
+.alert.r{border-color:var(--r)}.alert.n{border-color:var(--line)}.alert.g{border-color:var(--g)}
 .alert textarea{min-height:44px;border-radius:10px;font:inherit;resize:vertical}
 .log{list-style:none;padding:0}
 .log li{padding:8px 0;border-bottom:1px solid var(--line);margin:0;font-size:15px}

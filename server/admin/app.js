@@ -14,7 +14,7 @@ const when = t => { if (!t) return '-'; const d = kst(t); return `${d.getUTCMont
 const dayLabel = day => { const d = new Date(day * DAY); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} (${WD[d.getUTCDay()]})`; };
 const SC = ['g', 'y', 'r'], SN = ['정상', '주의', '위험'];
 const pill = (s, t) => `<span class="pill ${s}">${esc(t)}</span>`;
-const TABS = [['home', '한눈에'], ['drop', '드랍', 'drops'], ['boss', '보스', 'boss'], ['skill', '스킬'], ['econ', '경제', 'economy'], ['people', '접속자', 'people'], ['watch', '이상 징후', 'alerts'], ['pay', '결제·설정', 'pay'], ['access', '관리자']];
+const TABS = [['home', '한눈에'], ['drop', '드랍', 'drops'], ['boss', '보스', 'boss'], ['skill', '스킬'], ['econ', '경제', 'economy'], ['people', '접속자', 'people'], ['watch', '이상 징후', 'alerts'], ['invite', '초대 코드'], ['pay', '결제·설정', 'pay'], ['access', '관리자']];
 const GO = { pay: 'pay', drops: 'drop', alerts: 'watch', boss: 'boss', economy: 'econ', people: 'people', server: 'people' };
 const ROLE = { owner: '총괄', operator: '운영자', viewer: '보기 전용' };
 const ERR = { bad_login: '아이디, 비밀번호 또는 인증 숫자가 맞지 않아요.', locked: '여러 번 틀려서 잠시 잠겼어요. 1분 뒤에 다시 해 주세요.', slow_down: '너무 빨리 여러 번 시도했어요. 잠시 뒤에 다시 해 주세요.', need_code: '인증 앱의 숫자 6자리를 넣어 주세요.', role: '이 일을 할 권한이 없어요.', bad_input: '입력한 값을 다시 확인해 주세요.', id_taken: '이미 있는 아이디예요.', event_exists: '이미 예약됐거나 진행 중인 이벤트가 있어요. 먼저 끄고 다시 해 주세요.', forbidden: '요청이 막혔어요. 화면을 새로 고쳐 주세요.', off: '운영실이 꺼져 있어요.' };
@@ -51,7 +51,7 @@ const cur = () => { const k = location.hash.slice(1); return TABS.some(t => t[0]
 function mark() { const k = cur(); document.querySelectorAll('#tabs a').forEach(a => a.dataset.k === k ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); const c = document.querySelector('#tabs a[aria-current]'); if (c) $('tabs').scrollLeft = c.offsetLeft - 16; }
 function show() { const k = cur(); for (const [t] of TABS) $(t).hidden = t !== k; mark(); $('pend').hidden = k !== 'drop' || !changes().length; load(k); }
 addEventListener('hashchange', () => { show(); scrollTo(0, 0); });
-const LOAD = { home, drop, boss, skill, econ, people, watch, pay, access };
+const LOAD = { home, drop, boss, skill, econ, people, watch, pay, access, invite };
 async function load(k) { try { await LOAD[k](); } catch (e) { if (e.message !== 'login') toast(say(e.message)); } }
 
 /* ---- 한눈에 */
@@ -209,6 +209,20 @@ async function pay() {
 }
 
 /* ---- 관리자 */
+/* invitation codes of the closed test: make, see who used each, switch off (with or without the accounts made with it) */
+async function invite() {
+  if (me.role === 'viewer') { $('invstate').innerHTML = ''; $('invf').hidden = true; $('invlist').innerHTML = '<p class="sample">초대 코드는 운영자와 총괄만 볼 수 있어요.</p>'; return; }
+  const I = await api('GET', 'invites'), own = me.role === 'owner'; $('invf').hidden = !own;
+  $('invstate').innerHTML = I.on ? '<div class="alert g"><h3>초대 코드가 있어야 가입할 수 있어요 (켜짐)</h3><p>코드 없이 가입하려는 사람은 서버가 거절해요. 이 스위치는 서버 설정(INVITE_ONLY)에 있어요.</p></div>' : '<div class="alert y"><h3>지금은 누구나 가입할 수 있어요 (초대 전용 꺼짐)</h3><p>서버 설정의 INVITE_ONLY가 0이에요. 비공개 테스트 중이라면 개발 담당에게 1로 바꿔 달라고 말해 주세요.</p></div>';
+  const st = r => !r.on ? (r.block ? pill('r', '꺼짐 · 계정도 막음') : pill('y', '꺼짐')) : r.expires && r.expires <= I.now ? pill('y', '기한 지남') : r.used >= r.max ? pill('y', '다 씀') : pill('g', '쓸 수 있음');
+  $('invlist').innerHTML = I.rows.length ? `<table class="stack"><thead><tr><th>코드</th><th>상태</th><th>사용</th><th>기한</th><th>가입한 계정</th><th>메모</th><th>관리</th></tr></thead><tbody>${I.rows.map(r => `<tr><td><b>${esc(r.code)}</b></td><td>${st(r)}</td><td>${r.used} / ${r.max}명</td><td>${r.expires ? when(r.expires) : '없음'}</td><td>${r.users.length ? r.users.map(u => `${esc(u.acc)} <span class="sample">${when(u.t)}</span>`).join('<br>') : '-'}</td><td>${esc(r.note)}<br><span class="sample">${esc(r.by)} · ${when(r.created)}</span></td><td>${own ? `<div class="btns flat">${r.on ? `<button type="button" data-inv="off" data-code="${esc(r.code)}">끄기</button><button type="button" data-inv="shut" data-code="${esc(r.code)}">끄고 계정도 막기</button>` : `<button type="button" data-inv="on" data-code="${esc(r.code)}">다시 켜기</button>${r.block ? '' : `<button type="button" data-inv="shut" data-code="${esc(r.code)}">계정도 막기</button>`}`}</div>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="sample">아직 만든 코드가 없어요.</p>';
+}
+$('invf').addEventListener('submit', async e => { e.preventDefault(); $('inverr').textContent = '';
+  try { const r = await api('POST', 'invites', { max: $('invmax').value, days: $('invdays').value, n: $('invn').value, note: $('invnote').value.trim() }); $('invnew').innerHTML = `<div class="alert g"><h3>새 코드 ${r.codes.length}개</h3><p>${r.codes.map(esc).join(' &nbsp; ')}</p><p>이 코드를 초대할 분에게만 알려 주세요.</p></div>`; toast('초대 코드를 만들었어요.'); await invite(); } catch (x) { if (x.message !== 'login') $('inverr').textContent = say(x.message); } });
+const INV = { off: ['코드 끄기', c => [`${c} 코드로는 더 가입할 수 없어요.`, '이미 이 코드로 가입한 계정은 그대로 들어와요.'], { on: 0 }, '코드를 껐어요.'], shut: ['코드 끄고 계정도 막기', c => [`${c} 코드로는 더 가입할 수 없어요.`, '이 코드로 가입한 계정은 로그인이 안 되고, 지금 접속 중이면 바로 끊겨요.', '캐릭터와 아이템은 지워지지 않아요. 코드를 다시 켜면 다시 들어올 수 있어요.'], { on: 0, block: 1 }, '코드를 끄고 계정 접속을 막았어요.'], on: ['코드 다시 켜기', c => [`${c} 코드를 다시 쓸 수 있어요 (남은 자리와 기한 안에서).`, '막혀 있던 계정도 다시 들어올 수 있어요.'], { on: 1 }, '코드를 다시 켰어요.'] };
+$('invlist').addEventListener('click', e => { const k = e.target.dataset.inv, c = e.target.dataset.code, A = INV[k]; if (!A) return;
+  confirmBox(`${A[0]}: ${c}`, A[1](c), '작업 기록에 남아요.', A[0], async () => { await api('POST', 'invites/state', Object.assign({ code: c }, A[2])); toast(A[3]); await invite(); }); });
+
 async function access() {
   $('bootwarn').innerHTML = me.boot_left ? '<div class="alert r"><h3>처음 비밀번호가 서버 설정 파일에 아직 적혀 있어요</h3><p>지금은 아무 일도 하지 않지만, 남겨 둘 이유가 없어요. 아래에서 비밀번호를 바꾸고, 서버 설정 파일(/etc/draen.env)에서 ADMIN_BOOTSTRAP 줄을 지워 달라고 개발 담당에게 말해 주세요.</p></div>' : '';
   if (me.role !== 'owner') { $('admins').innerHTML = `<p>지금 들어온 사람: <b>${esc(me.id)}</b> (${ROLE[me.role]})</p><p class="sample">관리자 목록은 총괄만 볼 수 있어요.</p>`; return; }

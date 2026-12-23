@@ -2,7 +2,7 @@
 // HTTP JSON API for accounts and character saves (/api/*). The game client logs in here, keeps the returned token,
 // and sends it as "Authorization: Bearer <token>" on every later call (and in the WebSocket hello).
 //
-//   POST   /api/register   {id, pw}               -> {tok, acc, chars}
+//   POST   /api/register   {id, pw, code}         -> {tok, acc, chars}      (code: the invitation code while INVITE_ONLY is on)
 //   POST   /api/login      {id, pw}               -> {tok, acc, chars}
 //   POST   /api/logout                            -> {ok}
 //   GET    /api/me                                -> {acc, chars}
@@ -107,13 +107,17 @@ class Api {
       if (p === '/api/register') {
         if (id === 'tester' || NAME_BAN.test(id)) return this.send(res, 400, { err: 'id_banned' });
         if (!pwOk(b.pw)) return this.send(res, 400, { err: 'bad_pw' });
-        const r = await this.db.register(id, b.pw);
-        if (r.err) return this.send(res, 409, r);
+        // a closed test: a new account needs an invitation code (invite.js); the place on the code is taken first and given back if the account is not made
+        const inv = this.invite && this.invite.only ? this.invite : null; let took = null;
+        if (inv) { if (this.db.q.accGet.get(id)) return this.send(res, 409, { err: 'id_taken' }); took = inv.take(b.code); if (took.err) return this.send(res, 403, took); }
+        let r; try { r = await this.db.register(id, b.pw); } catch (e) { if (took) inv.back(took.code); throw e; }
+        if (r.err) { if (took) inv.back(took.code); return this.send(res, 409, r); }
+        if (took) inv.used(took.code, id);
         return this.send(res, 200, Object.assign({ tok: r.tok }, this.payload(id)));
       }
       if (typeof b.pw !== 'string' || b.pw.length > 64) return this.send(res, 400, { err: 'bad_login' });
       const r = await this.db.login(id, b.pw);
-      if (r.err) return this.send(res, r.err === 'locked' ? 429 : 401, r);
+      if (r.err) return this.send(res, r.err === 'locked' ? 429 : r.err === 'shut' ? 403 : 401, r);
       return this.send(res, 200, Object.assign({ tok: r.tok }, this.payload(id)));
     }
 

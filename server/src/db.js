@@ -65,6 +65,7 @@ class Db {
   async login(id, pw) {
     const a = this.q.accGet.get(id), now = Date.now();
     if (!a) { await scrypt(pw, 'x'.repeat(32)); return { err: 'bad_login' }; }   // same cost whether or not the id exists
+    if (this.gate && this.gate(id)) { await scrypt(pw, 'x'.repeat(32)); return { err: 'shut' }; }
     if (a.lock_until > now) return { err: 'locked', wait: Math.ceil((a.lock_until - now) / 1000) };
     const k = await scrypt(pw, a.salt), ok = crypto.timingSafeEqual(k, Buffer.from(a.hash, 'hex'));
     if (!ok) { const f = a.fails + 1; this.q.accFail.run(f >= 5 ? 0 : f, f >= 5 ? now + 60000 : 0, id); return { err: 'bad_login' }; }
@@ -76,6 +77,7 @@ class Db {
     if (typeof tok !== 'string' || tok.length < 20 || tok.length > 100) return null;
     const r = this.q.tokGet.get(sha(tok)); if (!r) return null;
     if (r.expires < Date.now()) { this.q.tokDel.run(sha(tok)); return null; }
+    if (this.gate && this.gate(r.acc)) return null;
     return r.acc;
   }
   logout(tok) { if (typeof tok === 'string') this.q.tokDel.run(sha(tok)); }

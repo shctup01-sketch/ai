@@ -35,6 +35,7 @@ module.exports = {
   WILD: str('WILD', '1'),                       // 0: monsters stay on the clients (stage 2 rules for kills)
   // player against player and 성향 (src/pvp.js). PVP 0 turns fighting off altogether (성향 still rises with hunting)
   PVP: str('PVP', '1'),
+  INVITE_ONLY: num('INVITE_ONLY', 1),          // 1: a new account needs an invitation code (closed test); 0: anyone may register
   PVP_MIN_LV: num('PVP_MIN_LV', 16),            // below this level nobody strikes or is struck
   PVP_PURPLE_S: num('PVP_PURPLE_S', 60),        // seconds a name stays purple after striking first
   PVP_PK_PEN: num('PVP_PK_PEN', 3000),          // 성향 lost for killing one who did nothing

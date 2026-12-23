@@ -15,6 +15,7 @@ const { Stats } = require('./stats');
 const { Tune } = require('./tune');
 const { SkillCfg } = require('./skillcfg');
 const { Control } = require('./control');
+const { Invite } = require('./invite');
 const path = require('path');
 
 function makeStore() {
@@ -39,6 +40,7 @@ async function main() {
   const tune = new Tune({ db, audit: (...x) => gw.admin.audit(...x) });
   const skc = new SkillCfg({ db, audit: (...x) => gw.admin.audit(...x) });
   gw.api = new Api({ cfg, db, ipOf: req => gw.ipOf(req), live: gw.live, stats, tune, skc });
+  gw.api.invite = new Invite({ cfg, db, admin: gw.admin, live: gw.live });
   const control = new Control({ cfg, db, admin: gw.admin, stats, tune, skc, weekly: gw.api.weekly, live: gw.live, world });
   const ctlT = setInterval(() => { try { control.tick(); } catch (e) { console.error('[control]', e); } }, 60e3); ctlT.unref();
   gw.startHeartbeat();
