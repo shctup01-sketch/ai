@@ -626,7 +626,7 @@ def pot_swift(M):
 
 # ------------------------------------------------------------------ scrolls
 SIGIL_COL = {'sword': (150, 22, 18), 'shield': (28, 62, 160), 'home': (40, 96, 36), 'tele': (104, 36, 150), 'eye': (22, 92, 112),
-             'chain': (112, 30, 96), 'sun': (178, 118, 12), 'holy': (30, 84, 150)}
+             'chain': (112, 30, 96), 'sun': (178, 118, 12), 'holy': (30, 84, 150), 'mark': (158, 26, 22)}
 
 
 def _sig_home(d, cx, cy):   # the village you return to: a cottage with a pitched roof, chimney, door and window
@@ -720,7 +720,24 @@ def _sig_holy(d, cx, cy):   # holy armour: a small cuirass held between two spre
     d.ellipse([cx - 80, cy - 225, cx + 80, cy - 180], outline=255, width=18)
 
 
-SIGILS = {'home': _sig_home, 'tele': _sig_tele, 'eye': _sig_eye, 'chain': _sig_chain, 'sun': _sig_sun, 'holy': _sig_holy}
+
+
+def _sig_mark(d, cx, cy):   # blessed teleport: a place marked on the map - a compass rose inside a ring of dashes, a pin mark at its heart
+    for k in range(20):
+        t = k / 20 * TAU
+        d.arc([cx - 238, cy - 238, cx + 238, cy + 238], math.degrees(t), math.degrees(t) + 10, fill=255, width=20)
+    for k in range(8):
+        t = k / 8 * TAU - TAU / 4
+        L = 262 if k % 2 == 0 else 150
+        P = lambda a, r: (cx + r * math.cos(a), cy + r * math.sin(a))
+        d.polygon([P(t, L), P(t + 0.42, 70), (cx, cy)], fill=255)
+        d.polygon([P(t, L - 22), P(t - 0.42, 70), (cx, cy)], outline=255, width=9)
+    d.ellipse([cx - 66, cy - 66, cx + 66, cy + 66], fill=0)
+    d.ellipse([cx - 52, cy - 52, cx + 52, cy + 52], outline=255, width=14)
+    d.ellipse([cx - 20, cy - 20, cx + 20, cy + 20], fill=255)
+
+
+SIGILS = {'home': _sig_home, 'tele': _sig_tele, 'eye': _sig_eye, 'chain': _sig_chain, 'sun': _sig_sun, 'holy': _sig_holy, 'mark': _sig_mark}
 
 
 def parchment_tex(path, sigil):
@@ -879,6 +896,7 @@ def scroll_tele(M): return scroll(M, 'tele', (0.2, 0.04, 0.3), (0.24, 0.06, 0.34
 def scroll_ident(M): return scroll(M, 'eye', (0.03, 0.16, 0.2), (0.04, 0.2, 0.24))
 def scroll_uncurse(M): return scroll(M, 'chain', (0.22, 0.04, 0.18), (0.26, 0.05, 0.2))
 def scroll_bless(M): return scroll(M, 'sun', (0.45, 0.28, 0.02), (0.5, 0.32, 0.04))
+def scroll_mark(M): return scroll(M, 'mark', (0.42, 0.03, 0.02), (0.62, 0.42, 0.08))
 def scroll_holy(M): return scroll(M, 'holy', (0.04, 0.12, 0.32), (0.85, 0.85, 0.88))
 
 
@@ -1942,7 +1960,7 @@ ICONS = dict(
     w_bw_bone=lambda M: glb_item('tools/autorig/weapons/bw_bone.glb', el=10, val=1.3, rot=(0, -45, 0)), w_st_dark=lambda M: glb_item('tools/autorig/weapons/st_dark.glb', el=10, val=1.3, rot=(0, -45, 0)), w_st_skull=lambda M: glb_item('tools/autorig/weapons/st_skull.glb', el=10, val=1.3, rot=(0, -45, 0)), w_st_orc=lambda M: glb_item('tools/autorig/weapons/st_orc.glb', el=10, val=1.3, rot=(0, -45, 0)),
     w_dg_app=lambda M: glb_item('tools/autorig/weapons/dg_app.glb', el=10, val=1.3, rot=(90, 135, 0)), w_dg_gob=lambda M: glb_item('tools/autorig/weapons/dg_gob.glb', el=10, val=1.3, rot=(90, 135, 0)), w_dg_steel=lambda M: glb_item('tools/autorig/weapons/dg_steel.glb', el=10, val=1.3, rot=(90, 135, 0)), w_dg_frost=lambda M: glb_item('tools/autorig/weapons/dg_frost.glb', el=10, val=1.3, rot=(90, 135, 0)), w_dg_shadow=lambda M: glb_item('tools/autorig/weapons/dg_shadow.glb', el=10, val=1.3, rot=(90, 135, 0)),
     pot_hp=pot_hp, pot_courage=pot_courage, pot_hunter=pot_hunter, pot_wisdom=pot_wisdom, pot_swift=pot_swift,
-    scroll_wpn=scroll_wpn, scroll_arm=scroll_arm, scroll_home=scroll_home, scroll_tele=scroll_tele, scroll_ident=scroll_ident, scroll_uncurse=scroll_uncurse, scroll_bless=scroll_bless, scroll_holy=scroll_holy, book_knight=book_knight, book_archer=book_archer, book_mage=book_mage,
+    scroll_wpn=scroll_wpn, scroll_arm=scroll_arm, scroll_home=scroll_home, scroll_tele=scroll_tele, scroll_ident=scroll_ident, scroll_uncurse=scroll_uncurse, scroll_bless=scroll_bless, scroll_mark=scroll_mark, scroll_holy=scroll_holy, book_knight=book_knight, book_archer=book_archer, book_mage=book_mage,
     # knight
     eq_steel_helm=helm, eq_plate_armor=lambda M: armor(M, 'plate'), eq_steel_boots=lambda M: boots(M, 'steel'),
     eq_travel_cloak=lambda M: cloak(M, (0.30, 0.17, 0.08), (0.45, 0.10, 0.06), 'fur', (0.8, 0.05, 0.05)),

@@ -37,7 +37,7 @@ class Ops {
       }
       if (!tk && (E.GD.RAID || {})[k.t]) { out.push({ no: 'boss' }); continue; }   /* a boss is a fight for many, kept by the server's own count: there is no claiming one */
       if (T.boss && !tk) { const bk = ctx.srv + ':' + k.t; const B = this.bossStore; if ((this.boss.get(bk) || (B ? B.get('ops:' + ctx.srv, k.t) : 0) || 0) >= bossAt(k.t, now)) { out.push({ no: 'boss' }); continue; } this.boss.set(bk, now); if (B) B.set('ops:' + ctx.srv, k.t, now); }   // 한 번의 출몰에 한 번만: 잡은 뒤로 다음 출몰 시각이 지나야 한다
-      const mlv = Math.max(T.lv - 3, Math.min(T.lv + 3, int(k.lv) || T.lv)), elite = !!k.e && !T.boss && (tk || bucket(sv, 'el', 0.02, 3, 1, now)), rw = elite ? 1.5 : 1, m = { type: k.t, elite, lv: T.lv };
+      const mlv = Math.max(T.lv - 3, Math.min(T.lv + 3, int(k.lv) || T.lv)), elite = !!k.e && !T.boss && (tk || bucket(sv, 'el', 0.02, 3, 1, now)), rw = elite ? 1.5 : 1, m = { type: k.t, elite, lv: T.lv, x, z };
       sv.al = PVP.afterHunt(sv.al, T, this.pvp);   /* 성향: every monster killed is a step toward 라우풀 (pvp.js) */
       const g = E.gainExp(d, Math.max(1, Math.round(num(T.exp) * rw * (T.tank || 1) * E.expMul(d.lv, mlv) * E.cbm(d, 'xp', now, ctx.glv))), a.pets); up += g.up;
       const W = this.weekly, U = this.tune, K = this.skc, bkw = r => K && r[5] === 'B' ? K.weekMul(r[0]) : 1, wk = (W || U || K) && { p: W ? r => W.p(ctx.srv, r, T, now, (U ? U.mulFor(r, !!T.boss) : 1) * bkw(r)) : () => -1, got: W ? r => W.got(ctx.srv, r, T, now) : null, mul: U ? (r, boss) => U.mulFor(r, boss) : null,
@@ -133,6 +133,15 @@ class Ops {
     if (int(d.gold) < fee) return { err: 'gold' }; if (!r.slice(4).every(([id, n]) => E.have(d, id) >= n)) return { err: 'mats' };
     for (const [id, n] of r.slice(4)) E.take(d, id, n); d.gold = int(d.gold) - fee; E.give(d, r[2], 1); return { r: { id: r[2], fee } };
   }
+
+  // ---- the blessed teleport scroll: places remembered where the server itself sees the hero standing (never coordinates from the client).
+  //   A dungeon takes part only for one who carries its magic compass: to remember a place in it, to use the scroll in it, to go into it
+  tmNo(d, x, z) { const D = E.dunOf(x, z); return !!D && !(E.have(d, 'cmp_' + D[0]) > 0); }
+  op_tmset(d, a, ctx) { if (!ctx.pos) return { err: 'net' }; const [x, z] = ctx.pos, L = Array.isArray(d.tpm) ? d.tpm : []; if (this.tmNo(d, x, z)) return { err: 'compass' }; if (x > 12000 && z > 12000) return { err: 'tm_bad' }; if (L.length >= E.GD.MARKN) return { err: 'tm_full' };
+    d.tpm = L.concat({ n: String(a.n || '').replace(/[<>&"'\x00-\x1f]/g, '').slice(0, 40) || '기억한 자리', x, z }); return { r: { n: d.tpm.length } }; }
+  op_tmdel(d, a) { const i = Number(a.i); if (!Array.isArray(d.tpm) || !d.tpm[i]) return { err: 'tm_bad' }; d.tpm.splice(i, 1); return { r: { n: d.tpm.length } }; }
+  op_tmgo(d, a, ctx) { const m = Array.isArray(d.tpm) ? d.tpm[Number(a.i)] : null; if (!m) return { err: 'tm_bad' }; if (!ctx.pos || !ctx.jump) return { err: 'net' }; if (this.tmNo(d, ctx.pos[0], ctx.pos[1]) || this.tmNo(d, m.x, m.z)) return { err: 'compass' };
+    if (E.have(d, 'tp_mark') < 1) return { err: 'no_mark' }; if (!ctx.jump(m.x, m.z)) return { err: 'tm_bad' }; E.take(d, 'tp_mark', 1); return { r: { x: m.x, z: m.z } }; }
 
   // ---- cash: charging (test payments until a real payment provider is wired) and the cash shop
   op_cpay(d, a, ctx) {

@@ -14,6 +14,8 @@
 const GD = require('../shared/gamedata.json');
 const { IT, MT, DROP, BOSSDROP, DPOOL, XDROP, CNT, NEED, PNEED, SKD, SKG, QD, KIT, RCP, SHOP_USE, CSP, CBOX, CDIA, CBL, BAGX, GOLDR, GOLDMAX, GPERK, GSHOP } = GD;
 
+// the dungeon a place belongs to ([key, name, first floor, last floor]), or null (as the client: dunOf)
+const dunOf = (x, z) => { if (!(z > 7000 && z < 9500)) return null; const f = Math.floor((Math.floor(x / 256) - 31) / 4); return (GD.DUNG || []).find(d => f >= d[2] && f <= d[3]) || null; };
 const DAY = 864e5, num = v => typeof v === 'number' && isFinite(v) ? v : 0, int = v => Math.max(0, Math.floor(num(v)));
 // druid_*: a class of its own to the player; in the rules it is the archer line with job 'd' (so is an old archer_* that took the druid job). tagOf: what is shown, clsOf: whose rules apply
 const tagOf = (ch, job) => { const t = String(ch || '').split('_')[0]; return t === 'archer' && job === 'd' ? 'druid' : t; }, clsOf = ch => tagOf(ch) === 'druid' ? 'archer' : tagOf(ch);   /* tagOf with the job: an old archer_* that took the druid job is shown as a druid */
@@ -66,7 +68,7 @@ function guard(prev, next, cash) {
   if (!prev.qa && next.qa) next._sv.qn = 0;   /* a quest taken (or another quest than before): its count starts at nothing, whatever an older quest left behind */
   if (num(next.cbl) > num(prev.cbl)) { next.cbl = prev.cbl; fixed.push('cbl'); }
   if (num(next.qGoal) !== num(prev.qGoal)) next.qGoal = prev.qGoal;
-  for (const k of ['cb', 'cdf']) next[k] = prev[k];
+  for (const k of ['cb', 'cdf', 'tpm']) next[k] = prev[k];   /* tpm: the places remembered for the blessed teleport scroll are the server's (ops tmset, tmdel, tmgo) */
   if (JSON.stringify(next.cbw || null) !== JSON.stringify(prev.cbw || null)) next.cbw = prev.cbw;
   // items: whatever is more than the stored copy had goes away again (from the bag first, then the equipment)
   const P = items(prev), N = items(next), used = {};
@@ -111,16 +113,16 @@ function cbm(d, k, now, glv) {
 const need = lv => NEED[lv] || NEED[NEED.length - 1], LV_CAP = GD.LV_CAP || 50;   // levels stop at the cap; exp past it is kept
 function baseLearn(d) { const cls = clsOf(d.ch), got = []; d.skl = d.skl || {};
   for (const s of skOf(cls)) if ((s.src === 'base' || s.gift) && !d.skl[s.id] && (!s.job || s.job === d.job)) { d.skl[s.id] = 1; got.push(s.id); } return got; }
-// the pets out with the hero (keys of d.pets the client says are summoned) share the EXP; full ones sit out, overflow comes back
+// the pets out with the hero (keys of d.pets the client says are summoned) get as much EXP as the hero does, each for itself (the hero's own is not cut); full ones get none
 function petShare(d, v, out) {
   const L = [...new Set(Array.isArray(out) ? out : [])].filter(k => d.pets && d.pets[k] && typeof d.pets[k] === 'object').slice(0, 3);
   const pn = lv => PNEED[lv] || PNEED[PNEED.length - 1], full = st => int(st.lv) >= d.lv && num(st.exp) >= pn(int(st.lv)) - 1;
-  const A = L.filter(k => !full(d.pets[k])); if (!A.length) return 0; const each = v / (A.length + 1); let back = 0;
+  const A = L.filter(k => !full(d.pets[k])); if (!A.length) return 0; const each = v;
   for (const k of A) { const st = d.pets[k]; st.lv = Math.max(1, int(st.lv)); st.exp = num(st.exp) + each;
-    while (st.exp >= pn(st.lv)) { if (st.lv >= d.lv) { back += st.exp - (pn(st.lv) - 1); st.exp = pn(st.lv) - 1; break; } st.exp -= pn(st.lv); st.lv++; } }
-  return Math.max(0, Math.round(each * A.length - back));
+    while (st.exp >= pn(st.lv)) { if (st.lv >= d.lv) { st.exp = pn(st.lv) - 1; break; } st.exp -= pn(st.lv); st.lv++; } }
+  return Math.round(each);
 }
-function gainExp(d, v, pets) { const sh = pets ? petShare(d, v, pets) : 0; v -= sh; d.exp = num(d.exp) + v; let up = 0;
+function gainExp(d, v, pets) { const sh = pets ? petShare(d, v, pets) : 0; d.exp = num(d.exp) + v; let up = 0;
   while (d.exp >= need(d.lv) && d.lv < LV_CAP) { d.exp -= need(d.lv); d.lv++; up++; } if (up) baseLearn(d); return { v, sh, up }; }
 
 // ---- 루엔 and loot (as the client: goldRoll, loot)
@@ -150,6 +152,7 @@ function loot(m, d, drm, R, wk) {
     else add(k, n); }
   for (const [id, c, n] of XDROP[m.type] || []) if (R() < c) add(id, n || 1);
   if (wk && wk.auto) { const id = wk.auto(m.type, R, !!B); if (id) add(id, 1); }   /* 드랍표에 자리가 없는 드랍 전용 스킬북 */
+  { const D = dunOf(m.x, m.z); if (D && R() < GD.CPART) add('cp_' + D[0], 1); if (T.lv >= 15 && T.gc >= 1 && T.gc <= 3 && R() < GD.MARKP) add('tp_mark', 1); }   /* 나침반 부품과 축순: 정예·버프 배수 없이 */
   return [L.map(([id, n]) => { return [id, n, IT[id].st ? null : { en: IT[id].acc || R() > 0.1 ? 0 : 1 + (R() * 3 | 0) }]; }), jack];
 }
 
@@ -162,4 +165,4 @@ function fresh(data, ch) {
   return d;
 }
 
-module.exports = { baseLearn, GD, IT, MT, QD, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP, items, have, take, give, gkey, ikey, bagN, bagUsed, cGet, cSet, guard, gainExp, cbm, expMul, goldRoll, loot, canWear, fresh, clsOf, tagOf, jobOf, num, int, need, LV_CAP, DAY };
+module.exports = { dunOf, baseLearn, GD, IT, MT, QD, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP, items, have, take, give, gkey, ikey, bagN, bagUsed, cGet, cSet, guard, gainExp, cbm, expMul, goldRoll, loot, canWear, fresh, clsOf, tagOf, jobOf, num, int, need, LV_CAP, DAY };

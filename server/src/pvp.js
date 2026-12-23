@@ -37,7 +37,7 @@ const dropChance = (al, S) => al < 0 ? S.dropChaos : al >= AL_MAX ? 0 : S.dropLa
 function blow(v, def, S, R) { def = def || {}; if (R() * 100 < Math.min(60, def.ev || 0)) return 0; return Math.max(1, Math.round(v * S.dmg) - (def.dr || 0)); }
 
 // what may fall: gear and goods that can change hands. Never cash-shop things, test gear, or the counters (potions on the belt, scrolls)
-const mayFall = b => { const it = b && IT[b.id]; return !!it && !it.cb && !it.tw && !CNT[b.id] && !/^bl_test$/.test(b.id); };
+const mayFall = b => { const it = b && IT[b.id]; return !!it && !it.cb && !it.tw && !CNT[b.id] && !/^(bl_test$|cmp_)/.test(b.id);   /* a magic compass stays with the one who gathered it */ };
 const expShare = (al, S) => al <= -AL_MAX ? S.expFull : al < 0 ? S.expChaos : S.expLoss;
 // a fall, written into the saved character d. Returns { exp, drop: {id, n, e} | null }
 function fall(d, S, R) { const sv = d._sv = d._sv || {}, al = +sv.al || 0, out = { exp: 0, drop: null }; if (int(d.lv) < S.minLv) return out;
