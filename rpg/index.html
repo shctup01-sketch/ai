@@ -820,6 +820,9 @@ body.pc #hud .act #qgrid button::after { font-size: 9px; top: -8px; }
 .ghead .gacc { color: #c9b48a; } .ghead .gacc::before { content: '◆ '; color: #a3241b; font-size: calc(9px * var(--k)); }
 .gbody { flex: 1; min-height: 0; display: flex; gap: 1.6vw; padding: 0 max(2vw, env(safe-area-inset-right)) max(1.6vh, calc(8px * var(--k))) max(2vw, env(safe-area-inset-left)); }
 .gstage { flex: 1; min-width: 0; position: relative; }
+/* character creation in 3D (sel3d/scene.js): the scene lies behind the panels; a hero with no 3D model yet keeps the drawn figure */
+#g3d { position: absolute; inset: 0; z-index: 0; opacity: 0; transition: opacity 1s ease; background: #05060a; } #gMake.g3on #g3d { opacity: 1; } #gMake > .ghead, #gMake > .gbody { position: relative; z-index: 1; }
+#gMake.g3h #gStageM canvas, #gMake.g3h #gStageM .grot { visibility: hidden; } #gMake.g3on #gStageM { pointer-events: none; } #gMake.g3on .gpanel { background-color: rgba(8, 7, 6, .78); }
 .gstage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .gstage .gnm { position: absolute; left: 0; right: 0; top: 2%; text-align: center; pointer-events: none; }
 .gstage .gnm b { display: block; font: 800 clamp(calc(20px * var(--k)), 2.6vw, calc(38px * var(--k))) "Nanum Myeongjo", serif; color: #f6e8c8; letter-spacing: .12em; text-shadow: 0 0 calc(22px * var(--k)) rgba(var(--tc, 240,140,50), .6), 0 2px calc(4px * var(--k)) #000, 0 0 calc(3px * var(--k)) #000; }
@@ -1110,7 +1113,7 @@ body.pc #game { cursor: default; }
   <div class="gpanel ginfo gin-up d2"><i class="gk"></i><h4>캐릭터 정보</h4><div class="gscroll"><div id="gInfoH"></div><dl class="gdl" id="gInfo"></dl><div class="gart" id="gArtS"><img alt=""></div></div>
    <button class="gbtn pri gbig" type="button" data-g="start" id="gStart">게임 시작</button>
    <div class="grow" style="margin-top:8px"><button class="gbtn sm" type="button" data-g="del" id="gDel">캐릭터 삭제</button></div></div></div></section>
-<section class="gs" id="gMake"><div class="ghead"><div class="gl"><button class="gbtn" type="button" data-g="tosel">◀ 돌아가기</button></div><b>캐릭터 생성</b><div class="gr"><span class="gacc" id="gAcc2"></span></div></div>
+<section class="gs" id="gMake"><div id="g3d"></div><div class="ghead"><div class="gl"><button class="gbtn" type="button" data-g="tosel">◀ 돌아가기</button></div><b>캐릭터 생성</b><div class="gr"><span class="gacc" id="gAcc2"></span></div></div>
  <div class="gbody"><div class="gpanel gcls gin-up" id="gCls"><i class="gk"></i></div>
   <div class="gstage gin-up d1" id="gStageM"><canvas></canvas><div class="gnm"><b></b><em></em></div><div class="grot">◀ 끌어서 돌려 보기 ▶</div></div>
   <form class="gpanel ginfo gin-up d2" id="gMakeF" autocomplete="off"><i class="gk"></i><h4 id="gClsT" class="gct">기사</h4><div class="gscroll"><div class="grole" id="gRole"></div><p class="gdesc" id="gDesc"></p><div class="gstat" id="gStat"></div><div id="gKit"></div><div class="gart" id="gArtM"><img alt=""></div></div>
@@ -6876,7 +6879,7 @@ function gLoop(now) { const gate = gq('gate'); if (!gate.classList.contains('on'
   x.setTransform(1, 0, 0, 1, 0, 0);
   x.globalAlpha = 1; for (const k in GSTG) { const S2 = GSTG[k]; if (S2.el.closest('.gs').classList.contains('on')) gStageDraw(S2, now, dt); } }
 // ----- screens -----
-function gShow(id) { for (const s of document.querySelectorAll('#gate .gs')) if (s.id !== id && s.classList.contains('on')) { s.classList.remove('vis'); setTimeout(() => { if (!s.classList.contains('vis')) s.classList.remove('on'); }, 460); }
+function gShow(id) { if (G3.api && id !== 'gMake') G3.api.pause(); for (const s of document.querySelectorAll('#gate .gs')) if (s.id !== id && s.classList.contains('on')) { s.classList.remove('vis'); setTimeout(() => { if (!s.classList.contains('vis')) s.classList.remove('on'); }, 460); }
   const e = gq(id); e.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => { if (GATE.scr === id) e.classList.add('vis'); })); GATE.scr = id; gq('gate').classList.toggle('dim', id !== 'gTitle'); gq('gFoot').style.opacity = id === 'gSel' || id === 'gMake' ? 0 : ''; }
 function gForm(reg) { gq('gLogin').style.display = reg ? 'none' : ''; gq('gReg').style.display = reg ? '' : 'none'; gq('gTitle').classList.add('form'); const f = gq(reg ? 'gRId' : (gq('gId').value ? 'gPw' : 'gId')); if (UI.pc) setTimeout(() => f.focus(), 60); }
 function gAfterLogin() { const u = ACC.db().u[GATE.s.id]; if (GATE.s.srv && ACC.SRV.some(v => v.id === GATE.s.srv)) gSel(); else { GATE.s.srv = u.srv || null; gSrv(); } }
@@ -6939,6 +6942,12 @@ ${eq.length ? `<div class="geq">${eq.map(e => `<span title="${KNAME[e[0]]} · ${
 function gStart() { const a = GATE.list[GATE.slot]; if (!a) return gMake(); if (GSTG.sel.go) return;
   const d = ACC.db(); d.u[GATE.s.id].last = a[0]; ACC.put(d); if (ONL) ONL.meta(d.u[GATE.s.id], 1); GATE.s.cid = a[0]; ACC.setSess(GATE.s); SND.ui('open');
   GSTG.sel.go = performance.now(); setTimeout(() => gq('gate').classList.add('out'), 700); setTimeout(() => location.reload(), 1450); }
+/* the 3D stage of character creation: loaded when the screen is first opened; where WebGL or a model is missing the drawn figure stays */
+const G3 = { st: 0, api: null };
+function g3Sync() { const m = GATE.mk, mk = gq('gMake'); if (!m) return;
+  if (G3.st === 0) { G3.st = 1; let ok = false; try { const c = document.createElement('canvas'); ok = !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) {} const q3 = new URLSearchParams(location.search); if (!ok || q3.get('no3d')) { G3.st = -1; return; } const g3q = q3.get('g3q');
+    import('./sel3d/scene.js').then(M => M.mount(gq('g3d'), { quality: g3q || (UI.pc ? 'high' : 'mid') })).then(a => { G3.api = a; G3.st = 2; window.__g3 = a; a.start(); mk.classList.add('g3on'); g3Sync(); }).catch(e => { G3.st = -1; console.warn('3D stage', e); }); }
+  if (G3.st !== 2) return; G3.api.resume(); G3.api.show(m.cls, m.sex).then(ok => { if (GATE.mk === m || (GATE.mk && GATE.mk.cls === m.cls && GATE.mk.sex === m.sex)) mk.classList.toggle('g3h', !!ok); }); }
 function gMake() { if (GATE.list.length >= ACC.MAX) return gToast('캐릭터는 서버마다 ' + ACC.MAX + '명까지 만들 수 있어요'); GATE.mk = { cls: 'knight', sex: 'm' }; gq('gName').value = ''; gMsg('gMMsg', ''); gMakeUpd(); gShow('gMake'); }
 function gMakeUpd() { const m = GATE.mk, id = gChId(m.cls, m.sex), cl = CLS[m.cls], D = CLSD[m.cls];
   const EN = { knight: 'KNIGHT', archer: 'RANGER', druid: 'DRUID', mage: 'MAGE' }, WP = { knight: '한손검 · 방패', archer: '활', druid: '양손 무기', mage: '지팡이' }, gSk = k => k === 'druid' ? SKD.archer.filter(q => q.job === 'd') : k === 'archer' ? SKD.archer.filter(q => q.job !== 'd') : SKD[k], th = k => (GTH[k] || GTH.none).join(',');
@@ -6949,6 +6958,7 @@ function gMakeUpd() { const m = GATE.mk, id = gChId(m.cls, m.sex), cl = CLS[m.cl
   gq('gKit').innerHTML = `<h5 class="gsub">대표 스킬</h5><div class="gsk">${gSk(m.cls).filter(k => !k.pas).slice(0, 5).map(k => `<span title="${gEsc(k.n)} · ${gEsc(k.k || '')}">${icoF(k.ic)}<u>Lv ${k.lv}</u></span>`).join('')}</div><h5 class="gsub">시작 장비 <small>${WP[m.cls]}</small></h5><div class="geq">${Object.keys(KIT[m.cls] || {}).filter(k => IT[KIT[m.cls][k]]).map(k => `<span title="${KNAME[k]} · ${gEsc(IT[KIT[m.cls][k]].name || '')}">${iIcon(KIT[m.cls][k])}</span>`).join('')}</div>`;
   const st = ACC.ST[m.cls]; gq('gStat').innerHTML = [['str', 'STR'], ['dex', 'DEX'], ['con', 'CON'], ['int', 'INT'], ['wis', 'WIS'], ['cha', 'CHA']].map(([k, n]) => `<div><span>${n}</span><s><i style="width:0"></i></s><b>${st[k]}</b></div>`).join('');
   requestAnimationFrame(() => gq('gStat').querySelectorAll('i').forEach((e, i) => { e.style.width = (st[['str', 'dex', 'con', 'int', 'wis', 'cha'][i]] / 18 * 100) + '%'; }));
+  g3Sync();
   const nm = gq('gStageM').querySelector('.gnm'); nm.querySelector('b').textContent = gq('gName').value.trim() || cl.name; nm.querySelector('em').textContent = `${cl.name} · ${m.sex === 'f' ? '여성' : '남성'}`;
   gArt('gArtM', GATE.L[id].art); if (GSTG.make.id !== id) gStageSet('make', id, null, 1);
   for (const k of ['knight', 'archer', 'mage']) if (k !== m.cls) gWarm(gChId(k, m.sex), null, 1); gWarm(gChId(m.cls, m.sex === 'm' ? 'f' : 'm'), null, 1); }

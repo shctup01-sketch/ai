@@ -1,11 +1,18 @@
 // DRAEN character creation: a real-time 3D stage (the yard before the north gate of Harben at moonrise).
 // The heroes wait at their own places; the chosen one walks out to the oath stone and shows a motion of its class.
 // Models: our own heroes (tools/autorig/models) and CC0 scans from Poly Haven (see docs/assets-sel3d.md). Engine: three.js.
-import * as THREE from 'three';
+import * as THREE from './lib/three.js';
 import { GLTFLoader } from './lib/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder.module.js';
 
 const BASE = new URL('.', import.meta.url).href;
+const KM = { sword: [-0.02354, 0.66901, -0.74288, 0, -0.9997, -0.02061, 0.01312, 0, -0.00654, 0.74297, 0.66929, 0, -0.01273, 0.07694, 0.00468, 1], shield: [0.09766, -0.60659, -0.789, 0, 0.97489, -0.1011, 0.1984, 0, -0.20011, -0.78856, 0.58148, 0, 0.07603, 0.17752, -0.04917, 1] };
+const BOW = { file: 'bw_hunter', bone: 'hand_l', up: 1, p: [0.02, -0.07, 0.02], r: [0.1, -1.35, 0.12] }, STAFF = { file: 'st_oak', bone: 'hand_r', up: 1, p: [-0.02, -0.02, 0.03], r: [0.06, 0, 0.05] };
+// the heroes there are models for (class_sex): stature, the motions shown on the oath stone, what they carry
+export const HEROES = {
+  knight_f: { h: 1.72, sig: ['atk'], gear: [{ file: 'sw_oath', bone: 'hand_r', m: KM.sword }, { file: 'shield_wood_round', bone: 'lowerarm_l', m: KM.shield }] },
+  archer_m: { h: 1.8, sig: ['atk'], gear: [BOW] }, archer_f: { h: 1.72, sig: ['atk'], gear: [BOW] },
+  mage_m: { h: 1.78, sig: ['skill'], gear: [STAFF] }, mage_f: { h: 1.7, sig: ['skill'], gear: [STAFF] } };
 const QUAL = { high: { px: 2, sh: 2048, parts: 1, grass: 1 }, mid: { px: 1.5, sh: 1024, parts: 0.6, grass: 0.6 }, low: { px: 1, sh: 0, parts: 0.3, grass: 0.3 } };
 
 export async function mount(host, opt = {}) {
@@ -130,7 +137,8 @@ export async function mount(host, opt = {}) {
     if (api.onStep) api.onStep(dt); };
   api.rune = rune; api.step = step; api.render = () => R.render(sc, cam);
   api.resize = () => { R.setSize(W(), H()); cam.aspect = W() / H(); cam.fov = cam.aspect > 1.9 ? 27 : 32; cam.updateProjectionMatrix(); }; api.resize(); addEventListener('resize', api.resize);
-  const loop = ms => { if (dead) return; raf = requestAnimationFrame(loop); const dt = Math.min(0.05, (ms - last) / 1000 || 0.016); last = ms; step(dt); api.render(); };
+  let paused = false; api.pause = () => { paused = true; }; api.resume = () => { if (paused) { paused = false; last = 0; } };
+  const loop = ms => { if (dead) return; raf = requestAnimationFrame(loop); if (paused) return; const dt = Math.min(0.05, (ms - last) / 1000 || 0.016); last = ms; step(dt); api.render(); };
   api.start = () => { raf = requestAnimationFrame(loop); }; api.dispose = () => { dead = true; cancelAnimationFrame(raf); removeEventListener('resize', api.resize); R.dispose(); R.domElement.remove(); };
   api.glb = glb; api.sh = sh;
 
@@ -140,7 +148,7 @@ export async function mount(host, opt = {}) {
   const HOME = { knight: [-2.4, 1.0, 0.2], archer: [2.7, 0.4, -0.25], mage: [-5.0, -1.6, 0.4], druid: [5.4, -2.2, -0.45] };
   const UP = new THREE.Vector3(0, 1, 0), heroes = api.heroes, yawTo = (fx, fz, tx, tz) => Math.atan2(tx - fx, tz - fz), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   const ease = (a, b, k) => a + wrap(b - a) * k;
-  api.addHero = async (cls, id, o = {}) => {
+  const addHero = api.addHero = async (cls, id, o = HEROES[id] || {}) => {
     const G = await glb('m/' + id), root = G.scene, g = new THREE.Group(); g.add(root); sh(root); root.traverse(m => { if (m.isSkinnedMesh) m.frustumCulled = false; if (m.isMesh && m.material) { m.material.envMapIntensity = 0.6; } });
     const mx = new THREE.AnimationMixer(root), act = {}; for (const c of G.animations) { act[c.name] = mx.clipAction(c); }
     // height: pose the idle, measure the skinned body, scale to the wanted stature
@@ -156,11 +164,19 @@ export async function mount(host, opt = {}) {
       if (w.up) { root.add(h); const sd = w.bone.slice(-1), fing = []; for (const f of ['index', 'middle', 'ring', 'pinky']) for (const n of ['01', '02', '03']) { const fb = root.getObjectByName(`${f}_${n}_${sd}`); if (fb) fing.push(fb); } const th = ['01', '02', '03'].map(n => root.getObjectByName(`thumb_${n}_${sd}`)).filter(Boolean);
         (H.up = H.up || []).push({ h, b, w, fing, th }); continue; }
       if (w.m) { h.matrixAutoUpdate = false; h.matrix.fromArray(w.m); } else { h.position.set(...w.p); h.rotation.set(...w.r); if (w.s) h.scale.setScalar(w.s); } b.add(h); (H.gear = H.gear || {})[w.file] = h; }
-    act.idle.time = Math.random() * 2; g.position.copy(H.home); g.rotation.y = H.yaw; sc.add(g); heroes[cls] = H; return H; };
+    act.idle.time = Math.random() * 2; g.position.copy(H.home); g.rotation.y = H.yaw; sc.add(g); heroes[id] = H; return H; };
   const fade = (H, name, d = 0.3, once) => { if (H.cur === name && !once) return; const a = H.act[name], b = H.act[H.cur]; if (!a) return; a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = !!once; a.setEffectiveTimeScale(1).setEffectiveWeight(1); a.play(); if (b && b !== a) b.crossFadeTo(a, d, false); H.cur = name; };
   api.chosen = null;
-  api.choose = cls => { if (api.chosen === cls) return; const old = heroes[api.chosen]; if (old) { old.state = 'back'; old.sigQ = null; } api.chosen = cls; const H = heroes[cls]; rune.to = 0;
-    if (H) { H.state = 'out'; view.p2.set(0.5, 1.5, 9.6); view.t2.set(0, 1.12, OATH.z); } else { view.p2.set(0, 1.9, 13.6); view.t2.set(0, 2.35, 0); } };
+  const WIDE = () => { view.p2.set(0, 1.9, 13.6); view.t2.set(0, 2.35, 0); };
+  api.choose = H => { if (typeof H === 'string') H = heroes[H]; if (api.chosen === H) return; const old = api.chosen; if (old) { old.state = 'back'; old.sigQ = null; } api.chosen = H || null; rune.to = 0;
+    if (H) { H.state = 'out'; view.p2.set(0.5, 1.5, 9.6); view.t2.set(0, 1.12, OATH.z); } else WIDE(); };
+  // show the hero of a class and sex: true when there is a model for it (it then walks out); the other sex at that place steps back and leaves
+  const loading = {};
+  api.has = (cls, sex) => !!HEROES[cls + '_' + sex];
+  api.show = async (cls, sex) => { const id = cls + '_' + sex; api.want = id; if (!HEROES[id]) { api.choose(null); return false; }
+    const H = heroes[id] || await (loading[id] = loading[id] || addHero(cls, id).then(h => { h.g.visible = false; return h; })); if (api.want !== id) return true;
+    for (const k in heroes) { const o = heroes[k]; if (o !== H && o.cls === cls && o.g.visible) { if (o.state === 'home') o.g.visible = false; else o.leave = true; } }
+    H.leave = false; H.g.visible = true; api.choose(H); return true; };
   const camYaw = H => yawTo(H.g.position.x, H.g.position.z, cam.position.x, cam.position.z);
   const walkTo = (H, dst, dt) => { const p = H.g.position, dx = dst.x - p.x, dz = dst.z - p.z, d = Math.hypot(dx, dz), want = yawTo(p.x, p.z, dst.x, dst.z);
     const turned = Math.abs(wrap(want - H.yaw)) < 0.5; H.yaw = ease(H.yaw, want, Math.min(1, dt * 5.5));
@@ -171,14 +187,15 @@ export async function mount(host, opt = {}) {
   const carry = H => { for (const u of H.up || []) { const w = u.w, c = w.curl == null ? 1.0 : w.curl, ax = w.cax || [0, 0, 1];
       for (const f of u.fing) f.quaternion.multiply(_q.setFromAxisAngle(_v.set(...ax), c)); for (const f of u.th) f.quaternion.multiply(_q.setFromAxisAngle(_v.set(...(w.tax || ax)), c * 0.45));
       H.root.updateMatrixWorld(true); u.b.getWorldPosition(_v); H.root.worldToLocal(_v); const k = 1 / H.root.scale.x; u.h.position.set(_v.x + w.p[0] * k, _v.y + w.p[1] * k, _v.z + w.p[2] * k); u.h.rotation.set(...w.r); } };
-  api.onStep = dt => { for (const k in heroes) { const H = heroes[k]; H.mx.update(dt); carry(H);
+  api.onStep = dt => { for (const k in heroes) { const H = heroes[k]; if (!H.g.visible) continue; H.mx.update(dt); carry(H);
       if (H.state === 'out') { if (walkTo(H, OATH, dt)) { H.state = 'settle'; H.v = 0; H.wait = 0.55; fade(H, 'idle', 0.35); rune.to = 1; } }
       else if (H.state === 'settle') { H.yaw = ease(H.yaw, camYaw(H), Math.min(1, dt * 4)); H.wait -= dt; if (H.wait <= 0 && Math.abs(wrap(camYaw(H) - H.yaw)) < 0.12) { H.state = 'show'; H.sigQ = H.sig.slice(); H.wait = 0; } }
       else if (H.state === 'show') { H.yaw = ease(H.yaw, camYaw(H), Math.min(1, dt * 3)); const a = H.act[H.cur];
         if (H.cur === 'idle' || (a && a.loop === THREE.LoopOnce && a.time >= a.getClip().duration - 0.32)) { if (H.sigQ && H.sigQ.length) fade(H, H.sigQ.shift(), 0.28, true); else if (H.cur !== 'idle') { fade(H, 'idle', 0.4); H.state = 'ready'; } else H.state = 'ready'; } }
       else if (H.state === 'ready') { H.yaw = ease(H.yaw, camYaw(H), Math.min(1, dt * 2)); }
       else if (H.state === 'back') { if (H.cur !== 'walk' && H.cur !== 'idle') fade(H, 'idle', 0.25); if (walkTo(H, H.home, dt)) { H.state = 'turn'; H.v = 0; fade(H, 'idle', 0.35); } }
-      else if (H.state === 'turn') { H.yaw = ease(H.yaw, H.homeYaw, Math.min(1, dt * 4)); if (Math.abs(wrap(H.homeYaw - H.yaw)) < 0.03) H.state = 'home'; }
+      else if (H.state === 'turn') { H.yaw = ease(H.yaw, H.homeYaw, Math.min(1, dt * 4)); if (Math.abs(wrap(H.homeYaw - H.yaw)) < 0.03) { H.state = 'home'; if (H.leave) { H.leave = false; H.g.visible = false; } } }
       H.g.rotation.y = H.yaw; } };
+  if (opt.residents !== false) await Promise.all((opt.residents || ['knight_f', 'archer_m', 'mage_f']).map(id => addHero(id.split('_')[0], id)));
   return api;
 }
