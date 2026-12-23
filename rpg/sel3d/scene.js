@@ -150,6 +150,12 @@ export async function mount(host, opt = {}) {
     const foot = root.getObjectByName('foot_l') || root.getObjectByName('ball_l'), W = act.walk.getClip(); let speed = 1.3;
     if (foot) { act.idle.stop(); act.walk.play(); let mn = 1e9, mxz = -1e9; const v = new THREE.Vector3(); for (let i = 0; i < 24; i++) { mx.setTime(W.duration * i / 24); root.updateMatrixWorld(true); foot.getWorldPosition(v); mn = Math.min(mn, v.z); mxz = Math.max(mxz, v.z); } speed = 2 * (mxz - mn) / W.duration; act.walk.stop(); mx.setTime(0); act.idle.play(); }
     const hm = HOME[cls], H = { cls, id, g, root, mx, act, speed, cur: 'idle', state: 'home', yaw: hm[2], home: new THREE.Vector3(hm[0], 0, hm[1]), homeYaw: hm[2], v: 0, sig: o.sig || ['atk'], wait: 0, head: root.getObjectByName('Head'), neck: root.getObjectByName('neck_01'), look: 0 };
+    // gear in the hands: a 4x4 from the rig's mount table, or a grip (position, rotation) in the hand bone's space
+    for (const w of o.gear || []) { const b = root.getObjectByName(w.bone); if (!b) continue; const wg = (await glb('w/' + w.file)).scene; sh(wg); const h = new THREE.Group(); h.add(wg);
+      // carried upright: the weapon keeps its own bearing in the hero's frame and only follows the fist; the fingers of that hand close on it
+      if (w.up) { root.add(h); const sd = w.bone.slice(-1), fing = []; for (const f of ['index', 'middle', 'ring', 'pinky']) for (const n of ['01', '02', '03']) { const fb = root.getObjectByName(`${f}_${n}_${sd}`); if (fb) fing.push(fb); } const th = ['01', '02', '03'].map(n => root.getObjectByName(`thumb_${n}_${sd}`)).filter(Boolean);
+        (H.up = H.up || []).push({ h, b, w, fing, th }); continue; }
+      if (w.m) { h.matrixAutoUpdate = false; h.matrix.fromArray(w.m); } else { h.position.set(...w.p); h.rotation.set(...w.r); if (w.s) h.scale.setScalar(w.s); } b.add(h); (H.gear = H.gear || {})[w.file] = h; }
     act.idle.time = Math.random() * 2; g.position.copy(H.home); g.rotation.y = H.yaw; sc.add(g); heroes[cls] = H; return H; };
   const fade = (H, name, d = 0.3, once) => { if (H.cur === name && !once) return; const a = H.act[name], b = H.act[H.cur]; if (!a) return; a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = !!once; a.setEffectiveTimeScale(1).setEffectiveWeight(1); a.play(); if (b && b !== a) b.crossFadeTo(a, d, false); H.cur = name; };
   api.chosen = null;
@@ -161,7 +167,11 @@ export async function mount(host, opt = {}) {
     const vmax = H.speed * Math.min(1, d / 0.55 + 0.25), tv = turned ? vmax : 0; H.v += (tv - H.v) * Math.min(1, dt * 4.5);
     if (H.v > 0.08) { fade(H, 'walk', 0.28); H.act.walk.setEffectiveTimeScale(Math.max(0.35, H.v / H.speed)); }
     const st = Math.min(d, H.v * dt); if (d > 1e-4) { p.x += dx / d * st; p.z += dz / d * st; } return d < 0.04; };
-  api.onStep = dt => { for (const k in heroes) { const H = heroes[k]; H.mx.update(dt);
+  const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
+  const carry = H => { for (const u of H.up || []) { const w = u.w, c = w.curl == null ? 1.0 : w.curl, ax = w.cax || [0, 0, 1];
+      for (const f of u.fing) f.quaternion.multiply(_q.setFromAxisAngle(_v.set(...ax), c)); for (const f of u.th) f.quaternion.multiply(_q.setFromAxisAngle(_v.set(...(w.tax || ax)), c * 0.45));
+      H.root.updateMatrixWorld(true); u.b.getWorldPosition(_v); H.root.worldToLocal(_v); const k = 1 / H.root.scale.x; u.h.position.set(_v.x + w.p[0] * k, _v.y + w.p[1] * k, _v.z + w.p[2] * k); u.h.rotation.set(...w.r); } };
+  api.onStep = dt => { for (const k in heroes) { const H = heroes[k]; H.mx.update(dt); carry(H);
       if (H.state === 'out') { if (walkTo(H, OATH, dt)) { H.state = 'settle'; H.v = 0; H.wait = 0.55; fade(H, 'idle', 0.35); rune.to = 1; } }
       else if (H.state === 'settle') { H.yaw = ease(H.yaw, camYaw(H), Math.min(1, dt * 4)); H.wait -= dt; if (H.wait <= 0 && Math.abs(wrap(camYaw(H) - H.yaw)) < 0.12) { H.state = 'show'; H.sigQ = H.sig.slice(); H.wait = 0; } }
       else if (H.state === 'show') { H.yaw = ease(H.yaw, camYaw(H), Math.min(1, dt * 3)); const a = H.act[H.cur];
