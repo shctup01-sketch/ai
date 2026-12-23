@@ -9,7 +9,9 @@ test('master account: skills and gear on every character, once, and only there',
   const db = new Db(':memory:'), api = new Api({ cfg: {}, db, ipOf: () => '1.2.3.4' }), srv = http.createServer((q, s) => { if (!api.handle(q, s)) { s.writeHead(404); s.end(); } }); await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
   const call = async (m, p, body, tok) => (await fetch(`http://127.0.0.1:${srv.address().port}${p}`, { method: m, headers: Object.assign({ 'content-type': 'application/json' }, tok ? { authorization: 'Bearer ' + tok } : {}), body: body ? JSON.stringify(body) : undefined })).json();
   try {
-    const A = (await call('POST', '/api/register', { id: 'boss01', pw: 'abc123' })).tok, B = (await call('POST', '/api/register', { id: 'hero01', pw: 'abc123' })).tok, all = async t => (await call('GET', '/api/me', null, t)).chars.map(c => Object.assign(JSON.parse(c.data), { cid: c.cid }));
+    // the owner's id cannot be signed up for, in any spelling; an account made before still logs in
+    for (const id of ['boss01', ' BOSS01 ']) assert.equal((await call('POST', '/api/register', { id, pw: 'abc123' })).err, 'id_taken'); assert.ok(!db.account('boss01')); await db.register('boss01', 'abc123');
+    const A = (await call('POST', '/api/login', { id: 'boss01', pw: 'abc123' })).tok, B = (await call('POST', '/api/register', { id: 'hero01', pw: 'abc123' })).tok, all = async t => (await call('GET', '/api/me', null, t)).chars.map(c => Object.assign(JSON.parse(c.data), { cid: c.cid }));
     let n = 0; for (const ch of ['knight_m', 'archer_f', 'mage_m', 'druid_f']) { const r = await call('POST', '/api/char', { srv: 'draen', ch, nm: '주인' + ++n, data: {} }, A); assert.ok(r.cid, JSON.stringify(r)); }
     await call('POST', '/api/char', { srv: 'draen', ch: 'knight_m', nm: '손님', data: { mst: 0 } }, B);
     const L = await all(A); assert.equal(L.length, 4);

@@ -107,6 +107,7 @@ class Api {
       if (p === '/api/register') {
         if (id === 'tester' || NAME_BAN.test(id)) return this.send(res, 400, { err: 'id_banned' });
         if (!pwOk(b.pw)) return this.send(res, 400, { err: 'bad_pw' });
+        if (Master.isMaster(id)) return this.send(res, 409, { err: 'id_taken' });   /* the owner's id is never given out: only the account that already exists is the master one */
         // a closed test: a new account needs an invitation code (invite.js); the place on the code is taken first and given back if the account is not made
         const inv = this.invite && this.invite.only ? this.invite : null; let took = null;
         if (inv) { if (this.db.q.accGet.get(id)) return this.send(res, 409, { err: 'id_taken' }); took = inv.take(b.code); if (took.err) return this.send(res, 403, took); }
