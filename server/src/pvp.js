@@ -11,7 +11,7 @@
 //                      back without blame) · 2 카오틱 (성향 below zero: red, anyone may strike without blame).
 //   a fall             by anyone's hand or a monster's, one thing from the bag or the body may fall to the ground for whoever picks it up:
 //                      카오틱 (below zero) always; at full 라우풀 (+32767) never; in between by a small chance that shrinks as 성향 rises
-//                      (DROP_LAW at 0, down to nothing at the top). A 카오틱 also loses part of the level's EXP. The first levels
+//                      (DROP_LAW at 0, down to nothing at the top). Everyone loses part of the level's EXP: 5 %, a 카오틱 10 %, at -32767 15 %. The first levels
 //                      (below MIN_LV) drop nothing.
 //
 // The numbers are settings (config.js PVP_*): they are read once at start.
@@ -23,7 +23,7 @@ const clampAl = v => Math.max(-AL_MAX, Math.min(AL_MAX, Math.round(+v || 0)));
 function settings(cfg) { cfg = cfg || {}; const n = (k, d) => { const v = +cfg[k]; return Number.isFinite(v) ? v : d; };
   return { on: String(cfg.PVP == null ? '1' : cfg.PVP) !== '0', minLv: Math.max(1, n('PVP_MIN_LV', 16)), purple: Math.max(5, n('PVP_PURPLE_S', 60)), pkPen: Math.max(1, n('PVP_PK_PEN', 3000)),
     dmg: Math.max(0, Math.min(2, n('PVP_DMG', 1))), range: 18, dropLaw: Math.max(0, Math.min(1, n('PVP_DROP_LAW', 0.1))), dropChaos: Math.max(0, Math.min(1, n('PVP_DROP_CHAOS', 1))),
-    expLoss: Math.max(0, Math.min(0.5, n('PVP_EXP_LOSS', 0.05))), hunt: Math.max(0, n('PVP_HUNT_GAIN', 1)) }; }
+    expLoss: Math.max(0, Math.min(0.5, n('PVP_EXP_LOSS', 0.05))), expChaos: Math.max(0, Math.min(0.5, n('PVP_EXP_LOSS_CHAOS', 0.1))), expFull: Math.max(0, Math.min(0.5, n('PVP_EXP_LOSS_FULL', 0.15))), hunt: Math.max(0, n('PVP_HUNT_GAIN', 1)) }; }
 
 // the name others see: 2 카오틱, 1 보라, 0 평범
 const status = (al, purT, now) => al < 0 ? 2 : purT > now ? 1 : 0;
@@ -38,9 +38,11 @@ function blow(v, def, S, R) { def = def || {}; if (R() * 100 < Math.min(60, def.
 
 // what may fall: gear and goods that can change hands. Never cash-shop things, test gear, or the counters (potions on the belt, scrolls)
 const mayFall = b => { const it = b && IT[b.id]; return !!it && !it.cb && !it.tw && !CNT[b.id] && !/^bl_test$/.test(b.id); };
+const expShare = (al, S) => al <= -AL_MAX ? S.expFull : al < 0 ? S.expChaos : S.expLoss;
 // a fall, written into the saved character d. Returns { exp, drop: {id, n, e} | null }
 function fall(d, S, R) { const sv = d._sv = d._sv || {}, al = +sv.al || 0, out = { exp: 0, drop: null }; if (int(d.lv) < S.minLv) return out;
-  const lose = al < 0 ? Math.min(+d.exp || 0, Math.floor((NEED[int(d.lv)] || 0) * S.expLoss)) : 0; if (lose > 0) { d.exp = (+d.exp || 0) - lose; out.exp = lose; }
+  /* EXP: a share of what the level needs - 0 and above expLoss, 카오틱 expChaos, at the very bottom (-32767) expFull; never below the level's own start, so no level is lost */
+  const lose = Math.min(+d.exp || 0, Math.floor((NEED[int(d.lv)] || 0) * expShare(al, S))); if (lose > 0) { d.exp = (+d.exp || 0) - lose; out.exp = lose; }
   if (R() < dropChance(al, S)) { const L = []; (Array.isArray(d.bag) ? d.bag : []).forEach((b, i) => { if (mayFall(b)) L.push(['bag', i]); }); for (const s in d.eq && typeof d.eq === 'object' ? d.eq : {}) if (mayFall(d.eq[s])) L.push(['eq', s]);
     if (L.length) { const [w, k] = L[Math.floor(R() * L.length) % L.length], b = w === 'bag' ? d.bag[k] : d.eq[k], st = IT[b.id].st, n = st ? Math.max(1, Math.min(int(b.n) || 1, 100)) : 1;
       if (w === 'eq') delete d.eq[k]; else if (st && (int(b.n) || 1) > n) b.n = int(b.n) - n; else d.bag.splice(k, 1);
@@ -48,4 +50,4 @@ function fall(d, S, R) { const sv = d._sv = d._sv || {}, al = +sv.al || 0, out =
       out.drop = { id: b.id, n, e }; } }
   if (out.exp || out.drop) sv.gs = (sv.gs || 0) + 1; return out; }
 
-module.exports = { settings, status, afterKill, afterHunt, dropChance, blow, fall, mayFall, clampAl, AL_MAX };
+module.exports = { settings, status, afterKill, afterHunt, dropChance, expShare, blow, fall, mayFall, clampAl, AL_MAX };

@@ -280,7 +280,7 @@ class Live {
   pvpKill(k, q, now, fair) { const S = this.pvp, al = PVP.afterKill(k.al || 0, fair ? 1 : 0, S);
     if (al !== (k.al || 0)) { this.alSave(k, d => { d._sv.al = al; d._sv.pk = (d._sv.pk | 0) + 1; }); this.alSet(k, al, now); }
     this.around(k.realm.id, q.x / 100, q.z / 100, 45, { t: 'pk', k: k.nm, v: q.nm, f: fair ? 1 : 0 }); this.down(q); }
-  // a fall, by anyone's hand or a monster's: one thing may drop where they fell (카오틱 always, full 라우풀 never: pvp.js), and a 카오틱 loses part of the level's EXP. Once per fall
+  // a fall, by anyone's hand or a monster's: one thing may drop where they fell (카오틱 always, full 라우풀 never: pvp.js), and part of the level's EXP is lost (more for a 카오틱). Once per fall
   fell(p, now) { if (!this.pvp.on || !p.realm || !p.realm.wild || (p.lvS || 1) < this.pvp.minLv || now - (p.fellT || -1e9) < 5) return; p.fellT = now;
     const out = this.alSave(p, d => PVP.fall(d, this.pvp, this.R)); if (!out || (!out.exp && !out.drop)) return;
     this.send(p, { t: 'pl', exp: out.exp, id: out.drop ? out.drop.id : '', n: out.drop ? out.drop.n : 0 });

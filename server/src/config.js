@@ -41,7 +41,9 @@ module.exports = {
   PVP_DMG: num('PVP_DMG', 1),                   // a blow on a player, as a share of the same blow on a monster
   PVP_DROP_LAW: num('PVP_DROP_LAW', 0.1),       // chance one at 성향 0 drops a thing on falling; shrinks in a straight line to 0 at full 라우풀 (+32767)
   PVP_DROP_CHAOS: num('PVP_DROP_CHAOS', 1),     // chance a fallen 카오틱 drops a thing (1: always)
-  PVP_EXP_LOSS: num('PVP_EXP_LOSS', 0.05),      // share of the level's EXP a fallen 카오틱 loses
+  PVP_EXP_LOSS: num('PVP_EXP_LOSS', 0.05),      // share of the level's EXP lost on falling at 성향 0 and above
+  PVP_EXP_LOSS_CHAOS: num('PVP_EXP_LOSS_CHAOS', 0.1),   // ... by a 카오틱 (below zero)
+  PVP_EXP_LOSS_FULL: num('PVP_EXP_LOSS_FULL', 0.15),    // ... at the very bottom (-32767)
   PVP_HUNT_GAIN: num('PVP_HUNT_GAIN', 1),       // 성향 gained per monster level killed
   CASH_TEST: str('CASH_TEST', '0'),             // 0 (default): no free top-ups; 1: the cash shop hands out free test top-ups - only ever on a closed test server
 };
