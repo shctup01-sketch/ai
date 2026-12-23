@@ -5,3 +5,6 @@
 - 만드는 법: `python tools/fx/meteor.py <폴더>` (bpy 필요. 땅을 3D로 파서 게임과 같은 카메라 각도·햇빛으로 렌더) → `python3 tools/fx/meteor_pack.py <폴더>`
 - 게임은 메테오를 처음 쓸 때만 이 그림을 받는다. 아직 못 받았으면 예전 그을음 자국으로 대신 보인다.
 - 범위(8m)·대미지·대기 시간은 `meteorAt`에 있고, 보이는 것만 `meteorLand` · `metHole` · `meteorImpact` · `metSmoke`가 그린다.
+
+## 플레임 필라 (rpg/fx/pillar.webp)
+All self-made. The fire is a 3D gas simulation of our own (`tools/fx/pillar_sim.py`, numpy/scipy, `Q=1.15`), the split ground a Cycles render (`tools/fx/pillar.py`), packed by `tools/fx/pillar_pack.py`. The game draws one stored picture a frame; the old drawing remains as the stand-in until the file has arrived.
