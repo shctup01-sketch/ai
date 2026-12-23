@@ -652,6 +652,7 @@ b.hi { color: #ffd36a !important; }
 .detc { flex: 1 1 auto; display: flex; align-items: center; gap: 7px; padding: 8px 10px; font: inherit; font-size: 12.5px; color: #cfc3a6; background: rgba(0,0,0,.35); border: 1px solid rgba(160,132,82,.35); border-radius: 4px; cursor: pointer; white-space: nowrap; }
 .detc i { flex: none; width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid #a08452; box-sizing: border-box; }
 .detc.off { opacity: .5; }
+.auh { margin: 12px 0 2px; font-size: 13px; color: #d6ac5c; letter-spacing: .04em; }
 .detc.on { color: #f3e7c8; border-color: #d6ac5c; background: rgba(120,90,40,.28); }
 .detc.on i { background: radial-gradient(circle, #f0cf82 0 42%, transparent 48%); border-color: #f0cf82; }
 .dlg .toggle { display: flex; justify-content: space-between; align-items: center; padding: 8px 2px; font-size: 13.5px; border-bottom: 1px solid rgba(160,132,82,.18); }
@@ -3550,25 +3551,25 @@ const LEAFC = {}; function leafCv(col) { let cv = LEAFC[col]; if (!cv) { cv = LE
 function leaf(c, X, Y, s, rot, al, col) { if (al <= 0.01 || c === NUL) return; c.save(); c.globalAlpha = Math.min(1, al); c.translate(X, Y); c.rotate(rot); c.scale(1, 0.5 + 0.5 * Math.abs(Math.cos(rot * 1.3))); c.drawImage(leafCv(col), -s / 2, -s / 2, s, s); c.restore(); }
 
 // ================= player actions =================
-function nearestMob(maxD, wolvesOnly, pref, screen, only) { let best = null, bd = maxD; for (const m of mobs) { if (m.dead || (wolvesOnly && m.kind !== 'wolf') || (only && m.type !== only) || (P.auto && m.noT > clock)) continue; if (screen) { const [X, Y] = toScr(m.x, m.z, 0.5); if (X < 0 || Y < 0 || X > innerWidth || Y > innerHeight) continue; } const d = Math.hypot(m.x - P.x, m.z - P.z) * (pref && m.type !== pref ? 3 : 1); if (d < bd) { bd = d; best = m; } } return best; }
+function nearestMob(maxD, wolvesOnly, pref, screen, only) { let best = null, bd = maxD; for (const m of mobs) { if (m.dead || (wolvesOnly && m.kind !== 'wolf') || (only && m.type !== only) || (P.auto && (m.noT > clock || auSkip(m)))) continue; if (screen) { const [X, Y] = toScr(m.x, m.z, 0.5); if (X < 0 || Y < 0 || X > innerWidth || Y > innerHeight) continue; } const d = Math.hypot(m.x - P.x, m.z - P.z) * (pref && m.type !== pref ? 3 : 1); if (d < bd) { bd = d; best = m; } } return best; }
 // auto battle with nothing on screen: walk on and look. First toward the nearest monster the game knows of (within reach of where the
 // hunt began), else a few strides in a fresh direction (keeping the last heading, turning back toward the start when too far out), never
 // out of this hunting ground and never in a town. Any monster that comes on screen ends the walk at once (the target pick above runs each frame).
 const ROAM_LEASH = 55;
-function roamStep(dt) {
+function roamStep(dt) { const LEASH = au('rng') || ROAM_LEASH;   /* the hunting range chosen in the auto battle settings, else the usual leash */
   if (P.goal && P.roam) return;   // still walking
   if (ZN && ZN.safe) return;
-  if (!P.ahome || Math.hypot(P.x - P.ahome[0], P.z - P.ahome[1]) > ROAM_LEASH + 20 || (WORLD && !inOld(P.x, P.z, 0) && wZone(P.x, P.z) !== wZone(P.ahome[0], P.ahome[1]))) P.ahome = [P.x, P.z];   // the hunt starts again where the hero now is (after a teleport, a return scroll or a walk to another ground with auto on, the old start would box every stride in)
+  if (!P.ahome || Math.hypot(P.x - P.ahome[0], P.z - P.ahome[1]) > LEASH + 20 || (WORLD && !inOld(P.x, P.z, 0) && wZone(P.x, P.z) !== wZone(P.ahome[0], P.ahome[1]))) P.ahome = [P.x, P.z];   // the hunt starts again where the hero now is (after a teleport, a return scroll or a walk to another ground with auto on, the old start would box every stride in)
   if ((P.roamT = (P.roamT || 0) - dt) > 0) return;
   const zq = WORLD && !inOld(P.x, P.z, 0) ? wZone(P.ahome[0], P.ahome[1]) : null, same = (x, z) => !zq || wZone(x, z) === zq;
-  const ok = (x, z) => same(x, z) && !blocked(x, z, 0.4) && Math.hypot(x - P.ahome[0], z - P.ahome[1]) < ROAM_LEASH;
+  const ok = (x, z) => same(x, z) && !blocked(x, z, 0.4) && Math.hypot(x - P.ahome[0], z - P.ahome[1]) < LEASH;
   let best = null, bd = 70;
-  for (const m of mobs) { if (m.dead || m.kind !== 'wolf' || m.spawnT > 0) continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < bd && same(m.x, m.z) && Math.hypot(m.x - P.ahome[0], m.z - P.ahome[1]) < ROAM_LEASH + 15) { bd = d; best = m; } }
+  for (const m of mobs) { if (m.dead || m.kind !== 'wolf' || m.spawnT > 0) continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < bd && same(m.x, m.z) && Math.hypot(m.x - P.ahome[0], m.z - P.ahome[1]) < LEASH + 15) { bd = d; best = m; } }
   if (best) { const d = Math.max(bd, 0.01), k = Math.max(0, (d - 4) / d); goTo(P.x + (best.x - P.x) * k, P.z + (best.z - P.z) * k); P.roam = true; P.roamT = 0.4; return; }
   const away = Math.hypot(P.x - P.ahome[0], P.z - P.ahome[1]), home = Math.atan2(P.ahome[1] - P.z, P.ahome[0] - P.x);
   let h = P.rh != null ? P.rh : Math.random() * 6.283;
   for (let i = 0; i < 14; i++) {
-    const a = away > ROAM_LEASH * 0.7 && i < 6 ? home + (Math.random() - 0.5) * 1.6 : h + (Math.random() - 0.5) * (0.9 + i * 0.35), d = 10 + Math.random() * 14, x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d;
+    const a = away > LEASH * 0.7 && i < 6 ? home + (Math.random() - 0.5) * 1.6 : h + (Math.random() - 0.5) * (0.9 + i * 0.35), d = 10 + Math.random() * 14, x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d;
     if (!ok(x, z) || !ok((P.x + x) / 2, (P.z + z) / 2)) continue;
     P.rh = a; goTo(x, z); P.roam = true; P.roamT = 0.6 + Math.random() * 0.8; return; }
   P.rh = Math.random() * 6.283; P.roamT = 0.5;   // boxed in: try another way next time
@@ -3645,7 +3646,7 @@ function updatePlayer(dt) {
   // quick-bar auto use (S.ar): a buff is recast when it has run out and a monster is near; any other skill fires whenever the current target is in reach
   // auto-use: skills with the longest cooldown go first, so one with no cooldown only fills the gaps (otherwise it takes every turn)
   if (!P.dead && P.anim !== 'skill' && !P.dash && !P.aim && !P.wantSkill && !sbOn('m_stop') && (P.arT = (P.arT || 0) - dt) <= 0) { P.arT = 0.25;
-    let T = null, near = null; for (const e of Object.keys(S.ar).sort((a, b) => ((SK[b] && SK[b].cd) || 0) - ((SK[a] && SK[a].cd) || 0))) { if (!S.ar[e] || !arOk(e) || !S.qs.includes(e) || SK[e].t > 0 || P.mp < skMp(SKI[e])) continue; const s = SKI[e];
+    let T = null, near = null; for (const e of Object.keys(S.ar).sort((a, b) => ((SK[b] && SK[b].cd) || 0) - ((SK[a] && SK[a].cd) || 0))) { if (!S.ar[e] || !arOk(e) || !S.qs.includes(e) || SK[e].t > 0 || P.mp < skMp(SKI[e]) || (P.auto && P.mp < ST.maxMp * au('mp') / 100)) continue; const s = SKI[e];
       if (T === null) { T = P.target && !P.target.dead && P.target.kind === 'wolf' && Math.hypot(P.target.x - P.x, P.target.z - P.z) < (CC.range || 2) + 8 ? P.target : 0; near = T || nearestMob(10, true) || 0; }
       if (s.sb ? (P.sb[e] > 0 || !near) : !T) continue; if (NET && !/^s[123]$/.test(e)) continue;
       AUTOQ = 1; try { if (/^s[123]$/.test(e)) useSkill(e); else castSk(e); } finally { AUTOQ = 0; } if (SK[e].t > 0 || P.wantSkill || P.anim === 'skill') break; } }
@@ -3653,15 +3654,17 @@ function updatePlayer(dt) {
   if (P.auto && !P.dead && (!P.goal || P.roam) && !P.pick && P.anim !== 'pick') {
     if (P.target && !P.target.dead && !P.engage && !P.dash) P.engage = true;   // a move, a dash (blink, roll) or a hand-picked target dropped the engagement: auto battle takes the target up again instead of standing still
     /* between fights auto battle bends for Ruen lying within 9 m (items stay a hand job: the Z button / clicking them). The golden fox, when out, fetches it instead */
-    if (!P.pick && (!P.target || P.target.dead) && !PET) { let g = null, gd = 9; for (const d of drops) { if (d.id !== 'gold' || d.t < DPOP || d.no) continue; const k = Math.hypot(d.tx - P.x, d.tz - P.z); if (k < gd) { gd = k; g = d; } } if (g) { P.target = null; startPick(g, 0); } }
+    if (!P.pick && (!P.target || P.target.dead)) { let g = null, gd = 9; for (const d of drops) { if (d.t < DPOP || d.no || !auWant(d)) continue; const k = Math.hypot(d.tx - P.x, d.tz - P.z); if (k < gd) { gd = k; g = d; } } if (g && g.id !== 'gold' && bagUsed() >= bagN() && !cGet(g.id)) g = auFull(g); if (g) { P.target = null; startPick(g, 0); } }
     /* the running quest's monster comes first: any of them within 40 m (on screen or just off it) before whatever else is on screen */
-    if (!P.pick && (!P.target || P.target.dead)) { const q = curQ(), pref = S.qa && q && q.ev !== 'scare' && S.qn < qGoal() ? q.ev : null; P.target = (pref && nearestMob(40, true, null, false, pref)) || nearestMob(1e9, true, pref, true); /* TEMP (auto-hunt still under consideration): any monster on screen, was nearestMob(16, true, pref) */ if (P.target) { P.engage = true; if (P.roam) { P.roam = false; P.goal = null; P.path = null; } } else roamStep(dt); }
+    if (!P.pick && (!P.target || P.target.dead)) { const q = curQ(), pref = S.qa && q && q.ev !== 'scare' && S.qn < qGoal() ? q.ev : null; P.target = (pref && nearestMob(40, true, null, false, pref)) || (au('tg') === 'aggro' && auAggro()) || nearestMob(1e9, true, pref, true); /* TEMP (auto-hunt still under consideration): any monster on screen, was nearestMob(16, true, pref) */ if (P.target) { P.engage = true; if (P.roam) { P.roam = false; P.goal = null; P.path = null; } } else roamStep(dt); }
     if (P.target && P.engage) { const ctr = CC.range ? P.target : P; let near = 0; for (const m of mobs) if (!m.dead && Math.hypot(m.x - ctr.x, m.z - ctr.z) < 3) near++; /* auto battle is plain attacks only; a mage also fires the single-target spells it has on the quick bar (fireball, frost bolt) */
-      if (CID === 'mage' && !P.wantSkill && P.anim !== 'skill' && (P.aqT = (P.aqT || 0) - dt) <= 0) { P.aqT = 0.3; for (const id of AUTO1) { const s = SKI[id]; if (!s || !known(id) || !S.qs.includes(id) || SK[id].t > 0 || P.mp < skMp(s) + 10) continue; if (id === 's1') { P.wantSkill = 's1'; break; } AUTOQ = 1; let ok = false; try { ok = castSk(id); } finally { AUTOQ = 0; } if (ok) break; } } }
+      if (CID === 'mage' && !P.wantSkill && P.anim !== 'skill' && (P.aqT = (P.aqT || 0) - dt) <= 0) { P.aqT = 0.3; for (const id of AUTO1) { const s = SKI[id]; if (!s || !known(id) || !S.qs.includes(id) || SK[id].t > 0 || P.mp < skMp(s) + 10 || P.mp < ST.maxMp * au('mp') / 100) continue; if (id === 's1') { P.wantSkill = 's1'; break; } AUTOQ = 1; let ok = false; try { ok = castSk(id); } finally { AUTOQ = 0; } if (ok) break; } } }
   }
-  if (P.auto && !P.dead && potN() <= 0) potOut();   /* no health potion left: auto battle ends, by a return scroll when one is held */
-  if (P.auto && !P.dead && P.hp < ST.maxHp * 0.4 && SK.pot.t <= 0) hqUse();   // the HP slot's potion
-  if (P.auto && !P.dead && P.target && P.engage) { const k = { knight: 'c', archer: 'h', mage: 'w' }[CID]; if (S.bf[k] <= 0 && S.bp[k] > 0 && bpOk(k)) drink(k); }
+  if (P.auto && !P.dead && potN() <= 0 && au('out') !== 'go') potOut();   /* no health potion left: auto battle ends, by a return scroll when one is held */
+  if (P.auto && !P.dead && au('flee') && P.hp < ST.maxHp * au('flee') / 100 && !ZN.safe && have('tp_home') > 0) auHome('체력이 위험해 마을로 귀환합니다.');
+  if (P.auto && !P.dead && CID === 'archer' && DRU && au('sum')) auSum(dt);
+  if (P.auto && !P.dead && P.hp < ST.maxHp * au('hp') / 100 && SK.pot.t <= 0) hqUse();   // the HP slot's potion
+  if (P.auto && !P.dead && P.target && P.engage) { const k = { knight: 'c', archer: 'h', mage: 'w' }[CID]; if (au('bp') && S.bf[k] <= 0 && S.bp[k] > 0 && bpOk(k)) drink(k); }
   const j = joy.on ? [joy.dx, joy.dy] : keyVec(), manual = Math.hypot(j[0], j[1]) > 0.15 && !P.dead && !P.dash && !P.aim && !sbOn('m_stop'), free = (P.anim === 'idle' || P.anim === 'walk' || P.rv != null) && !P.dash && !P.aim && !sbOn('m_stop');
   if (manual) { P.engage = false; P.wantSkill = null; P.goal = null; P.path = null; P.talk = null; P.pick = null; P.roam = false; P.ahome = null; }
   if (!P.dead && free) {
@@ -5754,7 +5757,8 @@ function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CAS
   else if (kind === 'job') h = jobHtml();
   else if (kind === 'menu' || kind === 'char' || kind === 'bag') h = invHtml();
   else if (kind === 'look') h = lookHtml();
-  else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">변신 · 외형 <button class="btn" data-a="look">변신의 서</button></div><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">배경음 <button class="btn" data-a="bgm">${SND.label('bgm')}</button></div><div class="toggle">효과음 <button class="btn" data-a="sfx">${SND.label('sfx')}</button></div><div class="toggle det"><span>몬스터 감지</span><div class="detl">${DETN.map((t, i) => `<button class="detc${detV() === i ? ' on' : ''}${detOk() ? '' : ' off'}" data-a="det_${i}"><i></i>${t}</button>`).join('')}</div><small>${detOk() ? '' : '캐시 상점에서 「변신의 서」를 산 캐릭터만 고를 수 있어요. '}우두머리(보스)는 이 설정과 상관없이 늘 먼저 공격해요. 내가 먼저 때린 몬스터는 언제나 반격해요.</small></div><div class="toggle">화면 방식 <button class="btn" data-a="ui">${UI.pc ? 'PC' : '모바일'}</button></div><div class="toggle">그래픽 품질 <button class="btn" data-a="gq">${GQ.N[GQ.v]}</button></div><div class="toggle">전체 화면 <button class="btn" data-a="fs">${FS.on() ? '켜짐' : '꺼짐'}</button></div><div class="toggle">바로가기 <button class="btn" data-a="inst">${INST.label()}</button></div><div class="toggle">게임 파일 저장 <button class="btn" data-a="keep">${(KEEP.size(), KEEP.label())}</button></div><div class="toggle">캐릭터 선택 <button class="btn" data-a="rechar">${gEsc(S.nm || CHR.name)}</button></div><div class="toggle">계정 ${gEsc(S.acc || '')} <button class="btn" data-a="logout">로그아웃</button></div><div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'auto') h = auHtml();
+  else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">자동 사냥 설정 <button class="btn" data-a="autoset">열기</button></div><div class="toggle">변신 · 외형 <button class="btn" data-a="look">변신의 서</button></div><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">배경음 <button class="btn" data-a="bgm">${SND.label('bgm')}</button></div><div class="toggle">효과음 <button class="btn" data-a="sfx">${SND.label('sfx')}</button></div><div class="toggle det"><span>몬스터 감지</span><div class="detl">${DETN.map((t, i) => `<button class="detc${detV() === i ? ' on' : ''}${detOk() ? '' : ' off'}" data-a="det_${i}"><i></i>${t}</button>`).join('')}</div><small>${detOk() ? '' : '캐시 상점에서 「변신의 서」를 산 캐릭터만 고를 수 있어요. '}우두머리(보스)는 이 설정과 상관없이 늘 먼저 공격해요. 내가 먼저 때린 몬스터는 언제나 반격해요.</small></div><div class="toggle">화면 방식 <button class="btn" data-a="ui">${UI.pc ? 'PC' : '모바일'}</button></div><div class="toggle">그래픽 품질 <button class="btn" data-a="gq">${GQ.N[GQ.v]}</button></div><div class="toggle">전체 화면 <button class="btn" data-a="fs">${FS.on() ? '켜짐' : '꺼짐'}</button></div><div class="toggle">바로가기 <button class="btn" data-a="inst">${INST.label()}</button></div><div class="toggle">게임 파일 저장 <button class="btn" data-a="keep">${(KEEP.size(), KEEP.label())}</button></div><div class="toggle">캐릭터 선택 <button class="btn" data-a="rechar">${gEsc(S.nm || CHR.name)}</button></div><div class="toggle">계정 ${gEsc(S.acc || '')} <button class="btn" data-a="logout">로그아웃</button></div><div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
   else h = `<h3>${{ event: '이벤트', gems: '캐시 충전', menu: '메뉴' }[kind] || '알림'}</h3><p>아직 준비 중인 기능이에요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   // re-rendering the same window keeps every scrolled box (bag grid, item info, shop list…) where it was
   const keep = dlgKind === kind && $('modal').classList.contains('on') ? [...d.querySelectorAll('*')].map((e, i) => e.scrollTop > 0 ? [e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim(), d.querySelectorAll(e.tagName).length && [...d.querySelectorAll(e.tagName)].indexOf(e), e.scrollTop] : null).filter(Boolean) : [];
@@ -5890,6 +5894,8 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'lookg') lookSwap();
   else if (k.startsWith('mor_')) morSet(k.slice(4));
   else if (/^det_[012]$/.test(k)) { if (!detOk()) { toast('캐시 상점에서 「변신의 서」를 산 캐릭터만 쓸 수 있어요'); return; } S.det = +k.slice(4); save(); if (LIV && LIV.up) livSend({ t: 'det', v: detV() }); openDlg('settings'); }
+  else if (k === 'autoset') openDlg('auto');
+  else if (k === 'au_reset' || k.startsWith('au_') || k.startsWith('auar_')) auAct(k);
   else if (k === 'names') { S.names = S.names ? 0 : 1; save(); openDlg('settings'); }
   else if (k === 'fs') { FS.toggle(); }
   else if (k === 'inst') INST.go();
@@ -5991,10 +5997,35 @@ function qPage(d) { S.qp = (S.qp + d + QR) % QR; $('qPgT').textContent = S.qp + 
 btn('qUp', () => qPage(-1)); btn('qDn', () => qPage(1)); $('qPgT').textContent = S.qp + 1;
 btn('aUp', () => abPage(-1)); btn('aDn', () => abPage(1)); $('aPgT').textContent = S.abp + 1;
 btn('bPg', () => { const a = document.querySelector('.act'), on = a.classList.toggle('pg2'); $('bPg').querySelector('b').textContent = on ? 2 : 1; });
-/* auto battle with no health potion left: it reads a return scroll to the town and stops; with no scroll either it only stops. Nothing is bought and it does not walk back */
-function potOut() { const home = !ZN.safe && have('tp_home') > 0; log(home ? '물약이 떨어져 마을로 귀환합니다.' : ZN.safe ? '체력 물약이 없어 자동 사냥을 멈춥니다.' : '물약과 귀환 주문서가 없어 자동 사냥을 멈춥니다.'); toast(home ? '물약이 떨어져 마을로 귀환합니다' : '물약이 없어 자동 사냥을 멈춥니다'); autoBtn(); P.target = null; P.goal = null; P.path = null; if (home) useItem('tp_home'); }
-function autoBtn() { P.auto = !P.auto; syncAuto(); P.ahome = null; if (!P.auto) { P.engage = false; P.wantSkill = null; if (P.roam) { P.roam = false; P.goal = null; P.path = null; } } log(P.auto ? '자동 전투를 시작합니다.' : '자동 전투를 멈춥니다.'); }
-btn('bAuto', autoBtn); btn('bLoot', lootBtn);
+/* ---- auto battle settings (S.au, kept with the character; AU0 holds what auto battle does when nothing was chosen). The window: auHtml, opened from the settings window or by a right click / long press on the auto battle button */
+const AU0 = { hp: 40, bp: 1, out: 'home', flee: 0, mp: 0, tg: 'near', boss: 0, rng: 0, pg: 1, pp: 0, pm: 0, pe: 0, pb: 0, full: 'stop', pvp: 'home', sum: 0 };
+const au = k => S.au && S.au[k] != null ? S.au[k] : AU0[k];
+function auStop(msg) { if (!P.auto) return; if (msg) { log(msg); toast(msg.replace(/\.$/, '')); } autoBtn(); P.target = null; P.goal = null; P.path = null; }
+function auHome(msg) { auStop(msg); useItem('tp_home'); }
+/* a monster auto battle leaves alone: an 우두머리 unless chosen (one already fighting the hero is still answered), and anything outside the chosen range from where the hunt began */
+function auSkip(m) { if (!au('boss') && isBoss(m) && m !== P.target && m.state !== 'chase') return true; const r = au('rng'); return !!(r && P.ahome && Math.hypot(m.x - P.ahome[0], m.z - P.ahome[1]) > r); }
+function auAggro() { let b = null, bd = 30; for (const m of mobs) { if (m.dead || m.kind !== 'wolf' || m.state !== 'chase' || m.noT > clock || auSkip(m)) continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < bd) { bd = d; b = m; } } return b; }
+/* what auto battle bends for: Ruen (the golden fox fetches it when out), and the kinds of things chosen */
+function auWant(d) { if (d.id === 'gold') return !!au('pg') && !PET; const it = IT[d.id]; if (!it) return false; return !!au(it.heal || it.mana || it.bp || (it.st && it.use && it.use !== 'learn') ? 'pp' : it.use === 'learn' ? 'pb' : it.st ? 'pm' : 'pe'); }
+function auFull(g) { const f = au('full'); if (f === 'go') { g.no = 1; return null; } if (f === 'home' && !ZN.safe && have('tp_home') > 0) auHome('가방이 가득 차 마을로 귀환합니다.'); else auStop('가방이 가득 차 자동 사냥을 멈춥니다.'); return null; }
+/* a druid's companions are called again when they are gone: the ones out when auto battle began, and any called since */
+function auSum(dt) { if ((P.sumT = (P.sumT || 0) - dt) > 0) return; P.sumT = 2; const W = P.sumW = P.sumW || []; for (const q of SUM) if (!q.dead && !W.includes(q.sum)) W.push(q.sum);
+  if (P.anim === 'skill' || P.wantSkill || P.dash || P.aim) return; for (const k of W) { const D = PETD[k], sk = D && D.sk; if (!sk || SUM.find(q => q.sum === k) || !known(sk) || SK[sk].t > 0 || P.mp < skMp(SKI[sk])) continue; AUTOQ = 1; try { castSk(sk); } finally { AUTOQ = 0; } break; } }
+/* no health potion left: by the setting it returns to the town and stops (a return scroll, when one is held), only stops, or hunts on. Nothing is bought and it does not walk back */
+function potOut() { const home = au('out') === 'home' && !ZN.safe && have('tp_home') > 0; if (home) auHome('물약이 떨어져 마을로 귀환합니다.'); else auStop(ZN.safe || au('out') === 'stop' ? '체력 물약이 없어 자동 사냥을 멈춥니다.' : '물약과 귀환 주문서가 없어 자동 사냥을 멈춥니다.'); }
+function auHtml() { const seg = (k, L) => `<div class="detl">${L.map(([v, t]) => `<button class="detc${au(k) === v ? ' on' : ''}" data-a="au_${k}_${v}"><i></i>${t}</button>`).join('')}</div>`, row = (t, k, L, hint) => `<div class="toggle det"><span>${t}</span>${seg(k, L)}${hint ? `<small>${hint}</small>` : ''}</div>`, yn = [[1, '켬'], [0, '끔']], pc = L => L.map(v => [v, v ? v + '%' : '끔']);
+  const sk = [...new Set(S.qs.filter(e => arOk(e)))], dru = CID === 'archer' && DRU;
+  return `<button class="x" data-a="close" aria-label="닫기" style="position:sticky;float:right;top:0;right:0;z-index:2">✕</button><h3>자동 사냥 설정</h3><p class="hint">이 캐릭터에만 적용되고 저장됩니다. 고르지 않으면 처음 값 그대로입니다.</p>
+  <h5 class="auh">물약</h5>${row('체력 물약을 마실 때', 'hp', [20, 30, 40, 50, 60, 70].map(v => [v, v + '% 아래']), '물약 칸에 올려 둔 물약을 마십니다.')}${row('전투 버프 물약 자동 사용', 'bp', yn, '용기 · 신속 · 지혜의 물약처럼 직업에 맞는 버프 물약을 싸울 때 다시 마십니다.')}
+  ${row('체력 물약이 다 떨어지면', 'out', [['home', '귀환 후 정지'], ['stop', '그 자리에서 정지'], ['go', '계속 사냥']], '귀환은 귀환 주문서가 있어야 합니다. 없으면 그 자리에서 멈춥니다.')}
+  <h5 class="auh">위험할 때</h5>${row('체력이 이만큼 아래면 귀환', 'flee', pc([0, 10, 20, 30]), '귀환 주문서를 읽고 자동 사냥을 멈춥니다.')}${row('다른 모험가에게 공격받으면', 'pvp', [['home', '귀환'], ['stop', '정지'], ['go', '계속 사냥']], '자동 사냥은 다른 모험가를 공격 대상으로 잡지 않습니다.')}
+  <h5 class="auh">스킬</h5><div class="toggle det"><span>자동으로 쓸 스킬</span><div class="detl">${sk.length ? sk.map(e => `<button class="detc${S.ar[e] ? ' on' : ''}" data-a="auar_${e}"><i></i>${SKI[e].n}</button>`).join('') : '<small>단축 칸에 스킬을 올리면 여기서 고를 수 있습니다.</small>'}</div><small>단축 칸에 올린 스킬만 고를 수 있습니다. 버프는 끝나면 다시 걸고, 공격 스킬은 대상이 닿는 거리에 있으면 씁니다.</small></div>${row('MP가 이만큼 남았을 때만 스킬 사용', 'mp', [[0, '항상'], [20, '20% 이상'], [40, '40% 이상'], [60, '60% 이상']])}${dru ? row('소환수가 쓰러지면 다시 부르기', 'sum', yn) : ''}
+  <h5 class="auh">사냥 대상</h5>${row('먼저 노릴 몬스터', 'tg', [['near', '가까운 몬스터'], ['aggro', '나를 쫓는 몬스터']])}${row('우두머리(보스) 공격', 'boss', [[0, '안 함'], [1, '함']], '「안 함」이어도 나를 쫓아오는 우두머리에게는 맞서 싸웁니다.')}${row('사냥 범위 (시작한 자리에서)', 'rng', [[0, '제한 없음'], [20, '20m'], [40, '40m']])}
+  <h5 class="auh">줍기</h5><div class="toggle det"><span>자동으로 주울 것</span><div class="detl">${[['pg', '루엔'], ['pp', '물약 · 주문서'], ['pm', '재료'], ['pe', '장비'], ['pb', '스킬북']].map(([k, t]) => `<button class="detc${au(k) ? ' on' : ''}" data-a="au_${k}_${au(k) ? 0 : 1}"><i></i>${t}</button>`).join('')}</div><small>싸움이 끝난 뒤 9m 안에 떨어진 것을 줍습니다.</small></div>${row('가방이 가득 차면', 'full', [['stop', '정지'], ['home', '귀환'], ['go', '줍지 않고 계속']])}
+  <div class="row" style="margin-top:10px"><button class="btn" data-a="au_reset">처음 값으로</button><button class="btn" data-a="close">닫기</button></div>`; }
+function auAct(k) { S.au = S.au && typeof S.au === 'object' ? S.au : {}; if (k === 'au_reset') S.au = {}; else if (k.startsWith('auar_')) { const e = k.slice(5); if (arOk(e)) { if (S.ar[e]) delete S.ar[e]; else S.ar[e] = 1; qPaint(); } } else { const m = /^au_([a-z]+)_(.+)$/.exec(k); if (!m || !(m[1] in AU0)) return; const v = /^\d+$/.test(m[2]) ? +m[2] : m[2]; if (typeof v !== typeof AU0[m[1]]) return; S.au[m[1]] = v; } P.sumW = null; SND.ui('click'); save(); openDlg('auto'); }
+function autoBtn() { P.auto = !P.auto; syncAuto(); P.ahome = P.auto && au('rng') ? [P.x, P.z] : null; P.sumW = null; if (!P.auto) { P.engage = false; P.wantSkill = null; if (P.roam) { P.roam = false; P.goal = null; P.path = null; } } log(P.auto ? '자동 전투를 시작합니다.' : '자동 전투를 멈춥니다.'); }
+btn('bAuto', autoBtn); $('bAuto').addEventListener('contextmenu', e => { e.preventDefault(); if (!P.dead) openDlg('auto'); }); btn('bLoot', lootBtn);
 
 // ================= button art (painted once into the round buttons) =================
 // archer and mage skill buttons: arrows / fire instead of the knight's blades
@@ -6328,7 +6359,7 @@ function pvAl(m) { const was = PV.pk; PV.al = m.v | 0; PV.pk = m.pk | 0; PV.pu =
   if (PV.pk !== was) log(PV.pk === 1 ? '먼저 공격해 이름이 보라색이 되었습니다. 그동안은 누구든 죄 없이 반격할 수 있습니다.' : PV.pk === 2 ? '성향이 카오틱이 되었습니다. 누구든 죄 없이 공격할 수 있고, 쓰러지면 경험치를 더 많이 잃고 물건을 반드시 떨어뜨립니다.' : was === 2 ? '성향이 회복되어 카오틱에서 벗어났습니다.' : '보라색 이름이 풀렸습니다.'); }
 function pvBlow(m, mult, kind) { if (m.dead || m.gone || !LIV || !LIV.on) return; const sk = mult >= 2 ? 's1' : mult > 1 ? 's2' : '', r = dmgRoll(m, sk); m.hitT = 0.35; m.pvK = r.crit ? 'crit' : kind === 'skill' ? 'skill' : 'hit'; livSend({ t: 'ph', L: [[m.id, r.v]] }); }
 function pvDealt(m) { const e = LIV.ents.get(m.id); if (!e) return; if (m.m > 0) { e.max = m.m; e.hp = Math.min(m.m, m.h); } addNum(e, m.v, m.v > 0 ? e.pvK || 'hit' : 'miss'); if (PV.sel === e) pvBar(e); }
-function pvTaken(m) { if (P.dead) return; const e = LIV.ents.get(m.id); if (!(m.v > 0)) { addNum(P, 0, 'miss'); return; } hurtPlayer(m.v, null); if (e && clock - (PV.hitT || 0) > 6) log(`${e.name}의 공격을 받고 있습니다!`); PV.hitT = clock; }
+function pvTaken(m) { if (P.dead) return; const e = LIV.ents.get(m.id); if (!(m.v > 0)) { addNum(P, 0, 'miss'); return; } hurtPlayer(m.v, null); if (e && clock - (PV.hitT || 0) > 6) log(`${e.name}의 공격을 받고 있습니다!`); PV.hitT = clock; if (P.auto && !P.dead && au('pvp') !== 'go') { if (au('pvp') === 'home' && !ZN.safe && have('tp_home') > 0) auHome('다른 모험가의 공격을 받아 마을로 귀환합니다.'); else auStop('다른 모험가의 공격을 받아 자동 사냥을 멈춥니다.'); } }
 function pvNo(m) { const t = PVNO[m.c]; if (t) toast(t.replace('{ml}', PV.ml)); if (P.target && P.target.kind === 'pc' && P.target.id === m.id && m.c !== 'far' && m.c !== 'wall') { P.target = null; P.engage = false; } }
 function pvFell(m) { log(m.f ? `${m.k}이(가) ${m.v}을(를) 쓰러뜨렸습니다.` : `${m.k}이(가) 죄 없는 ${m.v}을(를) 쓰러뜨렸습니다.`); }
 function pvLost(m) { const L = []; if (m.exp > 0) L.push(`경험치 ${fmt(m.exp)}`); if (m.id && IT[m.id]) L.push(`${IT[m.id].n}${m.n > 1 ? ' ' + m.n + '개' : ''}`); if (L.length) log(`쓰러지면서 ${L.join(', ')}을(를) 잃었습니다.${m.id && !(PV.al < 0) ? ' (성향이 최대가 되면 물건을 떨어뜨리지 않습니다)' : ''}`); save(); }
