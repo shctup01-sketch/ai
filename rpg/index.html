@@ -8,6 +8,47 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#070605">
 <title>하르벤 마을</title>
+<script>
+/* The game is always seen lying down (landscape), however a phone is held. A page may turn the screen itself only in full screen, and a browser may refuse; so on a phone
+   this page is only a frame: the game runs inside it (the same address, fr=1) and the frame is laid on its side while the screen stands upright. Inside, everything is a
+   plain landscape page - sizes, touches, windows and scrolling need to know nothing of it. The frame also stays when the game reloads itself, so full screen (and with it
+   the turned screen) is not lost on the way from the character list into the game. A computer with a mouse never gets the frame. */
+(function () {
+  var W = window, D = document, up = null; try { if (W.parent !== W && W.parent.__SH) up = W.parent.__SH; } catch (e) {}
+  if (up) { W.__HOST = W.parent; up.game(W); return; }
+  W.__HOST = W; if (W.parent !== W) return;
+  var q = new URLSearchParams(location.search), ui = null; try { ui = q.get('ui') || localStorage.getItem('rpg-ui'); } catch (e) {}
+  var mm = function (m) { try { return matchMedia(m).matches; } catch (e) { return false; } }, small = navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 600;
+  if (!(ui === 'mobile' || small || !mm('(hover: hover) and (pointer: fine)')) || q.has('fr')) return;
+  var app = mm('(display-mode: standalone), (display-mode: fullscreen)') || !!navigator.standalone, ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  try { if (ios && !navigator.standalone && q.get('server')) { var l = D.querySelector('link[rel="manifest"]'); if (l) l.remove(); } } catch (e) {}   /* an iPhone's shortcut keeps the address as it is only without a manifest */
+  /* the rest of this page is not for here: it is read to its end as dead text (so the browser sees a page that loaded, and can offer the home-screen shortcut) and thrown away */
+  D.write('</head><body><plaintext id="shz" style="display:none">'); D.addEventListener('DOMContentLoaded', function () { var z = D.getElementById('shz'); if (z) z.remove(); });
+  var st = D.createElement('style'); st.textContent = 'html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070605;touch-action:none;overscroll-behavior:none}#shf{position:fixed;left:0;top:0;border:0;margin:0;padding:0;transform-origin:0 0;background:#070605;display:block}#shs{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}'; D.head.appendChild(st);
+  var B = D.body;
+  var pr = D.createElement('div'); pr.id = 'shs'; B.insertBefore(pr, B.firstChild); var F = D.createElement('iframe'); F.id = 'shf'; F.setAttribute('allow', 'fullscreen; autoplay; screen-wake-lock; clipboard-write; clipboard-read'); F.setAttribute('allowfullscreen', '');
+  var fw = 0, fh = 0, rot = false, G = null, last = '';
+  /* the field being typed in (inside the game), if any */
+  var field = function () { try { var a = G && G.document.activeElement; return a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(checkbox|radio|range|button|submit)$/.test(a.type) ? a : null; } catch (e) { return null; } };
+  function fit() {
+    var w = W.innerWidth, h = W.innerHeight, a = field(), vv = W.visualViewport; if (!w || !h) return;
+    if (!(a && w === fw && h < fh)) { fw = w; fh = h; }   /* a keyboard that makes the page shorter does not turn or squeeze the game */
+    rot = fh > fw; var dy = 0, gw = rot ? fh : fw, gh = rot ? fw : fh;
+    if (a) { var top = vv ? vv.offsetTop : 0, bot = Math.min(h, top + (vv ? vv.height : h)); if (bot - top < fh - 80) { var b = a.getBoundingClientRect(), y0 = rot ? b.left : b.top, y1 = rot ? b.right : b.bottom; if (y1 + 12 > bot) dy = bot - 12 - y1; if (y0 + dy < top + 8) dy = top + 8 - y0; } }   /* the field is kept in the part of the screen the keyboard leaves free */
+    var k = [gw, gh, rot, Math.round(dy)].join(); if (k !== last) { last = k; F.style.width = gw + 'px'; F.style.height = gh + 'px'; F.style.transform = (rot ? 'translate(' + fw + 'px,' + dy + 'px) rotate(90deg)' : dy ? 'translate(0,' + dy + 'px)' : 'none'); }
+    safe();
+  }
+  /* the notch and the rounded corners, told to the game in its own directions */
+  function safe() { try { if (!G) return; var c = getComputedStyle(pr), t = c.paddingTop, R = c.paddingRight, b = c.paddingBottom, l = c.paddingLeft, e = G.document.documentElement.style, v = rot ? [R, b, l, t] : [t, R, b, l]; ['t', 'r', 'b', 'l'].forEach(function (n, i) { e.setProperty('--sa' + n, v[i]); }); } catch (e) {} }
+  var soon = function () { fit(); setTimeout(fit, 120); setTimeout(fit, 450); };
+  W.__SH = { app: app, ev: null, fit: fit, game: function (g) { G = g; safe(); g.addEventListener('focusin', soon); g.addEventListener('focusout', soon); } }; var SH = W.__SH;
+  W.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); SH.ev = e; try { if (G && G.__inst) G.__inst(e); } catch (x) {} });
+  W.addEventListener('appinstalled', function () { SH.ev = null; SH.app = true; try { if (G && G.__inst) G.__inst(null); } catch (x) {} });
+  ['resize', 'orientationchange', 'pageshow', 'focus'].forEach(function (n) { W.addEventListener(n, soon); }); ['visibilitychange', 'fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) { D.addEventListener(n, soon); });
+  if (W.visualViewport) { W.visualViewport.addEventListener('resize', fit); W.visualViewport.addEventListener('scroll', fit); }
+  q.set('fr', '1'); fit(); F.src = location.pathname + '?' + q.toString() + location.hash; B.insertBefore(F, B.firstChild);
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Cinzel:wght@700&family=Nanum+Myeongjo:wght@700;800&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -27,7 +68,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 #fx { pointer-events: none; }
 #night, #cloud { pointer-events: none; display: none; transform-origin: 0 0; will-change: transform; }
 #night { mix-blend-mode: multiply; }   /* the night darkens by multiplying: lights and colours keep their contrast instead of being washed grey */
-.hud { position: fixed; inset: 0; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.hud { position: fixed; inset: 0; pointer-events: none; padding: var(--sat, env(safe-area-inset-top)) var(--sar, env(safe-area-inset-right)) var(--sab, env(safe-area-inset-bottom)) var(--sal, env(safe-area-inset-left)); }
 .hud > * { position: absolute; }
 .hud button, .hud .tap { pointer-events: auto; font-family: inherit; color: inherit; cursor: pointer; }
 .num { font-family: "Cinzel", "Nanum Myeongjo", serif; font-weight: 700; letter-spacing: .03em; }
@@ -216,9 +257,6 @@ body:not(.pc) .qpg { right: 358px; bottom: 72px; }
 body:not(.pc) .act .abar { right: calc((50vw - 10px) / var(--u, 1)); bottom: calc((100vh - 50px) / var(--u, 1) - 46px); transform: translateX(50%); gap: 4px; padding: 3px 5px; background: rgba(10,8,7,.45); } body:not(.pc) .abar .al { display: none; }
 body:not(.pc) .chat { left: calc(50% - 26px); }
 /* a phone held upright: the game is landscape only */
-#rot { position: fixed; inset: 0; z-index: 200; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #070605; color: #e6dcc6; font: 700 17px/1.5 "Nanum Myeongjo", serif; text-align: center; letter-spacing: .04em; }
-#rot svg { width: 92px; height: 92px; animation: rotp 2.4s ease-in-out infinite; } #rot small { display: block; font: 400 12.5px "Noto Sans KR", sans-serif; color: #a8987a; letter-spacing: 0; } @keyframes rotp { 0%, 20% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
-@media (orientation: portrait) { body:not(.pc) #rot { display: flex; } }
 /* quick-bar rows (4 rows of 10): the small up/down pair; on a phone beside the 1/2 half switch, on PC right after slot 0 */
 .qpg { position: absolute; right: 232px; bottom: 146px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 20px; height: 46px; pointer-events: auto; }
 #hud .act .qpg button { position: static; width: 20px; height: 16px; padding: 0; border: 0; border-radius: 3px; background: linear-gradient(#2e2721, #100d0b); box-shadow: 0 0 0 1px #000, 0 0 0 1.5px rgba(160,132,82,.7); color: #f0e2bc; font: 700 8px/16px sans-serif; touch-action: none; }
@@ -694,7 +732,7 @@ body.pc #hud .act #qgrid button::after { font-size: 9px; top: -8px; }
 #gfx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #gate .gcut { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .7s ease; z-index: 9; }
 #gate.out .gcut { opacity: 1; }
-.gs { position: absolute; inset: 0; display: none; opacity: 0; transition: opacity .55s ease; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.gs { position: absolute; inset: 0; display: none; opacity: 0; transition: opacity .55s ease; padding: var(--sat, env(safe-area-inset-top)) var(--sar, env(safe-area-inset-right)) var(--sab, env(safe-area-inset-bottom)) var(--sal, env(safe-area-inset-left)); }
 .gs.on { display: flex; } .gs.vis { opacity: 1; }
 .gs .gin-up { transform: translateY(calc(14px * var(--k))); opacity: 0; transition: transform .6s cubic-bezier(.2,.8,.2,1), opacity .6s; }
 .gs.vis .gin-up { transform: none; opacity: 1; }
@@ -736,13 +774,13 @@ body.pc #hud .act #qgrid button::after { font-size: 9px; top: -8px; }
 .grow { display: flex; gap: calc(8px * var(--k)); } .grow > * { flex: 1; }
 
 /* 타이틀 */
-#gTitle { align-items: center; justify-content: flex-end; padding-right: max(5vw, env(safe-area-inset-right)); }
+#gTitle { align-items: center; justify-content: flex-end; padding-right: max(5vw, var(--sar, env(safe-area-inset-right))); }
 #gTitle .gtap { position: absolute; left: 0; right: 0; bottom: 11%; text-align: center; font: 800 clamp(calc(15px * var(--k)), 1.6vw, calc(24px * var(--k))) "Nanum Myeongjo", serif; color: #f3e2bb; letter-spacing: .4em; text-shadow: 0 0 calc(18px * var(--k)) rgba(240,150,60,.7), 0 2px calc(4px * var(--k)) #000; animation: gpulse 2.4s ease-in-out infinite; cursor: pointer; }
 @keyframes gpulse { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
 #gTitle .glog { width: clamp(calc(270px * var(--k)), 22vw, calc(340px * var(--k))); padding: calc(20px * var(--k)) calc(20px * var(--k)) calc(16px * var(--k)); margin-top: 6vh; display: none; }
 #gTitle.form .glog { display: block; } #gTitle.form .gtap { display: none; }
-.glegal { position: absolute; left: max(calc(12px * var(--k)), env(safe-area-inset-left)); bottom: max(calc(8px * var(--k)), env(safe-area-inset-bottom)); z-index: 3; font: calc(10.5px * var(--k)) "Nanum Myeongjo", serif; letter-spacing: .04em; } .glegal a { color: rgba(214,196,156,.72); text-decoration: none; padding: calc(4px * var(--k)) calc(2px * var(--k)); } .glegal a:hover { color: #f3e2bb; text-decoration: underline; } .glegal i { margin: 0 calc(6px * var(--k)); color: rgba(200,180,140,.4); font-style: normal; } #gate.dim .glegal { display: none; }
-.gfoot { position: absolute; left: 0; right: 0; bottom: max(calc(8px * var(--k)), env(safe-area-inset-bottom)); text-align: center; font: calc(10px * var(--k)) "Cinzel", serif; color: rgba(200,180,140,.42); letter-spacing: .3em; pointer-events: none; z-index: 2; }
+.glegal { position: absolute; left: max(calc(12px * var(--k)), var(--sal, env(safe-area-inset-left))); bottom: max(calc(8px * var(--k)), var(--sab, env(safe-area-inset-bottom))); z-index: 3; font: calc(10.5px * var(--k)) "Nanum Myeongjo", serif; letter-spacing: .04em; } .glegal a { color: rgba(214,196,156,.72); text-decoration: none; padding: calc(4px * var(--k)) calc(2px * var(--k)); } .glegal a:hover { color: #f3e2bb; text-decoration: underline; } .glegal i { margin: 0 calc(6px * var(--k)); color: rgba(200,180,140,.4); font-style: normal; } #gate.dim .glegal { display: none; }
+.gfoot { position: absolute; left: 0; right: 0; bottom: max(calc(8px * var(--k)), var(--sab, env(safe-area-inset-bottom))); text-align: center; font: calc(10px * var(--k)) "Cinzel", serif; color: rgba(200,180,140,.42); letter-spacing: .3em; pointer-events: none; z-index: 2; }
 
 /* 로그인: 문장(紋章)을 얹은 계정 패널 */
 #gTitle::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .9s ease; background: radial-gradient(ellipse 34% 62% at 84% 54%, rgba(5,3,2,.72), rgba(5,3,2,.4) 55%, rgba(5,3,2,0) 100%); }
@@ -817,10 +855,10 @@ body.pc #hud .act #qgrid button::after { font-size: 9px; top: -8px; }
 .ghead > b::before, .ghead > b::after { content: ''; width: clamp(calc(30px * var(--k)), 7vw, calc(120px * var(--k))); height: 1px; background: linear-gradient(90deg, transparent, #b08a50); }
 .ghead > b::after { background: linear-gradient(90deg, #b08a50, transparent); }
 .ghead .gl, .ghead .gr { position: absolute; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: calc(8px * var(--k)); font: calc(12px * var(--k)) "Noto Sans KR", sans-serif; color: #9a8e78; }
-.ghead .gl { left: max(2vw, env(safe-area-inset-left)); } .ghead .gr { right: max(2vw, env(safe-area-inset-right)); }
+.ghead .gl { left: max(2vw, var(--sal, env(safe-area-inset-left))); } .ghead .gr { right: max(2vw, var(--sar, env(safe-area-inset-right))); }
 .ghead .gl .gbtn, .ghead .gr .gbtn { width: auto; padding: 0 calc(12px * var(--k)); height: calc(30px * var(--k)); font-size: calc(12px * var(--k)); letter-spacing: .08em; }
 .ghead .gacc { color: #c9b48a; } .ghead .gacc::before { content: '◆ '; color: #a3241b; font-size: calc(9px * var(--k)); }
-.gbody { flex: 1; min-height: 0; display: flex; gap: 1.6vw; padding: 0 max(2vw, env(safe-area-inset-right)) max(1.6vh, calc(8px * var(--k))) max(2vw, env(safe-area-inset-left)); }
+.gbody { flex: 1; min-height: 0; display: flex; gap: 1.6vw; padding: 0 max(2vw, var(--sar, env(safe-area-inset-right))) max(1.6vh, calc(8px * var(--k))) max(2vw, var(--sal, env(safe-area-inset-left))); }
 .gstage { flex: 1; min-width: 0; position: relative; }
 /* character creation in 3D (sel3d/scene.js): the scene lies behind the panels; a hero with no 3D model yet keeps the drawn figure */
 #g3d { position: absolute; inset: 0; z-index: 0; opacity: 0; transition: opacity 1s ease; background: #05060a; } .gs.g3on > #g3d { opacity: 1; } #gMake > .ghead, #gMake > .gbody, #gSel > .ghead, #gSel > .gbody { position: relative; z-index: 1; }
@@ -1082,7 +1120,7 @@ body.pc #game { cursor: default; }
 <body>
 <canvas id="game"></canvas><canvas id="cloud"></canvas><canvas id="night"></canvas><div id="vig"></div>
 <canvas id="fx"></canvas>
-<div id="rot"><svg viewBox="0 0 64 64" fill="none" stroke="#c8a468" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><rect x="20" y="8" width="24" height="48" rx="4"/><path d="M29 13h6M30 51h4"/></svg><div id="rotT">화면을 한 번 눌러 주세요<small>가로 화면으로 고정됩니다 · 바뀌지 않으면 기기를 가로로 돌려 주세요</small></div></div>
+
 <div class="hud" id="hud">
   <div class="me">
     <div class="port tap"><i><img id="portImg" alt=""></i><div class="lv stroke num">Lv <span id="lvT">45</span></div></div>
@@ -1247,7 +1285,7 @@ const dirOf = (dx, dz) => ((Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) % 8) 
    So while playing on a server there, the manifest link is taken out: the shortcut then keeps the address as it is now, ?server= included */
 try { const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); if (ios && !navigator.standalone && new URLSearchParams(location.search).get('server')) { const l = document.querySelector('link[rel="manifest"]'); if (l) l.remove(); } } catch (e) {}
 try { const q = new URLSearchParams(location.search), sv = (q.get('server') || '').trim(); if (sv) localStorage.setItem('rpg-srv', sv);
-  else if (!q.has('net') && !q.has('offline') && (matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone)) { const was = localStorage.getItem('rpg-srv'); if (was) { q.set('server', was); location.replace(location.pathname + '?' + q.toString()); } } } catch (e) {}
+  else if (!q.has('net') && !q.has('offline') && (window.__HOST && __HOST.__SH ? __HOST.__SH.app : matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone)) { const was = localStorage.getItem('rpg-srv'); if (was) { q.set('server', was); location.replace(location.pathname + '?' + q.toString()); } } } catch (e) {}
 const ONL = (() => { let u = null; try { u = new URLSearchParams(location.search).get('server'); } catch (e) {} if (!u || !(u = u.trim())) return null;
   if (!/^[a-z]+:\/\//i.test(u)) u = (/^(localhost|127\.|\[::1\])/i.test(u) ? 'http://' : 'https://') + u; u = u.replace(/^ws(s?):/i, 'http$1:'); if (!/^https?:\/\//i.test(u)) return null;
   u = u.replace(/\/+$/, '').replace(/\/ws$/, ''); let h = ''; try { h = new URL(u).host; } catch (e) { return null; } return { api: u + '/api', host: h, sfx: '@' + h }; })();
@@ -1323,22 +1361,20 @@ if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL
 // 다이아 → 캐시 (1 다이아 = 10원 = 10 캐시): an old save's balance is carried over at that rate
 if (!S.cv) { S.gem = Math.round((S.gem || 0) * 10); S.cv = 1; }
 // old town-only online prototype (?net=wss://host/ws, http(s)/ws URLs and bare hosts accepted, /ws appended): null otherwise
-const FS = { on: () => !!(document.fullscreenElement || document.webkitFullscreenElement),
+const HW = window.__HOST || window, HD = HW.document, onHost = (o, ev, f) => { o.addEventListener(ev, f); if (HW !== window) addEventListener('pagehide', () => o.removeEventListener(ev, f)); };   /* the outer page when the game runs in its frame (see the top of this file) */
+const FS = { on: () => !!(HD.fullscreenElement || HD.webkitFullscreenElement),
   want() { try { return localStorage.getItem('rpg-fs') !== '0'; } catch (e) { return true; } },
-  toggle(quiet) { const el = document.documentElement, no = () => { if (!quiet) toast('이 브라우저는 전체 화면을 지원하지 않습니다'); };
+  toggle(quiet) { const el = HD.documentElement, no = () => { if (!quiet) toast('이 브라우저는 전체 화면을 지원하지 않습니다'); };
     if (!quiet) { try { localStorage.setItem('rpg-fs', FS.on() ? '0' : '1'); } catch (e) { } }
-    if (FS.on()) { const x = document.exitFullscreen || document.webkitExitFullscreen; if (x) x.call(document); return; }
+    if (FS.on()) { const x = HD.exitFullscreen || HD.webkitExitFullscreen; if (x) x.call(HD); return; }
     const r = el.requestFullscreen || el.webkitRequestFullscreen; if (!r) return no();
     try { Promise.resolve(r.call(el, { navigationUI: 'hide' })).then(FS.lock).catch(no); } catch (e) { no(); } },
-  /* a phone: the screen is held in landscape. A browser allows that only in full screen (or as an installed app), so a phone held upright goes to full screen on the next touch even with the full-screen setting off */
-  lock() { try { const o = screen.orientation; if (o && o.lock && !UI.pc) o.lock('landscape').catch(() => { }); } catch (e) { } },
-  tall: () => { try { return matchMedia('(orientation: portrait)').matches; } catch (e) { return false; } } };
-for (const ev of ['click', 'touchend']) addEventListener(ev, e => { if (UI.pc) return; if (FS.on()) { if (FS.tall()) FS.lock(); return; } if ((!FS.want() && !FS.tall()) || (e.target.closest && e.target.closest('[data-a="fs"], #inst'))) return; FS.toggle(true); }, { capture: true, passive: true });
-addEventListener('load', () => FS.lock()); try { screen.orientation.addEventListener('change', () => FS.lock()); } catch (e) { }
-/* where the page cannot turn the screen by itself (an iPhone: no full screen for a page, no orientation lock), a touch does nothing - so it says what does work */
-{ const el = document.documentElement, can = !!(el.requestFullscreen || el.webkitRequestFullscreen) && !!(screen.orientation && screen.orientation.lock), t = document.getElementById('rotT');
-  if (!can && t) t.innerHTML = '기기를 가로로 돌려 주세요<small>이 게임은 가로 화면 전용이에요 · 돌려도 바뀌지 않으면 제어 센터에서 화면 회전 잠금을 풀어 주세요</small>'; }
-for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { const d = document.getElementById('dlg'); if (d && d.querySelector('[data-a="fs"]')) d.querySelector('[data-a="fs"]').textContent = FS.on() ? '켜짐' : '꺼짐'; });
+  /* a phone: the screen is held in landscape where the browser allows it (in full screen, or as an installed app); where it does not, the frame around the game lies on its side */
+  lock() { try { const o = HW.screen.orientation; if (o && o.lock && !UI.pc) o.lock('landscape').catch(() => { }); } catch (e) { } },
+  tall: () => { try { return HW.innerHeight > HW.innerWidth; } catch (e) { return false; } } };
+for (const ev of ['click', 'touchend']) addEventListener(ev, e => { if (UI.pc) return; if (FS.on()) { if (FS.tall()) FS.lock(); return; } if (!FS.want() || (e.target.closest && e.target.closest('[data-a="fs"], #inst'))) return; FS.toggle(true); }, { capture: true, passive: true });
+addEventListener('load', () => FS.lock()); try { onHost(HW.screen.orientation, 'change', () => FS.lock()); } catch (e) { }
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) onHost(HD, ev, () => { const d = document.getElementById('dlg'); if (d && d.querySelector('[data-a="fs"]')) d.querySelector('[data-a="fs"]').textContent = FS.on() ? '켜짐' : '꺼짐'; });
 const UI = { pc: false, key: 'rpg-ui', set(v) { UI.pc = v === 'pc'; document.body.classList.toggle('pc', UI.pc); requestAnimationFrame(dockFit); } };
 { let v = null; try { v = new URLSearchParams(location.search).get('ui') || localStorage.getItem(UI.key); } catch (e) {} UI.set(v === 'pc' || v === 'mobile' ? v : (matchMedia('(hover: hover) and (pointer: fine)').matches ? 'pc' : 'mobile')); }
 const NET = (() => { let u = null; try { u = new URLSearchParams(location.search).get('net'); } catch (e) {} if (!u || !(u = u.trim())) return null;
@@ -4547,16 +4583,17 @@ const KEEP = { C: 'draen-files-1', key: 'rpg-keep', on: 0, run: 0, stop: 0, n: 0
   size() { if (KEEP.sz || !KEEP.on || !PAK) return; KEEP.sz = 1; KEEP.files(1).then(L => { KEEP.sz = L.reduce((a, e) => a + e[1], 0); KEEP.tick(); }); } };
 KEEP.start();
 // INST: the home-screen shortcut. Chrome (Android, PC) hands over its install prompt; Safari on an iPhone has none, so the card says where the menu is. Shown once to a new visitor; always in the settings.
-const INST = { ev: null, key: 'rpg-inst', app: !!(matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone), ios: /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1),
+const INST = { ev: null, key: 'rpg-inst', app: HW.__SH ? HW.__SH.app : !!(matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone), ios: /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1),
   can() { return !INST.app && (!!INST.ev || INST.ios); },
   hide(keep) { const d = $('inst'); if (d) d.remove(); if (keep) try { localStorage.setItem(INST.key, '1'); } catch (e) {} },
   card(force) { if (!INST.can() || $('inst')) return; if (!force) { try { if (localStorage.getItem(INST.key)) return; } catch (e) {} }
     const d = document.createElement('div'); d.id = 'inst'; d.innerHTML = '<img src="icons/app192.png" alt=""><p><b>DRAEN 바로가기</b>' + (INST.ev ? '홈 화면에 아이콘 만들기' : '<u>공유</u> → <u>홈 화면에 추가</u>') + '</p>' + (INST.ev ? '<button class="btn pri" data-i="go">추가</button>' : '') + '<button class="x" data-i="x" aria-label="닫기">×</button>';
     d.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; if (b.dataset.i === 'go') INST.go(); else INST.hide(1); }); document.body.appendChild(d); const t = setInterval(() => { const g = $('gate'); if (!$('inst')) clearInterval(t); else if (!g || getComputedStyle(g).display === 'none') { clearInterval(t); INST.hide(); } }, 1000); },
-  go() { const ev = INST.ev; if (!ev) { if (INST.ios && !INST.app) INST.card(1); else toast(INST.app ? '이미 바로가기로 열려 있어요' : '브라우저 메뉴의 「홈 화면에 추가」 또는 「앱 설치」를 눌러 주세요'); return; } INST.ev = null; INST.hide(1); try { ev.prompt(); } catch (e) {} },
+  go() { const ev = INST.ev; if (!ev) { if (INST.ios && !INST.app) INST.card(1); else toast(INST.app ? '이미 바로가기로 열려 있어요' : '브라우저 메뉴의 「홈 화면에 추가」 또는 「앱 설치」를 눌러 주세요'); return; } INST.ev = null; if (HW.__SH) HW.__SH.ev = null; INST.hide(1); try { ev.prompt(); } catch (e) {} },
   label() { return INST.app ? '사용 중' : '홈 화면에 추가'; } };
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); INST.ev = e; INST.card(); });
 addEventListener('appinstalled', () => { INST.ev = null; INST.app = true; INST.hide(1); });
+if (HW.__SH) { window.__inst = e => { INST.ev = e; if (e) INST.card(); else { INST.app = true; INST.hide(1); } }; if (HW.__SH.ev) window.__inst(HW.__SH.ev); }
 if (INST.ios) setTimeout(() => INST.card(), 1500);
 // atlas pages not needed for a while are let go (each decoded page is 16 MB); they come back from the cache when the hero returns
 const imDrop = im => { im.gone = 1; if (im.bm) { im.bm.close(); im.bm = null; } if (im.ou) { URL.revokeObjectURL(im.ou); im.ou = null; } im.blob = null; };
@@ -6124,7 +6161,7 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
     INV.ct = tn; INV.sel = sid; INV.drop = ''; openDlg(dlgKind); }
   else if (k === 'usepot') { useSkill('pot'); openDlg(dlgKind); }
   else if (k.startsWith('en_')) enchant(k.slice(3));
-  else if (k === 'ui') { const v = UI.pc ? 'mobile' : 'pc'; UI.set(v); try { localStorage.setItem(UI.key, v); } catch (err) {} resize(); openDlg('settings'); toast(UI.pc ? 'PC 화면: 마우스로 이동·대상 선택, 1·2·3 스킬, Q 물약, Space 공격, F 자동 전투, I 가방' : '모바일 화면: 조이스틱과 터치 버튼'); }
+  else if (k === 'ui') { const v = UI.pc ? 'mobile' : 'pc'; UI.set(v); try { localStorage.setItem(UI.key, v); } catch (err) {} if (v === 'mobile' && !HW.__SH && FS.tall()) { save(); saveFlush(); location.reload(); return; } resize(); openDlg('settings'); toast(UI.pc ? 'PC 화면: 마우스로 이동·대상 선택, 1·2·3 스킬, Q 물약, Space 공격, F 자동 전투, I 가방' : '모바일 화면: 조이스틱과 터치 버튼'); }
   else if (k === 'look') openDlg('look');
   else if (k === 'lkshop') { CASH.tab = 'look'; CASH.pop = 'look'; CASH.q = 1; CASH.got = CASH.pay = null; openDlg('cash'); }
   else if (k.startsWith('lkg_')) { LOOKW.g = k.slice(4); openDlg('look'); }
