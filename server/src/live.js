@@ -14,6 +14,7 @@ const { encode, decode } = require('./codec');
 const { Bucket } = require('./ratelimit');
 const { Wild } = require('./wild'), { BossState } = require('./bossstate');
 const { Terrain } = require('./terrain');
+const PVP = require('./pvp');
 const E = require('./econ');
 const R = require('../shared/rules');
 
@@ -75,6 +76,7 @@ class Live {
     if (db && db.d) { try { db.d.exec('CREATE TABLE IF NOT EXISTS char_pos (cid TEXT PRIMARY KEY, x INTEGER NOT NULL, z INTEGER NOT NULL)'); this.posQ = { get: db.d.prepare('SELECT x, z FROM char_pos WHERE cid = ?'), set: db.d.prepare('INSERT INTO char_pos (cid, x, z) VALUES (?, ?, ?) ON CONFLICT (cid) DO UPDATE SET x = excluded.x, z = excluded.z') }; } catch (e) { console.error('[live] positions are not kept:', e.message); } }   /* where each character was last seen, kept over a restart */ this.bossSt = null; if (db && db.d) { try { this.bossSt = new BossState(db); } catch (e) { console.error('[live] boss times are not kept:', e.message); } }
     this.realms = new Map(); this.byAcc = new Map(); this.byName = new Map(); this.all = new Set(); this.nextId = 1; this.tk = 0;
     this.stats = { joins: 0, msgs: 0, chat: 0, out: 0 };
+    this.pvp = PVP.settings(cfg); this.pur = new Map(); this.R = Math.random; this.gidOf = null; this.onFall = null;   /* player against player and 성향 (pvp.js); pur: cid -> until when the name is purple */
     this.tickT = setInterval(() => this.tick(), 100); this.tickT.unref && this.tickT.unref();
     this.cntT = setInterval(() => this.counts(), 10000); this.cntT.unref && this.cntT.unref();
   }
@@ -90,8 +92,8 @@ class Live {
     const job = E.jobOf(row.ch, d.job), wi = w && E.IT[w.id] || null, wt = wi ? wi.wt : null, fm = new Set();
     if (job === 'd' && TWO.test(wt || '')) for (const k in FORMS) if (skl.has(k)) fm.add(FORMS[k]);   /* the druid's shapes: the skill learned and a two-handed weapon in hand, by what the server saved */
     const pc = wi && Array.isArray(wi.prc) && PROC[wi.prc[1]] ? Object.assign({ c: +wi.prc[0] || 0 }, PROC[wi.prc[1]](+wi.prc[2] || 0)) : null;
-    return { lv, skl, mor, fm, pc, cls: E.clsOf(row.ch), job, book: d.cb && d.cb.look > 0 ? 1 : 0, cap: Math.round((60 + lv * 6 + en * 12) * (mage ? 1.5 : 1) * 4 * (job === 'd' && wt === 'bow' ? 0.5 : 1)) }; }   /* a druid with a bow strikes half as often */
-  capSet(p, row) { const c = this.capOf(row); p.cap = c.cap; p.lvS = c.lv; p.skl = c.skl; p.clsS = c.cls; p.jobS = c.job; p.book = c.book; p.fmS = c.fm; p.prS = c.pc; if (p.morS !== c.mor) { p.morS = c.mor; if (p.ap) { p.ap.mo = c.mor; p.av++; } } if (p.ap && p.ap.fm && !c.fm.has(p.ap.fm)) { p.ap.fm = ''; p.av++; } return c; }
+    return { lv, skl, mor, fm, pc, cls: E.clsOf(row.ch), job, book: d.cb && d.cb.look > 0 ? 1 : 0, al: PVP.clampAl((d._sv || {}).al), cap: Math.round((60 + lv * 6 + en * 12) * (mage ? 1.5 : 1) * 4 * (job === 'd' && wt === 'bow' ? 0.5 : 1)) }; }   /* a druid with a bow strikes half as often */
+  capSet(p, row) { const c = this.capOf(row); p.cap = c.cap; p.lvS = c.lv; p.skl = c.skl; p.clsS = c.cls; p.jobS = c.job; p.book = c.book; p.fmS = c.fm; p.prS = c.pc; if (p.morS !== c.mor) { p.morS = c.mor; if (p.ap) { p.ap.mo = c.mor; p.av++; } } if (p.ap && p.ap.fm && !c.fm.has(p.ap.fm)) { p.ap.fm = ''; p.av++; } this.alSet(p, c.al); return c; }
 
   // a new socket (already upgraded): it has HELLO_TIMEOUT to say hi
   conn(ws, ip) {
@@ -133,9 +135,10 @@ class Live {
     if (m.t === 'det') { p.det = this.detOf(this.db.char(p.cid), m.v); return; }
     if (m.t === 'ap') { const a = cleanAp(m, p.ap.lk); if (a.mo !== (p.morS || '')) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* a new shape: look at what the server saved, never at what the client says */
       if (a.fm && !(p.fmS && p.fmS.has(a.fm))) { if (now - (p.fmT || 0) >= 2) { p.fmT = now; const row = this.db.char(p.cid); if (row) this.capSet(p, row); } if (!(p.fmS && p.fmS.has(a.fm))) a.fm = ''; }   /* a druid's shape is shown only with the skill learned and a two-handed weapon saved in hand */
-      a.mo = p.morS || ''; p.ap = a; p.av++; return; }
+      a.mo = p.morS || ''; a.pk = p.pk | 0; p.ap = a; p.av++; return; }
     if (m.t === 'chat') return this.chat(p, m, now);
     if (m.t === 'h') return this.hits(p, m, now);
+    if (m.t === 'ph') return this.pvpHit(p, m, now);
     if (m.t === 'pt') return this.petsOf(p, m, now);
     if (m.t === 'tp') return this.tpAsk(p, m, now);
     // a skill was cast: those who see the caster are told which and where, in their next snapshot (the look only: no numbers,
@@ -239,13 +242,49 @@ class Live {
   vit(p, f, h, hm, now) {
     const cap = 150 + (p.lvS || 1) * 45; hm = Math.max(1, Math.min(cap, num(hm, 1e6) || 1)); h = Math.max(0, Math.min(hm, num(h, 1e6) || 0)); const dead = !!(f & 1); p.hpT = now;
     if (p.down) { if (dead) p.sawDead = 1; else if (p.sawDead) { p.down = 0; p.sawDead = 0; p.hpE = h; p.hm = hm; p.hb = hm; } p.dead = !!p.down || dead; return; }
-    p.dead = dead; if (dead || p.hpE == null || hm !== p.hm) { p.hpE = h; p.hm = hm; p.hb = hm * 1.5; p.hbT = now; return; }
+    if (dead && !p.dead) this.fell(p, now); p.dead = dead; if (dead || p.hpE == null || hm !== p.hm) { p.hpE = h; p.hm = hm; p.hb = hm * 1.5; p.hbT = now; return; }
     p.hb = Math.min(hm * 1.5, p.hb + (now - p.hbT) * (hm * 0.3 + 40)); p.hbT = now;
     if (h > p.hpE) { const g = Math.min(h - p.hpE, p.hb); p.hb -= g; p.hpE += g; } else p.hpE = h;
     if (p.hpE <= 0) this.down(p); else if (h > p.hpE + 1) this.send(p, { t: 'hp', v: Math.floor(p.hpE) }); }
   // a client already lying dead on its own screen has shown it: without that, one put down a second time while it lay there (silent, so
   // its HP went stale) never showed "dead" again after reviving and stayed down - no hits either way - until it reconnected
-  down(p) { p.sawDead = p.dead ? 1 : 0; p.down = 1; p.dead = true; p.hpE = 0; this.send(p, { t: 'hp', v: 0 }); }
+  down(p) { if (!p.down && !p.dead) this.fell(p, Date.now() / 1000); p.sawDead = p.dead ? 1 : 0; p.down = 1; p.dead = true; p.hpE = 0; this.send(p, { t: 'hp', v: 0 }); }
+
+  // ---- player against player and 성향 (the rules and the numbers: pvp.js)
+  // the name the others see (ap.pk: 0 평범, 1 보라, 2 카오틱) and the player's own 성향, told whenever either changes
+  alSet(p, al, now) { if (!this.pur) return; now = now || Date.now() / 1000; const pu = this.pur.get(p.cid) || 0; if (pu && pu <= now) this.pur.delete(p.cid); const st = PVP.status(al, pu, now);
+    if (st === p.pk && al === p.al && p.alTold) return; p.al = al; p.pk = st; p.alTold = 1; if (p.ap && (p.ap.pk | 0) !== st) { p.ap.pk = st; p.av++; }
+    this.send(p, { t: 'al', v: al, pk: st, pu: st === 1 ? Math.ceil(pu - now) : 0, on: this.pvp.on ? 1 : 0, ml: this.pvp.minLv }); }
+  alSave(p, f) { const row = this.db.char(p.cid); if (!row) return null; let d; try { d = JSON.parse(row.data); } catch (e) { return null; } if (!d || typeof d !== 'object') return null; d._sv = d._sv || {}; const out = f(d); this.db.saveChar(row.acc, row.cid, d); return out; }
+  // why this one may not strike that one (null: may). Towns and safe ground by the server's own map; the first levels; one guild; the fallen
+  pvpNo(p, q, now) { const S = this.pvp; if (!S.on || !p.realm.wild) return 'off'; if (!q || q === p || !q.id || q.realm !== p.realm) return 'none'; if (p.dead || p.down || q.dead || q.down || q.hpE == null) return 'down';
+    if ((p.lvS || 1) < S.minLv) return 'low'; if ((q.lvS || 1) < S.minLv) return 'guard'; const px = p.x / 100, pz = p.z / 100, qx = q.x / 100, qz = q.z / 100;
+    if (Math.hypot(px - qx, pz - qz) > S.range) return 'far'; if (this.inTown(px, pz) || this.inTown(qx, qz)) return 'safe';
+    if (this.gidOf) { const g = this.gidOf(p.cid); if (g && g === this.gidOf(q.cid)) return 'guild'; }
+    if (this.terrain && this.terrain.clearLine && !this.terrain.clearLine(px, pz, qx, qz, 0.2)) return 'wall'; return null; }
+  // ph {L: [[player id, damage], ...]}: each blow names its target. The damage is bounded as a blow on a monster is (the one-hit bound of the saved
+  // weapon and level, the same budget a second), then the defender's dodge and damage reduction as the server holds them. HP is the server's count (hpE)
+  pvpHit(p, m, now) { if (!Array.isArray(m.L)) return; const S = this.pvp;
+    for (const h of m.L.slice(0, 4)) { if (!Array.isArray(h) || !p.hits.take(now)) continue; const q = p.realm.ps.get(h[0] | 0), no = this.pvpNo(p, q, now);
+      if (no) { if (now - (p.pvNoT || 0) > 1) { p.pvNoT = now; this.send(p, { t: 'pn', c: no, id: h[0] | 0 }); } continue; }
+      let v = Math.max(0, Math.min(p.cap || 0, Math.floor(+h[1] || 0)));
+      { const R = (p.cap || 0) * DMG_RATE; if (p.dmB == null) { p.dmB = R * DMG_BANK; p.dmT = now; } p.dmB = Math.min(R * DMG_BANK, p.dmB + (now - p.dmT) * R); p.dmT = now; if (v > p.dmB) { v = Math.max(0, Math.floor(p.dmB)); p.dmCut = (p.dmCut || 0) + 1; } p.dmB -= v; }
+      /* who started it: a blow on one who is neither 카오틱 nor 보라 and has not struck this player lately turns the striker's name purple */
+      const W = S.purple, mine = p.atkBy && now - (p.atkBy.get(q.cid) || -1e9) < W, qst = PVP.status(q.al || 0, this.pur.get(q.cid) || 0, now);
+      if (qst === 0 && !mine) { this.pur.set(p.cid, now + W); this.alSet(p, p.al || 0, now); }
+      if (!q.atkBy) q.atkBy = new Map(); if (q.atkBy.size > 64) q.atkBy.clear(); q.atkBy.set(p.cid, now);
+      v = v > 0 ? PVP.blow(v, q.def, S, this.R) : 0; if (v > 0) q.hpE -= v;
+      this.send(q, { t: 'ph', id: p.id, v }); this.send(p, { t: 'pa', id: q.id, v, h: Math.max(0, Math.ceil(q.hpE)), m: Math.round(q.hm || 1) });
+      if (q.hpE <= 0) this.pvpKill(p, q, now, qst !== 0 || mine); } }
+  // a player fell to a player: the killer's 성향 drops unless the fallen was 카오틱, 보라, or had struck the killer first
+  pvpKill(k, q, now, fair) { const S = this.pvp, al = PVP.afterKill(k.al || 0, fair ? 1 : 0, S);
+    if (al !== (k.al || 0)) { this.alSave(k, d => { d._sv.al = al; d._sv.pk = (d._sv.pk | 0) + 1; }); this.alSet(k, al, now); }
+    this.around(k.realm.id, q.x / 100, q.z / 100, 45, { t: 'pk', k: k.nm, v: q.nm, f: fair ? 1 : 0 }); this.down(q); }
+  // a fall, by anyone's hand: a 카오틱 loses part of the level's EXP and may drop one thing where they fell (once per fall)
+  fell(p, now) { if (!this.pvp.on || !(p.al < 0) || now - (p.fellT || -1e9) < 5) return; p.fellT = now;
+    const out = this.alSave(p, d => PVP.fall(d, this.pvp, this.R)); if (!out || (!out.exp && !out.drop)) return;
+    this.send(p, { t: 'pl', exp: out.exp, id: out.drop ? out.drop.id : '', n: out.drop ? out.drop.n : 0 });
+    if (out.drop && this.onFall) this.onFall(p.realm.id, p.x / 100, p.z / 100, out.drop); }
 
   // the detection choice belongs to those who bought the look change ticket; everyone else stays on the monsters' own nature
   bookOf(row) { try { const d = JSON.parse(row.data); return d.cb && d.cb.look > 0 ? 1 : 0; } catch (e) { return 0; } }

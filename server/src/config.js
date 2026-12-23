@@ -33,5 +33,14 @@ module.exports = {
   ORIGINS: str('ORIGINS', ''),                  // comma-separated allowed Origin headers; empty = any
   LOG_LEVEL: str('LOG_LEVEL', 'info'),
   WILD: str('WILD', '1'),                       // 0: monsters stay on the clients (stage 2 rules for kills)
+  // player against player and 성향 (src/pvp.js). PVP 0 turns fighting off altogether (성향 still rises with hunting)
+  PVP: str('PVP', '1'),
+  PVP_MIN_LV: num('PVP_MIN_LV', 16),            // below this level nobody strikes or is struck
+  PVP_PURPLE_S: num('PVP_PURPLE_S', 60),        // seconds a name stays purple after striking first
+  PVP_PK_PEN: num('PVP_PK_PEN', 3000),          // 성향 lost for killing one who did nothing
+  PVP_DMG: num('PVP_DMG', 1),                   // a blow on a player, as a share of the same blow on a monster
+  PVP_DROP_MIN: num('PVP_DROP_MIN', 0.1), PVP_DROP_MAX: num('PVP_DROP_MAX', 0.5),   // chance a fallen 카오틱 drops one thing (just below zero .. at the bottom)
+  PVP_EXP_LOSS: num('PVP_EXP_LOSS', 0.05),      // share of the level's EXP a fallen 카오틱 loses
+  PVP_HUNT_GAIN: num('PVP_HUNT_GAIN', 1),       // 성향 gained per monster level killed
   CASH_TEST: str('CASH_TEST', '0'),             // 0 (default): no free top-ups; 1: the cash shop hands out free test top-ups - only ever on a closed test server
 };

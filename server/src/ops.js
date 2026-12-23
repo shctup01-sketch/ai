@@ -7,12 +7,13 @@ const { IT, MT, QD, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP } = E;
 const { int, num } = E, CNT = E.GD.CNT;
 
 const HPR = lv => 12 * (30 + 6 * lv);            // monster HP a hero may put down per second, generous (area spells, pets)
+const PVP = require('./pvp');
 const DROP_LIFE = 300e3, ROLLED = 1800e3, PRIO = 30e3, PICK_R = 6, { bossAt } = require('./bosstime');
 // a token bucket kept inside the character's server-only state
 function bucket(sv, k, rate, burst, cost, now) { const b = sv[k] || (sv[k] = { v: burst, t: now }); b.v = Math.min(burst, b.v + (now - b.t) / 1000 * rate); b.t = now; if (b.v < cost) return false; b.v -= cost; return true; }
 
 class Ops {
-  constructor({ where, R, now, tickets, weekly, tune, skc }) { this.weekly = weekly || null; this.tune = tune || null; this.skc = skc || null; this.where = where; this.tickets = tickets || null; this.R = R || Math.random; this.now = now || Date.now; this.drops = new Map(); this.ground = new Map(); this.raidLoot = new Map(); this.onGround = null; this.boss = new Map(); this.did = 0; this.bossStore = null; }
+  constructor({ where, R, now, tickets, weekly, tune, skc }) { this.weekly = weekly || null; this.tune = tune || null; this.skc = skc || null; this.where = where; this.tickets = tickets || null; this.R = R || Math.random; this.now = now || Date.now; this.drops = new Map(); this.ground = new Map(); this.pvp = PVP.settings(process.env); this.raidLoot = new Map(); this.onGround = null; this.boss = new Map(); this.did = 0; this.bossStore = null; }
   dropsOf(cid) { let m = this.drops.get(cid); if (!m) this.drops.set(cid, m = new Map()); const t = this.now(); for (const [k, v] of m) if (t - v.t > DROP_LIFE) m.delete(k); return m; }
   forget(cid) { this.drops.delete(cid); }
 
@@ -37,6 +38,7 @@ class Ops {
       if (!tk && (E.GD.RAID || {})[k.t]) { out.push({ no: 'boss' }); continue; }   /* a boss is a fight for many, kept by the server's own count: there is no claiming one */
       if (T.boss && !tk) { const bk = ctx.srv + ':' + k.t; const B = this.bossStore; if ((this.boss.get(bk) || (B ? B.get('ops:' + ctx.srv, k.t) : 0) || 0) >= bossAt(k.t, now)) { out.push({ no: 'boss' }); continue; } this.boss.set(bk, now); if (B) B.set('ops:' + ctx.srv, k.t, now); }   // 한 번의 출몰에 한 번만: 잡은 뒤로 다음 출몰 시각이 지나야 한다
       const mlv = Math.max(T.lv - 3, Math.min(T.lv + 3, int(k.lv) || T.lv)), elite = !!k.e && !T.boss && (tk || bucket(sv, 'el', 0.02, 3, 1, now)), rw = elite ? 1.5 : 1, m = { type: k.t, elite, lv: T.lv };
+      sv.al = PVP.afterHunt(sv.al, T, this.pvp);   /* 성향: every monster killed is a step toward 라우풀 (pvp.js) */
       const g = E.gainExp(d, Math.max(1, Math.round(num(T.exp) * rw * (T.tank || 1) * E.expMul(d.lv, mlv) * E.cbm(d, 'xp', now, ctx.glv))), a.pets); up += g.up;
       const W = this.weekly, U = this.tune, K = this.skc, bkw = r => K && r[5] === 'B' ? K.weekMul(r[0]) : 1, wk = (W || U || K) && { p: W ? r => W.p(ctx.srv, r, T, now, (U ? U.mulFor(r, !!T.boss) : 1) * bkw(r)) : () => -1, got: W ? r => W.got(ctx.srv, r, T, now) : null, mul: U ? (r, boss) => U.mulFor(r, boss) : null,
         bk: K ? (id, boss) => K.chance(id, boss) : null, auto: K ? (t, R, boss) => K.roll(t, R, U ? U.mult(boss ? 'book_boss' : 'book_mob') : 1) : null }; if (W && !T.boss) W.count(ctx.srv, T, int(d.lv), now); if (ctx.st && !(tk && tk.rd)) ctx.st.kill(ctx.srv, k.t, now);   // 주간 몫: 종별 처치 수를 세고 이번 주 확률을 쓴다
@@ -67,6 +69,8 @@ class Ops {
       if (ctx.st) { ctx.st.kill(ctx.srv, m.type, now); ctx.st.boss(ctx.srv, m.type, 'kill', tk.top, gid, LT.map(v => [v[0], v[1]]), now); }
       if (this.onGround) this.onGround(ctx.srv, x, z, { t: 'gd', x, z, ty: m.type, w: PRIO / 1000, L: G.L }); }
     return G.L.filter(o => this.ground.has(o.d)).map(o => Object.assign({ w: this.first(this.ground.get(o.d), ctx, now) }, o)); }
+  // a thing a fallen 카오틱 dropped (pvp.js): on the ground at once for anyone standing by it, like a boss's spoils after their first 30 s
+  dropHere(srv, x, z, o) { const now = this.now(), di = ++this.did; this.ground.set(di, { id: o.id, n: o.n, e: o.e || null, x, z, t: now - PRIO, t0: now, srv, top: null, gid: 0, ty: 'pk' }); if (this.onGround) this.onGround(srv, x, z, { t: 'gd', x, z, ty: 'pk', w: 0, L: [{ d: di, id: o.id, n: o.n, e: o.e || null, j: 0, g: 1 }] }); return di; }
   // seconds this one still has to wait for a boss drop (0: may pick it up now)
   first(o, ctx, now) { return now - o.t >= PRIO || ctx.cid === o.top || (o.gid && ctx.gid === o.gid) ? 0 : Math.ceil((PRIO - (now - o.t)) / 1000); }
   op_pick(d, a, ctx) {

@@ -1,0 +1,50 @@
+'use strict';
+// Player against player, and 성향 (alignment). All of it is judged here: who may strike whom, what the blow takes, whose name turns
+// purple or red, and what a fall costs. The client only says "I struck that player for so much" (ph) and draws what comes back.
+//
+//   who may fight      both Lv MIN_LV or above (the first levels neither strike nor are struck), both outside every town and
+//                      safe ground (by the server's own map), not in one guild, both standing. One target named per blow: nothing
+//                      splashes onto a player nobody named.
+//   성향               a number from -32767 (카오틱) to +32767 (라우풀), 0 at birth, kept with the character on the server.
+//                      Hunting monsters raises it; killing a player who did nothing lowers it at once below zero.
+//   the three names    0 평범 (성향 0 or above) · 1 보라 (struck a player who had done nothing: PURPLE_S seconds, anyone may strike
+//                      back without blame) · 2 카오틱 (성향 below zero: red, anyone may strike without blame).
+//   a fall             평범 or 보라: nothing is lost (the game's rule for dying as it was). 카오틱, by anyone's hand or a monster's:
+//                      part of the level's EXP, and by a chance that grows with how far below zero, one thing from the bag or the body
+//                      falls to the ground for whoever picks it up.
+//
+// The numbers are settings (config.js PVP_*): they are read once at start.
+const E = require('./econ');
+const { IT, NEED, CNT } = E.GD;
+const AL_MAX = 32767, int = v => Math.max(0, Math.floor(+v || 0));
+const clampAl = v => Math.max(-AL_MAX, Math.min(AL_MAX, Math.round(+v || 0)));
+
+function settings(cfg) { cfg = cfg || {}; const n = (k, d) => { const v = +cfg[k]; return Number.isFinite(v) ? v : d; };
+  return { on: String(cfg.PVP == null ? '1' : cfg.PVP) !== '0', minLv: Math.max(1, n('PVP_MIN_LV', 16)), purple: Math.max(5, n('PVP_PURPLE_S', 60)), pkPen: Math.max(1, n('PVP_PK_PEN', 3000)),
+    dmg: Math.max(0, Math.min(2, n('PVP_DMG', 1))), range: 18, dropMin: Math.max(0, Math.min(1, n('PVP_DROP_MIN', 0.1))), dropMax: Math.max(0, Math.min(1, n('PVP_DROP_MAX', 0.5))),
+    expLoss: Math.max(0, Math.min(0.5, n('PVP_EXP_LOSS', 0.05))), hunt: Math.max(0, n('PVP_HUNT_GAIN', 1)) }; }
+
+// the name others see: 2 카오틱, 1 보라, 0 평범
+const status = (al, purT, now) => al < 0 ? 2 : purT > now ? 1 : 0;
+// what a kill does to the killer's 성향: only a victim who was neither 카오틱 nor 보라 costs anything
+const afterKill = (al, victimStatus, S) => victimStatus ? clampAl(al) : clampAl(Math.min(al, 0) - S.pkPen);
+// hunting: a monster's level (a boss: ten times) toward 라우풀
+const afterHunt = (al, T, S) => clampAl((+al || 0) + Math.max(1, Math.round((T.lv || 1) * (T.boss ? 10 : 1) * S.hunt)));
+// the chance that a 카오틱 who falls drops something: from dropMin just below zero to dropMax at the bottom
+const dropChance = (al, S) => al < 0 ? S.dropMin + (S.dropMax - S.dropMin) * Math.min(1, -al / AL_MAX) : 0;
+// does the blow land, and for how much: the defender's dodge (EV, a percent) and damage reduction as the server holds them
+function blow(v, def, S, R) { def = def || {}; if (R() * 100 < Math.min(60, def.ev || 0)) return 0; return Math.max(1, Math.round(v * S.dmg) - (def.dr || 0)); }
+
+// what may fall: gear and goods that can change hands. Never cash-shop things, test gear, or the counters (potions on the belt, scrolls)
+const mayFall = b => { const it = b && IT[b.id]; return !!it && !it.cb && !it.tw && !CNT[b.id] && !/^bl_test$/.test(b.id); };
+// a 카오틱 character's fall, written into the saved character d. Returns { exp, drop: {id, n, e} | null }
+function fall(d, S, R) { const sv = d._sv = d._sv || {}, al = +sv.al || 0, out = { exp: 0, drop: null }; if (!(al < 0)) return out;
+  const lose = Math.min(+d.exp || 0, Math.floor((NEED[int(d.lv)] || 0) * S.expLoss)); if (lose > 0) { d.exp = (+d.exp || 0) - lose; out.exp = lose; }
+  if (R() < dropChance(al, S)) { const L = []; (Array.isArray(d.bag) ? d.bag : []).forEach((b, i) => { if (mayFall(b)) L.push(['bag', i]); }); for (const s in d.eq && typeof d.eq === 'object' ? d.eq : {}) if (mayFall(d.eq[s])) L.push(['eq', s]);
+    if (L.length) { const [w, k] = L[Math.floor(R() * L.length) % L.length], b = w === 'bag' ? d.bag[k] : d.eq[k], st = IT[b.id].st, n = st ? Math.max(1, Math.min(int(b.n) || 1, 100)) : 1;
+      if (w === 'eq') delete d.eq[k]; else if (st && (int(b.n) || 1) > n) b.n = int(b.n) - n; else d.bag.splice(k, 1);
+      const e = st ? null : {}; if (e) for (const f of Object.keys(b)) if (f !== 'id' && f !== 'n' && f !== 'u' && f !== 'tw' && f !== 'by') e[f] = b[f];
+      out.drop = { id: b.id, n, e }; } }
+  if (out.exp || out.drop) sv.gs = (sv.gs || 0) + 1; return out; }
+
+module.exports = { settings, status, afterKill, afterHunt, dropChance, blow, fall, mayFall, clampAl, AL_MAX };

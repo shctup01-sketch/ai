@@ -229,7 +229,7 @@ function storyDet(i) { const c = CH[i], w = W(), mobs = [], seen = new Set();
   return `<div class="cx-art"><img src="${art('c' + (i + 1))}" alt=""><div><small>권장 레벨 ${c.lv}</small><b>${esc(c.t)}</b></div></div>${c.p.map(t => `<p class="cx-lore">${esc(t)}</p>`).join('')}
     <h5>지역</h5><div class="cx-chips">${c.town.map(t => `<span class="tw">마을 · ${esc(t)}</span>`).join('')}${c.z.map(t => `<span>${esc(t)}</span>`).join('')}${(c.dg || []).map(t => `<span class="dg">던전 · ${esc(t)}</span>`).join('')}</div>
     ${qsHtml(i)}<h5>우두머리</h5><div class="cx-bossr">${c.boss.filter(k => MT[k]).map(k => `<button class="cx-bc" data-a="cxgo_boss_${k}">${mimg(k, 'cx-bimg')}<b>${esc(MT[k].name)}</b><i>Lv${MT[k].lv} · ${esc(FLOOR[k])}</i></button>`).join('')}</div>
-    ${mobs.length ? `<h5>만나는 몬스터 <small>${mobs.length}종</small></h5><div class="cx-mobs">${mobs.map(k => `<button data-a="cxgo_mob_${k}" title="${esc(MT[k].name)}">${mimg(k, 'cx-th', 'port')}<i>${esc(MT[k].name)}</i></button>`).join('')}</div>` : ''}`; }
+    ${mobs.length ? `<h5>만나는 몬스터 <small>${mobs.length}종</small></h5><div class="cx-mobs">${mobs.map(k => `<button data-a="cxgo_mob_${k}" title="${esc(MT[k].name)}">${mimg(k, 'cx-th', 'port')}<i>${esc(MT[k].name)}</i></button>`).join('')}</div>` : ''}${i === 0 ? PVRULE : ''}`; }
 
 window.cdxHtml = function () { if (!MON) build(); const t = CX.tab, q = CX.q;
   let list = '', det = '', bar = '';
@@ -256,6 +256,13 @@ window.cdxHtml = function () { if (!MON) build(); const t = CX.tab, q = CX.q;
   <div class="cx-tabs">${TABS.map(([k, n, im, it, mob, ic]) => `<button class="${k === t ? 'on' : ''}" data-a="cxt_${k}">${im ? `<img src="${im}" alt="">` : it ? iIcon(it) : mob ? `<img src="${AV(`mobs/${mob}/port.webp`)}" alt="">` : ICO(ic)}<b>${n}</b></button>`).join('')}</div>
   <div class="cx-body cx-${t}"><div class="cx-side">${bar}<div class="cx-list" id="cxL">${list}</div></div><div class="cx-det" id="cxD">${det}</div></div>
   <button class="x" data-a="close" aria-label="닫기">✕</button>`; };
+// 모험가끼리의 싸움과 성향 (서버 게임에서만; 규칙과 수치는 서버가 판정한다: server/src/pvp.js). 첫 장 끝에 싣는다
+const PVRULE = `<h5>모험가끼리의 싸움과 성향 <small>서버 게임</small></h5>
+  <p class="hint">· 마을과 안전지대에서는 싸울 수 없습니다. Lv15 이하는 공격할 수도, 공격받지도 않습니다. 같은 혈맹원도 공격할 수 없습니다.</p>
+  <p class="hint">· 다른 모험가는 직접 지정해야만 공격됩니다. 상대를 누른 뒤 「공격」을 누르거나(PC는 Ctrl + 클릭), 그 상태에서 스킬을 씁니다. 범위 스킬이 지정하지 않은 모험가에게 번지지 않습니다.</p>
+  <p class="hint">· 성향은 0에서 시작합니다. 몬스터를 사냥하면 조금씩 오르고(라우풀), 먼저 공격하지 않은 모험가를 쓰러뜨리면 크게 내려가 0 아래(카오틱)가 됩니다.</p>
+  <p class="hint">· 이름 색: 먼저 공격한 모험가는 한동안 <b style="color:#c98bff">보라색</b>, 카오틱은 <b style="color:#ff5a4a">붉은색</b>입니다. 보라색·붉은색 이름은 누가 공격해도 성향이 내려가지 않습니다.</p>
+  <p class="hint">· 카오틱인 채로 쓰러지면(몬스터에게 쓰러져도) 경험치 일부를 잃고, 성향이 낮을수록 높은 확률로 가방이나 몸에 지닌 물건 하나를 그 자리에 떨어뜨립니다. 성향이 0 이상이면 쓰러져도 잃는 것이 없습니다.</p>`;
 window.cdxPost = function (d) { tintPass(d); if (CX.q) filt(d); const on = d.querySelector('.cx-list .on'); if (on && CX.scroll) { on.scrollIntoView({ block: 'nearest' }); CX.scroll = 0; } };
 function filt(d) { const q = CX.q.trim(); for (const c of d.querySelectorAll('.cx-list .cx-card')) c.style.display = !q || (c.dataset.n || '').indexOf(q) >= 0 ? '' : 'none'; }
 window.cdxAct = function (k) {
