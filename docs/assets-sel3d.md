@@ -42,3 +42,7 @@
 - (18차: 한 발 내딛고 몸을 튼 자세로 확정. 머리가 투구 칸 아래 오도록 허리를 11.5도 세움 — 정확한 값은 `tools/sel3d/doll_render.html` 첫 줄)
 - 도형을 이어 그린 SVG 실루엣을 빼고, 마네킹 3D 모델을 찍은 그림 `rpg/sel3d/ui/doll.webp` (320×640, 약 20KB)로 바꿨다.
 - 모델: Quaternius Universal Animation Library 의 마네킹 (CC0, 저장소의 `tools/charsprite/c2/ual.glb`). 찍는 방법은 `tools/sel3d/doll_render.html` 첫 줄.
+
+## App icon (rpg/icons/app512·app192·app180·app512m.png, draen.ico)
+Self-made: the steel D is our own render (`tools/icons/app_icon.py`, drawn after the D of the game's logo); the dragon is taken from the game's own title picture (`rpg/loading.webp`) and put together by `tools/icons/app_icon_head.py <outdir> all`.
+`rpg/icons/draen.ico` holds 256, 128, 64, 48, 32, 24 and 16 px and is the file for the desktop shortcut.
