@@ -35,3 +35,8 @@
 - 11차: 사용자 요청으로 판 바탕을 갈색 돌판에서 회색 돌판으로 바꾸고, 가죽·홈 색과 흐린 글씨 색을 거기에 맞췄다.
 - 13차: 사용자가 고른 시안 1번대로 테 금속을 밝은 청동에서 무쇠(어두운 철, 은빛 모서리·리벳)로 바꿨다. `ui_tex.py <폴더> [bronze|iron|pewter|rust]` 로 금속을 고를 수 있고 기본값은 iron.
 - 방식: CSS 9칸 테두리(border-image, 바깥으로 그려 배치는 그대로)와 작은 반복 무늬. 스크립트·배치·단축키·크기는 바꾸지 않았다.
+
+## 장비 창 가운데 사람 모형 (14차)
+
+- 도형을 이어 그린 SVG 실루엣을 빼고, 마네킹 3D 모델을 강철 재질로 찍은 그림 `rpg/sel3d/ui/doll.webp` (320×640, 약 20KB)로 바꿨다.
+- 모델: Quaternius Universal Animation Library 의 마네킹 (CC0, 저장소의 `tools/charsprite/c2/ual.glb`). 찍는 방법은 `tools/sel3d/doll_render.html` 첫 줄.
