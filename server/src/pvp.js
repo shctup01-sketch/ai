@@ -22,7 +22,7 @@ const clampAl = v => Math.max(-AL_MAX, Math.min(AL_MAX, Math.round(+v || 0)));
 
 function settings(cfg) { cfg = cfg || {}; const n = (k, d) => { const v = +cfg[k]; return Number.isFinite(v) ? v : d; };
   return { on: String(cfg.PVP == null ? '1' : cfg.PVP) !== '0', minLv: Math.max(1, n('PVP_MIN_LV', 16)), purple: Math.max(5, n('PVP_PURPLE_S', 60)), pkPen: Math.max(1, n('PVP_PK_PEN', 3000)),
-    dmg: Math.max(0, Math.min(2, n('PVP_DMG', 1))), range: 18, dropLaw: Math.max(0, Math.min(1, n('PVP_DROP_LAW', 0.1))), dropChaos: Math.max(0, Math.min(1, n('PVP_DROP_CHAOS', 1))),
+    dmg: Math.max(0, Math.min(2, n('PVP_DMG', 1))), range: 18, dropLaw: Math.max(0, Math.min(1, n('PVP_DROP_LAW', 0.01))), dropChaos: Math.max(0, Math.min(1, n('PVP_DROP_CHAOS', 1))),
     expLoss: Math.max(0, Math.min(0.5, n('PVP_EXP_LOSS', 0.05))), expChaos: Math.max(0, Math.min(0.5, n('PVP_EXP_LOSS_CHAOS', 0.1))), expFull: Math.max(0, Math.min(0.5, n('PVP_EXP_LOSS_FULL', 0.15))), hunt: Math.max(0, n('PVP_HUNT_GAIN', 1)) }; }
 
 // the name others see: 2 카오틱, 1 보라, 0 평범

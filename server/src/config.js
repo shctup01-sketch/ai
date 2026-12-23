@@ -39,7 +39,7 @@ module.exports = {
   PVP_PURPLE_S: num('PVP_PURPLE_S', 60),        // seconds a name stays purple after striking first
   PVP_PK_PEN: num('PVP_PK_PEN', 3000),          // 성향 lost for killing one who did nothing
   PVP_DMG: num('PVP_DMG', 1),                   // a blow on a player, as a share of the same blow on a monster
-  PVP_DROP_LAW: num('PVP_DROP_LAW', 0.1),       // chance one at 성향 0 drops a thing on falling; shrinks in a straight line to 0 at full 라우풀 (+32767)
+  PVP_DROP_LAW: num('PVP_DROP_LAW', 0.01),       // chance one at 성향 0 drops a thing on falling; shrinks in a straight line to 0 at full 라우풀 (+32767)
   PVP_DROP_CHAOS: num('PVP_DROP_CHAOS', 1),     // chance a fallen 카오틱 drops a thing (1: always)
   PVP_EXP_LOSS: num('PVP_EXP_LOSS', 0.05),      // share of the level's EXP lost on falling at 성향 0 and above
   PVP_EXP_LOSS_CHAOS: num('PVP_EXP_LOSS_CHAOS', 0.1),   // ... by a 카오틱 (below zero)

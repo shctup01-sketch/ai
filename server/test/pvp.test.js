@@ -31,7 +31,7 @@ test('pvp rules: names, the price of a kill, hunting, the chance to drop', () =>
   assert.equal(PVP.afterKill(500, 0, S), -3000, 'killing one who did nothing: below zero at once'); assert.equal(PVP.afterKill(-3000, 0, S), -6000); assert.equal(PVP.afterKill(500, 1, S), 500, 'a 카오틱 or 보라 costs nothing');
   assert.equal(PVP.afterKill(-32000, 0, S), -32767); assert.equal(PVP.afterHunt(-10, { lv: 20 }, S), 10); assert.equal(PVP.afterHunt(32760, { lv: 20 }, S), 32767);
   assert.equal(PVP.dropChance(-1, S), 1, 'a 카오틱 always drops'); assert.equal(PVP.dropChance(-32767, S), 1); assert.equal(PVP.dropChance(32767, S), 0, 'full 라우풀 never');
-  assert.ok(Math.abs(PVP.dropChance(0, S) - 0.1) < 1e-9); assert.ok(Math.abs(PVP.dropChance(16384, S) - 0.05) < 1e-4); assert.ok(PVP.dropChance(30000, S) < PVP.dropChance(10000, S), 'the higher, the rarer');
+  assert.ok(Math.abs(PVP.dropChance(0, S) - 0.01) < 1e-9); assert.ok(Math.abs(PVP.dropChance(16384, S) - 0.005) < 1e-5); assert.ok(PVP.dropChance(30000, S) < PVP.dropChance(10000, S), 'the higher, the rarer');
   assert.equal(PVP.settings({ PVP: '0' }).on, false);
 });
 
@@ -96,12 +96,12 @@ test('a fallen 카오틱 loses EXP and may drop one thing on the ground; cash go
   W2.live.down(b); W2.live.down(b); assert.equal(dr2.length, 1);
   /* 성향 0: a small chance, no EXP lost; full 라우풀: never; the first levels: never */
   const W3 = world(), dr3 = []; W3.live.onFall = (s, x, z, o) => dr3.push(o); const n0 = W3.add('평', 30, { al: 0, d: { exp: 5000 } }), top = W3.add('만', 30, { al: 32767 }), low = W3.add('새', 15, { al: -500 });
-  W3.live.R = () => 0.05; W3.live.down(n0); assert.equal(dr3.length, 1, 'rolled under 10 %'); assert.ok(W3.data(n0).exp < 5000, 'and the plain 5 % of EXP');
+  W3.live.R = () => 0.005; W3.live.down(n0); assert.equal(dr3.length, 1, 'rolled under 1 %'); assert.ok(W3.data(n0).exp < 5000, 'and the plain 5 % of EXP');
   W3.live.R = () => 0; W3.live.down(top); W3.live.down(low); assert.equal(dr3.length, 1, 'neither the full 라우풀 nor the Lv15 dropped'); assert.equal(W3.data(low).exp, 1000);
   { const S = PVP.settings({}); assert.equal(PVP.expShare(0, S), 0.05); assert.equal(PVP.expShare(32767, S), 0.05); assert.equal(PVP.expShare(-1, S), 0.1); assert.equal(PVP.expShare(-32766, S), 0.1); assert.equal(PVP.expShare(-32767, S), 0.15);
     const f = (al, exp) => { const d = { lv: 30, exp, bag: [], eq: {}, _sv: { al } }; return PVP.fall(d, S, () => 0.999).exp; }, a5 = f(100, 1e12), a10 = f(-100, 1e12), a15 = f(-32767, 1e12);
     assert.ok(a5 > 0 && a10 === a5 * 2 || Math.abs(a10 - a5 * 2) <= 1, '10 % is twice 5 %'); assert.ok(Math.abs(a15 - a5 * 3) <= 2, '15 % is three times'); assert.equal(f(-100, 7), 7, 'never below the start of the level'); }
-  const W4 = world(), dr4 = []; W4.live.onFall = (s, x, z, o) => dr4.push(o); W4.live.R = () => 0.5; W4.live.down(W4.add('평', 30, { al: 0 })); assert.equal(dr4.length, 0, 'most falls at 0 keep everything'); assert.equal(PVP.mayFall({ id: 'hp1' }), false, 'belt potions are counters, not bag goods');
+  const W4 = world(), dr4 = []; W4.live.onFall = (s, x, z, o) => dr4.push(o); W4.live.R = () => 0.02; W4.live.down(W4.add('평', 30, { al: 0 })); assert.equal(dr4.length, 0, 'most falls at 0 keep everything'); assert.equal(PVP.mayFall({ id: 'hp1' }), false, 'belt potions are counters, not bag goods');
 });
 
 test('the dropped thing lies on the ground for anyone, at once', () => {
