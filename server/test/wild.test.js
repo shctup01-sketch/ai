@@ -551,3 +551,12 @@ test('wild: a boss does not become whole when the one it is after falls and the 
   m.st = 'home'; m.tgt = null; now += 100; W.tick(0.05, []); assert.ok(m.hp < was + m.max * 0.01, 'the fight goes on: ' + was + ' -> ' + m.hp); assert.ok(m.by.size >= 12, 'and who did what is not forgotten');
   for (let i = 0; i < 40; i++) { now += 1000; W.tick(1, []); } assert.equal(m.hp, m.max, 'left alone it is whole again');
 });
+
+// ---- a stroll never ends up walking on the spot against a rock, a fence or the edge of the map
+test('wild: a strolling monster held up by something stops or turns; its legs move only while its body does', () => {
+  const T = ter(); let walk = 0, still = 0;
+  for (const [x, z] of [[99, 142], [-95, 55], [1528, 8], [-200, 584]]) { let now = Date.UTC(2026, 11, 21, 3); const W = new Wild(T, { now: () => now, R: seeded(7) }), p = { cid: 'a', x: x * 100, z: z * 100, def: {}, safe: true, det: 2 };
+    for (let i = 0; i < 900; i++) { now += 100; const was = new Map(); for (const m of W.mobs.values()) was.set(m, [m.x, m.z]); W.tick(0.1, [p]);
+      if (i > 50) for (const [m, o] of was) if (!m.dead && !m.gone && m.a === 1) { walk++; if (Math.hypot(m.x - o[0], m.z - o[1]) < m.T.pace * 0.03) still++; } } }
+  assert.ok(walk > 1000, 'they do stroll: ' + walk); assert.ok(still < walk * 0.005, 'walking on the spot: ' + still + ' of ' + walk + ' ticks');
+});

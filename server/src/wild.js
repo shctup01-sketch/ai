@@ -191,7 +191,9 @@ class Wild {
         else { const nd = dirOf(dx, dz); if (nd !== m.d) { m.d = nd; m.mv++; } if (m.cool <= 0) { m.a = A.atk; m.aT = 0; m.hitDone = 0; m.av = null; m.cool = (1.7 + this.R() * 0.5) * (m.chill > 0 ? 5 : 1); if (Tt.dragon) this.dpick(m, now, dP); m.mv++; } } }
       else if (m.st === 'home') { const dx = m.home[0] - m.x, dz = m.home[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.5) m.st = 'idle'; else { vx = dx / d; vz = dz / d; sp = Tt.pace; } }
       else if (m.st === 'wander') { const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.35) { m.st = 'idle'; m.wait = 2 + this.R() * 4; } else { vx = dx / d; vz = dz / d; sp = Tt.pace; } }
-      else { m.wait -= dt; if (m.wait <= 0) { const a = this.R() * 6.28, r = 1 + this.R() * 3, k = dirOf(Math.cos(a), Math.sin(a)); m.wt = [m.x + DIRX[k] * r, m.z + DIRZ[k] * r]; m.st = T.blocked(m.wt[0], m.wt[1], 0.5) ? 'idle' : 'wander'; m.wait = 1; } }
+      else { m.wait -= dt; if (m.wait <= 0) {   /* a stroll round its own place, and only where the whole way is open: up to five places are tried, so one beside a wall turns to the open side */
+          let ok = false; for (let i = 0; i < 5 && !ok; i++) { const a = this.R() * 6.28, r = 1 + this.R() * 3, wx = m.home[0] + Math.cos(a) * r, wz = m.home[1] + Math.sin(a) * r, k = dirOf(wx - m.x, wz - m.z), d = Math.hypot(wx - m.x, wz - m.z); m.wt = [m.x + DIRX[k] * d, m.z + DIRZ[k] * d]; ok = !T.blocked(m.wt[0], m.wt[1], 0.5) && T.clearLine(m.x, m.z, m.wt[0], m.wt[1]); }
+          m.st = ok ? 'wander' : 'idle'; m.wait = 1; m.held = 0; } }
       if (m.chill > 0) sp *= 0.2; else if (m.slow > 0) sp *= 0.5; if (m.root > 0) sp = 0;
       // held up by a rock or a wall on the way to its target (or home): a path round it, followed until the target is in sight again
       const go = sp && (m.st === 'chase' || m.st === 'home'), tx = m.st === 'chase' ? qx : m.home[0], tz = m.st === 'chase' ? qz : m.home[1];
@@ -201,9 +203,12 @@ class Wild {
          anything at an in-between angle). The facing is held (the client's face8): it changes only when the way is more than 0.5 rad off it */
       if (sp) { let e = Math.atan2(vx, vz) - m.d * Math.PI / 4; e = Math.abs(Math.atan2(Math.sin(e), Math.cos(e)));
         if (m.a !== A.walk || e > (now - (m.dT || 0) < 0.22 ? 1.25 : 0.5)) { const nd = dirOf(vx, vz); if (nd !== m.d) { m.d = nd; m.dT = now; } } const s = sp * dt, rr = go ? Math.min(m.r, 0.3) : m.r;
-        const nx = m.x + vx * s, nz = m.z + vz * s; let moved = true;
-        if (!T.blocked(nx, nz, rr)) { m.x = nx; m.z = nz; } else if (!T.blocked(nx, m.z, rr)) m.x = nx; else if (!T.blocked(m.x, nz, rr)) m.z = nz; else { moved = false; if (m.st === 'wander') m.st = 'idle'; else if (go && !m.path) m.losT = 0; }
-        if (m.a !== A.walk) { m.a = A.walk; m.aT = 0; } if (moved) m.mv++; }
+        const nx = m.x + vx * s, nz = m.z + vz * s; let moved = true; const ox = m.x, oz = m.z;
+        if (!T.blocked(nx, nz, rr)) { m.x = nx; m.z = nz; } else if (!T.blocked(nx, m.z, rr)) m.x = nx; else if (!T.blocked(m.x, nz, rr)) m.z = nz; else { moved = false; if (go && !m.path) m.losT = 0; }
+        /* held up (stopped, or only scraping along something): a stroll ends and it soon picks another way; one that is after somebody stands until it can go on. The legs move only while the body does */
+        m.held = Math.hypot(m.x - ox, m.z - oz) < s * (go ? 0.2 : 0.6) ? (m.held || 0) + dt : 0;
+        if (m.held > 0.2 && m.st === 'wander') { m.held = 0; m.st = 'idle'; m.wait = 0.15 + this.R() * 0.35; }
+        const an = m.held > 0.2 || m.st === 'idle' ? A.idle : A.walk; if (m.a !== an) { m.a = an; m.aT = 0; m.mv++; } if (moved) m.mv++; }
       else if (m.a === A.walk) { m.a = A.idle; m.aT = 0; m.mv++; }
     }
     return out;
