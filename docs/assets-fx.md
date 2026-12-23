@@ -8,3 +8,6 @@
 
 ## 플레임 필라 (rpg/fx/pillar.webp)
 All self-made. The fire is a 3D gas simulation of our own (`tools/fx/pillar_sim.py`, numpy/scipy, `Q=1.15`), the split ground a Cycles render (`tools/fx/pillar.py`), packed by `tools/fx/pillar_pack.py`. The game draws one stored picture a frame; the old drawing remains as the stand-in until the file has arrived.
+
+## 체인 라이트닝 (rpg/fx/bolt.webp)
+Self-made: forked bolts, crawling current, bursts and ground figures grown at random and lit by blurring (`tools/fx/bolt.py`).

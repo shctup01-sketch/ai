@@ -3258,7 +3258,7 @@ const wRoll = m => dmgRoll(m, '');
 // 체인 라이트닝: T부터 가장 가까운 몹으로 최대 n대상까지 (한 번에 12m) 튄다. 마법사 스킬과 뇌명의 검(무기 발동)이 함께 쓴다
 function chainBolt(T, n, proc) { if (!T || T.dead) return; SND.play('chain', P.x, P.z); const ho = shotOrg(P, LK), pts = [[ho.x, ho.z, ho.h]], hit = [T]; let cur = T;
   for (let i = 1; i < n; i++) { let best = null, bd = 12; for (const m of alive(cur.x, cur.z, 12)) { if (hit.includes(m)) continue; const d = Math.hypot(m.x - cur.x, m.z - cur.z); if (d < bd) { bd = d; best = m; } } if (!best) break; hit.push(best); cur = best; }
-  hit.forEach((m, i) => { pts.push([m.x, m.z, m.kind === 'wolf' ? mobC(m) : 1]); skAfter(0.05 + i * 0.09, () => { SND.play('zap', m.x, m.z); const r = mRoll(2, 6, S.lv / 10, 'air'); skHit(m, r, { magic: 1, el: 'air', stun: 0.15, col: '#bcd8ff' }); }); });
+  hit.forEach((m, i) => { pts.push([m.x, m.z, m.kind === 'wolf' ? mobC(m) : 1]); skAfter(0.05 + i * 0.09, () => { SND.play('zap', m.x, m.z); if (DEC.length < 24) DEC.push({ x: m.x, z: m.z, r: 1.5, age: 0, life: 2.6, hot: 0.9, rot: Math.random() * 6, el: 1 }); const r = mRoll(2, 6, S.lv / 10, 'air'); skHit(m, r, { magic: 1, el: 'air', stun: 0.15, col: '#bcd8ff' }); }); });
   addFx({ t: 'chain', pts, life: 0.55 + hit.length * 0.09 }); }
 // ================= 마법 부여 (마탑의 주인 세리아): 기사의 검 + 마법사 공격 마법서 → 공격할 때 확률로 그 마법이 터진다 =================
 // 마나는 들지 않는다. 대미지는 마법사와 같은 식: (주사위 + 기본) × (1 + 주문력/10). 주문력이 없으면 기본 대미지 그대로, 주문력 옵션 장비(마나의 반지 등)를 끼면 오른다
@@ -4191,7 +4191,7 @@ function updateFx(dt) {
   updateShots(dt);
   for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; d.t += dt; if (d.t < DPOP) { const u = d.t / DPOP; d.x = d.ox + (d.tx - d.ox) * u; d.z = d.oz + (d.tz - d.oz) * u; d.h = 0.5 * (1 - u) + Math.sin(u * Math.PI) * 0.9; } else { d.x = d.tx; d.z = d.tz; d.h = 0; if (d.t > DLIFE) drops.splice(i, 1); } }
   updatePet(dt); updateSum(dt);
-  if (!PILP.im && S.skl.m_pillar && clock > 8) pilIm();   /* fetched ahead: the spell gives only 0.45 s from the cast to the fire */
+  if (!BLT.im && clock > 8 && S.skl.m_chain) bltIm(); if (!PILP.im && S.skl.m_pillar && clock > 8) pilIm();   /* fetched ahead: the spell gives only 0.45 s from the cast to the fire */
   { let n = 0; for (const k in FXN) FXN[k] = 0; for (const o of fx) { if (!o.hold) o.age += dt; if (FXSMALL[o.t] && !o.big) n++; FXN[o.t] = (FXN[o.t] || 0) + 1; } FXS = n > 110 ? 110 / n : 1; FXSN = n; } for (let i = DEC.length - 1; i >= 0; i--) if ((DEC[i].age += dt) > DEC[i].life) DEC.splice(i, 1); for (let i = fx.length - 1; i >= 0; i--) if (fx[i].age > fx[i].life) fx.splice(i, 1);
   for (let i = embers.length - 1; i >= 0; i--) { const e = embers[i]; e.age += dt; if (e.age > e.life) { embers.splice(i, 1); continue; } const dr = Math.exp(-dt * 3.2); e.vx *= dr; e.vz *= dr; e.vh = e.vh * dr + dt * 0.8; e.x += e.vx * dt; e.z += e.vz * dt; e.h = Math.max(0.02, e.h + e.vh * dt); }
   for (const n of nums) n.age += dt; for (let i = nums.length - 1; i >= 0; i--) if (nums[i].age > 1.1) nums.splice(i, 1);
@@ -4800,7 +4800,8 @@ function drawClouds() { if (WORLD && under() && !inMkt()) { if (CEL && CEL.style
 }
 // skill circles that lie on the ground: drawn into the world before the sprites, so monsters stand on them instead of under them
 function gDecal() { if (!FXT.ok || !FX2.burn) return; const M = PPM; let on = false; const beg = () => { if (!on) { on = true; g.save(); g.imageSmoothingEnabled = true; } };
-  for (const d of DEC) { beg(); if (d.pil && PILP.ok) { const v = d.age; pilGround(sx(d.x), sy(d.z, 0), M, Math.min(1, v * 12, (d.life - v) / 2.5), (v < 3 ? 1 : Math.pow(Math.max(0, 1 - (v - 3) / 3), 1.5)) * (0.88 + 0.12 * Math.sin(clock * 11 + d.rot * 5))); continue; }   /* split earth, glowing while the pillar stands and for 3 s after */
+  for (const d of DEC) { beg(); if (d.el) { if (!BLT.ok) continue; const X = sx(d.x), Y = sy(d.z, 0), w = 3.4 * M, q = d.rot > 3 ? 800 : 640, h = Math.max(0, 1 - d.age / d.hot); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.34 * Math.min(1, (d.life - d.age) / 1.2); g.drawImage(FX2.burn, X - w * 0.3, Y - w * 0.3 * SP, w * 0.6, w * 0.6 * SP); if (h > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = h * (0.75 + 0.25 * Math.sin(clock * 60 + d.rot)); g.drawImage(BLT.im, q, 752, 160, 160, X - w / 2, Y - w / 2 * SP, w, w * SP); } continue; }   /* lightning's figure on the ground, then a small scorch */
+    if (d.pil && PILP.ok) { const v = d.age; pilGround(sx(d.x), sy(d.z, 0), M, Math.min(1, v * 12, (d.life - v) / 2.5), (v < 3 ? 1 : Math.pow(Math.max(0, 1 - (v - 3) / 3), 1.5)) * (0.88 + 0.12 * Math.sin(clock * 11 + d.rot * 5))); continue; }   /* split earth, glowing while the pillar stands and for 3 s after */
     const X = sx(d.x), Y = sy(d.z, 0), fade = Math.min(1, (d.life - d.age) / 2, d.age * 6), hot = Math.max(0, 1 - d.age / d.hot), R = d.r * M;   // soot, then cooling cracks still glowing
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.7 * fade; g.drawImage(FX2.burn, X - R, Y - R * SP, 2 * R, 2 * R * SP);
     if (d.met && metHole(d, X, Y, M)) continue;
@@ -4852,7 +4853,27 @@ function lnPath(ax, ay, bx, by, disp, R, out) {
   out.push(P); return P;
 }
 function lnStroke(c, P, w, col) { if (c === NUL) return; c.beginPath(); c.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) c.lineTo(P[i][0], P[i][1]); c.strokeStyle = col; c.lineWidth = w; c.stroke(); }
+/* fx/bolt.webp (tools/fx/bolt.py): grown, forked lightning with its light already spread; five of each of three lengths, turned over at random, laid between the two ends.
+   Two pictures a hop in place of some ten wide strokes. The stroked bolt below stands in until the file has arrived */
+const BLT = { im: null, ok: 0, L: [[0, 448, 400], [448, 288, 240], [736, 168, 120]] }; function bltIm() { if (!BLT.im) { const q = BLT.im = new Image(); q.src = AV('fx/bolt.webp'); q.decode().then(() => window.createImageBitmap ? createImageBitmap(q) : q).then(b => { BLT.im = b; BLT.ok = 1; }, () => {}); } return BLT.ok ? BLT.im : null; }
+const bH = n => { n = Math.imul(n ^ 0x5bd1e995, 0x27d4eb2d); n ^= n >>> 15; return (Math.imul(n, 0x85ebca6b) >>> 8) / 16777216; };   // the same number for the same seed: no state kept
+function bltHop(c, a, b, M, seed, lead, al, th) { const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy); if (len < 3 || al <= 0.02) return; const m = len / M, q = BLT.L[m > 7.4 ? 0 : m > 3.8 ? 1 : 2], row = Math.floor(bH(seed) * 5), kx = len / q[2], ky = M / 40 * th * (bH(seed + 7) < 0.5 ? -1 : 1), cs = dx / len, sn = dy / len, w = 24 + (q[1] - 24) * lead, h = 128 * ky;
+  c.transform(cs, sn, -sn, cs, a[0], a[1]); if (ky < 0) c.scale(1, -1); const H = Math.abs(h); c.globalCompositeOperation = 'source-over'; c.globalAlpha = Math.min(1, al * al * 0.85); c.drawImage(BLT.im, q[0], row * 128, w, 128, -24 * kx, -H / 2, w * kx, H); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, al * 0.9); c.drawImage(BLT.im, q[0], row * 128, w, 128, -24 * kx, -H / 2, w * kx, H);
+  if (ky < 0) c.scale(1, -1); if (lead < 1) { fxSp(c, 'glow', '#dfe8ff', len * lead, 0, 1.5 * M, 1.5 * M, 0, al); fxSp(c, 'glow', '#5f8dff', len * lead, 0, 3 * M, 3 * M, 0, al * 0.6); } c.transform(cs, -sn, sn, cs, -(cs * a[0] + sn * a[1]), sn * a[0] - cs * a[1]); }
+function bltPic(c, sx0, sy0, sw, X, Y, w, h, rot, al) { if (al <= 0.02) return; c.globalAlpha = Math.min(1, al); if (rot) { const cs = Math.cos(rot), sn = Math.sin(rot); c.transform(cs, sn, -sn, cs, X, Y); c.drawImage(BLT.im, sx0, sy0, sw, sw, -w / 2, -h / 2, w, h); c.transform(cs, -sn, sn, cs, -(cs * X + sn * Y), sn * X - cs * Y); } else c.drawImage(BLT.im, sx0, sy0, sw, sw, X - w / 2, Y - h / 2, w, h); }
+/* one hop: the strike runs out in 0.05 s, blazes, then jumps to a new path three or four times, each fainter, while current crawls over whoever was hit */
+function chainBolts(c, o, M) { const gco = c.globalCompositeOperation, S2 = o.pts.map(p => toScr(p[0], p[1], p[2])), sd = Math.floor((o.pts[0][0] * 13 + o.pts[0][1] * 7) * 10) | 0, [hx, hy] = S2[0], orb = Math.max(0, 1 - o.age / 0.3), end = Math.min(1, (o.life - o.age) / 0.12); c.globalCompositeOperation = 'lighter';
+  if (orb > 0) { fxSp(c, 'glow', '#7fa8ff', hx, hy, 1.7 * M, 1.7 * M, 0, orb * 0.8); bltPic(c, Math.floor(o.age * 22) % 4 * 160, 752, 160, hx, hy, 1.9 * M, 1.9 * M, o.age * 9, orb); }
+  for (let i = 0; i + 1 < S2.length; i++) { const ag = o.age - i * 0.09; if (ag < 0) break; const b = S2[i + 1], n = ag < 0.1 ? 0 : ag < 0.17 ? 1 : ag < 0.26 ? 2 : ag < 0.36 ? 3 : ag < 0.48 ? 4 : 5, s = sd + i * 31 + n * 97, since = ag - [0, 0.1, 0.17, 0.26, 0.36, 0.48][n], al = [1, 0.9, 0.72, 0.55, 0.34, 0][n] * (1 - Math.min(1, since / 0.13) * 0.55) * end;
+    bltHop(c, S2[i], b, M, s, Math.min(1, ag / 0.05), al, n ? 1.1 : 1.55); if (!n && CRW > 0.6 && ag > 0.03) bltHop(c, S2[i], b, M, s + 5, 1, 0.5, 1.1);
+    if (ag < 0.05) continue; const h = ag - 0.05, fl = Math.max(0, 1 - h / 0.16), bd = Math.max(0, 1 - h / 0.6) * end; c.globalCompositeOperation = 'lighter';
+    fxSp(c, 'glow', '#5f8dff', b[0], b[1], (2.2 + fl * 2.4) * M, (2.2 + fl * 2.4) * M, 0, 0.3 * bd + fl * 0.6);
+    if (fl > 0) bltPic(c, (s & 3) * 160, 752, 160, b[0], b[1], (2.2 + (1 - fl) * 1.6) * M, (2.2 + (1 - fl) * 1.6) * M, bH(s) * 6.28, Math.sqrt(fl));
+    if (bd > 0) { const f = Math.floor(o.age * 20) + i * 3, w = 2.5 * M; bltPic(c, (f * 5 & 7) * 112, 640, 112, b[0], b[1], bH(f) < 0.5 ? w : w * 0.9, w, 0, bd * (0.65 + 0.35 * bH(f + 3))); }
+    if (h < 0.55) for (let j = 0, jN = Math.max(3, nq(7)); j < jN; j++) { const an = j * 2.4 + i, sp = 1.4 + 2.2 * bH(sd + i * 9 + j), up = 1.5 + 3.5 * bH(sd + i * 5 + j * 3), z = o.pts[i + 1][2] + up * h - 7 * h * h; if (z < 0) continue; const [X1, Y1] = toScr(o.pts[i + 1][0] + Math.cos(an) * sp * h, o.pts[i + 1][1] + Math.sin(an) * sp * h, z); fxSp(c, 'glow', j % 3 ? '#a8c8ff' : '#ffffff', X1, Y1, 0.22 * M, 0.22 * M, 0, 1 - h / 0.55); } }
+  c.globalAlpha = 1; c.globalCompositeOperation = gco; }
 function chainDraw(c, o, k, M) {
+  if (c === NUL) return; if (bltIm()) return chainBolts(c, o, M);
   const S2 = o.pts.map(p => toScr(p[0], p[1], p[2])), gen = Math.floor(o.age / 0.055);
   if (o.gen !== gen) {   // re-strike: a fresh crooked path for every hop
     o.gen = gen; o.paths = []; let s = (gen * 7919 + 17) | 0; const R = () => (s = (s * 16807 + 11) % 2147483647) / 2147483647;
