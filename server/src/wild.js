@@ -9,6 +9,7 @@ const { GD } = require('./econ');
 const { inOld } = require('./terrain'), { bossAt } = require('./bosstime');
 const MT = GD.MT, MIX = GD.SPAWN_MIX || {};
 const CROWD_R = 40, CROWD_ACT = 30, QUEST_MORE = { young: 'young', wolves: 'boar', grey: 'gspider' };   /* the first quests' targets: one more at every hearth of their ground (a quest ten people do at once) */
+const FGT = 10;   // seconds after the last blow, given or taken, before a monster may mend: nothing heals in the middle of a fight (bosses keep their own rule: raid)
 const SF = { C: 16, R: 34, FAR: 44, AWAY: 180, COOL: 3, CORPSE: 6, MEAN: 1.35 };
 const WAKE = 64, VIEW = 60, DIRX = [0, 1, 1, 1, 0, -1, -1, -1].map((v, i) => Math.sin(i * Math.PI / 4)), DIRZ = [0, 1, 1, 1, 0, -1, -1, -1].map((v, i) => Math.cos(i * Math.PI / 4));
 const A = { idle: 0, walk: 1, atk: 2, dead: 3 };
@@ -112,7 +113,7 @@ class Wild {
     if (m.raid) {   /* one attacker (their summons with them) takes no more than c a second from a boss, four seconds' worth saved up at most: whatever the client claims, alone it is less than the boss heals */
       const c = m.raid.c; let b = m.rb.get(p.cid); if (!b) m.rb.set(p.cid, b = { v: c * 4, t: now, last: 0 }); b.v = Math.min(c * 4, b.v + (now - b.t) * c); b.t = now; v = Math.max(0, Math.min(Math.floor(v), Math.floor(b.v))); b.v -= v;
       if (v > 0) { b.last = now; if (!m.cbT) { m.cbT = now; m.swT = now + 8; m.rT = 1; } m.lastT = now; } }
-    v = Math.max(0, Math.min(v, m.hp)); m.hp -= v; m.by.set(p.cid, (m.by.get(p.cid) || 0) + v); m.mv++;
+    v = Math.max(0, Math.min(v, m.hp)); m.hp -= v; if (v > 0) m.fgT = now; m.by.set(p.cid, (m.by.get(p.cid) || 0) + v); m.mv++;
     const boss = m.T.boss || m.T.dragon; if (stun > 0) m.stun = Math.max(m.stun, Math.min(boss ? 1.5 : 5, stun)); if (slow > 0) m.slow = Math.max(m.slow, Math.min(8, slow)); if (root > 0) m.root = Math.max(m.root, Math.min(boss ? 1.5 : 6, root));
     if (chill > 0) { if (!(m.chill > 0)) m.mv++; m.chill = Math.max(m.chill || 0, Math.min(boss ? 5 : 10, chill)); }
     if (pull && !boss && Number.isFinite(pull[0]) && Number.isFinite(pull[1]) && Math.hypot(pull[0] - p.x / 100, pull[1] - p.z / 100) <= Math.hypot(m.x - p.x / 100, m.z - p.z / 100) + 0.5 && Math.hypot(pull[0] - m.x, pull[1] - m.z) <= 11.5 && !this.T.blocked(pull[0], pull[1], Math.min(m.r, 0.3)) && (!this.T.clearLine || this.T.clearLine(m.x, m.z, pull[0], pull[1], Math.min(m.r, 0.3))))   /* toward the puller, no farther than the chain, over open ground all the way */ { m.x = pull[0]; m.z = pull[1]; m.path = null; m.wt = null; if (m.st === 'wander') m.st = 'idle'; }
@@ -141,7 +142,7 @@ class Wild {
   // ---- a boss in a fight, once a second: it heals (rg a second - more than one attacker may take), after enr seconds it rages (three times the damage, twice the healing),
   // with fewer than min attackers in the last 12 s it is in wrath (2.5 times the damage, and it heals as fast as min players can hit at their cap: fewer than min never bring it down), and every 8 s it sweeps everyone within 7 m. Left alone for 30 s it is whole again
   raid(m, now, dt, out) { const rd = m.raid; if (!m.cbT) return;
-    if (now - m.lastT > 30 || m.st === 'home') { m.cbT = 0; m.rb.clear(); m.by.clear(); m.enr = 0; m.dm = rd.dm; m.hp = m.max; m.mv++; return; }
+    if (now - m.lastT > 30 || (m.st === 'home' && now - m.lastT > FGT)) {   /* the one it was on going down does not end the fight the others are still in */ m.cbT = 0; m.rb.clear(); m.by.clear(); m.enr = 0; m.dm = rd.dm; m.hp = m.max; m.mv++; return; }
     if ((m.rT -= dt) > 0) return; m.rT += 1; let n = 0; for (const b of m.rb.values()) if (now - b.last < 12) n++;
     const enr = now - m.cbT > rd.enr ? 1 : 0; if (enr !== m.enr) { m.enr = enr; m.mv++; } m.lone = n < rd.min ? 1 : 0; m.dm = rd.dm * (m.lone ? 2.5 : 1) * (enr ? 3 : 1);
     if (m.hp < m.max) { m.hp = Math.min(m.max, m.hp + (m.lone ? Math.max(rd.rg * 1.5, rd.min * rd.c) : rd.rg) * (enr ? 2 : 1)); m.mv++; }
@@ -155,7 +156,7 @@ class Wild {
       if (m.dead) { m.deadT += dt; m.aT += dt; if (m.deadT > SF.CORPSE) { const s = m.site, Tt = m.T; s.ready = s.boss ? bossAt(s.type, now * 1000, 1, this.salt) / 1000 : now + Tt.re * SF.COOL * (0.8 + this.R() * 0.6) * this.crowd(m.x, m.z, s.type);   /* 우두머리는 다음 출몰 시각에 */ if (!s.boss && !s.jit) this.rest.set(s.k, s.ready); s.mob = null; this.mobs.delete(m.id); m.gone = 1; } continue; }
       if (m.raid) this.raid(m, now, dt, out);
       // a calm monster nobody is near heals, and after a while goes (it comes back when someone comes)
-      const calm = m.st !== 'chase'; if (dn > SF.FAR && calm) { if (m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * 0.05 * dt); else { m.awayT += dt; if (m.awayT > SF.AWAY && !m.T.elite) { m.site.mob = null; this.mobs.delete(m.id); m.gone = 1; continue; } } } else m.awayT = 0;
+      const calm = m.st !== 'chase'; if (dn > SF.FAR && calm) { if (m.hp < m.max && now - (m.fgT || 0) <= FGT) ; else if (m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * 0.05 * dt); else { m.awayT += dt; if (m.awayT > SF.AWAY && !m.T.elite) { m.site.mob = null; this.mobs.delete(m.id); m.gone = 1; continue; } } } else m.awayT = 0;
       if (dn > WAKE) continue;
       m.aT += dt; m.cool = Math.max(0, m.cool - dt); if (m.stun > 0) m.stun -= dt; if (m.slow > 0) m.slow -= dt; if (m.root > 0) m.root -= dt; if (m.chill > 0) { m.chill -= dt; if (!(m.chill > 0)) m.mv++; }
       const Tt = m.T; let Q = this.tgtOf(m, ps);
@@ -166,7 +167,7 @@ class Wild {
         for (const q of this.around(m.x, m.z, aMax * 2 + 4)) { if (q.dead || q.safe) continue; const ag = q.det === 1 ? aAll : q.det === 2 && !Tt.boss ? 0 : Tt.aggro; if (!ag) continue; const d = Math.hypot(q.x / 100 - m.x, q.z / 100 - m.z), nr = ag * 1.5, far = now - (q.mvT || 0) < 1.5 ? ag * 2 + 4 : nr;
           if (d < nr || (d < far && T.clearLine(m.x, m.z, q.x / 100, q.z / 100))) { m.st = 'chase'; m.tgt = Q = q; m.path = null; break; } } }
       if (m.st === 'chase' && (!Q || (Q.safe && now > (m.prov || 0)))) { m.st = 'home'; m.tgt = null; m.seek = 0; m.path = null; Q = null; }
-      if (m.st === 'home' && m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * 0.06 * dt);
+      if (m.a === A.atk) m.fgT = now; if (m.st === 'home' && m.hp < m.max && now - (m.fgT || 0) > FGT) m.hp = Math.min(m.max, m.hp + m.max * 0.06 * dt);
       const qx = Q ? Q.x / 100 : 0, qz = Q ? Q.z / 100 : 0, dP = Q ? Math.hypot(qx - m.x, qz - m.z) : 1e9;
       if (m.st === 'chase' && dP > (m.seek ? 60 : 24)) { m.st = 'idle'; m.seek = 0; m.tgt = null; m.home = [m.x, m.z]; m.wait = 1 + this.R() * 2; }
       // the attack: wind up, land on its hit frame (the sheet's timing), then recover

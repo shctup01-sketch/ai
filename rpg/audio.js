@@ -390,7 +390,7 @@
   // a crowd hit or killed by one spell asked for dozens of the same sound in one frame (each its own set of audio nodes): the stack
   // is heard as one louder sound anyway, so at most 3 of one name start within 80 ms and at most 14 sounds in all
   const RL = { t: {}, n: {}, all: 0, t0: 0 };
-  SND.play = (name, x, z, a) => { if (!A || !pref.sfx || !FX[name]) return; const tn = performance.now();
+  SND.play = (name, x, z, a) => { if (!A || document.hidden || !pref.sfx || !FX[name]) return; const tn = performance.now();
     if (tn - RL.t0 > 80) { RL.t0 = tn; RL.all = 0; } if (RL.all >= 14) return; if (tn - (RL.t[name] || 0) > 80) { RL.t[name] = tn; RL.n[name] = 0; } if (RL.n[name] >= 3) return;
     const o = near(x, z); if (o.v <= 0.01) return; RL.n[name]++; RL.all++; FX[name](o, a); };
   SND.ui = k => { if (!A || !pref.sfx) return; if (k === 'open') { for (let i = 0; i < 3; i++) noise({ t: now() + i * 0.04, type: 'bandpass', q: 0.8, f: [rnd(3000, 5500)], a: 0.008, d: 0.05, v: 0.08 }); }

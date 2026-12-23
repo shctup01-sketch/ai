@@ -535,3 +535,19 @@ test('wild: a monster coming at an in-between angle walks straight at its target
   const straight = Math.hypot(m.x - sx, m.z - sz);
   assert.ok(len > 3, 'it walked'); assert.ok(dev < 0.15, 'off the straight line by ' + dev.toFixed(2) + ' m'); assert.ok(len < straight * 1.01, 'walked ' + len.toFixed(2) + ' m for ' + straight.toFixed(2)); assert.ok(turns <= 1, turns + ' turns');
 });
+
+// ---- nothing mends in the middle of a fight
+test('wild: a hurt monster keeps its wounds while the fight is on, whoever it was after, and mends once left alone', () => {
+  let now = Date.UTC(2026, 11, 21, 3); const W = new Wild(ter(), { now: () => now }), p = { cid: 'a', x: -9504, z: 5544, def: {} }, q = { cid: 'b', x: -9504, z: 5544, def: {} }, run = s => { for (let i = 0; i < s * 10; i++) { now += 100; W.tick(0.1, [p, q]); } };
+  p.fillT = q.fillT = now / 1000 + 3; W.tick(0.1, [p, q]); const m = W.near(p).find(x => !x.raid); m.max = 1000; m.hp = 1000;
+  W.hurt(p, m, 400); assert.equal(m.hp, 600); p.dead = q.dead = true;   /* the one it was on falls: it turns for home */
+  run(8); assert.equal(m.hp, 600, 'no mending within ten seconds of a blow'); W.hurt(q, m, 1); run(9); assert.equal(m.hp, 599, 'a second hunter\'s blow starts the ten seconds over');
+  run(20); assert.ok(m.hp > 599 || m.st === 'idle' || m.st === 'wander', 'left alone it may mend');
+});
+test('wild: a boss does not become whole when the one it is after falls and the others fight on; left alone, it does', () => {
+  let now = Date.UTC(2026, 11, 21, 3); const W = new Wild(ter(), { now: () => now, salt: 's', R: seeded(3) }), s = W.fixed.find(f => f.type === 'boss_goblin'), ps = Array.from({ length: 12 }, (_, i) => ({ cid: 'c' + i, x: Math.round(s.x * 100) + 2650, z: Math.round(s.z * 100), def: {} }));
+  for (let i = 0; i < 5; i++) { now += 1000; W.tick(1, ps); } for (const p of ps) p.x -= 2650; const m = s.mob; assert.ok(m && m.raid);
+  for (let i = 0; i < 40; i++) { now += 500; for (const p of ps) W.hurt(p, m, 1e9); W.tick(0.05, ps); } const was = m.hp; assert.ok(was < m.max * 0.98, 'hurt: ' + was + ' / ' + m.max);
+  m.st = 'home'; m.tgt = null; now += 100; W.tick(0.05, []); assert.ok(m.hp < was + m.max * 0.01, 'the fight goes on: ' + was + ' -> ' + m.hp); assert.ok(m.by.size >= 12, 'and who did what is not forgotten');
+  for (let i = 0; i < 40; i++) { now += 1000; W.tick(1, []); } assert.equal(m.hp, m.max, 'left alone it is whole again');
+});
