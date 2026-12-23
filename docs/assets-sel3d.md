@@ -39,5 +39,6 @@
 ## 장비 창 가운데 사람 모형 (14차)
 
 - (15차에 사용자 의견으로 다시 바꿈: 주먹 쥐고 다리를 벌려 선 자세, 어두운 그림자 색에 윤곽선만 은은하게 — `tools/sel3d/doll_sil.py`)
+- (18차: 한 발 내딛고 몸을 튼 자세로 확정. 머리가 투구 칸 아래 오도록 허리를 11.5도 세움 — 정확한 값은 `tools/sel3d/doll_render.html` 첫 줄)
 - 도형을 이어 그린 SVG 실루엣을 빼고, 마네킹 3D 모델을 찍은 그림 `rpg/sel3d/ui/doll.webp` (320×640, 약 20KB)로 바꿨다.
 - 모델: Quaternius Universal Animation Library 의 마네킹 (CC0, 저장소의 `tools/charsprite/c2/ual.glb`). 찍는 방법은 `tools/sel3d/doll_render.html` 첫 줄.
