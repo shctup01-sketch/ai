@@ -27,6 +27,11 @@ def main(cid, src):
     info = {int(f[:-5]): json.load(open(f'{src}/{f}')) for f in os.listdir(src) if f.endswith('.json')}
     c['ka']['idle'].update(n=len(info[0]['u']), ms=IDLE_MS[c['cls']])
     if 1 in info: c['walk'] = info[1]['drift']; c['ka']['walk']['n'] = len(info[1]['u'])
+    for r, i in info.items():   # a sheet baked with a wider camera (rk) is drawn that much larger
+        for a in c['ka'].values():
+            if a.get('r') == r:
+                a.pop('s', None)
+                if i.get('rk', 1) != 1: a['s'] = i['rk']
     if info.get(2, {}).get('shot'): c['shot'] = info[2]['shot']
     open(p, 'w').write(json.dumps(cj, ensure_ascii=False, indent=1))
     print(cid, len(work), 'files', round(tot / 1e6, 1), 'MB')
