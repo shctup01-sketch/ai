@@ -442,6 +442,15 @@ test('live: an allowance holds for its own target - a one-target skill for the f
   clr(m); hit(m, now + 0.6, 0.1, 0, 0); assert.ok(m.stun > 0, 'the same monster may still take the rest of the chain');
 });
 
+test('live: 아이스 프리즌 holds up to 30 monsters a cast for 2.5 s, and not one more', () => {
+  const W = new Wild(ter(), { ticket: () => 'x' }), L = Object.create(Live.prototype); L.terrain = ter(); L.send = () => {};
+  const p = { cid: 'a', x: -9504, z: 5544, fillT: Date.now() / 1000 + 3, def: {}, realm: { wild: W }, hits: { take: () => true }, cap: 500, lvS: 60, clsS: 'mage', jobS: null, skl: new Set(['m_prison']) };
+  W.tick(0.1, [p]); const m = W.near(p).find(q => !q.T.boss && !q.dead), Q = []; p.x = Math.round(m.x * 100); p.z = Math.round(m.z * 100);
+  for (let i = 0; i < 32; i++) { const q = Object.assign(Object.create(Object.getPrototypeOf(m)), m, { id: 900000 + i, hp: 1e6, max: 1e6, stun: 0, slow: 0, root: 0, pb: null }); W.mobs.set(q.id, q); Q.push(q); }
+  const now = 9000; L.cast(p, 'm_prison', now, m.x, m.z); for (let i = 0; i < 32; i += 24) L.hits(p, { L: Q.slice(i, i + 24).map(q => [q.id, 5, 2.5, 0, -1, 0]) }, now + 0.2);
+  assert.deepEqual(Q.map(q => q.stun), Q.map((q, i) => i < 30 ? 2.5 : 0));
+});
+
 test('grounds can be closed by level with one setting (off by default: everything is open): no monsters, no bosses, nobody walks or jumps in', () => {
   { const T0 = ter(); assert.equal(T0.lockLv, 0); const z = T0.world.zones.find(z => z.n === '얼어붙은 산맥'); assert.ok(!T0.locked(z.c[0], z.c[1])); assert.equal(new Wild(T0, { ticket: () => 'x' }).fixed.filter(f => f.boss).length, 9); }
   const T = ter(); T.setLock(51);
