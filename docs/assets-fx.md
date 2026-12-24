@@ -38,3 +38,6 @@ Self-made (`tools/fx/judge.py`, numpy only): the torn sky, the seal, the wake, t
 
 ## 아이스 프리즌 (rpg/fx/prison.webp)
 Self-made (`tools/fx/prison.py`): ice rendered with Cycles, rime and cold air by numpy. **Reach 3 m → 5 m** (PRR in index.html; the server lets one cast freeze up to 30 instead of 12). The prison of ice stands round anyone frozen, by 프로스트 트랩 and frost weapons too.
+
+## 블랙홀 (rpg/fx/hole.webp)
+Self-made (`tools/fx/hole.py`, numpy only): light rays bent round the mass (Schwarzschild), so the burning disk shows over the top and under the bottom of the hole; the ground runs in along a spiral. The wide foggy rings are thin lines now. Looks only: reach 20 m, 6 s, the pull as before.
