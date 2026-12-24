@@ -12,8 +12,14 @@ test('master account: skills and gear on every character, once, and only there',
     // the owner's id cannot be signed up for, in any spelling; an account made before still logs in
     for (const id of ['boss01', ' BOSS01 ']) assert.equal((await call('POST', '/api/register', { id, pw: 'abc123' })).err, 'id_taken'); assert.ok(!db.account('boss01')); await db.register('boss01', 'abc123');
     const A = (await call('POST', '/api/login', { id: 'boss01', pw: 'abc123' })).tok, B = (await call('POST', '/api/register', { id: 'hero01', pw: 'abc123' })).tok, all = async t => (await call('GET', '/api/me', null, t)).chars.map(c => Object.assign(JSON.parse(c.data), { cid: c.cid }));
-    let n = 0; for (const ch of ['knight_m', 'archer_f', 'mage_m', 'druid_f']) { const r = await call('POST', '/api/char', { srv: 'draen', ch, nm: '주인' + ++n, data: {} }, A); assert.ok(r.cid, JSON.stringify(r)); }
-    await call('POST', '/api/char', { srv: 'draen', ch: 'knight_m', nm: '손님', data: { mst: 0 } }, B);
+    let n = 0; for (const ch of ['knight_m', 'archer_f', 'mage_m', 'druid_f']) { const r = await call('POST', '/api/char', { srv: 'draen', ch, nm: '주인' + ++n, data: {} }, A); assert.ok(r.cid, JSON.stringify(r));
+      /* there from the first moment: the answer to the making carries them, and the stored copy is the same */ const g = JSON.parse(r.data); assert.equal(g.mst, 1); assert.ok(g.eq.wpn.en === 9 && g.eq.armor); assert.ok(Object.keys(g.skl).length > 5); assert.deepEqual(JSON.parse(db.char(r.cid).data).skl, g.skl); }
+    { const r = await call('POST', '/api/char', { srv: 'draen', ch: 'knight_m', nm: '손님', data: { mst: 0 } }, B), g = JSON.parse(r.data); assert.ok(!g.mst); assert.equal(g.eq.wpn.id, 'sw_app'); }
+    // one already in the game when the account became the owner's: the next save's answer brings the skills and gear, and what it wore is in the bag
+    { const c = db.createChar('boss01', 'draen', 'knight_f', '먼저온이', E.fresh({ acc: 'boss01', srv: 'draen', nm: '먼저온이', ch: 'knight_f', st: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, }, 'knight_f'), 6), d0 = JSON.parse(db.char(c.cid).data); d0.lv = 5; db.saveChar('boss01', c.cid, d0);
+      const r = await call('PUT', '/api/char/' + c.cid, { data: Object.assign({}, d0, { px: 12 }) }, A); assert.ok(r.g && r.g.skl.s2, JSON.stringify(r).slice(0, 200)); assert.equal(r.g.eq.wpn.id, 'sw_dk'); assert.ok(r.g.bag.some(b => b.id === 'sw_app')); assert.equal(JSON.parse(db.char(c.cid).data).px, 12);
+      const g1 = JSON.parse(db.char(c.cid).data).gs, r2 = await call('PUT', '/api/char/' + c.cid, { data: Object.assign({}, d0, r.g) }, A); assert.ok(!r2.g, 'given once'); assert.equal(JSON.parse(db.char(c.cid).data).gs, g1); await call('DELETE', '/api/char/' + c.cid, null, A); }
+    
     const L = await all(A); assert.equal(L.length, 4);
     for (const d of L) { const cls = E.clsOf(d.ch), job = E.jobOf(d.ch, d.job); for (const s of E.GD.SKD[cls]) if (!s.job || s.job === job) assert.ok(d.skl[s.id], d.ch + ' ' + s.id);
       for (const s of ['wpn', 'helm', 'armor', 'shirt', 'cloak', 'gloves', 'boots', 'neck', 'ring1', 'ring2', 'ear', 'belt']) { assert.ok(d.eq[s], d.ch + ' ' + s); assert.ok(E.canWear(E.IT[d.eq[s].id], cls, job)); } assert.equal(d.eq.wpn.en, 9);

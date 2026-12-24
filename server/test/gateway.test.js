@@ -112,6 +112,6 @@ test('X-Forwarded-For is believed only from trusted proxies; /health tells the o
   const s = await boot();
   try { const full = await (await fetch(`http://127.0.0.1:${s.port}/health`)).json(); assert.ok('tickMs' in full && 'uptime' in full);
     const out = await (await fetch(`http://127.0.0.1:${s.port}/health`, { headers: { 'x-forwarded-for': '1.1.1.1' } })).json();   // as it arrives through the proxy
-    assert.deepStrictEqual(Object.keys(out).sort(), ['name', 'ok', 'players', 'pv']);
+    assert.deepStrictEqual(Object.keys(out).sort(), ['name', 'ok', 'players', 'pv', 'v']); assert.strictEqual(out.v, require('../shared/gamedata.json').v);
   } finally { await s.stop(); }
 });

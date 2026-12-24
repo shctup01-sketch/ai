@@ -48,10 +48,10 @@ class Gateway {
     if (this.admin && this.admin.handle(req, res)) return;   // the control room: answers only when ADMIN_ENABLE=1
     const url = (req.url || '/').split('?')[0];
     if (req.method === 'GET' && (url === '/' || url === '/health')) {
-      // the outside sees only "it is up" and how many are playing; the timings and traffic are for this machine itself (curl localhost:PORT/health)
+      // the outside sees only "it is up", the game's version (the title screen shows the same number) and how many are playing; the timings and traffic are for this machine itself (curl localhost:PORT/health)
       const W = this.world.health(), peer = req.socket.remoteAddress || '', local = LOOP.has(peer) && !req.headers['x-forwarded-for'];
       const body = JSON.stringify(local ? Object.assign({ ok: true, name: 'draen-server', pv: PR.version, rv: R.version, max: this.cfg.MAX_PLAYERS,
-        uptime: Math.round(process.uptime()) }, W, this.live ? this.live.health() : {}, { net: this.stats }) : { ok: true, name: 'draen-server', pv: PR.version, players: W.players | 0 });
+        uptime: Math.round(process.uptime()) }, W, this.live ? this.live.health() : {}, { net: this.stats }) : { ok: true, name: 'draen-server', pv: PR.version, v: require('./econ').GD.v, players: W.players | 0 });
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
       res.end(body);
       return;
