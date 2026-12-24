@@ -35,3 +35,6 @@ Self-made (`tools/fx/mana.py`, numpy only): a ray-marched cloud with mana glowin
 
 ## 하늘의 심판 (rpg/fx/judge.webp)
 Self-made (`tools/fx/judge.py`, numpy only): the torn sky, the seal, the wake, the blow and the broken ground. The sword is the picture it had before. The torn sky now stands low enough to be seen on a phone. Looks only: the blow falls 0.9 s after the cast, as before.
+
+## 아이스 프리즌 (rpg/fx/prison.webp)
+Self-made (`tools/fx/prison.py`): ice rendered with Cycles, rime and cold air by numpy. **Reach 3 m → 5 m** (PRR in index.html; the server lets one cast freeze up to 30 instead of 12). The prison of ice stands round anyone frozen, by 프로스트 트랩 and frost weapons too.
