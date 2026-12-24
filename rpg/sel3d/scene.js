@@ -1,6 +1,6 @@
 // DRAEN character creation and character select: a real-time 3D stage (the yard before the north gate of Harben at moonrise).
-// The heroes wait at their own places; the chosen one walks out to the oath stone and shows a motion of its class.
-// Models: our own heroes (tools/autorig/models) and CC0 scans from Poly Haven (see docs/assets-sel3d.md). Engine: three.js.
+// The heroes wait at their own places; the chosen one takes the oath stone and shows a motion of its class.
+// The heroes are pictures of our own models (tools/autorig/studio_sel.py); the yard: CC0 scans from Poly Haven (see docs/assets-sel3d.md). Engine: three.js.
 import * as THREE from './lib/three.js';
 import { GLTFLoader } from './lib/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder.module.js';

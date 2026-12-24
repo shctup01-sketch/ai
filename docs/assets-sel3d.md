@@ -2,8 +2,8 @@
 
 | 재료 | 파일 | 출처 | 라이선스 |
 | --- | --- | --- | --- |
-| 캐릭터(여기사, 레인저 남·녀, 마법사 남·녀) | `rpg/sel3d/m/*.glb` | 자체 제작(우리 Meshy 계정 생성물, `tools/autorig/models`에서 압축) | 자체 |
-| 캐릭터 동작 일부(Idle_Loop 등) | 위 파일 안 | Universal Animation Library, Quaternius | CC0 |
+| 캐릭터(네 직업 남·녀) | `rpg/chars/sel/*.webp` | 우리 모션팀의 완성 모델을 찍은 그림 (`tools/autorig/studio_sel.py`). 모델 파일은 비공개 보관소에만 있음 | 자체 |
+| 캐릭터 동작 | 위 그림 안 | Adobe Mixamo 동작을 우리 모델에 입혀 찍은 그림. 원본 동작 파일은 이 저장소에 없음 | Mixamo 이용 약관(게임 안 사용 허용) |
 | 성벽·성문·탑·계단 조각 | `e/modular_fort_01.glb` | Poly Haven `modular_fort_01` | CC0 |
 | 성문 문짝, 조각상, 사자 머리, 나무통, 상자, 양동이, 보물 상자, 사다리, 방패, 등불 | `e/large_castle_door.glb` 등 | Poly Haven (같은 이름) | CC0 |
 | 바위, 그루터기, 죽은 나무, 덤불, 풀, 고사리 | `e/rock_moss_set_01.glb` 등 | Poly Haven (같은 이름) | CC0 |
@@ -18,11 +18,10 @@
 
 ## 동작(모션) 관련 메모
 
-- 현재 캐릭터 동작: 자체 리깅 모델에 들어 있는 동작 + Universal Animation Library(CC0). 그 위에 코드로 발 고정·곡선 걷기·옷자락 흔들림·호흡·손가락 쥠을 얹음(`rpg/sel3d/scene.js`, 외부 자료 없음).
-- Adobe Mixamo 동작: **레인저 남·녀에 사용.** `rpg/sel3d/m/mo_bow.glb` = 활 대기(Elf_Idle), 활 들고 걷기(Elf_Walk), 화살 뽑아 시위 걸고 쏘기(Elf_Atk). 사용자가 Mixamo에서 내려받아 올린 동작을 `tools/autorig/mixamo2ual.py`로 우리 뼈대용으로 옮긴 것(`tools/charsprite/c2/elf.glb`와 같은 파일, 게임 속 레인저 그림에도 이미 쓰는 동작). 원본 FBX는 저장소에 없음. 아래 원칙을 지킨다.
+- 캐릭터는 서 있는 동작(8방향 20장)과 직업 동작(1방향 28장)을 크게 찍은 그림으로 마당에 섭니다. 앞뒤 두 장을 섞어 그려 숨쉬는 움직임이 끊기지 않습니다.
+- Adobe Mixamo 동작: 네 직업 모두 사용. 저장소에는 찍은 그림만 있습니다.
   - 게임 안에 넣어 쓰는 것은 허용, 원본 동작 파일(FBX 등)을 그대로 나눠 주는 것은 금지로 알려져 있음. (Adobe 공식 안내 페이지는 자동 열람이 막혀 직접 확인하지 못했고, Adobe 커뮤니티의 안내 글 기준임. 사용 전에 공식 약관을 다시 확인할 것.)
-  - 원본 FBX는 저장소에 넣지 않는다. 게임용으로 변환·압축해 캐릭터 파일에 합친 것만 넣는다.
-  - 사용한 동작 이름을 이 표에 적는다.
+  - 원본 FBX, 동작이 들어 있는 GLB는 저장소에 넣지 않는다. 찍은 그림만 넣는다.
 
 ## 캐릭터 생성 화면 UI 재질 (`rpg/sel3d/ui/`)
 
@@ -49,9 +48,9 @@ Self-made: the steel D is our own render (`tools/icons/app_icon.py`, drawn after
 
 ## 캐릭터 선택 화면 (생성 화면과 같은 3D 마당을 함께 씀)
 
-- 계정의 캐릭터가 모두 마당에 서고, 고른 캐릭터가 서약의 돌로 걸어 나옵니다. 장면은 `rpg/sel3d/scene.js` 의 `roster / pickKey / turn / depart`, 화면 연결은 `rpg/index.html` 의 `g3Sel`.
-- 손에 든 무기와 방패는 실제로 착용한 것입니다. `rpg/sel3d/w/*.glb` = 게임 무기 원본(`tools/autorig/weapons`)을 `tools/sel3d/pack_w.sh` 로 줄인 것. 착용한 것만 내려받습니다.
-- 3D 모델이 아직 없는 캐릭터(남자 기사, 드루이드 남·녀)는 게임의 고화질 그림이 같은 자리에 대신 섭니다. `rpg/sel3d/m/<직업>_<성별>.glb` 를 넣고 `HEROES` 에 한 줄을 더하면 3D로 바뀝니다.
+- 계정의 캐릭터가 모두 마당에 서고, 고른 캐릭터가 서약의 돌 위로 옮겨 섭니다. 장면은 `rpg/sel3d/scene.js` 의 `roster / pickKey / turn / depart`, 화면 연결은 `rpg/index.html` 의 `g3Sel`.
+- 손에 든 무기와 방패는 실제로 착용한 것입니다(같은 그림 묶음의 무기 층). 착용한 것만 내려받습니다.
+- 새 캐릭터는 `python3 tools/autorig/studio_sel.py bake <id> <폴더>` 다음 `pack <id> <폴더>` 로 넣습니다.
 - 바위·뿌리·그루터기·통·사자 머리·석상은 화면에서 차이가 없을 만큼 삼각형 수를 더 줄였습니다(Poly Haven CC0 그대로).
 
 ### 주변 사물 실사화 (선택창·생성창 공용)

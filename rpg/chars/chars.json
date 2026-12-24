@@ -889,7 +889,7 @@
   "cls": "archer",
   "sex": "m",
   "dir": "chars/druid_m/",
-  "port": "chars/druid_m/port.webp",
+  "port": "chars/art/druid_m_face.webp",
   "ka": {
    "idle": {
     "r": 0,
@@ -1044,14 +1044,15 @@
     54.8
    ]
   ],
-  "job": "d"
+  "job": "d",
+  "art": "chars/art/druid_m.webp"
  },
  "druid_f": {
   "name": "드루이드",
   "cls": "archer",
   "sex": "f",
   "dir": "chars/druid_f/",
-  "port": "chars/druid_f/port.webp",
+  "port": "chars/art/druid_f_face.webp",
   "ka": {
    "idle": {
     "r": 0,
@@ -1206,14 +1207,15 @@
     44
    ]
   ],
-  "job": "d"
+  "job": "d",
+  "art": "chars/art/druid_f.webp"
  },
  "druidt_m": {
   "name": "드루이드",
   "cls": "archer",
   "sex": "m",
   "dir": "chars/druidt_m/",
-  "port": "chars/druid_m/port.webp",
+  "port": "chars/art/druid_m_face.webp",
   "ka": {
    "idle": {
     "r": 0,
@@ -1327,14 +1329,15 @@
    ]
   ],
   "job": "d",
-  "two": 1
+  "two": 1,
+  "art": "chars/art/druid_m.webp"
  },
  "druidt_f": {
   "name": "드루이드",
   "cls": "archer",
   "sex": "f",
   "dir": "chars/druidt_f/",
-  "port": "chars/druid_f/port.webp",
+  "port": "chars/art/druid_f_face.webp",
   "ka": {
    "idle": {
     "r": 0,
@@ -1448,6 +1451,7 @@
    ]
   ],
   "job": "d",
-  "two": 1
+  "two": 1,
+  "art": "chars/art/druid_f.webp"
  }
 }
