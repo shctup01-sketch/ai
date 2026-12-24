@@ -39,6 +39,10 @@ class Gas:
         tr = np.exp(-np.cumsum(a, 2)); L = (em * (tr * s.dx * SC)[..., None]).sum(2); A = 1 - tr[:, :, -1]; L = 1 - np.exp(-L); A = np.maximum(np.clip(A * 1.15, 0, 1) * .97, L.max(-1)); return np.dstack([L, A]).transpose(1, 0, 2)[::-1]     # colour multiplied by its cover
 SC = 2.4       # optical thickness: these flames are small, yet should look as full as a big fire
 
+def seam(A, B, w):                                       # the loop's seam: an even mix, its cover kept up so that it neither goes see-through nor brightens
+    m = A * (1 - w) + B * w; c = np.clip(A[..., 3:] * math.sqrt(1 - w) + B[..., 3:] * math.sqrt(w), 0, 1)
+    return np.clip(m * c / np.maximum(m[..., 3:], 1e-4), 0, 1)
+
 def fly():
     """the ball stands still and the air streams past it. Unit: the ball's radius = .5"""
     n = (192, 80, 80); dx = 5.0 / n[0]; G = Gas(n, dx, 3); X, Y, Z = [(G.I[a] + .5) * dx - o for a, o in enumerate((4.05, 5.0 * 80 / 192 / 2, 5.0 * 80 / 192 / 2))]; R = np.sqrt(X * X + Y * Y + Z * Z); V0 = 11.0; G.U[0] = -V0; fr = []; dt = 1 / 72
@@ -52,7 +56,7 @@ def fly():
             G.swirl(dt, .32); m = core; G.U[0] = G.U[0] * (1 - m) - m * V0 * .35; G.U[1] *= 1 - m * .5; G.U[2] *= 1 - m * .5; G.project((-V0, 0, 0)); s = 1 - np.clip((np.hypot(Y, Z) - .8) / .2, 0, 1); G.T *= s; G.F *= s
         if f >= 20: fr.append(G.shot())
         print('fly', f, float(G.T.max()), float(np.abs(G.U).max()), flush=True)
-    N = 16; return [np.clip(fr[N + i] * math.sqrt(1 - (i + 1) / 7) + fr[i] * math.sqrt((i + 1) / 7), 0, 1) if i < 6 else fr[i] for i in range(N)]     # the seam, blended without going see-through
+    N = 16; return [seam(fr[N + i], fr[i], (i + 1) / 7) if i < 6 else fr[i] for i in range(N)]
 
 def burst():
     """a ball of hot gas let go at once: it swells, tears into tongues, rises and smokes out. Unit: 1 = the ball's width"""
