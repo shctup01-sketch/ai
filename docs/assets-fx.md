@@ -1,5 +1,8 @@
 # 스킬 효과 그림의 출처
 
+## 공통 그림 (rpg/fx/fx.webp)
+27 white shapes used by most effects: circles, cracks, flashes, smoke and light. All self-made (`tools/fx/base.py`, numpy and Pillow). They replace the pictures packed from outside effect packs up to version 372, in the same places and sizes.
+
 ## 메테오 (rpg/fx/meteor.webp)
 - 파인 땅(크레이터), 그 안의 용암 빛, 도는 운석 12장, 돌·흙덩이 8개. 모두 직접 만든 것(외부 그림·모델 없음).
 - 만드는 법: `python tools/fx/meteor.py <폴더>` (bpy 필요. 땅을 3D로 파서 게임과 같은 카메라 각도·햇빛으로 렌더) → `python3 tools/fx/meteor_pack.py <폴더>`

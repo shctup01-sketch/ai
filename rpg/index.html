@@ -4029,7 +4029,7 @@ function updateMobs(dt) {
 
 // ================= effects =================
 const FXSND = { spark: 'hit', crescent: 'bash', whirl: 'spin', cry: 'warcry', heal: 'gulp', boom: 'boom', snap: 'snap' };
-// effect textures (fx/fx.webp, built by tools/fx/pack.py from the VFX packs): white masks, tinted once per colour and drawn additively.
+// effect textures (fx/fx.webp, all self-made by tools/fx/base.py): white masks, tinted once per colour and drawn additively.
 // Until the atlas is in (or if it fails to load) every effect falls back to its drawn version below.
 const FXT = { ok: 0, c: {} };
 function fxLoad() { Promise.all([getJ('fx/fx.json'), bmp('fx/fx.webp')]).then(([q, im]) => { FXT.pos = q; FXT.im = im; FXT.ok = 1; try { fx2Make(); } catch (e) {} }).catch(() => {}); }
