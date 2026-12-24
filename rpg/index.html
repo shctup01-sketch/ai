@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/draen.ico?i=2" sizes="any"><link rel="icon" type="image/png" sizes="192x192" href="icons/app192.png?i=2"><link rel="apple-touch-icon" href="icons/app180.png?i=2">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#070605">
@@ -4489,7 +4490,8 @@ const INST = { ev: null, key: 'rpg-inst2', app: HW.__SH ? HW.__SH.app : !!(match
   can() { return !INST.app && (!!INST.ev || INST.ios); },
   hide(keep) { const d = $('inst'); if (d) d.remove(); if (keep) try { localStorage.setItem(INST.key, '1'); } catch (e) {} },
   card(force) { if (!INST.can() || $('inst')) return; if (!force) { try { if (localStorage.getItem(INST.key)) return; } catch (e) {} }
-    const d = document.createElement('div'); d.id = 'inst'; d.innerHTML = '<img src="icons/app192.png" alt=""><p><b>DRAEN 앱 설치</b>' + (INST.ev ? '주소창 없이 넓게' : '<u>공유</u> → <u>홈 화면에 추가</u>') + '</p>' + (INST.ev ? '<button class="btn pri" data-i="go">설치</button>' : '') + '<button class="x" data-i="x" aria-label="닫기">×</button>';
+    /* ?i= in an icon's address: raise it when the pictures change, so that no browser goes on showing the old one it kept */
+    const d = document.createElement('div'); d.id = 'inst'; d.innerHTML = '<img src="icons/app192.png?i=2" alt=""><p><b>DRAEN 앱 설치</b>' + (INST.ev ? '주소창 없이 넓게' : '<u>공유</u> → <u>홈 화면에 추가</u>') + '</p>' + (INST.ev ? '<button class="btn pri" data-i="go">설치</button>' : '') + '<button class="x" data-i="x" aria-label="닫기">×</button>';
     d.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; if (b.dataset.i === 'go') INST.go(); else INST.hide(1); }); document.body.appendChild(d); const t = setInterval(() => { const g = $('gate'); if (!$('inst')) clearInterval(t); else if (!g || getComputedStyle(g).display === 'none') { clearInterval(t); INST.hide(); } }, 1000); },
   go() { const ev = INST.ev; if (!ev) { if (INST.ios && !INST.app) INST.card(1); else toast(INST.app ? FS.app ? '이미 앱으로 열려 있어요' : '홈 화면의 DRAEN 아이콘으로 열어 주세요' : '브라우저 메뉴에서 「홈 화면에 추가」를 누르고 「설치」를 골라 주세요'); return; } INST.ev = null; if (HW.__SH) HW.__SH.ev = null; INST.hide(1); try { ev.prompt(); } catch (e) {} },
   label() { return INST.app ? (FS.app ? '사용 중' : '설치됨') : '앱 설치'; } };
