@@ -78,7 +78,7 @@ class Api {
   bucket(map, key, rate, burst) { let b = map.get(key); if (!b) map.set(key, b = new Bucket(rate, burst, Date.now() / 1000)); return b.take(Date.now() / 1000); }
 
   // the given (base) skills of a character, learned the moment it is read: one who passed a skill's level before the skill became a given one has it at the next login
-  given(acc, c) { try { const d = JSON.parse(c.data); if (!d || typeof d !== 'object') return c.data; d.ch = d.ch || c.ch; if (!(d.lv >= 1)) d.lv = c.lv; const got = E.baseLearn(d).length, mst = Master.isMaster(acc) && Master.grant(d, d.ch); if (!got && !mst) return c.data; this.db.saveChar(acc, c.cid, d); return JSON.stringify(d); } catch (e) { return c.data; } }
+  given(acc, c) { try { const d = JSON.parse(c.data); if (!d || typeof d !== 'object') return c.data; d.ch = d.ch || c.ch; if (!(d.lv >= 1)) d.lv = c.lv; const got = E.baseLearn(d).length, mst = Master.isMaster(acc) && Master.grant(d, d.ch), sw = E.clsOf(d.ch) === 'knight' && E.swordOnly(d); if (!got && !mst && !sw) return c.data; this.db.saveChar(acc, c.cid, d); return JSON.stringify(d); } catch (e) { return c.data; } }
   payload(id) {
     const a = this.db.account(id);
     return { acc: { id: a.id, srv: a.meta.srv || null, last: a.meta.last || null, cash: a.cash },
@@ -189,12 +189,13 @@ class Api {
   // a save from the client over the stored one: identity from the row, guarded fields clamped (or, if it is older than the
   // last op, taken from the stored copy outright)
   merge(prev, data, row, acc) {
-    if (Master.isMaster(acc)) Master.grant(prev, row.ch);   /* one that was already in the game when this became the owner's account: the stored copy is now newer, so the answer carries the skills and gear */
+    if (Master.isMaster(acc)) Master.grant(prev, row.ch); if (E.clsOf(row.ch) === 'knight') E.swordOnly(prev);   /* one that was already in the game when this became the owner's account: the stored copy is now newer, so the answer carries the skills and gear */
     Object.assign(data, { acc, srv: row.srv, nm: row.nm, ch: row.ch }); delete data.cid;
     if (prev.mst) data.mst = prev.mst; else delete data.mst;
     prev._sv = prev._sv || { gs: 0 }; const stale = (+data.gs || 0) < (prev._sv.gs || 0);
     if (stale) for (const k of GUARDED) data[k] = prev[k];
-    const fixed = E.guard(prev, data, this.db.account(acc).cash); data.gs = prev._sv.gs || 0;
+    const sw = E.clsOf(row.ch) === 'knight' && E.swordOnly(data), fixed = E.guard(prev, data, this.db.account(acc).cash); if (sw) fixed.push('eq:wpn');   /* the answer then carries the gear as it now is */
+    data.gs = prev._sv.gs || 0;
     return { d: data, fixed: fixed.length ? fixed : null, stale };
   }
 }

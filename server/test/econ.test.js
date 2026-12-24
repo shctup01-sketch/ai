@@ -388,7 +388,7 @@ test('a save with gear the class may not wear puts it back in the bag; an old ar
   n = go('druid_m', null, one, one); assert.ok(!n.eq.wpn, 'a druid with a one-handed sword'); assert.equal(cnt(n, one), 1);
   n = go('knight_m', null, bow, bow); assert.ok(!n.eq.wpn); n = go('mage_f', null, two, two); assert.ok(!n.eq.wpn);
   n = go('druid_m', null, two, two); assert.equal(n.eq.wpn.id, two); n = go('druid_f', null, bow, bow); assert.equal(n.eq.wpn.id, bow); n = go('archer_f', null, bow, bow); assert.equal(n.eq.wpn.id, bow);
-  n = go('archer_m', 'd', two, two); assert.equal(n.eq.wpn.id, two, 'an old archer on the druid path keeps the two-hander'); n = go('knight_m', null, two, two); assert.equal(n.eq.wpn.id, two);
+  n = go('archer_m', 'd', two, two); assert.equal(n.eq.wpn.id, two, 'an old archer on the druid path keeps the two-hander'); n = go('knight_m', null, two, two); assert.ok(!n.eq.wpn, 'a knight with a two-hander'); assert.equal(cnt(n, two), 1);
   assert.equal(E.tagOf('archer_m', 'd'), 'druid'); assert.equal(E.tagOf('archer_m', 'r'), 'archer'); assert.equal(E.tagOf('archer_m'), 'archer'); assert.equal(E.tagOf('druid_f', 'd'), 'druid'); assert.equal(E.tagOf('knight_m', 'd'), 'knight'); assert.equal(E.clsOf('archer_m'), 'archer');
 });
 
@@ -451,4 +451,28 @@ test('Lv41~70: enchant scrolls of ordinary monsters are on the weekly share by t
   let t = Date.UTC(2026, 11, 21, 3); const W = new Weekly({ now: () => t }), zl = k => D[k][2].find(r => r[5] === 'Z');
   for (let i = 0; i < 1000; i++) W.count('s', E.MT.w45, 45, t); t += 7 * 86400e3;
   assert.ok(Math.abs(W.p('s', zl('w45'), E.MT.w45, t) - Math.min(14 / 1000, zl('w45')[1] * 10)) < 1e-9); assert.equal(W.p('s', zl('w55'), E.MT.w55, t), zl('w55')[1]); assert.equal(W.p('s', zl('w70'), E.MT.w70, t), zl('w70')[1]);
+});
+
+test('a knight holds one-handed swords only; what was in hand goes to the bag', () => {
+  const T = E.GD.IT, two = Object.keys(T).filter(k => T[k].k === 'wpn' && T[k].wt !== 's1');
+  assert.equal(Object.keys(T).filter(k => T[k].k === 'wpn' && E.canWear(T[k], 'knight', null)).length, 14);
+  for (const k of two) assert.ok(!E.canWear(T[k], 'knight', null), k);
+  for (const k of ['gs_steel', 'ax_wood', 'sp_garg', 'mc_fire']) assert.ok(E.canWear(T[k], 'archer', 'd'), k);
+  for (const k of Object.keys(T).filter(k => T[k].wt === 'dg')) for (const c of ['knight', 'archer', 'mage']) assert.ok(!E.canWear(T[k], c, null), k);
+  const a = { ch: 'knight_m', eq: { wpn: { id: 'gs_oath', en: 7 } }, bag: [{ id: 'sw_app', en: 3 }, { id: 'sw_dk', en: 1 }] };
+  assert.ok(E.swordOnly(a)); assert.deepEqual(a.eq.wpn, { id: 'sw_dk', en: 1 }); assert.ok(a.bag.some(b => b.id === 'gs_oath' && b.en === 7)); assert.equal(a.bag.length, 2); assert.ok(!E.swordOnly(a));
+  const b = { ch: 'knight_f', eq: { wpn: { id: 'dg_app', en: 2 } }, bag: [] }; E.swordOnly(b); assert.deepEqual(b, { ch: 'knight_f', eq: { wpn: { id: 'sw_app', en: 0 } }, bag: [{ id: 'dg_app', en: 2 }] });
+  const n = { ch: 'knight_f', eq: {}, bag: [] }; assert.ok(!E.swordOnly(n)); assert.ok(!n.eq.wpn);
+});
+
+test('over the wire: a knight who already held a two-hander gets it back in the bag at login, once, and a save cannot put it on again', async () => {
+  const { db, api, cid, stop } = await boot(), c = { cid };
+  try {
+    const d = JSON.parse(db.char(cid).data);
+    d.eq.wpn = { id: 'gs_oath', en: 5 }; db.saveChar('hero01', c.cid, d);
+    let g = JSON.parse(api.payload('hero01').chars[0].data); assert.equal(g.eq.wpn.id, 'sw_app'); assert.equal(g.bag.filter(b => b.id === 'gs_oath' && b.en === 5).length, 1);
+    g = JSON.parse(api.payload('hero01').chars[0].data); assert.equal(g.bag.filter(b => b.id === 'gs_oath').length, 1);
+    const n = JSON.parse(JSON.stringify(g)), i = n.bag.findIndex(b => b.id === 'gs_oath'), w = n.eq.wpn; n.eq.wpn = n.bag[i]; n.bag[i] = w;
+    const r = api.merge(JSON.parse(db.char(c.cid).data), n, db.char(c.cid), 'hero01'); assert.ok(r.fixed); assert.equal(r.d.eq.wpn.id, 'sw_app'); assert.equal(r.d.bag.filter(b => b.id === 'gs_oath').length, 1); assert.equal(r.d.bag.filter(b => b.id === 'sw_app').length, 0);
+  } finally { stop(); }
 });
