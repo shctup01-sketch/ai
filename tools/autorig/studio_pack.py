@@ -4,7 +4,7 @@ counts, times, stride and hand point in rpg/chars/chars.json.
    python3 tools/autorig/studio_pack.py mage_m <folder with the baked PNGs>"""
 import sys, os, json; from concurrent.futures import ProcessPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.join(HERE, '../..'); sys.path.insert(0, os.path.join(HERE, '../charsprite'))
-from PIL import Image
+from PIL import Image; import numpy as np
 from pix2 import pixelate
 # the plain default weapon of a class is drawn with this item's model
 ALIAS = {'st_app': ['staff'], 'bw_hunter': ['bow']}
@@ -12,8 +12,13 @@ ALIAS = {'st_app': ['staff'], 'bw_hunter': ['bow']}
 BOWS = dict(wood_bow='bw_app', moonwood_bow='bw_hunter', shadow_thorn_bow='bw_orc', dragon_fang_bow='bw_harpy', frost_fang_bow='bw_frost', sky_dragon_bow='bw_silver', void_crystal_bow='bw_obsid', jade_crescent_bow='bw_siren')
 
 
+def fade(im, C=192, N=9):   # a long shadow that would end in a straight line at the edge of its cell runs out softly instead
+    a = np.asarray(im.convert('RGBA')).copy(); r = np.minimum(np.arange(C), np.arange(C)[::-1]).clip(0, N) / N; m = np.minimum.outer(r, r); m = np.tile(m, (a.shape[0] // C, a.shape[1] // C)); s = (a[..., 3] < 120) & (a[..., :3].max(-1) < 40)
+    a[..., 3] = np.where(s, a[..., 3] * m, a[..., 3]).astype('uint8'); return Image.fromarray(a)
+
+
 def one(a):
-    src, dst = a; pixelate(Image.open(src), cell=192).save(dst, quality=90, alpha_quality=90, method=6); return os.path.getsize(dst)
+    src, dst = a; fade(pixelate(Image.open(src), cell=192)).save(dst, quality=90, alpha_quality=90, method=6); return os.path.getsize(dst)
 
 
 def main(cid, src):   # cid = druidt_m or druidt_m:th (the set of sheets for the spears: <sheet>th.webp)
@@ -34,7 +39,7 @@ def main(cid, src):   # cid = druidt_m or druidt_m:th (the set of sheets for the
     if st: w.setdefault('mo', {})[st] = {str(r): i['rk'] for r, i in sorted(info.items())}; wj['mo'][st] = sorted(info); w['items'] = [i for i in w['items'] if i not in items] + items
     else:
         n = len(info[0]['u']); c['ka']['idle'].update(n=n, ms=300 if cid == 'druidt_m' or c['cls'] == 'mage' else round(min(300, info[0]['dur'] * 1000 / n))); c.pop('ns', None); w.pop('mo', None); w.pop('under', None); w['items'] = items
-        c['walk'] = info[1]['drift']; c['ka']['walk']['n'] = len(info[1]['u'])
+        c['walk'] = [[round(v * info[1].get('rk', 1), 1) for v in d] for d in info[1]['drift']]; c['ka']['walk']['n'] = len(info[1]['u'])
         U = {str(r): i['under'] for r, i in sorted(info.items()) if i.get('under')}
         if U: w['under'] = U
         for r, i in info.items():   # a sheet baked with a wider camera (rk) is drawn that much larger
@@ -42,7 +47,7 @@ def main(cid, src):   # cid = druidt_m or druidt_m:th (the set of sheets for the
                 if a.get('r') == r:
                     a.pop('s', None)
                     if i.get('rk', 1) != 1: a['s'] = i['rk']
-        if info[2].get('shot'): c['shot'] = info[2]['shot']
+        if info[2].get('shot'): c['shot'] = [[round(v * info[2].get('rk', 1), 1) for v in d] for d in info[2]['shot']]
         else: c.pop('shot', None)
     keep = {d for _, d in work}
     if not st:   # sheets of weapons this character no longer has
