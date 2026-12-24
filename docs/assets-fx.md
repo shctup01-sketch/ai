@@ -32,3 +32,6 @@ Self-made (`tools/fx/storm.py`, numpy only): a whirlwind of fire standing up whe
 
 ## 마나 샤워 (rpg/fx/mana.webp)
 Self-made (`tools/fx/mana.py`, numpy only): a ray-marched cloud with mana glowing inside it, shining rain, splashes and threads winding up into the body. Other players' clouds are seen too now (fainter, twelve at most; not for the light tier). Looks only: 10 s, 6 % a second as before.
+
+## 하늘의 심판 (rpg/fx/judge.webp)
+Self-made (`tools/fx/judge.py`, numpy only): the torn sky, the seal, the wake, the blow and the broken ground. The sword is the picture it had before. The torn sky now stands low enough to be seen on a phone. Looks only: the blow falls 0.9 s after the cast, as before.
