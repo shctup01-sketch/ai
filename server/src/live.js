@@ -35,7 +35,7 @@ const CHAIN_R = 10, SKX = (() => { const D = E.GD.SKD || {}, f = (c, id, cd, mp)
 const CCX = (() => { const D = E.GD.SKD || {}, o = {}, f = (c, id, C) => { const k = (D[c] || []).find(q => q.id === id); if (k) o[c + ':' + id] = Object.assign({ cd: k.cd || 0, mp: k.mp || 0, job: k.job || null }, C); };
   f('knight', 'k_shove', { stun: 1.5, n: 2, w: 3 }); f('knight', 'k_charge', { stun: 5, n: 10, w: 4 }); f('knight', 's2', { root: 4, stun: 0.1, n: 3, w: 6, one: 1 });
   f('archer', 'a_trap', { root: 3, n: 1, w: 63, one: 1 }); f('archer', 'a_frost', { stun: 2.5, slow: 4, n: 12, w: 23 });
-  f('mage', 'm_frost', { slow: 3, n: 2, w: 4 }); f('mage', 'm_prison', { stun: 2.5, n: 12, w: 4 }); f('mage', 'm_judge', { stun: 0.5, n: 8, w: 4 }); f('mage', 'm_chain', { stun: 0.15, n: 8, w: 3 });
+  f('mage', 'm_frost', { slow: 3, n: 2, w: 4 }); f('mage', 'm_prison', { stun: 2.5, n: 30, w: 4 }); f('mage', 'm_judge', { stun: 0.5, n: 8, w: 4 }); f('mage', 'm_chain', { stun: 0.15, n: 8, w: 3 });
   f('mage', 'm_tornado', { slow: 0.6, n: 80, w: 5 }); f('mage', 'm_hole', { slow: 0.25, n: 400, w: 9 }); f('mage', 'm_blizzard', { slow: 1, n: 200, w: 7 }); return o; })();
 const DMG_RATE = 0.25, DMG_BANK = 10;   /* damage a second on all monsters together = a quarter of the one-hit bound (B); ten seconds of it may be saved up */
 const ONE_RATE = 0.3, ONE_BANK = 1.5;   /* on any ONE monster: 0.3 B a second (a fair weapon with every buff deals 0.1~0.25 B), 1.5 B saved up for a skill's big blow */
