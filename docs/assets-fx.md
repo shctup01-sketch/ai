@@ -50,3 +50,6 @@ Self-made. The tower shield, iron plates, horned helm, war banner and blood are 
 
 ## 마법사 보조 스킬 (rpg/fx/grace.webp)
 Self-made. The lotus of light, violet crystals and great clock are modelled and rendered with Cycles (`tools/fx/grace.py`); the shell of force, shaft of light, rift and bands of wind are computed (`tools/fx/grace_pack.py`). Used by 마나 실드, 힐, 그레이터 힐, 매스 힐, 블링크, 헤이스트, 아케인 포커스, 타임 스톱 and the scrolls of blessing and holy armour. Looks only.
+
+## 레인저 스킬 (rpg/fx/ranger.webp)
+Self-made. Arrows, iron jaws, the frost trap, its crown of ice and feathers are modelled and rendered with Cycles (`tools/fx/ranger.py`); the hawk's eye, the brand of the hunt and the wind behind an arrow are computed (`tools/fx/ranger_pack.py`, which also packs the bands of wind of `grace_pack.py` and the blood of `knight.py`). Used by every arrow a ranger looses and by 에임드 샷, 트리플 샷, 피어싱 샷, 프로즌 애로우, 애로우 레인, 스네어 트랩, 프로스트 트랩 리프, 백 롤, 호크 아이, 윈드 가이드, 윈드 워크, 헌터즈 마크, 스틸 애로우. Looks only.
