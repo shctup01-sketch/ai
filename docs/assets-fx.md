@@ -53,3 +53,8 @@ Self-made. The lotus of light, violet crystals and great clock are modelled and 
 
 ## 레인저 스킬 (rpg/fx/ranger.webp)
 Self-made. Arrows, iron jaws, the frost trap, its crown of ice and feathers are modelled and rendered with Cycles (`tools/fx/ranger.py`); the hawk's eye, the brand of the hunt and the wind behind an arrow are computed (`tools/fx/ranger_pack.py`, which also packs the bands of wind of `grace_pack.py` and the blood of `knight.py`). Used by every arrow a ranger looses and by 에임드 샷, 트리플 샷, 피어싱 샷, 프로즌 애로우, 애로우 레인, 스네어 트랩, 프로스트 트랩 리프, 백 롤, 호크 아이, 윈드 가이드, 윈드 워크, 헌터즈 마크, 스틸 애로우. Looks only.
+
+## 드루이드 스킬 (rpg/fx/nature.webp)
+Self-made. Leaves, flowers, vines, roots and the sapling are modelled and rendered with Cycles (`tools/fx/nature.py`); the claws, the paw's print, the full moon and the roar are computed (`tools/fx/nature_pack.py`, which also packs the green wind of `grace_pack.py`). Used by all 13 druid skills: 네이처 힐, 리쥬브네이션, 바크 스킨, 야성의 축복, 생명의 숲, 포효 명령, 대지의 숨결, the two shapes and the four summons. Old drawings stand in until the file has loaded.
+
+The pictures of the four class files (knight, grace, ranger, nature) that belong to another class are released after 90 s without use (`shFree`), so a phone does not keep them after a battle.
