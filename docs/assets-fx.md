@@ -44,3 +44,6 @@ Self-made (`tools/fx/prison.py`): ice rendered with Cycles, rime and cold air by
 
 ## 블랙홀 (rpg/fx/hole.webp)
 Self-made (`tools/fx/hole.py`, numpy only): light rays bent round the mass (Schwarzschild), so the burning disk shows over the top and under the bottom of the hole; the ground runs in along a spiral. The wide foggy rings are thin lines now. Looks only: reach 20 m, 6 s, the pull as before.
+
+## 기사 스킬 (rpg/fx/knight.webp)
+Self-made. The tower shield, iron plates, horned helm, war banner and blood are modelled and rendered with Cycles (`tools/fx/knight.py`); the sword light, dust (a small ray-marched cloud), fire (our own gas simulation, the one in `ball.py`) and wings of light are computed (`tools/fx/knight_pack.py`, which also packs them). Used by 배쉬, 실드 쇼브, 워 크라이, 타운트, 디펜스, 아이언 월, 실드 워드, 차지, 버서커, 블러드 러시, 언일딩 윌. Looks only; the older drawings stand in until the file has arrived.
