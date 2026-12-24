@@ -15,8 +15,8 @@ item = lambda k: BOWS.get(k.replace('-', '_'), k.replace('-', '_'))
 def bake(cid, tmp, what='ia', dirs='01234567', only=None):
     st, model, q, w, ni, atk, skill, ex = C[cid]; w = only.split(',') if only else w; tmp = f'{tmp}/{cid}'; J = []; o = {k: v for k, v in ex.items() if k == 'order'}; m = skill if skill and not cid.endswith(':th') else atk
     if 'i' in what:
-        for d in dirs: J.append(dict(sel=1, pre=f'i{d}_', dirs=[int(d)], px=PX, w=3.0, h=3.1, y0=-.35, **idle(cid, NI), **o))
-    if 'a' in what: J.append(dict(sel=1, pre='a1_', dirs=[1], px=PX, w=4.6, h=3.7, y0=-.45, clip=m['clip'], arc=1, n=NA, **{k: m[k] for k in('string', 'aim') if k in m}, **o))
+        for d in dirs: J.append(dict(sel=1, pre=f'i{d}_', dirs=[int(d)], px=PX, w=3.8 if cid[:8] == 'druidt_m' else 3.0, h=3.1, y0=-.35, **idle(cid, NI), **o))
+    if 'a' in what: J.append(dict(sel=1, pre='a1_', dirs=[1], px=PX, w=4.6, h=4.3 if cid[:8] == 'druidt_m' else 3.7, y0=-.45, clip=m['clip'], arc=1, n=NA, **{k: m[k] for k in('string', 'aim') if k in m}, **o))
     sys.exit(subprocess.run(['node', os.path.join(HERE, 'studio_bake.js'), f'set={st}&id={model}&{q}&w={",".join(w)}', tmp, json.dumps(J)]).returncode)
 
 
@@ -86,7 +86,8 @@ def pack(cid, tmp):
         json.dump(AR, open(f'{OUT}/{cid}_act.json', 'w'), separators=(',', ':'))
     for f in os.listdir(OUT):
         if f.startswith(cid + '_') and f not in keep: os.remove(f'{OUT}/{f}')
-    man[cid] = e; json.dump(man, open(mp, 'w'), indent=1, default=int); print(cid, {k: v for k, v in e.items() if k not in('items', 'act', 'nact')}, e['act']['w'], e['act']['h'], round(tot / 1e6, 1), 'MB')
+    import fcntl; lk = open(f'{tmp}/.lock', 'w'); fcntl.flock(lk, fcntl.LOCK_EX); man = json.load(open(mp))   # several characters may be packed at once
+    man[cid] = e; t = json.dumps(man, indent=1, default=int); open(mp, 'w').write(t); print(cid, {k: v for k, v in e.items() if k not in('items', 'act', 'nact')}, e['act']['w'], e['act']['h'], round(tot / 1e6, 1), 'MB')
 
 
 if __name__ == '__main__': (bake if sys.argv[1] == 'bake' else pack)(*sys.argv[2:])

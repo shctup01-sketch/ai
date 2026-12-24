@@ -7257,7 +7257,7 @@ function heroComp() { const n = ++compN; return compSheets(LK, myLayers()).then(
 const GATE = { L: null, s: null, list: [], slot: 0, mk: { cls: 'knight', sex: 'm' }, scr: '', fails: 0, lockT: 0, srvSel: null, imp: 0 };
 const CLSD = { knight: { role: ['근거리', '전열', '방어'], hard: 1, desc: '강철 갑옷과 방패로 전열을 지키는 전사. 두터운 체력과 방어로 적의 공세를 받아 내고, 배쉬로 적을 무너뜨리고, 사슬을 던져 끌어당겨 묶는다.' },
   archer: { role: ['원거리', '연사', '기동'], hard: 2, desc: '숲에서 자란 사냥꾼. 적이 닿기 전에 화살을 퍼부어 쓰러뜨리고, 호크 아이로 갑옷의 틈을 꿰뚫는다.' },
-  druid: { role: ['근거리', '변신', '소환 · 치유'], hard: 3, desc: '숲의 힘을 빌려 쓰는 자. 양손 무기를 휘두르며 늑대인간과 곰인간으로 변신하고, 맹수를 불러 함께 싸우며 아군을 치유한다. 활도 쥘 수 있지만 손에 익지 않아 느리다.' },
+  druid: { role: ['근거리', '변신', '소환'], hard: 3, desc: '숲의 힘을 빌려 쓰는 자. 양손 무기를 휘두르고 늑대인간과 곰인간으로 변신하며, 맹수를 불러 함께 싸우고 아군을 치유한다. 활은 서툴다.' },
   mage: { role: ['원거리', '광역', '마법'], hard: 3, desc: '금지된 화염의 주문을 다루는 학자. 몸은 약하지만 파이어스톰 한 번으로 몰려드는 적의 무리를 잿더미로 만든다.' } };
 const GNAME = /^[0-9A-Za-z가-힣]{2,12}$/, GBAN = /운영자|관리자|^gm|admin|시스템/i, GID = /^[a-z0-9_]{4,16}$/;
 const gq = id => document.getElementById(id), gEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
