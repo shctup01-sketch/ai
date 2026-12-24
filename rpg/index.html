@@ -1439,7 +1439,7 @@ const CLS = {
    주무기는 양손 근접 무기(양손검 · 양손 도끼 · 양손 둔기 · 창). 활도 들 수 있지만 공격 속도가 절반이다. 사거리 · 주 능력치는 든 무기를 따른다 */
 const CH0 = (S.ch || '').split('_')[0], DRU = CH0 === 'druid' || CH0 === 'archer' && S.job === 'd';
 const CID = DRU ? 'archer' : CLS[CH0] ? CH0 : 'knight', KID = DRU ? 'druid' : CID; if (CID === 'archer') S.job = DRU ? 'd' : 'r';
-const wptOf = () => { const e = S.eq && S.eq.wpn, it = e && IT[e.id]; return it ? it.wt : ''; }, bowOn = () => wptOf() === 'bow', thOn = () => /^(s2|ax2|mc2|sp2)$/.test(wptOf());
+const wptOf = () => { const e = S.eq && S.eq.wpn, it = e && IT[e.id]; return it ? it.wt : ''; }, bowOn = () => wptOf() === 'bow', thOn = () => /^(s2|ax2|mc1|mc2|sp2)$/.test(wptOf());
 CLS.druid = { name: '드루이드', get main() { return bowOn() ? 'dex' : 'str'; }, get range() { return bowOn() ? 12 : 0; }, get shot() { return bowOn() ? 'arrow' : null; }, st: ACC.ST.druid, hp: lv => NET ? 150 + lv * 12 : Math.floor(15 + 8.5 * (lv - 1)), mp: lv => NET ? 220 + lv * 4 : Math.floor(4 + 4.5 * (lv - 1)), sk: CLS.archer.sk };
 const CC = DRU ? CLS.druid : CLS[CID];
 // ================= items (설계서: 아이템 구성 원칙 · 무기 · 방어구 · 장신구 · 벨트 체계 · 물약 · 재료) =================
@@ -1447,7 +1447,7 @@ const CC = DRU ? CLS.druid : CLS[CID];
 // option keys (o): str dex con int wis all · hp mp · mr(마법 저항) ev(회피) dr(대미지 감소) crit(%) sp(주문력) hit dmg ac · mpr(엠틱마다) hpr(피틱마다) mv(이동 %) wc(소지 무게 한도 +수치) ls(흡혈 %) cf(제작 수수료 −%)
 //   pr: [확률, 'drain' | 'hit', 값] 공격 시 발동 · t: 아직 그 체계(속성·독·기절 등)가 없어 글로만 보여 주는 효과
 const IT = {}, STK = ['str', 'dex', 'con', 'int', 'wis'];
-const WTYPE = { s1: '한손검', s2: '양손검', ax2: '양손 도끼', mc1: '한손 둔기', mc2: '양손 둔기', sp2: '창', dg: '단검', bow: '활', staff: '지팡이' };
+const WTYPE = { s1: '한손검', s2: '양손검', ax2: '양손 도끼', mc1: '양손 둔기', mc2: '양손 둔기', sp2: '창', dg: '단검', bow: '활', staff: '지팡이' };
 const KNAME = { wpn: '무기', shield: '방패', helm: '투구', armor: '갑옷', shirt: '셔츠', cloak: '망토', gloves: '장갑', boots: '장화', neck: '목걸이', ring: '반지', ear: '귀걸이', belt: '벨트' };
 // weights the tables don't list (투구·망토·셔츠·장갑·장화·장신구): by material, kept under the listed armour of the same material
 const DW = { helm: { 천: 5, 가죽: 10, 뼈: 15, 철: 30, 강철: 40, '오크 강철': 40, 서리은: 20, 흑요석: 40 }, gloves: { 천: 3, 가죽: 8, 강철: 30, 서리은: 15, 흑요석: 30 }, boots: { 가죽: 12, 철: 35, 강철: 40, 흑요석: 40 }, cloak: 10, shirt: 5, neck: 3, ring: 2, ear: 2, belt: 10 };
@@ -1456,7 +1456,7 @@ const TWN = { A: '그라드 야영지', S: '왕도 세리아', W: '하르벤 마
 const GEARX = 20;   // 상점에서 파는 완제 장비 값은 표의 20배 (되팔 때 값은 표 기준 그대로)
 const pr2 = (it, p) => { const b = Array.isArray(p) ? p[0] : p; if (Array.isArray(p)) it.tw = TWN[p[1]]; if (b) { it.pr = b * GEARX; it.sv = Math.floor(b * 0.4); } return it; };
 /* s, l: the old strike pair (small / large target). Monster size no longer matters: one strike value, the middle of the two (wl is kept as a copy) */
-const iW = (id, n, wt, s, l, hit, add, w, safe, mat, cls, p, o) => IT[id] = pr2({ n, k: 'wpn', wt, ws: [1, Math.round((s + l) / 2), 0], wl: [1, Math.round((s + l) / 2), 0], hit, add, w, safe, mat, cls, o: o || {}, two: /2$/.test(wt) || wt === 'bow' || wt === 'staff' }, p);
+const iW = (id, n, wt, s, l, hit, add, w, safe, mat, cls, p, o) => IT[id] = pr2({ n, k: 'wpn', wt, ws: [1, Math.round((s + l) / 2), 0], wl: [1, Math.round((s + l) / 2), 0], hit, add, w, safe, mat, cls, o: o || {}, two: /2$|mc1/.test(wt) || wt === 'bow' || wt === 'staff' }, p);
 /* 리니지 클래식식 MR 강화: 망토 1당 +2, 투구·금속 갑옷 1당 +1, 로브·방패·셔츠는 그대로 */
 const mrPer = it => it.mrE != null ? it.mrE : it.k === 'cloak' ? 2 : it.k === 'helm' || it.k === 'armor' ? 1 : 0;   /* 강화 1당 오르는 MR: 아이템에 mrE가 있으면 그 값, 없으면 망토 2 · 투구와 갑옷(로브 포함) 1 */
 const iA = (id, n, k, ac, w, safe, mat, cls, p, o, set) => IT[id] = pr2({ n, k, ac, w: w || (typeof DW[k] === 'object' ? DW[k][mat] : DW[k]) || 10, safe, mat, cls, o: o || {}, set }, p);
@@ -1891,7 +1891,7 @@ const arcOn = () => CID === 'archer' && !NET && P.anim === 'atk' && P.swing === 
    // 마법사: 평타 없음 — 대상을 고르기만 하고, 공격은 마법(스킬)으로만
 /* a knight holding anything but a one-handed sword: it goes to the bag and the best sword carried (or a plain one) takes its place; the same as econ.js */
 const swordOnly = d => { const w = d.eq && d.eq.wpn; if (!w || !IT[w.id] || IT[w.id].wt === 's1') return false; if (!Array.isArray(d.bag)) d.bag = []; d.bag.push(w); let j = -1; d.bag.forEach((b, i) => { if (b && IT[b.id] && IT[b.id].wt === 's1' && (j < 0 || IT[b.id].sv > IT[d.bag[j].id].sv)) j = i; }); d.eq.wpn = j < 0 ? { id: 'sw_app', en: 0 } : d.bag.splice(j, 1)[0]; return true; };
-const canWear = it => it.k !== 'wpn' ? (!it.cls || it.cls.indexOf(CID[0]) >= 0) && (!it.dj || CID !== 'archer' || S.job === 'd') : CID === 'archer' ? (DRU ? /^(bow|s2|ax2|mc2|sp2)$/ : /bow/).test(it.wt) : CID === 'mage' ? it.wt === 'staff' : it.wt === 's1';   // each class swings only what it has motions for: 기사 한손검, 레인저 활, 드루이드 양손 근접 무기와 활, 마법사 지팡이
+const canWear = it => it.k !== 'wpn' ? (!it.cls || it.cls.indexOf(CID[0]) >= 0) && (!it.dj || CID !== 'archer' || S.job === 'd') : CID === 'archer' ? (DRU ? /^(bow|s2|ax2|mc1|mc2|sp2)$/ : /bow/).test(it.wt) : CID === 'mage' ? it.wt === 'staff' : it.wt === 's1';   // each class swings only what it has motions for: 기사 한손검, 레인저 활, 드루이드 양손 근접 무기와 활, 마법사 지팡이
 { if (!Array.isArray(S.bag)) S.bag = []; if (!S.kit) S.kit = {};
   if (S.lv > LV_CAP) { S.lv = LV_CAP; S.exp = 0; }   /* 최고 레벨을 넘은 캐릭터는 최고 레벨로 (공개 전) */
   { const MPR = { mp1: 60, mp2: 200, mp3: 600 }; let g = 0; S.bag = S.bag.filter(b => { if (!b || !MPR[b.id]) return true; g += MPR[b.id] * (b.n || 1); return false; }); if (g) { S.gold += g; setTimeout(() => log(`즉시 회복 마나 물약이 없어져 산 값으로 돌려드렸습니다. (+${g.toLocaleString()} 루엔)`), 1500); } }   // 하급·중급·상급 마나 물약을 없앤 뒤 (마나 물약은 지혜의 물약 하나)
@@ -2011,7 +2011,7 @@ const OPT = { str: '힘 +', dex: '민첩 +', con: '체력 +', int: '지능 +', w
 const OPTP = { crit: '치명 +', mv: '이동 속도 +', cf: '제작 수수료 −', ud: '언데드에게 주는 피해 +', udr: '언데드에게 받는 피해 −', back: '뒤에서 공격하면 피해 +', multi: '한 번 더 발사할 확률 ', mpls: '주문 피해의 MP 흡수 ', fire: '화염 마법 피해 +', rf: '불 저항 +', rw: '물 저항 +', ra: '바람 저항 +', re: '땅 저항 +' };
 const PRT = { drain: n => 'HP 흡수 ' + n, hit: n => '추가 피해 ' + n, stun: n => n + '초 기절 (우두머리 제외)', slow: n => n + '초 둔화', poison: n => `중독 (5초 동안 초당 ${n})`, chain: n => `체인 라이트닝 (최대 ${n}대상 연쇄)` };
 const optTxt = o => Object.keys(o).map(k => k === 't' ? o.t : k === 'pr' ? `공격 시 ${Math.round(o.pr[0] * 100)}% 확률로 ${PRT[o.pr[1]](o.pr[2])}` : k === 'ls' ? `입힌 피해의 ${o.ls}%를 HP로 회복` : OPTP[k] ? OPTP[k] + o[k] + '%' : OPT[k] + o[k]).join(', ');
-const clsTxt = it => it.k === 'wpn' && it.wt === 's1' ? '기사 전용' : it.k === 'wpn' && /^(s2|ax2|mc2|sp2)$/.test(it.wt) ? '드루이드 전용' : it.k === 'wpn' && /^(dg|mc1)$/.test(it.wt) ? '아직 다룰 수 있는 클래스 없음' : !it.cls || it.cls.length > 2 ? '모든 클래스' : it.cls.split('').map(c => ({ k: '기사', a: it.dj ? '드루이드' : '레인저·드루이드', m: '마법사' })[c]).join('·') + ' 전용';
+const clsTxt = it => it.k === 'wpn' && it.wt === 's1' ? '기사 전용' : it.k === 'wpn' && /^(s2|ax2|mc1|mc2|sp2)$/.test(it.wt) ? '드루이드 전용' : it.k === 'wpn' && it.wt === 'dg' ? '아직 다룰 수 있는 클래스 없음' : !it.cls || it.cls.length > 2 ? '모든 클래스' : it.cls.split('').map(c => ({ k: '기사', a: it.dj ? '드루이드' : '레인저·드루이드', m: '마법사' })[c]).join('·') + ' 전용';
 function idesc(it, b) { if (it.st) return (it.bp ? BP[it.bp].d + (S.bf[it.bp] > 0 ? ` · 남은 시간 ${Math.ceil(S.bf[it.bp] / 60)}분` : '') : it.d) + ` · 무게 ${it.w}`; const L = [], en = b ? b.en || 0 : 0;
   if (it.k === 'wpn' && it.wt === 'staff') L.push(`지팡이 · 주문력 +${it.add + en} (속성 마법 +${(it.add + en) * 10}%, 강화 1당 주문력 +1)`); else if (it.k === 'wpn') L.push(`${WTYPE[it.wt]} · 타격 ${it.ws[1]}${it.wl[1] !== it.ws[1] ? '/' + it.wl[1] : ''} · 명중 ${it.hit + en >= 0 ? '+' : ''}${it.hit + en} · ${it.wt === 'staff' ? '주문력' : '추가 대미지'} +${it.add + en}`); else L.push(KNAME[it.k] + (it.ac != null ? ` · AC ${it.ac + en}` : ''));
   if (b && b.mg && ENCH[b.mg]) L.push(enchTxt(b.mg)); const o = optTxt(it.o); if (o) L.push(o + (it.k !== 'wpn' && it.o.mr && !it.acc ? (mrPer(it) ? ` (강화 1당 MR +${mrPer(it)}${en ? ` · 지금 MR +${it.o.mr + en * mrPer(it)}` : ''})` : ' (강화해도 MR은 오르지 않는다)') : '')); if (it.set) L.push(`${SETS[it.set].name}(${SETS[it.set].n}부위): ${optTxt(SETS[it.set].o)}`);
@@ -7265,7 +7265,7 @@ const gMsg = (id, t, ok) => { const m = gq(id); m.textContent = t || ''; m.class
 const gNameErr = v => !GNAME.test(v) ? '이름은 한글·영문·숫자 2~12자예요. (띄어쓰기·특수문자 불가)' : GBAN.test(v) ? '사용할 수 없는 단어가 들어 있어요.' : '';
 const MAXM = /[?&]maxmage=1(&|$)/.test(location.search), MAXK = /[?&]maxknight=1(&|$)/.test(location.search); const MAXA = /[?&]maxarcher=1(&|$)/.test(location.search), MAXD = /[?&]maxdruid=1(&|$)/.test(location.search); const MAXALL = /[?&]maxall=1(&|$)/.test(location.search);
 const gTaken = (d, srv, v) => !!(d.n[srv] && d.n[srv][v.toLowerCase()]);
-const gDru = j => /^druid/.test(j.ch || '') || j.job === 'd', gTwo = j => { const e = j.eq && j.eq.wpn, it = e && IT[e.id]; return !!it && /^(s2|ax2|mc2|sp2)$/.test(it.wt); };
+const gDru = j => /^druid/.test(j.ch || '') || j.job === 'd', gTwo = j => { const e = j.eq && j.eq.wpn, it = e && IT[e.id]; return !!it && /^(s2|ax2|mc1|mc2|sp2)$/.test(it.wt); };
 const gLook = j => { const sx = (j.ch || '').split('_')[1], d = gDru(j) ? 'druid_' + sx : '', t = d && gTwo(j) ? 'druidt_' + sx : ''; return t && GATE.L[t] ? t : d && GATE.L[d] ? d : j.ch; }, gCls = c => c.job === 'd' ? 'druid' : c.cls;
 const gChId = (cls, sex) => { const k = Object.keys(GATE.L).filter(k => k[0] !== '_' && (cls === 'druid' ? GATE.L[k].job === 'd' && GATE.L[k].two : GATE.L[k].cls === cls && !GATE.L[k].job));   /* the druid is shown with the two-hander (druidt_*); the character made is druid_* */ return k.find(i => GATE.L[i].sex === sex) || k[0]; };
 const gAgo = t => { if (!t) return '-'; const s = (Date.now() - t) / 1000; return s < 60 ? '방금 전' : s < 3600 ? Math.floor(s / 60) + '분 전' : s < 86400 ? Math.floor(s / 3600) + '시간 전' : s < 86400 * 30 ? Math.floor(s / 86400) + '일 전' : new Date(t).toLocaleDateString('ko-KR'); };
@@ -7300,17 +7300,18 @@ function gStage(k, el) { const S2 = GSTG[k] = { el, cv: el.querySelector('canvas
   let px = null; S2.cv.addEventListener('pointerdown', e => { px = e.clientX; S2.cv.setPointerCapture(e.pointerId); });
   S2.cv.addEventListener('pointermove', e => { if (px == null) return; const dx = e.clientX - px; if (Math.abs(dx) > 34) { S2.dir = (S2.dir + (dx < 0 ? 1 : 7)) & 7; px = e.clientX; } });
   const up = () => { px = null; }; S2.cv.addEventListener('pointerup', up); S2.cv.addEventListener('pointercancel', up); return S2; }
-// high-resolution idle sheets (tools/autorig/selsheet.py: rpg/chars/sel/<id>_<dir>.webp, sel.json): the direction on show loads first, the rest after it
+// high-resolution idle sheets (tools/autorig/studio_sel.py: rpg/chars/sel/<id>_<dir>.webp, sel.json): the direction on show loads first, the rest after it
 let GSEL = null;
-// high-resolution idle sheets (tools/autorig/selsheet.py): the body + one layer per held item (cut out against the body), drawn in the
-// order off, main; a two-hander with nothing in the off hand on an "ns" character: the arm-down body and its own layers (prefix n)
+// high-resolution idle sheets (tools/autorig/studio_sel.py): the body + one layer per held item (cut out against the body), drawn in the
+// order off, main; the druids' spears: a body of their own (prefix n)
 const GTOP = { knight: { off: 'sd_garg', main: 'sw_dk' }, archer: { main: 'bw_obsid' }, druid: { main: 'gs_obsid' }, mage: { main: 'st_dark' } };   // the create screen: each class with its finest gear
-function gHD(id) { const m = GSEL && GSEL[id]; if (!m || !m.ln) return null; const k = 'hd|' + id; if (GSH.has(k)) return GSH.get(k);
+function gHD(id) { const m = GSEL && GSEL[id]; if (!m || !m.cols) return null; const k = 'hd|' + id; if (GSH.has(k)) return GSH.get(k);
   const o = { m, im: {}, get(key, d) { const q = key + d; if (!o.im[q]) { const i = new Image(); i.decoding = 'async'; if ('fetchPriority' in i) i.fetchPriority = o.hot ? 'high' : 'low'; i.src = AV(`chars/sel/${id}_${key}${d}.webp`); o.im[q] = i; } return o.im[q]; } }; GSH.set(k, o); return o; }
 function gHDKeys(id, j, top) { const m = GSEL[id], w = (WPN && WPN.chars && WPN.chars[id]) || {}, it = m.items || [], dd = w.default || {}, T = top && GTOP[gCls(GATE.L[id] || {})];
   const pick = sl => { if (T) return T[sl] && it.indexOf(T[sl]) >= 0 ? T[sl] : null; if (!j || !j.eq || !Object.keys(j.eq).length) return dd[sl] || null; const e = j.eq[SLOT_EQ[sl]]; if (!e) return null; const i = LOOK[e.id] || e.id; return it.indexOf(i) >= 0 ? i : dd[sl] || null; };
-  const off = pick('off'), main = pick('main'), ns = !!(m.ns && !off && main && IT[main] && IT[main].two);
-  const r = [ns ? 'n' : '', ...[off, main].filter(Boolean).map(i => (ns ? 'n' : '') + i + '_')]; r.pair = !!(off && main); return r; }
+  const off = pick('off'), main = pick('main'), n = m.nx && main && m.nx.indexOf(main) >= 0 ? 'n' : '';
+  const r = [n, ...[n ? null : off, main].filter(Boolean).map(i => n + i + '_')]; r.pair = !n && !!(off && main); r.n = n; return r; }
+const gHDOrd = (ks, mu, d, f) => ks.pair && mu && mu[d] && mu[d][f] === '1' ? [0, 2, 1] : ks.map((_, i) => i);   /* sel.json mu[dir][frame] = 1: the shield is nearer than the weapon */
 const gOk = i => i && i.complete && i.naturalWidth > 0;
 function gStageSet(k, id, j, top) { const S2 = GSTG[k], tok = ++S2.tok; GWARM.lo = []; S2.id = id; S2.dir = 1; S2.hd = null; S2.hi = null;
   if (!id) { S2.sh = null; return; }
@@ -7451,15 +7452,15 @@ function gStageDraw(S2, now, dt) { const cv = S2.cv, el = S2.el, dpr = Math.min(
   x.save(); for (let i = 0; i < 4; i++) { const mx = cx + Math.sin(t * 0.07 * (i + 1) + i * 2.4) * rx * 1.3, my = fy + ry * (0.5 + i * 0.35), mw = rx * (0.9 + 0.3 * i), mh = ry * 0.55; x.save(); x.translate(mx, my); x.scale(1, mh / mw); g = x.createRadialGradient(0, 0, 0, 0, 0, mw); g.addColorStop(0, 'rgba(170,160,150,.1)'); g.addColorStop(1, 'rgba(170,160,150,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, mw, 0, 7); x.fill(); x.restore(); } x.restore();
   // the character: idle loop on the altar's centre, fading in on each change
   const hd = S2.hd; if (hd) { hd.hot = 1; const m = hd.m, L = S2.keys.map(q => hd.get(q, S2.dir)); hd.hot = 0; if (L.every(i => gOk(i) || i.complete)) S2.hi = L.filter(gOk).length ? L : S2.hi; const I = S2.hi; if (I) {
-    const f = Math.floor((now - S2.t0) / (m.ms || 70)) % m.n, lf = Math.floor(f * m.ln / m.n), s = H * 0.64 / m.hh, fade = Math.min(1, (now - S2.sw) / 380), ch = m.hh * s;
+    const f = Math.floor((now - S2.t0) / ((S2.keys.n ? m.nms : m.ms) || 70)) % m.n, fX = f % m.cols * m.w, fY = (f / m.cols | 0) * m.h, s = H * 0.64 / m.hh, fade = Math.min(1, (now - S2.sw) / 380), ch = m.hh * s;
     x.save(); x.globalAlpha = fade; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
     g = x.createRadialGradient(cx, fy - ch * 0.5, 0, cx, fy - ch * 0.5, ch * 0.75); g.addColorStop(0, tc(0.14 + go * 0.4)); g.addColorStop(1, tc(0)); x.fillStyle = g; x.fillRect(0, 0, W, H);
     if (go && 'filter' in x) x.filter = `brightness(${1 + go * 2.2})`;
     g = x.createRadialGradient(cx, fy, 0, cx, fy, ch * 0.3); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.save(); x.translate(cx, fy); x.scale(1, 0.3); x.translate(-cx, -fy); x.fillStyle = g; x.beginPath(); x.arc(cx, fy, ch * 0.3, 0, 7); x.fill(); x.restore();
-    const X = cx - m.ax * s, Y = fy - m.ay * s + (1 - fade) * 10 * dpr, ord = S2.keys.pair && I.length === 3 && m.mu && m.mu[S2.dir] ? [0, 2, 1] : I.map((_, i) => i);
+    const X = cx - m.ax * s, Y = fy - m.ay * s + (1 - fade) * 10 * dpr, ord = gHDOrd(S2.keys, m.mu, S2.dir, f);
     // a faint reflection on the polished stone, then the figure
-    x.save(); x.globalAlpha = fade * 0.13; x.translate(0, fy * 2 + ch * 0.02); x.scale(1, -1); ord.forEach(i => { const im = I[i]; if (gOk(im)) x.drawImage(im, (i ? lf : f) * m.w, m.h * 0.45, m.w, m.h * 0.55, X, fy - m.ay * s + m.h * 0.45 * s, m.w * s, m.h * 0.55 * s); }); x.restore();
-    ord.forEach(i => { const im = I[i]; if (gOk(im)) x.drawImage(im, (i ? lf : f) * m.w, 0, m.w, m.h, X, Y, m.w * s, m.h * s); }); x.restore(); } }   // sel.json mu[dir]: the shield is nearer than the weapon -> weapon under it
+    x.save(); x.globalAlpha = fade * 0.13; x.translate(0, fy * 2 + ch * 0.02); x.scale(1, -1); ord.forEach(i => { const im = I[i]; if (gOk(im)) x.drawImage(im, fX, fY + m.h * 0.45, m.w, m.h * 0.55, X, fy - m.ay * s + m.h * 0.45 * s, m.w * s, m.h * 0.55 * s); }); x.restore();
+    ord.forEach(i => { const im = I[i]; if (gOk(im)) x.drawImage(im, fX, fY, m.w, m.h, X, Y, m.w * s, m.h * s); }); x.restore(); } }
   const sh = !hd && S2.sh; if (sh) { const c = GATE.L[S2.id], A = (c.ka && c.ka.idle) || { ms: 140, n: 12 }, n = Math.min(A.n || 12, sh.n), f = Math.floor((now - S2.t0) / (A.ms || 140)) % n, an = sh.anc[S2.dir];
     let s = H * 0.54 / Math.max(60, an[2]); if (s >= 2) s = Math.min(3, Math.floor(s)); const fade = Math.min(1, (now - S2.sw) / 380);
     x.save(); x.globalAlpha = fade; x.imageSmoothingEnabled = false;
@@ -7541,7 +7542,7 @@ function gSel(pick) { const d = ACC.db(), u = d.u[GATE.s.id], srv = GATE.s.srv, 
   let h = '<i class="gk"></i>'; for (let k = 0; k < ACC.MAX; k++) { const a = GATE.list[k];
     if (a) { const j = a[1], c = GATE.L[gLook(j)] || {}; const xp = expPct(j.exp, j.lv || 1); h += `<button type="button" class="gslot" data-slot="${k}" style="--tc:${(GTH[gCls(c)] || GTH.none).join(',')}"><span class="gpt"><img src="${AV(c.port)}" alt=""></span><div><b>${gEsc(j.nm)}</b><em><u>Lv ${j.lv || 1}</u> · ${(CLS[gCls(c)] || {}).name || ''}</em><em class="gzn">${gEsc(j.zn || '하르벤 마을')}</em><s><i style="width:${xp.toFixed(1)}%"></i></s></div><span class="gsn">${'ⅠⅡⅢⅣⅤⅥⅦⅧ'[k] || k + 1}</span></button>`; }
     else { h += `<button type="button" class="gslot empty" data-g="new"><span class="gplus"></span><span>새 캐릭터 <small>${GATE.list.length} / ${ACC.MAX}</small></span></button>`; break; } }
-  gq('gSlots').innerHTML = h; gSelPick(GATE.slot); gShow('gSel'); g3Sel(); for (const a of GATE.list) if (G3.st < 0 || !g3Has(gLook(a[1]))) gWarm(gLook(a[1]), a[1]); if (GATE.list.length < ACC.MAX) gWarm('knight_m', null, 1);
+  gq('gSlots').innerHTML = h; gSelPick(GATE.slot); gShow('gSel'); g3Sel(); for (const a of GATE.list) gWarm(gLook(a[1]), a[1]); if (GATE.list.length < ACC.MAX) gWarm('knight_m', null, 1);
   if (GATE.imp) { gToast(`이 기기에서 키우던 캐릭터 ${GATE.imp}명을 계정으로 옮겼어요`); GATE.imp = 0; } }
 function gSelPick(i) { GATE.slot = i; const a = GATE.list[i]; document.querySelectorAll('#gSlots .gslot').forEach(e => e.classList.toggle('sel', +e.dataset.slot === i && !!a));
   const nm = gq('gNmS'); gq('gDel').disabled = !a; if (a && G3.st === 2) G3.api.pickKey(a[0]);
@@ -7558,19 +7559,26 @@ ${eq.length ? `<div class="geq">${eq.map(e => `<span title="${KNAME[e[0]]} · ${
 function gStart() { const a = GATE.list[GATE.slot]; if (!a) return gMake(); if (GSTG.sel.go) return;
   const d = ACC.db(); d.u[GATE.s.id].last = a[0]; ACC.put(d); if (ONL) ONL.meta(d.u[GATE.s.id], 1); GATE.s.cid = a[0]; ACC.setSess(GATE.s); SND.ui('open');
   GSTG.sel.go = performance.now(); if (G3.st === 2) G3.api.depart(); setTimeout(() => gq('gate').classList.add('out'), 700); setTimeout(() => location.reload(), 1450); }
-/* the 3D yard, one for both screens (select and create): loaded when the first of them opens; where WebGL or a model is missing the drawn figure stays */
-const G3 = { st: 0, api: null, has: null };
+/* the 3D yard, one for both screens (select and create): loaded when the first of them opens; where WebGL is missing the drawn stage stays */
+const G3 = { st: 0, api: null };
 function g3Load(cb) { if (G3.st === 2) return void Promise.resolve().then(cb); G3.cb = cb; if (G3.st !== 0) return; G3.st = 1; let ok = false; try { const c = document.createElement('canvas'); ok = !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) {} const q3 = new URLSearchParams(location.search); if (!ok || q3.get('no3d')) { G3.st = -1; return; } const g3q = q3.get('g3q');
-  import('./sel3d/scene.js').then(M => { G3.has = M.HEROES; return M.mount(gq('g3d'), { quality: g3q || (UI.pc ? 'high' : 'mid'), residents: false, fixed: !!g3q }); }).then(a => { G3.api = a; G3.st = 2; window.__g3 = a; a.onFrame = g3Tags; G3.cb(); a.start(); }).catch(e => { G3.st = -1; console.warn('3D stage', e); }); }
-const g3Has = id => !!(G3.has && G3.has[id]);
+  import('./sel3d/scene.js').then(M => M.mount(gq('g3d'), { quality: g3q || (UI.pc ? 'high' : 'mid'), fixed: !!g3q, figure: g3New })).then(a => { G3.api = a; G3.st = 2; window.__g3 = a; a.onFrame = g3Tags; G3.cb(); a.start(); }).catch(e => { G3.st = -1; console.warn('3D stage', e); }); }
 function g3Host(id) { const g = gq('g3d'), h = gq(id); if (g.parentNode !== h) { h.insertBefore(g, h.firstChild); if (G3.api) G3.api.resize(); } }
 function g3Sync() { const m = GATE.mk, mk = gq('gMake'); if (!m) return; g3Host('gMake');
   g3Load(() => { if (GATE.scr !== 'gMake') return; const m = GATE.mk; G3.api.resume(); G3.api.resize(); G3.api.show(m.cls, m.sex).then(ok => { mk.classList.add('g3on'); if (GATE.mk === m || (GATE.mk && GATE.mk.cls === m.cls && GATE.mk.sex === m.sex)) mk.classList.toggle('g3h', !!ok); }); }); }
-/* character select: everyone of this account stands in the yard with the weapon and shield they wear; no model yet: the drawn figure takes the place */
-function g3Who(a) { const j = a[1], id = gLook(j), c = GATE.L[id] || {}, hd = gHD(id), W = { bow: 'bw_hunter', staff: 'st_oak' }; let main, off, paper = null;
-  if (hd) { const ks = gHDKeys(id, j), n = ks[0] === 'n' ? 1 : 0; main = off = null; for (const q of ks.slice(1)) { const i = q.slice(n, -1), f = W[i] || i; if (/^(sd_|shield)/.test(i)) off = f; else main = f; }
-    if (!g3Has(id)) { const m = hd.m, T = {}; paper = { w: m.w, h: m.h, hh: m.hh, ax: m.ax, ay: m.ay, n: m.n, ms: m.ms || 70, draw(x, d, f) { const im = T[d] = T[d] || ks.map(q => hd.get(q, d)); if (!im.every(i => i.complete)) return false; x.clearRect(0, 0, m.w, m.h); const lf = Math.floor(f * m.ln / m.n), o = ks.pair && im.length === 3 && m.mu && m.mu[d] ? [0, 2, 1] : im.map((_, i) => i); for (const i of o) if (gOk(im[i])) x.drawImage(im[i], (i ? lf : f) * m.w, 0, m.w, m.h, 0, 0, m.w, m.h); return true; } }; } }
-  return { key: a[0], id, cls: gCls(c), sex: c.sex, gear: hd ? { main, off } : null, paper, nm: j.nm }; }
+/* a figure for the yard: the large sheets of a character with what is held, laid together once per direction (sheet) at the size it is shown, and the class motion frame by frame (act) */
+function gPaper(id, j, top) { const hd = gHD(id); if (!hd) return null; const m = hd.m, ks = gHDKeys(id, j, top), A = ks.n ? m.nact : m.act, cs = {}, all = (d, pre) => { hd.hot = 1; const im = ks.map(q => hd.get(pre + q, d)); hd.hot = 0; return im; };
+  let act = 0, rects = null; const P = { w: m.w, h: m.h, hh: m.hh, ax: m.ax, ay: m.ay, n: m.n, cols: m.cols, ms: (ks.n ? m.nms : m.ms) || 100, act: A ? { w: A.w, h: A.h, ax: A.ax, ay: A.ay, n: A.n, t: A.t } : null,
+    warm(d) { d = (d % 8 + 8) % 8; const im = all(d, ''); return im.every(i => i.complete); },
+    sheet(d, k) { const im = all(d, ''); if (!im.every(i => i.complete)) return null; const w = Math.round(m.w * k), h = Math.round(m.h * k), c = document.createElement('canvas'); c.width = w * m.cols; c.height = h * Math.ceil(m.n / m.cols); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+      if (!ks.pair || !m.mu) { for (const i of im) if (gOk(i)) x.drawImage(i, 0, 0, i.naturalWidth, i.naturalHeight, 0, 0, i.naturalWidth * w / m.w, i.naturalHeight * h / m.h); }
+      else for (let f = 0; f < m.n; f++) { const sx = f % m.cols, sy = f / m.cols | 0; for (const q of gHDOrd(ks, m.mu, d, f)) if (gOk(im[q])) x.drawImage(im[q], sx * m.w, sy * m.h, m.w, m.h, sx * w, sy * h, w, h); } return { c, w, h }; },
+    actReady() { if (!A || act < 0) return false; if (!act) { act = 1; getJ(`chars/sel/${id}_act.json`).then(r => { rects = r; }, () => { act = -1; }); all(1, 'a'); } return !!rects && all(1, 'a').every(i => i.complete); },
+    actDraw(x, f, k) { const im = all(1, 'a'), mu = A.mu ? { 1: A.mu } : null; for (const q of gHDOrd(ks, mu, 1, f)) { const r = (rects['a' + ks[q].replace(/_$/, '')] || rects['a' + ks[q]] || [])[f]; if (r && gOk(im[q])) x.drawImage(im[q], r[0], r[1], r[2], r[3], r[4] * k, r[5] * k, r[2] * k, r[3] * k); } } }; return P; }
+/* character select: everyone of this account stands in the yard with the weapon and shield they wear */
+function g3Who(a) { const j = a[1], id = gLook(j), c = GATE.L[id] || {}; return { key: a[0], id, cls: gCls(c), sex: c.sex, paper: gPaper(id, j), nm: j.nm }; }
+/* the create screen: a class and sex with its finest gear */
+const g3New = (cls, sex) => { const id = gChId(cls, sex); return { key: cls + '_' + sex, id, cls, sex, paper: gPaper(id, null, 1) }; };
 function g3Sel() { g3Host('gSel'); g3Load(() => { if (GATE.scr !== 'gSel') return; const a = GATE.list[GATE.slot], sl = gq('gSel'); G3.api.resume(); G3.api.resize(); G3.api.frame(UI.pc ? 0.56 : 0.54, UI.pc ? 0.5 : 0.405);
     G3.api.roster(GATE.list.map(g3Who), a ? a[0] : null).then(ok => { if (!ok || GATE.scr !== 'gSel') return; sl.classList.add('g3on'); const b = GATE.list[GATE.slot]; if (b) G3.api.pickKey(b[0]); }); }); }
 /* names over the heads of those who wait */
