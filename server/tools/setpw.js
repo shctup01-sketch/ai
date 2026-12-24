@@ -25,7 +25,7 @@ async function main() {
   const { Db, pwOk } = require('../src/db'), db = new Db(file);
   try {
     const a = db.account(id); if (!a) { say(`${id} 라는 게임 계정이 없어요.`); process.exitCode = 1; return; }
-    const L = db.chars(id); say(`계정 ${id} · 캐릭터 ${L.length}명${L.length ? ': ' + L.map(c => `${c.nm}(Lv${c.lv})`).join(', ') : ''}`); say('글자를 쳐도 화면에는 보이지 않아요. 다 쳤으면 Enter 를 눌러 주세요.');
+    const L = db.chars(id); say(`계정 ${id} · 캐릭터 ${L.length}명${L.length ? ': ' + L.map(c => `${c.nm}(Lv${c.lv})`).join(', ') : ''}`); { const r = db.d.prepare('SELECT created, last_login FROM accounts WHERE id = ?').get(id), D = t => t ? new Date(t).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' }) : '없음'; say(`만든 날: ${D(r.created)} · 마지막으로 로그인된 때: ${D(r.last_login)}`); } say('글자를 쳐도 화면에는 보이지 않아요. 다 쳤으면 Enter 를 눌러 주세요.');
     const p = await ask('새 비밀번호 (영어와 숫자 섞어 6자 이상): '); if (!pwOk(p)) { say('비밀번호는 영어와 숫자를 섞어 6~64자여야 해요. 아무것도 바꾸지 않았어요.'); process.exitCode = 1; return; }
     if (await ask('한 번 더: ') !== p) { say('두 번 친 비밀번호가 서로 달라요. 아무것도 바꾸지 않았어요.'); process.exitCode = 1; return; }
     const audit = db.d.prepare("INSERT INTO audit (t, admin, action, target, before, after, note) VALUES (?, 'server', 'account.password', ?, '', '', ?)");
