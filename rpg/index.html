@@ -9,6 +9,15 @@
 <meta name="theme-color" content="#070605">
 <title>하르벤 마을</title>
 <script>
+/* The game is online: the bare address (a home-screen shortcut, a link without its ending) is the live server's. It is written into the address before anything reads it, so
+   the frame below, a reload and a shortcut made later all carry it. The practice game (accounts and saves on this device only) opens only when asked for: ?offline, or one
+   of the test addresses. On a developer's own machine the bare address stays the practice game (tools and checks open it that way). */
+(function () { try {
+  var LIVE = '3-39-5-16.sslip.io', q = new URLSearchParams(location.search), h = location.hostname;
+  if ((q.get('server') || '').trim() || !h || /^(localhost|127\.|10\.|192\.168\.|\[|.*\.local$)/.test(h)) return;
+  if (['offline', 'net', 'play', 'allw', 'draen', 'maxmage', 'maxknight', 'maxarcher', 'maxdruid', 'maxall'].some(function (k) { return q.has(k); })) return;
+  q.set('server', LIVE); history.replaceState(history.state, '', location.pathname + '?' + q.toString() + location.hash);
+} catch (e) {} })();
 /* The game is always seen lying down (landscape), however a phone is held. A page may turn the screen itself only in full screen, and a browser may refuse; so on a phone
    this page is only a frame: the game runs inside it (the same address, fr=1) and the frame is laid on its side while the screen stands upright. Inside, everything is a
    plain landscape page - sizes, touches, windows and scrolling need to know nothing of it. The frame also stays when the game reloads itself, so full screen (and with it
@@ -1249,7 +1258,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 368;
+const CELL = 80, AX = 40, AY = 60, V = 369;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1280,13 +1289,8 @@ const dirOf = (dx, dz) => ((Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) % 8) 
 // ================= game state =================
 // online (?server=host:port or an http(s) URL): accounts and character saves live on that server, and this device keeps only a mirror of them,
 // under keys of their own per server host so an offline save and an online one never mix. null when playing offline (the default).
-/* a home-screen shortcut opens the bare address, which is the practice game: opened as an app (standalone) with no ?server=, go on with the server last played on.
-   In a browser tab the bare address stays what it was */
-/* iPhone / iPad: a home-screen app has storage of its own (nothing of Safari's is there), and with a manifest it opens the manifest's bare start address.
-   So while playing on a server there, the manifest link is taken out: the shortcut then keeps the address as it is now, ?server= included */
+/* an iPhone's shortcut takes the address from the manifest (the bare one) unless the page has none: so the link is taken out while playing online, and the shortcut keeps the address as it is, server included */
 try { const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); if (ios && !navigator.standalone && new URLSearchParams(location.search).get('server')) { const l = document.querySelector('link[rel="manifest"]'); if (l) l.remove(); } } catch (e) {}
-try { const q = new URLSearchParams(location.search), sv = (q.get('server') || '').trim(); if (sv) localStorage.setItem('rpg-srv', sv);
-  else if (!q.has('net') && !q.has('offline') && (window.__HOST && __HOST.__SH ? __HOST.__SH.app : matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone)) { const was = localStorage.getItem('rpg-srv'); if (was) { q.set('server', was); location.replace(location.pathname + '?' + q.toString()); } } } catch (e) {}
 const ONL = (() => { let u = null; try { u = new URLSearchParams(location.search).get('server'); } catch (e) {} if (!u || !(u = u.trim())) return null;
   if (!/^[a-z]+:\/\//i.test(u)) u = (/^(localhost|127\.|\[::1\])/i.test(u) ? 'http://' : 'https://') + u; u = u.replace(/^ws(s?):/i, 'http$1:'); if (!/^https?:\/\//i.test(u)) return null;
   u = u.replace(/\/+$/, '').replace(/\/ws$/, ''); let h = ''; try { h = new URL(u).host; } catch (e) { return null; } return { api: u + '/api', host: h, sfx: '@' + h }; })();
@@ -7247,7 +7251,7 @@ const gNetErr = r => r.s === 0 ? '서버에 연결할 수 없어요. 잠시 뒤�
 function gLogout() { if (ONL) ONL.logout(); ACC.setSess(null); ACC.setAuto(null); GATE.s = null; gq('gPw').value = ''; gHide(); gMsg('gMsg', ''); gShow('gTitle'); gForm(false); }
 function gHide() { document.querySelectorAll('#gate [data-eye]').forEach(b => { if (b.getAttribute('aria-pressed') === 'true') b.click(); }); }
 function gK() { gq('gate').style.setProperty('--k', Math.max(1, Math.min(1.7, innerHeight / 600, innerWidth / 1150)).toFixed(3)); }
-function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); addEventListener('resize', gK); gq('gFoot').textContent = 'DRAEN  ·  BUILD ' + V + (ONL ? '  ·  ONLINE ' + ONL.host : ''); SND.mood('title');
+function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); addEventListener('resize', gK); gq('gFoot').textContent = 'DRAEN  ·  BUILD ' + V + (ONL ? '  ·  ONLINE ' + ONL.host : '  ·  연습용'); SND.mood('title');
   gStage('sel', gq('gStageS')); gStage('make', gq('gStageM')); g3Touch();
   try { const sid = localStorage.getItem('draen-saveid'); if (sid) { gq('gId').value = sid; gq('gSaveId').checked = true; } gq('gAuto').checked = !!localStorage.getItem(ACC.sk); } catch (e) {}
   gate.addEventListener('keydown', e => e.stopPropagation()); gate.addEventListener('keyup', e => e.stopPropagation());
@@ -7267,7 +7271,7 @@ function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); a
   gate.addEventListener('click', e => { const b = e.target.closest('[data-eye]'); if (b) gEye(b, b.getAttribute('aria-pressed') !== 'true'); else if (e.target.closest('[data-g="toreg"], [data-g="tolog"]')) gHide(); });
   /* what may have gone wrong with a password that was "typed right": said beside the answer, from what is in the box and which address this is */
   const gWhy = pw => /[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(pw) ? ' 비밀번호에 한글이 섞여 있어요. 자판을 영어로 바꿔 주세요.' : /^\s|\s$/.test(pw) ? ' 비밀번호 앞이나 뒤에 빈칸이 있어요.' : ' 「보기」를 눌러 친 글자를 확인해 보세요.';
-  const gOff = () => { if (ONL) return ''; try { return localStorage.getItem('rpg-srv') ? ' 지금은 온라인 계정과 따로인 연습용 주소예요.' : ''; } catch (er) { return ''; } };
+  const gOff = () => { if (ONL) return ''; return ' 지금은 온라인 계정과 따로인 연습용 주소예요.'; };
   /* the closed test: a new account on the server needs an invitation code (the server decides; these are only its answers in words) */
   const GINV = { invite_need: '비공개 개발 테스트 중이에요. 받은 초대 코드를 입력해 주세요.', invite_bad: '초대 코드가 맞지 않아요. 다시 확인해 주세요.', invite_off: '사용이 중지된 초대 코드예요.', invite_old: '기한이 지난 초대 코드예요.', invite_full: '이미 모두 사용된 초대 코드예요.', shut: '이 계정은 지금 접속할 수 없어요. 초대해 준 분에게 문의해 주세요.' };
   if (ONL) { gq('gRCodeL').hidden = false; gq('gClosed').hidden = false; }
@@ -7297,10 +7301,11 @@ function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); a
   gq('gMakeF').addEventListener('submit', async e => { e.preventDefault(); const nm = gq('gName').value.trim(), er = gNameErr(nm); if (er) return gMsg('gMMsg', er);
     if (GATE.busy) return; let d = ACC.db(), u = d.u[GATE.s.id]; const srv = GATE.s.srv, ch = gChId(GATE.mk.cls, GATE.mk.sex).replace('druidt_', 'druid_'); if (gTaken(d, srv, nm)) return gMsg('gMMsg', '이미 사용 중인 이름이에요.');
     if (((u.c || {})[srv] || []).length >= ACC.MAX) return gMsg('gMMsg', '빈 슬롯이 없어요.');
-    let sid = null; if (ONL) { gMsg('gMMsg', '캐릭터를 만드는 중…', 1); GATE.busy = 1; const j = ACC.init(u.id, srv, ch, nm), r = await ONL.call('POST', '/char', { srv, ch, nm, data: j }); GATE.busy = 0;
+    let sid = null, sdt = null; if (ONL) { gMsg('gMMsg', '캐릭터를 만드는 중…', 1); GATE.busy = 1; const j = ACC.init(u.id, srv, ch, nm), r = await ONL.call('POST', '/char', { srv, ch, nm, data: j }); GATE.busy = 0;
       if (r.s !== 200) return gMsg('gMMsg', r.j.err === 'name_taken' ? '이미 사용 중인 이름이에요.' : r.j.err === 'bad_name' ? '사용할 수 없는 이름이에요.' : r.j.err === 'slots_full' ? '빈 슬롯이 없어요.' : r.s === 401 ? '로그인이 만료되었어요. 다시 로그인해 주세요.' : gNetErr(r));
-      gMsg('gMMsg', ''); sid = r.j.cid; d = ACC.db(); u = d.u[GATE.s.id]; }
-    const cid = ACC.make(d, u.id, srv, ch, nm, null, sid); if (!cid) return gMsg('gMMsg', '저장 공간이 부족해요.'); if (ONL) ONL.meta(Object.assign(u, { last: cid })); u.last = cid; if (!ACC.put(d)) return gMsg('gMMsg', '저장 공간이 부족해요.');
+      gMsg('gMMsg', ''); sid = r.j.cid; sdt = r.j.data; d = ACC.db(); u = d.u[GATE.s.id]; }
+    const cid = ACC.make(d, u.id, srv, ch, nm, null, sid); if (!cid) return gMsg('gMMsg', '저장 공간이 부족해요.'); if (ONL && typeof sdt === 'string') try { localStorage.setItem(ACC.ck(cid), sdt); } catch (er) {}   /* the character as the server made it (its given skills and gear) */
+    if (ONL) ONL.meta(Object.assign(u, { last: cid })); u.last = cid; if (!ACC.put(d)) return gMsg('gMMsg', '저장 공간이 부족해요.');
     gq('gName').blur(); gSel(cid); gToast(`${nm}, 드라엔의 땅에 첫발을 내딛습니다`); });
   gq('gConf').querySelector('form').addEventListener('submit', async e => { e.preventDefault(); const a = GATE.list[GATE.slot]; if (!a) return; if (gq('gConfIn').value.trim() !== a[1].nm) return gMsg('gConfM', '이름이 일치하지 않아요.');
     if (ONL) { if (GATE.busy) return; GATE.busy = 1; gMsg('gConfM', '삭제하는 중…', 1); const r = await ONL.call('DELETE', '/char/' + a[0]); GATE.busy = 0;

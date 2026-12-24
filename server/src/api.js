@@ -7,7 +7,7 @@
 //   POST   /api/logout                            -> {ok}
 //   GET    /api/me                                -> {acc, chars}
 //   PUT    /api/me         {srv, last}            -> {ok}           last server / last character id, for the login screen
-//   POST   /api/char       {srv, ch, nm, data}    -> {cid}
+//   POST   /api/char       {srv, ch, nm, data}    -> {cid, data}
 //   PUT    /api/char/:cid  {data}                 -> {ok, up}
 //   DELETE /api/char/:cid                         -> {ok}
 //   GET    /api/name?srv=&nm=                     -> {free}
@@ -151,7 +151,7 @@ class Api {
       const data = E.fresh(Object.assign({}, raw, { acc, srv: b.srv, nm, ch: b.ch, st: null }), b.ch); data.st = Object.assign({}, STATS[b.ch.split('_')[0]]); data.gem = this.db.account(acc).cash;
       const r = this.db.createChar(acc, b.srv, b.ch, nm, data, MAX_CHARS);
       if (r.err) return this.send(res, 409, r);
-      return this.send(res, 200, { cid: r.cid });
+      return this.send(res, 200, { cid: r.cid, data: this.given(acc, this.db.char(r.cid)) });   /* as a login would give it: its given skills, and the owner's set, are there from the first moment */
     }
     const cm = /^\/api\/char\/([0-9a-z]{6,40})$/.exec(p);
     if (cm) {
@@ -189,6 +189,7 @@ class Api {
   // a save from the client over the stored one: identity from the row, guarded fields clamped (or, if it is older than the
   // last op, taken from the stored copy outright)
   merge(prev, data, row, acc) {
+    if (Master.isMaster(acc)) Master.grant(prev, row.ch);   /* one that was already in the game when this became the owner's account: the stored copy is now newer, so the answer carries the skills and gear */
     Object.assign(data, { acc, srv: row.srv, nm: row.nm, ch: row.ch }); delete data.cid;
     if (prev.mst) data.mst = prev.mst; else delete data.mst;
     prev._sv = prev._sv || { gs: 0 }; const stale = (+data.gs || 0) < (prev._sv.gs || 0);
