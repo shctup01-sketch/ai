@@ -17,3 +17,6 @@ Self-made: ice clusters, lances and frost modelled and rendered with Cycles (`to
 
 ## 체인 바인드 (rpg/fx/kchain.webp)
 Self-made: chain links, grapnel and stake modelled and rendered with Cycles (`tools/fx/kchain.py`); the torn ground is grown from noise (`tools/fx/kchain_pack.py`).
+
+## 파이어볼 (rpg/fx/ball.webp)
+Self-made: two 3D gas simulations of our own (`tools/fx/ball.py`, numpy/scipy; about a minute): the ball flying with its tail (16 frames, a loop) and the burst where it strikes (16 frames). Every fire bolt uses it (skill, plain attack, 파이어스톰's bolt, fire-throwing monsters), at its own size. Damage, reach, cost and speed are untouched; the drawn bolt stands in until the file has arrived.
