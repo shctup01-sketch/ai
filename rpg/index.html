@@ -1196,7 +1196,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 372;
+const CELL = 80, AX = 40, AY = 60, V = 373;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1818,7 +1818,9 @@ const NOATK = () => CID === 'mage', ARCH_AS = 1.6;   // ARCH_AS: the archer's pl
 const ARC0 = 4, kT = (A, k) => { let t = 0; for (let i = 0; i < k; i++) t += Array.isArray(A.ms) ? A.ms[i] : A.ms; return t; };
 const arcOn = () => CID === 'archer' && !NET && P.anim === 'atk' && P.swing === 'atk', arcChain = () => arcOn() && P.engage && P.target && !P.target.dead && !P.dead;
    // 마법사: 평타 없음 — 대상을 고르기만 하고, 공격은 마법(스킬)으로만
-const canWear = it => it.k !== 'wpn' ? (!it.cls || it.cls.indexOf(CID[0]) >= 0) && (!it.dj || CID !== 'archer' || S.job === 'd') : CID === 'archer' ? (DRU ? /^(bow|s2|ax2|mc2|sp2)$/ : /bow/).test(it.wt) : CID === 'mage' ? it.wt === 'staff' : !/bow|staff/.test(it.wt);   // each class swings only what it has motions for: 기사 근접 무기, 레인저 활, 드루이드 양손 근접 무기와 활, 마법사 지팡이
+/* a knight holding anything but a one-handed sword: it goes to the bag and the best sword carried (or a plain one) takes its place; the same as econ.js */
+const swordOnly = d => { const w = d.eq && d.eq.wpn; if (!w || !IT[w.id] || IT[w.id].wt === 's1') return false; if (!Array.isArray(d.bag)) d.bag = []; d.bag.push(w); let j = -1; d.bag.forEach((b, i) => { if (b && IT[b.id] && IT[b.id].wt === 's1' && (j < 0 || IT[b.id].sv > IT[d.bag[j].id].sv)) j = i; }); d.eq.wpn = j < 0 ? { id: 'sw_app', en: 0 } : d.bag.splice(j, 1)[0]; return true; };
+const canWear = it => it.k !== 'wpn' ? (!it.cls || it.cls.indexOf(CID[0]) >= 0) && (!it.dj || CID !== 'archer' || S.job === 'd') : CID === 'archer' ? (DRU ? /^(bow|s2|ax2|mc2|sp2)$/ : /bow/).test(it.wt) : CID === 'mage' ? it.wt === 'staff' : it.wt === 's1';   // each class swings only what it has motions for: 기사 한손검, 레인저 활, 드루이드 양손 근접 무기와 활, 마법사 지팡이
 { if (!Array.isArray(S.bag)) S.bag = []; if (!S.kit) S.kit = {};
   if (S.lv > LV_CAP) { S.lv = LV_CAP; S.exp = 0; }   /* 최고 레벨을 넘은 캐릭터는 최고 레벨로 (공개 전) */
   { const MPR = { mp1: 60, mp2: 200, mp3: 600 }; let g = 0; S.bag = S.bag.filter(b => { if (!b || !MPR[b.id]) return true; g += MPR[b.id] * (b.n || 1); return false; }); if (g) { S.gold += g; setTimeout(() => log(`즉시 회복 마나 물약이 없어져 산 값으로 돌려드렸습니다. (+${g.toLocaleString()} 루엔)`), 1500); } }   // 하급·중급·상급 마나 물약을 없앤 뒤 (마나 물약은 지혜의 물약 하나)
@@ -1840,6 +1842,7 @@ const canWear = it => it.k !== 'wpn' ? (!it.cls || it.cls.indexOf(CID[0]) >= 0) 
   else { if (S.eq && S.eqc !== CID) { for (const k in S.eq) if (S.eq[k]) S.bag.push(S.eq[k]); S.eq = null; }   // another class was chosen: its gear goes to the bag
     if (S.eq) { let lost = false; for (const k in S.eq) if (S.eq[k] && !IT[S.eq[k].id]) { delete S.eq[k]; lost = lost || k === 'wpn'; } if (lost && KIT[KID] && KIT[KID].wpn) S.eq.wpn = { id: KIT[KID].wpn, en: 0 }; }   // gear that no longer exists in the game (crossbows) is dropped; a lost weapon is replaced by the class's starting one
     if (!S.eq) { S.eq = {}; if (!S.kit[KID]) { const en = S.en || {}, off = S.off || []; for (const k in KIT[KID]) { const b = { id: KIT[KID][k], en: IT[KIT[KID][k]].acc ? 0 : en[k] || 0 }; if (off.indexOf(k) >= 0) S.bag.push(b); else S.eq[k] = b; } S.kit[KID] = 1; } S.eqc = CID; } }
+  if (S.ch && CID === 'knight' && swordOnly(S)) setTimeout(() => log('기사는 이제 한손검만 듭니다. 들고 있던 무기는 가방에 넣고 한손검으로 바꿔 들었습니다.'), 1800);
   for (const k in S.eq) if (!eqOf(k)) delete S.eq[k]; if (S.ch) { delete S.en; delete S.off; }
   // 시험용 기사: 최고 장비 +10을 한 번 입힌다 (장신구는 강화 불가라 +0, 벨트는 무게 무제한 시험 벨트를 그대로 두고 설인 가죽 벨트는 가방에), 원래 장비는 가방으로
   // 시험용: ?allw=1 (오프라인) — 그 직업이 들 수 있는 무기를 전부 가방에 넣고 시험용 무한 벨트를 채운다 (없는 것만, 한 번). tw: 가방에 있는 동안 무게에 안 셈 (27개면 무게 250%로 공격이 막힘)
@@ -1937,7 +1940,7 @@ const OPT = { str: '힘 +', dex: '민첩 +', con: '체력 +', int: '지능 +', w
 const OPTP = { crit: '치명 +', mv: '이동 속도 +', cf: '제작 수수료 −', ud: '언데드에게 주는 피해 +', udr: '언데드에게 받는 피해 −', back: '뒤에서 공격하면 피해 +', multi: '한 번 더 발사할 확률 ', mpls: '주문 피해의 MP 흡수 ', fire: '화염 마법 피해 +', rf: '불 저항 +', rw: '물 저항 +', ra: '바람 저항 +', re: '땅 저항 +' };
 const PRT = { drain: n => 'HP 흡수 ' + n, hit: n => '추가 피해 ' + n, stun: n => n + '초 기절 (우두머리 제외)', slow: n => n + '초 둔화', poison: n => `중독 (5초 동안 초당 ${n})`, chain: n => `체인 라이트닝 (최대 ${n}대상 연쇄)` };
 const optTxt = o => Object.keys(o).map(k => k === 't' ? o.t : k === 'pr' ? `공격 시 ${Math.round(o.pr[0] * 100)}% 확률로 ${PRT[o.pr[1]](o.pr[2])}` : k === 'ls' ? `입힌 피해의 ${o.ls}%를 HP로 회복` : OPTP[k] ? OPTP[k] + o[k] + '%' : OPT[k] + o[k]).join(', ');
-const clsTxt = it => !it.cls || it.cls.length > 2 ? '모든 클래스' : it.cls.split('').map(c => ({ k: '기사', a: it.dj ? '드루이드' : '레인저·드루이드', m: '마법사' })[c]).join('·') + ' 전용';
+const clsTxt = it => it.k === 'wpn' && it.wt === 's1' ? '기사 전용' : it.k === 'wpn' && /^(s2|ax2|mc2|sp2)$/.test(it.wt) ? '드루이드 전용' : it.k === 'wpn' && /^(dg|mc1)$/.test(it.wt) ? '아직 다룰 수 있는 클래스 없음' : !it.cls || it.cls.length > 2 ? '모든 클래스' : it.cls.split('').map(c => ({ k: '기사', a: it.dj ? '드루이드' : '레인저·드루이드', m: '마법사' })[c]).join('·') + ' 전용';
 function idesc(it, b) { if (it.st) return (it.bp ? BP[it.bp].d + (S.bf[it.bp] > 0 ? ` · 남은 시간 ${Math.ceil(S.bf[it.bp] / 60)}분` : '') : it.d) + ` · 무게 ${it.w}`; const L = [], en = b ? b.en || 0 : 0;
   if (it.k === 'wpn' && it.wt === 'staff') L.push(`지팡이 · 주문력 +${it.add + en} (속성 마법 +${(it.add + en) * 10}%, 강화 1당 주문력 +1)`); else if (it.k === 'wpn') L.push(`${WTYPE[it.wt]} · 타격 ${it.ws[1]}${it.wl[1] !== it.ws[1] ? '/' + it.wl[1] : ''} · 명중 ${it.hit + en >= 0 ? '+' : ''}${it.hit + en} · ${it.wt === 'staff' ? '주문력' : '추가 대미지'} +${it.add + en}`); else L.push(KNAME[it.k] + (it.ac != null ? ` · AC ${it.ac + en}` : ''));
   if (b && b.mg && ENCH[b.mg]) L.push(enchTxt(b.mg)); const o = optTxt(it.o); if (o) L.push(o + (it.k !== 'wpn' && it.o.mr && !it.acc ? (mrPer(it) ? ` (강화 1당 MR +${mrPer(it)}${en ? ` · 지금 MR +${it.o.mr + en * mrPer(it)}` : ''})` : ' (강화해도 MR은 오르지 않는다)') : '')); if (it.set) L.push(`${SETS[it.set].name}(${SETS[it.set].n}부위): ${optTxt(SETS[it.set].o)}`);
@@ -2051,7 +2054,7 @@ function useItem(id) { const it = IT[id]; if (P.dead || !it || !have(id)) return
   else return; save(); }
 // ---- 착용: 양손 무기와 방패는 함께 못 든다, 반지는 2칸
 function gearCh(vis) { if (DRU && CHL) { const l0 = LK; formChk(); setLook(); if (LK !== l0) { vis = 1; P.anim = 'idle'; P.t = 0; } } ST = stats(); P.hp = Math.min(P.hp, ST.maxHp); P.mp = Math.min(P.mp, ST.maxMp); wUpd(); save(); if (vis) heroComp(); }
-function equip(i) { const b = S.bag[i], it = b && IT[b.id]; if (!it || it.st || P.dead) return; if (!canWear(it)) { toast(it.k === 'wpn' ? `${CC.name}은(는) 다룰 수 없는 무기입니다` : `${clsTxt(it)} 장비입니다`); return; }
+function equip(i) { const b = S.bag[i], it = b && IT[b.id]; if (!it || it.st || P.dead) return; if (!canWear(it)) { toast(it.k === 'wpn' && CID === 'knight' ? '기사는 한손검만 들 수 있습니다' : it.k === 'wpn' ? `${CC.name}은(는) 다룰 수 없는 무기입니다` : `${clsTxt(it)} 장비입니다`); return; }
   let s = it.k; if (s === 'ring') s = !eqOf('ring1') ? 'ring1' : !eqOf('ring2') ? 'ring2' : 'ring1';
   if (it.uq && SLOTS.some(k => k !== s && eqOf(k) && S.eq[k].id === b.id)) { toast('같은 것을 두 개 낄 수 없습니다'); return; }
   const cur = eqOf(s), sh = eqOf('shield'), w = eqOf('wpn');
