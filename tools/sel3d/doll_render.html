@@ -1,0 +1,22 @@
+<!-- Renders the equipment doll (rpg/sel3d/ui/doll.webp): copy this page and tools/charsprite/c2/ual.glb (as _ual.glb) into rpg/, open ?m=_ual.glb&a=Sword_Idle&t=0&fist=1&lean=11.5&hold=1, save the 600x960 canvas, then python3 tools/sel3d/doll_sil.py shot.png rpg/sel3d/ui/doll.webp (dark shadow figure with a thin lit contour, 640 high). -->
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style><script type="module">
+import * as THREE from './sel3d/lib/three.js'; import { GLTFLoader } from './sel3d/lib/GLTFLoader.js'; import { MeshoptDecoder } from './sel3d/lib/meshopt_decoder.module.js';
+const q = new URLSearchParams(location.search), W = 600, H = 960;
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.setClearColor(0, 0); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; document.body.appendChild(r.domElement);
+const sc = new THREE.Scene(); const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
+const g = await L.loadAsync(q.get('m')); const o = g.scene; sc.add(o);
+const keep = q.get('tex') === '1'; const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(q.get('c') || '#6e737c'), metalness: +(q.get('me') || 0.75), roughness: +(q.get('ro') || 0.5) });
+o.traverse(m => { if (m.isMesh) { m.frustumCulled = false; if (!keep) m.material = mat; else { m.material.metalness = 0.6; m.material.roughness = 0.55; } } });
+const clip = g.animations.find(a => a.name === q.get('a')) || g.animations[0]; if (clip && q.get('a') !== 'none') { const mx = new THREE.AnimationMixer(o); mx.clipAction(clip).play(); mx.setTime(+(q.get('t') || 0)); }
+o.rotation.y = +(q.get('ry') || 0); o.updateMatrixWorld(true);
+if (q.get('fist')) { const cl = g.animations.find(a => a.name === 'Idle_Loop'); for (const t of cl.tracks) if (/^(thumb|index|middle|ring|pinky)_.*\.quaternion$/i.test(t.name)) { const b = o.getObjectByName(t.name.split('.')[0]); if (b) b.quaternion.fromArray(t.values, 0); } o.updateMatrixWorld(true); }   /* closed hands, whatever the clip */
+/* lean / hd: degrees the back (three bones) and the neck and head turn toward the right of the picture, arms keeping their own direction (hold=1) */
+const turn = (n, d) => { const b = o.getObjectByName(n); if (!b || !d) return; const R = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -d * Math.PI / 180), pw = b.parent.getWorldQuaternion(new THREE.Quaternion()), w = b.getWorldQuaternion(new THREE.Quaternion()); b.quaternion.copy(pw.invert().multiply(R.multiply(w))); o.updateMatrixWorld(true); };
+const lean = +(q.get('lean') || 0), hd = +(q.get('hd') || 0); for (const n of ['spine_01', 'spine_02', 'spine_03']) turn(n, lean / 3); for (const n of ['neck_01', 'Head']) turn(n, hd / 2); if (q.get('hold')) for (const n of ['upperarm_l', 'upperarm_r']) turn(n, -lean * +q.get('hold'));
+const arm = +(q.get('arm') || 0) * Math.PI / 180; if (arm) o.traverse(b => { if (b.isBone && /^upperarm_[lr]$/i.test(b.name)) { const wp = b.getWorldPosition(new THREE.Vector3()), R = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), wp.x > 0 ? -arm : arm), pw = b.parent.getWorldQuaternion(new THREE.Quaternion()), w = b.getWorldQuaternion(new THREE.Quaternion()); b.quaternion.copy(pw.invert().multiply(R.multiply(w))); } }); o.updateMatrixWorld(true);
+const b = new THREE.Box3(); o.traverse(m => { if (m.isSkinnedMesh) { m.computeBoundingBox(); const bb = m.boundingBox.clone().applyMatrix4(m.matrixWorld); b.union(bb); } else if (m.isMesh) b.expandByObject(m); });
+const c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()); const hh = s.y * 0.53, hw = hh * W / H;
+const cam = new THREE.OrthographicCamera(-hw, hw, hh, -hh, 0.01, 100); cam.position.set(c.x, c.y, c.z + 10); cam.lookAt(c);
+sc.add(new THREE.HemisphereLight(0xaab4c8, 0x1a1612, 0.9)); const k = new THREE.DirectionalLight(0xfff0dc, 3.2); k.position.set(-3, 5, 4); sc.add(k); const rim = new THREE.DirectionalLight(0x9fb4ff, 2.2); rim.position.set(4, 3, -4); sc.add(rim); const f = new THREE.DirectionalLight(0xffc890, 0.7); f.position.set(3, -1, 3); sc.add(f);
+r.render(sc, cam); window.done = 1; document.title = clip ? g.animations.map(a => a.name).join(',') : 'noanim';
+</script>

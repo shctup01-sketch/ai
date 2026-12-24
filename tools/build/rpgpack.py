@@ -98,6 +98,8 @@ for d in sorted({v['dir'].rstrip('/') for v in CH.values() if isinstance(v, dict
     for f in sorted(os.listdir(os.path.join(ROOT, d))):
         m = re.fullmatch(r'(n?)(\d)\.webp', f) or re.fullmatch(r'(w_.+_n?)(\d)\.webp', f)
         if m: hg['%s/%s.pak' % (d, m.group(1) or 'b')].append((int(m.group(2)), '%s/%s' % (d, f)))
+        m = re.fullmatch(r'(\d)(th)\.webp', f)   # the druids' spear bodies: a full set of their own
+        if m: hg['%s/%s.pak' % (d, m.group(2))].append((int(m.group(1)), '%s/%s' % (d, f)))
     for k, v in sorted(hg.items()):
         if len(v) > 1: groups[k] = [f for _, f in sorted(v)]
 

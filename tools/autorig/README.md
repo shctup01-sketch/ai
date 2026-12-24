@@ -34,6 +34,9 @@ python3 tools/autorig/autorig.py <archer_f.fbx> tools/autorig/models/archer_f.gl
 python3 tools/autorig/autorig.py <mage_m.fbx>   tools/autorig/models/mage_m.glb   --name mage_m   --height 1.72 --style staff --sway skirt,sleeve --hip 0.6 --legs-straight --robe-phys --walk sturdy
 python3 tools/autorig/autorig.py <mage_f.fbx>   tools/autorig/models/mage_f.glb   --name mage_f   --height 1.68 --style staff --hip 0.6 --legs-straight --robe-phys --walk elegant   # sway: robe (cloth chains, pushed by the legs), braid
 python3 tools/autorig/wsheets.py knight_f archer_m archer_f mage_m mage_f
+# mages since v198 (Dec 13): the short-coat models 'Astral Vanguard' (mage_m) and 'Starlit Vanguard' (mage_f), Meshy OBJ uploads. models/mage_m.glb, mage_f.glb were
+# re-rigged from those uploads on Dec 23 (the v198 rigs had not been committed):  --height 1.72 --style staff --hip 0.6 --sway skirt --walk sturdy --walk-src knight   (mage_f: --height 1.68 --walk elegant)
+# The two lines above for mage_m / mage_f describe the older long-robe models. The game sheets in rpg/chars/mage_* are the v198 bake and were not re-baked from these files.
 python3 tools/autorig/wsheets.py knight_m --no-body        # knight_m's body sheets are rpg/kn (already bare-handed); only its layers
 python3 tools/autorig/register.py knight_f --cls knight --sex f --name 기사     # archer_m/archer_f 궁수, mage_m/mage_f 마법사 likewise
 python3 tools/autorig/wsheets.py --manifest

@@ -133,7 +133,7 @@ function goldRoll(m, T, jack, gm, R) { gm = gm || 1; const Rr = T.boss && goldC(
   if (jack) jg = (jack >= 20 ? 150 + R() * 250 : 40 + R() * 160) * lm;
   g = g > 0 ? Math.round(Math.max(20, Math.min(g, mx))) : 0; jg = Math.round(Math.min(jg, mx - g)); return [g, jg]; }
 const GEARK = k => k[0] === '@' ? !['@s', '@z', '@e', '@b'].includes(k) : k !== '$' && IT[k] && !IT[k].st && IT[k].k !== 'use';
-function canWear(it, cls, job) { return it.k !== 'wpn' ? (!it.cls || it.cls.indexOf(cls[0]) >= 0) && (!it.dj || cls !== 'archer' || job === 'd') : cls === 'archer' ? (job === 'd' ? /^(bow|s2|ax2|mc2|sp2)$/ : /bow/).test(it.wt || '') : cls === 'mage' ? it.wt === 'staff' : it.wt === 's1'; }
+function canWear(it, cls, job) { return it.k !== 'wpn' ? (!it.cls || it.cls.indexOf(cls[0]) >= 0) && (!it.dj || cls !== 'archer' || job === 'd') : cls === 'archer' ? (job === 'd' ? /^(bow|s2|ax2|mc1|mc2|sp2)$/ : /bow/).test(it.wt || '') : cls === 'mage' ? it.wt === 'staff' : it.wt === 's1'; }
 // a knight holding anything but a one-handed sword: it goes to the bag (even a full one) and the best sword carried, or a plain one, takes its place; the same as the client
 const swordOnly = d => { const w = d.eq && d.eq.wpn; if (!w || !IT[w.id] || IT[w.id].wt === 's1') return false; if (!Array.isArray(d.bag)) d.bag = []; d.bag.push(w); let j = -1; d.bag.forEach((b, i) => { if (b && IT[b.id] && IT[b.id].wt === 's1' && (j < 0 || IT[b.id].sv > IT[d.bag[j].id].sv)) j = i; }); d.eq.wpn = j < 0 ? { id: 'sw_app', en: 0 } : d.bag.splice(j, 1)[0]; return true; };
 // 우두머리는 전용 표(BOSSDROP), 그 밖은 DROP. 여섯째 칸이 있는 줄은 주간 몫(명품 L · 스킬북 B · 강화 주문서 Z D):

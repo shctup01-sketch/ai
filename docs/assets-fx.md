@@ -1,5 +1,8 @@
 # 스킬 효과 그림의 출처
 
+## 공통 그림 (rpg/fx/fx.webp)
+27 white shapes used by most effects: circles, cracks, flashes, smoke and light. All self-made (`tools/fx/base.py`, numpy and Pillow). They replace the pictures packed from outside effect packs up to version 372, in the same places and sizes.
+
 ## 메테오 (rpg/fx/meteor.webp)
 - 파인 땅(크레이터), 그 안의 용암 빛, 도는 운석 12장, 돌·흙덩이 8개. 모두 직접 만든 것(외부 그림·모델 없음).
 - 만드는 법: `python tools/fx/meteor.py <폴더>` (bpy 필요. 땅을 3D로 파서 게임과 같은 카메라 각도·햇빛으로 렌더) → `python3 tools/fx/meteor_pack.py <폴더>`
@@ -41,3 +44,17 @@ Self-made (`tools/fx/prison.py`): ice rendered with Cycles, rime and cold air by
 
 ## 블랙홀 (rpg/fx/hole.webp)
 Self-made (`tools/fx/hole.py`, numpy only): light rays bent round the mass (Schwarzschild), so the burning disk shows over the top and under the bottom of the hole; the ground runs in along a spiral. The wide foggy rings are thin lines now. Looks only: reach 20 m, 6 s, the pull as before.
+
+## 기사 스킬 (rpg/fx/knight.webp)
+Self-made. The tower shield, iron plates, horned helm, war banner and blood are modelled and rendered with Cycles (`tools/fx/knight.py`); the sword light, dust (a small ray-marched cloud), fire (our own gas simulation, the one in `ball.py`) and wings of light are computed (`tools/fx/knight_pack.py`, which also packs them). Used by 배쉬, 실드 쇼브, 워 크라이, 타운트, 디펜스, 아이언 월, 실드 워드, 차지, 버서커, 블러드 러시, 언일딩 윌. Looks only; the older drawings stand in until the file has arrived.
+
+## 마법사 보조 스킬 (rpg/fx/grace.webp)
+Self-made. The lotus of light, violet crystals and great clock are modelled and rendered with Cycles (`tools/fx/grace.py`); the shell of force, shaft of light, rift and bands of wind are computed (`tools/fx/grace_pack.py`). Used by 마나 실드, 힐, 그레이터 힐, 매스 힐, 블링크, 헤이스트, 아케인 포커스, 타임 스톱 and the scrolls of blessing and holy armour. Looks only.
+
+## 레인저 스킬 (rpg/fx/ranger.webp)
+Self-made. Arrows, iron jaws, the frost trap, its crown of ice and feathers are modelled and rendered with Cycles (`tools/fx/ranger.py`); the hawk's eye, the brand of the hunt and the wind behind an arrow are computed (`tools/fx/ranger_pack.py`, which also packs the bands of wind of `grace_pack.py` and the blood of `knight.py`). Used by every arrow a ranger looses and by 에임드 샷, 트리플 샷, 피어싱 샷, 프로즌 애로우, 애로우 레인, 스네어 트랩, 프로스트 트랩 리프, 백 롤, 호크 아이, 윈드 가이드, 윈드 워크, 헌터즈 마크, 스틸 애로우. Looks only.
+
+## 드루이드 스킬 (rpg/fx/nature.webp)
+Self-made. Leaves, flowers, vines, roots and the sapling are modelled and rendered with Cycles (`tools/fx/nature.py`); the claws, the paw's print, the full moon and the roar are computed (`tools/fx/nature_pack.py`, which also packs the green wind of `grace_pack.py`). Used by all 13 druid skills: 네이처 힐, 리쥬브네이션, 바크 스킨, 야성의 축복, 생명의 숲, 포효 명령, 대지의 숨결, the two shapes and the four summons. Old drawings stand in until the file has loaded.
+
+The pictures of the four class files (knight, grace, ranger, nature) that belong to another class are released after 90 s without use (`shFree`), so a phone does not keep them after a battle.

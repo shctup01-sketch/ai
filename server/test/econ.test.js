@@ -457,7 +457,7 @@ test('a knight holds one-handed swords only; what was in hand goes to the bag', 
   const T = E.GD.IT, two = Object.keys(T).filter(k => T[k].k === 'wpn' && T[k].wt !== 's1');
   assert.equal(Object.keys(T).filter(k => T[k].k === 'wpn' && E.canWear(T[k], 'knight', null)).length, 14);
   for (const k of two) assert.ok(!E.canWear(T[k], 'knight', null), k);
-  for (const k of ['gs_steel', 'ax_wood', 'sp_garg', 'mc_fire']) assert.ok(E.canWear(T[k], 'archer', 'd'), k);
+  for (const k of ['gs_steel', 'ax_wood', 'sp_garg', 'mc_fire', 'mc_troll']) assert.ok(E.canWear(T[k], 'archer', 'd'), k);
   for (const k of Object.keys(T).filter(k => T[k].wt === 'dg')) for (const c of ['knight', 'archer', 'mage']) assert.ok(!E.canWear(T[k], c, null), k);
   const a = { ch: 'knight_m', eq: { wpn: { id: 'gs_oath', en: 7 } }, bag: [{ id: 'sw_app', en: 3 }, { id: 'sw_dk', en: 1 }] };
   assert.ok(E.swordOnly(a)); assert.deepEqual(a.eq.wpn, { id: 'sw_dk', en: 1 }); assert.ok(a.bag.some(b => b.id === 'gs_oath' && b.en === 7)); assert.equal(a.bag.length, 2); assert.ok(!E.swordOnly(a));
