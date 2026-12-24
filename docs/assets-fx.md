@@ -20,3 +20,6 @@ Self-made: chain links, grapnel and stake modelled and rendered with Cycles (`to
 
 ## 파이어볼 (rpg/fx/ball.webp)
 Self-made: two 3D gas simulations of our own (`tools/fx/ball.py`, numpy/scipy; about a minute): the ball flying with its tail (16 frames, a loop) and the burst where it strikes (16 frames). Every fire bolt uses it (skill, plain attack, 파이어스톰's bolt, fire-throwing monsters), at its own size. Damage, reach, cost and speed are untouched; the drawn bolt stands in until the file has arrived.
+
+## 프로스트 볼트 (rpg/fx/frost.webp)
+Self-made (`tools/fx/frost.py`): a needle of ice, ice bursting up and breaking, and rings of ice for the feet, rendered with Cycles; cold mist from our own gas simulation (the one in `ball.py`). Also worn by whoever is chilled: monsters slowed by the spell (3 s), a player struck by it (1 s, looks only) and one's own character while 둔화 lasts. Damage, reach, cost, slowing and speed are untouched; the old look stands in until the file has arrived.
