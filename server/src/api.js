@@ -62,7 +62,7 @@ class Api {
     else res.setHeader('access-control-allow-origin', '*');
     res.setHeader('access-control-allow-headers', 'authorization, content-type');
     res.setHeader('access-control-allow-methods', 'GET, POST, PUT, DELETE, OPTIONS');
-    res.setHeader('access-control-max-age', '600');
+    res.setHeader('access-control-max-age', '7200');
     if (req.headers['access-control-request-private-network']) res.setHeader('access-control-allow-private-network', 'true');   // a page on a public host calling a server on this machine / LAN (local testing)
   }
   send(res, code, obj) { const b = JSON.stringify(obj); res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(b); }
@@ -172,8 +172,8 @@ class Api {
       if (!this.bucket(this.opAcc, acc, 20, 120)) return this.send(res, 429, { err: 'slow_down' });
       const b = await bodyOf(), row = this.db.char(om[1]); if (!row || row.acc !== acc) return this.send(res, 404, { err: 'no_char' });
       const out = this.db.tx(() => {
-        const a0 = this.db.account(acc), prev = JSON.parse(this.db.char(row.cid).data);
-        const { d } = b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? this.merge(prev, b.data, row, acc) : { d: Object.assign(prev, { gem: a0.cash, _sv: prev._sv || {} }) };
+        const a0 = this.db.account(acc), prev = JSON.parse(row.data);
+        const { d } = b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? this.merge(prev, b.data, row, acc, a0.cash) : { d: Object.assign(prev, { gem: a0.cash, _sv: prev._sv || {} }) };
         let cash = a0.cash; const meta = a0.meta, lp = this.live && this.live.posOf ? this.live.posOf(row.cid) : null;
         const gm = this.guild.mine(row.cid), ctx = { cid: row.cid, acc, born: a0.created, srv: row.srv, pos: lp, jump: this.live && this.live.jumpTo ? (x, z) => this.live.jumpTo(row.cid, x, z) : null, cash, meta, cashTest: this.cfg.CASH_TEST !== '0', glv: gm ? gm.g.lv : 0, gid: gm ? gm.g.gid : 0, gidOf: c => { const x = this.guild.mine(c); return x ? x.g.gid : 0; }, nm: row.nm, ch: row.ch, tag: E.tagOf(row.ch, d.job), setCash: v => { cash = v; }, setLook: ch => { if (!CHARS.includes(ch) || !this.db.setLook(acc, row.cid, ch)) return false; row.ch = ch; return true; }, st: this.st }; const g0 = E.int(d.gold);
         const on = String(b.op || ''), a = b.a && typeof b.a === 'object' && !Array.isArray(b.a) ? b.a : {}, sv = /^[a-z]+$/.test(on) && this.svc.find(x => typeof x['op_' + on] === 'function');
@@ -190,13 +190,13 @@ class Api {
 
   // a save from the client over the stored one: identity from the row, guarded fields clamped (or, if it is older than the
   // last op, taken from the stored copy outright)
-  merge(prev, data, row, acc) {
+  merge(prev, data, row, acc, cash) {
     if (Master.isMaster(acc)) Master.grant(prev, row.ch); if (E.clsOf(row.ch) === 'knight') E.swordOnly(prev);   /* one that was already in the game when this became the owner's account: the stored copy is now newer, so the answer carries the skills and gear */
     Object.assign(data, { acc, srv: row.srv, nm: row.nm, ch: row.ch }); delete data.cid;
     if (prev.mst) data.mst = prev.mst; else delete data.mst;
     prev._sv = prev._sv || { gs: 0 }; const stale = (+data.gs || 0) < (prev._sv.gs || 0);
     if (stale) for (const k of GUARDED) data[k] = prev[k];
-    const sw = E.clsOf(row.ch) === 'knight' && E.swordOnly(data), fixed = E.guard(prev, data, this.db.account(acc).cash); if (sw) fixed.push('eq:wpn');   /* the answer then carries the gear as it now is */
+    const sw = E.clsOf(row.ch) === 'knight' && E.swordOnly(data), fixed = E.guard(prev, data, cash === undefined ? this.db.account(acc).cash : cash); if (sw) fixed.push('eq:wpn');   /* the answer then carries the gear as it now is */
     data.gs = prev._sv.gs || 0;
     return { d: data, fixed: fixed.length ? fixed : null, stale };
   }
