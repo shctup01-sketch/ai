@@ -1461,11 +1461,14 @@ if (!Array.isArray(S.off)) S.off = [];
 // saving is coalesced: a crowd dying under one spell used to write the whole save to storage twice per monster in a single frame
 // (80 writes for 40 kills, a visible hitch on phones). Now many save() calls in a row make one write, at most every 0.4 s; it is
 // written at once when the page is hidden or left, and before the save is read back (ACC.get)
-const SVQ = { q: 0, t: -1e9 }; function saveFlush() { if (!SVQ.q) return; SVQ.q = 0; SVQ.t = performance.now(); save0(); } window.__svFlush = saveFlush;
+const SVQ = { q: 0, t: -1e9, j: '', c: '', la: 0 }; function saveFlush() { if (!SVQ.q) return; SVQ.q = 0; SVQ.t = performance.now(); save0(); } window.__svFlush = saveFlush;
 const save = () => { if (SVQ.q) return; SVQ.q = 1; const w = 400 - (performance.now() - SVQ.t); if (w <= 0) Promise.resolve().then(saveFlush); else setTimeout(saveFlush, w); };
 const svGone = () => { saveFlush(); if (ONL && S.cid) ONL.push(S.cid, 1); };
 addEventListener('pagehide', svGone); document.addEventListener('visibilitychange', () => { if (document.hidden) svGone(); });
-const save0 = () => { if (!S.ch || !S.cid || TRI.gone) return; if (WOK) wUpd(); S.la = Date.now(); try { if (POSOK && !P.dead && isFinite(P.x) && isFinite(P.z)) { S.px = +P.x.toFixed(2); S.pz = +P.z.toFixed(2); } } catch (e) {} try { if (ZN) S.zn = ZN.n; } catch (e) {} try { localStorage.setItem(ACC.ck(S.cid), JSON.stringify(NET_BASE ? Object.assign({}, S, NET_BASE) : S)); } catch (e) {} if (ONL) ONL.mark(S.cid); };
+const save0 = () => { if (!S.ch || !S.cid || TRI.gone) return; if (WOK) wUpd(); S.la = Date.now(); try { if (POSOK && !P.dead && isFinite(P.x) && isFinite(P.z)) { S.px = +P.x.toFixed(2); S.pz = +P.z.toFixed(2); } } catch (e) {} try { if (ZN) S.zn = ZN.n; } catch (e) {} 
+  /* someone who only stands there has nothing new to save: the same save (all but the hour, la) is written, and sent, once a minute, not every four seconds */
+  const J = JSON.stringify(Object.assign({}, S, NET_BASE || null, { la: undefined })); if (J === SVQ.j && S.cid === SVQ.c && Math.abs(S.la - SVQ.la) < 60000) return;
+  try { localStorage.setItem(ACC.ck(S.cid), J.slice(0, -1) + ',"la":' + S.la + '}'); SVQ.j = J; SVQ.c = S.cid; SVQ.la = S.la; } catch (e) { SVQ.j = ''; } if (ONL) ONL.mark(S.cid); };
 // offline: Lv1~12 are set from bot play-throughs (tools/play/play1.js, a careful auto-hunting player of each class) so a level takes about 2 min at Lv1 growing steadily to
 // about 15 min at Lv10 (Lv10 after roughly 45 min); from Lv13 the formula (Lv20 21,900 · Lv30 53,400 · Lv45 130,000). Online keeps the server's curve until it is ported.
 const NEED0 = [0, 100, 300, 320, 600, 1800, 2000, 2400, 2900, 3000, 3400, 4500, 5800];   // the dip at Lv4 and the step at Lv5 even out the first quest rewards
