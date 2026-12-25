@@ -296,6 +296,7 @@ class Live {
     if (m.v !== VERSION) return this.err(p, 'version');
     const acc = this.db.auth(m.tok); if (!acc) return this.err(p, 'auth');
     const row = typeof m.cid === 'string' ? this.db.char(m.cid) : null; if (!row || row.acc !== acc) return this.err(p, 'no_char');
+    if (this.full && this.full(acc)) return this.err(p, 'full');   /* as many as the operator lets in at once (trial.js); one who is in already may come back */
     // one character per account in the world: the older connection makes way
     const old = this.byAcc.get(acc); if (old) { this.send(old, { t: 'bye', c: 'dup' }); old.ws.close(4009, 'dup'); this.leave(old); }
     clearTimeout(p.helloT);

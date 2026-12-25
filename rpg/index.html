@@ -791,6 +791,15 @@ body.pc #hud .act #qgrid button::after { font-size: 9px; top: -8px; }
 .gbtn:disabled { opacity: .45; pointer-events: none; }
 .grow { display: flex; gap: calc(8px * var(--k)); } .grow > * { flex: 1; }
 
+/* 시험용 게임물 표시 · 시험 안내 · 회원 탈퇴 (온라인에서만) */
+#gClosed { position: absolute; left: max(calc(12px * var(--k)), env(safe-area-inset-left)); top: max(calc(10px * var(--k)), env(safe-area-inset-top)); display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 calc(10px * var(--k)); padding: calc(5px * var(--k)) calc(7px * var(--k)) calc(5px * var(--k)) calc(11px * var(--k)); border: 1px solid rgba(200,170,110,.55); background: rgba(10,8,6,.8); color: #ecd9ab; font: 700 calc(13px * var(--k)) "Noto Sans KR", sans-serif; white-space: nowrap; z-index: 3; }
+#gClosed[hidden], #ovN[hidden], #ovL[hidden] { display: none; } #gClosed small { font: 500 calc(11.5px * var(--k)) "Noto Sans KR", sans-serif; color: #b9a988; } #gClosed .gbtn { grid-column: 2; grid-row: 1 / 3; width: auto; height: calc(28px * var(--k)); padding: 0 calc(12px * var(--k)); font: 700 calc(12px * var(--k)) "Noto Sans KR", sans-serif; letter-spacing: 0; }
+.ovt { --k: 1; position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; background: rgba(4,3,2,.74); padding: 10px; } .ovt .ovb { position: relative; box-sizing: border-box; width: min(560px, 96vw); max-height: 94vh; overflow: auto; padding: 18px 22px; border: 1px solid transparent; background: linear-gradient(180deg, rgba(150,156,168,.10), rgba(0,0,0,.26)), url(sel3d/ui/slate.webp) 0 0 / 200px auto #14120f; border-image: url(sel3d/ui/frame.webp) 40 / 20px / 5px round; box-shadow: 0 10px 30px rgba(0,0,0,.75); font: 14px/1.65 "Noto Sans KR", sans-serif; color: #d8ccb0; word-break: keep-all; }
+.ovt h4 { margin: 0 0 8px; font: 800 18px "Nanum Myeongjo", serif; color: #f1dfb4; } .ovt h5 { margin: 10px 0 2px; font: 700 14px "Noto Sans KR", sans-serif; color: #e6c77a; } .ovt p, .ovt ul { margin: 0; padding: 0; } .ovt li { margin: 1px 0 1px 18px; } .ovt .gin { margin: 8px 0 0; } .ovt .gmsg { margin: 8px 0; } .ovt a { color: #e6c77a; } .ovt .gbtn { font-size: 14px; letter-spacing: .06em; } .ovt .grow { margin-top: 12px; }
+@media (max-height: 460px) { .ovt .ovb { width: min(680px, 96vw); padding: 10px 18px; font-size: 13px; line-height: 1.5; } .ovt h5 { margin-top: 5px; } .ovt #ovLF { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; } .ovt #ovLF > :not(.gin) { grid-column: 1 / -1; } .ovt .gin { height: 36px; } .ovt .gmsg { margin: 5px 0; } .ovt .grow { margin-top: 4px; } }
+#gReg .gag { display: flex; align-items: flex-start; gap: calc(8px * var(--k)); margin: calc(4px * var(--k)) 0 calc(6px * var(--k)); font: calc(11.5px * var(--k))/1.45 "Noto Sans KR", sans-serif; color: #c3b391; cursor: pointer; word-break: keep-all; } #gReg .gag[hidden] { display: none; } #gReg .gag input { flex: none; width: calc(16px * var(--k)); height: calc(16px * var(--k)); margin: 1px 0 0; accent-color: #b0442a; } #gReg .gag a { color: #e6c482; }
+#gReg.onl .gfl ::placeholder { letter-spacing: 0; font-size: .86em; } #gReg [hidden] { display: none !important; } #gReg.onl .gcrest { display: none; }
+@media (max-height: 460px) { #gTitle #gReg.onl { width: 520px; } #gReg.onl .gfl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; } #gReg.onl .gag { font-size: 11.5px; margin: 2px 0 4px; } #gReg.onl .glh { margin: 6px 0 6px; } #gReg.onl .gcrest { display: none; } }
 /* 타이틀 */
 #gTitle { align-items: center; justify-content: flex-end; padding-right: max(5vw, var(--sar, env(safe-area-inset-right))); }
 #gTitle .gtap { position: absolute; left: 0; right: 0; bottom: 11%; text-align: center; font: 800 clamp(calc(15px * var(--k)), 1.6vw, calc(24px * var(--k))) "Nanum Myeongjo", serif; color: #f3e2bb; letter-spacing: .4em; text-shadow: 0 0 calc(18px * var(--k)) rgba(240,150,60,.7), 0 2px calc(4px * var(--k)) #000; animation: gpulse 2.4s ease-in-out infinite; cursor: pointer; }
@@ -1217,21 +1226,24 @@ body.pc #game { cursor: default; }
 <div class="modal" id="modal"><div class="dlg" id="dlg"></div></div>
 <div class="toast num stroke" id="toast"></div><div class="zban" id="zban"><b></b><i></i></div><div class="dps" id="dps"></div>
 <div id="gate"><div class="gbg"></div><div class="gvig"></div><div class="gvig2"></div><div class="gfog"></div><div class="gray"></div><canvas id="gfx"></canvas>
-<section class="gs" id="gTitle"><div id="gClosed" hidden style="position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:5px 16px;border:1px solid rgba(200,170,110,.55);background:rgba(10,8,6,.72);color:#d8c090;font-size:13px;letter-spacing:.12em;white-space:nowrap;z-index:3">비공개 개발 테스트</div><div class="gtap"><span>화면을 눌러 시작하세요</span><em>TOUCH TO START</em></div>
+<section class="gs" id="gTitle"><div id="gClosed" hidden><b>시험용 게임물 (베타 테스트)</b><small id="gClosedT">진행 내용은 정식 오픈 때 초기화돼요</small><button class="gbtn" type="button" data-g="note">시험 안내</button></div><div class="gtap"><span>화면을 눌러 시작하세요</span><em>TOUCH TO START</em></div>
  <form class="gpanel glog gin-up" id="gLogin" autocomplete="on"><i class="gk"></i><div class="gcrest"></div><div class="glh"><em>ACCOUNT LOGIN</em><h4>계정 로그인</h4></div>
   <label class="gin iu"><span>아이디</span><input id="gId" name="username" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="off" enterkeyhint="next" placeholder="영문·숫자 4~16자"></label>
   <label class="gin ip"><span>비밀번호</span><input id="gPw" name="password" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="current-password" maxlength="32" enterkeyhint="go" placeholder="비밀번호"><button type="button" class="geye" data-eye aria-label="비밀번호 보기" aria-pressed="false">보기</button></label>
   <div class="gchk"><label><input type="checkbox" id="gSaveId"> 아이디 저장</label><label><input type="checkbox" id="gAuto"> 자동 로그인</label></div>
   <p class="gmsg" id="gMsg"></p>
   <div class="gacts"><button class="gbtn pri" type="submit">로그인</button><div class="gor">처음 오셨나요?</div><button class="gbtn" type="button" data-g="toreg">계정 생성</button></div></form>
- <form class="gpanel glog gin-up" id="gReg" autocomplete="off" style="display:none"><i class="gk"></i><div class="gcrest"></div><div class="glh"><em>NEW ACCOUNT</em><h4>계정 생성</h4></div>
+ <form class="gpanel glog gin-up" id="gReg" autocomplete="off" style="display:none"><i class="gk"></i><div class="gcrest"></div><div class="glh"><em>NEW ACCOUNT</em><h4>계정 생성</h4></div><div class="gfl">
   <label class="gin iu"><span>아이디</span><input id="gRId" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="off" placeholder="영문·숫자 4~16자"></label>
   <label class="gin ip"><span>비밀번호</span><input id="gRPw" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="new-password" maxlength="32" placeholder="영문+숫자 6자 이상"><button type="button" class="geye" data-eye aria-label="비밀번호 보기" aria-pressed="false">보기</button></label>
   <label class="gin ip"><span>확인</span><input id="gRPw2" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="new-password" maxlength="32" placeholder="비밀번호 다시 입력"><button type="button" class="geye" data-eye aria-label="비밀번호 보기" aria-pressed="false">보기</button></label>
   <label class="gin ip" id="gRCodeL" hidden><span>초대 코드</span><input id="gRCode" autocomplete="off" maxlength="24" spellcheck="false" autocapitalize="characters" placeholder="받은 초대 코드"></label>
+  <label class="gin iu" id="gRByL" hidden><span>출생 연도</span><input id="gRBy" autocomplete="off" inputmode="numeric" maxlength="4" placeholder="예: 1990"></label></div>
+  <label class="gag" id="gRAg1L" hidden><input type="checkbox" id="gRAg1"><span id="gRAg1T"></span></label>
+  <label class="gag" id="gRAg2L" hidden><input type="checkbox" id="gRAg2"><span><a href="terms.html" target="_blank" rel="noopener">이용약관</a>과 <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>에 동의해요.</span></label>
   <p class="gmsg" id="gRMsg"></p>
   <div class="gacts"><button class="gbtn pri" type="submit">가입하기</button><button class="gbtn" type="button" data-g="tolog">돌아가기</button></div>
-  <p class="gnote">비밀번호는 암호화(PBKDF2)되어 이 기기에만 저장됩니다.</p></form></section>
+  <p class="gnote" id="gRNote">비밀번호는 암호화(PBKDF2)되어 이 기기에만 저장됩니다.</p></form></section>
 <section class="gs" id="gSrv"><div class="gpanel gin-up"><i class="gk"></i><div class="gcrest"></div><div class="glh"><em>SELECT REALM</em><h4>서버 선택</h4></div><div class="gsrv" id="gSrvL"></div>
  <div class="gacts"><button class="gbtn pri" type="button" data-g="srvgo">입장</button><button class="gbtn" type="button" data-g="logout">로그아웃</button></div></div></section>
 <section class="gs" id="gSel"><div class="ghead"><div class="gl"><button class="gbtn" type="button" data-g="tosrv">서버 변경</button><span id="gSrvN"></span></div><b>캐릭터 선택</b><div class="gr"><span class="gacc" id="gAcc"></span><button class="gbtn" type="button" data-g="logout">로그아웃</button></div></div>
@@ -1249,7 +1261,11 @@ body.pc #game { cursor: default; }
    <button class="gbtn pri" type="submit">캐릭터 생성</button></form></div></section>
 <div id="gConf"><form class="gpanel" autocomplete="off"><i class="gk"></i><h4>캐릭터 삭제</h4><p id="gConfP"></p><label class="gin"><span>이름 확인</span><input id="gConfIn" maxlength="12" spellcheck="false"></label><p class="gmsg" id="gConfM"></p>
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
-<div class="gfoot" id="gFoot"></div><div class="glegal" onclick="event.stopPropagation()"><a href="terms.html" target="_blank" rel="noopener">이용약관</a><i>·</i><a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></div><div class="gcut"></div></div>
+<div class="gfoot" id="gFoot"></div><div class="glegal" onclick="event.stopPropagation()"><a href="terms.html" target="_blank" rel="noopener">이용약관</a><i>·</i><a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a><span id="gLvL" hidden><i>·</i><a href="#" onclick="event.preventDefault(); ovLeave()">회원 탈퇴</a></span></div><div class="gcut"></div></div>
+<div class="ovt" id="ovN" hidden><div class="ovb" role="dialog" aria-label="시험 안내"><h4>시험 안내</h4><div id="ovNT"></div><div class="grow"><button class="gbtn pri" type="button" id="ovNX">확인했어요</button></div></div></div>
+<div class="ovt" id="ovL" hidden><div class="ovb" role="dialog" aria-label="회원 탈퇴"><h4>회원 탈퇴</h4><form id="ovLF" autocomplete="off"><p>탈퇴하면 계정, 모든 캐릭터, 아이템, 캐시가 바로 지워지고 <b>되살릴 수 없어요.</b> 본인인지 확인하려고 아이디와 비밀번호를 한 번 더 물어봐요.</p>
+ <label class="gin"><span>아이디</span><input id="ovLI" maxlength="16" spellcheck="false" autocapitalize="off" autocomplete="off"></label><label class="gin"><span>비밀번호</span><input id="ovLP" type="password" maxlength="64" autocomplete="off"></label><label class="gin"><span>확인</span><input id="ovLC" maxlength="8" spellcheck="false" autocomplete="off" placeholder="탈퇴 라고 적어 주세요"></label>
+ <p class="gmsg" id="ovLM" role="alert"></p><div class="grow"><button class="gbtn" type="button" id="ovLX">취소</button><button class="gbtn pri" type="submit" id="ovLB">탈퇴하기</button></div></form></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>하르벤 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
 <script>
 /* 시작 오류 표시: 화면이 검게 멈추면 원인을 화면에 보여 준다 */
@@ -1362,9 +1378,32 @@ if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL
     const r = await ONL.call('PUT', '/char/' + cid, '{"data":' + raw + '}', keep);
     if (r.s === 200) { if (ONL.dirty()[cid] === v) ONL.setDirty(cid, 0); ONL.lostT = 0; if (r.j && r.j.g && typeof svPut === 'function') svPut(cid, r.j.g); }
     else if (r.s === 404) ONL.setDirty(cid, 0);
+    else if (r.s === 403) { if (!ONL.lostT) { ONL.lostT = 1; if (typeof toast === 'function') toast('지금은 서버에 저장할 수 없어요'); } }
     else if (r.s === 401) { if (!ONL.lostT) { ONL.lostT = 1; if (typeof toast === 'function') toast('로그인이 만료되어 서버에 저장하지 못했어요. 다시 로그인해 주세요'); } }
     else if (!keep && ONL.dirty()[cid] && !ONL.tm) ONL.tm = setTimeout(() => { ONL.tm = 0; ONL.push(cid); }, r.s === 429 ? 8000 : 15000); },
   logout() { if (ONL.tok()) ONL.call('POST', '/logout', null, 1); ONL.setTok(null); } });
+// the test run (server/src/trial.js): what the operator decided, asked once at the start. Until the answer is here, or if none comes, the label shows and the cash shop stays shut
+const TRI = { v: null, p: null, err: { test_over: '시험 기간이 끝나서 지금은 접속할 수 없어요.', test_full: '참여 인원이 모두 차서 지금은 새로 가입할 수 없어요.', birth_need: '출생 연도를 네 자리 숫자로 적어 주세요. (예: 1990)', agree_need: '확인 칸을 모두 눌러 주세요.', master: '이 계정은 탈퇴할 수 없어요.' },
+  day: d => { const [y, m, n] = d.split('-'); return `${+y}년 ${+m}월 ${+n}일`; }, on: () => !TRI.v || !!TRI.v.on, shop: () => !ONL || !!(TRI.v && TRI.v.shop),
+  ask() { return ONL ? (TRI.p = ONL.call('GET', '/trial').then(r => { if (r.s === 200 && r.j && r.j.min != null) { TRI.v = r.j; TRI.show(); } return TRI.v; })) : Promise.resolve(null); },
+  show() { if (!ONL) return; const v = TRI.v || {}, $q = i => document.getElementById(i), on = TRI.on(); $q('gClosed').hidden = !on; $q('gLvL').hidden = false; $q('gReg').classList.add('onl'); for (const i of ['gRByL', 'gRAg1L', 'gRAg2L']) $q(i).hidden = false; $q('gRCodeL').hidden = v.inv === 0;
+    $q('gClosedT').textContent = v.over ? '시험 기간이 끝났어요' : (v.end ? TRI.day(v.end) + '까지 · ' : '') + '진행 내용은 정식 오픈 때 초기화돼요'; $q('gRNote').textContent = '비밀번호는 되돌릴 수 없게 암호화해서 서버에 저장해요.';
+    $q('gRAg1T').textContent = (v.min === 0 ? '' : v.min >= 19 ? '저는 청소년(18세 미만 또는 고등학생)이 아니고, ' : `저는 만 ${v.min || 14}세 이상이고, `) + (on ? '시험이 끝나면 모든 진행이 초기화된다는 안내를 확인했어요.' : '적은 내용이 사실이에요.');
+    if (v.inv === 0 && ACC.SRV[0]) { ACC.SRV[0].d = on ? '베타 테스트 · 정식 오픈 때 초기화돼요' : '지금 이곳에서 모험할 수 있어요'; ACC.SRV[0].tag = on ? '시험' : ''; }
+    $q('ovNT').innerHTML = `<p>지금은 정식 게임이 나오기 전에 문제를 찾기 위한 <b>시험용 게임물(베타 테스트)</b>이에요.${v.grade ? ` 신청 등급: <b>${v.grade === '19' ? '청소년이용불가' : v.grade + '세이용가'}</b>.` : ''}${v.start || v.end ? ` 시험 기간: <b>${v.start ? TRI.day(v.start) : ''} ~ ${v.end ? TRI.day(v.end) : ''}</b>.` : ''}</p>`
+      + '<h5>이용 방법</h5><ul><li>계정을 만들고 캐릭터를 고르면 바로 시작돼요.</li><li>휴대폰: 왼쪽을 끌어 움직이고, 오른쪽 단추로 공격과 스킬을 써요.</li><li>컴퓨터: 마우스로 움직이고 공격해요. 단축키는 설정에서 볼 수 있어요.</li></ul>'
+      + '<h5>주의 사항</h5><ul><li>오류가 나거나 점검으로 갑자기 멈출 수 있고, 수치와 내용이 바뀔 수 있어요.</li><li>무료로 운영해요. 결제는 없고, 캐시 상점은 시험 기간에 이용할 수 없어요.</li><li>이메일을 받지 않아서, 비밀번호를 잊으면 스스로 되찾을 수 없어요.</li></ul>'
+      + '<h5>초기화 안내</h5><ul><li>시험 중 모은 캐릭터, 아이템, 루엔, 캐시 등 <b>모든 진행은 정식 오픈 때 초기화돼요.</b></li></ul>'; },
+  // everything of this account that this device keeps (the server's part is gone already)
+  forget(id) { try { const d = ACC.db(), u = d.u[id]; if (u) for (const v in u.c || {}) for (const c of u.c[v]) { localStorage.removeItem(ACC.ck(c)); ONL.setDirty(c, 0); for (const k in d.n[v] || {}) if (d.n[v][k] === c) delete d.n[v][k]; } delete d.u[id]; ACC.put(d); if (localStorage.getItem('draen-saveid') === id) localStorage.removeItem('draen-saveid'); } catch (e) {} ONL.setTok(null); ACC.setSess(null); ACC.setAuto(null); } };
+function ovNote() { TRI.show(); document.getElementById('ovN').hidden = false; }
+function ovLeave() { if (!ONL) return; const g = i => document.getElementById(i), s = ACC.sess(); g('ovLI').value = (s && s.id) || g('gId').value || ''; g('ovLP').value = g('ovLC').value = ''; g('ovLM').textContent = ''; g('ovL').hidden = false; }
+if (ONL) { TRI.show(); TRI.ask(); const g = i => document.getElementById(i); g('ovNX').onclick = () => { g('ovN').hidden = true; }; g('ovLX').onclick = () => { g('ovL').hidden = true; g('ovLP').value = ''; };
+  for (const o of ['ovN', 'ovL']) for (const ev of ['keydown', 'keyup', 'click', 'pointerdown', 'pointerup', 'mousedown', 'touchstart', 'wheel']) g(o).addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Escape') g(o).hidden = true; });
+  g('ovLF').onsubmit = async e => { e.preventDefault(); const id = g('ovLI').value.trim().toLowerCase(), pw = g('ovLP').value, m = t => { g('ovLM').textContent = t; }; if (!id || !pw) return m('아이디와 비밀번호를 적어 주세요.'); if (g('ovLC').value.trim() !== '탈퇴') return m('확인 칸에 탈퇴 라고 적어 주세요.');
+    g('ovLB').disabled = true; m('지우는 중…'); const r = await ONL.call('POST', '/leave', { id, pw, ok: 1 }); g('ovLB').disabled = false;
+    if (r.s !== 200) return m(r.j.err === 'bad_login' || r.j.err === 'bad_id' ? '아이디 또는 비밀번호가 올바르지 않아요.' : TRI.err[r.j.err] || (r.j.err === 'locked' ? '여러 번 틀려서 잠시 잠겼어요. 1분 뒤에 다시 해 주세요.' : r.j.err === 'slow_down' ? '요청이 너무 잦아요. 잠시 뒤에 다시 해 주세요.' : '서버에 연결할 수 없어요. 잠시 뒤에 다시 해 주세요.'));
+    const c = S.cid, mine = c && S.acc === id; TRI.gone = mine ? 1 : 0; TRI.forget(id); g('ovLP').value = ''; g('ovLF').innerHTML = '<p>탈퇴가 끝났어요. 계정과 캐릭터를 모두 지웠어요. 그동안 함께해 주셔서 고마워요.</p>'; setTimeout(() => location.reload(), 2200); }; }
 // automated checks (?play=<number | character id>): a throwaway test account gets a new character of that kind and goes straight in
 { let pl = null; try { pl = new URLSearchParams(location.search).get('play'); } catch (e) {}
   if (pl != null && !ONL && !(ACC.sess() || {}).cid) { const d = ACC.db(), ch = ACC.IDS[+pl] || (ACC.IDS.indexOf(pl) >= 0 ? pl : ACC.IDS[0]);
@@ -1414,7 +1453,7 @@ const SVQ = { q: 0, t: -1e9 }; function saveFlush() { if (!SVQ.q) return; SVQ.q 
 const save = () => { if (SVQ.q) return; SVQ.q = 1; const w = 400 - (performance.now() - SVQ.t); if (w <= 0) Promise.resolve().then(saveFlush); else setTimeout(saveFlush, w); };
 const svGone = () => { saveFlush(); if (ONL && S.cid) ONL.push(S.cid, 1); };
 addEventListener('pagehide', svGone); document.addEventListener('visibilitychange', () => { if (document.hidden) svGone(); });
-const save0 = () => { if (!S.ch || !S.cid) return; if (WOK) wUpd(); S.la = Date.now(); try { if (POSOK && !P.dead && isFinite(P.x) && isFinite(P.z)) { S.px = +P.x.toFixed(2); S.pz = +P.z.toFixed(2); } } catch (e) {} try { if (ZN) S.zn = ZN.n; } catch (e) {} try { localStorage.setItem(ACC.ck(S.cid), JSON.stringify(NET_BASE ? Object.assign({}, S, NET_BASE) : S)); } catch (e) {} if (ONL) ONL.mark(S.cid); };
+const save0 = () => { if (!S.ch || !S.cid || TRI.gone) return; if (WOK) wUpd(); S.la = Date.now(); try { if (POSOK && !P.dead && isFinite(P.x) && isFinite(P.z)) { S.px = +P.x.toFixed(2); S.pz = +P.z.toFixed(2); } } catch (e) {} try { if (ZN) S.zn = ZN.n; } catch (e) {} try { localStorage.setItem(ACC.ck(S.cid), JSON.stringify(NET_BASE ? Object.assign({}, S, NET_BASE) : S)); } catch (e) {} if (ONL) ONL.mark(S.cid); };
 // offline: Lv1~12 are set from bot play-throughs (tools/play/play1.js, a careful auto-hunting player of each class) so a level takes about 2 min at Lv1 growing steadily to
 // about 15 min at Lv10 (Lv10 after roughly 45 min); from Lv13 the formula (Lv20 21,900 · Lv30 53,400 · Lv45 130,000). Online keeps the server's curve until it is ported.
 const NEED0 = [0, 100, 300, 320, 600, 1800, 2000, 2400, 2900, 3000, 3400, 4500, 5800];   // the dip at Lv4 and the step at Lv5 even out the first quest rewards
@@ -3199,7 +3238,7 @@ const expMul = lv => { const d = S.lv - lv; return d >= 5 ? Math.max(0.1, 1 - 0.
 //   values (lv, exp, 루엔, bag, equipment, skills ...) and the client takes them over. Offline nothing here runs.
 const SVK = ['lv', 'exp', 'gold', 'gem', 'pot', 'scrW', 'scrA', 'bp', 'bag', 'eq', 'skl', 'bss', 'bx', 'cbl', 'cb', 'cbw', 'cdf', 'ttl', 'pets', 'qi', 'qa', 'qn', 'qGoal', 'kills', 'job', 'tpm'];
 const SV = { q: Promise.resolve(), n: 0, kq: [], kT: 0, tr: 0, trT: 0 };
-const SVERR = { compass: '그 던전의 마법나침반을 지녀야 합니다', tm_full: '더 기억할 수 없습니다', tm_bad: '그 자리로는 갈 수 없습니다', no_mark: '축복의 순간이동 주문서가 없습니다', no_book: '「변신의 서」를 가진 캐릭터만 쓸 수 있어요', bad_form: '변신할 수 없는 모습이에요', low_level: '레벨이 모자라요', gold: '루엔이 부족합니다', full: '가방이 가득 찼습니다', cash: '캐시가 부족해요', limit: '더 살 수 없는 상품이에요', not_sold: '상점에서 팔지 않는 물건이에요', no_scroll: '강화 주문서가 없습니다', mats: '재료가 부족합니다', max: '가방이 최대로 확장되었습니다', net: '서버와 연결되지 않아요. 잠시 뒤 다시 해 주세요', auth: '로그인이 만료되었어요. 다시 로그인해 주세요' };
+const SVERR = { shop_shut: '캐시 상점은 시험 기간에 이용할 수 없어요', compass: '그 던전의 마법나침반을 지녀야 합니다', tm_full: '더 기억할 수 없습니다', tm_bad: '그 자리로는 갈 수 없습니다', no_mark: '축복의 순간이동 주문서가 없습니다', no_book: '「변신의 서」를 가진 캐릭터만 쓸 수 있어요', bad_form: '변신할 수 없는 모습이에요', low_level: '레벨이 모자라요', gold: '루엔이 부족합니다', full: '가방이 가득 찼습니다', cash: '캐시가 부족해요', limit: '더 살 수 없는 상품이에요', not_sold: '상점에서 팔지 않는 물건이에요', no_scroll: '강화 주문서가 없습니다', mats: '재료가 부족합니다', max: '가방이 최대로 확장되었습니다', net: '서버와 연결되지 않아요. 잠시 뒤 다시 해 주세요', auth: '로그인이 만료되었어요. 다시 로그인해 주세요' };
 const svErr = r => toast(SVERR[r.err] || '서버가 거절했어요 (' + r.err + ')');
 function svOp(op, a) { if (!ONL || !S.cid) return Promise.resolve({ err: 'net' }); SV.n++; const cid = S.cid;
   const p = SV.q.then(async () => { try { const r = await ONL.call('POST', '/op/' + cid, JSON.stringify({ op, a, data: S })); if (r.s === 200 && r.j) { if (r.j.g && S.cid === cid) svApply(r.j.g); return r.j; } return { err: r.s === 401 ? 'auth' : r.s === 429 ? 'slow' : 'net' }; } finally { SV.n--; } });
@@ -6381,7 +6420,7 @@ function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CAS
   else if (kind === 'mark' && WORLD) h = tmHtml();
   else if (!NET && kind === 'seria') h = enchHtml(kind);
   else if (NPC_TALK[kind]) { const nn = nearNpc(kind); h = `<h3>${esc(nn ? nn.name : giverName(kind) || kind)}</h3>${questDlg(kind) || `<p>${nn && nn.town ? NPC_TALK[kind].replace('하르벤 마을', nn.town) : NPC_TALK[kind]}</p>`}<div class="row"><button class="btn" data-a="close">닫기</button></div>`; }
-  else if (kind === 'cash') h = cashHtml();
+  else if (kind === 'cash') h = TRI.shop() ? cashHtml() : '<h3>캐시 상점</h3><p>시험 기간에는 이용할 수 없어요. 정식 오픈 때 만나요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>';
   else if (kind === 'guild') h = gdHtml();
   else if (kind === 'trade') h = mkHtml();
   else if (kind === 'mkguide') h = mkguideHtml();
@@ -6395,11 +6434,11 @@ function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CAS
   else if (kind === 'look') h = lookHtml();
   else if (kind === 'auto') h = auHtml();
   else if (kind === 'keys') h = kbHtml();
-  else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">자동 사냥 설정 <button class="btn" data-a="autoset">열기</button></div>${UI.pc ? '<div class="toggle">단축키 설정 <button class="btn" data-a="keyset">열기</button></div>' : ''}<div class="toggle">변신 · 외형 <button class="btn" data-a="look">변신의 서</button></div><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">배경음 <button class="btn" data-a="bgm">${SND.label('bgm')}</button></div><div class="toggle">효과음 <button class="btn" data-a="sfx">${SND.label('sfx')}</button></div><div class="toggle det"><span>몬스터 감지</span><div class="detl">${DETN.map((t, i) => `<button class="detc${detV() === i ? ' on' : ''}${detOk() ? '' : ' off'}" data-a="det_${i}"><i></i>${t}</button>`).join('')}</div><small>${detOk() ? '' : '캐시 상점에서 「변신의 서」를 산 캐릭터만 고를 수 있어요. '}우두머리(보스)는 이 설정과 상관없이 늘 먼저 공격해요. 내가 먼저 때린 몬스터는 언제나 반격해요.</small></div><div class="toggle">화면 방식 <button class="btn" data-a="ui">${UI.pc ? 'PC' : '모바일'}</button></div><div class="toggle">그래픽 품질 <button class="btn" data-a="gq">${GQ.N[GQ.v]}</button></div><div class="toggle">전체 화면 <button class="btn" data-a="fs">${FS.on() || FS.own() ? '켜짐' : '꺼짐'}</button></div><div class="toggle">바로가기 <button class="btn" data-a="inst">${INST.label()}</button></div><div class="toggle">게임 파일 저장 <button class="btn" data-a="keep">${(KEEP.size(), KEEP.label())}</button></div><div class="toggle">캐릭터 선택 <button class="btn" data-a="rechar">${gEsc(S.nm || CHR.name)}</button></div><div class="toggle">계정 ${gEsc(S.acc || '')} <button class="btn" data-a="logout">로그아웃</button></div><div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">자동 사냥 설정 <button class="btn" data-a="autoset">열기</button></div>${UI.pc ? '<div class="toggle">단축키 설정 <button class="btn" data-a="keyset">열기</button></div>' : ''}<div class="toggle">변신 · 외형 <button class="btn" data-a="look">변신의 서</button></div><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">배경음 <button class="btn" data-a="bgm">${SND.label('bgm')}</button></div><div class="toggle">효과음 <button class="btn" data-a="sfx">${SND.label('sfx')}</button></div><div class="toggle det"><span>몬스터 감지</span><div class="detl">${DETN.map((t, i) => `<button class="detc${detV() === i ? ' on' : ''}${detOk() ? '' : ' off'}" data-a="det_${i}"><i></i>${t}</button>`).join('')}</div><small>${detOk() ? '' : '캐시 상점에서 「변신의 서」를 산 캐릭터만 고를 수 있어요. '}우두머리(보스)는 이 설정과 상관없이 늘 먼저 공격해요. 내가 먼저 때린 몬스터는 언제나 반격해요.</small></div><div class="toggle">화면 방식 <button class="btn" data-a="ui">${UI.pc ? 'PC' : '모바일'}</button></div><div class="toggle">그래픽 품질 <button class="btn" data-a="gq">${GQ.N[GQ.v]}</button></div><div class="toggle">전체 화면 <button class="btn" data-a="fs">${FS.on() || FS.own() ? '켜짐' : '꺼짐'}</button></div><div class="toggle">바로가기 <button class="btn" data-a="inst">${INST.label()}</button></div><div class="toggle">게임 파일 저장 <button class="btn" data-a="keep">${(KEEP.size(), KEEP.label())}</button></div><div class="toggle">캐릭터 선택 <button class="btn" data-a="rechar">${gEsc(S.nm || CHR.name)}</button></div><div class="toggle">계정 ${gEsc(S.acc || '')} <button class="btn" data-a="logout">로그아웃</button></div>${ONL ? '<div class="toggle">시험 안내 <button class="btn" data-a="tnote">보기</button></div><div class="toggle">회원 탈퇴 <button class="btn" data-a="tleave">탈퇴하기</button></div>' : ''}<div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
   else h = `<h3>${{ event: '이벤트', gems: '캐시 충전', menu: '메뉴' }[kind] || '알림'}</h3><p>아직 준비 중인 기능이에요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   // re-rendering the same window keeps every scrolled box (bag grid, item info, shop list…) where it was
   const keep = dlgKind === kind && $('modal').classList.contains('on') ? [...d.querySelectorAll('*')].map((e, i) => e.scrollTop > 0 ? [e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim(), d.querySelectorAll(e.tagName).length && [...d.querySelectorAll(e.tagName)].indexOf(e), e.scrollTop] : null).filter(Boolean) : [];
-  d.innerHTML = h; ipopPlace(d); for (const [k, ix, y] of keep) { const e = [...d.querySelectorAll(k.split('.')[0])][ix]; if (e && e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim() === k) e.scrollTop = y; } d.classList.toggle('wide', /^(menu|char|bag|skills|job)$/.test(kind)); d.classList.toggle('cashd', kind === 'cash'); d.classList.toggle('lookd', kind === 'look'); d.classList.toggle('gdd', kind === 'guild'); d.classList.toggle('cxd', kind === 'codex' && !!window.cdxHtml); if (kind === 'codex' && window.cdxPost) cdxPost(d); d.classList.toggle('mkd', kind === 'trade' || kind === 'vend' || /^lot:/.test(kind) && h.indexOf('vd-hd') >= 0); $('dlg').classList.toggle('vdst', /^lot:/.test(kind) && h.indexOf('vd-hd') >= 0);  d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on'); invFit();
+  d.innerHTML = h; ipopPlace(d); for (const [k, ix, y] of keep) { const e = [...d.querySelectorAll(k.split('.')[0])][ix]; if (e && e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim() === k) e.scrollTop = y; } d.classList.toggle('wide', /^(menu|char|bag|skills|job)$/.test(kind)); d.classList.toggle('cashd', kind === 'cash' && TRI.shop()); d.classList.toggle('lookd', kind === 'look'); d.classList.toggle('gdd', kind === 'guild'); d.classList.toggle('cxd', kind === 'codex' && !!window.cdxHtml); if (kind === 'codex' && window.cdxPost) cdxPost(d); d.classList.toggle('mkd', kind === 'trade' || kind === 'vend' || /^lot:/.test(kind) && h.indexOf('vd-hd') >= 0); $('dlg').classList.toggle('vdst', /^lot:/.test(kind) && h.indexOf('vd-hd') >= 0);  d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on'); invFit();
 }
 // ---- status window + bag (one two-pane window, opened from the portrait, 가방 or the menu) ----
 const INV = { sel: '' };
@@ -6543,6 +6582,7 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'keep') { KEEP.press(); KEEP.tick(); }
   else if (k === 'gq') { GQ.v = (GQ.v + 1) & 3; GQ.auto = 1; GQ.hold = clock + 5; try { localStorage.setItem(GQ.key, GQ.v); localStorage.removeItem(GQ.key + 'a'); } catch (err) {} resize(); openDlg('settings'); toast(['자동: 기기 성능에 맞춰 해상도를 조절합니다', '높음: 가장 선명하지만 무거워요', '보통: 선명함과 속도의 균형', '낮음: 가장 부드럽게 움직여요'][GQ.v]); }
   else if (k === 'bgm' || k === 'sfx') { SND.cycle(k); openDlg('settings'); }
+  else if (k === 'tnote') ovNote(); else if (k === 'tleave') ovLeave();
   else if (k === 'rechar') { save(); saveFlush(); const ss = ACC.sess(); if (ss) { ss.cid = null; ACC.setSess(ss); } location.reload(); }
   else if (k === 'logout') { save(); saveFlush(); if (ONL) { ONL.push(S.cid, 1); ONL.logout(); } ACC.setSess(null); ACC.setAuto(null); location.reload(); } });
 document.querySelector('.port').addEventListener('click', () => openDlg('char'));
@@ -7039,12 +7079,13 @@ function livMsg(m) {
     case 'cnt': LIV.n = m.n; return livCount();
     case 'chat': return livHear(m);
     case 'pong': return;
-    case 'bye': return livEnd(m.c === 'dup' ? '다른 곳에서 이 계정으로 접속해 연결이 끊어졌어요' : m.c === 'shut' ? '이 계정은 지금 접속할 수 없어요' : '서버와의 연결이 끊어졌어요');
+    case 'bye': return livEnd(m.c === 'dup' ? '다른 곳에서 이 계정으로 접속해 연결이 끊어졌어요' : m.c === 'shut' ? '이 계정은 지금 접속할 수 없어요' : m.c === 'over' ? '시험 기간이 끝났어요. 함께해 주셔서 고마워요' : m.c === 'left' ? '탈퇴한 계정이에요' : '서버와의 연결이 끊어졌어요');
     case 'err': return livErr(m.c);
   }
 }
 function livErr(c) {
   if (c === 'auth') return livEnd('로그인이 만료되었어요. 다시 로그인해 주세요');
+  if (c === 'full') { livEnd('접속한 사람이 가득 찼어요. 잠시 뒤에 다시 들어와 주세요'); setTimeout(() => { save(); saveFlush(); const ss = ACC.sess(); if (ss) { ss.cid = null; ACC.setSess(ss); } location.reload(); }, 3000); return; }
   if (c === 'version') return livEnd('게임 버전이 달라요 — 새로고침해 주세요');
   if (c === 'no_char') return livEnd('이 캐릭터로는 접속할 수 없어요');
   const T = { no_target: '그 이름의 모험가는 지금 접속해 있지 않아요', flood: '채팅을 너무 빨리 보내고 있어요', shout: '전체 채팅은 5초에 한 번 보낼 수 있어요', bad_args: '보낼 내용이 없어요' };
@@ -7556,6 +7597,8 @@ function gSelPick(i) { GATE.slot = i; const a = GATE.list[i]; document.querySele
 <div class="gst6">${[['str', 'STR'], ['dex', 'DEX'], ['con', 'CON'], ['int', 'INT'], ['wis', 'WIS'], ['cha', 'CHA']].map(a => `<div><i>${a[1]}</i><b>${st[a[0]] || 0}</b></div>`).join('')}</div>
 ${eq.length ? `<div class="geq">${eq.map(e => `<span title="${KNAME[e[0]]} · ${gEsc(IT[e[1]].name || '')}">${iIcon(e[1])}${e[2] ? `<u>+${e[2]}</u>` : ''}</span>`).join('')}</div>` : ''}`;
   gq('gInfo').innerHTML = `<dt>루엔</dt><dd class="gold">${(j.gold || 0).toLocaleString('ko-KR')}</dd><dt>처치한 몬스터</dt><dd>${(j.kills || 0).toLocaleString('ko-KR')}</dd><dt>생성일</dt><dd>${j.ct ? new Date(j.ct).toLocaleDateString('ko-KR') : '-'}</dd><dt>최근 접속</dt><dd>${gAgo(j.la)}</dd>`; }
+/* online: is there room in the world right now (the operator may have set how many at once)? No answer: go on, the server decides again at the door */
+async function gGo() { if (!ONL || !GATE.list[GATE.slot]) return gStart(); if (GATE.ask) return; GATE.ask = 1; const v = await TRI.ask().catch(() => null); GATE.ask = 0; if (v && v.over) return gToast(TRI.err.test_over); if (v && v.busy) return gToast('지금은 접속한 사람이 가득 찼어요. 잠시 뒤에 다시 눌러 주세요.'); gStart(); }
 function gStart() { const a = GATE.list[GATE.slot]; if (!a) return gMake(); if (GSTG.sel.go) return;
   const d = ACC.db(); d.u[GATE.s.id].last = a[0]; ACC.put(d); if (ONL) ONL.meta(d.u[GATE.s.id], 1); GATE.s.cid = a[0]; ACC.setSess(GATE.s); SND.ui('open');
   GSTG.sel.go = performance.now(); if (G3.st === 2) G3.api.depart(); setTimeout(() => gq('gate').classList.add('out'), 700); setTimeout(() => location.reload(), 1450); }
@@ -7611,6 +7654,7 @@ async function gResume() { if (!ONL) return gAfterLogin(); if (!ONL.tok()) { gLo
   gForm(false); gMsg('gMsg', '서버에서 계정을 불러오는 중…', 1); const r = await ONL.me();
   if (r === 1) { gMsg('gMsg', ''); return gAfterLogin(); }
   if (r === 401) { gLogout(); gForm(false); return gMsg('gMsg', '로그인이 만료되었어요. 다시 로그인해 주세요.'); }
+  if (r === 403) { gLogout(); gForm(false); return gMsg('gMsg', TRI.err.test_over); }
   gMsg('gMsg', '서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.'); }
 const gNetErr = r => r.s === 0 ? '서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.' : r.j.err === 'slow_down' ? '요청이 너무 잦아요. 잠시 뒤에 다시 해 주세요.'
   : r.j.err === 'locked' ? `비밀번호를 여러 번 틀려 잠시 잠겼어요. ${r.j.wait || 60}초 뒤에 다시 해 주세요.` : '서버 오류가 났어요. 잠시 뒤에 다시 시도해 주세요.';
@@ -7624,11 +7668,11 @@ function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); a
   gate.addEventListener('click', e => { const b = e.target.closest('[data-g],[data-srv],[data-slot],[data-cls],[data-sex]'); const tl = gq('gTitle');
     if (!b) { if (GATE.scr === 'gTitle' && !tl.classList.contains('form')) { GATE.s = ACC.sess(); if (GATE.s) gResume(); else gForm(false); } return; }
     if (b.dataset.srv) { if (GATE.srvSel === b.dataset.srv) return gSrvGo(b.dataset.srv); GATE.srvSel = b.dataset.srv; document.querySelectorAll('#gSrvL .gsv').forEach(e => e.classList.toggle('sel', e === b)); return; }
-    if (b.dataset.slot != null) { if (GATE.slot === +b.dataset.slot && e.detail > 1) return gStart(); return gSelPick(+b.dataset.slot); }
+    if (b.dataset.slot != null) { if (GATE.slot === +b.dataset.slot && e.detail > 1) return gGo(); return gSelPick(+b.dataset.slot); }
     if (b.dataset.cls) { GATE.mk.cls = b.dataset.cls; return gMakeUpd(); } if (b.dataset.sex) { GATE.mk.sex = b.dataset.sex; return gMakeUpd(); }
     const g = b.dataset.g;
-    if (g === 'toreg') gForm(true); else if (g === 'tolog') gForm(false); else if (g === 'logout') gLogout(); else if (g === 'srvgo') gSrvGo(GATE.srvSel); else if (g === 'tosrv') gSrv();
-    else if (g === 'start') gStart(); else if (g === 'new') gMake(); else if (g === 'tosel') gSel();
+    if (g === 'note') { e.stopPropagation(); ovNote(); } else if (g === 'toreg') gForm(true); else if (g === 'tolog') gForm(false); else if (g === 'logout') gLogout(); else if (g === 'srvgo') gSrvGo(GATE.srvSel); else if (g === 'tosrv') gSrv();
+    else if (g === 'start') gGo(); else if (g === 'new') gMake(); else if (g === 'tosel') gSel();
     else if (g === 'del') { const a = GATE.list[GATE.slot]; if (!a) return; gq('gConfP').innerHTML = `삭제한 캐릭터는 되살릴 수 없습니다.<br>확인을 위해 캐릭터 이름 <b>${gEsc(a[1].nm)}</b> 을(를) 입력해 주세요.`; gq('gConfIn').value = ''; gMsg('gConfM', ''); gq('gConf').classList.add('on'); if (UI.pc) setTimeout(() => gq('gConfIn').focus(), 50); }
     else if (g === 'confno') gq('gConf').classList.remove('on'); });
   /* 보기: what is typed in a password box can be looked at. The box keeps the focus (and the phone its keyboard); it is hidden again once the form is left */
@@ -7640,7 +7684,8 @@ function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); a
   const gOff = () => { if (ONL) return ''; return ' 지금은 온라인 계정과 따로인 연습용 주소예요.'; };
   /* the closed test: a new account on the server needs an invitation code (the server decides; these are only its answers in words) */
   const GINV = { invite_need: '비공개 개발 테스트 중이에요. 받은 초대 코드를 입력해 주세요.', invite_bad: '초대 코드가 맞지 않아요. 다시 확인해 주세요.', invite_off: '사용이 중지된 초대 코드예요.', invite_old: '기한이 지난 초대 코드예요.', invite_full: '이미 모두 사용된 초대 코드예요.', shut: '이 계정은 지금 접속할 수 없어요. 초대해 준 분에게 문의해 주세요.' };
-  if (ONL) { gq('gRCodeL').hidden = false; gq('gClosed').hidden = false; }
+  Object.assign(GINV, TRI.err);
+  if (ONL) TRI.show();
   gq('gLogin').addEventListener('submit', async e => { e.preventDefault(); const id = gq('gId').value.trim().toLowerCase(), pw = gq('gPw').value;
     if (Date.now() < GATE.lockT) return gMsg('gMsg', `시도가 너무 많아요. ${Math.ceil((GATE.lockT - Date.now()) / 1000)}초 뒤에 다시 해 주세요.`);
     if (!id || !pw) return gMsg('gMsg', '아이디와 비밀번호를 입력해 주세요.');
@@ -7655,9 +7700,9 @@ function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); a
   gq('gReg').addEventListener('submit', async e => { e.preventDefault(); const id = gq('gRId').value.trim().toLowerCase(), pw = gq('gRPw').value, pw2 = gq('gRPw2').value;
     if (!GID.test(id)) return gMsg('gRMsg', '아이디는 영문 소문자·숫자·_ 4~16자예요.'); if (id === 'tester') return gMsg('gRMsg', '사용할 수 없는 아이디예요.');
     if (pw.length < 6 || !/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) return gMsg('gRMsg', '비밀번호는 영문과 숫자를 섞어 6자 이상이어야 해요.'); if (pw !== pw2) return gMsg('gRMsg', '비밀번호 확인이 일치하지 않아요.');
-    if (ONL) { gMsg('gRMsg', '계정을 만드는 중…', 1); const r = await ONL.call('POST', '/register', { id, pw, code: gq('gRCode').value.trim() });
-      if (r.s !== 200) return gMsg('gRMsg', r.j.err === 'id_taken' ? '이미 사용 중인 아이디예요.' : r.j.err === 'id_banned' || r.j.err === 'bad_id' ? '사용할 수 없는 아이디예요.' : r.j.err === 'bad_pw' ? '비밀번호는 영문과 숫자를 섞어 6자 이상이어야 해요.' : GINV[r.j.err] || gNetErr(r));
-      ONL.setTok(r.j.tok, gq('gAuto').checked); ONL.mirror(r.j);
+    if (ONL) { const by = gq('gRBy').value.trim(); if (!/^(19|20)\d\d$/.test(by)) return gMsg('gRMsg', TRI.err.birth_need); if (!gq('gRAg1').checked || !gq('gRAg2').checked) return gMsg('gRMsg', TRI.err.agree_need); gMsg('gRMsg', '계정을 만드는 중…', 1); const r = await ONL.call('POST', '/register', { id, pw, code: gq('gRCode').value.trim(), by: +by, ok: 1 });
+      if (r.s !== 200) return gMsg('gRMsg', r.j.err === 'id_taken' ? '이미 사용 중인 아이디예요.' : r.j.err === 'id_banned' || r.j.err === 'bad_id' ? '사용할 수 없는 아이디예요.' : r.j.err === 'bad_pw' ? '비밀번호는 영문과 숫자를 섞어 6자 이상이어야 해요.' : r.j.err === 'too_young' ? `만 ${r.j.min || 14}세 이상만 가입할 수 있어요.` : GINV[r.j.err] || gNetErr(r));
+      ONL.setTok(r.j.tok, gq('gAuto').checked); ONL.mirror(r.j); gq('gRBy').value = ''; gq('gRAg1').checked = gq('gRAg2').checked = false;
       gq('gRPw').value = gq('gRPw2').value = ''; gHide(); gMsg('gRMsg', ''); gq('gId').value = id; GATE.s = { id, srv: null }; ACC.setSess(GATE.s); ACC.setAuto(gq('gAuto').checked ? GATE.s : null); gToast('계정이 생성되었습니다. 드라엔에 오신 것을 환영합니다'); return gAfterLogin(); }
     let d = ACC.db(); if (d.u[id]) return gMsg('gRMsg', '이미 사용 중인 아이디예요.' + gOff()); gMsg('gRMsg', '계정을 만드는 중…', 1);
     const salt = gHex(crypto.getRandomValues(new Uint8Array(16))), h = await gHash(pw, salt); d = ACC.db(); if (d.u[id]) return gMsg('gRMsg', '이미 사용 중인 아이디예요.');

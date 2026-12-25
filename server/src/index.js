@@ -16,6 +16,7 @@ const { Tune } = require('./tune');
 const { SkillCfg } = require('./skillcfg');
 const { Control } = require('./control');
 const { Invite } = require('./invite');
+const { Trial } = require('./trial');
 const path = require('path');
 
 function makeStore() {
@@ -41,8 +42,9 @@ async function main() {
   const skc = new SkillCfg({ db, audit: (...x) => gw.admin.audit(...x) });
   gw.api = new Api({ cfg, db, ipOf: req => gw.ipOf(req), live: gw.live, stats, tune, skc });
   gw.api.invite = new Invite({ cfg, db, admin: gw.admin, live: gw.live });
-  const control = new Control({ cfg, db, admin: gw.admin, stats, tune, skc, weekly: gw.api.weekly, live: gw.live, world });
-  const ctlT = setInterval(() => { try { control.tick(); } catch (e) { console.error('[control]', e); } }, 60e3); ctlT.unref();
+  const trial = gw.api.trial = new Trial({ db, admin: gw.admin, live: gw.live, stats, invite: gw.api.invite });
+  const control = new Control({ cfg, db, admin: gw.admin, stats, tune, skc, weekly: gw.api.weekly, live: gw.live, world, trial });
+  const ctlT = setInterval(() => { try { control.tick(); } catch (e) { console.error('[control]', e); } try { trial.tick(); } catch (e) { console.error('[trial]', e); } }, 60e3); ctlT.unref();
   gw.startHeartbeat();
   await gw.listen();
   console.log(`[draen] listening on ${cfg.HOST}:${cfg.PORT} (ws path /ws) tick ${cfg.TICK_HZ} Hz, snap ${cfg.SNAP_HZ} Hz, max ${cfg.MAX_PLAYERS} players, data ${cfg.DATA_DIR}`);
