@@ -141,6 +141,10 @@ class Api {
     if (p.startsWith('/api/h3/') && m === 'GET') return this.h3 ? this.h3.serve(req, res, acc, p.slice(8), (c, o) => this.send(res, c, o)) : this.send(res, 404, { err: 'not_found' });
     if (!this.bucket(this.callAcc, acc, 4, 40)) return this.send(res, 429, { err: 'slow_down' });
 
+    /* the stands of the market, for one standing in it (stall.js look) */
+    const vm = m === 'GET' && /^\/api\/stands\/([0-9a-z]{6,40})$/.exec(p);
+    if (vm) { const row = this.db.who(vm[1]); if (!row || row.acc !== acc) return this.send(res, 404, { err: 'no_char' });
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); return res.end(this.stall.look(row.srv, vm[1], url.searchParams.get('v'))); }
     if (p === '/api/logout' && m === 'POST') { this.db.logout(tok); return this.send(res, 200, { ok: 1 }); }
     if (p === '/api/me' && m === 'GET') return this.send(res, 200, this.payload(acc));
     if (p === '/api/me' && m === 'PUT') {

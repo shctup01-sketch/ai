@@ -50,6 +50,7 @@ class Db {
       chCount: q('SELECT COUNT(*) n FROM chars WHERE acc = ? AND srv = ?'),
       chAdd: q('INSERT INTO chars (cid, acc, srv, nm, nm_l, ch, lv, data, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'),
       chLook: q('UPDATE chars SET ch = ? WHERE cid = ? AND acc = ?'),
+      chWho: q('SELECT acc, srv FROM chars WHERE cid = ?'),
       chSave: q('UPDATE chars SET data = ?, lv = ?, updated = ? WHERE cid = ? AND acc = ?'),
       chDel: q('DELETE FROM chars WHERE cid = ? AND acc = ?'),
       counts: q('SELECT (SELECT COUNT(*) FROM accounts) accounts, (SELECT COUNT(*) FROM chars) chars'),
@@ -103,6 +104,7 @@ class Db {
 
   // ---- characters
   chars(acc) { return this.q.chList.all(acc).map(r => ({ cid: r.cid, srv: r.srv, nm: r.nm, ch: r.ch, lv: r.lv, up: r.updated, data: r.data })); }
+  who(cid) { return this.q.chWho.get(cid) || null; }   /* whose, without the save */
   char(cid) { return this.q.chGet.get(cid) || null; }
   nameTaken(srv, nm) { return !!this.q.chName.get(srv, nm.toLowerCase()); }
   count(acc, srv) { return this.q.chCount.get(acc, srv).n; }

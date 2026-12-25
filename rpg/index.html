@@ -2720,8 +2720,8 @@ function vdSet(v) { const g0 = S.vd ? (S.vd.g || 0) + S.vd.got.reduce((a, o) => 
   if (v && (v.g || 0) + v.got.reduce((a, o) => a + o.n, 0) > g0 && VDS.t) { toast('자판대 거래 성사!'); log('내 자판대에서 거래가 이루어졌습니다. 정산 · 보관함을 확인하세요.'); } }
 function vdDk() { const k = dlgKind; return k === 'vend' ? JSON.stringify(S.vd || null) : String(k).startsWith('lot:') ? JSON.stringify([VDS.by[+k.slice(4)] || null, S.vd || null]) : ''; }
 function vdSync(force) { if (!ONL || VDS.busy || (!force && Date.now() - VDS.t < 3000)) return; VDS.busy = 1;
-  svOp('vdls', {}).then(x => { VDS.busy = 0; if (!x.r) return; vdSet(x.r.vd); VDS.t = Date.now(); VDS.L = x.r.L; VDS.by = {}; for (const o of x.r.L) VDS.by[o.lot] = o;
-    const k = JSON.stringify([x.r.L.map(o => [o.lot, o.nm, o.sn, o.tier, o.ch, o.open]), S.vd ? [S.vd.lot, S.vd.tier, S.vd.nm] : 0]); if (k !== VDS.k) { VDS.k = k; mktBuild(); }
+  svStands(VDS.v).then(x => { VDS.busy = 0; if (!x.r) return; VDS.t = Date.now(); if (!x.r.same) { vdSet(x.r.vd); VDS.v = x.r.v; VDS.L = x.r.L; VDS.by = {}; for (const o of x.r.L) VDS.by[o.lot] = o; }
+    const k = JSON.stringify([VDS.L.map(o => [o.lot, o.nm, o.sn, o.tier, o.ch, o.open]), S.vd ? [S.vd.lot, S.vd.tier, S.vd.nm] : 0]); if (k !== VDS.k) { VDS.k = k; mktBuild(); }
     if ($('modal').classList.contains('on') && (dlgKind === 'vend' || String(dlgKind).startsWith('lot:'))) { const dk = vdDk(); if (dk !== VDS.dk && !$('vdPr') && !$('vdBp') && !(VD.tab === 'set' && dlgKind === 'vend')) { VDS.dk = dk; openDlg(dlgKind); } } }); }
 // one stand op: the server answers with my stand (vd) or the stand I traded with (st); then the window is drawn again
 function vdGo(op, a, ok) { return svOp(op, a).then(x => { if (x.err) { toast(VDERR[x.err] || SVERR[x.err] || '서버가 거절했어요'); VDS.t = 0; vdSync(1); return; }
@@ -3259,6 +3259,11 @@ const svErr = r => toast(SVERR[r.err] || '서버가 거절했어요 (' + r.err +
 function svOp(op, a) { if (!ONL || !S.cid) return Promise.resolve({ err: 'net' }); if (op !== 'pick') PKB = null;   /* what is asked for after this goes after it */ SV.n++; const cid = S.cid;
   const p = SV.q.then(async () => { try { const t0 = performance.now(), r = await ONL.call('POST', '/op/' + cid, JSON.stringify({ op, a, data: S })); if (r.s === 200 && r.j) { ONL.up = t0; ONL.upC = cid; if (r.j.g && S.cid === cid) svApply(r.j.g); return r.j; } return { err: r.s === 401 ? 'auth' : r.s === 429 ? 'slow' : 'net' }; } finally { SV.n--; } });
   SV.q = p.catch(() => {}); return p; }
+// the stands of the market, asked every three seconds while one is in it: no save goes up, and the list comes only when something in it changed (v: the mark of the one here). In turn with the
+// operations, as before; a server that does not know the question yet is asked the old way
+function svStands(v) { if (!ONL || !S.cid) return Promise.resolve({ err: 'net' }); const cid = S.cid;
+  const p = SV.q.then(() => ONL.call('GET', '/stands/' + cid + (v ? '?v=' + v : ''))); SV.q = p.catch(() => {});
+  return p.then(r => r.s === 200 && r.j ? r.j : r.s === 404 && r.j.err === 'not_found' ? svOp('vdls', {}) : { err: 'net' }); }
 function svApply(g) { const lv0 = S.lv, pl = {}; for (const k in S.pets || {}) pl[k] = (S.pets[k] || {}).lv;
   for (const k of SVK) { if (g[k] != null) S[k] = g[k]; else if (/^(bx|cbl|kills|qn|qa|qi)$/.test(k)) S[k] = 0; else if (/^(cb|cdf|bss|skl|eq)$/.test(k)) S[k] = {}; else if (k === 'bag') S.bag = []; else if (k !== 'pets' && k !== 'bp' && k !== 'lv' && k !== 'exp' && k !== 'gold') delete S[k]; }
   S.gs = g.gs; ST = stats(); wUpd();

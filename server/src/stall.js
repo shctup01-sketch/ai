@@ -22,8 +22,12 @@ class Stall {
     this.now = now || Date.now; const d = db.d; this.mkt = market(world);
     d.exec(`CREATE TABLE IF NOT EXISTS stalls (cid TEXT PRIMARY KEY, srv TEXT NOT NULL, lot INTEGER NOT NULL, nm TEXT NOT NULL, ch TEXT NOT NULL, v TEXT NOT NULL);
       CREATE UNIQUE INDEX IF NOT EXISTS stalls_lot ON stalls(srv, lot);`);
+    /* every change of a stand, whoever makes it (a trade, an account that leaves), moves a counter: look() knows by it that what it holds is still so. data_version answers for other programs that write to the file */
+    d.exec(`CREATE TEMP TABLE IF NOT EXISTS stall_n (n INTEGER NOT NULL); INSERT INTO stall_n SELECT 0 WHERE NOT EXISTS (SELECT 1 FROM stall_n);
+      ${['INSERT', 'UPDATE', 'DELETE'].map(w => `CREATE TEMP TRIGGER IF NOT EXISTS stall_${w[0]} AFTER ${w} ON main.stalls BEGIN UPDATE stall_n SET n = n + 1; END;`).join(' ')}`);
+    this.seen = new Map(); this.seq = 0; this.run = Math.floor(this.now()).toString(36);
     const q = s => d.prepare(s);
-    this.q = { all: q('SELECT * FROM stalls WHERE srv = ?'), me: q('SELECT * FROM stalls WHERE cid = ?'), at: q('SELECT * FROM stalls WHERE srv = ? AND lot = ?'),
+    this.q = { ver: q('SELECT n FROM stall_n'), dv: q('PRAGMA data_version'), all: q('SELECT * FROM stalls WHERE srv = ?'), me: q('SELECT * FROM stalls WHERE cid = ?'), at: q('SELECT * FROM stalls WHERE srv = ? AND lot = ?'),
       add: q('INSERT INTO stalls (cid, srv, lot, nm, ch, v) VALUES (?, ?, ?, ?, ?, ?)'), set: q('UPDATE stalls SET v = ?, nm = ? WHERE cid = ?'), del: q('DELETE FROM stalls WHERE cid = ?') };
   }
   load(r) { if (!r) return null; const v = JSON.parse(r.v); v.cid = r.cid; v.own = r.nm; v.ch = r.ch; return v; }
@@ -48,6 +52,18 @@ class Stall {
   fits(d, b) { return E.GD.CNT[b.id] || (IT[b.id].st && E.have(d, b.id) > 0) || E.bagUsed(d) < E.bagN(d); }
   toBag(d, b, n) { if (IT[b.id].st) E.give(d, b.id, n); else { const o = Object.assign({}, b); delete o.n; d.bag.push(o); } }
 
+  // the same list for one who stands in the market and asks every few seconds: nothing is saved and no save is sent for it, the text of the list is made once for everybody,
+  // and one who has the newest already (v: the mark that came with it) is told only that
+  look(srv, cid, v) {
+    const t = this.now(), k = this.q.ver.get().n + '.' + this.q.dv.get().data_version; let c = this.seen.get(srv);
+    if (!c || c.k !== k || t >= c.next) { const was = c ? c.by : new Map(), by = new Map(); let next = Infinity;
+      for (const r of this.q.all.all(srv)) { let o = was.get(r.cid); if (!o || o.v !== r.v || o.nm !== r.nm || o.ch !== r.ch || (o.open && t >= o.exp)) { const x = this.load(r), p = this.pub(x); o = { v: r.v, nm: r.nm, ch: r.ch, exp: x.exp, open: p.open, s: JSON.stringify(p) }; }
+        if (o.open) next = Math.min(next, o.exp); by.set(r.cid, o); }
+      this.seen.set(srv, c = { k, next, by, v: this.run + '.' + (++this.seq) }); }
+    if (v && v === c.v) return '{"r":{"same":1}}';
+    let s = ''; for (const [id, o] of c.by) if (id !== cid) s += (s ? ',' : '') + o.s;
+    return `{"r":{"L":[${s}],"vd":${JSON.stringify(this.view(cid))},"v":"${c.v}"}}`;
+  }
   op_vdls(d, a, ctx) { return { r: { L: this.q.all.all(ctx.srv).filter(r => r.cid !== ctx.cid).map(r => this.pub(this.load(r))), vd: this.view(ctx.cid) } }; }
   // put up a stand (one per character) on a free lot, or with a stand already up, add the permit's days to it
   op_vdinst(d, a, ctx) {

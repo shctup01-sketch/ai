@@ -193,6 +193,23 @@ test('혈맹: shared guild — create, join, attendance, donate, warehouse, shop
   } finally { T.stop(); }
 });
 
+test('stands for one in the market: the same list as the operation gives, "same" while nothing changed, and new after any change, whoever made it', async () => {
+  const T = await boot();
+  try {
+    const { stall, db } = T.api, put = (cid, srv, lot, exp, n) => stall.q.add.run(cid, srv, lot, cid, 'mage_f', JSON.stringify({ lot, tier: 's', exp, t: 1, nm: '상점', sell: [{ u: 1, b: { id: 'hp1' }, n, p: 5 }], buy: [], got: [], g: 0, h: [], un: 1 }));
+    let t = Date.now(); stall.now = () => t; put('s1', 'draen', 1, t + 9e6, 3); put('s2', 'draen', 2, t + 5000, 4); put('s3', 'ashveil', 2, t + 9e6, 4); put(T.cid, 'draen', 5, t + 9e6, 6);
+    const ask = async v => { const r = await T.call('GET', '/api/stands/' + T.cid + (v ? '?v=' + v : ''), null, T.tok); assert.equal(r.s, 200); return r.j.r; };
+    const agree = async o => { const e = (await T.op('vdls', {})).j.r; assert.deepEqual(o.L, e.L); assert.deepEqual(o.vd, e.vd); };
+    let o = await ask(); assert.deepEqual(o.L.map(x => x.lot), [1, 2]); assert.equal(o.vd.lot, 5); await agree(o); assert.deepEqual(await ask(o.v), { same: 1 });
+    const change = async f => { const v = o.v; await f(); o = await ask(v); assert.ok(!o.same, 'a change is seen'); await agree(o); assert.deepEqual(await ask(o.v), { same: 1 }); };
+    await change(() => { const v = stall.load(stall.q.me.get('s1')); v.sell[0].n = 1; stall.store(v); }); assert.equal(o.L[0].sell[0].n, 1);
+    await change(() => put('s4', 'draen', 7, t + 9e6, 2)); await change(() => db.d.exec("DELETE FROM stalls WHERE cid = 's4'")); await change(() => T.op('vdnm', { t: '새 이름' })); assert.equal(o.vd.nm, '새 이름');
+    await change(() => { t += 6000; }); assert.deepEqual(o.L.map(x => x.open), [1, 0], 'one whose time ran out shows closed');
+    assert.throws(() => db.tx(() => { db.d.exec("DELETE FROM stalls WHERE cid = 's1'"); throw new Error('no'); })); await agree(Object.assign(await ask()));
+    assert.equal((await T.call('GET', '/api/stands/' + T.cid, null, 'x')).s, 401); assert.equal((await T.call('GET', '/api/stands/zzzzzzzz', null, T.tok)).s, 404);
+  } finally { T.stop(); }
+});
+
 test('자판대: a real stand per realm — set up, lay out, buy from it, sell into it, collect, take down', async () => {
   const T = await boot();
   try {
