@@ -4549,8 +4549,7 @@ function cellBD(x, z) { if (!WORLD || inOld(x, z, 6.5)) return cellB(x, z) || ce
 function wPath(ax, az, tx, tz) { const d = Math.hypot(tx - ax, tz - az), lim = NW * 0.5 * 0.42; if (d > lim) { tx = ax + (tx - ax) * lim / d; tz = az + (tz - az) * lim / d; }
   if (!NAVW) NAVW = { c: 0.5, W: NW, H: NW, b: new Uint8Array(NW * NW), g: new Float32Array(NW * NW), fr: new Int32Array(NW * NW), st: new Uint32Array(NW * NW), cl: new Uint32Array(NW * NW), stamp: 0, hp: new Int32Array(NW * NW), hf: new Float32Array(NW * NW) };
   // the grid only as big as the trip needs (a monster's few-metre chase looks at a tenth of the cells a long walk does), with room to go round
-  const n = Math.min(NW, Math.max(96, Math.ceil(Math.min(d, lim) * 2 * 2.4 + 64) & ~1)), N = NAVW; N.W = N.H = n; N.x0 = Math.floor((ax + tx) / 2 - n * 0.25) + 0; N.z0 = Math.floor((az + tz) / 2 - n * 0.25); const b = N.b;
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = N.x0 + (i + 0.5) * 0.5, z = N.z0 + (j + 0.5) * 0.5; b[j * n + i] = cellBD(x, z); }
+  const n = Math.min(NW, Math.max(96, Math.ceil(Math.min(d, lim) * 2 * 2.4 + 64) & ~1)), N = NAVW; N.W = N.H = n; N.x0 = Math.floor((ax + tx) / 2 - n * 0.25) + 0; N.z0 = Math.floor((az + tz) / 2 - n * 0.25); N.b.fill(0, 0, n * n);   /* 0: not looked at yet, 1: open, 2: shut. findPath looks a cell up when it gets there: most of the window is never reached */
   return [N, tx, tz]; }
 // ================= rendering =================
 const gc = $('game'), g = gc.getContext('2d'), fc = $('fx'), f2 = fc.getContext('2d');
@@ -6393,7 +6392,7 @@ function navInit() { const c = 0.5, x0 = GM.Xmin, z0 = GM.Zmin, W = Math.ceil(GM
   NAV = { c, x0, z0, W, H, b, g: new Float32Array(W * H), fr: new Int32Array(W * H), st: new Uint32Array(W * H), cl: new Uint32Array(W * H), stamp: 0, hp: new Int32Array(W * H), hf: new Float32Array(W * H) }; }
 const clearLine = (ax, az, bx, bz) => { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.2); for (let k = 1; k <= n; k++) { const t = k / n; if (blocked(ax + (bx - ax) * t, az + (bz - az) * t, P.r)) return false; } return true; };
 function findPath(ax, az, tx, tz) { if (!GRID || !GM) return null; let N; if (WORLD) { const r = wPath(ax, az, tx, tz); N = r[0]; tx = r[1]; tz = r[2]; } else { if (!NAV) navInit(); N = NAV; } const { c, W, H, b } = N;
-  const ok = (i, j) => i >= 0 && j >= 0 && i < W && j < H && !b[j * W + i];
+  const ok = WORLD ? (i, j) => { if (i < 0 || j < 0 || i >= W || j >= H) return false; const q = j * W + i; return (b[q] || (b[q] = 1 + cellBD(N.x0 + (i + 0.5) * 0.5, N.z0 + (j + 0.5) * 0.5))) === 1; } : (i, j) => i >= 0 && j >= 0 && i < W && j < H && !b[j * W + i];
   const near = (i, j) => { if (ok(i, j)) return j * W + i; for (let r = 1; r < 10; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) if (Math.max(Math.abs(di), Math.abs(dj)) === r && ok(i + di, j + dj)) return (j + dj) * W + i + di; return -1; };
   const s0 = near(Math.floor((ax - N.x0) / c), Math.floor((az - N.z0) / c)), t0 = near(Math.floor((tx - N.x0) / c), Math.floor((tz - N.z0) / c)); if (s0 < 0 || t0 < 0) return null;
   const st = ++N.stamp, ti = t0 % W, tj = (t0 / W) | 0, hh = i => { const dx = Math.abs(i % W - ti), dz = Math.abs(((i / W) | 0) - tj); return (Math.max(dx, dz) + 0.4142 * Math.min(dx, dz)); };
