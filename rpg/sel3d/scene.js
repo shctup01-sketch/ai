@@ -6,10 +6,11 @@ import * as THREE from './lib/three.js';
 import { GLTFLoader } from './lib/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/meshopt_decoder.module.js';
 import { cast, trail } from './actor.js';
+import { pacer } from './pace.js';
 import { fxKit, camRig, entrance, TINT } from './show.js';
 
 const BASE = new URL('.', import.meta.url).href;
-const QUAL = { high: { px: 2, sh: 2048, parts: 1, grass: 1 }, mid: { px: 1.5, sh: 1024, parts: 0.6, grass: 0.6 }, low: { px: 1, sh: 0, parts: 0.3, grass: 0.3 } };
+const QUAL = { high: { px: 2, sh: 2048, parts: 1, grass: 1 }, mid: { px: 2, top: 2.5, sh: 1024, parts: 0.6, grass: 0.6 }, low: { px: 1, sh: 0, parts: 0.3, grass: 0.3 } };
 
 export async function mount(host, opt = {}) {
   const Q = QUAL[opt.quality] || QUAL.high, W = () => host.clientWidth || innerWidth, H = () => host.clientHeight || innerHeight;
@@ -17,7 +18,7 @@ export async function mount(host, opt = {}) {
   R.setPixelRatio(Math.min(devicePixelRatio || 1, Q.px)); R.setSize(W(), H()); R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 0.95;
   if (Q.sh) { R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; }
   host.appendChild(R.domElement); R.domElement.style.cssText = 'display:block;width:100%;height:100%';
-  const sc = new THREE.Scene(); sc.fog = new THREE.FogExp2(0x121a2c, 0.017);
+  const sc = new THREE.Scene(); sc.fog = new THREE.FogExp2(0x121a2c, Q.parts < 1 ? 0.011 : 0.017);
   const cam = new THREE.PerspectiveCamera(32, W() / H(), 0.2, 400);
   let nAll = 0, nDone = 0; const told = q => { nAll++; const f = () => { nDone++; if (opt.progress) opt.progress(nDone / Math.max(nAll, 40)); }; q.then(f, f); return q; };   /* how much of the yard is here, for the veil */
   const TL = new THREE.TextureLoader(), GL = new GLTFLoader(); GL.setMeshoptDecoder(MeshoptDecoder);
@@ -249,7 +250,7 @@ export async function mount(host, opt = {}) {
   const embers = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(ep, 3)), new THREE.PointsMaterial({ color: 0xffb060, size: 0.035, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); embers.frustumCulled = false; sc.add(embers);
   // low mist drifting over the yard
   const mistTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, 'rgba(190,205,235,.2)'); g.addColorStop(1, 'rgba(190,205,235,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
-  const mists = []; for (let i = 0; i < Math.round(22 * Q.parts); i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: mistTex, transparent: true, depthWrite: false, opacity: 0.3 })); s.scale.set(9 + Math.random() * 7, 2.2 + Math.random() * 1.5, 1); s.position.set((Math.random() * 2 - 1) * 18, 0.5 + Math.random() * 0.7, -7 + Math.random() * 12); sc.add(s); mists.push({ s, v: 0.08 + Math.random() * 0.14 }); }
+  const mists = []; for (let i = 0; i < (LEAN ? 5 : 22); i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: mistTex, transparent: true, depthWrite: false, opacity: LEAN ? 0.2 : 0.3 })); s.scale.set(9 + Math.random() * 7, 2.2 + Math.random() * 1.5, 1); s.position.set((Math.random() * 2 - 1) * 18, 0.5 + Math.random() * 0.7, LEAN ? -12 + Math.random() * 4 : -7 + Math.random() * 12);   /* phones: only far back along the wall, never between the eye and the figures, where it lay over them like a veil */ sc.add(s); mists.push({ s, v: 0.08 + Math.random() * 0.14 }); }
 
   // ---- camera: a slow breathing drift; closes in on the chosen hero
   const view = { p: new THREE.Vector3(0, 1.6, 14.8), t: new THREE.Vector3(0, 2.7, 0), p2: new THREE.Vector3(0, 1.6, 14.8), t2: new THREE.Vector3(0, 2.7, 0) };
@@ -274,10 +275,11 @@ export async function mount(host, opt = {}) {
     if (gate.a !== gate.to) { gate.a = Math.min(gate.to, gate.a + dt / 1.7); const e = gate.a * gate.a * (3 - 2 * gate.a), g = Math.min(1, gate.a * 2.2); for (const l of leaves2) l.h.rotation.y = -l.s * e * 1.75; beyond.m.visible = g > 0; beyond.m.material.opacity = g; { const f = LIT[0], l = f.l; /* the torch by the gate lends its lamp */ if (!f.lent) { f.lent = 1; f.p0 = l.position.clone(); l.distance = 30; l.decay = 1.3; l.color.set(0xffc878); } l.position.lerpVectors(f.p0, _vp.set(0, 2.8, WZ + 4.2), Math.min(1, e * 3)); f.pw = 7 + 88 * e; } for (const q of puds) q.opacity = 0.86 * (1 - 0.9 * e); beyond.ray.forEach((q, i) => { q.visible = g > 0; q.material.opacity = 0.34 * e * (0.8 + 0.2 * Math.sin(t * 2 + i * 2)); }); } };
   api.rune = rune; api.step = step; api.render = () => R.render(sc, cam);
   api.resize = () => { R.setSize(W(), H()); cam.aspect = W() / H(); FOV = cam.fov = cam.aspect > 1.9 ? 32 : 36; cam.updateProjectionMatrix(); if (api.frame && api.chosen) api.frame(SEL.fill, SEL.y); }; api.resize(); addEventListener('resize', api.resize);
-  let paused = false; api.pause = () => { paused = true; }; api.resume = () => { if (paused) { paused = false; last = 0; } };
-  // a slow device: the picture gets a little coarser, step by step, until the motion is even (never the other way round, so it does not pump)
-  let pN = 0, pS = 0; const pace = raw => { if (!(raw > 0 && raw < 400)) return; pN++; pS += raw; if (pN < 45) return; const a = pS / pN; pN = pS = 0; const pr = R.getPixelRatio(); if (a > 34 && pr > 0.7) { R.setPixelRatio(Math.max(0.7, pr * 0.82)); R.setSize(W(), H()); } };
-  const loop = ms => { if (dead) return; raf = requestAnimationFrame(loop); if (paused) return; const raw = ms - last, dt = Math.min(0.05, raw / 1000 || 0.016); last = ms; if (opt.covered && opt.covered()) { step(dt); return; } /* behind the veil nobody sees it: drawn frames would only pile up on a weak device */ if (!opt.fixed) pace(raw); step(dt); api.render(); if (api.onFrame) api.onFrame(); };
+  let paused = false; api.pause = () => { paused = true; }; api.resume = () => { if (paused) { paused = false; last = 0; pace.rest(1500); } };
+  // a slow device draws the picture a little coarser until the motion is even (pace.js)
+  const D = devicePixelRatio || 1, PX = [...new Set([Q.top || Q.px, Q.px, 1.65, 1.35, 1.1, ...(D < 1.2 ? [0.85, 0.7] : [])].map(v => Math.min(D, v)))].sort((a, b) => b - a), P0 = Math.max(0, PX.indexOf(Math.min(D, Q.px)));
+  const pace = pacer({ px: PX, at: P0, set: v => { R.setPixelRatio(v); R.setSize(W(), H()); } }); api.pace = pace;
+  const loop = ms => { if (dead) return; raf = requestAnimationFrame(loop); if (paused) return; const raw = ms - last, dt = Math.min(0.05, raw / 1000 || 0.016); last = ms; if (opt.covered && opt.covered()) { pace.rest(1500); step(dt); return; } /* behind the veil nobody sees it: drawn frames would only pile up on a weak device */ if (!opt.fixed) pace.frame(raw); step(dt); api.render(); if (api.onFrame) api.onFrame(); };
   api.start = () => { raf = requestAnimationFrame(loop); }; api.dispose = () => { dead = true; cancelAnimationFrame(raf); removeEventListener('resize', api.resize); R.dispose(); R.domElement.remove(); };
   api.glb = glb; api.sh = sh;
 
