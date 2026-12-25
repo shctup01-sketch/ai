@@ -53,15 +53,27 @@ const cleanAp = (a, ch) => {
 };
 const num = (v, lim) => Number.isFinite(v) && Math.abs(v) < lim ? Math.round(v) : null;
 
+// the n players of L nearest to p, nearest first (the lower id first at the same distance). Positions are whole centimetres, so distance and id fit together in one
+// number and a plain sort of numbers does it: comparing objects was half of the tick when two hundred stand in one place
+const NEAR = new Float64Array(4096), ID1 = 16777216;
+function nearest(L, p, n, ps) { const x = p.x, z = p.z, N = L.length;
+  if (N > NEAR.length || L.some(q => q.id >= ID1)) { for (const q of L) q._d = (q.x - x) ** 2 + (q.z - z) ** 2; L.sort((a, b) => a._d - b._d || a.id - b.id); L.length = n; return L; }
+  for (let i = 0; i < N; i++) { const q = L[i], dx = q.x - x, dz = q.z - z; NEAR[i] = (dx * dx + dz * dz) * ID1 + q.id; }
+  const S = NEAR.subarray(0, N).sort(), out = new Array(n); for (let i = 0; i < n; i++) out[i] = ps.get(S[i] % ID1); return out; }
+// the rows of a snapshot, as text (the same as JSON.stringify of [id, name, look, x, z, dir, anim], [id, x, z, dir, anim] and [id, x, z, dir, anim, hp]), kept until they change
+function rowA(q) { if (q.jAv !== q.av || q.jAm !== q.mv) { q.jAv = q.av; q.jAm = q.mv; if (q.jPv !== q.av) { q.jPv = q.av; q.jP = q.id + ',' + JSON.stringify(q.nm) + ',' + JSON.stringify(q.ap); } q.jA = '[' + q.jP + ',' + q.x + ',' + q.z + ',' + q.d + ',' + q.a + ']'; } return q.jA; }
+function rowU(q) { if (q.jUm !== q.mv) { q.jUm = q.mv; q.jU = '[' + q.id + ',' + q.x + ',' + q.z + ',' + q.d + ',' + q.a + ']'; } return q.jU; }
+function rowM(m, W, tk) { if (m.jT !== tk) { m.jT = tk; m.jM = '[' + m.id + ',' + Math.round(m.x * 100) + ',' + Math.round(m.z * 100) + ',' + m.d + ',' + W.code(m) + ',' + Math.ceil(m.hp) + ']'; } return m.jM; }
+
 class Realm {
   constructor(id, wild) { this.id = id; this.ps = new Map(); this.grid = new Map(); this.wild = wild; }
-  key(x, z) { return Math.floor(x / CELL) + ',' + Math.floor(z / CELL); }
-  place(p) { const k = this.key(p.x / 100, p.z / 100); if (k === p.cell) return; if (p.cell) this.unplace(p); p.cell = k; let s = this.grid.get(k); if (!s) this.grid.set(k, s = new Set()); s.add(p); }
+  key(x, z) { return Math.floor(x / CELL) * 65536 + Math.floor(z / CELL); }   /* a number, not text: looked up for every cell round every player ten times a second */
+  place(p) { const k = this.key(p.x / 100, p.z / 100); if (k === p.cell) return; if (p.cell != null) this.unplace(p); p.cell = k; let s = this.grid.get(k); if (!s) this.grid.set(k, s = new Set()); s.add(p); }
   unplace(p) { const s = this.grid.get(p.cell); if (s) { s.delete(p); if (!s.size) this.grid.delete(p.cell); } p.cell = null; }
   near(p, hx, hz) {
     const x = p.x / 100, z = p.z / 100, out = [];
     const cx0 = Math.floor((x - hx) / CELL), cx1 = Math.floor((x + hx) / CELL), cz0 = Math.floor((z - hz) / CELL), cz1 = Math.floor((z + hz) / CELL);
-    for (let cx = cx0; cx <= cx1; cx++) for (let cz = cz0; cz <= cz1; cz++) { const s = this.grid.get(cx + ',' + cz); if (!s) continue;
+    for (let cx = cx0; cx <= cx1; cx++) for (let cz = cz0; cz <= cz1; cz++) { const s = this.grid.get(cx * 65536 + cz); if (!s) continue;
       for (const q of s) if (q !== p && Math.abs(q.x / 100 - x) <= hx && Math.abs(q.z / 100 - z) <= hz) out.push(q); }
     return out;
   }
@@ -111,7 +123,8 @@ class Live {
   }
   // to everyone of a realm within r metres of a spot
   around(srv, x, z, r, o) { const R = this.realms.get(srv); if (R) for (const q of R.ps.values()) if (Math.hypot(q.x / 100 - x, q.z / 100 - z) <= r) this.send(q, o); }
-  send(p, o) { const ws = p.ws; if (ws.readyState !== 1) return; if (ws.bufferedAmount > (1 << 20)) { ws.terminate(); return; } const s = encode(o); ws.send(s); this.stats.out += s.length; }
+  send(p, o) { if (p.ws.readyState === 1) this.sendText(p, encode(o)); }
+  sendText(p, s) { const ws = p.ws; if (ws.readyState !== 1) return; if (ws.bufferedAmount > (1 << 20)) { ws.terminate(); return; } ws.send(s); this.stats.out += s.length; }
   err(p, c) { this.send(p, { t: 'err', c }); }
 
   onMsg(p, data, bin) {
@@ -131,7 +144,7 @@ class Live {
         if (!this.moveOk(p, p.x / 100, p.z / 100, x / 100, z / 100, now)) { this.send(p, { t: 'pos', x: p.x, z: p.z, j: jump ? 1 : 0 }); return; }
         if (d < 20 && !p.jumped) { if (p.mvB == null) { p.mvB = MOVE_MAX * MOVE_BANK; p.mvBT = now; } p.mvB = Math.min(MOVE_MAX * MOVE_BANK, p.mvB + (now - p.mvBT) * MOVE_MAX); p.mvBT = now;
           if (d > p.mvB) { p.fastN = (p.fastN || 0) + 1; this.send(p, { t: 'pos', x: p.x, z: p.z, j: 0 }); return; } p.mvB -= d; } }
-      p.x = x; p.z = z; p.d = (m.d | 0) & 7; p.a = Math.max(0, Math.min(ANIMS - 1, m.a | 0)); p.mv++; p.realm.place(p);
+      { const d = (m.d | 0) & 7, a = Math.max(0, Math.min(ANIMS - 1, m.a | 0)); if (x !== p.x || z !== p.z || d !== p.d || a !== p.a) { p.x = x; p.z = z; p.d = d; p.a = a; p.mv++; p.realm.place(p); } }   /* the message also comes when only the HP changed: nothing the others see did, so nothing goes out to them */
       if (m.f != null) { p.safe = !!(m.f & 2) && this.nearTown(x / 100, z / 100); if (p.realm.wild) this.vit(p, m.f, m.h, m.hm, now); else p.dead = !!(m.f & 1); } return;
     }
     if (m.t === 'det') { p.det = this.detOf(this.db.char(p.cid), m.v); return; }
@@ -349,22 +362,23 @@ class Live {
         if (k[0] === 'd' && k[1] === 'b' && k[2] === ':') { this.send(q, { t: 'db', id: mob.id, k: k.slice(3), lv: mob.lv }); continue; }   /* a debuff that took: the client shows and runs it */
         this.send(q, { t: 'mh', id: mob.id, v, k }); if (q.hpE != null && !q.down) q.hpE -= v; }
       for (const p of ps) if (!p.down && !p.dead && p.hpE != null && p.hpE <= 0 && now - (p.hpT || 0) > 1.5) this.down(p); }
-    for (const r of this.realms.values()) for (const p of r.ps.values()) {
+    for (const r of this.realms.values()) { const now = this.tk; for (const p of r.ps.values()) {
       let vis = r.near(p, VIEW_X, VIEW_Z);
-      if (vis.length > MAX_SEEN) { const x = p.x, z = p.z; for (const q of vis) q._d = (q.x - x) ** 2 + (q.z - z) ** 2; vis.sort((a, b) => a._d - b._d || a.id - b.id); vis.length = MAX_SEEN; }   /* each distance worked out once, not in every comparison */
-      const A = [], U = [], R = p.gone || []; p.gone = null; const now = new Set(); let C = null;
-      for (const q of vis) { now.add(q.id); const s = p.seen.get(q.id);
-        if (!s || s.av !== q.av) { A.push([q.id, q.nm, q.ap, q.x, q.z, q.d, q.a]); p.seen.set(q.id, { mv: q.mv, av: q.av }); }
-        else if (s.mv !== q.mv) { U.push([q.id, q.x, q.z, q.d, q.a]); s.mv = q.mv; }
-        if (q.csT === this.tk) (C || (C = [])).push([q.id, q.cs[0], q.cs[1], q.cs[2]]); }
-      if (p.seen.size > now.size) for (const id of p.seen.keys()) if (!now.has(id)) { p.seen.delete(id); R.push(id); }
-      const o = { t: 's', tk: this.tk }; if (A.length) o.a = A; if (U.length) o.u = U; if (R.length) o.r = R; if (C) o.c = C;
-      if (r.wild) { const MA = [], MU = [], MR = [], ms = new Set();
-        for (const mob of r.wild.near(p)) { ms.add(mob.id); const s = p.mseen.get(mob.id); if (s == null) { MA.push(r.wild.row(mob)); p.mseen.set(mob.id, mob.mv); } else if (s !== mob.mv) { MU.push([mob.id, Math.round(mob.x * 100), Math.round(mob.z * 100), mob.d, r.wild.code(mob), Math.ceil(mob.hp)]); p.mseen.set(mob.id, mob.mv); } }
-        if (p.mseen.size > ms.size) for (const id of p.mseen.keys()) if (!ms.has(id)) { p.mseen.delete(id); MR.push(id); }
-        if (MA.length) o.ma = MA; if (MU.length) o.mu = MU; if (MR.length) o.mr = MR; }
-      if (o.a || o.u || o.r || o.c || o.ma || o.mu || o.mr) this.send(p, o);
-    }
+      if (vis.length > MAX_SEEN) vis = nearest(vis, p, MAX_SEEN, r.ps);
+      /* the rows go out as text: one player's or monster's row reads the same to everyone who sees them, so it is written once a tick (or once a change) and joined into each message */
+      let A = '', U = '', C = '', n = 0; const R = p.gone || []; p.gone = null;
+      for (const q of vis) { n++; const s = p.seen.get(q.id);
+        if (!s) { A += (A ? ',' : '') + rowA(q); p.seen.set(q.id, { mv: q.mv, av: q.av, tk: now }); }
+        else { s.tk = now; if (s.av !== q.av) { A += (A ? ',' : '') + rowA(q); s.av = q.av; s.mv = q.mv; } else if (s.mv !== q.mv) { U += (U ? ',' : '') + rowU(q); s.mv = q.mv; } }
+        if (q.csT === now) C += (C ? ',' : '') + '[' + q.id + ',' + q.cs[0] + ',' + q.cs[1] + ',' + q.cs[2] + ']'; }
+      if (p.seen.size > n) for (const [id, s] of p.seen) if (s.tk !== now) { p.seen.delete(id); R.push(id); }
+      let o = ''; if (A) o += ',"a":[' + A + ']'; if (U) o += ',"u":[' + U + ']'; if (R.length) o += ',"r":[' + R.join() + ']'; if (C) o += ',"c":[' + C + ']';
+      if (r.wild) { let MA = '', MU = '', k = 0; const MR = [], W = r.wild;
+        for (const mob of W.near(p)) { k++; const s = p.mseen.get(mob.id); if (!s) { MA += (MA ? ',' : '') + JSON.stringify(W.row(mob)); p.mseen.set(mob.id, { mv: mob.mv, tk: now }); } else { s.tk = now; if (s.mv !== mob.mv) { MU += (MU ? ',' : '') + rowM(mob, W, now); s.mv = mob.mv; } } }
+        if (p.mseen.size > k) for (const [id, s] of p.mseen) if (s.tk !== now) { p.mseen.delete(id); MR.push(id); }
+        if (MA) o += ',"ma":[' + MA + ']'; if (MU) o += ',"mu":[' + MU + ']'; if (MR.length) o += ',"mr":[' + MR.join() + ']'; }
+      if (o) this.sendText(p, '{"t":"s","tk":' + now + o + '}');
+    } }
   }
   counts() { for (const r of this.realms.values()) { const o = { t: 'cnt', n: r.ps.size }; for (const p of r.ps.values()) this.send(p, o); } }
   // the world is left at once by everyone of this account (its password was changed)
