@@ -66,6 +66,7 @@ Self-made: the steel D is our own render (`tools/icons/app_icon.py`, drawn after
 - 소리는 `rpg/audio.js` 의 `YARD`: 잡음과 두드린 재질로 직접 만든 소리. 녹음 파일 없음.
 - **캐릭터 3D 파일은 이 저장소에 없습니다.** `rpg/index.html` 의 `G3M`(모델 폴더 주소)이 비어 있으면 찍은 그림이 같은 연출로 대신 섭니다. 내 컴퓨터에서 시험: `node tools/sel3d/hero.mjs <비공개 characters 폴더> <나갈 폴더>` 로 줄인 파일을 만들고 `?h3=<폴더 주소>`(localhost 에서만 동작).
 - `tools/sel3d/thin.mjs`: 멀리 있거나 작은 사물(바위·등불·상자·통)의 삼각형 수를 줄임(Poly Haven CC0 그대로).
+- `tools/sel3d/ranger/`: 여자 레인저 원본의 거친 얼굴을 우리 마법사 얼굴의 굴곡과 직접 그린 그림으로 다시 만들고 옷 표면을 이음(외부 자료·유료 생성 없음, 만든 모델은 비공개).
 
 ### 블렌더로 만든 사실적 표현 (모두 자체 제작)
 - 캐릭터 재질 `tools/sel3d/skin.py`: 접힌 곳의 그늘, 금속·가죽·천·살갗의 거칠기를 캐릭터 그림에 구워 넣음(결과는 비공개, 이 저장소에 없음).

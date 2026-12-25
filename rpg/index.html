@@ -1148,6 +1148,8 @@ body.pc #game { cursor: default; }
 .cw section { background: linear-gradient(rgba(0,0,0,.30), rgba(0,0,0,.44)); box-shadow: inset 0 0 0 1px rgba(160,132,82,.4), inset 0 2px 8px rgba(0,0,0,.6); }
 .dlg, .plate, .qbody { --dim: #b9ae98; --ash: #8f887b; }
 #gate .gdl dt, #gate .gst6 i, #gate .gstat { color: #a99d86; }
+/* phones: all six abilities stay in sight on the create screen, and the stars keep clear of the names */
+@media (max-height: 460px) { #gMakeF .grole { flex-wrap: nowrap; margin: 0 0 4px; gap: 3px; } #gMakeF .grole i { white-space: nowrap; padding: 1px 4px; } #gMakeF .grole .gdf { padding: 1px 0; letter-spacing: 0; } #gMakeF .grole .gdf b { display: none; } #gMakeF .gdesc { font-size: 10px; line-height: 1.38; margin-bottom: 5px; } #gMakeF .gstat { gap: 1px 10px; margin-bottom: 4px; line-height: 13px; } #gMakeF .gct { margin-bottom: 4px; } #gMakeF .gsub { margin: 0 0 3px; line-height: 11px; } #gMakeF .gsk { margin-bottom: 6px; } #gMakeF .gsk span { width: 25px; } #gMakeF .gsk u { display: none; } #gMakeF .gscroll { -webkit-mask-image: linear-gradient(#000 calc(100% - 9px), transparent); mask-image: linear-gradient(#000 calc(100% - 9px), transparent); } #gCls .gcb b { letter-spacing: .06em; } #gCls .gcb u { top: 5px; right: 7px; font-size: 8px; letter-spacing: 0; } }
 #gate .gslot.sel, #gate .gsv.sel { border-image-source: url(sel3d/ui/edge_on.webp); }
 </style>
 </head>

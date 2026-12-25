@@ -75,7 +75,8 @@ export function entrance(S, H, wide) { const { fx, rig, snd } = S, X = H.X, P = 
   // pictures (no X) have one motion, L seconds long: it is started so that its blow falls where the light is
   const bow = X ? X.bow : H.bow, cls = H.cls === 'druid' && bow ? 'archer' : H.cls, leafy = H.cls === 'druid';
   if (cls === 'knight') { // falls out of the night sky, blade first; the stone cracks; then the three cuts of the knight
-    at(0, () => { H.gone(0); H.y = 5; snd('fall'); if (X) X.play('atk', { once: 1, from: 0.27, fade: 0 }); else H.act(0.62, 1.6); rig.shot([{ t: 0.16, yaw: -34, el: -5, k: 0.86 * k, y: 0.5, e: 'out' }, { t: 0.46, yaw: -31, el: -7, k: 0.74 * k, y: -0.08, fov: 5 }, { t: 1.35, yaw: -24, el: -4, k: 0.78 * k, y: 0 }, { t: 2.7, yaw: 20, el: 1, k: 0.9 * k }, { t: 4.3 }]); });
+    at(0, () => { H.gone(0); H.y = 5; snd('fall'); if (X) X.play('atk', { once: 1, from: 0.27, fade: 0 }); else H.act(0.62, 1.6); rig.shot([{ t: 0.16, yaw: -34, el: -5, k: 0.86 * k, y: 0.5, e: 'out' }, { t: 0.46, yaw: -31, el: -7, k: 0.74 * k, y: -0.08, fov: 5 }, { t: 1.35, yaw: -24, el: -4, k: 0.78 * k, y: 0 }, { t: 2.7, yaw: 20, el: 1, k: 0.9 * k }, { t: 3.35, yaw: -40, el: -3, k: 0.86 * k }, { t: 3.95, yaw: -32, el: -2, k: 0.92 * k }, { t: 5.1 }]); });
+    if (X) tw(2.85, 1.75, u => { const a = Math.min(1, u / 0.26), b = Math.max(0, (u - 0.5) / 0.5); X.bend = 0.75 * a * a * (3 - 2 * a) * (1 - b * b * (3 - 2 * b)); });   /* the last cut spins him round: the eye goes about to his front and he comes to meet it, so that his back is seen only in passing */
     tw(0, 0.45, u => { H.y = 5 * (1 - u * u); if (u < 1) fx.burst(up(H.y + 0.9), 3, C, 0.4, 1.2, 0.5, -0.5); });
     at(0.45, () => { H.y = 0; S.rune(1.5, C); snd('slam'); rig.shake(0.13); S.slow(0.2, 0.17); fx.flash(up(0.7), [1, 0.84, 0.62], 34, 0.8); fx.ring(P, C, 3.4, 0.9); fx.cracks(P, [1, 0.5, 0.14], 1.35); fx.dust(P, 26, 2.5, [0.62, 0.52, 0.42], 0.85); fx.dust(P, 10, 1.1, [0.7, 0.56, 0.42], 0.6); fx.burst(up(0.12), 110, [1, 0.62, 0.24], 4.6, 4.2, 0.9, 7); H.flash(0.2); });
     at(0.56, () => fx.ring(P, [1, 0.85, 0.6], 2.2, 0.7, 0.6)); at(1.42, () => { if (X) X.play('skill', { once: 1, fade: 0.22 }); else H.act(); S.rune(1, C); });
@@ -99,5 +100,6 @@ export function entrance(S, H, wide) { const { fx, rig, snd } = S, X = H.X, P = 
     tw(0, 0.5, u => H.gone(1 - u)); at(0.95, () => { fx.ring(P, C, 2.6, 0.7, 0.8); fx.dust(P, 8, 1.6); });
     const t1 = 2.55; at(t1 - (X ? X.dur('atk') * (X.set === 'spear' ? 0.52 : 0.41) : L < 1.5 ? 0.7 : 0.75), () => { if (X) X.play('atk', { once: 1, fade: 0.24 }); else H.act(); });   /* the roots come as the blade passes in front (the thrust: 0.52 of its motion) */
     at(t1, () => { snd('roots'); S.rune(1.6, C); S.slow(0.2, 0.18); rig.shake(0.14); fx.flash(up(0.6), [0.85, 1, 0.6], 26, 0.9); fx.ring(P, C, 3.8, 1.0); fx.cracks(P, [0.6, 1, 0.2], 1.45); fx.roots(P, 3.0); fx.dust(P, 26, 2.5, [0.52, 0.5, 0.36], 0.8); fx.leaves(P, 2.2, true, 1); fx.burst(up(0.15), 80, C, 3.8, 4.4, 1.0, 5.5); });
+    if (X && H.sex === 'f') tw(t1 + 0.55, 0.5, u => { X.pre = u * u * (3 - 2 * u); });   /* she draws the blade back up beside her, not across her face */
     at(t1 + 1, () => S.rune(1, C)); at(5, () => {}); }
   return T.sort((a, b) => a[0] - b[0]); }
