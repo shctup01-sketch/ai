@@ -11,7 +11,7 @@ async function boot(o) {
   const tok = (await (await fetch(base + '/api/register', { method: 'POST', body: JSON.stringify({ id: 'hero01', pw: 'abc123' }) })).json()).tok, get = (p, t, h) => fetch(base + '/api/h3/' + p, { headers: Object.assign({}, t ? { authorization: 'Bearer ' + t } : {}, h) });
   const login = async (id, pw) => { const r = await fetch(base + '/admin/api/login', { method: 'POST', headers: { 'x-requested-with': 'draen-admin' }, body: JSON.stringify({ id, pw, code: totp(adm.q.get.get(id).totp, Math.floor(Date.now() / 30000)) }) }); assert.equal(r.status, 200); return r.headers.get('set-cookie').split(';')[0]; };
   const up = (b, cookie, h) => fetch(base + '/admin/api/hero3d', { method: 'POST', headers: Object.assign({ 'x-requested-with': 'draen-admin' }, cookie ? { cookie } : {}, h), body: b });
-  return { dir, db, h3, adm, base, tok, get, login, up, stop: () => { srv.closeAllConnections(); srv.close(); api.close(); db.close(); fs.rmSync(dir, { recursive: true, force: true }); } };
+  return { dir, db, h3, api, adm, base, tok, get, login, up, stop: () => { srv.closeAllConnections(); srv.close(); api.close(); db.close(); fs.rmSync(dir, { recursive: true, force: true }); } };
 }
 
 test('only an owner puts the figures there, only who is logged in gets them', async () => { const T = await boot(); try {
@@ -38,4 +38,18 @@ test('only so many go out at once, and places come back', async () => { const T 
   const own = await T.login('boss_one', 'long-password-1'), big = [SET[0], ['big.glb', crypto.randomBytes(11e6)]]; assert.equal((await T.up(pack(big), own)).status, 200); const tag = T.h3.tag;
   const slow = () => new Promise(ok => { const q = http.get(`${T.base}/api/h3/${tag}/big.glb`, { headers: { authorization: 'Bearer ' + T.tok } }, r => { r.pause(); r.on('error', () => {}); ok(r); }); q.on('error', () => {}); }); const a = await slow(), b = await slow(); assert.equal(a.statusCode, 200); assert.equal(b.statusCode, 200);
   const c = await T.get(`${tag}/grips.json`, T.tok); assert.equal(c.status, 503); assert.ok(c.headers.get('retry-after')); await new Promise(k => setTimeout(k, 1200)); assert.equal(T.h3.live, 0); assert.equal((await T.get(`${tag}/grips.json`, T.tok)).status, 200);
+} finally { T.stop(); } });
+
+test('a version of the game names its set: that one is taken from anybody, nothing else is', async () => { const { sumOf } = require('../src/hero3d'), named = L => sumOf(L.map(([n, b]) => ({ n, s: b.length, h: H(b) }))), pin = named(SET), T = await boot({ pin, headT: 700 }); try {
+  const bring = b => fetch(T.base + '/api/h3', { method: 'POST', body: b }).then(async r => [r.status, await r.json()], () => [0, {}]), want = async () => (await (await fetch(T.base + '/api/h3')).json()).want; T.api.authIp = { get: () => null, set() {} }; assert.equal(await want(), pin);
+  const evil = pack([[SET[0][0], SET[0][1]], ['knight_m.glb', crypto.randomBytes(300000)], SET[2]]), lie = Buffer.from(pack(SET)); lie[lie.length - 6000] ^= 1;   // another set; the right list with a changed file behind it
+  for (const b of [evil, lie, Buffer.from('hello'), pack(SET).subarray(0, 200000), Buffer.concat([pack(SET), Buffer.from('x')])]) { const r = await bring(b); assert.notEqual(r[0], 200); assert.equal(T.h3.tag, ''); assert.equal(T.h3.putting || 0, 0); }
+  assert.deepEqual(fs.readdirSync(T.dir), []);
+  // one who opens the door and sends nothing holds nobody up
+  const net = require('net'), hold = []; for (let i = 0; i < 3; i++) { const s = net.connect(new URL(T.base).port, '127.0.0.1'); s.on('error', () => {}); s.write('POST /api/h3 HTTP/1.1\r\nhost: x\r\ncontent-length: 500000\r\n\r\nDRAENH3\n'); hold.push(s); } await new Promise(k => setTimeout(k, 150)); assert.equal(T.h3.heads, 3);
+  assert.equal((await bring(pack(SET)))[0], 200); assert.equal(T.h3.tag, pin.slice(0, 12)); assert.equal(await want(), ''); assert.equal((await bring(pack(SET)))[0], 409); await new Promise(k => setTimeout(k, 900)); assert.equal(T.h3.heads, 0); hold.forEach(s => s.destroy());
+  assert.equal((await T.get(`${T.h3.tag}/grips.json`, '')).status, 401); assert.equal((await T.get(`${T.h3.tag}/grips.json`, T.tok)).status, 200);
+  // the owner takes them away: they do not come back by themselves; the owner puts them back, or a new version names others
+  T.h3.clear(); assert.equal(await want(), ''); assert.equal((await bring(pack(SET)))[0], 409); assert.equal(new Hero3d({ dir: T.dir, pin: named(SET.slice(0, 2)) }).wants(), true);
+  assert.equal((await T.up(pack(SET), await T.login('boss_one', 'long-password-1'))).status, 200); assert.equal(T.h3.tag, pin.slice(0, 12));
 } finally { T.stop(); } });

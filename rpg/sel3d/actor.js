@@ -14,13 +14,18 @@ const NOISE = `float dH(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7
 const live = (m, U) => { m.onBeforeCompile = s => { Object.assign(s.uniforms, U);
     s.vertexShader = 'varying vec3 vWp;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     s.fragmentShader = `varying vec3 vWp; uniform float uD, uR, uF, uY; uniform vec3 uE, uL;\n${NOISE}\n` + s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-      float dE = 0.; if (uD > 0.001) { float h = (dN(vWp * 11.) * .6 + dN(vWp * 31.) * .4) * .55 + clamp((vWp.y - uY) / 2., 0., 1.) * .45 - uD * 1.06 + .03; if (h < 0.) discard; dE = 1. - smoothstep(0., .075, h); }`)
-      .replace('#include <opaque_fragment>', `vec3 rN = normalize(nonPerturbedNormal); float rF = pow(1. - clamp(dot(rN, normalize(vViewPosition)), 0., 1.), 3.6); outgoingLight += uL * rF * uR * (.12 + diffuseColor.rgb) * smoothstep(-.1, .8, dot(rN, vec3(-.62, .62, -.48))) + uE * (dE * 3.2 + uF * (pow(1. - clamp(dot(rN, normalize(vViewPosition)), 0., 1.), 1.6) * 2.4 + dot(diffuseColor.rgb, vec3(.5))));\n #include <opaque_fragment>`); };
+      float dE = 0.; if (uD > 0.001) { float h = (dN(vWp * 17.) * .5 + dN(vWp * 52.) * .5) * .42 + clamp((vWp.y - uY) / 2., 0., 1.) * .58 - uD * 1.06 + .03; if (h < 0.) discard; dE = 1. - smoothstep(0., .05, h); }`)
+      .replace('#include <opaque_fragment>', `vec3 rN = normalize(nonPerturbedNormal); float rF = pow(1. - clamp(dot(rN, normalize(vViewPosition)), 0., 1.), 3.6); outgoingLight += uL * rF * uR * (.12 + diffuseColor.rgb) * smoothstep(-.1, .8, dot(rN, vec3(-.62, .62, -.48))) + uE * (dE * dE * 1.5 + uF * (pow(1. - clamp(dot(rN, normalize(vViewPosition)), 0., 1.), 2.2) * 1.5 + dot(diffuseColor.rgb, vec3(.22))));\n #include <opaque_fragment>`); };
   m.customProgramCacheKey = () => 'draen-live'; return m; };
 
 // ask(file) -> a Response; without it the files are simply fetched from base. The game server sends them only to who is logged in, and only so many at once: 'busy' is asked again a little later
-export function cast(ctx) { const { GL, base, aniso, small } = ctx, ask1 = ctx.ask || (f => fetch(base + f)), ask = async f => { for (let i = 0; ; i++) { const r = await ask1(f); if ((r.status === 503 || r.status === 429) && i < 6) { await new Promise(k => setTimeout(k, 400 + 300 * i + Math.random() * 500)); continue; } return r; } }, sfx = small ? '_s.glb' : '.glb', buf = {}, GR = { p: null };
-  const get = f => buf[f] || (buf[f] = ask(f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); }).catch(e => { delete buf[f]; throw e; }));
+export function cast(ctx) { const { GL, base, aniso, small } = ctx, ask1 = ctx.ask || ((f, o) => fetch(base + f, o)), ask = async (f, o) => { for (let i = 0; ; i++) { const r = await ask1(f, o); if ((r.status === 503 || r.status === 429) && i < 6) { await new Promise(k => setTimeout(k, 400 + 300 * i + Math.random() * 500)); continue; } return r; } }, sfx = small ? '_s.glb' : '.glb', buf = {}, GR = { p: null };
+  // a file as it comes in, so that the way can be shown; a line that has gone quiet for a quarter of a minute is let go (and asked again by who wanted it)
+  const got = {}, pull = async f => { const C = new AbortController(); let tm = 0; const alive = () => { clearTimeout(tm); tm = setTimeout(() => C.abort(), 15000); }; alive(); try { const r = await ask(f, { signal: C.signal }); if (!r.ok) throw new Error(f + ' ' + r.status); const all = +r.headers.get('content-length') || 0;
+    if (!r.body || !r.body.getReader) return await r.arrayBuffer(); const rd = r.body.getReader(), L = []; let n = 0; for (;;) { const q = await rd.read(); if (q.done) break; alive(); L.push(q.value); n += q.value.length; got[f] = [n, Math.max(all, n)]; } got[f] = [n, n]; const o = new Uint8Array(n); let i = 0; for (const c of L) { o.set(c, i); i += c.length; } return o.buffer; } finally { clearTimeout(tm); } };
+  // how much of somebody is here, 0..1
+  const part = d => { const L = files(d); let s = 0; for (const f of L) if (got[f]) s += got[f][0] / got[f][1] / L.length; return s; };
+  const get = f => buf[f] || (buf[f] = pull(f).catch(e => { delete buf[f]; throw e; }));
   const read = f => get(f).then(b => GL.parseAsync(b.slice(0), ''));
   const grips = () => GR.p || (GR.p = ask('grips.json').then(r => { if (!r.ok) throw new Error('grips ' + r.status); return r.json(); }).catch(e => { GR.p = null; throw e; }));
   const plan = d => { const body = d.id.replace('druidt', 'druid'), its = (d.items || []).map(k => itemFile(body, k)), sp = its.some(k => /^sp-/.test(k)), bw = its.some(k => /bow$|^bw/.test(k)); return { body, its, bow: bw, set: /^druid/.test(body) ? sp ? 'spear' : bw ? 'bow' : '' : '' }; };
@@ -66,7 +71,7 @@ export function cast(ctx) { const { GL, base, aniso, small } = ctx, ask1 = ctx.a
       const to = lh.clone().add(V(0, 0.035, 0)).sub(rh).normalize(); if (has) { const q = new THREE.Quaternion().setFromUnitVectors(UP, to), t = sm(s[0], s[1], u); if (t < 1) { const e = WP(HP).add(V(0, 0.1, -0.25)).sub(rh).normalize(); q.copy(new THREE.Quaternion().setFromUnitVectors(UP, e).slerp(q, t)); } BW.ar.position.copy(rh); BW.ar.quaternion.copy(q); X.nock = u >= s[1] ? rh.clone().addScaledVector(to, 0.85) : null; }
       else { X.nock = null; if (was && s && u >= s[2] && u < s[2] + 0.12 && X.loosed) X.loosed(lh.clone(), to); } was = has; };
     X.play('idle', { fade: 0 }); mx.update(Math.random() * 1.5); return X; };
-  return { make, load, files, get, grips }; }
+  return { make, load, files, get, grips, part }; }
 
 // the light a fast blade leaves behind: a strip between where heel and tip have been, bright at the edge, gone in a fifth of a second
 export function trail(sc, N = 72) { const P = new Float32Array(N * 6), U = new Float32Array(N * 4), ix = []; for (let i = 0; i < N; i++) { U[i * 4] = U[i * 4 + 2] = i / (N - 1); U[i * 4 + 3] = 1; if (i < N - 1) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }

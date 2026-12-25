@@ -132,6 +132,13 @@ class Api {
       return this.send(res, 200, Object.assign({ tok: r.tok }, this.payload(id)));
     }
 
+    /* the figures that belong with this version of the game: whoever brings exactly those (hero3d.js). GET: does it still want them? */
+    if (p === '/api/h3' && (m === 'GET' || m === 'POST') && this.h3) {
+      if (!this.bucket(this.authIp, ip, 0.2, 10)) return this.send(res, 429, { err: 'slow_down' });
+      if (m === 'GET') return this.send(res, 200, { want: this.h3.wants() ? this.h3.pin : '' });
+      try { const i = await this.h3.bring(req); if (this.h3.put1) this.h3.put1(i); return this.send(res, 200, { ok: 1 }); } catch (e) { if (res.destroyed || !e.code || typeof e.code !== 'number') { if (!res.destroyed) this.send(res, 400, { err: 'bad_file' }); return; } res.setHeader('connection', 'close'); this.send(res, e.code, { err: e.message }); req.resume(); setTimeout(() => req.destroy(), 500).unref(); return; }
+    }
+
     const tok = String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''), acc = this.db.auth(tok);
     if (T && T.over() && p !== '/api/logout') return this.send(res, 403, { err: 'test_over' });
     if (!acc) return this.send(res, 401, { err: 'auth' });
