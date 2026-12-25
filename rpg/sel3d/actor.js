@@ -33,6 +33,8 @@ export function cast(ctx) { const { GL, base, aniso, small } = ctx, sfx = small 
     // what is held
     let main = null, bowO = null; ws.forEach((w, i) => { const k = p.its[i], e = gr[p.body][k]; if (!e) return; const o = new THREE.Group(); o.matrixAutoUpdate = false; o.matrix.fromArray(e[1]); o.add(w.scene); (B[e[0]] || bone(e[0].replace('mixamorig_', ''))).add(o); w.scene.traverse(n => { if (n.isMesh) dress(n, 1); }); if (/^s[dh]/.test(k)) return; if (/bow$|^bw/.test(k)) bowO = { o: w.scene, k }; else main = o; });
     root.updateMatrixWorld(true);
+    // the renderer brings a skeleton up to date only once a frame, and misses frames in which the shadows rest: we do it ourselves, so body and weapon never part
+    const SK = []; g.scene.traverse(n => { if (n.isSkinnedMesh && !SK.includes(n.skeleton)) SK.push(n.skeleton); }); const skin = SK.map(k => { const f = k.update.bind(k); k.update = () => {}; return f; }); for (const f of skin) f();
     // blade and tip of the weapon, in its own space: the far end from the hand along its longest side
     let tip = null, heel = null; if (main) { const b = new THREE.Box3(), inv = main.matrixWorld.clone().invert(), q = new THREE.Matrix4(); main.traverse(n => { if (n.isMesh) { n.geometry.computeBoundingBox(); b.union(n.geometry.boundingBox.clone().applyMatrix4(q.multiplyMatrices(inv, n.matrixWorld))); } });
       const c = b.getCenter(V()), s = b.getSize(V()), ax = s.x > s.y && s.x > s.z ? 'x' : s.y > s.z ? 'y' : 'z', h = WP(bone('RightHand')).applyMatrix4(inv), e1 = c.clone(), e2 = c.clone(); e1[ax] = b.min[ax]; e2[ax] = b.max[ax]; tip = e1.distanceTo(h) > e2.distanceTo(h) ? e1 : e2; heel = c.clone(); heel[ax] = h[ax] + (tip[ax] - h[ax]) * 0.3; }
@@ -51,7 +53,8 @@ export function cast(ctx) { const { GL, base, aniso, small } = ctx, sfx = small 
       play(n, o = {}) { const a = A[n]; if (!a) return 0; const c = a.getClip(), old = cur; a.reset(); a.enabled = true; a.setEffectiveTimeScale(o.speed || 1); a.setEffectiveWeight(1); if (o.once) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } else a.setLoop(THREE.LoopRepeat, Infinity); a.time = (o.from || 0) * c.duration; a.play(); if (old && old !== a) a.crossFadeFrom(old, o.fade == null ? 0.25 : o.fade, false); cur = a; once = o.once ? { a, n, f: o.then, sp: o.speed || 1 } : null; return (1 - (o.from || 0)) * c.duration / (o.speed || 1); },
       at: () => cur ? [cur.getClip().name, cur.time / cur.getClip().duration] : ['', 0],
       update(dt) { mx.update(dt); if (once && once.a.time >= once.a.getClip().duration * 0.985 - 0.02) { const f = once.f; once = null; X.play('idle', { fade: 0.4 }); if (f) f(); }
-        U.uY.value = root.getWorldPosition(_q).y; if (BW) string(); const sh = U.uD.value < 0.5 && !X.plain; if (X.shade !== sh) { X.shade = sh; for (const m of meshes) m.castShadow = X.shade; } },
+        U.uY.value = root.getWorldPosition(_q).y; if (BW) string(); const sh = U.uD.value < 0.5 && !X.plain; if (X.shade !== sh) { X.shade = sh; for (const m of meshes) m.castShadow = X.shade; }
+        (root.parent || root).updateMatrixWorld(true); for (const f of skin) f(); },
       ends(a, b) { main.updateWorldMatrix(true, false); a.copy(heel).applyMatrix4(main.matrixWorld); b.copy(tip).applyMatrix4(main.matrixWorld); },
       free() { mx.stopAllAction(); if (BW) BW.w.removeFromParent(); root.traverse(n => { if (n.isMesh) { n.geometry.dispose(); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) if (n.material[k]) n.material[k].dispose(); n.material.dispose(); if (n.skeleton) n.skeleton.dispose(); } }); } };
     const _q = V();

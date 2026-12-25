@@ -66,3 +66,14 @@ Self-made: the steel D is our own render (`tools/icons/app_icon.py`, drawn after
 - 소리는 `rpg/audio.js` 의 `YARD`: 잡음과 두드린 재질로 직접 만든 소리. 녹음 파일 없음.
 - **캐릭터 3D 파일은 이 저장소에 없습니다.** `rpg/index.html` 의 `G3M`(모델 폴더 주소)이 비어 있으면 찍은 그림이 같은 연출로 대신 섭니다. 내 컴퓨터에서 시험: `node tools/sel3d/hero.mjs <비공개 characters 폴더> <나갈 폴더>` 로 줄인 파일을 만들고 `?h3=<폴더 주소>`(localhost 에서만 동작).
 - `tools/sel3d/thin.mjs`: 멀리 있거나 작은 사물(바위·등불·상자·통)의 삼각형 수를 줄임(Poly Haven CC0 그대로).
+
+### 블렌더로 만든 사실적 표현 (모두 자체 제작)
+- 캐릭터 재질 `tools/sel3d/skin.py`: 접힌 곳의 그늘, 금속·가죽·천·살갗의 거칠기를 캐릭터 그림에 구워 넣음(결과는 비공개, 이 저장소에 없음).
+- 먼 풍경 `far.py` → `farpack.py`: `t/far_clouds|far_hills|far_keep.webp`.
+- 마당의 빛 `light.py`(`yard_dump.js` 로 뽑은 모양 사용) → `farpack.py`: `t/lit_ground|lit_wall.webp`, 휴대폰은 불빛까지 합친 `t/litp_*.webp`.
+- 모닥불 `flame.py`: 직접 계산한 불꽃 40장, `t/fire.webp`.
+
+### 얼굴 늘어남 고침
+- 원인 1: 대기 그림 20장이 너무 듬성듬성해 두 장이 섞일 때 얼굴이 두 겹으로 보임 → `studio_sel.py` 의 `CALM` 으로 촘촘하게 구움(장수는 그대로). 재는 도구 `tools/autorig/calm.py`.
+- 원인 2: 턱이 목뼈에 끌려감 → `tools/autorig/facefix.js` 가 얼굴을 머리뼈에 붙임(그림 굽기와 3D 캐릭터 둘 다).
+- 원인 3(3D): 용량을 줄일 때 얼굴 면이 줄어 눈매가 밀림 → `hero.mjs` 가 얼굴은 줄이지 않음.
