@@ -29,7 +29,7 @@ const IN_KINDS = { 'pick+': '사냥', 'sell+': '상점에 팔기', 'quest+': '�
 const P2P = /^(mk|vd)/;   // 사람끼리 오간 루엔 (생긴 것도 사라진 것도 아님)
 
 class Control {
-  constructor({ cfg, db, admin, stats, tune, weekly, live, world, now, env, skc }) { this.skc = skc || null;
+  constructor({ cfg, db, admin, stats, tune, weekly, live, world, now, env, skc, trial }) { this.skc = skc || null; this.trial = trial || null;
     this.cfg = cfg || {}; this.db = db; this.d = db.d; this.admin = admin; this.stats = stats; this.tune = tune; this.weekly = weekly || null; this.live = live || null; this.world = world || null; this.now = now || Date.now; this.env = env || process.env;
     this.d.exec(`CREATE TABLE IF NOT EXISTS alerts (n INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, kind TEXT NOT NULL, target TEXT NOT NULL, detail TEXT NOT NULL, sev INTEGER NOT NULL DEFAULT 1, state TEXT NOT NULL DEFAULT 'new', memo TEXT NOT NULL DEFAULT '', seen INTEGER NOT NULL DEFAULT 0);
       CREATE TABLE IF NOT EXISTS alert_memo (n INTEGER PRIMARY KEY AUTOINCREMENT, alert INTEGER NOT NULL, t INTEGER NOT NULL, admin TEXT NOT NULL, state TEXT NOT NULL, memo TEXT NOT NULL DEFAULT ''); CREATE INDEX IF NOT EXISTS alert_memo_a ON alert_memo(alert);
@@ -114,7 +114,7 @@ class Control {
 
   // ---- people: how many are in, who they are
   people() {
-    const t = this.now(), H = this.live ? this.live.health() : { live: 0 }, cap = this.cfg.MAX_PLAYERS || 0;
+    const t = this.now(), H = this.live ? this.live.health() : { live: 0 }, cap = this.trial ? +this.trial.c.cap || 0 : this.cfg.MAX_PLAYERS || 0;
     const on = this.all("SELECT t, SUM(n) n FROM online_5m WHERE t >= ? AND srv != '*' GROUP BY t ORDER BY t", t - DAY), peak = on.reduce((a, r) => Math.max(a, r.n), H.live || 0);
     const lv = [0, 0, 0, 0, 0]; for (const r of this.all('SELECT lv, COUNT(*) n FROM chars GROUP BY lv')) lv[band(r.lv)] += r.n;
     const cls = {}; for (const r of this.all('SELECT ch, COUNT(*) n FROM chars GROUP BY ch')) { const c = r.ch.split('_')[0]; cls[c] = (cls[c] || 0) + r.n; }
@@ -165,7 +165,7 @@ class Control {
       { k: 'CASH_TEST', name: '시험 결제 (캐시 무료 충전)', v: c.CASH_TEST !== '0' ? '켜짐' : '꺼짐', bad: c.CASH_TEST !== '0' ? 1 : 0, why: '정식으로 열기 전에 꼭 꺼야 합니다. 켜져 있으면 누구나 캐시를 공짜로 채울 수 있어요.' },
       { k: 'PAYMENT', name: '실제 결제 연결', v: '아직 없음', bad: 0, why: '결제 회사와 연결되면 여기에 표시됩니다.' },
       { k: 'WILD', name: '몬스터를 서버가 움직임', v: c.WILD === '0' ? '꺼짐' : '켜짐', bad: c.WILD === '0' ? 1 : 0, why: '꺼져 있으면 사냥 판정을 각자 화면에 맡기게 되어 속임수에 약해집니다.' },
-      { k: 'MAX_PLAYERS', name: '동시 접속 한도', v: String(c.MAX_PLAYERS || '-') + '명', bad: 0, why: '이 수를 넘으면 새로 들어오지 못합니다.' },
+      this.trial ? { k: 'CAP', name: '동시 접속 상한', v: this.trial.c.cap ? this.trial.c.cap + '명' : '정하지 않음', bad: 0, why: '이 수를 넘으면 새로 들어오지 못합니다. 시험 운영 화면에서 바꿉니다. 비워 두면 막지 않습니다.' } : { k: 'MAX_PLAYERS', name: '동시 접속 한도', v: String(c.MAX_PLAYERS || '-') + '명', bad: 0, why: '이 수를 넘으면 새로 들어오지 못합니다.' },
       { k: 'DROP_AUTO', name: '드랍 자동 조정 시각', v: '매주 월요일 00:00 (한국 시간)', bad: 0, why: '지난주에 잡힌 수를 보고 귀한 물건의 확률을 다시 맞춥니다.' },
       { k: 'ADMIN_IPS', name: '운영실 접속 주소 제한', v: E.ADMIN_IPS ? '켜짐' : '꺼짐', bad: 0, why: '켜면 정해 둔 주소에서만 운영실이 열립니다.' },
       { k: 'ORIGINS', name: '게임 접속 허용 주소', v: c.ORIGINS ? '정해 둠' : '모두 허용', bad: 0, why: '정해 두면 다른 사이트가 이 서버를 빌려 쓰지 못합니다.' } ] }; }

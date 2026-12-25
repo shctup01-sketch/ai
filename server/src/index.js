@@ -17,6 +17,7 @@ const { Tune } = require('./tune');
 const { SkillCfg } = require('./skillcfg');
 const { Control } = require('./control');
 const { Invite } = require('./invite');
+const { Trial } = require('./trial');
 const path = require('path');
 
 function makeStore() {
@@ -46,8 +47,9 @@ async function main() {
     A.route('POST', 'hero3d', 'owner', async (a, req) => { const was = h3.tag, i = await h3.put(req, () => { const t = A.auth(req); return !!t && t.id === a.id && t.role === 'owner'; }); A.audit(a.id, 'hero3d.put', i.tag, was, i.tag, `3D 캐릭터 파일 ${i.n}개`); return i; }, 1);
     A.route('POST', 'hero3d/clear', 'owner', a => { const was = h3.tag, i = h3.clear(); A.audit(a.id, 'hero3d.clear', '', was, '', '3D 캐릭터 대신 그림으로'); return i; }); }
   gw.api.invite = new Invite({ cfg, db, admin: gw.admin, live: gw.live });
-  const control = new Control({ cfg, db, admin: gw.admin, stats, tune, skc, weekly: gw.api.weekly, live: gw.live, world });
-  const ctlT = setInterval(() => { try { control.tick(); } catch (e) { console.error('[control]', e); } }, 60e3); ctlT.unref();
+  const trial = gw.api.trial = new Trial({ db, admin: gw.admin, live: gw.live, stats, invite: gw.api.invite });
+  const control = new Control({ cfg, db, admin: gw.admin, stats, tune, skc, weekly: gw.api.weekly, live: gw.live, world, trial });
+  const ctlT = setInterval(() => { try { control.tick(); } catch (e) { console.error('[control]', e); } try { trial.tick(); } catch (e) { console.error('[trial]', e); } }, 60e3); ctlT.unref();
   gw.startHeartbeat();
   await gw.listen();
   console.log(`[draen] listening on ${cfg.HOST}:${cfg.PORT} (ws path /ws) tick ${cfg.TICK_HZ} Hz, snap ${cfg.SNAP_HZ} Hz, max ${cfg.MAX_PLAYERS} players, data ${cfg.DATA_DIR}`);

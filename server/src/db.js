@@ -57,22 +57,25 @@ class Db {
   }
 
   // ---- accounts
-  async register(id, pw) {
+  // meta: kept with the account (the year of birth); may: asked once more after the slow hashing (something it returns stops the sign-up)
+  async register(id, pw, meta, may) {
     if (this.q.accGet.get(id)) return { err: 'id_taken' };
-    const salt = crypto.randomBytes(16).toString('hex'), hash = (await scrypt(pw, salt)).toString('hex');
+    const salt = crypto.randomBytes(16).toString('hex'), hash = (await scrypt(pw, salt)).toString('hex'), no = may && may(); if (no) return no;
     try { this.q.accAdd.run(id, salt, hash, Date.now(), Date.now()); } catch (e) { if (/UNIQUE|PRIMARY/.test(e.message)) return { err: 'id_taken' }; throw e; }
+    if (meta) this.setMeta(id, meta);
     return { ok: 1, tok: this.issue(id) };
   }
   // 5 wrong passwords in a row lock the account for 60 s (per account, on top of the per-IP limit in the API)
-  async login(id, pw) {
+  // only: the password is looked at and nothing is opened (leaving the game: allowed to an account that is shut out, too)
+  async login(id, pw, only) {
     const a = this.q.accGet.get(id), now = Date.now();
     if (!a) { await scrypt(pw, 'x'.repeat(32)); return { err: 'bad_login' }; }   // same cost whether or not the id exists
-    if (this.gate && this.gate(id)) { await scrypt(pw, 'x'.repeat(32)); return { err: 'shut' }; }
+    if (!only && this.gate && this.gate(id)) { await scrypt(pw, 'x'.repeat(32)); return { err: 'shut' }; }
     if (a.lock_until > now) return { err: 'locked', wait: Math.ceil((a.lock_until - now) / 1000) };
     const k = await scrypt(pw, a.salt), ok = crypto.timingSafeEqual(k, Buffer.from(a.hash, 'hex')), b = this.q.accGet.get(id);
     if (!b || b.hash !== a.hash) return { err: 'bad_login' };   // the password was changed while this one was being looked at: it opens nothing any more
     if (!ok) { const f = a.fails + 1; this.q.accFail.run(f >= 5 ? 0 : f, f >= 5 ? now + 60000 : 0, id); return { err: 'bad_login' }; }
-    this.q.accLogin.run(now, id);
+    if (only) return { ok: 1 }; this.q.accLogin.run(now, id);
     return { ok: 1, tok: this.issue(id) };
   }
   // a new password for an account that exists (the control room, tools/setpw.js). Every login it had ends in the same step; characters, items and cash are not touched.
