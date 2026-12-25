@@ -45,6 +45,7 @@ class Terrain {
   cell(x, z) { const bi = Math.floor(x / WB), bj = Math.floor(z / WB), b = this.block(bi, bj); if (!b) return null; return [b, (((z - bj * WB) * 2) | 0) * 512 + (((x - bi * WB) * 2) | 0)]; }
   inOld(x, z, m) { return inOld(x, z, m || 0); }
   wBlocked(x, z) { const bi = Math.floor(x / WB), bj = Math.floor(z / WB), b = this.block(bi, bj); return !b || (b.R[at(b, (((z - bj * WB) * 2) | 0) * 512 + (((x - bi * WB) * 2) | 0))] & 1) === 1; }
+  solid(x, z) { const bi = Math.floor(x / WB), bj = Math.floor(z / WB), b = this.block(bi, bj); return !!b && (b.R[at(b, (((z - bj * WB) * 2) | 0) * 512 + (((x - bi * WB) * 2) | 0))] & 1) === 1; }   /* as wBlocked, but where the world has no block nothing stands */
   cellB(x, z) { if (!inOld(x, z, 7)) return this.wBlocked(x, z); const GM = this.GM, c = GM.CELLM, i = Math.floor((x - GM.Xmin) / c), j = Math.floor((z - GM.Zmin) / c); return i < 0 || j < 0 || i >= GM.GW || j >= GM.GH || !!this.GRID[j * GM.GW + i]; }
   blocked(x, z, r) { for (let k = 0; k < 18; k += 2) if (this.cellB(x + PROBE[k] * r, z + PROBE[k + 1] * r)) return true; return false; }
   // ---- closed at release: hunting grounds and dungeon floors of the lock level and above, and the towns that lie inside them (the game draws the same line: zLock)
