@@ -4493,18 +4493,26 @@ function ctext(c, t, X, Y, font, fs, fill) { const key = font + '|' + fill + '|'
 let SC = 2, VW = 0, VH = 0, DPR = 1, FD = 1, K = 4, ZOOM = 0.5;   // K = device pixels per world pixel
 // Render resolution. A phone screen has 3 device pixels per CSS pixel: drawing every one of them (two full-screen canvases) is what makes it lag.
 // The game draws inside a pixel budget instead; on "자동" the budget is cut whenever frames keep running long, and the cut is remembered for the next visit.
-const GQ = { key: 'rpg_gq', v: 0, auto: 1, N: ['자동', '높음', '보통', '낮음'], B: [0, 1, 0.6, 0.36], n: 0, s: 0, hold: 6 };
+const GQ = { key: 'rpg_gq', v: 0, auto: 1, N: ['자동', '높음', '보통', '낮음'], B: [0, 1, 0.6, 0.36], n: 0, s: 0, hold: 6, a0: 0, q0: 1, no: 0 };
 try { GQ.v = (+localStorage.getItem(GQ.key) || 0) & 3; GQ.auto = Math.min(1, Math.max(0.4, (+localStorage.getItem(GQ.key + 'a') || 1) * 1.25)); } catch (e) {}
 function dprOf() { const d = devicePixelRatio || 1, bud = (UI.pc ? 4.4e6 : 1.2e6) * (GQ.v ? GQ.B[GQ.v] : GQ.auto); return Math.max(Math.min(1, d), Math.min(3, d, Math.round(Math.sqrt(bud / (innerWidth * innerHeight)) * 8) / 8)); }
 const lowFx = () => GQ.v === 3 || (!GQ.v && GQ.auto < 0.45);   // 낮음, or 자동 that has had to go all the way down: no cloud shadows or glows
 // effect detail (FXQ, 0.3..1): when frames run slow the spells thin their particles (dust, sparks, snow, streaks) within half a second,
 // and fill back in when there is room again; the screen resolution is left alone while big spells are on screen (a burst of spells
 // used to lower it for good, and the resize itself was a hitch)
-let FXQ = 1; const FQ = { s: 0, n: 0 }; const nq = n => Math.max(1, Math.round(n * FXQ * CRW));
-function fxqTick(ms) { if (ms > 250) return; FQ.s += ms; if (++FQ.n < 24) return; const a = FQ.s / FQ.n; FQ.s = FQ.n = 0; if (a > 21) { if (GHQ > 0 && ghN()) GHQ = Math.max(0, GHQ - 0.5); else FXQ = Math.max(0.3, FXQ * (a > 30 ? 0.7 : 0.85)); } else if (a < 17.5) { if (FXQ < 1) FXQ = Math.min(1, FXQ + 0.06); else GHQ = Math.min(1, GHQ + 0.1); } }   /* 느려지면 남의 스킬 효과부터 줄이고(GHQ), 그래도 느릴 때만 내 것(FXQ)을 줄인다 */
+/* A phone saving its battery (an iPhone in Low Power Mode) shows 30 frames a second however little there is to draw. That used to pass for a slow game: spells were thinned to a third and
+   the picture coarsened, for nothing, and the coarser picture was remembered. Now each cut is held against what it was made for: when everything has been cut and the frames come no
+   faster, it is undone. FQ.cap: the screen itself goes at 30 (slow then means slower than that) · no: not judged so again before this */
+let FXQ = 1; const FQ = { s: 0, n: 0, cap: 0, k: 0, no: 0 }; const nq = n => Math.max(1, Math.round(n * FXQ * CRW));
+function fxqTick(ms) { if (ms > 250) return; FQ.s += ms; if (++FQ.n < 24) return; const a = FQ.s / FQ.n; FQ.s = FQ.n = 0;
+  if (FQ.cap && (a > 38 || a < 25)) { FQ.cap = 0; if (a > 38) FQ.no = clock + 600; }
+  if (a > (FQ.cap ? 38 : 21)) { if (GHQ > 0 && ghN()) GHQ = Math.max(0, GHQ - 0.5); else FXQ = Math.max(0.3, FXQ * (a > 30 ? 0.7 : 0.85)); if (FXQ <= 0.3 && a > 31 && a < 36 && clock > FQ.no) { if (++FQ.k >= 8) { FQ.k = 0; FQ.cap = 1; FXQ = GHQ = 1; } } else FQ.k = 0; }
+  else if (a < (FQ.cap ? 36 : 17.5)) { FQ.k = 0; if (FXQ < 1) FXQ = Math.min(1, FXQ + 0.06); else GHQ = Math.min(1, GHQ + 0.1); } }   /* 느려지면 남의 스킬 효과부터 줄이고(GHQ), 그래도 느릴 때만 내 것(FXQ)을 줄인다 */
 const bigFx = () => SOBJ.some(o => o.t === 'hole' || o.t === 'bliz' || o.t === 'pillar' || o.t === 'tornado') || fx.some(o => o.t === 'judge' || o.t === 'meteor' || o.t === 'mshow');
 function gqTick(ms) { fxqTick(ms); if (GQ.v || clock < GQ.hold || ms > 250 || bigFx()) { GQ.n = GQ.s = 0; return; } GQ.s += ms; if (++GQ.n < 90) return; const avg = GQ.s / GQ.n; GQ.n = GQ.s = 0;
-  if (avg > 30 && GQ.auto > 0.4) { const was = DPR; GQ.auto = Math.max(0.4, GQ.auto * 0.8); try { localStorage.setItem(GQ.key + 'a', GQ.auto.toFixed(3)); } catch (e) {} resize(); GQ.hold = clock + (DPR === was ? 1 : 5); } }
+  if (avg <= 30) GQ.a0 = 0;   /* fast enough: a cut made for it stays */
+  else if (GQ.auto <= 0.4 && GQ.a0 && avg > GQ.a0 * 0.9) { GQ.auto = GQ.q0; GQ.a0 = 0; GQ.no = clock + 3600; try { localStorage.setItem(GQ.key + 'a', GQ.auto.toFixed(3)); } catch (e) {} resize(); GQ.hold = clock + 5; }   /* cut to the bottom and no faster: it was never the number of pixels */
+  else if (GQ.auto > 0.4 && clock > GQ.no) { if (!GQ.a0) { GQ.a0 = avg; GQ.q0 = GQ.auto; } const was = DPR; GQ.auto = Math.max(0.4, GQ.auto * 0.8); try { localStorage.setItem(GQ.key + 'a', GQ.auto.toFixed(3)); } catch (e) {} resize(); GQ.hold = clock + (DPR === was ? 1 : 5); } }
 // PC hotbar: centred, but moved right of the chat box when the two would overlap (and kept on screen)
 function dockFit() { const a = document.querySelector('.act'), c = document.querySelector('.chat'); if (!a) return; a.style.left = ''; if (!UI.pc || !c) return;
   const ra = a.getBoundingClientRect(), rc = c.getBoundingClientRect(); if (ra.left >= rc.right + 12) return;
@@ -6551,7 +6559,7 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'fs') { FS.toggle(); }
   else if (k === 'inst') INST.go();
   else if (k === 'keep') { KEEP.press(); KEEP.tick(); }
-  else if (k === 'gq') { GQ.v = (GQ.v + 1) & 3; GQ.auto = 1; GQ.hold = clock + 5; try { localStorage.setItem(GQ.key, GQ.v); localStorage.removeItem(GQ.key + 'a'); } catch (err) {} resize(); openDlg('settings'); toast(['자동: 기기 성능에 맞춰 해상도를 조절합니다', '높음: 가장 선명하지만 무거워요', '보통: 선명함과 속도의 균형', '낮음: 가장 부드럽게 움직여요'][GQ.v]); }
+  else if (k === 'gq') { GQ.v = (GQ.v + 1) & 3; GQ.auto = 1; GQ.a0 = GQ.no = 0; GQ.hold = clock + 5; try { localStorage.setItem(GQ.key, GQ.v); localStorage.removeItem(GQ.key + 'a'); } catch (err) {} resize(); openDlg('settings'); toast(['자동: 기기 성능에 맞춰 해상도를 조절합니다', '높음: 가장 선명하지만 무거워요', '보통: 선명함과 속도의 균형', '낮음: 가장 부드럽게 움직여요'][GQ.v]); }
   else if (k === 'bgm' || k === 'sfx') { SND.cycle(k); openDlg('settings'); }
   else if (k === 'rechar') { save(); saveFlush(); const ss = ACC.sess(); if (ss) { ss.cid = null; ACC.setSess(ss); } location.reload(); }
   else if (k === 'logout') { save(); saveFlush(); if (ONL) { ONL.push(S.cid, 1); ONL.logout(); } ACC.setSess(null); ACC.setAuto(null); location.reload(); } });
