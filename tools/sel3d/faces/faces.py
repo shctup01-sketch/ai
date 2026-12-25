@@ -43,7 +43,7 @@ def paint(id):
     def tint(k,q): C[:]=C*(1+k[...,None]*(np.array(q)-1))
     man=f['man']; cx=f['c']
     # nose: wings and nostrils; then the lips
-    nx,ny,nw=f['n']; q=.62 if not man else .72; on(sum(stroke(curve([(nx+s*nw*.46,ny+.2),(nx+s*nw*.72,ny+1.1),(nx+s*nw*.9,ny)]),[.6,1.4,.5],.3) for s in(1,-1)),[112,58,52],q); tint(bl(nx,ny-1.4,nw*1.05,1.9),[.92,.82,.8]); on(sum(stroke(curve([(nx+s*nw*1.02,ny+.4),(nx+s*nw*1.18,ny+3.2),(nx+s*nw*1.08,ny+6.4)]),[.4,.8,.2],.5) for s in(1,-1)),[172,108,100],.5); tint(sum(bl(nx+s*nw*.98,ny+9,2.4,8) for s in(1,-1)),[.95,.89,.87]); tint(bl(nx,ny+12,2.6,13),[1.025,1.03,1.03])
+    nx,ny,nw=f['n']; q=.62 if not man else .72; on(sum(stroke(curve([(nx+s*nw*.46,ny+.2),(nx+s*nw*.72,ny+1.1),(nx+s*nw*.9,ny)]),[.6,1.4,.5],.3) for s in(1,-1)),[112,58,52],q); tint(bl(nx,ny-1.4,nw*1.05,1.9),[.92,.82,.8]); on(sum(stroke(curve([(nx+s*nw*1.02,ny+.4),(nx+s*nw*1.18,ny+3.2),(nx+s*nw*1.08,ny+6.4)]),[.4,.8,.2],.5) for s in(1,-1)),[172,108,100],.5 if man else .12); tint(sum(bl(nx+s*nw*.98,ny+9,2.4,8) for s in(1,-1)),[.95,.89,.87]); tint(bl(nx,ny+12,2.6,13),[1.025,1.03,1.03])
     mx,hw,ln,co,up,lo=m; P=lambda t,y:(mx+t*hw,y); h=up-ln; cu=curve([P(-1,co),P(-.62,ln+h*.62),P(-.23,up),P(0,up-h*.32),P(.23,up),P(.62,ln+h*.62),P(1,co)]); md=curve([P(1,co),P(.62,ln+.1),P(.26,ln+.45),P(0,ln-.35),P(-.26,ln+.45),P(-.62,ln+.1),P(-1,co)]); lw=curve([P(1,co),P(.62,ln+(lo-ln)*.6),P(.27,lo+.2),P(0,lo),P(-.27,lo+.2),P(-.62,ln+(lo-ln)*.6),P(-1,co)])
     s0=.55 if man else .35; on(poly(cu+md,s0),f['lu'],f['la']); L=poly(md[::-1]+lw,s0+.15); on(L,f['ll'],f['la']); tint(poly(md[::-1]+lw,.4)*np.clip((lo+3-Y)/3,0,1),[.93,.87,.87]); on(bl(mx-.8,(ln+lo)/2-.2,hw*.36,1.2),[252,212,204],.22 if man else .5); on(stroke(md,[.35]+[.75]*(len(md)-2)+[.35],.16),[104,44,42],.8); on(sum(bl(mx+q*hw*1.01,co,1.3,1.) for q in(1,-1)),[140,80,72],.42); tint(bl(mx,lo-2.4,hw*.45,1.5),[.93,.87,.85])
     for s in (1,-1):
@@ -71,6 +71,9 @@ def assign(id,skin,feat):
     lipz=ms(((np.abs(x1+f['c']-f['m'][0])<f['m'][1]+2)&(y1<f['m'][4]+2)&(y1>f['m'][5]-2))*1.); eyez=np.where(lipz>.02,0,ft); fc=(H[I].mean(1)>.4)&(n>0)&(fn[:,2]>.05)&(vis>.08); T|=fc&(lipz>.02)&(np.abs(up)<9)|fc&(eyez>.02)&(up>-14)&np.where(yy<e[1][1]+2.5,(up<4.8)&(np.abs(cx)<e[2][0]+3),(up<EY)&(sk>.35)|(up<.9)&(np.abs(cx)<f['b'][3][0]-3)&(yy<f['b'][2][1]+3)); print(id,'eye tris left out',(fc&(eyez>.3)&~T).sum(),np.sort(up[fc&(eyez>.3)&~T]).round(1)[:12])
     # normals: evened over the face by place
     k=np.round(P*2e4).astype(np.int64); _,pl=np.unique(k,axis=0,return_inverse=True); pl=pl.ravel(); M=pl.max()+1; J=pl[I]; Q=(H[I].mean(1)>.4)&(fn[:,2]>-.1); nr=np.zeros((M,3)); 
+    for _ in range(3):   # small pieces left over inside the painted face go with it
+        pt=np.zeros(M,bool); pt[J[T].ravel()]=True; cq=P[I].mean(1)*1000; T|=(H[I].mean(1)>.4)&pt[J].all(1)&(fn[:,2]>-.35)&(ar*5e5<60)&(np.abs(cq[:,0]-f['c'])<46)&(cq[:,1]-cy*1000<top)&(np.abs(np.where(n>0,up,0))<6)
+
     for j in range(3): np.add.at(nr,J[Q][:,j],fn[Q]*ar[Q][:,None])
     nr/=np.maximum(np.linalg.norm(nr,axis=1,keepdims=True),1e-12)
     for _ in range(3):
