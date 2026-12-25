@@ -1150,6 +1150,9 @@ body.pc #game { cursor: default; }
 #gate .gdl dt, #gate .gst6 i, #gate .gstat { color: #a99d86; }
 /* phones: all six abilities stay in sight on the create screen, and the stars keep clear of the names */
 @media (max-height: 460px) { .gbar .gnm { display: flex; justify-content: center; align-items: baseline; gap: 9px; white-space: nowrap; line-height: 16px; } .gbar .gnm b { font-size: 15px; line-height: 16px; letter-spacing: .06em; } .gbar .gnm em { margin: 0; font-size: 11px; line-height: 16px; letter-spacing: .06em; } .gbar .gbig { margin-top: 4px; } #gKit .gsub:nth-of-type(2), #gKit .geq { display: none; } #gMakeF .grole { flex-wrap: nowrap; margin: 0 0 4px; gap: 3px; } #gMakeF .grole i { white-space: nowrap; padding: 1px 4px; } #gMakeF .grole .gdf { padding: 1px 0; letter-spacing: 0; } #gMakeF .grole .gdf b { display: none; } #gMakeF .gdesc { font-size: 10px; line-height: 1.38; margin-bottom: 5px; } #gMakeF .gstat { gap: 1px 10px; margin-bottom: 4px; line-height: 13px; } #gMakeF .gct { margin-bottom: 4px; } #gMakeF .gsub { margin: 0 0 3px; line-height: 11px; } #gMakeF .gsk { margin-bottom: 6px; } #gMakeF .gsk span { width: 25px; } #gMakeF .gsk u { display: none; } #gMakeF .gscroll { -webkit-mask-image: linear-gradient(#000 calc(100% - 9px), transparent); mask-image: linear-gradient(#000 calc(100% - 9px), transparent); } #gCls .gcb b { letter-spacing: .06em; } #gCls .gcb u { top: 5px; right: 7px; font-size: 8px; letter-spacing: 0; } }
+/* the pictures of the skills stay in sight on every phone: their heading stands beside them; on the lowest screens the class name (already large in the middle) makes room */
+@media (max-height: 460px) { #gKit { display: flex; align-items: center; gap: 8px; } #gMakeF #gKit .gsub { margin: 0; width: 21px; white-space: normal; letter-spacing: 0; line-height: 12px; font-size: 10px; } #gKit .gsub::after { display: none; } #gMakeF #gKit .gsk { margin: 2px 0; } #gMakeF .gdesc { line-height: 1.33; } #gMakeF .gart { display: none; } }
+@media (max-height: 380px) { #gMakeF h4 { display: none; } #gMakeF .gnmin { margin: 3px 0 2px !important; } #gMakeF .gmsg { margin-bottom: 2px !important; min-height: 14px; } }
 #gate .gslot.sel, #gate .gsv.sel { border-image-source: url(sel3d/ui/edge_on.webp); }
 </style>
 </head>
@@ -1291,7 +1294,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 378;
+const CELL = 80, AX = 40, AY = 60, V = 379;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
