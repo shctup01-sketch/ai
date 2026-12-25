@@ -8,6 +8,10 @@ const itemFile = (body, k) => k === 'staff' ? 'st-app' : /^archer/.test(body) &&
 // metres a second of each walk (measured on the planted foot), so nobody skates; how dark the materials are set (as in tools/autorig/studio_jobs.py)
 const WALK = { knight_m: 1.56, knight_f: 1.61, archer_m: 1.65, archer_f: 1.71, mage_m: 1.84, mage_f: 1.88, druid_m: 1.85, druid_f: 1.49 }, DARK = { knight: 0.95, archer: 0.86, mage: 0.88, druid: 0.88 };
 
+// how they carry themselves at rest, laid over the idle motion only (never over a blow): turn: the body, so that the weapon stands beside it and not before face and chest; look: the head back to the
+// one who watches; up: the chin; curl: the fingers of the empty hand, loosely bent. Radians
+const REST = { knight_m: { up: 0.16 }, archer_m: { turn: 0.72, look: -0.52, up: 0.05 }, archer_f: { turn: 0.72, look: -0.52, up: 0.08 }, mage_m: { turn: 0.5, look: -0.36 }, druid_f: { turn: -0.66, look: 0.16 }, druid_m: { curl: ['Left', 0.4] } };
+
 const NOISE = `float dH(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); } float dN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
   return mix(mix(mix(dH(i), dH(i+vec3(1,0,0)), f.x), mix(dH(i+vec3(0,1,0)), dH(i+vec3(1,1,0)), f.x), f.y), mix(mix(dH(i+vec3(0,0,1)), dH(i+vec3(1,0,1)), f.x), mix(dH(i+vec3(0,1,1)), dH(i+vec3(1,1,1)), f.x), f.y), f.z); }`;
 // uD: 0 = there, 1 = gone (burnt away from the feet up in grains with a glowing edge); uR: moonlight on the outline; uF: a flash over everything
@@ -59,12 +63,17 @@ export function cast(ctx) { const { GL, base, aniso, small } = ctx, ask1 = ctx.a
     const X = { root, p, U, meshes, main, tip, heel, bow: BW, set: p.set, bone, dur: n => A[n] ? A[n].getClip().duration : 0, has: n => !!A[n], walkV: WALK[p.body] || 1.35,
       play(n, o = {}) { const a = A[n]; if (!a) return 0; const c = a.getClip(), old = cur; a.reset(); a.enabled = true; a.setEffectiveTimeScale(o.speed || 1); a.setEffectiveWeight(1); if (o.once) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } else a.setLoop(THREE.LoopRepeat, Infinity); a.time = (o.from || 0) * c.duration; a.play(); if (old && old !== a) a.crossFadeFrom(old, o.fade == null ? 0.25 : o.fade, false); cur = a; once = o.once ? { a, n, f: o.then, sp: o.speed || 1 } : null; return (1 - (o.from || 0)) * c.duration / (o.speed || 1); },
       at: () => cur ? [cur.getClip().name, cur.time / cur.getClip().duration] : ['', 0],
-      update(dt) { mx.update(dt); if (once && once.a.time >= once.a.getClip().duration * 0.985 - 0.02) { const f = once.f; once = null; X.play('idle', { fade: 0.4 }); if (f) f(); }
+      rest: 0, turn: 0, update(dt) { for (const [b, q] of held) b.quaternion.copy(q); mx.update(dt); /* the mixer writes only what has changed: what was laid over is taken off first */
+        if (RS && (X.rest > 0.001)) { const w = X.rest * X.rest * (3 - 2 * X.rest); X.turn = (RS.turn || 0) * w; for (const h of held) h[1].copy(h[0].quaternion); root.updateMatrixWorld(true); if (RS.look || RS.up) { const r = V(1, 0, 0).applyQuaternion(root.getWorldQuaternion(_r)).setY(0).normalize(); for (const b of [bone('Neck'), bone('Head')]) if (b) { swing(b, UP, (RS.look || 0) * w * 0.5); swing(b, r, -(RS.up || 0) * w * 0.5); } }
+          if (RS.curl) for (const b of FG) b.rotateZ(-RS.curl[1] * w); } else X.turn = 0; if (once && once.a.time >= once.a.getClip().duration * 0.985 - 0.02) { const f = once.f; once = null; X.play('idle', { fade: 0.4 }); if (f) f(); }
         U.uY.value = root.getWorldPosition(_q).y; if (BW) string(); const sh = U.uD.value < 0.5 && !X.plain; if (X.shade !== sh) { X.shade = sh; for (const m of meshes) m.castShadow = X.shade; }
         (root.parent || root).updateMatrixWorld(true); for (const f of skin) f(); },
       ends(a, b) { main.updateWorldMatrix(true, false); a.copy(heel).applyMatrix4(main.matrixWorld); b.copy(tip).applyMatrix4(main.matrixWorld); },
       free() { mx.stopAllAction(); if (BW) BW.w.removeFromParent(); root.traverse(n => { if (n.isMesh) { n.geometry.dispose(); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) if (n.material[k]) n.material[k].dispose(); n.material.dispose(); if (n.skeleton) n.skeleton.dispose(); } }); } };
-    const _q = V();
+    const _q = V(), _r = new THREE.Quaternion(), _s = new THREE.Quaternion(), _t = new THREE.Quaternion(), RS = p.set && /^druid/.test(p.body) ? null : REST[p.body];
+    // a bone turned about a direction of the world
+    const swing = (b, ax, a) => { if (!a) return; b.parent.getWorldQuaternion(_s); _t.setFromAxisAngle(ax, a); b.quaternion.premultiply(_s.clone().invert().multiply(_t).multiply(_s)); b.updateMatrixWorld(true); };
+    const FG = RS && RS.curl ? ['Index', 'Middle', 'Ring', 'Pinky'].flatMap(f => [1, 2, 3].map(i => bone(RS.curl[0] + 'Hand' + f + i))).filter(Boolean) : [], held = RS ? [bone('Neck'), bone('Head'), ...FG].filter(Boolean).map(b => [b, b.quaternion.clone()]) : [];
     // arrow: out of the quiver at s[0], on the string at s[1], gone at s[2]; X.loosed is called once with where from and which way
     const S1 = { atk: [0.2, 0.33, 0.69], skill: [0.175, 0.24, 0.72] }, RM = bone('RightHandMiddle1') || bone('RightHand'), RI = bone('RightHandIndex2') || RM, LM = bone('LeftHandMiddle1') || bone('LeftHand'), HP = bone('Hips'); let was = false;
     const string = () => { root.updateMatrixWorld(true); const [n, u] = X.at(), s = S1[n], mw = BW.o.matrixWorld, a = BW.T[0].clone().applyMatrix4(mw), c = BW.T[1].clone().applyMatrix4(mw), rh = WP(RM).lerp(WP(RI), 0.4), lh = WP(LM), on = s && u >= s[1] && u < s[2], has = s && u >= s[0] && u < s[2], m = on ? rh : a.clone().lerp(c, 0.5); span(BW.s1, a, m); span(BW.s2, m, c); BW.ar.visible = !!has && U.uD.value < 0.5; BW.s1.visible = BW.s2.visible = U.uD.value < 0.5;
