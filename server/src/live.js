@@ -63,7 +63,7 @@ function nearest(L, p, n, ps) { const x = p.x, z = p.z, N = L.length;
 // the rows of a snapshot, as text (the same as JSON.stringify of [id, name, look, x, z, dir, anim], [id, x, z, dir, anim] and [id, x, z, dir, anim, hp]), kept until they change
 function rowA(q) { if (q.jAv !== q.av || q.jAm !== q.mv) { q.jAv = q.av; q.jAm = q.mv; if (q.jPv !== q.av) { q.jPv = q.av; q.jP = q.id + ',' + JSON.stringify(q.nm) + ',' + JSON.stringify(q.ap); } q.jA = '[' + q.jP + ',' + q.x + ',' + q.z + ',' + q.d + ',' + q.a + ']'; } return q.jA; }
 function rowU(q) { if (q.jUm !== q.mv) { q.jUm = q.mv; q.jU = '[' + q.id + ',' + q.x + ',' + q.z + ',' + q.d + ',' + q.a + ']'; } return q.jU; }
-function rowM(m, W, tk) { if (m.jT !== tk) { m.jT = tk; m.jM = '[' + m.id + ',' + Math.round(m.x * 100) + ',' + Math.round(m.z * 100) + ',' + m.d + ',' + W.code(m) + ',' + Math.ceil(m.hp) + ']'; } return m.jM; }
+function rowM(m, W, tk) { if (m.jT !== tk) { m.jT = tk; m.jM = '[' + m.id + ',' + Math.round(m.x * 100) + ',' + Math.round(m.z * 100) + ',' + m.d + ',' + W.code(m) + ',' + Math.ceil(m.hp) + (m.chill > 0 ? ',1]' : ']'); } return m.jM; }   /* 7th: frozen stiff, only while it is */
 
 class Realm {
   constructor(id, wild) { this.id = id; this.ps = new Map(); this.grid = new Map(); this.wild = wild; }
