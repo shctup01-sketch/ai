@@ -29,7 +29,7 @@ class Wild {
   // T: Terrain · opts: { R (random), now (ms clock), ticket(cid, kill) }
   constructor(T, o = {}) {
     this.T = T; this.R = o.R || Math.random; this.now = o.now || Date.now; this.salt = o.salt === undefined ? String(Math.random()) : o.salt; this.bossT = o.bossT || null; this.openT = o.openT || 0;   /* bossT: Map type -> when it was last killed (ms), from before a restart */ this.onBossDown = o.onBossDown || null;   /* 출몰 분을 화면 쪽 계산으로 미리 알 수 없게 */ this.ticket = o.ticket || (() => null); this.onBoss = o.onBoss || null;
-    this.cells = new Map(); this.rest = new Map(); this.fixed = []; this.mobs = new Map(); this.nid = 1; this.fsl = []; this.nsl = 0; this.scanT = 0;
+    this.cells = new Map(); this.rest = new Map(); this.fixed = []; this.mobs = new Map(); this.nid = 1; this.fsl = []; this.nsl = 0; this.scanT = 0; this.sn = 0;
     const S2 = T.town.spawn || {};
     for (const k of Object.keys(MIX)) (S2[k] || []).forEach((h, i) => { const r = sfRich(h[0], h[1]), n = r < 1 ? 1 : r === 1 ? 2 : r === 2 ? 3 : 4;
       for (let q = 0; q < n; q++) { const a = sfH(i, q, k.length * 31 + 11) * 6.283, d = q ? 1.5 + sfH(i, q, 13) * 2 : 0; this.fixed.push({ x: h[0] + Math.cos(a) * d, z: h[1] + Math.sin(a) * d, type: MIX[k][(i + q * 3) % MIX[k].length], ready: 0, mob: null, k: `t:${k}:${i}:${q}`, jit: 1 }); }
@@ -42,12 +42,12 @@ class Wild {
   }
   // ---- spawn sites (sfCell + sfRoom): up to 20 per 16 m cell, as many as the zone's density and the ground's richness ask
   room(x, z) { const T = this.T; if (T.blocked(x, z, 0.55)) return false; const N = 33, H = 16, ok = new Int8Array(N * N), q = [H * N + H]; ok[H * N + H] = 1; let n = 0;
-    const wb = (X, Z) => { const r = T.red(X, Z); return r >= 0 && (r & 1) === 1; }, fr = (i, j) => { const X = x + (i - H) * 0.5, Z = z + (j - H) * 0.5; return !wb(X, Z) && !wb(X + 0.5, Z) && !wb(X - 0.5, Z) && !wb(X, Z + 0.5) && !wb(X, Z - 0.5); };
+    const wb = (X, Z) => T.solid(X, Z), fr = (i, j) => { const X = x + (i - H) * 0.5, Z = z + (j - H) * 0.5; return !wb(X, Z) && !wb(X + 0.5, Z) && !wb(X - 0.5, Z) && !wb(X, Z + 0.5) && !wb(X, Z - 0.5); };
     while (q.length) { const c = q.pop(), i = c % N, j = (c / N) | 0; n++; if (n >= 300 || i === 0 || j === 0 || i === N - 1 || j === N - 1) return true;
       for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) { const e = b * N + a; if (ok[e]) continue; ok[e] = 1; if (fr(a, b)) q.push(e); } }
     return false; }
   cell(cx, cz) {
-    const key = cx + ',' + cz; let c = this.cells.get(key); if (c) return c; const C = SF.C, T = this.T; c = { cx, cz, s: [] };
+    const key = cx + ',' + cz; let c = this.cells.get(key); if (c) { c.u = this.sn; return c; } const C = SF.C, T = this.T; c = { cx, cz, s: [], u: this.sn };
     if (T.red((cx + 0.5) * C, (cz + 0.5) * C) >= 0) { const rich = sfRich((cx + 0.5) * C, (cz + 0.5) * C);
       for (let q = 0; q < 20; q++) { const x = (cx + sfH(cx, cz, q * 2 + 1)) * C, z = (cz + sfH(cx, cz, q * 2 + 2)) * C, r = T.red(x, z); if (r < 0 || (r & (x > 6000 ? 1 : 3))) continue;
         const Z = T.zoneAt(x, z); if (!Z || !Z.m || Z.lk || inOld(x, z, -12)) continue;   /* a closed ground has no monsters */
@@ -84,7 +84,7 @@ class Wild {
   // wake the sites round each player: as one arrives (a jump of over 20 m) everything not right beside them fills in,
   // afterwards a site comes back only out of sight (22 m or more from everyone)
   scan(ps) {
-    const now = this.now() / 1000, C = SF.C, seen = new Map(); if (!this.pg || this.pgFor !== ps) { this.grid(ps); this.pgFor = ps; }
+    const now = this.now() / 1000, C = SF.C, seen = new Map(); this.sn++; if (!this.pg || this.pgFor !== ps) { this.grid(ps); this.pgFor = ps; }
     for (const p of ps) {
       const px = p.x / 100, pz = p.z / 100, fill = now < (p.fillT || 0);
       const sites = this.fixed.filter(s => Math.abs(s.x - px) < SF.R + 2 && Math.abs(s.z - pz) < SF.R + 2), i0 = Math.floor((px - SF.R) / C), i1 = Math.floor((px + SF.R) / C), j0 = Math.floor((pz - SF.R) / C), j1 = Math.floor((pz + SF.R) / C);
@@ -93,7 +93,8 @@ class Wild {
         let dmin = seen.get(s); if (dmin === undefined) seen.set(s, dmin = this.nearD(s.x, s.z, 22)); if (dmin < (fill ? 9 : 22)) continue;   /* the nearest player, found once per site and scan */
         this.spawn(s, !fill && !p.dead && !p.safe ? p : null); }
     }
-    if (this.cells.size > 4000) for (const [k, c] of this.cells) if (!c.s.some(s => s.mob)) this.cells.delete(k);
+    /* squares nobody has been near for a minute (120 scans) go. Those round 160 hunters far from each other are more than 4,000: thrown away at every scan, they were worked out anew at the next */
+    if (this.cells.size > 4000 && this.sn % 20 === 0) for (const [k, c] of this.cells) if (c.u < this.sn - 120 && !c.s.some(s => s.mob)) this.cells.delete(k);
     if (this.rest.size > 20000) for (const [k, t] of this.rest) if (t < now) this.rest.delete(k);
   }
   // ---- what a player sees of a monster's attack: hit chance by level / AC / evasion (mobHitChance), then damage
