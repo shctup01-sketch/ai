@@ -4720,15 +4720,18 @@ function drawSpR(it, R, c) { const s = anS(it), pg = spImg(s, 1); if (!pg) retur
 // The surf along the baked waterline: each wave's swash runs up the sand and drains back (fast up, slow down, a different reach every wave),
 // leaving a dark wet sheen and a line of lace at its high point; swell lines roll in from offshore and break into it; glints wink in the shallows.
 // Drawn at the art's own pixel size into a view-sized canvas and blitted unsmoothed, so it reads as 2D pixel water, not a smooth overlay.
-let SEA = null;
+let SEA = null; const SEAM = 12;
 const hsh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 // rocks standing in the surf are part of the painted ground, so the surf would be drawn across them: wherever the strip around the waterline
 // is blocked (a rock sits there) the surf fades out along the shore (SQ: 1 = open beach, 0 = rock)
 function drawSea() { const sh = MAP.shore; if (!sh || !sh.length) return; const ws = MAP.ws || 1.4, M = 320;
   let i0 = -1, i1 = -1; for (let i = 0; i < sh.length; i += 4) { const X = sx(sh[i][0]), Y = sy(sh[i][1]); if (X > cam.x - M && X < cam.x + VW + M && Y > cam.y - M && Y < cam.y + VH + M) { if (i0 < 0) i0 = i; i1 = i; } }
   if (i0 < 0) return; i0 = Math.max(0, i0 - 4); i1 = Math.min(sh.length - 1, i1 + 4);
-  const W = Math.ceil(VW) + 2, H = Math.ceil(VH) + 2; if (!SEA || SEA.width !== W || SEA.height !== H) { SEA = document.createElement('canvas'); SEA.width = W; SEA.height = H; SEA.x = SEA.getContext('2d'); }
-  const c = SEA.x, ox = Math.floor(cam.x), oy = Math.floor(cam.y), PX = MAP.PPM * ws; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); c.lineCap = 'round'; c.lineJoin = 'round';
+  /* the surf is some four hundred brush strokes, near the shore the dearest thing on the screen. It creeps a third of a pixel a frame, so it is painted thirty times a second (never
+     less: at 30 frames a second, every frame), onto a picture a little larger than the view (SEAM), and laid at its place in the world in between: a moving camera never sees it lag */
+  const W = Math.ceil(VW) + 2 + SEAM * 2, H = Math.ceil(VH) + 2 + SEAM * 2; if (!SEA || SEA.width !== W || SEA.height !== H) { SEA = document.createElement('canvas'); SEA.width = W; SEA.height = H; SEA.x = SEA.getContext('2d'); SEA.t = -9; }
+  if (clock - SEA.t < 0.03 && clock >= SEA.t && cam.x >= SEA.ox && cam.y >= SEA.oy && cam.x + VW <= SEA.ox + W && cam.y + VH <= SEA.oy + H) { g.drawImage(SEA, SEA.ox, SEA.oy); return; }
+  const c = SEA.x, ox = Math.floor(cam.x) - SEAM, oy = Math.floor(cam.y) - SEAM, PX = MAP.PPM * ws; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); c.lineCap = 'round'; c.lineJoin = 'round';
   const P = (i, d) => { const p = sh[i]; return [sx(p[0] + p[2] * d * ws) - ox, sy(p[1] + p[3] * d * ws) - oy]; };   // d: metres inland of the waterline
   const T = 7.5, n = i1 - i0 + 1, F = new Float32Array(n), A = new Float32Array(n), U = new Float32Array(n), PH = new Float32Array(n);
   for (let k = 0; k < n; k++) { const i = i0 + k, s = i * 0.5, ph = clock / T - s * 0.004 + 0.25 * Math.sin(s * 0.031) + 0.15 * Math.sin(s * 0.083 + 1), cy = Math.floor(ph), u = ph - cy;
@@ -4768,7 +4771,7 @@ function drawSea() { const sh = MAP.shore; if (!sh || !sh.length) return; const 
     if (x1 > x0 && y1 > y0) { c.setTransform(1, 0, 0, 1, -ox, -oy); c.globalCompositeOperation = 'destination-out'; for (const it of query(x0, x1, y0, y1, -1e9)) drawSp(it, c); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0); } }
   // the jetty deck is painted into the ground: no surf over its planks (town.json nosurf, pack.py)
   if (MAP.nosurf) { c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; for (const pl of MAP.nosurf) { c.beginPath(); pl.forEach((q, k) => { const x = sx(q[0]) - ox, y = sy(q[1]) - oy; k ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); c.fill(); } c.globalCompositeOperation = 'source-over'; }
-  g.drawImage(SEA, ox, oy); }
+  SEA.t = clock; SEA.ox = ox; SEA.oy = oy; g.drawImage(SEA, ox, oy); }
 // windmill sails: the sail plane projects through one fixed affine (u, v = world px per metre across and up the plane), so turning them in 2D is exact
 const SAIL = {};
 function drawSails(M) { const R = M.R, [hx, hy] = M.px, [ux, uy] = M.u, [vx, vy] = M.v, ext = R * (Math.hypot(ux, uy) + Math.hypot(vx, vy)) * 0.75 + 6;
