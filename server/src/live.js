@@ -22,6 +22,9 @@ const VERSION = 1;
 const CELL = 40;                 // m, grid cell
 const VIEW_X = 56, VIEW_Z = 72;  // m, half extents of what a client draws (a little over the screen at the widest zoom)
 const MAX_SEEN = 80;             // nearest players sent to one client
+// A client says how far it shows anything at all (vw: its screen or its little map, whichever reaches farther, and a few metres). Whoever moves beyond that is told of at a quarter of
+// the pace, each on a tick of its own; coming and going, looks, skills, bosses and everything within it stay at ten a second. A client that says nothing is sent everything as before
+const FAR_MASK = 3;
 const SAY_R = 30;                // m, "nearby" chat reach
 const CHAT_CTRL = /[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e]/g;
 const CHAT_MAX = 80;
@@ -115,7 +118,7 @@ class Live {
   // a new socket (already upgraded): it has HELLO_TIMEOUT to say hi
   conn(ws, ip) {
     const now = Date.now() / 1000, c = this.cfg;
-    const p = { ws, ip, id: 0, acc: null, cid: null, nm: '', realm: null, x: 0, z: 0, d: 0, a: 0, ap: null, sn: new Int32Array(256), sl: 0, mv: 0, av: 0, cell: null, seen: new Map(),
+    const p = { ws, ip, id: 0, acc: null, cid: null, nm: '', realm: null, x: 0, z: 0, d: 0, a: 0, ap: null, vwx: 1e9, vwz: 1e9, sn: new Int32Array(256), sl: 0, mv: 0, av: 0, cell: null, seen: new Map(),
       last: now, alive: true, bucket: new Bucket(c.MSG_RATE || 30, c.MSG_BURST || 60, now), chat: new Bucket(1, 4, now), shout: new Bucket(0.2, 2, now), lastChat: '', drops: 0, mseen: new Map(), mn: new Int32Array(384), hits: new Bucket(c.HIT_RATE || 40, c.HIT_BURST || 120, now), def: { ac: 10, ev: 0, dr: 0, mr: 0, lv: 1 }, cap: 0, dead: false, safe: false, mvT: 0, fillT: 0 };
     this.all.add(p);
     p.helloT = setTimeout(() => { if (!p.id) ws.close(4001, 'hello timeout'); }, (c.HELLO_TIMEOUT_S || 10) * 1000);
@@ -154,6 +157,7 @@ class Live {
     if (m.t === 'ap') { const a = cleanAp(m, p.ap.lk); if (a.mo !== (p.morS || '')) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* a new shape: look at what the server saved, never at what the client says */
       if (a.fm && !(p.fmS && p.fmS.has(a.fm))) { if (now - (p.fmT || 0) >= 2) { p.fmT = now; const row = this.db.char(p.cid); if (row) this.capSet(p, row); } if (!(p.fmS && p.fmS.has(a.fm))) a.fm = ''; }   /* a druid's shape is shown only with the skill learned and a two-handed weapon saved in hand */
       a.mo = p.morS || ''; a.pk = p.pk | 0; p.ap = a; p.av++; return; }
+    if (m.t === 'vw') { const x = num(m.x, 1e6), z = num(m.z, 1e6); if (x != null && z != null) { p.vwx = Math.max(3000, x); p.vwz = Math.max(3000, z); } return; }   /* cm, half extents */
     if (m.t === 'chat') return this.chat(p, m, now);
     if (m.t === 'h') return this.hits(p, m, now);
     if (m.t === 'ph') return this.pvpHit(p, m, now);
@@ -373,12 +377,12 @@ class Live {
       let A = '', U = '', C = '', n = 0; const R = p.gone || []; p.gone = null;
       let SN = p.sn; for (let vi = 0; vi < vis.length; vi++) { const q = vis[vi]; n++; const k = q.sl << 2;
         if (k >= SN.length || SN[k] !== q.id) { if (k >= SN.length) { const o = SN; SN = p.sn = new Int32Array((k + 4) * 2); SN.set(o); } A += (A ? ',' : '') + rowA(q); SN[k] = q.id; SN[k + 1] = q.mv; SN[k + 2] = q.av; SN[k + 3] = now; p.seen.set(q.id, k); }
-        else { SN[k + 3] = now; if (SN[k + 2] !== q.av) { A += (A ? ',' : '') + rowA(q); SN[k + 2] = q.av; SN[k + 1] = q.mv; } else if (SN[k + 1] !== q.mv) { U += (U ? ',' : '') + rowU(q); SN[k + 1] = q.mv; } }
+        else { SN[k + 3] = now; if (SN[k + 2] !== q.av) { A += (A ? ',' : '') + rowA(q); SN[k + 2] = q.av; SN[k + 1] = q.mv; } else if (SN[k + 1] !== q.mv && (((now + q.id) & FAR_MASK) === 0 || Math.abs(q.x - p.x) <= p.vwx && Math.abs(q.z - p.z) <= p.vwz)) { U += (U ? ',' : '') + rowU(q); SN[k + 1] = q.mv; } }
         if (q.csT === now) C += (C ? ',' : '') + '[' + q.id + ',' + q.cs[0] + ',' + q.cs[1] + ',' + q.cs[2] + ']'; }
       if (p.seen.size > n) for (const [id, k] of p.seen) if (SN[k + 3] !== now) { p.seen.delete(id); SN[k] = 0; R.push(id); }
       let o = ''; if (A) o += ',"a":[' + A + ']'; if (U) o += ',"u":[' + U + ']'; if (R.length) o += ',"r":[' + R.join() + ']'; if (C) o += ',"c":[' + C + ']';
       if (r.wild) { let MA = '', MU = '', k = 0, MN = p.mn; const MR = [], W = r.wild;
-        for (const mob of W.near(p)) { k++; const j = mob.sl * 3; if (j >= MN.length || MN[j] !== mob.id) { if (j >= MN.length) { const b = MN; MN = p.mn = new Int32Array((j + 3) * 2); MN.set(b); } MA += (MA ? ',' : '') + JSON.stringify(W.row(mob)); MN[j] = mob.id; MN[j + 1] = mob.mv; MN[j + 2] = now; p.mseen.set(mob.id, j); } else { MN[j + 2] = now; if (MN[j + 1] !== mob.mv) { MU += (MU ? ',' : '') + rowM(mob, W, now); MN[j + 1] = mob.mv; } } }
+        for (const mob of W.near(p)) { k++; const j = mob.sl * 3; if (j >= MN.length || MN[j] !== mob.id) { if (j >= MN.length) { const b = MN; MN = p.mn = new Int32Array((j + 3) * 2); MN.set(b); } MA += (MA ? ',' : '') + JSON.stringify(W.row(mob)); MN[j] = mob.id; MN[j + 1] = mob.mv; MN[j + 2] = now; p.mseen.set(mob.id, j); } else { MN[j + 2] = now; if (MN[j + 1] !== mob.mv && (((now + mob.id) & FAR_MASK) === 0 || mob.T.boss || Math.abs(mob.x * 100 - p.x) <= p.vwx && Math.abs(mob.z * 100 - p.z) <= p.vwz)) { MU += (MU ? ',' : '') + rowM(mob, W, now); MN[j + 1] = mob.mv; } } }
         if (p.mseen.size > k) for (const [id, j] of p.mseen) if (MN[j] !== id || MN[j + 2] !== now) { p.mseen.delete(id); if (MN[j] === id) MN[j] = 0; MR.push(id); }
         if (MA) o += ',"ma":[' + MA + ']'; if (MU) o += ',"mu":[' + MU + ']'; if (MR.length) o += ',"mr":[' + MR.join() + ']'; }
       if (o) this.sendText(p, '{"t":"s","tk":' + now + o + '}');

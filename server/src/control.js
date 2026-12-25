@@ -64,8 +64,15 @@ class Control {
   all(sql, ...p) { return this.d.prepare(sql).all(...p); }
   one(sql, ...p) { return this.d.prepare(sql).get(...p); }
   // once a minute (index.js): start and end what is due, and now and then look for trouble and note the day's 루엔 total
-  tick() { const t = this.now(); this.tune.tick(t); if (t - this.lastTotal >= HOUR) { this.lastTotal = t; this.total(t); } if (t - this.lastScan >= 600e3) { this.lastScan = t; this.scan(t); } }
+  tick() { const t = this.now(); this.tune.tick(t); if (t - this.lastTotal >= HOUR) { this.lastTotal = t; this.totalSoft(t); } if (t - this.lastScan >= 600e3) { this.lastScan = t; this.scan(t); } }
   total(t) { for (const r of this.all("SELECT srv, COALESCE(SUM(json_extract(data, '$.gold')), 0) s FROM chars GROUP BY srv")) this.d.prepare('INSERT OR REPLACE INTO ruen_total (day, srv, sum) VALUES (?, ?, ?)').run(dayOf(t), r.srv, Math.round(r.s)); }
+
+  // the same sum on the running server: a hundred characters at a time with a pause between, so that nobody's game waits for it (every save is opened: 70 ms at 5,000 characters in one go)
+  totalSoft(t) { if (this.summing) return; const by = {}; let at = 0; this.summing = 1;
+    const step = () => { let L; try { L = this.all("SELECT rowid r, srv, json_extract(data, '$.gold') g FROM chars WHERE rowid > ? ORDER BY rowid LIMIT 100", at); for (const r of L) { at = r.r; by[r.srv] = (by[r.srv] || 0) + (Number(r.g) || 0); }
+        if (L.length === 100) { setTimeout(step, 20).unref(); return; }
+        for (const s in by) this.d.prepare('INSERT OR REPLACE INTO ruen_total (day, srv, sum) VALUES (?, ?, ?)').run(dayOf(t), s, Math.round(by[s])); } catch (e) { if (!/not open/.test(e.message)) console.error('[control] total', e.message); } this.summing = 0; };
+    step(); }
 
   // ---- drops: this week against the target, what the chance is now, what is set
   drops(srv) {

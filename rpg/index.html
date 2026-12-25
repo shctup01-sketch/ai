@@ -1379,7 +1379,10 @@ if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL
     ACC.put(d); for (const cid in dt) if (keep.has(cid)) ONL.push(cid); if ((rl || ZLRL) && !Object.keys(dt).some(c => keep.has(c))) location.reload(); },
   async me() { const r = await ONL.call('GET', '/me'); if (r.s === 200) { ONL.mirror(r.j); return 1; } return r.s; },
   meta(u, keep) { if (u && ONL.tok()) ONL.call('PUT', '/me', { srv: u.srv || null, last: u.last || null }, keep); },
-  mark(cid) { ONL.setDirty(cid, Date.now() + Math.random()); if (!ONL.tm) ONL.tm = setTimeout(() => { ONL.tm = 0; ONL.push(cid); }, 4000); },
+  // Every operation (a kill, a pick-up, a purchase) carries the whole save too, so the save is sent by itself only when 4 s have gone by since the server last got one (up: when, upC: whose):
+  // the server's copy is never older than before, but on a hunt, with an operation every few seconds, the same save no longer goes up twice
+  up: -1e9, upC: '', later(cid, ms) { ONL.tm = setTimeout(() => { ONL.tm = 0; const w = ONL.upC === cid ? 4000 - (performance.now() - ONL.up) : 0; if (w > 20) ONL.later(cid, w); else ONL.push(cid); }, ms); },
+  mark(cid) { ONL.setDirty(cid, Date.now() + Math.random()); if (!ONL.tm) ONL.later(cid, 4000); },
   // send one character's save; keep: the page is going away (a keepalive request, which browsers cap at 64 KB)
   async push(cid, keep) { let raw = null; try { raw = localStorage.getItem(ACC.ck(cid)); } catch (e) {} const v = ONL.dirty()[cid]; if (!raw || !v || !ONL.tok()) return;
     if (keep && raw.length > 60000) return;
@@ -1458,11 +1461,14 @@ if (!Array.isArray(S.off)) S.off = [];
 // saving is coalesced: a crowd dying under one spell used to write the whole save to storage twice per monster in a single frame
 // (80 writes for 40 kills, a visible hitch on phones). Now many save() calls in a row make one write, at most every 0.4 s; it is
 // written at once when the page is hidden or left, and before the save is read back (ACC.get)
-const SVQ = { q: 0, t: -1e9 }; function saveFlush() { if (!SVQ.q) return; SVQ.q = 0; SVQ.t = performance.now(); save0(); } window.__svFlush = saveFlush;
+const SVQ = { q: 0, t: -1e9, j: '', c: '', la: 0 }; function saveFlush() { if (!SVQ.q) return; SVQ.q = 0; SVQ.t = performance.now(); save0(); } window.__svFlush = saveFlush;
 const save = () => { if (SVQ.q) return; SVQ.q = 1; const w = 400 - (performance.now() - SVQ.t); if (w <= 0) Promise.resolve().then(saveFlush); else setTimeout(saveFlush, w); };
 const svGone = () => { saveFlush(); if (ONL && S.cid) ONL.push(S.cid, 1); };
 addEventListener('pagehide', svGone); document.addEventListener('visibilitychange', () => { if (document.hidden) svGone(); });
-const save0 = () => { if (!S.ch || !S.cid || TRI.gone) return; if (WOK) wUpd(); S.la = Date.now(); try { if (POSOK && !P.dead && isFinite(P.x) && isFinite(P.z)) { S.px = +P.x.toFixed(2); S.pz = +P.z.toFixed(2); } } catch (e) {} try { if (ZN) S.zn = ZN.n; } catch (e) {} try { localStorage.setItem(ACC.ck(S.cid), JSON.stringify(NET_BASE ? Object.assign({}, S, NET_BASE) : S)); } catch (e) {} if (ONL) ONL.mark(S.cid); };
+const save0 = () => { if (!S.ch || !S.cid || TRI.gone) return; if (WOK) wUpd(); S.la = Date.now(); try { if (POSOK && !P.dead && isFinite(P.x) && isFinite(P.z)) { S.px = +P.x.toFixed(2); S.pz = +P.z.toFixed(2); } } catch (e) {} try { if (ZN) S.zn = ZN.n; } catch (e) {}
+  /* someone who only stands there has nothing new to save: the same save (all but the hour, la) is written, and sent, once a minute, not every four seconds */
+  const J = JSON.stringify(Object.assign({}, S, NET_BASE || null, { la: undefined })); if (J === SVQ.j && S.cid === SVQ.c && Math.abs(S.la - SVQ.la) < 60000) return;
+  try { localStorage.setItem(ACC.ck(S.cid), J.slice(0, -1) + ',"la":' + S.la + '}'); SVQ.j = J; SVQ.c = S.cid; SVQ.la = S.la; } catch (e) { SVQ.j = ''; } if (ONL) ONL.mark(S.cid); };
 // offline: Lv1~12 are set from bot play-throughs (tools/play/play1.js, a careful auto-hunting player of each class) so a level takes about 2 min at Lv1 growing steadily to
 // about 15 min at Lv10 (Lv10 after roughly 45 min); from Lv13 the formula (Lv20 21,900 · Lv30 53,400 · Lv45 130,000). Online keeps the server's curve until it is ported.
 const NEED0 = [0, 100, 300, 320, 600, 1800, 2000, 2400, 2900, 3000, 3400, 4500, 5800];   // the dip at Lv4 and the step at Lv5 even out the first quest rewards
@@ -2714,8 +2720,8 @@ function vdSet(v) { const g0 = S.vd ? (S.vd.g || 0) + S.vd.got.reduce((a, o) => 
   if (v && (v.g || 0) + v.got.reduce((a, o) => a + o.n, 0) > g0 && VDS.t) { toast('자판대 거래 성사!'); log('내 자판대에서 거래가 이루어졌습니다. 정산 · 보관함을 확인하세요.'); } }
 function vdDk() { const k = dlgKind; return k === 'vend' ? JSON.stringify(S.vd || null) : String(k).startsWith('lot:') ? JSON.stringify([VDS.by[+k.slice(4)] || null, S.vd || null]) : ''; }
 function vdSync(force) { if (!ONL || VDS.busy || (!force && Date.now() - VDS.t < 3000)) return; VDS.busy = 1;
-  svOp('vdls', {}).then(x => { VDS.busy = 0; if (!x.r) return; vdSet(x.r.vd); VDS.t = Date.now(); VDS.L = x.r.L; VDS.by = {}; for (const o of x.r.L) VDS.by[o.lot] = o;
-    const k = JSON.stringify([x.r.L.map(o => [o.lot, o.nm, o.sn, o.tier, o.ch, o.open]), S.vd ? [S.vd.lot, S.vd.tier, S.vd.nm] : 0]); if (k !== VDS.k) { VDS.k = k; mktBuild(); }
+  svStands(VDS.v).then(x => { VDS.busy = 0; if (!x.r) return; VDS.t = Date.now(); if (!x.r.same) { vdSet(x.r.vd); VDS.v = x.r.v; VDS.L = x.r.L; VDS.by = {}; for (const o of x.r.L) VDS.by[o.lot] = o; }
+    const k = JSON.stringify([VDS.L.map(o => [o.lot, o.nm, o.sn, o.tier, o.ch, o.open]), S.vd ? [S.vd.lot, S.vd.tier, S.vd.nm] : 0]); if (k !== VDS.k) { VDS.k = k; mktBuild(); }
     if ($('modal').classList.contains('on') && (dlgKind === 'vend' || String(dlgKind).startsWith('lot:'))) { const dk = vdDk(); if (dk !== VDS.dk && !$('vdPr') && !$('vdBp') && !(VD.tab === 'set' && dlgKind === 'vend')) { VDS.dk = dk; openDlg(dlgKind); } } }); }
 // one stand op: the server answers with my stand (vd) or the stand I traded with (st); then the window is drawn again
 function vdGo(op, a, ok) { return svOp(op, a).then(x => { if (x.err) { toast(VDERR[x.err] || SVERR[x.err] || '서버가 거절했어요'); VDS.t = 0; vdSync(1); return; }
@@ -3251,8 +3257,13 @@ const SV = { q: Promise.resolve(), n: 0, kq: [], kT: 0, tr: 0, trT: 0 };
 const SVERR = { shop_shut: '캐시 상점은 시험 기간에 이용할 수 없어요', compass: '그 던전의 마법나침반을 지녀야 합니다', tm_full: '더 기억할 수 없습니다', tm_bad: '그 자리로는 갈 수 없습니다', no_mark: '축복의 순간이동 주문서가 없습니다', no_book: '「변신의 서」를 가진 캐릭터만 쓸 수 있어요', bad_form: '변신할 수 없는 모습이에요', low_level: '레벨이 모자라요', gold: '루엔이 부족합니다', full: '가방이 가득 찼습니다', cash: '캐시가 부족해요', limit: '더 살 수 없는 상품이에요', not_sold: '상점에서 팔지 않는 물건이에요', no_scroll: '강화 주문서가 없습니다', mats: '재료가 부족합니다', max: '가방이 최대로 확장되었습니다', net: '서버와 연결되지 않아요. 잠시 뒤 다시 해 주세요', auth: '로그인이 만료되었어요. 다시 로그인해 주세요' };
 const svErr = r => toast(SVERR[r.err] || '서버가 거절했어요 (' + r.err + ')');
 function svOp(op, a) { if (!ONL || !S.cid) return Promise.resolve({ err: 'net' }); if (op !== 'pick') PKB = null;   /* what is asked for after this goes after it */ SV.n++; const cid = S.cid;
-  const p = SV.q.then(async () => { try { const r = await ONL.call('POST', '/op/' + cid, JSON.stringify({ op, a, data: S })); if (r.s === 200 && r.j) { if (r.j.g && S.cid === cid) svApply(r.j.g); return r.j; } return { err: r.s === 401 ? 'auth' : r.s === 429 ? 'slow' : 'net' }; } finally { SV.n--; } });
+  const p = SV.q.then(async () => { try { const t0 = performance.now(), r = await ONL.call('POST', '/op/' + cid, JSON.stringify({ op, a, data: S })); if (r.s === 200 && r.j) { ONL.up = t0; ONL.upC = cid; if (r.j.g && S.cid === cid) svApply(r.j.g); return r.j; } return { err: r.s === 401 ? 'auth' : r.s === 429 ? 'slow' : 'net' }; } finally { SV.n--; } });
   SV.q = p.catch(() => {}); return p; }
+// the stands of the market, asked every three seconds while one is in it: no save goes up, and the list comes only when something in it changed (v: the mark of the one here). In turn with the
+// operations, as before; a server that does not know the question yet is asked the old way
+function svStands(v) { if (!ONL || !S.cid) return Promise.resolve({ err: 'net' }); const cid = S.cid;
+  const p = SV.q.then(() => ONL.call('GET', '/stands/' + cid + (v ? '?v=' + v : ''))); SV.q = p.catch(() => {});
+  return p.then(r => r.s === 200 && r.j ? r.j : r.s === 404 && r.j.err === 'not_found' ? svOp('vdls', {}) : { err: 'net' }); }
 function svApply(g) { const lv0 = S.lv, pl = {}; for (const k in S.pets || {}) pl[k] = (S.pets[k] || {}).lv;
   for (const k of SVK) { if (g[k] != null) S[k] = g[k]; else if (/^(bx|cbl|kills|qn|qa|qi)$/.test(k)) S[k] = 0; else if (/^(cb|cdf|bss|skl|eq)$/.test(k)) S[k] = {}; else if (k === 'bag') S.bag = []; else if (k !== 'pets' && k !== 'bp' && k !== 'lv' && k !== 'exp' && k !== 'gold') delete S[k]; }
   S.gs = g.gs; ST = stats(); wUpd();
@@ -7064,7 +7075,7 @@ function livConnect() {
   clearTimeout(LIV.timer); if (LIV.stop) return; const old = LIV.ws; LIV.ws = null; if (old) { old.onclose = old.onmessage = null; try { old.close(); } catch (e) {} }
   let ws; try { ws = new WebSocket(ONL.api.replace(/^http/i, 'ws').replace(/\/api$/, '/live')); } catch (e) { return livRetry(); }
   LIV.ws = ws; livChip('서버 연결 중…');
-  ws.onopen = () => { LIV.up = true; const a = livAp(); LIV.apK = JSON.stringify(a); livSend({ t: 'hi', v: 1, tok: ONL.tok(), cid: S.cid, x: Math.round(P.x * 100), z: Math.round(P.z * 100), d: P.dir, ap: a, det: detV() }); };
+  ws.onopen = () => { LIV.up = true; const a = livAp(); LIV.apK = JSON.stringify(a); LIV.vwK = ''; livSend({ t: 'hi', v: 1, tok: ONL.tok(), cid: S.cid, x: Math.round(P.x * 100), z: Math.round(P.z * 100), d: P.dir, ap: a, det: detV() }); };
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } livMsg(m); };
   ws.onerror = () => {};
   ws.onclose = () => { if (LIV.ws !== ws) return; const was = LIV.on; LIV.ws = null; LIV.up = LIV.on = false; livClear(); if (was) log('서버와의 연결이 끊어졌습니다. 다시 연결하는 중…'); livRetry(); };
@@ -7238,6 +7249,8 @@ function livTick(dt) {
   if (P.anim === 'atk' && P.t < LIV.lastAt) LIV.swing = (LIV.swing + 1) & 7; LIV.lastAt = P.anim === 'atk' ? P.t : 1e9;
   if (now - LIV.mvT >= 100) { const x = Math.round(P.x * 100), z = Math.round(P.z * 100), c = P.dead ? 5 : Math.max(0, LIV_AN.indexOf(P.anim)), a = c | (c === 2 || c === 3 ? LIV.swing << 3 : 0), v = LIV.mv, f = (P.dead ? 1 : 0) | (ZN.safe ? 2 : 0), h = Math.ceil(P.hp), hm = Math.round(ST.maxHp);   /* f: down / in a safe area (monsters leave the hero alone) · h, hm: HP for the server's count */
     if (x !== v[0] || z !== v[1] || P.dir !== v[2] || a !== v[3] || f !== v[4] || h !== v[5] || hm !== v[6]) { v[0] = x; v[1] = z; v[2] = P.dir; v[3] = a; v[4] = f; v[5] = h; v[6] = hm; LIV.mvT = now; livSend({ t: 'mv', x, z, d: P.dir, a, f, h, hm }); } }
+  /* how far anything is shown here, in cm from the hero: the screen or the minimap (one and a half screens wide), and 6 m. Beyond it the server tells of movement less often */
+  if (now - LIV.apT > 1000) { const mc = $('mini'), x = Math.round((VW * 0.75 / PPM + 6) * 100), z = Math.round((Math.max(VH * 0.56, mc.width ? VW * 0.75 * mc.height / mc.width : 1e4) / PPM / SP + 6) * 100), q = x + ',' + z; if (q !== LIV.vwK) { LIV.vwK = q; livSend({ t: 'vw', x, z }); } }
   if (now - LIV.apT > 1000) { LIV.apT = now; const ap = livAp(), k = JSON.stringify(ap); if (k !== LIV.apK) { LIV.apK = k; livSend(Object.assign({ t: 'ap' }, ap)); } }
   if (now - LIV.pingT > 25000) { LIV.pingT = now; livSend({ t: 'ping', c: Date.now() }); }
   if ((fno & 63) === 0) { livCount(); for (const o of others) { const s = SHEETS[o.skey]; if (s) s.seen = clock; } }
