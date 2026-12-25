@@ -15,6 +15,14 @@ const { Wild } = require('../src/wild');
 
 let TER = null; const ter = () => TER || (TER = new Terrain());
 
+test('wild: the squares round many hunters far from each other are worked out once, and go a minute after the last of them left', () => {
+  const T = ter(); let t = 1e12, made = 0; const w = new Wild(T, { now: () => t, R: () => 0.5, salt: 's' }), room = w.room; w.room = function (x, z) { made++; return room.call(this, x, z); };
+  const ps = []; for (let i = 0; i < 15; i++) for (let j = 0; j < 15; j++) ps.push({ id: ps.length + 1, x: (300 + i * 150) * 100, z: (300 + j * 120) * 100, fillT: 0 });
+  w.scan(ps); const n = w.cells.size, first = made; assert.ok(n > 4000, 'squares ' + n); assert.ok(first > 0);
+  for (let k = 0; k < 40; k++) { t += 500; w.scan(ps); } assert.equal(made, first, 'none worked out again'); assert.equal(w.cells.size, n);
+  w.mobs.clear(); for (const c of w.cells.values()) for (const s of c.s) s.mob = null; const one = [ps[0]]; for (let k = 0; k < 150; k++) { t += 500; w.scan(one); } assert.ok(w.cells.size < 100, 'left ' + w.cells.size);
+});
+
 test('terrain: every block kept says of each cell what its picture says; all fit in less than 45 MB; none is read twice', () => {
   const fs = require('fs'), path = require('path'), { readPng } = require('../src/png'), T = new Terrain(), W = path.join(__dirname, '../../rpg/world'), all = Object.keys(T.world.blocks); let n = 0; const rd = T.read; T.read = function (k) { n++; return rd.call(this, k); };
   while (T.warm()); assert.equal(n, all.length); assert.equal(T.blk.size, all.length); let sum = 0, wide = 0; for (const b of T.blk.values()) { sum += b.P.length; wide += b.w; } assert.ok(sum < 45 * 1048576, 'bytes ' + sum);
