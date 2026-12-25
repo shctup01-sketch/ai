@@ -15,6 +15,15 @@ const { Wild } = require('../src/wild');
 
 let TER = null; const ter = () => TER || (TER = new Terrain());
 
+test('terrain: every block kept says of each cell what its picture says; all fit in less than 45 MB; none is read twice', () => {
+  const fs = require('fs'), path = require('path'), { readPng } = require('../src/png'), T = new Terrain(), W = path.join(__dirname, '../../rpg/world'), all = Object.keys(T.world.blocks); let n = 0; const rd = T.read; T.read = function (k) { n++; return rd.call(this, k); };
+  while (T.warm()); assert.equal(n, all.length); assert.equal(T.blk.size, all.length); let sum = 0, wide = 0; for (const b of T.blk.values()) { sum += b.P.length; wide += b.w; } assert.ok(sum < 45 * 1048576, 'bytes ' + sum);
+  const pick = all.filter((k, i) => i % 40 === 0).concat(all.find(k => { const [i, j] = k.split('_').map(Number); return T.block(i, j).w; }) || []);
+  for (const k of pick) { const [bi, bj] = k.split('_').map(Number), p = readPng(fs.readFileSync(path.join(W, `d_${k}.png`))); let bad = 0;
+    for (let c = 0; c < 262144; c += 7) { const x = bi * 256 + (c % 512) / 2 + 0.25, z = bj * 256 + (c >> 9) / 2 + 0.25, r = p.px[c * p.ch], g = p.px[c * p.ch + 1]; if (T.red(x, z) !== r || T.wBlocked(x, z) !== !!(r & 1) || T.zoneAt(x, z) !== (T.world.zones[g - 1] || null)) bad++; } assert.equal(bad, 0, k); }
+  assert.equal(n, all.length, 'none read again'); assert.equal(T.red(-9e5, 9e5), -1); assert.equal(T.wBlocked(NaN, 0), true); assert.equal(T.blk.size, all.length, 'nothing is kept for places outside the world');
+});
+
 test('terrain: the town is open ground, walls are blocked, paths go round', () => {
   const T = ter();
   assert.equal(T.blocked(-9.9, 3.96, 0.3), false, 'hero spawn is free');

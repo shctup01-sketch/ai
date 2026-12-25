@@ -54,6 +54,9 @@ async function main() {
   await gw.listen();
   console.log(`[draen] listening on ${cfg.HOST}:${cfg.PORT} (ws path /ws) tick ${cfg.TICK_HZ} Hz, snap ${cfg.SNAP_HZ} Hz, max ${cfg.MAX_PLAYERS} players, data ${cfg.DATA_DIR}`);
 
+  /* the ground of the whole world, a block at a time between the ticks, so that nobody walks onto one that has to be read first */
+  if (gw.live.terrain) { const T = gw.live.terrain, w = () => { if (!stopping && T.warm()) setTimeout(w, 10).unref(); }; setTimeout(w, 10).unref(); }
+
   let stopping = false;
   const stop = async sig => {
     if (stopping) return; stopping = true;
