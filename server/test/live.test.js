@@ -41,6 +41,21 @@ test('players see each other, moves, leaves; far and other-realm players are hid
   } finally { B.stop(); }
 });
 
+test('a client that says how far it shows hears of movement beyond that at a quarter of the pace, and always of where it ended', async () => {
+  const B = await boot(); clearInterval(B.live.tickT);
+  try {
+    const a = await B.join(await B.acct('aaaa', 'draen', '가나'), 0, 0), n = await B.join(await B.acct('bbbb', 'draen', '다라'), 3900, 0), f = await B.join(await B.acct('cccc', 'draen', '마바'), 4800, 0);
+    const P = [...B.live.all], pa = P.find(p => p.id === a.id), pn = P.find(p => p.id === n.id), pf = P.find(p => p.id === f.id), out = []; pa.ws.send = s => out.push(JSON.parse(s));
+    const run = k => { const L = []; for (let i = 0; i < k; i++) { for (const [q, z] of [[pn, i + 1], [pf, i + 1]]) { q.z = z; q.mv++; } out.length = 0; B.live.tick(); const u = (out.find(m => m.t === 's') || {}).u || []; L.push([u.some(r => r[0] === n.id && r[2] === i + 1), (u.find(r => r[0] === f.id) || [])[2]]); } return L; };
+    B.live.tick(); B.live.tick(); let L = run(12); assert.ok(L.every(r => r[0] && r[1] > 0), 'without vw everything comes at once');
+    a.send({ t: 'vw', x: 4000, z: 5000 }); await new Promise(r => setTimeout(r, 60)); assert.equal(pa.vwx, 4000);
+    L = run(12); assert.ok(L.every(r => r[0]), 'within: every tick'); assert.equal(L.filter(r => r[1] != null).length, 3, 'beyond: one in four'); assert.ok(L.every((r, i) => r[1] == null || r[1] === i + 1), 'and then the newest place');
+    let last = 0; for (let i = 0; i < 4; i++) { out.length = 0; B.live.tick(); for (const m of out) for (const r of m.u || []) if (r[0] === f.id) last = r[2]; } assert.equal(last || L.filter(r => r[1] != null).pop()[1], 12, 'the last place arrives though it stands still again');
+    pf.x = 3000; pf.mv++; out.length = 0; B.live.tick(); assert.ok(out.some(m => (m.u || []).some(r => r[0] === f.id && r[1] === 3000)), 'back within: at once');
+    a.send({ t: 'vw', x: 'no', z: {} }); a.send({ t: 'vw' }); await new Promise(r => setTimeout(r, 40)); assert.equal(pa.vwx, 4000, 'nonsense is ignored');
+  } finally { B.stop(); }
+});
+
 test('chat: nearby, realm-wide, whisper; flood; duplicate login', async () => {
   const B = await boot();
   try {
