@@ -46,7 +46,7 @@ test('sessions keep the address only as a salted hash; the five-minute count is 
   const T = await boot();
   try {
     T.stats.sessStart('c1', 'draen', '203.0.113.7'); T.stats.sessStart('c2', 'draen', '203.0.113.7'); T.stats.sessStart('c3', 'draen', '198.51.100.2'); T.tick(600e3); T.stats.sessEnd('c1');
-    const S = T.all('sessions'); assert.equal(S.length, 3); assert.ok(S.every(x => !/203|198/.test(x.ip_hash) && x.ip_hash.length === 24)); assert.equal(S[0].ip_hash, S[1].ip_hash); assert.notEqual(S[0].ip_hash, S[2].ip_hash);
+    const S = T.all('sessions'); assert.equal(S.length, 3); assert.ok(S.every(x => /^[0-9a-f]{24}$/.test(x.ip_hash))); assert.equal(S[0].ip_hash, S[1].ip_hash); assert.notEqual(S[0].ip_hash, S[2].ip_hash);
     assert.equal(S[0].end - S[0].start, 600e3); assert.equal(S[1].end, 0);
     const other = new Stats({ db: new Db(':memory:'), every: 0 }); assert.notEqual(other.ipHash('203.0.113.7'), T.stats.ipHash('203.0.113.7')); other.close();   // another server, another salt
     T.stats.snap([{ srv: 'draen', lv: 5, ch: 'knight_m' }, { srv: 'draen', lv: 35, ch: 'mage_f' }, { srv: 'draen', lv: 36, ch: 'mage_m' }, { srv: 'ashveil', lv: 60, ch: 'archer_f' }]); T.stats.flush();
