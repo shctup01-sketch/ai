@@ -1356,7 +1356,10 @@ if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL
     ACC.put(d); for (const cid in dt) if (keep.has(cid)) ONL.push(cid); if ((rl || ZLRL) && !Object.keys(dt).some(c => keep.has(c))) location.reload(); },
   async me() { const r = await ONL.call('GET', '/me'); if (r.s === 200) { ONL.mirror(r.j); return 1; } return r.s; },
   meta(u, keep) { if (u && ONL.tok()) ONL.call('PUT', '/me', { srv: u.srv || null, last: u.last || null }, keep); },
-  mark(cid) { ONL.setDirty(cid, Date.now() + Math.random()); if (!ONL.tm) ONL.tm = setTimeout(() => { ONL.tm = 0; ONL.push(cid); }, 4000); },
+  // Every operation (a kill, a pick-up, a purchase) carries the whole save too, so the save is sent by itself only when 4 s have gone by since the server last got one (up: when, upC: whose):
+  // the server's copy is never older than before, but on a hunt, with an operation every few seconds, the same save no longer goes up twice
+  up: -1e9, upC: '', later(cid, ms) { ONL.tm = setTimeout(() => { ONL.tm = 0; const w = ONL.upC === cid ? 4000 - (performance.now() - ONL.up) : 0; if (w > 20) ONL.later(cid, w); else ONL.push(cid); }, ms); },
+  mark(cid) { ONL.setDirty(cid, Date.now() + Math.random()); if (!ONL.tm) ONL.later(cid, 4000); },
   // send one character's save; keep: the page is going away (a keepalive request, which browsers cap at 64 KB)
   async push(cid, keep) { let raw = null; try { raw = localStorage.getItem(ACC.ck(cid)); } catch (e) {} const v = ONL.dirty()[cid]; if (!raw || !v || !ONL.tok()) return;
     if (keep && raw.length > 60000) return;
@@ -3205,7 +3208,7 @@ const SV = { q: Promise.resolve(), n: 0, kq: [], kT: 0, tr: 0, trT: 0 };
 const SVERR = { compass: '그 던전의 마법나침반을 지녀야 합니다', tm_full: '더 기억할 수 없습니다', tm_bad: '그 자리로는 갈 수 없습니다', no_mark: '축복의 순간이동 주문서가 없습니다', no_book: '「변신의 서」를 가진 캐릭터만 쓸 수 있어요', bad_form: '변신할 수 없는 모습이에요', low_level: '레벨이 모자라요', gold: '루엔이 부족합니다', full: '가방이 가득 찼습니다', cash: '캐시가 부족해요', limit: '더 살 수 없는 상품이에요', not_sold: '상점에서 팔지 않는 물건이에요', no_scroll: '강화 주문서가 없습니다', mats: '재료가 부족합니다', max: '가방이 최대로 확장되었습니다', net: '서버와 연결되지 않아요. 잠시 뒤 다시 해 주세요', auth: '로그인이 만료되었어요. 다시 로그인해 주세요' };
 const svErr = r => toast(SVERR[r.err] || '서버가 거절했어요 (' + r.err + ')');
 function svOp(op, a) { if (!ONL || !S.cid) return Promise.resolve({ err: 'net' }); if (op !== 'pick') PKB = null;   /* what is asked for after this goes after it */ SV.n++; const cid = S.cid;
-  const p = SV.q.then(async () => { try { const r = await ONL.call('POST', '/op/' + cid, JSON.stringify({ op, a, data: S })); if (r.s === 200 && r.j) { if (r.j.g && S.cid === cid) svApply(r.j.g); return r.j; } return { err: r.s === 401 ? 'auth' : r.s === 429 ? 'slow' : 'net' }; } finally { SV.n--; } });
+  const p = SV.q.then(async () => { try { const t0 = performance.now(), r = await ONL.call('POST', '/op/' + cid, JSON.stringify({ op, a, data: S })); if (r.s === 200 && r.j) { ONL.up = t0; ONL.upC = cid; if (r.j.g && S.cid === cid) svApply(r.j.g); return r.j; } return { err: r.s === 401 ? 'auth' : r.s === 429 ? 'slow' : 'net' }; } finally { SV.n--; } });
   SV.q = p.catch(() => {}); return p; }
 function svApply(g) { const lv0 = S.lv, pl = {}; for (const k in S.pets || {}) pl[k] = (S.pets[k] || {}).lv;
   for (const k of SVK) { if (g[k] != null) S[k] = g[k]; else if (/^(bx|cbl|kills|qn|qa|qi)$/.test(k)) S[k] = 0; else if (/^(cb|cdf|bss|skl|eq)$/.test(k)) S[k] = {}; else if (k === 'bag') S.bag = []; else if (k !== 'pets' && k !== 'bp' && k !== 'lv' && k !== 'exp' && k !== 'gold') delete S[k]; }
