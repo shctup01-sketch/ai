@@ -11,6 +11,8 @@ TW = 'gs-steel gs-giant gs-oath gs-obsid ax-wood ax-orc mc-fire mc-troll'.split(
 MAGE = [.12, .24, .34, .42, .49, .55, .60, .66, .73, .81, .90, .98]
 BOW = [.1, .2, .26, .335, .46, .66, .70, .74, .79, .85, .92, .98]; LH = 'mixamorig_LeftHandMiddle1'
 SPIN = dict(clip='skill', u=[.06, .14, .2, .26, .32, .38, .425, .5, .6, .72, .79, .93])
+# the druids' two-handers: the wide one-handed cut the owner chose (motion file of draen-assets 9980717, put into the later model with swapclip.mjs: MODELS = a folder with that model)
+SWEEP = dict(clip='atk', u=[.06, .15, .23, .3, .345, .38, .41, .445, .52, .66, .78, .92])
 def bow(aim): return dict(clip='atk', u=BOW, shot=6, hand=LH, string=[.2, .33, .69], aim=aim)
 # id: set, model, query, weapons, idle frames, atk, skill, extra for all
 C = {
@@ -22,8 +24,8 @@ C = {
  'archer_f': ('archers', 'archer-f', 'ex=.8&dk=.85&al=.94', BA, 16, bow(-65), None, {}),
  'druid_m': ('druids', 'druid-m-bow', 'ex=.8&dk=.85', BD, 16, bow(-60), dict(clip='skill', u=[.08, .16, .21, .25, .4, .68, .73, .77, .82, .87, .93, .98], string=[.175, .24, .72], aim=-63), {}),
  'druid_f': ('druids', 'druid-f-bow', 'ex=.8&dk=.85&al=.9', BD, 16, bow(-61), dict(clip='skill', u=[.08, .16, .21, .25, .4, .68, .73, .77, .82, .87, .93, .98], string=[.175, .24, .72], aim=-67), {}),
- 'druidt_m': ('druids', 'druid-m', 'ex=.8&dk=.85', TW, 16, dict(clip='atk', u=[.08, .2, .32, .45, .53, .59, .65, .7, .77, .84, .91, .98]), SPIN, {}),
- 'druidt_f': ('druids', 'druid-f', 'ex=.8&dk=.85', TW, 16, dict(clip='atk', u=[.08, .2, .32, .45, .53, .59, .65, .7, .77, .84, .91, .98]), SPIN, {}),
+ 'druidt_m': ('druids', 'druid-m', 'ex=.8&dk=.85', TW, 16, SWEEP, SPIN, {}),
+ 'druidt_f': ('druids', 'druid-f', 'ex=.8&dk=.85', TW, 16, SWEEP, SPIN, {}),
 }
 for k in 'mf': a = list(C['druidt_' + k]); a[1] += '-spear'; a[3] = SP; a[5] = dict(clip='atk', u=[.1, .2, .32, .42, .48, .53, .58, .66, .75, .83, .91, .98]); a[7] = dict(min=1.05); C[f'druidt_{k}:th'] = tuple(a)
 

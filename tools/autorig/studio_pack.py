@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Packs the sheets baked by studio_bake.js into the game: rpg/<dir>/<sheet>.webp + w_<item>_<sheet>.webp, and the character's frame
 counts, times, stride and hand point in rpg/chars/chars.json.
-   python3 tools/autorig/studio_pack.py mage_m <folder with the baked PNGs>"""
+   python3 tools/autorig/studio_pack.py mage_m <folder with the baked PNGs> [sheet]     (only that sheet, the others stay as they are)"""
 import sys, os, json; from concurrent.futures import ProcessPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.join(HERE, '../..'); sys.path.insert(0, os.path.join(HERE, '../charsprite'))
 from PIL import Image; import numpy as np
@@ -19,6 +19,17 @@ def fade(im, C=192, N=9):   # a long shadow that would end in a straight line at
 
 def one(a):
     src, dst = a; fade(pixelate(Image.open(src), cell=192)).save(dst, quality=90, alpha_quality=90, method=6); return os.path.getsize(dst)
+
+
+def single(cid, src, n):   # one motion drawn anew: its body, its weapons and how much larger it is drawn
+    p = os.path.join(REPO, 'rpg/chars/chars.json'); cj = json.load(open(p)); c = cj[cid]; dst = os.path.join(REPO, 'rpg', c['dir']); i = json.load(open(f'{src}/{n}.json')); work = []
+    for f in sorted(os.listdir(src)):
+        if f.startswith(n + '_') and f.endswith('.png'): k = f[len(n) + 1:-4].replace('-', '_'); work.append((f'{src}/{f}', f'{dst}{n}.webp' if k == 'body' else f'{dst}w_{BOWS.get(k, k)}_{n}.webp'))
+    for _, d in work: assert os.path.exists(d), d
+    with ProcessPoolExecutor(4) as ex: tot = sum(ex.map(one, work))
+    for a in c['ka'].values():
+        if a.get('r') == int(n): a.pop('s', None); a.update({'s': i['rk']} if i.get('rk', 1) != 1 else {})
+    open(p, 'w').write(json.dumps(cj, ensure_ascii=False, indent=1)); print(cid, 'sheet', n, len(work), 'files', round(tot / 1e6, 2), 'MB', i['rk'])
 
 
 def main(cid, src):   # cid = druidt_m or druidt_m:th (the set of sheets for the spears: <sheet>th.webp)
@@ -58,4 +69,4 @@ def main(cid, src):   # cid = druidt_m or druidt_m:th (the set of sheets for the
 
 
 WI = 1
-if __name__ == '__main__': main(sys.argv[1], sys.argv[2])
+if __name__ == '__main__': single(*sys.argv[1:4]) if len(sys.argv) > 3 else main(*sys.argv[1:3])

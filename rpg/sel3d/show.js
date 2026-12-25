@@ -96,7 +96,7 @@ export function entrance(S, H, wide) { const { fx, rig, snd } = S, X = H.X, P = 
   else { // the druid: leaves gather into a body; a full turn with the great weapon, then a blow that calls the roots
     at(0, () => { H.y = 0; snd('whirl'); fx.leaves(P, 2.4, true, 0.4); fx.shaft(P, [0.4, 0.62, 0.2], 0.8, 2.2, 0.8, 0.5); S.rune(1.2, C); if (X) X.play('skill', { once: 1, fade: 0, from: 0.04 }); else H.act(); rig.shot([{ t: 0.3, yaw: 26, el: -2, k: 0.86 * k, e: 'out' }, { t: 1.4, yaw: 4, el: -4, k: 0.84 * k }, { t: 2.35, yaw: -20, el: -7, k: 0.74 * k, y: 0.08 }, { t: 2.65, yaw: -20, el: -6, k: 0.8 * k, y: -0.05, fov: 5, e: 'out' }, { t: 3.4, yaw: -12, el: -2, k: 0.9 * k }, { t: 4.9 }]); });
     tw(0, 0.5, u => H.gone(1 - u)); at(0.95, () => { fx.ring(P, C, 2.6, 0.7, 0.8); fx.dust(P, 8, 1.6); });
-    at(1.62, () => { if (X) X.play('atk', { once: 1, fade: 0.24 }); }); const t1 = 1.62 + (X ? X.dur('atk') * 0.62 : 0.9);
+    const t1 = 2.55; at(t1 - (X ? X.dur('atk') * (X.set === 'spear' ? 0.52 : 0.41) : 0.93), () => { if (X) X.play('atk', { once: 1, fade: 0.24 }); });   /* the roots come as the blade passes in front (the thrust: 0.52 of its motion) */
     at(t1, () => { snd('roots'); S.rune(1.6, C); S.slow(0.2, 0.18); rig.shake(0.14); fx.flash(up(0.6), [0.7, 1, 0.35], 85, 0.9); fx.ring(P, C, 3.8, 1.0); fx.cracks(P, [0.6, 1, 0.2], 1.45); fx.roots(P, 3.0); fx.dust(P, 26, 2.5, [0.52, 0.5, 0.36], 0.8); fx.leaves(P, 2.2, true, 1); fx.burst(up(0.15), 80, C, 3.8, 4.4, 1.0, 5.5); });
     at(t1 + 1, () => S.rune(1, C)); at(5, () => {}); }
   return T.sort((a, b) => a[0] - b[0]); }

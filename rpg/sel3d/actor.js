@@ -49,7 +49,7 @@ export function cast(ctx) { const { GL, base, aniso, small } = ctx, sfx = small 
     const span = (m, a, b) => { const d = b.clone().sub(a), l = d.length() || 1; m.position.copy(a).addScaledVector(d, 0.5); m.scale.set(1, l, 1); m.quaternion.setFromUnitVectors(UP, d.divideScalar(l)); };
     // motions
     const mx = new THREE.AnimationMixer(g.scene), A = {}; for (const c of [...g.animations, ...(mo ? mo.animations : [])]) A[c.name] = mx.clipAction(c); let cur = null, once = null, dt0 = 0;
-    const X = { root, p, U, meshes, main, tip, heel, bow: BW, bone, dur: n => A[n] ? A[n].getClip().duration : 0, has: n => !!A[n], walkV: WALK[p.body] || 1.35,
+    const X = { root, p, U, meshes, main, tip, heel, bow: BW, set: p.set, bone, dur: n => A[n] ? A[n].getClip().duration : 0, has: n => !!A[n], walkV: WALK[p.body] || 1.35,
       play(n, o = {}) { const a = A[n]; if (!a) return 0; const c = a.getClip(), old = cur; a.reset(); a.enabled = true; a.setEffectiveTimeScale(o.speed || 1); a.setEffectiveWeight(1); if (o.once) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } else a.setLoop(THREE.LoopRepeat, Infinity); a.time = (o.from || 0) * c.duration; a.play(); if (old && old !== a) a.crossFadeFrom(old, o.fade == null ? 0.25 : o.fade, false); cur = a; once = o.once ? { a, n, f: o.then, sp: o.speed || 1 } : null; return (1 - (o.from || 0)) * c.duration / (o.speed || 1); },
       at: () => cur ? [cur.getClip().name, cur.time / cur.getClip().duration] : ['', 0],
       update(dt) { mx.update(dt); if (once && once.a.time >= once.a.getClip().duration * 0.985 - 0.02) { const f = once.f; once = null; X.play('idle', { fade: 0.4 }); if (f) f(); }
