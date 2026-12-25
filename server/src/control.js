@@ -147,7 +147,7 @@ class Control {
   scan(t) {
     this.stats.flush(t); const nm = cid => { const r = this.db.char(cid); return r ? `${r.nm} (Lv${r.lv})` : cid };
     // 1) hunting with hardly a break for 12 hours: sessions chained across gaps under 10 minutes
-    const by = new Map(); for (const s of this.all('SELECT cid, start, end FROM sessions WHERE start >= ? OR end = 0 OR end >= ? ORDER BY start', t - 14 * HOUR, t - 14 * HOUR)) (by.get(s.cid) || by.set(s.cid, []).get(s.cid)).push(s);
+    const by = new Map(); for (const s of this.all('SELECT cid, start, end FROM sessions WHERE sid IN (SELECT sid FROM sessions WHERE start >= ? UNION SELECT sid FROM sessions WHERE end = 0 UNION SELECT sid FROM sessions WHERE end >= ?) ORDER BY start, sid', t - 14 * HOUR, t - 14 * HOUR)) (by.get(s.cid) || by.set(s.cid, []).get(s.cid)).push(s);
     for (const [cid, L] of by) { let a = L[0].start, e = L[0].end || t; for (const s of L.slice(1)) { if (s.start - e < 600e3) e = Math.max(e, s.end || t); else { a = s.start; e = s.end || t; } } if (e >= t - 600e3 && e - a >= 12 * HOUR) this.raise(t, 'macro', cid, `${nm(cid)} · ${Math.floor((e - a) / HOUR)}시간째 거의 쉬지 않고 접속 중`, 1); }
     // 2) many characters in from one address at the same time
     for (const r of this.all('SELECT ip_hash, COUNT(*) n FROM sessions WHERE end = 0 GROUP BY ip_hash HAVING n > 5')) this.raise(t, 'same_ip', r.ip_hash, `같은 주소에서 캐릭터 ${r.n}개가 동시에 접속 중`, r.n >= 10 ? 2 : 1);
