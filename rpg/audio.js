@@ -7,7 +7,7 @@
   const SND = window.SND = {}; let A = null, OUT, MUS, SFX, AMB, REV, NZ, started = false;
   const LV = [0, 0.35, 0.7, 1], LVN = ['꺼짐', '작게', '보통', '크게'];
   let pref = { bgm: 2, sfx: 2 }; try { Object.assign(pref, JSON.parse(localStorage.getItem('rpg-audio') || '{}')); } catch (e) { }
-  SND.label = k => LVN[pref[k]]; SND.cycle = k => { pref[k] = (pref[k] + 1) % 4; try { localStorage.setItem('rpg-audio', JSON.stringify(pref)); } catch (e) { } gains(); if (k === 'sfx' && pref.sfx) SND.ui('click'); };
+  SND.label = k => LVN[pref[k]]; SND.cycle = k => { const was = pref[k]; pref[k] = (pref[k] + 1) % 4; if (k === 'bgm' && A) { if (!pref.bgm) drone(null); else if (!was && cur) { const M = MOOD[cur]; if (M.drone) drone([M.root - 12, M.root - 5], M.drone); } batLoad(); }   /* music off: its low drone stops too (it was still heard faintly, through the echo) */ try { localStorage.setItem('rpg-audio', JSON.stringify(pref)); } catch (e) { } gains(); if (k === 'sfx' && pref.sfx) SND.ui('click'); };
   const rnd = (a, b) => a + Math.random() * (b - a), pick = L => L[Math.random() * L.length | 0], mtof = m => 440 * Math.pow(2, (m - 69) / 12);
   function gains() { if (!A) return; const t = A.currentTime; MUS.gain.setTargetAtTime(bat.duck ? 0.0001 : LV[pref.bgm] * 0.38, t, bat.duck ? 0.12 : 1.3); if (bat.out) bat.out.gain.setTargetAtTime(LV[pref.bgm] * 0.26, t, 0.3); SFX.gain.setTargetAtTime(LV[pref.sfx], t, 0.1); }
 
@@ -62,9 +62,11 @@
   // ---------- recorded samples (snd/*.mp3, tools/fx/snd.py; CC0 packs from opengameart.org) ----------
   const SMP = {}, SMPN = ['a1', 'a2', 'a3', 'm1', 'm2', 'm3', 's1', 's2', 's3', 'k1', 'r1', 'b1', 'b2', 'b3', 'p1'];   /* p1: drinking a potion */   // recordings the owner supplied: k1 the knight's sword slash, r1 many arrows flying by (arrow rain), b1-b3 shield impacts (block, one at random)
   SND.smpN = () => Object.keys(SMP).length;
-  function smpLoad() { for (const n of SMPN) fetch('snd/' + n + '.mp3?v=94').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { SMP[n] = b; }).catch(() => { }); }
+  // SND.addr (index.html): the address the published game keeps a sound under, so the copy on the device is used
+  const snd = p => (SND.addr ? SND.addr(p) : Promise.resolve(p)).then(u => fetch(u));
+  function smpLoad() { for (const n of SMPN) snd('snd/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { SMP[n] = b; }).catch(() => { }); }
   // buff recordings (snd/bf_<key>.mp3, one per buff; supplied by the owner): fetched when first wanted, SND.need(keys) asks for a class's set ahead of time
-  const BFW = {}, bfLoad = k => { const n = 'bf_' + k; if (BFW[n] || !A) return; BFW[n] = 1; fetch('snd/' + n + '.mp3?v=281').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { SMP[n] = b; }).catch(() => { BFW[n] = 0; }); };
+  const BFW = {}, bfLoad = k => { const n = 'bf_' + k; if (BFW[n] || !A) return; BFW[n] = 1; snd('snd/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { SMP[n] = b; }).catch(() => { BFW[n] = 0; }); };
   let BFQ = []; SND.need = ks => { if (!A) { BFQ = ks; return; } for (const k of ks) bfLoad(k); };
   // sample(name | [names], {v, rate, pan, rev, t, lp}) -> false if none of them is loaded yet
   function sample(n, o) { if (Array.isArray(n)) n = pick(n.filter(q => SMP[q])); const b = SMP[n]; if (!b) return false; const src = A.createBufferSource(); src.buffer = b; src.playbackRate.value = (o.rate || 1) * rnd(0.94, 1.06);
@@ -410,7 +412,9 @@
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.12); g.gain.setValueAtTime(v, t + d - 0.15); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(bp); bp.connect(g); s.start(t); s.stop(t + d + 0.05); }
   // env: { sea: 0..1 closeness, u: wave phase 0..1, amp, wind: 0..1, birds: 0..1, gulls: 0..1, mill: 0..1 }, set from the game every frame
   let gust = 0, gustT = 0;
-  function ambTick(dt, e) { const t = now(), k = 0.25;
+  // ten times a second: every value set here is approached over 0.15 to 1.5 s, and nothing of it is heard with the effects off
+  let ambT = 0;
+  function ambTick(dt, e) { if (!pref.sfx) return; ambT += dt; if (ambT < 0.095) return; dt = ambT; ambT = 0; const t = now(), k = 0.25;
     const sea = e.sea || 0, u = e.u || 0, amp = e.amp || 1, run = u < 0.36 ? Math.sin(u / 0.36 * Math.PI / 2) : Math.max(0, 1 - (u - 0.36) / 0.5), back = u > 0.3 ? Math.max(0, Math.sin((u - 0.3) / 0.7 * Math.PI)) : 0;
     AM.sea.g.gain.setTargetAtTime(sea * (0.06 + 0.05 * run * amp / 2.2), t, k); AM.sea.f.frequency.setTargetAtTime(280 + 420 * run, t, k);
     AM.swash.g.gain.setTargetAtTime(sea * (0.03 * run * amp / 2.2 + 0.02 * back), t, k * 0.6); AM.swash.f.frequency.setTargetAtTime(600 + 1300 * run + 1100 * back, t, k);
@@ -456,8 +460,8 @@
   function musTick() { if (!A || A.state !== 'running') return; const t = now();
     if (cur !== want) {   // region change: fade the old piece out (~2.5 s), then start the new one
       if (cur && !fadeEnd) { fadeEnd = t + 2.6; MUS.gain.setTargetAtTime(0.0001, t, 0.7); drone(null); }
-      if (cur && t < fadeEnd) return; fadeEnd = 0; cur = want; const M = MOOD[cur]; drone(M.drone ? [M.root - 12, M.root - 5] : null, M.drone); gains(); bar = 0; nextBar = t + 0.5; prog = pick(M.prog); phrase = 'arp'; }
-    if (!pref.bgm) return; const M = MOOD[cur], beat = 60 / M.bpm;
+      if (cur && t < fadeEnd) return; fadeEnd = 0; cur = want; const M = MOOD[cur]; drone(M.drone && pref.bgm ? [M.root - 12, M.root - 5] : null, M.drone); gains(); bar = 0; nextBar = t + 0.5; prog = pick(M.prog); phrase = 'arp'; }
+    if (!pref.bgm) return; if (nextBar < t) nextBar = t + 0.1;   /* the music was off for a while: every bar missed used to be played at once */ const M = MOOD[cur], beat = 60 / M.bpm;
     while (nextBar < t + 0.6) { const T0 = nextBar, ci = bar % 4; if (ci === 0 && bar > 0) { prog = pick(M.prog); phrase = Math.random() < 0.55 ? 'mel' : Math.random() < M.rest ? 'rest' : 'arp'; }
       const d = prog[ci], ch = chordOf(M, d), rest = phrase === 'rest';
       if (!rest || ci === 0) pad(ch.map(m => m + 12), T0, beat * 4 * (rest ? 2 : 1), M.pad);
@@ -485,7 +489,7 @@
       { tE = bat.tS + Math.ceil((t + 0.06 - bat.tS) / BBAR) * BBAR; g.gain.setValueAtTime(1, tE - 0.03); g.gain.linearRampToValueAtTime(0.0001, tE + 0.12); try { src.stop(tE + 0.2); } catch (e) { } batPart(tE, BOUT, 6.6); }
       setTimeout(() => { if (tok === bat.tok) { bat.duck = false; gains(); } }, Math.max(0, (tE - now()) * 1000 + 900)); return; }
     gains(); };
-  function batLoad() { if (bat.load || !A) return; bat.load = 1; fetch('snd/battle.mp3?v=114').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { bat.buf = b; if (bat.on) { bat.on = false; SND.battle(true); } }).catch(() => { bat.load = 0; }); }
+  function batLoad() { if (bat.load || !A || !pref.bgm) return; bat.load = 1; snd('snd/battle.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { bat.buf = b; if (bat.on) { bat.on = false; SND.battle(true); } }).catch(() => { bat.load = 0; }); }
   SND._dbg = () => ({ A, OUT, MUS, FX, pad, pluck, flute, near, bat });   // for automated checks
 
   // ================= per-frame update from the game =================

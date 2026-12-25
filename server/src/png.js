@@ -15,13 +15,11 @@ function readPng(buf) {
   const raw = zlib.inflateSync(Buffer.concat(idat)), stride = w * ch, px = new Uint8Array(w * h * ch);
   for (let y = 0; y < h; y++) {
     const f = raw[y * (stride + 1)], src = y * (stride + 1) + 1, dst = y * stride, up = dst - stride;
-    for (let i = 0; i < stride; i++) {
-      const x = raw[src + i], a = i >= ch ? px[dst + i - ch] : 0, b = y ? px[up + i] : 0, c = i >= ch && y ? px[up + i - ch] : 0;
-      let v;
-      if (f === 0) v = x; else if (f === 1) v = x + a; else if (f === 2) v = x + b; else if (f === 3) v = x + ((a + b) >> 1);
-      else { const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); v = x + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c); }
-      px[dst + i] = v & 255;
-    }
+    if (f === 0) px.set(raw.subarray(src, src + stride), dst);
+    else if (f === 1) { for (let i = 0; i < stride; i++) px[dst + i] = raw[src + i] + (i >= ch ? px[dst + i - ch] : 0); }
+    else if (f === 2) { if (y) for (let i = 0; i < stride; i++) px[dst + i] = raw[src + i] + px[up + i]; else px.set(raw.subarray(src, src + stride), dst); }
+    else if (f === 3) for (let i = 0; i < stride; i++) px[dst + i] = raw[src + i] + (((i >= ch ? px[dst + i - ch] : 0) + (y ? px[up + i] : 0)) >> 1);
+    else for (let i = 0; i < stride; i++) { const a = i >= ch ? px[dst + i - ch] : 0, b = y ? px[up + i] : 0, c = i >= ch && y ? px[up + i - ch] : 0, pa = b - c < 0 ? c - b : b - c, pb = a - c < 0 ? c - a : a - c, q = a + b - 2 * c, pc = q < 0 ? -q : q; px[dst + i] = raw[src + i] + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c); }
   }
   return { w, h, ch, px };
 }

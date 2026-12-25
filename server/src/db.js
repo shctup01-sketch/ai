@@ -15,7 +15,7 @@ const path = require('path');
 const SCRYPT = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }, KEYLEN = 32;
 const TOKEN_DAYS = 30;
 const scrypt = (pw, salt) => new Promise((ok, no) => crypto.scrypt(pw, salt, KEYLEN, SCRYPT, (e, k) => e ? no(e) : ok(k)));
-const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+const sha = crypto.hash ? s => crypto.hash('sha256', s) : s => crypto.createHash('sha256').update(s).digest('hex');
 
 class Db {
   constructor(file) {
