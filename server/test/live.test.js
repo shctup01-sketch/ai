@@ -1,0 +1,116 @@
+'use strict';
+require('../src/api').OPEN.add('ashveil');   // a second realm, as if opened, for the tests that need two
+// Live world over real WebSockets: who sees whom, moving, leaving, chat kinds, one character per account.
+const test = require('node:test');
+const assert = require('node:assert');
+const http = require('http');
+const WebSocket = require('ws');
+const { Db } = require('../src/db');
+const { Live, VERSION, SKNET } = require('../src/live');
+
+async function boot() {
+  const db = new Db(':memory:'), live = new Live({ cfg: {}, db });
+  const wss = new WebSocket.Server({ noServer: true }), srv = http.createServer();
+  srv.on('upgrade', (req, sock, head) => wss.handleUpgrade(req, sock, head, ws => live.conn(ws, '1.1.1.1')));
+  await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
+  const url = `ws://127.0.0.1:${srv.address().port}/live`;
+  const acct = async (id, srvId, nm) => { const r = await db.register(id, 'abc123'); const c = db.createChar(id, srvId, 'knight_m', nm, { lv: 5 }, 6); return { tok: r.tok, cid: c.cid }; };
+  const join = (a, x, z) => new Promise((ok, no) => { const ws = new WebSocket(url), box = [];
+    ws.on('message', d => box.push(JSON.parse(d))); ws.on('error', no);
+    ws.on('open', () => ws.send(JSON.stringify({ t: 'hi', v: VERSION, tok: a.tok, cid: a.cid, x, z, ap: { lk: 'knight_m', ly: ['sword1'], lv: 5 } })));
+    const c = { ws, box, send: o => ws.send(JSON.stringify(o)), wait: async (f, ms = 1500) => { const t = Date.now(); for (;;) { const i = box.findIndex(f); if (i >= 0) return box.splice(i, 1)[0]; if (Date.now() - t > ms) return null; await new Promise(r => setTimeout(r, 20)); } } };
+    c.wait(m => m.t === 'ok' || m.t === 'err').then(m => m && m.t === 'ok' ? ok(Object.assign(c, { id: m.id })) : no(new Error('join ' + JSON.stringify(m)))); });
+  return { db, live, url, acct, join, stop: () => { live.close(); wss.close(); srv.close(); db.close(); } };
+}
+
+test('players see each other, moves, leaves; far and other-realm players are hidden', async () => {
+  const B = await boot();
+  try {
+    const a = await B.join(await B.acct('aaaa', 'draen', '가나'), 0, 0), b = await B.join(await B.acct('bbbb', 'draen', '다라'), 1000, 500);
+    const c = await B.join(await B.acct('cccc', 'draen', '마바'), 50000, 0), d = await B.join(await B.acct('dddd', 'ashveil', '사아'), 0, 0);
+    const sa = await a.wait(m => m.t === 's' && m.a); assert.ok(sa, 'a gets a snapshot');
+    const ids = sa.a.map(r => r[0]); assert.ok(ids.includes(b.id)); assert.ok(!ids.includes(c.id), 'far player hidden'); assert.ok(!ids.includes(d.id), 'other realm hidden');
+    const row = sa.a.find(r => r[0] === b.id); assert.equal(row[1], '다라'); assert.deepEqual(row[2].ly, ['sword1']);
+    b.send({ t: 'mv', x: 1200, z: 600, d: 3, a: 1 });
+    const u = await a.wait(m => m.t === 's' && m.u && m.u.some(r => r[0] === b.id)); assert.deepEqual(u.u.find(r => r[0] === b.id), [b.id, 1200, 600, 3, 1]);
+    b.send({ t: 'mv', x: 90000, z: 0, d: 0, a: 0 });   // walks out of view
+    assert.ok(await a.wait(m => m.t === 's' && m.r && m.r.includes(b.id)), 'b leaves a view');
+    c.send({ t: 'mv', x: 500, z: 0, d: 0, a: 0 }); assert.ok(await a.wait(m => m.t === 's' && m.a && m.a.some(r => r[0] === c.id)), 'c walks into view');
+    c.ws.close(); assert.ok(await a.wait(m => m.t === 's' && m.r && m.r.includes(c.id)), 'c disconnect removes it');
+    b.ws.close(); d.ws.close(); a.ws.close();
+  } finally { B.stop(); }
+});
+
+test('a client that says how far it shows hears of movement beyond that at a quarter of the pace, and always of where it ended', async () => {
+  const B = await boot(); clearInterval(B.live.tickT);
+  try {
+    const a = await B.join(await B.acct('aaaa', 'draen', '가나'), 0, 0), n = await B.join(await B.acct('bbbb', 'draen', '다라'), 3900, 0), f = await B.join(await B.acct('cccc', 'draen', '마바'), 4800, 0);
+    const P = [...B.live.all], pa = P.find(p => p.id === a.id), pn = P.find(p => p.id === n.id), pf = P.find(p => p.id === f.id), out = []; pa.ws.send = s => out.push(JSON.parse(s));
+    const run = k => { const L = []; for (let i = 0; i < k; i++) { for (const [q, z] of [[pn, i + 1], [pf, i + 1]]) { q.z = z; q.mv++; } out.length = 0; B.live.tick(); const u = (out.find(m => m.t === 's') || {}).u || []; L.push([u.some(r => r[0] === n.id && r[2] === i + 1), (u.find(r => r[0] === f.id) || [])[2]]); } return L; };
+    B.live.tick(); B.live.tick(); let L = run(12); assert.ok(L.every(r => r[0] && r[1] > 0), 'without vw everything comes at once');
+    a.send({ t: 'vw', x: 4000, z: 5000 }); await new Promise(r => setTimeout(r, 60)); assert.equal(pa.vwx, 4000);
+    L = run(12); assert.ok(L.every(r => r[0]), 'within: every tick'); assert.equal(L.filter(r => r[1] != null).length, 3, 'beyond: one in four'); assert.ok(L.every((r, i) => r[1] == null || r[1] === i + 1), 'and then the newest place');
+    let last = 0; for (let i = 0; i < 4; i++) { out.length = 0; B.live.tick(); for (const m of out) for (const r of m.u || []) if (r[0] === f.id) last = r[2]; } assert.equal(last || L.filter(r => r[1] != null).pop()[1], 12, 'the last place arrives though it stands still again');
+    pf.x = 3000; pf.mv++; out.length = 0; B.live.tick(); assert.ok(out.some(m => (m.u || []).some(r => r[0] === f.id && r[1] === 3000)), 'back within: at once');
+    a.send({ t: 'vw', x: 'no', z: {} }); a.send({ t: 'vw' }); await new Promise(r => setTimeout(r, 40)); assert.equal(pa.vwx, 4000, 'nonsense is ignored');
+  } finally { B.stop(); }
+});
+
+test('chat: nearby, realm-wide, whisper; flood; duplicate login', async () => {
+  const B = await boot();
+  try {
+    const ka = await B.acct('eeee', 'draen', '하나'), a = await B.join(ka, 0, 0), b = await B.join(await B.acct('ffff', 'draen', '두울'), 500, 0), c = await B.join(await B.acct('gggg', 'draen', '세엣'), 90000, 0);
+    a.send({ t: 'chat', c: 0, m: '안녕' });
+    assert.equal((await b.wait(m => m.t === 'chat')).m, '안녕'); assert.equal(await c.wait(m => m.t === 'chat', 400), null, 'far player does not hear');
+    a.send({ t: 'chat', c: 1, m: '모두 안녕' }); assert.equal((await c.wait(m => m.t === 'chat')).c, 1);
+    a.send({ t: 'chat', c: 2, to: '세엣', m: '비밀' }); const w = await c.wait(m => m.t === 'chat'); assert.equal(w.c, 2); assert.equal(w.n, '하나'); assert.equal(await b.wait(m => m.t === 'chat' && m.c === 2, 300), null);
+    a.send({ t: 'chat', c: 2, to: '없는이름', m: 'x' }); assert.equal((await a.wait(m => m.t === 'err')).c, 'no_target');
+    a.send({ t: 'chat', c: 1, m: '또' }); assert.equal((await a.wait(m => m.t === 'err')).c, 'shout', 'realm-wide chat is slowed');
+    const a2 = await B.join(ka, 0, 0); assert.equal((await a.wait(m => m.t === 'bye')).c, 'dup'); assert.ok(a2.id);
+    for (const x of [a2, b, c]) x.ws.close();
+  } finally { B.stop(); }
+});
+
+test('bad hello is refused', async () => {
+  const B = await boot();
+  try {
+    const k = await B.acct('hhhh', 'draen', '네엣');
+    await assert.rejects(B.join({ tok: 'x'.repeat(40), cid: k.cid }, 0, 0));
+    const other = await B.acct('iiii', 'draen', '다섯'); await assert.rejects(B.join({ tok: k.tok, cid: other.cid }, 0, 0), /no_char/);
+  } finally { B.stop(); }
+});
+
+test('a skill cast is shown to those who see the caster: which and where, nothing else; far, flooded and wild points are dropped', async () => {
+  const B = await boot();
+  try {
+    const kb = await B.acct('bbbb', 'draen', '다라'); { const row = B.db.char(kb.cid), d = JSON.parse(row.data); d.skl = { [SKNET[7]]: 1, [SKNET[1]]: 1 }; B.db.saveChar(row.acc, row.cid, d); }
+    const a = await B.join(await B.acct('aaaa', 'draen', '가나'), 0, 0), b = await B.join(kb, 1000, 500), c = await B.join(await B.acct('cccc', 'draen', '마바'), 50000, 0);
+    await a.wait(m => m.t === 's' && m.a);
+    b.send({ t: 'sk', k: 12, x: 1400, z: 900 }); assert.equal(await a.wait(m => m.t === 's' && m.c, 400), null, 'a skill the caster never learned is not shown to anyone');
+    b.send({ t: 'sk', k: 7, x: 1400.4, z: 900 });
+    const s = await a.wait(m => m.t === 's' && m.c); assert.deepEqual(s.c, [[b.id, 7, 1400, 900]]);
+    assert.equal(await c.wait(m => m.t === 's' && m.c, 400), null, 'out of view: not told');
+    assert.equal(await b.wait(m => m.t === 's' && m.c, 300), null, 'the caster is not told of its own cast');
+    b.send({ t: 'sk', k: 7, x: 90000, z: 0 }); b.send({ t: 'sk', k: 999, x: 1000, z: 500 }); b.send({ t: 'sk', k: 'x', x: 'y', z: 1 });
+    assert.equal(await a.wait(m => m.t === 's' && m.c, 400), null, 'a point far from the caster or a bad kind is dropped');
+    for (let i = 0; i < 40; i++) b.send({ t: 'sk', k: 1, x: 1000, z: 500 }); await new Promise(r => setTimeout(r, 500));
+    const n = a.box.filter(m => m.t === 's' && m.c).length; assert.ok(n >= 1 && n <= 7, 'flood is held to the bucket: ' + n);
+    a.ws.close(); b.ws.close(); c.ws.close();
+  } finally { B.stop(); }
+});
+
+test('the shape others see is the one the server saved: not without the book, not above the level, whatever the client sends', async () => {
+  const B = await boot();
+  try {
+    const ka = await B.acct('eeee', 'draen', '차카'), kb = await B.acct('ffff', 'draen', '타파');
+    const set = (k, f) => { const row = B.db.char(k.cid), d = JSON.parse(row.data); f(d); B.db.saveChar(row.acc, row.cid, d); };
+    set(kb, d => { d.mor = 'w70'; });   /* no book, and Lv5 */
+    const ws = (k, x, z, mo) => new Promise((ok, no) => { const w = new WebSocket(B.url), box = []; w.on('open', () => w.send(JSON.stringify({ t: 'hi', v: VERSION, tok: k.tok, cid: k.cid, x, z, ap: { lk: 'knight_m', ly: [], lv: 5, mo } }))); w.on('message', d => { const m = JSON.parse(d); box.push(m); if (m.t === 'ok') ok({ w, box }); }); w.on('error', no); });
+    const a = await ws(ka, 0, 0, ''), b = await ws(kb, 300, 0, 'w70'), pb = B.live.byAcc.get('ffff'), nap = () => new Promise(r => setTimeout(r, 200));
+    assert.equal(pb.ap.mo, '', 'no book: no shape');
+    set(kb, d => { d.cb = { look: 1 }; d.mor = 'w70'; }); b.w.send(JSON.stringify({ t: 'ap', lk: 'knight_m', ly: [], lv: 5, mo: 'w70' })); await nap(); assert.equal(pb.ap.mo, '', 'Lv5 cannot show a Lv45 shape');
+    set(kb, d => { d.mor = 'w27'; }); b.w.send(JSON.stringify({ t: 'ap', lk: 'knight_m', ly: [], lv: 5, mo: 'w70' })); await nap(); assert.equal(pb.ap.mo, 'w27', 'the saved shape, not the one sent');
+    b.w.send(JSON.stringify({ t: 'ap', lk: 'knight_m', ly: [], lv: 5, mo: 'draen' })); await nap(); assert.equal(pb.ap.mo, 'w27');
+    a.w.close(); b.w.close();
+  } finally { B.stop(); }
+});

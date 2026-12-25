@@ -1,0 +1,227 @@
+'use strict';
+// HTTP JSON API for accounts and character saves (/api/*). The game client logs in here, keeps the returned token,
+// and sends it as "Authorization: Bearer <token>" on every later call (and in the WebSocket hello).
+//
+//   POST   /api/register   {id, pw, code, by, ok}         -> {tok, acc, chars}      (code: the invitation code while INVITE_ONLY is on)
+//   POST   /api/login      {id, pw}               -> {tok, acc, chars}
+//   POST   /api/leave      {id, pw, ok: 1}        -> {ok}           the account and everything of it is erased (trial.js)
+//   GET    /api/trial                             -> the test run: label, dates, age, whether sign-up is open (no login needed)
+//   POST   /api/logout                            -> {ok}
+//   GET    /api/me                                -> {acc, chars}
+//   PUT    /api/me         {srv, last}            -> {ok}           last server / last character id, for the login screen
+//   POST   /api/char       {srv, ch, nm, data}    -> {cid, data}
+//   PUT    /api/char/:cid  {data}                 -> {ok, up}
+//   DELETE /api/char/:cid                         -> {ok}
+//   GET    /api/name?srv=&nm=                     -> {free}
+//   POST   /api/op/:cid    {op, a, data?, gs?}    -> {r | err, g, gs}  an action the server judges (kill, pick, quest, buy, sell,
+//                                                                    enchant, craft, bagx, cpay, cbuy; 거래소 mkls, mklist,
+//                                                                    mkbuy, mkcan, mkcol; 혈맹 gls, gme, gmake, gjoin, gleave,
+//                                                                    gday, gdon, gnt, gput, gget, gbuy); data = the client's save
+//                                                                    so far (guarded first), g = the guarded fields afterwards
+// Saves are guarded (econ.js): a PUT can lose value but never gain it. Whatever went up comes back as g (the stored values)
+// together with gs, the save's op counter; a PUT older than the last op (gs behind) keeps the stored guarded fields.
+// Errors: HTTP 4xx with {err: code}. Identity fields inside a save (owner, server, name, class) are always
+// rewritten from the server's own row, so a tampered save cannot move a character to another account or rename it.
+const { Bucket } = require('./ratelimit');
+const E = require('./econ'), Master = require('./master'), { Ops } = require('./ops'), { Weekly } = require('./weekly'), { Where } = require('./where'), { Exchange } = require('./exchange'), { Guild } = require('./guild'), { Stall } = require('./stall'), { Trade } = require('./trade');
+const READ_OPS = new Set(['dxls', 'gls', 'gme', 'vdls', 'trls', 'trpost', 'trunpost', 'trask', 'tracc', 'trno', 'trset', 'trlock']);   // ops that change nothing in the save
+// the fields only the server may raise; sent back to the client after an op or a clamped save
+const GUARDED = ['lv', 'exp', 'gold', 'gem', 'pot', 'scrW', 'scrA', 'bp', 'bag', 'eq', 'skl', 'bss', 'bx', 'cbl', 'cb', 'cbw', 'cdf', 'ttl', 'pets', 'qi', 'qa', 'qn', 'qGoal', 'kills', 'job', 'mor', 'tpm'];
+const gpart = d => { const o = {}; for (const k of GUARDED) o[k] = d[k] === undefined ? null : d[k]; o.gs = (d._sv || {}).gs || 0; return o; };
+
+const ID_RE = /^[a-z0-9_]{4,16}$/;
+const NAME_RE = /^[0-9A-Za-z가-힣]{2,12}$/, NAME_BAN = /운영자|관리자|^gm|admin|시스템/i;
+const CHARS = ['knight_m', 'archer_m', 'archer_f', 'druid_m', 'druid_f', 'mage_m', 'mage_f', 'knight_f'];
+const REALMS = ['draen', 'ashveil', 'bloodmoon'];
+// Realms that take new characters. The others are closed: nothing new can be made or chosen there (asked directly or not), what already exists in them is kept as it is.
+const OPEN = new Set((process.env.REALMS_OPEN || 'draen').split(',').map(r => r.trim()).filter(r => REALMS.includes(r)));
+const MAX_CHARS = 6;
+const STATS = { knight: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, archer: { str: 11, dex: 18, con: 14, int: 10, wis: 11, cha: 10 }, druid: { str: 16, dex: 12, con: 16, int: 10, wis: 12, cha: 10 }, mage: { str: 8, dex: 10, con: 12, int: 18, wis: 16, cha: 10 } };
+const MAX_BODY = 512 * 1024;   // one character save
+const { pwOk } = require('./db');
+
+class Api {
+  constructor({ cfg, db, ipOf, live, ops, stats, tune, skc }) { this.skc = skc || null;
+    this.cfg = cfg; this.db = db; this.ipOf = ipOf; this.live = live || null; this.st = stats || null;
+    this.weekly = new Weekly({ db }); this.ops = ops || new Ops({ where: cfg.NO_WHERE ? null : new Where(cfg.WORLD_JSON), tickets: live && live.tickets, weekly: this.weekly, tune, skc });
+    if (live && !this.ops.onGround) this.ops.onGround = (srv, x, z, o) => live.around(srv, x, z, 45, o);
+    if (live) { live.gidOf = c => { const x = this.guild.mine(c); return x ? x.g.gid : 0; }; live.onFall = (srv, x, z, o) => this.ops.dropHere(srv, x, z, o); }   // player against player: one guild never fights itself; what a 카오틱 drops lies on the ground for anyone   // a boss's spoils on the ground, and their going, are shown to everyone near
+    if (live && live.bossSt && !this.ops.bossStore) this.ops.bossStore = live.bossSt;   // boss kill times outlive a restart
+    this.opAcc = new Map(); this.dx = new Exchange(db); this.guild = new Guild(db, { online: cid => !!(this.live && this.live.posOf && this.live.posOf(cid)) }); this.stall = new Stall(db); this.trade = new Trade(db, { online: cid => !(this.live && this.live.posOf) || !!this.live.posOf(cid) }); this.svc = [this.dx, this.guild, this.stall, this.trade];   /* the item market is closed: things trade at stalls and hand to hand */
+    { const L = require('./legacy').cleanup(db); if (L.chars || L.removed) console.log(`[legacy] cleared: ${L.removed} listings/stored, ${L.chars} characters touched, ${L.refund} 루엔 returned`); }
+    this.origins = cfg.ORIGINS ? new Set(cfg.ORIGINS.split(',').map(s => s.trim())) : null;
+    this.authIp = new Map();   // ip -> bucket for register/login (brute force)
+    this.callAcc = new Map();  // account -> bucket for everything else
+    this.gcT = setInterval(() => { this.db.gc(); const now = Date.now() / 1000;
+      for (const m of [this.authIp, this.callAcc, this.opAcc]) for (const [k, b] of m) if (b.full && b.full(now)) m.delete(k); }, 10 * 60 * 1000);
+    this.gcT.unref();
+  }
+  close() { clearInterval(this.gcT); this.weekly.flush(); }
+
+  cors(req, res) {
+    const o = req.headers.origin;
+    if (this.origins) { if (o && this.origins.has(o)) { res.setHeader('access-control-allow-origin', o); res.setHeader('vary', 'origin'); } }
+    else res.setHeader('access-control-allow-origin', '*');
+    res.setHeader('access-control-allow-headers', 'authorization, content-type');
+    res.setHeader('access-control-allow-methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    res.setHeader('access-control-max-age', '7200');
+    if (req.headers['access-control-request-private-network']) res.setHeader('access-control-allow-private-network', 'true');   // a page on a public host calling a server on this machine / LAN (local testing)
+  }
+  send(res, code, obj) { const b = JSON.stringify(obj); res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(b); }
+
+  body(req) {
+    return new Promise((ok, no) => {
+      let n = 0; const parts = [];
+      req.on('data', c => { n += c.length; if (n > MAX_BODY) { no(Object.assign(new Error('too big'), { code: 413 })); req.destroy(); } else parts.push(c); });
+      req.on('end', () => { if (!n) return ok({}); try { const v = JSON.parse(Buffer.concat(parts).toString('utf8')); ok(v && typeof v === 'object' && !Array.isArray(v) ? v : {}); } catch (e) { no(Object.assign(new Error('bad json'), { code: 400 })); } });
+      req.on('error', no);
+    });
+  }
+  bucket(map, key, rate, burst) { let b = map.get(key); if (!b) map.set(key, b = new Bucket(rate, burst, Date.now() / 1000)); return b.take(Date.now() / 1000); }
+
+  // the given (base) skills of a character, learned the moment it is read: one who passed a skill's level before the skill became a given one has it at the next login
+  given(acc, c) { try { const d = JSON.parse(c.data); if (!d || typeof d !== 'object') return c.data; d.ch = d.ch || c.ch; if (!(d.lv >= 1)) d.lv = c.lv; const got = E.baseLearn(d).length, mst = Master.isMaster(acc) && Master.grant(d, d.ch), sw = E.clsOf(d.ch) === 'knight' && E.swordOnly(d); if (!got && !mst && !sw) return c.data; this.db.saveChar(acc, c.cid, d); return JSON.stringify(d); } catch (e) { return c.data; } }
+  payload(id) {
+    const a = this.db.account(id);
+    return { acc: { id: a.id, srv: a.meta.srv || null, last: a.meta.last || null, cash: a.cash },
+      chars: this.db.chars(id).map(c => ({ cid: c.cid, srv: c.srv, nm: c.nm, ch: c.ch, lv: c.lv, up: c.up, data: this.given(id, c) })), skc: this.skc ? this.skc.pub() : {}, h3: this.h3 ? this.h3.tag : '', zl: require('./config').ZONE_LOCK_LV > 0 ? require('./config').ZONE_LOCK_LV : 0 };
+  }
+
+  // returns true when it handled the request
+  handle(req, res) {
+    const url = new URL(req.url || '/', 'http://x'), p = url.pathname;
+    if (!p.startsWith('/api/')) return false;
+    this.cors(req, res);
+    if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return true; }
+    this.route(req, res, p, url).catch(e => {
+      if (e && e.code >= 400 && e.code < 500) return this.send(res, e.code, { err: e.code === 413 ? 'too_big' : e.code === 401 ? 'auth' : 'bad_json' });
+      console.error('[api]', req.method, p, e); this.send(res, 500, { err: 'server' });
+    });
+    return true;
+  }
+
+  async route(req, res, p, url) {
+    const m = req.method, ip = this.ipOf(req), T = this.trial || null;
+    if (T && m === 'GET' && p === '/api/trial') return this.send(res, 200, T.pub());
+    if (m === 'POST' && (p === '/api/register' || p === '/api/login' || (T && p === '/api/leave'))) {
+      if (!this.bucket(this.authIp, ip, 0.2, 10)) return this.send(res, 429, { err: 'slow_down' });
+      const b = await this.body(req), id = typeof b.id === 'string' ? b.id.trim().toLowerCase() : '';
+      if (!ID_RE.test(id)) return this.send(res, 400, { err: 'bad_id' });
+      if (p === '/api/leave') {
+        if (typeof b.pw !== 'string' || b.pw.length > 64) return this.send(res, 400, { err: 'bad_login' }); if (b.ok !== 1) return this.send(res, 400, { err: 'agree_need' });
+        const r = await this.db.login(id, b.pw, 1); if (r.err) return this.send(res, r.err === 'locked' ? 429 : 401, r);
+        const g = T.leave(id); if (g.err) return this.send(res, 409, g); T.audit('player', 'account.leave', '', '', '', `이용자가 스스로 탈퇴함 · 캐릭터 ${g.chars}명`); return this.send(res, 200, { ok: 1 });
+      }
+      if (T && T.over()) return this.send(res, 403, { err: 'test_over' });
+      if (p === '/api/register') {
+        if (id === 'tester' || NAME_BAN.test(id)) return this.send(res, 400, { err: 'id_banned' });
+        if (!pwOk(b.pw)) return this.send(res, 400, { err: 'bad_pw' });
+        if (Master.isMaster(id)) return this.send(res, 409, { err: 'id_taken' });   /* the owner's id is never given out: only the account that already exists is the master one */
+        if (T) { const no = T.ageWhy(b.by, b.ok) || T.joinWhy(); if (no) return this.send(res, no.err === 'birth_need' || no.err === 'agree_need' ? 400 : 403, no); }   /* only for new accounts: those that exist are never asked */
+        // a closed test: a new account needs an invitation code (invite.js); the place on the code is taken first and given back if the account is not made
+        const inv = this.invite && this.invite.only ? this.invite : null; let took = null;
+        if (inv) { if (this.db.q.accGet.get(id)) return this.send(res, 409, { err: 'id_taken' }); took = inv.take(b.code); if (took.err) return this.send(res, 403, took); }
+        let r; try { r = await this.db.register(id, b.pw, T ? { by: Math.floor(+b.by), agt: Date.now() } : null, T ? () => T.joinWhy() : null); } catch (e) { if (took) inv.back(took.code); throw e; }
+        if (r.err) { if (took) inv.back(took.code); return this.send(res, r.err === 'id_taken' ? 409 : 403, r); }
+        if (took) inv.used(took.code, id);
+        return this.send(res, 200, Object.assign({ tok: r.tok }, this.payload(id)));
+      }
+      if (typeof b.pw !== 'string' || b.pw.length > 64) return this.send(res, 400, { err: 'bad_login' });
+      const r = await this.db.login(id, b.pw);
+      if (r.err) return this.send(res, r.err === 'locked' ? 429 : r.err === 'shut' ? 403 : 401, r);
+      return this.send(res, 200, Object.assign({ tok: r.tok }, this.payload(id)));
+    }
+
+    /* the figures that belong with this version of the game: whoever brings exactly those (hero3d.js). GET: does it still want them? */
+    if (p === '/api/h3' && (m === 'GET' || m === 'POST') && this.h3) {
+      if (!this.bucket(this.authIp, ip, 0.2, 10)) return this.send(res, 429, { err: 'slow_down' });
+      if (m === 'GET') return this.send(res, 200, { want: this.h3.wants() ? this.h3.pin : '' });
+      try { const i = await this.h3.bring(req); if (this.h3.put1) this.h3.put1(i); return this.send(res, 200, { ok: 1 }); } catch (e) { if (res.destroyed || !e.code || typeof e.code !== 'number') { if (!res.destroyed) this.send(res, 400, { err: 'bad_file' }); return; } res.setHeader('connection', 'close'); this.send(res, e.code, { err: e.message }); req.resume(); setTimeout(() => req.destroy(), 500).unref(); return; }
+    }
+
+    const tok = String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''), acc = this.db.auth(tok);
+    if (T && T.over() && p !== '/api/logout') return this.send(res, 403, { err: 'test_over' });
+    if (!acc) return this.send(res, 401, { err: 'auth' });
+    /* a body takes a moment to arrive: a login that ended meanwhile (the password was changed) writes nothing more */
+    const bodyOf = async () => { const b = await this.body(req); if (this.db.auth(tok) !== acc) throw Object.assign(new Error('auth'), { code: 401 }); return b; };
+    /* the living figures of the character screens: to who is logged in, and to nobody else (hero3d.js; it counts these calls itself) */
+    if (p.startsWith('/api/h3/') && m === 'GET') return this.h3 ? this.h3.serve(req, res, acc, p.slice(8), (c, o) => this.send(res, c, o)) : this.send(res, 404, { err: 'not_found' });
+    if (!this.bucket(this.callAcc, acc, 4, 40)) return this.send(res, 429, { err: 'slow_down' });
+
+    /* the stands of the market, for one standing in it (stall.js look) */
+    const vm = m === 'GET' && /^\/api\/stands\/([0-9a-z]{6,40})$/.exec(p);
+    if (vm) { const row = this.db.who(vm[1]); if (!row || row.acc !== acc) return this.send(res, 404, { err: 'no_char' });
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); return res.end(this.stall.look(row.srv, vm[1], url.searchParams.get('v'))); }
+    if (p === '/api/logout' && m === 'POST') { this.db.logout(tok); return this.send(res, 200, { ok: 1 }); }
+    if (p === '/api/me' && m === 'GET') return this.send(res, 200, this.payload(acc));
+    if (p === '/api/me' && m === 'PUT') {
+      const b = await bodyOf(), meta = this.db.account(acc).meta;
+      if (OPEN.has(b.srv)) meta.srv = b.srv;
+      if (b.last === null || (typeof b.last === 'string' && /^[0-9a-z]{6,40}$/.test(b.last))) meta.last = b.last;
+      this.db.setMeta(acc, meta); return this.send(res, 200, { ok: 1 });
+    }
+    if (p === '/api/name' && m === 'GET') {
+      const srv = url.searchParams.get('srv'), nm = url.searchParams.get('nm') || '';
+      if (!REALMS.includes(srv) || !NAME_RE.test(nm)) return this.send(res, 400, { err: 'bad_name' });
+      return this.send(res, 200, { free: OPEN.has(srv) && !NAME_BAN.test(nm) && !this.db.nameTaken(srv, nm) });
+    }
+    if (p === '/api/char' && m === 'POST') {
+      const b = await bodyOf(), nm = typeof b.nm === 'string' ? b.nm.trim() : '';
+      if (!REALMS.includes(b.srv)) return this.send(res, 400, { err: 'bad_srv' });
+      if (!OPEN.has(b.srv)) return this.send(res, 403, { err: 'srv_closed' });
+      if (!CHARS.includes(b.ch)) return this.send(res, 400, { err: 'bad_char' });
+      if (!NAME_RE.test(nm) || NAME_BAN.test(nm)) return this.send(res, 400, { err: 'bad_name' });
+      const raw = b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? b.data : {};
+      const data = E.fresh(Object.assign({}, raw, { acc, srv: b.srv, nm, ch: b.ch, st: null }), b.ch); data.st = Object.assign({}, STATS[b.ch.split('_')[0]]); data.gem = this.db.account(acc).cash;
+      const r = this.db.createChar(acc, b.srv, b.ch, nm, data, MAX_CHARS);
+      if (r.err) return this.send(res, 409, r);
+      return this.send(res, 200, { cid: r.cid, data: this.given(acc, this.db.char(r.cid)) });   /* as a login would give it: its given skills, and the owner's set, are there from the first moment */
+    }
+    const cm = /^\/api\/char\/([0-9a-z]{6,40})$/.exec(p);
+    if (cm) {
+      const row = this.db.char(cm[1]);
+      if (!row || row.acc !== acc) return this.send(res, 404, { err: 'no_char' });
+      if (m === 'PUT') {
+        const b = await bodyOf(), data = b.data;
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return this.send(res, 400, { err: 'bad_data' });
+        const out = this.db.tx(() => { const cur = this.db.char(row.cid), prev = JSON.parse(cur.data), d = this.merge(prev, data, row, acc); this.db.saveChar(acc, row.cid, d.d); return d; });
+        return this.send(res, 200, Object.assign({ ok: 1, up: Date.now() }, out.fixed || out.stale ? { g: gpart(out.d), fix: out.fixed } : { gs: (out.d._sv || {}).gs || 0 }));
+      }
+      if (m === 'DELETE') { this.db.deleteChar(acc, row.cid); return this.send(res, 200, { ok: 1 }); }
+    }
+    const om = /^\/api\/op\/([0-9a-z]{6,40})$/.exec(p);
+    if (om && m === 'POST') {
+      if (!this.bucket(this.opAcc, acc, 20, 120)) return this.send(res, 429, { err: 'slow_down' });
+      const b = await bodyOf(), row = this.db.char(om[1]); if (!row || row.acc !== acc) return this.send(res, 404, { err: 'no_char' });
+      const out = this.db.tx(() => {
+        const a0 = this.db.account(acc), prev = JSON.parse(row.data);
+        const { d } = b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? this.merge(prev, b.data, row, acc, a0.cash) : { d: Object.assign(prev, { gem: a0.cash, _sv: prev._sv || {} }) };
+        let cash = a0.cash; const meta = a0.meta, lp = this.live && this.live.posOf ? this.live.posOf(row.cid) : null;
+        const gm = this.guild.mine(row.cid), ctx = { cid: row.cid, acc, born: a0.created, srv: row.srv, pos: lp, jump: this.live && this.live.jumpTo ? (x, z) => this.live.jumpTo(row.cid, x, z) : null, cash, meta, cashTest: this.cfg.CASH_TEST !== '0', glv: gm ? gm.g.lv : 0, gid: gm ? gm.g.gid : 0, gidOf: c => { const x = this.guild.mine(c); return x ? x.g.gid : 0; }, nm: row.nm, ch: row.ch, tag: E.tagOf(row.ch, d.job), setCash: v => { cash = v; }, setLook: ch => { if (!CHARS.includes(ch) || !this.db.setLook(acc, row.cid, ch)) return false; row.ch = ch; return true; }, st: this.st }; const g0 = E.int(d.gold);
+        const on = String(b.op || ''), a = b.a && typeof b.a === 'object' && !Array.isArray(b.a) ? b.a : {}, sv = /^[a-z]+$/.test(on) && this.svc.find(x => typeof x['op_' + on] === 'function');
+        const r = T && (on === 'cbuy' || on === 'cpay') && !T.shopOpen() ? { err: 'shop_shut' } : sv ? sv['op_' + on](d, a, ctx) : this.ops.run(on, d, a, ctx);
+        if (this.st && !r.err && !/^tr/.test(on)) this.st.ruen(row.srv, on, E.int(d.gold) - g0);   /* 루엔이 생기고 사라진 곳: 1:1 교환은 두 사람 사이를 오갈 뿐이라 세지 않는다 */
+        if (on === 'kill' && r.r) this.guild.onKills(row.cid, (a.k || []).filter((k, i) => k && k.t && r.r.k[i] && !r.r.k[i].no).map(k => k.t), this.ops.R);
+        if (!r.err && !READ_OPS.has(on)) { d._sv.gs = (d._sv.gs || 0) + 1; if (cash !== a0.cash) this.db.setCash(acc, cash); if (meta.cdf) this.db.setMeta(acc, meta); d.gem = cash; }
+        this.db.saveChar(acc, row.cid, d); return { r, d };
+      });
+      return this.send(res, 200, Object.assign({}, out.r, { g: gpart(out.d) }));
+    }
+    return this.send(res, 404, { err: 'not_found' });
+  }
+
+  // a save from the client over the stored one: identity from the row, guarded fields clamped (or, if it is older than the
+  // last op, taken from the stored copy outright)
+  merge(prev, data, row, acc, cash) {
+    if (Master.isMaster(acc)) Master.grant(prev, row.ch); if (E.clsOf(row.ch) === 'knight') E.swordOnly(prev);   /* one that was already in the game when this became the owner's account: the stored copy is now newer, so the answer carries the skills and gear */
+    Object.assign(data, { acc, srv: row.srv, nm: row.nm, ch: row.ch }); delete data.cid;
+    if (prev.mst) data.mst = prev.mst; else delete data.mst;
+    prev._sv = prev._sv || { gs: 0 }; const stale = (+data.gs || 0) < (prev._sv.gs || 0);
+    if (stale) for (const k of GUARDED) data[k] = prev[k];
+    const sw = E.clsOf(row.ch) === 'knight' && E.swordOnly(data), fixed = E.guard(prev, data, cash === undefined ? this.db.account(acc).cash : cash); if (sw) fixed.push('eq:wpn');   /* the answer then carries the gear as it now is */
+    data.gs = prev._sv.gs || 0;
+    return { d: data, fixed: fixed.length ? fixed : null, stale };
+  }
+}
+
+module.exports = { Api, CHARS, REALMS, OPEN, MAX_CHARS };

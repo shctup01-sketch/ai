@@ -1,0 +1,325 @@
+{
+ "mk_fountain": {
+  "pre": "01a28126-8397-7595-b177-318b5aff1896",
+  "ref": "01a28127-2e82-766a-807e-f696a3851cb1"
+ },
+ "mk_lamp": {
+  "pre": "01a28126-aab6-7275-8f5e-8d576f4d63f2",
+  "ref": "01a28127-1a8d-772d-a5f1-5f2b3122c92b"
+ },
+ "mk_crates": {
+  "pre": "01a28127-3489-7745-9034-f5e66187525b",
+  "ref": "01a28127-dec3-75a5-ae7a-ad602dca6b83"
+ },
+ "mk_gate": {
+  "pre": "01a28127-8988-7115-9f9c-055f25851ad6",
+  "ref": "01a28128-d236-76e8-8916-0bcb20dea6aa"
+ },
+ "mk_tent": {
+  "pre": "01a28127-8c92-77e5-aee2-e2edbb5220c6",
+  "ref": "01a28128-86b4-7531-9512-9f5d7761f5ef"
+ },
+ "mk_cart": {
+  "pre": "01a28128-4c07-7761-aa00-791fbec7e4bc",
+  "ref": "01a28128-fb22-71b7-8b0d-aca86b8cceca"
+ },
+ "mk_board": {
+  "pre": "01a28129-12cf-7743-8f2e-e53ddff22781",
+  "ref": "01a28129-bdd1-7714-be48-dd74a6e7f71f"
+ },
+ "mk_well": {
+  "pre": "01a2812a-1ad0-7618-b7f4-d11edbece371",
+  "ref": "01a2812a-c5b5-7064-9705-3da03d271999"
+ },
+ "mk_bench": {
+  "pre": "01a2812e-1b07-7379-bf2f-c1b7b2f22d5b",
+  "ref": "01a2812e-89b8-76a6-aa6d-6b4d16ae1ae9"
+ },
+ "mk_planter": {
+  "pre": "01a2812e-3259-7299-96da-5f1bff6fb0e7",
+  "ref": "01a2812f-2cc4-77df-8bb7-f2146a157365"
+ },
+ "mk_banner": {
+  "pre": "01a2812e-49de-7186-827f-fbafe3702a1a",
+  "ref": "01a2812e-ba74-756f-8396-1fdeeb7d8335"
+ },
+ "mk_wall": {
+  "pre": "01a2812e-613b-7070-911a-b1124fecfb92",
+  "ref": "01a2812f-0c77-77d1-878d-2742b5c31da4"
+ },
+ "npc_mkguide": {
+  "pre": "01a2812f-d83f-72ae-bb3e-0b99aebced6d",
+  "ref": "01a28130-827b-761b-a973-631f3e5e3a4d"
+ },
+ "mk_stall_a": {
+  "pre": "01a28144-98fb-7203-b560-34e0152e1eb0",
+  "ref": "01a28145-4503-70c5-b3c7-0b480f3226e3"
+ },
+ "mk_stall_b": {
+  "pre": "01a28144-aeae-755b-98d9-599dc9e51709",
+  "ref": "01a28145-647c-7773-a3c4-aa7b117a8c86"
+ },
+ "mk_stall_c": {
+  "pre": "01a28144-c64c-73b2-ac14-db6f872b9028",
+  "ref": "01a28145-7173-71c5-b468-57dec7aa63b8"
+ },
+ "mk_vend": {
+  "pre": "01a28144-dd8d-7377-8e7a-abcab209e4cf",
+  "ref": "01a28145-895c-755c-8f9d-7ec988b12de0"
+ },
+ "mk_vend_s": {
+  "pre": "01a28162-bd5a-7127-9dc0-afdbd437488e",
+  "ref": "01a28163-67e4-7511-8cc5-fe504bfa3bcf"
+ },
+ "mk_vend_l": {
+  "pre": "01a28162-d33f-734d-91ff-3c3cdf48ffd7",
+  "ref": "01a28163-7fd7-7064-aa29-1de4e433e9cd"
+ },
+ "scarecrow_dummy": {
+  "pre": "01a2915e-86fc-7709-a88b-30fd1178bc84",
+  "ref": "01a2915f-cace-7259-8f95-8dfca93bb830",
+  "note": "training dummy (rpg/npc.webp rows 0-1); reduced to tools/world/meshy/scare/scare_s.glb with gltf-transform weld + simplify 0.06 + resize 1024"
+ },
+ "lm_wagon": {
+  "pre": "01a2918b-ed96-7520-8bd7-43b734c0b6e3",
+  "ref": "01a2918d-377f-71d4-984a-d57a26951eb3"
+ },
+ "lm_wreck": {
+  "pre": "01a2918c-023f-7424-9a3c-48e5c7ffc37f",
+  "ref": "01a2918c-fcba-75b3-a8d7-134d73356256"
+ },
+ "lm_menhir": {
+  "pre": "01a2918c-1c58-7688-967d-e56059505ab3",
+  "ref": "01a2918d-187d-7691-8027-44c0d792d170"
+ },
+ "lm_shrine": {
+  "pre": "01a2918c-31cb-73d1-81f9-3620cd95f3a7",
+  "ref": "01a2918d-2dca-773d-8de1-81a25d6b5802"
+ },
+ "lm_bigstump": {
+  "pre": "01a2918e-0a1c-7762-b463-91dccc46fa3d",
+  "ref": "01a2918f-5452-7717-a507-d550df1d30f2"
+ },
+ "lm_idol": {
+  "pre": "01a2918e-2022-71e7-bc77-246f0b668a9c",
+  "ref": "01a2918f-6ad3-71dd-86c7-9876caf5c2bb"
+ },
+ "lm_woodcamp": {
+  "pre": "01a2918e-4bef-7785-a8be-8b65242c5009",
+  "ref": "01a2918f-963b-746a-b94d-15cf02522fa5"
+ },
+ "lm_cairn": {
+  "pre": "01a2918e-a495-7703-b3dd-181325184790",
+  "ref": "01a2918f-a0b5-70cb-afc1-41883cd62593"
+ },
+ "lg_log_b": {
+  "pre": "01a2919d-27a9-7776-bfbf-9a30e469ca58",
+  "ref": "01a2919d-d68f-76aa-9c22-92853044aee5"
+ },
+ "lg_log_c": {
+  "pre": "01a2919d-3dab-7512-bfbd-566c5b84e7cc",
+  "ref": "01a2919d-ea1f-76d0-babe-d1ee27f26422"
+ },
+ "lg_log_a": {
+  "pre": "01a2919d-6cd7-746c-ac4b-f6315a9533e7",
+  "ref": "01a2919e-19d3-74a2-9ee6-e206088d6258"
+ },
+ "lm_charred": {
+  "pre": "01a291a5-53ae-72bd-ae2c-f3a416fde643",
+  "ref": "01a291a5-fde0-7035-a7b6-87f38116a508"
+ },
+ "lm_beastskull": {
+  "pre": "01a291a5-69e3-7544-90d8-a81064847ad7",
+  "ref": "01a291a6-634e-7725-858c-1ebe8caac5c0"
+ },
+ "lm_minecart": {
+  "pre": "01a291a5-811d-7426-b9c4-60f85320f99f",
+  "ref": "01a291a6-7b81-7441-8b7c-df2396a6d8ba"
+ },
+ "lm_ruinwall": {
+  "pre": "01a291a5-989e-7186-903c-4231b012dfd2",
+  "ref": "01a291a6-92ea-7392-a6f6-6662be7b5caf"
+ },
+ "lm_mourner": {
+  "pre": "01a291a7-2bf2-7046-8f62-8a440499dd14",
+  "ref": "01a291a8-272c-7341-a8d4-afdfa74cf28a"
+ },
+ "lm_orctotem": {
+  "pre": "01a291a7-808e-70c9-89f6-3c43d854d071",
+  "ref": "01a291a8-7b79-7071-a0aa-dff8e2dd44c1"
+ },
+ "lm_gibbet": {
+  "pre": "01a291a7-ac9d-71a7-827c-eb9daf9c840f",
+  "ref": "01a291a8-a907-719b-98dc-d390c69aa770"
+ },
+ "lm_ballista": {
+  "pre": "01a291a8-aecf-7566-89dc-af2630a35f95",
+  "ref": "01a291a9-a70f-73b1-81c4-11159c4d04b8"
+ },
+ "lm_giantsword": {
+  "pre": "01a291a9-0143-717c-8a6b-52e78f0f2f2a",
+  "ref": "01a291a9-acb2-7518-b2dd-9e1569b8a0a8"
+ },
+ "lm_signpost": {
+  "pre": "01a291a9-54e6-70b8-b659-70ddf7815ffe",
+  "ref": "01a291aa-017a-7459-8371-25be0438c7a5"
+ },
+ "lm_sunkstatue": {
+  "pre": "01a291a9-72c1-70aa-ad23-ccfa856c5b2c",
+  "ref": "01a291aa-6ca7-7428-85f2-f4e1c30306b7"
+ },
+ "lm_watchfire": {
+  "pre": "01a291aa-6daa-7736-abff-de4c45dc6cb4",
+  "ref": "01a291ab-66e2-74eb-bb93-3ce2051d3adf"
+ },
+ "lm_anchor": {
+  "pre": "01a291b5-a6e6-77e2-8138-25c2ca289412",
+  "ref": "01a291b6-a251-7118-9961-6a51432de9ea"
+ },
+ "lm_obelisk": {
+  "pre": "01a291b5-be7b-7328-bab4-f273eb6ef529",
+  "ref": "01a291b6-6ae3-7659-b00b-50729bd97075"
+ },
+ "lm_lizardtotem": {
+  "pre": "01a291b5-d5a2-7363-9d20-ab53effa7cbc",
+  "ref": "01a291b6-cfbf-731d-8bc5-90cfe93df269"
+ },
+ "lm_searock": {
+  "pre": "01a291b5-ed1a-72d3-8c3b-4381ed550961",
+  "ref": "01a291b6-e6f5-76a8-84a0-8629ab7d078d"
+ },
+ "lm_sandribs": {
+  "pre": "01a291b7-4791-714c-b916-09e8bd310c4e",
+  "ref": "01a291b8-41b4-7672-827b-86e9184a7b13"
+ },
+ "lm_crystal": {
+  "pre": "01a291b7-e80b-756c-9bb7-d007e3926aed",
+  "ref": "01a291b8-e1ef-7599-9d56-fff009940f2c"
+ },
+ "lm_saltpillar": {
+  "pre": "01a291b8-15fc-744c-b862-206e186412a1",
+  "ref": "01a291b9-107c-70be-8975-700297c92fdc"
+ },
+ "lm_frozenknight": {
+  "pre": "01a291b8-fae5-7155-8a86-52b807668e04",
+  "ref": "01a291b9-f523-7407-be8b-f3c8e82e8b89"
+ },
+ "lm_iceshrine": {
+  "pre": "01a291b9-6c85-70b2-ba17-c43c0287401b",
+  "ref": "01a291ba-65a2-7605-963e-dd45d2b4f4b9"
+ },
+ "lm_thornarch": {
+  "pre": "01a291ba-1061-719e-af22-cb3be61c9334",
+  "ref": "01a291bb-0aeb-7556-8dc1-21361bb9619e"
+ },
+ "lm_witchaltar": {
+  "pre": "01a291ba-27a2-7375-9110-b050a8c22aaa",
+  "ref": "01a291bb-2668-77df-8b5f-36120acd1982"
+ },
+ "lm_burnthouse": {
+  "pre": "01a291ba-bae7-752c-bac2-10ec5ad3af8f",
+  "ref": "01a291bc-03b4-752c-b4fd-8d0547e5c6fe"
+ },
+ "lm_lavaspire": {
+  "pre": "01a291bb-96f6-73a0-84a5-eeeec0b5e373",
+  "ref": "01a291bc-456d-76cf-ae42-f3185d57812f"
+ },
+ "lm_warbanner": {
+  "pre": "01a291bc-7e89-73b9-a1ff-3efdb534a4c3",
+  "ref": "01a291bd-7954-715f-993d-b1400af3b595"
+ },
+ "lm_dragonskull": {
+  "pre": "01a291bc-ada3-750f-9328-d096a0f8fedd",
+  "ref": "01a291bd-a86e-72d1-8d81-93454181ce53"
+ },
+ "lm_mistlantern": {
+  "pre": "01a291bd-0e5b-7642-985d-eaab42a197cf",
+  "ref": "01a291be-06a8-7116-bed9-218ac7ec3155"
+ },
+ "dg_sarcophagus": {
+  "pre": "01a291c5-9cae-73d4-8ae3-49e227183b64",
+  "ref": "01a291c6-95a2-7461-9047-66b78b178d05"
+ },
+ "dg_arcane": {
+  "pre": "01a291c5-b318-70f0-8e98-d5ce036ae383",
+  "ref": "01a291c6-aaf8-7240-8e34-6cb51777122b"
+ },
+ "dg_goblinfire": {
+  "pre": "01a291c5-ca74-70f7-bd9a-adafea4a7041",
+  "ref": "01a291c6-c46c-7453-bfe4-b21b16b62de7"
+ },
+ "dg_oreheap": {
+  "pre": "01a291c5-e1f5-74bd-b7f8-3334af917a49",
+  "ref": "01a291c6-d972-7072-9a6c-f288436e788b"
+ },
+ "dg_bonepile": {
+  "pre": "01a291c7-c407-724d-9a34-f22feaa99c14",
+  "ref": "01a291c8-be32-7592-b789-ea108c818f86"
+ },
+ "dg_dragonegg": {
+  "pre": "01a291c7-c6e7-7156-8631-93604d566ea9",
+  "ref": "01a291c8-bef2-75e7-a8cb-9424d17e63cf"
+ },
+ "dg_cage": {
+  "pre": "01a291c7-f573-7111-878a-5a440b852173",
+  "ref": "01a291c8-edb9-75d3-a7d1-33199974d3bb"
+ },
+ "dg_darkaltar": {
+  "pre": "01a291c8-9cd5-721b-b80c-91bff5dfb53e",
+  "ref": "01a291c9-9b25-7732-8e10-0900f901b79c"
+ },
+ "rk_stalag_a": {
+  "pre": "01a291f2-858a-73af-ab95-b99ede826e6c",
+  "ref": "01a291f3-7f67-75ce-8e40-8202239e87f5"
+ },
+ "rk_stalag_b": {
+  "pre": "01a291f2-9bd9-75fa-97d1-1aa226bcc59a",
+  "ref": "01a291f3-978b-7153-ae9a-af42e87cf1df"
+ },
+ "rk_boulder_a": {
+  "pre": "01a291f2-b361-77b9-bc8d-9c5204532020",
+  "ref": "01a291f3-ae68-75c1-9ff3-3bf9e0450106"
+ },
+ "rk_boulder_b": {
+  "pre": "01a291f2-ca8f-731e-aa5e-7892c8ea2422",
+  "ref": "01a291f3-c383-7453-ab63-2b84c2acdc4e"
+ },
+ "rk_boulder_c": {
+  "pre": "01a291f4-d5eb-7301-bce2-e3a978899a64",
+  "ref": "01a291f5-d02f-755d-aaa8-44d9046d33fd"
+ },
+ "rk_outcrop_a": {
+  "pre": "01a291f5-17d7-75dd-bc57-94df5efa04eb",
+  "ref": "01a291f6-11da-72d1-b345-d5c756148ae6"
+ },
+ "rk_outcrop_b": {
+  "pre": "01a291f5-65fb-725a-a930-571a86ff6af6",
+  "ref": "01a291f6-625e-73e8-bc49-39951fb60f31"
+ },
+ "rk_crag_a": {
+  "pre": "01a291f5-ae32-72a0-8895-88edbb206c96",
+  "ref": "01a291f6-aa0a-77fc-ac89-7a7d6f589cf1"
+ },
+ "rk_crag_b": {
+  "pre": "01a291f6-cfec-7620-9be5-c76488b82c04",
+  "ref": "01a291f7-cb6c-7070-bb73-e2326bf05a14"
+ },
+ "rk_cliff_a": {
+  "pre": "01a291f7-2c56-7707-bc11-19f902cebcaa",
+  "ref": "01a291f8-2d01-76d5-b06b-68dc3ec8e861"
+ },
+ "rk_cliff_b": {
+  "pre": "01a291f7-90c1-7522-ae15-4d7ec3328fc1",
+  "ref": "01a291f8-951b-715d-bc84-4ba5c5a7800e"
+ },
+ "rk_stone_a": {
+  "pre": "01a291f7-f341-77f0-8667-939ba444d151",
+  "ref": "01a291f8-fdec-71c1-b5dd-047351b28bf2"
+ },
+ "rk_crystal_a": {
+  "pre": "01a291f9-7197-77f5-be13-4065cfe51419"
+ },
+ "rk_crystal_b": {
+  "pre": "01a291f9-929d-70de-9ca6-257723f4ec81"
+ }
+}

@@ -1,0 +1,277 @@
+// 백과사전 (encyclopedia): 시나리오 · 아이템 · 몬스터 · 보스 · 스킬. Loaded by index.html the first time the window opens (cdxOpen),
+// and reads the game's own tables (MT, DROP, DPOOL, XDROP, IT, SKD, WORLD), so what it shows is what the game does.
+// Pictures: monsters rpg/mobs/<spr>/full.webp (tools/codex/mobfull.py), chapters rpg/codex/c1..c7.webp, banner codex/cov.webp.
+window.CDX_MAKE = G => {   // G: the game's tables and helpers (index.html cdxLoad); G.WORLD / G.CID / G.UI are read live
+const MDB = G.MDB || {}, DBF = G.DBF || {};
+const { SHOP_USE, AV, MT, DROP, BOSSDROP, GLVM, BOSS_HR, RCP, DUNG, CPART, MARKP, markDrop, TWN, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg } = G;
+const CX = window.CX = { tab: 'story', sel: { story: 0, item: null, mob: null, boss: null, skill: null, craft: null }, cat: { item: 'all', mob: 'all', skill: null, craft: 'all' }, q: '' };
+const OLD = { mill: '풍차 들판', hills: '언덕 목초지', coast: '해안 모래밭', young: '바람결 초원', grey: '초원 안쪽', wolves: '초원 남쪽 끝' };
+const FLOOR = { boss: '바람결 초원 · 잿빛 송곳니의 굴', boss_goblin: '고블린 동굴 2층', boss_kobold: '코볼트 심층 굴 3층', boss_crypt: '망자의 지하 묘실 3층', boss_tower: '물안개 탑 10층',
+  boss_glacier: '빙하 동굴 2층', boss_heart: '용의 심장 동굴 3층', boss_jailer: '성채 지하 감옥 3층', draen: '흑룡의 둥지 2층' };
+const BLORE = {
+  boss: '바람결 초원 동쪽 바위 굴의 주인. 보통 늑대의 두 배가 넘는 덩치에 잿빛 갈기를 세운 늙은 우두머리로, 초원의 짐승들이 마을까지 내려오는 것은 이 녀석이 무리를 몰아 대기 때문이다.',
+  boss_goblin: '고블린 동굴 가장 깊은 곳에서 훔친 곡식과 장신구를 깔고 앉은 대장. 머리에 쓴 투구는 어느 순찰병에게서 빼앗은 것이라 한다. 졸개들이 쓰러지면 곧장 몽둥이를 들고 뛰어든다.',
+  boss_kobold: '코볼트 심층 굴을 판 광부 부족의 왕. 무너진 갱도에서 캐낸 쇠로 손수 벼린 망치를 휘두르며, 굴 안의 광맥은 모두 제 것이라 믿는다.',
+  boss_crypt: '망자의 지하 묘실에서 죽은 자들을 다시 일으키는 사제. 무너진 수도원의 마지막 성직자였다고 전해지나, 이제는 기도 대신 저주를 읊는다.',
+  boss_tower: '안개 호수 위에 솟은 물안개 탑의 꼭대기에 사는 주인. 탑을 감싼 안개는 그가 흘리는 마력이며, 열 개의 층을 지키는 정령과 파수꾼들도 모두 그의 부름에 따른다.',
+  boss_glacier: '빙하 동굴의 얼음 왕좌를 차지한 트롤 족장. 한 번 휘두른 뼈 몽둥이에 얼음벽이 갈라진다. 북방 산맥의 트롤과 설인 무리는 모두 그의 영역에서 산다.',
+  boss_heart: '화산 깊은 곳, 용의 심장 동굴을 지키는 붉은 용. 흑룡 드라엔이 남긴 불씨를 품고 있다는 소문이 있어, 용암 동굴의 비룡들조차 그 곁을 피해 다닌다.',
+  boss_jailer: '드라엔 성채 지하 감옥의 열쇠를 쥔 간수장. 성채가 무너진 뒤에도 감옥을 떠나지 않고, 지금도 옛 죄수들의 혼을 쇠사슬로 묶어 두고 있다.',
+  draen: '드라엔 대륙의 이름이 된 흑룡. 오래전 성채를 불태우고 둥지를 틀었으며, 비늘 틈으로 새어 나오는 불빛만으로도 주변 땅을 재로 만든다. 물기·앞발 할퀴기·꼬리 휩쓸기·불뿜기·포효를 섞어 쓰는, 이 땅에서 가장 강한 존재.' };
+const CH = [
+  { t: '제1장 · 바람이 머무는 땅', lv: '1 ~ 12', town: ['하르벤 마을', '하르벤 성'], z: ['바람결 초원', '언덕 목초지', '해안 모래밭', '풍차 들판'], old: 1, boss: ['boss'],
+    p: ['하르벤 마을은 드라엔 대륙 서쪽 끝, 바다와 초원이 맞닿는 곳에 자리한 작은 마을이다. 풍차가 돌고 양 떼가 풀을 뜯는 평화로운 땅이었지만, 언제부턴가 초원의 짐승들이 사나워지기 시작했다.',
+      '마을 경비병과 훈련 교관 하겐은 새로 온 모험가에게 검 쥐는 법부터 가르친다. 사냥꾼 에드릭은 짐승들이 날뛰는 까닭이 동쪽 바위 굴에 사는 늙은 우두머리, 잿빛 송곳니 때문이라고 말한다.',
+      '초원의 들쥐와 토끼부터 풍차 들판의 곡식 도둑 고블린까지 — 이곳에서 익힌 감각이 앞으로의 모든 여정을 버티게 해 줄 것이다.'] },
+  { t: '제2장 · 거미줄과 광맥', lv: '6 ~ 25', town: ['그라드 야영지'], z: ['버섯 골짜기', '갈대 늪지', '거미 숲', '회색 숲', '산적 야영지', '강변 갈대숲', '버려진 광산', '폐허 마을'], dg: ['고블린 동굴', '코볼트 심층 굴'], boss: ['boss_goblin', 'boss_kobold'],
+    p: ['초원을 벗어나면 회색 숲이 길을 막는다. 나무 사이마다 거미줄이 드리우고, 그 안쪽 거미 숲에는 사람 몸만 한 고치가 매달려 있다. 숲 언저리에는 산적들이 야영지를 꾸리고 지나는 이들의 짐을 노린다.',
+      '숲 너머의 버려진 광산은 한때 왕국의 쇠를 캐던 곳이었다. 광부들이 떠난 갱도에는 고블린이 동굴을 넓혀 소굴로 삼았고, 더 깊은 곳에서는 코볼트들이 저마다 곡괭이를 들고 새 광맥을 파 내려가고 있다.',
+      '고블린 대장과 코볼트 왕 크랙 — 두 무리의 우두머리를 쓰러뜨리면 광산에 잠든 쇠와 보석이 다시 사람들의 손으로 돌아온다.'] },
+  { t: '제3장 · 잠들지 못한 자들', lv: '21 ~ 40', town: ['그라드 야영지'], z: ['독수리 절벽', '잿빛 협곡', '재의 평원', '유령 마을', '망자의 묘지', '버려진 수도원', '거인의 언덕', '약탈자 요새', '굶주린 들판', '은빛 갈대밭'], dg: ['망자의 지하 묘실'], boss: ['boss_crypt'],
+    p: ['잿빛 협곡을 지나면 재가 눈처럼 내려앉은 평원이 펼쳐진다. 그 끝의 마을은 이제 유령 마을이라 불린다. 밤이면 빈집마다 불이 켜지고, 아무도 없는 우물가에서 물 긷는 소리가 들린다.',
+      '버려진 수도원 뒤편의 묘지에서는 무덤이 스스로 열린다. 해골 병사와 망령, 구울이 묘지를 떠돌고, 그 아래 지하 묘실에서는 묘실의 사제가 죽은 자들을 끝없이 다시 일으킨다.',
+      '한편 굶주린 들판과 약탈자 요새에서는 살아 있는 자들이 더 사납다. 먹을 것을 잃은 짐승과 사람들이 서로를 노리는 땅 — 이 장의 적은 죽음과 굶주림 그 자체다.'] },
+  { t: '제4장 · 안개 속의 탑', lv: '36 ~ 68', town: ['네벨 마을', '왕도 세리아', '세리아 성'], z: ['오크 전초기지', '늑대 기수 평원', '오크 보급로', '버려진 등대', '수몰된 숲', '세이렌 해안', '거북 섬', '리자드맨 습지', '안개 호수', '늪지 유적', '안개 계곡', '운무 고원', '수정 들판', '고대 왕의 계곡', '전갈 협곡', '오아시스 외곽', '붉은 사막', '모래 폭풍 평원', '소금 호수'], dg: ['물안개 탑'], boss: ['boss_tower'],
+    p: ['왕도 세리아의 동쪽 국경은 오크 군대의 보급로가 되었다. 늑대를 탄 기수들이 평원을 달리고, 전초기지마다 주술사의 북소리가 울린다. 왕성은 성벽을 높였지만 국경 너머의 땅은 이미 그들의 것이다.',
+      '남쪽의 안개 호수에는 언제나 짙은 안개가 걸려 있다. 호수 한가운데 솟은 물안개 탑은 열 개의 층마다 정령과 파수꾼이 지키며, 꼭대기의 주인이 흘리는 마력이 호수 전체를 안개로 덮는다.',
+      '사막과 소금 호수, 고대 왕의 계곡까지 — 대륙의 가장 넓은 땅을 지나야 하는 긴 여정이다. 탑의 꼭대기에 닿는 자만이 안개 너머를 볼 수 있다.'] },
+  { t: '제5장 · 서리의 왕좌', lv: '51 ~ 55', town: ['오르덴 성'], z: ['얼어붙은 산맥', '설인 계곡', '서리 요새 폐허', '북풍 고개', '빙설 숲', '거인 묘지'], dg: ['빙하 동굴'], boss: ['boss_glacier'],
+    p: ['북풍 고개를 넘으면 숨결마저 얼어붙는다. 옛 왕국이 세운 서리 요새는 눈에 파묻혀 폐허가 되었고, 그 성벽 위를 설인과 서리 늑대가 오간다.',
+      '거인 묘지에는 얼음에 갇힌 거인들의 뼈가 산처럼 쌓여 있다. 빙하 동굴 깊은 곳의 얼음 왕좌에는 트롤 족장이 앉아, 산맥의 모든 트롤을 거느린다.'] },
+  { t: '제6장 · 재와 불의 심장', lv: '56 ~ 68', town: ['베스카 마을'], z: ['잿더미 마을', '피의 숲', '검은 가시밭', '저주받은 늪', '마녀의 숲', '화산 분화구', '불타는 협곡', '용암 강', '비룡 둥지 외곽', '용암 동굴'], dg: ['용의 심장 동굴', '성채 지하 감옥'], boss: ['boss_heart', 'boss_jailer'],
+    p: ['마녀의 숲은 피처럼 붉은 잎을 떨군다. 숲의 마녀와 그 기사들이 마을을 불태운 뒤로 잿더미 마을이라 불리게 되었고, 살아남은 이들은 베스카 마을에 모여 칼을 간다.',
+      '숲을 지나면 땅이 갈라지고 용암이 강처럼 흐른다. 화산 분화구의 비룡 둥지, 그리고 용의 심장 동굴 — 흑룡의 불씨를 품었다는 붉은 용이 그 안에서 잠들어 있다.',
+      '드라엔 성채의 지하 감옥은 이 장의 끝에서 입을 벌린다. 간수장은 지금도 무너진 감옥의 문을 지키고 있다.'] },
+  { t: '종장 · 흑룡 드라엔', lv: '65 ~ 70', town: ['타른 전초기지'], z: ['망각의 섬', '성채 외성벽', '용의 무덤', '드라엔 성채 폐허'], dg: ['흑룡의 둥지'], boss: ['draen'],
+    p: ['대륙의 이름이 된 흑룡 드라엔. 오래전 그는 하늘에서 내려와 왕국의 성채를 불태우고, 무너진 탑 위에 둥지를 틀었다. 그 뒤로 대륙의 짐승은 사나워지고, 죽은 자는 잠들지 못하게 되었다.',
+      '용의 무덤을 지나 성채의 외성벽에 오르면, 비늘 틈으로 새어 나오는 붉은 불빛이 보인다. 둥지 가장 깊은 곳에서 드라엔이 기다린다.',
+      '하르벤 마을에서 시작된 여정은 여기서 끝난다 — 혹은, 여기서 비로소 시작된다.'] }];
+
+const ST = document.createElement('style'); ST.textContent = `.dlg.cxd { width: min(980px, 96vw); height: min(780px, 94vh); max-height: none; padding: 0 14px 12px; overflow: hidden; display: flex; flex-direction: column; }
+.cx-top { display: flex; align-items: center; margin: 4px -10px 8px; padding: 16px 54px 16px 18px; min-height: 86px; border-bottom: 1px solid rgba(212,183,122,.45);
+  background: linear-gradient(90deg, rgba(8,6,5,.94) 0%, rgba(8,6,5,.6) 42%, rgba(8,6,5,.15) 70%, rgba(8,6,5,.6) 100%), url(${AV('codex/cov.webp')}) right 45% / cover; box-shadow: inset 0 -12px 18px -10px rgba(0,0,0,.9); }
+.cx-ti b { display: block; font: 800 22px/1.2 "Nanum Myeongjo", serif; color: #f6e7c4; text-shadow: 0 0 12px rgba(232,197,106,.35), 0 2px 3px #000; } .cx-ti span { font-size: 12px; color: #d8ccb2; text-shadow: 0 1px 2px #000; }
+.cx-tabs { display: flex; gap: 4px; margin-bottom: 8px; } .cx-tabs button { flex: 1; min-width: 0; height: 40px; display: flex; align-items: center; justify-content: center; gap: 7px; background: linear-gradient(#24201b, #100e0c); border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); color: #bfb39a; font: 700 13px "Noto Sans KR", sans-serif; cursor: pointer; padding: 0 6px; }
+.cx-tabs button.on { color: #ffe6a8; box-shadow: inset 0 0 0 1px rgba(232,197,106,.85), inset 0 -3px 0 #c8a050, 0 0 10px rgba(232,197,106,.2); background: linear-gradient(#3a2e20, #17120d); }
+.cx-tabs img, .cx-tabs .ico { width: 28px; height: 28px; object-fit: cover; border-radius: 3px; flex: none; } .cx-tabs b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cx-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 10px; } .cx-body.cx-story { grid-template-columns: minmax(200px, 260px) 1fr; }
+.cx-side { min-height: 0; display: flex; flex-direction: column; gap: 6px; } .cx-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; padding-right: 3px; }
+.cx-det { min-height: 0; overflow-y: auto; padding: 0 6px 8px 2px; }
+.cx-cats { display: flex; flex-wrap: wrap; gap: 2px; } .cx-cats button { height: 26px; padding: 0 8px; background: rgba(0,0,0,.45); border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(160,132,82,.25); color: #bfb39a; font: 700 11.5px "Noto Sans KR", sans-serif; cursor: pointer; } .cx-cats button.on { color: #ffe6a8; box-shadow: inset 0 0 0 1px rgba(232,197,106,.8); background: rgba(80,60,30,.5); }
+.cx-q { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; background: rgba(0,0,0,.5); box-shadow: inset 0 0 0 1px rgba(160,132,82,.35); } .cx-q svg { width: 16px; height: 16px; flex: none; } .cx-q input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: #f0e6cc; font: 500 13px "Noto Sans KR", sans-serif; }
+.cx-card { display: flex; align-items: center; gap: 8px; padding: 4px 6px; min-height: 50px; text-align: left; background: linear-gradient(90deg, rgba(40,32,24,.7), rgba(16,13,10,.7)); border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(160,132,82,.18); color: #d6ccb6; cursor: pointer; flex: none; }
+.cx-card.on { box-shadow: inset 0 0 0 1px rgba(232,197,106,.9), inset 3px 0 0 #c8a050; background: linear-gradient(90deg, rgba(90,66,34,.65), rgba(30,22,14,.8)); }
+.cx-card > span:last-child { min-width: 0; } .cx-card b { display: block; font: 700 13px "Noto Sans KR", sans-serif; color: #f0e6cc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cx-card i { display: block; font-style: normal; font-size: 11px; color: #a89c84; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cx-th { width: 42px; height: 42px; flex: none; object-fit: cover; object-position: 50% 30%; background: radial-gradient(circle at 50% 40%, #3a3026, #0c0a08 75%); box-shadow: inset 0 0 0 1px rgba(160,132,82,.5), 0 0 0 1px #000; border-radius: 3px; }
+.cx-lv { font-style: normal; font-weight: 800; color: #ffd36a; margin-right: 5px; } .cx-el, .cx-bs, .cx-tk { font-style: normal; font-size: 10.5px; font-weight: 800; padding: 0 5px; margin-right: 5px; border-radius: 2px; background: #5a3a12; color: #ffd890; } .cx-bs { background: #6a1810; color: #ffb090; } .cx-tk { background: #23405a; color: #b8dcff; }
+.cx-ch { min-height: 64px; } .cx-cht { width: 92px; height: 52px; flex: none; object-fit: cover; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(160,132,82,.5); } .cx-ch b { white-space: normal; font-family: "Nanum Myeongjo", serif; font-size: 13.5px; }
+.cx-di { width: 38px; height: 38px; flex: none; display: grid; place-items: center; background: radial-gradient(circle, #2c251c, #0c0a08 80%); box-shadow: inset 0 0 0 1px rgba(160,132,82,.45), 0 0 0 1px #000; } .cx-di .ico, .cx-di svg { width: 34px; height: 34px; }
+.cx-hero { position: relative; height: 250px; margin-bottom: 8px; display: flex; justify-content: center; align-items: flex-end; overflow: hidden; background: radial-gradient(ellipse at 50% 70%, rgba(110,86,52,.45), rgba(10,8,6,0) 62%), linear-gradient(#1c1813, #0b0908); box-shadow: inset 0 0 0 1px rgba(160,132,82,.4), inset 0 -40px 50px -20px rgba(0,0,0,.8); }
+.cx-hero.boss { background: radial-gradient(ellipse at 50% 75%, rgba(150,40,20,.45), rgba(10,6,5,0) 62%), linear-gradient(#1e110d, #0b0706); }
+.cx-full { max-width: 92%; max-height: 92%; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0,0,0,.85)); margin-bottom: 6px; }
+.cx-ht { position: absolute; left: 12px; top: 10px; } .cx-ht b { display: block; font: 800 21px "Nanum Myeongjo", serif; color: #f6e7c4; text-shadow: 0 2px 4px #000; } .cx-ht span { font-size: 12px; }
+.cx-det h5 { margin: 12px 0 6px; font: 800 14px "Nanum Myeongjo", serif; color: var(--brass2); border-bottom: 1px solid rgba(160,132,82,.3); padding-bottom: 4px; } .cx-det h5 small { font: 500 11px "Noto Sans KR", sans-serif; color: var(--dim); margin-left: 6px; }
+.dlg .cx-lore { margin: 6px 0; font-size: 13px; line-height: 1.75; color: #d8cdb4; }
+.cx-raid { margin: 0 0 8px; padding: 7px 10px; font-size: 12.5px; line-height: 1.6; color: #e2c9a0; background: rgba(90,20,14,.28); box-shadow: inset 0 0 0 1px rgba(190,90,60,.4); }
+.cx-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin: 8px 0; } .cx-stats span { padding: 5px 8px; background: rgba(0,0,0,.4); box-shadow: inset 0 0 0 1px rgba(160,132,82,.2); } .cx-stats small { display: block; font-size: 10.5px; color: var(--dim); } .cx-stats b { font: 800 14px "Noto Sans KR", sans-serif; color: #f0e6cc; }
+.cx-chips { display: flex; flex-wrap: wrap; gap: 4px; } .cx-qs { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px; } .cx-q { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; padding: 5px 9px; background: rgba(0,0,0,.3); box-shadow: inset 0 0 0 1px rgba(200,170,110,.16); border-radius: 4px; } .cx-q b { font: 700 13px "Noto Sans KR", sans-serif; color: #e8dcc0; } .cx-q i { grid-column: 1 / 3; font: 400 11.5px "Noto Sans KR", sans-serif; color: #a89c84; font-style: normal; } .cx-q em { grid-row: 1; grid-column: 2; font: 600 11px "Noto Sans KR", sans-serif; color: #8a8068; font-style: normal; } .cx-q.ok b { color: #9a917c; } .cx-q.ok em { color: #7fae6a; } .cx-q.on { box-shadow: inset 0 0 0 1px rgba(240,192,96,.55); } .cx-q.on em { color: #f0c060; } .cx-chips .cx-chip { padding: 3px 9px; font: 600 12px "Noto Sans KR", sans-serif; background: rgba(0,0,0,.35); border: 0; box-shadow: inset 0 0 0 1px rgba(200,160,90,.45); color: #f0e0b8; cursor: pointer; } .cx-chips .cx-chip:hover { box-shadow: inset 0 0 0 1px #ffd36a; } .dlg .cx-mk { flex-wrap: wrap; color: #d6ccb6; } .cx-mk .btn { padding: 2px 10px; font-size: 12px; } .cx-chips span { padding: 3px 9px; font-size: 12px; background: rgba(60,80,40,.35); box-shadow: inset 0 0 0 1px rgba(140,170,100,.4); color: #cfe0b8; } .cx-chips span.dg { background: rgba(90,40,30,.4); box-shadow: inset 0 0 0 1px rgba(200,110,80,.45); color: #f0c8b0; } .cx-chips span.tw { background: rgba(50,60,90,.4); box-shadow: inset 0 0 0 1px rgba(120,150,210,.45); color: #c8d8f8; } .cx-chips small { color: inherit; opacity: .7; }
+.cx-drops, .cx-src { display: flex; flex-direction: column; gap: 2px; }
+.cx-dr, .cx-sr { position: relative; display: flex; align-items: center; gap: 8px; padding: 3px 8px 3px 3px; background: rgba(0,0,0,.35); border: 0; box-shadow: inset 0 0 0 1px rgba(160,132,82,.16); color: #d6ccb6; text-align: left; font: inherit; } button.cx-dr, .cx-sr { cursor: pointer; } button.cx-dr:hover, .cx-sr:hover { background: rgba(80,60,30,.35); }
+.cx-dr > b, .cx-sr > span { flex: 1; min-width: 0; font: 700 13px "Noto Sans KR", sans-serif; color: #f0e6cc; } .cx-dr > b small, .cx-sr i { display: block; font: 500 11px "Noto Sans KR", sans-serif; font-style: normal; color: #a89c84; } .cx-sr b { font-weight: 700; }
+.cx-dr > em, .cx-sr > em { font: 800 13px "Noto Sans KR", sans-serif; font-style: normal; color: #ffd36a; white-space: nowrap; }
+.cx-pool { flex-wrap: wrap; } .cx-strip { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 2px; padding: 2px 0 2px 46px; } .cx-strip button { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; background: rgba(0,0,0,.45); border: 0; box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); cursor: pointer; } .cx-strip .ico, .cx-strip svg { width: 27px; height: 27px; }
+.cx-ihd { display: flex; align-items: center; gap: 12px; padding: 10px; margin-bottom: 8px; background: radial-gradient(ellipse at 15% 50%, rgba(110,86,52,.35), rgba(0,0,0,0) 60%), rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px rgba(160,132,82,.35); }
+.cx-bico { width: 84px; height: 84px; flex: none; display: grid; place-items: center; background: radial-gradient(circle, #3a3024, #0c0a08 78%); box-shadow: inset 0 0 0 1px rgba(232,197,106,.55), 0 0 0 1px #000, 0 0 16px rgba(232,197,106,.12); } .cx-bico .ico, .cx-bico svg { width: 72px; height: 72px; }
+.cx-skh { background-size: cover; background-position: right 22%; min-height: 104px; }
+.cx-ihd b { display: block; font: 800 19px "Nanum Myeongjo", serif; color: #f6e7c4; } .cx-ihd span { font-size: 12px; color: #bfb39a; }
+.cx-desc { padding: 8px 10px; font-size: 13px; line-height: 1.7; color: #d6ccb6; background: rgba(0,0,0,.3); box-shadow: inset 0 0 0 1px rgba(160,132,82,.15); }
+.dlg .cx-shop { margin: 6px 0 0; font-size: 12.5px; color: #ffe08a; display: flex; align-items: center; gap: 5px; } .cx-shop .ico { width: 18px; height: 18px; }
+.dlg .cx-how { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.cx-art { position: relative; margin-bottom: 6px; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(160,132,82,.5); } .cx-art img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.cx-art > div { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 14px 10px; background: linear-gradient(transparent, rgba(6,5,4,.92)); } .cx-art small { color: #ffd36a; font-weight: 700; font-size: 12px; } .cx-art b { display: block; font: 800 22px "Nanum Myeongjo", serif; color: #f6e7c4; text-shadow: 0 2px 4px #000; }
+.cx-bossr { display: flex; flex-wrap: wrap; gap: 6px; } .cx-bc { width: 170px; padding: 4px 4px 8px; display: flex; flex-direction: column; align-items: center; background: radial-gradient(ellipse at 50% 60%, rgba(150,40,20,.35), rgba(0,0,0,0) 70%), rgba(0,0,0,.45); border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(200,110,80,.4); color: #d6ccb6; cursor: pointer; }
+.cx-bimg { height: 130px; max-width: 100%; object-fit: contain; filter: drop-shadow(0 4px 6px #000); } .cx-bc b { font: 800 13.5px "Nanum Myeongjo", serif; color: #f6e7c4; } .cx-bc i { font-style: normal; font-size: 11px; color: #a89c84; text-align: center; }
+.cx-mobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 4px; } .cx-mobs button { padding: 4px 2px; display: flex; flex-direction: column; align-items: center; gap: 2px; background: rgba(0,0,0,.35); border: 0; box-shadow: inset 0 0 0 1px rgba(160,132,82,.18); cursor: pointer; } .cx-mobs .cx-th { width: 54px; height: 54px; } .cx-mobs i { font-style: normal; font-size: 11px; color: #d6ccb6; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cx-cls { display: flex; gap: 3px; } .cx-cls button { flex: 1; height: 44px; display: flex; align-items: center; gap: 6px; padding: 0 6px; background: rgba(0,0,0,.45); border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(160,132,82,.25); color: #bfb39a; font: 700 12.5px "Noto Sans KR", sans-serif; cursor: pointer; } .cx-cls button.on { color: #ffe6a8; box-shadow: inset 0 0 0 1px rgba(232,197,106,.85); background: rgba(80,60,30,.5); } .cx-cls img { width: 34px; height: 34px; object-fit: cover; border-radius: 50%; box-shadow: 0 0 0 1px rgba(160,132,82,.6); }
+.cx-gh { margin: 6px 0 2px; font: 800 12.5px "Nanum Myeongjo", serif; color: var(--brass2); } .cx-skg { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 3px; flex: none; }
+.cx-sk { display: flex; flex-direction: column; align-items: center; padding: 5px 2px 4px; background: rgba(0,0,0,.4); border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(160,132,82,.18); color: #d6ccb6; cursor: pointer; } .cx-sk.on { box-shadow: inset 0 0 0 1px rgba(232,197,106,.9); background: rgba(80,60,30,.5); } .cx-sk .ico { width: 40px; height: 40px; } .cx-sk b { font-size: 11.5px; font-weight: 700; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cx-sk i { font-style: normal; font-size: 10.5px; color: #ffd36a; }
+@media (max-height: 460px) {
+  .dlg.cxd { width: 97vw; height: 96vh; padding: 0 10px 8px; } .cx-top { margin: 4px -6px 5px; padding: 6px 48px 6px 10px; min-height: 0; } .cx-ti b { font-size: 16px; } .cx-ti span { display: none; } .cx-cls button { white-space: nowrap; gap: 4px; padding: 0 4px; }
+  .cx-tabs { margin-bottom: 5px; } .cx-tabs button { height: 32px; font-size: 12px; gap: 5px; } .cx-tabs img, .cx-tabs .ico { width: 22px; height: 22px; }
+  .cx-body, .cx-body.cx-story { grid-template-columns: 210px 1fr; gap: 7px; } .cx-card { min-height: 42px; padding: 3px 5px; } .cx-th { width: 34px; height: 34px; } .cx-ch { min-height: 50px; } .cx-cht { width: 66px; height: 38px; } .cx-ch b { font-size: 12px; }
+  .cx-hero { height: 170px; } .cx-ht b { font-size: 17px; } .cx-stats { grid-template-columns: repeat(4, 1fr); } .cx-stats span { padding: 3px 6px; } .cx-stats b { font-size: 12.5px; }
+  .cx-bico { width: 62px; height: 62px; } .cx-bico .ico, .cx-bico svg { width: 52px; height: 52px; } .cx-art b { font-size: 17px; } .cx-bc { width: 140px; } .cx-bimg { height: 96px; }
+  .cx-cls button { height: 36px; font-size: 11.5px; } .cx-cls img { width: 26px; height: 26px; } .cx-skg { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); } .cx-sk .ico { width: 32px; height: 32px; } .cx-sk b { font-size: 10.5px; } }
+`; document.head.appendChild(ST);
+// ---- data ----
+const W = () => G.WORLD || null;
+let MON = null, BOSSES = null, IDX = null, ZOF = null;
+function build() {
+  ZOF = {}; const w = W(); const byName = {};
+  if (w) for (const z of w.zones) for (const k of z.m || []) (ZOF[k] = ZOF[k] || []).push(z);
+  const keys = Object.keys(ZOF); for (const k of keys) if (MT[k]) byName[MT[k].name] = k;
+  for (const [mk, list] of Object.entries(SPAWN_MIX || {})) for (const k of new Set(list)) if (MT[k] && !byName[MT[k].name]) { byName[MT[k].name] = k; (ZOF[k] = ZOF[k] || []).push({ n: OLD[mk] || '바람결 영지', lv: MT[k].lv, k: 0, old: 1 }); }
+    else if (MT[k] && byName[MT[k].name] !== k && OLD[mk]) { const kk = byName[MT[k].name], L = ZOF[kk] || (ZOF[kk] = []); if (!L.some(z => z.n === OLD[mk])) L.push({ n: OLD[mk], lv: MT[k].lv, k: 0, old: 1 }); }
+  MON = Object.values(byName).filter(k => MT[k] && !MT[k].boss).sort((a, b) => MT[a].lv - MT[b].lv || MT[a].name.localeCompare(MT[b].name));
+  BOSSES = Object.keys(FLOOR).filter(k => MT[k]).sort((a, b) => MT[a].lv - MT[b].lv);
+  IDX = {}; for (const k of MON.concat(BOSSES)) for (const r of rows(k)) if (r.ids) for (const id of r.ids) (IDX[id] = IDX[id] || []).push({ k, p: r.p / r.ids.length, n: r.n });
+  for (const id in IDX) IDX[id].sort((a, b) => MT[a.k].lv - MT[b.k].lv);
+  crBuild();
+}
+const dropT = k => BOSSDROP[k] ? [0, 1, BOSSDROP[k]] : DROP[k] || DROP[(MT[k] || {}).drop] || DROP.w01;
+// one monster's table as the game rolls it (loot): chance × elite 1.5 (not for the weekly-share lines: sixth field); pools split evenly among their pieces
+function rows(k) { const T = MT[k], D = dropT(k), em = T.elite ? 1.5 : 1, R = [], put = (ids, p, n, lab, pool) => { ids = ids.filter(id => IT[id]); if (ids.length && p > 0) R.push({ ids, p: Math.min(1, p), n, lab, pool }); };
+  for (const d of D[2]) { if (!d || !d[0]) continue; const key = d[0], p = d[1] >= 1 ? 1 : d[1] * (key === '$' || d[5] ? 1 : em), n = d[2] ? [d[2], d[3]] : [1, 1];
+    if (key === '$') R.push({ gold: 1, p: Math.min(1, p), n: (n[0] >= 20 ? [150, 400] : [40, 200]).map(v => Math.round(v * GLVM(T))), lab: '루엔 주머니' });
+    else if (key === '@s') put(['tp_home', 'tp_rand'], p, n, '주문서 (귀환 · 순간이동 중 하나)');
+    else if (key === '@z') put(['bless', 'holy'], p, n, '주문서 (축복 · 신성한 갑옷 중 하나)');
+    else if (key === '@e') put(['scrW', 'scrA'], p, n, '강화 주문서 (무기 · 방어구 중 하나)');
+    else if (key === '@b') put(['pc', 'ph', 'pw'], p, n, '물약 (용기 · 사냥꾼 · 지혜 중)');
+    else if (key[0] === '@') put(DPOOL[key.slice(1)] || [], p, n, '무작위 장비', key.slice(1));
+    else put([key], p, n); }
+  for (const [id, c, n] of XDROP[k] || []) put([id], c, [n || 1, n || 1]);
+  if (markDrop(T)) put(['tp_mark'], MARKP, [1, 1]); for (const [d, n] of DUNG) if ((FLOOR[k] || '').startsWith(n) || (ZOF[k] || []).some(z => z.n.startsWith(n))) put(['cp_' + d], CPART, [1, 1]);   /* 축순 · 그 던전의 나침반 부품 */
+  // same single item twice (a table entry and a boss extra) → one row
+  const out = []; for (const r of R) { const o = r.ids && r.ids.length === 1 && !r.lab && out.find(x => x.ids && x.ids.length === 1 && !x.lab && x.ids[0] === r.ids[0]); if (o) o.p = Math.min(1, o.p + r.p); else out.push(r); }
+  return out.map((r, i) => (r.i = i, r)).sort((a, b) => (b.p >= 1) - (a.p >= 1) || a.i - b.i); }   /* 확정 보상이 먼저, 나머지는 표의 순서대로 (확률은 보여 주지 않는다) */
+function goldOf(k) { const T = MT[k]; const R = T.boss && goldC(T) ? [1, 250, 400] : GOLDR[goldC(T)]; const lm = GLVM(T); return R ? { p: Math.min(1, R[0] + (T.elite ? 0.1 : 0)), a: Math.max(20, Math.round(R[1] * lm)), b: Math.round(Math.min(GOLDMAX, R[2] * (T.elite && !T.boss ? 1.5 : 1)) * lm) } : null; }
+const SURE = '<em class="cx-sure">확정</em>';
+const nRng = n => n && (n[0] !== 1 || n[1] !== 1) ? (n[0] === n[1] ? ` ×${n[0]}` : ` ×${n[0]}~${n[1]}`) : '';
+// where it lives: field zones as they are, dungeon floors folded into '<dungeon> 1~3층'
+const ZLK = z => G.zLock && !z.old && G.zLock(z) ? 1 : 0;
+function zonesOf(k) { const L = ZOF[k] || [], f = [], dg = {};
+  for (const z of L) { const m = z.k === 4 && /^(.*) (\d+)층$/.exec(z.n); if (m) (dg[m[1]] = dg[m[1]] || []).push(+m[2]); else if (!f.some(x => x.n === z.n)) f.push({ n: z.n, lv: z.lv, old: z.old, lk: ZLK(z) }); if (m && ZLK(z)) (dg['!' + m[1]] = dg['!' + m[1]] || []).push(+m[2]); }
+  return f.concat(Object.entries(dg).filter(([n]) => n[0] !== '!').map(([n, F]) => { const LK = dg['!' + n] || [], lk = LK.length >= new Set(F).size ? 1 : 0, part = !lk && LK.length ? ` (${Math.min(...LK)}층부터 준비 중)` : ''; F = [...new Set(F)].sort((a, b) => a - b); return { n: n + ' ' + (F.length > 1 && F[F.length - 1] - F[0] === F.length - 1 ? F[0] + '~' + F[F.length - 1] : F.join('·')) + '층' + part, dg: 1, lk }; })); }
+const ITK = { all: '전체', wpn: '무기', arm: '방어구', acc: '장신구', book: '스킬북', use: '소모품', mat: '재료' };
+let BK0 = null; const baseBk = () => BK0 || (BK0 = new Set(Object.values(SKD).flat().filter(s => s.bk && s.src === 'base').map(s => s.bk)));
+let BK = null; const bookSet = () => BK || (BK = new Set(Object.values(SKD).flat().map(s => s.bk).filter(Boolean)));
+const itCat = (id, it) => bookSet().has(id) ? 'book' : it.k === 'wpn' ? 'wpn' : it.acc ? 'acc' : KNAME[it.k] ? 'arm' : it.k === 'mat' ? 'mat' : 'use';
+let ITL = null; const items = () => ITL || (ITL = Object.keys(IT).filter(id => IT[id] && IT[id].n && id !== 'bl_test' && id !== 'gold').sort((a, b) => { const A = IT[a], B = IT[b], ca = Object.keys(ITK).indexOf(itCat(a, A)), cb = Object.keys(ITK).indexOf(itCat(b, B)); return ca - cb || (A.pr || 0) - (B.pr || 0) || A.n.localeCompare(B.n); }));
+
+// ---- pictures ----
+// borrowed models (T.tint: another monster's model painted over) get the same paint as in the field: applied once on a canvas, kept as a blob URL
+const TC = {};
+function mimg(k, cls, kind) { const T = MT[k], src = AV(`mobs/${T.spr}/${kind || 'full'}.webp`); if (!T.tint) return `<img class="${cls}" src="${src}" alt="" loading="lazy" draggable="false">`;
+  const tk = src + JSON.stringify(T.tint); if (TC[tk] && TC[tk] !== 1) return `<img class="${cls}" src="${TC[tk]}" alt="" draggable="false">`;
+  return `<img class="${cls} cx-tn" data-tk="${esc(k)}|${kind || 'full'}" src="${src}" alt="" loading="lazy" draggable="false" style="visibility:hidden">`; }
+function tintPass(root) { for (const im of root.querySelectorAll('img.cx-tn')) { const [k, kind] = im.dataset.tk.split('|'), T = MT[k], src = im.getAttribute('src'), tk = src + JSON.stringify(T.tint);
+  const go = () => { if (!im.naturalWidth) return; const c = document.createElement('canvas'), w = c.width = im.naturalWidth, h = c.height = im.naturalHeight, x = c.getContext('2d'); x.drawImage(im, 0, 0);
+    for (const [op, col, al] of T.tint) { x.globalCompositeOperation = op; x.globalAlpha = al; x.fillStyle = col; x.fillRect(0, 0, w, h); } x.globalAlpha = 1; x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0);
+    c.toBlob(b => { if (!b) { im.style.visibility = ''; return; } const u = URL.createObjectURL(b); TC[tk] = u; im.classList.remove('cx-tn'); im.removeAttribute('loading'); im.src = u; im.style.visibility = ''; }, 'image/webp', 0.9); };
+  im.classList.remove('cx-tn'); if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go, { once: true }); } }
+const art = n => AV(`codex/${n}.webp`);
+const big = id => `<span class="cx-bico">${iIcon(id)}</span>`;
+
+// ---- views ----
+const lvTag = T => `<em class="cx-lv">Lv${T.lv}</em>`;
+function mobCard(k, on) { const T = MT[k], z = zonesOf(k)[0]; return `<button class="cx-card${on ? ' on' : ''}" data-a="cxs_${k}" data-n="${esc(T.name)}">${mimg(k, 'cx-th', 'port')}<span><b>${esc(T.name)}</b><i>${lvTag(T)}${T.elite && !T.boss ? '<em class="cx-el">정예</em>' : ''}${z ? esc(z.n) : ''}</i></span></button>`; }
+function statsHtml(k) { const T = MT[k], rd = G.raidOf ? G.raidOf(k) : null, dk = rd ? rd.dm : 1, lo = (T.dmg[0] + T.dmg[2]) * dk, hi = (T.dmg[0] * T.dmg[1] + T.dmg[2]) * dk, g = goldOf(k);   /* rd: a boss is a fight for many (the server game's numbers) */
+  return `<div class="cx-stats">${[['레벨', T.lv], ['체력', fmt(rd ? rd.hp : T.hp)]].concat(rd ? [['권장 인원', rd.n + '명 이상'], ['체력 회복', '초당 ' + fmt(rd.rg)]] : []).concat([['방어 (AC)', T.ac], ['공격', `${lo}~${hi}`], ['경험치', T.exp ? fmt(T.exp) : '—'], ['성향', T.aggro ? '선공' : '비선공'], ['루엔', g ? `${g.a}~${g.b}` : '없음'], [BOSS_HR[k] ? '출몰' : '재등장', BOSS_HR[k] ? `하루 ${BOSS_HR[k].length}번 · ${BOSS_HR[k].map(h => h + '시').join(' · ')} 무렵` : T.re >= 60 ? Math.round(T.re / 60) + '분' : T.re + '초']]).concat(MDB[k] ? [['디버프 마법', MDB[k].map(d => `${DBF[d].n} (${DBF[d].d} · ${DBF[d].dur}초)`).join(' · ')]] : []).map(([a, b]) => `<span><small>${a}</small><b>${b}</b></span>`).join('')}</div>${rd ? `<p class="cx-raid">혼자서는 잡을 수 없는 우두머리입니다. 한 사람이 입힐 수 있는 피해에는 한도가 있고(초당 ${rd.c}), 우두머리는 싸우는 내내 그보다 빠르게 회복합니다. ${rd.min}명보다 적게 덤비면 분노해 더 세게 치고, 넣는 피해보다 빠르게 회복해 절대 쓰러지지 않으며, 8초마다 둘레를 휩쓸고, ${rd.enr / 60}분 안에 쓰러뜨리지 못하면 광폭화합니다. 제 몫을 한 사람은 모두 경험치를 받습니다. 전리품과 루엔은 쓰러진 자리 바닥에 떨어지며, 가장 큰 피해를 준 사람과 그 혈맹이 30초 동안 먼저 주울 수 있고 그 뒤로는 누구나 주울 수 있습니다. 5분이 지나면 사라집니다.</p>` : ''}`; }
+function dropHtml(k) { const R = rows(k), g = goldOf(k);
+  const row = r => { if (r.gold) return `<div class="cx-dr"><span class="cx-di"><img class="ico" src="${AV('icons/gold.webp')}" alt=""></span><b>${r.lab}<small>${r.n[0]}~${r.n[1]} 루엔</small></b></div>`;
+    if (r.ids.length === 1) { const id = r.ids[0]; return `<button class="cx-dr" data-a="${IT[id].k === 'mat' ? 'cxgo_craft_m:' : 'cxgo_item_'}${id}"><span class="cx-di">${iIcon(id)}</span><b>${esc(IT[id].n)}${nRng(r.n)}<small>${esc(ITK[itCat(id, IT[id])])}${r.lab ? ' · ' + esc(r.lab) : ''}</small></b>${r.p >= 1 ? SURE : ''}</button>`; }
+    return `<div class="cx-dr cx-pool"><span class="cx-di">${iIcon(r.ids[0])}</span><b>${esc(r.lab)}${nRng(r.n)}<small>${r.ids.length}가지 중 하나</small></b><span class="cx-strip">${r.ids.map(id => `<button data-a="cxgo_item_${id}" title="${esc(IT[id].n)}">${iIcon(id)}</button>`).join('')}</span></div>`; };
+  return `<h5>주는 물건</h5><div class="cx-drops">${g ? `<div class="cx-dr"><span class="cx-di"><img class="ico" src="${AV('icons/gold.webp')}" alt=""></span><b>루엔<small>${g.a}~${g.b} 루엔</small></b>${g.p >= 1 ? SURE : ''}</div>` : ''}${R.map(row).join('') || '<p class="hint">떨어뜨리는 물건이 없습니다.</p>'}</div>`; }
+const zoneChips = k => { const Z = zonesOf(k); return Z.length ? `<div class="cx-chips">${Z.map(z => `<span class="${z.dg ? 'dg' : ''}">${z.dg ? '던전 · ' : ''}${esc(z.n)}${z.lk ? ' <small>준비 중</small>' : z.lv ? ` <small>Lv${z.lv}~</small>` : ''}</span>`).join('')}</div>` : ''; };
+function mobDet(k, boss) { const T = MT[k];
+  return `<div class="cx-hero${boss ? ' boss' : ''}">${mimg(k, 'cx-full')}<div class="cx-ht"><b>${esc(T.name)}</b><span>${lvTag(T)}${boss ? '<em class="cx-bs">우두머리</em>' : T.elite ? '<em class="cx-el">정예</em>' : ''}${T.tank ? '<em class="cx-tk">거대</em>' : ''}</span></div></div>
+    ${boss ? `<p class="cx-lore">${esc(BLORE[k] || '')}</p><h5>출현 장소</h5><div class="cx-chips"><span class="dg">${esc(FLOOR[k])}${G.bossLk && G.bossLk(k) ? ' <small>준비 중</small>' : ''}</span></div>` : `<h5>출몰 지역</h5>${zoneChips(k) || '<p class="hint">정해진 사냥터가 없습니다.</p>'}`}
+    ${statsHtml(k)}${dropHtml(k)}`; }
+const srcHtml = (src, id) => `<div class="cx-src">${src.map(s => { const T = MT[s.k], z = T.boss ? FLOOR[s.k] : (zonesOf(s.k).map(z => z.n).filter((D => n => !D || n.startsWith(D[1]))(DUNG.find(d => 'cp_' + d[0] === id))).slice(0, 3).join(' · ')); return `<button class="cx-sr" data-a="cxgo_${T.boss ? 'boss' : 'mob'}_${s.k}">${mimg(s.k, 'cx-th', 'port')}<span><b>${esc(T.name)} ${lvTag(T)}</b><i>${esc(z || '')}</i></span></button>`; }).join('')}</div>`;
+function itemDet(id) { const it = IT[id], src = IDX[id] || [], rc = RC[id], use = USE[id];
+  return `<div class="cx-ihd">${big(id)}<div><b>${esc(it.n)}</b><span>${esc(ITK[itCat(id, it)])}${it.k && KNAME[it.k] && it.k !== 'wpn' ? ' · ' + KNAME[it.k] : ''}</span></div></div>
+    <div class="cx-desc">${idesc(it)}</div>${it.pr && (it.use ? it.use === 'learn' || SHOP_USE.includes(id) : !it.st) ? `<p class="cx-shop"><img class="ico" src="${AV('icons/gold.webp')}" alt=""> 상점 판매 ${fmt(it.pr)} 루엔${it.tw ? ` · ${esc(it.tw)} 상인` : ' · 모든 마을 상인'}</p>` : ''}
+    ${rc ? `<p class="cx-shop cx-mk">제작 · ${WHO[rc[0][0]]} · ${rc[0].slice(4).map(([m, n]) => esc(IT[m].n) + ' ×' + n).join(', ')} · 수수료 ${fmt(rc[0][3])} 루엔 <button class="btn" data-a="cxgo_craft_${id}">제작 탭에서 보기</button></p>` : ''}
+    ${use ? `<h5>쓰는 곳 <small>${use.length}가지</small></h5><div class="cx-chips">${use.map(u => `<button class="cx-chip" data-a="cxgo_craft_${u}">${esc(IT[u].n)}</button>`).join('')}</div>` : ''}
+    ${src.length ? `<h5>주는 몬스터 <small>${src.length}종</small></h5>` + srcHtml(src, id)
+      : `<p class="hint">${it.pr ? '몬스터는 떨어뜨리지 않고, 상점에서 살 수 있습니다.' : rc ? '몬스터가 떨어뜨리지 않고, 제작으로 만듭니다.' : baseBk().has(id) ? '처음부터 주어지는 스킬의 책이라 몬스터가 떨어뜨리지 않습니다.' : bookSet().has(id) || it.k === 'mat' ? '' : '몬스터가 떨어뜨리지 않는 물건입니다 (보상 · 상점 등).'}</p>`.replace('<p class="hint"></p>', '<h5>주는 몬스터 <small>준비 중</small></h5><p class="hint">아직 이 물건을 주는 몬스터가 정해지지 않았습니다.</p>')}`; }   /* a drop-only thing (a skill book, a material) no monster gives yet: 준비 중, never an empty place */
+// ---- 제작 탭: 제작품 → 장인 · 수수료 · 재료, 재료를 누르면 얻는 곳과 쓰는 곳 (확률은 보여 주지 않는다). 게임의 제작 화면과 같은 RCP를 읽는다
+const WHO = { smith: '대장장이', tailor: '재봉사', jeweler: '세공사' }, CRK = { all: '전체', wpn: '무기', arm: '방어구', acc: '장신구', mid: '중간 재료' };
+let RC = {}, USE = {};
+function crBuild() { RC = {}; USE = {}; for (const r of RCP || []) { if (!WHO[r[0]] || !IT[r[2]]) continue; (RC[r[2]] = RC[r[2]] || []).push(r); for (const [m] of r.slice(4)) { const L = USE[m] = USE[m] || []; if (!L.includes(r[2])) L.push(r[2]); } } }
+const crCat = id => { const c = itCat(id, IT[id]); return c === 'wpn' || c === 'arm' || c === 'acc' ? c : 'mid'; };
+const crList = () => Object.keys(RC).sort((a, b) => Object.keys(CRK).indexOf(crCat(a)) - Object.keys(CRK).indexOf(crCat(b)) || RC[a][0][3] - RC[b][0][3] || IT[a].n.localeCompare(IT[b].n));
+const isMid = m => RC[m] && !IDX[m];   /* 몬스터가 주지 않고 만들어야만 하는 재료 (주괴 · 무두질 가죽) */
+function crRaw(id, n, acc, dep) { const r = RC[id][0]; acc.fee += r[3] * n; for (const [m, q] of r.slice(4)) { if (isMid(m) && (dep || 0) < 4) crRaw(m, q * n, acc, (dep || 0) + 1); else acc.m[m] = (acc.m[m] || 0) + q * n; } return acc; }
+const matRow = ([m, n]) => `<button class="cx-dr" data-a="cxgo_craft_m:${m}"><span class="cx-di">${iIcon(m)}</span><b>${esc(IT[m].n)}<small>${isMid(m) ? '중간 재료 · ' + RC[m][0].slice(4).map(([x, q]) => esc(IT[x].n) + ' ×' + q).join(', ') + ' · 수수료 ' + fmt(RC[m][0][3]) : IDX[m] ? '몬스터가 줍니다' : RC[m] ? '제작' : '재료'}</small></b><em>×${n}</em></button>`;
+/* 제작품의 레벨대: Lv1~40 제작품은 구성안의 국민템 시기(Lv15~25 · Lv30~40) 그대로. 그 밖의 것(중간 재료, Lv41 이상 장비)은 재료를 주는 몬스터로 구한다 —
+   재료마다 가장 낮은 레벨의 몬스터를 찾고, 그중 가장 높은 것이 속한 구간 (그 구간에 가야 재료가 다 모인다) */
+const CRB = {}; for (const id of 'sw_kobold gs_steel bw_harpy st_crystal ar_web ar_wolf ar_chain nk_tooth rg_hunter er_sap ar_fur'.split(' ')) CRB[id] = 'Lv 15~25';
+for (const id of 'rg_guard ar_steel hm_steel gl_steel bt_steel sd_steel bw_orc ar_ranger ck_ranger sh_ranger st_silver ar_shroud rg_mana ar_bear bl_bear gl_bear bl_warrior sw_orc ax_orc st_orc'.split(' ')) CRB[id] = 'Lv 30~40';
+function crBand(id) { if (CRB[id] !== undefined) return CRB[id]; let lv = 0; for (const m in crRaw(id, 1, { m: {}, fee: 0 }).m) { const src = IDX[m]; if (src && src.length) lv = Math.max(lv, MT[src[0].k].lv || 1); }
+  return CRB[id] = !lv ? '' : lv > 60 ? 'Lv 61 이상' : `Lv ${Math.floor((lv - 1) / 10) * 10 + 1}~${Math.floor((lv - 1) / 10) * 10 + 10}`; }
+function craftDet(id) { const it = IT[id], W2 = RC[id], raw = crRaw(id, 1, { m: {}, fee: 0 }), deep = W2[0].slice(4).some(([m]) => isMid(m));
+  return `<div class="cx-ihd">${big(id)}<div><b>${esc(it.n)}</b><span>${CRK[crCat(id)]} · 제작${crBand(id) ? ' · ' + crBand(id) : ''}</span></div></div>
+    ${W2.map((r, i) => `<h5>만드는 법${W2.length > 1 ? ' ' + (i + 1) : ''} <small>${WHO[r[0]]} · ${r[1] && TWN[r[1]] ? esc(TWN[r[1]]) : '모든 마을'}</small></h5><div class="cx-drops"><div class="cx-dr"><span class="cx-di"><img class="ico" src="${AV('icons/gold.webp')}" alt=""></span><b>수수료<small>${WHO[r[0]]}에게 냅니다</small></b><em>${fmt(r[3])} 루엔</em></div>${r.slice(4).map(matRow).join('')}</div>`).join('')}
+    ${deep ? `<h5>처음부터 모으면 <small>중간 재료를 풀어서</small></h5><div class="cx-chips">${Object.entries(raw.m).map(([m, n]) => `<button class="cx-chip" data-a="cxgo_craft_m:${m}">${esc(IT[m].n)} ×${fmt(n)}</button>`).join('')}<span class="tw">수수료 합계 ${fmt(raw.fee)} 루엔</span></div>` : ''}
+    ${it.pr ? `<p class="cx-shop"><img class="ico" src="${AV('icons/gold.webp')}" alt=""> 상점에서도 팝니다 · ${fmt(it.pr)} 루엔${it.tw ? ` · ${esc(it.tw)} 상인` : ''}</p>` : ''}
+    <div class="row"><button class="btn" data-a="cxgo_item_${id}">아이템 탭에서 보기</button></div>`; }
+function matDet(id) { const it = IT[id], src = IDX[id] || [], use = USE[id] || [];
+  return `<div class="cx-ihd">${big(id)}<div><b>${esc(it.n)}</b><span>재료</span></div></div>
+    <h5>얻는 곳 <small>${src.length ? '몬스터 ' + src.length + '종' : ''}</small></h5>${src.length ? srcHtml(src, id) : ''}
+    ${RC[id] ? `<div class="cx-drops"><button class="cx-dr" data-a="cxgo_craft_${id}"><span class="cx-di">${iIcon(id)}</span><b>제작으로 만듭니다<small>${WHO[RC[id][0][0]]} · ${RC[id][0].slice(4).map(([x, q]) => esc(IT[x].n) + ' ×' + q).join(', ')}</small></b><em>만드는 법</em></button></div>` : ''}
+    ${!src.length && !RC[id] ? '<p class="hint">지금은 얻을 수 없습니다.</p>' : ''}
+    <h5>쓰는 곳 <small>${use.length ? use.length + '가지' : ''}</small></h5>${use.length ? `<div class="cx-drops">${use.map(u => `<button class="cx-dr" data-a="cxgo_craft_${u}"><span class="cx-di">${iIcon(u)}</span><b>${esc(IT[u].n)}<small>${CRK[crCat(u)]} · ${WHO[RC[u][0][0]]}</small></b><em>×${(RC[u].map(r => r.slice(4).find(([m]) => m === id)).find(Boolean) || [0, 1])[1]}</em></button>`).join('')}</div>` : '<p class="hint">이 재료를 쓰는 제작법이 없습니다.</p>'}`; }
+const CLS3 = [['knight', '기사', 'knight_m'], ['archer', '레인저 · 드루이드', 'archer_f'], ['mage', '마법사', 'mage_f']];
+const CXGR = s => (G.SKGR || [])[s.gr] || '일반';
+function skFrom(s) { if (s.src === 'base') return `기본 스킬 — 책 없이 처음부터 가집니다.`; const bn = ((SKBOOK || {})[s.cls] || '스킬북');
+  if (s.src === 'shop' && s.bk && IT[s.bk]) return `「${bn}: ${s.n}」 — 마을 상인의 스킬북 칸에서 ${fmt(IT[s.bk].pr || 0)} 루엔.`;
+  const who = s.bk && IDX[s.bk] ? [...new Set(IDX[s.bk].map(x => MT[x.k].name))].slice(0, 4).join(', ') : ''; return s.auto ? `「${bn}: ${s.n}」 — 상점에 없고 등급에 맞는 사냥터의 몬스터와 우두머리가 떨어뜨립니다.` : `「${bn}: ${s.n}」 — 상점에 없고 ${who || '정해진 몬스터'}에게서 나옵니다.`; }
+function skDet(s) { const ca = CLS3.find(c => c[0] === s.cls); return `<div class="cx-ihd cx-skh" style="background-image:linear-gradient(90deg, rgba(12,10,8,.96) 40%, rgba(12,10,8,.35)), url(${AV(`chars/art/${ca[2]}.webp`)})">${`<span class="cx-bico">${ICO(s.ic)}</span>`}<div><b>${esc(s.n)}${s.add ? ' <em class="cx-el">비전</em>' : ''}</b><span>${CLS3.find(c => c[0] === s.cls)[1]}${s.job ? ' · ' + JOBS[s.job] : ''} · ${esc(s.k)} · ${(G.SKGR || [])[s.gr] || '일반'} 등급</span></div></div>
+  <div class="cx-stats">${[['등급', CXGR(s)], ['소모', s.pas ? '—' : s.hp ? 'HP ' + s.hp : 'MP ' + (s.mp || s.mp0)], ['재사용', s.pas ? '상시' : s.cd ? s.cd + '초' : '없음'], ['지속', s.sb ? s.sb + '초' : '—']].map(([a, b]) => `<span><small>${a}</small><b>${b}</b></span>`).join('')}</div>
+  <div class="cx-desc">${esc(s.d)}</div>${petInfo ? petInfo(s.id) : ''}<h5>배우는 방법</h5><p class="cx-how">${s.bk && IT[s.bk] ? `<span class="cx-di">${iIcon(s.bk)}</span>` : ''}${esc(skFrom(s))}</p>`; }
+/* 그 장의 의뢰: 게임의 퀘스트 표(QD)를 그대로 읽는다. 끝낸 것 · 하는 중인 것을 표시 */
+function qsHtml(i) { const QD = G.QD || [], [qi, qa] = G.qAt ? G.qAt() : [0, 0], L = []; QD.forEach((q, k) => { if (!q.rep && (q.ch || 0) === i) L.push([q, k]); }); if (!L.length) return '';
+  return `<h5>의뢰 <small>${L.length}개</small></h5><div class="cx-qs">${L.map(([q, k]) => `<div class="cx-q${k < qi ? ' ok' : k === qi ? ' on' : ''}"><b>${esc(q.t)}</b><i>${q.lv ? 'Lv' + q.lv + ' · ' : ''}${esc(q.zn || q.d)}${q.tw ? ' · ' + esc(q.tw) : ''}</i><em>${k < qi ? '완료' : k === qi ? (qa ? '진행 중' : '받을 수 있음') : ''}</em></div>`).join('')}</div>`; }
+function storyDet(i) { const c = CH[i], w = W(), mobs = [], seen = new Set();
+  if (w) for (const z of w.zones) { const base = z.n.replace(/ \d+층$/, ''); if (c.z.includes(z.n) || (c.dg || []).includes(base)) for (const k of z.m || []) if (MT[k] && !seen.has(MT[k].name)) { seen.add(MT[k].name); mobs.push(k); } }
+  if (c.old) for (const k of MON) if ((ZOF[k] || []).some(z => z.old) && !seen.has(MT[k].name)) { seen.add(MT[k].name); mobs.push(k); }
+  mobs.sort((a, b) => MT[a].lv - MT[b].lv);
+  return `<div class="cx-art"><img src="${art('c' + (i + 1))}" alt=""><div><small>권장 레벨 ${c.lv}</small><b>${esc(c.t)}</b></div></div>${c.p.map(t => `<p class="cx-lore">${esc(t)}</p>`).join('')}
+    <h5>지역</h5><div class="cx-chips">${c.town.map(t => `<span class="tw">마을 · ${esc(t)}</span>`).join('')}${c.z.map(t => `<span>${esc(t)}</span>`).join('')}${(c.dg || []).map(t => `<span class="dg">던전 · ${esc(t)}</span>`).join('')}</div>
+    ${qsHtml(i)}<h5>우두머리</h5><div class="cx-bossr">${c.boss.filter(k => MT[k]).map(k => `<button class="cx-bc" data-a="cxgo_boss_${k}">${mimg(k, 'cx-bimg')}<b>${esc(MT[k].name)}</b><i>Lv${MT[k].lv} · ${esc(FLOOR[k])}</i></button>`).join('')}</div>
+    ${mobs.length ? `<h5>만나는 몬스터 <small>${mobs.length}종</small></h5><div class="cx-mobs">${mobs.map(k => `<button data-a="cxgo_mob_${k}" title="${esc(MT[k].name)}">${mimg(k, 'cx-th', 'port')}<i>${esc(MT[k].name)}</i></button>`).join('')}</div>` : ''}${i === 0 ? PVRULE : ''}`; }
+
+window.cdxHtml = function () { if (!MON) build(); const t = CX.tab, q = CX.q;
+  let list = '', det = '', bar = '';
+  const search = ph => `<label class="cx-q"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="#a08452" stroke-width="2"/><path d="M15 15l5 5" stroke="#a08452" stroke-width="2.2" stroke-linecap="round"/></svg><input id="cxQ" placeholder="${ph}" value="${esc(q)}" autocomplete="off"></label>`;
+  if (t === 'story') { list = CH.map((c, i) => `<button class="cx-card cx-ch${i === CX.sel.story ? ' on' : ''}" data-a="cxs_${i}"><img class="cx-cht" src="${art('c' + (i + 1))}" alt="" loading="lazy"><span><b>${esc(c.t)}</b><i>Lv ${c.lv}</i></span></button>`).join(''); det = storyDet(CX.sel.story); }
+  else if (t === 'mob') { const c = CX.cat.mob, L = MON.filter(k => c === 'all' || (c === 'dg') === zonesOf(k).some(z => z.dg)); if (!L.includes(CX.sel.mob)) CX.sel.mob = L[0];
+    bar = `<div class="cx-cats">${[['all', '전체'], ['fd', '필드'], ['dg', '던전']].map(([k, n]) => `<button class="${c === k ? 'on' : ''}" data-a="cxc_${k}">${n}</button>`).join('')}</div>${search('몬스터 이름')}`;
+    list = L.map(k => mobCard(k, k === CX.sel.mob)).join(''); det = CX.sel.mob ? mobDet(CX.sel.mob) : ''; }
+  else if (t === 'boss') { if (!BOSSES.includes(CX.sel.boss)) CX.sel.boss = BOSSES[0]; list = BOSSES.map(k => `<button class="cx-card cx-bcard${k === CX.sel.boss ? ' on' : ''}" data-a="cxs_${k}">${mimg(k, 'cx-th', 'port')}<span><b>${esc(MT[k].name)}</b><i>${lvTag(MT[k])}${esc(FLOOR[k])}</i></span></button>`).join(''); det = mobDet(CX.sel.boss, 1); }
+  else if (t === 'item') { const c = CX.cat.item, L = items().filter(id => c === 'all' || itCat(id, IT[id]) === c); if (!L.includes(CX.sel.item)) CX.sel.item = L[0];
+    bar = `<div class="cx-cats">${Object.entries(ITK).map(([k, n]) => `<button class="${c === k ? 'on' : ''}" data-a="cxc_${k}">${n}</button>`).join('')}</div>${search('아이템 이름')}`;
+    list = L.map(id => `<button class="cx-card cx-it${id === CX.sel.item ? ' on' : ''}" data-a="cxs_${id}" data-n="${esc(IT[id].n)}"><span class="cx-di">${iIcon(id)}</span><span><b>${esc(IT[id].n)}</b><i>${esc(ITK[itCat(id, IT[id])])}${IDX[id] ? ` · 드롭 ${IDX[id].length}종` : ''}</i></span></button>`).join(''); det = CX.sel.item ? itemDet(CX.sel.item) : ''; }
+  else if (t === 'skill') { const c = CX.cat.skill || (SKD[G.CID] ? G.CID : 'knight'); CX.cat.skill = c; const L = SKD[c]; if (!L.some(s => s.id === CX.sel.skill)) CX.sel.skill = L[0].id;
+    bar = `<div class="cx-cls">${CLS3.map(([k, n, a]) => `<button class="${c === k ? 'on' : ''}" data-a="cxc_${k}"><img src="${AV(`chars/art/${a}_face.webp`)}" alt="">${n}</button>`).join('')}</div>`;
+    const grp = c === 'archer' ? [['', '공용'], ['r', '레인저'], ['d', '드루이드']] : [['', '']];
+    list = grp.map(([j, n]) => { const G = L.filter(s => (s.job || '') === j); return G.length ? (n ? `<div class="cx-gh">${n}</div>` : '') + `<div class="cx-skg">${G.map(s => `<button class="cx-sk${s.id === CX.sel.skill ? ' on' : ''}" data-a="cxs_${s.id}">${ICO(s.ic)}<b>${esc(s.n)}</b><i>${CXGR(s)}</i></button>`).join('')}</div>` : ''; }).join('');
+    det = skDet(L.find(s => s.id === CX.sel.skill)); }
+  else if (t === 'craft') { const c = CX.cat.craft || 'all', L = crList().filter(id => c === 'all' || crCat(id) === c), cur = CX.sel.craft; if (!cur || (cur.slice(0, 2) === 'm:' ? !IT[cur.slice(2)] : !L.includes(cur))) CX.sel.craft = L[0];
+    bar = `<div class="cx-cats">${Object.entries(CRK).map(([k, n]) => `<button class="${c === k ? 'on' : ''}" data-a="cxc_${k}">${n}</button>`).join('')}</div>${search('제작품 · 재료 이름')}`;
+    list = L.map(id => `<button class="cx-card cx-it${id === CX.sel.craft ? ' on' : ''}" data-a="cxs_${id}" data-n="${esc(IT[id].n + ' ' + RC[id].map(r => r.slice(4).map(([m]) => IT[m].n).join(' ')).join(' '))}"><span class="cx-di">${iIcon(id)}</span><span><b>${esc(IT[id].n)}</b><i>${WHO[RC[id][0][0]]} · ${CRK[crCat(id)]}${crBand(id) ? ' · ' + crBand(id) : ''}</i></span></button>`).join('');
+    det = CX.sel.craft ? (CX.sel.craft.slice(0, 2) === 'm:' ? matDet(CX.sel.craft.slice(2)) : craftDet(CX.sel.craft)) : ''; }
+  const TABS = [['story', '시나리오', art('cov')], ['item', '아이템', null, 'scrW'], ['craft', '제작', null, 'i_steel'], ['mob', '몬스터', null, null, 'wolf_grey'], ['boss', '보스', null, null, 'dreadfang'], ['skill', '스킬', null, null, null, 'skill_bash']];
+  return `<div class="cx-top"><div class="cx-ti"><b>드라엔 백과사전</b><span>이 땅의 이야기와 몬스터, 물건과 기술을 모아 둔 기록</span></div></div>
+  <div class="cx-tabs">${TABS.map(([k, n, im, it, mob, ic]) => `<button class="${k === t ? 'on' : ''}" data-a="cxt_${k}">${im ? `<img src="${im}" alt="">` : it ? iIcon(it) : mob ? `<img src="${AV(`mobs/${mob}/port.webp`)}" alt="">` : ICO(ic)}<b>${n}</b></button>`).join('')}</div>
+  <div class="cx-body cx-${t}"><div class="cx-side">${bar}<div class="cx-list" id="cxL">${list}</div></div><div class="cx-det" id="cxD">${det}</div></div>
+  <button class="x" data-a="close" aria-label="닫기">✕</button>`; };
+// 모험가끼리의 싸움과 성향 (서버 게임에서만; 규칙과 수치는 서버가 판정한다: server/src/pvp.js). 첫 장 끝에 싣는다
+const PVRULE = `<h5>모험가끼리의 싸움과 성향 <small>서버 게임</small></h5>
+  <p class="hint">· 마을과 안전지대에서는 싸울 수 없습니다. Lv15 이하는 공격할 수도, 공격받지도 않습니다. 같은 혈맹원도 공격할 수 없습니다.</p>
+  <p class="hint">· 다른 모험가는 직접 지정해야만 공격됩니다. 상대를 누른 뒤 「공격」을 누르거나(PC는 Ctrl + 클릭), 그 상태에서 스킬을 씁니다. 범위 스킬이 지정하지 않은 모험가에게 번지지 않습니다.</p>
+  <p class="hint">· 성향은 0에서 시작합니다. 몬스터를 사냥하면 조금씩 오르고(라우풀), 먼저 공격하지 않은 모험가를 쓰러뜨리면 크게 내려가 0 아래(카오틱)가 됩니다.</p>
+  <p class="hint">· 이름 색: 먼저 공격한 모험가는 한동안 <b style="color:#c98bff">보라색</b>, 카오틱은 <b style="color:#ff5a4a">붉은색</b>입니다. 보라색·붉은색 이름은 누가 공격해도 성향이 내려가지 않습니다.</p>
+  <p class="hint">· 쓰러지면(몬스터에게 쓰러져도) 가방이나 몸에 지닌 물건 하나를 그 자리에 떨어뜨릴 수 있습니다. 카오틱은 반드시 떨어뜨립니다. 성향이 0 이상이면 낮은 확률로 떨어뜨리며, 성향이 높을수록 확률이 줄어 최대(32767)에 이르면 떨어뜨리지 않습니다. Lv15 이하는 떨어뜨리지 않습니다.</p>
+  <p class="hint">· 쓰러지면 경험치도 잃습니다(현재 레벨에 필요한 경험치 기준): 성향 0 이상 5%, 카오틱 10%, 성향이 바닥(-32767)이면 15%. 레벨이 내려가지는 않으며, Lv15 이하는 잃지 않습니다.</p>`;
+window.cdxPost = function (d) { tintPass(d); if (CX.q) filt(d); const on = d.querySelector('.cx-list .on'); if (on && CX.scroll) { on.scrollIntoView({ block: 'nearest' }); CX.scroll = 0; } };
+function filt(d) { const q = CX.q.trim(); for (const c of d.querySelectorAll('.cx-list .cx-card')) c.style.display = !q || (c.dataset.n || '').indexOf(q) >= 0 ? '' : 'none'; }
+window.cdxAct = function (k) {
+  if (k.startsWith('cxt_')) { CX.tab = k.slice(4); CX.q = ''; SND.ui('click'); const d = $('dlg').querySelector('.cx-list'); if (d) d.scrollTop = 0; }
+  else if (k.startsWith('cxc_')) { const c = k.slice(4); if (CX.tab === 'skill') CX.cat.skill = c; else CX.cat[CX.tab] = c; SND.ui('click'); }
+  else if (k.startsWith('cxs_')) { const v = k.slice(4); CX.sel[CX.tab] = CX.tab === 'story' ? +v : v; SND.ui('click'); const dd = $('cxD'); if (dd) dd.scrollTop = 0; if (G.UI && !G.UI.pc) CX.scroll = 1; }
+  else if (k.startsWith('cxgo_')) { const [, tab, ...r] = k.split('_'), v = r.join('_'); CX.tab = tab; CX.q = ''; if (tab === 'mob') CX.cat.mob = 'all'; if (tab === 'item') CX.cat.item = 'all'; if (tab === 'craft') CX.cat.craft = 'all'; CX.sel[tab] = v; CX.scroll = 1; SND.ui('click'); const dd = $('cxD'); if (dd) dd.scrollTop = 0; }
+  openDlg('codex'); };
+$('dlg').addEventListener('input', e => { if (e.target.id !== 'cxQ') return; CX.q = e.target.value.slice(0, 20); filt($('dlg')); });
+};

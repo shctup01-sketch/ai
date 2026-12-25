@@ -1,0 +1,19 @@
+<!doctype html><meta charset=utf-8><body style="margin:0;background:#000"><script src="/tools/charsprite/three/build/three.min.js"></script><script src="/tools/charsprite/three/examples/js/loaders/GLTFLoader.js"></script><script>
+// 하늘의 심판의 검: renders the Meshy model of the celestial sword, point down, seen from the game's camera height, onto a transparent picture
+const W = 240, H = 640, q = new URLSearchParams(location.search), YAW = +(q.get('yaw') || 0.35), EL = +(q.get('el') || 0.42);
+const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(W, H); R.setClearColor(0, 0); R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.15; document.body.appendChild(R.domElement);
+const S = new THREE.Scene();
+// a bright room of light for the metal to mirror: warm sky above, pale floor, a few strong panels
+const E = new THREE.Scene(), box = (c, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), new THREE.MeshBasicMaterial({ color: c, side: THREE.BackSide })); m.position.set(x, y, z); E.add(m); };
+box(0x8a8478, 0, 0, 0, 20, 20, 20); E.children[0].material.side = THREE.BackSide;
+const panel = (c, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), new THREE.MeshBasicMaterial({ color: c })); m.position.set(x, y, z); E.add(m); };
+panel(0xfff4dc, 0, 9.5, 0, 14, 0.2, 14); panel(0xffffff, -9.5, 3, 2, 0.2, 6, 8); panel(0xe8f0ff, 9.5, 2, -2, 0.2, 5, 6); panel(0x5a5048, 0, -9.5, 0, 20, 0.2, 20); panel(0xfff0d0, 0, 2, 9.5, 8, 4, 0.2);
+const pm = new THREE.PMREMGenerator(R); S.environment = pm.fromScene(E, 0.03).texture;
+S.add(new THREE.HemisphereLight(0xfff6e8, 0x4a4038, 0.6)); const key = new THREE.DirectionalLight(0xfff2d8, 2.2); key.position.set(-3, 5, 4); S.add(key); const rim = new THREE.DirectionalLight(0xd8e8ff, 1.4); rim.position.set(4, 2, -3); S.add(rim);
+new THREE.GLTFLoader().load('sword.glb', g => { const o = g.scene; o.traverse(m => { if (m.isMesh) { m.material.envMapIntensity = 1.3; } });
+  const bb = new THREE.Box3().setFromObject(o), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()); o.position.sub(c); const piv = new THREE.Group(); piv.add(o); S.add(piv);
+  const L = Math.max(sz.x, sz.y, sz.z); piv.scale.setScalar(2 / L);   // the sword is 2 units long, point at the bottom (as Meshy made it)
+  piv.rotation.y = YAW;
+  const cam = new THREE.OrthographicCamera(-W / H * 1.05, W / H * 1.05, 1.05, -1.05, 0.1, 20); cam.position.set(0, Math.sin(EL) * 6, Math.cos(EL) * 6); cam.lookAt(0, 0, 0);
+  R.render(S, cam); window.PNG = R.domElement.toDataURL('image/png'); window.DONE = 1; }, undefined, e => { window.ERR = String(e); window.DONE = 1; });
+</script>

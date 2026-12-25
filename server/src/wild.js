@@ -1,0 +1,226 @@
+'use strict';
+// The realm's monsters, run by the server (stage 3). Ported from rpg/index.html: spawn sites (sfTown / sfCell / sfRoom /
+// bossSites, the same hashes, so a site is where the offline game puts it), the monster AI (updateMobs: idle, wander,
+// chase, attack, home), the hit and damage rolls of a monster's attack (mobHitChance / mobAttack / mobSpell).
+// Players' hits are bounded here (reach, rate, size) and take the monster's HP; when it dies, the player who did the most
+// damage gets a kill ticket that the kill op turns into EXP and drops.
+// Only sites near players are awake: they spawn as someone comes near and a calm monster left alone long enough goes away.
+const { GD } = require('./econ');
+const { inOld } = require('./terrain'), { bossAt } = require('./bosstime');
+const MT = GD.MT, MIX = GD.SPAWN_MIX || {};
+const CROWD_R = 40, CROWD_ACT = 30, QUEST_MORE = { young: 'young', wolves: 'boar', grey: 'gspider' };   /* the first quests' targets: one more at every hearth of their ground (a quest ten people do at once) */
+const FGT = 10;   // seconds after the last blow, given or taken, before a monster may mend: nothing heals in the middle of a fight (bosses keep their own rule: raid)
+const SF = { C: 16, R: 34, FAR: 44, AWAY: 180, COOL: 3, CORPSE: 6, MEAN: 1.35 };
+const WAKE = 64, VIEW = 60, DIRX = [0, 1, 1, 1, 0, -1, -1, -1].map((v, i) => Math.sin(i * Math.PI / 4)), DIRZ = [0, 1, 1, 1, 0, -1, -1, -1].map((v, i) => Math.cos(i * Math.PI / 4));
+const A = { idle: 0, walk: 1, atk: 2, dead: 3 };
+// the dragon's attacks (dragonPick / dragonHit in the client): roar first, then bite, claw, tail sweep or fire breath; sent as anim codes 4-7
+const AV = { skill: 4, breath: 5, claw: 6, tail: 7 }, DRJ = { fwd: 2.5, sd: 0.42, yaw: 0.45, wash: 3.4, u0: 0.42, u1: 0.84 }, HS = 1.625;
+const sfH = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+function sfRich(x, z) { const L = 48, fx = x / L, fz = z / L, i = Math.floor(fx), j = Math.floor(fz), sm = t => t * t * (3 - 2 * t), u = sm(fx - i), v = sm(fz - j), a = sfH(i, j, 7), b = sfH(i + 1, j, 7), c = sfH(i, j + 1, 7), d = sfH(i + 1, j + 1, 7), n = (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; return n < 0.36 ? 0.4 : n < 0.6 ? 1 : n < 0.72 ? 2 : 3; }
+const dirOf = (dx, dz) => ((Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) % 8) + 8) % 8;
+const dice = (n, s, R) => { let t = 0; for (let i = 0; i < n; i++) t += 1 + Math.floor(R() * s); return t; };
+const chance = v => Math.max(0.05, Math.min(0.95, v));
+// MR dodges at most 40 points of a spell or a debuff (the client's mrEv / dbChance)
+const mrEv = mr => Math.min(0.4, Math.max(0, mr || 0) * 0.006), dbChance = (mlv, plv, mr) => Math.max(0.05, Math.min(0.95, 0.5 + (mlv - plv) * 0.02 - mrEv(mr)));
+const MDB = GD.MDB || {}, DB_CD = GD.DB_CD || 12;
+
+const QUEST_T = new Set(Object.values(QUEST_MORE)); for (const q of GD.QD || []) if (!q.den && MT[q.ev]) { QUEST_T.add(q.ev); for (const t of q.also || []) QUEST_T.add(t); }   /* every quest's monsters: a crowded ground fills up again faster */
+class Wild {
+  // T: Terrain · opts: { R (random), now (ms clock), ticket(cid, kill) }
+  constructor(T, o = {}) {
+    this.T = T; this.R = o.R || Math.random; this.now = o.now || Date.now; this.salt = o.salt === undefined ? String(Math.random()) : o.salt; this.bossT = o.bossT || null; this.openT = o.openT || 0;   /* bossT: Map type -> when it was last killed (ms), from before a restart */ this.onBossDown = o.onBossDown || null;   /* 출몰 분을 화면 쪽 계산으로 미리 알 수 없게 */ this.ticket = o.ticket || (() => null); this.onBoss = o.onBoss || null;
+    this.cells = new Map(); this.rest = new Map(); this.fixed = []; this.mobs = new Map(); this.nid = 1; this.fsl = []; this.nsl = 0; this.scanT = 0; this.sn = 0;
+    const S2 = T.town.spawn || {};
+    for (const k of Object.keys(MIX)) (S2[k] || []).forEach((h, i) => { const r = sfRich(h[0], h[1]), n = r < 1 ? 1 : r === 1 ? 2 : r === 2 ? 3 : 4;
+      for (let q = 0; q < n; q++) { const a = sfH(i, q, k.length * 31 + 11) * 6.283, d = q ? 1.5 + sfH(i, q, 13) * 2 : 0; this.fixed.push({ x: h[0] + Math.cos(a) * d, z: h[1] + Math.sin(a) * d, type: MIX[k][(i + q * 3) % MIX[k].length], ready: 0, mob: null, k: `t:${k}:${i}:${q}`, jit: 1 }); }
+      if (QUEST_MORE[k] && MT[QUEST_MORE[k]]) { const a = sfH(i, 9, k.length * 31 + 17) * 6.283; this.fixed.push({ x: h[0] + Math.cos(a) * 3.2, z: h[1] + Math.sin(a) * 3.2, type: QUEST_MORE[k], ready: 0, mob: null, k: `t:${k}:${i}:x`, jit: 1 }); } });
+    /* killed before the restart: not back until its next appearance. Never killed in this realm: its first appearance after the realm opened - a new server does not
+       start with every boss already standing there; once that hour has come it stays until killed, restarts or not */
+    const back = type => { const t = (this.bossT && this.bossT.get(type)) || this.openT; return t ? bossAt(type, t, 1, this.salt) / 1000 : 0; };
+    if (S2.boss && MT.boss) this.fixed.push({ x: S2.boss[0], z: S2.boss[1], type: 'boss', ready: back('boss'), mob: null, k: 'tboss', boss: 1, jit: 1 });
+    for (const [type, x, z] of GD.BOSS_AT || []) if (MT[type] && !(T.lockLv > 0 && MT[type].lv >= T.lockLv)) this.fixed.push({ x, z, type, ready: back(type), mob: null, k: 'boss:' + type, boss: 1 });
+  }
+  // ---- spawn sites (sfCell + sfRoom): up to 20 per 16 m cell, as many as the zone's density and the ground's richness ask
+  room(x, z) { const T = this.T; if (T.blocked(x, z, 0.55)) return false; const N = 33, H = 16, ok = new Int8Array(N * N), q = [H * N + H]; ok[H * N + H] = 1; let n = 0;
+    const wb = (X, Z) => T.solid(X, Z), fr = (i, j) => { const X = x + (i - H) * 0.5, Z = z + (j - H) * 0.5; return !wb(X, Z) && !wb(X + 0.5, Z) && !wb(X - 0.5, Z) && !wb(X, Z + 0.5) && !wb(X, Z - 0.5); };
+    while (q.length) { const c = q.pop(), i = c % N, j = (c / N) | 0; n++; if (n >= 300 || i === 0 || j === 0 || i === N - 1 || j === N - 1) return true;
+      for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) { const e = b * N + a; if (ok[e]) continue; ok[e] = 1; if (fr(a, b)) q.push(e); } }
+    return false; }
+  cell(cx, cz) {
+    const key = cx + ',' + cz; let c = this.cells.get(key); if (c) { c.u = this.sn; return c; } const C = SF.C, T = this.T; c = { cx, cz, s: [], u: this.sn };
+    if (T.red((cx + 0.5) * C, (cz + 0.5) * C) >= 0) { const rich = sfRich((cx + 0.5) * C, (cz + 0.5) * C);
+      for (let q = 0; q < 20; q++) { const x = (cx + sfH(cx, cz, q * 2 + 1)) * C, z = (cz + sfH(cx, cz, q * 2 + 2)) * C, r = T.red(x, z); if (r < 0 || (r & (x > 6000 ? 1 : 3))) continue;
+        const Z = T.zoneAt(x, z); if (!Z || !Z.m || Z.lk || inOld(x, z, -12)) continue;   /* a closed ground has no monsters */
+        const want = 2 * C * C / (Z.k === 4 ? 80 : 375) * rich / SF.MEAN; if (q >= Math.floor(want) + (sfH(cx, cz, 99) < want % 1 ? 1 : 0)) continue; if (!this.room(x, z)) continue;
+        const type = Z.m[(sfH(cx, cz, q + 50) * Z.m.length) | 0]; if (!MT[type]) continue; const id = key + ':' + q; c.s.push({ x, z, type, ready: this.rest.get(id) || 0, mob: null, k: id }); } }
+    this.cells.set(key, c); return c;
+  }
+  free(x, z) { for (let k = 0; k < 40 && this.T.blocked(x, z, 0.5); k++) { x += (this.R() - 0.5) * 1.5; z += (this.R() - 0.5) * 1.5; } return [x, z]; }
+  spawn(s, chase) {
+    const T = MT[s.type], R = this.R, el = !T.boss && !T.elite && R() < (GD.eliteP || 0.05), rd = (GD.RAID || {})[s.type] || null, hp = rd ? rd.hp : el ? Math.round(T.hp * 1.4) : T.hp, [x, z] = s.jit ? this.free(s.x, s.z) : [s.x, s.z];
+    const m = { id: this.nid++, sl: this.fsl.length ? this.fsl.pop() : this.nsl++, np: null, type: s.type, T, el, dm: el ? 1.15 : 1, x, z, home: [x, z], d: Math.floor(R() * 8), a: A.idle, aT: 0, hp, max: hp, r: 0.38 * (T.sc || 1), lv: T.lv,
+      st: 'idle', wait: 1 + R() * 3, wt: null, cool: 0, tgt: null, seek: 0, by: new Map(), dead: 0, site: s, awayT: 0, stun: 0, slow: 0, path: null, pathT: 0, losT: 0, seeT: 0, mv: 1, hitDone: 0, av: null, root: 0, pcT: 0 };
+    if (rd) { m.raid = rd; m.dm = rd.dm; m.rb = new Map(); m.cbT = 0; m.lastT = 0; m.rT = 0; m.swT = 0; m.enr = 0; }   /* a boss is a fight for many (raidOf in the game's table) */
+    s.mob = m; this.mobs.set(m.id, m); if (s.boss && this.onBoss) this.onBoss(s.type, 'spawn'); return m;
+  }
+  // ---- who is where, in 16 m squares, rebuilt each tick: a crowd in one place must not cost players x monsters
+  grid(ps) { const g = new Map(), C = SF.C; let i = 0; for (const q of ps) { q._i = i++; const k = Math.floor(q.x / 100 / C) * 65536 + Math.floor(q.z / 100 / C); let L = g.get(k); if (!L) g.set(k, L = []); L.push(q); } this.pg = g; this.pset = new Set(ps); }
+  // the players within r of a point, in the order they stand in ps (so choices among them stay as they were)
+  // a crowded ground fills up again faster: 1 for one hunter (nothing changes alone), then shorter with each one more within CROWD_R, down to a fifth.
+  // The rate rises slower than the head count, so nobody earns more than alone - they only wait less.
+  // Only the first quests' targets (QUEST_T), and only hunters who are really at it count: someone who struck a monster in the last CROWD_ACT seconds (walking does not count:
+  // a macro can walk), one per account - a row of second characters parked or marched about on the ground speeds nothing up. Addresses are not looked at: a PC room is many people.
+  crowd(x, z, type) { if (type && !QUEST_T.has(type)) return 1; const now = this.now() / 1000, A = new Set(); let n = 0;
+    for (const q of this.around(x, z, CROWD_R)) { if (q.dead || q.pet || now - (q.actT || -1e9) > CROWD_ACT || Math.hypot(q.x / 100 - x, q.z / 100 - z) >= CROWD_R) continue;
+      const a = q.acc || q.cid; if (A.has(a)) continue; A.add(a); n++; }
+    return Math.max(0.2, 1 / (1 + 0.6 * Math.max(0, n - 1))); }
+  around(x, z, r) { const C = SF.C, g = this.pg, L = [], i0 = Math.floor((x - r) / C), i1 = Math.floor((x + r) / C), j0 = Math.floor((z - r) / C), j1 = Math.floor((z + r) / C);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = g.get(i * 65536 + j); if (c) for (const q of c) L.push(q); } if (L.length > 1) L.sort((a, b) => a._i - b._i); return L; }
+  // how far the nearest player is, looking no farther than r (1e9 when nobody is that near)
+  nearD(x, z, r) { const C = SF.C, g = this.pg, i0 = Math.floor((x - r) / C), i1 = Math.floor((x + r) / C), j0 = Math.floor((z - r) / C), j1 = Math.floor((z + r) / C); let b = null, bd = Infinity;
+    if (this.pset.size <= (i1 - i0 + 1) * (j1 - j0 + 1)) { for (const q of this.pset) { const dx = q.x / 100 - x, dz = q.z / 100 - z, d = dx * dx + dz * dz; if (d < bd) { bd = d; b = q; } } }   /* fewer players than squares to look in */
+    else for (let i = i0; i <= i1; i++) for (let j = j0, k = i * 65536 + j0; j <= j1; j++, k++) { const c = g.get(k); if (c) for (const q of c) { const dx = q.x / 100 - x, dz = q.z / 100 - z, d = dx * dx + dz * dz; if (d < bd) { bd = d; b = q; } } }
+    this.nb = b; const dn = b ? Math.hypot(b.x / 100 - x, b.z / 100 - z) : 1e9; return dn <= r ? dn : 1e9; }
+  // wake the sites round each player: as one arrives (a jump of over 20 m) everything not right beside them fills in,
+  // afterwards a site comes back only out of sight (22 m or more from everyone)
+  scan(ps) {
+    const now = this.now() / 1000, C = SF.C, seen = new Map(); this.sn++; if (!this.pg || this.pgFor !== ps) { this.grid(ps); this.pgFor = ps; }
+    for (const p of ps) {
+      const px = p.x / 100, pz = p.z / 100, fill = now < (p.fillT || 0);
+      const sites = this.fixed.filter(s => Math.abs(s.x - px) < SF.R + 2 && Math.abs(s.z - pz) < SF.R + 2), i0 = Math.floor((px - SF.R) / C), i1 = Math.floor((px + SF.R) / C), j0 = Math.floor((pz - SF.R) / C), j1 = Math.floor((pz + SF.R) / C);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const s of this.cell(i, j).s) sites.push(s);
+      for (const s of sites) { if (s.mob || now < s.ready) continue; const d = Math.hypot(s.x - px, s.z - pz); if (d > SF.R) continue;
+        let dmin = seen.get(s); if (dmin === undefined) seen.set(s, dmin = this.nearD(s.x, s.z, 22)); if (dmin < (fill ? 9 : 22)) continue;   /* the nearest player, found once per site and scan */
+        this.spawn(s, !fill && !p.dead && !p.safe ? p : null); }
+    }
+    /* squares nobody has been near for a minute (120 scans) go. Those round 160 hunters far from each other are more than 4,000: thrown away at every scan, they were worked out anew at the next */
+    if (this.cells.size > 4000 && this.sn % 20 === 0) for (const [k, c] of this.cells) if (c.u < this.sn - 120 && !c.s.some(s => s.mob)) this.cells.delete(k);
+    if (this.rest.size > 20000) for (const [k, t] of this.rest) if (t < now) this.rest.delete(k);
+  }
+  // ---- what a player sees of a monster's attack: hit chance by level / AC / evasion (mobHitChance), then damage
+  bite(m, p) {
+    const R = this.R, f = p.def || {}, ac = f.ac == null ? 10 : f.ac, H = m.lv + Math.round((m.T.hitB || 0) / 4) - (f.ev || 0); let n = 0, ch;
+    if (ac >= 0) { for (let d = 2; d <= 19; d++) if (d + H - 1 > 10 - ac) n++; ch = (n + 1) / 20; } else { const Ac = -ac; for (let d = 2; d <= 19; d++) { const k = d + H - 1 - 10; n += Math.max(0, Math.min(Ac, k - 1)) / Ac; } ch = (n + 1) / 20; }
+    if (R() > ch) return 0; const D = m.T.dmg;
+    let v = Math.round((dice(D[0], D[1], R) + D[2]) * m.dm); if (ac < 0) v -= Math.floor(R() * (Math.floor(-ac / 4) + 1)); return Math.max(1, v - (f.dr || 0));
+  }
+  // a debuff spell (poison / curse / slow) goes with the monster's attack, once in DB_CD seconds: returns which one took, or null
+  debuff(m, p, now) { const L = MDB[m.type]; if (!L || now < (m.dbT || 0)) return null; m.dbT = now + DB_CD; const f = p.def || {}; return this.R() < dbChance(m.lv, f.lv || 1, f.mr) ? L[Math.floor(this.R() * L.length)] : null; }
+  petBite(m) { if (this.R() > 0.8) return 0; const D = m.T.dmg; return Math.max(1, Math.round((dice(D[0], D[1], this.R) + D[2]) * m.dm)); }
+  spell(m, p) { const R = this.R, f = p.def || {}; if (R() > chance(0.9 + (m.lv - (f.lv || 1)) * 0.02 - mrEv(f.mr))) return 0; const D = m.T.dmg; return Math.max(1, Math.round((dice(D[0], D[1], R) + D[2]) * m.dm * 0.75)); }
+  // ---- a player's hit (already bounded by the caller): takes HP, wakes the monster on them; at 0 the top damage dealer gets the kill
+  // pet: the summon that struck (its owner gets the credit); it draws the monster unless the owner hit it in the last 3 s (pcAggro)
+  // chill: frozen stiff (the archer's ice arrow) - moves and strikes at a fifth of its speed for that long. pull: [x, z] where a chain drags it to (the knight's chain)
+  hurt(p, m, v, stun, slow, pet, root, chill, pull) {
+    if (m.dead) return; const now = this.now() / 1000; if (!pet || v > 0) p.actT = now;
+    if (m.raid) {   /* one attacker (their summons with them) takes no more than c a second from a boss, four seconds' worth saved up at most: whatever the client claims, alone it is less than the boss heals */
+      const c = m.raid.c; let b = m.rb.get(p.cid); if (!b) m.rb.set(p.cid, b = { v: c * 4, t: now, last: 0 }); b.v = Math.min(c * 4, b.v + (now - b.t) * c); b.t = now; v = Math.max(0, Math.min(Math.floor(v), Math.floor(b.v))); b.v -= v;
+      if (v > 0) { b.last = now; if (!m.cbT) { m.cbT = now; m.swT = now + 8; m.rT = 1; } m.lastT = now; } }
+    v = Math.max(0, Math.min(v, m.hp)); m.hp -= v; if (v > 0) m.fgT = now; m.by.set(p.cid, (m.by.get(p.cid) || 0) + v); m.mv++;
+    const boss = m.T.boss || m.T.dragon; if (stun > 0) m.stun = Math.max(m.stun, Math.min(boss ? 1.5 : 5, stun)); if (slow > 0) m.slow = Math.max(m.slow, Math.min(8, slow)); if (root > 0) m.root = Math.max(m.root, Math.min(boss ? 1.5 : 6, root));
+    if (chill > 0) { if (!(m.chill > 0)) m.mv++; m.chill = Math.max(m.chill || 0, Math.min(boss ? 5 : 10, chill)); }
+    if (pull && !boss && Number.isFinite(pull[0]) && Number.isFinite(pull[1]) && Math.hypot(pull[0] - p.x / 100, pull[1] - p.z / 100) <= Math.hypot(m.x - p.x / 100, m.z - p.z / 100) + 0.5 && Math.hypot(pull[0] - m.x, pull[1] - m.z) <= 11.5 && !this.T.blocked(pull[0], pull[1], Math.min(m.r, 0.3)) && (!this.T.clearLine || this.T.clearLine(m.x, m.z, pull[0], pull[1], Math.min(m.r, 0.3))))   /* toward the puller, no farther than the chain, over open ground all the way */ { m.x = pull[0]; m.z = pull[1]; m.path = null; m.wt = null; if (m.st === 'wander') m.st = 'idle'; }
+    if (pet) { if (m.st !== 'chase' || !m.tgt || m.tgt.dead || (!m.tgt.pet && now > m.pcT)) { m.st = 'chase'; m.tgt = pet; m.path = null; } }
+    else { m.pcT = now + 3; if (m.st !== 'chase' || !m.tgt || m.tgt.dead || m.tgt.pet) { m.st = 'chase'; m.tgt = p; m.path = null; } } m.prov = now + 4;
+    if (m.hp <= 0) this.kill(m);
+  }
+  kill(m) {
+    m.dead = 1; m.a = A.dead; m.aT = 0; m.deadT = 0; m.mv++; if (m.site && m.site.boss && this.onBossDown) this.onBossDown(m.type, this.now()); let best = null, bv = -1; for (const [cid, v] of m.by) if (v > bv) { bv = v; best = cid; }
+    if (m.raid && best) {   /* a boss: everyone who did a fair part (a quarter of one's share among the recommended number) gets the kill's EXP; the spoils fall on the ground once, and the one who hurt it most (with their guild) may take them first (ops.js) */
+      let tot = 0; for (const v of m.by.values()) tot += v; const need = tot / (m.raid.n * 4), kid = m.id + ':' + Math.round(this.now());
+      for (const [cid, v] of m.by) if (v >= need && v > 0) this.ticket(cid, { t: m.type, e: 0, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id, rd: 1, kid, top: best }); return; }
+    if (best) this.ticket(best, { t: m.type, e: m.el ? 1 : 0, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id });
+  }
+  // a pet target counts while its owner is here and still has it out; when it goes, the monster turns on the owner
+  tgtOf(m, ps) { const q = m.tgt; if (!q) return null; if (q.pet) { const o = q.own; if (!(this.pset ? this.pset.has(o) : ps.includes(o)) || o.dead) return null; if (!q.dead && o.pets && o.pets[q.i] === q) return q; m.tgt = o; return o; } return (this.pset ? this.pset.has(q) : ps.includes(q)) && !q.dead ? q : null; }
+  // the dragon's next attack
+  dpick(m, now, dP) { if (!m.roared) { m.roared = 1; m.av = 'skill'; m.cool = 2.6; return; } const r = this.R(); if (now >= (m.bcd || 0) && r < 0.3) return this.breath(m, now, dP); m.av = r < 0.58 ? null : r < 0.8 ? 'claw' : 'tail'; m.cool = 2.3 + this.R() * 0.7; }
+  breath(m, now, dP) { m.bcd = now + 10 + this.R() * 5; m.av = 'breath'; m.cool = 3.2; m.btk = 0; m.bg = Math.max(DRJ.fwd * HS * (m.T.dsc || 1) + 1.6, Math.min(13, (dP || 6) + 1)); }
+  code(m) { return m.a === A.atk && m.av ? AV[m.av] : m.a; }
+  // the fire sweeps from side to side; everyone in front of it, from under its chest to where it washes over the ground, burns
+  burn(m, u, ps, out) { const k = HS * (m.T.dsc || 1), sw = Math.sin(6.283 * 1.25 * (u - 0.42)), a = Math.atan2(DIRX[m.d], DIRZ[m.d]) + DRJ.yaw * sw, ux = Math.sin(a), uz = Math.cos(a);
+    for (const q of ps) { if (q.dead) continue; const px = q.x / 100 - m.x, pz = q.z / 100 - m.z, al = px * ux + pz * uz, off = Math.abs(px * uz - pz * ux);
+      if (al > m.r * 0.8 && al < (m.bg || 7) + DRJ.wash + 0.6 && off < 1.4 + al * 0.13 + Math.abs(DRJ.sd * k * sw)) out.push([q, m, this.roll(m, q, 0.55), 'drag']); } }
+  roll(m, p, mul) { const D = m.T.dmg, f = p.def || {}; return Math.max(1, Math.round((dice(D[0], D[1], this.R) + D[2]) * mul * (m.raid ? m.dm : 1)) - (f.dr || 0)); }
+  // ---- a boss in a fight, once a second: it heals (rg a second - more than one attacker may take), after enr seconds it rages (three times the damage, twice the healing),
+  // with fewer than min attackers in the last 12 s it is in wrath (2.5 times the damage, and it heals as fast as min players can hit at their cap: fewer than min never bring it down), and every 8 s it sweeps everyone within 7 m. Left alone for 30 s it is whole again
+  raid(m, now, dt, out) { const rd = m.raid; if (!m.cbT) return;
+    if (now - m.lastT > 30 || (m.st === 'home' && now - m.lastT > FGT)) {   /* the one it was on going down does not end the fight the others are still in */ m.cbT = 0; m.rb.clear(); m.by.clear(); m.enr = 0; m.dm = rd.dm; m.hp = m.max; m.mv++; return; }
+    if ((m.rT -= dt) > 0) return; m.rT += 1; let n = 0; for (const b of m.rb.values()) if (now - b.last < 12) n++;
+    const enr = now - m.cbT > rd.enr ? 1 : 0; if (enr !== m.enr) { m.enr = enr; m.mv++; } m.lone = n < rd.min ? 1 : 0; m.dm = rd.dm * (m.lone ? 2.5 : 1) * (enr ? 3 : 1);
+    if (m.hp < m.max) { m.hp = Math.min(m.max, m.hp + (m.lone ? Math.max(rd.rg * 1.5, rd.min * rd.c) : rd.rg) * (enr ? 2 : 1)); m.mv++; }
+    if (now >= m.swT && m.st === 'chase' && !(m.stun > 0)) { m.swT = now + 8; for (const q of this.around(m.x, m.z, 7.5)) { if (q.dead || q.safe || q.pet || Math.hypot(q.x / 100 - m.x, q.z / 100 - m.z) > 7 + m.r) continue; const D = m.T.dmg, f = q.def || {}; out.push([q, m, Math.max(1, Math.round((dice(D[0], D[1], this.R) + D[2]) * 0.6 * m.dm) - (f.dr || 0)), m.T.dragon ? 'drag' : m.T.rng === 2 ? 'fire' : 'melee']); } } }
+  // ---- the AI, once per tick for each awake monster (dt in seconds); hits on players come back as [player, monster, v, kind]
+  tick(dt, ps) {
+    const now = this.now() / 1000, T = this.T, out = []; this.pf = 3; this.det1 = 0; for (const q of ps) if (q.det === 1) { this.det1 = 1; break; }
+    this.grid(ps); this.pgFor = ps; this.mg = null; this.scanT -= dt; if (this.scanT <= 0) { this.scanT = 0.5; this.scan(ps); }
+    for (const m of this.mobs.values()) {
+      let dn = 1e9; { const c = m.np; if (c !== null && this.pset.has(c)) { const d = Math.hypot(c.x / 100 - m.x, c.z / 100 - m.z); if (d <= SF.FAR) dn = d; } if (dn > SF.FAR) { dn = this.nearD(m.x, m.z, WAKE); m.np = this.nb; } }   /* beyond WAKE nobody counts: the monster is asleep either way */
+      if (m.dead) { m.deadT += dt; m.aT += dt; if (m.deadT > SF.CORPSE) { const s = m.site, Tt = m.T; s.ready = s.boss ? bossAt(s.type, now * 1000, 1, this.salt) / 1000 : now + Tt.re * SF.COOL * (0.8 + this.R() * 0.6) * this.crowd(m.x, m.z, s.type);   /* 우두머리는 다음 출몰 시각에 */ if (!s.boss && !s.jit) this.rest.set(s.k, s.ready); s.mob = null; this.mobs.delete(m.id); this.fsl.push(m.sl); m.gone = 1; } continue; }
+      if (m.raid) this.raid(m, now, dt, out);
+      // a calm monster nobody is near heals, and after a while goes (it comes back when someone comes)
+      const calm = m.st !== 'chase'; if (dn > SF.FAR && calm) { if (m.hp < m.max && now - (m.fgT || 0) <= FGT) ; else if (m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * 0.05 * dt); else { m.awayT += dt; if (m.awayT > SF.AWAY && !m.T.elite) { m.site.mob = null; this.mobs.delete(m.id); this.fsl.push(m.sl); m.gone = 1; continue; } } } else m.awayT = 0;
+      if (dn > WAKE) continue;
+      m.aT += dt; m.cool = Math.max(0, m.cool - dt); if (m.stun > 0) m.stun -= dt; if (m.slow > 0) m.slow -= dt; if (m.root > 0) m.root -= dt; if (m.chill > 0) { m.chill -= dt; if (!(m.chill > 0)) m.mv++; }
+      const Tt = m.T; let Q = this.tgtOf(m, ps);
+      // first attackers see a player within 1.5x their aggro range, from farther (2x + 4 m) one who is moving and in plain sight
+      /* each player's own choice (det): 1 = every monster notices them, 2 = none does (bosses always do), 0 = the monster's own nature */
+      const aAll = Tt.boss ? Tt.aggro : Tt.ag0 || 3, aMax = this.det1 ? Math.max(Tt.aggro, aAll) : Tt.aggro;
+      if (aMax && m.st !== 'chase' && now > m.seeT) { m.seeT = now + 0.15 + this.R() * 0.1;
+        for (const q of this.around(m.x, m.z, aMax * 2 + 4)) { if (q.dead || q.safe) continue; const ag = q.det === 1 ? aAll : q.det === 2 && !Tt.boss ? 0 : Tt.aggro; if (!ag) continue; const d = Math.hypot(q.x / 100 - m.x, q.z / 100 - m.z), nr = ag * 1.5, far = now - (q.mvT || 0) < 1.5 ? ag * 2 + 4 : nr;
+          if (d < nr || (d < far && T.clearLine(m.x, m.z, q.x / 100, q.z / 100))) { m.st = 'chase'; m.tgt = Q = q; m.path = null; break; } } }
+      if (m.st === 'chase' && (!Q || (Q.safe && now > (m.prov || 0)))) { m.st = 'home'; m.tgt = null; m.seek = 0; m.path = null; Q = null; }
+      if (m.a === A.atk) m.fgT = now; if (m.st === 'home' && m.hp < m.max && now - (m.fgT || 0) > FGT) m.hp = Math.min(m.max, m.hp + m.max * 0.06 * dt);
+      const qx = Q ? Q.x / 100 : 0, qz = Q ? Q.z / 100 : 0, dP = Q ? Math.hypot(qx - m.x, qz - m.z) : 1e9;
+      if (m.st === 'chase' && dP > (m.seek ? 60 : 24)) { m.st = 'idle'; m.seek = 0; m.tgt = null; m.home = [m.x, m.z]; m.wait = 1 + this.R() * 2; }
+      // the attack: wind up, land on its hit frame (the sheet's timing), then recover
+      if (m.a === A.atk) { const at = (m.av && Tt.avt && Tt.avt[m.av]) || Tt.at || [450, 900];
+        if (m.av === 'breath') { const u = m.aT * 1000 / at[1]; if (u >= DRJ.u0 && u < DRJ.u1 && (m.btk -= dt) <= 0) { m.btk = 0.28; this.burn(m, u, ps, out); } }
+        else if (!m.hitDone && m.aT * 1000 >= at[0]) { m.hitDone = 1; const d = Q ? Math.hypot(qx - m.x, qz - m.z) : 1e9;
+          if (m.av === 'tail') { for (const q of ps) if (!q.dead && Math.hypot(q.x / 100 - m.x, q.z / 100 - m.z) < 5.2) out.push([q, m, this.roll(m, q, 1.35), 'drag']); }
+          else if (m.av === 'skill') { }
+          else if (Q && Q.pet) { if (d < (Tt.rng ? 9 : 1.5 + m.r + 0.3)) out.push([Q, m, this.petBite(m), Tt.rng === 1 ? 'arrow' : Tt.rng === 2 ? 'fire' : 'melee']); }
+          else if (Q && Tt.dragon) { if (d < 2.2 + m.r + 0.3) { const v = this.bite(m, Q); out.push([Q, m, v ? this.roll(m, Q, m.av === 'claw' ? 1.15 : 1) : 0, 'drag']); } }
+          else if (Q) { const rg = Tt.rng ? 7 : 0;
+            if (rg ? d < rg + 2 : d < 1.5 + m.r + 0.3) { const k = this.debuff(m, Q, now); if (k) out.push([Q, m, 0, 'db:' + k]); out.push([Q, m, Tt.rng === 2 ? this.spell(m, Q) : this.bite(m, Q), Tt.rng === 1 ? 'arrow' : Tt.rng === 2 ? 'fire' : 'melee']); } } }
+        if (m.aT * 1000 >= at[1]) { m.a = A.idle; m.aT = 0; m.av = null; m.mv++; }
+        continue; }
+      if (m.stun > 0) continue;
+      let sp = 0, vx = 0, vz = 0;
+      if (m.st === 'chase' && Q) { const dx = qx - m.x, dz = qz - m.z, rg = Tt.rng ? 7 : 0;
+        // the dragon breathes from 5-12 m when the way is open instead of coming in (dragonFar)
+        if (Tt.dragon && m.roared && now >= (m.bcd || 0) && dP >= 5 && dP <= 12 && !Q.pet && T.clearLine(m.x, m.z, qx, qz)) { m.d = dirOf(dx, dz); this.breath(m, now, dP); m.a = A.atk; m.aT = 0; m.hitDone = 0; m.mv++; }
+        else if (rg ? dP > rg || !T.clearLine(m.x, m.z, qx, qz) : dP > 0.9 + m.r + 0.3) { vx = dx / dP; vz = dz / dP; sp = Tt.pace; if (m.seek && dP <= 10) m.seek = 0; }
+        else { const nd = dirOf(dx, dz); if (nd !== m.d) { m.d = nd; m.mv++; } if (m.cool <= 0) { m.a = A.atk; m.aT = 0; m.hitDone = 0; m.av = null; m.cool = (1.7 + this.R() * 0.5) * (m.chill > 0 ? 5 : 1); if (Tt.dragon) this.dpick(m, now, dP); m.mv++; } } }
+      else if (m.st === 'home') { const dx = m.home[0] - m.x, dz = m.home[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.5) m.st = 'idle'; else { vx = dx / d; vz = dz / d; sp = Tt.pace; } }
+      else if (m.st === 'wander') { const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.35) { m.st = 'idle'; m.wait = 2 + this.R() * 4; } else { vx = dx / d; vz = dz / d; sp = Tt.pace; } }
+      else { m.wait -= dt; if (m.wait <= 0) {   /* a stroll round its own place, and only where the whole way is open: up to five places are tried, so one beside a wall turns to the open side */
+          let ok = false; for (let i = 0; i < 5 && !ok; i++) { const a = this.R() * 6.28, r = 1 + this.R() * 3, wx = m.home[0] + Math.cos(a) * r, wz = m.home[1] + Math.sin(a) * r, k = dirOf(wx - m.x, wz - m.z), d = Math.hypot(wx - m.x, wz - m.z); m.wt = [m.x + DIRX[k] * d, m.z + DIRZ[k] * d]; ok = !T.blocked(m.wt[0], m.wt[1], 0.5) && T.clearLine(m.x, m.z, m.wt[0], m.wt[1]); }
+          m.st = ok ? 'wander' : 'idle'; m.wait = 1; m.held = 0; } }
+      if (m.chill > 0) sp *= 0.2; else if (m.slow > 0) sp *= 0.5; if (m.root > 0) sp = 0;
+      // held up by a rock or a wall on the way to its target (or home): a path round it, followed until the target is in sight again
+      const go = sp && (m.st === 'chase' || m.st === 'home'), tx = m.st === 'chase' ? qx : m.home[0], tz = m.st === 'chase' ? qz : m.home[1];
+      if (go && !m.path && now > m.losT) { m.losT = now + 0.5 + this.R() * 0.3; if (this.pf > 0 && Math.hypot(tx - m.x, tz - m.z) > 1.2 && !T.clearLine(m.x, m.z, tx, tz)) { this.pf--; const np = T.findPath(m.x, m.z, tx, tz); if (np && np.length) { m.path = np; m.pathT = now + 2; } } }
+      if (go && m.path) { if (!m.path.length || (now > m.pathT && T.clearLine(m.x, m.z, tx, tz))) m.path = null; else { const w = m.path[0], dx = w[0] - m.x, dz = w[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.4) m.path.shift(); else { vx = dx / d; vz = dz / d; } } } else if (!go) m.path = null;
+      /* a monster walks straight at where it is going; only its facing is one of 8 (walking along the 8 directions alone made it tack left-right toward
+         anything at an in-between angle). The facing is held (the client's face8): it changes only when the way is more than 0.5 rad off it */
+      if (sp) { let e = Math.atan2(vx, vz) - m.d * Math.PI / 4; e = Math.abs(Math.atan2(Math.sin(e), Math.cos(e)));
+        if (m.a !== A.walk || e > (now - (m.dT || 0) < 0.22 ? 1.25 : 0.5)) { const nd = dirOf(vx, vz); if (nd !== m.d) { m.d = nd; m.dT = now; } } const s = sp * dt, rr = go ? Math.min(m.r, 0.3) : m.r;
+        const nx = m.x + vx * s, nz = m.z + vz * s; let moved = true; const ox = m.x, oz = m.z;
+        if (!T.blocked(nx, nz, rr)) { m.x = nx; m.z = nz; } else if (!T.blocked(nx, m.z, rr)) m.x = nx; else if (!T.blocked(m.x, nz, rr)) m.z = nz; else { moved = false; if (go && !m.path) m.losT = 0; }
+        /* held up (stopped, or only scraping along something): a stroll ends and it soon picks another way; one that is after somebody stands until it can go on. The legs move only while the body does */
+        m.held = Math.hypot(m.x - ox, m.z - oz) < s * (go ? 0.2 : 0.6) ? (m.held || 0) + dt : 0;
+        if (m.held > 0.2 && m.st === 'wander') { m.held = 0; m.st = 'idle'; m.wait = 0.15 + this.R() * 0.35; }
+        const an = m.held > 0.2 || m.st === 'idle' ? A.idle : A.walk; if (m.a !== an) { m.a = an; m.aT = 0; m.mv++; } if (moved) m.mv++; }
+      else if (m.a === A.walk) { m.a = A.idle; m.aT = 0; m.mv++; }
+    }
+    return out;
+  }
+  // the monsters a player is shown, as rows: [id, type, x cm, z cm, dir, anim, hp, max, flags (1 elite, 2 comes in seeking, 4 frozen stiff)]
+  row(m) { return [m.id, m.type, Math.round(m.x * 100), Math.round(m.z * 100), m.d, this.code(m), Math.ceil(m.hp), m.max, (m.el ? 1 : 0) | (m.seek ? 2 : 0) | (m.chill > 0 ? 4 : 0)]; }
+  near(p) { const px = p.x / 100, pz = p.z / 100, L = [], C = 32; let g = this.mg;
+    if (!g) { g = this.mg = new Map(); for (const m of this.mobs.values()) { const k = Math.floor(m.x / C) * 65536 + Math.floor(m.z / C); let c = g.get(k); if (!c) g.set(k, c = []); c.push(m); } }   /* built once a tick, used by every player */
+    const i0 = Math.floor((px - VIEW) / C), i1 = Math.floor((px + VIEW) / C), j0 = Math.floor((pz - VIEW - 12) / C), j1 = Math.floor((pz + VIEW + 12) / C);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = g.get(i * 65536 + j); if (c) for (const m of c) if (!m.gone && Math.abs(m.x - px) < VIEW && Math.abs(m.z - pz) < VIEW + 12) L.push(m); } return L; }
+}
+module.exports = { Wild, sfH, sfRich, A, AV, mrEv, dbChance };

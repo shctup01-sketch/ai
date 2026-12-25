@@ -1,0 +1,182 @@
+'use strict';
+// Actions that create value, judged on the server. Each runs on the character's stored save d (already guarded) and returns
+// { r } (the result the client shows) or { err }. They never trust a number from the client that is not a choice:
+// which monster died where, which drop to pick, which item to buy or enchant. Every roll happens here.
+const E = require('./econ');
+const { IT, MT, QD, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP } = E;
+const { int, num } = E, CNT = E.GD.CNT;
+
+const HPR = lv => 12 * (30 + 6 * lv);            // monster HP a hero may put down per second, generous (area spells, pets)
+const PVP = require('./pvp');
+const DROP_LIFE = 300e3, ROLLED = 1800e3, PRIO = 30e3, PICK_R = 6, { bossAt } = require('./bosstime');
+// a token bucket kept inside the character's server-only state
+function bucket(sv, k, rate, burst, cost, now) { const b = sv[k] || (sv[k] = { v: burst, t: now }); b.v = Math.min(burst, b.v + (now - b.t) / 1000 * rate); b.t = now; if (b.v < cost) return false; b.v -= cost; return true; }
+
+class Ops {
+  constructor({ where, R, now, tickets, weekly, tune, skc }) { this.weekly = weekly || null; this.tune = tune || null; this.skc = skc || null; this.where = where; this.tickets = tickets || null; this.R = R || Math.random; this.now = now || Date.now; this.drops = new Map(); this.ground = new Map(); this.pvp = PVP.settings(process.env); this.raidLoot = new Map(); this.onGround = null; this.boss = new Map(); this.did = 0; this.bossStore = null; }
+  // every ten minutes the drops of everyone who has gone are let go too: they used to stay for as long as the server ran
+  dropsOf(cid) { const t0 = this.now(); if (!(t0 - this.swp < 600e3)) { this.swp = t0; for (const [c, m] of this.drops) { for (const [k, v] of m) if (t0 - v.t > DROP_LIFE) m.delete(k); if (!m.size) this.drops.delete(c); } }
+    let m = this.drops.get(cid); if (!m) this.drops.set(cid, m = new Map()); const t = this.now(); for (const [k, v] of m) if (t - v.t > DROP_LIFE) m.delete(k); return m; }
+  forget(cid) { this.drops.delete(cid); }
+
+  // ctx: { cid, srv, pos: [x, z] | null (live position), cash, glv (guild level), setCash(v) }
+  run(name, d, a, ctx) { const f = this['op_' + name]; if (!f || typeof a !== 'object' || !a) return { err: 'bad_op' }; return f.call(this, d, a, ctx); }
+
+  // ---- kills: [{ t: type, x, z, e: elite?, s: scarecrow? }] — what died where. EXP, 루엔 and items are rolled here
+  op_kill(d, a, ctx) {
+    const L = Array.isArray(a.k) ? a.k.slice(0, 40) : [], now = this.now(), sv = d._sv, R = this.R, out = []; let up = 0;
+    for (const k of L) {
+      if (!k || typeof k !== 'object') continue; let x = num(k.x), z = num(k.z);
+      if (k.s) { if (!bucket(sv, 'sc', 2, 20, 1, now)) { out.push({ no: 'rate' }); continue; } const g = E.gainExp(d, 30); up += g.up; out.push({ exp: g.v }); this.qk(d, 'scare'); continue; }
+      // stage 3: the monster lived on the server, which handed the top damage dealer a ticket for it; the ticket says what died where
+      let tk = null; if (this.tickets) { tk = this.tickets.take(ctx.cid, k.tk); if (!tk) { out.push({ no: 'ticket' }); continue; } k.t = tk.t; k.e = tk.e; k.lv = 0; }
+      const T = MT[k.t]; if (!T || T.name == null || /^pet/.test(k.t)) { out.push({ no: 'type' }); continue; }
+      if (tk) { if (!bucket(sv, 'kn', 10, 80, 1, now)) { out.push({ no: 'rate' }); continue; } x = tk.x; z = tk.z; }
+      else {
+        if (ctx.pos && Math.hypot(ctx.pos[0] - x, ctx.pos[1] - z) > 60) { out.push({ no: 'far' }); continue; }
+        if (this.where && !this.where.ok(k.t, x, z)) { out.push({ no: 'place' }); continue; }
+        if (!bucket(sv, 'kn', 10, 80, 1, now) || !bucket(sv, 'hp', HPR(d.lv), HPR(d.lv) * 40, num(T.hp) * (T.tank || 1), now)) { out.push({ no: 'rate' }); continue; }
+      }
+      if (!tk && (E.GD.RAID || {})[k.t]) { out.push({ no: 'boss' }); continue; }   /* a boss is a fight for many, kept by the server's own count: there is no claiming one */
+      if (T.boss && !tk) { const bk = ctx.srv + ':' + k.t; const B = this.bossStore; if ((this.boss.get(bk) || (B ? B.get('ops:' + ctx.srv, k.t) : 0) || 0) >= bossAt(k.t, now)) { out.push({ no: 'boss' }); continue; } this.boss.set(bk, now); if (B) B.set('ops:' + ctx.srv, k.t, now); }   // 한 번의 출몰에 한 번만: 잡은 뒤로 다음 출몰 시각이 지나야 한다
+      const mlv = Math.max(T.lv - 3, Math.min(T.lv + 3, int(k.lv) || T.lv)), elite = !!k.e && !T.boss && (tk || bucket(sv, 'el', 0.02, 3, 1, now)), rw = elite ? 1.5 : 1, m = { type: k.t, elite, lv: T.lv, x, z };
+      sv.al = PVP.afterHunt(sv.al, T, this.pvp);   /* 성향: every monster killed is a step toward 라우풀 (pvp.js) */
+      const g = E.gainExp(d, Math.max(1, Math.round(num(T.exp) * rw * (T.tank || 1) * E.expMul(d.lv, mlv) * E.cbm(d, 'xp', now, ctx.glv))), a.pets); up += g.up;
+      const W = this.weekly, U = this.tune, K = this.skc, bkw = r => K && r[5] === 'B' ? K.weekMul(r[0]) : 1, wk = (W || U || K) && { p: W ? r => W.p(ctx.srv, r, T, now, (U ? U.mulFor(r, !!T.boss) : 1) * bkw(r)) : () => -1, got: W ? r => W.got(ctx.srv, r, T, now) : null, mul: U ? (r, boss) => U.mulFor(r, boss) : null,
+        bk: K ? (id, boss) => K.chance(id, boss) : null, auto: K ? (t, R, boss) => K.roll(t, R, U ? U.mult(boss ? 'book_boss' : 'book_mob') : 1) : null }; if (W && !T.boss) W.count(ctx.srv, T, int(d.lv), now); if (ctx.st && !(tk && tk.rd)) ctx.st.kill(ctx.srv, k.t, now);   // 주간 몫: 종별 처치 수를 세고 이번 주 확률을 쓴다
+      if (tk && tk.rd) { out.push({ exp: g.v, sh: g.sh, el: 0, drops: this.raidDrops(ctx, tk, m, T, d, wk, x, z, now) }); d.kills = int(d.kills) + 1; continue; }   /* a boss fought by many: the EXP is this one's, the spoils lie on the ground for all */
+      const [LT, jack] = E.loot(m, d, E.cbm(d, 'dr', now, 0), R, wk), [gold, jg] = E.goldRoll(m, T, jack, E.cbm(d, 'gd', now, 0), R), dm = this.dropsOf(ctx.cid), drops = [];
+      if (gold + jg > 0) { const id = ++this.did; dm.set(id, { id: 'gold', n: gold + jg, x, z, t: now }); drops.push({ d: id, id: 'gold', n: gold + jg, j: jg ? (jack >= 20 ? 2 : 1) : 0 }); }
+      for (const [id, n, e] of LT) { const di = ++this.did; dm.set(di, { id, n, e, x, z, t: now }); drops.push({ d: di, id, n, e }); if (ctx.st) ctx.st.drop(ctx.srv, ctx.cid, id, n, !!T.boss || !!T.dragon, k.t, now); }
+      if (ctx.st && (T.boss || T.dragon)) ctx.st.boss(ctx.srv, k.t, 'kill', ctx.cid, ctx.gid, LT.map(x => [x[0], x[1]]), now);
+      d.kills = int(d.kills) + 1; this.qk(d, k.t, x, z);
+      out.push({ exp: g.v, sh: g.sh, el: elite ? 1 : 0, drops });
+    }
+    return { r: { k: out, up } };
+  }
+  // hits on a training scarecrow (the first quest counts them); no EXP
+  op_train(d, a) { const n = Math.min(20, int(a.n)), now = this.now(); let c = 0; for (let i = 0; i < n; i++) if (bucket(d._sv, 'tr', 3, 20, 1, now)) { c++; this.qk(d, 'scare'); } return { r: { n: c } }; }
+  // den [x, z, r]: a quest for a boss that shows only twice a day is also filled by the monsters killed around its den; the boss itself finishes it at once
+  qk(d, t, x, z) { const sv = d._sv, q = QD[Math.min(int(d.qi), QD.length - 1)]; if (!q || !d.qa) return; const den = !!q.den && t !== q.ev && t !== 'scare' && !!MT[t] && Math.hypot(Number(x) - q.den[0], Number(z) - q.den[1]) < q.den[2];
+    if (q.ev === t) sv.qn = q.den ? Math.max(int(sv.qn) + 1, q.goal) : int(sv.qn) + 1; else if (den || (!q.den && Array.isArray(q.also) && q.also.includes(t))) sv.qn = int(sv.qn) + 1; }   /* also: the other monsters of the ground that count */
+
+  // ---- picking up: drop ids this character was given. 루엔 into the purse, items into the bag (if there is room)
+  // ---- a boss's spoils, the old way: they fall on the ground once (rolled when the first of those who fought brings their ticket, without anyone's bought boosts), where everyone near sees them.
+  // For PRIO the one who hurt it most, and their guild, may pick them up; after that anyone standing by them may. They lie for DROP_LIFE. All of it is counted here
+  raidDrops(ctx, tk, m, T, d, wk, x, z, now) { const key = ctx.srv + ':' + tk.kid; for (const [k, v] of this.raidLoot) if (now - v.t > ROLLED) this.raidLoot.delete(k);   /* that a kill's spoils were rolled is remembered longer than any ticket for it lives (10 min): a ticket brought after the spoils have gone finds them gone, never a second set */ for (const [k, v] of this.ground) if (now - v.t > DROP_LIFE) this.ground.delete(k);
+    let G = this.raidLoot.get(key);
+    if (!G) { const R = this.R, [LT, jack] = E.loot(m, d, 1, R, wk), [gold, jg] = E.goldRoll(m, T, jack, 1, R), gid = ctx.gidOf ? ctx.gidOf(tk.top) || 0 : 0; G = { t: now, L: [] }; this.raidLoot.set(key, G);
+      const put = (id, n, e, j) => { const di = ++this.did; this.ground.set(di, { id, n, e, x, z, t: now, srv: ctx.srv, top: tk.top, gid, ty: m.type }); G.L.push({ d: di, id, n, e, j, g: 1 }); };
+      if (gold + jg > 0) put('gold', gold + jg, 0, jg ? (jack >= 20 ? 2 : 1) : 0); for (const [id, n, e] of LT) put(id, n, e, 0);
+      if (ctx.st) { ctx.st.kill(ctx.srv, m.type, now); ctx.st.boss(ctx.srv, m.type, 'kill', tk.top, gid, LT.map(v => [v[0], v[1]]), now); }
+      if (this.onGround) this.onGround(ctx.srv, x, z, { t: 'gd', x, z, ty: m.type, w: PRIO / 1000, L: G.L }); }
+    return G.L.filter(o => this.ground.has(o.d)).map(o => Object.assign({ w: this.first(this.ground.get(o.d), ctx, now) }, o)); }
+  // a thing a fallen 카오틱 dropped (pvp.js): on the ground at once for anyone standing by it, like a boss's spoils after their first 30 s
+  dropHere(srv, x, z, o) { const now = this.now(), di = ++this.did; this.ground.set(di, { id: o.id, n: o.n, e: o.e || null, x, z, t: now - PRIO, t0: now, srv, top: null, gid: 0, ty: 'pk' }); if (this.onGround) this.onGround(srv, x, z, { t: 'gd', x, z, ty: 'pk', w: 0, L: [{ d: di, id: o.id, n: o.n, e: o.e || null, j: 0, g: 1 }] }); return di; }
+  // seconds this one still has to wait for a boss drop (0: may pick it up now)
+  first(o, ctx, now) { return now - o.t >= PRIO || ctx.cid === o.top || (o.gid && ctx.gid === o.gid) ? 0 : Math.ceil((PRIO - (now - o.t)) / 1000); }
+  op_pick(d, a, ctx) {
+    const dm = this.dropsOf(ctx.cid), got = [], now = this.now();
+    for (const id of Array.isArray(a.d) ? a.d.slice(0, 80) : []) { const gr = !dm.has(+id) ? this.ground.get(+id) : null;
+      if (gr) {   /* a boss's spoils on the ground: still there, this realm, standing by it (the server's own word for where), and one's turn */
+        if (now - gr.t > DROP_LIFE) { this.ground.delete(+id); got.push({ d: id, no: 'gone' }); continue; } if (gr.srv !== ctx.srv) { got.push({ d: id, no: 'gone' }); continue; }
+        if (!ctx.pos || Math.hypot(ctx.pos[0] - gr.x, ctx.pos[1] - gr.z) > PICK_R) { got.push({ d: id, no: 'far' }); continue; } const w = this.first(gr, ctx, now); if (w > 0) { got.push({ d: id, no: 'prio', w }); continue; }
+        if (gr.id === 'gold') d.gold = int(d.gold) + gr.n; else { const it = IT[gr.id]; if (!(CNT[gr.id] || (it.st && E.have(d, gr.id) > 0)) && E.bagUsed(d) >= E.bagN(d)) { got.push({ d: id, no: 'full' }); continue; } E.give(d, gr.id, gr.n, gr.e); if (ctx.st) ctx.st.drop(ctx.srv, ctx.cid, gr.id, gr.n, true, gr.ty, now); }
+        this.ground.delete(+id); got.push({ d: id, id: gr.id, n: gr.n }); if (this.onGround) this.onGround(ctx.srv, gr.x, gr.z, { t: 'gx', d: +id }); continue; }
+      const o = dm.get(+id); if (!o) { got.push({ d: id, no: 'gone' }); continue; }
+      if (ctx.pos && Math.hypot(ctx.pos[0] - o.x, ctx.pos[1] - o.z) > 60) { got.push({ d: id, no: 'far' }); continue; }
+      if (o.id === 'gold') d.gold = int(d.gold) + o.n;
+      else { const it = IT[o.id]; if (!(CNT[o.id] || (it.st && E.have(d, o.id) > 0)) && E.bagUsed(d) >= E.bagN(d)) { got.push({ d: id, no: 'full' }); continue; } E.give(d, o.id, o.n, o.e); }
+      dm.delete(+id); got.push({ d: id, id: o.id, n: o.n }); }
+    return { r: { got } };
+  }
+
+  // ---- quest reward: the server counted the kills itself
+  op_quest(d, a) {
+    const i = Math.min(int(d.qi), QD.length - 1), q = QD[i], sv = d._sv; if (!q || int(a.qi) !== int(d.qi) || !d.qa) return { err: 'no_quest' };
+    const goal = q.rep ? int(d.qGoal) || q.goal : q.goal; if (int(sv.qn) < goal) return { err: 'not_done', n: int(sv.qn), goal };
+    const r = q.rw || {}; d.gold = int(d.gold) + int(r.gold); if (r.pot) E.give(d, 'hp1', int(r.pot)); if (r.scrA) E.give(d, 'scrA', int(r.scrA)); if (r.scrW) E.give(d, 'scrW', int(r.scrW));
+    const g = E.gainExp(d, int(r.exp)); d.qa = 0; d.qn = 0; sv.qn = 0; d.qv = 4; if (q.rep) d.qGoal = int(d.qGoal) + 5; else d.qi = int(d.qi) + 1;
+    return { r: { gold: int(r.gold), exp: g.v, up: g.up } };
+  }
+
+  // ---- NPC shop: buy what the shops sell, at their price; sell at the shop's price
+  op_buy(d, a) {
+    const id = String(a.id), n = Math.min(100, Math.max(1, int(a.n))), it = IT[id]; if (!it) return { err: 'bad_item' };
+    if (!(SHOP_USE.includes(id) || (it.pr > 0 && !it.st) || (it.use === 'learn' && it.pr > 0)) || !(it.pr > 0)) return { err: 'not_sold' };
+    if (!it.st && n > 1) return { err: 'one' };
+    const cost = it.pr * n; if (int(d.gold) < cost) return { err: 'gold' };
+    if (!CNT[id] && !(it.st && E.have(d, id) > 0) && E.bagUsed(d) + (it.st ? 1 : n) > E.bagN(d)) return { err: 'full' };
+    d.gold = int(d.gold) - cost; E.give(d, id, n); return { r: { id, n, cost } };
+  }
+  // c: 'c_<counter>' or 'b<bag index>' (as the client's cells), n: how many (0 = all)
+  op_sell(d, a) {
+    const c = String(a.c || ''); let id, b = null, max;
+    if (c.startsWith('c_')) { id = c.slice(2); if (!CNT[id]) return { err: 'bad_cell' }; max = E.cGet(d, id); }
+    else { b = (d.bag || [])[int(c.slice(1))]; if (!b || !IT[b.id] || (a.id && a.id !== b.id)) return { err: 'bad_cell' }; id = b.id; max = IT[id].st ? int(b.n) || 1 : 1; }
+    const n = int(a.n) ? Math.min(int(a.n), max) : max, it = IT[id]; if (n <= 0) return { err: 'none' };
+    if (b) { if (int(b.n) > n) b.n = int(b.n) - n; else d.bag.splice(d.bag.indexOf(b), 1); } else E.cSet(d, id, max - n);
+    const g = a.sell ? int(it.sv) * n : 0; d.gold = int(d.gold) + g; return { r: { id, n, gold: g } };
+  }
+  op_bagx(d) { const i = int(d.bx), c = BAGX[i]; if (c == null) return { err: 'max' }; if (int(d.gold) < c) return { err: 'gold' }; d.gold = int(d.gold) - c; d.bx = i + 1; return { r: { bx: d.bx, cost: c } }; }
+
+  // ---- enchanting an equipped piece: safe up to its safe level, then a falling chance; a failure destroys it
+  op_enchant(d, a) {
+    const s = String(a.slot), e = d.eq && d.eq[s], it = e && IT[e.id]; if (!it || it.acc) return { err: 'bad_slot' };
+    const sc = it.k === 'wpn' ? 'scrW' : 'scrA', n = int(e.en); if (!E.take(d, sc, 1)) return { err: 'no_scroll' };
+    const p = n < it.safe ? 1 : Math.max(0.1, 0.55 - (n - it.safe) * 0.12), R = this.R;
+    if (R() < p) { e.en = n + 1; return { r: { ok: 1, en: n + 1 } }; }
+    delete d.eq[s]; return { r: { ok: 0, gone: 1 } };
+  }
+
+  // ---- crafting: the recipe's materials and fee for its result (cf: the hero's craft discount, at most 30%)
+  op_craft(d, a) {
+    const r = RCP[int(a.i)]; if (!r || r[0] === 'off') return { err: 'bad_recipe' }; const fee = Math.round(r[3] * (1 - Math.min(30, Math.max(0, num(a.cf))) / 100));
+    if (int(d.gold) < fee) return { err: 'gold' }; if (!r.slice(4).every(([id, n]) => E.have(d, id) >= n)) return { err: 'mats' };
+    for (const [id, n] of r.slice(4)) E.take(d, id, n); d.gold = int(d.gold) - fee; E.give(d, r[2], 1); return { r: { id: r[2], fee } };
+  }
+
+  // ---- the blessed teleport scroll: places remembered where the server itself sees the hero standing (never coordinates from the client).
+  //   A dungeon takes part only for one who carries its magic compass: to remember a place in it, to use the scroll in it, to go into it
+  tmNo(d, x, z) { const D = E.dunOf(x, z); return !!D && !(E.have(d, 'cmp_' + D[0]) > 0); }
+  op_tmset(d, a, ctx) { if (!ctx.pos) return { err: 'net' }; const [x, z] = ctx.pos, L = Array.isArray(d.tpm) ? d.tpm : []; if (this.tmNo(d, x, z)) return { err: 'compass' }; if (x > 12000 && z > 12000) return { err: 'tm_bad' }; if (L.length >= E.GD.MARKN) return { err: 'tm_full' };
+    d.tpm = L.concat({ n: String(a.n || '').replace(/[<>&"'\x00-\x1f]/g, '').slice(0, 40) || '기억한 자리', x, z }); return { r: { n: d.tpm.length } }; }
+  op_tmdel(d, a) { const i = Number(a.i); if (!Array.isArray(d.tpm) || !d.tpm[i]) return { err: 'tm_bad' }; d.tpm.splice(i, 1); return { r: { n: d.tpm.length } }; }
+  op_tmgo(d, a, ctx) { const m = Array.isArray(d.tpm) ? d.tpm[Number(a.i)] : null; if (!m) return { err: 'tm_bad' }; if (!ctx.pos || !ctx.jump) return { err: 'net' }; if (this.tmNo(d, ctx.pos[0], ctx.pos[1]) || this.tmNo(d, m.x, m.z)) return { err: 'compass' };
+    if (E.have(d, 'tp_mark') < 1) return { err: 'no_mark' }; if (!ctx.jump(m.x, m.z)) return { err: 'tm_bad' }; E.take(d, 'tp_mark', 1); return { r: { x: m.x, z: m.z } }; }
+
+  // ---- cash: charging (test payments until a real payment provider is wired) and the cash shop
+  op_cpay(d, a, ctx) {
+    if (!ctx.cashTest) return { err: 'no_payments' }; const i = int(a.i), c = CDIA[i]; if (!c) return { err: 'bad_pack' };
+    const first = !(ctx.meta.cdf || {})[i], add = c[0] + (first ? c[1] * 2 : c[1]); ctx.meta.cdf = Object.assign({}, ctx.meta.cdf, { [i]: 1 }); ctx.setCash(ctx.cash + add); d.cdf = ctx.meta.cdf;
+    return { r: { add, first: first ? 1 : 0 } };
+  }
+  // the book of forms (cash shop, bought once): the same class in its other body, or the shape of a monster. Only the look changes
+  op_look(d, a, ctx) {
+    if (!(d.cb && d.cb.look > 0)) return { err: 'no_book' }; const [c, g] = String(ctx.ch || '').split('_'), ch = c + '_' + (g === 'm' ? 'f' : 'm');
+    if (!ctx.setLook || !ctx.setLook(ch)) return { err: 'bad_char' }; d.ch = ch; return { r: { ch } };
+  }
+  op_mor(d, a) {
+    if (!(d.cb && d.cb.look > 0)) return { err: 'no_book' }; const k = typeof a.k === 'string' ? a.k : '', F = (E.GD.MORF || {})[k];
+    if (k && (!F || !MT[k])) return { err: 'bad_form' }; if (k && int(d.lv) < F[1]) return { err: 'low_level' }; d.mor = k; return { r: { mor: k } };
+  }
+  op_cbuy(d, a, ctx) {
+    const id = String(a.id), p = CSP[id]; if (!p) return { err: 'bad_item' }; const cb = d.cb || (d.cb = {}), wk = Math.floor((this.now() / E.DAY + 3) / 7);
+    let left = 99; if (p.lim) left = Math.min(left, p.lim - int(cb[id])); if (p.wk) left = Math.min(left, p.wk - (d.cbw && d.cbw.w === wk ? int(d.cbw[id]) : 0));
+    if (id === 'bag') left = Math.min(left, BAGX.length - int(d.bx)); if (id === 'fox' && E.have(d, 'pet_fox')) left = 0; left = Math.max(0, left);
+    if (!left) return { err: 'limit' }; const q = Math.max(1, Math.min(int(a.q) || 1, p.q ? Math.min(10, left) : 1)), cost = p.pr * q; if (ctx.cash < cost) return { err: 'cash' };
+    let L = []; const R = this.R;
+    if (p.box) { const T = CBOX[p.box] || [], s = T.reduce((x, r) => x + r[2], 0); for (let k = 0; k < (p.cnt || 1) * q; k++) { let r = R() * s, e = T[0]; for (const t of T) { if ((r -= t[2]) < 0) { e = t; break; } } L.push([e[0], e[1]]); } }
+    else if (p.got) L = p.got.map(([g, n]) => [g, g[0] === '@' ? n : n * q]);
+    if (id === 'newbie' && E.have(d, 'pet_fox')) L = L.filter(g => g[0] !== 'pet_fox');
+    const M = {}; for (const [g, n] of L) M[g] = (M[g] || 0) + n; L = Object.entries(M);
+    const real = L.filter(([g]) => g[0] !== '@'), slots = real.filter(([g]) => !IT[g] || !IT[g].st || !E.have(d, g)).length;
+    if (slots > E.bagN(d) - E.bagUsed(d)) return { err: 'full', need: slots - (E.bagN(d) - E.bagUsed(d)) };
+    let cash = ctx.cash - cost; cb[id] = int(cb[id]) + q; if (p.wk) { if (!d.cbw || d.cbw.w !== wk) d.cbw = { w: wk }; d.cbw[id] = int(d.cbw[id]) + q; }
+    for (const [g, n] of L) { if (g === '@bag') d.bx = Math.min(BAGX.length, int(d.bx) + n); else if (g === '@bless') d.cbl = Math.max(this.now(), num(d.cbl)) + n * E.DAY; else E.give(d, g, n); }
+    if (id === 'newbie' && !L.some(g => g[0] === 'pet_fox')) { cash += 1500; L.push(['@gem', 1500]); }
+    if (p.ttl) d.ttl = p.ttl;
+    ctx.setCash(cash); return { r: { id, q, cost, items: L } };
+  }
+}
+module.exports = { Ops, bucket };
