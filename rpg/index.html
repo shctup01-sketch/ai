@@ -1291,7 +1291,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 377;
+const CELL = 80, AX = 40, AY = 60, V = 378;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -7702,7 +7702,11 @@ const G3S = {}, G3M = (() => { const q = new URLSearchParams(location.search).ge
 const G3 = { st: 0, api: null, seen: 0 };
 function g3None(e) { G3.st = -1; if (e) console.warn('3D stage', e); gq('gVeil').classList.add('off'); for (const k of ['gSel', 'gMake']) gq(k).classList.add('g3no'); if (GATE.scr === 'gSel') gSelPick(GATE.slot); if (GATE.scr === 'gMake') gMakeUpd(); }
 function g3Load(cb) { if (cb) G3.cb = cb; if (G3.st === 2) { if (cb) Promise.resolve().then(cb); return; } if (G3.st !== 0) return; let ok = false; const q3 = new URLSearchParams(location.search); try { const c = document.createElement('canvas'), x = c.getContext('webgl2') || c.getContext('webgl'); ok = !!x; if (x) { const l = x.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); } } catch (e) {} if (!ok || q3.get('no3d')) return g3None(); G3.st = 1; const g3q = q3.get('g3q'), pc = gq('gVeil').querySelector('b'); let top = 0;
-  import('./sel3d/scene.js?v=' + V).then(M => M.mount(gq('g3d'), { sel: 1, quality: g3q || (UI.pc ? 'high' : 'mid'), fixed: !!g3q, figure: g3New, models: G3M, covered: () => !gq('gVeil').classList.contains('done') && !gq('gSel').classList.contains('g3on') && !gq('gMake').classList.contains('g3on'), snd: SND.yard, progress: p => { top = Math.max(top, Math.min(99, p * (G3M() ? 70 : 100) | 0)); pc.textContent = top + '%'; } })).then(a => { G3.api = a; G3.st = 2; window.__g3 = a; a.onFrame = g3Tags; pc.textContent = ''; a.intro.prep(); a.step(0.016); a.render(); if (GATE.scr !== 'gSel' && GATE.scr !== 'gMake') a.pause(); a.start(); if (G3.cb) G3.cb(); }).catch(g3None); }
+  import('./sel3d/scene.js?v=' + V).then(M => M.mount(gq('g3d'), { sel: 1, quality: g3q || (UI.pc ? 'high' : 'mid'), fixed: !!g3q, figure: g3New, models: G3M, covered: () => !gq('gVeil').classList.contains('done') && !gq('gSel').classList.contains('g3on') && !gq('gMake').classList.contains('g3on'), cover: g3Cover, snd: SND.yard, progress: p => { top = Math.max(top, Math.min(99, p * (G3M() ? 70 : 100) | 0)); pc.textContent = top + '%'; } })).then(a => { G3.api = a; G3.st = 2; window.__g3 = a; a.onFrame = g3Tags; pc.textContent = ''; a.intro.prep(); a.step(0.016); a.render(); if (GATE.scr !== 'gSel' && GATE.scr !== 'gMake') a.pause(); a.start(); if (G3.cb) G3.cb(); }).catch(g3None); }
+/* where solid panels hide the yard, 0..1 of its picture; only once they stand still and are fully there (looked at now and then, the classes at every picture) */
+const G3C = { n: 0, k: '', L: null }; function g3Cover() { const id = GATE.scr, el = gq(id), gt = gq('gate').classList; if ((id !== 'gSel' && id !== 'gMake') || !el || !el.classList.contains('g3on') || el.classList.contains('g3in') || gt.contains('g3go') || gt.contains('out')) { G3C.n = 0; G3C.k = ''; return G3C.L = null; }
+  if (G3C.n++ % 15) return G3C.L; const h = gq('g3d').getBoundingClientRect(), L = []; for (const p of el.querySelectorAll('.gpanel')) { const b = p.getBoundingClientRect(); if (b.width > 40 && getComputedStyle(p).opacity === '1') L.push([(b.left + 3 - h.left) / h.width, (b.top + 3 - h.top) / h.height, (b.right - 3 - h.left) / h.width, (b.bottom - 3 - h.top) / h.height]); }
+  const k = JSON.stringify(L); if (k !== G3C.k) { G3C.k = k; return G3C.L = null; } if (!G3C.L) G3C.L = L; return G3C.L; }
 function g3Host(id) { const g = gq('g3d'), h = gq(id); if (g.parentNode !== h) { h.insertBefore(gq('gVeil'), h.firstChild); h.insertBefore(g, h.firstChild); if (G3.api) G3.api.resize(); } SND.yardAmb(1); }
 /* the veil lifts off the living scene, which stands exactly where the veil's picture stood */
 /* the veil stays until the first hero is there: nobody sees an empty stone or a stand-in first */
@@ -7728,7 +7732,7 @@ function g3Who(a) { const j = a[1], id = gLook(j), c = GATE.L[id] || {}; return 
 /* the create screen: a class and sex with its finest gear */
 const g3New = (cls, sex) => { const id = gChId(cls, sex); return { key: cls + '_' + sex, id, cls, sex, items: gItems(id, null, 1), paper: gPaper(id, null, 1) }; };
 function g3Sel() { if (G3.st < 0) return; g3Host('gSel'); const sl = gq('gSel'); g3Load(() => { if (GATE.scr !== 'gSel') return; const a = GATE.list[GATE.slot], A = G3.api, first = !G3.seen; A.resume(); A.resize(); A.frame(UI.pc ? 0.56 : 0.54, UI.pc ? 0.5 : 0.405); if (!first) A.intro.end();
-    A.roster(GATE.list.map(g3Who), a ? a[0] : null).then(ok => { if (!ok || GATE.scr !== 'gSel') return; const go = () => { if (!A.intro.want || GATE.scr !== 'gSel') return; G3.seen = 1; sl.classList.add('g3in'); g3Lift(sl); A.intro.go(); setTimeout(() => sl.classList.remove('g3in'), 1900); }; if (!first) return g3Lift(sl); g3Wait(go); }); }); }
+    A.roster(GATE.list.map(g3Who), a ? a[0] : null).then(ok => { if (!ok || GATE.scr !== 'gSel') return; const go = () => { if (!A.intro.want || GATE.scr !== 'gSel') return; G3.seen = 1; sl.classList.add('g3in'); g3Lift(sl); A.intro.go(); setTimeout(() => sl.classList.remove('g3in'), 1400); }; if (!first) return g3Lift(sl); g3Wait(go); }); }); }
 /* names over the heads of those who wait */
 const G3T = { el: {}, sp: [], hv: null };
 /* names over the heads of those behind: none lies on the chosen one, none on another */
