@@ -62,14 +62,14 @@ class Terrain {
   // A* over a local 0.5 m grid sized to the trip (the client's wPath + findPath); a list of [x, z] or null
   findPath(ax, az, tx, tz) {
     const d = Math.hypot(tx - ax, tz - az), lim = NW * 0.5 * 0.42; if (d > lim) { tx = ax + (tx - ax) * lim / d; tz = az + (tz - az) * lim / d; }
-    if (!this.nav) this.nav = { c: 0.5, b: new Uint8Array(NW * NW), g: new Float32Array(NW * NW), fr: new Int32Array(NW * NW), st: new Uint32Array(NW * NW), cl: new Uint32Array(NW * NW), stamp: 0, hp: new Int32Array(NW * NW), hf: new Float32Array(NW * NW) };
+    if (!this.nav) this.nav = { c: 0.5, b: new Uint8Array(NW * NW), g: new Float32Array(NW * NW), fr: new Int32Array(NW * NW), st: new Uint32Array(NW * NW), cl: new Uint32Array(NW * NW), stamp: 0, hp: new Int32Array(NW * NW), hf: new Float32Array(NW * NW), bs: new Uint32Array(NW * NW) };
     const N = this.nav, W = Math.min(NW, Math.max(96, Math.ceil(Math.min(d, lim) * 2 * 2.4 + 64) & ~1)), c = N.c, b = N.b; N.W = W;
     N.x0 = Math.floor((ax + tx) / 2 - W * 0.25); N.z0 = Math.floor((az + tz) / 2 - W * 0.25);
-    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) b[j * W + i] = this.cellBD(N.x0 + (i + 0.5) * c, N.z0 + (j + 0.5) * c);
-    const ok = (i, j) => i >= 0 && j >= 0 && i < W && j < W && !b[j * W + i];
+    const st = ++N.stamp, bs = N.bs;
+    const ok = (i, j) => { if (i < 0 || j < 0 || i >= W || j >= W) return false; const k = j * W + i; if (bs[k] !== st) { bs[k] = st; b[k] = this.cellBD(N.x0 + (i + 0.5) * c, N.z0 + (j + 0.5) * c); } return !b[k]; };
     const near = (i, j) => { if (ok(i, j)) return j * W + i; for (let r = 1; r < 10; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) if (Math.max(Math.abs(di), Math.abs(dj)) === r && ok(i + di, j + dj)) return (j + dj) * W + i + di; return -1; };
     const s0 = near(Math.floor((ax - N.x0) / c), Math.floor((az - N.z0) / c)), t0 = near(Math.floor((tx - N.x0) / c), Math.floor((tz - N.z0) / c)); if (s0 < 0 || t0 < 0) return null;
-    const st = ++N.stamp, ti = t0 % W, tj = (t0 / W) | 0, hh = i => { const dx = Math.abs(i % W - ti), dz = Math.abs(((i / W) | 0) - tj); return Math.max(dx, dz) + 0.4142 * Math.min(dx, dz); };
+    const ti = t0 % W, tj = (t0 / W) | 0, hh = i => { const dx = Math.abs(i % W - ti), dz = Math.abs(((i / W) | 0) - tj); return Math.max(dx, dz) + 0.4142 * Math.min(dx, dz); };
     let n = 0; const hp = N.hp, hf = N.hf;
     const push = (i, f) => { let k = n++; while (k > 0) { const p2 = (k - 1) >> 1; if (hf[p2] <= f) break; hp[k] = hp[p2]; hf[k] = hf[p2]; k = p2; } hp[k] = i; hf[k] = f; };
     const pop = () => { const top = hp[0], li = hp[--n], lf = hf[n]; let k = 0; for (;;) { let a = 2 * k + 1; if (a >= n) break; if (a + 1 < n && hf[a + 1] < hf[a]) a++; if (hf[a] >= lf) break; hp[k] = hp[a]; hf[k] = hf[a]; k = a; } hp[k] = li; hf[k] = lf; return top; };

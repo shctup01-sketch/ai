@@ -56,10 +56,13 @@ const num = (v, lim) => Number.isFinite(v) && Math.abs(v) < lim ? Math.round(v) 
 // the n players of L nearest to p, nearest first (the lower id first at the same distance). Positions are whole centimetres, so distance and id fit together in one
 // number and a plain sort of numbers does it: comparing objects was half of the tick when two hundred stand in one place
 const NEAR = new Float64Array(4096), ID1 = 16777216;
-function nearest(L, p, n, ps) { const x = p.x, z = p.z, N = L.length;
-  if (N > NEAR.length || L.some(q => q.id >= ID1)) { for (const q of L) q._d = (q.x - x) ** 2 + (q.z - z) ** 2; L.sort((a, b) => a._d - b._d || a.id - b.id); L.length = n; return L; }
-  for (let i = 0; i < N; i++) { const q = L[i], dx = q.x - x, dz = q.z - z; NEAR[i] = (dx * dx + dz * dz) * ID1 + q.id; }
-  const S = NEAR.subarray(0, N).sort(), out = new Array(n); for (let i = 0; i < n; i++) out[i] = ps.get(S[i] % ID1); return out; }
+const NIX = new Uint16Array(4096);
+function part(K, X, l, r, k) { while (r - l > 12) { const v = K[(l + r) >> 1]; let i = l, j = r; while (i <= j) { while (K[i] < v) i++; while (K[j] > v) j--; if (i <= j) { const t = K[i]; K[i] = K[j]; K[j] = t; const u = X[i]; X[i] = X[j]; X[j] = u; i++; j--; } } if (i <= k) part(K, X, i, r, k); r = j; }
+  for (let i = l + 1; i <= r; i++) { const v = K[i], u = X[i]; let j = i - 1; while (j >= l && K[j] > v) { K[j + 1] = K[j]; X[j + 1] = X[j]; j--; } K[j + 1] = v; X[j + 1] = u; } }
+function nearest(L, p, n, ps) { const x = p.x, z = p.z, N = L.length; let big = N > NEAR.length;
+  if (!big) for (let i = 0; i < N; i++) { const q = L[i], dx = q.x - x, dz = q.z - z; if (q.id >= ID1) { big = true; break; } NEAR[i] = (dx * dx + dz * dz) * ID1 + q.id; NIX[i] = i; }
+  if (big) { for (const q of L) q._d = (q.x - x) ** 2 + (q.z - z) ** 2; L.sort((a, b) => a._d - b._d || a.id - b.id); L.length = n; return L; }
+  part(NEAR, NIX, 0, N - 1, n - 1); const out = new Array(n); for (let i = 0; i < n; i++) out[i] = L[NIX[i]]; return out; }
 // the rows of a snapshot, as text (the same as JSON.stringify of [id, name, look, x, z, dir, anim], [id, x, z, dir, anim] and [id, x, z, dir, anim, hp]), kept until they change
 function rowA(q) { if (q.jAv !== q.av || q.jAm !== q.mv) { q.jAv = q.av; q.jAm = q.mv; if (q.jPv !== q.av) { q.jPv = q.av; q.jP = q.id + ',' + JSON.stringify(q.nm) + ',' + JSON.stringify(q.ap); } q.jA = '[' + q.jP + ',' + q.x + ',' + q.z + ',' + q.d + ',' + q.a + ']'; } return q.jA; }
 function rowU(q) { if (q.jUm !== q.mv) { q.jUm = q.mv; q.jU = '[' + q.id + ',' + q.x + ',' + q.z + ',' + q.d + ',' + q.a + ']'; } return q.jU; }
@@ -86,7 +89,7 @@ class Live {
     if (this.tickets && terrain === undefined) { try { terrain = new Terrain(); } catch (e) { console.error('[live] no terrain, monsters stay on the clients:', e.message); terrain = null; this.tickets = null; } }
     this.terrain = terrain || null; this.lastPos = new Map(); this.posQ = null;
     if (db && db.d) { try { db.d.exec('CREATE TABLE IF NOT EXISTS char_pos (cid TEXT PRIMARY KEY, x INTEGER NOT NULL, z INTEGER NOT NULL)'); this.posQ = { get: db.d.prepare('SELECT x, z FROM char_pos WHERE cid = ?'), set: db.d.prepare('INSERT INTO char_pos (cid, x, z) VALUES (?, ?, ?) ON CONFLICT (cid) DO UPDATE SET x = excluded.x, z = excluded.z') }; } catch (e) { console.error('[live] positions are not kept:', e.message); } }   /* where each character was last seen, kept over a restart */ this.bossSt = null; if (db && db.d) { try { this.bossSt = new BossState(db); } catch (e) { console.error('[live] boss times are not kept:', e.message); } }
-    this.realms = new Map(); this.byAcc = new Map(); this.byName = new Map(); this.all = new Set(); this.nextId = 1; this.tk = 0;
+    this.realms = new Map(); this.byAcc = new Map(); this.byName = new Map(); this.all = new Set(); this.nextId = 1; this.slots = []; this.nSl = 0; this.tk = 0;
     this.stats = { joins: 0, msgs: 0, chat: 0, out: 0 };
     this.pvp = PVP.settings(cfg); this.pur = new Map(); this.R = Math.random; this.gidOf = null; this.onFall = null;   /* player against player and 성향 (pvp.js); pur: cid -> until when the name is purple */
     this.tickT = setInterval(() => this.tick(), 100); this.tickT.unref && this.tickT.unref();
@@ -112,8 +115,8 @@ class Live {
   // a new socket (already upgraded): it has HELLO_TIMEOUT to say hi
   conn(ws, ip) {
     const now = Date.now() / 1000, c = this.cfg;
-    const p = { ws, ip, id: 0, acc: null, cid: null, nm: '', realm: null, x: 0, z: 0, d: 0, a: 0, ap: null, mv: 0, av: 0, cell: null, seen: new Map(),
-      last: now, alive: true, bucket: new Bucket(c.MSG_RATE || 30, c.MSG_BURST || 60, now), chat: new Bucket(1, 4, now), shout: new Bucket(0.2, 2, now), lastChat: '', drops: 0, mseen: new Map(), hits: new Bucket(c.HIT_RATE || 40, c.HIT_BURST || 120, now), def: { ac: 10, ev: 0, dr: 0, mr: 0, lv: 1 }, cap: 0, dead: false, safe: false, mvT: 0, fillT: 0 };
+    const p = { ws, ip, id: 0, acc: null, cid: null, nm: '', realm: null, x: 0, z: 0, d: 0, a: 0, ap: null, sn: new Int32Array(256), sl: 0, mv: 0, av: 0, cell: null, seen: new Map(),
+      last: now, alive: true, bucket: new Bucket(c.MSG_RATE || 30, c.MSG_BURST || 60, now), chat: new Bucket(1, 4, now), shout: new Bucket(0.2, 2, now), lastChat: '', drops: 0, mseen: new Map(), mn: new Int32Array(384), hits: new Bucket(c.HIT_RATE || 40, c.HIT_BURST || 120, now), def: { ac: 10, ev: 0, dr: 0, mr: 0, lv: 1 }, cap: 0, dead: false, safe: false, mvT: 0, fillT: 0 };
     this.all.add(p);
     p.helloT = setTimeout(() => { if (!p.id) ws.close(4001, 'hello timeout'); }, (c.HELLO_TIMEOUT_S || 10) * 1000);
     ws.on('pong', () => { p.alive = true; });
@@ -312,7 +315,7 @@ class Live {
     // one character per account in the world: the older connection makes way
     const old = this.byAcc.get(acc); if (old) { this.send(old, { t: 'bye', c: 'dup' }); old.ws.close(4009, 'dup'); this.leave(old); }
     clearTimeout(p.helloT);
-    p.id = this.nextId++; p.acc = acc; p.tok = m.tok; p.cid = row.cid; p.nm = row.nm; p.realm = this.realm(row.srv);
+    p.id = this.nextId++; p.sl = this.slots.length ? this.slots.pop() : this.nSl++; p.acc = acc; p.tok = m.tok; p.cid = row.cid; p.nm = row.nm; p.realm = this.realm(row.srv);
     p.x = num(m.x, 1e8) || 0; p.z = num(m.z, 1e8) || 0; p.d = (m.d | 0) & 7; p.ap = cleanAp(m.ap, row.ch); p.fillT = Date.now() / 1000 + 3; p.ch = row.ch; p.det = this.detOf(row, m.det);
     // back in the world: where the server last saw this character, unless the client starts at a place anyone may be sent to
     // A character the server has never seen starts where new characters and arrivals do (the client's word only if it is such a place), else at the first town.
@@ -332,7 +335,7 @@ class Live {
     const r = p.realm; r.ps.delete(p.id); r.unplace(p); this.lastPos.set(p.cid, [p.x, p.z]); if (this.posQ) { try { this.posQ.set.run(p.cid, Math.round(p.x), Math.round(p.z)); } catch (e) {} } if (this.lastPos.size > 50000) this.lastPos.delete(this.lastPos.keys().next().value);
     if (this.byAcc.get(p.acc) === p) this.byAcc.delete(p.acc);
     const k = r.id + ':' + p.nm.toLowerCase(); if (this.byName.get(k) === p) this.byName.delete(k);
-    for (const q of r.ps.values()) if (q.seen.delete(p.id)) (q.gone || (q.gone = [])).push(p.id);
+    this.slots.push(p.sl); for (const q of r.ps.values()) if (p.sl << 2 < q.sn.length && q.sn[p.sl << 2] === p.id) q.sn[p.sl << 2] = 0; for (const q of r.ps.values()) if (q.seen.delete(p.id)) (q.gone || (q.gone = [])).push(p.id);
   }
 
   chat(p, m, now) {
@@ -367,20 +370,20 @@ class Live {
       if (vis.length > MAX_SEEN) vis = nearest(vis, p, MAX_SEEN, r.ps);
       /* the rows go out as text: one player's or monster's row reads the same to everyone who sees them, so it is written once a tick (or once a change) and joined into each message */
       let A = '', U = '', C = '', n = 0; const R = p.gone || []; p.gone = null;
-      for (const q of vis) { n++; const s = p.seen.get(q.id);
-        if (!s) { A += (A ? ',' : '') + rowA(q); p.seen.set(q.id, { mv: q.mv, av: q.av, tk: now }); }
-        else { s.tk = now; if (s.av !== q.av) { A += (A ? ',' : '') + rowA(q); s.av = q.av; s.mv = q.mv; } else if (s.mv !== q.mv) { U += (U ? ',' : '') + rowU(q); s.mv = q.mv; } }
+      let SN = p.sn; for (let vi = 0; vi < vis.length; vi++) { const q = vis[vi]; n++; const k = q.sl << 2;
+        if (k >= SN.length || SN[k] !== q.id) { if (k >= SN.length) { const o = SN; SN = p.sn = new Int32Array((k + 4) * 2); SN.set(o); } A += (A ? ',' : '') + rowA(q); SN[k] = q.id; SN[k + 1] = q.mv; SN[k + 2] = q.av; SN[k + 3] = now; p.seen.set(q.id, k); }
+        else { SN[k + 3] = now; if (SN[k + 2] !== q.av) { A += (A ? ',' : '') + rowA(q); SN[k + 2] = q.av; SN[k + 1] = q.mv; } else if (SN[k + 1] !== q.mv) { U += (U ? ',' : '') + rowU(q); SN[k + 1] = q.mv; } }
         if (q.csT === now) C += (C ? ',' : '') + '[' + q.id + ',' + q.cs[0] + ',' + q.cs[1] + ',' + q.cs[2] + ']'; }
-      if (p.seen.size > n) for (const [id, s] of p.seen) if (s.tk !== now) { p.seen.delete(id); R.push(id); }
+      if (p.seen.size > n) for (const [id, k] of p.seen) if (SN[k + 3] !== now) { p.seen.delete(id); SN[k] = 0; R.push(id); }
       let o = ''; if (A) o += ',"a":[' + A + ']'; if (U) o += ',"u":[' + U + ']'; if (R.length) o += ',"r":[' + R.join() + ']'; if (C) o += ',"c":[' + C + ']';
-      if (r.wild) { let MA = '', MU = '', k = 0; const MR = [], W = r.wild;
-        for (const mob of W.near(p)) { k++; const s = p.mseen.get(mob.id); if (!s) { MA += (MA ? ',' : '') + JSON.stringify(W.row(mob)); p.mseen.set(mob.id, { mv: mob.mv, tk: now }); } else { s.tk = now; if (s.mv !== mob.mv) { MU += (MU ? ',' : '') + rowM(mob, W, now); s.mv = mob.mv; } } }
-        if (p.mseen.size > k) for (const [id, s] of p.mseen) if (s.tk !== now) { p.mseen.delete(id); MR.push(id); }
+      if (r.wild) { let MA = '', MU = '', k = 0, MN = p.mn; const MR = [], W = r.wild;
+        for (const mob of W.near(p)) { k++; const j = mob.sl * 3; if (j >= MN.length || MN[j] !== mob.id) { if (j >= MN.length) { const b = MN; MN = p.mn = new Int32Array((j + 3) * 2); MN.set(b); } MA += (MA ? ',' : '') + JSON.stringify(W.row(mob)); MN[j] = mob.id; MN[j + 1] = mob.mv; MN[j + 2] = now; p.mseen.set(mob.id, j); } else { MN[j + 2] = now; if (MN[j + 1] !== mob.mv) { MU += (MU ? ',' : '') + rowM(mob, W, now); MN[j + 1] = mob.mv; } } }
+        if (p.mseen.size > k) for (const [id, j] of p.mseen) if (MN[j] !== id || MN[j + 2] !== now) { p.mseen.delete(id); if (MN[j] === id) MN[j] = 0; MR.push(id); }
         if (MA) o += ',"ma":[' + MA + ']'; if (MU) o += ',"mu":[' + MU + ']'; if (MR.length) o += ',"mr":[' + MR.join() + ']'; }
       if (o) this.sendText(p, '{"t":"s","tk":' + now + o + '}');
     } }
   }
-  counts() { for (const r of this.realms.values()) { const o = { t: 'cnt', n: r.ps.size }; for (const p of r.ps.values()) this.send(p, o); } }
+  counts() { for (const r of this.realms.values()) { const o = encode({ t: 'cnt', n: r.ps.size }); for (const p of r.ps.values()) this.sendText(p, o); } }
   // the world is left at once by everyone of this account (its password was changed)
   kick(acc, why) { const p = this.byAcc.get(acc); if (!p) return 0; this.send(p, { t: 'bye', c: why }); try { p.ws.close(4010, why); } catch (e) {} this.leave(p); return 1; }
   heartbeat(idleS) {
