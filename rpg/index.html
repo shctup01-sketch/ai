@@ -3211,7 +3211,7 @@ const SVK = ['lv', 'exp', 'gold', 'gem', 'pot', 'scrW', 'scrA', 'bp', 'bag', 'eq
 const SV = { q: Promise.resolve(), n: 0, kq: [], kT: 0, tr: 0, trT: 0 };
 const SVERR = { compass: '그 던전의 마법나침반을 지녀야 합니다', tm_full: '더 기억할 수 없습니다', tm_bad: '그 자리로는 갈 수 없습니다', no_mark: '축복의 순간이동 주문서가 없습니다', no_book: '「변신의 서」를 가진 캐릭터만 쓸 수 있어요', bad_form: '변신할 수 없는 모습이에요', low_level: '레벨이 모자라요', gold: '루엔이 부족합니다', full: '가방이 가득 찼습니다', cash: '캐시가 부족해요', limit: '더 살 수 없는 상품이에요', not_sold: '상점에서 팔지 않는 물건이에요', no_scroll: '강화 주문서가 없습니다', mats: '재료가 부족합니다', max: '가방이 최대로 확장되었습니다', net: '서버와 연결되지 않아요. 잠시 뒤 다시 해 주세요', auth: '로그인이 만료되었어요. 다시 로그인해 주세요' };
 const svErr = r => toast(SVERR[r.err] || '서버가 거절했어요 (' + r.err + ')');
-function svOp(op, a) { if (!ONL || !S.cid) return Promise.resolve({ err: 'net' }); SV.n++; const cid = S.cid;
+function svOp(op, a) { if (!ONL || !S.cid) return Promise.resolve({ err: 'net' }); if (op !== 'pick') PKB = null;   /* what is asked for after this goes after it */ SV.n++; const cid = S.cid;
   const p = SV.q.then(async () => { try { const r = await ONL.call('POST', '/op/' + cid, JSON.stringify({ op, a, data: S })); if (r.s === 200 && r.j) { if (r.j.g && S.cid === cid) svApply(r.j.g); return r.j; } return { err: r.s === 401 ? 'auth' : r.s === 429 ? 'slow' : 'net' }; } finally { SV.n--; } });
   SV.q = p.catch(() => {}); return p; }
 function svApply(g) { const lv0 = S.lv, pl = {}; for (const k in S.pets || {}) pl[k] = (S.pets[k] || {}).lv;
@@ -3237,13 +3237,18 @@ function gdWait(o, w) { o.g = 2; o.no = 1; o.gT = clock + w; setTimeout(() => { 
 function gdShow(m) { if (!Array.isArray(m.L)) return; const n0 = drops.length; for (const d of m.L.slice(0, 60)) if (d && (d.id === 'gold' || IT[d.id])) gdPut(d, +m.x, +m.z, 0); if (drops.length > n0) { SND.play('coins', +m.x, +m.z, 12); log(m.ty === 'pk' ? '쓰러진 모험가의 물건이 바닥에 떨어졌습니다. 누구나 주울 수 있습니다.' : `${(MT[m.ty] || {}).name || '우두머리'}의 전리품이 바닥에 떨어졌습니다. 가장 큰 피해를 준 쪽이 ${m.w | 0}초 동안 먼저 주울 수 있습니다.`); } }
 function gdTaken(m) { const i = drops.findIndex(q => q.sd === m.d); if (i >= 0) { const d = drops[i]; if (P.pick === d) P.pick = null; addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); drops.splice(i, 1); } }
 // picking up: the server hands the drop over (or says the bag is full / it is gone)
-function svPick(d, pet) { if (d.busy || !d.sd) return; d.busy = 1;
-  svOp('pick', { d: [d.sd] }).then(r => { d.busy = 0; const x = r.r && r.r.got && r.r.got[0], i = drops.indexOf(d); if (!x) { if (r.err) svErr(r); return; }
+// one's own drops asked for while an earlier request is still on its way go together in the next one (each used to be a request of its own, the whole save up and down for every coin).
+// A drop that lies there for everyone is still asked for by itself, at once
+let PKB = null; function svPick(d, pet) { if (d.busy || !d.sd) return; d.busy = 1;
+  if (!d.g && PKB && PKB.L.length < 60) { PKB.L.push([d, pet]); return; }
+  const b = { L: [[d, pet]], toJSON() { if (PKB === b) PKB = null; return { d: b.L.map(e => e[0].sd) }; } }; PKB = d.g ? null : b;   /* written out when its turn comes: from then on it is closed */
+  svOp('pick', b).then(r => { if (PKB === b) PKB = null; for (const e of b.L) e[0].busy = 0; const G = r.r && r.r.got; if (!G) { if (r.err) svErr(r); return; } b.L.forEach((e, i) => { if (G[i]) svGot(e[0], e[1], G[i]); }); }); }
+function svGot(d, pet, x) { const i = drops.indexOf(d);
     if (x.no === 'full') { d.no = 1; log(`${IT[d.id] ? IT[d.id].n : '물건'}을(를) 주울 수 없습니다. (가방 가득)`); return; }
     if (x.no === 'prio') { gdWait(d, x.w || 5); if (clock - (svPick.pT || -9) > 4) { svPick.pT = clock; toast(`먼저 주울 권리가 있는 사람이 있습니다 (${x.w | 0}초)`); } return; }
     if (x.no === 'far') return; if (i >= 0) drops.splice(i, 1); if (x.no) return;
     log(d.id === 'gold' ? `${pet ? '황금 여우가 루엔을 주워 왔습니다' : '루엔을 획득했습니다'}. (+${d.n.toLocaleString()})` : `${pet ? '황금 여우가 아이템을 주워 왔습니다' : '아이템을 획득했습니다'}. (${dropName(d)})`);
-    addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); SND.play('pickup', d.tx, d.tz, d.id === 'gold' ? 'gold' : 'item'); }); }
+    addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); SND.play('pickup', d.tx, d.tz, d.id === 'gold' ? 'gold' : 'item'); }
 function svPut(cid, g) { if (!S || S.cid !== cid || SV.n || (S.gs || 0) > (g.gs || 0)) return; svApply(g); }
 function svTrain() { SV.tr++; if (!SV.trT) SV.trT = setTimeout(() => { SV.trT = 0; const n = SV.tr; SV.tr = 0; svOp('train', { n }); }, 1000); }
 function gainExp(v) { const sh = sumExp(v); S.exp += v; log(`경험치를 획득했습니다. (${v}${sh ? ' · 소환수 ' + sh : ''})`); while (S.lv < LV_CAP && S.exp >= need(S.lv)) { S.exp -= need(S.lv); S.lv++; ST = stats(); P.hp = ST.maxHp; P.mp = ST.maxMp; log(`레벨이 올랐습니다! (Lv. ${S.lv})`); toast('LEVEL UP!'); addFx({ t: 'lvup', x: P.x, z: P.z, life: 1.4 }); for (const q of SUM) sumFit(q); baseLearn(); } save(); }
