@@ -57,3 +57,12 @@ Self-made: the steel D is our own render (`tools/icons/app_icon.py`, drawn after
 - Poly Haven(CC0) 모델 추가: antique_estoc, ornate_war_hammer, wooden_axe_03, wine_barrel_01 (tools/sel3d/fetch.py → pack.sh).
 - Poly Haven(CC0) 재질 추가: rock_surface → `t/rock_*.webp`, rust_coarse_01 → `t/rust_*.webp` (1k → 512, WebP).
 - 화로·벽 횃불·돌단·깃발·먼 산과 성은 scene.js 안에서 만든 자체 제작.
+
+## 살아 있는 3D 연출 (선택창·생성창)
+
+- 화면은 처음부터 끝까지 한 장면입니다. 다 받아 오기 전에는 그 마당의 첫 순간을 찍은 그림(`rpg/sel3d/veil.webp`, 우리 장면을 직접 찍은 것)이 같은 자리에 보이고, 준비되면 같은 구도에서 그대로 움직이기 시작합니다. 예전 제단 그림은 3D(WebGL)가 없는 기기에서만 씁니다.
+- `actor.js`: 3D 캐릭터(몸·무기·활시위·칼 궤적·사라지고 나타나기). `show.js`: 이펙트, 카메라, 직업별 등장. `scene.js`: 마당, 첫 등장(`INTRO`), 성문으로 나가기(`depart`).
+- 이펙트(충격 고리, 먼지, 갈라짐, 빛기둥, 빛 화살, 나뭇잎, 뿌리)는 모두 코드로 직접 만든 자체 제작입니다. 산 이펙트 묶음은 쓰지 않았습니다.
+- 소리는 `rpg/audio.js` 의 `YARD`: 잡음과 두드린 재질로 직접 만든 소리. 녹음 파일 없음.
+- **캐릭터 3D 파일은 이 저장소에 없습니다.** `rpg/index.html` 의 `G3M`(모델 폴더 주소)이 비어 있으면 찍은 그림이 같은 연출로 대신 섭니다. 내 컴퓨터에서 시험: `node tools/sel3d/hero.mjs <비공개 characters 폴더> <나갈 폴더>` 로 줄인 파일을 만들고 `?h3=<폴더 주소>`(localhost 에서만 동작).
+- `tools/sel3d/thin.mjs`: 멀리 있거나 작은 사물(바위·등불·상자·통)의 삼각형 수를 줄임(Poly Haven CC0 그대로).

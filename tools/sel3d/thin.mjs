@@ -1,0 +1,9 @@
+// Fewer triangles for props that stand far off or are small on the screen (the yard of the character screens). Same file, same maps, same outline.
+//   GT_DIR=<folder with node_modules of @gltf-transform/{core,extensions,functions} and meshoptimizer> node tools/sel3d/thin.mjs <from> <to>
+import { createRequire } from 'module'; import path from 'path'; import { pathToFileURL } from 'url';
+const rq = createRequire(path.join(process.env.GT_DIR, 'x.js')), im = n => import(pathToFileURL(rq.resolve(n)).href), [from, to] = process.argv.slice(2);
+const { NodeIO } = await im('@gltf-transform/core'), { ALL_EXTENSIONS } = await im('@gltf-transform/extensions'), F = await im('@gltf-transform/functions'), { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } = await im('meshoptimizer');
+await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready, MeshoptSimplifier.ready]); const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
+const L = { rock_moss_set_01: [0.4, 0.004], rock_moss_set_02: [0.4, 0.004], wooden_lantern_01: [0.3, 0.006], treasure_chest: [0.4, 0.004], gothic_statue: [0.55, 0.002], boulder_01: [0.5, 0.003], wine_barrel_01: [0.45, 0.004], wooden_crate_02: [0.45, 0.004], wooden_bucket_01: [0.45, 0.004], tree_stump_01: [0.5, 0.004], wooden_barrels_01: [0.5, 0.004] };
+const tris = d => d.getRoot().listMeshes().flatMap(m => m.listPrimitives()).reduce((a, p) => a + p.getIndices().getCount() / 3, 0);
+for (const [n, [ratio, error]] of Object.entries(L)) { const d = await io.read(path.join(from, n + '.glb')), a = tris(d); await d.transform(F.dequantize(), F.weld(), F.simplify({ simplifier: MeshoptSimplifier, ratio, error, lockBorder: false }), F.prune(), F.meshopt({ encoder: MeshoptEncoder, level: 'medium' })); await io.write(path.join(to, n + '.glb'), d); console.log(n, Math.round(a), '->', Math.round(tris(d))); }

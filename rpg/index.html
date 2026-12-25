@@ -880,8 +880,14 @@ body.pc #hud .act #qgrid button::after { font-size: 9px; top: -8px; }
 .gbody { flex: 1; min-height: 0; display: flex; gap: 1.6vw; padding: 0 max(2vw, var(--sar, env(safe-area-inset-right))) max(1.6vh, calc(8px * var(--k))) max(2vw, var(--sal, env(safe-area-inset-left))); }
 .gstage { flex: 1; min-width: 0; position: relative; }
 /* character creation in 3D (sel3d/scene.js): the scene lies behind the panels; a hero with no 3D model yet keeps the drawn figure */
-#g3d { position: absolute; inset: 0; z-index: 0; opacity: 0; transition: opacity 1s ease; background: #05060a; } .gs.g3on > #g3d { opacity: 1; } #gMake > .ghead, #gMake > .gbody, #gSel > .ghead, #gSel > .gbody { position: relative; z-index: 1; }
+#g3d { position: absolute; inset: 0; z-index: 0; opacity: 0; background: #05060a; } .gs.g3on > #g3d { opacity: 1; } #gMake > .ghead, #gMake > .gbody, #gSel > .ghead, #gSel > .gbody { position: relative; z-index: 1; }
 /* character select: the yard fills the screen; the list and the facts stand at its sides, the name and the way in at the hero's feet */
+/* the veil: while the yard is still on its way its own first moment (the same view, the fires not yet lit) is on show, so nothing of an older look is ever seen */
+#gVeil { position: absolute; inset: 0; z-index: 0; background: #05070d url(sel3d/veil.webp) 50% 50% / cover no-repeat; opacity: 1; transition: opacity .9s ease; pointer-events: none; } #gVeil.off { opacity: 0; }
+#gVeil i { position: absolute; left: 50%; top: 47%; width: calc(150px * var(--k)); height: calc(150px * var(--k)); margin: calc(-75px * var(--k)) 0 0 calc(-75px * var(--k)); background: url(sel3d/ui/rune.webp) 0 0 / 100% 100%; opacity: .75; animation: gvs 14s linear infinite, gvp 2.6s ease-in-out infinite; } @keyframes gvs { to { transform: rotate(360deg); } } @keyframes gvp { 50% { opacity: .4; } }
+#gVeil b { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); font: 700 calc(15px * var(--k)) "Nanum Myeongjo", serif; color: #ecd5a4; letter-spacing: .06em; text-shadow: 0 0 calc(10px * var(--k)) #000, 0 1px 3px #000; } #gVeil i, #gVeil b { transition: opacity .35s; } #gVeil.off i, #gVeil.off b, #gVeil.done i, #gVeil.done b { opacity: 0 !important; animation-play-state: paused; }
+.gs:not(.g3no) #gStageS > canvas, .gs:not(.g3no) #gStageM > canvas, .gs:not(.g3no) #gStageM .grot { visibility: hidden; }
+#gSel.g3in .gpanel, #gSel.g3in .gbar { opacity: 0; } #gSel .gpanel, #gSel .gbar { transition: opacity .7s ease; } #gate.g3go .ghead, #gate.g3go .gbody { opacity: 0 !important; transition: opacity .45s ease; pointer-events: none; } #gate.g3go #gSel::after { opacity: 0; transition: opacity .5s; } #gate.g3go .gcut { background: #ffe9bd; }
 #gSel.g3on #gStageS > canvas { visibility: hidden; } #gSel.g3on .gpanel { background-color: #0b0a09; } #gSel .gbody { align-items: stretch; }
 #gSel.g3on::after { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(180deg, rgba(4,5,8,.62), rgba(4,5,8,0) 15%), linear-gradient(0deg, rgba(4,5,8,.82), rgba(4,5,8,.42) 13%, rgba(4,5,8,0) 27%), radial-gradient(120% 105% at 50% 46%, rgba(0,0,0,0) 56%, rgba(0,0,0,.5) 100%); }
 #gSel .gslots, #gSel .ginfo { align-self: flex-start; max-height: 100%; } #gSel .gslots { width: clamp(calc(180px * var(--k)), 17vw, calc(310px * var(--k))); } #gSel .ginfo { width: clamp(calc(196px * var(--k)), 18.5vw, calc(330px * var(--k))); padding-top: calc(16px * var(--k)); }
@@ -891,7 +897,7 @@ body.pc #hud .act #qgrid button::after { font-size: 9px; top: -8px; }
 .gbar { flex: none; display: flex; flex-direction: column; align-items: center; padding-bottom: calc(2px * var(--k)); } .gbar .gnm { text-align: center; pointer-events: none; } .gbar .gbig { width: min(100%, clamp(calc(210px * var(--k)), 21vw, calc(400px * var(--k)))); margin-top: clamp(calc(5px * var(--k)), 1.2vh, calc(12px * var(--k))); }
 .gbar .gnm b { display: block; font: 800 clamp(calc(19px * var(--k)), 2.3vw, calc(36px * var(--k)))/1.15 "Nanum Myeongjo", serif; color: #f3ead6; letter-spacing: .1em; text-shadow: 0 2px calc(5px * var(--k)) #000, 0 0 calc(16px * var(--k)) #000; } .gbar .gnm em { display: block; margin-top: calc(2px * var(--k)); font: normal clamp(calc(11px * var(--k)), .95vw, calc(15px * var(--k))) "Noto Sans KR", sans-serif; color: #c9bda2; letter-spacing: .16em; text-shadow: 0 1px 4px #000, 0 0 8px #000; }
 #gTags { position: absolute; inset: 0; pointer-events: none; } #gTags span { position: absolute; left: 0; top: 0; white-space: nowrap; font: 600 clamp(calc(11px * var(--k)), .82vw, calc(14px * var(--k))) "Noto Sans KR", sans-serif; color: #cfc6b2; text-shadow: 0 1px 3px #000, 0 0 6px #000, 0 0 2px #000; opacity: 0; transition: opacity .25s, color .2s; will-change: transform; } #gTags span.on { opacity: .86; } #gTags span.hv { color: #fff2cc; opacity: 1; }
-#gMake.g3h #gStageM canvas, #gMake.g3h #gStageM .grot { visibility: hidden; } #gMake.g3on #gStageM { pointer-events: none; } #gMake.g3on .gpanel { background-color: rgba(8, 7, 6, .78); }
+#gMake.g3h #gStageM canvas, #gMake.g3h #gStageM .grot { visibility: hidden; } #gMake.g3on #gStageM { touch-action: none; cursor: grab; } #gMake.g3on .gpanel { background-color: rgba(8, 7, 6, .78); }
 /* creation screen: worked materials (self-made plates and frames, sel3d/ui) in place of flat panels */
 #gate .gpanel { border: 1px solid transparent; border-radius: 0; background: linear-gradient(180deg, rgba(150,156,168,.10), rgba(0,0,0,.26)), url(sel3d/ui/slate.webp) 0 0 / calc(200px * var(--k)) auto; border-image: url(sel3d/ui/frame.webp) 40 / calc(20px * var(--k)) / calc(5px * var(--k)) round; box-shadow: 0 calc(10px * var(--k)) calc(30px * var(--k)) rgba(0,0,0,.75), inset 0 0 calc(46px * var(--k)) rgba(0,0,0,.72); }
 #gMake.g3on .gpanel { background-color: #0b0a09; }
@@ -1240,7 +1246,7 @@ body.pc #game { cursor: default; }
    <div class="gbar"><div class="gnm" id="gNmS"><b></b><em></em></div><button class="gbtn pri gbig" type="button" data-g="start" id="gStart">게임 시작</button></div></div>
   <div class="gpanel ginfo gin-up d2"><i class="gk"></i><div class="gscroll"><div id="gInfoH"></div><dl class="gdl" id="gInfo"></dl></div>
    <button class="gbtn sm" type="button" data-g="del" id="gDel">캐릭터 삭제</button></div></div></section>
-<section class="gs" id="gMake"><div id="g3d"></div><div class="ghead"><div class="gl"><button class="gbtn" type="button" data-g="tosel">◀ 돌아가기</button></div><b>캐릭터 생성</b><div class="gr"><span class="gacc" id="gAcc2"></span></div></div>
+<section class="gs" id="gMake"><div id="g3d"></div><div id="gVeil"><i></i><b></b></div><div class="ghead"><div class="gl"><button class="gbtn" type="button" data-g="tosel">◀ 돌아가기</button></div><b>캐릭터 생성</b><div class="gr"><span class="gacc" id="gAcc2"></span></div></div>
  <div class="gbody"><div class="gpanel gcls gin-up" id="gCls"><i class="gk"></i></div>
   <div class="gstage gin-up d1" id="gStageM"><canvas></canvas><div class="gnm"><b></b><em></em></div><div class="grot">◀ 끌어서 돌려 보기 ▶</div></div>
   <form class="gpanel ginfo gin-up d2" id="gMakeF" autocomplete="off"><i class="gk"></i><h4 id="gClsT" class="gct">기사</h4><div class="gscroll"><div class="grole" id="gRole"></div><p class="gdesc" id="gDesc"></p><div class="gstat" id="gStat"></div><div id="gKit"></div><div class="gart" id="gArtM"><img alt=""></div></div>
@@ -1258,7 +1264,7 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=347"></script>
+<script src="audio.js?v=375"></script>
 <script>
 (() => {
 'use strict';
@@ -7325,7 +7331,7 @@ function gStageSet(k, id, j, top) { const S2 = GSTG[k], tok = ++S2.tok; GWARM.lo
 // one character after another, for whoever is likely to be looked at next; the other facings of the figure on show come after all of
 // those, one facing at a time (nearest turns first), and are dropped the moment another figure is called up.
 const GWARM = { q: [], lo: [], on: 0, seen: new Set() };
-function gWarm(id, j, top) { const hd = gHD(id); if (!hd) return; const k = id + '|' + gHDKeys(id, j, top).join(','); if (GWARM.seen.has(k)) return; GWARM.seen.add(k); GWARM.q.push([hd, gHDKeys(id, j, top)]); gWarmGo(); }
+function gWarm(id, j, top) { if (G3.st >= 0 && G3M) return; const hd = gHD(id); if (!hd) return; const k = id + '|' + gHDKeys(id, j, top).join(','); if (GWARM.seen.has(k)) return; GWARM.seen.add(k); GWARM.q.push([hd, gHDKeys(id, j, top)]); gWarmGo(); }
 function gWarmGo() { if (GWARM.on || !(GWARM.q.length || GWARM.lo.length)) return; GWARM.on = 1; const [hd, keys, d] = GWARM.q.length ? GWARM.q.shift() : GWARM.lo.shift(), im = keys.map(q => hd.get(q, d == null ? 1 : d)); let left = im.length;
   const done = () => { if (--left > 0) return; GWARM.on = 0; gWarmGo(); }; for (const i of im) { if (i.complete) done(); else { i.addEventListener('load', done, { once: true }); i.addEventListener('error', done, { once: true }); } } }
 // the characters of the account that is signed in (the last server first), or the default new character when there are none
@@ -7494,9 +7500,9 @@ function gLoop(now) { const gate = gq('gate'); if (!gate.classList.contains('on'
     if (a1 > 0.01) { x.globalAlpha = al * fl * a1; x.drawImage(GFX.glow[1], -len / 2, -wd / 2, len, wd); }
     if (a2 > 0.01) { x.globalAlpha = al * fl * a2; x.drawImage(GFX.glow[2], -len / 2, -wd / 2, len, wd); } }
   x.setTransform(1, 0, 0, 1, 0, 0);
-  x.globalAlpha = 1; for (const k in GSTG) { const S2 = GSTG[k]; const gs = S2.el.closest('.gs').classList; if (gs.contains('on') && !gs.contains(k === 'sel' ? 'g3on' : 'g3h')) gStageDraw(S2, now, dt); } }
+  x.globalAlpha = 1; for (const k in GSTG) { const S2 = GSTG[k]; const gs = S2.el.closest('.gs').classList; if (G3.st < 0 && gs.contains('on')) gStageDraw(S2, now, dt); } }
 // ----- screens -----
-function gShow(id) { if (G3.api && id !== 'gMake' && id !== 'gSel') G3.api.pause(); for (const s of document.querySelectorAll('#gate .gs')) if (s.id !== id && s.classList.contains('on')) { s.classList.remove('vis'); setTimeout(() => { if (!s.classList.contains('vis')) s.classList.remove('on'); }, 460); }
+function gShow(id) { if (id !== 'gMake' && id !== 'gSel') { if (G3.api) G3.api.pause(); SND.yardAmb(0); } for (const s of document.querySelectorAll('#gate .gs')) if (s.id !== id && s.classList.contains('on')) { s.classList.remove('vis'); setTimeout(() => { if (!s.classList.contains('vis')) s.classList.remove('on'); }, 460); }
   const e = gq(id); e.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => { if (GATE.scr === id) e.classList.add('vis'); })); GATE.scr = id; gq('gate').classList.toggle('dim', id !== 'gTitle'); gq('gFoot').style.opacity = id === 'gSel' || id === 'gMake' ? 0 : ''; }
 function gForm(reg) { gq('gLogin').style.display = reg ? 'none' : ''; gq('gReg').style.display = reg ? '' : 'none'; gq('gTitle').classList.add('form'); const f = gq(reg ? 'gRId' : (gq('gId').value ? 'gPw' : 'gId')); if (UI.pc) setTimeout(() => f.focus(), 60); }
 function gAfterLogin() { const u = ACC.db().u[GATE.s.id]; if (GATE.s.srv && ACC.SRV.some(v => v.id === GATE.s.srv)) gSel(); else { GATE.s.srv = u.srv || null; gSrv(); } }
@@ -7546,8 +7552,8 @@ function gSel(pick) { const d = ACC.db(), u = d.u[GATE.s.id], srv = GATE.s.srv, 
   if (GATE.imp) { gToast(`이 기기에서 키우던 캐릭터 ${GATE.imp}명을 계정으로 옮겼어요`); GATE.imp = 0; } }
 function gSelPick(i) { GATE.slot = i; const a = GATE.list[i]; document.querySelectorAll('#gSlots .gslot').forEach(e => e.classList.toggle('sel', +e.dataset.slot === i && !!a));
   const nm = gq('gNmS'); gq('gDel').disabled = !a; if (a && G3.st === 2) G3.api.pickKey(a[0]);
-  if (!a) { gStageSet('sel', null); nm.querySelector('b').textContent = '캐릭터가 없습니다'; nm.querySelector('em').textContent = '새 캐릭터를 생성해 주세요'; gq('gInfoH').innerHTML = ''; gq('gInfo').innerHTML = '<dt>슬롯</dt><dd>0 / ' + ACC.MAX + '</dd>'; gq('gStart').textContent = '캐릭터 생성'; return; }
-  const j = a[1], c = GATE.L[gLook(j)] || {}, cl = CLS[gCls(c)] || {}; if (G3.st !== 2) gStageSet('sel', gLook(j), j); nm.querySelector('b').textContent = j.nm; nm.querySelector('em').textContent = `Lv ${j.lv || 1} · ${cl.name || ''} · ${j.zn || '하르벤 마을'}`; gq('gStart').textContent = '게임 시작';
+  if (!a) { if (G3.st < 0) gStageSet('sel', null); nm.querySelector('b').textContent = '캐릭터가 없습니다'; nm.querySelector('em').textContent = '새 캐릭터를 생성해 주세요'; gq('gInfoH').innerHTML = ''; gq('gInfo').innerHTML = '<dt>슬롯</dt><dd>0 / ' + ACC.MAX + '</dd>'; gq('gStart').textContent = '캐릭터 생성'; return; }
+  const j = a[1], c = GATE.L[gLook(j)] || {}, cl = CLS[gCls(c)] || {}; if (G3.st < 0) gStageSet('sel', gLook(j), j); nm.querySelector('b').textContent = j.nm; nm.querySelector('em').textContent = `Lv ${j.lv || 1} · ${cl.name || ''} · ${j.zn || '하르벤 마을'}`; gq('gStart').textContent = '게임 시작';
   const lv = j.lv || 1, xp = expPct(j.exp, lv), st = j.st || ACC.ST[gCls(c)] || {}, th = (GTH[gCls(c)] || GTH.none).join(',');
   // 착용 장비: 저장된 장비가 없으면(한 번도 접속하지 않은 캐릭터) 직업 기본 장비를 보여 준다
   const eq = j.eq ? Object.keys(KNAME).map(k => j.eq[k] && IT[j.eq[k].id] ? [k, j.eq[k].id, j.eq[k].en || 0] : null).filter(Boolean) : Object.keys(KIT[gCls(c)] || {}).filter(k => IT[KIT[gCls(c)][k]]).map(k => [k, KIT[gCls(c)][k], 0]);
@@ -7558,14 +7564,19 @@ ${eq.length ? `<div class="geq">${eq.map(e => `<span title="${KNAME[e[0]]} · ${
   gq('gInfo').innerHTML = `<dt>루엔</dt><dd class="gold">${(j.gold || 0).toLocaleString('ko-KR')}</dd><dt>처치한 몬스터</dt><dd>${(j.kills || 0).toLocaleString('ko-KR')}</dd><dt>생성일</dt><dd>${j.ct ? new Date(j.ct).toLocaleDateString('ko-KR') : '-'}</dd><dt>최근 접속</dt><dd>${gAgo(j.la)}</dd>`; }
 function gStart() { const a = GATE.list[GATE.slot]; if (!a) return gMake(); if (GSTG.sel.go) return;
   const d = ACC.db(); d.u[GATE.s.id].last = a[0]; ACC.put(d); if (ONL) ONL.meta(d.u[GATE.s.id], 1); GATE.s.cid = a[0]; ACC.setSess(GATE.s); SND.ui('open');
-  GSTG.sel.go = performance.now(); if (G3.st === 2) G3.api.depart(); setTimeout(() => gq('gate').classList.add('out'), 700); setTimeout(() => location.reload(), 1450); }
-/* the 3D yard, one for both screens (select and create): loaded when the first of them opens; where WebGL is missing the drawn stage stays */
-const G3 = { st: 0, api: null };
-function g3Load(cb) { if (G3.st === 2) return void Promise.resolve().then(cb); G3.cb = cb; if (G3.st !== 0) return; G3.st = 1; let ok = false; try { const c = document.createElement('canvas'); ok = !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) {} const q3 = new URLSearchParams(location.search); if (!ok || q3.get('no3d')) { G3.st = -1; return; } const g3q = q3.get('g3q');
-  import('./sel3d/scene.js').then(M => M.mount(gq('g3d'), { quality: g3q || (UI.pc ? 'high' : 'mid'), fixed: !!g3q, figure: g3New })).then(a => { G3.api = a; G3.st = 2; window.__g3 = a; a.onFrame = g3Tags; G3.cb(); a.start(); }).catch(e => { G3.st = -1; console.warn('3D stage', e); }); }
-function g3Host(id) { const g = gq('g3d'), h = gq(id); if (g.parentNode !== h) { h.insertBefore(g, h.firstChild); if (G3.api) G3.api.resize(); } }
-function g3Sync() { const m = GATE.mk, mk = gq('gMake'); if (!m) return; g3Host('gMake');
-  g3Load(() => { if (GATE.scr !== 'gMake') return; const m = GATE.mk; G3.api.resume(); G3.api.resize(); G3.api.show(m.cls, m.sex).then(ok => { mk.classList.add('g3on'); if (GATE.mk === m || (GATE.mk && GATE.mk.cls === m.cls && GATE.mk.sex === m.sex)) mk.classList.toggle('g3h', !!ok); }); }); }
+  GSTG.sel.go = performance.now(); let T = 700; if (G3.st === 2 && gq('gSel').classList.contains('g3on')) { T = G3.api.depart() * 1000; gq('gate').classList.add('g3go'); } let left = 0; const go = () => { if (left) return; left = 1; gq('gate').classList.add('out'); setTimeout(() => location.reload(), 750); }; setTimeout(go, T); setTimeout(() => gq('gate').addEventListener('pointerdown', go, { once: true }), 350); }   /* a touch goes in at once */
+/* the 3D yard, one for both screens (select and create). It is fetched and set up while the title and the log-in are on show; whoever is faster sees its veil (the yard's own first moment) until it is there.
+   The old drawn stage is only for devices without WebGL (st -1). G3M: the folder of the living figures ('' = pictures of them stand in; docs/assets-sel3d.md) */
+const G3M = (() => { const q = new URLSearchParams(location.search).get('h3'); return q && /^(localhost|127\.)/.test(location.hostname) ? new URL(q, location.href).href : ''; })();
+const G3 = { st: 0, api: null, seen: 0 };
+function g3None(e) { G3.st = -1; if (e) console.warn('3D stage', e); gq('gVeil').classList.add('off'); for (const k of ['gSel', 'gMake']) gq(k).classList.add('g3no'); if (GATE.scr === 'gSel') gSelPick(GATE.slot); if (GATE.scr === 'gMake') gMakeUpd(); }
+function g3Load(cb) { if (cb) G3.cb = cb; if (G3.st === 2) { if (cb) Promise.resolve().then(cb); return; } if (G3.st !== 0) return; let ok = false; const q3 = new URLSearchParams(location.search); try { const c = document.createElement('canvas'), x = c.getContext('webgl2') || c.getContext('webgl'); ok = !!x; if (x) { const l = x.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); } } catch (e) {} if (!ok || q3.get('no3d')) return g3None(); G3.st = 1; const g3q = q3.get('g3q'), pc = gq('gVeil').querySelector('b'); let top = 0;
+  import('./sel3d/scene.js?v=' + V).then(M => M.mount(gq('g3d'), { sel: 1, quality: g3q || (UI.pc ? 'high' : 'mid'), fixed: !!g3q, figure: g3New, models: G3M, snd: SND.yard, progress: p => { top = Math.max(top, Math.min(99, p * 100 | 0)); pc.textContent = top + '%'; } })).then(a => { G3.api = a; G3.st = 2; window.__g3 = a; a.onFrame = g3Tags; pc.textContent = ''; a.intro.prep(); a.step(0.016); a.render(); if (GATE.scr !== 'gSel' && GATE.scr !== 'gMake') a.pause(); a.start(); if (G3.cb) G3.cb(); }).catch(g3None); }
+function g3Host(id) { const g = gq('g3d'), h = gq(id); if (g.parentNode !== h) { h.insertBefore(gq('gVeil'), h.firstChild); h.insertBefore(g, h.firstChild); if (G3.api) G3.api.resize(); } SND.yardAmb(1); }
+/* the veil lifts off the living scene, which stands exactly where the veil's picture stood */
+function g3Lift(el) { if (el.classList.contains('g3on')) return; el.classList.add('g3on'); const v = gq('gVeil'); v.classList.add('done'); requestAnimationFrame(() => requestAnimationFrame(() => v.classList.add('off'))); }
+function g3Sync() { const m = GATE.mk, mk = gq('gMake'); if (!m || G3.st < 0) return; g3Host('gMake');
+  g3Load(() => { if (GATE.scr !== 'gMake') return; const m = GATE.mk; G3.seen = 1; G3.api.intro.end(); G3.api.resume(); G3.api.resize(); G3.api.show(m.cls, m.sex); g3Lift(mk); }); }
 /* a figure for the yard: the large sheets of a character with what is held, laid together once per direction (sheet) at the size it is shown, and the class motion frame by frame (act) */
 function gPaper(id, j, top) { const hd = gHD(id); if (!hd) return null; const m = hd.m, ks = gHDKeys(id, j, top), A = ks.n ? m.nact : m.act, cs = {}, all = (d, pre) => { hd.hot = 1; const im = ks.map(q => hd.get(pre + q, d)); hd.hot = 0; return im; };
   let act = 0, rects = null; const P = { w: m.w, h: m.h, hh: m.hh, ax: m.ax, ay: m.ay, n: m.n, cols: m.cols, ms: (ks.n ? m.nms : m.ms) || 100, act: A ? { w: A.w, h: A.h, ax: A.ax, ay: A.ay, n: A.n, t: A.t } : null,
@@ -7575,19 +7586,22 @@ function gPaper(id, j, top) { const hd = gHD(id); if (!hd) return null; const m 
       else for (let f = 0; f < m.n; f++) { const sx = f % m.cols, sy = f / m.cols | 0; for (const q of gHDOrd(ks, m.mu, d, f)) if (gOk(im[q])) x.drawImage(im[q], sx * m.w, sy * m.h, m.w, m.h, sx * w, sy * h, w, h); } return { c, w, h }; },
     actReady() { if (!A || act < 0) return false; if (!act) { act = 1; getJ(`chars/sel/${id}_act.json`).then(r => { rects = r; }, () => { act = -1; }); all(1, 'a'); } return !!rects && all(1, 'a').every(i => i.complete); },
     actDraw(x, f, k) { const im = all(1, 'a'), mu = A.mu ? { 1: A.mu } : null; for (const q of gHDOrd(ks, mu, 1, f)) { const r = (rects['a' + ks[q].replace(/_$/, '')] || rects['a' + ks[q]] || [])[f]; if (r && gOk(im[q])) x.drawImage(im[q], r[0], r[1], r[2], r[3], r[4] * k, r[5] * k, r[2] * k, r[3] * k); } } }; return P; }
+/* what a figure holds, as the names of its sheets: the shield first, then the weapon */
+const gItems = (id, j, top) => GSEL && GSEL[id] ? gHDKeys(id, j, top).slice(1).map(k => k.replace(/^n/, '').replace(/_$/, '')) : [];
 /* character select: everyone of this account stands in the yard with the weapon and shield they wear */
-function g3Who(a) { const j = a[1], id = gLook(j), c = GATE.L[id] || {}; return { key: a[0], id, cls: gCls(c), sex: c.sex, paper: gPaper(id, j), nm: j.nm }; }
+function g3Who(a) { const j = a[1], id = gLook(j), c = GATE.L[id] || {}; return { key: a[0], id, cls: gCls(c), sex: c.sex, items: gItems(id, j), paper: gPaper(id, j), nm: j.nm }; }
 /* the create screen: a class and sex with its finest gear */
-const g3New = (cls, sex) => { const id = gChId(cls, sex); return { key: cls + '_' + sex, id, cls, sex, paper: gPaper(id, null, 1) }; };
-function g3Sel() { g3Host('gSel'); g3Load(() => { if (GATE.scr !== 'gSel') return; const a = GATE.list[GATE.slot], sl = gq('gSel'); G3.api.resume(); G3.api.resize(); G3.api.frame(UI.pc ? 0.56 : 0.54, UI.pc ? 0.5 : 0.405);
-    G3.api.roster(GATE.list.map(g3Who), a ? a[0] : null).then(ok => { if (!ok || GATE.scr !== 'gSel') return; sl.classList.add('g3on'); const b = GATE.list[GATE.slot]; if (b) G3.api.pickKey(b[0]); }); }); }
+const g3New = (cls, sex) => { const id = gChId(cls, sex); return { key: cls + '_' + sex, id, cls, sex, items: gItems(id, null, 1), paper: gPaper(id, null, 1) }; };
+function g3Sel() { if (G3.st < 0) return; g3Host('gSel'); const sl = gq('gSel'); g3Load(() => { if (GATE.scr !== 'gSel') return; const a = GATE.list[GATE.slot], A = G3.api, first = !G3.seen; A.resume(); A.resize(); A.frame(UI.pc ? 0.56 : 0.54, UI.pc ? 0.5 : 0.405); if (!first) A.intro.end();
+    A.roster(GATE.list.map(g3Who), a ? a[0] : null).then(ok => { if (!ok || GATE.scr !== 'gSel') return; const go = () => { if (!A.intro.want || GATE.scr !== 'gSel') return; G3.seen = 1; sl.classList.add('g3in'); g3Lift(sl); A.intro.go(); setTimeout(() => sl.classList.remove('g3in'), 1900); }; if (!first) return g3Lift(sl); const H = A.chosen; if (H && H.loaded) { H.loaded.then(go); setTimeout(go, 6000); } else go(); }); }); }
 /* names over the heads of those who wait */
 const G3T = { el: {}, sp: [], hv: null };
 function g3Tags() { if (GATE.scr !== 'gSel') return; const st = gq('gStageS').getBoundingClientRect(), bx = gq('gTags'), W = innerWidth, H = innerHeight, seen = {}; G3T.sp = G3.api.spots();
-  for (const s1 of G3T.sp) { const a = GATE.list.find(q => q[0] === s1.key); if (!a) continue; seen[s1.key] = 1; let e = G3T.el[s1.key]; if (!e) { e = G3T.el[s1.key] = document.createElement('span'); e.textContent = a[1].nm; bx.appendChild(e); e.w = e.offsetWidth; } const x = Math.round(s1.x * W - st.left - e.w / 2), y = Math.round(s1.y * H - st.top - 20); if (e.X !== x || e.Y !== y) { e.X = x; e.Y = y; e.style.transform = `translate(${x}px, ${y}px)`; } const on = !s1.on && s1.a > 0.6; if (e.o !== on) { e.o = on; e.classList.toggle('on', on); } }
+  for (const s1 of G3T.sp) { const a = GATE.list.find(q => q[0] === s1.key); if (!a) continue; seen[s1.key] = 1; let e = G3T.el[s1.key]; if (!e) { e = G3T.el[s1.key] = document.createElement('span'); e.textContent = a[1].nm; bx.appendChild(e); e.w = e.offsetWidth; } const x = Math.round(s1.x * W - st.left - e.w / 2), y = Math.round(s1.y * H - st.top - 20); if (e.X !== x || e.Y !== y) { e.X = x; e.Y = y; e.style.transform = `translate(${x}px, ${y}px)`; } const on = !G3.api.busy && !s1.on && s1.a > 0.6; if (e.o !== on) { e.o = on; e.classList.toggle('on', on); } }
   for (const k in G3T.el) if (!seen[k]) { G3T.el[k].remove(); delete G3T.el[k]; } }
 const g3At = (x, y) => { let b = null; for (const s1 of G3T.sp) { const dx = Math.abs(x / innerWidth - s1.x), Y = y / innerHeight; if (dx < s1.w * 0.95 + 0.006 && Y > s1.y - 0.04 && Y < s1.fy + 0.02 && (!b || s1.z > b.z)) b = s1; } return b; };
-function g3Touch() { const el = gq('gStageS'); let p = null; el.addEventListener('pointerdown', e => { if (G3.st !== 2) return; p = { x: e.clientX, y: e.clientY, l: e.clientX, m: 0 }; el.setPointerCapture(e.pointerId); });
+function g3Touch() { { const el = gq('gStageM'); let x = null; el.addEventListener('pointerdown', e => { x = e.clientX; el.setPointerCapture(e.pointerId); }); el.addEventListener('pointermove', e => { if (x == null || G3.st !== 2) return; G3.api.turn((e.clientX - x) * 7 / Math.min(innerWidth, 1400)); x = e.clientX; }); for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, () => { x = null; }); }
+  const el = gq('gStageS'); let p = null; el.addEventListener('pointerdown', e => { if (G3.st !== 2) return; G3.api.skip(); gq('gSel').classList.remove('g3in'); p = { x: e.clientX, y: e.clientY, l: e.clientX, m: 0 }; el.setPointerCapture(e.pointerId); });
   el.addEventListener('pointermove', e => { if (G3.st !== 2) return; if (p) { const d = e.clientX - p.l; p.l = e.clientX; if (Math.abs(e.clientX - p.x) > 8) p.m = 1; if (p.m) G3.api.turn(d * 7 / Math.min(innerWidth, 1400)); return; } const h = g3At(e.clientX, e.clientY), k = h && !h.on ? h.key : null; if (k !== G3T.hv) { for (const q of [G3T.hv, k]) if (q && G3T.el[q]) G3T.el[q].classList.toggle('hv', q === k); G3T.hv = k; el.style.cursor = k ? 'pointer' : ''; } });
   el.addEventListener('pointerup', e => { if (p && !p.m && !GSTG.sel.go) { const h = g3At(e.clientX, e.clientY), i = h && !h.on ? GATE.list.findIndex(q => q[0] === h.key) : -1; if (i >= 0) { SND.ui('click'); gSelPick(i); } } p = null; }); el.addEventListener('pointercancel', () => { p = null; }); }
 function gMake() { if (GATE.list.length >= ACC.MAX) return gToast('캐릭터는 서버마다 ' + ACC.MAX + '명까지 만들 수 있어요'); GATE.mk = { cls: 'knight', sex: 'm' }; gq('gName').value = ''; gMsg('gMMsg', ''); gMakeUpd(); gShow('gMake'); }
@@ -7602,7 +7616,7 @@ function gMakeUpd() { const m = GATE.mk, id = gChId(m.cls, m.sex), cl = CLS[m.cl
   requestAnimationFrame(() => gq('gStat').querySelectorAll('i').forEach((e, i) => { e.style.width = (st[['str', 'dex', 'con', 'int', 'wis', 'cha'][i]] / 18 * 100) + '%'; }));
   g3Sync();
   const nm = gq('gStageM').querySelector('.gnm'); nm.querySelector('b').textContent = gq('gName').value.trim() || cl.name; nm.querySelector('em').textContent = `${cl.name} · ${m.sex === 'f' ? '여성' : '남성'}`;
-  gArt('gArtM', GATE.L[id].art); if (GSTG.make.id !== id) gStageSet('make', id, null, 1);
+  gArt('gArtM', GATE.L[id].art); if (G3.st < 0 && GSTG.make.id !== id) gStageSet('make', id, null, 1);
   for (const k of ['knight', 'archer', 'mage']) if (k !== m.cls) gWarm(gChId(k, m.sex), null, 1); gWarm(gChId(m.cls, m.sex === 'm' ? 'f' : 'm'), null, 1); }
 function gArt(el, src) { const im = gq(el).querySelector('img'), u = src ? AV(src) : ''; if (im.dataset.u === u) return; im.dataset.u = u; im.classList.remove('on'); if (!u) { im.removeAttribute('src'); return; } im.onload = () => im.classList.add('on'); im.src = u; }
 function gToast(t) { const e = document.createElement('div'); e.className = 'gmsg ok'; e.style.cssText = 'position:absolute;left:50%;bottom:20%;transform:translateX(-50%);z-index:7;padding:10px 18px;background:rgba(10,8,6,.92);border:1px solid #8a6a3c;font-size:13px;white-space:nowrap;pointer-events:none;transition:opacity .5s'; e.textContent = t; gq('gate').appendChild(e); setTimeout(() => { e.style.opacity = 0; }, 2600); setTimeout(() => e.remove(), 3200); }
@@ -7618,7 +7632,7 @@ function gLogout() { if (ONL) ONL.logout(); ACC.setSess(null); ACC.setAuto(null)
 function gHide() { document.querySelectorAll('#gate [data-eye]').forEach(b => { if (b.getAttribute('aria-pressed') === 'true') b.click(); }); }
 function gK() { gq('gate').style.setProperty('--k', Math.max(1, Math.min(1.7, innerHeight / 600, innerWidth / 1150)).toFixed(3)); }
 function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); addEventListener('resize', gK); gq('gFoot').textContent = 'DRAEN  ·  BUILD ' + V + (ONL ? '  ·  ONLINE ' + ONL.host : '  ·  연습용'); SND.mood('title');
-  gStage('sel', gq('gStageS')); gStage('make', gq('gStageM')); g3Touch();
+  gStage('sel', gq('gStageS')); gStage('make', gq('gStageM')); g3Touch(); setTimeout(() => g3Load(), 900);
   try { const sid = localStorage.getItem('draen-saveid'); if (sid) { gq('gId').value = sid; gq('gSaveId').checked = true; } gq('gAuto').checked = !!localStorage.getItem(ACC.sk); } catch (e) {}
   gate.addEventListener('keydown', e => e.stopPropagation()); gate.addEventListener('keyup', e => e.stopPropagation());
   gate.addEventListener('click', e => { const b = e.target.closest('[data-g],[data-srv],[data-slot],[data-cls],[data-sex]'); const tl = gq('gTitle');
