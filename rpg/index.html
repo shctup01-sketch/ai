@@ -1465,7 +1465,7 @@ const SVQ = { q: 0, t: -1e9, j: '', c: '', la: 0 }; function saveFlush() { if (!
 const save = () => { if (SVQ.q) return; SVQ.q = 1; const w = 400 - (performance.now() - SVQ.t); if (w <= 0) Promise.resolve().then(saveFlush); else setTimeout(saveFlush, w); };
 const svGone = () => { saveFlush(); if (ONL && S.cid) ONL.push(S.cid, 1); };
 addEventListener('pagehide', svGone); document.addEventListener('visibilitychange', () => { if (document.hidden) svGone(); });
-const save0 = () => { if (!S.ch || !S.cid || TRI.gone) return; if (WOK) wUpd(); S.la = Date.now(); try { if (POSOK && !P.dead && isFinite(P.x) && isFinite(P.z)) { S.px = +P.x.toFixed(2); S.pz = +P.z.toFixed(2); } } catch (e) {} try { if (ZN) S.zn = ZN.n; } catch (e) {} 
+const save0 = () => { if (!S.ch || !S.cid || TRI.gone) return; if (WOK) wUpd(); S.la = Date.now(); try { if (POSOK && !P.dead && isFinite(P.x) && isFinite(P.z)) { S.px = +P.x.toFixed(2); S.pz = +P.z.toFixed(2); } } catch (e) {} try { if (ZN) S.zn = ZN.n; } catch (e) {}
   /* someone who only stands there has nothing new to save: the same save (all but the hour, la) is written, and sent, once a minute, not every four seconds */
   const J = JSON.stringify(Object.assign({}, S, NET_BASE || null, { la: undefined })); if (J === SVQ.j && S.cid === SVQ.c && Math.abs(S.la - SVQ.la) < 60000) return;
   try { localStorage.setItem(ACC.ck(S.cid), J.slice(0, -1) + ',"la":' + S.la + '}'); SVQ.j = J; SVQ.c = S.cid; SVQ.la = S.la; } catch (e) { SVQ.j = ''; } if (ONL) ONL.mark(S.cid); };
