@@ -28,18 +28,19 @@ class Terrain {
   }
   // one world block's red/green data (null where the world has no block)
   block(bi, bj) {
-    const key = bi + ',' + bj; let b = this.blk.get(key);
-    if (b) { b.u = ++this.used; return b.R ? b : null; }
+    if (this.lb && bi === this.lbi && bj === this.lbj) return this.lb.R ? this.lb : null;   /* the same block as a moment ago (it is the latest used already) */
+    const key = bi + ',' + bj; let b = this.blk.get(key); this.lbi = bi; this.lbj = bj;
+    if (b) { b.u = ++this.used; this.lb = b; return b.R ? b : null; }
     b = { u: ++this.used, R: null, G: null }; const k2 = bi + '_' + bj;
     if (this.world.blocks[k2]) { try { const p = readPng(fs.readFileSync(path.join(this.root, `world/d_${k2}.png`))), R = new Uint8Array(262144), G = new Uint8Array(262144); for (let i = 0; i < 262144; i++) { R[i] = p.px[i * p.ch]; G[i] = p.px[i * p.ch + 1]; } b.R = R; b.G = G; } catch (e) { b.R = null; } }
-    this.blk.set(key, b);
+    this.blk.set(key, b); this.lb = b;
     if (this.blk.size > KEEP) { let old = null; for (const [k, v] of this.blk) if (!old || v.u < old[1].u) old = [k, v]; this.blk.delete(old[0]); }
     return b.R ? b : null;
   }
   // [block, index] of a 0.5 m world cell, or null
   cell(x, z) { const bi = Math.floor(x / WB), bj = Math.floor(z / WB), b = this.block(bi, bj); if (!b) return null; return [b, (((z - bj * WB) * 2) | 0) * 512 + (((x - bi * WB) * 2) | 0)]; }
   inOld(x, z, m) { return inOld(x, z, m || 0); }
-  wBlocked(x, z) { const c = this.cell(x, z); return !c || (c[0].R[c[1]] & 1) === 1; }
+  wBlocked(x, z) { const bi = Math.floor(x / WB), bj = Math.floor(z / WB), b = this.block(bi, bj); return !b || (b.R[(((z - bj * WB) * 2) | 0) * 512 + (((x - bi * WB) * 2) | 0)] & 1) === 1; }
   cellB(x, z) { if (!inOld(x, z, 7)) return this.wBlocked(x, z); const GM = this.GM, c = GM.CELLM, i = Math.floor((x - GM.Xmin) / c), j = Math.floor((z - GM.Zmin) / c); return i < 0 || j < 0 || i >= GM.GW || j >= GM.GH || !!this.GRID[j * GM.GW + i]; }
   blocked(x, z, r) { for (let k = 0; k < 18; k += 2) if (this.cellB(x + PROBE[k] * r, z + PROBE[k + 1] * r)) return true; return false; }
   // ---- closed at release: hunting grounds and dungeon floors of the lock level and above, and the towns that lie inside them (the game draws the same line: zLock)
