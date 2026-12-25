@@ -4486,18 +4486,26 @@ function ctext(c, t, X, Y, font, fs, fill) { const key = font + '|' + fill + '|'
 let SC = 2, VW = 0, VH = 0, DPR = 1, FD = 1, K = 4, ZOOM = 0.5;   // K = device pixels per world pixel
 // Render resolution. A phone screen has 3 device pixels per CSS pixel: drawing every one of them (two full-screen canvases) is what makes it lag.
 // The game draws inside a pixel budget instead; on "자동" the budget is cut whenever frames keep running long, and the cut is remembered for the next visit.
-const GQ = { key: 'rpg_gq', v: 0, auto: 1, N: ['자동', '높음', '보통', '낮음'], B: [0, 1, 0.6, 0.36], n: 0, s: 0, hold: 6 };
+const GQ = { key: 'rpg_gq', v: 0, auto: 1, N: ['자동', '높음', '보통', '낮음'], B: [0, 1, 0.6, 0.36], n: 0, s: 0, hold: 6, a0: 0, q0: 1, no: 0 };
 try { GQ.v = (+localStorage.getItem(GQ.key) || 0) & 3; GQ.auto = Math.min(1, Math.max(0.4, (+localStorage.getItem(GQ.key + 'a') || 1) * 1.25)); } catch (e) {}
 function dprOf() { const d = devicePixelRatio || 1, bud = (UI.pc ? 4.4e6 : 1.2e6) * (GQ.v ? GQ.B[GQ.v] : GQ.auto); return Math.max(Math.min(1, d), Math.min(3, d, Math.round(Math.sqrt(bud / (innerWidth * innerHeight)) * 8) / 8)); }
 const lowFx = () => GQ.v === 3 || (!GQ.v && GQ.auto < 0.45);   // 낮음, or 자동 that has had to go all the way down: no cloud shadows or glows
 // effect detail (FXQ, 0.3..1): when frames run slow the spells thin their particles (dust, sparks, snow, streaks) within half a second,
 // and fill back in when there is room again; the screen resolution is left alone while big spells are on screen (a burst of spells
 // used to lower it for good, and the resize itself was a hitch)
-let FXQ = 1; const FQ = { s: 0, n: 0 }; const nq = n => Math.max(1, Math.round(n * FXQ * CRW));
-function fxqTick(ms) { if (ms > 250) return; FQ.s += ms; if (++FQ.n < 24) return; const a = FQ.s / FQ.n; FQ.s = FQ.n = 0; if (a > 21) { if (GHQ > 0 && ghN()) GHQ = Math.max(0, GHQ - 0.5); else FXQ = Math.max(0.3, FXQ * (a > 30 ? 0.7 : 0.85)); } else if (a < 17.5) { if (FXQ < 1) FXQ = Math.min(1, FXQ + 0.06); else GHQ = Math.min(1, GHQ + 0.1); } }   /* 느려지면 남의 스킬 효과부터 줄이고(GHQ), 그래도 느릴 때만 내 것(FXQ)을 줄인다 */
+/* A phone saving its battery (an iPhone in Low Power Mode) shows 30 frames a second however little there is to draw. That used to pass for a slow game: spells were thinned to a third and
+   the picture coarsened, for nothing, and the coarser picture was remembered. Now each cut is held against what it was made for: when everything has been cut and the frames come no
+   faster, it is undone. FQ.cap: the screen itself goes at 30 (slow then means slower than that) · no: not judged so again before this */
+let FXQ = 1; const FQ = { s: 0, n: 0, cap: 0, k: 0, no: 0 }; const nq = n => Math.max(1, Math.round(n * FXQ * CRW));
+function fxqTick(ms) { if (ms > 250) return; FQ.s += ms; if (++FQ.n < 24) return; const a = FQ.s / FQ.n; FQ.s = FQ.n = 0;
+  if (FQ.cap && (a > 38 || a < 25)) { FQ.cap = 0; if (a > 38) FQ.no = clock + 600; }
+  if (a > (FQ.cap ? 38 : 21)) { if (GHQ > 0 && ghN()) GHQ = Math.max(0, GHQ - 0.5); else FXQ = Math.max(0.3, FXQ * (a > 30 ? 0.7 : 0.85)); if (FXQ <= 0.3 && a > 31 && a < 36 && clock > FQ.no) { if (++FQ.k >= 8) { FQ.k = 0; FQ.cap = 1; FXQ = GHQ = 1; } } else FQ.k = 0; }
+  else if (a < (FQ.cap ? 36 : 17.5)) { FQ.k = 0; if (FXQ < 1) FXQ = Math.min(1, FXQ + 0.06); else GHQ = Math.min(1, GHQ + 0.1); } }   /* 느려지면 남의 스킬 효과부터 줄이고(GHQ), 그래도 느릴 때만 내 것(FXQ)을 줄인다 */
 const bigFx = () => SOBJ.some(o => o.t === 'hole' || o.t === 'bliz' || o.t === 'pillar' || o.t === 'tornado') || fx.some(o => o.t === 'judge' || o.t === 'meteor' || o.t === 'mshow');
 function gqTick(ms) { fxqTick(ms); if (GQ.v || clock < GQ.hold || ms > 250 || bigFx()) { GQ.n = GQ.s = 0; return; } GQ.s += ms; if (++GQ.n < 90) return; const avg = GQ.s / GQ.n; GQ.n = GQ.s = 0;
-  if (avg > 30 && GQ.auto > 0.4) { const was = DPR; GQ.auto = Math.max(0.4, GQ.auto * 0.8); try { localStorage.setItem(GQ.key + 'a', GQ.auto.toFixed(3)); } catch (e) {} resize(); GQ.hold = clock + (DPR === was ? 1 : 5); } }
+  if (avg <= 30) GQ.a0 = 0;   /* fast enough: a cut made for it stays */
+  else if (GQ.auto <= 0.4 && GQ.a0 && avg > GQ.a0 * 0.9) { GQ.auto = GQ.q0; GQ.a0 = 0; GQ.no = clock + 3600; try { localStorage.setItem(GQ.key + 'a', GQ.auto.toFixed(3)); } catch (e) {} resize(); GQ.hold = clock + 5; }   /* cut to the bottom and no faster: it was never the number of pixels */
+  else if (GQ.auto > 0.4 && clock > GQ.no) { if (!GQ.a0) { GQ.a0 = avg; GQ.q0 = GQ.auto; } const was = DPR; GQ.auto = Math.max(0.4, GQ.auto * 0.8); try { localStorage.setItem(GQ.key + 'a', GQ.auto.toFixed(3)); } catch (e) {} resize(); GQ.hold = clock + (DPR === was ? 1 : 5); } }
 // PC hotbar: centred, but moved right of the chat box when the two would overlap (and kept on screen)
 function dockFit() { const a = document.querySelector('.act'), c = document.querySelector('.chat'); if (!a) return; a.style.left = ''; if (!UI.pc || !c) return;
   const ra = a.getBoundingClientRect(), rc = c.getBoundingClientRect(); if (ra.left >= rc.right + 12) return;
@@ -4713,15 +4721,18 @@ function drawSpR(it, R, c) { const s = anS(it), pg = spImg(s, 1); if (!pg) retur
 // The surf along the baked waterline: each wave's swash runs up the sand and drains back (fast up, slow down, a different reach every wave),
 // leaving a dark wet sheen and a line of lace at its high point; swell lines roll in from offshore and break into it; glints wink in the shallows.
 // Drawn at the art's own pixel size into a view-sized canvas and blitted unsmoothed, so it reads as 2D pixel water, not a smooth overlay.
-let SEA = null;
+let SEA = null; const SEAM = 12;
 const hsh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 // rocks standing in the surf are part of the painted ground, so the surf would be drawn across them: wherever the strip around the waterline
 // is blocked (a rock sits there) the surf fades out along the shore (SQ: 1 = open beach, 0 = rock)
 function drawSea() { const sh = MAP.shore; if (!sh || !sh.length) return; const ws = MAP.ws || 1.4, M = 320;
   let i0 = -1, i1 = -1; for (let i = 0; i < sh.length; i += 4) { const X = sx(sh[i][0]), Y = sy(sh[i][1]); if (X > cam.x - M && X < cam.x + VW + M && Y > cam.y - M && Y < cam.y + VH + M) { if (i0 < 0) i0 = i; i1 = i; } }
   if (i0 < 0) return; i0 = Math.max(0, i0 - 4); i1 = Math.min(sh.length - 1, i1 + 4);
-  const W = Math.ceil(VW) + 2, H = Math.ceil(VH) + 2; if (!SEA || SEA.width !== W || SEA.height !== H) { SEA = document.createElement('canvas'); SEA.width = W; SEA.height = H; SEA.x = SEA.getContext('2d'); }
-  const c = SEA.x, ox = Math.floor(cam.x), oy = Math.floor(cam.y), PX = MAP.PPM * ws; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); c.lineCap = 'round'; c.lineJoin = 'round';
+  /* the surf is some four hundred brush strokes, near the shore the dearest thing on the screen. It creeps a third of a pixel a frame, so it is painted thirty times a second (never
+     less: at 30 frames a second, every frame), onto a picture a little larger than the view (SEAM), and laid at its place in the world in between: a moving camera never sees it lag */
+  const W = Math.ceil(VW) + 2 + SEAM * 2, H = Math.ceil(VH) + 2 + SEAM * 2; if (!SEA || SEA.width !== W || SEA.height !== H) { SEA = document.createElement('canvas'); SEA.width = W; SEA.height = H; SEA.x = SEA.getContext('2d'); SEA.t = -9; }
+  if (clock - SEA.t < 0.03 && clock >= SEA.t && cam.x >= SEA.ox && cam.y >= SEA.oy && cam.x + VW <= SEA.ox + W && cam.y + VH <= SEA.oy + H) { g.drawImage(SEA, SEA.ox, SEA.oy); return; }
+  const c = SEA.x, ox = Math.floor(cam.x) - SEAM, oy = Math.floor(cam.y) - SEAM, PX = MAP.PPM * ws; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); c.lineCap = 'round'; c.lineJoin = 'round';
   const P = (i, d) => { const p = sh[i]; return [sx(p[0] + p[2] * d * ws) - ox, sy(p[1] + p[3] * d * ws) - oy]; };   // d: metres inland of the waterline
   const T = 7.5, n = i1 - i0 + 1, F = new Float32Array(n), A = new Float32Array(n), U = new Float32Array(n), PH = new Float32Array(n);
   for (let k = 0; k < n; k++) { const i = i0 + k, s = i * 0.5, ph = clock / T - s * 0.004 + 0.25 * Math.sin(s * 0.031) + 0.15 * Math.sin(s * 0.083 + 1), cy = Math.floor(ph), u = ph - cy;
@@ -4761,7 +4772,7 @@ function drawSea() { const sh = MAP.shore; if (!sh || !sh.length) return; const 
     if (x1 > x0 && y1 > y0) { c.setTransform(1, 0, 0, 1, -ox, -oy); c.globalCompositeOperation = 'destination-out'; for (const it of query(x0, x1, y0, y1, -1e9)) drawSp(it, c); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0); } }
   // the jetty deck is painted into the ground: no surf over its planks (town.json nosurf, pack.py)
   if (MAP.nosurf) { c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; for (const pl of MAP.nosurf) { c.beginPath(); pl.forEach((q, k) => { const x = sx(q[0]) - ox, y = sy(q[1]) - oy; k ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); c.fill(); } c.globalCompositeOperation = 'source-over'; }
-  g.drawImage(SEA, ox, oy); }
+  SEA.t = clock; SEA.ox = ox; SEA.oy = oy; g.drawImage(SEA, ox, oy); }
 // windmill sails: the sail plane projects through one fixed affine (u, v = world px per metre across and up the plane), so turning them in 2D is exact
 const SAIL = {};
 function drawSails(M) { const R = M.R, [hx, hy] = M.px, [ux, uy] = M.u, [vx, vy] = M.v, ext = R * (Math.hypot(ux, uy) + Math.hypot(vx, vy)) * 0.75 + 6;
@@ -4868,7 +4879,7 @@ function drawMorph(e, mo, A) { const T = MT[mo], J = MOB[T.spr], M = e._mp && e.
   else if (an === 'atk' && A.hit != null && k.hit != null && A.hit > 0 && n - 1 > A.hit) M.f = f <= A.hit ? Math.round(f / A.hit * k.hit) : k.hit + Math.round((f - A.hit) / (n - 1 - A.hit) * (k.n - 1 - k.hit));
   else M.f = Math.min(k.n - 1, Math.round(f / Math.max(1, n - 1) * (k.n - 1)));
   M.x = e.x; M.z = e.z; M.dir = e.dir; M.anim = an; M.dead = an === 'die'; M.walkV = 0; M.spd = 0; M.av = null; return drawMob(M, g.globalAlpha); }
-function drawHero(e) { e = e || P; if (e.mor && MT[e.mor] && MOB[MT[e.mor].spr]) { const ka0 = e.ka || KA; return drawMorph(e, e.mor, ka0[e.anim] || ka0.idle); } const ka = e.ka || KA, A = ka[e.anim] || ka.idle, r = A.r, W = CELL * HS; let X = Math.round((sx(e.x) - AX * HS) * K) / K, Y = Math.round((sy(e.z) - AY * HS) * K) / K;
+function drawHero(e) { e = e || P; if (e.mor && MT[e.mor] && MOB[MT[e.mor].spr]) { const ka0 = e.ka || KA; return drawMorph(e, e.mor, ka0[e.anim] || ka0.idle); } const ka = e.ka || KA; let A = ka[e.anim] || ka.idle, r = A.r; if (e.so && e.sh) { if (e.sh[r]) e.so.use[r] = clock; else { livRow(e.so, r); A = ka.idle; r = A.r; } } else if (!e.sh && !IMG['h_' + r]) { A = ka.idle; r = A.r; } const W = CELL * HS; let X = Math.round((sx(e.x) - AX * HS) * K) / K, Y = Math.round((sy(e.z) - AY * HS) * K) / K;
   g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; /* smooth hero sheets (no pixel pass). the attack sheet is rendered with a 1.25x wider camera (room for the raised sword); drawn 1.25x larger about the cell centre so the body matches */ const im = e.sh ? e.sh[r] : IMG['h_' + r], ks = im.ks || A.s || 1, Wk = W * ks, o = (Wk - W) / 2, q = im.trim, fr = Math.min(e.f, (A.n || 8) - 1);
   const icy = !e.dead && FRB.ok ? e === P ? dbOn('slow') ? P.db.slow : 0 : (e.icyU || 0) - clock : 0;   /* chilled by 프로스트 볼트 or slowed: the body turns ice blue */
   if (q) { const i = e.dir * 5, u = Wk / HC, dx = X - o + Math.round(q[i] * u * K) / K, dy = Y - o + Math.round(q[i + 1] * u * K) / K; if (icy > 0) { const w = q[i + 2], h = q[i + 3]; if (TC.width < w || TC.height < h) { TC.width = Math.max(TC.width, w); TC.height = Math.max(TC.height, h); } TX.globalCompositeOperation = 'source-over'; TX.globalAlpha = 1; TX.clearRect(0, 0, w, h); TX.drawImage(im, fr * w, q[i + 4], w, h, 0, 0, w, h); TX.globalCompositeOperation = 'source-atop'; TX.globalAlpha = Math.min(0.37, icy * 0.6); TX.fillStyle = '#7cbcf4'; TX.fillRect(0, 0, w, h); TX.globalAlpha = 1; TX.globalCompositeOperation = 'source-over'; g.drawImage(TC, 0, 0, w, h, dx, dy, w * u, h * u); } else g.drawImage(im, fr * q[i + 2], q[i + 4], q[i + 2], q[i + 3], dx, dy, q[i + 2] * u, q[i + 3] * u); } else g.drawImage(im, fr * HC, e.dir * HC, HC, HC, X - o, Y - o, Wk, Wk); g.restore(); g.imageSmoothingEnabled = false; }
@@ -6541,7 +6552,7 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'fs') { FS.toggle(); }
   else if (k === 'inst') INST.go();
   else if (k === 'keep') { KEEP.press(); KEEP.tick(); }
-  else if (k === 'gq') { GQ.v = (GQ.v + 1) & 3; GQ.auto = 1; GQ.hold = clock + 5; try { localStorage.setItem(GQ.key, GQ.v); localStorage.removeItem(GQ.key + 'a'); } catch (err) {} resize(); openDlg('settings'); toast(['자동: 기기 성능에 맞춰 해상도를 조절합니다', '높음: 가장 선명하지만 무거워요', '보통: 선명함과 속도의 균형', '낮음: 가장 부드럽게 움직여요'][GQ.v]); }
+  else if (k === 'gq') { GQ.v = (GQ.v + 1) & 3; GQ.auto = 1; GQ.a0 = GQ.no = 0; GQ.hold = clock + 5; try { localStorage.setItem(GQ.key, GQ.v); localStorage.removeItem(GQ.key + 'a'); } catch (err) {} resize(); openDlg('settings'); toast(['자동: 기기 성능에 맞춰 해상도를 조절합니다', '높음: 가장 선명하지만 무거워요', '보통: 선명함과 속도의 균형', '낮음: 가장 부드럽게 움직여요'][GQ.v]); }
   else if (k === 'bgm' || k === 'sfx') { SND.cycle(k); openDlg('settings'); }
   else if (k === 'rechar') { save(); saveFlush(); const ss = ACC.sess(); if (ss) { ss.cid = null; ACC.setSess(ss); } location.reload(); }
   else if (k === 'logout') { save(); saveFlush(); if (ONL) { ONL.push(S.cid, 1); ONL.logout(); } ACC.setSess(null); ACC.setAuto(null); location.reload(); } });
@@ -7135,12 +7146,21 @@ function svmTick(dt) {
 }
 
 // a sheet per look (character + worn weapon layers), shared by everyone wearing it, let go 30 s after the last of them left
+const LSH = { px: 0, max: 0 };   /* the bytes all their sheets take, and up to where all of a look's sheets are fetched ahead */
 function livSheet(e) {
   const c = CHL && CHL[e.type]; if (!c) return; const k = e.skey = 'L|' + e.type + '|' + e.ly.join(); let s = SHEETS[k];
-  if (!s) { s = SHEETS[k] = { ok: 0, im: [], seen: clock };
-    compSheets(e.type, e.ly.length ? e.ly : wornItems(e.type, [])).then(a => { if (SHEETS[k] !== s) { for (const im of a) if (im.close) im.close(); return; } s.im = a; s.ok = 6; for (const o of others) if (o.skey === k) { o.sh = a; o.ka = c.ka; } }).catch(() => {}); }
-  if (s.ok === 6) { e.sh = s.im; e.ka = c.ka; }
+  if (!s) { s = SHEETS[k] = { ok: 0, im: [], use: [], go: [], seen: clock, k, L: compPlan(e.type, e.ly.length ? e.ly : wornItems(e.type, [])), ka: c.ka }; livRow(s, c.ka.idle.r); }
+  e.so = s; if (s.ok === 6) { e.sh = s.im; e.ka = c.ka; }
 }
+/* one animation's sheet of a look. The standing one comes first; the others follow by themselves while there is room (LSH.max), and past that only when somebody wearing the look is
+   seen doing it (drawHero asks; for that moment the body is shown standing). A crowd in thirty different sets of gear used to hold 1.3 GB of unpacked pictures: more than a phone gives a page */
+function livRow(s, r) { if (s.go[r] || s.im[r]) return; s.go[r] = 1; s.use[r] = clock; s.L.one(r).then(bm => { s.go[r] = 0; if (SHEETS[s.k] !== s) { shut(bm); return; } s.im[r] = bm; LSH.px += bm.width * bm.height * 4;
+    if (s.ok !== 6) { s.ok = 6; for (const o of others) if (o.skey === s.k) { o.sh = s.im; o.ka = s.ka; } } livMore(s); }).catch(() => { setTimeout(() => { s.go[r] = 0; }, 3000); }); }
+function livMore(s) { if (!LSH.max) LSH.max = (UI.pc ? 768 : 320) * 1048576; if (LSH.px > LSH.max) return; for (const r of s.L.rows) if (!s.im[r] && !s.go[r]) { livRow(s, r); return; } }
+/* over the limit: sheets nobody has used for 12 s are let go (they come back from the device's own store when wanted) */
+function livTrim() { if (LSH.px <= LSH.max) return; const L = []; for (const k in SHEETS) { const s = SHEETS[k]; if (s.L) for (const r of s.L.rows) if (s.im[r] && r !== s.ka.idle.r && clock - (s.use[r] || 0) > 12) L.push([s.use[r] || 0, s, r]); }
+  L.sort((a, b) => a[0] - b[0]); for (const [, s, r] of L) { if (LSH.px <= LSH.max) return; const bm = s.im[r]; s.im[r] = undefined; LSH.px -= bm.width * bm.height * 4; shut(bm); } }
+function livDrop(s) { for (const bm of s.im) if (bm) { LSH.px -= bm.width * bm.height * 4; shut(bm); } s.im.length = 0; }
 function livTick(dt) {
   const now = performance.now(), rt = now / 1000 - (LIV.off || 0) - NET_DELAY;
   for (let i = 0; i < others.length; i++) { const o = others[i]; if (!o.live) continue; netPos(o, rt, dt); o.t += dt * 1000; const ka = o.ka || KA; let A = ka[o.anim] || ka.idle;
@@ -7153,7 +7173,7 @@ function livTick(dt) {
   if (now - LIV.apT > 1000) { LIV.apT = now; const ap = livAp(), k = JSON.stringify(ap); if (k !== LIV.apK) { LIV.apK = k; livSend(Object.assign({ t: 'ap' }, ap)); } }
   if (now - LIV.pingT > 25000) { LIV.pingT = now; livSend({ t: 'ping', c: Date.now() }); }
   if ((fno & 63) === 0) { livCount(); for (const o of others) { const s = SHEETS[o.skey]; if (s) s.seen = clock; } }
-  if ((fno & 255) === 0) for (const k in SHEETS) { const s = SHEETS[k]; if (k[0] === 'L' && k[1] === '|' && clock - s.seen > 30) { delete SHEETS[k]; for (const bm of s.im) if (bm && bm.close) bm.close(); } }
+  if ((fno & 255) === 0) for (const k in SHEETS) { const s = SHEETS[k]; if (k[0] === 'L' && k[1] === '|' && clock - s.seen > 30) { delete SHEETS[k]; livDrop(s); } } if ((fno & 127) === 0) livTrim();
 }
 // ---- chat: the speech bubble opens it (Enter on PC). /전체 · /귓 이름 · /답 work in any mode; the mode button picks the default
 function livHear(m) {
@@ -7227,31 +7247,51 @@ function setLook() { P.mor = morOf(); LK = lookId(S.ch, S.job, thOn()); CHR = CH
 let WPN = null; const SLOT_EQ = { main: 'wpn', off: 'shield' };
 function wornItems(id, off) { const w = WPN && WPN.chars && WPN.chars[id]; if (!w) return []; const d = w.default || {}; return (WPN.order || ['off', 'main']).filter(sl => d[sl] && (off || []).indexOf(SLOT_EQ[sl]) < 0).map(sl => d[sl]); }
 const bmp = u => blobOf(u).then(b => createImageBitmap(b));
-function compSheets(id, items) { const c = CHL[id], ns = c.ns && WPN && !items.some(it => (WPN.items[it] || {}).slot === 'off') ? 'n' : '';
+function compPlan(id, items) { const c = CHL[id], ns = c.ns && WPN && !items.some(it => (WPN.items[it] || {}).slot === 'off') ? 'n' : '';
   // 무기별 공격 모션(양손 내려찍기 tw · 창 찌르기 th · 단검 찌르기 st): 주무기의 mo가 있으면 그 모션이 바꾸는 시트(weapons.json mo, 기본은 공격 2)만 그 모션의 몸(<ns>2<mo>)·방패(w_<방패>_2<mo>)를 쓴다. 주무기 레이어는 이미 그 모션으로 그려져 있음. ks = 그 시트의 카메라 배율
   const mo = WPN && (WPN.items[items.find(it => (WPN.items[it] || {}).slot === 'main')] || {}).mo, mk = mo && ((WPN.chars[id] || {}).mo || {})[mo];
   const moR = r => mk && ((WPN.mo || {})[mo] || [2]).indexOf(r) >= 0, bodyF = r => moR(r) ? `${c.dir}${ns}${r}${mo}.webp` : `${c.dir}${ns}${r}.webp`, layF = (it, r, n2) => moR(r) && (WPN.items[it] || {}).slot === 'off' ? `${c.dir}w_${it}_${r}${mo}.webp` : `${c.dir}w_${it}_${n2}${r}.webp`;   // chars.json ns: nothing in the off hand -> the arm-down body (n0..n6) and the layers cut for it
-  return Promise.all((c.ka.pick && c.ka.pick.r === 6 ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5]).map(r => Promise.all([bmp(bodyF(r)), ...items.map(it => bmp(layF(it, r, ns)).catch(() => ns ? bmp(layF(it, r, '')).catch(() => null) : null))]).then(([b, ...ls]) => {
-  const lay = ls.some(Boolean), cv = document.createElement('canvas'); cv.width = b.width; cv.height = b.height; const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); b.close();
+  const iO = items.findIndex(it => (WPN.items[it] || {}).slot === 'off'), iM = items.findIndex(it => (WPN.items[it] || {}).slot === 'main');
+  return { rows: c.ka.pick && c.ka.pick.r === 6 ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5], one: r => { let ks = 0; if (moR(r)) { const k = typeof mk === 'object' ? mk[r] : mk; if (k && k !== 1) ks = k; }
+    return Promise.all([blobOf(bodyF(r)), ...items.map(it => blobOf(layF(it, r, ns)).catch(() => ns ? blobOf(layF(it, r, '')).catch(() => null) : null))]).then(B => compJob(B, { C: HC, iO, iM, U: !ns && !moR(r) && iO >= 0 && iM >= 0 && ((WPN.chars[id] || {}).under || {})[r] || null })).then(bm => { if (ks) bm.ks = ks; return bm; }); } }; }
+function compSheets(id, items) { const L = compPlan(id, items); return Promise.all(L.rows.map(L.one)); }
+/* one sheet put together (body, then what is worn) and trimmed. It reads every pixel of a sheet (up to 4.7 million), which used to stop the game each time a hero in new gear came
+   into view; it now runs in a worker, one sheet after another, and only the finished picture comes back. b: the body, ls: the layers (null: none), mk: makes a canvas.
+   It is handed to the worker as text, so it may use nothing from outside itself */
+function compWork(b, ls, o, mk) { const { C, iO, iM } = o, U = o.U && ls[iO] && ls[iM] ? o.U : null;
+  const lay = ls.some(Boolean), cv = mk(b.width, b.height), x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); b.close();
   // 방패 쪽이 카메라에 가까운 칸(왼쪽·왼쪽 위로 걸을 때 등)은 무기를 방패 밑에 그린다: weapons.js 3D 렌더로 칸마다 정한 표 (tools/autorig/layerorder.py → weapons.json chars.<id>.under)
-  const iO = items.findIndex(it => (WPN.items[it] || {}).slot === 'off'), iM = items.findIndex(it => (WPN.items[it] || {}).slot === 'main'), U = !ns && !moR(r) && iO >= 0 && iM >= 0 && ls[iO] && ls[iM] && ((WPN.chars[id] || {}).under || {})[r];
-  if (U) { const C2 = 192; ls.forEach((l, i) => { if (l && i !== iO && i !== iM) x.drawImage(l, 0, 0); }); for (let k = 0; k < 8; k++) for (let f = 0; f * C2 < cv.width; f++) { const und = U[k] && U[k][f] === '1'; for (const i of und ? [iM, iO] : [iO, iM]) x.drawImage(ls[i], f * C2, k * C2, C2, C2, f * C2, k * C2, C2, C2); } for (const l of ls) if (l) l.close(); }
+  if (U) { ls.forEach((l, i) => { if (l && i !== iO && i !== iM) x.drawImage(l, 0, 0); }); for (let k = 0; k < 8; k++) for (let f = 0; f * C < cv.width; f++) { const und = U[k] && U[k][f] === '1'; for (const i of und ? [iM, iO] : [iO, iM]) x.drawImage(ls[i], f * C, k * C, C, C, f * C, k * C, C, C); } for (const l of ls) if (l) l.close(); }
   else for (const l of ls) if (l) { x.drawImage(l, 0, 0); l.close(); }
   // every sheet's ground shadow is alpha 150 (bodies 255): where a weapon's shadow lies over the body's, the two stack into a darker,
   // near-opaque patch that reads as part of the figure (it showed in the see-through outline behind trees/houses) -> one shadow again
-  const W = cv.width, H = cv.height, D = x.getImageData(0, 0, W, H), d = D.data, C = HC, n = Math.round(W / C), B = []; for (let k = 0; k < 8; k++) B.push([C, -1, C, -1]);
+  const W = cv.width, H = cv.height, D = x.getImageData(0, 0, W, H), d = D.data, n = Math.round(W / C), B = []; for (let k = 0; k < 8; k++) B.push([C, -1, C, -1]);
   for (let yy = 0, i = 3; yy < H; yy++) { const row = Math.min(7, yy / C | 0), ly = yy - row * C, bx = B[row]; let any = false; for (let xx = 0; xx < W; xx++, i += 4) { const al = d[i]; if (!al) continue; if (lay && al > 150 && al < 250) d[i] = 150; const lx = xx % C; if (lx < bx[0]) bx[0] = lx; if (lx > bx[1]) bx[1] = lx; any = true; } if (any) { if (ly < bx[2]) bx[2] = ly; if (ly > bx[3]) bx[3] = ly; } }
   if (lay) x.putImageData(D, 0, 0);
   // the trimmed sheet: per direction [x, y, w, h, Y] — the box inside the cell, and the row's top in the new sheet (frame f at f * w); same layout as the monsters' (tools/autorig/trimsheets.py)
   const T = []; let Y = 0, mw = 2; for (const bx of B) { const e = bx[1] < 0, x0 = e ? 0 : Math.max(0, bx[0] - 1), y0 = e ? 0 : Math.max(0, bx[2] - 1), w = e ? 2 : Math.min(C, bx[1] + 2) - x0, h = e ? 2 : Math.min(C, bx[3] + 2) - y0; T.push(x0, y0, w, h, Y); Y += h; mw = Math.max(mw, w * n); }
-  const out = document.createElement('canvas'); out.width = mw; out.height = Y; const o = out.getContext('2d'); for (let k = 0; k < 8; k++) { const x0 = T[k * 5], y0 = T[k * 5 + 1], w = T[k * 5 + 2], h = T[k * 5 + 3]; for (let q = 0; q < n; q++) o.drawImage(cv, q * C + x0, k * C + y0, w, h, q * w, T[k * 5 + 4], w, h); }
-  cv.width = cv.height = 1; let ks = 0; if (moR(r)) { const k = typeof mk === 'object' ? mk[r] : mk; if (k && k !== 1) ks = k; } out.trim = T; if (ks) out.ks = ks; if (!window.createImageBitmap) return out;
+  const out = mk(mw, Y), q = out.getContext('2d'); for (let k = 0; k < 8; k++) { const x0 = T[k * 5], y0 = T[k * 5 + 1], w = T[k * 5 + 2], h = T[k * 5 + 3]; for (let f = 0; f < n; f++) q.drawImage(cv, f * C + x0, k * C + y0, w, h, f * w, T[k * 5 + 4], w, h); }
+  cv.width = cv.height = 1; return [out, T]; }
+const COMPW = { w: null, n: 0, q: new Map(), bad: 0 };
+function compWorker() { const W = COMPW; if (W.w !== null) return W.w; W.w = false; if (!window.Worker || !window.OffscreenCanvas || !window.createImageBitmap) return false;   /* an older browser: put together here, as before */
+  try { const u = URL.createObjectURL(new Blob([compWork.toString() + `
+let q = Promise.resolve(); onmessage = e => { q = q.then(() => job(e.data)); };
+async function job(m) { try { const im = await Promise.all(m.B.map((b, i) => b ? createImageBitmap(b).catch(x => { if (i) return null; throw x; }) : null)), r = compWork(im[0], im.slice(1), m.o, (w, h) => new OffscreenCanvas(w, h)), bm = r[0].transferToImageBitmap(); postMessage({ n: m.n, bm, T: r[1] }, [bm]); } catch (x) { postMessage({ n: m.n, err: String(x) }); } }`], { type: 'text/javascript' }));
+    const w = new Worker(u); setTimeout(() => URL.revokeObjectURL(u), 10000); w.onmessage = e => { const m = e.data, j = W.q.get(m.n); if (!j) return; W.q.delete(m.n); if (m.err) { if (++W.bad > 2) compOff(); j[1](m.err); } else { m.bm.trim = m.T; j[0](m.bm); } }; w.onerror = compOff; W.w = w; } catch (e) { W.w = false; }
+  return W.w; }
+function compOff() { const W = COMPW, L = [...W.q.values()]; W.q.clear(); if (W.w) try { W.w.terminate(); } catch (e) {} W.w = false; for (const j of L) j[1]('off'); }
+/* B: the packed files (body first). The worker does it; where there is none, or it fails, the page does */
+function compJob(B, o) { const w = compWorker(); return (w ? new Promise((ok, no) => { const n = ++COMPW.n; COMPW.q.set(n, [ok, no]); w.postMessage({ n, B, o }); }) : Promise.reject('none')).catch(() => compHere(B, o)); }
+function compHere(B, o) { return Promise.all(B.map((b, i) => b ? createImageBitmap(b).catch(x => { if (i) return null; throw x; }) : null)).then(im => { const [out, T] = compWork(im[0], im.slice(1), o, (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }); out.trim = T; if (!window.createImageBitmap) return out;
   /* handed over as a bitmap: a sheet kept as a canvas was sent to the graphics chip again each time the animation changed (walk to attack and back), a hitch on every swing */
-  return createImageBitmap(out).then(bm => { bm.trim = T; if (ks) bm.ks = ks; out.width = out.height = 1; return bm; }, () => out); }))); }
+  return createImageBitmap(out).then(bm => { bm.trim = T; out.width = out.height = 1; return bm; }, () => out); }); }
 let compN = 0;
 // 착용 외형: 장착한 무기·방패의 아이템 id와 같은 이름의 레이어가 그 캐릭터에 있으면 그것을, 없으면 그 칸의 기본 레이어를 그린다
 function myLayers() { const w = WPN && WPN.chars && WPN.chars[LK]; if (!w) return []; const d = w.default || {}; return (WPN.order || ['off', 'main']).map(sl => { const e = eqOf(SLOT_EQ[sl]); const id = e && (LOOK[e.id] || e.id); return !e ? null : (w.items || []).indexOf(id) >= 0 ? id : d[sl]; }).filter(Boolean); }
-function heroComp() { const n = ++compN; return compSheets(LK, myLayers()).then(a => { if (n !== compN) return; a.forEach((im, r) => { const o = IMG['h_' + r]; IMG['h_' + r] = im; if (o && o.close) o.close(); }); const s = SHEETS[LK]; if (s && s.own) s.im = a.slice(); }); }
+/* first: coming into the game. The standing and walking sheets open it; the others follow within a moment (until then drawHero shows the body standing) */
+function heroComp(first) { const n = ++compN; if (first) { const L = compPlan(LK, myLayers()), k = CHL[LK].ka, q = L.rows.map(r => L.one(r).then(im => { if (n !== compN) { shut(im); return; } IMG['h_' + r] = im; const s = SHEETS[LK]; if (s && s.own) s.im[r] = im; }));
+    Promise.all(q).catch(() => { if (n === compN) setTimeout(() => { if (n === compN) heroComp(); }, 2000); }); return Promise.all([q[k.idle.r], q[k.walk.r]]); }
+  return compSheets(LK, myLayers()).then(a => { if (n !== compN) return; a.forEach((im, r) => { const o = IMG['h_' + r]; IMG['h_' + r] = im; if (o && o.close) o.close(); }); const s = SHEETS[LK]; if (s && s.own) s.im = a.slice(); }); }
 // ================= 입장 화면: 타이틀 → 로그인·계정 생성 → 서버 선택 → 캐릭터 선택·생성 → (새로고침) 게임 =================
 // 배경은 키아트(loading.webp), 위에 불씨 입자(#gfx). 캐릭터는 게임과 같은 시트(대기 동작 + 기본/착용 무기 레이어)를 룬 제단 위에 그린다.
 const GATE = { L: null, s: null, list: [], slot: 0, mk: { cls: 'knight', sex: 'm' }, scr: '', fails: 0, lockT: 0, srvSel: null, imp: 0 };
@@ -7690,7 +7730,7 @@ const loadGrid = src => new Promise((ok, no) => { const im = new Image(); im.onl
 const WJ = [];
 // loading progress: 12 steps (character list, town map, then the ten things loaded side by side); the label names what is still coming
 const LD = { n: 12, d: 0, set(t) { const p = Math.min(100, Math.round(LD.d / LD.n * 100)); $('loadP').textContent = p + '%'; $('loadB').firstChild.style.width = p + '%'; if (t) $('load').querySelector('span').textContent = t; }, step(t) { LD.d++; LD.set(t); }, all(a) { return Promise.all(a.map(q => Promise.resolve(q).then(v => { LD.step(LD.d + 1 >= LD.n ? '마을을 짓는 중…' : null); return v; }))); } };
-pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'); return fetch(AV('town/town.json')); }).then(r => r.json()).then(town => { LD.step('캐릭터와 몬스터를 불러오는 중…'); return LD.all([town, loadGrid('town/grid.png'), getJ('npcs/npcs.json').then(j => { NPD = j; return getJ('npcs/vend.json').then(v => { Object.assign(NPD, v); }).catch(() => {}); }).catch(() => {}), getJ('chars/weapons.json').then(j => { WPN = j; }).catch(() => {}).then(() => heroComp()), getJ('mobs/mobs.json').then(j => { MOB = j; }).catch(() => {}), loadImg('npc', 'npc.webp'), loadImg('minimap', 'town/minimap.webp'), getJ('world/world.json').then(j => { WJ[0] = j; }).catch(() => {}), getJ('world/props.json').then(j => { WJ[1] = j; }).catch(() => {}), document.fonts ? Promise.race([Promise.all([document.fonts.load('24px "Black Han Sans"'), document.fonts.load('800 14px "Nanum Myeongjo"'), document.fonts.load('700 14px "Cinzel"')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0]); }).then(([map]) => {
+pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'); return fetch(AV('town/town.json')); }).then(r => r.json()).then(town => { LD.step('캐릭터와 몬스터를 불러오는 중…'); return LD.all([town, loadGrid('town/grid.png'), getJ('npcs/npcs.json').then(j => { NPD = j; return getJ('npcs/vend.json').then(v => { Object.assign(NPD, v); }).catch(() => {}); }).catch(() => {}), getJ('chars/weapons.json').then(j => { WPN = j; }).catch(() => {}).then(() => heroComp(1)), getJ('mobs/mobs.json').then(j => { MOB = j; }).catch(() => {}), loadImg('npc', 'npc.webp'), loadImg('minimap', 'town/minimap.webp'), getJ('world/world.json').then(j => { WJ[0] = j; }).catch(() => {}), getJ('world/props.json').then(j => { WJ[1] = j; }).catch(() => {}), document.fonts ? Promise.race([Promise.all([document.fonts.load('24px "Black Han Sans"'), document.fonts.load('800 14px "Nanum Myeongjo"'), document.fonts.load('700 14px "Cinzel"')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0]); }).then(([map]) => {
   GM = map.grid; map.col = []; map.river = []; map.rw = 0; map.bridge = { at: [0, 0], len: 0, w: 0 }; map.bridgeYaw = 0;
   // closed door: drawn just after the wall run it sits in
   for (const b of map.blds) if (b.door && b.walls) { const s = map.spr[b.walls.s], dX = (b.door.X - map.X0) * map.PPM; let k = b.door.Z; for (const r of b.walls.r) { const x0 = s[5] + r[0] / s[7], x1 = s[5] + r[1] / s[7]; if (dX >= x0 - 20 && dX <= x1 + 20) k = Math.max(k, r[2]); } b.dk = k + 0.002; }
