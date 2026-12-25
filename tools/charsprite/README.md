@@ -11,6 +11,10 @@
 - `pix2.py` — 기사와 같은 픽셀 보정.
 - `assets/`, `c2/` — 기본 몸, 옷, 머리카락, 동작 모음(Quaternius, CC0). 텍스처는 1024px로 줄여 두었습니다.
 
+## 이 저장소에 없는 동작 파일 두 개
+레인저(`archer_m`, `archer_f`)와 드루이드(`druid_m`, `druid_f`)를 다시 구우려면 `c2/elf.glb`, `c2/dru.glb`가 필요합니다. Mixamo에서 옮겨 온 동작으로 보여 비공개 보관함 `draen-assets`의
+`motions/charsprite-c2/`에 두었습니다. 두 파일을 `c2/`에 복사해서 쓰고, 커밋하지 않습니다(`.gitignore`에 있음). 다른 캐릭터와 몬스터는 이 파일 없이 구워집니다.
+
 ## 사용 순서
 ```
 node h2run.js "?ch=archer_f&look=1&rows=idle,walk,atk" c2out/look.png   # 미리보기(4방향)

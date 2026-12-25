@@ -55,7 +55,7 @@ const CS = path.join(__dirname, '../charsprite'), REPO = path.join(__dirname, '.
         + 'const bl = new THREE.Mesh(new THREE.PlaneGeometry(2 * SS, 2 * SS), sm); bl.rotation.x = -Math.PI / 2; bl.position.y = 0.003; scene.add(bl); '
         + 'const r0 = R.render.bind(R); R.render = (sc, cm) => { const bg = scene.background, ca = R.getClearAlpha(), cc = R.getClearColor(new THREE.Color()); scene.background = null; scene.overrideMaterial = bm; R.setRenderTarget(RT); R.setClearColor(0, 0); R.clear(); r0(scene, oc); R.setRenderTarget(null); R.setClearColor(cc, ca); scene.overrideMaterial = null; scene.background = bg; r0(sc, cm); }; }');
       return r.fulfill({ body: src, contentType: 'text/html; charset=utf-8' }); }
-    return r.fulfill({ path: path.join(CS, u) }); });
+    return fs.existsSync(path.join(CS, u)) ? r.fulfill({ path: path.join(CS, u) }) : r.fulfill({ status: 404, body: '' }); });
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await p.goto('http://map.local/hero2.html' + process.argv[2]); await p.waitForFunction(() => window.DONE, null, { timeout: 600000 });
   const r = await p.evaluate(() => [window.DONE, window.ERR, window.DRIFT, window.SHOT]); if (r[0] === -1) { console.log('ERR', r[1]); await b.close(); process.exit(1); }
