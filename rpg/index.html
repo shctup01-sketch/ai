@@ -3720,8 +3720,9 @@ function jobAsk() { if (1 || NET || CID !== 'archer' || S.job || S.lv < 10 || P.
 let petKey = '';
 function petHud() { const el = $('petHud'); if (!el) return; const L = SUM, key = L.map(p => [p.sum, p.lv, p.stg, p.dead ? 0 : Math.ceil(p.hp / p.max * 50), Math.ceil(p.mp / p.mmax * 25), Math.floor(S.pets[p.sum].exp / petNeed(p.lv) * 25), FT === p ? 1 : 0].join()).join('|') + (FT && !FT.sum ? '|o' + (FT.name || '') : '');
   if (key === petKey) return; petKey = key;
-  el.innerHTML = L.map(p => `<button class="pf tap${FT === p ? ' on' : ''}${p.dead ? ' dead' : ''}" data-p="${p.sum}"><img src="${AV(`mobs/pet_${p.sum}_${p.stg ? 'a' : 'b'}/port.webp`)}" alt=""><span><b>Lv${p.lv} ${esc(p.name)}</b><i class="h"><u style="width:${p.dead ? 0 : Math.round(p.hp / p.max * 100)}%"></u></i><i class="m"><u style="width:${p.dead ? 0 : Math.round(p.mp / p.mmax * 100)}%"></u></i><i class="x"><u style="width:${Math.min(100, Math.round(S.pets[p.sum].exp / petNeed(p.lv) * 100))}%"></u></i></span></button>`).join('')
-    + (FT && !FT.sum ? `<button class="pf tap on" data-p=""><span><b>대상: ${esc(FT.name || '아군')}</b></span></button>` : ''); qpFit(); }
+  const h = L.map(p => `<button class="pf tap${FT === p ? ' on' : ''}${p.dead ? ' dead' : ''}" data-p="${p.sum}"><img src="${AV(`mobs/pet_${p.sum}_${p.stg ? 'a' : 'b'}/port.webp`)}" alt=""><span><b>Lv${p.lv} ${esc(p.name)}</b><i class="h"><u style="width:${p.dead ? 0 : Math.round(p.hp / p.max * 100)}%"></u></i><i class="m"><u style="width:${p.dead ? 0 : Math.round(p.mp / p.mmax * 100)}%"></u></i><i class="x"><u style="width:${Math.min(100, Math.round(S.pets[p.sum].exp / petNeed(p.lv) * 100))}%"></u></i></span></button>`).join('')
+    + (FT && !FT.sum ? `<button class="pf tap on" data-p=""><span><b>대상: ${esc(FT.name || '아군')}</b></span></button>` : ''), re = /<u style="width:([\d.]+%)"/g, f = h.replace(re, '<u');
+  if (f === el._f) { const W = [...h.matchAll(re)], U = el.getElementsByTagName('u'); for (let i = 0; i < W.length; i++) if (U[i].style.width !== W[i][1]) U[i].style.width = W[i][1]; return; } el._f = f; el.innerHTML = h; qpFit(); }   /* the bars alone changed: the panel and its pictures stay */
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#petHud .pf'); if (!b) return; const q = SUM.find(x => x.sum === b.dataset.p); if (q && !q.dead) ftPick(q); else if (!b.dataset.p) { FT = null; log('힐·버프 대상: 자신'); } });
 // the skill window's note under a summon skill: this animal's level, growth stage and what it is good at
 function petInfo(id) { const k = Object.keys(PETD).find(q => PETD[q].sk === id); if (!k) return ''; const D = PETD[k], st = S.pets[k] || { lv: 1, exp: 0 }, g = PSTG(st.lv), has = !!S.pets[k];
@@ -6068,7 +6069,7 @@ function wmZoom(mul, cx, cy) { const c = $('wmapC'), W = c.width, H = c.height; 
   const dist = () => { const a = [...WM.ptr.values()]; return Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); };
   el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); WM.ptr.set(e.pointerId, [e.clientX, e.clientY]); if (WM.ptr.size === 2) WM.pd = dist(); });
   el.addEventListener('pointermove', e => { const q = WM.ptr.get(e.pointerId); if (!q) return; const dx = e.clientX - q[0], dy = e.clientY - q[1]; q[0] = e.clientX; q[1] = e.clientY;
-    if (WM.ptr.size === 1) { WM.ox -= dx * FD / WM.k; WM.oz -= dy * FD / (WM.k * SP); wmClamp(); wmDraw(); } else if (WM.ptr.size === 2) { const d = dist(), a = [...WM.ptr.values()], r = el.getBoundingClientRect(); if (WM.pd > 0) wmZoom(d / WM.pd, ((a[0][0] + a[1][0]) / 2 - r.left) * FD, ((a[0][1] + a[1][1]) / 2 - r.top) * FD); WM.pd = d; } });
+    if (WM.ptr.size === 1) { WM.ox -= dx * FD / WM.k; WM.oz -= dy * FD / (WM.k * SP); wmClamp(); WM.dr = 1; } else if (WM.ptr.size === 2) { const d = dist(), a = [...WM.ptr.values()], r = el.getBoundingClientRect(); if (WM.pd > 0) wmZoom(d / WM.pd, ((a[0][0] + a[1][0]) / 2 - r.left) * FD, ((a[0][1] + a[1][1]) / 2 - r.top) * FD); WM.pd = d; } });
   const up = e => { WM.ptr.delete(e.pointerId); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   el.addEventListener('wheel', e => { e.preventDefault(); const r = el.getBoundingClientRect(); wmZoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, (e.clientX - r.left) * FD, (e.clientY - r.top) * FD); }, { passive: false });
   addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'M') WM.on ? wmClose() : wmOpen(); else if (e.key === 'Escape' && WM.on) wmClose(); }); addEventListener('resize', () => { if (WM.on) wmOpen(); }); })();
@@ -6586,7 +6587,7 @@ gc.addEventListener('pointerdown', e => {
   const [hx, hy] = joyHome(), nearJoy = !UI.pc && Math.hypot(e.clientX - hx, e.clientY - hy) < 90;
   if (!nearJoy) { const hit = pick(e.clientX, e.clientY); if (hit) { PV.ctrl = !!e.ctrlKey; onPick(hit); return; } }
   const joyZone = !UI.pc && (nearJoy || (e.clientX < innerWidth * 0.4 && e.clientY > innerHeight * 0.45));
-  if (joyZone && !joy.on) { joy.on = true; joy.id = e.pointerId; if (!nearJoy) { const U = joyU(); joyEl.style.left = (e.clientX - 68 * U) + 'px'; joyEl.style.top = (e.clientY - 136 + 68 * U) + 'px'; joyEl.style.bottom = 'auto'; } const [cx, cy] = joyHome(); joy.cx = cx; joy.cy = cy; joyMove(e); try { gc.setPointerCapture(e.pointerId); } catch (err) {} return; }
+  if (joyZone && !joy.on) { joy.on = true; joy.id = e.pointerId; if (!nearJoy) { const U = joyU(); joyEl.style.left = (e.clientX - 68 * U) + 'px'; joyEl.style.top = (e.clientY - 136 + 68 * U) + 'px'; joyEl.style.bottom = 'auto'; } const [cx, cy] = joyHome(); joy.cx = cx; joy.cy = cy; joy.u = joyU(); joyMove(e); try { gc.setPointerCapture(e.pointerId); } catch (err) {} return; }
   // tap the ground: walk there
   const [wx, wz] = toWorld(e.clientX, e.clientY); if (!P.dead) { goTo(wx, wz); P.engage = false; P.wantSkill = null; P.talk = null; tapMark = { x: wx, z: wz, age: 0 }; if (UI.pc && e.button === 0) { hold.id = e.pointerId; hold.t = clock; try { gc.setPointerCapture(e.pointerId); } catch (err) {} } }
 });
@@ -6598,7 +6599,7 @@ gc.addEventListener('contextmenu', e => e.preventDefault());
 gc.addEventListener('pointermove', e => { if (joy.on && e.pointerId === joy.id) joyMove(e); });
 const joyEnd = e => { if (e.pointerId !== joy.id) return; joy.on = false; joy.id = null; joy.dx = joy.dy = 0; knob.style.transform = ''; joyEl.style.left = ''; joyEl.style.top = ''; joyEl.style.bottom = ''; };
 gc.addEventListener('pointerup', joyEnd); gc.addEventListener('pointercancel', joyEnd);
-function joyMove(e) { let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; const r = Math.hypot(dx, dy), JR = 50 * joyU(); if (r > JR) { dx *= JR / r; dy *= JR / r; } const U = joyU(); knob.style.transform = `translate(${dx / U}px, ${dy / U}px)`; joy.dx = dx / JR; joy.dy = dy / JR; }
+function joyMove(e) { let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; const r = Math.hypot(dx, dy), U = joy.u || joyU(), JR = 50 * U; if (r > JR) { dx *= JR / r; dy *= JR / r; } knob.style.transform = `translate(${dx / U}px, ${dy / U}px)`; joy.dx = dx / JR; joy.dy = dy / JR; }
 const btn = (id, fn) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); b.classList.add('press'); fn(); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => b.classList.remove('press')); };
 btn('bAtk', attackBtn);
 // quick slots: a tap uses what is in the slot (an empty one opens the picker); holding a slot, or a right-click on PC, opens the picker to change it
@@ -7248,7 +7249,7 @@ function frame0(t) {
   if (!NET) for (let i = 1; i < (window.__ts | 0); i++) { clock += dt; wTick(); zoneTick(); updatePlayer(dt); updateMobs(dt); updateFx(dt); }   // automated play-throughs run the world several steps per frame
   wTick(); zoneTick(); audioTick(dt); updatePlayer(dt); if (NET) updateNet(dt); else updateMobs(dt); updateFx(dt); if (LIV) livTick(dt); if (tapMark) tapMark.age += dt; { const on = !P.dead && !!nearDrop(9); if (on !== lootOn) { lootOn = on; $('bLoot').classList.toggle('on', on); } }
   /* the world map covers the whole screen: the scene behind it is painted twice a second only (that also keeps the pictures it uses from being let go), the camera still follows, since what is on the screen decides whom auto battle goes for */
-  if (!WM.on || fno % 30 === 0) draw(); else camSnap(); if ((fno++ & 1) === 0 && !WM.on) drawMini(); if (WM.on && (fno & 7) === 0) wmDraw(); hud(); trainHud(); if ((fno & 15) === 0) todHud();   // minimap at half rate
+  if (!WM.on || fno % 30 === 0) draw(); else camSnap(); if ((fno++ & 1) === 0 && !WM.on) drawMini(); if (WM.on && (WM.dr || (fno & 7) === 0)) { WM.dr = 0; wmDraw(); } hud(); trainHud(); if ((fno & 15) === 0) todHud();   // minimap at half rate
 }
 
 // ================= character select: shown until a character is chosen; the choice sets class stats and reloads =================
@@ -7302,9 +7303,9 @@ let compN = 0;
 // 착용 외형: 장착한 무기·방패의 아이템 id와 같은 이름의 레이어가 그 캐릭터에 있으면 그것을, 없으면 그 칸의 기본 레이어를 그린다
 function myLayers() { const w = WPN && WPN.chars && WPN.chars[LK]; if (!w) return []; const d = w.default || {}; return (WPN.order || ['off', 'main']).map(sl => { const e = eqOf(SLOT_EQ[sl]); const id = e && (LOOK[e.id] || e.id); return !e ? null : (w.items || []).indexOf(id) >= 0 ? id : d[sl]; }).filter(Boolean); }
 /* first: coming into the game. The standing and walking sheets open it; the others follow within a moment (until then drawHero shows the body standing) */
-function heroComp(first) { const n = ++compN; if (first) { const L = compPlan(LK, myLayers()), k = CHL[LK].ka, q = L.rows.map(r => L.one(r).then(im => { if (n !== compN) { shut(im); return; } IMG['h_' + r] = im; const s = SHEETS[LK]; if (s && s.own) s.im[r] = im; }));
+function heroComp(first) { const n = ++compN; if (first) { const L = compPlan(LK, myLayers()), k = CHL[LK].ka, q = L.rows.map(r => L.one(r).then(im => { if (n !== compN) { shut(im); return; } GHC.clear(); IMG['h_' + r] = im; const s = SHEETS[LK]; if (s && s.own) s.im[r] = im; }));
     Promise.all(q).catch(() => { if (n === compN) setTimeout(() => { if (n === compN) heroComp(); }, 2000); }); return Promise.all([q[k.idle.r], q[k.walk.r]]); }
-  return compSheets(LK, myLayers()).then(a => { if (n !== compN) return; a.forEach((im, r) => { const o = IMG['h_' + r]; IMG['h_' + r] = im; if (o && o.close) o.close(); }); const s = SHEETS[LK]; if (s && s.own) s.im = a.slice(); }); }
+  return compSheets(LK, myLayers()).then(a => { if (n !== compN) return; GHC.clear(); a.forEach((im, r) => { const o = IMG['h_' + r]; IMG['h_' + r] = im; if (o && o.close) o.close(); }); const s = SHEETS[LK]; if (s && s.own) s.im = a.slice(); }); }
 // ================= 입장 화면: 타이틀 → 로그인·계정 생성 → 서버 선택 → 캐릭터 선택·생성 → (새로고침) 게임 =================
 // 배경은 키아트(loading.webp), 위에 불씨 입자(#gfx). 캐릭터는 게임과 같은 시트(대기 동작 + 기본/착용 무기 레이어)를 룬 제단 위에 그린다.
 const GATE = { L: null, s: null, list: [], slot: 0, mk: { cls: 'knight', sex: 'm' }, scr: '', fails: 0, lockT: 0, srvSel: null, imp: 0 };
