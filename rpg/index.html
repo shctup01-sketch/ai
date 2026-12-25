@@ -67,7 +67,7 @@
 })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Cinzel:wght@700&family=Nanum+Myeongjo:wght@700;800&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Cinzel:wght@700&family=Nanum+Myeongjo:wght@700;800&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet" id="gfont" media="print" onload="this.media='all'" onerror="this.media='all'">
 <style>
 /* game scrollbars: a dark iron groove with a brass rod for a thumb */
 @supports (-moz-appearance: none) { * { scrollbar-width: thin; scrollbar-color: #a08452 #15120f; } }   /* Firefox only: in Chrome the standard properties would switch the styled bars below off */
@@ -791,6 +791,15 @@ body.pc #hud .act #qgrid button::after { font-size: 9px; top: -8px; }
 .gbtn:disabled { opacity: .45; pointer-events: none; }
 .grow { display: flex; gap: calc(8px * var(--k)); } .grow > * { flex: 1; }
 
+/* 시험용 게임물 표시 · 시험 안내 · 회원 탈퇴 (온라인에서만) */
+#gClosed { position: absolute; left: max(calc(12px * var(--k)), env(safe-area-inset-left)); top: max(calc(10px * var(--k)), env(safe-area-inset-top)); display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 calc(10px * var(--k)); padding: calc(5px * var(--k)) calc(7px * var(--k)) calc(5px * var(--k)) calc(11px * var(--k)); border: 1px solid rgba(200,170,110,.55); background: rgba(10,8,6,.8); color: #ecd9ab; font: 700 calc(13px * var(--k)) "Noto Sans KR", sans-serif; white-space: nowrap; z-index: 3; }
+#gClosed[hidden], #ovN[hidden], #ovL[hidden] { display: none; } #gClosed small { font: 500 calc(11.5px * var(--k)) "Noto Sans KR", sans-serif; color: #b9a988; } #gClosed .gbtn { grid-column: 2; grid-row: 1 / 3; width: auto; height: calc(28px * var(--k)); padding: 0 calc(12px * var(--k)); font: 700 calc(12px * var(--k)) "Noto Sans KR", sans-serif; letter-spacing: 0; }
+.ovt { --k: 1; position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; background: rgba(4,3,2,.74); padding: 10px; } .ovt .ovb { position: relative; box-sizing: border-box; width: min(560px, 96vw); max-height: 94vh; overflow: auto; padding: 18px 22px; border: 1px solid transparent; background: linear-gradient(180deg, rgba(150,156,168,.10), rgba(0,0,0,.26)), url(sel3d/ui/slate.webp) 0 0 / 200px auto #14120f; border-image: url(sel3d/ui/frame.webp) 40 / 20px / 5px round; box-shadow: 0 10px 30px rgba(0,0,0,.75); font: 14px/1.65 "Noto Sans KR", sans-serif; color: #d8ccb0; word-break: keep-all; }
+.ovt h4 { margin: 0 0 8px; font: 800 18px "Nanum Myeongjo", serif; color: #f1dfb4; } .ovt h5 { margin: 10px 0 2px; font: 700 14px "Noto Sans KR", sans-serif; color: #e6c77a; } .ovt p, .ovt ul { margin: 0; padding: 0; } .ovt li { margin: 1px 0 1px 18px; } .ovt .gin { margin: 8px 0 0; } .ovt .gmsg { margin: 8px 0; } .ovt a { color: #e6c77a; } .ovt .gbtn { font-size: 14px; letter-spacing: .06em; } .ovt .grow { margin-top: 12px; }
+@media (max-height: 460px) { .ovt .ovb { width: min(680px, 96vw); padding: 10px 18px; font-size: 13px; line-height: 1.5; } .ovt h5 { margin-top: 5px; } .ovt #ovLF { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; } .ovt #ovLF > :not(.gin) { grid-column: 1 / -1; } .ovt .gin { height: 36px; } .ovt .gmsg { margin: 5px 0; } .ovt .grow { margin-top: 4px; } }
+#gReg .gag { display: flex; align-items: flex-start; gap: calc(8px * var(--k)); margin: calc(4px * var(--k)) 0 calc(6px * var(--k)); font: calc(11.5px * var(--k))/1.45 "Noto Sans KR", sans-serif; color: #c3b391; cursor: pointer; word-break: keep-all; } #gReg .gag[hidden] { display: none; } #gReg .gag input { flex: none; width: calc(16px * var(--k)); height: calc(16px * var(--k)); margin: 1px 0 0; accent-color: #b0442a; } #gReg .gag a { color: #e6c482; }
+#gReg.onl .gfl ::placeholder { letter-spacing: 0; font-size: .86em; } #gReg [hidden] { display: none !important; } #gReg.onl .gcrest { display: none; }
+@media (max-height: 460px) { #gTitle #gReg.onl { width: 520px; } #gReg.onl .gfl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; } #gReg.onl .gag { font-size: 11.5px; margin: 2px 0 4px; } #gReg.onl .glh { margin: 6px 0 6px; } #gReg.onl .gcrest { display: none; } }
 /* 타이틀 */
 #gTitle { align-items: center; justify-content: flex-end; padding-right: max(5vw, var(--sar, env(safe-area-inset-right))); }
 #gTitle .gtap { position: absolute; left: 0; right: 0; bottom: 11%; text-align: center; font: 800 clamp(calc(15px * var(--k)), 1.6vw, calc(24px * var(--k))) "Nanum Myeongjo", serif; color: #f3e2bb; letter-spacing: .4em; text-shadow: 0 0 calc(18px * var(--k)) rgba(240,150,60,.7), 0 2px calc(4px * var(--k)) #000; animation: gpulse 2.4s ease-in-out infinite; cursor: pointer; }
@@ -880,8 +889,14 @@ body.pc #hud .act #qgrid button::after { font-size: 9px; top: -8px; }
 .gbody { flex: 1; min-height: 0; display: flex; gap: 1.6vw; padding: 0 max(2vw, var(--sar, env(safe-area-inset-right))) max(1.6vh, calc(8px * var(--k))) max(2vw, var(--sal, env(safe-area-inset-left))); }
 .gstage { flex: 1; min-width: 0; position: relative; }
 /* character creation in 3D (sel3d/scene.js): the scene lies behind the panels; a hero with no 3D model yet keeps the drawn figure */
-#g3d { position: absolute; inset: 0; z-index: 0; opacity: 0; transition: opacity 1s ease; background: #05060a; } .gs.g3on > #g3d { opacity: 1; } #gMake > .ghead, #gMake > .gbody, #gSel > .ghead, #gSel > .gbody { position: relative; z-index: 1; }
+#g3d { position: absolute; inset: 0; z-index: 0; opacity: 0; background: #05060a; } .gs.g3on > #g3d { opacity: 1; } #gMake > .ghead, #gMake > .gbody, #gSel > .ghead, #gSel > .gbody { position: relative; z-index: 1; }
 /* character select: the yard fills the screen; the list and the facts stand at its sides, the name and the way in at the hero's feet */
+/* the veil: while the yard is still on its way its own first moment (the same view, the fires not yet lit) is on show, so nothing of an older look is ever seen */
+#gVeil { position: absolute; inset: 0; z-index: 0; background: #05070d url(sel3d/veil.webp) 50% 50% / cover no-repeat; opacity: 1; transition: opacity .9s ease; pointer-events: none; } #gVeil.off { opacity: 0; }
+#gVeil i { position: absolute; left: 50%; top: 47%; width: calc(150px * var(--k)); height: calc(150px * var(--k)); margin: calc(-75px * var(--k)) 0 0 calc(-75px * var(--k)); background: url(sel3d/ui/rune.webp) 0 0 / 100% 100%; opacity: .75; animation: gvs 14s linear infinite, gvp 2.6s ease-in-out infinite; } @keyframes gvs { to { transform: rotate(360deg); } } @keyframes gvp { 50% { opacity: .4; } }
+#gVeil b { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); font: 700 calc(15px * var(--k)) "Nanum Myeongjo", serif; color: #ecd5a4; letter-spacing: .06em; text-shadow: 0 0 calc(10px * var(--k)) #000, 0 1px 3px #000; } #gVeil i, #gVeil b { transition: opacity .35s; } #gVeil.off i, #gVeil.off b, #gVeil.done i, #gVeil.done b { opacity: 0 !important; animation-play-state: paused; }
+.gs:not(.g3no) #gStageS > canvas, .gs:not(.g3no) #gStageM > canvas, .gs:not(.g3no) #gStageM .grot { visibility: hidden; }
+#gSel.g3in .gpanel, #gSel.g3in .gbar { opacity: 0; } #gSel .gpanel, #gSel .gbar { transition: opacity .7s ease; } #gate.g3go .ghead, #gate.g3go .gbody { opacity: 0 !important; transition: opacity .45s ease; pointer-events: none; } #gate.g3go #gSel::after { opacity: 0; transition: opacity .5s; } #gate.g3go .gcut { background: #ffe9bd; }
 #gSel.g3on #gStageS > canvas { visibility: hidden; } #gSel.g3on .gpanel { background-color: #0b0a09; } #gSel .gbody { align-items: stretch; }
 #gSel.g3on::after { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(180deg, rgba(4,5,8,.62), rgba(4,5,8,0) 15%), linear-gradient(0deg, rgba(4,5,8,.82), rgba(4,5,8,.42) 13%, rgba(4,5,8,0) 27%), radial-gradient(120% 105% at 50% 46%, rgba(0,0,0,0) 56%, rgba(0,0,0,.5) 100%); }
 #gSel .gslots, #gSel .ginfo { align-self: flex-start; max-height: 100%; } #gSel .gslots { width: clamp(calc(180px * var(--k)), 17vw, calc(310px * var(--k))); } #gSel .ginfo { width: clamp(calc(196px * var(--k)), 18.5vw, calc(330px * var(--k))); padding-top: calc(16px * var(--k)); }
@@ -891,7 +906,7 @@ body.pc #hud .act #qgrid button::after { font-size: 9px; top: -8px; }
 .gbar { flex: none; display: flex; flex-direction: column; align-items: center; padding-bottom: calc(2px * var(--k)); } .gbar .gnm { text-align: center; pointer-events: none; } .gbar .gbig { width: min(100%, clamp(calc(210px * var(--k)), 21vw, calc(400px * var(--k)))); margin-top: clamp(calc(5px * var(--k)), 1.2vh, calc(12px * var(--k))); }
 .gbar .gnm b { display: block; font: 800 clamp(calc(19px * var(--k)), 2.3vw, calc(36px * var(--k)))/1.15 "Nanum Myeongjo", serif; color: #f3ead6; letter-spacing: .1em; text-shadow: 0 2px calc(5px * var(--k)) #000, 0 0 calc(16px * var(--k)) #000; } .gbar .gnm em { display: block; margin-top: calc(2px * var(--k)); font: normal clamp(calc(11px * var(--k)), .95vw, calc(15px * var(--k))) "Noto Sans KR", sans-serif; color: #c9bda2; letter-spacing: .16em; text-shadow: 0 1px 4px #000, 0 0 8px #000; }
 #gTags { position: absolute; inset: 0; pointer-events: none; } #gTags span { position: absolute; left: 0; top: 0; white-space: nowrap; font: 600 clamp(calc(11px * var(--k)), .82vw, calc(14px * var(--k))) "Noto Sans KR", sans-serif; color: #cfc6b2; text-shadow: 0 1px 3px #000, 0 0 6px #000, 0 0 2px #000; opacity: 0; transition: opacity .25s, color .2s; will-change: transform; } #gTags span.on { opacity: .86; } #gTags span.hv { color: #fff2cc; opacity: 1; }
-#gMake.g3h #gStageM canvas, #gMake.g3h #gStageM .grot { visibility: hidden; } #gMake.g3on #gStageM { pointer-events: none; } #gMake.g3on .gpanel { background-color: rgba(8, 7, 6, .78); }
+#gMake.g3h #gStageM canvas, #gMake.g3h #gStageM .grot { visibility: hidden; } #gMake.g3on #gStageM { touch-action: none; cursor: grab; } #gMake.g3on .gpanel { background-color: rgba(8, 7, 6, .78); }
 /* creation screen: worked materials (self-made plates and frames, sel3d/ui) in place of flat panels */
 #gate .gpanel { border: 1px solid transparent; border-radius: 0; background: linear-gradient(180deg, rgba(150,156,168,.10), rgba(0,0,0,.26)), url(sel3d/ui/slate.webp) 0 0 / calc(200px * var(--k)) auto; border-image: url(sel3d/ui/frame.webp) 40 / calc(20px * var(--k)) / calc(5px * var(--k)) round; box-shadow: 0 calc(10px * var(--k)) calc(30px * var(--k)) rgba(0,0,0,.75), inset 0 0 calc(46px * var(--k)) rgba(0,0,0,.72); }
 #gMake.g3on .gpanel { background-color: #0b0a09; }
@@ -1217,21 +1232,24 @@ body.pc #game { cursor: default; }
 <div class="modal" id="modal"><div class="dlg" id="dlg"></div></div>
 <div class="toast num stroke" id="toast"></div><div class="zban" id="zban"><b></b><i></i></div><div class="dps" id="dps"></div>
 <div id="gate"><div class="gbg"></div><div class="gvig"></div><div class="gvig2"></div><div class="gfog"></div><div class="gray"></div><canvas id="gfx"></canvas>
-<section class="gs" id="gTitle"><div id="gClosed" hidden style="position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:5px 16px;border:1px solid rgba(200,170,110,.55);background:rgba(10,8,6,.72);color:#d8c090;font-size:13px;letter-spacing:.12em;white-space:nowrap;z-index:3">비공개 개발 테스트</div><div class="gtap"><span>화면을 눌러 시작하세요</span><em>TOUCH TO START</em></div>
+<section class="gs" id="gTitle"><div id="gClosed" hidden><b>시험용 게임물 (베타 테스트)</b><small id="gClosedT">진행 내용은 정식 오픈 때 초기화돼요</small><button class="gbtn" type="button" data-g="note">시험 안내</button></div><div class="gtap"><span>화면을 눌러 시작하세요</span><em>TOUCH TO START</em></div>
  <form class="gpanel glog gin-up" id="gLogin" autocomplete="on"><i class="gk"></i><div class="gcrest"></div><div class="glh"><em>ACCOUNT LOGIN</em><h4>계정 로그인</h4></div>
   <label class="gin iu"><span>아이디</span><input id="gId" name="username" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="off" enterkeyhint="next" placeholder="영문·숫자 4~16자"></label>
   <label class="gin ip"><span>비밀번호</span><input id="gPw" name="password" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="current-password" maxlength="32" enterkeyhint="go" placeholder="비밀번호"><button type="button" class="geye" data-eye aria-label="비밀번호 보기" aria-pressed="false">보기</button></label>
   <div class="gchk"><label><input type="checkbox" id="gSaveId"> 아이디 저장</label><label><input type="checkbox" id="gAuto"> 자동 로그인</label></div>
   <p class="gmsg" id="gMsg"></p>
   <div class="gacts"><button class="gbtn pri" type="submit">로그인</button><div class="gor">처음 오셨나요?</div><button class="gbtn" type="button" data-g="toreg">계정 생성</button></div></form>
- <form class="gpanel glog gin-up" id="gReg" autocomplete="off" style="display:none"><i class="gk"></i><div class="gcrest"></div><div class="glh"><em>NEW ACCOUNT</em><h4>계정 생성</h4></div>
+ <form class="gpanel glog gin-up" id="gReg" autocomplete="off" style="display:none"><i class="gk"></i><div class="gcrest"></div><div class="glh"><em>NEW ACCOUNT</em><h4>계정 생성</h4></div><div class="gfl">
   <label class="gin iu"><span>아이디</span><input id="gRId" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="off" placeholder="영문·숫자 4~16자"></label>
   <label class="gin ip"><span>비밀번호</span><input id="gRPw" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="new-password" maxlength="32" placeholder="영문+숫자 6자 이상"><button type="button" class="geye" data-eye aria-label="비밀번호 보기" aria-pressed="false">보기</button></label>
   <label class="gin ip"><span>확인</span><input id="gRPw2" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="new-password" maxlength="32" placeholder="비밀번호 다시 입력"><button type="button" class="geye" data-eye aria-label="비밀번호 보기" aria-pressed="false">보기</button></label>
   <label class="gin ip" id="gRCodeL" hidden><span>초대 코드</span><input id="gRCode" autocomplete="off" maxlength="24" spellcheck="false" autocapitalize="characters" placeholder="받은 초대 코드"></label>
+  <label class="gin iu" id="gRByL" hidden><span>출생 연도</span><input id="gRBy" autocomplete="off" inputmode="numeric" maxlength="4" placeholder="예: 1990"></label></div>
+  <label class="gag" id="gRAg1L" hidden><input type="checkbox" id="gRAg1"><span id="gRAg1T"></span></label>
+  <label class="gag" id="gRAg2L" hidden><input type="checkbox" id="gRAg2"><span><a href="terms.html" target="_blank" rel="noopener">이용약관</a>과 <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>에 동의해요.</span></label>
   <p class="gmsg" id="gRMsg"></p>
   <div class="gacts"><button class="gbtn pri" type="submit">가입하기</button><button class="gbtn" type="button" data-g="tolog">돌아가기</button></div>
-  <p class="gnote">비밀번호는 암호화(PBKDF2)되어 이 기기에만 저장됩니다.</p></form></section>
+  <p class="gnote" id="gRNote">비밀번호는 암호화(PBKDF2)되어 이 기기에만 저장됩니다.</p></form></section>
 <section class="gs" id="gSrv"><div class="gpanel gin-up"><i class="gk"></i><div class="gcrest"></div><div class="glh"><em>SELECT REALM</em><h4>서버 선택</h4></div><div class="gsrv" id="gSrvL"></div>
  <div class="gacts"><button class="gbtn pri" type="button" data-g="srvgo">입장</button><button class="gbtn" type="button" data-g="logout">로그아웃</button></div></div></section>
 <section class="gs" id="gSel"><div class="ghead"><div class="gl"><button class="gbtn" type="button" data-g="tosrv">서버 변경</button><span id="gSrvN"></span></div><b>캐릭터 선택</b><div class="gr"><span class="gacc" id="gAcc"></span><button class="gbtn" type="button" data-g="logout">로그아웃</button></div></div>
@@ -1240,7 +1258,7 @@ body.pc #game { cursor: default; }
    <div class="gbar"><div class="gnm" id="gNmS"><b></b><em></em></div><button class="gbtn pri gbig" type="button" data-g="start" id="gStart">게임 시작</button></div></div>
   <div class="gpanel ginfo gin-up d2"><i class="gk"></i><div class="gscroll"><div id="gInfoH"></div><dl class="gdl" id="gInfo"></dl></div>
    <button class="gbtn sm" type="button" data-g="del" id="gDel">캐릭터 삭제</button></div></div></section>
-<section class="gs" id="gMake"><div id="g3d"></div><div class="ghead"><div class="gl"><button class="gbtn" type="button" data-g="tosel">◀ 돌아가기</button></div><b>캐릭터 생성</b><div class="gr"><span class="gacc" id="gAcc2"></span></div></div>
+<section class="gs" id="gMake"><div id="g3d"></div><div id="gVeil"><i></i><b></b></div><div class="ghead"><div class="gl"><button class="gbtn" type="button" data-g="tosel">◀ 돌아가기</button></div><b>캐릭터 생성</b><div class="gr"><span class="gacc" id="gAcc2"></span></div></div>
  <div class="gbody"><div class="gpanel gcls gin-up" id="gCls"><i class="gk"></i></div>
   <div class="gstage gin-up d1" id="gStageM"><canvas></canvas><div class="gnm"><b></b><em></em></div><div class="grot">◀ 끌어서 돌려 보기 ▶</div></div>
   <form class="gpanel ginfo gin-up d2" id="gMakeF" autocomplete="off"><i class="gk"></i><h4 id="gClsT" class="gct">기사</h4><div class="gscroll"><div class="grole" id="gRole"></div><p class="gdesc" id="gDesc"></p><div class="gstat" id="gStat"></div><div id="gKit"></div><div class="gart" id="gArtM"><img alt=""></div></div>
@@ -1249,7 +1267,11 @@ body.pc #game { cursor: default; }
    <button class="gbtn pri" type="submit">캐릭터 생성</button></form></div></section>
 <div id="gConf"><form class="gpanel" autocomplete="off"><i class="gk"></i><h4>캐릭터 삭제</h4><p id="gConfP"></p><label class="gin"><span>이름 확인</span><input id="gConfIn" maxlength="12" spellcheck="false"></label><p class="gmsg" id="gConfM"></p>
  <div class="grow"><button class="gbtn" type="button" data-g="confno">취소</button><button class="gbtn pri" type="submit">삭제</button></div></form></div>
-<div class="gfoot" id="gFoot"></div><div class="glegal" onclick="event.stopPropagation()"><a href="terms.html" target="_blank" rel="noopener">이용약관</a><i>·</i><a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></div><div class="gcut"></div></div>
+<div class="gfoot" id="gFoot"></div><div class="glegal" onclick="event.stopPropagation()"><a href="terms.html" target="_blank" rel="noopener">이용약관</a><i>·</i><a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a><span id="gLvL" hidden><i>·</i><a href="#" onclick="event.preventDefault(); ovLeave()">회원 탈퇴</a></span></div><div class="gcut"></div></div>
+<div class="ovt" id="ovN" hidden><div class="ovb" role="dialog" aria-label="시험 안내"><h4>시험 안내</h4><div id="ovNT"></div><div class="grow"><button class="gbtn pri" type="button" id="ovNX">확인했어요</button></div></div></div>
+<div class="ovt" id="ovL" hidden><div class="ovb" role="dialog" aria-label="회원 탈퇴"><h4>회원 탈퇴</h4><form id="ovLF" autocomplete="off"><p>탈퇴하면 계정, 모든 캐릭터, 아이템, 캐시가 바로 지워지고 <b>되살릴 수 없어요.</b> 본인인지 확인하려고 아이디와 비밀번호를 한 번 더 물어봐요.</p>
+ <label class="gin"><span>아이디</span><input id="ovLI" maxlength="16" spellcheck="false" autocapitalize="off" autocomplete="off"></label><label class="gin"><span>비밀번호</span><input id="ovLP" type="password" maxlength="64" autocomplete="off"></label><label class="gin"><span>확인</span><input id="ovLC" maxlength="8" spellcheck="false" autocomplete="off" placeholder="탈퇴 라고 적어 주세요"></label>
+ <p class="gmsg" id="ovLM" role="alert"></p><div class="grow"><button class="gbtn" type="button" id="ovLX">취소</button><button class="gbtn pri" type="submit" id="ovLB">탈퇴하기</button></div></form></div></div>
 <div id="wmap"><canvas id="wmapC"></canvas><div class="wt" id="wmapT">세계 지도</div><div class="wx"><button class="btn" id="wmapX">닫기</button></div><div class="wz"><button class="btn" id="wmapP">＋</button><button class="btn" id="wmapM">－</button><button class="btn" id="wmapH">◎</button></div></div><div id="fade"></div><div id="load"><b>하르벤 마을</b><i></i><span>마을을 불러오는 중…</span><u id="loadB"><s></s></u><em id="loadP">0%</em></div>
 <script>
 /* 시작 오류 표시: 화면이 검게 멈추면 원인을 화면에 보여 준다 */
@@ -1258,7 +1280,7 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=347"></script>
+<script src="audio.js?v=375"></script>
 <script>
 (() => {
 'use strict';
@@ -1267,7 +1289,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 374;
+const CELL = 80, AX = 40, AY = 60, V = 375;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1277,11 +1299,13 @@ const IMG = {}, $ = id => document.getElementById(id);
 // address of its folder's hash, so an update re-downloads only what changed (it used to be ?v=<build> on everything); blobOf cuts a file out of
 // its pack (one download for all of them, the pack kept for the next few files) or fetches it on its own. A local checkout has no pak.json: loose files, ?v=V
 let PAK = null; const PAKP = fetch('pak.json?v=' + V).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { if (j && j.p) { j.f = {}; for (const k in j.p) { let o = 0; for (const [f, n] of j.p[k][1]) { j.f[f] = [k, o, n]; o += n; } } PAK = j; } return PAK; });
-const AV = p => p + '?v=' + ((PAK && PAK.d[p.slice(0, Math.max(0, p.lastIndexOf('/')))]) || V);
+// PAK.a: files whose bytes are those of another file are published once (path -> the one kept) · PAK.l: files with a hash of their own (one new effect picture used to change the address of all of them)
+const AV = p => { p = PAK && PAK.a && PAK.a[p] || p; return p + '?v=' + ((PAK && (PAK.l && PAK.l[p] || PAK.d[p.slice(0, Math.max(0, p.lastIndexOf('/')))])) || V); };
+if (window.SND) SND.addr = p => PAKP.then(() => AV(p));
 const JQ = {}, getJ = p => JQ[p] || (JQ[p] = PAKP.then(() => fetch(AV(p))).then(r => r.ok ? r.json() : Promise.reject(p)));   /* each data file is read once per page: the second ask gets the same answer */
 const PKC = new Map(), MIME = { webp: 'image/webp', png: 'image/png', bin: 'application/octet-stream', json: 'application/json' };
-const blobOf = p => PAKP.then(() => { const e = PAK && PAK.f[p]; if (!e) return fetch(AV(p)).then(r => r.ok ? r.blob() : Promise.reject(p));
-  let q = PKC.get(e[0]); if (q) PKC.delete(e[0]); else { q = fetch(e[0] + '?v=' + PAK.p[e[0]][0]).then(r => r.ok ? r.blob() : Promise.reject(e[0])); q.catch(() => PKC.delete(e[0])); } PKC.set(e[0], q); if (PKC.size > 24) PKC.delete(PKC.keys().next().value);
+const blobOf = p => PAKP.then(() => { p = PAK && PAK.a && PAK.a[p] || p; const e = PAK && PAK.f[p]; if (!e) return fetch(AV(p)).then(r => r.ok ? r.blob() : Promise.reject(p));
+  let q = PKC.get(e[0]); if (q) PKC.delete(e[0]); else { q = fetch(e[0] + '?v=' + PAK.p[e[0]][0]).then(r => r.ok ? r.blob() : Promise.reject(e[0])); q.catch(() => PKC.delete(e[0])); } PKC.set(e[0], q); if (PKC.size > 32) PKC.delete(PKC.keys().next().value);
   return q.then(b => b.slice(e[1], e[1] + e[2], MIME[p.slice(p.lastIndexOf('.') + 1)] || '')); });
 // an <img> filled from blobOf (packed files have no address of their own)
 const blobImg = (im, p) => blobOf(p).then(b => { const u = URL.createObjectURL(b); const done = () => URL.revokeObjectURL(u); im.addEventListener('load', done, { once: true }); im.addEventListener('error', done, { once: true }); im.src = u; }, () => { if (im.onerror) im.onerror(); });
@@ -1347,6 +1371,7 @@ if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL
     const u = d.u[id] = { id, h: '', c: {}, srv: p.acc.srv || old.srv || null, last: p.acc.last || old.last || null, ct: old.ct || Date.now(), la: Date.now() };
     for (const c of p.chars) { keep.add(c.cid); (u.c[c.srv] = u.c[c.srv] || []).push(c.cid); (d.n[c.srv] = d.n[c.srv] || {})[c.nm.toLowerCase()] = c.cid;
       if (!dt[c.cid]) try { localStorage.setItem(ACC.ck(c.cid), c.data); } catch (e) {} }
+    try { localStorage.setItem('draen-h3' + ONL.sfx, typeof p.h3 === 'string' ? p.h3 : ''); } catch (e) {}
     try { if (p.zl != null) { const z0 = localStorage.getItem('draen-zl'); localStorage.setItem('draen-zl', String(+p.zl || 0)); if (ONL && String(+p.zl || 0) !== String(ZLOCK_SEEN())) ZLRL = 1; } } catch (e) {}
     let rl = 0; try { const nx = JSON.stringify(p.skc || {}); localStorage.setItem('draen-skc', nx); rl = typeof SKC_RAW === 'string' && nx !== SKC_RAW && localStorage.getItem('draen-skc') === nx; } catch (e) {}   /* 운영자가 스킬 설정을 바꿨다: 이 화면은 옛 값으로 열렸으니 한 번 다시 연다 (상점 목록 · 값 · 등급이 서버와 같아지게) */
     for (const srv in (old.c || {})) for (const cid of old.c[srv]) if (!keep.has(cid)) { try { localStorage.removeItem(ACC.ck(cid)); } catch (e) {} ONL.setDirty(cid, 0);
@@ -1354,7 +1379,10 @@ if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL
     ACC.put(d); for (const cid in dt) if (keep.has(cid)) ONL.push(cid); if ((rl || ZLRL) && !Object.keys(dt).some(c => keep.has(c))) location.reload(); },
   async me() { const r = await ONL.call('GET', '/me'); if (r.s === 200) { ONL.mirror(r.j); return 1; } return r.s; },
   meta(u, keep) { if (u && ONL.tok()) ONL.call('PUT', '/me', { srv: u.srv || null, last: u.last || null }, keep); },
-  mark(cid) { ONL.setDirty(cid, Date.now() + Math.random()); if (!ONL.tm) ONL.tm = setTimeout(() => { ONL.tm = 0; ONL.push(cid); }, 4000); },
+  // Every operation (a kill, a pick-up, a purchase) carries the whole save too, so the save is sent by itself only when 4 s have gone by since the server last got one (up: when, upC: whose):
+  // the server's copy is never older than before, but on a hunt, with an operation every few seconds, the same save no longer goes up twice
+  up: -1e9, upC: '', later(cid, ms) { ONL.tm = setTimeout(() => { ONL.tm = 0; const w = ONL.upC === cid ? 4000 - (performance.now() - ONL.up) : 0; if (w > 20) ONL.later(cid, w); else ONL.push(cid); }, ms); },
+  mark(cid) { ONL.setDirty(cid, Date.now() + Math.random()); if (!ONL.tm) ONL.later(cid, 4000); },
   // send one character's save; keep: the page is going away (a keepalive request, which browsers cap at 64 KB)
   async push(cid, keep) { let raw = null; try { raw = localStorage.getItem(ACC.ck(cid)); } catch (e) {} const v = ONL.dirty()[cid]; if (!raw || !v || !ONL.tok()) return;
     if (keep && raw.length > 60000) return;
@@ -1362,9 +1390,32 @@ if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL
     const r = await ONL.call('PUT', '/char/' + cid, '{"data":' + raw + '}', keep);
     if (r.s === 200) { if (ONL.dirty()[cid] === v) ONL.setDirty(cid, 0); ONL.lostT = 0; if (r.j && r.j.g && typeof svPut === 'function') svPut(cid, r.j.g); }
     else if (r.s === 404) ONL.setDirty(cid, 0);
+    else if (r.s === 403) { if (!ONL.lostT) { ONL.lostT = 1; if (typeof toast === 'function') toast('지금은 서버에 저장할 수 없어요'); } }
     else if (r.s === 401) { if (!ONL.lostT) { ONL.lostT = 1; if (typeof toast === 'function') toast('로그인이 만료되어 서버에 저장하지 못했어요. 다시 로그인해 주세요'); } }
     else if (!keep && ONL.dirty()[cid] && !ONL.tm) ONL.tm = setTimeout(() => { ONL.tm = 0; ONL.push(cid); }, r.s === 429 ? 8000 : 15000); },
   logout() { if (ONL.tok()) ONL.call('POST', '/logout', null, 1); ONL.setTok(null); } });
+// the test run (server/src/trial.js): what the operator decided, asked once at the start. Until the answer is here, or if none comes, the label shows and the cash shop stays shut
+const TRI = { v: null, p: null, err: { test_over: '시험 기간이 끝나서 지금은 접속할 수 없어요.', test_full: '참여 인원이 모두 차서 지금은 새로 가입할 수 없어요.', birth_need: '출생 연도를 네 자리 숫자로 적어 주세요. (예: 1990)', agree_need: '확인 칸을 모두 눌러 주세요.', master: '이 계정은 탈퇴할 수 없어요.' },
+  day: d => { const [y, m, n] = d.split('-'); return `${+y}년 ${+m}월 ${+n}일`; }, on: () => !TRI.v || !!TRI.v.on, shop: () => !ONL || !!(TRI.v && TRI.v.shop),
+  ask() { return ONL ? (TRI.p = ONL.call('GET', '/trial').then(r => { if (r.s === 200 && r.j && r.j.min != null) { TRI.v = r.j; TRI.show(); } return TRI.v; })) : Promise.resolve(null); },
+  show() { if (!ONL) return; const v = TRI.v || {}, $q = i => document.getElementById(i), on = TRI.on(); $q('gClosed').hidden = !on; $q('gLvL').hidden = false; $q('gReg').classList.add('onl'); for (const i of ['gRByL', 'gRAg1L', 'gRAg2L']) $q(i).hidden = false; $q('gRCodeL').hidden = v.inv === 0;
+    $q('gClosedT').textContent = v.over ? '시험 기간이 끝났어요' : (v.end ? TRI.day(v.end) + '까지 · ' : '') + '진행 내용은 정식 오픈 때 초기화돼요'; $q('gRNote').textContent = '비밀번호는 되돌릴 수 없게 암호화해서 서버에 저장해요.';
+    $q('gRAg1T').textContent = (v.min === 0 ? '' : v.min >= 19 ? '저는 청소년(18세 미만 또는 고등학생)이 아니고, ' : `저는 만 ${v.min || 14}세 이상이고, `) + (on ? '시험이 끝나면 모든 진행이 초기화된다는 안내를 확인했어요.' : '적은 내용이 사실이에요.');
+    if (v.inv === 0 && ACC.SRV[0]) { ACC.SRV[0].d = on ? '베타 테스트 · 정식 오픈 때 초기화돼요' : '지금 이곳에서 모험할 수 있어요'; ACC.SRV[0].tag = on ? '시험' : ''; }
+    $q('ovNT').innerHTML = `<p>지금은 정식 게임이 나오기 전에 문제를 찾기 위한 <b>시험용 게임물(베타 테스트)</b>이에요.${v.grade ? ` 신청 등급: <b>${v.grade === '19' ? '청소년이용불가' : v.grade + '세이용가'}</b>.` : ''}${v.start || v.end ? ` 시험 기간: <b>${v.start ? TRI.day(v.start) : ''} ~ ${v.end ? TRI.day(v.end) : ''}</b>.` : ''}</p>`
+      + '<h5>이용 방법</h5><ul><li>계정을 만들고 캐릭터를 고르면 바로 시작돼요.</li><li>휴대폰: 왼쪽을 끌어 움직이고, 오른쪽 단추로 공격과 스킬을 써요.</li><li>컴퓨터: 마우스로 움직이고 공격해요. 단축키는 설정에서 볼 수 있어요.</li></ul>'
+      + '<h5>주의 사항</h5><ul><li>오류가 나거나 점검으로 갑자기 멈출 수 있고, 수치와 내용이 바뀔 수 있어요.</li><li>무료로 운영해요. 결제는 없고, 캐시 상점은 시험 기간에 이용할 수 없어요.</li><li>이메일을 받지 않아서, 비밀번호를 잊으면 스스로 되찾을 수 없어요.</li></ul>'
+      + '<h5>초기화 안내</h5><ul><li>시험 중 모은 캐릭터, 아이템, 루엔, 캐시 등 <b>모든 진행은 정식 오픈 때 초기화돼요.</b></li></ul>'; },
+  // everything of this account that this device keeps (the server's part is gone already)
+  forget(id) { try { const d = ACC.db(), u = d.u[id]; if (u) for (const v in u.c || {}) for (const c of u.c[v]) { localStorage.removeItem(ACC.ck(c)); ONL.setDirty(c, 0); for (const k in d.n[v] || {}) if (d.n[v][k] === c) delete d.n[v][k]; } delete d.u[id]; ACC.put(d); if (localStorage.getItem('draen-saveid') === id) localStorage.removeItem('draen-saveid'); } catch (e) {} ONL.setTok(null); ACC.setSess(null); ACC.setAuto(null); } };
+function ovNote() { TRI.show(); document.getElementById('ovN').hidden = false; }
+function ovLeave() { if (!ONL) return; const g = i => document.getElementById(i), s = ACC.sess(); g('ovLI').value = (s && s.id) || g('gId').value || ''; g('ovLP').value = g('ovLC').value = ''; g('ovLM').textContent = ''; g('ovL').hidden = false; }
+if (ONL) { TRI.show(); TRI.ask(); const g = i => document.getElementById(i); g('ovNX').onclick = () => { g('ovN').hidden = true; }; g('ovLX').onclick = () => { g('ovL').hidden = true; g('ovLP').value = ''; };
+  for (const o of ['ovN', 'ovL']) for (const ev of ['keydown', 'keyup', 'click', 'pointerdown', 'pointerup', 'mousedown', 'touchstart', 'wheel']) g(o).addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Escape') g(o).hidden = true; });
+  g('ovLF').onsubmit = async e => { e.preventDefault(); const id = g('ovLI').value.trim().toLowerCase(), pw = g('ovLP').value, m = t => { g('ovLM').textContent = t; }; if (!id || !pw) return m('아이디와 비밀번호를 적어 주세요.'); if (g('ovLC').value.trim() !== '탈퇴') return m('확인 칸에 탈퇴 라고 적어 주세요.');
+    g('ovLB').disabled = true; m('지우는 중…'); const r = await ONL.call('POST', '/leave', { id, pw, ok: 1 }); g('ovLB').disabled = false;
+    if (r.s !== 200) return m(r.j.err === 'bad_login' || r.j.err === 'bad_id' ? '아이디 또는 비밀번호가 올바르지 않아요.' : TRI.err[r.j.err] || (r.j.err === 'locked' ? '여러 번 틀려서 잠시 잠겼어요. 1분 뒤에 다시 해 주세요.' : r.j.err === 'slow_down' ? '요청이 너무 잦아요. 잠시 뒤에 다시 해 주세요.' : '서버에 연결할 수 없어요. 잠시 뒤에 다시 해 주세요.'));
+    const c = S.cid, mine = c && S.acc === id; TRI.gone = mine ? 1 : 0; TRI.forget(id); g('ovLP').value = ''; g('ovLF').innerHTML = '<p>탈퇴가 끝났어요. 계정과 캐릭터를 모두 지웠어요. 그동안 함께해 주셔서 고마워요.</p>'; setTimeout(() => location.reload(), 2200); }; }
 // automated checks (?play=<number | character id>): a throwaway test account gets a new character of that kind and goes straight in
 { let pl = null; try { pl = new URLSearchParams(location.search).get('play'); } catch (e) {}
   if (pl != null && !ONL && !(ACC.sess() || {}).cid) { const d = ACC.db(), ch = ACC.IDS[+pl] || (ACC.IDS.indexOf(pl) >= 0 ? pl : ACC.IDS[0]);
@@ -1410,11 +1461,14 @@ if (!Array.isArray(S.off)) S.off = [];
 // saving is coalesced: a crowd dying under one spell used to write the whole save to storage twice per monster in a single frame
 // (80 writes for 40 kills, a visible hitch on phones). Now many save() calls in a row make one write, at most every 0.4 s; it is
 // written at once when the page is hidden or left, and before the save is read back (ACC.get)
-const SVQ = { q: 0, t: -1e9 }; function saveFlush() { if (!SVQ.q) return; SVQ.q = 0; SVQ.t = performance.now(); save0(); } window.__svFlush = saveFlush;
+const SVQ = { q: 0, t: -1e9, j: '', c: '', la: 0 }; function saveFlush() { if (!SVQ.q) return; SVQ.q = 0; SVQ.t = performance.now(); save0(); } window.__svFlush = saveFlush;
 const save = () => { if (SVQ.q) return; SVQ.q = 1; const w = 400 - (performance.now() - SVQ.t); if (w <= 0) Promise.resolve().then(saveFlush); else setTimeout(saveFlush, w); };
 const svGone = () => { saveFlush(); if (ONL && S.cid) ONL.push(S.cid, 1); };
 addEventListener('pagehide', svGone); document.addEventListener('visibilitychange', () => { if (document.hidden) svGone(); });
-const save0 = () => { if (!S.ch || !S.cid) return; if (WOK) wUpd(); S.la = Date.now(); try { if (POSOK && !P.dead && isFinite(P.x) && isFinite(P.z)) { S.px = +P.x.toFixed(2); S.pz = +P.z.toFixed(2); } } catch (e) {} try { if (ZN) S.zn = ZN.n; } catch (e) {} try { localStorage.setItem(ACC.ck(S.cid), JSON.stringify(NET_BASE ? Object.assign({}, S, NET_BASE) : S)); } catch (e) {} if (ONL) ONL.mark(S.cid); };
+const save0 = () => { if (!S.ch || !S.cid || TRI.gone) return; if (WOK) wUpd(); S.la = Date.now(); try { if (POSOK && !P.dead && isFinite(P.x) && isFinite(P.z)) { S.px = +P.x.toFixed(2); S.pz = +P.z.toFixed(2); } } catch (e) {} try { if (ZN) S.zn = ZN.n; } catch (e) {}
+  /* someone who only stands there has nothing new to save: the same save (all but the hour, la) is written, and sent, once a minute, not every four seconds */
+  const J = JSON.stringify(Object.assign({}, S, NET_BASE || null, { la: undefined })); if (J === SVQ.j && S.cid === SVQ.c && Math.abs(S.la - SVQ.la) < 60000) return;
+  try { localStorage.setItem(ACC.ck(S.cid), J.slice(0, -1) + ',"la":' + S.la + '}'); SVQ.j = J; SVQ.c = S.cid; SVQ.la = S.la; } catch (e) { SVQ.j = ''; } if (ONL) ONL.mark(S.cid); };
 // offline: Lv1~12 are set from bot play-throughs (tools/play/play1.js, a careful auto-hunting player of each class) so a level takes about 2 min at Lv1 growing steadily to
 // about 15 min at Lv10 (Lv10 after roughly 45 min); from Lv13 the formula (Lv20 21,900 · Lv30 53,400 · Lv45 130,000). Online keeps the server's curve until it is ported.
 const NEED0 = [0, 100, 300, 320, 600, 1800, 2000, 2400, 2900, 3000, 3400, 4500, 5800];   // the dip at Lv4 and the step at Lv5 even out the first quest rewards
@@ -2666,8 +2720,8 @@ function vdSet(v) { const g0 = S.vd ? (S.vd.g || 0) + S.vd.got.reduce((a, o) => 
   if (v && (v.g || 0) + v.got.reduce((a, o) => a + o.n, 0) > g0 && VDS.t) { toast('자판대 거래 성사!'); log('내 자판대에서 거래가 이루어졌습니다. 정산 · 보관함을 확인하세요.'); } }
 function vdDk() { const k = dlgKind; return k === 'vend' ? JSON.stringify(S.vd || null) : String(k).startsWith('lot:') ? JSON.stringify([VDS.by[+k.slice(4)] || null, S.vd || null]) : ''; }
 function vdSync(force) { if (!ONL || VDS.busy || (!force && Date.now() - VDS.t < 3000)) return; VDS.busy = 1;
-  svOp('vdls', {}).then(x => { VDS.busy = 0; if (!x.r) return; vdSet(x.r.vd); VDS.t = Date.now(); VDS.L = x.r.L; VDS.by = {}; for (const o of x.r.L) VDS.by[o.lot] = o;
-    const k = JSON.stringify([x.r.L.map(o => [o.lot, o.nm, o.sn, o.tier, o.ch, o.open]), S.vd ? [S.vd.lot, S.vd.tier, S.vd.nm] : 0]); if (k !== VDS.k) { VDS.k = k; mktBuild(); }
+  svStands(VDS.v).then(x => { VDS.busy = 0; if (!x.r) return; VDS.t = Date.now(); if (!x.r.same) { vdSet(x.r.vd); VDS.v = x.r.v; VDS.L = x.r.L; VDS.by = {}; for (const o of x.r.L) VDS.by[o.lot] = o; }
+    const k = JSON.stringify([VDS.L.map(o => [o.lot, o.nm, o.sn, o.tier, o.ch, o.open]), S.vd ? [S.vd.lot, S.vd.tier, S.vd.nm] : 0]); if (k !== VDS.k) { VDS.k = k; mktBuild(); }
     if ($('modal').classList.contains('on') && (dlgKind === 'vend' || String(dlgKind).startsWith('lot:'))) { const dk = vdDk(); if (dk !== VDS.dk && !$('vdPr') && !$('vdBp') && !(VD.tab === 'set' && dlgKind === 'vend')) { VDS.dk = dk; openDlg(dlgKind); } } }); }
 // one stand op: the server answers with my stand (vd) or the stand I traded with (st); then the window is drawn again
 function vdGo(op, a, ok) { return svOp(op, a).then(x => { if (x.err) { toast(VDERR[x.err] || SVERR[x.err] || '서버가 거절했어요'); VDS.t = 0; vdSync(1); return; }
@@ -3101,7 +3155,8 @@ function mobShD(id, r, dir) { const J = MOB[id]; let o = MIM[id]; if (!o) o = MI
   const get = k => { o.use[k] = clock; if (o.sp[k] !== undefined) return; o.sp[k] = null; blobOf(J.dir + (k >> 3) + '_' + (k & 7) + '.webp').then(b => createImageBitmap(b)).then(bm => { if (MIM[id] !== o || o.sp[k] !== null) { bm.close(); return; } o.sp[k] = bm; }).catch(() => setTimeout(() => { if (MIM[id] === o && o.sp[k] === null) delete o.sp[k]; }, 3000)); };
   for (const a in J.ka) get(J.ka[a].r * 8 + dir); const w = J.ka.walk.r * 8; get(w + (dir + 1) % 8); get(w + (dir + 7) % 8); return o.sp[r * 8 + dir] || null; }
 function mobSh(id) { let o = MIM[id]; const d = MOB[id]; if (!d) return null; if (d.split) { if (!o) o = MIM[id] = { im: [], sp: {}, use: {}, seen: clock }; o.seen = clock; return o.im; } if (!o) { o = MIM[id] = { im: [], seen: clock }; for (let r = 0, nr = Math.max(5, ...Object.values(d.ka).map(k => k.r + 1)); r < nr; r++) blobOf(d.dir + r + '.webp').then(b => createImageBitmap(b)).then(bm => { if (MIM[id] !== o) { bm.close(); return; } o.im[r] = bm; }).catch(() => {}); } o.seen = clock; return o.im; }
-function sweepMob() { if (clock - mimSweep < 3) return; mimSweep = clock; for (const m of mobs) if (m.kind === 'wolf' && Math.abs(m.x - P.x) + Math.abs(m.z - P.z) < 70) mobSh((MT[m.type] || MT.grey).spr); for (const k in MIM) { const sp = MIM[k].sp; if (sp) for (const i in sp) if (sp[i] && clock - MIM[k].use[i] > 12) { sp[i].close(); delete sp[i]; } } for (const k in MIM) if (clock - MIM[k].seen > 30) { for (const i in MIM[k].sp || {}) if (MIM[k].sp[i]) MIM[k].sp[i].close(); for (const b of MIM[k].im) if (b) b.close(); for (const tk in MIM[k].tint || {}) for (const b of MIM[k].tint[tk]) shut(b); delete MIM[k]; } }
+function sweepMob() { if (clock - mimSweep < 3) return; mimSweep = clock; for (const b of MSILC.keys()) if (!b.width) MSILC.delete(b);   /* the sheet has been let go: so are the silhouettes made from it */ for (const m of mobs) if (m.kind === 'wolf' && Math.abs(m.x - P.x) + Math.abs(m.z - P.z) < 70) mobSh((MT[m.type] || MT.grey).spr); for (const k in MIM) { const sp = MIM[k].sp; if (sp) for (const i in sp) if (sp[i] && clock - MIM[k].use[i] > 12) { sp[i].close(); delete sp[i]; } } for (const k in MIM) if (clock - MIM[k].seen > 30) mimDrop(k); }
+function mimDrop(k) { for (const i in MIM[k].sp || {}) if (MIM[k].sp[i]) MIM[k].sp[i].close(); for (const b of MIM[k].im) if (b) b.close(); for (const tk in MIM[k].tint || {}) for (const b of MIM[k].tint[tk]) shut(b); delete MIM[k]; }
 // frame time for walking at v m/s so the feet don't slide (the sheet's walk drift per cycle against the ground covered)
 function mobWalkMs(m, v) { const J = mobJ(m), run = mobRun(m, v), k = mobMoveKA(m, v); if (!J || !J.walk || !v) return k.ms; /* a spirit has no stride to keep on the ground: it drifts at its own slow pace however fast it travels */ if (J.float) return k.ms; const W = (run && J.run || J.walk)[m.dir], a = Math.hypot(W[0], W[1]) * CELL * HS * ((MT[m.type] || MT.grey).dsc || 1) / 192, b = Math.hypot(PPM * DSX[m.dir], PPM * SP * DSZ[m.dir]) * v; return Math.max(k.ms * 0.25, Math.min(k.ms * (run ? 3 : 2), a / b * 1000 / k.n)); }   // chasing = a quick walk (legs keep up with the ground, no gallop)
 // monster sheets are smooth renders (no pixel pass, tools/charsprite/pix2.py): scaled with filtering
@@ -3199,11 +3254,16 @@ const expMul = lv => { const d = S.lv - lv; return d >= 5 ? Math.max(0.1, 1 - 0.
 //   values (lv, exp, 루엔, bag, equipment, skills ...) and the client takes them over. Offline nothing here runs.
 const SVK = ['lv', 'exp', 'gold', 'gem', 'pot', 'scrW', 'scrA', 'bp', 'bag', 'eq', 'skl', 'bss', 'bx', 'cbl', 'cb', 'cbw', 'cdf', 'ttl', 'pets', 'qi', 'qa', 'qn', 'qGoal', 'kills', 'job', 'tpm'];
 const SV = { q: Promise.resolve(), n: 0, kq: [], kT: 0, tr: 0, trT: 0 };
-const SVERR = { compass: '그 던전의 마법나침반을 지녀야 합니다', tm_full: '더 기억할 수 없습니다', tm_bad: '그 자리로는 갈 수 없습니다', no_mark: '축복의 순간이동 주문서가 없습니다', no_book: '「변신의 서」를 가진 캐릭터만 쓸 수 있어요', bad_form: '변신할 수 없는 모습이에요', low_level: '레벨이 모자라요', gold: '루엔이 부족합니다', full: '가방이 가득 찼습니다', cash: '캐시가 부족해요', limit: '더 살 수 없는 상품이에요', not_sold: '상점에서 팔지 않는 물건이에요', no_scroll: '강화 주문서가 없습니다', mats: '재료가 부족합니다', max: '가방이 최대로 확장되었습니다', net: '서버와 연결되지 않아요. 잠시 뒤 다시 해 주세요', auth: '로그인이 만료되었어요. 다시 로그인해 주세요' };
+const SVERR = { shop_shut: '캐시 상점은 시험 기간에 이용할 수 없어요', compass: '그 던전의 마법나침반을 지녀야 합니다', tm_full: '더 기억할 수 없습니다', tm_bad: '그 자리로는 갈 수 없습니다', no_mark: '축복의 순간이동 주문서가 없습니다', no_book: '「변신의 서」를 가진 캐릭터만 쓸 수 있어요', bad_form: '변신할 수 없는 모습이에요', low_level: '레벨이 모자라요', gold: '루엔이 부족합니다', full: '가방이 가득 찼습니다', cash: '캐시가 부족해요', limit: '더 살 수 없는 상품이에요', not_sold: '상점에서 팔지 않는 물건이에요', no_scroll: '강화 주문서가 없습니다', mats: '재료가 부족합니다', max: '가방이 최대로 확장되었습니다', net: '서버와 연결되지 않아요. 잠시 뒤 다시 해 주세요', auth: '로그인이 만료되었어요. 다시 로그인해 주세요' };
 const svErr = r => toast(SVERR[r.err] || '서버가 거절했어요 (' + r.err + ')');
-function svOp(op, a) { if (!ONL || !S.cid) return Promise.resolve({ err: 'net' }); SV.n++; const cid = S.cid;
-  const p = SV.q.then(async () => { try { const r = await ONL.call('POST', '/op/' + cid, JSON.stringify({ op, a, data: S })); if (r.s === 200 && r.j) { if (r.j.g && S.cid === cid) svApply(r.j.g); return r.j; } return { err: r.s === 401 ? 'auth' : r.s === 429 ? 'slow' : 'net' }; } finally { SV.n--; } });
+function svOp(op, a) { if (!ONL || !S.cid) return Promise.resolve({ err: 'net' }); if (op !== 'pick') PKB = null;   /* what is asked for after this goes after it */ SV.n++; const cid = S.cid;
+  const p = SV.q.then(async () => { try { const t0 = performance.now(), r = await ONL.call('POST', '/op/' + cid, JSON.stringify({ op, a, data: S })); if (r.s === 200 && r.j) { ONL.up = t0; ONL.upC = cid; if (r.j.g && S.cid === cid) svApply(r.j.g); return r.j; } return { err: r.s === 401 ? 'auth' : r.s === 429 ? 'slow' : 'net' }; } finally { SV.n--; } });
   SV.q = p.catch(() => {}); return p; }
+// the stands of the market, asked every three seconds while one is in it: no save goes up, and the list comes only when something in it changed (v: the mark of the one here). In turn with the
+// operations, as before; a server that does not know the question yet is asked the old way
+function svStands(v) { if (!ONL || !S.cid) return Promise.resolve({ err: 'net' }); const cid = S.cid;
+  const p = SV.q.then(() => ONL.call('GET', '/stands/' + cid + (v ? '?v=' + v : ''))); SV.q = p.catch(() => {});
+  return p.then(r => r.s === 200 && r.j ? r.j : r.s === 404 && r.j.err === 'not_found' ? svOp('vdls', {}) : { err: 'net' }); }
 function svApply(g) { const lv0 = S.lv, pl = {}; for (const k in S.pets || {}) pl[k] = (S.pets[k] || {}).lv;
   for (const k of SVK) { if (g[k] != null) S[k] = g[k]; else if (/^(bx|cbl|kills|qn|qa|qi)$/.test(k)) S[k] = 0; else if (/^(cb|cdf|bss|skl|eq)$/.test(k)) S[k] = {}; else if (k === 'bag') S.bag = []; else if (k !== 'pets' && k !== 'bp' && k !== 'lv' && k !== 'exp' && k !== 'gold') delete S[k]; }
   S.gs = g.gs; ST = stats(); wUpd();
@@ -3227,13 +3287,18 @@ function gdWait(o, w) { o.g = 2; o.no = 1; o.gT = clock + w; setTimeout(() => { 
 function gdShow(m) { if (!Array.isArray(m.L)) return; const n0 = drops.length; for (const d of m.L.slice(0, 60)) if (d && (d.id === 'gold' || IT[d.id])) gdPut(d, +m.x, +m.z, 0); if (drops.length > n0) { SND.play('coins', +m.x, +m.z, 12); log(m.ty === 'pk' ? '쓰러진 모험가의 물건이 바닥에 떨어졌습니다. 누구나 주울 수 있습니다.' : `${(MT[m.ty] || {}).name || '우두머리'}의 전리품이 바닥에 떨어졌습니다. 가장 큰 피해를 준 쪽이 ${m.w | 0}초 동안 먼저 주울 수 있습니다.`); } }
 function gdTaken(m) { const i = drops.findIndex(q => q.sd === m.d); if (i >= 0) { const d = drops[i]; if (P.pick === d) P.pick = null; addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); drops.splice(i, 1); } }
 // picking up: the server hands the drop over (or says the bag is full / it is gone)
-function svPick(d, pet) { if (d.busy || !d.sd) return; d.busy = 1;
-  svOp('pick', { d: [d.sd] }).then(r => { d.busy = 0; const x = r.r && r.r.got && r.r.got[0], i = drops.indexOf(d); if (!x) { if (r.err) svErr(r); return; }
+// one's own drops asked for while an earlier request is still on its way go together in the next one (each used to be a request of its own, the whole save up and down for every coin).
+// A drop that lies there for everyone is still asked for by itself, at once
+let PKB = null; function svPick(d, pet) { if (d.busy || !d.sd) return; d.busy = 1;
+  if (!d.g && PKB && PKB.L.length < 60) { PKB.L.push([d, pet]); return; }
+  const b = { L: [[d, pet]], toJSON() { if (PKB === b) PKB = null; return { d: b.L.map(e => e[0].sd) }; } }; PKB = d.g ? null : b;   /* written out when its turn comes: from then on it is closed */
+  svOp('pick', b).then(r => { if (PKB === b) PKB = null; for (const e of b.L) e[0].busy = 0; const G = r.r && r.r.got; if (!G) { if (r.err) svErr(r); return; } b.L.forEach((e, i) => { if (G[i]) svGot(e[0], e[1], G[i]); }); }); }
+function svGot(d, pet, x) { const i = drops.indexOf(d);
     if (x.no === 'full') { d.no = 1; log(`${IT[d.id] ? IT[d.id].n : '물건'}을(를) 주울 수 없습니다. (가방 가득)`); return; }
     if (x.no === 'prio') { gdWait(d, x.w || 5); if (clock - (svPick.pT || -9) > 4) { svPick.pT = clock; toast(`먼저 주울 권리가 있는 사람이 있습니다 (${x.w | 0}초)`); } return; }
     if (x.no === 'far') return; if (i >= 0) drops.splice(i, 1); if (x.no) return;
     log(d.id === 'gold' ? `${pet ? '황금 여우가 루엔을 주워 왔습니다' : '루엔을 획득했습니다'}. (+${d.n.toLocaleString()})` : `${pet ? '황금 여우가 아이템을 주워 왔습니다' : '아이템을 획득했습니다'}. (${dropName(d)})`);
-    addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); SND.play('pickup', d.tx, d.tz, d.id === 'gold' ? 'gold' : 'item'); }); }
+    addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); SND.play('pickup', d.tx, d.tz, d.id === 'gold' ? 'gold' : 'item'); }
 function svPut(cid, g) { if (!S || S.cid !== cid || SV.n || (S.gs || 0) > (g.gs || 0)) return; svApply(g); }
 function svTrain() { SV.tr++; if (!SV.trT) SV.trT = setTimeout(() => { SV.trT = 0; const n = SV.tr; SV.tr = 0; svOp('train', { n }); }, 1000); }
 function gainExp(v) { const sh = sumExp(v); S.exp += v; log(`경험치를 획득했습니다. (${v}${sh ? ' · 소환수 ' + sh : ''})`); while (S.lv < LV_CAP && S.exp >= need(S.lv)) { S.exp -= need(S.lv); S.lv++; ST = stats(); P.hp = ST.maxHp; P.mp = ST.maxMp; log(`레벨이 올랐습니다! (Lv. ${S.lv})`); toast('LEVEL UP!'); addFx({ t: 'lvup', x: P.x, z: P.z, life: 1.4 }); for (const q of SUM) sumFit(q); baseLearn(); } save(); }
@@ -3713,8 +3778,9 @@ function jobAsk() { if (1 || NET || CID !== 'archer' || S.job || S.lv < 10 || P.
 let petKey = '';
 function petHud() { const el = $('petHud'); if (!el) return; const L = SUM, key = L.map(p => [p.sum, p.lv, p.stg, p.dead ? 0 : Math.ceil(p.hp / p.max * 50), Math.ceil(p.mp / p.mmax * 25), Math.floor(S.pets[p.sum].exp / petNeed(p.lv) * 25), FT === p ? 1 : 0].join()).join('|') + (FT && !FT.sum ? '|o' + (FT.name || '') : '');
   if (key === petKey) return; petKey = key;
-  el.innerHTML = L.map(p => `<button class="pf tap${FT === p ? ' on' : ''}${p.dead ? ' dead' : ''}" data-p="${p.sum}"><img src="${AV(`mobs/pet_${p.sum}_${p.stg ? 'a' : 'b'}/port.webp`)}" alt=""><span><b>Lv${p.lv} ${esc(p.name)}</b><i class="h"><u style="width:${p.dead ? 0 : Math.round(p.hp / p.max * 100)}%"></u></i><i class="m"><u style="width:${p.dead ? 0 : Math.round(p.mp / p.mmax * 100)}%"></u></i><i class="x"><u style="width:${Math.min(100, Math.round(S.pets[p.sum].exp / petNeed(p.lv) * 100))}%"></u></i></span></button>`).join('')
-    + (FT && !FT.sum ? `<button class="pf tap on" data-p=""><span><b>대상: ${esc(FT.name || '아군')}</b></span></button>` : ''); qpFit(); }
+  const h = L.map(p => `<button class="pf tap${FT === p ? ' on' : ''}${p.dead ? ' dead' : ''}" data-p="${p.sum}"><img src="${AV(`mobs/pet_${p.sum}_${p.stg ? 'a' : 'b'}/port.webp`)}" alt=""><span><b>Lv${p.lv} ${esc(p.name)}</b><i class="h"><u style="width:${p.dead ? 0 : Math.round(p.hp / p.max * 100)}%"></u></i><i class="m"><u style="width:${p.dead ? 0 : Math.round(p.mp / p.mmax * 100)}%"></u></i><i class="x"><u style="width:${Math.min(100, Math.round(S.pets[p.sum].exp / petNeed(p.lv) * 100))}%"></u></i></span></button>`).join('')
+    + (FT && !FT.sum ? `<button class="pf tap on" data-p=""><span><b>대상: ${esc(FT.name || '아군')}</b></span></button>` : ''), re = /<u style="width:([\d.]+%)"/g, f = h.replace(re, '<u');
+  if (f === el._f) { const W = [...h.matchAll(re)], U = el.getElementsByTagName('u'); for (let i = 0; i < W.length; i++) if (U[i].style.width !== W[i][1]) U[i].style.width = W[i][1]; return; } el._f = f; el.innerHTML = h; qpFit(); }   /* the bars alone changed: the panel and its pictures stay */
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#petHud .pf'); if (!b) return; const q = SUM.find(x => x.sum === b.dataset.p); if (q && !q.dead) ftPick(q); else if (!b.dataset.p) { FT = null; log('힐·버프 대상: 자신'); } });
 // the skill window's note under a summon skill: this animal's level, growth stage and what it is good at
 function petInfo(id) { const k = Object.keys(PETD).find(q => PETD[q].sk === id); if (!k) return ''; const D = PETD[k], st = S.pets[k] || { lv: 1, exp: 0 }, g = PSTG(st.lv), has = !!S.pets[k];
@@ -4377,7 +4443,9 @@ function zlSay() { if (clock < zlT) return; zlT = clock + 5; toast('아직 열�
 function wInit(w, props) { WORLD = w; WZL = new Uint8Array(w.zones.length + 2); w.zones.forEach((z, i) => { z.lk = zLock(z) ? 1 : 0; WZL[i + 1] = z.lk; }); for (const T of w.towns) T.lk = ZLOCK > 0 && ZLOCKT.includes(T.n) ? 1 : 0; for (const p of w.portals) { const z = w.zones.find(o => o.n === p.n); p.lk = z && z.lk ? 1 : 0; } WPR = props.props; WP = Object.values(props.props); WPH = props.ph || null; for (const p of WP) if (p.an) p.anP = p.an.map(n => props.props[n]).filter(Boolean); Object.assign(MT, w.mt); tankApply();   // an: frames the prop cycles (fluttering banners)
   /* who attacks first: bosses, elites, and a few hunters per ground (AGGK). Everything else waits to be hit, so a hunting ground no longer mobs the hero all at once */
   for (const k in MT) { const T = MT[k]; if (T.ag0 == null) T.ag0 = T.aggro || 0; if (!T.elite && !T.boss && !(T.lv > 10 && AGGK.test(T.name))) T.aggro = 0; }
-  for (const n of MATN) { const im = new Image(); im.onload = () => ARR++; blobImg(im, `world/m_${n}.webp`); PAT[n] = im; } }
+  for (const n of MAT0) matIm(n); setTimeout(() => MATN.forEach(matIm), 15000); }
+// the ground materials: those of the open country at once, the others (dungeons, ice, lava, town squares) when a block of ground wants them, or a little later
+const MAT0 = ['soil', 'grass', 'sand', 'rock', 'water', 'farm', 'swamp', 'litter'], matIm = n => { let im = PAT[n]; if (!im) { im = PAT[n] = new Image(); im.onload = () => ARR++; blobImg(im, `world/m_${n}.webp`); } return im; };
 // depth of a wide prop, strip by strip: the front edge of its footprint under each 32 px column (a house or a cliff is in front of you on one side, behind you on the other)
 // only built things are cut into depth strips (a walker passes along a long wall); rocks, crags and cliffs heap against each other and their strips
 // interleaved into vertical seams, so each is drawn whole at its own depth
@@ -4397,12 +4465,12 @@ function wGet(bi, bj) { const key = bi + ',' + bj; let b = WBLK.get(key); if (b)
 // props that give light at night: [radius m, flame height m, r, g, b]
 const LIGHTS = { brazier: [5, 1.5, 255, 170, 90], campfire: [6, 0.5, 255, 160, 80], forge: [8, 1.2, 255, 140, 70], lamp: [5.5, 3, 255, 210, 140], torch: [4.5, 2.6, 255, 170, 90], cavegate_volc: [7, 0.8, 255, 110, 60], minegate: [4, 2, 255, 190, 110], zn_furnace: [5.5, 1, 255, 140, 70], zn_waystone: [3.2, 1.6, 110, 210, 255], zn_gemtable: [3, 1.4, 255, 200, 130], zn_gemstand: [2.6, 1.2, 255, 200, 130], zn_pcamp: [3.6, 0.5, 255, 160, 80], zn_pcart: [3, 1.8, 255, 200, 130], zz_mk_lamp: [6.5, 3.4, 255, 205, 140], zz_mk_gate: [7.5, 3.6, 255, 190, 120] };
 const WQ = [];   // blocks whose files are in: set up one a frame, so a start with nine of them does not stall
-function wReady() { let b; while ((b = WQ.shift())) { if (WBLK.get(b.key) !== b) continue; wBuild(b); b.st = 1; if (WORLD.mkt && b.bi * WB >= WORLD.mkt.x0 && b.bj * WB >= WORLD.mkt.z0 && b.bi * WB < WORLD.mkt.x0 + (WORLD.mkt.w || WB) && b.bj * WB < WORLD.mkt.z0 + (WORLD.mkt.w || WB)) mktCells(); ARR++; return; } }
-function wBuild(b) { const ox = b.bi * WB, oz = b.bj * WB, o = b.o; b.x0 = sx(ox); b.y0 = sy(oz); b.x1 = sx(ox + WB); b.y1 = sy(oz + WB);
-  const bw = (b.x1 - b.x0) / NBIN, bh = (b.y1 - b.y0) / NBIN, cl = v => v < 0 ? 0 : v > NBIN - 1 ? NBIN - 1 : v; b.bins = Array.from({ length: NBIN * NBIN }, () => []); b.gb = Array.from({ length: NBIN * NBIN }, () => []); let q = 1e6;
+function wReady() { let b; while ((b = WQ.shift())) { if (WBLK.get(b.key) !== b) continue; if (!wBuild(b, b.bi === Math.floor(P.x / WB) && b.bj === Math.floor(P.z / WB) ? 1e9 : 4)) { WQ.unshift(b); return; } b.st = 1; if (WORLD.mkt && b.bi * WB >= WORLD.mkt.x0 && b.bj * WB >= WORLD.mkt.z0 && b.bi * WB < WORLD.mkt.x0 + (WORLD.mkt.w || WB) && b.bj * WB < WORLD.mkt.z0 + (WORLD.mkt.w || WB)) mktCells(); ARR++; return; } }
+// a few ms at a time (ms), going on where it stopped (b.wk); true when done. The block the hero stands in is done at once
+function wBuild(b, ms) { const T0 = performance.now(); const ox = b.bi * WB, oz = b.bj * WB, o = b.o; b.x0 = sx(ox); b.y0 = sy(oz); b.x1 = sx(ox + WB); b.y1 = sy(oz + WB);
+  const bw = (b.x1 - b.x0) / NBIN, bh = (b.y1 - b.y0) / NBIN, cl = v => v < 0 ? 0 : v > NBIN - 1 ? NBIN - 1 : v, k0 = b.wk || 0; let q = b.wq || 1e6; if (!k0) { b.bins = Array.from({ length: NBIN * NBIN }, () => []); b.gb = Array.from({ length: NBIN * NBIN }, () => []); b.lights = []; }
   const put = (arr, z, s, r, gk) => { const R = rectOf(s, r), it = { z, s, r, b: -1, k: 0, x0: R[0], x1: R[1], y0: R[2], y1: R[3], q: q++, m: 0, gk }; const i0 = cl(Math.floor((R[0] - b.x0) / bw)), i1 = cl(Math.floor((R[1] - b.x0) / bw)), j0 = cl(Math.floor((R[2] - b.y0) / bh)), j1 = cl(Math.floor((R[3] - b.y0) / bh)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) arr[j * NBIN + i].push(it);  return it; };
-  b.lights = [];
-  for (let k = 0; k + 2 < o.length; k += 3) { const p = WP[o[k]]; if (!p) continue; const z = oz + o[k + 2] / 16, X = sx(ox + o[k + 1] / 16), Y = sy(z), s = p.s;
+  for (let k = k0; k + 2 < o.length; k += 3) { if ((k & 255) === 0 && k > k0 && performance.now() - T0 > ms) { b.wk = k; b.wq = q; return false; } const p = WP[o[k]]; if (!p) continue; const z = oz + o[k + 2] / 16, X = sx(ox + o[k + 1] / 16), Y = sy(z), s = p.s;
     if (p.lt === undefined) p.lt = LIGHTS[p.b] || (/_torch_[xz]$/.test(p.b) ? LIGHTS.torch : 0); if (p.lt) b.lights.push([X, Y, p.lt]);
     // no two alike: every wild thing gets its own size from where it stands (built things keep theirs)
     if (p.jit === undefined) p.jit = p.c === 'tree' || p.c === 'bush' ? 0.36 : /^(stone|boulder|outcrop|pebbles|tuft|tall|fern|reed|flowers|shroom|stump|log|lily|thorns|basalt|snowdrift|bones)/.test(p.b) ? 0.42 : 0;
@@ -4411,10 +4479,10 @@ function wBuild(b) { const ox = b.bi * WB, oz = b.bj * WB, o = b.o; b.x0 = sx(ox
     if (p.sh) { const h = p.sh; put(b.gb, -1e9, [1000 + h[0], h[1], h[2], h[3], h[4], X + h[5] * f / WK, Y + h[6] * f / WK, WK / 2 / f], null, 1); }
     if (p.anP && p.anP.length > 1) { const it = put(b.bins, z, ss, null, 0); it.an = p.anP.map(q => [1000 + q.s[0], q.s[1], q.s[2], q.s[3], q.s[4], X + q.s[5] * f / WK, Y + q.s[6] * f / WK, WK / f]); it.ph = ((o[k + 1] * 7 + o[k + 2] * 13) & 1023) / 1024 * it.an.length; }
     else if (p.flat || p.c === 'floor' || (p.c === 'deco' && p.t < 1.3)) put(b.gb, z, ss, null, 2); else { const st = wStrips(p); if (st) for (const r of st) put(b.bins, z + r[2] * f, ss, r, 0); else put(b.bins, z, ss, null, 0); } }
-  b.o = null; }
+  b.o = null; return true; }
 // is there any of this ground material inside a rect of the block? (a chunk gets a moving-water layer only if water really lies in it)
 function wHasMat(b, m, gx0, gx1, gz0, gz1) { const i0 = Math.max(0, Math.floor((gx0 - b.bi * WB) * 2) - 1), i1 = Math.min(511, Math.ceil((gx1 - b.bi * WB) * 2) + 1), j0 = Math.max(0, Math.floor((gz0 - b.bj * WB) * 2) - 1), j1 = Math.min(511, Math.ceil((gz1 - b.bj * WB) * 2) + 1), M = b.M; for (let j = j0; j <= j1; j++) for (let i = i0, k = j * 512 + i0; i <= i1; i++, k++) if (M[k] === m) return true; return false; }
-function wMask(b, m) { let c = b.mask[m]; if (c) return c; c = b.mask[m] = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'), I = x.createImageData(512, 512), a = I.data, M = b.M; for (let k = 0; k < 262144; k++) if (M[k] === m) a[k * 4 + 3] = 255; x.putImageData(I, 0, 0); return c; }
+function wMask(b, m) { let c = b.mask[m]; if (c) return c; c = b.mask[m] = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'), I = x.createImageData(512, 512), a = new Uint32Array(I.data.buffer), M = b.M; for (let k = 0; k < 262144; k++) if (M[k] === m) a[k] = 0xff000000; x.putImageData(I, 0, 0); return c; }
 function wQuery(out, x0, x1, y0, y1, zmin, gnd) { for (const b of WBLK.values()) { if (b.st !== 1 || b.x1 + 1100 < x0 || b.x0 - 1100 > x1 || b.y1 + 500 < y0 || b.y0 - 1900 > y1) continue; const bw = (b.x1 - b.x0) / NBIN, bh = (b.y1 - b.y0) / NBIN, cl = v => v < 0 ? 0 : v > NBIN - 1 ? NBIN - 1 : v, A = gnd ? b.gb : b.bins;
     const i0 = cl(Math.floor((x0 - b.x0) / bw)), i1 = cl(Math.floor((x1 - b.x0) / bw)), j0 = cl(Math.floor((y0 - b.y0) / bh)), j1 = cl(Math.floor((y1 - b.y0) / bh));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const it of A[j * NBIN + i]) { if (it.m === stamp) continue; it.m = stamp; if (it.z > zmin && it.x1 > x0 && it.x0 < x1 && it.y1 > y0 && it.y0 < y1) out.push(it); } } }
@@ -4431,7 +4499,7 @@ function wTick() { if (!WORLD) return; wReady(); const bi = Math.floor(P.x / WB)
   if (clock > tpT && !P.dead) for (const p of WORLD.portals) if (Math.abs(p.p[0] - P.x) < p.r && Math.abs(p.p[1] - P.z) < p.r && Math.hypot(p.p[0] - P.x, p.p[1] - P.z) < p.r) { if (p.lk) { zlSay(); break; } teleport(p.to[0], p.to[1], p.n); break; }
   /* 잠긴 지역 안에 서 있다 (잠그기 전에 저장된 자리): 첫 마을로. 잠긴 지역의 가장자리에 닿으면 알려 준다 */
   { const k = wCell(P.x, P.z); if (k >= 0 && WZL[wcB.G[k]] === 1 && !P.dead) { const T = WORLD.towns[0], a = T.a || T.p; teleport(a[0], a[1], T.n); zlSay(); } else if (k >= 0 && P.goal && clock > zlT) for (const [dx, dz] of [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]]) { const q = wCell(P.x + dx, P.z + dz); if (q >= 0 && WZL[wcB.G[q]] === 1) { zlSay(); break; } } } }
-function teleport(x, z, name) { drops.length = 0; P.pick = null; P.x = x; P.z = z; P.goal = null; P.path = null; P.target = null; P.engage = false; P.talk = null; cam.fx = null; tpT = clock + 2.5; wcB = null; const f = $('fade'); if (f) { f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 650); } if (name) { toast(name); log(`${name}(으)로 이동했습니다.`); } SND.ui && SND.ui('open'); wTick(); }
+function teleport(x, z, name) { if (Math.hypot(x - P.x, z - P.z) > 150) farGone(); drops.length = 0; P.pick = null; P.x = x; P.z = z; P.goal = null; P.path = null; P.target = null; P.engage = false; P.talk = null; cam.fx = null; tpT = clock + 2.5; wcB = null; const f = $('fade'); if (f) { f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 650); } if (name) { toast(name); log(`${name}(으)로 이동했습니다.`); } SND.ui && SND.ui('open'); wTick(); }
 const ELDER = { '그라드 야영지': '장로 볼든', '네벨 마을': '장로 에스렌', '왕도 세리아': '장로 카딤', '베스카 마을': '장로 일다', '타른 전초기지': '장로 오르벡' };   /* 마을마다 다른 장로 */
 function wNpcs() { for (const T of WORLD.towns) for (const q of T.npcs) { const d = NPD && NPD[q[0]]; npcs.push({ kind: 'npc', id: q[0], name: q[0] === 'elder' && ELDER[T.n] || (d ? d.name : q[0]), x: q[1], z: q[2], anim: 'guard', t: Math.random() * 4000, r: 0.35, town: T.n }); }  mktBuild(); }
 // ---- chunk painting: ground colour, detail patterns per material, then the old town's own tiles feathered into it
@@ -4441,8 +4509,9 @@ function* wGroundG(x, ci, cj, wx0, wy0, wx1, wy1) { let ok = true; const gx0 = w
   for (let bj = Math.floor(gz0 / WB); bj <= Math.floor(gz1 / WB); bj++) for (let bi = Math.floor(gx0 / WB); bi <= Math.floor(gx1 / WB); bi++) { const b = wGet(bi, bj); if (b.st === 0) { ok = false; continue; } if (b.st !== 1) continue;
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = UI.pc ? 'high' : 'medium'; x.drawImage(b.g, b.x0 - e, b.y0 - e, b.x1 - b.x0 + 2 * e, b.y1 - b.y0 + 2 * e); yield;
     const rx0 = Math.max(wx0, b.x0), ry0 = Math.max(wy0, b.y0), rx1 = Math.min(wx1, b.x1), ry1 = Math.min(wy1, b.y1); if (rx1 <= rx0 || ry1 <= ry0) continue;
+    for (const m of b.mats) if (m === 8) matIm('lava');
     if (lowFx()) continue;   // lowest quality: the block's painted ground alone, without the blended close-up texture passes (the costliest part of a new chunk)
-    for (const m of b.mats) { const n = MATN[m], im = PAT[n]; if (!im || m === 7 || m === 8 || !wHasMat(b, m, gx0, gx1, gz0, gz1)) continue;   // water and lava move: drawFluid; a material that does not reach this chunk costs nothing
+    for (const m of b.mats) { if (m === 7 || m === 8 || !wHasMat(b, m, gx0, gx1, gz0, gz1)) continue; const n = MATN[m], im = matIm(n);   // water and lava move: drawFluid; a material that does not reach this chunk costs nothing
       if (!im.complete || !im.naturalWidth) { ok = false; continue; } const t = wTmp(); t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, S2, S2); t.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS);
       // a tile drawn at twice the detail (1024 px wide) still covers its 19.08 m of ground
       t.fillStyle = PATP[n] || (PATP[n] = t.createPattern(im, 'repeat'), im.naturalWidth > 512 && PATP[n].setTransform && PATP[n].setTransform(new DOMMatrix([512 / im.naturalWidth, 0, 0, 512 / im.naturalWidth, 0, 0])), PATP[n]); t.fillRect(rx0 - e, ry0 - e, rx1 - rx0 + 2 * e, ry1 - ry0 + 2 * e); t.globalCompositeOperation = 'destination-in'; t.imageSmoothingEnabled = true; t.drawImage(wMask(b, m), b.x0 - e, b.y0 - e, b.x1 - b.x0 + 2 * e, b.y1 - b.y0 + 2 * e);   /* e: the mask overlaps the next block by a pixel, or a hairline of bare ground shows on the seam */
@@ -4486,18 +4555,26 @@ function ctext(c, t, X, Y, font, fs, fill) { const key = font + '|' + fill + '|'
 let SC = 2, VW = 0, VH = 0, DPR = 1, FD = 1, K = 4, ZOOM = 0.5;   // K = device pixels per world pixel
 // Render resolution. A phone screen has 3 device pixels per CSS pixel: drawing every one of them (two full-screen canvases) is what makes it lag.
 // The game draws inside a pixel budget instead; on "자동" the budget is cut whenever frames keep running long, and the cut is remembered for the next visit.
-const GQ = { key: 'rpg_gq', v: 0, auto: 1, N: ['자동', '높음', '보통', '낮음'], B: [0, 1, 0.6, 0.36], n: 0, s: 0, hold: 6 };
+const GQ = { key: 'rpg_gq', v: 0, auto: 1, N: ['자동', '높음', '보통', '낮음'], B: [0, 1, 0.6, 0.36], n: 0, s: 0, hold: 6, a0: 0, q0: 1, no: 0 };
 try { GQ.v = (+localStorage.getItem(GQ.key) || 0) & 3; GQ.auto = Math.min(1, Math.max(0.4, (+localStorage.getItem(GQ.key + 'a') || 1) * 1.25)); } catch (e) {}
 function dprOf() { const d = devicePixelRatio || 1, bud = (UI.pc ? 4.4e6 : 1.2e6) * (GQ.v ? GQ.B[GQ.v] : GQ.auto); return Math.max(Math.min(1, d), Math.min(3, d, Math.round(Math.sqrt(bud / (innerWidth * innerHeight)) * 8) / 8)); }
 const lowFx = () => GQ.v === 3 || (!GQ.v && GQ.auto < 0.45);   // 낮음, or 자동 that has had to go all the way down: no cloud shadows or glows
 // effect detail (FXQ, 0.3..1): when frames run slow the spells thin their particles (dust, sparks, snow, streaks) within half a second,
 // and fill back in when there is room again; the screen resolution is left alone while big spells are on screen (a burst of spells
 // used to lower it for good, and the resize itself was a hitch)
-let FXQ = 1; const FQ = { s: 0, n: 0 }; const nq = n => Math.max(1, Math.round(n * FXQ * CRW));
-function fxqTick(ms) { if (ms > 250) return; FQ.s += ms; if (++FQ.n < 24) return; const a = FQ.s / FQ.n; FQ.s = FQ.n = 0; if (a > 21) { if (GHQ > 0 && ghN()) GHQ = Math.max(0, GHQ - 0.5); else FXQ = Math.max(0.3, FXQ * (a > 30 ? 0.7 : 0.85)); } else if (a < 17.5) { if (FXQ < 1) FXQ = Math.min(1, FXQ + 0.06); else GHQ = Math.min(1, GHQ + 0.1); } }   /* 느려지면 남의 스킬 효과부터 줄이고(GHQ), 그래도 느릴 때만 내 것(FXQ)을 줄인다 */
+/* A phone saving its battery (an iPhone in Low Power Mode) shows 30 frames a second however little there is to draw. That used to pass for a slow game: spells were thinned to a third and
+   the picture coarsened, for nothing, and the coarser picture was remembered. Now each cut is held against what it was made for: when everything has been cut and the frames come no
+   faster, it is undone. FQ.cap: the screen itself goes at 30 (slow then means slower than that) · no: not judged so again before this */
+let FXQ = 1; const FQ = { s: 0, n: 0, cap: 0, k: 0, no: 0 }; const nq = n => Math.max(1, Math.round(n * FXQ * CRW));
+function fxqTick(ms) { if (ms > 250) return; FQ.s += ms; if (++FQ.n < 24) return; const a = FQ.s / FQ.n; FQ.s = FQ.n = 0;
+  if (FQ.cap && (a > 38 || a < 25)) { FQ.cap = 0; if (a > 38) FQ.no = clock + 600; }
+  if (a > (FQ.cap ? 38 : 21)) { if (GHQ > 0 && ghN()) GHQ = Math.max(0, GHQ - 0.5); else FXQ = Math.max(0.3, FXQ * (a > 30 ? 0.7 : 0.85)); if (FXQ <= 0.3 && a > 31 && a < 36 && clock > FQ.no) { if (++FQ.k >= 8) { FQ.k = 0; FQ.cap = 1; FXQ = GHQ = 1; } } else FQ.k = 0; }
+  else if (a < (FQ.cap ? 36 : 17.5)) { FQ.k = 0; if (FXQ < 1) FXQ = Math.min(1, FXQ + 0.06); else GHQ = Math.min(1, GHQ + 0.1); } }   /* 느려지면 남의 스킬 효과부터 줄이고(GHQ), 그래도 느릴 때만 내 것(FXQ)을 줄인다 */
 const bigFx = () => SOBJ.some(o => o.t === 'hole' || o.t === 'bliz' || o.t === 'pillar' || o.t === 'tornado') || fx.some(o => o.t === 'judge' || o.t === 'meteor' || o.t === 'mshow');
 function gqTick(ms) { fxqTick(ms); if (GQ.v || clock < GQ.hold || ms > 250 || bigFx()) { GQ.n = GQ.s = 0; return; } GQ.s += ms; if (++GQ.n < 90) return; const avg = GQ.s / GQ.n; GQ.n = GQ.s = 0;
-  if (avg > 30 && GQ.auto > 0.4) { const was = DPR; GQ.auto = Math.max(0.4, GQ.auto * 0.8); try { localStorage.setItem(GQ.key + 'a', GQ.auto.toFixed(3)); } catch (e) {} resize(); GQ.hold = clock + (DPR === was ? 1 : 5); } }
+  if (avg <= 30) GQ.a0 = 0;   /* fast enough: a cut made for it stays */
+  else if (GQ.auto <= 0.4 && GQ.a0 && avg > GQ.a0 * 0.9) { GQ.auto = GQ.q0; GQ.a0 = 0; GQ.no = clock + 3600; try { localStorage.setItem(GQ.key + 'a', GQ.auto.toFixed(3)); } catch (e) {} resize(); GQ.hold = clock + 5; }   /* cut to the bottom and no faster: it was never the number of pixels */
+  else if (GQ.auto > 0.4 && clock > GQ.no) { if (!GQ.a0) { GQ.a0 = avg; GQ.q0 = GQ.auto; } const was = DPR; GQ.auto = Math.max(0.4, GQ.auto * 0.8); try { localStorage.setItem(GQ.key + 'a', GQ.auto.toFixed(3)); } catch (e) {} resize(); GQ.hold = clock + (DPR === was ? 1 : 5); } }
 // PC hotbar: centred, but moved right of the chat box when the two would overlap (and kept on screen)
 function dockFit() { const a = document.querySelector('.act'), c = document.querySelector('.chat'); if (!a) return; a.style.left = ''; if (!UI.pc || !c) return;
   const ra = a.getBoundingClientRect(), rc = c.getBoundingClientRect(); if (ra.left >= rc.right + 12) return;
@@ -4513,7 +4590,8 @@ function resize() {
   fc.width = Math.round(innerWidth * FD); fc.height = Math.round(innerHeight * FD); fc.style.width = innerWidth + 'px'; fc.style.height = innerHeight + 'px';
   const mc = $('mini'); mc.width = Math.round(mc.clientWidth * DPR); mc.height = Math.round(mc.clientHeight * DPR);
 }
-addEventListener('resize', resize);
+addEventListener('resize', () => { const k = [innerWidth, innerHeight, devicePixelRatio].join(); if (k !== RSZ.k) { RSZ.k = k; resize(); } });   /* some browsers tell of one change several times: every canvas is made anew each time */
+const RSZ = { k: '' };
 const toScr = (x, z, h) => [(sx(x) - cam.x) * SC, (sy(z, h) - cam.y) * SC];
 
 // ---- town: ground tiles (loaded around the view), sprites cut in vertical runs that each carry their own depth key ----
@@ -4540,24 +4618,25 @@ function query(x0, x1, y0, y1, zmin, opaque) { stamp++; const out = [];
   if (WORLD) wQuery(out, x0, x1, y0, y1, zmin, 0);
   return out.sort((a, b) => a.z - b.z || a.q - b.q); }
 function* chunkGen(ci, cj, c) { const cv = c.cv, x = cv.getContext('2d'), S2 = CS + PAD * 2, seq = ARR; let ok = true;
+  const long = () => performance.now() - CSTEP > 2;   /* a step ends after 12 pictures or 2 ms, whichever is first: twelve big ones (houses, trees) took a frame of their own */
   const wx0 = (ci * CS - PAD) / K, wy0 = (cj * CS - PAD) / K, wx1 = ((ci + 1) * CS + PAD) / K, wy1 = ((cj + 1) * CS + PAD) / K, T = MAP.tiles.T;   // a margin past the edges, so edge pixels sample the art as the screen would
   x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.fillStyle = WORLD ? (wx0 > sx(6000) ? '#000' : '#224e68') : '#1d2a12'; x.fillRect(0, 0, S2, S2); x.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS);
   if (WORLD) { if (!(yield* wGroundG(x, ci, cj, wx0, wy0, wx1, wy1))) ok = false; if (wx1 > 0 && wx0 < MAP.W && wy1 > 0 && wy0 < MAP.H) { if (!wOldTiles(x, ci, cj, wx0, wy0, wx1, wy1)) ok = false; yield; }
-    x.imageSmoothingEnabled = false; stamp++; const G = []; wQuery(G, wx0, wx1, wy0, wy1, -2e9, 1); G.sort((a, b) => a.gk - b.gk || a.z - b.z || a.q - b.q); let n = 0; for (const it of G) { if (!drawSp(it, x)) ok = false; if (++n % 12 === 0) yield; } yield; }   // shadows, then the low things lying on the ground
+    x.imageSmoothingEnabled = false; stamp++; const G = []; wQuery(G, wx0, wx1, wy0, wy1, -2e9, 1); G.sort((a, b) => a.gk - b.gk || a.z - b.z || a.q - b.q); let n = 0; for (const it of G) { if (!drawSp(it, x)) ok = false; if (++n % 12 === 0 || long()) yield; } yield; }   // shadows, then the low things lying on the ground
   else { x.imageSmoothingEnabled = false; for (const [tx, ty] of MAP.tiles.list) { const X = tx * T, Y = ty * T; if (X + T < wx0 || X > wx1 || Y + T < wy0 || Y > wy1) continue; const im = tileImg(tx, ty); if (im) x.drawImage(im, X, Y, T, T); else ok = false; } }
-  x.imageSmoothingEnabled = false; const Q = query(wx0, wx1, wy0, wy1, -1e9); { let n = 0; for (const it of Q) { if (!drawSp(it, x)) ok = false; if (++n % 10 === 0) { yield; x.imageSmoothingEnabled = false; } } } yield;
+  x.imageSmoothingEnabled = false; const Q = query(wx0, wx1, wy0, wy1, -1e9); { let n = 0; for (const it of Q) { if (!drawSp(it, x)) ok = false; if (++n % 10 === 0 || long()) { yield; x.imageSmoothingEnabled = false; } } } yield;
   // moving water / lava: a mask of the fluid in this chunk, less whatever stands or lies in it
   c.fm = null; const fgx0 = wx0 / PPM + X0, fgx1 = wx1 / PPM + X0, fgz0 = (wy0 / PPM - TOP) / SP, fgz1 = (wy1 / PPM - TOP) / SP; if (WORLD) for (const m of [7, 8]) { let y = null; for (const b of WBLK.values()) { if (b.st !== 1 || !b.mats.includes(m) || b.x1 < wx0 || b.x0 > wx1 || b.y1 < wy0 || b.y0 > wy1 || !wHasMat(b, m, fgx0, fgx1, fgz0, fgz1)) continue;
       if (!y) { const cv = document.createElement('canvas'); cv.width = cv.height = S2; y = cv.getContext('2d'); y.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS); y.imageSmoothingEnabled = true; (c.fm || (c.fm = {}))[m] = cv; }
       y.drawImage(wMask(b, m), b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); }
-    if (y) { y.globalCompositeOperation = 'destination-out'; y.imageSmoothingEnabled = false; stamp++; const G = []; wQuery(G, wx0, wx1, wy0, wy1, -2e9, 1); let n = 0; for (const it of G) if (it.gk !== 1) { drawSp(it, y); if (++n % 12 === 0) { yield; y.globalCompositeOperation = 'destination-out'; y.imageSmoothingEnabled = false; } } for (const it of Q) { drawSp(it, y); if (++n % 12 === 0) { yield; y.globalCompositeOperation = 'destination-out'; y.imageSmoothingEnabled = false; } } y.globalAlpha = 1;
+    if (y) { y.globalCompositeOperation = 'destination-out'; y.imageSmoothingEnabled = false; stamp++; const G = []; wQuery(G, wx0, wx1, wy0, wy1, -2e9, 1); let n = 0; for (const it of G) if (it.gk !== 1) { drawSp(it, y); if (++n % 12 === 0 || long()) { yield; y.globalCompositeOperation = 'destination-out'; y.imageSmoothingEnabled = false; } } for (const it of Q) { drawSp(it, y); if (++n % 12 === 0 || long()) { yield; y.globalCompositeOperation = 'destination-out'; y.imageSmoothingEnabled = false; } } y.globalAlpha = 1;
       if (MAP.nosurf) { y.fillStyle = '#000'; for (const pl of MAP.nosurf) { y.beginPath(); pl.forEach((q, k) => k ? y.lineTo(sx(q[0]), sy(q[1])) : y.moveTo(sx(q[0]), sy(q[1]))); y.closePath(); y.fill(); } }   /* the jetty deck is ground paint: no moving water over it */ } }
   c.ok = ok; c.inb = INSIDE; c.at = clock; c.seq = seq; }
-function buildChunk(ci, cj, c) { const g = chunkGen(ci, cj, c); while (!g.next().done); }
+function buildChunk(ci, cj, c) { CSTEP = Infinity; const g = chunkGen(ci, cj, c); while (!g.next().done); }
 // a look-ahead chunk (just off screen) is painted a few ms a frame, into a canvas of its own that joins CHUNKS when done: one chunk used to cost a
 // whole 20-40 ms frame of its own, felt as a hitch every few steps of a walk. Needed on screen before it is done, it is finished at once
-let CJOB = null;
-function cjobRun(ms) { const J = CJOB; if (!J) return; const t = performance.now(); while (true) { if (J.g.next().done) { CJOB = null; CHUNKS.set(J.k, J.c); CWAIT.delete(J.k); return; } if (performance.now() - t > ms) return; } }
+let CJOB = null, CSTEP = 0;
+function cjobRun(ms) { const J = CJOB; if (!J) return; const t = performance.now(); while (true) { CSTEP = performance.now(); if (J.g.next().done) { CJOB = null; CHUNKS.set(J.k, J.c); CWAIT.delete(J.k); return; } if (performance.now() - t > ms) return; } }
 let FLT = null;
 function drawFluid(T0x, T0y) { if (!WORLD) return; const i0 = Math.floor(cam.x * K / CS), i1 = Math.floor((cam.x + VW) * K / CS), j0 = Math.floor(cam.y * K / CS), j1 = Math.floor((cam.y + VH) * K / CS), t = performance.now() / 1000, GW = gc.width, GH = gc.height;
   for (const m of [7, 8]) { const im = PAT[MATN[m]]; if (!im || !im.complete || !im.naturalWidth) continue; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const C = [];
@@ -4637,7 +4716,7 @@ setInterval(() => { if (STALE || document.hidden) return; if (KEEP.reg) KEEP.reg
 // Addresses carry the hash of the bytes (pak.json), so an update re-downloads only what changed, and sw.js drops what the new build no longer uses.
 const KEEP = { C: 'draen-files-1', key: 'rpg-keep', on: 0, run: 0, stop: 0, n: 0, N: 0, all: 0, done: '', sz: 0, reg: null,
   start() { if (!('serviceWorker' in navigator) || !window.caches) return; PAKP.then(p => { if (!p) return;   /* a local checkout has no file hashes: nothing may be kept there */
-    navigator.serviceWorker.register('sw.js').then(r => { KEEP.reg = r; return navigator.serviceWorker.ready; }).then(r => { KEEP.on = 1; if (r.active) r.active.postMessage({ t: 'keep', V, v: [...new Set([...Object.values(p.d), ...Object.values(p.p).map(e => e[0])])] });
+    navigator.serviceWorker.register('sw.js').then(r => { KEEP.reg = r; return navigator.serviceWorker.ready; }).then(r => { KEEP.on = 1; if (r.active) r.active.postMessage({ t: 'keep', V, v: [...new Set([...Object.values(p.d), ...Object.values(p.l || {}), ...Object.values(p.p).map(e => e[0])])] });
       try { KEEP.all = localStorage.getItem(KEEP.key) === 'all' ? 1 : 0; } catch (e) {} setTimeout(() => { if (KEEP.wifi()) KEEP.pull(KEEP.all); }, 25000); }).catch(() => {}); }); },
   /* by itself only on a line known not to be mobile data: the browser says wifi/ethernet, or (where it cannot say, as desktop browsers) the device is not a phone or tablet. A phone that cannot say (Firefox on Android, any iPhone) waits for the button. */
   wifi() { const c = navigator.connection; if (c && c.saveData) return false; if (c && c.type) return c.type === 'wifi' || c.type === 'ethernet'; return !(INST.ios || /Android|Mobile|Tablet/i.test(navigator.userAgent)); },
@@ -4677,6 +4756,8 @@ if (HW.__SH) { window.__inst = e => { INST.ev = e; if (e) INST.card(); else { IN
 if (INST.ios) setTimeout(() => INST.card(), 1500);
 // atlas pages not needed for a while are let go (each decoded page is 16 MB); they come back from the cache when the hero returns
 const imDrop = im => { im.gone = 1; if (im.bm) { im.bm.close(); im.bm = null; } if (im.ou) { URL.revokeObjectURL(im.ou); im.ou = null; } im.blob = null; };
+// a jump far away: the unpacked pictures of the place left behind go at once, behind the fade, instead of 8 to 30 s later beside those of the new place (the packed files stay, so coming back only unpacks them)
+function farGone() { for (const L of [PG, Object.values(TILES)]) for (const im of L) if (im && im.bm) { im.bm.close(); im.bm = null; } for (const k in MIM) mimDrop(k); }
 const bmOld = im => { if (im.bm && clock - im.bu > 8) { im.bm.close(); im.bm = null; } };
 function releasePages() { for (const k in TILES) { if (clock - (TILES[k].u || 0) > 40) { imDrop(TILES[k]); delete TILES[k]; } else bmOld(TILES[k]); }
   for (let i = 0; i < PG.length; i++) { if (PG[i] && clock - (PGT[i] || 0) > 40) { imDrop(PG[i]); PG[i] = null; } else if (PG[i]) bmOld(PG[i]); if (PGA[i] && clock - PGA[i].u > 120) PGA[i] = null; }
@@ -4713,15 +4794,18 @@ function drawSpR(it, R, c) { const s = anS(it), pg = spImg(s, 1); if (!pg) retur
 // The surf along the baked waterline: each wave's swash runs up the sand and drains back (fast up, slow down, a different reach every wave),
 // leaving a dark wet sheen and a line of lace at its high point; swell lines roll in from offshore and break into it; glints wink in the shallows.
 // Drawn at the art's own pixel size into a view-sized canvas and blitted unsmoothed, so it reads as 2D pixel water, not a smooth overlay.
-let SEA = null;
+let SEA = null; const SEAM = 12;
 const hsh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 // rocks standing in the surf are part of the painted ground, so the surf would be drawn across them: wherever the strip around the waterline
 // is blocked (a rock sits there) the surf fades out along the shore (SQ: 1 = open beach, 0 = rock)
 function drawSea() { const sh = MAP.shore; if (!sh || !sh.length) return; const ws = MAP.ws || 1.4, M = 320;
   let i0 = -1, i1 = -1; for (let i = 0; i < sh.length; i += 4) { const X = sx(sh[i][0]), Y = sy(sh[i][1]); if (X > cam.x - M && X < cam.x + VW + M && Y > cam.y - M && Y < cam.y + VH + M) { if (i0 < 0) i0 = i; i1 = i; } }
   if (i0 < 0) return; i0 = Math.max(0, i0 - 4); i1 = Math.min(sh.length - 1, i1 + 4);
-  const W = Math.ceil(VW) + 2, H = Math.ceil(VH) + 2; if (!SEA || SEA.width !== W || SEA.height !== H) { SEA = document.createElement('canvas'); SEA.width = W; SEA.height = H; SEA.x = SEA.getContext('2d'); }
-  const c = SEA.x, ox = Math.floor(cam.x), oy = Math.floor(cam.y), PX = MAP.PPM * ws; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); c.lineCap = 'round'; c.lineJoin = 'round';
+  /* the surf is some four hundred brush strokes, near the shore the dearest thing on the screen. It creeps a third of a pixel a frame, so it is painted thirty times a second (never
+     less: at 30 frames a second, every frame), onto a picture a little larger than the view (SEAM), and laid at its place in the world in between: a moving camera never sees it lag */
+  const W = Math.ceil(VW) + 2 + SEAM * 2, H = Math.ceil(VH) + 2 + SEAM * 2; if (!SEA || SEA.width !== W || SEA.height !== H) { SEA = document.createElement('canvas'); SEA.width = W; SEA.height = H; SEA.x = SEA.getContext('2d'); SEA.t = -9; }
+  if (clock - SEA.t < 0.03 && clock >= SEA.t && cam.x >= SEA.ox && cam.y >= SEA.oy && cam.x + VW <= SEA.ox + W && cam.y + VH <= SEA.oy + H) { g.drawImage(SEA, SEA.ox, SEA.oy); return; }
+  const c = SEA.x, ox = Math.floor(cam.x) - SEAM, oy = Math.floor(cam.y) - SEAM, PX = MAP.PPM * ws; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); c.lineCap = 'round'; c.lineJoin = 'round';
   const P = (i, d) => { const p = sh[i]; return [sx(p[0] + p[2] * d * ws) - ox, sy(p[1] + p[3] * d * ws) - oy]; };   // d: metres inland of the waterline
   const T = 7.5, n = i1 - i0 + 1, F = new Float32Array(n), A = new Float32Array(n), U = new Float32Array(n), PH = new Float32Array(n);
   for (let k = 0; k < n; k++) { const i = i0 + k, s = i * 0.5, ph = clock / T - s * 0.004 + 0.25 * Math.sin(s * 0.031) + 0.15 * Math.sin(s * 0.083 + 1), cy = Math.floor(ph), u = ph - cy;
@@ -4761,7 +4845,7 @@ function drawSea() { const sh = MAP.shore; if (!sh || !sh.length) return; const 
     if (x1 > x0 && y1 > y0) { c.setTransform(1, 0, 0, 1, -ox, -oy); c.globalCompositeOperation = 'destination-out'; for (const it of query(x0, x1, y0, y1, -1e9)) drawSp(it, c); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0); } }
   // the jetty deck is painted into the ground: no surf over its planks (town.json nosurf, pack.py)
   if (MAP.nosurf) { c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; for (const pl of MAP.nosurf) { c.beginPath(); pl.forEach((q, k) => { const x = sx(q[0]) - ox, y = sy(q[1]) - oy; k ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); c.fill(); } c.globalCompositeOperation = 'source-over'; }
-  g.drawImage(SEA, ox, oy); }
+  SEA.t = clock; SEA.ox = ox; SEA.oy = oy; g.drawImage(SEA, ox, oy); }
 // windmill sails: the sail plane projects through one fixed affine (u, v = world px per metre across and up the plane), so turning them in 2D is exact
 const SAIL = {};
 function drawSails(M) { const R = M.R, [hx, hy] = M.px, [ux, uy] = M.u, [vx, vy] = M.v, ext = R * (Math.hypot(ux, uy) + Math.hypot(vx, vy)) * 0.75 + 6;
@@ -4868,7 +4952,7 @@ function drawMorph(e, mo, A) { const T = MT[mo], J = MOB[T.spr], M = e._mp && e.
   else if (an === 'atk' && A.hit != null && k.hit != null && A.hit > 0 && n - 1 > A.hit) M.f = f <= A.hit ? Math.round(f / A.hit * k.hit) : k.hit + Math.round((f - A.hit) / (n - 1 - A.hit) * (k.n - 1 - k.hit));
   else M.f = Math.min(k.n - 1, Math.round(f / Math.max(1, n - 1) * (k.n - 1)));
   M.x = e.x; M.z = e.z; M.dir = e.dir; M.anim = an; M.dead = an === 'die'; M.walkV = 0; M.spd = 0; M.av = null; return drawMob(M, g.globalAlpha); }
-function drawHero(e) { e = e || P; if (e.mor && MT[e.mor] && MOB[MT[e.mor].spr]) { const ka0 = e.ka || KA; return drawMorph(e, e.mor, ka0[e.anim] || ka0.idle); } const ka = e.ka || KA, A = ka[e.anim] || ka.idle, r = A.r, W = CELL * HS; let X = Math.round((sx(e.x) - AX * HS) * K) / K, Y = Math.round((sy(e.z) - AY * HS) * K) / K;
+function drawHero(e) { e = e || P; if (e.mor && MT[e.mor] && MOB[MT[e.mor].spr]) { const ka0 = e.ka || KA; return drawMorph(e, e.mor, ka0[e.anim] || ka0.idle); } const ka = e.ka || KA; let A = ka[e.anim] || ka.idle, r = A.r; if (e.so && e.sh) { if (e.sh[r]) e.so.use[r] = clock; else { livRow(e.so, r); A = ka.idle; r = A.r; } } else if (!e.sh && !IMG['h_' + r]) { A = ka.idle; r = A.r; } const W = CELL * HS; let X = Math.round((sx(e.x) - AX * HS) * K) / K, Y = Math.round((sy(e.z) - AY * HS) * K) / K;
   g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; /* smooth hero sheets (no pixel pass). the attack sheet is rendered with a 1.25x wider camera (room for the raised sword); drawn 1.25x larger about the cell centre so the body matches */ const im = e.sh ? e.sh[r] : IMG['h_' + r], ks = im.ks || A.s || 1, Wk = W * ks, o = (Wk - W) / 2, q = im.trim, fr = Math.min(e.f, (A.n || 8) - 1);
   const icy = !e.dead && FRB.ok ? e === P ? dbOn('slow') ? P.db.slow : 0 : (e.icyU || 0) - clock : 0;   /* chilled by 프로스트 볼트 or slowed: the body turns ice blue */
   if (q) { const i = e.dir * 5, u = Wk / HC, dx = X - o + Math.round(q[i] * u * K) / K, dy = Y - o + Math.round(q[i + 1] * u * K) / K; if (icy > 0) { const w = q[i + 2], h = q[i + 3]; if (TC.width < w || TC.height < h) { TC.width = Math.max(TC.width, w); TC.height = Math.max(TC.height, h); } TX.globalCompositeOperation = 'source-over'; TX.globalAlpha = 1; TX.clearRect(0, 0, w, h); TX.drawImage(im, fr * w, q[i + 4], w, h, 0, 0, w, h); TX.globalCompositeOperation = 'source-atop'; TX.globalAlpha = Math.min(0.37, icy * 0.6); TX.fillStyle = '#7cbcf4'; TX.fillRect(0, 0, w, h); TX.globalAlpha = 1; TX.globalCompositeOperation = 'source-over'; g.drawImage(TC, 0, 0, w, h, dx, dy, w * u, h * u); } else g.drawImage(im, fr * q[i + 2], q[i + 4], q[i + 2], q[i + 3], dx, dy, q[i + 2] * u, q[i + 3] * u); } else g.drawImage(im, fr * HC, e.dir * HC, HC, HC, X - o, Y - o, Wk, Wk); g.restore(); g.imageSmoothingEnabled = false; }
@@ -6027,7 +6111,7 @@ function wmFit() { const c = $('wmapC'), M = wmExt(); return Math.min(c.width / 
 function wmOpen() { if (!WORLD || !WORLD.map) return; const c = $('wmapC'); $('wmap').classList.add('on'); c.width = Math.round(c.clientWidth * FD); c.height = Math.round(c.clientHeight * FD); WM.on = true;
   if (!WM.im) { WM.im = new Image(); WM.im.onload = wmDraw; WM.im.src = AV('world/map.webp'); }
   const M = WORLD.map, u = under(); if (u) wmFloor(); WM.k = wmFit() * (u ? 1.25 : 2.2); WM.ox = P.x; WM.oz = P.z; wmClamp(); wmDraw(); SND.ui && SND.ui('open'); }
-function wmClose() { WM.on = false; WM.ptr.clear(); $('wmap').classList.remove('on'); }
+function wmClose() { WM.on = false; WM.ptr.clear(); { const c = $('wmapC'); c.width = c.height = 1; } $('wmap').classList.remove('on'); }
 function wmClamp() { const c = $('wmapC'), M = wmExt(), f = wmFit(); WM.k = Math.max(f, Math.min(f * 14, WM.k)); const hw = c.width / 2 / WM.k, hh = c.height / 2 / (WM.k * SP);
   WM.ox = hw * 2 >= M.w ? M.x + M.w / 2 : Math.max(M.x + hw, Math.min(M.x + M.w - hw, WM.ox)); WM.oz = hh * 2 >= M.h ? M.z + M.h / 2 : Math.max(M.z + hh, Math.min(M.z + M.h - hh, WM.oz)); }
 function wmDraw() { if (!WM.on) return; if (under()) return wmDrawDun(); const c = $('wmapC'), m = c.getContext('2d'), W = c.width, H = c.height, M = WORLD.map, k = WM.k, kz = k * SP, X = x => (x - WM.ox) * k + W / 2, Z = z => (z - WM.oz) * kz + H / 2, f = k / wmFit();
@@ -6049,7 +6133,7 @@ function wmZoom(mul, cx, cy) { const c = $('wmapC'), W = c.width, H = c.height; 
   const dist = () => { const a = [...WM.ptr.values()]; return Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); };
   el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); WM.ptr.set(e.pointerId, [e.clientX, e.clientY]); if (WM.ptr.size === 2) WM.pd = dist(); });
   el.addEventListener('pointermove', e => { const q = WM.ptr.get(e.pointerId); if (!q) return; const dx = e.clientX - q[0], dy = e.clientY - q[1]; q[0] = e.clientX; q[1] = e.clientY;
-    if (WM.ptr.size === 1) { WM.ox -= dx * FD / WM.k; WM.oz -= dy * FD / (WM.k * SP); wmClamp(); wmDraw(); } else if (WM.ptr.size === 2) { const d = dist(), a = [...WM.ptr.values()], r = el.getBoundingClientRect(); if (WM.pd > 0) wmZoom(d / WM.pd, ((a[0][0] + a[1][0]) / 2 - r.left) * FD, ((a[0][1] + a[1][1]) / 2 - r.top) * FD); WM.pd = d; } });
+    if (WM.ptr.size === 1) { WM.ox -= dx * FD / WM.k; WM.oz -= dy * FD / (WM.k * SP); wmClamp(); WM.dr = 1; } else if (WM.ptr.size === 2) { const d = dist(), a = [...WM.ptr.values()], r = el.getBoundingClientRect(); if (WM.pd > 0) wmZoom(d / WM.pd, ((a[0][0] + a[1][0]) / 2 - r.left) * FD, ((a[0][1] + a[1][1]) / 2 - r.top) * FD); WM.pd = d; } });
   const up = e => { WM.ptr.delete(e.pointerId); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   el.addEventListener('wheel', e => { e.preventDefault(); const r = el.getBoundingClientRect(); wmZoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, (e.clientX - r.left) * FD, (e.clientY - r.top) * FD); }, { passive: false });
   addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'M') WM.on ? wmClose() : wmOpen(); else if (e.key === 'Escape' && WM.on) wmClose(); }); addEventListener('resize', () => { if (WM.on) wmOpen(); }); })();
@@ -6163,6 +6247,8 @@ const SKIMG = {}, skImg = n => SKIMG[n] || (SKIMG[n] = Object.assign(new Image()
 function qpFit() { const me = document.querySelector('#hud .me'), qp = document.querySelector('#hud .qp'), hud = $('hud'); if (!me || !qp || !hud) return; const y = me.getBoundingClientRect().bottom - hud.getBoundingClientRect().top + 6; qp.style.top = Math.max(0, Math.round(y)) + 'px'; }
 addEventListener('resize', () => setTimeout(qpFit, 50));
 addEventListener('resize', () => setTimeout(invFit, 60));
+// what the slots show besides what stands in them: learnt or not, usable or not, reuse on or off, whether the picture has come. Looked at once a second; the slots used to be painted again every second whether or not anything had changed
+let qPs = -9; const qSig = () => ALLS.map(q => { const e = sGet(q.k, q.i); if (!e) return ''; const im = SKI[e] && !SK[e] ? skImg(SKI[e].ic) : null; return e + (SKI[e] && known(e) ? 'k' : '') + (im && im.complete && im.naturalWidth ? 'i' : '') + (q.ar && (q.k === 'a' ? abOk(e) : arOk(e)) ? 'r' : '') + ((S.ar || {})[e] ? 'o' : ''); }).join();
 function qPaint() { $('qPgT').textContent = (UI.pc ? S.qc : S.qp) + 1; for (const q of ALLS) { if (q.k === 'q') q.b.dataset.k = UI.pc ? kbLab(kbGet(q.i)) : (q.i + 1) % 10; const e = sGet(q.k, q.i), c = q.cv.getContext('2d'), s = q.cv.width; c.clearRect(0, 0, s, s); q.b.classList.toggle('empty', !e); let src = null;
     if (e && SK[e] && (e === 'pot' || /^s[123]$/.test(e))) src = $(e === 'pot' ? 'bPot' : 'b' + e.toUpperCase()).querySelector('canvas');
     q.b.classList.toggle('lock', !!e && !!SKI[e] && !known(e)); if (q.ar) { const ok = q.k === 'a' ? abOk(e) : arOk(e); q.b.classList.toggle('hasar', ok); const on = ok && (q.k === 'a' ? !S.abx[e] : !!(S.ar || {})[e]); q.ar.classList.toggle('on', on); q.b.classList.toggle('aron', on); }
@@ -6189,15 +6275,17 @@ function qHtml() { const tile = (i, a) => { const e = S.qs[i]; return `<button c
     + opt('pot', ICO('pot_hp1'), '체력 물약 (자동)', `가진 체력 물약 중 가장 낮은 등급부터 마십니다 (${potN()}개)`)
     + [...ids].map(id => opt('i:' + id, iIcon(id), IT[id].n, `${have(id)}개 보유`)).join('')
     + `</div><div class="row">${cur ? '<button class="btn" data-a="qclr">비우기</button>' : ''}<button class="btn" data-a="close">닫기</button></div>`; }
+const BUF = { f: null };
 function hud() {
   petHud();
   setv('hp', (P.hp / ST.maxHp * 1000 | 0) / 10, v => $('hpB').style.width = v + '%'); setv('mp', (P.mp / ST.maxMp * 1000 | 0) / 10, v => $('mpB').style.width = v + '%');
-  const key = [Math.ceil(P.hp), Math.floor(P.mp), S.lv, S.gold, S.gem, S.exp, potN(), acNow(), ST.mr, ST.dmg, P.sb && P.sb.k_berserk > 0].join();
-  if (key !== lastHud) { lastHud = key; $('hpT').textContent = `${fmt(Math.ceil(P.hp))} / ${fmt(ST.maxHp)}`; $('mpT').textContent = `${fmt(P.mp)} / ${fmt(ST.maxMp)}`; $('lvT').textContent = S.lv; $('goldT').textContent = fmt(S.gold); $('gemT').textContent = fmt(S.gem); $('acT').textContent = acNow(); $('mrT').textContent = ST.mr; $('expB').style.width = expPct(S.exp, S.lv) + '%'; $('expT').textContent = expTxt(S.exp, S.lv); $('potT').textContent = potN(); }
+  const key = [Math.ceil(P.hp), Math.floor(P.mp), S.lv, S.gold, S.gem, S.exp, potN(), acNow(), ST.mr, ST.dmg, ST.maxHp, ST.maxMp, P.sb && P.sb.k_berserk > 0].join();
+  if (key !== lastHud) { lastHud = key; const T = (id, v) => setv(id, String(v), v => { $(id).textContent = v; }); T('hpT', `${fmt(Math.ceil(P.hp))} / ${fmt(ST.maxHp)}`); T('mpT', `${fmt(P.mp)} / ${fmt(ST.maxMp)}`); T('lvT', S.lv); T('goldT', fmt(S.gold)); T('gemT', fmt(S.gem)); T('acT', acNow()); T('mrT', ST.mr); setv('expW', expPct(S.exp, S.lv) + '%', v => { $('expB').style.width = v; }); T('expT', expTxt(S.exp, S.lv)); T('potT', potN()); }
   { // every effect on the hero: skill buffs, potion buffs, the blessing / holy scroll; the quest panel then moves down to clear the row
     const sb = Object.keys(P.sb || {}).filter(k => P.sb[k] > 0 && SKI[k] && SKI[k].sb), bs = Object.keys(S.bss).filter(id => S.bss[id] > 0 && IT[id]), tm = v => v >= 60 ? Math.ceil(v / 60) + '분' : Math.ceil(v); const dbs = Object.keys(P.db || {}).filter(k => P.db[k] > 0 && DBF[k]);
-    setv('bufs', Object.keys(BP).map(k => S.bf[k] > 0 ? k + tm(S.bf[k]) : '').join('') + '|' + sb.map(k => k + tm(P.sb[k])).join() + '|' + bs.map(id => id + tm(S.bss[id])).join() + '|' + (cblOn() ? Math.ceil((S.cbl - Date.now()) / DAY) : '') + '|' + dbs.map(k => k + Math.ceil(P.db[k])).join(), () => { $('bufs').innerHTML = dbs.map(k => `<i class="bi db" title="${DBF[k].n} · ${DBF[k].d}">${ICO(DBF[k].ic)}<b>${Math.ceil(P.db[k])}초</b></i>`).join('') + sb.map(k => `<i class="bi sk" title="${esc(SKI[k].n)}">${ICO(SKI[k].ic)}<b>${tm(P.sb[k])}</b></i>`).join('') + Object.keys(BP).filter(k => S.bf[k] > 0).map(k => `<i class="bi" style="--c:${BP[k].col}" title="${BP[k].name}">${BP_ICON[k] ? ICO(BP_ICON[k]) : BP[k].name[0]}<b>${tm(S.bf[k])}</b></i>`).join('') + bs.map(id => `<i class="bi sc" title="${esc(IT[id].n)}">${iIcon(id)}<b>${tm(S.bss[id])}</b></i>`).join('') + (cblOn() ? `<i class="bi sc" title="드라엔의 축복">${ICO('a_c_bless')}<b>${Math.ceil((S.cbl - Date.now()) / DAY)}일</b></i>` : ''); qpFit(); }); }
-  setv('qart', Object.keys(S.ar || {}).join() + '|' + Object.keys(S.abx || {}).join() + '|' + S.qs.join() + '|' + S.qp + '|' + S.qc + (UI.pc ? 'p' : 'm') + (S.kb ? Object.values(S.kb).join() : '') + '|' + S.hq + '|' + S.ab.join() + '|' + S.abp + '|' + hpPick() + '|' + Math.floor(clock), qPaint);
+    const put = h => { const el = $('bufs'), f = h.replace(/<b>[^<]*<\/b><\/i>/g, '<b></b></i>'); if (f === BUF.f) { const L = h.match(/<b>[^<]*<\/b><\/i>/g) || [], B = el.children; for (let i = 0; i < L.length; i++) { const v = L[i].slice(3, -8), b = B[i].lastElementChild; if (b.textContent !== v) b.textContent = v; } return; } BUF.f = f; el.innerHTML = h; qpFit(); };   /* same effects, other times: only the numbers are written */
+    setv('bufs', Object.keys(BP).map(k => S.bf[k] > 0 ? k + tm(S.bf[k]) : '').join('') + '|' + sb.map(k => k + tm(P.sb[k])).join() + '|' + bs.map(id => id + tm(S.bss[id])).join() + '|' + (cblOn() ? Math.ceil((S.cbl - Date.now()) / DAY) : '') + '|' + dbs.map(k => k + Math.ceil(P.db[k])).join(), () => { put(dbs.map(k => `<i class="bi db" title="${DBF[k].n} · ${DBF[k].d}">${ICO(DBF[k].ic)}<b>${Math.ceil(P.db[k])}초</b></i>`).join('') + sb.map(k => `<i class="bi sk" title="${esc(SKI[k].n)}">${ICO(SKI[k].ic)}<b>${tm(P.sb[k])}</b></i>`).join('') + Object.keys(BP).filter(k => S.bf[k] > 0).map(k => `<i class="bi" style="--c:${BP[k].col}" title="${BP[k].name}">${BP_ICON[k] ? ICO(BP_ICON[k]) : BP[k].name[0]}<b>${tm(S.bf[k])}</b></i>`).join('') + bs.map(id => `<i class="bi sc" title="${esc(IT[id].n)}">${iIcon(id)}<b>${tm(S.bss[id])}</b></i>`).join('') + (cblOn() ? `<i class="bi sc" title="드라엔의 축복">${ICO('a_c_bless')}<b>${Math.ceil((S.cbl - Date.now()) / DAY)}일</b></i>` : '')); }); }
+  setv('qart', Object.keys(S.ar || {}).join() + '|' + Object.keys(S.abx || {}).join() + '|' + S.qs.join() + '|' + S.qp + '|' + S.qc + (UI.pc ? 'p' : 'm') + (S.kb ? Object.values(S.kb).join() : '') + '|' + S.hq + '|' + S.ab.join() + '|' + S.abp + '|' + hpPick(), qPaint); if (clock - qPs > 1 || clock < qPs) { qPs = clock; setv('qsig', qSig(), qPaint); }
   for (const { k: sk, i: si, b, cd, ct, cn } of ALLS) { const i = sk + si, e = sGet(sk, si), s = qSk(e), p = s ? Math.ceil(s.t / s.cd * 180) * 2 : 0, id = e && !SK[e] ? e.slice(2) : null;
     setv('cd' + i, p, p => cd.style.background = p > 0 ? `conic-gradient(rgba(0,0,0,.66) ${p}deg, transparent 0)` : 'none');
     setv('ct' + i, s && s.t > 0 ? Math.ceil(s.t) : '', v => ct.textContent = v);
@@ -6254,9 +6342,9 @@ function questDlg(id) { const q = curQ(); if (q.giver !== id) return ''; if (q.t
   if (!S.qa) return `<div class="qbox"><b>${q.t}</b><p>${q.ask.replace('15번', g2 + '번')}</p><p class="sm">${q.lv ? `권장 Lv ${q.lv} · ` : ''}목표: ${q.d} ${g2} · 보상: 루엔 ${fmt(q.rw.gold)} · 경험치 ${fmt(q.rw.exp)}${q.rw.pot ? ` · 물약 ${q.rw.pot}` : ''}${q.rw.scrA ? ' · 방어구 강화 주문서' : ''}${q.rw.scrW ? ' · 무기 강화 주문서' : ''}</p><div class="row"><button class="btn pri" data-a="qacc">수락</button></div></div>`;
   if (S.qn >= g2) return `<div class="qbox"><b>${q.t}</b><p>${q.done}</p><div class="row"><button class="btn pri" data-a="qrw">보상 받기 (루엔 ${fmt(q.rw.gold)} · 경험치 ${fmt(q.rw.exp)})</button></div></div>`;
   return `<div class="qbox"><b>${q.t} (${S.qn}/${g2})</b><p>${q.wait}</p><div class="row"><button class="btn pri" data-a="go">${q.ev === 'scare' ? '훈련장으로' : '사냥터로'} 이동</button></div></div>`; }
-function renderQuest() { const b = $('qBody'); if (tab === 'p') { b.innerHTML = '<div class="party stroke">파티원이 없습니다.<br>혼자서도 충분히 강해요.</div>'; return; } const q = curQ(), g2 = qGoal(), done = S.qa && S.qn >= g2;
+function renderQuest() { const b = $('qBody'); if (tab === 'p') { b._h = ''; b.innerHTML = '<div class="party stroke">파티원이 없습니다.<br>혼자서도 충분히 강해요.</div>'; return; } const q = curQ(), g2 = qGoal(), done = S.qa && S.qn >= g2;
   const line = !S.qa ? `- ${qWho(q)}와(과) 대화` : `- ${q.d} (${S.qn}/${g2})${done ? ' 완료' : ''}`;
-  b.innerHTML = `<button class="qrow tap" id="qGo"><div class="qt stroke">${S.qa ? '' : '<span style="color:#f0c060">! </span>'}${q.t}</div><div class="qd stroke ${done ? 'done' : ''}">${line}</div></button>`; $('qGo').onclick = questGo; }
+  const h = `<button class="qrow tap" id="qGo"><div class="qt stroke">${S.qa ? '' : '<span style="color:#f0c060">! </span>'}${q.t}</div><div class="qd stroke ${done ? 'done' : ''}">${line}</div></button>`; if (b._h === h) return; b._h = h; b.innerHTML = h; $('qGo').onclick = questGo; }
 const E2 = (x, z) => { const c = Math.cos(MAP.yaw || 0.7854), s2 = Math.sin(MAP.yaw || 0.7854), w = MAP.ws || 1.4; return [(x * c - z * s2) * w, (x * s2 + z * c) * w]; };
 const T2 = (X, Z) => { const c = Math.cos(MAP.yaw || 0.7854), s2 = Math.sin(MAP.yaw || 0.7854), w = MAP.ws || 1.4; return [(X * c + Z * s2) / w, (-X * s2 + Z * c) / w]; };
 function questGo() { if (P.dead) return; const q = curQ(); P.engage = false; P.target = null;
@@ -6381,7 +6469,7 @@ function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CAS
   else if (kind === 'mark' && WORLD) h = tmHtml();
   else if (!NET && kind === 'seria') h = enchHtml(kind);
   else if (NPC_TALK[kind]) { const nn = nearNpc(kind); h = `<h3>${esc(nn ? nn.name : giverName(kind) || kind)}</h3>${questDlg(kind) || `<p>${nn && nn.town ? NPC_TALK[kind].replace('하르벤 마을', nn.town) : NPC_TALK[kind]}</p>`}<div class="row"><button class="btn" data-a="close">닫기</button></div>`; }
-  else if (kind === 'cash') h = cashHtml();
+  else if (kind === 'cash') h = TRI.shop() ? cashHtml() : '<h3>캐시 상점</h3><p>시험 기간에는 이용할 수 없어요. 정식 오픈 때 만나요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>';
   else if (kind === 'guild') h = gdHtml();
   else if (kind === 'trade') h = mkHtml();
   else if (kind === 'mkguide') h = mkguideHtml();
@@ -6395,11 +6483,11 @@ function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CAS
   else if (kind === 'look') h = lookHtml();
   else if (kind === 'auto') h = auHtml();
   else if (kind === 'keys') h = kbHtml();
-  else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">자동 사냥 설정 <button class="btn" data-a="autoset">열기</button></div>${UI.pc ? '<div class="toggle">단축키 설정 <button class="btn" data-a="keyset">열기</button></div>' : ''}<div class="toggle">변신 · 외형 <button class="btn" data-a="look">변신의 서</button></div><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">배경음 <button class="btn" data-a="bgm">${SND.label('bgm')}</button></div><div class="toggle">효과음 <button class="btn" data-a="sfx">${SND.label('sfx')}</button></div><div class="toggle det"><span>몬스터 감지</span><div class="detl">${DETN.map((t, i) => `<button class="detc${detV() === i ? ' on' : ''}${detOk() ? '' : ' off'}" data-a="det_${i}"><i></i>${t}</button>`).join('')}</div><small>${detOk() ? '' : '캐시 상점에서 「변신의 서」를 산 캐릭터만 고를 수 있어요. '}우두머리(보스)는 이 설정과 상관없이 늘 먼저 공격해요. 내가 먼저 때린 몬스터는 언제나 반격해요.</small></div><div class="toggle">화면 방식 <button class="btn" data-a="ui">${UI.pc ? 'PC' : '모바일'}</button></div><div class="toggle">그래픽 품질 <button class="btn" data-a="gq">${GQ.N[GQ.v]}</button></div><div class="toggle">전체 화면 <button class="btn" data-a="fs">${FS.on() || FS.own() ? '켜짐' : '꺼짐'}</button></div><div class="toggle">바로가기 <button class="btn" data-a="inst">${INST.label()}</button></div><div class="toggle">게임 파일 저장 <button class="btn" data-a="keep">${(KEEP.size(), KEEP.label())}</button></div><div class="toggle">캐릭터 선택 <button class="btn" data-a="rechar">${gEsc(S.nm || CHR.name)}</button></div><div class="toggle">계정 ${gEsc(S.acc || '')} <button class="btn" data-a="logout">로그아웃</button></div><div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">자동 사냥 설정 <button class="btn" data-a="autoset">열기</button></div>${UI.pc ? '<div class="toggle">단축키 설정 <button class="btn" data-a="keyset">열기</button></div>' : ''}<div class="toggle">변신 · 외형 <button class="btn" data-a="look">변신의 서</button></div><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">배경음 <button class="btn" data-a="bgm">${SND.label('bgm')}</button></div><div class="toggle">효과음 <button class="btn" data-a="sfx">${SND.label('sfx')}</button></div><div class="toggle det"><span>몬스터 감지</span><div class="detl">${DETN.map((t, i) => `<button class="detc${detV() === i ? ' on' : ''}${detOk() ? '' : ' off'}" data-a="det_${i}"><i></i>${t}</button>`).join('')}</div><small>${detOk() ? '' : '캐시 상점에서 「변신의 서」를 산 캐릭터만 고를 수 있어요. '}우두머리(보스)는 이 설정과 상관없이 늘 먼저 공격해요. 내가 먼저 때린 몬스터는 언제나 반격해요.</small></div><div class="toggle">화면 방식 <button class="btn" data-a="ui">${UI.pc ? 'PC' : '모바일'}</button></div><div class="toggle">그래픽 품질 <button class="btn" data-a="gq">${GQ.N[GQ.v]}</button></div><div class="toggle">전체 화면 <button class="btn" data-a="fs">${FS.on() || FS.own() ? '켜짐' : '꺼짐'}</button></div><div class="toggle">바로가기 <button class="btn" data-a="inst">${INST.label()}</button></div><div class="toggle">게임 파일 저장 <button class="btn" data-a="keep">${(KEEP.size(), KEEP.label())}</button></div><div class="toggle">캐릭터 선택 <button class="btn" data-a="rechar">${gEsc(S.nm || CHR.name)}</button></div><div class="toggle">계정 ${gEsc(S.acc || '')} <button class="btn" data-a="logout">로그아웃</button></div>${ONL ? '<div class="toggle">시험 안내 <button class="btn" data-a="tnote">보기</button></div><div class="toggle">회원 탈퇴 <button class="btn" data-a="tleave">탈퇴하기</button></div>' : ''}<div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
   else h = `<h3>${{ event: '이벤트', gems: '캐시 충전', menu: '메뉴' }[kind] || '알림'}</h3><p>아직 준비 중인 기능이에요.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   // re-rendering the same window keeps every scrolled box (bag grid, item info, shop list…) where it was
   const keep = dlgKind === kind && $('modal').classList.contains('on') ? [...d.querySelectorAll('*')].map((e, i) => e.scrollTop > 0 ? [e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim(), d.querySelectorAll(e.tagName).length && [...d.querySelectorAll(e.tagName)].indexOf(e), e.scrollTop] : null).filter(Boolean) : [];
-  d.innerHTML = h; ipopPlace(d); for (const [k, ix, y] of keep) { const e = [...d.querySelectorAll(k.split('.')[0])][ix]; if (e && e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim() === k) e.scrollTop = y; } d.classList.toggle('wide', /^(menu|char|bag|skills|job)$/.test(kind)); d.classList.toggle('cashd', kind === 'cash'); d.classList.toggle('lookd', kind === 'look'); d.classList.toggle('gdd', kind === 'guild'); d.classList.toggle('cxd', kind === 'codex' && !!window.cdxHtml); if (kind === 'codex' && window.cdxPost) cdxPost(d); d.classList.toggle('mkd', kind === 'trade' || kind === 'vend' || /^lot:/.test(kind) && h.indexOf('vd-hd') >= 0); $('dlg').classList.toggle('vdst', /^lot:/.test(kind) && h.indexOf('vd-hd') >= 0);  d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on'); invFit();
+  d.innerHTML = h; ipopPlace(d); for (const [k, ix, y] of keep) { const e = [...d.querySelectorAll(k.split('.')[0])][ix]; if (e && e.tagName + '.' + e.className.replace(/\b(sel|on)\b/g, '').trim() === k) e.scrollTop = y; } d.classList.toggle('wide', /^(menu|char|bag|skills|job)$/.test(kind)); d.classList.toggle('cashd', kind === 'cash' && TRI.shop()); d.classList.toggle('lookd', kind === 'look'); d.classList.toggle('gdd', kind === 'guild'); d.classList.toggle('cxd', kind === 'codex' && !!window.cdxHtml); if (kind === 'codex' && window.cdxPost) cdxPost(d); d.classList.toggle('mkd', kind === 'trade' || kind === 'vend' || /^lot:/.test(kind) && h.indexOf('vd-hd') >= 0); $('dlg').classList.toggle('vdst', /^lot:/.test(kind) && h.indexOf('vd-hd') >= 0);  d.classList.toggle('shopd', h.indexOf('class="list"') > 0); dlgKind = kind; $('modal').classList.add('on'); invFit();
 }
 // ---- status window + bag (one two-pane window, opened from the portrait, 가방 or the menu) ----
 const INV = { sel: '' };
@@ -6468,7 +6556,7 @@ function bagOut(cid, n, sell) { let id, b = null, max; if (cid[0] === 'c') { id 
   if (b) { if (b.n > n) b.n -= n; else S.bag.splice(S.bag.indexOf(b), 1); } else cAdd(id, -n);
   if (sell) { const g = sellP(it) * n; S.gold += g; log(`${it.n}${n > 1 ? ' ' + n + '개' : ''}을(를) 팔았습니다. (+${fmt(g)} 루엔)`); } else log(`${b ? iname(b) : it.n}${n > 1 ? ' ' + n + '개' : ''}을(를) 버렸습니다.`); wUpd(); save(); }
 // 백과사전은 처음 열 때 codex.js를 불러온다 (게임 첫 로딩에 무게를 더하지 않게)
-function cdxLoad() { if (cdxLoad.on) return; cdxLoad.on = 1; const e = document.createElement('script'); e.src = 'codex.js?v=' + V; e.onload = () => { if (!window.CDX_MAKE) return; CDX_MAKE({ QD, raidOf, qAt: () => [S.qi, S.qa], zLock, bossLk, SKGR, SHOP_USE, MDB, DBF, BOSSDROP, GLVM, BOSS_HR, RCP, DUNG, CPART, MARKP, markDrop, TWN, AV, MT, DROP, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg, get WORLD() { return WORLD; }, get CID() { return CID; }, get UI() { return UI; } }); window.CDX_MAKE = null; if (dlgKind === 'codex' && $('modal').classList.contains('on')) openDlg('codex'); }; e.onerror = () => { cdxLoad.on = 0; toast('백과사전을 불러오지 못했어요'); }; document.body.appendChild(e); }
+function cdxLoad() { if (cdxLoad.on) return; cdxLoad.on = 1; const e = document.createElement('script'); e.src = AV('codex.js'); e.onload = () => { if (!window.CDX_MAKE) return; CDX_MAKE({ QD, raidOf, qAt: () => [S.qi, S.qa], zLock, bossLk, SKGR, SHOP_USE, MDB, DBF, BOSSDROP, GLVM, BOSS_HR, RCP, DUNG, CPART, MARKP, markDrop, TWN, AV, MT, DROP, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg, get WORLD() { return WORLD; }, get CID() { return CID; }, get UI() { return UI; } }); window.CDX_MAKE = null; if (dlgKind === 'codex' && $('modal').classList.contains('on')) openDlg('codex'); }; e.onerror = () => { cdxLoad.on = 0; toast('백과사전을 불러오지 못했어요'); }; document.body.appendChild(e); }
 const closeDlg = () => { $('modal').classList.remove('on'); INV.sel = ''; INV.drop = ''; INV.ct = 0; invFit(); };
 /* the item info window goes away on a click anywhere that is not the window itself or a button (a bag cell opens another one) */
 document.addEventListener('click', e => { if (!INV.sel || !e.target || !e.target.closest || e.target.closest('.ipop') || e.target.closest('[data-a]')) return; INV.sel = ''; INV.drop = ''; INV.ct = 0; if ($('modal').classList.contains('on') && /^(menu|bag|char)$/.test(dlgKind)) openDlg(dlgKind); });
@@ -6541,8 +6629,9 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'fs') { FS.toggle(); }
   else if (k === 'inst') INST.go();
   else if (k === 'keep') { KEEP.press(); KEEP.tick(); }
-  else if (k === 'gq') { GQ.v = (GQ.v + 1) & 3; GQ.auto = 1; GQ.hold = clock + 5; try { localStorage.setItem(GQ.key, GQ.v); localStorage.removeItem(GQ.key + 'a'); } catch (err) {} resize(); openDlg('settings'); toast(['자동: 기기 성능에 맞춰 해상도를 조절합니다', '높음: 가장 선명하지만 무거워요', '보통: 선명함과 속도의 균형', '낮음: 가장 부드럽게 움직여요'][GQ.v]); }
+  else if (k === 'gq') { GQ.v = (GQ.v + 1) & 3; GQ.auto = 1; GQ.a0 = GQ.no = 0; GQ.hold = clock + 5; try { localStorage.setItem(GQ.key, GQ.v); localStorage.removeItem(GQ.key + 'a'); } catch (err) {} resize(); openDlg('settings'); toast(['자동: 기기 성능에 맞춰 해상도를 조절합니다', '높음: 가장 선명하지만 무거워요', '보통: 선명함과 속도의 균형', '낮음: 가장 부드럽게 움직여요'][GQ.v]); }
   else if (k === 'bgm' || k === 'sfx') { SND.cycle(k); openDlg('settings'); }
+  else if (k === 'tnote') ovNote(); else if (k === 'tleave') ovLeave();
   else if (k === 'rechar') { save(); saveFlush(); const ss = ACC.sess(); if (ss) { ss.cid = null; ACC.setSess(ss); } location.reload(); }
   else if (k === 'logout') { save(); saveFlush(); if (ONL) { ONL.push(S.cid, 1); ONL.logout(); } ACC.setSess(null); ACC.setAuto(null); location.reload(); } });
 document.querySelector('.port').addEventListener('click', () => openDlg('char'));
@@ -6563,7 +6652,7 @@ gc.addEventListener('pointerdown', e => {
   const [hx, hy] = joyHome(), nearJoy = !UI.pc && Math.hypot(e.clientX - hx, e.clientY - hy) < 90;
   if (!nearJoy) { const hit = pick(e.clientX, e.clientY); if (hit) { PV.ctrl = !!e.ctrlKey; onPick(hit); return; } }
   const joyZone = !UI.pc && (nearJoy || (e.clientX < innerWidth * 0.4 && e.clientY > innerHeight * 0.45));
-  if (joyZone && !joy.on) { joy.on = true; joy.id = e.pointerId; if (!nearJoy) { const U = joyU(); joyEl.style.left = (e.clientX - 68 * U) + 'px'; joyEl.style.top = (e.clientY - 136 + 68 * U) + 'px'; joyEl.style.bottom = 'auto'; } const [cx, cy] = joyHome(); joy.cx = cx; joy.cy = cy; joyMove(e); try { gc.setPointerCapture(e.pointerId); } catch (err) {} return; }
+  if (joyZone && !joy.on) { joy.on = true; joy.id = e.pointerId; if (!nearJoy) { const U = joyU(); joyEl.style.left = (e.clientX - 68 * U) + 'px'; joyEl.style.top = (e.clientY - 136 + 68 * U) + 'px'; joyEl.style.bottom = 'auto'; } const [cx, cy] = joyHome(); joy.cx = cx; joy.cy = cy; joy.u = joyU(); joyMove(e); try { gc.setPointerCapture(e.pointerId); } catch (err) {} return; }
   // tap the ground: walk there
   const [wx, wz] = toWorld(e.clientX, e.clientY); if (!P.dead) { goTo(wx, wz); P.engage = false; P.wantSkill = null; P.talk = null; tapMark = { x: wx, z: wz, age: 0 }; if (UI.pc && e.button === 0) { hold.id = e.pointerId; hold.t = clock; try { gc.setPointerCapture(e.pointerId); } catch (err) {} } }
 });
@@ -6575,7 +6664,7 @@ gc.addEventListener('contextmenu', e => e.preventDefault());
 gc.addEventListener('pointermove', e => { if (joy.on && e.pointerId === joy.id) joyMove(e); });
 const joyEnd = e => { if (e.pointerId !== joy.id) return; joy.on = false; joy.id = null; joy.dx = joy.dy = 0; knob.style.transform = ''; joyEl.style.left = ''; joyEl.style.top = ''; joyEl.style.bottom = ''; };
 gc.addEventListener('pointerup', joyEnd); gc.addEventListener('pointercancel', joyEnd);
-function joyMove(e) { let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; const r = Math.hypot(dx, dy), JR = 50 * joyU(); if (r > JR) { dx *= JR / r; dy *= JR / r; } const U = joyU(); knob.style.transform = `translate(${dx / U}px, ${dy / U}px)`; joy.dx = dx / JR; joy.dy = dy / JR; }
+function joyMove(e) { let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; const r = Math.hypot(dx, dy), U = joy.u || joyU(), JR = 50 * U; if (r > JR) { dx *= JR / r; dy *= JR / r; } knob.style.transform = `translate(${dx / U}px, ${dy / U}px)`; joy.dx = dx / JR; joy.dy = dy / JR; }
 const btn = (id, fn) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); b.classList.add('press'); fn(); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => b.classList.remove('press')); };
 btn('bAtk', attackBtn);
 // quick slots: a tap uses what is in the slot (an empty one opens the picker); holding a slot, or a right-click on PC, opens the picker to change it
@@ -6696,7 +6785,7 @@ function paintButtons() {
   { const [c, s] = ctxOf('bLoot'); disc(c, s, '#33291c', '#080605'); c.save(); c.translate(s / 2, s * 0.4); c.fillStyle = '#b48a4a'; c.strokeStyle = '#2a1a0a'; c.lineWidth = s * 0.03; c.beginPath(); c.moveTo(-s * 0.07, -s * 0.13); c.quadraticCurveTo(-s * 0.24, s * 0.02, -s * 0.17, s * 0.15); c.quadraticCurveTo(0, s * 0.22, s * 0.17, s * 0.15); c.quadraticCurveTo(s * 0.24, s * 0.02, s * 0.07, -s * 0.13); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#e8c878'; c.fillRect(-s * 0.09, -s * 0.16, s * 0.18, s * 0.045); c.strokeRect(-s * 0.09, -s * 0.16, s * 0.18, s * 0.045); c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(0, s * 0.04, s * 0.045, 0, 6.283); c.fill(); c.restore(); }
   if (CID !== 'knight') paintClassButtons(ctxOf, disc);
   // painted skill icons over the drawn fallbacks (the round button frame crops the square tile); the potion icon sits inside its disc
-  const skin = (id, n, k) => { const cv = $(id).querySelector('canvas'), c = cv.getContext('2d'), s = cv.width, im = new Image(); im.onload = () => { if (!k) c.clearRect(0, 0, s, s); const o = s * (k || 0); c.drawImage(im, o, o, s - 2 * o, s - 2 * o); }; im.src = AV('icons/' + n + '.webp'); };
+  const skin = (id, n, k) => { const cv = $(id).querySelector('canvas'), c = cv.getContext('2d'), s = cv.width, im = new Image(); im.onload = () => { if (!k) c.clearRect(0, 0, s, s); const o = s * (k || 0); c.drawImage(im, o, o, s - 2 * o, s - 2 * o); qPaint(); }; im.src = AV('icons/' + n + '.webp'); };
   $('bAtk').style.display = NOATK() ? 'none' : ''; document.body.classList.toggle('noatk', NOATK());
   skin('bAtk', 'skill_attack'); (SK_ICON[CID] || []).forEach((n, i) => skin('bS' + (i + 1), n)); skin('bPot', 'pot_hp1', 0.12); setTimeout(qPaint, 50);
   { const [c, s] = ctxOf('bAuto'); disc(c, s, '#2a2622', '#080706'); c.save(); c.translate(s / 2, s * 0.36); c.strokeStyle = '#b8a888'; c.lineWidth = s * 0.05; c.lineCap = 'round'; for (const sg of [-1, 1]) { c.beginPath(); c.moveTo(-sg * s * 0.17, -s * 0.15); c.lineTo(sg * s * 0.13, s * 0.12); c.stroke(); } c.restore(); }
@@ -6884,7 +6973,7 @@ function heroSheet(e) {
   const c = CHL && CHL[e.type]; if (!c) return; let s = SHEETS[e.type];
   if (!s) { s = SHEETS[e.type] = { ok: 0, im: [], seen: clock, own: e.type === LK };
     if (s.own) { for (let r = 0; r < 6; r++) s.im[r] = IMG['h_' + r]; s.ok = 6; }
-    else compSheets(e.type, wornItems(e.type, [])).then(a => { if (SHEETS[e.type] !== s) { for (const im of a) if (im.close) im.close(); return; } s.im = a; s.ok = 6; for (const o of others) if (o.type === e.type) { o.sh = s.im; o.ka = c.ka; } }).catch(() => {}); }
+    else compSheets(e.type, wornItems(e.type, [])).then(a => { if (SHEETS[e.type] !== s) { a.forEach(shut); return; } s.im = a; s.ok = 6; for (const o of others) if (o.type === e.type) { o.sh = s.im; o.ka = c.ka; } }).catch(() => {}); }
   if (s.ok === 6) { e.sh = s.im; e.ka = s.own ? KA : c.ka; }
 }
 function releaseSheets() { for (const o of others) { const s = SHEETS[o.type]; if (s) s.seen = clock; }
@@ -6986,7 +7075,7 @@ function livConnect() {
   clearTimeout(LIV.timer); if (LIV.stop) return; const old = LIV.ws; LIV.ws = null; if (old) { old.onclose = old.onmessage = null; try { old.close(); } catch (e) {} }
   let ws; try { ws = new WebSocket(ONL.api.replace(/^http/i, 'ws').replace(/\/api$/, '/live')); } catch (e) { return livRetry(); }
   LIV.ws = ws; livChip('서버 연결 중…');
-  ws.onopen = () => { LIV.up = true; const a = livAp(); LIV.apK = JSON.stringify(a); livSend({ t: 'hi', v: 1, tok: ONL.tok(), cid: S.cid, x: Math.round(P.x * 100), z: Math.round(P.z * 100), d: P.dir, ap: a, det: detV() }); };
+  ws.onopen = () => { LIV.up = true; const a = livAp(); LIV.apK = JSON.stringify(a); LIV.vwK = ''; livSend({ t: 'hi', v: 1, tok: ONL.tok(), cid: S.cid, x: Math.round(P.x * 100), z: Math.round(P.z * 100), d: P.dir, ap: a, det: detV() }); };
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } livMsg(m); };
   ws.onerror = () => {};
   ws.onclose = () => { if (LIV.ws !== ws) return; const was = LIV.on; LIV.ws = null; LIV.up = LIV.on = false; livClear(); if (was) log('서버와의 연결이 끊어졌습니다. 다시 연결하는 중…'); livRetry(); };
@@ -7039,12 +7128,13 @@ function livMsg(m) {
     case 'cnt': LIV.n = m.n; return livCount();
     case 'chat': return livHear(m);
     case 'pong': return;
-    case 'bye': return livEnd(m.c === 'dup' ? '다른 곳에서 이 계정으로 접속해 연결이 끊어졌어요' : m.c === 'shut' ? '이 계정은 지금 접속할 수 없어요' : '서버와의 연결이 끊어졌어요');
+    case 'bye': return livEnd(m.c === 'dup' ? '다른 곳에서 이 계정으로 접속해 연결이 끊어졌어요' : m.c === 'shut' ? '이 계정은 지금 접속할 수 없어요' : m.c === 'over' ? '시험 기간이 끝났어요. 함께해 주셔서 고마워요' : m.c === 'left' ? '탈퇴한 계정이에요' : '서버와의 연결이 끊어졌어요');
     case 'err': return livErr(m.c);
   }
 }
 function livErr(c) {
   if (c === 'auth') return livEnd('로그인이 만료되었어요. 다시 로그인해 주세요');
+  if (c === 'full') { livEnd('접속한 사람이 가득 찼어요. 잠시 뒤에 다시 들어와 주세요'); setTimeout(() => { save(); saveFlush(); const ss = ACC.sess(); if (ss) { ss.cid = null; ACC.setSess(ss); } location.reload(); }, 3000); return; }
   if (c === 'version') return livEnd('게임 버전이 달라요 — 새로고침해 주세요');
   if (c === 'no_char') return livEnd('이 캐릭터로는 접속할 수 없어요');
   const T = { no_target: '그 이름의 모험가는 지금 접속해 있지 않아요', flood: '채팅을 너무 빨리 보내고 있어요', shout: '전체 채팅은 5초에 한 번 보낼 수 있어요', bad_args: '보낼 내용이 없어요' };
@@ -7095,7 +7185,7 @@ function svmUpd(r) { const m = SVM.ids.get(r[0]); if (!m) return; if (!m.dead) s
   m.hp = clock - m.sentT > 1 ? hp : Math.min(m.hp, hp); m.lhp = m.hp; if (a !== 2 || m.anim !== 'atk') m.dir = r[3] & 7;
   if (a === 3) { if (!m.dead) svmDie(m); } else if (m.dead) { m.dead = false; m.deadT = 0; m.anim = 'idle'; m.t = 0; }   // a kill this client foresaw that the server did not count (the blow was over the hit size)
   else if (a >= 2 && a !== 3 && m.code !== a && m.anim !== 'atk') { m.anim = 'atk'; m.t = 0; m.done = {}; m.av = SVM_AV[a] || null; if (m.av === 'breath') m.bg = Math.max(DRJ.fwd * HS * (MT[m.type].dsc || 1) + 1.6, Math.min(13, Math.hypot(P.x - m.x, P.z - m.z) + 1)); }   /* 4-7: the dragon's roar, breath, claw, tail */
-  m.chF = r[6] ? 1 : 0; m.code = a; }   /* r[6]: frozen stiff (someone's ice arrow) */
+  if (m.chF && !r[6]) m.chillT = Math.min(m.chillT || 0, 0.3); m.chF = r[6] ? 1 : 0; m.code = a; }   /* r[6]: frozen stiff (someone's ice arrow) */
 function svmGone(id) { const m = SVM.ids.get(id); if (!m) return; SVM.ids.delete(id); const i = mobs.indexOf(m); if (i >= 0) mobs.splice(i, 1); if (P.target === m) P.target = null; }
 // what the monster lost since the last look goes to the server, summed per monster for a tenth of a second
 //   [id, damage, stun, slow, pet (-1: the hero), root]; a pet's blows go apart (they are measured from the pet, and it draws the monster)
@@ -7119,7 +7209,7 @@ function svmTick(dt) {
     if (m.kind === 'scare') { m.flash = Math.max(0, m.flash - dt * 8); const [f, end] = frameOf(NA[m.anim], m.t); m.f = f; if (end) { m.anim = 'scare'; m.t = 0; } continue; }
     if (!m.sv) continue; svmHit(m);
     if (m.dead) { m.deadT += dt; m.f = frameOf(mobKA(m, 'die'), m.t)[0]; if (MT[m.type].dragon) dragonDying(m, dt); continue; }
-    if (m.stunT > 0) m.stunT -= dt; if (m.slowT > 0) m.slowT -= dt; if (m.rootT > 0) m.rootT -= dt; if (m.markT > 0) m.markT -= dt; if (m.chF) m.chillT = Math.max(m.chillT || 0, 0.3); if (m.pl) { m.nx = m.x; m.nz = m.z; }   /* dragged on a chain: the server's place is taken again when it lets go */
+    if (m.stunT > 0) m.stunT -= dt; if (m.slowT > 0) m.slowT -= dt; if (m.rootT > 0) m.rootT -= dt; if (m.markT > 0) m.markT -= dt; if (m.chF) m.chillT = Math.max(m.chillT || 0, 1); if (m.pl) { m.nx = m.x; m.nz = m.z; }   /* dragged on a chain: the server's place is taken again when it lets go */
     if (m.poiT > 0) { m.poiT -= dt; m.poiA += dt; if (m.poiA >= 1) { m.poiA -= 1; m.hp -= m.poi; addNum(m, m.poi, 'skill'); svmHit(m); } }
     if (m.tauntT > 0) { if (!m.tsent) { m.tsent = 1; svmHit(m, -1, 1); } } else m.tsent = 0;   /* 타운트: the server turns it on the hero */
     // the server's place, ten times a second: walked toward at the monster's own pace (a little faster when behind), snapped if far off
@@ -7130,17 +7220,26 @@ function svmTick(dt) {
     const [f, end] = frameOf(A, m.t); m.f = f; if (m.anim === 'atk' && m.av && T.dragon) dragonHit(m, f, A.hit != null ? A.hit : 4, A, dt); if (end) { m.anim = m.code === 1 ? 'walk' : 'idle'; m.t = 0; m.av = null; } }
   const now = performance.now(); if (SVM.hq.size && now - SVM.hT >= 100) { SVM.hT = now; const L = []; for (const q of SVM.hq.values()) if (q[1] > 0 || q[6] || q[7] || q[8]) { const r = [q[0], Math.round(q[1]), +q[2].toFixed(1), +q[3].toFixed(1), q[4], +q[5].toFixed(1)]; if (q[7] || q[8]) { r.push(+q[7].toFixed(1)); if (q[8]) r.push(Math.round(q[8][0] * 100), Math.round(q[8][1] * 100)); } L.push(r); } SVM.hq.clear(); for (let i = 0; i < L.length; i += 24) livSend({ t: 'h', L: L.slice(i, i + 24) }); }   /* the server reads 24 hits a message */
   if (now - SVM.dfT > 300) { SVM.dfT = now; const df = { ac: acNow(), ev: (ST.ev || 0) + (P.sb && P.sb.a_roll > 0 ? 10 : 0), dr: ST.dr || 0, mr: ST.mr || 0 }, k = JSON.stringify(df); if (k !== SVM.dfK && LIV && LIV.on) { SVM.dfK = k; livSend(Object.assign({ t: 'df' }, df)); } }
-  if (LIV && LIV.on && now - (SVM.ptT || 0) > 200) { SVM.ptT = now; const L = []; SUM.forEach((q, i) => { if (!q.dead) L.push([i, Math.round(q.x * 100), Math.round(q.z * 100)]); }); const k = JSON.stringify(L); if (k !== SVM.ptK || now - (SVM.ptF || 0) > 2000) { SVM.ptK = k; SVM.ptF = now; livSend({ t: 'pt', L }); } }   /* summons, so monsters can go for them */
+  if (LIV && LIV.on && now - (SVM.ptT || 0) > 200) { SVM.ptT = now; const L = []; SUM.forEach((q, i) => { if (!q.dead) L.push([i, Math.round(q.x * 100), Math.round(q.z * 100)]); }); const k = JSON.stringify(L); if (k !== SVM.ptK || L.length && now - (SVM.ptF || 0) > 2000) { SVM.ptK = k; SVM.ptF = now; livSend({ t: 'pt', L }); } }   /* summons, so monsters can go for them */
   for (const n of npcs) n.t += dt * 1000;
 }
 
 // a sheet per look (character + worn weapon layers), shared by everyone wearing it, let go 30 s after the last of them left
+const LSH = { px: 0, max: 0 };   /* the bytes all their sheets take, and up to where all of a look's sheets are fetched ahead */
 function livSheet(e) {
   const c = CHL && CHL[e.type]; if (!c) return; const k = e.skey = 'L|' + e.type + '|' + e.ly.join(); let s = SHEETS[k];
-  if (!s) { s = SHEETS[k] = { ok: 0, im: [], seen: clock };
-    compSheets(e.type, e.ly.length ? e.ly : wornItems(e.type, [])).then(a => { if (SHEETS[k] !== s) { for (const im of a) if (im.close) im.close(); return; } s.im = a; s.ok = 6; for (const o of others) if (o.skey === k) { o.sh = a; o.ka = c.ka; } }).catch(() => {}); }
-  if (s.ok === 6) { e.sh = s.im; e.ka = c.ka; }
+  if (!s) { s = SHEETS[k] = { ok: 0, im: [], use: [], go: [], seen: clock, k, L: compPlan(e.type, e.ly.length ? e.ly : wornItems(e.type, [])), ka: c.ka }; livRow(s, c.ka.idle.r); }
+  e.so = s; if (s.ok === 6) { e.sh = s.im; e.ka = c.ka; }
 }
+/* one animation's sheet of a look. The standing one comes first; the others follow by themselves while there is room (LSH.max), and past that only when somebody wearing the look is
+   seen doing it (drawHero asks; for that moment the body is shown standing). A crowd in thirty different sets of gear used to hold 1.3 GB of unpacked pictures: more than a phone gives a page */
+function livRow(s, r) { if (s.go[r] || s.im[r]) return; s.go[r] = 1; s.use[r] = clock; s.L.one(r).then(bm => { s.go[r] = 0; if (SHEETS[s.k] !== s) { shut(bm); return; } s.im[r] = bm; LSH.px += bm.width * bm.height * 4;
+    if (s.ok !== 6) { s.ok = 6; for (const o of others) if (o.skey === s.k) { o.sh = s.im; o.ka = s.ka; } } livMore(s); }).catch(() => { setTimeout(() => { s.go[r] = 0; }, 3000); }); }
+function livMore(s) { if (!LSH.max) LSH.max = (UI.pc ? 768 : 320) * 1048576; if (LSH.px > LSH.max) return; for (const r of s.L.rows) if (!s.im[r] && !s.go[r]) { livRow(s, r); return; } }
+/* over the limit: sheets nobody has used for 12 s are let go (they come back from the device's own store when wanted) */
+function livTrim() { if (LSH.px <= LSH.max) return; const L = []; for (const k in SHEETS) { const s = SHEETS[k]; if (s.L) for (const r of s.L.rows) if (s.im[r] && r !== s.ka.idle.r && clock - (s.use[r] || 0) > 12) L.push([s.use[r] || 0, s, r]); }
+  L.sort((a, b) => a[0] - b[0]); for (const [, s, r] of L) { if (LSH.px <= LSH.max) return; const bm = s.im[r]; s.im[r] = undefined; LSH.px -= bm.width * bm.height * 4; shut(bm); } }
+function livDrop(s) { for (const bm of s.im) if (bm) { LSH.px -= bm.width * bm.height * 4; shut(bm); } s.im.length = 0; }
 function livTick(dt) {
   const now = performance.now(), rt = now / 1000 - (LIV.off || 0) - NET_DELAY;
   for (let i = 0; i < others.length; i++) { const o = others[i]; if (!o.live) continue; netPos(o, rt, dt); o.t += dt * 1000; const ka = o.ka || KA; let A = ka[o.anim] || ka.idle;
@@ -7150,10 +7249,12 @@ function livTick(dt) {
   if (P.anim === 'atk' && P.t < LIV.lastAt) LIV.swing = (LIV.swing + 1) & 7; LIV.lastAt = P.anim === 'atk' ? P.t : 1e9;
   if (now - LIV.mvT >= 100) { const x = Math.round(P.x * 100), z = Math.round(P.z * 100), c = P.dead ? 5 : Math.max(0, LIV_AN.indexOf(P.anim)), a = c | (c === 2 || c === 3 ? LIV.swing << 3 : 0), v = LIV.mv, f = (P.dead ? 1 : 0) | (ZN.safe ? 2 : 0), h = Math.ceil(P.hp), hm = Math.round(ST.maxHp);   /* f: down / in a safe area (monsters leave the hero alone) · h, hm: HP for the server's count */
     if (x !== v[0] || z !== v[1] || P.dir !== v[2] || a !== v[3] || f !== v[4] || h !== v[5] || hm !== v[6]) { v[0] = x; v[1] = z; v[2] = P.dir; v[3] = a; v[4] = f; v[5] = h; v[6] = hm; LIV.mvT = now; livSend({ t: 'mv', x, z, d: P.dir, a, f, h, hm }); } }
+  /* how far anything is shown here, in cm from the hero: the screen or the minimap (one and a half screens wide), and 6 m. Beyond it the server tells of movement less often */
+  if (now - LIV.apT > 1000) { const mc = $('mini'), x = Math.round((VW * 0.75 / PPM + 6) * 100), z = Math.round((Math.max(VH * 0.56, mc.width ? VW * 0.75 * mc.height / mc.width : 1e4) / PPM / SP + 6) * 100), q = x + ',' + z; if (q !== LIV.vwK) { LIV.vwK = q; livSend({ t: 'vw', x, z }); } }
   if (now - LIV.apT > 1000) { LIV.apT = now; const ap = livAp(), k = JSON.stringify(ap); if (k !== LIV.apK) { LIV.apK = k; livSend(Object.assign({ t: 'ap' }, ap)); } }
   if (now - LIV.pingT > 25000) { LIV.pingT = now; livSend({ t: 'ping', c: Date.now() }); }
   if ((fno & 63) === 0) { livCount(); for (const o of others) { const s = SHEETS[o.skey]; if (s) s.seen = clock; } }
-  if ((fno & 255) === 0) for (const k in SHEETS) { const s = SHEETS[k]; if (k[0] === 'L' && k[1] === '|' && clock - s.seen > 30) { delete SHEETS[k]; for (const bm of s.im) if (bm && bm.close) bm.close(); } }
+  if ((fno & 255) === 0) for (const k in SHEETS) { const s = SHEETS[k]; if (k[0] === 'L' && k[1] === '|' && clock - s.seen > 30) { delete SHEETS[k]; livDrop(s); } } if ((fno & 127) === 0) livTrim();
 }
 // ---- chat: the speech bubble opens it (Enter on PC). /전체 · /귓 이름 · /답 work in any mode; the mode button picks the default
 function livHear(m) {
@@ -7208,14 +7309,24 @@ function bgOff() { if (BGT.w) { BGT.w.terminate(); BGT.w = null; } if (BGT.t) { 
 // back in view. A phone may have put the page to sleep altogether (the screen off, another app for a while): the line is then taken up afresh at once, and with it where everything stands
 function bgBack() { const slept = BGT.last ? performance.now() - BGT.last : 0; bgOff(); BGT.last = 0; lastT = performance.now(); if (!LIV || LIV.stop) return; const w = LIV.ws; if (!w || w.readyState > 1 || slept > 8000) { LIV.tries = 0; if (w) LIV.on = LIV.up = false, livClear(); livConnect(); } }
 function bgInit() { if (!LIV || NET) return; const f = () => document.hidden ? bgOn() : bgBack(); document.addEventListener('visibilitychange', f); document.addEventListener('resume', () => { if (!document.hidden) bgBack(); }); if (document.hidden) bgOn(); }
-function frame(t) { try { frame0(t); } catch (e) { lastT = t; gErr(e, 'frame'); try { g.setTransform(1, 0, 0, 1, 0, 0); f2.setTransform(1, 0, 0, 1, 0, 0); } catch (e2) {} } requestAnimationFrame(frame); }
+// ?perf in the address: a small box with how the game runs on this very device (frames a second, the longest frame, the script's share of one, quality, how much is on the screen), a line kept
+// every five seconds and a button that copies them. Shown and copied only, never sent anywhere. Without ?perf nothing of it exists
+const PF = !new URLSearchParams(location.search).has('perf') ? null : (() => { const el = document.createElement('div'), tx = document.createElement('div'), b = document.createElement('button'), L = []; let n = 0, js = 0, mx = 0, j0 = 0, t0 = 0, last = 0, slow = 0;
+  el.style.cssText = 'position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:9999;background:rgba(0,0,0,.72);color:#fff;font:11px/1.35 sans-serif;padding:3px 8px;border-radius:0 0 6px 6px;display:flex;gap:8px;align-items:center;pointer-events:none;white-space:pre'; b.style.cssText = 'pointer-events:auto;font:11px sans-serif;padding:4px 8px';
+  tx.textContent = '재는 중…'; b.textContent = '복사'; el.append(tx, b); document.body.appendChild(el);
+  b.onclick = e => { e.stopPropagation(); const s = [navigator.userAgent, `화면 ${innerWidth}x${innerHeight} 배율 ${devicePixelRatio} V${V}`, ...L].join('\n'); const ok = () => { b.textContent = '복사됨'; setTimeout(() => { b.textContent = '복사'; }, 1500); }, no = () => { const a = document.createElement('textarea'); a.value = s; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); ok(); } catch (x) {} a.remove(); }; navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(s).then(ok, no) : no(); };
+  return { a() { j0 = performance.now(); }, z(t) { js += performance.now() - j0; if (last) { const d = t - last; if (d < 1000) { mx = Math.max(mx, d); if (d > 50) slow++; } } else t0 = t; last = t; n++; if (t - t0 < 5000) return;
+    const M = performance.memory, r = `초당 ${(n / (t - t0) * 1000).toFixed(0)}장 · 가장 긴 장면 ${mx.toFixed(0)}ms · 50ms 넘은 장면 ${slow}번 · 계산 ${(js / n).toFixed(1)}ms`, q = `사람 ${others.length} 몬스터 ${mobs.length} 효과 ${fx.length} · 화질 ${GQ.auto.toFixed(2)} 배율 ${DPR.toFixed(2)} 효과량 ${FXQ.toFixed(2)}/${GHQ.toFixed(2)}${M ? ' · 메모리 ' + (M.usedJSHeapSize >> 20) + 'MB' : ''}`;
+    tx.textContent = r + '\n' + q; L.push(`${Math.round(clock)}초 (${Math.round(P.x)},${Math.round(P.z)}) ${r} · ${q}`); if (L.length > 360) L.shift(); n = js = mx = slow = 0; t0 = t; } }; })();
+function frame(t) { if (PF) PF.a(); try { frame0(t); } catch (e) { lastT = t; gErr(e, 'frame'); try { g.setTransform(1, 0, 0, 1, 0, 0); f2.setTransform(1, 0, 0, 1, 0, 0); } catch (e2) {} } if (PF) PF.z(t); requestAnimationFrame(frame); }
 function frame0(t) {
   const raw = Math.min(0.2, (t - lastT) / 1000 || 0), sub = Math.max(1, Math.ceil(raw / 0.05 - 1e-6)); gqTick(t - lastT); let dt = raw / sub; lastT = t; clock += dt; camDt = raw; if (HIT.stop > 0) { HIT.stop -= raw; dt *= 0.06; }   // hit-stop: the fight freezes for a few hundredths, the camera does not
   if (P.talk && !P.goal) { const n = P.talk; /* a walk to someone that gave up part-way (stuck on a corner) sets off again, a few times, rather than leaving the hero standing short of them */ if (Math.hypot(n.x - P.x, n.z - P.z) < 2.6) { P.talk = null; P.talkN = 0; openDlg(n.id); } else if (!P.dead && (P.talkN = (P.talkN || 0) + 1) <= 8) { goTo(n.x + 0.2, n.z + 1.1); P.repath = 0; } else { P.talk = null; P.talkN = 0; } }
   for (let i = 1; i < sub; i++) { clock += dt; wTick(); zoneTick(); updatePlayer(dt); if (NET) updateNet(dt); else updateMobs(dt); updateFx(dt); }
   if (!NET) for (let i = 1; i < (window.__ts | 0); i++) { clock += dt; wTick(); zoneTick(); updatePlayer(dt); updateMobs(dt); updateFx(dt); }   // automated play-throughs run the world several steps per frame
   wTick(); zoneTick(); audioTick(dt); updatePlayer(dt); if (NET) updateNet(dt); else updateMobs(dt); updateFx(dt); if (LIV) livTick(dt); if (tapMark) tapMark.age += dt; { const on = !P.dead && !!nearDrop(9); if (on !== lootOn) { lootOn = on; $('bLoot').classList.toggle('on', on); } }
-  draw(); if ((fno++ & 1) === 0) drawMini(); if (WM.on && (fno & 7) === 0) wmDraw(); hud(); trainHud(); if ((fno & 15) === 0) todHud();   // minimap at half rate
+  /* the world map covers the whole screen: the scene behind it is painted twice a second only (that also keeps the pictures it uses from being let go), the camera still follows, since what is on the screen decides whom auto battle goes for */
+  if (!WM.on || fno % 30 === 0) draw(); else camSnap(); if ((fno++ & 1) === 0 && !WM.on) drawMini(); if (WM.on && (WM.dr || (fno & 7) === 0)) { WM.dr = 0; wmDraw(); } hud(); trainHud(); if ((fno & 15) === 0) todHud();   // minimap at half rate
 }
 
 // ================= character select: shown until a character is chosen; the choice sets class stats and reloads =================
@@ -7227,31 +7338,51 @@ function setLook() { P.mor = morOf(); LK = lookId(S.ch, S.job, thOn()); CHR = CH
 let WPN = null; const SLOT_EQ = { main: 'wpn', off: 'shield' };
 function wornItems(id, off) { const w = WPN && WPN.chars && WPN.chars[id]; if (!w) return []; const d = w.default || {}; return (WPN.order || ['off', 'main']).filter(sl => d[sl] && (off || []).indexOf(SLOT_EQ[sl]) < 0).map(sl => d[sl]); }
 const bmp = u => blobOf(u).then(b => createImageBitmap(b));
-function compSheets(id, items) { const c = CHL[id], ns = c.ns && WPN && !items.some(it => (WPN.items[it] || {}).slot === 'off') ? 'n' : '';
+function compPlan(id, items) { const c = CHL[id], ns = c.ns && WPN && !items.some(it => (WPN.items[it] || {}).slot === 'off') ? 'n' : '';
   // 무기별 공격 모션(양손 내려찍기 tw · 창 찌르기 th · 단검 찌르기 st): 주무기의 mo가 있으면 그 모션이 바꾸는 시트(weapons.json mo, 기본은 공격 2)만 그 모션의 몸(<ns>2<mo>)·방패(w_<방패>_2<mo>)를 쓴다. 주무기 레이어는 이미 그 모션으로 그려져 있음. ks = 그 시트의 카메라 배율
   const mo = WPN && (WPN.items[items.find(it => (WPN.items[it] || {}).slot === 'main')] || {}).mo, mk = mo && ((WPN.chars[id] || {}).mo || {})[mo];
   const moR = r => mk && ((WPN.mo || {})[mo] || [2]).indexOf(r) >= 0, bodyF = r => moR(r) ? `${c.dir}${ns}${r}${mo}.webp` : `${c.dir}${ns}${r}.webp`, layF = (it, r, n2) => moR(r) && (WPN.items[it] || {}).slot === 'off' ? `${c.dir}w_${it}_${r}${mo}.webp` : `${c.dir}w_${it}_${n2}${r}.webp`;   // chars.json ns: nothing in the off hand -> the arm-down body (n0..n6) and the layers cut for it
-  return Promise.all((c.ka.pick && c.ka.pick.r === 6 ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5]).map(r => Promise.all([bmp(bodyF(r)), ...items.map(it => bmp(layF(it, r, ns)).catch(() => ns ? bmp(layF(it, r, '')).catch(() => null) : null))]).then(([b, ...ls]) => {
-  const lay = ls.some(Boolean), cv = document.createElement('canvas'); cv.width = b.width; cv.height = b.height; const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); b.close();
+  const iO = items.findIndex(it => (WPN.items[it] || {}).slot === 'off'), iM = items.findIndex(it => (WPN.items[it] || {}).slot === 'main');
+  return { rows: [0, 1, 2, 3, 4, 5, 6].filter(r => Object.values(c.ka).some(a => a.r === r)),   /* only sheets some animation uses: a ranger's skill is the shooting sheet (chars.json), so that one is not made twice */ one: r => { let ks = 0; if (moR(r)) { const k = typeof mk === 'object' ? mk[r] : mk; if (k && k !== 1) ks = k; }
+    return Promise.all([blobOf(bodyF(r)), ...items.map(it => blobOf(layF(it, r, ns)).catch(() => ns ? blobOf(layF(it, r, '')).catch(() => null) : null))]).then(B => compJob(B, { C: HC, iO, iM, U: !ns && !moR(r) && iO >= 0 && iM >= 0 && ((WPN.chars[id] || {}).under || {})[r] || null })).then(bm => { if (ks) bm.ks = ks; return bm; }); } }; }
+function compSheets(id, items) { const L = compPlan(id, items); return Promise.all(L.rows.map(L.one)).then(a => { const o = []; a.forEach((im, i) => { o[L.rows[i]] = im; }); return o; }); }
+/* one sheet put together (body, then what is worn) and trimmed. It reads every pixel of a sheet (up to 4.7 million), which used to stop the game each time a hero in new gear came
+   into view; it now runs in a worker, one sheet after another, and only the finished picture comes back. b: the body, ls: the layers (null: none), mk: makes a canvas.
+   It is handed to the worker as text, so it may use nothing from outside itself */
+function compWork(b, ls, o, mk) { const { C, iO, iM } = o, U = o.U && ls[iO] && ls[iM] ? o.U : null;
+  const lay = ls.some(Boolean), cv = mk(b.width, b.height), x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); b.close();
   // 방패 쪽이 카메라에 가까운 칸(왼쪽·왼쪽 위로 걸을 때 등)은 무기를 방패 밑에 그린다: weapons.js 3D 렌더로 칸마다 정한 표 (tools/autorig/layerorder.py → weapons.json chars.<id>.under)
-  const iO = items.findIndex(it => (WPN.items[it] || {}).slot === 'off'), iM = items.findIndex(it => (WPN.items[it] || {}).slot === 'main'), U = !ns && !moR(r) && iO >= 0 && iM >= 0 && ls[iO] && ls[iM] && ((WPN.chars[id] || {}).under || {})[r];
-  if (U) { const C2 = 192; ls.forEach((l, i) => { if (l && i !== iO && i !== iM) x.drawImage(l, 0, 0); }); for (let k = 0; k < 8; k++) for (let f = 0; f * C2 < cv.width; f++) { const und = U[k] && U[k][f] === '1'; for (const i of und ? [iM, iO] : [iO, iM]) x.drawImage(ls[i], f * C2, k * C2, C2, C2, f * C2, k * C2, C2, C2); } for (const l of ls) if (l) l.close(); }
+  if (U) { ls.forEach((l, i) => { if (l && i !== iO && i !== iM) x.drawImage(l, 0, 0); }); for (let k = 0; k < 8; k++) for (let f = 0; f * C < cv.width; f++) { const und = U[k] && U[k][f] === '1'; for (const i of und ? [iM, iO] : [iO, iM]) x.drawImage(ls[i], f * C, k * C, C, C, f * C, k * C, C, C); } for (const l of ls) if (l) l.close(); }
   else for (const l of ls) if (l) { x.drawImage(l, 0, 0); l.close(); }
   // every sheet's ground shadow is alpha 150 (bodies 255): where a weapon's shadow lies over the body's, the two stack into a darker,
   // near-opaque patch that reads as part of the figure (it showed in the see-through outline behind trees/houses) -> one shadow again
-  const W = cv.width, H = cv.height, D = x.getImageData(0, 0, W, H), d = D.data, C = HC, n = Math.round(W / C), B = []; for (let k = 0; k < 8; k++) B.push([C, -1, C, -1]);
+  const W = cv.width, H = cv.height, D = x.getImageData(0, 0, W, H), d = D.data, n = Math.round(W / C), B = []; for (let k = 0; k < 8; k++) B.push([C, -1, C, -1]);
   for (let yy = 0, i = 3; yy < H; yy++) { const row = Math.min(7, yy / C | 0), ly = yy - row * C, bx = B[row]; let any = false; for (let xx = 0; xx < W; xx++, i += 4) { const al = d[i]; if (!al) continue; if (lay && al > 150 && al < 250) d[i] = 150; const lx = xx % C; if (lx < bx[0]) bx[0] = lx; if (lx > bx[1]) bx[1] = lx; any = true; } if (any) { if (ly < bx[2]) bx[2] = ly; if (ly > bx[3]) bx[3] = ly; } }
   if (lay) x.putImageData(D, 0, 0);
   // the trimmed sheet: per direction [x, y, w, h, Y] — the box inside the cell, and the row's top in the new sheet (frame f at f * w); same layout as the monsters' (tools/autorig/trimsheets.py)
   const T = []; let Y = 0, mw = 2; for (const bx of B) { const e = bx[1] < 0, x0 = e ? 0 : Math.max(0, bx[0] - 1), y0 = e ? 0 : Math.max(0, bx[2] - 1), w = e ? 2 : Math.min(C, bx[1] + 2) - x0, h = e ? 2 : Math.min(C, bx[3] + 2) - y0; T.push(x0, y0, w, h, Y); Y += h; mw = Math.max(mw, w * n); }
-  const out = document.createElement('canvas'); out.width = mw; out.height = Y; const o = out.getContext('2d'); for (let k = 0; k < 8; k++) { const x0 = T[k * 5], y0 = T[k * 5 + 1], w = T[k * 5 + 2], h = T[k * 5 + 3]; for (let q = 0; q < n; q++) o.drawImage(cv, q * C + x0, k * C + y0, w, h, q * w, T[k * 5 + 4], w, h); }
-  cv.width = cv.height = 1; let ks = 0; if (moR(r)) { const k = typeof mk === 'object' ? mk[r] : mk; if (k && k !== 1) ks = k; } out.trim = T; if (ks) out.ks = ks; if (!window.createImageBitmap) return out;
+  const out = mk(mw, Y), q = out.getContext('2d'); for (let k = 0; k < 8; k++) { const x0 = T[k * 5], y0 = T[k * 5 + 1], w = T[k * 5 + 2], h = T[k * 5 + 3]; for (let f = 0; f < n; f++) q.drawImage(cv, f * C + x0, k * C + y0, w, h, f * w, T[k * 5 + 4], w, h); }
+  cv.width = cv.height = 1; return [out, T]; }
+const COMPW = { w: null, n: 0, q: new Map(), bad: 0 };
+function compWorker() { const W = COMPW; if (W.w !== null) return W.w; W.w = false; if (!window.Worker || !window.OffscreenCanvas || !window.createImageBitmap) return false;   /* an older browser: put together here, as before */
+  try { const u = URL.createObjectURL(new Blob([compWork.toString() + `
+let q = Promise.resolve(); onmessage = e => { q = q.then(() => job(e.data)); };
+async function job(m) { try { const im = await Promise.all(m.B.map((b, i) => b ? createImageBitmap(b).catch(x => { if (i) return null; throw x; }) : null)), r = compWork(im[0], im.slice(1), m.o, (w, h) => new OffscreenCanvas(w, h)), bm = r[0].transferToImageBitmap(); postMessage({ n: m.n, bm, T: r[1] }, [bm]); } catch (x) { postMessage({ n: m.n, err: String(x) }); } }`], { type: 'text/javascript' }));
+    const w = new Worker(u); setTimeout(() => URL.revokeObjectURL(u), 10000); w.onmessage = e => { const m = e.data, j = W.q.get(m.n); if (!j) return; W.q.delete(m.n); if (m.err) { if (++W.bad > 2) compOff(); j[1](m.err); } else { m.bm.trim = m.T; j[0](m.bm); } }; w.onerror = compOff; W.w = w; } catch (e) { W.w = false; }
+  return W.w; }
+function compOff() { const W = COMPW, L = [...W.q.values()]; W.q.clear(); if (W.w) try { W.w.terminate(); } catch (e) {} W.w = false; for (const j of L) j[1]('off'); }
+/* B: the packed files (body first). The worker does it; where there is none, or it fails, the page does */
+function compJob(B, o) { const w = compWorker(); return (w ? new Promise((ok, no) => { const n = ++COMPW.n; COMPW.q.set(n, [ok, no]); w.postMessage({ n, B, o }); }) : Promise.reject('none')).catch(() => compHere(B, o)); }
+function compHere(B, o) { return Promise.all(B.map((b, i) => b ? createImageBitmap(b).catch(x => { if (i) return null; throw x; }) : null)).then(im => { const [out, T] = compWork(im[0], im.slice(1), o, (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }); out.trim = T; if (!window.createImageBitmap) return out;
   /* handed over as a bitmap: a sheet kept as a canvas was sent to the graphics chip again each time the animation changed (walk to attack and back), a hitch on every swing */
-  return createImageBitmap(out).then(bm => { bm.trim = T; if (ks) bm.ks = ks; out.width = out.height = 1; return bm; }, () => out); }))); }
+  return createImageBitmap(out).then(bm => { bm.trim = T; out.width = out.height = 1; return bm; }, () => out); }); }
 let compN = 0;
 // 착용 외형: 장착한 무기·방패의 아이템 id와 같은 이름의 레이어가 그 캐릭터에 있으면 그것을, 없으면 그 칸의 기본 레이어를 그린다
 function myLayers() { const w = WPN && WPN.chars && WPN.chars[LK]; if (!w) return []; const d = w.default || {}; return (WPN.order || ['off', 'main']).map(sl => { const e = eqOf(SLOT_EQ[sl]); const id = e && (LOOK[e.id] || e.id); return !e ? null : (w.items || []).indexOf(id) >= 0 ? id : d[sl]; }).filter(Boolean); }
-function heroComp() { const n = ++compN; return compSheets(LK, myLayers()).then(a => { if (n !== compN) return; a.forEach((im, r) => { const o = IMG['h_' + r]; IMG['h_' + r] = im; if (o && o.close) o.close(); }); const s = SHEETS[LK]; if (s && s.own) s.im = a.slice(); }); }
+/* first: coming into the game. The standing and walking sheets open it; the others follow within a moment (until then drawHero shows the body standing) */
+function heroComp(first) { const n = ++compN; if (first) { const L = compPlan(LK, myLayers()), k = CHL[LK].ka, q = L.rows.map(r => L.one(r).then(im => { if (n !== compN) { shut(im); return; } GHC.clear(); IMG['h_' + r] = im; const s = SHEETS[LK]; if (s && s.own) s.im[r] = im; }));
+    Promise.all(q).catch(() => { if (n === compN) setTimeout(() => { if (n === compN) heroComp(); }, 2000); }); return Promise.all([q[k.idle.r], q[k.walk.r]]); }
+  return compSheets(LK, myLayers()).then(a => { if (n !== compN) return; GHC.clear(); a.forEach((im, r) => { const o = IMG['h_' + r]; IMG['h_' + r] = im; if (o && o.close) o.close(); }); const s = SHEETS[LK]; if (s && s.own) s.im = a.slice(); }); }
 // ================= 입장 화면: 타이틀 → 로그인·계정 생성 → 서버 선택 → 캐릭터 선택·생성 → (새로고침) 게임 =================
 // 배경은 키아트(loading.webp), 위에 불씨 입자(#gfx). 캐릭터는 게임과 같은 시트(대기 동작 + 기본/착용 무기 레이어)를 룬 제단 위에 그린다.
 const GATE = { L: null, s: null, list: [], slot: 0, mk: { cls: 'knight', sex: 'm' }, scr: '', fails: 0, lockT: 0, srvSel: null, imp: 0 };
@@ -7325,7 +7456,7 @@ function gStageSet(k, id, j, top) { const S2 = GSTG[k], tok = ++S2.tok; GWARM.lo
 // one character after another, for whoever is likely to be looked at next; the other facings of the figure on show come after all of
 // those, one facing at a time (nearest turns first), and are dropped the moment another figure is called up.
 const GWARM = { q: [], lo: [], on: 0, seen: new Set() };
-function gWarm(id, j, top) { const hd = gHD(id); if (!hd) return; const k = id + '|' + gHDKeys(id, j, top).join(','); if (GWARM.seen.has(k)) return; GWARM.seen.add(k); GWARM.q.push([hd, gHDKeys(id, j, top)]); gWarmGo(); }
+function gWarm(id, j, top) { if (G3.st >= 0 && G3M) return; const hd = gHD(id); if (!hd) return; const k = id + '|' + gHDKeys(id, j, top).join(','); if (GWARM.seen.has(k)) return; GWARM.seen.add(k); GWARM.q.push([hd, gHDKeys(id, j, top)]); gWarmGo(); }
 function gWarmGo() { if (GWARM.on || !(GWARM.q.length || GWARM.lo.length)) return; GWARM.on = 1; const [hd, keys, d] = GWARM.q.length ? GWARM.q.shift() : GWARM.lo.shift(), im = keys.map(q => hd.get(q, d == null ? 1 : d)); let left = im.length;
   const done = () => { if (--left > 0) return; GWARM.on = 0; gWarmGo(); }; for (const i of im) { if (i.complete) done(); else { i.addEventListener('load', done, { once: true }); i.addEventListener('error', done, { once: true }); } } }
 // the characters of the account that is signed in (the last server first), or the default new character when there are none
@@ -7494,9 +7625,9 @@ function gLoop(now) { const gate = gq('gate'); if (!gate.classList.contains('on'
     if (a1 > 0.01) { x.globalAlpha = al * fl * a1; x.drawImage(GFX.glow[1], -len / 2, -wd / 2, len, wd); }
     if (a2 > 0.01) { x.globalAlpha = al * fl * a2; x.drawImage(GFX.glow[2], -len / 2, -wd / 2, len, wd); } }
   x.setTransform(1, 0, 0, 1, 0, 0);
-  x.globalAlpha = 1; for (const k in GSTG) { const S2 = GSTG[k]; const gs = S2.el.closest('.gs').classList; if (gs.contains('on') && !gs.contains(k === 'sel' ? 'g3on' : 'g3h')) gStageDraw(S2, now, dt); } }
+  x.globalAlpha = 1; for (const k in GSTG) { const S2 = GSTG[k]; const gs = S2.el.closest('.gs').classList; if (G3.st < 0 && gs.contains('on')) gStageDraw(S2, now, dt); } }
 // ----- screens -----
-function gShow(id) { if (G3.api && id !== 'gMake' && id !== 'gSel') G3.api.pause(); for (const s of document.querySelectorAll('#gate .gs')) if (s.id !== id && s.classList.contains('on')) { s.classList.remove('vis'); setTimeout(() => { if (!s.classList.contains('vis')) s.classList.remove('on'); }, 460); }
+function gShow(id) { if (id !== 'gMake' && id !== 'gSel') { if (G3.api) G3.api.pause(); SND.yardAmb(0); } for (const s of document.querySelectorAll('#gate .gs')) if (s.id !== id && s.classList.contains('on')) { s.classList.remove('vis'); setTimeout(() => { if (!s.classList.contains('vis')) s.classList.remove('on'); }, 460); }
   const e = gq(id); e.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => { if (GATE.scr === id) e.classList.add('vis'); })); GATE.scr = id; gq('gate').classList.toggle('dim', id !== 'gTitle'); gq('gFoot').style.opacity = id === 'gSel' || id === 'gMake' ? 0 : ''; }
 function gForm(reg) { gq('gLogin').style.display = reg ? 'none' : ''; gq('gReg').style.display = reg ? '' : 'none'; gq('gTitle').classList.add('form'); const f = gq(reg ? 'gRId' : (gq('gId').value ? 'gPw' : 'gId')); if (UI.pc) setTimeout(() => f.focus(), 60); }
 function gAfterLogin() { const u = ACC.db().u[GATE.s.id]; if (GATE.s.srv && ACC.SRV.some(v => v.id === GATE.s.srv)) gSel(); else { GATE.s.srv = u.srv || null; gSrv(); } }
@@ -7546,8 +7677,8 @@ function gSel(pick) { const d = ACC.db(), u = d.u[GATE.s.id], srv = GATE.s.srv, 
   if (GATE.imp) { gToast(`이 기기에서 키우던 캐릭터 ${GATE.imp}명을 계정으로 옮겼어요`); GATE.imp = 0; } }
 function gSelPick(i) { GATE.slot = i; const a = GATE.list[i]; document.querySelectorAll('#gSlots .gslot').forEach(e => e.classList.toggle('sel', +e.dataset.slot === i && !!a));
   const nm = gq('gNmS'); gq('gDel').disabled = !a; if (a && G3.st === 2) G3.api.pickKey(a[0]);
-  if (!a) { gStageSet('sel', null); nm.querySelector('b').textContent = '캐릭터가 없습니다'; nm.querySelector('em').textContent = '새 캐릭터를 생성해 주세요'; gq('gInfoH').innerHTML = ''; gq('gInfo').innerHTML = '<dt>슬롯</dt><dd>0 / ' + ACC.MAX + '</dd>'; gq('gStart').textContent = '캐릭터 생성'; return; }
-  const j = a[1], c = GATE.L[gLook(j)] || {}, cl = CLS[gCls(c)] || {}; if (G3.st !== 2) gStageSet('sel', gLook(j), j); nm.querySelector('b').textContent = j.nm; nm.querySelector('em').textContent = `Lv ${j.lv || 1} · ${cl.name || ''} · ${j.zn || '하르벤 마을'}`; gq('gStart').textContent = '게임 시작';
+  if (!a) { if (G3.st < 0) gStageSet('sel', null); nm.querySelector('b').textContent = '캐릭터가 없습니다'; nm.querySelector('em').textContent = '새 캐릭터를 생성해 주세요'; gq('gInfoH').innerHTML = ''; gq('gInfo').innerHTML = '<dt>슬롯</dt><dd>0 / ' + ACC.MAX + '</dd>'; gq('gStart').textContent = '캐릭터 생성'; return; }
+  const j = a[1], c = GATE.L[gLook(j)] || {}, cl = CLS[gCls(c)] || {}; if (G3.st < 0) gStageSet('sel', gLook(j), j); nm.querySelector('b').textContent = j.nm; nm.querySelector('em').textContent = `Lv ${j.lv || 1} · ${cl.name || ''} · ${j.zn || '하르벤 마을'}`; gq('gStart').textContent = '게임 시작';
   const lv = j.lv || 1, xp = expPct(j.exp, lv), st = j.st || ACC.ST[gCls(c)] || {}, th = (GTH[gCls(c)] || GTH.none).join(',');
   // 착용 장비: 저장된 장비가 없으면(한 번도 접속하지 않은 캐릭터) 직업 기본 장비를 보여 준다
   const eq = j.eq ? Object.keys(KNAME).map(k => j.eq[k] && IT[j.eq[k].id] ? [k, j.eq[k].id, j.eq[k].en || 0] : null).filter(Boolean) : Object.keys(KIT[gCls(c)] || {}).filter(k => IT[KIT[gCls(c)][k]]).map(k => [k, KIT[gCls(c)][k], 0]);
@@ -7556,16 +7687,23 @@ function gSelPick(i) { GATE.slot = i; const a = GATE.list[i]; document.querySele
 <div class="gst6">${[['str', 'STR'], ['dex', 'DEX'], ['con', 'CON'], ['int', 'INT'], ['wis', 'WIS'], ['cha', 'CHA']].map(a => `<div><i>${a[1]}</i><b>${st[a[0]] || 0}</b></div>`).join('')}</div>
 ${eq.length ? `<div class="geq">${eq.map(e => `<span title="${KNAME[e[0]]} · ${gEsc(IT[e[1]].name || '')}">${iIcon(e[1])}${e[2] ? `<u>+${e[2]}</u>` : ''}</span>`).join('')}</div>` : ''}`;
   gq('gInfo').innerHTML = `<dt>루엔</dt><dd class="gold">${(j.gold || 0).toLocaleString('ko-KR')}</dd><dt>처치한 몬스터</dt><dd>${(j.kills || 0).toLocaleString('ko-KR')}</dd><dt>생성일</dt><dd>${j.ct ? new Date(j.ct).toLocaleDateString('ko-KR') : '-'}</dd><dt>최근 접속</dt><dd>${gAgo(j.la)}</dd>`; }
+/* online: is there room in the world right now (the operator may have set how many at once)? No answer: go on, the server decides again at the door */
+async function gGo() { if (!ONL || !GATE.list[GATE.slot]) return gStart(); if (GATE.ask) return; GATE.ask = 1; const v = await TRI.ask().catch(() => null); GATE.ask = 0; if (v && v.over) return gToast(TRI.err.test_over); if (v && v.busy) return gToast('지금은 접속한 사람이 가득 찼어요. 잠시 뒤에 다시 눌러 주세요.'); gStart(); }
 function gStart() { const a = GATE.list[GATE.slot]; if (!a) return gMake(); if (GSTG.sel.go) return;
   const d = ACC.db(); d.u[GATE.s.id].last = a[0]; ACC.put(d); if (ONL) ONL.meta(d.u[GATE.s.id], 1); GATE.s.cid = a[0]; ACC.setSess(GATE.s); SND.ui('open');
-  GSTG.sel.go = performance.now(); if (G3.st === 2) G3.api.depart(); setTimeout(() => gq('gate').classList.add('out'), 700); setTimeout(() => location.reload(), 1450); }
-/* the 3D yard, one for both screens (select and create): loaded when the first of them opens; where WebGL is missing the drawn stage stays */
-const G3 = { st: 0, api: null };
-function g3Load(cb) { if (G3.st === 2) return void Promise.resolve().then(cb); G3.cb = cb; if (G3.st !== 0) return; G3.st = 1; let ok = false; try { const c = document.createElement('canvas'); ok = !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) {} const q3 = new URLSearchParams(location.search); if (!ok || q3.get('no3d')) { G3.st = -1; return; } const g3q = q3.get('g3q');
-  import('./sel3d/scene.js').then(M => M.mount(gq('g3d'), { quality: g3q || (UI.pc ? 'high' : 'mid'), fixed: !!g3q, figure: g3New })).then(a => { G3.api = a; G3.st = 2; window.__g3 = a; a.onFrame = g3Tags; G3.cb(); a.start(); }).catch(e => { G3.st = -1; console.warn('3D stage', e); }); }
-function g3Host(id) { const g = gq('g3d'), h = gq(id); if (g.parentNode !== h) { h.insertBefore(g, h.firstChild); if (G3.api) G3.api.resize(); } }
-function g3Sync() { const m = GATE.mk, mk = gq('gMake'); if (!m) return; g3Host('gMake');
-  g3Load(() => { if (GATE.scr !== 'gMake') return; const m = GATE.mk; G3.api.resume(); G3.api.resize(); G3.api.show(m.cls, m.sex).then(ok => { mk.classList.add('g3on'); if (GATE.mk === m || (GATE.mk && GATE.mk.cls === m.cls && GATE.mk.sex === m.sex)) mk.classList.toggle('g3h', !!ok); }); }); }
+  GSTG.sel.go = performance.now(); let T = 700; if (G3.st === 2 && gq('gSel').classList.contains('g3on')) { T = G3.api.depart() * 1000; gq('gate').classList.add('g3go'); } let left = 0; const go = () => { if (left) return; left = 1; gq('gate').classList.add('out'); setTimeout(() => location.reload(), 750); }; setTimeout(go, T); setTimeout(() => gq('gate').addEventListener('pointerdown', go, { once: true }), 350); }   /* a touch goes in at once */
+/* the 3D yard, one for both screens (select and create). It is fetched and set up while the title and the log-in are on show; whoever is faster sees its veil (the yard's own first moment) until it is there.
+   The old drawn stage is only for devices without WebGL (st -1). G3M: where the living figures are - the game server hands them to who is logged in (its answer to the log-in names the set, server/src/hero3d.js); null: pictures of them stand in (docs/assets-sel3d.md) */
+const G3M = (() => { const q = new URLSearchParams(location.search).get('h3'); const t = q && /^(localhost|127\.)/.test(location.hostname) ? { base: new URL(q, location.href).href } : null; return () => { if (t) return t; let g = ''; try { g = ONL && ONL.tok() ? localStorage.getItem('draen-h3' + ONL.sfx) || '' : ''; } catch (e) {} if (!/^[0-9a-f]{12}$/.test(g)) return null; const base = ONL.api + '/h3/' + g + '/'; return { base, ask: f => fetch(base + f, { headers: { authorization: 'Bearer ' + ONL.tok() } }) }; }; })();
+const G3 = { st: 0, api: null, seen: 0 };
+function g3None(e) { G3.st = -1; if (e) console.warn('3D stage', e); gq('gVeil').classList.add('off'); for (const k of ['gSel', 'gMake']) gq(k).classList.add('g3no'); if (GATE.scr === 'gSel') gSelPick(GATE.slot); if (GATE.scr === 'gMake') gMakeUpd(); }
+function g3Load(cb) { if (cb) G3.cb = cb; if (G3.st === 2) { if (cb) Promise.resolve().then(cb); return; } if (G3.st !== 0) return; let ok = false; const q3 = new URLSearchParams(location.search); try { const c = document.createElement('canvas'), x = c.getContext('webgl2') || c.getContext('webgl'); ok = !!x; if (x) { const l = x.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); } } catch (e) {} if (!ok || q3.get('no3d')) return g3None(); G3.st = 1; const g3q = q3.get('g3q'), pc = gq('gVeil').querySelector('b'); let top = 0;
+  import('./sel3d/scene.js?v=' + V).then(M => M.mount(gq('g3d'), { sel: 1, quality: g3q || (UI.pc ? 'high' : 'mid'), fixed: !!g3q, figure: g3New, models: G3M, covered: () => !gq('gVeil').classList.contains('done') && !gq('gSel').classList.contains('g3on') && !gq('gMake').classList.contains('g3on'), snd: SND.yard, progress: p => { top = Math.max(top, Math.min(99, p * 100 | 0)); pc.textContent = top + '%'; } })).then(a => { G3.api = a; G3.st = 2; window.__g3 = a; a.onFrame = g3Tags; pc.textContent = ''; a.intro.prep(); a.step(0.016); a.render(); if (GATE.scr !== 'gSel' && GATE.scr !== 'gMake') a.pause(); a.start(); if (G3.cb) G3.cb(); }).catch(g3None); }
+function g3Host(id) { const g = gq('g3d'), h = gq(id); if (g.parentNode !== h) { h.insertBefore(gq('gVeil'), h.firstChild); h.insertBefore(g, h.firstChild); if (G3.api) G3.api.resize(); } SND.yardAmb(1); }
+/* the veil lifts off the living scene, which stands exactly where the veil's picture stood */
+function g3Lift(el) { if (el.classList.contains('g3on')) return; el.classList.add('g3on'); const v = gq('gVeil'); v.classList.add('done'); requestAnimationFrame(() => requestAnimationFrame(() => v.classList.add('off'))); }
+function g3Sync() { const m = GATE.mk, mk = gq('gMake'); if (!m || G3.st < 0) return; g3Host('gMake');
+  g3Load(() => { if (GATE.scr !== 'gMake') return; const m = GATE.mk; G3.seen = 1; G3.api.intro.end(); G3.api.resume(); G3.api.resize(); G3.api.show(m.cls, m.sex); g3Lift(mk); }); }
 /* a figure for the yard: the large sheets of a character with what is held, laid together once per direction (sheet) at the size it is shown, and the class motion frame by frame (act) */
 function gPaper(id, j, top) { const hd = gHD(id); if (!hd) return null; const m = hd.m, ks = gHDKeys(id, j, top), A = ks.n ? m.nact : m.act, cs = {}, all = (d, pre) => { hd.hot = 1; const im = ks.map(q => hd.get(pre + q, d)); hd.hot = 0; return im; };
   let act = 0, rects = null; const P = { w: m.w, h: m.h, hh: m.hh, ax: m.ax, ay: m.ay, n: m.n, cols: m.cols, ms: (ks.n ? m.nms : m.ms) || 100, act: A ? { w: A.w, h: A.h, ax: A.ax, ay: A.ay, n: A.n, t: A.t } : null,
@@ -7575,19 +7713,22 @@ function gPaper(id, j, top) { const hd = gHD(id); if (!hd) return null; const m 
       else for (let f = 0; f < m.n; f++) { const sx = f % m.cols, sy = f / m.cols | 0; for (const q of gHDOrd(ks, m.mu, d, f)) if (gOk(im[q])) x.drawImage(im[q], sx * m.w, sy * m.h, m.w, m.h, sx * w, sy * h, w, h); } return { c, w, h }; },
     actReady() { if (!A || act < 0) return false; if (!act) { act = 1; getJ(`chars/sel/${id}_act.json`).then(r => { rects = r; }, () => { act = -1; }); all(1, 'a'); } return !!rects && all(1, 'a').every(i => i.complete); },
     actDraw(x, f, k) { const im = all(1, 'a'), mu = A.mu ? { 1: A.mu } : null; for (const q of gHDOrd(ks, mu, 1, f)) { const r = (rects['a' + ks[q].replace(/_$/, '')] || rects['a' + ks[q]] || [])[f]; if (r && gOk(im[q])) x.drawImage(im[q], r[0], r[1], r[2], r[3], r[4] * k, r[5] * k, r[2] * k, r[3] * k); } } }; return P; }
+/* what a figure holds, as the names of its sheets: the shield first, then the weapon */
+const gItems = (id, j, top) => GSEL && GSEL[id] ? gHDKeys(id, j, top).slice(1).map(k => k.replace(/^n/, '').replace(/_$/, '')) : [];
 /* character select: everyone of this account stands in the yard with the weapon and shield they wear */
-function g3Who(a) { const j = a[1], id = gLook(j), c = GATE.L[id] || {}; return { key: a[0], id, cls: gCls(c), sex: c.sex, paper: gPaper(id, j), nm: j.nm }; }
+function g3Who(a) { const j = a[1], id = gLook(j), c = GATE.L[id] || {}; return { key: a[0], id, cls: gCls(c), sex: c.sex, items: gItems(id, j), paper: gPaper(id, j), nm: j.nm }; }
 /* the create screen: a class and sex with its finest gear */
-const g3New = (cls, sex) => { const id = gChId(cls, sex); return { key: cls + '_' + sex, id, cls, sex, paper: gPaper(id, null, 1) }; };
-function g3Sel() { g3Host('gSel'); g3Load(() => { if (GATE.scr !== 'gSel') return; const a = GATE.list[GATE.slot], sl = gq('gSel'); G3.api.resume(); G3.api.resize(); G3.api.frame(UI.pc ? 0.56 : 0.54, UI.pc ? 0.5 : 0.405);
-    G3.api.roster(GATE.list.map(g3Who), a ? a[0] : null).then(ok => { if (!ok || GATE.scr !== 'gSel') return; sl.classList.add('g3on'); const b = GATE.list[GATE.slot]; if (b) G3.api.pickKey(b[0]); }); }); }
+const g3New = (cls, sex) => { const id = gChId(cls, sex); return { key: cls + '_' + sex, id, cls, sex, items: gItems(id, null, 1), paper: gPaper(id, null, 1) }; };
+function g3Sel() { if (G3.st < 0) return; g3Host('gSel'); const sl = gq('gSel'); g3Load(() => { if (GATE.scr !== 'gSel') return; const a = GATE.list[GATE.slot], A = G3.api, first = !G3.seen; A.resume(); A.resize(); A.frame(UI.pc ? 0.56 : 0.54, UI.pc ? 0.5 : 0.405); if (!first) A.intro.end();
+    A.roster(GATE.list.map(g3Who), a ? a[0] : null).then(ok => { if (!ok || GATE.scr !== 'gSel') return; const go = () => { if (!A.intro.want || GATE.scr !== 'gSel') return; G3.seen = 1; sl.classList.add('g3in'); g3Lift(sl); A.intro.go(); setTimeout(() => sl.classList.remove('g3in'), 1900); }; if (!first) return g3Lift(sl); const H = A.chosen; if (H && H.loaded) { H.loaded.then(go); setTimeout(go, 14000); } else go(); }); }); }
 /* names over the heads of those who wait */
 const G3T = { el: {}, sp: [], hv: null };
 function g3Tags() { if (GATE.scr !== 'gSel') return; const st = gq('gStageS').getBoundingClientRect(), bx = gq('gTags'), W = innerWidth, H = innerHeight, seen = {}; G3T.sp = G3.api.spots();
-  for (const s1 of G3T.sp) { const a = GATE.list.find(q => q[0] === s1.key); if (!a) continue; seen[s1.key] = 1; let e = G3T.el[s1.key]; if (!e) { e = G3T.el[s1.key] = document.createElement('span'); e.textContent = a[1].nm; bx.appendChild(e); e.w = e.offsetWidth; } const x = Math.round(s1.x * W - st.left - e.w / 2), y = Math.round(s1.y * H - st.top - 20); if (e.X !== x || e.Y !== y) { e.X = x; e.Y = y; e.style.transform = `translate(${x}px, ${y}px)`; } const on = !s1.on && s1.a > 0.6; if (e.o !== on) { e.o = on; e.classList.toggle('on', on); } }
+  for (const s1 of G3T.sp) { const a = GATE.list.find(q => q[0] === s1.key); if (!a) continue; seen[s1.key] = 1; let e = G3T.el[s1.key]; if (!e) { e = G3T.el[s1.key] = document.createElement('span'); e.textContent = a[1].nm; bx.appendChild(e); e.w = e.offsetWidth; } const x = Math.round(s1.x * W - st.left - e.w / 2), y = Math.round(s1.y * H - st.top - 20); if (e.X !== x || e.Y !== y) { e.X = x; e.Y = y; e.style.transform = `translate(${x}px, ${y}px)`; } const on = !G3.api.busy && !s1.on && s1.a > 0.6; if (e.o !== on) { e.o = on; e.classList.toggle('on', on); } }
   for (const k in G3T.el) if (!seen[k]) { G3T.el[k].remove(); delete G3T.el[k]; } }
 const g3At = (x, y) => { let b = null; for (const s1 of G3T.sp) { const dx = Math.abs(x / innerWidth - s1.x), Y = y / innerHeight; if (dx < s1.w * 0.95 + 0.006 && Y > s1.y - 0.04 && Y < s1.fy + 0.02 && (!b || s1.z > b.z)) b = s1; } return b; };
-function g3Touch() { const el = gq('gStageS'); let p = null; el.addEventListener('pointerdown', e => { if (G3.st !== 2) return; p = { x: e.clientX, y: e.clientY, l: e.clientX, m: 0 }; el.setPointerCapture(e.pointerId); });
+function g3Touch() { { const el = gq('gStageM'); let x = null; el.addEventListener('pointerdown', e => { x = e.clientX; el.setPointerCapture(e.pointerId); }); el.addEventListener('pointermove', e => { if (x == null || G3.st !== 2) return; G3.api.turn((e.clientX - x) * 7 / Math.min(innerWidth, 1400)); x = e.clientX; }); for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, () => { x = null; }); }
+  const el = gq('gStageS'); let p = null; el.addEventListener('pointerdown', e => { if (G3.st !== 2) return; G3.api.skip(); gq('gSel').classList.remove('g3in'); p = { x: e.clientX, y: e.clientY, l: e.clientX, m: 0 }; el.setPointerCapture(e.pointerId); });
   el.addEventListener('pointermove', e => { if (G3.st !== 2) return; if (p) { const d = e.clientX - p.l; p.l = e.clientX; if (Math.abs(e.clientX - p.x) > 8) p.m = 1; if (p.m) G3.api.turn(d * 7 / Math.min(innerWidth, 1400)); return; } const h = g3At(e.clientX, e.clientY), k = h && !h.on ? h.key : null; if (k !== G3T.hv) { for (const q of [G3T.hv, k]) if (q && G3T.el[q]) G3T.el[q].classList.toggle('hv', q === k); G3T.hv = k; el.style.cursor = k ? 'pointer' : ''; } });
   el.addEventListener('pointerup', e => { if (p && !p.m && !GSTG.sel.go) { const h = g3At(e.clientX, e.clientY), i = h && !h.on ? GATE.list.findIndex(q => q[0] === h.key) : -1; if (i >= 0) { SND.ui('click'); gSelPick(i); } } p = null; }); el.addEventListener('pointercancel', () => { p = null; }); }
 function gMake() { if (GATE.list.length >= ACC.MAX) return gToast('캐릭터는 서버마다 ' + ACC.MAX + '명까지 만들 수 있어요'); GATE.mk = { cls: 'knight', sex: 'm' }; gq('gName').value = ''; gMsg('gMMsg', ''); gMakeUpd(); gShow('gMake'); }
@@ -7602,7 +7743,7 @@ function gMakeUpd() { const m = GATE.mk, id = gChId(m.cls, m.sex), cl = CLS[m.cl
   requestAnimationFrame(() => gq('gStat').querySelectorAll('i').forEach((e, i) => { e.style.width = (st[['str', 'dex', 'con', 'int', 'wis', 'cha'][i]] / 18 * 100) + '%'; }));
   g3Sync();
   const nm = gq('gStageM').querySelector('.gnm'); nm.querySelector('b').textContent = gq('gName').value.trim() || cl.name; nm.querySelector('em').textContent = `${cl.name} · ${m.sex === 'f' ? '여성' : '남성'}`;
-  gArt('gArtM', GATE.L[id].art); if (GSTG.make.id !== id) gStageSet('make', id, null, 1);
+  gArt('gArtM', GATE.L[id].art); if (G3.st < 0 && GSTG.make.id !== id) gStageSet('make', id, null, 1);
   for (const k of ['knight', 'archer', 'mage']) if (k !== m.cls) gWarm(gChId(k, m.sex), null, 1); gWarm(gChId(m.cls, m.sex === 'm' ? 'f' : 'm'), null, 1); }
 function gArt(el, src) { const im = gq(el).querySelector('img'), u = src ? AV(src) : ''; if (im.dataset.u === u) return; im.dataset.u = u; im.classList.remove('on'); if (!u) { im.removeAttribute('src'); return; } im.onload = () => im.classList.add('on'); im.src = u; }
 function gToast(t) { const e = document.createElement('div'); e.className = 'gmsg ok'; e.style.cssText = 'position:absolute;left:50%;bottom:20%;transform:translateX(-50%);z-index:7;padding:10px 18px;background:rgba(10,8,6,.92);border:1px solid #8a6a3c;font-size:13px;white-space:nowrap;pointer-events:none;transition:opacity .5s'; e.textContent = t; gq('gate').appendChild(e); setTimeout(() => { e.style.opacity = 0; }, 2600); setTimeout(() => e.remove(), 3200); }
@@ -7611,6 +7752,7 @@ async function gResume() { if (!ONL) return gAfterLogin(); if (!ONL.tok()) { gLo
   gForm(false); gMsg('gMsg', '서버에서 계정을 불러오는 중…', 1); const r = await ONL.me();
   if (r === 1) { gMsg('gMsg', ''); return gAfterLogin(); }
   if (r === 401) { gLogout(); gForm(false); return gMsg('gMsg', '로그인이 만료되었어요. 다시 로그인해 주세요.'); }
+  if (r === 403) { gLogout(); gForm(false); return gMsg('gMsg', TRI.err.test_over); }
   gMsg('gMsg', '서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.'); }
 const gNetErr = r => r.s === 0 ? '서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.' : r.j.err === 'slow_down' ? '요청이 너무 잦아요. 잠시 뒤에 다시 해 주세요.'
   : r.j.err === 'locked' ? `비밀번호를 여러 번 틀려 잠시 잠겼어요. ${r.j.wait || 60}초 뒤에 다시 해 주세요.` : '서버 오류가 났어요. 잠시 뒤에 다시 시도해 주세요.';
@@ -7618,17 +7760,17 @@ function gLogout() { if (ONL) ONL.logout(); ACC.setSess(null); ACC.setAuto(null)
 function gHide() { document.querySelectorAll('#gate [data-eye]').forEach(b => { if (b.getAttribute('aria-pressed') === 'true') b.click(); }); }
 function gK() { gq('gate').style.setProperty('--k', Math.max(1, Math.min(1.7, innerHeight / 600, innerWidth / 1150)).toFixed(3)); }
 function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); addEventListener('resize', gK); gq('gFoot').textContent = 'DRAEN  ·  BUILD ' + V + (ONL ? '  ·  ONLINE ' + ONL.host : '  ·  연습용'); SND.mood('title');
-  gStage('sel', gq('gStageS')); gStage('make', gq('gStageM')); g3Touch();
+  gStage('sel', gq('gStageS')); gStage('make', gq('gStageM')); g3Touch(); setTimeout(() => g3Load(), 900);
   try { const sid = localStorage.getItem('draen-saveid'); if (sid) { gq('gId').value = sid; gq('gSaveId').checked = true; } gq('gAuto').checked = !!localStorage.getItem(ACC.sk); } catch (e) {}
   gate.addEventListener('keydown', e => e.stopPropagation()); gate.addEventListener('keyup', e => e.stopPropagation());
   gate.addEventListener('click', e => { const b = e.target.closest('[data-g],[data-srv],[data-slot],[data-cls],[data-sex]'); const tl = gq('gTitle');
     if (!b) { if (GATE.scr === 'gTitle' && !tl.classList.contains('form')) { GATE.s = ACC.sess(); if (GATE.s) gResume(); else gForm(false); } return; }
     if (b.dataset.srv) { if (GATE.srvSel === b.dataset.srv) return gSrvGo(b.dataset.srv); GATE.srvSel = b.dataset.srv; document.querySelectorAll('#gSrvL .gsv').forEach(e => e.classList.toggle('sel', e === b)); return; }
-    if (b.dataset.slot != null) { if (GATE.slot === +b.dataset.slot && e.detail > 1) return gStart(); return gSelPick(+b.dataset.slot); }
+    if (b.dataset.slot != null) { if (GATE.slot === +b.dataset.slot && e.detail > 1) return gGo(); return gSelPick(+b.dataset.slot); }
     if (b.dataset.cls) { GATE.mk.cls = b.dataset.cls; return gMakeUpd(); } if (b.dataset.sex) { GATE.mk.sex = b.dataset.sex; return gMakeUpd(); }
     const g = b.dataset.g;
-    if (g === 'toreg') gForm(true); else if (g === 'tolog') gForm(false); else if (g === 'logout') gLogout(); else if (g === 'srvgo') gSrvGo(GATE.srvSel); else if (g === 'tosrv') gSrv();
-    else if (g === 'start') gStart(); else if (g === 'new') gMake(); else if (g === 'tosel') gSel();
+    if (g === 'note') { e.stopPropagation(); ovNote(); } else if (g === 'toreg') gForm(true); else if (g === 'tolog') gForm(false); else if (g === 'logout') gLogout(); else if (g === 'srvgo') gSrvGo(GATE.srvSel); else if (g === 'tosrv') gSrv();
+    else if (g === 'start') gGo(); else if (g === 'new') gMake(); else if (g === 'tosel') gSel();
     else if (g === 'del') { const a = GATE.list[GATE.slot]; if (!a) return; gq('gConfP').innerHTML = `삭제한 캐릭터는 되살릴 수 없습니다.<br>확인을 위해 캐릭터 이름 <b>${gEsc(a[1].nm)}</b> 을(를) 입력해 주세요.`; gq('gConfIn').value = ''; gMsg('gConfM', ''); gq('gConf').classList.add('on'); if (UI.pc) setTimeout(() => gq('gConfIn').focus(), 50); }
     else if (g === 'confno') gq('gConf').classList.remove('on'); });
   /* 보기: what is typed in a password box can be looked at. The box keeps the focus (and the phone its keyboard); it is hidden again once the form is left */
@@ -7640,7 +7782,8 @@ function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); a
   const gOff = () => { if (ONL) return ''; return ' 지금은 온라인 계정과 따로인 연습용 주소예요.'; };
   /* the closed test: a new account on the server needs an invitation code (the server decides; these are only its answers in words) */
   const GINV = { invite_need: '비공개 개발 테스트 중이에요. 받은 초대 코드를 입력해 주세요.', invite_bad: '초대 코드가 맞지 않아요. 다시 확인해 주세요.', invite_off: '사용이 중지된 초대 코드예요.', invite_old: '기한이 지난 초대 코드예요.', invite_full: '이미 모두 사용된 초대 코드예요.', shut: '이 계정은 지금 접속할 수 없어요. 초대해 준 분에게 문의해 주세요.' };
-  if (ONL) { gq('gRCodeL').hidden = false; gq('gClosed').hidden = false; }
+  Object.assign(GINV, TRI.err);
+  if (ONL) TRI.show();
   gq('gLogin').addEventListener('submit', async e => { e.preventDefault(); const id = gq('gId').value.trim().toLowerCase(), pw = gq('gPw').value;
     if (Date.now() < GATE.lockT) return gMsg('gMsg', `시도가 너무 많아요. ${Math.ceil((GATE.lockT - Date.now()) / 1000)}초 뒤에 다시 해 주세요.`);
     if (!id || !pw) return gMsg('gMsg', '아이디와 비밀번호를 입력해 주세요.');
@@ -7655,9 +7798,9 @@ function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); a
   gq('gReg').addEventListener('submit', async e => { e.preventDefault(); const id = gq('gRId').value.trim().toLowerCase(), pw = gq('gRPw').value, pw2 = gq('gRPw2').value;
     if (!GID.test(id)) return gMsg('gRMsg', '아이디는 영문 소문자·숫자·_ 4~16자예요.'); if (id === 'tester') return gMsg('gRMsg', '사용할 수 없는 아이디예요.');
     if (pw.length < 6 || !/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) return gMsg('gRMsg', '비밀번호는 영문과 숫자를 섞어 6자 이상이어야 해요.'); if (pw !== pw2) return gMsg('gRMsg', '비밀번호 확인이 일치하지 않아요.');
-    if (ONL) { gMsg('gRMsg', '계정을 만드는 중…', 1); const r = await ONL.call('POST', '/register', { id, pw, code: gq('gRCode').value.trim() });
-      if (r.s !== 200) return gMsg('gRMsg', r.j.err === 'id_taken' ? '이미 사용 중인 아이디예요.' : r.j.err === 'id_banned' || r.j.err === 'bad_id' ? '사용할 수 없는 아이디예요.' : r.j.err === 'bad_pw' ? '비밀번호는 영문과 숫자를 섞어 6자 이상이어야 해요.' : GINV[r.j.err] || gNetErr(r));
-      ONL.setTok(r.j.tok, gq('gAuto').checked); ONL.mirror(r.j);
+    if (ONL) { const by = gq('gRBy').value.trim(); if (!/^(19|20)\d\d$/.test(by)) return gMsg('gRMsg', TRI.err.birth_need); if (!gq('gRAg1').checked || !gq('gRAg2').checked) return gMsg('gRMsg', TRI.err.agree_need); gMsg('gRMsg', '계정을 만드는 중…', 1); const r = await ONL.call('POST', '/register', { id, pw, code: gq('gRCode').value.trim(), by: +by, ok: 1 });
+      if (r.s !== 200) return gMsg('gRMsg', r.j.err === 'id_taken' ? '이미 사용 중인 아이디예요.' : r.j.err === 'id_banned' || r.j.err === 'bad_id' ? '사용할 수 없는 아이디예요.' : r.j.err === 'bad_pw' ? '비밀번호는 영문과 숫자를 섞어 6자 이상이어야 해요.' : r.j.err === 'too_young' ? `만 ${r.j.min || 14}세 이상만 가입할 수 있어요.` : GINV[r.j.err] || gNetErr(r));
+      ONL.setTok(r.j.tok, gq('gAuto').checked); ONL.mirror(r.j); gq('gRBy').value = ''; gq('gRAg1').checked = gq('gRAg2').checked = false;
       gq('gRPw').value = gq('gRPw2').value = ''; gHide(); gMsg('gRMsg', ''); gq('gId').value = id; GATE.s = { id, srv: null }; ACC.setSess(GATE.s); ACC.setAuto(gq('gAuto').checked ? GATE.s : null); gToast('계정이 생성되었습니다. 드라엔에 오신 것을 환영합니다'); return gAfterLogin(); }
     let d = ACC.db(); if (d.u[id]) return gMsg('gRMsg', '이미 사용 중인 아이디예요.' + gOff()); gMsg('gRMsg', '계정을 만드는 중…', 1);
     const salt = gHex(crypto.getRandomValues(new Uint8Array(16))), h = await gHash(pw, salt); d = ACC.db(); if (d.u[id]) return gMsg('gRMsg', '이미 사용 중인 아이디예요.');
@@ -7690,7 +7833,7 @@ const loadGrid = src => new Promise((ok, no) => { const im = new Image(); im.onl
 const WJ = [];
 // loading progress: 12 steps (character list, town map, then the ten things loaded side by side); the label names what is still coming
 const LD = { n: 12, d: 0, set(t) { const p = Math.min(100, Math.round(LD.d / LD.n * 100)); $('loadP').textContent = p + '%'; $('loadB').firstChild.style.width = p + '%'; if (t) $('load').querySelector('span').textContent = t; }, step(t) { LD.d++; LD.set(t); }, all(a) { return Promise.all(a.map(q => Promise.resolve(q).then(v => { LD.step(LD.d + 1 >= LD.n ? '마을을 짓는 중…' : null); return v; }))); } };
-pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'); return fetch(AV('town/town.json')); }).then(r => r.json()).then(town => { LD.step('캐릭터와 몬스터를 불러오는 중…'); return LD.all([town, loadGrid('town/grid.png'), getJ('npcs/npcs.json').then(j => { NPD = j; return getJ('npcs/vend.json').then(v => { Object.assign(NPD, v); }).catch(() => {}); }).catch(() => {}), getJ('chars/weapons.json').then(j => { WPN = j; }).catch(() => {}).then(() => heroComp()), getJ('mobs/mobs.json').then(j => { MOB = j; }).catch(() => {}), loadImg('npc', 'npc.webp'), loadImg('minimap', 'town/minimap.webp'), getJ('world/world.json').then(j => { WJ[0] = j; }).catch(() => {}), getJ('world/props.json').then(j => { WJ[1] = j; }).catch(() => {}), document.fonts ? Promise.race([Promise.all([document.fonts.load('24px "Black Han Sans"'), document.fonts.load('800 14px "Nanum Myeongjo"'), document.fonts.load('700 14px "Cinzel"')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0]); }).then(([map]) => {
+pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'); LD.step('캐릭터와 몬스터를 불러오는 중…'); return LD.all([getJ('town/town.json'), loadGrid('town/grid.png'), getJ('npcs/npcs.json').then(j => { NPD = j; return getJ('npcs/vend.json').then(v => { Object.assign(NPD, v); }).catch(() => {}); }).catch(() => {}), getJ('chars/weapons.json').then(j => { WPN = j; }).catch(() => {}).then(() => heroComp(1)), getJ('mobs/mobs.json').then(j => { MOB = j; }).catch(() => {}), loadImg('npc', 'npc.webp'), loadImg('minimap', 'town/minimap.webp'), getJ('world/world.json').then(j => { WJ[0] = j; }).catch(() => {}), getJ('world/props.json').then(j => { WJ[1] = j; }).catch(() => {}), /* the list of letterings no longer holds up the page (a slow font server used to keep the whole game from starting); it is waited for here, 2.5 s at most as before */ document.fonts ? Promise.race([new Promise(r => { const l = $('gfont'); if (!l || l.media !== 'print') return r(); l.addEventListener('load', r); l.addEventListener('error', r); }).then(() => Promise.all([document.fonts.load('24px "Black Han Sans"'), document.fonts.load('800 14px "Nanum Myeongjo"'), document.fonts.load('700 14px "Cinzel"')])), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0]); }).then(([map]) => {
   GM = map.grid; map.col = []; map.river = []; map.rw = 0; map.bridge = { at: [0, 0], len: 0, w: 0 }; map.bridgeYaw = 0;
   // closed door: drawn just after the wall run it sits in
   for (const b of map.blds) if (b.door && b.walls) { const s = map.spr[b.walls.s], dX = (b.door.X - map.X0) * map.PPM; let k = b.door.Z; for (const r of b.walls.r) { const x0 = s[5] + r[0] / s[7], x1 = s[5] + r[1] / s[7]; if (dX >= x0 - 20 && dX <= x1 + 20) k = Math.max(k, r[2]); } b.dk = k + 0.002; }
@@ -7700,7 +7843,7 @@ pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'
   // white flash copies for hit feedback
   const white = im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(255,250,235,.85)'; x.fillRect(0, 0, c.width, c.height); return c; };
   IMG.npcW = white(IMG.npc);
-  $('portImg').src = CHR.port + '?v=' + V;
+  $('portImg').src = AV(CHR.port);
   buildStatic(); setup();
   /* the character comes back where it was when the game was last closed (kept with the save: every few seconds, and when the page is hidden or closed) */
   try { if (!NET && !DRAEN && S.px != null && isFinite(S.px) && isFinite(S.pz)) { P.x = S.px; P.z = S.pz; P.path = null; P.goal = null; P.target = null; } } catch (e) {}

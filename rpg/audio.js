@@ -7,7 +7,7 @@
   const SND = window.SND = {}; let A = null, OUT, MUS, SFX, AMB, REV, NZ, started = false;
   const LV = [0, 0.35, 0.7, 1], LVN = ['꺼짐', '작게', '보통', '크게'];
   let pref = { bgm: 2, sfx: 2 }; try { Object.assign(pref, JSON.parse(localStorage.getItem('rpg-audio') || '{}')); } catch (e) { }
-  SND.label = k => LVN[pref[k]]; SND.cycle = k => { pref[k] = (pref[k] + 1) % 4; try { localStorage.setItem('rpg-audio', JSON.stringify(pref)); } catch (e) { } gains(); if (k === 'sfx' && pref.sfx) SND.ui('click'); };
+  SND.label = k => LVN[pref[k]]; SND.cycle = k => { const was = pref[k]; pref[k] = (pref[k] + 1) % 4; if (k === 'bgm' && A) { if (!pref.bgm) drone(null); else if (!was && cur) { const M = MOOD[cur]; if (M.drone) drone([M.root - 12, M.root - 5], M.drone); } batLoad(); }   /* music off: its low drone stops too (it was still heard faintly, through the echo) */ try { localStorage.setItem('rpg-audio', JSON.stringify(pref)); } catch (e) { } gains(); if (k === 'sfx' && pref.sfx) SND.ui('click'); };
   const rnd = (a, b) => a + Math.random() * (b - a), pick = L => L[Math.random() * L.length | 0], mtof = m => 440 * Math.pow(2, (m - 69) / 12);
   function gains() { if (!A) return; const t = A.currentTime; MUS.gain.setTargetAtTime(bat.duck ? 0.0001 : LV[pref.bgm] * 0.38, t, bat.duck ? 0.12 : 1.3); if (bat.out) bat.out.gain.setTargetAtTime(LV[pref.bgm] * 0.26, t, 0.3); SFX.gain.setTargetAtTime(LV[pref.sfx], t, 0.1); }
 
@@ -23,7 +23,7 @@
     MUS = A.createGain(); MUS.gain.value = 0; MUS.connect(OUT); SFX = A.createGain(); SFX.gain.value = 0; SFX.connect(OUT);
     AMB = A.createGain(); AMB.gain.value = 1; AMB.connect(SFX);
     NZ = A.createBuffer(1, sr * 2, sr); { const d = NZ.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    MUS.gain.value = LV[pref.bgm] * 0.38; SFX.gain.value = LV[pref.sfx]; ambInit(); musStart(); smpLoad(); SND.need(BFQ); setTimeout(batLoad, 3000);
+    MUS.gain.value = LV[pref.bgm] * 0.38; SFX.gain.value = LV[pref.sfx]; ambInit(); if (YD.want) SND.yardAmb(1); musStart(); smpLoad(); SND.need(BFQ); setTimeout(batLoad, 3000);
     document.addEventListener('visibilitychange', () => { if (!A) return; document.hidden ? A.suspend() : A.resume(); });
   }
   ['pointerdown', 'touchend', 'keydown'].forEach(e => addEventListener(e, init, { capture: true, passive: true }));
@@ -62,9 +62,11 @@
   // ---------- recorded samples (snd/*.mp3, tools/fx/snd.py; CC0 packs from opengameart.org) ----------
   const SMP = {}, SMPN = ['a1', 'a2', 'a3', 'm1', 'm2', 'm3', 's1', 's2', 's3', 'k1', 'r1', 'b1', 'b2', 'b3', 'p1'];   /* p1: drinking a potion */   // recordings the owner supplied: k1 the knight's sword slash, r1 many arrows flying by (arrow rain), b1-b3 shield impacts (block, one at random)
   SND.smpN = () => Object.keys(SMP).length;
-  function smpLoad() { for (const n of SMPN) fetch('snd/' + n + '.mp3?v=94').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { SMP[n] = b; }).catch(() => { }); }
+  // SND.addr (index.html): the address the published game keeps a sound under, so the copy on the device is used
+  const snd = p => (SND.addr ? SND.addr(p) : Promise.resolve(p)).then(u => fetch(u));
+  function smpLoad() { for (const n of SMPN) snd('snd/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { SMP[n] = b; }).catch(() => { }); }
   // buff recordings (snd/bf_<key>.mp3, one per buff; supplied by the owner): fetched when first wanted, SND.need(keys) asks for a class's set ahead of time
-  const BFW = {}, bfLoad = k => { const n = 'bf_' + k; if (BFW[n] || !A) return; BFW[n] = 1; fetch('snd/' + n + '.mp3?v=281').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { SMP[n] = b; }).catch(() => { BFW[n] = 0; }); };
+  const BFW = {}, bfLoad = k => { const n = 'bf_' + k; if (BFW[n] || !A) return; BFW[n] = 1; snd('snd/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { SMP[n] = b; }).catch(() => { BFW[n] = 0; }); };
   let BFQ = []; SND.need = ks => { if (!A) { BFQ = ks; return; } for (const k of ks) bfLoad(k); };
   // sample(name | [names], {v, rate, pan, rev, t, lp}) -> false if none of them is loaded yet
   function sample(n, o) { if (Array.isArray(n)) n = pick(n.filter(q => SMP[q])); const b = SMP[n]; if (!b) return false; const src = A.createBufferSource(); src.buffer = b; src.playbackRate.value = (o.rate || 1) * rnd(0.94, 1.06);
@@ -396,6 +398,43 @@
   SND.ui = k => { if (!A || !pref.sfx) return; if (k === 'open') { for (let i = 0; i < 3; i++) noise({ t: now() + i * 0.04, type: 'bandpass', q: 0.8, f: [rnd(3000, 5500)], a: 0.008, d: 0.05, v: 0.08 }); }
     else { tone({ f: [260, 190], a: 0.002, d: 0.04, v: 0.22, lp: 900 }); noise({ type: 'bandpass', q: 1.5, f: [1300], a: 0.001, d: 0.025, v: 0.18 }); } };   // a soft leather/wood tap
 
+  // ================= the yard of the character screens =================
+  // the same foley as the skills: stone, iron, wood, air and fire; no tunes and no beeps. k = what the sound is of (see rpg/sel3d/show.js)
+  const YD = { fire: null };
+  const YARD = {
+    // the eye comes down over the wall: a long soft body of night air
+    crane(o) { const t = now(); nz({ t, type: 'lowpass', q: 0.6, fp: [[0, 180], [1.4, 520], [3.6, 200]], g: [[0, 0], [1.2, 0.34], [2.4, 0.2], [3.8, 0]], v: o.v, pan: 0, pp: [[0, -0.5], [3.6, 0.3]], rev: 0.5 }); nz({ t, type: 'bandpass', q: 0.8, fp: [[0, 500], [1.6, 1300], [3.4, 600]], g: [[0, 0], [1.4, 0.08], [3.4, 0]], v: o.v, pan: 0, rev: 0.6 }); },
+    // a brazier catches: the gasp of the flame, then its roar settling and splinters
+    light(o, k) { const t = now(), v = o.v * (k || 1); o = { v, pan: rnd(-0.6, 0.6) }; nz({ t, type: 'lowpass', q: 0.8, ws: 2, fp: [[0, 160], [0.09, 1500], [0.5, 420]], g: [[0, 0], [0.07, 0.85], [0.22, 0.4], [0.75, 0]], v, pan: o.pan, rev: 0.35 }); sub(o, t + 0.03, 88, 40, 0.3, 0.5); grit(o, t + 0.05, 12, 0.7, 1800, 6000, 0.22); },
+    step(o, k) { const t = now(), p = rnd(0.88, 1.12); sub(o, t, 120 * p, 62, 0.07, k ? 0.34 : 0.26); nz({ t, type: 'bandpass', q: 1.1, fp: [[0, 1500 * p], [0.05, 700]], g: [[0, 0], [0.003, k ? 0.3 : 0.2], [0.06, 0]], v: o.v, pan: o.pan, rev: k ? 0.35 : 0.2 }); grit(o, t + 0.02, 3, 0.07, 1500, 4200, 0.1); },
+    // something heavy comes down through the air
+    fall(o) { const t = now(); nz({ t, type: 'bandpass', q: 1.6, fp: [[0, 2600], [0.42, 420]], g: [[0, 0], [0.12, 0.3], [0.4, 0.7], [0.46, 0]], v: o.v, pan: 0, pp: [[0, -0.4], [0.44, 0]], rev: 0.3 }); nz({ t, type: 'lowpass', q: 0.7, fp: [[0, 240], [0.44, 700]], g: [[0, 0], [0.4, 0.7], [0.47, 0]], v: o.v, pan: 0 }); },
+    slam(o) { const t = now(); sub(o, t, 120, 27, 0.75, 1.3); sub(o, t, 58, 24, 1.0, 0.7); nz({ t, type: 'lowpass', q: 0.7, ws: 3, fp: [[0, 3600], [0.3, 240]], g: [[0, 0], [0.002, 1.0], [0.4, 0]], v: o.v, pan: 0, rev: 0.4 }); nz({ t, type: 'highpass', q: 0.7, fp: [[0, 3800]], g: [[0, 0], [0.001, 0.7], [0.04, 0]], v: o.v, pan: 0 });
+      ring(o, t + 0.006, rnd(820, 940), 1.5, 0.08, [[1, 1, 1], [2.32, 0.6, 0.7], [3.9, 0.35, 0.45], [6.1, 0.2, 0.3]], 0.8); debris(o, t + 0.07, 16, 0.9, 0.24); grit(o, t + 0.05, 16, 0.6, 700, 2600, 0.2, 0.3); nz({ t: t + 0.05, type: 'lowpass', q: 0.5, fp: [[0, 700], [1.6, 140]], g: [[0, 0], [0.05, 0.3], [1.7, 0]], v: o.v, pan: 0, rev: 0.7 }); },
+    swing(o, c) { if (c === 'knight') return FX.swing(o, 1); const t = now(), s = rnd(0, 1) < 0.5 ? -1 : 1, d = 0.32, w = c === 'druid' ? 0.72 : 1; nz({ t, type: 'bandpass', q: 0.9, fp: [[0, 320 * w], [d * 0.5, 1700 * w], [d, 420 * w]], g: [[0, 0], [d * 0.5, 0.6], [d, 0]], v: o.v, pan: 0, pp: [[0, -0.6 * s], [d, 0.6 * s]], rev: 0.2 }); if (c === 'druid') nz({ t, type: 'lowpass', q: 1, ws: 2, fp: [[0, 130], [d * 0.5, 480], [d, 150]], g: [[0, 0], [d * 0.45, 0.7], [d, 0]], v: o.v, pan: 0 }); },
+    edge(o) { const t = now(); air(o, t, 0.4, 700, 3200, 900, 0.4, 1, 0.4); sub(o, t + 0.05, 95, 40, 0.3, 0.5); res(o, t + 0.05, 3300, 0.9, 0.02, 40, 0.8, 3150); },
+    // leaves and wind going round
+    whirl(o) { const t = now(); for (let i = 0; i < 3; i++) { const s = i % 2 ? 1 : -1, tt = t + i * 0.24; nz({ t: tt, type: 'bandpass', q: 0.9, fp: [[0, 380], [0.22, 1500 - i * 260], [0.5, 460]], g: [[0, 0], [0.22, 0.42 - i * 0.08], [0.55, 0]], v: o.v, pan: 0, pp: [[0, -0.8 * s], [0.5, 0.8 * s]], rev: 0.35 }); } nz({ t, type: 'lowpass', q: 0.6, fp: [[0, 160], [0.4, 480], [1.2, 160]], g: [[0, 0], [0.35, 0.4], [1.3, 0]], v: o.v, pan: 0 }); for (let i = 0; i < 26; i++) { const q = t + rnd(0.05, 1.7); nz({ t: q, type: 'bandpass', q: 1.4, fp: [[0, rnd(2600, 6500)]], g: [[0, 0], [0.01, rnd(0.03, 0.11)], [rnd(0.03, 0.09), 0]], v: o.v, pan: rnd(-0.8, 0.8), rev: 0.2 }); } },
+    draw(o) { const t = now(); nz({ t, type: 'bandpass', q: 5, fp: [[0, 520], [0.36, 900]], g: [[0, 0], [0.1, 0.12], [0.34, 0.2], [0.4, 0]], v: o.v, pan: -0.1, am: [rnd(26, 34), 0.7] }); },
+    draw2(o) { const t = now(); nz({ t: t + 0.35, type: 'bandpass', q: 5, fp: [[0, 420], [0.7, 860]], g: [[0, 0], [0.2, 0.14], [0.68, 0.26], [0.74, 0]], v: o.v, pan: -0.1, am: [rnd(22, 28), 0.7] }); nz({ t: t + 0.4, type: 'bandpass', q: 1, fp: [[0, 420], [0.72, 2600]], g: [[0, 0], [0.7, 0.3], [0.76, 0]], v: o.v, pan: 0, rev: 0.4 }); },
+    loose(o) { FX.bow(o, 0); },
+    loose2(o) { const t = now(); FX.bow({ v: o.v * 1.2, pan: o.pan }, 1); sub(o, t, 105, 34, 0.45, 0.9); whistle(o, t + 0.02, 0.75, 3400, 1000, 0.4, 0.2, 0.6); nz({ t, type: 'bandpass', q: 0.8, fp: [[0, 2400], [0.5, 500]], g: [[0, 0], [0.004, 0.6], [0.5, 0]], v: o.v, pan: 0, rev: 0.6 }); },
+    hit(o, i) { const t = now(), p = ((i || 0) % 5 - 2) * 0.3, q = { v: o.v, pan: p }; whistle(q, t - 0.0, 0.05, 3600, 2200, 0.2, p, 0.1); nz({ t, type: 'bandpass', q: 1.4, fp: [[0, rnd(1500, 2300)], [0.05, 600]], g: [[0, 0], [0.001, 0.4], [0.07, 0]], v: o.v, pan: p, rev: 0.25 }); sub(q, t, 170, 70, 0.07, 0.35); grit(q, t + 0.01, 3, 0.1, 1400, 3800, 0.12); },
+    // the circle wakes: stone humming, air drawn in from all sides
+    portal(o) { const t = now(); nz({ t, type: 'lowpass', q: 0.8, fp: [[0, 130], [1.2, 260]], g: [[0, 0], [0.4, 0.4], [1.3, 0]], v: o.v, pan: 0, am: [19, 0.6], rev: 0.4 }); grit(o, t + 0.1, 14, 1.1, 500, 1900, 0.1, 0.3); nz({ t, type: 'bandpass', q: 0.8, fp: [[0, 240], [1.25, 2600]], g: [[0, 0], [1.0, 0.3], [1.26, 0.42], [1.32, 0]], v: o.v, pan: 0, rev: 0.6 }); nz({ t, type: 'lowpass', q: 0.8, ws: 2, fp: [[0, 90], [1.2, 330]], g: [[0, 0], [0.3, 0.45], [1.25, 0.55], [1.34, 0]], v: o.v, pan: 0 }); shards(o, t + 0.15, 8, 1.0, 2600, 5600, 0.012, 0.9); },
+    nova(o) { const t = now(); sub(o, t, 130, 28, 0.8, 1.15); nz({ t, type: 'lowpass', q: 0.8, ws: 3, fp: [[0, 4200], [0.5, 260]], g: [[0, 0], [0.003, 0.85], [0.6, 0]], v: o.v, pan: 0, rev: 0.6 }); nz({ t, type: 'bandpass', q: 0.8, fp: [[0, 900], [0.12, 3200], [1.1, 700]], g: [[0, 0], [0.02, 0.4], [1.2, 0]], v: o.v, pan: 0, pp: [[0, -0.5], [1.1, 0.5]], rev: 0.8 }); shards(o, t + 0.02, 16, 0.9, 2300, 6400, 0.026, 0.9); },
+    // roots break the paving
+    roots(o) { YARD.slam({ v: o.v * 0.85, pan: 0 }); const t = now(); for (let i = 0; i < 9; i++) { const q = t + rnd(0.02, 0.4); nz({ t: q, type: 'bandpass', q: 4, fp: [[0, rnd(260, 620)], [0.12, rnd(160, 300)]], g: [[0, 0], [0.004, rnd(0.4, 0.9)], [rnd(0.07, 0.16), 0]], v: o.v, pan: rnd(-0.6, 0.6), rev: 0.25, am: [rnd(30, 60), 0.6] }); } },
+    rune(o) { const t = now(); sub(o, t, 74, 44, 0.7, 0.55); nz({ t, type: 'lowpass', q: 0.7, fp: [[0, 420], [0.9, 140]], g: [[0, 0], [0.05, 0.45], [1.1, 0]], v: o.v, pan: 0, am: [16, 0.55], rev: 0.5 }); grit(o, t + 0.04, 10, 0.6, 600, 2200, 0.12, 0.3); air(o, t, 0.8, 300, 1200, 400, 0.14, 0.9, 0.6); },
+    // the gate: bolts thrown, the great leaves groaning on their hinges, then the rush of air out into the world
+    gate(o) { const t = now(); for (const [q, v] of [[0, 1], [0.13, 0.7]]) { sub(o, t + q, 150, 52, 0.16, 0.9 * v); nz({ t: t + q, type: 'bandpass', q: 2, fp: [[0, 1100], [0.06, 420]], g: [[0, 0], [0.002, 0.7 * v], [0.09, 0]], v: o.v, pan: 0, rev: 0.6 }); ring(o, t + q, 520, 0.5, 0.05 * v, [[1, 1, 1], [2.13, 0.6, 0.6], [3.31, 0.4, 0.4]], 0.7); }
+      nz({ t: t + 0.2, type: 'lowpass', q: 0.9, ws: 2.5, fp: [[0, 90], [0.8, 210], [1.7, 110]], g: [[0, 0], [0.2, 0.7], [1.3, 0.6], [1.8, 0]], v: o.v, pan: 0, rev: 0.5 }); for (const [q, f, d] of [[0.28, 210, 0.7], [0.75, 265, 0.8], [0.5, 390, 0.5]]) nz({ t: t + q, type: 'bandpass', q: 9, fp: [[0, f], [d * 0.6, f * 1.35], [d, f * 1.1]], g: [[0, 0], [0.1, 0.9], [d * 0.8, 0.6], [d, 0]], v: o.v, pan: q < 0.6 ? -0.3 : 0.3, rev: 0.6, am: [rnd(17, 27), 0.85] });
+      nz({ t: t + 0.9, type: 'bandpass', q: 0.7, fp: [[0, 260], [1.35, 1900], [1.75, 700]], g: [[0, 0], [1.25, 0.75], [1.8, 0]], v: o.v, pan: 0, rev: 0.5 }); sub(o, t + 2.1, 70, 30, 0.6, 0.7); } };
+  SND.yard = (n, k) => { if (!A || document.hidden || !pref.sfx || !YARD[n]) return; YARD[n]({ v: 0.62, pan: 0 }, k); };
+  // the fires of the yard and the night wind, as long as one of the character screens is open
+  SND.yardAmb = on => { YD.want = on; if (!A || !AM.wind) return; if (on && !YD.fire) { YD.fire = loopNoise('lowpass', 420, 0.6, 0); YD.hiss = loopNoise('bandpass', 1500, 0.5, 0); YD.n = setInterval(() => { if (!A || A.state !== 'running' || !YD.want || !pref.sfx) return; const t = now(), o = { v: 1, pan: rnd(-0.6, 0.6) }; YD.fire.g.gain.setTargetAtTime(0.05 * rnd(0.7, 1.2), t, 0.2); YD.hiss.g.gain.setTargetAtTime(0.006 * rnd(0.4, 1.3), t, 0.2); AM.wind.g.gain.setTargetAtTime(0.035 * rnd(0.4, 1.3), t, 1.4); if (Math.random() < 0.55) grit(o, t, 1 + Math.random() * 4 | 0, 0.25, 1600, 5200, 0.05, 0.1); }, 260); }
+    if (!on && YD.fire) { const t = now(); clearInterval(YD.n); for (const x of [YD.fire, YD.hiss]) { x.g.gain.setTargetAtTime(0, t, 0.25); setTimeout(() => x.s.stop(), 1500); } AM.wind.g.gain.setTargetAtTime(0, t, 0.4); YD.fire = null; } };
+
   // ================= ambience =================
   const AM = {}; let birdT = 3, gullT = 6, creakT = 2;
   function loopNoise(type, f, q, v) { const s = A.createBufferSource(); s.buffer = NZ; s.loop = true; const fl = A.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = A.createGain(); g.gain.value = v; s.connect(fl); fl.connect(g); g.connect(AMB); s.start(0, Math.random() * 1.9); return { s, f: fl, g }; }
@@ -410,7 +449,9 @@
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.12); g.gain.setValueAtTime(v, t + d - 0.15); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(bp); bp.connect(g); s.start(t); s.stop(t + d + 0.05); }
   // env: { sea: 0..1 closeness, u: wave phase 0..1, amp, wind: 0..1, birds: 0..1, gulls: 0..1, mill: 0..1 }, set from the game every frame
   let gust = 0, gustT = 0;
-  function ambTick(dt, e) { const t = now(), k = 0.25;
+  // ten times a second: every value set here is approached over 0.15 to 1.5 s, and nothing of it is heard with the effects off
+  let ambT = 0;
+  function ambTick(dt, e) { if (!pref.sfx) return; ambT += dt; if (ambT < 0.095) return; dt = ambT; ambT = 0; const t = now(), k = 0.25;
     const sea = e.sea || 0, u = e.u || 0, amp = e.amp || 1, run = u < 0.36 ? Math.sin(u / 0.36 * Math.PI / 2) : Math.max(0, 1 - (u - 0.36) / 0.5), back = u > 0.3 ? Math.max(0, Math.sin((u - 0.3) / 0.7 * Math.PI)) : 0;
     AM.sea.g.gain.setTargetAtTime(sea * (0.06 + 0.05 * run * amp / 2.2), t, k); AM.sea.f.frequency.setTargetAtTime(280 + 420 * run, t, k);
     AM.swash.g.gain.setTargetAtTime(sea * (0.03 * run * amp / 2.2 + 0.02 * back), t, k * 0.6); AM.swash.f.frequency.setTargetAtTime(600 + 1300 * run + 1100 * back, t, k);
@@ -456,8 +497,8 @@
   function musTick() { if (!A || A.state !== 'running') return; const t = now();
     if (cur !== want) {   // region change: fade the old piece out (~2.5 s), then start the new one
       if (cur && !fadeEnd) { fadeEnd = t + 2.6; MUS.gain.setTargetAtTime(0.0001, t, 0.7); drone(null); }
-      if (cur && t < fadeEnd) return; fadeEnd = 0; cur = want; const M = MOOD[cur]; drone(M.drone ? [M.root - 12, M.root - 5] : null, M.drone); gains(); bar = 0; nextBar = t + 0.5; prog = pick(M.prog); phrase = 'arp'; }
-    if (!pref.bgm) return; const M = MOOD[cur], beat = 60 / M.bpm;
+      if (cur && t < fadeEnd) return; fadeEnd = 0; cur = want; const M = MOOD[cur]; drone(M.drone && pref.bgm ? [M.root - 12, M.root - 5] : null, M.drone); gains(); bar = 0; nextBar = t + 0.5; prog = pick(M.prog); phrase = 'arp'; }
+    if (!pref.bgm) return; if (nextBar < t) nextBar = t + 0.1;   /* the music was off for a while: every bar missed used to be played at once */ const M = MOOD[cur], beat = 60 / M.bpm;
     while (nextBar < t + 0.6) { const T0 = nextBar, ci = bar % 4; if (ci === 0 && bar > 0) { prog = pick(M.prog); phrase = Math.random() < 0.55 ? 'mel' : Math.random() < M.rest ? 'rest' : 'arp'; }
       const d = prog[ci], ch = chordOf(M, d), rest = phrase === 'rest';
       if (!rest || ci === 0) pad(ch.map(m => m + 12), T0, beat * 4 * (rest ? 2 : 1), M.pad);
@@ -485,7 +526,7 @@
       { tE = bat.tS + Math.ceil((t + 0.06 - bat.tS) / BBAR) * BBAR; g.gain.setValueAtTime(1, tE - 0.03); g.gain.linearRampToValueAtTime(0.0001, tE + 0.12); try { src.stop(tE + 0.2); } catch (e) { } batPart(tE, BOUT, 6.6); }
       setTimeout(() => { if (tok === bat.tok) { bat.duck = false; gains(); } }, Math.max(0, (tE - now()) * 1000 + 900)); return; }
     gains(); };
-  function batLoad() { if (bat.load || !A) return; bat.load = 1; fetch('snd/battle.mp3?v=114').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { bat.buf = b; if (bat.on) { bat.on = false; SND.battle(true); } }).catch(() => { bat.load = 0; }); }
+  function batLoad() { if (bat.load || !A || !pref.bgm) return; bat.load = 1; snd('snd/battle.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { bat.buf = b; if (bat.on) { bat.on = false; SND.battle(true); } }).catch(() => { bat.load = 0; }); }
   SND._dbg = () => ({ A, OUT, MUS, FX, pad, pluck, flute, near, bat });   // for automated checks
 
   // ================= per-frame update from the game =================

@@ -63,6 +63,17 @@ test('only the owner changes drops; the page shows what is scheduled and then ac
   } finally { T.stop(); }
 });
 
+test('the hourly sum of 루엔 in small steps gives what the sum in one go gives, and never opens more than a hundred saves at once', async () => {
+  const T = await boot();
+  try { const ins = T.db.d.prepare('INSERT INTO chars (cid, acc, srv, nm, nm_l, ch, lv, data, created, updated) VALUES (?, ?, ?, ?, ?, ?, 1, ?, 1, 1)');
+    for (let i = 0; i < 350; i++) ins.run('q' + i, 'hero01', i % 3 ? 'draen' : 'ashveil', 'q' + i, 'q' + i, 'knight_m', JSON.stringify(i % 50 ? { gold: i * 7 } : {}));
+    const read = () => T.db.d.prepare('SELECT srv, sum FROM ruen_total ORDER BY srv').all().map(r => [r.srv, r.sum]), all = T.ctl.all, sizes = []; T.ctl.total(T.now()); const one = read(); T.db.d.exec('DELETE FROM ruen_total');
+    T.ctl.all = function (q, ...p) { const L = all.call(this, q, ...p); if (/rowid/.test(q)) sizes.push(L.length); return L; };
+    T.ctl.totalSoft(T.now()); T.ctl.totalSoft(T.now()); for (let i = 0; T.ctl.summing && i < 100; i++) await new Promise(r => setTimeout(r, 20));
+    assert.deepEqual(read(), one); assert.ok(sizes.length === 4 && Math.max(...sizes) === 100, sizes.join());
+  } finally { T.stop ? T.stop() : null; }
+});
+
 test('what the game did shows up: watched drops against the target, the boss kill, the day\'s 루엔', async () => {
   const T = await boot();
   try {

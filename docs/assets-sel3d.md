@@ -57,3 +57,36 @@ Self-made: the steel D is our own render (`tools/icons/app_icon.py`, drawn after
 - Poly Haven(CC0) 모델 추가: antique_estoc, ornate_war_hammer, wooden_axe_03, wine_barrel_01 (tools/sel3d/fetch.py → pack.sh).
 - Poly Haven(CC0) 재질 추가: rock_surface → `t/rock_*.webp`, rust_coarse_01 → `t/rust_*.webp` (1k → 512, WebP).
 - 화로·벽 횃불·돌단·깃발·먼 산과 성은 scene.js 안에서 만든 자체 제작.
+
+## 살아 있는 3D 연출 (선택창·생성창)
+
+- 화면은 처음부터 끝까지 한 장면입니다. 다 받아 오기 전에는 그 마당의 첫 순간을 찍은 그림(`rpg/sel3d/veil.webp`, 우리 장면을 직접 찍은 것)이 같은 자리에 보이고, 준비되면 같은 구도에서 그대로 움직이기 시작합니다. 예전 제단 그림은 3D(WebGL)가 없는 기기에서만 씁니다.
+- `actor.js`: 3D 캐릭터(몸·무기·활시위·칼 궤적·사라지고 나타나기). `show.js`: 이펙트, 카메라, 직업별 등장. `scene.js`: 마당, 첫 등장(`INTRO`), 성문으로 나가기(`depart`).
+- 이펙트(충격 고리, 먼지, 갈라짐, 빛기둥, 빛 화살, 나뭇잎, 뿌리)는 모두 코드로 직접 만든 자체 제작입니다. 산 이펙트 묶음은 쓰지 않았습니다.
+- 소리는 `rpg/audio.js` 의 `YARD`: 잡음과 두드린 재질로 직접 만든 소리. 녹음 파일 없음.
+- **캐릭터 3D 파일은 이 저장소에 없습니다.** `rpg/index.html` 의 `G3M`(모델 폴더 주소)이 비어 있으면 찍은 그림이 같은 연출로 대신 섭니다. 내 컴퓨터에서 시험: `node tools/sel3d/hero.mjs <비공개 characters 폴더> <나갈 폴더>` 로 줄인 파일을 만들고 `?h3=<폴더 주소>`(localhost 에서만 동작).
+- `tools/sel3d/thin.mjs`: 멀리 있거나 작은 사물(바위·등불·상자·통)의 삼각형 수를 줄임(Poly Haven CC0 그대로).
+
+### 블렌더로 만든 사실적 표현 (모두 자체 제작)
+- 캐릭터 재질 `tools/sel3d/skin.py`: 접힌 곳의 그늘, 금속·가죽·천·살갗의 거칠기를 캐릭터 그림에 구워 넣음(결과는 비공개, 이 저장소에 없음).
+- 먼 풍경 `far.py` → `farpack.py`: `t/far_clouds|far_hills|far_keep.webp`.
+- 마당의 빛 `light.py`(`yard_dump.js` 로 뽑은 모양 사용) → `farpack.py`: `t/lit_ground|lit_wall.webp`, 휴대폰은 불빛까지 합친 `t/litp_*.webp`.
+- 모닥불 `flame.py`: 직접 계산한 불꽃 40장, `t/fire.webp`.
+
+### 얼굴 늘어남 고침
+- 원인 1: 대기 그림 20장이 너무 듬성듬성해 두 장이 섞일 때 얼굴이 두 겹으로 보임 → `studio_sel.py` 의 `CALM` 으로 촘촘하게 구움(장수는 그대로). 재는 도구 `tools/autorig/calm.py`.
+- 원인 2: 턱이 목뼈에 끌려감 → `tools/autorig/facefix.js` 가 얼굴을 머리뼈에 붙임(그림 굽기와 3D 캐릭터 둘 다).
+- 원인 3(3D): 용량을 줄일 때 얼굴 면이 줄어 눈매가 밀림 → `hero.mjs` 가 얼굴은 줄이지 않음.
+
+## 3D 캐릭터 파일을 로그인한 사람에게만 보내기
+
+- 정환님 결정(2026-12-25): "로그인한 사람에게만". 캐릭터 파일에는 Mixamo에서 받은 움직임이 들어 있어, **이 공개 저장소에는 어떤 브랜치에도 넣지 않는다.** 원본은 비공개 보관함(draen-assets).
+- 만드는 법: `tools/sel3d/hero.mjs`로 줄인 폴더 → `tools/sel3d/bundle.mjs <폴더> <이름>.h3` 한 파일.
+- 올리는 법: 게임 서버의 운영실 → 관리자와 보안 → "3D 캐릭터 파일" → 파일 올리기 (주인만). 서버의 `DATA_DIR/hero3d`에 저장되고 다시 켤 필요가 없다. "내리고 그림으로"를 누르면 바로 그림으로 돌아간다.
+- 보내는 법: `GET /api/h3/<묶음 이름>/<파일>`, 로그인 표시(토큰)가 없으면 401. 동시에 16개(`H3_MAX`), 한 사람 6개까지, 넘으면 잠깐 뒤 다시 묻는다. 파일은 디스크에서 흘려보내 메모리를 거의 쓰지 않는다 (`server/src/hero3d.js`, 시험 `server/test/hero3d.test.js`).
+- 게임: 로그인 답에 묶음 이름(`h3`)이 있을 때만 3D를 쓴다. 비었거나, 못 받거나, 첫 캐릭터가 10초 안에 안 오면 그 방문 동안은 모두 같은 무대에 그림으로 선다. 예전 선택창은 WebGL이 없는 기기에서만 나온다.
+- 장막에 가려진 동안에는 무대를 그리지 않는다 (약한 기기에서 그리기 일이 밀려 늦게 열리던 문제).
+
+## 드루이드 양손 무기 공격
+
+정환님이 고른 한 손으로 크게 휘두르는 동작(draen-assets 9980717의 `atk`)을 쓴다. 지금 파일(11d860b)의 몸에 그 동작만 옮긴다: `tools/autorig/swapclip.mjs`. 때리는 순간은 동작의 41 %. 창과 활, 스킬 동작은 11d860b 그대로.

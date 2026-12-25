@@ -14,7 +14,9 @@ function bucket(sv, k, rate, burst, cost, now) { const b = sv[k] || (sv[k] = { v
 
 class Ops {
   constructor({ where, R, now, tickets, weekly, tune, skc }) { this.weekly = weekly || null; this.tune = tune || null; this.skc = skc || null; this.where = where; this.tickets = tickets || null; this.R = R || Math.random; this.now = now || Date.now; this.drops = new Map(); this.ground = new Map(); this.pvp = PVP.settings(process.env); this.raidLoot = new Map(); this.onGround = null; this.boss = new Map(); this.did = 0; this.bossStore = null; }
-  dropsOf(cid) { let m = this.drops.get(cid); if (!m) this.drops.set(cid, m = new Map()); const t = this.now(); for (const [k, v] of m) if (t - v.t > DROP_LIFE) m.delete(k); return m; }
+  // every ten minutes the drops of everyone who has gone are let go too: they used to stay for as long as the server ran
+  dropsOf(cid) { const t0 = this.now(); if (!(t0 - this.swp < 600e3)) { this.swp = t0; for (const [c, m] of this.drops) { for (const [k, v] of m) if (t0 - v.t > DROP_LIFE) m.delete(k); if (!m.size) this.drops.delete(c); } }
+    let m = this.drops.get(cid); if (!m) this.drops.set(cid, m = new Map()); const t = this.now(); for (const [k, v] of m) if (t - v.t > DROP_LIFE) m.delete(k); return m; }
   forget(cid) { this.drops.delete(cid); }
 
   // ctx: { cid, srv, pos: [x, z] | null (live position), cash, glv (guild level), setCash(v) }

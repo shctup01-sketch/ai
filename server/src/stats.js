@@ -27,6 +27,7 @@ class Stats {
       CREATE INDEX IF NOT EXISTS drops_t ON drops_log(t);
       CREATE TABLE IF NOT EXISTS boss_log (t INTEGER NOT NULL, srv TEXT NOT NULL, boss TEXT NOT NULL, ev TEXT NOT NULL, cid TEXT NOT NULL DEFAULT '', gid INTEGER NOT NULL DEFAULT 0, drops TEXT NOT NULL DEFAULT '');
       CREATE INDEX IF NOT EXISTS boss_t ON boss_log(t);
+      CREATE INDEX IF NOT EXISTS boss_sbe ON boss_log(srv, boss, ev, t);
       CREATE TABLE IF NOT EXISTS ruen_day (day INTEGER NOT NULL, srv TEXT NOT NULL, kind TEXT NOT NULL, sum INTEGER NOT NULL, PRIMARY KEY (day, srv, kind));
       CREATE TABLE IF NOT EXISTS kills_day (day INTEGER NOT NULL, srv TEXT NOT NULL, mob TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, srv, mob));
       CREATE TABLE IF NOT EXISTS trades_log (t INTEGER NOT NULL, srv TEXT NOT NULL, item TEXT NOT NULL, n INTEGER NOT NULL, price INTEGER NOT NULL, kind TEXT NOT NULL, a TEXT NOT NULL DEFAULT '', b TEXT NOT NULL DEFAULT '');
@@ -34,6 +35,7 @@ class Stats {
       CREATE TABLE IF NOT EXISTS online_5m (t INTEGER NOT NULL, srv TEXT NOT NULL, n INTEGER NOT NULL, lv TEXT NOT NULL, cls TEXT NOT NULL, PRIMARY KEY (t, srv));
       CREATE TABLE IF NOT EXISTS sessions (sid INTEGER PRIMARY KEY AUTOINCREMENT, cid TEXT NOT NULL, srv TEXT NOT NULL, ip_hash TEXT NOT NULL, start INTEGER NOT NULL, end INTEGER NOT NULL DEFAULT 0);
       CREATE INDEX IF NOT EXISTS sessions_start ON sessions(start);
+      CREATE INDEX IF NOT EXISTS sessions_end ON sessions(end);
       CREATE TABLE IF NOT EXISTS stat_meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);`);
     const q = s => d.prepare(s);
     this.q = { drop: q('INSERT INTO drops_log (t, srv, cid, item, n, src, mob, cat) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'), boss: q('INSERT INTO boss_log (t, srv, boss, ev, cid, gid, drops) VALUES (?, ?, ?, ?, ?, ?, ?)'),

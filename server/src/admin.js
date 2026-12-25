@@ -111,7 +111,8 @@ class Admin {
     this.q.add.run(id, role, salt, hash, b32enc(crypto.randomBytes(20)), this.now()); this.audit(by, 'admin.create', id, '', role); }
   audit(admin, action, target, before, after, note) { this.q.audit.run(this.now(), String(admin), action, String(target || ''), typeof before === 'string' ? before : JSON.stringify(before === undefined ? '' : before), typeof after === 'string' ? after : JSON.stringify(after === undefined ? '' : after), String(note || '')); }
   // other modules add their pages of the API here: fn(admin, body, url) -> object | { code, err }
-  route(method, name, role, fn) { this.routes.set(method + ' ' + name, { role, fn }); }
+  // raw: the body is a file; fn(admin, req) reads it itself
+  route(method, name, role, fn, raw) { this.routes.set(method + ' ' + name, { role, fn, raw }); }
 
   head(res, code, type, extra) { res.writeHead(code, Object.assign({ 'content-type': type, 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow, noarchive', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY',
     'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" }, extra || {})); }
@@ -190,6 +191,7 @@ class Admin {
       if (name === 'logout' && m === 'POST') { this.q.tokDel.run(a.h); this.audit(a.id, 'logout', '', '', ''); return this.send(res, 200, { ok: 1 }, { 'set-cookie': this.setCookie('') }); }
       const r = this.routes.get(m + ' ' + name); if (!r) return this.send(res, 404, { err: 'not_found' });
       if (ROLES.indexOf(a.role) < ROLES.indexOf(r.role)) return this.send(res, 403, { err: 'role' });
+      if (r.raw) { let o; try { o = await r.fn(a, req); } catch (e) { if (!e.code || typeof e.code !== 'number') throw e; this.send(res, e.code, { err: e.message }, { connection: 'close' }); return req.resume(); } return this.send(res, 200, o); }
       const body = m === 'GET' ? {} : await this.body(req);
       /* the body took a moment to arrive: look again at who is asking (an administrator removed, logged out or lowered meanwhile does nothing more) */
       const a2 = this.auth(req); if (!a2 || a2.id !== a.id) return this.send(res, 401, { err: 'login' }); if (ROLES.indexOf(a2.role) < ROLES.indexOf(r.role)) return this.send(res, 403, { err: 'role' });

@@ -14,7 +14,7 @@ const when = t => { if (!t) return '-'; const d = kst(t); return `${d.getUTCMont
 const dayLabel = day => { const d = new Date(day * DAY); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} (${WD[d.getUTCDay()]})`; };
 const SC = ['g', 'y', 'r'], SN = ['정상', '주의', '위험'];
 const pill = (s, t) => `<span class="pill ${s}">${esc(t)}</span>`;
-const TABS = [['home', '한눈에'], ['drop', '드랍', 'drops'], ['boss', '보스', 'boss'], ['skill', '스킬'], ['econ', '경제', 'economy'], ['people', '접속자', 'people'], ['watch', '이상 징후', 'alerts'], ['invite', '초대 코드'], ['pay', '결제·설정', 'pay'], ['access', '관리자']];
+const TABS = [['home', '한눈에'], ['drop', '드랍', 'drops'], ['boss', '보스', 'boss'], ['skill', '스킬'], ['econ', '경제', 'economy'], ['people', '접속자', 'people'], ['watch', '이상 징후', 'alerts'], ['invite', '초대 코드'], ['trial', '시험 운영'], ['pay', '결제·설정', 'pay'], ['access', '관리자']];
 const GO = { pay: 'pay', drops: 'drop', alerts: 'watch', boss: 'boss', economy: 'econ', people: 'people', server: 'people' };
 const ROLE = { owner: '총괄', operator: '운영자', viewer: '보기 전용' };
 const ERR = { bad_login: '아이디, 비밀번호 또는 인증 숫자가 맞지 않아요.', locked: '여러 번 틀려서 잠시 잠겼어요. 1분 뒤에 다시 해 주세요.', slow_down: '너무 빨리 여러 번 시도했어요. 잠시 뒤에 다시 해 주세요.', need_code: '인증 앱의 숫자 6자리를 넣어 주세요.', role: '이 일을 할 권한이 없어요.', bad_input: '입력한 값을 다시 확인해 주세요.', id_taken: '이미 있는 아이디예요.', event_exists: '이미 예약됐거나 진행 중인 이벤트가 있어요. 먼저 끄고 다시 해 주세요.', forbidden: '요청이 막혔어요. 화면을 새로 고쳐 주세요.', off: '운영실이 꺼져 있어요.' };
@@ -51,7 +51,7 @@ const cur = () => { const k = location.hash.slice(1); return TABS.some(t => t[0]
 function mark() { const k = cur(); document.querySelectorAll('#tabs a').forEach(a => a.dataset.k === k ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); const c = document.querySelector('#tabs a[aria-current]'); if (c) $('tabs').scrollLeft = c.offsetLeft - 16; }
 function show() { const k = cur(); for (const [t] of TABS) $(t).hidden = t !== k; mark(); $('pend').hidden = k !== 'drop' || !changes().length; load(k); }
 addEventListener('hashchange', () => { show(); scrollTo(0, 0); });
-const LOAD = { home, drop, boss, skill, econ, people, watch, pay, access, invite };
+const LOAD = { home, drop, boss, skill, econ, people, watch, pay, access, invite, trial };
 async function load(k) { try { await LOAD[k](); } catch (e) { if (e.message !== 'login') toast(say(e.message)); } }
 
 /* ---- 한눈에 */
@@ -199,7 +199,7 @@ $('skills').addEventListener('click', e => { const d = e.target.dataset.do, card
     async () => { await api('POST', d === 'reset' ? 'skills/reset' : 'skills/set', Object.assign({ key: k }, v)); delete skEd[k]; toast('바꿨어요.'); await skill(); }); });
 
 /* ---- 결제·설정 + 작업 기록 */
-const ACT = { 'account.password': '게임 계정 비밀번호 바꿈', login: '들어옴', 'login.fail': '로그인 실패', logout: '나감', 'admin.create': '관리자 추가', 'skill.set': '스킬 설정 바꿈', 'drop.schedule': '드랍 조정 예약', 'drop.apply': '드랍 조정 적용', 'drop.end': '드랍 조정 끝남', 'drop.revert': '드랍 조정 되돌림', 'event.schedule': '이벤트 예약', 'event.apply': '이벤트 시작', 'event.end': '이벤트 끝남', 'event.off': '이벤트 끔', 'alert.state': '이상 징후 처리', 'totp.enroll': '휴대폰 인증 연결', 'totp.reset': '휴대폰 인증 다시 연결하게 함', 'admin.delete': '관리자 삭제', 'admin.logout_all': '모든 기기에서 로그아웃', 'admin.password': '비밀번호 바꿈', 'admin.password.fail': '비밀번호 바꾸기 실패', 'alert.memo': '이상 징후 메모 고침', 'alert.reopen': '이상 징후 다시 열림' };
+const ACT = { 'server.reset': '시험 자료 초기화', 'trial.set': '시험 운영 설정 바꿈', 'account.delete': '게임 계정 지움', 'account.leave': '이용자 탈퇴', 'hero3d.put': '3D 캐릭터 파일 올림', 'hero3d.clear': '3D 캐릭터 파일 내림', 'account.password': '게임 계정 비밀번호 바꿈', login: '들어옴', 'login.fail': '로그인 실패', logout: '나감', 'admin.create': '관리자 추가', 'skill.set': '스킬 설정 바꿈', 'drop.schedule': '드랍 조정 예약', 'drop.apply': '드랍 조정 적용', 'drop.end': '드랍 조정 끝남', 'drop.revert': '드랍 조정 되돌림', 'event.schedule': '이벤트 예약', 'event.apply': '이벤트 시작', 'event.end': '이벤트 끝남', 'event.off': '이벤트 끔', 'alert.state': '이상 징후 처리', 'totp.enroll': '휴대폰 인증 연결', 'totp.reset': '휴대폰 인증 다시 연결하게 함', 'admin.delete': '관리자 삭제', 'admin.logout_all': '모든 기기에서 로그아웃', 'admin.password': '비밀번호 바꿈', 'admin.password.fail': '비밀번호 바꾸기 실패', 'alert.memo': '이상 징후 메모 고침', 'alert.reopen': '이상 징후 다시 열림' };
 async function pay() {
   const [S, A] = await Promise.all([api('GET', 'settings'), api('GET', 'audit')]), bad = S.rows.filter(r => r.bad);
   $('setwarn').innerHTML = bad.map(r => `<div class="alert r"><h3>${esc(r.name)}: ${esc(r.v)}</h3><p>${esc(r.why)}</p></div>`).join('');
@@ -223,12 +223,39 @@ const INV = { off: ['코드 끄기', c => [`${c} 코드로는 더 가입할 수 
 $('invlist').addEventListener('click', e => { const k = e.target.dataset.inv, c = e.target.dataset.code, A = INV[k]; if (!A) return;
   confirmBox(`${A[0]}: ${c}`, A[1](c), '작업 기록에 남아요.', A[0], async () => { await api('POST', 'invites/state', Object.assign({ code: c }, A[2])); toast(A[3]); await invite(); }); });
 
+/* the test run: dates, ages, head counts, how long records stay; and erasing one account */
+Object.assign(ERR, { bad_dates: '끝나는 날이 시작일보다 빨라요.', bad_input: '넣은 값을 다시 확인해 주세요.', master: '이 계정은 지울 수 없어요. 지우면 다시 만들 수 없는 아이디예요.' });
+const TF = ['on', 'start', 'end', 'grade', 'under14', 'max', 'cap', 'keep', 'shop']; let TC = null;
+const TN = { on: '시험용 표시', start: '시작일', end: '끝나는 날', grade: '신청 등급', under14: '14세 미만 가입', max: '전체 참여 인원 상한', cap: '동시 접속 상한', keep: '기록 보관 기간(일)', shop: '캐시 상점' };
+const TV = (k, v) => v === '' ? '정하지 않음' : k === 'on' ? (+v ? '시험 중' : '끔 (정식 오픈)') : k === 'shop' ? (+v ? '열기' : '닫기') : k === 'under14' ? (+v ? '허용' : '받지 않음') : k === 'grade' ? (v === '19' ? '청소년이용불가' : v + '세이용가') : String(v);
+function trialShow(T) { TC = T.cfg; for (const k of TF) $('t_' + k).value = String(T.cfg[k]); const own = me.role === 'owner'; for (const k of TF) $('t_' + k).disabled = !own;
+  $('tstate').innerHTML = (T.over ? '<div class="alert r"><h3>시험 기간이 끝났어요</h3><p>지금은 아무도 가입하거나 접속할 수 없어요. 다시 열려면 끝나는 날을 바꾸거나 비워 주세요.</p></div>' : '')
+    + (T.todo.length ? `<div class="alert y"><h3>아직 정하지 않은 값이 ${T.todo.length}개 있어요</h3><p>${T.todo.map(esc).join(' · ')}</p></div>` : '') + (T.long ? `<div class="alert y"><h3>시험 기간이 ${T.long}일을 넘어요</h3><p>자료에는 ${T.long}일 이내로 적혀 있어요. 신청 조건을 확인해 주세요.</p></div>` : '');
+  $('tnow').innerHTML = `<tr><td>지금까지 참여</td><td><b>${num(T.taken)}명</b> / ${num(T.cfg.max)}명</td><td>탈퇴한 ${num(T.left)}명도 세요.</td></tr><tr><td>지금 접속</td><td><b>${num(T.online)}명</b>${T.cfg.cap ? ' / ' + num(T.cfg.cap) + '명' : ''}</td><td>${T.cfg.cap ? '' : '상한을 정하지 않아서 막지 않아요.'}</td></tr>`; stack(); }
+async function trial() { trialShow(await api('GET', 'trial')); }
+$('tf').addEventListener('submit', e => { e.preventDefault(); $('terr').textContent = ''; const b = {}, L = []; for (const k of TF) { const v = $('t_' + k).value.trim(); if (v !== String(TC[k])) { b[k] = v === '' || /^(start|end|grade|under14)$/.test(k) ? v : +v; L.push(`${TN[k]}: ${TV(k, TC[k])} → ${TV(k, v)}`); } }
+  if (!L.length) { $('terr').textContent = '바꾼 값이 없어요.'; return; }
+  if ('end' in b && b.end) L.push('끝나는 날이 지나면 접속 중인 사람도 모두 나가고, 아무도 들어올 수 없어요.'); if ('keep' in b && b.keep) L.push(`${b.keep}일이 지난 드랍·보스·거래·이상 징후 기록은 바로 지워지고 되살릴 수 없어요.`);
+  confirmBox('시험 운영 설정을 바꿀까요?', L, '바로 적용되고 작업 기록에 남아요.', '적용하기', async () => { try { trialShow(await api('POST', 'trial', b)); toast('바꿨어요.'); } catch (x) { if (x.message !== 'login') $('terr').textContent = say(x.message); } }); });
+$('df').addEventListener('submit', async e => { e.preventDefault(); $('derr').textContent = ''; const id = $('did').value.trim().toLowerCase(); let A; try { A = await api('GET', 'accounts/look?id=' + encodeURIComponent(id)); } catch (x) { if (x.message !== 'login') $('derr').textContent = say(x.message); return; }
+  if (A.master) { $('derr').textContent = ERR.master; return; }
+  confirmBox(`계정 지우기: ${id}`, [`만든 날: ${when(A.created)}`, A.chars.length ? '캐릭터: ' + A.chars.map(c => `${c.nm} (Lv ${c.lv})`).join(', ') : '캐릭터가 없어요.', '아이템, 캐시, 자판대 물건까지 모두 지워지고 되살릴 수 없어요.'], '지운 사실만 작업 기록에 남아요. 아이디는 남지 않아요.', '지우기',
+    async () => { try { await api('POST', 'accounts/delete', { id }); $('df').reset(); toast('계정을 지웠어요.'); await trial(); } catch (x) { if (x.message !== 'login') $('derr').textContent = say(x.message); } }); });
+
 async function access() {
+  await hero3d();
   $('bootwarn').innerHTML = me.boot_left ? '<div class="alert r"><h3>처음 비밀번호가 서버 설정 파일에 아직 적혀 있어요</h3><p>지금은 아무 일도 하지 않지만, 남겨 둘 이유가 없어요. 아래에서 비밀번호를 바꾸고, 서버 설정 파일(/etc/draen.env)에서 ADMIN_BOOTSTRAP 줄을 지워 달라고 개발 담당에게 말해 주세요.</p></div>' : '';
   if (me.role !== 'owner') { $('admins').innerHTML = `<p>지금 들어온 사람: <b>${esc(me.id)}</b> (${ROLE[me.role]})</p><p class="sample">관리자 목록은 총괄만 볼 수 있어요.</p>`; return; }
   const A = await api('GET', 'admins');
   $('admins').innerHTML = `<table class="stack"><thead><tr><th>아이디</th><th>역할</th><th>휴대폰 인증</th><th>마지막 접속</th><th>관리</th></tr></thead><tbody>${A.rows.map(r => `<tr><td><b>${esc(r.id)}</b></td><td>${ROLE[r.role] || esc(r.role)}</td><td>${r.totp_ok ? pill('g', '연결됨') : pill('y', '아직 안 함')}</td><td>${when(r.last_login)}</td><td><div class="btns flat"><button type="button" class="small" data-adm="logout" data-id="${esc(r.id)}">로그아웃시키기</button><button type="button" class="small" data-adm="otp" data-id="${esc(r.id)}">휴대폰 인증 다시</button>${r.id !== me.id ? `<button type="button" class="small" data-adm="remove" data-id="${esc(r.id)}">삭제</button>` : ''}</div></td></tr>`).join('')}</tbody></table>`; stack();
 }
+/* the 3D figures of the character screens: one bundle file, sent as it is (server/src/hero3d.js) */
+async function hero3d() { const r = await api('GET', 'hero3d'), own = me.role === 'owner'; $('h3i').innerHTML = `<p>${r.tag ? pill('g', '3D로 나와요') + ` 파일 ${r.n}개 · ${(r.bytes / 1e6).toFixed(1)}MB · ${when(r.at)}에 올림` : pill('n', '그림으로 나와요') + ' 아직 올린 파일이 없어요.'}</p>` + (own ? `<div class="btns"><button type="button" id="h3up">파일 올리기</button>${r.tag ? '<button type="button" class="small" id="h3no">내리고 그림으로</button>' : ''}</div><input type="file" id="h3f" accept=".h3" hidden><p id="h3m" role="status"></p>` : ''); }
+document.addEventListener('click', e => { if (e.target.id === 'h3up') $('h3f').click();
+  if (e.target.id === 'h3no') confirmBox('3D 캐릭터를 내릴까요?', ['선택창에 그림 캐릭터가 나와요.', '다시 쓰려면 파일을 한 번 더 올려야 해요.'], '', '내리기', async () => { try { await api('POST', 'hero3d/clear', {}); toast('내렸어요. 이제 그림으로 나와요.'); await hero3d(); } catch (x) { if (x.message !== 'login') toast(say(x.message)); } }); });
+document.addEventListener('change', async e => { if (e.target.id !== 'h3f' || !e.target.files[0]) return; const f = e.target.files[0], b = $('h3up'); b.disabled = true; $('h3m').textContent = '올리는 중이에요. 이 화면을 닫지 마세요.';
+  try { const r = await fetch('/admin/api/hero3d', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/octet-stream', 'x-requested-with': 'draen-admin' }, body: f }), j = await r.json().catch(() => ({})); if (r.status === 401) { showLogin(); return; } if (!r.ok) throw new Error(j.err || 'server'); toast(`올렸어요. 3D 캐릭터 파일 ${j.n}개`); await hero3d(); }
+  catch (x) { b.disabled = false; e.target.value = ''; $('h3m').textContent = x.message === 'bad_file' ? '3D 캐릭터 파일이 아니거나 도중에 깨졌어요. 지금 쓰던 것은 그대로예요.' : say(x.message); } });
 $('af').addEventListener('submit', async e => { e.preventDefault(); $('aerr').textContent = '';
   try { await api('POST', 'admins', { id: $('aid').value.trim().toLowerCase(), pw: $('apw').value, role: $('arole').value }); $('af').reset(); toast('관리자를 추가했어요.'); await access(); } catch (x) { if (x.message !== 'login') $('aerr').textContent = say(x.message); } });
 
@@ -253,7 +280,7 @@ async function start() {
   try { me = await api('GET', 'me'); } catch (e) { return; }
   $('login').hidden = true; $('app').hidden = false; document.body.classList.toggle('view', me.role !== 'owner'); $('who').textContent = `${me.id} · ${ROLE[me.role] || me.role}`;
   tabs(); if (cur() !== 'home') { try { await home(); } catch (e) { } } show();
-  clearInterval(timer); timer = setInterval(() => { if (document.hidden || $('dlg').open) return; const k = cur(); if (k === 'drop' && changes().length) return; if (k === 'watch' && document.activeElement && document.activeElement.tagName === 'TEXTAREA') return; if (k === 'access') return; if (k === 'skill' && Object.keys(skEd).length) return; load(k); if (k !== 'home') home().catch(() => { }); }, 60000);
+  clearInterval(timer); timer = setInterval(() => { if (document.hidden || $('dlg').open) return; const k = cur(); if (k === 'drop' && changes().length) return; if (k === 'watch' && document.activeElement && document.activeElement.tagName === 'TEXTAREA') return; if (k === 'access' || k === 'trial') return; if (k === 'skill' && Object.keys(skEd).length) return; load(k); if (k !== 'home') home().catch(() => { }); }, 60000);
 }
 start();
 })();

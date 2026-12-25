@@ -9,13 +9,21 @@ HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.join(HERE, '..
 from studio_jobs import C, idle
 from studio_pack import ALIAS, BOWS
 PX = 300; NI = 20; NA = 28
+# The screens mix two pictures on the way from one to the next, so a face must not travel more than some two dots between them, or it is seen double ("stretched").
+# (start, length, ms a picture): the bow idles breathe twice alike in one round, so half a round is a whole one; the others go there and back over a calm stretch (cosine). Measured with calm.py
+CALM = {'knight_m': (.06, .11, 92), 'druidt_m': (.01, .03, 150), **{k: (0, .5, 128) for k in ('archer_m', 'archer_f', 'druid_m', 'druid_f')}}
+def sidle(cid):
+    import math
+    c = CALM.get(cid.split(':')[0])
+    if not c: return idle(cid, NI)
+    return dict(clip='idle', u=[round((c[0] + (c[1] * f / NI if c[1] == .5 else c[1] * .5 * (1 - math.cos(2 * math.pi * f / NI)))), 4) for f in range(NI)])
 item = lambda k: BOWS.get(k.replace('-', '_'), k.replace('-', '_'))
 
 
 def bake(cid, tmp, what='ia', dirs='01234567', only=None):
     st, model, q, w, ni, atk, skill, ex = C[cid]; w = only.split(',') if only else w; tmp = f'{tmp}/{cid}'; J = []; o = {k: v for k, v in ex.items() if k == 'order'}; m = skill if skill and not cid.endswith(':th') else atk
     if 'i' in what:
-        for d in dirs: J.append(dict(sel=1, pre=f'i{d}_', dirs=[int(d)], px=PX, w=3.8 if cid[:8] == 'druidt_m' else 3.0, h=3.1, y0=-.35, **idle(cid, NI), **o))
+        for d in dirs: J.append(dict(sel=1, pre=f'i{d}_', dirs=[int(d)], px=PX, w=3.8 if cid[:8] == 'druidt_m' else 3.0, h=3.1, y0=-.35, **sidle(cid), **o))
     if 'a' in what: J.append(dict(sel=1, pre='a1_', dirs=[1], px=PX, w=4.6, h=4.3 if cid[:8] == 'druidt_m' else 3.7, y0=-.45, clip=m['clip'], arc=1, n=NA, **{k: m[k] for k in('string', 'aim') if k in m}, **o))
     sys.exit(subprocess.run(['node', os.path.join(HERE, 'studio_bake.js'), f'set={st}&id={model}&{q}&w={",".join(w)}', tmp, json.dumps(J)]).returncode)
 
@@ -56,7 +64,9 @@ def pack(cid, tmp):
     from PIL import Image; import numpy as np
     mp = f'{OUT}/sel.json'; man = json.load(open(mp)); sets = [('', f'{tmp}/{cid}')] + ([('n', f'{tmp}/{cid}:th')] if cid[:7] == 'druidt_' else []); e = {}; work = []; cut = []; keep = {f'{cid}_act.json'}
     with ProcessPoolExecutor(4) as ex:
-        for kind in 'ia':
+        kinds = [k for k in 'ia' if glob.glob(f'{tmp}/{cid}/{k}?_.json')]
+        if 'a' not in kinds: e.update({k: v for k, v in man.get(cid, {}).items() if k in ('act', 'nact')}); keep |= {f for f in os.listdir(OUT) if f.startswith(cid + '_') and f[len(cid) + 1:].startswith('a') and not f[len(cid) + 1:].startswith('ax')}
+        for kind in kinds:
             S = [(n, f, json.load(open(sorted(glob.glob(f'{d}/{kind}?_.json'))[0])), os.path.basename(f)[:-4].split('_')) for n, d in sets for f in sorted(glob.glob(f'{d}/{kind}?_?_*.png'))]
             w = S[0][2]['w']; h = S[0][2]['h']; B = [b for b in ex.map(box, [(f, w) for _, f, _, _ in S]) if b]; b = (max(0, min(x[0] for x in B) - 4), max(0, min(x[1] for x in B) - 4), min(w, max(x[2] for x in B) + 4), min(h, max(x[3] for x in B) + 4))
             if b[0] <= 0 or b[1] <= 0 or b[2] >= w or b[3] >= h: print('  touches the frame:', cid, kind, b, w, h)
@@ -70,7 +80,7 @@ def pack(cid, tmp):
             J = {n: json.load(open(sorted(glob.glob(f'{d}/{kind}?_.json'))[0])) for n, d in sets}; M = {n: [json.load(open(x))['mu'] for x in sorted(glob.glob(f'{d}/{kind}?_.json'))] for n, d in sets}; j = J['']
             g = dict(w=b[2] - b[0], h=b[3] - b[1], n=nf, cols=cols, ax=round(j['ax'] - b[0], 1), ay=round(j['ay'] - b[1], 1))
             if kind == 'i':
-                body = np.asarray(Image.open(f"{sets[0][1]}/i1_1_body.png").getchannel('A'))[:, :w] > 200; ys = np.nonzero(body.any(1))[0]; ms = lambda j: 6300 // nf if cid == 'druidt_m' else round(j['dur'] * 1000 / nf)
+                body = np.asarray(Image.open(f"{sets[0][1]}/i1_1_body.png").getchannel('A'))[:, :w] > 200; ys = np.nonzero(body.any(1))[0]; ms = lambda j: CALM[cid][2] if cid in CALM else round(j['dur'] * 1000 / nf)
                 e.update(g, ms=ms(j), hh=int(ys.max() - ys.min()), items=its[''] + its['n'])
                 if its['n']: e.update(nx=its['n'], nms=ms(J['n']))
                 if M[''][0]: e['mu'] = [m[0] for m in M['']]
@@ -83,7 +93,7 @@ def pack(cid, tmp):
         for (f, w, b, full, q), (R, z) in zip(cut, ex.map(trim, cut)):
             tot += z
             for x in full: AR[os.path.basename(x)[len(cid) + 1:-6]] = R
-        json.dump(AR, open(f'{OUT}/{cid}_act.json', 'w'), separators=(',', ':'))
+        if cut: json.dump(AR, open(f'{OUT}/{cid}_act.json', 'w'), separators=(',', ':'))
     for f in os.listdir(OUT):
         if f.startswith(cid + '_') and f not in keep: os.remove(f'{OUT}/{f}')
     import fcntl; lk = open(f'{tmp}/.lock', 'w'); fcntl.flock(lk, fcntl.LOCK_EX); man = json.load(open(mp))   # several characters may be packed at once

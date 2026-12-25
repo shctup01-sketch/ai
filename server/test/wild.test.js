@@ -15,6 +15,15 @@ const { Wild } = require('../src/wild');
 
 let TER = null; const ter = () => TER || (TER = new Terrain());
 
+test('terrain: every block kept says of each cell what its picture says; all fit in less than 45 MB; none is read twice', () => {
+  const fs = require('fs'), path = require('path'), { readPng } = require('../src/png'), T = new Terrain(), W = path.join(__dirname, '../../rpg/world'), all = Object.keys(T.world.blocks); let n = 0; const rd = T.read; T.read = function (k) { n++; return rd.call(this, k); };
+  while (T.warm()); assert.equal(n, all.length); assert.equal(T.blk.size, all.length); let sum = 0, wide = 0; for (const b of T.blk.values()) { sum += b.P.length; wide += b.w; } assert.ok(sum < 45 * 1048576, 'bytes ' + sum);
+  const pick = all.filter((k, i) => i % 40 === 0).concat(all.find(k => { const [i, j] = k.split('_').map(Number); return T.block(i, j).w; }) || []);
+  for (const k of pick) { const [bi, bj] = k.split('_').map(Number), p = readPng(fs.readFileSync(path.join(W, `d_${k}.png`))); let bad = 0;
+    for (let c = 0; c < 262144; c += 7) { const x = bi * 256 + (c % 512) / 2 + 0.25, z = bj * 256 + (c >> 9) / 2 + 0.25, r = p.px[c * p.ch], g = p.px[c * p.ch + 1]; if (T.red(x, z) !== r || T.wBlocked(x, z) !== !!(r & 1) || T.zoneAt(x, z) !== (T.world.zones[g - 1] || null)) bad++; } assert.equal(bad, 0, k); }
+  assert.equal(n, all.length, 'none read again'); assert.equal(T.red(-9e5, 9e5), -1); assert.equal(T.wBlocked(NaN, 0), true); assert.equal(T.blk.size, all.length, 'nothing is kept for places outside the world');
+});
+
 test('terrain: the town is open ground, walls are blocked, paths go round', () => {
   const T = ter();
   assert.equal(T.blocked(-9.9, 3.96, 0.3), false, 'hero spawn is free');
@@ -360,6 +369,12 @@ test('wild: a chain pull moves the monster to open ground near the puller; froze
   m.chill = 0; const b = [m.x, m.z]; for (let i = 0; i < 10; i++) W.tick(0.1, [p]); const d2 = Math.hypot(m.x - b[0], m.z - b[1]); assert.ok(d2 > 0.5 && d1 < d2 * 0.3, d1 + ' ' + d2);
   const s = W.fixed.find(f => f.boss && f.type === 'boss_goblin'); s.ready = 0; const q = { cid: 'b', x: Math.round((s.x + 6) * 100), z: Math.round(s.z * 100), fillT: 0, def: {} }; W.tick(0.1, [q]); if (s.mob) { const bx = s.mob.x; W.hurt(q, s.mob, 1, 0, 0, null, 3, 99, [s.x + 5, s.z]); assert.equal(s.mob.x, bx); assert.equal(s.mob.chill, 5); assert.ok(s.mob.root <= 1.5); }
 });
+
+test('live: a monster somebody froze looks frozen to everyone who sees it, and thaws for them too', async () => {
+  const B = await boot(); try { const a = await B.join(await B.acct('frza', '가나'), -9504, 5544), b = await B.join(await B.acct('frzb', '다라'), -9404, 5544);
+    const s = await b.wait(m => m.t === 's' && m.ma && m.ma.length), W = B.live.realms.get('draen').wild, mob = W.mobs.get(s.ma[0][0]); assert.ok(mob);
+    const by = [...B.live.byAcc.values()][0]; W.hurt(by, mob, 0, 0, 0, null, 0, 1); for (const c of [a, b]) assert.ok(await c.wait(m => m.t === 's' && m.mu && m.mu.some(r => r[0] === mob.id && r[6] === 1)), 'frozen');
+    for (const c of [a, b]) assert.ok(await c.wait(m => m.t === 's' && m.mu && m.mu.some(r => r[0] === mob.id && !r[6])), 'thawed'); a.ws.close(); b.ws.close(); } finally { B.stop(); } });
 
 test('live: only a cast leaves the right to pull or freeze - class, cooldown and MP by the server, the frost roll by MR, the chain within 10 m with nothing between and never into a town', () => {
   const W = new Wild(ter(), { ticket: () => 'x' }), sent = [], L = Object.create(Live.prototype); L.terrain = ter(); L.send = (p, o) => sent.push(o);

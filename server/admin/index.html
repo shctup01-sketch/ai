@@ -146,6 +146,34 @@
   <div class="card scroll"><h3>코드 목록</h3><div id="invlist"></div></div>
 </div></section>
 
+<section id="trial" class="band" hidden><div class="wrap">
+  <h2>시험 운영</h2>
+  <p class="why">왜 보나요: 정식 오픈 전 시험의 기간, 인원, 나이 기준을 여기서 정해요. 비워 둔 값은 "아직 정하지 않음"이라서 아무도 막지 않아요. 단, 14세 미만은 허용을 고르기 전까지 새로 가입할 수 없어요.</p>
+  <div id="tstate"></div>
+  <div class="card scroll"><h3>지금 상태</h3><table class="stack"><thead><tr><th>항목</th><th>지금</th><th>설명</th></tr></thead><tbody id="tnow"></tbody></table></div>
+  <form class="card" id="tf" autocomplete="off"><h3>시험 설정</h3>
+    <div class="grid3">
+      <label>시험용 표시<select id="t_on"><option value="1">시험 중</option><option value="0">끔 (정식 오픈)</option></select></label>
+      <label>시작일 (화면에만 보여요)<input id="t_start" type="date"></label>
+      <label>끝나는 날 (다음 날 0시부터 막혀요)<input id="t_end" type="date"></label>
+      <label>신청 등급<select id="t_grade"><option value="">정하지 않음</option><option value="12">12세이용가</option><option value="15">15세이용가</option><option value="19">청소년이용불가</option></select></label>
+      <label>14세 미만 가입<select id="t_under14"><option value="">정하지 않음 (받지 않음)</option><option value="0">받지 않음</option><option value="1">허용 (보호자 동의 절차가 따로 필요해요)</option></select></label>
+      <label>전체 참여 인원 상한<input id="t_max" type="number" min="1" max="1000000" required></label>
+      <label>동시 접속 상한 (비우면 막지 않아요)<input id="t_cap" type="number" min="1" max="100000"></label>
+      <label>기록 보관 기간, 30일 이상 (비우면 지우지 않아요)<input id="t_keep" type="number" min="30" max="3650"></label>
+      <label>캐시 상점<select id="t_shop"><option value="0">닫기 (시험 기간에는 이용할 수 없음)</option><option value="1">열기</option></select></label>
+    </div>
+    <p class="err" id="terr" role="alert"></p>
+    <div class="btns own"><button class="main" type="submit">적용하기</button></div>
+  </form>
+  <form class="card own" id="df" autocomplete="off"><h3>게임 계정 지우기 (탈퇴 처리)</h3>
+    <p class="why tight">게임 안에도 회원 탈퇴가 있어요. 본인이 직접 못 할 때만 여기서 지워 주세요. 먼저 캐릭터 목록을 보여 드리고 한 번 더 물어봐요.</p>
+    <label>게임 아이디<input id="did" autocapitalize="none" spellcheck="false" required maxlength="16"></label>
+    <p class="err" id="derr" role="alert"></p>
+    <div class="btns"><button type="submit">찾아서 지우기</button></div>
+  </form>
+</div></section>
+
 <section id="access" class="band" hidden><div class="wrap">
   <h2>관리자와 보안</h2>
   <p class="why">왜 보나요: 이 화면은 게임 전체에 영향을 줄 수 있어서, 누가 들어올 수 있는지 늘 알고 있어야 해요.</p>
@@ -163,6 +191,10 @@
     </ul></div>
   </div>
   <div id="bootwarn"></div>
+  <div class="card" id="h3c"><h3>3D 캐릭터 파일</h3>
+    <p class="why tight">캐릭터 선택창의 움직이는 3D 캐릭터예요. 로그인한 사람에게만 보내요. 파일이 없으면 같은 자리에 그림이 나와요.</p>
+    <div id="h3i"></div>
+  </div>
   <form class="card" id="pf" autocomplete="off"><h3>내 비밀번호 바꾸기</h3>
     <p class="why tight">바꾸면 다른 기기에 남아 있던 내 로그인은 모두 끊겨요.</p>
     <div class="grid3">
