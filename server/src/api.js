@@ -82,7 +82,7 @@ class Api {
   payload(id) {
     const a = this.db.account(id);
     return { acc: { id: a.id, srv: a.meta.srv || null, last: a.meta.last || null, cash: a.cash },
-      chars: this.db.chars(id).map(c => ({ cid: c.cid, srv: c.srv, nm: c.nm, ch: c.ch, lv: c.lv, up: c.up, data: this.given(id, c) })), skc: this.skc ? this.skc.pub() : {}, zl: require('./config').ZONE_LOCK_LV > 0 ? require('./config').ZONE_LOCK_LV : 0 };
+      chars: this.db.chars(id).map(c => ({ cid: c.cid, srv: c.srv, nm: c.nm, ch: c.ch, lv: c.lv, up: c.up, data: this.given(id, c) })), skc: this.skc ? this.skc.pub() : {}, h3: this.h3 ? this.h3.tag : '', zl: require('./config').ZONE_LOCK_LV > 0 ? require('./config').ZONE_LOCK_LV : 0 };
   }
 
   // returns true when it handled the request
@@ -126,6 +126,8 @@ class Api {
     if (!acc) return this.send(res, 401, { err: 'auth' });
     /* a body takes a moment to arrive: a login that ended meanwhile (the password was changed) writes nothing more */
     const bodyOf = async () => { const b = await this.body(req); if (this.db.auth(tok) !== acc) throw Object.assign(new Error('auth'), { code: 401 }); return b; };
+    /* the living figures of the character screens: to who is logged in, and to nobody else (hero3d.js; it counts these calls itself) */
+    if (p.startsWith('/api/h3/') && m === 'GET') return this.h3 ? this.h3.serve(req, res, acc, p.slice(8), (c, o) => this.send(res, c, o)) : this.send(res, 404, { err: 'not_found' });
     if (!this.bucket(this.callAcc, acc, 4, 40)) return this.send(res, 429, { err: 'slow_down' });
 
     if (p === '/api/logout' && m === 'POST') { this.db.logout(tok); return this.send(res, 200, { ok: 1 }); }

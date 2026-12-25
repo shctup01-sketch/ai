@@ -6,6 +6,7 @@ const { LocalBus } = require('./bus');
 const { JsonFileStore, MemoryStore } = require('./store');
 const { World } = require('./world');
 const { Gateway } = require('./gateway');
+const { Hero3d } = require('./hero3d');
 const { Db } = require('./db');
 const { Api } = require('./api');
 const { Live } = require('./live');
@@ -40,6 +41,10 @@ async function main() {
   const tune = new Tune({ db, audit: (...x) => gw.admin.audit(...x) });
   const skc = new SkillCfg({ db, audit: (...x) => gw.admin.audit(...x) });
   gw.api = new Api({ cfg, db, ipOf: req => gw.ipOf(req), live: gw.live, stats, tune, skc });
+  { const h3 = gw.api.h3 = new Hero3d({ dir: path.join(cfg.DATA_DIR, 'hero3d'), max: cfg.H3_MAX }), A = gw.admin;
+    A.route('GET', 'hero3d', 'viewer', () => h3.info());
+    A.route('POST', 'hero3d', 'owner', async (a, req) => { const was = h3.tag, i = await h3.put(req, () => { const t = A.auth(req); return !!t && t.id === a.id && t.role === 'owner'; }); A.audit(a.id, 'hero3d.put', i.tag, was, i.tag, `3D 캐릭터 파일 ${i.n}개`); return i; }, 1);
+    A.route('POST', 'hero3d/clear', 'owner', a => { const was = h3.tag, i = h3.clear(); A.audit(a.id, 'hero3d.clear', '', was, '', '3D 캐릭터 대신 그림으로'); return i; }); }
   gw.api.invite = new Invite({ cfg, db, admin: gw.admin, live: gw.live });
   const control = new Control({ cfg, db, admin: gw.admin, stats, tune, skc, weekly: gw.api.weekly, live: gw.live, world });
   const ctlT = setInterval(() => { try { control.tick(); } catch (e) { console.error('[control]', e); } }, 60e3); ctlT.unref();

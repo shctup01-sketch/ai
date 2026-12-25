@@ -18,12 +18,14 @@ const live = (m, U) => { m.onBeforeCompile = s => { Object.assign(s.uniforms, U)
       .replace('#include <opaque_fragment>', `vec3 rN = normalize(nonPerturbedNormal); float rF = pow(1. - clamp(dot(rN, normalize(vViewPosition)), 0., 1.), 3.6); outgoingLight += uL * rF * uR * (.12 + diffuseColor.rgb) * smoothstep(-.1, .8, dot(rN, vec3(-.62, .62, -.48))) + uE * (dE * 3.2 + uF * (pow(1. - clamp(dot(rN, normalize(vViewPosition)), 0., 1.), 1.6) * 2.4 + dot(diffuseColor.rgb, vec3(.5))));\n #include <opaque_fragment>`); };
   m.customProgramCacheKey = () => 'draen-live'; return m; };
 
-export function cast(ctx) { const { GL, base, aniso, small } = ctx, sfx = small ? '_s.glb' : '.glb', buf = {}, GR = { p: null };
-  const get = f => buf[f] || (buf[f] = fetch(base + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); }).catch(e => { delete buf[f]; throw e; }));
+// ask(file) -> a Response; without it the files are simply fetched from base. The game server sends them only to who is logged in, and only so many at once: 'busy' is asked again a little later
+export function cast(ctx) { const { GL, base, aniso, small } = ctx, ask1 = ctx.ask || (f => fetch(base + f)), ask = async f => { for (let i = 0; ; i++) { const r = await ask1(f); if ((r.status === 503 || r.status === 429) && i < 6) { await new Promise(k => setTimeout(k, 400 + 300 * i + Math.random() * 500)); continue; } return r; } }, sfx = small ? '_s.glb' : '.glb', buf = {}, GR = { p: null };
+  const get = f => buf[f] || (buf[f] = ask(f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); }).catch(e => { delete buf[f]; throw e; }));
   const read = f => get(f).then(b => GL.parseAsync(b.slice(0), ''));
-  const grips = () => GR.p || (GR.p = fetch(base + 'grips.json').then(r => { if (!r.ok) throw new Error('grips ' + r.status); return r.json(); }));
+  const grips = () => GR.p || (GR.p = ask('grips.json').then(r => { if (!r.ok) throw new Error('grips ' + r.status); return r.json(); }).catch(e => { GR.p = null; throw e; }));
   const plan = d => { const body = d.id.replace('druidt', 'druid'), its = (d.items || []).map(k => itemFile(body, k)), sp = its.some(k => /^sp-/.test(k)), bw = its.some(k => /bow$|^bw/.test(k)); return { body, its, bow: bw, set: /^druid/.test(body) ? sp ? 'spear' : bw ? 'bow' : '' : '' }; };
   const files = d => { const p = plan(d); return [p.body + sfx, p.set && `${p.body}_${p.set}.glb`, ...p.its.map(k => `w/${k}.glb`)].filter(Boolean); };
+  const load = d => Promise.all([grips(), ...files(d).map(get)]);
   const make = async d => { const p = plan(d), [gr, g, mo, ...ws] = await Promise.all([grips(), read(p.body + sfx), p.set ? read(`${p.body}_${p.set}.glb`) : null, ...p.its.map(k => read(`w/${k}.glb`))]);
     const root = new THREE.Group(), inner = new THREE.Group(), B = {}, mats = [], meshes = [], dk = DARK[p.body.split('_')[0]] || 0.9; root.add(inner); inner.add(g.scene);
     const U = { uD: { value: 0 }, uR: { value: 0 }, uF: { value: 0 }, uY: { value: 0 }, uE: { value: new THREE.Color(1, 0.7, 0.3) }, uL: { value: new THREE.Color(0.62, 0.74, 1.1) } };
@@ -64,7 +66,7 @@ export function cast(ctx) { const { GL, base, aniso, small } = ctx, sfx = small 
       const to = lh.clone().add(V(0, 0.035, 0)).sub(rh).normalize(); if (has) { const q = new THREE.Quaternion().setFromUnitVectors(UP, to), t = sm(s[0], s[1], u); if (t < 1) { const e = WP(HP).add(V(0, 0.1, -0.25)).sub(rh).normalize(); q.copy(new THREE.Quaternion().setFromUnitVectors(UP, e).slerp(q, t)); } BW.ar.position.copy(rh); BW.ar.quaternion.copy(q); X.nock = u >= s[1] ? rh.clone().addScaledVector(to, 0.85) : null; }
       else { X.nock = null; if (was && s && u >= s[2] && u < s[2] + 0.12 && X.loosed) X.loosed(lh.clone(), to); } was = has; };
     X.play('idle', { fade: 0 }); mx.update(Math.random() * 1.5); return X; };
-  return { make, files, get, grips }; }
+  return { make, load, files, get, grips }; }
 
 // the light a fast blade leaves behind: a strip between where heel and tip have been, bright at the edge, gone in a fifth of a second
 export function trail(sc, N = 72) { const P = new Float32Array(N * 6), U = new Float32Array(N * 4), ix = []; for (let i = 0; i < N; i++) { U[i * 4] = U[i * 4 + 2] = i / (N - 1); U[i * 4 + 3] = 1; if (i < N - 1) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }

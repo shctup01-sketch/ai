@@ -199,7 +199,7 @@ $('skills').addEventListener('click', e => { const d = e.target.dataset.do, card
     async () => { await api('POST', d === 'reset' ? 'skills/reset' : 'skills/set', Object.assign({ key: k }, v)); delete skEd[k]; toast('바꿨어요.'); await skill(); }); });
 
 /* ---- 결제·설정 + 작업 기록 */
-const ACT = { 'account.password': '게임 계정 비밀번호 바꿈', login: '들어옴', 'login.fail': '로그인 실패', logout: '나감', 'admin.create': '관리자 추가', 'skill.set': '스킬 설정 바꿈', 'drop.schedule': '드랍 조정 예약', 'drop.apply': '드랍 조정 적용', 'drop.end': '드랍 조정 끝남', 'drop.revert': '드랍 조정 되돌림', 'event.schedule': '이벤트 예약', 'event.apply': '이벤트 시작', 'event.end': '이벤트 끝남', 'event.off': '이벤트 끔', 'alert.state': '이상 징후 처리', 'totp.enroll': '휴대폰 인증 연결', 'totp.reset': '휴대폰 인증 다시 연결하게 함', 'admin.delete': '관리자 삭제', 'admin.logout_all': '모든 기기에서 로그아웃', 'admin.password': '비밀번호 바꿈', 'admin.password.fail': '비밀번호 바꾸기 실패', 'alert.memo': '이상 징후 메모 고침', 'alert.reopen': '이상 징후 다시 열림' };
+const ACT = { 'hero3d.put': '3D 캐릭터 파일 올림', 'hero3d.clear': '3D 캐릭터 파일 내림', 'account.password': '게임 계정 비밀번호 바꿈', login: '들어옴', 'login.fail': '로그인 실패', logout: '나감', 'admin.create': '관리자 추가', 'skill.set': '스킬 설정 바꿈', 'drop.schedule': '드랍 조정 예약', 'drop.apply': '드랍 조정 적용', 'drop.end': '드랍 조정 끝남', 'drop.revert': '드랍 조정 되돌림', 'event.schedule': '이벤트 예약', 'event.apply': '이벤트 시작', 'event.end': '이벤트 끝남', 'event.off': '이벤트 끔', 'alert.state': '이상 징후 처리', 'totp.enroll': '휴대폰 인증 연결', 'totp.reset': '휴대폰 인증 다시 연결하게 함', 'admin.delete': '관리자 삭제', 'admin.logout_all': '모든 기기에서 로그아웃', 'admin.password': '비밀번호 바꿈', 'admin.password.fail': '비밀번호 바꾸기 실패', 'alert.memo': '이상 징후 메모 고침', 'alert.reopen': '이상 징후 다시 열림' };
 async function pay() {
   const [S, A] = await Promise.all([api('GET', 'settings'), api('GET', 'audit')]), bad = S.rows.filter(r => r.bad);
   $('setwarn').innerHTML = bad.map(r => `<div class="alert r"><h3>${esc(r.name)}: ${esc(r.v)}</h3><p>${esc(r.why)}</p></div>`).join('');
@@ -224,11 +224,19 @@ $('invlist').addEventListener('click', e => { const k = e.target.dataset.inv, c 
   confirmBox(`${A[0]}: ${c}`, A[1](c), '작업 기록에 남아요.', A[0], async () => { await api('POST', 'invites/state', Object.assign({ code: c }, A[2])); toast(A[3]); await invite(); }); });
 
 async function access() {
+  await hero3d();
   $('bootwarn').innerHTML = me.boot_left ? '<div class="alert r"><h3>처음 비밀번호가 서버 설정 파일에 아직 적혀 있어요</h3><p>지금은 아무 일도 하지 않지만, 남겨 둘 이유가 없어요. 아래에서 비밀번호를 바꾸고, 서버 설정 파일(/etc/draen.env)에서 ADMIN_BOOTSTRAP 줄을 지워 달라고 개발 담당에게 말해 주세요.</p></div>' : '';
   if (me.role !== 'owner') { $('admins').innerHTML = `<p>지금 들어온 사람: <b>${esc(me.id)}</b> (${ROLE[me.role]})</p><p class="sample">관리자 목록은 총괄만 볼 수 있어요.</p>`; return; }
   const A = await api('GET', 'admins');
   $('admins').innerHTML = `<table class="stack"><thead><tr><th>아이디</th><th>역할</th><th>휴대폰 인증</th><th>마지막 접속</th><th>관리</th></tr></thead><tbody>${A.rows.map(r => `<tr><td><b>${esc(r.id)}</b></td><td>${ROLE[r.role] || esc(r.role)}</td><td>${r.totp_ok ? pill('g', '연결됨') : pill('y', '아직 안 함')}</td><td>${when(r.last_login)}</td><td><div class="btns flat"><button type="button" class="small" data-adm="logout" data-id="${esc(r.id)}">로그아웃시키기</button><button type="button" class="small" data-adm="otp" data-id="${esc(r.id)}">휴대폰 인증 다시</button>${r.id !== me.id ? `<button type="button" class="small" data-adm="remove" data-id="${esc(r.id)}">삭제</button>` : ''}</div></td></tr>`).join('')}</tbody></table>`; stack();
 }
+/* the 3D figures of the character screens: one bundle file, sent as it is (server/src/hero3d.js) */
+async function hero3d() { const r = await api('GET', 'hero3d'), own = me.role === 'owner'; $('h3i').innerHTML = `<p>${r.tag ? pill('g', '3D로 나와요') + ` 파일 ${r.n}개 · ${(r.bytes / 1e6).toFixed(1)}MB · ${when(r.at)}에 올림` : pill('n', '그림으로 나와요') + ' 아직 올린 파일이 없어요.'}</p>` + (own ? `<div class="btns"><button type="button" id="h3up">파일 올리기</button>${r.tag ? '<button type="button" class="small" id="h3no">내리고 그림으로</button>' : ''}</div><input type="file" id="h3f" accept=".h3" hidden><p id="h3m" role="status"></p>` : ''); }
+document.addEventListener('click', e => { if (e.target.id === 'h3up') $('h3f').click();
+  if (e.target.id === 'h3no') confirmBox('3D 캐릭터를 내릴까요?', ['선택창에 그림 캐릭터가 나와요.', '다시 쓰려면 파일을 한 번 더 올려야 해요.'], '', '내리기', async () => { try { await api('POST', 'hero3d/clear', {}); toast('내렸어요. 이제 그림으로 나와요.'); await hero3d(); } catch (x) { if (x.message !== 'login') toast(say(x.message)); } }); });
+document.addEventListener('change', async e => { if (e.target.id !== 'h3f' || !e.target.files[0]) return; const f = e.target.files[0], b = $('h3up'); b.disabled = true; $('h3m').textContent = '올리는 중이에요. 이 화면을 닫지 마세요.';
+  try { const r = await fetch('/admin/api/hero3d', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/octet-stream', 'x-requested-with': 'draen-admin' }, body: f }), j = await r.json().catch(() => ({})); if (r.status === 401) { showLogin(); return; } if (!r.ok) throw new Error(j.err || 'server'); toast(`올렸어요. 3D 캐릭터 파일 ${j.n}개`); await hero3d(); }
+  catch (x) { b.disabled = false; e.target.value = ''; $('h3m').textContent = x.message === 'bad_file' ? '3D 캐릭터 파일이 아니거나 도중에 깨졌어요. 지금 쓰던 것은 그대로예요.' : say(x.message); } });
 $('af').addEventListener('submit', async e => { e.preventDefault(); $('aerr').textContent = '';
   try { await api('POST', 'admins', { id: $('aid').value.trim().toLowerCase(), pw: $('apw').value, role: $('arole').value }); $('af').reset(); toast('관리자를 추가했어요.'); await access(); } catch (x) { if (x.message !== 'login') $('aerr').textContent = say(x.message); } });
 
