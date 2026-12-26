@@ -160,6 +160,7 @@ function tintPass(root) { for (const im of root.querySelectorAll('img.cx-tn')) {
     c.toBlob(b => { if (!b) { im.style.visibility = ''; return; } const u = URL.createObjectURL(b); TC[tk] = u; im.classList.remove('cx-tn'); im.removeAttribute('loading'); im.src = u; im.style.visibility = ''; }, 'image/webp', 0.9); };
   im.classList.remove('cx-tn'); if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go, { once: true }); } }
 const art = n => AV(`codex/${n}.webp`);
+const lzI = id => iIcon(id).replace('<img ', '<img loading="lazy" ');   /* the long lists fetch only the icons in sight */
 const big = id => `<span class="cx-bico">${iIcon(id)}</span>`;
 
 // ---- views ----
@@ -242,7 +243,7 @@ window.cdxHtml = function () { if (!MON) build(); const t = CX.tab, q = CX.q;
   else if (t === 'boss') { if (!BOSSES.includes(CX.sel.boss)) CX.sel.boss = BOSSES[0]; list = BOSSES.map(k => `<button class="cx-card cx-bcard${k === CX.sel.boss ? ' on' : ''}" data-a="cxs_${k}">${mimg(k, 'cx-th', 'port')}<span><b>${esc(MT[k].name)}</b><i>${lvTag(MT[k])}${esc(FLOOR[k])}</i></span></button>`).join(''); det = mobDet(CX.sel.boss, 1); }
   else if (t === 'item') { const c = CX.cat.item, L = items().filter(id => c === 'all' || itCat(id, IT[id]) === c); if (!L.includes(CX.sel.item)) CX.sel.item = L[0];
     bar = `<div class="cx-cats">${Object.entries(ITK).map(([k, n]) => `<button class="${c === k ? 'on' : ''}" data-a="cxc_${k}">${n}</button>`).join('')}</div>${search('아이템 이름')}`;
-    list = L.map(id => `<button class="cx-card cx-it${id === CX.sel.item ? ' on' : ''}" data-a="cxs_${id}" data-n="${esc(IT[id].n)}"><span class="cx-di">${iIcon(id)}</span><span><b>${esc(IT[id].n)}</b><i>${esc(ITK[itCat(id, IT[id])])}${IDX[id] ? ` · 드롭 ${IDX[id].length}종` : ''}</i></span></button>`).join(''); det = CX.sel.item ? itemDet(CX.sel.item) : ''; }
+    list = L.map(id => `<button class="cx-card cx-it${id === CX.sel.item ? ' on' : ''}" data-a="cxs_${id}" data-n="${esc(IT[id].n)}"><span class="cx-di">${lzI(id)}</span><span><b>${esc(IT[id].n)}</b><i>${esc(ITK[itCat(id, IT[id])])}${IDX[id] ? ` · 드롭 ${IDX[id].length}종` : ''}</i></span></button>`).join(''); det = CX.sel.item ? itemDet(CX.sel.item) : ''; }
   else if (t === 'skill') { const c = CX.cat.skill || (SKD[G.CID] ? G.CID : 'knight'); CX.cat.skill = c; const L = SKD[c]; if (!L.some(s => s.id === CX.sel.skill)) CX.sel.skill = L[0].id;
     bar = `<div class="cx-cls">${CLS3.map(([k, n, a]) => `<button class="${c === k ? 'on' : ''}" data-a="cxc_${k}"><img src="${AV(`chars/art/${a}_face.webp`)}" alt="">${n}</button>`).join('')}</div>`;
     const grp = c === 'archer' ? [['', '공용'], ['r', '레인저'], ['d', '드루이드']] : [['', '']];
@@ -250,8 +251,9 @@ window.cdxHtml = function () { if (!MON) build(); const t = CX.tab, q = CX.q;
     det = skDet(L.find(s => s.id === CX.sel.skill)); }
   else if (t === 'craft') { const c = CX.cat.craft || 'all', L = crList().filter(id => c === 'all' || crCat(id) === c), cur = CX.sel.craft; if (!cur || (cur.slice(0, 2) === 'm:' ? !IT[cur.slice(2)] : !L.includes(cur))) CX.sel.craft = L[0];
     bar = `<div class="cx-cats">${Object.entries(CRK).map(([k, n]) => `<button class="${c === k ? 'on' : ''}" data-a="cxc_${k}">${n}</button>`).join('')}</div>${search('제작품 · 재료 이름')}`;
-    list = L.map(id => `<button class="cx-card cx-it${id === CX.sel.craft ? ' on' : ''}" data-a="cxs_${id}" data-n="${esc(IT[id].n + ' ' + RC[id].map(r => r.slice(4).map(([m]) => IT[m].n).join(' ')).join(' '))}"><span class="cx-di">${iIcon(id)}</span><span><b>${esc(IT[id].n)}</b><i>${WHO[RC[id][0][0]]} · ${CRK[crCat(id)]}${crBand(id) ? ' · ' + crBand(id) : ''}</i></span></button>`).join('');
+    list = L.map(id => `<button class="cx-card cx-it${id === CX.sel.craft ? ' on' : ''}" data-a="cxs_${id}" data-n="${esc(IT[id].n + ' ' + RC[id].map(r => r.slice(4).map(([m]) => IT[m].n).join(' ')).join(' '))}"><span class="cx-di">${lzI(id)}</span><span><b>${esc(IT[id].n)}</b><i>${WHO[RC[id][0][0]]} · ${CRK[crCat(id)]}${crBand(id) ? ' · ' + crBand(id) : ''}</i></span></button>`).join('');
     det = CX.sel.craft ? (CX.sel.craft.slice(0, 2) === 'm:' ? matDet(CX.sel.craft.slice(2)) : craftDet(CX.sel.craft)) : ''; }
+  CX.det = det;
   const TABS = [['story', '시나리오', art('cov')], ['item', '아이템', null, 'scrW'], ['craft', '제작', null, 'i_steel'], ['mob', '몬스터', null, null, 'wolf_grey'], ['boss', '보스', null, null, 'dreadfang'], ['skill', '스킬', null, null, null, 'skill_bash']];
   return `<div class="cx-top"><div class="cx-ti"><b>드라엔 백과사전</b><span>이 땅의 이야기와 몬스터, 물건과 기술을 모아 둔 기록</span></div></div>
   <div class="cx-tabs">${TABS.map(([k, n, im, it, mob, ic]) => `<button class="${k === t ? 'on' : ''}" data-a="cxt_${k}">${im ? `<img src="${im}" alt="">` : it ? iIcon(it) : mob ? `<img src="${AV(`mobs/${mob}/port.webp`)}" alt="">` : ICO(ic)}<b>${n}</b></button>`).join('')}</div>
@@ -272,6 +274,9 @@ window.cdxAct = function (k) {
   else if (k.startsWith('cxc_')) { const c = k.slice(4); if (CX.tab === 'skill') CX.cat.skill = c; else CX.cat[CX.tab] = c; SND.ui('click'); }
   else if (k.startsWith('cxs_')) { const v = k.slice(4); CX.sel[CX.tab] = CX.tab === 'story' ? +v : v; SND.ui('click'); const dd = $('cxD'); if (dd) dd.scrollTop = 0; if (G.UI && !G.UI.pc) CX.scroll = 1; }
   else if (k.startsWith('cxgo_')) { const [, tab, ...r] = k.split('_'), v = r.join('_'); CX.tab = tab; CX.q = ''; if (tab === 'mob') CX.cat.mob = 'all'; if (tab === 'item') CX.cat.item = 'all'; if (tab === 'craft') CX.cat.craft = 'all'; CX.sel[tab] = v; CX.scroll = 1; SND.ui('click'); const dd = $('cxD'); if (dd) dd.scrollTop = 0; }
+  /* a tap in the list changes the right side and the lit card only: the list itself (up to 1,900 elements) stays as it is */
+  const L = $('cxL'), D = $('cxD'), at = k.startsWith('cxs_') && L && D && $('modal').classList.contains('on') && L.querySelector(`[data-a="${k}"]`);
+  if (at) { SND.ui('open'); cdxHtml(); for (const e of L.querySelectorAll('.on')) e.classList.remove('on'); at.classList.add('on'); D.innerHTML = CX.det; tintPass(D); if (CX.scroll) { at.scrollIntoView({ block: 'nearest' }); CX.scroll = 0; } return; }
   openDlg('codex'); };
 $('dlg').addEventListener('input', e => { if (e.target.id !== 'cxQ') return; CX.q = e.target.value.slice(0, 20); filt($('dlg')); });
 };
