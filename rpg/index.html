@@ -4903,7 +4903,7 @@ function draw() {
   sweepNpc(); sweepMob(); for (const m of mobs) if (Math.abs(m.x - P.x) < 48 && Math.abs(m.z - P.z) < 70) L.push({ z: m.z, m }); for (const n of npcs) if (Math.abs(n.x - P.x) < 60 && Math.abs(n.z - P.z) < 80) L.push({ z: n.z, n }); if (MKT.ents.length && inMkt()) { for (const q of MKT.shop2 || []) L.push({ z: q.z, shp: q }); for (const e of MKT.ents) if (!e.vd && Math.abs(e.x - P.x) < 40 && Math.abs(e.z - P.z) < 40) L.push({ z: -1e9, lotm: e }); } for (const o of others) L.push({ z: o.z, o }); L.push({ z: P.z, me: 1 });
   L.sort((a, b) => a.z - b.z);
   // hero body rect, to tell when a building or tree hides him
-  const HW = CELL * HS, hx0 = sx(P.x) - AX * HS + HW * 0.3, hx1 = hx0 + HW * 0.4, hy0 = sy(P.z) - AY * HS + HW * 0.2, hy1 = sy(P.z);
+  const HW = CELL * HS; let hx0 = sx(P.x) - AX * HS + HW * 0.3, hx1 = hx0 + HW * 0.4, hy0 = sy(P.z) - AY * HS + HW * 0.2, hy1 = sy(P.z);
   const HO = [], GM2 = [];
   let U = null;   // runs of one wall drawn together, then one pass over their joint rect
   drawFxGround(kx, ky); g.setTransform(K, 0, 0, K, T0x, T0y);
@@ -4911,7 +4911,8 @@ function draw() {
     if (it.s) { drawSp(it); const r = rectOf(it.s, it.r); U = U ? [Math.min(U[0], r[0]), Math.max(U[1], r[1]), Math.min(U[2], r[2]), Math.max(U[3], r[3])] : r; const nx = L[li + 1]; if (nx && nx.s && nx.z === it.z) continue; R = U; U = null; }
     else if (it.aura) { R = heroAura(); }
     else if (it.ring) { const [x, z, r, col] = it.ring; ring(x, z, r, col); R = [sx(x) - r * PPM - 1, sx(x) + r * PPM + 1, sy(z) - r * PPM * SP - 1, sy(z) + r * PPM * SP + 1]; }
-    else if (it.me) { if (P.ghosts) { for (const q of P.ghosts) { g.globalAlpha = q.a; drawHero(Object.assign({}, P, q)); } g.globalAlpha = 1; } drawFxBack(kx, ky); drawHero(); const o = HW * 0.125; R = [sx(P.x) - AX * HS - o, sx(P.x) - AX * HS + HW + o, sy(P.z) - AY * HS - o, sy(P.z) - AY * HS + HW + o]; }
+    else if (it.me) { if (P.ghosts) { for (const q of P.ghosts) { g.globalAlpha = q.a; drawHero(Object.assign({}, P, q)); } g.globalAlpha = 1; } drawFxBack(kx, ky); drawHero(); const o = HW * 0.125; R = [sx(P.x) - AX * HS - o, sx(P.x) - AX * HS + HW + o, sy(P.z) - AY * HS - o, sy(P.z) - AY * HS + HW + o];
+      /* in another shape: what stands in front covers all of the shape, and is looked for over the shape's own box, not the person's */ const b = shapeBox(); if (b) { const [, , , , , X, Y, w, h] = b; R = [Math.min(R[0], X - 1), Math.max(R[1], X + w + 1), Math.min(R[2], Y - 1), Math.max(R[3], Y + h + 1)]; hx0 = X + w * 0.2; hx1 = X + w * 0.8; hy0 = Y + h * 0.15; hy1 = Y + h * 0.9; } }
     else if (it.o) { const o = it.o, W = CELL * HS; R = [sx(o.x) - AX * HS, sx(o.x) - AX * HS + W, sy(o.z) - AY * HS, sy(o.z) - AY * HS + W]; if (R[1] < cam.x || R[0] > cam.x + VW || R[3] < cam.y || R[2] > cam.y + VH) continue; drawHero(o); }
     else if (it.dr) { R = drawDrop(it.dr); if (!R) continue; }
     else if (it.bz) { bzStand(it.bz, it.i, kx, ky); continue; }
@@ -4997,14 +4998,16 @@ function mobSil(m, O) { const b = m.bl; if (!b || !b[0] || !b[0].width) return; 
 let GH = null, GA = 0;
 // hero seen through whatever stands in front: the outline and faded body appear only on the hidden part, and only once a real share of the body is hidden
 const GHC = new Map(); let GHN = 0, GHW = 0;
-function ghostHero(HO) { const r = KA[P.anim].r, im = IMG['h_' + r]; if (!im) return; if (!HO.length) { GA = Math.max(0, GA - camDt * 9); GHW = 0; return; }
+/* the picture of the shape the hero is seen in just now, as drawMob laid it down (sheet, its frame, its place on the screen); null: his own body */
+const shapeBox = () => P._mp && P._mp.bl && (P.mo0 || P.mor && MT[P.mor] && MOB[MT[P.mor].spr]) && P._mp.type === (P.mo0 || P.mor) ? P._mp.bl : null; let GHB = 0;
+function ghostHero(HO) { const sb = shapeBox(), r = KA[P.anim].r, im = sb ? sb[0] : IMG['h_' + r]; if (!im || !im.width || !sb && (P.mo0 || P.mor && MT[P.mor] && MOB[MT[P.mor].spr])) return; if (!HO.length) { GA = Math.max(0, GA - camDt * 9); GHW = 0; return; }
   const test = (GHN++ & 3) === 0; if (!test && !GHW && GA < 0.03) return;
-  const W = CELL * HS, ks = (IMG['h_' + KA[P.anim].r] || 0).ks || KA[P.anim].s || 1, Wk = W * ks, o = (Wk - W) / 2, X = Math.round((sx(P.x) - AX * HS) * K) / K - o, Y = Math.round((sy(P.z) - AY * HS) * K) / K - o;
-  const n = Math.ceil(Wk * K) + 8, ns = Math.max(8, n >> 2); if (!GH) GH = [0, 1, 2].map(() => { const c = document.createElement('canvas'); c.getContext('2d', { willReadFrequently: true }); return c; }); /* CPU canvases: reading the hidden share back never stalls the GPU */ const [b, mk, sm] = GH; for (const c of [b, mk]) if (c.width !== n) { c.width = c.height = n; } if (sm.width !== ns) { sm.width = sm.height = ns; }
+  const W = CELL * HS, ks = (IMG['h_' + KA[P.anim].r] || 0).ks || KA[P.anim].s || 1, Wk = W * ks, o = (Wk - W) / 2, X = sb ? sb[5] : Math.round((sx(P.x) - AX * HS) * K) / K - o, Y = sb ? sb[6] : Math.round((sy(P.z) - AY * HS) * K) / K - o;
+  const n = sb ? Math.ceil((Math.max(sb[7], sb[8]) * K + 8) / 64) * 64 : Math.ceil(Wk * K) + 8, ns = Math.max(8, n >> 2); if (!GH) GH = [0, 1, 2].map(() => { const c = document.createElement('canvas'); c.getContext('2d', { willReadFrequently: true }); return c; }); /* CPU canvases: reading the hidden share back never stalls the GPU */ const [b, mk, sm] = GH; for (const c of [b, mk]) if (c.width !== n) { c.width = c.height = n; } if (sm.width !== ns) { sm.width = sm.height = ns; }
   const y = b.getContext('2d'), m = mk.getContext('2d'), f = Math.min(P.f, (KA[P.anim].n || 8) - 1); y.imageSmoothingEnabled = false;
   // the body without its soft ground shadow, kept per animation frame
-  const key = r + '|' + f + '|' + P.dir + '|' + n; let E = GHC.get(key);
-  if (!E) { if (GHC.size > 96) GHC.clear(); const t = document.createElement('canvas'); t.width = t.height = n; const x = t.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = true; { const q = im.trim; if (q) { const i = P.dir * 5, u = (n - 8) / HC; x.drawImage(im, f * q[i + 2], q[i + 4], q[i + 2], q[i + 3], 4 + q[i] * u, 4 + q[i + 1] * u, q[i + 2] * u, q[i + 3] * u); } else x.drawImage(im, f * HC, P.dir * HC, HC, HC, 4, 4, n - 8, n - 8); }
+  const key = sb ? 's' + (im.sid || (im.sid = ++MSILN)) + '|' + sb[1] + '|' + sb[2] + '|' + sb[7] + '|' + n : r + '|' + f + '|' + P.dir + '|' + n; let E = GHC.get(key);
+  if (!E) { if (GHC.size > 96 || sb && GHB > 24e6) { GHC.clear(); GHB = 0; } GHB += n * n * 4; const t = document.createElement('canvas'); t.width = t.height = n; const x = t.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = true; if (sb) x.drawImage(im, sb[1], sb[2], sb[3], sb[4], 4, 4, sb[7] * K, sb[8] * K); else { const q = im.trim; if (q) { const i = P.dir * 5, u = (n - 8) / HC; x.drawImage(im, f * q[i + 2], q[i + 4], q[i + 2], q[i + 3], 4 + q[i] * u, 4 + q[i + 1] * u, q[i + 2] * u, q[i + 3] * u); } else x.drawImage(im, f * HC, P.dir * HC, HC, HC, 4, 4, n - 8, n - 8); }
     const D = x.getImageData(0, 0, n, n), qd = D.data; let body = 0; for (let i = 3; i < qd.length; i += 4) { if (qd[i] < 170) qd[i] = 0; else body++; } x.putImageData(D, 0, 0);
     E = { cv: t, body: body / 16 }; GHC.set(key, E); }
   const a = E.cv;
