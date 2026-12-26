@@ -1,0 +1,17 @@
+유닛 모델 20종 — 모두 CC0 1.0 (퍼블릭 도메인, 상업 이용 가능, 출처 표기 의무 없음)
+https://creativecommons.org/publicdomain/zero/1.0/
+제작: Quaternius (https://quaternius.com) · 후원: https://www.patreon.com/quaternius
+
+원본 glTF를 GLB로 묶고(dedup·prune), Sci-Fi 적 3종의 2048 PNG 텍스처는 1024 JPEG로 줄였다. 뼈대와 동작은 그대로다.
+
+robot_expressive.glb    LowPoly Robot (Tomás Laulhé/Quaternius, three.js 예제판 · 표정 모프 포함)   https://quaternius.itch.io/lowpoly-robot
+scifi_quadshell.glb     Sci-Fi Essentials Kit [Standard] — Enemy_QuadShell    https://quaternius.itch.io/sci-fi-essentials-kit
+scifi_trilobite.glb     Sci-Fi Essentials Kit [Standard] — Enemy_Trilobite
+scifi_eyedrone.glb      Sci-Fi Essentials Kit [Standard] — Enemy_EyeDrone
+mech_leela.glb          Animated Mech Pack (2021) — Leela    https://quaternius.com/packs/animatedmech.html
+mech_stan.glb           Animated Mech Pack — Stan
+mech_mike.glb           Animated Mech Pack — Mike
+mech_george.glb         Animated Mech Pack — George
+space_mech_*.glb        Ultimate Space Kit — Mech_FinnTheFrog / BarbaraTheBee / RaeTheRedPanda / FernandoTheFlamingo
+space_pilot_*.glb       Ultimate Space Kit — Astronaut_ 같은 네 캐릭터
+alien_*.glb             Ultimate Space Kit — Enemy_Large / Small / ExtraSmall / Flying

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DRAEN</title>
+<meta http-equiv="refresh" content="0; url=rpg/">
+<style>html,body{height:100%;margin:0;background:#0b0a0d;color:#cdbf9c;font:16px/1.5 system-ui,sans-serif}body{display:flex;align-items:center;justify-content:center}a{color:#e6c77a}</style>
+</head>
+<body>
+<a href="rpg/">DRAEN 시작하기</a>
+<script>
+/* the front door only leads into the game; the worker of the page that used to stand here is retired */
+if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { if (!/\/rpg\//.test(r.scope)) r.unregister(); }); }).catch(function () {});
+location.replace('rpg/' + location.search + location.hash);
+</script>
+</body>
+</html>

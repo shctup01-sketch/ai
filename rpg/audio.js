@@ -1,0 +1,545 @@
+
+
+
+
+
+(() => {
+  const SND = window.SND = {}; let A = null, OUT, MUS, SFX, AMB, REV, NZ, started = false;
+  const LV = [0, 0.35, 0.7, 1], LVN = ['꺼짐', '작게', '보통', '크게'];
+  let pref = { bgm: 2, sfx: 2 }; try { Object.assign(pref, JSON.parse(localStorage.getItem('rpg-audio') || '{}')); } catch (e) { }
+  SND.label = k => LVN[pref[k]]; SND.cycle = k => { const was = pref[k]; pref[k] = (pref[k] + 1) % 4; if (k === 'bgm' && A) { if (!pref.bgm) drone(null); else if (!was && cur) { const M = MOOD[cur]; if (M.drone) drone([M.root - 12, M.root - 5], M.drone); } batLoad(); }     try { localStorage.setItem('rpg-audio', JSON.stringify(pref)); } catch (e) { } gains(); if (k === 'sfx' && pref.sfx) SND.ui('click'); };
+  const rnd = (a, b) => a + Math.random() * (b - a), pick = L => L[Math.random() * L.length | 0], mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  function gains() { if (!A) return; const t = A.currentTime; MUS.gain.setTargetAtTime(bat.duck ? 0.0001 : LV[pref.bgm] * 0.38, t, bat.duck ? 0.12 : 1.3); if (bat.out) bat.out.gain.setTargetAtTime(LV[pref.bgm] * 0.26, t, 0.3); SFX.gain.setTargetAtTime(LV[pref.sfx], t, 0.1); }
+
+  function init() {
+    if (started) { if (A && A.state === 'suspended') A.resume(); return; } started = true;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; A = new AC(); const sr = A.sampleRate;
+    const comp = A.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.25; const lim = A.createDynamicsCompressor(); lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.1; comp.connect(lim); lim.connect(A.destination);
+    OUT = A.createGain(); OUT.gain.value = 2.6; OUT.connect(comp);
+    
+    const n = Math.floor(sr * 3.2), ir = A.createBuffer(2, n, sr);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const t = i / n, k = 0.55 - 0.45 * t; lp += k * ((Math.random() * 2 - 1) - lp); d[i] = lp * Math.pow(1 - t, 2.6) * (i < sr * 0.012 ? i / (sr * 0.012) : 1); } }
+    const cv = A.createConvolver(); cv.buffer = ir; REV = A.createGain(); REV.gain.value = 0.5; REV.connect(cv); cv.connect(OUT);
+    MUS = A.createGain(); MUS.gain.value = 0; MUS.connect(OUT); SFX = A.createGain(); SFX.gain.value = 0; SFX.connect(OUT);
+    AMB = A.createGain(); AMB.gain.value = 1; AMB.connect(SFX);
+    NZ = A.createBuffer(1, sr * 2, sr); { const d = NZ.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    MUS.gain.value = LV[pref.bgm] * 0.38; SFX.gain.value = LV[pref.sfx]; ambInit(); if (YD.want) SND.yardAmb(1); musStart(); smpLoad(); SND.need(BFQ); setTimeout(batLoad, 3000);
+    document.addEventListener('visibilitychange', () => { if (!A) return; document.hidden ? A.suspend() : A.resume(); });
+  }
+  ['pointerdown', 'touchend', 'keydown'].forEach(e => addEventListener(e, init, { capture: true, passive: true }));
+  addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('.btn,.ib,.tap,button'); if (b && started) SND.ui('click'); }, { capture: true, passive: true });
+
+  
+  const now = () => A.currentTime;
+  function chain(dst, pan, rev) { const g = A.createGain(); let head = g; if (pan) { const p = A.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); head = p; } head.connect(dst); if (rev) { const s = A.createGain(); s.gain.value = rev; head.connect(s); s.connect(REV); } return g; }
+  
+  function noise(o) { const t = o.t || now(), s = A.createBufferSource(); s.buffer = NZ; s.loop = true; s.playbackRate.value = o.rate || 1; const f = A.createBiquadFilter(); f.type = o.type || 'bandpass'; f.Q.value = o.q == null ? 1 : o.q;
+    f.frequency.setValueAtTime(o.f[0], t); if (o.f[1]) f.frequency.exponentialRampToValueAtTime(o.f[1], t + (o.fs || o.a + o.d)); if (o.f[2]) f.frequency.exponentialRampToValueAtTime(o.f[2], t + o.a + o.d);
+    const g = chain(o.dst || SFX, o.pan, o.rev); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.v, t + o.a); g.gain.exponentialRampToValueAtTime(0.0001, t + o.a + o.d);
+    s.connect(f); f.connect(g); s.start(t, Math.random() * 1.8); s.stop(t + o.a + o.d + 0.05); }
+  
+  function tone(o) { const t = o.t || now(), s = A.createOscillator(); s.type = o.w || 'sine'; s.frequency.setValueAtTime(o.f[0], t); if (o.f[1]) s.frequency.exponentialRampToValueAtTime(o.f[1], t + (o.fs || o.a + o.d));
+    const g = chain(o.dst || SFX, o.pan, o.rev); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.v, t + o.a); g.gain.exponentialRampToValueAtTime(0.0001, t + o.a + o.d);
+    let last = s; if (o.lp) { const f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; s.connect(f); last = f; } last.connect(g); s.start(t); s.stop(t + o.a + o.d + 0.05); }
+  
+  function bell(o) { const t = o.t || now(), P = o.p || [[1, 1, 1], [2.76, 0.5, 0.6], [5.4, 0.25, 0.35], [8.93, 0.12, 0.2]];
+    for (const [r, a, dk] of P) tone({ t, f: [o.f * r], a: 0.003, d: o.d * dk, v: o.v * a, pan: o.pan, rev: o.rev, dst: o.dst }); }
+
+  
+  const KS = {};
+  function ksBuf(m, kind) { const key = kind + m; if (KS[key]) return KS[key]; const sr = A.sampleRate, f = mtof(m), N = Math.max(2, Math.round(sr / f)), real = sr / N;
+    const harp = kind === 'h', dur = harp ? 4.2 : 2.6, len = Math.floor(sr * dur), out = new Float32Array(len), b = new Float32Array(N);
+    const br = harp ? 0.55 : 0.38; let lp = 0; for (let i = 0; i < N; i++) { lp += br * ((Math.random() * 2 - 1) - lp); b[i] = lp; }   
+    const damp = harp ? 0.9985 : 0.9962 - Math.max(0, m - 60) * 0.0001; let j = 0, pk = 0, dc = 0, prev = 0;
+    for (let i = 0; i < len; i++) { const a = b[j], c = b[(j + 1) % N]; b[j] = damp * 0.5 * (a + c); j = (j + 1) % N; dc = a - prev + 0.995 * dc; prev = a; out[i] = dc; pk = Math.max(pk, Math.abs(dc)); }
+    const buf = A.createBuffer(1, len, sr); const d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = out[i] / (pk || 1) * (i < 40 ? i / 40 : 1);
+    return (KS[key] = { buf, rate: f / real }); }
+  function pluck(m, t, v, kind, dst, pan) { const K = ksBuf(m, kind || 'l'), s = A.createBufferSource(); s.buffer = K.buf; s.playbackRate.value = K.rate;
+    const body = A.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = kind === 'h' ? 380 : 240; body.Q.value = 1.2; body.gain.value = 5;
+    const top = A.createBiquadFilter(); top.type = 'lowpass'; top.frequency.value = kind === 'h' ? 4200 : 2600;
+    const g = chain(dst || MUS, pan, 0.55); g.gain.value = v; s.connect(body); body.connect(top); top.connect(g); s.start(t); }
+
+  
+  const SMP = {}, SMPN = ['a1', 'a2', 'a3', 'm1', 'm2', 'm3', 's1', 's2', 's3', 'k1', 'r1', 'b1', 'b2', 'b3', 'p1'];       
+  SND.smpN = () => Object.keys(SMP).length;
+  
+  const snd = p => (SND.addr ? SND.addr(p) : Promise.resolve(p)).then(u => fetch(u));
+  function smpLoad() { for (const n of SMPN) snd('snd/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { SMP[n] = b; }).catch(() => { }); }
+  
+  const BFW = {}, bfLoad = k => { const n = 'bf_' + k; if (BFW[n] || !A) return; BFW[n] = 1; snd('snd/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { SMP[n] = b; }).catch(() => { BFW[n] = 0; }); };
+  let BFQ = []; SND.need = ks => { if (!A) { BFQ = ks; return; } for (const k of ks) bfLoad(k); };
+  
+  function sample(n, o) { if (Array.isArray(n)) n = pick(n.filter(q => SMP[q])); const b = SMP[n]; if (!b) return false; const src = A.createBufferSource(); src.buffer = b; src.playbackRate.value = (o.rate || 1) * rnd(0.94, 1.06);
+    let last = src; if (o.lp) { const f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; src.connect(f); last = f; } const g = chain(SFX, o.pan, o.rev); g.gain.value = o.v; last.connect(g); src.start(o.t || now()); return true; }
+
+  
+  let LX = 0, LZ = 0; const near = (x, z) => { if (x == null) return { v: 1, pan: 0 }; const d = Math.hypot(x - LX, z - LZ); return { v: d < 4 ? 1 : Math.max(0, 1 - (d - 4) / 16), pan: (x - LX) / 14 }; };
+
+  
+  
+  
+  
+  const K1 = 0.225, late = () => Math.max(0, Math.min(0.15, (A.outputLatency || A.baseLatency || 0) - 0.02)); let BL = null;
+  const hush = (g, src, at) => all => { const q = now(); if (!all && q > at - 0.02) return; g.gain.cancelScheduledValues(q); g.gain.setTargetAtTime(0, q, 0.02); if (src) src.stop(q + 0.2); };
+  function blade(o, a) { const b = SMP.k1; if (!b) return null; const t = now(), r = (a.rate || 1) * rnd(0.96, 1.04), at = Math.max(t, t + a.dt - late()), v = a.v * o.v; let s = at - K1 / r, off = 0; if (s < t) { off = Math.min(K1 - 0.02, (t - s) * r); s = t; }
+    const src = A.createBufferSource(), g = chain(SFX, o.pan); src.buffer = b; src.playbackRate.value = r; src.connect(g); if (off) { g.gain.setValueAtTime(0.0001, s); g.gain.linearRampToValueAtTime(v, s + 0.012); } else g.gain.setValueAtTime(v, s);
+    if (BL && t - BL.t < 1) BL.g.gain.setTargetAtTime(0, Math.max(t, at - 0.08, BL.t + 0.04), 0.035); src.start(s, off); return BL = { t: at, g, stop: hush(g, src, at) }; }
+
+  
+  const FX = {
+    swing(o, a) { a = typeof a === 'object' && a ? a : { heavy: a }; const heavy = a.heavy, k = heavy ? 1.35 : 1, B = blade(o, { dt: a.dt == null ? K1 : a.dt, v: a.v || (heavy ? 1.0 : 0.85), rate: a.rate || (heavy ? 0.82 : 1) }); if (B) return B; const t = now() + Math.max(0, (a.dt || 0) - 0.06); if (sample(['s1', 's2', 's3'], { t, v: 0.9 * o.v, rate: heavy ? 0.72 : 1, pan: o.pan })) { noise({ t, type: 'lowpass', q: 0.5, f: [900, 260], a: 0.05, d: 0.2 * k, v: 0.3 * o.v, pan: o.pan }); return; } noise({ t, type: 'bandpass', q: 1.6, f: [500 * rnd(0.9, 1.1), 2600 / k, 700], a: 0.07 * k, d: 0.17 * k, v: 1.0 * o.v, pan: o.pan });
+      noise({ t, type: 'lowpass', q: 0.5, f: [900, 260], a: 0.05, d: 0.22 * k, v: 0.5 * o.v, pan: o.pan }); noise({ t, type: 'highpass', q: 0.8, f: [5200, 3000], a: 0.05 * k, d: 0.1, v: 0.16 * o.v, pan: o.pan }); },   
+    
+    
+    hit(o, big) { const p = rnd(0.9, 1.1), t = now(), c = SND.cls || 'knight', V = o.v * (big ? 1.25 : 1);
+      const S = c === 'archer' ? ['a1', 'a2', 'a3'] : ['m1', 'm2'];
+      if (c === 'knight') {   
+        tone({ t, f: [150 * p, 44], a: 0.003, d: big ? 0.24 : 0.15, v: 1.0 * V, pan: o.pan });
+        tone({ t, f: [92 * p, 38], a: 0.004, d: big ? 0.3 : 0.2, v: 0.55 * V, pan: o.pan });
+        noise({ t, type: 'bandpass', q: 0.8, f: [640 * p, 230], a: 0.002, d: 0.11, v: 0.8 * V, pan: o.pan });
+        noise({ t, type: 'bandpass', q: 1.1, f: [2100 * p, 800], a: 0.001, d: 0.06, v: 0.5 * V, pan: o.pan, rev: 0.12 });
+        noise({ t, type: 'lowpass', q: 0.7, f: [3200, 900], a: 0.001, d: 0.022, v: 0.4 * V, pan: o.pan });
+        if (big) { tone({ t, f: [76, 30], a: 0.004, d: 0.42, v: 0.85 * o.v, pan: o.pan }); noise({ t: t + 0.02, type: 'bandpass', q: 0.9, f: [1300 * p, 420], a: 0.002, d: 0.14, v: 0.55 * V, pan: o.pan, rev: 0.4 }); }
+        return; }
+      if (sample(S, { t, v: (c === 'mage' ? 0.8 : 1.0) * V, pan: o.pan, rev: big ? 0.35 : 0.12 })) {
+        tone({ t, f: [150 * p, 46], a: 0.003, d: big ? 0.22 : 0.13, v: (c === 'archer' ? 0.6 : 0.85) * V, pan: o.pan });                 
+        noise({ t, type: 'bandpass', q: 0.8, f: [700 * p, 260], a: 0.002, d: 0.09, v: 0.45 * V, pan: o.pan });                        
+        if (c === 'mage') sample('m3', { t, v: (big ? 0.75 : 0.5) * V, pan: o.pan, rev: 0.3 });                                     
+        if (big) { sample(S, { t: t + 0.015, v: 0.7 * V, rate: 0.7, pan: o.pan, rev: 0.5 }); tone({ t, f: [78, 30], a: 0.004, d: 0.4, v: 0.8 * o.v, pan: o.pan }); }
+        return; }
+      tone({ t, f: [165 * p, 44], a: 0.003, d: big ? 0.26 : 0.17, v: 1.0 * V, pan: o.pan });                                   
+      noise({ t, type: 'highpass', q: 0.7, f: [4200], a: 0.001, d: 0.028, v: 0.75 * V, pan: o.pan });                           
+      noise({ t, type: 'bandpass', q: 0.8, f: [950 * p, 340], a: 0.002, d: 0.12, v: 0.75 * V, pan: o.pan });                    
+      if (c === 'knight') { noise({ t, type: 'bandpass', q: 2.2, f: [3400 * p, 1500], a: 0.001, d: 0.09, v: 0.6 * V, pan: o.pan });
+        bell({ t, f: rnd(1700, 2300), d: big ? 0.42 : 0.2, v: (big ? 0.15 : 0.085) * o.v, pan: o.pan, rev: big ? 0.5 : 0.2, p: [[1, 1, 1], [2.32, 0.6, 0.7], [3.9, 0.35, 0.45], [6.1, 0.2, 0.3]] }); }
+      else if (c === 'archer') { tone({ t, f: [340 * p, 120], a: 0.002, d: 0.07, v: 0.85 * V, pan: o.pan }); noise({ t, type: 'bandpass', q: 3.2, f: [1700 * p, 900], a: 0.001, d: 0.05, v: 0.7 * V, pan: o.pan });
+        noise({ t: t + 0.03, type: 'bandpass', q: 18, f: [rnd(170, 220)], a: 0.004, d: 0.16, v: 1.4 * V, pan: o.pan }); }                                                                             
+      else { noise({ t, type: 'lowpass', q: 1.1, f: [3200, 220], a: 0.004, d: big ? 0.42 : 0.28, v: 0.62 * V, pan: o.pan, rev: 0.3 }); tone({ t, f: [95, 40], a: 0.004, d: 0.24, v: 0.5 * V, pan: o.pan }); crackle(o, big ? 0.45 : 0.25, big ? 9 : 5); }
+      if (big) { tone({ t, f: [72, 30], a: 0.004, d: 0.42, v: 0.75 * o.v, pan: o.pan }); noise({ t, type: 'highpass', q: 0.7, f: [3200], a: 0.002, d: 0.16, v: 0.3 * o.v, pan: o.pan, rev: 0.6 });
+        noise({ t: t + 0.07, type: 'bandpass', q: 0.9, f: [800, 300], a: 0.004, d: 0.14, v: 0.28 * o.v, pan: o.pan, rev: 0.5 }); } },
+    
+    yelp(o, a) { const size = (a && a.size) || 0, die = a && a.die, t = now() + 0.01, k = [0.7, 0.9, 1.15][size] * (die ? 1.25 : 1), v = (die ? 0.34 : 0.22) * o.v;
+      tone({ t, f: [[170, 120, 85][size], [60, 45, 34][size]], a: 0.003, d: 0.12 * k, v: v * 1.1, pan: o.pan });
+      noise({ t, type: 'lowpass', q: 1.2, f: [[1400, 1000, 700][size], 250], a: 0.002, d: 0.08 * k, v: v * 1.2, pan: o.pan });
+      noise({ t: t + 0.01, type: 'bandpass', q: 0.9, f: [2600, 1200], a: 0.006, d: 0.07 * k, v: v * 0.45, pan: o.pan });
+      if (die) noise({ t: t + 0.05, type: 'bandpass', q: 1.4, f: [900, 300], a: 0.02, d: 0.25 * k, v: v * 0.45, pan: o.pan, rev: 0.3 }); },
+    arrow(o) { noise({ type: 'bandpass', q: 2.5, f: [3800, 2000], a: 0.02, d: 0.05, v: 0.3 * o.v, pan: o.pan }); },   
+    bow(o, big) { const t = now(), f = rnd(88, 100);
+      tone({ t, f: [f * 2, f * 1.6], w: 'triangle', lp: 1100, a: 0.002, d: 0.34, v: 0.42 * o.v, pan: o.pan }); tone({ t, f: [f, f * 0.94], w: 'sawtooth', lp: 600, a: 0.002, d: 0.24, v: 0.3 * o.v, pan: o.pan });
+      noise({ t, type: 'highpass', q: 0.6, f: [2500], a: 0.001, d: 0.035, v: 0.55 * o.v, pan: o.pan }); tone({ t, f: [150, 70], a: 0.002, d: 0.07, v: 0.4 * o.v, pan: o.pan });   
+      noise({ t: t + 0.02, type: 'bandpass', q: 2.5, f: [3600, 1300], a: 0.04, d: big ? 0.3 : 0.2, v: 0.26 * o.v, pan: o.pan }); },
+    cast(o, big) { noise({ type: 'lowpass', q: 1.5, f: [250, 2600], a: 0.18, d: 0.25, v: (big ? 0.8 : 0.58) * o.v, pan: o.pan, rev: 0.3 }); tone({ f: [70, 150], a: 0.16, d: 0.2, v: (big ? 0.4 : 0.28) * o.v, pan: o.pan }); crackle(o, 0.35, 8); },
+    boom(o, big) { noise({ type: 'lowpass', q: 0.8, f: [2200, 160], a: 0.01, d: big ? 0.9 : 0.5, v: (big ? 0.42 : 0.27) * o.v, pan: o.pan, rev: 0.35 }); tone({ f: [80, 38], a: 0.005, d: big ? 0.6 : 0.35, v: (big ? 0.48 : 0.3) * o.v, pan: o.pan }); crackle(o, big ? 0.9 : 0.5, big ? 14 : 7); },
+    whiff(o) { noise({ type: 'bandpass', q: 1.8, f: [1600, 3200], a: 0.03, d: 0.09, v: 0.45 * o.v, pan: o.pan }); },
+    hurt(o) { tone({ f: [95, 45], a: 0.004, d: 0.18, v: 0.6 * o.v }); noise({ type: 'lowpass', q: 0.6, f: [900, 250], a: 0.003, d: 0.15, v: 0.3 * o.v });
+      for (let i = 0; i < 5; i++) noise({ t: now() + i * rnd(0.015, 0.03), type: 'bandpass', q: 6, f: [rnd(4200, 6800)], a: 0.001, d: 0.04, v: 0.07 * o.v }); },   
+    fall(o) { const t = now() + 0.28; tone({ t, f: [80, 36], a: 0.006, d: 0.34, v: 0.5 * o.v, pan: o.pan }); noise({ t, type: 'lowpass', q: 0.6, f: [800, 180], a: 0.01, d: 0.38, v: 0.34 * o.v, pan: o.pan }); noise({ t: t + 0.02, type: 'bandpass', q: 1.2, f: [1800, 700], a: 0.01, d: 0.12, v: 0.14 * o.v, pan: o.pan }); },   
+    
+    pickup(o, kind) { const t = now() + 0.02;
+      noise({ t, type: 'bandpass', q: 0.8, f: [2600, 900], a: 0.012, d: 0.09, v: 0.2 * o.v, pan: o.pan }); noise({ t: t + 0.075, type: 'bandpass', q: 0.9, f: [1700, 650], a: 0.012, d: 0.07, v: 0.15 * o.v, pan: o.pan });
+      noise({ t: t + 0.13, type: 'lowpass', q: 0.6, f: [520, 170], a: 0.004, d: 0.08, v: 0.26 * o.v, pan: o.pan }); tone({ t: t + 0.13, f: [130, 68], a: 0.004, d: 0.09, v: 0.2 * o.v, pan: o.pan, lp: 380 });
+      if (kind === 'gold') for (let i = 0; i < 4; i++) bell({ t: t + 0.11 + i * rnd(0.025, 0.045), f: rnd(3300, 5200), d: rnd(0.06, 0.11), v: 0.03 * o.v, pan: o.pan, p: [[1, 1, 1], [2.4, 0.6, 0.7], [4.1, 0.3, 0.4]] }); },
+    coins(o, n) { const t = now() + 0.35; for (let i = 0; i < (n || 5); i++) bell({ t: t + rnd(0, 0.45) + i * 0.05, f: rnd(2900, 4300), d: rnd(0.12, 0.25), v: 0.028 * o.v, pan: o.pan, p: [[1, 1, 1], [2.4, 0.6, 0.7], [4.1, 0.3, 0.4]] }); },
+    
+    buf(o, k) { if (SMP['bf_' + k]) { const src = A.createBufferSource(); src.buffer = SMP['bf_' + k]; const g = chain(SFX, o.pan, 0.18); g.gain.value = 0.85 * o.v; src.connect(g); src.start(now()); return; } bfLoad(k);
+      const f = { cry: 'warcry', k_def: 'wall', k_wall: 'wall', k_guard: 'wall', k_berserk: 'warcry', k_will: 'will', hawk: 'hawk', a_wind: 'wind', a_reaper: 'mark', m_mshield: 'mshield', m_haste: 'haste', focus: 'focus', m_stop: 'stop', bless: 'gulp0', holy: 'gulp0' }[k]; if (FX[f]) FX[f](o); },
+    gulp(o) { if (!sample('p1', { v: 1.0 * o.v, pan: o.pan })) FX.gulp0(o); },   
+    gulp0(o) { const t = now(); for (let i = 0; i < 3; i++) { const tt = t + i * rnd(0.2, 0.26); noise({ t: tt, type: 'bandpass', q: 5, f: [rnd(380, 480), 260], a: 0.02, d: 0.09, v: 0.08 * o.v }); tone({ t: tt, f: [rnd(200, 240), 150], a: 0.01, d: 0.06, v: 0.025 * o.v, lp: 500 }); }   
+      noise({ t: t + 0.45, type: 'bandpass', q: 0.9, f: [300, 2200, 800], a: 0.35, d: 0.6, v: 0.06 * o.v, rev: 0.7 }); noise({ t: t + 0.55, type: 'highpass', q: 0.7, f: [4500, 7000], a: 0.25, d: 0.6, v: 0.025 * o.v, rev: 0.8 }); },   
+    horn(o) { const t = now(); tone({ t, f: [62, 46], a: 0.004, d: 0.5, v: 0.28 * o.v, pan: o.pan }); noise({ t, type: 'lowpass', q: 0.8, f: [500, 120], a: 0.004, d: 0.3, v: 0.12 * o.v, pan: o.pan });
+      for (const [f, v] of [[110, 0.08], [165, 0.05], [220, 0.025]]) { const s = A.createOscillator(), lp = A.createBiquadFilter(), g = chain(SFX, o.pan, 0.6); s.type = 'sawtooth'; s.frequency.setValueAtTime(f * 0.97, t + 0.1); s.frequency.linearRampToValueAtTime(f, t + 0.3);
+        lp.type = 'lowpass'; lp.Q.value = 2; lp.frequency.setValueAtTime(250, t + 0.1); lp.frequency.exponentialRampToValueAtTime(1300, t + 0.45); lp.frequency.exponentialRampToValueAtTime(400, t + 1.3);
+        g.gain.setValueAtTime(0.0001, t + 0.1); g.gain.exponentialRampToValueAtTime(v * o.v, t + 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5); s.connect(lp); lp.connect(g); s.start(t + 0.1); s.stop(t + 1.6); } },
+    slash(o) { FX.swing(o, true); noise({ t: now() + 0.08, type: 'highpass', q: 0.8, f: [2800], a: 0.003, d: 0.25, v: 0.12 * o.v, pan: o.pan, rev: 0.5 }); },
+    spin(o) { for (let i = 0; i < 2; i++) noise({ t: now() + i * 0.17, type: 'bandpass', q: 1.3, f: [600, 2000, 600], a: 0.08, d: 0.14, v: 0.45 * o.v, pan: o.pan }); },
+    
+    lvup() { const t = now(); bell({ t, f: 98, d: 3.6, v: 0.09, rev: 1, p: [[1, 1, 1], [1.52, 0.7, 0.9], [2.31, 0.5, 0.7], [3.17, 0.35, 0.5], [4.07, 0.2, 0.4], [5.43, 0.12, 0.3]] }); tone({ t, f: [70, 40], a: 0.004, d: 0.6, v: 0.45 });
+      noise({ t, type: 'bandpass', q: 0.9, f: [250, 2200, 900], a: 0.7, d: 0.9, v: 0.12, rev: 0.8 }); noise({ t: t + 0.2, type: 'highpass', q: 0.7, f: [5000, 8000], a: 0.4, d: 1.6, v: 0.05, rev: 0.9 }); },
+    death() { const t = now(); bell({ t, f: 55, d: 5, v: 0.08, rev: 1, p: [[1, 1, 1], [1.48, 0.5, 0.8], [2.31, 0.3, 0.6], [3.62, 0.2, 0.4], [4.9, 0.1, 0.3]] }); noise({ t: t + 0.2, type: 'lowpass', q: 0.7, f: [420, 110], a: 1.4, d: 3.6, v: 0.08, rev: 0.8 }); },
+    step(o, ground) { const t = now(), p = rnd(0.85, 1.15), v = 0.15 * o.v * rnd(0.8, 1.1);   
+      if (ground === 'sand') noise({ t, type: 'lowpass', q: 0.4, f: [1800 * p, 700], a: 0.035, d: 0.13, v: v });
+      else if (ground === 'stone') { tone({ t, f: [140 * p, 70], a: 0.006, d: 0.06, v: v * 1.2, lp: 400 }); noise({ t, type: 'bandpass', q: 1.2, f: [1500 * p], a: 0.005, d: 0.035, v: v * 0.45 }); }
+      else { noise({ t, type: 'bandpass', q: 0.8, f: [1300 * p, 800], a: 0.018, d: 0.09, v: v * 1.6 }); tone({ t, f: [110, 60], a: 0.006, d: 0.05, v: v * 0.9 }); } },
+  };
+  function crackle(o, len, n) { for (let i = 0; i < n; i++) noise({ t: now() + rnd(0, len), type: 'bandpass', q: 3, f: [rnd(1500, 5000)], a: 0.001, d: rnd(0.008, 0.03), v: rnd(0.05, 0.14) * o.v, pan: o.pan }); }
+  
+  
+  
+  
+  
+  const pts = (p, P, t, ex) => { p.cancelScheduledValues(t); p.setValueAtTime(ex ? Math.max(1e-4, P[0][1]) : P[0][1], t + P[0][0]); for (let i = 1; i < P.length; i++) ex ? p.exponentialRampToValueAtTime(Math.max(1e-4, P[i][1]), t + P[i][0]) : p.linearRampToValueAtTime(P[i][1], t + P[i][0]); };
+  const WSC = {}; const shaper = k => WSC[k] || (WSC[k] = (() => { const n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(x * k) / Math.tanh(k); } return c; })());
+  
+  function out2(o, t, end) { const g = A.createGain(), p = A.createStereoPanner(); g.connect(p); p.connect(o.dst || SFX); if (o.pp) pts(p.pan, o.pp.map(([a, b]) => [a, Math.max(-1, Math.min(1, b + (o.pan || 0)))]), t); else p.pan.value = Math.max(-1, Math.min(1, o.pan || 0));
+    if (o.rev) { const s = A.createGain(); s.gain.value = o.rev; p.connect(s); s.connect(REV); } pts(g.gain, o.g.map(([a, b]) => [a, b * o.v]), t, 1); return g; }
+  
+  function nz(o) { const t = o.t || now(), end = o.g[o.g.length - 1][0], s = A.createBufferSource(); s.buffer = NZ; s.loop = true; s.playbackRate.value = o.rate || 1;
+    const f = A.createBiquadFilter(); f.type = o.type || 'bandpass'; f.Q.value = o.q == null ? 1 : o.q; pts(f.frequency, o.fp, t, 1); let last = s;
+    if (o.ws) { const w = A.createWaveShaper(); w.curve = shaper(o.ws); last.connect(w); last = w; } last.connect(f); last = f;
+    if (o.am) { const m = A.createGain(), l = A.createOscillator(), lg = A.createGain(); m.gain.value = 1 - o.am[1]; l.frequency.value = o.am[0]; lg.gain.value = o.am[1]; l.connect(lg); lg.connect(m.gain); last.connect(m); last = m; l.start(t); l.stop(t + end + 0.05); }
+    last.connect(out2(o, t, end)); s.start(t, Math.random() * 1.8); s.stop(t + end + 0.05); }
+  
+  function os(o) { const t = o.t || now(), end = o.g[o.g.length - 1][0], s = A.createOscillator(); s.type = o.w || 'sine'; pts(s.frequency, o.fp, t, 1); if (o.det) s.detune.value = o.det;
+    if (o.vib) { const l = A.createOscillator(), lg = A.createGain(); l.frequency.value = o.vib[0]; lg.gain.value = o.vib[1]; l.connect(lg); lg.connect(s.detune); l.start(t); l.stop(t + end + 0.05); }
+    let last = s; if (o.lp || o.lpp) { const f = A.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = o.q || 0.8; if (o.lpp) pts(f.frequency, o.lpp, t, 1); else f.frequency.value = o.lp; s.connect(f); last = f; }
+    last.connect(out2(o, t, end)); s.start(t); s.stop(t + end + 0.05); }
+  const sub = (o, t, f0, f1, d, v) => os({ t, fp: [[0, f0], [d, f1]], g: [[0, 0], [0.004, v], [d, 0]], v: o.v, pan: o.pan });   
+  
+  const ring = (o, t, f, d, v, P, rev) => { for (const [r, a, k] of P || [[1, 1, 1], [2.76, 0.5, 0.6], [5.4, 0.25, 0.35], [8.93, 0.12, 0.2]]) os({ t, fp: [[0, f * r]], g: [[0, 0], [0.002, v * a], [d * k, 0]], v: o.v, pan: o.pan, rev: rev == null ? 0.3 : rev }); };
+  
+  const shards = (o, t, n, spread, lo, hi, v, rev) => { for (let i = 0; i < n; i++) { const tt = t + Math.pow(Math.random(), 1.6) * spread, f = rnd(lo, hi); ring(o, tt, f, rnd(0.06, 0.28), v * rnd(0.5, 1), [[1, 1, 1], [2.41, 0.4, 0.6], [3.93, 0.2, 0.4]], rev == null ? 0.5 : rev); } };
+  
+  const grit = (o, t, n, spread, lo, hi, v, rev) => { for (let i = 0; i < n; i++) { const tt = t + Math.random() * spread, d = rnd(0.006, 0.03); nz({ t: tt, type: 'bandpass', q: rnd(2, 5), fp: [[0, rnd(lo, hi)]], g: [[0, 0], [0.001, v * rnd(0.4, 1)], [d, 0]], v: o.v, pan: o.pan + rnd(-0.15, 0.15), rev: rev || 0 }); } };
+  
+  const air = (o, t, d, f0, f1, f2, v, q, rev, pp) => nz({ t, type: 'bandpass', q: q || 1.2, fp: [[0, f0], [d * 0.45, f1], [d, f2]], g: [[0, 0], [d * 0.45, v], [d, 0]], v: o.v, pan: o.pan, pp, rev: rev || 0.15 });
+  
+  function zap(o, t, d, v) { for (let k = 0; k < d; k += rnd(0.004, 0.014)) nz({ t: t + k, type: 'bandpass', q: rnd(0.6, 1.4), ws: 6, fp: [[0, rnd(1200, 5500)]], g: [[0, 0], [0.0005, v * rnd(0.5, 1.3)], [rnd(0.002, 0.008), 0]], v: o.v, pan: o.pan + rnd(-0.12, 0.12), rev: 0.2 });
+    nz({ t, type: 'highpass', q: 0.7, fp: [[0, 3000]], g: [[0, 0], [0.002, v * 0.8], [d, 0]], v: o.v, pan: o.pan, am: [rnd(40, 70), 0.8] }); nz({ t, type: 'lowpass', q: 0.7, ws: 3, fp: [[0, 900]], g: [[0, 0], [0.002, v * 0.7], [d * 0.6, 0]], v: o.v, pan: o.pan }); grit(o, t, 10, d, 2500, 8000, v * 0.6); }
+  
+  function roar(o, t, d, v, lo, rev) { nz({ t, type: 'lowpass', q: 0.9, ws: 2.5, fp: [[0, lo || 700], [0.12, (lo || 700) * 2.2], [d, (lo || 700) * 0.7]], g: [[0, 0], [0.1, v], [d * 0.8, v * 0.8], [d, 0]], v: o.v, pan: o.pan, rev: rev == null ? 0.3 : rev, am: [rnd(7, 11), 0.35] });
+    nz({ t, type: 'bandpass', q: 0.7, fp: [[0, 1400], [d, 900]], g: [[0, 0], [0.15, v * 0.35], [d, 0]], v: o.v, pan: o.pan, am: [rnd(13, 17), 0.5] }); grit(o, t, Math.round(d * 26), d, 1800, 6000, v * 0.45); }
+  
+  
+  
+  const res = (o, t, f, d, v, q, rev, f1) => { q = q || 30; nz({ t, type: 'bandpass', q, fp: [[0, f], [d, f1 || f]], g: [[0, 0], [Math.min(0.02, d * 0.1), v * Math.min(60, Math.sqrt(q * 9000 / f))], [d, 0]], v: o.v, pan: o.pan, rev: rev == null ? 0.4 : rev }); };
+  
+  const twinkle = (o, t, ms, step, v, rev) => ms.forEach((m, i) => res(o, t + i * step * rnd(0.5, 1.5), rnd(2800, 7500), rnd(0.08, 0.25), v * 0.9, 60, rev == null ? 0.8 : rev));
+  
+  const hum = (o, t, fs, d, v, rev) => fs.forEach(f => nz({ t, type: 'bandpass', q: 24, fp: [[0, f], [d, f * 0.985]], g: [[0, 0], [d * 0.25, v * 1.8 * Math.sqrt(24 * 9000 / f)], [d * 0.6, v * 1.26 * Math.sqrt(24 * 9000 / f)], [d, 0]], v: o.v, pan: o.pan, rev: rev == null ? 0.7 : rev, am: [rnd(2.5, 5), 0.3] }));
+  
+  const whistle = (o, t, d, f0, f1, v, pan, rev) => nz({ t, type: 'bandpass', q: 9, fp: [[0, f0], [d, f1]], g: [[0, 0], [d * 0.15, v], [d, 0]], v: o.v, pan: pan == null ? o.pan : pan, rev: rev == null ? 0.25 : rev });
+  
+  const pluckS = (f, t, v, pan) => { const m = Math.round(69 + 12 * Math.log2(f / 440)), K = ksBuf(m, 'l'), s = A.createBufferSource(); s.buffer = K.buf; s.playbackRate.value = K.rate * f / mtof(m);
+    const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1900; const e = A.createGain(); e.gain.setValueAtTime(v, t); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.42); s.connect(lp); lp.connect(e); e.connect(chain(SFX, pan, 0.2)); s.start(t); s.stop(t + 0.45); };
+  const twang = (o, t, f, v) => { os({ t, w: 'triangle', lp: 1100, fp: [[0, f * 2], [0.34, f * 1.6]], g: [[0, 0], [0.002, v * 0.7], [0.34, 0]], v: o.v, pan: o.pan }); os({ t, w: 'sawtooth', lp: 600, fp: [[0, f], [0.24, f * 0.94]], g: [[0, 0], [0.002, v * 0.5], [0.24, 0]], v: o.v, pan: o.pan });   
+    nz({ t, type: 'highpass', q: 0.6, fp: [[0, 2600]], g: [[0, 0], [0.001, v * 0.6], [0.03, 0]], v: o.v, pan: o.pan }); sub(o, t, 150, 70, 0.07, v * 0.6); };
+  
+  const clinks = (o, t, n, spread, v) => { for (let i = 0; i < n; i++) { const tt = t + (i + Math.random() * 0.7) / n * spread, f = rnd(1300, 2900); ring({ v: o.v, pan: o.pan + rnd(-0.15, 0.15) }, tt, f, rnd(0.035, 0.08), v * rnd(0.45, 1), [[1, 1, 1], [1.59, 0.6, 0.7], [2.83, 0.4, 0.5], [4.3, 0.2, 0.3]], 0.12); nz({ t: tt, type: 'highpass', q: 0.7, fp: [[0, 4200]], g: [[0, 0], [0.001, v * 0.7], [0.014, 0]], v: o.v, pan: o.pan }); } };   
+  const debris = (o, t, n, spread, v) => { for (let i = 0; i < n; i++) { const tt = t + Math.pow(Math.random(), 0.7) * spread, f = rnd(700, 2600); nz({ t: tt, type: 'bandpass', q: 3, fp: [[0, f]], g: [[0, 0], [0.002, v * rnd(0.3, 1)], [rnd(0.02, 0.06), 0]], v: o.v, pan: o.pan + rnd(-0.3, 0.3) }); if (Math.random() < 0.4) os({ t: tt, fp: [[0, rnd(140, 260)], [0.05, 90]], g: [[0, 0], [0.002, v * 0.5], [0.06, 0]], v: o.v, pan: o.pan }); } };
+
+  Object.assign(FX, {
+    
+    
+    bash(o) { const t = now(); sub(o, t, 130, 34, 0.38, 1.15); sub(o, t, 70, 30, 0.5, 0.6);
+      nz({ t, type: 'lowpass', q: 0.7, ws: 3, fp: [[0, 3000], [0.22, 280]], g: [[0, 0], [0.002, 0.85], [0.26, 0]], v: o.v, pan: o.pan });
+      nz({ t, type: 'bandpass', q: 1.4, fp: [[0, 1500], [0.08, 600]], g: [[0, 0], [0.001, 0.7], [0.1, 0]], v: o.v, pan: o.pan });
+      nz({ t, type: 'highpass', q: 0.7, fp: [[0, 4500]], g: [[0, 0], [0.001, 0.6], [0.03, 0]], v: o.v, pan: o.pan });
+      ring(o, t + 0.005, rnd(1050, 1250), 0.8, 0.07, [[1, 1, 1], [2.32, 0.6, 0.7], [3.9, 0.35, 0.45], [6.1, 0.2, 0.3]], 0.6); debris(o, t + 0.04, 7, 0.35, 0.18);
+      nz({ t: t + 0.03, type: 'highpass', q: 0.6, fp: [[0, 2600]], g: [[0, 0], [0.01, 0.12], [0.5, 0]], v: o.v, pan: o.pan, rev: 0.7 }); },
+    
+    shove(o) { const t = now(); sub(o, t, 160, 50, 0.3, 1.0); nz({ t, type: 'lowpass', q: 5, fp: [[0, 240], [0.15, 150]], g: [[0, 0], [0.002, 1.6], [0.22, 0]], v: o.v, pan: o.pan, rev: 0.3 });
+      nz({ t, type: 'bandpass', q: 2.2, fp: [[0, 950], [0.12, 420]], g: [[0, 0], [0.002, 0.75], [0.16, 0]], v: o.v, pan: o.pan });
+      ring(o, t + 0.004, 640, 0.7, 0.08, [[1, 1, 1], [2.13, 0.6, 0.6], [3.31, 0.4, 0.4], [4.9, 0.2, 0.25]], 0.5);
+      nz({ t, type: 'lowpass', q: 0.6, fp: [[0, 600]], g: [[0, 0], [0.004, 0.5], [0.12, 0]], v: o.v, pan: o.pan }); air(o, t - 0.02, 0.18, 400, 1200, 500, 0.3); },
+    
+    
+    
+    spin(o) { const t = now(); for (let i = 0; i < 2; i++) { const tt = t + i * 0.2, s = i ? -1 : 1, d = 0.3, up = i ? 1.12 : 1;
+        nz({ t: tt, type: 'lowpass', q: 1.1, ws: 2.5, fp: [[0, 160], [d * 0.5, 620 * up], [d, 180]], g: [[0, 0], [d * 0.45, 0.95], [d, 0]], v: o.v, pan: o.pan, pp: [[0, -0.5 * s], [d, 0.5 * s]], rev: 0.15 });
+        nz({ t: tt + 0.01, type: 'bandpass', q: 0.9, fp: [[0, 380], [d * 0.5, 2400 * up], [d, 520]], g: [[0, 0], [d * 0.5, 0.8], [d, 0]], v: o.v, pan: o.pan, pp: [[0, -0.85 * s], [d * 0.5, 0], [d, 0.85 * s]], rev: 0.22, am: [rnd(31, 39), 0.35] });
+        nz({ t: tt + 0.04, type: 'bandpass', q: 2.2, fp: [[0, 1500], [d * 0.45, 4600 * up], [d * 0.85, 1900]], g: [[0, 0], [d * 0.4, 0.42], [d * 0.85, 0]], v: o.v, pan: o.pan, pp: [[0, -0.7 * s], [d * 0.85, 0.7 * s]], rev: 0.3 });
+        nz({ t: tt + 0.07, type: 'highpass', q: 0.9, fp: [[0, 6500], [0.16, 4200]], g: [[0, 0], [0.05, 0.2], [0.17, 0]], v: o.v, pan: o.pan, pp: [[0, -0.6 * s], [0.17, 0.6 * s]] });
+        res(o, tt + 0.09, rnd(3900, 4300) * up, 0.16, 0.016, 34, 0.5, rnd(5200, 5600) * up); res(o, tt + 0.1, rnd(6400, 7000), 0.12, 0.009, 40, 0.5);
+        grit(o, tt + 0.05, 7, 0.2, 900, 2600, 0.1, 0.1); }
+      nz({ t: t + 0.44, type: 'lowpass', q: 2.5, ws: 2, fp: [[0, 190], [0.12, 80]], g: [[0, 0], [0.003, 0.9], [0.14, 0]], v: o.v, pan: o.pan });
+      nz({ t: t + 0.44, type: 'bandpass', q: 1.2, fp: [[0, 900], [0.06, 400]], g: [[0, 0], [0.002, 0.3], [0.07, 0]], v: o.v, pan: o.pan }); grit(o, t + 0.45, 5, 0.12, 1200, 3200, 0.12);
+      nz({ t: t + 0.1, type: 'bandpass', q: 0.7, fp: [[0, 700], [0.6, 300]], g: [[0, 0], [0.25, 0.1], [0.75, 0]], v: o.v, pan: o.pan, rev: 0.8 }); },
+    
+    
+    
+    block(o) { if (sample(['b1', 'b2', 'b3'], { v: 1.0 * o.v, pan: o.pan })) return; o = { v: o.v * 1.8, pan: o.pan }; const t = now(), k = rnd(0.93, 1.08), t2 = t + rnd(0.034, 0.046);
+      nz({ t, type: 'highpass', q: 0.7, ws: 5, fp: [[0, 3200]], g: [[0, 0], [0.0006, 1.1], [0.012, 0]], v: o.v, pan: o.pan });
+      nz({ t, type: 'bandpass', q: 1.2, ws: 4, fp: [[0, 3400 * k], [0.04, 1500]], g: [[0, 0], [0.0008, 1.0], [0.05, 0]], v: o.v, pan: o.pan });
+      for (const [f, d, v, q] of [[640, 0.3, 0.2, 30], [1090, 0.5, 0.34, 55], [1730, 0.62, 0.36, 70], [2410, 0.5, 0.3, 75], [3260, 0.4, 0.24, 80], [4480, 0.3, 0.18, 80], [5930, 0.2, 0.12, 80], [7700, 0.13, 0.08, 70]]) res(o, t + 0.001, f * k, d, v, q, 0.5, f * k * 0.996);
+      nz({ t: t + 0.006, type: 'bandpass', q: 4.5, fp: [[0, 2300], [0.07, 8200]], g: [[0, 0], [0.012, 0.5], [0.085, 0]], v: o.v, pan: o.pan, pp: [[0, 0], [0.09, rnd(-0.8, 0.8)]], rev: 0.3 });
+      nz({ t: t2, type: 'highpass', q: 0.7, ws: 4, fp: [[0, 4500]], g: [[0, 0], [0.0006, 0.6], [0.008, 0]], v: o.v, pan: o.pan });
+      for (const [f, d, v, q] of [[2050, 0.34, 0.2, 75], [3580, 0.3, 0.17, 80], [5210, 0.2, 0.12, 80], [6900, 0.14, 0.08, 75]]) res(o, t2, f * k * 1.03, d, v, q, 0.55, f * k * 1.03 * 0.997);
+      nz({ t, type: 'lowpass', q: 1.2, ws: 2.5, fp: [[0, 210], [0.08, 80]], g: [[0, 0], [0.003, 0.7], [0.1, 0]], v: o.v, pan: o.pan });
+      grit(o, t + 0.008, 5, 0.07, 3200, 7800, 0.18, 0.12);
+      nz({ t: t + 0.03, type: 'bandpass', q: 0.9, fp: [[0, 2600], [0.35, 1300]], g: [[0, 0], [0.02, 0.07], [0.45, 0]], v: o.v, pan: o.pan, rev: 0.9 }); },
+    
+    warcry(o) { const t = now(); sub(o, t, 90, 40, 0.5, 0.9); nz({ t, type: 'lowpass', q: 0.7, fp: [[0, 700], [0.3, 150]], g: [[0, 0], [0.004, 0.45], [0.35, 0]], v: o.v, pan: o.pan, rev: 0.4 });
+      for (const k of [0.18, 0.3, 0.42]) { sub(o, t + k, 85, 38, 0.3, 0.7); nz({ t: t + k, type: 'lowpass', q: 0.7, fp: [[0, 600], [0.2, 160]], g: [[0, 0], [0.004, 0.35], [0.25, 0]], v: o.v, pan: o.pan, rev: 0.4 }); }
+      ring(o, t + 0.02, 420, 1.4, 0.06, [[1, 1, 1], [2.02, 0.6, 0.7], [3.4, 0.35, 0.5], [5.1, 0.2, 0.3]], 0.7); FX.horn(o); },
+    
+    taunt(o) { const t = now(); air(o, t, 0.2, 400, 1600, 600, 0.4, 1.2, 0.1);
+      for (const k of [0.12, 0.32, 0.5]) { sub(o, t + k, 180, 70, 0.14, 0.6); ring(o, t + k, rnd(820, 900), 0.6, 0.09, [[1, 1, 1], [2.13, 0.6, 0.6], [3.31, 0.4, 0.4], [5.2, 0.2, 0.3]], 0.55); nz({ t: t + k, type: 'bandpass', q: 2, fp: [[0, 2200], [0.06, 900]], g: [[0, 0], [0.001, 0.4], [0.07, 0]], v: o.v, pan: o.pan }); } },
+    
+    wall(o) { const t = now(); for (const [k, f] of [[0, 310], [0.13, 260]]) { sub(o, t + k, 120, 45, 0.22, 0.8); ring(o, t + k, f, 0.9, 0.09, [[1, 1, 1], [2.02, 0.7, 0.7], [3.4, 0.4, 0.5], [5.1, 0.25, 0.3]], 0.5); nz({ t: t + k, type: 'bandpass', q: 1.5, fp: [[0, 1600], [0.1, 600]], g: [[0, 0], [0.001, 0.5], [0.12, 0]], v: o.v, pan: o.pan }); }
+      hum(o, t + 0.2, [96, 151, 233], 1.4, 0.05, 0.6); nz({ t: t + 0.2, type: 'highpass', q: 0.8, fp: [[0, 3500], [1.2, 6000]], g: [[0, 0], [0.3, 0.06], [1.3, 0]], v: o.v, pan: o.pan, rev: 0.7 }); },
+    
+    will(o) { const t = now(); for (const k of [0, 0.24, 0.62, 0.86]) sub(o, t + k, k % 0.62 ? 60 : 72, 32, 0.16, k % 0.62 ? 0.6 : 0.9);
+      hum(o, t + 0.5, [68, 107, 171], 1.8, 0.045, 0.8); ring(o, t + 0.95, 233, 2.0, 0.05, [[1, 1, 1], [2.32, 0.6, 0.7], [3.9, 0.35, 0.5], [6.1, 0.2, 0.3]], 0.9);
+      nz({ t: t + 0.5, type: 'bandpass', q: 0.8, fp: [[0, 300], [1.0, 2400]], g: [[0, 0], [0.9, 0.12], [1.1, 0]], v: o.v, pan: o.pan, rev: 0.6 }); },
+    
+    rush(o, d) { const t = now(); d = Math.max(0.25, d || 0.4); sub(o, t, 95, 34, 0.2, 0.9); grit(o, t, 12, 0.12, 900, 3500, 0.25); nz({ t, type: 'lowpass', q: 0.6, fp: [[0, 1600], [0.15, 300]], g: [[0, 0], [0.004, 0.4], [0.18, 0]], v: o.v, pan: o.pan });
+      air(o, t + 0.02, d + 0.1, 300, 1700, 900, 0.7, 0.9, 0.15); for (let i = 0; i < 8; i++) ring(o, t + 0.05 + i * d / 8 + rnd(0, 0.02), rnd(4200, 6500), 0.05, 0.02, [[1, 1, 1], [2.4, 0.5, 0.6]], 0.1); },
+    
+    chainthrow(o) { const t = now(); air(o, t, 0.3, 500, 1700, 800, 0.35, 1.4, 0.1); clinks(o, t + 0.02, 9, 0.3, 0.16); },
+    chainhit(o) { const t = now(); sub(o, t, 130, 48, 0.16, 0.8); nz({ t, type: 'highpass', q: 0.7, fp: [[0, 3200]], g: [[0, 0], [0.001, 0.6], [0.04, 0]], v: o.v, pan: o.pan });
+      ring(o, t, rnd(520, 580), 0.22, 0.5, [[1, 1, 1], [1.62, 0.7, 0.7], [2.9, 0.45, 0.5], [4.4, 0.25, 0.3]], 0.25); clinks(o, t + 0.03, 5, 0.12, 0.2);
+      nz({ t: t + 0.04, type: 'bandpass', q: 14, fp: [[0, 300], [0.16, 430]], g: [[0, 0], [0.03, 0.45], [0.18, 0]], v: o.v, pan: o.pan, am: [46, 0.6] }); },   
+    chainpull(o) { const t = now(); clinks(o, t, 16, 0.42, 0.2); nz({ t, type: 'lowpass', q: 0.7, ws: 3, fp: [[0, 500], [0.4, 260]], g: [[0, 0], [0.05, 0.5], [0.45, 0]], v: o.v, pan: o.pan, rev: 0.2 }); air(o, t, 0.4, 300, 900, 400, 0.22, 1, 0.1); },
+    chainbind(o) { const t = now(); sub(o, t, 110, 40, 0.2, 0.8); ring(o, t, rnd(430, 480), 0.3, 0.5, [[1, 1, 1], [1.62, 0.7, 0.7], [2.9, 0.45, 0.5], [4.4, 0.25, 0.3]], 0.3); for (let i = 0; i < 4; i++) clinks(o, t + 0.07 + i * 0.055, 2, 0.02, 0.22);
+      nz({ t: t + 0.3, type: 'lowpass', q: 1, fp: [[0, 700], [0.08, 200]], g: [[0, 0], [0.002, 0.7], [0.1, 0]], v: o.v, pan: o.pan }); debris(o, t + 0.32, 4, 0.12, 0.12); },   
+    
+    crash(o) { const t = now(); sub(o, t, 110, 26, 0.6, 1.3); sub(o, t, 55, 25, 0.9, 0.7);
+      nz({ t, type: 'lowpass', q: 0.8, ws: 4, fp: [[0, 3200], [0.5, 150]], g: [[0, 0], [0.002, 1.0], [0.55, 0]], v: o.v, pan: o.pan, rev: 0.3 });
+      nz({ t, type: 'highpass', q: 0.7, fp: [[0, 3800]], g: [[0, 0], [0.001, 0.7], [0.05, 0]], v: o.v, pan: o.pan });
+      ring(o, t + 0.01, rnd(700, 800), 1.0, 0.09, [[1, 1, 1], [2.32, 0.6, 0.7], [3.9, 0.35, 0.45], [6.1, 0.2, 0.3]], 0.6); debris(o, t + 0.05, 14, 0.7, 0.2);
+      nz({ t: t + 0.05, type: 'lowpass', q: 0.5, fp: [[0, 900], [1.2, 200]], g: [[0, 0], [0.1, 0.25], [1.3, 0]], v: o.v, pan: o.pan, rev: 0.5 }); },
+    
+    cleave(o) { const t = now(); sub(o, t, 80, 28, 0.9, 1.1); nz({ t, type: 'lowpass', q: 0.7, ws: 3, fp: [[0, 900], [0.9, 120]], g: [[0, 0], [0.02, 0.7], [1.0, 0]], v: o.v, pan: o.pan, rev: 0.4 });
+      for (let i = 0; i < 6; i++) { const tt = t + i * 0.045 + rnd(0, 0.02); nz({ t: tt, type: 'bandpass', q: 1.6, ws: 3, fp: [[0, rnd(1400, 2600)], [0.08, 500]], g: [[0, 0], [0.001, 0.55 - i * 0.05], [0.1, 0]], v: o.v, pan: o.pan + (i - 2.5) * 0.06 }); }
+      debris(o, t + 0.1, 18, 0.9, 0.22); },
+    
+    
+    aimshot(o) { const t = now() + 0.01; whistle(o, t + 0.02, 0.3, 3400, 1900, 0.3); air(o, t, 0.28, 2800, 4200, 2000, 0.28, 3, 0.1); },
+    
+    trapset(o) { const t = now(); nz({ t, type: 'bandpass', q: 12, fp: [[0, 900], [0.1, 1300]], g: [[0, 0], [0.01, 0.5], [0.11, 0]], v: o.v, pan: o.pan, am: [38, 0.7] });   
+      for (const k of [0.1, 0.17]) nz({ t: t + k, type: 'highpass', q: 1, fp: [[0, 3500]], g: [[0, 0], [0.001, 0.4], [0.012, 0]], v: o.v, pan: o.pan });
+      for (let i = 0; i < 7; i++) ring(o, t + 0.2 + i * rnd(0.025, 0.05), rnd(3000, 5200), 0.08, 0.03, [[1, 1, 1], [2.4, 0.6, 0.6], [4.1, 0.3, 0.4]], 0.15);
+      nz({ t: t + 0.42, type: 'lowpass', q: 0.6, fp: [[0, 500]], g: [[0, 0], [0.005, 0.3], [0.08, 0]], v: o.v, pan: o.pan }); },
+    
+    snap(o) { const t = now(); nz({ t, type: 'bandpass', q: 2.5, ws: 4, fp: [[0, 2600], [0.05, 1200]], g: [[0, 0], [0.001, 0.9], [0.06, 0]], v: o.v, pan: o.pan }); sub(o, t, 200, 70, 0.12, 0.7);
+      ring(o, t, 1800, 0.35, 0.06, [[1, 1, 1], [2.6, 0.6, 0.6], [4.4, 0.3, 0.4]], 0.3); for (let i = 0; i < 6; i++) ring(o, t + 0.05 + i * 0.03, rnd(3200, 5000), 0.07, 0.03, [[1, 1, 1], [2.4, 0.6, 0.6]], 0.15); },
+    
+    hawk(o) { const t = now(); for (let i = 0; i < 4; i++) { const k = i * 0.16; nz({ t: t + k, type: 'bandpass', q: 0.9, fp: [[0, 500], [0.06, 1500], [0.12, 700]], g: [[0, 0], [0.04, 0.35 - i * 0.05], [0.13, 0]], v: o.v, pan: o.pan, rev: 0.2 }); sub(o, t + k, 90, 50, 0.08, 0.25); }
+      air(o, t + 0.3, 1.1, 300, 1100, 500, 0.25, 0.8, 0.5); },
+    
+    roll(o) { const t = now(); air(o, t, 0.32, 900, 2600, 1200, 0.35, 0.8, 0.05); for (let i = 0; i < 3; i++) nz({ t: t + 0.06 + i * 0.09, type: 'bandpass', q: 0.9, fp: [[0, rnd(1500, 2600)], [0.06, 900]], g: [[0, 0], [0.01, 0.22], [0.07, 0]], v: o.v, pan: o.pan });
+      sub(o, t + 0.16, 110, 50, 0.12, 0.45); nz({ t: t + 0.33, type: 'lowpass', q: 0.6, fp: [[0, 1300], [0.1, 400]], g: [[0, 0], [0.004, 0.3], [0.12, 0]], v: o.v, pan: o.pan }); grit(o, t + 0.33, 6, 0.1, 1200, 3000, 0.15); },
+    
+    frostset(o) { const t = now(); air(o, t, 0.25, 1500, 3800, 2200, 0.3, 2, 0.3); shards(o, t + 0.05, 12, 0.35, 2600, 6800, 0.035, 0.6);
+      nz({ t, type: 'highpass', q: 0.8, fp: [[0, 6000], [0.5, 3500]], g: [[0, 0], [0.05, 0.12], [0.55, 0]], v: o.v, pan: o.pan, rev: 0.6 }); },
+    
+    iceboom(o, big) { const t = now(), k = big ? 1 : 0.7; sub(o, t, 120, 40, 0.3, 0.9 * k); nz({ t, type: 'highpass', q: 0.8, ws: 3, fp: [[0, 2500], [0.2, 1200]], g: [[0, 0], [0.001, 0.8 * k], [0.22, 0]], v: o.v, pan: o.pan });
+      grit(o, t, 16, 0.12, 2500, 7000, 0.5 * k); shards(o, t + 0.01, big ? 28 : 16, 0.55, 1900, 7400, 0.05 * k, 0.6);
+      nz({ t: t + 0.08, type: 'bandpass', q: 1.2, fp: [[0, 1800], [1.1, 500]], g: [[0, 0], [0.15, 0.18 * k], [1.2, 0]], v: o.v, pan: o.pan, rev: 0.6 }); },
+    
+    volleyup(o) { const t = now(); for (let i = 0; i < 4; i++) whistle(o, t + 0.03 + i * 0.03, 0.42, rnd(1800, 2300), rnd(3000, 3600), 0.16, o.pan + rnd(-0.2, 0.2), 0.4); air(o, t, 0.4, 1500, 3500, 4500, 0.25, 2, 0.3); },
+    rain(o) { if (sample('r1', { v: 0.9 * o.v, pan: o.pan })) return; const t = now(); for (let i = 0; i < 6; i++) whistle(o, t + i * 0.04, 0.33, rnd(3600, 4200), rnd(1300, 1700), 0.2, o.pan + rnd(-0.2, 0.2), 0.3);
+      air(o, t, 0.34, 4500, 2500, 1500, 0.35, 1.5, 0.3);
+      for (let i = 0; i < 34; i++) { const tt = t + 0.2 + i * 0.088 + rnd(-0.03, 0.03), d = rnd(0.11, 0.17), p = o.pan + rnd(-0.4, 0.4);   
+        nz({ t: tt, type: 'bandpass', q: rnd(2.2, 3.2), fp: [[0, rnd(5200, 6400)], [d, rnd(1500, 2100)]], g: [[0, 0], [d * 0.7, rnd(0.1, 0.17)], [d, 0]], v: o.v, pan: p, rev: 0.12 }); }
+      for (let i = 0; i < 46; i++) { const tt = t + 0.28 + Math.random() * 3.0, p = o.pan + rnd(-0.35, 0.35); nz({ t: tt, type: 'bandpass', q: 2, fp: [[0, rnd(900, 1800)], [0.03, 400]], g: [[0, 0], [0.001, rnd(0.1, 0.3)], [0.04, 0]], v: o.v, pan: p });
+        if (Math.random() < 0.5) os({ t: tt, fp: [[0, rnd(150, 230)], [0.05, 80]], g: [[0, 0], [0.002, 0.18], [0.07, 0]], v: o.v, pan: p });
+        if (Math.random() < 0.35) nz({ t: tt + 0.004, type: 'bandpass', q: 16, fp: [[0, rnd(150, 210)]], g: [[0, 0], [0.003, 0.9], [0.14, 0]], v: o.v, pan: p }); } },   
+    
+    pierce(o) { const t = now(); air(o, t + 0.02, 0.45, 1400, 4200, 2600, 0.6, 1.1, 0.2, [[0, -0.5], [0.45, 0.5]]); for (let i = 0; i < 4; i++) whistle(o, t + 0.03 + i * 0.02, 0.42, rnd(3000, 3800), rnd(1600, 2200), 0.16, o.pan + (i - 1.5) * 0.25, 0.25); },
+    
+    mark(o) { const t = now(); nz({ t, type: 'highpass', q: 0.7, fp: [[0, 1800], [0.4, 4200]], g: [[0, 0], [0.38, 0.14], [0.42, 0]], v: o.v, pan: o.pan, rev: 0.5 });
+      ring(o, t + 0.4, 196, 2.4, 0.08, [[1, 1, 1], [2.76, 0.45, 0.6], [5.4, 0.2, 0.35], [8.9, 0.1, 0.2]], 0.9); ring(o, t + 0.41, 1568, 0.9, 0.03, null, 0.8); },
+    
+    wind(o) { const t = now(); nz({ t, type: 'bandpass', q: 3, fp: [[0, 400], [0.4, 1500], [0.8, 700], [1.3, 1200], [1.6, 600]], g: [[0, 0], [0.3, 0.4], [1.2, 0.3], [1.7, 0]], v: o.v, pp: [[0, -0.6], [0.5, 0.6], [1.0, -0.4], [1.6, 0.3]], pan: o.pan, rev: 0.4 });
+      nz({ t: t + 0.1, type: 'bandpass', q: 2, fp: [[0, 2600], [0.7, 4800], [1.4, 2200]], g: [[0, 0], [0.4, 0.12], [1.4, 0]], v: o.v, pp: [[0, 0.5], [0.7, -0.5], [1.4, 0.4]], pan: o.pan, rev: 0.4 }); grit(o, t + 0.2, 18, 1.2, 1800, 4500, 0.12); },
+    
+    reaperaim(o) { const t = now(); nz({ t, type: 'bandpass', q: 9, fp: [[0, 520], [1.45, 820]], g: [[0, 0], [0.2, 0.18], [1.45, 0.3], [1.5, 0]], v: o.v, pan: o.pan, am: [9, 0.7] });
+      nz({ t, type: 'lowpass', q: 2, ws: 2, fp: [[0, 70], [1.5, 110]], g: [[0, 0], [0.6, 0.3], [1.45, 0.5], [1.5, 0]], v: o.v, pan: o.pan, rev: 0.3, am: [7, 0.4] }); for (const k of [0.1, 0.55, 0.9, 1.15, 1.33]) sub(o, t + k, 64, 32, 0.14, 0.55);
+      nz({ t: t + 1.05, type: 'highpass', q: 0.7, fp: [[0, 1500], [0.42, 5000]], g: [[0, 0], [0.42, 0.18], [0.45, 0]], v: o.v, pan: o.pan, rev: 0.4 }); },
+    
+    reaperfire(o) { const t = now(); nz({ t, type: 'highpass', q: 0.8, fp: [[0, 3000]], g: [[0, 0], [0.001, 1.0], [0.04, 0]], v: o.v, pan: o.pan }); sub(o, t, 140, 50, 0.2, 0.8);
+      air(o, t + 0.01, 0.3, 900, 3200, 1500, 0.7, 1.5, 0.3); whistle(o, t + 0.01, 0.28, 3400, 900, 0.35, null, 0.3); },
+    reaperhit(o) { FX.crash(o); },
+    
+    
+    fireball(o) { const t = now(); nz({ t, type: 'lowpass', q: 1, ws: 2.5, fp: [[0, 300], [0.09, 3000], [0.4, 700]], g: [[0, 0], [0.06, 0.6], [0.42, 0]], v: o.v, pan: o.pan, rev: 0.25 });
+      sub(o, t, 70, 160, 0.14, 0.3); air(o, t + 0.05, 0.35, 900, 1800, 600, 0.3, 1, 0.2); grit(o, t, 9, 0.35, 2000, 6000, 0.12); },
+    
+    mshield(o) { const t = now(); air(o, t, 0.25, 300, 1600, 900, 0.35, 1.5, 0.4); hum(o, t + 0.05, [410, 655, 1030], 1.5, 0.02, 0.8);
+      twinkle(o, t + 0.08, [0, 0, 0, 0], 0.06, 0.02); nz({ t, type: 'highpass', q: 0.8, fp: [[0, 4000], [1.2, 7000]], g: [[0, 0], [0.3, 0.07], [1.3, 0]], v: o.v, pan: o.pan, rev: 0.8 }); },
+    
+    frostcast(o) { const t = now(); air(o, t, 0.3, 1800, 4200, 2500, 0.35, 2, 0.3); shards(o, t, 8, 0.3, 3000, 7000, 0.03, 0.5); nz({ t, type: 'highpass', q: 0.7, fp: [[0, 5000]], g: [[0, 0], [0.05, 0.1], [0.4, 0]], v: o.v, pan: o.pan, rev: 0.5 }); },
+    frosthit(o) { const t = now(); sub(o, t, 150, 60, 0.12, 0.5); nz({ t, type: 'highpass', q: 0.8, ws: 3, fp: [[0, 3000], [0.1, 1500]], g: [[0, 0], [0.001, 0.55], [0.12, 0]], v: o.v, pan: o.pan }); shards(o, t, 10, 0.25, 2200, 6800, 0.04, 0.5); },
+    
+    chain(o, n) { const t = now(); zap(o, t, 0.12, 0.35); nz({ t: t + 0.1, type: 'lowpass', q: 0.6, ws: 2, fp: [[0, 400], [1.4, 90]], g: [[0, 0], [0.08, 0.5], [0.5, 0.3], [1.6, 0]], v: o.v, pan: o.pan, rev: 0.7, am: [5, 0.4] }); sub(o, t + 0.1, 70, 30, 0.8, 0.6); },
+    zap(o) { const t = now(); zap(o, t, rnd(0.09, 0.13), 0.6); nz({ t, type: 'highpass', q: 0.7, fp: [[0, 2500]], g: [[0, 0], [0.002, 0.25], [0.5, 0]], v: o.v, pan: o.pan, rev: 0.6 }); },
+    
+    blink(o) { const t = now(); nz({ t, type: 'highpass', q: 0.8, fp: [[0, 1200], [0.14, 6000]], g: [[0, 0], [0.13, 0.3], [0.15, 0]], v: o.v, pan: o.pan }); nz({ t, type: 'bandpass', q: 5, fp: [[0, 400], [0.14, 2600]], g: [[0, 0], [0.12, 0.35], [0.15, 0]], v: o.v, pan: o.pan });
+      nz({ t: t + 0.15, type: 'lowpass', q: 0.8, fp: [[0, 3000], [0.1, 300]], g: [[0, 0], [0.002, 0.55], [0.12, 0]], v: o.v, pan: o.pan, rev: 0.4 }); air(o, t + 0.15, 0.3, 2600, 900, 300, 0.3, 1.2, 0.4); sub(o, t + 0.15, 120, 50, 0.1, 0.4); twinkle(o, t + 0.16, [0, 0, 0, 0], 0.03, 0.02, 0.9); },
+    
+    haste(o) { const t = now(); nz({ t, type: 'bandpass', q: 2.5, fp: [[0, 500], [0.5, 2400], [0.8, 1200]], g: [[0, 0], [0.35, 0.3], [0.85, 0]], v: o.v, pp: [[0, -0.5], [0.4, 0.5], [0.8, -0.2]], pan: o.pan, rev: 0.4 });
+      nz({ t: t + 0.05, type: 'bandpass', q: 7, fp: [[0, 400], [0.45, 1600]], g: [[0, 0], [0.3, 0.22], [0.5, 0]], v: o.v, pan: o.pan, rev: 0.5 }); grit(o, t + 0.1, 10, 0.5, 1500, 4000, 0.1); air(o, t + 0.45, 0.3, 700, 2600, 1800, 0.3, 1.2, 0.2); },
+    
+    tornado(o, d) { const t = now(); d = d || 2.3; const P = [[0, 500]]; for (let k = 0.15; k < d; k += 0.15) P.push([k, rnd(500, 1500)]); P.push([d, 400]);
+      nz({ t, type: 'bandpass', q: 4, fp: P, g: [[0, 0], [0.2, 0.45], [d - 0.3, 0.4], [d, 0]], v: o.v, pan: o.pan, rev: 0.3, am: [6, 0.3] }); nz({ t, type: 'highpass', q: 0.8, fp: [[0, 3500], [d, 5500]], g: [[0, 0], [0.3, 0.12], [d, 0]], v: o.v, pan: o.pan, rev: 0.4 });
+      nz({ t, type: 'lowpass', q: 0.6, fp: [[0, 260]], g: [[0, 0], [0.3, 0.3], [d, 0]], v: o.v, pan: o.pan }); for (let k = 0.1; k < d - 0.1; k += 0.4) air(o, t + k, 0.2, 1200, 4200, 1800, 0.25, 1.6, 0.15, [[0, -0.4], [0.2, 0.4]]); shards(o, t, Math.round(d * 10), d, 3000, 7500, 0.02, 0.6); },
+    
+    firestorm(o) { FX.fireball(o); roar(o, now(), 0.6, 0.35, 500, 0.3); },
+    
+    boom(o, big) { const t = now(), k = big ? 1 : 0.6; sub(o, t, 90, 28, big ? 0.7 : 0.4, 1.1 * k); nz({ t, type: 'lowpass', q: 0.8, ws: 3, fp: [[0, 3400], [big ? 0.8 : 0.45, 180]], g: [[0, 0], [0.003, 0.8 * k], [big ? 0.9 : 0.5, 0]], v: o.v, pan: o.pan, rev: 0.35 });
+      nz({ t, type: 'highpass', q: 0.7, fp: [[0, 3200]], g: [[0, 0], [0.001, 0.5 * k], [0.04, 0]], v: o.v, pan: o.pan }); roar(o, t + 0.03, big ? 0.9 : 0.5, 0.3 * k, 600, 0.35); if (big) debris(o, t + 0.1, 10, 0.6, 0.15); },
+    
+    pilcharge(o) { const t = now(); nz({ t, type: 'bandpass', q: 1.5, fp: [[0, 200], [0.45, 1800]], g: [[0, 0], [0.43, 0.4], [0.46, 0]], v: o.v, pan: o.pan, rev: 0.3 }); nz({ t, type: 'lowpass', q: 3, ws: 2.5, fp: [[0, 70], [0.45, 260]], g: [[0, 0], [0.4, 0.45], [0.46, 0]], v: o.v, pan: o.pan });
+      for (let i = 0; i < 12; i++) { const tt = t + 0.45 * Math.sqrt(i / 12); nz({ t: tt, type: 'bandpass', q: 3, fp: [[0, rnd(2000, 5000)]], g: [[0, 0], [0.001, 0.12], [0.02, 0]], v: o.v, pan: o.pan }); } },
+    
+    dbreath(o, d) { const t = now(); d = d || 0.9; air(o, t, 0.35, 300, 2600, 1500, 0.5, 0.9, 0.3); roar(o, t + 0.03, d + 0.2, 0.5, 560, 0.35); nz({ t, type: 'lowpass', q: 0.5, fp: [[0, 170]], g: [[0, 0], [0.2, 0.45], [d, 0.35], [d + 0.25, 0]], v: o.v, pan: o.pan, am: [3, 0.4] }); },
+    droar(o) { const t = now(); nz({ t, type: 'bandpass', q: 2.2, ws: 4, fp: [[0, 230], [0.25, 430], [1.4, 160]], g: [[0, 0], [0.12, 0.9], [0.95, 0.7], [1.5, 0]], v: o.v, pan: o.pan, rev: 0.5, am: [27, 0.55] });
+      nz({ t, type: 'lowpass', q: 0.7, ws: 3, fp: [[0, 150], [1.5, 85]], g: [[0, 0], [0.15, 0.75], [1.5, 0]], v: o.v, pan: o.pan, rev: 0.4, am: [13, 0.4] }); },
+    pillar(o, d) { const t = now(); d = d || 3; sub(o, t, 80, 30, 0.6, 1.2); nz({ t, type: 'lowpass', q: 0.8, ws: 3.5, fp: [[0, 4200], [0.5, 500]], g: [[0, 0], [0.004, 0.9], [0.55, 0]], v: o.v, pan: o.pan, rev: 0.35 });
+      air(o, t, 0.6, 300, 2800, 1600, 0.5, 0.9, 0.3); roar(o, t + 0.05, d, 0.42, 520, 0.35); nz({ t: t + 0.1, type: 'lowpass', q: 0.5, fp: [[0, 160]], g: [[0, 0], [0.3, 0.4], [d - 0.4, 0.3], [d, 0]], v: o.v, pan: o.pan, am: [3, 0.4] }); },
+    
+    prison(o) { const t = now(); for (let i = 0; i < 22; i++) { const u = i / 22; ring(o, t + u * 0.42 + rnd(0, 0.02), 1500 + u * 4500 + rnd(-300, 300), 0.25, 0.04, [[1, 1, 1], [2.41, 0.4, 0.6], [3.93, 0.2, 0.4]], 0.5); }
+      nz({ t, type: 'bandpass', q: 6, fp: [[0, 300], [0.42, 700]], g: [[0, 0], [0.3, 0.2], [0.44, 0]], v: o.v, pan: o.pan, am: [23, 0.6] }); grit(o, t, 24, 0.44, 2500, 7000, 0.3);
+      sub(o, t + 0.44, 110, 40, 0.3, 0.9); nz({ t: t + 0.44, type: 'highpass', q: 0.8, ws: 3, fp: [[0, 2200], [0.2, 1100]], g: [[0, 0], [0.001, 0.7], [0.22, 0]], v: o.v, pan: o.pan }); ring(o, t + 0.44, 900, 1.2, 0.05, null, 0.7);
+      nz({ t: t + 0.5, type: 'bandpass', q: 1, fp: [[0, 1400], [1.2, 400]], g: [[0, 0], [0.1, 0.12], [1.3, 0]], v: o.v, pan: o.pan, rev: 0.7 }); },
+    
+    meteorfall(o) { const t = now(); nz({ t, type: 'bandpass', q: 1.2, fp: [[0, 3500], [1.0, 500]], g: [[0, 0], [0.9, 0.55], [1.0, 0]], v: o.v, pan: o.pan, rev: 0.3, ws: 2 }); nz({ t, type: 'lowpass', q: 2.5, ws: 3, fp: [[0, 700], [1.0, 140]], g: [[0, 0], [0.9, 0.4], [1.0, 0]], v: o.v, pan: o.pan, rev: 0.3, am: [rnd(17, 23), 0.35] });
+      nz({ t, type: 'lowpass', q: 0.7, fp: [[0, 300], [1.0, 600]], g: [[0, 0], [0.95, 0.4], [1.0, 0]], v: o.v, pan: o.pan, am: [12, 0.3] }); grit(o, t + 0.3, 30, 0.7, 2000, 6000, 0.2); },
+    meteorhit(o) { const t = now(); sub(o, t, 72, 22, 1.6, 1.4); sub(o, t, 40, 20, 2.0, 0.8); nz({ t, type: 'lowpass', q: 0.8, ws: 4, fp: [[0, 3800], [1.4, 120]], g: [[0, 0], [0.003, 1.0], [1.5, 0]], v: o.v, pan: o.pan, rev: 0.4 });
+      nz({ t, type: 'highpass', q: 0.7, fp: [[0, 3500]], g: [[0, 0], [0.001, 0.8], [0.06, 0]], v: o.v, pan: o.pan }); roar(o, t + 0.05, 1.6, 0.35, 500, 0.5); debris(o, t + 0.2, 34, 1.8, 0.22);
+      nz({ t: t + 0.1, type: 'lowpass', q: 0.5, fp: [[0, 200], [2.5, 60]], g: [[0, 0], [0.3, 0.45], [2.6, 0]], v: o.v, pan: o.pan, rev: 0.6 }); },
+    
+    focus(o) { const t = now(); twinkle(o, t, [0, 0, 0, 0, 0, 0], 0.07, 0.03, 0.8); hum(o, t + 0.1, [120, 187, 301], 1.6, 0.03, 0.8); nz({ t, type: 'bandpass', q: 1, fp: [[0, 300], [0.8, 2400]], g: [[0, 0], [0.7, 0.14], [0.9, 0]], v: o.v, pan: o.pan, rev: 0.7 }); },
+    
+    stop(o) { const t = now(); nz({ t, type: 'bandpass', q: 1.5, fp: [[0, 800], [0.35, 3000]], g: [[0, 0], [0.33, 0.25], [0.36, 0]], v: o.v, pan: o.pan }); ring(o, t + 0.36, 392, 3.5, 0.07, [[1, 1, 1], [1.48, 0.5, 0.8], [2.31, 0.3, 0.6], [3.62, 0.2, 0.4]], 1);
+      let k = 0.36; for (let i = 0; i < 8; i++, k += 0.1 + i * 0.06) { nz({ t: t + k, type: 'bandpass', q: 4, fp: [[0, 2600 - i * 150]], g: [[0, 0], [0.001, 0.25], [0.025, 0]], v: o.v, pan: o.pan, rev: 0.5 }); ring(o, t + k, 3200 - i * 200, 0.08, 0.02, [[1, 1, 1], [2.4, 0.5, 0.6]], 0.5); }
+      nz({ t: t + 0.36, type: 'bandpass', q: 6, fp: [[0, 1400], [1.4, 80]], g: [[0, 0], [0.05, 0.3], [1.5, 0]], v: o.v, pan: o.pan, rev: 0.6 }); hum(o, t + 0.5, [90, 141, 212], 2.8, 0.03, 0.9); },
+    resume(o) { const t = now(); nz({ t, type: 'bandpass', q: 6, fp: [[0, 80], [0.5, 1400]], g: [[0, 0], [0.45, 0.1], [0.5, 0]], v: o.v, pan: o.pan, rev: 0.5 }); nz({ t, type: 'bandpass', q: 1.5, fp: [[0, 400], [0.5, 3000]], g: [[0, 0], [0.48, 0.2], [0.5, 0]], v: o.v, pan: o.pan });
+      sub(o, t + 0.5, 110, 45, 0.25, 0.25); air(o, t + 0.5, 0.6, 2600, 900, 300, 0.3, 1, 0.6); },
+  });
+  FX.slash = FX.bash; FX.cast = FX.fireball;
+  
+  
+  const RL = { t: {}, n: {}, all: 0, t0: 0 };
+  SND.play = (name, x, z, a) => { if (!A || document.hidden || !pref.sfx || !FX[name]) return; const tn = performance.now();
+    if (tn - RL.t0 > 80) { RL.t0 = tn; RL.all = 0; } if (RL.all >= 14) return; if (tn - (RL.t[name] || 0) > 80) { RL.t[name] = tn; RL.n[name] = 0; } if (RL.n[name] >= 3) return;
+    const o = near(x, z); if (o.v <= 0.01) return; RL.n[name]++; RL.all++; return FX[name](o, a); };
+  SND.ui = k => { if (!A || !pref.sfx) return; if (k === 'open') { for (let i = 0; i < 3; i++) noise({ t: now() + i * 0.04, type: 'bandpass', q: 0.8, f: [rnd(3000, 5500)], a: 0.008, d: 0.05, v: 0.08 }); }
+    else { tone({ f: [260, 190], a: 0.002, d: 0.04, v: 0.22, lp: 900 }); noise({ type: 'bandpass', q: 1.5, f: [1300], a: 0.001, d: 0.025, v: 0.18 }); } };   
+
+  
+  
+  const YD = { fire: null };
+  const YARD = {
+    
+    crane(o) { const t = now(); nz({ t, type: 'lowpass', q: 0.6, fp: [[0, 180], [1.4, 520], [3.6, 200]], g: [[0, 0], [1.2, 0.34], [2.4, 0.2], [3.8, 0]], v: o.v, pan: 0, pp: [[0, -0.5], [3.6, 0.3]], rev: 0.5 }); nz({ t, type: 'bandpass', q: 0.8, fp: [[0, 500], [1.6, 1300], [3.4, 600]], g: [[0, 0], [1.4, 0.08], [3.4, 0]], v: o.v, pan: 0, rev: 0.6 }); },
+    
+    light(o, k) { const t = now(), v = o.v * (k || 1); o = { v, pan: rnd(-0.6, 0.6) }; nz({ t, type: 'lowpass', q: 0.8, ws: 2, fp: [[0, 160], [0.09, 1500], [0.5, 420]], g: [[0, 0], [0.07, 0.85], [0.22, 0.4], [0.75, 0]], v, pan: o.pan, rev: 0.35 }); sub(o, t + 0.03, 88, 40, 0.3, 0.5); grit(o, t + 0.05, 12, 0.7, 1800, 6000, 0.22); },
+    step(o, k) { const t = now(), p = rnd(0.88, 1.12); sub(o, t, 120 * p, 62, 0.07, k ? 0.34 : 0.26); nz({ t, type: 'bandpass', q: 1.1, fp: [[0, 1500 * p], [0.05, 700]], g: [[0, 0], [0.003, k ? 0.3 : 0.2], [0.06, 0]], v: o.v, pan: o.pan, rev: k ? 0.35 : 0.2 }); grit(o, t + 0.02, 3, 0.07, 1500, 4200, 0.1); },
+    
+    fall(o) { const t = now(); nz({ t, type: 'bandpass', q: 1.6, fp: [[0, 2600], [0.42, 420]], g: [[0, 0], [0.12, 0.3], [0.4, 0.7], [0.46, 0]], v: o.v, pan: 0, pp: [[0, -0.4], [0.44, 0]], rev: 0.3 }); nz({ t, type: 'lowpass', q: 0.7, fp: [[0, 240], [0.44, 700]], g: [[0, 0], [0.4, 0.7], [0.47, 0]], v: o.v, pan: 0 }); },
+    slam(o) { const t = now(); sub(o, t, 120, 27, 0.75, 1.3); sub(o, t, 58, 24, 1.0, 0.7); nz({ t, type: 'lowpass', q: 0.7, ws: 3, fp: [[0, 3600], [0.3, 240]], g: [[0, 0], [0.002, 1.0], [0.4, 0]], v: o.v, pan: 0, rev: 0.4 }); nz({ t, type: 'highpass', q: 0.7, fp: [[0, 3800]], g: [[0, 0], [0.001, 0.7], [0.04, 0]], v: o.v, pan: 0 });
+      ring(o, t + 0.006, rnd(820, 940), 1.5, 0.08, [[1, 1, 1], [2.32, 0.6, 0.7], [3.9, 0.35, 0.45], [6.1, 0.2, 0.3]], 0.8); debris(o, t + 0.07, 16, 0.9, 0.24); grit(o, t + 0.05, 16, 0.6, 700, 2600, 0.2, 0.3); nz({ t: t + 0.05, type: 'lowpass', q: 0.5, fp: [[0, 700], [1.6, 140]], g: [[0, 0], [0.05, 0.3], [1.7, 0]], v: o.v, pan: 0, rev: 0.7 }); },
+    
+    swing(o, k) { const c = k.c; if (c === 'knight') return FX.swing(o, k); const n = now(), at = Math.max(n + 0.03, n + k.dt - late()), p = Math.min(0.16, at - n), t = at - p, s = rnd(0, 1) < 0.5 ? -1 : 1, d = p + 0.16, w = c === 'druid' ? 0.72 : 1, dst = chain(SFX, 0); dst.gain.value = k.v || 1; const rv = A.createGain(); rv.gain.value = 0.2; dst.connect(rv); rv.connect(REV); nz({ t, dst, type: 'bandpass', q: 0.9, fp: [[0, 320 * w], [p, 1700 * w], [d, 420 * w]], g: [[0, 0], [p, 0.6], [d, 0]], v: o.v, pan: 0, pp: [[0, -0.6 * s], [d, 0.6 * s]] }); if (c === 'druid') nz({ t, dst, type: 'lowpass', q: 1, ws: 2, fp: [[0, 130], [p, 480], [d, 150]], g: [[0, 0], [p, 0.7], [d, 0]], v: o.v, pan: 0 }); return { t: at, stop: hush(dst, null, at) }; },
+    edge(o) { const t = now(); air(o, t, 0.4, 700, 3200, 900, 0.4, 1, 0.4); sub(o, t + 0.05, 95, 40, 0.3, 0.5); res(o, t + 0.05, 3300, 0.9, 0.02, 40, 0.8, 3150); },
+    
+    whirl(o) { const t = now(); for (let i = 0; i < 3; i++) { const s = i % 2 ? 1 : -1, tt = t + i * 0.24; nz({ t: tt, type: 'bandpass', q: 0.9, fp: [[0, 380], [0.22, 1500 - i * 260], [0.5, 460]], g: [[0, 0], [0.22, 0.42 - i * 0.08], [0.55, 0]], v: o.v, pan: 0, pp: [[0, -0.8 * s], [0.5, 0.8 * s]], rev: 0.35 }); } nz({ t, type: 'lowpass', q: 0.6, fp: [[0, 160], [0.4, 480], [1.2, 160]], g: [[0, 0], [0.35, 0.4], [1.3, 0]], v: o.v, pan: 0 }); for (let i = 0; i < 26; i++) { const q = t + rnd(0.05, 1.7); nz({ t: q, type: 'bandpass', q: 1.4, fp: [[0, rnd(2600, 6500)]], g: [[0, 0], [0.01, rnd(0.03, 0.11)], [rnd(0.03, 0.09), 0]], v: o.v, pan: rnd(-0.8, 0.8), rev: 0.2 }); } },
+    draw(o) { const t = now(); nz({ t, type: 'bandpass', q: 5, fp: [[0, 520], [0.36, 900]], g: [[0, 0], [0.1, 0.12], [0.34, 0.2], [0.4, 0]], v: o.v, pan: -0.1, am: [rnd(26, 34), 0.7] }); },
+    draw2(o) { const t = now(); nz({ t: t + 0.35, type: 'bandpass', q: 5, fp: [[0, 420], [0.7, 860]], g: [[0, 0], [0.2, 0.14], [0.68, 0.26], [0.74, 0]], v: o.v, pan: -0.1, am: [rnd(22, 28), 0.7] }); nz({ t: t + 0.4, type: 'bandpass', q: 1, fp: [[0, 420], [0.72, 2600]], g: [[0, 0], [0.7, 0.3], [0.76, 0]], v: o.v, pan: 0, rev: 0.4 }); },
+    loose(o) { FX.bow(o, 0); },
+    loose2(o) { const t = now(); FX.bow({ v: o.v * 1.2, pan: o.pan }, 1); sub(o, t, 105, 34, 0.45, 0.9); whistle(o, t + 0.02, 0.75, 3400, 1000, 0.4, 0.2, 0.6); nz({ t, type: 'bandpass', q: 0.8, fp: [[0, 2400], [0.5, 500]], g: [[0, 0], [0.004, 0.6], [0.5, 0]], v: o.v, pan: 0, rev: 0.6 }); },
+    hit(o, i) { const t = now(), p = ((i || 0) % 5 - 2) * 0.3, q = { v: o.v, pan: p }; whistle(q, t - 0.0, 0.05, 3600, 2200, 0.2, p, 0.1); nz({ t, type: 'bandpass', q: 1.4, fp: [[0, rnd(1500, 2300)], [0.05, 600]], g: [[0, 0], [0.001, 0.4], [0.07, 0]], v: o.v, pan: p, rev: 0.25 }); sub(q, t, 170, 70, 0.07, 0.35); grit(q, t + 0.01, 3, 0.1, 1400, 3800, 0.12); },
+    
+    portal(o) { const t = now(); nz({ t, type: 'lowpass', q: 0.8, fp: [[0, 130], [1.2, 260]], g: [[0, 0], [0.4, 0.4], [1.3, 0]], v: o.v, pan: 0, am: [19, 0.6], rev: 0.4 }); grit(o, t + 0.1, 14, 1.1, 500, 1900, 0.1, 0.3); nz({ t, type: 'bandpass', q: 0.8, fp: [[0, 240], [1.25, 2600]], g: [[0, 0], [1.0, 0.3], [1.26, 0.42], [1.32, 0]], v: o.v, pan: 0, rev: 0.6 }); nz({ t, type: 'lowpass', q: 0.8, ws: 2, fp: [[0, 90], [1.2, 330]], g: [[0, 0], [0.3, 0.45], [1.25, 0.55], [1.34, 0]], v: o.v, pan: 0 }); shards(o, t + 0.15, 8, 1.0, 2600, 5600, 0.012, 0.9); },
+    nova(o) { const t = now(); sub(o, t, 130, 28, 0.8, 1.15); nz({ t, type: 'lowpass', q: 0.8, ws: 3, fp: [[0, 4200], [0.5, 260]], g: [[0, 0], [0.003, 0.85], [0.6, 0]], v: o.v, pan: 0, rev: 0.6 }); nz({ t, type: 'bandpass', q: 0.8, fp: [[0, 900], [0.12, 3200], [1.1, 700]], g: [[0, 0], [0.02, 0.4], [1.2, 0]], v: o.v, pan: 0, pp: [[0, -0.5], [1.1, 0.5]], rev: 0.8 }); shards(o, t + 0.02, 16, 0.9, 2300, 6400, 0.026, 0.9); },
+    
+    roots(o) { YARD.slam({ v: o.v * 0.85, pan: 0 }); const t = now(); for (let i = 0; i < 9; i++) { const q = t + rnd(0.02, 0.4); nz({ t: q, type: 'bandpass', q: 4, fp: [[0, rnd(260, 620)], [0.12, rnd(160, 300)]], g: [[0, 0], [0.004, rnd(0.4, 0.9)], [rnd(0.07, 0.16), 0]], v: o.v, pan: rnd(-0.6, 0.6), rev: 0.25, am: [rnd(30, 60), 0.6] }); } },
+    rune(o) { const t = now(); sub(o, t, 74, 44, 0.7, 0.55); nz({ t, type: 'lowpass', q: 0.7, fp: [[0, 420], [0.9, 140]], g: [[0, 0], [0.05, 0.45], [1.1, 0]], v: o.v, pan: 0, am: [16, 0.55], rev: 0.5 }); grit(o, t + 0.04, 10, 0.6, 600, 2200, 0.12, 0.3); air(o, t, 0.8, 300, 1200, 400, 0.14, 0.9, 0.6); },
+    
+    gate(o) { const t = now(); for (const [q, v] of [[0, 1], [0.13, 0.7]]) { sub(o, t + q, 150, 52, 0.16, 0.9 * v); nz({ t: t + q, type: 'bandpass', q: 2, fp: [[0, 1100], [0.06, 420]], g: [[0, 0], [0.002, 0.7 * v], [0.09, 0]], v: o.v, pan: 0, rev: 0.6 }); ring(o, t + q, 520, 0.5, 0.05 * v, [[1, 1, 1], [2.13, 0.6, 0.6], [3.31, 0.4, 0.4]], 0.7); }
+      nz({ t: t + 0.2, type: 'lowpass', q: 0.9, ws: 2.5, fp: [[0, 90], [0.8, 210], [1.7, 110]], g: [[0, 0], [0.2, 0.7], [1.3, 0.6], [1.8, 0]], v: o.v, pan: 0, rev: 0.5 }); for (const [q, f, d] of [[0.28, 210, 0.7], [0.75, 265, 0.8], [0.5, 390, 0.5]]) nz({ t: t + q, type: 'bandpass', q: 9, fp: [[0, f], [d * 0.6, f * 1.35], [d, f * 1.1]], g: [[0, 0], [0.1, 0.9], [d * 0.8, 0.6], [d, 0]], v: o.v, pan: q < 0.6 ? -0.3 : 0.3, rev: 0.6, am: [rnd(17, 27), 0.85] });
+      nz({ t: t + 0.9, type: 'bandpass', q: 0.7, fp: [[0, 260], [1.35, 1900], [1.75, 700]], g: [[0, 0], [1.25, 0.75], [1.8, 0]], v: o.v, pan: 0, rev: 0.5 }); sub(o, t + 2.1, 70, 30, 0.6, 0.7); } };
+  SND.yard = (n, k) => { if (!A || document.hidden || !pref.sfx || !YARD[n]) return; return YARD[n]({ v: 0.62, pan: 0 }, k); };
+  
+  SND.yardAmb = on => { YD.want = on; if (!A || !AM.wind) return; if (on && !YD.fire) { YD.fire = loopNoise('lowpass', 420, 0.6, 0); YD.hiss = loopNoise('bandpass', 1500, 0.5, 0); YD.n = setInterval(() => { if (!A || A.state !== 'running' || !YD.want || !pref.sfx) return; const t = now(), o = { v: 1, pan: rnd(-0.6, 0.6) }; YD.fire.g.gain.setTargetAtTime(0.05 * rnd(0.7, 1.2), t, 0.2); YD.hiss.g.gain.setTargetAtTime(0.006 * rnd(0.4, 1.3), t, 0.2); AM.wind.g.gain.setTargetAtTime(0.035 * rnd(0.4, 1.3), t, 1.4); if (Math.random() < 0.55) grit(o, t, 1 + Math.random() * 4 | 0, 0.25, 1600, 5200, 0.05, 0.1); }, 260); }
+    if (!on && YD.fire) { const t = now(); clearInterval(YD.n); for (const x of [YD.fire, YD.hiss]) { x.g.gain.setTargetAtTime(0, t, 0.25); setTimeout(() => x.s.stop(), 1500); } AM.wind.g.gain.setTargetAtTime(0, t, 0.4); YD.fire = null; } };
+
+  
+  const AM = {}; let birdT = 3, gullT = 6, creakT = 2;
+  function loopNoise(type, f, q, v) { const s = A.createBufferSource(); s.buffer = NZ; s.loop = true; const fl = A.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = A.createGain(); g.gain.value = v; s.connect(fl); fl.connect(g); g.connect(AMB); s.start(0, Math.random() * 1.9); return { s, f: fl, g }; }
+  function ambInit() { AM.sea = loopNoise('lowpass', 420, 0.5, 0); AM.swash = loopNoise('lowpass', 1200, 0.7, 0); AM.wind = loopNoise('bandpass', 520, 0.8, 0); AM.windHi = loopNoise('highpass', 3000, 0.5, 0); }
+  function chirp(t, pan, v) { const base = rnd(2600, 4200), n = 3 + (Math.random() * 5 | 0), fast = Math.random() < 0.5;
+    for (let i = 0; i < n; i++) { const tt = t + i * (fast ? 0.085 : 0.16) + rnd(0, 0.02), f0 = base * rnd(0.85, 1.2), f1 = f0 * rnd(0.7, 1.35); tone({ t: tt, f: [f0, f1], a: 0.008, d: fast ? 0.05 : 0.09, v, pan, rev: 0.5, dst: AMB }); } }
+  function gull(t, pan, v) { for (let i = 0; i < 2 + (Math.random() * 3 | 0); i++) { const tt = t + i * rnd(0.32, 0.45), s = A.createOscillator(), bp = A.createBiquadFilter(), g = chain(AMB, pan, 0.7); s.type = 'sawtooth';
+    s.frequency.setValueAtTime(rnd(850, 1000), tt); s.frequency.exponentialRampToValueAtTime(rnd(1300, 1450), tt + 0.06); s.frequency.exponentialRampToValueAtTime(rnd(700, 800), tt + 0.3); bp.type = 'bandpass'; bp.frequency.value = 1700; bp.Q.value = 1.6;
+    g.gain.setValueAtTime(0.0001, tt); g.gain.exponentialRampToValueAtTime(v, tt + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.33); s.connect(bp); bp.connect(g); s.start(tt); s.stop(tt + 0.36); } }
+  function creak(t, pan, v) { const s = A.createOscillator(), bp = A.createBiquadFilter(), g = chain(AMB, pan, 0.4), d = rnd(0.5, 0.9); s.type = 'sawtooth'; s.frequency.setValueAtTime(rnd(26, 34), t); s.frequency.linearRampToValueAtTime(rnd(40, 55), t + d);
+    bp.type = 'bandpass'; bp.Q.value = 7; bp.frequency.setValueAtTime(rnd(600, 800), t); bp.frequency.linearRampToValueAtTime(rnd(900, 1200), t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.12); g.gain.setValueAtTime(v, t + d - 0.15); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(bp); bp.connect(g); s.start(t); s.stop(t + d + 0.05); }
+  
+  let gust = 0, gustT = 0;
+  
+  let ambT = 0;
+  function ambTick(dt, e) { if (!pref.sfx) return; ambT += dt; if (ambT < 0.095) return; dt = ambT; ambT = 0; const t = now(), k = 0.25;
+    const sea = e.sea || 0, u = e.u || 0, amp = e.amp || 1, run = u < 0.36 ? Math.sin(u / 0.36 * Math.PI / 2) : Math.max(0, 1 - (u - 0.36) / 0.5), back = u > 0.3 ? Math.max(0, Math.sin((u - 0.3) / 0.7 * Math.PI)) : 0;
+    AM.sea.g.gain.setTargetAtTime(sea * (0.06 + 0.05 * run * amp / 2.2), t, k); AM.sea.f.frequency.setTargetAtTime(280 + 420 * run, t, k);
+    AM.swash.g.gain.setTargetAtTime(sea * (0.03 * run * amp / 2.2 + 0.02 * back), t, k * 0.6); AM.swash.f.frequency.setTargetAtTime(600 + 1300 * run + 1100 * back, t, k);
+    gustT -= dt; if (gustT <= 0) { gustT = rnd(2, 6); gust = Math.random(); }
+    const w = e.wind || 0; AM.wind.g.gain.setTargetAtTime(w * (0.05 + 0.07 * gust), t, 1.2); AM.wind.f.frequency.setTargetAtTime(380 + 420 * gust, t, 1.5); AM.windHi.g.gain.setTargetAtTime(w * 0.005 * gust, t, 1.5);
+    if (e.birds > 0 && (birdT -= dt) <= 0) { birdT = rnd(2.5, 8) / e.birds; chirp(t + 0.05, rnd(-0.8, 0.8), 0.018 * e.birds); }
+    if (e.gulls > 0 && (gullT -= dt) <= 0) { gullT = rnd(6, 16) / e.gulls; gull(t + 0.05, rnd(-0.8, 0.8), 0.022 * e.gulls); }
+    if (e.mill > 0 && (creakT -= dt) <= 0) { creakT = rnd(2.2, 4.2); creak(t + 0.02, e.millPan || 0, 0.05 * e.mill); } }
+
+  
+  
+  function pad(ms, t, dur, v, dst) { for (const m of ms) for (const det of [-7, 6]) { const s = A.createOscillator(), lp = A.createBiquadFilter(), g = chain(dst || MUS, 0, 0.8), vib = A.createOscillator(), vg = A.createGain();
+    s.type = 'sawtooth'; s.frequency.value = mtof(m); s.detune.value = det; vib.frequency.value = rnd(4.3, 5.2); vg.gain.value = 5; vib.connect(vg); vg.connect(s.detune);
+    lp.type = 'lowpass'; lp.frequency.value = 650 + m * 4; lp.Q.value = 0.4; const at = Math.min(2.2, dur * 0.4);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + at); g.gain.setValueAtTime(v, t + dur - Math.min(2, dur * 0.4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.6);
+    s.connect(lp); lp.connect(g); s.start(t); vib.start(t); s.stop(t + dur + 0.7); vib.stop(t + dur + 0.7); } }
+  
+  function flute(m, t, dur, v) { const f = mtof(m), s = A.createOscillator(), s2 = A.createOscillator(), g = chain(MUS, 0.15, 0.9), g2 = A.createGain(), vib = A.createOscillator(), vg = A.createGain();
+    s.frequency.value = f; s2.frequency.value = f * 2; g2.gain.value = 0.12; vib.frequency.value = 5; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(f * 0.006, t + Math.min(0.6, dur * 0.6)); vib.connect(vg); vg.connect(s.frequency); vg.connect(s2.frequency);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.09); g.gain.setValueAtTime(v * 0.85, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.25);
+    s.connect(g); s2.connect(g2); g2.connect(g); s.start(t); s2.start(t); vib.start(t); [s, s2, vib].forEach(o => o.stop(t + dur + 0.3));
+    noise({ t, type: 'bandpass', q: 4, f: [f * 2], a: 0.06, d: dur * 0.8, v: v * 0.12, dst: MUS, pan: 0.15, rev: 0.5 }); }
+  function drum(t, v, low) { tone({ t, f: [low ? 62 : 90, low ? 42 : 60], a: 0.004, d: low ? 0.6 : 0.3, v, dst: MUS, rev: 0.5 }); noise({ t, type: 'lowpass', q: 0.7, f: [low ? 450 : 900, 150], a: 0.003, d: 0.12, v: v * 0.35, dst: MUS }); }
+  let droneN = null; function drone(ms, v) { const t = now(); if (droneN) { const d = droneN; d.g.gain.setTargetAtTime(0.0001, t, 1.5); setTimeout(() => d.os.forEach(o => o.stop()), 6000); droneN = null; } if (!ms) return;
+    const g = chain(MUS, 0, 0.6), lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320; lp.Q.value = 0.6; lp.connect(g); g.gain.setValueAtTime(0.0001, t); g.gain.setTargetAtTime(v, t, 3);
+    const os = []; for (const m of ms) for (const det of [-5, 5]) { const o = A.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(m); o.detune.value = det; o.connect(lp); o.start(t); os.push(o); } droneN = { g, os }; }
+
+  
+  const SC = { dor: [0, 2, 3, 5, 7, 9, 10], aeo: [0, 2, 3, 5, 7, 8, 10], mix: [0, 2, 4, 5, 7, 9, 10], ion: [0, 2, 4, 5, 7, 9, 11], phr: [0, 1, 3, 5, 7, 8, 10] };
+  const MOOD = {
+    town: { root: 50, sc: 'dor', prog: [[0, 4, 3, 0], [0, 6, 3, 4], [0, 3, 6, 0]], bpm: 74, lute: 0.8, harp: 0, flute: 0.5, pad: 0.016, drone: 0, rest: 0.25 },
+    camp: { root: 48, sc: 'mix', prog: [[0, 6, 3, 0], [0, 3, 4, 0]], bpm: 70, lute: 0.7, harp: 0, flute: 0.4, pad: 0.014, drone: 0, rest: 0.3 },
+    field: { root: 45, sc: 'aeo', prog: [[0, 5, 6, 0], [0, 3, 4, 0], [0, 6, 5, 4]], bpm: 62, lute: 0, harp: 0.6, flute: 0.25, pad: 0.02, drone: 0.03, rest: 0.4 },
+    coast: { root: 52, sc: 'aeo', prog: [[0, 5, 3, 4], [0, 6, 5, 6]], bpm: 56, lute: 0, harp: 0.5, flute: 0.2, pad: 0.018, drone: 0.02, rest: 0.45 },
+    mill: { root: 43, sc: 'mix', prog: [[0, 3, 6, 0], [0, 4, 3, 0], [0, 6, 3, 4]], bpm: 68, lute: 0.55, harp: 0.3, flute: 0.55, pad: 0.015, drone: 0.015, rest: 0.3 },
+    title: { root: 41, sc: 'aeo', prog: [[0, 5, 3, 4], [0, 6, 5, 4], [0, 3, 6, 0]], bpm: 48, lute: 0, harp: 0.5, flute: 0.18, pad: 0.03, drone: 0.05, rest: 0.4 },
+    danger: { root: 38, sc: 'phr', prog: [[0, 1, 0, 6], [0, 5, 1, 0]], bpm: 54, lute: 0, harp: 0.35, flute: 0, pad: 0.024, drone: 0.045, rest: 0.3, drum: 1 },
+  };
+  let cur = null, want = 'town', fadeEnd = 0, nextBar = 0, bar = 0, phrase = null, prog = null, timer = 0;
+  const deg = (M, d, oct) => { const s = SC[M.sc], n = s.length, o = Math.floor(d / n), i = ((d % n) + n) % n; return M.root + s[i] + 12 * (o + (oct || 0)); };
+  const chordOf = (M, d) => [deg(M, d), deg(M, d + 2), deg(M, d + 4)];
+  function musStart() { timer = setInterval(musTick, 120); }
+  function musTick() { if (!A || A.state !== 'running') return; const t = now();
+    if (cur !== want) {   
+      if (cur && !fadeEnd) { fadeEnd = t + 2.6; MUS.gain.setTargetAtTime(0.0001, t, 0.7); drone(null); }
+      if (cur && t < fadeEnd) return; fadeEnd = 0; cur = want; const M = MOOD[cur]; drone(M.drone && pref.bgm ? [M.root - 12, M.root - 5] : null, M.drone); gains(); bar = 0; nextBar = t + 0.5; prog = pick(M.prog); phrase = 'arp'; }
+    if (!pref.bgm) return; if (nextBar < t) nextBar = t + 0.1;     const M = MOOD[cur], beat = 60 / M.bpm;
+    while (nextBar < t + 0.6) { const T0 = nextBar, ci = bar % 4; if (ci === 0 && bar > 0) { prog = pick(M.prog); phrase = Math.random() < 0.55 ? 'mel' : Math.random() < M.rest ? 'rest' : 'arp'; }
+      const d = prog[ci], ch = chordOf(M, d), rest = phrase === 'rest';
+      if (!rest || ci === 0) pad(ch.map(m => m + 12), T0, beat * 4 * (rest ? 2 : 1), M.pad);
+      if (!rest) {
+        if (M.lute) { const pat = pick([[0, 1, 2, 1, 0, 2, 1, 2], [0, 2, 1, 2, 0, 2, 1, -1], [0, -1, 2, 1, -1, 2, 1, -1]]); pat.forEach((k, i) => { if (k < 0 || Math.random() > 0.92) return; const m = k === 0 ? ch[0] - 12 : ch[k]; pluck(m, T0 + i * beat / 2 + rnd(-0.012, 0.012), M.lute * (i % 2 ? 0.16 : 0.22) * rnd(0.85, 1.1), 'l'); }); }
+        if (M.harp) { const up = [ch[0] - 12, ch[0], ch[1], ch[2], ch[0] + 12]; up.forEach((m, i) => { if (Math.random() < 0.18) return; pluck(m, T0 + i * beat * 0.33 + rnd(0, 0.02), M.harp * 0.2 * rnd(0.8, 1.1), 'h', MUS, -0.2 + i * 0.1); }); }
+        if (phrase === 'mel' && M.flute) { let tt = T0 + (Math.random() < 0.5 ? beat : 0), dd = d + 7 + pick([0, 2, 4]); while (tt < T0 + beat * 3.6) { const len = pick([1, 1, 1.5, 2]) * beat; flute(deg(M, dd), tt, len * 0.95, M.flute * 0.06); tt += len; dd += pick([-1, -1, 1, 1, 2, -2, 0]); } }
+        else if (phrase === 'mel' && (M.harp || M.lute)) { let tt = T0 + beat * 2; for (let i = 0; i < 4; i++) { pluck(deg(M, d + 7 + pick([0, 1, 2, 4])), tt, 0.16, M.harp ? 'h' : 'l'); tt += beat * pick([0.5, 1]); } }
+        if (M.drum) { drum(T0, 0.25, 1); if (Math.random() < 0.6) drum(T0 + beat * 2.5, 0.12, 0); }
+      }
+      nextBar += beat * 4; bar++; } }
+  SND.mood = m => { if (MOOD[m]) want = m; };
+  
+  
+  
+  
+  const bat = { on: false, buf: null, load: 0, src: null, g: null, out: null, tS: 0, duck: false, tok: 0 }, BBAR = 4 * 60 / 152, BLOOP = 32 * BBAR, BOUT = 53;
+  const batPart = (t, off, dur, v) => { const s = A.createBufferSource(), g = A.createGain(); s.buffer = bat.buf; g.gain.value = v == null ? 1 : v; s.connect(g); g.connect(bat.out); s.start(t, off, dur); s.onended = () => { try { s.disconnect(); g.disconnect(); } catch (e) { } }; return [s, g]; };
+  SND.battle = on => { on = !!on; if (on === bat.on && (!on || bat.src || !bat.buf)) { if (on && !bat.buf) batLoad(); return; } bat.on = on; if (!A) return; const t = now() + 0.01;
+    if (on) { if (!bat.buf) { batLoad(); return; } if (!pref.bgm) return;
+      if (!bat.out) { bat.out = A.createGain(); bat.out.gain.value = LV[pref.bgm] * 0.26; bat.out.connect(OUT); }
+      const src = A.createBufferSource(), g = A.createGain(); src.buffer = bat.buf; src.loop = true; src.loopStart = 0.25; src.loopEnd = 0.25 + BLOOP; src.connect(g); g.connect(bat.out); src.start(t, 0);
+      bat.src = src; bat.g = g; bat.tS = t; bat.duck = true; bat.tok++; }
+    else if (bat.src) { const src = bat.src, g = bat.g, tok = ++bat.tok; bat.src = bat.g = null; let tE;
+      { tE = bat.tS + Math.ceil((t + 0.06 - bat.tS) / BBAR) * BBAR; g.gain.setValueAtTime(1, tE - 0.03); g.gain.linearRampToValueAtTime(0.0001, tE + 0.12); try { src.stop(tE + 0.2); } catch (e) { } batPart(tE, BOUT, 6.6); }
+      setTimeout(() => { if (tok === bat.tok) { bat.duck = false; gains(); } }, Math.max(0, (tE - now()) * 1000 + 900)); return; }
+    gains(); };
+  function batLoad() { if (bat.load || !A || !pref.bgm) return; bat.load = 1; snd('snd/battle.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { bat.buf = b; if (bat.on) { bat.on = false; SND.battle(true); } }).catch(() => { bat.load = 0; }); }
+  SND._dbg = () => ({ A, OUT, MUS, FX, pad, pluck, flute, near, bat });   
+
+  
+  SND.tick = (dt, x, z, env) => { LX = x; LZ = z; if (!A || A.state !== 'running') return; ambTick(dt, env || {}); };
+})();
