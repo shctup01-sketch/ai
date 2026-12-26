@@ -2788,7 +2788,7 @@ function drawStall(n) { const T = VDT[n.tier || 'm'], p = vdProp(T.p) || vdProp(
   const pr = vdPerson(n.strip, n.x + T.sx, n.z + 0.15, n.t, n.vd === 2 && !vdOpen() ? 0.55 : 1);
   return [Math.min(R[0], pr[0]), Math.max(R[1], pr[1]), Math.min(R[2], pr[2]), Math.max(R[3], pr[3])]; }
 // the shop sign over a stall (drawn with the name plates)
-function vdSign(c, n, z) { const [X, Y] = toScr(n.x + 0.5, n.z, VDT[n.tier || 'm'].sy); if (X < -120 || Y < -30 || X > innerWidth + 120 || Y > innerHeight + 30) return; const f1 = Math.round(8.5 + z * 1.5), f2 = Math.round(7 + z * 1.2);
+function vdSign(c, n, z) { const X0 = (sx(n.x + 0.5) - cam.x) * SC; if (X0 < -120 || X0 > innerWidth + 120) return; const [X, Y] = toScr(n.x + 0.5, n.z, VDT[n.tier || 'm'].sy); if (X < -120 || Y < -30 || X > innerWidth + 120 || Y > innerHeight + 30) return; const f1 = Math.round(8.5 + z * 1.5), f2 = Math.round(7 + z * 1.2);
   const t1 = n.sn, t2 = n.vd === 2 ? (vdOpen() ? '내 자판대' : '영업 종료') : n.name, font1 = `800 ${f1}px "Nanum Myeongjo", serif`; c.font = font1; const w = Math.max(c.measureText(t1).width + f1 * 1.6, f2 * 6), h = f1 + f2 + 9;
   c.save(); c.fillStyle = n.vd === 2 ? 'rgba(46,24,10,.86)' : 'rgba(18,13,9,.82)'; c.strokeStyle = n.vd === 2 ? '#e2b25a' : 'rgba(196,158,92,.8)'; c.lineWidth = 1.2; c.beginPath(); c.roundRect(X - w / 2, Y - h, w, h, 3); c.fill(); c.stroke();
   c.fillStyle = n.vd === 2 ? '#e2b25a' : 'rgba(196,158,92,.8)'; c.beginPath(); c.moveTo(X - 4, Y); c.lineTo(X + 4, Y); c.lineTo(X, Y + 4); c.fill(); c.restore();
@@ -3071,8 +3071,9 @@ function blocked(x, z, r) {
 // who can be walked into: only what is awake near the hero, gathered once a frame (testing every monster of nine blocks against every other was most of the frame's thinking)
 let NEAR = [], nearT = -1, pfT = -1, pfN = 0;
 function nearMobs() { if (nearT === clock) return NEAR; nearT = clock; NEAR.length = 0; for (const m of mobs) if (!m.dead && Math.abs(m.x - P.x) < 64 && Math.abs(m.z - P.z) < 84) NEAR.push(m); return NEAR; }
-function bump(e, x, z) { const t = o => { if (o === e) return false; const rr = (o.r || 0.35) + (e.r || 0.3), ax = x - o.x, az = z - o.z; if (ax > rr || ax < -rr || az > rr || az < -rr) return false; return ax * ax + az * az < rr * rr && Math.hypot(e.x - o.x, e.z - o.z) >= rr - 0.01; };
-  if (t(P)) return true; const N = nearMobs(); if (!e.home || NET) for (let i = 0; i < N.length; i++) if (!N[i].dead && t(N[i])) return true; for (const n of npcs) if (t(n)) return true; return false; }
+function bump(e, x, z) { x = +x; z = +z; const er = e.r || 0.3, N = nearMobs(), nm = !e.home || NET ? N.length : 0, n = nm + npcs.length;   /* the hero, the monsters near, then everybody else */
+  for (let i = -1; i < n; i++) { const o = i < 0 ? P : i < nm ? N[i] : npcs[i - nm]; if (o === e || (i >= 0 && i < nm && o.dead)) continue; const rr = (o.r || 0.35) + er, ax = x - o.x; if (ax > rr || ax < -rr) continue; const az = z - o.z; if (az > rr || az < -rr) continue;
+    if (ax * ax + az * az < rr * rr && Math.hypot(e.x - o.x, e.z - o.z) >= rr - 0.01) return true; } return false; }
 function moveEnt(e, dx, dz, r) { const nx = e.x + dx, nz = e.z + dz; if (!blocked(nx, nz, r) && !bump(e, nx, nz)) { e.x = nx; e.z = nz; return true; } if (dx && !blocked(nx, e.z, r) && !bump(e, nx, e.z)) { e.x = nx; return true; } if (dz && !blocked(e.x, nz, r) && !bump(e, e.x, nz)) { e.z = nz; return true; } return false; }
 
 // ================= world setup =================
@@ -4053,6 +4054,8 @@ const mobPace = T => NET ? (T.mv ? T.mv[0] : 3) : T.name ? paceOf(T) : Math.max(
 // 8-direction walking: the facing changes when the way to go is clearly off it (a little past half-way to the next direction), and not twice within a moment unless it is far off
 function face8(m, vx, vz) { let e = Math.atan2(vx, vz) - m.dir * Math.PI / 4; e = Math.abs(Math.atan2(Math.sin(e), Math.cos(e))); if (m.anim !== 'walk' || e > (clock - (m.dT || 0) < 0.22 ? 1.25 : 0.5)) { const nd = dirOf(vx, vz); if (nd !== m.dir) { m.dir = nd; m.dT = clock; } } }
 const FGT = 10;   // seconds after the last blow, given or taken, before a monster may mend (server/src/wild.js has the same)
+/* the sellers at the market's five hundred stands breathe only while the hero is there */
+function npcTick(dt) { const d = dt * 1000, mk = inMkt(); for (let i = 0; i < npcs.length; i++) { const n = npcs[i]; if (mk || n.lot == null) n.t += d; } }
 function updateMobs(dt) {
   if (SVM.on) return svmTick(dt);
   sfTick();
@@ -4104,7 +4107,7 @@ function updateMobs(dt) {
     if (end) { m.anim = 'idle'; m.t = 0; m.av = null; }
   }
   if (SF.dirty) { SF.dirty = 0; for (let i = mobs.length - 1; i >= 0; i--) if (mobs[i].rm) { if (P.target === mobs[i]) P.target = null; mobs.splice(i, 1); } }
-  for (const n of npcs) n.t += dt * 1000;
+  npcTick(dt);
 }
 
 // ================= effects =================
@@ -4494,7 +4497,8 @@ function wBuild(b, ms) { const T0 = performance.now(); const ox = b.bi * WB, oz 
 // is there any of this ground material inside a rect of the block? (a chunk gets a moving-water layer only if water really lies in it)
 function wHasMat(b, m, gx0, gx1, gz0, gz1) { const i0 = Math.max(0, Math.floor((gx0 - b.bi * WB) * 2) - 1), i1 = Math.min(511, Math.ceil((gx1 - b.bi * WB) * 2) + 1), j0 = Math.max(0, Math.floor((gz0 - b.bj * WB) * 2) - 1), j1 = Math.min(511, Math.ceil((gz1 - b.bj * WB) * 2) + 1), M = b.M; for (let j = j0; j <= j1; j++) for (let i = i0, k = j * 512 + i0; i <= i1; i++, k++) if (M[k] === m) return true; return false; }
 function wMask(b, m) { let c = b.mask[m]; if (c) return c; c = b.mask[m] = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'), I = x.createImageData(512, 512), a = new Uint32Array(I.data.buffer), M = b.M; for (let k = 0; k < 262144; k++) if (M[k] === m) a[k] = 0xff000000; x.putImageData(I, 0, 0); return c; }
-function wQuery(out, x0, x1, y0, y1, zmin, gnd) { for (const b of WBLK.values()) { if (b.st !== 1 || b.x1 + 1100 < x0 || b.x0 - 1100 > x1 || b.y1 + 500 < y0 || b.y0 - 1900 > y1) continue; const bw = (b.x1 - b.x0) / NBIN, bh = (b.y1 - b.y0) / NBIN, cl = v => v < 0 ? 0 : v > NBIN - 1 ? NBIN - 1 : v, A = gnd ? b.gb : b.bins;
+const clBin = v => v < 0 ? 0 : v > NBIN - 1 ? NBIN - 1 : v;
+function wQuery(out, x0, x1, y0, y1, zmin, gnd) { for (const b of WBLK.values()) { if (b.st !== 1 || b.x1 + 1100 < x0 || b.x0 - 1100 > x1 || b.y1 + 500 < y0 || b.y0 - 1900 > y1) continue; const bw = (b.x1 - b.x0) / NBIN, bh = (b.y1 - b.y0) / NBIN, cl = clBin, A = gnd ? b.gb : b.bins;
     const i0 = cl(Math.floor((x0 - b.x0) / bw)), i1 = cl(Math.floor((x1 - b.x0) / bw)), j0 = cl(Math.floor((y0 - b.y0) / bh)), j1 = cl(Math.floor((y1 - b.y0) / bh));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const it of A[j * NBIN + i]) { if (it.m === stamp) continue; it.m = stamp; if (it.z > zmin && it.x1 > x0 && it.x0 < x1 && it.y1 > y0 && it.y0 < y1) out.push(it); } } }
 // ---- cells
@@ -4630,7 +4634,10 @@ function query(x0, x1, y0, y1, zmin, opaque) { stamp++; const out = [];
   for (let j = Math.max(0, Math.floor(y0 / BIN)); j <= Math.min(BH - 1, Math.floor(y1 / BIN)); j++) for (let i = Math.max(0, Math.floor(x0 / BIN)); i <= Math.min(BW - 1, Math.floor(x1 / BIN)); i++)
     for (const it of BINS[j * BW + i]) { if (it.m === stamp) continue; it.m = stamp; if (it.z > zmin && (it.k === 0 || (it.k === 1) === (it.b !== INSIDE)) && !(opaque && it.a) && it.x1 > x0 && it.x0 < x1 && it.y1 > y0 && it.y0 < y1) out.push(it); }
   if (WORLD) wQuery(out, x0, x1, y0, y1, zmin, 0);
-  return out.sort((a, b) => a.z - b.z || a.q - b.q); }
+  return zqSort(out); }
+/* by depth, then by place in the map. Short lists (nearly all are) are put in order where they stand: the built-in sort copies each one, thirty times a frame in a crowd */
+const zqCmp = (a, b) => a.z - b.z || a.q - b.q;
+function zqSort(L) { const n = L.length; if (n > 40) return L.sort(zqCmp); for (let i = 1; i < n; i++) { const o = L[i]; let j = i - 1; while (j >= 0 && zqCmp(L[j], o) > 0) { L[j + 1] = L[j]; j--; } L[j + 1] = o; } return L; }
 function* chunkGen(ci, cj, c) { const cv = c.cv, x = cv.getContext('2d'), S2 = CS + PAD * 2, seq = ARR; let ok = true;
   const long = () => performance.now() - CSTEP > 2;   /* a step ends after 12 pictures or 2 ms, whichever is first: twelve big ones (houses, trees) took a frame of their own */
   const wx0 = (ci * CS - PAD) / K, wy0 = (cj * CS - PAD) / K, wx1 = ((ci + 1) * CS + PAD) / K, wy1 = ((cj + 1) * CS + PAD) / K, T = MAP.tiles.T;   // a margin past the edges, so edge pixels sample the art as the screen would
@@ -4786,7 +4793,7 @@ function spImg(s, cut) { let t = s.tx; if (t && !t.dead) { t.u = clock; SOX = SO
     if (cut && txN > 0) { const pg = pageImg(s[0]); if (!pg) return null; if (s[3] * s[4] > 1.6e6) s.nb = 1; else { txN--; t = { im: snap(s[3], s[4], x => x.drawImage(pg, s[1], s[2], s[3], s[4], 0, 0, s[3], s[4])), u: clock, dead: 0 }; TXM.set(k, t); s.tx = t; SOX = SOY = 0; return t.im; } } }
   SOX = s[1]; SOY = s[2]; return pageImg(s[0]); }
 const PGA = [];
-function occl(it, hx0, hx1, hy0, hy1) { const s = it.s; let A = PGA[s[0]];
+function occl(it, hx0, hx1, hy0, hy1) { hx0 = +hx0; hx1 = +hx1; hy0 = +hy0; hy1 = +hy1;   /* told to be numbers: otherwise every step of the loops below leaves a number object behind (180 KB a frame in the village) */ const s = it.s; let A = PGA[s[0]];
   if (!A) { const pg = pageImg(s[0]); if (!pg) return false; const c = document.createElement('canvas'); c.width = pg.naturalWidth >> 2; c.height = pg.naturalHeight >> 2; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(pg, 0, 0, c.width, c.height); A = PGA[s[0]] = { w: c.width, d: x.getImageData(0, 0, c.width, c.height).data, u: 0 }; } A.u = clock;
   const a = it.r ? it.r[0] : 0, b = it.r ? it.r[1] : s[3]; let n = 0;
   for (let y = hy0; y < hy1; y += 2) for (let x = hx0; x < hx1; x += 2) { const u = (x - s[5]) * s[7], v = (y - s[6]) * s[7]; if (u < a || u >= b || v < 0 || v >= s[4]) continue; const i = (((s[2] + v) >> 2) * A.w + ((s[1] + u) >> 2)) * 4 + 3; if (A.d[i] > 128 && ++n > 3) return true; }
@@ -5915,7 +5922,7 @@ function boomTex() { if (BOOMT) return BOOMT; const mk = (n, fn) => { const cv =
     ring: mk(256, (x, h) => { x.strokeStyle = '#ffb060'; x.lineWidth = 3; x.shadowColor = '#ff6a10'; x.shadowBlur = 9; x.beginPath(); x.arc(h, h, h * 0.8, 0, 7); x.stroke(); }) }; }
 function drawFx() {
   const c = f2; c.setTransform(FD, 0, 0, FD, 0, 0); c.clearRect(0, 0, innerWidth, innerHeight); const z = SC; drawNightFx(c);
-  const plate = (e, name, col, h, bar, barCol, lv) => { const [X, Y] = toScr(e.x, e.z, h); if (X < -90 || Y < -30 || X > innerWidth + 90 || Y > innerHeight + 40) return; const f1 = Math.round(9 + z * 1.6), t = lv ? `Lv.${lv} ${name}` : name; if (name != null) ctext(c, t, X, Y, `800 ${f1}px "Nanum Myeongjo", serif`, f1, col);
+  const plate = (e, name, col, h, bar, barCol, lv) => { const X0 = (sx(e.x) - cam.x) * SC; if (X0 < -90 || X0 > innerWidth + 90) return; const [X, Y] = toScr(e.x, e.z, h); if (X < -90 || Y < -30 || X > innerWidth + 90 || Y > innerHeight + 40) return; const f1 = Math.round(9 + z * 1.6), t = lv ? `Lv.${lv} ${name}` : name; if (name != null) ctext(c, t, X, Y, `800 ${f1}px "Nanum Myeongjo", serif`, f1, col);
     if (bar != null) { const w = 26 + z * 12, hh = 2 + z * 1.3; c.fillStyle = 'rgba(0,0,0,.85)'; c.fillRect(X - w / 2 - 1, Y + 3, w + 2, hh + 2); c.fillStyle = '#140806'; c.fillRect(X - w / 2, Y + 4, w, hh); const gr = c.createLinearGradient(0, Y + 4, 0, Y + 4 + hh); gr.addColorStop(0, barCol[0]); gr.addColorStop(1, barCol[1]); c.fillStyle = gr; c.fillRect(X - w / 2, Y + 4, w * Math.max(0, bar), hh); } };
   for (const d of drops) { if (d.t < DPOP || (DLIFE - d.t < 12 && (clock * 5 | 0) % 2)) continue; const [X, Y] = toScr(d.tx, d.tz, 1.15 + d.li * 0.28); if (X < -60 || Y < -20 || X > innerWidth + 60 || Y > innerHeight + 20) continue; const f1 = Math.round(8 + z * 1.3); ctext(c, dropName(d), X, Y, `700 ${f1}px "Noto Sans KR", sans-serif`, f1, d.rare === 2 ? '#ff9cf0' : d.rare ? '#ffe28c' : d.id === 'gold' ? '#f2cf6a' : IT[d.id].k === 'use' ? '#bfe6a8' : '#d6d0c4'); }
   for (const q of SUM) if (!q.dead) plate(q, null, '', mobH(q) * 1.45 + 0.3 + (PETD[q.sum].fly ? 1.1 : 0), q.hp / q.max, ['#86b860', '#2c4e1a'], q.lv);
@@ -7066,7 +7073,7 @@ function updateNet(dt) {
   for (let i = 0; i < others.length; i++) { const o = others[i]; netPos(o, rt, dt); o.t += dt * 1000; const ka = o.ka || KA; let A = ka[o.anim] || ka.idle;
     if (o.anim === 'walk') { A = o.wa; A.r = ka.walk.r; A.n = ka.walk.n; A.ms = walkMs(DSX[o.dir], DSZ[o.dir]) / Math.max(0.7, Math.min(1.6, o.spd / WSPD || 1)); }
     o.f = frameN(A, o.t); if (FEND && !A.hold) { o.anim = o.code === 1 ? 'walk' : 'idle'; o.t = 0; } }
-  for (const n of npcs) n.t += dt * 1000;
+  npcTick(dt);
   if (!ON.welcomed) return;
   if (!P.dead && now - ON.mvT >= 100) { const x = Math.round(P.x * 100), z = Math.round(P.z * 100), a = PC_CODE[P.anim] || 0, v = ON.mv;
     if (x !== v[0] || z !== v[1] || P.dir !== v[2] || a !== v[3]) { v[0] = x; v[1] = z; v[2] = P.dir; v[3] = a; ON.mvT = now; netSend({ t: 'mv', x, z, d: P.dir, a }); } }
@@ -7238,7 +7245,7 @@ function svmTick(dt) {
   const now = performance.now(); if (SVM.hq.size && now - SVM.hT >= 100) { SVM.hT = now; const L = []; for (const q of SVM.hq.values()) if (q[1] > 0 || q[6] || q[7] || q[8]) { const r = [q[0], Math.round(q[1]), +q[2].toFixed(1), +q[3].toFixed(1), q[4], +q[5].toFixed(1)]; if (q[7] || q[8]) { r.push(+q[7].toFixed(1)); if (q[8]) r.push(Math.round(q[8][0] * 100), Math.round(q[8][1] * 100)); } L.push(r); } SVM.hq.clear(); for (let i = 0; i < L.length; i += 24) livSend({ t: 'h', L: L.slice(i, i + 24) }); }   /* the server reads 24 hits a message */
   if (now - SVM.dfT > 300) { SVM.dfT = now; const df = { ac: acNow(), ev: (ST.ev || 0) + (P.sb && P.sb.a_roll > 0 ? 10 : 0), dr: ST.dr || 0, mr: ST.mr || 0 }, k = JSON.stringify(df); if (k !== SVM.dfK && LIV && LIV.on) { SVM.dfK = k; livSend(Object.assign({ t: 'df' }, df)); } }
   if (LIV && LIV.on && now - (SVM.ptT || 0) > 200) { SVM.ptT = now; const L = []; SUM.forEach((q, i) => { if (!q.dead) L.push([i, Math.round(q.x * 100), Math.round(q.z * 100)]); }); const k = JSON.stringify(L); if (k !== SVM.ptK || L.length && now - (SVM.ptF || 0) > 2000) { SVM.ptK = k; SVM.ptF = now; livSend({ t: 'pt', L }); } }   /* summons, so monsters can go for them */
-  for (const n of npcs) n.t += dt * 1000;
+  npcTick(dt);
 }
 
 // a sheet per look (character + worn weapon layers), shared by everyone wearing it, let go 30 s after the last of them left
