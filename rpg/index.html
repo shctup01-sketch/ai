@@ -6142,7 +6142,7 @@ function wmDrawDun() { const c = $('wmapC'), m = c.getContext('2d'), W = c.width
   $('wmapT').textContent = (ZN ? ZN.n : '던전') + ' 지도'; }
 function wmFit() { const c = $('wmapC'), M = wmExt(); return Math.min(c.width / M.w, c.height / (M.h * SP)); }
 function wmOpen() { if (!WORLD || !WORLD.map) return; const c = $('wmapC'); $('wmap').classList.add('on'); c.width = Math.round(c.clientWidth * FD); c.height = Math.round(c.clientHeight * FD); WM.on = true;
-  if (!WM.im) { WM.im = new Image(); WM.im.onload = wmDraw; WM.im.src = AV('world/map.webp'); }
+  if (!WM.im) { const q = WM.im = new Image(); q.src = AV('world/map.webp'); q.decode().then(wmDraw, () => { if (q.naturalWidth) wmDraw(); else q.onload = wmDraw; }); }   /* unpacked aside (2304 x 1166), not in the middle of a frame */
   const M = WORLD.map, u = under(); if (u) wmFloor(); WM.k = wmFit() * (u ? 1.25 : 2.2); WM.ox = P.x; WM.oz = P.z; wmClamp(); wmDraw(); SND.ui && SND.ui('open'); }
 function wmClose() { WM.on = false; WM.ptr.clear(); { const c = $('wmapC'); c.width = c.height = 1; } $('wmap').classList.remove('on'); }
 function wmClamp() { const c = $('wmapC'), M = wmExt(), f = wmFit(); WM.k = Math.max(f, Math.min(f * 14, WM.k)); const hw = c.width / 2 / WM.k, hh = c.height / 2 / (WM.k * SP);
