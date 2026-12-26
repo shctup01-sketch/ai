@@ -3060,7 +3060,7 @@ const PROBE = [0, 0, 1, 0, -1, 0, 0, 1, 0, -1, 0.7, 0.7, -0.7, 0.7, 0.7, -0.7, -
 // one cell: the old town's own grid inside its rectangle, the streamed blocks everywhere else
 function cellB(x, z) { if (WORLD && !inOld(x, z, 7)) return wBlocked(x, z); const c = GM.CELLM, i = Math.floor((x - GM.Xmin) / c), j = Math.floor((z - GM.Zmin) / c); return i < 0 || j < 0 || i >= GM.GW || j >= GM.GH || !!GRID[j * GM.GW + i]; }
 function blocked(x, z, r) {
-  if (GRID) { for (let k = 0; k < 18; k += 2) if (cellB(x + PROBE[k] * r, z + PROBE[k + 1] * r)) return true; return false; }
+  if (GRID) { if (WORLD && r <= 0.5 && !inOld(x, z, 6.5) && wWide(x, z)) return false; for (let k = 0; k < 18; k += 2) if (cellB(x + PROBE[k] * r, z + PROBE[k + 1] * r)) return true; return false; }
   if (x < X0 + 0.7 || x > -X0 - 0.7 || z < -14.0 || z > 16.0) return true;
   for (const c of COL) { if (c.t === 'rect') { if (x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return true; } else if (c.t === 'circ') { if (c.r > 0 && Math.hypot(x - c.x, z - c.z) < c.r + r) return true; } else if (c.t === 'seg') { if (segD(x, z, c.x0, c.z0, c.x1, c.z1) < c.r + r) return true; } }
   // river, except on the bridge deck
@@ -4501,6 +4501,10 @@ function wQuery(out, x0, x1, y0, y1, zmin, gnd) { for (const b of WBLK.values())
 let wcB = null;
 function wCell(x, z) { const bi = Math.floor(x / WB), bj = Math.floor(z / WB); let b = wcB; if (!b || b.bi !== bi || b.bj !== bj) { b = WBLK.get(bi + ',' + bj); if (!b) return -1; wcB = b; } if (b.st !== 1) return -1; return (((z - bj * WB) * 2) | 0) * 512 + (((x - bi * WB) * 2) | 0); }
 function wBlocked(x, z) { const k = wCell(x, z); return k < 0 || (wcB.R[k] & 1) === 1 || WZL[wcB.G[k]] === 1; }   /* 잠긴 지역은 벽과 같다 */
+/* the half-metre cell and the eight round it are all open (the ground never changes once it is here): whatever is no wider than a cell stands free anywhere in it, told with one look instead of nine */
+function wWide(x, z) { const k = wCell(x, z); if (k < 0) return false; const B = wcB, D = B.wide || (B.wide = new Uint8Array(262144)); if (D[k]) return D[k] === 1; let un = 0, shut = 0;
+  for (let j = -1; j < 2 && !shut; j++) for (let i = -1; i < 2; i++) { const q = wCell(x + i * 0.5, z + j * 0.5); if (q < 0) un = 1; else if ((wcB.R[q] & 1) === 1 || WZL[wcB.G[q]] === 1) { shut = 1; break; } }
+  if (shut || !un) D[k] = shut ? 2 : 1; return !shut && !un; }
 function wZone(x, z) { const k = wCell(x, z); return k < 0 ? null : WORLD.zones[wcB.G[k] - 1] || null; }
 // ---- monsters of a block: the spawn sites (SF, above updateMobs) fill it; they leave with the block
 function wTick() { if (!WORLD) return; wReady(); const bi = Math.floor(P.x / WB), bj = Math.floor(P.z / WB); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) wGet(bi + i, bj + j);
