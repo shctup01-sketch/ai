@@ -42,6 +42,9 @@ const CCX = (() => { const D = E.GD.SKD || {}, o = {}, f = (c, id, C) => { const
   f('mage', 'm_tornado', { slow: 0.6, n: 80, w: 5 }); f('mage', 'm_hole', { slow: 0.25, n: 400, w: 9 }); f('mage', 'm_blizzard', { slow: 1, n: 200, w: 7 }); return o; })();
 const DMG_RATE = 0.25, DMG_BANK = 10;   /* damage a second on all monsters together = a quarter of the one-hit bound (B); ten seconds of it may be saved up */
 const ONE_RATE = 0.3, ONE_BANK = 1.5;   /* on any ONE monster: 0.3 B a second (a fair weapon with every buff deals 0.1~0.25 B), 1.5 B saved up for a skill's big blow */
+/* the savings kept per monster (mob.pb: player -> [left, when]) fill up in ONE_BANK / ONE_RATE = 5 s without a blow, whoever it is; only such full ones are let go - a new one would say the same.
+   Looked through only when their number has doubled since the last time (from 64 on), so a crowd costs next to nothing and the list never holds much more than twice those of the last 5 s */
+const ONE_FULL = ONE_BANK / ONE_RATE + 0.01, onePrune = (O, now) => { if (O.size < (O.lim || 64)) return; for (const [c, o] of O) if (now - o[1] > ONE_FULL) O.delete(c); O.lim = Math.max(64, O.size * 2); };
 const BLINK = (() => { const k = ((E.GD.SKD || {}).mage || []).find(q => q.id === 'm_blink') || {}; return { cd: k.cd || 12, mp: k.mp || 15 }; })();
 const MOVE_MAX = 3.5 * 3, MOVE_BANK = 6;   /* walking: three times the plain pace (every speed buff together is under 2.5 times), six seconds of it saved up for a stalled connection */
 const PET_SK = (() => { const L = []; for (const c in E.GD.SKD || {}) for (const k of E.GD.SKD[c]) if (k.job === 'd' && / 소환$/.test(k.n || '')) L.push(k.id); return L; })(), PET_HP = [60, 24], PET_BACK = 5;   /* the summoning skills; the sturdiest summon's HP (base, per level); seconds a fallen one stays away */
@@ -235,7 +238,7 @@ class Live {
       let v = Math.max(0, Math.min(p.cap || 0, Math.floor(+h[1] || 0))), chill = 0, pull = null;
       /* all the damage one player (summons included) may deal in a second: a quarter of the one-hit bound, with ten seconds' worth banked for a burst over many monsters.
          A fair weapon deals about a tenth of this on one target; hits past it count for what is left, then nothing */
-      { const R = (p.cap || 0) * DMG_RATE; if (p.dmB == null) { p.dmB = R * DMG_BANK; p.dmT = now; } p.dmB = Math.min(R * DMG_BANK, p.dmB + (now - p.dmT) * R); p.dmT = now; const B = (p.cap || 0) / 4, O = mob.pb || (mob.pb = new Map()); let o = O.get(p.cid); if (!o) { if (O.size > 64) O.clear(); O.set(p.cid, o = [B * ONE_BANK, now]); } o[0] = Math.min(B * ONE_BANK, o[0] + (now - o[1]) * B * ONE_RATE); o[1] = now;
+      { const R = (p.cap || 0) * DMG_RATE; if (p.dmB == null) { p.dmB = R * DMG_BANK; p.dmT = now; } p.dmB = Math.min(R * DMG_BANK, p.dmB + (now - p.dmT) * R); p.dmT = now; const B = (p.cap || 0) / 4, O = mob.pb || (mob.pb = new Map()); let o = O.get(p.cid); if (!o) { onePrune(O, now); O.set(p.cid, o = [B * ONE_BANK, now]); } o[0] = Math.min(B * ONE_BANK, o[0] + (now - o[1]) * B * ONE_RATE); o[1] = now;
         const room = Math.min(p.dmB, o[0]); if (v > room) { v = Math.max(0, Math.floor(room)); p.dmCut = (p.dmCut || 0) + 1; } p.dmB -= v; o[0] -= v; }
       if (!pet && +h[6] > 0) {   /* frost arrow: whether it takes is rolled here, by the monster's MR and the levels (the client's magHit) - dodged altogether, or hit and frozen. The caster is told which */
         const ok = this.ticket(p, 'a_ice', now) && Math.random() < Math.max(0.05, Math.min(0.95, 0.92 + ((p.lvS || 1) - mob.T.lv) * 0.02 - (mob.T.mr || 0) * 0.006));

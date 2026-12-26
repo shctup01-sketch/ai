@@ -592,3 +592,30 @@ test('wild: a strolling monster held up by something stops or turns; its legs mo
       if (i > 50) for (const [m, o] of was) if (!m.dead && !m.gone && m.a === 1) { walk++; if (Math.hypot(m.x - o[0], m.z - o[1]) < m.T.pace * 0.03) still++; } } }
   assert.ok(walk > 1000, 'they do stroll: ' + walk); assert.ok(still < walk * 0.005, 'walking on the spot: ' + still + ' of ' + walk + ' ticks');
 });
+
+// ---- one boss, a hundred at it: what each may still deal is kept per player (mob.pb) and not lost when the list grows
+const onBossOf = () => { const s = raidSim('boss_goblin', 1, 0, 1), L = Object.create(Live.prototype); L.terrain = ter(); L.send = () => { }; s.m.by.clear(); const got = new Map(); s.W.hurt = (p, m, v) => got.set(p.cid, (got.get(p.cid) || 0) + v);
+  const who = (i, cap) => ({ cid: 'c' + i, x: Math.round(s.m.x * 100), z: Math.round(s.m.z * 100), realm: { wild: s.W }, hits: { take: () => true }, cap: cap || 400 }), hit = (p, t, v, n) => L.hits(p, { L: Array.from({ length: n || 1 }, () => [s.m.id, v == null ? 400 : v, 0, 0, -1, 0]) }, t); return { m: s.m, got, who, hit }; };
+
+test('live: a hundred on one boss - nobody\'s savings are full again because others came, and the list does not grow without end', () => {
+  const { m, got, who, hit } = onBossOf(), P = Array.from({ length: 100 }, (_, i) => who(i)); let t = 1000;
+  for (const p of P) hit(p, t); for (const p of P) assert.equal(got.get(p.cid), 150, p.cid + ' at once'); assert.equal(m.pb.size, 100);
+  for (const p of P) hit(p, t); for (const p of P) assert.equal(got.get(p.cid), 150, p.cid + ': nothing left');   // the 66th newcomer used to give the first ones all of it again
+  for (let i = 0; i < 100; i++) { t += 0.1; for (const p of P) hit(p, t); } for (const p of P) assert.ok(Math.abs(got.get(p.cid) - 450) <= 3, p.cid + ' in ten seconds ' + got.get(p.cid));
+  // a stream of passers-by, one blow each, fifty a second: those of the last seconds are kept, the others go; the ones still fighting lose nothing
+  let most = 0; const g0 = got.get('c0'); for (let i = 0; i < 5000; i++) { t += 0.02; hit(who(1000 + i), t); hit(P[0], t); most = Math.max(most, m.pb.size); } assert.ok(most <= 2 * 352 + 1, 'kept at most ' + most); assert.ok(Math.abs(got.get('c0') - g0 - 3000) <= 3, 'a hundred seconds ' + (got.get('c0') - g0));
+});
+
+test('live: letting full savings go never changes a blow - the same damage as with a list that forgets nothing, for 1 to 300 on one boss, with pauses and changes of gear', () => {
+  const plain = () => { const O = new Map(), D = new Map(); return (cid, cap, v, t) => { const R = cap * 0.25, B = cap / 4; let d = D.get(cid); if (!d) D.set(cid, d = [R * 10, t]); d[0] = Math.min(R * 10, d[0] + (t - d[1]) * R); d[1] = t; let o = O.get(cid); if (!o) O.set(cid, o = [B * 1.5, t]); o[0] = Math.min(B * 1.5, o[0] + (t - o[1]) * B * 0.3); o[1] = t; const room = Math.min(d[0], o[0]); if (v > room) v = Math.max(0, Math.floor(room)); d[0] -= v; o[0] -= v; return v; }; };
+  for (const n of [1, 10, 64, 65, 66, 100, 300]) { const { got, who, hit } = onBossOf(), P = Array.from({ length: n }, (_, i) => who(i, 200 + i)), ref = plain(), sum = new Map(), r = seeded(n); let t = 5000;
+    for (let k = 0; k < 6000; k++) { t += r() < 0.002 ? 7 : 0.01; const p = P[r() * n | 0], v = Math.floor(r() * 200); if (r() < 0.01) p.cap = 200 + Math.floor(r() * 300); hit(p, t, v); sum.set(p.cid, (sum.get(p.cid) || 0) + ref(p.cid, p.cap, Math.min(v, p.cap), t)); }
+    for (const [c, v] of sum) assert.equal(got.get(c), v, n + ' at it, ' + c); }
+});
+
+test('live: a monster that fell and came back starts with nothing written down about anyone', () => {
+  let now = Date.UTC(2026, 11, 21, 3); const W = new Wild(ter(), { now: () => now, salt: 's', R: seeded(3), ticket: () => 'x' }), L = Object.create(Live.prototype); L.terrain = ter(); L.send = () => { };
+  const p = { cid: 'a', x: -9504, z: 5544, fillT: now / 1000 + 3, def: {}, realm: { wild: W }, hits: { take: () => true }, cap: 400, lvS: 40, clsS: 'knight' }; W.tick(0.1, [p]); const m = W.near(p).find(q => !q.T.boss && !q.dead), s = m.site; m.hp = m.max = 1e7; p.x = Math.round(m.x * 100) + 200; p.z = Math.round(m.z * 100);
+  let t = now / 1000; const blast = q => L.hits(p, { L: Array.from({ length: 24 }, () => [q.id, 400, 0, 0, -1, 0]) }, t); blast(m); assert.equal(m.max - m.hp, 150); m.hp = 1; t += 1; blast(m); assert.ok(m.dead);
+  p.x = Math.round((s.x + 28) * 100); p.z = Math.round(s.z * 100);   /* it comes back out of sight only */ for (let i = 0; i < 4000 && (!s.mob || s.mob === m); i++) { now += 1000; W.tick(1, [p]); } const n = s.mob; assert.ok(n && n !== m, 'it came back'); assert.ok(!n.pb); n.hp = n.max = 1e7; n.dead = 0; p.x = Math.round(n.x * 100); p.z = Math.round(n.z * 100); t += 4; blast(n); assert.equal(n.max - n.hp, 150);
+});
