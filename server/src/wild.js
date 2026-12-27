@@ -14,7 +14,7 @@ const SF = { C: 16, R: 34, FAR: 44, AWAY: 180, COOL: 3, CORPSE: 6, MEAN: 1.35 };
 const WAKE = 64, VIEW = 60, DIRX = [0, 1, 1, 1, 0, -1, -1, -1].map((v, i) => Math.sin(i * Math.PI / 4)), DIRZ = [0, 1, 1, 1, 0, -1, -1, -1].map((v, i) => Math.cos(i * Math.PI / 4));
 const A = { idle: 0, walk: 1, atk: 2, dead: 3 };
 // the dragon's attacks (dragonPick / dragonHit in the client): roar first, then bite, claw, tail sweep or fire breath; sent as anim codes 4-7
-const AV = { skill: 4, breath: 5, claw: 6, tail: 7 }, DRJ = { fwd: 2.5, sd: 0.42, yaw: 0.45, wash: 3.4, u0: 0.42, u1: 0.84 }, HS = 1.625;
+const AV = { skill: 4, breath: 5, claw: 6, tail: 7 }, DRJ = { fwd: 3.0, sd: 0.45, yaw: 0.45, wash: 3.4, u0: 0.42, u1: 0.84 }, HS = 1.625;
 const sfH = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function sfRich(x, z) { const L = 48, fx = x / L, fz = z / L, i = Math.floor(fx), j = Math.floor(fz), sm = t => t * t * (3 - 2 * t), u = sm(fx - i), v = sm(fz - j), a = sfH(i, j, 7), b = sfH(i + 1, j, 7), c = sfH(i, j + 1, 7), d = sfH(i + 1, j + 1, 7), n = (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; return n < 0.36 ? 0.4 : n < 0.6 ? 1 : n < 0.72 ? 2 : 3; }
 const dirOf = (dx, dz) => ((Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) % 8) + 8) % 8;
@@ -138,7 +138,7 @@ class Wild {
   breath(m, now, dP) { m.bcd = now + 10 + this.R() * 5; m.av = 'breath'; m.cool = 3.2; m.btk = 0; m.bg = Math.max(DRJ.fwd * HS * (m.T.dsc || 1) + 1.6, Math.min(13, (dP || 6) + 1)); }
   code(m) { return m.a === A.atk && m.av ? AV[m.av] : m.a; }
   // the fire sweeps from side to side; everyone in front of it, from under its chest to where it washes over the ground, burns
-  burn(m, u, ps, out) { const k = HS * (m.T.dsc || 1), sw = Math.sin(6.283 * 1.25 * (u - 0.42)), a = Math.atan2(DIRX[m.d], DIRZ[m.d]) + DRJ.yaw * sw, ux = Math.sin(a), uz = Math.cos(a);
+  burn(m, u, ps, out) { const k = HS * (m.T.dsc || 1), sw = Math.sin(6.283 * 2.3 * (u - 0.485)), a = Math.atan2(DIRX[m.d], DIRZ[m.d]) + DRJ.yaw * sw, ux = Math.sin(a), uz = Math.cos(a);
     for (const q of ps) { if (q.dead) continue; const px = q.x / 100 - m.x, pz = q.z / 100 - m.z, al = px * ux + pz * uz, off = Math.abs(px * uz - pz * ux);
       if (al > m.r * 0.8 && al < (m.bg || 7) + DRJ.wash + 0.6 && off < 1.4 + al * 0.13 + Math.abs(DRJ.sd * k * sw)) out.push([q, m, this.roll(m, q, 0.55), 'drag']); } }
   roll(m, p, mul) { const D = m.T.dmg, f = p.def || {}; return Math.max(1, Math.round((dice(D[0], D[1], this.R) + D[2]) * mul * (m.raid ? m.dm : 1)) - (f.dr || 0)); }

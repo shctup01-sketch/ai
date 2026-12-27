@@ -78,12 +78,12 @@
     // zone rosters (client MT mirrors these; spr/tint/dsc are client-only). mv: [chase, wander] m/s per kind, home = 0.75 x chase
     rat:    { name: '들쥐',          mv: [2.5, 1.2], lv: 1,  hp: 24,  ac: 10, hitB: 0,  dmg: [1, 3, 1],  sc: 0.7, aggro: 0,   exp: 8,   gold: 4,  pot: 0.05, re: 6 },
     hare:   { name: '초원 토끼',     mv: [3.4, 1.4], lv: 2,  hp: 34,  ac: 10, hitB: 1,  dmg: [1, 3, 2],  sc: 0.6, aggro: 0,   exp: 12,  gold: 5,  pot: 0.06, re: 7 },
-    snake:  { name: '풀숲 뱀',       mv: [1.7, 0.5], lv: 4,  hp: 32,  ac: 9,  hitB: 2,  dmg: [1, 4, 4],  sc: 0.7, aggro: 2.5, exp: 20,  gold: 8,  pot: 0.08, re: 7 },
+    snake:  { name: '뱀',       mv: [1.7, 0.5], lv: 4,  hp: 32,  ac: 9,  hitB: 2,  dmg: [1, 4, 4],  sc: 0.7, aggro: 2.5, exp: 20,  gold: 8,  pot: 0.08, re: 7 },
     stray:  { name: '떠돌이 들개',   mv: [2.9, 1.0], lv: 5,  hp: 60,  ac: 8,  hitB: 3,  dmg: [1, 6, 3],  sc: 0.9, aggro: 3.0, exp: 40,  gold: 15, pot: 0.15, re: 9, elite: 1 },
-    boar:   { name: '숲 멧돼지',     mv: [2.8, 0.7], lv: 11, hp: 87,  ac: 5,  hitB: 4,  dmg: [1, 6, 5],  sc: 1,   aggro: 2.5, exp: 70,  gold: 19, pot: 0.15, re: 8 },
+    boar:   { name: '멧돼지',     mv: [2.8, 0.7], lv: 11, hp: 87,  ac: 5,  hitB: 4,  dmg: [1, 6, 5],  sc: 1,   aggro: 2.5, exp: 70,  gold: 19, pot: 0.15, re: 8 },
     treant: { name: '나무 정령',     mv: [1.4, 0.35], lv: 13, hp: 110, ac: 4,  hitB: 5,  dmg: [2, 6, 5],  sc: 1.4, aggro: 2.5, exp: 110, gold: 26, pot: 0.2,  re: 10 },
     spider: { name: '숲 거미',       mv: [2.5, 0.8], lv: 14, hp: 54,  ac: 8,  hitB: 6,  dmg: [1, 6, 8],  sc: 0.9, aggro: 3.2, exp: 95,  gold: 24, pot: 0.15, re: 8 },
-    wscout: { name: '늑대인간 정찰병', mv: [3.2, 1.0], lv: 15, hp: 118, ac: 5, hitB: 7, dmg: [2, 6, 7],  sc: 1.3, aggro: 3.5, exp: 180, gold: 45, pot: 0.3,  re: 12, elite: 1 },
+    wscout: { name: '늑대인간', mv: [3.2, 1.0], lv: 15, hp: 118, ac: 5, hitB: 7, dmg: [2, 6, 7],  sc: 1.3, aggro: 3.5, exp: 180, gold: 45, pot: 0.3,  re: 12, elite: 1 },
     hdog:   { name: '굶주린 들개',   mv: [3.1, 1.0], lv: 31, hp: 144, ac: 6,  hitB: 12, dmg: [2, 6, 14], sc: 1,   aggro: 3.4, exp: 420, gold: 75, pot: 0.25, re: 9 },
     fboar:  { name: '들판 멧돼지',   mv: [2.9, 0.7], lv: 32, hp: 278, ac: 3,  hitB: 12, dmg: [2, 6, 12], sc: 1.1, aggro: 3.0, exp: 470, gold: 80, pot: 0.25, re: 9 },
     bear:   { name: '굶주린 곰',     mv: [2.6, 0.6], lv: 33, hp: 285, ac: 2,  hitB: 13, dmg: [2, 8, 14], sc: 1.4, aggro: 3.0, exp: 520, gold: 90, pot: 0.3,  re: 11 },
@@ -91,7 +91,7 @@
     // 해안 모래밭 (Lv1~5, 비선공): the crab is armoured and slow, the gull frail and quick, the sea turtle a slow heavy shell
     crab:   { name: '모래 게',       mv: [1.7, 0.6], lv: 1,  hp: 30,  ac: 7,  hitB: 0,  dmg: [1, 3, 1],  sc: 0.7, aggro: 0,   exp: 9,   gold: 4,  pot: 0.05, re: 6 },
     gull:   { name: '갈매기',        mv: [3.6, 1.6], lv: 3,  hp: 22,  ac: 10, hitB: 2,  dmg: [1, 4, 2],  sc: 0.7, aggro: 0,   exp: 14,  gold: 6,  pot: 0.06, re: 7 },
-    turtle: { name: '성난 바다거북', mv: [1.2, 0.35], lv: 5, hp: 88,  ac: 4,  hitB: 2,  dmg: [1, 6, 3],  sc: 1.3, aggro: 0,   exp: 44,  gold: 16, pot: 0.12, re: 10 },
+    turtle: { name: '바다거북이', mv: [1.2, 0.35], lv: 5, hp: 88,  ac: 4,  hitB: 2,  dmg: [1, 6, 3],  sc: 1.3, aggro: 0,   exp: 44,  gold: 16, pot: 0.12, re: 10 },
     // 언덕 목초지 (Lv1~5, 비선공): sheep graze in flocks and bolt, the fox is quick and frail, the old ram a slow hard head
     sheep:  { name: '들양',          mv: [2.4, 0.7], lv: 1,  hp: 28,  ac: 10, hitB: 0,  dmg: [1, 3, 1],  sc: 0.9, aggro: 0,   exp: 8,   gold: 4,  pot: 0.05, re: 6 },
     fox:    { name: '들여우',        mv: [3.5, 1.2], lv: 3,  hp: 26,  ac: 9,  hitB: 2,  dmg: [1, 4, 2],  sc: 0.8, aggro: 0,   exp: 15,  gold: 6,  pot: 0.06, re: 7 },
@@ -99,7 +99,7 @@
     // 풍차 들판 (Lv5~10): the scarecrow golem is slow and tough, the crow quick and frail, the grain-thief goblin attacks first
     golem:  { name: '허수아비 골렘',   mv: [1.5, 0.45], lv: 5, hp: 84, ac: 4,  hitB: 2,  dmg: [1, 6, 3],  sc: 1.1, aggro: 0,   exp: 44,  gold: 16, pot: 0.12, re: 10 },
     crow:   { name: '들판 까마귀',     mv: [3.9, 1.7], lv: 8,  hp: 58,  ac: 8,  hitB: 3,  dmg: [1, 4, 6],  sc: 0.7, aggro: 0,   exp: 68,  gold: 15, pot: 0.1,  re: 8 },
-    gob:    { name: '곡식 도둑 고블린', mv: [3.0, 1.0], lv: 10, hp: 82, ac: 8, hitB: 4,  dmg: [1, 6, 4],  sc: 0.9, aggro: 3.0, exp: 90,  gold: 22, pot: 0.15, re: 9 },
+    gob:    { name: '도둑 고블린', mv: [3.0, 1.0], lv: 10, hp: 82, ac: 8, hitB: 4,  dmg: [1, 6, 4],  sc: 0.9, aggro: 3.0, exp: 90,  gold: 22, pot: 0.15, re: 9 },
     boss:   { name: '잿빛 송곳니', mv: [3.4, 0.8], lv: 25, hp: 1200, ac: -6, hitB: 10, dmg: [3, 8, 8],  sc: 1.4, aggro: 4.2, exp: 1500, gold: [1500, 2600], pot: 1,    re: 60, boss: 1,
       drops: { scrA: 1, scrW: 1 } },   // 확정: 방어구 · 무기 강화 주문서 한 장씩. 잡으면 다음 출몰 시각(하루 두 번)까지 나오지 않는다 (re는 쓰지 않음)
   };

@@ -416,7 +416,7 @@
   }
  },
  "snake_grass": {
-  "name": "풀숲 뱀",
+  "name": "뱀",
   "dir": "mobs/snake_grass/",
   "port": "mobs/snake_grass/port.webp",
   "scale": 1.0,
@@ -498,7 +498,7 @@
   }
  },
  "boar_forest": {
-  "name": "숲 멧돼지",
+  "name": "멧돼지",
   "dir": "mobs/boar_forest/",
   "port": "mobs/boar_forest/port.webp",
   "scale": 1.0,
@@ -1079,7 +1079,7 @@
   }
  },
  "turtle_sea": {
-  "name": "성난 바다거북",
+  "name": "바다거북이",
   "dir": "mobs/turtle_sea/",
   "port": "mobs/turtle_sea/port.webp",
   "scale": 1.0,
@@ -1576,7 +1576,7 @@
   }
  },
  "goblin_thief": {
-  "name": "곡식 도둑 고블린",
+  "name": "도둑 고블린",
   "dir": "mobs/goblin_thief/",
   "port": "mobs/goblin_thief/port.webp",
   "scale": 1.0,
@@ -2319,7 +2319,7 @@
   }
  },
  "hound_three": {
-  "name": "세 머리 지옥견",
+  "name": "케르베로스",
   "dir": "mobs/hound_three/",
   "port": "mobs/hound_three/port.webp",
   "scale": 1.2,
@@ -3314,7 +3314,7 @@
   }
  },
  "toadfolk": {
-  "name": "배불뚝이 두꺼비족",
+  "name": "두꺼비족",
   "dir": "mobs/toadfolk/",
   "port": "mobs/toadfolk/port.webp",
   "scale": 1.2,
@@ -4893,7 +4893,7 @@
   }
  },
  "bandit_nomad": {
-  "name": "누더기 유랑 도적",
+  "name": "유랑 도적",
   "dir": "mobs/bandit_nomad/",
   "port": "mobs/bandit_nomad/port.webp",
   "scale": 1.0,
@@ -5059,7 +5059,7 @@
   }
  },
  "poacher": {
-  "name": "숲 밀렵꾼",
+  "name": "밀렵꾼",
   "dir": "mobs/poacher/",
   "port": "mobs/poacher/port.webp",
   "scale": 1.0,
@@ -5392,7 +5392,7 @@
   }
  },
  "werewolf": {
-  "name": "늑대인간 정찰병",
+  "name": "늑대인간",
   "dir": "mobs/werewolf/",
   "port": "mobs/werewolf/port.webp",
   "scale": 1.0,
@@ -5891,7 +5891,7 @@
   }
  },
  "gorgon_queen": {
-  "name": "뱀머리 여왕",
+  "name": "메두사",
   "dir": "mobs/gorgon_queen/",
   "port": "mobs/gorgon_queen/port.webp",
   "scale": 1.0,
@@ -6515,7 +6515,7 @@
   }
  },
  "bone_tyrant": {
-  "name": "뼈 폭군",
+  "name": "해골 폭군",
   "dir": "mobs/bone_tyrant/",
   "port": "mobs/bone_tyrant/port.webp",
   "scale": 1.2,
@@ -9303,7 +9303,7 @@
   }
  },
  "hydra_young": {
-  "name": "어린 히드라",
+  "name": "히드라",
   "dir": "mobs/hydra_young/",
   "port": "mobs/hydra_young/port.webp",
   "scale": 1.2,
