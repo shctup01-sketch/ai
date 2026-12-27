@@ -4996,18 +4996,20 @@ function drawHero(e) { e = e || P; if (e.mo0) { if (e.mor || e.sh || !MT[e.mo0])
 /* a monster standing behind a tree, a rock or a wall: its silhouette shows through, in one flat colour and only over the part that is hidden.
    The flat shape of each animation frame (without the soft ground shadow baked into the picture) is made once and kept,
    the ones used last, up to 24 MB of them. (Eighty to a sheet, all thrown away at the eighty-first, were too few for a monster that turns every way: half and more were made over and over) */
-const MSILC = new Map(); let MSIL = null, MSILB = 0, MSILN = 0;
+const MSILC = new Map(); let MSILB = 0, MSILN = 0;
 function mobSil(m, O) { const b = m.bl; if (!b || !b[0] || !b[0].width) return; const [im, sx0, sy0, sw, sh, dx, dy, dw, dh] = b; if (sw < 2 || sh < 2) return;
+  /* only the pieces that reach into its own picture (in a dungeon two in three of those round about do not); none: nothing of it is hidden */
+  const e2 = 2 / K; O = O.filter(o => o.x1 > dx - e2 && o.x0 < dx + dw + e2 && o.y1 > dy - e2 && o.y0 < dy + dh + e2); if (!O.length) return;
   const key = (im.sid || (im.sid = ++MSILN)) + ',' + sx0 + ',' + sy0; let sil = MSILC.get(key); if (sil) { MSILC.delete(key); MSILC.set(key, sil); }
   if (!sil) { sil = document.createElement('canvas'); sil.src = im; sil.width = sw; sil.height = sh; const x = sil.getContext('2d', { willReadFrequently: true }); x.drawImage(im, sx0, sy0, sw, sh, 0, 0, sw, sh);
-    try { const D = x.getImageData(0, 0, sw, sh), d = D.data; for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 170) d[i + 3] = 0; else { d[i] = 255; d[i + 1] = 122; d[i + 2] = 92; d[i + 3] = 255; } } x.putImageData(D, 0, 0); } catch (e) { return; }
+    try { const D = x.getImageData(0, 0, sw, sh), d = new Uint32Array(D.data.buffer); for (let i = 0; i < d.length; i++) d[i] = d[i] >>> 24 < 170 ? 0 : 0xff5c7aff; /* a point at a time: 255, 122, 92 */ x.putImageData(D, 0, 0); } catch (e) { return; }
     MSILC.set(key, sil); MSILB += sw * sh * 4; for (const [k, o] of MSILC) { if (MSILB <= 24e6 || o === sil) break; MSILC.delete(k); MSILB -= o.width * o.height * 4; } }
   /* the masked shape is kept per monster and made again only when its frame, its place or what stands in front of it changes: a monster at rest behind a tree costs one picture a frame */
   const pw = Math.ceil(dw * K) + 2, ph = Math.ceil(dh * K) + 2; let c = m.sl; const same = c && c.sil === sil && c.dx === dx && c.dy === dy && c.k === K && c.O.length === O.length && c.O.every((o, i) => o === O[i]) && !O.some(o => o.an);
-  if (!same) { if (!c) c = m.sl = { cv: document.createElement('canvas') }; c.sil = sil; c.dx = dx; c.dy = dy; c.k = K; c.O = O.slice(); const a = c.cv; if (a.width !== pw || a.height !== ph) { a.width = pw; a.height = ph; } if (!MSIL) MSIL = document.createElement('canvas'); const mk = MSIL; if (mk.width < pw || mk.height < ph) { mk.width = Math.max(mk.width, pw); mk.height = Math.max(mk.height, ph); }
-    const x = a.getContext('2d'), y = mk.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, pw, ph); x.imageSmoothingEnabled = true; x.drawImage(sil, 0, 0, sw, sh, 1, 1, dw * K, dh * K);
-    y.setTransform(1, 0, 0, 1, 0, 0); y.globalAlpha = 1; y.clearRect(0, 0, pw, ph); y.setTransform(K, 0, 0, K, -(dx * K - 1), -(dy * K - 1)); y.imageSmoothingEnabled = false; for (const o of O) drawSp(o, y, 1); y.setTransform(1, 0, 0, 1, 0, 0); y.globalAlpha = 1;
-    x.globalCompositeOperation = 'destination-in'; x.drawImage(mk, 0, 0, pw, ph, 0, 0, pw, ph); x.globalCompositeOperation = 'source-over'; }
+  if (!same) { if (!c) c = m.sl = { cv: document.createElement('canvas') }; c.sil = sil; c.dx = dx; c.dy = dy; c.k = K; c.O = O; const a = c.cv; if (a.width !== pw || a.height !== ph) { a.width = pw; a.height = ph; }
+    /* what stands in front is laid down first, then the shape only where that is (it used to take a second canvas and a copy of it) */
+    const x = a.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, pw, ph); x.setTransform(K, 0, 0, K, -(dx * K - 1), -(dy * K - 1)); x.imageSmoothingEnabled = false; for (const o of O) drawSp(o, x, 1);
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.imageSmoothingEnabled = true; x.globalCompositeOperation = 'source-in'; x.drawImage(sil, 0, 0, sw, sh, 1, 1, dw * K, dh * K); x.globalCompositeOperation = 'source-over'; }
   const ga = g.globalAlpha, sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.globalAlpha = m === P.target ? 0.62 : 0.46; g.drawImage(c.cv, 0, 0, pw, ph, dx - 1 / K, dy - 1 / K, pw / K, ph / K); g.globalAlpha = ga; g.imageSmoothingEnabled = sm; }
 // hero seen through a building or tree: a light rim around the silhouette plus the body at partial opacity
 let GH = null, GA = 0;
