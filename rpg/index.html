@@ -4785,7 +4785,7 @@ const bmOld = im => { if (im.bm && clock - im.bu > 8) { im.bm.close(); im.bm = n
 function releasePages() { for (const k in TILES) { if (clock - (TILES[k].u || 0) > 40) { imDrop(TILES[k]); delete TILES[k]; } else bmOld(TILES[k]); }
   for (let i = 0; i < PG.length; i++) { if (PG[i] && clock - (PGT[i] || 0) > 40) { imDrop(PG[i]); PG[i] = null; } else if (PG[i]) bmOld(PG[i]); if (PGA[i] && clock - PGA[i].u > 120) PGA[i] = null; }
   for (const [k, t] of TXM) if (clock - t.u > 20) { t.dead = 1; shut(t.im); TXM.delete(k); }
-  for (const L of [mobs, npcs]) for (const e of L) if (e.cov && clock - e.cov.u > 3) { shut(e.cov.im); e.cov = null; } }
+  for (const L of [mobs, npcs]) for (const e of L) if (e.cov && clock - e.cov.u > 3) { shut(e.cov.im); e.cov = null; } for (const o of others) if (o.pcov && clock - o.cu > 3) pcovOff(o); }
 // What is drawn anew every frame (the things standing in front of a walker, doors) used to be cut straight from the atlas pages: a phone then has to keep
 // every page touched (16 MB each in the town, six of them around the square) on its GPU. Each such sprite is cut out once into its own small picture
 // instead, shared by every copy of that prop; the pages are needed only while the ground chunks are painted and are let go afterwards.
@@ -4927,7 +4927,12 @@ function draw() {
       else { const a = m.dead ? (MT[m.type] && MT[m.type].dragon ? +(m.deadT < DDT.end) : Math.max(0, Math.min(1, (4 - m.deadT) / 1.5))) : 1 - (m.spawnT || 0); if (a <= 0) continue; if (m.elite && !m.dead) { const X = sx(m.x), Y = sy(m.z, 0), rr = 0.62 * m.sc * PPM * (1 + Math.sin(clock * 4 + m.home[0]) * 0.06); g.save(); g.globalAlpha = 0.55 * a; g.strokeStyle = '#ffc94a'; g.lineWidth = 2; g.beginPath(); g.ellipse(X, Y, rr, rr * SP, 0, 0, 6.283); g.stroke(); g.restore(); } if (m.sum) drawFxBack(kx, ky, m); R = drawMob(m, a); } }
     // every static run in front of this one, drawn again over it, clipped to its rect (snapped to device pixels so the clip edge stays hard)
     if (R[1] < cam.x || R[0] > cam.x + VW || R[3] < cam.y || R[2] > cam.y + VH) continue;
-    const O = it.o ? coverRuns(query(R[0], R[1], R[2], R[3], it.z, 1), R) : query(R[0], R[1], R[2], R[3], it.z, 1); if (!O.length) continue;
+    const o1 = it.o; let O;
+    if (o1) {   /* another player who stands still: what lies over them is looked for again only every sixteenth frame, and after a third of a second drawn as one picture (a crowd at rest in the village was hundreds of single pieces a frame) */
+      if (o1.cx !== o1.x || o1.cz !== o1.z || o1.ck !== K || o1.cs !== ARR || o1.ci !== INSIDE) { o1.cx = o1.x; o1.cz = o1.z; o1.ck = K; o1.cs = ARR; o1.ci = INSIDE; o1.cO = null; pcovOff(o1); }
+      if (!o1.cO || !((fno + o1.id) & 15)) { const n = coverRuns(query(R[0], R[1], R[2], R[3], it.z, 1), R), w = o1.cO; if (w && (n.length !== w.length || !n.every((v, i) => v === w[i]))) pcovOff(o1); o1.cO = n; }
+      O = o1.cO; if (!O.length) continue; if (pcovDraw(o1, O, R)) continue; }
+    else { O = query(R[0], R[1], R[2], R[3], it.z, 1); if (!O.length) continue; }
     const ca = Math.floor(R[0] * K), cb = Math.floor(R[2] * K), cw = Math.ceil(R[1] * K) - ca, ch = Math.ceil(R[3] * K) - cb, cx0 = ca / K, cy0 = cb / K, ent = it.n || it.m || (it.me ? P : null); let cc = null;
     // a villager at his stall, a monster at rest, the hero swinging on the spot: the same cover every frame
     // the cover snapshot is taken over the rect padded by a third on each side and keyed by the exact list of statics in front (O), so a monster
@@ -4947,6 +4952,14 @@ function draw() {
   drawNight();
   drawFx();
 }
+// what stands in front of another player at rest, as one picture cut to where the pieces are (at most 24 MB of them all together)
+let PCOVB = 0;
+function pcovOff(o) { o.cn = 0; const c = o.pcov; if (c) { PCOVB -= c.w * c.h * 4; shut(c.im); o.pcov = null; } }
+function pcovDraw(o, O, R) { let c = o.pcov; o.cu = clock;
+  if (!c) { if (++o.cn < 20 || covN <= 0 || PCOVB > 24e6) return false; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of O) { if (q.an) return false; if (q.x0 < x0) x0 = q.x0; if (q.x1 > x1) x1 = q.x1; if (q.y0 < y0) y0 = q.y0; if (q.y1 > y1) y1 = q.y1; }
+    const a = Math.max(Math.floor(R[0] * K), Math.floor(x0 * K) - 1), b = Math.max(Math.floor(R[2] * K), Math.floor(y0 * K) - 1), w = Math.min(Math.ceil(R[1] * K), Math.ceil(x1 * K) + 1) - a, h = Math.min(Math.ceil(R[3] * K), Math.ceil(y1 * K) + 1) - b; if (w < 1 || h < 1) return false;
+    covN--; let ok = true; const im = snap(w, h, x => { x.imageSmoothingEnabled = false; x.setTransform(K, 0, 0, K, -a, -b); for (const q of O) if (!drawSpR(q, R, x)) ok = false; }); if (!ok) { shut(im); o.cn = 0; return false; } c = o.pcov = { im, a, b, w, h }; PCOVB += w * h * 4; }
+  g.drawImage(c.im, c.a / K, c.b / K, c.w / K, c.h / K); return true; }
 const sprRect = (x, z, sc) => { const X = sx(x) - AX * sc, Y = sy(z) - AY * sc, D = CELL * sc; return [X, X + D, Y, Y + D]; };
 // ---- the hero: the paladin's HD sprite (256px cells, one sheet per animation, 8 direction rows) ----
 const HC = 192, HS = 1.3 * SZ.hero; // sheet cell size (light pixel-art pass: 3/4 of the 256px render, drawn without smoothing)
@@ -7204,7 +7217,7 @@ function livAnim(e, a) {
   if (n === 'death') { if (!e.dead) { e.dead = true; e.anim = 'death'; e.t = 0; } return; } if (e.dead) { e.dead = false; e.anim = 'idle'; e.t = 0; }
   if (n === e.anim && !(sw && (n === 'atk' || n === 'skill'))) return; e.anim = n; e.t = 0;
 }
-function livRemove(id) { const e = LIV.ents.get(id); if (!e) return; LIV.ents.delete(id); e.gone = true; e.dead = true; if (FT === e) FT = null; if (P.target === e) { P.target = null; P.engage = false; } if (PV.sel === e) pvBar(null); const i = others.indexOf(e); if (i >= 0) { others[i] = others[others.length - 1]; others.pop(); } }
+function livRemove(id) { const e = LIV.ents.get(id); if (!e) return; LIV.ents.delete(id); pcovOff(e); e.gone = true; e.dead = true; if (FT === e) FT = null; if (P.target === e) { P.target = null; P.engage = false; } if (PV.sel === e) pvBar(null); const i = others.indexOf(e); if (i >= 0) { others[i] = others[others.length - 1]; others.pop(); } }
 function livClear() { for (const id of [...LIV.ents.keys()]) livRemove(id); svmClear(); SVM.dfK = ''; }
 // ---- stage 3: the realm's monsters live on the server ('ok' says wild: 1). They come in the same 10 Hz snapshot as the players
 //   (ma [id, type, x, z, dir, anim, hp, max, flags] · mu [id, x, z, dir, anim, hp] · mr id). Nothing spawns or thinks here: the client
