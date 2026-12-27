@@ -41,7 +41,7 @@ $('lf').addEventListener('submit', async ev => {
   try { const r = await api('POST', 'login', b);
     if (r.enroll) { $('ekey').textContent = r.enroll.secret.replace(/(.{4})/g, '$1 ').trim(); $('enroll').hidden = false; $('lcl').hidden = false; $('lcode').focus(); return; }
     $('login').hidden = true; start();
-  } catch (e) { if (e.message === 'need_code') { $('lcl').hidden = false; $('lcode').focus(); } $('lerr').textContent = say(e.message); }
+  } catch (e) { if (e.message === 'need_code') { $('lcl').hidden = false; $('lcode').focus(); } $('lerr').textContent = e.message === 'bad_login' && $('lcl').hidden ? '아이디 또는 비밀번호가 맞지 않아요.' : say(e.message); }
 });
 $('out').addEventListener('click', async () => { try { await api('POST', 'logout', {}); } catch (e) { } showLogin(); });
 
@@ -199,7 +199,7 @@ $('skills').addEventListener('click', e => { const d = e.target.dataset.do, card
     async () => { await api('POST', d === 'reset' ? 'skills/reset' : 'skills/set', Object.assign({ key: k }, v)); delete skEd[k]; toast('바꿨어요.'); await skill(); }); });
 
 /* ---- 결제·설정 + 작업 기록 */
-const ACT = { 'server.reset': '시험 자료 초기화', 'trial.set': '시험 운영 설정 바꿈', 'account.delete': '게임 계정 지움', 'account.leave': '이용자 탈퇴', 'hero3d.put': '3D 캐릭터 파일 올림', 'hero3d.clear': '3D 캐릭터 파일 내림', 'account.password': '게임 계정 비밀번호 바꿈', login: '들어옴', 'login.fail': '로그인 실패', logout: '나감', 'admin.create': '관리자 추가', 'skill.set': '스킬 설정 바꿈', 'drop.schedule': '드랍 조정 예약', 'drop.apply': '드랍 조정 적용', 'drop.end': '드랍 조정 끝남', 'drop.revert': '드랍 조정 되돌림', 'event.schedule': '이벤트 예약', 'event.apply': '이벤트 시작', 'event.end': '이벤트 끝남', 'event.off': '이벤트 끔', 'alert.state': '이상 징후 처리', 'totp.enroll': '휴대폰 인증 연결', 'totp.reset': '휴대폰 인증 다시 연결하게 함', 'admin.delete': '관리자 삭제', 'admin.logout_all': '모든 기기에서 로그아웃', 'admin.password': '비밀번호 바꿈', 'admin.password.fail': '비밀번호 바꾸기 실패', 'alert.memo': '이상 징후 메모 고침', 'alert.reopen': '이상 징후 다시 열림' };
+const ACT = { 'server.reset': '시험 자료 초기화', 'trial.set': '시험 운영 설정 바꿈', 'account.delete': '게임 계정 지움', 'account.leave': '이용자 탈퇴', 'hero3d.put': '3D 캐릭터 파일 올림', 'hero3d.clear': '3D 캐릭터 파일 내림', 'account.password': '게임 계정 비밀번호 바꿈', login: '들어옴', 'login.fail': '로그인 실패', logout: '나감', 'admin.create': '관리자 추가', 'skill.set': '스킬 설정 바꿈', 'drop.schedule': '드랍 조정 예약', 'drop.apply': '드랍 조정 적용', 'drop.end': '드랍 조정 끝남', 'drop.revert': '드랍 조정 되돌림', 'event.schedule': '이벤트 예약', 'event.apply': '이벤트 시작', 'event.end': '이벤트 끝남', 'event.off': '이벤트 끔', 'alert.state': '이상 징후 처리', 'totp.enroll': '휴대폰 인증 연결', 'otp.off': '휴대폰 인증 끔', 'otp.on': '휴대폰 인증 켬', 'totp.reset': '휴대폰 인증 다시 연결하게 함', 'admin.delete': '관리자 삭제', 'admin.logout_all': '모든 기기에서 로그아웃', 'admin.password': '비밀번호 바꿈', 'admin.password.fail': '비밀번호 바꾸기 실패', 'alert.memo': '이상 징후 메모 고침', 'alert.reopen': '이상 징후 다시 열림' };
 async function pay() {
   const [S, A] = await Promise.all([api('GET', 'settings'), api('GET', 'audit')]), bad = S.rows.filter(r => r.bad);
   $('setwarn').innerHTML = bad.map(r => `<div class="alert r"><h3>${esc(r.name)}: ${esc(r.v)}</h3><p>${esc(r.why)}</p></div>`).join('');
@@ -243,11 +243,11 @@ $('df').addEventListener('submit', async e => { e.preventDefault(); $('derr').te
     async () => { try { await api('POST', 'accounts/delete', { id }); $('df').reset(); toast('계정을 지웠어요.'); await trial(); } catch (x) { if (x.message !== 'login') $('derr').textContent = say(x.message); } }); });
 
 async function access() {
-  await hero3d();
+  const no = !!me.otp_off; $('otpnew').hidden = no; $('otpli').textContent = no ? '휴대폰 인증은 지금 꺼져 있어요. 아이디와 비밀번호만으로 열려요.' : '비밀번호와 휴대폰 인증 숫자를 둘 다 넣어야 열려요.'; await hero3d();
   $('bootwarn').innerHTML = me.boot_left ? '<div class="alert r"><h3>처음 비밀번호가 서버 설정 파일에 아직 적혀 있어요</h3><p>지금은 아무 일도 하지 않지만, 남겨 둘 이유가 없어요. 아래에서 비밀번호를 바꾸고, 서버 설정 파일(/etc/draen.env)에서 ADMIN_BOOTSTRAP 줄을 지워 달라고 개발 담당에게 말해 주세요.</p></div>' : '';
   if (me.role !== 'owner') { $('admins').innerHTML = `<p>지금 들어온 사람: <b>${esc(me.id)}</b> (${ROLE[me.role]})</p><p class="sample">관리자 목록은 총괄만 볼 수 있어요.</p>`; return; }
   const A = await api('GET', 'admins');
-  $('admins').innerHTML = `<table class="stack"><thead><tr><th>아이디</th><th>역할</th><th>휴대폰 인증</th><th>마지막 접속</th><th>관리</th></tr></thead><tbody>${A.rows.map(r => `<tr><td><b>${esc(r.id)}</b></td><td>${ROLE[r.role] || esc(r.role)}</td><td>${r.totp_ok ? pill('g', '연결됨') : pill('y', '아직 안 함')}</td><td>${when(r.last_login)}</td><td><div class="btns flat"><button type="button" class="small" data-adm="logout" data-id="${esc(r.id)}">로그아웃시키기</button><button type="button" class="small" data-adm="otp" data-id="${esc(r.id)}">휴대폰 인증 다시</button>${r.id !== me.id ? `<button type="button" class="small" data-adm="remove" data-id="${esc(r.id)}">삭제</button>` : ''}</div></td></tr>`).join('')}</tbody></table>`; stack();
+  $('admins').innerHTML = `<table class="stack"><thead><tr><th>아이디</th><th>역할</th><th>휴대폰 인증</th><th>마지막 접속</th><th>관리</th></tr></thead><tbody>${A.rows.map(r => `<tr><td><b>${esc(r.id)}</b></td><td>${ROLE[r.role] || esc(r.role)}</td><td>${no ? pill('y', '꺼짐') : r.totp_ok ? pill('g', '연결됨') : pill('y', '아직 안 함')}</td><td>${when(r.last_login)}</td><td><div class="btns flat"><button type="button" class="small" data-adm="logout" data-id="${esc(r.id)}">로그아웃시키기</button>${no ? '' : `<button type="button" class="small" data-adm="otp" data-id="${esc(r.id)}">휴대폰 인증 다시</button>`}${r.id !== me.id ? `<button type="button" class="small" data-adm="remove" data-id="${esc(r.id)}">삭제</button>` : ''}</div></td></tr>`).join('')}</tbody></table>`; stack();
 }
 /* the 3D figures of the character screens: one bundle file, sent as it is (server/src/hero3d.js) */
 async function hero3d() { const r = await api('GET', 'hero3d'), own = me.role === 'owner'; $('h3i').innerHTML = `<p>${r.tag ? pill('g', '3D로 나와요') + ` 파일 ${r.n}개 · ${(r.bytes / 1e6).toFixed(1)}MB · ${when(r.at)}에 올림` : pill('n', '그림으로 나와요') + ' 아직 올린 파일이 없어요.'}</p>` + (own ? `<div class="btns"><button type="button" id="h3up">파일 올리기</button>${r.tag ? '<button type="button" class="small" id="h3no">내리고 그림으로</button>' : ''}</div><input type="file" id="h3f" accept=".h3" hidden><p id="h3m" role="status"></p>` : ''); }
@@ -259,7 +259,7 @@ document.addEventListener('change', async e => { if (e.target.id !== 'h3f' || !e
 $('af').addEventListener('submit', async e => { e.preventDefault(); $('aerr').textContent = '';
   try { await api('POST', 'admins', { id: $('aid').value.trim().toLowerCase(), pw: $('apw').value, role: $('arole').value }); $('af').reset(); toast('관리자를 추가했어요.'); await access(); } catch (x) { if (x.message !== 'login') $('aerr').textContent = say(x.message); } });
 
-const ADM = { logout: ['로그아웃시키기', id => [`${id}의 모든 기기 로그인이 바로 끊겨요.`, '비밀번호와 휴대폰 인증은 그대로예요.'], '로그아웃시켰어요.'], otp: ['휴대폰 인증 다시 연결', id => [`${id}의 휴대폰 인증이 지워지고 로그인이 모두 끊겨요.`, '다음에 들어올 때 인증 앱을 처음부터 다시 연결해야 해요.', '휴대폰을 잃어버렸거나 바꿨을 때 써요.'], '다음 로그인 때 다시 연결하게 했어요.'], remove: ['관리자 삭제', id => [`${id}는 더 이상 들어올 수 없어요.`, '그 사람이 한 일의 기록은 그대로 남아요.'], '삭제했어요.'] };
+const ADM = { logout: ['로그아웃시키기', id => [`${id}의 모든 기기 로그인이 바로 끊겨요.`, me.otp_off ? '비밀번호는 그대로예요.' : '비밀번호와 휴대폰 인증은 그대로예요.'], '로그아웃시켰어요.'], otp: ['휴대폰 인증 다시 연결', id => [`${id}의 휴대폰 인증이 지워지고 로그인이 모두 끊겨요.`, '다음에 들어올 때 인증 앱을 처음부터 다시 연결해야 해요.', '휴대폰을 잃어버렸거나 바꿨을 때 써요.'], '다음 로그인 때 다시 연결하게 했어요.'], remove: ['관리자 삭제', id => [`${id}는 더 이상 들어올 수 없어요.`, '그 사람이 한 일의 기록은 그대로 남아요.'], '삭제했어요.'] };
 $('admins').addEventListener('click', e => { const k = e.target.dataset.adm, id = e.target.dataset.id, A = ADM[k]; if (!A) return;
   confirmBox(`${A[0]}: ${id}`, A[1](id), '', A[0], async () => { await api('POST', 'admins/' + k, { id }); toast(A[2]); if (k !== 'remove' && id === me.id) return showLogin(); await access(); }); });
 $('pf').addEventListener('submit', async e => { e.preventDefault(); $('perr').textContent = ''; if ($('pnpw').value !== $('pnpw2').value) { $('perr').textContent = '새 비밀번호 두 칸이 서로 달라요.'; return; }
@@ -268,7 +268,7 @@ $('gf').addEventListener('submit', e => { e.preventDefault(); $('gerr').textCont
   if (pw !== $('gpw2').value) return no('새 비밀번호 두 칸이 서로 달라요.'); if (pw.length < 6 || !/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) return no('비밀번호는 영어와 숫자를 섞어 6자 이상이어야 해요.');
   confirmBox(`게임 계정 비밀번호 바꾸기: ${id}`, ['이 계정의 로그인이 모든 기기에서 바로 끊겨요.', '캐릭터와 아이템은 그대로예요.'], '바꾼 사실만 작업 기록에 남아요. 비밀번호는 남지 않아요.', '바꾸기',
     async () => { try { const r = await api('POST', 'accounts/password', { id, pw }); $('gf').reset(); toast(`비밀번호를 바꿨어요. (캐릭터 ${r.chars}명은 그대로)`); } catch (x) { if (x.message !== 'login') no(say(x.message)); } }); });
-$('outall').addEventListener('click', () => confirmBox('모든 기기에서 로그아웃', ['이 기기를 포함해 내 로그인이 모두 끊겨요.', '다시 들어오려면 비밀번호와 인증 숫자가 필요해요.'], '', '로그아웃', async () => { await api('POST', 'me/logout_all', {}); showLogin(); }));
+$('outall').addEventListener('click', () => confirmBox('모든 기기에서 로그아웃', ['이 기기를 포함해 내 로그인이 모두 끊겨요.', me.otp_off ? '다시 들어오려면 비밀번호가 필요해요.' : '다시 들어오려면 비밀번호와 인증 숫자가 필요해요.'], '', '로그아웃', async () => { await api('POST', 'me/logout_all', {}); showLogin(); }));
 
 /* narrow screens: each cell says which column it is */
 function stack() { for (const c of document.querySelectorAll('.stack td:not([data-l])')) { let i = 0, p = c; while ((p = p.previousElementSibling)) i += p.colSpan; const h = c.closest('table').rows[0].cells[i]; c.dataset.l = h ? h.textContent : ''; } }
