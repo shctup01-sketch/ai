@@ -5,14 +5,13 @@
 
 Two things a returning player pays for on every update, and a first visit on every map edge:
 1. Many small requests. Files that are always fetched together are joined into one pack (raw bytes back to back, no header):
-     mobs/<id>/0..N.webp            -> mobs/<id>.pak       (a monster's sheets: 5-6 requests -> 1; port.webp stays its own file, pages show it in <img>)
      world/g_K.webp d_K.png o_K.bin -> world/b_K.pak       (a 256 m block of the map or a dungeon floor: 3 -> 1)
      world/m_*.webp                 -> world/m.pak         (the ground materials of the open country: 8 -> 1)
      chars/<id>/0..6.webp, w_<it>_0..6.webp -> chars/<id>/b.pak, w_<it>_.pak (a hero's body sheets; each worn item's layers: 0 and 1, standing and
-                                     walking, which the game waits for) and bx.pak, w_<it>_x.pak (the rest)
+                                     walking, which the game waits for) and bx2.pak, w_<it>_x2.pak ... (the rest, a movement each: the blow comes first)
    The game reads pak.json and cuts a file out of its pack (index.html: blobOf). The packed originals are removed from the site copy, so the
    published site does not grow (GitHub Pages keeps a site under 1 GB).
-   The pictures of the map (town/t_*, town/a*, world/p*) and the town NPCs' strips stay single files: a screen shows some of them, and in packs it
+   The pictures of the map (town/t_*, town/a*, world/p*), the monsters' sheets and the town NPCs' strips stay single files: a screen shows some of them, and in packs it
    had to wait for the others as well (the first screen of the town: 7.5 MB of packs for 4.1 MB of pictures).
 2. Every file used to carry ?v=<build>, so each update re-downloaded every picture of the game. Now a pack carries the hash of its bytes and
    every other file the hash of its folder: an update only re-downloads what changed.
@@ -34,14 +33,6 @@ for f in ('town/grid.bin',):
 # the page and its scripts without their comments; if this cannot run, they are published as they are
 try: subprocess.run(['node', '--expose-internals', os.path.join(HERE, 'strip.js')] + [os.path.join(ROOT, f) for f in ('index.html', 'audio.js', 'codex.js', 'sw.js')], check=True, timeout=120)
 except Exception as e: print('::warning::comments stay in: %s' % e)
-
-mobs = json.load(open(os.path.join(ROOT, 'mobs/mobs.json')))
-for mid, m in mobs.items():
-    if not isinstance(m, dict) or m.get('split'): continue   # a split boss streams one direction at a time: packing it would load all of it
-    d = os.path.join(ROOT, 'mobs', mid)
-    if not os.path.isdir(d): continue
-    fs = sorted((f for f in os.listdir(d) if re.fullmatch(r'\d+\.webp', f)), key=lambda f: int(f.split('.')[0]))
-    if len(fs) > 1: groups['mobs/%s.pak' % mid] = ['mobs/%s/%s' % (mid, f) for f in fs]
 
 W = os.path.join(ROOT, 'world')
 for f in sorted(os.listdir(W)):
@@ -70,7 +61,7 @@ for f in sorted(os.listdir(W)):
         if 0 <= a[k] < len(WPS):
             for pg in pgs(WPS[a[k]]): use[pg].add(m.group(1))
 
-# a hero's sheets: the 7 body sheets (and the n-variant set) together, and each worn item's 7 layer sheets together.
+# a hero's sheets: the body's standing and walking sheets (and the n-variant set) together, each worn item's too; the other movements one by one.
 # the attack-motion variants (2st, n2th, w_<it>_2tw ...) stay loose: only the motion of the weapon in hand is ever fetched
 CH = json.load(open(os.path.join(ROOT, 'chars/chars.json')))
 for d in sorted({v['dir'].rstrip('/') for v in CH.values() if isinstance(v, dict) and v.get('dir')}):   # chars/<id>/, and kn/ (the first knight)
@@ -78,11 +69,11 @@ for d in sorted({v['dir'].rstrip('/') for v in CH.values() if isinstance(v, dict
     hg = collections.defaultdict(list)
     for f in sorted(os.listdir(os.path.join(ROOT, d))):
         m = re.fullmatch(r'(n?)(\d)\.webp', f) or re.fullmatch(r'(w_.+_n?)(\d)\.webp', f)
-        if m: hg['%s/%s%s.pak' % (d, m.group(1) or 'b', '' if int(m.group(2)) < 2 else 'x')].append((int(m.group(2)), '%s/%s' % (d, f)))
+        if m: hg['%s/%s%s.pak' % (d, m.group(1) or 'b', '' if int(m.group(2)) < 2 else 'x' + m.group(2))].append((int(m.group(2)), '%s/%s' % (d, f)))
         m = re.fullmatch(r'(\d)(th)\.webp', f)   # the druids' spear bodies: a full set of their own
-        if m: hg['%s/%s%s.pak' % (d, m.group(2), '' if int(m.group(1)) < 2 else 'x')].append((int(m.group(1)), '%s/%s' % (d, f)))
+        if m: hg['%s/%s%s.pak' % (d, m.group(2), '' if int(m.group(1)) < 2 else 'x' + m.group(1))].append((int(m.group(1)), '%s/%s' % (d, f)))
     for k, v in sorted(hg.items()):
-        if len(v) > 1: groups[k] = [f for _, f in sorted(v)]
+        groups[k] = [f for _, f in sorted(v)]
 
 man = {'p': {}, 'd': {}, 'l': {}, 'a': {}}; n0 = n1 = 0
 # the same bytes under two names (an archer's skill sheet is the shooting sheet; a monster that uses another's): published once
