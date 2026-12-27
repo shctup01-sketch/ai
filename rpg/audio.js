@@ -171,7 +171,12 @@
   const pts = (p, P, t, ex) => { p.cancelScheduledValues(t); p.setValueAtTime(ex ? Math.max(1e-4, P[0][1]) : P[0][1], t + P[0][0]); for (let i = 1; i < P.length; i++) ex ? p.exponentialRampToValueAtTime(Math.max(1e-4, P[i][1]), t + P[i][0]) : p.linearRampToValueAtTime(P[i][1], t + P[i][0]); };
   const WSC = {}; const shaper = k => WSC[k] || (WSC[k] = (() => { const n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(x * k) / Math.tanh(k); } return c; })());
   // output stage with an optional moving pan: o.pan (fixed) or o.pp [[t, pan], ...]
-  function out2(o, t, end) { const g = A.createGain(), p = A.createStereoPanner(); g.connect(p); p.connect(o.dst || SFX); if (o.pp) pts(p.pan, o.pp.map(([a, b]) => [a, Math.max(-1, Math.min(1, b + (o.pan || 0)))]), t); else p.pan.value = Math.max(-1, Math.min(1, o.pan || 0));
+  // the layers of one sound that lie in the same place and send as much into the hall go through one panner and one send (they add up to just the same;
+  // a shower of ice had a hundred of each, and a phone has to work every one of them through)
+  let WAY = new Map(), wayT = -1; const way = (pan, rev) => { if (wayT !== A.currentTime) { wayT = A.currentTime; WAY = new Map(); } const k = pan + '|' + (rev || 0); let p = WAY.get(k); if (p) return p;
+    p = A.createStereoPanner(); p.pan.value = pan; p.connect(SFX); if (rev) { const s = A.createGain(); s.gain.value = rev; p.connect(s); s.connect(REV); } WAY.set(k, p); return p; };
+  function out2(o, t, end) { const g = A.createGain(); if (!o.pp && !o.dst) { g.connect(way(Math.max(-1, Math.min(1, o.pan || 0)), o.rev)); pts(g.gain, o.g.map(([a, b]) => [a, b * o.v]), t, 1); return g; }
+    const p = A.createStereoPanner(); g.connect(p); p.connect(o.dst || SFX); if (o.pp) pts(p.pan, o.pp.map(([a, b]) => [a, Math.max(-1, Math.min(1, b + (o.pan || 0)))]), t); else p.pan.value = Math.max(-1, Math.min(1, o.pan || 0));
     if (o.rev) { const s = A.createGain(); s.gain.value = o.rev; p.connect(s); s.connect(REV); } pts(g.gain, o.g.map(([a, b]) => [a, b * o.v]), t, 1); return g; }
   // noise through a moving filter: {t, type, q, fp, g, v, pan|pp, rev, ws, rate, am:[hz, depth]}
   function nz(o) { const t = o.t || now(), end = o.g[o.g.length - 1][0], s = A.createBufferSource(); s.buffer = NZ; s.loop = true; s.playbackRate.value = o.rate || 1;
