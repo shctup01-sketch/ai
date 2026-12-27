@@ -7343,19 +7343,19 @@ function svmTick(dt) {
 }
 
 // a sheet per look (character + worn weapon layers), shared by everyone wearing it, let go 30 s after the last of them left
-const LSH = { px: 0, max: 0 };   /* the bytes all their sheets take, and up to where all of a look's sheets are fetched ahead */
+const LSH = { px: 0, max: 0, st: 0 };   /* the bytes all their sheets take, up to where all of a look's sheets are fetched ahead, and how many standing sheets are on their way */
 function livSheet(e) {
   const c = CHL && CHL[e.type]; if (!c) return; if (e.bk) { e.so = e.sh = null; e.skey = ''; e.ka = c.ka; return; }   /* in the book's shape (변신의 서) the body itself is never seen: its sheets are not fetched */ const k = e.skey = 'L|' + e.type + '|' + e.ly.join(); let s = SHEETS[k];
   if (!s) { s = SHEETS[k] = { ok: 0, im: [], use: [], go: [], seen: clock, k, L: compPlan(e.type, e.ly.length ? e.ly : wornItems(e.type, [])), ka: c.ka }; livRow(s, c.ka.idle.r); }
   e.so = s; if (s.ok === 6) { e.sh = s.im; e.ka = c.ka; }
 }
-/* one animation's sheet of a look. The standing one comes first; the others follow by themselves while there is room (LSH.max), and past that only when somebody wearing the look is
+/* one animation's sheet of a look. The standing one comes first; the others follow by themselves, behind the standing ones of everybody else (AHEAD: until that one is here they wear my own hero's body, which is worse than gliding a moment), while there is room (LSH.max), and past that only when somebody wearing the look is
    seen doing it (drawHero asks; for that moment the body is shown standing). A crowd in thirty different sets of gear used to hold 1.3 GB of unpacked pictures: more than a phone gives a page */
-function livRow(s, r) { if (s.go[r] || s.im[r]) return; s.go[r] = 1; s.use[r] = clock; s.L.one(r).then(bm => { s.go[r] = 0; if (SHEETS[s.k] !== s) { shut(bm); return; } s.im[r] = bm; LSH.px += bm.width * bm.height * 4;
-    if (s.ok !== 6) { s.ok = 6; for (const o of others) if (o.skey === s.k) { o.sh = s.im; o.ka = s.ka; } } livMore(s); }).catch(() => { setTimeout(() => { s.go[r] = 0; }, 3000); }); }
+function livRow(s, r, lo) { if (s.im[r]) return; const st = r === s.ka.idle.r; if (s.go[r]) { if (!lo && !LSH.st && NQ.w.size) for (const p of s.L.files(r)) hurry(p); return; } s.go[r] = 1; s.use[r] = clock; const ah = AHEAD; AHEAD = st || !lo && !LSH.st ? 0 : 1; const q = s.L.one(r); AHEAD = ah; if (st) { LSH.st++; const f = () => { LSH.st--; }; q.then(f, f); } q.then(bm => { s.go[r] = 0; if (SHEETS[s.k] !== s) { shut(bm); return; } s.im[r] = bm; LSH.px += bm.width * bm.height * 4;
+    if (s.ok !== 6) { s.ok = 6; for (const o of others) if (o.skey === s.k) { o.sh = s.im; o.ka = s.ka; } } livMore(s); }).catch(() => { setTimeout(() => { s.go[r] = 0; if (st && SHEETS[s.k] === s) livRow(s, r); /* nobody else asks for the first one again: they would go about in my own hero's body until they left */ }, 3000); }); }
 const mpPx = () => { let n = 0; for (const k in MIM) if (MIM[k].mp) for (const b of MIM[k].im) if (b) n += b.width * b.height * 4; return n; };   /* what the kinds that are only shapes take */
 function livRoom() { if (!LSH.max) LSH.max = (UI.pc ? 768 : 320) * 1048576; return LSH.px + mpPx() <= LSH.max; }
-function livMore(s) { if (!livRoom()) return; for (const r of s.L.rows) if (!s.im[r] && !s.go[r]) { livRow(s, r); return; } }
+function livMore(s) { if (!livRoom()) return; for (const r of s.L.rows) if (!s.im[r] && !s.go[r]) { livRow(s, r, 1); return; } }
 /* over the limit: sheets nobody has used for 12 s are let go (they come back from the device's own store when wanted) */
 function livTrim() { if (livRoom()) return; const L = []; for (const k in MIM) { const o = MIM[k]; if (o.mp) for (let r = 0; r < o.nr; r++) if (o.im[r] && r !== MOB[k].ka.idle.r && clock - (o.use[r] || 0) > 12) L.push([o.use[r] || 0, o, r]); } for (const k in SHEETS) { const s = SHEETS[k]; if (s.L) for (const r of s.L.rows) if (s.im[r] && r !== s.ka.idle.r && clock - (s.use[r] || 0) > 12) L.push([s.use[r] || 0, s, r]); }
   L.sort((a, b) => a[0] - b[0]); for (const [, s, r] of L) { if (livRoom()) return; const bm = s.im[r]; s.im[r] = undefined; if (s.L) LSH.px -= bm.width * bm.height * 4; else for (const tk in s.tint || {}) { shut(s.tint[tk][r]); s.tint[tk][r] = undefined; } shut(bm); } }
@@ -7463,7 +7463,7 @@ function compPlan(id, items) { const c = CHL[id], ns = c.ns && WPN && !items.som
   const mo = WPN && (WPN.items[items.find(it => (WPN.items[it] || {}).slot === 'main')] || {}).mo, mk = mo && ((WPN.chars[id] || {}).mo || {})[mo];
   const moR = r => mk && ((WPN.mo || {})[mo] || [2]).indexOf(r) >= 0, bodyF = r => moR(r) ? `${c.dir}${ns}${r}${mo}.webp` : `${c.dir}${ns}${r}.webp`, layF = (it, r, n2) => moR(r) && (WPN.items[it] || {}).slot === 'off' ? `${c.dir}w_${it}_${r}${mo}.webp` : `${c.dir}w_${it}_${n2}${r}.webp`;   // chars.json ns: nothing in the off hand -> the arm-down body (n0..n6) and the layers cut for it
   const iO = items.findIndex(it => (WPN.items[it] || {}).slot === 'off'), iM = items.findIndex(it => (WPN.items[it] || {}).slot === 'main');
-  return { rows: [0, 1, 2, 3, 4, 5, 6].filter(r => Object.values(c.ka).some(a => a.r === r)),   /* only sheets some animation uses: a ranger's skill is the shooting sheet (chars.json), so that one is not made twice */ one: r => { let ks = 0; if (moR(r)) { const k = typeof mk === 'object' ? mk[r] : mk; if (k && k !== 1) ks = k; }
+  return { rows: [0, 1, 2, 3, 4, 5, 6].filter(r => Object.values(c.ka).some(a => a.r === r)),   /* only sheets some animation uses: a ranger's skill is the shooting sheet (chars.json), so that one is not made twice */ files: r => [bodyF(r), ...items.map(it => layF(it, r, ns))], one: r => { let ks = 0; if (moR(r)) { const k = typeof mk === 'object' ? mk[r] : mk; if (k && k !== 1) ks = k; }
     return Promise.all([blobOf(bodyF(r)), ...items.map(it => blobOf(layF(it, r, ns)).catch(() => ns ? blobOf(layF(it, r, '')).catch(() => null) : null))]).then(B => compJob(B, { C: HC, iO, iM, U: !ns && !moR(r) && iO >= 0 && iM >= 0 && ((WPN.chars[id] || {}).under || {})[r] || null })).then(bm => { if (ks) bm.ks = ks; return bm; }); } }; }
 function compSheets(id, items) { const L = compPlan(id, items); return Promise.all(L.rows.map(L.one)).then(a => { const o = []; a.forEach((im, i) => { o[L.rows[i]] = im; }); return o; }); }
 /* one sheet put together (body, then what is worn) and trimmed. It reads every pixel of a sheet (up to 4.7 million), which used to stop the game each time a hero in new gear came

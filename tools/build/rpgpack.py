@@ -7,8 +7,8 @@ Two things a returning player pays for on every update, and a first visit on eve
 1. Many small requests. Files that are always fetched together are joined into one pack (raw bytes back to back, no header):
      world/g_K.webp d_K.png o_K.bin -> world/b_K.pak       (a 256 m block of the map or a dungeon floor: 3 -> 1)
      world/m_*.webp                 -> world/m.pak         (the ground materials of the open country: 8 -> 1)
-     chars/<id>/0..6.webp, w_<it>_0..6.webp -> chars/<id>/b.pak, w_<it>_.pak (a hero's body sheets; each worn item's layers: 0 and 1, standing and
-                                     walking, which the game waits for) and bx2.pak, w_<it>_x2.pak ... (the rest, a movement each: the blow comes first)
+     chars/<id>/0..6.webp, w_<it>_0..6.webp -> chars/<id>/b.pak, w_<it>_.pak (a hero's body sheets; each worn item's layers: 0, standing, which
+                                     everybody near is waited for with) and bx1.pak, w_<it>_x1.pak ... (the rest, a movement each)
    The game reads pak.json and cuts a file out of its pack (index.html: blobOf). The packed originals are removed from the site copy, so the
    published site does not grow (GitHub Pages keeps a site under 1 GB).
    The pictures of the map (town/t_*, town/a*, world/p*), the monsters' sheets and the town NPCs' strips stay single files: a screen shows some of them, and in packs it
@@ -61,7 +61,7 @@ for f in sorted(os.listdir(W)):
         if 0 <= a[k] < len(WPS):
             for pg in pgs(WPS[a[k]]): use[pg].add(m.group(1))
 
-# a hero's sheets: the body's standing and walking sheets (and the n-variant set) together, each worn item's too; the other movements one by one.
+# a hero's sheets (and the n-variant set), each worn item's too: a movement each, so that in a crowd everybody's standing sheet can come before anybody's walk.
 # the attack-motion variants (2st, n2th, w_<it>_2tw ...) stay loose: only the motion of the weapon in hand is ever fetched
 CH = json.load(open(os.path.join(ROOT, 'chars/chars.json')))
 for d in sorted({v['dir'].rstrip('/') for v in CH.values() if isinstance(v, dict) and v.get('dir')}):   # chars/<id>/, and kn/ (the first knight)
@@ -69,9 +69,9 @@ for d in sorted({v['dir'].rstrip('/') for v in CH.values() if isinstance(v, dict
     hg = collections.defaultdict(list)
     for f in sorted(os.listdir(os.path.join(ROOT, d))):
         m = re.fullmatch(r'(n?)(\d)\.webp', f) or re.fullmatch(r'(w_.+_n?)(\d)\.webp', f)
-        if m: hg['%s/%s%s.pak' % (d, m.group(1) or 'b', '' if int(m.group(2)) < 2 else 'x' + m.group(2))].append((int(m.group(2)), '%s/%s' % (d, f)))
+        if m: hg['%s/%s%s.pak' % (d, m.group(1) or 'b', '' if int(m.group(2)) < 1 else 'x' + m.group(2))].append((int(m.group(2)), '%s/%s' % (d, f)))
         m = re.fullmatch(r'(\d)(th)\.webp', f)   # the druids' spear bodies: a full set of their own
-        if m: hg['%s/%s%s.pak' % (d, m.group(2), '' if int(m.group(1)) < 2 else 'x' + m.group(1))].append((int(m.group(1)), '%s/%s' % (d, f)))
+        if m: hg['%s/%s%s.pak' % (d, m.group(2), '' if int(m.group(1)) < 1 else 'x' + m.group(1))].append((int(m.group(1)), '%s/%s' % (d, f)))
     for k, v in sorted(hg.items()):
         groups[k] = [f for _, f in sorted(v)]
 
