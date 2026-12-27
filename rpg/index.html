@@ -29,14 +29,14 @@
 /* The game is always seen lying down (landscape), however a phone is held. A page may turn the screen itself only in full screen, and a browser may refuse; so on a phone
    this page is only a frame: the game runs inside it (the same address, fr=1) and the frame is laid on its side while the screen stands upright. Inside, everything is a
    plain landscape page - sizes, touches, windows and scrolling need to know nothing of it. The frame also stays when the game reloads itself, so full screen (and with it
-   the turned screen) is not lost on the way from the character list into the game. A computer with a mouse never gets the frame. */
+   the turned screen) is not lost on the way from the character list into the game. A computer with a mouse gets the frame for that last reason alone: it is never turned there. */
 (function () {
   var W = window, D = document, up = null; try { if (W.parent !== W && W.parent.__SH) up = W.parent.__SH; } catch (e) {}
   if (up) { W.__HOST = W.parent; up.game(W); return; }
   W.__HOST = W; if (W.parent !== W) return;
   var q = new URLSearchParams(location.search), ui = null; try { ui = q.get('ui') || localStorage.getItem('rpg-ui'); } catch (e) {}
   var mm = function (m) { try { return matchMedia(m).matches; } catch (e) { return false; } }, small = navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 600;
-  if (!(ui === 'mobile' || small || !mm('(hover: hover) and (pointer: fine)')) || q.has('fr')) return;
+  if (q.has('fr')) return; var mouse = !small && mm('(hover: hover) and (pointer: fine)');
   var app = mm('(display-mode: standalone), (display-mode: fullscreen)') || !!navigator.standalone, ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   try { if (ios && !navigator.standalone && q.get('server')) { var l = D.querySelector('link[rel="manifest"]'); if (l) l.remove(); } } catch (e) {}   /* an iPhone's shortcut keeps the address as it is only without a manifest */
   /* the rest of this page is not for here: it is read to its end as dead text (so the browser sees a page that loaded, and can offer the home-screen shortcut) and thrown away */
@@ -47,10 +47,11 @@
   var fw = 0, fh = 0, rot = false, G = null, last = '';
   /* the field being typed in (inside the game), if any */
   var field = function () { try { var a = G && G.document.activeElement; return a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(checkbox|radio|range|button|submit)$/.test(a.type) ? a : null; } catch (e) { return null; } };
+  var desk = function () { if (!mouse) return false; try { if (G && G.document.body) return G.document.body.classList.contains('pc'); } catch (e) {} return ui !== 'mobile'; };
   function fit() {
     var w = W.innerWidth, h = W.innerHeight, a = field(), vv = W.visualViewport; if (!w || !h) return;
     if (!(a && w === fw && h < fh)) { fw = w; fh = h; }   /* a keyboard that makes the page shorter does not turn or squeeze the game */
-    rot = fh > fw; var dy = 0, gw = rot ? fh : fw, gh = rot ? fw : fh;
+    rot = fh > fw && !desk(); var dy = 0, gw = rot ? fh : fw, gh = rot ? fw : fh;
     if (a) { var top = vv ? vv.offsetTop : 0, bot = Math.min(h, top + (vv ? vv.height : h)); if (bot - top < fh - 80) { var b = a.getBoundingClientRect(), y0 = rot ? b.left : b.top, y1 = rot ? b.right : b.bottom; if (y1 + 12 > bot) dy = bot - 12 - y1; if (y0 + dy < top + 8) dy = top + 8 - y0; } }   /* the field is kept in the part of the screen the keyboard leaves free */
     var k = [gw, gh, rot, Math.round(dy)].join(); if (k !== last) { last = k; F.style.width = gw + 'px'; F.style.height = gh + 'px'; F.style.transform = (rot ? 'translate(' + fw + 'px,' + dy + 'px) rotate(90deg)' : dy ? 'translate(0,' + dy + 'px)' : 'none'); }
     safe();
@@ -63,6 +64,7 @@
   W.addEventListener('appinstalled', function () { SH.ev = null; SH.app = true; try { if (G && G.__inst) G.__inst(null); } catch (x) {} });
   ['resize', 'orientationchange', 'pageshow', 'focus'].forEach(function (n) { W.addEventListener(n, soon); }); ['visibilitychange', 'fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) { D.addEventListener(n, soon); });
   if (W.visualViewport) { W.visualViewport.addEventListener('resize', fit); W.visualViewport.addEventListener('scroll', fit); }
+  if (mouse) { var key = function () { try { if (G && D.activeElement !== F) G.focus(); } catch (e) {} }; W.addEventListener('focus', key); F.addEventListener('load', function () { if (D.hasFocus()) { F.focus(); key(); } fit(); }); }   /* the keys go to the game */
   q.set('fr', '1'); fit(); F.src = location.pathname + '?' + q.toString() + location.hash; B.insertBefore(F, B.firstChild);
 })();
 </script>
@@ -1434,12 +1436,14 @@ if (!S.cv) { S.gem = Math.round((S.gem || 0) * 10); S.cv = 1; }
 const HW = window.__HOST || window, HD = HW.document, onHost = (o, ev, f) => { o.addEventListener(ev, f); if (HW !== window) addEventListener('pagehide', () => o.removeEventListener(ev, f)); };   /* the outer page when the game runs in its frame (see the top of this file) */
 /* Full screen. Chrome says so itself each time a page asks for it ("... to exit full screen, drag from the top"): a page cannot switch that off, only ask less often.
    - opened as an installed app (FS.app) the screen is the app's own: it is never asked for, so nothing is said;
+   - on a computer (UI.pc) the first click or key asks for it, in a tab and in the installed app alike (a computer opens that in a window with a title bar);
    - in a browser tab it is asked for once, at the first touch, and again only after the game was left for another app (the browser ends full screen then).
      Someone who ends it on purpose is not pulled back; the settings turn it on again. FSM outlives the game's own reloads (it sits on the outer page). */
 const FSM = HW.__FSM = HW.__FSM || { left: 0, vis: 0, said: 0 };
 const FS = { app: HW.__SH ? HW.__SH.own : !!(matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches && !HD.fullscreenElement || navigator.standalone), busy: 0,
   own: () => { try { return FS.app && HW.matchMedia('(display-mode: fullscreen)').matches && !FS.on(); } catch (e) { return false; } },   /* the installed app fills the screen by itself */
   on: () => !!(HD.fullscreenElement || HD.webkitFullscreenElement),
+  keep() { if (UI.pc) try { FSM.left ? sessionStorage.setItem('rpg-fsx', '1') : sessionStorage.removeItem('rpg-fsx'); } catch (e) { } },   /* left on purpose: also after the tab is loaded anew */
   want() { try { return localStorage.getItem('rpg-fs') !== '0'; } catch (e) { return true; } },
   toggle(quiet) { const el = HD.documentElement, no = () => { if (!quiet) toast('이 브라우저는 전체 화면을 지원하지 않습니다'); };
     if (!quiet && FS.own()) return toast('앱으로 열려 있어서 늘 전체 화면이에요');
@@ -1447,16 +1451,27 @@ const FS = { app: HW.__SH ? HW.__SH.own : !!(matchMedia('(display-mode: standalo
     if (FS.on()) { const x = HD.exitFullscreen || HD.webkitExitFullscreen; if (x) x.call(HD); return; }
     const r = el.requestFullscreen || el.webkitRequestFullscreen; if (!r) return no();
     const end = () => { FS.busy = 0; }; FS.busy = 1; setTimeout(end, 3000);   /* a tap is a touchend and a click: one asking, not two */
-    try { Promise.resolve(r.call(el, { navigationUI: 'hide' })).then(() => { end(); FS.lock(); }).catch(() => { end(); no(); }); } catch (e) { end(); no(); } },
+    try { Promise.resolve(r.call(el, { navigationUI: 'hide' })).then(() => { end(); FS.lock(); FS.esc(); }).catch(() => { end(); no(); }); } catch (e) { end(); no(); } },
   /* a phone: the screen is held in landscape where the browser allows it (in full screen, or as an installed app); where it does not, the frame around the game lies on its side */
   lock() { try { const o = HW.screen.orientation; if (o && o.lock && !UI.pc) o.lock('landscape').catch(() => { }); } catch (e) { } },
+  /* a computer: Esc also closes the game's windows. Where the browser lets a page have that key without asking the player first, it stays the game's (held down, it still ends full screen) */
+  esc() { try { const N = HW.navigator, k = N.keyboard; if (!UI.pc || !k || !k.lock) return; const go = () => { if (FS.on()) k.lock(['Escape']).catch(() => { }); }; N.permissions.query({ name: 'keyboard-lock' }).then(p => { if (p.state === 'granted') go(); }, go); } catch (e) { } },
+  filled: () => { try { return FS.on() || HW.matchMedia('(display-mode: fullscreen)').matches; } catch (e) { return FS.on(); } },   /* also by the browser's own F11 */
+  /* something Esc would close is open */
+  win: () => { const v = i => { const o = document.getElementById(i); return !!o && !o.hidden; }, m = document.getElementById('modal'), a = document.activeElement; return !!m && m.classList.contains('on') || WM.on || v('ovN') || v('ovL') || !!a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !a.closest('#gate'); },
+  pc(e) { if (!UI.pc || FS.busy || FSM.left || !FS.want() || FS.filled() || e.target.closest && e.target.closest('[data-a="fs"], #inst, a[target], input[type="file"], select')) return; FS.toggle(true); },
   tall: () => { try { return HW.innerHeight > HW.innerWidth; } catch (e) { return false; } } };
 for (const ev of ['click', 'touchend']) addEventListener(ev, e => { if (UI.pc) return; if (FS.on() || FS.app) { if (FS.tall()) FS.lock(); return; } if (FS.busy || FSM.left || !FS.want() || (e.target.closest && e.target.closest('[data-a="fs"], #inst'))) return; FS.toggle(true); }, { capture: true, passive: true });
+addEventListener('click', e => FS.pc(e), { capture: true, passive: true });
+addEventListener('keydown', e => { if (e.key === 'Escape') { if (e.isTrusted && UI.pc) FSM.win = FS.win() ? Date.now() : 0; return; }
+  if (e.repeat || e.isComposing || e.keyCode === 229 || e.ctrlKey || e.altKey || e.metaKey || !(e.key && e.key.length === 1 || /^(Enter|Arrow)/.test(e.key))) return; FS.pc(e); }, { capture: true, passive: true });   /* not in the middle of a Korean letter, not the browser's own keys */
 addEventListener('load', () => FS.lock()); try { onHost(HW.screen.orientation, 'change', () => FS.lock()); } catch (e) { }
 onHost(HD, 'visibilitychange', () => { const t = Date.now(); if (HD.hidden) { if (t - FSM.left < 1500) FSM.left = 0; } else FSM.vis = t; });
-for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) onHost(HD, ev, () => { if (FS.on()) FSM.left = 0; else if (!HD.hidden && Date.now() - FSM.vis > 1500 && !UI.pc && FS.want()) { FSM.left = Date.now(); setTimeout(() => { if (FSM.left && !FSM.said && !FS.on() && !HD.hidden) { FSM.said = 1; toast('전체 화면은 설정에서 다시 켤 수 있어요'); } }, 1600); } const d = document.getElementById('dlg'); if (d && d.querySelector('[data-a="fs"]')) d.querySelector('[data-a="fs"]').textContent = FS.on() || FS.own() ? '켜짐' : '꺼짐'; });
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) onHost(HD, ev, () => { if (FS.on()) FSM.left = 0; else if (UI.pc && (FS.win() || Date.now() - (FSM.win || 0) < 800)) { FSM.win = 0; if (FS.win()) (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); }   /* that Esc was meant for the open window: it closes, and the next click or key fills the screen again */
+  else if (!HD.hidden && Date.now() - FSM.vis > 1500 && FS.want()) { FSM.left = Date.now(); if (UI.pc) setTimeout(() => { if (FSM.left && !FS.on() && !HD.hasFocus()) { FSM.left = 0; FS.keep(); } }, 700);   /* a box of the browser's own (a warning about a password) or another window took over: not the player's wish */
+  setTimeout(() => { if (FSM.left && !FSM.said && !FS.on() && !HD.hidden) { FSM.said = 1; toast('전체 화면은 설정에서 다시 켤 수 있어요'); } }, 1600); } const d = document.getElementById('dlg'); if (d && d.querySelector('[data-a="fs"]')) d.querySelector('[data-a="fs"]').textContent = FS.on() || FS.own() ? '켜짐' : '꺼짐'; FS.keep(); });
 const UI = { pc: false, key: 'rpg-ui', set(v) { UI.pc = v === 'pc'; document.body.classList.toggle('pc', UI.pc); requestAnimationFrame(dockFit); } };
-{ let v = null; try { v = new URLSearchParams(location.search).get('ui') || localStorage.getItem(UI.key); } catch (e) {} UI.set(v === 'pc' || v === 'mobile' ? v : (matchMedia('(hover: hover) and (pointer: fine)').matches ? 'pc' : 'mobile')); }
+{ let v = null; try { v = new URLSearchParams(location.search).get('ui') || localStorage.getItem(UI.key); } catch (e) {} UI.set(v === 'pc' || v === 'mobile' ? v : (matchMedia('(hover: hover) and (pointer: fine)').matches ? 'pc' : 'mobile')); if (UI.pc) try { if (sessionStorage.getItem('rpg-fsx')) FSM.left = FSM.left || 1; } catch (e) {} }
 const NET = (() => { let u = null; try { u = new URLSearchParams(location.search).get('net'); } catch (e) {} if (!u || !(u = u.trim())) return null;
   if (!/^[a-z]+:\/\//i.test(u)) u = (/^(localhost|127\.|\[::1\])/i.test(u) ? 'ws://' : 'wss://') + u; u = u.replace(/^http(s?):/i, 'ws$1:'); if (!/^wss?:\/\//i.test(u)) return null;
   u = u.replace(/\/+$/, ''); if (!/\/ws$/.test(u)) u += '/ws'; return u; })();
@@ -6646,7 +6661,7 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
     INV.ct = tn; INV.sel = sid; INV.drop = ''; openDlg(dlgKind); }
   else if (k === 'usepot') { useSkill('pot'); openDlg(dlgKind); }
   else if (k.startsWith('en_')) enchant(k.slice(3));
-  else if (k === 'ui') { const v = UI.pc ? 'mobile' : 'pc'; UI.set(v); try { localStorage.setItem(UI.key, v); } catch (err) {} if (v === 'mobile' && !HW.__SH && FS.tall()) { save(); saveFlush(); location.reload(); return; } resize(); openDlg('settings'); toast(UI.pc ? 'PC 화면: 마우스로 이동·대상 선택, 1·2·3 스킬, Q 물약, Space 공격, F 자동 전투, I 가방' : '모바일 화면: 조이스틱과 터치 버튼'); }
+  else if (k === 'ui') { const v = UI.pc ? 'mobile' : 'pc'; UI.set(v); try { localStorage.setItem(UI.key, v); } catch (err) {} if (v === 'mobile' && !HW.__SH && FS.tall()) { save(); saveFlush(); location.reload(); return; } if (HW.__SH) HW.__SH.fit(); resize(); openDlg('settings'); toast(UI.pc ? 'PC 화면: 마우스로 이동·대상 선택, 1·2·3 스킬, Q 물약, Space 공격, F 자동 전투, I 가방' : '모바일 화면: 조이스틱과 터치 버튼'); }
   else if (k === 'look') openDlg('look');
   else if (k === 'lkshop') { CASH.tab = 'look'; CASH.pop = 'look'; CASH.q = 1; CASH.got = CASH.pay = null; openDlg('cash'); }
   else if (k.startsWith('lkg_')) { LOOKW.g = k.slice(4); openDlg('look'); }
