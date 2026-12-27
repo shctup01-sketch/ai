@@ -1,18 +1,18 @@
-// ================= sound: music, ambience and effects, synthesised in the browser (voice clips and the battle theme are files) =================
-// Music: slow generative pieces per region (plucked lute/harp by Karplus-Strong, bowed-string pads, wooden flute, drones),
-// in modal scales, with long rests so it stays in the background. Ambience: sea swash synced to the drawn waves, wind with
+// ================= sound: ambience and effects, synthesised in the browser; the music (snd/bgm), voice clips and samples are files =================
+// Music: the owner's recorded pieces, see the music section at the end.
+// Ambience: sea swash synced to the drawn waves, wind with
 // gusts, birds, gulls, the windmill's wooden creak. Effects: steel swings, impacts, bow release, fire, footsteps per ground,
 // coins, potion, war horn, bells. Everything goes through one shared hall reverb. The context starts on the first touch.
 (() => {
   const SND = window.SND = {}; let A = null, OUT, MUS, SFX, AMB, REV, NZ, started = false;
   const LV = [0, 0.35, 0.7, 1], LVN = ['꺼짐', '작게', '보통', '크게'];
   let pref = { bgm: 2, sfx: 2 }; try { Object.assign(pref, JSON.parse(localStorage.getItem('rpg-audio') || '{}')); } catch (e) { }
-  SND.label = k => LVN[pref[k]]; SND.cycle = k => { const was = pref[k]; pref[k] = (pref[k] + 1) % 4; if (k === 'bgm' && A) { if (!pref.bgm) drone(null); else if (!was && cur) { const M = MOOD[cur]; if (M.drone) drone([M.root - 12, M.root - 5], M.drone); } batLoad(); }   /* music off: its low drone stops too (it was still heard faintly, through the echo) */ try { localStorage.setItem('rpg-audio', JSON.stringify(pref)); } catch (e) { } gains(); if (k === 'sfx' && pref.sfx) SND.ui('click'); };
+  SND.label = k => LVN[pref[k]]; SND.cycle = k => { pref[k] = (pref[k] + 1) % 4; if (k === 'bgm' && A) bgSwap(); try { localStorage.setItem('rpg-audio', JSON.stringify(pref)); } catch (e) { } gains(); if (k === 'sfx' && pref.sfx) SND.ui('click'); };
   const rnd = (a, b) => a + Math.random() * (b - a), pick = L => L[Math.random() * L.length | 0], mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-  function gains() { if (!A) return; const t = A.currentTime; MUS.gain.setTargetAtTime(bat.duck ? 0.0001 : LV[pref.bgm] * 0.38, t, bat.duck ? 0.12 : 1.3); if (bat.out) bat.out.gain.setTargetAtTime(LV[pref.bgm] * 0.26, t, 0.3); SFX.gain.setTargetAtTime(LV[pref.sfx], t, 0.1); }
+  function gains() { if (!A) return; const t = A.currentTime; MUS.gain.setTargetAtTime(LV[pref.bgm] * 0.38, t, 0.3); if (BG) BG.gain.setTargetAtTime(LV[pref.bgm] * BGL, t, 0.3); SFX.gain.setTargetAtTime(LV[pref.sfx], t, 0.1); }
 
   function init() {
-    if (started) { if (A && A.state === 'suspended') A.resume(); return; } started = true;
+    if (started) { if (A && A.state === 'suspended') A.resume(); if (BG) bgWake(); return; } started = true;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; A = new AC(); const sr = A.sampleRate;
     const comp = A.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.25; const lim = A.createDynamicsCompressor(); lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.1; comp.connect(lim); lim.connect(A.destination);
     OUT = A.createGain(); OUT.gain.value = 2.6; OUT.connect(comp);
@@ -23,7 +23,7 @@
     MUS = A.createGain(); MUS.gain.value = 0; MUS.connect(OUT); SFX = A.createGain(); SFX.gain.value = 0; SFX.connect(OUT);
     AMB = A.createGain(); AMB.gain.value = 1; AMB.connect(SFX);
     NZ = A.createBuffer(1, sr * 2, sr); { const d = NZ.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    MUS.gain.value = LV[pref.bgm] * 0.38; SFX.gain.value = LV[pref.sfx]; ambInit(); if (YD.want) SND.yardAmb(1); musStart(); smpLoad(); SND.need(BFQ); setTimeout(batLoad, 3000);
+    MUS.gain.value = LV[pref.bgm] * 0.38; SFX.gain.value = LV[pref.sfx]; ambInit(); if (YD.want) SND.yardAmb(1); bgInit(); smpLoad(); SND.need(BFQ);
     document.addEventListener('visibilitychange', () => { if (!A) return; document.hidden ? A.suspend() : A.resume(); });
   }
   ['pointerdown', 'touchend', 'keydown'].forEach(e => addEventListener(e, init, { capture: true, passive: true }));
@@ -480,82 +480,44 @@
     if (e.gulls > 0 && (gullT -= dt) <= 0) { gullT = rnd(6, 16) / e.gulls; gull(t + 0.05, rnd(-0.8, 0.8), 0.022 * e.gulls); }
     if (e.mill > 0 && (creakT -= dt) <= 0) { creakT = rnd(2.2, 4.2); creak(t + 0.02, e.millPan || 0, 0.05 * e.mill); } }
 
-  // ================= music =================
-  // pad: bowed strings (detuned saws through a soft low-pass), slow swell
-  function pad(ms, t, dur, v, dst) { for (const m of ms) for (const det of [-7, 6]) { const s = A.createOscillator(), lp = A.createBiquadFilter(), g = chain(dst || MUS, 0, 0.8), vib = A.createOscillator(), vg = A.createGain();
-    s.type = 'sawtooth'; s.frequency.value = mtof(m); s.detune.value = det; vib.frequency.value = rnd(4.3, 5.2); vg.gain.value = 5; vib.connect(vg); vg.connect(s.detune);
-    lp.type = 'lowpass'; lp.frequency.value = 650 + m * 4; lp.Q.value = 0.4; const at = Math.min(2.2, dur * 0.4);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + at); g.gain.setValueAtTime(v, t + dur - Math.min(2, dur * 0.4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.6);
-    s.connect(lp); lp.connect(g); s.start(t); vib.start(t); s.stop(t + dur + 0.7); vib.stop(t + dur + 0.7); } }
-  // wooden flute: sine + soft overtone, breath noise, delayed vibrato
-  function flute(m, t, dur, v) { const f = mtof(m), s = A.createOscillator(), s2 = A.createOscillator(), g = chain(MUS, 0.15, 0.9), g2 = A.createGain(), vib = A.createOscillator(), vg = A.createGain();
-    s.frequency.value = f; s2.frequency.value = f * 2; g2.gain.value = 0.12; vib.frequency.value = 5; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(f * 0.006, t + Math.min(0.6, dur * 0.6)); vib.connect(vg); vg.connect(s.frequency); vg.connect(s2.frequency);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.09); g.gain.setValueAtTime(v * 0.85, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.25);
-    s.connect(g); s2.connect(g2); g2.connect(g); s.start(t); s2.start(t); vib.start(t); [s, s2, vib].forEach(o => o.stop(t + dur + 0.3));
-    noise({ t, type: 'bandpass', q: 4, f: [f * 2], a: 0.06, d: dur * 0.8, v: v * 0.12, dst: MUS, pan: 0.15, rev: 0.5 }); }
-  function drum(t, v, low) { tone({ t, f: [low ? 62 : 90, low ? 42 : 60], a: 0.004, d: low ? 0.6 : 0.3, v, dst: MUS, rev: 0.5 }); noise({ t, type: 'lowpass', q: 0.7, f: [low ? 450 : 900, 150], a: 0.003, d: 0.12, v: v * 0.35, dst: MUS }); }
-  let droneN = null; function drone(ms, v) { const t = now(); if (droneN) { const d = droneN; d.g.gain.setTargetAtTime(0.0001, t, 1.5); setTimeout(() => d.os.forEach(o => o.stop()), 6000); droneN = null; } if (!ms) return;
-    const g = chain(MUS, 0, 0.6), lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320; lp.Q.value = 0.6; lp.connect(g); g.gain.setValueAtTime(0.0001, t); g.gain.setTargetAtTime(v, t, 3);
-    const os = []; for (const m of ms) for (const det of [-5, 5]) { const o = A.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(m); o.detune.value = det; o.connect(lp); o.start(t); os.push(o); } droneN = { g, os }; }
-
-  // moods: root (MIDI), scale, chord progression (scale degrees), beats per minute, instruments, density
-  const SC = { dor: [0, 2, 3, 5, 7, 9, 10], aeo: [0, 2, 3, 5, 7, 8, 10], mix: [0, 2, 4, 5, 7, 9, 10], ion: [0, 2, 4, 5, 7, 9, 11], phr: [0, 1, 3, 5, 7, 8, 10] };
-  const MOOD = {
-    town: { root: 50, sc: 'dor', prog: [[0, 4, 3, 0], [0, 6, 3, 4], [0, 3, 6, 0]], bpm: 74, lute: 0.8, harp: 0, flute: 0.5, pad: 0.016, drone: 0, rest: 0.25 },
-    camp: { root: 48, sc: 'mix', prog: [[0, 6, 3, 0], [0, 3, 4, 0]], bpm: 70, lute: 0.7, harp: 0, flute: 0.4, pad: 0.014, drone: 0, rest: 0.3 },
-    field: { root: 45, sc: 'aeo', prog: [[0, 5, 6, 0], [0, 3, 4, 0], [0, 6, 5, 4]], bpm: 62, lute: 0, harp: 0.6, flute: 0.25, pad: 0.02, drone: 0.03, rest: 0.4 },
-    coast: { root: 52, sc: 'aeo', prog: [[0, 5, 3, 4], [0, 6, 5, 6]], bpm: 56, lute: 0, harp: 0.5, flute: 0.2, pad: 0.018, drone: 0.02, rest: 0.45 },
-    mill: { root: 43, sc: 'mix', prog: [[0, 3, 6, 0], [0, 4, 3, 0], [0, 6, 3, 4]], bpm: 68, lute: 0.55, harp: 0.3, flute: 0.55, pad: 0.015, drone: 0.015, rest: 0.3 },
-    title: { root: 41, sc: 'aeo', prog: [[0, 5, 3, 4], [0, 6, 5, 4], [0, 3, 6, 0]], bpm: 48, lute: 0, harp: 0.5, flute: 0.18, pad: 0.03, drone: 0.05, rest: 0.4 },
-    danger: { root: 38, sc: 'phr', prog: [[0, 1, 0, 6], [0, 5, 1, 0]], bpm: 54, lute: 0, harp: 0.35, flute: 0, pad: 0.024, drone: 0.045, rest: 0.3, drum: 1 },
-  };
-  let cur = null, want = 'town', fadeEnd = 0, nextBar = 0, bar = 0, phrase = null, prog = null, timer = 0;
-  const deg = (M, d, oct) => { const s = SC[M.sc], n = s.length, o = Math.floor(d / n), i = ((d % n) + n) % n; return M.root + s[i] + 12 * (o + (oct || 0)); };
-  const chordOf = (M, d) => [deg(M, d), deg(M, d + 2), deg(M, d + 4)];
-  // every note a piece plucks, its opening chord first. They are strung one at a time while the piece before fades out (a whole bar of them at once held the game up),
-  // and the notes of pieces other than this one and the last are let go
-  const notesOf = n => { const M = MOOD[n], L = []; if (M.nt) return M.nt; const add = (k, m) => { if (!L.some(q => q[0] === m && q[1] === k)) L.push([m, k]); }, D = [...new Set(M.prog.flat())];
-    for (const d of D) { const ch = chordOf(M, d); if (M.lute) for (const m of [ch[0] - 12, ...ch]) add('l', m); if (M.harp) for (const m of [ch[0] - 12, ...ch, ch[0] + 12]) add('h', m); }
-    if (!M.flute && (M.harp || M.lute)) for (const d of D) for (const k of [0, 1, 2, 4]) add(M.harp ? 'h' : 'l', deg(M, d + 7 + k)); return M.nt = L; };
-  const strung = (n, k) => { const q = notesOf(n).slice(0, k).find(([m, kd]) => !KS[kd + m]); if (q) ksBuf(q[0], q[1]); return !q; };
-  let last = null; const unstring = () => { const keep = new Set([cur, last].filter(Boolean).flatMap(n => notesOf(n).map(([m, k]) => k + m))); for (const k in KS) if (!keep.has(k)) delete KS[k]; };
-  function musStart() { timer = setInterval(musTick, 120); }
-  function musTick() { if (!A || A.state !== 'running') return; const t = now();
-    if (pref.bgm && !strung(want, cur ? 99 : 5) && !cur) return;
-    if (cur !== want) {   // region change: fade the old piece out (~2.5 s), then start the new one
-      if (cur && !fadeEnd) { fadeEnd = t + 2.6; MUS.gain.setTargetAtTime(0.0001, t, 0.7); drone(null); }
-      if (cur && t < fadeEnd) return; fadeEnd = 0; const first = !cur; last = cur; cur = want; unstring(); const M = MOOD[cur]; drone(M.drone && pref.bgm ? [M.root - 12, M.root - 5] : null, M.drone); gains(); bar = 0; nextBar = t + (first ? 0.1 : 0.5); prog = pick(M.prog); phrase = 'arp'; }
-    else if (fadeEnd) { fadeEnd = 0; const M = MOOD[cur]; drone(M.drone && pref.bgm ? [M.root - 12, M.root - 5] : null, M.drone); gains(); }   // back in the old region before its piece had faded out: it comes up again (it used to stay silent until the next change of region)
-    if (!pref.bgm) return; if (nextBar < t) nextBar = t + 0.1;   /* the music was off for a while: every bar missed used to be played at once */ const M = MOOD[cur], beat = 60 / M.bpm;
-    while (nextBar < t + 0.6) { const T0 = nextBar, ci = bar % 4; if (ci === 0 && bar > 0) { prog = pick(M.prog); phrase = Math.random() < 0.55 ? 'mel' : Math.random() < M.rest ? 'rest' : 'arp'; }
-      const d = prog[ci], ch = chordOf(M, d), rest = phrase === 'rest';
-      if (!rest || ci === 0) pad(ch.map(m => m + 12), T0, beat * 4 * (rest ? 2 : 1), M.pad);
-      if (!rest) {
-        if (M.lute) { const pat = pick([[0, 1, 2, 1, 0, 2, 1, 2], [0, 2, 1, 2, 0, 2, 1, -1], [0, -1, 2, 1, -1, 2, 1, -1]]); pat.forEach((k, i) => { if (k < 0 || Math.random() > 0.92) return; const m = k === 0 ? ch[0] - 12 : ch[k]; pluck(m, T0 + i * beat / 2 + rnd(-0.012, 0.012), M.lute * (i % 2 ? 0.16 : 0.22) * rnd(0.85, 1.1), 'l'); }); }
-        if (M.harp) { const up = [ch[0] - 12, ch[0], ch[1], ch[2], ch[0] + 12]; up.forEach((m, i) => { if (Math.random() < 0.18) return; pluck(m, T0 + i * beat * 0.33 + rnd(0, 0.02), M.harp * 0.2 * rnd(0.8, 1.1), 'h', MUS, -0.2 + i * 0.1); }); }
-        if (phrase === 'mel' && M.flute) { let tt = T0 + (Math.random() < 0.5 ? beat : 0), dd = d + 7 + pick([0, 2, 4]); while (tt < T0 + beat * 3.6) { const len = pick([1, 1, 1.5, 2]) * beat; flute(deg(M, dd), tt, len * 0.95, M.flute * 0.06); tt += len; dd += pick([-1, -1, 1, 1, 2, -2, 0]); } }
-        else if (phrase === 'mel' && (M.harp || M.lute)) { let tt = T0 + beat * 2; for (let i = 0; i < 4; i++) { pluck(deg(M, d + 7 + pick([0, 1, 2, 4])), tt, 0.16, M.harp ? 'h' : 'l'); tt += beat * pick([0.5, 1]); } }
-        if (M.drum) { drum(T0, 0.25, 1); if (Math.random() < 0.6) drum(T0 + beat * 2.5, 0.12, 0); }
-      }
-      nextBar += beat * 4; bar++; } }
-  SND.mood = m => { if (MOOD[m]) want = m; };
-  // battle theme: a recorded orchestral piece (tools/music/battle.py -> snd/battle.mp3), fetched a few seconds after the sound starts. One file, two
-  // parts played by offset: the theme (looped over [0.25 s, 0.25 s + BLOOP), where the audio is periodic) and a closing chord. The theme opens on a
-  // full hit and starts the instant the game calls for it (the blow that lands), the region's music dropping under it; when the fight is over the
-  // theme is cut on its next bar line and the closing chord rings out there, the region's music coming back up under the ring
-  const bat = { on: false, buf: null, load: 0, src: null, g: null, out: null, tS: 0, duck: false, tok: 0 }, BBAR = 4 * 60 / 152, BLOOP = 32 * BBAR, BOUT = 53;
-  const batPart = (t, off, dur, v) => { const s = A.createBufferSource(), g = A.createGain(); s.buffer = bat.buf; g.gain.value = v == null ? 1 : v; s.connect(g); g.connect(bat.out); s.start(t, off, dur); s.onended = () => { try { s.disconnect(); g.disconnect(); } catch (e) { } }; return [s, g]; };
-  SND.battle = on => { on = !!on; if (on === bat.on && (!on || bat.src || !bat.buf)) { if (on && !bat.buf) batLoad(); return; } bat.on = on; if (!A) return; const t = now() + 0.01;
-    if (on) { if (!bat.buf) { batLoad(); return; } if (!pref.bgm) return;
-      if (!bat.out) { bat.out = A.createGain(); bat.out.gain.value = LV[pref.bgm] * 0.26; bat.out.connect(OUT); }
-      const src = A.createBufferSource(), g = A.createGain(); src.buffer = bat.buf; src.loop = true; src.loopStart = 0.25; src.loopEnd = 0.25 + BLOOP; src.connect(g); g.connect(bat.out); src.start(t, 0);
-      bat.src = src; bat.g = g; bat.tS = t; bat.duck = true; bat.tok++; }
-    else if (bat.src) { const src = bat.src, g = bat.g, tok = ++bat.tok; bat.src = bat.g = null; let tE;
-      { tE = bat.tS + Math.ceil((t + 0.06 - bat.tS) / BBAR) * BBAR; g.gain.setValueAtTime(1, tE - 0.03); g.gain.linearRampToValueAtTime(0.0001, tE + 0.12); try { src.stop(tE + 0.2); } catch (e) { } batPart(tE, BOUT, 6.6); }
-      setTimeout(() => { if (tok === bat.tok) { bat.duck = false; gains(); } }, Math.max(0, (tE - now()) * 1000 + 900)); return; }
-    gains(); };
-  function batLoad() { if (bat.load || !A || !pref.bgm) return; bat.load = 1; snd('snd/battle.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { bat.buf = b; if (bat.on) { bat.on = false; SND.battle(true); } }).catch(() => { bat.load = 0; }); }
-  SND._dbg = () => ({ A, OUT, MUS, FX, pad, pluck, flute, near, bat });   // for automated checks
+  // ================= music: the owner's recorded pieces, one per place (snd/bgm/*.mp3) =================
+  // title: from the loading screen to the character screen · one piece for each town (its castle shares it) · field: everywhere else · battle: while fighting.
+  // The files are played as streams through <audio> elements (a 6-minute piece decoded into memory would take 140 MB). Pieces cross-fade; a piece left
+  // for a moment (a fight, a step out of the gate) goes on where it was, so nobody hears the same first bars all day.
+  const TOWN = { '하르벤 마을': 'town_harben', '하르벤 훈련장': 'town_harben', '사냥꾼 야영지': 'town_harben', '하르벤 성': 'town_harben', '드라엔 시장': 'town_harben', '그라드 야영지': 'town_grad', '네벨 마을': 'town_nebel',
+    '왕도 세리아': 'town_seria', '세리아 성': 'town_seria', '베스카 마을': 'town_veska', '오르덴 성': 'town_veska', '타른 전초기지': 'town_tarn' };
+  const BGL = 0.36, URLS = {}, POS = {}, KEEPT = { battle: 60, title: 30 }; let BG = null, PL = [], reg = 'title', fight = false, aim = null, regT = 0;
+  const HUSH = 'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';   // 1 ms of silence: iOS lets an element play later only if a touch has started it once
+  try { const j = JSON.parse(sessionStorage.getItem('rpg-bgm') || 'null'); if (j) Object.assign(POS, j); } catch (e) { }   // choosing a character reloads the page: the title piece goes on
+  const bgUrl = id => { const u = URLS[id] || (URLS[id] = { p: snd('snd/bgm/' + id + '.mp3').then(r => { if (!r.ok) throw r.status; return r.blob(); }).then(b => URL.createObjectURL(b.type.startsWith('audio') ? b : new Blob([b], { type: 'audio/mpeg' }))) }); u.at = Date.now(); u.p.catch(() => { if (URLS[id] === u) delete URLS[id]; }); return u.p; };
+  const bgTrim = () => { const L = Object.keys(URLS).filter(k => k !== 'battle' && k !== aim && k !== reg && !PL.some(p => p.id === k)).sort((a, b) => URLS[a].at - URLS[b].at); while (L.length > 2) { const k = L.shift(), p = URLS[k].p; delete URLS[k]; p.then(u => URL.revokeObjectURL(u)).catch(() => { }); } };
+  const bgKeep = p => { if (p.id && isFinite(p.el.currentTime)) POS[p.id] = { t: p.el.currentTime, at: Date.now() }; };
+  const bgPlay = p => { const r = p.el.play(); if (r && r.catch) r.catch(() => { }); };   // refused before the first touch: tried again at every touch (bgWake)
+  const bgWake = () => { if (document.hidden) return; for (const p of PL) if (p.id && !p.out && p.el.paused && !p.gap) bgPlay(p); };
+  function bgInit() {
+    BG = A.createGain(); BG.gain.value = LV[pref.bgm] * BGL; BG.connect(OUT);
+    for (let i = 0; i < 3; i++) { const el = new Audio(), g = A.createGain(), p = { el, g, id: null, out: 0, gap: 0, tm: 0 }; el.preload = 'auto'; el.src = HUSH; g.gain.value = 0; A.createMediaElementSource(el).connect(g); g.connect(BG); bgPlay(p);
+      el.addEventListener('ended', () => { if (!p.id || p.out) return; p.gap = setTimeout(() => { p.gap = 0; if (p.id && !p.out) { el.currentTime = 0; if (!document.hidden) bgPlay(p); } }, 1500); });   // a breath, then again from the top
+      PL.push(p); }
+    document.addEventListener('visibilitychange', () => { if (document.hidden) PL.forEach(p => p.id && p.el.pause()); else bgWake(); });
+    bgSwap();
+  }
+  function bgOut(p, tc) { if (p.out) return; bgKeep(p); p.out = Date.now(); clearTimeout(p.gap); p.gap = 0; const t = now(); p.g.gain.cancelScheduledValues(t); p.g.gain.setTargetAtTime(0, t, tc); p.tm = setTimeout(() => bgStop(p), tc * 5000); }
+  function bgStop(p) { clearTimeout(p.tm); clearTimeout(p.gap); p.gap = 0; p.el.pause(); p.g.gain.cancelScheduledValues(now()); p.g.gain.value = 0; p.id = null; p.out = 0; bgTrim(); }
+  function bgSwap() { if (!A || !BG) return; const id = !pref.bgm ? null : fight ? 'battle' : reg; if (id === aim) return; aim = id; if (!id) { PL.forEach(p => p.id && bgOut(p, 0.15)); return; }
+    bgUrl(id).then(u => { if (aim === id) bgStart(id, u); }).catch(() => { setTimeout(() => { if (aim === id) { aim = null; bgSwap(); } }, 8000); }); }   // the old piece plays on until the new one is here
+  function bgStart(id, u) { const quick = id === 'battle', t = now(); for (const p of PL) if (p.id && p.id !== id) bgOut(p, quick ? 0.22 : 0.8);
+    let p = PL.find(q => q.id === id); if (p) { clearTimeout(p.tm); p.out = 0; }
+    else { p = PL.find(q => !q.id); if (!p) { p = PL.slice().sort((a, b) => a.out - b.out)[0]; bgStop(p); } p.id = id; p.out = 0; const k = POS[id], el = p.el, at = k && Date.now() - k.at < (KEEPT[id] || 240) * 1000 ? k.t : 0; el.src = u; if (at > 1) el.addEventListener('loadedmetadata', () => { if (p.id === id && at < el.duration - 8) el.currentTime = at; }, { once: true }); }
+    p.g.gain.cancelScheduledValues(t); p.g.gain.setTargetAtTime(1, t + (quick ? 0 : 0.35), quick ? 0.1 : 0.7); if (!document.hidden) bgPlay(p); }
+  // the game says where the player is: m = the zone's kind ('title' at the gate), n = its name. A step over a border and back changes nothing
+  SND.mood = (m, n) => { const id = m === 'title' ? 'title' : TOWN[n] || (m === 'town' || m === 'camp' ? 'town_harben' : 'field'); clearTimeout(regT); if (id === reg) return;
+    regT = setTimeout(() => { reg = id; bgSwap(); if (id === 'field' && pref.bgm) setTimeout(() => { if (reg === 'field' && pref.bgm) bgUrl('battle').catch(() => { }); }, 4000); }, reg === 'title' || id === 'title' ? 0 : 900); };
+  SND.battle = on => { on = !!on; if (on === fight) return; fight = on; bgSwap(); };
+  addEventListener('pagehide', () => { PL.forEach(p => p.id && !p.out && bgKeep(p)); try { sessionStorage.setItem('rpg-bgm', JSON.stringify(POS)); } catch (e) { } });
+  // the loading screen: the piece is fetched early, and starts by itself where the browser allows sound before a touch (a returning player, the installed app); otherwise with the first touch
+  addEventListener('load', () => { if (pref.bgm) bgUrl('title').catch(() => { }); const AC = window.AudioContext || window.webkitAudioContext; if (!AC || started || !pref.bgm) return; try { const c = new AC(); setTimeout(() => { const ok = c.state === 'running'; c.close(); if (ok && !started) init(); }, 300); } catch (e) { } });
+  SND._dbg = () => ({ A, OUT, MUS, FX, pluck, near, bgm: { aim, reg, fight, now: PL.map(p => ({ id: p.id, out: !!p.out, t: +p.el.currentTime.toFixed(1), paused: p.el.paused, g: +p.g.gain.value.toFixed(2) })), vol: BG && BG.gain.value, ctx: A && A.state } });   // for automated checks
 
   // ================= per-frame update from the game =================
   SND.tick = (dt, x, z, env) => { LX = x; LZ = z; if (!A || A.state !== 'running') return; ambTick(dt, env || {}); };

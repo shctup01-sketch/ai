@@ -347,7 +347,7 @@ test('루엔 comes from people-shaped monsters only: beasts, bugs, spirits, gole
   const none = k => { const T = E.MT[k], R = seeded(16); assert.ok(T, k); for (let i = 0; i < 3000; i++) assert.equal(E.goldRoll({ type: k, elite: i % 7 === 0 }, T, 0, 1, R)[0], 0, T.name); };
   const byName = n => Object.keys(E.MT).find(k => E.MT[k].name === n);
   const some = k => { const T = E.MT[k], R = seeded(17); let s = 0; for (let i = 0; i < 3000; i++) s += E.goldRoll({ type: k }, T, 0, 1, R)[0]; assert.ok(s > 0, T.name); };
-  for (const n of ['들쥐', '어린 늑대', '들여우', '숲 멧돼지', '회색 늑대', '광산 박쥐', '붉은갓 버섯지기', '들판 까마귀', '나무 정령', '허수아비 골렘', '돌 정령', '갑충 전사', '바위 트롤', '프랑켄슈타인', '쇠가죽 황소', '엄니뿔 거수', '협곡 하피', '묘지 망령', '잿빛 송곳니']) { const T = E.MT[byName(n)]; assert.ok(T, n); if (T.lv > 15 || T.boss) none(byName(n)); else { assert.equal(T.gc, 4, n); some(byName(n)); } }
+  for (const n of ['들쥐', '어린 늑대', '들여우', '멧돼지', '회색 늑대', '광산 박쥐', '붉은갓 버섯지기', '들판 까마귀', '나무 정령', '허수아비 골렘', '돌 정령', '갑충 전사', '바위 트롤', '프랑켄슈타인', '쇠가죽 황소', '엄니뿔 거수', '협곡 하피', '묘지 망령', '잿빛 송곳니']) { const T = E.MT[byName(n)]; assert.ok(T, n); if (T.lv > 15 || T.boss) none(byName(n)); else { assert.equal(T.gc, 4, n); some(byName(n)); } }
   for (const k in E.MT) if (E.MT[k].tank && !/두꺼비족|거북 전사/.test(E.MT[k].name)) assert.equal(E.MT[k].gc, E.MT[k].lv > 15 ? 0 : 4, E.MT[k].name);   // the giant ones (두꺼비족 and 거북 전사 are people-shaped)
   for (const n of ['늪 고블린', '산적 졸개', '코볼트 광부', '해골 병사', '오크 보병', '좀비', '리자드맨']) some(byName(n));
 });
