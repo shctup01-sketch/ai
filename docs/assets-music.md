@@ -8,3 +8,19 @@
 | town_harben · town_grad · town_nebel · town_seria · town_veska · town_tarn | 각 마을 (성·시장은 가까운 마을 곡) |
 | field | 필드와 던전 |
 | battle | 전투 중 |
+
+## 체인 바인드 효과음 (rpg/snd/ch1–ch4)
+
+실제 쇠사슬 녹음을 겹쳐 만들었습니다(`tools/fx/chain.py`). 재료는 모두 freesound.org의 CC0(퍼블릭 도메인) 소리이고 각 페이지에서 라이선스를 확인했습니다.
+
+| 번호 | 제목 | 올린 사람 |
+|---|---|---|
+| 386174 | Chain pulley 750kg - Chain pull | ldezem |
+| 386218 | Steel - Combination drop short | ldezem |
+| 849963 | Metal Chain Crash | wordwiz1 |
+| 797655 | Metal Chain Moving | SecureSubset |
+| 611671 | DRAGGING CHAIN | genel |
+| 453301 | chains thick drop fall | kyles |
+| 167913 | Steel chain soft drop | ani_music |
+
+ch1 던지기 · ch2 박히기 · ch3 끌기 · ch4 감아 조이기.
