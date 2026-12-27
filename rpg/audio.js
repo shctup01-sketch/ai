@@ -16,10 +16,10 @@
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; A = new AC(); const sr = A.sampleRate;
     const comp = A.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.25; const lim = A.createDynamicsCompressor(); lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.1; comp.connect(lim); lim.connect(A.destination);
     OUT = A.createGain(); OUT.gain.value = 2.6; OUT.connect(comp);
-    // hall reverb: a decaying stereo noise impulse, darker as it fades
+    // hall reverb: a decaying stereo noise impulse, darker as it fades. Made right after the tap that starts the sound, one ear at a time, not within it (the tap itself waited for all of it)
     const n = Math.floor(sr * 3.2), ir = A.createBuffer(2, n, sr);
-    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const t = i / n, k = 0.55 - 0.45 * t; lp += k * ((Math.random() * 2 - 1) - lp); d[i] = lp * Math.pow(1 - t, 2.6) * (i < sr * 0.012 ? i / (sr * 0.012) : 1); } }
-    const cv = A.createConvolver(); cv.buffer = ir; REV = A.createGain(); REV.gain.value = 0.5; REV.connect(cv); cv.connect(OUT);
+    const ear = c => { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const t = i / n, k = 0.55 - 0.45 * t; lp += k * ((Math.random() * 2 - 1) - lp); d[i] = lp * Math.pow(1 - t, 2.6) * (i < sr * 0.012 ? i / (sr * 0.012) : 1); } };
+    const cv = A.createConvolver(); setTimeout(() => { ear(0); setTimeout(() => { ear(1); setTimeout(() => { cv.buffer = ir; }, 16); }, 16); }, 16); REV = A.createGain(); REV.gain.value = 0.5; REV.connect(cv); cv.connect(OUT);
     MUS = A.createGain(); MUS.gain.value = 0; MUS.connect(OUT); SFX = A.createGain(); SFX.gain.value = 0; SFX.connect(OUT);
     AMB = A.createGain(); AMB.gain.value = 1; AMB.connect(SFX);
     NZ = A.createBuffer(1, sr * 2, sr); { const d = NZ.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
@@ -46,13 +46,14 @@
     for (const [r, a, dk] of P) tone({ t, f: [o.f * r], a: 0.003, d: o.d * dk, v: o.v * a, pan: o.pan, rev: o.rev, dst: o.dst }); }
 
   // Karplus-Strong plucked string, rendered once per pitch/timbre and cached (integer delay -> retuned by playbackRate)
-  const KS = {};
+  // (a high string has died away long before the end: the note stops where it falls 90 dB under its loudest, too faint for any ear, instead of keeping seconds of silence)
+  const KS = {}; let KSO = null;
   function ksBuf(m, kind) { const key = kind + m; if (KS[key]) return KS[key]; const sr = A.sampleRate, f = mtof(m), N = Math.max(2, Math.round(sr / f)), real = sr / N;
-    const harp = kind === 'h', dur = harp ? 4.2 : 2.6, len = Math.floor(sr * dur), out = new Float32Array(len), b = new Float32Array(N);
+    const harp = kind === 'h', dur = harp ? 4.2 : 2.6, b = new Float32Array(N), out = KSO && KSO.length >= sr * 4.2 ? KSO : (KSO = new Float32Array(Math.ceil(sr * 4.2))); let len = Math.floor(sr * dur);
     const br = harp ? 0.55 : 0.38; let lp = 0; for (let i = 0; i < N; i++) { lp += br * ((Math.random() * 2 - 1) - lp); b[i] = lp; }   // softer excitation = warmer (gut strings, fingers)
-    const damp = harp ? 0.9985 : 0.9962 - Math.max(0, m - 60) * 0.0001; let j = 0, pk = 0, dc = 0, prev = 0;
-    for (let i = 0; i < len; i++) { const a = b[j], c = b[(j + 1) % N]; b[j] = damp * 0.5 * (a + c); j = (j + 1) % N; dc = a - prev + 0.995 * dc; prev = a; out[i] = dc; pk = Math.max(pk, Math.abs(dc)); }
-    const buf = A.createBuffer(1, len, sr); const d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = out[i] / (pk || 1) * (i < 40 ? i / 40 : 1);
+    const damp = harp ? 0.9985 : 0.9962 - Math.max(0, m - 60) * 0.0001, dh = damp * 0.5; let pk = 0, dc = 0, prev = 0;
+    for (let i = 0; i < len;) { let top = 0; for (let j = 0; j < N && i < len; j++, i++) { const a = b[j]; b[j] = dh * (a + b[j + 1 < N ? j + 1 : 0]); dc = a - prev + 0.995 * dc; prev = a; out[i] = dc; const q = dc < 0 ? -dc : dc; if (q > top) top = q; } if (top > pk) pk = top; else if (top < pk * 3e-5) len = i; }
+    const buf = A.createBuffer(1, len, sr), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = out[i] / (pk || 1) * (i < 40 ? i / 40 : 1);
     return (KS[key] = { buf, rate: f / real }); }
   function pluck(m, t, v, kind, dst, pan) { const K = ksBuf(m, kind || 'l'), s = A.createBufferSource(); s.buffer = K.buf; s.playbackRate.value = K.rate;
     const body = A.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = kind === 'h' ? 380 : 240; body.Q.value = 1.2; body.gain.value = 5;
@@ -170,7 +171,14 @@
   const pts = (p, P, t, ex) => { p.cancelScheduledValues(t); p.setValueAtTime(ex ? Math.max(1e-4, P[0][1]) : P[0][1], t + P[0][0]); for (let i = 1; i < P.length; i++) ex ? p.exponentialRampToValueAtTime(Math.max(1e-4, P[i][1]), t + P[i][0]) : p.linearRampToValueAtTime(P[i][1], t + P[i][0]); };
   const WSC = {}; const shaper = k => WSC[k] || (WSC[k] = (() => { const n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(x * k) / Math.tanh(k); } return c; })());
   // output stage with an optional moving pan: o.pan (fixed) or o.pp [[t, pan], ...]
-  function out2(o, t, end) { const g = A.createGain(), p = A.createStereoPanner(); g.connect(p); p.connect(o.dst || SFX); if (o.pp) pts(p.pan, o.pp.map(([a, b]) => [a, Math.max(-1, Math.min(1, b + (o.pan || 0)))]), t); else p.pan.value = Math.max(-1, Math.min(1, o.pan || 0));
+  // the layers of one sound that lie in the same place and send as much into the hall go through one panner and one send (they add up to just the same;
+  // a shower of ice had a hundred of each, and a phone has to work every one of them through)
+  // a grain of a scatter lands in one of seven places across its width w, so grains that land together share the way out too
+  const spot = w => (Math.floor(Math.random() * 7) - 3) / 3 * w;
+  let WAY = new Map(), wayT = -1; const way = (pan, rev) => { if (wayT !== A.currentTime) { wayT = A.currentTime; WAY = new Map(); } const k = pan + '|' + (rev || 0); let p = WAY.get(k); if (p) return p;
+    p = A.createStereoPanner(); p.pan.value = pan; p.connect(SFX); if (rev) { const s = A.createGain(); s.gain.value = rev; p.connect(s); s.connect(REV); } WAY.set(k, p); return p; };
+  function out2(o, t, end) { const g = A.createGain(); if (!o.pp && !o.dst) { g.connect(way(Math.max(-1, Math.min(1, o.pan || 0)), o.rev)); pts(g.gain, o.g.map(([a, b]) => [a, b * o.v]), t, 1); return g; }
+    const p = A.createStereoPanner(); g.connect(p); p.connect(o.dst || SFX); if (o.pp) pts(p.pan, o.pp.map(([a, b]) => [a, Math.max(-1, Math.min(1, b + (o.pan || 0)))]), t); else p.pan.value = Math.max(-1, Math.min(1, o.pan || 0));
     if (o.rev) { const s = A.createGain(); s.gain.value = o.rev; p.connect(s); s.connect(REV); } pts(g.gain, o.g.map(([a, b]) => [a, b * o.v]), t, 1); return g; }
   // noise through a moving filter: {t, type, q, fp, g, v, pan|pp, rev, ws, rate, am:[hz, depth]}
   function nz(o) { const t = o.t || now(), end = o.g[o.g.length - 1][0], s = A.createBufferSource(); s.buffer = NZ; s.loop = true; s.playbackRate.value = o.rate || 1;
@@ -189,11 +197,11 @@
   // ice / glass: a scatter of tiny high rings
   const shards = (o, t, n, spread, lo, hi, v, rev) => { for (let i = 0; i < n; i++) { const tt = t + Math.pow(Math.random(), 1.6) * spread, f = rnd(lo, hi); ring(o, tt, f, rnd(0.06, 0.28), v * rnd(0.5, 1), [[1, 1, 1], [2.41, 0.4, 0.6], [3.93, 0.2, 0.4]], rev == null ? 0.5 : rev); } };
   // grit: short dry clicks (gravel, splinters, crackling fire)
-  const grit = (o, t, n, spread, lo, hi, v, rev) => { for (let i = 0; i < n; i++) { const tt = t + Math.random() * spread, d = rnd(0.006, 0.03); nz({ t: tt, type: 'bandpass', q: rnd(2, 5), fp: [[0, rnd(lo, hi)]], g: [[0, 0], [0.001, v * rnd(0.4, 1)], [d, 0]], v: o.v, pan: o.pan + rnd(-0.15, 0.15), rev: rev || 0 }); } };
+  const grit = (o, t, n, spread, lo, hi, v, rev) => { for (let i = 0; i < n; i++) { const tt = t + Math.random() * spread, d = rnd(0.006, 0.03); nz({ t: tt, type: 'bandpass', q: rnd(2, 5), fp: [[0, rnd(lo, hi)]], g: [[0, 0], [0.001, v * rnd(0.4, 1)], [d, 0]], v: o.v, pan: o.pan + spot(0.15), rev: rev || 0 }); } };
   // air moved: a band of noise sweeping f0 -> f1 -> f2
   const air = (o, t, d, f0, f1, f2, v, q, rev, pp) => nz({ t, type: 'bandpass', q: q || 1.2, fp: [[0, f0], [d * 0.45, f1], [d, f2]], g: [[0, 0], [d * 0.45, v], [d, 0]], v: o.v, pan: o.pan, pp, rev: rev || 0.15 });
   // lightning: an electric arc is noise chopped into hundreds of tiny clipped bursts, over a hiss and the air cracking
-  function zap(o, t, d, v) { for (let k = 0; k < d; k += rnd(0.004, 0.014)) nz({ t: t + k, type: 'bandpass', q: rnd(0.6, 1.4), ws: 6, fp: [[0, rnd(1200, 5500)]], g: [[0, 0], [0.0005, v * rnd(0.5, 1.3)], [rnd(0.002, 0.008), 0]], v: o.v, pan: o.pan + rnd(-0.12, 0.12), rev: 0.2 });
+  function zap(o, t, d, v) { for (let k = 0; k < d; k += rnd(0.004, 0.014)) nz({ t: t + k, type: 'bandpass', q: rnd(0.6, 1.4), ws: 6, fp: [[0, rnd(1200, 5500)]], g: [[0, 0], [0.0005, v * rnd(0.5, 1.3)], [rnd(0.002, 0.008), 0]], v: o.v, pan: o.pan + spot(0.12), rev: 0.2 });
     nz({ t, type: 'highpass', q: 0.7, fp: [[0, 3000]], g: [[0, 0], [0.002, v * 0.8], [d, 0]], v: o.v, pan: o.pan, am: [rnd(40, 70), 0.8] }); nz({ t, type: 'lowpass', q: 0.7, ws: 3, fp: [[0, 900]], g: [[0, 0], [0.002, v * 0.7], [d * 0.6, 0]], v: o.v, pan: o.pan }); grit(o, t, 10, d, 2500, 8000, v * 0.6); }
   // fire: a roaring body (clipped low noise with flutter) and crackles; d seconds, held at v
   function roar(o, t, d, v, lo, rev) { nz({ t, type: 'lowpass', q: 0.9, ws: 2.5, fp: [[0, lo || 700], [0.12, (lo || 700) * 2.2], [d, (lo || 700) * 0.7]], g: [[0, 0], [0.1, v], [d * 0.8, v * 0.8], [d, 0]], v: o.v, pan: o.pan, rev: rev == null ? 0.3 : rev, am: [rnd(7, 11), 0.35] });
@@ -214,8 +222,8 @@
   const twang = (o, t, f, v) => { os({ t, w: 'triangle', lp: 1100, fp: [[0, f * 2], [0.34, f * 1.6]], g: [[0, 0], [0.002, v * 0.7], [0.34, 0]], v: o.v, pan: o.pan }); os({ t, w: 'sawtooth', lp: 600, fp: [[0, f], [0.24, f * 0.94]], g: [[0, 0], [0.002, v * 0.5], [0.24, 0]], v: o.v, pan: o.pan });   // the bowstring as it was (the user preferred it to the plucked string)
     nz({ t, type: 'highpass', q: 0.6, fp: [[0, 2600]], g: [[0, 0], [0.001, v * 0.6], [0.03, 0]], v: o.v, pan: o.pan }); sub(o, t, 150, 70, 0.07, v * 0.6); };
   // debris falling back: pebbles bouncing
-  const clinks = (o, t, n, spread, v) => { for (let i = 0; i < n; i++) { const tt = t + (i + Math.random() * 0.7) / n * spread, f = rnd(1300, 2900); ring({ v: o.v, pan: o.pan + rnd(-0.15, 0.15) }, tt, f, rnd(0.035, 0.08), v * rnd(0.45, 1), [[1, 1, 1], [1.59, 0.6, 0.7], [2.83, 0.4, 0.5], [4.3, 0.2, 0.3]], 0.12); nz({ t: tt, type: 'highpass', q: 0.7, fp: [[0, 4200]], g: [[0, 0], [0.001, v * 0.7], [0.014, 0]], v: o.v, pan: o.pan }); } };   // links of a chain knocking together
-  const debris = (o, t, n, spread, v) => { for (let i = 0; i < n; i++) { const tt = t + Math.pow(Math.random(), 0.7) * spread, f = rnd(700, 2600); nz({ t: tt, type: 'bandpass', q: 3, fp: [[0, f]], g: [[0, 0], [0.002, v * rnd(0.3, 1)], [rnd(0.02, 0.06), 0]], v: o.v, pan: o.pan + rnd(-0.3, 0.3) }); if (Math.random() < 0.4) os({ t: tt, fp: [[0, rnd(140, 260)], [0.05, 90]], g: [[0, 0], [0.002, v * 0.5], [0.06, 0]], v: o.v, pan: o.pan }); } };
+  const clinks = (o, t, n, spread, v) => { for (let i = 0; i < n; i++) { const tt = t + (i + Math.random() * 0.7) / n * spread, f = rnd(1300, 2900); ring({ v: o.v, pan: o.pan + spot(0.15) }, tt, f, rnd(0.035, 0.08), v * rnd(0.45, 1), [[1, 1, 1], [1.59, 0.6, 0.7], [2.83, 0.4, 0.5], [4.3, 0.2, 0.3]], 0.12); nz({ t: tt, type: 'highpass', q: 0.7, fp: [[0, 4200]], g: [[0, 0], [0.001, v * 0.7], [0.014, 0]], v: o.v, pan: o.pan }); } };   // links of a chain knocking together
+  const debris = (o, t, n, spread, v) => { for (let i = 0; i < n; i++) { const tt = t + Math.pow(Math.random(), 0.7) * spread, f = rnd(700, 2600); nz({ t: tt, type: 'bandpass', q: 3, fp: [[0, f]], g: [[0, 0], [0.002, v * rnd(0.3, 1)], [rnd(0.02, 0.06), 0]], v: o.v, pan: o.pan + spot(0.3) }); if (Math.random() < 0.4) os({ t: tt, fp: [[0, rnd(140, 260)], [0.05, 90]], g: [[0, 0], [0.002, v * 0.5], [0.06, 0]], v: o.v, pan: o.pan }); } };
 
   Object.assign(FX, {
     // ---- knight ----
@@ -504,11 +512,20 @@
   let cur = null, want = 'town', fadeEnd = 0, nextBar = 0, bar = 0, phrase = null, prog = null, timer = 0;
   const deg = (M, d, oct) => { const s = SC[M.sc], n = s.length, o = Math.floor(d / n), i = ((d % n) + n) % n; return M.root + s[i] + 12 * (o + (oct || 0)); };
   const chordOf = (M, d) => [deg(M, d), deg(M, d + 2), deg(M, d + 4)];
+  // every note a piece plucks, its opening chord first. They are strung one at a time while the piece before fades out (a whole bar of them at once held the game up),
+  // and the notes of pieces other than this one and the last are let go
+  const notesOf = n => { const M = MOOD[n], L = []; if (M.nt) return M.nt; const add = (k, m) => { if (!L.some(q => q[0] === m && q[1] === k)) L.push([m, k]); }, D = [...new Set(M.prog.flat())];
+    for (const d of D) { const ch = chordOf(M, d); if (M.lute) for (const m of [ch[0] - 12, ...ch]) add('l', m); if (M.harp) for (const m of [ch[0] - 12, ...ch, ch[0] + 12]) add('h', m); }
+    if (!M.flute && (M.harp || M.lute)) for (const d of D) for (const k of [0, 1, 2, 4]) add(M.harp ? 'h' : 'l', deg(M, d + 7 + k)); return M.nt = L; };
+  const strung = (n, k) => { const q = notesOf(n).slice(0, k).find(([m, kd]) => !KS[kd + m]); if (q) ksBuf(q[0], q[1]); return !q; };
+  let last = null; const unstring = () => { const keep = new Set([cur, last].filter(Boolean).flatMap(n => notesOf(n).map(([m, k]) => k + m))); for (const k in KS) if (!keep.has(k)) delete KS[k]; };
   function musStart() { timer = setInterval(musTick, 120); }
   function musTick() { if (!A || A.state !== 'running') return; const t = now();
+    if (pref.bgm && !strung(want, cur ? 99 : 5) && !cur) return;
     if (cur !== want) {   // region change: fade the old piece out (~2.5 s), then start the new one
       if (cur && !fadeEnd) { fadeEnd = t + 2.6; MUS.gain.setTargetAtTime(0.0001, t, 0.7); drone(null); }
-      if (cur && t < fadeEnd) return; fadeEnd = 0; cur = want; const M = MOOD[cur]; drone(M.drone && pref.bgm ? [M.root - 12, M.root - 5] : null, M.drone); gains(); bar = 0; nextBar = t + 0.5; prog = pick(M.prog); phrase = 'arp'; }
+      if (cur && t < fadeEnd) return; fadeEnd = 0; const first = !cur; last = cur; cur = want; unstring(); const M = MOOD[cur]; drone(M.drone && pref.bgm ? [M.root - 12, M.root - 5] : null, M.drone); gains(); bar = 0; nextBar = t + (first ? 0.1 : 0.5); prog = pick(M.prog); phrase = 'arp'; }
+    else if (fadeEnd) { fadeEnd = 0; const M = MOOD[cur]; drone(M.drone && pref.bgm ? [M.root - 12, M.root - 5] : null, M.drone); gains(); }   // back in the old region before its piece had faded out: it comes up again (it used to stay silent until the next change of region)
     if (!pref.bgm) return; if (nextBar < t) nextBar = t + 0.1;   /* the music was off for a while: every bar missed used to be played at once */ const M = MOOD[cur], beat = 60 / M.bpm;
     while (nextBar < t + 0.6) { const T0 = nextBar, ci = bar % 4; if (ci === 0 && bar > 0) { prog = pick(M.prog); phrase = Math.random() < 0.55 ? 'mel' : Math.random() < M.rest ? 'rest' : 'arp'; }
       const d = prog[ci], ch = chordOf(M, d), rest = phrase === 'rest';
