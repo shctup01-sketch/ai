@@ -4547,7 +4547,11 @@ function wWide(x, z) { const k = wCell(x, z); if (k < 0) return false; const B =
   if (shut || !un) D[k] = shut ? 2 : 1; return !shut && !un; }
 function wZone(x, z) { const k = wCell(x, z); return k < 0 ? null : WORLD.zones[wcB.G[k] - 1] || null; }
 // ---- monsters of a block: the spawn sites (SF, above updateMobs) fill it; they leave with the block
-function wTick() { if (!WORLD) return; wReady(); const bi = Math.floor(P.x / WB), bj = Math.floor(P.z / WB); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) wGet(bi + i, bj + j);
+/* the ground round the hero (64 m, more than a screen shows) is asked for before the rest of the nine blocks, so that a place just jumped to shows up after one or two of them; 3 s at most */
+let wHold = 0;
+function wTick() { if (!WORLD) return; wReady(); const bi = Math.floor(P.x / WB), bj = Math.floor(P.z / WB); let near = false;
+  for (let j = Math.floor((P.z - 64) / WB); j * WB <= P.z + 64; j++) for (let i = Math.floor((P.x - 64) / WB); i * WB <= P.x + 64; i++) if (wGet(i, j).st === 0) near = true;
+  if (!near) wHold = 0; else if (!wHold) wHold = clock; if (!near || clock - wHold > 3) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) wGet(bi + i, bj + j);
   if (clock - wT > 1) { wT = clock; let gone = null; for (const [k, b] of WBLK) if (Math.abs(b.bi - bi) > 2 || Math.abs(b.bj - bj) > 2) { WBLK.delete(k); if (b.g && b.g.close) b.g.close(); if (b.mini) { b.mini.close(); b.mini = null; } (gone || (gone = new Set())).add(k); }
     if (gone) { wcB = null; for (let i = mobs.length - 1; i >= 0; i--) if (mobs[i].blk && gone.has(mobs[i].blk)) { if (P.target === mobs[i]) P.target = null; mobs[i].rm = 1; mobs.splice(i, 1); } } }
   // ways in and out: dungeon mouths, stairs, the boat
