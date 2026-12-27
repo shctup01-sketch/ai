@@ -64,7 +64,7 @@
   const SMP = {}, SMPN = ['a1', 'a2', 'a3', 'm1', 'm2', 'm3', 's1', 's2', 's3', 'k1', 'r1', 'b1', 'b2', 'b3', 'p1', 'ch1', 'ch2', 'ch3', 'ch4'];   /* p1: drinking a potion */   // recordings the owner supplied: k1 the knight's sword slash, r1 many arrows flying by (arrow rain), b1-b3 shield impacts (block, one at random)
   SND.smpN = () => Object.keys(SMP).length;
   // SND.addr (index.html): the address the published game keeps a sound under, so the copy on the device is used
-  const snd = p => (SND.addr ? SND.addr(p) : Promise.resolve(p)).then(u => fetch(u));
+  const snd = p => (SND.addr ? SND.addr(p) : Promise.resolve(p)).then(u => SND.net ? SND.net(u).then(b => ({ arrayBuffer: () => b })) : fetch(u));   /* SND.net (index.html): asks again after a moment without signal */
   function smpLoad() { for (const n of SMPN) snd('snd/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { SMP[n] = b; }).catch(() => { }); }
   // buff recordings (snd/bf_<key>.mp3, one per buff; supplied by the owner): fetched when first wanted, SND.need(keys) asks for a class's set ahead of time
   const BFW = {}, bfLoad = k => { const n = 'bf_' + k; if (BFW[n] || !A) return; BFW[n] = 1; snd('snd/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { SMP[n] = b; }).catch(() => { BFW[n] = 0; }); };
