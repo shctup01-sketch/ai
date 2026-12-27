@@ -6,6 +6,9 @@
 //   HttpOnly, Secure, SameSite=Strict cookie limited to /admin, gone after 30 minutes without use (12 hours at most).
 //   Login = id + password + a one-time code from an authenticator app (TOTP, RFC 6238). The first login shows the secret to put in the
 //   app and is only finished by a code from it.
+//   ADMIN_OTP=0 (exactly that) leaves the phone code out: id + password is the whole login, no key is shown and none is asked for. Without the line everything is
+//   as described here. What an administrator has linked (or not) is left as it is, so taking the line away brings the code back: whoever never linked an app is
+//   shown the key at the next login, and every login made without a code ends at that start.
 //   Wrong tries: logins of one id are handled one at a time, so every failure is counted (no race between simultaneous tries).
 //     · per address: 5 wrong tries from one address lock that address out of that id for 60 s, doubling each time (1 hour at most).
 //     · per id, any address: after 5 wrong tries within 15 minutes, addresses that never logged in to that id must wait (10 s, doubling,
@@ -41,7 +44,7 @@ class Admin {
   // db: the Db (its SQLite handle is shared) · ipOf(req) · now(): ms clock · env: the process environment (tests pass their own)
   constructor({ cfg, db, ipOf, now, env, dir }) {
     this.cfg = cfg || {}; this.db = db; this.ipOf = ipOf || (() => '?'); this.now = now || Date.now; const E = env || process.env;
-    this.on = E.ADMIN_ENABLE === '1'; this.ips = E.ADMIN_IPS ? new Set(E.ADMIN_IPS.split(',').map(s => s.trim()).filter(Boolean)) : null;
+    this.on = E.ADMIN_ENABLE === '1'; this.otp = E.ADMIN_OTP !== '0'; this.ips = E.ADMIN_IPS ? new Set(E.ADMIN_IPS.split(',').map(s => s.trim()).filter(Boolean)) : null;
     this.dir = dir || path.join(__dirname, '..', 'admin'); this.tries = new Map(); this.routes = new Map(); this.boot = null;
     const d = this.d = db.d;
     d.exec(`CREATE TABLE IF NOT EXISTS admins (id TEXT PRIMARY KEY, role TEXT NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL, totp TEXT NOT NULL, totp_ok INTEGER NOT NULL DEFAULT 0,
@@ -61,6 +64,7 @@ class Admin {
     this.q = { get: q('SELECT * FROM admins WHERE id = ?'), count: q('SELECT COUNT(*) n FROM admins'), owners: q("SELECT id FROM admins WHERE role = 'owner'"), list: q('SELECT id, role, created, last_login, totp_ok FROM admins ORDER BY created'),
       add: q('INSERT INTO admins (id, role, salt, hash, totp, created) VALUES (?, ?, ?, ?, ?, ?)'), fail: q('UPDATE admins SET fails = ?, lock_until = ? WHERE id = ?'),
       okLogin: q('UPDATE admins SET fails = 0, lock_until = 0, last_login = ?, totp_ok = 1, totp_step = ? WHERE id = ? AND totp_step < ?'),
+      okPw: q('UPDATE admins SET fails = 0, lock_until = 0, last_login = ? WHERE id = ? AND hash = ?'),   /* a login without the phone code: totp_ok and totp_step stay as they are */
       fGet: q('SELECT n, until, last FROM admin_fail WHERE id = ? AND addr = ?'), fPut: q('INSERT INTO admin_fail (id, addr, n, until, last) VALUES (?, ?, ?, ?, ?) ON CONFLICT (id, addr) DO UPDATE SET n = excluded.n, until = excluded.until, last = excluded.last'),
       fDel: q('DELETE FROM admin_fail WHERE id = ? AND addr = ?'), fDelId: q('DELETE FROM admin_fail WHERE id = ?'), fGc: q('DELETE FROM admin_fail WHERE last < ? AND until < ?'),
       known: q('SELECT 1 x FROM admin_known WHERE id = ? AND addr = ?'), knownAdd: q('INSERT INTO admin_known (id, addr, t) VALUES (?, ?, ?) ON CONFLICT (id, addr) DO UPDATE SET t = excluded.t'), knownDel: q('DELETE FROM admin_known WHERE id = ?'), knownGc: q('DELETE FROM admin_known WHERE t < ?'), knownCap: q('DELETE FROM admin_known WHERE id = ? AND addr NOT IN (SELECT addr FROM admin_known WHERE id = ? ORDER BY t DESC LIMIT ?)'),
@@ -69,13 +73,17 @@ class Admin {
       tokAdd: q('INSERT INTO admin_tokens (hash, admin, created, seen) VALUES (?, ?, ?, ?)'), tokGet: q('SELECT t.admin, t.created, t.seen, a.role FROM admin_tokens t JOIN admins a ON a.id = t.admin WHERE t.hash = ?'),
       tokSeen: q('UPDATE admin_tokens SET seen = ? WHERE hash = ?'), tokDel: q('DELETE FROM admin_tokens WHERE hash = ?'), tokGc: q('DELETE FROM admin_tokens WHERE seen < ? OR created < ?'),
       audit: q('INSERT INTO audit (t, admin, action, target, before, after, note) VALUES (?, ?, ?, ?, ?, ?, ?)'), auditList: q('SELECT n, t, admin, action, target, before, after, note FROM audit ORDER BY n DESC LIMIT ?') };
+    // the phone code was switched off or on since the last start: written down; switched on again, every login goes (some were made without a code)
+    if (this.on) { const was = d.prepare("SELECT v FROM admin_meta WHERE k = 'otp'").get(), is = this.otp ? '1' : '0';
+      if ((was ? was.v : '1') !== is) { d.prepare("INSERT INTO admin_meta (k, v) VALUES ('otp', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v").run(is); if (this.otp) { d.exec('DELETE FROM admin_tokens'); d.exec('DELETE FROM admin_known'); }
+        this.audit('system', this.otp ? 'otp.on' : 'otp.off', '', '', '', this.otp ? '서버 설정으로 휴대폰 인증을 다시 켬 · 로그인은 모두 끊김' : '서버 설정으로 휴대폰 인증을 끔 · 아이디와 비밀번호만으로 들어옴'); } }
     // the first owner: once, while nobody is there
     const b = E.ADMIN_BOOTSTRAP;
     if (this.on && b && !this.q.count.get().n) { const i = b.indexOf(':'), id = i > 0 ? b.slice(0, i).trim().toLowerCase() : '', pw = i > 0 ? b.slice(i + 1) : '';
       if (ID_RE.test(id) && pwOk(pw)) this.boot = this.create(id, pw, 'owner', 'bootstrap'); else console.error('[admin] ADMIN_BOOTSTRAP ignored: it must be id:password (id 4-24 of a-z 0-9 _, password 10 or more characters)'); }
     if (this.on && b && !this.boot) console.warn('[admin] ADMIN_BOOTSTRAP is still set although an administrator exists: it is no longer read. Remove that line from the environment file.');
     // boot_left: the first password is still written in the server's settings file (it opens nothing once changed, but it should go)
-    this.route('GET', 'me', 'viewer', a => ({ id: a.id, role: a.role, boot_left: a.role === 'owner' && this.bootLeft ? 1 : 0 }));
+    this.route('GET', 'me', 'viewer', a => Object.assign({ id: a.id, role: a.role, boot_left: a.role === 'owner' && this.bootLeft ? 1 : 0 }, this.otp ? {} : { otp_off: 1 }));
     // the view-only role does not see where a failed login came from
     this.route('GET', 'audit', 'viewer', a => ({ rows: this.q.auditList.all(200).map(r => a.role === 'viewer' && /^login/.test(r.action) ? Object.assign(r, { note: '' }) : r) }));
     // one's own password (the other logins of this id end)
@@ -144,10 +152,11 @@ class Admin {
     const audit = (...x) => { if (!a.fake) this.audit(...x); };
     const F = this.q.fGet.get(id, ad) || { n: 0, until: 0, last: 0 }, G = this.q.fGet.get(id, '*') || { n: 0, until: 0, last: 0 }, known = !!this.q.known.get(id, ad);
     if (F.until > now) return this.send(res, 429, { err: 'locked', wait: Math.ceil((F.until - now) / 1000) });
-    const st = Math.floor(now / 30000); let hit = 0; if (code) for (const s of [st - 1, st, st + 1]) if (s > a.totp_step && crypto.timingSafeEqual(Buffer.from(totp(a.totp, s)), Buffer.from(code.padStart(6, '0').slice(-6)))) hit = s;
+    const st = Math.floor(now / 30000); let hit = 0; if (this.otp && code) for (const s of [st - 1, st, st + 1]) if (s > a.totp_step && crypto.timingSafeEqual(Buffer.from(totp(a.totp, s)), Buffer.from(code.padStart(6, '0').slice(-6)))) hit = s;
     /* the id is being tried from many places: a new address waits - unless it brings the right phone code. Someone hammering the id from outside cannot
        make that code, so they cannot keep the real owner out. Tries during the wait are refused without being looked at, so they do not lengthen it */
     if (!known && G.until > now) { const wait = () => this.send(res, 429, { err: 'locked', wait: Math.ceil((G.until - now) / 1000) });
+      if (!this.otp) return wait();   /* no phone code to tell the owner by: a new address simply waits, the password alone does not get past it (and is not looked at) */
       /* During the wait a new address gets in only with the right phone code AND the right password. Anything less is answered exactly like the wait itself (so the answer
          never says whether the code was right), is counted against that address, and at most WAIT_TRIES such tries are looked at per wait - the code cannot be guessed at
          through it. None of this lengthens the wait, so a stranger still cannot keep the owner (at a known address) out. */
@@ -163,11 +172,16 @@ class Admin {
     // no code yet: say so without looking at the password (so this answer tells nothing about it). Only an id whose app is not linked yet goes on,
     // and a wrong password there gets the same "the code, please" (so it cannot be told from an id that is linked, or from one that is not there)
     // (the same hashing is still done, so the time taken does not tell a linked id from one that is not linked or not there)
-    const noCode = !code; if (noCode && a.totp_ok) { await scrypt(pw, a.salt); return bad(1); }   /* counted like any other try (not written to the log: every ordinary login starts this way), so the locks too look the same for every id */
+    const noCode = this.otp && !code; if (noCode && a.totp_ok) { await scrypt(pw, a.salt); return bad(1); }   /* counted like any other try (not written to the log: every ordinary login starts this way), so the locks too look the same for every id */
     if (!crypto.timingSafeEqual(await scrypt(pw, a.salt), Buffer.from(a.hash, 'hex'))) return bad();
+    if (!this.otp) { if (!this.q.okPw.run(now, id, a.hash).changes) return bad(); return this.enter(res, id, a, ad, now); }   /* removed, or the password changed, while it was being looked at: no */
     // the password is right and the app is not linked yet: show what to put in the authenticator app
     if (!code) return this.send(res, 200, { enroll: { secret: a.totp, uri: `otpauth://totp/${encodeURIComponent('DRAEN 운영실:' + id)}?secret=${a.totp}&issuer=${encodeURIComponent('DRAEN 운영실')}&digits=6&period=30` } });
     if (!hit || !this.q.okLogin.run(now, hit, id, hit).changes) return bad();   /* a code works once: the UPDATE only passes while its step is still unused */
+    return this.enter(res, id, a, ad, now);
+  }
+  // the login is good: a token, and this address is known from now on
+  enter(res, id, a, ad, now) {
     const tok = crypto.randomBytes(32).toString('base64url'); this.q.tokAdd.run(sha(tok), id, now, now); this.q.tokGc.run(now - IDLE_MS, now - MAX_MS);
     this.q.fDel.run(id, ad); this.q.fDel.run(id, '*'); this.q.fDel.run(id, '#' + ad); this.q.knownAdd.run(id, ad, now); this.q.knownGc.run(now - KNOWN_MS); this.q.knownCap.run(id, id, KNOWN_MAX); this.q.fGc.run(now - 86400e3, now); this.audit(id, 'login', '', '', '');
     return this.send(res, 200, { ok: 1, id, role: a.role }, { 'set-cookie': this.setCookie(tok) });
