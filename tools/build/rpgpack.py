@@ -8,14 +8,12 @@ Two things a returning player pays for on every update, and a first visit on eve
      mobs/<id>/0..N.webp            -> mobs/<id>.pak       (a monster's sheets: 5-6 requests -> 1; port.webp stays its own file, pages show it in <img>)
      world/g_K.webp d_K.png o_K.bin -> world/b_K.pak       (a 256 m block of the map or a dungeon floor: 3 -> 1)
      world/m_*.webp                 -> world/m.pak         (the ground materials of the open country: 8 -> 1)
-     town/t_X_Y.webp                -> town/t_<X//2>_<Y//2>.pak  (2 x 2 town tiles: 4 -> 1)
-     world/p<i>.webp                -> world/q<first>.pak  (prop atlas pages used by the same map blocks)
-     town/a<i>.webp                 -> town/a_<i//4>.pak   (the town's atlas pages, 4 to a pack)
-     npcs/<id>/s.webp               -> npcs/s.pak          (every town NPC)
      chars/<id>/0..6.webp, w_<it>_0..6.webp -> chars/<id>/b.pak, w_<it>_.pak (a hero's body sheets; each worn item's layers: 0 and 1, standing and
                                      walking, which the game waits for) and bx.pak, w_<it>_x.pak (the rest)
    The game reads pak.json and cuts a file out of its pack (index.html: blobOf). The packed originals are removed from the site copy, so the
    published site does not grow (GitHub Pages keeps a site under 1 GB).
+   The pictures of the map (town/t_*, town/a*, world/p*) and the town NPCs' strips stay single files: a screen shows some of them, and in packs it
+   had to wait for the others as well (the first screen of the town: 7.5 MB of packs for 4.1 MB of pictures).
 2. Every file used to carry ?v=<build>, so each update re-downloaded every picture of the game. Now a pack carries the hash of its bytes and
    every other file the hash of its folder: an update only re-downloads what changed.
 3. The page itself: comments are taken out (strip.js), and the game's main script becomes a file of its own, app.js. A phone reads the page twice (the frame that keeps the
@@ -55,15 +53,7 @@ for f in sorted(os.listdir(W)):
 MAT0 = ('soil', 'grass', 'sand', 'rock', 'water', 'farm', 'swamp', 'litter')
 groups['world/m.pak'] = ['world/m_%s.webp' % n for n in MAT0 if os.path.exists(os.path.join(W, 'm_%s.webp' % n))]
 
-T = os.path.join(ROOT, 'town'); tg = collections.defaultdict(list)
-for f in sorted(os.listdir(T)):
-    m = re.fullmatch(r't_(\d+)_(\d+)\.webp', f)
-    if m: tg['town/t_%d_%d.pak' % (int(m.group(1)) // 2, int(m.group(2)) // 2)].append('town/' + f)
-groups.update(sorted(tg.items()))
-
-# the prop atlas pages (world/p<i>.webp): pages that the same map blocks use are joined, so walking into an area costs a few requests,
-# not one per page. Grouped by which blocks use each page (o_K.bin lists the props a block holds, props.json the page each prop is on):
-# two groups merge while the blocks using them overlap by half or more and the pack stays under 1.5 MB.
+# which prop atlas pages (world/p<i>.webp) the map uses: o_K.bin lists the props a block holds, props.json the page each prop is on
 P = json.load(open(os.path.join(W, 'props.json'))); WPS = list(P['props'].values())
 def pgs(p):
     s = {p['s'][0]}
@@ -79,28 +69,6 @@ for f in sorted(os.listdir(W)):
     for k in range(0, len(a) - 2, 3):
         if 0 <= a[k] < len(WPS):
             for pg in pgs(WPS[a[k]]): use[pg].add(m.group(1))
-psz = lambda i: os.path.getsize(os.path.join(W, 'p%d.webp' % i))
-G = [[{pg}, set(v)] for pg, v in sorted(use.items()) if os.path.exists(os.path.join(W, 'p%d.webp' % pg))]
-while True:
-    best = None
-    for i in range(len(G)):
-        for j in range(i + 1, len(G)):
-            a, b = G[i][1], G[j][1]; J = len(a & b) / len(a | b)
-            if J >= 0.5 and (best is None or J > best[0]) and sum(psz(x) for x in G[i][0] | G[j][0]) <= 1500000: best = (J, i, j)
-    if not best: break
-    _, i, j = best; G[i] = [G[i][0] | G[j][0], G[i][1] | G[j][1]]; del G[j]
-for g, _ in sorted(G, key=lambda g: min(g[0])):
-    if len(g) > 1: groups['world/q%d.pak' % min(g)] = ['world/p%d.webp' % x for x in sorted(g)]
-
-# the town's own atlas pages (town/a<i>.webp, all of them on show in the one town): 4 to a pack
-ta = collections.defaultdict(list)
-for f in sorted(os.listdir(T), key=lambda f: (len(f), f)):
-    m = re.fullmatch(r'a(\d+)\.webp', f)
-    if m: ta['town/a_%d.pak' % (int(m.group(1)) // 4)].append('town/' + f)
-groups.update((k, v) for k, v in sorted(ta.items()) if len(v) > 1)
-
-# town NPCs: every idle strip is on show in the town at once
-N = os.path.join(ROOT, 'npcs'); groups['npcs/s.pak'] = ['npcs/%s/s.webp' % d for d in sorted(os.listdir(N)) if os.path.isfile(os.path.join(N, d, 's.webp'))]
 
 # a hero's sheets: the 7 body sheets (and the n-variant set) together, and each worn item's 7 layer sheets together.
 # the attack-motion variants (2st, n2th, w_<it>_2tw ...) stay loose: only the motion of the weapon in hand is ever fetched
