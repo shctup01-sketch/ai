@@ -60,7 +60,7 @@
     const g = chain(dst || MUS, pan, 0.55); g.gain.value = v; s.connect(body); body.connect(top); top.connect(g); s.start(t); }
 
   // ---------- recorded samples (snd/*.mp3, tools/fx/snd.py; CC0 packs from opengameart.org) ----------
-  const SMP = {}, SMPN = ['a1', 'a2', 'a3', 'm1', 'm2', 'm3', 's1', 's2', 's3', 'k1', 'r1', 'b1', 'b2', 'b3', 'p1'];   /* p1: drinking a potion */   // recordings the owner supplied: k1 the knight's sword slash, r1 many arrows flying by (arrow rain), b1-b3 shield impacts (block, one at random)
+  const SMP = {}, SMPN = ['a1', 'a2', 'a3', 'm1', 'm2', 'm3', 's1', 's2', 's3', 'k1', 'r1', 'b1', 'b2', 'b3', 'p1', 'ch1', 'ch2', 'ch3', 'ch4'];   /* p1: drinking a potion */   // recordings the owner supplied: k1 the knight's sword slash, r1 many arrows flying by (arrow rain), b1-b3 shield impacts (block, one at random)
   SND.smpN = () => Object.keys(SMP).length;
   // SND.addr (index.html): the address the published game keeps a sound under, so the copy on the device is used
   const snd = p => (SND.addr ? SND.addr(p) : Promise.resolve(p)).then(u => fetch(u));
@@ -274,14 +274,11 @@
     // 돌진 (start): a stamp, gravel spat back and the rush of the run with mail rattling
     rush(o, d) { const t = now(); d = Math.max(0.25, d || 0.4); sub(o, t, 95, 34, 0.2, 0.9); grit(o, t, 12, 0.12, 900, 3500, 0.25); nz({ t, type: 'lowpass', q: 0.6, fp: [[0, 1600], [0.15, 300]], g: [[0, 0], [0.004, 0.4], [0.18, 0]], v: o.v, pan: o.pan });
       air(o, t + 0.02, d + 0.1, 300, 1700, 900, 0.7, 0.9, 0.15); for (let i = 0; i < 8; i++) ring(o, t + 0.05 + i * d / 8 + rnd(0, 0.02), rnd(4200, 6500), 0.05, 0.02, [[1, 1, 1], [2.4, 0.5, 0.6]], 0.1); },
-    // 체인 바인드: iron chain. Every link is a small dull clink (inharmonic, very short), so a run of them rattles; under them the whoosh of the throw, the bite of the hook, the scrape of the drag
-    chainthrow(o) { const t = now(); air(o, t, 0.3, 500, 1700, 800, 0.35, 1.4, 0.1); clinks(o, t + 0.02, 9, 0.3, 0.16); },
-    chainhit(o) { const t = now(); sub(o, t, 130, 48, 0.16, 0.8); nz({ t, type: 'highpass', q: 0.7, fp: [[0, 3200]], g: [[0, 0], [0.001, 0.6], [0.04, 0]], v: o.v, pan: o.pan });
-      ring(o, t, rnd(520, 580), 0.22, 0.5, [[1, 1, 1], [1.62, 0.7, 0.7], [2.9, 0.45, 0.5], [4.4, 0.25, 0.3]], 0.25); clinks(o, t + 0.03, 5, 0.12, 0.2);
-      nz({ t: t + 0.04, type: 'bandpass', q: 14, fp: [[0, 300], [0.16, 430]], g: [[0, 0], [0.03, 0.45], [0.18, 0]], v: o.v, pan: o.pan, am: [46, 0.6] }); },   // the chain creaking as it goes taut
-    chainpull(o) { const t = now(); clinks(o, t, 16, 0.42, 0.2); nz({ t, type: 'lowpass', q: 0.7, ws: 3, fp: [[0, 500], [0.4, 260]], g: [[0, 0], [0.05, 0.5], [0.45, 0]], v: o.v, pan: o.pan, rev: 0.2 }); air(o, t, 0.4, 300, 900, 400, 0.22, 1, 0.1); },
-    chainbind(o) { const t = now(); sub(o, t, 110, 40, 0.2, 0.8); ring(o, t, rnd(430, 480), 0.3, 0.5, [[1, 1, 1], [1.62, 0.7, 0.7], [2.9, 0.45, 0.5], [4.4, 0.25, 0.3]], 0.3); for (let i = 0; i < 4; i++) clinks(o, t + 0.07 + i * 0.055, 2, 0.02, 0.22);
-      nz({ t: t + 0.3, type: 'lowpass', q: 1, fp: [[0, 700], [0.08, 200]], g: [[0, 0], [0.002, 0.7], [0.1, 0]], v: o.v, pan: o.pan }); debris(o, t + 0.32, 4, 0.12, 0.12); },   // the pin driven into the ground
+    // 체인 바인드: recordings of real chain (ch1-ch4, tools/fx/chain.py). Nothing here has a pitch; until they are loaded only the blow is heard
+    chainthrow(o) { const t = now(); air(o, t, 0.3, 300, 1100, 500, 0.3, 0.8, 0.1); sample('ch1', { v: 0.65 * o.v, pan: o.pan, rev: 0.08 }); },
+    chainhit(o) { if (!sample('ch2', { v: 0.9 * o.v, pan: o.pan, rev: 0.14 })) nz({ t: now(), type: 'lowpass', q: 0.6, fp: [[0, 900], [0.1, 160]], g: [[0, 0], [0.002, 0.8], [0.14, 0]], v: o.v, pan: o.pan }); },
+    chainpull(o) { sample('ch3', { v: 0.7 * o.v, pan: o.pan, rev: 0.1 }); },
+    chainbind(o) { sample('ch4', { v: 0.88 * o.v, pan: o.pan, rev: 0.16 }); },
     // 돌진 (impact): a full-weight collision: a deep crash, crunch, armour clang and the dust settling
     crash(o) { const t = now(); sub(o, t, 110, 26, 0.6, 1.3); sub(o, t, 55, 25, 0.9, 0.7);
       nz({ t, type: 'lowpass', q: 0.8, ws: 4, fp: [[0, 3200], [0.5, 150]], g: [[0, 0], [0.002, 1.0], [0.55, 0]], v: o.v, pan: o.pan, rev: 0.3 });
