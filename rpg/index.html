@@ -4542,8 +4542,10 @@ function oldMask() { if (OLDM) return OLDM; const pts = oldPoly(9), r = 5 * PPM 
   const cv = document.createElement('canvas'); cv.width = Math.ceil((x1 - x0) * sc); cv.height = Math.ceil((y1 - y0) * sc); const t = cv.getContext('2d'); t.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc); t.filter = `blur(${(r * sc).toFixed(2)}px)`; t.beginPath(); for (const [X, Y] of pts) t.lineTo(X, Y); t.closePath(); t.fillStyle = '#000'; t.fill();
   t.globalCompositeOperation = 'destination-out'; t.lineWidth = 7.5 * PPM * 0.75; t.lineCap = 'round'; t.lineJoin = 'round'; t.strokeStyle = '#000'; for (const pl of WORLD.old.cut) { t.beginPath(); for (const [gx, gz] of pl) { if (!inOld(gx, gz, -30)) continue; t.lineTo(sx(gx), sy(gz)); } t.stroke(); }
   return OLDM = { cv, x0, y0, w: cv.width / sc, h: cv.height / sc }; }
+/* neighbours meet on a whole pixel, or the bare colour under them shows as a line */
+const tileAt = (c, im, X, Y, T) => { const f = v => Math.round(v * K) / K, a = f(X), b = f(Y); c.drawImage(im, a, b, f(X + T) - a, f(Y + T) - b); };
 function wOldTiles(x, ci, cj, wx0, wy0, wx1, wy1) { let ok = true, any = false; const T = MAP.tiles.T, S2 = CS + PAD * 2, t = wTmp(); t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.filter = 'none'; t.clearRect(0, 0, S2, S2); t.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS); t.imageSmoothingEnabled = false;
-  for (const [tx, ty] of MAP.tiles.list) { const X = tx * T, Y = ty * T; if (X + T < wx0 || X > wx1 || Y + T < wy0 || Y > wy1) continue; any = true; const im = tileImg(tx, ty); if (im) t.drawImage(im, X, Y, T, T); else ok = false; }
+  for (const [tx, ty] of MAP.tiles.list) { const X = tx * T, Y = ty * T; if (X + T < wx0 || X > wx1 || Y + T < wy0 || Y > wy1) continue; any = true; const im = tileImg(tx, ty); if (im) tileAt(t, im, X, Y, T); else ok = false; }
   if (!any) return ok; const m = oldMask(); t.globalCompositeOperation = 'destination-in'; t.imageSmoothingEnabled = true; t.drawImage(m.cv, m.x0, m.y0, m.w, m.h); t.imageSmoothingEnabled = false; t.globalCompositeOperation = 'source-over';
   t.filter = 'none'; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(WTMP, 0, 0); x.restore(); return ok; }
 // ---- paths: A* in a window of cells round the hero and the goal (the world is too wide for one grid)
@@ -4639,18 +4641,18 @@ const zqCmp = (a, b) => a.z - b.z || a.q - b.q;
 function zqSort(L) { const n = L.length; if (n > 40) return L.sort(zqCmp); for (let i = 1; i < n; i++) { const o = L[i]; let j = i - 1; while (j >= 0 && zqCmp(L[j], o) > 0) { L[j + 1] = L[j]; j--; } L[j + 1] = o; } return L; }
 function* chunkGen(ci, cj, c) { const cv = c.cv, x = cv.getContext('2d'), S2 = CS + PAD * 2, seq = ARR; let ok = true;
   const long = () => performance.now() - CSTEP > 2;   /* a step ends after 12 pictures or 2 ms, whichever is first: twelve big ones (houses, trees) took a frame of their own */
-  const wx0 = (ci * CS - PAD) / K, wy0 = (cj * CS - PAD) / K, wx1 = ((ci + 1) * CS + PAD) / K, wy1 = ((cj + 1) * CS + PAD) / K, T = MAP.tiles.T;   // a margin past the edges, so edge pixels sample the art as the screen would
+  const F = { k: K, x: PAD - ci * CS, y: PAD - cj * CS }, wx0 = (ci * CS - PAD) / K, wy0 = (cj * CS - PAD) / K, wx1 = ((ci + 1) * CS + PAD) / K, wy1 = ((cj + 1) * CS + PAD) / K, T = MAP.tiles.T;   // a margin past the edges, so edge pixels sample the art as the screen would
   x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.fillStyle = WORLD ? (wx0 > sx(6000) ? '#000' : '#224e68') : '#1d2a12'; x.fillRect(0, 0, S2, S2); x.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS);
   if (WORLD) { if (!(yield* wGroundG(x, ci, cj, wx0, wy0, wx1, wy1))) ok = false; if (wx1 > 0 && wx0 < MAP.W && wy1 > 0 && wy0 < MAP.H) { if (!wOldTiles(x, ci, cj, wx0, wy0, wx1, wy1)) ok = false; yield; }
-    x.imageSmoothingEnabled = false; stamp++; const G = []; wQuery(G, wx0, wx1, wy0, wy1, -2e9, 1); G.sort((a, b) => a.gk - b.gk || a.z - b.z || a.q - b.q); let n = 0; for (const it of G) { if (!drawSp(it, x)) ok = false; if (++n % 12 === 0 || long()) yield; } yield; }   // shadows, then the low things lying on the ground
-  else { x.imageSmoothingEnabled = false; for (const [tx, ty] of MAP.tiles.list) { const X = tx * T, Y = ty * T; if (X + T < wx0 || X > wx1 || Y + T < wy0 || Y > wy1) continue; const im = tileImg(tx, ty); if (im) x.drawImage(im, X, Y, T, T); else ok = false; } }
-  x.imageSmoothingEnabled = false; const Q = query(wx0, wx1, wy0, wy1, -1e9); { let n = 0; for (const it of Q) { if (!drawSp(it, x)) ok = false; if (++n % 10 === 0 || long()) { yield; x.imageSmoothingEnabled = false; } } } yield;
+    x.imageSmoothingEnabled = false; stamp++; const G = []; wQuery(G, wx0, wx1, wy0, wy1, -2e9, 1); G.sort((a, b) => a.gk - b.gk || a.z - b.z || a.q - b.q); x.setTransform(1, 0, 0, 1, 0, 0); let n = 0; for (const it of G) { if (!drawSp(it, x, 0, F)) ok = false; if (++n % 12 === 0 || long()) yield; } yield; }   // shadows, then the low things lying on the ground
+  else { x.imageSmoothingEnabled = false; for (const [tx, ty] of MAP.tiles.list) { const X = tx * T, Y = ty * T; if (X + T < wx0 || X > wx1 || Y + T < wy0 || Y > wy1) continue; const im = tileImg(tx, ty); if (im) tileAt(x, im, X, Y, T); else ok = false; } }
+  x.imageSmoothingEnabled = false; x.setTransform(1, 0, 0, 1, 0, 0); const Q = query(wx0, wx1, wy0, wy1, -1e9); { let n = 0; for (const it of Q) { if (!drawSp(it, x, 0, F)) ok = false; if (++n % 10 === 0 || long()) { yield; x.imageSmoothingEnabled = false; } } } yield;
   // moving water / lava: a mask of the fluid in this chunk, less whatever stands or lies in it
   c.fm = null; const fgx0 = wx0 / PPM + X0, fgx1 = wx1 / PPM + X0, fgz0 = (wy0 / PPM - TOP) / SP, fgz1 = (wy1 / PPM - TOP) / SP; if (WORLD) for (const m of [7, 8]) { let y = null; for (const b of WBLK.values()) { if (b.st !== 1 || !b.mats.includes(m) || b.x1 < wx0 || b.x0 > wx1 || b.y1 < wy0 || b.y0 > wy1 || !wHasMat(b, m, fgx0, fgx1, fgz0, fgz1)) continue;
       if (!y) { const cv = document.createElement('canvas'); cv.width = cv.height = S2; y = cv.getContext('2d'); y.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS); y.imageSmoothingEnabled = true; (c.fm || (c.fm = {}))[m] = cv; }
       y.drawImage(wMask(b, m), b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); }
-    if (y) { y.globalCompositeOperation = 'destination-out'; y.imageSmoothingEnabled = false; stamp++; const G = []; wQuery(G, wx0, wx1, wy0, wy1, -2e9, 1); let n = 0; for (const it of G) if (it.gk !== 1) { drawSp(it, y); if (++n % 12 === 0 || long()) { yield; y.globalCompositeOperation = 'destination-out'; y.imageSmoothingEnabled = false; } } for (const it of Q) { drawSp(it, y); if (++n % 12 === 0 || long()) { yield; y.globalCompositeOperation = 'destination-out'; y.imageSmoothingEnabled = false; } } y.globalAlpha = 1;
-      if (MAP.nosurf) { y.fillStyle = '#000'; for (const pl of MAP.nosurf) { y.beginPath(); pl.forEach((q, k) => k ? y.lineTo(sx(q[0]), sy(q[1])) : y.moveTo(sx(q[0]), sy(q[1]))); y.closePath(); y.fill(); } }   /* the jetty deck is ground paint: no moving water over it */ } }
+    if (y) { y.globalCompositeOperation = 'destination-out'; y.imageSmoothingEnabled = false; y.setTransform(1, 0, 0, 1, 0, 0); stamp++; const G = []; wQuery(G, wx0, wx1, wy0, wy1, -2e9, 1); let n = 0; for (const it of G) if (it.gk !== 1) { drawSp(it, y, 0, F); if (++n % 12 === 0 || long()) { yield; y.globalCompositeOperation = 'destination-out'; y.imageSmoothingEnabled = false; } } for (const it of Q) { drawSp(it, y, 0, F); if (++n % 12 === 0 || long()) { yield; y.globalCompositeOperation = 'destination-out'; y.imageSmoothingEnabled = false; } } y.globalAlpha = 1;
+      if (MAP.nosurf) { y.setTransform(K, 0, 0, K, F.x, F.y); y.fillStyle = '#000'; for (const pl of MAP.nosurf) { y.beginPath(); pl.forEach((q, k) => k ? y.lineTo(sx(q[0]), sy(q[1])) : y.moveTo(sx(q[0]), sy(q[1]))); y.closePath(); y.fill(); } }   /* the jetty deck is ground paint: no moving water over it */ } }
   c.ok = ok; c.inb = INSIDE; c.at = clock; c.seq = seq; }
 function buildChunk(ci, cj, c) { CSTEP = Infinity; const g = chunkGen(ci, cj, c); while (!g.next().done); }
 // a look-ahead chunk (just off screen) is painted a few ms a frame, into a canvas of its own that joins CHUNKS when done: one chunk used to cost a
@@ -4803,13 +4805,20 @@ function coverRuns(L, R) { const w = R[1] - R[0], h = R[3] - R[2], bx0 = R[0] + 
   for (let i = 0; i < L.length; i++) { const o = L[i], x0 = Math.max(bx0, o.x0), x1 = Math.min(bx1, o.x1), y0 = Math.max(by0, o.y0), y1 = Math.min(by1, o.y1); if (x1 > x0 && y1 > y0 && occl(o, x0, x1, y0, y1)) L[n++] = o; }
   L.length = n; return L; }
 const anS = it => it.an ? it.an[((performance.now() / 170 + it.ph) | 0) % it.an.length] : it.s;   // the current frame of a cycling prop
-function drawSp(it, c, cut) { const s = anS(it), pg = spImg(s, cut || !c); if (!pg) return false; c = c || g; if (it.a != null && it.a < 1) c.globalAlpha = it.a;
-  if (it.r) { const a = it.r[0], b = it.r[1]; c.drawImage(pg, SOX + a, SOY, b - a, s[4], s[5] + a / s[7], s[6], (b - a) / s[7], s[4] / s[7]); } else c.drawImage(pg, SOX, SOY, s[3], s[4], s[5], s[6], s[3] / s[7], s[4] / s[7]);
+// A picture cut into upright strips (for its depth) is cut on whole pixels of the canvas it goes to: an edge falling inside a pixel is half see-through on both sides, and the
+// background showed there as a hairline (on a graphics card; the software painter does not soften edges). The art does not move: just the part of it that goes into those pixels is taken.
+// F: { k, x, y } = scale and place of the canvas, whose own transform is then the plain one: the place is worked out here in full precision. Far out in the world (the dungeons lie
+// 300 000 pixels away) a card's own sums are off by a twentieth of a pixel, and edges that should meet did not. Without F: drawn through the screen's transform.
+const FG = { k: 1, x: 0, y: 0 };   /* the screen's, set every frame */
+function stX(s, u, F) { const v = s[5] + u / s[7], k = F ? F.k : K, o = F ? F.x : 0; return ((Math.round(v * k + o) - o) / k - s[5]) * s[7]; }   /* a cut at u (the picture's pixels), moved onto a whole pixel */
+function drawSp(it, c, cut, F) { const s = anS(it), pg = spImg(s, cut || !c); if (!pg) return false; c = c || g; let a = 0, b = s[3]; if (it.r) { if (it.r[0] > 0) a = stX(s, it.r[0], F); if (it.r[1] < b) b = stX(s, it.r[1], F); if (b <= a) return true; }
+  if (it.a != null && it.a < 1) c.globalAlpha = it.a; const q = s[7], X = s[5] + a / q, w = (b - a) / q, h = s[4] / q;
+  if (F) c.drawImage(pg, SOX + a, SOY, b - a, s[4], X * F.k + F.x, s[6] * F.k + F.y, w * F.k, h * F.k); else c.drawImage(pg, SOX + a, SOY, b - a, s[4], X, s[6], w, h);
   c.globalAlpha = 1; return true; }
 // the same, but only the part of the sprite inside a rect (what is drawn again over a walker is cut to the walker, so a whole tree is not painted to cover one wolf)
-function drawSpR(it, R, c) { const s = anS(it), pg = spImg(s, 1); if (!pg) return false; c = c || g; const k = s[7], a = it.r ? it.r[0] : 0, b = it.r ? it.r[1] : s[3], X0 = s[5] + a / k, Y0 = s[6];
+function drawSpR(it, R, c, F) { const s = anS(it), pg = spImg(s, 1); if (!pg) return false; const k = s[7], a = it.r && it.r[0] > 0 ? stX(s, it.r[0], F) : 0, b = it.r && it.r[1] < s[3] ? stX(s, it.r[1], F) : s[3], Y0 = s[6];
   const u0 = Math.max(a, Math.floor((R[0] - s[5]) * k) - 1), u1 = Math.min(b, Math.ceil((R[1] - s[5]) * k) + 1), v0 = Math.max(0, Math.floor((R[2] - Y0) * k) - 1), v1 = Math.min(s[4], Math.ceil((R[3] - Y0) * k) + 1); if (u1 <= u0 || v1 <= v0) return true;
-  if (it.a != null && it.a < 1) c.globalAlpha = it.a; c.drawImage(pg, SOX + u0, SOY + v0, u1 - u0, v1 - v0, s[5] + u0 / k, Y0 + v0 / k, (u1 - u0) / k, (v1 - v0) / k); c.globalAlpha = 1; return true; }
+  if (it.a != null && it.a < 1) c.globalAlpha = it.a; const f = F.k / k; c.drawImage(pg, SOX + u0, SOY + v0, u1 - u0, v1 - v0, s[5] * F.k + F.x + u0 * f, Y0 * F.k + F.y + v0 * f, (u1 - u0) * f, (v1 - v0) * f); c.globalAlpha = 1; return true; }
 // ---- live water and sails (town.json shore / mills, from the map bake) ----
 // The surf along the baked waterline: each wave's swash runs up the sand and drains back (fast up, slow down, a different reach every wave),
 // leaving a dark wet sheen and a line of lace at its high point; swell lines roll in from offshore and break into it; glints wink in the shallows.
@@ -4862,7 +4871,7 @@ function drawSea() { const sh = MAP.shore; if (!sh || !sh.length) return; const 
   // rocks, driftwood and grass are painted into the ground chunks under this layer: cut them back out of the surf so no water runs over them
   { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let k = 0; k < n; k += 2) for (const d of [-9.5, 3.5]) { const [x, y] = P(i0 + k, d); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     x0 = Math.max(0, x0) + ox; x1 = Math.min(W, x1) + ox; y0 = Math.max(0, y0) + oy; y1 = Math.min(H, y1) + oy;
-    if (x1 > x0 && y1 > y0) { c.setTransform(1, 0, 0, 1, -ox, -oy); c.globalCompositeOperation = 'destination-out'; for (const it of query(x0, x1, y0, y1, -1e9)) drawSp(it, c); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0); } }
+    if (x1 > x0 && y1 > y0) { const F = { k: 1, x: -ox, y: -oy }; c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-out'; for (const it of query(x0, x1, y0, y1, -1e9)) drawSp(it, c, 0, F); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0); } }
   // the jetty deck is painted into the ground: no surf over its planks (town.json nosurf, pack.py)
   if (MAP.nosurf) { c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; for (const pl of MAP.nosurf) { c.beginPath(); pl.forEach((q, k) => { const x = sx(q[0]) - ox, y = sy(q[1]) - oy; k ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); c.fill(); } c.globalCompositeOperation = 'source-over'; }
   SEA.t = clock; SEA.ox = ox; SEA.oy = oy; g.drawImage(SEA, ox, oy); }
@@ -4890,7 +4899,7 @@ function draw() {
   const kx = shake > 0.4 ? Math.round((Math.random() - 0.5) * shake) : 0, ky = shake > 0.4 ? Math.round((Math.random() - 0.5) * shake) : 0, T0x = Math.round((-cam.x + kx) * K), T0y = Math.round((-cam.y + ky) * K);
   g.imageSmoothingEnabled = false; // ground, props and sprites share one pixel size (~0.68 map units per art pixel)
   const L = []; txN = 8; covN = 1; tintN = 1;
-  dynList(L); drawChunks(T0x, T0y); drawFluid(T0x, T0y);
+  dynList(L); FG.k = K; FG.x = T0x; FG.y = T0y; drawChunks(T0x, T0y); drawFluid(T0x, T0y);
   g.setTransform(K, 0, 0, K, T0x, T0y);
   drawSea(); gDecal(); if (blzOn()) for (const o of SOBJ) if (o.t === 'bliz' && !(o.bad > 2)) for (let i = 0, st = blzThin(o) ? 3 : 1; i < BZN; i += st) { const q = bzAt(o, i); if (o.age >= q[2]) L.push({ z: q[1], bz: o, i }); }
   for (const M of MAP.mills || []) L.push({ z: M.Z + 4.6, mill: M });   // ahead of the tower's front strips (its stage reaches 3.25 m out)
@@ -4925,16 +4934,16 @@ function draw() {
     // every static run in front of this one, drawn again over it, clipped to its rect (snapped to device pixels so the clip edge stays hard)
     if (R[1] < cam.x || R[0] > cam.x + VW || R[3] < cam.y || R[2] > cam.y + VH) continue;
     const O = it.o ? coverRuns(query(R[0], R[1], R[2], R[3], it.z, 1), R) : query(R[0], R[1], R[2], R[3], it.z, 1); if (!O.length) continue;
-    const ca = Math.floor(R[0] * K), cb = Math.floor(R[2] * K), cw = Math.ceil(R[1] * K) - ca, ch = Math.ceil(R[3] * K) - cb, cx0 = ca / K, cy0 = cb / K, ent = it.n || it.m || (it.me ? P : null); let cc = null;
+    const ca = Math.floor(R[0] * K), cb = Math.floor(R[2] * K), cw = Math.ceil(R[1] * K) - ca, ch = Math.ceil(R[3] * K) - cb, ent = it.n || it.m || (it.me ? P : null); let cc = null;
     // a villager at his stall, a monster at rest, the hero swinging on the spot: the same cover every frame
     // the cover snapshot is taken over the rect padded by a third on each side and keyed by the exact list of statics in front (O), so a monster
     // walking a few steps keeps using it (one image blit, no save/clip/redraw per static per frame); it is rebuilt when it leaves the padded area or O changes
     if (ent) { cc = ent.cov; const sameO = cc && cc.O.length === O.length && cc.O.every((o, i) => o === O[i]);
       if (!cc || !sameO || ca < cc.a || cb < cc.b || ca + cw > cc.a + cc.w || cb + ch > cc.b + cc.h || cc.seq !== ARR || cc.ins !== INSIDE || cc.k !== K) { if (cc) shut(cc.im); const px = Math.ceil(cw / 3), py = Math.ceil(ch / 3); cc = ent.cov = { a: ca - px, b: cb - py, w: cw + 2 * px, h: ch + 2 * py, O: O.slice(), seq: ARR, ins: INSIDE, k: K, n: 0, im: null, u: 0 }; } cc.u = clock;
-      /* only something that has kept the same cover for a third of a second gets a snapshot: one made for a walker is thrown away a few steps later, and in a walled dungeon full of chasing monsters that was a new texture every frame */ if (!cc.im && ++cc.n >= 20 && covN > 0 && cc.w * cc.h < 1.5e6) { covN--; let ok = true; const Rp = [cc.a / K, (cc.a + cc.w) / K, cc.b / K, (cc.b + cc.h) / K]; const im = snap(cc.w, cc.h, x => { x.imageSmoothingEnabled = false; x.setTransform(K, 0, 0, K, -cc.a, -cc.b); for (const o of O) if (!drawSpR(o, Rp, x)) ok = false; }); if (ok) cc.im = im; else { shut(im); cc.n = 0; } } }
-    const cim = cc && cc.im; if (cim) g.drawImage(cim, ca - cc.a, cb - cc.b, cw, ch, cx0, cy0, cw / K, ch / K); else { g.save(); g.beginPath(); g.rect(cx0, cy0, cw / K, ch / K); g.clip(); }
+      /* only something that has kept the same cover for a third of a second gets a snapshot: one made for a walker is thrown away a few steps later, and in a walled dungeon full of chasing monsters that was a new texture every frame */ if (!cc.im && ++cc.n >= 20 && covN > 0 && cc.w * cc.h < 1.5e6) { covN--; let ok = true; const Rp = [cc.a / K, (cc.a + cc.w) / K, cc.b / K, (cc.b + cc.h) / K]; const im = snap(cc.w, cc.h, x => { x.imageSmoothingEnabled = false; const F = { k: K, x: -cc.a, y: -cc.b }; for (const o of O) if (!drawSpR(o, Rp, x, F)) ok = false; }); if (ok) cc.im = im; else { shut(im); cc.n = 0; } } }
+    const cim = cc && cc.im; if (cim) { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cim, ca - cc.a, cb - cc.b, cw, ch, ca + T0x, cb + T0y, cw, ch); g.setTransform(K, 0, 0, K, T0x, T0y); } else { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(ca + T0x, cb + T0y, cw, ch); g.clip(); }
     const gm = it.m && !it.m.dead && it.m.kind === 'wolf' && GM2.length < 16 ? it.m : null, w4 = (R[1] - R[0]) * 0.3, mx0 = R[0] + w4, mx1 = R[1] - w4, my0 = R[2] + (R[3] - R[2]) * 0.45, my1 = R[3] - (R[3] - R[2]) * 0.2; let mc = false;
-    for (const o of O) { if (!cim) drawSpR(o, R); if (it.me && o.x1 > hx0 && o.x0 < hx1 && o.y1 > hy0 && o.y0 < hy1 && occl(o, hx0, hx1, hy0, hy1)) HO.push(o); if (gm && !mc && o.x1 > mx0 && o.x0 < mx1 && o.y1 > my0 && o.y0 < my1 && occl(o, mx0, mx1, my0, my1)) { mc = true; GM2.push([gm, O]); } }
+    for (const o of O) { if (!cim) drawSpR(o, R, g, FG); if (it.me && o.x1 > hx0 && o.x0 < hx1 && o.y1 > hy0 && o.y0 < hy1 && occl(o, hx0, hx1, hy0, hy1)) HO.push(o); if (gm && !mc && o.x1 > mx0 && o.x0 < mx1 && o.y1 > my0 && o.y0 < my1 && occl(o, mx0, mx1, my0, my1)) { mc = true; GM2.push([gm, O]); } }
     if (!cim) g.restore();
   }
   for (const q of GM2) mobSil(q[0], q[1]);
@@ -4990,7 +4999,7 @@ function mobSil(m, O) { const b = m.bl; if (!b || !b[0] || !b[0].width) return; 
   const pw = Math.ceil(dw * K) + 2, ph = Math.ceil(dh * K) + 2; let c = m.sl; const same = c && c.sil === sil && c.dx === dx && c.dy === dy && c.k === K && c.O.length === O.length && c.O.every((o, i) => o === O[i]) && !O.some(o => o.an);
   if (!same) { if (!c) c = m.sl = { cv: document.createElement('canvas') }; c.sil = sil; c.dx = dx; c.dy = dy; c.k = K; c.O = O.slice(); const a = c.cv; if (a.width !== pw || a.height !== ph) { a.width = pw; a.height = ph; } if (!MSIL) MSIL = document.createElement('canvas'); const mk = MSIL; if (mk.width < pw || mk.height < ph) { mk.width = Math.max(mk.width, pw); mk.height = Math.max(mk.height, ph); }
     const x = a.getContext('2d'), y = mk.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, pw, ph); x.imageSmoothingEnabled = true; x.drawImage(sil, 0, 0, sw, sh, 1, 1, dw * K, dh * K);
-    y.setTransform(1, 0, 0, 1, 0, 0); y.globalAlpha = 1; y.clearRect(0, 0, pw, ph); y.setTransform(K, 0, 0, K, -(dx * K - 1), -(dy * K - 1)); y.imageSmoothingEnabled = false; for (const o of O) drawSp(o, y, 1); y.setTransform(1, 0, 0, 1, 0, 0); y.globalAlpha = 1;
+    y.setTransform(1, 0, 0, 1, 0, 0); y.globalAlpha = 1; y.clearRect(0, 0, pw, ph); y.imageSmoothingEnabled = false; const F = { k: K, x: 1 - dx * K, y: 1 - dy * K }; for (const o of O) drawSp(o, y, 1, F); y.globalAlpha = 1;
     x.globalCompositeOperation = 'destination-in'; x.drawImage(mk, 0, 0, pw, ph, 0, 0, pw, ph); x.globalCompositeOperation = 'source-over'; }
   const ga = g.globalAlpha, sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.globalAlpha = m === P.target ? 0.62 : 0.46; g.drawImage(c.cv, 0, 0, pw, ph, dx - 1 / K, dy - 1 / K, pw / K, ph / K); g.globalAlpha = ga; g.imageSmoothingEnabled = sm; }
 // hero seen through a building or tree: a light rim around the silhouette plus the body at partial opacity
@@ -5011,7 +5020,7 @@ function ghostHero(HO) { const sb = shapeBox(), r = KA[P.anim].r, im = sb ? sb[0
     E = { cv: t, body: body / 16 }; GHC.set(key, E); }
   const a = E.cv;
   // occluders in front of the hero, drawn into the hero's own frame
-  m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, n, n); m.setTransform(K, 0, 0, K, -(X - 4 / K) * K, -(Y - 4 / K) * K); m.imageSmoothingEnabled = false; for (const it of HO) drawSp(it, m, 1); m.setTransform(1, 0, 0, 1, 0, 0);
+  m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, n, n); m.imageSmoothingEnabled = false; const F = { k: K, x: 4 - X * K, y: 4 - Y * K }; for (const it of HO) drawSp(it, m, 1, F);
   // share of the body that is hidden (quarter resolution)
   if (test) { const q = sm.getContext('2d', { willReadFrequently: true }); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, ns, ns); q.drawImage(a, 0, 0, ns, ns); q.globalCompositeOperation = 'destination-in'; q.drawImage(mk, 0, 0, ns, ns); q.globalCompositeOperation = 'source-over';
     let hid = 0; const d = q.getImageData(0, 0, ns, ns).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 100) hid++; GHW = E.body && hid / E.body > 0.08 ? 1 : 0; }
@@ -6190,10 +6199,10 @@ function* mmGen(k, W, H) { const cv = MM.bk; if (cv.width !== W * 2 || cv.height
       const im = b.mini && b.mini.width >= need ? b.mini : b.g; if (im !== b.mini) ok = false;   // painted from the full picture for now; again once the small one is made
       c.drawImage(im, b.x0, b.y0, b.x1 - b.x0 + 0.5, b.y1 - b.y0 + 0.5); yield; }
     stamp++; const G = []; wQuery(G, x0, x1, y0, y1, -2e9, 1); G.sort((a, b) => a.gk - b.gk || a.z - b.z || a.q - b.q); yield;
-    let n = 0; for (const it of G) if (big(it)) { if (!drawSp(it, c)) ok = false; if (++n % 48 === 0) yield; }      // shadows and what lies flat
+    const F = { k, x: -x0 * k, y: -y0 * k }; c.setTransform(1, 0, 0, 1, 0, 0); let n = 0; for (const it of G) if (big(it)) { if (!drawSp(it, c, 0, F)) ok = false; if (++n % 48 === 0) yield; } c.setTransform(k, 0, 0, k, F.x, F.y);      // shadows and what lies flat
     if (x1 > 0 && x0 < MAP.W && y1 > 0 && y0 < MAP.H) { for (const [e, al] of [[2, 0.3], [5, 0.4], [8, 0.5], [11, 0.7], [14, 1]]) { c.save(); c.globalAlpha = al; c.beginPath(); for (const [X, Y] of oldPoly(e)) c.lineTo(X, Y); c.closePath(); c.clip(); town(); c.restore(); } yield; }   // the old town's own picture, its edge fading into the land around
     stamp++; const O = []; wQuery(O, x0, x1, y0, y1, -2e9, 0); O.sort((a, b) => a.z - b.z || a.q - b.q); yield;
-    n = 0; for (const it of O) if (big(it)) { if (!drawSp(it, c)) ok = false; if (++n % 48 === 0) yield; } }                    // what stands, back to front
+    n = 0; c.setTransform(1, 0, 0, 1, 0, 0); for (const it of O) if (big(it)) { if (!drawSp(it, c, 0, F)) ok = false; if (++n % 48 === 0) yield; } }                    // what stands, back to front
   c.setTransform(1, 0, 0, 1, 0, 0);
   const sw = MM.cv; MM.cv = cv; MM.bk = sw; Object.assign(MM, { k, x0, y0, arr, ins, un, t: t0, ok, W }); }
 // run the job for up to ms (Infinity: to the end, when the minimap cannot wait)
