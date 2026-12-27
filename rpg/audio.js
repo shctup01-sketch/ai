@@ -518,6 +518,7 @@
     if (cur !== want) {   // region change: fade the old piece out (~2.5 s), then start the new one
       if (cur && !fadeEnd) { fadeEnd = t + 2.6; MUS.gain.setTargetAtTime(0.0001, t, 0.7); drone(null); }
       if (cur && t < fadeEnd) return; fadeEnd = 0; const first = !cur; last = cur; cur = want; unstring(); const M = MOOD[cur]; drone(M.drone && pref.bgm ? [M.root - 12, M.root - 5] : null, M.drone); gains(); bar = 0; nextBar = t + (first ? 0.1 : 0.5); prog = pick(M.prog); phrase = 'arp'; }
+    else if (fadeEnd) { fadeEnd = 0; const M = MOOD[cur]; drone(M.drone && pref.bgm ? [M.root - 12, M.root - 5] : null, M.drone); gains(); }   // back in the old region before its piece had faded out: it comes up again (it used to stay silent until the next change of region)
     if (!pref.bgm) return; if (nextBar < t) nextBar = t + 0.1;   /* the music was off for a while: every bar missed used to be played at once */ const M = MOOD[cur], beat = 60 / M.bpm;
     while (nextBar < t + 0.6) { const T0 = nextBar, ci = bar % 4; if (ci === 0 && bar > 0) { prog = pick(M.prog); phrase = Math.random() < 0.55 ? 'mel' : Math.random() < M.rest ? 'rest' : 'arp'; }
       const d = prog[ci], ch = chordOf(M, d), rest = phrase === 'rest';
