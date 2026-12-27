@@ -8,3 +8,5 @@
     python3 look.py ; python3 faces.py
 
 그다음 `FACES`와 `SKIN`을 준 채 `hero.mjs`를 돌리면 얼굴이 따로 한 장으로 들어간다. 여자 레인저는 `../ranger/`에서 따로 만든다.
+
+남자 기사만 한 단계 더: `OUT=<폴더> python3 fringe.py`. 앞머리 끝에 번진 살색을 머리색으로, 머리카락 사이와 콧구멍·턱끝을 그린 얼굴로 바꾼다. 나온 `knight-m_face.json`은 `FACES`에, `knight-m_c.png`는 `SKIN`에 넣고 `hero.mjs`를 돌린다.
