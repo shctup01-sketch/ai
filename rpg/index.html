@@ -4772,7 +4772,7 @@ const KEEP = { C: 'draen-files-1', key: 'rpg-keep', on: 0, run: 0, stop: 0, n: 0
   base(f) { if (f.indexOf('/') < 0) return true; for (const d of ['snd/', 'icons/', 'fx/', 'npcs/', 'town/', 'world/', 'codex/']) if (f.startsWith(d)) return true; if (/^chars\/[^/]+$/.test(f)) return true;
     for (const c of [CHL && CHL[S.ch], CHR]) if (c && c.dir && f.startsWith(c.dir)) return true; return false; },
   files(all) { return fetch('pre.json?v=' + V).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(L => { const o = []; for (const k in PAK.p) if (all || KEEP.base(k)) o.push([k + '?v=' + PAK.p[k][0], PAK.p[k][1].reduce((a, e) => a + e[1], 0)]);
-    for (const f in L) if (all || KEEP.base(f)) o.push([AV(f), L[f]]); return o; }); },
+    for (const f in L) if ((all || KEEP.base(f)) && (HALF && UI.pc || !/^mobs\/.*b\.webp$/.test(f))) o.push([AV(f), L[f]]); return o; }); },   /* the in-between monster pictures are only drawn on a PC (HALF) */
   label() { return KEEP.run ? '받는 중 ' + (KEEP.N ? Math.min(99, Math.floor(KEEP.n / KEEP.N * 100)) : 0) + '% · 멈춤' : KEEP.done === 'all' ? '전체 저장됨' : !KEEP.on ? '쓸 수 없음' : '전체 받기' + (KEEP.sz ? ' (' + Math.ceil(KEEP.sz / 1e6) + 'MB)' : ''); },
   tick() { const b = document.querySelector('[data-a="keep"]'); if (b) b.textContent = KEEP.label(); },
   async pull(all, loud) { if (KEEP.run || !KEEP.on || !PAK) return; KEEP.run = 1; KEEP.stop = 0; let bad = 0, full = 0;
