@@ -4565,10 +4565,13 @@ const snap = (w, h, fn) => { w = Math.max(1, Math.ceil(w)); h = Math.max(1, Math
 const shut = im => { if (im && im.close) im.close(); };
 // Outlined text (name plates, item labels) is shaped and stroked once, then drawn as a picture: text is the slowest thing a phone draws on a canvas.
 const TXC = new Map(); function txClear() { for (const e of TXC.values()) shut(e.im); TXC.clear(); }
+// Too many pictures kept: the ones not shown for half a second go. (Throwing all of them away had everything in sight lettered again within one frame, and with more names in sight than the limit, every frame.)
+// The next look is when as many again have been made as a crowd brings (f: the frame it was last shown in).
+const trim = (M, lim) => { if (M.size <= (M.lim || lim)) return; for (const [k, e] of M) if (fno - e.f > 30) { shut(e.im); M.delete(k); } M.lim = Math.max(lim, M.size + (lim >> 1)); };
 function ctext(c, t, X, Y, font, fs, fill) { const key = font + '|' + fill + '|' + t; let e = TXC.get(key);
-  if (!e) { if (TXC.size > 260) txClear(); c.font = font; const lw = 3, w = Math.ceil(c.measureText(t).width) + lw * 2 + 4, h = Math.ceil(fs * 1.65) + lw * 2, bl = Math.ceil(fs * 1.15) + lw;
-    const im = snap(w * FD, h * FD, x => { x.setTransform(FD, 0, 0, FD, 0, 0); x.font = font; x.textAlign = 'center'; x.lineWidth = lw; x.lineJoin = 'round'; x.strokeStyle = 'rgba(0,0,0,.85)'; x.strokeText(t, w / 2, bl); x.fillStyle = fill; x.fillText(t, w / 2, bl); }); e = { im, w, h, bl }; TXC.set(key, e); }
-  c.drawImage(e.im, Math.round((X - e.w / 2) * FD) / FD, Math.round((Y - e.bl) * FD) / FD, e.w, e.h); return e.w; }
+  if (!e) { trim(TXC, 260); c.font = font; const lw = 3, w = Math.ceil(c.measureText(t).width) + lw * 2 + 4, h = Math.ceil(fs * 1.65) + lw * 2, bl = Math.ceil(fs * 1.15) + lw;
+    const im = snap(w * FD, h * FD, x => { x.setTransform(FD, 0, 0, FD, 0, 0); x.font = font; x.textAlign = 'center'; x.lineWidth = lw; x.lineJoin = 'round'; x.strokeStyle = 'rgba(0,0,0,.85)'; x.strokeText(t, w / 2, bl); x.fillStyle = fill; x.fillText(t, w / 2, bl); }); e = { im, w, h, bl, f: 0 }; TXC.set(key, e); }
+  e.f = fno; c.drawImage(e.im, Math.round((X - e.w / 2) * FD) / FD, Math.round((Y - e.bl) * FD) / FD, e.w, e.h); return e.w; }
 let SC = 2, VW = 0, VH = 0, DPR = 1, FD = 1, K = 4, ZOOM = 0.5;   // K = device pixels per world pixel
 // Render resolution. A phone screen has 3 device pixels per CSS pixel: drawing every one of them (two full-screen canvases) is what makes it lag.
 // The game draws inside a pixel budget instead; on "자동" the budget is cut whenever frames keep running long, and the cut is remembered for the next visit.
@@ -5915,9 +5918,11 @@ function sayDraw(c, z) {
   for (const e of [P, ...others]) { if (!e.say || clock > e.sayT || e.dead) continue;
     const [X, Y0] = toScr(e.x, e.z, tagH(e)); if (X < -120 || X > innerWidth + 120 || Y0 < -60 || Y0 > innerHeight + 60) continue;
     const gd = e === P ? S.gd && S.gd.n : e.gd, tt = e === P ? CTTL[S.ttl] : CTTL[e.ttl]; let Y = Y0 - f1 - 6 - (gd ? f2 + 3 : 0) - (tt ? f2 + 3 : 0);
-    c.font = `600 ${fs}px "Noto Sans KR", sans-serif`; const L = []; let cur = '';
-    for (const ch of e.say) { if (c.measureText(cur + ch).width > mw) { L.push(cur); cur = ''; if (L.length === 2) break; } cur += ch; } if (L.length < 2 && cur) L.push(cur); else if (cur || L.join('').length < e.say.length) L[1] = L[1].slice(0, -1) + '…';
-    const w = Math.max(...L.map(t => c.measureText(t).width)) + 14, lh = fs + 4, h = L.length * lh + 8, x0 = Math.round(X - w / 2), y0 = Math.round(Y - h - 6), a = Math.min(1, (e.sayT - clock) / 0.4);
+    c.font = `600 ${fs}px "Noto Sans KR", sans-serif`; let B = e.sayL;
+    if (!B || B.t !== e.say || B.fs !== fs || B.mw !== mw || clock - B.c > 1 || clock < B.c) { const L = []; let cur = '';   /* cut into lines once, not every frame: it measures the words a letter at a time (looked at again each second: the web font may have come in since) */
+      for (const ch of e.say) { if (c.measureText(cur + ch).width > mw) { L.push(cur); cur = ''; if (L.length === 2) break; } cur += ch; } if (L.length < 2 && cur) L.push(cur); else if (cur || L.join('').length < e.say.length) L[1] = L[1].slice(0, -1) + '…';
+      B = e.sayL = { t: e.say, fs, mw, c: clock, L, w: Math.max(...L.map(t => c.measureText(t).width)) }; }
+    const L = B.L, w = B.w + 14, lh = fs + 4, h = L.length * lh + 8, x0 = Math.round(X - w / 2), y0 = Math.round(Y - h - 6), a = Math.min(1, (e.sayT - clock) / 0.4);
     c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(14,12,10,.9)'; c.strokeStyle = 'rgba(196,164,108,.75)'; c.lineWidth = 1;
     c.beginPath(); c.roundRect ? c.roundRect(x0 + 0.5, y0 + 0.5, w, h, 5) : c.rect(x0 + 0.5, y0 + 0.5, w, h); c.fill(); c.stroke();
     c.beginPath(); c.moveTo(X - 5, y0 + h); c.lineTo(X, y0 + h + 6); c.lineTo(X + 5, y0 + h); c.closePath(); c.fill(); c.beginPath(); c.moveTo(X - 5, y0 + h + 0.5); c.lineTo(X, y0 + h + 6); c.lineTo(X + 5, y0 + h + 0.5); c.stroke();
@@ -6021,7 +6026,7 @@ function drawFx() {
   // damage numbers: each (text, kind, size) is lettered once into a small sprite and reused for the second it floats; lettering every number
   // every frame (outline stroke + gradient fill in a web font) was the costliest part of a crowd fight on phones
   for (const n of nums) { const [X, Y0] = toScr(n.x, n.z, n.h), Y = Y0 - n.age * 34 + (n.kind === 'taken' ? 10 : 0), a = Math.min(1, (1.1 - n.age) * 3), pop = n.age < 0.12 ? 1.5 - n.age * 4 : 1; const base = Math.round((n.kind === 'crit' ? 30 : n.kind === 'skill' ? 28 : n.kind === 'taken' || n.kind === 'heal' || n.kind === 'mana' || n.kind === 'miss' ? 20 : 24) * Math.max(0.8, z / 2.2)), size = base * pop;
-    const t = n.kind === 'miss' ? 'MISS' : n.kind === 'block' ? 'BLOCK' : (n.kind === 'heal' || n.kind === 'mana' ? '+' : '') + n.v.toLocaleString(), e = numSp(t, n.kind, base);
+    const t = n.kind === 'miss' ? 'MISS' : n.kind === 'block' ? 'BLOCK' : n.s || (n.s = (n.kind === 'heal' || n.kind === 'mana' ? '+' : '') + n.v.toLocaleString()), e = numSp(t, n.kind, base);
     if (e) { const k = pop / e.s; c.globalAlpha = a; c.drawImage(e.cv, X - e.ax * k, Y - e.ay * k, e.cv.width * k, e.cv.height * k); c.globalAlpha = 1; continue; }
     c.save(); c.globalAlpha = a; numInk(c, t, n.kind, size, X, Y); c.restore(); }
 
@@ -6033,12 +6038,12 @@ function numInk(c, t, kind, size, X, Y) { c.font = `${size}px "Black Han Sans"`;
   c.fillStyle = gr; c.fillText(t, X, Y); if (kind === 'crit') { c.font = `900 ${size * 0.42}px "Noto Sans KR"`; c.lineWidth = 3; c.strokeText('치명타', X, Y - size * 0.95); c.fillStyle = '#ffdf6a'; c.fillText('치명타', X, Y - size * 0.95); } }
 // the sprite is lettered at 1.5x (the pop-in scale) times the screen density, so it is never enlarged; built only once the web font is in
 const NSC = new Map();
-function numSp(t, kind, base) { const key = kind + '|' + t + '|' + base; let e = NSC.get(key); if (e) return e;
+function numSp(t, kind, base) { const key = kind + '|' + t + '|' + base; let e = NSC.get(key); if (e) { e.f = fno; return e; }
   try { if (document.fonts && document.fonts.check && !document.fonts.check(`${base}px "Black Han Sans"`)) return null; } catch (er) { return null; }
-  if (NSC.size > 320) NSC.clear(); const sc = 1.5 * Math.min(UI.pc ? 3 : 2, devicePixelRatio || 1), px = base * sc, lw = Math.max(3, px / 6), cv = document.createElement('canvas'), x = cv.getContext('2d');
+  trim(NSC, 320); const sc = 1.5 * Math.min(UI.pc ? 3 : 2, devicePixelRatio || 1), px = base * sc, lw = Math.max(3, px / 6), cv = document.createElement('canvas'), x = cv.getContext('2d');
   x.font = `${px}px "Black Han Sans"`; let w = x.measureText(t).width; if (kind === 'crit') { x.font = `900 ${px * 0.42}px "Noto Sans KR"`; w = Math.max(w, x.measureText('치명타').width); }
   const top = (kind === 'crit' ? px * 1.42 : px * 0.95) + lw, W = Math.ceil(w + lw * 2 + 6), H = Math.ceil(top + px * 0.28 + lw); cv.width = W; cv.height = H;
-  numInk(x, t, kind, px, W / 2, top); e = { cv, ax: W / 2, ay: top, s: sc }; NSC.set(key, e); return e; }
+  numInk(x, t, kind, px, W / 2, top); e = { cv, ax: W / 2, ay: top, s: sc, f: fno }; NSC.set(key, e); return e; }
 
 // ================= day and night =================
 // One day lasts DAYMIN real minutes and is the same for everyone (read from the wall clock). Night is a multiply layer over the world
