@@ -12,10 +12,10 @@ const { Tune } = require('../src/tune');
 const { Control, weekStart } = require('../src/control');
 const { seeded } = require('./helpers');
 
-async function boot(cfg) {
+async function boot(cfg, aenv) {
   let now = Date.UTC(2026, 11, 23, 3, 10);   // 수요일 12:10 (Asia/Seoul)
   const clock = () => now, db = new Db(':memory:'), stats = new Stats({ db, every: 0, now: clock });
-  const adm = new Admin({ db, ipOf: () => '9.9.9.9', env: { ADMIN_ENABLE: '1', ADMIN_BOOTSTRAP: 'boss_one:long-password-1' }, now: clock }); await adm.boot;
+  const adm = new Admin({ db, ipOf: () => '9.9.9.9', env: { ADMIN_ENABLE: '1', ADMIN_BOOTSTRAP: 'boss_one:long-password-1', ...aenv }, now: clock }); await adm.boot;
   const tune = new Tune({ db, now: clock, audit: (...x) => adm.audit(...x) }), skc = new SkillCfg({ db, now: clock, audit: (...x) => adm.audit(...x) }), api = new Api({ cfg: Object.assign({ NO_WHERE: 1, MAX_PLAYERS: 40 }, cfg), db, ipOf: () => '1.2.3.4', stats, tune, skc });
   api.ops.R = seeded(3); api.ops.now = clock; api.weekly.now = clock;
   const ctl = new Control({ cfg: api.cfg, db, admin: adm, stats, tune, skc, weekly: api.weekly, now: clock, env: {} });
@@ -41,7 +41,8 @@ test('every page answers on an empty server; the lights say what is wrong in pla
     const St = (await T.call('GET', '/admin/api/settings', null, T.own)).j; assert.ok(St.rows.find(r => r.k === 'CASH_TEST').bad); assert.ok(!JSON.stringify(St).match(/password|secret|tok/i));
     const B = (await T.call('GET', '/admin/api/bosses', null, T.own)).j; assert.equal(B.rows.length, 9); assert.deepEqual(B.rows.find(r => r.id === 'draen').hours, [21]);
   } finally { T.stop(); }
-  const T2 = await boot({ CASH_TEST: '0' }); try { const S = (await T2.call('GET', '/admin/api/summary', null, T2.own)).j; assert.equal(S.lights.find(l => l.k === 'pay').s, 0); } finally { T2.stop(); }
+  { const T3 = await boot({}, { ADMIN_OTP: '0' }); try { const r = (await T3.call('GET', '/admin/api/settings', null, T3.own)).j.rows.find(x => x.k === 'ADMIN_OTP'); assert.equal(r.v, '꺼짐'); assert.equal(r.bad, 1); } finally { T3.stop(); } }
+  const T2 = await boot({ CASH_TEST: '0' }); try { const r = (await T2.call('GET', '/admin/api/settings', null, T2.own)).j.rows.find(x => x.k === 'ADMIN_OTP'); assert.equal(r.v, '켜짐'); assert.equal(r.bad, 0); const S = (await T2.call('GET', '/admin/api/summary', null, T2.own)).j; assert.equal(S.lights.find(l => l.k === 'pay').s, 0); } finally { T2.stop(); }
 });
 
 test('only the owner changes drops; the page shows what is scheduled and then active; undo is at once', async () => {
