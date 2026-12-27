@@ -1287,7 +1287,7 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=375"></script>
+<script src="audio.js?v=385"></script>
 <script>
 (() => {
 'use strict';
@@ -4769,7 +4769,8 @@ const KEEP = { C: 'draen-files-1', key: 'rpg-keep', on: 0, run: 0, stop: 0, n: 0
       try { KEEP.all = localStorage.getItem(KEEP.key) === 'all' ? 1 : 0; } catch (e) {} setTimeout(() => { if (KEEP.wifi()) KEEP.pull(KEEP.all); }, 25000); }).catch(() => {}); }); },
   /* by itself only on a line known not to be mobile data: the browser says wifi/ethernet, or (where it cannot say, as desktop browsers) the device is not a phone or tablet. A phone that cannot say (Firefox on Android, any iPhone) waits for the button. */
   wifi() { const c = navigator.connection; if (c && c.saveData) return false; if (c && c.type) return c.type === 'wifi' || c.type === 'ethernet'; return !(INST.ios || /Android|Mobile|Tablet/i.test(navigator.userAgent)); },
-  base(f) { if (f.indexOf('/') < 0) return true; for (const d of ['snd/', 'icons/', 'fx/', 'npcs/', 'town/', 'world/', 'codex/']) if (f.startsWith(d)) return true; if (/^chars\/[^/]+$/.test(f)) return true;
+  base(f) { if (f.indexOf('/') < 0) return true; if (f.startsWith('snd/bgm/')) return false;   /* a song comes when it is first played, and stays */
+     for (const d of ['snd/', 'icons/', 'fx/', 'npcs/', 'town/', 'world/', 'codex/']) if (f.startsWith(d)) return true; if (/^chars\/[^/]+$/.test(f)) return true;
     for (const c of [CHL && CHL[S.ch], CHR]) if (c && c.dir && f.startsWith(c.dir)) return true; return false; },
   files(all) { return fetch('pre.json?v=' + V).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(L => { const o = []; for (const k in PAK.p) if (all || KEEP.base(k)) o.push([k + '?v=' + PAK.p[k][0], PAK.p[k][1].reduce((a, e) => a + e[1], 0)]);
     for (const f in L) if ((all || KEEP.base(f)) && (HALF && UI.pc || !/^mobs\/.*b\.webp$/.test(f))) o.push([AV(f), L[f]]); return o; }); },   /* the in-between monster pictures are only drawn on a PC (HALF) */
@@ -6436,7 +6437,7 @@ const ZONES = [
 let ZN = ZONES[0], zbT = 0;
 function zoneTick() { let zn; if (!WORLD || inOld(P.x, P.z, 0)) { const [x, z] = T2(P.x, P.z); zn = ZONES.find(o => o.t(x, z)); }
   else { const Q = wZone(P.x, P.z); if (!Q) return; zn = Q.zo || (Q.zo = { n: Q.n || '험한 산', sub: Q.k === 1 ? '안전 지역 · 마을' : Q.k === 2 ? '안전 지역 · 성' : Q.k === 4 ? `던전 · Lv.${Q.lv}~${Q.lv + 4}` : Q.k === 3 ? '길 없는 산' : `사냥터 · Lv.${Q.lv}~${Q.lv + 4}`, safe: Q.k === 1 || Q.k === 2 ? 1 : 0, mu: Q.k === 1 || Q.k === 2 ? 'town' : Q.k === 4 || Q.lv >= 31 ? 'danger' : 'field', gr: 'grass', w: 0.6, b: 0.4 }); }
-  if (zn === ZN) return; ZN = zn; SND.mood(zn.mu || 'field'); const e = $('zban'); e.querySelector('b').textContent = zn.n; const i = e.querySelector('i'); i.textContent = zn.sub; i.className = zn.safe ? 'safe' : 'war'; e.classList.add('on'); clearTimeout(zbT); zbT = setTimeout(() => e.classList.remove('on'), 2600);
+  if (zn === ZN) return; ZN = zn; SND.mood(zn.mu || 'field', zn.n); const e = $('zban'); e.querySelector('b').textContent = zn.n; const i = e.querySelector('i'); i.textContent = zn.sub; i.className = zn.safe ? 'safe' : 'war'; e.classList.add('on'); clearTimeout(zbT); zbT = setTimeout(() => e.classList.remove('on'), 2600);
   const zt = $('zoneT'); zt.querySelector('em').textContent = zn.n; zt.classList.toggle('war', !zn.safe); log(`${zn.n}에 들어섰습니다.${zn.safe ? '' : ' (전투 지역)'}`); }
 // ---- training: damage meter while hitting scarecrows ----
 const TR = { t0: 0, last: -9, dmg: 0, hits: 0, best: 0 }; let trT = 0;
@@ -7932,7 +7933,7 @@ pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'
   /* the character comes back where it was when the game was last closed (kept with the save: every few seconds, and when the page is hidden or closed) */
   try { if (!NET && !DRAEN && S.px != null && isFinite(S.px) && isFinite(S.pz)) { P.x = S.px; P.z = S.pz; P.path = null; P.goal = null; P.target = null; } } catch (e) {}
   POSOK = 1; setInterval(() => { if (!document.hidden || LIV) save(); }, 4000); addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
-  resize(); setInterval(releasePages, 5000); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) pageImg(s[0]); } paintButtons(); renderQuest(); syncAuto(); log('하르벤 마을에 오신 것을 환영합니다.'); log('왼쪽 위 퀘스트를 누르면 목적지까지 자동으로 이동해요.'); { const [x, z] = T2(P.x, P.z); ZN = ZONES.find(o => o.t(x, z)); $('zoneT').querySelector('em').textContent = ZN.n; $('zoneT').classList.toggle('war', !ZN.safe); }
+  resize(); setInterval(releasePages, 5000); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) pageImg(s[0]); } paintButtons(); renderQuest(); syncAuto(); log('하르벤 마을에 오신 것을 환영합니다.'); log('왼쪽 위 퀘스트를 누르면 목적지까지 자동으로 이동해요.'); { const [x, z] = T2(P.x, P.z); ZN = ZONES.find(o => o.t(x, z)); $('zoneT').querySelector('em').textContent = ZN.n; $('zoneT').classList.toggle('war', !ZN.safe); SND.mood(ZN.mu || 'field', ZN.n); }
   $('load').style.display = 'none'; requestAnimationFrame(frame); if (NET) netStart(); if (LIV && S.cid) { livStart(); bgInit(); }
   window.__town = MAP; window.__blocked = blocked;
   window.__rpg = { keep: KEEP, inst: INST, build: V, tpHere: () => tpHere(), recomp: () => heroComp(), hurt: hurtMob, st: () => ST, optTxt, myLayers, blocked, clearLine, findPath, toScr, drops, dropItem, lootBtn, DROP, kill: killMob, mobs, equip, canWear, clock: () => clock, need, restat: () => (ST = stats()), mobHp, loot, dmgRoll, pcHit: pcHitChance, KA: () => KA, fxt: () => FXT.ok, fxHold: (L, k) => { for (let i = fx.length - 1; i >= 0; i--) if (fx[i].hold) fx.splice(i, 1); for (const o of L) { o.hold = 1; o.age = o.life * k; fx.push(o); } }, clearLine, wmOpen, wmZoom, WM, teleport, world: () => WORLD, WBLK, blocked, P, mobs, npcs, others, compSheets, wornItems, net: NET ? ON : null, S, SK, shots, spawnMob, SF, sfScan, sfRich, drink, BP, goTo, findPath, E2, T2, openDlg, qEvent, TR, zone: () => ZN, MT, cam: () => cam, SC: () => SC, sx, sy, IT, WT, give, take, loot, killMob, st: () => ST, useItem, pet: () => PET, useSkill, castSk, SKI, SKL, fx, skHtml, sobj: () => SOBJ };   // handle for automated checks

@@ -139,7 +139,7 @@ for pk, fs in groups.items():
 
 # every other file: the hash of its folder (names and bytes of what is in it), so a folder nobody touched keeps its address across updates.
 # Folders of few, large, often changed files (OWN) give each file its own hash: one new effect picture used to change the address of all 6 MB of them
-OWN = ('', 'fx', 'snd', 'town', 'world', 'npcs', 'codex')
+OWN = ('', 'fx', 'snd', 'snd/bgm', 'town', 'world', 'npcs', 'codex')
 SKIP = re.compile(r'npcs/[^/]+/port\.webp|icons/(app\d+|draen).*')   # stored by nobody ahead of time: never asked for, or asked for under another address
 idle = {'world/' + f for f in os.listdir(W) if re.fullmatch(r'p\d+\.webp', f) and int(f[1:-5]) not in use}   # map pictures no block shows
 dh = collections.defaultdict(hashlib.sha1)
