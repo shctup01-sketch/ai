@@ -515,6 +515,9 @@
   try { const j = JSON.parse(sessionStorage.getItem('rpg-bgm') || 'null'); if (j) Object.assign(POS, j); } catch (e) { }   // choosing a character reloads the page: the title piece goes on
   const bgUrl = id => { const u = URLS[id] || (URLS[id] = { p: (SND.later ? SND.later('snd/bgm/' + id + '.mp3') : snd('snd/bgm/' + id + '.mp3').then(r => { if (!r.ok) throw r.status; return r.blob(); })).then(b => URL.createObjectURL(b.type.startsWith('audio') ? b : new Blob([b], { type: 'audio/mpeg' }))) }); u.at = Date.now(); u.p.catch(() => { if (URLS[id] === u) delete URLS[id]; }); return u.p; };
   const bgTrim = () => { const L = Object.keys(URLS).filter(k => k !== 'battle' && k !== aim && k !== reg && !PL.some(p => p.id === k)).sort((a, b) => URLS[a].at - URLS[b].at); while (L.length > 2) { const k = L.shift(), p = URLS[k].p; delete URLS[k]; p.then(u => URL.revokeObjectURL(u)).catch(() => { }); } };
+  /* the place has changed: a piece still waiting for its download that is not this place's is not asked for, and the title's (3.9 MB) is called off even on its way: choosing a character opens the page anew,
+     so in the game it has always just begun, and on a slow line it held back the ground for half a minute */
+  const bgDrop = () => { if (SND.unask) for (const k in URLS) if (k !== reg && k !== aim && k !== 'battle') SND.unask('snd/bgm/' + k + '.mp3', k === 'title'); };
   const bgKeep = p => { if (p.id && isFinite(p.el.currentTime)) POS[p.id] = { t: p.el.currentTime, at: Date.now() }; };
   const bgPlay = p => { const r = p.el.play(); if (r && r.catch) r.catch(() => { }); };   // refused before the first touch: tried again at every touch (bgWake)
   const bgWake = () => { if (document.hidden) return; for (const p of PL) if (p.id && !p.out && p.el.paused && !p.gap) bgPlay(p); };
@@ -536,7 +539,7 @@
     p.g.gain.cancelScheduledValues(t); p.g.gain.setTargetAtTime(1, t + (quick ? 0 : 0.35), quick ? 0.1 : 0.7); if (!document.hidden) bgPlay(p); }
   // the game says where the player is: m = the zone's kind ('title' at the gate), n = its name. A step over a border and back changes nothing
   SND.mood = (m, n) => { const id = m === 'title' ? 'title' : TOWN[n] || (m === 'town' || m === 'camp' ? 'town_harben' : 'field'); clearTimeout(regT); if (id === reg) return;
-    regT = setTimeout(() => { reg = id; bgSwap(); if (id === 'field' && pref.bgm) setTimeout(() => { if (reg === 'field' && pref.bgm) bgUrl('battle').catch(() => { }); }, 4000); }, reg === 'title' || id === 'title' ? 0 : 900); };
+    regT = setTimeout(() => { reg = id; bgSwap(); bgDrop(); if (id === 'field' && pref.bgm) setTimeout(() => { if (reg === 'field' && pref.bgm) bgUrl('battle').catch(() => { }); }, 4000); }, reg === 'title' || id === 'title' ? 0 : 900); };
   SND.battle = on => { on = !!on; if (on === fight) return; fight = on; bgSwap(); };
   addEventListener('pagehide', () => { PL.forEach(p => p.id && !p.out && bgKeep(p)); try { sessionStorage.setItem('rpg-bgm', JSON.stringify(POS)); } catch (e) { } });
   // the loading screen: the piece is fetched early, and starts by itself where the browser allows sound before a touch (a returning player, the installed app); otherwise with the first touch
