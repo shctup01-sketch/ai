@@ -370,6 +370,15 @@ test('wild: the first hunting grounds have enough monsters, and a crowded ground
     const m = [...W.mobs.values()].find(q => !q.dead && !q.T.boss); for (const q of ps) W.hurt(q, m, 0); assert.ok(W.crowd(-95.04, 55.44) < 1, 'striking counts'); }
 });
 
+test('wild: a ground can say in its data that it holds more monsters (mo), and that all of them come back sooner in a crowd (cr)', () => {
+  const T = ter(), sites = mo => { const at = T.zoneAt.bind(T), W = new Wild(Object.assign(Object.create(T), { zoneAt: (x, z) => { const Z = at(x, z); return Z && Z.m ? { ...Z, mo } : Z; } }), {}); let n = 0;
+    for (const k in T.world.blocks) { const [i, j] = k.split('_').map(Number); for (let a = 0; a < 16; a++) for (let b = 0; b < 16; b++) n += W.cell(i * 16 + a, j * 16 + b).s.length; } return n; };
+  const n = sites(undefined), more = sites(1.5) / n; assert.ok(n > 50); assert.equal(sites(1), n); assert.ok(more > 1.3 && more < 1.7, String(more));
+  let cr = 0; const W = new Wild(Object.assign(Object.create(T), { zoneAt: () => ({ n: 'x', k: 0, m: ['crow'], cr }) }), {}), el = Object.keys(E.MT).find(t => E.MT[t].elite); W.now = () => 1e6;
+  W.tick(0.05, Array.from({ length: 10 }, (_, i) => ({ cid: 'p' + i, acc: 'a' + i, x: -9504 + i * 50, z: 5544, fillT: 0, def: {}, actT: 1e3 })));
+  assert.equal(W.crowd(-95.04, 55.44, 'crow'), 1); cr = 1; assert.ok(W.crowd(-95.04, 55.44, 'crow') < 0.3); assert.equal(W.crowd(-95.04, 55.44, el), 1, 'not the strong ones');
+});
+
 test('wild: a chain pull moves the monster to open ground near the puller; frozen stiff it walks and strikes at a fifth; bosses are not dragged', () => {
   const W = new Wild(ter(), { ticket: () => 'x' }), p = { cid: 'a', x: -9504, z: 5544, fillT: Date.now() / 1000 + 3, def: {} };
   W.tick(0.1, [p]); const m = W.near(p).find(q => !q.T.boss); assert.ok(m); p.x = Math.round((m.x + 8) * 100); p.z = Math.round(m.z * 100);
