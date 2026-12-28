@@ -132,10 +132,12 @@ class Wild {
     if (m.hp <= 0) this.kill(m);
   }
   // the knight's taunt (live.js cast has judged the skill): every monster within r metres turns on them, whoever it was after, and nobody's summon draws it away for sec seconds.
-  // Bosses are left as they were: whether a taunt should move one has not been decided
+  // Bosses too (decided 2026-12-28), and all it changes in one is whom it looks at. A boss in the middle of an attack ends that one as it began it and turns only then (tnW);
+  // and none is held from safe ground: there the hold gives no pardon (prov), as it does with the others
   taunt(p, r, sec) { const now = this.now() / 1000;
-    for (const m of this.near(p)) { if (m.dead || m.gone || m.raid || m.T.boss || m.T.dragon || Math.hypot(m.x - p.x / 100, m.z - p.z / 100) > r + m.r) continue;
-      if (m.tgt !== p || m.st !== 'chase') { m.st = 'chase'; m.tgt = p; m.path = null; m.mv++; } p.actT = now; m.tnP = p; m.tnU = now + sec; m.prov = Math.max(m.prov || 0, m.tnU); } }
+    for (const m of this.near(p)) { const boss = m.raid || m.T.boss || m.T.dragon; if (m.dead || m.gone || (boss && p.safe) || Math.hypot(m.x - p.x / 100, m.z - p.z / 100) > r + m.r) continue;
+      p.actT = now; m.tnP = p; m.tnU = now + sec; if (!boss) m.prov = Math.max(m.prov || 0, m.tnU); if (boss && m.a === A.atk) m.tnW = 1; else this.turn(m, p); } }
+  turn(m, p) { m.tnW = 0; if (m.tgt !== p || m.st !== 'chase') { m.st = 'chase'; m.tgt = p; m.path = null; m.mv++; } }
   // healing counts for a boss's EXP as blows do: only what really came back, to one who has struck this boss, and no faster than one may strike it (c a second).
   // The spoils and the top place go by damage alone
   healed(p, q, v) { if (!this.fights || !this.fights.size) return; const now = this.now() / 1000; for (const m of this.fights) { if (m.dead || !m.cbT) { this.fights.delete(m); continue; } if (!m.rb.has(q.cid) || Math.hypot(m.x - q.x / 100, m.z - q.z / 100) > 40) continue;
@@ -205,7 +207,7 @@ class Wild {
           else if (Q && Tt.dragon) { if (d < 2.2 + m.r + 0.3) { const v = this.bite(m, Q); out.push([Q, m, v ? this.roll(m, Q, m.av === 'claw' ? 1.15 : 1) : 0, 'drag']); } }
           else if (Q) { const rg = Tt.rng ? 7 : 0;
             if (rg ? d < rg + 2 : d < 1.5 + m.r + 0.3) { const k = this.debuff(m, Q, now); if (k) out.push([Q, m, 0, 'db:' + k]); out.push([Q, m, Tt.rng === 2 ? this.spell(m, Q) : this.bite(m, Q), Tt.rng === 1 ? 'arrow' : Tt.rng === 2 ? 'fire' : 'melee']); } } }
-        if (m.aT * 1000 >= at[1]) { m.a = A.idle; m.aT = 0; m.av = null; m.mv++; }
+        if (m.aT * 1000 >= at[1]) { m.a = A.idle; m.aT = 0; m.av = null; m.mv++; if (m.tnW) { const q = m.tnP; if (m.tnU > now && !q.dead && !q.safe && this.pset.has(q)) this.turn(m, q); m.tnW = 0; } }
         continue; }
       if (m.stun > 0) continue;
       let sp = 0, vx = 0, vz = 0;

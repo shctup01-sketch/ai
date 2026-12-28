@@ -55,11 +55,10 @@ test('taunt: nobody takes a monster over without the skill - class, learned, coo
   F.L.cast(F.k, 'k_taunt', F.K.t); assert.equal(m.tgt, F.k); back(); F.K.t += 5; tries('still cooling down'); F.K.t += 4; F.L.cast(F.k, 'k_taunt', F.K.t); assert.equal(m.tgt, F.k, 'after the cooldown');
 });
 
-test('taunt: over when the knight falls; two knights: the later one has it; a boss is as it was before', () => {
+test('taunt: over when the knight falls; two knights: the later one has it', () => {
   const F = field(), m = F.M[0]; F.at(F.mate, m, 1); F.hit(F.mate, m, 5); F.at(F.k, m, 3); F.L.cast(F.k, 'k_taunt', F.K.t); assert.equal(m.tgt, F.k);
   const k2 = Object.assign({}, F.k, { cid: 'k2', id: 'k2', cdS: null, mpB: null, ccS: null }); F.ps.push(k2); F.L.cast(k2, 'k_taunt', F.K.t); assert.equal(m.tgt, k2);
   k2.dead = true; F.run(0.2); assert.notEqual(m.tgt, k2); F.hit(F.mate, m, 5); assert.equal(m.tgt, F.mate, 'the next blow draws it, taunt or not');
-  const G = field(), b = G.M[0]; b.T = Object.assign({}, b.T, { boss: 1 }); G.at(G.mate, b, 1); G.hit(G.mate, b, 5); G.at(G.k, b, 3); G.L.cast(G.k, 'k_taunt', G.K.t); G.hit(G.k, b, 0); assert.equal(b.tgt, G.mate, 'bosses: nobody has decided it yet, so nothing changed');
 });
 
 test('taunt: its hold is the knight\'s alone: a monster that has turned on another is drawn by a summon again; a taunt at nothing is no hunting; on safe ground too it holds six seconds', () => {
@@ -67,6 +66,54 @@ test('taunt: its hold is the knight\'s alone: a monster that has turned on anoth
   F.k.dead = true; F.run(0.2); m.st = 'chase'; m.tgt = F.mate; F.hit(F.mate, m, 5, 0); assert.equal(m.tgt, pet);
   const G = field(); G.k.actT = 0; G.k.x += 1e6; G.L.cast(G.k, 'k_taunt', G.K.t); assert.equal(G.k.actT, 0);
   const H = field(), h = H.M[0]; H.at(H.k, h, 3); H.k.safe = true; H.L.cast(H.k, 'k_taunt', H.K.t); H.run(0.1); H.hit(H.k, h, 0); H.run(5.5); assert.equal(h.tgt, H.k); H.run(1); assert.equal(h.tgt, null, 'and then lets go of one who stands safe');
+});
+
+// ---- a boss too (decided 2026-12-28): whom it looks at is all that changes. n fighters round a real boss at its own place, and two knights; the clock goes by tenths
+const BOSSES = Object.keys(E.GD.RAID), SITE = t => (E.GD.BOSS_AT || []).find(b => b[0] === t);
+function den(type, n, seed) {
+  let a = seed || 5; const R = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const K = { t: Date.UTC(2026, 11, 21, 3) / 1000 }, got = [], W = new Wild(ter(), { now: () => Math.round(K.t * 1000), salt: 's', R }), s = W.fixed.find(q => q.type === type); W.ticket = (cid, k) => got.push([cid, k]);
+  const who = cid => ({ cid, x: Math.round((s.x + 28) * 100), z: Math.round(s.z * 100), def: { ac: -5, lv: 70, dr: 0 }, realm: { wild: W } }), ps = Array.from({ length: n }, (_, i) => who('p' + i)), k = who('k1'), k2 = who('k2'); ps.push(k, k2);
+  for (let i = 0; i < 5; i++) { K.t += 1; W.tick(1, ps); } const m = s.mob; assert.ok(m && m.raid, type); const at = (p, dx, dz) => { p.x = Math.round((m.x + dx) * 100); p.z = Math.round((m.z + (dz || 0)) * 100); }; ps.forEach((p, i) => at(p, 1.2, (i % 5) * 0.2));
+  const log = [], step = () => { K.t += 0.1; for (const h of W.tick(0.1, ps)) log.push({ t: K.t, to: h[0].cid, v: h[2], k: h[3] }); };
+  return { K, W, ps, k, k2, m, s, at, got, log, step, run: (sec, f) => { for (let i = 0; i < Math.round(sec * 10); i++) { if (f) f(i); step(); } }, calm: () => { for (let i = 0; i < 60 && m.a === 2; i++) step(); } };
+}
+
+test('taunt on a boss: every one of them turns from a teammate to the knight, holds six seconds against a summon, and then goes by its ordinary rule', () => {
+  assert.equal(BOSSES.length, 9); for (const type of BOSSES.filter(SITE)) { const F = den(type, 3), m = F.m; F.W.hurt(F.ps[0], m, 5); F.calm(); m.tgt = F.ps[0]; m.st = 'chase'; const was = [m.max, m.raid.dm, m.raid.rg];
+    F.W.taunt(F.k, 6.5, 6); F.calm(); assert.equal(m.tgt, F.k, type); assert.equal(m.st, 'chase');
+    const pet = { pet: 1, i: 0, own: F.ps[0], dead: false, def: {}, x: F.ps[0].x, z: F.ps[0].z }; F.ps[0].pets = [pet]; const end = m.tnU; while (F.K.t < end - 0.15) { F.W.hurt(F.ps[0], m, 1, 0, 0, pet); assert.equal(m.tgt, F.k, type + ' held'); F.step(); }
+    F.run(0.5); assert.equal(m.tgt, F.k, type + ': it stays on whom it is after, as ever'); F.W.hurt(F.ps[0], m, 1, 0, 0, pet); assert.equal(m.tgt, pet, type + ': and a summon draws it again'); assert.deepEqual([m.max, m.raid.dm, m.raid.rg], was); }
+});
+
+test('taunt on a boss in the middle of an attack: that one ends as it was begun, and only then it turns', () => {
+  const F = den('boss_goblin', 1), m = F.m, p = F.ps[0]; F.W.hurt(p, m, 5); m.tgt = p; m.st = 'chase'; for (let i = 0; i < 80 && !(m.a === 2 && !m.hitDone); i++) F.step(); assert.equal(m.a, 2); F.log.length = 0; m.swT = F.K.t + 99;
+  F.at(F.k, -1.2); F.W.taunt(F.k, 6.5, 6); assert.equal(m.tgt, p); while (m.a === 2) { assert.equal(m.tgt, p); F.step(); } assert.equal(m.tgt, F.k); assert.ok(F.log.length && F.log.every(h => h.to === p.cid), 'the blow was for the one it was aimed at'); F.log.length = 0; F.run(4); assert.ok(F.log.length && F.log.every(h => h.to === 'k1'), 'the next ones are for the knight');
+  /* the dragon's breath: way, reach and length as they were */
+  const D = den('draen', 2), d = D.m, q = D.ps[0]; D.W.hurt(q, d, 5); D.calm(); d.tgt = q; d.st = 'chase'; d.roared = 1; D.at(q, 7); D.at(D.k, -3); D.W.breath(d, D.K.t, 7); d.a = 2; d.aT = 0; d.hitDone = 0; const way = d.d, bg = d.bg; D.W.taunt(D.k, 6.5, 6);
+  let n = 0; while (d.a === 2) { assert.equal(d.av, 'breath'); assert.equal(d.d, way); assert.equal(d.bg, bg); assert.equal(d.tgt, q); D.step(); n++; } assert.ok(n >= 14 && n <= 17, 'its whole length: ' + n); assert.equal(d.tgt, D.k);
+});
+
+test('taunt on a boss: gone at once when the knight falls; two knights take turns; one who falls or leaves before the attack is over never gets it', () => {
+  const F = den('boss_kobold', 2), m = F.m, p = F.ps[0]; F.W.hurt(p, m, 5); F.calm(); m.tgt = p; m.st = 'chase';
+  F.W.taunt(F.k, 6.5, 6); F.calm(); assert.equal(m.tgt, F.k); for (let i = 0; i < 6; i++) { const x = i % 2 ? F.k : F.k2; F.W.taunt(x, 6.5, 6); F.calm(); assert.equal(m.tgt, x); F.run(4); assert.equal(m.tgt, x, 'turn ' + i); }
+  F.k.dead = true; F.step(); assert.notEqual(m.tgt, F.k); F.W.hurt(p, m, 5); assert.equal(m.tgt, p, 'the next blow has it'); F.k.dead = false;
+  for (const how of ['dead', 'gone']) { for (let i = 0; i < 80 && !(m.a === 2 && !m.hitDone); i++) F.step(); assert.equal(m.a, 2); const w = m.tgt; F.W.taunt(F.k, 6.5, 6); const i = F.ps.indexOf(F.k); if (how === 'dead') F.k.dead = true; else F.ps.splice(i, 1); F.calm(); assert.equal(m.tgt, w, how); if (how === 'dead') F.k.dead = false; }
+});
+
+test('taunt on a boss gives nobody an easier fight: no pardon on safe ground, no farther from its place than one who simply walks away, whole again when nobody strikes it', () => {
+  const F = den('boss_goblin', 1), m = F.m, p = F.ps[0]; F.W.hurt(p, m, 5); F.calm(); m.tgt = p; m.st = 'chase'; F.k.safe = true; F.W.taunt(F.k, 6.5, 6); F.calm(); assert.equal(m.tgt, p, 'not from safe ground'); F.k.safe = false; m.prov = 0; F.W.taunt(F.k, 6.5, 6); F.calm(); assert.equal(m.tgt, F.k); F.k.safe = true; F.step(); assert.equal(m.tgt, null, 'nor onto it');
+  /* two knights a few steps ahead of it, casting in turn every four seconds, against one it is simply after: the same way in the same time, give or take where it looks for its path anew */
+  const pull = taunts => { const G = den('boss_goblin', 0), b = G.m, x0 = b.x, z0 = b.z; b.tgt = G.k; b.st = 'chase'; G.run(40, i => { for (const q of [G.k, G.k2]) G.at(q, -5); if (taunts && i % 40 === 0) G.W.taunt(i % 80 ? G.k : G.k2, 6.5, 6); }); return Math.hypot(b.x - x0, b.z - z0); };
+  const plain = pull(0), held = pull(1); assert.ok(plain > 40 && held <= plain * 1.1, held.toFixed(1) + ' m against ' + plain.toFixed(1));
+  /* only taunted, never struck: no fight begins, and one that had begun is over after 30 s as ever */
+  const H = den('boss_kobold', 1), h = H.m; H.W.hurt(H.ps[0], h, 9999); assert.ok(h.hp < h.max && h.cbT); H.run(33, i => { if (i % 40 === 0) H.W.taunt(i % 80 ? H.k : H.k2, 6.5, 6); }); assert.equal(h.hp, h.max); assert.equal(h.cbT, 0); H.run(9, i => { if (i % 80 === 0) H.W.taunt(H.k, 6.5, 6); }); assert.equal(h.cbT, 0);
+});
+
+test('taunt on a boss: the same fight with and without it - as long, as many hits from its sweep, the same EXP, the same one first at the spoils', () => {
+  for (const type of ['boss_goblin', 'draen']) { const rd = E.GD.RAID[type], play = taunts => { const F = den(type, rd.n), t0 = F.K.t, sw = []; let last = 0; for (let i = 0; i < 6000 && !F.m.dead; i++) { if (i % 10 === 0) F.ps.forEach((p, j) => { if (j < rd.n) F.W.hurt(p, F.m, j === 3 ? rd.c : Math.round(rd.c * 0.7)); }); if (F.m.dead) break; if (taunts && i % 40 === 0) F.W.taunt(i % 80 ? F.k : F.k2, 6.5, 6); F.step(); if (F.m.swT !== last) { last = F.m.swT; sw.push(+(last - t0).toFixed(1)); } }
+      assert.ok(F.m.dead, type); return { t: Math.round((F.K.t - t0) * 10), sw, got: F.got.map(g => [g[0], g[1].top, g[1].rd, g[1].t]), lone: F.m.lone, enr: F.m.enr }; };
+    const a = play(0), b = play(1); assert.deepEqual(b, a, type); assert.equal(a.got.length, rd.n); assert.ok(a.got.every(g => g[1] === 'p3')); assert.ok(!b.got.some(g => /^k/.test(g[0])), 'a taunt alone earns nothing'); }
 });
 
 test('taunt: the message the game sends (sk) is all it takes', () => {
