@@ -14,7 +14,15 @@ window.RETARGET = async (g, B, src, O) => {
     return { bs, par, L0, tip, len: all.slice(1).map((p, i) => p.distanceTo(all[i])), leg, hip: par.name === 'mixamorig_Hips' }; });
   keep.forEach(([n, p, q, s]) => { n.position.copy(p); n.quaternion.copy(q); n.scale.copy(s); });
   const mm = new THREE.AnimationMixer(M.scene), TAB = {}, body = names.map(n => B[n]), clothB = chains.flatMap(c => c.bs);
+  /* how the staff stands in the hand. The mages carry it level at the hip like a spear; a druid leans on its height, so its head is raised while standing, walking and flinching:
+     LIFT: clip -> [how far up (degrees), how much of what is missing is made up]. A third of the turn is taken by the elbow (18 degrees at most), the rest by the wrist, and the fingers stay closed on the shaft.
+     TWIST: the woman's casting hand lay turned about the forearm, which put the staff flat across her body; turned back (50 degrees) it stands as the man's does */
+  const F = /-f/.test(src), LIFT = { idle: F ? [50, .8] : [57, .9], walk: [50, .55], hit: [50, .3] }, TWIST = F ? { skill: -50 } : {}, FA = 'mixamorig_LeftForeArm', HA = 'mixamorig_LeftHand', RAD = Math.PI / 180;
+  const turn = (n, ax, a) => { const o = B[n], w = WQ(o).premultiply(new THREE.Quaternion().setFromAxisAngle(ax, a)); o.quaternion.copy(WQ(o.parent).invert().multiply(w)); o.updateMatrixWorld(true); }, rod = () => V(...O.staff).normalize().applyQuaternion(WQ(B[HA]));
+  const hold = n => { const tw = (TWIST[n] || 0) * RAD; if (tw) { const ax = WP(B[HA]).sub(WP(B[FA])).normalize(); turn(FA, ax, tw * .4); turn(HA, ax, tw * .6); }
+    const L = LIFT[n]; if (!L) return; const d = rod(), up = Math.max(0, L[0] * RAD - Math.asin(Math.max(-1, Math.min(1, d.y)))) * L[1], ax = d.cross(V(0, 1, 0)); if (!up || ax.length() < 1e-4) return; ax.normalize(); const el = Math.min(18 * RAD, up / 3); turn(FA, ax, el); turn(HA, ax, up - el); };
   const at = (c, t) => { mm.stopAllAction(); const a = mm.clipAction(c); a.reset().play(); a.time = Math.min(t, c.duration * .9999); mm.update(0); M.scene.updateMatrixWorld(true); for (const b of names) { const s = S[b]; if (!s) continue; const w = WQ(MB[s.m]).multiply(s.Ri).multiply(s.T); if (O.arm && b === 'mixamorig_LeftArm') w.premultiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), O.arm)); const o = B[b]; o.quaternion.copy(WQ(o.parent).invert().multiply(w)); o.updateMatrixWorld(true); }
+    if (O.staff) hold(c.name);
     const h = WP(MB.mixamorig_Hips).multiplyScalar(hk); h.y += dy; const H = B.mixamorig_Hips; H.position.copy(H.parent.worldToLocal(h)); g.scene.updateMatrixWorld(true); };
   const goal = c => { const out = [], Q = []; let m = c.par.matrixWorld.clone(); c.bs.forEach((b, i) => { m = m.clone().multiply(new THREE.Matrix4().compose(c.L0[i].p, c.L0[i].q, V(1, 1, 1))); const p = V(), q = new THREE.Quaternion(), s = V(); m.decompose(p, q, s); out.push(p); Q.push(q); }); out.push(c.tip.clone().applyMatrix4(m)); return [out, Q]; };
   function build(n) { const c = M.animations.find(a => a.name === n), N = Math.max(2, Math.round(c.duration * 60)), loop = n === 'idle' || n === 'walk', T = [], pass = loop ? 3 : 1; let st = null;
