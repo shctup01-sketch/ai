@@ -4,24 +4,20 @@ const test = require('node:test');
 const assert = require('node:assert');
 const net = require('net');
 const WebSocket = require('ws');
-const { LocalBus } = require('../src/bus');
-const { MemoryStore } = require('../src/store');
-const { World } = require('../src/world');
 const { Gateway } = require('../src/gateway');
 const { Db } = require('../src/db');
 const { Api } = require('../src/api');
 const { Admin } = require('../src/admin');
 const { Live, VERSION } = require('../src/live');
-const { MAP_DIR } = require('./helpers');
 
 async function boot() {
-  const cfg = Object.assign({}, require('../src/config'), { PORT: 0, HOST: '127.0.0.1', MAP_DIR, MAX_CONN_PER_IP: 50 }), bus = new LocalBus(), store = new MemoryStore(), world = new World({ cfg, bus, store }), db = new Db(':memory:');
-  world.start(); const gw = new Gateway({ cfg, bus, store, world }); gw.live = new Live({ cfg, db, tickets: null }); gw.api = new Api({ cfg, db, ipOf: r => gw.ipOf(r), live: gw.live }); gw.admin = new Admin({ cfg, db, ipOf: r => gw.ipOf(r, true), env: { ADMIN_ENABLE: '1' } });
+  const cfg = Object.assign({}, require('../src/config'), { PORT: 0, HOST: '127.0.0.1', MAX_CONN_PER_IP: 50 }), db = new Db(':memory:');
+  const gw = new Gateway({ cfg }); gw.live = new Live({ cfg, db, tickets: null }); gw.api = new Api({ cfg, db, ipOf: r => gw.ipOf(r), live: gw.live }); gw.admin = new Admin({ cfg, db, ipOf: r => gw.ipOf(r, true), env: { ADMIN_ENABLE: '1' } });
   await gw.listen(); const port = gw.http.address().port;
   /* the bytes as they are: fetch would tidy the address first. Returns the status, 0 if the connection only closed */
   const raw = (s, cut) => new Promise(ok => { let b = ''; const c = net.connect(port, '127.0.0.1', () => { c.write(s); if (cut) c.resetAndDestroy(); }); c.on('data', d => { b += d; }); c.on('error', () => {}); c.on('close', () => ok(+(/^HTTP\/1\.1 (\d+)/.exec(b) || [0, 0])[1])); c.setTimeout(3000, () => c.destroy()); });
   const get = (p, m) => raw(`${m || 'GET'} ${p} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n`), up = (p, cut) => raw(`GET ${p} HTTP/1.1\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n`, cut);
-  return { gw, db, port, get, up, health: () => get('/health'), stop: async () => { world.stop(); await gw.close(); gw.api.close(); db.close(); } };
+  return { gw, db, port, get, up, health: () => get('/health'), stop: async () => { await gw.close(); gw.api.close(); db.close(); } };
 }
 const BAD = ['//', 'http://[', '//[', '//a:99999/'], ODD = ['/' + 'a'.repeat(12000), '/%zz%', '/api/%zz%?x=%', '/admin//[', '/admin/%zz'];
 

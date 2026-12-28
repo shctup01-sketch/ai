@@ -22,7 +22,6 @@ python3 tools/autorig/wsheets.py <id>          # (sheets.sh <id> does the same)
 # 4. player characters only: add/update the rpg/chars/chars.json entry (walk drift, frame timing, hit frames)
 python3 tools/autorig/register.py <id> --cls knight|archer|mage --sex m|f --name 기사
 python3 tools/autorig/wsheets.py --manifest     # after registering a new id (the manifest lists chars.json characters)
-#    a NEW id must also go into server/shared/rules.js (R.chars, with its class) or online login fails (bad_char)
 ```
 
 The current player characters (Meshy uploads, Dec 2026; knight_m = rpg/kn is the original hand-made knight scene):

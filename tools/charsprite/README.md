@@ -68,7 +68,6 @@ python3 tools/autorig/wsheets.py --manifest   # 새 id면 weapons.json 다시 �
 - 새 무기 추가는 명령 하나(모델 정규화 → 등록 → 그 직업 캐릭터 모두 레이어 렌더 → weapons.json):
   `python3 tools/autorig/add_weapon.py 무기.glb --id <id> --name <이름> --cls knight --kind sword|club|shield|bow|staff [--default]`
 - 몬스터 소품(플레이어 장비 아님, 레이어 없음): `--prop --hand right|left` → `tools/autorig/props/`, `tools/autorig/props.json`.
-- 새 id라면 `server/shared/rules.js`의 `R.chars`에도 `<id>: '직업'`을 넣어야 온라인 접속이 됩니다(`cd server && npm test`로 확인).
 - 크기는 기사(`rpg/kn`)와 화면에서 같은 키가 되도록 `--height 1.7` 안팎(여성 1.68, 남성 1.72)을 씁니다.
 - 기존 id(예: `archer_m`)로 등록하면 그 캐릭터를 대신합니다.
 - 모델이 뒤를 보고 있으면 자동으로 돌리지만, 틀렸으면 `--flip`. 짐승은 `--kind quad`, 슬라임·정령류는 `--kind blob`.

@@ -106,7 +106,7 @@ class Live {
     this.realms = new Map(); this.byAcc = new Map(); this.byName = new Map(); this.all = new Set(); this.nextId = 1; this.slots = []; this.nSl = 0; this.tk = 0;
     this.stats = { joins: 0, msgs: 0, chat: 0, out: 0 };
     this.pvp = PVP.settings(cfg); this.pur = new Map(); this.R = Math.random; this.party = new Party(this); this.sup = new Support(this); this.gidOf = null; this.onFall = null;   /* player against player and 성향 (pvp.js); pur: cid -> until when the name is purple */
-    this.tickT = setInterval(() => this.tick(), 100); this.tickT.unref && this.tickT.unref();
+    this.pc = { ms: 0, max: 0, maxAll: 0, n: 0, total: 0, over: 0, at: 0 }; this.tickT = setInterval(() => this.beat(), 100); this.tickT.unref && this.tickT.unref();
     this.cntT = setInterval(() => this.counts(), 10000); this.cntT.unref && this.cntT.unref();
   }
   // where a character stands now (metres), if it is connected: the API checks kills and pickups against it
@@ -400,6 +400,10 @@ class Live {
   }
 
   // 10 Hz: each client gets who came into its view, who moved, who left
+  // one beat, and how it went: how long it took, and whether it came far too late (over a quarter of a second: the machine cannot keep up)
+  beat() { const c = this.pc, t0 = performance.now(); if (c.at && t0 - c.at > 350) c.over++; c.at = t0; this.tick(); const ms = performance.now() - t0; c.n++; c.total += ms; c.ms = c.ms * 0.95 + ms * 0.05; if (ms > c.max) c.max = ms; if (ms > c.maxAll) c.maxAll = ms; }
+  // tickMs: moving average; tickMax: the worst since somebody asked last; tickTotalMs / ticks: the exact average between two calls
+  pace() { const c = this.pc, o = { tickMs: +c.ms.toFixed(3), tickMax: +c.max.toFixed(3), tickMaxAll: +c.maxAll.toFixed(3), ticks: c.n, tickTotalMs: Math.round(c.total), overruns: c.over }; c.max = 0; return o; }
   tick() {
     this.tk++; if (this.tk % 5 === 0) this.party.tick(Date.now() / 1000);
     for (const r of this.realms.values()) { if (!r.wild || !r.ps.size) continue; const ps = [...r.ps.values()];

@@ -1482,7 +1482,6 @@ if (ONL) { TRI.show(); TRI.ask(); const g = i => document.getElementById(i); g('
 if (ONL) { ONL.sid = Array.from(crypto.getRandomValues(new Uint8Array(9)), v => (v % 36).toString(36) + (v >> 5).toString(36)).join(''); ONL.from = S.cid && (S._sv || {}).sid || ''; ONL.mine = () => { if (ONL.held) return; ONL.held = 1; S._sv = Object.assign({}, S._sv, { sid: ONL.sid }); }; }
 // 다이아 → 캐시 (1 다이아 = 10원 = 10 캐시): an old save's balance is carried over at that rate
 if (!S.cv) { S.gem = Math.round((S.gem || 0) * 10); S.cv = 1; }
-// old town-only online prototype (?net=wss://host/ws, http(s)/ws URLs and bare hosts accepted, /ws appended): null otherwise
 const HW = window.__HOST || window, HD = HW.document, onHost = (o, ev, f) => { o.addEventListener(ev, f); if (HW !== window) addEventListener('pagehide', () => o.removeEventListener(ev, f)); };   /* the outer page when the game runs in its frame (see the top of this file) */
 /* Full screen. Chrome says so itself each time a page asks for it ("... to exit full screen, drag from the top"): a page cannot switch that off, only ask less often.
    - opened as an installed app (FS.app) the screen is the app's own: it is never asked for, so nothing is said;
@@ -1522,9 +1521,7 @@ for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) onHost(HD, ev, 
   setTimeout(() => { if (FSM.left && !FSM.said && !FS.on() && !HD.hidden) { FSM.said = 1; toast('전체 화면은 설정에서 다시 켤 수 있어요'); } }, 1600); } const d = document.getElementById('dlg'); if (d && d.querySelector('[data-a="fs"]')) d.querySelector('[data-a="fs"]').textContent = FS.on() || FS.own() ? '켜짐' : '꺼짐'; FS.keep(); });
 const UI = { pc: false, key: 'rpg-ui', set(v) { UI.pc = v === 'pc'; document.body.classList.toggle('pc', UI.pc); requestAnimationFrame(dockFit); } };
 { let v = null; try { v = new URLSearchParams(location.search).get('ui') || localStorage.getItem(UI.key); } catch (e) {} UI.set(v === 'pc' || v === 'mobile' ? v : (matchMedia('(hover: hover) and (pointer: fine)').matches ? 'pc' : 'mobile')); if (UI.pc) try { if (sessionStorage.getItem('rpg-fsx')) FSM.left = FSM.left || 1; } catch (e) {} }
-const NET = (() => { let u = null; try { u = new URLSearchParams(location.search).get('net'); } catch (e) {} if (!u || !(u = u.trim())) return null;
-  if (!/^[a-z]+:\/\//i.test(u)) u = (/^(localhost|127\.|\[::1\])/i.test(u) ? 'ws://' : 'wss://') + u; u = u.replace(/^http(s?):/i, 'ws$1:'); if (!/^wss?:\/\//i.test(u)) return null;
-  u = u.replace(/\/+$/, ''); if (!/\/ws$/.test(u)) u += '/ws'; return u; })();
+const NET = null;   // the town-only online prototype (?net=) is gone, on the server too. What below still asks for NET goes with the old town's own code
 // online, the server owns these: the local save keeps its own offline values for them
 const NET_BASE = NET ? JSON.parse(JSON.stringify({ lv: S.lv, exp: S.exp, gold: S.gold, pot: S.pot, bp: S.bp, bf: S.bf, kills: S.kills, scrW: S.scrW, scrA: S.scrA, st: S.st, en: S.en })) : null;
 if (!Array.isArray(S.off)) S.off = [];

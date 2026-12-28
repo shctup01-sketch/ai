@@ -7,8 +7,6 @@
   "engines": { "node": ">=22.5" },
   "scripts": {
     "start": "node src/index.js",
-    "bots": "node bots/bots.js",
-    "grid": "node tools/grid2bin.js",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {

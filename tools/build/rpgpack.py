@@ -27,9 +27,6 @@ H = lambda b: hashlib.sha1(b).hexdigest()[:10]
 rel = lambda p: os.path.relpath(p, ROOT).replace(os.sep, '/')
 groups = collections.OrderedDict()   # pack path -> [file paths]
 HERE = os.path.dirname(os.path.abspath(__file__))
-# only the server reads this one (from the repo)
-for f in ('town/grid.bin',):
-    if os.path.exists(os.path.join(ROOT, f)): os.remove(os.path.join(ROOT, f))
 # the page and its scripts without their comments; if this cannot run, they are published as they are
 try: subprocess.run(['node', '--expose-internals', os.path.join(HERE, 'strip.js')] + [os.path.join(ROOT, f) for f in ('index.html', 'audio.js', 'codex.js', 'sw.js')], check=True, timeout=120)
 except Exception as e: print('::warning::comments stay in: %s' % e)

@@ -11,7 +11,7 @@
 
 - GitHub 저장소 **shctup01-sketch/ai** 에 다음이 올라가 있어야 합니다.
   - `server/` 폴더 전체
-  - `rpg/town/grid.bin` 파일 (서버가 쓰는 충돌 지도. 개발 담당이 커밋합니다)
+  - `rpg/world/` 폴더 (서버가 읽는 땅)
 - GitHub 계정에 로그인할 수 있어야 합니다.
 
 ## 1. Render 가입하기
@@ -51,7 +51,6 @@
    | Key | Value |
    |---|---|
    | `TRUST_PROXY` | `1` |
-   | `MAX_PLAYERS` | `40` (동시 접속 인원 상한) |
    | `ORIGINS` (선택) | `https://shctup01-sketch.github.io` (이 사이트에서 연 게임만 접속 허용) |
 
 7. 맨 아래 **Deploy Web Service** 를 누릅니다.
@@ -65,20 +64,16 @@
 1. 서비스 화면 왼쪽 위 이름 아래에 주소가 있습니다. 예: `https://draen-server-abcd.onrender.com`
 2. 그 주소 뒤에 `/health` 를 붙여 열어 봅니다: `https://draen-server-abcd.onrender.com/health`
    `{"ok":true, "players":0, ...}` 같은 글자가 보이면 서버가 살아 있는 것입니다.
-3. 게임이 쓰는 주소(웹소켓 주소)는 이렇게 바꿔 만듭니다.
-   - 앞의 `https://` 를 `wss://` 로 바꾸고
-   - 끝에 `/ws` 를 붙입니다.
-   - 예: **`wss://draen-server-abcd.onrender.com/ws`**
 
 ## 4. 게임 열기
 
 아래 주소에서 `<host>` 자리에 내 서버 주소(https:// 없이)를 넣어 엽니다.
 
 ```
-https://shctup01-sketch.github.io/ai/rpg/?server=wss://<host>/ws
+https://shctup01-sketch.github.io/ai/rpg/?server=<host>
 ```
 
-예: `https://shctup01-sketch.github.io/ai/rpg/?server=wss://draen-server-abcd.onrender.com/ws`
+예: `https://shctup01-sketch.github.io/ai/rpg/?server=draen-server-abcd.onrender.com`
 
 이 주소를 친구에게 보내면 같은 서버에서 만납니다. (`?server=` 가 없으면 지금처럼 혼자 하는 게임입니다.)
 
@@ -97,29 +92,7 @@ https://shctup01-sketch.github.io/ai/rpg/?server=wss://<host>/ws
 
 | 증상 | 확인할 것 |
 |---|---|
-| 배포 로그에 `grid.bin` 관련 오류 | `rpg/town/grid.bin` 이 GitHub에 올라갔는지 |
 | 배포 로그에 `Dockerfile` 을 못 찾음 | Dockerfile Path 가 `server/Dockerfile`, Build Context 가 `.` 인지 |
-| 게임이 서버에 연결 안 됨 | 주소가 `wss://` 로 시작하고 `/ws` 로 끝나는지. 첫 접속이면 1분 기다리기 |
-| "서버가 가득 참" (`full`) | 환경 변수 `MAX_PLAYERS` 를 늘리기 (무료 서버는 40 정도 권장) |
+| 게임이 서버에 연결 안 됨 | `?server=` 뒤에 서버 주소가 맞게 들어 있는지. 첫 접속이면 1분 기다리기 |
 | 접속이 거부됨 (403) | `ORIGINS` 값이 게임 주소(`https://shctup01-sketch.github.io`)와 정확히 같은지, 아니면 지우기 |
 | 상태 보기 | Render 서비스 화면의 **Logs**, 또는 `/health` 주소 |
-
----
-
-## 대형 서버로 옮길 때 (개발 담당용)
-
-코드 구조는 그대로 두고 아래만 바꿉니다. 자세한 설명은 `README.md` 의 "Architecture and scaling path".
-
-1. **환경 변수**
-   - `MAX_PLAYERS`: 게이트웨이 프로세스 하나당 접속 수 (예: 2000)
-   - `CHANNEL_CAP`: 채널(같은 맵 인스턴스) 하나당 인원 (예: 150~200), `MAX_CHANNELS`: 맵당 채널 수
-   - `TRUST_PROXY=1`, `ORIGINS=<게임 도메인>`, `SNAP_HZ`/`TICK_HZ` 는 그대로
-   - 새로 추가: `STORE=pg` + `DATABASE_URL`, `BUS=nats` + `NATS_URL` (또는 Redis)
-2. **Store 어댑터**: `src/store.js` 에 `PgStore` 추가 (캐릭터당 jsonb 한 줄, upsert). JSON 파일 저장은 끄고,
-   영구 저장 디스크 또는 관리형 Postgres 사용. 필요하면 Redis 캐시 + Postgres 나중 쓰기.
-3. **존(zone) 프로세스 분리**: `src/bus.js` 의 `LocalBus` 를 NATS/Redis 버스로 교체하고, 존만 돌리는 프로세스
-   (게이트웨이 없이 `World` 만)를 CPU 코어 수만큼 띄웁니다. 존 목록/인원은 Redis 에 등록하고 `world.assign()` 이 그걸 읽게 합니다.
-   같은 이름 중복 접속을 막는 로그인 잠금(Redis `SET NX`)도 함께 추가합니다.
-4. **로드 밸런서**: 게이트웨이를 여러 대 띄우고 앞에 WebSocket 지원 로드 밸런서를 둡니다.
-   **스티키 세션**(쿠키 또는 IP 해시)으로 한 연결이 한 게이트웨이에 머물게 합니다. 헬스 체크는 `/health`.
-5. **전송 형식**: `src/codec.js` 를 바이너리 인코딩으로 교체하면 대역폭이 크게 줄어듭니다(클라이언트도 같이 교체).

@@ -1,10 +1,6 @@
 'use strict';
-// Process entry: wires store -> bus -> world (zones) -> gateway and starts listening.
-// Today everything runs in one process; see README "Scaling" for the split.
+// Process entry: opens the database, wires the live world, the API and the control room to the gateway and starts listening.
 const cfg = require('./config');
-const { LocalBus } = require('./bus');
-const { JsonFileStore, MemoryStore } = require('./store');
-const { World } = require('./world');
 const { Gateway } = require('./gateway');
 const { Hero3d } = require('./hero3d');
 const { Db } = require('./db');
@@ -20,20 +16,9 @@ const { Invite } = require('./invite');
 const { Trial } = require('./trial');
 const path = require('path');
 
-function makeStore() {
-  const kind = process.env.STORE || 'json';
-  if (kind === 'memory') return new MemoryStore();
-  if (kind === 'json') return new JsonFileStore(cfg.DATA_DIR);
-  throw new Error(`unknown STORE=${kind} (json | memory; add pg/redis adapters in src/store.js)`);
-}
-
 async function main() {
-  const store = makeStore(), bus = new LocalBus();
-  const world = new World({ cfg, bus, store });
-  world.assign(cfg.ZONE);                 // open channel 1 now so mobs are already roaming
-  world.start();
   const db = new Db(process.env.DB_FILE || path.join(cfg.DATA_DIR, 'draen.db'));
-  const gw = new Gateway({ cfg, bus, store, world });
+  const gw = new Gateway({ cfg });
   gw.live = new Live({ cfg, db, tickets: cfg.WILD === '0' ? null : new Tickets() });
   const stats = new Stats({ db }); gw.live.rec = stats; stats.census = () => gw.live.census();
   /* the settings file may hold the control room's first password: say so when others on the machine can read it */
@@ -49,11 +34,11 @@ async function main() {
     A.route('POST', 'hero3d/clear', 'owner', a => { const was = h3.tag, i = h3.clear(); A.audit(a.id, 'hero3d.clear', '', was, '', '3D 캐릭터 대신 그림으로'); return i; }); }
   gw.api.invite = new Invite({ cfg, db, admin: gw.admin, live: gw.live });
   const trial = gw.api.trial = new Trial({ db, admin: gw.admin, live: gw.live, stats, invite: gw.api.invite });
-  const control = new Control({ cfg, db, admin: gw.admin, stats, tune, skc, weekly: gw.api.weekly, live: gw.live, world, trial });
+  const control = new Control({ cfg, db, admin: gw.admin, stats, tune, skc, weekly: gw.api.weekly, live: gw.live, trial });
   const ctlT = setInterval(() => { try { control.tick(); } catch (e) { console.error('[control]', e); } try { trial.tick(); } catch (e) { console.error('[trial]', e); } }, 60e3); ctlT.unref();
   gw.startHeartbeat();
   await gw.listen();
-  console.log(`[draen] listening on ${cfg.HOST}:${cfg.PORT} (ws path /ws) tick ${cfg.TICK_HZ} Hz, snap ${cfg.SNAP_HZ} Hz, max ${cfg.MAX_PLAYERS} players, data ${cfg.DATA_DIR}`);
+  console.log(`[draen] listening on ${cfg.HOST}:${cfg.PORT} (ws path /live), data ${cfg.DATA_DIR}`);
 
   /* the ground of the whole world, a block at a time between the ticks, so that nobody walks onto one that has to be read first */
   if (gw.live.terrain) { const T = gw.live.terrain, w = () => { if (!stopping && T.warm()) setTimeout(w, 10).unref(); }; setTimeout(w, 10).unref(); }
@@ -62,9 +47,7 @@ async function main() {
   const stop = async sig => {
     if (stopping) return; stopping = true;
     console.log(`[draen] ${sig}: saving and shutting down`);
-    world.stop(); world.saveAll();
     await gw.close().catch(() => {});
-    await store.close();
     gw.api.close(); stats.close(); db.close();
     process.exit(0);
   };

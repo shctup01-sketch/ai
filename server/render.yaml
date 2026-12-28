@@ -14,7 +14,6 @@ services:
       paths:
         - server/**
         - rpg/town/town.json
-        - rpg/town/grid.bin
         - rpg/town/grid.png
         - rpg/world/world.json
         - rpg/world/d_*.png
@@ -25,9 +24,3 @@ services:
         value: "*"
       - key: MAX_PLAYERS
         value: "40"
-      - key: TICK_HZ
-        value: "20"
-      - key: SNAP_HZ
-        value: "10"
-      - key: ZONE
-        value: town

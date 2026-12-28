@@ -6,7 +6,6 @@
 !server/shared
 !server/src
 !rpg/town/town.json
-!rpg/town/grid.bin
 !rpg/town/grid.png
 !rpg/world/world.json
 !rpg/world/d_*.png

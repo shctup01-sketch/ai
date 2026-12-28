@@ -3,7 +3,6 @@
 #   python3 tools/town/mk2.py
 #   node tools/town/exprun.js expout "$(cat tools/town/query.txt)"      # renders tiles, sprites, normals, meta.json, grid.png into ./expout
 #   python3 tools/town/pack.py expout                                   # -> rpg/town/ (tiles, atlases, town.json incl. spawn.npc, grid.png, minimap)
-#   node server/tools/grid2bin.js rpg/town/grid.png rpg/town/grid.bin   # server collision grid
 import re, os
 HERE = os.path.dirname(os.path.abspath(__file__)); P = lambda f: os.path.join(HERE, f)
 L=open(P('vill.html')).read().split('\n')

@@ -29,8 +29,8 @@ const IN_KINDS = { 'pick+': '사냥', 'sell+': '상점에 팔기', 'quest+': '�
 const P2P = /^(mk|vd)/;   // 사람끼리 오간 루엔 (생긴 것도 사라진 것도 아님)
 
 class Control {
-  constructor({ cfg, db, admin, stats, tune, weekly, live, world, now, env, skc, trial }) { this.skc = skc || null; this.trial = trial || null;
-    this.cfg = cfg || {}; this.db = db; this.d = db.d; this.admin = admin; this.stats = stats; this.tune = tune; this.weekly = weekly || null; this.live = live || null; this.world = world || null; this.now = now || Date.now; this.env = env || process.env;
+  constructor({ cfg, db, admin, stats, tune, weekly, live, now, env, skc, trial }) { this.skc = skc || null; this.trial = trial || null;
+    this.cfg = cfg || {}; this.db = db; this.d = db.d; this.admin = admin; this.stats = stats; this.tune = tune; this.weekly = weekly || null; this.live = live || null; this.now = now || Date.now; this.env = env || process.env;
     this.d.exec(`CREATE TABLE IF NOT EXISTS alerts (n INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, kind TEXT NOT NULL, target TEXT NOT NULL, detail TEXT NOT NULL, sev INTEGER NOT NULL DEFAULT 1, state TEXT NOT NULL DEFAULT 'new', memo TEXT NOT NULL DEFAULT '', seen INTEGER NOT NULL DEFAULT 0);
       CREATE TABLE IF NOT EXISTS alert_memo (n INTEGER PRIMARY KEY AUTOINCREMENT, alert INTEGER NOT NULL, t INTEGER NOT NULL, admin TEXT NOT NULL, state TEXT NOT NULL, memo TEXT NOT NULL DEFAULT ''); CREATE INDEX IF NOT EXISTS alert_memo_a ON alert_memo(alert);
       CREATE INDEX IF NOT EXISTS alerts_state ON alerts(state);
@@ -127,7 +127,7 @@ class Control {
     const cls = {}; for (const r of this.all('SELECT ch, COUNT(*) n FROM chars GROUP BY ch')) { const c = r.ch.split('_')[0]; cls[c] = (cls[c] || 0) + r.n; }
     const acc = this.one('SELECT COUNT(*) n, SUM(CASE WHEN COALESCE(last_login, created) < ? THEN 1 ELSE 0 END) idle FROM accounts', t - 7 * DAY);
     const fresh = this.all('SELECT CAST((created + ?) / ? AS INTEGER) day, COUNT(*) n FROM accounts WHERE created >= ? GROUP BY day ORDER BY day', KST, DAY, t - 7 * DAY);
-    const W = this.world ? this.world.health() : null, over = W ? W.overruns - this.lastOver : 0; if (W) this.lastOver = W.overruns;
+    const W = this.live && this.live.pace ? this.live.pace() : null, over = W ? W.overruns - this.lastOver : 0; if (W) this.lastOver = W.overruns;
     return { now: t, online: H.live || 0, realms: H.liveRealms || {}, cap, peak, series: on, levels: lv, classes: cls, accounts: acc.n, idle7: acc.n ? +((acc.idle || 0) / acc.n).toFixed(3) : 0, fresh, new_today: (fresh.find(r => r.day === dayOf(t)) || { n: 0 }).n,
       tick: W ? { ms: W.tickMs, max: W.tickMax, overruns: over } : null };
   }

@@ -46,7 +46,7 @@ id draen >/dev/null 2>&1 || useradd --system --home "$APP" --shell /usr/sbin/nol
 mkdir -p "$APP" "$DATA/backup"
 if [ ! -d "$APP/repo/.git" ]; then
   git clone --depth 1 --filter=blob:none --no-checkout -b "$BRANCH" "$REPO" "$APP/repo"
-  git -C "$APP/repo" sparse-checkout set --no-cone /server/ /rpg/town/town.json /rpg/town/grid.bin /rpg/town/grid.png /rpg/world/world.json '/rpg/world/d_*.png'
+  git -C "$APP/repo" sparse-checkout set --no-cone /server/ /rpg/town/town.json /rpg/town/grid.png /rpg/world/world.json '/rpg/world/d_*.png'
   git -C "$APP/repo" checkout -q "$BRANCH"
 else
   git -C "$APP/repo" fetch -q --depth 1 origin "$BRANCH" && git -C "$APP/repo" reset -q --hard FETCH_HEAD
@@ -67,7 +67,6 @@ NODE_ENV=production
 HOST=127.0.0.1
 PORT=8080
 DATA_DIR=$DATA
-MAP_DIR=$APP/repo/rpg/town
 TRUST_PROXY=1
 ORIGINS=$ORIGINS
 MAX_PLAYERS=$MAX_PLAYERS
