@@ -4,7 +4,7 @@
 //   node tools/mapcheck/mapcheck.js [rpg/world] [--blocks 48_48,48_49 | 48_48..49_49] [--out 폴더] [--no-shots] [--cache 폴더]
 // 결과: report.json (숫자), problems.csv (모든 자리), shots/ (가장 나쁜 20곳). 꼭 고칠 것이 있으면 끝날 때 1 을 돌려준다.
 const fs = require('fs'), path = require('path'), cp = require('child_process'), crypto = require('crypto');
-const { World, place } = require('./world'), { overlaps } = require('./overlap'), GR = require('./ground'), R = require('./rules'), B = R.B;
+const { World, place } = require('./world'), { overlaps } = require('./overlap'), GR = require('./ground'), { density } = require('./density'), R = require('./rules'), B = R.B;
 
 function pick(all, s) { if (!s) return all; const out = new Set(); for (const p of s.split(',')) { const m = p.trim().match(/^(-?\d+)_(-?\d+)(?:\.\.(-?\d+)_(-?\d+))?$/); if (!m) throw new Error('블록 이름이 아니다: ' + p); const [a, b, c, d] = [m[1], m[2], m[3] === undefined ? m[1] : m[3], m[4] === undefined ? m[2] : m[4]].map(Number); for (let i = Math.min(a, c); i <= Math.max(a, c); i++) for (let j = Math.min(b, d); j <= Math.max(b, d); j++) if (all.includes(i + '_' + j)) out.add(i + '_' + j); } if (!out.size) throw new Error('그런 블록이 없다: ' + s); return [...out]; }
 const python = () => { for (const p of ['python3', 'python']) { const r = cp.spawnSync(p, ['-c', 'import numpy, PIL'], { stdio: 'ignore' }); if (r.status === 0) return p; } return null; };
@@ -36,7 +36,8 @@ function run(dir, opt = {}) {
   }
   if (w.bad) list.push(...w.bad.map(([k, i, p]) => ({ kind: 'data', x: 0, z: 0, n: 1, why: `o_${k}.bin 의 ${i}번째: 물건 번호 ${p} 가 없다` })));
   const guess = {}; for (const k of ring) for (const t of w.things(k)) if (!t.q.soft && (t.q.q === 'est' || t.q.note)) guess[t.q.n] = (guess[t.q.n] || 0) + 1;
-  return { w, sel, ring, list, tot, ov, parts, warn, guess, ms: Date.now() - T0 };
+  const fields = density(w, sel);
+  return { w, sel, ring, list, tot, ov, parts, warn, guess, fields, ms: Date.now() - T0 };
 }
 // 넓은 땅에서 걸어 본 결과를 작은 판으로 옮긴다
 function cut(w, B0, k0, b) { const W = b.W + 1, H = b.H + 1, V = new Uint8Array(W * H), di = (b.x0 - B0.x0) * 2, dj = (b.z0 - B0.z0) * 2; for (let j = 0; j < H; j++) { const o = (j + dj) * k0.W + di; V.set(k0.V.subarray(o, o + W), j * W); } return { ...k0, V, W, H, reached(c) { const v = ((c / b.W) | 0) * W + c % b.W; return V[v] === 2 || V[v + 1] === 2 || V[v + W] === 2 || V[v + W + 1] === 2; } }; }
@@ -61,13 +62,19 @@ function report(r) {
   return { fail, seconds: r.ms / 1000, blocks: r.sel.length, pieces: r.parts, counts: c,
     overlap: { solids: r.ov.solids, pairsTouching: r.ov.pairs, bad: r.ov.count.bad, sure: r.list.filter(q => q.kind === 'overlap' && q.sure).length, lean: r.ov.count.lean, joint: r.ov.count.joint, touching: r.ov.count.ok, why: by },
     collision: { objects: t.through.objects || 0, objectsOpen: t.through.badObjects || 0, objectsGrazed: t.through.graze || 0, objectsMaybe: t.through.guess || 0, lowSkipped: t.through.low || 0, cellsChecked: t.through.need || 0, cellsOpen: t.through.open || 0, cellsOpenReached: t.through.reach || 0, apronCells: t.apron.cells, apronRocks: t.apron.objects, blockedCells: t.blocked.blocked || 0, byThing: t.blocked.seen || 0, byTerrain: t.blocked.terrain || 0, invisibleCells: t.blocked.none || 0, gapCells: t.blocked.gap || 0, edgeCells: t.blocked.edge || 0, blackCells: t.blocked.black || 0, smallPieces: t.small, notTouchingPath: t.far },
-    reach: t.reach, guessedFeet: r.guess, warnings: r.warn };
+    reach: t.reach, fields: r.fields.map(({ spots, ...f }) => f), guessedFeet: r.guess, warnings: r.warn };
 }
+// 사냥터의 막는 물건. 한도가 정해지기 전이라 끝값에는 들어가지 않는다
+function fieldText(L) { if (!L.length) return []; const S = (k, a = L) => a.reduce((s, f) => s + f[k], 0), ha = S('ha'), md = k => { const a = L.map(f => f[k]).sort((x, y) => x - y), i = a.length >> 1; return a.length % 2 ? a[i] : (a[i - 1] + a[i]) / 2; }, row = f => `    ${f.name}: 1 ha에 ${f.lumpsHa.toFixed(1)}개, 좁은 틈 ${f.gaps + f.gapsWall}, 주머니 ${f.pockets}, 3 m 트인 땅 ${f.free3.toFixed(0)} %`;
+  return [`[사냥터의 막는 물건] ${L.length}곳, 걷는 땅 ${ha.toFixed(1)} ha (한도가 정해지지 않아 숫자만 적는다)`, `  막는 덩어리             1 ha에 ${(S('lumps') / ha).toFixed(1)}개 (가운데 값 ${md('lumpsHa').toFixed(1)}, 모두 ${S('lumps').toLocaleString('en-US')}개)`, `  좁은 틈 (0.6~1.6 m)     ${(S('gaps') + S('gapsWall')).toLocaleString('en-US')}곳`, `  막다른 주머니           ${S('pockets').toLocaleString('en-US')}곳 (${Math.round(S('pocketM2')).toLocaleString('en-US')} m2)`, `  3 m 안에 막는 것이 없는 땅  ${(L.reduce((s, f) => s + f.free3 * f.ha, 0) / ha).toFixed(1)} %`, '  가장 빽빽한 곳', ...L.slice().sort((a, b) => b.lumpsHa - a.lumpsHa).slice(0, 5).map(row), '']; }
+function fieldFiles(out, L) { const e = s => '"' + String(s).replace(/"/g, '""') + '"', n = (v, d = 1) => v.toFixed(d), save = (f, rows) => fs.writeFileSync(path.join(out, f), '\ufeff' + rows.map(r => r.join(',')).join('\n') + '\n');
+  save('fields.csv', [['사냥터', '레벨', '걷는 땅 ha', '막는 덩어리', '1 ha에', '그 가운데 5 m2 못 되는 것', '막는 물건', '1 ha에 물건', '막힌 넓이 %', '좁은 틈: 덩어리끼리', '좁은 틈: 가장자리와', '그 가운데 길찾기가 못 지나는 것', '0.5 m 틈', '막다른 주머니', '주머니 m2', '갇힌 자리', '3 m 트인 땅 %', '가장 큰 빈 원 반지름 m', '빈 원 x', '빈 원 z'], ...L.map(f => [e(f.name), f.lv, n(f.ha, 2), f.lumps, n(f.lumpsHa), f.small, f.objects, n(f.objectsHa), n(f.share, 2), f.gaps, f.gapsWall, f.shut, f.slits, f.pockets, n(f.pocketM2), f.sealed, n(f.free3), n(f.circle), n(f.circleAt[0]), n(f.circleAt[1])])]);
+  save('field_spots.csv', [['사냥터', '종류', 'x', 'z', '크기'], ...L.flatMap(f => [...f.spots.gaps.map(g => [e(f.name), g.wall ? '좁은 틈 (가장자리와)' : '좁은 틈', n(g.x, 2), n(g.z, 2), n(g.m, 2) + ' m']), ...f.spots.pockets.map(p => [e(f.name), '막다른 주머니', n(p.x, 2), n(p.z, 2), n(p.m2, 2) + ' m2'])])]); }
 function text(o) { const n = v => (v || 0).toLocaleString('en-US'), c = o.collision; return [`맵 검사 결과  블록 ${o.blocks}개, ${o.seconds.toFixed(1)}초`, '',
   `[꼭 고칠 것] 모두 ${n(o.fail)}곳`, `  겹침 (파고듦)          ${n(o.overlap.bad)}쌍  (단단한 물건 ${n(o.overlap.solids)}개, 발자리가 확실한 것 ${n(o.overlap.sure)}쌍)`, ...Object.entries(o.overlap.why).sort((a, b) => b[1] - a[1]).map(([k, v]) => `      ${k}: ${n(v)}`),
   `  보이는데 지나가짐       ${n(o.counts.walkthrough)}개 물건  (칸 ${n(c.cellsOpen)} / 살핀 칸 ${n(c.cellsChecked)}, 사람이 실제로 들어가는 칸 ${n(c.cellsOpenReached)})`, `  안 보이는데 막힘        ${n(o.counts.wall)}곳  (칸 ${n(c.invisibleCells)}, 그보다 작은 것 ${n((c.smallPieces.wall || [0])[0])}곳)`, `  걸어서 못 가는 빈 땅    ${n(o.counts.pocket)}곳  (${n(o.reach.unreached / 4)} m2, 그보다 작은 것 ${n(o.reach.small)}곳)`, `  입구가 막힘            ${n(o.counts.arrival)}곳`, ...(o.counts.data ? [`  깨진 자료              ${n(o.counts.data)}개`] : []), '',
   '[사람이 볼 것]', `  물건 가장자리가 열림     ${n(o.counts.graze)}개 물건 (사람이 그 속에 들어가지는 못함)`, `  바위끼리 기댐          ${n(o.overlap.lean)}쌍`, `  지나가질지도           ${n(o.counts.walkmaybe)}개 물건 (발자리 자료가 실제보다 큰 물건)`, `  물건 사이 틈이 막힘     ${n(o.counts.gap)}곳 (칸 ${n(c.gapCells)})`, `  산 가장자리가 티 안 남   ${n(o.counts.edge)}곳 (칸 ${n(c.edgeCells)})`, `  검은 바닥을 걸음        ${n(o.counts.black)}곳 (칸 ${n(c.blackCells)})`, `  바위 그림의 밑동을 밟음  바위 ${n(c.apronRocks)}개 (칸 ${n(c.apronCells)})`, '',
-  `[괜찮은 것] 벽 이음매 ${n(o.overlap.joint)}, 닿기만 한 쌍 ${n(o.overlap.touching)}, 막지 않아도 되는 낮은 물건 ${n(c.lowSkipped)}`, ...(Object.keys(o.guessedFeet).length ? [`발자리 자료가 없거나 낡아 어림한 물건 ${Object.keys(o.guessedFeet).length}가지 (report.json 의 guessedFeet)`] : []), ...o.warnings.map(q => '주의: ' + q)].join('\n'); }
+  ...fieldText(o.fields), `[괜찮은 것] 벽 이음매 ${n(o.overlap.joint)}, 닿기만 한 쌍 ${n(o.overlap.touching)}, 막지 않아도 되는 낮은 물건 ${n(c.lowSkipped)}`, ...(Object.keys(o.guessedFeet).length ? [`발자리 자료가 없거나 낡아 어림한 물건 ${Object.keys(o.guessedFeet).length}가지 (report.json 의 guessedFeet)`] : []), ...o.warnings.map(q => '주의: ' + q)].join('\n'); }
 
 function main() {
   const a = process.argv.slice(2), opt = {}; let dir = path.join(__dirname, '../../rpg/world'); for (let i = 0; i < a.length; i++) if (a[i] === '--no-shots') opt.noShots = 1; else if (a[i].startsWith('--')) { if (a[i + 1] === undefined) throw new Error(a[i] + ' 뒤에 값이 없다'); opt[a[i].slice(2)] = a[++i]; } else dir = a[i];
@@ -75,6 +82,7 @@ function main() {
   const esc = s => /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s, rows = r.list.slice().sort((p, q) => KIND[q.kind][1] - KIND[p.kind][1] || (p.kind < q.kind ? -1 : p.kind > q.kind ? 1 : KIND[q.kind][2](q) - KIND[p.kind][2](p)));
   fs.writeFileSync(path.join(out, 'problems.csv'), '\ufeff' + ['종류,꼭 고칠 것,x,z,블록,나쁜 정도,물건 1,물건 2,설명', ...rows.map(q => [KIND[q.kind][0], KIND[q.kind][1] ? '예' : '', q.x.toFixed(2), q.z.toFixed(2), Math.floor(q.x / B) + '_' + Math.floor(q.z / B), KIND[q.kind][2](q).toFixed(2), nm(q.a), nm(q.b), describe(q)].map(s => esc(String(s))).join(','))].join('\n') + '\n');
   o.worst = W.map((q, i) => ({ no: i + 1, kind: KIND[q.kind][0], x: +q.x.toFixed(2), z: +q.z.toFixed(2), text: describe(q) })); fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(o, null, 1));
+  if (r.fields.length) fieldFiles(out, r.fields);
   let t = text(o); fs.writeFileSync(path.join(out, 'report.txt'), t + '\n\n가장 나쁜 ' + W.length + '곳\n' + o.worst.map(q => `  ${q.no}. ${q.kind} (${q.x}, ${q.z})  ${q.text}`).join('\n') + '\n'); console.log(t);
   const py = !opt.noShots && python(); if (py && W.length) { const f = path.join(out, 'scenes.json'); fs.writeFileSync(f, JSON.stringify(W.map(q => scene(r, q)))); const s = cp.spawnSync(py, [path.join(__dirname, 'shots.py'), path.resolve(dir), f, path.join(out, 'shots')], { encoding: 'utf8', env: { ...process.env, PYTHONUTF8: '1' } }); if (s.status !== 0) console.error('shots.py: ' + s.stderr); else fs.rmSync(f); }
   console.log(`\n결과 폴더: ${out}`); process.exitCode = o.fail ? 1 : 0;

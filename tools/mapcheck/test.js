@@ -57,6 +57,32 @@ test('막힌 입구, 없는 물건 번호를 찾는다', () => { const l = new L
 
 test('던전의 검은 바깥은 갈 수 없는 땅으로 치지 않는다', { skip: !fs.existsSync(path.join(REAL, 'g_40_31.webp')) && '던전이 없다' }, () => { const r = run(REAL, { blocks: '39_31..40_32' }); assert.ok(r.tot.reach.hidden > 1000, '숨은 자리 ' + r.tot.reach.hidden); });
 
+test('사냥터의 막는 물건: 답을 아는 땅에서 덩어리, 틈, 주머니, 트인 자리가 맞는다', () => {
+  const l = new Land('field', 9), box = (x0, z0, x1, z1) => { for (let z = z0 + 0.25; z < z1; z += 0.5) for (let x = x0 + 0.25; x < x1; x += 0.5) l.set(x, z, 1); };
+  box(100, 100, 102, 102); box(103, 100, 105, 102);                                   // 1 m 틈을 둔 두 덩어리
+  box(150, 100, 152, 102); box(152.5, 100, 154.5, 102);                               // 0.5 m 틈은 따로 센다
+  box(200, 100, 202, 102); box(204, 100, 206, 102);                                   // 2 m 틈은 좁은 틈이 아니다
+  box(250, 200, 252, 202); box(253.5, 203, 255.5, 205);                               // 비스듬히 1.8 m: 좁은 틈이 아니다
+  box(100, 150, 101, 151); box(101, 151, 102, 152);                                   // 모서리로 닿은 것은 한 덩어리
+  box(300, 50, 308, 50.5); box(300, 57.5, 308, 58); box(300, 50, 300.5, 58); box(307.5, 50, 308, 53.5); box(307.5, 54.5, 308, 58);      // 1 m 문이 달린 7 x 7 방: 폭 1.6 m 는 못 드나든다
+  box(400, 100, 425, 125);                                                            // 400 m2 가 넘으면 지형이다
+  const [f, ...more] = l.check().r.fields; assert.equal(more.length, 0); assert.equal(f.name, '들');
+  assert.equal(f.lumps, 10); assert.equal(f.small, 9); assert.equal(f.objects, 0); assert.equal(f.gaps, 1); assert.equal(f.gapsWall, 0); assert.equal(f.slits, 1); assert.equal(f.shut, 1); assert.ok(Math.hypot(f.spots.gaps[0].x - 102.5, f.spots.gaps[0].z - 101) < 1.5); assert.equal(f.spots.gaps[0].m, 1);
+  assert.equal(f.pockets, 1); assert.ok(Math.hypot(f.spots.pockets[0].x - 304, f.spots.pockets[0].z - 54) < 0.6); assert.ok(f.pocketM2 > 44 && f.pocketM2 <= 49.5, 'm2 ' + f.pocketM2); assert.equal(f.sealed, 0);
+  const room = 8 * 8 - 7 * 7 - 0.5, area = 8 * 4 + 2 + room; assert.ok(Math.abs(f.ha - (512 * 256 - area - 625) / 1e4) < 1e-9); assert.ok(Math.abs(f.lumpsHa - 10 / f.ha) < 1e-9); assert.ok(Math.abs(f.share - 100 * area / (f.ha * 1e4 + area)) < 1e-9);
+  /* 가장 큰 빈 원: 정말 비었고, 5 m 눈금으로 따로 찾은 것보다 작지 않다 */
+  const shut = (x, z) => { const i = Math.floor(x * 2), j = Math.floor(z * 2); return i < 0 || j < 0 || i >= 2 * N || j >= N || l.M[i >> 9][(j * N + i % N) * 3] & 1; }, free = (x, z, r) => { for (let a = 0; a < 6.283; a += 0.02) for (let d = 0.25; d <= r; d += 0.5) if (shut(x + Math.cos(a) * d, z + Math.sin(a) * d)) return false; return true; };
+  assert.ok(free(...f.circleAt, f.circle - 0.6), '원 안에 막힌 칸'); for (let x = 5; x < 512; x += 5) for (let z = 5; z < 256; z += 5) assert.ok(!free(x, z, f.circle + 1), '더 큰 빈 원 ' + x + ',' + z);
+  /* 3 m 트인 땅: 칸마다 둘레 3 m 의 막힌 칸을 하나씩 재어 본 것과 같다 */
+  let far = 0, all = 0; const E = v => Math.max(0, Math.abs(v) - 0.5) / 2; for (let j = 0; j < N; j++) for (let i = 0; i < 2 * N; i++) { if (shut(i / 2 + 0.25, j / 2 + 0.25)) continue; all++; let ok = true; for (let b = -6; b <= 6 && ok; b++) for (let a = -6; a <= 6 && ok; a++) if (Math.hypot(E(a), E(b)) < 3 && shut((i + a) / 2 + 0.25, (j + b) / 2 + 0.25)) ok = false; if (ok) far++; }
+  assert.ok(Math.abs(f.free3 - 100 * far / all) < 1e-9, f.free3 + ' ' + 100 * far / all);
+  /* 놓은 물건을 센다. 풀과 꽃은 막지 않으니 세지 않는다 */
+  const o = new Land('field3', 10), put = o.fill(80, PLAIN).length, soft = Land.kinds().findIndex(q => q.soft && q.b !== 'thorns'); assert.ok(put > 50 && soft >= 0); for (const t of o.L.slice()) o.put(soft, t.x, t.z); const [g] = o.check().r.fields; assert.equal(g.objects, put); assert.ok(g.lumps >= put * 0.9, '덩어리 ' + g.lumps);
+  /* 다른 지역과 맞닿은 덩어리는 이 사냥터의 것이 아니다. 마을(k 1)은 재지 않는다 */
+  const m = new Land('field2', 9); for (let z = 0.25; z < 256; z += 0.5) for (let x = 256.25; x < 512; x += 0.5) m.M[1][((Math.floor(z * 2)) * N + Math.floor(x * 2) - N) * 3 + 1] = 2; for (let z = 100.25; z < 102; z += 0.5) for (const x of [50, 255]) for (let d = 0.25; d < 2; d += 0.5) m.set(x + d, z, 1);
+  m.save(); const W = JSON.parse(fs.readFileSync(path.join(m.dir, 'world.json'), 'utf8')); W.zones.push({ n: '마을', k: 1 }); fs.writeFileSync(path.join(m.dir, 'world.json'), JSON.stringify(W)); const F = run(m.dir, { cache: path.join(m.dir, 'cache') }).fields; assert.deepEqual(F.map(q => [q.name, q.lumps]), [['들', 1]]);
+});
+
 test('던전의 보이는 바닥을 벽으로 둘러싸면 찾는다', { skip: !fs.existsSync(path.join(REAL, 'g_51_31.webp')) && '던전이 없다' }, () => {
   const dir = path.join(TMP, 'dun'), re = /_5[12]_3[12]\./; fs.mkdirSync(dir, { recursive: true }); for (const f of fs.readdirSync(REAL)) if (/^(world|props)\.json$|^p\d+\.webp$/.test(f) || (/^[dog]_/.test(f) && re.test(f))) { try { fs.linkSync(path.join(REAL, f), path.join(dir, f)); } catch (e) { fs.copyFileSync(path.join(REAL, f), path.join(dir, f)); } }
   const opt = { blocks: '51_31..52_32', cache: path.join(dir, 'cache') }, r0 = run(dir, opt), old = r0.list.filter(q => q.kind === 'pocket').length, put = [], P = require('../../server/src/png'), M = {}, W = r0.w.W, T = (W.portals || []).map(q => q.to).filter(q => q[0] >= 51 * B && q[0] < 53 * B && q[1] >= 31 * B && q[1] < 33 * B); assert.ok(T.length, '도착 자리');
