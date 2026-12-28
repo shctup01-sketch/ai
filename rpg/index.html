@@ -3867,21 +3867,26 @@ function roamStep(dt) { const LEASH = au('rng') || ROAM_LEASH;   /* the hunting 
   const zq = WORLD && !inOld(P.x, P.z, 0) ? wZone(P.ahome[0], P.ahome[1]) : null, same = (x, z) => !zq || wZone(x, z) === zq;
   const ok = (x, z) => same(x, z) && !blocked(x, z, 0.4) && Math.hypot(x - P.ahome[0], z - P.ahome[1]) < LEASH;
   let best = null, bd = 70;
-  for (const m of mobs) { if (m.dead || m.kind !== 'wolf' || m.spawnT > 0) continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < bd && same(m.x, m.z) && Math.hypot(m.x - P.ahome[0], m.z - P.ahome[1]) < LEASH + 15) { bd = d; best = m; } }
-  if (best) { const d = Math.max(bd, 0.01), k = Math.max(0, (d - 4) / d); goTo(P.x + (best.x - P.x) * k, P.z + (best.z - P.z) * k); P.roam = true; P.roamT = 0.4; return; }
+  for (const m of mobs) { if (m.dead || m.kind !== 'wolf' || m.spawnT > 0 || m.noT > clock || m.noR > clock) continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < bd && same(m.x, m.z) && Math.hypot(m.x - P.ahome[0], m.z - P.ahome[1]) < LEASH + 15) { bd = d; best = m; } }
+  if (best) { const d = Math.max(bd, 0.01), k = Math.max(0, (d - 4) / d); goTo(P.x + (best.x - P.x) * k, P.z + (best.z - P.z) * k); if (P.noway && WORLD && (inOld(P.x, P.z, 0) || wCell(P.x, P.z) >= 0)) { best.noR = clock + 20; P.goal = null; P.path = null; P.roamT = 0.1; return; } /* no way to that one: look at the next */ P.roam = true; P.roamT = 0.4; return; }
   const away = Math.hypot(P.x - P.ahome[0], P.z - P.ahome[1]), home = Math.atan2(P.ahome[1] - P.z, P.ahome[0] - P.x);
   let h = P.rh != null ? P.rh : Math.random() * 6.283;
   for (let i = 0; i < 14; i++) {
     const a = away > LEASH * 0.7 && i < 6 ? home + (Math.random() - 0.5) * 1.6 : h + (Math.random() - 0.5) * (0.9 + i * 0.35), d = 10 + Math.random() * 14, x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d;
     if (!ok(x, z) || !ok((P.x + x) / 2, (P.z + z) / 2)) continue;
-    P.rh = a; goTo(x, z); P.roam = true; P.roamT = 0.6 + Math.random() * 0.8; return; }
+    P.rh = a; goTo(x, z); if (P.noway) { P.goal = null; P.path = null; P.rh = null; P.roamT = 0.2; return; } P.roam = true; P.roamT = 0.6 + Math.random() * 0.8; return; }
   P.rh = Math.random() * 6.283; P.roamT = 0.5;   // boxed in: try another way next time
 }
+// a hero standing inside a wall can take no step at all, because every small step still ends in the wall. Three doors set him down like that, a hand's
+// breadth from open floor (the crypt's first floor, the mist tower's sixth, the dungeon under the castle coming back up): the first step puts him on the nearest open floor
+function offWall() { if (!WORLD || inOld(P.x, P.z, 7) || wCell(P.x, P.z) < 0 || !blocked(P.x, P.z, P.r)) return;
+  for (let d = 0.1; d < 2.05; d += 0.1) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, sx = Math.sin(a), sz = Math.cos(a), x = P.x + sx * d, z = P.z + sz * d;
+    if (!blocked(x, z, P.r) && !blocked(x + sx * 0.6, z + sz * 0.6, P.r)) { P.x = x; P.z = z; P.cp = null; P.cpT = 0; return; } } }
 // going for a monster or something on the ground: straight while the line is clear, otherwise along a route found ahead of time (looked at
 // again a few times a second and when the target has moved), so the hero walks round a rock instead of running into it and wriggling along it
 function routeTo(tx, tz) { let c = P.cp;
   if (c && (!c.p.length || clock - c.u > 0.4 || Math.hypot(c.tx - tx, c.tz - tz) > 1.2)) c = P.cp = null;
-  if (!c && clock > (P.cpT || 0)) { P.cpT = clock + 0.3; const np = clearLine(P.x, P.z, tx, tz) ? null : findPath(P.x, P.z, tx, tz); c = P.cp = { p: legs8(P.x, P.z, np && np.length ? np : [[tx, tz]]), tx, tz, u: clock }; }
+  if (!c && clock > (P.cpT || 0)) { P.cpT = clock + 0.3; const np = clearLine(P.x, P.z, tx, tz) ? null : findPath(P.x, P.z, tx, tz); c = P.cp = { p: legs8(P.x, P.z, np && np.length ? np : [[tx, tz]]), tx, tz, u: clock, no: !np && WORLD && !clearLine(P.x, P.z, tx, tz) && (inOld(P.x, P.z, 0) || wCell(P.x, P.z) >= 0) && (inOld(tx, tz, 0) || wCell(tx, tz) >= 0) }; }
   if (c) c.u = clock;
   if (c) { while (c.p.length > 1 && Math.hypot(c.p[0][0] - P.x, c.p[0][1] - P.z) < 0.3) c.p.shift(); if (c.p.length) { const w = c.p[0], d = Math.hypot(w[0] - P.x, w[1] - P.z); if (d > 0.15) return [(w[0] - P.x) / d, (w[1] - P.z) / d]; c.p.shift(); } }
   const dx = tx - P.x, dz = tz - P.z, d = Math.hypot(dx, dz) || 1; return [dx / d, dz / d]; }
@@ -3960,7 +3965,7 @@ function updatePlayer(dt) {
   if (P.auto && !P.dead && (!P.goal || P.roam) && !P.pick && P.anim !== 'pick') {
     if (P.target && !P.target.dead && !P.engage && !P.dash) P.engage = true;   // a move, a dash (blink, roll) or a hand-picked target dropped the engagement: auto battle takes the target up again instead of standing still
     /* between fights auto battle bends for Ruen lying within 9 m (items stay a hand job: the Z button / clicking them). The golden fox, when out, fetches it instead */
-    if (!P.pick && (!P.target || P.target.dead)) { let g = null, gd = 9; for (const d of drops) { if (d.t < DPOP || d.no || !auWant(d)) continue; const k = Math.hypot(d.tx - P.x, d.tz - P.z); if (k < gd) { gd = k; g = d; } } if (g && g.id !== 'gold' && bagUsed() >= bagN() && !cGet(g.id)) g = auFull(g); if (g) { P.target = null; startPick(g, 0); } }
+    if (!P.pick && (!P.target || P.target.dead)) { let g = null, gd = 9; for (const d of drops) { if (d.t < DPOP || d.no || d.wt > clock || !auWant(d)) continue; const k = Math.hypot(d.tx - P.x, d.tz - P.z); if (k < gd) { gd = k; g = d; } } if (g && g.id !== 'gold' && bagUsed() >= bagN() && !cGet(g.id)) g = auFull(g); if (g) { P.target = null; startPick(g, 0); } }
     /* the running quest's monster comes first: any of them within 40 m (on screen or just off it) before whatever else is on screen */
     if (!P.pick && (!P.target || P.target.dead)) { const q = curQ(), pref = S.qa && q && q.ev !== 'scare' && S.qn < qGoal() ? q.ev : null; P.target = (pref && nearestMob(40, true, null, false, pref)) || (au('tg') === 'aggro' && auAggro()) || nearestMob(1e9, true, pref, true); /* TEMP (auto-hunt still under consideration): any monster on screen, was nearestMob(16, true, pref) */ if (P.target) { P.engage = true; if (P.roam) { P.roam = false; P.goal = null; P.path = null; } } else roamStep(dt); }
     if (P.target && P.engage) { const ctr = CC.range ? P.target : P; let near = 0; for (const m of mobs) if (!m.dead && Math.hypot(m.x - ctr.x, m.z - ctr.z) < 3) near++; /* auto battle is plain attacks only; a mage also fires the single-target spells it has on the quick bar (fireball, frost bolt) */
@@ -3977,14 +3982,15 @@ function updatePlayer(dt) {
     let mvx = 0, mvz = 0;
     if (manual) { const a = Math.round(Math.atan2(j[0], j[1]) / (Math.PI / 4)) * (Math.PI / 4); mvx = Math.sin(a); mvz = Math.cos(a); }   // stick input moves in the sprite's 8 directions so the feet never slide sideways
     else if (P.goal) { const dx = P.goal[0] - P.x, dz = P.goal[1] - P.z, d = Math.hypot(dx, dz); if (d < (P.path && P.path.length ? 0.45 : 0.3)) P.goal = P.path && P.path.length ? P.path.shift() : null; else { mvx = dx / d; mvz = dz / d; } }
-    else if (P.pick) { const d = P.pick, dx = d.tx - P.x, dz = d.tz - P.z, dd = Math.hypot(dx, dz); if (drops.indexOf(d) < 0) P.pick = null; else if ((P.pickT += dt) > 8) { d.no = 1; P.pick = null; } else if (dd > 0.6) { [mvx, mvz] = routeTo(d.tx, d.tz); } else { if (dd > 0.08) P.dir = dirOf(dx, dz); P.pd = d; P.pick = null; P.anim = 'pick'; P.t = 0; P.done = {}; } }
+    else if (P.pick) { const d = P.pick, dx = d.tx - P.x, dz = d.tz - P.z, dd = Math.hypot(dx, dz); if (drops.indexOf(d) < 0) P.pick = null; else if ((P.pickT += dt) > 8) { d.no = 1; P.pick = null; } else if (P.auto && dd > 0.6 && (P.pkS = P.pkX === P.x && P.pkZ === P.z ? (P.pkS || 0) + dt : 0, P.pkX = P.x, P.pkZ = P.z, P.pkS > 0.5)) { P.pkS = 0; d.wt = clock + 3; P.pick = null; }   /* monsters stand in the way: auto battle fights them first and comes back for it */ else if (dd > 0.6) { [mvx, mvz] = routeTo(d.tx, d.tz); } else { if (dd > 0.08) P.dir = dirOf(dx, dz); P.pd = d; P.pick = null; P.anim = 'pick'; P.t = 0; P.done = {}; } }
     else if (P.target && !P.target.dead && P.engage) {
       const T = P.target, dx = T.x - P.x, dz = T.z - P.z, d = Math.hypot(dx, dz), reach = (CC.range ? CC.range + (CID === 'archer' && P.sb && P.sb.s3 > 0 ? 6 : 0) : (P.wantSkill === 's2' ? 1.8 : 1.45) + (NET ? 0 : ST.reach * 0.8)) + (T.r || 0.3);
       if (P.inT !== T) { P.inT = T; P.inR = false; } const slack = CC.range ? 1.5 : 0.75; if (P.inR ? d > reach + slack : d > reach - (CC.range ? 0.5 : 0.2)) P.inR = false; else P.inR = true;
       if (!P.inR) { [mvx, mvz] = routeTo(T.x, T.z);
         /* walking at a target and getting nowhere (a wall, a cliff, water in between): checked every 2 s. Barely moved, or no nearer for 8 s -> first the route is looked for afresh;
            still no good -> the target is given up for 20 s, and auto battle takes the next nearest monster instead of marching on the spot */
-        if (P.chT !== T) { P.chT = T; P.chX = P.x; P.chZ = P.z; P.chD = d; P.chC = clock; P.chN = 0; P.chF = 0; }
+        if (P.auto && !CC.range && P.cp && P.cp.no) { T.noT = clock + 20; P.chT = null; P.cp = null; P.cpT = 0; P.wantSkill = null; P.target = null; mvx = mvz = 0; }   /* the path finder says there is no way there at all: auto battle takes the next monster at once instead of marching at the wall first (a bow or a staff may still reach it from here) */
+        else if (P.chT !== T) { P.chT = T; P.chX = P.x; P.chZ = P.z; P.chD = d; P.chC = clock; P.chN = 0; P.chF = 0; }
         else if (clock - P.chC > 2) { const still = Math.hypot(P.x - P.chX, P.z - P.chZ) < 0.7, far = d > P.chD - 0.3; P.chF = far ? P.chF + 1 : 0; P.chN = still ? P.chN + 1 : 0; P.chX = P.x; P.chZ = P.z; P.chC = clock; if (!far) P.chD = d;
           if (P.chN === 1 || P.chF === 2) { P.cp = null; P.cpT = 0; }
           else if (P.chN >= 2 || P.chF >= 4) { T.noT = clock + 20; P.chT = null; P.cp = null; P.wantSkill = null; if (P.auto) P.target = null; else P.engage = false; mvx = mvz = 0; } } }
@@ -3995,7 +4001,7 @@ function updatePlayer(dt) {
     // direction: any leg of a route is walked as one diagonal + one straight run (Lineage-style), never a per-frame zig-zag;
     // blocked, it steps along a neighbouring direction instead (never straight back the way it just came) and faces where it really
     // goes; boxed in or making no headway it re-routes once with the path finder, then gives up
-    if (mvx || mvz) { const want = Math.atan2(mvx, mvz); let k = dirOf(mvx, mvz);
+    if (mvx || mvz) { offWall(); const want = Math.atan2(mvx, mvz); let k = dirOf(mvx, mvz);
       if (!manual && P.mdir != null) { let e = want - P.mdir * Math.PI / 4; e = Math.atan2(Math.sin(e), Math.cos(e)); if (Math.abs(e) < Math.PI / 4) k = P.mdir; }
       P.mvT = clock + 1.5; if (P.anim !== 'walk') { P.anim = 'walk'; P.t = 0; } const st = WSPD * mspd() * dt; let e0 = want - k * Math.PI / 4; e0 = Math.atan2(Math.sin(e0), Math.cos(e0)); const nb = e0 >= 0 ? 1 : -1; let used = -1;
       const lo = P.ldir != null ? ((P.ldir - k + 12) % 8) - 4 : 0, ord = [0, nb, -nb, 2 * nb, -2 * nb]; if (lo && Math.abs(lo) <= 2) ord.splice(ord.indexOf(lo), 1), ord.splice(1, 0, lo);   // sliding along a wall: keep the side step it already took (no flicker)
@@ -6509,18 +6515,23 @@ const clearLine = (ax, az, bx, bz) => { const d = Math.hypot(bx - ax, bz - az), 
 function findPath(ax, az, tx, tz) { if (!GRID || !GM) return null; let N; if (WORLD) { const r = wPath(ax, az, tx, tz); N = r[0]; tx = r[1]; tz = r[2]; } else { if (!NAV) navInit(); N = NAV; } const { c, W, H, b } = N;
   const ok = WORLD ? (i, j) => { if (i < 0 || j < 0 || i >= W || j >= H) return false; const q = j * W + i; return (b[q] || (b[q] = 1 + cellBD(N.x0 + (i + 0.5) * 0.5, N.z0 + (j + 0.5) * 0.5))) === 1; } : (i, j) => i >= 0 && j >= 0 && i < W && j < H && !b[j * W + i];
   const near = (i, j) => { if (ok(i, j)) return j * W + i; for (let r = 1; r < 10; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) if (Math.max(Math.abs(di), Math.abs(dj)) === r && ok(i + di, j + dj)) return (j + dj) * W + i + di; return -1; };
-  const s0 = near(Math.floor((ax - N.x0) / c), Math.floor((az - N.z0) / c)), t0 = near(Math.floor((tx - N.x0) / c), Math.floor((tz - N.z0) / c)); if (s0 < 0 || t0 < 0) return null;
+  let s0 = near(Math.floor((ax - N.x0) / c), Math.floor((az - N.z0) / c)), alt = 0; const t0 = near(Math.floor((tx - N.x0) / c), Math.floor((tz - N.z0) / c)); if (s0 < 0 || t0 < 0) return null;
   const st = ++N.stamp, ti = t0 % W, tj = (t0 / W) | 0, hh = i => { const dx = Math.abs(i % W - ti), dz = Math.abs(((i / W) | 0) - tj); return (Math.max(dx, dz) + 0.4142 * Math.min(dx, dz)); };
   let n = 0; const hp = N.hp, hf = N.hf;
   const push = (i, f) => { let k = n++; while (k > 0) { const p2 = (k - 1) >> 1; if (hf[p2] <= f) break; hp[k] = hp[p2]; hf[k] = hf[p2]; k = p2; } hp[k] = i; hf[k] = f; };
   const pop = () => { const top = hp[0], li = hp[--n], lf = hf[n]; let k = 0; for (;;) { let a = 2 * k + 1; if (a >= n) break; if (a + 1 < n && hf[a + 1] < hf[a]) a++; if (hf[a] >= lf) break; hp[k] = hp[a]; hf[k] = hf[a]; k = a; } hp[k] = li; hf[k] = lf; return top; };
   N.st[s0] = st; N.g[s0] = 0; N.fr[s0] = -1; push(s0, hh(s0)); let found = false, it = 0;
-  while (n && it++ < 160000) { const cur = pop(); if (N.cl[cur] === st) continue; N.cl[cur] = st; if (cur === t0) { found = true; break; } const ci = cur % W, cj = (cur / W) | 0, gc0 = N.g[cur];
+  // beside a rock the half-metre cell the hero stands in can be shut in on the grid (it wants a little more room than he does) while he can still walk off:
+  // a search that ends after a handful of cells goes on from the nearest cell outside that pocket which he can reach in a straight line
+  const more = () => { if (alt > 2 || it > 300) return false; const si = Math.floor((ax - N.x0) / c), sj = Math.floor((az - N.z0) / c); let b0 = -1, bd = 1e9;
+    for (let dj = -4; dj <= 4; dj++) for (let di = -4; di <= 4; di++) { if (!ok(si + di, sj + dj)) continue; const q = (sj + dj) * W + si + di; if (N.cl[q] === st) continue; const x = N.x0 + (si + di + 0.5) * c, z = N.z0 + (sj + dj + 0.5) * c, d = Math.hypot(x - ax, z - az); if (d < bd && clearLine(ax, az, x, z)) { bd = d; b0 = q; } }
+    if (b0 < 0) return false; alt++; s0 = b0; N.st[s0] = st; N.g[s0] = 0; N.fr[s0] = -1; push(s0, hh(s0)); return true; };
+  while ((n || more()) && it++ < 160000) { const cur = pop(); if (N.cl[cur] === st) continue; N.cl[cur] = st; if (cur === t0) { found = true; break; } const ci = cur % W, cj = (cur / W) | 0, gc0 = N.g[cur];
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const ni = ci + di, nj = cj + dj; if (!ok(ni, nj)) continue; if (di && dj && (!ok(ci + di, cj) || !ok(ci, cj + dj))) continue;
       const nx = nj * W + ni, ng = gc0 + (di && dj ? 1.4142 : 1); if (N.cl[nx] === st) continue; if (N.st[nx] !== st || ng < N.g[nx]) { N.st[nx] = st; N.g[nx] = ng; N.fr[nx] = cur; push(nx, ng + hh(nx)); } } }
   if (!found) return null; const pts = []; for (let k = t0; k >= 0; k = N.fr[k]) pts.push([N.x0 + (k % W + 0.5) * c, N.z0 + (((k / W) | 0) + 0.5) * c]); pts.reverse();
   if (!blocked(tx, tz, P.r)) pts[pts.length - 1] = [tx, tz];
-  const out = []; let ax2 = ax, az2 = az, k = 0; while (k < pts.length - 1) { let j = k + 1; while (j + 1 < pts.length && clearLine(ax2, az2, pts[j + 1][0], pts[j + 1][1])) j++; out.push(pts[j]); [ax2, az2] = pts[j]; k = j; } if (!out.length) out.push(pts[pts.length - 1]); return out; }
+  const out = []; let ax2 = ax, az2 = az, k = 0; if (alt) { out.push(pts[0]); [ax2, az2] = pts[0]; } while (k < pts.length - 1) { let j = k + 1; while (j + 1 < pts.length && clearLine(ax2, az2, pts[j + 1][0], pts[j + 1][1])) j++; out.push(pts[j]); [ax2, az2] = pts[j]; k = j; } if (!out.length) out.push(pts[pts.length - 1]); return out; }
 // the hero walks only along its 8 directions, so a leg of a route is really walked as a diagonal and a straight run: legs8 picks, for
 // each leg, the order of the two that is clear the whole way (or halves the leg), and puts the corner in the route. Without it the hero
 // would leave the checked line, run into what stands beside it and wriggle along it
@@ -6529,7 +6540,7 @@ function legs8(ax, az, pts) { const out = [];
     const ux = Math.sign(dx) * m, uz = Math.sign(dz) * m; for (const c of a > b * 2.4 || b > a * 2.4 ? [[x1 - ux, z1 - uz], [x0 + ux, z0 + uz]] : [[x0 + ux, z0 + uz], [x1 - ux, z1 - uz]]) if (clearLine(x0, z0, c[0], c[1]) && clearLine(c[0], c[1], x1, z1)) { out.push(c, [x1, z1]); return; }
     if (dep < 2) { const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; add(x0, z0, mx, mz, dep + 1); add(mx, mz, x1, z1, dep + 1); } else out.push([x1, z1]); };
   for (const w of pts) { add(ax, az, w[0], w[1], 0); ax = w[0]; az = w[1]; } return out; }
-function goTo(x, z) { P.roam = false; P.engage = false; P.wantSkill = null; P.pick = null; const far = Math.hypot(x - P.x, z - P.z) > 1.2, p0 = far && !clearLine(P.x, P.z, x, z) ? findPath(P.x, P.z, x, z) : null, path = far ? legs8(P.x, P.z, p0 && p0.length ? p0 : [[x, z]]) : null; if (path && path.length) { P.goal = path.shift(); P.path = path; } else { P.goal = [x, z]; P.path = null; } }
+function goTo(x, z) { P.roam = false; P.engage = false; P.wantSkill = null; P.pick = null; const far = Math.hypot(x - P.x, z - P.z) > 1.2, shut = far && !clearLine(P.x, P.z, x, z), p0 = shut ? findPath(P.x, P.z, x, z) : null; P.noway = shut && !p0; const path = far ? legs8(P.x, P.z, p0 && p0.length ? p0 : [[x, z]]) : null; if (path && path.length) { P.goal = path.shift(); P.path = path; } else { P.goal = [x, z]; P.path = null; } }
 $('tQ').onclick = () => { tab = 'q'; $('tQ').classList.add('on'); $('tP').classList.remove('on'); renderQuest(); };
 $('tP').onclick = () => { tab = 'p'; $('tP').classList.add('on'); $('tQ').classList.remove('on'); renderQuest(); };
 function syncAuto() { $('bAuto').classList.toggle('on', P.auto); document.querySelector('.act').classList.toggle('auto', !!P.auto); }
