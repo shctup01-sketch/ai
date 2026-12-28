@@ -6,7 +6,7 @@
 // damage gets a kill ticket that the kill op turns into EXP and drops.
 // Only sites near players are awake: they spawn as someone comes near and a calm monster left alone long enough goes away.
 const { GD } = require('./econ');
-const { inOld } = require('./terrain'), { bossAt } = require('./bosstime');
+const { bossAt } = require('./bosstime');
 const MT = GD.MT, MIX = GD.SPAWN_MIX || {};
 const CROWD_R = 40, CROWD_ACT = 30, MORE = { young: 'young', wolves: 'boar', grey: 'gspider' };   /* the first hunting grounds: one more of these at every hearth of their ground (ten people start there at once) */
 const FGT = 10;   // seconds after the last blow, given or taken, before a monster may mend: nothing heals in the middle of a fight (bosses keep their own rule: raid)
@@ -55,7 +55,7 @@ class Wild {
     const key = cx + ',' + cz; let c = this.cells.get(key); if (c) { c.u = this.sn; return c; } const C = SF.C, T = this.T; c = { cx, cz, s: [], u: this.sn };
     if (T.red((cx + 0.5) * C, (cz + 0.5) * C) >= 0) { const rich = sfRich((cx + 0.5) * C, (cz + 0.5) * C);
       for (let q = 0; q < 20; q++) { const x = (cx + sfH(cx, cz, q * 2 + 1)) * C, z = (cz + sfH(cx, cz, q * 2 + 2)) * C, r = T.red(x, z); if (r < 0 || (r & (x > 6000 ? 1 : 3))) continue;
-        const Z = T.zoneAt(x, z); if (!Z || !Z.m || Z.lk || inOld(x, z, -12)) continue;   /* a closed ground has no monsters */
+        const Z = T.zoneAt(x, z); if (!Z || !Z.m || Z.lk || T.inOld(x, z, -12)) continue;   /* a closed ground has no monsters */
         const want = 2 * C * C / (Z.k === 4 ? 80 : 375) * rich / SF.MEAN; if (q >= Math.floor(want) + (sfH(cx, cz, 99) < want % 1 ? 1 : 0)) continue; if (!this.room(x, z)) continue;
         const type = Z.m[(sfH(cx, cz, q + 50) * Z.m.length) | 0]; if (!MT[type]) continue; const id = key + ':' + q; c.s.push({ x, z, type, ready: this.rest.get(id) || 0, mob: null, k: id }); } }
     this.cells.set(key, c); return c;

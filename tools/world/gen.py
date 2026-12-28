@@ -79,7 +79,8 @@ if __name__ == '__main__':
             PT.append(dict(p=g2(dn['X'], dn['Z']), r=dn['r'], to=g2(*up['arr']), n='%s %d층' % (b['name'], b['fl'] + 1))); PT.append(dict(p=g2(up['X'], up['Z']), r=up['r'], to=g2(*dn['arr']), n='%s %d층' % (a['name'], a['fl'] + 1)))
     a, b = R.boat; PT.append(dict(p=g2(*a), r=2.6, to=g2(b[0] + 5, b[1] + 1), n='망각의 섬')); PT.append(dict(p=g2(*b), r=2.6, to=g2(a[0] - 5, a[1] + 1), n='은빛 갈대밭 나루'))
     A = R.A; cut = [[g2(x, z) for x, z in A['polys'][q]] for q, l in enumerate(A['links']) if 0 in (gen_b.S[l[0]]['id'], gen_b.S[l[1]]['id']) or '하르벤 마을' in (gen_b.S[l[0]]['name'], gen_b.S[l[1]]['name'])]
-    W = dict(B=256, blocks={'%d_%d' % (r[0], r[1]): [r[2], r[3]] for r in res}, zones=Z, towns=towns, portals=PT, mt=mt, old=dict(rect=[-182.0, 179.2, -165.2, 173.6], cut=cut), terr=[''] + [T['name'] for T in L.TERR])
+    # view: how the page draws the world (PPM pixels a metre, PITCH, X0 and TOP: where 0, 0 lies in the picture); old: only while the hand-built town stands in the middle of it
+    W = dict(B=256, view=dict(PPM=26.83, PITCH=0.5, X0=-251.4472, TOP=117.7026), blocks={'%d_%d' % (r[0], r[1]): [r[2], r[3]] for r in res}, zones=Z, towns=towns, portals=PT, mt=mt, old=dict(rect=[-182.0, 179.2, -165.2, 173.6], cut=cut), terr=[''] + [T['name'] for T in L.TERR])
     json.dump(W, open(os.path.join(out, 'world.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     sz = sum(os.path.getsize(f) for f in glob.glob(out + '/*')); print('world dir %.1f MB, blocks %d, time %.0f' % (sz / 1e6, len(res), time.time() - t))
     snap.run(out); worldmap.run(out, os.path.join(out, '..', 'town'))

@@ -2,7 +2,7 @@
 // The world's ground as the client walks it, for the server's monsters: what is blocked (walls, rocks, water), which zone a
 // spot belongs to, a straight line of sight, and a path round obstacles. Ported from rpg/index.html (cellB / blocked /
 // cellBD / clearLine / wPath + findPath). Two sources, as in the client:
-//   - the old town's own grid (town/grid.png, 0.25 m cells; the world's roads cut through its edge: world.old.cut)
+//   - the old town's own grid (town/grid.png, 0.25 m cells; the world's roads cut through its edge: world.old.cut), only while world.json names it ("old")
 //   - the streamed world blocks everywhere else (world/d_<i>_<j>.png, 256 m at 0.5 m: red bit 0 = blocked, bit 1 = paved,
 //     green = zone number). Blocks are read when first needed (index.js reads them all, one by one, right after the start)
 //     and all are kept: hunters spread over the world stand on more of them than the 96 there used to be room for, and reading them again and again held everybody up. A block has at most 22
@@ -19,15 +19,15 @@ class Terrain {
   constructor(root, lockLv) {
     this.root = root || path.join(__dirname, '../../rpg');
     this.world = JSON.parse(fs.readFileSync(path.join(this.root, 'world/world.json'), 'utf8'));
-    this.town = JSON.parse(fs.readFileSync(path.join(this.root, 'town/town.json'), 'utf8'));
+    this.old = !!this.world.old; this.town = this.old ? JSON.parse(fs.readFileSync(path.join(this.root, 'town/town.json'), 'utf8')) : {};   /* a world that names no old town is blocks all over: nothing under town/ is read */
     this.blk = new Map(); this.lb = null; this.lbi = this.lbj = NaN; this.setLock(lockLv === undefined ? require('./config').ZONE_LOCK_LV : lockLv);
+    this.nav = null; this.GM = this.GRID = null; if (!this.old) return;
     const GM = this.GM = this.town.grid, g = readPng(fs.readFileSync(path.join(this.root, 'town/grid.png'))), G = this.GRID = new Uint8Array(g.w * g.h);
     for (let i = 0; i < G.length; i++) G[i] = g.px[i * g.ch] > 127 ? 1 : 0;
     // the world's roads leave the old town through its grid (as the client does at load)
     for (const pl of this.world.old.cut) for (let i = 0; i + 1 < pl.length; i++) { const [ax, az] = pl[i], [bx, bz] = pl[i + 1], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.2);
       for (let q = 0; q <= n; q++) { const x = ax + (bx - ax) * q / n, z = az + (bz - az) * q / n; if (!inOld(x, z, -2)) continue; const ci = Math.floor((x - GM.Xmin) / GM.CELLM), cj = Math.floor((z - GM.Zmin) / GM.CELLM), R = 12;
         for (let dj = -R; dj <= R; dj++) for (let di = -R; di <= R; di++) if (di * di + dj * dj <= R * R && ci + di >= 0 && cj + dj >= 0 && ci + di < GM.GW && cj + dj < GM.GH) G[(cj + dj) * GM.GW + ci + di] = 0; } }
-    this.nav = null;
   }
   // one world block's red/green data (null where the world has no block): P: which pair a cell has, R and G: the pairs
   block(bi, bj) {
@@ -43,14 +43,14 @@ class Terrain {
   warm() { for (const k2 in this.world.blocks) { const [i, j] = k2.split('_').map(Number); if (!this.blk.has(i * 4096 + j)) { this.block(i, j); return true; } } return false; }
   // [block, index] of a 0.5 m world cell, or null
   cell(x, z) { const bi = Math.floor(x / WB), bj = Math.floor(z / WB), b = this.block(bi, bj); if (!b) return null; return [b, (((z - bj * WB) * 2) | 0) * 512 + (((x - bi * WB) * 2) | 0)]; }
-  inOld(x, z, m) { return inOld(x, z, m || 0); }
+  inOld(x, z, m) { return this.old && inOld(x, z, m || 0); }
   wBlocked(x, z) { const bi = Math.floor(x / WB), bj = Math.floor(z / WB), b = this.block(bi, bj); return !b || (b.R[at(b, (((z - bj * WB) * 2) | 0) * 512 + (((x - bi * WB) * 2) | 0))] & 1) === 1; }
   solid(x, z) { const bi = Math.floor(x / WB), bj = Math.floor(z / WB), b = this.block(bi, bj); return !!b && (b.R[at(b, (((z - bj * WB) * 2) | 0) * 512 + (((x - bi * WB) * 2) | 0))] & 1) === 1; }   /* as wBlocked, but where the world has no block nothing stands */
-  cellB(x, z) { if (!inOld(x, z, 7)) return this.wBlocked(x, z); const GM = this.GM, c = GM.CELLM, i = Math.floor((x - GM.Xmin) / c), j = Math.floor((z - GM.Zmin) / c); return i < 0 || j < 0 || i >= GM.GW || j >= GM.GH || !!this.GRID[j * GM.GW + i]; }
+  cellB(x, z) { if (!this.old || !inOld(x, z, 7)) return this.wBlocked(x, z); const GM = this.GM, c = GM.CELLM, i = Math.floor((x - GM.Xmin) / c), j = Math.floor((z - GM.Zmin) / c); return i < 0 || j < 0 || i >= GM.GW || j >= GM.GH || !!this.GRID[j * GM.GW + i]; }
   blocked(x, z, r) { for (let k = 0; k < 18; k += 2) if (this.cellB(x + PROBE[k] * r, z + PROBE[k + 1] * r)) return true; return false; }
   // ---- closed at release: hunting grounds and dungeon floors of the lock level and above, and the towns that lie inside them (the game draws the same line: zLock)
   setLock(lv) { this.lockLv = lv > 0 ? lv : 0; for (const z of this.world.zones) z.lk = this.lockLv > 0 && ((z.k === 0 || z.k === 4) && z.lv >= this.lockLv || LOCK_TOWNS.includes(z.n)) ? 1 : 0; }
-  locked(x, z) { if (!this.lockLv || inOld(x, z, 0)) return false; const zn = this.zoneAt(x, z); return !!(zn && zn.lk); }
+  locked(x, z) { if (!this.lockLv || this.inOld(x, z, 0)) return false; const zn = this.zoneAt(x, z); return !!(zn && zn.lk); }
   zoneAt(x, z) { const c = this.cell(x, z); return c ? this.world.zones[c[0].G[at(c[0], c[1])] - 1] || null : null; }
   red(x, z) { const c = this.cell(x, z); return c ? c[0].R[at(c[0], c[1])] : -1; }
   // can one walk from a to b over open ground within a short way round (a 0.25 m lattice, side steps only, 1.5 m either side)?
@@ -62,7 +62,7 @@ class Terrain {
     return false; }
   clearLine(ax, az, bx, bz, r) { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.2); for (let k = 1; k <= n; k++) { const t = k / n; if (this.blocked(ax + (bx - ax) * t, az + (bz - az) * t, r == null ? 0.3 : r)) return false; } return true; }
   // a cell for the path grid: blocked, or within 0.3 m of something blocked
-  cellBD(x, z) { if (inOld(x, z, 6.5)) return this.cellB(x, z) || this.cellB(x - 0.3, z) || this.cellB(x + 0.3, z) || this.cellB(x, z - 0.3) || this.cellB(x, z + 0.3) ? 1 : 0;
+  cellBD(x, z) { if (this.old && inOld(x, z, 6.5)) return this.cellB(x, z) || this.cellB(x - 0.3, z) || this.cellB(x + 0.3, z) || this.cellB(x, z - 0.3) || this.cellB(x, z + 0.3) ? 1 : 0;
     return this.wBlocked(x, z) || this.wBlocked(x - 0.3, z) || this.wBlocked(x + 0.3, z) || this.wBlocked(x, z - 0.3) || this.wBlocked(x, z + 0.3) ? 1 : 0; }
   // A* over a local 0.5 m grid sized to the trip (the client's wPath + findPath); a list of [x, z] or null
   findPath(ax, az, tx, tz) {
