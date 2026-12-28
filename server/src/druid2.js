@@ -11,15 +11,18 @@ const TO = { ax_wood: 'st_oak', mc_troll: 'st_crystal', gs_steel: 'st_silver', g
 const HEAL = { m_heal: 0, m_gheal: 600000, m_mheal: 1200000 }, HBOOK = /^bk_mage_(m_heal|m_gheal|m_mheal)$/;   /* what each book cost in the shop */
 const STATS = { str: 10, dex: 12, con: 14, int: 12, wis: 18, cha: 10 };
 
-const swap = b => { if (!b || typeof b !== 'object' || !Object.prototype.hasOwnProperty.call(TO, b.id)) return 0; b.id = TO[b.id]; return 1; };
+// back: where the spell book that had been put into such a weapon goes (마법 부여 is for a knight's sword; the staff cannot hold it, the book is not lost)
+let back = null;
+const swap = b => { if (!b || typeof b !== 'object' || !Object.prototype.hasOwnProperty.call(TO, b.id)) return 0; b.id = TO[b.id]; if (b.mg) { if (back && E.IMB.includes(b.mg)) back.push('bk_mage_' + b.mg); delete b.mg; } return 1; };
 const each = (L, f) => { let n = 0; if (Array.isArray(L)) for (const x of L) n += swap(f ? f(x) : x); return n; };
 const ofX = x => x && (x.b || x);
 // pr: what the books cost, when the operator had set another price
 function conv(d, ch, pr) {
   const o = { w: 0, g: 0, st: 0, bow: 0 }, cost = Object.assign({}, HEAL, pr || {}); if (!d || typeof d !== 'object') return o; ch = ch || d.ch; const cls = E.clsOf(ch), job = E.jobOf(ch, d.job);
-  o.w += each(d.bag); if (d.eq && typeof d.eq === 'object') for (const k in d.eq) o.w += swap(d.eq[k]);
+  const B0 = back; back = []; o.w += each(d.bag); if (d.eq && typeof d.eq === 'object') for (const k in d.eq) o.w += swap(d.eq[k]);
   if (d.vd && typeof d.vd === 'object') { o.w += each(d.vd.sell, ofX); o.w += each(d.vd.got, ofX); each(d.vd.buy, ofX); }
   if (d.mk && typeof d.mk === 'object') o.w += each(d.mk.ls, ofX); if (d.gd && typeof d.gd === 'object') o.w += each(d.gd.wh, ofX);
+  for (const id of back) { E.give(d, id, 1); o.w = o.w || 1; } back = B0;
   if (Array.isArray(d.bag)) d.bag = d.bag.filter(b => { const h = b && HBOOK.exec(b.id || ''); if (!h) return true; o.g += cost[h[1]] * Math.max(1, int(b.n) || 1); return false; });
   if (d.skl && typeof d.skl === 'object') for (const k in HEAL) if (Object.prototype.hasOwnProperty.call(d.skl, k)) { if (d.skl[k]) o.g += cost[k]; delete d.skl[k]; o.sk = 1; }
   for (const k in HEAL) { for (const q of ['qs', 'ab']) if (Array.isArray(d[q]) && d[q].includes(k)) d[q] = d[q].map(e => e === k ? null : e); if (d.ar && typeof d.ar === 'object') delete d.ar[k]; }
@@ -33,21 +36,28 @@ function conv(d, ch, pr) {
 // the price the operator had set for a heal's book, if any
 function prices(d) { const o = {}; try { for (const r of d.prepare("SELECT key, shop, price FROM skill_cfg WHERE key IN ('mage:m_heal', 'mage:m_gheal', 'mage:m_mheal')").all()) if (int(r.price) > 0 && int(r.shop)) o[r.key.slice(5)] = Math.max(int(r.price), HEAL[r.key.slice(5)]); } catch (e) {} return o; }
 
+// is there anything to change? (looked for as text, before a whole read) and, if there is, a copy of the save file as it was: <file's folder>/backup/before-druid2-<time>.db
+function needs(d, has) { const T = [['chars', 'data'], ['guilds', 'wh'], ['stalls', 'v'], ['market', 'b']], K = Object.keys(TO).concat(Object.keys(HEAL), Object.keys(HEAL).map(k => 'bk_mage_' + k));
+  for (const [t, c] of T) if (has(t)) for (const k of K) if (d.prepare(`SELECT 1 FROM ${t} WHERE instr(${c}, ?) LIMIT 1`).get('"' + k + '"')) return true;
+  for (const r of d.prepare("SELECT ch, data FROM chars WHERE ch LIKE 'druid%' OR ch LIKE 'archer%'").all()) { let D; try { D = JSON.parse(r.data); } catch (e) { continue; } if (conv(D, r.ch).any) return true; } return false; }
+function copy(db) { const fs = require('fs'), path = require('path'); let f = ''; try { f = (db.d.prepare('PRAGMA database_list').all().find(x => x.name === 'main') || {}).file || ''; if (!f) return ''; const dir = path.join(path.dirname(f), 'backup'), to = path.join(dir, 'before-druid2-' + new Date().toISOString().replace(/[:.]/g, '-') + '.db'); fs.mkdirSync(dir, { recursive: true }); db.d.exec(`VACUUM INTO '${to.replace(/'/g, "''")}'`); return to; } catch (e) { console.error('[druid2] no copy of the save file was made:', e.message); return ''; } }
+
 function run(db) {
   const d = db.d, has = t => !!d.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(t), out = { chars: 0, gear: 0, refund: 0, guilds: 0, stalls: 0 }, pr = prices(d);
-  d.exec('BEGIN');
+  if (!needs(d, has)) return out; out.copy = copy(db);
+  const gb = {}; d.exec('BEGIN');
   try {
-    if (has('guilds')) { const up = d.prepare('UPDATE guilds SET wh = ? WHERE gid = ?'); for (const g of d.prepare('SELECT gid, wh FROM guilds').all()) { let W; try { W = JSON.parse(g.wh); } catch (e) { continue; } const n = each(W); if (n) { up.run(JSON.stringify(W), g.gid); out.gear += n; out.guilds++; } } }
+    if (has('guilds')) { const up = d.prepare('UPDATE guilds SET wh = ? WHERE gid = ?'); for (const g of d.prepare('SELECT gid, wh FROM guilds').all()) { let W; try { W = JSON.parse(g.wh); } catch (e) { continue; } let n = 0; if (Array.isArray(W)) for (const x of W) { back = []; n += swap(x); for (const id of back) (gb[x.by] = gb[x.by] || []).push(id); back = null; } if (n) { up.run(JSON.stringify(W), g.gid); out.gear += n; out.guilds++; } } }
     if (has('market')) { const up = d.prepare('UPDATE market SET b = ? WHERE u = ?'); for (const r of d.prepare('SELECT u, b FROM market').all()) { let b; try { b = JSON.parse(r.b); } catch (e) { continue; } if (swap(b)) { up.run(JSON.stringify(b), r.u); out.gear++; } } }
-    const owed = new Map();   /* a heal's book in a storehouse or on a stall: its owner gets the price */
+    const bk = {}, owed = new Map();   /* a heal's book in a storehouse or on a stall: its owner gets the price */
     const books = (L, f, who) => { if (!Array.isArray(L)) return L; return L.filter(x => { const b = f(x), h = b && HBOOK.exec(b.id || ''); if (!h) return true; const n = Math.max(1, int(x.n) || int(b.n) || 1), cid = who(x); owed.set(cid, (owed.get(cid) || 0) + Object.assign({}, HEAL, pr)[h[1]] * n); return false; }); };
     if (has('guilds')) { const up = d.prepare('UPDATE guilds SET wh = ? WHERE gid = ?'); for (const g of d.prepare('SELECT gid, wh FROM guilds').all()) { let W; try { W = JSON.parse(g.wh); } catch (e) { continue; } if (!Array.isArray(W)) continue; const K = books(W, ofX, x => x.by); if (K.length !== W.length) up.run(JSON.stringify(K), g.gid); } }
     if (has('stalls')) { const up = d.prepare('UPDATE stalls SET v = ? WHERE cid = ?'); for (const r of d.prepare('SELECT cid, v FROM stalls').all()) { let v; try { v = JSON.parse(r.v); } catch (e) { continue; } if (!v || typeof v !== 'object') continue;
-      const n = each(v.sell, ofX) + each(v.got, ofX), m = each(v.buy, ofX), who = () => r.cid; let c = n + m; for (const k of ['sell', 'got']) { const K = books(v[k], ofX, who); if (Array.isArray(K) && K.length !== v[k].length) { v[k] = K; c++; } }
+      back = []; const n = each(v.sell, ofX) + each(v.got, ofX); for (const id of back) (bk[r.cid] = bk[r.cid] || []).push(id); back = null; const m = each(v.buy, ofX), who = () => r.cid; let c = n + m; for (const k of ['sell', 'got']) { const K = books(v[k], ofX, who); if (Array.isArray(K) && K.length !== v[k].length) { v[k] = K; c++; } }
       if (Array.isArray(v.buy)) { const K = v.buy.filter(x => { const b = ofX(x); if (!b || !HBOOK.test(b.id || '')) return true; owed.set(r.cid, (owed.get(r.cid) || 0) + int(x.esc)); return false; }); if (K.length !== v.buy.length) { v.buy = K; c++; } }   /* an order for such a book: the 루엔 held for it goes back */
       if (c) { up.run(JSON.stringify(v), r.cid); out.gear += n; out.stalls++; } } }
     const up = d.prepare('UPDATE chars SET data = ? WHERE cid = ?');
-    for (const r of d.prepare('SELECT cid, ch, data FROM chars').all()) { let D; try { D = JSON.parse(r.data); } catch (e) { continue; } if (!D || typeof D !== 'object') continue; const o = conv(D, r.ch, pr), g = owed.get(r.cid) || 0;
+    for (const r of d.prepare('SELECT cid, ch, data FROM chars').all()) { let D; try { D = JSON.parse(r.data); } catch (e) { continue; } if (!D || typeof D !== 'object') continue; const o = conv(D, r.ch, pr), g = owed.get(r.cid) || 0, bs = (bk[r.cid] || []).concat(gb[r.cid] || []); for (const id of bs) { E.give(D, id, 1); o.any = 1; }
       if (g) { D.gold = E.num(D.gold) + g; D.mg2 = Object.assign({ w: 0, g: 0, st: 0, bow: 0 }, D.mg2); D.mg2.g += g; }
       if (!o.any && !g) continue; D._sv = D._sv && typeof D._sv === 'object' ? D._sv : { gs: 0 }; D._sv.gs = (int(D._sv.gs) || 0) + 1;   /* a newer save number: a phone left open since before the restart cannot write its old gear back */
       up.run(JSON.stringify(D), r.cid); out.chars++; out.gear += o.w; out.refund += o.g + g; }
@@ -55,4 +65,4 @@ function run(db) {
   } catch (e) { d.exec('ROLLBACK'); throw e; }
   return out;
 }
-module.exports = { conv, run, prices, TO, HEAL, STATS };
+module.exports = { conv, run, needs, copy, prices, TO, HEAL, STATS };

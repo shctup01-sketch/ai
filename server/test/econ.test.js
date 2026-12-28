@@ -24,9 +24,9 @@ async function boot(cfg) {
 
 test('a new character starts from the server state, not the one sent', async () => {
   const T = await boot();
-  try { const d = await T.get(); assert.equal(d.lv, 1); assert.equal(d.gold, 300); assert.equal(d.bag.length, 0); assert.equal(d.eq.wpn.id, 'sw_app'); assert.ok(d.skl.s1);
+  try { const d = await T.get(); assert.equal(d.lv, 1); assert.equal(d.gold, 300); assert.deepEqual(d.bag, [{ id: 'pixie', n: 1 }]); assert.equal(d.eq.wpn.id, 'sw_app'); assert.ok(d.skl.s1);
     assert.equal(E.have(d, 'hp1'), 100); assert.equal(E.have(d, 'ps'), 10); assert.deepEqual(d.bp, { c: 0, h: 0, w: 0, s: 10 });   /* what everyone begins with */
-    for (const ch of ['mage_f', 'archer_m', 'druid_m']) { const o = E.fresh({ pot: 5000, bp: { s: 900 } }, ch); assert.equal(E.have(o, 'hp1'), 100, ch); assert.equal(E.have(o, 'ps'), 10, ch); } }
+    for (const ch of ['mage_f', 'archer_m', 'druid_m']) { const o = E.fresh({ pot: 5000, bp: { s: 900 } }, ch); assert.equal(E.have(o, 'hp1'), 100, ch); assert.equal(E.have(o, 'ps'), 10, ch); assert.deepEqual(o.bag, [{ id: 'pixie', n: 1 }], ch); } }
   finally { T.stop(); }
 });
 
@@ -174,6 +174,10 @@ test('혈맹: shared guild — create, join, attendance, donate, warehouse, shop
     r = await op2('gme', {}); assert.equal(r.j.r.gd.mem.length, 1); assert.equal(r.j.r.gd.mem[0].n, '용사'); assert.equal(r.j.r.gd.app.length, 0);
     r = await op2('gday', {}); assert.equal(r.j.r.gd.pt, 50); r = await op2('gday', {}); assert.equal(r.j.err, 'done');
     r = await T.op('gdon', { v: 100000 }); assert.equal(r.j.r.gd.pt, 1000); assert.equal(r.j.r.gd.lv, 1); assert.equal(r.j.r.gd.ex, 10500);
+    // the bag cell pointed at goes in, not the first one, nor any when the item named is not there
+    { const m = JSON.parse(T.db.char(c2).data); m.bag = [{ id: 'sw_orc', en: 0 }, { id: 'tp_home', n: 3 }, { id: 'sw_orc', en: 7 }]; T.db.saveChar('member1', c2, m);
+      assert.equal((await op2('gput', { c: 'b1', id: 'sw_orc' })).j.err, 'bad_cell'); r = await op2('gput', { c: 'b2', id: 'sw_orc' }); assert.equal(r.j.r.gd.wh[0].en, 7); assert.deepEqual(r.j.g.bag, [{ id: 'sw_orc', en: 0 }, { id: 'tp_home', n: 3 }]);
+      r = await op2('gget', { i: 0, id: 'sw_orc' }); assert.ok(!r.j.err, JSON.stringify(r.j)); }
     // warehouse: the member deposits 100 potions, the lord takes them
     r = await op2('gput', { c: 'c_hp1' }); assert.equal(r.j.g.pot, 0); assert.equal(r.j.r.gd.wh[0].n, 100);
     assert.equal(r.j.r.gd.wh[0].mine, 1); assert.ok(!('by' in r.j.r.gd.wh[0]));
@@ -474,4 +478,18 @@ test('over the wire: a knight who already held something else gets it back in th
     const n = JSON.parse(JSON.stringify(g)), i = n.bag.findIndex(b => b.id === 'st_silver'), w = n.eq.wpn; n.eq.wpn = n.bag[i]; n.bag[i] = w;
     const r = api.merge(JSON.parse(db.char(c.cid).data), n, db.char(c.cid), 'hero01'); assert.ok(r.fixed); assert.equal(r.d.eq.wpn.id, 'sw_app'); assert.equal(r.d.bag.filter(b => b.id === 'st_silver').length, 1); assert.equal(r.d.bag.filter(b => b.id === 'sw_app').length, 0);
   } finally { stop(); }
+});
+
+test('the cell of the bag that was pointed at is the one sold (it used to be the first, whichever was asked for)', async () => {
+  const T = await boot();
+  try { const d = await T.get(); d.bag = [{ id: 'sw_orc', en: 7 }, { id: 'tp_home', n: 3 }, { id: 'tp_rand', n: 5 }]; T.db.saveChar('hero01', T.cid, d);
+    const r = await T.op('sell', { c: 'b2', n: 2, sell: 1 }); assert.equal(r.j.r.id, 'tp_rand'); assert.deepEqual((await T.get()).bag, [{ id: 'sw_orc', en: 7 }, { id: 'tp_home', n: 3 }, { id: 'tp_rand', n: 3 }]);
+    for (const a of [{ c: 'b9' }, { c: 'b' }, { c: '' }, { c: 'b0', id: 'tp_home' }]) assert.equal((await T.op('sell', Object.assign({ n: 1, sell: 1 }, a))).j.err, 'bad_cell'); assert.equal((await T.get()).bag.length, 3); }
+  finally { T.stop(); }
+});
+
+test('a listing, and a stall, take the bag cell pointed at', () => {
+  const { takeCell } = require('../src/market'), bag = () => ({ bag: [{ id: 'sw_orc', en: 0 }, { id: 'tp_home', n: 3 }, { id: 'sw_orc', en: 7 }] });
+  let d = bag(); assert.equal(takeCell(d, { c: 'b2', id: 'sw_orc', n: 1 }).b.en, 7); assert.deepEqual(d.bag, [{ id: 'sw_orc', en: 0 }, { id: 'tp_home', n: 3 }]);
+  d = bag(); assert.equal(takeCell(d, { c: 'b1', id: 'sw_orc', n: 1 }).err, 'bad_cell'); assert.equal(takeCell(d, { c: 'b9', n: 1 }).err, 'bad_cell'); assert.equal(d.bag.length, 3);
 });

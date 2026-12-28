@@ -15,7 +15,7 @@
 //   POST   /api/char/:cid/keep                    -> {ok}       it stays after all
 //   GET    /api/name?srv=&nm=                     -> {free}
 //   POST   /api/op/:cid    {op, a, data?, gs?}    -> {r | err, g, gs}  an action the server judges (kill, pick, buy, sell,
-//                                                                    enchant, craft, bagx, cpay, cbuy; 거래소 mkls, mklist,
+//                                                                    enchant, imbue, craft, bagx, cpay, cbuy; 거래소 mkls, mklist,
 //                                                                    mkbuy, mkcan, mkcol; 혈맹 gls, gme, gmake, gjoin, gleave,
 //                                                                    gday, gdon, gnt, gput, gget, gbuy); data = the client's save
 //                                                                    so far (guarded first), g = the guarded fields afterwards
@@ -42,6 +42,7 @@ const STATS = { knight: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 },
 const MAX_BODY = 512 * 1024;   // one character save
 const { pwOk } = require('./db');
 
+const PX = require('./pixie'); GUARDED.push('pixie');   /* 빛나는 픽시요정: how much life she has left */
 class Api {
   constructor({ cfg, db, ipOf, live, ops, stats, tune, skc }) { this.skc = skc || null;
     this.cfg = cfg; this.db = db; this.ipOf = ipOf; this.live = live || null; this.st = stats || null;
@@ -51,7 +52,7 @@ class Api {
     if (live) { live.gidOf = c => this.guild.gidOf(c); live.onFall = (srv, x, z, o) => this.ops.dropHere(srv, x, z, o); }   // player against player: one guild never fights itself; what a 카오틱 drops lies on the ground for anyone   // a boss's spoils on the ground, and their going, are shown to everyone near
     if (live && live.bossSt && !this.ops.bossStore) this.ops.bossStore = live.bossSt;   // boss kill times outlive a restart
     this.opAcc = new Map(); this.dx = new Exchange(db); this.guild = new Guild(db, { online: cid => !!(this.live && this.live.posOf && this.live.posOf(cid)) }); this.stall = new Stall(db); this.trade = new Trade(db, { online: cid => !(this.live && this.live.posOf) || !!this.live.posOf(cid) }); this.svc = [this.dx, this.guild, this.stall, this.trade];   /* the item market is closed: things trade at stalls and hand to hand */
-    { const L = Druid2.run(db); if (L.chars || L.guilds || L.stalls) console.log(`[druid2] ${L.gear} two-handers became staffs, ${L.chars} characters, ${L.guilds} storehouses, ${L.stalls} stalls touched, ${L.refund} 루엔 returned`); }   /* before the clearing below, which throws out what the game no longer knows */
+    { const L = Druid2.run(db); if (L.chars || L.guilds || L.stalls) console.log(`[druid2] ${L.gear} two-handers became staffs, ${L.chars} characters, ${L.guilds} storehouses, ${L.stalls} stalls touched, ${L.refund} 루엔 returned; the save file as it was: ${L.copy || 'not copied'}`); }   /* before the clearing below, which throws out what the game no longer knows */
     { const L = require('./legacy').cleanup(db); if (L.chars || L.removed) console.log(`[legacy] cleared: ${L.removed} listings/stored, ${L.chars} characters touched, ${L.refund} 루엔 returned`); }
     this.cdel = new CharDel({ db, live, gone: cid => this.ops.forget(cid) }); this.delT = setInterval(() => { try { this.cdel.sweep(); } catch (e) { console.error('[chardel]', e); } }, 60e3); this.delT.unref();
     this.origins = cfg.ORIGINS ? new Set(cfg.ORIGINS.split(',').map(s => s.trim())) : null;
@@ -190,7 +191,7 @@ class Api {
       if (m === 'PUT') {
         const b = await bodyOf(), data = b.data;
         if (!data || typeof data !== 'object' || Array.isArray(data)) return this.send(res, 400, { err: 'bad_data' });
-        const out = this.db.tx(() => { const cur = this.db.char(row.cid), prev = JSON.parse(cur.data), d = this.merge(prev, data, row, acc); this.db.saveChar(acc, row.cid, d.d); return d; });
+        const out = this.db.tx(() => { const cur = this.db.char(row.cid), prev = JSON.parse(cur.data), px = this.pxPast(row.cid, prev), d = this.merge(prev, data, row, acc); if (px) d.fixed = (d.fixed || []).concat('px'); this.db.saveChar(acc, row.cid, d.d); return d; }); this.pxNow(row.cid, out.d);
         return this.send(res, 200, Object.assign({ ok: 1, up: Date.now() }, out.fixed || out.stale ? { g: gpart(out.d), fix: out.fixed } : { gs: (out.d._sv || {}).gs || 0 }));
       }
       if (m === 'DELETE') return this.send(res, 200, this.cdel.ask(acc, row));
@@ -201,7 +202,7 @@ class Api {
       const b = await bodyOf(), row = this.db.char(om[1]); if (!row || row.acc !== acc) return this.send(res, 404, { err: 'no_char' });
       if (row.del_at > 0) return this.send(res, 200, { err: 'del_wait' });   /* it waits to be deleted: nothing is hunted, bought or handed over with it */
       const out = this.db.tx(() => {
-        const a0 = this.db.account(acc), prev = JSON.parse(row.data);
+        const a0 = this.db.account(acc), prev = JSON.parse(row.data); this.pxPast(row.cid, prev);
         const { d } = b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? this.merge(prev, b.data, row, acc, a0.cash) : { d: Object.assign(prev, { gem: a0.cash, _sv: prev._sv || {} }) };
         let cash = a0.cash; const meta = a0.meta, lp = this.live && this.live.posOf ? this.live.posOf(row.cid) : null;
         const gm = this.guild.mine(row.cid), ctx = { cid: row.cid, acc, born: a0.created, srv: row.srv, pos: lp, jump: this.live && this.live.jumpTo ? (x, z) => this.live.jumpTo(row.cid, x, z) : null, cash, meta, cashTest: this.cfg.CASH_TEST !== '0', glv: gm ? gm.g.lv : 0, gid: gm ? gm.g.gid : 0, gidOf: c => { const x = this.guild.mine(c); return x ? x.g.gid : 0; }, nm: row.nm, ch: row.ch, tag: E.tagOf(row.ch, d.job), setCash: v => { cash = v; }, setLook: ch => { if (!CHARS.includes(ch) || !this.db.setLook(acc, row.cid, ch)) return false; row.ch = ch; return true; }, st: this.st }; const g0 = E.int(d.gold);
@@ -210,12 +211,17 @@ class Api {
         if (this.st && !r.err && !/^tr/.test(on)) this.st.ruen(row.srv, on, E.int(d.gold) - g0);   /* 루엔이 생기고 사라진 곳: 1:1 교환은 두 사람 사이를 오갈 뿐이라 세지 않는다 */
         if (on === 'kill' && r.r) this.guild.onKills(row.cid, (a.k || []).filter((k, i) => k && k.t && r.r.k[i] && !r.r.k[i].no && !r.r.k[i].ps).map(k => k.t), this.ops.R);
         if (!r.err && !READ_OPS.has(on)) { d._sv.gs = (d._sv.gs || 0) + 1; if (cash !== a0.cash) this.db.setCash(acc, cash); if (meta.cdf) this.db.setMeta(acc, meta); d.gem = cash; }
-        this.db.saveChar(acc, row.cid, d); return { r, d };
-      });
+        if (d.pixie && E.have(d, 'pixie1') < 1) delete d.pixie; this.db.saveChar(acc, row.cid, d); return { r, d };
+      }); this.pxNow(row.cid, out.d);
       return this.send(res, 200, Object.assign({}, out.r, { g: gpart(out.d) }));
     }
     return this.send(res, 404, { err: 'not_found' });
   }
+
+  // 빛나는 픽시요정: the light that has shone since it was last counted comes off the stored life before anything else happens to the save (true: it ran out);
+  // afterwards the live world hears how things stand now
+  pxPast(cid, d) { const ms = this.live && this.live.pxTake ? this.live.pxTake(cid) : 0; return ms > 0 && PX.spend(d, ms); }
+  pxNow(cid, d) { if (this.live && this.live.pxSet) this.live.pxSet(cid, d); }
 
   // a save from the client over the stored one: identity from the row, guarded fields clamped (or, if it is older than the
   // last op, taken from the stored copy outright)

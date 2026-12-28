@@ -12,7 +12,7 @@ const tradable = id => !!IT[id] && (IT[id].sv > 0 || IT[id].pr > 0 || IT[id].k =
 function takeCell(d, a) {
   const c = String(a.c || ''); let b, n;
   if (c.startsWith('c_')) { const id = c.slice(2); if (!E.GD.CNT[id]) return { err: 'bad_cell' }; if (!tradable(id)) return { err: 'no_trade' }; n = Math.min(int(a.n) || 1, E.cGet(d, id)); if (n < 1) return { err: 'none' }; E.cSet(d, id, E.cGet(d, id) - n); b = { id, n }; }
-  else { const i = int(c.slice(1)), o = (d.bag || [])[i]; if (!/^b\d+$/.test(c) || !o || !IT[o.id] || (a.id && a.id !== o.id)) return { err: 'bad_cell' }; if (!tradable(o.id)) return { err: 'no_trade' }; const it = IT[o.id];
+  else { const i = int(+c.slice(1)), o = (d.bag || [])[i]; if (!/^b\d+$/.test(c) || !o || !IT[o.id] || (a.id && a.id !== o.id)) return { err: 'bad_cell' }; if (!tradable(o.id)) return { err: 'no_trade' }; const it = IT[o.id];
     if (it.st) { n = Math.max(1, Math.min(int(a.n) || 1, int(o.n) || 1)); if (int(o.n) > n) o.n = int(o.n) - n; else d.bag.splice(i, 1); b = { id: o.id, n }; }
     else { n = 1; d.bag.splice(i, 1); b = Object.assign({}, o); delete b.u; delete b.tw; } }
   return { b, n };

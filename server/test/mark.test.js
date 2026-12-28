@@ -51,6 +51,6 @@ test('beginners\' beasts give a little 루엔, higher beasts still none', () => 
 });
 
 test('summons grow on the hero\'s own table, and the hero keeps all of the EXP', () => {
-  assert.deepEqual(E.GD.PNEED, E.GD.NEED); const d = mk({ ch: 'druid_f', lv: 10, pets: { wolf: { lv: 1, exp: 0 }, eagle: { lv: 10, exp: E.GD.PNEED[10] - 1 } } }), v = E.GD.NEED[1];
-  const g = E.gainExp(d, v, ['wolf', 'eagle']); assert.equal(g.v, v); assert.equal(d.exp, v); assert.equal(d.pets.wolf.lv, 2); assert.equal(d.pets.eagle.lv, 10);
+  assert.deepEqual(E.GD.PNEED, E.GD.NEED); const d = mk({ ch: 'druid_f', lv: 20, skl: { n_wolf: 1, n_eagle: 1 }, pets: { wolf: { lv: 1, exp: 0 }, eagle: { lv: 20, exp: E.GD.PNEED[20] - 1 } } }), v = E.GD.NEED[1];
+  const g = E.gainExp(d, v, ['wolf', 'eagle']); assert.equal(g.v, v); assert.equal(d.exp, v); assert.equal(d.pets.wolf.lv, 2); assert.equal(d.pets.eagle.lv, 20);
 });

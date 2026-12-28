@@ -50,6 +50,13 @@ test('everything stored, at start-up: bags, worn gear, characters waiting to be 
   api.close(); db.close();
 });
 
+test('the save file is copied before anything is changed, and only when there is something to change', () => {
+  const fs = require('fs'), path = require('path'), dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'dr2-')), f = path.join(dir, 'draen.db'), db = new Db(f), d = db.d; let api = new Api({ cfg: { NO_WHERE: 1 }, db, ipOf: () => '1.1.1.1' }); assert.ok(!fs.existsSync(path.join(dir, 'backup')), 'an empty server needs none');
+  d.prepare("INSERT INTO accounts (id, salt, hash, created) VALUES ('acc1', 'x', 'y', 1)").run(); d.prepare("INSERT INTO chars (cid, acc, srv, nm, nm_l, ch, lv, data, created, updated) VALUES ('a', 'acc1', 'draen', 'a', 'a', 'druid_m', 9, ?, 1, 1)").run(JSON.stringify({ lv: 9, ch: 'druid_m', bag: [], eq: { wpn: { id: 'ax_wood', en: 3 } } }));
+  api = new Api({ cfg: { NO_WHERE: 1 }, db, ipOf: () => '1.1.1.1' }); const L = fs.readdirSync(path.join(dir, 'backup')); assert.equal(L.length, 1); assert.equal(JSON.parse(db.char('a').data).eq.wpn.id, 'st_oak'); const o = new Db(path.join(dir, 'backup', L[0])); assert.equal(JSON.parse(o.char('a').data).eq.wpn.id, 'ax_wood', 'as it was'); o.close();
+  api = new Api({ cfg: { NO_WHERE: 1 }, db, ipOf: () => '1.1.1.1' }); assert.equal(fs.readdirSync(path.join(dir, 'backup')).length, 1, 'not again'); api.close(); db.close(); fs.rmSync(dir, { recursive: true, force: true });
+});
+
 test('goods on a trade table are still in the bag, so they are carried over with it', () => {
   const src = require('fs').readFileSync(require.resolve('../src/trade.js'), 'utf8'); assert.ok(!/CREATE TABLE/.test(src), 'a trade is kept in memory only'); assert.ok(/d\.bag\.splice/.test(src));
 });
@@ -106,6 +113,17 @@ test('a healer\'s part in a boss: what really came back to those who struck it c
 });
 
 test('six summons out: each gets the EXP; a seventh name gets nothing', () => {
-  const d = { ch: 'druid_m', lv: 65, exp: 0, bag: [], eq: {}, skl: {}, pets: Object.fromEntries(['wolf', 'eagle', 'bear', 'lion', 'wman', 'bman', 'x'].map(k => [k, { lv: 10, exp: 0 }])) }; E.gainExp(d, 100, ['wolf', 'eagle', 'bear', 'lion', 'wman', 'bman', 'x']); for (const k of ['wolf', 'eagle', 'bear', 'lion', 'wman', 'bman']) assert.equal(d.pets[k].exp, 100, k); assert.equal(d.pets.x.exp, 0);
+  const d = { ch: 'druid_m', lv: 65, exp: 0, bag: [], eq: {}, skl: { n_wolf: 1, n_eagle: 1, n_bear: 1, n_lion: 1, n_wform: 1, n_bform: 1 }, pets: Object.fromEntries(['wolf', 'eagle', 'bear', 'lion', 'wman', 'bman', 'x'].map(k => [k, { lv: 10, exp: 0 }])) }; E.gainExp(d, 100, ['wolf', 'eagle', 'bear', 'lion', 'wman', 'bman', 'x']); for (const k of ['wolf', 'eagle', 'bear', 'lion', 'wman', 'bman']) assert.equal(d.pets[k].exp, 100, k); assert.equal(d.pets.x.exp, 0);
+  { const e = JSON.parse(JSON.stringify(d)); e.lv = 30; for (const k in e.pets) e.pets[k] = { lv: 10, exp: 0 }; E.gainExp(e, 100, ['wolf', 'eagle', 'bear', 'lion']); assert.equal(e.pets.bear.exp, 100); assert.equal(e.pets.lion.exp, 0, 'three at Lv30'); delete e.skl.n_wolf; E.gainExp(e, 100, ['wolf', 'lion']); assert.equal(e.pets.wolf.exp, 100, 'not without the skill'); assert.equal(e.pets.lion.exp, 100); }
   assert.equal(E.GD.PETCAP[4], 0); assert.equal(E.GD.PETCAP[5], 1); assert.equal(E.GD.PETCAP[70], 6);
+});
+
+test('a summon\'s level and EXP only from kills the server counted: a save may lower them, never raise them; a new one starts at Lv1', () => {
+  const base = () => Object.assign(E.fresh({ ch: 'druid_m' }, 'druid_m'), { lv: 40, _sv: { gs: 0 }, pets: { wolf: { lv: 12, exp: 500, seen: 1 } } }), go = pets => { const a = base(), b = JSON.parse(JSON.stringify(a)); if (pets === null) delete b.pets; else b.pets = pets; E.guard(a, b, 0); return b.pets; };
+  assert.deepEqual(go({ wolf: { lv: 40, exp: 0, seen: 1 } }).wolf, { lv: 12, exp: 500, seen: 1 }); assert.deepEqual(go({ wolf: { lv: 12, exp: 501 } }).wolf, { lv: 12, exp: 500 }); assert.deepEqual(go({ wolf: { lv: 12, exp: 400 } }).wolf, { lv: 12, exp: 400 }, 'what a fall costs');
+  assert.deepEqual(go({ lion: { lv: 40, exp: 99, seen: 1 } }), { wolf: { lv: 12, exp: 500, seen: 1 }, lion: { lv: 1, exp: 0, seen: 1 } }); assert.deepEqual(go(null), base().pets, 'left out: kept'); for (const x of [{ wolf: null }, { wolf: { lv: 'x', exp: {} } }, { __proto__: { lv: 9 } }, { dragon: { lv: 40 } }, [], 'x']) { const p = go(x); assert.equal(p.wolf.lv <= 12, true); assert.ok(!p.dragon); }
+});
+
+test('the spell put into a knight\'s two-hander comes back as its book when the weapon becomes a staff', () => {
+  const d = { ch: 'knight_m', lv: 30, bag: [{ id: 'gs_oath', en: 2, mg: 'm_chain' }], eq: {} }; D2.conv(d, 'knight_m'); assert.deepEqual(d.bag[0], { id: 'st_silver', en: 2 }); assert.equal(E.have(d, 'bk_mage_m_chain'), 1); D2.conv(d, 'knight_m'); assert.equal(E.have(d, 'bk_mage_m_chain'), 1);
 });
