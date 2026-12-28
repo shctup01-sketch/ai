@@ -18,6 +18,7 @@ const { Terrain } = require('./terrain');
 const PVP = require('./pvp');
 const { Party } = require('./party');
 const E = require('./econ');
+const PX = require('./pixie');
 const R = require('../shared/rules');
 
 const VERSION = 1;
@@ -122,8 +123,17 @@ class Live {
     const job = E.jobOf(row.ch, d.job), wi = w && E.IT[w.id] || null, wt = wi ? wi.wt : null, fm = new Set();
     if (job === 'd' && TWO.test(wt || '')) for (const k in FORMS) if (skl.has(k)) fm.add(FORMS[k]);   /* the druid's shapes: the skill learned and a two-handed weapon in hand, by what the server saved */
     const pc = wi && Array.isArray(wi.prc) && PROC[wi.prc[1]] ? Object.assign({ c: +wi.prc[0] || 0 }, PROC[wi.prc[1]](+wi.prc[2] || 0)) : null;
-    return { lv, skl, mor, fm, pc, cls: E.clsOf(row.ch), job, book: d.cb && d.cb.look > 0 ? 1 : 0, al: PVP.clampAl((d._sv || {}).al), cap: Math.round((60 + lv * 6 + en * 12) * (mage ? 1.5 : 1) * 4 * (job === 'd' && wt === 'bow' ? 0.5 : 1)) }; }   /* a druid with a bow strikes half as often */
-  capSet(p, row) { const c = this.capOf(row); p.cap = c.cap; p.lvS = c.lv; p.skl = c.skl; p.clsS = c.cls; p.jobS = c.job; p.book = c.book; p.fmS = c.fm; p.prS = c.pc; if (p.morS !== c.mor) { p.morS = c.mor; if (p.ap) { p.ap.mo = c.mor; p.av++; } } if (p.ap && p.ap.fm && !c.fm.has(p.ap.fm)) { p.ap.fm = ''; p.av++; } this.alSet(p, c.al); return c; }
+    return { d, px: PX.isOn(d), lv, skl, mor, fm, pc, cls: E.clsOf(row.ch), job, book: d.cb && d.cb.look > 0 ? 1 : 0, al: PVP.clampAl((d._sv || {}).al), cap: Math.round((60 + lv * 6 + en * 12) * (mage ? 1.5 : 1) * 4 * (job === 'd' && wt === 'bow' ? 0.5 : 1)) }; }   /* a druid with a bow strikes half as often */
+  capSet(p, row) { const c = this.capOf(row); p.cap = c.cap; p.lvS = c.lv; p.skl = c.skl; p.clsS = c.cls; p.jobS = c.job; p.book = c.book; p.fmS = c.fm; p.prS = c.pc; if (!!p.px !== c.px) this.pxOf(p, c.d); if (p.morS !== c.mor) { p.morS = c.mor; if (p.ap) { p.ap.mo = c.mor; p.av++; } } if (p.ap && p.ap.fm && !c.fm.has(p.ap.fm)) { p.ap.fm = ''; p.av++; } this.alSet(p, c.al); return c; }
+
+  // ---- 빛나는 픽시요정 (pixie.js). p.px = { l: life left (ms), t: when that was counted }, only while she is out and this character is connected.
+  // Every operation and save counts what has passed (api.js); one who does neither is counted once a minute, at the end of her life, and on leaving
+  pxP(cid) { for (const p of this.all) if (p.id && p.cid === cid) return p; return null; }
+  pxOf(p, d) { const on = PX.isOn(d), was = !!p.px; p.px = on ? { l: PX.left(d), t: was ? p.px.t : Date.now() } : null; if (on !== was) { if (p.ap) { if (on) p.ap.px = 1; else delete p.ap.px; p.av++; } } return on !== was; }
+  pxTake(cid) { const p = this.pxP(cid); if (!p || !p.px) return 0; const t = Date.now(), ms = Math.max(0, t - p.px.t); p.px.t = t; p.px.l -= ms; return ms; }
+  pxSet(cid, d) { const p = this.pxP(cid); if (p && (p.px || PX.isOn(d))) this.pxOf(p, d); }
+  pxCount(p) { if (!p.px) return; const ms = this.pxTake(p.cid); if (!(ms > 0)) return; const row = this.db.char(p.cid); if (!row) return; let d; try { d = JSON.parse(row.data); } catch (e) { return; }
+    PX.spend(d, ms); this.db.saveChar(row.acc, row.cid, d); if (this.pxOf(p, d)) this.send(p, { t: 'px', on: 0, l: 0 }); }
 
   // a new socket (already upgraded): it has HELLO_TIMEOUT to say hi
   conn(ws, ip) {
@@ -166,7 +176,7 @@ class Live {
     if (m.t === 'det') { p.det = this.detOf(this.db.char(p.cid), m.v); return; }
     if (m.t === 'ap') { const a = cleanAp(m, p.ap.lk); if (a.mo !== (p.morS || '')) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* a new shape: look at what the server saved, never at what the client says */
       if (a.fm && !(p.fmS && p.fmS.has(a.fm))) { if (now - (p.fmT || 0) >= 2) { p.fmT = now; const row = this.db.char(p.cid); if (row) this.capSet(p, row); } if (!(p.fmS && p.fmS.has(a.fm))) a.fm = ''; }   /* a druid's shape is shown only with the skill learned and a two-handed weapon saved in hand */
-      a.mo = p.morS || ''; a.pk = p.pk | 0; p.ap = a; p.av++; return; }
+      a.mo = p.morS || ''; a.pk = p.pk | 0; if (p.px) a.px = 1; p.ap = a; p.av++; return; }
     if (m.t === 'vw') { const x = num(m.x, 1e6), z = num(m.z, 1e6); if (x != null && z != null) { p.vwx = Math.max(3000, x); p.vwz = Math.max(3000, z); } return; }   /* cm, half extents */
     if (m.t === 'chat') return this.chat(p, m, now);
     if (m.t === 'h') return this.hits(p, m, now);
@@ -341,13 +351,14 @@ class Live {
       if (lp) { if (Math.hypot(lp[0] - p.x, lp[1] - p.z) > 3000) { p.x = lp[0]; p.z = lp[1]; moved = true; } }
       else { const h = (this.terrain.town.spawn || {}).hero || (this.terrain.world.towns[0] || {}).p || [0, 0]; p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); moved = true; } }
     if (this.terrain && this.terrain.lockLv && this.terrain.locked(p.x / 100, p.z / 100)) { const h = (this.terrain.world.towns[0] || {}).p || [0, 0]; p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); moved = true; }   /* enters at a closed ground: the first town */
-    { p.morS = null; const c = this.capSet(p, row); p.def.lv = c.lv; p.capT = Date.now(); }
+    { p.morS = null; const c = this.capSet(p, row); p.def.lv = c.lv; p.capT = Date.now(); if (p.px) this.send(p, { t: 'px', on: 1, l: p.px.l }); }
     p.realm.ps.set(p.id, p); p.realm.place(p); this.byAcc.set(acc, p); this.byName.set(row.srv + ':' + row.nm.toLowerCase(), p); this.stats.joins++; if (this.rec) this.rec.sessStart(p.cid, row.srv, p.ip);
     this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0 }); if (moved) this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 });
     this.party.back(p);
   }
 
   leave(p) {
+    if (p.id && p.px && this.all.has(p)) { try { this.pxCount(p); } catch (e) { console.error('[live] pixie:', e.message); } }
     if (!this.all.delete(p)) return; clearTimeout(p.helloT); if (!p.id) return;
     if (this.rec) this.rec.sessEnd(p.cid);
     this.party.gone(p, Date.now() / 1000); const r = p.realm; r.ps.delete(p.id); r.unplace(p); this.lastPos.set(p.cid, [p.x, p.z]); if (this.posQ) { try { this.posQ.set.run(p.cid, Math.round(p.x), Math.round(p.z)); } catch (e) {} } if (this.lastPos.size > 50000) this.lastPos.delete(this.lastPos.keys().next().value);
@@ -400,6 +411,7 @@ class Live {
         if (MA) o += ',"ma":[' + MA + ']'; if (MU) o += ',"mu":[' + MU + ']'; if (MR.length) o += ',"mr":[' + MR.join() + ']'; }
       if (o) this.sendText(p, '{"t":"s","tk":' + now + o + '}');
     } }
+    { const t = Date.now(); for (const p of this.all) if (p.px && (t - p.px.t >= p.px.l || t - p.px.t > 60000)) this.pxCount(p); }   /* 빛나는 픽시요정: the end of a life, and a count once a minute */
   }
   counts() { for (const r of this.realms.values()) { const o = encode({ t: 'cnt', n: r.ps.size }); for (const p of r.ps.values()) this.sendText(p, o); } }
   // the world is left at once by everyone of this account (its password was changed)
@@ -411,7 +423,7 @@ class Live {
   // everyone in the world now, for the control room's five-minute count
   census() { const L = []; for (const [id, r] of this.realms) for (const p of r.ps.values()) L.push({ srv: id, lv: p.lvS || 1, ch: p.ch || '' }); return L; }
   health() { let n = 0; for (const r of this.realms.values()) n += r.ps.size; return { live: n, liveRealms: Object.fromEntries([...this.realms].map(([k, r]) => [k, r.ps.size])) }; }
-  close() { clearInterval(this.tickT); clearInterval(this.cntT); for (const p of this.all) p.ws.close(1001, 'server shutdown'); }
+  close() { clearInterval(this.tickT); clearInterval(this.cntT); for (const p of this.all) { try { this.pxCount(p); } catch (e) {} } for (const p of this.all) p.ws.close(1001, 'server shutdown'); }
 }
 
 module.exports = { Live, VERSION, SKNET };

@@ -92,6 +92,7 @@ function guard(prev, next, cash) {
   const pb = prev.bss || {}, nb = next.bss && typeof next.bss === 'object' ? next.bss : {}, ob = {};
   for (const id in nb) { const it = IT[id]; let cap = num(pb[id]); if (it && used[id] > 0) cap = it.use === 'cbuff' ? Math.min(14400, cap + used[id] * it.dur) : it.use === 'buff' ? 1200 : cap; const v = num(nb[id]); if (v > 0) ob[id] = Math.min(v, cap); }
   next.bss = ob;
+  if (prev.pixie && have(next, 'pixie1') > 0) next.pixie = prev.pixie; else delete next.pixie;   /* how much life the pixie has left, and whether she is out: the server's alone (pixie.js); thrown away, she is gone */
   // titles only from the ones bought; a druid's pets never above the owner
   if (next.mor && next.mor !== prev.mor && !((prev.cb || {}).look > 0 && (GD.MORF || {})[next.mor] && int(prev.lv) >= GD.MORF[next.mor][1])) next.mor = prev.mor || '';   /* a shape only with the book of forms, and only one it may take */
   if (next.ttl && !Object.keys(CSP).some(id => CSP[id].ttl === next.ttl && (prev.cb || {})[id])) next.ttl = prev.ttl || '';
@@ -162,6 +163,7 @@ function fresh(data, ch) {
   for (const k of ['nm', 'ch', 'acc', 'srv', 'ct', 'st']) if (data[k] !== undefined) d[k] = data[k];
   d.eq = {}; for (const s in KIT[kit] || {}) d.eq[s] = { id: KIT[kit][s], en: 0 }; d.kit = { [kit]: 1 }; d.eqc = cls; d.bag = []; delete d.en; delete d.off;
   d.skl = {}; d.lv = 1; d.job = jobOf(ch, null); baseLearn(d); d._sv = { gs: 0 };
+  d.bag.push({ id: 'pixie', n: 1 });   /* 빛나는 픽시요정 한 마리: a new one, not yet let out */
   return d;
 }
 
