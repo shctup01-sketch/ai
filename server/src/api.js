@@ -43,10 +43,19 @@ const MAX_BODY = 512 * 1024;   // one character save
 const { pwOk } = require('./db');
 
 const PX = require('./pixie'); GUARDED.push('pixie');   /* 빛나는 픽시요정: how much life she has left */
+// The last few answers of each character by the mark of the request. A phone on a bad line may lose the answer to something the server did: it asks again with the same mark and gets that answer,
+// so nothing is bought, enchanted or killed twice. { ask: mark } only asks whether it was done; if not, a late one with that mark does nothing any more
+const RQ = /^[0-9a-z-]{4,40}$/;
+class Done {
+  constructor() { this.m = new Map(); }
+  of(cid, rq) { const L = typeof rq === 'string' && this.m.get(cid), x = L && L.find(e => e[0] === rq); return x ? x[1] : null; }
+  put(cid, rq, r) { if (typeof rq !== 'string' || !RQ.test(rq)) return; const L = this.m.get(cid) || []; this.m.delete(cid); L.push([rq, r]); if (L.length > 8) L.shift(); this.m.set(cid, L); if (this.m.size > 1000) this.m.delete(this.m.keys().next().value); }
+}
+
 class Api {
   constructor({ cfg, db, ipOf, live, ops, stats, tune, skc }) { this.skc = skc || null;
     this.cfg = cfg; this.db = db; this.ipOf = ipOf; this.live = live || null; this.st = stats || null;
-    this.weekly = new Weekly({ db }); this.ops = ops || new Ops({ where: cfg.NO_WHERE ? null : new Where(cfg.WORLD_JSON), tickets: live && live.tickets, weekly: this.weekly, tune, skc });
+    this.done = new Done(); this.weekly = new Weekly({ db }); this.ops = ops || new Ops({ where: cfg.NO_WHERE ? null : new Where(cfg.WORLD_JSON), tickets: live && live.tickets, weekly: this.weekly, tune, skc });
     if (live && !this.ops.onGround) this.ops.onGround = (srv, x, z, o) => live.around(srv, x, z, 45, o);
     if (live && live.tell && !this.ops.onParty) this.ops.onParty = (cid, o) => live.tell(cid, o);   // a party member's part of the spoils (null: only asks whether they are here)
     if (live) { live.gidOf = c => this.guild.gidOf(c); live.onFall = (srv, x, z, o) => this.ops.dropHere(srv, x, z, o); }   // player against player: one guild never fights itself; what a 카오틱 drops lies on the ground for anyone   // a boss's spoils on the ground, and their going, are shown to everyone near
@@ -191,7 +200,7 @@ class Api {
       if (m === 'PUT') {
         const b = await bodyOf(), data = b.data;
         if (!data || typeof data !== 'object' || Array.isArray(data)) return this.send(res, 400, { err: 'bad_data' });
-        const out = this.db.tx(() => { const cur = this.db.char(row.cid), prev = JSON.parse(cur.data), px = this.pxPast(row.cid, prev), d = this.merge(prev, data, row, acc); if (px) d.fixed = (d.fixed || []).concat('px'); this.db.saveChar(acc, row.cid, d.d); return d; }); this.pxNow(row.cid, out.d);
+        const out = this.db.tx(() => { const cur = this.db.char(row.cid), prev = JSON.parse(cur.data); if (!E.holds(prev, b)) return null; const px = this.pxPast(row.cid, prev), d = this.merge(prev, data, row, acc); if (px) d.fixed = (d.fixed || []).concat('px'); this.db.saveChar(acc, row.cid, d.d); return d; }); if (!out) return this.send(res, 409, { err: 'else' }); this.pxNow(row.cid, out.d);
         return this.send(res, 200, Object.assign({ ok: 1, up: Date.now() }, out.fixed || out.stale ? { g: gpart(out.d), fix: out.fixed } : { gs: (out.d._sv || {}).gs || 0 }));
       }
       if (m === 'DELETE') return this.send(res, 200, this.cdel.ask(acc, row));
@@ -202,7 +211,9 @@ class Api {
       const b = await bodyOf(), row = this.db.char(om[1]); if (!row || row.acc !== acc) return this.send(res, 404, { err: 'no_char' });
       if (row.del_at > 0) return this.send(res, 200, { err: 'del_wait' });   /* it waits to be deleted: nothing is hunted, bought or handed over with it */
       const out = this.db.tx(() => {
-        const a0 = this.db.account(acc), prev = JSON.parse(row.data); this.pxPast(row.cid, prev);
+        const a0 = this.db.account(acc), prev = JSON.parse(row.data); if (!E.holds(prev, b)) return null;
+        const was = this.done.of(row.cid, b.rq || b.ask); if (was || b.ask) { if (!was) this.done.put(row.cid, b.ask, { err: 'net' }); return { r: was ? Object.assign({ again: 1 }, was) : { none: 1 }, d: Object.assign(prev, { gem: a0.cash }) }; }   /* asked before, its answer lost on the way: the same answer, and nothing is done again */
+        this.pxPast(row.cid, prev);
         const { d } = b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? this.merge(prev, b.data, row, acc, a0.cash) : { d: Object.assign(prev, { gem: a0.cash, _sv: prev._sv || {} }) };
         let cash = a0.cash; const meta = a0.meta, lp = this.live && this.live.posOf ? this.live.posOf(row.cid) : null;
         const gm = this.guild.mine(row.cid), ctx = { cid: row.cid, acc, born: a0.created, srv: row.srv, pos: lp, jump: this.live && this.live.jumpTo ? (x, z) => this.live.jumpTo(row.cid, x, z) : null, cash, meta, cashTest: this.cfg.CASH_TEST !== '0', glv: gm ? gm.g.lv : 0, gid: gm ? gm.g.gid : 0, gidOf: c => { const x = this.guild.mine(c); return x ? x.g.gid : 0; }, nm: row.nm, ch: row.ch, tag: E.tagOf(row.ch, d.job), setCash: v => { cash = v; }, setLook: ch => { if (!CHARS.includes(ch) || !this.db.setLook(acc, row.cid, ch)) return false; row.ch = ch; return true; }, st: this.st }; const g0 = E.int(d.gold);
@@ -212,7 +223,7 @@ class Api {
         if (on === 'kill' && r.r) this.guild.onKills(row.cid, (a.k || []).filter((k, i) => k && k.t && r.r.k[i] && !r.r.k[i].no && !r.r.k[i].ps).map(k => k.t), this.ops.R);
         if (!r.err && !READ_OPS.has(on)) { d._sv.gs = (d._sv.gs || 0) + 1; if (cash !== a0.cash) this.db.setCash(acc, cash); if (meta.cdf) this.db.setMeta(acc, meta); d.gem = cash; }
         if (d.pixie && E.have(d, 'pixie1') < 1) delete d.pixie; this.db.saveChar(acc, row.cid, d); return { r, d };
-      }); this.pxNow(row.cid, out.d);
+      }); if (!out) return this.send(res, 409, { err: 'else' }); if (b.rq && !out.r.again && !READ_OPS.has(b.op)) this.done.put(row.cid, b.rq, out.r); this.pxNow(row.cid, out.d);
       return this.send(res, 200, Object.assign({}, out.r, { g: gpart(out.d) }));
     }
     return this.send(res, 404, { err: 'not_found' });

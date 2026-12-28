@@ -1421,6 +1421,7 @@ if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL
   mirror(p) { const d = ACC.db(), id = p.acc.id, old = d.u[id] || {}, dt = ONL.dirty(), keep = new Set();
     const u = d.u[id] = { id, h: '', c: {}, srv: p.acc.srv || old.srv || null, last: p.acc.last || old.last || null, ct: old.ct || Date.now(), la: Date.now() };
     for (const c of p.chars) { keep.add(c.cid); (u.c[c.srv] = u.c[c.srv] || []).push(c.cid); (d.n[c.srv] = d.n[c.srv] || {})[c.nm.toLowerCase()] = c.cid; if (c.del > 0) (u.dl = u.dl || {})[c.cid] = Date.now() + c.del;   /* it waits to be deleted: how long is left is the server's word */
+      if (dt[c.cid]) { const a = ONL.sidOf(c.data), b = ONL.sidOf(localStorage.getItem(ACC.ck(c.cid))); if (a && a !== b) { ONL.setDirty(c.cid, 0); delete dt[c.cid]; } }   /* played somewhere else since: what was left unsent here is older than that */
       if (!dt[c.cid]) try { localStorage.setItem(ACC.ck(c.cid), c.data); } catch (e) {} }
     try { localStorage.setItem('draen-h3' + ONL.sfx, typeof p.h3 === 'string' ? p.h3 : ''); } catch (e) {}
     try { if (p.zl != null) { const z0 = localStorage.getItem('draen-zl'); localStorage.setItem('draen-zl', String(+p.zl || 0)); if (ONL && String(+p.zl || 0) !== String(ZLOCK_SEEN())) ZLRL = 1; } } catch (e) {}
@@ -1428,6 +1429,7 @@ if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL
     for (const srv in (old.c || {})) for (const cid of old.c[srv]) if (!keep.has(cid)) { try { localStorage.removeItem(ACC.ck(cid)); } catch (e) {} ONL.setDirty(cid, 0);
       const n = d.n[srv] || {}; for (const k in n) if (n[k] === cid) delete n[k]; }
     ACC.put(d); for (const cid in dt) if (keep.has(cid)) ONL.push(cid); if ((rl || ZLRL) && !Object.keys(dt).some(c => keep.has(c))) location.reload(); },
+  sidOf(raw) { try { return (JSON.parse(raw)._sv || {}).sid || ''; } catch (e) { return ''; } },
   async me() { const r = await ONL.call('GET', '/me'); if (r.s === 200) { ONL.mirror(r.j); return 1; } return r.s; },
   meta(u, keep) { if (u && ONL.tok()) ONL.call('PUT', '/me', { srv: u.srv || null, last: u.last || null }, keep); },
   // Every operation (a kill, a pick-up, a purchase) carries the whole save too, so the save is sent by itself only when 4 s have gone by since the server last got one (up: when, upC: whose):
@@ -1438,8 +1440,9 @@ if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL
   async push(cid, keep) { let raw = null; try { raw = localStorage.getItem(ACC.ck(cid)); } catch (e) {} const v = ONL.dirty()[cid]; if (!raw || !v || !ONL.tok()) return;
     if (keep && raw.length > 60000) return;
     if (keep) { clearTimeout(ONL.tm); ONL.tm = 0; }
-    const r = await ONL.call('PUT', '/char/' + cid, '{"data":' + raw + '}', keep);
-    if (r.s === 200) { if (ONL.dirty()[cid] === v) ONL.setDirty(cid, 0); ONL.lostT = 0; if (r.j && r.j.g && typeof svPut === 'function') svPut(cid, r.j.g, raw); }
+    const own = S.cid === cid, sd = own ? { sid: ONL.sid, from: ONL.from } : { sid: ONL.sidOf(raw) }, r = await ONL.call('PUT', '/char/' + cid, JSON.stringify(sd).slice(0, -1) + ',"data":' + raw + '}', keep);
+    if (r.s === 409) { if (own) return svElse(); return ONL.setDirty(cid, 0); }
+    if (r.s === 200) { if (own) ONL.mine(); if (ONL.dirty()[cid] === v) ONL.setDirty(cid, 0); ONL.lostT = 0; if (r.j && r.j.g && typeof svPut === 'function') svPut(cid, r.j.g, raw); }
     else if (r.s === 404) ONL.setDirty(cid, 0);
     else if (r.s === 403) { if (!ONL.lostT) { ONL.lostT = 1; if (typeof toast === 'function') toast('지금은 서버에 저장할 수 없어요'); } }
     else if (r.s === 401) { if (!ONL.lostT) { ONL.lostT = 1; if (typeof toast === 'function') toast('로그인이 만료되어 서버에 저장하지 못했어요. 다시 로그인해 주세요'); } }
@@ -1474,6 +1477,9 @@ if (ONL) { TRI.show(); TRI.ask(); const g = i => document.getElementById(i); g('
     const cid = ACC.make(d, 'tester', 'draen', ch, '시험' + Math.floor(1000 + Math.random() * 9000)); ACC.put(d); ACC.setSess({ id: 'tester', srv: 'draen', cid }); } }
 // the character being played: the one this tab's login session chose (it must belong to that account)
 { const ss = ACC.sess(); try { const L = ss && ss.cid ? ACC.get(ss.cid) : null; if (L && L.acc === ss.id) { Object.assign(S, L, { st: Object.assign(S.st, L.st || {}), en: Object.assign(S.en, L.en || {}) }); S.cid = ss.cid; } } catch (e) {} }
+/* whose save is the newest: every page has a mark of its own (sid), and the server keeps the mark of the page that holds the character (_sv.sid). A page says which one its copy came from (from): if someone
+   else has played since - on another device, while this one slept - the server takes nothing from it (err: else) and does not let it push the other one out */
+if (ONL) { ONL.sid = Array.from(crypto.getRandomValues(new Uint8Array(9)), v => (v % 36).toString(36) + (v >> 5).toString(36)).join(''); ONL.from = S.cid && (S._sv || {}).sid || ''; ONL.mine = () => { if (ONL.held) return; ONL.held = 1; S._sv = Object.assign({}, S._sv, { sid: ONL.sid }); }; }
 // 다이아 → 캐시 (1 다이아 = 10원 = 10 캐시): an old save's balance is carried over at that rate
 if (!S.cv) { S.gem = Math.round((S.gem || 0) * 10); S.cv = 1; }
 // old town-only online prototype (?net=wss://host/ws, http(s)/ws URLs and bare hosts accepted, /ws appended): null otherwise
@@ -3359,12 +3365,22 @@ const expMul = lv => { const d = S.lv - lv; return d >= 5 ? Math.max(0.1, 1 - 0.
 //   the shop, enchanting, crafting, bag and cash purchases go to /api/op with the save so far; the answer carries the stored
 //   values (lv, exp, 루엔, bag, equipment, skills ...) and the client takes them over. Offline nothing here runs.
 const SVK = ['lv', 'exp', 'gold', 'gem', 'pot', 'scrW', 'scrA', 'bp', 'bag', 'eq', 'skl', 'bss', 'bx', 'cbl', 'cb', 'cbw', 'cdf', 'ttl', 'pets', 'kills', 'job', 'tpm'];
-const SV = { q: Promise.resolve(), n: 0, kq: [], kT: 0 };
+const SV = { q: Promise.resolve(), n: 0, kq: [], kr: [], kT: 0 };
 const SVERR = { shop_shut: '캐시 상점은 시험 기간에 이용할 수 없어요', compass: '그 던전의 마법나침반을 지녀야 합니다', tm_full: '더 기억할 수 없습니다', tm_bad: '그 자리로는 갈 수 없습니다', no_mark: '축복의 순간이동 주문서가 없습니다', no_book: '「변신의 서」를 가진 캐릭터만 쓸 수 있어요', bad_form: '변신할 수 없는 모습이에요', low_level: '레벨이 모자라요', gold: '루엔이 부족합니다', full: '가방이 가득 찼습니다', cash: '캐시가 부족해요', limit: '더 살 수 없는 상품이에요', not_sold: '상점에서 팔지 않는 물건이에요', no_scroll: '강화 주문서가 없습니다', mats: '재료가 부족합니다', max: '가방이 최대로 확장되었습니다', net: '서버와 연결되지 않아요. 잠시 뒤 다시 해 주세요', auth: '로그인이 만료되었어요. 다시 로그인해 주세요', del_wait: '삭제를 기다리는 캐릭터예요' };
 const svErr = r => toast(SVERR[r.err] || '서버가 거절했어요 (' + r.err + ')');
-function svOp(op, a) { if (!ONL || !S.cid || ONL.gone) return Promise.resolve({ err: 'net' }); if (op !== 'pick') PKB = null;   /* what is asked for after this goes after it */ SV.n++; const cid = S.cid;
-  const p = SV.q.then(async () => { try { const t0 = performance.now(), q = JSON.stringify({ op, a }), sn = JSON.stringify(S), r = await ONL.call('POST', '/op/' + cid, q.slice(0, -1) + ',"data":' + sn + '}', 0, !/^(kill|pick|vdls)$/.test(op)); if (r.s === 200 && r.j) { ONL.up = t0; ONL.upC = cid; if (r.j.g && S.cid === cid) svApply(svMine(r.j.g, sn)); return r.j; } return { err: r.s === 401 ? 'auth' : r.s === 429 ? 'slow' : 'net' }; } finally { SV.n--; } });
+function svOp(op, a, rq) { if (!ONL || !S.cid || ONL.gone) return Promise.resolve({ err: 'net' }); if (op !== 'pick') PKB = null;   /* what is asked for after this goes after it */ SV.n++; const cid = S.cid;
+  /* Each request has a mark (rq). When the line drops, the server may have done it and only the answer was lost: it is asked again with the same mark, and the server does nothing twice.
+     Still no answer: it is remembered (SV.lost), and the next press first asks whether that one was done */
+  const own = /^(kill|pick)$|ls$/.test(op), bad = r => r.s === 0 || r.s > 501 && r.s < 505 || r.s === 200 && !(r.j && r.j.g), put = (g, sn, late) => { if (g && S.cid === cid && !(late && (S.gs || 0) >= (g.gs || 0))) svApply(svMine(g, sn)); };
+  const p = SV.q.then(async () => { try { const on = !!ONL.rq, who = ONL.sid ? ',"sid":"' + ONL.sid + '","from":"' + ONL.from + '"' : '', key = own ? '' : op + JSON.stringify(a), l = SV.lost;
+    if (on && l && !own) { if (l.cid !== cid || (S.gs || 0) !== l.gs && !(l.key === key && performance.now() - l.t < 20000)) SV.lost = null; else if (l.ans) { if (l.key === key) { SV.lost = null; return l.ans; } } else { const r = await ONL.call('POST', '/op/' + cid, '{"ask":"' + l.rq + '"' + who + '}'); if (r.s === 409) svElse(); if (bad(r)) return { err: 'net' }; SV.lost = null; if (!r.j.none) { put(r.j.g, l.sn, 1); if (l.key === key) return r.j; l.ans = r.j; l.gs = -1; l.t = performance.now(); SV.lost = l; } } }
+    const t0 = performance.now(), q = JSON.stringify({ op, a }), sn = JSON.stringify(S), gs = S.gs || 0; if (on && !rq) rq = svRq(); const body = q.slice(0, -1) + who + (on ? ',"rq":"' + rq + '"' : '') + ',"data":' + sn + '}', go = () => ONL.call('POST', '/op/' + cid, body, 0, !own && !on);
+    let r = await go(), n = 0; for (const w of [600, 1500]) { if (!on || !bad(r) || ONL.gone || S.cid !== cid) break; await new Promise(f => setTimeout(f, w)); n++; r = await go(); }
+    if (on && bad(r) && !ONL.gone && S.cid === cid && (S.gs || 0) !== gs) { n++; r = await go(); }   /* a save got through meanwhile: the line is back */
+    if (r.s === 409) svElse(); if (r.s === 200 && r.j && !(on && bad(r))) { if (ONL.mine) ONL.mine(); ONL.up = t0; ONL.upC = cid; put(r.j.g, sn, n); return r.j; }
+    if (on && !own && bad(r)) SV.lost = { rq, key, cid, gs, sn, t: performance.now() }; return { err: r.s === 401 ? 'auth' : r.s === 429 ? 'slow' : 'net' }; } finally { SV.n--; } });
   SV.q = p.catch(() => {}); return p; }
+function svRq() { SV.id = (SV.id || 0) + 1; return (ONL.sid || 'p').slice(0, 12) + '-' + SV.id.toString(36); }
 // the stands of the market, asked every three seconds while one is in it: no save goes up, and the list comes only when something in it changed (v: the mark of the one here). In turn with the
 // operations, as before; a server that does not know the question yet is asked the old way
 function svStands(v) { if (!ONL || !S.cid) return Promise.resolve({ err: 'net' }); const cid = S.cid;
@@ -3397,10 +3413,10 @@ function svMine(g, sn) { let w; try { w = JSON.parse(sn); } catch (e) { return g
   return o; }
 // kills are sent in small batches (an area spell drops a crowd at once); the drops land where each monster fell
 function svKill(m, scare) { SV.kq.push({ m, k: scare ? { s: 1 } : { t: m.type, x: +m.x.toFixed(1), z: +m.z.toFixed(1), e: m.elite && m.rw > 1 ? 1 : 0, lv: m.lv } }); if (!SV.kT) SV.kT = setTimeout(svKillGo, 150); }
-async function svKillGo() { SV.kT = 0; SV.kS = 0; const L = SV.kq.splice(0, 40); if (SV.kq.length) SV.kT = setTimeout(svKillGo, 150); if (!L.length) return;
-  const r = await svOp('kill', { k: L.map(o => o.k), pets: SUM.filter(p => !p.dead).map(p => p.sum) });
+async function svKillGo() { SV.kT = 0; SV.kS = 0; const again = SV.kr.shift(), L = again ? again.L : SV.kq.splice(0, 40), rq = again ? again.rq : ONL && ONL.rq ? svRq() : ''; if (SV.kq.length || SV.kr.length) SV.kT = setTimeout(svKillGo, 150); if (!L.length) return;
+  const r = await svOp('kill', { k: L.map(o => o.k), pets: SUM.filter(p => !p.dead).map(p => p.sum) }, rq);
   if (!r.r) { /* no answer (a bad moment on the line, the server restarting): the tickets are good for ten minutes, so the same kills go again a little later instead of being lost with their 루엔 */
-    if (r.err === 'net' || r.err === 'slow') { const K = L.filter(o => (o.n = (o.n || 0) + 1) <= 8); if (K.length) { SV.kq.unshift(...K); if (SV.kT) clearTimeout(SV.kT); SV.kT = setTimeout(svKillGo, Math.min(20000, 1000 * Math.pow(2, K[0].n))); } } return; }
+    if (r.err === 'net' || r.err === 'slow') { const K = L.filter(o => (o.n = (o.n || 0) + 1) <= 8); if (K.length) { SV.kr.push({ L: K, rq }); if (SV.kT) clearTimeout(SV.kT); SV.kT = setTimeout(svKillGo, Math.min(20000, 1000 * Math.pow(2, K[0].n))); } } return; }
   { let v = 0, n = 0, sh = 0; for (const x of r.r.k) if (x && x.ps && x.exp) { v += x.exp; sh += x.sh || 0; n++; } if (n) log(`파티 사냥으로 경험치를 획득했습니다. (${v}${sh ? ' · 소환수 ' + sh : ''})`); }
   r.r.k.forEach((x, i) => { const m = L[i].m, T = MT[m.type] || {}; if (!x || x.no || x.ps) return; if (x.exp) log(`경험치를 획득했습니다. (${x.exp}${x.sh ? ' · 소환수 ' + x.sh : ''})`);
     for (const d of x.drops || []) { if (d.g) { gdPut(d, m.x, m.z, d.w); continue; } if (d.id === 'gold') { dropItem('gold', d.n, d.j ? 1 : 0, m.x, m.z); SND.play('coins', m.x, m.z, T.boss ? 12 : x.el ? 8 : 5); for (let k = 0; k < (T.boss ? 14 : x.el ? 8 : 5) + (d.j ? 12 : 0); k++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 2.4, vz: (Math.random() - 0.5) * 1.6, vh: 2.5 + Math.random() * 1.5, t: 0 });
@@ -7471,7 +7487,7 @@ function livConnect() {
   clearTimeout(LIV.timer); if (LIV.stop) return; const old = LIV.ws; LIV.ws = null; if (old) { old.onclose = old.onmessage = null; try { old.close(); } catch (e) {} }
   let ws; try { ws = new WebSocket(ONL.api.replace(/^http/i, 'ws').replace(/\/api$/, '/live')); } catch (e) { return livRetry(); }
   LIV.ws = ws; livChip('서버 연결 중…');
-  ws.onopen = () => { LIV.up = true; const a = livAp(); LIV.apK = JSON.stringify(a); LIV.vwK = ''; livSend({ t: 'hi', v: 1, tok: ONL.tok(), cid: S.cid, x: Math.round(P.x * 100), z: Math.round(P.z * 100), d: P.dir, ap: a, det: detV() }); };
+  ws.onopen = () => { LIV.up = true; const a = livAp(); LIV.apK = JSON.stringify(a); LIV.vwK = ''; livSend({ t: 'hi', v: 1, tok: ONL.tok(), cid: S.cid, x: Math.round(P.x * 100), z: Math.round(P.z * 100), d: P.dir, ap: a, det: detV(), sid: ONL.sid, from: ONL.from, re: LIV.joined ? 1 : 0 }); };
   ws.onmessage = e => { LIV.rx = performance.now(); let m; try { m = JSON.parse(e.data); } catch (er) { return; } livMsg(m); };
   ws.onerror = () => {};
   ws.onclose = () => { if (LIV.ws !== ws) return; const was = LIV.on; LIV.ws = null; LIV.up = LIV.on = false; livClear(); if (was) log('서버와의 연결이 끊어졌습니다. 다시 연결하는 중…'); livRetry(); };
@@ -7570,14 +7586,18 @@ function livBack() { if (!LIV || LIV.stop) return; const w = LIV.ws, go = () => 
   LIV.tries = 0; if (!w || w.readyState !== 1) go(); else if (LIV.on) { const t = performance.now(); livSend({ t: 'ping', c: Date.now() }); setTimeout(() => { if (LIV.ws === w && !LIV.stop && (LIV.rx || 0) < t) go(); }, 5000); }
   svAgain(); }
 // kills and saves that did not get through wait up to 20 s for their next turn: when the server is there again they go at once
-function svAgain() { if (SV.kq.length) { clearTimeout(SV.kT); SV.kT = setTimeout(svKillGo, 300); } if (ONL && ONL.tm) { clearTimeout(ONL.tm); ONL.tm = 0; ONL.later(S.cid, 300); } }
+function svAgain() { if (SV.kq.length || SV.kr.length) { clearTimeout(SV.kT); SV.kT = setTimeout(svKillGo, 300); } if (ONL && ONL.tm) { clearTimeout(ONL.tm); ONL.tm = 0; ONL.later(S.cid, 300); } }
 if (LIV) addEventListener('online', livBack);
 function livRetry() { clearTimeout(LIV.timer); if (LIV.stop) return; const d = Math.min(8000, 1000 * Math.pow(2, LIV.tries++)) * (0.75 + Math.random() * 0.5); livChip('연결 끊김 — 다시 연결하는 중', 1); LIV.timer = setTimeout(livConnect, d); }
 function livChip(t, bad) { const c = LIV.chip; if (!c) return; c.textContent = t || ''; c.style.display = t ? '' : 'none'; c.classList.toggle('bad', !!bad); }
 /* the same account came in somewhere else: that is where the character is played now. This page, left open, went on sending its own old save every minute and laid it over the new one - gear, skill slots,
-   even a skill just learned from a book. It sends what it still had once, and then nothing more, until someone comes back to it */
-function livElse() { livEnd('다른 곳에서 이 계정으로 접속해 연결이 끊어졌어요'); try { saveFlush(); if (ONL.dirty()[S.cid]) ONL.push(S.cid); } catch (e) {} ONL.gone = 1; if (P.auto) autoBtn(); const was = $('stale'); if (was) was.remove(); STALE = true;
-  const d = document.createElement('div'); d.id = 'stale'; d.innerHTML = '<b>다른 곳에서 접속했어요</b><span>이 화면에서 하는 일은 저장되지 않아요</span><button class="btn pri">여기서 이어 하기</button>'; d.querySelector('button').onclick = () => location.reload(); document.body.appendChild(d); }
+   even a skill just learned from a book. Now it sends nothing more, until someone comes back to it: then it takes the save as it is on the server and starts anew */
+function livElse() { if (ONL.gone) return; livEnd('다른 곳에서 이 계정으로 접속해 연결이 끊어졌어요'); ONL.gone = 1; if (P.auto) autoBtn(); const was = $('stale'); if (was) was.remove(); STALE = true;
+  const d = document.createElement('div'); d.id = 'stale'; d.innerHTML = '<b>다른 곳에서 접속했어요</b><span>이 화면에서 하는 일은 저장되지 않아요</span><button class="btn pri">여기서 이어 하기</button>'; d.querySelector('button').onclick = e => { const b = e.currentTarget; b.disabled = true; svAnew().then(ok => { b.disabled = false; if (!ok) toast('서버에 연결할 수 없어요. 잠시 뒤에 다시 눌러 주세요'); }); }; document.body.appendChild(d); }
+async function svAnew() { ONL.gone = 1; ONL.setDirty(S.cid, 0); if (await ONL.me() !== 1) return false; location.reload(); return true; }
+/* the server says someone else has played since this page's copy: a page just opened from an old copy (a tab the phone put away) takes the new one by itself, once; one that was playing stops here */
+function svElse() { if (ONL.gone) return; let t = 0; try { t = +sessionStorage.getItem('draen-anew') || 0; } catch (e) {} if (ONL.held || Date.now() - t < 60000) return livElse();
+  try { sessionStorage.setItem('draen-anew', Date.now()); } catch (e) {} LIV.stop = true; ONL.gone = 1; svAnew().then(ok => { if (!ok) { ONL.gone = 0; livElse(); } }); }
 function livEnd(t) { LIV.stop = true; clearTimeout(LIV.timer); const w = LIV.ws; LIV.ws = null; if (w) { w.onclose = null; try { w.close(); } catch (e) {} } LIV.on = false; livClear(); livChip(t, 1); toast(t); }
 function livMsg(m) {
   switch (m.t) {
@@ -7602,11 +7622,11 @@ function livMsg(m) {
     case 'pg': return ptLoot(m);
     case 'pty': return ptMsg(m);
     case 'gx': return gdTaken(m);
-    case 'ok': if (m.wild) svmOn(); LIV.id = m.id; LIV.on = true; LIV.tries = 0; svAgain(); LIV.n = m.n; LIV.off = null; livCount(); if (!LIV.joined) { LIV.joined = 1; log(`${(ACC.SRV.find(v => v.id === S.srv) || {}).n || ''} 서버에 접속했습니다. 지금 ${m.n}명이 모험 중이에요.`); } return;
+    case 'ok': ONL.mine(); ONL.rq = m.rq ? 1 : 0; if (m.wild) svmOn(); LIV.id = m.id; LIV.on = true; LIV.tries = 0; svAgain(); LIV.n = m.n; LIV.off = null; livCount(); if (!LIV.joined) { LIV.joined = 1; log(`${(ACC.SRV.find(v => v.id === S.srv) || {}).n || ''} 서버에 접속했습니다. 지금 ${m.n}명이 모험 중이에요.`); } return;
     case 'cnt': LIV.n = m.n; return livCount();
     case 'chat': return livHear(m);
     case 'pong': return;
-    case 'bye': if (m.c === 'dup') return livElse(); return livEnd(m.c === 'shut' ? '이 계정은 지금 접속할 수 없어요' : m.c === 'over' ? '시험 기간이 끝났어요. 함께해 주셔서 고마워요' : m.c === 'left' ? '탈퇴한 계정이에요' : m.c === 'del' ? '삭제를 기다리는 캐릭터라 연결이 끊어졌어요' : '서버와의 연결이 끊어졌어요');
+    case 'bye': if (m.c === 'else') return svElse(); if (m.c === 'dup') return livElse(); return livEnd(m.c === 'shut' ? '이 계정은 지금 접속할 수 없어요' : m.c === 'over' ? '시험 기간이 끝났어요. 함께해 주셔서 고마워요' : m.c === 'left' ? '탈퇴한 계정이에요' : m.c === 'del' ? '삭제를 기다리는 캐릭터라 연결이 끊어졌어요' : '서버와의 연결이 끊어졌어요');
     case 'err': return livErr(m.c);
   }
 }
