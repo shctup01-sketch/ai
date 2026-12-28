@@ -1,0 +1,5 @@
+const fs = require('fs'); module.exports = js => { require('vm').runInThisContext(fs.readFileSync(__dirname + '/retarget.js', 'utf8')); const rep = (a, b) => { if (js.split(a).length !== 2) throw new Error('patch ' + a.slice(0, 50)); js = js.replace(a, () => b); };
+  rep("gr=(await (await fetch(K+'grips.json')).json())[Q.get('set')][id.replace(/-(bow|spear)$/,'')]", "gr=Object.fromEntries(Object.entries((await (await fetch('/assets3d/characters/mages/grips.json')).json()).mages[id.replace('druid','mage')]).map(([k,v])=>[k,{...v,from:'mages'}]))");
+  rep("if(Q.get('set')==='druids'){", "if(0){");
+  rep("const pose=(n,u)=>{r.rotation.y=0;mx.stopAllAction();const c=cl(n==='pick'?'idle':n),a=mx.clipAction(c);a.reset().play();a.time=(n==='pick'?0:u)*c.duration*.9999;mx.update(0);", "const RT=await window.RETARGET(g,B,'/assets3d/characters/mages/'+id.replace('druid','mage')+'.glb',{r1:+(Q.get('r1')||.10),r2:+(Q.get('r2')||.07),k:+(Q.get('k')||.10),arm:+(Q.get('arm')||0)});const pose=(n,u)=>{r.rotation.y=0;RT(n==='pick'?'idle':n,n==='pick'?0:u);");
+  return js; };

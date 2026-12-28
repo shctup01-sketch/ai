@@ -629,92 +629,40 @@
   },
   "druid_m": {
    "items": [
-    "bw_app",
-    "bw_bone",
-    "bw_frost",
-    "bw_harpy",
-    "bow",
-    "bw_hunter",
-    "bw_obsid",
-    "bw_orc",
-    "bw_silver",
-    "bw_siren"
+    "staff",
+    "st_app",
+    "st_crystal",
+    "st_dark",
+    "st_flame",
+    "st_frost",
+    "st_oak",
+    "st_obsid",
+    "st_orc",
+    "st_silver",
+    "st_skull",
+    "st_spirit"
    ],
    "default": {
-    "main": "bow"
+    "main": "staff"
    }
   },
   "druid_f": {
    "items": [
-    "bw_app",
-    "bw_bone",
-    "bw_frost",
-    "bw_harpy",
-    "bow",
-    "bw_hunter",
-    "bw_obsid",
-    "bw_orc",
-    "bw_silver",
-    "bw_siren"
+    "staff",
+    "st_app",
+    "st_crystal",
+    "st_dark",
+    "st_flame",
+    "st_frost",
+    "st_oak",
+    "st_obsid",
+    "st_orc",
+    "st_silver",
+    "st_skull",
+    "st_spirit"
    ],
    "default": {
-    "main": "bow"
-   }
-  },
-  "druidt_m": {
-   "items": [
-    "ax_orc",
-    "ax_wood",
-    "gs_giant",
-    "gs_oath",
-    "gs_obsid",
-    "gs_steel",
-    "mc_fire",
-    "mc_troll",
-    "sp_garg",
-    "sp_lizard"
-   ],
-   "default": {
-    "main": "gs_steel"
-   },
-   "mo": {
-    "th": {
-     "0": 1.05,
-     "1": 1.05,
-     "2": 1.15,
-     "3": 1.3,
-     "4": 1.05,
-     "5": 1.15,
-     "6": 1.05
-    }
-   }
-  },
-  "druidt_f": {
-   "items": [
-    "ax_orc",
-    "ax_wood",
-    "gs_giant",
-    "gs_oath",
-    "gs_obsid",
-    "gs_steel",
-    "mc_fire",
-    "mc_troll",
-    "sp_garg",
-    "sp_lizard"
-   ],
-   "default": {
-    "main": "gs_steel"
-   },
-   "mo": {
-    "th": {
-     "0": 1.05,
-     "1": 1.05,
-     "2": 1.15,
-     "3": 1.2,
-     "4": 1.05,
-     "5": 1.35,
-     "6": 1.05
-    }
+    "main": "staff"
    }
   }
  }

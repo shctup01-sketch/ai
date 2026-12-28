@@ -31,20 +31,20 @@ BAND = {}   # gear id -> band (1..14)
 def band(b, ids):
     for i in ids.split(): assert i in IT, i; assert i not in BAND, i; BAND[i] = b
 band(1, 'dg_app bw_app st_app sw_app sw_wind bw_hunter st_oak ar_robe ar_tough ar_plate0 ar_sap hm_cap hm_iron ck_travel gl_leather bt_leather bt_dog sd_wood sd_big nk_tooth')
-band(2, 'ax_wood dg_gob sw_miner st_skull ar_swamp ar_scale bt_swamp bt_iron rg_hunter er_bone bl_leather')
+band(2, 'dg_gob sw_miner st_skull ar_swamp ar_scale bt_swamp bt_iron rg_hunter er_bone bl_leather')
 band(3, 'sw_bandit ar_web ar_wolf ar_ranger ck_ranger sh_ranger rg_claw er_sap')
 band(4, 'sw_kobold st_crystal ar_chain hm_seal gl_smith')
-band(5, 'dg_steel mc_troll bw_harpy ar_fur ck_wolf nk_str bl_troll')
-band(6, 'gs_steel bw_bone sw_oath bw_silver st_silver gs_oath ar_bone ar_shroud hm_bone sh_linen sd_bone nk_dex rg_archer')
+band(5, 'dg_steel bw_harpy ar_fur ck_wolf nk_str bl_troll')
+band(6, 'st_silver bw_bone sw_oath bw_silver ar_bone ar_shroud hm_bone sh_linen sd_bone nk_dex rg_archer')
 band(7, 'sw_seria ar_bear ar_oath hm_con hm_dex hm_int ck_guard sh_oath_s sh_oath_d sh_oath_i gl_bear nk_fang nk_con rg_guard bl_bear')
 band(7, 'gl_mr bt_mr sd_mr')
-band(8, 'ar_mrplate ar_mrchain sw_orc ax_orc bw_orc st_orc ar_orc ar_steel hm_orc hm_chief hm_steel gl_archer gl_steel bt_steel sd_orc sd_steel rg_orc bl_warrior bl_orc bl_chief')
-band(9, 'sp_lizard st_spirit bw_siren ar_spirit ck_hydra sd_lizard nk_int rg_mana bl_water bl_wind')
+band(8, 'ar_mrplate ar_mrchain sw_orc st_orc bw_orc ar_orc ar_steel hm_orc hm_chief hm_steel gl_archer gl_steel bt_steel sd_orc sd_steel rg_orc bl_warrior bl_orc bl_chief')
+band(9, 'st_spirit bw_siren ar_spirit ck_hydra sd_lizard nk_int rg_mana bl_water bl_wind')
 band(10, 'sw_sand ck_star nk_wis rg_golem er_crystal bl_earth')
-band(11, 'sw_frost dg_frost bw_frost st_frost gs_giant ar_frostrobe ar_fsilver ar_yeti hm_fsilver gl_fsilver gl_giant bt_yeti sd_fsilver rg_frost bl_yeti bl_giant')
+band(11, 'sw_frost dg_frost bw_frost st_frost ar_frostrobe ar_fsilver ar_yeti hm_fsilver gl_fsilver gl_giant bt_yeti sd_fsilver rg_frost bl_yeti bl_giant')
 band(12, 'sw_witch ar_witch ar_shadow ar_abyss hm_witch hm_wknight hm_shadow ck_shadow gl_witch bt_shadow nk_shadow er_curse')
-band(13, 'gs_obsid sw_obsid bw_obsid st_obsid mc_fire st_flame ar_obsid bt_lava er_flame bl_fire')
-band(14, 'ar_sage sp_garg st_dark sw_dk dg_shadow ar_fallen hm_fallen ck_dk gl_fallen bt_fallen sd_garg')
+band(13, 'st_obsid sw_obsid bw_obsid st_flame ar_obsid bt_lava er_flame bl_fire')
+band(14, 'ar_sage st_dark sw_dk dg_shadow ar_fallen hm_fallen ck_dk gl_fallen bt_fallen sd_garg')
 GEARK = ('wpn', 'armor', 'helm', 'cloak', 'shirt', 'gloves', 'boots', 'shield', 'neck', 'ring', 'ear', 'belt')
 TEST = {'bl_test', 'sw_thunder'}   # test-only items (rpg ?allw=1), never dropped
 miss = [i for i, t in IT.items() if t['k'] in GEARK and i not in BAND and i not in TEST]; assert not miss, miss
@@ -188,8 +188,8 @@ for mid, v in HIGH.items():
 # Lv41 이상의 우두머리 넷: 남의 표(drop: 'w50' …)를 빌리지 않고 전용 표를 갖는다 - 확정 주문서 · 마력석 + 그 사냥터의 이름난 장비(마리당 1/14, 여덟 가지인 흑요석 장비는 1/20)
 BOSS70 = {'boss_glacier': (2, 2, [['m_mstone', 1, 3, 5], ['m_hstone', 1, 1, 2]], 14, 'sw_sand rg_golem bl_earth'),
           'boss_heart': (3, 2, [['m_mstone', 1, 4, 6], ['m_hstone', 1, 2, 3]], 14, 'sw_witch ar_witch hm_witch hm_wknight gl_witch'),
-          'boss_jailer': (3, 3, [['m_mstone', 1, 5, 7], ['m_hstone', 1, 2, 4]], 20, 'gs_obsid sw_obsid bw_obsid st_obsid ar_obsid mc_fire er_flame bl_fire'),
-          'boss_tower': (3, 3, [['m_mstone', 1, 5, 7], ['m_hstone', 1, 2, 4]], 20, 'gs_obsid sw_obsid bw_obsid st_obsid ar_obsid mc_fire er_flame bl_fire')}
+          'boss_jailer': (3, 3, [['m_mstone', 1, 5, 7], ['m_hstone', 1, 2, 4]], 20, 'st_obsid sw_obsid bw_obsid ar_obsid st_flame er_flame bl_fire'),
+          'boss_tower': (3, 3, [['m_mstone', 1, 5, 7], ['m_hstone', 1, 2, 4]], 20, 'st_obsid sw_obsid bw_obsid ar_obsid st_flame er_flame bl_fire')}
 for mid, (za, zw, mats, den, gear) in BOSS70.items():
     assert mid in MT and MT[mid].get('boss') and all(i in IT for i in gear.split()) and all(m[0] in IT for m in mats), mid
     BOSSOUT[mid] = [['scrA', 1, za, za], ['scrW', 1, zw, zw]] + mats + [[i, r4(1 / den), 0, 0, 1] for i in gear.split()]
