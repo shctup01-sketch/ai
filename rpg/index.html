@@ -1287,7 +1287,7 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=386"></script>
+<script src="audio.js?v=387"></script>
 <script>
 (() => {
 'use strict';
@@ -1296,7 +1296,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 386;
+const CELL = 80, AX = 40, AY = 60, V = 387;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1392,10 +1392,10 @@ if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL
   setTok(t, keep) { try { sessionStorage.removeItem(ONL.tk); localStorage.removeItem(ONL.tk); if (t) (keep ? localStorage : sessionStorage).setItem(ONL.tk, t); } catch (e) {} },
   dirty() { try { return JSON.parse(localStorage.getItem(ONL.dk) || '{}') || {}; } catch (e) { return {}; } },
   setDirty(cid, v) { const o = ONL.dirty(); if (v) o[cid] = v; else delete o[cid]; try { localStorage.setItem(ONL.dk, JSON.stringify(o)); } catch (e) {} },
-  async call(m, p, body, keep) { let r; const t = ONL.tok();
-    try { r = await fetch(ONL.api + p, { method: m, headers: Object.assign({ 'content-type': 'application/json' }, t ? { authorization: 'Bearer ' + t } : {}), body: body == null ? undefined : typeof body === 'string' ? body : JSON.stringify(body), keepalive: !!keep, cache: 'no-store' }); }
-    catch (e) { return { s: 0, j: { err: 'net' } }; }
-    let j = null; try { j = await r.json(); } catch (e) {} return { s: r.status, j: j || {} }; },
+  async call(m, p, body, keep, nt) { let r; const t = ONL.tok(), ac = !keep && !nt && window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), 25000) : 0;   /* a line gone dead without a word: the operations go one after another, so one that never ended held up every kill and pick-up behind it. nt: a purchase and the like is not given up on, for the server may have done it */
+    try { r = await fetch(ONL.api + p, { method: m, headers: Object.assign({ 'content-type': 'application/json' }, t ? { authorization: 'Bearer ' + t } : {}), body: body == null ? undefined : typeof body === 'string' ? body : JSON.stringify(body), keepalive: !!keep, cache: 'no-store', signal: ac ? ac.signal : undefined }); }
+    catch (e) { clearTimeout(tm); return { s: 0, j: { err: 'net' } }; }
+    let j = null; try { j = await r.json(); } catch (e) { if (ac && ac.signal.aborted) return { s: 0, j: { err: 'net' } }; } clearTimeout(tm); return { s: r.status, j: j || {} }; },
   // the server's account and characters into this device's mirror
   mirror(p) { const d = ACC.db(), id = p.acc.id, old = d.u[id] || {}, dt = ONL.dirty(), keep = new Set();
     const u = d.u[id] = { id, h: '', c: {}, srv: p.acc.srv || old.srv || null, last: p.acc.last || old.last || null, ct: old.ct || Date.now(), la: Date.now() };
@@ -3215,7 +3215,7 @@ function mobHalf(id, r, dir) { const J = MOB[id], o = MIM[id]; if (!HALF || !UI.
   if (halfB > HALFMAX) return null; L[k] = null; halfN++; if (o.use) o.use[k] = clock;
   const ah = AHEAD; AHEAD = 1; const fw = blobOf(J.dir + r + (J.split ? '_' + dir : '') + 'b.webp'); AHEAD = ah;   /* only smoother steps: after what has to be there */
   fw.then(b => createImageBitmap(b)).then(bm => { halfN--; if (MIM[id] !== o || L[k] !== null) { bm.close(); return; } L[k] = bm; halfB += bm.width * bm.height * 4; }).catch(() => { halfN--; setTimeout(() => { if (L[k] === null) delete L[k]; }, 5000); }); return null; }
-function sweepMob() { if (clock - mimSweep < 3) return; mimSweep = clock; for (const [k, o] of MSILC) if (!o.src.width) { MSILC.delete(k); MSILB -= o.width * o.height * 4; }   /* the sheet has been let go: so are the silhouettes made from it */ for (const m of mobs) if (m.kind === 'wolf' && Math.abs(m.x - P.x) + Math.abs(m.z - P.z) < 70) mobSh((MT[m.type] || MT.grey).spr); for (const k in MIM) { const sp = MIM[k].sp; if (sp) for (const i in sp) if (sp[i] && clock - MIM[k].use[i] > 12) { sp[i].close(); delete sp[i]; } } for (const k in MIM) if (clock - MIM[k].seen > 30) mimDrop(k); }
+function sweepMob() { if (clock - mimSweep < 3) return; mimSweep = clock; for (const [k, o] of MSILC) if (!o.src.width) { MSILC.delete(k); MSILB -= o.width * o.height * 4; }   /* the sheet has been let go: so are the silhouettes made from it */ for (const m of mobs) if (m.kind === 'wolf' && Math.abs(m.x - P.x) + Math.abs(m.z - P.z) < 70) { const id = (MT[m.type] || MT.grey).spr; mobSh(id); if (SND.mobNeed && Math.abs(m.x - P.x) + Math.abs(m.z - P.z) < 45) SND.mobNeed(id); } for (const k in MIM) { const sp = MIM[k].sp; if (sp) for (const i in sp) if (sp[i] && clock - MIM[k].use[i] > 12) { sp[i].close(); delete sp[i]; } } for (const k in MIM) if (clock - MIM[k].seen > 30) mimDrop(k); }
 function mimDrop(k) { for (const i in MIM[k].sp || {}) if (MIM[k].sp[i]) MIM[k].sp[i].close(); for (const b of MIM[k].im) if (b) b.close(); for (const tk in MIM[k].tint || {}) for (const b of MIM[k].tint[tk]) shut(b); delete MIM[k]; }
 // frame time for walking at v m/s so the feet don't slide (the sheet's walk drift per cycle against the ground covered)
 function mobWalkMs(m, v) { const J = mobJ(m), run = mobRun(m, v), k = mobMoveKA(m, v); if (!J || !J.walk || !v) return k.ms; /* a spirit has no stride to keep on the ground: it drifts at its own slow pace however fast it travels */ if (J.float) return k.ms; const W = (run && J.run || J.walk)[m.dir], a = Math.hypot(W[0], W[1]) * CELL * HS * ((MT[m.type] || MT.grey).dsc || 1) / 192, b = Math.hypot(PPM * DSX[m.dir], PPM * SP * DSZ[m.dir]) * v; return Math.max(k.ms * 0.25, Math.min(k.ms * (run ? 3 : 2), a / b * 1000 / k.n)); }   // chasing = a quick walk (legs keep up with the ground, no gallop)
@@ -3284,8 +3284,16 @@ function dmgRoll(m, sk) { const d = ST.ws, crit = Math.random() * 100 < (ST.crit
 // the feel of a hit: the world holds still for an instant (HIT.stop), the camera kicks (shake), the struck one is shoved back and cries out
 const HIT = { stop: 0, t0: -9, yT: -9 };
 // many hits in a row (a volley into a crowd): only the first holds the world still; the rest within 0.35 s only kick the camera, so the fight never stutters frame after frame
+// a monster's own voice (audio.js, snd/mob). false: it has none, or it is not loaded yet - then the common sound plays as before
+const mobVoice = (m, k) => { const T = MT[m.type]; return !!(m.kind === 'wolf' && T && SND.mob && SND.mob(T.spr, k, m.x, m.z)); };
+// called once a frame for each monster near the hero, offline and online alike: the attack is heard from its first picture on, and it calls out when it notices the hero
+const MVAV = { skill: 's', breath: 'b', claw: 'c', tail: 't' };
+function mobHark(m) { if (m.kind !== 'wolf' || m.dead) { m.vA = null; return; } const D = Math.abs(m.x - P.x) + Math.abs(m.z - P.z); if (D > 34) { m.vA = null; return; }
+  if (m.anim === 'atk' && (m.vA !== 'atk' || m.t < m.vT)) { m.vk = mobVoice(m, MVAV[m.av] || 'k'); m.vN = clock; } m.vA = m.anim; m.vT = m.t;
+  const T = MT[m.type], on = m.sv ? m.on : m.state === 'chase';   /* online the server says that it is after somebody. The dragon opens every fight with its roar: no second call on top of that */
+  if (on && !P.dead && !(m.hitT > 0) && clock - (m.vN || -99) > 14 && !(T.dragon && !m.roared && !m.sv)) mobVoice(m, 'a'); if (on || m.hitT > 0) m.vN = clock; }
 function hitFeel(m, big, noPush) { if (clock - HIT.t0 > 0.35) { HIT.t0 = clock; HIT.stop = Math.max(HIT.stop, big ? 0.075 : 0.04); } shake = Math.max(shake, big ? 5 : 1.8);
-  if (m.kind === 'wolf') { const sz = MT[m.type] && MT[m.type].boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0; if ((big || Math.random() < 0.6) && clock - HIT.yT > 0.07) { HIT.yT = clock; SND.play('yelp', m.x, m.z, { size: sz }); }
+  if (m.kind === 'wolf') { const sz = MT[m.type] && MT[m.type].boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0; if ((big || Math.random() < 0.6) && clock - HIT.yT > 0.07) { HIT.yT = clock; if (!(m.hp > 0 ? mobVoice(m, 'h') : 0)) SND.play('yelp', m.x, m.z, { size: sz }); }
     if (!NET && !noPush && !(MT[m.type] || {}).boss) { const dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz) || 1, k = (big ? 0.24 : 0.11) / (sz + 1) * 1.5, nx = m.x + dx / d * k, nz = m.z + dz / d * k; if (!blocked(nx, nz, m.r)) { m.x = nx; m.z = nz; } } } }
 const mname = m => (MT[m.type] || {}).name || m.name || '대상';
 function hurtMob(m, mult, kind) {
@@ -3300,7 +3308,7 @@ function hurtMob(m, mult, kind) {
 function killMob(m) {
   if (m.sv) { svmHit(m); svmDie(m); return; }   /* a server monster: the blow goes to the server, which says whether it died and who gets it */
   m.dead = true; m.deadT = 0; m.hp = 0; if (P.target === m) P.target = null;
-  if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; if (T.dragon) dragonDie(m); else { SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); } if (T.boss || clock - (HIT.kT || -9) > 1.2) { HIT.kT = clock; HIT.stop = Math.max(HIT.stop, 0.09); } shake = Math.max(shake, 4);   /* the kill pause at most once per 1.2 s: a crowd dying tick after tick under an area spell froze the fight at every tick */ if (ONL) { svKill(m); gdKill(T); qEvent(m.type); } else { gainExp(Math.max(1, Math.round(T.exp * m.rw * (T.tank || 1) * expMul(m.lv) * cbm('xp')))); gdKill(T); const DR = DROP[m.type], [LT, jack] = NET ? [[], 0] : loot(m), [g, jg] = NET ? [Math.round(T.gold * m.rw * (0.7 + Math.random() * 0.6)), 0] : goldRoll(m, T, jack, cbm('gd')); if (g + jg > 0) { dropItem('gold', g + jg, jg ? 1 : 0, m.x, m.z); SND.play('coins', m.x, m.z, T.boss ? 12 : m.elite ? 8 : 5); }
+  if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; if (T.dragon) dragonDie(m); else { const own = mobVoice(m, 'd'); if (!own) SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); if (!own) SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); } if (T.boss || clock - (HIT.kT || -9) > 1.2) { HIT.kT = clock; HIT.stop = Math.max(HIT.stop, 0.09); } shake = Math.max(shake, 4);   /* the kill pause at most once per 1.2 s: a crowd dying tick after tick under an area spell froze the fight at every tick */ if (ONL) { svKill(m); gdKill(T); qEvent(m.type); } else { gainExp(Math.max(1, Math.round(T.exp * m.rw * (T.tank || 1) * expMul(m.lv) * cbm('xp')))); gdKill(T); const DR = DROP[m.type], [LT, jack] = NET ? [[], 0] : loot(m), [g, jg] = NET ? [Math.round(T.gold * m.rw * (0.7 + Math.random() * 0.6)), 0] : goldRoll(m, T, jack, cbm('gd')); if (g + jg > 0) { dropItem('gold', g + jg, jg ? 1 : 0, m.x, m.z); SND.play('coins', m.x, m.z, T.boss ? 12 : m.elite ? 8 : 5); }
     if (g + jg > 0) for (let i = 0; i < (T.boss ? 14 : m.elite ? 8 : 5); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 2.4, vz: (Math.random() - 0.5) * 1.6, vh: 2.5 + Math.random() * 1.5, t: 0 });
     if (jg) { toast(`${jack >= 20 ? '대박!' : '루엔 주머니!'} 루엔 ${jg.toLocaleString()}`); log(`${jack >= 20 ? '대박! ' : ''}묵직한 루엔 주머니가 떨어졌습니다.`); SND.play('coins', m.x, m.z, 12); for (let i = 0; i < (jack >= 20 ? 26 : 12); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 3.4, vz: (Math.random() - 0.5) * 2.4, vh: 2.5 + Math.random() * 2.5, t: -Math.random() * 0.25 }); }
     for (const [id, n, e] of LT) dropItem(id, n, e, m.x, m.z); if (T.boss) { toast(T.name + ' 처치!'); shake = Math.max(shake, 6); }
@@ -3321,7 +3329,7 @@ const SV = { q: Promise.resolve(), n: 0, kq: [], kT: 0, tr: 0, trT: 0 };
 const SVERR = { shop_shut: '캐시 상점은 시험 기간에 이용할 수 없어요', compass: '그 던전의 마법나침반을 지녀야 합니다', tm_full: '더 기억할 수 없습니다', tm_bad: '그 자리로는 갈 수 없습니다', no_mark: '축복의 순간이동 주문서가 없습니다', no_book: '「변신의 서」를 가진 캐릭터만 쓸 수 있어요', bad_form: '변신할 수 없는 모습이에요', low_level: '레벨이 모자라요', gold: '루엔이 부족합니다', full: '가방이 가득 찼습니다', cash: '캐시가 부족해요', limit: '더 살 수 없는 상품이에요', not_sold: '상점에서 팔지 않는 물건이에요', no_scroll: '강화 주문서가 없습니다', mats: '재료가 부족합니다', max: '가방이 최대로 확장되었습니다', net: '서버와 연결되지 않아요. 잠시 뒤 다시 해 주세요', auth: '로그인이 만료되었어요. 다시 로그인해 주세요' };
 const svErr = r => toast(SVERR[r.err] || '서버가 거절했어요 (' + r.err + ')');
 function svOp(op, a) { if (!ONL || !S.cid) return Promise.resolve({ err: 'net' }); if (op !== 'pick') PKB = null;   /* what is asked for after this goes after it */ SV.n++; const cid = S.cid;
-  const p = SV.q.then(async () => { try { const t0 = performance.now(), r = await ONL.call('POST', '/op/' + cid, JSON.stringify({ op, a, data: S })); if (r.s === 200 && r.j) { ONL.up = t0; ONL.upC = cid; if (r.j.g && S.cid === cid) svApply(r.j.g); return r.j; } return { err: r.s === 401 ? 'auth' : r.s === 429 ? 'slow' : 'net' }; } finally { SV.n--; } });
+  const p = SV.q.then(async () => { try { const t0 = performance.now(), r = await ONL.call('POST', '/op/' + cid, JSON.stringify({ op, a, data: S }), 0, !/^(kill|pick|train|vdls)$/.test(op)); if (r.s === 200 && r.j) { ONL.up = t0; ONL.upC = cid; if (r.j.g && S.cid === cid) svApply(r.j.g); return r.j; } return { err: r.s === 401 ? 'auth' : r.s === 429 ? 'slow' : 'net' }; } finally { SV.n--; } });
   SV.q = p.catch(() => {}); return p; }
 // the stands of the market, asked every three seconds while one is in it: no save goes up, and the list comes only when something in it changed (v: the mark of the one here). In turn with the
 // operations, as before; a server that does not know the question yet is asked the old way
@@ -3389,15 +3397,15 @@ function dragonJet(m, u) { const k = HS * (MT[m.type].dsc || 1), sw = Math.sin(6
 const DRJ = { fwd: 3.0, h: 2.36, sd: 0.45, yaw: 0.45, sg: 1, wash: 3.4, u0: 0.42, u1: 0.84 };
 function dragonHit(m, f, hf, A, dt) { const d = Math.hypot(P.x - m.x, P.z - m.z), dmg = k => { if (m.sv) return; let v = Math.round((dice(m.dmg[0], m.dmg[1]) + m.dmg[2]) * k); v -= ST.dr; hurtPlayer(Math.max(1, v), m); };
   if (m.av === 'breath') { const T = A.n * A.ms, u = m.t / T;
-    if (u >= DRJ.u0 && !m.done.b) { m.done.b = 1; m.btk = 0; const life = (DRJ.u1 - DRJ.u0) * T / 1000; addFx({ t: 'dbreath', m, x: m.x, z: m.z, life: life + 0.25, T, nos: 1 }); SND.play('dbreath', m.x, m.z, life); shake = Math.max(shake, 3); }
+    if (u >= DRJ.u0 && !m.done.b) { m.done.b = 1; m.btk = 0; const life = (DRJ.u1 - DRJ.u0) * T / 1000; addFx({ t: 'dbreath', m, x: m.x, z: m.z, life: life + 0.25, T, nos: 1 }); if (!m.vk) SND.play('dbreath', m.x, m.z, life); shake = Math.max(shake, 3); }
     if (u >= DRJ.u0 && u < DRJ.u1) { const J = dragonJet(m, u), ex = J.x + J.ux * J.L, ez = J.z + J.uz * J.L;
       if (Math.random() < dt * 46) { const w = Math.random() * DRJ.wash; emberAt(ex + J.ux * w + (Math.random() - 0.5) * 1.6, ez + J.uz * w + (Math.random() - 0.5) * 1.6, 0.2 + Math.random() * 1.2, J.ux * 3, J.uz * 3, 1.8, 0.6); }
       if ((m.btk -= dt) <= 0) { m.btk = 0.28; const w = Math.random() * DRJ.wash; DEC.push({ x: ex + J.ux * w + (Math.random() - 0.5), z: ez + J.uz * w + (Math.random() - 0.5), r: 1.7, age: 0, life: 8, hot: 2.6, rot: Math.random() * 6 }); shake = Math.max(shake, 1.8);
         // everything in front of it burns: from under its chest out to where the fire washes over the ground
         const px = P.x - m.x, pz = P.z - m.z, al = px * J.ux + pz * J.uz, off = Math.abs(px * J.uz - pz * J.ux); if (!P.dead && al > m.r * 0.8 && al < (m.bg || 7) + DRJ.wash + 0.6 && off < 1.4 + al * 0.13) dmg(0.55); } } return; }
   if (f < hf || m.done[hf]) return; m.done[hf] = 1;
-  if (m.av === 'skill') { SND.play('droar', m.x, m.z); shake = Math.max(shake, 7); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.7, r: 3.2 }); return; }
-  if (m.av === 'tail') { SND.play('spin', m.x, m.z); shake = Math.max(shake, 5); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: 4.2 }); if (d < 5.2 && !P.dead) dmg(1.35); return; }
+  if (m.av === 'skill') { if (!m.vk) SND.play('droar', m.x, m.z); shake = Math.max(shake, 7); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.7, r: 3.2 }); return; }
+  if (m.av === 'tail') { if (!m.vk) SND.play('spin', m.x, m.z); shake = Math.max(shake, 5); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: 4.2 }); if (d < 5.2 && !P.dead) dmg(1.35); return; }
   if (!m.sv && d < 2.2 + m.r + P.r) { if (Math.random() > mobHitChance(m)) addNum(P, 0, 'miss'); else { dmg(m.av === 'claw' ? 1.15 : 1); shake = Math.max(shake, 3); } } }   /* a server dragon: the server rolls its blows (mh), this only shows them */
 // the stream: a cone of fire from the jaws to the ground, fireballs rolling down it, flames and smoke where it lands
 function dbreathDraw(c, o, z) { const m = o.m, M = PPM * z; if (!m || m.dead || !FX2.col) return; const fl = o.life - 0.25, u = DRJ.u0 + (DRJ.u1 - DRJ.u0) * Math.min(1, o.age / fl), J = dragonJet(m, u), gr = 1 - Math.pow(1 - Math.min(1, o.age / 0.25), 2), fade = o.age > fl ? 1 - (o.age - fl) / 0.25 : 1;
@@ -3451,7 +3459,7 @@ function dburnDraw(c, o, z) { const m = o.m, M = PPM * z, t = o.age; if (!FX2.co
 function dragonDie(m) { m.droar = 0; m.av = null; SND.play('dbreath', m.x, m.z, 6.5); addFx({ t: 'dburn', m, x: m.x, z: m.z, life: DDT.end + 2.6, nos: 1 }); HIT.stop = Math.max(HIT.stop, 0.12); shake = Math.max(shake, 6); }
 // each frame while it dies: the stretched death clip, the roar as it rears, sparks, and the scorched ground where it stood
 function dragonDying(m, dt) { const k = mobKA(m, 'die'), t = m.deadT; m.f = Math.min(k.n - 1, Math.floor(t / DDT.anim * k.n)); if (t >= DDT.end + 3) return;
-  if (!m.droar && t > 1.5) { m.droar = 1; SND.play('droar', m.x, m.z); shake = Math.max(shake, 9); } if (m.droar === 1 && t > DDT.d0) { m.droar = 2; SND.play('dbreath', m.x, m.z, 4.5); DEC.push({ x: m.x, z: m.z, r: 3.4, age: 0, life: 16, hot: 5, rot: Math.random() * 6 }); }
+  if (!m.droar && t > 1.5) { m.droar = 1; if (!mobVoice(m, 'd')) SND.play('droar', m.x, m.z); shake = Math.max(shake, 9); } if (m.droar === 1 && t > DDT.d0) { m.droar = 2; SND.play('dbreath', m.x, m.z, 4.5); DEC.push({ x: m.x, z: m.z, r: 3.4, age: 0, life: 16, hot: 5, rot: Math.random() * 6 }); }
   if (t > 1.5 && t < 3.6) shake = Math.max(shake, 2.2); if (t < DDT.d1 && Math.random() < dt * 34) emberAt(m.x + (Math.random() - 0.5) * 3.2, m.z + (Math.random() - 0.5) * 2, 0.6 + Math.random() * 3.2, 0, 0, 2.2, 0.7 + Math.random() * 0.8); }
 function mobAttack(m) { mobDebuff(m); if (Math.random() > mobHitChance(m)) { addNum(P, 0, 'miss'); return; }
   let v = Math.round((dice(m.dmg[0], m.dmg[1]) + m.dmg[2]) * (m.dm || 1)); { const ac = acNow(); if (ac < 0) v -= Math.floor(Math.random() * (Math.floor(-ac / 4) + 1)); } v -= ST.dr; hurtPlayer(Math.max(1, v), m); }
@@ -3523,7 +3531,7 @@ function skHit(m, r, o) { if (!m || m.dead) return; o = o || {}; if (m.kind === 
   if (o.slow) { m.slowT = Math.max(m.slowT || 0, o.slow); if (o.icy) m.icyU = Math.max(m.icyU || 0, clock + o.slow); } if (o.root) m.rootT = Math.max(m.rootT || 0, b ? o.root * 0.3 : o.root); if (o.burn) { m.poiT = 3; m.poi = o.burn; m.poiA = 0; m.burnT = 3; }
   if (o.fx !== false) addFx({ t: 'spark', x: m.x, z: m.z, h: m.kind === 'wolf' ? mobC(m) : 1, life: 0.25, big: !!o.big, col: o.col });
   if (m.kind === 'scare') { train(v); if (m.hp <= 0) m.hp = m.max; m.anim = 'scareHit'; m.t = 0; m.flip = m.x < P.x; m.flash = 1; return; }
-  if (m.anim !== 'atk' && !(m.stunT > 0) && dragonFlinch(m)) { m.anim = 'hit'; m.t = 0; } m.state = 'chase'; m.prov = clock + 8; pcAggro(m); if (o.dot) { if (m.kind === 'wolf' && Math.random() < 0.1) SND.play('yelp', m.x, m.z, { size: 0 }); } else hitFeel(m, !!o.big); if (m.hp <= 0) killMob(m); }   // dot: many small ticks (tornado, rain) - no hit-stop per tick (it froze the fight nearly non-stop in a crowd)
+  if (m.anim !== 'atk' && !(m.stunT > 0) && dragonFlinch(m)) { m.anim = 'hit'; m.t = 0; } m.state = 'chase'; m.prov = clock + 8; pcAggro(m); if (o.dot) { if (m.kind === 'wolf' && Math.random() < 0.1 && !(m.hp > 0 && mobVoice(m, 'h'))) SND.play('yelp', m.x, m.z, { size: 0 }); } else hitFeel(m, !!o.big); if (m.hp <= 0) killMob(m); }   // dot: many small ticks (tornado, rain) - no hit-stop per tick (it froze the fight nearly non-stop in a crowd)
 // a quick move of the hero (dash, roll, leap): slides along the ground over dur seconds, stopping short of rocks and walls
 function heroDash(dx, dz, dist, dur, done, hop) { let L = 0; for (let s = 0.2; s <= dist + 1e-6; s += 0.2) { if (blocked(P.x + dx * s, P.z + dz * s, P.r)) break; L = s; }
   P.dash = { x0: P.x, z0: P.z, x1: P.x + dx * L, z1: P.z + dz * L, t: 0, dur: Math.max(0.08, dur * (L / Math.max(0.01, dist))), done, hop: hop || 0 }; P.goal = null; P.path = null; P.engage = false; P.wantSkill = null; }
@@ -3710,6 +3718,7 @@ const PETD = {
   bear: { n: '곰', sk: 'n_bear', hp: [60, 24], at: [1.35, 0.65], as: 1.9, mv: 0.84, ev: 0.08, r: 0.45, taunt: 1, d: '몬스터의 공격을 대신 받아내는 든든한 방패 — 체력이 가장 많다', ps: { n: '대지 강타', d: '앞발로 땅을 내리쳐 주변 적을 때리고 1.5초 기절시키며 자신에게 끌어온다', c: 0.4, cd: 11 } },
   lion: { n: '사자', sk: 'n_lion', hp: [45, 18], at: [1.7, 0.8], as: 1.5, mv: 0.9, ev: 0.18, r: 0.4, d: '가장 강한 일격을 가진 맹수의 왕', ps: { n: '왕의 포효', d: '포효와 함께 1.5배로 할퀴고, 10초 동안 주인과 모든 소환수의 대미지를 올린다', c: 0.45, cd: 16 } } };
 const PSTG = lv => lv >= 25 ? 2 : lv >= 10 ? 1 : 0, PSTN = ['아기 ', '어린 ', ''], petNeed = lv => need(lv);   /* 성장에 필요한 경험치는 주인과 같은 표 */
+MT.f_wolf = { name: '늑대인간', lv: 1, spr: 'df_wolf', dsc: 1 }; MT.f_bear = { name: '곰인간', lv: 1, spr: 'df_bear', dsc: 1 };   /* 드루이드의 변신 모습. 그리기용 (몬스터 목록이 아니다) */
 for (const k in PETD) MT['pet_' + k] = { name: PETD[k].n, lv: 1, spr: 'pet_' + k + '_b', dsc: 1 };   /* 그리기용 (몬스터 목록이 아니다): 단계와 레벨에 따라 spr·dsc 를 바꿔 쓴다 */
 if (!S.pets || typeof S.pets !== 'object') S.pets = {}; if (!Array.isArray(S.sum)) S.sum = [];
 const SUM = []; let FT = null;
@@ -3867,21 +3876,26 @@ function roamStep(dt) { const LEASH = au('rng') || ROAM_LEASH;   /* the hunting 
   const zq = WORLD && !inOld(P.x, P.z, 0) ? wZone(P.ahome[0], P.ahome[1]) : null, same = (x, z) => !zq || wZone(x, z) === zq;
   const ok = (x, z) => same(x, z) && !blocked(x, z, 0.4) && Math.hypot(x - P.ahome[0], z - P.ahome[1]) < LEASH;
   let best = null, bd = 70;
-  for (const m of mobs) { if (m.dead || m.kind !== 'wolf' || m.spawnT > 0) continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < bd && same(m.x, m.z) && Math.hypot(m.x - P.ahome[0], m.z - P.ahome[1]) < LEASH + 15) { bd = d; best = m; } }
-  if (best) { const d = Math.max(bd, 0.01), k = Math.max(0, (d - 4) / d); goTo(P.x + (best.x - P.x) * k, P.z + (best.z - P.z) * k); P.roam = true; P.roamT = 0.4; return; }
+  for (const m of mobs) { if (m.dead || m.kind !== 'wolf' || m.spawnT > 0 || m.noT > clock || m.noR > clock) continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < bd && same(m.x, m.z) && Math.hypot(m.x - P.ahome[0], m.z - P.ahome[1]) < LEASH + 15) { bd = d; best = m; } }
+  if (best) { const d = Math.max(bd, 0.01), k = Math.max(0, (d - 4) / d); goTo(P.x + (best.x - P.x) * k, P.z + (best.z - P.z) * k); if (P.noway && WORLD && (inOld(P.x, P.z, 0) || wCell(P.x, P.z) >= 0)) { best.noR = clock + 20; P.goal = null; P.path = null; P.roamT = 0.1; return; } /* no way to that one: look at the next */ P.roam = true; P.roamT = 0.4; return; }
   const away = Math.hypot(P.x - P.ahome[0], P.z - P.ahome[1]), home = Math.atan2(P.ahome[1] - P.z, P.ahome[0] - P.x);
   let h = P.rh != null ? P.rh : Math.random() * 6.283;
   for (let i = 0; i < 14; i++) {
     const a = away > LEASH * 0.7 && i < 6 ? home + (Math.random() - 0.5) * 1.6 : h + (Math.random() - 0.5) * (0.9 + i * 0.35), d = 10 + Math.random() * 14, x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d;
     if (!ok(x, z) || !ok((P.x + x) / 2, (P.z + z) / 2)) continue;
-    P.rh = a; goTo(x, z); P.roam = true; P.roamT = 0.6 + Math.random() * 0.8; return; }
+    P.rh = a; goTo(x, z); if (P.noway) { P.goal = null; P.path = null; P.rh = null; P.roamT = 0.2; return; } P.roam = true; P.roamT = 0.6 + Math.random() * 0.8; return; }
   P.rh = Math.random() * 6.283; P.roamT = 0.5;   // boxed in: try another way next time
 }
+// a hero standing inside a wall can take no step at all, because every small step still ends in the wall. Three doors set him down like that, a hand's
+// breadth from open floor (the crypt's first floor, the mist tower's sixth, the dungeon under the castle coming back up): the first step puts him on the nearest open floor
+function offWall() { if (!WORLD || inOld(P.x, P.z, 7) || wCell(P.x, P.z) < 0 || !blocked(P.x, P.z, P.r)) return;
+  for (let d = 0.1; d < 2.05; d += 0.1) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, sx = Math.sin(a), sz = Math.cos(a), x = P.x + sx * d, z = P.z + sz * d;
+    if (!blocked(x, z, P.r) && !blocked(x + sx * 0.6, z + sz * 0.6, P.r)) { P.x = x; P.z = z; P.cp = null; P.cpT = 0; return; } } }
 // going for a monster or something on the ground: straight while the line is clear, otherwise along a route found ahead of time (looked at
 // again a few times a second and when the target has moved), so the hero walks round a rock instead of running into it and wriggling along it
 function routeTo(tx, tz) { let c = P.cp;
   if (c && (!c.p.length || clock - c.u > 0.4 || Math.hypot(c.tx - tx, c.tz - tz) > 1.2)) c = P.cp = null;
-  if (!c && clock > (P.cpT || 0)) { P.cpT = clock + 0.3; const np = clearLine(P.x, P.z, tx, tz) ? null : findPath(P.x, P.z, tx, tz); c = P.cp = { p: legs8(P.x, P.z, np && np.length ? np : [[tx, tz]]), tx, tz, u: clock }; }
+  if (!c && clock > (P.cpT || 0)) { P.cpT = clock + 0.3; const np = clearLine(P.x, P.z, tx, tz) ? null : findPath(P.x, P.z, tx, tz); c = P.cp = { p: legs8(P.x, P.z, np && np.length ? np : [[tx, tz]]), tx, tz, u: clock, no: !np && WORLD && !clearLine(P.x, P.z, tx, tz) && (inOld(P.x, P.z, 0) || wCell(P.x, P.z) >= 0) && (inOld(tx, tz, 0) || wCell(tx, tz) >= 0) }; }
   if (c) c.u = clock;
   if (c) { while (c.p.length > 1 && Math.hypot(c.p[0][0] - P.x, c.p[0][1] - P.z) < 0.3) c.p.shift(); if (c.p.length) { const w = c.p[0], d = Math.hypot(w[0] - P.x, w[1] - P.z); if (d > 0.15) return [(w[0] - P.x) / d, (w[1] - P.z) / d]; c.p.shift(); } }
   const dx = tx - P.x, dz = tz - P.z, d = Math.hypot(dx, dz) || 1; return [dx / d, dz / d]; }
@@ -3960,7 +3974,7 @@ function updatePlayer(dt) {
   if (P.auto && !P.dead && (!P.goal || P.roam) && !P.pick && P.anim !== 'pick') {
     if (P.target && !P.target.dead && !P.engage && !P.dash) P.engage = true;   // a move, a dash (blink, roll) or a hand-picked target dropped the engagement: auto battle takes the target up again instead of standing still
     /* between fights auto battle bends for Ruen lying within 9 m (items stay a hand job: the Z button / clicking them). The golden fox, when out, fetches it instead */
-    if (!P.pick && (!P.target || P.target.dead)) { let g = null, gd = 9; for (const d of drops) { if (d.t < DPOP || d.no || !auWant(d)) continue; const k = Math.hypot(d.tx - P.x, d.tz - P.z); if (k < gd) { gd = k; g = d; } } if (g && g.id !== 'gold' && bagUsed() >= bagN() && !cGet(g.id)) g = auFull(g); if (g) { P.target = null; startPick(g, 0); } }
+    if (!P.pick && (!P.target || P.target.dead)) { let g = null, gd = 9; for (const d of drops) { if (d.t < DPOP || d.no || d.wt > clock || !auWant(d)) continue; const k = Math.hypot(d.tx - P.x, d.tz - P.z); if (k < gd) { gd = k; g = d; } } if (g && g.id !== 'gold' && bagUsed() >= bagN() && !cGet(g.id)) g = auFull(g); if (g) { P.target = null; startPick(g, 0); } }
     /* the running quest's monster comes first: any of them within 40 m (on screen or just off it) before whatever else is on screen */
     if (!P.pick && (!P.target || P.target.dead)) { const q = curQ(), pref = S.qa && q && q.ev !== 'scare' && S.qn < qGoal() ? q.ev : null; P.target = (pref && nearestMob(40, true, null, false, pref)) || (au('tg') === 'aggro' && auAggro()) || nearestMob(1e9, true, pref, true); /* TEMP (auto-hunt still under consideration): any monster on screen, was nearestMob(16, true, pref) */ if (P.target) { P.engage = true; if (P.roam) { P.roam = false; P.goal = null; P.path = null; } } else roamStep(dt); }
     if (P.target && P.engage) { const ctr = CC.range ? P.target : P; let near = 0; for (const m of mobs) if (!m.dead && Math.hypot(m.x - ctr.x, m.z - ctr.z) < 3) near++; /* auto battle is plain attacks only; a mage also fires the single-target spells it has on the quick bar (fireball, frost bolt) */
@@ -3977,14 +3991,15 @@ function updatePlayer(dt) {
     let mvx = 0, mvz = 0;
     if (manual) { const a = Math.round(Math.atan2(j[0], j[1]) / (Math.PI / 4)) * (Math.PI / 4); mvx = Math.sin(a); mvz = Math.cos(a); }   // stick input moves in the sprite's 8 directions so the feet never slide sideways
     else if (P.goal) { const dx = P.goal[0] - P.x, dz = P.goal[1] - P.z, d = Math.hypot(dx, dz); if (d < (P.path && P.path.length ? 0.45 : 0.3)) P.goal = P.path && P.path.length ? P.path.shift() : null; else { mvx = dx / d; mvz = dz / d; } }
-    else if (P.pick) { const d = P.pick, dx = d.tx - P.x, dz = d.tz - P.z, dd = Math.hypot(dx, dz); if (drops.indexOf(d) < 0) P.pick = null; else if ((P.pickT += dt) > 8) { d.no = 1; P.pick = null; } else if (dd > 0.6) { [mvx, mvz] = routeTo(d.tx, d.tz); } else { if (dd > 0.08) P.dir = dirOf(dx, dz); P.pd = d; P.pick = null; P.anim = 'pick'; P.t = 0; P.done = {}; } }
+    else if (P.pick) { const d = P.pick, dx = d.tx - P.x, dz = d.tz - P.z, dd = Math.hypot(dx, dz); if (drops.indexOf(d) < 0) P.pick = null; else if ((P.pickT += dt) > 8) { d.no = 1; P.pick = null; } else if (P.auto && dd > 0.6 && (P.pkS = P.pkX === P.x && P.pkZ === P.z ? (P.pkS || 0) + dt : 0, P.pkX = P.x, P.pkZ = P.z, P.pkS > 0.5)) { P.pkS = 0; d.wt = clock + 3; P.pick = null; }   /* monsters stand in the way: auto battle fights them first and comes back for it */ else if (dd > 0.6) { [mvx, mvz] = routeTo(d.tx, d.tz); } else { if (dd > 0.08) P.dir = dirOf(dx, dz); P.pd = d; P.pick = null; P.anim = 'pick'; P.t = 0; P.done = {}; } }
     else if (P.target && !P.target.dead && P.engage) {
       const T = P.target, dx = T.x - P.x, dz = T.z - P.z, d = Math.hypot(dx, dz), reach = (CC.range ? CC.range + (CID === 'archer' && P.sb && P.sb.s3 > 0 ? 6 : 0) : (P.wantSkill === 's2' ? 1.8 : 1.45) + (NET ? 0 : ST.reach * 0.8)) + (T.r || 0.3);
       if (P.inT !== T) { P.inT = T; P.inR = false; } const slack = CC.range ? 1.5 : 0.75; if (P.inR ? d > reach + slack : d > reach - (CC.range ? 0.5 : 0.2)) P.inR = false; else P.inR = true;
       if (!P.inR) { [mvx, mvz] = routeTo(T.x, T.z);
         /* walking at a target and getting nowhere (a wall, a cliff, water in between): checked every 2 s. Barely moved, or no nearer for 8 s -> first the route is looked for afresh;
            still no good -> the target is given up for 20 s, and auto battle takes the next nearest monster instead of marching on the spot */
-        if (P.chT !== T) { P.chT = T; P.chX = P.x; P.chZ = P.z; P.chD = d; P.chC = clock; P.chN = 0; P.chF = 0; }
+        if (P.auto && !CC.range && P.cp && P.cp.no) { T.noT = clock + 20; P.chT = null; P.cp = null; P.cpT = 0; P.wantSkill = null; P.target = null; mvx = mvz = 0; }   /* the path finder says there is no way there at all: auto battle takes the next monster at once instead of marching at the wall first (a bow or a staff may still reach it from here) */
+        else if (P.chT !== T) { P.chT = T; P.chX = P.x; P.chZ = P.z; P.chD = d; P.chC = clock; P.chN = 0; P.chF = 0; }
         else if (clock - P.chC > 2) { const still = Math.hypot(P.x - P.chX, P.z - P.chZ) < 0.7, far = d > P.chD - 0.3; P.chF = far ? P.chF + 1 : 0; P.chN = still ? P.chN + 1 : 0; P.chX = P.x; P.chZ = P.z; P.chC = clock; if (!far) P.chD = d;
           if (P.chN === 1 || P.chF === 2) { P.cp = null; P.cpT = 0; }
           else if (P.chN >= 2 || P.chF >= 4) { T.noT = clock + 20; P.chT = null; P.cp = null; P.wantSkill = null; if (P.auto) P.target = null; else P.engage = false; mvx = mvz = 0; } } }
@@ -3995,7 +4010,7 @@ function updatePlayer(dt) {
     // direction: any leg of a route is walked as one diagonal + one straight run (Lineage-style), never a per-frame zig-zag;
     // blocked, it steps along a neighbouring direction instead (never straight back the way it just came) and faces where it really
     // goes; boxed in or making no headway it re-routes once with the path finder, then gives up
-    if (mvx || mvz) { const want = Math.atan2(mvx, mvz); let k = dirOf(mvx, mvz);
+    if (mvx || mvz) { offWall(); const want = Math.atan2(mvx, mvz); let k = dirOf(mvx, mvz);
       if (!manual && P.mdir != null) { let e = want - P.mdir * Math.PI / 4; e = Math.atan2(Math.sin(e), Math.cos(e)); if (Math.abs(e) < Math.PI / 4) k = P.mdir; }
       P.mvT = clock + 1.5; if (P.anim !== 'walk') { P.anim = 'walk'; P.t = 0; } const st = WSPD * mspd() * dt; let e0 = want - k * Math.PI / 4; e0 = Math.atan2(Math.sin(e0), Math.cos(e0)); const nb = e0 >= 0 ? 1 : -1; let used = -1;
       const lo = P.ldir != null ? ((P.ldir - k + 12) % 8) - 4 : 0, ord = [0, nb, -nb, 2 * nb, -2 * nb]; if (lo && Math.abs(lo) <= 2) ord.splice(ord.indexOf(lo), 1), ord.splice(1, 0, lo);   // sliding along a wall: keep the side step it already took (no flicker)
@@ -4118,7 +4133,7 @@ function updateMobs(dt) {
     if (m.site && !m.dead) { const far = Math.hypot(m.x - P.x, m.z - P.z) > SF.FAR, calm = m.state !== 'chase'; if (m.hp < (m.hpL == null ? m.max : m.hpL) || m.anim === 'atk') m.fgT = clock; if (far && calm && m.hp < m.max && clock - (m.fgT || -99) > FGT) m.hp = Math.min(m.max, m.hp + m.max * 0.05 * dt);
       if (far && calm && m.hp >= m.max) { m.awayT = (m.awayT || 0) + dt; if (m.awayT > SF.AWAY && !MT[m.type].elite) { m.site.mob = null; m.rm = 1; SF.dirty = 1; continue; } } else m.awayT = 0; }
     if (m.blk && (Math.abs(m.x - P.x) > 60 || Math.abs(m.z - P.z) > 80) && !m.dead) continue;   // far monsters sleep
-    m.t += dt * (m.chillT > 0 && !m.dead ? 300 : 1000); m.hitT = Math.max(0, (m.hitT || 0) - dt);
+    m.t += dt * (m.chillT > 0 && !m.dead ? 300 : 1000); m.hitT = Math.max(0, (m.hitT || 0) - dt); mobHark(m);
     if (m.kind === 'scare') { m.flash = Math.max(0, m.flash - dt * 8); const [f, end] = frameOf(NA[m.anim], m.t); m.f = f; if (end) { m.anim = 'scare'; m.t = 0; }  continue; }
     if (m.dead) { m.deadT += dt; m.f = frameOf(mobKA(m, 'die'), m.t)[0]; if (MT[m.type].dragon) dragonDying(m, dt); if (m.site) { if (m.deadT > (MT[m.type].dragon ? DDT.end + 3 : SF.CORPSE)) { const s = m.site; s.ready = s.boss ? bossDown(m.type) : clock + MT[m.type].re * SF.COOL * (0.8 + Math.random() * 0.6); s.mob = null; if (s.k) SF.rest.set(s.k, s.ready); m.rm = 1; SF.dirty = 1; } continue; } if (m.deadT > MT[m.type].re) { mobs[i] = spawnMob(m.type, free(m.home)); mobs[i].spawnT = 0.8; if (m.blk) mobs[i].blk = m.blk; if (m.type === 'boss' && Math.hypot(m.x - P.x, m.z - P.z) < 60) { toast('잿빛 송곳니 출현'); log('초원 깊은 곳에서 잿빛 송곳니의 울음소리가 들립니다.'); } } continue; }
     if (m.spawnT) m.spawnT = Math.max(0, m.spawnT - dt);
@@ -4494,7 +4509,7 @@ const aggOf = T => { const v = detV(); return T.boss ? T.aggro : v === 1 ? T.ag0
 /* transformation (the book of forms, cash shop): the hero is drawn as one of these monsters; only the look changes. [group, level needed] */
 const MORF = { w27: ['전사', 1], x_bandit_grunt: ['전사', 1], w36: ['전사', 10], w43: ['전사', 15], x_pirate_captain: ['전사', 20], x_bone_captain: ['전사', 20], w15: ['전사', 25], x_jackal_guard: ['전사', 25], w40: ['전사', 30], x_minotaur: ['전사', 30], w69: ['전사', 35], w60: ['전사', 35], w66: ['전사', 40], w65: ['전사', 40], w70: ['전사', 45],
   x_poacher: ['궁수', 1], w30: ['궁수', 15], w37: ['궁수', 25], w58: ['술사', 1], w44: ['술사', 15], w64: ['술사', 20], x_succubus: ['술사', 25], w67: ['술사', 30], x_gorgon_queen: ['술사', 35], w68: ['술사', 40] };
-const FORM = { n_wform: 'w15', n_bform: 'w33' }, formOf = () => { if (DRU && P.sb) for (const k in FORM) if (P.sb[k] > 0 && MT[FORM[k]] && MOB[MT[FORM[k]].spr]) return FORM[k]; return ''; };   /* 드루이드의 변신: 그 몬스터의 모습으로 그린다 */
+const FORM = { n_wform: 'f_wolf', n_bform: 'f_bear' }, formOf = () => { if (DRU && P.sb) for (const k in FORM) if (P.sb[k] > 0 && MT[FORM[k]] && MOB[MT[FORM[k]].spr]) return FORM[k]; return ''; };   /* 드루이드의 변신: 그 몬스터의 모습으로 그린다 */
 const morOf = () => formOf() || (detOk() && S.mor && MORF[S.mor] && MT[S.mor] && MOB[MT[S.mor].spr] ? S.mor : '');
 const DETN = ['원래대로', '모든 몬스터가 나를 감지', '모든 몬스터가 나를 감지 안 함'];
 const MATN = ['soil', 'grass', 'sand', 'rock', 'cobble', 'flag', 'dark', 'water', 'lava', 'snow', 'farm', 'swamp', 'ice', 'litter', 'salt', 'cave', 'dcrypt', 'dtower', 'dprison', 'plaza'];
@@ -4809,7 +4824,7 @@ const KEEP = { C: 'draen-files-1', key: 'rpg-keep', on: 0, run: 0, stop: 0, n: 0
       try { KEEP.all = localStorage.getItem(KEEP.key) === 'all' ? 1 : 0; } catch (e) {} setTimeout(() => { if (KEEP.wifi()) KEEP.pull(KEEP.all); }, 25000); }).catch(() => {}); }); },
   /* by itself only on a line known not to be mobile data: the browser says wifi/ethernet, or (where it cannot say, as desktop browsers) the device is not a phone or tablet. A phone that cannot say (Firefox on Android, any iPhone) waits for the button. */
   wifi() { const c = navigator.connection; if (c && c.saveData) return false; if (c && c.type) return c.type === 'wifi' || c.type === 'ethernet'; return !(INST.ios || /Android|Mobile|Tablet/i.test(navigator.userAgent)); },
-  base(f) { if (f.indexOf('/') < 0) return true; if (f.startsWith('snd/bgm/')) return false;   /* a song comes when it is first played, and stays */
+  base(f) { if (f.indexOf('/') < 0) return true; if (f.startsWith('snd/bgm/') || f.startsWith('snd/mob/')) return false;   /* a song comes when it is first played, a monster's voice (23 MB for them all) when it is near; both stay */
      for (const d of ['snd/', 'icons/', 'fx/', 'npcs/', 'town/', 'world/', 'codex/']) if (f.startsWith(d)) return true; if (/^chars\/[^/]+$/.test(f)) return true;
     for (const c of [CHL && CHL[S.ch], CHR]) if (c && c.dir && f.startsWith(c.dir)) return true; return false; },
   files(all) { return fetch('pre.json?v=' + V).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(L => { const o = []; for (const k in PAK.p) if (all || KEEP.base(k)) o.push([k + '?v=' + PAK.p[k][0], PAK.p[k][1].reduce((a, e) => a + e[1], 0)]);
@@ -6509,18 +6524,23 @@ const clearLine = (ax, az, bx, bz) => { const d = Math.hypot(bx - ax, bz - az), 
 function findPath(ax, az, tx, tz) { if (!GRID || !GM) return null; let N; if (WORLD) { const r = wPath(ax, az, tx, tz); N = r[0]; tx = r[1]; tz = r[2]; } else { if (!NAV) navInit(); N = NAV; } const { c, W, H, b } = N;
   const ok = WORLD ? (i, j) => { if (i < 0 || j < 0 || i >= W || j >= H) return false; const q = j * W + i; return (b[q] || (b[q] = 1 + cellBD(N.x0 + (i + 0.5) * 0.5, N.z0 + (j + 0.5) * 0.5))) === 1; } : (i, j) => i >= 0 && j >= 0 && i < W && j < H && !b[j * W + i];
   const near = (i, j) => { if (ok(i, j)) return j * W + i; for (let r = 1; r < 10; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) if (Math.max(Math.abs(di), Math.abs(dj)) === r && ok(i + di, j + dj)) return (j + dj) * W + i + di; return -1; };
-  const s0 = near(Math.floor((ax - N.x0) / c), Math.floor((az - N.z0) / c)), t0 = near(Math.floor((tx - N.x0) / c), Math.floor((tz - N.z0) / c)); if (s0 < 0 || t0 < 0) return null;
+  let s0 = near(Math.floor((ax - N.x0) / c), Math.floor((az - N.z0) / c)), alt = 0; const t0 = near(Math.floor((tx - N.x0) / c), Math.floor((tz - N.z0) / c)); if (s0 < 0 || t0 < 0) return null;
   const st = ++N.stamp, ti = t0 % W, tj = (t0 / W) | 0, hh = i => { const dx = Math.abs(i % W - ti), dz = Math.abs(((i / W) | 0) - tj); return (Math.max(dx, dz) + 0.4142 * Math.min(dx, dz)); };
   let n = 0; const hp = N.hp, hf = N.hf;
   const push = (i, f) => { let k = n++; while (k > 0) { const p2 = (k - 1) >> 1; if (hf[p2] <= f) break; hp[k] = hp[p2]; hf[k] = hf[p2]; k = p2; } hp[k] = i; hf[k] = f; };
   const pop = () => { const top = hp[0], li = hp[--n], lf = hf[n]; let k = 0; for (;;) { let a = 2 * k + 1; if (a >= n) break; if (a + 1 < n && hf[a + 1] < hf[a]) a++; if (hf[a] >= lf) break; hp[k] = hp[a]; hf[k] = hf[a]; k = a; } hp[k] = li; hf[k] = lf; return top; };
   N.st[s0] = st; N.g[s0] = 0; N.fr[s0] = -1; push(s0, hh(s0)); let found = false, it = 0;
-  while (n && it++ < 160000) { const cur = pop(); if (N.cl[cur] === st) continue; N.cl[cur] = st; if (cur === t0) { found = true; break; } const ci = cur % W, cj = (cur / W) | 0, gc0 = N.g[cur];
+  // beside a rock the half-metre cell the hero stands in can be shut in on the grid (it wants a little more room than he does) while he can still walk off:
+  // a search that ends after a handful of cells goes on from the nearest cell outside that pocket which he can reach in a straight line
+  const more = () => { if (alt > 2 || it > 300) return false; const si = Math.floor((ax - N.x0) / c), sj = Math.floor((az - N.z0) / c); let b0 = -1, bd = 1e9;
+    for (let dj = -4; dj <= 4; dj++) for (let di = -4; di <= 4; di++) { if (!ok(si + di, sj + dj)) continue; const q = (sj + dj) * W + si + di; if (N.cl[q] === st) continue; const x = N.x0 + (si + di + 0.5) * c, z = N.z0 + (sj + dj + 0.5) * c, d = Math.hypot(x - ax, z - az); if (d < bd && clearLine(ax, az, x, z)) { bd = d; b0 = q; } }
+    if (b0 < 0) return false; alt++; s0 = b0; N.st[s0] = st; N.g[s0] = 0; N.fr[s0] = -1; push(s0, hh(s0)); return true; };
+  while ((n || more()) && it++ < 160000) { const cur = pop(); if (N.cl[cur] === st) continue; N.cl[cur] = st; if (cur === t0) { found = true; break; } const ci = cur % W, cj = (cur / W) | 0, gc0 = N.g[cur];
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const ni = ci + di, nj = cj + dj; if (!ok(ni, nj)) continue; if (di && dj && (!ok(ci + di, cj) || !ok(ci, cj + dj))) continue;
       const nx = nj * W + ni, ng = gc0 + (di && dj ? 1.4142 : 1); if (N.cl[nx] === st) continue; if (N.st[nx] !== st || ng < N.g[nx]) { N.st[nx] = st; N.g[nx] = ng; N.fr[nx] = cur; push(nx, ng + hh(nx)); } } }
   if (!found) return null; const pts = []; for (let k = t0; k >= 0; k = N.fr[k]) pts.push([N.x0 + (k % W + 0.5) * c, N.z0 + (((k / W) | 0) + 0.5) * c]); pts.reverse();
   if (!blocked(tx, tz, P.r)) pts[pts.length - 1] = [tx, tz];
-  const out = []; let ax2 = ax, az2 = az, k = 0; while (k < pts.length - 1) { let j = k + 1; while (j + 1 < pts.length && clearLine(ax2, az2, pts[j + 1][0], pts[j + 1][1])) j++; out.push(pts[j]); [ax2, az2] = pts[j]; k = j; } if (!out.length) out.push(pts[pts.length - 1]); return out; }
+  const out = []; let ax2 = ax, az2 = az, k = 0; if (alt) { out.push(pts[0]); [ax2, az2] = pts[0]; } while (k < pts.length - 1) { let j = k + 1; while (j + 1 < pts.length && clearLine(ax2, az2, pts[j + 1][0], pts[j + 1][1])) j++; out.push(pts[j]); [ax2, az2] = pts[j]; k = j; } if (!out.length) out.push(pts[pts.length - 1]); return out; }
 // the hero walks only along its 8 directions, so a leg of a route is really walked as a diagonal and a straight run: legs8 picks, for
 // each leg, the order of the two that is clear the whole way (or halves the leg), and puts the corner in the route. Without it the hero
 // would leave the checked line, run into what stands beside it and wriggle along it
@@ -6529,7 +6549,7 @@ function legs8(ax, az, pts) { const out = [];
     const ux = Math.sign(dx) * m, uz = Math.sign(dz) * m; for (const c of a > b * 2.4 || b > a * 2.4 ? [[x1 - ux, z1 - uz], [x0 + ux, z0 + uz]] : [[x0 + ux, z0 + uz], [x1 - ux, z1 - uz]]) if (clearLine(x0, z0, c[0], c[1]) && clearLine(c[0], c[1], x1, z1)) { out.push(c, [x1, z1]); return; }
     if (dep < 2) { const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; add(x0, z0, mx, mz, dep + 1); add(mx, mz, x1, z1, dep + 1); } else out.push([x1, z1]); };
   for (const w of pts) { add(ax, az, w[0], w[1], 0); ax = w[0]; az = w[1]; } return out; }
-function goTo(x, z) { P.roam = false; P.engage = false; P.wantSkill = null; P.pick = null; const far = Math.hypot(x - P.x, z - P.z) > 1.2, p0 = far && !clearLine(P.x, P.z, x, z) ? findPath(P.x, P.z, x, z) : null, path = far ? legs8(P.x, P.z, p0 && p0.length ? p0 : [[x, z]]) : null; if (path && path.length) { P.goal = path.shift(); P.path = path; } else { P.goal = [x, z]; P.path = null; } }
+function goTo(x, z) { P.roam = false; P.engage = false; P.wantSkill = null; P.pick = null; const far = Math.hypot(x - P.x, z - P.z) > 1.2, shut = far && !clearLine(P.x, P.z, x, z), p0 = shut ? findPath(P.x, P.z, x, z) : null; P.noway = shut && !p0; const path = far ? legs8(P.x, P.z, p0 && p0.length ? p0 : [[x, z]]) : null; if (path && path.length) { P.goal = path.shift(); P.path = path; } else { P.goal = [x, z]; P.path = null; } }
 $('tQ').onclick = () => { tab = 'q'; $('tQ').classList.add('on'); $('tP').classList.remove('on'); renderQuest(); };
 $('tP').onclick = () => { tab = 'p'; $('tP').classList.add('on'); $('tQ').classList.remove('on'); renderQuest(); };
 function syncAuto() { $('bAuto').classList.toggle('on', P.auto); document.querySelector('.act').classList.toggle('auto', !!P.auto); }
@@ -7168,7 +7188,7 @@ function frameN(A, t) { const n = A.n || 8; if (Array.isArray(A.ms)) { let f = 0
 // per frame, online, in place of updateMobs: interpolate remote entities, animate them, send own moves
 function updateNet(dt) {
   const now = performance.now(), rt = now / 1000 - (ON.off || 0) - NET_DELAY;
-  for (let i = 0; i < mobs.length; i++) { const m = mobs[i]; netPos(m, rt, dt); m.t += dt * (m.chillT > 0 && !m.dead ? 300 : 1000); m.hitT = Math.max(0, (m.hitT || 0) - dt);
+  for (let i = 0; i < mobs.length; i++) { const m = mobs[i]; netPos(m, rt, dt); m.t += dt * (m.chillT > 0 && !m.dead ? 300 : 1000); m.hitT = Math.max(0, (m.hitT || 0) - dt); mobHark(m);
     if (m.kind === 'scare') { m.flash = Math.max(0, m.flash - dt * 8); m.f = frameN(NA[m.anim], m.t); if (FEND) { m.anim = 'scare'; m.t = 0; } continue; }
     if (m.spawnT) m.spawnT = Math.max(0, m.spawnT - dt);
     if (m.dead) { m.deadT += dt; m.f = frameN(mobKA(m, 'die'), m.t); continue; }
@@ -7203,7 +7223,7 @@ function livConnect() {
   let ws; try { ws = new WebSocket(ONL.api.replace(/^http/i, 'ws').replace(/\/api$/, '/live')); } catch (e) { return livRetry(); }
   LIV.ws = ws; livChip('서버 연결 중…');
   ws.onopen = () => { LIV.up = true; const a = livAp(); LIV.apK = JSON.stringify(a); LIV.vwK = ''; livSend({ t: 'hi', v: 1, tok: ONL.tok(), cid: S.cid, x: Math.round(P.x * 100), z: Math.round(P.z * 100), d: P.dir, ap: a, det: detV() }); };
-  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } livMsg(m); };
+  ws.onmessage = e => { LIV.rx = performance.now(); let m; try { m = JSON.parse(e.data); } catch (er) { return; } livMsg(m); };
   ws.onerror = () => {};
   ws.onclose = () => { if (LIV.ws !== ws) return; const was = LIV.on; LIV.ws = null; LIV.up = LIV.on = false; livClear(); if (was) log('서버와의 연결이 끊어졌습니다. 다시 연결하는 중…'); livRetry(); };
 }
@@ -7230,7 +7250,15 @@ function pvBar(e) { let b = PV.bar; PV.sel = e || null; if (!e) { if (b) b.style
 function pvPick(e) { if (PV.ctrl && pvCan()) { PV.ctrl = false; return pvAttack(e); } if (!(LIV && LIV.on && PV.on)) { if (S.job === 'd') ftPick(e); return; } pvBar(PV.sel === e ? null : e); }
 function pvAttack(e) { if (!e || e.dead || e.gone || P.dead) return; if (!pvCan()) { toast(PVNO[PV.on ? 'safe' : 'off']); return; } if ((S.lv | 0) < PV.ml) { toast(PVNO.low.replace('{ml}', PV.ml)); return; } if ((e.lv | 0) < PV.ml) { toast(PVNO.guard.replace('{ml}', PV.ml)); return; }
   P.pick = null; P.target = e; P.engage = !NOATK(); P.goal = null; P.talk = null; if (P.auto) { P.auto = false; syncAuto(); } log(`${e.name}을(를) 공격 대상으로 지정했습니다.`); }
-function livRetry() { clearTimeout(LIV.timer); if (LIV.stop) return; const d = Math.min(15000, 1000 * Math.pow(2, LIV.tries++)) * (0.75 + Math.random() * 0.5); livChip('연결 끊김 — 다시 연결하는 중', 1); LIV.timer = setTimeout(livConnect, d); }
+// the device is back on line (a lift, a tunnel, Wi-Fi giving way to the phone's own line): what waited for its next turn goes now, the world's line first. A line that still looks whole is asked, and
+// taken up afresh when nothing comes back in 5 s
+function livBack() { if (!LIV || LIV.stop) return; const w = LIV.ws, go = () => { LIV.tries = 0; LIV.on = LIV.up = false; livClear(); livConnect(); };
+  LIV.tries = 0; if (!w || w.readyState !== 1) go(); else if (LIV.on) { const t = performance.now(); livSend({ t: 'ping', c: Date.now() }); setTimeout(() => { if (LIV.ws === w && !LIV.stop && (LIV.rx || 0) < t) go(); }, 5000); }
+  svAgain(); }
+// kills and saves that did not get through wait up to 20 s for their next turn: when the server is there again they go at once
+function svAgain() { if (SV.kq.length) { clearTimeout(SV.kT); SV.kT = setTimeout(svKillGo, 300); } if (ONL && ONL.tm) { clearTimeout(ONL.tm); ONL.tm = 0; ONL.later(S.cid, 300); } }
+if (LIV) addEventListener('online', livBack);
+function livRetry() { clearTimeout(LIV.timer); if (LIV.stop) return; const d = Math.min(8000, 1000 * Math.pow(2, LIV.tries++)) * (0.75 + Math.random() * 0.5); livChip('연결 끊김 — 다시 연결하는 중', 1); LIV.timer = setTimeout(livConnect, d); }
 function livChip(t, bad) { const c = LIV.chip; if (!c) return; c.textContent = t || ''; c.style.display = t ? '' : 'none'; c.classList.toggle('bad', !!bad); }
 function livEnd(t) { LIV.stop = true; clearTimeout(LIV.timer); const w = LIV.ws; LIV.ws = null; if (w) { w.onclose = null; try { w.close(); } catch (e) {} } LIV.on = false; livClear(); livChip(t, 1); toast(t); }
 function livMsg(m) {
@@ -7251,7 +7279,7 @@ function livMsg(m) {
     case 'kill': return svmKill(m);
     case 'gd': return gdShow(m);
     case 'gx': return gdTaken(m);
-    case 'ok': if (m.wild) svmOn(); LIV.id = m.id; LIV.on = true; LIV.tries = 0; LIV.n = m.n; LIV.off = null; livCount(); if (!LIV.joined) { LIV.joined = 1; log(`${(ACC.SRV.find(v => v.id === S.srv) || {}).n || ''} 서버에 접속했습니다. 지금 ${m.n}명이 모험 중이에요.`); } return;
+    case 'ok': if (m.wild) svmOn(); LIV.id = m.id; LIV.on = true; LIV.tries = 0; svAgain(); LIV.n = m.n; LIV.off = null; livCount(); if (!LIV.joined) { LIV.joined = 1; log(`${(ACC.SRV.find(v => v.id === S.srv) || {}).n || ''} 서버에 접속했습니다. 지금 ${m.n}명이 모험 중이에요.`); } return;
     case 'cnt': LIV.n = m.n; return livCount();
     case 'chat': return livHear(m);
     case 'pong': return;
@@ -7296,7 +7324,7 @@ function livAnim(e, a) {
 function livRemove(id) { const e = LIV.ents.get(id); if (!e) return; LIV.ents.delete(id); pcovOff(e); e.gone = true; e.dead = true; if (FT === e) FT = null; if (P.target === e) { P.target = null; P.engage = false; } if (PV.sel === e) pvBar(null); const i = others.indexOf(e); if (i >= 0) { others[i] = others[others.length - 1]; others.pop(); } }
 function livClear() { for (const id of [...LIV.ents.keys()]) livRemove(id); svmClear(); SVM.dfK = ''; }
 // ---- stage 3: the realm's monsters live on the server ('ok' says wild: 1). They come in the same 10 Hz snapshot as the players
-//   (ma [id, type, x, z, dir, anim, hp, max, flags] · mu [id, x, z, dir, anim, hp] · mr id). Nothing spawns or thinks here: the client
+//   (ma [id, type, x, z, dir, anim, hp, max, flags] · mu [id, x, z, dir, anim, hp, frozen, after somebody (the last two only when so)] · mr id). Nothing spawns or thinks here: the client
 //   draws them, sends what the hero, the pets, bleeding and burning took off them (h), plays the bites the server rolled (mh) and
 //   cashes the kill ticket the top damage dealer is handed (kill). Offline none of this runs.
 const SVM = { on: 0, ids: new Map(), hq: new Map(), hT: 0, dfK: '', dfT: 0 };
@@ -7305,7 +7333,7 @@ function svmClear() { if (!SVM.on) return; for (let i = mobs.length - 1; i >= 0;
 function svmAdd(r) { const [id, type, x0, z0, d, a, hp, max, fl] = r, T = MT[type]; if (!T || SVM.ids.has(id)) return; const el = !!(fl & 1), m = spawnMob(type, [x0 / 100, z0 / 100]);
   Object.assign(m, { sv: id, elite: el || !!T.elite, dm: el ? 1.15 : 1, rw: el ? 1.5 : 1, name: (el ? '정예 ' : '') + T.name, hp, max, lhp: hp, dir: d & 7, nx: m.x, nz: m.z, code: a, sentT: -9, state: 'idle' });
   if (a === 3) { m.dead = true; m.anim = 'die'; m.t = 1e5; m.hp = m.lhp = 0; } else if (a === 2) { m.anim = 'atk'; m.t = 0; m.done = {}; }
-  if (fl & 4) m.chF = 1; mobs.push(m); SVM.ids.set(id, m); }
+  if (fl & 4) m.chF = 1; if (fl & 8) m.on = 1; mobs.push(m); SVM.ids.set(id, m); }
 const SVM_AV = { 4: 'skill', 5: 'breath', 6: 'claw', 7: 'tail' };
 function svmUpd(r) { const m = SVM.ids.get(r[0]); if (!m) return; if (!m.dead) svmHit(m);   /* a blow that landed since the last look goes on its way before the server's HP is taken: the word of a moment ago used to wipe it out, and the bar filled up again in mid-fight */
   m.nx = r[1] / 100; m.nz = r[2] / 100; const a = r[4], hp = r[5];
@@ -7313,14 +7341,14 @@ function svmUpd(r) { const m = SVM.ids.get(r[0]); if (!m) return; if (!m.dead) s
   m.hp = clock - m.sentT > 1 ? hp : Math.min(m.hp, hp); m.lhp = m.hp; if (a !== 2 || m.anim !== 'atk') m.dir = r[3] & 7;
   if (a === 3) { if (!m.dead) svmDie(m); } else if (m.dead) { m.dead = false; m.deadT = 0; m.anim = 'idle'; m.t = 0; }   // a kill this client foresaw that the server did not count (the blow was over the hit size)
   else if (a >= 2 && a !== 3 && m.code !== a && m.anim !== 'atk') { m.anim = 'atk'; m.t = 0; m.done = {}; m.av = SVM_AV[a] || null; if (m.av === 'breath') m.bg = Math.max(DRJ.fwd * HS * (MT[m.type].dsc || 1) + 1.6, Math.min(13, Math.hypot(P.x - m.x, P.z - m.z) + 1)); }   /* 4-7: the dragon's roar, breath, claw, tail */
-  if (m.chF && !r[6]) m.chillT = Math.min(m.chillT || 0, 0.3); m.chF = r[6] ? 1 : 0; m.code = a; }   /* r[6]: frozen stiff (someone's ice arrow) */
+  if (m.chF && !r[6]) m.chillT = Math.min(m.chillT || 0, 0.3); m.chF = r[6] ? 1 : 0; m.on = r[7] ? 1 : 0; m.code = a; }   /* r[6]: frozen stiff (someone's ice arrow); r[7]: it is after somebody */
 function svmGone(id) { const m = SVM.ids.get(id); if (!m) return; SVM.ids.delete(id); const i = mobs.indexOf(m); if (i >= 0) mobs.splice(i, 1); if (P.target === m) P.target = null; }
 // what the monster lost since the last look goes to the server, summed per monster for a tenth of a second
 //   [id, damage, stun, slow, pet (-1: the hero), root]; a pet's blows go apart (they are measured from the pet, and it draws the monster)
 function svmHit(m, pi, force) { pi = pi == null || pi < 0 ? -1 : pi; if (!(m.hp < m.lhp) && !force) return; const key = m.sv + ':' + pi; let q = SVM.hq.get(key); if (!q) SVM.hq.set(key, q = [m.sv, 0, 0, 0, pi, 0, 0, 0, null]);
   q[1] += Math.max(0, m.lhp - Math.max(0, m.hp)); q[2] = Math.max(q[2], m.stunT || 0); q[3] = Math.max(q[3], m.slowT || 0); q[5] = Math.max(q[5], m.rootT || 0); if (force) q[6] = 1; if (pi < 0) { if (m.chS) { q[7] = Math.max(q[7], m.chS); m.chS = 0; } if (m.plS) { q[8] = m.plS; m.plS = null; } } m.lhp = Math.max(0, m.hp); m.sentT = clock; }
 function svmDie(m) { m.dead = true; m.deadT = 0; m.hp = 0; m.lhp = 0; if (P.target === m) P.target = null; const T = MT[m.type]; m.anim = 'die'; m.t = 0;
-  if (T.dragon) dragonDie(m); else { SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); }
+  if (T.dragon) dragonDie(m); else { const own = mobVoice(m, 'd'); if (!own) SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); if (!own) SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); }
   if (Math.hypot(m.x - P.x, m.z - P.z) < 20) { if (T.boss || clock - (HIT.kT || -9) > 1.2) { HIT.kT = clock; HIT.stop = Math.max(HIT.stop, 0.09); } shake = Math.max(shake, 4); } }
 // a bite / arrow / spell the server rolled against the hero: melee lands now, arrows and spells fly from the bow or the hand first
 function svmBite(o) { const m = SVM.ids.get(o.id);
@@ -7333,7 +7361,7 @@ function svmKill(o) { const T = MT[o.ty]; if (!T) return; SV.kq.push({ m: { type
 function svmHp(v) { if (P.dead) return; if (v > 0) { P.hp = Math.min(P.hp, v); return; }
   P.hp = 0; P.dead = true; P.anim = 'death'; P.t = 0; P.auto = false; syncAuto(); P.target = null; SND.play('death'); log('쓰러졌습니다…'); setTimeout(() => $('revive').style.display = 'block', 1500); }
 function svmTick(dt) {
-  for (let i = 0; i < mobs.length; i++) { const m = mobs[i]; m.t += dt * (m.chillT > 0 && !m.dead ? 300 : 1000); m.hitT = Math.max(0, (m.hitT || 0) - dt);
+  for (let i = 0; i < mobs.length; i++) { const m = mobs[i]; m.t += dt * (m.chillT > 0 && !m.dead ? 300 : 1000); m.hitT = Math.max(0, (m.hitT || 0) - dt); mobHark(m);
     if (m.kind === 'scare') { m.flash = Math.max(0, m.flash - dt * 8); const [f, end] = frameOf(NA[m.anim], m.t); m.f = f; if (end) { m.anim = 'scare'; m.t = 0; } continue; }
     if (!m.sv) continue; svmHit(m);
     if (m.dead) { m.deadT += dt; m.f = frameOf(mobKA(m, 'die'), m.t)[0]; if (MT[m.type].dragon) dragonDying(m, dt); continue; }
@@ -7382,7 +7410,8 @@ function livTick(dt) {
   /* how far anything is shown here, in cm from the hero: the screen or the minimap (one and a half screens wide), and 6 m. Beyond it the server tells of movement less often */
   if (now - LIV.apT > 1000) { const mc = $('mini'), x = Math.round((VW * 0.75 / PPM + 6) * 100), z = Math.round((Math.max(VH * 0.56, mc.width ? VW * 0.75 * mc.height / mc.width : 1e4) / PPM / SP + 6) * 100), q = x + ',' + z; if (q !== LIV.vwK) { LIV.vwK = q; livSend({ t: 'vw', x, z }); } }
   if (now - LIV.apT > 1000) { LIV.apT = now; const ap = livAp(), k = JSON.stringify(ap); if (k !== LIV.apK) { LIV.apK = k; livSend(Object.assign({ t: 'ap' }, ap)); } }
-  if (now - LIV.pingT > 25000) { LIV.pingT = now; livSend({ t: 'ping', c: Date.now() }); }
+  if (now - LIV.pingT > 25000) { if (LIV.ws && LIV.pgW === LIV.ws && (LIV.rx || 0) < LIV.pingT) { log('서버와의 연결이 끊어졌습니다. 다시 연결하는 중…'); LIV.tries = 0; LIV.on = LIV.up = false; livClear(); livConnect(); return; }   /* nothing at all since the last ping: the line is dead, though nobody said so */
+    LIV.pingT = now; LIV.pgW = LIV.ws; livSend({ t: 'ping', c: Date.now() }); }
   if ((fno & 63) === 0) { livCount(); for (const o of others) { const s = SHEETS[o.skey]; if (s) s.seen = clock; } }
   if ((fno & 255) === 0) for (const k in SHEETS) { const s = SHEETS[k]; if (k[0] === 'L' && k[1] === '|' && clock - s.seen > 30) { delete SHEETS[k]; livDrop(s); } } if ((fno & 127) === 0) livTrim();
 }
