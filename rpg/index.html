@@ -1756,7 +1756,7 @@ iU('tp_rand', '순간이동 주문서', 0.2, 50, '근처의 무작위 위치로 
 // 빛나는 픽시요정: every number of hers in one place (the server reads price and life from shared/gamedata.json: run server/tools/gamedata.js after a change).
 // pr 루엔 · life seconds of light (one night of the game, dusk to dawn, is 20 real minutes) · low the last seconds, when she grows weak · lit / bare how far one sees by night with her out and without her
 // (m), litC / bareC in the crypt, which is always dark · bareK how clear the bare pool is · dark how black the night is where no light falls
-const PIXIE = { pr: 150, life: 1200, low: 120, lit: 24, bare: 10.5, bareK: 0.62, litC: 11, bareC: 6, dark: 0.82 };
+const PIXIE = { pr: 150, life: 1200, low: 120, lit: 24, bare: 12.5, bareK: 0.72, litC: 11, bareC: 6.5, dark: 0.74 };
 { const n = '빛나는 픽시요정', x = { use: 'pixie', ic: ['pixie'] }, d = '밤에 주변을 환하게 밝혀 준다 · 사용하면 곁을 맴돌고, 다시 사용하면 가방에서 쉰다 · 맴도는 동안에만 수명이 줄고, 다하면 사라진다'; iU('pixie', n, 0, PIXIE.pr, d, x); iU('pixie1', n, 0, 0, d, Object.assign({ sv: 0 }, x)); }   /* pixie: new, stacks · pixie1: the one let out once, her life in S.pixie */
 iU('tp_mark', '축복의 순간이동 주문서', 0.2, 0, '기억해 둔 자리로 한 번에 이동한다 (축순) · 지금 선 자리를 열 곳까지 기억할 수 있다 · 던전에서는 그 던전의 마법나침반을 지녀야 쓸 수 있다', { use: 'mark', sv: 0, ic: ['scroll_mark'] });
 iU('bless', '축복의 주문서', 0.2, 500, '명중 +2, 추가 대미지 +1, AC −2 · 20분', { use: 'buff', bo: { hit: 2, dmg: 1, ac: 2 }, ic: ['scroll_bless'] });
