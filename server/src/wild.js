@@ -28,7 +28,7 @@ const QUEST_T = new Set(Object.values(QUEST_MORE)); for (const q of GD.QD || [])
 class Wild {
   // T: Terrain · opts: { R (random), now (ms clock), ticket(cid, kill) }
   constructor(T, o = {}) {
-    this.T = T; this.R = o.R || Math.random; this.now = o.now || Date.now; this.salt = o.salt === undefined ? String(Math.random()) : o.salt; this.bossT = o.bossT || null; this.openT = o.openT || 0;   /* bossT: Map type -> when it was last killed (ms), from before a restart */ this.onBossDown = o.onBossDown || null;   /* 출몰 분을 화면 쪽 계산으로 미리 알 수 없게 */ this.ticket = o.ticket || (() => null); this.onBoss = o.onBoss || null;
+    this.T = T; this.R = o.R || Math.random; this.now = o.now || Date.now; this.salt = o.salt === undefined ? String(Math.random()) : o.salt; this.bossT = o.bossT || null; this.openT = o.openT || 0;   /* bossT: Map type -> when it was last killed (ms), from before a restart */ this.onBossDown = o.onBossDown || null;   /* 출몰 분을 화면 쪽 계산으로 미리 알 수 없게 */ this.ticket = o.ticket || (() => null); this.onBoss = o.onBoss || null; this.side = o.side || null;   /* side(cid): whose damage counts together (a party) */
     this.cells = new Map(); this.rest = new Map(); this.fixed = []; this.mobs = new Map(); this.nid = 1; this.fsl = []; this.nsl = 0; this.scanT = 0; this.sn = 0;
     const S2 = T.town.spawn || {};
     for (const k of Object.keys(MIX)) (S2[k] || []).forEach((h, i) => { const r = sfRich(h[0], h[1]), n = r < 1 ? 1 : r === 1 ? 2 : r === 2 ? 3 : 4;
@@ -126,6 +126,9 @@ class Wild {
   }
   kill(m) {
     m.dead = 1; m.a = A.dead; m.aT = 0; m.deadT = 0; m.mv++; if (m.site && m.site.boss && this.onBossDown) this.onBossDown(m.type, this.now()); let best = null, bv = -1; for (const [cid, v] of m.by) if (v > bv) { bv = v; best = cid; }
+    if (this.side && !m.raid && m.by.size > 1) {   /* a party's blows are one: the side that hurt it most, and in it the one who did the most */
+      const S = new Map(); for (const [cid, v] of m.by) { const k = this.side(cid); S.set(k, (S.get(k) || 0) + v); } let top = this.side(best); for (const [k, v] of S) if (v > S.get(top)) top = k;
+      bv = -1; for (const [cid, v] of m.by) if (v > bv && this.side(cid) === top) { bv = v; best = cid; } }
     if (m.raid && best) {   /* a boss: everyone who did a fair part (a quarter of one's share among the recommended number) gets the kill's EXP; the spoils fall on the ground once, and the one who hurt it most (with their guild) may take them first (ops.js) */
       let tot = 0; for (const v of m.by.values()) tot += v; const need = tot / (m.raid.n * 4), kid = m.id + ':' + Math.round(this.now());
       for (const [cid, v] of m.by) if (v >= need && v > 0) this.ticket(cid, { t: m.type, e: 0, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id, rd: 1, kid, top: best }); return; }

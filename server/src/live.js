@@ -8,13 +8,15 @@
 //   hi   {tok, cid, v, x, z, d, ap:{lk,ly,lv,ttl,gd}}        ok   {id, nm, n}          joined (n = players on this realm)
 //   mv   {x, z, d, a}    position (cm), direction 0-7, anim   s    {a, u, r}            players coming into view / moving / leaving
 //   ap   {lk, ly, lv, ttl, gd}  look / level / title / guild    a: [id, nm, ap, x, z, d, a]   u: [id, x, z, d, a]   r: [id]
-//   chat {c, m, to}  c 0 nearby · 1 whole realm · 2 whisper    chat {c, n, m, to}
+//   chat {c, m, to}  c 0 nearby · 1 whole realm · 2 whisper · 3 party    chat {c, n, m, to}
+//   pty  {k, ...}    the party: src/party.js                   pty  {k, ...}
 //   ping {c}                                                 cnt  {n}   pong {c}   err {c}   bye {c}
 const { encode, decode } = require('./codec');
 const { Bucket } = require('./ratelimit');
 const { Wild } = require('./wild'), { BossState } = require('./bossstate');
 const { Terrain } = require('./terrain');
 const PVP = require('./pvp');
+const { Party } = require('./party');
 const E = require('./econ');
 const R = require('../shared/rules');
 
@@ -97,7 +99,7 @@ class Live {
     if (db && db.d) { try { db.d.exec('CREATE TABLE IF NOT EXISTS char_pos (cid TEXT PRIMARY KEY, x INTEGER NOT NULL, z INTEGER NOT NULL)'); this.posQ = { get: db.d.prepare('SELECT x, z FROM char_pos WHERE cid = ?'), set: db.d.prepare('INSERT INTO char_pos (cid, x, z) VALUES (?, ?, ?) ON CONFLICT (cid) DO UPDATE SET x = excluded.x, z = excluded.z') }; } catch (e) { console.error('[live] positions are not kept:', e.message); } }   /* where each character was last seen, kept over a restart */ this.bossSt = null; if (db && db.d) { try { this.bossSt = new BossState(db); } catch (e) { console.error('[live] boss times are not kept:', e.message); } }
     this.realms = new Map(); this.byAcc = new Map(); this.byName = new Map(); this.all = new Set(); this.nextId = 1; this.slots = []; this.nSl = 0; this.tk = 0;
     this.stats = { joins: 0, msgs: 0, chat: 0, out: 0 };
-    this.pvp = PVP.settings(cfg); this.pur = new Map(); this.R = Math.random; this.gidOf = null; this.onFall = null;   /* player against player and 성향 (pvp.js); pur: cid -> until when the name is purple */
+    this.pvp = PVP.settings(cfg); this.pur = new Map(); this.R = Math.random; this.party = new Party(this); this.gidOf = null; this.onFall = null;   /* player against player and 성향 (pvp.js); pur: cid -> until when the name is purple */
     this.tickT = setInterval(() => this.tick(), 100); this.tickT.unref && this.tickT.unref();
     this.cntT = setInterval(() => this.counts(), 10000); this.cntT.unref && this.cntT.unref();
   }
@@ -105,9 +107,14 @@ class Live {
   posOf(cid) { for (const p of this.all) if (p.id && p.cid === cid) return [p.x / 100, p.z / 100]; return null; }
   // one jump to a place the hero had remembered (op tmgo): false if nobody can stand there
   jumpTo(cid, x, z) { const T = this.terrain, p = [...this.all].find(q => q.id && q.cid === cid); if (!p || p.dead || T && (T.blocked(x, z, 0.05) || T.lockLv && T.locked(x, z))) return false; p.go = { x, z, t: Date.now() / 1000 + 6 }; return true; }
-  realm(id) { let r = this.realms.get(id); if (!r) this.realms.set(id, r = new Realm(id, this.terrain && this.tickets ? new Wild(this.terrain, { ticket: (cid, k) => this.onKill(id, cid, k), ...(this.bossSt ? { salt: this.bossSt.salt(id), bossT: this.bossSt.all(id), openT: this.bossSt.opened(id), onBossDown: (type, t) => this.bossSt.set(id, type, t) } : {}), onBoss: (type, ev) => { if (this.rec) this.rec.boss(id, type, ev); } }) : null)); return r; }
+  realm(id) { let r = this.realms.get(id); if (!r) this.realms.set(id, r = new Realm(id, this.terrain && this.tickets ? new Wild(this.terrain, { ticket: (cid, k) => this.onKill(id, cid, k), side: cid => this.party.side(cid), ...(this.bossSt ? { salt: this.bossSt.salt(id), bossT: this.bossSt.all(id), openT: this.bossSt.opened(id), onBossDown: (type, t) => this.bossSt.set(id, type, t) } : {}), onBoss: (type, ev) => { if (this.rec) this.rec.boss(id, type, ev); } }) : null)); return r; }
   // the top damage dealer of a monster that died gets a ticket for its kill op
-  onKill(srv, cid, k) { const tk = this.tickets.add(cid, k), r = this.realms.get(srv), p = r && [...r.ps.values()].find(q => q.cid === cid); if (p) this.send(p, { t: 'kill', id: k.id, tk, ty: k.t, e: k.e, x: k.x, z: k.z }); }
+  // in a party (not for a boss: there each one's own part counts) everyone near gets a ticket for their part of the EXP (sh); the one who earned it also rolls the spoils, for all of them (pt)
+  onKill(srv, cid, k) { const S = k.rd ? null : this.party.split(srv, cid, k); if (!S) return this.killTo(srv, cid, k);
+    for (const m of S.L) this.killTo(srv, m.cid, Object.assign({}, k, { sh: m.sh, n: S.L.length }, m.cid === cid ? { pt: { md: S.md, L: S.L.map(o => o.cid) } } : { ps: 1 }), m.p); }
+  killTo(srv, cid, k, p) { const tk = this.tickets.add(cid, k), r = this.realms.get(srv); if (!p) p = r && [...r.ps.values()].find(q => q.cid === cid); if (p) this.send(p, { t: 'kill', id: k.id, tk, ty: k.t, e: k.e, x: k.x, z: k.z, ps: k.ps }); }
+  // to one character, wherever they are in the world (false: not here)
+  tell(cid, o) { for (const p of this.all) if (p.id && p.cid === cid) { if (o) this.send(p, o); return true; } return false; }
   // the most one hit may take (a bound, not the damage roll): level, weapon and its enchant, with room for skills and criticals
   capOf(row) { let d = {}; try { d = JSON.parse(row.data); } catch (e) {} const lv = Math.max(1, row.lv | 0), w = d.eq && d.eq.wpn, en = w ? Math.max(0, w.en | 0) : 0, mage = /^mage/.test(row.ch);
     const skl = new Set(); if (d.skl && typeof d.skl === 'object') for (const k in d.skl) if (d.skl[k]) skl.add(k);
@@ -165,6 +172,7 @@ class Live {
     if (m.t === 'h') return this.hits(p, m, now);
     if (m.t === 'ph') return this.pvpHit(p, m, now);
     if (m.t === 'pt') return this.petsOf(p, m, now);
+    if (m.t === 'pty') return this.party.msg(p, m, now);
     if (m.t === 'tp') return this.tpAsk(p, m, now);
     // a skill was cast: those who see the caster are told which and where, in their next snapshot (the look only: no numbers,
     // what it hits is judged as before). At most a few a second each; the point must be near the caster.
@@ -287,6 +295,7 @@ class Live {
     if ((p.lvS || 1) < S.minLv) return 'low'; if ((q.lvS || 1) < S.minLv) return 'guard'; const px = p.x / 100, pz = p.z / 100, qx = q.x / 100, qz = q.z / 100;
     if (Math.hypot(px - qx, pz - qz) > S.range) return 'far'; if (this.inTown(px, pz) || this.inTown(qx, qz)) return 'safe';
     if (this.gidOf) { const g = this.gidOf(p.cid); if (g && g === this.gidOf(q.cid)) return 'guild'; }
+    if (this.party.side(p.cid) === this.party.side(q.cid)) return 'party';
     if (this.terrain && this.terrain.clearLine && !this.terrain.clearLine(px, pz, qx, qz, 0.2)) return 'wall'; return null; }
   // ph {L: [[player id, damage], ...]}: each blow names its target. The damage is bounded as a blow on a monster is (the one-hit bound of the saved
   // weapon and level, the same budget a second), then the defender's dodge and damage reduction as the server holds them. HP is the server's count (hpE)
@@ -335,12 +344,13 @@ class Live {
     { p.morS = null; const c = this.capSet(p, row); p.def.lv = c.lv; p.capT = Date.now(); }
     p.realm.ps.set(p.id, p); p.realm.place(p); this.byAcc.set(acc, p); this.byName.set(row.srv + ':' + row.nm.toLowerCase(), p); this.stats.joins++; if (this.rec) this.rec.sessStart(p.cid, row.srv, p.ip);
     this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0 }); if (moved) this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 });
+    this.party.back(p);
   }
 
   leave(p) {
     if (!this.all.delete(p)) return; clearTimeout(p.helloT); if (!p.id) return;
     if (this.rec) this.rec.sessEnd(p.cid);
-    const r = p.realm; r.ps.delete(p.id); r.unplace(p); this.lastPos.set(p.cid, [p.x, p.z]); if (this.posQ) { try { this.posQ.set.run(p.cid, Math.round(p.x), Math.round(p.z)); } catch (e) {} } if (this.lastPos.size > 50000) this.lastPos.delete(this.lastPos.keys().next().value);
+    this.party.gone(p, Date.now() / 1000); const r = p.realm; r.ps.delete(p.id); r.unplace(p); this.lastPos.set(p.cid, [p.x, p.z]); if (this.posQ) { try { this.posQ.set.run(p.cid, Math.round(p.x), Math.round(p.z)); } catch (e) {} } if (this.lastPos.size > 50000) this.lastPos.delete(this.lastPos.keys().next().value);
     if (this.byAcc.get(p.acc) === p) this.byAcc.delete(p.acc);
     const k = r.id + ':' + p.nm.toLowerCase(); if (this.byName.get(k) === p) this.byName.delete(k);
     this.slots.push(p.sl); for (const q of r.ps.values()) if (p.sl << 2 < q.sn.length && q.sn[p.sl << 2] === p.id) q.sn[p.sl << 2] = 0; for (const q of r.ps.values()) if (q.seen.delete(p.id)) (q.gone || (q.gone = [])).push(p.id);
@@ -349,7 +359,7 @@ class Live {
   chat(p, m, now) {
     const text = typeof m.m === 'string' ? m.m.replace(CHAT_CTRL, '').trim().slice(0, CHAT_MAX) : '';
     if (!text) return this.err(p, 'bad_args');
-    const c = m.c === 1 || m.c === 2 ? m.c : 0;
+    const c = m.c === 1 || m.c === 2 || m.c === 3 ? m.c : 0, mates = c === 3 ? this.party.mates(p) : null; if (c === 3 && !mates) return this.err(p, 'no_party');
     if (text === p.lastChat && c !== 2) return this.err(p, 'flood');
     if (!p.chat.take(now) || (c === 1 && !p.shout.take(now))) return this.err(p, c === 1 ? 'shout' : 'flood');
     p.lastChat = text; this.stats.chat++;
@@ -358,14 +368,14 @@ class Live {
       if (!q) return this.err(p, 'no_target');
       const o = { t: 'chat', c: 2, n: p.nm, to: q.nm, m: text }; this.send(q, o); if (q !== p) this.send(p, o); return;
     }
-    const o = { t: 'chat', c, n: p.nm, m: text };
+    const o = { t: 'chat', c, n: p.nm, m: text }; if (mates) { for (const q of mates) this.send(q, o); return; }
     if (c === 1) { for (const q of p.realm.ps.values()) this.send(q, o); return; }
     this.send(p, o); for (const q of p.realm.near(p, SAY_R, SAY_R)) this.send(q, o);
   }
 
   // 10 Hz: each client gets who came into its view, who moved, who left
   tick() {
-    this.tk++;
+    this.tk++; if (this.tk % 5 === 0) this.party.tick(Date.now() / 1000);
     for (const r of this.realms.values()) { if (!r.wild || !r.ps.size) continue; const ps = [...r.ps.values()];
       for (const p of ps) if ((p.id + this.tk) % 50 === 0) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* each player once every 5 s, spread over the ticks instead of everyone in one */
       const now = Date.now() / 1000;

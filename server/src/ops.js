@@ -13,7 +13,7 @@ const DROP_LIFE = 300e3, ROLLED = 1800e3, PRIO = 30e3, PICK_R = 6, { bossAt } = 
 function bucket(sv, k, rate, burst, cost, now) { const b = sv[k] || (sv[k] = { v: burst, t: now }); b.v = Math.min(burst, b.v + (now - b.t) / 1000 * rate); b.t = now; if (b.v < cost) return false; b.v -= cost; return true; }
 
 class Ops {
-  constructor({ where, R, now, tickets, weekly, tune, skc }) { this.weekly = weekly || null; this.tune = tune || null; this.skc = skc || null; this.where = where; this.tickets = tickets || null; this.R = R || Math.random; this.now = now || Date.now; this.drops = new Map(); this.ground = new Map(); this.pvp = PVP.settings(process.env); this.raidLoot = new Map(); this.onGround = null; this.boss = new Map(); this.did = 0; this.bossStore = null; }
+  constructor({ where, R, now, tickets, weekly, tune, skc }) { this.weekly = weekly || null; this.tune = tune || null; this.skc = skc || null; this.where = where; this.tickets = tickets || null; this.R = R || Math.random; this.now = now || Date.now; this.drops = new Map(); this.ground = new Map(); this.pvp = PVP.settings(process.env); this.raidLoot = new Map(); this.onGround = null; this.onParty = null; this.boss = new Map(); this.did = 0; this.bossStore = null; }
   // every ten minutes the drops of everyone who has gone are let go too: they used to stay for as long as the server ran
   dropsOf(cid) { const t0 = this.now(); if (!(t0 - this.swp < 600e3)) { this.swp = t0; for (const [c, m] of this.drops) { for (const [k, v] of m) if (t0 - v.t > DROP_LIFE) m.delete(k); if (!m.size) this.drops.delete(c); } }
     let m = this.drops.get(cid); if (!m) this.drops.set(cid, m = new Map()); const t = this.now(); for (const [k, v] of m) if (t - v.t > DROP_LIFE) m.delete(k); return m; }
@@ -31,7 +31,7 @@ class Ops {
       // stage 3: the monster lived on the server, which handed the top damage dealer a ticket for it; the ticket says what died where
       let tk = null; if (this.tickets) { tk = this.tickets.take(ctx.cid, k.tk); if (!tk) { out.push({ no: 'ticket' }); continue; } k.t = tk.t; k.e = tk.e; k.lv = 0; }
       const T = MT[k.t]; if (!T || T.name == null || /^pet/.test(k.t)) { out.push({ no: 'type' }); continue; }
-      if (tk) { if (!bucket(sv, 'kn', 10, 80, 1, now)) { out.push({ no: 'rate' }); continue; } x = tk.x; z = tk.z; }
+      if (tk) { if (!bucket(sv, 'kn', 10, 80, tk.n > 1 ? 1 / tk.n : 1, now)) { out.push({ no: 'rate' }); continue; } x = tk.x; z = tk.z; }
       else {
         if (ctx.pos && Math.hypot(ctx.pos[0] - x, ctx.pos[1] - z) > 60) { out.push({ no: 'far' }); continue; }
         if (this.where && !this.where.ok(k.t, x, z)) { out.push({ no: 'place' }); continue; }
@@ -40,20 +40,26 @@ class Ops {
       if (!tk && (E.GD.RAID || {})[k.t]) { out.push({ no: 'boss' }); continue; }   /* a boss is a fight for many, kept by the server's own count: there is no claiming one */
       if (T.boss && !tk) { const bk = ctx.srv + ':' + k.t; const B = this.bossStore; if ((this.boss.get(bk) || (B ? B.get('ops:' + ctx.srv, k.t) : 0) || 0) >= bossAt(k.t, now)) { out.push({ no: 'boss' }); continue; } this.boss.set(bk, now); if (B) B.set('ops:' + ctx.srv, k.t, now); }   // 한 번의 출몰에 한 번만: 잡은 뒤로 다음 출몰 시각이 지나야 한다
       const mlv = Math.max(T.lv - 3, Math.min(T.lv + 3, int(k.lv) || T.lv)), elite = !!k.e && !T.boss && (tk || bucket(sv, 'el', 0.02, 3, 1, now)), rw = elite ? 1.5 : 1, m = { type: k.t, elite, lv: T.lv, x, z };
-      sv.al = PVP.afterHunt(sv.al, T, this.pvp);   /* 성향: every monster killed is a step toward 라우풀 (pvp.js) */
-      const g = E.gainExp(d, Math.max(1, Math.round(num(T.exp) * rw * (T.tank || 1) * E.expMul(d.lv, mlv) * E.cbm(d, 'xp', now, ctx.glv))), a.pets); up += g.up;
+      const part = tk && tk.sh > 0 ? tk.sh : 1; sv.al = PVP.afterHunt(sv.al, T, this.pvp, part);   /* 성향: every monster killed is a step toward 라우풀 (pvp.js) */
+      const g = E.gainExp(d, Math.max(1, Math.round(num(T.exp) * rw * (T.tank || 1) * E.expMul(d.lv, mlv) * E.cbm(d, 'xp', now, ctx.glv) * part)), a.pets); up += g.up;
+      if (tk && tk.ps) { out.push({ exp: g.v, sh: g.sh, ps: 1, drops: [] }); continue; }   /* a party member's part of a kill someone else of the party earned: EXP alone. The kill itself (counts, spoils, guild) is that one's */
       const W = this.weekly, U = this.tune, K = this.skc, bkw = r => K && r[5] === 'B' ? K.weekMul(r[0]) : 1, wk = (W || U || K) && { p: W ? r => W.p(ctx.srv, r, T, now, (U ? U.mulFor(r, !!T.boss) : 1) * bkw(r)) : () => -1, got: W ? r => W.got(ctx.srv, r, T, now) : null, mul: U ? (r, boss) => U.mulFor(r, boss) : null,
         bk: K ? (id, boss) => K.chance(id, boss) : null, auto: K ? (t, R, boss) => K.roll(t, R, U ? U.mult(boss ? 'book_boss' : 'book_mob') : 1) : null }; if (W && !T.boss) W.count(ctx.srv, T, int(d.lv), now); if (ctx.st && !(tk && tk.rd)) ctx.st.kill(ctx.srv, k.t, now);   // 주간 몫: 종별 처치 수를 세고 이번 주 확률을 쓴다
       if (tk && tk.rd) { out.push({ exp: g.v, sh: g.sh, el: 0, drops: this.raidDrops(ctx, tk, m, T, d, wk, x, z, now) }); d.kills = int(d.kills) + 1; continue; }   /* a boss fought by many: the EXP is this one's, the spoils lie on the ground for all */
-      const [LT, jack] = E.loot(m, d, E.cbm(d, 'dr', now, 0), R, wk), [gold, jg] = E.goldRoll(m, T, jack, E.cbm(d, 'gd', now, 0), R), dm = this.dropsOf(ctx.cid), drops = [];
-      if (gold + jg > 0) { const id = ++this.did; dm.set(id, { id: 'gold', n: gold + jg, x, z, t: now }); drops.push({ d: id, id: 'gold', n: gold + jg, j: jg ? (jack >= 20 ? 2 : 1) : 0 }); }
-      for (const [id, n, e] of LT) { const di = ++this.did; dm.set(di, { id, n, e, x, z, t: now }); drops.push({ d: di, id, n, e }); if (ctx.st) ctx.st.drop(ctx.srv, ctx.cid, id, n, !!T.boss || !!T.dragon, k.t, now); }
+      const [LT, jack] = E.loot(m, d, E.cbm(d, 'dr', now, 0), R, wk), [gold, jg] = E.goldRoll(m, T, jack, E.cbm(d, 'gd', now, 0), R), drops = [], pt = this.sharers(tk, ctx), G = new Map();
+      /* each thing goes to one of those who share (pt: the party members near the kill), by lot; 루엔 in equal parts, what is left over to the one who earned it. Alone, or in a party that agreed so: all to that one */
+      const put = (cid, o, j) => { const di = ++this.did; this.dropsOf(cid).set(di, Object.assign({ x, z, t: now }, o)); const w = { d: di, id: o.id, n: o.n, e: o.e, j }; if (cid === ctx.cid) drops.push(w); else { if (!G.has(cid)) G.set(cid, []); G.get(cid).push(w); } };
+      if (gold + jg > 0) { const all = gold + jg, one = Math.floor(all / pt.length), j = jg ? (jack >= 20 ? 2 : 1) : 0; for (const c of pt) { const n = c === ctx.cid ? all - one * (pt.length - 1) : one; if (n > 0) put(c, { id: 'gold', n }, j); } }
+      for (const [id, n, e] of LT) { const c = pt.length > 1 ? pt[Math.floor(R() * pt.length) % pt.length] : ctx.cid; put(c, { id, n, e }); if (ctx.st) ctx.st.drop(ctx.srv, c, id, n, !!T.boss || !!T.dragon, k.t, now); }
+      for (const [c, L] of G) this.onParty(c, { t: 'pg', x, z, ty: k.t, el: elite ? 1 : 0, n: ctx.nm, L });
       if (ctx.st && (T.boss || T.dragon)) ctx.st.boss(ctx.srv, k.t, 'kill', ctx.cid, ctx.gid, LT.map(x => [x[0], x[1]]), now);
       d.kills = int(d.kills) + 1; this.qk(d, k.t, x, z);
       out.push({ exp: g.v, sh: g.sh, el: elite ? 1 : 0, drops });
     }
     return { r: { k: out, up } };
   }
+  // who gets something of this kill's spoils: the party members who were near it and are still in the world, when the party shares (md auto); else the one who earned it
+  sharers(tk, ctx) { const L = tk && tk.pt && tk.pt.md === 'auto' && this.onParty ? tk.pt.L.filter(c => c === ctx.cid || this.onParty(c, null)) : []; return L.length > 1 ? L : [ctx.cid]; }
   // hits on a training scarecrow (the first quest counts them); no EXP
   op_train(d, a) { const n = Math.min(20, int(a.n)), now = this.now(); let c = 0; for (let i = 0; i < n; i++) if (bucket(d._sv, 'tr', 3, 20, 1, now)) { c++; this.qk(d, 'scare'); } return { r: { n: c } }; }
   // den [x, z, r]: a quest for a boss that shows only twice a day is also filled by the monsters killed around its den; the boss itself finishes it at once

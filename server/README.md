@@ -39,7 +39,9 @@ server/
   src/wild.js          the realm's monsters on /live: spawn sites, AI, hits, kill tickets (stage 3)
   src/terrain.js       world ground for them: town grid + world blocks, line of sight, A* paths, reach on foot
   src/png.js           small PNG reader (world blocks)
-  src/tickets.js       kill tickets handed to the top damage dealer, taken once by the kill op
+  src/tickets.js       kill tickets handed to the top damage dealer (in a party: a part for everyone near), taken once by the kill op
+  src/party.js         parties (pty on /live): invite, leave, put out, what is shared of a kill; kin / bond / allies for skills on friends
+  shared/party.json    every number of the party rules, sent to the client on entering
   tools/grid2bin.js    grid.png -> grid.bin (pure Node PNG decode; verified cell-for-cell against PIL)
   bots/bots.js         headless load-test clients
   test/*.test.js       node --test
