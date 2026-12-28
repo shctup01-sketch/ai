@@ -43,7 +43,7 @@ def main():
     if any(v != int(v) for v in (x0, z0)): bad.append('자리는 1 m에 맞아야 합니다')
     if bad: sys.exit('\n'.join(bad))
     a = ((a.astype(int) + 8) // 17 * 17).astype(np.uint8)        # sixteen steps are more than the eye tells apart once the heights have broken the edge, and pack to a third
-    bi0, bj0, bi1, bj1 = x0 // B, z0 // B, (x0 + a.shape[1] - 2) // B, (z0 + a.shape[0] - 2) // B; old = {k for k, v in WJ['blocks'].items() if len(v) > 2 and v[2] and v[2].get('gr') == ID}
+    bi0, bj0, bi1, bj1 = x0 // B, z0 // B, (x0 + a.shape[1] - 2) // B, (z0 + a.shape[0] - 2) // B; old = {k for k, v in WJ['blocks'].items() if len(v) > 2 and isinstance(v[2], dict) and v[2].get('gr') == ID}   # (dungeon.py writes its own name there)
     for k in (f'{i}_{j}' for j in range(bj0, bj1 + 1) for i in range(bi0, bi1 + 1)):
         if k in WJ['blocks'] and k not in old: sys.exit(f'{k}: 다른 땅이 있는 칸입니다')
     zone = 0

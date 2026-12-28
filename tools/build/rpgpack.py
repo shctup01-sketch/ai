@@ -5,7 +5,8 @@
 
 Two things a returning player pays for on every update, and a first visit on every map edge:
 1. Many small requests. Files that are always fetched together are joined into one pack (raw bytes back to back, no header):
-     world/g_K.webp d_K.png o_K.bin -> world/b_K.pak       (a 256 m block of the map or a dungeon floor: 3 -> 1; mixed ground: x_K, t_K for g_K)
+     world/g_K.webp d_K.png o_K.bin -> world/b_K.pak       (a 256 m block of the map or a dungeon floor: 3 -> 1; mixed ground: x_K, t_K for g_K;
+                                                                          with them the lift of standing things h_K and the masks of moving water wt_K_*, ws_K_*)
      world/m_*.webp                 -> world/m.pak         (the ground materials of the open country: 8 -> 1)
      chars/<id>/0..6.webp, w_<it>_0..6.webp -> chars/<id>/b.pak, w_<it>_.pak (a hero's body sheets; each worn item's layers: 0, standing, which
                                      everybody near is waited for with) and bx1.pak, w_<it>_x1.pak ... (the rest, a movement each)
@@ -31,11 +32,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 try: subprocess.run(['node', '--expose-internals', os.path.join(HERE, 'strip.js')] + [os.path.join(ROOT, f) for f in ('index.html', 'audio.js', 'codex.js', 'sw.js')], check=True, timeout=120)
 except Exception as e: print('::warning::comments stay in: %s' % e)
 
-W = os.path.join(ROOT, 'world')
+W = os.path.join(ROOT, 'world'); WATERS = sorted(f for f in os.listdir(W) if re.match(r'w[ts]_-?\d+_-?\d+_.*\.webp$', f))
 for f in sorted(os.listdir(W)):
     m = re.fullmatch(r'd_(-?\d+_-?\d+)\.png', f)
     if not m: continue
-    k = m.group(1); fs = ['world/g_%s.webp' % k, 'world/x_%s.webp' % k, 'world/t_%s.webp' % k, 'world/d_%s.png' % k, 'world/o_%s.bin' % k]
+    k = m.group(1); fs = ['world/g_%s.webp' % k, 'world/x_%s.webp' % k, 'world/t_%s.webp' % k, 'world/d_%s.png' % k, 'world/o_%s.bin' % k, 'world/h_%s.webp' % k] + ['world/' + w for w in WATERS if w[3:].startswith(k + '_')]
     groups['world/b_%s.pak' % k] = [x for x in fs if os.path.exists(os.path.join(ROOT, x))]
 # the ground materials: those of the open country (MAT0 in index.html) open the game, the others are asked for when a block of ground wants one of them
 MAT0 = ('soil', 'grass', 'sand', 'rock', 'water', 'farm', 'swamp', 'litter')
