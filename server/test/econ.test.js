@@ -45,7 +45,7 @@ test('PUT: value can go down, never up', async () => {
 test('kills are rolled on the server: EXP, levels, drops, pick-up; places and rates are checked', async () => {
   const T = await boot();
   try {
-    let r = await T.op('kill', { k: [{ t: 'w01', x: 0, z: 0 }] }); assert.equal(r.s, 200);
+    let r = await T.op('kill', { k: [{ t: 'w01', x: 306, z: 250 }] }); assert.equal(r.s, 200);
     const k = r.j.r.k[0]; assert.ok(k.exp >= 1, JSON.stringify(k)); assert.equal(r.j.g.exp, k.exp); assert.equal(r.j.g.kills, 1);
     r = await T.op('kill', { k: [{ t: 'w70', x: 0, z: 0 }] }); assert.equal(r.j.r.k[0].no, 'place', 'a Lv70 monster does not live in the starting town');
     r = await T.op('kill', { k: [{ t: 'nope', x: 0, z: 0 }] }); assert.equal(r.j.r.k[0].no, 'type');
@@ -57,7 +57,7 @@ test('kills are rolled on the server: EXP, levels, drops, pick-up; places and ra
     r = await T.op('pick', { d: [drops[0].d] }); assert.equal(r.j.r.got[0].no, 'gone', 'a drop is picked once');
     if (it.length) assert.ok(r.j.g.bag.length + Object.keys(r.j.g.eq).length > 0);
     // the kill-rate bucket: a flood of kills stops paying
-    let no = 0; for (let i = 0; i < 6; i++) { r = await T.op('kill', { k: Array.from({ length: 40 }, () => ({ t: 'w01', x: 0, z: 0 })) }); no += r.j.r.k.filter(x => x.no === 'rate').length; }
+    let no = 0; for (let i = 0; i < 6; i++) { r = await T.op('kill', { k: Array.from({ length: 40 }, () => ({ t: 'w01', x: 306, z: 250 })) }); no += r.j.r.k.filter(x => x.no === 'rate').length; }
     assert.ok(no > 0, 'rate limited');
   } finally { T.stop(); }
 });
@@ -237,7 +237,7 @@ test('혈맹: shared guild — create, join, attendance, donate, warehouse, shop
     r = await T.op('gbuy', { i: 0 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.r.gd.pt, 1000 - 60);
     r = await T.op('gnt', { t: '모두 환영' }); assert.equal(r.j.r.gd.nt, '모두 환영'); r = await op2('gnt', { t: 'x' }); assert.equal(r.j.err, 'lord');
     // hunting: kills feed the guild
-    const ex0 = (await op2('gme', {})).j.r.gd.ex; await op2('kill', { k: [{ t: 'w01', x: 0, z: 0 }, { t: 'w01', x: 0, z: 0 }] }); assert.ok((await op2('gme', {})).j.r.gd.ex > ex0);
+    const ex0 = (await op2('gme', {})).j.r.gd.ex; await op2('kill', { k: [{ t: 'w01', x: 306, z: 250 }, { t: 'w01', x: 306, z: 250 }] }); assert.ok((await op2('gme', {})).j.r.gd.ex > ex0);
     // the member leaves with their own deposits; the lord leaving dissolves it
     await op2('gput', { c: 'c_hp1' }).catch(() => {}); r = await op2('gleave', {}); assert.equal(r.j.r.gd, null);
     // leaving and coming back: a day's wait before asking again, and no second attendance that day
@@ -487,7 +487,7 @@ test('a character from the time of the quests comes in as before: what it was pa
   try {
     const row = T.db.char(T.cid), old = Object.assign(JSON.parse(row.data), { lv: 14, exp: 777, gold: 54321, pot: 88, qi: 7, qa: 1, qn: 12, qv: 4, qGoal: 25, _sv: { gs: 3, qn: 12 } }); T.db.saveChar(row.acc, T.cid, old);
     const d = await T.get(); assert.deepEqual([d.lv, d.exp, d.gold, d.pot, d.qi, d.qa, d.qn, d.qGoal], [14, 777, 54321, 88, 7, 1, 12, 25]);
-    let r = await T.op('kill', { k: [{ t: 'w06', x: 0, z: 0 }] }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.ok(!('qi' in r.j.g));
+    let r = await T.op('kill', { k: [{ t: 'w06', x: 198, z: 714 }] }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.ok(!('qi' in r.j.g));
     r = await T.op('quest', { qi: 7 }); assert.equal(r.j.err, 'bad_op');
     const n = await T.get(); Object.assign(n, { qi: 0, qa: 0, qn: 0, qGoal: 1 }); delete n.qv; await T.call('PUT', '/api/char/' + T.cid, { data: n }, T.tok);
     const s = JSON.parse(T.db.char(T.cid).data); assert.deepEqual([s.qi, s.qa, s.qn, s.qv, s.qGoal, s._sv.qn], [7, 1, 12, 4, 25, 12]); assert.equal(s.gold, 54321);

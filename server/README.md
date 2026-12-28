@@ -208,8 +208,8 @@ times a second, and each player gets the monsters within about a screen in the s
 Everything that creates value is rolled on the server: `src/econ.js` (the rules, ported from the client) and `src/ops.js`
 (the actions), served as `POST /api/op/:cid {op, a, data}`.
 
-- **Kills** (`kill`): with the live world's monsters (above) the kill is a ticket the server handed out. Otherwise (`WILD=0`, or no live server) the client reports which monster died where; the server checks the type lives near that spot
-  (`src/where.js`, from `rpg/world/world.json`), the player's live position (within 60 m, when connected to `/live`), a
+- **Kills** (`kill`): with the live world's monsters (above) the kill is a ticket the server handed out. Otherwise (`WILD=0`, or no live server) the client reports which monster died where; the server checks that the zone of that spot, or one
+  within 30 m of it, is one the type lives in (`src/where.js`, from the world blocks; the old town by its rectangle, bosses within 160 m of their lairs), the player's live position (within 60 m, when connected to `/live`), a
   kill-rate and monster-HP-per-second budget, boss cooldowns per realm, and an elite budget. EXP (level gap, buffs, druid pet
   share, level-ups, base skills), 루엔 and item drops are rolled here; drops get server ids.
 - **Pick-ups** (`pick`): only drops the server handed to this character, once, with bag room.

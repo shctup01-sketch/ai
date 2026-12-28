@@ -55,7 +55,7 @@ class Done {
 class Api {
   constructor({ cfg, db, ipOf, live, ops, stats, tune, skc }) { this.skc = skc || null;
     this.cfg = cfg; this.db = db; this.ipOf = ipOf; this.live = live || null; this.st = stats || null;
-    this.done = new Done(); this.weekly = new Weekly({ db }); this.ops = ops || new Ops({ where: cfg.NO_WHERE ? null : new Where(cfg.WORLD_JSON), tickets: live && live.tickets, weekly: this.weekly, tune, skc });
+    this.done = new Done(); this.weekly = new Weekly({ db }); this.ops = ops || new Ops({ where: cfg.NO_WHERE ? null : new Where(cfg.WORLD_JSON, live && live.terrain), tickets: live && live.tickets, weekly: this.weekly, tune, skc });
     if (live && !this.ops.onGround) this.ops.onGround = (srv, x, z, o) => live.around(srv, x, z, 45, o);
     if (live && live.tell && !this.ops.onParty) this.ops.onParty = (cid, o) => live.tell(cid, o);   // a party member's part of the spoils (null: only asks whether they are here)
     if (live) { live.gidOf = c => this.guild.gidOf(c); live.onFall = (srv, x, z, o) => this.ops.dropHere(srv, x, z, o); }   // player against player: one guild never fights itself; what a 카오틱 drops lies on the ground for anyone   // a boss's spoils on the ground, and their going, are shown to everyone near
