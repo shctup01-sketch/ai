@@ -3046,7 +3046,7 @@ const SKD = {
     { id: 'a_mark', job: 'r', lv: 50, n: '헌터즈 마크', k: '약화', mp0: 30, cd: 20, d: '대상이 15초간 받는 피해 +12%' },
     { id: 'a_wind', job: 'r', lv: 60, n: '윈드 워크', k: '강화', mp0: 60, cd: 30, sb: 20, d: '20초간 공격 속도 +20%, 이동 속도 +20%' },
     { id: 'a_reaper', job: 'r', lv: 70, n: '스틸 애로우', k: '강화', mp0: 0, cd: 5, sb: 300, hp: 50, ic: 'skill_a_steal', d: '생명력 50을 희생해 300초간 평타(기본 공격) 대미지의 20%만큼 MP를 흡수한다 (스킬 공격은 제외)' },
-    { id: 'n_thorn', job: 'd', lv: 1, gift: 1, mpx: 2, n: '쏜 랜스', k: '단일 공격', mp0: 2, cd: 2, d: '굵은 가시 창을 날려 꿰뚫는다. 땅 속성 · 2d6 + 5 + L/25 (주문력 1당 +10%). 자동 사냥에서 저절로 쓴다' },
+    { id: 'n_thorn', job: 'd', lv: 1, gift: 1, mpx: 2, n: '쏜 랜스', k: '단일 공격', mp0: 2, cd: 2, d: '굵은 가시 창을 날려 꿰뚫는다. 땅 속성 · 2d6 + 4 + L/25 (주문력 1당 +10%). 자동 사냥에서 저절로 쓴다' },
     { id: 'n_root', job: 'd', lv: 10, gift: 1, mpx: 10, n: '루트 스파이크', k: '단일 공격', mp0: 10, cd: 8, d: '땅이 갈라지고 뿌리가 솟아 꿰뚫는다. 땅 속성 · 3d6 + 2 + L/12 (주문력 1당 +10%), 2초 속박 (우두머리는 잠깐만). 자동 사냥에서 저절로 쓴다' },
     { id: 'n_heal', job: 'd', lv: 1, gift: 1, mpx: 20, n: '네이처 힐', k: '치유', mp0: 20, cd: 2, d: '고른 아군(파티원 · 혈맹원 · 다른 유저 · 소환수, 고르지 않았으면 자신)의 HP를 3d8 + L×2 회복 (주문력 1당 +3%)' },
     { id: 'n_wolf', job: 'd', lv: 5, gift: 1, n: '늑대 소환', k: '소환', mp0: 40, cd: 5, d: '늑대를 불러 함께 싸운다. 아기 늑대에서 시작해 자란다. 소환수도 주인이 얻는 만큼 경험치를 얻는다 (다시 쓰면 돌려보낸다)' },
@@ -3602,7 +3602,7 @@ function castSk(id, inR) { const st = SK[id], t0 = st ? st.t : 0, f0 = fx.length
     if (SKAT) { x = SKAT[0]; z = SKAT[1]; }
     const k = SKNET.indexOf(id); if (k >= 0) livSend({ t: 'sk', k, x: Math.round(x * 100), z: Math.round(z * 100) }); }
   return ok; }
-const OSK = { key: 'rpg_osk', v: 1, N: ['전부', '가볍게', '끄기'] }; try { const v = +localStorage.getItem(OSK.key); if (v === 0 || v === 2) OSK.v = v; } catch (e) { }
+const OSK = { key: 'rpg_osk', v: 1, N: ['전부', '가볍게', '끄기'] }; try { const v = localStorage.getItem(OSK.key); if (v === '0' || v === '2') OSK.v = +v; } catch (e) { }
 const SKI_AT = new Set(['n_thorn', 'n_root']);   /* what a druid casts at a monster: their summons go for it too */
 const ghN = () => { let n = 0; for (const o of SOBJ) if (o.g) n++; for (const o of fx) if (o.g) n++; return n; };
 function fxTier(e, x, z) { const T = P.target && !P.target.dead ? P.target : null; if (Math.hypot(x - P.x, z - P.z) < 2.5 || (T && Math.hypot(x - T.x, z - T.z) < 2.5)) return 0;
@@ -3750,11 +3750,11 @@ function updateSkills(dt) {
 // 힐·버프는 고른 아군(소환수 · 다른 유저, FT)에게 쓰고, 고르지 않았으면 자신에게 쓴다.
 // PETD: hp/at = [기본, 레벨당] · as 공격 간격(초) · mv 이동 속도 · ev 회피 · taunt 맞은 몬스터가 이 소환수를 노린다
 const PETD = {
-  wolf: { n: '늑대', sk: 'n_wolf', hp: [30, 14], at: [6, 0.055], as: 1.25, mv: 0.96, ev: 0.2, r: 0.3, d: '가장 빠르게 물어뜯는 사냥꾼 — 공격 속도가 가장 빠르다', ps: { n: '급소 물기', d: '1.8배로 물어뜯고 5초 동안 피를 흘리게 한다', c: 0.3, cd: 7 } },
+  wolf: { n: '늑대', sk: 'n_wolf', hp: [30, 14], at: [5.6, 0.05], as: 1.25, mv: 0.96, ev: 0.2, r: 0.3, d: '가장 빠르게 물어뜯는 사냥꾼 — 공격 속도가 가장 빠르다', ps: { n: '급소 물기', d: '1.8배로 물어뜯고 5초 동안 피를 흘리게 한다', c: 0.3, cd: 7 } },
   eagle: { n: '독수리', sk: 'n_eagle', hp: [22, 10], at: [0, 0], as: 3, mv: 1, ev: 0.5, crit: 0, r: 0.22, fly: 1, st: [2, 0.1], d: '피해를 주지 않는 마나 사냥꾼 — 3초마다 적의 마나를 반드시 낚아채 주인의 MP를 채운다 (우두머리에게서는 절반). 몬스터를 깨우거나 끌어오지 않는다' },
-  bear: { n: '곰', sk: 'n_bear', hp: [60, 24], at: [5.5, 0.07], as: 1.9, mv: 0.84, ev: 0.08, r: 0.45, taunt: 1, d: '몬스터의 공격을 대신 받아내는 든든한 방패', ps: { n: '대지 강타', d: '앞발로 땅을 내리쳐 주변 적을 때리고 1.5초 기절시키며 자신에게 끌어온다', c: 0.4, cd: 11 } },
+  bear: { n: '곰', sk: 'n_bear', hp: [60, 24], at: [5.2, 0.07], as: 1.9, mv: 0.84, ev: 0.08, r: 0.45, taunt: 1, d: '몬스터의 공격을 대신 받아내는 든든한 방패', ps: { n: '대지 강타', d: '앞발로 땅을 내리쳐 주변 적을 때리고 1.5초 기절시키며 자신에게 끌어온다', c: 0.4, cd: 11 } },
   lion: { n: '사자', sk: 'n_lion', hp: [45, 18], at: [5, 0.13], as: 1.5, mv: 0.9, ev: 0.18, r: 0.4, d: '가장 강한 일격을 가진 맹수의 왕', ps: { n: '왕의 포효', d: '포효와 함께 1.5배로 할퀴고, 10초 동안 주인과 모든 소환수의 대미지를 올린다', c: 0.45, cd: 16 } },
-  wman: { n: '늑대인간', sk: 'n_wform', spr: 'df_wolf', hp: [40, 15], at: [4.3, 0.1], as: 1.4, mv: 0.95, ev: 0.2, crit: 0.15, r: 0.35, d: '두 발로 서서 양 발톱을 휘두르는 싸움꾼 — 치명타가 잦다', ps: { n: '연속 할퀴기', d: '양 발톱으로 숨 쉴 틈 없이 두 번 할퀸다', c: 0.3, cd: 8 } },
+  wman: { n: '늑대인간', sk: 'n_wform', spr: 'df_wolf', hp: [40, 15], at: [3.7, 0.1], as: 1.4, mv: 0.95, ev: 0.2, crit: 0.15, r: 0.35, d: '두 발로 서서 양 발톱을 휘두르는 싸움꾼 — 치명타가 잦다', ps: { n: '연속 할퀴기', d: '양 발톱으로 숨 쉴 틈 없이 두 번 할퀸다', c: 0.3, cd: 8 } },
   bman: { n: '곰인간', sk: 'n_bform', spr: 'df_bear', hp: [70, 26], at: [5, 0.07], as: 2, mv: 0.86, ev: 0.08, r: 0.45, taunt: 1, d: '주인의 곁을 지키는 숲의 수호자 — 체력이 가장 많다', ps: { n: '수호', d: '주인의 체력이 80% 아래로 내려가면 8초 동안 주인이 받는 피해의 40%를 대신 받는다', c: 0.4, cd: 16 } } };
 /* 함께 부를 수 있는 소환수 수: 레벨을 따라 여섯까지 (서버도 같은 표로 막는다: GD.PETCAP) */
 const PCAP = [[5, 1], [20, 2], [30, 3], [45, 4], [55, 5], [65, 6]], petCap = lv => PCAP.reduce((n, q) => lv >= q[0] ? q[1] : n, 0), petNext = lv => (PCAP.find(q => q[0] > lv) || [0])[0];
@@ -3774,6 +3774,8 @@ function sumFit(p) { const D = PETD[p.sum], st = S.pets[p.sum], L = st.lv, gs = 
 function sumNew(k, quiet) { const D = PETD[k]; if (!S.pets[k]) S.pets[k] = { lv: 1, exp: 0 }; const a = Math.random() * 6.283;
   const p = { sum: k, kind: 'sum', type: 'pet_' + k, x: P.x + Math.cos(a) * 1.1, z: P.z + Math.sin(a) * 0.8, dir: P.dir, anim: 'idle', f: 0, t: 0, r: D.r, hp: 0, max: 0, hitT: 0, cool: 0.6, done: {}, sb: {}, dead: false, deadT: 0, spawnT: quiet ? 0 : 0.7, tg: null, lastHit: -99, scd: clock + 2, mp: null };
   sumFit(p); p.hp = p.max; SUM.push(p); if (!quiet) { natFx('n_sum', p); log(`${p.name}${p.stg ? '' : ' (Lv' + p.lv + ')'}을(를) 불렀습니다.`); } return p; }
+/* the pictures of the summons this druid can call are fetched ahead, one after another, so that they stand there as soon as they are called (memory lets them go again by itself, sweepMob) */
+if (DRU) [...Object.keys(PETD)].filter(k => S.skl && S.skl[PETD[k].sk]).forEach((k, i) => setTimeout(() => { const st = S.pets[k], id = PETD[k].spr || 'pet_' + k + (st && PSTG(st.lv) ? '_a' : '_b'); if (MOB && MOB[id] && !document.hidden) mobSh(id); }, 9000 + i * 1500));
 function sumSave() { S.sum = SUM.filter(p => !p.dead).map(p => p.sum); save(); }
 function sumOff(p, why) { const i = SUM.indexOf(p); if (i < 0) return; SUM.splice(i, 1); if (FT === p) FT = null; for (const m of mobs) if (m.tgp === p) m.tgp = null; addFx({ t: 'puff', x: p.x, z: p.z, life: 0.5, r: 0.5 }); if (why) log(why); }
 // an effect on any friend: the hero (me) or an entity it follows (ent), scaled to its body (hs)
@@ -3804,7 +3806,7 @@ function castNat(id, s, st, pay0, swing) { const pay = () => { pay0(); st.t = Ma
   if (id === 'n_thorn' || id === 'n_root') { let T = P.target && !P.target.dead ? P.target : null; if (!T) T = aimMob(); if (!T) { log('대상이 없습니다.'); return false; } P.target = T;
     if (Math.hypot(T.x - P.x, T.z - P.z) > 12 + (T.r || 0.3)) { if (AUTOQ) return false; P.wantSkill = id; P.engage = true; P.goal = null; return false; }
     P.dir = dirOf(T.x - P.x, T.z - P.z); pay(); swing(); const th = id === 'n_thorn';
-    const land = () => { if (T.dead || T.gone) return; const q = th ? mRoll(2, 6, 5 + S.lv / 25, 'earth') : mRoll(3, 6, 2 + S.lv / 12, 'earth');
+    const land = () => { if (T.dead || T.gone) return; const q = th ? mRoll(2, 6, 4 + S.lv / 25, 'earth') : mRoll(3, 6, 2 + S.lv / 12, 'earth');
       if (T.kind === 'pc') { T.hitT = 0.35; T.pvK = q.crit ? 'crit' : 'skill'; livSend({ t: 'ph', L: [[T.id, q.v]] }); return; }
       const h0 = T.hp; skHit(T, q, { magic: 1, el: 'earth', root: th ? 0 : 2, big: !th, col: '#d8c890' }); if (ST.mpls && T.hp < h0) P.mp = Math.min(ST.maxMp, P.mp + (h0 - Math.max(0, T.hp)) * ST.mpls / 100); };
     if (th) { SND.play('thorn', P.x, P.z); { const F = proj('thorn', T, 24, () => { thornHit(T, F && F.an); SND.play('thornhit', T.x, T.z); land(); }); } }
