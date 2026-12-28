@@ -7,12 +7,12 @@
 //                      clamped back to the stored copy wherever they went up. The only gains it lets through are the
 //                      client's own deterministic conversions: a skill book read (book gone → skill), a base skill reached by
 //                      level, the druid's gift skills, a buff scroll read (scroll gone → buff time).
-//   op(name, ...)      the actions that do create value, judged and rolled here: kill, pick, quest, buy, sell, enchant,
+//   op(name, ...)      the actions that do create value, judged and rolled here: kill, pick, buy, sell, enchant,
 //                      craft, bagx, cash charge / buy. Each runs on the stored character and returns what changed.
 //
 // The numbers come from shared/gamedata.json, dumped from the client by tools/gamedata.js, so both sides play by one table.
 const GD = require('../shared/gamedata.json');
-const { IT, MT, DROP, BOSSDROP, DPOOL, XDROP, CNT, NEED, PNEED, SKD, SKG, QD, KIT, RCP, SHOP_USE, CSP, CBOX, CDIA, CBL, BAGX, GOLDR, GOLDMAX, GPERK, GSHOP } = GD;
+const { IT, MT, DROP, BOSSDROP, DPOOL, XDROP, CNT, NEED, PNEED, SKD, SKG, KIT, RCP, SHOP_USE, CSP, CBOX, CDIA, CBL, BAGX, GOLDR, GOLDMAX, GPERK, GSHOP } = GD;
 
 // the dungeon a place belongs to ([key, name, first floor, last floor]), or null (as the client: dunOf)
 const dunOf = (x, z) => { if (!(z > 7000 && z < 9500)) return null; const f = Math.floor((Math.floor(x / 256) - 31) / 4); return (GD.DUNG || []).find(d => f >= d[2] && f <= d[3]) || null; };
@@ -52,6 +52,7 @@ const bagN = d => 40 + 8 * Math.min(BAGX.length, int(d.bx));
 const bagUsed = d => (d.bag || []).length;
 
 // ---- the guard
+const OLDQ = ['qi', 'qa', 'qn', 'qv', 'qGoal', 'qDone'];   // where a character stood in the quests the game had until V387
 const skOf = cls => SKD[cls] || [];
 function guard(prev, next, cash) {
   const fixed = [];
@@ -63,11 +64,8 @@ function guard(prev, next, cash) {
   if (!(num(next.gold) >= 0) || num(next.gold) > num(prev.gold)) { if (num(next.gold) !== num(prev.gold)) fixed.push('gold'); next.gold = prev.gold; }
   next.gold = int(next.gold);
   for (const k of ['bx', 'kills']) if (!(num(next[k]) >= 0) || num(next[k]) > num(prev[k])) next[k] = prev[k];
-  if (int(next.qi) !== int(prev.qi)) fixed.push('qi'); next.qi = int(prev.qi);   /* which quest one is at is the server's alone (the reward and the one-time move change it): a save can neither raise it nor lower it - going back one quest and taking its reward again, over and over, was nine times the EXP of hunting */
-  if (prev.qv != null) next.qv = prev.qv; else if (next.qv != null) next.qv = int(next.qv) >= 4 ? 4 : undefined;
-  if (!prev.qa && next.qa) next._sv.qn = 0;   /* a quest taken (or another quest than before): its count starts at nothing, whatever an older quest left behind */
+  for (const k of OLDQ) if (prev[k] === undefined) delete next[k]; else next[k] = prev[k];   /* the old quests are gone: how far one had come stays in the save exactly as it was, and nothing reads it (docs/quests.md) */
   if (num(next.cbl) > num(prev.cbl)) { next.cbl = prev.cbl; fixed.push('cbl'); }
-  if (num(next.qGoal) !== num(prev.qGoal)) next.qGoal = prev.qGoal;
   for (const k of ['cb', 'cdf', 'tpm']) next[k] = prev[k];   /* tpm: the places remembered for the blessed teleport scroll are the server's (ops tmset, tmdel, tmgo) */
   if (JSON.stringify(next.cbw || null) !== JSON.stringify(prev.cbw || null)) next.cbw = prev.cbw;
   // items: whatever is more than the stored copy had goes away again (from the bag first, then the equipment)
@@ -163,8 +161,8 @@ function fresh(data, ch) {
   const cls = clsOf(ch), kit = tagOf(ch) === 'druid' ? 'druid' : cls, d = JSON.parse(JSON.stringify(GD.S0));
   for (const k of ['nm', 'ch', 'acc', 'srv', 'ct', 'st']) if (data[k] !== undefined) d[k] = data[k];
   d.eq = {}; for (const s in KIT[kit] || {}) d.eq[s] = { id: KIT[kit][s], en: 0 }; d.kit = { [kit]: 1 }; d.eqc = cls; d.bag = []; delete d.en; delete d.off;
-  d.skl = {}; d.lv = 1; d.job = jobOf(ch, null); baseLearn(d); d._sv = { gs: 0 }; d.qv = 4;   /* on the present quest line from the start (legacy.js moves only those from before it) */
+  d.skl = {}; d.lv = 1; d.job = jobOf(ch, null); baseLearn(d); d._sv = { gs: 0 };
   return d;
 }
 
-module.exports = { dunOf, baseLearn, GD, IT, MT, QD, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP, items, have, take, give, gkey, ikey, bagN, bagUsed, cGet, cSet, guard, gainExp, cbm, expMul, goldRoll, loot, canWear, swordOnly, fresh, clsOf, tagOf, jobOf, num, int, need, LV_CAP, DAY };
+module.exports = { dunOf, baseLearn, GD, IT, MT, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP, items, have, take, give, gkey, ikey, bagN, bagUsed, cGet, cSet, guard, gainExp, cbm, expMul, goldRoll, loot, canWear, swordOnly, fresh, clsOf, tagOf, jobOf, num, int, need, LV_CAP, DAY };

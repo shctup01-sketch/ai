@@ -98,7 +98,7 @@ Every key except `t` and `tk` (server tick number) is optional.
 | `["gold", n]` | *private*: 루엔 gained (auto-pickup) |
 | `["exp", n]` | *private*: exp gained (after level-difference scaling) |
 | `["item", itemId, n]` | *private*: item into your inventory (`pot`, `scrA`, `scrW`, `courage`, `hunter`, `wisdom`, `haste`) |
-| `["kill", mobType]` | *private*: you own a kill of this type (quest counters) |
+| `["kill", mobType]` | *private*: you own a kill of this type |
 | `["buy", itemId, n, cost]` | *private*: purchase done |
 
 **`me`**: your private values that changed: `hp mp mhp mmp lv exp need gold spd aint` (numbers),
@@ -140,4 +140,3 @@ continue from it. Sent on invalid moves and on revive.
 4. Replace local mob spawning with snapshot entities; interpolate positions between snapshots (100 ms).
 5. When a swing/skill starts send `atk` / `sk`; show damage numbers from `ev` `h`/`m` instead of local rolls.
 6. Potions: send `use`; HP comes back via `me`.
-7. Quests: count `["kill", type]` events.

@@ -93,7 +93,7 @@ with the design-doc table on top (all in `shared/rules.js`):
 - **Movement**: client-reported, validated by a distance budget (speed x 1.15, 0.3 m slack, <= 1 s banked) and the
   same collision grid (body check with 0.9 x radius + centre-line wall check); violations get `fix`.
 
-Not (yet) server-side: entity-entity bumping, NPC dialogue, quests (count `kill` events client-side),
+Not (yet) server-side: entity-entity bumping, NPC dialogue,
 enchanting (profiles store `en`; add an `en` message when needed), PvP, party exp share.
 
 ## Architecture and scaling path
@@ -211,8 +211,6 @@ Everything that creates value is rolled on the server: `src/econ.js` (the rules,
   kill-rate and monster-HP-per-second budget, boss cooldowns per realm, and an elite budget. EXP (level gap, buffs, druid pet
   share, level-ups, base skills), 루엔 and item drops are rolled here; drops get server ids.
 - **Pick-ups** (`pick`): only drops the server handed to this character, once, with bag room.
-- **Quest rewards** (`quest`): paid once, only when the server's own kill count for the quest is reached; `train` counts
-  scarecrow hits for the first quest.
 - **Shop** (`buy` / `sell`), **enchanting** (`enchant`), **crafting** (`craft`), **bag expansion** (`bagx`).
 - **Cash**: the balance lives on the account (`accounts.cash`); `cbuy` spends it in the cash shop. `cpay` charges it with test
   payments only when `CASH_TEST=1` is set (off by default; the install script writes `CASH_TEST=0`).
@@ -246,7 +244,7 @@ Everything that creates value is rolled on the server: `src/econ.js` (the rules,
   Boards and sessions live in memory (a restart only cancels open trades).
 - A new character starts from the server's starting state, whatever the client sent.
 
-`shared/gamedata.json` is the client's own tables (monsters, drop tables, items, skills, quests, recipes, cash shop), dumped
+`shared/gamedata.json` is the client's own tables (monsters, drop tables, items, skills, recipes, cash shop), dumped
 by `node tools/gamedata.js` (Playwright). Re-run it after changing those tables in `rpg/index.html`.
 
 Not on the server yet: monster HP, movement and damage still run on the client (the server bounds what a kill can be worth,
