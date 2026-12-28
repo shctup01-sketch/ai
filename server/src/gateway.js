@@ -43,7 +43,11 @@ class Gateway {
 
   listen() { return new Promise(ok => this.http.listen(this.cfg.PORT, this.cfg.HOST, ok)); }
 
+  // whatever goes wrong while one request is answered is that request's alone: it gets a 500 and the server goes on. Only this one call is guarded; errors anywhere else still show themselves
   onHttp(req, res) {
+    try { this.answer(req, res); } catch (e) { console.error('[http]', req.method, e); if (res.headersSent) return res.destroy(); res.writeHead(500, { 'content-type': 'text/plain' }); res.end('error'); }
+  }
+  answer(req, res) {
     if (this.api && this.api.handle(req, res)) return;
     if (this.admin && this.admin.handle(req, res)) return;   // the control room: answers only when ADMIN_ENABLE=1
     const url = (req.url || '/').split('?')[0];
@@ -73,6 +77,7 @@ class Gateway {
   }
 
   onUpgrade(req, sock, head) {
+    sock.on('error', () => {});   /* one who goes away before the answer */
     const reject = code => { sock.write(`HTTP/1.1 ${code}\r\nConnection: close\r\n\r\n`); sock.destroy(); };
     const path = (req.url || '').split('?')[0];
     if (path !== '/ws' && !(path === '/live' && this.live)) return reject('404 Not Found');

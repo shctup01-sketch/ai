@@ -104,11 +104,13 @@ class Api {
 
   // returns true when it handled the request
   handle(req, res) {
-    const url = new URL(req.url || '/', 'http://x'), p = url.pathname;
+    let url; try { url = new URL(req.url || '/', 'http://x'); } catch (e) { this.send(res, 400, { err: 'bad_url' }); return true; }   /* an address nobody can read */
+    const p = url.pathname;
     if (!p.startsWith('/api/')) return false;
     this.cors(req, res);
     if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return true; }
     this.route(req, res, p, url).catch(e => {
+      if (res.headersSent) { console.error('[api]', req.method, p, e); return res.destroy(); }   /* the answer had begun: there is no second one */
       if (e && e.code >= 400 && e.code < 500) return this.send(res, e.code, { err: e.code === 413 ? 'too_big' : e.code === 401 ? 'auth' : 'bad_json' });
       console.error('[api]', req.method, p, e); this.send(res, 500, { err: 'server' });
     });
