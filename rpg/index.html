@@ -8064,12 +8064,16 @@ function gMakeUpd() { const m = GATE.mk, id = gChId(m.cls, m.sex), cl = CLS[m.cl
 function gArt(el, src) { const im = gq(el).querySelector('img'), u = src ? AV(src) : ''; if (im.dataset.u === u) return; im.dataset.u = u; im.classList.remove('on'); if (!u) { im.removeAttribute('src'); return; } im.onload = () => im.classList.add('on'); im.src = u; }
 function gToast(t) { const e = document.createElement('div'); e.className = 'gmsg ok'; e.style.cssText = 'position:absolute;left:50%;bottom:20%;transform:translateX(-50%);z-index:7;padding:10px 18px;background:rgba(10,8,6,.92);border:1px solid #8a6a3c;font-size:13px;white-space:nowrap;pointer-events:none;transition:opacity .5s'; e.textContent = t; gq('gate').appendChild(e); setTimeout(() => { e.style.opacity = 0; }, 2600); setTimeout(() => e.remove(), 3200); }
 // a remembered login: offline straight on; online the account and its characters are fetched again first (another device may have played)
-async function gResume() { if (!ONL) return gAfterLogin(); if (!ONL.tok()) { gLogout(); gForm(false); return gMsg('gMsg', '다시 로그인해 주세요.'); }
-  gForm(false); gMsg('gMsg', '서버에서 계정을 불러오는 중…', 1); const r = await ONL.me();
+const gIdle = tk => GATE.scr === 'gTitle' && ONL.tok() === tk && !gq('gPw').value && gq('gReg').style.display === 'none';   /* still on the login form, nothing typed */
+async function gResume(q) { if (!ONL) return gAfterLogin(); if (!ONL.tok()) { gLogout(); gForm(false); return gMsg('gMsg', '다시 로그인해 주세요.'); }
+  if (!q) { gForm(false); gMsg('gMsg', '서버에서 계정을 불러오는 중…', 1); } const r = await ONL.me(); if (q && !gIdle(q)) return;
   if (r === 1) { gMsg('gMsg', ''); return gAfterLogin(); }
   if (r === 401) { gLogout(); gForm(false); return gMsg('gMsg', '로그인이 만료되었어요. 다시 로그인해 주세요.'); }
   if (r === 403) { gLogout(); gForm(false); return gMsg('gMsg', TRI.err.test_over); }
-  gMsg('gMsg', '서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.'); }
+  /* no answer (the server is being changed for a new version, or the line is out): the login is still good, so it is asked again by itself until it answers - not a form that wants the password typed again.
+     Someone who starts to type, or signs in, is left alone */
+  gMsg('gMsg', '서버에 연결하는 중이에요. 연결되면 바로 이어서 들어가요.'); const tk = ONL.tok(); clearTimeout(GATE.rsT);
+  GATE.rsT = setTimeout(() => { if (gIdle(tk)) gResume(tk); }, r === 429 ? 9000 : 4000 + Math.random() * 2000); }
 const gNetErr = r => r.s === 0 ? '서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.' : r.j.err === 'slow_down' ? '요청이 너무 잦아요. 잠시 뒤에 다시 해 주세요.'
   : r.j.err === 'locked' ? `비밀번호를 여러 번 틀려 잠시 잠겼어요. ${r.j.wait || 60}초 뒤에 다시 해 주세요.` : '서버 오류가 났어요. 잠시 뒤에 다시 시도해 주세요.';
 function gLogout() { if (ONL) ONL.logout(); ACC.setSess(null); ACC.setAuto(null); GATE.s = null; gq('gPw').value = ''; gHide(); gMsg('gMsg', ''); gShow('gTitle'); gForm(false); }
