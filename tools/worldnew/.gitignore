@@ -1,0 +1,8 @@
+*.npz
+*.pkl
+__pycache__/
+*_relief.png
+scene/*.png
+scene/a?.json
+scene/b?.json
+scene/c?.json
