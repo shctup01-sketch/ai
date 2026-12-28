@@ -18,7 +18,7 @@ test('master account: skills and gear on every character, once, and only there',
     // one already in the game when the account became the owner's: the next save's answer brings the skills and gear, and what it wore is in the bag
     { const c = db.createChar('boss01', 'draen', 'knight_f', '먼저온이', E.fresh({ acc: 'boss01', srv: 'draen', nm: '먼저온이', ch: 'knight_f', st: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, }, 'knight_f'), 6), d0 = JSON.parse(db.char(c.cid).data); d0.lv = 5; db.saveChar('boss01', c.cid, d0);
       const r = await call('PUT', '/api/char/' + c.cid, { data: Object.assign({}, d0, { px: 12 }) }, A); assert.ok(r.g && r.g.skl.s2, JSON.stringify(r).slice(0, 200)); assert.equal(r.g.eq.wpn.id, 'sw_dk'); assert.ok(r.g.bag.some(b => b.id === 'sw_app')); assert.equal(JSON.parse(db.char(c.cid).data).px, 12);
-      const g1 = JSON.parse(db.char(c.cid).data).gs, r2 = await call('PUT', '/api/char/' + c.cid, { data: Object.assign({}, d0, r.g) }, A); assert.ok(!r2.g, 'given once'); assert.equal(JSON.parse(db.char(c.cid).data).gs, g1); await call('DELETE', '/api/char/' + c.cid, null, A); }
+      const g1 = JSON.parse(db.char(c.cid).data).gs, r2 = await call('PUT', '/api/char/' + c.cid, { data: Object.assign({}, d0, r.g) }, A); assert.ok(!r2.g, 'given once'); assert.equal(JSON.parse(db.char(c.cid).data).gs, g1); db.deleteChar(db.char(c.cid).acc, c.cid); }
     
     const L = await all(A); assert.equal(L.length, 4);
     for (const d of L) { const cls = E.clsOf(d.ch), job = E.jobOf(d.ch, d.job); for (const s of E.GD.SKD[cls]) if (!s.job || s.job === job) assert.ok(d.skl[s.id], d.ch + ' ' + s.id);

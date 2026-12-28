@@ -55,13 +55,9 @@ test('level cap 70: the one-year table to Lv50 and the long road after it, exp p
   api.close(); db.close();
 });
 
-test('no boss quests: the quest line has none, and a saved character that was at the old boss quest or the repeatable one goes on from the first new quest', () => {
-  const { GD } = require('../src/econ'); assert.equal(GD.QD.filter(q => q.den || (E.MT[q.ev] && E.MT[q.ev].boss)).length, 0); assert.equal(GD.QD[3].t, '포자 날리는 골짜기');
+test('the clean-up at the start leaves the old quests\' marks in a save alone', () => {
   const db = new Db(':memory:'); db.d.prepare("INSERT INTO accounts (id, salt, hash, created) VALUES ('acc1', 'x', 'y', 1)").run();
-  const put = (cid, D) => db.d.prepare("INSERT INTO chars (cid, acc, srv, nm, nm_l, ch, lv, data, created, updated) VALUES (?, 'acc1', 'draen', ?, ?, 'knight_m', 20, ?, 1, 1)").run(cid, cid, cid, JSON.stringify(Object.assign({ lv: 20, exp: 0, gold: 5, bag: [], eq: {} }, D)));
-  put('a', { qi: 3, qa: 1, qn: 7, _sv: { gs: 1, qn: 7 } }); put('b', { qi: 4, qa: 1, qn: 3, qGoal: 35 }); put('c', { qi: 2, qa: 1, qn: 5, _sv: { gs: 1, qn: 5 } }); put('d', { qi: 9, qa: 1, qn: 2, qv: 4 });
-  cleanup(db); const get = c => JSON.parse(db.char(c).data);
-  assert.deepEqual([get('a').qi, get('a').qa, get('a')._sv.qn], [3, 0, 0]); assert.deepEqual([get('b').qi, get('b').qa, get('b').gold], [3, 0, 5]); assert.deepEqual([get('c').qi, get('c').qa, get('c')._sv.qn], [2, 1, 5], 'an earlier quest goes on as it was');
-  assert.deepEqual([get('d').qi, get('d').qa], [9, 1], 'one already on the new line is left alone'); cleanup(db); assert.equal(get('a').qi, 3); assert.equal(get('d').qi, 9);
-  db.close();
+  const put = (cid, D) => { const j = JSON.stringify(Object.assign({ lv: 20, exp: 0, gold: 5, bag: [], eq: {} }, D)); db.d.prepare("INSERT INTO chars (cid, acc, srv, nm, nm_l, ch, lv, data, created, updated) VALUES (?, 'acc1', 'draen', ?, ?, 'knight_m', 20, ?, 1, 1)").run(cid, cid, cid, j); return j; };
+  const a = put('a', { qi: 4, qa: 1, qn: 7, qGoal: 35, _sv: { gs: 1, qn: 7 } }), b = put('b', { qi: 9, qa: 1, qn: 2, qv: 4 }), c = put('c', {});
+  const out = cleanup(db); assert.equal(out.chars, 0); assert.deepEqual(['a', 'b', 'c'].map(k => db.char(k).data), [a, b, c]); db.close();
 });

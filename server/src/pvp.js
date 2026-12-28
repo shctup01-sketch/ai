@@ -3,7 +3,7 @@
 // purple or red, and what a fall costs. The client only says "I struck that player for so much" (ph) and draws what comes back.
 //
 //   who may fight      both Lv MIN_LV or above (the first levels neither strike nor are struck), both outside every town and
-//                      safe ground (by the server's own map), not in one guild, both standing. One target named per blow: nothing
+//                      safe ground (by the server's own map), not in one guild, both standing, not in one party. One target named per blow: nothing
 //                      splashes onto a player nobody named.
 //   성향               a number from -32767 (카오틱) to +32767 (라우풀), 0 at birth, kept with the character on the server.
 //                      Hunting monsters raises it; killing a player who did nothing lowers it at once below zero.
@@ -30,7 +30,7 @@ const status = (al, purT, now) => al < 0 ? 2 : purT > now ? 1 : 0;
 // what a kill does to the killer's 성향: only a victim who was neither 카오틱 nor 보라 costs anything
 const afterKill = (al, victimStatus, S) => victimStatus ? clampAl(al) : clampAl(Math.min(al, 0) - S.pkPen);
 // hunting: a monster's level (a boss: ten times) toward 라우풀
-const afterHunt = (al, T, S) => clampAl((+al || 0) + Math.max(1, Math.round((T.lv || 1) * (T.boss ? 10 : 1) * S.hunt)));
+const afterHunt = (al, T, S, part) => clampAl((+al || 0) + Math.max(1, Math.round((T.lv || 1) * (T.boss ? 10 : 1) * S.hunt * (part || 1))));   /* part: one's part of a kill shared by a party */
 // the chance that one who falls drops something: 카오틱 dropChaos (always), full 라우풀 never, between them dropLaw at 0 shrinking in a straight line to 0 at the top
 const dropChance = (al, S) => al < 0 ? S.dropChaos : al >= AL_MAX ? 0 : S.dropLaw * (1 - al / AL_MAX);
 // does the blow land, and for how much: the defender's dodge (EV, a percent) and damage reduction as the server holds them

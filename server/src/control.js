@@ -25,7 +25,7 @@ const LINES = [
   { key: 'mr', name: 'MR 방어구', goal: null } ];
 const REOPEN_MS = 3600e3;
 const HOURLY = [14300, 26100, 27200, 33000, 33000];   // 그 레벨대 자동사냥 한 시간 루엔 (구성안의 가정값): 큰 거래를 가리는 기준
-const IN_KINDS = { 'pick+': '사냥', 'sell+': '상점에 팔기', 'quest+': '퀘스트' }, OUT_KINDS = { 'buy-': '상점에서 사기', 'craft-': '제작 수수료', 'bagx-': '가방 넓히기', 'mkfee-': '거래소 수수료' };
+const IN_KINDS = { 'pick+': '사냥', 'sell+': '상점에 팔기', 'quest+': '예전 퀘스트' }, OUT_KINDS = { 'buy-': '상점에서 사기', 'craft-': '제작 수수료', 'bagx-': '가방 넓히기', 'mkfee-': '거래소 수수료' };
 const P2P = /^(mk|vd)/;   // 사람끼리 오간 루엔 (생긴 것도 사라진 것도 아님)
 
 class Control {
