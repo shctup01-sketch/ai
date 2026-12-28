@@ -5,7 +5,8 @@ const CELL = 8;
 // 벽의 긴 방향과, 겹친 곳이 그 방향의 어디쯤인지 (0 = 가운데, 1 = 끝)
 function along(P, c) { let L = 0, u = [1, 0]; const H = G.hull(P.flat()); for (let i = 0; i < H.length; i++) for (let j = i + 1; j < H.length; j++) { const l = Math.hypot(H[i][0] - H[j][0], H[i][1] - H[j][1]); if (l > L) { L = l; u = [(H[j][0] - H[i][0]) / l, (H[j][1] - H[i][1]) / l]; } } const pr = H.map(q => q[0] * u[0] + q[1] * u[1]), a = Math.min(...pr), b = Math.max(...pr); return Math.abs((c[0] * u[0] + c[1] * u[1] - (a + b) / 2) / ((b - a) / 2 || 1)); }
 
-function judge(a, b, o) {
+function judge(a, b, o) { const r = strict(a, b, o); return r[0] === 'bad' && a.q.dg && a.q.dg === b.q.dg && !r[1].includes('두 번') ? ['set', '한 묶음 안에서 ' + r[1]] : r; }   // 던전 묶음은 한 장면으로 만들어 잘라 낸 것이다: 벽에 기댄 기둥처럼 일부러 겹친 것이 많으니 사람이 눈으로 본다
+function strict(a, b, o) {
   const A = a.q, B = b.q, ta = R.TOL[A.q], tb = R.TOL[B.q], dt = Math.max(ta[0], tb[0]), at = Math.max(ta[1], tb[1]), ratio = o.area / Math.min(A.area * a.f * a.f, B.area * b.f * b.f); o.ratio = ratio;
   if (a.p === b.p && Math.hypot(a.x - b.x, a.z - b.z) < 0.1) return ['bad', '같은 물건이 같은 자리에 두 번'];
   if (o.depth <= dt || (o.area <= at && ratio < 0.5)) return ['ok', '닿기만 함'];
@@ -19,7 +20,7 @@ function overlaps(w, blocks, inside) {
   const L = []; for (const k of blocks) for (const t of w.things(k)) if (t.q.parts.length) L.push(t);
   const grid = new Map(), key = (i, j) => i * 100003 + j;
   L.forEach((t, n) => { t.P = null; const r = t.q.r * t.f; t.g = [Math.floor((t.x - r) / CELL), Math.floor((t.x + r) / CELL), Math.floor((t.z - r) / CELL), Math.floor((t.z + r) / CELL)]; for (let i = t.g[0]; i <= t.g[1]; i++) for (let j = t.g[2]; j <= t.g[3]; j++) { const q = key(i, j); let a = grid.get(q); if (!a) grid.set(q, a = []); a.push(n); } });
-  const out = [], count = { bad: 0, lean: 0, joint: 0, ok: 0 }; let pairs = 0;
+  const out = [], count = { bad: 0, set: 0, lean: 0, joint: 0, ok: 0 }; let pairs = 0;
   for (const [q, a] of grid) for (let u = 0; u < a.length; u++) for (let v = u + 1; v < a.length; v++) {
     const s = L[a[u]], t = L[a[v]], i0 = Math.max(s.g[0], t.g[0]), j0 = Math.max(s.g[2], t.g[2]); if (key(i0, j0) !== q) continue;        // 한 쌍은 한 번만
     if (Math.hypot(s.x - t.x, s.z - t.z) >= s.q.r * s.f + t.q.r * t.f) continue;
@@ -27,7 +28,7 @@ function overlaps(w, blocks, inside) {
     for (const p of P) for (const r of Q) { const d = G.depth(p, r); if (d <= 0) continue; const c = G.clip(p, r), m = c.length > 2 ? G.area(c) : 0; if (m <= 0) continue; const o = G.centroid(c); area += m; cx += o[0] * m; cz += o[1] * m; dep = Math.max(dep, d); }
     if (!area) continue; pairs++;
     const o = { area, depth: dep, at: [cx / area, cz / area] }; if (!inside(o.at[0], o.at[1])) continue;
-    const [g, why] = judge(s, t, o); count[g]++; if (g === 'bad' || g === 'lean') out.push({ kind: g === 'bad' ? 'overlap' : 'lean', x: o.at[0], z: o.at[1], depth: dep, area, ratio: o.ratio, why, a: s, b: t, sure: !['box', 'est'].includes(s.q.q) && !['box', 'est'].includes(t.q.q) });
+    const [g, why] = judge(s, t, o); count[g]++; if (g === 'bad' || g === 'set' || g === 'lean') out.push({ kind: g === 'bad' ? 'overlap' : g, x: o.at[0], z: o.at[1], depth: dep, area, ratio: o.ratio, why, a: s, b: t, sure: !['box', 'est'].includes(s.q.q) && !['box', 'est'].includes(t.q.q) });
   }
   for (const t of L) { delete t.P; delete t.g; }
   return { list: out, count, solids: L.length, pairs };

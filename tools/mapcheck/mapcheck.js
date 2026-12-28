@@ -45,7 +45,7 @@ function cut(w, B0, k0, b) { const W = b.W + 1, H = b.H + 1, V = new Uint8Array(
 // 이름, 꼭 고칠 것인가, 나쁜 정도
 const KIND = {
   overlap: ['겹침: 파고듦', 1, q => q.area * (0.5 + q.ratio)], walkthrough: ['보이는데 지나가짐', 1, q => q.reach / 4 + q.n / 40], wall: ['안 보이는데 막힘', 1, q => q.m2], pocket: ['걸어서 못 가는 빈 땅', 1, q => q.m2 / 4], arrival: ['입구가 막힘', 1, () => 1e6], data: ['자료가 깨짐', 1, () => 1e6],
-  graze: ['물건 가장자리 칸이 열림 (들어갈 수는 없음)', 0, q => q.n], lean: ['바위끼리 기댐', 0, q => q.area], walkmaybe: ['지나가질지도 (발자리가 정확하지 않은 물건)', 0, q => q.reach / 4], gap: ['물건 사이 틈이 막힘', 0, q => q.m2], edge: ['산 가장자리가 티 안 남', 0, q => q.m2], black: ['검은 바닥을 걸음', 0, q => q.m2],
+  graze: ['물건 가장자리 칸이 열림 (들어갈 수는 없음)', 0, q => q.n], set: ['던전 묶음 안에서 파고듦', 0, q => q.area * (0.5 + q.ratio)], lean: ['바위끼리 기댐', 0, q => q.area], walkmaybe: ['지나가질지도 (발자리가 정확하지 않은 물건)', 0, q => q.reach / 4], gap: ['물건 사이 틈이 막힘', 0, q => q.m2], edge: ['산 가장자리가 티 안 남', 0, q => q.m2], black: ['검은 바닥을 걸음', 0, q => q.m2],
 };
 const nm = t => t ? `${t.q.n} @${t.k}#${t.i}` : '';
 function worst(list, n = 20) {     // 네 가지를 돌아가며 나쁜 순서로. 가까운 것은 한 번만
@@ -60,7 +60,7 @@ function describe(q) { if (q.a && q.b) return `${q.a.q.n} + ${q.b.q.n}: ${q.why}
 function report(r) {
   const c = {}; for (const k in KIND) c[k] = 0; for (const q of r.list) c[q.kind]++; const by = {}; for (const q of r.list) if (q.kind === 'overlap') by[q.why] = (by[q.why] || 0) + 1; const t = r.tot, fail = Object.keys(KIND).filter(k => KIND[k][1]).reduce((s, k) => s + c[k], 0);
   return { fail, seconds: r.ms / 1000, blocks: r.sel.length, pieces: r.parts, counts: c,
-    overlap: { solids: r.ov.solids, pairsTouching: r.ov.pairs, bad: r.ov.count.bad, sure: r.list.filter(q => q.kind === 'overlap' && q.sure).length, lean: r.ov.count.lean, joint: r.ov.count.joint, touching: r.ov.count.ok, why: by },
+    overlap: { solids: r.ov.solids, pairsTouching: r.ov.pairs, bad: r.ov.count.bad, sure: r.list.filter(q => q.kind === 'overlap' && q.sure).length, set: r.ov.count.set, lean: r.ov.count.lean, joint: r.ov.count.joint, touching: r.ov.count.ok, why: by },
     collision: { objects: t.through.objects || 0, objectsOpen: t.through.badObjects || 0, objectsGrazed: t.through.graze || 0, objectsMaybe: t.through.guess || 0, lowSkipped: t.through.low || 0, cellsChecked: t.through.need || 0, cellsOpen: t.through.open || 0, cellsOpenReached: t.through.reach || 0, apronCells: t.apron.cells, apronRocks: t.apron.objects, blockedCells: t.blocked.blocked || 0, byThing: t.blocked.seen || 0, byTerrain: t.blocked.terrain || 0, invisibleCells: t.blocked.none || 0, gapCells: t.blocked.gap || 0, edgeCells: t.blocked.edge || 0, blackCells: t.blocked.black || 0, smallPieces: t.small, notTouchingPath: t.far },
     reach: t.reach, fields: r.fields.map(({ spots, ...f }) => f), guessedFeet: r.guess, warnings: r.warn };
 }
@@ -73,7 +73,7 @@ function fieldFiles(out, L) { const e = s => '"' + String(s).replace(/"/g, '""')
 function text(o) { const n = v => (v || 0).toLocaleString('en-US'), c = o.collision; return [`맵 검사 결과  블록 ${o.blocks}개, ${o.seconds.toFixed(1)}초`, '',
   `[꼭 고칠 것] 모두 ${n(o.fail)}곳`, `  겹침 (파고듦)          ${n(o.overlap.bad)}쌍  (단단한 물건 ${n(o.overlap.solids)}개, 발자리가 확실한 것 ${n(o.overlap.sure)}쌍)`, ...Object.entries(o.overlap.why).sort((a, b) => b[1] - a[1]).map(([k, v]) => `      ${k}: ${n(v)}`),
   `  보이는데 지나가짐       ${n(o.counts.walkthrough)}개 물건  (칸 ${n(c.cellsOpen)} / 살핀 칸 ${n(c.cellsChecked)}, 사람이 실제로 들어가는 칸 ${n(c.cellsOpenReached)})`, `  안 보이는데 막힘        ${n(o.counts.wall)}곳  (칸 ${n(c.invisibleCells)}, 그보다 작은 것 ${n((c.smallPieces.wall || [0])[0])}곳)`, `  걸어서 못 가는 빈 땅    ${n(o.counts.pocket)}곳  (${n(o.reach.unreached / 4)} m2, 그보다 작은 것 ${n(o.reach.small)}곳)`, `  입구가 막힘            ${n(o.counts.arrival)}곳`, ...(o.counts.data ? [`  깨진 자료              ${n(o.counts.data)}개`] : []), '',
-  '[사람이 볼 것]', `  물건 가장자리가 열림     ${n(o.counts.graze)}개 물건 (사람이 그 속에 들어가지는 못함)`, `  바위끼리 기댐          ${n(o.overlap.lean)}쌍`, `  지나가질지도           ${n(o.counts.walkmaybe)}개 물건 (발자리 자료가 실제보다 큰 물건)`, `  물건 사이 틈이 막힘     ${n(o.counts.gap)}곳 (칸 ${n(c.gapCells)})`, `  산 가장자리가 티 안 남   ${n(o.counts.edge)}곳 (칸 ${n(c.edgeCells)})`, `  검은 바닥을 걸음        ${n(o.counts.black)}곳 (칸 ${n(c.blackCells)})`, `  바위 그림의 밑동을 밟음  바위 ${n(c.apronRocks)}개 (칸 ${n(c.apronCells)})`, '',
+  '[사람이 볼 것]', `  물건 가장자리가 열림     ${n(o.counts.graze)}개 물건 (사람이 그 속에 들어가지는 못함)`, ...(o.overlap.set ? [`  주의: 던전 묶음 안에서 파고듦  ${n(o.overlap.set)}쌍 (한 장면으로 만들어 잘라 낸 것끼리. 화면에서 어색한지만 본다)`] : []), `  바위끼리 기댐          ${n(o.overlap.lean)}쌍`, `  지나가질지도           ${n(o.counts.walkmaybe)}개 물건 (발자리 자료가 실제보다 큰 물건)`, `  물건 사이 틈이 막힘     ${n(o.counts.gap)}곳 (칸 ${n(c.gapCells)})`, `  산 가장자리가 티 안 남   ${n(o.counts.edge)}곳 (칸 ${n(c.edgeCells)})`, `  검은 바닥을 걸음        ${n(o.counts.black)}곳 (칸 ${n(c.blackCells)})`, `  바위 그림의 밑동을 밟음  바위 ${n(c.apronRocks)}개 (칸 ${n(c.apronCells)})`, '',
   ...fieldText(o.fields), `[괜찮은 것] 벽 이음매 ${n(o.overlap.joint)}, 닿기만 한 쌍 ${n(o.overlap.touching)}, 막지 않아도 되는 낮은 물건 ${n(c.lowSkipped)}`, ...(Object.keys(o.guessedFeet).length ? [`발자리 자료가 없거나 낡아 어림한 물건 ${Object.keys(o.guessedFeet).length}가지 (report.json 의 guessedFeet)`] : []), ...o.warnings.map(q => '주의: ' + q)].join('\n'); }
 
 function main() {

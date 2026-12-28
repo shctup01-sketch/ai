@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
 D, C, BL = sys.argv[1], sys.argv[2], json.load(open(sys.argv[3])); os.makedirs(C, exist_ok=True)
-SX = 39.6 / 8; SZ = 39.6 * math.sin(0.5) / 4; VER = 3
+SX = 39.6 / 8; SZ = 39.6 * math.sin(0.5) / 4; VER = 4
 st = lambda f: [os.path.getsize(f), os.stat(f).st_mtime_ns] if os.path.exists(f) else None
 MF = C + '/manifest.json'
 try: M = json.load(open(MF))
@@ -21,12 +21,13 @@ def page(g):
     for n in pages[g]:
         _, x, y, w, h = p = P[n]['s'][:5]; a = None if im is None else im[y:y + h, x:x + w] >= 128
         if a is None or a.shape != (h, w) or not a.any(): out[n] = (0, 0, b'', []); continue
-        nx, nz = math.ceil(w / SX), math.ceil(h / SZ); S = np.zeros((h + 1, w + 1), np.int32); S[1:, 1:] = a.cumsum(0).cumsum(1)
-        xs = np.minimum(np.round(np.arange(nx + 1) * SX).astype(int), w); zs = np.minimum(np.round(np.arange(nz + 1) * SZ).astype(int), h)
+        k = P[n].get('ppm', 39.6) / 39.6; nx, nz = math.ceil(w / (SX * k)), math.ceil(h / (SZ * k));   # ppm: 이 그림만의 1 m 점 수
+        S = np.zeros((h + 1, w + 1), np.int32); S[1:, 1:] = a.cumsum(0).cumsum(1)
+        xs = np.minimum(np.round(np.arange(nx + 1) * SX * k).astype(int), w); zs = np.minimum(np.round(np.arange(nz + 1) * SZ * k).astype(int), h)
         q = S[np.ix_(zs, xs)]; ar = np.maximum(np.outer(np.diff(zs), np.diff(xs)), 1); m = (q[1:, 1:] - q[:-1, 1:] - q[1:, :-1] + q[:-1, :-1]) * 2 >= ar
         fr = []
         for i in range(nx):
-            r = np.nonzero(a[:, xs[i]:xs[i + 1]].any(1))[0]; fr.append(None if not len(r) else round((P[n]['s'][6] + int(r[-1]) + 1) / (39.6 * math.sin(0.5)), 3))
+            r = np.nonzero(a[:, xs[i]:xs[i + 1]].any(1))[0]; fr.append(None if not len(r) else round((P[n]['s'][6] + int(r[-1]) + 1) / (39.6 * k * math.sin(0.5)), 3))
         out[n] = (nx, nz, m.astype(np.uint8).tobytes(), fr)
     return out
 if M.get('sprites') != key or not os.path.exists(C + '/sprites.bin'):

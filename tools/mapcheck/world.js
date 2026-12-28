@@ -13,7 +13,7 @@ function scale(j, a, b, bi, bj) { if (!j) return 1; let h = Math.imul(a + bi * 4
 
 // 그림만으로 어림한 발자리: 열마다 가장 아래 점이 앞 테두리, 그것을 물건 자리에 점대칭으로 뒤집은 것이 뒤 테두리
 function fromPicture(p, fr) {
-  const x0 = p.s[5] / R.PPM, pts = []; if (!fr) return null; let zm = -Infinity; for (const v of fr) if (v !== null && v > zm) zm = v; if (!(zm > 0)) return null;
+  const x0 = p.s[5] / (p.ppm || R.PPM), pts = []; if (!fr) return null; let zm = -Infinity; for (const v of fr) if (v !== null && v > zm) zm = v; if (!(zm > 0)) return null;
   fr.forEach((v, i) => { if (v !== null && v > -0.5 * zm) pts.push([x0 + (i + 0.5) / 8, v]); }); if (pts.length < 2) return null;
   const w = pts[pts.length - 1][0] - pts[0][0]; let back = pts.map(q => [-q[0], -q[1]]); const zmin = Math.min(...back.map(q => q[1])), d = zm - zmin; if (d < 0.4 * w) back = back.map(q => [q[0], q[1] - (0.4 * w - d)]);
   return G.hull(pts.concat(back));
@@ -21,7 +21,7 @@ function fromPicture(p, fr) {
 
 // 물건 한 가지의 성질. parts: 땅에 닿는 볼록 조각들(m), q: 얼마나 믿나, full: 막힌 칸을 찍을 때 쓴 가장 넓은 테두리
 function kind(n, p, F, sp) {
-  const k = { n, b: p.b, c: p.c, t: p.t || 0, s: p.s, sh: p.sh, j: jit(p), note: '' };
+  const k = { n, b: p.b, c: p.c, t: p.t || 0, s: p.s, sh: p.sh, j: p.jit === undefined ? jit(p) : p.jit, dg: p.dg || '', note: '' };
   k.flat = !!p.flat || p.c === 'floor' || (p.c === 'deco' && p.t < 1.3);        // 게임이 바닥 층에 그리는 것
   k.soft = k.flat || p.c === 'deco' || p.c === 'bush';                          // 풀, 덤불, 자갈: 겹쳐도 되고 지나가도 된다
   const outline = p.poly && p.poly.length > 2 ? p.poly : p.rad ? G.circle(p.rad) : null;
@@ -29,7 +29,7 @@ function kind(n, p, F, sp) {
   k.rock = R.ROCK.test(p.b) || p.c === 'crag' || p.c === 'cliff' || p.c === 'rock'; k.tree = p.c === 'tree'; k.wall = R.WALL.test(p.b) || (p.c === 'wall' && !R.JOIN.test(p.b)); k.join = k.wall || R.JOIN.test(p.b);
   if (k.soft) { k.parts = []; k.q = 'none'; k.must = false; return finish(k); }
   const T = F[n];
-  if (p.foot) { k.parts = p.foot.flatMap(G.convexParts); k.q = 'exact'; }                                   // 새 맵: 만든 사람이 적은 발자리
+  if (p.foot) { k.parts = p.foot.flatMap(G.convexParts); k.q = 'exact'; }                                   // 새 맵: 만든 사람이 적은 발자리. 문은 두 기둥만 적는다: 그 사이는 일부러 연 자리다
   else if (T && T.k === sig(p)) { k.parts = T.f.flatMap(G.convexParts); k.q = 'exact'; if (T.h) k.t = T.h; }     // feet.json 의 보충
   else {
     if (T) k.note = 'feet.json 이 옛 그림의 것이라 안 썼다';
@@ -53,7 +53,7 @@ class World {
     this.dir = dir; const rd = f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); this.W = rd('world.json'); this.J = rd('props.json');
     const F = JSON.parse(fs.readFileSync(path.join(__dirname, 'feet.json'), 'utf8')), S = fs.existsSync(path.join(cache, 'sprites.json')) ? JSON.parse(fs.readFileSync(path.join(cache, 'sprites.json'), 'utf8')) : {};
     this.cache = cache; this.S = S; this.sb = fs.existsSync(path.join(cache, 'sprites.bin')) ? fs.readFileSync(path.join(cache, 'sprites.bin')) : null;
-    this.K = Object.entries(this.J.props).map(([n, p]) => { const k = kind(n, p, F, S[n]); const s = S[n]; if (s && s[1]) { k.m = { o: s[0], nx: s[1], nz: s[2], x0: p.s[5] / R.PPM, z0: p.s[6] / (R.PPM * R.SP) }; k.front = s[3]; } return k; });
+    this.K = Object.entries(this.J.props).map(([n, p]) => { const k = kind(n, p, F, S[n]); const s = S[n]; if (s && s[1]) { k.m = { o: s[0], nx: s[1], nz: s[2], x0: p.s[5] / (p.ppm || R.PPM), z0: p.s[6] / ((p.ppm || R.PPM) * R.SP) }; k.front = s[3]; } return k; });
     this.d = new Map(); this.o = new Map();
     const tj = path.join(dir, '../town/town.json'), gp = path.join(dir, '../town/grid.png'); this.town = null;
     if (this.W.old && fs.existsSync(tj) && fs.existsSync(gp)) this.town = this.readTown(JSON.parse(fs.readFileSync(tj, 'utf8')), readPng(fs.readFileSync(gp)));
