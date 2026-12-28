@@ -73,6 +73,16 @@ test('quests pay once, only for kills the server counted', async () => {
   } finally { T.stop(); }
 });
 
+test('a thing in any cell of the bag: sold, laid on the stand, put in the guild store - the one pressed, never the first', async () => {
+  const T = await boot();
+  try {
+    const put = () => { const d = JSON.parse(T.db.char(T.cid).data); d.bag = [{ id: 'sw_wind', en: 5 }, { id: 'ar_robe', en: 0 }, { id: 'sd_wood', en: 0 }, { id: 'c_vend', n: 1 }]; d.gold = 100000; d.lv = 40; T.db.saveChar('hero01', T.cid, d); }, ids = r => r.j.g.bag.map(b => b.id).filter(k => k !== 'c_vend').join();
+    put(); let r = await T.op('sell', { c: 'b1', n: 0, sell: 1 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.r.id, 'ar_robe'); assert.equal(ids(r), 'sw_wind,sd_wood');
+    put(); r = await T.op('sell', { c: 'b2', n: 0, sell: 1 }); assert.equal(ids(r), 'sw_wind,ar_robe');
+    put(); r = await T.op('gmake', { n: '칸시험', cr: [0, 0, 0] }); assert.ok(!r.j.err, JSON.stringify(r.j)); r = await T.op('gput', { c: 'b2', id: 'sd_wood' }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.r.gd.wh[0].id, 'sd_wood'); assert.equal(ids(r), 'sw_wind,ar_robe');
+    put(); r = await T.op('vdinst', { lot: 3, id: 'c_vend' }); assert.ok(!r.j.err, JSON.stringify(r.j)); r = await T.op('vdreg', { c: 'b1', n: 1, p: 50, id: 'ar_robe' }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.r.vd.sell[0].b.id, 'ar_robe');
+  } finally { T.stop(); }
+});
 test('shop, sell, enchant, craft, bag', async () => {
   const T = await boot();
   try {
