@@ -1,0 +1,16 @@
+// The face goes with the skull. The automatic weights leave jaws and cheeks half on the neck (druid-f 52 %, knight-m 80 %), so a turned head draws them out long.
+// faceFix(pos, index, joints, weights, head, inv): arrays of the bind pose (xyz / 4 / 4), head = the joint number of the head, inv = its inverse bind matrix (16, column-major). Changes joints and weights in place, returns how many points.
+// Used by studio_bake.html (pictures) and tools/sel3d/hero.mjs (live models); the source models stay as they are.
+(function (g) { g.faceFix = function (pos, index, J, W, head, inv, front = .9) { const n = pos.length / 3, sm = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+  // where the joint lies: -R^T t (the matrix may carry an even scale)
+  const s2 = inv[0] * inv[0] + inv[1] * inv[1] + inv[2] * inv[2], at = i => -(inv[i * 4] * inv[12] + inv[i * 4 + 1] * inv[13] + inv[i * 4 + 2] * inv[14]) / s2, hy = at(1), hz = at(2), w = new Float32Array(n); let top = -1e9;
+  for (let i = 0; i < n; i++) { for (let k = 0; k < 4; k++) if (J[i * 4 + k] === head) w[i] += W[i * 4 + k]; if (w[i] > .8) top = Math.max(top, pos[i * 3 + 1]); } if (top < hy) return 0;   /* a part without a head */
+  const T = top - hy;
+  const lift = i => sm(front ? .005 : .03, front ? .05 : .06, pos[i * 3 + 1] - hy + front * Math.max(0, pos[i * 3 + 2] - hz));   /* metres. The joint lies as high as the mouth: the chin, below it but far in front, is still face; the throat behind it is neck. front = 0: the archers, whose joint lies under the chin and whose scarf must stay on the shoulders */
+  // one place, one weight: points that lie together (seams) are asked together
+  const key = new Map(), id = new Int32Array(n); for (let i = 0; i < n; i++) { const k = Math.round(pos[i * 3] / T * 8e3) + ',' + Math.round(pos[i * 3 + 1] / T * 8e3) + ',' + Math.round(pos[i * 3 + 2] / T * 8e3); if (!key.has(k)) key.set(k, key.size); id[i] = key.get(k); }
+  const m = key.size, H = new Float32Array(m), L = new Float32Array(m); for (let i = 0; i < n; i++) { H[id[i]] = Math.max(H[id[i]], w[i]); L[id[i]] = lift(i); }
+  for (let q = 0; q < 4; q++) { const a = new Float32Array(m), c = new Float32Array(m); for (let i = 0; i < index.length; i += 3) for (let k = 0; k < 3; k++) { const x = id[index[i + k]], y = id[index[i + (k + 1) % 3]]; if (x !== y) { a[x] += H[y]; a[y] += H[x]; c[x]++; c[y]++; } } for (let i = 0; i < m; i++) if (L[i] > 0 && H[i] < .6 && c[i] && a[i] / c[i] > .7) H[i] += (a[i] / c[i] - H[i]) * L[i]; }   /* single points forgotten on a shoulder */
+  let done = 0; for (let i = 0; i < n; i++) { const h = H[id[i]], to = h + (1 - h) * sm(.05, .25, h) * L[id[i]], was = w[i]; if (to - was < .004) continue; done++; let slot = -1, lo = 0; for (let k = 0; k < 4; k++) { if (J[i * 4 + k] === head && W[i * 4 + k] > 0) slot = k; if (W[i * 4 + k] < W[i * 4 + lo]) lo = k; }
+    if (slot < 0) { slot = lo; J[i * 4 + lo] = head; W[i * 4 + lo] = 0; } let rest = 0; for (let k = 0; k < 4; k++) if (k !== slot) rest += W[i * 4 + k]; for (let k = 0; k < 4; k++) W[i * 4 + k] = k === slot ? to : rest > 0 ? W[i * 4 + k] / rest * (1 - to) : 0; }
+  return done; }; })(typeof window === 'undefined' ? globalThis : window);

@@ -1,0 +1,128 @@
+<!doctype html><meta charset=utf-8><body style="margin:0;background:#000">
+<script src="../town/three/package/build/three.min.js"></script>
+<script>
+// ===== ground forge: the detail tiles the game lays over the ground colour (rpg/world/m_*.webp), built as real 3D and shot with the game's camera =====
+// A tile is one period of the ground seen at the game's pitch: W px across = W / PXM metres, H px deep = H / (PXM sin 0.5) metres. Everything in it
+// (blades of grass, clods, pebbles, furrows, leaves) is placed in that period and copied over the seams, so the picture, its relief and its cast
+// shadows repeat without a seam. The sun is the props' sun (tools/world/forge.html): high on the left, a little behind.
+// Game frame: x to the right on screen, z down the screen (towards the viewer), y up.   ?mat=grass|soil|farm|litter&w=1024&h=512&seed=1
+const QP = new URLSearchParams(location.search), qn = (k, d) => (QP.has(k) ? +QP.get(k) : d), MATK = QP.get('mat') || 'grass';
+const W = qn('w', 1024), H = qn('h', 512), PXM = qn('pxm', 53.66), SPI = Math.sin(0.5), CPI = Math.cos(0.5), LX = W / PXM, LZ = H / (PXM * SPI), MG = 1.6;
+let seed = qn('seed', 1) * 7919 + 13; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, rr = (a, b) => a + (b - a) * rnd();
+// periodic noise: every octave has a whole number of cells across the tile, so it wraps
+const HSH = (i, j, s) => { let h = (i * 374761393 + j * 668265263 + s * 982451653) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+function pn(x, z, cx, cz, s) { const u = x / LX * cx, v = z / LZ * cz, i = Math.floor(u), j = Math.floor(v), fx = u - i, fz = v - j, a = fx * fx * (3 - 2 * fx), b = fz * fz * (3 - 2 * fz), m = (k, n) => ((k % n) + n) % n;
+  const h00 = HSH(m(i, cx), m(j, cz), s), h10 = HSH(m(i + 1, cx), m(j, cz), s), h01 = HSH(m(i, cx), m(j + 1, cz), s), h11 = HSH(m(i + 1, cx), m(j + 1, cz), s); return h00 + (h10 - h00) * a + (h01 - h00) * b + (h00 - h10 - h01 + h11) * a * b; }
+// fractal noise with features about f metres apart
+function fb(x, z, f, s, o) { let t = 0, w = 0, a = 1; for (let k = 0; k < (o || 4); k++) { const cx = Math.max(1, Math.round(LX / f * 2 ** k)), cz = Math.max(1, Math.round(LZ / f * 2 ** k)); t += pn(x, z, cx, cz, s + k * 31) * a; w += a; a *= 0.5; } return t / w; }
+const sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const lin = c => c.map(v => Math.pow(v / 255, 2.2));   // colours are written in sRGB 0..255, the renderer works in linear light
+
+// ---------- scene, camera, light ----------
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(W, H); R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = qn('exp', 1.0);
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; document.body.appendChild(R.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x000000);
+const cam = new THREE.OrthographicCamera(-LX / 2, LX / 2, LZ * SPI / 2, -LZ * SPI / 2, -200, 400); cam.position.set(LX / 2, SPI * 100, LZ / 2 + CPI * 100); cam.up.set(0, 1, 0); cam.lookAt(LX / 2, 0, LZ / 2); cam.updateMatrixWorld(true);
+scene.add(new THREE.HemisphereLight(0xb4c0cc, 0x4a4030, qn('hi', 0.55)));
+const SUN = new THREE.Vector3(-18.4, 22, -1.4).normalize(), sun = new THREE.DirectionalLight(0xffe4c0, qn('ki', 2.4)); sun.position.copy(SUN).multiplyScalar(60).add(new THREE.Vector3(LX / 2, 0, LZ / 2)); sun.target.position.set(LX / 2, 0, LZ / 2); scene.add(sun.target);
+sun.castShadow = true; const SR = Math.max(LX, LZ) / 2 + MG + 1; Object.assign(sun.shadow.camera, { left: -SR, right: SR, top: SR, bottom: -SR, near: 1, far: 140 }); sun.shadow.mapSize.set(8192, 8192); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.004; sun.shadow.radius = 1.6; scene.add(sun);
+const fill = new THREE.DirectionalLight(0x9fb0d0, qn('fi', 0.3)); fill.position.set(10, 8, 6); scene.add(fill);
+
+// ---------- ground surface: a periodic height field with vertex colours ----------
+function ground(hf, cf, step) { const nx = Math.ceil((LX + 2 * MG) / step), nz = Math.ceil((LZ + 2 * MG) / step), pos = new Float32Array((nx + 1) * (nz + 1) * 3), col = new Float32Array((nx + 1) * (nz + 1) * 3), idx = [];
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = -MG + i * step, z = -MG + j * step, k = (j * (nx + 1) + i) * 3, c = lin(cf(x, z)); pos[k] = x; pos[k + 1] = hf(x, z); pos[k + 2] = z; col[k] = c[0]; col[k + 1] = c[1]; col[k + 2] = c[2]; }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 })); m.receiveShadow = true; m.castShadow = true; scene.add(m); return m; }
+
+// ---------- things scattered on it: instanced, every one copied over the seams it is near ----------
+const IN = [];   // [geometry, material, list of {x, y, z, ry, rx, rz, sx, sy, sz, c}]
+function kind(geo, mat) { const k = { geo, mat, L: [] }; IN.push(k); return k; }
+function put(k, o) { for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const x = o.x + dx * LX, z = o.z + dz * LZ; if (x < -MG || x > LX + MG || z < -MG || z > LZ + MG) continue; k.L.push(Object.assign({}, o, { x, z })); } }
+function build() { const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
+  for (const k of IN) { if (!k.L.length) continue; const im = new THREE.InstancedMesh(k.geo, k.mat, k.L.length); im.castShadow = im.receiveShadow = true;
+    k.L.forEach((o, i) => { E.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'); Q.setFromEuler(E); P.set(o.x, o.y || 0, o.z); S.set(o.sx, o.sy, o.sz); M.compose(P, Q, S); im.setMatrixAt(i, M); const c = lin(o.c); C.setRGB(c[0], c[1], c[2]); im.setColorAt(i, C); });
+    im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; scene.add(im); } }
+
+// a blade of grass: a thin tapering strip up +y, bending over towards +z, dark at the foot (it stands in its own shade) and light at the tip
+function bladeGeo(seg, bend) { const pos = [], col = [], idx = []; for (let i = 0; i <= seg; i++) { const t = i / seg, w = 0.5 * (1 - t) ** 0.85, y = t, z = bend * t * t, c = 0.32 + 0.68 * t ** 0.7; pos.push(-w, y, z, w, y, z); col.push(c, c, c, c, c, c); if (i) { const a = (i - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
+// a lump: an icosphere pushed about, flat-bottomed (clods, pebbles, stones)
+function lumpGeo(det, rough, flat, sd) { const g = new THREE.IcosahedronGeometry(1, det), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = 1 + rough * (HSH(Math.round(x * 50), Math.round(y * 50) + Math.round(z * 50) * 7, sd) - 0.5) * 2; p.setXYZ(i, x * n, Math.max(-flat, y) * n, z * n); }
+  g.computeVertexNormals(); return g; }
+// a flat leaf: pointed oval, slightly cupped, the midrib darker
+function leafGeo(round) { const pos = [], col = [], idx = [], N = 8; pos.push(0, 0, -0.5); col.push(0.8, 0.8, 0.8); for (let i = 1; i < N; i++) { const t = i / N, w = Math.sin(t * Math.PI) ** (round ? 0.6 : 0.9) * (round ? 0.45 : 0.3), z = -0.5 + t, cup = w * w * 0.9; pos.push(-w, cup, z, 0, 0, z, w, cup, z); col.push(1, 1, 1, 0.75, 0.75, 0.75, 1, 1, 1); }
+  pos.push(0, 0, 0.5); col.push(0.8, 0.8, 0.8); const last = pos.length / 3 - 1; idx.push(0, 1, 2, 0, 2, 3); for (let i = 1; i < N - 1; i++) { const a = 1 + (i - 1) * 3, b = a + 3; idx.push(a, b, a + 1, a + 1, b, b + 1, a + 1, b + 1, a + 2, a + 2, b + 1, b + 2); } const e = 1 + (N - 2) * 3; idx.push(e, last, e + 1, e + 1, last, e + 2);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
+const twigGeo = () => { const g = new THREE.CylinderGeometry(0.5, 0.65, 1, 5, 3); g.rotateZ(Math.PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + Math.sin(p.getX(i) * 4.2) * 0.9); g.computeVertexNormals(); return g; };
+const STD = o => new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: 0.95, metalness: 0, side: THREE.DoubleSide }, o || {}));
+const PLAIN = o => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.95, metalness: 0 }, o || {}));
+const area = LX * LZ;
+
+// ---------- the materials ----------
+const B = {};
+// meadow grass: tufts of blades over a dark, close sward; clover patches, a few bare spots with soil and pebbles between
+B.grass = () => {
+  const bare = (x, z) => sst(0.62, 0.86, fb(x, z, 1.3, 5, 4)) * 0.85, clov = (x, z) => sst(0.58, 0.66, fb(x, z, 1.6, 9, 3)), dry = (x, z) => sst(0.45, 0.75, fb(x, z, 5, 11, 3));
+  ground((x, z) => (fb(x, z, 2.4, 1, 4) - 0.5) * 0.1 + (fb(x, z, 0.3, 2, 2) - 0.5) * 0.012,
+         (x, z) => { const b = bare(x, z), n = fb(x, z, 0.25, 3, 3); return mix3(mix3([58, 66, 30], [72, 74, 36], n), [88, 76, 52], b * 0.6); }, 0.04);
+  const hAt = (x, z) => (fb(x, z, 2.4, 1, 4) - 0.5) * 0.1;
+  const BL = [kind(bladeGeo(5, 0.35), STD()), kind(bladeGeo(5, 0.9), STD()), kind(bladeGeo(4, 0.1), STD())];
+  const green = (x, z, t) => { const d = dry(x, z) * rr(0.3, 1.1), g0 = mix3([70, 98, 34], [118, 132, 46], rr(0, 1)), g1 = mix3(g0, [150, 138, 74], Math.min(1, d * 0.8)); return mix3(g1, [175, 170, 96], t * 0.4); };
+  // tufts
+  const nt = Math.round(area * 16); for (let k = 0; k < nt; k++) { const x = rr(0, LX), z = rr(0, LZ); if (rnd() < bare(x, z) * 0.9) continue; const nb = 14 + (rnd() * 18 | 0), R0 = rr(0.035, 0.1), hh = rr(0.1, 0.24) * (1 - bare(x, z) * 0.5), y = hAt(x, z);
+    for (let b = 0; b < nb; b++) { const a = rnd() * 6.283, r = R0 * Math.sqrt(rnd()), h = hh * rr(0.55, 1.15); put(BL[rnd() * 3 | 0], { x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, y: y - 0.004, ry: rnd() * 6.283, rx: rr(0.05, 0.5) * (0.4 + r / R0), sx: rr(0.006, 0.011), sy: h, sz: h, c: green(x, z, rnd()) }); } }
+  // the close sward between them
+  const nf = Math.round(area * 340); for (let k = 0; k < nf; k++) { const x = rr(0, LX), z = rr(0, LZ); if (rnd() < bare(x, z)) continue; const h = rr(0.025, 0.07); put(BL[2], { x, z, y: hAt(x, z) - 0.003, ry: rnd() * 6.283, rx: rr(0.1, 0.7), sx: rr(0.004, 0.007), sy: h, sz: h, c: mix3(green(x, z, 0.3), [60, 70, 30], 0.35) }); }
+  // clover: small round leaves in threes, in patches
+  const LF = kind(leafGeo(true), STD()); const nc = Math.round(area * 70); for (let k = 0; k < nc; k++) { const x = rr(0, LX), z = rr(0, LZ); if (rnd() > clov(x, z)) continue; const y = hAt(x, z) + rr(0.02, 0.05), a0 = rnd() * 6.283, c = mix3([62, 104, 40], [92, 128, 52], rnd());
+    for (let q = 0; q < 3; q++) { const a = a0 + q * 2.094; put(LF, { x: x + Math.sin(a) * 0.009, z: z + Math.cos(a) * 0.009, y, ry: a, rx: rr(-0.25, 0.1), sx: 0.02, sy: 0.02, sz: 0.02, c }); } }
+  const CL = kind(lumpGeo(1, 0.5, 0.3, 4), PLAIN()); const ncl = Math.round(area * 40); for (let k = 0; k < ncl; k++) { const x = rr(0, LX), z = rr(0, LZ); if (rnd() > bare(x, z)) continue; const s = rr(0.01, 0.03); put(CL, { x, z, y: hAt(x, z) - s * 0.2, ry: rnd() * 6, rx: rr(-0.3, 0.3), sx: s * rr(0.8, 1.4), sy: s * 0.7, sz: s, c: mix3([100, 82, 58], [140, 118, 86], rnd()) }); }
+  // pebbles and a few small flowers
+  const PB = kind(lumpGeo(1, 0.3, 0.3, 3), PLAIN({ vertexColors: false })); const np = Math.round(area * 2.2); for (let k = 0; k < np; k++) { const x = rr(0, LX), z = rr(0, LZ), s = rr(0.012, 0.035); put(PB, { x, z, y: hAt(x, z), ry: rnd() * 6, sx: s * rr(1, 1.5), sy: s * 0.6, sz: s, c: mix3([118, 112, 100], [150, 140, 122], rnd()) }); }
+  const FL = kind(new THREE.IcosahedronGeometry(1, 0), PLAIN()); const nfl = Math.round(area * 1.2); for (let k = 0; k < nfl; k++) { const x = rr(0, LX), z = rr(0, LZ), c = rnd() < 0.6 ? [235, 232, 214] : [232, 204, 84]; for (let q = 0; q < 5; q++) put(FL, { x: x + rr(-0.05, 0.05), z: z + rr(-0.05, 0.05), y: hAt(x, z) + rr(0.05, 0.11), sx: 0.009, sy: 0.006, sz: 0.009, c }); }
+};
+// bare earth (paths, yards): trodden soil with clods, embedded stones, grit, straw, a few sprouts, shallow cracks
+B.soil = () => {
+  const crack = (x, z) => { const n = fb(x, z, 1.4, 21, 3), d = Math.abs(n - 0.5); return 0 * d; };   // (drawn cracks read as squiggles at this scale: none)
+  const hf = (x, z) => (fb(x, z, 3, 20, 4) - 0.5) * 0.08 + (fb(x, z, 0.35, 23, 3) - 0.5) * 0.025 - crack(x, z) * 0.018;
+  ground(hf, (x, z) => { const n = fb(x, z, 0.5, 24, 3), w = fb(x, z, 4, 25, 3); return mix3(mix3([104, 86, 60], [136, 116, 82], n), [92, 82, 60], sst(0.55, 0.75, w) * 0.6).map((v, i) => v * (1 - crack(x, z) * 0.45)); }, 0.03);
+  const CL = [kind(lumpGeo(1, 0.45, 0.35, 5), PLAIN()), kind(lumpGeo(1, 0.6, 0.2, 6), PLAIN())], ST = kind(lumpGeo(2, 0.22, 0.4, 7), PLAIN({ roughness: 0.8 }));
+  const nc = Math.round(area * 22); for (let k = 0; k < nc; k++) { const x = rr(0, LX), z = rr(0, LZ), s = rr(0.015, 0.04) * (rnd() < 0.12 ? 1.8 : 1); put(CL[rnd() * 2 | 0], { x, z, y: hf(x, z) - s * 0.2, ry: rnd() * 6, rx: rr(-0.3, 0.3), sx: s * rr(0.8, 1.4), sy: s * rr(0.5, 0.9), sz: s, c: mix3([118, 98, 70], [150, 128, 94], rnd()) }); }
+  const ns = Math.round(area * 4); for (let k = 0; k < ns; k++) { const x = rr(0, LX), z = rr(0, LZ), s = rr(0.02, 0.08); put(ST, { x, z, y: hf(x, z) - s * 0.25, ry: rnd() * 6, sx: s * rr(1, 1.6), sy: s * rr(0.4, 0.7), sz: s, c: mix3([96, 90, 80], [128, 120, 106], rnd()) }); }
+  const TW = kind(twigGeo(), PLAIN()); const nt = Math.round(area * 3); for (let k = 0; k < nt; k++) { const x = rr(0, LX), z = rr(0, LZ), l = rr(0.04, 0.14); put(TW, { x, z, y: hf(x, z) + 0.003, ry: rnd() * 6, sx: l, sy: 0.004, sz: 0.004, c: mix3([170, 150, 100], [200, 180, 120], rnd()) }); }
+  const BL = kind(bladeGeo(4, 0.3), STD()); const nb = Math.round(area * 4); for (let k = 0; k < nb; k++) { const x = rr(0, LX), z = rr(0, LZ); for (let b = 0; b < 6; b++) { const h = rr(0.02, 0.06); put(BL, { x: x + rr(-0.02, 0.02), z: z + rr(-0.02, 0.02), y: hf(x, z), ry: rnd() * 6, rx: rr(0.1, 0.6), sx: 0.005, sy: h, sz: h, c: mix3([90, 110, 44], [140, 140, 70], rnd()) }); } }
+};
+// a ploughed field: ridges and furrows along the map axis (the game's fences and fields run on it: down-right on screen), clods on the ridges,
+// rows of young shoots on the crests, straw and stubble lying in the furrows.  Needs a square period (w = 1024, h = 491).
+B.farm = () => {
+  const NF = qn('nf', 28), ph = (x, z) => (x - z) / LX * NF * 2 * Math.PI, wob = (x, z) => (fb(x, z, 1.5, 31, 3) - 0.5) * 0.9;
+  const prof = (x, z) => { const c = 0.5 + 0.5 * Math.cos(ph(x, z) + wob(x, z)); return Math.pow(c, 1.4); };
+  const hf = (x, z) => prof(x, z) * 0.11 + (fb(x, z, 0.12, 32, 2) - 0.5) * 0.02 + (fb(x, z, 3, 33, 3) - 0.5) * 0.04;
+  ground(hf, (x, z) => { const p = prof(x, z), n = fb(x, z, 0.3, 34, 3); return mix3(mix3([70, 54, 38], [104, 84, 58], n), [132, 112, 80], p * p * 0.75); }, 0.025);
+  const CL = [kind(lumpGeo(1, 0.5, 0.3, 35), PLAIN()), kind(lumpGeo(1, 0.4, 0.25, 36), PLAIN())];
+  const nc = Math.round(area * 150); for (let k = 0; k < nc; k++) { const x = rr(0, LX), z = rr(0, LZ), p = prof(x, z); if (rnd() > 0.25 + p * 0.75) continue; const s = rr(0.01, 0.035); put(CL[rnd() * 2 | 0], { x, z, y: hf(x, z) - s * 0.25, ry: rnd() * 6, rx: rr(-0.4, 0.4), sx: s * rr(0.8, 1.5), sy: s * rr(0.5, 0.9), sz: s, c: mix3([88, 70, 48], [138, 116, 82], rnd() * 0.6 + p * 0.4) }); }
+  // shoots on the crests: walk each ridge line (phase 0) and plant small tufts along it
+  const BL = kind(bladeGeo(4, 0.4), STD()), dir = [Math.SQRT1_2, Math.SQRT1_2], sp = LX / NF / Math.SQRT2;   // ridge spacing measured across the rows
+  for (let r = 0; r < NF; r++) { const L = Math.hypot(LX, LZ) * 1.0; for (let s = 0; s < L; s += rr(0.16, 0.26)) { let x = (r * LX / NF) + dir[0] * s, z = dir[1] * s; x = ((x % LX) + LX) % LX; z = ((z % LZ) + LZ) % LZ;
+      for (let it = 0; it < 3; it++) { const e = Math.atan2(Math.sin(ph(x, z) + wob(x, z)), Math.cos(ph(x, z) + wob(x, z))) / (2 * Math.PI) * sp * 2; x -= e * Math.SQRT1_2 * 0.5; z += e * Math.SQRT1_2 * 0.5; }
+      if (rnd() < 0.18) continue; const nb = 4 + (rnd() * 6 | 0), hh = rr(0.05, 0.12), y = hf(x, z); for (let b = 0; b < nb; b++) { const h = hh * rr(0.6, 1.1); put(BL, { x: x + rr(-0.015, 0.015), z: z + rr(-0.015, 0.015), y: y - 0.005, ry: rnd() * 6, rx: rr(0.15, 0.6), sx: 0.006, sy: h, sz: h, c: mix3([82, 118, 40], [130, 150, 56], rnd()) }); } } }
+  const TW = kind(twigGeo(), PLAIN()); const nt = Math.round(area * 14); for (let k = 0; k < nt; k++) { const x = rr(0, LX), z = rr(0, LZ); if (prof(x, z) > 0.35) continue; const l = rr(0.05, 0.16); put(TW, { x, z, y: hf(x, z) + 0.004, ry: rnd() * 6, sx: l, sy: 0.0035, sz: 0.0035, c: mix3([188, 164, 104], [214, 192, 128], rnd()) }); }
+};
+// forest floor: fallen leaves (fresh and rotting), twigs, needles, moss cushions, a little grass and small stones
+B.litter = () => {
+  const moss = (x, z) => sst(0.6, 0.72, fb(x, z, 1.8, 41, 3));
+  const hf = (x, z) => (fb(x, z, 2.5, 42, 4) - 0.5) * 0.1 + moss(x, z) * 0.02;
+  ground(hf, (x, z) => mix3(mix3([58, 46, 32], [82, 66, 44], fb(x, z, 0.3, 43, 3)), [64, 82, 36], moss(x, z) * 0.8), 0.035);
+  const LF = [kind(leafGeo(false), STD()), kind(leafGeo(true), STD())]; const LC = [[120, 72, 36], [150, 98, 44], [96, 64, 38], [170, 120, 56], [84, 74, 44], [128, 104, 52]];
+  const nl = Math.round(area * 110); for (let k = 0; k < nl; k++) { const x = rr(0, LX), z = rr(0, LZ); if (rnd() < moss(x, z) * 0.85) continue; const s = rr(0.06, 0.12); put(LF[rnd() * 2 | 0], { x, z, y: hf(x, z) + rr(0.002, 0.012), ry: rnd() * 6.283, rx: rr(-0.35, 0.35), rz: rr(-0.35, 0.35), sx: s, sy: s, sz: s, c: mix3(LC[rnd() * LC.length | 0], [70, 58, 40], rr(0, 0.45)) }); }
+  const TW = kind(twigGeo(), PLAIN()); const nt = Math.round(area * 10); for (let k = 0; k < nt; k++) { const x = rr(0, LX), z = rr(0, LZ), l = rr(0.08, 0.35), t = rr(0.004, 0.01); put(TW, { x, z, y: hf(x, z) + t, ry: rnd() * 6, rz: rr(-0.1, 0.1), sx: l, sy: t, sz: t, c: mix3([84, 66, 46], [118, 96, 68], rnd()) }); }
+  const MB = kind(bladeGeo(3, 0.2), STD()); const nm = Math.round(area * 1400); for (let k = 0; k < nm; k++) { const x = rr(0, LX), z = rr(0, LZ); if (rnd() > moss(x, z)) continue; const h = rr(0.012, 0.03); put(MB, { x, z, y: hf(x, z) - 0.002, ry: rnd() * 6, rx: rr(0, 0.8), sx: 0.006, sy: h, sz: h, c: mix3([60, 92, 34], [98, 126, 46], rnd()) }); }
+  const BL = kind(bladeGeo(5, 0.5), STD()); const ng = Math.round(area * 3); for (let k = 0; k < ng; k++) { const x = rr(0, LX), z = rr(0, LZ); for (let b = 0; b < 8; b++) { const h = rr(0.05, 0.13); put(BL, { x: x + rr(-0.03, 0.03), z: z + rr(-0.03, 0.03), y: hf(x, z), ry: rnd() * 6, rx: rr(0.1, 0.5), sx: 0.006, sy: h, sz: h, c: mix3([72, 96, 40], [116, 124, 56], rnd()) }); } }
+  const ST = kind(lumpGeo(2, 0.25, 0.4, 44), PLAIN()); const ns = Math.round(area * 1.5); for (let k = 0; k < ns; k++) { const x = rr(0, LX), z = rr(0, LZ), s = rr(0.03, 0.09); put(ST, { x, z, y: hf(x, z) - s * 0.3, ry: rnd() * 6, sx: s * 1.3, sy: s * 0.6, sz: s, c: mix3([100, 100, 92], [132, 128, 116], rnd()) }); }
+};
+
+B[MATK](); build(); R.render(scene, cam);
+window.SHOT = R.domElement.toDataURL('image/png'); window.DONE = true;
+</script>

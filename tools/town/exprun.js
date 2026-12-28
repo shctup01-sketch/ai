@@ -1,0 +1,9 @@
+// node exprun.js outdir "query" [maxJobs]
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
+(async () => { const [out, q, maxJ] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true }); const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--js-flags=--max-old-space-size=6000'] }); const p = await b.newPage(); await p.route('http://map.local/**', r => r.fulfill({ path: path.join(__dirname, new URL(r.request().url()).pathname) })); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  const t0 = Date.now(); await p.goto('http://map.local/vill2.html?' + q); await p.waitForFunction(() => window.DONE, null, { timeout: 1800000 }); const st = await p.evaluate(() => window.DONE); if (st !== true) { console.log('fail', st, errs); process.exit(1); }
+  console.log('scene', (Date.now() - t0) / 1000); await p.addScriptTag({ path: path.join(__dirname, 'exp.js') }); const info = await p.evaluate(() => window.EXPINFO()); console.log('info', info.n, info.baked, info.loose, info.clusters, info.meta.W, info.meta.H, errs.slice(0, 3));
+  fs.writeFileSync(path.join(out, 'meta.json'), JSON.stringify(info.meta)); fs.writeFileSync(path.join(out, 'grid.png'), Buffer.from(info.grid.split(',')[1], 'base64'));
+  const N = Math.min(info.n, +(maxJ || 1e9)); const t1 = Date.now();
+  for (let i = 0; i < N; i++) { const r = await p.evaluate(i => window.EXPRUN(i), i); fs.writeFileSync(path.join(out, r.name + '.png'), Buffer.from(r.col.split(',')[1], 'base64')); fs.writeFileSync(path.join(out, r.name + '_n.png'), Buffer.from(r.nrm.split(',')[1], 'base64')); if (i % 50 === 0) console.log('job', i, r.name, ((Date.now() - t1) / 1000).toFixed(0)); }
+  console.log('done', N, ((Date.now() - t1) / 1000).toFixed(0), errs.slice(0, 5)); await b.close(); })();

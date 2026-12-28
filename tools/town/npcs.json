@@ -1,0 +1,19 @@
+{
+  "guard": [-4.5, 8.4],
+  "teleporter": [-5.0, 0.6],
+  "kael": [-4.4, -9.8],
+  "cartographer": [5.6, -4.4],
+  "elder": [-7.8, 11.4],
+  "spiritpriest": [-16.5, -4.7],
+  "seria": [-12.4, -4.6],
+  "smith": [14.9, 12.6],
+  "peddler": [16.8, 5.8],
+  "merchant": [22.6, 10.0],
+  "leatherworker": [-7.6, 19.4],
+  "tailor": [-5.0, 18.0],
+  "keeper": [45.0, 26.2],
+  "jeweler": [44.2, 22.6],
+  "irene": [23.2, 63.2],
+  "instructor": [-9.6, 56.6],
+  "hunter": [12.6, 61.0]
+}
