@@ -1439,7 +1439,7 @@ if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL
     if (keep && raw.length > 60000) return;
     if (keep) { clearTimeout(ONL.tm); ONL.tm = 0; }
     const r = await ONL.call('PUT', '/char/' + cid, '{"data":' + raw + '}', keep);
-    if (r.s === 200) { if (ONL.dirty()[cid] === v) ONL.setDirty(cid, 0); ONL.lostT = 0; if (r.j && r.j.g && typeof svPut === 'function') svPut(cid, r.j.g); }
+    if (r.s === 200) { if (ONL.dirty()[cid] === v) ONL.setDirty(cid, 0); ONL.lostT = 0; if (r.j && r.j.g && typeof svPut === 'function') svPut(cid, r.j.g, raw); }
     else if (r.s === 404) ONL.setDirty(cid, 0);
     else if (r.s === 403) { if (!ONL.lostT) { ONL.lostT = 1; if (typeof toast === 'function') toast('지금은 서버에 저장할 수 없어요'); } }
     else if (r.s === 401) { if (!ONL.lostT) { ONL.lostT = 1; if (typeof toast === 'function') toast('로그인이 만료되어 서버에 저장하지 못했어요. 다시 로그인해 주세요'); } }
@@ -3359,7 +3359,7 @@ const SV = { q: Promise.resolve(), n: 0, kq: [], kT: 0 };
 const SVERR = { shop_shut: '캐시 상점은 시험 기간에 이용할 수 없어요', compass: '그 던전의 마법나침반을 지녀야 합니다', tm_full: '더 기억할 수 없습니다', tm_bad: '그 자리로는 갈 수 없습니다', no_mark: '축복의 순간이동 주문서가 없습니다', no_book: '「변신의 서」를 가진 캐릭터만 쓸 수 있어요', bad_form: '변신할 수 없는 모습이에요', low_level: '레벨이 모자라요', gold: '루엔이 부족합니다', full: '가방이 가득 찼습니다', cash: '캐시가 부족해요', limit: '더 살 수 없는 상품이에요', not_sold: '상점에서 팔지 않는 물건이에요', no_scroll: '강화 주문서가 없습니다', mats: '재료가 부족합니다', max: '가방이 최대로 확장되었습니다', net: '서버와 연결되지 않아요. 잠시 뒤 다시 해 주세요', auth: '로그인이 만료되었어요. 다시 로그인해 주세요', del_wait: '삭제를 기다리는 캐릭터예요' };
 const svErr = r => toast(SVERR[r.err] || '서버가 거절했어요 (' + r.err + ')');
 function svOp(op, a) { if (!ONL || !S.cid) return Promise.resolve({ err: 'net' }); if (op !== 'pick') PKB = null;   /* what is asked for after this goes after it */ SV.n++; const cid = S.cid;
-  const p = SV.q.then(async () => { try { const t0 = performance.now(), r = await ONL.call('POST', '/op/' + cid, JSON.stringify({ op, a, data: S }), 0, !/^(kill|pick|vdls)$/.test(op)); if (r.s === 200 && r.j) { ONL.up = t0; ONL.upC = cid; if (r.j.g && S.cid === cid) svApply(r.j.g); return r.j; } return { err: r.s === 401 ? 'auth' : r.s === 429 ? 'slow' : 'net' }; } finally { SV.n--; } });
+  const p = SV.q.then(async () => { try { const t0 = performance.now(), q = JSON.stringify({ op, a }), sn = JSON.stringify(S), r = await ONL.call('POST', '/op/' + cid, q.slice(0, -1) + ',"data":' + sn + '}', 0, !/^(kill|pick|vdls)$/.test(op)); if (r.s === 200 && r.j) { ONL.up = t0; ONL.upC = cid; if (r.j.g && S.cid === cid) svApply(svMine(r.j.g, sn)); return r.j; } return { err: r.s === 401 ? 'auth' : r.s === 429 ? 'slow' : 'net' }; } finally { SV.n--; } });
   SV.q = p.catch(() => {}); return p; }
 // the stands of the market, asked every three seconds while one is in it: no save goes up, and the list comes only when something in it changed (v: the mark of the one here). In turn with the
 // operations, as before; a server that does not know the question yet is asked the old way
@@ -3372,6 +3372,23 @@ function svApply(g) { const lv0 = S.lv, pl = {}; for (const k in S.pets || {}) p
   if (S.lv > lv0) { P.hp = ST.maxHp; P.mp = ST.maxMp; log(`레벨이 올랐습니다! (Lv. ${S.lv})`); toast('LEVEL UP!'); addFx({ t: 'lvup', x: P.x, z: P.z, life: 1.4 }); for (const q of SUM) sumFit(q); baseLearn(); }
   for (const q of SUM) if (S.pets && S.pets[q.sum] && S.pets[q.sum].lv !== pl[q.sum]) sumFit(q);
   save(); }
+/* The answer holds the save as it went up (sn) with what the server did to it. What was done here meanwhile - gear put on or taken off, a potion drunk, a book or a scroll read - is not in it,
+   and used to be undone when the answer came. So the server's change is laid over what is here now: only less of a thing or another place for it is kept from here, never more than the server gave */
+function svMine(g, sn) { let w; try { w = JSON.parse(sn); } catch (e) { return g; } const J = JSON.stringify, same = k => J(S[k]) === J(w[k]), less = (b, c, a) => Math.max(0, (+b || 0) + Math.min(0, (+c || 0) - (+a || 0))), o = Object.assign({}, g);
+  for (const k of ['gold', 'pot', 'scrW', 'scrA']) if (g[k] != null && !same(k)) o[k] = less(g[k], S[k], w[k]);
+  if (g.bp && S.bp && w.bp && !same('bp')) { o.bp = Object.assign({}, g.bp); for (const k in S.bp) if (k in o.bp) o.bp[k] = less(g.bp[k], S.bp[k], w.bp[k]); }
+  if (g.skl && S.skl) for (const k in S.skl) if (S.skl[k] && !(w.skl || {})[k]) { if (o.skl === g.skl) o.skl = Object.assign({}, g.skl); o.skl[k] = 1; }
+  if (g.ttl != null && !same('ttl')) o.ttl = S.ttl;
+  if (S.bss && !same('bss')) { const a = w.bss || {}, b = g.bss || {}, c = o.bss = Object.assign({}, b); for (const k in S.bss) if (!(k in a) || S.bss[k] > a[k] || b[k] === a[k]) c[k] = S.bss[k]; for (const k in a) if (!(k in S.bss)) delete c[k]; }
+  if (Array.isArray(g.bag) && g.eq && !(same('bag') && same('eq'))) { const key = b => { const c = Object.assign({}, b); delete c.u; return J(c); }, all = d => (d.bag || []).concat(Object.values(d.eq || {})).filter(b => b && IT[b.id]), cnt = {}, gone = [], come = [];
+    const A = all(w), B = all(g), N = new Map(); for (const [L, q] of [[A, -1], [B, 1]]) for (const b of L) if (IT[b.id].st) cnt[b.id] = (cnt[b.id] || 0) + q * (b.n || 1); else { const k = key(b), n = N.get(k) || [0, b]; n[0] += q; N.set(k, n); }
+    for (const [k, [n, b]] of N) for (let i = 0; i < Math.abs(n); i++) (n < 0 ? gone : come).push([k, b]);
+    const bag = o.bag = S.bag.slice(), eq = o.eq = Object.assign({}, S.eq), at = f => { for (const k in eq) if (eq[k] && f(eq[k])) return [eq, k]; const i = bag.findIndex(f); return i < 0 ? null : [bag, i]; };
+    for (const [, b] of come) { const i = gone.findIndex(q => q[1].id === b.id), q = i < 0 ? null : at(x => key(x) === gone[i][0]); if (i >= 0) gone.splice(i, 1); if (q) { const u = q[0][q[1]].u; q[0][q[1]] = u ? Object.assign({}, b, { u }) : b; } else bag.push(b); }   /* the same piece, changed (a level up, a spell on it): where it is now */
+    for (const [k] of gone) { const i = bag.findIndex(x => key(x) === k), q = i >= 0 ? [bag, i] : at(x => key(x) === k); if (q) { if (q[0] === bag) bag.splice(q[1], 1); else delete eq[q[1]]; } }
+    for (const id in cnt) { let n = cnt[id]; if (n > 0) { const i = bag.findIndex(x => x.id === id); if (i >= 0) bag[i] = Object.assign({}, bag[i], { n: (bag[i].n || 1) + n }); else bag.push({ id, n }); }
+      for (let i = bag.length - 1; i >= 0 && n < 0; i--) if (bag[i].id === id) { const h = bag[i].n || 1, k = Math.min(h, -n); n += k; if (h > k) bag[i] = Object.assign({}, bag[i], { n: h - k }); else bag.splice(i, 1); } } }
+  return o; }
 // kills are sent in small batches (an area spell drops a crowd at once); the drops land where each monster fell
 function svKill(m, scare) { SV.kq.push({ m, k: scare ? { s: 1 } : { t: m.type, x: +m.x.toFixed(1), z: +m.z.toFixed(1), e: m.elite && m.rw > 1 ? 1 : 0, lv: m.lv } }); if (!SV.kT) SV.kT = setTimeout(svKillGo, 150); }
 async function svKillGo() { SV.kT = 0; SV.kS = 0; const L = SV.kq.splice(0, 40); if (SV.kq.length) SV.kT = setTimeout(svKillGo, 150); if (!L.length) return;
@@ -3402,7 +3419,7 @@ function svGot(d, pet, x) { const i = drops.indexOf(d);
     if (x.no === 'far') return; if (i >= 0) drops.splice(i, 1); if (x.no) return;
     log(d.id === 'gold' ? `${pet ? '황금 여우가 루엔을 주워 왔습니다' : '루엔을 획득했습니다'}. (+${d.n.toLocaleString()})` : `${pet ? '황금 여우가 아이템을 주워 왔습니다' : '아이템을 획득했습니다'}. (${dropName(d)})`);
     addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); SND.play('pickup', d.tx, d.tz, d.id === 'gold' ? 'gold' : 'item'); }
-function svPut(cid, g) { if (!S || S.cid !== cid || SV.n || (S.gs || 0) > (g.gs || 0)) return; svApply(g); }
+function svPut(cid, g, sn) { if (!S || S.cid !== cid || SV.n || (S.gs || 0) > (g.gs || 0)) return; svApply(svMine(g, sn)); }
 function gainExp(v) { const sh = sumExp(v); S.exp += v; log(`경험치를 획득했습니다. (${v}${sh ? ' · 소환수 ' + sh : ''})`); while (S.lv < LV_CAP && S.exp >= need(S.lv)) { S.exp -= need(S.lv); S.lv++; ST = stats(); P.hp = ST.maxHp; P.mp = ST.maxMp; log(`레벨이 올랐습니다! (Lv. ${S.lv})`); toast('LEVEL UP!'); addFx({ t: 'lvup', x: P.x, z: P.z, life: 1.4 }); for (const q of SUM) sumFit(q); baseLearn(); } save(); }
 // archers and casters among the monsters (mobs.json ranged / cast): they stop 7 m off with a clear line to the hero and shoot; the arrow or
 // fire bolt leaves on the attack's hit frame and the blow (hit roll, damage) lands when it arrives
