@@ -5050,7 +5050,9 @@ if (INST.ios) setTimeout(() => INST.card(), 1500);
 const imDrop = im => { im.gone = 1; if (im.bm) { im.bm.close(); im.bm = null; } if (im.ou) { URL.revokeObjectURL(im.ou); im.ou = null; } im.blob = null; };
 // a jump far away: the unpacked pictures of the place left behind go at once, behind the fade, instead of 8 to 30 s later beside those of the new place (the packed files stay, so coming back only unpacks them)
 function farGone() { for (const L of [PG, Object.values(TILES)]) for (const im of L) if (im && im.bm) { im.bm.close(); im.bm = null; } for (const k in MIM) mimDrop(k); }
-const bmOld = im => { if (im.bm && clock - im.bu > 8) { im.bm.close(); im.bm = null; } };
+const bmOld = (im, t = 8) => { if (im.bm && clock - im.bu > t) { im.bm.close(); im.bm = null; } };
+/* the market's floor (world/k_*) is used once, when its piece of ground is painted: a walk round the square kept a hundred of its pictures unpacked (1.9 MB each), so these go a second later */
+function releaseFloor() { for (const k in TILES) if (k[0] === 'k') bmOld(TILES[k], 1); }
 function releasePages() { for (const k in TILES) { if (clock - (TILES[k].u || 0) > 40) { imDrop(TILES[k]); delete TILES[k]; } else bmOld(TILES[k]); }
   for (let i = 0; i < PG.length; i++) { if (PG[i] && clock - (PGT[i] || 0) > 40) { imDrop(PG[i]); PG[i] = null; } else if (PG[i]) bmOld(PG[i]); if (PGA[i] && clock - PGA[i].u > 120) PGA[i] = null; }
   for (const [k, t] of TXM) if (clock - t.u > 20) { t.dead = 1; shut(t.im); TXM.delete(k); }
@@ -8408,7 +8410,7 @@ pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'
   /* the character comes back where it was when the game was last closed (kept with the save: every few seconds, and when the page is hidden or closed) */
   try { if (!NET && !DRAEN && S.px != null && isFinite(S.px) && isFinite(S.pz)) { P.x = S.px; P.z = S.pz; P.path = null; P.goal = null; P.target = null; } } catch (e) {}
   POSOK = 1; setInterval(() => { if (!document.hidden || LIV) save(); }, 4000); addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
-  resize(); setInterval(releasePages, 5000); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) { AHEAD = 1; pageImg(s[0]); } AHEAD = 0; } paintButtons(); renderParty(); syncAuto(); log('하르벤 마을에 오신 것을 환영합니다.'); { const [x, z] = T2(P.x, P.z); ZN = ZONES.find(o => o.t(x, z)); $('zoneT').querySelector('em').textContent = ZN.n; $('zoneT').classList.toggle('war', !ZN.safe); SND.mood(ZN.mu || 'field', ZN.n); }
+  resize(); setInterval(releasePages, 5000); setInterval(releaseFloor, 700); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) { AHEAD = 1; pageImg(s[0]); } AHEAD = 0; } paintButtons(); renderParty(); syncAuto(); log('하르벤 마을에 오신 것을 환영합니다.'); { const [x, z] = T2(P.x, P.z); ZN = ZONES.find(o => o.t(x, z)); $('zoneT').querySelector('em').textContent = ZN.n; $('zoneT').classList.toggle('war', !ZN.safe); SND.mood(ZN.mu || 'field', ZN.n); }
   hurry('fx/fx.webp'); hurry('', CHL[LK].dir);   /* the hero's other movements first of all: the village already stands there, softly, and one may be attacked at once */
   try { if (WORLD) oldCov(9, 9, 10, 10); } catch (e) {}   /* the old town's outline is drawn and read back once: behind the loading picture, not in the middle of a walk */
   $('load').style.display = 'none'; requestAnimationFrame(frame); if (NET) netStart(); if (LIV && S.cid) { livStart(); bgInit(); }
