@@ -4699,7 +4699,7 @@ const DETN = ['원래대로', '모든 몬스터가 나를 감지', '모든 몬�
 const MATN = ['soil', 'grass', 'sand', 'rock', 'cobble', 'flag', 'dark', 'water', 'lava', 'snow', 'farm', 'swamp', 'ice', 'litter', 'salt', 'cave', 'dcrypt', 'dtower', 'dprison'];
 const inOld = (x, z, m) => { const X = (x + z) * C45, Z = (z - x) * C45; return X > -182 + m && X < 179.2 - m && Z > -165.2 + m && Z < 173.6 - m; };
 const under = () => P.x > 6000;   // dungeon floors lie far to the east of the continent
-let WPR = null;
+let WPR = null, WPJ = 1;   // WPJ 0: every prop of this world stands as large as it was made (props.json "jit": 0)
 /* ---- 출시 때 잠가 두는 곳: Lv51 이상 사냥터 · 던전 층과 그 안의 마을 · 우두머리. 레벨 상한을 올리는 업데이트 때 연다.
    온라인: 서버의 설정 하나(ZONE_LOCK_LV, 0 = 전부 열림)가 정하고 로그인 때 받는다. 혼자 할 때: 아래 ZLOCK0. 서버도 같은 규칙으로 이동을 막는다 (terrain.js) ---- */
 const ZLOCK0 = 0 /* 0 = 전부 열림. 닫으려면 레벨을 적는다 (예: 51) */, ZLOCKT = ['오르덴 성', '베스카 마을', '타른 전초기지'];
@@ -4707,7 +4707,7 @@ const ZLOCK = (() => { if (!ONL) return ZLOCK0; try { const v = localStorage.get
 const zLock = z => !!z && ZLOCK > 0 && ((z.k === 0 || z.k === 4) && z.lv >= ZLOCK || ZLOCKT.includes(z.n)), bossLk = t => ZLOCK > 0 && !!MT[t] && !!MT[t].boss && MT[t].lv >= ZLOCK;
 let WZL = new Uint8Array(1), zlT = 0;
 function zlSay() { if (clock < zlT) return; zlT = clock + 5; toast('아직 열리지 않은 지역입니다 (준비 중)'); }
-function wInit(w, props) { WORLD = w; WZL = new Uint8Array(w.zones.length + 2); w.zones.forEach((z, i) => { z.lk = zLock(z) ? 1 : 0; WZL[i + 1] = z.lk; }); for (const T of w.towns) T.lk = ZLOCK > 0 && ZLOCKT.includes(T.n) ? 1 : 0; for (const p of w.portals) { const z = w.zones.find(o => o.n === p.n); p.lk = z && z.lk ? 1 : 0; } WPR = props.props; WP = Object.values(props.props); WPH = props.ph || null; for (const p of WP) if (p.an) p.anP = p.an.map(n => props.props[n]).filter(Boolean); Object.assign(MT, w.mt); tankApply();   // an: frames the prop cycles (fluttering banners)
+function wInit(w, props) { WORLD = w; WZL = new Uint8Array(w.zones.length + 2); w.zones.forEach((z, i) => { z.lk = zLock(z) ? 1 : 0; WZL[i + 1] = z.lk; }); for (const T of w.towns) T.lk = ZLOCK > 0 && ZLOCKT.includes(T.n) ? 1 : 0; for (const p of w.portals) { const z = w.zones.find(o => o.n === p.n); p.lk = z && z.lk ? 1 : 0; } WPR = props.props; WP = Object.values(props.props); WPH = props.ph || null; WPJ = props.jit === 0 ? 0 : 1; for (const p of WP) if (p.an) p.anP = p.an.map(n => props.props[n]).filter(Boolean); Object.assign(MT, w.mt); tankApply();   // an: frames the prop cycles (fluttering banners)
   /* who attacks first: bosses, elites, and a few hunters per ground (AGGK). Everything else waits to be hit, so a hunting ground no longer mobs the hero all at once */
   for (const k in MT) { const T = MT[k]; if (T.ag0 == null) T.ag0 = T.aggro || 0; if (!T.elite && !T.boss && !(T.lv > 10 && AGGK.test(ruleN(T)))) T.aggro = 0; }
   AHEAD = 1; for (const n of MAT0) matIm(n); AHEAD = 0; setTimeout(() => { AHEAD = 1; MATN.forEach(matIm); AHEAD = 0; }, 15000); }
@@ -4739,8 +4739,8 @@ function wBuild(b, ms) { const T0 = performance.now(); const ox = b.bi * WB, oz 
   const put = (arr, z, s, r, gk) => { const R = rectOf(s, r), it = { z, s, r, b: -1, k: 0, x0: R[0], x1: R[1], y0: R[2], y1: R[3], q: q++, m: 0, gk }; const i0 = cl(Math.floor((R[0] - b.x0) / bw)), i1 = cl(Math.floor((R[1] - b.x0) / bw)), j0 = cl(Math.floor((R[2] - b.y0) / bh)), j1 = cl(Math.floor((R[3] - b.y0) / bh)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) arr[j * NBIN + i].push(it);  return it; };
   for (let k = k0; k + 2 < o.length; k += 3) { if ((k & 255) === 0 && k > k0 && performance.now() - T0 > ms) { b.wk = k; b.wq = q; return false; } const p = WP[o[k]]; if (!p) continue; const z = oz + o[k + 2] / 16, X = sx(ox + o[k + 1] / 16), Y = sy(z), s = p.s;
     if (p.lt === undefined) p.lt = LIGHTS[p.b] || (/_torch_[xz]$/.test(p.b) ? LIGHTS.torch : 0); if (p.lt) b.lights.push([X, Y, p.lt]);
-    // no two alike: every wild thing gets its own size from where it stands (built things keep theirs)
-    if (p.jit === undefined) p.jit = p.c === 'tree' || p.c === 'bush' ? 0.36 : /^(stone|boulder|outcrop|pebbles|tuft|tall|fern|reed|flowers|shroom|stump|log|lily|thorns|basalt|snowdrift|bones)/.test(p.b) ? 0.42 : 0;
+    // no two alike: every wild thing gets its own size from where it stands (built things keep theirs, and so does whatever says "jit": 0 in props.json, or all if the file itself says it)
+    if (p.jit === undefined) p.jit = !WPJ ? 0 : p.c === 'tree' || p.c === 'bush' ? 0.36 : /^(stone|boulder|outcrop|pebbles|tuft|tall|fern|reed|flowers|shroom|stump|log|lily|thorns|basalt|snowdrift|bones)/.test(p.b) ? 0.42 : 0;
     let f = 1; if (p.jit) { let h = Math.imul(o[k + 1] + b.bi * 4099, 73856093) ^ Math.imul(o[k + 2] + b.bj * 4099, 19349663); h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h ^= h >>> 12; f = 1 - p.jit * 0.42 + ((h >>> 0) % 1000) / 1000 * p.jit; }
     const ss = [1000 + s[0], s[1], s[2], s[3], s[4], X + s[5] * f / WK, Y + s[6] * f / WK, WK / f];
     if (p.sh) { const h = p.sh; put(b.gb, -1e9, [1000 + h[0], h[1], h[2], h[3], h[4], X + h[5] * f / WK, Y + h[6] * f / WK, WK / 2 / f], null, 1); }
