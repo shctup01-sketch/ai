@@ -175,7 +175,7 @@ NOSURF = [[E(JX0 + 0.6, LZ - JW / 2), E(JX1 - 0.5, LZ - JW / 2), E(JX1 - 0.5, LZ
 g = Image.open(SRC + 'grid.png').getchannel('A').point(lambda v: 255 if v > 100 else 0).convert('L'); g.save(OUT + 'grid.png', optimize=True)
 W, H = M['W'], M['H']; mk = 0.25; mm = Image.new('RGBA', (round(W * mk), round(H * mk)), (26, 36, 16, 255))
 for tx, ty in tl:
-    im = Image.open(OUT + f't_{tx}_{ty}.webp').convert('RGBA'); s = round(TILE * mk); mm.alpha_composite(im.resize((s, s), Image.BOX), (round(tx * TILE * mk), round(ty * TILE * mk)))
+    im = Image.open(OUT + f't_{tx}_{ty}.webp').convert('RGBA'); a, b, c, d = (round(q * TILE * mk) for q in (tx, ty, tx + 1, ty + 1)); mm.alpha_composite(im.resize((c - a, d - b), Image.BOX), (a, b))   # up to where the next one starts (a fixed size left a bare line between; minimap.py makes this map again without the renders)
 for k in sorted(spr, key=lambda k: spr[k]['y'] + spr[k]['img'].height / spr[k]['sc']):
     if k.endswith(('_int', '_doorO')): continue
     s = spr[k]; im = s['img'].resize((max(1, round(s['img'].width / s['sc'] * mk)), max(1, round(s['img'].height / s['sc'] * mk))), Image.BOX)
