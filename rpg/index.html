@@ -1392,10 +1392,10 @@ if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL
   setTok(t, keep) { try { sessionStorage.removeItem(ONL.tk); localStorage.removeItem(ONL.tk); if (t) (keep ? localStorage : sessionStorage).setItem(ONL.tk, t); } catch (e) {} },
   dirty() { try { return JSON.parse(localStorage.getItem(ONL.dk) || '{}') || {}; } catch (e) { return {}; } },
   setDirty(cid, v) { const o = ONL.dirty(); if (v) o[cid] = v; else delete o[cid]; try { localStorage.setItem(ONL.dk, JSON.stringify(o)); } catch (e) {} },
-  async call(m, p, body, keep) { let r; const t = ONL.tok();
-    try { r = await fetch(ONL.api + p, { method: m, headers: Object.assign({ 'content-type': 'application/json' }, t ? { authorization: 'Bearer ' + t } : {}), body: body == null ? undefined : typeof body === 'string' ? body : JSON.stringify(body), keepalive: !!keep, cache: 'no-store' }); }
-    catch (e) { return { s: 0, j: { err: 'net' } }; }
-    let j = null; try { j = await r.json(); } catch (e) {} return { s: r.status, j: j || {} }; },
+  async call(m, p, body, keep, nt) { let r; const t = ONL.tok(), ac = !keep && !nt && window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), 25000) : 0;   /* a line gone dead without a word: the operations go one after another, so one that never ended held up every kill and pick-up behind it. nt: a purchase and the like is not given up on, for the server may have done it */
+    try { r = await fetch(ONL.api + p, { method: m, headers: Object.assign({ 'content-type': 'application/json' }, t ? { authorization: 'Bearer ' + t } : {}), body: body == null ? undefined : typeof body === 'string' ? body : JSON.stringify(body), keepalive: !!keep, cache: 'no-store', signal: ac ? ac.signal : undefined }); }
+    catch (e) { clearTimeout(tm); return { s: 0, j: { err: 'net' } }; }
+    let j = null; try { j = await r.json(); } catch (e) { if (ac && ac.signal.aborted) return { s: 0, j: { err: 'net' } }; } clearTimeout(tm); return { s: r.status, j: j || {} }; },
   // the server's account and characters into this device's mirror
   mirror(p) { const d = ACC.db(), id = p.acc.id, old = d.u[id] || {}, dt = ONL.dirty(), keep = new Set();
     const u = d.u[id] = { id, h: '', c: {}, srv: p.acc.srv || old.srv || null, last: p.acc.last || old.last || null, ct: old.ct || Date.now(), la: Date.now() };
@@ -3321,7 +3321,7 @@ const SV = { q: Promise.resolve(), n: 0, kq: [], kT: 0, tr: 0, trT: 0 };
 const SVERR = { shop_shut: '캐시 상점은 시험 기간에 이용할 수 없어요', compass: '그 던전의 마법나침반을 지녀야 합니다', tm_full: '더 기억할 수 없습니다', tm_bad: '그 자리로는 갈 수 없습니다', no_mark: '축복의 순간이동 주문서가 없습니다', no_book: '「변신의 서」를 가진 캐릭터만 쓸 수 있어요', bad_form: '변신할 수 없는 모습이에요', low_level: '레벨이 모자라요', gold: '루엔이 부족합니다', full: '가방이 가득 찼습니다', cash: '캐시가 부족해요', limit: '더 살 수 없는 상품이에요', not_sold: '상점에서 팔지 않는 물건이에요', no_scroll: '강화 주문서가 없습니다', mats: '재료가 부족합니다', max: '가방이 최대로 확장되었습니다', net: '서버와 연결되지 않아요. 잠시 뒤 다시 해 주세요', auth: '로그인이 만료되었어요. 다시 로그인해 주세요' };
 const svErr = r => toast(SVERR[r.err] || '서버가 거절했어요 (' + r.err + ')');
 function svOp(op, a) { if (!ONL || !S.cid) return Promise.resolve({ err: 'net' }); if (op !== 'pick') PKB = null;   /* what is asked for after this goes after it */ SV.n++; const cid = S.cid;
-  const p = SV.q.then(async () => { try { const t0 = performance.now(), r = await ONL.call('POST', '/op/' + cid, JSON.stringify({ op, a, data: S })); if (r.s === 200 && r.j) { ONL.up = t0; ONL.upC = cid; if (r.j.g && S.cid === cid) svApply(r.j.g); return r.j; } return { err: r.s === 401 ? 'auth' : r.s === 429 ? 'slow' : 'net' }; } finally { SV.n--; } });
+  const p = SV.q.then(async () => { try { const t0 = performance.now(), r = await ONL.call('POST', '/op/' + cid, JSON.stringify({ op, a, data: S }), 0, !/^(kill|pick|train|vdls)$/.test(op)); if (r.s === 200 && r.j) { ONL.up = t0; ONL.upC = cid; if (r.j.g && S.cid === cid) svApply(r.j.g); return r.j; } return { err: r.s === 401 ? 'auth' : r.s === 429 ? 'slow' : 'net' }; } finally { SV.n--; } });
   SV.q = p.catch(() => {}); return p; }
 // the stands of the market, asked every three seconds while one is in it: no save goes up, and the list comes only when something in it changed (v: the mark of the one here). In turn with the
 // operations, as before; a server that does not know the question yet is asked the old way
@@ -7203,7 +7203,7 @@ function livConnect() {
   let ws; try { ws = new WebSocket(ONL.api.replace(/^http/i, 'ws').replace(/\/api$/, '/live')); } catch (e) { return livRetry(); }
   LIV.ws = ws; livChip('서버 연결 중…');
   ws.onopen = () => { LIV.up = true; const a = livAp(); LIV.apK = JSON.stringify(a); LIV.vwK = ''; livSend({ t: 'hi', v: 1, tok: ONL.tok(), cid: S.cid, x: Math.round(P.x * 100), z: Math.round(P.z * 100), d: P.dir, ap: a, det: detV() }); };
-  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } livMsg(m); };
+  ws.onmessage = e => { LIV.rx = performance.now(); let m; try { m = JSON.parse(e.data); } catch (er) { return; } livMsg(m); };
   ws.onerror = () => {};
   ws.onclose = () => { if (LIV.ws !== ws) return; const was = LIV.on; LIV.ws = null; LIV.up = LIV.on = false; livClear(); if (was) log('서버와의 연결이 끊어졌습니다. 다시 연결하는 중…'); livRetry(); };
 }
@@ -7230,7 +7230,15 @@ function pvBar(e) { let b = PV.bar; PV.sel = e || null; if (!e) { if (b) b.style
 function pvPick(e) { if (PV.ctrl && pvCan()) { PV.ctrl = false; return pvAttack(e); } if (!(LIV && LIV.on && PV.on)) { if (S.job === 'd') ftPick(e); return; } pvBar(PV.sel === e ? null : e); }
 function pvAttack(e) { if (!e || e.dead || e.gone || P.dead) return; if (!pvCan()) { toast(PVNO[PV.on ? 'safe' : 'off']); return; } if ((S.lv | 0) < PV.ml) { toast(PVNO.low.replace('{ml}', PV.ml)); return; } if ((e.lv | 0) < PV.ml) { toast(PVNO.guard.replace('{ml}', PV.ml)); return; }
   P.pick = null; P.target = e; P.engage = !NOATK(); P.goal = null; P.talk = null; if (P.auto) { P.auto = false; syncAuto(); } log(`${e.name}을(를) 공격 대상으로 지정했습니다.`); }
-function livRetry() { clearTimeout(LIV.timer); if (LIV.stop) return; const d = Math.min(15000, 1000 * Math.pow(2, LIV.tries++)) * (0.75 + Math.random() * 0.5); livChip('연결 끊김 — 다시 연결하는 중', 1); LIV.timer = setTimeout(livConnect, d); }
+// the device is back on line (a lift, a tunnel, Wi-Fi giving way to the phone's own line): what waited for its next turn goes now, the world's line first. A line that still looks whole is asked, and
+// taken up afresh when nothing comes back in 5 s
+function livBack() { if (!LIV || LIV.stop) return; const w = LIV.ws, go = () => { LIV.tries = 0; LIV.on = LIV.up = false; livClear(); livConnect(); };
+  LIV.tries = 0; if (!w || w.readyState !== 1) go(); else if (LIV.on) { const t = performance.now(); livSend({ t: 'ping', c: Date.now() }); setTimeout(() => { if (LIV.ws === w && !LIV.stop && (LIV.rx || 0) < t) go(); }, 5000); }
+  svAgain(); }
+// kills and saves that did not get through wait up to 20 s for their next turn: when the server is there again they go at once
+function svAgain() { if (SV.kq.length) { clearTimeout(SV.kT); SV.kT = setTimeout(svKillGo, 300); } if (ONL && ONL.tm) { clearTimeout(ONL.tm); ONL.tm = 0; ONL.later(S.cid, 300); } }
+if (LIV) addEventListener('online', livBack);
+function livRetry() { clearTimeout(LIV.timer); if (LIV.stop) return; const d = Math.min(8000, 1000 * Math.pow(2, LIV.tries++)) * (0.75 + Math.random() * 0.5); livChip('연결 끊김 — 다시 연결하는 중', 1); LIV.timer = setTimeout(livConnect, d); }
 function livChip(t, bad) { const c = LIV.chip; if (!c) return; c.textContent = t || ''; c.style.display = t ? '' : 'none'; c.classList.toggle('bad', !!bad); }
 function livEnd(t) { LIV.stop = true; clearTimeout(LIV.timer); const w = LIV.ws; LIV.ws = null; if (w) { w.onclose = null; try { w.close(); } catch (e) {} } LIV.on = false; livClear(); livChip(t, 1); toast(t); }
 function livMsg(m) {
@@ -7251,7 +7259,7 @@ function livMsg(m) {
     case 'kill': return svmKill(m);
     case 'gd': return gdShow(m);
     case 'gx': return gdTaken(m);
-    case 'ok': if (m.wild) svmOn(); LIV.id = m.id; LIV.on = true; LIV.tries = 0; LIV.n = m.n; LIV.off = null; livCount(); if (!LIV.joined) { LIV.joined = 1; log(`${(ACC.SRV.find(v => v.id === S.srv) || {}).n || ''} 서버에 접속했습니다. 지금 ${m.n}명이 모험 중이에요.`); } return;
+    case 'ok': if (m.wild) svmOn(); LIV.id = m.id; LIV.on = true; LIV.tries = 0; svAgain(); LIV.n = m.n; LIV.off = null; livCount(); if (!LIV.joined) { LIV.joined = 1; log(`${(ACC.SRV.find(v => v.id === S.srv) || {}).n || ''} 서버에 접속했습니다. 지금 ${m.n}명이 모험 중이에요.`); } return;
     case 'cnt': LIV.n = m.n; return livCount();
     case 'chat': return livHear(m);
     case 'pong': return;
@@ -7382,7 +7390,8 @@ function livTick(dt) {
   /* how far anything is shown here, in cm from the hero: the screen or the minimap (one and a half screens wide), and 6 m. Beyond it the server tells of movement less often */
   if (now - LIV.apT > 1000) { const mc = $('mini'), x = Math.round((VW * 0.75 / PPM + 6) * 100), z = Math.round((Math.max(VH * 0.56, mc.width ? VW * 0.75 * mc.height / mc.width : 1e4) / PPM / SP + 6) * 100), q = x + ',' + z; if (q !== LIV.vwK) { LIV.vwK = q; livSend({ t: 'vw', x, z }); } }
   if (now - LIV.apT > 1000) { LIV.apT = now; const ap = livAp(), k = JSON.stringify(ap); if (k !== LIV.apK) { LIV.apK = k; livSend(Object.assign({ t: 'ap' }, ap)); } }
-  if (now - LIV.pingT > 25000) { LIV.pingT = now; livSend({ t: 'ping', c: Date.now() }); }
+  if (now - LIV.pingT > 25000) { if (LIV.ws && LIV.pgW === LIV.ws && (LIV.rx || 0) < LIV.pingT) { log('서버와의 연결이 끊어졌습니다. 다시 연결하는 중…'); LIV.tries = 0; LIV.on = LIV.up = false; livClear(); livConnect(); return; }   /* nothing at all since the last ping: the line is dead, though nobody said so */
+    LIV.pingT = now; LIV.pgW = LIV.ws; livSend({ t: 'ping', c: Date.now() }); }
   if ((fno & 63) === 0) { livCount(); for (const o of others) { const s = SHEETS[o.skey]; if (s) s.seen = clock; } }
   if ((fno & 255) === 0) for (const k in SHEETS) { const s = SHEETS[k]; if (k[0] === 'L' && k[1] === '|' && clock - s.seen > 30) { delete SHEETS[k]; livDrop(s); } } if ((fno & 127) === 0) livTrim();
 }
