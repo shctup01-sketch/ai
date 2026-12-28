@@ -440,15 +440,15 @@ test('live: stun, slow and root only with an allowance - a cast skill that is le
 test('live: a druid\'s shape is shown only with the skill learned and a two-handed weapon saved in hand; a bow halves the druid\'s hit allowance; a weapon\'s chance effect is read from the saved gear', () => {
   const L = Object.create(Live.prototype), row = (ch, d, lv) => ({ ch, lv: lv || 40, data: JSON.stringify(d) });
   const two = Object.keys(E.IT).find(k => E.IT[k].wt === 's2'), bow = Object.keys(E.IT).find(k => E.IT[k].wt === 'bow');
-  let c = L.capOf(row('druid_m', { eq: { wpn: { id: two } }, skl: { n_wform: 1 } })); assert.deepEqual([...c.fm], ['w15']);
-  c = L.capOf(row('druid_m', { eq: { wpn: { id: two } }, skl: { n_wform: 1, n_bform: 1 } })); assert.deepEqual([...c.fm].sort(), ['w15', 'w33']);
+  let c = L.capOf(row('druid_m', { eq: { wpn: { id: two } }, skl: { n_wform: 1 } })); assert.deepEqual([...c.fm], ['f_wolf']);
+  c = L.capOf(row('druid_m', { eq: { wpn: { id: two } }, skl: { n_wform: 1, n_bform: 1 } })); assert.deepEqual([...c.fm].sort(), ['f_bear', 'f_wolf']);
   const full = c.cap; c = L.capOf(row('druid_m', { eq: { wpn: { id: bow } }, skl: { n_wform: 1, n_bform: 1 } })); assert.equal(c.fm.size, 0, 'not with a bow'); assert.equal(c.cap, Math.round(full / 2));
   assert.equal(L.capOf(row('druid_m', { eq: {}, skl: { n_wform: 1 } })).fm.size, 0); assert.equal(L.capOf(row('druid_m', { eq: { wpn: { id: two } }, skl: {} })).fm.size, 0, 'not without the skill');
   assert.equal(L.capOf(row('archer_m', { eq: { wpn: { id: two } }, skl: { n_wform: 1 } })).fm.size, 0, 'a ranger never'); assert.equal(L.capOf(row('archer_m', { job: 'd', eq: { wpn: { id: two } }, skl: { n_wform: 1 } })).fm.size, 1, 'an old archer that took the druid job may');
   assert.equal(L.capOf(row('archer_m', { eq: { wpn: { id: bow } } })).cap, L.capOf(row('archer_f', { eq: { wpn: { id: bow } } })).cap); assert.equal(L.capOf(row('archer_m', { eq: { wpn: { id: bow } } })).cap, full, 'a ranger\'s bow is not slowed');
   assert.deepEqual(L.capOf(row('knight_m', { eq: { wpn: { id: 'mc_troll' } } })).pc, { c: 0.02, stun: 1, cost: 1 }); assert.equal(L.capOf(row('knight_m', { eq: { wpn: { id: two } } })).pc, null);
   // what the player says it looks like: kept only when the server agrees; dropped as soon as the saved gear no longer allows it
-  const p = { ap: { fm: 'w15', mo: '' }, av: 0 }; L.capSet(p, row('druid_m', { eq: { wpn: { id: two } }, skl: { n_wform: 1 } })); assert.equal(p.ap.fm, 'w15');
+  const p = { ap: { fm: 'f_wolf', mo: '' }, av: 0 }; L.capSet(p, row('druid_m', { eq: { wpn: { id: two } }, skl: { n_wform: 1 } })); assert.equal(p.ap.fm, 'f_wolf');
   L.capSet(p, row('druid_m', { eq: { wpn: { id: bow } }, skl: { n_wform: 1 } })); assert.equal(p.ap.fm, ''); assert.ok(p.av > 0);
 });
 

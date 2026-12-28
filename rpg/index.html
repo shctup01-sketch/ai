@@ -3710,6 +3710,7 @@ const PETD = {
   bear: { n: '곰', sk: 'n_bear', hp: [60, 24], at: [1.35, 0.65], as: 1.9, mv: 0.84, ev: 0.08, r: 0.45, taunt: 1, d: '몬스터의 공격을 대신 받아내는 든든한 방패 — 체력이 가장 많다', ps: { n: '대지 강타', d: '앞발로 땅을 내리쳐 주변 적을 때리고 1.5초 기절시키며 자신에게 끌어온다', c: 0.4, cd: 11 } },
   lion: { n: '사자', sk: 'n_lion', hp: [45, 18], at: [1.7, 0.8], as: 1.5, mv: 0.9, ev: 0.18, r: 0.4, d: '가장 강한 일격을 가진 맹수의 왕', ps: { n: '왕의 포효', d: '포효와 함께 1.5배로 할퀴고, 10초 동안 주인과 모든 소환수의 대미지를 올린다', c: 0.45, cd: 16 } } };
 const PSTG = lv => lv >= 25 ? 2 : lv >= 10 ? 1 : 0, PSTN = ['아기 ', '어린 ', ''], petNeed = lv => need(lv);   /* 성장에 필요한 경험치는 주인과 같은 표 */
+MT.f_wolf = { name: '늑대인간', lv: 1, spr: 'df_wolf', dsc: 1 }; MT.f_bear = { name: '곰인간', lv: 1, spr: 'df_bear', dsc: 1 };   /* 드루이드의 변신 모습. 그리기용 (몬스터 목록이 아니다) */
 for (const k in PETD) MT['pet_' + k] = { name: PETD[k].n, lv: 1, spr: 'pet_' + k + '_b', dsc: 1 };   /* 그리기용 (몬스터 목록이 아니다): 단계와 레벨에 따라 spr·dsc 를 바꿔 쓴다 */
 if (!S.pets || typeof S.pets !== 'object') S.pets = {}; if (!Array.isArray(S.sum)) S.sum = [];
 const SUM = []; let FT = null;
@@ -4494,7 +4495,7 @@ const aggOf = T => { const v = detV(); return T.boss ? T.aggro : v === 1 ? T.ag0
 /* transformation (the book of forms, cash shop): the hero is drawn as one of these monsters; only the look changes. [group, level needed] */
 const MORF = { w27: ['전사', 1], x_bandit_grunt: ['전사', 1], w36: ['전사', 10], w43: ['전사', 15], x_pirate_captain: ['전사', 20], x_bone_captain: ['전사', 20], w15: ['전사', 25], x_jackal_guard: ['전사', 25], w40: ['전사', 30], x_minotaur: ['전사', 30], w69: ['전사', 35], w60: ['전사', 35], w66: ['전사', 40], w65: ['전사', 40], w70: ['전사', 45],
   x_poacher: ['궁수', 1], w30: ['궁수', 15], w37: ['궁수', 25], w58: ['술사', 1], w44: ['술사', 15], w64: ['술사', 20], x_succubus: ['술사', 25], w67: ['술사', 30], x_gorgon_queen: ['술사', 35], w68: ['술사', 40] };
-const FORM = { n_wform: 'w15', n_bform: 'w33' }, formOf = () => { if (DRU && P.sb) for (const k in FORM) if (P.sb[k] > 0 && MT[FORM[k]] && MOB[MT[FORM[k]].spr]) return FORM[k]; return ''; };   /* 드루이드의 변신: 그 몬스터의 모습으로 그린다 */
+const FORM = { n_wform: 'f_wolf', n_bform: 'f_bear' }, formOf = () => { if (DRU && P.sb) for (const k in FORM) if (P.sb[k] > 0 && MT[FORM[k]] && MOB[MT[FORM[k]].spr]) return FORM[k]; return ''; };   /* 드루이드의 변신: 그 몬스터의 모습으로 그린다 */
 const morOf = () => formOf() || (detOk() && S.mor && MORF[S.mor] && MT[S.mor] && MOB[MT[S.mor].spr] ? S.mor : '');
 const DETN = ['원래대로', '모든 몬스터가 나를 감지', '모든 몬스터가 나를 감지 안 함'];
 const MATN = ['soil', 'grass', 'sand', 'rock', 'cobble', 'flag', 'dark', 'water', 'lava', 'snow', 'farm', 'swamp', 'ice', 'litter', 'salt', 'cave', 'dcrypt', 'dtower', 'dprison', 'plaza'];
