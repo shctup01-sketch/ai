@@ -3,7 +3,7 @@
 // { r } (the result the client shows) or { err }. They never trust a number from the client that is not a choice:
 // which monster died where, which drop to pick, which item to buy or enchant. Every roll happens here.
 const E = require('./econ');
-const { IT, MT, QD, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP } = E;
+const { IT, MT, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP } = E;
 const { int, num } = E, CNT = E.GD.CNT;
 
 const HPR = lv => 12 * (30 + 6 * lv);            // monster HP a hero may put down per second, generous (area spells, pets)
@@ -27,7 +27,7 @@ class Ops {
     const L = Array.isArray(a.k) ? a.k.slice(0, 40) : [], now = this.now(), sv = d._sv, R = this.R, out = []; let up = 0;
     for (const k of L) {
       if (!k || typeof k !== 'object') continue; let x = num(k.x), z = num(k.z);
-      if (k.s) { if (!bucket(sv, 'sc', 2, 20, 1, now)) { out.push({ no: 'rate' }); continue; } const g = E.gainExp(d, 30); up += g.up; out.push({ exp: g.v }); this.qk(d, 'scare'); continue; }
+      if (k.s) { if (!bucket(sv, 'sc', 2, 20, 1, now)) { out.push({ no: 'rate' }); continue; } const g = E.gainExp(d, 30); up += g.up; out.push({ exp: g.v }); continue; }
       // stage 3: the monster lived on the server, which handed the top damage dealer a ticket for it; the ticket says what died where
       let tk = null; if (this.tickets) { tk = this.tickets.take(ctx.cid, k.tk); if (!tk) { out.push({ no: 'ticket' }); continue; } k.t = tk.t; k.e = tk.e; k.lv = 0; }
       const T = MT[k.t]; if (!T || T.name == null || /^pet/.test(k.t)) { out.push({ no: 'type' }); continue; }
@@ -49,16 +49,11 @@ class Ops {
       if (gold + jg > 0) { const id = ++this.did; dm.set(id, { id: 'gold', n: gold + jg, x, z, t: now }); drops.push({ d: id, id: 'gold', n: gold + jg, j: jg ? (jack >= 20 ? 2 : 1) : 0 }); }
       for (const [id, n, e] of LT) { const di = ++this.did; dm.set(di, { id, n, e, x, z, t: now }); drops.push({ d: di, id, n, e }); if (ctx.st) ctx.st.drop(ctx.srv, ctx.cid, id, n, !!T.boss || !!T.dragon, k.t, now); }
       if (ctx.st && (T.boss || T.dragon)) ctx.st.boss(ctx.srv, k.t, 'kill', ctx.cid, ctx.gid, LT.map(x => [x[0], x[1]]), now);
-      d.kills = int(d.kills) + 1; this.qk(d, k.t, x, z);
+      d.kills = int(d.kills) + 1;
       out.push({ exp: g.v, sh: g.sh, el: elite ? 1 : 0, drops });
     }
     return { r: { k: out, up } };
   }
-  // hits on a training scarecrow (the first quest counts them); no EXP
-  op_train(d, a) { const n = Math.min(20, int(a.n)), now = this.now(); let c = 0; for (let i = 0; i < n; i++) if (bucket(d._sv, 'tr', 3, 20, 1, now)) { c++; this.qk(d, 'scare'); } return { r: { n: c } }; }
-  // den [x, z, r]: a quest for a boss that shows only twice a day is also filled by the monsters killed around its den; the boss itself finishes it at once
-  qk(d, t, x, z) { const sv = d._sv, q = QD[Math.min(int(d.qi), QD.length - 1)]; if (!q || !d.qa) return; const den = !!q.den && t !== q.ev && t !== 'scare' && !!MT[t] && Math.hypot(Number(x) - q.den[0], Number(z) - q.den[1]) < q.den[2];
-    if (q.ev === t) sv.qn = q.den ? Math.max(int(sv.qn) + 1, q.goal) : int(sv.qn) + 1; else if (den || (!q.den && Array.isArray(q.also) && q.also.includes(t))) sv.qn = int(sv.qn) + 1; }   /* also: the other monsters of the ground that count */
 
   // ---- picking up: drop ids this character was given. 루엔 into the purse, items into the bag (if there is room)
   // ---- a boss's spoils, the old way: they fall on the ground once (rolled when the first of those who fought brings their ticket, without anyone's bought boosts), where everyone near sees them.
@@ -89,15 +84,6 @@ class Ops {
       else { const it = IT[o.id]; if (!(CNT[o.id] || (it.st && E.have(d, o.id) > 0)) && E.bagUsed(d) >= E.bagN(d)) { got.push({ d: id, no: 'full' }); continue; } E.give(d, o.id, o.n, o.e); }
       dm.delete(+id); got.push({ d: id, id: o.id, n: o.n }); }
     return { r: { got } };
-  }
-
-  // ---- quest reward: the server counted the kills itself
-  op_quest(d, a) {
-    const i = Math.min(int(d.qi), QD.length - 1), q = QD[i], sv = d._sv; if (!q || int(a.qi) !== int(d.qi) || !d.qa) return { err: 'no_quest' };
-    const goal = q.rep ? int(d.qGoal) || q.goal : q.goal; if (int(sv.qn) < goal) return { err: 'not_done', n: int(sv.qn), goal };
-    const r = q.rw || {}; d.gold = int(d.gold) + int(r.gold); if (r.pot) E.give(d, 'hp1', int(r.pot)); if (r.scrA) E.give(d, 'scrA', int(r.scrA)); if (r.scrW) E.give(d, 'scrW', int(r.scrW));
-    const g = E.gainExp(d, int(r.exp)); d.qa = 0; d.qn = 0; sv.qn = 0; d.qv = 4; if (q.rep) d.qGoal = int(d.qGoal) + 5; else d.qi = int(d.qi) + 1;
-    return { r: { gold: int(r.gold), exp: g.v, up: g.up } };
   }
 
   // ---- NPC shop: buy what the shops sell, at their price; sell at the shop's price

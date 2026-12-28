@@ -351,7 +351,7 @@ test('boss state: a realm played before the opening time was kept counts as open
   for (let i = 0; i < 5; i++) { t += 1000; W.tick(1, [p]); } assert.ok(s.mob && !s.mob.dead);
 });
 
-test('wild: the first quests have enough targets, and a crowded ground fills up again faster (alone nothing changes)', () => {
+test('wild: the first hunting grounds have enough monsters, and a crowded ground fills up again faster (alone nothing changes)', () => {
   const W = new Wild(ter(), { ticket: () => 'x' }), n = t => W.fixed.filter(s => s.type === t).length;
   assert.ok(n('young') >= 12 && n('boar') >= 12 && n('gspider') >= 20, [n('young'), n('boar'), n('gspider')].join());
   let T0 = 1e6; W.now = () => T0;
@@ -360,10 +360,11 @@ test('wild: the first quests have enough targets, and a crowded ground fills up 
   assert.equal(f(1), 1); assert.ok(Math.abs(f(2) - 1 / 1.6) < 1e-9); assert.ok(f(5) > f(10)); assert.equal(f(30), 0.2);
   assert.ok(5 * f(5) > 1 && 5 * f(5) ** -1 * 0 === 0);   /* five hunters: kills come 3.4 times as fast, less than five times - nobody earns more than alone */
   assert.ok(1 / f(5) < 5 && 1 / f(10) <= 5);
-  // only who is at it counts: idle ones do not, nor a second character of one account, walking alone does not count; people behind one address (a PC room) each count; and only the quests' targets fill faster
+  // only who is at it counts: idle ones do not, nor a second character of one account, walking alone does not count; people behind one address (a PC room) each count; and only the hunting grounds' own monsters fill faster
   assert.equal(f(10, i => ({ actT: i ? T0 / 1000 - 31 : T0 / 1000 })), 1, 'nine parked characters change nothing');
   assert.equal(f(10, () => ({ acc: 'same' })), 1); assert.ok(Math.abs(f(10, () => ({ ip: '9.9.9.9' })) - f(10)) < 1e-9);
-  assert.ok(f(5, null, 'boar') < 1); assert.equal(f(30, null, 'crow'), 1, 'monsters of no quest come back as always'); assert.ok(f(5, null, 'w40') < 1, 'the monsters of the later quests too (every ground of the story has one)');
+  assert.ok(f(5, null, 'boar') < 1); assert.equal(f(30, null, 'crow'), 1, 'the others come back as always'); assert.ok(f(5, null, 'w40') < 1, 'the later grounds too (every ground of the story has one)');
+  { const ps = mk(30); W.tick(0.05, ps); assert.equal(Object.keys(E.MT).filter(t => W.crowd(-95.04, 55.44, t) < 1).length, 87, 'the same 87 kinds as when the quests named them'); }
   { T0 += 5000; const ps = mk(2, () => ({ actT: undefined })); W.tick(0.05, ps); assert.equal(W.crowd(-95.04, 55.44), 1); T0 += 5000; ps[1].x += 300; W.tick(0.05, ps); T0 += 5000; ps[0].x += 300; W.tick(0.05, ps); assert.equal(W.crowd(-95.04, 55.44), 1, 'walking does not count');
     const m = [...W.mobs.values()].find(q => !q.dead && !q.T.boss); for (const q of ps) W.hurt(q, m, 0); assert.ok(W.crowd(-95.04, 55.44) < 1, 'striking counts'); }
 });

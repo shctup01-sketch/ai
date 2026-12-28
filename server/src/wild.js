@@ -8,7 +8,7 @@
 const { GD } = require('./econ');
 const { inOld } = require('./terrain'), { bossAt } = require('./bosstime');
 const MT = GD.MT, MIX = GD.SPAWN_MIX || {};
-const CROWD_R = 40, CROWD_ACT = 30, QUEST_MORE = { young: 'young', wolves: 'boar', grey: 'gspider' };   /* the first quests' targets: one more at every hearth of their ground (a quest ten people do at once) */
+const CROWD_R = 40, CROWD_ACT = 30, MORE = { young: 'young', wolves: 'boar', grey: 'gspider' };   /* the first hunting grounds: one more of these at every hearth of their ground (ten people start there at once) */
 const FGT = 10;   // seconds after the last blow, given or taken, before a monster may mend: nothing heals in the middle of a fight (bosses keep their own rule: raid)
 const SF = { C: 16, R: 34, FAR: 44, AWAY: 180, COOL: 3, CORPSE: 6, MEAN: 1.35 };
 const WAKE = 64, VIEW = 60, DIRX = [0, 1, 1, 1, 0, -1, -1, -1].map((v, i) => Math.sin(i * Math.PI / 4)), DIRZ = [0, 1, 1, 1, 0, -1, -1, -1].map((v, i) => Math.cos(i * Math.PI / 4));
@@ -24,7 +24,9 @@ const chance = v => Math.max(0.05, Math.min(0.95, v));
 const mrEv = mr => Math.min(0.4, Math.max(0, mr || 0) * 0.006), dbChance = (mlv, plv, mr) => Math.max(0.05, Math.min(0.95, 0.5 + (mlv - plv) * 0.02 - mrEv(mr)));
 const MDB = GD.MDB || {}, DB_CD = GD.DB_CD || 12;
 
-const QUEST_T = new Set(Object.values(QUEST_MORE)); for (const q of GD.QD || []) if (!q.den && MT[q.ev]) { QUEST_T.add(q.ev); for (const t of q.also || []) QUEST_T.add(t); }   /* every quest's monsters: a crowded ground fills up again faster */
+// the monsters of the hunting grounds that fill up faster when crowded: those the old quests asked for, kept as they were when the quests went (the tests hold the count)
+const CROWD_T = new Set(('young boar gspider w06 w07 w08 w09 w10 w12 w13 w14 w15 w17 w18 w19 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39 w40 w41 w42 w43 w44 w45 w46 w47 w48 w49 w50 w51 w52 w53 w54 w55 w56 w57 w58 w59 w60 w61 w62 w63 w64 w65 w66 w67 w68 w69 w70 '
+  + 'x_bandit_grunt x_bandit_nomad x_poacher x_ratman x_beetle_war x_plague_mutant x_plague_maw x_bull_iron x_pirate_red x_pirate_deck x_thug_harbor x_bone_sailor x_bone_deck x_bone_mate x_shell_azure x_croc_swamp x_turtle_rock x_shell_conch x_shell_claw x_golem_iron x_jackal_guard x_hound_magma').split(' ').filter(t => MT[t]));
 class Wild {
   // T: Terrain · opts: { R (random), now (ms clock), ticket(cid, kill) }
   constructor(T, o = {}) {
@@ -33,7 +35,7 @@ class Wild {
     const S2 = T.town.spawn || {};
     for (const k of Object.keys(MIX)) (S2[k] || []).forEach((h, i) => { const r = sfRich(h[0], h[1]), n = r < 1 ? 1 : r === 1 ? 2 : r === 2 ? 3 : 4;
       for (let q = 0; q < n; q++) { const a = sfH(i, q, k.length * 31 + 11) * 6.283, d = q ? 1.5 + sfH(i, q, 13) * 2 : 0; this.fixed.push({ x: h[0] + Math.cos(a) * d, z: h[1] + Math.sin(a) * d, type: MIX[k][(i + q * 3) % MIX[k].length], ready: 0, mob: null, k: `t:${k}:${i}:${q}`, jit: 1 }); }
-      if (QUEST_MORE[k] && MT[QUEST_MORE[k]]) { const a = sfH(i, 9, k.length * 31 + 17) * 6.283; this.fixed.push({ x: h[0] + Math.cos(a) * 3.2, z: h[1] + Math.sin(a) * 3.2, type: QUEST_MORE[k], ready: 0, mob: null, k: `t:${k}:${i}:x`, jit: 1 }); } });
+      if (MORE[k] && MT[MORE[k]]) { const a = sfH(i, 9, k.length * 31 + 17) * 6.283; this.fixed.push({ x: h[0] + Math.cos(a) * 3.2, z: h[1] + Math.sin(a) * 3.2, type: MORE[k], ready: 0, mob: null, k: `t:${k}:${i}:x`, jit: 1 }); } });
     /* killed before the restart: not back until its next appearance. Never killed in this realm: its first appearance after the realm opened - a new server does not
        start with every boss already standing there; once that hour has come it stays until killed, restarts or not */
     const back = type => { const t = (this.bossT && this.bossT.get(type)) || this.openT; return t ? bossAt(type, t, 1, this.salt) / 1000 : 0; };
@@ -68,9 +70,9 @@ class Wild {
   // the players within r of a point, in the order they stand in ps (so choices among them stay as they were)
   // a crowded ground fills up again faster: 1 for one hunter (nothing changes alone), then shorter with each one more within CROWD_R, down to a fifth.
   // The rate rises slower than the head count, so nobody earns more than alone - they only wait less.
-  // Only the first quests' targets (QUEST_T), and only hunters who are really at it count: someone who struck a monster in the last CROWD_ACT seconds (walking does not count:
+  // Only the hunting grounds' own monsters (CROWD_T), and only hunters who are really at it count: someone who struck a monster in the last CROWD_ACT seconds (walking does not count:
   // a macro can walk), one per account - a row of second characters parked or marched about on the ground speeds nothing up. Addresses are not looked at: a PC room is many people.
-  crowd(x, z, type) { if (type && !QUEST_T.has(type)) return 1; const now = this.now() / 1000, A = new Set(); let n = 0;
+  crowd(x, z, type) { if (type && !CROWD_T.has(type)) return 1; const now = this.now() / 1000, A = new Set(); let n = 0;
     for (const q of this.around(x, z, CROWD_R)) { if (q.dead || q.pet || now - (q.actT || -1e9) > CROWD_ACT || Math.hypot(q.x / 100 - x, q.z / 100 - z) >= CROWD_R) continue;
       const a = q.acc || q.cid; if (A.has(a)) continue; A.add(a); n++; }
     return Math.max(0.2, 1 / (1 + 0.6 * Math.max(0, n - 1))); }

@@ -1,5 +1,5 @@
 'use strict';
-// Stage 3/4 economy: saves can only lose value, kills / picks / quests / shop / enchant / craft / cash are judged by the server.
+// Stage 3/4 economy: saves can only lose value, kills / picks / shop / enchant / craft / cash are judged by the server.
 const test = require('node:test');
 const assert = require('node:assert');
 const http = require('http');
@@ -60,16 +60,15 @@ test('kills are rolled on the server: EXP, levels, drops, pick-up; places and ra
   } finally { T.stop(); }
 });
 
-test('quests pay once, only for kills the server counted', async () => {
+test('the old quests are gone: an old screen that still asks for a reward gets nothing, however many kills', async () => {
   const T = await boot();
   try {
-    const d = await T.get(); d.qa = 1; d.qn = 0; await T.call('PUT', '/api/char/' + T.cid, { data: d }, T.tok);
-    let r = await T.op('quest', { qi: 0 }); assert.equal(r.j.err, 'not_done');
-    const q = E.QD[0]; assert.ok(q);
-    // quest 0's event: count what it needs
-    if (q.ev === 'scare') await T.op('train', { n: q.goal }); else for (let i = 0; i < q.goal; i++) await T.op('kill', { k: [{ t: q.ev, x: 0, z: 0 }] });
-    r = await T.op('quest', { qi: 0 }); assert.ok(!r.j.err, JSON.stringify(r.j) + JSON.stringify(q)); assert.equal(r.j.g.qi, 1);
-    r = await T.op('quest', { qi: 0 }); assert.ok(r.j.err);
+    const { GD } = E; assert.equal(GD.QD, undefined); for (const k of ['qi', 'qa', 'qn', 'qv', 'qGoal', 'qDone']) assert.ok(!(k in GD.S0), k);
+    let d = await T.get(); for (const k of ['qi', 'qa', 'qn', 'qv', 'qGoal']) assert.equal(d[k], undefined, 'a new character has no ' + k);
+    const g0 = d.gold, p0 = d.pot; Object.assign(d, { qi: 2, qa: 1, qn: 99, qv: 4 }); await T.call('PUT', '/api/char/' + T.cid, { data: d }, T.tok);
+    let r = await T.op('train', { n: 20 }); assert.equal(r.j.err, 'bad_op');
+    for (const qi of [0, 1, 2, 59]) { r = await T.op('quest', { qi }); assert.equal(r.j.err, 'bad_op'); assert.equal(r.j.g.gold, g0); assert.equal(r.j.g.pot, p0); assert.equal(r.j.g.exp, 0); }
+    d = await T.get(); for (const k of ['qi', 'qa', 'qn', 'qv']) assert.equal(d[k], undefined, 'a save cannot bring one back either');
   } finally { T.stop(); }
 });
 
@@ -428,35 +427,16 @@ test('a book of the other path teaches nothing: a ranger reading a druid book (o
   assert.ok(read('druid_f', 'bk_archer_n_lion', 'n_lion').skl.n_lion); assert.ok(read('archer_m', 'bk_archer_a_rain', 'a_rain').skl.a_rain); assert.ok(!read('knight_m', 'bk_archer_a_rain', 'a_rain').skl.a_rain);
 });
 
-test('the quests run on to Lv70: one for each hunting ground, none that asks for a boss, counted and paid by the server, never a book, a scroll or a piece of gear', () => {
-  const Q = E.QD, NEED = E.GD.NEED; assert.equal(Q.length, 60); assert.ok(Q[Q.length - 1].rep, 'the repeatable one stays last');
-  const mid = Q.slice(3, -1); assert.equal(mid.length, 56); let last = 0, sum = 0, all = 0;
-  for (const q of Q) { assert.ok(!q.den, q.t + ': no boss quest'); if (E.MT[q.ev]) assert.ok(!E.MT[q.ev].boss, q.t); assert.deepEqual(Object.keys(q.rw).filter(k => !['gold', 'exp', 'pot'].includes(k)), [], q.t + ': only ruen, exp and potions'); }
-  for (const q of mid) { assert.ok(E.MT[q.ev], q.t + ': its monster exists'); for (const t of q.also || []) assert.ok(E.MT[t] && !E.MT[t].boss, q.t + ' ' + t); assert.ok(q.ch >= 1 && q.ch <= 6 && q.lv >= 13 && q.lv <= 70, q.t);
-    assert.ok(q.rw.exp <= NEED[q.lv] * 0.25 * 1.05, q.t + ': never more than a quarter of the level'); sum += q.rw.exp; last = Math.max(last, q.lv); }
-  for (let l = 1; l < 70; l++) all += NEED[l]; assert.equal(last, 70); assert.ok(sum / all < 0.005, 'all the quests together are under half a percent of the road to Lv70: ' + sum / all);
-  // the count: the ground's own monsters (the named one and the others of the quest), nothing else - a boss killed counts for nothing; the reward once, then the next quest
-  const { Ops } = require('../src/ops'), ops = Object.create(Ops.prototype), i = 3, q = Q[i], d = E.fresh({ ch: 'knight_m' }, 'knight_m'); d._sv = { qn: 0 }; d.qi = i; d.qa = 1; d.lv = 13;
-  ops.qk(d, 'crow', 0, 0); ops.qk(d, 'boss', 0, 0); ops.qk(d, 'boss_goblin', 0, 0); assert.equal(d._sv.qn, 0); for (let k = 0; k < q.goal - 1; k++) ops.qk(d, k % 2 ? q.ev : q.also[0], 0, 0); assert.equal(d._sv.qn, q.goal - 1);
-  assert.equal(ops.op_quest(d, { qi: i }).err, 'not_done'); ops.qk(d, q.ev, 0, 0); const g0 = d.gold, r = ops.op_quest(d, { qi: i }); assert.ok(r.r, JSON.stringify(r)); assert.equal(d.gold - g0, q.rw.gold); assert.equal(d.qi, i + 1); assert.equal(d.qa, 0);
-  assert.equal(ops.op_quest(d, { qi: i }).err, 'no_quest', 'not twice');
-});
-
-test('a quest taken starts its count at nothing: kills left over from an older quest never finish a new one', () => {
-  const { Ops } = require('../src/ops'), ops = Object.create(Ops.prototype), prev = E.fresh({ ch: 'knight_m' }, 'knight_m'); prev.qi = 3; prev.qa = 0; prev._sv = { gs: 0, qn: 47 };   /* 47 spiders of the old repeatable quest */
-  const next = JSON.parse(JSON.stringify(prev)); next.qa = 1; E.guard(prev, next, 0); assert.equal(next._sv.qn, 0); assert.equal(ops.op_quest(next, { qi: 3 }).err, 'not_done');
-  // a count in the making is kept by an ordinary save
-  next._sv.qn = 12; const n2 = JSON.parse(JSON.stringify(next)); n2._sv = undefined; E.guard(next, n2, 0); assert.equal(n2._sv.qn, 12);
-  // the quest number is the server's: a save can neither lower it (to do an earlier quest again for its reward) nor raise it
-  const hi = E.fresh({ ch: 'knight_m' }, 'knight_m'); hi.lv = 69; hi.qi = 59; hi.qa = 1; hi._sv = { gs: 0, qn: 3 };
-  const back = JSON.parse(JSON.stringify(hi)); back.qi = 58; back.qa = 1; E.guard(hi, back, 0); assert.equal(back.qi, 59); assert.equal(back._sv.qn, 3);
-  for (let k = 0; k < 60; k++) ops.qk(back, E.QD[58].ev, 0, 0); assert.equal(ops.op_quest(back, { qi: 58 }).err, 'no_quest', 'the earlier quest pays nothing');
-  const up = JSON.parse(JSON.stringify(hi)); up.qi = 60; E.guard(hi, up, 0); assert.equal(up.qi, 59);
-  const z = E.fresh({ ch: 'knight_m' }, 'knight_m'), z2 = JSON.parse(JSON.stringify(z)); z2.qi = 5; E.guard(z, z2, 0); assert.equal(z2.qi, 0);
-});
-
-test('a new character is on the present quest line, and a save cannot take that mark away (the one-time move of old characters never runs on it again)', () => {
-  const d = E.fresh({ ch: 'knight_m' }, 'knight_m'); assert.equal(d.qv, 4); const n = JSON.parse(JSON.stringify(d)); delete n.qv; E.guard(d, n, 0); assert.equal(n.qv, 4); const m = JSON.parse(JSON.stringify(d)); m.qv = 0; E.guard(d, m, 0); assert.equal(m.qv, 4);
+test('a character from the time of the quests comes in as before: what it was paid stays, and how far it had come is kept as it was, whatever a save says', async () => {
+  const T = await boot();
+  try {
+    const row = T.db.char(T.cid), old = Object.assign(JSON.parse(row.data), { lv: 14, exp: 777, gold: 54321, pot: 88, qi: 7, qa: 1, qn: 12, qv: 4, qGoal: 25, _sv: { gs: 3, qn: 12 } }); T.db.saveChar(row.acc, T.cid, old);
+    const d = await T.get(); assert.deepEqual([d.lv, d.exp, d.gold, d.pot, d.qi, d.qa, d.qn, d.qGoal], [14, 777, 54321, 88, 7, 1, 12, 25]);
+    let r = await T.op('kill', { k: [{ t: 'w06', x: 0, z: 0 }] }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.ok(!('qi' in r.j.g));
+    r = await T.op('quest', { qi: 7 }); assert.equal(r.j.err, 'bad_op');
+    const n = await T.get(); Object.assign(n, { qi: 0, qa: 0, qn: 0, qGoal: 1 }); delete n.qv; await T.call('PUT', '/api/char/' + T.cid, { data: n }, T.tok);
+    const s = JSON.parse(T.db.char(T.cid).data); assert.deepEqual([s.qi, s.qa, s.qn, s.qv, s.qGoal, s._sv.qn], [7, 1, 12, 4, 25, 12]); assert.equal(s.gold, 54321);
+  } finally { T.stop(); }
 });
 
 test('Lv41~70: enchant scrolls of ordinary monsters are on the weekly share by ten-level band; the four high bosses have tables of their own with scrolls for certain', () => {
