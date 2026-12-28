@@ -4200,6 +4200,8 @@ function sfRich(x, z) { const L = 48, fx = x / L, fz = z / L, i = Math.floor(fx)
    enr초(10분)가 지나면 광폭화(대미지 3배 · 회복 2배), 싸우는 사람이 min명(가장 약한 우두머리도 10명)보다 적으면 분노(대미지 2.5배 · 회복은 min명이 한도까지 넣는 것만큼: 그 수로는 절대 못 잡는다), 8초마다 둘레 7m를 휩쓴다. 혼자 하는 연습 게임(오프라인)은 그대로 */
 const RAID_N = { boss_goblin: 10, boss: 10, boss_kobold: 10, boss_crypt: 10, boss_glacier: 15, boss_heart: 20, boss_jailer: 25, boss_tower: 25, draen: 40 };
 const raidOf = t => { const n = RAID_N[t], T = MT[t]; if (!n || !T) return null; const c = 20 + T.lv; return { n, c, hp: 60 * n * c, rg: Math.round(0.3 * n * c), enr: 600, min: Math.max(10, Math.ceil(n / 3)), dm: 2 }; };
+// 서버 게임의 우두머리가 제자리에서 벗어나는 거리(m): 던전(cave) · 들판(field), 따로 정한 우두머리는 of. 벗어나면 돌아가고, 돌아가는 동안 초마다 체력의 mend만큼 되찾는다. 바꾸면 server/tools/gamedata.js를 다시 돌린다
+const BOSS_RULE = { cave: 25, field: 40, mend: 0.1, of: {} };
 const BOSS_AT = [['draen', 35875, 8245], ['boss_goblin', 9239.4, 8249.3], ['boss_kobold', 12250.6, 8257.8], ['boss_crypt', 15351.2, 8260.7], ['boss_tower', 25598.1, 8258.2], ['boss_glacier', 27652.6, 8276.4], ['boss_heart', 30732.1, 8248.2], ['boss_jailer', 33804.1, 8247.6]];
 // 우두머리 출몰 시각: 하루 두 번(흑룡 드라엔은 한 번). 정해진 시(Asia/Seoul)부터 30분 안의 어느 때에 나타나고, 그 분은 날마다 · 우두머리마다 다르다.
 // 한 번 나타나면 잡힐 때까지 그 자리에 있고, 잡히면 다음 출몰 시각까지 나오지 않는다. 서로 시간이 겹치지 않게 엇갈려 있다
@@ -7816,6 +7818,7 @@ function livMsg(m) {
     case 'pk': return pvFell(m);
     case 'pl': return pvLost(m);
     case 'ice': return iceAns(m);
+    case 'nb': return toast('우두머리가 닿을 수 없는 자리에서는 공격이 통하지 않습니다');
     case 'pos': if (!SVM.on) return; if (m.j) teleport(m.x / 100, m.z / 100, ''); else if (Math.hypot(m.x / 100 - P.x, m.z / 100 - P.z) < 30) { P.x = m.x / 100; P.z = m.z / 100; P.goal = null; } LIV.mv[0] = NaN; return;   /* the server put the hero back: a walk through a wall, a jump it did not allow, or where it last saw them at login */
     case 'kill': return svmKill(m);
     case 'gd': return gdShow(m);

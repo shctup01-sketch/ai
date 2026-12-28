@@ -1,0 +1,63 @@
+'use strict';
+// A boss keeps to its lair, and who stands where it cannot get at them cannot hurt it.
+const test = require('node:test'), assert = require('node:assert');
+const { ground, FIELD } = require('./ground'), { Wild } = require('../src/wild'), { GD } = require('../src/econ');
+const BR = GD.BOSS_RULE, D = Math.hypot;
+// the tests' ground with a few more things in the way: boxes x0, x1, z0, z1
+const walled = L => { const T = Object.create(ground()), hit = (x, z) => L.some(b => x > b[0] && x < b[1] && z > b[2] && z < b[3]), w = T.wBlocked, s = T.solid; T.nav = null; T.wBlocked = function (x, z) { return hit(x, z) || w.call(this, x, z); }; T.solid = function (x, z) { return hit(x, z) || s.call(this, x, z); }; return T; };
+function fight(type, at, boxes) { let now = Date.UTC(2026, 11, 21, 3), sd = 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, b = GD.BOSS_AT.find(q => q[0] === type), s0 = at || [b[1], b[2]], W = new Wild(boxes ? walled(boxes(s0[0], s0[1])) : ground(), { now: () => now, salt: 's', R });
+  let s = W.fixed.find(f => f.type === type); if (at || !s) W.fixed.push(s = { x: s0[0], z: s0[1], type, ready: 0, mob: null, k: 'boss:t', boss: 1 }); W.scan = () => {}; const m = W.spawn(s, null);
+  const F = { W, m, s0, ps: [], got: new Map(), add: (dx, dz) => { const p = { cid: 'p' + F.ps.length, x: 0, z: 0, def: { ac: -5, lv: 70, dr: 0 } }; F.put(p, dx, dz); F.ps.push(p); return p; }, put: (p, dx, dz) => { p.x = Math.round((s0[0] + dx) * 100); p.z = Math.round((s0[1] + dz) * 100); }, off: () => D(m.x - s0[0], m.z - s0[1]),
+    run: (sec, each) => { for (let i = 0; i < sec * 10; i++) { now += 100; if (each) each(i / 10, i); for (const h of W.tick(0.1, F.ps)) F.got.set(h[0].cid, (F.got.get(h[0].cid) || 0) + 1); } }, hit: (p, v, pet) => W.hurt(p, m, v, 0, 0, pet) }; return F; }
+
+test('how far from its lair a boss goes: by the ground it stands on, each number from the game\'s table', () => {
+  assert.equal(fight('boss_goblin').m.far, BR.cave); assert.equal(fight('boss_goblin', FIELD).m.far, BR.field); assert.ok(BR.cave < BR.field && BR.mend > 0);
+  BR.of.boss_goblin = 31; try { assert.equal(fight('boss_goblin').m.far, 31); } finally { delete BR.of.boss_goblin; }
+});
+
+test('one who leads a boss off: it turns back at the limit, heeds nobody on the way, mends as it goes, and its place stays the same however often it is tried', () => {
+  for (const at of [null, FIELD]) { const F = fight('boss_goblin', at), m = F.m, p = F.add(3, 0), far = m.far; let most = 0, back = 0;
+    for (let k = 0; k < 4; k++) { F.put(p, 3, 0); F.hit(p, 50); F.run(1); m.hp = Math.round(m.max * 0.4); let was = 0, low = 0;
+      F.run(80, (t, i) => { if (!m.ret && !was) { const o = F.off() + 5; F.put(p, Math.min(o, far + 14), 0); } else { if (!was) low = m.hp; was = 1; if (m.ret) F.put(p, F.off() + 2, 0); else F.put(p, far + 30, 0); }   /* runs ahead of it; then follows it home, striking */
+        if (i % 5 === 0 && D(p.x / 100 - m.x, p.z / 100 - m.z) < 18) F.hit(p, 20); most = Math.max(most, F.off()); if (m.ret) { assert.equal(m.tgt, null); } });
+      assert.ok(was, 'turned back'); back++; assert.ok(m.hp > low, 'mended'); assert.equal(m.hp, m.max, 'whole again'); assert.equal(m.by.size, 0); assert.ok(F.off() < 6, 'home: ' + F.off()); assert.deepEqual(m.home, F.s0); }
+    assert.equal(back, 4); assert.ok(most > far && most < far + 1.5, 'no farther: ' + most); }
+});
+
+test('one who runs does not end the fight of the others: the boss turns to one of them', () => {
+  const F = fight('boss_goblin'), m = F.m, L = []; for (let i = 0; i < 12; i++) L.push(F.add(16 + (i % 4), i * 0.4 - 2)); const r = F.add(2, 0); F.hit(r, 60); m.hp = Math.round(m.max * 0.6); let top = 0;
+  F.run(40, (t, i) => { if (m.tgt === r) F.put(r, F.off() + 5, 0); for (const p of L) if (i % 10 === 0) F.hit(p, 40); top = Math.max(top, m.hp); assert.ok(!m.ret); });
+  assert.ok(L.includes(m.tgt), 'after one of the others'); assert.ok(m.cbT > 0 && m.hp < m.max * 0.7); assert.ok(F.off() < m.far);
+});
+
+test('nobody else in the fight and the one it was after far away at once: it goes home, not off to live where it stood', () => {
+  const F = fight('boss_goblin'), m = F.m, p = F.add(3, 0); F.hit(p, 50); F.run(6, () => F.put(p, F.off() + 4, 0)); const o = F.off(); assert.ok(o > 6); F.put(p, 45, 0); F.run(1); assert.ok(m.ret); F.run(20); assert.ok(F.off() < 6); assert.deepEqual(m.home, F.s0);
+});
+
+test('from a ledge with no way up, or from behind a wall all round, a blow does not count - nor does the boss strike there, nor stand and wait below', () => {
+  const pen = (x, z) => [[x + 5, x + 12, z - 4, z - 3], [x + 5, x + 12, z + 3, z + 4], [x + 5, x + 6.5, z - 4, z + 4], [x + 11, x + 12, z - 4, z + 4]];
+  const F = fight('boss_goblin', null, pen), m = F.m, up = F.add(9, 0), far = F.add(0, 5); const hp = m.hp; assert.equal(F.hit(up, 60), false); assert.equal(m.hp, hp); assert.equal(m.st, 'idle'); assert.ok(!m.cbT); F.ps.pop();
+  F.run(30, (t, i) => { if (i % 10 === 0) F.hit(up, 60); }); assert.equal(m.hp, hp); assert.notEqual(m.tgt, up, 'does not go after them'); assert.ok(!F.got.get(up.cid));
+  F.ps.push(far); assert.notEqual(F.hit(far, 60), false); F.run(20, (t, i) => { if (i % 10 === 0) F.hit(far, 60); }); assert.ok(F.got.get(far.cid) > 0, 'the one beside it is struck'); assert.ok(!F.got.get(up.cid), 'the sweep does not go through the wall');
+  /* a druid up there sends summons down: the summons fight from where their owner cannot be got at */
+  const pet = { pet: 1, own: up, i: 0, x: far.x, z: far.z, dead: 0 }; up.pets = [pet]; assert.equal(F.hit(up, 30, pet), false); far.pets = [Object.assign({}, pet, { own: far })]; assert.notEqual(F.hit(far, 30, far.pets[0]), false);
+  /* one it is already after steps up there: it does not wait below */
+  for (const q of [up, far]) q.pets = null; F.ps.length = 0; F.ps.push(far); F.hit(far, 40); F.run(1); assert.equal(m.tgt, far); far.x = up.x; far.z = up.z; F.run(5); assert.ok(m.tgt !== far); F.run(15); assert.ok(F.off() < 6);
+});
+
+test('bows and spells from their ordinary range count: over open ground, beside the water, under a cliff, by a pillar, and from behind a wall that has a way round', () => {
+  const things = (x, z) => [[x - 30, x + 30, z + 8, z + 14] /* water */, [x - 30, x + 30, z - 14, z - 9] /* a cliff */, [x + 6, x + 7, z - 3, z + 3] /* a wall one can walk round */, [x - 7, x - 6, z - 0.5, z + 0.5] /* a pillar */];
+  for (const type of ['boss_goblin', 'boss_crypt']) { const F = fight(type, null, things), m = F.m; let n = 0;
+    for (const [dx, dz, w] of [[12, 0, 'open'], [17, 2, 'far'], [-17, -2, 'far'], [5, 7.65, 'water'], [-14, 7.6, 'water'], [4, -8.65, 'cliff'], [15, -8.6, 'cliff'], [7.35, 0, 'behind the wall'], [9, 1, 'behind the wall'], [-7.35, 0, 'pillar']]) { const p = F.add(dx, dz); assert.ok(!F.W.T.blocked(p.x / 100, p.z / 100, 0.3), w + ' is a place to stand'); assert.notEqual(F.hit(p, 10), false, type + ' ' + w); n++; }
+    for (const [dx, dz] of [[5, 16], [0, -16]]) assert.equal(F.hit(F.add(dx, dz), 10), false, 'over the water, up on the cliff'); assert.equal(m.rb.size, n); }
+});
+
+test('other monsters are as they were: struck from anywhere, led anywhere', () => {
+  const W = new Wild(walled([[FIELD[0] + 3, FIELD[0] + 4, FIELD[1] - 30, FIELD[1] + 30]]), { now: () => 1e12, R: () => 0.5 }), s = { x: FIELD[0], z: FIELD[1], type: 'young', ready: 0, mob: null, k: 'x' }, m = W.spawn(s, null); assert.ok(W.canHit(m, { x: (FIELD[0] + 8) * 100, z: FIELD[1] * 100 })); assert.ok(!m.far && !s.ar);
+});
+
+test('one whose blow does not count is told so, once in five seconds', () => {
+  const { Live } = require('../src/live'), F = fight('boss_goblin', null, (x, z) => [[x + 5, x + 12, z - 4, z - 3], [x + 5, x + 12, z + 3, z + 4], [x + 5, x + 6.5, z - 4, z + 4], [x + 11, x + 12, z - 4, z + 4]]), sent = [], L = Object.create(Live.prototype); L.send = (p, o) => sent.push(o); L.terrain = F.W.T;
+  const mk = (dx, dz) => Object.assign(F.add(dx, dz), { cap: 500, realm: { wild: F.W }, hits: { take: () => true }, clsS: 'archer', lvS: 60 }), up = mk(9, 0), by = mk(-9, 0), m = F.m, hp = m.hp;
+  for (let t = 0; t < 7; t++) L.hits(up, { L: [[m.id, 60, 0, 0]] }, 1000 + t); assert.deepEqual(sent, [{ t: 'nb', id: m.id }, { t: 'nb', id: m.id }]); assert.equal(m.hp, hp); L.hits(by, { L: [[m.id, 60, 0, 0]] }, 1010); assert.ok(m.hp < hp); assert.equal(sent.length, 2);
+});
