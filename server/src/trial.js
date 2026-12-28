@@ -5,7 +5,7 @@
 //   start    first day, yyyy-mm-dd (Asia/Seoul). Only shown.       end   last day; from the next midnight nobody signs up, logs in or plays. Empty: nobody is ever stopped
 //   grade    '' | 12 | 15 | 19: the rating applied for              under14   '' | 0 | 1: may children under 14 sign up. Undecided is the same as no
 //   max      how many people may take part in all, those who left included (20,000)
-//   cap      how many characters may be in the world at once. Empty: no limit, as before
+//   cap      how many characters may be in the world at once, if that is fewer than the server's MAX_PLAYERS. Empty: MAX_PLAYERS alone (live.js limit, full)
 //   keep     days the drop, boss and trade records and the alerts made from them are kept. Empty: they are not erased
 //   shop     1: the cash shop is open during the test
 //   GET  /api/trial                          (anyone)     what the first screen needs to know
@@ -31,7 +31,7 @@ class Trial {
     this.c = Object.assign({}, DEF); for (const r of d.prepare('SELECT k, v FROM trial_cfg').all()) if (FIELD[r.k]) { const v = FIELD[r.k](JSON.parse(r.v)); if (v !== null) this.c[r.k] = v; }
     this.left = Number((d.prepare("SELECT v FROM trial_meta WHERE k = 'left'").get() || { v: 0 }).v);
     const g = db.gate; db.gate = acc => this.over() || !!(g && g(acc));   // after the end no login opens anything any more
-    if (this.live) this.live.full = acc => this.crowded(acc);
+    if (this.live) { this.live.cap = () => this.c.cap; this.live.isMaster = this.isMaster; }
     this.audit = admin ? (...x) => admin.audit(...x) : () => {};
     if (admin) {
       admin.route('GET', 'trial', 'viewer', () => this.page());
@@ -46,17 +46,16 @@ class Trial {
   taken() { return this.nAcc.get().n + this.left; }
   shut() { return !!this.c.on && this.taken() >= this.c.max; }
   shopOpen() { return !this.c.on || !!this.c.shop; }
-  crowded(acc) { const c = this.c.cap; if (!c || !this.live || (acc && this.live.byAcc.has(acc))) return false; return this.live.byAcc.size >= c; }
   minAge() { const g = +this.c.grade || 0; return this.c.under14 === '1' ? g : Math.max(14, g); }
   // why this person may not sign up (null: they may). by: the year of birth; ok: the box "I am old enough and have read the notice" was ticked. Counted by the calendar year, so the box answers for the birthday
   ageWhy(by, ok) { const y = new Date(this.now() + KST).getUTCFullYear(), b = whole(by, 1900, y); if (b === null) return { err: 'birth_need' }; const min = this.minAge(); if (y - b < min) return { err: 'too_young', min }; return ok === 1 || ok === true ? null : { err: 'agree_need' }; }
   // why nobody may sign up right now
   joinWhy() { return this.over() ? { err: 'test_over' } : this.shut() ? { err: 'test_full' } : null; }
-  pub() { const c = this.c; return { on: c.on, start: c.start, end: c.end, grade: c.grade, min: this.minAge(), over: this.over() ? 1 : 0, full: this.shut() ? 1 : 0, busy: this.crowded() ? 1 : 0, shop: this.shopOpen() ? 1 : 0, inv: this.invite && this.invite.only ? 1 : 0 }; }
+  pub() { const c = this.c; return { on: c.on, start: c.start, end: c.end, grade: c.grade, min: this.minAge(), over: this.over() ? 1 : 0, full: this.shut() ? 1 : 0, busy: this.live && this.live.full() ? 1 : 0, shop: this.shopOpen() ? 1 : 0, inv: this.invite && this.invite.only ? 1 : 0 }; }
 
   // ---- the control room
   page() { const c = this.c, todo = []; if (!c.start || !c.end) todo.push('시험 시작일과 끝나는 날'); if (!c.grade) todo.push('신청 등급'); if (c.under14 === '') todo.push('14세 미만 허용 여부'); if (c.keep === '') todo.push('기록 보관 기간'); if (c.cap === '') todo.push('동시 접속 상한');
-    return { cfg: Object.assign({}, c), taken: this.taken(), left: this.left, online: this.live ? this.live.byAcc.size : 0, over: this.over() ? 1 : 0, todo: c.on ? todo : [], long: c.start && c.end && (at(c.end) - at(c.start)) / DAY + 1 > LONG ? LONG : 0 }; }
+    return { cfg: Object.assign({}, c), taken: this.taken(), left: this.left, online: this.live ? this.live.byAcc.size : 0, lim: this.live ? this.live.limit() : 0, srv: this.live ? this.live.max : 0, over: this.over() ? 1 : 0, todo: c.on ? todo : [], long: c.start && c.end && (at(c.end) - at(c.start)) / DAY + 1 > LONG ? LONG : 0 }; }
   change(a, b) { const n = Object.assign({}, this.c); for (const k in b) { if (!FIELD[k]) continue; const v = FIELD[k](b[k]); if (v === null) return { code: 400, err: 'bad_input', k }; n[k] = v; }
     if (n.start && n.end && n.end < n.start) return { code: 400, err: 'bad_dates' };
     const was = {}, is = {}; for (const k in n) if (n[k] !== this.c[k]) { was[k] = this.c[k]; is[k] = n[k]; } if (!Object.keys(is).length) return this.page();

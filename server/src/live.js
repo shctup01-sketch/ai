@@ -29,6 +29,7 @@ const MAX_SEEN = 80;             // nearest players sent to one client
 // A client says how far it shows anything at all (vw: its screen or its little map, whichever reaches farther, and a few metres). Whoever moves beyond that is told of at a quarter of
 // the pace, each on a tick of its own; coming and going, looks, skills, bosses and everything within it stay at ten a second. A client that says nothing is sent everything as before
 const FAR_MASK = 3;
+const BACK_S = 180;              // s, one whose line broke may come back into a full world for this long
 const WAY_S = 5;                 // s, a blow sent longer ago than this is taken to have reached the client
 const SAY_R = 30;                // m, "nearby" chat reach
 const CHAT_CTRL = /[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e]/g;
@@ -108,10 +109,16 @@ class Live {
     if (db && db.d) { try { db.d.exec('CREATE TABLE IF NOT EXISTS char_pos (cid TEXT PRIMARY KEY, x INTEGER NOT NULL, z INTEGER NOT NULL)'); this.posQ = { get: db.d.prepare('SELECT x, z FROM char_pos WHERE cid = ?'), set: db.d.prepare('INSERT INTO char_pos (cid, x, z) VALUES (?, ?, ?) ON CONFLICT (cid) DO UPDATE SET x = excluded.x, z = excluded.z') }; } catch (e) { console.error('[live] positions are not kept:', e.message); } }   /* where each character was last seen, kept over a restart */ this.bossSt = null; if (db && db.d) { try { this.bossSt = new BossState(db); } catch (e) { console.error('[live] boss times are not kept:', e.message); } }
     this.realms = new Map(); this.byAcc = new Map(); this.byName = new Map(); this.all = new Set(); this.nextId = 1; this.slots = []; this.nSl = 0; this.tk = 0;
     this.stats = { joins: 0, msgs: 0, chat: 0, out: 0 };
+    this.max = cfg.MAX_PLAYERS | 0; this.cap = () => 0; this.isMaster = require('./master').isMaster; this.wentT = new Map();   /* cap: the operator's own limit (trial.js), 0 for none; wentT: account -> when it left */
     this.pvp = PVP.settings(cfg); this.pur = new Map(); this.duel = new PVP.Fights(this.pvp.purple); this.R = Math.random; this.party = new Party(this); this.sup = new Support(this); this.gidOf = null; this.onFall = null;   /* player against player and 성향 (pvp.js); pur: cid -> until when the name is purple */
     this.tickT = setInterval(() => this.tick(), 100); this.tickT.unref && this.tickT.unref();
     this.cntT = setInterval(() => this.counts(), 10000); this.cntT.unref && this.cntT.unref();
   }
+  // how many the world takes at once: the server's MAX_PLAYERS or the operator's limit, whichever is smaller (0: no limit)
+  limit() { const c = +this.cap() || 0; return this.max && c ? Math.min(this.max, c) : this.max || c; }
+  // no room for this account? One who is in already, one who left BACK_S ago at most (a line that broke, a page opened anew) and the owner are let in all the same, so there may be a few more than the limit for a while
+  full(acc) { const n = this.limit(); if (!n || this.byAcc.size < n) return false; return !(acc && (this.byAcc.has(acc) || Date.now() - (this.wentT.get(acc) || 0) <= BACK_S * 1e3 || this.isMaster(acc))); }
+  went(acc) { const t = Date.now(), M = this.wentT; M.delete(acc); M.set(acc, t); for (const [a, w] of M) { if (t - w <= BACK_S * 1e3) break; M.delete(a); } }
   // where a character stands now (metres), if it is connected: the API checks kills and pickups against it
   posOf(cid) { for (const p of this.all) if (p.id && p.cid === cid) return [p.x / 100, p.z / 100]; return null; }
   // one jump to a place the hero had remembered (op tmgo): false if nobody can stand there
@@ -364,7 +371,7 @@ class Live {
     if (m.v !== VERSION) return this.err(p, 'version');
     const acc = this.db.auth(m.tok); if (!acc) return this.err(p, 'auth');
     const row = typeof m.cid === 'string' ? this.db.char(m.cid) : null; if (!row || row.acc !== acc) return this.err(p, 'no_char'); if (row.del_at > 0) return this.err(p, 'del_wait');   /* it waits to be deleted (chardel.js) */
-    if (this.full && this.full(acc)) return this.err(p, 'full');   /* as many as the operator lets in at once (trial.js); one who is in already may come back */
+    if (this.full(acc)) return this.err(p, 'full');
     // one character per account in the world: the older connection makes way
     // a page that only comes back (a phone that wakes) does not push out the one that is being played, nor does one with a copy older than what was played since
     const old = this.byAcc.get(acc), no = () => { this.send(p, { t: 'bye', c: 'else' }); p.ws.close(4009, 'else'); this.leave(p); };
@@ -391,7 +398,7 @@ class Live {
     if (!this.all.delete(p)) return; clearTimeout(p.helloT); if (!p.id) return;
     if (this.rec) this.rec.sessEnd(p.cid);
     this.party.gone(p, Date.now() / 1000); const r = p.realm; r.ps.delete(p.id); r.unplace(p); this.lastPos.set(p.cid, [p.x, p.z]); if (this.posQ) { try { this.posQ.set.run(p.cid, Math.round(p.x), Math.round(p.z)); } catch (e) {} } if (this.lastPos.size > 50000) this.lastPos.delete(this.lastPos.keys().next().value);
-    if (this.byAcc.get(p.acc) === p) this.byAcc.delete(p.acc);
+    if (this.byAcc.get(p.acc) === p) { this.byAcc.delete(p.acc); this.went(p.acc); }
     const k = r.id + ':' + p.nm.toLowerCase(); if (this.byName.get(k) === p) this.byName.delete(k);
     this.slots.push(p.sl); for (const q of r.ps.values()) if (p.sl << 2 < q.sn.length && q.sn[p.sl << 2] === p.id) q.sn[p.sl << 2] = 0; for (const q of r.ps.values()) if (q.seen.delete(p.id)) (q.gone || (q.gone = [])).push(p.id);
   }

@@ -121,7 +121,7 @@ class Control {
 
   // ---- people: how many are in, who they are
   people() {
-    const t = this.now(), H = this.live ? this.live.health() : { live: 0 }, cap = this.trial ? +this.trial.c.cap || 0 : this.cfg.MAX_PLAYERS || 0;
+    const t = this.now(), H = this.live ? this.live.health() : { live: 0 }, cap = this.live && this.live.limit ? this.live.limit() : this.cfg.MAX_PLAYERS || 0;
     const on = this.all("SELECT t, SUM(n) n FROM online_5m WHERE t >= ? AND srv != '*' GROUP BY t ORDER BY t", t - DAY), peak = on.reduce((a, r) => Math.max(a, r.n), H.live || 0);
     const lv = [0, 0, 0, 0, 0]; for (const r of this.all('SELECT lv, COUNT(*) n FROM chars GROUP BY lv')) lv[band(r.lv)] += r.n;
     const cls = {}; for (const r of this.all('SELECT ch, COUNT(*) n FROM chars GROUP BY ch')) { const c = r.ch.split('_')[0]; cls[c] = (cls[c] || 0) + r.n; }
@@ -172,7 +172,7 @@ class Control {
       { k: 'CASH_TEST', name: '시험 결제 (캐시 무료 충전)', v: c.CASH_TEST !== '0' ? '켜짐' : '꺼짐', bad: c.CASH_TEST !== '0' ? 1 : 0, why: '정식으로 열기 전에 꼭 꺼야 합니다. 켜져 있으면 누구나 캐시를 공짜로 채울 수 있어요.' },
       { k: 'PAYMENT', name: '실제 결제 연결', v: '아직 없음', bad: 0, why: '결제 회사와 연결되면 여기에 표시됩니다.' },
       { k: 'WILD', name: '몬스터를 서버가 움직임', v: c.WILD === '0' ? '꺼짐' : '켜짐', bad: c.WILD === '0' ? 1 : 0, why: '꺼져 있으면 사냥 판정을 각자 화면에 맡기게 되어 속임수에 약해집니다.' },
-      this.trial ? { k: 'CAP', name: '동시 접속 상한', v: this.trial.c.cap ? this.trial.c.cap + '명' : '정하지 않음', bad: 0, why: '이 수를 넘으면 새로 들어오지 못합니다. 시험 운영 화면에서 바꿉니다. 비워 두면 막지 않습니다.' } : { k: 'MAX_PLAYERS', name: '동시 접속 한도', v: String(c.MAX_PLAYERS || '-') + '명', bad: 0, why: '이 수를 넘으면 새로 들어오지 못합니다.' },
+      ...(this.trial ? [{ k: 'CAP', name: '동시 접속 상한', v: this.trial.c.cap ? this.trial.c.cap + '명' : '정하지 않음', bad: 0, why: '이 수가 차면 새로 들어오지 못합니다. 시험 운영 화면에서 바꿉니다. 비워 두면 아래의 서버 한도만 걸립니다.' }] : []), { k: 'MAX_PLAYERS', name: '동시 접속 한도', v: c.MAX_PLAYERS ? c.MAX_PLAYERS + '명' : '없음', bad: 0, why: '서버 설정값입니다. 이 수가 차면 새로 들어오지 못합니다. 위의 상한이 더 작으면 그 수를 따릅니다. 끊긴 지 3분 안에 돌아오는 사람과 운영자 계정은 들어옵니다.' },
       { k: 'DROP_AUTO', name: '드랍 자동 조정 시각', v: '매주 월요일 00:00 (한국 시간)', bad: 0, why: '지난주에 잡힌 수를 보고 귀한 물건의 확률을 다시 맞춥니다.' },
       { k: 'ADMIN_OTP', name: '운영실 휴대폰 인증', v: this.admin.otp ? '켜짐' : '꺼짐', bad: this.admin.otp ? 0 : 1, why: this.admin.otp ? '들어올 때 비밀번호와 휴대폰 인증 숫자를 둘 다 확인합니다.' : '지금은 아이디와 비밀번호만으로 들어옵니다. 비밀번호가 새면 막을 것이 없으니 길고 다른 데서 안 쓰는 것으로 정하고, 정식으로 열기 전에 다시 켜는 것을 권합니다.' },
       { k: 'ADMIN_IPS', name: '운영실 접속 주소 제한', v: E.ADMIN_IPS ? '켜짐' : '꺼짐', bad: 0, why: '켜면 정해 둔 주소에서만 운영실이 열립니다.' },

@@ -148,7 +148,7 @@
 
 <section id="trial" class="band" hidden><div class="wrap">
   <h2>시험 운영</h2>
-  <p class="why">왜 보나요: 정식 오픈 전 시험의 기간, 인원, 나이 기준을 여기서 정해요. 비워 둔 값은 "아직 정하지 않음"이라서 아무도 막지 않아요. 단, 14세 미만은 허용을 고르기 전까지 새로 가입할 수 없어요.</p>
+  <p class="why">왜 보나요: 정식 오픈 전 시험의 기간, 인원, 나이 기준을 여기서 정해요. 비워 둔 값은 "아직 정하지 않음"이라서 아무도 막지 않아요. 단, 동시 접속은 비워 두어도 서버 한도가 걸리고, 14세 미만은 허용을 고르기 전까지 새로 가입할 수 없어요.</p>
   <div id="tstate"></div>
   <div class="card scroll"><h3>지금 상태</h3><table class="stack"><thead><tr><th>항목</th><th>지금</th><th>설명</th></tr></thead><tbody id="tnow"></tbody></table></div>
   <form class="card" id="tf" autocomplete="off"><h3>시험 설정</h3>
@@ -159,7 +159,7 @@
       <label>신청 등급<select id="t_grade"><option value="">정하지 않음</option><option value="12">12세이용가</option><option value="15">15세이용가</option><option value="19">청소년이용불가</option></select></label>
       <label>14세 미만 가입<select id="t_under14"><option value="">정하지 않음 (받지 않음)</option><option value="0">받지 않음</option><option value="1">허용 (보호자 동의 절차가 따로 필요해요)</option></select></label>
       <label>전체 참여 인원 상한<input id="t_max" type="number" min="1" max="1000000" required></label>
-      <label>동시 접속 상한 (비우면 막지 않아요)<input id="t_cap" type="number" min="1" max="100000"></label>
+      <label>동시 접속 상한 (비우면 서버 한도만 걸려요)<input id="t_cap" type="number" min="1" max="100000"></label>
       <label>기록 보관 기간, 30일 이상 (비우면 지우지 않아요)<input id="t_keep" type="number" min="30" max="3650"></label>
       <label>캐시 상점<select id="t_shop"><option value="0">닫기 (시험 기간에는 이용할 수 없음)</option><option value="1">열기</option></select></label>
     </div>
