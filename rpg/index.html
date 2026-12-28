@@ -3357,7 +3357,7 @@ function hurtMob(m, mult, kind) {
   if (m.hp <= 0) killMob(m);
 }
 function killMob(m) {
-  if (m.sv) { svmHit(m); svmDie(m); return; }   /* a server monster: the blow goes to the server, which says whether it died and who gets it */
+  if (m.sv) { svmHit(m); if (m.nb && m.hp > 0) return; svmDie(m); return; }   /* a server monster: the blow goes to the server, which says whether it died and who gets it */
   m.dead = true; m.deadT = 0; m.hp = 0; if (P.target === m) P.target = null;
   if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; if (T.dragon) dragonDie(m); else { const own = mobVoice(m, 'd'); if (!own) SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); if (!own) SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); } if (T.boss || clock - (HIT.kT || -9) > 1.2) { HIT.kT = clock; HIT.stop = Math.max(HIT.stop, 0.09); } shake = Math.max(shake, 4);   /* the kill pause at most once per 1.2 s: a crowd dying tick after tick under an area spell froze the fight at every tick */ if (ONL) { svKill(m); gdKill(T); } else { gainExp(Math.max(1, Math.round(T.exp * m.rw * (T.tank || 1) * expMul(m.lv) * cbm('xp')))); gdKill(T); const DR = DROP[m.type], [LT, jack] = NET ? [[], 0] : loot(m), [g, jg] = NET ? [Math.round(T.gold * m.rw * (0.7 + Math.random() * 0.6)), 0] : goldRoll(m, T, jack, cbm('gd')); if (g + jg > 0) { dropItem('gold', g + jg, jg ? 1 : 0, m.x, m.z); SND.play('coins', m.x, m.z, T.boss ? 12 : m.elite ? 8 : 5); }
     if (g + jg > 0) for (let i = 0; i < (T.boss ? 14 : m.elite ? 8 : 5); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 2.4, vz: (Math.random() - 0.5) * 1.6, vh: 2.5 + Math.random() * 1.5, t: 0 });
@@ -4647,7 +4647,7 @@ function fxTex(c, o, k, z) { const M = PPM * z, t = o.t, e = 1 - (1 - k) * (1 - 
   else done = false;
   c.restore(); return done; }
 function addFx(o) { o.age = 0; if (FXSMALL[o.t] && !o.big && !(o.r > 1.5) && ++FXSN > 240) o.life = 0; else fx.push(o); const k = !o.nos && FXSND[o.t]; if (k) SND.play(k, o.x, o.z, !!o.big || (o.r || 0) > 1); else if (o.t === 'lvup' && o.x === P.x && o.z === P.z) SND.play('lvup'); }
-function addNum(e, v, kind) { if (kind === 'miss') SND.play('whiff', e.x, e.z); else if (kind === 'taken' && e === P) SND.play('hurt'); nums.push({ x: e.x + (Math.random() - 0.5) * 0.4, z: e.z, h: e === P ? 2.5 * SZ.hero : e.kind === 'wolf' || e.sum ? mobH(e) + 0.2 : 2.0 * SZ.npc, v, kind, age: 0 }); }
+function addNum(e, v, kind) { if (kind === 'miss') SND.play('whiff', e.x, e.z); else if (kind === 'taken' && e === P) SND.play('hurt'); nums.push({ x: e.x + (Math.random() - 0.5) * 0.4, z: e.z, h: e === P ? 2.5 * SZ.hero : e.kind === 'wolf' || e.sum ? mobH(e) + 0.2 : 2.0 * SZ.npc, v, kind, age: 0, m: e.sv && kind !== 'miss' ? e : null, nb: !!e.nb && kind !== 'miss' }); }
 // ---- projectiles (arrows, fire bolts): fly from the hero's hand to the target, homing, and hurt on arrival; aoe > 0 bursts on the spot ----
 const shots = [];
 // where a projectile leaves character e (chars.json id): archers from the bow on the release frame (chars.json "shot": per sprite direction
@@ -4753,15 +4753,15 @@ function wBuild(b, ms) { const T0 = performance.now(); const ox = b.bi * WB, oz 
     if (p.sh) { const h = p.sh; put(b.gb, -1e9, [1000 + h[0], h[1], h[2], h[3], h[4], X + h[5] * f / WK, Y + h[6] * f / WK, WK / 2 / f], null, 1); }
     if (p.anP && p.anP.length > 1) { const it = put(b.bins, z, ss, null, 0); it.an = p.anP.map(q => [1000 + q.s[0], q.s[1], q.s[2], q.s[3], q.s[4], X + q.s[5] * f / WK, Y + q.s[6] * f / WK, WK / f]); it.ph = ((o[k + 1] * 7 + o[k + 2] * 13) & 1023) / 1024 * it.an.length; it.ant = p.ant || 170; }   /* ant: ms a frame */
     else if (p.gl) put(b.gb, z, ss, null, 0);   /* gl: a piece of the ground itself (a road, a shore, a large picture): under the shadows */
-    else if (p.flat || p.c === 'floor' || (p.c === 'deco' && p.t < 1.3)) put(b.gb, z, ss, null, 2); else { const st = wStrips(p); if (st) for (const r of st) put(b.bins, z + r[2] * f, ss, r, 0); else put(b.bins, z, ss, null, 0); } }
+    else if (p.flat || p.c === 'floor' || (p.c === 'deco' && p.t < 1.3)) put(b.gb, z, ss, null, 2); else { const st = wStrips(p); if (p.fd) fdPut(st, (r) => put(b.bins, r ? z + r[2] * f : z, ss, r, 0)); else if (st) for (const r of st) put(b.bins, z + r[2] * f, ss, r, 0); else put(b.bins, z, ss, null, 0); } }
   b.o = null; return true; }
 // is there any of this ground material inside a rect of the block? (a chunk gets a moving-water layer only if water really lies in it)
 function wHasMat(b, m, gx0, gx1, gz0, gz1) { const i0 = Math.max(0, Math.floor((gx0 - b.bi * WB) * 2) - 1), i1 = Math.min(511, Math.ceil((gx1 - b.bi * WB) * 2) + 1), j0 = Math.max(0, Math.floor((gz0 - b.bj * WB) * 2) - 1), j1 = Math.min(511, Math.ceil((gz1 - b.bj * WB) * 2) + 1), M = b.M; for (let j = j0; j <= j1; j++) for (let i = i0, k = j * 512 + i0; i <= i1; i++, k++) if (M[k] === m) return true; return false; }
 function wMask(b, m) { let c = b.mask[m]; if (c) return c; c = b.mask[m] = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'), I = x.createImageData(512, 512), a = new Uint32Array(I.data.buffer), M = b.M; for (let k = 0; k < 262144; k++) if (M[k] === m) a[k] = 0xff000000; x.putImageData(I, 0, 0); return c; }
 const clBin = v => v < 0 ? 0 : v > NBIN - 1 ? NBIN - 1 : v;
-function wQuery(out, x0, x1, y0, y1, zmin, gnd) { for (const b of WBLK.values()) { if (b.st !== 1 || b.x1 + 1100 < x0 || b.x0 - 1100 > x1 || b.y1 + 500 < y0 || b.y0 - 1900 > y1) continue; const bw = (b.x1 - b.x0) / NBIN, bh = (b.y1 - b.y0) / NBIN, cl = clBin, A = gnd ? b.gb : b.bins;
+function wQuery(out, x0, x1, y0, y1, zmin, gnd, op) { for (const b of WBLK.values()) { if (b.st !== 1 || b.x1 + 1100 < x0 || b.x0 - 1100 > x1 || b.y1 + 500 < y0 || b.y0 - 1900 > y1) continue; const bw = (b.x1 - b.x0) / NBIN, bh = (b.y1 - b.y0) / NBIN, cl = clBin, A = gnd ? b.gb : b.bins;
     const i0 = cl(Math.floor((x0 - b.x0) / bw)), i1 = cl(Math.floor((x1 - b.x0) / bw)), j0 = cl(Math.floor((y0 - b.y0) / bh)), j1 = cl(Math.floor((y1 - b.y0) / bh));
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const it of A[j * NBIN + i]) { if (it.m === stamp) continue; it.m = stamp; if (it.z > zmin && it.x1 > x0 && it.x0 < x1 && it.y1 > y0 && it.y0 < y1) out.push(it); } } }
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const it of A[j * NBIN + i]) { if (it.m === stamp) continue; it.m = stamp; if (it.z > zmin && it.x1 > x0 && it.x0 < x1 && it.y1 > y0 && it.y0 < y1 && !(op && it.fd && it.fd.a < 1)) out.push(it); } } }
 // ---- cells
 let wcB = null;
 function wCell(x, z) { const bi = Math.floor(x / WB), bj = Math.floor(z / WB); let b = wcB; if (!b || b.bi !== bi || b.bj !== bj) { b = WBLK.get(bi + ',' + bj); if (!b) return -1; wcB = b; } if (b.st !== 1) return -1; return (((z - bj * WB) * 2) | 0) * 512 + (((x - bi * WB) * 2) | 0); }
@@ -4945,7 +4945,7 @@ function buildStatic() { SI = []; const add = (z, s, r, b, k, a) => { const [x0,
 function query(x0, x1, y0, y1, zmin, opaque) { stamp++; const out = [];
   for (let j = Math.max(0, Math.floor(y0 / BIN)); j <= Math.min(BH - 1, Math.floor(y1 / BIN)); j++) for (let i = Math.max(0, Math.floor(x0 / BIN)); i <= Math.min(BW - 1, Math.floor(x1 / BIN)); i++)
     for (const it of BINS[j * BW + i]) { if (it.m === stamp) continue; it.m = stamp; if (it.z > zmin && (it.k === 0 || (it.k === 1) === (it.b !== INSIDE)) && !(opaque && it.a) && it.x1 > x0 && it.x0 < x1 && it.y1 > y0 && it.y0 < y1) out.push(it); }
-  if (WORLD) wQuery(out, x0, x1, y0, y1, zmin, 0);
+  if (WORLD) wQuery(out, x0, x1, y0, y1, zmin, 0, opaque);
   return zqSort(out); }
 /* by depth, then by place in the map. Short lists (nearly all are) are put in order where they stand: the built-in sort copies each one, thirty times a frame in a crowd */
 const zqCmp = (a, b) => a.z - b.z || a.q - b.q;
@@ -4956,6 +4956,23 @@ function gtEach(wx0, wy0, wx1, wy1, f) { const G = WORLD.mkt && WORLD.mkt.gt; if
   if (!GTS) GTS = new Set(G.t.map(t => t[0] + '_' + t[1])); for (let j = j0; j <= Math.min(63, j1); j++) for (let i = i0; i <= Math.min(63, i1); i++) if (GTS.has(i + '_' + j)) f(gtImg(i + '_' + j), x0 + i * w, y0 + j * h, w, h); }
 function gtImg(q) { const k = 'k' + q, u = `world/k_${q}.webp`; let im = TILES[k]; if (!im) im = TILES[k] = getImg(u, 1); else if (!im.rdy && !AHEAD) hurry(u); im.u = clock; return im.rdy ? bmOf(im) : null; }
 function wMktGround(x, wx0, wy0, wx1, wy1) { let ok = true; const e = 0.5 / K; gtEach(wx0, wy0, wx1, wy1, (im, X, Y, w, h) => { if (!im) { ok = false; return; } x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(im, X - e, Y - e, w + 2 * e, h + 2 * e); }); return ok; }
+/* ---- a wall that thins out while the hero stands behind it (props.json "fd": 1), to 0.35 within a fifth of a second. Only that piece, a long wall about ten metres of it. A piece of ground
+   that holds such walls is painted a second time without them (c.nf). While one is thin its place is filled from there and the wall is drawn in its turn among those who walk, once a
+   frame, over whoever is behind it. Nothing else changes: no wall thinned, no work. Whoever stands behind a thin wall needs no outline (ghostHero): it is not among what hides him */
+const FADE = new Set(), FDA = 0.35; let FDW = 0;
+function fdPut(st, put) { FDW = 1; const n = st ? st.length : 1, m = Math.ceil(n / 12), G = Array.from({ length: m }, () => ({ a: 1, on: -9, its: [], x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 })); for (let i = 0; i < n; i++) { const o = G[Math.floor(i * m / n)], it = put(st ? st[i] : null); it.fd = o; o.its.push(it); o.x0 = Math.min(o.x0, it.x0); o.x1 = Math.max(o.x1, it.x1); o.y0 = Math.min(o.y0, it.y0); o.y1 = Math.max(o.y1, it.y1); } }
+/* whoever else stands there looks again for what is in front of him */
+function fdSet(o) { const m = CELL * HS; for (const e of others) { const X = sx(e.x), Y = sy(e.z); if (e.cO && X + m > o.x0 && X - m < o.x1 && Y + m > o.y0 && Y - m < o.y1) { e.cO = null; pcovOff(e); } } }
+function fdTick(L) { if (!FDW) return; const b = shapeBox(), W = CELL * HS, X = sx(P.x) - AX * HS, Y = sy(P.z) - AY * HS; let x0 = X + W * 0.3, x1 = X + W * 0.7, y0 = Y + W * 0.2, y1 = sy(P.z); if (b) { x0 = b[5] + b[7] * 0.2; x1 = b[5] + b[7] * 0.8; y0 = b[6] + b[8] * 0.15; y1 = b[6] + b[8] * 0.9; }
+  const n = (x1 - x0) * (y1 - y0) / 4, C = []; stamp++; wQuery(C, x0 - 5, x1 + 5, y0 - 5, y1, P.z, 0);   /* a twentieth of him hidden begins it; it ends when hardly anything of him is, with a little to spare all round, so that it does not come and go at the edge */
+  for (const it of C) { const o = it.fd; if (!o || o.on === clock) continue; const t = o.a < 1; if (t ? occl(it, x0 - 4, x1 + 4, y0 - 4, y1, n * 0.01) : occl(it, x0, x1, y0, y1, n * 0.05)) { o.on = clock; if (!FADE.has(o)) { FADE.add(o); fdSet(o); } } }
+  const d = camDt * (1 - FDA) / 0.2; for (const o of FADE) { const w = clock - o.on < 0.15; o.a = w ? Math.max(FDA, o.a - d) : o.a + d; if (o.a >= 1) { o.a = 1; if (w) { o.a = 0.999; } else { FADE.delete(o); fdSet(o); continue; } } for (const it of o.its) L.push({ z: it.z, s: it.s, r: it.r, a: o.a }); } }
+/* the ground and whatever stands behind and beside a thin wall, without it: laid where the painted ground shows it whole */
+function fdGround(T0x, T0y) { if (!FADE.size) return; for (const o of FADE) { const a = Math.max(0, Math.floor(o.x0 * K) + T0x), b = Math.max(0, Math.floor(o.y0 * K) + T0y), w = Math.min(gc.width, Math.ceil(o.x1 * K) + T0x) - a, h = Math.min(gc.height, Math.ceil(o.y1 * K) + T0y) - b; if (w <= 0 || h <= 0) continue;
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(a, b, w, h); g.clip(); g.imageSmoothingEnabled = false;
+    for (let j = Math.floor((b - T0y) / CS); j <= Math.floor((b + h - 1 - T0y) / CS); j++) for (let i = Math.floor((a - T0x) / CS); i <= Math.floor((a + w - 1 - T0x) / CS); i++) { const c = CHUNKS.get(i + ',' + j); if (c && c.nf) g.drawImage(c.nf, PAD, PAD, CS, CS, i * CS + T0x, j * CS + T0y, CS, CS); }
+    /* other such walls that are whole, and all that stands in front of them */ const R = [(a - T0x) / K, (a + w - T0x) / K, (b - T0y) / K, (b + h - T0y) / K]; let on = 0; for (const it of query(R[0], R[1], R[2], R[3], -1e9, 1)) { if (it.fd) on = 1; if (on) drawSpR(it, R, g, FG); }
+    g.restore(); } }
 function* chunkGen(ci, cj, c) { const cv = c.cv, x = cv.getContext('2d'), S2 = CS + PAD * 2, seq = ARR + BMR; let ok = true;
   const long = () => performance.now() - CSTEP > 2;   /* a step ends after 12 pictures or 2 ms, whichever is first: twelve big ones (houses, trees) took a frame of their own */
   const F = { k: K, x: PAD - ci * CS, y: PAD - cj * CS }, wx0 = (ci * CS - PAD) / K, wy0 = (cj * CS - PAD) / K, wx1 = ((ci + 1) * CS + PAD) / K, wy1 = ((cj + 1) * CS + PAD) / K, T = MAP.tiles.T;   // a margin past the edges, so edge pixels sample the art as the screen would
@@ -4963,7 +4980,7 @@ function* chunkGen(ci, cj, c) { const cv = c.cv, x = cv.getContext('2d'), S2 = C
   if (WORLD) { c.nb = !wBlksIn(wx0, wy0, wx1, wy1); if (oldCov(wx0, wy0, wx1, wy1) ? c.nb : !(yield* wGroundG(x, ci, cj, wx0, wy0, wx1, wy1))) ok = false; if (!wMktGround(x, wx0, wy0, wx1, wy1)) ok = false; if (wx1 > 0 && wx0 < MAP.W && wy1 > 0 && wy0 < MAP.H) { if (!wOldTiles(x, ci, cj, wx0, wy0, wx1, wy1)) ok = false; yield; }
     x.imageSmoothingEnabled = false; stamp++; const G = []; wQuery(G, wx0, wx1, wy0, wy1, -2e9, 1); G.sort((a, b) => a.gk - b.gk || a.z - b.z || a.q - b.q); x.setTransform(1, 0, 0, 1, 0, 0); let n = 0; for (const it of G) { if (!drawSp(it, x, 0, F)) ok = false; if (++n % 12 === 0 || long()) yield; } yield; }   // shadows, then the low things lying on the ground
   else { x.imageSmoothingEnabled = false; for (const [tx, ty] of MAP.tiles.list) { const X = tx * T, Y = ty * T; if (X + T < wx0 || X > wx1 || Y + T < wy0 || Y > wy1) continue; const im = tileImg(tx, ty); if (im) tileAt(x, im, X, Y, T); else ok = false; } }
-  x.imageSmoothingEnabled = false; x.setTransform(1, 0, 0, 1, 0, 0); const Q = query(wx0, wx1, wy0, wy1, -1e9); { let n = 0; for (const it of Q) { if (!drawSp(it, x, 0, F)) ok = false; if (++n % 10 === 0 || long()) { yield; x.imageSmoothingEnabled = false; } } } yield;
+  x.imageSmoothingEnabled = false; x.setTransform(1, 0, 0, 1, 0, 0); const Q = query(wx0, wx1, wy0, wy1, -1e9); let nf = null; { let n = 0, y = null; for (const it of Q) { if (it.fd && !nf) { nf = document.createElement('canvas'); nf.width = nf.height = S2; y = nf.getContext('2d'); y.imageSmoothingEnabled = false; y.drawImage(cv, 0, 0); } if (!drawSp(it, x, 0, F)) ok = false; if (y && !it.fd) drawSp(it, y, 0, F); if (++n % 10 === 0 || long()) { yield; x.imageSmoothingEnabled = false; if (y) y.imageSmoothingEnabled = false; } } } c.nf = nf; yield;
   // moving water / lava: a mask of the fluid in this chunk, less whatever stands or lies in it
   c.fm = null; const fgx0 = wx0 / PPM + X0, fgx1 = wx1 / PPM + X0, fgz0 = (wy0 / PPM - TOP) / SP, fgz1 = (wy1 / PPM - TOP) / SP; if (WORLD) for (const m of [7, 8]) { let y = null; for (const b of WBLK.values()) { if (b.st !== 1 || !b.mats.includes(m) || m === 7 && b.wt || b.x1 < wx0 || b.x0 > wx1 || b.y1 < wy0 || b.y0 > wy1 || !wHasMat(b, m, fgx0, fgx1, fgz0, fgz1)) continue;
       if (!y) { const cv = document.createElement('canvas'); cv.width = cv.height = S2; y = cv.getContext('2d'); y.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS); y.imageSmoothingEnabled = true; (c.fm || (c.fm = {}))[m] = cv; }
@@ -5164,10 +5181,10 @@ function spImg(s, cut) { let t = s.tx; if (t && !t.dead) { t.u = clock; SOX = SO
     if (cut && txN > 0) { const pg = pageImg(s[0]); if (!pg) return null; if (s[3] * s[4] > 1.6e6) s.nb = 1; else { txN--; t = { im: snap(s[3], s[4], x => x.drawImage(pg, s[1], s[2], s[3], s[4], 0, 0, s[3], s[4])), u: clock, dead: 0 }; TXM.set(k, t); s.tx = t; SOX = SOY = 0; return t.im; } } }
   SOX = s[1]; SOY = s[2]; return pageImg(s[0]); }
 const PGA = [];
-function occl(it, hx0, hx1, hy0, hy1) { hx0 = +hx0; hx1 = +hx1; hy0 = +hy0; hy1 = +hy1;   /* told to be numbers: otherwise every step of the loops below leaves a number object behind (180 KB a frame in the village) */ const s = it.s; let A = PGA[s[0]];
+function occl(it, hx0, hx1, hy0, hy1, need = 3) { hx0 = +hx0; hx1 = +hx1; hy0 = +hy0; hy1 = +hy1;   /* told to be numbers: otherwise every step of the loops below leaves a number object behind (180 KB a frame in the village) */ const s = it.s; let A = PGA[s[0]];
   if (!A) { const pg = pageImg(s[0]); if (!pg) return false; const c = document.createElement('canvas'); c.width = pg.naturalWidth >> 2; c.height = pg.naturalHeight >> 2; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(pg, 0, 0, c.width, c.height); A = PGA[s[0]] = { w: c.width, d: x.getImageData(0, 0, c.width, c.height).data, u: 0 }; } A.u = clock;
   const a = it.r ? it.r[0] : 0, b = it.r ? it.r[1] : s[3]; let n = 0;
-  for (let y = hy0; y < hy1; y += 2) for (let x = hx0; x < hx1; x += 2) { const u = (x - s[5]) * s[7], v = (y - s[6]) * s[7]; if (u < a || u >= b || v < 0 || v >= s[4]) continue; const i = (((s[2] + v) >> 2) * A.w + ((s[1] + u) >> 2)) * 4 + 3; if (A.d[i] > 128 && ++n > 3) return true; }
+  for (let y = hy0; y < hy1; y += 2) for (let x = hx0; x < hx1; x += 2) { const u = (x - s[5]) * s[7], v = (y - s[6]) * s[7]; if (u < a || u >= b || v < 0 || v >= s[4]) continue; const i = (((s[2] + v) >> 2) * A.w + ((s[1] + u) >> 2)) * 4 + 3; if (A.d[i] > 128 && ++n > need) return true; }
   return false; }
 // other players (online): of the static runs in front, keep only those whose opaque pixels reach the body (a crowd in the village
 // would otherwise redraw ~27 clipped wall runs each); tested on the cached quarter-size alpha of the atlas page, over the overlap only
@@ -5270,7 +5287,7 @@ function draw() {
   const kx = shake > 0.4 ? Math.round((Math.random() - 0.5) * shake) : 0, ky = shake > 0.4 ? Math.round((Math.random() - 0.5) * shake) : 0, T0x = Math.round((-cam.x + kx) * K), T0y = Math.round((-cam.y + ky) * K);
   g.imageSmoothingEnabled = false; // ground, props and sprites share one pixel size (~0.68 map units per art pixel)
   const L = []; txN = 8; covN = 1; tintN = 1;
-  dynList(L); FG.k = K; FG.x = T0x; FG.y = T0y; drawChunks(T0x, T0y); drawFluid(T0x, T0y);
+  dynList(L); fdTick(L); FG.k = K; FG.x = T0x; FG.y = T0y; drawChunks(T0x, T0y); fdGround(T0x, T0y); drawFluid(T0x, T0y);
   g.setTransform(K, 0, 0, K, T0x, T0y);
   drawSea(); gDecal(); if (blzOn()) for (const o of SOBJ) if (o.t === 'bliz' && !(o.bad > 2)) for (let i = 0, st = blzThin(o) ? 3 : 1; i < BZN; i += st) { const q = bzAt(o, i); if (o.age >= q[2]) L.push({ z: q[1], bz: o, i }); }
   for (const M of MAP.mills || []) L.push({ z: M.Z + 4.6, mill: M });   // ahead of the tower's front strips (its stage reaches 3.25 m out)
@@ -5409,8 +5426,9 @@ function castIm(b) { const [im, sx1, sy0, sw, sh, , , dw, dh] = b, sx0 = sx1 - (
   const X = c % 16 * n, Y = (c >> 4) * n, y = CSS.getContext('2d'); y.clearRect(X, Y, n, n); y.drawImage(CSW, 0, 0, w, h, X + 1, Y + 1, w, h); s = { c, x: X + 1, y: Y + 1, w, h, key }; CSC.set(key, s); return s; }
 /* one body's: drawn under all that stands (as the ring is). Gives the part of the screen it takes, or null */
 function castDraw(e, al) { const b = castBox(e), up = Math.cos(0.5); e.csA = Math.max(0, Math.min(1, (e.csA == null ? 1 : e.csA) + (e.dead ? -1 : 1) * camDt * 4)); if (!b || e.csA * al < 0.02) return null;
-  let s = castIm(b); if (!s) { s = e.csI && CSC.get(e.csI); if (!s) return null; } e.csI = s.key; const c = -CSK[0] / up, d = -CSK[1] * SP / up, ry = b[6] - b[10], f = Math.max(0, Math.min(0.4 * PPM, (ry + b[8]) * 0.6)) /* it begins at the foot that is set forward, not between the two */, X = sx(e.x) - c * f, Y = sy(e.z) + f * (1 - d), rx = b[5] - b[9], y0 = ry, y1 = ry + b[8], R = [X + rx + Math.min(c * y0, c * y1), X + rx + b[7] + Math.max(c * y0, c * y1), Y + Math.min(d * y0, d * y1), Y + Math.max(d * y0, d * y1)];
+  const c = -CSK[0] / up, d = -CSK[1] * SP / up, ry = b[6] - b[10], f = Math.max(0, Math.min(0.4 * PPM, (ry + b[8]) * 0.6)) /* it begins at the foot that is set forward, not between the two */, X = sx(e.x) - c * f, Y = sy(e.z) + f * (1 - d), rx = b[5] - b[9], y0 = ry, y1 = ry + b[8], R = [X + rx + Math.min(c * y0, c * y1), X + rx + b[7] + Math.max(c * y0, c * y1), Y + Math.min(d * y0, d * y1), Y + Math.max(d * y0, d * y1)];
   if (R[1] < cam.x || R[0] > cam.x + VW || R[3] < cam.y || R[2] > cam.y + VH) return null;
+  let s = castIm(b); if (!s) { s = e.csI && CSC.get(e.csI); if (!s) return null; } e.csI = s.key;
   g.save(); g.globalAlpha = Math.min(1, CSK[2]) * e.csA * al; g.imageSmoothingEnabled = true; g.transform(1, 0, c, d, X, Y); g.drawImage(CSS, s.x, s.y, s.w, s.h, rx, ry, b[7], b[8]); g.restore(); return R; }
 // hero seen through a building or tree: a light rim around the silhouette plus the body at partial opacity
 let GH = null, GA = 0;
@@ -6515,9 +6533,9 @@ function drawFx() {
   // damage numbers: each (text, kind, size) is lettered once into a small sprite and reused for the second it floats; lettering every number
   // every frame (outline stroke + gradient fill in a web font) was the costliest part of a crowd fight on phones
   for (const n of nums) { const [X, Y0] = toScr(n.x, n.z, n.h), Y = Y0 - n.age * 34 + (n.kind === 'taken' ? 10 : 0), a = Math.min(1, (1.1 - n.age) * 3), pop = n.age < 0.12 ? 1.5 - n.age * 4 : 1; const base = Math.round((n.kind === 'crit' ? 30 : n.kind === 'skill' ? 28 : n.kind === 'taken' || n.kind === 'heal' || n.kind === 'mana' || n.kind === 'miss' ? 20 : 24) * Math.max(0.8, z / 2.2)), size = base * pop;
-    const t = n.kind === 'miss' ? 'MISS' : n.kind === 'block' ? 'BLOCK' : n.s || (n.s = (n.kind === 'heal' || n.kind === 'mana' ? '+' : '') + n.v.toLocaleString()), e = numSp(t, n.kind, base);
+    const kd = n.nb ? 'block' : n.kind, t = n.nb ? '막힘' : n.kind === 'miss' ? 'MISS' : n.kind === 'block' ? 'BLOCK' : n.s || (n.s = (n.kind === 'heal' || n.kind === 'mana' ? '+' : '') + n.v.toLocaleString()), e = numSp(t, kd, base);
     if (e) { const k = pop / e.s; c.globalAlpha = a; c.drawImage(e.cv, X - e.ax * k, Y - e.ay * k, e.cv.width * k, e.cv.height * k); c.globalAlpha = 1; continue; }
-    c.save(); c.globalAlpha = a; numInk(c, t, n.kind, size, X, Y); c.restore(); }
+    c.save(); c.globalAlpha = a; numInk(c, t, kd, size, X, Y); c.restore(); }
 
 }
 
@@ -7837,7 +7855,7 @@ function livMsg(m) {
     case 'pk': return pvFell(m);
     case 'pl': return pvLost(m);
     case 'ice': return iceAns(m);
-    case 'nb': return toast('우두머리가 닿을 수 없는 자리에서는 공격이 통하지 않습니다');
+    case 'nb': return svmNo(m);
     case 'pos': if (!SVM.on) return; if (m.j) teleport(m.x / 100, m.z / 100, ''); else if (Math.hypot(m.x / 100 - P.x, m.z / 100 - P.z) < 30) { P.x = m.x / 100; P.z = m.z / 100; P.goal = null; } LIV.mv[0] = NaN; return;   /* the server put the hero back: a walk through a wall, a jump it did not allow, or where it last saw them at login */
     case 'kill': return svmKill(m);
     case 'gd': return gdShow(m);
@@ -7918,15 +7936,18 @@ const SVM_AV = { 4: 'skill', 5: 'breath', 6: 'claw', 7: 'tail' };
 function svmUpd(r) { const m = SVM.ids.get(r[0]); if (!m) return; if (!m.dead) svmHit(m);   /* a blow that landed since the last look goes on its way before the server's HP is taken: the word of a moment ago used to wipe it out, and the bar filled up again in mid-fight */
   m.nx = r[1] / 100; m.nz = r[2] / 100; const a = r[4], hp = r[5];
   // HP: the server's, except that hits sent in the last second (not counted there yet) stay off it
-  m.hp = clock - m.sentT > 1 ? hp : Math.min(m.hp, hp); m.lhp = m.hp; if (a !== 2 || m.anim !== 'atk') m.dir = r[3] & 7;
+  m.hp = m.nb || clock - m.sentT > 1 ? hp : Math.min(m.hp, hp); m.lhp = m.hp; if (a !== 2 || m.anim !== 'atk') m.dir = r[3] & 7;
   if (a === 3) { if (!m.dead) svmDie(m); } else if (m.dead) { m.dead = false; m.deadT = 0; m.anim = 'idle'; m.t = 0; }   // a kill this client foresaw that the server did not count (the blow was over the hit size)
   else if (a >= 2 && a !== 3 && m.code !== a && m.anim !== 'atk') { m.anim = 'atk'; m.t = 0; m.done = {}; m.av = SVM_AV[a] || null; if (m.av === 'breath') m.bg = Math.max(DRJ.fwd * HS * (MT[m.type].dsc || 1) + 1.6, Math.min(13, Math.hypot(P.x - m.x, P.z - m.z) + 1)); }   /* 4-7: the dragon's roar, breath, claw, tail */
   if (m.chF && !r[6]) m.chillT = Math.min(m.chillT || 0, 0.3); m.chF = r[6] ? 1 : 0; m.on = r[7] ? 1 : 0; m.afs = r[8] | 0; m.code = a; }   /* r[6]: frozen stiff (someone's ice arrow); r[7]: it is after somebody; r[8]: what else clings to it, whoever did it (AF) */
+/* blows that do not count (a boss that cannot get at the hero): its HP stays the server's, and the numbers, those just risen too, read 막힘 until a blow counts again */
+function svmNo(o) { if (!o.ok && !o.q) toast('우두머리가 닿을 수 없는 자리에서는 공격이 통하지 않습니다'); const m = SVM.ids.get(o.id); if (!m) return; if (!o.pt) { m.nb = !o.ok; for (const n of nums) if (n.m === m && n.age < 0.7) n.nb = m.nb; }
+  if (o.ok || !(o.h > 0)) return; m.hp = m.lhp = o.h; if (m.dead && m.code !== 3) { m.dead = false; m.deadT = 0; m.anim = 'idle'; m.t = 0; } }
 function svmGone(id) { const m = SVM.ids.get(id); if (!m) return; SVM.ids.delete(id); const i = mobs.indexOf(m); if (i >= 0) mobs.splice(i, 1); if (P.target === m) P.target = null; }
 // what the monster lost since the last look goes to the server, summed per monster for a tenth of a second
 //   [id, damage, stun, slow, pet (-1: the hero), root, frozen stiff, pulled to x, z, what clings to it (AF: only what the server cannot tell from the numbers), for how long]; a pet's blows go apart (they are measured from the pet, and it draws the monster)
 function svmHit(m, pi, force) { pi = pi == null || pi < 0 ? -1 : pi; if (!(m.hp < m.lhp) && !force) return; const key = m.sv + ':' + pi; let q = SVM.hq.get(key); if (!q) SVM.hq.set(key, q = [m.sv, 0, 0, 0, pi, 0, 0, 0, null, 0, 0]);
-  q[1] += Math.max(0, m.lhp - Math.max(0, m.hp)); q[2] = Math.max(q[2], m.stunT || 0); q[3] = Math.max(q[3], m.slowT || 0); q[5] = Math.max(q[5], m.rootT || 0); if (force) q[6] = 1; { const b = (m.frzT > 0 ? AF.ice : 0) | (m.rootT > 0 ? AF[m.rk] | 0 : 0) | (m.poiT > 0 ? m.burnT > 0 && m.poiT < m.burnT + 0.2 ? AF.burn : AF.poison : 0) | (m.bleed ? AF.bleed : 0); if (b) { q[9] |= b; q[10] = Math.max(q[10], m.poiT || 0, m.bleed ? m.bleed.t : 0); } } if (pi < 0) { if (m.chS) { q[7] = Math.max(q[7], m.chS); m.chS = 0; } if (m.plS) { q[8] = m.plS; m.plS = null; } } m.lhp = Math.max(0, m.hp); m.sentT = clock; }
+  q[1] += Math.max(0, m.lhp - Math.max(0, m.hp)); q[2] = Math.max(q[2], m.stunT || 0); q[3] = Math.max(q[3], m.slowT || 0); q[5] = Math.max(q[5], m.rootT || 0); if (force) q[6] = 1; { const b = (m.frzT > 0 ? AF.ice : 0) | (m.rootT > 0 ? AF[m.rk] | 0 : 0) | (m.poiT > 0 ? m.burnT > 0 && m.poiT < m.burnT + 0.2 ? AF.burn : AF.poison : 0) | (m.bleed ? AF.bleed : 0); if (b) { q[9] |= b; q[10] = Math.max(q[10], m.poiT || 0, m.bleed ? m.bleed.t : 0); } } if (pi < 0) { if (m.chS) { q[7] = Math.max(q[7], m.chS); m.chS = 0; } if (m.plS) { q[8] = m.plS; m.plS = null; } } if (m.nb) m.hp = m.lhp; else m.lhp = Math.max(0, m.hp); m.sentT = clock; }
 function svmDie(m) { m.dead = true; m.deadT = 0; m.hp = 0; m.lhp = 0; if (P.target === m) P.target = null; const T = MT[m.type]; m.anim = 'die'; m.t = 0;
   if (T.dragon) dragonDie(m); else { const own = mobVoice(m, 'd'); if (!own) SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); if (!own) SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); }
   if (Math.hypot(m.x - P.x, m.z - P.z) < 20) { if (T.boss || clock - (HIT.kT || -9) > 1.2) { HIT.kT = clock; HIT.stop = Math.max(HIT.stop, 0.09); } shake = Math.max(shake, 4); } }

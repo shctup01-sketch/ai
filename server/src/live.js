@@ -257,6 +257,10 @@ class Live {
     const pr = p.prS; if (pr) for (const k of CCK) if (w[k] && !out[k] && pr[k] && (p.prB || 0) >= pr.cost) { p.prB -= pr.cost; out[k] = pr[k]; }
     return out; }
   ticket(p, id, now) { const t = p.tkS && p.tkS[id]; if (!t || now > t) return false; p.tkS[id] = 0; return true; }
+  // a boss that cannot get at them takes no harm: they are told at the first such blow, with the HP it really has (h), and why (q: 1, without the words) once in five seconds;
+  // ok: 1 when a blow counts again. pt: only the summon stands where it cannot be got at, not its owner
+  noBlow(p, mob, now, pt) { const S = p.nbS || (p.nbS = new Set()), say = now > (p.nbT || 0), first = !pt && !S.has(mob.id); if (!say && !first) return; if (say) p.nbT = now + 5; if (first) { if (S.size > 20) S.clear(); S.add(mob.id); }
+    const o = { t: 'nb', id: mob.id, h: Math.ceil(mob.hp) }; if (!say) o.q = 1; if (pt) o.pt = 1; this.send(p, o); }
   hits(p, m, now) {
     const W = p.realm.wild; if (!W || !Array.isArray(m.L) || p.dead) return;
     for (const h of m.L.slice(0, 24)) { if (!Array.isArray(h) || !p.hits.take(now)) continue; const mob = W.mobs.get(h[0] | 0); if (!mob || mob.dead) continue;
@@ -277,7 +281,7 @@ class Live {
       let st = Math.min(5, +h[2] || 0), sl = Math.min(8, +h[3] || 0), ro = Math.min(6, +h[5] || 0); if (!(st > (mob.stun || 0) + 0.05)) st = 0; if (!(sl > (mob.slow || 0) + 0.05)) sl = 0; if (!(ro > (mob.root || 0) + 0.05)) ro = 0;
       if (!pet && p.prS) p.prB = Math.min(2, (p.prB == null ? 1 : p.prB) + p.prS.c * 3);
       if (st > 0 || sl > 0 || ro > 0) { if (pet) { st = p.jobS === 'd' && p.skl && p.skl.has('n_bear') ? Math.min(st, 1.5) : 0; sl = ro = 0; } else { const a = this.cc(p, now, { stun: st > 0, slow: sl > 0, root: ro > 0 }, mob); st = Math.min(st, a.stun); sl = Math.min(sl, a.slow); ro = Math.min(ro, a.root); } }
-      if (W.hurt(p, mob, v, st, sl, pet, ro, chill, pull, h[9] | 0, +h[10] || 0) === false && now > (p.nbT || 0)) { p.nbT = now + 5; this.send(p, { t: 'nb', id: mob.id }); } }   /* a boss that cannot get at them: they are told why it takes no harm */
+      if (W.hurt(p, mob, v, st, sl, pet, ro, chill, pull, h[9] | 0, +h[10] || 0) === false) this.noBlow(p, mob, now, pet && W.canHit(mob, p)); else if (!pet && p.nbS && p.nbS.delete(mob.id)) this.send(p, { t: 'nb', id: mob.id, ok: 1 }); }
   }
   // the player's summons: [[index, x cm, z cm], ...] — those not listed are gone (fallen or sent away). Within 40 m of their owner
   // Only a druid has them, and no more than the summoning skills learned, nor than its level lets out at once (GD.PETCAP). Each has HP by the server's count (the most a summon of the owner's level can have,

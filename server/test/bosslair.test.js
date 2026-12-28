@@ -56,8 +56,13 @@ test('other monsters are as they were: struck from anywhere, led anywhere', () =
   const W = new Wild(walled([[FIELD[0] + 3, FIELD[0] + 4, FIELD[1] - 30, FIELD[1] + 30]]), { now: () => 1e12, R: () => 0.5 }), s = { x: FIELD[0], z: FIELD[1], type: 'young', ready: 0, mob: null, k: 'x' }, m = W.spawn(s, null); assert.ok(W.canHit(m, { x: (FIELD[0] + 8) * 100, z: FIELD[1] * 100 })); assert.ok(!m.far && !s.ar);
 });
 
-test('one whose blow does not count is told so, once in five seconds', () => {
+test('one whose blow does not count is told so at the first, with the HP the boss really has, the words once in five seconds, and told when it counts again', () => {
   const { Live } = require('../src/live'), F = fight('boss_goblin', null, (x, z) => [[x + 5, x + 12, z - 4, z - 3], [x + 5, x + 12, z + 3, z + 4], [x + 5, x + 6.5, z - 4, z + 4], [x + 11, x + 12, z - 4, z + 4]]), sent = [], L = Object.create(Live.prototype); L.send = (p, o) => sent.push(o); L.terrain = F.W.T;
-  const mk = (dx, dz) => Object.assign(F.add(dx, dz), { cap: 500, realm: { wild: F.W }, hits: { take: () => true }, clsS: 'archer', lvS: 60 }), up = mk(9, 0), by = mk(-9, 0), m = F.m, hp = m.hp;
-  for (let t = 0; t < 7; t++) L.hits(up, { L: [[m.id, 60, 0, 0]] }, 1000 + t); assert.deepEqual(sent, [{ t: 'nb', id: m.id }, { t: 'nb', id: m.id }]); assert.equal(m.hp, hp); L.hits(by, { L: [[m.id, 60, 0, 0]] }, 1010); assert.ok(m.hp < hp); assert.equal(sent.length, 2);
+  const mk = (dx, dz) => Object.assign(F.add(dx, dz), { cap: 500, realm: { wild: F.W }, hits: { take: () => true }, clsS: 'archer', lvS: 60 }), up = mk(9, 0), by = mk(-9, 0), m = F.m, hp = m.hp, id = m.id;
+  for (let t = 0; t < 7; t++) L.hits(up, { L: [[id, 60, 0, 0]] }, 1000 + t); assert.deepEqual(sent, [{ t: 'nb', id, h: hp }, { t: 'nb', id, h: hp }]); assert.equal(m.hp, hp); L.hits(by, { L: [[id, 60, 0, 0]] }, 1010); assert.ok(m.hp < hp); assert.equal(sent.length, 2);
+  /* down where it counts, and up again within the five seconds: no words the second time */
+  sent.length = 0; const x = up.x, z = up.z; up.x = by.x; up.z = by.z; for (let t = 0; t < 3; t++) L.hits(up, { L: [[id, 10, 0, 0]] }, 1007 + t / 10); up.x = x; up.z = z; const h = m.hp; for (let t = 0; t < 3; t++) L.hits(up, { L: [[id, 10, 0, 0]] }, 1008 + t / 10);
+  assert.deepEqual(sent, [{ t: 'nb', id, ok: 1 }, { t: 'nb', id, h, q: 1 }]);
+  /* a summon alone where it cannot be got at, its owner beside the boss: the words, and the owner's own blows are not called off */
+  sent.length = 0; const pet = { pet: 1, own: by, i: 0, x, z, dead: 0 }; by.pets = [pet]; for (let t = 0; t < 3; t++) L.hits(by, { L: [[id, 10, 0, 0, 0]] }, 1020 + t / 10); assert.deepEqual(sent, [{ t: 'nb', id, h: m.hp, pt: 1 }]); L.hits(by, { L: [[id, 10, 0, 0]] }, 1021); assert.equal(sent.length, 1);
 });

@@ -132,6 +132,7 @@ def main():
             if e > b: st.append([b, e, round(p['z'] - (round((oz + z) * 16) / 16 - oz), 3)])   # (the place itself is kept to a sixteenth of a metre: two things nearly level with each other would change order)
         o = dict(t=max(0.3, (z * K * SP - Y) / (K * math.cos(0.5))), c='gate' if r[0]['n'] == C.get('문', '문') else 'wall' if len(r) > 1 or r[0]['n'] in C.get('벽', []) else C.get('종류', {}).get(r[0]['n'], 'stone'))
         o['st'] = st
+        if r[0]['n'] in C.get('옅어짐', []): o['fd'] = 1           # thins out while one's own character stands behind it
         q = [v for p in r if p['q'] for v in p['q']]; kind = C.get('이름', {}).get(r[0]['n'], 'thing')
         near = [f for f in fires if math.hypot(f[0] - x, f[1] - z) < 0.9] if r[0]['n'] == C.get('화로', '화로') else []
         n, x16, z16 = add(f'{kind}_{i}', a, X, Y, x, z, **o); place((n, x16, z16)); r[0]['prop'] = n
