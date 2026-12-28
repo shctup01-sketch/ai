@@ -189,7 +189,7 @@ class Api {
       if (m === 'PUT') {
         const b = await bodyOf(), data = b.data;
         if (!data || typeof data !== 'object' || Array.isArray(data)) return this.send(res, 400, { err: 'bad_data' });
-        const out = this.db.tx(() => { const cur = this.db.char(row.cid), prev = JSON.parse(cur.data), px = this.pxPast(row.cid, prev), d = this.merge(prev, data, row, acc); if (px) d.fixed = (d.fixed || []).concat('px'); this.db.saveChar(acc, row.cid, d.d); return d; }); this.pxNow(row.cid, out.d);
+        const out = this.db.tx(() => { const cur = this.db.char(row.cid), prev = JSON.parse(cur.data); if (!E.holds(prev, b)) return null; const px = this.pxPast(row.cid, prev), d = this.merge(prev, data, row, acc); if (px) d.fixed = (d.fixed || []).concat('px'); this.db.saveChar(acc, row.cid, d.d); return d; }); if (!out) return this.send(res, 409, { err: 'else' }); this.pxNow(row.cid, out.d);
         return this.send(res, 200, Object.assign({ ok: 1, up: Date.now() }, out.fixed || out.stale ? { g: gpart(out.d), fix: out.fixed } : { gs: (out.d._sv || {}).gs || 0 }));
       }
       if (m === 'DELETE') return this.send(res, 200, this.cdel.ask(acc, row));
@@ -200,7 +200,7 @@ class Api {
       const b = await bodyOf(), row = this.db.char(om[1]); if (!row || row.acc !== acc) return this.send(res, 404, { err: 'no_char' });
       if (row.del_at > 0) return this.send(res, 200, { err: 'del_wait' });   /* it waits to be deleted: nothing is hunted, bought or handed over with it */
       const out = this.db.tx(() => {
-        const a0 = this.db.account(acc), prev = JSON.parse(row.data); this.pxPast(row.cid, prev);
+        const a0 = this.db.account(acc), prev = JSON.parse(row.data); if (!E.holds(prev, b)) return null; this.pxPast(row.cid, prev);
         const { d } = b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? this.merge(prev, b.data, row, acc, a0.cash) : { d: Object.assign(prev, { gem: a0.cash, _sv: prev._sv || {} }) };
         let cash = a0.cash; const meta = a0.meta, lp = this.live && this.live.posOf ? this.live.posOf(row.cid) : null;
         const gm = this.guild.mine(row.cid), ctx = { cid: row.cid, acc, born: a0.created, srv: row.srv, pos: lp, jump: this.live && this.live.jumpTo ? (x, z) => this.live.jumpTo(row.cid, x, z) : null, cash, meta, cashTest: this.cfg.CASH_TEST !== '0', glv: gm ? gm.g.lv : 0, gid: gm ? gm.g.gid : 0, gidOf: c => { const x = this.guild.mine(c); return x ? x.g.gid : 0; }, nm: row.nm, ch: row.ch, tag: E.tagOf(row.ch, d.job), setCash: v => { cash = v; }, setLook: ch => { if (!CHARS.includes(ch) || !this.db.setLook(acc, row.cid, ch)) return false; row.ch = ch; return true; }, st: this.st }; const g0 = E.int(d.gold);
@@ -210,7 +210,7 @@ class Api {
         if (on === 'kill' && r.r) this.guild.onKills(row.cid, (a.k || []).filter((k, i) => k && k.t && r.r.k[i] && !r.r.k[i].no && !r.r.k[i].ps).map(k => k.t), this.ops.R);
         if (!r.err && !READ_OPS.has(on)) { d._sv.gs = (d._sv.gs || 0) + 1; if (cash !== a0.cash) this.db.setCash(acc, cash); if (meta.cdf) this.db.setMeta(acc, meta); d.gem = cash; }
         if (d.pixie && E.have(d, 'pixie1') < 1) delete d.pixie; this.db.saveChar(acc, row.cid, d); return { r, d };
-      }); this.pxNow(row.cid, out.d);
+      }); if (!out) return this.send(res, 409, { err: 'else' }); this.pxNow(row.cid, out.d);
       return this.send(res, 200, Object.assign({}, out.r, { g: gpart(out.d) }));
     }
     return this.send(res, 404, { err: 'not_found' });

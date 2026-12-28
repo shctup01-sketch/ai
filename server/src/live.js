@@ -340,7 +340,10 @@ class Live {
     const row = typeof m.cid === 'string' ? this.db.char(m.cid) : null; if (!row || row.acc !== acc) return this.err(p, 'no_char'); if (row.del_at > 0) return this.err(p, 'del_wait');   /* it waits to be deleted (chardel.js) */
     if (this.full && this.full(acc)) return this.err(p, 'full');   /* as many as the operator lets in at once (trial.js); one who is in already may come back */
     // one character per account in the world: the older connection makes way
-    const old = this.byAcc.get(acc); if (old) { this.send(old, { t: 'bye', c: 'dup' }); old.ws.close(4009, 'dup'); this.leave(old); }
+    // a page that only comes back (a phone that wakes) does not push out the one that is being played, nor does one with a copy older than what was played since
+    const old = this.byAcc.get(acc), no = () => { this.send(p, { t: 'bye', c: 'else' }); p.ws.close(4009, 'else'); this.leave(p); };
+    if (m.sid) { if (old && m.re && old.sid !== m.sid) return no(); const d = JSON.parse(row.data), was = (d._sv || {}).sid; if (!E.holds(d, m)) return no(); if (d._sv.sid !== was) { this.db.saveChar(acc, row.cid, d); row.data = JSON.stringify(d); } p.sid = m.sid; }
+    if (old) { this.send(old, { t: 'bye', c: 'dup' }); old.ws.close(4009, 'dup'); this.leave(old); }
     clearTimeout(p.helloT);
     p.id = this.nextId++; p.sl = this.slots.length ? this.slots.pop() : this.nSl++; p.acc = acc; p.tok = m.tok; p.cid = row.cid; p.nm = row.nm; p.realm = this.realm(row.srv);
     p.x = num(m.x, 1e8) || 0; p.z = num(m.z, 1e8) || 0; p.d = (m.d | 0) & 7; p.ap = cleanAp(m.ap, row.ch); p.fillT = Date.now() / 1000 + 3; p.ch = row.ch; p.det = this.detOf(row, m.det);

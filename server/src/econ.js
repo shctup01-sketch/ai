@@ -100,6 +100,10 @@ function guardMg(prev, next, fixed) {
 }
 const OLDQ = ['qi', 'qa', 'qn', 'qv', 'qGoal', 'qDone'];   // where a character stood in the quests the game had until V387
 const skOf = cls => SKD[cls] || [];
+// which page holds the character: its mark stays in the stored save (_sv.sid). m: { sid: the page's own mark, from: the mark its copy came with }. A page whose copy is older than the last one that played
+// gets a no, and nothing of it is taken; a page without a mark (from before this) is let through as before
+const MARK = /^[0-9a-z]{6,40}$/;
+function holds(d, m) { if (typeof m.sid !== 'string' || !MARK.test(m.sid)) return true; const v = d._sv = d._sv || { gs: 0 }; if (v.sid && v.sid !== m.sid && v.sid !== m.from) return false; v.sid = m.sid; return true; }
 function guard(prev, next, cash) {
   const fixed = [];
   next._sv = prev._sv || {}; next.gem = cash; tidySave(prev); tidyNext(prev, next, fixed);
@@ -217,4 +221,4 @@ function fresh(data, ch) {
   return d;
 }
 
-module.exports = { dunOf, baseLearn, GD, IT, MT, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP, items, have, take, give, gkey, ikey, bagN, bagUsed, cGet, cSet, IMB, imbOk, tidyItem, tidySave, guard, gainExp, cbm, expMul, goldRoll, loot, canWear, swordOnly, fresh, clsOf, tagOf, jobOf, num, int, need, LV_CAP, DAY };
+module.exports = { holds, dunOf, baseLearn, GD, IT, MT, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP, items, have, take, give, gkey, ikey, bagN, bagUsed, cGet, cSet, IMB, imbOk, tidyItem, tidySave, guard, gainExp, cbm, expMul, goldRoll, loot, canWear, swordOnly, fresh, clsOf, tagOf, jobOf, num, int, need, LV_CAP, DAY };

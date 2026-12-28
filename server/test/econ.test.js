@@ -84,6 +84,18 @@ test('a device left open: its old save does not take away a skill read from a bo
   } finally { T.stop(); }
 });
 
+test('one character, one page: a copy older than what was played since is not taken', async () => {
+  const T = await boot(), A = 'aaaaaaaa', B = 'bbbbbbbb';
+  try {
+    const put = (data, m) => T.call('PUT', '/api/char/' + T.cid, Object.assign({ data }, m), T.tok), op = (o, a, data, m) => T.call('POST', '/api/op/' + T.cid, Object.assign({ op: o, a, data }, m), T.tok);
+    const a = await T.get(); let r = await put(a, { sid: A, from: '' }); assert.equal(r.s, 200); const b = await T.get(); assert.equal(b._sv.sid, A);
+    b.qs = ['x']; r = await put(b, { sid: B, from: A }); assert.equal(r.s, 200); assert.deepEqual((await T.get()).qs, ['x']);   /* the second device: its copy came from the first */
+    a.qs = ['old']; r = await put(a, { sid: A, from: '' }); assert.equal(r.s, 409); assert.equal(r.j.err, 'else'); r = await op('sell', { c: 'c_hp1', n: 1, sell: 1 }, a, { sid: A, from: '' }); assert.equal(r.s, 409); assert.deepEqual((await T.get()).qs, ['x']); assert.equal((await T.get()).pot, b.pot);
+    b.qs = ['y']; r = await put(b, { sid: B, from: A }); assert.equal(r.s, 200); r = await put(b, {}); assert.equal(r.s, 200); assert.equal((await T.get())._sv.sid, B);   /* a page from before the marks is let through and leaves the mark */
+    r = await put(await T.get(), { sid: 'cccccccc', from: B }); assert.equal(r.s, 200); r = await put(b, { sid: B, from: A }); assert.equal(r.s, 409);
+  } finally { T.stop(); }
+});
+
 test('a trade counts what is offered: one piece cannot stand for two', async () => {
   const T = await boot();
   try {
