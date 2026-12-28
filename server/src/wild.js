@@ -76,7 +76,7 @@ class Wild {
   // The rate rises slower than the head count, so nobody earns more than alone - they only wait less.
   // Only the hunting grounds' own monsters (CROWD_T), and only hunters who are really at it count: someone who struck a monster in the last CROWD_ACT seconds (walking does not count:
   // a macro can walk), one per account - a row of second characters parked or marched about on the ground speeds nothing up. Addresses are not looked at: a PC room is many people.
-  crowd(x, z, type) { if (type && !CROWD_T.has(type)) { const Z = MT[type] && !MT[type].elite && !MT[type].boss && this.T.zoneAt(x, z); if (!Z || !Z.cr) return 1; }   /* cr: a ground where people start: all that lives there comes back sooner in a crowd */
+  crowd(x, z, type, s) { if (type && !CROWD_T.has(type)) { const Z = MT[type] && !MT[type].elite && !MT[type].boss && this.T.zoneAt(s ? s.x : x, s ? s.z : z); if (!Z || !Z.cr) return 1; }   /* cr: a ground where people start: all that is born there (s: its place) comes back sooner in a crowd, wherever it was led to */
     const now = this.now() / 1000, A = new Set(); let n = 0;
     for (const q of this.around(x, z, CROWD_R)) { if (q.dead || q.pet || now - (q.actT || -1e9) > CROWD_ACT || Math.hypot(q.x / 100 - x, q.z / 100 - z) >= CROWD_R) continue;
       const a = q.acc || q.cid; if (A.has(a)) continue; A.add(a); n++; }
@@ -205,7 +205,7 @@ class Wild {
     this.grid(ps); this.pgFor = ps; this.mg = null; this.scanT -= dt; if (this.scanT <= 0) { this.scanT = 0.5; this.scan(ps); }
     for (const m of this.mobs.values()) {
       let dn = 1e9; { const c = m.np; if (c !== null && this.pset.has(c)) { const d = Math.hypot(c.x / 100 - m.x, c.z / 100 - m.z); if (d <= SF.FAR) dn = d; } if (dn > SF.FAR) { dn = this.nearD(m.x, m.z, WAKE); m.np = this.nb; } }   /* beyond WAKE nobody counts: the monster is asleep either way */
-      if (m.dead) { m.deadT += dt; m.aT += dt; if (m.deadT > SF.CORPSE) { const s = m.site, Tt = m.T; s.ready = s.boss ? bossAt(s.type, now * 1000, 1, this.salt) / 1000 : now + Tt.re * SF.COOL * (0.8 + this.R() * 0.6) * this.crowd(m.x, m.z, s.type);   /* 우두머리는 다음 출몰 시각에 */ if (!s.boss && !s.jit) this.rest.set(s.k, s.ready); s.mob = null; this.mobs.delete(m.id); this.fsl.push(m.sl); m.gone = 1; } continue; }
+      if (m.dead) { m.deadT += dt; m.aT += dt; if (m.deadT > SF.CORPSE) { const s = m.site, Tt = m.T; s.ready = s.boss ? bossAt(s.type, now * 1000, 1, this.salt) / 1000 : now + Tt.re * SF.COOL * (0.8 + this.R() * 0.6) * this.crowd(m.x, m.z, s.type, s);   /* 우두머리는 다음 출몰 시각에 */ if (!s.boss && !s.jit) this.rest.set(s.k, s.ready); s.mob = null; this.mobs.delete(m.id); this.fsl.push(m.sl); m.gone = 1; } continue; }
       if (m.raid) this.raid(m, now, dt, out);
       // a calm monster nobody is near heals, and after a while goes (it comes back when someone comes)
       const calm = m.st !== 'chase'; if (dn > SF.FAR && calm) { if (m.hp < m.max && now - (m.fgT || 0) <= FGT) ; else if (m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * 0.05 * dt); else { m.awayT += dt; if (m.awayT > SF.AWAY && !m.T.elite) { m.site.mob = null; this.mobs.delete(m.id); this.fsl.push(m.sl); m.gone = 1; continue; } } } else m.awayT = 0;
