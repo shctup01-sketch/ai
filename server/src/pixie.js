@@ -2,9 +2,9 @@
 // 빛나는 픽시요정: a small light that goes with a character by night. A new one (item 'pixie', stacks) has a whole life; the one that has been let out
 // is 'pixie1', never more than one, and how much life it has left is d.pixie = { on, l (ms) } - so lives never mix in a stack. The life runs only while she is
 // out and the character is connected: live.js keeps the time (in memory, to the millisecond) and hands over what has passed; nothing the client saves changes d.pixie.
-// The numbers (life, price) are PIXIE in rpg/index.html, through shared/gamedata.json.
+// The numbers (life, price) are PIXIE in rpg/index.html, through shared/gamedata.json (IT.pixie).
 const E = require('./econ');
-const LIFE = () => Math.max(1, (E.GD.PIXIE || {}).life || 1200) * 1000;
+const LIFE = () => Math.max(1, E.IT.pixie.life || 1200) * 1000;
 const left = d => d && d.pixie && typeof d.pixie === 'object' ? Math.max(0, Math.min(LIFE(), E.num(d.pixie.l))) : 0;
 const isOn = d => !!(d && d.pixie && d.pixie.on && left(d) > 0 && E.have(d, 'pixie1') > 0);
 // ms of light that have passed. True when the life ran out: she and the item are gone

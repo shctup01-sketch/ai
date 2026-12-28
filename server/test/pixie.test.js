@@ -17,7 +17,7 @@ async function boot() {
 const n = (d, id) => E.have(d, id), near = (a, b, why) => assert.ok(Math.abs(a - b) < 1500, `${why}: ${a} vs ${b}`);
 
 test('the rules: price, life, what may change hands', () => {
-  assert.ok(E.GD.PIXIE.life > 0 && E.IT.pixie.pr === E.GD.PIXIE.pr && E.SHOP_USE.includes('pixie') && !E.SHOP_USE.includes('pixie1')); assert.equal(E.IT.pixie1.sv, 0); assert.equal(E.IT.pixie1.pr, 0);
+  assert.ok(E.IT.pixie.life > 0 && E.IT.pixie.pr > 0 && E.SHOP_USE.includes('pixie') && !E.SHOP_USE.includes('pixie1')); assert.equal(E.IT.pixie1.sv, 0); assert.equal(E.IT.pixie1.pr, 0);
   assert.ok(E.IT.pixie.sv < E.IT.pixie.pr);
 });
 

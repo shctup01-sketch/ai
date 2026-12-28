@@ -1757,7 +1757,7 @@ iU('tp_rand', '순간이동 주문서', 0.2, 50, '근처의 무작위 위치로 
 // pr 루엔 · life seconds of light (one night of the game, dusk to dawn, is 20 real minutes) · low the last seconds, when she grows weak · lit / bare how far one sees by night with her out and without her
 // (m), litC / bareC in the crypt, which is always dark · bareK how clear the bare pool is · dark how black the night is where no light falls
 const PIXIE = { pr: 150, life: 1200, low: 120, lit: 24, bare: 12.5, bareK: 0.72, litC: 11, bareC: 6.5, dark: 0.74 };
-{ const n = '빛나는 픽시요정', x = { use: 'pixie', ic: ['pixie'] }, d = '밤에 주변을 환하게 밝혀 준다 · 사용하면 곁을 맴돌고, 다시 사용하면 가방에서 쉰다 · 맴도는 동안에만 수명이 줄고, 다하면 사라진다'; iU('pixie', n, 0, PIXIE.pr, d, x); iU('pixie1', n, 0, 0, d, Object.assign({ sv: 0 }, x)); }   /* pixie: new, stacks · pixie1: the one let out once, her life in S.pixie */
+{ const n = '빛나는 픽시요정', x = { use: 'pixie', life: PIXIE.life, ic: ['pixie'] }, d = '밤에 주변을 환하게 밝혀 준다 · 사용하면 곁을 맴돌고, 다시 사용하면 가방에서 쉰다 · 맴도는 동안에만 수명이 줄고, 다하면 사라진다'; iU('pixie', n, 0, PIXIE.pr, d, x); iU('pixie1', n, 0, 0, d, Object.assign({ sv: 0 }, x)); }   /* pixie: new, stacks · pixie1: the one let out once, her life in S.pixie */
 iU('tp_mark', '축복의 순간이동 주문서', 0.2, 0, '기억해 둔 자리로 한 번에 이동한다 (축순) · 지금 선 자리를 열 곳까지 기억할 수 있다 · 던전에서는 그 던전의 마법나침반을 지녀야 쓸 수 있다', { use: 'mark', sv: 0, ic: ['scroll_mark'] });
 iU('bless', '축복의 주문서', 0.2, 500, '명중 +2, 추가 대미지 +1, AC −2 · 20분', { use: 'buff', bo: { hit: 2, dmg: 1, ac: 2 }, ic: ['scroll_bless'] });
 iU('pet_fox', '황금 여우 (루팅 펫)', 0, 0, '캐시 펫 — 사용하면 부르기/돌려보내기 · 곁을 따라다니며 떨어진 루엔과 아이템을 대신 주워 온다', { use: 'pet', sv: 0, ic: ['a_c_fox'] });   // 시험 링크(?allw=1)로만 받는다
@@ -3331,7 +3331,7 @@ const expMul = lv => { const d = S.lv - lv; return d >= 5 ? Math.max(0.1, 1 - 0.
 // ---- online: the server judges everything that creates value (EXP, 루엔, items, skills, cash). Kills, pick-ups, quest rewards,
 //   the shop, enchanting, crafting, bag and cash purchases go to /api/op with the save so far; the answer carries the stored
 //   values (lv, exp, 루엔, bag, equipment, skills ...) and the client takes them over. Offline nothing here runs.
-const SVK = ['lv', 'exp', 'gold', 'gem', 'pot', 'scrW', 'scrA', 'bp', 'bag', 'eq', 'skl', 'bss', 'bx', 'cbl', 'cb', 'cbw', 'cdf', 'ttl', 'pets', 'qi', 'qa', 'qn', 'qGoal', 'kills', 'job', 'tpm', 'pixie'];
+const SVK = ['lv', 'exp', 'gold', 'gem', 'pot', 'scrW', 'scrA', 'bp', 'bag', 'eq', 'skl', 'bss', 'bx', 'cbl', 'cb', 'cbw', 'cdf', 'ttl', 'pets', 'qi', 'qa', 'qn', 'qGoal', 'kills', 'job', 'tpm'];
 const SV = { q: Promise.resolve(), n: 0, kq: [], kT: 0, tr: 0, trT: 0 };
 const SVERR = { shop_shut: '캐시 상점은 시험 기간에 이용할 수 없어요', compass: '그 던전의 마법나침반을 지녀야 합니다', tm_full: '더 기억할 수 없습니다', tm_bad: '그 자리로는 갈 수 없습니다', no_mark: '축복의 순간이동 주문서가 없습니다', no_book: '「변신의 서」를 가진 캐릭터만 쓸 수 있어요', bad_form: '변신할 수 없는 모습이에요', low_level: '레벨이 모자라요', gold: '루엔이 부족합니다', full: '가방이 가득 찼습니다', cash: '캐시가 부족해요', limit: '더 살 수 없는 상품이에요', not_sold: '상점에서 팔지 않는 물건이에요', no_scroll: '강화 주문서가 없습니다', mats: '재료가 부족합니다', max: '가방이 최대로 확장되었습니다', net: '서버와 연결되지 않아요. 잠시 뒤 다시 해 주세요', auth: '로그인이 만료되었어요. 다시 로그인해 주세요' };
 const svErr = r => toast(SVERR[r.err] || '서버가 거절했어요 (' + r.err + ')');
@@ -6218,6 +6218,7 @@ function drawNightFx(c) {
 // round the head and shoulders with no fixed circle (she circles, hangs still to look, darts across), so she passes in front of the body and behind it, lags when one sets off and settles when one stops.
 // Whose is out: one's own S.pixie (the server's word, online), another player's flag px in their look. In a crowd only the nearest are drawn in full (PXL), the rest as a point of light
 const PXI = { im: null, ok: 0 }, PXC = { o: null, t: 0, busy: 0, hud: 0 }, PXH = 1.15, PXB = { h: null, m: null, w: null }, PXL = { n: 0, L: [] };
+SVK.push('pixie');   /* how much life she has left comes with everything else that is the server's word */
 const pxTime = () => { if (PXC.o !== S.pixie) { PXC.o = S.pixie; PXC.t = performance.now(); } return performance.now() - PXC.t; };   /* online: since the server last said how much life there is */
 const pxLeft = () => !S.pixie ? 0 : Math.max(0, S.pixie.on && ONL ? S.pixie.l - pxTime() : S.pixie.l), pxOn = () => !!(S.pixie && S.pixie.on && pxLeft() > 0 && have('pixie1'));
 const pxTm = ms => { const s = Math.ceil(ms / 1000); return s >= 60 ? Math.ceil(s / 60) + '분' : s + '초'; }, pxTm2 = ms => { const s = Math.ceil(ms / 1000), m = Math.floor(s / 60); return m ? m + '분' + (s % 60 ? ' ' + s % 60 + '초' : '') : s + '초'; };
