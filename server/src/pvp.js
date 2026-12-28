@@ -7,9 +7,12 @@
 //                      splashes onto a player nobody named.
 //   성향               a number from -32767 (카오틱) to +32767 (라우풀), 0 at birth, kept with the character on the server.
 //                      Hunting monsters raises it; killing a player who did nothing lowers it at once below zero.
+//                      Who did nothing is counted between each two players (Fights): the one whose blow began a fight goes on being the one who began it,
+//                      though the other strikes back; the one struck first may fight back and win without blame.
 //   the three names    0 평범 (성향 0 or above) · 1 보라 (struck a player who had done nothing: PURPLE_S seconds, anyone may strike
 //                      back without blame) · 2 카오틱 (성향 below zero: red, anyone may strike without blame).
 //   a fall             by anyone's hand or a monster's, one thing from the bag or the body may fall to the ground for whoever picks it up:
+//                      never what cannot change hands (everything the cash shop sells among it), test gear or the counters.
 //                      카오틱 (below zero) always; at full 라우풀 (+32767) never; in between by a small chance that shrinks as 성향 rises
 //                      (DROP_LAW at 0, down to nothing at the top). Everyone loses part of the level's EXP: 5 %, a 카오틱 10 %, at -32767 15 %. The first levels
 //                      (below MIN_LV) drop nothing.
@@ -20,7 +23,8 @@
 //
 // The numbers are settings (config.js PVP_*): they are read once at start.
 const E = require('./econ');
-const { IT, NEED, CNT } = E.GD;
+const { tradable } = require('./market');
+const { IT, NEED, CNT, CSP } = E.GD;
 const AL_MAX = 32767, int = v => Math.max(0, Math.floor(+v || 0));
 const clampAl = v => Math.max(-AL_MAX, Math.min(AL_MAX, Math.round(+v || 0)));
 
@@ -40,8 +44,17 @@ const dropChance = (al, S) => al < 0 ? S.dropChaos : al >= AL_MAX ? 0 : S.dropLa
 // does the blow land, and for how much: the defender's dodge (EV, a percent) and damage reduction as the server holds them
 function blow(v, def, S, R) { def = def || {}; if (R() * 100 < Math.min(60, def.ev || 0)) return 0; return Math.max(1, Math.round(v * S.dmg) - (def.dr || 0)); }
 
-// what may fall: gear and goods that can change hands. Never cash-shop things, test gear, or the counters (potions on the belt, scrolls)
-const mayFall = b => { const it = b && IT[b.id]; return !!it && !it.cb && !it.tw && !CNT[b.id] && !/^(bl_test$|cmp_|pixie1$)/.test(b.id);   /* a magic compass stays with the one who gathered it */ };
+// who began a fight between two players: the first blow, or the first after W seconds without one between them, or after the one who was struck first fell. Kept by character, so that leaving the world and
+// coming back changes nothing; the beginner's own fall does not end it either (a client says when it lies dead: it could wipe the slate in the middle of a fight). strike: a strikes b (open: b is 카오틱 or 보라 just now) - returns whether a may do so without blame: b is open, or b began it, or b was open when a began
+class Fights { constructor(W) { this.W = W; this.M = new Map(); this.lim = 256; }
+  strike(a, b, open, now) { const k = a < b ? a + '|' + b : b + '|' + a; let f = this.M.get(k);
+    if (!f || now - f.t > this.W) { if (this.M.size >= this.lim) { for (const [i, o] of this.M) if (now - o.t > this.W) this.M.delete(i); this.lim = Math.max(256, this.M.size * 2); } this.M.set(k, f = { a, b, by: a, open, t: now }); }
+    f.t = now; return open || f.by !== a || f.open; }
+  end(c) { for (const [k, f] of this.M) if ((f.a === c || f.b === c) && f.by !== c) this.M.delete(k); } }
+
+// what may fall: gear and goods that can change hands. Never cash-shop things, test gear (the mark tw on the piece; an item's own tw is only the town that sells it), or the counters (potions on the belt, scrolls)
+const CASH = new Set(Object.values(CSP || {}).flatMap(p => (p.got || []).map(g => g[0])));
+const mayFall = b => !!b && !!IT[b.id] && tradable(b.id) && !CASH.has(b.id) && !b.tw && !CNT[b.id] && b.id !== 'bl_test';
 const expShare = (al, S) => al <= -AL_MAX ? S.expFull : al < 0 ? S.expChaos : S.expLoss;
 // a fall, written into the saved character d. Returns { exp, drop: {id, n, e} | null }
 function fall(d, S, R) { const sv = d._sv = d._sv || {}, al = +sv.al || 0, out = { exp: 0, drop: null }; if (int(d.lv) < S.minLv) return out;
@@ -54,4 +67,4 @@ function fall(d, S, R) { const sv = d._sv = d._sv || {}, al = +sv.al || 0, out =
       out.drop = { id: b.id, n, e }; } }
   if (out.exp || out.drop) sv.gs = (sv.gs || 0) + 1; return out; }
 
-module.exports = { settings, status, afterKill, afterHunt, dropChance, expShare, blow, fall, mayFall, clampAl, AL_MAX };
+module.exports = { Fights, settings, status, afterKill, afterHunt, dropChance, expShare, blow, fall, mayFall, clampAl, AL_MAX };

@@ -127,10 +127,15 @@ class Wild {
     if (slow > 0.3) m.lkW = 1; if (lk > 0) { lk &= LKC; if (stun > 0) m.lkS = lk & LK.ice; if (root > 0) m.lkR = lk & (LK.trap | LK.vine); for (const b of LKD) if (lk & b && sec > 0) (m.lkD || (m.lkD = {}))[b] = now + Math.min(6, sec) + 0.15; } else { if (stun > 0) m.lkS = 0; if (root > 0) m.lkR = 0; } m.lk = this.look(m, now);
     if (chill > 0) { if (!(m.chill > 0)) m.mv++; m.chill = Math.max(m.chill || 0, Math.min(boss ? 5 : 10, chill)); }
     if (pull && !boss && Number.isFinite(pull[0]) && Number.isFinite(pull[1]) && Math.hypot(pull[0] - p.x / 100, pull[1] - p.z / 100) <= Math.hypot(m.x - p.x / 100, m.z - p.z / 100) + 0.5 && Math.hypot(pull[0] - m.x, pull[1] - m.z) <= 11.5 && !this.T.blocked(pull[0], pull[1], Math.min(m.r, 0.3)) && (!this.T.clearLine || this.T.clearLine(m.x, m.z, pull[0], pull[1], Math.min(m.r, 0.3))))   /* toward the puller, no farther than the chain, over open ground all the way */ { m.x = pull[0]; m.z = pull[1]; m.path = null; m.wt = null; if (m.st === 'wander') m.st = 'idle'; }
-    if (pet) { if (m.st !== 'chase' || !m.tgt || m.tgt.dead || (!m.tgt.pet && now > m.pcT)) { m.st = 'chase'; m.tgt = pet; m.path = null; } }
-    else { m.pcT = now + 3; if (m.st !== 'chase' || !m.tgt || m.tgt.dead || m.tgt.pet) { m.st = 'chase'; m.tgt = p; m.path = null; } } m.prov = now + 4;
+    if (pet) { if (m.st !== 'chase' || !m.tgt || m.tgt.dead || (!m.tgt.pet && now > m.pcT && !(m.tnP === m.tgt && m.tnU > now))) { m.st = 'chase'; m.tgt = pet; m.path = null; } }
+    else { m.pcT = now + 3; if (m.st !== 'chase' || !m.tgt || m.tgt.dead || m.tgt.pet) { m.st = 'chase'; m.tgt = p; m.path = null; } } m.prov = Math.max(m.prov || 0, now + 4);
     if (m.hp <= 0) this.kill(m);
   }
+  // the knight's taunt (live.js cast has judged the skill): every monster within r metres turns on them, whoever it was after, and nobody's summon draws it away for sec seconds.
+  // Bosses are left as they were: whether a taunt should move one has not been decided
+  taunt(p, r, sec) { const now = this.now() / 1000;
+    for (const m of this.near(p)) { if (m.dead || m.gone || m.raid || m.T.boss || m.T.dragon || Math.hypot(m.x - p.x / 100, m.z - p.z / 100) > r + m.r) continue;
+      if (m.tgt !== p || m.st !== 'chase') { m.st = 'chase'; m.tgt = p; m.path = null; m.mv++; } p.actT = now; m.tnP = p; m.tnU = now + sec; m.prov = Math.max(m.prov || 0, m.tnU); } }
   // healing counts for a boss's EXP as blows do: only what really came back, to one who has struck this boss, and no faster than one may strike it (c a second).
   // The spoils and the top place go by damage alone
   healed(p, q, v) { if (!this.fights || !this.fights.size) return; const now = this.now() / 1000; for (const m of this.fights) { if (m.dead || !m.cbT) { this.fights.delete(m); continue; } if (!m.rb.has(q.cid) || Math.hypot(m.x - q.x / 100, m.z - q.z / 100) > 40) continue;

@@ -45,6 +45,8 @@ const CCX = (() => { const D = E.GD.SKD || {}, o = {}, f = (c, id, C) => { const
   f('archer', 'n_root', { root: 2, n: 2, w: 4, one: 1 });
   f('mage', 'm_frost', { slow: 3, n: 2, w: 4 }); f('mage', 'm_prison', { stun: 2.5, n: 30, w: 4 }); f('mage', 'm_judge', { stun: 0.5, n: 8, w: 4 }); f('mage', 'm_chain', { stun: 0.15, n: 8, w: 3 });
   f('mage', 'm_tornado', { slow: 0.6, n: 80, w: 5 }); f('mage', 'm_hole', { slow: 0.25, n: 400, w: 9 }); f('mage', 'm_blizzard', { slow: 1, n: 200, w: 7 }); return o; })();
+// the knight's taunt: the server turns the monsters itself at the cast, within r metres (half a metre more for what moved on the way) for s seconds, as the skill's text says. A blow of no damage takes no monster over
+const TNT = (() => { const k = ((E.GD.SKD || {}).knight || []).find(q => q.id === 'k_taunt'); return k ? { 'knight:k_taunt': { cd: k.cd || 8, mp: k.mp || 1, job: k.job || null, r: 6.5, s: 6 } } : {}; })();
 const DBT = 11;                  // s, the longest a monster's debuff holds a player (the curse: 10), and a moment for the way
 const DMG_RATE = 0.25, DMG_BANK = 10;   /* damage a second on all monsters together = a quarter of the one-hit bound (B); ten seconds of it may be saved up */
 const ONE_RATE = 0.3, ONE_BANK = 1.5;   /* on any ONE monster: 0.3 B a second (a fair weapon with every buff deals 0.1~0.25 B), 1.5 B saved up for a skill's big blow */
@@ -105,7 +107,7 @@ class Live {
     if (db && db.d) { try { db.d.exec('CREATE TABLE IF NOT EXISTS char_pos (cid TEXT PRIMARY KEY, x INTEGER NOT NULL, z INTEGER NOT NULL)'); this.posQ = { get: db.d.prepare('SELECT x, z FROM char_pos WHERE cid = ?'), set: db.d.prepare('INSERT INTO char_pos (cid, x, z) VALUES (?, ?, ?) ON CONFLICT (cid) DO UPDATE SET x = excluded.x, z = excluded.z') }; } catch (e) { console.error('[live] positions are not kept:', e.message); } }   /* where each character was last seen, kept over a restart */ this.bossSt = null; if (db && db.d) { try { this.bossSt = new BossState(db); } catch (e) { console.error('[live] boss times are not kept:', e.message); } }
     this.realms = new Map(); this.byAcc = new Map(); this.byName = new Map(); this.all = new Set(); this.nextId = 1; this.slots = []; this.nSl = 0; this.tk = 0;
     this.stats = { joins: 0, msgs: 0, chat: 0, out: 0 };
-    this.pvp = PVP.settings(cfg); this.pur = new Map(); this.R = Math.random; this.party = new Party(this); this.sup = new Support(this); this.gidOf = null; this.onFall = null;   /* player against player and 성향 (pvp.js); pur: cid -> until when the name is purple */
+    this.pvp = PVP.settings(cfg); this.pur = new Map(); this.duel = new PVP.Fights(this.pvp.purple); this.R = Math.random; this.party = new Party(this); this.sup = new Support(this); this.gidOf = null; this.onFall = null;   /* player against player and 성향 (pvp.js); pur: cid -> until when the name is purple */
     this.tickT = setInterval(() => this.tick(), 100); this.tickT.unref && this.tickT.unref();
     this.cntT = setInterval(() => this.counts(), 10000); this.cntT.unref && this.cntT.unref();
   }
@@ -244,10 +246,10 @@ class Live {
   // The two skills that do more than damage (the knight's chain: a pull; the ranger's frost arrow: frozen stiff) leave a ticket when they are cast:
   // the right class, the skill learned (checked by the caller), its own cooldown over, and MP for it by the server's own count (a pool that fills as fast as
   // potions and rest can at most). Only a hit that comes with a live ticket may pull or freeze, once - any other hit asking for it is an ordinary hit.
-  cast(p, id, now, x, z) { const key = p.clsS + ':' + id, X = SKX[key], C = CCX[key], S = X || C; if (!S || (S.job && p.jobS !== S.job) || !(p.skl && p.skl.has(id))) return;
+  cast(p, id, now, x, z) { const key = p.clsS + ':' + id, X = SKX[key], C = CCX[key], N = TNT[key], S = X || C || N; if (!S || (S.job && p.jobS !== S.job) || !(p.skl && p.skl.has(id))) return;
     const cd = p.cdS || (p.cdS = {}); if (now - (cd[id] || -1e9) < S.cd * 0.9) return;
     const cap = 120 + (p.lvS || 1) * 20; if (p.mpB == null) { p.mpB = cap; p.mpT = now; } p.mpB = Math.min(cap, p.mpB + (now - p.mpT) * (4 + (p.lvS || 1) * 0.3)); p.mpT = now; if (p.mpB < S.mp) return;
-    p.mpB -= S.mp; cd[id] = now; if (X) (p.tkS || (p.tkS = {}))[id] = now + 4;
+    p.mpB -= S.mp; cd[id] = now; if (N) { const w = p.realm && p.realm.wild; if (w) w.taunt(p, N.r, N.s); return; } if (X) (p.tkS || (p.tkS = {}))[id] = now + 4;
     if (C) { const L = p.ccS || (p.ccS = []); if (L.length > 12) L.shift(); L.push({ C, n: C.n, until: now + C.w, mob: null, x: Number.isFinite(x) ? x : p.x / 100, z: Number.isFinite(z) ? z : p.z / 100 }); } }
   // how long this hit may stun, slow and root (w: which of the three it asks for): the most that a live allowance of a cast skill gives - each one it
   // draws on loses a use - or else the weapon's own chance effect, no oftener than three times its chance. Anything else: nothing.
@@ -323,22 +325,21 @@ class Live {
       if (no) { if (now - (p.pvNoT || 0) > 1) { p.pvNoT = now; this.send(p, { t: 'pn', c: no, id: h[0] | 0 }); } continue; }
       let v = Math.max(0, Math.min(p.cap || 0, Math.floor(+h[1] || 0)));
       { const R = (p.cap || 0) * DMG_RATE; if (p.dmB == null) { p.dmB = R * DMG_BANK; p.dmT = now; } p.dmB = Math.min(R * DMG_BANK, p.dmB + (now - p.dmT) * R); p.dmT = now; if (v > p.dmB) { v = Math.max(0, Math.floor(p.dmB)); p.dmCut = (p.dmCut || 0) + 1; } p.dmB -= v; }
-      /* who started it: a blow on one who is neither 카오틱 nor 보라 and has not struck this player lately turns the striker's name purple */
+      /* who started it (PVP.Fights): a blow on one who is neither 카오틱 nor 보라 and did not begin this fight turns the striker's name purple - also when that one has struck back since */
       this.pvMark(p, now); this.pvMark(q, now);
-      const W = S.purple, mine = p.atkBy && now - (p.atkBy.get(q.cid) || -1e9) < W, qst = PVP.status(q.al || 0, this.pur.get(q.cid) || 0, now);
-      if (qst === 0 && !mine) { this.pur.set(p.cid, now + W); this.alSet(p, p.al || 0, now); }
-      if (!q.atkBy) q.atkBy = new Map(); if (q.atkBy.size > 64) q.atkBy.clear(); q.atkBy.set(p.cid, now);
+      const fair = this.duel.strike(p.cid, q.cid, PVP.status(q.al || 0, this.pur.get(q.cid) || 0, now) !== 0, now);
+      if (!fair) { this.pur.set(p.cid, now + S.purple); this.alSet(p, p.al || 0, now); }
       v = v > 0 ? this.sup.cut(q, PVP.blow(v, q.def, S, this.R), now) : 0; if (v > 0) q.hpE -= v;
       this.send(q, { t: 'ph', id: p.id, v }); this.send(p, { t: 'pa', id: q.id, v, h: Math.max(0, Math.ceil(q.hpE)), m: Math.round(q.hm || 1) });
-      if (q.hpE <= 0) this.pvpKill(p, q, now, qst !== 0 || mine); } }
+      if (q.hpE <= 0) this.pvpKill(p, q, now, fair); } }
   // fighting a player: from here on for healT seconds the druid's heals are worth less on this one (told to its client, which counts its own heals; at 1 nothing is cut and nothing is sent)
   pvMark(p, now) { const S = this.pvp; p.pvT = now + S.healT; if (S.heal >= 1 || now - (p.pvS || -1e9) < 1) return; p.pvS = now; this.send(p, { t: 'pv', k: S.heal, s: S.healT + 1 }); }
-  // a player fell to a player: the killer's 성향 drops unless the fallen was 카오틱, 보라, or had struck the killer first
+  // a player fell to a player: the killer's 성향 drops unless the fallen was 카오틱, 보라, or had begun the fight between the two
   pvpKill(k, q, now, fair) { const S = this.pvp, al = PVP.afterKill(k.al || 0, fair ? 1 : 0, S);
     if (al !== (k.al || 0)) { this.alSave(k, d => { d._sv.al = al; d._sv.pk = (d._sv.pk | 0) + 1; }); this.alSet(k, al, now); }
     this.around(k.realm.id, q.x / 100, q.z / 100, 45, { t: 'pk', k: k.nm, v: q.nm, f: fair ? 1 : 0 }); this.down(q); }
   // a fall, by anyone's hand or a monster's: one thing may drop where they fell (카오틱 always, full 라우풀 never: pvp.js), and part of the level's EXP is lost (more for a 카오틱). Once per fall
-  fell(p, now) { if (!this.pvp.on || !p.realm || !p.realm.wild || (p.lvS || 1) < this.pvp.minLv || now - (p.fellT || -1e9) < 5) return; p.fellT = now;
+  fell(p, now) { if (this.duel) this.duel.end(p.cid); if (!this.pvp.on || !p.realm || !p.realm.wild || (p.lvS || 1) < this.pvp.minLv || now - (p.fellT || -1e9) < 5) return; p.fellT = now;
     const out = this.alSave(p, d => PVP.fall(d, this.pvp, this.R)); if (!out || (!out.exp && !out.drop)) return;
     this.send(p, { t: 'pl', exp: out.exp, id: out.drop ? out.drop.id : '', n: out.drop ? out.drop.n : 0 });
     if (out.drop && this.onFall) this.onFall(p.realm.id, p.x / 100, p.z / 100, out.drop); }

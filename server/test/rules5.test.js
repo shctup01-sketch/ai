@@ -1,0 +1,174 @@
+'use strict';
+// Five rules that did not do what the game says: the knight's taunt on monsters that are after somebody else, what may fall at a death,
+// town gear at a death, who loses 성향 when a fight was begun by the winner, and what may go into a guild's warehouse.
+const test = require('node:test');
+const assert = require('node:assert');
+const http = require('http');
+const E = require('../src/econ');
+const PVP = require('../src/pvp');
+const { Live, SKNET } = require('../src/live');
+const { Wild } = require('../src/wild');
+const { Tickets } = require('../src/tickets');
+const { Terrain } = require('../src/terrain');
+const { Bucket } = require('../src/ratelimit');
+const { Db } = require('../src/db');
+const { Api } = require('../src/api');
+const { tradable } = require('../src/market');
+
+let TER = null; const ter = () => TER || (TER = new Terrain());
+const { IT, CSP, CNT } = E.GD;
+
+// ---------------------------------------------------------------- 1. taunt
+// a hunting ground with its own clock: a knight who learned the taunt, a teammate, and monsters round them
+function field() {
+  const K = { t: 1.8e9 }, W = new Wild(ter(), { now: () => K.t * 1000, R: () => 0.99, ticket: () => 'x' }), L = Object.create(Live.prototype); L.terrain = ter(); L.send = () => {};
+  const who = (cid, cls, skl) => ({ cid, id: cid, x: -9504, z: 5544, fillT: K.t + 3, def: {}, realm: { wild: W }, hits: { take: () => true }, cap: 500, lvS: 40, clsS: cls, jobS: null, skl: new Set(skl), hpE: 1e6 });
+  const k = who('knight', 'knight', ['k_taunt']), mate = who('mate', 'mage', []), ps = [k, mate]; W.tick(0.1, ps);
+  const M = W.near(k).filter(q => !q.T.boss && !q.T.dragon && !q.raid && !q.dead); assert.ok(M.length >= 3, 'monsters around: ' + M.length); for (const m of M) { m.hp = m.max = 1e7; m.T = Object.assign({}, m.T, { pace: 0, aggro: 0, ag0: 0 }); }
+  const at = (p, m, dx) => { p.x = Math.round((m.x + dx) * 100); p.z = Math.round(m.z * 100); };
+  return { K, W, L, k, mate, ps, M, at, hit: (p, m, v, pet) => L.hits(p, { L: [[m.id, v, 0, 0, pet == null ? -1 : pet, 0]] }, K.t), run: s => { for (let i = 0; i < s * 10; i++) { K.t += 0.1; W.tick(0.1, ps); } } };
+}
+
+test('taunt: a monster that is after a teammate turns on the knight, and stays on the knight for six seconds whatever the others do', () => {
+  const F = field(), m = F.M[0]; F.at(F.mate, m, 1); F.hit(F.mate, m, 50); assert.equal(m.tgt, F.mate);
+  F.at(F.k, m, 4); F.hit(F.k, m, 50); assert.equal(m.tgt, F.mate, 'an ordinary blow does not take it over');
+  F.L.cast(F.k, 'k_taunt', F.K.t); F.hit(F.k, m, 0); assert.equal(m.tgt, F.k, 'the taunt does');
+  /* a druid's summon would draw a monster its owner's side has not struck for 3 s: not one that is taunted */
+  const pet = { pet: 1, i: 0, own: F.mate, dead: false, def: {}, x: F.mate.x, z: F.mate.z }; F.mate.pets = [pet];
+  for (let i = 0; i < 11; i++) { F.run(0.5); if (i < 2) F.hit(F.mate, m, 5); F.hit(F.mate, m, 5, 0); assert.equal(m.tgt, F.k, 'after ' + (i + 1) / 2 + ' s'); assert.equal(m.st, 'chase'); }
+  F.run(1); F.hit(F.mate, m, 5, 0); assert.equal(m.tgt, pet, 'when the six seconds are over the ordinary rules hold again');
+});
+
+test('taunt: it reaches six metres round the knight, wakes the calm ones too, and leaves the rest alone', () => {
+  const F = field(), [a, b, c] = F.M; b.x = a.x + 5; b.z = a.z; c.x = a.x - 9; c.z = a.z; F.W.mg = null;
+  for (const m of [a, c]) { F.at(F.mate, m, 1); F.hit(F.mate, m, 50); } assert.notEqual(b.st, 'chase');
+  F.at(F.k, a, 0.5); F.L.cast(F.k, 'k_taunt', F.K.t); for (const m of [a, b, c]) F.hit(F.k, m, 0);
+  assert.equal(a.tgt, F.k); assert.equal(b.tgt, F.k); assert.equal(b.st, 'chase'); assert.equal(c.tgt, F.mate, 'nine metres away: not taunted');
+});
+
+test('taunt: nobody takes a monster over without the skill - class, learned, cooldown, MP and distance are the server\'s to judge', () => {
+  const F = field(), m = F.M[0]; F.at(F.mate, m, 1); F.at(F.k, m, 3);
+  const back = () => { m.st = 'idle'; m.tgt = null; m.tnU = 0; F.hit(F.mate, m, 5); assert.equal(m.tgt, F.mate); }, tries = why => { F.L.cast(F.k, 'k_taunt', F.K.t); for (let i = 0; i < 5; i++) F.hit(F.k, m, 0); assert.equal(m.tgt, F.mate, why); };
+  back(); for (let i = 0; i < 20; i++) F.hit(F.k, m, 0); assert.equal(m.tgt, F.mate, 'blows of nothing, without a cast');
+  F.k.skl = new Set(); tries('not learned'); F.k.skl = new Set(['k_taunt']); F.k.clsS = 'mage'; tries('not a knight'); F.k.clsS = 'knight';
+  F.k.mpB = 0; F.k.mpT = F.K.t; tries('no MP'); F.k.mpB = null; F.at(F.k, m, 12); tries('too far'); F.at(F.k, m, 3); F.k.cdS = null;
+  F.L.cast(F.k, 'k_taunt', F.K.t); assert.equal(m.tgt, F.k); back(); F.K.t += 5; tries('still cooling down'); F.K.t += 4; F.L.cast(F.k, 'k_taunt', F.K.t); assert.equal(m.tgt, F.k, 'after the cooldown');
+});
+
+test('taunt: over when the knight falls; two knights: the later one has it; a boss is as it was before', () => {
+  const F = field(), m = F.M[0]; F.at(F.mate, m, 1); F.hit(F.mate, m, 5); F.at(F.k, m, 3); F.L.cast(F.k, 'k_taunt', F.K.t); assert.equal(m.tgt, F.k);
+  const k2 = Object.assign({}, F.k, { cid: 'k2', id: 'k2', cdS: null, mpB: null, ccS: null }); F.ps.push(k2); F.L.cast(k2, 'k_taunt', F.K.t); assert.equal(m.tgt, k2);
+  k2.dead = true; F.run(0.2); assert.notEqual(m.tgt, k2); F.hit(F.mate, m, 5); assert.equal(m.tgt, F.mate, 'the next blow draws it, taunt or not');
+  const G = field(), b = G.M[0]; b.T = Object.assign({}, b.T, { boss: 1 }); G.at(G.mate, b, 1); G.hit(G.mate, b, 5); G.at(G.k, b, 3); G.L.cast(G.k, 'k_taunt', G.K.t); G.hit(G.k, b, 0); assert.equal(b.tgt, G.mate, 'bosses: nobody has decided it yet, so nothing changed');
+});
+
+test('taunt: its hold is the knight\'s alone: a monster that has turned on another is drawn by a summon again; a taunt at nothing is no hunting; on safe ground too it holds six seconds', () => {
+  const F = field(), m = F.M[0], pet = { pet: 1, i: 0, own: F.mate, dead: false, def: {}, x: 0, z: 0 }; F.at(F.mate, m, 1); F.at(F.k, m, 3); pet.x = F.mate.x; pet.z = F.mate.z; F.mate.pets = [pet]; F.L.cast(F.k, 'k_taunt', F.K.t); F.hit(F.mate, m, 5, 0); assert.equal(m.tgt, F.k);
+  F.k.dead = true; F.run(0.2); m.st = 'chase'; m.tgt = F.mate; F.hit(F.mate, m, 5, 0); assert.equal(m.tgt, pet);
+  const G = field(); G.k.actT = 0; G.k.x += 1e6; G.L.cast(G.k, 'k_taunt', G.K.t); assert.equal(G.k.actT, 0);
+  const H = field(), h = H.M[0]; H.at(H.k, h, 3); H.k.safe = true; H.L.cast(H.k, 'k_taunt', H.K.t); H.run(0.1); H.hit(H.k, h, 0); H.run(5.5); assert.equal(h.tgt, H.k); H.run(1); assert.equal(h.tgt, null, 'and then lets go of one who stands safe');
+});
+
+test('taunt: the message the game sends (sk) is all it takes', () => {
+  const F = field(), m = F.M[0]; F.at(F.mate, m, 1); F.hit(F.mate, m, 5); F.at(F.k, m, 3); F.K.t = Date.now() / 1000; Object.assign(F.L, { stats: { msgs: 0 }, tk: 1 }); Object.assign(F.k, { bucket: new Bucket(30, 60, F.K.t), ws: { readyState: 1 } });
+  const k = SKNET.indexOf('k_taunt'); assert.ok(k >= 0); F.L.onMsg(F.k, JSON.stringify({ t: 'sk', k, x: F.k.x, z: F.k.z }), false); assert.equal(m.tgt, F.k);
+});
+
+// ---------------------------------------------------------------- 2, 3. what may fall
+const fallAll = d => { const got = new Set(); for (let i = 0; i < 400; i++) { const c = JSON.parse(JSON.stringify(d)); let n = 0; const o = PVP.fall(c, PVP.settings({}), () => n++ ? (i + 0.5) / 400 : 0); if (o.drop) got.add(o.drop.id); } return got; };
+
+test('a fall: nothing the cash shop sells ever falls, nor anything else that cannot change hands', () => {
+  const cash = new Set(); for (const p in CSP) for (const [id] of (CSP[p].got || []).concat(CSP[p].box ? E.CBOX[CSP[p].box] || [] : [])) if (IT[id]) cash.add(id); assert.ok(cash.has('pet_fox') && cash.has('c_vend_l'), [...cash].join());
+  for (const id of ['c_vend', 'c_vend30', 'c_vend_s', 'c_vend_m', 'c_vend_l', 'pet_fox', 'pixie1', 'c_exp', 'c_luck', 'c_gold']) cash.add(id);   /* the ones sold before as well */
+  for (const id of cash) assert.equal(PVP.mayFall({ id, n: 1 }), false, id + ' ' + IT[id].n); for (const id in IT) if (!tradable(id)) assert.equal(PVP.mayFall({ id, n: 1 }), false, id + ' ' + IT[id].n);
+  const d = { lv: 30, exp: 0, _sv: { al: -5 }, eq: {}, bag: [...cash].map(id => ({ id, n: 1 })) }; assert.equal(fallAll(d).size, 0); d.bag.push({ id: 'sw_app', en: 0 }); assert.deepEqual([...fallAll(d)], ['sw_app'], 'what can fall is still found among them');
+});
+
+test('a fall: gear a town\'s shop sells falls like any other; the piece with the test mark on it does not', () => {
+  const town = Object.keys(IT).filter(id => IT[id].tw); assert.ok(town.length >= 27, String(town.length)); for (const id of town) { assert.equal(PVP.mayFall({ id, en: 0 }), true, id + ' ' + IT[id].n); assert.equal(PVP.mayFall({ id, en: 0, tw: 1 }), false, id); }
+  assert.equal(PVP.mayFall({ id: 'sw_app', en: 0 }), true); assert.equal(PVP.mayFall({ id: 'sw_app', en: 0, tw: 1 }), false); for (const id in CNT) assert.equal(PVP.mayFall({ id, n: 1 }), false, id);
+  const d = { lv: 30, exp: 0, _sv: { al: -5 }, eq: { body: { id: 'ar_oath', en: 2 } }, bag: [{ id: 'sw_app', en: 0, tw: 1 }, { id: 'rg_mana', en: 0 }] }; assert.deepEqual([...fallAll(d)].sort(), ['ar_oath', 'rg_mana']);
+});
+
+test('the test mark cannot be put on by a save to keep one\'s things from falling, and what older saves hold goes', () => {
+  const prev = { lv: 30, exp: 0, gold: 0, ch: 'knight_m', bag: [{ id: 'sw_app', en: 0 }, { id: 'sw_orc', en: 1, tw: 1 }, { id: 'tp_home', n: 3 }], eq: { wpn: { id: 'sw_dk', en: 0 } }, _sv: { gs: 0 } }, next = JSON.parse(JSON.stringify(prev)); for (const b of [...next.bag, next.eq.wpn]) b.tw = 1;
+  E.guard(prev, next, 0); assert.ok(![...next.bag, next.eq.wpn].some(b => b.tw)); assert.deepEqual(next.bag.map(b => b.id), prev.bag.map(b => b.id), 'the things themselves stay');
+  const same = JSON.parse(JSON.stringify(next)); assert.deepEqual(E.guard(next, same, 0), [], 'an honest save is left as it is');
+});
+
+// ---------------------------------------------------------------- 4. who began it
+function duel() {
+  const rows = {}, db = { char: cid => rows[cid] || null, saveChar: (acc, cid, d) => { rows[cid].data = JSON.stringify(d); return true; } };
+  const live = new Live({ cfg: {}, db, tickets: new Tickets(), terrain: ter() }); clearInterval(live.tickT); clearInterval(live.cntT); live.R = () => 0.99; const R = live.realm('draen'); let n = 0;
+  const add = (nm, al) => { const cid = 'c' + (++n); rows[cid] = { cid, acc: 'a' + n, nm, ch: 'knight_m', lv: 30, data: JSON.stringify({ lv: 30, exp: 1000, ch: 'knight_m', bag: [], eq: {}, _sv: { al: al || 0 } }), srv: 'draen' };
+    const p = { id: n, cid, acc: 'a' + n, nm, realm: R, x: -9504 + n * 30, z: 5544, ap: { pk: 0 }, av: 0, def: { ac: 10, ev: 0, dr: 0 }, hits: new Bucket(100, 100, 0), seen: new Map(), mseen: new Map(), ws: { readyState: 1, bufferedAmount: 0, send() {} }, hpE: 500, hm: 500 };
+    live.capSet(p, rows[cid]); R.ps.set(p.id, p); return p; };
+  const up = p => { p.down = 0; p.dead = false; p.hpE = 500; p.fellT = -1e9; };
+  return { live, add, up, hit: (a, b, t, v) => live.pvpHit(a, { L: [[b.id, v || 10]] }, t), kill: (a, b, t) => { b.hpE = 1; live.pvpHit(a, { L: [[b.id, 10]] }, t); assert.equal(b.down, 1, 'down'); } };
+}
+
+test('성향: the one who struck first pays for the kill though the other struck back; the one struck first never does', () => {
+  let D = duel(), a = D.add('선공'), b = D.add('반격'); D.hit(a, b, 100); D.hit(b, a, 101); D.hit(a, b, 102); D.kill(a, b, 103); assert.equal(a.al, -3000); assert.equal(b.al | 0, 0);
+  D = duel(); a = D.add('선공'); b = D.add('반격'); D.hit(a, b, 100); D.hit(b, a, 101); D.kill(b, a, 102); assert.equal(b.al | 0, 0); assert.equal(b.pk | 0, 0, 'nor a purple name');
+  /* a long fight, longer than the purple name of one blow lasts */
+  D = duel(); a = D.add('선공'); b = D.add('반격'); for (let t = 100; t < 400; t += 25) { D.hit(a, b, t); D.hit(b, a, t + 1); a.hpE = b.hpE = 500; } assert.equal(b.pk | 0, 0); assert.equal(a.pk, 1, 'the one who goes on striking stays purple'); D.kill(a, b, 401); assert.equal(a.al, -3000);
+  D = duel(); a = D.add('선공'); b = D.add('반격'); for (let t = 100; t < 400; t += 25) { D.hit(a, b, t); D.hit(b, a, t + 1); a.hpE = b.hpE = 500; } D.kill(b, a, 401); assert.equal(b.al | 0, 0);
+});
+
+test('성향: striking a purple or a red name is no beginning, also when the colour wears off in the middle of the fight', () => {
+  const D = duel(), bad = D.add('보라'), c = D.add('피해자'), a = D.add('응징'); D.hit(bad, c, 100); D.hit(a, bad, 130); D.hit(bad, a, 131); D.live.alSet(bad, 0, 170); assert.equal(bad.pk, 0, 'no longer purple'); D.hit(bad, a, 171); D.kill(a, bad, 172); assert.equal(a.al | 0, 0); assert.equal(a.pk | 0, 0);
+  const D2 = duel(), red = D2.add('카오', -500), k = D2.add('가'); D2.hit(k, red, 100); D2.hit(red, k, 101); D2.kill(k, red, 102); assert.equal(k.al | 0, 0); D2.up(red); D2.hit(k, red, 200); D2.hit(red, k, 201); D2.kill(red, k, 202); assert.equal(red.al, -500, 'and a red name struck first may strike back');
+});
+
+test('성향: several at once - it is counted between each two of them', () => {
+  const D = duel(), a = D.add('선공'), b = D.add('당함'), c = D.add('도움'), d = D.add('구경'), e = D.add('한패');
+  D.hit(a, b, 100); D.hit(b, a, 101); D.hit(c, a, 102); D.hit(a, c, 103); D.hit(e, b, 104); D.hit(b, e, 105); D.hit(c, e, 106);
+  assert.deepEqual([a.pk | 0, b.pk | 0, c.pk | 0, e.pk | 0], [1, 0, 0, 1]);
+  D.kill(b, e, 107); assert.equal(b.al | 0, 0, 'the accomplice had struck first'); D.kill(a, c, 108); assert.equal(a.al | 0, 0, 'the helper struck a purple name first, and was struck back');
+  D.kill(a, b, 109); assert.equal(a.al, -3000, 'but the one who had done nothing costs'); D.kill(d, a, 110); assert.equal(d.al | 0, 0); D.up(b); D.kill(b, d, 111); assert.equal(b.al, -3000, 'who was struck by one may not kill another');
+});
+
+test('성향: a fight ends with a fall or a minute of quiet; coming back for revenge is a new one; leaving the world does not wash it off', () => {
+  let D = duel(), a = D.add('선공'), b = D.add('반격'); D.hit(a, b, 100); D.hit(b, a, 101); D.live.alSet(a, 0, 162); D.hit(b, a, 170); assert.equal(b.pk, 1, 'after a minute of quiet the next blow begins a new fight'); D.kill(a, b, 171); assert.equal(a.al | 0, 0);
+  D = duel(); a = D.add('선공'); b = D.add('반격'); D.hit(a, b, 100); D.kill(b, a, 101); D.up(a); D.live.pur.clear(); D.hit(a, b, 110); D.kill(a, b, 111); assert.equal(a.al, -3000);
+  D = duel(); a = D.add('선공'); b = D.add('반격'); D.hit(a, b, 100); D.kill(a, b, 101); D.up(b); D.hit(b, a, 110); D.kill(a, b, 111); assert.equal(a.al, -3000, 'the avenger struck first this time: no second penalty');
+  /* the one who began it says it fell and gets up again at once (only a changed client does): nothing is forgotten, the other is not made the beginner */
+  D = duel(); a = D.add('선공'); b = D.add('반격'); D.hit(a, b, 100); D.hit(b, a, 101); D.live.vit(a, 1, 0, 500, 101.5); D.live.vit(a, 0, 500, 500, 101.6); assert.ok(!a.dead); D.hit(b, a, 102); assert.equal(b.pk | 0, 0); D.kill(a, b, 103); assert.equal(a.al, -3000);
+  D = duel(); a = D.add('유인'); b = D.add('카오', -500); D.hit(a, b, 100); D.hit(b, a, 101); D.live.vit(a, 1, 0, 500, 101.5); D.live.vit(a, 0, 500, 500, 101.6); D.hit(b, a, 102); D.kill(b, a, 103); assert.equal(b.al, -500);
+  /* the same character on a new connection */
+  D = duel(); a = D.add('선공'); b = D.add('반격'); D.hit(a, b, 100); D.hit(b, a, 101); const b2 = Object.assign({}, b, { atkBy: undefined, id: 99 }), a2 = Object.assign({}, a, { atkBy: undefined, id: 98 }); for (const p of [a2, b2]) a.realm.ps.set(p.id, p); D.kill(a2, b2, 105); assert.equal(a2.al, -3000);
+});
+
+// ---------------------------------------------------------------- 5. the guild's warehouse
+async function boot() {
+  const db = new Db(':memory:'), api = new Api({ cfg: {}, db, ipOf: () => '1.2.3.4' }), srv = http.createServer((q, s) => { if (!api.handle(q, s)) { s.writeHead(404); s.end(); } }); await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
+  const call = async (m, p, body, tok) => (await fetch(`http://127.0.0.1:${srv.address().port}${p}`, { method: m, headers: Object.assign({ 'content-type': 'application/json' }, tok ? { authorization: 'Bearer ' + tok } : {}), body: body ? JSON.stringify(body) : undefined })).json();
+  const user = async (id, nm) => { const tok = (await call('POST', '/api/register', { id, pw: 'abc123' })).tok, cid = (await call('POST', '/api/char', { srv: 'draen', ch: 'knight_m', nm, data: {} }, tok)).cid, get = () => JSON.parse(db.char(cid).data);
+    const set = o => { const d = Object.assign(get(), { lv: 30, gold: 1e6 }, o); db.saveChar(id, cid, d); }; set({}); return { cid, get, set, op: (op, a) => call('POST', '/api/op/' + cid, { op, a }, tok), save: data => call('PUT', '/api/char/' + cid, { data }, tok) }; };
+  const A = await user('hero01', '군주'), B = await user('hero02', '혈맹원'), gid = (await A.op('gmake', { n: '새벽', cr: 'cr_sun' })).r.gd.gid; await B.op('gjoin', { gid }); await A.op('gapp', { n: '혈맹원', ok: 1 });
+  const wh = v => { if (v) db.d.prepare('UPDATE guilds SET wh = ? WHERE gid = ?').run(JSON.stringify(v), gid); const r = db.d.prepare('SELECT wh FROM guilds WHERE gid = ?').get(gid); return r && JSON.parse(r.wh); };
+  return { db, A, B, wh, stop: () => { api.close(); srv.close(); db.close(); } };
+}
+
+test('guild warehouse: what cannot change hands is not taken in, whatever it is, and stays in the bag; the rest goes in as before', async () => {
+  const T = await boot(); try { const no = Object.keys(IT).filter(id => !tradable(id)); assert.ok(no.includes('pet_fox') && no.includes('c_vend_l') && no.includes('pc'));
+    for (const id of no) { T.B.set({ bag: CNT[id] ? [] : [{ id, n: 2 }] }); if (CNT[id]) { const d = T.B.get(); E.cSet(d, id, 2); T.B.set(d); } const r = await T.B.op('gput', { c: CNT[id] ? 'c_' + id : 'b0', id }); assert.equal(r.err, 'no_trade', id + ' ' + IT[id].n); assert.equal(E.have(T.B.get(), id), 2, id); } assert.deepEqual(T.wh(), []);
+    T.B.set({ bag: [{ id: 'sw_oath', en: 3 }] }); assert.ok(!(await T.B.op('gput', { c: 'b0', id: 'sw_oath' })).err); assert.equal(T.wh()[0].en, 3); assert.ok(!(await T.A.op('gget', { i: 0, id: 'sw_oath' })).err);
+  } finally { T.stop(); }
+});
+
+test('guild warehouse: such a thing that lies there from before goes back to the one who put it in, and to nobody else', async () => {
+  const T = await boot(); try { const by = T.B.cid; T.wh([{ id: 'pet_fox', n: 1, by }, { id: 'c_vend_l', n: 2, by }, { id: 'sw_orc', en: 1, by }]); T.B.set({ bag: [] }); T.A.set({ bag: [] });
+    assert.equal((await T.A.op('gget', { i: 0, id: 'pet_fox' })).err, 'wh_bind', 'not even the lord'); assert.equal(T.wh().length, 3); assert.ok(!(await T.B.op('gget', { i: 0, id: 'pet_fox' })).err); assert.equal(E.have(T.B.get(), 'pet_fox'), 1); assert.ok(!(await T.A.op('gget', { i: 1, id: 'sw_orc' })).err, 'an ordinary piece the lord may still take');
+    /* one who left before with a full bag: their things are the lord's to clear away, as they were */
+    T.wh([{ id: 'c_vend_s', n: 1, by: 'gone' }]); assert.ok(!(await T.A.op('gget', { i: 0, id: 'c_vend_s' })).err);
+  } finally { T.stop(); }
+});
+
+test('guild warehouse: leaving with a full bag, or the lord dissolving the guild, loses and hands over no such thing', async () => {
+  const full = Array.from({ length: 40 }, () => ({ id: 'sw_app', en: 0 })); let T = await boot(); try { T.wh([{ id: 'sw_orc', en: 1, by: T.B.cid }, { id: 'c_vend_l', n: 2, by: T.B.cid }]); T.B.set({ bag: full }); assert.ok(!(await T.B.op('gleave', {})).err); assert.equal(E.have(T.B.get(), 'c_vend_l'), 2); assert.deepEqual(T.wh().map(o => o.id), ['sw_orc']); } finally { T.stop(); }
+  /* one free cell: the ordinary piece, which needs it, comes first; the other comes back in any case */
+  for (const lord of [0, 1]) { T = await boot(); try { const X = lord ? T.A : T.B; T.wh([{ id: 'c_vend_s', n: 1, by: X.cid }, { id: 'sw_oath', en: 7, by: X.cid }]); X.set({ bag: full.slice(1) }); assert.ok(!(await X.op('gleave', {})).err); assert.equal(E.have(X.get(), 'c_vend_s'), 1); assert.ok(X.get().bag.some(b => b.id === 'sw_oath' && b.en === 7), 'the +7 sword'); } finally { T.stop(); } }
+  T = await boot(); try { T.wh([{ id: 'pet_fox', n: 1, by: T.B.cid }, { id: 'sw_orc', en: 1, by: T.B.cid }, { id: 'c_vend_m', n: 1, by: T.A.cid }]); T.A.set({ bag: [] }); T.B.set({ bag: full }); const old = T.B.get(), gs = (old._sv || {}).gs || 0; old.gs = gs;
+    assert.ok(!(await T.A.op('gleave', {})).err); assert.deepEqual(T.A.get().bag.map(b => b.id).sort(), ['c_vend_m', 'sw_orc']); assert.equal(E.have(T.B.get(), 'pet_fox'), 1); assert.ok(T.B.get()._sv.gs > gs); await T.B.save(old); assert.equal(E.have(T.B.get(), 'pet_fox'), 1, 'a save the member\'s game was about to send does not take it away again'); } finally { T.stop(); }
+});

@@ -4,6 +4,7 @@
 // window it draws offline; the view it gets (view()) has the shape of its offline S.gd.
 const E = require('./econ');
 const { IT } = E, { int } = E;
+const { tradable } = require('./market');
 const GNEED = [0, 20000, 60000, 150000, 350000, 700000, 1300000, 2400000, 4000000, 7000000], GMAX = 10, GCOST = 50000, GLV = 20;   // as the client
 const GPERK = lv => ({ xp: lv, wh: 20 + lv * 6, mem: 8 + lv * 4 });
 const GCR = ['cr_wolf', 'cr_dragon', 'cr_rose', 'cr_swords', 'cr_raven', 'cr_sun', 'cr_skull', 'cr_tree'];
@@ -75,10 +76,15 @@ class Guild {
     const o = this.q.appBy.get(g.gid, String(a.n || '')); if (!o) return { err: 'gone' }; this.q.appDel.run(o.cid); if (!int(a.ok)) return this.res(ctx.cid, d);
     if (this.q.me.get(o.cid)) return { err: 'gone' }; if (this.q.cnt.get(g.gid).n >= GPERK(g.lv).mem) return { err: 'guild_full' };
     this.q.join.run(o.cid, g.gid, o.nm, o.ch, o.lv, 0, this.now()); return this.res(ctx.cid, d); }
-  // leaving: my own deposits come back as far as the bag holds them; the lord leaving dissolves the guild and takes the rest
+  // what cannot change hands (cash-shop goods, a compass ...) is not taken in (op_gput); what lies there from before that rule is for the one who put it in alone. A pile whose owner is no longer in the guild is the lord's to clear
+  bound(g, o) { if (tradable(o.id) || !o.by) return false; const m = this.q.me.get(o.by); return !!m && m.gid === g.gid; }
+  // back to its owner, who is not the one asking: into the stored save, which is then newer than the one their game holds
+  giveBack(o) { const row = this.db.char(o.by); if (!row) return; const d = JSON.parse(row.data); this.toBag(d, o); d._sv = d._sv && typeof d._sv === 'object' ? d._sv : { gs: 0 }; d._sv.gs = (int(d._sv.gs) || 0) + 1; this.db.saveChar(row.acc, row.cid, d); }
+  // leaving: my own deposits come back as far as the bag holds them (what cannot change hands: always); the lord leaving dissolves the guild and takes the rest
   op_gleave(d, a, ctx) {
     const x = this.mine(ctx.cid); if (!x) return { err: 'no_guild' }; const { g } = x, lord = g.own === ctx.cid, back = [];
-    for (const o of g.wh.slice()) { if (!lord && o.by !== ctx.cid) continue; if (!this.fits(d, o)) break; this.toBag(d, o); g.wh.splice(g.wh.indexOf(o), 1); back.push(o.id); }
+    for (const o of g.wh.slice()) { if (this.bound(g, o) || (!lord && o.by !== ctx.cid)) continue; if (!this.fits(d, o)) break; this.toBag(d, o); g.wh.splice(g.wh.indexOf(o), 1); back.push(o.id); }
+    for (const o of g.wh.slice()) { if (!this.bound(g, o) || (!lord && o.by !== ctx.cid)) continue; if (o.by === ctx.cid) { this.toBag(d, o); back.push(o.id); } else this.giveBack(o); g.wh.splice(g.wh.indexOf(o), 1); }
     if (lord) { this.q.outAll.run(g.gid); this.q.appDelG.run(g.gid); this.q.del.run(g.gid); } else { this.q.out.run(ctx.cid); this.saveG(g); }
     d._sv = d._sv && typeof d._sv === 'object' ? d._sv : {}; d._sv.gout = this.now();   /* a day before asking another guild */
     return { r: { gd: null, back, gone: lord ? 1 : 0 } };
@@ -91,17 +97,17 @@ class Guild {
   op_gnt(d, a, ctx) { const x = this.mine(ctx.cid); if (!x) return { err: 'no_guild' }; if (x.g.own !== ctx.cid) return { err: 'lord' }; const t = String(a.t || '').trim().slice(0, 60); if (t) { x.g.nt = t; this.saveG(x.g); } return this.res(ctx.cid, d); }
   fits(d, o) { return E.GD.CNT[o.id] || (IT[o.id].st && E.have(d, o.id) > 0) || E.bagUsed(d) < E.bagN(d); }
   toBag(d, o) { if (IT[o.id].st) E.give(d, o.id, int(o.n) || 1); else { const b = Object.assign({}, o); delete b.by; d.bag.push(b); } }
-  // the warehouse: stackables go in whole (merged with one's own pile), gear one piece as it is; the lord takes out anything, a member only what they put in
+  // the warehouse: stackables go in whole (merged with one's own pile), gear one piece as it is; the lord takes out anything, a member only what they put in. What cannot change hands is not taken in
   op_gput(d, a, ctx) {
     const x = this.mine(ctx.cid); if (!x) return { err: 'no_guild' }; const { g } = x, W = g.wh, c = String(a.c || ''); let id, n, obj = null;
     if (c.startsWith('c_')) { id = c.slice(2); if (!E.GD.CNT[id]) return { err: 'bad_cell' }; n = E.cGet(d, id); }
     else { const b = /^b\d+$/.test(c) && (d.bag || [])[+c.slice(1)]; if (!b || !IT[b.id] || (a.id && a.id !== b.id)) return { err: 'bad_cell' }; id = b.id; n = IT[id].st ? int(b.n) || 1 : 1; if (!IT[id].st) obj = b; }
-    if (!n) return { err: 'none' }; const slot = IT[id].st && W.find(o => o.id === id && o.by === ctx.cid);   /* a pile for each who put it there */ if (!slot && W.length >= GPERK(g.lv).wh) return { err: 'wh_full' };
+    if (!tradable(id)) return { err: 'no_trade' }; if (!n) return { err: 'none' }; const slot = IT[id].st && W.find(o => o.id === id && o.by === ctx.cid);   /* a pile for each who put it there */ if (!slot && W.length >= GPERK(g.lv).wh) return { err: 'wh_full' };
     if (obj) { d.bag.splice(d.bag.indexOf(obj), 1); const o = Object.assign({}, obj); delete o.tw; o.by = ctx.cid; W.push(o); }
     else { if (E.GD.CNT[id]) E.cSet(d, id, 0); else E.take(d, id, n); if (slot) slot.n = (int(slot.n) || 1) + n; else W.push({ id, n, by: ctx.cid }); }
     this.saveG(g); return this.res(ctx.cid, d);
   }
-  op_gget(d, a, ctx) { const x = this.mine(ctx.cid); if (!x) return { err: 'no_guild' }; const { g } = x, i = int(a.i), o = g.wh[i]; if (!o || (a.id && a.id !== o.id)) return { err: 'gone' }; if (g.own !== ctx.cid && o.by !== ctx.cid) return { err: 'wh_own' };
+  op_gget(d, a, ctx) { const x = this.mine(ctx.cid); if (!x) return { err: 'no_guild' }; const { g } = x, i = int(a.i), o = g.wh[i]; if (!o || (a.id && a.id !== o.id)) return { err: 'gone' }; if (o.by !== ctx.cid) { if (g.own !== ctx.cid) return { err: 'wh_own' }; if (this.bound(g, o)) return { err: 'wh_bind' }; }
     if (!this.fits(d, o)) return { err: 'full' }; this.toBag(d, o); g.wh.splice(i, 1); this.saveG(g); return this.res(ctx.cid, d); }
   op_gbuy(d, a, ctx) { const x = this.mine(ctx.cid); if (!x) return { err: 'no_guild' }; const { m, g } = x, s = E.GSHOP[int(a.i)]; if (!s) return { err: 'bad_item' };
     const [id, n, c, lv] = s; if (g.lv < lv) return { err: 'glv' }; if (m.pt < c) return { err: 'pt' }; if (!this.fits(d, { id })) return { err: 'full' };
