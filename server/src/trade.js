@@ -53,7 +53,7 @@ class Trade {
     for (const o of L) {
       const c = String(o && o.c || ''); let b, n;
       if (c.startsWith('c_')) { const id = c.slice(2); if (!E.GD.CNT[id]) return { err: 'bad_cell' }; b = { id }; n = int(o.n); }
-      else { const x = /^b(\d+)$/.exec(c) && (d.bag || [])[+c.slice(1)]; if (!x || !IT[x.id] || (o.id && o.id !== x.id)) return { err: 'bad_cell' }; if (IT[x.id].st) { b = { id: x.id }; n = int(o.n); } else { b = Object.assign({}, x); delete b.u; delete b.tw; delete b.n; n = 1; } }
+      else { const x = /^b(\d+)$/.exec(c) && (d.bag || [])[int(+c.slice(1))]; if (!x || !IT[x.id] || (o.id && o.id !== x.id)) return { err: 'bad_cell' }; if (IT[x.id].st) { b = { id: x.id }; n = int(o.n); } else { b = Object.assign({}, x); delete b.u; delete b.tw; delete b.n; n = 1; } }
       if (!tradable(b.id)) return { err: 'no_trade' }; if (!(n >= 1)) return { err: 'none' };
       const same = it.find(y => IT[b.id].st ? y.b.id === b.id : false); if (same) same.n += n; else it.push({ b, n });
     }
