@@ -5254,6 +5254,7 @@ function draw() {
   for (const c of coins) { const X = Math.round(sx(c.x)), Y = Math.round(sy(c.z, c.h)); g.fillStyle = '#5a3a06'; g.fillRect(X - 2, Y - 2, 4, 4); g.fillStyle = (c.t * 12 | 0) % 2 ? '#ffe27a' : '#f2b62a'; g.fillRect(X - 1, Y - 1, 2, 2); }
   drawClouds();
   drawNight();
+  drawLight();
   drawFx();
 }
 // what stands in front of another player at rest, as one picture cut to where the pieces are (at most 24 MB of them all together)
@@ -6435,7 +6436,7 @@ function drawNight() {
   // lamps are. It is redrawn every other frame (the flicker is slow) and slid with the camera in between. Glows and fireflies go on the fx layer.
   const el = NEL || (NEL = $('night')); NPOOL.length = 0; NL = 0;
   /* the crypt under the graveyard is always dark: a cold black that only the lantern (a short reach down here) and the wall torches push back */
-  const CR = WORLD && under() && ZN && ZN.n.indexOf('지하 묘실') >= 0 ? 1 : 0; NCR = CR;
+  const CR = WORLD && under() && ZN && !ZN.light && ZN.n.indexOf('지하 묘실') >= 0 ? 1 : 0; NCR = CR;
   const t = tod(), n = CR ? 0.74 : nightK(t), w = CR ? 0 : warmK(t) * 0.85, off = !WORLD || (under() && !CR && !inMkt()) || (NLX & 16) || (n < 0.005 && w < 0.005);
   if (off) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
   const mix = (a, b, k) => a + (b - a) * k, cr = CR ? 5 : mix(255, 8, n), cg = CR ? 7 : mix(130, 14, n), cb = CR ? 12 : mix(50, 40, n), ca = Math.max(0.17 * w * (1 - n), (CR ? 0.86 : PIXIE.dark) * n);
@@ -6473,6 +6474,65 @@ function drawNightFx(c) {
   if (!(NLX & 4) && !NCR) for (let i = 0; i < 22; i++) { const sd = i * 131.7, px = (((sd * 7.9 + Math.sin(clock * 0.31 + i) * 60 + clock * (3 + i % 4) - cam.x) * SC) % (W + 60) + W + 60) % (W + 60) - 30, py = (((sd * 4.3 + Math.cos(clock * 0.27 + i * 1.7) * 40 - cam.y) * SC) % (H + 60) + H + 60) % (H + 60) - 30, bl = Math.max(0, Math.sin(clock * (0.9 + i % 5 * 0.23) + i * 2.4));
     if (bl < 0.05) continue; c.globalAlpha = L * bl * bl * 0.85; c.drawImage(FLY, px - fs, py - fs, fs * 2, fs * 2); }
   c.restore(); c.globalAlpha = 1; }
+// ================= light and dark by region =================
+// A region of world.json may carry "light" (tools/world/LIGHT.md): how dark it is, a grey picture stretched wide over it, the fires in it. The sum of these is worked out for one small
+// cell in every 12 (phones 18) world px and laid between the world and the effects layer, so ground, props, people and monsters get the same light, while names, bars, words on
+// drops and buttons stay as they are. #lit multiplies (darker); #litb, on a PC only, is a colour dodge, which is a multiplication by more than one (brighter than painted: beside a fire,
+// the light patches of a field). On a phone the light stops at the painted brightness and keeps its colour. A region without "light" makes no layer at all.
+const LMIN = 0.34;   // the darkest a place may be made, whatever its data says: a monster must be seen there
+const LZ = { on: 0, w: new Map(), el: null, eb: null, x: null, xb: null, im: {}, px: NaN, pz: NaN, k: '', f: null, m: null, F: null }, LUM = c => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
+function lzOf(q) { const l = q && q.light; if (!l || typeof l !== 'object') return null; if (l.z) return l.z;
+  const num = (v, a, b, d) => typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : d, col = v => Array.isArray(v) && v.length > 2 ? [0, 1, 2].map(i => num(v[i], 0, 2, 1)) : null;
+  const up = c => { const u = LUM(c); return u >= LMIN ? c : u < 0.02 ? [LMIN, LMIN, LMIN] : c.map(v => v * LMIN / u); };
+  const amb = up(col(l.amb) || [1, 1, 1]), top = up(col(l.top) || amb), md = LUM(amb) * 0.5 + LUM(top) * 0.5, h = l.shade, m = h && Array.isArray(h.m) ? h.m : [];
+  const sh = h && /^[\w-]+\.(webp|png)$/.test(h.im) ? { im: h.im, w: num(m[0], 4, 4096, 64), h: num(m[1], 4, 4096, 64) } : null;
+  const fires = (Array.isArray(l.fires) ? l.fires : []).filter(f => Array.isArray(f) && f.length > 2 && f.every(v => typeof v === 'number' && isFinite(v))).map(f => [sx(f[0]), sy(f[1]), [num(f[2], 0.5, 30, 5), 0, num(f[3], 0, 255, 255), num(f[4], 0, 255, 170), num(f[5], 0, 255, 90), num(f[6], 0, 5, 2.5)]]);
+  /* in daylight a fire adds little and a person nothing; in a dark dungeon both count in full */
+  return l.z = { amb, top, sh, fires, fire: num(l.fire, 0, 2, Math.max(0, Math.min(1, 1.25 - md))), me: num(l.me, 0, 2, Math.max(0, Math.min(1, (0.7 - md) / 0.4))) }; }
+function lzPic(n) { let e = LZ.im[n]; if (e) return e.d ? e : null; e = LZ.im[n] = { d: null, w: 0, h: 0 }; const im = new Image();
+  im.onload = () => { try { const w = e.w = Math.min(512, im.naturalWidth), h = e.h = Math.min(512, im.naturalHeight), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h); const q = x.getImageData(0, 0, w, h).data, d = new Uint8Array(w * h); for (let i = 0; i < d.length; i++) d[i] = q[i * 4 + 1]; e.d = d; LZ.k = ''; } catch (er) {} };
+  blobImg(im, 'world/' + n); return null; }
+function lzCv(blend) { const c = document.createElement('canvas'); c.style.cssText = 'pointer-events:none;display:none;transform-origin:0 0;will-change:transform;mix-blend-mode:' + blend; $('vig').before(c); return c; }
+function lzPut(c, on, D, mw, mh, tf) { if (!c) return; if (!on) { if (c.style.display !== 'none') c.style.display = 'none'; return; }
+  const k = D + ',' + mw + ',' + mh + ',' + SC; if (c.k !== k || c.style.display === 'none') { c.k = k; c.style.width = (mw * D * SC) + 'px'; c.style.height = (mh * D * SC) + 'px'; c.style.display = 'block'; } c.style.transform = tf; }
+function drawLight() {
+  const z = WORLD ? lzOf(ZN) : null, far = !(Math.abs(P.x - LZ.px) + Math.abs(P.z - LZ.pz) < 40), W = LZ.w; LZ.px = P.x; LZ.pz = P.z; if (!z && !LZ.on) return;
+  /* walking over a border the light changes within a second and a half; after a teleport at once */
+  if (far) W.clear(); else if (!W.size) W.set(null, 1);
+  let rest = 0; for (const [q, v] of W) if (q !== z) { const u = v - camDt / 1.5; if (u > 0.004) { W.set(q, u); rest += u; } else W.delete(q); } W.set(z, 1 - Math.min(1, rest));
+  if (!z && W.size === 1) { LZ.on = 0; W.clear(); lzPut(LZ.el, 0); lzPut(LZ.eb, 0); return; }
+  LZ.on = 1; const hi = UI.pc && !lowFx(), D = hi ? 12 : 18, ox = Math.floor(cam.x / D) * D - 2 * D, oy = Math.floor(cam.y / D) * D - 2 * D, mw = Math.ceil(VW / D) + 5, mh = Math.ceil(VH / D) + 5, n = mw * mh, tf = `translate(${((ox - cam.x) * SC).toFixed(2)}px,${((oy - cam.y) * SC).toFixed(2)}px)`;
+  if (!LZ.el) { LZ.el = lzCv('multiply'); LZ.x = LZ.el.getContext('2d'); } if (hi && !LZ.eb) { LZ.eb = lzCv('color-dodge'); LZ.xb = LZ.eb.getContext('2d'); }
+  const key = ox + ',' + oy + ',' + mw + ',' + mh + ',' + hi; if (LZ.k === key && fno % (hi ? 2 : 3)) { lzPut(LZ.el, 1, D, mw, mh, tf); lzPut(LZ.eb, hi && LZ.br, D, mw, mh, tf); return; } LZ.k = key;
+  if (!LZ.f || LZ.f.length !== n * 3) { LZ.f = new Float32Array(n * 3); LZ.m = new Float32Array(n); } const f = LZ.f, M = LZ.m; f.fill(0); M.fill(0);
+  if (!LZ.F) { LZ.F = new Float32Array(258); for (let i = 0; i < 256; i++) { const q = Math.sqrt(i / 255) * 2.3; LZ.F[i] = smt((2.3 - q) / 2) / (1 + 2.25 * q * q); } }
+  // the ground tone of every region that has a say; by night the field's own light and dark draws back, for the night layer already darkens
+  const nk = under() ? 0 : nightK(tod()) * 0.7; let gf = 0, gm = 0;
+  for (const [q, w] of W) { if (!q) { for (let i = 0; i < f.length; i++) f[i] += w; continue; } gf += w * q.fire; gm += w * q.me;
+    const pic = q.sh && lzPic(q.sh.im), g3 = q.top.map((v, i) => v - q.amb[i]), a3 = q.amb.map((v, i) => (v + (1 - v) * nk) * w), t3 = g3.map(v => v * (1 - nk) * w);
+    if (!pic) { const c = a3.map((v, i) => v + t3[i] * 0.5); for (let i = 0; i < f.length; i += 3) { f[i] += c[0]; f[i + 1] += c[1]; f[i + 2] += c[2]; } continue; }
+    const pw = pic.w, ph = pic.h, d = pic.d, kx = pw / q.sh.w, ky = ph / q.sh.h; let o = 0;
+    for (let j = 0; j < mh; j++) { let v = ((((oy + (j + 0.5) * D) / PPM - TOP) / SP) * ky - 0.5) % ph; if (v < 0) v += ph; const v0 = Math.min(ph - 1, v | 0), fv = v - v0, r0 = v0 * pw, r1 = (v0 + 1) % ph * pw;
+      for (let i = 0; i < mw; i++, o += 3) { let u = (((ox + (i + 0.5) * D) / PPM + X0) * kx - 0.5) % pw; if (u < 0) u += pw; const u0 = Math.min(pw - 1, u | 0), u1 = (u0 + 1) % pw, fu = u - u0, s = ((d[r0 + u0] * (1 - fu) + d[r0 + u1] * fu) * (1 - fv) + (d[r1 + u0] * (1 - fu) + d[r1 + u1] * fu) * fv) / 255;
+        f[o] += a3[0] + t3[0] * s; f[o + 1] += a3[1] + t3[1] * s; f[o + 2] += a3[2] + t3[2] * s; } } }
+  // one pool of light: at (X, Y) world px, r world px (a fifth is left at r, nothing at 2.3 r)
+  const F = LZ.F, pool = (X, Y, r, put) => { const R = r * 2.3, i0 = Math.max(0, Math.ceil((X - R - ox) / D - 0.5)), i1 = Math.min(mw - 1, Math.floor((X + R - ox) / D - 0.5)), j0 = Math.max(0, Math.ceil((Y - R * SP - oy) / D - 0.5)), j1 = Math.min(mh - 1, Math.floor((Y + R * SP - oy) / D - 0.5)), k = 255 / (R * R);
+    for (let j = j0; j <= j1; j++) { const dy = (oy + (j + 0.5) * D - Y) / SP, y2 = dy * dy; for (let i = i0; i <= i1; i++) { const dx = ox + (i + 0.5) * D - X, a = (dx * dx + y2) * k; if (a < 255) { const b = a | 0; put(j * mw + i, F[b] + (F[b + 1] - F[b]) * (a - b)); } } } };
+  const fl = s => lowFx() ? 1 : 1 + 0.05 * Math.sin(clock * 9.1 + s) + 0.035 * Math.sin(clock * 23.7 + s * 2.3), x0 = cam.x - 900, x1 = cam.x + VW + 900, y0 = cam.y - 500, y1 = cam.y + VH + 500;
+  const fire = (X, Y, l, g) => { if (X < x0 || X > x1 || Y < y0 || Y > y1) return; const s = X * 0.37 + Y, k = fl(s), e = (l[5] == null ? 2.5 : l[5]) * g * k / 255, r = l[2] * e, gr = l[3] * e, b = l[4] * e; pool(X, Y, l[0] * 1.2 * PPM * (0.5 + 0.5 * k), (c, v) => { c *= 3; f[c] += r * v; f[c + 1] += gr * v; f[c + 2] += b * v; }); };
+  if (gf > 0.01) for (const b of WBLK.values()) if (b.st === 1 && b.lights && b.lights.length && b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1) for (const [X, Y, l] of b.lights) fire(X, Y, l, gf);
+  for (const [q, w] of W) if (q) for (const [X, Y, l] of q.fires) fire(X, Y, l, q.fire * w);
+  /* people: the brightest of them counts, not the sum, or a crowd would be a lamp. Phones: others only with a pixie */
+  if (gm > 0.01) { const L = []; if (!P.dead) pxLight(L, P, 1, 0); for (const o of others) if (hi || o._px) pxLight(L, o, 1, 0); for (const [X, Y, r, , s] of L) if (X > x0 && X < x1 && Y > y0 && Y < y1) { const e = 1.05 * gm * s / PIXIE.bareK; pool(X, Y, r * 1.35, (c, v) => { v *= e; if (v > M[c]) M[c] = v; }); }
+    for (let i = 0, o = 0; i < n; i++, o += 3) { const v = M[i]; if (v) { f[o] += v; f[o + 1] += v * 0.93; f[o + 2] += v * 0.82; } } }
+  const pics = LZ.el.width !== mw || LZ.el.height !== mh || !LZ.d; if (pics) { LZ.el.width = mw; LZ.el.height = mh; LZ.d = LZ.x.createImageData(mw, mh); LZ.d.data.fill(255); } if (hi && (LZ.eb.width !== mw || LZ.eb.height !== mh || !LZ.db)) { LZ.eb.width = mw; LZ.eb.height = mh; LZ.db = LZ.xb.createImageData(mw, mh); LZ.db.data.fill(255); }
+  const a = LZ.d.data, b = hi ? LZ.db.data : null; let br = 0;
+  if (hi) for (let i = 0, o = 0; o < f.length; i += 4, o += 3) { const mx = Math.max(f[o], f[o + 1], f[o + 2]), k = mx > 1 ? (1.5 - 0.5 * Math.exp((1 - mx) * 2)) / mx : 1;   /* never beyond 1.5 times, and the colour of the light is kept: a pale monster beside a brazier turns warm, not white */
+    if (mx > 1.01) br = 1; for (let c = 0; c < 3; c++) { const v = f[o + c] * k; if (v > 1) { a[i + c] = 255; b[i + c] = 255 - 255 / v; } else { a[i + c] = v * 255; b[i + c] = 0; } } }
+  else for (let i = 0, o = 0; o < f.length; i += 4, o += 3) { const k = 255 / Math.max(1, f[o], f[o + 1], f[o + 2]); a[i] = f[o] * k; a[i + 1] = f[o + 1] * k; a[i + 2] = f[o + 2] * k; }
+  LZ.x.putImageData(LZ.d, 0, 0); if (hi && br) LZ.xb.putImageData(LZ.db, 0, 0); LZ.br = br;
+  lzPut(LZ.el, 1, D, mw, mh, tf); lzPut(LZ.eb, hi && br, D, mw, mh, tf);
+}
 // ================= 빛나는 픽시요정 =================
 // A pixie the size of a hand goes with whoever let her out and lights the night (numbers: PIXIE, by the items). Her body is one small picture (fx/pixie.webp, tools/pixie/make.py: nine headings, four
 // poses); the four wings are one wing picture turned in space for the moment of the beat, twice a frame, so they blur like real ones. She flies: a spring draws her toward a spot that wanders
@@ -6808,7 +6868,7 @@ const ZONES = [
   { n: '하르벤 외곽', sub: '들짐승 출몰', mu: 'field', gr: 'grass', w: 0.7, b: 0.5, t: () => true } ];
 let ZN = ZONES[0], zbT = 0;
 function zoneTick() { let zn; if (!WORLD || inOld(P.x, P.z, 0)) { const [x, z] = T2(P.x, P.z); zn = ZONES.find(o => o.t(x, z)); }
-  else { const Q = wZone(P.x, P.z); if (!Q) return; zn = Q.zo || (Q.zo = { n: Q.n || '험한 산', sub: Q.k === 1 ? '안전 지역 · 마을' : Q.k === 2 ? '안전 지역 · 성' : Q.k === 4 ? `던전 · Lv.${Q.lv}~${Q.lv + 4}` : Q.k === 3 ? '길 없는 산' : `사냥터 · Lv.${Q.lv}~${Q.lv + 4}`, safe: Q.k === 1 || Q.k === 2 ? 1 : 0, mu: Q.k === 1 || Q.k === 2 ? 'town' : Q.k === 4 || Q.lv >= 31 ? 'danger' : 'field', gr: 'grass', w: 0.6, b: 0.4 }); }
+  else { const Q = wZone(P.x, P.z); if (!Q) return; zn = Q.zo || (Q.zo = { n: Q.n || '험한 산', sub: Q.k === 1 ? '안전 지역 · 마을' : Q.k === 2 ? '안전 지역 · 성' : Q.k === 4 ? `던전 · Lv.${Q.lv}~${Q.lv + 4}` : Q.k === 3 ? '길 없는 산' : `사냥터 · Lv.${Q.lv}~${Q.lv + 4}`, safe: Q.k === 1 || Q.k === 2 ? 1 : 0, mu: Q.k === 1 || Q.k === 2 ? 'town' : Q.k === 4 || Q.lv >= 31 ? 'danger' : 'field', gr: 'grass', w: 0.6, b: 0.4, light: Q.light }); }
   if (zn === ZN) return; ZN = zn; SND.mood(zn.mu || 'field', zn.n); const e = $('zban'); e.querySelector('b').textContent = zn.n; const i = e.querySelector('i'); i.textContent = zn.sub; i.className = zn.safe ? 'safe' : 'war'; e.classList.add('on'); clearTimeout(zbT); zbT = setTimeout(() => e.classList.remove('on'), 2600);
   const zt = $('zoneT'); zt.querySelector('em').textContent = zn.n; zt.classList.toggle('war', !zn.safe); log(`${zn.n}에 들어섰습니다.${zn.safe ? '' : ' (전투 지역)'}`); }
 // ---- training: damage meter while hitting scarecrows ----
