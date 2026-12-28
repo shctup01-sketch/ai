@@ -4,7 +4,7 @@ import bpy,math,sys,numpy as np,random
 from mathutils import Vector,Matrix,noise
 import os; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../world'))
 from wcore import fbm as _fbm,ridged as _rid
-PITCH=.5; SP,CP=math.sin(PITCH),math.cos(PITCH); R=random.Random(7); SOLID=[]; HERO=[]
+PITCH=.5; SP,CP=math.sin(PITCH),math.cos(PITCH); R=random.Random(7); SOLID=[]; HERO=[]; WALK=[]; GR=[]
 def fbm(x,y,o=4,s=0): return _fbm(np.asarray(x,float)+500,np.asarray(y,float)+500,o,s)
 def rid(x,y,o=3,s=0): return _rid(np.asarray(x,float)+500,np.asarray(y,float)+500,o,s)
 def ss(a,b,x): t=np.clip((np.asarray(x,float)-a)/(b-a),0,1); return t*t*(3-2*t)
@@ -64,14 +64,21 @@ class Mesh:
         s.add(V,[tuple(range(n-1,-1,-1)),tuple(range(n,2*n))]+[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)])
     def make(s,name,m,bevel=.05,smooth=False): return obj(name,s.v,s.f,m,smooth,bevel) if s.v else None
 def foot(kind,pts,lean=False): SOLID.append((kind,[tuple(p) for p in pts],lean))
+def clear(x,y,r,pad=.25):
+    """is this round spot free of every footprint placed so far"""
+    from shapely.geometry import Polygon,Point
+    p=Point(x,y).buffer(r+pad); return not any(p.intersects(Polygon(s[1])) for s in SOLID)
 def rectfoot(kind,x,y,w,d,rot=0,lean=False):
     c,q=math.cos(rot),math.sin(rot); foot(kind,[(x+a*w/2*c-b*d/2*q,y+a*w/2*q+b*d/2*c) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))],lean)
 def roundfoot(kind,x,y,r,lean=False): foot(kind,[(x+math.cos(t)*r,y+math.sin(t)*r) for t in np.linspace(0,2*math.pi,13)[:-1]],lean)
+def strata(h,X,Y,step=2.4,amt=.8,s=0):
+    """breaks a smooth rise into ledges of rock, so a cliff is not a stretched cloth"""
+    w=h+(fbm(X/5,Y/5,4,60+s)-.5)*step*1.5+(fbm(X/1.6,Y/1.6,3,61+s)-.5)*step*.35; q=w/step; f=np.floor(q); r=(f+ss(.35,.9,q-f))*step; gy,gx=np.gradient(h,abs(Y[1,0]-Y[0,0])); k=ss(.7,1.5,np.hypot(gx,gy)); return h+(r-w+(w-h)*.6)*amt*k
 # ---- the ground: one height field; colour is painted by slope, height and the paths given
 class Ground:
     def __init__(s,x0,x1,y0,y1,hf,step=.22):
         s.x0,s.y0,s.step=x0,y0,step; nx,ny=int((x1-x0)/step)+1,int((y1-y0)/step)+1; s.X,s.Y=np.meshgrid(x0+np.arange(nx)*step,y0+np.arange(ny)*step); s.H=hf(s.X,s.Y).astype(np.float32); s.C=None
-        gy,gx=np.gradient(s.H,step); s.S=np.hypot(gx,gy)
+        gy,gx=np.gradient(s.H,step); s.S=np.hypot(gx,gy); GR.append(s)
     def at(s,x,y):
         i=np.clip((np.asarray(x)-s.x0)/s.step,0,s.X.shape[1]-1.01); j=np.clip((np.asarray(y)-s.y0)/s.step,0,s.X.shape[0]-1.01); a,b=i.astype(int),j.astype(int); u,v=i-a,j-b; H=s.H; return (H[b,a]*(1-u)+H[b,a+1]*u)*(1-v)+(H[b+1,a]*(1-u)+H[b+1,a+1]*u)*v
     def z(s,x,y): return float(s.at(x,y))
@@ -126,9 +133,9 @@ def tree(x,y,z,h=9,kind='pine',solid=True,col=None):
         for o in(a,b):
             if o: o.location=(0,0,-500)
         _tree[key]=(a,b)
-    rot=R.uniform(0,6.28); s=h*R.uniform(.88,1.12)
+    rot=R.uniform(0,6.28); s=h*R.uniform(.88,1.12); tilt=None
     for src in _tree[key]:
-        if src: o=bpy.data.objects.new('tree',src.data); sc.collection.objects.link(o); o.location=(x,y,z-.1); o.rotation_euler=(R.uniform(-.04,.04),R.uniform(-.04,.04),rot); o.scale=(s,s,s)
+        if src: o=bpy.data.objects.new('tree',src.data); sc.collection.objects.link(o); o.location=(x,y,z-.1); e_=(R.uniform(-.04,.04),R.uniform(-.04,.04),rot); tilt=tilt or e_; o.rotation_euler=tilt; o.scale=(s,s,s)
     if solid: roundfoot('tree',x,y,max(.35,h*.045))
 def crenel(M_,x0,y0,x1,y1,z,t,h=1.0,step=1.7,w=.95):
     L=math.hypot(x1-x0,y1-y0); n=int(L/step); a=math.atan2(y1-y0,x1-x0); nx,ny=-math.sin(a),math.cos(a)
@@ -179,7 +186,7 @@ def arch(x,y,z,w,h,t,H,W,a=0,m=None,ped=3.0,name='gate',foot_=True):
         for e in(-1,1): rectfoot(name,*P(e*(w/2+(W-w)/4)),(W-w)/2,t,a)
 def stairs(x,y,z0,z1,w,run,a=math.pi/2,m=None,side=True,ruin=False):
     """steps that climb in direction a (default: up the screen)"""
-    m=m or STONE(); n=max(2,int((z1-z0)/.30)); B=Mesh(); c,s=math.cos(a),math.sin(a)
+    m=m or STONE(); n=max(2,int((z1-z0)/.30)); B=Mesh(); c,s=math.cos(a),math.sin(a); WALK.append((x,y,z0,z1,w,run,a))
     for i in range(n):
         q=(i+.5)/n*run; ww=w*(1 if not ruin else R.uniform(.86,1)); B.box(x+c*q,y+s*q,z0-2,run/n+.03,ww,(i+1)*(z1-z0)/n+2,a,.0 if not ruin else .05)
     if side:
@@ -225,13 +232,73 @@ def rubble(G,x,y,r,n,m=None,size=(.18,.7),flat=True):
 def water(z,x0,x1,y0,y1,col=(34,58,62),rough=.10,amp=.05,name='water'):
     m=bpy.data.materials.new(name); m.use_nodes=True; N,L=m.node_tree.nodes,m.node_tree.links; b=N['Principled BSDF']; b.inputs['Base Color'].default_value=(*lin(col),1); b.inputs['Roughness'].default_value=rough; b.inputs['Specular IOR Level'].default_value=.6; tc=N.new('ShaderNodeTexCoord'); mp=N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(1,.55,1); L.new(tc.outputs['Object'],mp.inputs[0]); n=N.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=1.1; n.inputs['Detail'].default_value=5; n.inputs['Distortion'].default_value=1.2; L.new(mp.outputs[0],n.inputs[0]); u=N.new('ShaderNodeBump'); u.inputs['Strength'].default_value=.5; u.inputs['Distance'].default_value=amp*4; L.new(n.outputs[0],u.inputs['Height']); L.new(u.outputs[0],b.inputs['Normal'])
     return obj(name,[(x0,y0,z),(x1,y0,z),(x1,y1,z),(x0,y1,z)],[(0,1,2,3)],m)
+def pool(G,z,cond=None,col=(34,58,62),rough=.10,amp=.05,name='pool'):
+    """water only where the ground lies below it, so its edge is always the shore"""
+    from scipy import ndimage as ndi
+    m=(G.H<z+.05)&(np.ones_like(G.H,bool) if cond is None else cond); m=ndi.binary_dilation(m,iterations=2)&(G.H<z+1.2); w=water(z,0,1,0,1,col,rough,amp,name); mt=w.data.materials[0]; bpy.data.objects.remove(w); c=m[:-1,:-1]&m[1:,1:]&m[:-1,1:]&m[1:,:-1]; j,i=np.where(c); nx=G.X.shape[1]; I=lambda a,b:a*nx+b; F=np.stack([I(j,i),I(j,i+1),I(j+1,i+1),I(j+1,i)],-1); u,inv=np.unique(F,return_inverse=True); V=np.c_[G.X.ravel()[u],G.Y.ravel()[u],np.full(len(u),z)]; return obj(name,V.tolist(),inv.reshape(-1,4).tolist(),mt)
+def lavamat():
+    if 'lava' in M: return M['lava']
+    m=bpy.data.materials.new('lava'); M['lava']=m; m.use_nodes=True; N,L=m.node_tree.nodes,m.node_tree.links; b=N['Principled BSDF']; tc=N.new('ShaderNodeTexCoord'); v=N.new('ShaderNodeTexVoronoi'); v.feature='DISTANCE_TO_EDGE'; v.inputs['Scale'].default_value=.42; n=N.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=.7; n.inputs['Detail'].default_value=6; x=N.new('ShaderNodeVectorMath'); x.operation='ADD'; L.new(tc.outputs['Object'],n.inputs[0]); L.new(tc.outputs['Object'],x.inputs[0]); L.new(n.outputs['Color'],x.inputs[1]); L.new(x.outputs[0],v.inputs[0])
+    r=N.new('ShaderNodeValToRGB'); e=r.color_ramp.elements; e[0].position=0; e[0].color=(1,.40,.012,1); e[1].position=.17; e[1].color=(.010,.004,.003,1); q=r.color_ramp.elements.new(.055); q.color=(.8,.13,.0,1); L.new(v.outputs[0],r.inputs[0]); L.new(r.outputs[0],b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value=.62; b.inputs['Base Color'].default_value=(.012,.010,.010,1); b.inputs['Roughness'].default_value=.6; return m
 def light(sun=3.6,sky=(.46,.56,.74),skye=.75,elev=48,suncol=(1,.86,.68),soft=2.5):
     wd=bpy.data.worlds.new('w'); sc.world=wd; wd.use_nodes=True; b=wd.node_tree.nodes['Background']; b.inputs[0].default_value=(*sky,1); b.inputs[1].default_value=skye
     e=math.radians(elev); s=bpy.data.objects.new('s',bpy.data.lights.new('s','SUN')); sc.collection.objects.link(s); s.rotation_euler=Vector((-math.cos(e),-.18*math.cos(e),math.sin(e))).to_track_quat('Z','Y').to_euler(); s.data.energy=sun; s.data.angle=math.radians(soft); s.data.color=suncol
 def scr(x,y,z,S): return ((x-S['cx'])*S['ppm']+S['w']/2,S['h']/2-((y-S['cy'])*SP+(z-S['cz'])*CP)*S['ppm'])
 def hero(x,y,z,row=4,f=0): HERO.append((x,y,z,row,f))
+def audit(path,cell=.25,deck=()):
+    """Is what you see what stops you? The scene is probed with rays at body height and compared with the footprints, cell by cell."""
+    from shapely.geometry import Polygon,box
+    from shapely import contains_xy
+    from scipy import ndimage as ndi
+    G=GR[0]; x0,y0=G.x0+1,G.y0+1; nx,ny=int((G.X.shape[1]*G.step-2)/cell),int((G.X.shape[0]*G.step-2)/cell); X,Y=np.meshgrid(x0+(np.arange(nx)+.5)*cell,y0+(np.arange(ny)+.5)*cell); H=G.at(X,Y); base=H.copy(); ramp=np.zeros(X.shape,bool)
+    for x,y,z0,z1,w,run,a in WALK:
+        c,s=math.cos(a),math.sin(a); u=(X-x)*c+(Y-y)*s; v=-(X-x)*s+(Y-y)*c; m=(u>=-.3)&(u<=run+.35)&(np.abs(v)<w/2); base=np.where(m,np.maximum(base,z0+(z1-z0)*np.clip(u/run,0,1)),base); ramp|=m
+    for x,y,L,w,a,z in deck: c,s=math.cos(a),math.sin(a); u=(X-x)*c+(Y-y)*s; v=-(X-x)*s+(Y-y)*c; m=(u>=0)&(u<=L)&(np.abs(v)<w/2); base=np.where(m,z,base); ramp|=m
+    foot=np.zeros(X.shape,bool); core=np.zeros(X.shape,bool); grow=np.zeros(X.shape,bool)
+    for k,p,l in SOLID:
+        g=Polygon(p).buffer(0); b=g.bounds; i0,i1=int((b[0]-x0)/cell)-2,int((b[2]-x0)/cell)+3; j0,j1=int((b[1]-y0)/cell)-2,int((b[3]-y0)/cell)+3; s_=(slice(max(0,j0),max(0,j1)),slice(max(0,i0),max(0,i1)))
+        if X[s_].size==0: continue
+        foot[s_]|=contains_xy(g.buffer(.05),X[s_],Y[s_]); core[s_]|=contains_xy(g.buffer(-cell),X[s_],Y[s_]); grow[s_]|=contains_xy(g.buffer(cell),X[s_],Y[s_])
+    gy,gx=np.gradient(ndi.gaussian_filter(base,.8),cell); steep=(np.hypot(gx,gy)>1.0)&~ramp; wet=(H<-.35)&~ramp
+    dg=bpy.context.evaluated_depsgraph_get(); bpy.context.view_layer.update(); seen=np.zeros(X.shape,bool); d=Vector((0,0,-1)); flat=~steep&~wet
+    for j,i in zip(*np.where(flat)):
+        ok,loc,_,_,o,_=sc.ray_cast(dg,Vector((X[j,i],Y[j,i],base[j,i]+1.5)),d,distance=1.05)
+        if ok and not o.name.startswith(('ground','rub','water','pool')): seen[j,i]=True
+    SK=('ground','rub','water','pool'); 
+    def hit(x,y,b,top=1.6,low=.45):
+        ok,loc,_,_,o,_=sc.ray_cast(dg,Vector((x,y,b+top)),d,distance=top-low)
+        if ok: return not o.name.startswith(SK)
+        ok,loc,_,_,o,_=sc.ray_cast(dg,Vector((x,y,b+1.0)),Vector((0,0,1)),distance=60)      # started inside something solid: the first face above it is seen from behind
+        if ok and not o.name.startswith(SK): n=_; return bool(sc.ray_cast(dg,Vector((x,y,b+1.0)),Vector((0,0,1)),distance=60)[2].z>.3)
+        return False
+    seen=np.zeros(X.shape,bool)
+    for j,i in zip(*np.where(flat)):
+        seen[j,i]=sum(hit(X[j,i]+a*cell,Y[j,i]+e*cell,base[j,i]) for a in(-.4,-.13,.13,.4) for e in(-.4,-.13,.13,.4))>=1
+    for k_,p_,l_ in SOLID:
+        a_=np.array(p_); cxy=a_.mean(0)
+        if np.ptp(a_,0).max()<cell*2: seen[int((cxy[1]-y0)/cell),int((cxy[0]-x0)/cell)]=True        # a pole thinner than a cell
+    r=int(math.ceil(.3/cell)); yy,xx=np.mgrid[-r:r+1,-r:r+1]; disk=xx*xx+yy*yy<=(.3/cell)**2+.01; hx,hy=HERO[0][:2]; at_=lambda x,y:(int((y-y0)/cell),int((x-x0)/cell)); g1=lambda m:ndi.binary_dilation(m,np.ones((3,3)))
+    def walkable(stop):
+        lab,n=ndi.label(~ndi.binary_dilation(stop,disk)); me=lab[at_(hx,hy)]; free=(lab==me)&(me>0); return free
+    rng=np.random.default_rng(5); PT=np.c_[rng.uniform(X[0,0],X[0,-1],160000),rng.uniform(Y[0,0],Y[-1,0],160000)]; jj=((PT[:,1]-y0)/cell).astype(int); ii=((PT[:,0]-x0)/cell).astype(int); k=flat[jj,ii]; jj,ii,PT=jj[k],ii[k],PT[k]
+    hb=np.array([hit(x,y,base[a,b]) for (x,y),a,b in zip(PT,jj,ii)]); cnt=np.zeros(X.shape); np.add.at(cnt,(jj,ii),1); got=np.zeros(X.shape); np.add.at(got,(jj,ii),hb*1.0); near=g1(got>0)
+    def judge(name,solid):
+        """independent of how the cells were made: random points, other heights. A miss counts only if it is more than one cell out"""
+        gs=g1(solid); through=(got>0)&~gs; ghost=solid&flat&~near&(ndi.uniform_filter(cnt,3)*9>=4)
+        for j,i in zip(*np.where(ghost)):      # look much harder before calling a wall invisible
+            if any(hit(X[j,i]+a,Y[j,i]+b,base[j,i]) for a,b in rng.uniform(-1.5*cell,1.5*cell,(400,2))): ghost[j,i]=False
+        stop=solid|steep|wet; free=walkable(stop); body=ndi.binary_dilation(stop,disk); lab,n=ndi.label(~body&~free); s=np.bincount(lab.ravel())[1:]
+        res=dict(walk_through=int(through.sum()),invisible=int(ghost.sum()),reach_m2=int(free.sum()*cell*cell),cut_off=int((s>=8).sum()),heroes=[bool(free[at_(*h[:2])]) for h in HERO]); print('AUDIT',name,res,[(round(float(X[j,i]),1),round(float(Y[j,i]),1)) for j,i in list(zip(*np.where(through)))[:4]],[(round(float(X[j,i]),1),round(float(Y[j,i]),1)) for j,i in list(zip(*np.where(ghost)))[:4]]); return stop,free,through,ghost
+    A1=judge('footprints written by hand',foot)
+    A2=judge('taken from the shapes',seen)
+    shut=~ndi.binary_dilation(A2[1],disk)&~(seen|steep|wet); thin=ndi.binary_dilation(A2[1],disk); s3=seen|(flat&~thin); lab,n=ndi.label(~ndi.binary_dilation(s3|steep|wet,disk)); print('AUDIT separate pieces of open ground after closing',n,'closed cells',int(shut.sum())); A3=(s3|steep|wet,walkable(s3|steep|wet)); cam=Vector((0,-CP,SP)); sight=np.zeros(X.shape,bool)
+    for j in range(X.shape[0]):
+        for i in range(X.shape[1]): sight[j,i]=not sc.ray_cast(dg,Vector((X[j,i],Y[j,i],base[j,i]+.35)),cam,distance=90)[0]
+    np.savez(path,sight=sight,X=X,Y=Y,base=base,cell=cell,hand=np.array(A1),auto=np.array(A2),closed=np.array(A3),seen=seen,steep=steep,wet=wet)
 def shoot(path,cx,cy,cz,w,h,ppm=27.3,smp=32,scale=1.0,exposure=0,look='AgX - Medium High Contrast',depth=True):
     """w x h points at ppm points a metre; scale<1 draws a small proof of the same frame"""
+    import os
+    if os.environ.get("AUDIT"): audit(path[:-4]+".npz",deck=globals().get("DECK",())); import json; json.dump(dict(cx=cx,cy=cy,cz=cz,w=w,h=h,ppm=ppm,solid=SOLID,hero=HERO),open(path[:-4]+".json","w")); return
     cam=bpy.data.objects.new('c',bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera=cam; cam.data.type='ORTHO'; cam.data.ortho_scale=max(w,h)/ppm; cam.rotation_euler=(math.pi/2-PITCH,0,0); cam.location=Vector((cx,cy,cz))+Vector((0,-CP,SP))*250; cam.data.clip_end=700
     r=sc.render; r.engine='CYCLES'; r.resolution_x=int(w*scale); r.resolution_y=int(h*scale); c=sc.cycles; c.samples=smp; c.use_denoising=True; c.max_bounces=4; c.device='CPU'; c.use_adaptive_sampling=True; c.adaptive_threshold=.05; sc.view_settings.view_transform='AgX'; sc.view_settings.look=look; sc.view_settings.exposure=exposure; r.filepath=path; r.image_settings.file_format='PNG'
     bpy.ops.render.render(write_still=True)
