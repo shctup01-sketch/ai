@@ -6,7 +6,7 @@
 //
 // client -> server                                         server -> client
 //   hi   {tok, cid, v, x, z, d, ap:{lk,ly,lv,ttl,gd}}        ok   {id, nm, n}          joined (n = players on this realm)
-//   mv   {x, z, d, a}    position (cm), direction 0-7, anim   s    {a, u, r}            players coming into view / moving / leaving
+//   mv   {x, z, d, a, f, h, hm, b}  position (cm), direction 0-7, anim, down/safe, HP, max HP, sum of the blows taken   s    {a, u, r}            players coming into view / moving / leaving
 //   ap   {lk, ly, lv, ttl, gd}  look / level / title / guild    a: [id, nm, ap, x, z, d, a]   u: [id, x, z, d, a]   r: [id]
 //   chat {c, m, to}  c 0 nearby · 1 whole realm · 2 whisper · 3 party    chat {c, n, m, to}
 //   pty  {k, ...}    the party: src/party.js                   pty  {k, ...}
@@ -29,6 +29,7 @@ const MAX_SEEN = 80;             // nearest players sent to one client
 // A client says how far it shows anything at all (vw: its screen or its little map, whichever reaches farther, and a few metres). Whoever moves beyond that is told of at a quarter of
 // the pace, each on a tick of its own; coming and going, looks, skills, bosses and everything within it stay at ten a second. A client that says nothing is sent everything as before
 const FAR_MASK = 3;
+const WAY_S = 5;                 // s, a blow sent longer ago than this is taken to have reached the client
 const SAY_R = 30;                // m, "nearby" chat reach
 const CHAT_CTRL = /[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e]/g;
 const CHAT_MAX = 80;
@@ -177,7 +178,7 @@ class Live {
         if (d < 20 && !p.jumped) { if (p.mvB == null) { p.mvB = MOVE_MAX * MOVE_BANK; p.mvBT = now; } p.mvB = Math.min(MOVE_MAX * MOVE_BANK, p.mvB + (now - p.mvBT) * MOVE_MAX); p.mvBT = now;
           if (d > p.mvB) { p.fastN = (p.fastN || 0) + 1; this.send(p, { t: 'pos', x: p.x, z: p.z, j: 0 }); return; } p.mvB -= d; } }
       { const d = (m.d | 0) & 7, a = Math.max(0, Math.min(ANIMS - 1, m.a | 0)); if (x !== p.x || z !== p.z || d !== p.d || a !== p.a) { p.x = x; p.z = z; p.d = d; p.a = a; p.mv++; p.realm.place(p); } }   /* the message also comes when only the HP changed: nothing the others see did, so nothing goes out to them */
-      if (m.f != null) { p.safe = !!(m.f & 2) && this.nearTown(x / 100, z / 100); if (p.realm.wild) this.vit(p, m.f, m.h, m.hm, now); else p.dead = !!(m.f & 1); } return;
+      if (m.f != null) { p.safe = !!(m.f & 2) && this.nearTown(x / 100, z / 100); if (p.realm.wild) this.vit(p, m.f, m.h, m.hm, now, m.b); else p.dead = !!(m.f & 1); } return;
     }
     if (m.t === 'det') { p.det = this.detOf(this.db.char(p.cid), m.v); return; }
     if (m.t === 'ap') { const a = cleanAp(m, p.ap.lk); if (a.mo !== (p.morS || '')) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* a new shape: look at what the server saved, never at what the client says */
@@ -291,16 +292,28 @@ class Live {
       const o = was[i] && !was[i].dead ? was[i] : { pet: 1, i, own: p, dead: false, def: {} }; o.x = x; o.z = z; now[i] = o; }
     for (const o of was) if (o && now[o.i] !== o) o.dead = true; p.pets = now; }
   petHurt(q, v, t) { const p = q.own, h = p.petH && p.petH[q.i]; if (!h || q.dead) return; v = petCut(h, v, t); h.hp -= v; if (h.hp <= 0) { q.dead = true; h.back = t + PET_BACK; if (p.pets && p.pets[q.i] === q) p.pets[q.i] = undefined; this.send(p, { t: 'pd', i: q.i }); } }
+  // a monster's blow on a player
+  bitten(q, v, k, now) { if (k !== 'arrow' && k !== 'fire') this.struck(q, v, now); if (q.hpE != null && !q.down) q.hpE -= v; }
   // the player's HP as the server sees it: the client's word, less the monsters' blows, and healing no faster than potions, skills and
   // regeneration can (a bank of 1.5x max HP refilled at 30% of max + 40 a second, which also covers shields and damage cuts).
   // Down by the server's count: no more hits from them and the monsters leave them, until their client has shown them down and back up
-  vit(p, f, h, hm, now) {
+  // A report was written before the blows still on their way to that client: b, the sum of all blows it has taken since it came in, tells which those are, and they are
+  // taken off the HP it reports. Without this a blow was given back by the report that crossed it, and quick blows felled a player on their own screen only, by nobody's hand
+  vit(p, f, h, hm, now, b) {
     const cap = 150 + (p.lvS || 1) * 45; hm = Math.max(1, Math.min(cap, num(hm, 1e6) || 1)); h = Math.max(0, Math.min(hm, num(h, 1e6) || 0)); const dead = !!(f & 1); p.hpT = now;
     if (p.down) { if (dead) p.sawDead = 1; else if (p.sawDead) { p.down = 0; p.sawDead = 0; p.hpE = h; p.hm = hm; p.hb = hm; } p.dead = !!p.down || dead; return; }
-    if (dead && !p.dead) this.fell(p, now); p.dead = dead; if (dead || p.hpE == null || hm !== p.hm) { p.hpE = h; p.hm = hm; p.hb = hm * 1.5; p.hbT = now; return; }
+    if (dead && !p.dead) this.fell(p, now); p.dead = dead; if (dead) { p.hpE = h; p.hm = hm; p.hb = hm * 1.5; p.hbT = now; return; }
+    const alive = h > 0, way = alive ? this.onWay(p, b, h, now) : null; if (way) h -= way.v;
+    if (p.hpE == null || hm !== p.hm) { p.hpE = h; p.hm = hm; p.hb = hm * 1.5; p.hbT = now; if (!alive || h > 0) return; }
     p.hb = Math.min(hm * 1.5, p.hb + (now - p.hbT) * (hm * 0.3 + 40)); p.hbT = now;
     if (h > p.hpE) { const g = Math.min(h - p.hpE, p.hb); p.hb -= g; p.hpE += g; } else p.hpE = h;
+    if (alive && h <= 0) { if (way.by) this.pvpKill(way.by, p, now, way.fair); return; }   /* it stands, but what is on its way fells it: by a player's hand, that is a kill; by a monster's, its own screen shows it in a moment (or tick puts it down) */
     if (p.hpE <= 0) this.down(p); else if (h > p.hpE + 1) this.send(p, { t: 'hp', v: Math.floor(p.hpE) }); }
+  // blows sent to this player that its client answers for in the order they come (all but a monster's arrows and bolts, which fly on its screen first): their sum, and the last few seconds' one by one
+  struck(q, v, now, by, fair) { if (!(v > 0)) return; q.bs = (q.bs || 0) + v; const L = q.bl || (q.bl = []); while (L.length && now - L[0][0] > WAY_S) L.shift(); L.push([now, v, by || null, fair]); }
+  // of those, the ones the client had not taken when it wrote b: how much they are together, and whose blow brings h to nothing. A client that tells no b, or one silent about a blow for WAY_S seconds, is believed as it is
+  onWay(p, b, h, now) { const o = { v: 0, by: null, fair: false }, L = p.bl; if (!L || !Number.isFinite(b)) return o; let n = (p.bs || 0) - b, i = L.length; while (i > 0 && n > 0 && now - L[i - 1][0] <= WAY_S) n -= L[--i][1];
+    for (; i < L.length; i++) { const w = L[i]; if (o.v < h && o.v + w[1] >= h) { o.by = w[2]; o.fair = w[3]; } o.v += w[1]; } return o; }
   // a client already lying dead on its own screen has shown it: without that, one put down a second time while it lay there (silent, so
   // its HP went stale) never showed "dead" again after reviving and stayed down - no hits either way - until it reconnected
   down(p) { if (!p.down && !p.dead) this.fell(p, Date.now() / 1000); p.sawDead = p.dead ? 1 : 0; p.down = 1; p.dead = true; p.hpE = 0; this.send(p, { t: 'hp', v: 0 }); }
@@ -329,9 +342,9 @@ class Live {
       this.pvMark(p, now); this.pvMark(q, now);
       const fair = this.duel.strike(p.cid, q.cid, PVP.status(q.al || 0, this.pur.get(q.cid) || 0, now) !== 0, now);
       if (!fair) { this.pur.set(p.cid, now + S.purple); this.alSet(p, p.al || 0, now); }
-      v = v > 0 ? this.sup.cut(q, PVP.blow(v, q.def, S, this.R), now) : 0; if (v > 0) q.hpE -= v;
+      const stood = q.hpE > 0; v = v > 0 ? this.sup.cut(q, PVP.blow(v, q.def, S, this.R), now) : 0; if (v > 0) { q.hpE -= v; this.struck(q, v, now, p, fair); }   /* stood: one a monster has just felled (its client will say so in a moment) is not felled again by this blow */
       this.send(q, { t: 'ph', id: p.id, v }); this.send(p, { t: 'pa', id: q.id, v, h: Math.max(0, Math.ceil(q.hpE)), m: Math.round(q.hm || 1) });
-      if (q.hpE <= 0) this.pvpKill(p, q, now, fair); } }
+      if (stood && q.hpE <= 0) this.pvpKill(p, q, now, fair); } }
   // fighting a player: from here on for healT seconds the druid's heals are worth less on this one (told to its client, which counts its own heals; at 1 nothing is cut and nothing is sent)
   pvMark(p, now) { const S = this.pvp; p.pvT = now + S.healT; if (S.heal >= 1 || now - (p.pvS || -1e9) < 1) return; p.pvS = now; this.send(p, { t: 'pv', k: S.heal, s: S.healT + 1 }); }
   // a player fell to a player: the killer's 성향 drops unless the fallen was 카오틱, 보라, or had begun the fight between the two
@@ -408,7 +421,7 @@ class Live {
       const now = Date.now() / 1000;
       for (let [q, mob, v, k] of r.wild.tick(0.1, ps)) { if (q.pet) { this.send(q.own, { t: 'mh', id: mob.id, v, k, pt: q.i }); this.petHurt(q, v, now); continue; }
         if (k[0] === 'd' && k[1] === 'b' && k[2] === ':') { const b = LK[k.slice(3)] | 0; (q.afG || (q.afG = {}))[b] = now + DBT; this.send(q, { t: 'db', id: mob.id, k: k.slice(3), lv: mob.lv }); continue; }   /* a debuff that took: the client shows and runs it */
-        v = this.sup.cut(q, v, now); this.send(q, { t: 'mh', id: mob.id, v, k }); if (q.hpE != null && !q.down) q.hpE -= v; }
+        v = this.sup.cut(q, v, now); this.send(q, { t: 'mh', id: mob.id, v, k }); this.bitten(q, v, k, now); }
       for (const p of ps) if (p.af && (p.dead || now > p.afT)) this.afSet(p, 0, now);
       this.sup.tick(r, now);
       for (const p of ps) if (!p.down && !p.dead && p.hpE != null && p.hpE <= 0 && now - (p.hpT || 0) > 1.5) this.down(p); }

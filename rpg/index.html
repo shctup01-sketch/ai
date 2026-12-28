@@ -7484,7 +7484,7 @@ function updateNet(dt) {
 // The account server's /live socket says who is in view (players within about a screen), where they walk and what they wear;
 // they are drawn like the hero (their own sheets, with their weapons), name plate with guild and title, speech over their head.
 // Monsters and fights are still each player's own until stage 3 moves them to the server.
-const LIV = ONL ? { ws: null, id: 0, up: false, on: false, stop: false, tries: 0, timer: 0, ents: new Map(), mv: [NaN, NaN, -1, -1], mvT: 0, pingT: 0, apT: 0, apK: '',
+const LIV = ONL ? { ws: null, id: 0, up: false, on: false, stop: false, tries: 0, timer: 0, ents: new Map(), mv: [NaN, NaN, -1, -1], took: 0, mvT: 0, pingT: 0, apT: 0, apK: '',
   n: 0, off: null, hist: [], mode: 0, reply: '', swing: 0, lastAt: 0, chip: null, inp: null } : null;
 const LIV_AN = ['idle', 'walk', 'atk', 'skill', 'hit', 'death', 'pick'], LIV_MODE = [['일반', '주변 사람에게 · /전체 /귓 이름 /답'], ['전체', '이 서버 전체에게 (5초에 한 번)'], ['귓속말', '받는 사람 이름, 한 칸 띄우고 메시지'], ['파티', '파티원에게 · /파티 할 말']];
 const livSend = o => { const w = LIV.ws; if (w && w.readyState === 1) w.send(JSON.stringify(o)); };
@@ -7609,7 +7609,7 @@ function livEnd(t) { LIV.stop = true; clearTimeout(LIV.timer); const w = LIV.ws;
 function livMsg(m) {
   switch (m.t) {
     case 's': return livSnap(m);
-    case 'mh': return svmBite(m);
+    case 'mh': if (m.pt == null && m.k !== 'arrow' && m.k !== 'fire' && m.v > 0) LIV.took += m.v; return svmBite(m);   /* arrows and bolts land later: neither side counts them here (live.js struck) */
     case 'tn': return tnAns(m);
     case 'pd': { const q = SUM[m.i]; if (q && !q.dead) sumHurt(q, q.hp + 1, null); return; }   /* a summon fallen by the server's count */
     case 'pv': PVH.k = Math.max(0, Math.min(1, +m.k)); PVH.t = clock + (+m.s || 0); return;   /* fighting a player: the druid's own heals are worth k for s seconds */
@@ -7618,7 +7618,7 @@ function livMsg(m) {
     case 'hp': return svmHp(m.v);
     case 'al': return pvAl(m);
     case 'px': return pxSrv(m);
-    case 'ph': return pvTaken(m);
+    case 'ph': if (m.v > 0) LIV.took += m.v; return pvTaken(m);
     case 'pa': return pvDealt(m);
     case 'pn': return pvNo(m);
     case 'pk': return pvFell(m);
@@ -7630,7 +7630,7 @@ function livMsg(m) {
     case 'pg': return ptLoot(m);
     case 'pty': return ptMsg(m);
     case 'gx': return gdTaken(m);
-    case 'ok': ONL.mine(); ONL.rq = m.rq ? 1 : 0; if (m.wild) svmOn(); LIV.id = m.id; LIV.on = true; LIV.tries = 0; svAgain(); LIV.n = m.n; LIV.off = null; livCount(); if (!LIV.joined) { LIV.joined = 1; log(`${(ACC.SRV.find(v => v.id === S.srv) || {}).n || ''} 서버에 접속했습니다. 지금 ${m.n}명이 모험 중이에요.`); } return;
+    case 'ok': ONL.mine(); ONL.rq = m.rq ? 1 : 0; if (m.wild) svmOn(); LIV.id = m.id; LIV.took = 0; LIV.on = true; LIV.tries = 0; svAgain(); LIV.n = m.n; LIV.off = null; livCount(); if (!LIV.joined) { LIV.joined = 1; log(`${(ACC.SRV.find(v => v.id === S.srv) || {}).n || ''} 서버에 접속했습니다. 지금 ${m.n}명이 모험 중이에요.`); } return;
     case 'cnt': LIV.n = m.n; return livCount();
     case 'chat': return livHear(m);
     case 'pong': return;
@@ -7776,8 +7776,8 @@ function livTick(dt) {
     o.f = frameN(A, o.t); if (FEND && !A.hold && o.anim !== 'death') { o.anim = (o.code & 7) === 1 ? 'walk' : 'idle'; o.t = 0; } }
   if (!LIV.on) return; ptTick(now);
   if (P.anim === 'atk' && P.t < LIV.lastAt) LIV.swing = (LIV.swing + 1) & 7; LIV.lastAt = P.anim === 'atk' ? P.t : 1e9;
-  if (now - LIV.mvT >= 100) { const x = Math.round(P.x * 100), z = Math.round(P.z * 100), c = P.dead ? 5 : Math.max(0, LIV_AN.indexOf(P.anim)), a = c | (c === 2 || c === 3 ? LIV.swing << 3 : 0), v = LIV.mv, f = (P.dead ? 1 : 0) | (ZN.safe ? 2 : 0), h = Math.ceil(P.hp), hm = Math.round(ST.maxHp);   /* f: down / in a safe area (monsters leave the hero alone) · h, hm: HP for the server's count */
-    if (x !== v[0] || z !== v[1] || P.dir !== v[2] || a !== v[3] || f !== v[4] || h !== v[5] || hm !== v[6]) { v[0] = x; v[1] = z; v[2] = P.dir; v[3] = a; v[4] = f; v[5] = h; v[6] = hm; LIV.mvT = now; livSend({ t: 'mv', x, z, d: P.dir, a, f, h, hm }); } }
+  if (now - LIV.mvT >= 100) { const x = Math.round(P.x * 100), z = Math.round(P.z * 100), c = P.dead ? 5 : Math.max(0, LIV_AN.indexOf(P.anim)), a = c | (c === 2 || c === 3 ? LIV.swing << 3 : 0), v = LIV.mv, f = (P.dead ? 1 : 0) | (ZN.safe ? 2 : 0), h = Math.ceil(P.hp), hm = Math.round(ST.maxHp), b = LIV.took;   /* f: down / in a safe area (monsters leave the hero alone) · h, hm: HP for the server's count · b: all the blows taken since the hero came in, so that the server knows which of its blows this HP does not show yet */
+    if (x !== v[0] || z !== v[1] || P.dir !== v[2] || a !== v[3] || f !== v[4] || h !== v[5] || hm !== v[6] || b !== v[7]) { v[7] = b; v[0] = x; v[1] = z; v[2] = P.dir; v[3] = a; v[4] = f; v[5] = h; v[6] = hm; LIV.mvT = now; livSend({ t: 'mv', x, z, d: P.dir, a, f, h, hm, b }); } }
   /* how far anything is shown here, in cm from the hero: the screen or the minimap (one and a half screens wide), and 6 m. Beyond it the server tells of movement less often */
   if (now - LIV.apT > 1000) { const mc = $('mini'), x = Math.round((VW * 0.75 / PPM + 6) * 100), z = Math.round((Math.max(VH * 0.56, mc.width ? VW * 0.75 * mc.height / mc.width : 1e4) / PPM / SP + 6) * 100), q = x + ',' + z; if (q !== LIV.vwK) { LIV.vwK = q; livSend({ t: 'vw', x, z }); } }
   if (now - LIV.apT > 1000) { LIV.apT = now; const ap = livAp(), k = JSON.stringify(ap); if (k !== LIV.apK) { LIV.apK = k; livSend(Object.assign({ t: 'ap' }, ap)); } }
