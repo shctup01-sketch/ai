@@ -124,7 +124,7 @@
 | 서버 기록 보기 (이 결과를 복사해서 보내 주세요) | `sudo journalctl -u draen -n 60 --no-pager` |
 | 서버 다시 켜기 | `sudo systemctl restart draen` |
 | 지금 바로 업데이트 | `sudo draen-update` |
-| 서버 상태 보기 | `curl -s localhost:8080/health` — 자세한 수치는 서버 안에서 이렇게 볼 때만 나와요. 바깥 주소로 열면 "켜져 있음"과 접속자 수만 보여요 |
+| 서버 상태 보기 | `curl -s localhost:8080/health` — 자세한 수치는 서버 안에서 이렇게 볼 때만 나와요. 바깥 주소로 열면 "켜져 있음"과 게임 버전만 보여요. 접속자 수는 여기와 운영실에서만 보여요 |
 
 ---
 
