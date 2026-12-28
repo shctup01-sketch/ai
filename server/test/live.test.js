@@ -77,9 +77,12 @@ test('chat: nearby, realm-wide, whisper; flood; duplicate login', async () => {
     assert.equal((await b.wait(m => m.t === 'chat')).m, '안녕'); assert.equal(await c.wait(m => m.t === 'chat', 400), null, 'far player does not hear');
     a.send({ t: 'chat', c: 1, m: '모두 안녕' }); assert.equal((await c.wait(m => m.t === 'chat')).c, 1);
     a.send({ t: 'chat', c: 2, to: '세엣', m: '비밀' }); const w = await c.wait(m => m.t === 'chat'); assert.equal(w.c, 2); assert.equal(w.n, '하나'); assert.equal(await b.wait(m => m.t === 'chat' && m.c === 2, 300), null);
+    const p = [...B.live.all].find(q => q.id === a.id); Object.assign(p.chat, { rate: 0, tokens: 4 }); Object.assign(p.shout, { rate: 0, tokens: 1 });   /* one shout left and talk to spare, and neither fills up again: what follows does not hang on how fast this machine is */
     a.send({ t: 'chat', c: 2, to: '없는이름', m: 'x' }); assert.equal((await a.wait(m => m.t === 'err')).c, 'no_target');
-    a.send({ t: 'chat', c: 1, m: '또' }); assert.equal((await a.wait(m => m.t === 'err')).c, 'shout', 'realm-wide chat is slowed');
+    a.send({ t: 'chat', c: 1, m: '또' }); a.send({ t: 'chat', c: 1, m: '또또' });   /* two at once: the third shout is over the limit however slowly this machine got here */
+    assert.equal((await a.wait(m => m.t === 'err')).c, 'shout', 'realm-wide chat is slowed');
     const a2 = await B.join(ka, 0, 0); assert.equal((await a.wait(m => m.t === 'bye')).c, 'dup'); assert.ok(a2.id);
+    assert.equal((await c.wait(m => m.t === 'chat')).m, '또', 'the shout before it was heard'); assert.equal(await c.wait(m => m.t === 'chat', 200), null, 'the refused one was not'); assert.equal(p.chat.tokens, 1, 'it was the limit on shouts that said no: there was still room to talk');
     for (const x of [a2, b, c]) x.ws.close();
   } finally { B.stop(); }
 });
