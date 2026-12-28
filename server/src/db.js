@@ -30,6 +30,8 @@ class Db {
         nm TEXT NOT NULL, nm_l TEXT NOT NULL, ch TEXT NOT NULL, lv INTEGER NOT NULL DEFAULT 1, data TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL);
       CREATE UNIQUE INDEX IF NOT EXISTS chars_name ON chars(srv, nm_l);
       CREATE INDEX IF NOT EXISTS chars_acc ON chars(acc);`);
+    try { d.exec('ALTER TABLE chars ADD COLUMN del_at INTEGER NOT NULL DEFAULT 0'); } catch (e) { if (!/duplicate column/.test(e.message)) throw e; }   /* when a character that waits to be deleted goes (chardel.js); 0: it stays */
+    d.exec('CREATE INDEX IF NOT EXISTS chars_del ON chars(del_at) WHERE del_at > 0');
     const q = s => d.prepare(s);
     this.q = {
       accGet: q('SELECT * FROM accounts WHERE id = ?'),
@@ -44,7 +46,7 @@ class Db {
       tokGet: q('SELECT acc, expires FROM tokens WHERE hash = ?'),
       tokDel: q('DELETE FROM tokens WHERE hash = ?'),
       tokGc: q('DELETE FROM tokens WHERE expires < ?'),
-      chList: q('SELECT cid, srv, nm, ch, lv, data, updated FROM chars WHERE acc = ? ORDER BY created'),
+      chList: q('SELECT cid, srv, nm, ch, lv, data, updated, del_at FROM chars WHERE acc = ? ORDER BY created'),
       chGet: q('SELECT * FROM chars WHERE cid = ?'),
       chName: q('SELECT cid FROM chars WHERE srv = ? AND nm_l = ?'),
       chCount: q('SELECT COUNT(*) n FROM chars WHERE acc = ? AND srv = ?'),
@@ -52,6 +54,8 @@ class Db {
       chLook: q('UPDATE chars SET ch = ? WHERE cid = ? AND acc = ?'),
       chWho: q('SELECT acc, srv FROM chars WHERE cid = ?'),
       chSave: q('UPDATE chars SET data = ?, lv = ?, updated = ? WHERE cid = ? AND acc = ?'),
+      chWait: q('UPDATE chars SET del_at = ? WHERE cid = ? AND acc = ?'),
+      chDue: q('SELECT cid, acc FROM chars WHERE del_at > 0 AND del_at <= ?'),
       chDel: q('DELETE FROM chars WHERE cid = ? AND acc = ?'),
       counts: q('SELECT (SELECT COUNT(*) FROM accounts) accounts, (SELECT COUNT(*) FROM chars) chars'),
     };
@@ -103,7 +107,7 @@ class Db {
   tx(fn) { this.d.exec('BEGIN IMMEDIATE'); try { const r = fn(); this.d.exec('COMMIT'); return r; } catch (e) { try { this.d.exec('ROLLBACK'); } catch (e2) {} throw e; } }
 
   // ---- characters
-  chars(acc) { return this.q.chList.all(acc).map(r => ({ cid: r.cid, srv: r.srv, nm: r.nm, ch: r.ch, lv: r.lv, up: r.updated, data: r.data })); }
+  chars(acc) { return this.q.chList.all(acc).map(r => ({ cid: r.cid, srv: r.srv, nm: r.nm, ch: r.ch, lv: r.lv, up: r.updated, del: Number(r.del_at), data: r.data })); }
   who(cid) { return this.q.chWho.get(cid) || null; }   /* whose, without the save */
   char(cid) { return this.q.chGet.get(cid) || null; }
   nameTaken(srv, nm) { return !!this.q.chName.get(srv, nm.toLowerCase()); }
@@ -121,6 +125,8 @@ class Db {
   }
   setLook(acc, cid, ch) { return this.q.chLook.run(ch, cid, acc).changes > 0; }
   saveChar(acc, cid, data) { const r = this.q.chSave.run(JSON.stringify(data), Math.max(1, data.lv | 0), Date.now(), cid, acc); return r.changes > 0; }
+  setDel(acc, cid, at) { return this.q.chWait.run(at, cid, acc).changes > 0; }
+  dueDel(now) { return this.q.chDue.all(now); }
   deleteChar(acc, cid) { return this.q.chDel.run(cid, acc).changes > 0; }
   counts() { return this.q.counts.get(); }
   close() { try { this.d.close(); } catch (e) {} }

@@ -4,7 +4,7 @@ V387까지 있던 퀘스트 60개를 모두 뺐다 (2026-12-28). 구간별로 �
 옛 글과 값은 게임에 싣지 않는다. 필요하면 git 기록에서 본다: `git show ab77c637:rpg/index.html` (QROWS, QD), `git show ab77c637:tools/quests/build.py`, `git show ab77c637:server/src/ops.js` (op_quest, qk).
 
 ## 뺀 곳
-- 화면 `rpg/index.html`: 왼쪽 위 퀘스트 탭, 마을 사람 대화의 수락 · 보상, 머리 위 느낌표, 작은 지도의 노란 점, 사냥터로 자동 이동, 자동 전투가 퀘스트 몬스터를 먼저 고르던 것, 시작 안내 문구
+- 화면 `rpg/index.html`: 왼쪽 위 퀘스트 탭, 마을 사람 대화의 수락 · 보상, 머리 위 느낌표, 작은 지도의 노란 점, 사냥터로 자동 이동, 자동 전투가 퀘스트 몬스터를 먼저 고르던 것, 시작할 때의 퀘스트 안내 한 줄
 - 백과사전 `rpg/codex.js`: 이야기 장마다 있던 의뢰 목록
 - 서버: 작업 `quest` · `train` (옛 화면이 보내도 `bad_op`, 아무것도 주지 않는다), 처치 세기, `gamedata.json`의 QD
 - 도구: `tools/quests`

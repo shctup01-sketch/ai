@@ -58,7 +58,7 @@ test('register, login, characters, saves, delete', async () => {
     { const a = (await call('GET', '/api/me', null, tok)).j.acc; assert.equal(a.srv, 'ashveil'); assert.equal(a.last, cid); }
 
     assert.equal((await call('DELETE', '/api/char/' + cid, null, tok)).s, 200);
-    assert.equal((await call('GET', '/api/me', null, tok)).j.chars.length, 1);
+    { const L = (await call('GET', '/api/me', null, tok)).j.chars; assert.equal(L.length, 2); assert.ok(L.find(c => c.cid === cid).del > 0); }   /* it goes in a day (chardel.test.js) */
     assert.equal((await call('POST', '/api/logout', null, tok)).s, 200);
     assert.equal((await call('GET', '/api/me', null, tok)).s, 401);
   } finally { stop(); }

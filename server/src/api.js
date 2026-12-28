@@ -11,7 +11,8 @@
 //   PUT    /api/me         {srv, last}            -> {ok}           last server / last character id, for the login screen
 //   POST   /api/char       {srv, ch, nm, data}    -> {cid, data}
 //   PUT    /api/char/:cid  {data}                 -> {ok, up}
-//   DELETE /api/char/:cid                         -> {ok}
+//   DELETE /api/char/:cid                         -> {ok, del}  it goes in a day (del: ms left); asked again, the day does not begin anew (chardel.js)
+//   POST   /api/char/:cid/keep                    -> {ok}       it stays after all
 //   GET    /api/name?srv=&nm=                     -> {free}
 //   POST   /api/op/:cid    {op, a, data?, gs?}    -> {r | err, g, gs}  an action the server judges (kill, pick, buy, sell,
 //                                                                    enchant, craft, bagx, cpay, cbuy; 거래소 mkls, mklist,
@@ -23,7 +24,7 @@
 // Errors: HTTP 4xx with {err: code}. Identity fields inside a save (owner, server, name, class) are always
 // rewritten from the server's own row, so a tampered save cannot move a character to another account or rename it.
 const { Bucket } = require('./ratelimit');
-const E = require('./econ'), Master = require('./master'), { Ops } = require('./ops'), { Weekly } = require('./weekly'), { Where } = require('./where'), { Exchange } = require('./exchange'), { Guild } = require('./guild'), { Stall } = require('./stall'), { Trade } = require('./trade');
+const E = require('./econ'), Master = require('./master'), { Ops } = require('./ops'), { Weekly } = require('./weekly'), { Where } = require('./where'), { Exchange } = require('./exchange'), { Guild } = require('./guild'), { Stall } = require('./stall'), { Trade } = require('./trade'), { CharDel } = require('./chardel');
 const READ_OPS = new Set(['dxls', 'gls', 'gme', 'vdls', 'trls', 'trpost', 'trunpost', 'trask', 'tracc', 'trno', 'trset', 'trlock']);   // ops that change nothing in the save
 // the fields only the server may raise; sent back to the client after an op or a clamped save
 const GUARDED = ['lv', 'exp', 'gold', 'gem', 'pot', 'scrW', 'scrA', 'bp', 'bag', 'eq', 'skl', 'bss', 'bx', 'cbl', 'cb', 'cbw', 'cdf', 'ttl', 'pets', 'kills', 'job', 'mor', 'tpm'];
@@ -49,6 +50,7 @@ class Api {
     if (live && live.bossSt && !this.ops.bossStore) this.ops.bossStore = live.bossSt;   // boss kill times outlive a restart
     this.opAcc = new Map(); this.dx = new Exchange(db); this.guild = new Guild(db, { online: cid => !!(this.live && this.live.posOf && this.live.posOf(cid)) }); this.stall = new Stall(db); this.trade = new Trade(db, { online: cid => !(this.live && this.live.posOf) || !!this.live.posOf(cid) }); this.svc = [this.dx, this.guild, this.stall, this.trade];   /* the item market is closed: things trade at stalls and hand to hand */
     { const L = require('./legacy').cleanup(db); if (L.chars || L.removed) console.log(`[legacy] cleared: ${L.removed} listings/stored, ${L.chars} characters touched, ${L.refund} 루엔 returned`); }
+    this.cdel = new CharDel({ db, live, gone: cid => this.ops.forget(cid) }); this.delT = setInterval(() => { try { this.cdel.sweep(); } catch (e) { console.error('[chardel]', e); } }, 60e3); this.delT.unref();
     this.origins = cfg.ORIGINS ? new Set(cfg.ORIGINS.split(',').map(s => s.trim())) : null;
     this.authIp = new Map();   // ip -> bucket for register/login (brute force)
     this.callAcc = new Map();  // account -> bucket for everything else
@@ -56,7 +58,7 @@ class Api {
       for (const m of [this.authIp, this.callAcc, this.opAcc]) for (const [k, b] of m) if (b.full && b.full(now)) m.delete(k); }, 10 * 60 * 1000);
     this.gcT.unref();
   }
-  close() { clearInterval(this.gcT); this.weekly.flush(); }
+  close() { clearInterval(this.gcT); clearInterval(this.delT); this.weekly.flush(); }
 
   cors(req, res) {
     const o = req.headers.origin;
@@ -81,10 +83,10 @@ class Api {
 
   // the given (base) skills of a character, learned the moment it is read: one who passed a skill's level before the skill became a given one has it at the next login
   given(acc, c) { try { const d = JSON.parse(c.data); if (!d || typeof d !== 'object') return c.data; d.ch = d.ch || c.ch; if (!(d.lv >= 1)) d.lv = c.lv; const got = E.baseLearn(d).length, mst = Master.isMaster(acc) && Master.grant(d, d.ch), sw = E.clsOf(d.ch) === 'knight' && E.swordOnly(d); if (!got && !mst && !sw) return c.data; this.db.saveChar(acc, c.cid, d); return JSON.stringify(d); } catch (e) { return c.data; } }
-  payload(id) {
+  payload(id) { this.cdel.sweep();
     const a = this.db.account(id);
     return { acc: { id: a.id, srv: a.meta.srv || null, last: a.meta.last || null, cash: a.cash },
-      chars: this.db.chars(id).map(c => ({ cid: c.cid, srv: c.srv, nm: c.nm, ch: c.ch, lv: c.lv, up: c.up, data: this.given(id, c) })), skc: this.skc ? this.skc.pub() : {}, h3: this.h3 ? this.h3.tag : '', zl: require('./config').ZONE_LOCK_LV > 0 ? require('./config').ZONE_LOCK_LV : 0 };
+      chars: this.db.chars(id).map(c => ({ cid: c.cid, srv: c.srv, nm: c.nm, ch: c.ch, lv: c.lv, up: c.up, del: this.cdel.left(c.del), data: this.given(id, c) })), skc: this.skc ? this.skc.pub() : {}, h3: this.h3 ? this.h3.tag : '', zl: require('./config').ZONE_LOCK_LV > 0 ? require('./config').ZONE_LOCK_LV : 0 };
   }
 
   // returns true when it handled the request
@@ -162,7 +164,7 @@ class Api {
     }
     if (p === '/api/name' && m === 'GET') {
       const srv = url.searchParams.get('srv'), nm = url.searchParams.get('nm') || '';
-      if (!REALMS.includes(srv) || !NAME_RE.test(nm)) return this.send(res, 400, { err: 'bad_name' });
+      if (!REALMS.includes(srv) || !NAME_RE.test(nm)) return this.send(res, 400, { err: 'bad_name' }); this.cdel.sweep();
       return this.send(res, 200, { free: OPEN.has(srv) && !NAME_BAN.test(nm) && !this.db.nameTaken(srv, nm) });
     }
     if (p === '/api/char' && m === 'POST') {
@@ -173,26 +175,28 @@ class Api {
       if (!NAME_RE.test(nm) || NAME_BAN.test(nm)) return this.send(res, 400, { err: 'bad_name' });
       const raw = b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? b.data : {};
       const data = E.fresh(Object.assign({}, raw, { acc, srv: b.srv, nm, ch: b.ch, st: null }), b.ch); data.st = Object.assign({}, STATS[b.ch.split('_')[0]]); data.gem = this.db.account(acc).cash;
-      const r = this.db.createChar(acc, b.srv, b.ch, nm, data, MAX_CHARS);
+      this.cdel.sweep(); const r = this.db.createChar(acc, b.srv, b.ch, nm, data, MAX_CHARS);
       if (r.err) return this.send(res, 409, r);
       return this.send(res, 200, { cid: r.cid, data: this.given(acc, this.db.char(r.cid)) });   /* as a login would give it: its given skills, and the owner's set, are there from the first moment */
     }
-    const cm = /^\/api\/char\/([0-9a-z]{6,40})$/.exec(p);
+    const cm = /^\/api\/char\/([0-9a-z]{6,40})(\/keep)?$/.exec(p);
     if (cm) {
-      const row = this.db.char(cm[1]);
+      this.cdel.sweep(); const row = this.db.char(cm[1]);
       if (!row || row.acc !== acc) return this.send(res, 404, { err: 'no_char' });
+      if (cm[2]) return m === 'POST' ? this.send(res, 200, this.cdel.keep(acc, row)) : this.send(res, 404, { err: 'not_found' });
       if (m === 'PUT') {
         const b = await bodyOf(), data = b.data;
         if (!data || typeof data !== 'object' || Array.isArray(data)) return this.send(res, 400, { err: 'bad_data' });
         const out = this.db.tx(() => { const cur = this.db.char(row.cid), prev = JSON.parse(cur.data), d = this.merge(prev, data, row, acc); this.db.saveChar(acc, row.cid, d.d); return d; });
         return this.send(res, 200, Object.assign({ ok: 1, up: Date.now() }, out.fixed || out.stale ? { g: gpart(out.d), fix: out.fixed } : { gs: (out.d._sv || {}).gs || 0 }));
       }
-      if (m === 'DELETE') { this.db.deleteChar(acc, row.cid); return this.send(res, 200, { ok: 1 }); }
+      if (m === 'DELETE') return this.send(res, 200, this.cdel.ask(acc, row));
     }
     const om = /^\/api\/op\/([0-9a-z]{6,40})$/.exec(p);
     if (om && m === 'POST') {
       if (!this.bucket(this.opAcc, acc, 20, 120)) return this.send(res, 429, { err: 'slow_down' });
       const b = await bodyOf(), row = this.db.char(om[1]); if (!row || row.acc !== acc) return this.send(res, 404, { err: 'no_char' });
+      if (row.del_at > 0) return this.send(res, 200, { err: 'del_wait' });   /* it waits to be deleted: nothing is hunted, bought or handed over with it */
       const out = this.db.tx(() => {
         const a0 = this.db.account(acc), prev = JSON.parse(row.data);
         const { d } = b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? this.merge(prev, b.data, row, acc, a0.cash) : { d: Object.assign(prev, { gem: a0.cash, _sv: prev._sv || {} }) };

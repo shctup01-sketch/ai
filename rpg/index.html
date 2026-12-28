@@ -970,7 +970,7 @@ body.pc #hud .act #qgrid button::after { font-size: 9px; top: -8px; }
 .gslot .gpt img { width: 100%; height: 100%; object-fit: cover; }
 .gslot b { display: block; font: 800 clamp(calc(13px * var(--k)), 1.1vw, calc(17px * var(--k))) "Nanum Myeongjo", serif; color: #f0e2c0; letter-spacing: .05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gslot em { display: block; font: normal clamp(calc(10px * var(--k)), .8vw, calc(12px * var(--k))) "Noto Sans KR", sans-serif; color: #a8987a; margin-top: 1px; white-space: nowrap; }
-.gslot em u { text-decoration: none; color: #e0b46a; font-weight: 700; }
+.gslot em u { text-decoration: none; color: #e0b46a; font-weight: 700; } .gslot.wait .gpt img { filter: grayscale(1) brightness(.6); } .gslot.wait em.gwt, #gate .gdl dd.gwt, .gnm em.gwt { color: #f08a6a; font-weight: 700; }
 .gslot > div { min-width: 0; }
 .gslot.empty { justify-content: center; border-style: dashed; border-color: #3a3024; background: rgba(12,10,8,.45); color: #7a6e5a; font: 700 calc(12px * var(--k)) "Noto Sans KR", sans-serif; letter-spacing: .1em; }
 .gslot.empty:hover { color: #e0c080; border-color: #8a6a3c; }
@@ -1398,7 +1398,7 @@ if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL
   // the server's account and characters into this device's mirror
   mirror(p) { const d = ACC.db(), id = p.acc.id, old = d.u[id] || {}, dt = ONL.dirty(), keep = new Set();
     const u = d.u[id] = { id, h: '', c: {}, srv: p.acc.srv || old.srv || null, last: p.acc.last || old.last || null, ct: old.ct || Date.now(), la: Date.now() };
-    for (const c of p.chars) { keep.add(c.cid); (u.c[c.srv] = u.c[c.srv] || []).push(c.cid); (d.n[c.srv] = d.n[c.srv] || {})[c.nm.toLowerCase()] = c.cid;
+    for (const c of p.chars) { keep.add(c.cid); (u.c[c.srv] = u.c[c.srv] || []).push(c.cid); (d.n[c.srv] = d.n[c.srv] || {})[c.nm.toLowerCase()] = c.cid; if (c.del > 0) (u.dl = u.dl || {})[c.cid] = Date.now() + c.del;   /* it waits to be deleted: how long is left is the server's word */
       if (!dt[c.cid]) try { localStorage.setItem(ACC.ck(c.cid), c.data); } catch (e) {} }
     try { localStorage.setItem('draen-h3' + ONL.sfx, typeof p.h3 === 'string' ? p.h3 : ''); } catch (e) {}
     try { if (p.zl != null) { const z0 = localStorage.getItem('draen-zl'); localStorage.setItem('draen-zl', String(+p.zl || 0)); if (ONL && String(+p.zl || 0) !== String(ZLOCK_SEEN())) ZLRL = 1; } } catch (e) {}
@@ -3323,7 +3323,7 @@ const expMul = lv => { const d = S.lv - lv; return d >= 5 ? Math.max(0.1, 1 - 0.
 //   values (lv, exp, 루엔, bag, equipment, skills ...) and the client takes them over. Offline nothing here runs.
 const SVK = ['lv', 'exp', 'gold', 'gem', 'pot', 'scrW', 'scrA', 'bp', 'bag', 'eq', 'skl', 'bss', 'bx', 'cbl', 'cb', 'cbw', 'cdf', 'ttl', 'pets', 'kills', 'job', 'tpm'];
 const SV = { q: Promise.resolve(), n: 0, kq: [], kT: 0 };
-const SVERR = { shop_shut: '캐시 상점은 시험 기간에 이용할 수 없어요', compass: '그 던전의 마법나침반을 지녀야 합니다', tm_full: '더 기억할 수 없습니다', tm_bad: '그 자리로는 갈 수 없습니다', no_mark: '축복의 순간이동 주문서가 없습니다', no_book: '「변신의 서」를 가진 캐릭터만 쓸 수 있어요', bad_form: '변신할 수 없는 모습이에요', low_level: '레벨이 모자라요', gold: '루엔이 부족합니다', full: '가방이 가득 찼습니다', cash: '캐시가 부족해요', limit: '더 살 수 없는 상품이에요', not_sold: '상점에서 팔지 않는 물건이에요', no_scroll: '강화 주문서가 없습니다', mats: '재료가 부족합니다', max: '가방이 최대로 확장되었습니다', net: '서버와 연결되지 않아요. 잠시 뒤 다시 해 주세요', auth: '로그인이 만료되었어요. 다시 로그인해 주세요' };
+const SVERR = { shop_shut: '캐시 상점은 시험 기간에 이용할 수 없어요', compass: '그 던전의 마법나침반을 지녀야 합니다', tm_full: '더 기억할 수 없습니다', tm_bad: '그 자리로는 갈 수 없습니다', no_mark: '축복의 순간이동 주문서가 없습니다', no_book: '「변신의 서」를 가진 캐릭터만 쓸 수 있어요', bad_form: '변신할 수 없는 모습이에요', low_level: '레벨이 모자라요', gold: '루엔이 부족합니다', full: '가방이 가득 찼습니다', cash: '캐시가 부족해요', limit: '더 살 수 없는 상품이에요', not_sold: '상점에서 팔지 않는 물건이에요', no_scroll: '강화 주문서가 없습니다', mats: '재료가 부족합니다', max: '가방이 최대로 확장되었습니다', net: '서버와 연결되지 않아요. 잠시 뒤 다시 해 주세요', auth: '로그인이 만료되었어요. 다시 로그인해 주세요', del_wait: '삭제를 기다리는 캐릭터예요' };
 const svErr = r => toast(SVERR[r.err] || '서버가 거절했어요 (' + r.err + ')');
 function svOp(op, a) { if (!ONL || !S.cid) return Promise.resolve({ err: 'net' }); if (op !== 'pick') PKB = null;   /* what is asked for after this goes after it */ SV.n++; const cid = S.cid;
   const p = SV.q.then(async () => { try { const t0 = performance.now(), r = await ONL.call('POST', '/op/' + cid, JSON.stringify({ op, a, data: S }), 0, !/^(kill|pick|vdls)$/.test(op)); if (r.s === 200 && r.j) { ONL.up = t0; ONL.upC = cid; if (r.j.g && S.cid === cid) svApply(r.j.g); return r.j; } return { err: r.s === 401 ? 'auth' : r.s === 429 ? 'slow' : 'net' }; } finally { SV.n--; } });
@@ -6517,7 +6517,7 @@ function enchant(slot) { if (NET) { toast('온라인에서는 아직 강화할 �
   else { delete S.eq[slot]; log(`+${n} ${it.n}이(가) 강렬하게 빛나더니 사라졌습니다…`); toast('강화 실패… 장비가 사라졌습니다'); }
   gearCh(slot === 'wpn' || slot === 'shield'); openDlg('char'); }
 let dlgKind = '';
-const NPC_TALK = {"elder": "하르벤 마을에 온 걸 환영하네. 이 늙은이가 마을을 지킨 지도 벌써 사십 년이군. 모르는 게 있으면 언제든 찾아오게.", "smith": "쇠는 두드릴수록 단단해지는 법이지. 장비가 무뎌지면 들르게. 좋은 날은 목숨을 지켜 준다네.", "teleporter": "먼 곳으로 떠나고 싶으신가요? 길이 열리면 제가 안내해 드릴게요. 아직은 마을 근처 길만 다닐 수 있어요.", "peddler": "하하! 떠돌이 장사꾼이라 오늘은 여기, 내일은 저기라오. 진귀한 물건이 들어오면 제일 먼저 보여 드리지.", "keeper": "창고는 내가 맡고 있소. 짐이 무거워지면 맡겨 두시오. 열쇠는 전부 이 허리춤에 있으니 걱정 마시고.", "cartographer": "이 근방 지도는 내가 다 그렸지. 초원 너머 잿빛 협곡까지는 길이 험하니 단단히 준비하게.", "jeweler": "흠, 좋은 원석은 빛을 숨기는 법이지요. 쓸 만한 보석을 찾으면 가져오세요. 제값에 다듬어 드리죠.", "leatherworker": "이 바느질 좀 보게. 늑대 가죽도 내 손을 거치면 쓸 만한 갑옷이 되지. 가죽을 모아 오면 얘기가 달라질 걸세.", "tailor": "어머, 옷자락이 다 해졌네요. 모험가라면 옷도 갑옷만큼 중요하답니다. 천이 생기면 언제든 오세요.", "spiritpriest": "바람과 불, 물과 땅의 정령이 이 마을을 지켜 주고 있다네. 그대의 길에도 정령의 가호가 함께하길.", "seria": "나는 마탑의 주인 세리아. 그대에게서 아직 덜 다듬어진 힘이 느껴지는군요. 때가 되면 다시 만나게 될 거예요.", "kael": "카엘이라 하오. 드라엔 성채의 이야기를 아는 이는 이제 많지 않지. 그대가 더 강해지면 들려주겠소.", "irene": "숲은 우리 숲지기들이 지킨다. 굶주린 늑대들이 숲을 어지럽히고 있지. 혼자 깊이 들어갈 생각이라면 물약부터 넉넉히 챙겨라."};
+const NPC_TALK = {"elder": "하르벤 마을에 온 걸 환영하네. 이 늙은이가 마을을 지킨 지도 벌써 사십 년이군. 모르는 게 있으면 언제든 찾아오게.", "smith": "쇠는 두드릴수록 단단해지는 법이지. 장비가 무뎌지면 들르게. 좋은 날은 목숨을 지켜 준다네.", "teleporter": "먼 곳으로 떠나고 싶으신가요? 길이 열리면 제가 안내해 드릴게요. 아직은 마을 근처 길만 다닐 수 있어요.", "peddler": "하하! 떠돌이 장사꾼이라 오늘은 여기, 내일은 저기라오. 진귀한 물건이 들어오면 제일 먼저 보여 드리지.", "keeper": "창고는 내가 맡고 있소. 짐이 무거워지면 맡겨 두시오. 열쇠는 전부 이 허리춤에 있으니 걱정 마시고.", "cartographer": "이 근방 지도는 내가 다 그렸지. 초원 너머 잿빛 협곡까지는 길이 험하니 단단히 준비하게.", "jeweler": "흠, 좋은 원석은 빛을 숨기는 법이지요. 쓸 만한 보석을 찾으면 가져오세요. 제값에 다듬어 드리죠.", "leatherworker": "이 바느질 좀 보게. 늑대 가죽도 내 손을 거치면 쓸 만한 갑옷이 되지. 가죽을 모아 오면 얘기가 달라질 걸세.", "tailor": "어머, 옷자락이 다 해졌네요. 모험가라면 옷도 갑옷만큼 중요하답니다. 천이 생기면 언제든 오세요.", "spiritpriest": "바람과 불, 물과 땅의 정령이 이 마을을 지켜 주고 있다네. 그대의 길에도 정령의 가호가 함께하길.", "seria": "나는 마탑의 주인 세리아. 그대에게서 아직 덜 다듬어진 힘이 느껴지는군요. 때가 되면 다시 만나게 될 거예요.", "kael": "카엘이라 하오. 드라엔 성채의 이야기를 아는 이는 이제 많지 않지. 그대가 더 강해지면 들려주겠소.", "irene": "숲은 우리 숲지기들이 지킨다. 굶주린 늑대들이 숲을 어지럽히고 있지."};
 // ---- town to town (설계서: 옆 영지 300루엔, 그 밖 1,000루엔)
 const TADJ = { 1: [2, 5], 2: [1, 3], 3: [2, 4, 6], 4: [3, 5, 6], 5: [1, 4, 6], 6: [3, 4, 5] };
 // underground floors lie far off in their own strip (z > 7000): climb the stairs of the floor the hero is on (the portal on this floor leading
@@ -6550,9 +6550,9 @@ function ipopPlace(d) { const pp = d.querySelector('.ipop'); if (!pp) return; co
     let y = cy - 4; y = Math.max(4 + op.scrollTop, Math.min(y, op.scrollTop + op.clientHeight - H - 4)); pp.style.left = x + 'px'; pp.style.top = Math.max(0, y) + 'px'; pp.style.visibility = 'visible'; }); }
 function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CASH.got = CASH.pay = null; kind = 'cash'; } else if (kind === 'cash' && dlgKind !== 'cash') { CASH.pop = CASH.got = CASH.pay = null; }
   SND.ui('open'); const d = $('dlg'); let h = ''; { const tn = npcs.find(n => n.id === kind); if (tn) tn.tk = tn.t; }
-  if (kind === 'guard') h = `<h3>마을 경비병</h3><p>마을은 내가 지키고 있소. 남쪽 문을 나서면 훈련장과 사냥꾼 야영지가 있고, 그 너머가 어린 늑대가 사는 바람결 초원이오.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
-  else if (kind === 'instructor') h = `<h3>훈련 교관 하겐</h3><p>허수아비는 언제든 자네를 기다리고 있네. 공격과 스킬을 섞어 초당 대미지를 끌어올려 보게.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
-  else if (kind === 'hunter') h = `<h3>사냥꾼 에드릭</h3><p>처음이라면 야영지 바로 남쪽 풀밭의 어린 늑대부터 잡아 보게. 먼저 덤비지 않으니 연습 상대로 딱이지. 물약은 여기서도 살 수 있네.</p><div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약 ×10</b>야영지 특가</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
+  if (kind === 'guard') h = `<h3>마을 경비병</h3><p>마을은 내가 지키고 있소. 초원에 나간다면 훈련장 교관과 야영지의 사냥꾼부터 만나 보시오.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'instructor') h = `<h3>훈련 교관 하겐</h3><p>허수아비는 언제든 자네를 기다리고 있네. 배쉬와 체인 바인드를 섞어 초당 대미지를 끌어올려 보게.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'hunter') h = `<h3>사냥꾼 에드릭</h3><p>초원은 바람이 좋지. 사냥에 필요한 물약은 여기서도 살 수 있네.</p><div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약 ×10</b>야영지 특가</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (!NET && /^(merchant|shop|peddler)$/.test(kind)) h = shopHtml();
   else if (!NET && CRAFT_AS[kind]) h = craftHtml(kind);
   else if (kind === 'merchant' || kind === 'shop') h = `<h3>마을 상인</h3><p>어서 오세요! 여행에 필요한 물건이 있답니다. (보유 루엔 ${fmt(S.gold)})</p><div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약 ×10</b>한 번에 10개</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="item">${potIcon(BP.s.col)}<div><b>신속 물약</b>${BP.s.d} · 보유 ${S.bp.s}개</div><button class="btn" data-a="buyS">200 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
@@ -7224,13 +7224,13 @@ function livMsg(m) {
     case 'cnt': LIV.n = m.n; return livCount();
     case 'chat': return livHear(m);
     case 'pong': return;
-    case 'bye': return livEnd(m.c === 'dup' ? '다른 곳에서 이 계정으로 접속해 연결이 끊어졌어요' : m.c === 'shut' ? '이 계정은 지금 접속할 수 없어요' : m.c === 'over' ? '시험 기간이 끝났어요. 함께해 주셔서 고마워요' : m.c === 'left' ? '탈퇴한 계정이에요' : '서버와의 연결이 끊어졌어요');
+    case 'bye': return livEnd(m.c === 'dup' ? '다른 곳에서 이 계정으로 접속해 연결이 끊어졌어요' : m.c === 'shut' ? '이 계정은 지금 접속할 수 없어요' : m.c === 'over' ? '시험 기간이 끝났어요. 함께해 주셔서 고마워요' : m.c === 'left' ? '탈퇴한 계정이에요' : m.c === 'del' ? '삭제를 기다리는 캐릭터라 연결이 끊어졌어요' : '서버와의 연결이 끊어졌어요');
     case 'err': return livErr(m.c);
   }
 }
 function livErr(c) {
   if (c === 'auth') return livEnd('로그인이 만료되었어요. 다시 로그인해 주세요');
-  if (c === 'full') { livEnd('접속한 사람이 가득 찼어요. 잠시 뒤에 다시 들어와 주세요'); setTimeout(() => { save(); saveFlush(); const ss = ACC.sess(); if (ss) { ss.cid = null; ACC.setSess(ss); } location.reload(); }, 3000); return; }
+  if (c === 'full' || c === 'del_wait') { livEnd(c === 'full' ? '접속한 사람이 가득 찼어요. 잠시 뒤에 다시 들어와 주세요' : '삭제를 기다리는 캐릭터예요. 캐릭터 선택 화면에서 「삭제 취소」를 누르면 다시 들어갈 수 있어요'); setTimeout(() => { save(); saveFlush(); const ss = ACC.sess(); if (ss) { ss.cid = null; ACC.setSess(ss); } location.reload(); }, 3000); return; }
   if (c === 'version') return livEnd('게임 버전이 달라요 — 새로고침해 주세요');
   if (c === 'no_char') return livEnd('이 캐릭터로는 접속할 수 없어요');
   const T = { no_target: '그 이름의 모험가는 지금 접속해 있지 않아요', flood: '채팅을 너무 빨리 보내고 있어요', shout: '전체 채팅은 5초에 한 번 보낼 수 있어요', bad_args: '보낼 내용이 없어요' };
@@ -7771,14 +7771,25 @@ function gSel(pick) { const d = ACC.db(), u = d.u[GATE.s.id], srv = GATE.s.srv, 
   let i = pick != null ? GATE.list.findIndex(a => a[0] === pick) : GATE.list.findIndex(a => a[0] === u.last); GATE.slot = Math.max(0, i);
   gq('gSrvN').textContent = sv.n + ' 서버'; gq('gAcc').textContent = u.id; gq('gAcc2').textContent = u.id;
   let h = '<i class="gk"></i>'; for (let k = 0; k < ACC.MAX; k++) { const a = GATE.list[k];
-    if (a) { const j = a[1], c = GATE.L[gLook(j)] || {}; const xp = expPct(j.exp, j.lv || 1); h += `<button type="button" class="gslot" data-slot="${k}" style="--tc:${(GTH[gCls(c)] || GTH.none).join(',')}"><span class="gpt"><img src="${AV(c.port)}" alt=""></span><div><b>${gEsc(j.nm)}</b><em><u>Lv ${j.lv || 1}</u> · ${(CLS[gCls(c)] || {}).name || ''}</em><em class="gzn">${gEsc(j.zn || '하르벤 마을')}</em><s><i style="width:${xp.toFixed(1)}%"></i></s></div><span class="gsn">${'ⅠⅡⅢⅣⅤⅥⅦⅧ'[k] || k + 1}</span></button>`; }
+    if (a) { const j = a[1], c = GATE.L[gLook(j)] || {}; const xp = expPct(j.exp, j.lv || 1); h += `<button type="button" class="gslot${gWait(a[0]) ? ' wait' : ''}" data-slot="${k}" data-cid="${a[0]}" style="--tc:${(GTH[gCls(c)] || GTH.none).join(',')}"><span class="gpt"><img src="${AV(c.port)}" alt=""></span><div><b>${gEsc(j.nm)}</b>${gSlotEm(a[0], j, c)}<s><i style="width:${xp.toFixed(1)}%"></i></s></div><span class="gsn">${'ⅠⅡⅢⅣⅤⅥⅦⅧ'[k] || k + 1}</span></button>`; }
     else { h += `<button type="button" class="gslot empty" data-g="new"><span class="gplus"></span><span>새 캐릭터 <small>${GATE.list.length} / ${ACC.MAX}</small></span></button>`; break; } }
   gq('gSlots').innerHTML = h; gSelPick(GATE.slot); gShow('gSel'); g3Sel(); for (const a of GATE.list) gWarm(gLook(a[1]), a[1]); if (GATE.list.length < ACC.MAX) gWarm('knight_m', null, 1);
   if (GATE.imp) { gToast(`이 기기에서 키우던 캐릭터 ${GATE.imp}명을 계정으로 옮겼어요`); GATE.imp = 0; } }
+/* a character asked to be deleted waits a day (online, server/src/chardel.js): how long is left, in words, and what the screen shows of it */
+const gWait = cid => { const u = ONL && GATE.s && ACC.db().u[GATE.s.id], t = u && u.dl && u.dl[cid]; return t ? Math.max(1, t - Date.now()) : 0; };
+const gWaitT = ms => { const m = Math.ceil(ms / 60000); return m > 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}` : `${m}분`; };
+const gSlotEm = (cid, j, c) => { const w = gWait(cid), a = `Lv ${j.lv || 1}`, b = (CLS[gCls(c)] || {}).name || ''; return w ? `<em class="gwt">삭제까지 ${gWaitT(w)}</em><em class="gzn">${a} · ${b}</em>` : `<em><u>${a}</u> · ${b}</em><em class="gzn">${gEsc(j.zn || '하르벤 마을')}</em>`; };
+async function gWaitTick() { if (!ONL || GATE.scr !== 'gSel' || !GATE.s || GATE.busy || document.hidden) return; const L = GATE.list.map(a => [a[0], gWait(a[0])]).filter(a => a[1]); if (!L.length) return;
+  if (L.some(a => a[1] <= 1)) { GATE.busy = 1; const r = await ONL.me().catch(() => 0); GATE.busy = 0; if (r === 1 && GATE.scr === 'gSel' && !gq('gConf').classList.contains('on')) gSel((GATE.list[GATE.slot] || [])[0]); return; }   /* its hour has come: ask the server what is left */
+  for (const [cid, w] of L) { const e = document.querySelector(`#gSlots .gslot[data-cid="${cid}"] em.gwt`); if (e) e.textContent = `삭제까지 ${gWaitT(w)}`; } gWaitShow(); }
+function gWaitShow() { const a = GATE.list[GATE.slot], w = a ? gWait(a[0]) : 0, b = gq('gDel'), s = gq('gStart'), e = gq('gNmS').querySelector('em'); b.dataset.g = w ? 'keep' : 'del'; b.textContent = w ? '삭제 취소' : '캐릭터 삭제'; b.classList.toggle('pri', !!w); s.disabled = !!w; if (w) s.textContent = '삭제 대기 중'; e.classList.toggle('gwt', !!w); if (w) e.textContent = `${gWaitT(w)} 뒤에 지워져요`; }
+async function gKeep() { const a = GATE.list[GATE.slot]; if (!a || GATE.busy) return; GATE.busy = 1; const r = await ONL.call('POST', `/char/${a[0]}/keep`, {}); GATE.busy = 0;
+  if (r.s === 404) { await ONL.me().catch(() => 0); gSel(); return gToast('이미 지워진 캐릭터예요'); } if (r.s !== 200) return gToast(r.s === 401 ? '로그인이 만료되었어요. 다시 로그인해 주세요.' : gNetErr(r));
+  const d = ACC.db(), u = d.u[GATE.s.id]; if (u.dl) delete u.dl[a[0]]; ACC.put(d); gSel(a[0]); gToast(`${a[1].nm} 캐릭터를 지우지 않기로 했어요`); }
 function gSelPick(i) { GATE.slot = i; const a = GATE.list[i]; document.querySelectorAll('#gSlots .gslot').forEach(e => e.classList.toggle('sel', +e.dataset.slot === i && !!a));
-  const nm = gq('gNmS'); gq('gDel').disabled = !a; if (a && G3.st === 2) G3.api.pickKey(a[0]);
+  const nm = gq('gNmS'); gq('gDel').disabled = !a; gWaitShow(); if (a && G3.st === 2) G3.api.pickKey(a[0]);
   if (!a) { if (G3.st < 0) gStageSet('sel', null); nm.querySelector('b').textContent = '캐릭터가 없습니다'; nm.querySelector('em').textContent = '새 캐릭터를 생성해 주세요'; gq('gInfoH').innerHTML = ''; gq('gInfo').innerHTML = '<dt>슬롯</dt><dd>0 / ' + ACC.MAX + '</dd>'; gq('gStart').textContent = '캐릭터 생성'; return; }
-  const j = a[1], c = GATE.L[gLook(j)] || {}, cl = CLS[gCls(c)] || {}; if (G3.st < 0) gStageSet('sel', gLook(j), j); nm.querySelector('b').textContent = j.nm; nm.querySelector('em').textContent = `Lv ${j.lv || 1} · ${cl.name || ''} · ${j.zn || '하르벤 마을'}`; gq('gStart').textContent = '게임 시작';
+  const j = a[1], c = GATE.L[gLook(j)] || {}, cl = CLS[gCls(c)] || {}; if (G3.st < 0) gStageSet('sel', gLook(j), j); nm.querySelector('b').textContent = j.nm; nm.querySelector('em').textContent = `Lv ${j.lv || 1} · ${cl.name || ''} · ${j.zn || '하르벤 마을'}`; gq('gStart').textContent = '게임 시작'; gWaitShow();
   const lv = j.lv || 1, xp = expPct(j.exp, lv), st = j.st || ACC.ST[gCls(c)] || {}, th = (GTH[gCls(c)] || GTH.none).join(',');
   // 착용 장비: 저장된 장비가 없으면(한 번도 접속하지 않은 캐릭터) 직업 기본 장비를 보여 준다
   const eq = j.eq ? Object.keys(KNAME).map(k => j.eq[k] && IT[j.eq[k].id] ? [k, j.eq[k].id, j.eq[k].en || 0] : null).filter(Boolean) : Object.keys(KIT[gCls(c)] || {}).filter(k => IT[KIT[gCls(c)][k]]).map(k => [k, KIT[gCls(c)][k], 0]);
@@ -7789,7 +7800,7 @@ ${eq.length ? `<div class="geq">${eq.map(e => `<span title="${KNAME[e[0]]} · ${
   gq('gInfo').innerHTML = `<dt>루엔</dt><dd class="gold">${(j.gold || 0).toLocaleString('ko-KR')}</dd><dt>처치한 몬스터</dt><dd>${(j.kills || 0).toLocaleString('ko-KR')}</dd><dt>생성일</dt><dd>${j.ct ? new Date(j.ct).toLocaleDateString('ko-KR') : '-'}</dd><dt>최근 접속</dt><dd>${gAgo(j.la)}</dd>`; }
 /* online: is there room in the world right now (the operator may have set how many at once)? No answer: go on, the server decides again at the door */
 async function gGo() { if (!ONL || !GATE.list[GATE.slot]) return gStart(); if (GATE.ask) return; GATE.ask = 1; const v = await TRI.ask().catch(() => null); GATE.ask = 0; if (v && v.over) return gToast(TRI.err.test_over); if (v && v.busy) return gToast('지금은 접속한 사람이 가득 찼어요. 잠시 뒤에 다시 눌러 주세요.'); gStart(); }
-function gStart() { const a = GATE.list[GATE.slot]; if (!a) return gMake(); if (GSTG.sel.go) return;
+function gStart() { const a = GATE.list[GATE.slot]; if (!a) return gMake(); if (GSTG.sel.go) return; if (gWait(a[0])) return gToast('삭제를 기다리는 캐릭터예요. 「삭제 취소」를 누르면 다시 들어갈 수 있어요');
   const d = ACC.db(); d.u[GATE.s.id].last = a[0]; ACC.put(d); if (ONL) ONL.meta(d.u[GATE.s.id], 1); GATE.s.cid = a[0]; ACC.setSess(GATE.s); SND.ui('open');
   GSTG.sel.go = performance.now(); let T = 700; if (G3.st === 2 && gq('gSel').classList.contains('g3on')) { T = G3.api.depart() * 1000; gq('gate').classList.add('g3go'); } let left = 0; const go = () => { if (left) return; left = 1; gq('gate').classList.add('out'); setTimeout(() => location.reload(), 750); }; setTimeout(go, T); setTimeout(() => gq('gate').addEventListener('pointerdown', go, { once: true }), 350); }   /* a touch goes in at once */
 /* the 3D yard, one for both screens (select and create). It is fetched and set up while the title and the log-in are on show; whoever is faster sees its veil (the yard's own first moment) until it is there.
@@ -7883,7 +7894,8 @@ function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); a
     const g = b.dataset.g;
     if (g === 'note') { e.stopPropagation(); ovNote(); } else if (g === 'toreg') gForm(true); else if (g === 'tolog') gForm(false); else if (g === 'logout') gLogout(); else if (g === 'srvgo') gSrvGo(GATE.srvSel); else if (g === 'tosrv') gSrv();
     else if (g === 'start') gGo(); else if (g === 'new') gMake(); else if (g === 'tosel') gSel();
-    else if (g === 'del') { const a = GATE.list[GATE.slot]; if (!a) return; gq('gConfP').innerHTML = `삭제한 캐릭터는 되살릴 수 없습니다.<br>확인을 위해 캐릭터 이름 <b>${gEsc(a[1].nm)}</b> 을(를) 입력해 주세요.`; gq('gConfIn').value = ''; gMsg('gConfM', ''); gq('gConf').classList.add('on'); if (UI.pc) setTimeout(() => gq('gConfIn').focus(), 50); }
+    else if (g === 'del') { const a = GATE.list[GATE.slot]; if (!a) return; gq('gConfP').innerHTML = (ONL ? '하루(24시간) 뒤에 지워져요. 그 전에는 「삭제 취소」로 되돌릴 수 있고, 기다리는 동안에는 접속할 수 없어요. 혈맹장이면 지워질 때 다음 사람이 이어받아요.' : '삭제한 캐릭터는 되살릴 수 없습니다.') + `<br>확인을 위해 캐릭터 이름 <b>${gEsc(a[1].nm)}</b> 을(를) 입력해 주세요.`; gq('gConfIn').value = ''; gMsg('gConfM', ''); gq('gConf').classList.add('on'); if (UI.pc) setTimeout(() => gq('gConfIn').focus(), 50); }
+    else if (g === 'keep') gKeep();
     else if (g === 'confno') gq('gConf').classList.remove('on'); });
   /* 보기: what is typed in a password box can be looked at. The box keeps the focus (and the phone its keyboard); it is hidden again once the form is left */
   const gEye = (b, on) => { const i = b.parentNode.querySelector('input'), a = i.selectionStart, z = i.selectionEnd; i.type = on ? 'text' : 'password'; b.textContent = on ? '숨기기' : '보기'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', on ? '비밀번호 숨기기' : '비밀번호 보기'); if (document.activeElement === i) try { i.setSelectionRange(a, z); } catch (er) {} };
@@ -7929,11 +7941,13 @@ function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); a
     if (ONL) ONL.meta(Object.assign(u, { last: cid })); u.last = cid; if (!ACC.put(d)) return gMsg('gMMsg', '저장 공간이 부족해요.');
     gq('gName').blur(); gSel(cid); gToast(`${nm}, 드라엔의 땅에 첫발을 내딛습니다`); });
   gq('gConf').querySelector('form').addEventListener('submit', async e => { e.preventDefault(); const a = GATE.list[GATE.slot]; if (!a) return; if (gq('gConfIn').value.trim() !== a[1].nm) return gMsg('gConfM', '이름이 일치하지 않아요.');
-    if (ONL) { if (GATE.busy) return; GATE.busy = 1; gMsg('gConfM', '삭제하는 중…', 1); const r = await ONL.call('DELETE', '/char/' + a[0]); GATE.busy = 0;
-      if (r.s !== 200 && r.s !== 404) return gMsg('gConfM', r.s === 401 ? '로그인이 만료되었어요. 다시 로그인해 주세요.' : gNetErr(r)); gMsg('gConfM', ''); ONL.setDirty(a[0], 0); }
+    if (ONL) { if (GATE.busy) return; GATE.busy = 1; gMsg('gConfM', '서버에 알리는 중…', 1); const r = await ONL.call('DELETE', '/char/' + a[0]); GATE.busy = 0;
+      if (r.s !== 200 && r.s !== 404) return gMsg('gConfM', r.s === 401 ? '로그인이 만료되었어요. 다시 로그인해 주세요.' : gNetErr(r)); gMsg('gConfM', '');
+      if (r.s === 200 && r.j.del > 0) { const d = ACC.db(), u = d.u[GATE.s.id]; (u.dl = u.dl || {})[a[0]] = Date.now() + r.j.del; ACC.put(d); gq('gConf').classList.remove('on'); gSel(a[0]); return gToast(`${a[1].nm} 캐릭터는 ${gWaitT(r.j.del)} 뒤에 지워져요`); }
+      ONL.setDirty(a[0], 0); }
     const d = ACC.db(), u = d.u[GATE.s.id], srv = GATE.s.srv; u.c[srv] = (u.c[srv] || []).filter(c => c !== a[0]); if (d.n[srv]) delete d.n[srv][a[1].nm.toLowerCase()]; if (u.last === a[0]) delete u.last; ACC.put(d);
     try { localStorage.removeItem(ACC.ck(a[0])); } catch (er) {} gq('gConf').classList.remove('on'); gSel(); gToast(`${a[1].nm} 캐릭터를 삭제했어요`); });
-  setTimeout(gWarmAcc, 1500);
+  setTimeout(gWarmAcc, 1500); if (ONL) setInterval(gWaitTick, 15000);
   GATE.s = ACC.sess(); try { if (GATE.s && sessionStorage.getItem(ACC.sk)) { gShow('gTitle'); gq('gTitle').classList.add('form'); gResume(); } else gShow('gTitle'); } catch (e) { gShow('gTitle'); }
   if (!GFX.run) { GFX.run = true; requestAnimationFrame(gLoop); } }
 function pickChar() { return PAKP.then(pickChar0); }
@@ -7961,7 +7975,6 @@ pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'
   try { if (!NET && !DRAEN && S.px != null && isFinite(S.px) && isFinite(S.pz)) { P.x = S.px; P.z = S.pz; P.path = null; P.goal = null; P.target = null; } } catch (e) {}
   POSOK = 1; setInterval(() => { if (!document.hidden || LIV) save(); }, 4000); addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
   resize(); setInterval(releasePages, 5000); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) { AHEAD = 1; pageImg(s[0]); } AHEAD = 0; } paintButtons(); renderParty(); syncAuto(); log('하르벤 마을에 오신 것을 환영합니다.'); { const [x, z] = T2(P.x, P.z); ZN = ZONES.find(o => o.t(x, z)); $('zoneT').querySelector('em').textContent = ZN.n; $('zoneT').classList.toggle('war', !ZN.safe); SND.mood(ZN.mu || 'field', ZN.n); }
-  if (S.lv < 5 && ZN === ZONES[0]) { log('화면 왼쪽 아래로 가서 남쪽 문을 나가면 첫 사냥터 바람결 초원이에요.'); log('초원에서 「자동 전투」를 누르면 가까운 몬스터를 알아서 사냥해요.'); }
   hurry('fx/fx.webp'); hurry('', CHL[LK].dir);   /* the hero's other movements first of all: the village already stands there, softly, and one may be attacked at once */
   $('load').style.display = 'none'; requestAnimationFrame(frame); if (NET) netStart(); if (LIV && S.cid) { livStart(); bgInit(); }
   window.__town = MAP; window.__blocked = blocked;
