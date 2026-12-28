@@ -6,12 +6,12 @@ const assert = require('node:assert');
 const { Live } = require('../src/live');
 const { Party, RULES } = require('../src/party');
 const { Tickets } = require('../src/tickets');
-const { Terrain } = require('../src/terrain');
+const { ground } = require('./ground');
 const { Bucket } = require('../src/ratelimit');
 const { Ops } = require('../src/ops');
 const E = require('../src/econ');
 
-let TER = null; const ter = () => TER || (TER = new Terrain());
+const ter = ground;
 const FIELD = [-9504, 5544];
 function world() {
   const rows = {}, db = { char: cid => rows[cid] || null, saveChar: (acc, cid, d) => { rows[cid].data = JSON.stringify(d); rows[cid].lv = d.lv; return true; } };

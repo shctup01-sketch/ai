@@ -7,15 +7,18 @@ const fs = require('fs'), os = require('os'), path = require('path');
 const { Terrain } = require('../src/terrain'), { Wild } = require('../src/wild'), { Where, EDGE } = require('../src/where'), { Ops } = require('../src/ops'), { Tickets } = require('../src/tickets'), { GD } = require('../src/econ');
 
 let TER = null; const ter = () => { if (!TER) { TER = new Terrain(); while (TER.warm()); } return TER; };
+const { ground, root, FIELD, FLOOR } = require('./ground');
 const NOBODY = { cid: 'a', srv: 's1', pos: null, cash: 0, glv: 0 };
 
-test('every place of the world where a monster comes up counts', () => {
-  const T = ter(), W = new Where(undefined, T), w = new Wild(T, { salt: 's' }); let n = w.fixed.length; const no = [];
+test('every place of the world where a monster comes up counts, and no monster of the game is without a place', () => {
+  const T = ter(), W = new Where(undefined, T), w = new Wild(T, { salt: 's' }); let n = w.fixed.length; const no = [], live = new Set(w.fixed.map(s => GD.MT[s.type].name));
   for (const s of w.fixed) if (!W.ok(s.type, s.x, s.z)) no.push([s.type, s.x, s.z]);
   for (const k in T.world.blocks) { const [bi, bj] = k.split('_').map(Number);
-    for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) for (const s of w.cell(bi * 16 + i, bj * 16 + j).s) { n++; if (!W.ok(s.type, s.x, s.z)) no.push([s.type, s.x, s.z]); }
+    for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) for (const s of w.cell(bi * 16 + i, bj * 16 + j).s) { n++; live.add(GD.MT[s.type].name); if (!W.ok(s.type, s.x, s.z)) no.push([s.type, s.x, s.z]); }
     w.cells.clear(); }
   assert.ok(n > 10000, 'places looked at: ' + n); assert.deepEqual(no, []);
+  // a map that leaves one out takes it, and whatever only it drops, out of the game without a word (by name: some kinds of the old town share theirs with one of the open country)
+  assert.deepEqual([...new Set([...Object.keys(GD.DROP), ...Object.keys(GD.BOSSDROP)].filter(t => GD.MT[t]).map(t => GD.MT[t].name))].filter(q => !live.has(q)), []);
 });
 
 test('a zone counts to its edge and a little over it, whatever its size; beyond that it does not', () => {
@@ -30,9 +33,9 @@ test('a zone counts to its edge and a little over it, whatever its size; beyond 
 });
 
 test('far from where it lives nothing counts: other grounds, other floors, a boss away from its lair', () => {
-  const T = ter(), W = new Where(undefined, T), z = n => T.world.zones.find(q => q.n === n), land = n => T.world.portals.find(p => p.n === n).to;
-  assert.ok(W.ok('w70', ...z('드라엔 성채 폐허').c)); assert.ok(!W.ok('w70', ...z('바람결 초원').c)); assert.ok(!W.ok('w01', ...z('드라엔 성채 폐허').c)); assert.ok(!W.ok('w01', 60000, 60000));
-  assert.ok(W.ok('w10', ...land('고블린 동굴 2층'))); assert.ok(!W.ok('w10', ...land('고블린 동굴 1층')), 'it lives a floor below');
+  const T = ground(), W = new Where(path.join(root(), 'world/world.json'), T), far = [900, 900];
+  assert.ok(W.ok('rat', ...FIELD)); assert.ok(!W.ok('w31', ...FIELD)); assert.ok(W.ok('w31', ...far)); assert.ok(!W.ok('rat', ...far)); assert.ok(!W.ok('rat', 60000, 60000));
+  assert.ok(W.ok('w10', ...FLOOR[1])); assert.ok(!W.ok('w10', ...FLOOR[0]), 'it lives a floor below');
   const all = new Set(T.world.zones.flatMap(q => q.m || []));
   for (const [t, x, y] of GD.BOSS_AT) { assert.ok(W.ok(t, x, y), t); assert.ok(W.ok(t, x + 100, y), t); if (!all.has(t)) assert.ok(!W.ok(t, x + 400, y), t + ' far from its lair'); }
 });

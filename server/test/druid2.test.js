@@ -6,7 +6,7 @@ const { Db } = require('../src/db');
 const { Api } = require('../src/api');
 const { Live, SKNET } = require('../src/live');
 const { Tickets } = require('../src/tickets');
-const { Terrain } = require('../src/terrain');
+const { ground } = require('./ground');
 const { Bucket } = require('../src/ratelimit');
 const { Wild } = require('../src/wild');
 const E = require('../src/econ');
@@ -62,7 +62,7 @@ test('goods on a trade table are still in the bag, so they are carried over with
 });
 
 // ---- skills on friends
-let TER = null; const ter = () => TER || (TER = new Terrain()); const FIELD = [-9504, 5544];
+const ter = ground; const FIELD = [-9504, 5544];
 function world() {
   const rows = {}, db = { char: cid => rows[cid] || null, saveChar: () => true }, live = new Live({ cfg: {}, db, tickets: new Tickets(), terrain: ter() }); clearInterval(live.tickT); clearInterval(live.cntT); live.R = () => 0.5; live.gidOf = cid => rows[cid].gid || 0; let n = 0;
   const add = (ch, lv, o) => { o = o || {}; const R = live.realm('draen'), i = ++n, cid = 'c' + i, d = Object.assign({ lv, bag: [], skl: {}, eq: { wpn: { id: 'st_app', en: 0 } }, st: {}, _sv: {} }, o.d || {}); for (const k of o.skl || []) d.skl[k] = 1; rows[cid] = { cid, ch, lv, data: JSON.stringify(d), gid: o.gid };

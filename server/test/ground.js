@@ -8,7 +8,7 @@ const fs = require('fs'), os = require('os'), path = require('path'), zlib = req
 const { Terrain } = require('../src/terrain'), { GD } = require('../src/econ');
 const START = [-9.9, 3.96], FIELD = [-95.04, 55.44];
 const ZONES = [
-  { n: '첫 마을', k: 1, lv: 1, t: 1 }, { n: '첫 들', k: 0, lv: 1, t: 1, m: ['young', 'rat', 'hare'] }, { n: '먼 들', k: 0, lv: 31, t: 1, m: ['w31', 'w32', 'w33'] }, { n: '첫 성', k: 2, lv: 1, t: 1 },
+  { n: '첫 마을', k: 1, lv: 1, t: 1 }, { n: '첫 들', k: 0, lv: 1, t: 1, m: ['young', 'rat', 'hare'] }, { n: '먼 들', k: 0, lv: 31, t: 1, m: ['w01', 'w06', 'boar', 'w31', 'w32', 'w33'] }, { n: '첫 성', k: 2, lv: 1, t: 1 },
   { n: '먼 마을', k: 1, lv: 31, t: 1 }, { n: '굴 1층', k: 4, lv: 6, t: 0, m: ['w09', 'w08', 'w07'] }, { n: '굴 2층', k: 4, lv: 11, t: 0, m: ['w10', 'w11', 'w12'] } ];
 const TOWNS = [
   { n: '첫 마을', p: [-0.7, -4.9], s: START, t: 1, c: 0, npcs: [] }, { n: '첫 성', p: [300, -300], a: [300, -303], t: 1, c: 1, npcs: [] },

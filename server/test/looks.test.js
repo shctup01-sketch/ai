@@ -1,8 +1,8 @@
 'use strict';
 // What a debuff looks like to the others: the bits a monster's row carries (wild.js LK) and those of a player the monsters have put something on (ap.af).
 const test = require('node:test'), assert = require('node:assert');
-const { Terrain } = require('../src/terrain'), { Wild, LK } = require('../src/wild'), { Live } = require('../src/live'), { Tickets } = require('../src/tickets');
-let TER = null; const ter = () => TER || (TER = new Terrain());
+const { ground } = require('./ground'), { Wild, LK } = require('../src/wild'), { Live } = require('../src/live'), { Tickets } = require('../src/tickets');
+const ter = ground;
 const setup = () => { let t = 1e12; const W = new Wild(ter(), { now: () => t, R: () => 0.5, salt: 's' }), p = { cid: 'a', id: 1, x: -9504, z: 5544, fillT: 0, def: {} }; W.tick(0.1, [p]); const m = W.near(p).find(q => !q.T.boss && !q.T.dragon); m.hp = m.max = 1e6;
   return { W, p, m, bits: () => W.row(m)[8] >> 4, run: s => { for (let i = 0; i < Math.round(s * 10); i++) { t += 100; m.hp = 1e6; W.tick(0.1, [p]); } } }; };
 

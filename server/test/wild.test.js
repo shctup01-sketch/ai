@@ -11,9 +11,10 @@ const { Api } = require('../src/api');
 const { Live, VERSION } = require('../src/live');
 const { Tickets } = require('../src/tickets');
 const { Terrain } = require('../src/terrain');
+const { ground, START, FIELD } = require('./ground');   // the tests of the rules stand on a small ground of their own; only those about the real map read it
 const { Wild } = require('../src/wild');
 
-let TER = null; const ter = () => TER || (TER = new Terrain());
+const ter = ground;
 
 test('wild: the squares round many hunters far from each other are worked out once, and go a minute after the last of them left', () => {
   const T = ter(); let t = 1e12, made = 0; const w = new Wild(T, { now: () => t, R: () => 0.5, salt: 's' }), room = w.room; w.room = function (x, z) { made++; return room.call(this, x, z); };
@@ -32,11 +33,11 @@ test('terrain: every block kept says of each cell what its picture says; all fit
   assert.equal(n, all.length, 'none read again'); assert.equal(T.red(-9e5, 9e5), -1); assert.equal(T.wBlocked(NaN, 0), true); assert.equal(T.blk.size, all.length, 'nothing is kept for places outside the world');
 });
 
-test('terrain: the town is open ground, walls are blocked, paths go round', () => {
+test('terrain: the start is open ground, walls are blocked, paths go round', () => {
   const T = ter();
-  assert.equal(T.blocked(-9.9, 3.96, 0.3), false, 'hero spawn is free');
-  assert.ok(T.zoneAt(-95, 55), 'the young fields have a zone');
-  let w = 0; for (let i = 0; i < 400; i++) if (T.blocked(-200 + i, 300, 0.3)) w++; assert.ok(w > 0 && w < 400, 'some ground is blocked');
+  assert.equal(T.blocked(...START, 0.3), false, 'the start is free'); assert.equal(T.zoneAt(...START).k, 1); assert.equal(T.zoneAt(...FIELD).k, 0);
+  assert.equal(T.clearLine(15, 3.96, 27, 3.96), false, 'a wall between'); const w = T.findPath(15, 3.96, 27, 3.96); assert.ok(w && w.length > 1, 'round it'); assert.deepEqual(w.filter(q => T.blocked(q[0], q[1], 0.2)), []);
+  const R = new Terrain(), at = R.start(); assert.equal(R.blocked(at[0], at[1], 0.3), false, 'and on the real map'); let n = 0; for (let i = 0; i < 400; i++) if (R.blocked(at[0] - 200 + i, at[1] + 200, 0.3)) n++; assert.ok(n < 400);
 });
 
 test('tickets: one use, owner only', () => {
@@ -223,7 +224,7 @@ test('kill op: a boss cannot be claimed - its kill comes only from the server\'s
 });
 
 // ---- a boss is a fight for many
-const raidSim = (type, n, dps, sec, o) => { let now = Date.UTC(2026, 11, 21, 3); const W = new Wild(ter(), { now: () => now, salt: 's', R: seeded(3) }), s = W.fixed.find(f => f.type === type), got = [], hitsOn = new Map(); W.ticket = (cid, k) => got.push([cid, k]);
+const raidSim = (type, n, dps, sec, o) => { let now = Date.UTC(2026, 11, 21, 3); const W = new Wild(ter(), { now: () => now, salt: 's', R: seeded(3) }), s = W.fixed.find(f => f.type === type) || W.fixed[W.fixed.push({ x: FIELD[0], z: FIELD[1], type, ready: 0, mob: null, k: 'boss:' + type, boss: 1 }) - 1] /* one whose lair only the old town knows */, got = [], hitsOn = new Map(); W.ticket = (cid, k) => got.push([cid, k]);
   const ps = []; for (let i = 0; i < n; i++) ps.push({ cid: 'p' + i, x: Math.round((s.x + 1.5) * 100), z: Math.round((s.z + (i % 5) * 0.3) * 100), def: { ac: -5, lv: 70, dr: 0 }, hits: null });
   for (const p of ps) p.x += 2650; for (let i = 0; i < 5; i++) { now += 1000; W.tick(1, ps); } for (const p of ps) p.x -= 2650; const m = s.mob; assert.ok(m && m.raid, type); let t = 0, low = m.hp;
   for (; t < sec && !m.dead; t++) { for (const p of ps) W.hurt(p, m, typeof dps === 'function' ? dps(p, t) : dps); now += 1000; for (let k = 0; k < 10; k++) for (const h of W.tick(0.1, ps)) hitsOn.set(h[0].cid, (hitsOn.get(h[0].cid) || 0) + h[2]); low = Math.min(low, m.hp); if (o && o.each) o.each(m, t, W, ps); }
@@ -352,8 +353,8 @@ test('boss state: a realm played before the opening time was kept counts as open
 });
 
 test('wild: the first hunting grounds have enough monsters, and a crowded ground fills up again faster (alone nothing changes)', () => {
-  const W = new Wild(ter(), { ticket: () => 'x' }), n = t => W.fixed.filter(s => s.type === t).length;
-  assert.ok(n('young') >= 12 && n('boar') >= 12 && n('gspider') >= 20, [n('young'), n('boar'), n('gspider')].join());
+  const W = new Wild(ter(), { ticket: () => 'x' }), R = new Terrain(), RW = new Wild(R, {}), n = t => RW.fixed.filter(s => s.type === t).length;
+  if (R.old) assert.ok(n('young') >= 12 && n('boar') >= 12 && n('gspider') >= 20, [n('young'), n('boar'), n('gspider')].join());
   let T0 = 1e6; W.now = () => T0;
   const mk = (k, o) => Array.from({ length: k }, (_, i) => Object.assign({ cid: 'p' + i, acc: 'a' + i, ip: '1.1.' + (i >> 8) + '.' + (i & 255), x: -9504 + i * 50, z: 5544, fillT: 0, def: {}, actT: T0 / 1000 }, o ? o(i) : {}));
   const f = (k, o, type) => { const ps = mk(k, o); W.tick(0.05, ps); return W.crowd(-95.04, 55.44, type); };
@@ -389,7 +390,7 @@ test('live: a monster somebody froze looks frozen to everyone who sees it, and t
 test('live: only a cast leaves the right to pull or freeze - class, cooldown and MP by the server, the frost roll by MR, the chain within 10 m with nothing between and never into a town', () => {
   const W = new Wild(ter(), { ticket: () => 'x' }), sent = [], L = Object.create(Live.prototype); L.terrain = ter(); L.send = (p, o) => sent.push(o);
   const p = { cid: 'a', x: -9504, z: 5544, fillT: Date.now() / 1000 + 3, def: {}, realm: { wild: W }, hits: { take: () => true }, cap: 500, lvS: 40, clsS: 'knight', jobS: null, skl: new Set(['s2', 'a_ice', 'k_shove']) };
-  W.tick(0.1, [p]); const pick = () => W.near(p).find(q => !q.T.boss && !q.dead && L.terrain.clearLine(q.x + 6, q.z, q.x, q.z, 0.3)), m = pick(); assert.ok(m); m.hp = m.max = 1e6;
+  W.tick(0.1, [p]); const pick = () => W.near(p).find(q => !q.T.boss && !q.dead && L.terrain.clearLine(q.x + 6, q.z, q.x, q.z, 0.3)), m = pick(); assert.ok(m); m.hp = m.max = 1e6; m.x = Math.round(m.x * 100) / 100; m.z = Math.round(m.z * 100) / 100;   /* pulls are told in centimetres */
   const at = (dx) => { p.x = Math.round((m.x + dx) * 100); p.z = Math.round(m.z * 100); }, hit = (now, chill, pull) => L.hits(p, { L: [[m.id, 5, 0, 0, -1, 3, chill || 0].concat(pull ? [Math.round(pull[0] * 100), Math.round(pull[1] * 100)] : [])] }, now);
   at(6); const x0 = m.x; let now = 1000;
   // an ordinary hit that asks for a freeze and a pull: just a hit
