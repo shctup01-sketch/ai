@@ -167,7 +167,7 @@ class Live {
       const x = num(m.x, 1e8), z = num(m.z, 1e8); if (x == null || z == null) return;
       const jump = Math.hypot(x - p.x, z - p.z) > 2000; if (x !== p.x || z !== p.z) p.mvT = now; if (jump) p.fillT = now + 3;
       // a closed ground (Lv51 and above until the cap is raised): nobody walks, teleports or sends coordinates into it. One who is standing in it (saved there before it closed) goes to the first town
-      if (this.terrain && this.terrain.lockLv && p.id && this.terrain.locked(x / 100, z / 100)) { if (this.terrain.locked(p.x / 100, p.z / 100)) { const h = (this.terrain.world.towns[0] || {}).p || [0, 0]; p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); p.realm.place(p); } p.lockN = (p.lockN || 0) + 1; this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 }); return; }
+      if (this.terrain && this.terrain.lockLv && p.id && this.terrain.locked(x / 100, z / 100)) { if (this.terrain.locked(p.x / 100, p.z / 100)) { const h = this.terrain.home(); p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); p.realm.place(p); } p.lockN = (p.lockN || 0) + 1; this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 }); return; }
       // walks through walls and teleports nobody granted are refused and the client is put back (moveOk). Walking itself has a budget far above any pace the game
       // gives (MOVE_MAX): a client that hops from monster to monster is put back. Granted jumps (portals, scrolls, the mage's blink) are outside it
       if (this.terrain && p.realm.wild && p.id && (x !== p.x || z !== p.z)) { const d = Math.hypot(x - p.x, z - p.z) / 100; p.jumped = 0;
@@ -205,8 +205,8 @@ class Live {
   //    the market's gate and the market's way home;
   //  - the two moves a player asks for just before (tp): a mage's blink (up to 8 m, over a wall, onto open ground) and a
   //    teleport scroll (up to 40 m, onto open ground, only with one in the bag).
-  arrivals() { if (this.arr) return this.arr; const W = this.terrain.world, A = [], spawn = (this.terrain.town.spawn || {}).hero;
-    for (const T of W.towns || []) A.push(T.a || T.p); if (spawn) A.push(spawn); if (W.mkt && W.mkt.in) A.push(W.mkt.in);
+  arrivals() { if (this.arr) return this.arr; const W = this.terrain.world, A = [];
+    for (const T of W.towns || []) A.push(T.a || T.p); A.push(this.terrain.start()); if (W.mkt && W.mkt.in) A.push(W.mkt.in);
     const M = W.mkt; if (M) for (const q of W.portals || []) if (q.p[0] >= M.x0 && q.p[0] < M.x0 + (M.w || 256) && q.p[1] >= M.z0 && q.p[1] < M.z0 + (M.w || 256)) A.push(q.to);
     return (this.arr = A); }
   jumpOk(ox, oz, nx, nz) { const W = this.terrain.world, near = (a, x, z, r) => Math.hypot(a[0] - x, a[1] - z) <= r;
@@ -364,8 +364,8 @@ class Live {
     let lp = this.lastPos.get(row.cid), moved = false; if (!lp && this.posQ) { const r = this.posQ.get.get(row.cid); if (r) lp = [Number(r.x), Number(r.z)]; }
     if (this.terrain && !this.jumpOk(1e9, 1e9, p.x / 100, p.z / 100)) {
       if (lp) { if (Math.hypot(lp[0] - p.x, lp[1] - p.z) > 3000) { p.x = lp[0]; p.z = lp[1]; moved = true; } }
-      else { const h = (this.terrain.town.spawn || {}).hero || (this.terrain.world.towns[0] || {}).p || [0, 0]; p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); moved = true; } }
-    if (this.terrain && this.terrain.lockLv && this.terrain.locked(p.x / 100, p.z / 100)) { const h = (this.terrain.world.towns[0] || {}).p || [0, 0]; p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); moved = true; }   /* enters at a closed ground: the first town */
+      else { const h = this.terrain.start(); p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); moved = true; } }
+    if (this.terrain && this.terrain.lockLv && this.terrain.locked(p.x / 100, p.z / 100)) { const h = this.terrain.home(); p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); moved = true; }   /* enters at a closed ground: the first town */
     { p.morS = null; const c = this.capSet(p, row); p.def.lv = c.lv; p.capT = Date.now(); if (p.px) this.send(p, { t: 'px', on: 1, l: p.px.l }); }
     p.realm.ps.set(p.id, p); p.realm.place(p); this.byAcc.set(acc, p); this.byName.set(row.srv + ':' + row.nm.toLowerCase(), p); this.stats.joins++; if (this.rec) this.rec.sessStart(p.cid, row.srv, p.ip);
     this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0, rq: 1 }); if (moved) this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 });

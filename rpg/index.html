@@ -2888,7 +2888,7 @@ function vdTick() { const v = vdMine(); if (!v || NET || ONL) return; const now 
     log(`내 자판대에서 ${sold ? `물건 ${sold}건이 팔렸` : ''}${sold && got ? '고, ' : ''}${got ? `매입 ${got}건이 들어왔` : ''}습니다.`); toast('자판대 거래 성사!'); save(); if (dlgKind === 'vend') openDlg('vend'); } }
 function vdHist(v, t, g) { const H = v.h || (v.h = []); H.unshift({ t, g, d: Date.now() }); if (H.length > 30) H.length = 30; }
 // ---- install / extend with the 자판대 설치권 (used from the bag, or from the lot)
-function vdUse(id) { const it = IT[id]; if (!inMkt()) { toast('드라엔 시장에서 빈 자리를 골라 사용하세요'); log('자판대는 드라엔 시장의 빈 자리에 세울 수 있습니다. 하르벤 마을의 시장 안내인이 시장으로 데려다 줍니다.'); return; }
+function vdUse(id) { const it = IT[id]; if (!inMkt()) { toast('드라엔 시장에서 빈 자리를 골라 사용하세요'); log('자판대는 드라엔 시장의 빈 자리에 세울 수 있습니다. ' + WORLD.towns[0].n + '의 시장 안내인이 시장으로 데려다 줍니다.'); return; }
   const v = vdMine(); if (v && ONL) return vdGo('vdinst', { id }, r => { log(`자판대 영업 기간을 ${it.vd}일 늘렸습니다. (남은 기간 ${vdDays(r.vd)})`); toast('자판대 기간 연장!'); }); if (v) { vdTick(); take(id, 1); v.exp = Math.max(v.exp, Date.now()) + it.vd * DAY; v.t = Date.now(); const t = it.vt || 'm', ch = (v.tier || 'm') !== t; v.tier = t; log(`자판대 영업 기간을 ${it.vd}일 늘렸습니다.${ch ? ` 좌판을 ${VDT[t].n}으로 바꿨습니다.` : ''} (남은 기간 ${vdDays(v)})`); toast('자판대 기간 연장!'); save(); mktBuild(); return; }
   let best = -1, bd = 7; MKT.ents.forEach((e, i) => { if (e.vd) return; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < bd) { bd = d; best = i; } });
   if (best < 0) { toast('빈 자리 가까이에서 사용하세요 (바닥의 하얀 모서리 표시)'); return; } vdInstall(best, id); }
@@ -2900,10 +2900,11 @@ function vdRemove() { const v = vdMine(); if (!v) return; const back = v.sell.ma
   for (const o of back) if (!mkGive(o.b, o.n)) return toast('가방이 가득 차서 돌려받을 수 없어요. 가방을 비우고 다시 해 주세요');
   const g = (v.g || 0) + v.buy.reduce((a, o) => a + o.esc, 0); S.gold += g; delete S.vd; log(`자판대를 거두었습니다.${g ? ` 루엔 ${fmt(g)} 정산` : ''}${back.length ? ` · 물건 ${back.length}종 회수` : ''}`); save(); mktBuild(); $('modal').classList.remove('on'); }
 // ---- windows: the guide, a seller's stall, an empty lot, your own stall
+const mktOut = () => { const M = WORLD.mkt; return WORLD.portals.find(q => q.p[0] >= M.x0 && q.p[0] < M.x0 + (M.w || 256) && q.p[1] >= M.z0 && q.p[1] < M.z0 + (M.w || 256)); };   // the market's way home, and the town it leads to
 function mkguideHtml() { const here = inMkt(), v = vdMine();
   return `<h3>시장 안내인 로렌</h3><div class="vd-intro"><img src="${AV('icons/a_c_vend.webp')}" alt=""><p>${here ? '드라엔 시장에 잘 오셨습니다! 광장 곳곳의 상인 자판대를 누르면 물건을 사고팔 수 있어요. <b>자판대 설치권</b>이 있으면 바닥에 하얀 모서리로 표시된 빈 자리에 내 자판대를 세울 수 있답니다. 세워 두면 사냥하러 가거나 접속하지 않은 동안에도 알아서 팔고 사 둬요.' : '광장 가득 자판대가 늘어선 <b>드라엔 시장</b>으로 모셔다 드릴까요? 수많은 모험가가 물건을 사고팔고, 캐시 상점의 <b>자판대 설치권</b>으로 내 자판대를 세울 수도 있어요. 오가는 길은 무료입니다.'}</p></div>
     ${v ? `<div class="vd-mine">${cIco('c_vend')}<div><b>${esc(v.nm)}</b><small>${S.vd.lot + 1}번 자리 · ${vdOpen() ? '영업 중 · ' + vdDays(v) + ' 남음' : '영업 종료 (설치권으로 연장)'}${v.g ? ` · 정산 ${fmt(v.g)} 루엔` : ''}${v.got.length ? ` · 매입품 ${v.got.length}종` : ''}</small></div></div>` : ''}
-    <div class="row">${here ? `<button class="btn" data-a="vdgo_home">하르벤 마을로</button>${v ? '<button class="btn" data-a="vdgo_mine">내 자판대로 가기</button>' : ''}<button class="btn pri" data-a="vdcash">자판대 설치권 보기</button>` : `<button class="btn" data-a="close">다음에</button><button class="btn pri" data-a="vdgo_mkt">시장으로 이동</button>`}</div>`; }
+    <div class="row">${here ? `<button class="btn" data-a="vdgo_home">${mktOut().n}로</button>${v ? '<button class="btn" data-a="vdgo_mine">내 자판대로 가기</button>' : ''}<button class="btn pri" data-a="vdcash">자판대 설치권 보기</button>` : `<button class="btn" data-a="close">다음에</button><button class="btn pri" data-a="vdgo_mkt">시장으로 이동</button>`}</div>`; }
 function lotHtml(i) { vdSync(); const has = VDIDS.filter(id => have(id)), v = vdMine();
   const tiers = `<div class="vd-tiers">${['s', 'm', 'l'].map(t => { const T = VDT[t], id = 'c_vend_' + t; return `<div class="vd-tier t${t}">${cIco(t === 'm' ? 'c_vend' : id)}<b>${T.n}</b><small>판매 ${T.sell}칸 · 매입 ${T.buy}칸</small><em>${have(id) ? `보유 ${have(id)}장` : `${fmt(CSP['vend_' + t].pr)} 캐시`}</em></div>`; }).join('')}</div>`;
   return `<h3>${i + 1}번 자리 <small class="vd-sub">빈 자리</small></h3><div class="vd-intro"><img src="${AV('icons/a_c_vend.webp')}" alt=""><p>${v ? `이미 ${S.vd.lot + 1}번 자리에 자판대가 있어요. 자판대는 한 사람에 하나만 세울 수 있어요.` : has.length ? `이 자리에 자판대를 세울까요? 설치권 1장으로 ${IT[has[0]].vd}일 동안 영업해요. 크기가 클수록 더 화려하고 물건을 더 많이 올릴 수 있어요.` : '자판대를 세우려면 캐시 상점의 <b>자판대 설치권</b>이 필요해요. 크기가 클수록 더 화려하고 물건을 더 많이 올릴 수 있어요.'}</p></div>${v ? '' : tiers}
@@ -2961,7 +2962,7 @@ function vdAct(k) { const pe = $('vdPr'); if (pe) VD.sp = Math.max(1, Math.floor
   if (k === 'vdcash') { CASH.tab = 'conv'; return openDlg('cash'); }
   if (k.startsWith('vdgo_')) { const w = k.slice(5); $('modal').classList.remove('on');
     if (w === 'mkt') { const a = WORLD.mkt.in; return teleport(a[0], a[1], '드라엔 시장'); }
-    if (w === 'home') { const M = WORLD.mkt, p = WORLD.portals.find(q => q.p[0] >= M.x0 && q.p[0] < M.x0 + (M.w || 256) && q.p[1] >= M.z0 && q.p[1] < M.z0 + (M.w || 256)); return teleport(p.to[0], p.to[1], '하르벤 마을'); }
+    if (w === 'home') { const p = mktOut(); return teleport(p.to[0], p.to[1], p.n); }
     if (w === 'mine' && v) { const e = MKT.ents[v.lot]; if (e) { goTo(e.x, e.z + 1.9); log('내 자판대로 이동합니다.'); } return; } }
   if (k.startsWith('vdinst_')) { const [i, id] = k.slice(7).split(/_(.+)/); return vdInstall(+i, id); }
   if (k.startsWith('vdsb_')) { const [i, u] = k.slice(5).split('_').map(Number); VD.pop = { i, u, q: 1 }; return re(); }
@@ -3314,9 +3315,11 @@ function mobHover() { npcHover(); return MHV; }
 function hovOutline(im, sx0, sy0, sw, sh, dx, dy, dw, dh, rgb) { const pw = Math.ceil(dw * K) + 8, ph = Math.ceil(dh * K) + 8, oc = NHO || (NHO = document.createElement('canvas')); if (oc.width !== pw || oc.height !== ph) { oc.width = pw; oc.height = ph; } const ox = oc.getContext('2d', { willReadFrequently: true }); ox.globalCompositeOperation = 'source-over'; ox.clearRect(0, 0, pw, ph); ox.imageSmoothingEnabled = true; ox.drawImage(im, sx0, sy0, sw, sh, 4, 4, dw * K, dh * K);
   const id = ox.getImageData(0, 0, pw, ph), D = id.data; for (let i = 3; i < D.length; i += 4) { if (D[i] > 170 && D[i - 3] + D[i - 2] + D[i - 1] > 40) { D[i - 3] = rgb[0]; D[i - 2] = rgb[1]; D[i - 1] = rgb[2]; D[i] = 255; } else D[i] = 0; } ox.putImageData(id, 0, 0);
   const r = Math.max(1.5, K * 0.9), a0 = g.globalAlpha; g.globalAlpha = 0.9; for (let a = 0; a < 12; a++) g.drawImage(oc, dx + (Math.cos(a * Math.PI / 6) * r - 4) / K, dy + (Math.sin(a * Math.PI / 6) * r - 4) / K, pw / K, ph / K); g.globalAlpha = a0; }
+// where a new hero first stands and a fallen one wakes up: the first town's start (world.json: "s", else where one arrives there), which the server reads as well (terrain.js start)
+const startAt = () => { const T = WORLD && WORLD.towns[0]; return T ? T.s || T.a || T.p : MAP.spawn.hero; };
 function setup() {
-  if (MAP.spawn && NET) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; townNpcs(S2); if (WORLD) wNpcs(); return; }   // online: monsters come from the server
-  if (MAP.spawn) { const S2 = MAP.spawn; [P.x, P.z] = S2.hero; sfTown(S2); if (DRAEN) { P.x = -52; P.z = 58; mobs.push(spawnMob('draen', free([-40, 58]))); } for (const p of S2.scare || []) mobs.push(spawnScare(p)); if (WORLD) for (const T of WORLD.towns) for (const p of T.scare || []) mobs.push(spawnScare(p));
+  if (MAP.spawn && NET) { const S2 = MAP.spawn; [P.x, P.z] = startAt(); townNpcs(S2); if (WORLD) wNpcs(); return; }   // online: monsters come from the server
+  if (MAP.spawn) { const S2 = MAP.spawn; [P.x, P.z] = startAt(); sfTown(S2); if (DRAEN) { P.x = -52; P.z = 58; mobs.push(spawnMob('draen', free([-40, 58]))); } for (const p of S2.scare || []) mobs.push(spawnScare(p)); if (WORLD) for (const T of WORLD.towns) for (const p of T.scare || []) mobs.push(spawnScare(p));
     townNpcs(S2); if (WORLD) wNpcs(); return; }
   for (const h of [[6.2, 6.4], [9.4, 10.4], [13.2, 7.6], [16.6, 11.2], [18.4, 3.8], [11.6, 13.8], [3.8, 12.2], [14.5, 1.0]]) mobs.push(spawnWolf(free(h)));
   for (const p of [[-15.6, 7.0], [-11.4, 7.0], [-13.5, 10.2]]) mobs.push(spawnScare(p));
@@ -7170,7 +7173,7 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
 document.querySelector('.port').addEventListener('click', () => openDlg('char'));
 $('modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') closeDlg(); });
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
-$('revive').onclick = () => { if (NET) netSend({ t: 'rv' }); P.path = null; P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; if (MAP.spawn) [P.x, P.z] = MAP.spawn.hero; else { P.x = -1; P.z = -0.5; } P.anim = 'idle'; P.t = 0; P.goal = null; P.target = null; $('revive').style.display = 'none'; log('마을에서 부활했습니다.'); };
+$('revive').onclick = () => { if (NET) netSend({ t: 'rv' }); P.path = null; P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; if (MAP.spawn) [P.x, P.z] = startAt(); else { P.x = -1; P.z = -0.5; } P.anim = 'idle'; P.t = 0; P.goal = null; P.target = null; $('revive').style.display = 'none'; log('마을에서 부활했습니다.'); };
 
 // ================= input: joystick, taps, buttons =================
 const joy = { on: false, id: null, cx: 0, cy: 0, dx: 0, dy: 0 }, JR = 50;
@@ -8524,7 +8527,7 @@ pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'
   /* the old town's three files are asked for at once, as ever, but when the world turns out to do without that town nobody waits for them (a published build that has none does not even ask) */
   const wj = getJ('world/world.json').then(j => { WJ[0] = j; }).catch(() => {}), old = (p, f) => { const q = PAK && PAK.l && !PAK.l[p] ? Promise.reject(new Error('404 ' + p)) : f(p); q.catch(() => {}); return wj.then(() => WJ[0] && !WJ[0].old ? null : q); };
   return LD.all([old('town/town.json', getJ), old('town/grid.png', loadGrid), getJ('npcs/npcs.json').then(j => { NPD = j; return getJ('npcs/vend.json').then(v => { Object.assign(NPD, v); }).catch(() => {}); }).catch(() => {}), getJ('chars/weapons.json').then(j => { WPN = j; }).catch(() => {}).then(() => heroComp(1)), getJ('mobs/mobs.json').then(j => { MOB = j; }).catch(() => {}), loadImg('npc', 'npc.webp'), old('town/minimap.webp', p => loadImg('minimap', p)), wj, getJ('world/props.json').then(j => { WJ[1] = j; }).catch(() => {}), /* the list of letterings no longer holds up the page (a slow font server used to keep the whole game from starting); it is waited for here, 2.5 s at most as before */ document.fonts ? Promise.race([new Promise(r => { const l = $('gfont'); if (!l || l.media !== 'print') return r(); l.addEventListener('load', r); l.addEventListener('error', r); }).then(() => Promise.all([document.fonts.load('24px "Black Han Sans"'), document.fonts.load('800 14px "Nanum Myeongjo"'), document.fonts.load('700 14px "Cinzel"')])), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0]); }).then(([map]) => {
-  if (!map) { if (!WJ[1]) throw new Error('world/props.json'); OLDT = 0; const T = WJ[0].towns[0]; map = { W: 0, H: 0, tiles: { T: 512, list: [] }, spr: [], units: [], blds: [], grid: { Xmin: 0, Zmin: 0, CELLM: 0.25, GW: 0, GH: 0 }, spawn: { hero: T.a || T.p } }; GRID = new Uint8Array(1); }   /* no old town: an empty one, off which nothing is ever drawn or read */
+  if (!map) { if (!WJ[1]) throw new Error('world/props.json'); OLDT = 0; map = { W: 0, H: 0, tiles: { T: 512, list: [] }, spr: [], units: [], blds: [], grid: { Xmin: 0, Zmin: 0, CELLM: 0.25, GW: 0, GH: 0 }, spawn: {} }; GRID = new Uint8Array(1); }   /* no old town: an empty one, off which nothing is ever drawn or read */
   if (WJ[0] && WJ[0].view) Object.assign(map, WJ[0].view);   /* how the world is drawn (PPM pixels a metre, PITCH, X0 and TOP) is the world's own, no longer the old town's */
   GM = map.grid; map.col = []; map.river = []; map.rw = 0; map.bridge = { at: [0, 0], len: 0, w: 0 }; map.bridgeYaw = 0;
   // closed door: drawn just after the wall run it sits in

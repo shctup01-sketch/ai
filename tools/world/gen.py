@@ -68,7 +68,7 @@ if __name__ == '__main__':
             band = [byname[m[1]] for m in mondata.MON if (m[0] - 1) // 5 * 5 + 1 == z['lv']]; pick = sorted(band[:4], key=lambda q: hsh(i, int(q[1:])))[:3]; e['m'] = pick + ([band[4]] * 1 if z['floor'] == len([q for q in L.DUNGEONS if q[0] == z['dkey']][0][3]) - 1 else [])
         e['th'] = z['theme']; Z.append(e)
     g2 = lambda X, Z_: [round(v, 1) for v in togame(X, Z_)]
-    towns = [dict(n=T['name'], p=g2(T['X'], T['Z']), t=T['terr'], c=T.get('castle', 0), old=T.get('old', 0), npcs=[[q[0]] + g2(q[1], q[2]) for q in T['npcs']]) for T in R.towns]
+    towns = [dict(n=T['name'], p=g2(T['X'], T['Z']), t=T['terr'], c=T.get('castle', 0), old=T.get('old', 0), npcs=[[q[0]] + g2(q[1], q[2]) for q in T['npcs']]) for T in R.towns]; towns[0]['s'] = [-9.9, 3.96]   # s: where a new hero stands and a fallen one wakes up (the first town only)
     PT = []; byk = {}
     for d in DG: byk.setdefault(d['key'], []).append(d)
     for p in R.portals:

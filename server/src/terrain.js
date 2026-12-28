@@ -29,6 +29,9 @@ class Terrain {
       for (let q = 0; q <= n; q++) { const x = ax + (bx - ax) * q / n, z = az + (bz - az) * q / n; if (!inOld(x, z, -2)) continue; const ci = Math.floor((x - GM.Xmin) / GM.CELLM), cj = Math.floor((z - GM.Zmin) / GM.CELLM), R = 12;
         for (let dj = -R; dj <= R; dj++) for (let di = -R; di <= R; di++) if (di * di + dj * dj <= R * R && ci + di >= 0 && cj + dj >= 0 && ci + di < GM.GW && cj + dj < GM.GH) G[(cj + dj) * GM.GW + ci + di] = 0; } }
   }
+  // where one arrives in the first town, and where a new hero first stands and a fallen one wakes up ("s" of that town). The page reads the same: startAt
+  home() { const t = (this.world.towns || [])[0]; return t ? t.a || t.p : [0, 0]; }
+  start() { const t = (this.world.towns || [])[0]; return t && t.s || this.home(); }
   // one world block's red/green data (null where the world has no block): P: which pair a cell has, R and G: the pairs
   block(bi, bj) {
     if (bi === this.lbi && bj === this.lbj) return this.lb;   /* the same block as a moment ago */

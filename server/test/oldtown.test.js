@@ -19,3 +19,11 @@ test('how the world is drawn stands in world.json, and while the old town is the
   if (WORLD.old) { const t = JSON.parse(fs.readFileSync(path.join(RPG, 'town/town.json'), 'utf8')); for (const k in v) assert.equal(v[k], t[k], k); }
   assert.ok(new Terrain().world.towns.length);
 });
+
+test('a new hero, one who fell and one who leaves the market stand on free, safe ground of the first town, and page and server read the same place', () => {
+  const T = new Terrain(), page = fs.readFileSync(path.join(RPG, 'index.html'), 'utf8'), m = /\nconst startAt = (.*);\n/.exec(page.replace(/\r/g, '')); assert.ok(m, 'startAt');
+  const at = w => new Function('WORLD', 'MAP', `return (${m[1]})()`)(w, { spawn: { hero: [9, 9] } }), T0 = WORLD.towns[0];
+  assert.deepEqual(at(WORLD), T.start()); assert.deepEqual(at({ towns: [{ p: [1, 2], a: [3, 4] }] }), [3, 4]); assert.deepEqual(at({ towns: [{ p: [1, 2] }] }), [1, 2]); assert.deepEqual(ground().start(), START); assert.deepEqual(ground().home(), [-0.7, -4.9]);
+  const live = new Live({ cfg: {}, db: null, tickets: new Tickets(), terrain: T }); clearInterval(live.tickT); clearInterval(live.cntT); const M = WORLD.mkt, out = WORLD.portals.find(q => q.p[0] >= M.x0 && q.p[1] >= M.z0); assert.equal(out.n, T0.n);
+  for (const p of [T.start(), T.home(), out.to]) { assert.equal(T.blocked(p[0], p[1], 0.35), false, p.join()); assert.equal(live.inTown(p[0], p[1]), true, p.join()); assert.ok(live.jumpOk(1e9, 1e9, p[0], p[1]), p.join()); }
+});
