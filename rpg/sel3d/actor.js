@@ -10,7 +10,7 @@ const WALK = { knight_m: 1.56, knight_f: 1.61, archer_m: 1.65, archer_f: 1.71, m
 
 // how they carry themselves at rest, laid over the idle motion only (never over a blow): turn: the body, so that the weapon stands beside it and not before face and chest; look: the head back to the
 // one who watches; up: the chin; curl: the fingers of the empty hand, loosely bent. Radians
-const REST = { knight_m: { up: 0.16 }, archer_m: { turn: 0.72, look: -0.52, up: 0.05 }, archer_f: { turn: 0.72, look: -0.52, up: 0.08 }, mage_m: { turn: 0.5, look: -0.36 }, druid_m: { turn: 0.5, look: -0.36 } };
+const REST = { knight_m: { up: 0.16 }, archer_m: { turn: 0.72, look: -0.52, up: 0.05 }, archer_f: { turn: 0.72, look: -0.52, up: 0.08 }, mage_m: { turn: 0.5, look: -0.36 }, druid_m: { turn: 0.5, look: -0.36 }, druid_f: { turn: 0.5, look: -0.36 } };
 
 const NOISE = `float dH(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); } float dN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
   return mix(mix(mix(dH(i), dH(i+vec3(1,0,0)), f.x), mix(dH(i+vec3(0,1,0)), dH(i+vec3(1,1,0)), f.x), f.y), mix(mix(dH(i+vec3(0,0,1)), dH(i+vec3(1,0,1)), f.x), mix(dH(i+vec3(0,1,1)), dH(i+vec3(1,1,1)), f.x), f.y), f.z); }`;
