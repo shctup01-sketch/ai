@@ -1,0 +1,59 @@
+# Where the ground is worn and where it is green (GROUND.md, "밑그림"): one number for every metre, told from what lies there - roads and clearings wear it, water keeps it green and dark,
+# the foot of a cliff is damp - over wide stands of grass and of bare ground. The floors are a chain (grass, thin grass, worn, earth) cut from that one number, and it may
+# only change so fast: grass never meets bare earth without what lies between them.
+import numpy as np
+
+S = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+
+
+def noise(h, w, m, seed, o=3, at=(0, 0)):    # places, not a picture: lumps about m metres across, turned so that nothing runs along the screen. The same place gives the same number in every region
+    a, z = np.zeros((h, w)), 0.0; y, x = np.mgrid[0:h, 0:w]; x = x + at[0]; y = y + at[1]
+    for k in range(o):
+        t = 0.6 + 1.1 * k + seed * 0.37; s = m / 2 ** k; u, v = (x * np.cos(t) - y * np.sin(t)) / s, (x * np.sin(t) + y * np.cos(t)) / s; i, j = np.floor(u).astype(np.int64), np.floor(v).astype(np.int64); fu, fv = u - i, v - j
+        fu, fv = fu ** 3 * (fu * (fu * 6 - 15) + 10), fv ** 3 * (fv * (fv * 6 - 15) + 10)
+
+        def g(p, q, k=k):
+            n = ((p * 374761393 + q * 668265263 + (seed * 31 + k) * 1274126177) & 0xffffffff).astype(np.uint64); n = ((n ^ (n >> np.uint64(13))) * np.uint64(1274126177)) & np.uint64(0xffffffff); return ((n ^ (n >> np.uint64(16))) & np.uint64(0xffff)).astype(float) / 65535
+        a += ((g(i, j) * (1 - fu) + g(i + 1, j) * fu) * (1 - fv) + (g(i, j + 1) * (1 - fu) + g(i + 1, j + 1) * fu) * fv) / 2 ** k; z += 1 / 2 ** k
+    return a / z
+
+
+def dist(h, w, at, pts, closed=False):       # metres to a line; inside a closed one: less than nothing
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32); x += at[0]; y += at[1]; d = np.full((h, w), 1e9, np.float32); c = np.zeros((h, w), bool); P = [tuple(p) for p in pts] + ([tuple(pts[0])] if closed else [])
+    for (ax, az), (bx, bz) in zip(P, P[1:]):
+        L = max(1e-6, (bx - ax) ** 2 + (bz - az) ** 2); t = np.clip(((x - ax) * (bx - ax) + (y - az) * (bz - az)) / L, 0, 1); d = np.minimum(d, np.hypot(x - ax - t * (bx - ax), y - az - t * (bz - az)))
+        if closed and az != bz: c ^= ((az > y) != (bz > y)) & (x < (bx - ax) * (y - az) / (bz - az) + ax)
+    return np.where(c, -d, d) if closed else d
+
+
+def slow(v, seed, at):                       # no step of the chain in less than 2 to 5 m: what rises faster is held back from its lower side
+    h, w = v.shape; s = 1 / (2 + 3 * noise(h, w, 9, seed + 90, 2, at)); v = v.copy()
+    for _ in range(24):
+        o = v.copy()
+        for ax in (0, 1):
+            for d in (1, -1):
+                r = np.roll(v, d, ax); e = [slice(None)] * 2; e[ax] = 0 if d == 1 else -1; r[tuple(e)] = 1e9; v = np.minimum(v, r + s)
+        if np.abs(o - v).max() < 1e-3: break
+    return v
+
+
+def plan(C, w, h, at):
+    """0 = grass .. 3 = earth for every metre, and the wide light and dark of the ground (1 = as it is), red, green, blue"""
+    e = 24; w += 2 * e; h += 2 * e; at = (at[0] - e, at[1] - e)      # worked out wider than asked and cut: the neighbour region tells the same for the shared edge
+    sd = C.get('씨', 1); N = lambda m, k, o=3: noise(h, w, m, sd * 100 + k, o, at)
+    big = 0.72 * N(110, 1, 2) + 0.28 * N(55, 2, 2); g = C.get('풀 몫', 0.5)                # wide stands: a whole screen of grass, a whole screen of worn ground
+    q = np.interp(big, [0.25, 0.25 + 0.38 * g, 0.40 + 0.38 * g, 0.72], [-0.9, 0.2, 1.7, 3.3])
+    v = q + 1.0 * (N(2.6, 3, 2) - 0.5) + 0.7 * (N(9, 4, 2) - 0.5)
+    v += 1.9 * S(0.70, 0.80, N(4.5, 5, 1)) * S(0.45, 0.6, N(40, 6, 2)) - 1.7 * S(0.72, 0.82, N(4, 7, 1)) * S(0.5, 0.62, N(35, 8, 2))      # here and there a small bare spot, or a tuft that held on
+    r = N(6, 9, 3) - 0.5; wet = np.zeros((h, w))
+    for o in C.get('숲', []): d = np.hypot(np.mgrid[0:h, 0:w][1] + at[0] - o['x'], np.mgrid[0:h, 0:w][0] + at[1] - o['z']); k = S(o['반지름'] * 1.15, o['반지름'] * 0.5, d + 3 * r); v = v * (1 - k) + k * (1.4 + 1.2 * r)
+    for o in C.get('물', []): d = dist(h, w, at, o['점'], o.get('닫힘', 1)); k = S(14, 5, d + 7 * r); v = v * (1 - k) + k * (0.1 + 1.1 * r); wet = np.maximum(wet, S(9, 1, d + 4 * r))
+    for o in C.get('벼랑', []): d = dist(h, w, at, o['점']); k = S(9, 3, d + 5 * r); v = v * (1 - k) + k * np.maximum(v, 1.7 + 1.5 * r); wet = np.maximum(wet, 0.8 * S(6, 1, d + 3 * r))
+    for o in C.get('빈터', []): d = np.hypot(np.mgrid[0:h, 0:w][1] + at[0] - o['x'], np.mgrid[0:h, 0:w][0] + at[1] - o['z']); v = np.maximum(v, o.get('닳음', 3.2) - 3.2 * S(o['반지름'] * 0.7, o['반지름'] * 0.7 + 11, d + 6 * r))
+    for o in C.get('길', []): d = dist(h, w, at, o['점']); hw = o.get('폭', 4) / 2; f = 6 + 9 * N(30, 10, 2); v = np.maximum(v, o.get('닳음', 3.3) - 3.4 * S(hw, hw + f, d + 2.4 * r))
+    lum = 1 + C.get('빛깔', 1) * (0.30 * (N(85, 11, 2) - 0.5) + 0.16 * (N(42, 12, 2) - 0.5)); lum = lum * (1 - 0.24 * wet); warm = 0.10 * C.get('빛깔', 1) * (N(70, 13, 2) - 0.5)
+    return slow(np.clip(v, -0.6, 3.4), sd, at)[e:-e, e:-e], np.dstack([lum * (1 + warm), lum, lum * (1 - warm)])[e:-e, e:-e]
+
+
+def chain(v, n):                             # the amounts of the 2nd, 3rd and 4th floor, laid from the most worn (the bottom) to the greenest
+    return np.dstack([S(k + 0.5 + 0.62, k + 0.5 - 0.62, v) if k >= 0 else np.zeros(v.shape) for k in range(n - 2, n - 5, -1)])

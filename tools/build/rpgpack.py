@@ -5,7 +5,7 @@
 
 Two things a returning player pays for on every update, and a first visit on every map edge:
 1. Many small requests. Files that are always fetched together are joined into one pack (raw bytes back to back, no header):
-     world/g_K.webp d_K.png o_K.bin -> world/b_K.pak       (a 256 m block of the map or a dungeon floor: 3 -> 1)
+     world/g_K.webp d_K.png o_K.bin -> world/b_K.pak       (a 256 m block of the map or a dungeon floor: 3 -> 1; mixed ground: x_K, t_K for g_K)
      world/m_*.webp                 -> world/m.pak         (the ground materials of the open country: 8 -> 1)
      chars/<id>/0..6.webp, w_<it>_0..6.webp -> chars/<id>/b.pak, w_<it>_.pak (a hero's body sheets; each worn item's layers: 0, standing, which
                                      everybody near is waited for with) and bx1.pak, w_<it>_x1.pak ... (the rest, a movement each)
@@ -33,9 +33,9 @@ except Exception as e: print('::warning::comments stay in: %s' % e)
 
 W = os.path.join(ROOT, 'world')
 for f in sorted(os.listdir(W)):
-    m = re.fullmatch(r'g_(-?\d+_-?\d+)\.webp', f)
+    m = re.fullmatch(r'd_(-?\d+_-?\d+)\.png', f)
     if not m: continue
-    k = m.group(1); fs = ['world/g_%s.webp' % k, 'world/d_%s.png' % k, 'world/o_%s.bin' % k]
+    k = m.group(1); fs = ['world/g_%s.webp' % k, 'world/x_%s.webp' % k, 'world/t_%s.webp' % k, 'world/d_%s.png' % k, 'world/o_%s.bin' % k]
     groups['world/b_%s.pak' % k] = [x for x in fs if os.path.exists(os.path.join(ROOT, x))]
 # the ground materials: those of the open country (MAT0 in index.html) open the game, the others are asked for when a block of ground wants one of them
 MAT0 = ('soil', 'grass', 'sand', 'rock', 'water', 'farm', 'swamp', 'litter')
@@ -44,7 +44,7 @@ groups['world/m.pak'] = ['world/m_%s.webp' % n for n in MAT0 if os.path.exists(o
 # which prop atlas pages (world/p<i>.webp) the map uses: o_K.bin lists the props a block holds, props.json the page each prop is on
 P = json.load(open(os.path.join(W, 'props.json'))); WPS = list(P['props'].values())
 def pgs(p):
-    s = {p['s'][0]}
+    s = set() if p.get('im') else {p['s'][0]}      # a picture of its own file (world/q_*) is on no page
     if p.get('sh'): s.add(p['sh'][0])
     for n in p.get('an') or []:
         if n in P['props']: s.add(P['props'][n]['s'][0])
