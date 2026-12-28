@@ -105,7 +105,7 @@ class Ops {
   op_sell(d, a) {
     const c = String(a.c || ''); let id, b = null, max;
     if (c.startsWith('c_')) { id = c.slice(2); if (!CNT[id]) return { err: 'bad_cell' }; max = E.cGet(d, id); }
-    else { b = (d.bag || [])[int(c.slice(1))]; if (!b || !IT[b.id] || (a.id && a.id !== b.id)) return { err: 'bad_cell' }; id = b.id; max = IT[id].st ? int(b.n) || 1 : 1; }
+    else { b = /^b\d+$/.test(c) ? (d.bag || [])[+c.slice(1)] : null;   /* + : int() takes a number and made every cell the first one */ if (!b || !IT[b.id] || (a.id && a.id !== b.id)) return { err: 'bad_cell' }; id = b.id; max = IT[id].st ? int(b.n) || 1 : 1; }
     const n = int(a.n) ? Math.min(int(a.n), max) : max, it = IT[id]; if (n <= 0) return { err: 'none' };
     if (b) { if (int(b.n) > n) b.n = int(b.n) - n; else d.bag.splice(d.bag.indexOf(b), 1); } else E.cSet(d, id, max - n);
     const g = a.sell ? int(it.sv) * n : 0; d.gold = int(d.gold) + g; return { r: { id, n, gold: g } };
@@ -119,6 +119,14 @@ class Ops {
     const p = n < it.safe ? 1 : Math.max(0.1, 0.55 - (n - it.safe) * 0.12), R = this.R;
     if (R() < p) { e.en = n + 1; return { r: { ok: 1, en: n + 1 } }; }
     delete d.eq[s]; return { r: { ok: 0, gone: 1 } };
+  }
+
+  // ---- 마법 부여: a mage's spell book of the bag into a knight's sword, worn (w 'eq') or in the bag (w 'b<index>'); id, en and mg say which sword the player saw there. The book is used up, a spell already on the sword gives way
+  op_imbue(d, a) {
+    const c = String(a.w || ''), w = c === 'eq' ? d.eq && d.eq.wpn : /^b\d+$/.test(c) ? (d.bag || [])[+c.slice(1)] : null, sid = a.s;
+    if (!w || w.id !== a.id || int(w.en) !== int(a.en) || (w.mg || '') !== (a.mg || '') || !E.imbOk(IT[w.id])) return { err: 'bad_cell' };
+    if (!E.IMB.includes(sid)) return { err: 'bad_item' }; if (!E.take(d, 'bk_mage_' + sid, 1)) return { err: 'mats' };
+    w.mg = sid; return { r: { w: c === 'eq' ? c : 'b' + d.bag.indexOf(w), id: w.id, mg: sid } };
   }
 
   // ---- crafting: the recipe's materials and fee for its result (cf: the hero's craft discount, at most 30%)
