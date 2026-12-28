@@ -18,15 +18,15 @@ def save(f, j):
     with open(f, 'w', encoding='utf8', newline='') as h: json.dump(j, h, ensure_ascii=False, separators=(',', ':'))
 
 
-def ground(g, c=None):                       # a hunting ground as the game's zone: a monster named n times is met n times as often
-    m = [k for k, n in g['몬스터'].items() for _ in range(n)]; return {'n': g['이름'], 'k': 0, 'lv': g['lv'], 't': g['영지'], 'm': m, 'th': g['분위기'], **({'c': c} if c else {}), **{k: g[k] for k in ('mo', 'cr') if k in g}}
+def ground(g, L, c=None):                       # a hunting ground as the game's zone: a monster named n times is met n times as often
+    m = [k for k, n in g['몬스터'].items() for _ in range(n)]; return {'n': g['이름'], 'k': 0, 'lv': g['lv'], 't': g['영지'], 'm': m, 'th': g['분위기'], **({'light': L} if L else {}), **({'c': c} if c else {}), **{k: g[k] for k in ('mo', 'cr') if k in g}}
 
 
 def monsters(J, W):
     WJ = load(f'{W}/world.json'); at = {z['n']: i for i, z in enumerate(WJ['zones']) if z['n']}; n = 0
     for g in J['사냥터']:
         if g['이름'] not in at: sys.exit(f"{g['이름']}: 이 세상에 없는 사냥터입니다. 먼저 섬을 지으세요")
-        i = at[g['이름']]; z = ground(g, WJ['zones'][i].get('c')); n += z != WJ['zones'][i]; WJ['zones'][i] = z
+        i = at[g['이름']]; z = ground(g, WJ['zones'][i].get('light'), WJ['zones'][i].get('c')); n += z != WJ['zones'][i]; WJ['zones'][i] = z
     check(J, WJ); save(f'{W}/world.json', WJ); print(f'사냥터 {n}곳의 몬스터를 바꿨습니다. 땅 그림은 그대로입니다')
 
 
@@ -126,7 +126,7 @@ def main():
     for i, n in enumerate(RN):
         G = [g for g in J['사냥터'] if g['지역'] == n]; j, k = np.nonzero(g8 & (r8 == i)); o, C = split(k, j, len(G)); C = C * 8 + 4 + np.array(at); d = np.array([[np.hypot(*(c - g['어림 자리'])) for c in C] for g in G]); pick = min(itertools.permutations(range(len(G))), key=lambda p: sum(d[a, b] ** 2 for a, b in enumerate(p)))
         for a, b in enumerate(pick):
-            q = len(Z) + 1; s = o == b; own[j[s], k[s]] = q; pj, pk = j[s], k[s]; e = ((pj - pj.mean()) ** 2 + (pk - pk.mean()) ** 2).argmin(); Z.append(ground(G[a], [int(pk[e] * 8 + 4 + at[0]), int(pj[e] * 8 + 4 + at[1])])); ha[G[a]['이름']] = [n, d[a, b]]
+            q = len(Z) + 1; s = o == b; own[j[s], k[s]] = q; pj, pk = j[s], k[s]; e = ((pj - pj.mean()) ** 2 + (pk - pk.mean()) ** 2).argmin(); Z.append(ground(G[a], J.get('들의 빛'), [int(pk[e] * 8 + 4 + at[0]), int(pj[e] * 8 + 4 + at[1])])); ha[G[a]['이름']] = [n, d[a, b]]
     zone = np.zeros((h + 1, w + 1), np.uint8)
     for i in range(len(RN)):                 # what nobody walks on belongs to the ground beside it, but never over the border of a region: a wall there has the strong ones on its own side only
         o = np.where(r8 == i, own, 255); m = reg == i
@@ -137,8 +137,8 @@ def main():
             o = q
         zone[m] = near(o, 8)[m]
     zone[near(sea.astype(np.uint8), 4) > 0] = 0
-    for t in J['마을']: Z.append({'n': t['이름'], 'k': 1, 'lv': 0, 't': t['영지'], 'th': t['분위기'], 'c': [round(v) for v in t['자리']]}); s = box(t['자리'], t['반지름'] + 8); m = town[s] & (np.hypot(x[s] + at[0] - t['자리'][0], y[s] + at[1] - t['자리'][1]) < t['반지름'] + 12); zone[s] = np.where(m, len(Z), zone[s]); clear.append({'x': t['자리'][0], 'z': t['자리'][1], '반지름': round(t['반지름'] * 0.45)})
-    for c, m in zip(J['성'], poly): Z.append({'n': c['이름'] if '이름' in c else c['n'], 'k': 2, 'lv': 0, 't': c['영지'], 'th': c['분위기'], 'c': [round(v) for v in c['자리']]}); zone[m] = len(Z); clear.append({'x': c['자리'][0], 'z': c['자리'][1], '반지름': 45})
+    for t in J['마을']: Z.append({'n': t['이름'], 'k': 1, 'lv': 0, 't': t['영지'], 'th': t['분위기'], **({'light': J['들의 빛']} if '들의 빛' in J else {}), 'c': [round(v) for v in t['자리']]}); s = box(t['자리'], t['반지름'] + 8); m = town[s] & (np.hypot(x[s] + at[0] - t['자리'][0], y[s] + at[1] - t['자리'][1]) < t['반지름'] + 12); zone[s] = np.where(m, len(Z), zone[s]); clear.append({'x': t['자리'][0], 'z': t['자리'][1], '반지름': round(t['반지름'] * 0.45)})
+    for c, m in zip(J['성'], poly): Z.append({'n': c['이름'] if '이름' in c else c['n'], 'k': 2, 'lv': 0, 't': c['영지'], 'th': c['분위기'], **({'light': J['들의 빛']} if '들의 빛' in J else {}), 'c': [round(v) for v in c['자리']]}); zone[m] = len(Z); clear.append({'x': c['자리'][0], 'z': c['자리'][1], '반지름': 45})
     for b in J['들판 보스 자리']: clear.append({'x': b['자리'][0], 'z': b['자리'][1], '반지름': b['반지름']})
     for d in J['던전 입구']: clear.append({'x': d['자리'][0], 'z': d['자리'][1], '반지름': 12})
     for c in clear: s = box((c['x'], c['z']), c['반지름']); m = np.hypot(x[s] + at[0] - c['x'], y[s] + at[1] - c['z']) < c['반지름']; rock[s] &= ~m | wall[s]; water[s] &= ~m | (near(wat, 4)[s] == 3)
