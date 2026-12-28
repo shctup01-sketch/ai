@@ -376,7 +376,7 @@ test('wild: a ground can say in its data that it holds more monsters (mo), and t
   const n = sites(undefined), more = sites(1.5) / n; assert.ok(n > 50); assert.equal(sites(1), n); assert.ok(more > 1.3 && more < 1.7, String(more));
   let cr = 0; const W = new Wild(Object.assign(Object.create(T), { zoneAt: x => ({ n: 'x', k: 0, m: ['crow'], cr: x < 0 ? cr : 0 }) }), {}), el = Object.keys(E.MT).find(t => E.MT[t].elite); W.now = () => 1e6;
   W.tick(0.05, Array.from({ length: 10 }, (_, i) => ({ cid: 'p' + i, acc: 'a' + i, x: -9504 + i * 50, z: 5544, fillT: 0, def: {}, actT: 1e3 })));
-  assert.equal(W.crowd(-95.04, 55.44, 'crow'), 1); cr = 1; assert.ok(W.crowd(-95.04, 55.44, 'crow') < 0.3); assert.equal(W.crowd(-95.04, 55.44, el), 1, 'not the strong ones');
+  assert.equal(W.crowd(-95.04, 55.44, 'crow'), 1); cr = 1; assert.equal(W.crowd(300, 300, 'crow', { x: -5, z: 0 }), 1, 'alone it is no faster'); assert.ok(W.crowd(-95.04, 55.44, 'crow') < 0.3); assert.equal(W.crowd(-95.04, 55.44, el), 1, 'not the strong ones');
   assert.equal(W.crowd(-95.04, 55.44, 'crow', { x: 5, z: 0 }), 1, 'where it was born counts, not where it fell');
 });
 
