@@ -39,6 +39,11 @@ test('taunt: a monster that is after a teammate turns on the knight, and stays o
   F.run(1); F.hit(F.mate, m, 5, 0); assert.equal(m.tgt, pet, 'when the six seconds are over the ordinary rules hold again');
 });
 
+test('taunt: the skill\'s own text says what it does - once turned, a monster goes on after the knight past the six seconds, though a teammate strikes it', () => {
+  const F = field(), m = F.M[0]; F.at(F.mate, m, 1); F.hit(F.mate, m, 50); F.at(F.k, m, 4); F.L.cast(F.k, 'k_taunt', F.K.t); for (let i = 0; i < 15; i++) { F.run(1); F.hit(F.mate, m, 5); assert.equal(m.tgt, F.k, `after ${i + 1} s`); }
+  const d = /id: 'k_taunt'.*? d: '([^']+)'/.exec(require('fs').readFileSync(require('path').join(__dirname, '../../rpg/index.html'), 'utf8'))[1]; assert.match(d, /계속 쫓아온다/); assert.doesNotMatch(d, /6초간/);
+});
+
 test('taunt: it reaches six metres round the knight, wakes the calm ones too, and leaves the rest alone', () => {
   const F = field(), [a, b, c] = F.M; b.x = a.x + 5; b.z = a.z; c.x = a.x - 9; c.z = a.z; F.W.mg = null;
   for (const m of [a, c]) { F.at(F.mate, m, 1); F.hit(F.mate, m, 50); } assert.notEqual(b.st, 'chase');
