@@ -134,6 +134,7 @@ function guard(prev, next, cash) {
     if (ps[id] || (s && s.src === 'base' && (!s.job || s.job === next.job)) || (s && s.gift && next.job === 'd' && (SKG[cls] || []).includes(id)) || (s && s.bk && (!s.job || s.job === next.job) && used[s.bk] > 0 && (used[s.bk]--, 1))) out[id] = 1;   /* a book of the other path (ranger / druid) teaches nothing */
     else fixed.push('skl:' + id); }
   for (const s of skOf(cls)) if ((s.src === 'base' || s.gift && next.job === 'd') && (!s.job || s.job === next.job)) out[s.id] = 1;   /* a given skill is had from the start: skills have no level */
+  for (const id in ps) if (ps[id] && !out[id] && skOf(cls).some(s => s.id === id)) { out[id] = 1; fixed.push('skl:' + id); }   /* what was learned stays learned: an older save, from a device left open, does not know of a book read since - and the book is gone */
   next.skl = out;
   // the spells on the swords; a book that went away for a refused one (a page from before op imbue wrote the mark itself) is given back
   for (const m of guardMg(prev, next, fixed)) { const k = 'bk_mage_' + m; if (used[k] > 0) { used[k]--; give(next, k, 1); } }
