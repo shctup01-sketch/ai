@@ -410,6 +410,21 @@
   SND.play = (name, x, z, a) => { if (!A || document.hidden || !pref.sfx || !FX[name]) return; const tn = performance.now();
     if (tn - RL.t0 > 80) { RL.t0 = tn; RL.all = 0; } if (RL.all >= 14) return; if (tn - (RL.t[name] || 0) > 80) { RL.t[name] = tn; RL.n[name] = 0; } if (RL.n[name] >= 3) return;
     const o = near(x, z); if (o.v <= 0.01) return; RL.n[name]++; RL.all++; return FX[name](o, a); };
+  // ---------- each monster's own voice: snd/mob/<sheet id of mobs.json>/<kind><n>.mp3 ----------
+  // kinds: a noticing the hero, k attack, h hurt, d death; the black dragon also c claw, t tail, b breath, s roar. The attack and death files start with
+  // the animation: the blow and the falling body are already in their place inside them, so they are not pitched up or down as other samples are.
+  // SND.mobNeed(id) fetches a kind's files (a pack of ten, about 180 KB) when one is near; they are let go 90 s after the last call.
+  // Four files at a time at most, the attacks first: a hero who runs into a field of many kinds must not hold up its pictures.
+  let moR = 0; const MOQ = [], moGo = () => { while (moR < 4 && MOQ.length) { const [o, k, f] = MOQ.shift(); if (o.out) continue; moR++; snd(f).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { (o.b[k] = o.b[k] || []).push(b); }).catch(() => { o.bad = performance.now(); }).then(() => { moR--; moGo(); }); } };
+  const MOV = {}, MOVN = { k: 3, h: 3, d: 2, a: 2 }, MOVD = { ...MOVN, c: 2, t: 2, b: 2, s: 2 }, MOVV = 0.8, MOVG = {};
+  SND.mobNeed = id => { if (!A || !pref.sfx) return; const t = performance.now(); let o = MOV[id];
+    if (!o) { o = MOV[id] = { at: t, b: {}, last: {} }; const N = id === 'draen' ? MOVD : MOVN; for (const k in N) for (let i = 1; i <= N[k]; i++) MOQ.push([o, k, 'snd/mob/' + id + '/' + k + i + '.mp3']); moGo(); }
+    o.at = t; for (const k in MOV) if (t - MOV[k].at > 90000 || MOV[k].bad && t - MOV[k].bad > 20000) { MOV[k].out = 1; delete MOV[k]; } };
+  // -> false if that voice is not here (yet): the caller plays the old common sound instead. true also when it is left out in a crowd
+  SND.mob = (id, k, x, z) => { if (!A || document.hidden || !pref.sfx) return true; const o = MOV[id], L = o && o.b[k]; if (!L || !L.length) return false;
+    const p = near(x, z), t = performance.now(), gap = k === 'a' ? 900 : k === 'h' ? 90 : 60; if (p.v <= 0.01) return true; const g = MOVG[k] || (MOVG[k] = []); while (g.length && t - g[0] > 500) g.shift(); if (g.length >= 4 || g.length && t - g[g.length - 1] < gap || k === 'a' && t - (MOVG.at || -9e3) < gap) return true; g.push(t); if (k === 'a') MOVG.at = t;
+    let b = pick(L); if (L.length > 1 && b === o.last[k]) b = L[(L.indexOf(b) + 1) % L.length]; o.last[k] = b;   // never the same take twice running
+    const src = A.createBufferSource(); src.buffer = b; if (k === 'a' || k === 'h') src.playbackRate.value = rnd(0.97, 1.03); const c = chain(SFX, p.pan, 0.1); c.gain.value = MOVV * p.v; src.connect(c); src.start(now()); return true; };
   SND.ui = k => { if (!A || !pref.sfx) return; if (k === 'open') { for (let i = 0; i < 3; i++) noise({ t: now() + i * 0.04, type: 'bandpass', q: 0.8, f: [rnd(3000, 5500)], a: 0.008, d: 0.05, v: 0.08 }); }
     else { tone({ f: [260, 190], a: 0.002, d: 0.04, v: 0.22, lp: 900 }); noise({ type: 'bandpass', q: 1.5, f: [1300], a: 0.001, d: 0.025, v: 0.18 }); } };   // a soft leather/wood tap
 

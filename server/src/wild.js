@@ -216,8 +216,8 @@ class Wild {
     }
     return out;
   }
-  // the monsters a player is shown, as rows: [id, type, x cm, z cm, dir, anim, hp, max, flags (1 elite, 2 comes in seeking, 4 frozen stiff)]
-  row(m) { return [m.id, m.type, Math.round(m.x * 100), Math.round(m.z * 100), m.d, this.code(m), Math.ceil(m.hp), m.max, (m.el ? 1 : 0) | (m.seek ? 2 : 0) | (m.chill > 0 ? 4 : 0)]; }
+  // the monsters a player is shown, as rows: [id, type, x cm, z cm, dir, anim, hp, max, flags (1 elite, 2 comes in seeking, 4 frozen stiff, 8 after somebody)]
+  row(m) { return [m.id, m.type, Math.round(m.x * 100), Math.round(m.z * 100), m.d, this.code(m), Math.ceil(m.hp), m.max, (m.el ? 1 : 0) | (m.seek ? 2 : 0) | (m.chill > 0 ? 4 : 0) | (m.st === 'chase' ? 8 : 0)]; }
   near(p) { const px = p.x / 100, pz = p.z / 100, L = [], C = 32; let g = this.mg;
     if (!g) { g = this.mg = new Map(); for (const m of this.mobs.values()) { const k = Math.floor(m.x / C) * 65536 + Math.floor(m.z / C); let c = g.get(k); if (!c) g.set(k, c = []); c.push(m); } }   /* built once a tick, used by every player */
     const i0 = Math.floor((px - VIEW) / C), i1 = Math.floor((px + VIEW) / C), j0 = Math.floor((pz - VIEW - 12) / C), j1 = Math.floor((pz + VIEW + 12) / C);

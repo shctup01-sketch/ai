@@ -103,6 +103,7 @@ test('live: a monster that sees a player attacks them', async () => {
     const W = B.live.realms.get('draen').wild; await a.wait(m => m.t === 's' && m.ma);
     const m = [...W.mobs.values()][0]; m.T = Object.assign({}, m.T, { aggro: 6, at: [100, 300], dmg: [1, 2, 0] });
     a.send({ t: 'df', ac: 10, ev: 0, dr: 0, mr: 0 }); B.put(a, Math.round(m.x * 100) + 120, Math.round(m.z * 100)); a.send({ t: 'mv', x: Math.round(m.x * 100) + 120, z: Math.round(m.z * 100), d: 0, a: 1 });
+    assert.ok(await a.wait(x => x.t === 's' && x.mu && x.mu.some(r => r[0] === m.id && r[7] === 1 && !r[6]), 8000), 'the client is told that it is after somebody'); assert.equal(W.row(m)[8] & 8, 8);
     const h = await a.wait(x => x.t === 'mh' && x.id === m.id, 8000); assert.ok(h, 'player is attacked'); assert.ok(h.v >= 0 && h.k === 'melee' || h.k === 'arrow' || h.k === 'fire');
     a.ws.close();
   } finally { B.stop(); }
