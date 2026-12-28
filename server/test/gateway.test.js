@@ -22,7 +22,7 @@ test('from a new account to the world and back: sign up, sign in, make a charact
     const hi = { t: 'hi', v: VERSION, tok, cid: c.cid, x: START[0] * 100, z: START[1] * 100, ap: { lk: 'knight_m', ly: [], lv: 1 } }; assert.equal((await S.health()).players, 0);
     let a = await S.open('/live'); assert.equal(a.code, 101); a.send(Object.assign({}, hi, { tok: 'nobody' })); assert.ok(!(await Promise.race([a.next(m => m.t === 'ok'), a.shut.then(() => null), new Promise(r => setTimeout(r, 400))])), 'no login, no way in'); a.ws.close();
     a = await S.open('/live'); a.send(hi); const ok = await a.next(m => m.t === 'ok'); assert.ok(ok); assert.equal(ok.nm, '문지기'); a.send({ t: 'ping', c: 5 }); assert.equal((await a.next(m => m.t === 'pong')).c, 5);
-    const H = await S.health(); assert.equal(H.players, 1); assert.deepEqual(H.liveRealms, { draen: 1 }); assert.equal((await S.health({ 'x-forwarded-for': '1.1.1.1' })).players, 1);
+    const H = await S.health(); assert.equal(H.players, 1); assert.deepEqual(H.liveRealms, { draen: 1 }); assert.ok(!('players' in await S.health({ 'x-forwarded-for': '1.1.1.1' })), 'how many play is not told outside');
     const P = S.ctl.people(); assert.equal(P.online, 1); assert.ok(P.tick && P.tick.ms >= 0 && P.tick.overruns === 0, 'the control room sees how the beats go');
     a.ws.close(); await a.shut; for (let i = 0; i < 50 && S.gw.live.all.size; i++) await new Promise(r => setTimeout(r, 20)); assert.equal((await S.health()).players, 0); assert.equal(S.gw.perIp.size, 0);
     a = await S.open('/live'); a.send(hi); assert.ok(await a.next(m => m.t === 'ok'), 'in again'); assert.equal((await fetch(S.base + '/admin/')).status, 200);
@@ -65,7 +65,7 @@ test('X-Forwarded-For is believed only from trusted proxies; /health tells the o
   assert.ok(proxyList('172.16.0.0/12').has('172.31.255.1') && !proxyList('172.16.0.0/12').has('172.32.0.1'));
   const S = await boot();
   try { const full = await S.health(); for (const k of ['tickMs', 'tickMax', 'overruns', 'uptime', 'players', 'live', 'net']) assert.ok(k in full, k);
-    const out = await S.health({ 'x-forwarded-for': '1.1.1.1' });   // as it arrives through the proxy
-    assert.deepStrictEqual(Object.keys(out).sort(), ['name', 'ok', 'players', 'v']); assert.strictEqual(out.v, require('../shared/gamedata.json').v);
+    for (const p of ['/', '/health', '/health?x=1']) { const out = await (await fetch(S.base + p, { headers: { 'x-forwarded-for': '1.1.1.1' } })).json();   // as it arrives through the proxy
+      assert.deepStrictEqual(Object.keys(out).sort(), ['name', 'ok', 'v'], p); assert.strictEqual(out.v, require('../shared/gamedata.json').v); }
   } finally { await S.stop(); }
 });
