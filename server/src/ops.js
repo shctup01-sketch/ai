@@ -113,7 +113,7 @@ class Ops {
   op_sell(d, a) {
     const c = String(a.c || ''); let id, b = null, max;
     if (c.startsWith('c_')) { id = c.slice(2); if (!CNT[id]) return { err: 'bad_cell' }; max = E.cGet(d, id); }
-    else { b = (d.bag || [])[int(c.slice(1))]; if (!b || !IT[b.id] || (a.id && a.id !== b.id)) return { err: 'bad_cell' }; id = b.id; max = IT[id].st ? int(b.n) || 1 : 1; }
+    else { b = (d.bag || [])[int(+c.slice(1))]; if (!b || !IT[b.id] || (a.id && a.id !== b.id)) return { err: 'bad_cell' }; id = b.id; max = IT[id].st ? int(b.n) || 1 : 1; }
     const n = int(a.n) ? Math.min(int(a.n), max) : max, it = IT[id]; if (n <= 0) return { err: 'none' };
     if (b) { if (int(b.n) > n) b.n = int(b.n) - n; else d.bag.splice(d.bag.indexOf(b), 1); } else E.cSet(d, id, max - n);
     const g = a.sell ? int(it.sv) * n : 0; d.gold = int(d.gold) + g; return { r: { id, n, gold: g } };
