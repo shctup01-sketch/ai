@@ -6,6 +6,7 @@
 import json, math, os, shutil, sys
 import numpy as np
 from PIL import Image, ImageFilter
+from groundblock import Cells, ROCK, check
 
 HERE = os.path.dirname(os.path.abspath(__file__)); W = os.path.normpath(os.path.join(HERE, '../../rpg/world'))
 B, N, SP = 256, 512, math.sin(0.5)          # a block, its cells, the slant every picture is made at (the page: PITCH)
@@ -69,7 +70,8 @@ def main():
         im = pic(os.path.join('조각', p['그림'])); X, Y = p.get('왼쪽 위(점)') or (round(p['x'] * K + p['밀기'][0]), round(p['z'] * K * SP + p['밀기'][1] + C.get('세로 맞춤', 0.34)))
         if not p.get('맨밑'): im = Image.fromarray(crumbs(np.array(im)))
         L.append(dict(im=im, X=X, Y=Y, x=p['x'], z=p['z'], n=p['이름'], q=p.get('막는자리') or None, low=p.get('맨밑'), f=p['그림'], at=(X, Y)))
-    fl = D['바닥']; gore = D.get('핏자국(뺄 수 있음)'); floor = pic(gore['바닥'] if gore else fl['그림']); fX, fY = fl['왼쪽 위(점)']
+    fl = D['바닥']; gore = D.get('핏자국(뺄 수 있음)'); fw0, fh0 = Image.open(os.path.join(src, fl['그림'])).size; walk = [*fl['왼쪽 위(점)'], fw0, fh0]; fl = D.get(C.get('바닥 자료'), fl)   # walk: the ground one may tread. '바닥 자료': a wider picture of the same floor, so that no black shows at its edge
+    floor = pic(gore['바닥'] if gore else fl['그림']); fX, fY = fl['왼쪽 위(점)']
     # ---- a wall cut into strips is one picture again, each strip with its own depth: a fifth of the props. Round a corner another one begins: its feet are told as one straight shape
     runs, used = [], set()
     for i, p in enumerate(L):
@@ -118,7 +120,8 @@ def main():
 
     def place(q): PLACE.append(q)
     far = min(p['z'] for p in L) - 4
-    place(add('floor', np.array(floor), fX, fY, 0, max(far, -100), flat=1, c='floor'))
+    fa = np.array(floor); cut = math.ceil(fa.shape[1] / 4096)      # a phone takes no picture wider than 4096 points: cut there, two points laid over each other so that no line shows
+    for i in range(cut): u = fa.shape[1] * i // cut; place(add('floor' + (f'_{i}' if i else ''), fa[:, u:fa.shape[1] * (i + 1) // cut + (2 if i + 1 < cut else 0)], fX + u, fY, 0, max(far, -100), flat=1, c='floor'))
     for i, p in enumerate(p for p in L if p['low']): place(add(f'low_{i}', np.array(p['im']), p['X'], p['Y'], 0, max(far, -100) + 0.25 + i / 8, flat=1, c='floor'))
     for i, g in enumerate(gore['조각'] if gore else []): place(add(f'gore_{i}', np.array(pic(g['그림'])), *g['왼쪽 위(점)'], (g['왼쪽 위(점)'][0] + g['크기'][0] / 2) / K, max(far, -100) + 1 + i / 8, flat=1, c='floor', gore=1))
     fires = [tuple(q) for q in D.get('화로 자리', [])]; FL = C.get('불꽃'); done = 0; bowls, RP = [], []
@@ -191,8 +194,10 @@ def main():
         im = Image.fromarray(a if one else a['a'][:a['e']]); f = os.path.join(W, f'p{p0 + i}.webp'); im.save(f, 'WEBP', quality=C.get('화질', 92), method=6, alpha_quality=100); J['ph'].append(im.height); size += os.path.getsize(f)
     J['pages'] = p0 + len(pages); idx = {n: i for i, n in enumerate(PR)}
     # ---- the cells. Fine squares first (an eighth of a metre), then the half-metre cells of the game
-    F = 8; bare = [q['막는자리'] for q in D.get('그림 없이 막는 자리', [])]; every = [v for p in L if p['q'] for v in p['q']] + [v for q in bare for v in q]; x_, z_ = [v[0] for v in every], [v[1] for v in every]; m = 6
-    field = C.get('들'); edge = C.get('가장자리', 1); rim = [fX / K + edge, fY / K / SP + edge, (fX + floor.width) / K - edge, (fY + floor.height) / K / SP - edge]   # outdoors: all of the picture is ground, but for what is shut in it
+    cliffs = [{**q, '점': q.get('밑줄') or q['점']} for q in D.get('벼랑', [])] if C.get('들') else []      # told as a foot, an edge and a height: groundblock.py shuts all of the face as it shows (GROUND.md), and the bundle's own cells for it are not needed
+    noart = [q for q in D.get('그림 없이 막는 자리', []) if not (cliffs and q['이름'] == '벼랑')]
+    F = 8; bare = [q['막는자리'] for q in noart]; every = [v for p in L if p['q'] for v in p['q']] + [v for q in bare for v in q]; x_, z_ = [v[0] for v in every], [v[1] for v in every]; m = 6
+    field = C.get('들'); edge = C.get('가장자리', 1); rim = [walk[0] / K + edge, walk[1] / K / SP + edge, (walk[0] + walk[2]) / K - edge, (walk[1] + walk[3]) / K / SP - edge]   # outdoors: all of the picture is ground, but for what is shut in it
     if field: x_, z_ = [rim[0], rim[2]], [rim[1], rim[3]]
     gx0, gz0 = math.floor(ox + min(x_)) - m, math.floor(oz + min(z_)) - m; gw, gh = math.ceil(ox + max(x_)) + m - gx0, math.ceil(oz + max(z_)) + m - gz0
     gx, gz = np.meshgrid((np.arange(gw * F) + 0.5) / F + gx0 - ox, (np.arange(gh * F) + 0.5) / F + gz0 - oz); wall = np.zeros(gx.shape, bool); things = np.zeros(gx.shape, bool); doors = []
@@ -206,7 +211,7 @@ def main():
             if door or p['n'] in C.get('벽', []): wall |= c
             else: things |= c; small.append(c)
     for p in bare: wall |= inside(p, gx, gz)
-    kinds = [(m2, sum((inside(q['막는자리'], gx, gz) for q in D.get('그림 없이 막는 자리', []) if q['이름'] == n), np.zeros(gx.shape, bool))) for n, m2 in C.get('지형', {}).items()]   # what the ground itself is there: rock, water (d_*.png, blue)
+    kinds = [(m2, sum((inside(q['막는자리'], gx, gz) for q in noart if q['이름'] == n), np.zeros(gx.shape, bool))) for n, m2 in C.get('지형', {}).items()]   # what the ground itself is there: rock, water (d_*.png, blue)
     # outside: whatever a body more than `새는 틈` wide can reach from the far edge. A narrower gap between two walls is a crack, and it is shut
     k = C.get('새는 틈', 1.5) / 2 * F
     out = (gx < rim[0]) | (gx > rim[2]) | (gz < rim[1]) | (gz > rim[3]) if field else flood(~grow(wall, k), [(0, 0)]); out = out if field else grow(out, k) & ~wall
@@ -215,13 +220,20 @@ def main():
     for c in small:                           # a thing too slight to fill any cell shuts the one it fills most
         f = c2(c)
         if f.any() and not (shut & (f > 0)).any(): shut[np.unravel_index(f.argmax(), f.shape)] = True
-    outside = (outc > 0.5) & (full < 0.4)
+    face = Cells(gw, gh, (gx0, gz0))
+    for q in cliffs: face.cliff({'점': [[ox + a, oz + b] for a, b in q['점']], '윗줄': [[ox + a, oz + b] for a, b in q['윗줄']], '높이': q['높이']})
+    shut |= face.shut; outside = (outc > 0.5) & (full < 0.4)
     s = C['서는 자리']; at = lambda x, z: (int((oz + z - gz0) * 2), int((ox + x - gx0) * 2)); op = np.pad(~shut, 1)
     # a cell the game's own way-finding can use has its four neighbours open too (cellBD). What lies further than one step from those is a niche one walks into and is not led out of: shut
     nav = op & np.roll(op, 1, 0) & np.roll(op, -1, 0) & np.roll(op, 1, 1) & np.roll(op, -1, 1); j, i = at(*s); nav = flood(nav, [(j + 1, i + 1)])
     seen = nav | np.roll(nav, 1, 0) | np.roll(nav, -1, 0) | np.roll(nav, 1, 1) | np.roll(nav, -1, 1); seen = (seen & op)[1:-1, 1:-1]; lost = ~shut & ~seen; shut |= lost
     mat = np.full(shut.shape, C.get('바닥 종류', 16)); mat[lost & (max(C.get('지형', {'': 0}).values()) > 0)] = 3
     for m2, a in kinds: mat[(c2(a) > 0) & shut] = m2
+    mat[face.shut] = ROCK
+    if cliffs:                               # what only the plan can tell: a way up a cliff, a clearing with something in it
+        w_ = lambda q: {k: ([[ox + a, oz + b] for a, b in v] if k in ('점', '윗줄') else v) for k, v in q.items()}; told = []
+        for k, G in ((shut, {'벼랑': [w_(q) for q in cliffs]}), (shut & ~outside, {'빈터': [{**q, 'x': ox + q['x'], 'z': oz + q['z']} for q in D.get('빈터', [])]})): face.shut = k; told += check(face, G)   # (the edge of the picture is nothing standing in a clearing)
+        for n, x, z, t in told: print(f'주의: {n} ({x - ox:.1f}, {z - oz:.1f}) {t}')
     print(f'걷는 땅 {seen.sum() / 4:.0f} m2, 닿지 않아 막은 자리 {lost.sum() / 4:.1f} m2, 그림 {len(PICS)}장 {len(pages)}쪽 {size / 1e6:.1f} MB, 놓은 것 {len(PLACE)}개, 화로 {done}/{len(fires)}')
     if seen[0].any() or seen[-1].any() or seen[:, 0].any() or seen[:, -1].any(): sys.exit('바닥이 바깥으로 샙니다')
     # ---- the region, the blocks
