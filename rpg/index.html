@@ -1757,7 +1757,7 @@ iU('tp_rand', '순간이동 주문서', 0.2, 50, '근처의 무작위 위치로 
 // pr 루엔 · life seconds of light (one night of the game, dusk to dawn, is 20 real minutes) · low the last seconds, when she grows weak · lit / bare how far one sees by night with her out and without her
 // (m), litC / bareC in the crypt, which is always dark · bareK how clear the bare pool is · dark how black the night is where no light falls
 const PIXIE = { pr: 150, life: 1200, low: 120, lit: 24, bare: 10.5, bareK: 0.62, litC: 11, bareC: 6, dark: 0.82 };
-{ const n = '빛나는 픽시요정', x = { use: 'pixie', ic: ['pixie'] }, d = '밤길을 환하게 밝혀 주는 작은 요정 · 사용하면 곁을 맴돌고, 다시 사용하면 가방에서 쉰다 · 밖에 나와 있는 동안에만 수명이 줄고, 수명이 다하면 사라진다'; iU('pixie', n, 0, PIXIE.pr, d, x); iU('pixie1', n, 0, 0, d, Object.assign({ sv: 0 }, x)); }   /* pixie: new, stacks · pixie1: the one let out once, her life in S.pixie */
+{ const n = '빛나는 픽시요정', x = { use: 'pixie', ic: ['pixie'] }, d = '밤에 주변을 환하게 밝혀 준다 · 사용하면 곁을 맴돌고, 다시 사용하면 가방에서 쉰다 · 맴도는 동안에만 수명이 줄고, 다하면 사라진다'; iU('pixie', n, 0, PIXIE.pr, d, x); iU('pixie1', n, 0, 0, d, Object.assign({ sv: 0 }, x)); }   /* pixie: new, stacks · pixie1: the one let out once, her life in S.pixie */
 iU('tp_mark', '축복의 순간이동 주문서', 0.2, 0, '기억해 둔 자리로 한 번에 이동한다 (축순) · 지금 선 자리를 열 곳까지 기억할 수 있다 · 던전에서는 그 던전의 마법나침반을 지녀야 쓸 수 있다', { use: 'mark', sv: 0, ic: ['scroll_mark'] });
 iU('bless', '축복의 주문서', 0.2, 500, '명중 +2, 추가 대미지 +1, AC −2 · 20분', { use: 'buff', bo: { hit: 2, dmg: 1, ac: 2 }, ic: ['scroll_bless'] });
 iU('pet_fox', '황금 여우 (루팅 펫)', 0, 0, '캐시 펫 — 사용하면 부르기/돌려보내기 · 곁을 따라다니며 떨어진 루엔과 아이템을 대신 주워 온다', { use: 'pet', sv: 0, ic: ['a_c_fox'] });   // 시험 링크(?allw=1)로만 받는다
@@ -6240,7 +6240,7 @@ function pxStep(L) { if (!ONL && S.pixie && S.pixie.on) { S.pixie.l -= camDt * 1
   const dt = Math.min(camDt, 0.05), C = PXL.L; if (pxOn() || P._px) pxFly(P, pxOn(), dt, 0, L);
   C.length = 0; for (const o of others) if (o.pxf || o._px) C.push(o); if (!C.length) return;
   if (C.length > 6) { for (const o of C) o._pd = (o.x - P.x) ** 2 + (o.z - P.z) ** 2; C.sort((a, b) => a._pd - b._pd); }
-  const full = lowFx() ? 2 : UI.pc ? 12 : 6, some = lowFx() ? 8 : UI.pc ? 40 : 24; for (let i = 0; i < C.length; i++) pxFly(C[i], !!C[i].pxf, dt, i < full ? 0 : i < some ? 1 : 2, L); }
+  const full = lowFx() ? 1 : UI.pc ? 8 : 4, some = lowFx() ? 5 : UI.pc ? 30 : 14; for (let i = 0; i < C.length; i++) pxFly(C[i], !!C[i].pxf, dt, i < full ? 0 : i < some ? 1 : 2, L); }
 function pxFly(e, on, dt, lod, L) { let q = e._px; const t = clock, hs = Math.min(1.7, tagH(e) / (2.6 * SZ.hero)), R = Math.random;
   if (!q) { if (Math.abs(e.x - P.x) > 45 || Math.abs(e.z - P.z) > 60) return; q = e._px = { e, x: e.x, z: e.z + 0.05, h: 1.1 * hs, vx: 0, vz: 0, vh: 2.2, k: 0, s: R() * 60, a: R() * 6.28, dr: R() < 0.5 ? -1 : 1, md: 0, mt: 1.2, hd: 0, wp: 0, ro: 0, gl: 0, ex: e.x, ez: e.z, evx: 0, evz: 0, M: [], me: 0, lod, end: 0 }; }
   q.lod = lod; if (dt <= 0) { L.push({ z: q.z, px: q }); return; }
@@ -6269,7 +6269,7 @@ const PXW = [[1, 0.62, 0.84, 0.36, 0.16], [-1, 0.62, 0.84, 0.36, 0.16], [1, -0.3
 function pxDraw(q) { const X = sx(q.x), Y = sy(q.z, q.h), D = 1.36 * PXH * PPM, H = PXH * PPM; if (X < cam.x - 60 || X > cam.x + VW + 60 || Y < cam.y - 60 || Y > cam.y + VH + 80) return null; if (!PXB.h) pxGlows();
   const c = g, e = q.e, wk = pxWeak(e), nl = Math.max(NL, under() ? 0.7 : 0), lo = q.lod, fk = q.end || wk < 0.98 ? 0.8 + 0.2 * Math.sin(clock * 23 + 3 * Math.sin(clock * 7.3)) : 1, br = q.k * wk * fk, pu = 1 + 0.06 * Math.sin(clock * 3.1 + q.s) + 0.03 * Math.sin(clock * 11 + q.s);
   const im = shIm(PXI, 'fx/pixie.webp'); c.save(); c.imageSmoothingEnabled = true; c.globalCompositeOperation = 'lighter';
-  if (lo < 2 && nl > 0.05) { const r = (e === P ? 2.6 : 1.7) * PPM * pu, Yg = sy(q.z, 0); c.globalAlpha = 0.30 * nl * br; c.drawImage(PXB.h, X - r, Yg - r * SP, 2 * r, 2 * r * SP); }   /* her light on the ground under her */
+  if (lo < 1 && nl > 0.05) { const r = (e === P ? 2.6 : 1.9) * PPM * pu, Yg = sy(q.z, 0); c.globalAlpha = 0.30 * nl * br; c.drawImage(PXB.h, X - r, Yg - r * SP, 2 * r, 2 * r * SP); }   /* her light on the ground under her */
   { const r = (lo === 2 ? 0.5 : 1.12) * PPM * pu * (0.6 + 0.4 * q.k); c.globalAlpha = (0.32 + 0.20 * nl) * br; c.drawImage(PXB.h, X - r, Y - r, 2 * r, 2 * r); }
   if (q.M.length) for (const m of q.M) { const u = m.t / m.l, a = Math.min(1, u * 8) * (1 - u) * (0.62 + 0.38 * Math.sin(clock * 13 + m.p)), r = 0.085 * m.s * PPM, mx = sx(m.x), my = sy(m.z, m.h); c.globalAlpha = a * (0.55 + 0.45 * nl); c.drawImage(PXB.m, mx - r, my - r, 2 * r, 2 * r); }
   c.globalCompositeOperation = 'source-over';
@@ -6281,7 +6281,7 @@ function pxDraw(q) { const X = sx(q.x), Y = sy(q.z, q.h), D = 1.36 * PXH * PPM, 
         c.globalAlpha = q.k * (n > 1 ? 0.62 : 0.86) * (0.55 + 0.45 * wk); c.setTransform(k * a[0] * l, k * a[1] * l, k * d[0] * w, k * d[1] * w, FG.x + k * (X + O[0] - d[0] * W[3] / 2), FG.y + k * (Y + O[1] - d[1] * W[3] / 2)); c.drawImage(im, 0, 648, 108, 36, 0, 0, 108, 36); } } c.setTransform(FG.k, 0, 0, FG.k, FG.x, FG.y); };
     wings(true); const co = gl ? 3 : [0, 1, 2, 1][Math.floor(clock * 3.3 + q.s) & 3], k = FG.k, m = q.hd < 0 && row > 0 && row < 8 ? -1 : 1, z = D * ks / 72;
     c.globalAlpha = Math.min(1, q.k * 1.5); c.setTransform(k * cr * z * m, k * sr * z * m, -k * sr * z, k * cr * z, FG.x + k * X, FG.y + k * Y); c.drawImage(im, co * 72, row * 72, 72, 72, -36, -36, 72, 72); c.setTransform(k, 0, 0, k, FG.x, FG.y);
-    wings(false); c.globalCompositeOperation = 'lighter'; const r = 0.62 * PPM * pu; c.globalAlpha = 0.08 * br; c.drawImage(PXB.h, X - r, Y - r * 1.05, 2 * r, 2 * r); }
+    wings(false); if (lo) { c.restore(); c.imageSmoothingEnabled = false; return [X - D * 0.62, X + D * 0.62, Y - D * 0.62, Y + D * 0.62]; } c.globalCompositeOperation = 'lighter'; const r = 0.62 * PPM * pu; c.globalAlpha = 0.08 * br; c.drawImage(PXB.h, X - r, Y - r * 1.05, 2 * r, 2 * r); }
   c.restore(); c.imageSmoothingEnabled = false; return [X - D * 0.62, X + D * 0.62, Y - D * 0.62, Y + D * 0.62]; }
 // the hole one tears into the night: wide and clear round a pixie (its middle leans toward her), else a small dim one round the feet; other players without one just enough to be seen
 function pxLight(lit, e, CR, f) { const q = e._px, k = q ? smt(q.k) * pxWeak(e) * (q.end ? 0.75 + 0.25 * Math.sin(clock * 19) : 1) : 0, me = e === P, b = me ? (CR ? PIXIE.bareC : PIXIE.bare) : 4.5, R0 = b + ((CR ? PIXIE.litC : PIXIE.lit) - b) * k, s0 = me ? PIXIE.bareK : 0.4;
@@ -6289,7 +6289,7 @@ function pxLight(lit, e, CR, f) { const q = e._px, k = q ? smt(q.k) * pxWeak(e) 
 let TODL = -1;
 function todHud() { const t = tod(), m = Math.floor(t * 60) % 1440; if (m === TODL) return; TODL = m; const M = $('todM'), T = $('todT'); if (!M) return;
   const day = t >= 5.5 && t < 19; M.className = day ? 'sun' : 'moon'; M.style.left = (t / 24 * 100).toFixed(2) + '%';
-  const hh = Math.floor(t), mm = Math.floor((t - hh) * 60), nm = t >= 4 && t < 7 ? '새벽' : t < 17.5 ? '낮' : t < 20.5 ? '저녁' : '밤';
+  const hh = Math.floor(t), mm = Math.floor((t - hh) * 60), nm = t < 4 ? '밤' : t < 7 ? '새벽' : t < 17.5 ? '낮' : t < 20.5 ? '저녁' : '밤';
   T.textContent = nm + ' ' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'); T.style.left = t / 24 < 0.5 ? '' : '4px'; }
 // ================= world map (opened from the minimap) =================
 const WM = { im: null, k: 1, ox: 0, oz: 0, on: false, ptr: new Map(), pd: 0 };   // k: canvas px per game metre (x); ox, oz: game point at the canvas centre

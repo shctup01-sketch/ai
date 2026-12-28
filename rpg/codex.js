@@ -146,7 +146,7 @@ const ITK = { all: '전체', wpn: '무기', arm: '방어구', acc: '장신구', 
 let BK0 = null; const baseBk = () => BK0 || (BK0 = new Set(Object.values(SKD).flat().filter(s => s.bk && s.src === 'base').map(s => s.bk)));
 let BK = null; const bookSet = () => BK || (BK = new Set(Object.values(SKD).flat().map(s => s.bk).filter(Boolean)));
 const itCat = (id, it) => bookSet().has(id) ? 'book' : it.k === 'wpn' ? 'wpn' : it.acc ? 'acc' : KNAME[it.k] ? 'arm' : it.k === 'mat' ? 'mat' : 'use';
-let ITL = null; const items = () => ITL || (ITL = Object.keys(IT).filter(id => IT[id] && IT[id].n && id !== 'bl_test' && id !== 'gold').sort((a, b) => { const A = IT[a], B = IT[b], ca = Object.keys(ITK).indexOf(itCat(a, A)), cb = Object.keys(ITK).indexOf(itCat(b, B)); return ca - cb || (A.pr || 0) - (B.pr || 0) || A.n.localeCompare(B.n); }));
+let ITL = null; const items = () => ITL || (ITL = Object.keys(IT).filter(id => IT[id] && IT[id].n && id !== 'bl_test' && id !== 'gold' && id !== 'pixie1').sort((a, b) => { const A = IT[a], B = IT[b], ca = Object.keys(ITK).indexOf(itCat(a, A)), cb = Object.keys(ITK).indexOf(itCat(b, B)); return ca - cb || (A.pr || 0) - (B.pr || 0) || A.n.localeCompare(B.n); }));
 
 // ---- pictures ----
 // borrowed models (T.tint: another monster's model painted over) get the same paint as in the field: applied once on a canvas, kept as a blob URL
