@@ -78,7 +78,8 @@ test('chat: nearby, realm-wide, whisper; flood; duplicate login', async () => {
     a.send({ t: 'chat', c: 1, m: '모두 안녕' }); assert.equal((await c.wait(m => m.t === 'chat')).c, 1);
     a.send({ t: 'chat', c: 2, to: '세엣', m: '비밀' }); const w = await c.wait(m => m.t === 'chat'); assert.equal(w.c, 2); assert.equal(w.n, '하나'); assert.equal(await b.wait(m => m.t === 'chat' && m.c === 2, 300), null);
     a.send({ t: 'chat', c: 2, to: '없는이름', m: 'x' }); assert.equal((await a.wait(m => m.t === 'err')).c, 'no_target');
-    a.send({ t: 'chat', c: 1, m: '또' }); assert.equal((await a.wait(m => m.t === 'err')).c, 'shout', 'realm-wide chat is slowed');
+    a.send({ t: 'chat', c: 1, m: '또' }); a.send({ t: 'chat', c: 1, m: '또또' });   /* two at once: the third shout is over the limit however slowly this machine got here */
+    assert.equal((await a.wait(m => m.t === 'err')).c, 'shout', 'realm-wide chat is slowed');
     const a2 = await B.join(ka, 0, 0); assert.equal((await a.wait(m => m.t === 'bye')).c, 'dup'); assert.ok(a2.id);
     for (const x of [a2, b, c]) x.ws.close();
   } finally { B.stop(); }
