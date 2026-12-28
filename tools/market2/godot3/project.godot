@@ -1,0 +1,15 @@
+config_version=4
+[application]
+config/name="Draen market test"
+run/main_scene="res://main.tscn"
+[display]
+window/size/width=1024
+window/size/height=640
+[rendering]
+quality/driver/driver_name="GLES3"
+quality/directional_shadow/size=8192
+quality/shadows/filter_mode=2
+quality/filters/msaa=0
+quality/filters/anisotropic_filter_level=16
+quality/depth/hdr=true
+environment/default_clear_color=Color( 0, 0, 0, 0 )
