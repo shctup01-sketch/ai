@@ -213,7 +213,7 @@ Everything that creates value is rolled on the server: `src/econ.js` (the rules,
   kill-rate and monster-HP-per-second budget, boss cooldowns per realm, and an elite budget. EXP (level gap, buffs, druid pet
   share, level-ups, base skills), 루엔 and item drops are rolled here; drops get server ids.
 - **Pick-ups** (`pick`): only drops the server handed to this character, once, with bag room.
-- **Shop** (`buy` / `sell`), **enchanting** (`enchant`), **crafting** (`craft`), **bag expansion** (`bagx`).
+- **Shop** (`buy` / `sell`), **enchanting** (`enchant`), **a spell into a knight's sword** (`imbue`: uses up the spell book and writes the sword's `mg`), **crafting** (`craft`), **bag expansion** (`bagx`).
 - **Cash**: the balance lives on the account (`accounts.cash`); `cbuy` spends it in the cash shop. `cpay` charges it with test
   payments only when `CASH_TEST=1` is set (off by default; the install script writes `CASH_TEST=0`).
 - **Saves** (`PUT /api/char/:cid` and the `data` sent with every op) are guarded: level/EXP, 루엔, the item multiset (bag +

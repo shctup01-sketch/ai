@@ -15,7 +15,7 @@
 //   POST   /api/char/:cid/keep                    -> {ok}       it stays after all
 //   GET    /api/name?srv=&nm=                     -> {free}
 //   POST   /api/op/:cid    {op, a, data?, gs?}    -> {r | err, g, gs}  an action the server judges (kill, pick, buy, sell,
-//                                                                    enchant, craft, bagx, cpay, cbuy; 거래소 mkls, mklist,
+//                                                                    enchant, imbue, craft, bagx, cpay, cbuy; 거래소 mkls, mklist,
 //                                                                    mkbuy, mkcan, mkcol; 혈맹 gls, gme, gmake, gjoin, gleave,
 //                                                                    gday, gdon, gnt, gput, gget, gbuy); data = the client's save
 //                                                                    so far (guarded first), g = the guarded fields afterwards

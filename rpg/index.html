@@ -3539,9 +3539,12 @@ ${w && w.mg ? `<p class="sm">지금 이 검: ${SKI_ALL(w.mg).n} (${Math.round(EN
 <p class="sm"><b>마법서</b></p><div class="list">${B.length ? B.map(([k, o]) => { const s = enchBk(o.id); return `<div class="item${k === ENC.b ? ' sel' : ''}">${iIcon(o.id)}<div><b>${IT[o.id].n}</b>공격 시 ${Math.round(ENCH[s] * 100)}% 발동 · 보유 ${o.n || 1}</div><button class="btn" data-a="encb_${k}">${k === ENC.b ? '올림' : '올리기'}</button></div>`; }).join('') : '<p class="sm">부여할 수 있는 마법서가 없어요. (체인 라이트닝 · 플레임 필라 · 메테오)</p>'}</div>`;
   return h + `<button class="x" data-a="close" aria-label="닫기">✕</button>`; }
 function enchGo() { const w = encGet(ENC.w), b = encGet(ENC.b), sid = b && enchBk(b.id); if (!w || !sid || !enchOk(IT[w.id])) return;
+  const done = () => { SND.ui('open'); addFx({ t: 'spark', x: P.x, z: P.z, h: 1.2, life: 0.5, big: 1, col: '#c8a8ff' });
+  toast(`${IT[w.id].n}에 ${SKI_ALL(sid).n}이(가) 깃들었습니다`); log(`마법 부여: ${IT[w.id].n} ← ${SKI_ALL(sid).n} (공격 시 ${Math.round(ENCH[sid] * 100)}% 발동)`); };
+  if (ONL) { if (ENC.q) return; ENC.q = 1;   /* the server uses the book up and writes the spell (ops.js imbue); one at a time, so a second press does not use a second book */
+    svOp('imbue', { w: ENC.w, id: w.id, en: w.en || 0, mg: w.mg || '', s: sid }).then(x => { ENC.q = 0; if (x.err) svErr(x); else { ENC.w = x.r.w; ENC.b = ''; done(); } if (dlgKind === 'seria' && $('modal').classList.contains('on')) openDlg(dlgKind); }); return; }
   if ((b.n || 1) > 1) b.n--; else S.bag.splice(+ENC.b.slice(1), 1);
-  w.mg = sid; ENC.b = ''; if (ENC.w !== 'eq') ENC.w = 'b' + S.bag.indexOf(w); ST = stats(); SND.ui('open'); addFx({ t: 'spark', x: P.x, z: P.z, h: 1.2, life: 0.5, big: 1, col: '#c8a8ff' });
-  toast(`${IT[w.id].n}에 ${SKI_ALL(sid).n}이(가) 깃들었습니다`); log(`마법 부여: ${IT[w.id].n} ← ${SKI_ALL(sid).n} (공격 시 ${Math.round(ENCH[sid] * 100)}% 발동)`); save(); }
+  w.mg = sid; ENC.b = ''; if (ENC.w !== 'eq') ENC.w = 'b' + S.bag.indexOf(w); ST = stats(); done(); save(); }
 const mRoll = (n, s, extra, el, mul) => { const crit = Math.random() * 100 < (ST.crit || 5); let v = ((crit ? n * s : dice(n, s)) + (extra || 0)) * (mul || 1 + spNow() / 10); if (el === 'fire' && ST.fire) v *= 1 + ST.fire / 100; v = Math.max(1, Math.round(v)); return { v: crit ? Math.round(v * 1.5) : v, crit }; };   // 속성 마법: (주사위 + 기본) × (1 + 주문력/10)
 // one blow from a skill: damage, the hunter's mark, the knight's blood thirst, then the effect (stun / slow / root / burn)
 function iceTake(T, sec) { T.chillT = Math.max(T.chillT || 0, sec); T.frzT = Math.max(T.frzT || 0, 0.3); SND.play('frosthit', T.x, T.z); addFx({ t: 'iceburst', x: T.x, z: T.z, life: 0.5, r: 0.9 }); log(`${mname(T)}이(가) 얼어붙었습니다. (${sec}초간 이동·공격 속도 −80%)`); }

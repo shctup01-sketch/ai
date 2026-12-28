@@ -121,6 +121,14 @@ class Ops {
     delete d.eq[s]; return { r: { ok: 0, gone: 1 } };
   }
 
+  // ---- 마법 부여: a mage's spell book of the bag into a knight's sword, worn (w 'eq') or in the bag (w 'b<index>'); id, en and mg say which sword the player saw there. The book is used up, a spell already on the sword gives way
+  op_imbue(d, a) {
+    const c = String(a.w || ''), w = c === 'eq' ? d.eq && d.eq.wpn : /^b\d+$/.test(c) ? (d.bag || [])[+c.slice(1)] : null, sid = a.s;
+    if (!w || w.id !== a.id || int(w.en) !== int(a.en) || (w.mg || '') !== (a.mg || '') || !E.imbOk(IT[w.id])) return { err: 'bad_cell' };
+    if (!E.IMB.includes(sid)) return { err: 'bad_item' }; if (!E.take(d, 'bk_mage_' + sid, 1)) return { err: 'mats' };
+    w.mg = sid; return { r: { w: c === 'eq' ? c : 'b' + d.bag.indexOf(w), id: w.id, mg: sid } };
+  }
+
   // ---- crafting: the recipe's materials and fee for its result (cf: the hero's craft discount, at most 30%)
   op_craft(d, a) {
     const r = RCP[int(a.i)]; if (!r || r[0] === 'off') return { err: 'bad_recipe' }; const fee = Math.round(r[3] * (1 - Math.min(30, Math.max(0, num(a.cf))) / 100));
