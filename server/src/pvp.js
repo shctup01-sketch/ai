@@ -44,13 +44,18 @@ const dropChance = (al, S) => al < 0 ? S.dropChaos : al >= AL_MAX ? 0 : S.dropLa
 // does the blow land, and for how much: the defender's dodge (EV, a percent) and damage reduction as the server holds them
 function blow(v, def, S, R) { def = def || {}; if (R() * 100 < Math.min(60, def.ev || 0)) return 0; return Math.max(1, Math.round(v * S.dmg) - (def.dr || 0)); }
 
-// who began a fight between two players: the first blow, or the first after W seconds without one between them, or after the one who was struck first fell. Kept by character, so that leaving the world and
-// coming back changes nothing; the beginner's own fall does not end it either (a client says when it lies dead: it could wipe the slate in the middle of a fight). strike: a strikes b (open: b is 카오틱 or 보라 just now) - returns whether a may do so without blame: b is open, or b began it, or b was open when a began
+// who began a fight between two players, kept by character (leaving the world and coming back changes nothing). strike: a strikes b (open: b is 카오틱 or 보라 just now) - returns whether a may do so without blame.
+//  by struck first. The other may strike back until W seconds after by's last blow (t): only by's own blows hold that open, so following one who has long stopped, a tap a minute, is a new fight of one's own.
+//  by itself is to blame, whatever the other does, unless b was open at the first blow (open): then it may go on until W seconds after b was last open or last struck back (s).
+//  end: a fight is over when one of the two falls to the other, and then for good - who strikes after that begins anew. A fall the client tells of, or one to a monster or to somebody else, ends nothing: it could be a lie, or a friend's help, in the middle of a fight
 class Fights { constructor(W) { this.W = W; this.M = new Map(); this.lim = 256; }
-  strike(a, b, open, now) { const k = a < b ? a + '|' + b : b + '|' + a; let f = this.M.get(k);
-    if (!f || now - f.t > this.W) { if (this.M.size >= this.lim) { for (const [i, o] of this.M) if (now - o.t > this.W) this.M.delete(i); this.lim = Math.max(256, this.M.size * 2); } this.M.set(k, f = { a, b, by: a, open, t: now }); }
-    f.t = now; return open || f.by !== a || f.open; }
-  end(c) { for (const [k, f] of this.M) if ((f.a === c || f.b === c) && f.by !== c) this.M.delete(k); } }
+  strike(a, b, open, now) { const k = a < b ? a + '|' + b : b + '|' + a, f = this.M.get(k), W = this.W;
+    if (f && f.by !== a) { if (now - f.t <= W) { f.s = now; return true; } }
+    else if (f && f.open) { if (open) f.s = now; if (now - f.s <= W) { f.t = now; return true; } }
+    else if (f && now - f.t <= W) { f.t = now; return open; }
+    if (!f && this.M.size >= this.lim) { for (const [i, o] of this.M) if (now - Math.max(o.t, o.s) > W) this.M.delete(i); this.lim = Math.max(256, this.M.size * 2); }
+    this.M.set(k, { a, b, by: a, open, t: now, s: now }); return open; }
+  end(a, b) { this.M.delete(a < b ? a + '|' + b : b + '|' + a); } }
 
 // what may fall: gear and goods that can change hands. Never cash-shop things, test gear (the mark tw on the piece; an item's own tw is only the town that sells it), or the counters (potions on the belt, scrolls)
 const CASH = new Set(Object.values(CSP || {}).flatMap(p => (p.got || []).map(g => g[0])));

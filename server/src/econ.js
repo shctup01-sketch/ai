@@ -23,7 +23,7 @@ const jobOf = (ch, job) => tagOf(ch) === 'druid' ? 'd' : tagOf(ch) === 'archer' 
 const pick = (a, R) => a[Math.floor(R() * a.length) % a.length];
 
 // ---- items as a multiset. Gear is keyed by id, enchant level (the old blessed flag only still separates pieces saved before it was removed); stackables and counters by id
-const cGet = (d, id) => { const p = CNT[id]; let o = d; for (const k of p) o = o && o[k]; return int(o); };
+const cGet = (d, id) => { if (!Object.hasOwn(CNT, id)) return 0; const p = CNT[id]; let o = d; for (const k of p) o = o && o[k]; return int(o); };
 const cSet = (d, id, v) => { const p = CNT[id]; let o = d; for (let i = 0; i < p.length - 1; i++) o = o[p[i]] = o[p[i]] && typeof o[p[i]] === 'object' ? o[p[i]] : {}; o[p[p.length - 1]] = Math.max(0, Math.floor(v)); };
 const gkey = b => b.id + '|' + int(b.en);   // a piece of gear is its kind and its enchant level (the old blessed mark is not part of it)
 const ikey = b => IT[b.id].st ? b.id : gkey(b);

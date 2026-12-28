@@ -60,6 +60,8 @@ class Terrain {
     while (q.length) { const c = q.pop(); if (c === goal) return true; const i = c % W, j = (c / W) | 0;
       for (const [u, v] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) { if (u < 0 || v < 0 || u >= W || v >= H) continue; const e = v * W + u; if (seen[e]) continue; seen[e] = 1; if (e !== goal && this.cellB(x0 + u * S, z0 + v * S)) continue; q.push(e); } }
     return false; }
+  // may a big one at a get at one at b? The way is as wide as a walker (0.3) where it stands and narrows to nothing at b, so somebody close against a wall is not hidden by that wall
+  sight(ax, az, bx, bz) { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.2); for (let k = 1; k <= n; k++) { const t = k / n; if (this.blocked(ax + (bx - ax) * t, az + (bz - az) * t, 0.3 * (1 - t))) return false; } return true; }
   clearLine(ax, az, bx, bz, r) { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.2); for (let k = 1; k <= n; k++) { const t = k / n; if (this.blocked(ax + (bx - ax) * t, az + (bz - az) * t, r == null ? 0.3 : r)) return false; } return true; }
   // a cell for the path grid: blocked, or within 0.3 m of something blocked
   cellBD(x, z) { if (inOld(x, z, 6.5)) return this.cellB(x, z) || this.cellB(x - 0.3, z) || this.cellB(x + 0.3, z) || this.cellB(x, z - 0.3) || this.cellB(x, z + 0.3) ? 1 : 0;

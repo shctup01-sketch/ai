@@ -83,7 +83,7 @@ class Guild {
   // leaving: my own deposits come back as far as the bag holds them (what cannot change hands: always); the lord leaving dissolves the guild and takes the rest
   op_gleave(d, a, ctx) {
     const x = this.mine(ctx.cid); if (!x) return { err: 'no_guild' }; const { g } = x, lord = g.own === ctx.cid, back = [];
-    for (const o of g.wh.slice()) { if (this.bound(g, o) || (!lord && o.by !== ctx.cid)) continue; if (!this.fits(d, o)) break; this.toBag(d, o); g.wh.splice(g.wh.indexOf(o), 1); back.push(o.id); }
+    for (const o of g.wh.slice()) { if (this.bound(g, o) || (!lord && o.by !== ctx.cid)) continue; if (!this.fits(d, o)) continue; this.toBag(d, o); g.wh.splice(g.wh.indexOf(o), 1); back.push(o.id); }
     for (const o of g.wh.slice()) { if (!this.bound(g, o) || (!lord && o.by !== ctx.cid)) continue; if (o.by === ctx.cid) { this.toBag(d, o); back.push(o.id); } else this.giveBack(o); g.wh.splice(g.wh.indexOf(o), 1); }
     if (lord) { this.q.outAll.run(g.gid); this.q.appDelG.run(g.gid); this.q.del.run(g.gid); } else { this.q.out.run(ctx.cid); this.saveG(g); }
     d._sv = d._sv && typeof d._sv === 'object' ? d._sv : {}; d._sv.gout = this.now();   /* a day before asking another guild */
@@ -100,7 +100,7 @@ class Guild {
   // the warehouse: stackables go in whole (merged with one's own pile), gear one piece as it is; the lord takes out anything, a member only what they put in. What cannot change hands is not taken in
   op_gput(d, a, ctx) {
     const x = this.mine(ctx.cid); if (!x) return { err: 'no_guild' }; const { g } = x, W = g.wh, c = String(a.c || ''); let id, n, obj = null;
-    if (c.startsWith('c_')) { id = c.slice(2); if (!E.GD.CNT[id]) return { err: 'bad_cell' }; n = E.cGet(d, id); }
+    if (c.startsWith('c_')) { id = c.slice(2); if (!E.GD.CNT[id]) return { err: 'bad_cell' }; if (!tradable(id)) return { err: 'no_trade' }; n = E.cGet(d, id); }
     else { const b = /^b\d+$/.test(c) && (d.bag || [])[+c.slice(1)]; if (!b || !IT[b.id] || (a.id && a.id !== b.id)) return { err: 'bad_cell' }; id = b.id; n = IT[id].st ? int(b.n) || 1 : 1; if (!IT[id].st) obj = b; }
     if (!tradable(id)) return { err: 'no_trade' }; if (!n) return { err: 'none' }; const slot = IT[id].st && W.find(o => o.id === id && o.by === ctx.cid);   /* a pile for each who put it there */ if (!slot && W.length >= GPERK(g.lv).wh) return { err: 'wh_full' };
     if (obj) { d.bag.splice(d.bag.indexOf(obj), 1); const o = Object.assign({}, obj); delete o.tw; o.by = ctx.cid; W.push(o); }
