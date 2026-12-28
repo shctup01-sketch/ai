@@ -356,7 +356,7 @@ class Live {
     if (this.terrain && this.terrain.lockLv && this.terrain.locked(p.x / 100, p.z / 100)) { const h = (this.terrain.world.towns[0] || {}).p || [0, 0]; p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); moved = true; }   /* enters at a closed ground: the first town */
     { p.morS = null; const c = this.capSet(p, row); p.def.lv = c.lv; p.capT = Date.now(); if (p.px) this.send(p, { t: 'px', on: 1, l: p.px.l }); }
     p.realm.ps.set(p.id, p); p.realm.place(p); this.byAcc.set(acc, p); this.byName.set(row.srv + ':' + row.nm.toLowerCase(), p); this.stats.joins++; if (this.rec) this.rec.sessStart(p.cid, row.srv, p.ip);
-    this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0 }); if (moved) this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 });
+    this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0, rq: 1 }); if (moved) this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 });
     this.party.back(p);
   }
 
