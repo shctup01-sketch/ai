@@ -84,6 +84,33 @@ test('a device left open: its old save does not take away a skill read from a bo
   } finally { T.stop(); }
 });
 
+test('one character, one page: a copy older than what was played since is not taken', async () => {
+  const T = await boot(), A = 'aaaaaaaa', B = 'bbbbbbbb';
+  try {
+    const put = (data, m) => T.call('PUT', '/api/char/' + T.cid, Object.assign({ data }, m), T.tok), op = (o, a, data, m) => T.call('POST', '/api/op/' + T.cid, Object.assign({ op: o, a, data }, m), T.tok);
+    const a = await T.get(); let r = await put(a, { sid: A, from: '' }); assert.equal(r.s, 200); const b = await T.get(); assert.equal(b._sv.sid, A);
+    b.qs = ['x']; r = await put(b, { sid: B, from: A }); assert.equal(r.s, 200); assert.deepEqual((await T.get()).qs, ['x']);   /* the second device: its copy came from the first */
+    a.qs = ['old']; r = await put(a, { sid: A, from: '' }); assert.equal(r.s, 409); assert.equal(r.j.err, 'else'); r = await op('sell', { c: 'c_hp1', n: 1, sell: 1 }, a, { sid: A, from: '' }); assert.equal(r.s, 409); assert.deepEqual((await T.get()).qs, ['x']); assert.equal((await T.get()).pot, b.pot);
+    b.qs = ['y']; r = await put(b, { sid: B, from: A }); assert.equal(r.s, 200); r = await put(b, {}); assert.equal(r.s, 200); assert.equal((await T.get())._sv.sid, B);   /* a page from before the marks is let through and leaves the mark */
+    r = await put(await T.get(), { sid: 'cccccccc', from: B }); assert.equal(r.s, 200); r = await put(b, { sid: B, from: A }); assert.equal(r.s, 409);
+  } finally { T.stop(); }
+});
+
+test('an answer lost on the way: asked again with the same mark, nothing is done twice', async () => {
+  const T = await boot();
+  try {
+    const op = (o, a, m) => T.get().then(data => T.call('POST', '/api/op/' + T.cid, Object.assign(o ? { op: o, a, data } : {}, m), T.tok)), d = await T.get(); d.gold = 0; T.db.saveChar('hero01', T.cid, Object.assign(await T.get(), { gold: 1000, pot: 5 }));
+    const a = await op('buy', { id: 'hp1', n: 2 }, { rq: 'page-1' }); assert.equal(a.s, 200); assert.ok(!a.j.err); const b = await op('buy', { id: 'hp1', n: 2 }, { rq: 'page-1' }); assert.equal(b.j.again, 1); assert.deepEqual(b.j.r, a.j.r); assert.equal(b.j.g.pot, 7); assert.equal((await T.get()).pot, 7); assert.equal(b.j.g.gs, a.j.g.gs);
+    assert.equal((await op(0, 0, { ask: 'page-1' })).j.again, 1); assert.equal((await op(0, 0, { ask: 'page-2' })).j.none, 1);
+    assert.equal((await op('buy', { id: 'hp1', n: 2 }, { rq: 'page-2' })).j.err, 'net'); assert.equal((await T.get()).pot, 7);   /* it came late, after the page was told it never happened */
+    await op('buy', { id: 'hp1', n: 2 }, { rq: 'page-3' }); await op('buy', { id: 'hp1', n: 2 }); assert.equal((await T.get()).pot, 11);
+  } finally { T.stop(); }
+});
+
+test('a kill ticket nobody came for goes after ten minutes', () => {
+  const { Tickets } = require('../src/tickets'); let t = 1000; const K = new Tickets(() => t), a = K.add('c1', { t: 'wolf', x: 1, z: 1 }), b = K.add('c1', { t: 'wolf' }); assert.equal(K.take('c1', b).t, 'wolf'); t += 6e5 + 1; assert.equal(K.take('c1', a), null); K.add('c1', { t: 'wolf' }); assert.equal(K.m.size, 1);
+});
+
 test('a trade counts what is offered: one piece cannot stand for two', async () => {
   const T = await boot();
   try {
