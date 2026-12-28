@@ -1315,7 +1315,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 387;
+const CELL = 80, AX = 40, AY = 60, V = 388;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -2014,21 +2014,24 @@ function mig2(d) { const o = { w: 0, g: 0, st: 0, bow: 0 }, cv = b => { if (b &&
     if (d.ar) { delete d.ar.n_wform; delete d.ar.n_bform; }
     const w = d.eq && d.eq.wpn; if (w && IT[w.id] && IT[w.id].wt !== 'staff') { d.bag = Array.isArray(d.bag) ? d.bag : []; d.bag.push(w); let j = -1; d.bag.forEach((b, i) => { if (b && IT[b.id] && IT[b.id].wt === 'staff' && (j < 0 || IT[b.id].add + (b.en || 0) > IT[d.bag[j].id].add + (d.bag[j].en || 0))) j = i; }); d.eq.wpn = j < 0 ? { id: 'st_app', en: 0 } : d.bag.splice(j, 1)[0]; o.bow = 1; } }
   if (o.g) d.gold = (d.gold || 0) + o.g; return o; }
+/* what the game knows as an item while it is still being read: the skill books are written into IT further down (BOOKS), and a bag swept by IT alone here lost every book in it,
+   each time the game was opened - for good, once it was saved. The books are set aside (BKB) and go back to their places right after they are written */
+const itKn = id => !!IT[id] || /^bk_/.test(id), BKB = [];
 { if (!Array.isArray(S.bag)) S.bag = []; if (!S.kit) S.kit = {};
   if (S.lv > LV_CAP) { S.lv = LV_CAP; S.exp = 0; }   /* 최고 레벨을 넘은 캐릭터는 최고 레벨로 (공개 전) */
   { const MPR = { mp1: 60, mp2: 200, mp3: 600 }; let g = 0; S.bag = S.bag.filter(b => { if (!b || !MPR[b.id]) return true; g += MPR[b.id] * (b.n || 1); return false; }); if (g) { S.gold += g; setTimeout(() => log(`즉시 회복 마나 물약이 없어져 산 값으로 돌려드렸습니다. (+${g.toLocaleString()} 루엔)`), 1500); } }   // 하급·중급·상급 마나 물약을 없앤 뒤 (마나 물약은 지혜의 물약 하나)
   { const OLD = { ident: 28, uncurse: 80 }; let g = 0; S.bag = S.bag.filter(b => { if (!b || !OLD[b.id]) return true; g += OLD[b.id] * (b.n || 1); return false; }); if (g && !ONL) { S.gold += g; setTimeout(() => log(`확인 주문서와 해제 주문서가 없어져 상점 판매가로 돌려드렸습니다. (+${g.toLocaleString()} 루엔)`), 1500); } }   /* 장비의 축복·저주·미확인을 없앤 뒤 */
   { const m2 = mig2(S); if (S.mg2) { const q = S.mg2; m2.w += q.w | 0; m2.g += q.g | 0; m2.st |= q.st; m2.bow |= q.bow; delete S.mg2; }   /* 온라인은 서버가 먼저 바꾸고 무엇을 했는지 mg2에 적어 둔다 */
     if (m2.st) setTimeout(() => log('드루이드가 지팡이를 든 힐 · 버프 · 소환 직업으로 바뀌었습니다. 능력치는 정신이 높은 새 표로, 변신은 소환 스킬로 바뀌었습니다.'), 1200); if (m2.w) setTimeout(() => log(`양손 무기 ${m2.w}개가 강화 수치 그대로 같은 급의 지팡이로 바뀌었습니다.`), 1500); if (m2.bow) setTimeout(() => log('드루이드는 이제 지팡이만 듭니다. 들고 있던 활은 가방에 넣고 지팡이로 바꿔 들었습니다.'), 1700); if (m2.g) setTimeout(() => log(`마법사의 힐 스킬이 없어져 책값을 돌려드렸습니다. (+${m2.g.toLocaleString()} 루엔)`), 1900); }
-  S.bag = S.bag.filter(b => b && IT[b.id]);
+  S.bag.forEach((b, i) => { if (b && !IT[b.id] && itKn(b.id)) BKB.push([i, b]); }); S.bag = S.bag.filter(b => b && IT[b.id]);
   { const cl = b => { if (b && typeof b === 'object') { delete b.un; delete b.bl; } }; S.bag.forEach(cl); for (const k in S.eq || {}) cl(S.eq[k]); }
   { const OLD = { ident: 28, uncurse: 80 }, cl = b => { if (b && typeof b === 'object') { delete b.un; delete b.bl; } }; let g = 0;   /* 가방 밖(혈맹 창고·거래소·자판대)에 남은 옛 물건: 없는 물건은 빼고, 옛 주문서 값은 돌려준다 (온라인은 서버가 시작할 때 정리한다) */
-    const sift = (L, back) => Array.isArray(L) ? L.filter(x => { const id = x && (x.b ? x.b.id : x.id); if (id && IT[id]) { cl(x.b || x); return true; } g += back(x, id); return false; }) : L, val = (x, id) => (OLD[id] || 0) * Math.max(1, (x && x.n) | 0);
+    const sift = (L, back) => Array.isArray(L) ? L.filter(x => { const id = x && (x.b ? x.b.id : x.id); if (id && itKn(id)) { cl(x.b || x); return true; } g += back(x, id); return false; }) : L, val = (x, id) => (OLD[id] || 0) * Math.max(1, (x && x.n) | 0);
     if (S.gd && typeof S.gd === 'object') S.gd.wh = sift(S.gd.wh, val) || [];
     if (S.mk && Array.isArray(S.mk.ls)) S.mk.ls = sift(S.mk.ls, (x, id) => val(x, id) + ((x && x.g) | 0));
     if (S.mk && Array.isArray(S.mk.ls) && S.mk.ls.length) { let n = 0, pg = 0;   /* 아이템 거래소가 없어졌다: 올려 둔 물건과 정산 대기 루엔은 가방으로 (온라인은 서버가 돌려준다) */
-      if (!ONL) for (const l of S.mk.ls) { const b = l && l.b, q = Math.max(0, (l && l.n) | 0); pg += (l && l.g) | 0; if (!b || !IT[b.id] || q < 1) continue; n++;
-        if (CNT[b.id]) { if (CNT[b.id][1] && !S[CNT[b.id][0]]) S[CNT[b.id][0]] = {}; cAdd(b.id, q); } else if (IT[b.id].st) { const o = S.bag.find(x => x.id === b.id); if (o) o.n = (o.n || 1) + q; else S.bag.push({ id: b.id, n: q }); } else { const o = Object.assign({}, b); delete o.n; delete o.u; S.bag.push(o); } }
+      if (!ONL) for (const l of S.mk.ls) { const b = l && l.b, q = Math.max(0, (l && l.n) | 0); pg += (l && l.g) | 0; if (!b || !itKn(b.id) || q < 1) continue; n++;
+        if (CNT[b.id]) { if (CNT[b.id][1] && !S[CNT[b.id][0]]) S[CNT[b.id][0]] = {}; cAdd(b.id, q); } else if (!IT[b.id]) BKB.push([1e9, { id: b.id, n: q }]); else if (IT[b.id].st) { const o = S.bag.find(x => x.id === b.id); if (o) o.n = (o.n || 1) + q; else S.bag.push({ id: b.id, n: q }); } else { const o = Object.assign({}, b); delete o.n; delete o.u; S.bag.push(o); } }
       S.mk.ls = []; if (pg) S.gold += pg; if (n || pg) setTimeout(() => log(`아이템 거래소가 문을 닫아, 올려 두었던 물건 ${n}건${pg ? `과 판매 루엔 ${pg.toLocaleString()}` : ''}을(를) 가방으로 돌려드렸습니다.`), 2200); }
     if (S.mkN) delete S.mkN;
     if (S.vd && typeof S.vd === 'object') { S.vd.sell = sift(S.vd.sell, val) || []; S.vd.buy = sift(S.vd.buy, x => (x && x.esc) | 0) || []; S.vd.got = sift(S.vd.got, val) || []; }
@@ -3114,6 +3117,7 @@ for (const c in SKD) for (const s of SKD[c]) { const o = s.lv > 1 && !s.gift && 
 baseLearn(1);   // 예전 캐릭터도 이미 지난 레벨의 기본 스킬을 바로 익힌다
 const BOOKS = [];
 for (const c in SKD) for (const s of SKD[c]) if (s.lv > 1) { const id = 'bk_' + c + '_' + s.id; s.bk = id; BOOKS.push(id); iU(id, `${SKBOOK[c]}: ${s.n}`, 2, s.pr, `${s.src === 'drop' ? '[드랍 전용] ' : ''}읽으면 ${s.job ? JOBS[s.job] : CLS[c].name} 스킬 「${s.n}」을(를) 배운다. ${s.d}`, { use: 'learn', sk: s.id, cls: c, job: s.job, lv: s.lv, sv: s.src === 'drop' ? BKSELL[s.lv] || 1000000 : s.src === 'shop' ? Math.floor(s.pr * 0.2) : BKSV[s.lv] || 1000, ic: ['book_' + c] }); }
+{ const k = x => { const b = x && (x.b || x); return !!(b && IT[b.id]); }; for (const [i, b] of BKB) if (k(b)) S.bag.splice(Math.min(i, S.bag.length), 0, b); if (S.gd && Array.isArray(S.gd.wh)) S.gd.wh = S.gd.wh.filter(k); if (S.vd) for (const q of ['sell', 'buy', 'got']) if (Array.isArray(S.vd[q])) S.vd[q] = S.vd[q].filter(k); }   /* now every item is written: the books go back to where they lay; one the game no longer has goes here */
 function allwBooks() { if (ALLW && S.ch) { S.allwK = 1; for (const s of SKL) if (s.bk && !S.skl[s.id] && !S.bag.some(b => b.id === s.bk)) S.bag.push({ id: s.bk, n: 1, tw: 1 }); } } allwBooks();   // 시험용 링크: 내 직업 책을 전부 준다 (레벨 제한 없이 읽힘)
 const AUTO1 = ['m_frost', 's1'], AUTOD = ['n_root', 'n_thorn'];   // the single-target spells auto battle may cast by itself: the mage's, the druid's
 const known = id => id === 'pot' || !!(S.skl && S.skl[id]) && (!SKI[id] || jobOk(SKI[id])) || NET && !DRU && /^s[123]$/.test(id) && (SKI[id] || {}).src === 'base';
