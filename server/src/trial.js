@@ -51,7 +51,8 @@ class Trial {
   ageWhy(by, ok) { const y = new Date(this.now() + KST).getUTCFullYear(), b = whole(by, 1900, y); if (b === null) return { err: 'birth_need' }; const min = this.minAge(); if (y - b < min) return { err: 'too_young', min }; return ok === 1 || ok === true ? null : { err: 'agree_need' }; }
   // why nobody may sign up right now
   joinWhy() { return this.over() ? { err: 'test_over' } : this.shut() ? { err: 'test_full' } : null; }
-  pub() { const c = this.c; return { on: c.on, start: c.start, end: c.end, grade: c.grade, min: this.minAge(), over: this.over() ? 1 : 0, full: this.shut() ? 1 : 0, busy: this.live && this.live.full() ? 1 : 0, shop: this.shopOpen() ? 1 : 0, inv: this.invite && this.invite.only ? 1 : 0 }; }
+  // acc: who asks, if logged in - busy is whether the door would be shut to this one
+  pub(acc) { const c = this.c; return { on: c.on, start: c.start, end: c.end, grade: c.grade, min: this.minAge(), over: this.over() ? 1 : 0, full: this.shut() ? 1 : 0, busy: this.live && this.live.full(acc) ? 1 : 0, shop: this.shopOpen() ? 1 : 0, inv: this.invite && this.invite.only ? 1 : 0 }; }
 
   // ---- the control room
   page() { const c = this.c, todo = []; if (!c.start || !c.end) todo.push('시험 시작일과 끝나는 날'); if (!c.grade) todo.push('신청 등급'); if (c.under14 === '') todo.push('14세 미만 허용 여부'); if (c.keep === '') todo.push('기록 보관 기간'); if (c.cap === '') todo.push('동시 접속 상한');
