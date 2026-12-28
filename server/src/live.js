@@ -319,12 +319,15 @@ class Live {
       let v = Math.max(0, Math.min(p.cap || 0, Math.floor(+h[1] || 0)));
       { const R = (p.cap || 0) * DMG_RATE; if (p.dmB == null) { p.dmB = R * DMG_BANK; p.dmT = now; } p.dmB = Math.min(R * DMG_BANK, p.dmB + (now - p.dmT) * R); p.dmT = now; if (v > p.dmB) { v = Math.max(0, Math.floor(p.dmB)); p.dmCut = (p.dmCut || 0) + 1; } p.dmB -= v; }
       /* who started it: a blow on one who is neither 카오틱 nor 보라 and has not struck this player lately turns the striker's name purple */
+      this.pvMark(p, now); this.pvMark(q, now);
       const W = S.purple, mine = p.atkBy && now - (p.atkBy.get(q.cid) || -1e9) < W, qst = PVP.status(q.al || 0, this.pur.get(q.cid) || 0, now);
       if (qst === 0 && !mine) { this.pur.set(p.cid, now + W); this.alSet(p, p.al || 0, now); }
       if (!q.atkBy) q.atkBy = new Map(); if (q.atkBy.size > 64) q.atkBy.clear(); q.atkBy.set(p.cid, now);
       v = v > 0 ? this.sup.cut(q, PVP.blow(v, q.def, S, this.R), now) : 0; if (v > 0) q.hpE -= v;
       this.send(q, { t: 'ph', id: p.id, v }); this.send(p, { t: 'pa', id: q.id, v, h: Math.max(0, Math.ceil(q.hpE)), m: Math.round(q.hm || 1) });
       if (q.hpE <= 0) this.pvpKill(p, q, now, qst !== 0 || mine); } }
+  // fighting a player: from here on for healT seconds the druid's heals are worth less on this one (told to its client, which counts its own heals; at 1 nothing is cut and nothing is sent)
+  pvMark(p, now) { const S = this.pvp; p.pvT = now + S.healT; if (S.heal >= 1 || now - (p.pvS || -1e9) < 1) return; p.pvS = now; this.send(p, { t: 'pv', k: S.heal, s: S.healT + 1 }); }
   // a player fell to a player: the killer's 성향 drops unless the fallen was 카오틱, 보라, or had struck the killer first
   pvpKill(k, q, now, fair) { const S = this.pvp, al = PVP.afterKill(k.al || 0, fair ? 1 : 0, S);
     if (al !== (k.al || 0)) { this.alSave(k, d => { d._sv.al = al; d._sv.pk = (d._sv.pk | 0) + 1; }); this.alSet(k, al, now); }

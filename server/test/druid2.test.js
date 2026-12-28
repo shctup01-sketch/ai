@@ -134,3 +134,53 @@ test('what walks with a druid is told to the others: only the kinds learned, eac
   assert.equal(ap('b2l2w2'), 'b2l2w2'); assert.equal(ap('b2e2l2w2'), 'b2e2l2', 'three at Lv30'); assert.equal(ap('w2w2w2'), 'w2'); assert.equal(ap('g2m2'), undefined, 'not learned'); assert.equal(ap('<b>'), undefined); assert.equal(ap(5), undefined);
   p.lvS = 12; assert.equal(ap('w2'), 'w1', 'no more grown than the owner can have it'); p.lvS = 30; p.jobS = 'r'; row.ch = 'archer_m'; row.data = JSON.stringify({ lv: 30, skl: { n_wolf: 1 } }); assert.equal(ap('w2'), undefined, 'not a druid');
 });
+
+test('a learned skill stays learned (guard) - but not the three heals that are gone: an old save with them, from a device left open, brings none back and is paid nothing a second time', () => {
+  const db = new Db(':memory:'), d = db.d; let api = new Api({ cfg: { NO_WHERE: 1 }, db, ipOf: () => '1.1.1.1' }); d.prepare("INSERT INTO accounts (id, salt, hash, created) VALUES ('acc1', 'x', 'y', 1)").run();
+  const old = { lv: 50, gold: 1000, ch: 'mage_m', job: null, skl: { m_heal: 1, m_gheal: 1, m_mheal: 1, m_meteor: 1 }, bag: [{ id: 'bk_mage_m_gheal', n: 1 }], eq: { wpn: { id: 'st_oak', en: 1 } }, qs: ['m_gheal'], gs: 0 };
+  d.prepare("INSERT INTO chars (cid, acc, srv, nm, nm_l, ch, lv, data, created, updated) VALUES ('m', 'acc1', 'draen', 'm', 'm', 'mage_m', 50, ?, 1, 1)").run(JSON.stringify(old));
+  api = new Api({ cfg: { NO_WHERE: 1 }, db, ipOf: () => '1.1.1.1' }); const ch = () => JSON.parse(db.char('m').data), paid = 1000 + 600000 * 2 + 1200000, ok = (x, why) => { for (const k in D2.HEAL) assert.ok(!(x.skl || {})[k], k + ' ' + why); assert.equal(x.skl.m_meteor, 1, why); assert.equal(x.gold, paid, why); assert.ok(!(x.bag || []).some(b => /heal/.test(b.id)), why); };
+  ok(ch(), 'at start-up'); const put = x => d.prepare("UPDATE chars SET data = ? WHERE cid = 'm'").run(JSON.stringify(x));
+  // the old page writes its save over and over: with the old number, and with the new one (one that has read the new save's number, and nothing else)
+  for (const gs of [0, ch()._sv.gs, ch()._sv.gs + 5]) for (let i = 0; i < 3; i++) { const m = api.merge(ch(), Object.assign(JSON.parse(JSON.stringify(old)), { gs, gold: paid }), db.char('m'), 'acc1'); ok(m.d, 'written over, gs ' + gs); put(m.d); D2.run(db); ok(ch(), 'and the server started again'); }
+  // the guard alone: heals still lying in the stored copy (one not carried over yet) are not made anew from it
+  { const prev = Object.assign(E.fresh({ ch: 'mage_m' }, 'mage_m'), { lv: 50, gold: 5, _sv: { gs: 0 }, skl: { m_gheal: 1, m_meteor: 1 } }), next = JSON.parse(JSON.stringify(prev)); next.skl = {}; E.guard(prev, next, 0); assert.ok(!next.skl.m_gheal); assert.equal(next.skl.m_meteor, 1, 'kept'); assert.equal(D2.conv(next, 'mage_m').g, 0); }
+  api.close(); db.close();
+});
+
+test('healing in a fight between players: PVP_HEAL alone says what it is worth, on the one healed and by the time of the last blow; at 1 nothing is cut and nothing is sent', () => {
+  const PVP = require('../src/pvp'); assert.equal(PVP.settings({}).heal, 1, 'not cut unless it is set'); assert.equal(PVP.settings({ PVP_HEAL: '0.5' }).heal, 0.5); assert.equal(PVP.settings({ PVP_HEAL: 7 }).heal, 1);
+  const run = heal => { const W = world(), a = W.add('druid_m', 60, { skl: ALL, gid: 4 }), b = W.add('knight_m', 60, { dx: 300, gid: 4 }), c = W.add('knight_f', 60, { dx: 200 }), z = W.add('mage_m', 60, { dx: 400, gid: 4 }); W.live.pvp = PVP.settings({ PVP_HEAL: heal }); W.live.inTown = () => false; const h = {};
+    const give = (id, q, t, o) => { q.hpE = 100; W.say(a, id, o || { to: q.id }, t); return q.hpE - 100; };
+    h.calm = give('n_heal', b, 100); c.hits = { take: () => true }; b.hpE = 900; W.live.pvpHit(c, { L: [[b.id, 50]] }, 110); h.pv = W.last(b, 'pv'); h.pvc = W.last(c, 'pv'); h.fight = give('n_heal', b, 111); h.said = W.last(b, 'fh').v; h.other = give('n_heal', z, 114); c.hpE = 100; h.striker = W.live.sup.heal(c, h.calm, a, 117);   /* purple by now: only a friend of theirs may */
+    z.hpE = b.hpE = 100; W.say(a, 'n_storm', {}, 117.5); h.sb = b.hpE - 100; h.sz = z.hpE - 100; h.after = give('n_heal', b, 121);
+    b.hpE = 100; W.say(a, 'n_regen', { to: b.id }, 130); b.hpE = 900; W.live.pvpHit(c, { L: [[b.id, 50]] }, 131); b.hpE = 100; for (let t = 131; t < 134; t += 0.1) W.live.sup.tick(a.realm, t); h.tick = b.hpE - 100; h.g = b.hpE; return h; };
+  const one = run(1), half = run(0.5), near = (x, y, w) => assert.ok(Math.abs(x - y) <= 1, w + ': ' + x + ' ' + y);
+  assert.equal(one.pv, undefined); assert.equal(one.fight, one.calm); assert.equal(one.sb, one.sz); assert.equal(one.after, one.calm);
+  assert.deepEqual(half.pv, { t: 'pv', k: 0.5, s: 9 }); assert.deepEqual(half.pvc, { t: 'pv', k: 0.5, s: 9 }); assert.equal(half.calm, one.calm); near(half.fight, one.calm / 2, 'the one struck'); assert.equal(half.said, half.fight, 'told as it was'); near(half.striker, one.calm / 2, 'the one who struck'); assert.equal(half.other, one.calm, 'a friend who is not in it');
+  near(half.sb, one.sb / 2, 'the storm'); assert.equal(half.sz, one.sz); assert.equal(half.after, one.calm, 'eight seconds on'); near(half.tick, one.tick / 2, 'a running heal begun before the blow');
+});
+
+// ---- the page's own part: what was done while the server was answering (svMine in rpg/index.html)
+const PAGE = require('fs').readFileSync(require('path').join(__dirname, '../../rpg/index.html'), 'utf8'), cut = (a, z) => { const i = PAGE.indexOf(a), j = PAGE.indexOf(z, i); assert.ok(i > 0 && j > i, a); return PAGE.slice(i, j); };
+const mine = (S, g, sn) => Function('S', 'IT', 'g', 'sn', cut('function svMine(', '\n// kills are sent') + '; return svMine(g, sn);')(S, E.IT, g, sn), cp = o => JSON.parse(JSON.stringify(o));
+
+test('while the server answers: a summon called for the first time stays, one that fell keeps its loss, a staff changed meanwhile stays in the hand, a book read stays read', () => {
+  const S0 = () => ({ lv: 30, exp: 0, gold: 100, bag: [{ id: 'st_oak', en: 3 }, { id: 'st_obsid', en: 9 }, { id: 'bk_archer_n_storm', n: 1 }], eq: { wpn: { id: 'st_app', en: 0 } }, skl: { n_heal: 1, n_wolf: 1 }, pets: { wolf: { lv: 10, exp: 400, seen: 1 } }, bss: {} });
+  { const S = S0(), sn = JSON.stringify(S), g = cp(S); g.pets.wolf.exp = 450; S.pets.eagle = { lv: 1, exp: 0, seen: 1 }; const o = mine(S, g, sn); assert.deepEqual(o.pets, { wolf: { lv: 10, exp: 450, seen: 1 }, eagle: { lv: 1, exp: 0, seen: 1 } }); assert.ok(!g.pets.eagle, 'the answer itself is left alone'); }
+  { const S = S0(), sn = JSON.stringify(S), g = cp(S); delete g.pets; S.pets.bear = { lv: 1, exp: 0 }; assert.ok(mine(S, g, sn).pets.bear, 'an answer without any'); }
+  { const S = S0(), sn = JSON.stringify(S), g = cp(S); g.pets.wolf.exp = 460; S.pets.wolf.exp = 340; assert.equal(mine(S, g, sn).pets.wolf.exp, 400, '60 lost by the fall, 60 gained'); S.pets.wolf.exp = 9999; assert.equal(mine(S, g, sn).pets.wolf.exp, 460, 'never more than the server gave'); g.pets.wolf = { lv: 11, exp: 5 }; S.pets.wolf.exp = 340; assert.deepEqual([mine(S, g, sn).pets.wolf.lv, mine(S, g, sn).pets.wolf.exp], [11, 0]); }
+  { const S = S0(), sn = JSON.stringify(S), g = cp(S); g.bag.push({ id: 'st_frost', en: 0 }); g.gold = 150; const w = S.eq.wpn; S.eq.wpn = S.bag[1]; S.bag[1] = w; S.bag = S.bag.filter(b => b.id !== 'bk_archer_n_storm'); S.skl.n_storm = 1; const o = mine(S, g, sn);
+    assert.deepEqual(o.eq.wpn, { id: 'st_obsid', en: 9 }); assert.deepEqual(o.bag.map(b => b.id).sort(), ['st_app', 'st_frost', 'st_oak']); assert.equal(o.skl.n_storm, 1); assert.equal(o.gold, 150); }
+  // what the change-over did (refund, staffs, the druid's new numbers) goes up with the save and comes back the same: nothing of it is undone or done twice
+  { const S = { lv: 40, gold: 1000, ch: 'mage_m', bag: [{ id: 'gs_obsid', en: 7 }, { id: 'bk_mage_m_gheal', n: 1 }], eq: { wpn: { id: 'st_oak', en: 2 } }, skl: { m_mheal: 1, m_frost: 1 } }; D2.conv(S, 'mage_m'); assert.ok(S.mg2); const sn = JSON.stringify(S), g = cp(S); delete S.mg2; S.gold -= 200; const o = mine(S, g, sn);
+    assert.equal(o.gold, 1000 + 600000 + 1200000 - 200); assert.deepEqual(o.bag, [{ id: 'st_obsid', en: 7 }]); assert.deepEqual(o.skl, { m_frost: 1 }); assert.ok(!cut('const SVK = [', '];').includes("'mg2'") && !cut('const SVK = [', '];').includes("'st'"), 'neither is taken from an answer'); }
+});
+
+test('while the server answers, 4,000 times by chance: every piece the server knows is there once, less what was sold or read here meanwhile; summons never above the answer', () => {
+  let r = 7; const R = n => (r = (r * 1103515245 + 12345) % 2147483648) % n, ST = Object.keys(E.IT).filter(k => E.IT[k].wt === 'staff'), P = ['wolf', 'eagle', 'bear', 'lion', 'wman', 'bman'], all = d => d.bag.concat(Object.values(d.eq)).map(b => b.id + '+' + (b.en || 0)).sort();
+  for (let i = 0; i < 4000; i++) { const S = { gold: R(1000), bag: Array.from({ length: R(6) }, () => ({ id: ST[R(ST.length)], en: R(3) })), eq: { wpn: { id: ST[R(ST.length)], en: R(3) } }, skl: {}, pets: Object.fromEntries(P.slice(0, R(4)).map(k => [k, { lv: 5, exp: R(500) }])) }, sn = JSON.stringify(S), g = cp(S), want = () => all(g), gone = [];
+    for (let n = R(3); n--;) g.bag.push({ id: ST[R(ST.length)], en: R(3) }); for (const k in g.pets) if (R(2)) g.pets[k].exp += R(50);
+    for (let n = R(4); n-- && S.bag.length;) { const j = R(S.bag.length); if (R(3)) { const w = S.eq.wpn; S.eq.wpn = S.bag[j]; S.bag[j] = w; } else gone.push(S.bag.splice(j, 1)[0]); } if (R(2)) { const k = P[R(6)]; if (!S.pets[k]) S.pets[k] = { lv: 1, exp: 0 }; else S.pets[k].exp = Math.floor(S.pets[k].exp * 0.9); }
+    const w = want(); for (const b of gone) w.splice(w.indexOf(b.id + '+' + b.en), 1); const o = mine(S, g, sn); assert.deepEqual(all(o), w); assert.deepEqual(o.eq.wpn, S.eq.wpn); for (const k in S.pets) { assert.ok(o.pets[k], k); assert.ok(!g.pets[k] || o.pets[k].exp <= g.pets[k].exp); } }
+});

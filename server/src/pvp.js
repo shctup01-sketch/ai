@@ -14,6 +14,10 @@
 //                      (DROP_LAW at 0, down to nothing at the top). Everyone loses part of the level's EXP: 5 %, a 카오틱 10 %, at -32767 15 %. The first levels
 //                      (below MIN_LV) drop nothing.
 //
+//   healing            a druid's heals on one who is fighting a player (gave or took such a blow within the last healT = 8 seconds) are worth PVP_HEAL of
+//                      themselves (1: not cut). It goes by the one healed, not the healer; what a druid heals on itself and its summons, its own screen cuts
+//                      by the same number (pv {k, s}), so both counts of the HP agree.
+//
 // The numbers are settings (config.js PVP_*): they are read once at start.
 const E = require('./econ');
 const { IT, NEED, CNT } = E.GD;
@@ -22,7 +26,7 @@ const clampAl = v => Math.max(-AL_MAX, Math.min(AL_MAX, Math.round(+v || 0)));
 
 function settings(cfg) { cfg = cfg || {}; const n = (k, d) => { const v = +cfg[k]; return Number.isFinite(v) ? v : d; };
   return { on: String(cfg.PVP == null ? '1' : cfg.PVP) !== '0', minLv: Math.max(1, n('PVP_MIN_LV', 16)), purple: Math.max(5, n('PVP_PURPLE_S', 60)), pkPen: Math.max(1, n('PVP_PK_PEN', 3000)),
-    dmg: Math.max(0, Math.min(2, n('PVP_DMG', 1))), range: 18, dropLaw: Math.max(0, Math.min(1, n('PVP_DROP_LAW', 0.01))), dropChaos: Math.max(0, Math.min(1, n('PVP_DROP_CHAOS', 1))),
+    dmg: Math.max(0, Math.min(2, n('PVP_DMG', 1))), range: 18, heal: Math.max(0, Math.min(1, n('PVP_HEAL', 1))), healT: 8, dropLaw: Math.max(0, Math.min(1, n('PVP_DROP_LAW', 0.01))), dropChaos: Math.max(0, Math.min(1, n('PVP_DROP_CHAOS', 1))),
     expLoss: Math.max(0, Math.min(0.5, n('PVP_EXP_LOSS', 0.05))), expChaos: Math.max(0, Math.min(0.5, n('PVP_EXP_LOSS_CHAOS', 0.1))), expFull: Math.max(0, Math.min(0.5, n('PVP_EXP_LOSS_FULL', 0.15))), hunt: Math.max(0, n('PVP_HUNT_GAIN', 1)) }; }
 
 // the name others see: 2 카오틱, 1 보라, 0 평범
