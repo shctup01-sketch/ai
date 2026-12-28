@@ -7390,7 +7390,7 @@ function livTick(dt) {
   /* how far anything is shown here, in cm from the hero: the screen or the minimap (one and a half screens wide), and 6 m. Beyond it the server tells of movement less often */
   if (now - LIV.apT > 1000) { const mc = $('mini'), x = Math.round((VW * 0.75 / PPM + 6) * 100), z = Math.round((Math.max(VH * 0.56, mc.width ? VW * 0.75 * mc.height / mc.width : 1e4) / PPM / SP + 6) * 100), q = x + ',' + z; if (q !== LIV.vwK) { LIV.vwK = q; livSend({ t: 'vw', x, z }); } }
   if (now - LIV.apT > 1000) { LIV.apT = now; const ap = livAp(), k = JSON.stringify(ap); if (k !== LIV.apK) { LIV.apK = k; livSend(Object.assign({ t: 'ap' }, ap)); } }
-  if (now - LIV.pingT > 25000) { if (LIV.pgW === LIV.ws && (LIV.rx || 0) < LIV.pingT) { log('서버와의 연결이 끊어졌습니다. 다시 연결하는 중…'); LIV.tries = 0; LIV.on = LIV.up = false; livClear(); livConnect(); return; }   /* nothing at all since the last ping: the line is dead, though nobody said so */
+  if (now - LIV.pingT > 25000) { if (LIV.ws && LIV.pgW === LIV.ws && (LIV.rx || 0) < LIV.pingT) { log('서버와의 연결이 끊어졌습니다. 다시 연결하는 중…'); LIV.tries = 0; LIV.on = LIV.up = false; livClear(); livConnect(); return; }   /* nothing at all since the last ping: the line is dead, though nobody said so */
     LIV.pingT = now; LIV.pgW = LIV.ws; livSend({ t: 'ping', c: Date.now() }); }
   if ((fno & 63) === 0) { livCount(); for (const o of others) { const s = SHEETS[o.skey]; if (s) s.seen = clock; } }
   if ((fno & 255) === 0) for (const k in SHEETS) { const s = SHEETS[k]; if (k[0] === 'L' && k[1] === '|' && clock - s.seen > 30) { delete SHEETS[k]; livDrop(s); } } if ((fno & 127) === 0) livTrim();

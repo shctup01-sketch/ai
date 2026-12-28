@@ -17,7 +17,7 @@ Two things a returning player pays for on every update, and a first visit on eve
    every other file the hash of its folder: an update only re-downloads what changed.
 3. The page itself: comments are taken out (strip.js), and the game's main script becomes a file of its own, app.js. A phone reads the page twice (the frame that keeps the
    game lying down, and the game inside it: two addresses), which was 450 KB twice; now the small page is read twice and the script once, and kept on the device.
-4. A file whose bytes are those of another one is published once (chars, kn, mobs).
+4. A file whose bytes are those of another one is published once (chars, the select screen's pictures too, kn, mobs).
 pak.json: { p: {pack: [hash, [[file, length], ...]]}, d: {folder: hash}, l: {file: its own hash}, a: {file: the same file kept elsewhere} } (a file's offset = the lengths before it).  Without pak.json (a local checkout) the game loads the
 loose files as before."""
 import hashlib, json, os, re, subprocess, sys, collections
@@ -82,7 +82,7 @@ for dp, dn, fn in os.walk(ROOT):
     dn.sort()
     for f in sorted(fn):
         r = rel(os.path.join(dp, f))
-        if not re.fullmatch(r'(chars/(?!sel/).*|kn/.*|mobs/.*)\.webp', r): continue
+        if not re.fullmatch(r'(chars/.*|kn/.*|mobs/.*)\.webp', r): continue
         h = hashlib.sha1(open(os.path.join(dp, f), 'rb').read()).hexdigest()
         if h in seen: man['a'][r] = seen[h]
         else: seen[h] = r
