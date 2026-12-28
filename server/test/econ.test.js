@@ -74,6 +74,28 @@ test('the old quests are gone: an old screen that still asks for a reward gets n
   } finally { T.stop(); }
 });
 
+test('a device left open: its old save does not take away a skill read from a book since', async () => {
+  const T = await boot();
+  try {
+    const d = JSON.parse(T.db.char(T.cid).data), bk = Object.keys(E.IT).find(k => k.startsWith('bk_knight_') && !d.skl[k.slice(10)]), sk = bk.slice(10); d.bag = [{ id: bk, n: 1 }]; T.db.saveChar('hero01', T.cid, d);
+    const old = await T.get(), now = await T.get(); now.bag = []; now.skl[sk] = 1; const put = data => T.call('PUT', '/api/char/' + T.cid, { data }, T.tok);
+    await put(now); assert.ok((await T.get()).skl[sk]); const r = await put(old); const s = await T.get(); assert.ok(s.skl[sk]); assert.ok(!s.bag.some(b => b.id === bk)); assert.ok(r.j.g.skl[sk]);   /* and the old device hears of it */
+    const cheat = await T.get(); cheat.skl[Object.keys(E.IT).filter(k => k.startsWith('bk_knight_')).map(k => k.slice(10)).find(k => !cheat.skl[k])] = 1; await put(cheat); assert.deepEqual(Object.keys((await T.get()).skl).sort(), Object.keys(s.skl).sort());
+  } finally { T.stop(); }
+});
+
+test('a trade counts what is offered: one piece cannot stand for two', async () => {
+  const T = await boot();
+  try {
+    const t2 = (await T.call('POST', '/api/register', { id: 'hero02', pw: 'abc123' })).j.tok, c2 = (await T.call('POST', '/api/char', { srv: 'draen', ch: 'knight_m', nm: '상대', data: {} }, t2)).j.cid, op2 = (op, a) => T.call('POST', '/api/op/' + c2, { op, a }, t2);
+    const d = JSON.parse(T.db.char(T.cid).data); d.bag = [{ id: 'sw_wind', en: 3 }, { id: 'hm_cap', en: 0 }, { id: 'hm_cap', en: 0 }]; T.db.saveChar('hero01', T.cid, d);
+    await T.op('trpost', { m: '' }); await op2('trask', { cid: T.cid }); let r = await T.op('tracc', {}); assert.equal(r.j.r.s.st, 'open');
+    r = await T.op('trset', { it: [{ c: 'b0', id: 'sw_wind' }, { c: 'b0', id: 'sw_wind' }], g: 0 }); assert.equal(r.j.err, 'none');
+    r = await T.op('trset', { it: [{ c: 'b1', id: 'hm_cap' }, { c: 'b2', id: 'hm_cap' }], g: 0 }); assert.ok(!r.j.err, JSON.stringify(r.j));   /* two of a kind that are there are two */
+    await T.op('trlock', { on: 1 }); await op2('trlock', { on: 1 }); await T.op('trok', {}); r = await op2('trok', {}); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.bag.filter(b => b.id === 'hm_cap').length, 2); assert.deepEqual((await T.get()).bag.map(b => b.id), ['sw_wind']);
+  } finally { T.stop(); }
+});
+
 test('shop, sell, enchant, craft, bag', async () => {
   const T = await boot();
   try {
