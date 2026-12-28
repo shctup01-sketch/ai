@@ -5347,7 +5347,7 @@ function ghostHero(HO) { const sb = shapeBox(), r = KA[P.anim].r, im = sb ? sb[0
 // ---- atmosphere: glints on the river, drifting cloud shadows, warm light motes ----
 let CLOUD = null, MOTE = null, camDt = 0.016;
 let CEL = null, CX = null, CPAT = null, GRV = 0, MIST = null, WISP = null; const WSP = [];
-function drawClouds() { if (WORLD && under() && !inMkt()) { if (CEL && CEL.style.display !== 'none') CEL.style.display = 'none'; return; }
+function drawClouds() { if (WORLD && (under() && !inMkt() || dunLit())) { if (CEL && CEL.style.display !== 'none') CEL.style.display = 'none'; return; }
   if (!CLOUD) { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); for (let i = 0; i < 18; i++) { const px = Math.random() * 256, py = Math.random() * 256, r = 25 + Math.random() * 45; for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { const gr = x.createRadialGradient(px + ox, py + oy, 0, px + ox, py + oy, r); gr.addColorStop(0, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(px + ox - r, py + oy - r, r * 2, r * 2); } } CLOUD = c; }
   // the drifting cloud shadows are a blended full-screen layer: dropped only on 낮음
   // painted at an eighth of the world's pixels on its own canvas that the compositor scales up and slides with the camera: the same soft shadows without a full-screen blend on the game canvas (that pass alone cost phones about half their frame rate)
@@ -6437,9 +6437,9 @@ function drawNight() {
   const el = NEL || (NEL = $('night')); NPOOL.length = 0; NL = 0;
   /* the crypt under the graveyard is always dark: a cold black that only the lantern (a short reach down here) and the wall torches push back */
   const CR = WORLD && under() && ZN && !ZN.light && ZN.n.indexOf('지하 묘실') >= 0 ? 1 : 0; NCR = CR;
-  const t = tod(), n = CR ? 0.74 : nightK(t), w = CR ? 0 : warmK(t) * 0.85, off = !WORLD || (under() && !CR && !inMkt()) || (NLX & 16) || (n < 0.005 && w < 0.005);
+  const t = tod(), n = CR ? 0.74 : nightK(t), w = CR ? 0 : warmK(t) * 0.85, off = !WORLD || (under() && !CR && !inMkt()) || dunLit() || (NLX & 16) || (n < 0.005 && w < 0.005);
   if (off) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
-  const mix = (a, b, k) => a + (b - a) * k, cr = CR ? 5 : mix(255, 8, n), cg = CR ? 7 : mix(130, 14, n), cb = CR ? 12 : mix(50, 40, n), ca = Math.max(0.17 * w * (1 - n), (CR ? 0.86 : PIXIE.dark) * n);
+  const mix = (a, b, k) => a + (b - a) * k, cr = CR ? 5 : mix(255, 8, n), cg = CR ? 7 : mix(130, 14, n), cb = CR ? 12 : mix(50, 40, n), ca = lzNight(Math.max(0.17 * w * (1 - n), (CR ? 0.86 : PIXIE.dark) * n), LUM([cr, cg, cb]) / 255);
   const D = 6, ox = Math.floor(cam.x / D) * D - 2 * D, oy = Math.floor(cam.y / D) * D - 2 * D, mw = Math.ceil(VW / D) + 5, mh = Math.ceil(VH / D) + 5;
   if (el.width !== mw || el.height !== mh) { el.width = mw; el.height = mh; el.k = ''; NM = el.getContext('2d'); }
   if (el.sc !== SC || el.style.display === 'none') { el.sc = SC; el.style.width = (mw * D * SC) + 'px'; el.style.height = (mh * D * SC) + 'px'; el.style.display = 'block'; }
@@ -6488,7 +6488,11 @@ function lzOf(q) { const l = q && q.light; if (!l || typeof l !== 'object') retu
   const sh = h && /^[\w-]+\.(webp|png)$/.test(h.im) ? { im: h.im, w: num(m[0], 4, 4096, 64), h: num(m[1], 4, 4096, 64) } : null;
   const fires = (Array.isArray(l.fires) ? l.fires : []).filter(f => Array.isArray(f) && f.length > 2 && f.every(v => typeof v === 'number' && isFinite(v))).map(f => [sx(f[0]), sy(f[1]), [num(f[2], 0.5, 30, 5), 0, num(f[3], 0, 255, 255), num(f[4], 0, 255, 170), num(f[5], 0, 255, 90), num(f[6], 0, 5, 2.5)]]);
   /* in daylight a fire adds little and a person nothing; in a dark dungeon both count in full */
-  return l.z = { amb, top, sh, fires, fire: num(l.fire, 0, 2, Math.max(0, Math.min(1, 1.25 - md))), me: num(l.me, 0, 2, Math.max(0, Math.min(1, (0.7 - md) / 0.4))) }; }
+  return l.z = { amb, top, sh, fires, dun: q.dun ? 1 : 0, fire: num(l.fire, 0, 2, Math.max(0, Math.min(1, 1.25 - md))), me: num(l.me, 0, 2, Math.max(0, Math.min(1, (0.7 - md) / 0.4))) }; }
+// a dungeon with its own light knows neither day nor night nor clouds, wherever on the map it lies
+const dunLit = () => !!(ZN && ZN.dun && ZN.light), lzBack = q => q.dun || under() ? 0 : nightK(tod()) * 0.7;
+// the night layer lies over this one, and LMIN holds for the two together: in a region with light the night (strength a, tone c) goes only as deep as its darkest patch leaves room for
+function lzNight(a, c) { if (!LZ.on) return a; let s = 0; for (const [q, w] of LZ.w) { if (!q) { s += w * a; continue; } const k = lzBack(q), d = Math.min(LUM(q.amb), LUM(q.top)); s += w * Math.min(a, Math.max(0, 1 - LMIN / (d + (1 - d) * k)) / (1 - c)); } return s; }
 function lzPic(n) { let e = LZ.im[n]; if (e) return e.d ? e : null; e = LZ.im[n] = { d: null, w: 0, h: 0 }; const im = new Image();
   im.onload = () => { try { const w = e.w = Math.min(512, im.naturalWidth), h = e.h = Math.min(512, im.naturalHeight), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h); const q = x.getImageData(0, 0, w, h).data, d = new Uint8Array(w * h); for (let i = 0; i < d.length; i++) d[i] = q[i * 4 + 1]; e.d = d; LZ.k = ''; } catch (er) {} };
   blobImg(im, 'world/' + n); return null; }
@@ -6507,8 +6511,8 @@ function drawLight() {
   if (!LZ.f || LZ.f.length !== n * 3) { LZ.f = new Float32Array(n * 3); LZ.m = new Float32Array(n); } const f = LZ.f, M = LZ.m; f.fill(0); M.fill(0);
   if (!LZ.F) { LZ.F = new Float32Array(258); for (let i = 0; i < 256; i++) { const q = Math.sqrt(i / 255) * 2.3; LZ.F[i] = smt((2.3 - q) / 2) / (1 + 2.25 * q * q); } }
   // the ground tone of every region that has a say; by night the field's own light and dark draws back, for the night layer already darkens
-  const nk = under() ? 0 : nightK(tod()) * 0.7; let gf = 0, gm = 0;
-  for (const [q, w] of W) { if (!q) { for (let i = 0; i < f.length; i++) f[i] += w; continue; } gf += w * q.fire; gm += w * q.me;
+  let gf = 0, gm = 0;
+  for (const [q, w] of W) { if (!q) { for (let i = 0; i < f.length; i++) f[i] += w; continue; } gf += w * q.fire; gm += w * q.me; const nk = lzBack(q);
     const pic = q.sh && lzPic(q.sh.im), g3 = q.top.map((v, i) => v - q.amb[i]), a3 = q.amb.map((v, i) => (v + (1 - v) * nk) * w), t3 = g3.map(v => v * (1 - nk) * w);
     if (!pic) { const c = a3.map((v, i) => v + t3[i] * 0.5); for (let i = 0; i < f.length; i += 3) { f[i] += c[0]; f[i + 1] += c[1]; f[i + 2] += c[2]; } continue; }
     const pw = pic.w, ph = pic.h, d = pic.d, kx = pw / q.sh.w, ky = ph / q.sh.h; let o = 0;
@@ -6868,7 +6872,7 @@ const ZONES = [
   { n: '하르벤 외곽', sub: '들짐승 출몰', mu: 'field', gr: 'grass', w: 0.7, b: 0.5, t: () => true } ];
 let ZN = ZONES[0], zbT = 0;
 function zoneTick() { let zn; if (!WORLD || inOld(P.x, P.z, 0)) { const [x, z] = T2(P.x, P.z); zn = ZONES.find(o => o.t(x, z)); }
-  else { const Q = wZone(P.x, P.z); if (!Q) return; zn = Q.zo || (Q.zo = { n: Q.n || '험한 산', sub: Q.k === 1 ? '안전 지역 · 마을' : Q.k === 2 ? '안전 지역 · 성' : Q.k === 4 ? `던전 · Lv.${Q.lv}~${Q.lv + 4}` : Q.k === 3 ? '길 없는 산' : `사냥터 · Lv.${Q.lv}~${Q.lv + 4}`, safe: Q.k === 1 || Q.k === 2 ? 1 : 0, mu: Q.k === 1 || Q.k === 2 ? 'town' : Q.k === 4 || Q.lv >= 31 ? 'danger' : 'field', gr: 'grass', w: 0.6, b: 0.4, light: Q.light }); }
+  else { const Q = wZone(P.x, P.z); if (!Q) return; zn = Q.zo || (Q.zo = { n: Q.n || '험한 산', sub: Q.k === 1 ? '안전 지역 · 마을' : Q.k === 2 ? '안전 지역 · 성' : Q.k === 4 ? `던전 · Lv.${Q.lv}~${Q.lv + 4}` : Q.k === 3 ? '길 없는 산' : `사냥터 · Lv.${Q.lv}~${Q.lv + 4}`, safe: Q.k === 1 || Q.k === 2 ? 1 : 0, mu: Q.k === 1 || Q.k === 2 ? 'town' : Q.k === 4 || Q.lv >= 31 ? 'danger' : 'field', gr: 'grass', w: 0.6, b: 0.4, light: Q.light, dun: Q.k === 4 ? 1 : 0 }); }
   if (zn === ZN) return; ZN = zn; SND.mood(zn.mu || 'field', zn.n); const e = $('zban'); e.querySelector('b').textContent = zn.n; const i = e.querySelector('i'); i.textContent = zn.sub; i.className = zn.safe ? 'safe' : 'war'; e.classList.add('on'); clearTimeout(zbT); zbT = setTimeout(() => e.classList.remove('on'), 2600);
   const zt = $('zoneT'); zt.querySelector('em').textContent = zn.n; zt.classList.toggle('war', !zn.safe); log(`${zn.n}에 들어섰습니다.${zn.safe ? '' : ' (전투 지역)'}`); }
 // ---- training: damage meter while hitting scarecrows ----
