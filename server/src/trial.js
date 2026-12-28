@@ -76,7 +76,7 @@ class Trial {
   leave(id) {
     if (!this.db.account(id)) return { err: 'no_acc' }; if (this.isMaster(id)) return { err: 'master' };   /* the owner's id is never given out again, so it could not come back */
     if (this.live) this.live.kick(id, 'left'); if (this.stats) this.stats.flush();
-    const L = this.db.chars(id);
+    const L = this.db.chars(id); if (this.live && this.live.party) for (const c of L) this.live.party.forget(c.cid);
     this.db.tx(() => {
       for (const c of L) { guildOut(this.db, c.cid);
         for (const T of ['gapp', 'stalls', 'char_pos', 'sessions']) this.run(`DELETE FROM ${T} WHERE cid = ?`, c.cid);

@@ -228,7 +228,7 @@ function storyDet(i) { const c = CH[i], w = W(), mobs = [], seen = new Set();
   return `<div class="cx-art"><img src="${art('c' + (i + 1))}" alt=""><div><small>권장 레벨 ${c.lv}</small><b>${esc(c.t)}</b></div></div>${c.p.map(t => `<p class="cx-lore">${esc(t)}</p>`).join('')}
     <h5>지역</h5><div class="cx-chips">${c.town.map(t => `<span class="tw">마을 · ${esc(t)}</span>`).join('')}${c.z.map(t => `<span>${esc(t)}</span>`).join('')}${(c.dg || []).map(t => `<span class="dg">던전 · ${esc(t)}</span>`).join('')}</div>
     <h5>우두머리</h5><div class="cx-bossr">${c.boss.filter(k => MT[k]).map(k => `<button class="cx-bc" data-a="cxgo_boss_${k}">${mimg(k, 'cx-bimg')}<b>${esc(MT[k].name)}</b><i>Lv${MT[k].lv} · ${esc(FLOOR[k])}</i></button>`).join('')}</div>
-    ${mobs.length ? `<h5>만나는 몬스터 <small>${mobs.length}종</small></h5><div class="cx-mobs">${mobs.map(k => `<button data-a="cxgo_mob_${k}" title="${esc(MT[k].name)}">${mimg(k, 'cx-th', 'port')}<i>${esc(MT[k].name)}</i></button>`).join('')}</div>` : ''}${i === 0 ? PVRULE : ''}`; }
+    ${mobs.length ? `<h5>만나는 몬스터 <small>${mobs.length}종</small></h5><div class="cx-mobs">${mobs.map(k => `<button data-a="cxgo_mob_${k}" title="${esc(MT[k].name)}">${mimg(k, 'cx-th', 'port')}<i>${esc(MT[k].name)}</i></button>`).join('')}</div>` : ''}${i === 0 ? ptRule() + PVRULE : ''}`; }
 
 window.cdxHtml = function () { if (!MON) build(); const t = CX.tab, q = CX.q;
   let list = '', det = '', bar = '';
@@ -256,9 +256,16 @@ window.cdxHtml = function () { if (!MON) build(); const t = CX.tab, q = CX.q;
   <div class="cx-tabs">${TABS.map(([k, n, im, it, mob, ic]) => `<button class="${k === t ? 'on' : ''}" data-a="cxt_${k}">${im ? `<img src="${im}" alt="">` : it ? iIcon(it) : mob ? `<img src="${AV(`mobs/${mob}/port.webp`)}" alt="">` : ICO(ic)}<b>${n}</b></button>`).join('')}</div>
   <div class="cx-body cx-${t}"><div class="cx-side">${bar}<div class="cx-list" id="cxL">${list}</div></div><div class="cx-det" id="cxD">${det}</div></div>
   <button class="x" data-a="close" aria-label="닫기">✕</button>`; };
+// 파티 (서버 게임에서만; 수치는 서버가 알려 준 값: server/shared/party.json)
+const ptRule = () => { const r = Object.assign({ max: 8, range: 40, expBonus: 0.04, graceSec: 120 }, G.ptRu ? G.ptRu() : {}), b = Math.round(r.expBonus * 100); return `<h5>파티 <small>서버 게임</small></h5>
+  <p class="hint">· 최대 ${r.max}명이 함께합니다. 왼쪽 위 「파티」를 누르거나 다른 모험가를 눌러 초대합니다. 채팅창에 <b>/초대 이름</b>을 적어도 됩니다. 초대한 사람이 파티장이 되고, 파티장만 초대하고 내보낼 수 있습니다.</p>
+  <p class="hint">· 쓰러뜨린 몬스터에게서 ${r.range}m 안에 살아 있는 파티원끼리 경험치를 나눕니다. ${r.expPower === 0 ? '모두 똑같이 나눕니다.' : '레벨이 높을수록 더 많이 받습니다.'}${b > 0 ? ` 나누는 사람이 한 명 늘 때마다 전체 경험치가 ${b}%씩 더해집니다.` : ''}</p>
+  <p class="hint">· 자동 분배: 루엔은 똑같이 나누고, 아이템은 무작위로 한 명에게 갑니다. 잡은 사람이 갖기: 가장 큰 피해를 준 사람이 모두 가집니다. 파티를 맺을 때 고르며, 맺은 뒤에는 바꿀 수 없습니다.</p>
+  <p class="hint">· 보스는 파티와 상관없이 예전 규칙 그대로입니다. 저마다 입힌 피해로 경험치를 받고, 전리품은 가장 큰 피해를 준 사람과 그 혈맹이 먼저 줍습니다.</p>
+  <p class="hint">· 같은 파티원은 서로 공격할 수 없습니다. 파티원끼리만 보는 말은 <b>/파티 할 말</b>로 보냅니다. 파티장이 떠나면 먼저 들어온 사람이 파티장이 되고, 접속이 끊겨도 ${Math.round(r.graceSec / 60)}분 안에 돌아오면 자리가 남아 있습니다.</p>`; };
 // 모험가끼리의 싸움과 성향 (서버 게임에서만; 규칙과 수치는 서버가 판정한다: server/src/pvp.js). 첫 장 끝에 싣는다
 const PVRULE = `<h5>모험가끼리의 싸움과 성향 <small>서버 게임</small></h5>
-  <p class="hint">· 마을과 안전지대에서는 싸울 수 없습니다. Lv15 이하는 공격할 수도, 공격받지도 않습니다. 같은 혈맹원도 공격할 수 없습니다.</p>
+  <p class="hint">· 마을과 안전지대에서는 싸울 수 없습니다. Lv15 이하는 공격할 수도, 공격받지도 않습니다. 같은 혈맹원과 파티원도 공격할 수 없습니다.</p>
   <p class="hint">· 다른 모험가는 직접 지정해야만 공격됩니다. 상대를 누른 뒤 「공격」을 누르거나(PC는 Ctrl + 클릭), 그 상태에서 스킬을 씁니다. 범위 스킬이 지정하지 않은 모험가에게 번지지 않습니다.</p>
   <p class="hint">· 성향은 0에서 시작합니다. 몬스터를 사냥하면 조금씩 오르고(라우풀), 먼저 공격하지 않은 모험가를 쓰러뜨리면 크게 내려가 0 아래(카오틱)가 됩니다.</p>
   <p class="hint">· 이름 색: 먼저 공격한 모험가는 한동안 <b style="color:#c98bff">보라색</b>, 카오틱은 <b style="color:#ff5a4a">붉은색</b>입니다. 보라색·붉은색 이름은 누가 공격해도 성향이 내려가지 않습니다.</p>

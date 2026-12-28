@@ -18,6 +18,7 @@ class CharDel {
   left(at) { return at > 0 ? Math.max(1, at - this.now()) : 0; }   /* ms still to wait; 0: it is not waiting */
   ask(acc, row) { const at = Number(row.del_at) || this.now() + WAIT; this.db.setDel(acc, row.cid, at);
     const p = this.live && this.live.byAcc && this.live.byAcc.get(acc); if (p && p.cid === row.cid) this.live.kick(acc, 'del');
+    if (this.live && this.live.party) this.live.party.forget(row.cid);   /* also when it left the world a moment ago: a party keeps no place for one who cannot come back */
     return { ok: 1, del: this.left(at) }; }
   keep(acc, row) { this.db.setDel(acc, row.cid, 0); return { ok: 1 }; }
   // those whose hour has come. Looked at before anything that shows or counts characters, and once a minute
