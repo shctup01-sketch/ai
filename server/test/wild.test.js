@@ -351,7 +351,7 @@ test('boss state: a realm played before the opening time was kept counts as open
   for (let i = 0; i < 5; i++) { t += 1000; W.tick(1, [p]); } assert.ok(s.mob && !s.mob.dead);
 });
 
-test('wild: the first quests have enough targets, and a crowded ground fills up again faster (alone nothing changes)', () => {
+test('wild: the first hunting grounds have enough monsters, and a crowded ground fills up again faster (alone nothing changes)', () => {
   const W = new Wild(ter(), { ticket: () => 'x' }), n = t => W.fixed.filter(s => s.type === t).length;
   assert.ok(n('young') >= 12 && n('boar') >= 12 && n('gspider') >= 20, [n('young'), n('boar'), n('gspider')].join());
   let T0 = 1e6; W.now = () => T0;
@@ -360,10 +360,11 @@ test('wild: the first quests have enough targets, and a crowded ground fills up 
   assert.equal(f(1), 1); assert.ok(Math.abs(f(2) - 1 / 1.6) < 1e-9); assert.ok(f(5) > f(10)); assert.equal(f(30), 0.2);
   assert.ok(5 * f(5) > 1 && 5 * f(5) ** -1 * 0 === 0);   /* five hunters: kills come 3.4 times as fast, less than five times - nobody earns more than alone */
   assert.ok(1 / f(5) < 5 && 1 / f(10) <= 5);
-  // only who is at it counts: idle ones do not, nor a second character of one account, walking alone does not count; people behind one address (a PC room) each count; and only the quests' targets fill faster
+  // only who is at it counts: idle ones do not, nor a second character of one account, walking alone does not count; people behind one address (a PC room) each count; and only the hunting grounds' own monsters fill faster
   assert.equal(f(10, i => ({ actT: i ? T0 / 1000 - 31 : T0 / 1000 })), 1, 'nine parked characters change nothing');
   assert.equal(f(10, () => ({ acc: 'same' })), 1); assert.ok(Math.abs(f(10, () => ({ ip: '9.9.9.9' })) - f(10)) < 1e-9);
-  assert.ok(f(5, null, 'boar') < 1); assert.equal(f(30, null, 'crow'), 1, 'monsters of no quest come back as always'); assert.ok(f(5, null, 'w40') < 1, 'the monsters of the later quests too (every ground of the story has one)');
+  assert.ok(f(5, null, 'boar') < 1); assert.equal(f(30, null, 'crow'), 1, 'the others come back as always'); assert.ok(f(5, null, 'w40') < 1, 'the later grounds too (every ground of the story has one)');
+  { const ps = mk(30); W.tick(0.05, ps); assert.equal(Object.keys(E.MT).filter(t => W.crowd(-95.04, 55.44, t) < 1).length, 87, 'the same 87 kinds as when the quests named them'); }
   { T0 += 5000; const ps = mk(2, () => ({ actT: undefined })); W.tick(0.05, ps); assert.equal(W.crowd(-95.04, 55.44), 1); T0 += 5000; ps[1].x += 300; W.tick(0.05, ps); T0 += 5000; ps[0].x += 300; W.tick(0.05, ps); assert.equal(W.crowd(-95.04, 55.44), 1, 'walking does not count');
     const m = [...W.mobs.values()].find(q => !q.dead && !q.T.boss); for (const q of ps) W.hurt(q, m, 0); assert.ok(W.crowd(-95.04, 55.44) < 1, 'striking counts'); }
 });
@@ -438,62 +439,13 @@ test('live: stun, slow and root only with an allowance - a cast skill that is le
   p.clsS = 'archer'; p.jobS = 'd'; p.skl = new Set(['n_bear']); hit(m, now + 901, 5, 8, 6, 0); assert.deepEqual([m.stun, m.slow, m.root], [1.5, 0, 0]);
 });
 
-test('live: a druid\'s shape is shown only with the skill learned and a two-handed weapon saved in hand; a bow halves the druid\'s hit allowance; a weapon\'s chance effect is read from the saved gear', () => {
-  const L = Object.create(Live.prototype), row = (ch, d, lv) => ({ ch, lv: lv || 40, data: JSON.stringify(d) });
-  const two = Object.keys(E.IT).find(k => E.IT[k].wt === 's2'), bow = Object.keys(E.IT).find(k => E.IT[k].wt === 'bow');
-  let c = L.capOf(row('druid_m', { eq: { wpn: { id: two } }, skl: { n_wform: 1 } })); assert.deepEqual([...c.fm], ['f_wolf']);
-  c = L.capOf(row('druid_m', { eq: { wpn: { id: two } }, skl: { n_wform: 1, n_bform: 1 } })); assert.deepEqual([...c.fm].sort(), ['f_bear', 'f_wolf']);
-  const full = c.cap; c = L.capOf(row('druid_m', { eq: { wpn: { id: bow } }, skl: { n_wform: 1, n_bform: 1 } })); assert.equal(c.fm.size, 0, 'not with a bow'); assert.equal(c.cap, Math.round(full / 2));
-  assert.equal(L.capOf(row('druid_m', { eq: {}, skl: { n_wform: 1 } })).fm.size, 0); assert.equal(L.capOf(row('druid_m', { eq: { wpn: { id: two } }, skl: {} })).fm.size, 0, 'not without the skill');
-  assert.equal(L.capOf(row('archer_m', { eq: { wpn: { id: two } }, skl: { n_wform: 1 } })).fm.size, 0, 'a ranger never'); assert.equal(L.capOf(row('archer_m', { job: 'd', eq: { wpn: { id: two } }, skl: { n_wform: 1 } })).fm.size, 1, 'an old archer that took the druid job may');
-  assert.equal(L.capOf(row('archer_m', { eq: { wpn: { id: bow } } })).cap, L.capOf(row('archer_f', { eq: { wpn: { id: bow } } })).cap); assert.equal(L.capOf(row('archer_m', { eq: { wpn: { id: bow } } })).cap, full, 'a ranger\'s bow is not slowed');
-  assert.deepEqual(L.capOf(row('knight_m', { eq: { wpn: { id: 'mc_troll' } } })).pc, { c: 0.02, stun: 1, cost: 1 }); assert.equal(L.capOf(row('knight_m', { eq: { wpn: { id: two } } })).pc, null);
-  // what the player says it looks like: kept only when the server agrees; dropped as soon as the saved gear no longer allows it
-  const p = { ap: { fm: 'f_wolf', mo: '' }, av: 0 }; L.capSet(p, row('druid_m', { eq: { wpn: { id: two } }, skl: { n_wform: 1 } })); assert.equal(p.ap.fm, 'f_wolf');
-  L.capSet(p, row('druid_m', { eq: { wpn: { id: bow } }, skl: { n_wform: 1 } })); assert.equal(p.ap.fm, ''); assert.ok(p.av > 0);
-});
-
-test('live: an allowance holds for its own target - a one-target skill for the first monster it touches, an area skill for monsters near where it was cast', () => {
-  const W = new Wild(ter(), { ticket: () => 'x' }), L = Object.create(Live.prototype); L.terrain = ter(); L.send = () => {};
-  const p = { cid: 'a', x: -9504, z: 5544, fillT: Date.now() / 1000 + 3, def: {}, realm: { wild: W }, hits: { take: () => true }, cap: 500, lvS: 60, clsS: 'mage', jobS: null, skl: new Set(['m_blizzard']) };
-  W.tick(0.1, [p]); const M = W.near(p).filter(q => !q.T.boss && !q.dead), m = M[0], m2 = M[1]; assert.ok(m && m2); for (const q of M) q.hp = q.max = 1e6; p.x = Math.round(m.x * 100) + 300; p.z = Math.round(m.z * 100);
-  const hit = (q, now, st, sl, ro) => L.hits(p, { L: [[q.id, 5, st, sl, -1, ro]] }, now), clr = q => { q.stun = q.slow = q.root = 0; };
-  // the storm was cast 200 m away: a monster here is not slowed by it; cast here, it is
-  let now = 9000; L.cast(p, 'm_blizzard', now, m.x + 200, m.z); hit(m, now + 1, 0, 8, 0); assert.equal(m.slow, 0, 'the storm is elsewhere');
-  now += 100; L.cast(p, 'm_blizzard', now, m.x, m.z); hit(m, now + 1, 0, 8, 0); assert.equal(m.slow, 1);
-  // the knight's chain: the monster it took first, and no other
-  p.clsS = 'knight'; p.skl = new Set(['s2']); now += 100; clr(m); clr(m2); L.cast(p, 's2', now, m.x, m.z); hit(m, now + 0.2, 0, 0, 3); assert.equal(m.root, 3); hit(m2, now + 0.4, 0, 0, 3); assert.equal(m2.root, 0, 'one chain, one monster');
-  clr(m); hit(m, now + 0.6, 0.1, 0, 0); assert.ok(m.stun > 0, 'the same monster may still take the rest of the chain');
-});
-
-test('live: 아이스 프리즌 holds up to 30 monsters a cast for 2.5 s, and not one more', () => {
-  const W = new Wild(ter(), { ticket: () => 'x' }), L = Object.create(Live.prototype); L.terrain = ter(); L.send = () => {};
-  const p = { cid: 'a', x: -9504, z: 5544, fillT: Date.now() / 1000 + 3, def: {}, realm: { wild: W }, hits: { take: () => true }, cap: 500, lvS: 60, clsS: 'mage', jobS: null, skl: new Set(['m_prison']) };
-  W.tick(0.1, [p]); const m = W.near(p).find(q => !q.T.boss && !q.dead), Q = []; p.x = Math.round(m.x * 100); p.z = Math.round(m.z * 100);
-  for (let i = 0; i < 32; i++) { const q = Object.assign(Object.create(Object.getPrototypeOf(m)), m, { id: 900000 + i, hp: 1e6, max: 1e6, stun: 0, slow: 0, root: 0, pb: null }); W.mobs.set(q.id, q); Q.push(q); }
-  const now = 9000; L.cast(p, 'm_prison', now, m.x, m.z); for (let i = 0; i < 32; i += 24) L.hits(p, { L: Q.slice(i, i + 24).map(q => [q.id, 5, 2.5, 0, -1, 0]) }, now + 0.2);
-  assert.deepEqual(Q.map(q => q.stun), Q.map((q, i) => i < 30 ? 2.5 : 0));
-});
-
-test('grounds can be closed by level with one setting (off by default: everything is open): no monsters, no bosses, nobody walks or jumps in', () => {
-  { const T0 = ter(); assert.equal(T0.lockLv, 0); const z = T0.world.zones.find(z => z.n === '얼어붙은 산맥'); assert.ok(!T0.locked(z.c[0], z.c[1])); assert.equal(new Wild(T0, { ticket: () => 'x' }).fixed.filter(f => f.boss).length, 9); }
-  const T = ter(); T.setLock(51);
-  const z51 = T.world.zones.find(z => z.n === '얼어붙은 산맥'), z46 = T.world.zones.find(z => z.n === '수정 들판'), f5 = T.world.zones.find(z => z.n === '물안개 탑 5층'), f4 = T.world.zones.find(z => z.n === '물안개 탑 4층');
-  assert.deepEqual([z51.lk, z46.lk, f5.lk, f4.lk], [1, 0, 1, 0]); for (const n of ['오르덴 성', '베스카 마을', '타른 전초기지']) assert.equal(T.world.zones.find(z => z.n === n).lk, 1, n); for (const n of ['하르벤 마을', '네벨 마을', '왕도 세리아', '드라엔 시장']) assert.equal(T.world.zones.find(z => z.n === n).lk, 0, n);
-  assert.ok(T.locked(z51.c[0], z51.c[1])); assert.ok(!T.locked(z46.c[0], z46.c[1])); const land = T.world.portals.find(p => p.n === '물안개 탑 5층').to, land4 = T.world.portals.find(p => p.n === '물안개 탑 4층').to; assert.ok(T.locked(land[0], land[1])); assert.ok(!T.locked(land4[0], land4[1]));
-  // the server refuses the move whatever way it comes (walk, portal, typed coordinates) and puts the player back
-  const L = Object.create(Live.prototype), sent = []; L.terrain = T; L.send = (p, m) => sent.push(m); L.cfg = {};
-  const W = new Wild(T, { ticket: () => 'x' }), p = { id: 1, cid: 'a', x: Math.round(z46.c[0] * 100), z: Math.round(z46.c[1] * 100), realm: { wild: W, place() {} }, mv: 0 };
-  L.stats = { msgs: 0 }; p.bucket = { take: () => true }; const mv = o => L.onMsg(p, JSON.stringify(o), false);
-  for (const to of [z51.c, land]) { sent.length = 0; const x0 = p.x, z0 = p.z; mv({ t: 'mv', x: Math.round(to[0] * 100), z: Math.round(to[1] * 100), d: 0, a: 0 }); assert.deepEqual([p.x, p.z], [x0, z0]); assert.equal(sent[0].t, 'pos'); assert.equal(sent[0].j, 1); }
-  // one who was saved inside: the first town
-  p.x = Math.round(z51.c[0] * 100); p.z = Math.round(z51.c[1] * 100); mv({ t: 'mv', x: p.x + 100, z: p.z, d: 0, a: 0 }); assert.ok(!T.locked(p.x / 100, p.z / 100)); assert.ok(Math.hypot(p.x / 100 - T.world.towns[0].p[0], p.z / 100 - T.world.towns[0].p[1]) < 1);
-  // no boss of a closed ground stands anywhere; the open ones do
-  const types = W.fixed.filter(f => f.boss).map(f => f.type); for (const t of ['boss_glacier', 'boss_heart', 'boss_jailer', 'boss_tower', 'draen']) assert.ok(!types.includes(t), t); for (const t of ['boss_goblin', 'boss_kobold', 'boss_crypt']) assert.ok(types.includes(t), t);
-  // no monster is born in a closed ground
-  const q = { cid: 'b', x: Math.round(z51.c[0] * 100), z: Math.round(z51.c[1] * 100), fillT: 0, realm: { wild: W } }; for (let i = 0; i < 5; i++) W.tick(0.1, [q]); assert.equal(W.near(q).filter(m => !m.T.boss).length, 0);
-  // the one setting
-  T.setLock(0); assert.ok(!T.locked(z51.c[0], z51.c[1])); assert.equal(new Wild(T, { ticket: () => 'x' }).fixed.filter(f => f.boss).length, types.length + 5); T.setLock(51);
+test('live: no shapes any more; a druid\'s hit allowance is that of its staff; 주문력 and a weapon\'s chance effect are read from the saved gear', () => {
+  const L = Object.create(Live.prototype), row = (ch, d, lv) => ({ ch, lv: lv || 40, data: JSON.stringify(d) }), st = 'st_oak', bow = Object.keys(E.IT).find(k => E.IT[k].wt === 'bow');
+  let c = L.capOf(row('druid_m', { eq: { wpn: { id: st, en: 0 } }, skl: { n_wform: 1 } })); assert.equal(c.sp, 2, 'the staff alone'); assert.equal(c.fm, undefined);
+  c = L.capOf(row('druid_m', { eq: { wpn: { id: 'st_obsid', en: 7 } } })); assert.equal(c.sp, 7 + 7 + 1, 'its INT 2 counts as WIS 2 for a druid'); assert.equal(L.capOf(row('mage_m', { eq: { wpn: { id: 'st_obsid', en: 7 } } })).sp, 0, 'kept for druids only');
+  assert.equal(L.capOf(row('druid_m', { eq: { wpn: { id: st } }, st: { wis: 400 } })).sp, 2, 'a made-up WIS gives nothing');
+  assert.deepEqual(L.capOf(row('mage_m', { eq: { wpn: { id: 'dg_gob' } } })).pc, L.capOf(row('mage_f', { eq: { wpn: { id: 'dg_gob' } } })).pc); assert.equal(L.capOf(row('knight_m', { eq: { wpn: { id: bow } } })).pc, null);
+  const p = { ap: { mo: '' }, av: 0 }; L.capSet(p, row('druid_m', { eq: { wpn: { id: 'st_obsid', en: 7 } } })); assert.equal(p.spS, 15); assert.equal(p.jobS, 'd');
 });
 
 test('live: the damage one player deals in a second is bounded; summons only for a druid who learned them, with HP by the server', () => {
@@ -511,8 +463,9 @@ test('live: the damage one player deals in a second is bounded; summons only for
   // summons: a ranger has none whatever the client lists; a druid as many as the summoning skills learned
   const list = n => L.petsOf(p, { L: Array.from({ length: n }, (_, i) => [i, p.x + 50, p.z]) }, t), alive = () => (p.pets || []).filter(q => q && !q.dead).length;
   list(6); assert.equal(alive(), 0); p.jobS = 'd'; list(6); assert.equal(alive(), 2); p.skl = new Set(['n_wolf']); list(6); assert.equal(alive(), 1);
+  p.skl = new Set(['n_wolf', 'n_eagle', 'n_bear', 'n_lion', 'n_wform', 'n_bform']); for (const [lv, n] of [[4, 0], [5, 1], [19, 1], [20, 2], [30, 3], [45, 4], [55, 5], [64, 5], [65, 6], [70, 6]]) { p.lvS = lv; p.pets = []; p.petH = []; list(6); assert.equal(alive(), n, 'Lv' + lv); } p.lvS = 40; p.pets = []; p.petH = []; p.skl = new Set(['n_wolf']); list(1);
   // the server counts a summon's HP: it falls by the monsters' blows though the client keeps listing it, and stays away for a while
-  const q = p.pets[0], cap = 60 + 24 * 40; L.petHurt(q, cap - 1, t); assert.equal(q.dead, false); L.petHurt(q, 5, t); assert.equal(q.dead, true); assert.deepEqual(sent.pop(), { t: 'pd', i: 0 });
+  const q = p.pets[0], cap = 70 + 26 * 40; L.petHurt(q, cap - 1, t); assert.equal(q.dead, false); L.petHurt(q, 5, t); assert.equal(q.dead, true); assert.deepEqual(sent.pop(), { t: 'pd', i: 0 });
   t += 1; list(1); assert.equal(alive(), 0); t += 5; list(1); assert.equal(alive(), 1); assert.ok(p.petH[0].hp === cap);
 });
 

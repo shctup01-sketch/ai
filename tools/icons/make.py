@@ -624,6 +624,31 @@ def pot_swift(M):
     return dict(el=12, rz=0.0)
 
 
+def pot_mana(M):
+    """마나 물약: a round moonstone flask, violet, held by a golden crescent (the wisdom potion is the blue six-sided one)"""
+    prof = [(0, 0.03), (0.16, 0.0), (0.30, 0.05), (0.39, 0.16), (0.42, 0.30), (0.39, 0.45), (0.29, 0.58), (0.17, 0.67), (0.11, 0.74),
+            (0.095, 0.82), (0.095, 0.92), (0.125, 0.94), (0.13, 0.97), (0.1, 0.98)]
+    liq = liquid('lq', (0.16, 0.02, 0.60), (0.46, 0.18, 1.0), 2.6)
+    flask(M, prof, 0.56, liq)
+    # a golden crescent lying round the belly, its horns up either side of the neck
+    pts, rads = [], []
+    for i in range(41):
+        t = i / 40
+        a = math.radians(-90 + (t - 0.5) * 2 * 128)
+        pts.append((0.455 * math.cos(a), -0.02, 0.31 + 0.455 * math.sin(a)))
+        rads.append((0.05, 0.014 + 0.075 * math.sin(math.pi * t) ** 0.8))
+    sweep('moon', pts, rads, rect_sec(2, 2, 0.4), up=(0, 1, 0), mat=M['gold'])
+    # collar with one star stone
+    sweep('collar', [(0.118 * math.cos(TAU * i / 40), 0.118 * math.sin(TAU * i / 40), 0.78) for i in range(40)], 1.0,
+          rect_sec(0.06, 0.024, 0.35), closed=True, up=(0, 0, 1), mat=M['gold'])
+    g = gem('star', (0.75, 0.55, 1.0), 2.2)
+    uvsphere('stone', 0.05, (0, -0.095, 0.79), mat=g)
+    # crystal stopper, a tall violet drop
+    st = lathe('stopper', [(0, 0.95), (0.075, 0.95), (0.10, 1.01), (0.13, 1.09), (0.09, 1.2), (0.035, 1.31), (0, 1.36)], 8, g, smooth=False, phase=0.2)
+    bevel(st, 0.004, 1)
+    return dict(el=12, rz=0.0)
+
+
 # ------------------------------------------------------------------ scrolls
 SIGIL_COL = {'sword': (150, 22, 18), 'shield': (28, 62, 160), 'home': (40, 96, 36), 'tele': (104, 36, 150), 'eye': (22, 92, 112),
              'chain': (112, 30, 96), 'sun': (178, 118, 12), 'holy': (30, 84, 150), 'mark': (158, 26, 22)}
@@ -1959,7 +1984,7 @@ ICONS = dict(
     w_gs_obsid=lambda M: glb_item('tools/autorig/weapons/gs_obsid.glb', el=10, val=1.3, rot=(90, 135, 0)), w_gs_oath=lambda M: glb_item('tools/autorig/weapons/gs_oath.glb', el=10, val=1.3, rot=(90, 135, 0)),
     w_bw_bone=lambda M: glb_item('tools/autorig/weapons/bw_bone.glb', el=10, val=1.3, rot=(0, -45, 0)), w_st_dark=lambda M: glb_item('tools/autorig/weapons/st_dark.glb', el=10, val=1.3, rot=(0, -45, 0)), w_st_skull=lambda M: glb_item('tools/autorig/weapons/st_skull.glb', el=10, val=1.3, rot=(0, -45, 0)), w_st_orc=lambda M: glb_item('tools/autorig/weapons/st_orc.glb', el=10, val=1.3, rot=(0, -45, 0)),
     w_dg_app=lambda M: glb_item('tools/autorig/weapons/dg_app.glb', el=10, val=1.3, rot=(90, 135, 0)), w_dg_gob=lambda M: glb_item('tools/autorig/weapons/dg_gob.glb', el=10, val=1.3, rot=(90, 135, 0)), w_dg_steel=lambda M: glb_item('tools/autorig/weapons/dg_steel.glb', el=10, val=1.3, rot=(90, 135, 0)), w_dg_frost=lambda M: glb_item('tools/autorig/weapons/dg_frost.glb', el=10, val=1.3, rot=(90, 135, 0)), w_dg_shadow=lambda M: glb_item('tools/autorig/weapons/dg_shadow.glb', el=10, val=1.3, rot=(90, 135, 0)),
-    pot_hp=pot_hp, pot_courage=pot_courage, pot_hunter=pot_hunter, pot_wisdom=pot_wisdom, pot_swift=pot_swift,
+    pot_hp=pot_hp, pot_courage=pot_courage, pot_hunter=pot_hunter, pot_wisdom=pot_wisdom, pot_swift=pot_swift, pot_mana=pot_mana,
     scroll_wpn=scroll_wpn, scroll_arm=scroll_arm, scroll_home=scroll_home, scroll_tele=scroll_tele, scroll_ident=scroll_ident, scroll_uncurse=scroll_uncurse, scroll_bless=scroll_bless, scroll_mark=scroll_mark, scroll_holy=scroll_holy, book_knight=book_knight, book_archer=book_archer, book_mage=book_mage,
     # knight
     eq_steel_helm=helm, eq_plate_armor=lambda M: armor(M, 'plate'), eq_steel_boots=lambda M: boots(M, 'steel'),

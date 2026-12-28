@@ -1,5 +1,5 @@
 'use strict';
-// Stage 3/4 economy: saves can only lose value, kills / picks / quests / shop / enchant / craft / cash are judged by the server.
+// Stage 3/4 economy: saves can only lose value, kills / picks / shop / enchant / craft / cash are judged by the server.
 const test = require('node:test');
 const assert = require('node:assert');
 const http = require('http');
@@ -24,7 +24,9 @@ async function boot(cfg) {
 
 test('a new character starts from the server state, not the one sent', async () => {
   const T = await boot();
-  try { const d = await T.get(); assert.equal(d.lv, 1); assert.equal(d.gold, 300); assert.equal(d.bag.length, 0); assert.equal(d.eq.wpn.id, 'sw_app'); assert.ok(d.skl.s1); }
+  try { const d = await T.get(); assert.equal(d.lv, 1); assert.equal(d.gold, 300); assert.deepEqual(d.bag, [{ id: 'pixie', n: 1 }]); assert.equal(d.eq.wpn.id, 'sw_app'); assert.ok(d.skl.s1);
+    assert.equal(E.have(d, 'hp1'), 100); assert.equal(E.have(d, 'ps'), 10); assert.deepEqual(d.bp, { c: 0, h: 0, w: 0, s: 10 });   /* what everyone begins with */
+    for (const ch of ['mage_f', 'archer_m', 'druid_m']) { const o = E.fresh({ pot: 5000, bp: { s: 900 } }, ch); assert.equal(E.have(o, 'hp1'), 100, ch); assert.equal(E.have(o, 'ps'), 10, ch); assert.deepEqual(o.bag, [{ id: 'pixie', n: 1 }], ch); } }
   finally { T.stop(); }
 });
 
@@ -33,7 +35,7 @@ test('PUT: value can go down, never up', async () => {
   try {
     const d = await T.get(); const cheat = Object.assign({}, d, { lv: 50, gold: 999999, pot: 9999, bag: [{ id: 'ar_sage', en: 9 }], skl: Object.assign({ s2: 1 }, d.skl), eq: Object.assign({}, d.eq, { ring1: { id: 'rg_ruby', en: 0 } }) });
     const r = await T.call('PUT', '/api/char/' + T.cid, { data: cheat }, T.tok); assert.equal(r.s, 200); assert.ok(r.j.fix && r.j.g);
-    const s = await T.get(); assert.equal(s.lv, 1); assert.equal(s.gold, 300); assert.equal(s.pot, 10); assert.equal(s.bag.length, 0); assert.ok(!s.skl.s2); assert.ok(!s.eq.ring1);
+    const s = await T.get(); assert.equal(s.lv, 1); assert.equal(s.gold, 300); assert.equal(s.pot, 100); assert.equal(s.bag.length, 0); assert.ok(!s.skl.s2); assert.ok(!s.eq.ring1);
     const down = Object.assign({}, s, { gold: 100, pot: 3 }); delete down.eq.helm;   // spending is fine
     const r2 = await T.call('PUT', '/api/char/' + T.cid, { data: down }, T.tok); assert.ok(!r2.j.fix);
     const s2 = await T.get(); assert.equal(s2.gold, 100); assert.equal(s2.pot, 3); assert.ok(!s2.eq.helm);
@@ -60,16 +62,64 @@ test('kills are rolled on the server: EXP, levels, drops, pick-up; places and ra
   } finally { T.stop(); }
 });
 
-test('quests pay once, only for kills the server counted', async () => {
+test('the old quests are gone: an old screen that still asks for a reward gets nothing, however many kills', async () => {
   const T = await boot();
   try {
-    const d = await T.get(); d.qa = 1; d.qn = 0; await T.call('PUT', '/api/char/' + T.cid, { data: d }, T.tok);
-    let r = await T.op('quest', { qi: 0 }); assert.equal(r.j.err, 'not_done');
-    const q = E.QD[0]; assert.ok(q);
-    // quest 0's event: count what it needs
-    if (q.ev === 'scare') await T.op('train', { n: q.goal }); else for (let i = 0; i < q.goal; i++) await T.op('kill', { k: [{ t: q.ev, x: 0, z: 0 }] });
-    r = await T.op('quest', { qi: 0 }); assert.ok(!r.j.err, JSON.stringify(r.j) + JSON.stringify(q)); assert.equal(r.j.g.qi, 1);
-    r = await T.op('quest', { qi: 0 }); assert.ok(r.j.err);
+    const { GD } = E; assert.equal(GD.QD, undefined); for (const k of ['qi', 'qa', 'qn', 'qv', 'qGoal', 'qDone']) assert.ok(!(k in GD.S0), k);
+    let d = await T.get(); for (const k of ['qi', 'qa', 'qn', 'qv', 'qGoal']) assert.equal(d[k], undefined, 'a new character has no ' + k);
+    const g0 = d.gold, p0 = d.pot; Object.assign(d, { qi: 2, qa: 1, qn: 99, qv: 4 }); await T.call('PUT', '/api/char/' + T.cid, { data: d }, T.tok);
+    let r = await T.op('train', { n: 20 }); assert.equal(r.j.err, 'bad_op');
+    for (const qi of [0, 1, 2, 59]) { r = await T.op('quest', { qi }); assert.equal(r.j.err, 'bad_op'); assert.equal(r.j.g.gold, g0); assert.equal(r.j.g.pot, p0); assert.equal(r.j.g.exp, 0); }
+    d = await T.get(); for (const k of ['qi', 'qa', 'qn', 'qv']) assert.equal(d[k], undefined, 'a save cannot bring one back either');
+  } finally { T.stop(); }
+});
+
+test('a device left open: its old save does not take away a skill read from a book since', async () => {
+  const T = await boot();
+  try {
+    const d = JSON.parse(T.db.char(T.cid).data), bk = Object.keys(E.IT).find(k => k.startsWith('bk_knight_') && !d.skl[k.slice(10)]), sk = bk.slice(10); d.bag = [{ id: bk, n: 1 }]; T.db.saveChar('hero01', T.cid, d);
+    const old = await T.get(), now = await T.get(); now.bag = []; now.skl[sk] = 1; const put = data => T.call('PUT', '/api/char/' + T.cid, { data }, T.tok);
+    await put(now); assert.ok((await T.get()).skl[sk]); const r = await put(old); const s = await T.get(); assert.ok(s.skl[sk]); assert.ok(!s.bag.some(b => b.id === bk)); assert.ok(r.j.g.skl[sk]);   /* and the old device hears of it */
+    const cheat = await T.get(); cheat.skl[Object.keys(E.IT).filter(k => k.startsWith('bk_knight_')).map(k => k.slice(10)).find(k => !cheat.skl[k])] = 1; await put(cheat); assert.deepEqual(Object.keys((await T.get()).skl).sort(), Object.keys(s.skl).sort());
+  } finally { T.stop(); }
+});
+
+test('one character, one page: a copy older than what was played since is not taken', async () => {
+  const T = await boot(), A = 'aaaaaaaa', B = 'bbbbbbbb';
+  try {
+    const put = (data, m) => T.call('PUT', '/api/char/' + T.cid, Object.assign({ data }, m), T.tok), op = (o, a, data, m) => T.call('POST', '/api/op/' + T.cid, Object.assign({ op: o, a, data }, m), T.tok);
+    const a = await T.get(); let r = await put(a, { sid: A, from: '' }); assert.equal(r.s, 200); const b = await T.get(); assert.equal(b._sv.sid, A);
+    b.qs = ['x']; r = await put(b, { sid: B, from: A }); assert.equal(r.s, 200); assert.deepEqual((await T.get()).qs, ['x']);   /* the second device: its copy came from the first */
+    a.qs = ['old']; r = await put(a, { sid: A, from: '' }); assert.equal(r.s, 409); assert.equal(r.j.err, 'else'); r = await op('sell', { c: 'c_hp1', n: 1, sell: 1 }, a, { sid: A, from: '' }); assert.equal(r.s, 409); assert.deepEqual((await T.get()).qs, ['x']); assert.equal((await T.get()).pot, b.pot);
+    b.qs = ['y']; r = await put(b, { sid: B, from: A }); assert.equal(r.s, 200); r = await put(b, {}); assert.equal(r.s, 200); assert.equal((await T.get())._sv.sid, B);   /* a page from before the marks is let through and leaves the mark */
+    r = await put(await T.get(), { sid: 'cccccccc', from: B }); assert.equal(r.s, 200); r = await put(b, { sid: B, from: A }); assert.equal(r.s, 409);
+  } finally { T.stop(); }
+});
+
+test('an answer lost on the way: asked again with the same mark, nothing is done twice', async () => {
+  const T = await boot();
+  try {
+    const op = (o, a, m) => T.get().then(data => T.call('POST', '/api/op/' + T.cid, Object.assign(o ? { op: o, a, data } : {}, m), T.tok)), d = await T.get(); d.gold = 0; T.db.saveChar('hero01', T.cid, Object.assign(await T.get(), { gold: 1000, pot: 5 }));
+    const a = await op('buy', { id: 'hp1', n: 2 }, { rq: 'page-1' }); assert.equal(a.s, 200); assert.ok(!a.j.err); const b = await op('buy', { id: 'hp1', n: 2 }, { rq: 'page-1' }); assert.equal(b.j.again, 1); assert.deepEqual(b.j.r, a.j.r); assert.equal(b.j.g.pot, 7); assert.equal((await T.get()).pot, 7); assert.equal(b.j.g.gs, a.j.g.gs);
+    assert.equal((await op(0, 0, { ask: 'page-1' })).j.again, 1); assert.equal((await op(0, 0, { ask: 'page-2' })).j.none, 1);
+    assert.equal((await op('buy', { id: 'hp1', n: 2 }, { rq: 'page-2' })).j.err, 'net'); assert.equal((await T.get()).pot, 7);   /* it came late, after the page was told it never happened */
+    await op('buy', { id: 'hp1', n: 2 }, { rq: 'page-3' }); await op('buy', { id: 'hp1', n: 2 }); assert.equal((await T.get()).pot, 11);
+  } finally { T.stop(); }
+});
+
+test('a kill ticket nobody came for goes after ten minutes', () => {
+  const { Tickets } = require('../src/tickets'); let t = 1000; const K = new Tickets(() => t), a = K.add('c1', { t: 'wolf', x: 1, z: 1 }), b = K.add('c1', { t: 'wolf' }); assert.equal(K.take('c1', b).t, 'wolf'); t += 6e5 + 1; assert.equal(K.take('c1', a), null); K.add('c1', { t: 'wolf' }); assert.equal(K.m.size, 1);
+});
+
+test('a trade counts what is offered: one piece cannot stand for two', async () => {
+  const T = await boot();
+  try {
+    const t2 = (await T.call('POST', '/api/register', { id: 'hero02', pw: 'abc123' })).j.tok, c2 = (await T.call('POST', '/api/char', { srv: 'draen', ch: 'knight_m', nm: '상대', data: {} }, t2)).j.cid, op2 = (op, a) => T.call('POST', '/api/op/' + c2, { op, a }, t2);
+    const d = JSON.parse(T.db.char(T.cid).data); d.bag = [{ id: 'sw_wind', en: 3 }, { id: 'hm_cap', en: 0 }, { id: 'hm_cap', en: 0 }]; T.db.saveChar('hero01', T.cid, d);
+    await T.op('trpost', { m: '' }); await op2('trask', { cid: T.cid }); let r = await T.op('tracc', {}); assert.equal(r.j.r.s.st, 'open');
+    r = await T.op('trset', { it: [{ c: 'b0', id: 'sw_wind' }, { c: 'b0', id: 'sw_wind' }], g: 0 }); assert.equal(r.j.err, 'none');
+    r = await T.op('trset', { it: [{ c: 'b1', id: 'hm_cap' }, { c: 'b2', id: 'hm_cap' }], g: 0 }); assert.ok(!r.j.err, JSON.stringify(r.j));   /* two of a kind that are there are two */
+    await T.op('trlock', { on: 1 }); await op2('trlock', { on: 1 }); await T.op('trok', {}); r = await op2('trok', {}); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.bag.filter(b => b.id === 'hm_cap').length, 2); assert.deepEqual((await T.get()).bag.map(b => b.id), ['sw_wind']);
   } finally { T.stop(); }
 });
 
@@ -77,10 +127,10 @@ test('shop, sell, enchant, craft, bag', async () => {
   const T = await boot();
   try {
     let r = await T.op('buy', { id: 'ar_sage', n: 1 }); assert.equal(r.j.err, 'not_sold');
-    r = await T.op('buy', { id: 'hp1', n: 5 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.pot, 15); assert.equal(r.j.g.gold, 300 - 5 * E.IT.hp1.pr);
+    r = await T.op('buy', { id: 'hp1', n: 5 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.pot, 105); assert.equal(r.j.g.gold, 300 - 5 * E.IT.hp1.pr);
     r = await T.op('buy', { id: 'scrW', n: 1 }); assert.equal(r.j.err, 'not_sold');   // enchant scrolls are no longer sold
     r = await T.op('buy', { id: 'hp3', n: 99 }); assert.equal(r.j.err, 'gold');
-    r = await T.op('sell', { c: 'c_hp1', n: 2, sell: 1 }); assert.equal(r.j.g.pot, 13); assert.equal(r.j.r.gold, 2 * E.IT.hp1.sv);
+    r = await T.op('sell', { c: 'c_hp1', n: 2, sell: 1 }); assert.equal(r.j.g.pot, 103); assert.equal(r.j.r.gold, 2 * E.IT.hp1.sv);
     // enchant: give scrolls through the db (as if bought), then enchant the weapon up to its safe level
     const d = await T.get(); d.scrW = 3; d._sv.gs = d._sv.gs || 0; T.db.saveChar('hero01', T.cid, d);
     const safe = E.IT[d.eq.wpn.id].safe; r = await T.op('enchant', { slot: 'wpn' });
@@ -116,7 +166,7 @@ test('a save older than the last op keeps the stored guarded fields', async () =
     await T.op('buy', { id: 'hp1', n: 2 });
     old.gold = 0; old.pot = 0;   // e.g. spent before the op landed: the stale copy does not win
     const r = await T.call('PUT', '/api/char/' + T.cid, { data: old }, T.tok); assert.ok(r.j.g);
-    const s = await T.get(); assert.equal(s.pot, 12); assert.equal(s.gold, 300 - 2 * E.IT.hp1.pr);
+    const s = await T.get(); assert.equal(s.pot, 102); assert.equal(s.gold, 300 - 2 * E.IT.hp1.pr);
   } finally { T.stop(); }
 });
 
@@ -173,13 +223,17 @@ test('혈맹: shared guild — create, join, attendance, donate, warehouse, shop
     r = await op2('gme', {}); assert.equal(r.j.r.gd.mem.length, 1); assert.equal(r.j.r.gd.mem[0].n, '용사'); assert.equal(r.j.r.gd.app.length, 0);
     r = await op2('gday', {}); assert.equal(r.j.r.gd.pt, 50); r = await op2('gday', {}); assert.equal(r.j.err, 'done');
     r = await T.op('gdon', { v: 100000 }); assert.equal(r.j.r.gd.pt, 1000); assert.equal(r.j.r.gd.lv, 1); assert.equal(r.j.r.gd.ex, 10500);
-    // warehouse: the member deposits 10 potions, the lord takes them
-    r = await op2('gput', { c: 'c_hp1' }); assert.equal(r.j.g.pot, 0); assert.equal(r.j.r.gd.wh[0].n, 10);
+    // the bag cell pointed at goes in, not the first one, nor any when the item named is not there
+    { const m = JSON.parse(T.db.char(c2).data); m.bag = [{ id: 'sw_orc', en: 0 }, { id: 'tp_home', n: 3 }, { id: 'sw_orc', en: 7 }]; T.db.saveChar('member1', c2, m);
+      assert.equal((await op2('gput', { c: 'b1', id: 'sw_orc' })).j.err, 'bad_cell'); r = await op2('gput', { c: 'b2', id: 'sw_orc' }); assert.equal(r.j.r.gd.wh[0].en, 7); assert.deepEqual(r.j.g.bag, [{ id: 'sw_orc', en: 0 }, { id: 'tp_home', n: 3 }]);
+      r = await op2('gget', { i: 0, id: 'sw_orc' }); assert.ok(!r.j.err, JSON.stringify(r.j)); }
+    // warehouse: the member deposits 100 potions, the lord takes them
+    r = await op2('gput', { c: 'c_hp1' }); assert.equal(r.j.g.pot, 0); assert.equal(r.j.r.gd.wh[0].n, 100);
     assert.equal(r.j.r.gd.wh[0].mine, 1); assert.ok(!('by' in r.j.r.gd.wh[0]));
-    r = await T.op('gget', { i: 0, id: 'hp1' }); assert.equal(r.j.g.pot, 20); assert.equal(r.j.r.gd.wh.length, 0);
+    r = await T.op('gget', { i: 0, id: 'hp1' }); assert.equal(r.j.g.pot, 200); assert.equal(r.j.r.gd.wh.length, 0);
     // a member takes out only what they put in: the lord's pile stays, and a pile is kept for each who put it there
-    r = await T.op('gput', { c: 'c_hp1' }); assert.equal(r.j.r.gd.wh[0].n, 20); r = await op2('gget', { i: 0, id: 'hp1' }); assert.equal(r.j.err, 'wh_own'); assert.equal((await T.op('gme', {})).j.r.gd.wh[0].n, 20);
-    r = await T.op('gget', { i: 0, id: 'hp1' }); assert.equal(r.j.g.pot, 20);
+    r = await T.op('gput', { c: 'c_hp1' }); assert.equal(r.j.r.gd.wh[0].n, 200); r = await op2('gget', { i: 0, id: 'hp1' }); assert.equal(r.j.err, 'wh_own'); assert.equal((await T.op('gme', {})).j.r.gd.wh[0].n, 200);
+    r = await T.op('gget', { i: 0, id: 'hp1' }); assert.equal(r.j.g.pot, 200);
     r = await T.op('gbuy', { i: 0 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.r.gd.pt, 1000 - 60);
     r = await T.op('gnt', { t: '모두 환영' }); assert.equal(r.j.r.gd.nt, '모두 환영'); r = await op2('gnt', { t: 'x' }); assert.equal(r.j.err, 'lord');
     // hunting: kills feed the guild
@@ -217,21 +271,21 @@ test('자판대: a real stand per realm — set up, lay out, buy from it, sell i
     const d = await T.get(); d.bag.push({ id: 'c_vend_s', n: 1 }, { id: 'c_vend', n: 1 }); d.gold = 10000; T.db.saveChar('hero01', T.cid, d);   // as if bought in the cash shop
     r = await T.op('vdinst', { lot: 3, id: 'c_vend_s' }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.r.vd.lot, 3); assert.equal(r.j.r.vd.tier, 's');
     assert.ok(!r.j.g.bag.some(b => b.id === 'c_vend_s'));
-    r = await T.op('vdreg', { c: 'c_hp1', n: 6, p: 30 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.pot, 4); assert.equal(r.j.r.vd.sell[0].n, 6);
+    r = await T.op('vdreg', { c: 'c_hp1', n: 6, p: 30 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.pot, 94); assert.equal(r.j.r.vd.sell[0].n, 6);
     r = await T.op('vdbreg', { id: 'hp1', n: 5, p: 12 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.gold, 10000 - 60);
     // a second player on the realm sees it, buys 2, sells it 3 potions
     const t2 = (await T.call('POST', '/api/register', { id: 'shopper', pw: 'abc123' })).j.tok, c2 = (await T.call('POST', '/api/char', { srv: 'draen', ch: 'mage_f', nm: '손님', data: {} }, t2)).j.cid;
     const op2 = (op, a) => T.call('POST', '/api/op/' + c2, { op, a }, t2);
     r = await op2('vdls', {}); assert.equal(r.j.r.L.length, 1); const st = r.j.r.L[0]; assert.equal(st.lot, 3); assert.equal(st.nm, '용사'); assert.equal(st.open, 1); assert.equal(st.buy[0].n, 5); assert.equal(r.j.r.vd, null);
     r = await op2('vdinst', { lot: 3, id: 'c_vend' }); assert.equal(r.j.err, 'none');
-    r = await op2('vdbuy', { lot: 3, u: st.sell[0].u, q: 2 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.gold, 300 - 60); assert.equal(r.j.g.pot, 12);
-    r = await op2('vdss', { lot: 3, id: 'hp1', n: 3 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.pot, 9); assert.equal(r.j.g.gold, 240 + 36); assert.equal(r.j.r.st.buy[0].n, 2);
-    r = await op2('vdbuy', { lot: 3, u: st.sell[0].u, q: 99 }); assert.equal(r.j.g.pot, 13); assert.equal(r.j.r.st.sell.length, 0);   // only 4 were left
+    r = await op2('vdbuy', { lot: 3, u: st.sell[0].u, q: 2 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.gold, 300 - 60); assert.equal(r.j.g.pot, 102);
+    r = await op2('vdss', { lot: 3, id: 'hp1', n: 3 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.pot, 99); assert.equal(r.j.g.gold, 240 + 36); assert.equal(r.j.r.st.buy[0].n, 2);
+    r = await op2('vdbuy', { lot: 3, u: st.sell[0].u, q: 99 }); assert.equal(r.j.g.pot, 103); assert.equal(r.j.r.st.sell.length, 0);   // only 4 were left
     r = await T.op('vdbuy', { lot: 3, u: 1 }); assert.equal(r.j.err, 'own');
     // the owner: sales and bought goods wait on the stand
     r = await T.op('vdls', {}); const v = r.j.r.vd; assert.equal(v.g, 180); assert.equal(v.got[0].n, 3); assert.equal(v.h.length, 3); assert.equal(v.sell.length, 0);
     const g0 = r.j.g.gold; r = await T.op('vdcol', {}); assert.equal(r.j.g.gold, g0 + 180);
-    r = await T.op('vdtake', {}); assert.equal(r.j.g.pot, 7); assert.equal(r.j.r.vd.got.length, 0);
+    r = await T.op('vdtake', {}); assert.equal(r.j.g.pot, 97); assert.equal(r.j.r.vd.got.length, 0);
     r = await T.op('vdnm', { t: '새벽<상회>' }); assert.equal(r.j.r.vd.nm, '새벽상회');
     r = await T.op('vdinst', { id: 'c_vend' }); assert.equal(r.j.r.vd.tier, 'm'); assert.ok(r.j.r.vd.exp > Date.now() + 36 * 864e5);   // a second permit extends it
     // a closed stand cannot be traded with
@@ -257,15 +311,15 @@ test('1:1 교환: request board, ask/accept, offers, lock, both press 교환 →
     r = await op2('tracc', {}); assert.equal(r.j.r.s.st, 'open');
     const i = (await T.get()).bag.findIndex(b => b.id === 'sw_orc');
     r = await T.op('trset', { it: [{ c: 'b' + i, id: 'sw_orc' }, { c: 'c_hp1', n: 4 }], g: 1000 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.r.s.me.it.length, 2);
-    r = await T.op('trset', { it: [{ c: 'c_hp1', n: 99 }] }); assert.equal(r.j.err, 'none');   // more than I have
+    r = await T.op('trset', { it: [{ c: 'c_hp1', n: 101 }] }); assert.equal(r.j.err, 'none');   // more than I have
     r = await op2('trset', { it: [{ c: 'c_hp1', n: 2 }], g: 0 }); assert.ok(!r.j.err); assert.equal(r.j.r.s.you.it[0].b.id, 'sw_orc'); assert.equal(r.j.r.s.you.g, 1000);
     r = await T.op('trok', {}); assert.equal(r.j.err, 'not_locked');
     await T.op('trlock', { on: 1 }); await op2('trlock', { on: 1 }); r = await T.op('trok', {}); assert.equal(r.j.r.s.me.ok, 1);
     r = await op2('trset', { it: [{ c: 'c_hp1', n: 3 }], g: 0 }); assert.equal(r.j.r.s.me.lk, 0); assert.equal(r.j.r.s.you.lk, 0); assert.equal(r.j.r.s.you.ok, 0);   // a change unlocks both
     await T.op('trlock', { on: 1 }); await op2('trlock', { on: 1 }); await T.op('trok', {});
     r = await op2('trok', {}); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.ok(r.j.r.done); assert.equal(r.j.r.s, null);
-    assert.equal(r.j.g.gold, 300 + 1000); assert.equal(r.j.g.pot, 10 - 3 + 4); assert.ok(r.j.g.bag.some(b => b.id === 'sw_orc' && b.en === 3));
-    const a = await T.get(); assert.equal(a.gold, 4000); assert.equal(a.pot, 10 - 4 + 3); assert.ok(!a.bag.some(b => b.id === 'sw_orc'));
+    assert.equal(r.j.g.gold, 300 + 1000); assert.equal(r.j.g.pot, 100 - 3 + 4); assert.ok(r.j.g.bag.some(b => b.id === 'sw_orc' && b.en === 3));
+    const a = await T.get(); assert.equal(a.gold, 4000); assert.equal(a.pot, 100 - 4 + 3); assert.ok(!a.bag.some(b => b.id === 'sw_orc'));
     r = await T.op('trls', {}); assert.equal(r.j.r.note.done, 1); assert.equal(r.j.r.s, null);
     // the other side's next save, older than the swap, cannot undo it
     const old = Object.assign({}, a, { gold: 3000, gs: 0 }); r = await T.call('PUT', '/api/char/' + T.cid, { data: old }, T.tok); assert.equal((await T.get()).gold, 4000);
@@ -383,29 +437,29 @@ test('the book of forms: bought once, then the other body of the same class and 
   } finally { T.stop(); }
 });
 
-test('the druid is its own character: path fixed by the character, two-handers and bows, the ranger keeps to bows', async () => {
+test('the druid is its own character: path fixed by the character, the druid to staffs, the ranger to bows', async () => {
   const T = await boot();
   try {
     const mk = async (ch, nm) => { const cid = (await T.call('POST', '/api/char', { srv: 'draen', ch, nm, data: { job: ch[0] === 'd' ? 'r' : 'd' } }, T.tok)).j.cid; return { cid, get: async () => JSON.parse((await T.call('GET', '/api/me', null, T.tok)).j.chars.find(c => c.cid === cid).data) }; };
     const dr = await mk('druid_f', '숲지기'), ra = await mk('archer_m', '활잡이');
-    let d = await dr.get(); assert.equal(d.job, 'd'); assert.equal(d.eq.wpn.id, 'ax_wood'); assert.deepEqual(d.st, { str: 16, dex: 12, con: 16, int: 10, wis: 12, cha: 10 }); assert.ok(d.skl.n_heal); assert.ok(!d.skl.s1);
+    let d = await dr.get(); assert.equal(d.job, 'd'); assert.equal(d.eq.wpn.id, 'st_app'); assert.deepEqual(d.st, { str: 10, dex: 12, con: 14, int: 12, wis: 18, cha: 10 }); assert.ok(d.skl.n_heal && d.skl.n_thorn && d.skl.n_root && d.skl.n_wolf); assert.ok(!d.skl.s1);
     let r = await ra.get(); assert.equal(r.job, 'r'); assert.equal(r.eq.wpn.id, 'bw_app'); assert.ok(r.skl.s1); assert.ok(!r.skl.n_heal);
     // a save cannot switch the path either way
     await T.call('PUT', '/api/char/' + dr.cid, { data: Object.assign(d, { job: 'r' }) }, T.tok); assert.equal((await dr.get()).job, 'd');
     await T.call('PUT', '/api/char/' + ra.cid, { data: Object.assign(r, { job: 'd' }) }, T.tok); assert.equal((await ra.get()).job, 'r');
     assert.equal(E.clsOf('druid_m'), 'archer'); assert.equal(E.tagOf('druid_m'), 'druid'); assert.equal(E.jobOf('archer_f', 'd'), 'd');   // an old elf who took the druid path stays a druid
-    assert.ok(E.canWear(E.GD.IT.ax_wood, 'archer', 'd')); assert.ok(E.canWear(E.GD.IT.bw_app, 'archer', 'd')); assert.ok(!E.canWear(E.GD.IT.sw_app, 'archer', 'd')); assert.ok(!E.canWear(E.GD.IT.ax_wood, 'archer', 'r')); assert.ok(E.canWear(E.GD.IT.bw_app, 'archer', 'r'));
+    assert.ok(E.canWear(E.GD.IT.st_oak, 'archer', 'd')); assert.ok(!E.canWear(E.GD.IT.bw_app, 'archer', 'd')); assert.ok(!E.canWear(E.GD.IT.sw_app, 'archer', 'd')); assert.ok(!E.canWear(E.GD.IT.st_oak, 'archer', 'r')); assert.ok(E.canWear(E.GD.IT.st_oak, 'mage', null)); assert.ok(E.canWear(E.GD.IT.bw_app, 'archer', 'r'));
   } finally { T.stop(); }
 });
 
 test('a save with gear the class may not wear puts it back in the bag; an old archer that took the druid job is shown as a druid', () => {
-  const two = Object.keys(E.IT).find(k => E.IT[k].wt === 's2'), bow = Object.keys(E.IT).find(k => E.IT[k].wt === 'bow'), one = Object.keys(E.IT).find(k => E.IT[k].wt === 's1'), cnt = (d, id) => (d.bag || []).filter(b => b.id === id).length + Object.values(d.eq || {}).filter(e => e && e.id === id).length;
+  const two = Object.keys(E.IT).find(k => E.IT[k].wt === 'staff'), bow = Object.keys(E.IT).find(k => E.IT[k].wt === 'bow'), one = Object.keys(E.IT).find(k => E.IT[k].wt === 's1'), cnt = (d, id) => (d.bag || []).filter(b => b.id === id).length + Object.values(d.eq || {}).filter(e => e && e.id === id).length;
   const go = (ch, job, have, wear) => { const prev = E.fresh({ ch }, ch); prev._sv = { gs: 0 }; if (job) prev.job = job; prev.eq = {}; prev.bag = [{ id: have, en: 0 }]; const next = JSON.parse(JSON.stringify(prev)); next.bag = []; next.eq = { wpn: { id: wear, en: 0 } }; E.guard(prev, next, 0); return next; };
-  let n = go('archer_m', null, two, two); assert.ok(!n.eq.wpn, 'a ranger with a two-hander'); assert.equal(cnt(n, two), 1, 'kept, in the bag');
+  let n = go('archer_m', null, two, two); assert.ok(!n.eq.wpn, 'a ranger with a staff'); assert.equal(cnt(n, two), 1, 'kept, in the bag');
   n = go('druid_m', null, one, one); assert.ok(!n.eq.wpn, 'a druid with a one-handed sword'); assert.equal(cnt(n, one), 1);
-  n = go('knight_m', null, bow, bow); assert.ok(!n.eq.wpn); n = go('mage_f', null, two, two); assert.ok(!n.eq.wpn);
-  n = go('druid_m', null, two, two); assert.equal(n.eq.wpn.id, two); n = go('druid_f', null, bow, bow); assert.equal(n.eq.wpn.id, bow); n = go('archer_f', null, bow, bow); assert.equal(n.eq.wpn.id, bow);
-  n = go('archer_m', 'd', two, two); assert.equal(n.eq.wpn.id, two, 'an old archer on the druid path keeps the two-hander'); n = go('knight_m', null, two, two); assert.ok(!n.eq.wpn, 'a knight with a two-hander'); assert.equal(cnt(n, two), 1);
+  n = go('knight_m', null, bow, bow); assert.ok(!n.eq.wpn); n = go('mage_f', null, two, two); assert.equal(n.eq.wpn.id, two);
+  n = go('druid_m', null, two, two); assert.equal(n.eq.wpn.id, two); n = go('druid_f', null, bow, bow); assert.ok(!n.eq.wpn, 'a druid with a bow'); assert.equal(cnt(n, bow), 1); n = go('archer_f', null, bow, bow); assert.equal(n.eq.wpn.id, bow);
+  n = go('archer_m', 'd', two, two); assert.equal(n.eq.wpn.id, two, 'an old archer on the druid path holds a staff'); n = go('knight_m', null, two, two); assert.ok(!n.eq.wpn, 'a knight with a staff'); assert.equal(cnt(n, two), 1);
   assert.equal(E.tagOf('archer_m', 'd'), 'druid'); assert.equal(E.tagOf('archer_m', 'r'), 'archer'); assert.equal(E.tagOf('archer_m'), 'archer'); assert.equal(E.tagOf('druid_f', 'd'), 'druid'); assert.equal(E.tagOf('knight_m', 'd'), 'knight'); assert.equal(E.clsOf('archer_m'), 'archer');
 });
 
@@ -428,35 +482,16 @@ test('a book of the other path teaches nothing: a ranger reading a druid book (o
   assert.ok(read('druid_f', 'bk_archer_n_lion', 'n_lion').skl.n_lion); assert.ok(read('archer_m', 'bk_archer_a_rain', 'a_rain').skl.a_rain); assert.ok(!read('knight_m', 'bk_archer_a_rain', 'a_rain').skl.a_rain);
 });
 
-test('the quests run on to Lv70: one for each hunting ground, none that asks for a boss, counted and paid by the server, never a book, a scroll or a piece of gear', () => {
-  const Q = E.QD, NEED = E.GD.NEED; assert.equal(Q.length, 60); assert.ok(Q[Q.length - 1].rep, 'the repeatable one stays last');
-  const mid = Q.slice(3, -1); assert.equal(mid.length, 56); let last = 0, sum = 0, all = 0;
-  for (const q of Q) { assert.ok(!q.den, q.t + ': no boss quest'); if (E.MT[q.ev]) assert.ok(!E.MT[q.ev].boss, q.t); assert.deepEqual(Object.keys(q.rw).filter(k => !['gold', 'exp', 'pot'].includes(k)), [], q.t + ': only ruen, exp and potions'); }
-  for (const q of mid) { assert.ok(E.MT[q.ev], q.t + ': its monster exists'); for (const t of q.also || []) assert.ok(E.MT[t] && !E.MT[t].boss, q.t + ' ' + t); assert.ok(q.ch >= 1 && q.ch <= 6 && q.lv >= 13 && q.lv <= 70, q.t);
-    assert.ok(q.rw.exp <= NEED[q.lv] * 0.25 * 1.05, q.t + ': never more than a quarter of the level'); sum += q.rw.exp; last = Math.max(last, q.lv); }
-  for (let l = 1; l < 70; l++) all += NEED[l]; assert.equal(last, 70); assert.ok(sum / all < 0.005, 'all the quests together are under half a percent of the road to Lv70: ' + sum / all);
-  // the count: the ground's own monsters (the named one and the others of the quest), nothing else - a boss killed counts for nothing; the reward once, then the next quest
-  const { Ops } = require('../src/ops'), ops = Object.create(Ops.prototype), i = 3, q = Q[i], d = E.fresh({ ch: 'knight_m' }, 'knight_m'); d._sv = { qn: 0 }; d.qi = i; d.qa = 1; d.lv = 13;
-  ops.qk(d, 'crow', 0, 0); ops.qk(d, 'boss', 0, 0); ops.qk(d, 'boss_goblin', 0, 0); assert.equal(d._sv.qn, 0); for (let k = 0; k < q.goal - 1; k++) ops.qk(d, k % 2 ? q.ev : q.also[0], 0, 0); assert.equal(d._sv.qn, q.goal - 1);
-  assert.equal(ops.op_quest(d, { qi: i }).err, 'not_done'); ops.qk(d, q.ev, 0, 0); const g0 = d.gold, r = ops.op_quest(d, { qi: i }); assert.ok(r.r, JSON.stringify(r)); assert.equal(d.gold - g0, q.rw.gold); assert.equal(d.qi, i + 1); assert.equal(d.qa, 0);
-  assert.equal(ops.op_quest(d, { qi: i }).err, 'no_quest', 'not twice');
-});
-
-test('a quest taken starts its count at nothing: kills left over from an older quest never finish a new one', () => {
-  const { Ops } = require('../src/ops'), ops = Object.create(Ops.prototype), prev = E.fresh({ ch: 'knight_m' }, 'knight_m'); prev.qi = 3; prev.qa = 0; prev._sv = { gs: 0, qn: 47 };   /* 47 spiders of the old repeatable quest */
-  const next = JSON.parse(JSON.stringify(prev)); next.qa = 1; E.guard(prev, next, 0); assert.equal(next._sv.qn, 0); assert.equal(ops.op_quest(next, { qi: 3 }).err, 'not_done');
-  // a count in the making is kept by an ordinary save
-  next._sv.qn = 12; const n2 = JSON.parse(JSON.stringify(next)); n2._sv = undefined; E.guard(next, n2, 0); assert.equal(n2._sv.qn, 12);
-  // the quest number is the server's: a save can neither lower it (to do an earlier quest again for its reward) nor raise it
-  const hi = E.fresh({ ch: 'knight_m' }, 'knight_m'); hi.lv = 69; hi.qi = 59; hi.qa = 1; hi._sv = { gs: 0, qn: 3 };
-  const back = JSON.parse(JSON.stringify(hi)); back.qi = 58; back.qa = 1; E.guard(hi, back, 0); assert.equal(back.qi, 59); assert.equal(back._sv.qn, 3);
-  for (let k = 0; k < 60; k++) ops.qk(back, E.QD[58].ev, 0, 0); assert.equal(ops.op_quest(back, { qi: 58 }).err, 'no_quest', 'the earlier quest pays nothing');
-  const up = JSON.parse(JSON.stringify(hi)); up.qi = 60; E.guard(hi, up, 0); assert.equal(up.qi, 59);
-  const z = E.fresh({ ch: 'knight_m' }, 'knight_m'), z2 = JSON.parse(JSON.stringify(z)); z2.qi = 5; E.guard(z, z2, 0); assert.equal(z2.qi, 0);
-});
-
-test('a new character is on the present quest line, and a save cannot take that mark away (the one-time move of old characters never runs on it again)', () => {
-  const d = E.fresh({ ch: 'knight_m' }, 'knight_m'); assert.equal(d.qv, 4); const n = JSON.parse(JSON.stringify(d)); delete n.qv; E.guard(d, n, 0); assert.equal(n.qv, 4); const m = JSON.parse(JSON.stringify(d)); m.qv = 0; E.guard(d, m, 0); assert.equal(m.qv, 4);
+test('a character from the time of the quests comes in as before: what it was paid stays, and how far it had come is kept as it was, whatever a save says', async () => {
+  const T = await boot();
+  try {
+    const row = T.db.char(T.cid), old = Object.assign(JSON.parse(row.data), { lv: 14, exp: 777, gold: 54321, pot: 88, qi: 7, qa: 1, qn: 12, qv: 4, qGoal: 25, _sv: { gs: 3, qn: 12 } }); T.db.saveChar(row.acc, T.cid, old);
+    const d = await T.get(); assert.deepEqual([d.lv, d.exp, d.gold, d.pot, d.qi, d.qa, d.qn, d.qGoal], [14, 777, 54321, 88, 7, 1, 12, 25]);
+    let r = await T.op('kill', { k: [{ t: 'w06', x: 0, z: 0 }] }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.ok(!('qi' in r.j.g));
+    r = await T.op('quest', { qi: 7 }); assert.equal(r.j.err, 'bad_op');
+    const n = await T.get(); Object.assign(n, { qi: 0, qa: 0, qn: 0, qGoal: 1 }); delete n.qv; await T.call('PUT', '/api/char/' + T.cid, { data: n }, T.tok);
+    const s = JSON.parse(T.db.char(T.cid).data); assert.deepEqual([s.qi, s.qa, s.qn, s.qv, s.qGoal, s._sv.qn], [7, 1, 12, 4, 25, 12]); assert.equal(s.gold, 54321);
+  } finally { T.stop(); }
 });
 
 test('Lv41~70: enchant scrolls of ordinary monsters are on the weekly share by ten-level band; the four high bosses have tables of their own with scrolls for certain', () => {
@@ -474,22 +509,36 @@ test('a knight holds one-handed swords only; what was in hand goes to the bag', 
   const T = E.GD.IT, two = Object.keys(T).filter(k => T[k].k === 'wpn' && T[k].wt !== 's1');
   assert.equal(Object.keys(T).filter(k => T[k].k === 'wpn' && E.canWear(T[k], 'knight', null)).length, 14);
   for (const k of two) assert.ok(!E.canWear(T[k], 'knight', null), k);
-  for (const k of ['gs_steel', 'ax_wood', 'sp_garg', 'mc_fire', 'mc_troll']) assert.ok(E.canWear(T[k], 'archer', 'd'), k);
+  for (const k of ['gs_steel', 'gs_oath', 'gs_giant', 'gs_obsid', 'ax_wood', 'ax_orc', 'sp_lizard', 'sp_garg', 'mc_fire', 'mc_troll']) assert.ok(!T[k], 'nobody could hold it any more: ' + k); assert.ok(!Object.values(T).some(o => /^(s2|ax2|mc1|mc2|sp2)$/.test(o.wt || '')));
   for (const k of Object.keys(T).filter(k => T[k].wt === 'dg')) for (const c of ['knight', 'archer', 'mage']) assert.ok(!E.canWear(T[k], c, null), k);
-  const a = { ch: 'knight_m', eq: { wpn: { id: 'gs_oath', en: 7 } }, bag: [{ id: 'sw_app', en: 3 }, { id: 'sw_dk', en: 1 }] };
-  assert.ok(E.swordOnly(a)); assert.deepEqual(a.eq.wpn, { id: 'sw_dk', en: 1 }); assert.ok(a.bag.some(b => b.id === 'gs_oath' && b.en === 7)); assert.equal(a.bag.length, 2); assert.ok(!E.swordOnly(a));
+  const a = { ch: 'knight_m', eq: { wpn: { id: 'st_silver', en: 7 } }, bag: [{ id: 'sw_app', en: 3 }, { id: 'sw_dk', en: 1 }] };
+  assert.ok(E.swordOnly(a)); assert.deepEqual(a.eq.wpn, { id: 'sw_dk', en: 1 }); assert.ok(a.bag.some(b => b.id === 'st_silver' && b.en === 7)); assert.equal(a.bag.length, 2); assert.ok(!E.swordOnly(a));
   const b = { ch: 'knight_f', eq: { wpn: { id: 'dg_app', en: 2 } }, bag: [] }; E.swordOnly(b); assert.deepEqual(b, { ch: 'knight_f', eq: { wpn: { id: 'sw_app', en: 0 } }, bag: [{ id: 'dg_app', en: 2 }] });
   const n = { ch: 'knight_f', eq: {}, bag: [] }; assert.ok(!E.swordOnly(n)); assert.ok(!n.eq.wpn);
 });
 
-test('over the wire: a knight who already held a two-hander gets it back in the bag at login, once, and a save cannot put it on again', async () => {
+test('over the wire: a knight who already held something else gets it back in the bag at login, once, and a save cannot put it on again', async () => {
   const { db, api, cid, stop } = await boot(), c = { cid };
   try {
     const d = JSON.parse(db.char(cid).data);
-    d.eq.wpn = { id: 'gs_oath', en: 5 }; db.saveChar('hero01', c.cid, d);
-    let g = JSON.parse(api.payload('hero01').chars[0].data); assert.equal(g.eq.wpn.id, 'sw_app'); assert.equal(g.bag.filter(b => b.id === 'gs_oath' && b.en === 5).length, 1);
-    g = JSON.parse(api.payload('hero01').chars[0].data); assert.equal(g.bag.filter(b => b.id === 'gs_oath').length, 1);
-    const n = JSON.parse(JSON.stringify(g)), i = n.bag.findIndex(b => b.id === 'gs_oath'), w = n.eq.wpn; n.eq.wpn = n.bag[i]; n.bag[i] = w;
-    const r = api.merge(JSON.parse(db.char(c.cid).data), n, db.char(c.cid), 'hero01'); assert.ok(r.fixed); assert.equal(r.d.eq.wpn.id, 'sw_app'); assert.equal(r.d.bag.filter(b => b.id === 'gs_oath').length, 1); assert.equal(r.d.bag.filter(b => b.id === 'sw_app').length, 0);
+    d.eq.wpn = { id: 'st_silver', en: 5 }; db.saveChar('hero01', c.cid, d);
+    let g = JSON.parse(api.payload('hero01').chars[0].data); assert.equal(g.eq.wpn.id, 'sw_app'); assert.equal(g.bag.filter(b => b.id === 'st_silver' && b.en === 5).length, 1);
+    g = JSON.parse(api.payload('hero01').chars[0].data); assert.equal(g.bag.filter(b => b.id === 'st_silver').length, 1);
+    const n = JSON.parse(JSON.stringify(g)), i = n.bag.findIndex(b => b.id === 'st_silver'), w = n.eq.wpn; n.eq.wpn = n.bag[i]; n.bag[i] = w;
+    const r = api.merge(JSON.parse(db.char(c.cid).data), n, db.char(c.cid), 'hero01'); assert.ok(r.fixed); assert.equal(r.d.eq.wpn.id, 'sw_app'); assert.equal(r.d.bag.filter(b => b.id === 'st_silver').length, 1); assert.equal(r.d.bag.filter(b => b.id === 'sw_app').length, 0);
   } finally { stop(); }
+});
+
+test('the cell of the bag that was pointed at is the one sold (it used to be the first, whichever was asked for)', async () => {
+  const T = await boot();
+  try { const d = await T.get(); d.bag = [{ id: 'sw_orc', en: 7 }, { id: 'tp_home', n: 3 }, { id: 'tp_rand', n: 5 }]; T.db.saveChar('hero01', T.cid, d);
+    const r = await T.op('sell', { c: 'b2', n: 2, sell: 1 }); assert.equal(r.j.r.id, 'tp_rand'); assert.deepEqual((await T.get()).bag, [{ id: 'sw_orc', en: 7 }, { id: 'tp_home', n: 3 }, { id: 'tp_rand', n: 3 }]);
+    for (const a of [{ c: 'b9' }, { c: 'b' }, { c: '' }, { c: 'b0', id: 'tp_home' }]) assert.equal((await T.op('sell', Object.assign({ n: 1, sell: 1 }, a))).j.err, 'bad_cell'); assert.equal((await T.get()).bag.length, 3); }
+  finally { T.stop(); }
+});
+
+test('a listing, and a stall, take the bag cell pointed at', () => {
+  const { takeCell } = require('../src/market'), bag = () => ({ bag: [{ id: 'sw_orc', en: 0 }, { id: 'tp_home', n: 3 }, { id: 'sw_orc', en: 7 }] });
+  let d = bag(); assert.equal(takeCell(d, { c: 'b2', id: 'sw_orc', n: 1 }).b.en, 7); assert.deepEqual(d.bag, [{ id: 'sw_orc', en: 0 }, { id: 'tp_home', n: 3 }]);
+  d = bag(); assert.equal(takeCell(d, { c: 'b1', id: 'sw_orc', n: 1 }).err, 'bad_cell'); assert.equal(takeCell(d, { c: 'b9', n: 1 }).err, 'bad_cell'); assert.equal(d.bag.length, 3);
 });

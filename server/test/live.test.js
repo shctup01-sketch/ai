@@ -15,13 +15,26 @@ async function boot() {
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
   const url = `ws://127.0.0.1:${srv.address().port}/live`;
   const acct = async (id, srvId, nm) => { const r = await db.register(id, 'abc123'); const c = db.createChar(id, srvId, 'knight_m', nm, { lv: 5 }, 6); return { tok: r.tok, cid: c.cid }; };
-  const join = (a, x, z) => new Promise((ok, no) => { const ws = new WebSocket(url), box = [];
+  const join = (a, x, z, more) => new Promise((ok, no) => { const ws = new WebSocket(url), box = [];
     ws.on('message', d => box.push(JSON.parse(d))); ws.on('error', no);
-    ws.on('open', () => ws.send(JSON.stringify({ t: 'hi', v: VERSION, tok: a.tok, cid: a.cid, x, z, ap: { lk: 'knight_m', ly: ['sword1'], lv: 5 } })));
+    ws.on('open', () => ws.send(JSON.stringify({ t: 'hi', v: VERSION, tok: a.tok, cid: a.cid, x, z, ap: { lk: 'knight_m', ly: ['sword1'], lv: 5 }, ...more })));
     const c = { ws, box, send: o => ws.send(JSON.stringify(o)), wait: async (f, ms = 1500) => { const t = Date.now(); for (;;) { const i = box.findIndex(f); if (i >= 0) return box.splice(i, 1)[0]; if (Date.now() - t > ms) return null; await new Promise(r => setTimeout(r, 20)); } } };
-    c.wait(m => m.t === 'ok' || m.t === 'err').then(m => m && m.t === 'ok' ? ok(Object.assign(c, { id: m.id })) : no(new Error('join ' + JSON.stringify(m)))); });
+    c.wait(m => m.t === 'ok' || m.t === 'err' || m.t === 'bye').then(m => m && m.t === 'ok' ? ok(Object.assign(c, { id: m.id })) : no(new Error('join ' + JSON.stringify(m)))); });
   return { db, live, url, acct, join, stop: () => { live.close(); wss.close(); srv.close(); db.close(); } };
 }
+
+test('a phone that wakes does not push out the device being played; a page opened there does', async () => {
+  const B = await boot(), P = 'phonephone', C = 'computerpc';
+  try {
+    const k = await B.acct('aaaa', 'draen', '가나'), p = await B.join(k, 0, 0, { sid: P, from: '' }); p.ws.close(); await new Promise(r => setTimeout(r, 60));
+    const c = await B.join(k, 0, 0, { sid: C, from: P });
+    await assert.rejects(B.join(k, 0, 0, { sid: P, from: '', re: 1 }), /"c":"else"/); await assert.rejects(B.join(k, 0, 0, { sid: 'oldtabcopy', from: P }), /"c":"else"/);
+    assert.ok(!c.box.some(m => m.t === 'bye')); assert.equal(B.live.all.size, 1);
+    const other = B.db.createChar('aaaa', 'draen', 'knight_m', '둘째', { lv: 5 }, 6); await assert.rejects(B.join({ tok: k.tok, cid: other.cid }, 0, 0, { sid: P, from: '', re: 1 }), /"c":"else"/); assert.equal(B.live.all.size, 1);   /* another character of the account */
+    await B.join(k, 0, 0, { sid: 'phonenew1', from: C }); assert.equal((await c.wait(m => m.t === 'bye')).c, 'dup');
+    c.ws.close(); const again = await B.join(k, 0, 0, { sid: 'phonenew1', from: C, re: 1 }); assert.ok(again.id);   /* the same page coming back is itself */
+  } finally { B.stop(); }
+});
 
 test('players see each other, moves, leaves; far and other-realm players are hidden', async () => {
   const B = await boot();

@@ -32,7 +32,7 @@ def single(cid, src, n):   # one motion drawn anew: its body, its weapons and ho
     open(p, 'w').write(json.dumps(cj, ensure_ascii=False, indent=1)); print(cid, 'sheet', n, len(work), 'files', round(tot / 1e6, 2), 'MB', i['rk'])
 
 
-def main(cid, src):   # cid = druidt_m or druidt_m:th (the set of sheets for the spears: <sheet>th.webp)
+def main(cid, src):   # cid = druid_m; <cid>:<st> = a second set of sheets for some of its weapons (<sheet><st>.webp; nobody has one now)
     cid, _, st = cid.partition(':'); p = os.path.join(REPO, 'rpg/chars/chars.json'); wp = os.path.join(REPO, 'rpg/chars/weapons.json')
     cj = json.load(open(p)); wj = json.load(open(wp)); c = cj[cid]; w = wj['chars'][cid]; dst = os.path.join(REPO, 'rpg', c['dir']); work = []; items = []
     for f in sorted(os.listdir(src)):
@@ -49,7 +49,7 @@ def main(cid, src):   # cid = druidt_m or druidt_m:th (the set of sheets for the
     if 3 not in info: info[3] = info[2]
     if st: w.setdefault('mo', {})[st] = {str(r): i['rk'] for r, i in sorted(info.items())}; wj['mo'][st] = sorted(info); w['items'] = [i for i in w['items'] if i not in items] + items
     else:
-        n = len(info[0]['u']); c['ka']['idle'].update(n=n, ms=300 if cid == 'druidt_m' or c['cls'] == 'mage' else round(min(300, info[0]['dur'] * 1000 / n))); c.pop('ns', None); w.pop('mo', None); w.pop('under', None); w['items'] = items
+        n = len(info[0]['u']); c['ka']['idle'].update(n=n, ms=300 if c.get('job') == 'd' or c['cls'] == 'mage' else round(min(300, info[0]['dur'] * 1000 / n))); c.pop('ns', None); w.pop('mo', None); w.pop('under', None); w['items'] = items
         c['walk'] = [[round(v * info[1].get('rk', 1), 1) for v in d] for d in info[1]['drift']]; c['ka']['walk']['n'] = len(info[1]['u'])
         U = {str(r): i['under'] for r, i in sorted(info.items()) if i.get('under')}
         if U: w['under'] = U

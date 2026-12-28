@@ -3,12 +3,13 @@
 //   · 확인 주문서 / 해제 주문서 — gone with blessed, cursed and unidentified gear. Wherever one still lies (a bag, a
 //     blood pledge's storehouse, the market, a stall) it is removed and its owner gets its shop price in 루엔.
 //   · the "blessed" / "unidentified" marks on gear are dropped, so a piece is the same piece before and after.
+//   · an enchant level, a count or a sum that is no plain number ("9" for 9, below zero) becomes what the server has always counted it as. The game never writes one: only a tampered save did.
 //   · a character above the level cap comes back at the cap (before release).
 //   · the item market (거래소) is closed: every listing goes back to its owner's bag with the 루엔 waiting on it.
 //   · anything else whose id the game does not know is removed from the shared places, where it could only break a list.
-const { IT, int, LV_CAP, give } = require('./econ');
+const { IT, int, LV_CAP, give, tidyItem, tidySave } = require('./econ');
 const OLD = { ident: 28, uncurse: 80 };
-const clean = b => { if (b && typeof b === 'object' && (b.bl != null || b.un != null)) { delete b.bl; delete b.un; return 1; } return 0; };
+const clean = b => { if (!b || typeof b !== 'object') return 0; const ch = tidyItem(b); if (b.bl != null || b.un != null) { delete b.bl; delete b.un; return 1; } return ch; };
 
 function cleanup(db) {
   const d = db.d, has = t => !!d.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(t), out = { chars: 0, refund: 0, removed: 0 };
@@ -25,12 +26,11 @@ function cleanup(db) {
     /* the item market is closed: whatever was still listed goes back into its owner's bag (over the bag's size if need be - nothing is lost), with the 루엔 that waited on it */
     const back = new Map(); if (has('market')) { for (const r of d.prepare('SELECT u, cid, b, n, g FROM market').all()) { let b = null; try { b = JSON.parse(r.b); } catch (e) { } owe(r.cid, int(r.g)); if (b && IT[b.id] && int(r.n) > 0) { if (!back.has(r.cid)) back.set(r.cid, []); back.get(r.cid).push([b, int(r.n)]); out.market = (out.market || 0) + 1; } } d.exec('DELETE FROM market'); }
     const up = d.prepare('UPDATE chars SET data = ?, lv = ? WHERE cid = ?');
-    for (const r of d.prepare('SELECT cid, data FROM chars').all()) { let D; try { D = JSON.parse(r.data); } catch (e) { continue; } if (!D || typeof D !== 'object') continue; let ch = 0, g = owed.get(r.cid) || 0; owed.delete(r.cid);
+    for (const r of d.prepare('SELECT cid, data FROM chars').all()) { let D; try { D = JSON.parse(r.data); } catch (e) { continue; } if (!D || typeof D !== 'object') continue; let ch = tidySave(D), g = owed.get(r.cid) || 0; owed.delete(r.cid);
       if (Array.isArray(D.bag)) { const n0 = D.bag.length; D.bag = D.bag.filter(b => { if (b && OLD[b.id]) { g += val(b.id, b.n); return false; } ch += clean(b); return true; }); if (D.bag.length !== n0) ch = 1; }
       if (D.eq && typeof D.eq === 'object') for (const s in D.eq) ch += clean(D.eq[s]);
       for (const [b, n] of back.get(r.cid) || []) { if (!Array.isArray(D.bag)) D.bag = []; if (IT[b.id].st) give(D, b.id, n); else { const o = Object.assign({}, b); delete o.n; D.bag.push(o); } ch = 1; }
       if (int(D.lv) > LV_CAP) { D.lv = LV_CAP; D.exp = 0; ch = 1; }
-      if (int(D.qv) < 4) { if (int(D.qi) >= 3) { D.qi = 3; D.qa = 0; D.qn = 0; if (D._sv && typeof D._sv === 'object') D._sv.qn = 0; } D.qv = 4; ch = 1; }   /* the boss quest is gone and quests were added: one who was at the old fourth (the boss) or fifth (the repeatable one) goes on from the first new one. The game marks qv 4 when it loads */
       if (g) { D.gold = int(D.gold) + g; out.refund += g; ch = 1; } if (ch) { D._sv = D._sv && typeof D._sv === 'object' ? D._sv : { gs: 0 }; D._sv.gs = (int(D._sv.gs) || 0) + 1;   /* a newer save number: a phone left open since before the restart cannot write its old bag and 루엔 over what was just given back */
         up.run(JSON.stringify(D), Math.max(1, int(D.lv)), r.cid); out.chars++; } }
     d.exec('COMMIT');

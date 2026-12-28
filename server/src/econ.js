@@ -7,12 +7,12 @@
 //                      clamped back to the stored copy wherever they went up. The only gains it lets through are the
 //                      client's own deterministic conversions: a skill book read (book gone → skill), a base skill reached by
 //                      level, the druid's gift skills, a buff scroll read (scroll gone → buff time).
-//   op(name, ...)      the actions that do create value, judged and rolled here: kill, pick, quest, buy, sell, enchant,
+//   op(name, ...)      the actions that do create value, judged and rolled here: kill, pick, buy, sell, enchant,
 //                      craft, bagx, cash charge / buy. Each runs on the stored character and returns what changed.
 //
 // The numbers come from shared/gamedata.json, dumped from the client by tools/gamedata.js, so both sides play by one table.
 const GD = require('../shared/gamedata.json');
-const { IT, MT, DROP, BOSSDROP, DPOOL, XDROP, CNT, NEED, PNEED, SKD, SKG, QD, KIT, RCP, SHOP_USE, CSP, CBOX, CDIA, CBL, BAGX, GOLDR, GOLDMAX, GPERK, GSHOP } = GD;
+const { IT, MT, DROP, BOSSDROP, DPOOL, XDROP, CNT, NEED, PNEED, SKD, SKG, KIT, RCP, SHOP_USE, CSP, CBOX, CDIA, CBL, BAGX, GOLDR, GOLDMAX, GPERK, GSHOP } = GD;
 
 // the dungeon a place belongs to ([key, name, first floor, last floor]), or null (as the client: dunOf)
 const dunOf = (x, z) => { if (!(z > 7000 && z < 9500)) return null; const f = Math.floor((Math.floor(x / 256) - 31) / 4); return (GD.DUNG || []).find(d => f >= d[2] && f <= d[3]) || null; };
@@ -48,14 +48,65 @@ function give(d, id, n, x) {
   if (IT[id].st) { const b = d.bag.find(b => b && b.id === id); if (b) b.n = (int(b.n) || 1) + n; else d.bag.push({ id, n }); return; }
   for (let i = 0; i < n; i++) d.bag.push(Object.assign({ id, en: 0 }, x || {}));
 }
+// a knight's sword may carry one of the mage's spells (마법 부여, at the lord of the mage tower): b.mg, put there only by op imbue for a spell book. The same swords and spells as the client's enchOk and ENCH
+const IMB = ['m_chain', 'm_pillar', 'm_meteor'], imbOk = it => !!it && it.k === 'wpn' && /^s[12]$/.test(it.wt || '') && (!it.cls || it.cls.indexOf('k') >= 0);
+const mgOf = b => b && imbOk(IT[b.id]) && IMB.includes(b.mg) ? b.mg : '';
 const bagN = d => 40 + 8 * Math.min(BAGX.length, int(d.bx));
 const bagUsed = d => (d.bag || []).length;
 
+// ---- numbers. A count, an enchant level or a sum is a plain number, 0 or more. int() reads anything else ("9", [9], -1, null) as 0, while the page, and whoever buys the thing, would read a 9 out of some of them: so what is not such a number never stays in a save
+const wf = v => typeof v === 'number' && v >= 0 && v < Infinity;
+// a piece or a pile that is kept somewhere, set to what the server counts it as (nothing said: +0, one). A piece of gear is one piece, whatever n it claims. Returns 1 when something was changed
+function tidyItem(b) { let ch = 0; const it = b && IT[b.id]; if (!it) return 0;
+  if (b.en !== undefined && b.en !== int(b.en)) { b.en = int(b.en); ch = 1; }
+  if (it.st) { if (b.n !== undefined && b.n !== (int(b.n) || 1)) { b.n = int(b.n) || 1; ch = 1; } } else if (b.n !== undefined && b.n !== 1) { delete b.n; ch = 1; }
+  return ch; }
+const NUMS = ['lv', 'exp', 'gold', 'bx', 'kills', 'cbl'], gearOf = d => [...Object.values(d.eq && typeof d.eq === 'object' ? d.eq : {}), ...(Array.isArray(d.bag) ? d.bag : [])].filter(b => b && IT[b.id]);
+const cRaw = (d, id) => { let o = d; for (const k of CNT[id]) o = o == null ? o : o[k]; return o; };
+// a stored save, the same way (legacy.js at the start, and the stored copy before a save is held against it)
+function tidySave(d) { let ch = 0;
+  for (const k of NUMS) if (d[k] != null && !wf(d[k])) { d[k] = k === 'lv' ? 1 : 0; ch = 1; }
+  for (const id in CNT) { const v = cRaw(d, id); if (v != null && v !== int(v)) { cSet(d, id, int(v)); ch = 1; } }
+  for (const b of gearOf(d)) if (tidyItem(b)) ch = 1;
+  for (const k in d.pets && typeof d.pets === 'object' ? d.pets : {}) { const p = d.pets[k]; if (p && typeof p === 'object') for (const f of ['lv', 'exp']) if (p[f] != null && !wf(p[f])) { p[f] = f === 'lv' ? 1 : 0; ch = 1; } }
+  return ch; }
+// a save the client sends: what is no number is what the stored copy says, so nobody loses a thing by it and nobody gains one
+function tidyNext(prev, next, fixed) {
+  for (const k of NUMS) if (!wf(next[k]) && (next[k] != null || k === 'lv' || k === 'exp' || k === 'gold')) { next[k] = prev[k]; fixed.push(k); }
+  next.lv = int(next.lv);
+  for (const id in CNT) { const v = cRaw(next, id); if (v == null || v === int(v)) continue; cSet(next, id, wf(v) ? int(v) : cGet(prev, id)); if (!wf(v)) fixed.push('n:' + id); }
+  if (!Array.isArray(next.bag)) { next.bag = JSON.parse(JSON.stringify(Array.isArray(prev.bag) ? prev.bag : [])); fixed.push('bag'); }
+  /* an enchant level that is none: that of a piece of the same kind the stored copy has and this save does not name (+0 first) */
+  const L = new Map(), bad = []; for (const b of gearOf(prev)) if (!IT[b.id].st) { if (!L.has(b.id)) L.set(b.id, []); L.get(b.id).push(int(b.en)); }
+  for (const b of gearOf(next)) { const st = IT[b.id].st;
+    if (st) { if (b.n !== undefined && !wf(b.n)) { b.n = Math.max(1, have(prev, b.id)); fixed.push('n:' + b.id); } }
+    else if (wf(b.en)) { const l = L.get(b.id), i = l ? l.indexOf(int(b.en)) : -1; if (i >= 0) l.splice(i, 1); } else bad.push(b);
+    if (!st && b.n !== undefined && b.n !== 1) fixed.push('n:' + b.id); if (st || wf(b.en)) tidyItem(b); }
+  for (const b of bad) { const l = L.get(b.id) || [], i = l.indexOf(0), was = b.en; b.en = l.length ? l.splice(Math.max(0, i), 1)[0] : 0; if (was !== undefined) fixed.push('en:' + b.id); tidyItem(b); }
+  for (const k in next.pets && typeof next.pets === 'object' ? next.pets : {}) { const p = next.pets[k], q = (prev.pets || {})[k] || {}; if (p && typeof p === 'object') for (const f of ['lv', 'exp']) if (!wf(p[f])) { p[f] = wf(q[f]) ? q[f] : f === 'lv' ? 1 : 0; fixed.push('pets'); } }
+}
+
 // ---- the guard
+// the spells on the swords (called once next holds no piece prev did not have): of one kind and enchant level (gkey) next may show only the marks prev had there. A mark that is new, or another one, goes away again;
+// one that is missing though the sword cannot have gone comes back. Returns the marks that were refused
+function guardMg(prev, next, fixed) {
+  const G = new Map(), bad = [];
+  for (const b of gearOf(prev)) if (imbOk(IT[b.id])) { const k = gkey(b); let g = G.get(k); if (!g) G.set(k, g = { n: 0, mg: [], open: [] }); g.n++; const m = mgOf(b); if (m) g.mg.push(m); }
+  for (const b of gearOf(next)) { const g = imbOk(IT[b.id]) && G.get(gkey(b)), m = mgOf(b); if (g) g.n--;
+    if (m && g) { const i = g.mg.indexOf(m); if (i >= 0) { g.mg.splice(i, 1); continue; } }
+    if (m) { bad.push(m); if (g) g.open.unshift(b); } else if (g) g.open.push(b); if (b.mg !== undefined) { delete b.mg; fixed.push('mg:' + b.id); } }
+  for (const g of G.values()) for (const b of g.open) if (g.mg.length > Math.max(0, g.n)) { b.mg = g.mg.shift(); fixed.push('mg:' + b.id); }   /* g.n: swords of this kind that went away, which may have been the marked ones */
+  return bad;
+}
+const OLDQ = ['qi', 'qa', 'qn', 'qv', 'qGoal', 'qDone'];   // where a character stood in the quests the game had until V387
 const skOf = cls => SKD[cls] || [];
+// which page holds the character: its mark stays in the stored save (_sv.sid). m: { sid: the page's own mark, from: the mark its copy came with }. A page whose copy is older than the last one that played
+// gets a no, and nothing of it is taken; a page without a mark (from before this) is let through as before
+const MARK = /^[0-9a-z]{6,40}$/;
+function holds(d, m) { if (typeof m.sid !== 'string' || !MARK.test(m.sid)) return true; const v = d._sv = d._sv || { gs: 0 }; if (v.sid && v.sid !== m.sid && v.sid !== m.from) return false; v.sid = m.sid; return true; }
 function guard(prev, next, cash) {
   const fixed = [];
-  next._sv = prev._sv || {}; next.gem = cash;
+  next._sv = prev._sv || {}; next.gem = cash; tidySave(prev); tidyNext(prev, next, fixed);
   // level and EXP: never up
   if (!(int(next.lv) >= 1)) next.lv = prev.lv;
   if (int(next.lv) > int(prev.lv) || (int(next.lv) === int(prev.lv) && num(next.exp) > num(prev.exp)) || !(num(next.exp) >= 0)) { if (int(next.lv) !== int(prev.lv) || num(next.exp) !== num(prev.exp)) fixed.push('exp'); next.lv = prev.lv; next.exp = prev.exp; }
@@ -63,13 +114,11 @@ function guard(prev, next, cash) {
   if (!(num(next.gold) >= 0) || num(next.gold) > num(prev.gold)) { if (num(next.gold) !== num(prev.gold)) fixed.push('gold'); next.gold = prev.gold; }
   next.gold = int(next.gold);
   for (const k of ['bx', 'kills']) if (!(num(next[k]) >= 0) || num(next[k]) > num(prev[k])) next[k] = prev[k];
-  if (int(next.qi) !== int(prev.qi)) fixed.push('qi'); next.qi = int(prev.qi);   /* which quest one is at is the server's alone (the reward and the one-time move change it): a save can neither raise it nor lower it - going back one quest and taking its reward again, over and over, was nine times the EXP of hunting */
-  if (prev.qv != null) next.qv = prev.qv; else if (next.qv != null) next.qv = int(next.qv) >= 4 ? 4 : undefined;
-  if (!prev.qa && next.qa) next._sv.qn = 0;   /* a quest taken (or another quest than before): its count starts at nothing, whatever an older quest left behind */
+  for (const k of OLDQ) if (prev[k] === undefined) delete next[k]; else next[k] = prev[k];   /* the old quests are gone: how far one had come stays in the save exactly as it was, and nothing reads it (docs/quests.md) */
   if (num(next.cbl) > num(prev.cbl)) { next.cbl = prev.cbl; fixed.push('cbl'); }
-  if (num(next.qGoal) !== num(prev.qGoal)) next.qGoal = prev.qGoal;
   for (const k of ['cb', 'cdf', 'tpm']) next[k] = prev[k];   /* tpm: the places remembered for the blessed teleport scroll are the server's (ops tmset, tmdel, tmgo) */
   if (JSON.stringify(next.cbw || null) !== JSON.stringify(prev.cbw || null)) next.cbw = prev.cbw;
+  if (!next.eq || typeof next.eq !== 'object') next.eq = JSON.parse(JSON.stringify(prev.eq || {}));   /* a save that names no equipment keeps what was worn, and it is counted with the bag below: what was worn cannot lie in the bag as well */
   // items: whatever is more than the stored copy had goes away again (from the bag first, then the equipment)
   const P = items(prev), N = items(next), used = {};
   for (const [k, n] of P) { const m = N.get(k) || 0; if (m < n && IT[k]) used[k] = n - m; }   // stackables gone (read, drunk, sold, thrown away)
@@ -79,7 +128,7 @@ function guard(prev, next, cash) {
     for (let i = bag.length - 1; i >= 0 && over > 0; i--) { const b = bag[i]; if (!b || !IT[b.id] || ikey(b) !== k) continue; if (IT[b.id].st) { const t = Math.min(over, int(b.n) || 1); over -= t; if ((int(b.n) || 1) > t) b.n = (int(b.n) || 1) - t; else bag.splice(i, 1); } else { bag.splice(i, 1); over--; } }
     for (const s in next.eq || {}) if (over > 0 && next.eq[s] && IT[next.eq[s].id] && ikey(next.eq[s]) === k) { delete next.eq[s]; over--; } }
   if (Array.isArray(next.bag)) next.bag = next.bag.filter(b => b && IT[b.id]);
-  if (next.eq && typeof next.eq === 'object') { for (const s in next.eq) if (!next.eq[s] || !IT[next.eq[s].id] || IT[next.eq[s].id].st) delete next.eq[s]; } else next.eq = prev.eq || {};
+  for (const s in next.eq) if (!next.eq[s] || !IT[next.eq[s].id] || IT[next.eq[s].id].st) delete next.eq[s];
   { const c0 = clsOf(prev.ch), j0 = jobOf(prev.ch, prev.job);   /* worn gear must be what this class (and path) may wear: anything else goes back to the bag */
     for (const s in next.eq) if (!canWear(IT[next.eq[s].id], c0, j0)) { if (!Array.isArray(next.bag)) next.bag = []; next.bag.push(next.eq[s]); delete next.eq[s]; fixed.push('eq:' + s); } }   /* a full bag takes it all the same (an item is never destroyed); the bag then holds no more until there is room */
   // skills: what the stored copy had, plus the free ones (base skills up to the level, druid gifts) and books that were read
@@ -89,15 +138,23 @@ function guard(prev, next, cash) {
     if (ps[id] || (s && s.src === 'base' && (!s.job || s.job === next.job)) || (s && s.gift && next.job === 'd' && (SKG[cls] || []).includes(id)) || (s && s.bk && (!s.job || s.job === next.job) && used[s.bk] > 0 && (used[s.bk]--, 1))) out[id] = 1;   /* a book of the other path (ranger / druid) teaches nothing */
     else fixed.push('skl:' + id); }
   for (const s of skOf(cls)) if ((s.src === 'base' || s.gift && next.job === 'd') && (!s.job || s.job === next.job)) out[s.id] = 1;   /* a given skill is had from the start: skills have no level */
+  for (const id in ps) if (ps[id] && !out[id] && skOf(cls).some(s => s.id === id)) { out[id] = 1; fixed.push('skl:' + id); }   /* what was learned stays learned: an older save, from a device left open, does not know of a book read since - and the book is gone */
   next.skl = out;
+  // the spells on the swords; a book that went away for a refused one (a page from before op imbue wrote the mark itself) is given back
+  for (const m of guardMg(prev, next, fixed)) { const k = 'bk_mage_' + m; if (used[k] > 0) { used[k]--; give(next, k, 1); } }
   // buffs read from a scroll: as much time as the scrolls that went away
   const pb = prev.bss || {}, nb = next.bss && typeof next.bss === 'object' ? next.bss : {}, ob = {};
   for (const id in nb) { const it = IT[id]; let cap = num(pb[id]); if (it && used[id] > 0) cap = it.use === 'cbuff' ? Math.min(14400, cap + used[id] * it.dur) : it.use === 'buff' ? 1200 : cap; const v = num(nb[id]); if (v > 0) ob[id] = Math.min(v, cap); }
   next.bss = ob;
+  if (prev.pixie && have(next, 'pixie1') > 0) next.pixie = prev.pixie; else delete next.pixie;   /* how much life the pixie has left, and whether she is out: the server's alone (pixie.js); thrown away, she is gone */
   // titles only from the ones bought; a druid's pets never above the owner
   if (next.mor && next.mor !== prev.mor && !((prev.cb || {}).look > 0 && (GD.MORF || {})[next.mor] && int(prev.lv) >= GD.MORF[next.mor][1])) next.mor = prev.mor || '';   /* a shape only with the book of forms, and only one it may take */
   if (next.ttl && !Object.keys(CSP).some(id => CSP[id].ttl === next.ttl && (prev.cb || {})[id])) next.ttl = prev.ttl || '';
-  if (next.pets && typeof next.pets === 'object') for (const k in next.pets) { const p = next.pets[k]; if (!p || typeof p !== 'object') { delete next.pets[k]; continue; } if (int(p.lv) > lv) { p.lv = lv; p.exp = 0; } }
+  // a summon's level and EXP come from the kills the server counted (petShare) and nowhere else: a save may bring them down (a summon that fell loses some), never up. A new one starts at Lv1
+  { const pp = prev.pets && typeof prev.pets === 'object' ? prev.pets : {}, np = next.pets && typeof next.pets === 'object' && !Array.isArray(next.pets) ? next.pets : {}, K = GD.PSUM || {}, out = {};
+    for (const k in K) { const q = Object.prototype.hasOwnProperty.call(pp, k) && pp[k], p = Object.prototype.hasOwnProperty.call(np, k) && np[k]; if ((!q || typeof q !== 'object') && (!p || typeof p !== 'object')) continue;
+      const ql = q ? Math.max(1, int(q.lv)) : 1, qe = q ? num(q.exp) : 0, o = Object.assign({}, p || q); o.lv = Math.max(1, int(o.lv)); o.exp = Math.max(0, num(o.exp)); if (p && (o.lv > ql || o.lv === ql && o.exp > qe)) { o.lv = ql; o.exp = qe; fixed.push('pets'); }
+      if (o.lv > lv) { o.lv = lv; o.exp = 0; } out[k] = o; } if (next.pets || prev.pets) next.pets = out; }
   return fixed;
 }
 
@@ -115,7 +172,7 @@ function baseLearn(d) { const cls = clsOf(d.ch), got = []; d.skl = d.skl || {};
   for (const s of skOf(cls)) if ((s.src === 'base' || s.gift) && !d.skl[s.id] && (!s.job || s.job === d.job)) { d.skl[s.id] = 1; got.push(s.id); } return got; }
 // the pets out with the hero (keys of d.pets the client says are summoned) get as much EXP as the hero does, each for itself (the hero's own is not cut); full ones get none
 function petShare(d, v, out) {
-  const L = [...new Set(Array.isArray(out) ? out : [])].filter(k => d.pets && d.pets[k] && typeof d.pets[k] === 'object').slice(0, 3);
+  const L = [...new Set(Array.isArray(out) ? out : [])].filter(k => d.pets && d.pets[k] && typeof d.pets[k] === 'object').filter(k => { const S = (GD.PSUM || {})[k]; return !!S && !!(d.skl && d.skl[S.sk]); }).slice(0, (GD.PETCAP || [])[Math.min(100, int(d.lv))] || 0);   /* the ones it learned to call, as many as its level lets out at once: with more than three, the rest used to get nothing */
   const pn = lv => PNEED[lv] || PNEED[PNEED.length - 1], full = st => int(st.lv) >= d.lv && num(st.exp) >= pn(int(st.lv)) - 1;
   const A = L.filter(k => !full(d.pets[k])); if (!A.length) return 0; const each = v;
   for (const k of A) { const st = d.pets[k]; st.lv = Math.max(1, int(st.lv)); st.exp = num(st.exp) + each;
@@ -133,7 +190,7 @@ function goldRoll(m, T, jack, gm, R) { gm = gm || 1; const Rr = T.boss && goldC(
   if (jack) jg = (jack >= 20 ? 150 + R() * 250 : 40 + R() * 160) * lm;
   g = g > 0 ? Math.round(Math.max(20, Math.min(g, mx))) : 0; jg = Math.round(Math.min(jg, mx - g)); return [g, jg]; }
 const GEARK = k => k[0] === '@' ? !['@s', '@z', '@e', '@b'].includes(k) : k !== '$' && IT[k] && !IT[k].st && IT[k].k !== 'use';
-function canWear(it, cls, job) { return it.k !== 'wpn' ? (!it.cls || it.cls.indexOf(cls[0]) >= 0) && (!it.dj || cls !== 'archer' || job === 'd') : cls === 'archer' ? (job === 'd' ? /^(bow|s2|ax2|mc1|mc2|sp2)$/ : /bow/).test(it.wt || '') : cls === 'mage' ? it.wt === 'staff' : it.wt === 's1'; }
+function canWear(it, cls, job) { return it.k !== 'wpn' ? (!it.cls || it.cls.indexOf(cls[0]) >= 0) && (!it.dj || cls !== 'archer' || job === 'd') : cls === 'archer' ? it.wt === (job === 'd' ? 'staff' : 'bow') : cls === 'mage' ? it.wt === 'staff' : it.wt === 's1'; }
 // a knight holding anything but a one-handed sword: it goes to the bag (even a full one) and the best sword carried, or a plain one, takes its place; the same as the client
 const swordOnly = d => { const w = d.eq && d.eq.wpn; if (!w || !IT[w.id] || IT[w.id].wt === 's1') return false; if (!Array.isArray(d.bag)) d.bag = []; d.bag.push(w); let j = -1; d.bag.forEach((b, i) => { if (b && IT[b.id] && IT[b.id].wt === 's1' && (j < 0 || IT[b.id].sv > IT[d.bag[j].id].sv)) j = i; }); d.eq.wpn = j < 0 ? { id: 'sw_app', en: 0 } : d.bag.splice(j, 1)[0]; return true; };
 // 우두머리는 전용 표(BOSSDROP), 그 밖은 DROP. 여섯째 칸이 있는 줄은 주간 몫(명품 L · 스킬북 B · 강화 주문서 Z D):
@@ -163,8 +220,15 @@ function fresh(data, ch) {
   const cls = clsOf(ch), kit = tagOf(ch) === 'druid' ? 'druid' : cls, d = JSON.parse(JSON.stringify(GD.S0));
   for (const k of ['nm', 'ch', 'acc', 'srv', 'ct', 'st']) if (data[k] !== undefined) d[k] = data[k];
   d.eq = {}; for (const s in KIT[kit] || {}) d.eq[s] = { id: KIT[kit][s], en: 0 }; d.kit = { [kit]: 1 }; d.eqc = cls; d.bag = []; delete d.en; delete d.off;
-  d.skl = {}; d.lv = 1; d.job = jobOf(ch, null); baseLearn(d); d._sv = { gs: 0 }; d.qv = 4;   /* on the present quest line from the start (legacy.js moves only those from before it) */
+  d.skl = {}; d.lv = 1; d.job = jobOf(ch, null); baseLearn(d); d._sv = { gs: 0 };
+  d.bag.push({ id: 'pixie', n: 1 });   /* 빛나는 픽시요정 한 마리: a new one, not yet let out */
   return d;
 }
 
-module.exports = { dunOf, baseLearn, GD, IT, MT, QD, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP, items, have, take, give, gkey, ikey, bagN, bagUsed, cGet, cSet, guard, gainExp, cbm, expMul, goldRoll, loot, canWear, swordOnly, fresh, clsOf, tagOf, jobOf, num, int, need, LV_CAP, DAY };
+// 주문력 of a druid by what is saved (as the client's stats()): WIS over 18, every 2 one more; the staff and its enchant; gear and sets. INT on gear counts as WIS for a druid
+function spOf(d) { let wis = 0, sp = 0, add = 0; const sets = {}, put = o => { if (o) { sp += int(o.sp); wis += int(o.wis) + int(o.int) + 2 * int(o.all); } };
+  for (const s in d.eq || {}) { const e = d.eq[s], it = e && IT[e.id]; if (!it) continue; put(it.op); if (it.k === 'wpn' && it.wt === 'staff') add += int(it.add) + Math.max(0, int(e.en)); if (it.set) sets[it.set] = (sets[it.set] || 0) + 1; }
+  for (const s in sets) { const S = (GD.SETS || {})[s]; if (S && sets[s] >= S.n) put(S.o); } for (const id in d.bss || {}) if (d.bss[id] > 0 && IT[id]) put(IT[id].op);
+  return Math.max(0, Math.floor((Math.min(40, Math.min(18, int((d.st || {}).wis) || 18) + wis) - 18) / 2)) + add + sp; }
+
+module.exports = { holds, spOf, dunOf, baseLearn, GD, IT, MT, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP, items, have, take, give, gkey, ikey, bagN, bagUsed, cGet, cSet, IMB, imbOk, tidyItem, tidySave, guard, gainExp, cbm, expMul, goldRoll, loot, canWear, swordOnly, fresh, clsOf, tagOf, jobOf, num, int, need, LV_CAP, DAY };

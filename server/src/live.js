@@ -8,14 +8,18 @@
 //   hi   {tok, cid, v, x, z, d, ap:{lk,ly,lv,ttl,gd}}        ok   {id, nm, n}          joined (n = players on this realm)
 //   mv   {x, z, d, a}    position (cm), direction 0-7, anim   s    {a, u, r}            players coming into view / moving / leaving
 //   ap   {lk, ly, lv, ttl, gd}  look / level / title / guild    a: [id, nm, ap, x, z, d, a]   u: [id, x, z, d, a]   r: [id]
-//   chat {c, m, to}  c 0 nearby · 1 whole realm · 2 whisper    chat {c, n, m, to}
+//   chat {c, m, to}  c 0 nearby · 1 whole realm · 2 whisper · 3 party    chat {c, n, m, to}
+//   pty  {k, ...}    the party: src/party.js                   pty  {k, ...}
 //   ping {c}                                                 cnt  {n}   pong {c}   err {c}   bye {c}
 const { encode, decode } = require('./codec');
 const { Bucket } = require('./ratelimit');
-const { Wild } = require('./wild'), { BossState } = require('./bossstate');
+const { Wild, LK } = require('./wild'), { BossState } = require('./bossstate');
 const { Terrain } = require('./terrain');
 const PVP = require('./pvp');
+const { Party } = require('./party');
+const { Support, petCut } = require('./support');
 const E = require('./econ');
+const PX = require('./pixie');
 const R = require('../shared/rules');
 
 const VERSION = 1;
@@ -38,8 +42,10 @@ const CHAIN_R = 10, SKX = (() => { const D = E.GD.SKD || {}, f = (c, id, cd, mp)
 const CCX = (() => { const D = E.GD.SKD || {}, o = {}, f = (c, id, C) => { const k = (D[c] || []).find(q => q.id === id); if (k) o[c + ':' + id] = Object.assign({ cd: k.cd || 0, mp: k.mp || 0, job: k.job || null }, C); };
   f('knight', 'k_shove', { stun: 1.5, n: 2, w: 3 }); f('knight', 'k_charge', { stun: 5, n: 10, w: 4 }); f('knight', 's2', { root: 4, stun: 0.1, n: 3, w: 6, one: 1 });
   f('archer', 'a_trap', { root: 3, n: 1, w: 63, one: 1 }); f('archer', 'a_frost', { stun: 2.5, slow: 4, n: 12, w: 23 });
+  f('archer', 'n_root', { root: 2, n: 2, w: 4, one: 1 });
   f('mage', 'm_frost', { slow: 3, n: 2, w: 4 }); f('mage', 'm_prison', { stun: 2.5, n: 30, w: 4 }); f('mage', 'm_judge', { stun: 0.5, n: 8, w: 4 }); f('mage', 'm_chain', { stun: 0.15, n: 8, w: 3 });
   f('mage', 'm_tornado', { slow: 0.6, n: 80, w: 5 }); f('mage', 'm_hole', { slow: 0.25, n: 400, w: 9 }); f('mage', 'm_blizzard', { slow: 1, n: 200, w: 7 }); return o; })();
+const DBT = 11;                  // s, the longest a monster's debuff holds a player (the curse: 10), and a moment for the way
 const DMG_RATE = 0.25, DMG_BANK = 10;   /* damage a second on all monsters together = a quarter of the one-hit bound (B); ten seconds of it may be saved up */
 const ONE_RATE = 0.3, ONE_BANK = 1.5;   /* on any ONE monster: 0.3 B a second (a fair weapon with every buff deals 0.1~0.25 B), 1.5 B saved up for a skill's big blow */
 /* the savings kept per monster (mob.pb: player -> [left, when]) fill up in ONE_BANK / ONE_RATE = 5 s without a blow, whoever it is; only such full ones are let go - a new one would say the same.
@@ -47,14 +53,16 @@ const ONE_RATE = 0.3, ONE_BANK = 1.5;   /* on any ONE monster: 0.3 B a second (a
 const ONE_FULL = ONE_BANK / ONE_RATE + 0.01, onePrune = (O, now) => { if (O.size < (O.lim || 64)) return; for (const [c, o] of O) if (now - o[1] > ONE_FULL) O.delete(c); O.lim = Math.max(64, O.size * 2); };
 const BLINK = (() => { const k = ((E.GD.SKD || {}).mage || []).find(q => q.id === 'm_blink') || {}; return { cd: k.cd || 12, mp: k.mp || 15 }; })();
 const MOVE_MAX = 3.5 * 3, MOVE_BANK = 6;   /* walking: three times the plain pace (every speed buff together is under 2.5 times), six seconds of it saved up for a stalled connection */
-const PET_SK = (() => { const L = []; for (const c in E.GD.SKD || {}) for (const k of E.GD.SKD[c]) if (k.job === 'd' && / 소환$/.test(k.n || '')) L.push(k.id); return L; })(), PET_HP = [60, 24], PET_BACK = 5;   /* the summoning skills; the sturdiest summon's HP (base, per level); seconds a fallen one stays away */
+const PET_SK = (() => { const L = []; for (const c in E.GD.SKD || {}) for (const k of E.GD.SKD[c]) if (k.job === 'd' && / 소환$/.test(k.n || '')) L.push(k.id); return L; })(), PET_HP = [70, 26], PET_BACK = 5, PET_CAP = E.GD.PETCAP || [0, 6];   /* the summoning skills; the sturdiest summon's HP (base, per level); seconds a fallen one stays away */
 const CCK = ['stun', 'slow', 'root'], PROC = { stun: v => ({ stun: v, cost: 1 }), slow: v => ({ slow: v, cost: 1 }), chain: v => ({ stun: 0.15, cost: 1 / Math.max(1, v) }) };   /* a weapon's own chance effect */
-const FORMS = { n_wform: 'f_wolf', n_bform: 'f_bear' }, TWO = /^(s2|ax2|mc1|mc2|sp2)$/;
 const SKNET = (() => { const L = [], D = E.GD.SKD || {}; for (const c of Object.keys(D).sort()) for (const k of D[c]) if (!L.includes(k.id)) L.push(k.id); return L; })();
+// the summons walking with a druid, as the others see them: one letter and the stage of growth (0-2) for each. suOk: only of a druid, only the kinds learned, each once, as many as the level lets out
+const PSU = { n_wolf: 'w', n_eagle: 'e', n_bear: 'b', n_lion: 'l', n_wform: 'g', n_bform: 'm' };
+const suOk = (p, su) => { if (!su || p.jobS !== 'd' || !p.skl) return ''; const n = PET_CAP[Math.min(PET_CAP.length - 1, p.lvS || 1)] || 0, st = (p.lvS || 1) >= 25 ? 2 : (p.lvS || 1) >= 10 ? 1 : 0, may = new Set(PET_SK.filter(k => p.skl.has(k)).map(k => PSU[k])); let o = '', c = 0; for (let i = 0; i < su.length && c < n; i += 2) if (may.delete(su[i])) { o += su[i] + Math.min(st, +su[i + 1]); c++; } return o; };
 const cleanAp = (a, ch) => {
   a = a && typeof a === 'object' ? a : {};
   const ly = Array.isArray(a.ly) ? a.ly.filter(s => typeof s === 'string' && ITEM_RE.test(s)).slice(0, 4) : [];
-  return { mo: typeof a.mo === 'string' && LOOK_RE.test(a.mo) ? a.mo : '', fm: (a.fm === 'f_wolf' || a.fm === 'f_bear') && /^(druidt?|archer)_/.test(ch || '') ? a.fm : '', lk: typeof a.lk === 'string' && LOOK_RE.test(a.lk) ? a.lk : ch, ly, lv: Math.max(1, Math.min(999, a.lv | 0)),
+  return { ...(typeof a.su === 'string' && /^(?:[weblgm][0-2]){1,6}$/.test(a.su) ? { su: a.su } : {}), mo: typeof a.mo === 'string' && LOOK_RE.test(a.mo) ? a.mo : '', lk: typeof a.lk === 'string' && LOOK_RE.test(a.lk) ? a.lk : ch, ly, lv: Math.max(1, Math.min(999, a.lv | 0)),
     ttl: typeof a.ttl === 'string' && ITEM_RE.test(a.ttl) ? a.ttl : '', gd: typeof a.gd === 'string' ? a.gd.replace(CHAT_CTRL, '').slice(0, 12) : '' };
 };
 const num = (v, lim) => Number.isFinite(v) && Math.abs(v) < lim ? Math.round(v) : null;
@@ -72,7 +80,7 @@ function nearest(L, p, n, ps) { const x = p.x, z = p.z, N = L.length; let big = 
 // the rows of a snapshot, as text (the same as JSON.stringify of [id, name, look, x, z, dir, anim], [id, x, z, dir, anim] and [id, x, z, dir, anim, hp]), kept until they change
 function rowA(q) { if (q.jAv !== q.av || q.jAm !== q.mv) { q.jAv = q.av; q.jAm = q.mv; if (q.jPv !== q.av) { q.jPv = q.av; q.jP = q.id + ',' + JSON.stringify(q.nm) + ',' + JSON.stringify(q.ap); } q.jA = '[' + q.jP + ',' + q.x + ',' + q.z + ',' + q.d + ',' + q.a + ']'; } return q.jA; }
 function rowU(q) { if (q.jUm !== q.mv) { q.jUm = q.mv; q.jU = '[' + q.id + ',' + q.x + ',' + q.z + ',' + q.d + ',' + q.a + ']'; } return q.jU; }
-function rowM(m, W, tk) { if (m.jT !== tk) { m.jT = tk; m.jM = '[' + m.id + ',' + Math.round(m.x * 100) + ',' + Math.round(m.z * 100) + ',' + m.d + ',' + W.code(m) + ',' + Math.ceil(m.hp) + (m.st === 'chase' ? (m.chill > 0 ? ',1,1]' : ',0,1]') : m.chill > 0 ? ',1]' : ']'); } return m.jM; }   /* 7th: frozen stiff, only while it is */
+function rowM(m, W, tk) { if (m.jT !== tk) { m.jT = tk; m.jM = '[' + m.id + ',' + Math.round(m.x * 100) + ',' + Math.round(m.z * 100) + ',' + m.d + ',' + W.code(m) + ',' + Math.ceil(m.hp) + (m.lk ? (m.chill > 0 ? ',1,' : ',0,') + (m.st === 'chase' ? '1,' : '0,') + m.lk + ']' : m.st === 'chase' ? (m.chill > 0 ? ',1,1]' : ',0,1]') : m.chill > 0 ? ',1]' : ']'); } return m.jM; }   /* 7th: frozen stiff, only while it is; 9th: what else clings to it (LK), only while something does */
 
 class Realm {
   constructor(id, wild) { this.id = id; this.ps = new Map(); this.grid = new Map(); this.wild = wild; }
@@ -97,7 +105,7 @@ class Live {
     if (db && db.d) { try { db.d.exec('CREATE TABLE IF NOT EXISTS char_pos (cid TEXT PRIMARY KEY, x INTEGER NOT NULL, z INTEGER NOT NULL)'); this.posQ = { get: db.d.prepare('SELECT x, z FROM char_pos WHERE cid = ?'), set: db.d.prepare('INSERT INTO char_pos (cid, x, z) VALUES (?, ?, ?) ON CONFLICT (cid) DO UPDATE SET x = excluded.x, z = excluded.z') }; } catch (e) { console.error('[live] positions are not kept:', e.message); } }   /* where each character was last seen, kept over a restart */ this.bossSt = null; if (db && db.d) { try { this.bossSt = new BossState(db); } catch (e) { console.error('[live] boss times are not kept:', e.message); } }
     this.realms = new Map(); this.byAcc = new Map(); this.byName = new Map(); this.all = new Set(); this.nextId = 1; this.slots = []; this.nSl = 0; this.tk = 0;
     this.stats = { joins: 0, msgs: 0, chat: 0, out: 0 };
-    this.pvp = PVP.settings(cfg); this.pur = new Map(); this.R = Math.random; this.gidOf = null; this.onFall = null;   /* player against player and 성향 (pvp.js); pur: cid -> until when the name is purple */
+    this.pvp = PVP.settings(cfg); this.pur = new Map(); this.R = Math.random; this.party = new Party(this); this.sup = new Support(this); this.gidOf = null; this.onFall = null;   /* player against player and 성향 (pvp.js); pur: cid -> until when the name is purple */
     this.tickT = setInterval(() => this.tick(), 100); this.tickT.unref && this.tickT.unref();
     this.cntT = setInterval(() => this.counts(), 10000); this.cntT.unref && this.cntT.unref();
   }
@@ -105,18 +113,31 @@ class Live {
   posOf(cid) { for (const p of this.all) if (p.id && p.cid === cid) return [p.x / 100, p.z / 100]; return null; }
   // one jump to a place the hero had remembered (op tmgo): false if nobody can stand there
   jumpTo(cid, x, z) { const T = this.terrain, p = [...this.all].find(q => q.id && q.cid === cid); if (!p || p.dead || T && (T.blocked(x, z, 0.05) || T.lockLv && T.locked(x, z))) return false; p.go = { x, z, t: Date.now() / 1000 + 6 }; return true; }
-  realm(id) { let r = this.realms.get(id); if (!r) this.realms.set(id, r = new Realm(id, this.terrain && this.tickets ? new Wild(this.terrain, { ticket: (cid, k) => this.onKill(id, cid, k), ...(this.bossSt ? { salt: this.bossSt.salt(id), bossT: this.bossSt.all(id), openT: this.bossSt.opened(id), onBossDown: (type, t) => this.bossSt.set(id, type, t) } : {}), onBoss: (type, ev) => { if (this.rec) this.rec.boss(id, type, ev); } }) : null)); return r; }
+  realm(id) { let r = this.realms.get(id); if (!r) this.realms.set(id, r = new Realm(id, this.terrain && this.tickets ? new Wild(this.terrain, { ticket: (cid, k) => this.onKill(id, cid, k), side: cid => this.party.side(cid), ...(this.bossSt ? { salt: this.bossSt.salt(id), bossT: this.bossSt.all(id), openT: this.bossSt.opened(id), onBossDown: (type, t) => this.bossSt.set(id, type, t) } : {}), onBoss: (type, ev) => { if (this.rec) this.rec.boss(id, type, ev); } }) : null)); return r; }
   // the top damage dealer of a monster that died gets a ticket for its kill op
-  onKill(srv, cid, k) { const tk = this.tickets.add(cid, k), r = this.realms.get(srv), p = r && [...r.ps.values()].find(q => q.cid === cid); if (p) this.send(p, { t: 'kill', id: k.id, tk, ty: k.t, e: k.e, x: k.x, z: k.z }); }
+  // in a party (not for a boss: there each one's own part counts) everyone near gets a ticket for their part of the EXP (sh); the one who earned it also rolls the spoils, for all of them (pt)
+  onKill(srv, cid, k) { const S = k.rd ? null : this.party.split(srv, cid, k); if (!S) return this.killTo(srv, cid, k);
+    for (const m of S.L) this.killTo(srv, m.cid, Object.assign({}, k, { sh: m.sh, n: S.L.length }, m.cid === cid ? { pt: { md: S.md, L: S.L.map(o => o.cid) } } : { ps: 1 }), m.p); }
+  killTo(srv, cid, k, p) { const tk = this.tickets.add(cid, k), r = this.realms.get(srv); if (!p) p = r && [...r.ps.values()].find(q => q.cid === cid); if (p) this.send(p, { t: 'kill', id: k.id, tk, ty: k.t, e: k.e, x: k.x, z: k.z, ps: k.ps }); }
+  // to one character, wherever they are in the world (false: not here)
+  tell(cid, o) { for (const p of this.all) if (p.id && p.cid === cid) { if (o) this.send(p, o); return true; } return false; }
   // the most one hit may take (a bound, not the damage roll): level, weapon and its enchant, with room for skills and criticals
-  capOf(row) { let d = {}; try { d = JSON.parse(row.data); } catch (e) {} const lv = Math.max(1, row.lv | 0), w = d.eq && d.eq.wpn, en = w ? Math.max(0, w.en | 0) : 0, mage = /^mage/.test(row.ch);
+  capOf(row) { let d = {}; try { d = JSON.parse(row.data); } catch (e) {} const lv = Math.max(1, row.lv | 0), w = d.eq && d.eq.wpn, en = w ? E.int(w.en) : 0, mage = /^mage/.test(row.ch);
     const skl = new Set(); if (d.skl && typeof d.skl === 'object') for (const k in d.skl) if (d.skl[k]) skl.add(k);
     const F = E.GD.MORF || {}, mor = typeof d.mor === 'string' && d.cb && d.cb.look > 0 && F[d.mor] && lv >= F[d.mor][1] ? d.mor : '';   /* the shape this character really wears: saved by the server, book owned, level reached */
-    const job = E.jobOf(row.ch, d.job), wi = w && E.IT[w.id] || null, wt = wi ? wi.wt : null, fm = new Set();
-    if (job === 'd' && TWO.test(wt || '')) for (const k in FORMS) if (skl.has(k)) fm.add(FORMS[k]);   /* the druid's shapes: the skill learned and a two-handed weapon in hand, by what the server saved */
+    const job = E.jobOf(row.ch, d.job), wi = w && E.IT[w.id] || null, sp = job === 'd' ? E.spOf(d) : 0;
     const pc = wi && Array.isArray(wi.prc) && PROC[wi.prc[1]] ? Object.assign({ c: +wi.prc[0] || 0 }, PROC[wi.prc[1]](+wi.prc[2] || 0)) : null;
-    return { lv, skl, mor, fm, pc, cls: E.clsOf(row.ch), job, book: d.cb && d.cb.look > 0 ? 1 : 0, al: PVP.clampAl((d._sv || {}).al), cap: Math.round((60 + lv * 6 + en * 12) * (mage ? 1.5 : 1) * 4 * (job === 'd' && wt === 'bow' ? 0.5 : 1)) }; }   /* a druid with a bow strikes half as often */
-  capSet(p, row) { const c = this.capOf(row); p.cap = c.cap; p.lvS = c.lv; p.skl = c.skl; p.clsS = c.cls; p.jobS = c.job; p.book = c.book; p.fmS = c.fm; p.prS = c.pc; if (p.morS !== c.mor) { p.morS = c.mor; if (p.ap) { p.ap.mo = c.mor; p.av++; } } if (p.ap && p.ap.fm && !c.fm.has(p.ap.fm)) { p.ap.fm = ''; p.av++; } this.alSet(p, c.al); return c; }
+    return { d, px: PX.isOn(d), lv, skl, mor, sp, pc, cls: E.clsOf(row.ch), job, book: d.cb && d.cb.look > 0 ? 1 : 0, al: PVP.clampAl((d._sv || {}).al), cap: Math.round((60 + lv * 6 + en * 12) * (mage ? 1.5 : 1) * 4) }; }
+  capSet(p, row) { const c = this.capOf(row); p.cap = c.cap; p.lvS = c.lv; p.skl = c.skl; p.clsS = c.cls; p.jobS = c.job; p.book = c.book; p.spS = c.sp; p.prS = c.pc; if (!!p.px !== c.px) this.pxOf(p, c.d); if (p.morS !== c.mor) { p.morS = c.mor; if (p.ap) { p.ap.mo = c.mor; p.av++; } } this.alSet(p, c.al); return c; }
+
+  // ---- 빛나는 픽시요정 (pixie.js). p.px = { l: life left (ms), t: when that was counted }, only while she is out and this character is connected.
+  // Every operation and save counts what has passed (api.js); one who does neither is counted once a minute, at the end of her life, and on leaving
+  pxP(cid) { for (const p of this.all) if (p.id && p.cid === cid) return p; return null; }
+  pxOf(p, d) { const on = PX.isOn(d), was = !!p.px; p.px = on ? { l: PX.left(d), t: was ? p.px.t : Date.now() } : null; if (on !== was) { if (p.ap) { if (on) p.ap.px = 1; else delete p.ap.px; p.av++; } } return on !== was; }
+  pxTake(cid) { const p = this.pxP(cid); if (!p || !p.px) return 0; const t = Date.now(), ms = Math.max(0, t - p.px.t); p.px.t = t; p.px.l -= ms; return ms; }
+  pxSet(cid, d) { const p = this.pxP(cid); if (p && (p.px || PX.isOn(d))) this.pxOf(p, d); }
+  pxCount(p) { if (!p.px) return; const ms = this.pxTake(p.cid); if (!(ms > 0)) return; const row = this.db.char(p.cid); if (!row) return; let d; try { d = JSON.parse(row.data); } catch (e) { return; }
+    PX.spend(d, ms); this.db.saveChar(row.acc, row.cid, d); if (this.pxOf(p, d)) this.send(p, { t: 'px', on: 0, l: 0 }); }
 
   // a new socket (already upgraded): it has HELLO_TIMEOUT to say hi
   conn(ws, ip) {
@@ -158,13 +179,15 @@ class Live {
     }
     if (m.t === 'det') { p.det = this.detOf(this.db.char(p.cid), m.v); return; }
     if (m.t === 'ap') { const a = cleanAp(m, p.ap.lk); if (a.mo !== (p.morS || '')) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* a new shape: look at what the server saved, never at what the client says */
-      if (a.fm && !(p.fmS && p.fmS.has(a.fm))) { if (now - (p.fmT || 0) >= 2) { p.fmT = now; const row = this.db.char(p.cid); if (row) this.capSet(p, row); } if (!(p.fmS && p.fmS.has(a.fm))) a.fm = ''; }   /* a druid's shape is shown only with the skill learned and a two-handed weapon saved in hand */
-      a.mo = p.morS || ''; a.pk = p.pk | 0; p.ap = a; p.av++; return; }
+      if (a.su) { const was = a.su; if (suOk(p, a.su) !== a.su && now - (p.suT || 0) >= 2) { p.suT = now; const row = this.db.char(p.cid); if (row) this.capSet(p, row); } a.su = suOk(p, was); if (!a.su) delete a.su; }   /* one just learned, or a level just gained: look again at what is saved, at most every 2 s */
+      a.mo = p.morS || ''; a.pk = p.pk | 0; if (p.px) a.px = 1; if (p.af) a.af = p.af; p.ap = a; p.av++; return; }
     if (m.t === 'vw') { const x = num(m.x, 1e6), z = num(m.z, 1e6); if (x != null && z != null) { p.vwx = Math.max(3000, x); p.vwz = Math.max(3000, z); } return; }   /* cm, half extents */
     if (m.t === 'chat') return this.chat(p, m, now);
     if (m.t === 'h') return this.hits(p, m, now);
     if (m.t === 'ph') return this.pvpHit(p, m, now);
     if (m.t === 'pt') return this.petsOf(p, m, now);
+    if (m.t === 'sp') return this.sup.msg(p, m, now);
+    if (m.t === 'pty') return this.party.msg(p, m, now);
     if (m.t === 'tp') return this.tpAsk(p, m, now);
     // a skill was cast: those who see the caster are told which and where, in their next snapshot (the look only: no numbers,
     // what it hits is judged as before). At most a few a second each; the point must be near the caster.
@@ -173,6 +196,7 @@ class Live {
       if (!p.skB) p.skB = new Bucket(3, 6, now); if (!p.skB.take(now)) return; if (Math.abs(x - p.x) > 3000 || Math.abs(z - p.z) > 3000) return;
       this.cast(p, SKNET[k], now, x / 100, z / 100); p.cs = [k, Math.round(x), Math.round(z)]; p.csT = this.tk + 1; return; }
     if (m.t === 'df') return this.defs(p, m);
+    if (m.t === 'af') return this.afSet(p, m.b | 0, now);
   }
   // ---- moves. The server's ground is the client's cell for cell (src/terrain.js), so:
   //  - a walk (under 20 m) may not end in or cross ground that is blocked;
@@ -208,12 +232,15 @@ class Live {
   // safe ground: on the first map the towns' own safe boxes (shared rules, as the client), elsewhere a town or castle zone of the world map
   inTown(x, z) { const T = this.terrain; if (!T) return false; if (T.inOld && T.inOld(x, z, 0)) return R.inSafe(x, z, T.town.yaw, T.town.ws); const zn = T.zoneAt(x, z); return !!(zn && (zn.k === 1 || zn.k === 2)); }
   nearTown(x, z) { if (!this.terrain) return true; for (const t of this.terrain.world.towns || []) if (Math.hypot(t.p[0] - x, t.p[1] - z) < 140) return true; return false; }
+  // a monster's debuff on a player, for the others to see (ap.af: LK). The client says which it feels (one shut in stopped time feels none; it may end early): of those, the ones a
+  // monster here really put on it, and no longer than such a one can last (DBT)
+  afSet(p, b, now) { let v = 0; p.afT = 0; if (b && p.afG && !p.dead) for (const k in p.afG) if (b & k && p.afG[k] > now) { v |= +k; p.afT = Math.max(p.afT, p.afG[k]); } if (v === (p.af | 0)) return; p.af = v; if (p.ap) { if (v) p.ap.af = v; else delete p.ap.af; p.av++; } }
   // a player's defence as their client works it out (AC, evasion, damage reduction, MR), kept inside what their level allows
   defs(p, m) { const lv = p.cap ? p.lvS : 1, n = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v || 0)));
     p.def = { lv, ac: n(m.ac, -(20 + lv * 2), 10), ev: n(m.ev, 0, 18 + lv / 3), dr: n(m.dr, 0, 6 + lv / 2), mr: n(m.mr, 0, 50 + lv) }; }
   // hits on monsters: [[id, damage, stun s, slow s], ...]. Each must reach (18 m), be within the player's hit size, and the
   // player's rate of hits; the monster's HP is the server's
-  // [id, damage, stun s, slow s, pet index (-1: the player), root s, chill s, pull x cm, pull z cm]; a pet's blow is measured from the pet, which stays near its owner
+  // [id, damage, stun s, slow s, pet index (-1: the player), root s, chill s, pull x cm, pull z cm, what clings to it (LK: only a look), for how many s]; a pet's blow is measured from the pet, which stays near its owner
   // The two skills that do more than damage (the knight's chain: a pull; the ranger's frost arrow: frozen stiff) leave a ticket when they are cast:
   // the right class, the skill learned (checked by the caller), its own cooldown over, and MP for it by the server's own count (a pool that fills as fast as
   // potions and rest can at most). Only a hit that comes with a live ticket may pull or freeze, once - any other hit asking for it is an ordinary hit.
@@ -250,18 +277,18 @@ class Live {
       let st = Math.min(5, +h[2] || 0), sl = Math.min(8, +h[3] || 0), ro = Math.min(6, +h[5] || 0); if (!(st > (mob.stun || 0) + 0.05)) st = 0; if (!(sl > (mob.slow || 0) + 0.05)) sl = 0; if (!(ro > (mob.root || 0) + 0.05)) ro = 0;
       if (!pet && p.prS) p.prB = Math.min(2, (p.prB == null ? 1 : p.prB) + p.prS.c * 3);
       if (st > 0 || sl > 0 || ro > 0) { if (pet) { st = p.jobS === 'd' && p.skl && p.skl.has('n_bear') ? Math.min(st, 1.5) : 0; sl = ro = 0; } else { const a = this.cc(p, now, { stun: st > 0, slow: sl > 0, root: ro > 0 }, mob); st = Math.min(st, a.stun); sl = Math.min(sl, a.slow); ro = Math.min(ro, a.root); } }
-      W.hurt(p, mob, v, st, sl, pet, ro, chill, pull); }
+      W.hurt(p, mob, v, st, sl, pet, ro, chill, pull, h[9] | 0, +h[10] || 0); }
   }
   // the player's summons: [[index, x cm, z cm], ...] — those not listed are gone (fallen or sent away). Within 40 m of their owner
-  // Only a druid has them, and no more than the summoning skills learned. Each has HP by the server's count (the most a summon of the owner's level can have,
+  // Only a druid has them, and no more than the summoning skills learned, nor than its level lets out at once (GD.PETCAP). Each has HP by the server's count (the most a summon of the owner's level can have,
   // mending slowly): monsters' blows take it down, and one that falls is gone for PET_BACK seconds (the summoning skill's cooldown) whatever the client says
-  petsOf(p, m, t) { if (!Array.isArray(m.L)) return; const was = p.pets || [], now = [], T = t == null ? Date.now() / 1000 : t; let max = 0; if (p.jobS === 'd' && p.skl) for (const k of PET_SK) if (p.skl.has(k)) max++;
+  petsOf(p, m, t) { if (!Array.isArray(m.L)) return; const was = p.pets || [], now = [], T = t == null ? Date.now() / 1000 : t; let max = 0; if (p.jobS === 'd' && p.skl) for (const k of PET_SK) if (p.skl.has(k)) max++; max = Math.min(max, PET_CAP[Math.min(PET_CAP.length - 1, p.lvS || 1)]);   /* one at Lv5, six from Lv65 */
     const H = p.petH || (p.petH = []), cap = PET_HP[0] + PET_HP[1] * (p.lvS || 1);
     for (const r of m.L.slice(0, 6)) { if (!Array.isArray(r)) continue; const i = r[0] | 0, x = num(r[1], 1e8), z = num(r[2], 1e8); if (i < 0 || i >= max || x == null || z == null || Math.hypot(x - p.x, z - p.z) > 4000) continue;
       const h = H[i] || (H[i] = { hp: cap, t: T, back: 0 }); if (T < h.back) continue; h.hp = Math.min(cap, (h.hp <= 0 ? cap : h.hp) + (T - h.t) * cap * 0.03); h.t = T;
       const o = was[i] && !was[i].dead ? was[i] : { pet: 1, i, own: p, dead: false, def: {} }; o.x = x; o.z = z; now[i] = o; }
     for (const o of was) if (o && now[o.i] !== o) o.dead = true; p.pets = now; }
-  petHurt(q, v, t) { const p = q.own, h = p.petH && p.petH[q.i]; if (!h || q.dead) return; h.hp -= v; if (h.hp <= 0) { q.dead = true; h.back = t + PET_BACK; if (p.pets && p.pets[q.i] === q) p.pets[q.i] = undefined; this.send(p, { t: 'pd', i: q.i }); } }
+  petHurt(q, v, t) { const p = q.own, h = p.petH && p.petH[q.i]; if (!h || q.dead) return; v = petCut(h, v, t); h.hp -= v; if (h.hp <= 0) { q.dead = true; h.back = t + PET_BACK; if (p.pets && p.pets[q.i] === q) p.pets[q.i] = undefined; this.send(p, { t: 'pd', i: q.i }); } }
   // the player's HP as the server sees it: the client's word, less the monsters' blows, and healing no faster than potions, skills and
   // regeneration can (a bank of 1.5x max HP refilled at 30% of max + 40 a second, which also covers shields and damage cuts).
   // Down by the server's count: no more hits from them and the monsters leave them, until their client has shown them down and back up
@@ -287,6 +314,7 @@ class Live {
     if ((p.lvS || 1) < S.minLv) return 'low'; if ((q.lvS || 1) < S.minLv) return 'guard'; const px = p.x / 100, pz = p.z / 100, qx = q.x / 100, qz = q.z / 100;
     if (Math.hypot(px - qx, pz - qz) > S.range) return 'far'; if (this.inTown(px, pz) || this.inTown(qx, qz)) return 'safe';
     if (this.gidOf) { const g = this.gidOf(p.cid); if (g && g === this.gidOf(q.cid)) return 'guild'; }
+    if (this.party.side(p.cid) === this.party.side(q.cid)) return 'party';
     if (this.terrain && this.terrain.clearLine && !this.terrain.clearLine(px, pz, qx, qz, 0.2)) return 'wall'; return null; }
   // ph {L: [[player id, damage], ...]}: each blow names its target. The damage is bounded as a blow on a monster is (the one-hit bound of the saved
   // weapon and level, the same budget a second), then the defender's dodge and damage reduction as the server holds them. HP is the server's count (hpE)
@@ -296,12 +324,15 @@ class Live {
       let v = Math.max(0, Math.min(p.cap || 0, Math.floor(+h[1] || 0)));
       { const R = (p.cap || 0) * DMG_RATE; if (p.dmB == null) { p.dmB = R * DMG_BANK; p.dmT = now; } p.dmB = Math.min(R * DMG_BANK, p.dmB + (now - p.dmT) * R); p.dmT = now; if (v > p.dmB) { v = Math.max(0, Math.floor(p.dmB)); p.dmCut = (p.dmCut || 0) + 1; } p.dmB -= v; }
       /* who started it: a blow on one who is neither 카오틱 nor 보라 and has not struck this player lately turns the striker's name purple */
+      this.pvMark(p, now); this.pvMark(q, now);
       const W = S.purple, mine = p.atkBy && now - (p.atkBy.get(q.cid) || -1e9) < W, qst = PVP.status(q.al || 0, this.pur.get(q.cid) || 0, now);
       if (qst === 0 && !mine) { this.pur.set(p.cid, now + W); this.alSet(p, p.al || 0, now); }
       if (!q.atkBy) q.atkBy = new Map(); if (q.atkBy.size > 64) q.atkBy.clear(); q.atkBy.set(p.cid, now);
-      v = v > 0 ? PVP.blow(v, q.def, S, this.R) : 0; if (v > 0) q.hpE -= v;
+      v = v > 0 ? this.sup.cut(q, PVP.blow(v, q.def, S, this.R), now) : 0; if (v > 0) q.hpE -= v;
       this.send(q, { t: 'ph', id: p.id, v }); this.send(p, { t: 'pa', id: q.id, v, h: Math.max(0, Math.ceil(q.hpE)), m: Math.round(q.hm || 1) });
       if (q.hpE <= 0) this.pvpKill(p, q, now, qst !== 0 || mine); } }
+  // fighting a player: from here on for healT seconds the druid's heals are worth less on this one (told to its client, which counts its own heals; at 1 nothing is cut and nothing is sent)
+  pvMark(p, now) { const S = this.pvp; p.pvT = now + S.healT; if (S.heal >= 1 || now - (p.pvS || -1e9) < 1) return; p.pvS = now; this.send(p, { t: 'pv', k: S.heal, s: S.healT + 1 }); }
   // a player fell to a player: the killer's 성향 drops unless the fallen was 카오틱, 보라, or had struck the killer first
   pvpKill(k, q, now, fair) { const S = this.pvp, al = PVP.afterKill(k.al || 0, fair ? 1 : 0, S);
     if (al !== (k.al || 0)) { this.alSave(k, d => { d._sv.al = al; d._sv.pk = (d._sv.pk | 0) + 1; }); this.alSet(k, al, now); }
@@ -318,10 +349,13 @@ class Live {
   hello(p, m) {
     if (m.v !== VERSION) return this.err(p, 'version');
     const acc = this.db.auth(m.tok); if (!acc) return this.err(p, 'auth');
-    const row = typeof m.cid === 'string' ? this.db.char(m.cid) : null; if (!row || row.acc !== acc) return this.err(p, 'no_char');
+    const row = typeof m.cid === 'string' ? this.db.char(m.cid) : null; if (!row || row.acc !== acc) return this.err(p, 'no_char'); if (row.del_at > 0) return this.err(p, 'del_wait');   /* it waits to be deleted (chardel.js) */
     if (this.full && this.full(acc)) return this.err(p, 'full');   /* as many as the operator lets in at once (trial.js); one who is in already may come back */
     // one character per account in the world: the older connection makes way
-    const old = this.byAcc.get(acc); if (old) { this.send(old, { t: 'bye', c: 'dup' }); old.ws.close(4009, 'dup'); this.leave(old); }
+    // a page that only comes back (a phone that wakes) does not push out the one that is being played, nor does one with a copy older than what was played since
+    const old = this.byAcc.get(acc), no = () => { this.send(p, { t: 'bye', c: 'else' }); p.ws.close(4009, 'else'); this.leave(p); };
+    if (m.sid) { if (old && m.re && old.sid !== m.sid) return no(); const d = JSON.parse(row.data), was = (d._sv || {}).sid; if (!E.holds(d, m)) return no(); if (d._sv.sid !== was) { this.db.saveChar(acc, row.cid, d); row.data = JSON.stringify(d); } p.sid = m.sid; }
+    if (old) { this.send(old, { t: 'bye', c: 'dup' }); old.ws.close(4009, 'dup'); this.leave(old); }
     clearTimeout(p.helloT);
     p.id = this.nextId++; p.sl = this.slots.length ? this.slots.pop() : this.nSl++; p.acc = acc; p.tok = m.tok; p.cid = row.cid; p.nm = row.nm; p.realm = this.realm(row.srv);
     p.x = num(m.x, 1e8) || 0; p.z = num(m.z, 1e8) || 0; p.d = (m.d | 0) & 7; p.ap = cleanAp(m.ap, row.ch); p.fillT = Date.now() / 1000 + 3; p.ch = row.ch; p.det = this.detOf(row, m.det);
@@ -332,15 +366,17 @@ class Live {
       if (lp) { if (Math.hypot(lp[0] - p.x, lp[1] - p.z) > 3000) { p.x = lp[0]; p.z = lp[1]; moved = true; } }
       else { const h = (this.terrain.town.spawn || {}).hero || (this.terrain.world.towns[0] || {}).p || [0, 0]; p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); moved = true; } }
     if (this.terrain && this.terrain.lockLv && this.terrain.locked(p.x / 100, p.z / 100)) { const h = (this.terrain.world.towns[0] || {}).p || [0, 0]; p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); moved = true; }   /* enters at a closed ground: the first town */
-    { p.morS = null; const c = this.capSet(p, row); p.def.lv = c.lv; p.capT = Date.now(); }
+    { p.morS = null; const c = this.capSet(p, row); p.def.lv = c.lv; p.capT = Date.now(); if (p.px) this.send(p, { t: 'px', on: 1, l: p.px.l }); }
     p.realm.ps.set(p.id, p); p.realm.place(p); this.byAcc.set(acc, p); this.byName.set(row.srv + ':' + row.nm.toLowerCase(), p); this.stats.joins++; if (this.rec) this.rec.sessStart(p.cid, row.srv, p.ip);
-    this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0 }); if (moved) this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 });
+    this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0, rq: 1 }); if (moved) this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 });
+    this.party.back(p);
   }
 
   leave(p) {
+    if (p.id && p.px && this.all.has(p)) { try { this.pxCount(p); } catch (e) { console.error('[live] pixie:', e.message); } }
     if (!this.all.delete(p)) return; clearTimeout(p.helloT); if (!p.id) return;
     if (this.rec) this.rec.sessEnd(p.cid);
-    const r = p.realm; r.ps.delete(p.id); r.unplace(p); this.lastPos.set(p.cid, [p.x, p.z]); if (this.posQ) { try { this.posQ.set.run(p.cid, Math.round(p.x), Math.round(p.z)); } catch (e) {} } if (this.lastPos.size > 50000) this.lastPos.delete(this.lastPos.keys().next().value);
+    this.party.gone(p, Date.now() / 1000); const r = p.realm; r.ps.delete(p.id); r.unplace(p); this.lastPos.set(p.cid, [p.x, p.z]); if (this.posQ) { try { this.posQ.set.run(p.cid, Math.round(p.x), Math.round(p.z)); } catch (e) {} } if (this.lastPos.size > 50000) this.lastPos.delete(this.lastPos.keys().next().value);
     if (this.byAcc.get(p.acc) === p) this.byAcc.delete(p.acc);
     const k = r.id + ':' + p.nm.toLowerCase(); if (this.byName.get(k) === p) this.byName.delete(k);
     this.slots.push(p.sl); for (const q of r.ps.values()) if (p.sl << 2 < q.sn.length && q.sn[p.sl << 2] === p.id) q.sn[p.sl << 2] = 0; for (const q of r.ps.values()) if (q.seen.delete(p.id)) (q.gone || (q.gone = [])).push(p.id);
@@ -349,7 +385,7 @@ class Live {
   chat(p, m, now) {
     const text = typeof m.m === 'string' ? m.m.replace(CHAT_CTRL, '').trim().slice(0, CHAT_MAX) : '';
     if (!text) return this.err(p, 'bad_args');
-    const c = m.c === 1 || m.c === 2 ? m.c : 0;
+    const c = m.c === 1 || m.c === 2 || m.c === 3 ? m.c : 0, mates = c === 3 ? this.party.mates(p) : null; if (c === 3 && !mates) return this.err(p, 'no_party');
     if (text === p.lastChat && c !== 2) return this.err(p, 'flood');
     if (!p.chat.take(now) || (c === 1 && !p.shout.take(now))) return this.err(p, c === 1 ? 'shout' : 'flood');
     p.lastChat = text; this.stats.chat++;
@@ -358,20 +394,22 @@ class Live {
       if (!q) return this.err(p, 'no_target');
       const o = { t: 'chat', c: 2, n: p.nm, to: q.nm, m: text }; this.send(q, o); if (q !== p) this.send(p, o); return;
     }
-    const o = { t: 'chat', c, n: p.nm, m: text };
+    const o = { t: 'chat', c, n: p.nm, m: text }; if (mates) { for (const q of mates) this.send(q, o); return; }
     if (c === 1) { for (const q of p.realm.ps.values()) this.send(q, o); return; }
     this.send(p, o); for (const q of p.realm.near(p, SAY_R, SAY_R)) this.send(q, o);
   }
 
   // 10 Hz: each client gets who came into its view, who moved, who left
   tick() {
-    this.tk++;
+    this.tk++; if (this.tk % 5 === 0) this.party.tick(Date.now() / 1000);
     for (const r of this.realms.values()) { if (!r.wild || !r.ps.size) continue; const ps = [...r.ps.values()];
       for (const p of ps) if ((p.id + this.tk) % 50 === 0) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* each player once every 5 s, spread over the ticks instead of everyone in one */
       const now = Date.now() / 1000;
-      for (const [q, mob, v, k] of r.wild.tick(0.1, ps)) { if (q.pet) { this.send(q.own, { t: 'mh', id: mob.id, v, k, pt: q.i }); this.petHurt(q, v, now); continue; }
-        if (k[0] === 'd' && k[1] === 'b' && k[2] === ':') { this.send(q, { t: 'db', id: mob.id, k: k.slice(3), lv: mob.lv }); continue; }   /* a debuff that took: the client shows and runs it */
-        this.send(q, { t: 'mh', id: mob.id, v, k }); if (q.hpE != null && !q.down) q.hpE -= v; }
+      for (let [q, mob, v, k] of r.wild.tick(0.1, ps)) { if (q.pet) { this.send(q.own, { t: 'mh', id: mob.id, v, k, pt: q.i }); this.petHurt(q, v, now); continue; }
+        if (k[0] === 'd' && k[1] === 'b' && k[2] === ':') { const b = LK[k.slice(3)] | 0; (q.afG || (q.afG = {}))[b] = now + DBT; this.send(q, { t: 'db', id: mob.id, k: k.slice(3), lv: mob.lv }); continue; }   /* a debuff that took: the client shows and runs it */
+        v = this.sup.cut(q, v, now); this.send(q, { t: 'mh', id: mob.id, v, k }); if (q.hpE != null && !q.down) q.hpE -= v; }
+      for (const p of ps) if (p.af && (p.dead || now > p.afT)) this.afSet(p, 0, now);
+      this.sup.tick(r, now);
       for (const p of ps) if (!p.down && !p.dead && p.hpE != null && p.hpE <= 0 && now - (p.hpT || 0) > 1.5) this.down(p); }
     for (const r of this.realms.values()) { const now = this.tk; for (const p of r.ps.values()) {
       let vis = r.near(p, VIEW_X, VIEW_Z);
@@ -390,6 +428,7 @@ class Live {
         if (MA) o += ',"ma":[' + MA + ']'; if (MU) o += ',"mu":[' + MU + ']'; if (MR.length) o += ',"mr":[' + MR.join() + ']'; }
       if (o) this.sendText(p, '{"t":"s","tk":' + now + o + '}');
     } }
+    { const t = Date.now(); for (const p of this.all) if (p.px && (t - p.px.t >= p.px.l || t - p.px.t > 60000)) this.pxCount(p); }   /* 빛나는 픽시요정: the end of a life, and a count once a minute */
   }
   counts() { for (const r of this.realms.values()) { const o = encode({ t: 'cnt', n: r.ps.size }); for (const p of r.ps.values()) this.sendText(p, o); } }
   // the world is left at once by everyone of this account (its password was changed)
@@ -401,7 +440,7 @@ class Live {
   // everyone in the world now, for the control room's five-minute count
   census() { const L = []; for (const [id, r] of this.realms) for (const p of r.ps.values()) L.push({ srv: id, lv: p.lvS || 1, ch: p.ch || '' }); return L; }
   health() { let n = 0; for (const r of this.realms.values()) n += r.ps.size; return { live: n, liveRealms: Object.fromEntries([...this.realms].map(([k, r]) => [k, r.ps.size])) }; }
-  close() { clearInterval(this.tickT); clearInterval(this.cntT); for (const p of this.all) p.ws.close(1001, 'server shutdown'); }
+  close() { clearInterval(this.tickT); clearInterval(this.cntT); for (const p of this.all) { try { this.pxCount(p); } catch (e) {} } for (const p of this.all) p.ws.close(1001, 'server shutdown'); }
 }
 
 module.exports = { Live, VERSION, SKNET };

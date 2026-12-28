@@ -6,11 +6,11 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), 
 const BOWS = { bw_app: 'wood-bow', bw_hunter: 'moonwood-bow', bow: 'moonwood-bow', bw_orc: 'shadow-thorn-bow', bw_harpy: 'dragon-fang-bow', bw_frost: 'frost-fang-bow', bw_silver: 'sky-dragon-bow', bw_obsid: 'void-crystal-bow', bw_siren: 'jade-crescent-bow' };
 const itemFile = (body, k) => k === 'staff' ? 'st-app' : /^archer/.test(body) && BOWS[k] ? BOWS[k] : k === 'bow' ? 'bw-hunter' : k.replace(/_/g, '-');
 // metres a second of each walk (measured on the planted foot), so nobody skates; how dark the materials are set (as in tools/autorig/studio_jobs.py)
-const WALK = { knight_m: 1.56, knight_f: 1.61, archer_m: 1.65, archer_f: 1.71, mage_m: 1.84, mage_f: 1.88, druid_m: 1.85, druid_f: 1.49 }, DARK = { knight: 0.95, archer: 0.86, mage: 0.88, druid: 0.88 };
+const WALK = { knight_m: 1.56, knight_f: 1.61, archer_m: 1.65, archer_f: 1.71, mage_m: 1.84, mage_f: 1.88, druid_m: 1.88, druid_f: 1.83 }, DARK = { knight: 0.95, archer: 0.86, mage: 0.88, druid: 0.88 };
 
 // how they carry themselves at rest, laid over the idle motion only (never over a blow): turn: the body, so that the weapon stands beside it and not before face and chest; look: the head back to the
 // one who watches; up: the chin; curl: the fingers of the empty hand, loosely bent. Radians
-const REST = { knight_m: { up: 0.16 }, archer_m: { turn: 0.72, look: -0.52, up: 0.05 }, archer_f: { turn: 0.72, look: -0.52, up: 0.08 }, mage_m: { turn: 0.5, look: -0.36 }, druid_f: { turn: -0.66, look: 0.16 }, druid_m: { curl: ['Left', 0.4] } };
+const REST = { knight_m: { up: 0.16 }, archer_m: { turn: 0.72, look: -0.52, up: 0.05 }, archer_f: { turn: 0.72, look: -0.52, up: 0.08 }, mage_m: { turn: 0.5, look: -0.36 }, druid_m: { turn: 0.5, look: -0.36 }, druid_f: { turn: 0.5, look: -0.36 } };
 
 const NOISE = `float dH(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); } float dN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
   return mix(mix(mix(dH(i), dH(i+vec3(1,0,0)), f.x), mix(dH(i+vec3(0,1,0)), dH(i+vec3(1,1,0)), f.x), f.y), mix(mix(dH(i+vec3(0,0,1)), dH(i+vec3(1,0,1)), f.x), mix(dH(i+vec3(0,1,1)), dH(i+vec3(1,1,1)), f.x), f.y), f.z); }`;
@@ -34,10 +34,10 @@ export function cast(ctx) { BIAS.v = ctx.small ? -0.6 : 0; const { GL, base, ani
   const get = f => buf[f] || (buf[f] = pull(f).catch(e => { delete buf[f]; throw e; }));
   const read = f => get(f).then(b => GL.parseAsync(b.slice(0), ''));
   const grips = () => GR.p || (GR.p = ask('grips.json').then(r => { if (!r.ok) throw new Error('grips ' + r.status); return r.json(); }).catch(e => { GR.p = null; throw e; }));
-  const plan = d => { const body = d.id.replace('druidt', 'druid'), its = (d.items || []).map(k => itemFile(body, k)), sp = its.some(k => /^sp-/.test(k)), bw = its.some(k => /bow$|^bw/.test(k)); return { body, its, bow: bw, set: /^druid/.test(body) ? sp ? 'spear' : bw ? 'bow' : '' : '' }; };
-  const files = d => { const p = plan(d); return [p.body + sfx, p.set && `${p.body}_${p.set}.glb`, ...p.its.map(k => `w/${k}.glb`)].filter(Boolean); };
+  const plan = d => { const body = d.id, its = (d.items || []).map(k => itemFile(body, k)); return { body, its, bow: its.some(k => /bow$|^bw/.test(k)) }; };
+  const files = d => { const p = plan(d); return [p.body + sfx, ...p.its.map(k => `w/${k}.glb`)]; };
   const load = d => Promise.all([grips(), ...files(d).map(get)]);
-  const make = async d => { const p = plan(d), [gr, g, mo, ...ws] = await Promise.all([grips(), read(p.body + sfx), p.set ? read(`${p.body}_${p.set}.glb`) : null, ...p.its.map(k => read(`w/${k}.glb`))]);
+  const make = async d => { const p = plan(d), [gr, g, ...ws] = await Promise.all([grips(), read(p.body + sfx), ...p.its.map(k => read(`w/${k}.glb`))]);
     const root = new THREE.Group(), inner = new THREE.Group(), B = {}, mats = [], meshes = [], dk = DARK[p.body.split('_')[0]] || 0.9; root.add(inner); inner.add(g.scene);
     const U = { uD: { value: 0 }, uR: { value: 0 }, uF: { value: 0 }, uY: { value: 0 }, uE: { value: new THREE.Color(1, 0.7, 0.3) }, uL: { value: new THREE.Color(0.62, 0.74, 1.1) } };
     const dress = (n, k) => { n.castShadow = n.receiveShadow = true; n.frustumCulled = false; const m = n.material; if (!mats.includes(m)) { m.color.multiplyScalar(k); m.envMapIntensity = 1.15; for (const t of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) if (m[t]) m[t].anisotropy = aniso; live(m, U); mats.push(m); } meshes.push(n); };
@@ -61,8 +61,8 @@ export function cast(ctx) { BIAS.v = ctx.small ? -0.6 : 0; const { GL, base, ani
       ar.visible = false; const w = new THREE.Group(); w.add(s1, s2, ar); BW = { T, s1, s2, ar, w, o: bowO.o }; }
     const span = (m, a, b) => { const d = b.clone().sub(a), l = d.length() || 1; m.position.copy(a).addScaledVector(d, 0.5); m.scale.set(1, l, 1); m.quaternion.setFromUnitVectors(UP, d.divideScalar(l)); };
     // motions
-    const mx = new THREE.AnimationMixer(g.scene), A = {}; for (const c of [...g.animations, ...(mo ? mo.animations : [])]) A[c.name] = mx.clipAction(c); let cur = null, once = null, dt0 = 0, serial = 0;
-    const X = { root, p, U, meshes, main, tip, heel, bow: BW, hangs: HG, set: p.set, bone, dur: n => A[n] ? A[n].getClip().duration : 0, has: n => !!A[n], walkV: WALK[p.body] || 1.35,
+    const mx = new THREE.AnimationMixer(g.scene), A = {}; for (const c of g.animations) A[c.name] = mx.clipAction(c); let cur = null, once = null, dt0 = 0, serial = 0;
+    const X = { root, p, U, meshes, main, tip, heel, bow: BW, hangs: HG, bone, dur: n => A[n] ? A[n].getClip().duration : 0, has: n => !!A[n], walkV: WALK[p.body] || 1.35,
       play(n, o = {}) { const a = A[n]; if (!a) return 0; serial++; const c = a.getClip(), old = cur; a.reset(); a.enabled = true; a.setEffectiveTimeScale(o.speed || 1); a.setEffectiveWeight(1); if (o.once) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } else a.setLoop(THREE.LoopRepeat, Infinity); a.time = (o.from || 0) * c.duration; a.play(); if (old && old !== a) a.crossFadeFrom(old, o.fade == null ? 0.25 : o.fade, false); cur = a; once = o.once ? { a, n, f: o.then, sp: o.speed || 1 } : null; return (1 - (o.from || 0)) * c.duration / (o.speed || 1); },
       /* which motion is on, counted; its second; its speed */ beat: () => cur ? [serial, cur.getClip().name, cur.time, cur.getEffectiveTimeScale()] : [serial, '', 0, 1],
       at: () => cur ? [cur.getClip().name, cur.time / cur.getClip().duration] : ['', 0],
@@ -73,7 +73,7 @@ export function cast(ctx) { BIAS.v = ctx.small ? -0.6 : 0; const { GL, base, ani
         (root.parent || root).updateMatrixWorld(true); if (HG.length) { const y = (root.parent || root).getWorldPosition(_q).y; for (const h of HG) h.step(dt, y); } for (const f of skin) f(); },
       ends(a, b) { main.updateWorldMatrix(true, false); a.copy(heel).applyMatrix4(main.matrixWorld); b.copy(tip).applyMatrix4(main.matrixWorld); },
       free() { mx.stopAllAction(); if (BW) BW.w.removeFromParent(); root.traverse(n => { if (n.isMesh) { n.geometry.dispose(); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) if (n.material[k]) n.material[k].dispose(); n.material.dispose(); if (n.skeleton) n.skeleton.dispose(); } }); } };
-    const _q = V(), _r = new THREE.Quaternion(), _s = new THREE.Quaternion(), _t = new THREE.Quaternion(), RS = p.set && /^druid/.test(p.body) ? null : REST[p.body];
+    const _q = V(), _r = new THREE.Quaternion(), _s = new THREE.Quaternion(), _t = new THREE.Quaternion(), RS = REST[p.body];
     // a bone turned about a direction of the world
     const swing = (b, ax, a) => { if (!a) return; b.parent.getWorldQuaternion(_s); _t.setFromAxisAngle(ax, a); b.quaternion.premultiply(_s.clone().invert().multiply(_t).multiply(_s)); b.updateMatrixWorld(true); };
     const FG = RS && RS.curl ? ['Index', 'Middle', 'Ring', 'Pinky'].flatMap(f => [1, 2, 3].map(i => bone(RS.curl[0] + 'Hand' + f + i))).filter(Boolean) : [], held = [bone('Neck'), bone('Head'), ...FG].filter(Boolean).map(b => [b, b.quaternion.clone()]);

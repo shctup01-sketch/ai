@@ -32,6 +32,7 @@ class Guild {
       app: q('INSERT OR REPLACE INTO gapp (cid, gid, nm, ch, lv, t) VALUES (?, ?, ?, ?, ?, ?)'), apps: q('SELECT * FROM gapp WHERE gid = ? ORDER BY t LIMIT 30'), appOf: q('SELECT * FROM gapp WHERE cid = ?'), appBy: q('SELECT * FROM gapp WHERE gid = ? AND nm = ?'), appDel: q('DELETE FROM gapp WHERE cid = ?'), appDelG: q('DELETE FROM gapp WHERE gid = ?') };
   }
   mine(cid) { const m = this.q.me.get(cid); if (!m) return null; const g = this.q.g.get(m.gid); if (!g) { this.q.out.run(cid); return null; } g.wh = JSON.parse(g.wh); return { m, g }; }
+  gidOf(cid) { const m = this.q.me.get(cid); return m ? m.gid : 0; }   /* asked for each one near at a skill on friends: the guild's row and warehouse are not read */
   level(cid) { const x = this.mine(cid); return x ? x.g.lv : 0; }
   saveG(g) { this.q.upd.run(g.lv, Math.floor(g.ex), g.nt, JSON.stringify(g.wh), g.gid); }
   saveM(m) { this.q.mset.run(m.lv, Math.floor(m.pt), Math.floor(m.ct), m.day, m.dd, m.don, m.cid); }
@@ -94,7 +95,7 @@ class Guild {
   op_gput(d, a, ctx) {
     const x = this.mine(ctx.cid); if (!x) return { err: 'no_guild' }; const { g } = x, W = g.wh, c = String(a.c || ''); let id, n, obj = null;
     if (c.startsWith('c_')) { id = c.slice(2); if (!E.GD.CNT[id]) return { err: 'bad_cell' }; n = E.cGet(d, id); }
-    else { const b = (d.bag || [])[int(c.slice(1))]; if (!b || !IT[b.id] || (a.id && a.id !== b.id)) return { err: 'bad_cell' }; id = b.id; n = IT[id].st ? int(b.n) || 1 : 1; if (!IT[id].st) obj = b; }
+    else { const b = /^b\d+$/.test(c) && (d.bag || [])[+c.slice(1)]; if (!b || !IT[b.id] || (a.id && a.id !== b.id)) return { err: 'bad_cell' }; id = b.id; n = IT[id].st ? int(b.n) || 1 : 1; if (!IT[id].st) obj = b; }
     if (!n) return { err: 'none' }; const slot = IT[id].st && W.find(o => o.id === id && o.by === ctx.cid);   /* a pile for each who put it there */ if (!slot && W.length >= GPERK(g.lv).wh) return { err: 'wh_full' };
     if (obj) { d.bag.splice(d.bag.indexOf(obj), 1); const o = Object.assign({}, obj); delete o.tw; o.by = ctx.cid; W.push(o); }
     else { if (E.GD.CNT[id]) E.cSet(d, id, 0); else E.take(d, id, n); if (slot) slot.n = (int(slot.n) || 1) + n; else W.push({ id, n, by: ctx.cid }); }

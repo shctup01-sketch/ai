@@ -994,6 +994,67 @@ def skill_n_grove(g):
     return 'nature'
 
 
+def skill_n_thorn(g):
+    # thorn lance: a barbed stake wound with a vine, flying up to the right, leaves torn off behind it
+    a = math.radians(-45)
+    at = lambda u, v: (0.5 + u * math.cos(a) - v * math.sin(a), 0.5 + u * math.sin(a) + v * math.cos(a))
+    g.poly([at(-0.36, -0.03), at(0.12, -0.075), at(0.5, 0.0), at(0.12, 0.075), at(-0.36, 0.03)])
+    for u, s, L in ((-0.16, 1, 0.15), (-0.03, -1, 0.17), (0.10, 1, 0.15), (-0.24, -1, 0.12), (0.2, -1, 0.11)):
+        g.poly([at(u - 0.055, s * 0.04), at(u + 0.045, s * 0.04), at(u + 0.12, s * (0.04 + L))])                               # thorns
+    for u in (-0.2, -0.07, 0.06, 0.18):
+        g.line([at(u - 0.05, -0.085), at(u + 0.05, 0.085)], 0.022, 0)                                                         # the winding
+    x, y = at(-0.34, 0)
+    leaf(g, x, y, x - 0.16, y - 0.02, 0.1, bend=0.15, veins=0, vw=0.014)
+    leaf(g, x, y, x + 0.02, y + 0.16, 0.1, bend=-0.15, veins=0, vw=0.014)
+    sparkle(g, 0.24, 0.3, 0.06, thin=0.3)
+    return 'nature'
+
+
+def skill_n_root(g):
+    # root spike: thorned roots burst out of split ground and bend over their prey
+    for sg in (-1, 1):
+        stroke(g, bez((0.5 + sg * 0.30, 0.84), (0.5 + sg * 0.42, 0.40), (0.5 + sg * 0.05, 0.13), 24), 0.13, 0.012)
+        stroke(g, bez((0.5 + sg * 0.16, 0.84), (0.5 + sg * 0.22, 0.60), (0.5 + sg * 0.06, 0.43), 20), 0.085, 0.01)
+        for x, y, dx, dy in ((0.335, 0.62, 0.1, -0.06), (0.30, 0.42, 0.11, -0.05), (0.21, 0.27, 0.09, -0.07)):
+            g.poly([(0.5 + sg * (x - 0.03), y + 0.045), (0.5 + sg * (x - 0.03), y - 0.045), (0.5 + sg * (x + dx), y + dy)])
+    stroke(g, [(0.5, 0.84), (0.5, 0.56)], 0.10, 0.008)
+    g.poly([(0.1, 0.83), (0.9, 0.83), (0.8, 0.9), (0.2, 0.9)])
+    for x in (0.27, 0.42, 0.59, 0.74):
+        g.poly([(x - 0.03, 0.83), (x + 0.03, 0.83), (x + 0.01, 0.905)], 0)
+    return 'nature'
+
+
+def skill_n_storm(g):
+    # healing storm: leaves carried round on a great wind, a clear light in the middle of it
+    for k in range(3):
+        a0 = TAU * k / 3 - 0.5
+        g.poly(crescent(0.5, 0.5, 0.345, a0, a0 + 1.55, 0.05))
+        a = a0 + 1.78
+        x, y = 0.5 + 0.345 * math.cos(a), 0.5 + 0.345 * math.sin(a)
+        overlay(g, lambda t: leaf(t, x + 0.13 * math.sin(a), y - 0.13 * math.cos(a), x - 0.11 * math.sin(a), y + 0.11 * math.cos(a), 0.15, bend=0.12, veins=2, vw=0.016), 0.014)
+        g.poly(crescent(0.5, 0.5, 0.2, a0 + 0.9, a0 + 2.3, 0.035))
+    overlay(g, lambda t: sparkle(t, 0.5, 0.5, 0.17, thin=0.26), 0.02)
+    return 'nature'
+
+
+def skill_n_ward(g):
+    # the world tree's ward: the tree stands within a shield made of two great leaves
+    for sg in (-1, 1):
+        g.poly(crescent(0.5 - sg * 0.1, 0.46, 0.43, math.radians(-62 if sg > 0 else 118 + 0), math.radians(72 if sg > 0 else 252 - 10), 0.07))
+    g.poly([(0.42, 0.83), (0.58, 0.83), (0.5, 0.95)])
+    def tree(t):
+        for dx, dy, r in ((0, -0.13, 0.13), (-0.11, -0.08, 0.1), (0.11, -0.08, 0.1), (-0.16, 0.01, 0.075), (0.16, 0.01, 0.075), (0, 0.02, 0.1)):
+            t.circle(0.5 + dx, 0.38 + dy, r)
+        for cx, cy, r, a0, a1 in ((0.47, 0.27, 0.075, 190, 300), (0.61, 0.36, 0.05, 240, 370), (0.4, 0.4, 0.055, 170, 290), (0.53, 0.42, 0.045, 200, 320)):
+            t.poly(crescent(cx, cy, r, math.radians(a0), math.radians(a1), 0.024), 0)
+        t.poly([(0.462, 0.46), (0.538, 0.46), (0.535, 0.64), (0.57, 0.74), (0.43, 0.74), (0.465, 0.64)])
+        for sg in (-1, 1):
+            stroke(t, bez((0.5 + sg * 0.03, 0.68), (0.5 + sg * 0.09, 0.745), (0.5 + sg * 0.2, 0.75), 16), 0.05, 0.012)
+    overlay(g, tree, 0.02)
+    sparkle(g, 0.5, 0.09, 0.055, thin=0.3)
+    return 'nature'
+
+
 def skill_n_roar(g):
     # roar command: a roaring beast head in profile, fanged jaws wide open, sound waves rolling out of the mouth
     head = [(0.285, 0.16), (0.365, 0.27), (0.45, 0.265), (0.55, 0.3), (0.63, 0.335), (0.615, 0.4),

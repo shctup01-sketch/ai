@@ -74,7 +74,7 @@ const ST = document.createElement('style'); ST.textContent = `.dlg.cxd { width: 
 .dlg .cx-lore { margin: 6px 0; font-size: 13px; line-height: 1.75; color: #d8cdb4; }
 .cx-raid { margin: 0 0 8px; padding: 7px 10px; font-size: 12.5px; line-height: 1.6; color: #e2c9a0; background: rgba(90,20,14,.28); box-shadow: inset 0 0 0 1px rgba(190,90,60,.4); }
 .cx-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin: 8px 0; } .cx-stats span { padding: 5px 8px; background: rgba(0,0,0,.4); box-shadow: inset 0 0 0 1px rgba(160,132,82,.2); } .cx-stats small { display: block; font-size: 10.5px; color: var(--dim); } .cx-stats b { font: 800 14px "Noto Sans KR", sans-serif; color: #f0e6cc; }
-.cx-chips { display: flex; flex-wrap: wrap; gap: 4px; } .cx-qs { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px; } .cx-q { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; padding: 5px 9px; background: rgba(0,0,0,.3); box-shadow: inset 0 0 0 1px rgba(200,170,110,.16); border-radius: 4px; } .cx-q b { font: 700 13px "Noto Sans KR", sans-serif; color: #e8dcc0; } .cx-q i { grid-column: 1 / 3; font: 400 11.5px "Noto Sans KR", sans-serif; color: #a89c84; font-style: normal; } .cx-q em { grid-row: 1; grid-column: 2; font: 600 11px "Noto Sans KR", sans-serif; color: #8a8068; font-style: normal; } .cx-q.ok b { color: #9a917c; } .cx-q.ok em { color: #7fae6a; } .cx-q.on { box-shadow: inset 0 0 0 1px rgba(240,192,96,.55); } .cx-q.on em { color: #f0c060; } .cx-chips .cx-chip { padding: 3px 9px; font: 600 12px "Noto Sans KR", sans-serif; background: rgba(0,0,0,.35); border: 0; box-shadow: inset 0 0 0 1px rgba(200,160,90,.45); color: #f0e0b8; cursor: pointer; } .cx-chips .cx-chip:hover { box-shadow: inset 0 0 0 1px #ffd36a; } .dlg .cx-mk { flex-wrap: wrap; color: #d6ccb6; } .cx-mk .btn { padding: 2px 10px; font-size: 12px; } .cx-chips span { padding: 3px 9px; font-size: 12px; background: rgba(60,80,40,.35); box-shadow: inset 0 0 0 1px rgba(140,170,100,.4); color: #cfe0b8; } .cx-chips span.dg { background: rgba(90,40,30,.4); box-shadow: inset 0 0 0 1px rgba(200,110,80,.45); color: #f0c8b0; } .cx-chips span.tw { background: rgba(50,60,90,.4); box-shadow: inset 0 0 0 1px rgba(120,150,210,.45); color: #c8d8f8; } .cx-chips small { color: inherit; opacity: .7; }
+.cx-chips { display: flex; flex-wrap: wrap; gap: 4px; } .cx-chips .cx-chip { padding: 3px 9px; font: 600 12px "Noto Sans KR", sans-serif; background: rgba(0,0,0,.35); border: 0; box-shadow: inset 0 0 0 1px rgba(200,160,90,.45); color: #f0e0b8; cursor: pointer; } .cx-chips .cx-chip:hover { box-shadow: inset 0 0 0 1px #ffd36a; } .dlg .cx-mk { flex-wrap: wrap; color: #d6ccb6; } .cx-mk .btn { padding: 2px 10px; font-size: 12px; } .cx-chips span { padding: 3px 9px; font-size: 12px; background: rgba(60,80,40,.35); box-shadow: inset 0 0 0 1px rgba(140,170,100,.4); color: #cfe0b8; } .cx-chips span.dg { background: rgba(90,40,30,.4); box-shadow: inset 0 0 0 1px rgba(200,110,80,.45); color: #f0c8b0; } .cx-chips span.tw { background: rgba(50,60,90,.4); box-shadow: inset 0 0 0 1px rgba(120,150,210,.45); color: #c8d8f8; } .cx-chips small { color: inherit; opacity: .7; }
 .cx-drops, .cx-src { display: flex; flex-direction: column; gap: 2px; }
 .cx-dr, .cx-sr { position: relative; display: flex; align-items: center; gap: 8px; padding: 3px 8px 3px 3px; background: rgba(0,0,0,.35); border: 0; box-shadow: inset 0 0 0 1px rgba(160,132,82,.16); color: #d6ccb6; text-align: left; font: inherit; } button.cx-dr, .cx-sr { cursor: pointer; } button.cx-dr:hover, .cx-sr:hover { background: rgba(80,60,30,.35); }
 .cx-dr > b, .cx-sr > span { flex: 1; min-width: 0; font: 700 13px "Noto Sans KR", sans-serif; color: #f0e6cc; } .cx-dr > b small, .cx-sr i { display: block; font: 500 11px "Noto Sans KR", sans-serif; font-style: normal; color: #a89c84; } .cx-sr b { font-weight: 700; }
@@ -146,7 +146,7 @@ const ITK = { all: '전체', wpn: '무기', arm: '방어구', acc: '장신구', 
 let BK0 = null; const baseBk = () => BK0 || (BK0 = new Set(Object.values(SKD).flat().filter(s => s.bk && s.src === 'base').map(s => s.bk)));
 let BK = null; const bookSet = () => BK || (BK = new Set(Object.values(SKD).flat().map(s => s.bk).filter(Boolean)));
 const itCat = (id, it) => bookSet().has(id) ? 'book' : it.k === 'wpn' ? 'wpn' : it.acc ? 'acc' : KNAME[it.k] ? 'arm' : it.k === 'mat' ? 'mat' : 'use';
-let ITL = null; const items = () => ITL || (ITL = Object.keys(IT).filter(id => IT[id] && IT[id].n && id !== 'bl_test' && id !== 'gold').sort((a, b) => { const A = IT[a], B = IT[b], ca = Object.keys(ITK).indexOf(itCat(a, A)), cb = Object.keys(ITK).indexOf(itCat(b, B)); return ca - cb || (A.pr || 0) - (B.pr || 0) || A.n.localeCompare(B.n); }));
+let ITL = null; const items = () => ITL || (ITL = Object.keys(IT).filter(id => IT[id] && IT[id].n && id !== 'bl_test' && id !== 'gold' && id !== 'pixie1').sort((a, b) => { const A = IT[a], B = IT[b], ca = Object.keys(ITK).indexOf(itCat(a, A)), cb = Object.keys(ITK).indexOf(itCat(b, B)); return ca - cb || (A.pr || 0) - (B.pr || 0) || A.n.localeCompare(B.n); }));
 
 // ---- pictures ----
 // borrowed models (T.tint: another monster's model painted over) get the same paint as in the field: applied once on a canvas, kept as a blob URL
@@ -197,7 +197,7 @@ function crRaw(id, n, acc, dep) { const r = RC[id][0]; acc.fee += r[3] * n; for 
 const matRow = ([m, n]) => `<button class="cx-dr" data-a="cxgo_craft_m:${m}"><span class="cx-di">${iIcon(m)}</span><b>${esc(IT[m].n)}<small>${isMid(m) ? '중간 재료 · ' + RC[m][0].slice(4).map(([x, q]) => esc(IT[x].n) + ' ×' + q).join(', ') + ' · 수수료 ' + fmt(RC[m][0][3]) : IDX[m] ? '몬스터가 줍니다' : RC[m] ? '제작' : '재료'}</small></b><em>×${n}</em></button>`;
 /* 제작품의 레벨대: Lv1~40 제작품은 구성안의 국민템 시기(Lv15~25 · Lv30~40) 그대로. 그 밖의 것(중간 재료, Lv41 이상 장비)은 재료를 주는 몬스터로 구한다 —
    재료마다 가장 낮은 레벨의 몬스터를 찾고, 그중 가장 높은 것이 속한 구간 (그 구간에 가야 재료가 다 모인다) */
-const CRB = {}; for (const id of 'sw_kobold gs_steel bw_harpy st_crystal ar_web ar_wolf ar_chain nk_tooth rg_hunter er_sap ar_fur'.split(' ')) CRB[id] = 'Lv 15~25';
+const CRB = {}; for (const id of 'sw_kobold bw_harpy st_crystal ar_web ar_wolf ar_chain nk_tooth rg_hunter er_sap ar_fur'.split(' ')) CRB[id] = 'Lv 15~25';
 for (const id of 'rg_guard ar_steel hm_steel gl_steel bt_steel sd_steel bw_orc ar_ranger ck_ranger sh_ranger st_silver ar_shroud rg_mana ar_bear bl_bear gl_bear bl_warrior sw_orc ax_orc st_orc'.split(' ')) CRB[id] = 'Lv 30~40';
 function crBand(id) { if (CRB[id] !== undefined) return CRB[id]; let lv = 0; for (const m in crRaw(id, 1, { m: {}, fee: 0 }).m) { const src = IDX[m]; if (src && src.length) lv = Math.max(lv, MT[src[0].k].lv || 1); }
   return CRB[id] = !lv ? '' : lv > 60 ? 'Lv 61 이상' : `Lv ${Math.floor((lv - 1) / 10) * 10 + 1}~${Math.floor((lv - 1) / 10) * 10 + 10}`; }
@@ -213,25 +213,29 @@ function matDet(id) { const it = IT[id], src = IDX[id] || [], use = USE[id] || [
     ${RC[id] ? `<div class="cx-drops"><button class="cx-dr" data-a="cxgo_craft_${id}"><span class="cx-di">${iIcon(id)}</span><b>제작으로 만듭니다<small>${WHO[RC[id][0][0]]} · ${RC[id][0].slice(4).map(([x, q]) => esc(IT[x].n) + ' ×' + q).join(', ')}</small></b><em>만드는 법</em></button></div>` : ''}
     ${!src.length && !RC[id] ? '<p class="hint">지금은 얻을 수 없습니다.</p>' : ''}
     <h5>쓰는 곳 <small>${use.length ? use.length + '가지' : ''}</small></h5>${use.length ? `<div class="cx-drops">${use.map(u => `<button class="cx-dr" data-a="cxgo_craft_${u}"><span class="cx-di">${iIcon(u)}</span><b>${esc(IT[u].n)}<small>${CRK[crCat(u)]} · ${WHO[RC[u][0][0]]}</small></b><em>×${(RC[u].map(r => r.slice(4).find(([m]) => m === id)).find(Boolean) || [0, 1])[1]}</em></button>`).join('')}</div>` : '<p class="hint">이 재료를 쓰는 제작법이 없습니다.</p>'}`; }
-const CLS3 = [['knight', '기사', 'knight_m'], ['archer', '레인저 · 드루이드', 'archer_f'], ['mage', '마법사', 'mage_f']];
+const CLS3 = [['knight', '기사', 'knight_m'], ['archer', '레인저', 'archer_f'], ['druid', '드루이드', 'druid_m'], ['mage', '마법사', 'mage_f']];   /* the druid's skills lie in the archers' book of the code (job 'd') and have a page of their own here */
+const clsK = s => s.job === 'd' ? 'druid' : s.cls, clsL = c => (SKD[c === 'druid' ? 'archer' : c] || []).filter(s => clsK(s) === c);
+const DRUIDX = s => `<h5>드루이드의 소환과 치유</h5>
+  <p class="hint">· 드루이드는 지팡이를 들고 싸우며 일반 공격이 없습니다. 쏜 랜스와 루트 스파이크, 그리고 소환수로 사냥합니다.</p>
+  ${s.k !== '소환' ? `<p class="hint">· 함께 부를 수 있는 소환수: ${G.PETCAP.map(([lv, n]) => `Lv${lv}부터 ${n}마리`).join(', ')}. 같은 소환수는 한 마리만 부릅니다.</p>` : ''}
+  <p class="hint">· 소환수도 주인이 얻는 만큼 경험치를 얻어 자랍니다. 곁의 다른 모험가에게도 보입니다.</p>
+  <p class="hint">· 치유와 버프는 다른 모험가를 누르고 쓰면 그 사람에게 들어갑니다. 치유량은 레벨과 주문력을 따라 커지고, 주문력은 정신과 지팡이가 올려 줍니다.</p>
+  <p class="hint">· 드루이드가 낀 장비의 지능은 정신으로 칩니다.</p>`;
 const CXGR = s => (G.SKGR || [])[s.gr] || '일반';
 function skFrom(s) { if (s.src === 'base') return `기본 스킬 — 책 없이 처음부터 가집니다.`; const bn = ((SKBOOK || {})[s.cls] || '스킬북');
   if (s.src === 'shop' && s.bk && IT[s.bk]) return `「${bn}: ${s.n}」 — 마을 상인의 스킬북 칸에서 ${fmt(IT[s.bk].pr || 0)} 루엔.`;
   const who = s.bk && IDX[s.bk] ? [...new Set(IDX[s.bk].map(x => MT[x.k].name))].slice(0, 4).join(', ') : ''; return s.auto ? `「${bn}: ${s.n}」 — 상점에 없고 등급에 맞는 사냥터의 몬스터와 우두머리가 떨어뜨립니다.` : `「${bn}: ${s.n}」 — 상점에 없고 ${who || '정해진 몬스터'}에게서 나옵니다.`; }
-function skDet(s) { const ca = CLS3.find(c => c[0] === s.cls); return `<div class="cx-ihd cx-skh" style="background-image:linear-gradient(90deg, rgba(12,10,8,.96) 40%, rgba(12,10,8,.35)), url(${AV(`chars/art/${ca[2]}.webp`)})">${`<span class="cx-bico">${ICO(s.ic)}</span>`}<div><b>${esc(s.n)}${s.add ? ' <em class="cx-el">비전</em>' : ''}</b><span>${CLS3.find(c => c[0] === s.cls)[1]}${s.job ? ' · ' + JOBS[s.job] : ''} · ${esc(s.k)} · ${(G.SKGR || [])[s.gr] || '일반'} 등급</span></div></div>
+function skDet(s) { const ca = CLS3.find(c => c[0] === clsK(s)); return `<div class="cx-ihd cx-skh" style="background-image:linear-gradient(90deg, rgba(12,10,8,.96) 40%, rgba(12,10,8,.35)), url(${AV(`chars/art/${ca[2]}.webp`)})">${`<span class="cx-bico">${ICO(s.ic)}</span>`}<div><b>${esc(s.n)}${s.add ? ' <em class="cx-el">비전</em>' : ''}</b><span>${ca[1]} · ${esc(s.k)} · ${(G.SKGR || [])[s.gr] || '일반'} 등급</span></div></div>
   <div class="cx-stats">${[['등급', CXGR(s)], ['소모', s.pas ? '—' : s.hp ? 'HP ' + s.hp : 'MP ' + (s.mp || s.mp0)], ['재사용', s.pas ? '상시' : s.cd ? s.cd + '초' : '없음'], ['지속', s.sb ? s.sb + '초' : '—']].map(([a, b]) => `<span><small>${a}</small><b>${b}</b></span>`).join('')}</div>
-  <div class="cx-desc">${esc(s.d)}</div>${petInfo ? petInfo(s.id) : ''}<h5>배우는 방법</h5><p class="cx-how">${s.bk && IT[s.bk] ? `<span class="cx-di">${iIcon(s.bk)}</span>` : ''}${esc(skFrom(s))}</p>`; }
-/* 그 장의 의뢰: 게임의 퀘스트 표(QD)를 그대로 읽는다. 끝낸 것 · 하는 중인 것을 표시 */
-function qsHtml(i) { const QD = G.QD || [], [qi, qa] = G.qAt ? G.qAt() : [0, 0], L = []; QD.forEach((q, k) => { if (!q.rep && (q.ch || 0) === i) L.push([q, k]); }); if (!L.length) return '';
-  return `<h5>의뢰 <small>${L.length}개</small></h5><div class="cx-qs">${L.map(([q, k]) => `<div class="cx-q${k < qi ? ' ok' : k === qi ? ' on' : ''}"><b>${esc(q.t)}</b><i>${q.lv ? 'Lv' + q.lv + ' · ' : ''}${esc(q.zn || q.d)}${q.tw ? ' · ' + esc(q.tw) : ''}</i><em>${k < qi ? '완료' : k === qi ? (qa ? '진행 중' : '받을 수 있음') : ''}</em></div>`).join('')}</div>`; }
+  <div class="cx-desc">${esc(s.d)}</div>${petInfo ? petInfo(s.id) : ''}<h5>배우는 방법</h5><p class="cx-how">${s.bk && IT[s.bk] ? `<span class="cx-di">${iIcon(s.bk)}</span>` : ''}${esc(skFrom(s))}</p>${s.job === 'd' ? DRUIDX(s) : ''}`; }
 function storyDet(i) { const c = CH[i], w = W(), mobs = [], seen = new Set();
   if (w) for (const z of w.zones) { const base = z.n.replace(/ \d+층$/, ''); if (c.z.includes(z.n) || (c.dg || []).includes(base)) for (const k of z.m || []) if (MT[k] && !seen.has(MT[k].name)) { seen.add(MT[k].name); mobs.push(k); } }
   if (c.old) for (const k of MON) if ((ZOF[k] || []).some(z => z.old) && !seen.has(MT[k].name)) { seen.add(MT[k].name); mobs.push(k); }
   mobs.sort((a, b) => MT[a].lv - MT[b].lv);
   return `<div class="cx-art"><img src="${art('c' + (i + 1))}" alt=""><div><small>권장 레벨 ${c.lv}</small><b>${esc(c.t)}</b></div></div>${c.p.map(t => `<p class="cx-lore">${esc(t)}</p>`).join('')}
     <h5>지역</h5><div class="cx-chips">${c.town.map(t => `<span class="tw">마을 · ${esc(t)}</span>`).join('')}${c.z.map(t => `<span>${esc(t)}</span>`).join('')}${(c.dg || []).map(t => `<span class="dg">던전 · ${esc(t)}</span>`).join('')}</div>
-    ${qsHtml(i)}<h5>우두머리</h5><div class="cx-bossr">${c.boss.filter(k => MT[k]).map(k => `<button class="cx-bc" data-a="cxgo_boss_${k}">${mimg(k, 'cx-bimg')}<b>${esc(MT[k].name)}</b><i>Lv${MT[k].lv} · ${esc(FLOOR[k])}</i></button>`).join('')}</div>
-    ${mobs.length ? `<h5>만나는 몬스터 <small>${mobs.length}종</small></h5><div class="cx-mobs">${mobs.map(k => `<button data-a="cxgo_mob_${k}" title="${esc(MT[k].name)}">${mimg(k, 'cx-th', 'port')}<i>${esc(MT[k].name)}</i></button>`).join('')}</div>` : ''}${i === 0 ? PVRULE : ''}`; }
+    <h5>우두머리</h5><div class="cx-bossr">${c.boss.filter(k => MT[k]).map(k => `<button class="cx-bc" data-a="cxgo_boss_${k}">${mimg(k, 'cx-bimg')}<b>${esc(MT[k].name)}</b><i>Lv${MT[k].lv} · ${esc(FLOOR[k])}</i></button>`).join('')}</div>
+    ${mobs.length ? `<h5>만나는 몬스터 <small>${mobs.length}종</small></h5><div class="cx-mobs">${mobs.map(k => `<button data-a="cxgo_mob_${k}" title="${esc(MT[k].name)}">${mimg(k, 'cx-th', 'port')}<i>${esc(MT[k].name)}</i></button>`).join('')}</div>` : ''}${i === 0 ? ptRule() + PVRULE : ''}`; }
 
 window.cdxHtml = function () { if (!MON) build(); const t = CX.tab, q = CX.q;
   let list = '', det = '', bar = '';
@@ -244,10 +248,10 @@ window.cdxHtml = function () { if (!MON) build(); const t = CX.tab, q = CX.q;
   else if (t === 'item') { const c = CX.cat.item, L = items().filter(id => c === 'all' || itCat(id, IT[id]) === c); if (!L.includes(CX.sel.item)) CX.sel.item = L[0];
     bar = `<div class="cx-cats">${Object.entries(ITK).map(([k, n]) => `<button class="${c === k ? 'on' : ''}" data-a="cxc_${k}">${n}</button>`).join('')}</div>${search('아이템 이름')}`;
     list = L.map(id => `<button class="cx-card cx-it${id === CX.sel.item ? ' on' : ''}" data-a="cxs_${id}" data-n="${esc(IT[id].n)}"><span class="cx-di">${lzI(id)}</span><span><b>${esc(IT[id].n)}</b><i>${esc(ITK[itCat(id, IT[id])])}${IDX[id] ? ` · 드롭 ${IDX[id].length}종` : ''}</i></span></button>`).join(''); det = CX.sel.item ? itemDet(CX.sel.item) : ''; }
-  else if (t === 'skill') { const c = CX.cat.skill || (SKD[G.CID] ? G.CID : 'knight'); CX.cat.skill = c; const L = SKD[c]; if (!L.some(s => s.id === CX.sel.skill)) CX.sel.skill = L[0].id;
+  else if (t === 'skill') { const c = CX.cat.skill || (G.DRU ? 'druid' : SKD[G.CID] ? G.CID : 'knight'); CX.cat.skill = c; const L = clsL(c); if (!L.some(s => s.id === CX.sel.skill)) CX.sel.skill = L[0].id;
     bar = `<div class="cx-cls">${CLS3.map(([k, n, a]) => `<button class="${c === k ? 'on' : ''}" data-a="cxc_${k}"><img src="${AV(`chars/art/${a}_face.webp`)}" alt="">${n}</button>`).join('')}</div>`;
-    const grp = c === 'archer' ? [['', '공용'], ['r', '레인저'], ['d', '드루이드']] : [['', '']];
-    list = grp.map(([j, n]) => { const G = L.filter(s => (s.job || '') === j); return G.length ? (n ? `<div class="cx-gh">${n}</div>` : '') + `<div class="cx-skg">${G.map(s => `<button class="cx-sk${s.id === CX.sel.skill ? ' on' : ''}" data-a="cxs_${s.id}">${ICO(s.ic)}<b>${esc(s.n)}</b><i>${CXGR(s)}</i></button>`).join('')}</div>` : ''; }).join('');
+    const grp = c === 'druid' ? [['공격', /공격/], ['치유', /치유/], ['강화와 방어', /강화|방어|생존/], ['소환', /소환/]].map(([n, r]) => [n, s => r.test(s.k)]) : [['', () => 1]];
+    list = grp.map(([n, f]) => { const S1 = L.filter(f); return S1.length ? (n ? `<div class="cx-gh">${n}</div>` : '') + `<div class="cx-skg">${S1.map(s => `<button class="cx-sk${s.id === CX.sel.skill ? ' on' : ''}" data-a="cxs_${s.id}">${ICO(s.ic)}<b>${esc(s.n)}</b><i>${CXGR(s)}</i></button>`).join('')}</div>` : ''; }).join('');
     det = skDet(L.find(s => s.id === CX.sel.skill)); }
   else if (t === 'craft') { const c = CX.cat.craft || 'all', L = crList().filter(id => c === 'all' || crCat(id) === c), cur = CX.sel.craft; if (!cur || (cur.slice(0, 2) === 'm:' ? !IT[cur.slice(2)] : !L.includes(cur))) CX.sel.craft = L[0];
     bar = `<div class="cx-cats">${Object.entries(CRK).map(([k, n]) => `<button class="${c === k ? 'on' : ''}" data-a="cxc_${k}">${n}</button>`).join('')}</div>${search('제작품 · 재료 이름')}`;
@@ -259,9 +263,16 @@ window.cdxHtml = function () { if (!MON) build(); const t = CX.tab, q = CX.q;
   <div class="cx-tabs">${TABS.map(([k, n, im, it, mob, ic]) => `<button class="${k === t ? 'on' : ''}" data-a="cxt_${k}">${im ? `<img src="${im}" alt="">` : it ? iIcon(it) : mob ? `<img src="${AV(`mobs/${mob}/port.webp`)}" alt="">` : ICO(ic)}<b>${n}</b></button>`).join('')}</div>
   <div class="cx-body cx-${t}"><div class="cx-side">${bar}<div class="cx-list" id="cxL">${list}</div></div><div class="cx-det" id="cxD">${det}</div></div>
   <button class="x" data-a="close" aria-label="닫기">✕</button>`; };
+// 파티 (서버 게임에서만; 수치는 서버가 알려 준 값: server/shared/party.json)
+const ptRule = () => { const r = Object.assign({ max: 8, range: 40, expBonus: 0.04, graceSec: 120 }, G.ptRu ? G.ptRu() : {}), b = Math.round(r.expBonus * 100); return `<h5>파티 <small>서버 게임</small></h5>
+  <p class="hint">· 최대 ${r.max}명이 함께합니다. 왼쪽 위 「파티」를 누르거나 다른 모험가를 눌러 초대합니다. 채팅창에 <b>/초대 이름</b>을 적어도 됩니다. 초대한 사람이 파티장이 되고, 파티장만 초대하고 내보낼 수 있습니다.</p>
+  <p class="hint">· 쓰러뜨린 몬스터에게서 ${r.range}m 안에 살아 있는 파티원끼리 경험치를 나눕니다. ${r.expPower === 0 ? '모두 똑같이 나눕니다.' : '레벨이 높을수록 더 많이 받습니다.'}${b > 0 ? ` 나누는 사람이 한 명 늘 때마다 전체 경험치가 ${b}%씩 더해집니다.` : ''}</p>
+  <p class="hint">· 자동 분배: 루엔은 똑같이 나누고, 아이템은 무작위로 한 명에게 갑니다. 잡은 사람이 갖기: 가장 큰 피해를 준 사람이 모두 가집니다. 파티를 맺을 때 고르며, 맺은 뒤에는 바꿀 수 없습니다.</p>
+  <p class="hint">· 보스는 파티와 상관없이 예전 규칙 그대로입니다. 저마다 입힌 피해로 경험치를 받고, 전리품은 가장 큰 피해를 준 사람과 그 혈맹이 먼저 줍습니다.</p>
+  <p class="hint">· 같은 파티원은 서로 공격할 수 없습니다. 파티원끼리만 보는 말은 <b>/파티 할 말</b>로 보냅니다. 파티장이 떠나면 먼저 들어온 사람이 파티장이 되고, 접속이 끊겨도 ${Math.round(r.graceSec / 60)}분 안에 돌아오면 자리가 남아 있습니다.</p>`; };
 // 모험가끼리의 싸움과 성향 (서버 게임에서만; 규칙과 수치는 서버가 판정한다: server/src/pvp.js). 첫 장 끝에 싣는다
 const PVRULE = `<h5>모험가끼리의 싸움과 성향 <small>서버 게임</small></h5>
-  <p class="hint">· 마을과 안전지대에서는 싸울 수 없습니다. Lv15 이하는 공격할 수도, 공격받지도 않습니다. 같은 혈맹원도 공격할 수 없습니다.</p>
+  <p class="hint">· 마을과 안전지대에서는 싸울 수 없습니다. Lv15 이하는 공격할 수도, 공격받지도 않습니다. 같은 혈맹원과 파티원도 공격할 수 없습니다.</p>
   <p class="hint">· 다른 모험가는 직접 지정해야만 공격됩니다. 상대를 누른 뒤 「공격」을 누르거나(PC는 Ctrl + 클릭), 그 상태에서 스킬을 씁니다. 범위 스킬이 지정하지 않은 모험가에게 번지지 않습니다.</p>
   <p class="hint">· 성향은 0에서 시작합니다. 몬스터를 사냥하면 조금씩 오르고(라우풀), 먼저 공격하지 않은 모험가를 쓰러뜨리면 크게 내려가 0 아래(카오틱)가 됩니다.</p>
   <p class="hint">· 이름 색: 먼저 공격한 모험가는 한동안 <b style="color:#c98bff">보라색</b>, 카오틱은 <b style="color:#ff5a4a">붉은색</b>입니다. 보라색·붉은색 이름은 누가 공격해도 성향이 내려가지 않습니다.</p>

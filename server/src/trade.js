@@ -10,6 +10,10 @@ const POST_T = 30 * 6e4, SES_T = 10 * 6e4, MAXIT = 8, NOTE = 40;
 
 // a piece of gear as it is (without the client's bookkeeping), to find it again in a bag
 const gearKey = b => { const o = {}; for (const k of Object.keys(b).sort()) if (k !== 'u' && k !== 'tw' && k !== 'n' && k !== 'by') o[k] = b[k]; return JSON.stringify(o); };
+// is all of it there at once? Pieces of gear are counted, each kind against as many as lie in the bag
+const holds = (d, L) => { const n = new Map(); for (const o of L) if (!IT[o.b.id].st) { const k = gearKey(o.b); n.set(k, (n.get(k) || 0) + 1); }
+  for (const b of Array.isArray(d.bag) ? d.bag : []) if (b && IT[b.id] && !IT[b.id].st) { const k = gearKey(b); if (n.has(k)) n.set(k, n.get(k) - 1); }
+  return [...n.values()].every(v => v <= 0) && L.every(o => !IT[o.b.id].st || E.have(d, o.b.id) >= o.n); };
 
 class Trade {
   constructor(db, { now, online } = {}) {
@@ -53,11 +57,11 @@ class Trade {
     for (const o of L) {
       const c = String(o && o.c || ''); let b, n;
       if (c.startsWith('c_')) { const id = c.slice(2); if (!E.GD.CNT[id]) return { err: 'bad_cell' }; b = { id }; n = int(o.n); }
-      else { const x = /^b(\d+)$/.exec(c) && (d.bag || [])[int(c.slice(1))]; if (!x || !IT[x.id] || (o.id && o.id !== x.id)) return { err: 'bad_cell' }; if (IT[x.id].st) { b = { id: x.id }; n = int(o.n); } else { b = Object.assign({}, x); delete b.u; delete b.tw; delete b.n; n = 1; } }
+      else { const x = /^b(\d+)$/.exec(c) && (d.bag || [])[int(+c.slice(1))]; if (!x || !IT[x.id] || (o.id && o.id !== x.id)) return { err: 'bad_cell' }; if (IT[x.id].st) { b = { id: x.id }; n = int(o.n); } else { b = Object.assign({}, x); delete b.u; delete b.tw; delete b.n; n = 1; } }
       if (!tradable(b.id)) return { err: 'no_trade' }; if (!(n >= 1)) return { err: 'none' };
       const same = it.find(y => IT[b.id].st ? y.b.id === b.id : false); if (same) same.n += n; else it.push({ b, n });
     }
-    for (const o of it) if (IT[o.b.id].st ? E.have(d, o.b.id) < o.n : !(d.bag || []).some(x => x && x.id === o.b.id && gearKey(x) === gearKey(o.b))) return { err: 'none' };
+    if (!holds(d, it)) return { err: 'none' };
     m.me.it = it; m.me.g = g; m.s.t = this.now(); for (const x of [m.me, m.you]) { x.lk = 0; x.ok = 0; } return this.res(ctx.cid);
   }
   op_trlock(d, a, ctx) { const m = this.mine(ctx.cid); if (!m || m.s.st !== 'open') return { err: 'gone' }; m.me.lk = a.on ? 1 : 0; if (!m.me.lk) { m.me.ok = 0; m.you.ok = 0; } m.s.t = this.now(); return this.res(ctx.cid); }
@@ -77,7 +81,7 @@ class Trade {
   }
   // both sides checked first (goods, 루엔, room in the bag after what leaves), then moved; nothing moves if either fails
   swap(xd, X, yd, Y) {
-    const has = (d, s) => int(d.gold) >= s.g && s.it.every(o => IT[o.b.id].st ? E.have(d, o.b.id) >= o.n : (d.bag || []).some(b => b && b.id === o.b.id && gearKey(b) === gearKey(o.b)));
+    const has = (d, s) => int(d.gold) >= s.g && holds(d, s.it);
     if (!has(xd, X) || !has(yd, Y)) return 'changed';
     const room = (d, out, inn) => {
       let used = E.bagUsed(d); const ids = new Set();

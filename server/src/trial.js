@@ -11,6 +11,7 @@
 //   GET  /api/trial                          (anyone)     what the first screen needs to know
 //   POST /api/leave {id, pw, ok: 1}          (the player) the account and everything that points at it is erased; also after the end date
 //   GET  trial · POST trial {...}            (viewer · owner)     GET accounts/look?id= · POST accounts/delete {id}   (owner)
+const { guildOut } = require('./chardel');
 const DAY = 86400e3, KST = 9 * 3600e3, LONG = 60;
 const DEF = { on: 1, start: '', end: '', grade: '', under14: '', max: 20000, cap: '', keep: '', shop: 0 };
 const dateOk = s => /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(Date.parse(s + 'T00:00:00Z')) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
@@ -75,9 +76,9 @@ class Trial {
   leave(id) {
     if (!this.db.account(id)) return { err: 'no_acc' }; if (this.isMaster(id)) return { err: 'master' };   /* the owner's id is never given out again, so it could not come back */
     if (this.live) this.live.kick(id, 'left'); if (this.stats) this.stats.flush();
-    const L = this.db.chars(id);
+    const L = this.db.chars(id); if (this.live && this.live.party) for (const c of L) this.live.party.forget(c.cid);
     this.db.tx(() => {
-      for (const c of L) { this.guildOut(c.cid);
+      for (const c of L) { guildOut(this.db, c.cid);
         for (const T of ['gapp', 'stalls', 'char_pos', 'sessions']) this.run(`DELETE FROM ${T} WHERE cid = ?`, c.cid);
         for (const T of ['drops_log', 'boss_log']) this.run(`UPDATE ${T} SET cid = '' WHERE cid = ?`, c.cid);
         this.run("UPDATE trades_log SET a = '' WHERE a = ?", c.cid); this.run("UPDATE trades_log SET b = '' WHERE b = ?", c.cid);
@@ -89,11 +90,5 @@ class Trial {
     });
     this.left++; if (this.live) for (const c of L) this.live.lastPos.delete(c.cid); return { ok: 1, chars: L.length };
   }
-  // a guild goes on without them: their own deposits go, and a lord's place passes to the highest in rank (then in contribution, then in years). The last one out takes the guild along
-  guildOut(cid) { const m = this.rows('SELECT gid FROM gmem WHERE cid = ?', cid)[0]; if (!m) return; this.run('DELETE FROM gmem WHERE cid = ?', cid);
-    const g = this.rows('SELECT own, wh FROM guilds WHERE gid = ?', m.gid)[0]; if (!g) return; const next = this.rows('SELECT cid FROM gmem WHERE gid = ? ORDER BY rk DESC, ct DESC, t LIMIT 1', m.gid)[0];
-    if (!next) { this.run('DELETE FROM gapp WHERE gid = ?', m.gid); this.run('DELETE FROM guilds WHERE gid = ?', m.gid); return; }
-    this.run('UPDATE guilds SET wh = ? WHERE gid = ?', JSON.stringify(JSON.parse(g.wh).filter(o => o.by !== cid)), m.gid);
-    if (g.own === cid) { this.run('UPDATE guilds SET own = ? WHERE gid = ?', next.cid, m.gid); this.run('UPDATE gmem SET rk = 4 WHERE cid = ?', next.cid); } }
 }
 module.exports = { Trial, DEF };

@@ -2,7 +2,7 @@
 """The large figures of the character select / create screens, from the finished character GLBs (studio_bake.html bakeSel): seen level, as the yard's camera sees them.
    python3 tools/autorig/studio_sel.py bake <cid> <tmp> [i|a] [dirs]     (cid as in studio_jobs.py; i = idle in 8 directions, a = the class motion in direction 1)
    python3 tools/autorig/studio_sel.py pack <cid> <tmp>                  -> rpg/chars/sel/<cid>_[a][n][<item>_]<dir>.webp + sel.json
-[a]: the motion, its frames trimmed (places: <cid>_act.json); [n]: the second body of druidt_* (spears). Frames lie in rows of `cols`. sel.json <cid>: {w h n cols ms ax ay hh items [nx: items of the n body, nms] mu, act: {w h ax ay n t(ms, one more than n) mu}, [nact]}"""
+[a]: the motion, its frames trimmed (places: <cid>_act.json); [n]: a second body for some weapons (<cid>:th; nobody has one now). Frames lie in rows of `cols`. sel.json <cid>: {w h n cols ms ax ay hh items [nx: items of the n body, nms] mu, act: {w h ax ay n t(ms, one more than n) mu}, [nact]}"""
 import sys, os, json, subprocess, glob
 from concurrent.futures import ProcessPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.join(HERE, '../..'); sys.path.insert(0, HERE); OUT = os.path.join(REPO, 'rpg/chars/sel')
@@ -11,7 +11,7 @@ from studio_pack import ALIAS, BOWS
 PX = 300; NI = 20; NA = 28
 # The screens mix two pictures on the way from one to the next, so a face must not travel more than some two dots between them, or it is seen double ("stretched").
 # (start, length, ms a picture): the bow idles breathe twice alike in one round, so half a round is a whole one; the others go there and back over a calm stretch (cosine). Measured with calm.py
-CALM = {'knight_m': (.06, .11, 92), 'druidt_m': (.01, .03, 150), **{k: (0, .5, 128) for k in ('archer_m', 'archer_f', 'druid_m', 'druid_f')}}
+CALM = {'knight_m': (.06, .11, 92), **{k: (0, .5, 128) for k in ('archer_m', 'archer_f')}}
 def sidle(cid):
     import math
     c = CALM.get(cid.split(':')[0])
@@ -23,8 +23,8 @@ item = lambda k: BOWS.get(k.replace('-', '_'), k.replace('-', '_'))
 def bake(cid, tmp, what='ia', dirs='01234567', only=None):
     st, model, q, w, ni, atk, skill, ex = C[cid]; w = only.split(',') if only else w; tmp = f'{tmp}/{cid}'; J = []; o = {k: v for k, v in ex.items() if k == 'order'}; m = skill if skill and not cid.endswith(':th') else atk
     if 'i' in what:
-        for d in dirs: J.append(dict(sel=1, pre=f'i{d}_', dirs=[int(d)], px=PX, w=3.8 if cid[:8] == 'druidt_m' else 3.0, h=3.1, y0=-.35, **sidle(cid), **o))
-    if 'a' in what: J.append(dict(sel=1, pre='a1_', dirs=[1], px=PX, w=4.6, h=4.3 if cid[:8] == 'druidt_m' else 3.7, y0=-.45, clip=m['clip'], arc=1, n=NA, **{k: m[k] for k in('string', 'aim') if k in m}, **o))
+        for d in dirs: J.append(dict(sel=1, pre=f'i{d}_', dirs=[int(d)], px=PX, w=3.0, h=3.1, y0=-.35, **sidle(cid), **o))
+    if 'a' in what: J.append(dict(sel=1, pre='a1_', dirs=[1], px=PX, w=4.6, h=3.7, y0=-.45, clip=m['clip'], arc=1, n=NA, **{k: m[k] for k in('string', 'aim') if k in m}, **o))
     sys.exit(subprocess.run(['node', os.path.join(HERE, 'studio_bake.js'), f'set={st}&id={model}&{q}&w={",".join(w)}', tmp, json.dumps(J)]).returncode)
 
 
@@ -62,7 +62,7 @@ def trim(a):   # the motion's frames, each cut to what is in it, laid in rows: [
 
 def pack(cid, tmp):
     from PIL import Image; import numpy as np
-    mp = f'{OUT}/sel.json'; man = json.load(open(mp)); sets = [('', f'{tmp}/{cid}')] + ([('n', f'{tmp}/{cid}:th')] if cid[:7] == 'druidt_' else []); e = {}; work = []; cut = []; keep = {f'{cid}_act.json'}
+    mp = f'{OUT}/sel.json'; man = json.load(open(mp)); sets = [('', f'{tmp}/{cid}')] + ([('n', f'{tmp}/{cid}:th')] if os.path.isdir(f'{tmp}/{cid}:th') else []); e = {}; work = []; cut = []; keep = {f'{cid}_act.json'}
     with ProcessPoolExecutor(4) as ex:
         kinds = [k for k in 'ia' if glob.glob(f'{tmp}/{cid}/{k}?_.json')]
         if 'a' not in kinds: e.update({k: v for k, v in man.get(cid, {}).items() if k in ('act', 'nact')}); keep |= {f for f in os.listdir(OUT) if f.startswith(cid + '_') and f[len(cid) + 1:].startswith('a') and not f[len(cid) + 1:].startswith('ax')}
