@@ -57,7 +57,7 @@ def main():
     L = []
     for p in D['조각']:
         im = pic(os.path.join('조각', p['그림'])); X, Y = p.get('왼쪽 위(점)') or (round(p['x'] * K + p['밀기'][0]), round(p['z'] * K * SP + p['밀기'][1] + C.get('세로 맞춤', 0.34)))
-        L.append(dict(im=im, X=X, Y=Y, x=p['x'], z=p['z'], n=p['이름'], q=p.get('막는자리') or None, low=p.get('맨밑')))
+        L.append(dict(im=im, X=X, Y=Y, x=p['x'], z=p['z'], n=p['이름'], q=None if p['이름'] in C.get('막지 않음', []) else p.get('막는자리') or None, low=p.get('맨밑')))
     fl = D['바닥']; gore = D.get('핏자국(뺄 수 있음)'); floor = pic(gore['바닥'] if gore else fl['그림']); fX, fY = fl['왼쪽 위(점)']
     # ---- the pieces were cut out of one picture, so along the edge between two of them each has only a part of a point: the black below showed there as a dark hairline.
     # The one behind is carried on two points under the one in front (never where nothing stands in front of it)
@@ -81,7 +81,8 @@ def main():
     for i, p in enumerate(L):
         if i in used or p['low'] or p.get('a') is None: continue
         r = [p]; used.add(i); q = i + 1
-        while q < len(L) and C.get('잇기', 1) and p['q'] is not None and L[q].get('a') is not None and L[q]['n'] == p['n'] and not L[q]['low'] and len(r) < 24 and L[q]['x'] > r[-1]['x'] and L[q]['x'] - r[-1]['x'] < 1.3 and abs(L[q]['z'] - r[-1]['z']) < 1.3 and p['n'] in C.get('벽', []):
+        while q < len(L) and C.get('잇기', 1) and p['q'] is not None and L[q].get('a') is not None and L[q]['n'] == p['n'] and not L[q]['low'] and len(r) < 24 and L[q]['x'] > r[-1]['x'] and L[q]['x'] - r[-1]['x'] < 1.3 and abs(L[q]['z'] - r[-1]['z']) < 1.3 and p['n'] in C.get('벽', []) \
+                and (len(r) < 2 or abs(L[q]['z'] - r[-1]['z']) < 0.05 or (L[q]['z'] > r[-1]['z']) == (r[-1]['z'] > r[0]['z'])):   # round a corner another one begins: its feet are told as one straight shape
             r.append(L[q]); used.add(q); q += 1
         runs.append(r)
     J = load(os.path.join(W, 'props.json')); old = [k for k, v in J['props'].items() if v.get('dg') == ID]; p0 = min((J['props'][k]['s'][0] for k in old), default=J['pages'])
@@ -108,9 +109,9 @@ def main():
             s = a[p['Y'] - Y:p['Y'] - Y + p['a'].shape[0], p['X'] - X:p['X'] - X + p['a'].shape[1]]; on = p['a'][..., 3] > s[..., 3]; s[on] = p['a'][on]
             e = r[m + 1]['X'] - X if m + 1 < len(r) else a.shape[1]; b = st[-1][1] if st else 0
             if e > b: st.append([b, e, round(p['z'] - z, 3)])
-        o = dict(t=max(0.3, (z * K * SP - Y) / (K * math.cos(0.5))), c='wall' if len(r) > 1 or r[0]['n'] in C.get('벽', []) else 'stone')
+        o = dict(t=max(0.3, (z * K * SP - Y) / (K * math.cos(0.5))), c='gate' if r[0]['n'] == C.get('문', '문') else 'wall' if len(r) > 1 or r[0]['n'] in C.get('벽', []) else 'stone')
         if len(r) > 1: o['st'] = st
-        q = [v for p in r if p['q'] for v in p['q']]; kind = C.get('이름', {}).get(r[0]['n'], 'thing')
+        q = [v for p in r if p['q'] for v in (p['q'] if p['n'] in C.get('벽', []) else snug(p['q'], C))]; kind = C.get('이름', {}).get(r[0]['n'], 'thing')
         near = [f for f in fires if math.hypot(f[0] - x, f[1] - z) < 0.9] if r[0]['n'] == C.get('화로', '화로') else []
         n, x16, z16 = add(f'{kind}_{i}', a, X, Y, x, z, **o); place((n, x16, z16))
         if q: PR[n]['poly'] = [[round(u - x16, 2), round(v - z16, 2)] for u, v in hull(q)]
@@ -151,16 +152,18 @@ def main():
     F = 8; x_, z_ = [q for p in L if p['q'] for q in [v[0] for v in p['q']]], [q for p in L if p['q'] for q in [v[1] for v in p['q']]]; m = 6
     gx0, gz0 = math.floor(ox + min(x_)) - m, math.floor(oz + min(z_)) - m; gw, gh = math.ceil(ox + max(x_)) + m - gx0, math.ceil(oz + max(z_)) + m - gz0
     gx, gz = np.meshgrid((np.arange(gw * F) + 0.5) / F + gx0 - ox, (np.arange(gh * F) + 0.5) / F + gz0 - oz); wall = np.zeros(gx.shape, bool); things = np.zeros(gx.shape, bool); doors = []
+    small = []
     for r in runs:
         door = r[0]['n'] == C.get('문', '문')
         if door:                              # an arch: its two feet stand, the middle of it is open
             q = [v for p in r if p['q'] for v in p['q']]; lo, hi = min(v[0] for v in q), max(v[0] for v in q); g = C.get('문 트임', 0.6) / 2; a, b = lo + (hi - lo) * (0.5 - g), lo + (hi - lo) * (0.5 + g); doors.append((r, a, b))
         for p in r:
             if not p['q']: continue
-            c = inside(p['q'], gx, gz)
+            q = p['q'] if p['n'] in C.get('벽', []) or door else snug(p['q'], C)
+            c = inside(q, gx, gz)
             if door: c &= (gx < a) | (gx > b)
             if p['n'] in C.get('벽', []) or door: wall |= c
-            else: things |= c
+            else: things |= c; small.append(c)
     # outside: whatever a body more than `새는 틈` wide can reach from the far edge. A narrower gap between two walls is a crack, and it is shut
     k = C.get('새는 틈', 1.5) / 2 * F; hall = wall.copy()
     for r, a, b in doors:                     # a doorway leads from floor to floor, never out
@@ -168,8 +171,15 @@ def main():
             if p['q']: hall |= inside(p['q'], gx, gz)
     out = flood(~grow(hall, k), [(0, 0)]); out = grow(out, k) & ~hall
     c2 = lambda a: a.reshape(gh * 2, F // 2, gw * 2, F // 2).mean((1, 3)); full = c2(wall | things); outc = c2(out)
-    shut = (full >= C.get('막는 몫', 0.4)) | (outc > 0.5); outside = (outc > 0.5) & (full < 0.4)
-    s = C['서는 자리']; at = lambda x, z: (int((oz + z - gz0) * 2), int((ox + x - gx0) * 2)); seen = flood(~shut, [at(*s)]); lost = ~shut & ~seen; shut |= lost
+    shut = (full >= C.get('막는 몫', 0.4)) | (outc > 0.5)
+    for c in small:                           # a thing too slight to fill any cell shuts the one it fills most
+        f = c2(c)
+        if f.any() and not (shut & (f > 0)).any(): shut[np.unravel_index(f.argmax(), f.shape)] = True
+    outside = (outc > 0.5) & (full < 0.4)
+    s = C['서는 자리']; at = lambda x, z: (int((oz + z - gz0) * 2), int((ox + x - gx0) * 2)); op = np.pad(~shut, 1)
+    # a cell the game's own way-finding can use has its four neighbours open too (cellBD). What lies further than one step from those is a niche one walks into and is not led out of: shut
+    nav = op & np.roll(op, 1, 0) & np.roll(op, -1, 0) & np.roll(op, 1, 1) & np.roll(op, -1, 1); j, i = at(*s); nav = flood(nav, [(j + 1, i + 1)])
+    seen = nav | np.roll(nav, 1, 0) | np.roll(nav, -1, 0) | np.roll(nav, 1, 1) | np.roll(nav, -1, 1); seen = (seen & op)[1:-1, 1:-1]; lost = ~shut & ~seen; shut |= lost
     print(f'걷는 땅 {seen.sum() / 4:.0f} m2, 닿지 않아 막은 자리 {lost.sum() / 4:.1f} m2, 그림 {len(PICS)}장 {len(pages)}쪽 {size / 1e6:.1f} MB, 놓은 것 {len(PLACE)}개, 화로 {done}/{len(fires)}')
     if seen[0].any() or seen[-1].any() or seen[:, 0].any() or seen[:, -1].any(): sys.exit('바닥이 바깥으로 샙니다')
     # ---- the region, the blocks
@@ -205,6 +215,13 @@ def main():
         for z, X, Y, a in sorted(al, key=lambda q: q[0]): t = Image.new('RGBA', cv.size); t.paste(Image.fromarray(a), (X, Y)); cv.alpha_composite(t)
         cv.convert('RGB').save(look); r = np.array(cv.convert('RGB')).astype(float); yy, xx = np.mgrid[0:fh, 0:fw]; cx = ((ox + (xx + fX) / K - gx0) * 2).astype(int).clip(0, gw * 2 - 1); cz = ((oz + (yy + fY) / K / SP - gz0) * 2).astype(int).clip(0, gh * 2 - 1)
         r[..., 0] += np.where(shut[cz, cx] & ~outside[cz, cx], 70, 0); r[..., 1] += np.where(seen[cz, cx], 35, 0); Image.fromarray(r.clip(0, 255).astype(np.uint8)).save(look[:-4] + '_칸.png')
+
+
+def snug(q, C):                              # the shape told of a thing is the box round it, a little larger than the thing: drawn in all round
+    mx, mz = sum(v[0] for v in q) / len(q), sum(v[1] for v in q) / len(q); o = []
+    if max(math.hypot(mx - x, mz - z) for x, z in q) < 0.5: return q
+    for x, z in q: t = min(0.5, C.get('물건 줄이기', 0.25) / max(0.01, math.hypot(mx - x, mz - z))); o.append([x + (mx - x) * t, z + (mz - z) * t])
+    return o
 
 
 def hull(P):
