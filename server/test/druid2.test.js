@@ -184,3 +184,12 @@ test('while the server answers, 4,000 times by chance: every piece the server kn
     for (let n = R(4); n-- && S.bag.length;) { const j = R(S.bag.length); if (R(3)) { const w = S.eq.wpn; S.eq.wpn = S.bag[j]; S.bag[j] = w; } else gone.push(S.bag.splice(j, 1)[0]); } if (R(2)) { const k = P[R(6)]; if (!S.pets[k]) S.pets[k] = { lv: 1, exp: 0 }; else S.pets[k].exp = Math.floor(S.pets[k].exp * 0.9); }
     const w = want(); for (const b of gone) w.splice(w.indexOf(b.id + '+' + b.en), 1); const o = mine(S, g, sn); assert.deepEqual(all(o), w); assert.deepEqual(o.eq.wpn, S.eq.wpn); for (const k in S.pets) { assert.ok(o.pets[k], k); assert.ok(!g.pets[k] || o.pets[k].exp <= g.pets[k].exp); } }
 });
+
+test('루트 스파이크 is seen by the others as roots, not chains; a summon\'s bite shows its bleeding; a monster\'s debuff never lands on a summon', () => {
+  const { LK } = require('../src/wild'); let t = 1e12; const got = [], W = new Wild(ter(), { now: () => t, R: () => 0.01, salt: 's' }), a = { cid: 'a', id: 1, x: FIELD[0], z: FIELD[1], fillT: 0, def: {}, hpE: 500, hm: 500 }; W.tick(0.1, [a]);
+  const m = W.near(a).find(q => !q.T.boss && !q.T.dragon), bits = () => W.row(m)[8] >> 4, run = (s, f) => { for (let i = 0; i < Math.round(s * 10); i++) { t += 100; m.hp = 1e6; for (const o of W.tick(0.1, [a])) if (f) f(o); } }; m.hp = m.max = 1e6;
+  W.hurt(a, m, 5, 0, 0, null, 2, 0, null, LK.vine, 0); assert.equal(bits(), LK.root | LK.vine); run(1.5); assert.equal(bits(), LK.root | LK.vine); run(0.8); assert.equal(bits(), 0);
+  const pet = { pet: true, i: 0, own: a, x: Math.round(m.x * 100) + 60, z: Math.round(m.z * 100), dead: false, def: {} }; a.pets = [pet]; a.x = pet.x + 300; a.z = pet.z; W.hurt(a, m, 5, 0, 0, pet, 0, 0, null, LK.bleed, 3); assert.equal(bits(), LK.bleed);
+  // whatever it can do, with every roll in its favour, on a summon it only bites
+  const k = Object.keys(E.GD.MDB || {}).find(x => E.GD.MT[x]); assert.ok(k); m.type = k; m.T = Object.assign({}, E.GD.MT[k]); m.st = 'chase'; m.tgt = pet; m.pcT = 0; let n = 0; run(20, o => { if (o[1] !== m) return; m.pcT = 0; if (o[0] === pet) { n++; assert.ok(!/^db:/.test(o[3]), o[3]); } }); assert.ok(n > 2, 'it did bite: ' + n);
+});
