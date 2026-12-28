@@ -55,10 +55,13 @@ const MOVE_MAX = 3.5 * 3, MOVE_BANK = 6;   /* walking: three times the plain pac
 const PET_SK = (() => { const L = []; for (const c in E.GD.SKD || {}) for (const k of E.GD.SKD[c]) if (k.job === 'd' && / 소환$/.test(k.n || '')) L.push(k.id); return L; })(), PET_HP = [70, 26], PET_BACK = 5, PET_CAP = E.GD.PETCAP || [0, 6];   /* the summoning skills; the sturdiest summon's HP (base, per level); seconds a fallen one stays away */
 const CCK = ['stun', 'slow', 'root'], PROC = { stun: v => ({ stun: v, cost: 1 }), slow: v => ({ slow: v, cost: 1 }), chain: v => ({ stun: 0.15, cost: 1 / Math.max(1, v) }) };   /* a weapon's own chance effect */
 const SKNET = (() => { const L = [], D = E.GD.SKD || {}; for (const c of Object.keys(D).sort()) for (const k of D[c]) if (!L.includes(k.id)) L.push(k.id); return L; })();
+// the summons walking with a druid, as the others see them: one letter and the stage of growth (0-2) for each. suOk: only of a druid, only the kinds learned, each once, as many as the level lets out
+const PSU = { n_wolf: 'w', n_eagle: 'e', n_bear: 'b', n_lion: 'l', n_wform: 'g', n_bform: 'm' };
+const suOk = (p, su) => { if (!su || p.jobS !== 'd' || !p.skl) return ''; const n = PET_CAP[Math.min(PET_CAP.length - 1, p.lvS || 1)] || 0, st = (p.lvS || 1) >= 25 ? 2 : (p.lvS || 1) >= 10 ? 1 : 0, may = new Set(PET_SK.filter(k => p.skl.has(k)).map(k => PSU[k])); let o = '', c = 0; for (let i = 0; i < su.length && c < n; i += 2) if (may.delete(su[i])) { o += su[i] + Math.min(st, +su[i + 1]); c++; } return o; };
 const cleanAp = (a, ch) => {
   a = a && typeof a === 'object' ? a : {};
   const ly = Array.isArray(a.ly) ? a.ly.filter(s => typeof s === 'string' && ITEM_RE.test(s)).slice(0, 4) : [];
-  return { mo: typeof a.mo === 'string' && LOOK_RE.test(a.mo) ? a.mo : '', lk: typeof a.lk === 'string' && LOOK_RE.test(a.lk) ? a.lk : ch, ly, lv: Math.max(1, Math.min(999, a.lv | 0)),
+  return { ...(typeof a.su === 'string' && /^(?:[weblgm][0-2]){1,6}$/.test(a.su) ? { su: a.su } : {}), mo: typeof a.mo === 'string' && LOOK_RE.test(a.mo) ? a.mo : '', lk: typeof a.lk === 'string' && LOOK_RE.test(a.lk) ? a.lk : ch, ly, lv: Math.max(1, Math.min(999, a.lv | 0)),
     ttl: typeof a.ttl === 'string' && ITEM_RE.test(a.ttl) ? a.ttl : '', gd: typeof a.gd === 'string' ? a.gd.replace(CHAT_CTRL, '').slice(0, 12) : '' };
 };
 const num = (v, lim) => Number.isFinite(v) && Math.abs(v) < lim ? Math.round(v) : null;
@@ -175,6 +178,7 @@ class Live {
     }
     if (m.t === 'det') { p.det = this.detOf(this.db.char(p.cid), m.v); return; }
     if (m.t === 'ap') { const a = cleanAp(m, p.ap.lk); if (a.mo !== (p.morS || '')) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* a new shape: look at what the server saved, never at what the client says */
+      if (a.su) { const was = a.su; if (suOk(p, a.su) !== a.su && now - (p.suT || 0) >= 2) { p.suT = now; const row = this.db.char(p.cid); if (row) this.capSet(p, row); } a.su = suOk(p, was); if (!a.su) delete a.su; }   /* one just learned, or a level just gained: look again at what is saved, at most every 2 s */
       a.mo = p.morS || ''; a.pk = p.pk | 0; if (p.px) a.px = 1; p.ap = a; p.av++; return; }
     if (m.t === 'vw') { const x = num(m.x, 1e6), z = num(m.z, 1e6); if (x != null && z != null) { p.vwx = Math.max(3000, x); p.vwz = Math.max(3000, z); } return; }   /* cm, half extents */
     if (m.t === 'chat') return this.chat(p, m, now);

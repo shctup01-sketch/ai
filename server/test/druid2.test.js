@@ -127,3 +127,10 @@ test('a summon\'s level and EXP only from kills the server counted: a save may l
 test('the spell put into a knight\'s two-hander comes back as its book when the weapon becomes a staff', () => {
   const d = { ch: 'knight_m', lv: 30, bag: [{ id: 'gs_oath', en: 2, mg: 'm_chain' }], eq: {} }; D2.conv(d, 'knight_m'); assert.deepEqual(d.bag[0], { id: 'st_silver', en: 2 }); assert.equal(E.have(d, 'bk_mage_m_chain'), 1); D2.conv(d, 'knight_m'); assert.equal(E.have(d, 'bk_mage_m_chain'), 1);
 });
+
+test('what walks with a druid is told to the others: only the kinds learned, each once, as many as the level lets out; nobody else can show any', () => {
+  const { Live } = require('../src/live'), L = Object.create(Live.prototype), row = { ch: 'druid_m', lv: 30, data: JSON.stringify({ lv: 30, job: 'd', skl: { n_wolf: 1, n_eagle: 1, n_bear: 1, n_lion: 1 } }) }; let looks = 0; L.db = { char: () => { looks++; return row; } }; L.pvp = {}; L.alSet = () => { }; L.pxOf = () => { };
+  L.stats = { msgs: 0 }; const p = { id: 1, cid: 'a', ap: { lk: 'druid_m' }, av: 0, bucket: { take: () => true }, ch: 'druid_m', bk: null }; L.capSet(p, row); const ap = su => { L.onMsg(p, JSON.stringify({ t: 'ap', lk: 'druid_m', ly: [], lv: 30, su })); return p.ap.su; };
+  assert.equal(ap('b2l2w2'), 'b2l2w2'); assert.equal(ap('b2e2l2w2'), 'b2e2l2', 'three at Lv30'); assert.equal(ap('w2w2w2'), 'w2'); assert.equal(ap('g2m2'), undefined, 'not learned'); assert.equal(ap('<b>'), undefined); assert.equal(ap(5), undefined);
+  p.lvS = 12; assert.equal(ap('w2'), 'w1', 'no more grown than the owner can have it'); p.lvS = 30; p.jobS = 'r'; row.ch = 'archer_m'; row.data = JSON.stringify({ lv: 30, skl: { n_wolf: 1 } }); assert.equal(ap('w2'), undefined, 'not a druid');
+});
