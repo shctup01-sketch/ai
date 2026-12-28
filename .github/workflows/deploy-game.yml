@@ -5,7 +5,7 @@ name: Deploy game
 on:
   push:
     branches: [main, ccr-7c6b1095-v7y1gf]
-    paths: ['web/**', 'zombie/**', 'strategy/**', 'rpg/**', 'tools/build/**', '.github/workflows/deploy-game.yml']
+    paths: ['web/**', 'rpg/**', 'tools/build/**', '.github/workflows/deploy-game.yml']
   workflow_dispatch:
 
 permissions:
@@ -26,8 +26,6 @@ jobs:
         run: |
           mkdir -p site
           cp web/index.html web/sw.js site/
-          cp -r zombie site/zombie
-          cp -r strategy site/strategy
           cp -r rpg site/rpg
           python3 tools/build/rpgpack.py site/rpg
           touch site/.nojekyll
