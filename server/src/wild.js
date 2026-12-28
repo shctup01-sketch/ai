@@ -135,12 +135,15 @@ class Wild {
   // the knight's taunt (live.js cast has judged the skill): every monster within r metres turns on them, whoever it was after, and nobody's summon draws it away for sec seconds.
   // Bosses too (decided 2026-12-28), and all it changes in one is whom it looks at. A boss in the middle of an attack ends that one as it began it and turns only then (tnW).
   // Once somebody has struck it (cbT) a boss heeds only a knight who is in that fight: who has done it damage in the last TNF seconds (rb; decided 2026-12-28). Before that, anybody's.
-  // A boss turns only on a knight it could get at (sight): not on one behind a wall, neither at the cast nor at that later turn. And none is taunted from safe ground, nor does the taunt let it
+  // A boss turns only on a knight it could get at (gets): not on one behind a wall or a gap too narrow for it, neither at the cast nor at that later turn. And none is taunted from safe ground, nor does the taunt let it
   // follow somebody onto it (prov) - blows do that, anybody's, for 4 s each (hurt), taunt or not. A taunt is no blow: a fight nobody strikes in is over after 30 s at the latest (raid)
   // returns the ids of those that heed it
   taunt(p, r, sec) { const now = this.now() / 1000, L = [], foe = m => { const b = m.cbT && m.rb && m.rb.get(p.cid); return !m.cbT || !!(b && b.last && now - b.last <= TNF); };
-    for (const m of this.near(p)) { const boss = m.raid || m.T.boss || m.T.dragon; if (m.dead || m.gone || (boss && p.safe) || Math.hypot(m.x - p.x / 100, m.z - p.z / 100) > r + m.r || (boss && (!foe(m) || !this.T.sight(m.x, m.z, p.x / 100, p.z / 100)))) continue;
+    for (const m of this.near(p)) { const boss = m.raid || m.T.boss || m.T.dragon; if (m.dead || m.gone || (boss && p.safe) || Math.hypot(m.x - p.x / 100, m.z - p.z / 100) > r + m.r || (boss && (!foe(m) || !this.gets(m, p)))) continue;
       L.push(m.id); p.actT = now; m.tnP = p; m.tnU = now + sec; if (!boss) m.prov = Math.max(m.prov || 0, m.tnU); if (boss && m.a === A.atk) m.tnW = 1; else this.turn(m, p); } return L; }
+  // one that strikes from afar needs to see the knight; any other must have the way open as it looks for it itself (tick: a walker's width). A knight's place comes rounded to the centimetre: close to a wall the one he really stands on may be a hair beside it
+  gets(m, p) { const T = this.T, x = p.x / 100, z = p.z / 100; if (m.T.rng) return T.sight(m.x, m.z, x, z); if (T.clearLine(m.x, m.z, x, z)) return true; if (!T.blocked(x, z, 0.3)) return false;
+    for (const a of [-0.01, 0, 0.01]) for (const b of [-0.01, 0, 0.01]) if (T.clearLine(m.x, m.z, x + a, z + b)) return true; return false; }
   turn(m, p) { m.tnW = 0; if (m.tgt !== p || m.st !== 'chase') { m.st = 'chase'; m.tgt = p; m.path = null; m.mv++; } }
   // healing counts for a boss's EXP as blows do: only what really came back, to one who has struck this boss, and no faster than one may strike it (c a second).
   // The spoils and the top place go by damage alone
@@ -211,7 +214,7 @@ class Wild {
           else if (Q && Tt.dragon) { if (d < 2.2 + m.r + 0.3) { const v = this.bite(m, Q); out.push([Q, m, v ? this.roll(m, Q, m.av === 'claw' ? 1.15 : 1) : 0, 'drag']); } }
           else if (Q) { const rg = Tt.rng ? 7 : 0;
             if (rg ? d < rg + 2 : d < 1.5 + m.r + 0.3) { const k = this.debuff(m, Q, now); if (k) out.push([Q, m, 0, 'db:' + k]); out.push([Q, m, Tt.rng === 2 ? this.spell(m, Q) : this.bite(m, Q), Tt.rng === 1 ? 'arrow' : Tt.rng === 2 ? 'fire' : 'melee']); } } }
-        if (m.aT * 1000 >= at[1]) { m.a = A.idle; m.aT = 0; m.av = null; m.mv++; if (m.tnW) { const q = m.tnP; if (m.tnU > now && !q.dead && !q.safe && this.pset.has(q) && T.sight(m.x, m.z, q.x / 100, q.z / 100)) this.turn(m, q); m.tnW = 0; } }
+        if (m.aT * 1000 >= at[1]) { m.a = A.idle; m.aT = 0; m.av = null; m.mv++; if (m.tnW) { const q = m.tnP; if (m.tnU > now && !q.dead && !q.safe && this.pset.has(q) && this.gets(m, q)) this.turn(m, q); m.tnW = 0; } }
         continue; }
       if (m.stun > 0) continue;
       let sp = 0, vx = 0, vz = 0;

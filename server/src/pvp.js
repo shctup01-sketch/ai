@@ -55,7 +55,8 @@ class Fights { constructor(W) { this.W = W; this.M = new Map(); this.lim = 256; 
     else if (f && now - f.t <= W) { f.t = now; return open; }
     if (!f && this.M.size >= this.lim) { for (const [i, o] of this.M) if (now - Math.max(o.t, o.s) > W) this.M.delete(i); this.lim = Math.max(256, this.M.size * 2); }
     this.M.set(k, { a, b, by: a, open, t: now, s: now }); return open; }
-  end(a, b) { this.M.delete(a < b ? a + '|' + b : b + '|' + a); } }
+  //  Only one thing more ends with a fall to a player: the leave others had to strike the fallen (q) because the name was purple (open) - whoever gets up again is to be left alone
+  end(k, q) { this.M.delete(k < q ? k + '|' + q : q + '|' + k); for (const [i, f] of this.M) if (f.open && f.by !== q && (f.a === q || f.b === q)) this.M.delete(i); } }
 
 // what may fall: gear and goods that can change hands. Never cash-shop things, test gear (the mark tw on the piece; an item's own tw is only the town that sells it), or the counters (potions on the belt, scrolls)
 const CASH = new Set(Object.values(CSP || {}).flatMap(p => (p.got || []).map(g => g[0])));
