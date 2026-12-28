@@ -6550,7 +6550,7 @@ function ipopPlace(d) { const pp = d.querySelector('.ipop'); if (!pp) return; co
     let y = cy - 4; y = Math.max(4 + op.scrollTop, Math.min(y, op.scrollTop + op.clientHeight - H - 4)); pp.style.left = x + 'px'; pp.style.top = Math.max(0, y) + 'px'; pp.style.visibility = 'visible'; }); }
 function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CASH.got = CASH.pay = null; kind = 'cash'; } else if (kind === 'cash' && dlgKind !== 'cash') { CASH.pop = CASH.got = CASH.pay = null; }
   SND.ui('open'); const d = $('dlg'); let h = ''; { const tn = npcs.find(n => n.id === kind); if (tn) tn.tk = tn.t; }
-  if (kind === 'guard') h = `<h3>마을 경비병</h3><p>마을은 내가 지키고 있소. 초원에 나간다면 훈련장 교관과 야영지의 사냥꾼부터 만나 보시오.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
+  if (kind === 'guard') h = `<h3>마을 경비병</h3><p>마을은 내가 지키고 있소.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'instructor') h = `<h3>훈련 교관 하겐</h3><p>허수아비는 언제든 자네를 기다리고 있네. 배쉬와 체인 바인드를 섞어 초당 대미지를 끌어올려 보게.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'hunter') h = `<h3>사냥꾼 에드릭</h3><p>초원은 바람이 좋지. 사냥에 필요한 물약은 여기서도 살 수 있네.</p><div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약 ×10</b>야영지 특가</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (!NET && /^(merchant|shop|peddler)$/.test(kind)) h = shopHtml();
