@@ -7762,7 +7762,7 @@ function svmTick(dt) {
 }
 
 // a sheet per look (character + worn weapon layers), shared by everyone wearing it, let go 30 s after the last of them left
-const LSH = { px: 0, max: 0, st: 0 };   /* the bytes all their sheets take, up to where all of a look's sheets are fetched ahead, and how many standing sheets are on their way */
+const LSH = { px: 0, max: 0, st: 0, fl: 0 };   /* the bytes all their sheets take, up to where all of a look's sheets are fetched ahead, and how many standing sheets are on their way; fl: how many sheets of any kind, each counted as 5 MB: thirty looks used to ask for one each while there was room for one, and went 240 MB over */
 function livSheet(e) {
   const c = CHL && CHL[e.type]; if (!c) return; if (e.bk) { e.so = e.sh = null; e.skey = ''; e.ka = c.ka; return; }   /* in the book's shape (변신의 서) the body itself is never seen: its sheets are not fetched */ const k = e.skey = 'L|' + e.type + '|' + e.ly.join(); let s = SHEETS[k];
   if (!s) { s = SHEETS[k] = { ok: 0, im: [], use: [], go: [], seen: clock, k, L: compPlan(e.type, e.ly.length ? e.ly : wornItems(e.type, [])), ka: c.ka }; livRow(s, c.ka.idle.r); }
@@ -7770,13 +7770,18 @@ function livSheet(e) {
 }
 /* one animation's sheet of a look. The standing one comes first; the others follow by themselves, behind the standing ones of everybody else (AHEAD: until that one is here they wear my own hero's body, which is worse than gliding a moment), while there is room (LSH.max), and past that only when somebody wearing the look is
    seen doing it (drawHero asks; for that moment the body is shown standing). A crowd in thirty different sets of gear used to hold 1.3 GB of unpacked pictures: more than a phone gives a page */
-function livRow(s, r, lo) { if (s.im[r]) return; const st = r === s.ka.idle.r; if (s.go[r]) { if (!lo && !LSH.st && NQ.w.size) for (const p of s.L.files(r)) hurry(p); return; } s.go[r] = 1; s.use[r] = clock; const ah = AHEAD; AHEAD = st || !lo && !LSH.st ? 0 : 1; const q = s.L.one(r); AHEAD = ah; if (st) { LSH.st++; const f = () => { LSH.st--; }; q.then(f, f); } q.then(bm => { s.go[r] = 0; if (SHEETS[s.k] !== s) { shut(bm); return; } s.im[r] = bm; LSH.px += bm.width * bm.height * 4;
+function livRow(s, r, lo) { if (s.im[r]) return; const st = r === s.ka.idle.r; if (s.go[r]) { if (!lo && !LSH.st && NQ.w.size) for (const p of s.L.files(r)) hurry(p); return; } s.go[r] = 1; s.use[r] = clock; const ah = AHEAD; AHEAD = st || !lo && !LSH.st ? 0 : 1; const q = s.L.one(r); AHEAD = ah; LSH.fl++; { const f = () => { LSH.fl--; }; q.then(f, f); } if (st) { LSH.st++; const f = () => { LSH.st--; }; q.then(f, f); } q.then(bm => { s.go[r] = 0; if (SHEETS[s.k] !== s) { shut(bm); return; } s.im[r] = bm; LSH.px += bm.width * bm.height * 4;
     if (s.ok !== 6) { s.ok = 6; for (const o of others) if (o.skey === s.k) { o.sh = s.im; o.ka = s.ka; } } livMore(s); }).catch(() => { setTimeout(() => { s.go[r] = 0; if (st && SHEETS[s.k] === s) livRow(s, r); /* nobody else asks for the first one again: they would go about in my own hero's body until they left */ }, 3000); }); }
 const mpPx = () => { let n = 0; for (const k in MIM) if (MIM[k].mp) for (const b of MIM[k].im) if (b) n += b.width * b.height * 4; return n; };   /* what the kinds that are only shapes take */
-function livRoom() { if (!LSH.max) LSH.max = (UI.pc ? 768 : 320) * 1048576; return LSH.px + mpPx() <= LSH.max; }
-function livMore(s) { if (!livRoom()) return; for (const r of s.L.rows) if (!s.im[r] && !s.go[r]) { livRow(s, r, 1); return; } }
+function livRoom() { if (!LSH.max) LSH.max = (UI.pc ? 768 : 320) * 1048576; return LSH.px + LSH.fl * 5242880 + mpPx() <= LSH.max; }
+/* in a safe place (a town, the market) people stand and walk about: their blows and spells are fetched, but unpacked only when somebody is seen at it, a tenth of a second later */
+const livBase = (s, r) => r === s.ka.idle.r || !!s.ka.walk && r === s.ka.walk.r;
+function livMore(s) { if (!livRoom()) return; for (const r of s.L.rows) if (!s.im[r] && !s.go[r]) { if (ZN.safe && !livBase(s, r)) { const p = s.pre || (s.pre = []); if (p[r]) continue; p[r] = 1; const ah = AHEAD; AHEAD = 1; const q = Promise.all(s.L.files(r).map(f => blobOf(f).catch(() => 0))); AHEAD = ah; q.then(() => { if (SHEETS[s.k] === s) livMore(s); }); return; } livRow(s, r, 1); return; } }
 /* over the limit: sheets nobody has used for 12 s are let go (they come back from the device's own store when wanted) */
-function livTrim() { if (livRoom()) return; const L = []; for (const k in MIM) { const o = MIM[k]; if (o.mp) for (let r = 0; r < o.nr; r++) if (o.im[r] && r !== MOB[k].ka.idle.r && clock - (o.use[r] || 0) > 12) L.push([o.use[r] || 0, o, r]); } for (const k in SHEETS) { const s = SHEETS[k]; if (s.L) for (const r of s.L.rows) if (s.im[r] && r !== s.ka.idle.r && clock - (s.use[r] || 0) > 12) L.push([s.use[r] || 0, s, r]); }
+function livTrim() { const safe = ZN.safe; if (!safe) for (const k in SHEETS) { const s = SHEETS[k]; if (s.L) s.pre = null; }   /* out of the town: everything, as far as there is room */
+  if (LSH.px + LSH.fl * 5242880 + mpPx() < LSH.max * 0.85) for (const k in SHEETS) { const s = SHEETS[k]; if (s.L && s.ok === 6 && !s.go.some(Boolean)) livMore(s); }   /* a look that stopped for want of room goes on */
+  if (safe) for (const k in SHEETS) { const s = SHEETS[k]; if (s.L) for (const r of s.L.rows) if (s.im[r] && !livBase(s, r) && clock - (s.use[r] || 0) > 12) { const bm = s.im[r]; s.im[r] = undefined; LSH.px -= bm.width * bm.height * 4; shut(bm); } }
+  if (livRoom()) return; const L = []; for (const k in MIM) { const o = MIM[k]; if (o.mp) for (let r = 0; r < o.nr; r++) if (o.im[r] && r !== MOB[k].ka.idle.r && clock - (o.use[r] || 0) > 12) L.push([o.use[r] || 0, o, r]); } for (const k in SHEETS) { const s = SHEETS[k]; if (s.L) for (const r of s.L.rows) if (s.im[r] && r !== s.ka.idle.r && clock - (s.use[r] || 0) > 12) L.push([s.use[r] || 0, s, r]); }
   L.sort((a, b) => a[0] - b[0]); for (const [, s, r] of L) { if (livRoom()) return; const bm = s.im[r]; s.im[r] = undefined; if (s.L) LSH.px -= bm.width * bm.height * 4; else for (const tk in s.tint || {}) { shut(s.tint[tk][r]); s.tint[tk][r] = undefined; } shut(bm); } }
 function livDrop(s) { for (const bm of s.im) if (bm) { LSH.px -= bm.width * bm.height * 4; shut(bm); } s.im.length = 0; }
 function livTick(dt) {
