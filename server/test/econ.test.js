@@ -24,7 +24,9 @@ async function boot(cfg) {
 
 test('a new character starts from the server state, not the one sent', async () => {
   const T = await boot();
-  try { const d = await T.get(); assert.equal(d.lv, 1); assert.equal(d.gold, 300); assert.equal(d.bag.length, 0); assert.equal(d.eq.wpn.id, 'sw_app'); assert.ok(d.skl.s1); }
+  try { const d = await T.get(); assert.equal(d.lv, 1); assert.equal(d.gold, 300); assert.equal(d.bag.length, 0); assert.equal(d.eq.wpn.id, 'sw_app'); assert.ok(d.skl.s1);
+    assert.equal(E.have(d, 'hp1'), 100); assert.equal(E.have(d, 'ps'), 10); assert.deepEqual(d.bp, { c: 0, h: 0, w: 0, s: 10 });   /* what everyone begins with */
+    for (const ch of ['mage_f', 'archer_m', 'druid_m']) { const o = E.fresh({ pot: 5000, bp: { s: 900 } }, ch); assert.equal(E.have(o, 'hp1'), 100, ch); assert.equal(E.have(o, 'ps'), 10, ch); } }
   finally { T.stop(); }
 });
 
@@ -33,7 +35,7 @@ test('PUT: value can go down, never up', async () => {
   try {
     const d = await T.get(); const cheat = Object.assign({}, d, { lv: 50, gold: 999999, pot: 9999, bag: [{ id: 'ar_sage', en: 9 }], skl: Object.assign({ s2: 1 }, d.skl), eq: Object.assign({}, d.eq, { ring1: { id: 'rg_ruby', en: 0 } }) });
     const r = await T.call('PUT', '/api/char/' + T.cid, { data: cheat }, T.tok); assert.equal(r.s, 200); assert.ok(r.j.fix && r.j.g);
-    const s = await T.get(); assert.equal(s.lv, 1); assert.equal(s.gold, 300); assert.equal(s.pot, 10); assert.equal(s.bag.length, 0); assert.ok(!s.skl.s2); assert.ok(!s.eq.ring1);
+    const s = await T.get(); assert.equal(s.lv, 1); assert.equal(s.gold, 300); assert.equal(s.pot, 100); assert.equal(s.bag.length, 0); assert.ok(!s.skl.s2); assert.ok(!s.eq.ring1);
     const down = Object.assign({}, s, { gold: 100, pot: 3 }); delete down.eq.helm;   // spending is fine
     const r2 = await T.call('PUT', '/api/char/' + T.cid, { data: down }, T.tok); assert.ok(!r2.j.fix);
     const s2 = await T.get(); assert.equal(s2.gold, 100); assert.equal(s2.pot, 3); assert.ok(!s2.eq.helm);
@@ -76,10 +78,10 @@ test('shop, sell, enchant, craft, bag', async () => {
   const T = await boot();
   try {
     let r = await T.op('buy', { id: 'ar_sage', n: 1 }); assert.equal(r.j.err, 'not_sold');
-    r = await T.op('buy', { id: 'hp1', n: 5 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.pot, 15); assert.equal(r.j.g.gold, 300 - 5 * E.IT.hp1.pr);
+    r = await T.op('buy', { id: 'hp1', n: 5 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.pot, 105); assert.equal(r.j.g.gold, 300 - 5 * E.IT.hp1.pr);
     r = await T.op('buy', { id: 'scrW', n: 1 }); assert.equal(r.j.err, 'not_sold');   // enchant scrolls are no longer sold
     r = await T.op('buy', { id: 'hp3', n: 99 }); assert.equal(r.j.err, 'gold');
-    r = await T.op('sell', { c: 'c_hp1', n: 2, sell: 1 }); assert.equal(r.j.g.pot, 13); assert.equal(r.j.r.gold, 2 * E.IT.hp1.sv);
+    r = await T.op('sell', { c: 'c_hp1', n: 2, sell: 1 }); assert.equal(r.j.g.pot, 103); assert.equal(r.j.r.gold, 2 * E.IT.hp1.sv);
     // enchant: give scrolls through the db (as if bought), then enchant the weapon up to its safe level
     const d = await T.get(); d.scrW = 3; d._sv.gs = d._sv.gs || 0; T.db.saveChar('hero01', T.cid, d);
     const safe = E.IT[d.eq.wpn.id].safe; r = await T.op('enchant', { slot: 'wpn' });
@@ -115,7 +117,7 @@ test('a save older than the last op keeps the stored guarded fields', async () =
     await T.op('buy', { id: 'hp1', n: 2 });
     old.gold = 0; old.pot = 0;   // e.g. spent before the op landed: the stale copy does not win
     const r = await T.call('PUT', '/api/char/' + T.cid, { data: old }, T.tok); assert.ok(r.j.g);
-    const s = await T.get(); assert.equal(s.pot, 12); assert.equal(s.gold, 300 - 2 * E.IT.hp1.pr);
+    const s = await T.get(); assert.equal(s.pot, 102); assert.equal(s.gold, 300 - 2 * E.IT.hp1.pr);
   } finally { T.stop(); }
 });
 
@@ -172,13 +174,13 @@ test('혈맹: shared guild — create, join, attendance, donate, warehouse, shop
     r = await op2('gme', {}); assert.equal(r.j.r.gd.mem.length, 1); assert.equal(r.j.r.gd.mem[0].n, '용사'); assert.equal(r.j.r.gd.app.length, 0);
     r = await op2('gday', {}); assert.equal(r.j.r.gd.pt, 50); r = await op2('gday', {}); assert.equal(r.j.err, 'done');
     r = await T.op('gdon', { v: 100000 }); assert.equal(r.j.r.gd.pt, 1000); assert.equal(r.j.r.gd.lv, 1); assert.equal(r.j.r.gd.ex, 10500);
-    // warehouse: the member deposits 10 potions, the lord takes them
-    r = await op2('gput', { c: 'c_hp1' }); assert.equal(r.j.g.pot, 0); assert.equal(r.j.r.gd.wh[0].n, 10);
+    // warehouse: the member deposits 100 potions, the lord takes them
+    r = await op2('gput', { c: 'c_hp1' }); assert.equal(r.j.g.pot, 0); assert.equal(r.j.r.gd.wh[0].n, 100);
     assert.equal(r.j.r.gd.wh[0].mine, 1); assert.ok(!('by' in r.j.r.gd.wh[0]));
-    r = await T.op('gget', { i: 0, id: 'hp1' }); assert.equal(r.j.g.pot, 20); assert.equal(r.j.r.gd.wh.length, 0);
+    r = await T.op('gget', { i: 0, id: 'hp1' }); assert.equal(r.j.g.pot, 200); assert.equal(r.j.r.gd.wh.length, 0);
     // a member takes out only what they put in: the lord's pile stays, and a pile is kept for each who put it there
-    r = await T.op('gput', { c: 'c_hp1' }); assert.equal(r.j.r.gd.wh[0].n, 20); r = await op2('gget', { i: 0, id: 'hp1' }); assert.equal(r.j.err, 'wh_own'); assert.equal((await T.op('gme', {})).j.r.gd.wh[0].n, 20);
-    r = await T.op('gget', { i: 0, id: 'hp1' }); assert.equal(r.j.g.pot, 20);
+    r = await T.op('gput', { c: 'c_hp1' }); assert.equal(r.j.r.gd.wh[0].n, 200); r = await op2('gget', { i: 0, id: 'hp1' }); assert.equal(r.j.err, 'wh_own'); assert.equal((await T.op('gme', {})).j.r.gd.wh[0].n, 200);
+    r = await T.op('gget', { i: 0, id: 'hp1' }); assert.equal(r.j.g.pot, 200);
     r = await T.op('gbuy', { i: 0 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.r.gd.pt, 1000 - 60);
     r = await T.op('gnt', { t: '모두 환영' }); assert.equal(r.j.r.gd.nt, '모두 환영'); r = await op2('gnt', { t: 'x' }); assert.equal(r.j.err, 'lord');
     // hunting: kills feed the guild
@@ -216,21 +218,21 @@ test('자판대: a real stand per realm — set up, lay out, buy from it, sell i
     const d = await T.get(); d.bag.push({ id: 'c_vend_s', n: 1 }, { id: 'c_vend', n: 1 }); d.gold = 10000; T.db.saveChar('hero01', T.cid, d);   // as if bought in the cash shop
     r = await T.op('vdinst', { lot: 3, id: 'c_vend_s' }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.r.vd.lot, 3); assert.equal(r.j.r.vd.tier, 's');
     assert.ok(!r.j.g.bag.some(b => b.id === 'c_vend_s'));
-    r = await T.op('vdreg', { c: 'c_hp1', n: 6, p: 30 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.pot, 4); assert.equal(r.j.r.vd.sell[0].n, 6);
+    r = await T.op('vdreg', { c: 'c_hp1', n: 6, p: 30 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.pot, 94); assert.equal(r.j.r.vd.sell[0].n, 6);
     r = await T.op('vdbreg', { id: 'hp1', n: 5, p: 12 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.gold, 10000 - 60);
     // a second player on the realm sees it, buys 2, sells it 3 potions
     const t2 = (await T.call('POST', '/api/register', { id: 'shopper', pw: 'abc123' })).j.tok, c2 = (await T.call('POST', '/api/char', { srv: 'draen', ch: 'mage_f', nm: '손님', data: {} }, t2)).j.cid;
     const op2 = (op, a) => T.call('POST', '/api/op/' + c2, { op, a }, t2);
     r = await op2('vdls', {}); assert.equal(r.j.r.L.length, 1); const st = r.j.r.L[0]; assert.equal(st.lot, 3); assert.equal(st.nm, '용사'); assert.equal(st.open, 1); assert.equal(st.buy[0].n, 5); assert.equal(r.j.r.vd, null);
     r = await op2('vdinst', { lot: 3, id: 'c_vend' }); assert.equal(r.j.err, 'none');
-    r = await op2('vdbuy', { lot: 3, u: st.sell[0].u, q: 2 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.gold, 300 - 60); assert.equal(r.j.g.pot, 12);
-    r = await op2('vdss', { lot: 3, id: 'hp1', n: 3 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.pot, 9); assert.equal(r.j.g.gold, 240 + 36); assert.equal(r.j.r.st.buy[0].n, 2);
-    r = await op2('vdbuy', { lot: 3, u: st.sell[0].u, q: 99 }); assert.equal(r.j.g.pot, 13); assert.equal(r.j.r.st.sell.length, 0);   // only 4 were left
+    r = await op2('vdbuy', { lot: 3, u: st.sell[0].u, q: 2 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.gold, 300 - 60); assert.equal(r.j.g.pot, 102);
+    r = await op2('vdss', { lot: 3, id: 'hp1', n: 3 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.pot, 99); assert.equal(r.j.g.gold, 240 + 36); assert.equal(r.j.r.st.buy[0].n, 2);
+    r = await op2('vdbuy', { lot: 3, u: st.sell[0].u, q: 99 }); assert.equal(r.j.g.pot, 103); assert.equal(r.j.r.st.sell.length, 0);   // only 4 were left
     r = await T.op('vdbuy', { lot: 3, u: 1 }); assert.equal(r.j.err, 'own');
     // the owner: sales and bought goods wait on the stand
     r = await T.op('vdls', {}); const v = r.j.r.vd; assert.equal(v.g, 180); assert.equal(v.got[0].n, 3); assert.equal(v.h.length, 3); assert.equal(v.sell.length, 0);
     const g0 = r.j.g.gold; r = await T.op('vdcol', {}); assert.equal(r.j.g.gold, g0 + 180);
-    r = await T.op('vdtake', {}); assert.equal(r.j.g.pot, 7); assert.equal(r.j.r.vd.got.length, 0);
+    r = await T.op('vdtake', {}); assert.equal(r.j.g.pot, 97); assert.equal(r.j.r.vd.got.length, 0);
     r = await T.op('vdnm', { t: '새벽<상회>' }); assert.equal(r.j.r.vd.nm, '새벽상회');
     r = await T.op('vdinst', { id: 'c_vend' }); assert.equal(r.j.r.vd.tier, 'm'); assert.ok(r.j.r.vd.exp > Date.now() + 36 * 864e5);   // a second permit extends it
     // a closed stand cannot be traded with
@@ -256,15 +258,15 @@ test('1:1 교환: request board, ask/accept, offers, lock, both press 교환 →
     r = await op2('tracc', {}); assert.equal(r.j.r.s.st, 'open');
     const i = (await T.get()).bag.findIndex(b => b.id === 'sw_orc');
     r = await T.op('trset', { it: [{ c: 'b' + i, id: 'sw_orc' }, { c: 'c_hp1', n: 4 }], g: 1000 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.r.s.me.it.length, 2);
-    r = await T.op('trset', { it: [{ c: 'c_hp1', n: 99 }] }); assert.equal(r.j.err, 'none');   // more than I have
+    r = await T.op('trset', { it: [{ c: 'c_hp1', n: 101 }] }); assert.equal(r.j.err, 'none');   // more than I have
     r = await op2('trset', { it: [{ c: 'c_hp1', n: 2 }], g: 0 }); assert.ok(!r.j.err); assert.equal(r.j.r.s.you.it[0].b.id, 'sw_orc'); assert.equal(r.j.r.s.you.g, 1000);
     r = await T.op('trok', {}); assert.equal(r.j.err, 'not_locked');
     await T.op('trlock', { on: 1 }); await op2('trlock', { on: 1 }); r = await T.op('trok', {}); assert.equal(r.j.r.s.me.ok, 1);
     r = await op2('trset', { it: [{ c: 'c_hp1', n: 3 }], g: 0 }); assert.equal(r.j.r.s.me.lk, 0); assert.equal(r.j.r.s.you.lk, 0); assert.equal(r.j.r.s.you.ok, 0);   // a change unlocks both
     await T.op('trlock', { on: 1 }); await op2('trlock', { on: 1 }); await T.op('trok', {});
     r = await op2('trok', {}); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.ok(r.j.r.done); assert.equal(r.j.r.s, null);
-    assert.equal(r.j.g.gold, 300 + 1000); assert.equal(r.j.g.pot, 10 - 3 + 4); assert.ok(r.j.g.bag.some(b => b.id === 'sw_orc' && b.en === 3));
-    const a = await T.get(); assert.equal(a.gold, 4000); assert.equal(a.pot, 10 - 4 + 3); assert.ok(!a.bag.some(b => b.id === 'sw_orc'));
+    assert.equal(r.j.g.gold, 300 + 1000); assert.equal(r.j.g.pot, 100 - 3 + 4); assert.ok(r.j.g.bag.some(b => b.id === 'sw_orc' && b.en === 3));
+    const a = await T.get(); assert.equal(a.gold, 4000); assert.equal(a.pot, 100 - 4 + 3); assert.ok(!a.bag.some(b => b.id === 'sw_orc'));
     r = await T.op('trls', {}); assert.equal(r.j.r.note.done, 1); assert.equal(r.j.r.s, null);
     // the other side's next save, older than the swap, cannot undo it
     const old = Object.assign({}, a, { gold: 3000, gs: 0 }); r = await T.call('PUT', '/api/char/' + T.cid, { data: old }, T.tok); assert.equal((await T.get()).gold, 4000);

@@ -1357,8 +1357,8 @@ const ONL = (() => { let u = null; try { u = new URLSearchParams(location.search
   if (!/^[a-z]+:\/\//i.test(u)) u = (/^(localhost|127\.|\[::1\])/i.test(u) ? 'http://' : 'https://') + u; u = u.replace(/^ws(s?):/i, 'http$1:'); if (!/^https?:\/\//i.test(u)) return null;
   u = u.replace(/\/+$/, '').replace(/\/ws$/, ''); let h = ''; try { h = new URL(u).host; } catch (e) { return null; } return { api: u + '/api', host: h, sfx: '@' + h }; })();
 const SAVE_KEY = 'rpg-village-v2' + (ONL ? ONL.sfx : ''); var WOK = 0, POSOK = 0;
-const S = { lv: 1, exp: 0, gold: 300, gem: 0, pot: 10, bp: { c: 0, h: 0, w: 0, s: 0 }, bf: {}, off: [], kills: 0, names: 1, st: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, en: { wpn: 0, helm: 0, armor: 0, shield: 0, cloak: 0, gloves: 0, boots: 0 }, scrW: 0, scrA: 0 };
-const S0 = JSON.stringify(S);   // a new character starts from this state
+const S = { lv: 1, exp: 0, gold: 300, gem: 0, pot: 100, bp: { c: 0, h: 0, w: 0, s: 10 }, bf: {}, off: [], kills: 0, names: 1, st: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, en: { wpn: 0, helm: 0, armor: 0, shield: 0, cloak: 0, gloves: 0, boots: 0 }, scrW: 0, scrA: 0 };
+const S0 = JSON.stringify(S);   // a new character starts from this state (100 small health potions and 10 of swiftness in the bag); the server has it as GD.S0
 // ================= 계정 (온라인 게임식): 계정(아이디 + PBKDF2 비밀번호 해시) → 서버 → 서버마다 캐릭터 6칸, 서버마다 이름은 하나뿐 =================
 // 지금은 이 기기의 localStorage가 계정 서버 역할을 한다. 저장소를 만지는 곳이 ACC 하나뿐이라, 진짜 계정 서버가 생기면 이 함수들만 서버 요청으로 바꾸면 된다.
 // 캐릭터 저장: SAVE_KEY:u:<캐릭터 id>. 로그인: sessionStorage(탭을 닫으면 끝) · 자동 로그인을 고르면 localStorage에 아이디와 서버만.
