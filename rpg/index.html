@@ -7625,7 +7625,7 @@ function livMsg(m) {
     case 'pg': return ptLoot(m);
     case 'pty': return ptMsg(m);
     case 'gx': return gdTaken(m);
-    case 'ok': ONL.mine(); ONL.rq = m.rq ? 1 : 0; if (m.wild) svmOn(); LIV.id = m.id; LIV.on = true; LIV.tries = 0; svAgain(); LIV.n = m.n; LIV.off = null; livCount(); if (!LIV.joined) { LIV.joined = 1; log(`${(ACC.SRV.find(v => v.id === S.srv) || {}).n || ''} 서버에 접속했습니다. 지금 ${m.n}명이 모험 중이에요.`); } return;
+    case 'ok': if (ONL) { ONL.mine(); ONL.rq = m.rq ? 1 : 0; } if (m.wild) svmOn(); LIV.id = m.id; LIV.on = true; LIV.tries = 0; svAgain(); LIV.n = m.n; LIV.off = null; livCount(); if (!LIV.joined) { LIV.joined = 1; log(`${(ACC.SRV.find(v => v.id === S.srv) || {}).n || ''} 서버에 접속했습니다. 지금 ${m.n}명이 모험 중이에요.`); } return;
     case 'cnt': LIV.n = m.n; return livCount();
     case 'chat': return livHear(m);
     case 'pong': return;
