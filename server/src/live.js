@@ -17,6 +17,7 @@ const { Wild } = require('./wild'), { BossState } = require('./bossstate');
 const { Terrain } = require('./terrain');
 const PVP = require('./pvp');
 const { Party } = require('./party');
+const { Support, petCut } = require('./support');
 const E = require('./econ');
 const R = require('../shared/rules');
 
@@ -40,6 +41,7 @@ const CHAIN_R = 10, SKX = (() => { const D = E.GD.SKD || {}, f = (c, id, cd, mp)
 const CCX = (() => { const D = E.GD.SKD || {}, o = {}, f = (c, id, C) => { const k = (D[c] || []).find(q => q.id === id); if (k) o[c + ':' + id] = Object.assign({ cd: k.cd || 0, mp: k.mp || 0, job: k.job || null }, C); };
   f('knight', 'k_shove', { stun: 1.5, n: 2, w: 3 }); f('knight', 'k_charge', { stun: 5, n: 10, w: 4 }); f('knight', 's2', { root: 4, stun: 0.1, n: 3, w: 6, one: 1 });
   f('archer', 'a_trap', { root: 3, n: 1, w: 63, one: 1 }); f('archer', 'a_frost', { stun: 2.5, slow: 4, n: 12, w: 23 });
+  f('archer', 'n_root', { root: 2, n: 2, w: 4, one: 1 });
   f('mage', 'm_frost', { slow: 3, n: 2, w: 4 }); f('mage', 'm_prison', { stun: 2.5, n: 30, w: 4 }); f('mage', 'm_judge', { stun: 0.5, n: 8, w: 4 }); f('mage', 'm_chain', { stun: 0.15, n: 8, w: 3 });
   f('mage', 'm_tornado', { slow: 0.6, n: 80, w: 5 }); f('mage', 'm_hole', { slow: 0.25, n: 400, w: 9 }); f('mage', 'm_blizzard', { slow: 1, n: 200, w: 7 }); return o; })();
 const DMG_RATE = 0.25, DMG_BANK = 10;   /* damage a second on all monsters together = a quarter of the one-hit bound (B); ten seconds of it may be saved up */
@@ -49,14 +51,13 @@ const ONE_RATE = 0.3, ONE_BANK = 1.5;   /* on any ONE monster: 0.3 B a second (a
 const ONE_FULL = ONE_BANK / ONE_RATE + 0.01, onePrune = (O, now) => { if (O.size < (O.lim || 64)) return; for (const [c, o] of O) if (now - o[1] > ONE_FULL) O.delete(c); O.lim = Math.max(64, O.size * 2); };
 const BLINK = (() => { const k = ((E.GD.SKD || {}).mage || []).find(q => q.id === 'm_blink') || {}; return { cd: k.cd || 12, mp: k.mp || 15 }; })();
 const MOVE_MAX = 3.5 * 3, MOVE_BANK = 6;   /* walking: three times the plain pace (every speed buff together is under 2.5 times), six seconds of it saved up for a stalled connection */
-const PET_SK = (() => { const L = []; for (const c in E.GD.SKD || {}) for (const k of E.GD.SKD[c]) if (k.job === 'd' && / 소환$/.test(k.n || '')) L.push(k.id); return L; })(), PET_HP = [60, 24], PET_BACK = 5;   /* the summoning skills; the sturdiest summon's HP (base, per level); seconds a fallen one stays away */
+const PET_SK = (() => { const L = []; for (const c in E.GD.SKD || {}) for (const k of E.GD.SKD[c]) if (k.job === 'd' && / 소환$/.test(k.n || '')) L.push(k.id); return L; })(), PET_HP = [70, 26], PET_BACK = 5, PET_CAP = E.GD.PETCAP || [0, 6];   /* the summoning skills; the sturdiest summon's HP (base, per level); seconds a fallen one stays away */
 const CCK = ['stun', 'slow', 'root'], PROC = { stun: v => ({ stun: v, cost: 1 }), slow: v => ({ slow: v, cost: 1 }), chain: v => ({ stun: 0.15, cost: 1 / Math.max(1, v) }) };   /* a weapon's own chance effect */
-const FORMS = { n_wform: 'f_wolf', n_bform: 'f_bear' }, TWO = /^(s2|ax2|mc1|mc2|sp2)$/;
 const SKNET = (() => { const L = [], D = E.GD.SKD || {}; for (const c of Object.keys(D).sort()) for (const k of D[c]) if (!L.includes(k.id)) L.push(k.id); return L; })();
 const cleanAp = (a, ch) => {
   a = a && typeof a === 'object' ? a : {};
   const ly = Array.isArray(a.ly) ? a.ly.filter(s => typeof s === 'string' && ITEM_RE.test(s)).slice(0, 4) : [];
-  return { mo: typeof a.mo === 'string' && LOOK_RE.test(a.mo) ? a.mo : '', fm: (a.fm === 'f_wolf' || a.fm === 'f_bear') && /^(druidt?|archer)_/.test(ch || '') ? a.fm : '', lk: typeof a.lk === 'string' && LOOK_RE.test(a.lk) ? a.lk : ch, ly, lv: Math.max(1, Math.min(999, a.lv | 0)),
+  return { mo: typeof a.mo === 'string' && LOOK_RE.test(a.mo) ? a.mo : '', lk: typeof a.lk === 'string' && LOOK_RE.test(a.lk) ? a.lk : ch, ly, lv: Math.max(1, Math.min(999, a.lv | 0)),
     ttl: typeof a.ttl === 'string' && ITEM_RE.test(a.ttl) ? a.ttl : '', gd: typeof a.gd === 'string' ? a.gd.replace(CHAT_CTRL, '').slice(0, 12) : '' };
 };
 const num = (v, lim) => Number.isFinite(v) && Math.abs(v) < lim ? Math.round(v) : null;
@@ -99,7 +100,7 @@ class Live {
     if (db && db.d) { try { db.d.exec('CREATE TABLE IF NOT EXISTS char_pos (cid TEXT PRIMARY KEY, x INTEGER NOT NULL, z INTEGER NOT NULL)'); this.posQ = { get: db.d.prepare('SELECT x, z FROM char_pos WHERE cid = ?'), set: db.d.prepare('INSERT INTO char_pos (cid, x, z) VALUES (?, ?, ?) ON CONFLICT (cid) DO UPDATE SET x = excluded.x, z = excluded.z') }; } catch (e) { console.error('[live] positions are not kept:', e.message); } }   /* where each character was last seen, kept over a restart */ this.bossSt = null; if (db && db.d) { try { this.bossSt = new BossState(db); } catch (e) { console.error('[live] boss times are not kept:', e.message); } }
     this.realms = new Map(); this.byAcc = new Map(); this.byName = new Map(); this.all = new Set(); this.nextId = 1; this.slots = []; this.nSl = 0; this.tk = 0;
     this.stats = { joins: 0, msgs: 0, chat: 0, out: 0 };
-    this.pvp = PVP.settings(cfg); this.pur = new Map(); this.R = Math.random; this.party = new Party(this); this.gidOf = null; this.onFall = null;   /* player against player and 성향 (pvp.js); pur: cid -> until when the name is purple */
+    this.pvp = PVP.settings(cfg); this.pur = new Map(); this.R = Math.random; this.party = new Party(this); this.sup = new Support(this); this.gidOf = null; this.onFall = null;   /* player against player and 성향 (pvp.js); pur: cid -> until when the name is purple */
     this.tickT = setInterval(() => this.tick(), 100); this.tickT.unref && this.tickT.unref();
     this.cntT = setInterval(() => this.counts(), 10000); this.cntT.unref && this.cntT.unref();
   }
@@ -119,11 +120,10 @@ class Live {
   capOf(row) { let d = {}; try { d = JSON.parse(row.data); } catch (e) {} const lv = Math.max(1, row.lv | 0), w = d.eq && d.eq.wpn, en = w ? Math.max(0, w.en | 0) : 0, mage = /^mage/.test(row.ch);
     const skl = new Set(); if (d.skl && typeof d.skl === 'object') for (const k in d.skl) if (d.skl[k]) skl.add(k);
     const F = E.GD.MORF || {}, mor = typeof d.mor === 'string' && d.cb && d.cb.look > 0 && F[d.mor] && lv >= F[d.mor][1] ? d.mor : '';   /* the shape this character really wears: saved by the server, book owned, level reached */
-    const job = E.jobOf(row.ch, d.job), wi = w && E.IT[w.id] || null, wt = wi ? wi.wt : null, fm = new Set();
-    if (job === 'd' && TWO.test(wt || '')) for (const k in FORMS) if (skl.has(k)) fm.add(FORMS[k]);   /* the druid's shapes: the skill learned and a two-handed weapon in hand, by what the server saved */
+    const job = E.jobOf(row.ch, d.job), wi = w && E.IT[w.id] || null, sp = job === 'd' ? E.spOf(d) : 0;
     const pc = wi && Array.isArray(wi.prc) && PROC[wi.prc[1]] ? Object.assign({ c: +wi.prc[0] || 0 }, PROC[wi.prc[1]](+wi.prc[2] || 0)) : null;
-    return { lv, skl, mor, fm, pc, cls: E.clsOf(row.ch), job, book: d.cb && d.cb.look > 0 ? 1 : 0, al: PVP.clampAl((d._sv || {}).al), cap: Math.round((60 + lv * 6 + en * 12) * (mage ? 1.5 : 1) * 4 * (job === 'd' && wt === 'bow' ? 0.5 : 1)) }; }   /* a druid with a bow strikes half as often */
-  capSet(p, row) { const c = this.capOf(row); p.cap = c.cap; p.lvS = c.lv; p.skl = c.skl; p.clsS = c.cls; p.jobS = c.job; p.book = c.book; p.fmS = c.fm; p.prS = c.pc; if (p.morS !== c.mor) { p.morS = c.mor; if (p.ap) { p.ap.mo = c.mor; p.av++; } } if (p.ap && p.ap.fm && !c.fm.has(p.ap.fm)) { p.ap.fm = ''; p.av++; } this.alSet(p, c.al); return c; }
+    return { lv, skl, mor, sp, pc, cls: E.clsOf(row.ch), job, book: d.cb && d.cb.look > 0 ? 1 : 0, al: PVP.clampAl((d._sv || {}).al), cap: Math.round((60 + lv * 6 + en * 12) * (mage ? 1.5 : 1) * 4) }; }
+  capSet(p, row) { const c = this.capOf(row); p.cap = c.cap; p.lvS = c.lv; p.skl = c.skl; p.clsS = c.cls; p.jobS = c.job; p.book = c.book; p.spS = c.sp; p.prS = c.pc; if (p.morS !== c.mor) { p.morS = c.mor; if (p.ap) { p.ap.mo = c.mor; p.av++; } } this.alSet(p, c.al); return c; }
 
   // a new socket (already upgraded): it has HELLO_TIMEOUT to say hi
   conn(ws, ip) {
@@ -165,13 +165,13 @@ class Live {
     }
     if (m.t === 'det') { p.det = this.detOf(this.db.char(p.cid), m.v); return; }
     if (m.t === 'ap') { const a = cleanAp(m, p.ap.lk); if (a.mo !== (p.morS || '')) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* a new shape: look at what the server saved, never at what the client says */
-      if (a.fm && !(p.fmS && p.fmS.has(a.fm))) { if (now - (p.fmT || 0) >= 2) { p.fmT = now; const row = this.db.char(p.cid); if (row) this.capSet(p, row); } if (!(p.fmS && p.fmS.has(a.fm))) a.fm = ''; }   /* a druid's shape is shown only with the skill learned and a two-handed weapon saved in hand */
       a.mo = p.morS || ''; a.pk = p.pk | 0; p.ap = a; p.av++; return; }
     if (m.t === 'vw') { const x = num(m.x, 1e6), z = num(m.z, 1e6); if (x != null && z != null) { p.vwx = Math.max(3000, x); p.vwz = Math.max(3000, z); } return; }   /* cm, half extents */
     if (m.t === 'chat') return this.chat(p, m, now);
     if (m.t === 'h') return this.hits(p, m, now);
     if (m.t === 'ph') return this.pvpHit(p, m, now);
     if (m.t === 'pt') return this.petsOf(p, m, now);
+    if (m.t === 'sp') return this.sup.msg(p, m, now);
     if (m.t === 'pty') return this.party.msg(p, m, now);
     if (m.t === 'tp') return this.tpAsk(p, m, now);
     // a skill was cast: those who see the caster are told which and where, in their next snapshot (the look only: no numbers,
@@ -261,15 +261,15 @@ class Live {
       W.hurt(p, mob, v, st, sl, pet, ro, chill, pull); }
   }
   // the player's summons: [[index, x cm, z cm], ...] — those not listed are gone (fallen or sent away). Within 40 m of their owner
-  // Only a druid has them, and no more than the summoning skills learned. Each has HP by the server's count (the most a summon of the owner's level can have,
+  // Only a druid has them, and no more than the summoning skills learned, nor than its level lets out at once (GD.PETCAP). Each has HP by the server's count (the most a summon of the owner's level can have,
   // mending slowly): monsters' blows take it down, and one that falls is gone for PET_BACK seconds (the summoning skill's cooldown) whatever the client says
-  petsOf(p, m, t) { if (!Array.isArray(m.L)) return; const was = p.pets || [], now = [], T = t == null ? Date.now() / 1000 : t; let max = 0; if (p.jobS === 'd' && p.skl) for (const k of PET_SK) if (p.skl.has(k)) max++;
+  petsOf(p, m, t) { if (!Array.isArray(m.L)) return; const was = p.pets || [], now = [], T = t == null ? Date.now() / 1000 : t; let max = 0; if (p.jobS === 'd' && p.skl) for (const k of PET_SK) if (p.skl.has(k)) max++; max = Math.min(max, PET_CAP[Math.min(PET_CAP.length - 1, p.lvS || 1)]);   /* one at Lv5, six from Lv65 */
     const H = p.petH || (p.petH = []), cap = PET_HP[0] + PET_HP[1] * (p.lvS || 1);
     for (const r of m.L.slice(0, 6)) { if (!Array.isArray(r)) continue; const i = r[0] | 0, x = num(r[1], 1e8), z = num(r[2], 1e8); if (i < 0 || i >= max || x == null || z == null || Math.hypot(x - p.x, z - p.z) > 4000) continue;
       const h = H[i] || (H[i] = { hp: cap, t: T, back: 0 }); if (T < h.back) continue; h.hp = Math.min(cap, (h.hp <= 0 ? cap : h.hp) + (T - h.t) * cap * 0.03); h.t = T;
       const o = was[i] && !was[i].dead ? was[i] : { pet: 1, i, own: p, dead: false, def: {} }; o.x = x; o.z = z; now[i] = o; }
     for (const o of was) if (o && now[o.i] !== o) o.dead = true; p.pets = now; }
-  petHurt(q, v, t) { const p = q.own, h = p.petH && p.petH[q.i]; if (!h || q.dead) return; h.hp -= v; if (h.hp <= 0) { q.dead = true; h.back = t + PET_BACK; if (p.pets && p.pets[q.i] === q) p.pets[q.i] = undefined; this.send(p, { t: 'pd', i: q.i }); } }
+  petHurt(q, v, t) { const p = q.own, h = p.petH && p.petH[q.i]; if (!h || q.dead) return; v = petCut(h, v, t); h.hp -= v; if (h.hp <= 0) { q.dead = true; h.back = t + PET_BACK; if (p.pets && p.pets[q.i] === q) p.pets[q.i] = undefined; this.send(p, { t: 'pd', i: q.i }); } }
   // the player's HP as the server sees it: the client's word, less the monsters' blows, and healing no faster than potions, skills and
   // regeneration can (a bank of 1.5x max HP refilled at 30% of max + 40 a second, which also covers shields and damage cuts).
   // Down by the server's count: no more hits from them and the monsters leave them, until their client has shown them down and back up
@@ -308,7 +308,7 @@ class Live {
       const W = S.purple, mine = p.atkBy && now - (p.atkBy.get(q.cid) || -1e9) < W, qst = PVP.status(q.al || 0, this.pur.get(q.cid) || 0, now);
       if (qst === 0 && !mine) { this.pur.set(p.cid, now + W); this.alSet(p, p.al || 0, now); }
       if (!q.atkBy) q.atkBy = new Map(); if (q.atkBy.size > 64) q.atkBy.clear(); q.atkBy.set(p.cid, now);
-      v = v > 0 ? PVP.blow(v, q.def, S, this.R) : 0; if (v > 0) q.hpE -= v;
+      v = v > 0 ? this.sup.cut(q, PVP.blow(v, q.def, S, this.R), now) : 0; if (v > 0) q.hpE -= v;
       this.send(q, { t: 'ph', id: p.id, v }); this.send(p, { t: 'pa', id: q.id, v, h: Math.max(0, Math.ceil(q.hpE)), m: Math.round(q.hm || 1) });
       if (q.hpE <= 0) this.pvpKill(p, q, now, qst !== 0 || mine); } }
   // a player fell to a player: the killer's 성향 drops unless the fallen was 카오틱, 보라, or had struck the killer first
@@ -379,9 +379,10 @@ class Live {
     for (const r of this.realms.values()) { if (!r.wild || !r.ps.size) continue; const ps = [...r.ps.values()];
       for (const p of ps) if ((p.id + this.tk) % 50 === 0) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* each player once every 5 s, spread over the ticks instead of everyone in one */
       const now = Date.now() / 1000;
-      for (const [q, mob, v, k] of r.wild.tick(0.1, ps)) { if (q.pet) { this.send(q.own, { t: 'mh', id: mob.id, v, k, pt: q.i }); this.petHurt(q, v, now); continue; }
+      for (let [q, mob, v, k] of r.wild.tick(0.1, ps)) { if (q.pet) { this.send(q.own, { t: 'mh', id: mob.id, v, k, pt: q.i }); this.petHurt(q, v, now); continue; }
         if (k[0] === 'd' && k[1] === 'b' && k[2] === ':') { this.send(q, { t: 'db', id: mob.id, k: k.slice(3), lv: mob.lv }); continue; }   /* a debuff that took: the client shows and runs it */
-        this.send(q, { t: 'mh', id: mob.id, v, k }); if (q.hpE != null && !q.down) q.hpE -= v; }
+        v = this.sup.cut(q, v, now); this.send(q, { t: 'mh', id: mob.id, v, k }); if (q.hpE != null && !q.down) q.hpE -= v; }
+      this.sup.tick(r, now);
       for (const p of ps) if (!p.down && !p.dead && p.hpE != null && p.hpE <= 0 && now - (p.hpT || 0) > 1.5) this.down(p); }
     for (const r of this.realms.values()) { const now = this.tk; for (const p of r.ps.values()) {
       let vis = r.near(p, VIEW_X, VIEW_Z);

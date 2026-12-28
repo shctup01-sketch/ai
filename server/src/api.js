@@ -37,7 +37,8 @@ const REALMS = ['draen', 'ashveil', 'bloodmoon'];
 // Realms that take new characters. The others are closed: nothing new can be made or chosen there (asked directly or not), what already exists in them is kept as it is.
 const OPEN = new Set((process.env.REALMS_OPEN || 'draen').split(',').map(r => r.trim()).filter(r => REALMS.includes(r)));
 const MAX_CHARS = 6;
-const STATS = { knight: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, archer: { str: 11, dex: 18, con: 14, int: 10, wis: 11, cha: 10 }, druid: { str: 16, dex: 12, con: 16, int: 10, wis: 12, cha: 10 }, mage: { str: 8, dex: 10, con: 12, int: 18, wis: 16, cha: 10 } };
+const Druid2 = require('./druid2');
+const STATS = { knight: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 }, archer: { str: 11, dex: 18, con: 14, int: 10, wis: 11, cha: 10 }, druid: Object.assign({}, Druid2.STATS), mage: { str: 8, dex: 10, con: 12, int: 18, wis: 16, cha: 10 } };
 const MAX_BODY = 512 * 1024;   // one character save
 const { pwOk } = require('./db');
 
@@ -50,6 +51,7 @@ class Api {
     if (live) { live.gidOf = c => this.guild.gidOf(c); live.onFall = (srv, x, z, o) => this.ops.dropHere(srv, x, z, o); }   // player against player: one guild never fights itself; what a 카오틱 drops lies on the ground for anyone   // a boss's spoils on the ground, and their going, are shown to everyone near
     if (live && live.bossSt && !this.ops.bossStore) this.ops.bossStore = live.bossSt;   // boss kill times outlive a restart
     this.opAcc = new Map(); this.dx = new Exchange(db); this.guild = new Guild(db, { online: cid => !!(this.live && this.live.posOf && this.live.posOf(cid)) }); this.stall = new Stall(db); this.trade = new Trade(db, { online: cid => !(this.live && this.live.posOf) || !!this.live.posOf(cid) }); this.svc = [this.dx, this.guild, this.stall, this.trade];   /* the item market is closed: things trade at stalls and hand to hand */
+    { const L = Druid2.run(db); if (L.chars || L.guilds || L.stalls) console.log(`[druid2] ${L.gear} two-handers became staffs, ${L.chars} characters, ${L.guilds} storehouses, ${L.stalls} stalls touched, ${L.refund} 루엔 returned`); }   /* before the clearing below, which throws out what the game no longer knows */
     { const L = require('./legacy').cleanup(db); if (L.chars || L.removed) console.log(`[legacy] cleared: ${L.removed} listings/stored, ${L.chars} characters touched, ${L.refund} 루엔 returned`); }
     this.cdel = new CharDel({ db, live, gone: cid => this.ops.forget(cid) }); this.delT = setInterval(() => { try { this.cdel.sweep(); } catch (e) { console.error('[chardel]', e); } }, 60e3); this.delT.unref();
     this.origins = cfg.ORIGINS ? new Set(cfg.ORIGINS.split(',').map(s => s.trim())) : null;
@@ -83,7 +85,7 @@ class Api {
   bucket(map, key, rate, burst) { let b = map.get(key); if (!b) map.set(key, b = new Bucket(rate, burst, Date.now() / 1000)); return b.take(Date.now() / 1000); }
 
   // the given (base) skills of a character, learned the moment it is read: one who passed a skill's level before the skill became a given one has it at the next login
-  given(acc, c) { try { const d = JSON.parse(c.data); if (!d || typeof d !== 'object') return c.data; d.ch = d.ch || c.ch; if (!(d.lv >= 1)) d.lv = c.lv; const got = E.baseLearn(d).length, mst = Master.isMaster(acc) && Master.grant(d, d.ch), sw = E.clsOf(d.ch) === 'knight' && E.swordOnly(d); if (!got && !mst && !sw) return c.data; this.db.saveChar(acc, c.cid, d); return JSON.stringify(d); } catch (e) { return c.data; } }
+  given(acc, c) { try { const d = JSON.parse(c.data); if (!d || typeof d !== 'object') return c.data; d.ch = d.ch || c.ch; if (!(d.lv >= 1)) d.lv = c.lv; const d2 = Druid2.conv(d, d.ch, Druid2.prices(this.db.d)).any, got = E.baseLearn(d).length, mst = Master.isMaster(acc) && Master.grant(d, d.ch), sw = E.clsOf(d.ch) === 'knight' && E.swordOnly(d); if (!got && !mst && !sw && !d2) return c.data; if (d2) { d._sv = d._sv || { gs: 0 }; d._sv.gs = (d._sv.gs || 0) + 1; d.gs = d._sv.gs; } this.db.saveChar(acc, c.cid, d); return JSON.stringify(d); } catch (e) { return c.data; } }
   payload(id) { this.cdel.sweep();
     const a = this.db.account(id);
     return { acc: { id: a.id, srv: a.meta.srv || null, last: a.meta.last || null, cash: a.cash },
@@ -218,7 +220,7 @@ class Api {
   // a save from the client over the stored one: identity from the row, guarded fields clamped (or, if it is older than the
   // last op, taken from the stored copy outright)
   merge(prev, data, row, acc, cash) {
-    if (Master.isMaster(acc)) Master.grant(prev, row.ch); if (E.clsOf(row.ch) === 'knight') E.swordOnly(prev);   /* one that was already in the game when this became the owner's account: the stored copy is now newer, so the answer carries the skills and gear */
+    if (Master.isMaster(acc)) Master.grant(prev, row.ch); if (E.clsOf(row.ch) === 'knight') E.swordOnly(prev); if (E.jobOf(row.ch, prev.job) === 'd') data.st = Object.assign({}, Druid2.STATS);   /* one that was already in the game when this became the owner's account: the stored copy is now newer, so the answer carries the skills and gear */
     Object.assign(data, { acc, srv: row.srv, nm: row.nm, ch: row.ch }); delete data.cid;
     if (prev.mst) data.mst = prev.mst; else delete data.mst;
     prev._sv = prev._sv || { gs: 0 }; const stale = (+data.gs || 0) < (prev._sv.gs || 0);

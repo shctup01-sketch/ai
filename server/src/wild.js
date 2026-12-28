@@ -117,7 +117,7 @@ class Wild {
     if (m.dead) return; const now = this.now() / 1000; if (!pet || v > 0) p.actT = now;
     if (m.raid) {   /* one attacker (their summons with them) takes no more than c a second from a boss, four seconds' worth saved up at most: whatever the client claims, alone it is less than the boss heals */
       const c = m.raid.c; let b = m.rb.get(p.cid); if (!b) m.rb.set(p.cid, b = { v: c * 4, t: now, last: 0 }); b.v = Math.min(c * 4, b.v + (now - b.t) * c); b.t = now; v = Math.max(0, Math.min(Math.floor(v), Math.floor(b.v))); b.v -= v;
-      if (v > 0) { b.last = now; if (!m.cbT) { m.cbT = now; m.swT = now + 8; m.rT = 1; } m.lastT = now; } }
+      if (v > 0) { b.last = now; if (!m.cbT) { m.cbT = now; m.swT = now + 8; m.rT = 1; (this.fights || (this.fights = new Set())).add(m); } m.lastT = now; } }
     v = Math.max(0, Math.min(v, m.hp)); m.hp -= v; if (v > 0) m.fgT = now; m.by.set(p.cid, (m.by.get(p.cid) || 0) + v); m.mv++;
     const boss = m.T.boss || m.T.dragon; if (stun > 0) m.stun = Math.max(m.stun, Math.min(boss ? 1.5 : 5, stun)); if (slow > 0) m.slow = Math.max(m.slow, Math.min(8, slow)); if (root > 0) m.root = Math.max(m.root, Math.min(boss ? 1.5 : 6, root));
     if (chill > 0) { if (!(m.chill > 0)) m.mv++; m.chill = Math.max(m.chill || 0, Math.min(boss ? 5 : 10, chill)); }
@@ -126,6 +126,10 @@ class Wild {
     else { m.pcT = now + 3; if (m.st !== 'chase' || !m.tgt || m.tgt.dead || m.tgt.pet) { m.st = 'chase'; m.tgt = p; m.path = null; } } m.prov = now + 4;
     if (m.hp <= 0) this.kill(m);
   }
+  // healing counts for a boss's EXP as blows do: only what really came back, to one who has struck this boss, and no faster than one may strike it (c a second).
+  // The spoils and the top place go by damage alone
+  healed(p, q, v) { if (!this.fights || !this.fights.size) return; const now = this.now() / 1000; for (const m of this.fights) { if (m.dead || !m.cbT) { this.fights.delete(m); continue; } if (!m.rb.has(q.cid) || Math.hypot(m.x - q.x / 100, m.z - q.z / 100) > 40) continue;
+      const c = m.raid.c, H = m.hl || (m.hl = new Map()); let h = H.get(p.cid); if (!h) H.set(p.cid, h = { v: 0, b: c * 4, t: now }); h.b = Math.min(c * 4, h.b + (now - h.t) * c); h.t = now; const g = Math.min(v, h.b); h.b -= g; h.v += g; } }
   kill(m) {
     m.dead = 1; m.a = A.dead; m.aT = 0; m.deadT = 0; m.mv++; if (m.site && m.site.boss && this.onBossDown) this.onBossDown(m.type, this.now()); let best = null, bv = -1; for (const [cid, v] of m.by) if (v > bv) { bv = v; best = cid; }
     if (this.side && !m.raid && m.by.size > 1) {   /* a party's blows are one: the side that hurt it most, and in it the one who did the most */
@@ -133,7 +137,8 @@ class Wild {
       bv = -1; for (const [cid, v] of m.by) if (v > bv && this.side(cid) === top) { bv = v; best = cid; } }
     if (m.raid && best) {   /* a boss: everyone who did a fair part (a quarter of one's share among the recommended number) gets the kill's EXP; the spoils fall on the ground once, and the one who hurt it most (with their guild) may take them first (ops.js) */
       let tot = 0; for (const v of m.by.values()) tot += v; const need = tot / (m.raid.n * 4), kid = m.id + ':' + Math.round(this.now());
-      for (const [cid, v] of m.by) if (v >= need && v > 0) this.ticket(cid, { t: m.type, e: 0, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id, rd: 1, kid, top: best }); return; }
+      const part = new Map(m.by); if (m.hl) for (const [cid, h] of m.hl) part.set(cid, (part.get(cid) || 0) + h.v);   /* a healer's share: what they healed beside what they struck */
+      for (const [cid, v] of part) if (v >= need && v > 0) this.ticket(cid, { t: m.type, e: 0, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id, rd: 1, kid, top: best }); return; }
     if (best) this.ticket(best, { t: m.type, e: m.el ? 1 : 0, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id });
   }
   // a pet target counts while its owner is here and still has it out; when it goes, the monster turns on the owner
@@ -150,7 +155,7 @@ class Wild {
   // ---- a boss in a fight, once a second: it heals (rg a second - more than one attacker may take), after enr seconds it rages (three times the damage, twice the healing),
   // with fewer than min attackers in the last 12 s it is in wrath (2.5 times the damage, and it heals as fast as min players can hit at their cap: fewer than min never bring it down), and every 8 s it sweeps everyone within 7 m. Left alone for 30 s it is whole again
   raid(m, now, dt, out) { const rd = m.raid; if (!m.cbT) return;
-    if (now - m.lastT > 30 || (m.st === 'home' && now - m.lastT > FGT)) {   /* the one it was on going down does not end the fight the others are still in */ m.cbT = 0; m.rb.clear(); m.by.clear(); m.enr = 0; m.dm = rd.dm; m.hp = m.max; m.mv++; return; }
+    if (now - m.lastT > 30 || (m.st === 'home' && now - m.lastT > FGT)) {   /* the one it was on going down does not end the fight the others are still in */ m.cbT = 0; m.rb.clear(); m.hl = null; m.by.clear(); m.enr = 0; m.dm = rd.dm; m.hp = m.max; m.mv++; return; }
     if ((m.rT -= dt) > 0) return; m.rT += 1; let n = 0; for (const b of m.rb.values()) if (now - b.last < 12) n++;
     const enr = now - m.cbT > rd.enr ? 1 : 0; if (enr !== m.enr) { m.enr = enr; m.mv++; } m.lone = n < rd.min ? 1 : 0; m.dm = rd.dm * (m.lone ? 2.5 : 1) * (enr ? 3 : 1);
     if (m.hp < m.max) { m.hp = Math.min(m.max, m.hp + (m.lone ? Math.max(rd.rg * 1.5, rd.min * rd.c) : rd.rg) * (enr ? 2 : 1)); m.mv++; }

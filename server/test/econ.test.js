@@ -384,29 +384,29 @@ test('the book of forms: bought once, then the other body of the same class and 
   } finally { T.stop(); }
 });
 
-test('the druid is its own character: path fixed by the character, two-handers and bows, the ranger keeps to bows', async () => {
+test('the druid is its own character: path fixed by the character, the druid to staffs, the ranger to bows', async () => {
   const T = await boot();
   try {
     const mk = async (ch, nm) => { const cid = (await T.call('POST', '/api/char', { srv: 'draen', ch, nm, data: { job: ch[0] === 'd' ? 'r' : 'd' } }, T.tok)).j.cid; return { cid, get: async () => JSON.parse((await T.call('GET', '/api/me', null, T.tok)).j.chars.find(c => c.cid === cid).data) }; };
     const dr = await mk('druid_f', '숲지기'), ra = await mk('archer_m', '활잡이');
-    let d = await dr.get(); assert.equal(d.job, 'd'); assert.equal(d.eq.wpn.id, 'ax_wood'); assert.deepEqual(d.st, { str: 16, dex: 12, con: 16, int: 10, wis: 12, cha: 10 }); assert.ok(d.skl.n_heal); assert.ok(!d.skl.s1);
+    let d = await dr.get(); assert.equal(d.job, 'd'); assert.equal(d.eq.wpn.id, 'st_app'); assert.deepEqual(d.st, { str: 10, dex: 12, con: 14, int: 12, wis: 18, cha: 10 }); assert.ok(d.skl.n_heal && d.skl.n_thorn && d.skl.n_root && d.skl.n_wolf); assert.ok(!d.skl.s1);
     let r = await ra.get(); assert.equal(r.job, 'r'); assert.equal(r.eq.wpn.id, 'bw_app'); assert.ok(r.skl.s1); assert.ok(!r.skl.n_heal);
     // a save cannot switch the path either way
     await T.call('PUT', '/api/char/' + dr.cid, { data: Object.assign(d, { job: 'r' }) }, T.tok); assert.equal((await dr.get()).job, 'd');
     await T.call('PUT', '/api/char/' + ra.cid, { data: Object.assign(r, { job: 'd' }) }, T.tok); assert.equal((await ra.get()).job, 'r');
     assert.equal(E.clsOf('druid_m'), 'archer'); assert.equal(E.tagOf('druid_m'), 'druid'); assert.equal(E.jobOf('archer_f', 'd'), 'd');   // an old elf who took the druid path stays a druid
-    assert.ok(E.canWear(E.GD.IT.ax_wood, 'archer', 'd')); assert.ok(E.canWear(E.GD.IT.bw_app, 'archer', 'd')); assert.ok(!E.canWear(E.GD.IT.sw_app, 'archer', 'd')); assert.ok(!E.canWear(E.GD.IT.ax_wood, 'archer', 'r')); assert.ok(E.canWear(E.GD.IT.bw_app, 'archer', 'r'));
+    assert.ok(E.canWear(E.GD.IT.st_oak, 'archer', 'd')); assert.ok(!E.canWear(E.GD.IT.bw_app, 'archer', 'd')); assert.ok(!E.canWear(E.GD.IT.sw_app, 'archer', 'd')); assert.ok(!E.canWear(E.GD.IT.st_oak, 'archer', 'r')); assert.ok(E.canWear(E.GD.IT.st_oak, 'mage', null)); assert.ok(E.canWear(E.GD.IT.bw_app, 'archer', 'r'));
   } finally { T.stop(); }
 });
 
 test('a save with gear the class may not wear puts it back in the bag; an old archer that took the druid job is shown as a druid', () => {
-  const two = Object.keys(E.IT).find(k => E.IT[k].wt === 's2'), bow = Object.keys(E.IT).find(k => E.IT[k].wt === 'bow'), one = Object.keys(E.IT).find(k => E.IT[k].wt === 's1'), cnt = (d, id) => (d.bag || []).filter(b => b.id === id).length + Object.values(d.eq || {}).filter(e => e && e.id === id).length;
+  const two = Object.keys(E.IT).find(k => E.IT[k].wt === 'staff'), bow = Object.keys(E.IT).find(k => E.IT[k].wt === 'bow'), one = Object.keys(E.IT).find(k => E.IT[k].wt === 's1'), cnt = (d, id) => (d.bag || []).filter(b => b.id === id).length + Object.values(d.eq || {}).filter(e => e && e.id === id).length;
   const go = (ch, job, have, wear) => { const prev = E.fresh({ ch }, ch); prev._sv = { gs: 0 }; if (job) prev.job = job; prev.eq = {}; prev.bag = [{ id: have, en: 0 }]; const next = JSON.parse(JSON.stringify(prev)); next.bag = []; next.eq = { wpn: { id: wear, en: 0 } }; E.guard(prev, next, 0); return next; };
-  let n = go('archer_m', null, two, two); assert.ok(!n.eq.wpn, 'a ranger with a two-hander'); assert.equal(cnt(n, two), 1, 'kept, in the bag');
+  let n = go('archer_m', null, two, two); assert.ok(!n.eq.wpn, 'a ranger with a staff'); assert.equal(cnt(n, two), 1, 'kept, in the bag');
   n = go('druid_m', null, one, one); assert.ok(!n.eq.wpn, 'a druid with a one-handed sword'); assert.equal(cnt(n, one), 1);
-  n = go('knight_m', null, bow, bow); assert.ok(!n.eq.wpn); n = go('mage_f', null, two, two); assert.ok(!n.eq.wpn);
-  n = go('druid_m', null, two, two); assert.equal(n.eq.wpn.id, two); n = go('druid_f', null, bow, bow); assert.equal(n.eq.wpn.id, bow); n = go('archer_f', null, bow, bow); assert.equal(n.eq.wpn.id, bow);
-  n = go('archer_m', 'd', two, two); assert.equal(n.eq.wpn.id, two, 'an old archer on the druid path keeps the two-hander'); n = go('knight_m', null, two, two); assert.ok(!n.eq.wpn, 'a knight with a two-hander'); assert.equal(cnt(n, two), 1);
+  n = go('knight_m', null, bow, bow); assert.ok(!n.eq.wpn); n = go('mage_f', null, two, two); assert.equal(n.eq.wpn.id, two);
+  n = go('druid_m', null, two, two); assert.equal(n.eq.wpn.id, two); n = go('druid_f', null, bow, bow); assert.ok(!n.eq.wpn, 'a druid with a bow'); assert.equal(cnt(n, bow), 1); n = go('archer_f', null, bow, bow); assert.equal(n.eq.wpn.id, bow);
+  n = go('archer_m', 'd', two, two); assert.equal(n.eq.wpn.id, two, 'an old archer on the druid path holds a staff'); n = go('knight_m', null, two, two); assert.ok(!n.eq.wpn, 'a knight with a staff'); assert.equal(cnt(n, two), 1);
   assert.equal(E.tagOf('archer_m', 'd'), 'druid'); assert.equal(E.tagOf('archer_m', 'r'), 'archer'); assert.equal(E.tagOf('archer_m'), 'archer'); assert.equal(E.tagOf('druid_f', 'd'), 'druid'); assert.equal(E.tagOf('knight_m', 'd'), 'knight'); assert.equal(E.clsOf('archer_m'), 'archer');
 });
 
@@ -456,22 +456,22 @@ test('a knight holds one-handed swords only; what was in hand goes to the bag', 
   const T = E.GD.IT, two = Object.keys(T).filter(k => T[k].k === 'wpn' && T[k].wt !== 's1');
   assert.equal(Object.keys(T).filter(k => T[k].k === 'wpn' && E.canWear(T[k], 'knight', null)).length, 14);
   for (const k of two) assert.ok(!E.canWear(T[k], 'knight', null), k);
-  for (const k of ['gs_steel', 'ax_wood', 'sp_garg', 'mc_fire', 'mc_troll']) assert.ok(E.canWear(T[k], 'archer', 'd'), k);
+  for (const k of ['gs_steel', 'gs_oath', 'gs_giant', 'gs_obsid', 'ax_wood', 'ax_orc', 'sp_lizard', 'sp_garg', 'mc_fire', 'mc_troll']) assert.ok(!T[k], 'nobody could hold it any more: ' + k); assert.ok(!Object.values(T).some(o => /^(s2|ax2|mc1|mc2|sp2)$/.test(o.wt || '')));
   for (const k of Object.keys(T).filter(k => T[k].wt === 'dg')) for (const c of ['knight', 'archer', 'mage']) assert.ok(!E.canWear(T[k], c, null), k);
-  const a = { ch: 'knight_m', eq: { wpn: { id: 'gs_oath', en: 7 } }, bag: [{ id: 'sw_app', en: 3 }, { id: 'sw_dk', en: 1 }] };
-  assert.ok(E.swordOnly(a)); assert.deepEqual(a.eq.wpn, { id: 'sw_dk', en: 1 }); assert.ok(a.bag.some(b => b.id === 'gs_oath' && b.en === 7)); assert.equal(a.bag.length, 2); assert.ok(!E.swordOnly(a));
+  const a = { ch: 'knight_m', eq: { wpn: { id: 'st_silver', en: 7 } }, bag: [{ id: 'sw_app', en: 3 }, { id: 'sw_dk', en: 1 }] };
+  assert.ok(E.swordOnly(a)); assert.deepEqual(a.eq.wpn, { id: 'sw_dk', en: 1 }); assert.ok(a.bag.some(b => b.id === 'st_silver' && b.en === 7)); assert.equal(a.bag.length, 2); assert.ok(!E.swordOnly(a));
   const b = { ch: 'knight_f', eq: { wpn: { id: 'dg_app', en: 2 } }, bag: [] }; E.swordOnly(b); assert.deepEqual(b, { ch: 'knight_f', eq: { wpn: { id: 'sw_app', en: 0 } }, bag: [{ id: 'dg_app', en: 2 }] });
   const n = { ch: 'knight_f', eq: {}, bag: [] }; assert.ok(!E.swordOnly(n)); assert.ok(!n.eq.wpn);
 });
 
-test('over the wire: a knight who already held a two-hander gets it back in the bag at login, once, and a save cannot put it on again', async () => {
+test('over the wire: a knight who already held something else gets it back in the bag at login, once, and a save cannot put it on again', async () => {
   const { db, api, cid, stop } = await boot(), c = { cid };
   try {
     const d = JSON.parse(db.char(cid).data);
-    d.eq.wpn = { id: 'gs_oath', en: 5 }; db.saveChar('hero01', c.cid, d);
-    let g = JSON.parse(api.payload('hero01').chars[0].data); assert.equal(g.eq.wpn.id, 'sw_app'); assert.equal(g.bag.filter(b => b.id === 'gs_oath' && b.en === 5).length, 1);
-    g = JSON.parse(api.payload('hero01').chars[0].data); assert.equal(g.bag.filter(b => b.id === 'gs_oath').length, 1);
-    const n = JSON.parse(JSON.stringify(g)), i = n.bag.findIndex(b => b.id === 'gs_oath'), w = n.eq.wpn; n.eq.wpn = n.bag[i]; n.bag[i] = w;
-    const r = api.merge(JSON.parse(db.char(c.cid).data), n, db.char(c.cid), 'hero01'); assert.ok(r.fixed); assert.equal(r.d.eq.wpn.id, 'sw_app'); assert.equal(r.d.bag.filter(b => b.id === 'gs_oath').length, 1); assert.equal(r.d.bag.filter(b => b.id === 'sw_app').length, 0);
+    d.eq.wpn = { id: 'st_silver', en: 5 }; db.saveChar('hero01', c.cid, d);
+    let g = JSON.parse(api.payload('hero01').chars[0].data); assert.equal(g.eq.wpn.id, 'sw_app'); assert.equal(g.bag.filter(b => b.id === 'st_silver' && b.en === 5).length, 1);
+    g = JSON.parse(api.payload('hero01').chars[0].data); assert.equal(g.bag.filter(b => b.id === 'st_silver').length, 1);
+    const n = JSON.parse(JSON.stringify(g)), i = n.bag.findIndex(b => b.id === 'st_silver'), w = n.eq.wpn; n.eq.wpn = n.bag[i]; n.bag[i] = w;
+    const r = api.merge(JSON.parse(db.char(c.cid).data), n, db.char(c.cid), 'hero01'); assert.ok(r.fixed); assert.equal(r.d.eq.wpn.id, 'sw_app'); assert.equal(r.d.bag.filter(b => b.id === 'st_silver').length, 1); assert.equal(r.d.bag.filter(b => b.id === 'sw_app').length, 0);
   } finally { stop(); }
 });

@@ -12,7 +12,7 @@ const JEWEL = { cloak: 'ck_dk', neck: 'nk_shadow', ear: 'er_flame', belt: 'bl_ch
 const SET = {
   knight: { wpn: 'sw_dk', shield: 'sd_fsilver', helm: 'hm_fallen', armor: 'ar_fallen', shirt: 'sh_oath_s', gloves: 'gl_fallen', boots: 'bt_fallen' },
   archer: { wpn: 'bw_obsid', helm: 'hm_shadow', armor: 'ar_shadow', shirt: 'sh_oath_d', gloves: 'gl_archer', boots: 'bt_shadow' },
-  druid: { wpn: 'gs_obsid', helm: 'hm_shadow', armor: 'ar_shadow', shirt: 'sh_oath_s', gloves: 'gl_fsilver', boots: 'bt_shadow' },
+  druid: { wpn: 'st_obsid', helm: 'hm_shadow', armor: 'ar_shadow', shirt: 'sh_oath_s', gloves: 'gl_fsilver', boots: 'bt_shadow' },
   mage: { wpn: 'st_dark', helm: 'hm_witch', armor: 'ar_witch', shirt: 'sh_oath_i', gloves: 'gl_witch', boots: 'bt_lava', ring1: 'rg_frost', ring2: 'rg_frost' },
 };
 const EN = { wpn: 9, other: 7 };

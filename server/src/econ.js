@@ -113,7 +113,7 @@ function baseLearn(d) { const cls = clsOf(d.ch), got = []; d.skl = d.skl || {};
   for (const s of skOf(cls)) if ((s.src === 'base' || s.gift) && !d.skl[s.id] && (!s.job || s.job === d.job)) { d.skl[s.id] = 1; got.push(s.id); } return got; }
 // the pets out with the hero (keys of d.pets the client says are summoned) get as much EXP as the hero does, each for itself (the hero's own is not cut); full ones get none
 function petShare(d, v, out) {
-  const L = [...new Set(Array.isArray(out) ? out : [])].filter(k => d.pets && d.pets[k] && typeof d.pets[k] === 'object').slice(0, 3);
+  const L = [...new Set(Array.isArray(out) ? out : [])].filter(k => d.pets && d.pets[k] && typeof d.pets[k] === 'object').slice(0, 6);   /* as many as can be out at once (GD.PETCAP): with more than three, the rest used to get nothing */
   const pn = lv => PNEED[lv] || PNEED[PNEED.length - 1], full = st => int(st.lv) >= d.lv && num(st.exp) >= pn(int(st.lv)) - 1;
   const A = L.filter(k => !full(d.pets[k])); if (!A.length) return 0; const each = v;
   for (const k of A) { const st = d.pets[k]; st.lv = Math.max(1, int(st.lv)); st.exp = num(st.exp) + each;
@@ -131,7 +131,7 @@ function goldRoll(m, T, jack, gm, R) { gm = gm || 1; const Rr = T.boss && goldC(
   if (jack) jg = (jack >= 20 ? 150 + R() * 250 : 40 + R() * 160) * lm;
   g = g > 0 ? Math.round(Math.max(20, Math.min(g, mx))) : 0; jg = Math.round(Math.min(jg, mx - g)); return [g, jg]; }
 const GEARK = k => k[0] === '@' ? !['@s', '@z', '@e', '@b'].includes(k) : k !== '$' && IT[k] && !IT[k].st && IT[k].k !== 'use';
-function canWear(it, cls, job) { return it.k !== 'wpn' ? (!it.cls || it.cls.indexOf(cls[0]) >= 0) && (!it.dj || cls !== 'archer' || job === 'd') : cls === 'archer' ? (job === 'd' ? /^(bow|s2|ax2|mc1|mc2|sp2)$/ : /bow/).test(it.wt || '') : cls === 'mage' ? it.wt === 'staff' : it.wt === 's1'; }
+function canWear(it, cls, job) { return it.k !== 'wpn' ? (!it.cls || it.cls.indexOf(cls[0]) >= 0) && (!it.dj || cls !== 'archer' || job === 'd') : cls === 'archer' ? it.wt === (job === 'd' ? 'staff' : 'bow') : cls === 'mage' ? it.wt === 'staff' : it.wt === 's1'; }
 // a knight holding anything but a one-handed sword: it goes to the bag (even a full one) and the best sword carried, or a plain one, takes its place; the same as the client
 const swordOnly = d => { const w = d.eq && d.eq.wpn; if (!w || !IT[w.id] || IT[w.id].wt === 's1') return false; if (!Array.isArray(d.bag)) d.bag = []; d.bag.push(w); let j = -1; d.bag.forEach((b, i) => { if (b && IT[b.id] && IT[b.id].wt === 's1' && (j < 0 || IT[b.id].sv > IT[d.bag[j].id].sv)) j = i; }); d.eq.wpn = j < 0 ? { id: 'sw_app', en: 0 } : d.bag.splice(j, 1)[0]; return true; };
 // 우두머리는 전용 표(BOSSDROP), 그 밖은 DROP. 여섯째 칸이 있는 줄은 주간 몫(명품 L · 스킬북 B · 강화 주문서 Z D):
@@ -165,4 +165,10 @@ function fresh(data, ch) {
   return d;
 }
 
-module.exports = { dunOf, baseLearn, GD, IT, MT, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP, items, have, take, give, gkey, ikey, bagN, bagUsed, cGet, cSet, guard, gainExp, cbm, expMul, goldRoll, loot, canWear, swordOnly, fresh, clsOf, tagOf, jobOf, num, int, need, LV_CAP, DAY };
+// 주문력 of a druid by what is saved (as the client's stats()): WIS over 18, every 2 one more; the staff and its enchant; gear and sets. INT on gear counts as WIS for a druid
+function spOf(d) { let wis = 0, sp = 0, add = 0; const sets = {}, put = o => { if (o) { sp += int(o.sp); wis += int(o.wis) + int(o.int) + 2 * int(o.all); } };
+  for (const s in d.eq || {}) { const e = d.eq[s], it = e && IT[e.id]; if (!it) continue; put(it.op); if (it.k === 'wpn' && it.wt === 'staff') add += int(it.add) + Math.max(0, int(e.en)); if (it.set) sets[it.set] = (sets[it.set] || 0) + 1; }
+  for (const s in sets) { const S = (GD.SETS || {})[s]; if (S && sets[s] >= S.n) put(S.o); } for (const id in d.bss || {}) if (d.bss[id] > 0 && IT[id]) put(IT[id].op);
+  return Math.max(0, Math.floor((Math.min(40, Math.min(18, int((d.st || {}).wis) || 18) + wis) - 18) / 2)) + add + sp; }
+
+module.exports = { spOf, dunOf, baseLearn, GD, IT, MT, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP, items, have, take, give, gkey, ikey, bagN, bagUsed, cGet, cSet, guard, gainExp, cbm, expMul, goldRoll, loot, canWear, swordOnly, fresh, clsOf, tagOf, jobOf, num, int, need, LV_CAP, DAY };
