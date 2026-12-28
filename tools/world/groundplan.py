@@ -26,6 +26,16 @@ def dist(h, w, at, pts, closed=False):       # metres to a line; inside a closed
     return np.where(c, -d, d) if closed else d
 
 
+def away(on, r=24):                          # metres from every point to the nearest one that is on (r at most)
+    f = np.where(on, 0, r * r).astype(np.float32); g = f.copy()
+    for ax in (1, 0):
+        for k in range(1, r):
+            for d in (k, -k):
+                q = np.full_like(f, r * r); a = [slice(None)] * 2; b = [slice(None)] * 2; a[ax] = slice(k, None) if d > 0 else slice(None, -k); b[ax] = slice(None, -k) if d > 0 else slice(k, None); q[tuple(a)] = f[tuple(b)]; np.minimum(g, q + k * k, g)
+        f = g.copy()
+    return np.sqrt(np.minimum(g, r * r))
+
+
 def slow(v, seed, at):                       # no step of the chain in less than 2 to 5 m: what rises faster is held back from its lower side
     h, w = v.shape; s = 1 / (2 + 3 * noise(h, w, 9, seed + 90, 2, at)); v = v.copy()
     for _ in range(24):
@@ -47,9 +57,10 @@ def plan(C, w, h, at):
     v += 1.9 * S(0.70, 0.80, N(4.5, 5, 1)) * S(0.45, 0.6, N(40, 6, 2)) - 1.7 * S(0.72, 0.82, N(4, 7, 1)) * S(0.5, 0.62, N(35, 8, 2))      # here and there a small bare spot, or a tuft that held on
     r = N(6, 9, 3) - 0.5; wet = np.zeros((h, w))
     for o in C.get('숲', []): d = np.hypot(np.mgrid[0:h, 0:w][1] + at[0] - o['x'], np.mgrid[0:h, 0:w][0] + at[1] - o['z']); k = S(o['반지름'] * 1.15, o['반지름'] * 0.5, d + 3 * r); v = v * (1 - k) + k * (1.4 + 1.2 * r)
-    for o in C.get('물', []): d = dist(h, w, at, o['점'], o.get('닫힘', 1)); k = S(14, 5, d + 7 * r); v = v * (1 - k) + k * (0.1 + 1.1 * r); wet = np.maximum(wet, S(9, 1, d + 4 * r))
-    for o in C.get('벼랑', []): d = dist(h, w, at, o['점']); k = S(9, 3, d + 5 * r); v = v * (1 - k) + k * np.maximum(v, 1.7 + 1.5 * r); wet = np.maximum(wet, 0.8 * S(6, 1, d + 3 * r))
-    for o in C.get('빈터', []): d = np.hypot(np.mgrid[0:h, 0:w][1] + at[0] - o['x'], np.mgrid[0:h, 0:w][0] + at[1] - o['z']); v = np.maximum(v, o.get('닳음', 3.2) - 3.2 * S(o['반지름'] * 0.7, o['반지름'] * 0.7 + 11, d + 6 * r))
+    pic = lambda n: [away(np.pad(C['지형 그림'][n], e, mode='edge') > 0.5)] if n in C.get('지형 그림', {}) else []
+    for d in [dist(h, w, at, o['점'], o.get('닫힘', 1)) for o in C.get('물', [])] + pic('물'): k = S(14, 5, d + 7 * r); v = v * (1 - k) + k * (0.1 + 1.1 * r); wet = np.maximum(wet, S(9, 1, d + 4 * r))
+    for d in [dist(h, w, at, o['점']) for o in C.get('벼랑', [])] + pic('벼랑'): k = S(9, 3, d + 5 * r); v = v * (1 - k) + k * np.maximum(v, 1.7 + 1.5 * r); wet = np.maximum(wet, 0.8 * S(6, 1, d + 3 * r))
+    for o in C.get('빈터', []): d = np.hypot(np.mgrid[0:h, 0:w][1] + at[0] - o['x'], np.mgrid[0:h, 0:w][0] + at[1] - o['z']); v = np.maximum(v, o.get('닳음', 3.2) - 1.9 * S(28, 45, o['반지름']) * S(0.46, 0.62, 0.65 * N(17, 14, 2) + 0.35 * N(5, 15, 2)) - 3.2 * S(o['반지름'] * 0.7, o['반지름'] * 0.7 + 11, d + 6 * r))      # a wide one is not bare all over: one floor alone shows its 25 m tile
     for o in C.get('길', []): d = dist(h, w, at, o['점']); hw = o.get('폭', 4) / 2; f = 6 + 9 * N(30, 10, 2); v = np.maximum(v, o.get('닳음', 3.3) - 3.4 * S(hw, hw + f, d + 2.4 * r))
     lum = 1 + C.get('빛깔', 1) * (0.30 * (N(85, 11, 2) - 0.5) + 0.16 * (N(42, 12, 2) - 0.5)); lum = lum * (1 - 0.24 * wet); warm = 0.10 * C.get('빛깔', 1) * (N(70, 13, 2) - 0.5)
     return slow(np.clip(v, -0.6, 3.4), sd, at)[e:-e, e:-e], np.dstack([lum * (1 + warm), lum, lum * (1 - warm)])[e:-e, e:-e]
