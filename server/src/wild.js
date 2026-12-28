@@ -27,6 +27,9 @@ const MDB = GD.MDB || {}, DB_CD = GD.DB_CD || 12;
 // the monsters of the hunting grounds that fill up faster when crowded: those the old quests asked for, kept as they were when the quests went (the tests hold the count)
 const CROWD_T = new Set(('young boar gspider w06 w07 w08 w09 w10 w12 w13 w14 w15 w17 w18 w19 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39 w40 w41 w42 w43 w44 w45 w46 w47 w48 w49 w50 w51 w52 w53 w54 w55 w56 w57 w58 w59 w60 w61 w62 w63 w64 w65 w66 w67 w68 w69 w70 '
   + 'x_bandit_grunt x_bandit_nomad x_poacher x_ratman x_beetle_war x_plague_mutant x_plague_maw x_bull_iron x_pirate_red x_pirate_deck x_thug_harbor x_bone_sailor x_bone_deck x_bone_mate x_shell_azure x_croc_swamp x_turtle_rock x_shell_conch x_shell_claw x_golem_iron x_jackal_guard x_hound_magma').split(' ').filter(t => MT[t]));
+// what a debuff makes a body look like, one bit each, as the client's AF. LKC: those only the attacker's client knows - the kind of a stun (frozen in ice) or of what holds it by the feet
+// (a trap, roots; neither: chains), and LKD, what it counts itself: fire, poison, bleeding
+const LK = { stun: 1, slow: 2, root: 4, burn: 8, poison: 16, bleed: 32, ice: 64, trap: 128, curse: 256, vine: 512 }, LKD = [LK.burn, LK.poison, LK.bleed], LKC = LK.burn | LK.poison | LK.bleed | LK.ice | LK.trap | LK.vine;
 class Wild {
   // T: Terrain · opts: { R (random), now (ms clock), ticket(cid, kill) }
   constructor(T, o = {}) {
@@ -113,21 +116,25 @@ class Wild {
   // ---- a player's hit (already bounded by the caller): takes HP, wakes the monster on them; at 0 the top damage dealer gets the kill
   // pet: the summon that struck (its owner gets the credit); it draws the monster unless the owner hit it in the last 3 s (pcAggro)
   // chill: frozen stiff (the archer's ice arrow) - moves and strikes at a fifth of its speed for that long. pull: [x, z] where a chain drags it to (the knight's chain)
-  hurt(p, m, v, stun, slow, pet, root, chill, pull) {
+  // lk: what the attacker says clings to it that the counts here do not tell (LKC), sec: how long the fire, the poison or the bleeding will go on. A look for the others' screens, nothing else
+  hurt(p, m, v, stun, slow, pet, root, chill, pull, lk, sec) {
     if (m.dead) return; const now = this.now() / 1000; if (!pet || v > 0) p.actT = now;
     if (m.raid) {   /* one attacker (their summons with them) takes no more than c a second from a boss, four seconds' worth saved up at most: whatever the client claims, alone it is less than the boss heals */
       const c = m.raid.c; let b = m.rb.get(p.cid); if (!b) m.rb.set(p.cid, b = { v: c * 4, t: now, last: 0 }); b.v = Math.min(c * 4, b.v + (now - b.t) * c); b.t = now; v = Math.max(0, Math.min(Math.floor(v), Math.floor(b.v))); b.v -= v;
       if (v > 0) { b.last = now; if (!m.cbT) { m.cbT = now; m.swT = now + 8; m.rT = 1; } m.lastT = now; } }
     v = Math.max(0, Math.min(v, m.hp)); m.hp -= v; if (v > 0) m.fgT = now; m.by.set(p.cid, (m.by.get(p.cid) || 0) + v); m.mv++;
     const boss = m.T.boss || m.T.dragon; if (stun > 0) m.stun = Math.max(m.stun, Math.min(boss ? 1.5 : 5, stun)); if (slow > 0) m.slow = Math.max(m.slow, Math.min(8, slow)); if (root > 0) m.root = Math.max(m.root, Math.min(boss ? 1.5 : 6, root));
+    if (slow > 0.3) m.lkW = 1; if (lk > 0) { lk &= LKC; if (stun > 0) m.lkS = lk & LK.ice; if (root > 0) m.lkR = lk & (LK.trap | LK.vine); for (const b of LKD) if (lk & b && sec > 0) (m.lkD || (m.lkD = {}))[b] = now + Math.min(6, sec) + 0.15; } else { if (stun > 0) m.lkS = 0; if (root > 0) m.lkR = 0; } m.lk = this.look(m, now);
     if (chill > 0) { if (!(m.chill > 0)) m.mv++; m.chill = Math.max(m.chill || 0, Math.min(boss ? 5 : 10, chill)); }
     if (pull && !boss && Number.isFinite(pull[0]) && Number.isFinite(pull[1]) && Math.hypot(pull[0] - p.x / 100, pull[1] - p.z / 100) <= Math.hypot(m.x - p.x / 100, m.z - p.z / 100) + 0.5 && Math.hypot(pull[0] - m.x, pull[1] - m.z) <= 11.5 && !this.T.blocked(pull[0], pull[1], Math.min(m.r, 0.3)) && (!this.T.clearLine || this.T.clearLine(m.x, m.z, pull[0], pull[1], Math.min(m.r, 0.3))))   /* toward the puller, no farther than the chain, over open ground all the way */ { m.x = pull[0]; m.z = pull[1]; m.path = null; m.wt = null; if (m.st === 'wander') m.st = 'idle'; }
     if (pet) { if (m.st !== 'chase' || !m.tgt || m.tgt.dead || (!m.tgt.pet && now > m.pcT)) { m.st = 'chase'; m.tgt = pet; m.path = null; } }
     else { m.pcT = now + 3; if (m.st !== 'chase' || !m.tgt || m.tgt.dead || m.tgt.pet) { m.st = 'chase'; m.tgt = p; m.path = null; } } m.prov = now + 4;
     if (m.hp <= 0) this.kill(m);
   }
+  // what a monster is seen to suffer from, as bits (LK): its own counts, and what was said of them
+  look(m, now) { let b = 0; if (m.stun > 0) b |= LK.stun | (m.lkS | 0); if (m.slow > 0) { if (m.lkW) b |= LK.slow; } else m.lkW = 0; if (m.root > 0) b |= LK.root | (m.lkR | 0); if (m.lkD) { let n = 0; for (const k of LKD) if (m.lkD[k] > now) { b |= k; n++; } if (!n) m.lkD = null; } return b; }
   kill(m) {
-    m.dead = 1; m.a = A.dead; m.aT = 0; m.deadT = 0; m.mv++; if (m.site && m.site.boss && this.onBossDown) this.onBossDown(m.type, this.now()); let best = null, bv = -1; for (const [cid, v] of m.by) if (v > bv) { bv = v; best = cid; }
+    m.dead = 1; m.lk = 0; m.lkD = null; m.a = A.dead; m.aT = 0; m.deadT = 0; m.mv++; if (m.site && m.site.boss && this.onBossDown) this.onBossDown(m.type, this.now()); let best = null, bv = -1; for (const [cid, v] of m.by) if (v > bv) { bv = v; best = cid; }
     if (this.side && !m.raid && m.by.size > 1) {   /* a party's blows are one: the side that hurt it most, and in it the one who did the most */
       const S = new Map(); for (const [cid, v] of m.by) { const k = this.side(cid); S.set(k, (S.get(k) || 0) + v); } let top = this.side(best); for (const [k, v] of S) if (v > S.get(top)) top = k;
       bv = -1; for (const [cid, v] of m.by) if (v > bv && this.side(cid) === top) { bv = v; best = cid; } }
@@ -166,7 +173,7 @@ class Wild {
       // a calm monster nobody is near heals, and after a while goes (it comes back when someone comes)
       const calm = m.st !== 'chase'; if (dn > SF.FAR && calm) { if (m.hp < m.max && now - (m.fgT || 0) <= FGT) ; else if (m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * 0.05 * dt); else { m.awayT += dt; if (m.awayT > SF.AWAY && !m.T.elite) { m.site.mob = null; this.mobs.delete(m.id); this.fsl.push(m.sl); m.gone = 1; continue; } } } else m.awayT = 0;
       if (dn > WAKE) continue;
-      m.aT += dt; m.cool = Math.max(0, m.cool - dt); if (m.stun > 0) m.stun -= dt; if (m.slow > 0) m.slow -= dt; if (m.root > 0) m.root -= dt; if (m.chill > 0) { m.chill -= dt; if (!(m.chill > 0)) m.mv++; }
+      m.aT += dt; m.cool = Math.max(0, m.cool - dt); if (m.stun > 0) m.stun -= dt; if (m.slow > 0) m.slow -= dt; if (m.root > 0) m.root -= dt; if (m.chill > 0) { m.chill -= dt; if (!(m.chill > 0)) m.mv++; } if (m.lk) { const b = this.look(m, now); if (b !== m.lk) { m.lk = b; m.mv++; } }
       const Tt = m.T; let Q = this.tgtOf(m, ps);
       // first attackers see a player within 1.5x their aggro range, from farther (2x + 4 m) one who is moving and in plain sight
       /* each player's own choice (det): 1 = every monster notices them, 2 = none does (bosses always do), 0 = the monster's own nature */
@@ -221,11 +228,11 @@ class Wild {
     }
     return out;
   }
-  // the monsters a player is shown, as rows: [id, type, x cm, z cm, dir, anim, hp, max, flags (1 elite, 2 comes in seeking, 4 frozen stiff, 8 after somebody)]
-  row(m) { return [m.id, m.type, Math.round(m.x * 100), Math.round(m.z * 100), m.d, this.code(m), Math.ceil(m.hp), m.max, (m.el ? 1 : 0) | (m.seek ? 2 : 0) | (m.chill > 0 ? 4 : 0) | (m.st === 'chase' ? 8 : 0)]; }
+  // the monsters a player is shown, as rows: [id, type, x cm, z cm, dir, anim, hp, max, flags (1 elite, 2 comes in seeking, 4 frozen stiff, 8 after somebody, from 16 on: LK)]
+  row(m) { return [m.id, m.type, Math.round(m.x * 100), Math.round(m.z * 100), m.d, this.code(m), Math.ceil(m.hp), m.max, (m.el ? 1 : 0) | (m.seek ? 2 : 0) | (m.chill > 0 ? 4 : 0) | (m.st === 'chase' ? 8 : 0) | (m.lk | 0) << 4]; }
   near(p) { const px = p.x / 100, pz = p.z / 100, L = [], C = 32; let g = this.mg;
     if (!g) { g = this.mg = new Map(); for (const m of this.mobs.values()) { const k = Math.floor(m.x / C) * 65536 + Math.floor(m.z / C); let c = g.get(k); if (!c) g.set(k, c = []); c.push(m); } }   /* built once a tick, used by every player */
     const i0 = Math.floor((px - VIEW) / C), i1 = Math.floor((px + VIEW) / C), j0 = Math.floor((pz - VIEW - 12) / C), j1 = Math.floor((pz + VIEW + 12) / C);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = g.get(i * 65536 + j); if (c) for (const m of c) if (!m.gone && Math.abs(m.x - px) < VIEW && Math.abs(m.z - pz) < VIEW + 12) L.push(m); } return L; }
 }
-module.exports = { Wild, sfH, sfRich, A, AV, mrEv, dbChance };
+module.exports = { Wild, sfH, sfRich, A, AV, mrEv, dbChance, LK };

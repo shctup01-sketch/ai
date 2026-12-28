@@ -13,7 +13,7 @@
 //   ping {c}                                                 cnt  {n}   pong {c}   err {c}   bye {c}
 const { encode, decode } = require('./codec');
 const { Bucket } = require('./ratelimit');
-const { Wild } = require('./wild'), { BossState } = require('./bossstate');
+const { Wild, LK } = require('./wild'), { BossState } = require('./bossstate');
 const { Terrain } = require('./terrain');
 const PVP = require('./pvp');
 const { Party } = require('./party');
@@ -43,6 +43,7 @@ const CCX = (() => { const D = E.GD.SKD || {}, o = {}, f = (c, id, C) => { const
   f('archer', 'a_trap', { root: 3, n: 1, w: 63, one: 1 }); f('archer', 'a_frost', { stun: 2.5, slow: 4, n: 12, w: 23 });
   f('mage', 'm_frost', { slow: 3, n: 2, w: 4 }); f('mage', 'm_prison', { stun: 2.5, n: 30, w: 4 }); f('mage', 'm_judge', { stun: 0.5, n: 8, w: 4 }); f('mage', 'm_chain', { stun: 0.15, n: 8, w: 3 });
   f('mage', 'm_tornado', { slow: 0.6, n: 80, w: 5 }); f('mage', 'm_hole', { slow: 0.25, n: 400, w: 9 }); f('mage', 'm_blizzard', { slow: 1, n: 200, w: 7 }); return o; })();
+const DBT = 11;                  // s, the longest a monster's debuff holds a player (the curse: 10), and a moment for the way
 const DMG_RATE = 0.25, DMG_BANK = 10;   /* damage a second on all monsters together = a quarter of the one-hit bound (B); ten seconds of it may be saved up */
 const ONE_RATE = 0.3, ONE_BANK = 1.5;   /* on any ONE monster: 0.3 B a second (a fair weapon with every buff deals 0.1~0.25 B), 1.5 B saved up for a skill's big blow */
 /* the savings kept per monster (mob.pb: player -> [left, when]) fill up in ONE_BANK / ONE_RATE = 5 s without a blow, whoever it is; only such full ones are let go - a new one would say the same.
@@ -75,7 +76,7 @@ function nearest(L, p, n, ps) { const x = p.x, z = p.z, N = L.length; let big = 
 // the rows of a snapshot, as text (the same as JSON.stringify of [id, name, look, x, z, dir, anim], [id, x, z, dir, anim] and [id, x, z, dir, anim, hp]), kept until they change
 function rowA(q) { if (q.jAv !== q.av || q.jAm !== q.mv) { q.jAv = q.av; q.jAm = q.mv; if (q.jPv !== q.av) { q.jPv = q.av; q.jP = q.id + ',' + JSON.stringify(q.nm) + ',' + JSON.stringify(q.ap); } q.jA = '[' + q.jP + ',' + q.x + ',' + q.z + ',' + q.d + ',' + q.a + ']'; } return q.jA; }
 function rowU(q) { if (q.jUm !== q.mv) { q.jUm = q.mv; q.jU = '[' + q.id + ',' + q.x + ',' + q.z + ',' + q.d + ',' + q.a + ']'; } return q.jU; }
-function rowM(m, W, tk) { if (m.jT !== tk) { m.jT = tk; m.jM = '[' + m.id + ',' + Math.round(m.x * 100) + ',' + Math.round(m.z * 100) + ',' + m.d + ',' + W.code(m) + ',' + Math.ceil(m.hp) + (m.st === 'chase' ? (m.chill > 0 ? ',1,1]' : ',0,1]') : m.chill > 0 ? ',1]' : ']'); } return m.jM; }   /* 7th: frozen stiff, only while it is */
+function rowM(m, W, tk) { if (m.jT !== tk) { m.jT = tk; m.jM = '[' + m.id + ',' + Math.round(m.x * 100) + ',' + Math.round(m.z * 100) + ',' + m.d + ',' + W.code(m) + ',' + Math.ceil(m.hp) + (m.lk ? (m.chill > 0 ? ',1,' : ',0,') + (m.st === 'chase' ? '1,' : '0,') + m.lk + ']' : m.st === 'chase' ? (m.chill > 0 ? ',1,1]' : ',0,1]') : m.chill > 0 ? ',1]' : ']'); } return m.jM; }   /* 7th: frozen stiff, only while it is; 9th: what else clings to it (LK), only while something does */
 
 class Realm {
   constructor(id, wild) { this.id = id; this.ps = new Map(); this.grid = new Map(); this.wild = wild; }
@@ -176,7 +177,7 @@ class Live {
     if (m.t === 'det') { p.det = this.detOf(this.db.char(p.cid), m.v); return; }
     if (m.t === 'ap') { const a = cleanAp(m, p.ap.lk); if (a.mo !== (p.morS || '')) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* a new shape: look at what the server saved, never at what the client says */
       if (a.fm && !(p.fmS && p.fmS.has(a.fm))) { if (now - (p.fmT || 0) >= 2) { p.fmT = now; const row = this.db.char(p.cid); if (row) this.capSet(p, row); } if (!(p.fmS && p.fmS.has(a.fm))) a.fm = ''; }   /* a druid's shape is shown only with the skill learned and a two-handed weapon saved in hand */
-      a.mo = p.morS || ''; a.pk = p.pk | 0; if (p.px) a.px = 1; p.ap = a; p.av++; return; }
+      a.mo = p.morS || ''; a.pk = p.pk | 0; if (p.px) a.px = 1; if (p.af) a.af = p.af; p.ap = a; p.av++; return; }
     if (m.t === 'vw') { const x = num(m.x, 1e6), z = num(m.z, 1e6); if (x != null && z != null) { p.vwx = Math.max(3000, x); p.vwz = Math.max(3000, z); } return; }   /* cm, half extents */
     if (m.t === 'chat') return this.chat(p, m, now);
     if (m.t === 'h') return this.hits(p, m, now);
@@ -191,6 +192,7 @@ class Live {
       if (!p.skB) p.skB = new Bucket(3, 6, now); if (!p.skB.take(now)) return; if (Math.abs(x - p.x) > 3000 || Math.abs(z - p.z) > 3000) return;
       this.cast(p, SKNET[k], now, x / 100, z / 100); p.cs = [k, Math.round(x), Math.round(z)]; p.csT = this.tk + 1; return; }
     if (m.t === 'df') return this.defs(p, m);
+    if (m.t === 'af') return this.afSet(p, m.b | 0, now);
   }
   // ---- moves. The server's ground is the client's cell for cell (src/terrain.js), so:
   //  - a walk (under 20 m) may not end in or cross ground that is blocked;
@@ -226,12 +228,15 @@ class Live {
   // safe ground: on the first map the towns' own safe boxes (shared rules, as the client), elsewhere a town or castle zone of the world map
   inTown(x, z) { const T = this.terrain; if (!T) return false; if (T.inOld && T.inOld(x, z, 0)) return R.inSafe(x, z, T.town.yaw, T.town.ws); const zn = T.zoneAt(x, z); return !!(zn && (zn.k === 1 || zn.k === 2)); }
   nearTown(x, z) { if (!this.terrain) return true; for (const t of this.terrain.world.towns || []) if (Math.hypot(t.p[0] - x, t.p[1] - z) < 140) return true; return false; }
+  // a monster's debuff on a player, for the others to see (ap.af: LK). The client says which it feels (one shut in stopped time feels none; it may end early): of those, the ones a
+  // monster here really put on it, and no longer than such a one can last (DBT)
+  afSet(p, b, now) { let v = 0; p.afT = 0; if (b && p.afG && !p.dead) for (const k in p.afG) if (b & k && p.afG[k] > now) { v |= +k; p.afT = Math.max(p.afT, p.afG[k]); } if (v === (p.af | 0)) return; p.af = v; if (p.ap) { if (v) p.ap.af = v; else delete p.ap.af; p.av++; } }
   // a player's defence as their client works it out (AC, evasion, damage reduction, MR), kept inside what their level allows
   defs(p, m) { const lv = p.cap ? p.lvS : 1, n = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v || 0)));
     p.def = { lv, ac: n(m.ac, -(20 + lv * 2), 10), ev: n(m.ev, 0, 18 + lv / 3), dr: n(m.dr, 0, 6 + lv / 2), mr: n(m.mr, 0, 50 + lv) }; }
   // hits on monsters: [[id, damage, stun s, slow s], ...]. Each must reach (18 m), be within the player's hit size, and the
   // player's rate of hits; the monster's HP is the server's
-  // [id, damage, stun s, slow s, pet index (-1: the player), root s, chill s, pull x cm, pull z cm]; a pet's blow is measured from the pet, which stays near its owner
+  // [id, damage, stun s, slow s, pet index (-1: the player), root s, chill s, pull x cm, pull z cm, what clings to it (LK: only a look), for how many s]; a pet's blow is measured from the pet, which stays near its owner
   // The two skills that do more than damage (the knight's chain: a pull; the ranger's frost arrow: frozen stiff) leave a ticket when they are cast:
   // the right class, the skill learned (checked by the caller), its own cooldown over, and MP for it by the server's own count (a pool that fills as fast as
   // potions and rest can at most). Only a hit that comes with a live ticket may pull or freeze, once - any other hit asking for it is an ordinary hit.
@@ -268,7 +273,7 @@ class Live {
       let st = Math.min(5, +h[2] || 0), sl = Math.min(8, +h[3] || 0), ro = Math.min(6, +h[5] || 0); if (!(st > (mob.stun || 0) + 0.05)) st = 0; if (!(sl > (mob.slow || 0) + 0.05)) sl = 0; if (!(ro > (mob.root || 0) + 0.05)) ro = 0;
       if (!pet && p.prS) p.prB = Math.min(2, (p.prB == null ? 1 : p.prB) + p.prS.c * 3);
       if (st > 0 || sl > 0 || ro > 0) { if (pet) { st = p.jobS === 'd' && p.skl && p.skl.has('n_bear') ? Math.min(st, 1.5) : 0; sl = ro = 0; } else { const a = this.cc(p, now, { stun: st > 0, slow: sl > 0, root: ro > 0 }, mob); st = Math.min(st, a.stun); sl = Math.min(sl, a.slow); ro = Math.min(ro, a.root); } }
-      W.hurt(p, mob, v, st, sl, pet, ro, chill, pull); }
+      W.hurt(p, mob, v, st, sl, pet, ro, chill, pull, h[9] | 0, +h[10] || 0); }
   }
   // the player's summons: [[index, x cm, z cm], ...] — those not listed are gone (fallen or sent away). Within 40 m of their owner
   // Only a druid has them, and no more than the summoning skills learned. Each has HP by the server's count (the most a summon of the owner's level can have,
@@ -391,8 +396,9 @@ class Live {
       for (const p of ps) if ((p.id + this.tk) % 50 === 0) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* each player once every 5 s, spread over the ticks instead of everyone in one */
       const now = Date.now() / 1000;
       for (const [q, mob, v, k] of r.wild.tick(0.1, ps)) { if (q.pet) { this.send(q.own, { t: 'mh', id: mob.id, v, k, pt: q.i }); this.petHurt(q, v, now); continue; }
-        if (k[0] === 'd' && k[1] === 'b' && k[2] === ':') { this.send(q, { t: 'db', id: mob.id, k: k.slice(3), lv: mob.lv }); continue; }   /* a debuff that took: the client shows and runs it */
+        if (k[0] === 'd' && k[1] === 'b' && k[2] === ':') { const b = LK[k.slice(3)] | 0; (q.afG || (q.afG = {}))[b] = now + DBT; this.send(q, { t: 'db', id: mob.id, k: k.slice(3), lv: mob.lv }); continue; }   /* a debuff that took: the client shows and runs it */
         this.send(q, { t: 'mh', id: mob.id, v, k }); if (q.hpE != null && !q.down) q.hpE -= v; }
+      for (const p of ps) if (p.af && (p.dead || now > p.afT)) this.afSet(p, 0, now);
       for (const p of ps) if (!p.down && !p.dead && p.hpE != null && p.hpE <= 0 && now - (p.hpT || 0) > 1.5) this.down(p); }
     for (const r of this.realms.values()) { const now = this.tk; for (const p of r.ps.values()) {
       let vis = r.near(p, VIEW_X, VIEW_Z);
