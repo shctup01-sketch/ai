@@ -5347,7 +5347,24 @@ function ghostHero(HO) { const sb = shapeBox(), r = KA[P.anim].r, im = sb ? sb[0
 // ---- atmosphere: glints on the river, drifting cloud shadows, warm light motes ----
 let CLOUD = null, MOTE = null, camDt = 0.016;
 let CEL = null, CX = null, CPAT = null, GRV = 0, MIST = null, WISP = null; const WSP = [];
-function drawClouds() { if (WORLD && (under() && !inMkt() || dunLit())) { if (CEL && CEL.style.display !== 'none') CEL.style.display = 'none'; return; }
+// Mist by region: a region of world.json may carry "fog" (tools/world/LIGHT.md): a tone over the ground and up to three sheets of mist, each a grey picture laid wide over the land and drifting its own way.
+// The sheets are always pictures, never made up here; a sheet without one is not drawn. A region without "fog" looks as it always did
+const FOGZ = { on: 0, w: new Map(), im: {}, px: NaN, pz: NaN };
+function fgOf(q) { const l = q && q.fog; if (!l || typeof l !== 'object') return null; if (l.z) return l.z;
+  const num = (v, a, b, d) => typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : d, col = (v, d) => Array.isArray(v) && v.length > 2 ? [0, 1, 2].map(i => Math.round(num(v[i], 0, 255, d[i]))) : d, two = v => Array.isArray(v) ? v : [];
+  const t = Array.isArray(l.tone) && l.tone.length > 3 ? num(l.tone[3], 0, 0.8, 0) : 0;
+  return l.z = { tone: t ? `rgba(${col(l.tone, [0, 0, 0])},${t})` : '', mote: num(l.mote, 0, 1, 1), wisp: num(l.wisp, 0, 1, 0),
+    lay: (Array.isArray(l.lay) ? l.lay : []).filter(e => e && /^[\w-]+\.(webp|png)$/.test(e.im)).slice(0, 3).map(e => { const m = two(e.m), v = two(e.v); return { im: e.im, w: num(m[0], 8, 1024, 64), h: num(m[1], 8, 1024, 64), vx: num(v[0], -5, 5, 0), vz: num(v[1], -5, 5, 0), a: num(e.a, 0, 1, 0.4), col: col(e.col, [176, 190, 196]) }; }) }; }
+// a sheet's picture in its colour (white: thick, black: none), ready to be laid in a repeating pattern; null until it is here
+function fgPat(e) { const k = e.im + e.col, o = FOGZ.im[k]; if (o) return o.p ? o : null; const q = FOGZ.im[k] = { p: null, w: 0, h: 0 }, im = new Image();
+  im.onload = () => { try { const w = q.w = Math.min(512, im.naturalWidth), h = q.h = Math.min(512, im.naturalHeight), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h);
+    const I = x.getImageData(0, 0, w, h), d = I.data; for (let i = 0; i < d.length; i += 4) { d[i + 3] = d[i + 1] * d[i + 3] / 255; d[i] = e.col[0]; d[i + 1] = e.col[1]; d[i + 2] = e.col[2]; } x.putImageData(I, 0, 0); q.p = x.createPattern(c, 'repeat'); } catch (er) {} };
+  blobImg(im, 'world/' + e.im); return null; }
+// x draws in world px; ox, oy, W, H: the piece of the world on it. A sheet is laid from the corner of its own repeat nearest that piece, so far-off dungeons lose no fineness
+function fgDraw(x, ox, oy, W, H) { for (const [q, w] of FOGZ.w) if (q) { if (q.tone) { x.globalAlpha = w; x.fillStyle = q.tone; x.fillRect(ox, oy, W, H); }
+  for (const e of q.lay) { const o = fgPat(e); if (!o) continue; const pw = e.w * PPM, ph = e.h * PPM * SP, back = (v, p) => v - ((v % p) + p) % p, dx = clock * e.vx * PPM, dy = clock * e.vz * PPM * SP;
+    o.p.setTransform(new DOMMatrix().translate(back(ox - dx, pw) + dx, back(oy - dy, ph) + dy).scale(pw / o.w, ph / o.h)); x.globalAlpha = w * e.a; x.fillStyle = o.p; x.fillRect(ox, oy, W, H); } } }
+function drawClouds() { const dun = !!WORLD && (under() && !inMkt() || dunLit()), fog = zMix(FOGZ, WORLD ? fgOf(ZN) : null); if (dun && !fog) { if (CEL && CEL.style.display !== 'none') CEL.style.display = 'none'; return; }
   if (!CLOUD) { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); for (let i = 0; i < 18; i++) { const px = Math.random() * 256, py = Math.random() * 256, r = 25 + Math.random() * 45; for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { const gr = x.createRadialGradient(px + ox, py + oy, 0, px + ox, py + oy, r); gr.addColorStop(0, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(px + ox - r, py + oy - r, r * 2, r * 2); } } CLOUD = c; }
   // the drifting cloud shadows are a blended full-screen layer: dropped only on 낮음
   // painted at an eighth of the world's pixels on its own canvas that the compositor scales up and slides with the camera: the same soft shadows without a full-screen blend on the game canvas (that pass alone cost phones about half their frame rate)
@@ -5356,29 +5373,31 @@ function drawClouds() { if (WORLD && (under() && !inMkt() || dunLit())) { if (CE
       if (el.width !== mw || el.height !== mh) { el.width = mw; el.height = mh; el.k = ''; CX = el.getContext('2d'); CPAT = CX.createPattern(CLOUD, 'repeat'); }
       if (el.sc !== SC || el.style.display === 'none') { el.sc = SC; el.style.width = (mw * D * SC) + 'px'; el.style.height = (mh * D * SC) + 'px'; el.style.display = 'block'; }
       el.style.transform = `translate(${((ox - cam.x) * SC).toFixed(2)}px,${((oy - cam.y) * SC).toFixed(2)}px)`;
-      GRV += ((ZN && ZN.n === '망자의 묘지' ? 1 : 0) - GRV) * Math.min(1, camDt * 0.9);
+      if (!dun) GRV += ((ZN && ZN.n === '망자의 묘지' && !ZN.fog ? 1 : 0) - GRV) * Math.min(1, camDt * 0.9);
       /* the shadows drift slowly: repainted every other frame (the layer still slides with the camera every frame) */
       const ck = ox + ',' + oy; if (el.k !== ck || !(fno & 1)) { el.k = ck;
       const x = CX; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, mw, mh); x.setTransform(1 / D, 0, 0, 1 / D, -ox / D, -oy / D); x.imageSmoothingEnabled = true;
-      CPAT.setTransform(new DOMMatrix().translate(clock * 6, clock * 2.5).scale(3.2)); x.globalAlpha = 0.32; x.fillStyle = CPAT; x.fillRect(ox, oy, mw * D, mh * D);
+      if (!dun) { CPAT.setTransform(new DOMMatrix().translate(clock * 6, clock * 2.5).scale(3.2)); x.globalAlpha = 0.32; x.fillStyle = CPAT; x.fillRect(ox, oy, mw * D, mh * D); }
       /* the graveyard: a cold gloom over the ground and two sheets of pale mist crawling across it at different speeds */
-      if (GRV > 0.01) { if (!MIST) { const c = document.createElement('canvas'); c.width = c.height = 256; const q = c.getContext('2d'); for (let i = 0; i < 26; i++) { const px = Math.random() * 256, py = Math.random() * 256, r = 18 + Math.random() * 50; for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) { const gr = q.createRadialGradient(px + dx, py + dy, 0, px + dx, py + dy, r); gr.addColorStop(0, 'rgba(176,190,196,.42)'); gr.addColorStop(0.5, 'rgba(170,186,194,.16)'); gr.addColorStop(1, 'rgba(170,186,194,0)'); q.fillStyle = gr; q.fillRect(px + dx - r, py + dy - r, r * 2, r * 2); } } MIST = c; }
+      if (GRV > 0.01 && !dun) { if (!MIST) { const c = document.createElement('canvas'); c.width = c.height = 256; const q = c.getContext('2d'); for (let i = 0; i < 26; i++) { const px = Math.random() * 256, py = Math.random() * 256, r = 18 + Math.random() * 50; for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) { const gr = q.createRadialGradient(px + dx, py + dy, 0, px + dx, py + dy, r); gr.addColorStop(0, 'rgba(176,190,196,.42)'); gr.addColorStop(0.5, 'rgba(170,186,194,.16)'); gr.addColorStop(1, 'rgba(170,186,194,0)'); q.fillStyle = gr; q.fillRect(px + dx - r, py + dy - r, r * 2, r * 2); } } MIST = c; }
         if (CX.mp == null) CX.mp = CX.createPattern(MIST, 'repeat');
         x.globalAlpha = 0.27 * GRV; x.fillStyle = "#060d16"; x.fillRect(ox, oy, mw * D, mh * D);
         CX.mp.setTransform(new DOMMatrix().translate(-clock * 9, clock * 1.6).scale(4.4, 2.6)); x.globalAlpha = 0.4 * GRV; x.fillStyle = CX.mp; x.fillRect(ox, oy, mw * D, mh * D);
         CX.mp.setTransform(new DOMMatrix().translate(clock * 5 + 300, -clock * 2.4 + 140).scale(2.7, 1.5)); x.globalAlpha = 0.27 * GRV; x.fillRect(ox, oy, mw * D, mh * D); }
+      if (fog) fgDraw(x, ox, oy, mw * D, mh * D);
       x.globalAlpha = 1; }
       } }
-  // sun motes
+  // sun motes, and the soul lights of a graveyard: as much of each as the regions round here want
+  let mo = 1 - GRV, wk = dun ? 0 : GRV; if (fog) for (const [q, w] of FOGZ.w) if (q) { mo -= w * (1 - q.mote); wk = Math.max(wk, w * q.wisp); } if (dun) mo = 0; mo = Math.max(0, mo); if (dun && wk <= 0.02) return;
   g.save(); g.globalCompositeOperation = 'lighter';
   if (!MOTE) MOTE = snap(32, 32, x => { const gr = x.createRadialGradient(16, 16, 0, 16, 16, 11.7); gr.addColorStop(0, 'rgba(255,240,190,1)'); gr.addColorStop(1, 'rgba(255,240,190,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); }); g.imageSmoothingEnabled = true;
-  const dayA = WORLD ? 1 - nightK(tod()) : 1; if (dayA > 0.02) for (let i = 0; i < 26; i++) { const sd = i * 97.13, x = cam.x + ((sd * 13.7 + clock * (4 + i % 5)) % (VW + 40)) - 20, y = cam.y + ((sd * 7.3 - clock * (2 + i % 3) + Math.sin(clock * 0.7 + i) * 6) % (VH + 40) + VH + 40) % (VH + 40) - 20, a = 0.18 + 0.14 * Math.sin(clock * 1.3 + i * 2.1);
-    g.globalAlpha = a * dayA * (1 - GRV); g.drawImage(MOTE, x - 3, y - 3, 6, 6); }
+  const dayA = WORLD ? 1 - nightK(tod()) : 1; if (dayA > 0.02 && !dun) for (let i = 0; i < 26; i++) { const sd = i * 97.13, x = cam.x + ((sd * 13.7 + clock * (4 + i % 5)) % (VW + 40)) - 20, y = cam.y + ((sd * 7.3 - clock * (2 + i % 3) + Math.sin(clock * 0.7 + i) * 6) % (VH + 40) + VH + 40) % (VH + 40) - 20, a = 0.18 + 0.14 * Math.sin(clock * 1.3 + i * 2.1);
+    g.globalAlpha = a * dayA * mo; g.drawImage(MOTE, x - 3, y - 3, 6, 6); }
   /* soul lights over the graves: a few pale green flames that wander, swell and gutter out */
-  if (GRV > 0.02) { if (!WISP) WISP = snap(32, 32, x => { const gr = x.createRadialGradient(16, 16, 0, 16, 16, 15); gr.addColorStop(0, 'rgba(215,255,235,1)'); gr.addColorStop(0.22, 'rgba(120,240,190,.55)'); gr.addColorStop(1, 'rgba(60,200,150,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); });
+  if (wk > 0.02) { if (!WISP) WISP = snap(32, 32, x => { const gr = x.createRadialGradient(16, 16, 0, 16, 16, 15); gr.addColorStop(0, 'rgba(215,255,235,1)'); gr.addColorStop(0.22, 'rgba(120,240,190,.55)'); gr.addColorStop(1, 'rgba(60,200,150,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); });
     for (let i = 0; i < 9; i++) { let w = WSP[i]; if (!w || clock > w.t + w.L || w.x < cam.x - 60 || w.x > cam.x + VW + 60 || w.y < cam.y - 60 || w.y > cam.y + VH + 60) w = WSP[i] = { x: cam.x + Math.random() * VW, y: cam.y + Math.random() * VH, t: w ? clock : clock - Math.random() * 8, L: 7 + Math.random() * 7 };
       const ph = (clock - w.t) / w.L, a = Math.sin(Math.min(1, Math.max(0, ph)) * Math.PI), wx = w.x + Math.sin(clock * 0.5 + i * 1.7) * 9, wy = w.y - ph * 16 + Math.sin(clock * 0.8 + i * 2) * 3, r = 5 + a * 3 + Math.sin(clock * 6 + i) * 0.8;
-      g.globalAlpha = a * a * 0.75 * GRV; g.drawImage(WISP, wx - r, wy - r, r * 2, r * 2); } }
+      g.globalAlpha = a * a * 0.75 * wk; g.drawImage(WISP, wx - r, wy - r, r * 2, r * 2); } }
   g.globalAlpha = 1; g.imageSmoothingEnabled = false;
   g.restore();
 }
@@ -6499,13 +6518,14 @@ function lzPic(n) { let e = LZ.im[n]; if (e) return e.d ? e : null; e = LZ.im[n]
 function lzCv(blend) { const c = document.createElement('canvas'); c.style.cssText = 'pointer-events:none;display:none;transform-origin:0 0;will-change:transform;mix-blend-mode:' + blend; $('vig').before(c); return c; }
 function lzPut(c, on, D, mw, mh, tf) { if (!c) return; if (!on) { if (c.style.display !== 'none') c.style.display = 'none'; return; }
   const k = D + ',' + mw + ',' + mh + ',' + SC; if (c.k !== k || c.style.display === 'none') { c.k = k; c.style.width = (mw * D * SC) + 'px'; c.style.height = (mh * D * SC) + 'px'; c.style.display = 'block'; } c.style.transform = tf; }
-function drawLight() {
-  const z = WORLD ? lzOf(ZN) : null, far = !(Math.abs(P.x - LZ.px) + Math.abs(P.z - LZ.pz) < 40), W = LZ.w; LZ.px = P.x; LZ.pz = P.z; if (!z && !LZ.on) return;
-  /* walking over a border the light changes within a second and a half; after a teleport at once */
+// S.w: how much each region's own (light, mist; null: a region without any) counts just now. Walking over a border it changes within a second and a half, after a teleport at once. 0: nothing to show
+function zMix(S, z) { const far = !(Math.abs(P.x - S.px) + Math.abs(P.z - S.pz) < 40), W = S.w; S.px = P.x; S.pz = P.z; if (!z && !S.on) return 0;
   if (far) W.clear(); else if (!W.size) W.set(null, 1);
   let rest = 0; for (const [q, v] of W) if (q !== z) { const u = v - camDt / 1.5; if (u > 0.004) { W.set(q, u); rest += u; } else W.delete(q); } W.set(z, 1 - Math.min(1, rest));
-  if (!z && W.size === 1) { LZ.on = 0; W.clear(); lzPut(LZ.el, 0); lzPut(LZ.eb, 0); return; }
-  LZ.on = 1; const hi = UI.pc && !lowFx(), D = hi ? 12 : 18, ox = Math.floor(cam.x / D) * D - 2 * D, oy = Math.floor(cam.y / D) * D - 2 * D, mw = Math.ceil(VW / D) + 5, mh = Math.ceil(VH / D) + 5, n = mw * mh, tf = `translate(${((ox - cam.x) * SC).toFixed(2)}px,${((oy - cam.y) * SC).toFixed(2)}px)`;
+  if (!z && W.size === 1) { W.clear(); return S.on = 0; } return S.on = 1; }
+function drawLight() {
+  const was = LZ.on, W = LZ.w; if (!zMix(LZ, WORLD ? lzOf(ZN) : null)) { if (was) { lzPut(LZ.el, 0); lzPut(LZ.eb, 0); } return; }
+  const hi = UI.pc && !lowFx(), D = hi ? 12 : 18, ox = Math.floor(cam.x / D) * D - 2 * D, oy = Math.floor(cam.y / D) * D - 2 * D, mw = Math.ceil(VW / D) + 5, mh = Math.ceil(VH / D) + 5, n = mw * mh, tf = `translate(${((ox - cam.x) * SC).toFixed(2)}px,${((oy - cam.y) * SC).toFixed(2)}px)`;
   if (!LZ.el) { LZ.el = lzCv('multiply'); LZ.x = LZ.el.getContext('2d'); } if (hi && !LZ.eb) { LZ.eb = lzCv('color-dodge'); LZ.xb = LZ.eb.getContext('2d'); }
   const key = ox + ',' + oy + ',' + mw + ',' + mh + ',' + hi; if (LZ.k === key && fno % (hi ? 2 : 3)) { lzPut(LZ.el, 1, D, mw, mh, tf); lzPut(LZ.eb, hi && LZ.br, D, mw, mh, tf); return; } LZ.k = key;
   if (!LZ.f || LZ.f.length !== n * 3) { LZ.f = new Float32Array(n * 3); LZ.m = new Float32Array(n); } const f = LZ.f, M = LZ.m; f.fill(0); M.fill(0);
@@ -6872,7 +6892,7 @@ const ZONES = [
   { n: '하르벤 외곽', sub: '들짐승 출몰', mu: 'field', gr: 'grass', w: 0.7, b: 0.5, t: () => true } ];
 let ZN = ZONES[0], zbT = 0;
 function zoneTick() { let zn; if (!WORLD || inOld(P.x, P.z, 0)) { const [x, z] = T2(P.x, P.z); zn = ZONES.find(o => o.t(x, z)); }
-  else { const Q = wZone(P.x, P.z); if (!Q) return; zn = Q.zo || (Q.zo = { n: Q.n || '험한 산', sub: Q.k === 1 ? '안전 지역 · 마을' : Q.k === 2 ? '안전 지역 · 성' : Q.k === 4 ? `던전 · Lv.${Q.lv}~${Q.lv + 4}` : Q.k === 3 ? '길 없는 산' : `사냥터 · Lv.${Q.lv}~${Q.lv + 4}`, safe: Q.k === 1 || Q.k === 2 ? 1 : 0, mu: Q.k === 1 || Q.k === 2 ? 'town' : Q.k === 4 || Q.lv >= 31 ? 'danger' : 'field', gr: 'grass', w: 0.6, b: 0.4, light: Q.light, dun: Q.k === 4 ? 1 : 0 }); }
+  else { const Q = wZone(P.x, P.z); if (!Q) return; zn = Q.zo || (Q.zo = { n: Q.n || '험한 산', sub: Q.k === 1 ? '안전 지역 · 마을' : Q.k === 2 ? '안전 지역 · 성' : Q.k === 4 ? `던전 · Lv.${Q.lv}~${Q.lv + 4}` : Q.k === 3 ? '길 없는 산' : `사냥터 · Lv.${Q.lv}~${Q.lv + 4}`, safe: Q.k === 1 || Q.k === 2 ? 1 : 0, mu: Q.k === 1 || Q.k === 2 ? 'town' : Q.k === 4 || Q.lv >= 31 ? 'danger' : 'field', gr: 'grass', w: 0.6, b: 0.4, light: Q.light, fog: Q.fog, dun: Q.k === 4 ? 1 : 0 }); }
   if (zn === ZN) return; ZN = zn; SND.mood(zn.mu || 'field', zn.n); const e = $('zban'); e.querySelector('b').textContent = zn.n; const i = e.querySelector('i'); i.textContent = zn.sub; i.className = zn.safe ? 'safe' : 'war'; e.classList.add('on'); clearTimeout(zbT); zbT = setTimeout(() => e.classList.remove('on'), 2600);
   const zt = $('zoneT'); zt.querySelector('em').textContent = zn.n; zt.classList.toggle('war', !zn.safe); log(`${zn.n}에 들어섰습니다.${zn.safe ? '' : ' (전투 지역)'}`); }
 // ---- training: damage meter while hitting scarecrows ----
