@@ -7,7 +7,7 @@ const { IT, MT, QD, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP } = E;
 const { int, num } = E, CNT = E.GD.CNT;
 
 const HPR = lv => 12 * (30 + 6 * lv);            // monster HP a hero may put down per second, generous (area spells, pets)
-const PVP = require('./pvp');
+const PVP = require('./pvp'), PX = require('./pixie');
 const DROP_LIFE = 300e3, ROLLED = 1800e3, PRIO = 30e3, PICK_R = 6, { bossAt } = require('./bosstime');
 // a token bucket kept inside the character's server-only state
 function bucket(sv, k, rate, burst, cost, now) { const b = sv[k] || (sv[k] = { v: burst, t: now }); b.v = Math.min(burst, b.v + (now - b.t) / 1000 * rate); b.t = now; if (b.v < cost) return false; b.v -= cost; return true; }
@@ -113,7 +113,7 @@ class Ops {
   op_sell(d, a) {
     const c = String(a.c || ''); let id, b = null, max;
     if (c.startsWith('c_')) { id = c.slice(2); if (!CNT[id]) return { err: 'bad_cell' }; max = E.cGet(d, id); }
-    else { b = (d.bag || [])[int(c.slice(1))]; if (!b || !IT[b.id] || (a.id && a.id !== b.id)) return { err: 'bad_cell' }; id = b.id; max = IT[id].st ? int(b.n) || 1 : 1; }
+    else { b = (d.bag || [])[int(+c.slice(1))]; if (!b || !IT[b.id] || (a.id && a.id !== b.id)) return { err: 'bad_cell' }; id = b.id; max = IT[id].st ? int(b.n) || 1 : 1; }
     const n = int(a.n) ? Math.min(int(a.n), max) : max, it = IT[id]; if (n <= 0) return { err: 'none' };
     if (b) { if (int(b.n) > n) b.n = int(b.n) - n; else d.bag.splice(d.bag.indexOf(b), 1); } else E.cSet(d, id, max - n);
     const g = a.sell ? int(it.sv) * n : 0; d.gold = int(d.gold) + g; return { r: { id, n, gold: g } };
@@ -135,6 +135,9 @@ class Ops {
     if (int(d.gold) < fee) return { err: 'gold' }; if (!r.slice(4).every(([id, n]) => E.have(d, id) >= n)) return { err: 'mats' };
     for (const [id, n] of r.slice(4)) E.take(d, id, n); d.gold = int(d.gold) - fee; E.give(d, r[2], 1); return { r: { id: r[2], fee } };
   }
+
+  // ---- 빛나는 픽시요정: let out, or back in the bag (pixie.js). The life that has passed was taken off before this (api.js)
+  op_pixie(d, a, ctx) { if (!ctx.pos) return { err: 'net' }; return PX.set(d, a.on ? 1 : 0); }
 
   // ---- the blessed teleport scroll: places remembered where the server itself sees the hero standing (never coordinates from the client).
   //   A dungeon takes part only for one who carries its magic compass: to remember a place in it, to use the scroll in it, to go into it

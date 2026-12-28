@@ -24,7 +24,7 @@ async function boot(cfg) {
 
 test('a new character starts from the server state, not the one sent', async () => {
   const T = await boot();
-  try { const d = await T.get(); assert.equal(d.lv, 1); assert.equal(d.gold, 300); assert.equal(d.bag.length, 0); assert.equal(d.eq.wpn.id, 'sw_app'); assert.ok(d.skl.s1); }
+  try { const d = await T.get(); assert.equal(d.lv, 1); assert.equal(d.gold, 300); assert.deepEqual(d.bag, [{ id: 'pixie', n: 1 }]); assert.equal(d.eq.wpn.id, 'sw_app'); assert.ok(d.skl.s1); }
   finally { T.stop(); }
 });
 
@@ -492,4 +492,12 @@ test('over the wire: a knight who already held a two-hander gets it back in the 
     const n = JSON.parse(JSON.stringify(g)), i = n.bag.findIndex(b => b.id === 'gs_oath'), w = n.eq.wpn; n.eq.wpn = n.bag[i]; n.bag[i] = w;
     const r = api.merge(JSON.parse(db.char(c.cid).data), n, db.char(c.cid), 'hero01'); assert.ok(r.fixed); assert.equal(r.d.eq.wpn.id, 'sw_app'); assert.equal(r.d.bag.filter(b => b.id === 'gs_oath').length, 1); assert.equal(r.d.bag.filter(b => b.id === 'sw_app').length, 0);
   } finally { stop(); }
+});
+
+test('the cell of the bag that was pointed at is the one sold (it used to be the first, whichever was asked for)', async () => {
+  const T = await boot();
+  try { const d = await T.get(); d.bag = [{ id: 'sw_orc', en: 7 }, { id: 'tp_home', n: 3 }, { id: 'tp_rand', n: 5 }]; T.db.saveChar('hero01', T.cid, d);
+    const r = await T.op('sell', { c: 'b2', n: 2, sell: 1 }); assert.equal(r.j.r.id, 'tp_rand'); assert.deepEqual((await T.get()).bag, [{ id: 'sw_orc', en: 7 }, { id: 'tp_home', n: 3 }, { id: 'tp_rand', n: 3 }]);
+    assert.equal((await T.op('sell', { c: 'b9', n: 1, sell: 1 })).j.err, 'bad_cell'); }
+  finally { T.stop(); }
 });

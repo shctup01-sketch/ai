@@ -94,7 +94,7 @@ class Guild {
   op_gput(d, a, ctx) {
     const x = this.mine(ctx.cid); if (!x) return { err: 'no_guild' }; const { g } = x, W = g.wh, c = String(a.c || ''); let id, n, obj = null;
     if (c.startsWith('c_')) { id = c.slice(2); if (!E.GD.CNT[id]) return { err: 'bad_cell' }; n = E.cGet(d, id); }
-    else { const b = (d.bag || [])[int(c.slice(1))]; if (!b || !IT[b.id] || (a.id && a.id !== b.id)) return { err: 'bad_cell' }; id = b.id; n = IT[id].st ? int(b.n) || 1 : 1; if (!IT[id].st) obj = b; }
+    else { const b = (d.bag || [])[int(+c.slice(1))]; if (!b || !IT[b.id] || (a.id && a.id !== b.id)) return { err: 'bad_cell' }; id = b.id; n = IT[id].st ? int(b.n) || 1 : 1; if (!IT[id].st) obj = b; }
     if (!n) return { err: 'none' }; const slot = IT[id].st && W.find(o => o.id === id && o.by === ctx.cid);   /* a pile for each who put it there */ if (!slot && W.length >= GPERK(g.lv).wh) return { err: 'wh_full' };
     if (obj) { d.bag.splice(d.bag.indexOf(obj), 1); const o = Object.assign({}, obj); delete o.tw; o.by = ctx.cid; W.push(o); }
     else { if (E.GD.CNT[id]) E.cSet(d, id, 0); else E.take(d, id, n); if (slot) slot.n = (int(slot.n) || 1) + n; else W.push({ id, n, by: ctx.cid }); }
