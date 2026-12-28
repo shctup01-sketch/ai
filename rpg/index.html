@@ -1306,7 +1306,7 @@ body.pc #game { cursor: default; }
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=387"></script>
+<script src="audio.js?v=389"></script>
 <script>
 (() => {
 'use strict';
@@ -1315,7 +1315,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 388;
+const CELL = 80, AX = 40, AY = 60, V = 389;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -4688,7 +4688,7 @@ const MORF = { w27: ['전사', 1], x_bandit_grunt: ['전사', 1], w36: ['전사'
   x_poacher: ['궁수', 1], w30: ['궁수', 15], w37: ['궁수', 25], w58: ['술사', 1], w44: ['술사', 15], w64: ['술사', 20], x_succubus: ['술사', 25], w67: ['술사', 30], x_gorgon_queen: ['술사', 35], w68: ['술사', 40] };
 const morOf = () => (detOk() && S.mor && MORF[S.mor] && MT[S.mor] && MOB[MT[S.mor].spr] ? S.mor : '');
 const DETN = ['원래대로', '모든 몬스터가 나를 감지', '모든 몬스터가 나를 감지 안 함'];
-const MATN = ['soil', 'grass', 'sand', 'rock', 'cobble', 'flag', 'dark', 'water', 'lava', 'snow', 'farm', 'swamp', 'ice', 'litter', 'salt', 'cave', 'dcrypt', 'dtower', 'dprison', 'plaza'];
+const MATN = ['soil', 'grass', 'sand', 'rock', 'cobble', 'flag', 'dark', 'water', 'lava', 'snow', 'farm', 'swamp', 'ice', 'litter', 'salt', 'cave', 'dcrypt', 'dtower', 'dprison'];
 const inOld = (x, z, m) => { const X = (x + z) * C45, Z = (z - x) * C45; return X > -182 + m && X < 179.2 - m && Z > -165.2 + m && Z < 173.6 - m; };
 const under = () => P.x > 6000;   // dungeon floors lie far to the east of the continent
 let WPR = null;
@@ -4897,11 +4897,17 @@ function query(x0, x1, y0, y1, zmin, opaque) { stamp++; const out = [];
 /* by depth, then by place in the map. Short lists (nearly all are) are put in order where they stand: the built-in sort copies each one, thirty times a frame in a crowd */
 const zqCmp = (a, b) => a.z - b.z || a.q - b.q;
 function zqSort(L) { const n = L.length; if (n > 40) return L.sort(zqCmp); for (let i = 1; i < n; i++) { const o = L[i]; let j = i - 1; while (j >= 0 && zqCmp(L[j], o) > 0) { L[j + 1] = L[j]; j--; } L[j + 1] = o; } return L; }
+// 드라엔 시장의 바닥: 되풀이되는 무늬 대신 광장 전체를 통째로 찍은 그림 (world/k_i_j.webp, 한 장에 25 x 25 m). 자리는 WORLD.mkt.gt (tools/market2)
+let GTS = null;
+function gtEach(wx0, wy0, wx1, wy1, f) { const G = WORLD.mkt && WORLD.mkt.gt; if (!G) return; const w = G.w * PPM, h = G.h * PPM * SP, x0 = sx(G.x), y0 = sy(G.z), i0 = Math.max(0, Math.floor((wx0 - x0) / w)), i1 = Math.floor((wx1 - x0) / w), j0 = Math.max(0, Math.floor((wy0 - y0) / h)), j1 = Math.floor((wy1 - y0) / h); if (i1 < 0 || j1 < 0 || i0 > 63 || j0 > 63) return;
+  if (!GTS) GTS = new Set(G.t.map(t => t[0] + '_' + t[1])); for (let j = j0; j <= Math.min(63, j1); j++) for (let i = i0; i <= Math.min(63, i1); i++) if (GTS.has(i + '_' + j)) f(gtImg(i + '_' + j), x0 + i * w, y0 + j * h, w, h); }
+function gtImg(q) { const k = 'k' + q, u = `world/k_${q}.webp`; let im = TILES[k]; if (!im) im = TILES[k] = getImg(u, 1); else if (!im.rdy && !AHEAD) hurry(u); im.u = clock; return im.rdy ? bmOf(im) : null; }
+function wMktGround(x, wx0, wy0, wx1, wy1) { let ok = true; const e = 0.5 / K; gtEach(wx0, wy0, wx1, wy1, (im, X, Y, w, h) => { if (!im) { ok = false; return; } x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(im, X - e, Y - e, w + 2 * e, h + 2 * e); }); return ok; }
 function* chunkGen(ci, cj, c) { const cv = c.cv, x = cv.getContext('2d'), S2 = CS + PAD * 2, seq = ARR; let ok = true;
   const long = () => performance.now() - CSTEP > 2;   /* a step ends after 12 pictures or 2 ms, whichever is first: twelve big ones (houses, trees) took a frame of their own */
   const F = { k: K, x: PAD - ci * CS, y: PAD - cj * CS }, wx0 = (ci * CS - PAD) / K, wy0 = (cj * CS - PAD) / K, wx1 = ((ci + 1) * CS + PAD) / K, wy1 = ((cj + 1) * CS + PAD) / K, T = MAP.tiles.T;   // a margin past the edges, so edge pixels sample the art as the screen would
   x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.fillStyle = WORLD ? (wx0 > sx(6000) ? '#000' : '#224e68') : '#1d2a12'; x.fillRect(0, 0, S2, S2); x.setTransform(K, 0, 0, K, PAD - ci * CS, PAD - cj * CS);
-  if (WORLD) { c.nb = !wBlksIn(wx0, wy0, wx1, wy1); if (oldCov(wx0, wy0, wx1, wy1) ? c.nb : !(yield* wGroundG(x, ci, cj, wx0, wy0, wx1, wy1))) ok = false; if (wx1 > 0 && wx0 < MAP.W && wy1 > 0 && wy0 < MAP.H) { if (!wOldTiles(x, ci, cj, wx0, wy0, wx1, wy1)) ok = false; yield; }
+  if (WORLD) { c.nb = !wBlksIn(wx0, wy0, wx1, wy1); if (oldCov(wx0, wy0, wx1, wy1) ? c.nb : !(yield* wGroundG(x, ci, cj, wx0, wy0, wx1, wy1))) ok = false; if (!wMktGround(x, wx0, wy0, wx1, wy1)) ok = false; if (wx1 > 0 && wx0 < MAP.W && wy1 > 0 && wy0 < MAP.H) { if (!wOldTiles(x, ci, cj, wx0, wy0, wx1, wy1)) ok = false; yield; }
     x.imageSmoothingEnabled = false; stamp++; const G = []; wQuery(G, wx0, wx1, wy0, wy1, -2e9, 1); G.sort((a, b) => a.gk - b.gk || a.z - b.z || a.q - b.q); x.setTransform(1, 0, 0, 1, 0, 0); let n = 0; for (const it of G) { if (!drawSp(it, x, 0, F)) ok = false; if (++n % 12 === 0 || long()) yield; } yield; }   // shadows, then the low things lying on the ground
   else { x.imageSmoothingEnabled = false; for (const [tx, ty] of MAP.tiles.list) { const X = tx * T, Y = ty * T; if (X + T < wx0 || X > wx1 || Y + T < wy0 || Y > wy1) continue; const im = tileImg(tx, ty); if (im) tileAt(x, im, X, Y, T); else ok = false; } }
   x.imageSmoothingEnabled = false; x.setTransform(1, 0, 0, 1, 0, 0); const Q = query(wx0, wx1, wy0, wy1, -1e9); { let n = 0; for (const it of Q) { if (!drawSp(it, x, 0, F)) ok = false; if (++n % 10 === 0 || long()) { yield; x.imageSmoothingEnabled = false; } } } yield;
@@ -4940,6 +4946,7 @@ function chunkArt(ci, cj, far) { let ok = true; BMWAIT = 1; AHEAD = far ? 1 : 0;
   if (WORLD) { const gx0 = wx0 / PPM + X0, gx1 = wx1 / PPM + X0, gz0 = (wy0 / PPM - TOP) / SP, gz1 = (wy1 / PPM - TOP) / SP, low = lowFx() || oldCov(wx0, wy0, wx1, wy1);
     for (let bj = Math.floor(gz0 / WB); bj <= Math.floor(gz1 / WB); bj++) for (let bi = Math.floor(gx0 / WB); bi <= Math.floor(gx1 / WB); bi++) { const b = wGet(bi, bj); if (b.st === 0) { ok = false; continue; } if (b.st !== 1 || low) continue;
       for (const m of b.mats) { const im = PAT[MATN[m]]; if (im && m !== 7 && m !== 8 && (!im.complete || !im.naturalWidth)) { ok = false; if (!far) matIm(MATN[m]); } } }
+    gtEach(wx0, wy0, wx1, wy1, im => { if (!im) ok = false; });
     stamp++; const G = []; wQuery(G, wx0, wx1, wy0, wy1, -2e9, 1); for (const it of G) sp(it); }
   if (!WORLD || (wx1 > 0 && wx0 < MAP.W && wy1 > 0 && wy0 < MAP.H)) for (const [tx, ty] of MAP.tiles.list) { const X = tx * T, Y = ty * T; if (X + T < wx0 || X > wx1 || Y + T < wy0 || Y > wy1) continue; if (!tileImg(tx, ty)) ok = false; }
   for (const it of query(wx0, wx1, wy0, wy1, -1e9)) sp(it); BMWAIT = 0; AHEAD = 0; return ok; }
@@ -5004,7 +5011,7 @@ const KEEP = { C: 'draen-files-1', key: 'rpg-keep', on: 0, run: 0, stop: 0, n: 0
       try { KEEP.all = localStorage.getItem(KEEP.key) === 'all' ? 1 : 0; } catch (e) {} setTimeout(() => { if (KEEP.wifi()) KEEP.pull(KEEP.all); }, 25000); }).catch(() => {}); }); },
   /* by itself only on a line known not to be mobile data: the browser says wifi/ethernet, or (where it cannot say, as desktop browsers) the device is not a phone or tablet. A phone that cannot say (Firefox on Android, any iPhone) waits for the button. */
   wifi() { const c = navigator.connection; if (c && c.saveData) return false; if (c && c.type) return c.type === 'wifi' || c.type === 'ethernet'; return !(INST.ios || /Android|Mobile|Tablet/i.test(navigator.userAgent)); },
-  base(f) { if (f.indexOf('/') < 0) return true; if (f.startsWith('snd/bgm/') || f.startsWith('snd/mob/')) return false;   /* a song comes when it is first played, a monster's voice (23 MB for them all) when it is near; both stay */
+  base(f) { if (f.indexOf('/') < 0) return true; if (f.startsWith('snd/bgm/') || f.startsWith('snd/mob/') || f.startsWith('world/k_')) return false;   /* a song comes when it is first played, a monster's voice (23 MB for them all) when it is near, the market's ground when somebody goes there; all stay */
      for (const d of ['snd/', 'icons/', 'fx/', 'npcs/', 'town/', 'world/', 'codex/']) if (f.startsWith(d)) return true; if (/^chars\/[^/]+$/.test(f)) return true;
     for (const c of [CHL && CHL[S.ch], CHR]) if (c && c.dir && f.startsWith(c.dir)) return true; return false; },
   files(all) { return fetch('pre.json?v=' + V).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(L => { const o = []; for (const k in PAK.p) if (all || KEEP.base(k)) o.push([k + '?v=' + PAK.p[k][0], PAK.p[k][1].reduce((a, e) => a + e[1], 0)]);
@@ -5530,7 +5537,7 @@ function ntG(c, n, i, X, Y, h, al, gm, rot, sx, col) { if (al <= 0.01 || FXB) re
 function ntPlant(c, x, z, i, s, u, al, M, sw) { if (u <= 0) return; const [X, Y] = toScr(x, z, 0), v = u < 1 ? 1 - (1 - u) ** 3 * Math.cos(u * 7) : 1, h = 1.6 * M * s * v; ntG(c, 'spr', i % 5, X + (sw || 0) * M, Y - 0.28 / 1.6 * h, h, al, 0, null, i % 2 ? 1 : -1); }
 /* earth thrown out of the ground at X, Y: u 0..1 through its life, R metres (px) it reaches */
 const sm01 = v => { v = cl01(v); return v * v * (3 - 2 * v); };
-function knDust(c, X, Y, R, u, al) { if (u < 0 || u >= 1) return; const h = R / 2.15 * 5.2 * 168 / 288; knS(c, 'dust', Math.min(9, u * 10 | 0), X, Y - h * 0.16, h, al == null ? 0.9 : al); }
+function knDust(c, X, Y, R, u, al) { if (u < 0 || u >= 1 || !knIm()) return; const h = R / 2.15 * 5.2 * 168 / 288; knS(c, 'dust', Math.min(9, u * 10 | 0), X, Y - h * 0.16, h, al == null ? 0.9 : al); }
 function bfx(c, o, k, M) {
   if (o.me) { o.x = P.x; o.z = P.z; } else if (o.ent) { o.x = o.ent.x; o.z = o.ent.z; } if (o.hs) M *= o.hs;
   /* cs(s): the context for something on the far (s < 0) or near side of the body; everything else is drawn in the near pass only */
