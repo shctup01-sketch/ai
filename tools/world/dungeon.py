@@ -3,7 +3,7 @@
 #     --look a.png    also paints the whole of it flat, and once more with the shut cells over it (a_칸.png)
 #     --art folder    where the game's own pictures are, if rpg/ of this checkout has not got them (the flame)
 # The config is described in DUNGEON.md. Nothing here makes a way in: portals are written by hand, when the place is to be open.
-import json, math, os, sys
+import json, math, os, shutil, sys
 import numpy as np
 from PIL import Image, ImageFilter
 
@@ -38,6 +38,16 @@ def grow(a, r):                              # a mask spread by r cells (a round
     return o
 
 
+def crumbs(a):                               # a few points left over from another piece, far from the thing itself, make its picture as wide as the scene: gone
+    c = np.flatnonzero(np.diff(np.r_[0, (a[..., 3] > 0).any(0), 0])); g = [[c[0], c[1]]] if len(c) else []
+    for s, e in zip(c[2::2], c[3::2]):
+        if s - g[-1][1] > 40: g.append([s, e])
+        else: g[-1][1] = e
+    for s, e in g:
+        if e - s < 9 and len(g) > 1: a[:, s:e] = 0
+    return a
+
+
 def flood(open_, seeds):
     seen = np.zeros_like(open_); st = [s for s in seeds if open_[s]]
     for s in st: seen[s] = 1
@@ -57,6 +67,7 @@ def main():
     L = []
     for p in D['조각']:
         im = pic(os.path.join('조각', p['그림'])); X, Y = p.get('왼쪽 위(점)') or (round(p['x'] * K + p['밀기'][0]), round(p['z'] * K * SP + p['밀기'][1] + C.get('세로 맞춤', 0.34)))
+        if not p.get('맨밑'): im = Image.fromarray(crumbs(np.array(im)))
         L.append(dict(im=im, X=X, Y=Y, x=p['x'], z=p['z'], n=p['이름'], q=p.get('막는자리') or None, low=p.get('맨밑'), f=p['그림'], at=(X, Y)))
     fl = D['바닥']; gore = D.get('핏자국(뺄 수 있음)'); floor = pic(gore['바닥'] if gore else fl['그림']); fX, fY = fl['왼쪽 위(점)']
     # ---- a wall cut into strips is one picture again, each strip with its own depth: a fifth of the props. Round a corner another one begins: its feet are told as one straight shape
@@ -116,7 +127,7 @@ def main():
         for m, p in enumerate(r):            # a strip reaches to where the next begins
             e = min(a.shape[1], r[m + 1]['cut'] - X) if m + 1 < len(r) else a.shape[1]; b = st[-1][1] if st else 0
             if e > b: st.append([b, e, round(p['z'] - (round((oz + z) * 16) / 16 - oz), 3)])   # (the place itself is kept to a sixteenth of a metre: two things nearly level with each other would change order)
-        o = dict(t=max(0.3, (z * K * SP - Y) / (K * math.cos(0.5))), c='gate' if r[0]['n'] == C.get('문', '문') else 'wall' if len(r) > 1 or r[0]['n'] in C.get('벽', []) else 'stone')
+        o = dict(t=max(0.3, (z * K * SP - Y) / (K * math.cos(0.5))), c='gate' if r[0]['n'] == C.get('문', '문') else 'wall' if len(r) > 1 or r[0]['n'] in C.get('벽', []) else C.get('종류', {}).get(r[0]['n'], 'stone'))
         o['st'] = st
         q = [v for p in r if p['q'] for v in p['q']]; kind = C.get('이름', {}).get(r[0]['n'], 'thing')
         near = [f for f in fires if math.hypot(f[0] - x, f[1] - z) < 0.9] if r[0]['n'] == C.get('화로', '화로') else []
@@ -181,6 +192,8 @@ def main():
     J['pages'] = p0 + len(pages); idx = {n: i for i, n in enumerate(PR)}
     # ---- the cells. Fine squares first (an eighth of a metre), then the half-metre cells of the game
     F = 8; bare = [q['막는자리'] for q in D.get('그림 없이 막는 자리', [])]; every = [v for p in L if p['q'] for v in p['q']] + [v for q in bare for v in q]; x_, z_ = [v[0] for v in every], [v[1] for v in every]; m = 6
+    field = C.get('들'); edge = C.get('가장자리', 1); rim = [fX / K + edge, fY / K / SP + edge, (fX + floor.width) / K - edge, (fY + floor.height) / K / SP - edge]   # outdoors: all of the picture is ground, but for what is shut in it
+    if field: x_, z_ = [rim[0], rim[2]], [rim[1], rim[3]]
     gx0, gz0 = math.floor(ox + min(x_)) - m, math.floor(oz + min(z_)) - m; gw, gh = math.ceil(ox + max(x_)) + m - gx0, math.ceil(oz + max(z_)) + m - gz0
     gx, gz = np.meshgrid((np.arange(gw * F) + 0.5) / F + gx0 - ox, (np.arange(gh * F) + 0.5) / F + gz0 - oz); wall = np.zeros(gx.shape, bool); things = np.zeros(gx.shape, bool); doors = []
     small = []
@@ -193,9 +206,10 @@ def main():
             if door or p['n'] in C.get('벽', []): wall |= c
             else: things |= c; small.append(c)
     for p in bare: wall |= inside(p, gx, gz)
+    kinds = [(m2, sum((inside(q['막는자리'], gx, gz) for q in D.get('그림 없이 막는 자리', []) if q['이름'] == n), np.zeros(gx.shape, bool))) for n, m2 in C.get('지형', {}).items()]   # what the ground itself is there: rock, water (d_*.png, blue)
     # outside: whatever a body more than `새는 틈` wide can reach from the far edge. A narrower gap between two walls is a crack, and it is shut
     k = C.get('새는 틈', 1.5) / 2 * F
-    out = flood(~grow(wall, k), [(0, 0)]); out = grow(out, k) & ~wall
+    out = (gx < rim[0]) | (gx > rim[2]) | (gz < rim[1]) | (gz > rim[3]) if field else flood(~grow(wall, k), [(0, 0)]); out = out if field else grow(out, k) & ~wall
     c2 = lambda a: a.reshape(gh * 2, F // 2, gw * 2, F // 2).mean((1, 3)); full = c2(wall | things); outc = c2(out)
     shut = (full >= C.get('막는 몫', 0.4)) | (outc > 0.5)
     for c in small:                           # a thing too slight to fill any cell shuts the one it fills most
@@ -206,6 +220,8 @@ def main():
     # a cell the game's own way-finding can use has its four neighbours open too (cellBD). What lies further than one step from those is a niche one walks into and is not led out of: shut
     nav = op & np.roll(op, 1, 0) & np.roll(op, -1, 0) & np.roll(op, 1, 1) & np.roll(op, -1, 1); j, i = at(*s); nav = flood(nav, [(j + 1, i + 1)])
     seen = nav | np.roll(nav, 1, 0) | np.roll(nav, -1, 0) | np.roll(nav, 1, 1) | np.roll(nav, -1, 1); seen = (seen & op)[1:-1, 1:-1]; lost = ~shut & ~seen; shut |= lost
+    mat = np.full(shut.shape, C.get('바닥 종류', 16)); mat[lost & (max(C.get('지형', {'': 0}).values()) > 0)] = 3
+    for m2, a in kinds: mat[(c2(a) > 0) & shut] = m2
     print(f'걷는 땅 {seen.sum() / 4:.0f} m2, 닿지 않아 막은 자리 {lost.sum() / 4:.1f} m2, 그림 {len(PICS)}장 {len(pages)}쪽 {size / 1e6:.1f} MB, 놓은 것 {len(PLACE)}개, 화로 {done}/{len(fires)}')
     if seen[0].any() or seen[-1].any() or seen[:, 0].any() or seen[:, -1].any(): sys.exit('바닥이 바깥으로 샙니다')
     # ---- the region, the blocks
@@ -224,7 +240,7 @@ def main():
         if own and (len(own) < 3 or own[2] != ID): sys.exit('이미 쓰는 블록입니다: ' + k2)
         d = np.zeros((N, N, 3), np.uint8); d[..., 0] = OUT; d[..., 2] = 15; X0, Z0 = (gx0 - bi * B) * 2, (gz0 - bj * B) * 2
         a0, a1, b0, b1 = max(0, Z0), min(N, Z0 + gh * 2), max(0, X0), min(N, X0 + gw * 2); s_ = (slice(a0 - Z0, a1 - Z0), slice(b0 - X0, b1 - X0)); v = d[a0:a1, b0:b1]
-        v[..., 0] = np.where(seen[s_], 0, np.where(outside[s_], OUT, SHUT)); inn = seen[s_] | (shut[s_] & ~outside[s_]); v[..., 1] = np.where(inn, zi + 1, 0); v[..., 2] = np.where(inn, C.get('바닥 종류', 16), 15)
+        v[..., 0] = np.where(seen[s_], 0, np.where(outside[s_], OUT, SHUT)); inn = seen[s_] | (shut[s_] & ~outside[s_]); v[..., 1] = np.where(inn, zi + 1, 0); v[..., 2] = np.where(inn, mat[s_], 15)
         Image.fromarray(d).save(os.path.join(W, f'd_{k2}.png'), optimize=True)
         g = Image.new('RGB', (1024, 512)); g.paste(sm, (round((ox - bi * B) * 4 + fX / K * 4), round((oz - bj * B) * 2 + fY / K / SP * 2))); g.save(os.path.join(W, f'g_{k2}.webp'), 'WEBP', quality=80, method=6)
         o = [(idx[n], round((ox + x - bi * B) * 16), round((oz + z - bj * B) * 16)) for n, x, z in PLACE if math.floor((ox + x) / B) == bi and math.floor((oz + z) / B) == bj]
@@ -240,6 +256,7 @@ def main():
         xx = (((np.arange(1024) + 0.5) / 4 + bi * B - ox) * K - fX).astype(int); yy = (((np.arange(512) + 0.5) / 2 + bj * B - oz) * K * SP - fY).astype(int); ok = (yy[:, None] >= 0) & (yy[:, None] < fh) & (xx >= 0) & (xx < fw)
         h = np.where(ok, lift[yy.clip(0, fh - 1)[:, None], xx.clip(0, fw - 1)[None]], 0); Image.fromarray(np.repeat((h + 0.5).astype(np.uint8)[..., None], 3, 2)).save(os.path.join(W, f'h_{bi}_{bj}.webp'), 'WEBP', lossless=True, method=6); w['blocks'][f'{bi}_{bj}'].append(1)
     if gore and 'gore' not in w: w['gore'] = 1
+    for n, f in C.get('베낄 그림', {}).items(): shutil.copyfile(os.path.join(src, f), os.path.join(W, n))
     save(os.path.join(W, 'world.json'), w); save(os.path.join(W, 'props.json'), J)
     print('블록', sorted(bs), '구역 번호', zi + 1, '서는 자리', [ox + s[0], oz + s[1]], '문', doors)
     if look:
