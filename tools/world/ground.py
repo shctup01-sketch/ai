@@ -92,7 +92,8 @@ def main():
         for n, q in G['지형 그림'].items():
             if q.shape != (h_ + 1, w_ + 1): sys.exit(f'{n} 그림은 {w_ + 1} x {h_ + 1}점이어야 합니다')
         v, tint = groundplan.plan(G, w_ + 1, h_ + 1, (x0, z0)); lake = wet(C, G, w_ + 1, h_ + 1, (x0, z0))
-        if lake is not None:                  # a block holds four floors. Where there is water it is the fourth, and the barest is left out: the ground wears no further than the next one there, and up to that as it nears such a block
+        v = v * (len(ord_) - 1) / 3            # (the plan speaks of four)
+        if lake is not None and len(ord_) > 3 and '덧바닥' not in C:                  # a block holds four floors. Where there is water it is the fourth, and the barest is left out: the ground wears no further than the next one there, and up to that as it nears such a block
             cap = np.full(v.shape, 9.0, np.float32)
             for bj in range(z0 // B, (z0 + h_ - 1) // B + 1):
                 for bi in range(x0 // B, (x0 + w_ - 1) // B + 1):
@@ -103,10 +104,11 @@ def main():
             v = np.minimum(v, np.where(cap < len(ord_) - 0.551, cap, 9))
         a = (groundplan.chain(v, len(ord_)) * 255).round().astype(np.uint8)
     else: a = np.asarray(Image.open(os.path.join(src, C['섞는 자료'])).convert('RGB')); lake = None
+    more = {n: np.asarray(Image.open(os.path.join(src, f)).convert('L')) for n, f in C.get('덧바닥', {}).items()}      # floors that lie over the chain here and there
     if not 1 <= len(ord_) <= 4: bad.append('바닥은 한 자리에 네 벌까지입니다')
     if any(v != int(v) for v in (x0, z0)): bad.append('자리는 1 m에 맞아야 합니다')
     if bad: sys.exit('\n'.join(bad))
-    step = lambda q: ((q.astype(int) + 8) // 17 * 17).astype(np.uint8); a = step(a); lake = lake if lake is None else step(lake * 255)        # sixteen steps are more than the eye tells apart once the heights have broken the edge, and pack to a third
+    step = lambda q: ((q.astype(int) + 8) // 17 * 17).astype(np.uint8); a = step(a); more = {n: step(q) for n, q in more.items()}; lake = lake if lake is None else step(lake * 255)        # sixteen steps are more than the eye tells apart once the heights have broken the edge, and pack to a third
     bi0, bj0, bi1, bj1 = x0 // B, z0 // B, (x0 + a.shape[1] - 2) // B, (z0 + a.shape[0] - 2) // B; old = {k for k, v in WJ['blocks'].items() if len(v) > 2 and isinstance(v[2], dict) and v[2].get('gr') == ID}   # (dungeon.py writes its own name there)
     for k in (f'{i}_{j}' for j in range(bj0, bj1 + 1) for i in range(bi0, bi1 + 1)):
         if k in WJ['blocks'] and k not in old: sys.exit(f'{k}: 다른 땅이 있는 칸입니다')
@@ -151,11 +153,12 @@ def main():
                     continue
             m = np.zeros((257, 257, 3), np.uint8); u0, v0 = max(0, -x), max(0, -z); s = a[max(0, z):z + 257, max(0, x):x + 257]; m[v0:v0 + s.shape[0], u0:u0 + s.shape[1]] = s
             lay = [(ord_[0], None)] + [(ord_[i], m[..., i - 1]) for i in range(1, len(ord_))]
+            for n, b in more.items(): q = np.zeros((257, 257), np.uint8); s = b[max(0, z):z + 257, max(0, x):x + 257]; q[v0:v0 + s.shape[0], u0:u0 + s.shape[1]] = s; lay.append((n, q))
             if lake is not None:
                 q = np.zeros((257, 257), np.uint8); s = lake[max(0, z):z + 257, max(0, x):x + 257]; q[v0:v0 + s.shape[0], u0:u0 + s.shape[1]] = s
-                if q.any(): lay = (lay[1:] if len(lay) > 3 else lay) + [(C['물 바닥'], q)]
-            use = [(n, q) for n, q in lay[1:] if q.any()]; q = np.zeros_like(m)
-            for c, (_, p) in enumerate(use): q[..., c] = p
+                if q.any(): lay = (lay[1:] if len(lay) > 3 and not more else lay) + [(C['물 바닥'], q)]
+            use = [(n, q) for n, q in lay[1:] if q.any()]; q = np.zeros((257 if len(use) < 4 else 514, 257, 3), np.uint8)      # more than three over the bottom one: the rest in a second picture under the first
+            for c, (_, p) in enumerate(use): q[c // 3 * 257:c // 3 * 257 + 257, :, c % 3] = p
             f = os.path.join(W, f'x_{k}.webp'); L = [num[lay[0][0]]] + [num[n] for n, _ in use]
             if use: put_(q, f, lossless=True, quality=100, method=6)
             elif os.path.exists(f): os.remove(f)
