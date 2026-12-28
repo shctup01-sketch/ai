@@ -8,6 +8,7 @@ Gear is placed by level band (band b = levels 5b-4 .. 5b); an item named after a
 import sys, json, re, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from table40 import T40, NATIONAL, BANDOF, GEARP, LUXN, SCR, BOSS40
+from potions import POT
 D = json.load(open(sys.argv[1])); MT, IT = D['MT'], D['IT']
 
 TRAIT = {  # by monster name
@@ -193,6 +194,12 @@ for mid, (za, zw, mats, den, gear) in BOSS70.items():
     assert mid in MT and MT[mid].get('boss') and all(i in IT for i in gear.split()) and all(m[0] in IT for m in mats), mid
     BOSSOUT[mid] = [['scrA', 1, za, za], ['scrW', 1, zw, zw]] + mats + [[i, r4(1 / den), 0, 0, 1] for i in gear.split()]
 assert not [m for m in OUT if MT[m]['lv'] > 40 and m not in HIGH]
+# 용기 · 신속 · 지혜 · 마나 물약: 위에서 정한 줄(특성 C M W S) 대신 potions.py의 표 하나로 정한다 (물약마다 30종, 상 · 중 · 하). 나머지 줄은 건드리지 않는다
+assert not set(POT) - {MT[m]['name'] for m in OUT}, set(POT) - {MT[m]['name'] for m in OUT}
+for mid, v in OUT.items():
+    L = [e for e in v[2] if e[0] not in ('pc', 'ps', 'pw', 'pm')]; p = POT.get(MT[mid]['name'])
+    if p: assert not MT[mid].get('boss') and p[0] in IT, mid; L.insert(2, [p[0], p[2]])   # 체력 물약 · 이동 주문서 다음 줄
+    v[2] = L
 ALLD = list(OUT.values()) + [[0, 1, v] for v in BOSSOUT.values()]
 never = [i for i in BAND if not i.endswith('_app') and i not in ('ar_robe', 'hm_cap', 'sd_wood', 'bt_leather') and not any(e[0] == i for v in ALLD for e in v[2])]
 print('gear no monster drops:', never); print('not made yet, left out:', sorted(SKIP))

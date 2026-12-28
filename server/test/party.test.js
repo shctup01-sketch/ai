@@ -153,3 +153,13 @@ test('a character that waits to be deleted keeps no place in a party, whether it
   W.party.gone(c, W.at()); W.live.all.delete(c); assert.equal(W.pty(b, 'st').L.length, 2, 'only away: the place waits'); cd.ask('a3', { cid: c.cid, del_at: 0 }); assert.equal(W.pty(b, 'st').L, null, 'one alone is no party'); assert.equal(W.party.of.size, 0); assert.equal(W.party.all.size, 0);
   W.say(b, { k: 'inv', n: '라라' }); cd.ask('a4', { cid: d.cid, del_at: 0 }); assert.equal(W.party.asks.size, 0, 'nor an invitation');
 });
+
+test('potions fall for a party as for one alone: as many in all, by lot among those near; the 마나 물약 goes into the bag of the one it fell to', () => {
+  const T = Object.keys(E.MT).find(k => E.MT[k].name === '산호 골렘' && (E.GD.DROP[k] || [0, 1, []])[2].some(r => r[0] === 'pm' && r[1] === 0.1)); assert.ok(T);
+  const seeded = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, N = 3000;
+  const run = names => { const W = world(), P = names.map(n => W.add(n, 43)), got = P.map(() => 0); let first = null; for (const q of P.slice(1)) W.join(P[0], q); W.ops.R = seeded(11);
+    for (let k = 0; k < N; k++) { W.die(P[0], T); P[0].d._sv = {}; const L = [W.kill(P[0]).r.k[0].drops]; for (const q of P.slice(1)) { L.push(q.got.filter(m => m.t === 'pg').flatMap(m => m.L)); q.got.length = 0; }
+      L.forEach((D, i) => { for (const d of D) if (d.id === 'pm') { got[i] += d.n; if (i && !first) { first = 1; const o = P[i]; assert.equal(E.have(o.d, 'pm'), 0); W.op(o, 'pick', { d: [d.d] }); assert.equal(E.have(o.d, 'pm'), d.n); assert.equal(E.have(P[0].d, 'pm'), 0); } } }); }
+    return got; };
+  const one = run(['혼자'])[0], G = run(['가가', '나나', '다다']), all = G.reduce((a, b) => a + b, 0); assert.ok(Math.abs(one / N - 0.1) < 0.02, String(one)); assert.ok(Math.abs(all / N - 0.1) < 0.02, String(G)); for (const g of G) assert.ok(g > all / 3 * 0.7 && g < all / 3 * 1.3, String(G));
+});
