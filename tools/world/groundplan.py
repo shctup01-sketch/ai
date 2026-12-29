@@ -87,7 +87,7 @@ def plan(C, w, h, at, T=512):
     for o in [o for o in C.get('빈터', []) if hit(o, o['반지름'] + 20)]: d = np.hypot(np.mgrid[0:h, 0:w][1] + at[0] - o['x'], np.mgrid[0:h, 0:w][0] + at[1] - o['z']); v = np.maximum(v, o.get('닳음', 3.2) - 1.9 * S(28, 45, o['반지름']) * S(0.46, 0.62, 0.65 * N(17, 14, 2) + 0.35 * N(5, 15, 2)) - 4.1 * S(o['반지름'] * 0.7, o['반지름'] * 0.7 + 11, d + 6 * r))      # a wide one is not bare all over: one floor alone shows its 25 m tile
     if C.get('길'):                          # trodden unevenly: here wide and bare, there narrow with the grass coming back over it
         f = 4 + 9 * N(26, 10, 2); wide = 0.35 + 1.05 * S(0.30, 0.68, N(24, 16, 2)); worn = 1.5 * S(0.48, 0.68, N(19, 17, 2)); e2 = N(7, 18, 2) - 0.5
-        for o in C['길']: hw = o.get('폭', 4) / 2; d = dist(h, w, at, o['점'], far=hw * 1.5 + 20); v = np.maximum(v, o.get('닳음', 3.3) - worn - 4.1 * S(hw * wide, hw * wide + f, d + 2.4 * r + 3 * e2))
+        for o in C['길']: hw = o.get('폭', 4) / 2; d = dist(h, w, at, o['점'], far=hw * 1.5 + 20) + sum((hw * 1.4 + 14) * S(8, 0, np.hypot(np.mgrid[0:h, 0:w][1] + at[0] - p[0], np.mgrid[0:h, 0:w][0] + at[1] - p[1])) for p, e in zip((o['점'][0], o['점'][-1]), o.get('끝', (0, 0))) if e and hit({'x': p[0], 'z': p[1]}, 10)); v = np.maximum(v, o.get('닳음', 3.3) - worn - 4.1 * S(hw * wide, hw * wide + f, d + 2.4 * r + 3 * e2))
     lum = 1 + C.get('빛깔', 1) * (0.30 * (N(85, 11, 2) - 0.5) + 0.16 * (N(42, 12, 2) - 0.5)); lum = lum * (1 - 0.24 * wet); warm = 0.10 * C.get('빛깔', 1) * (N(70, 13, 2) - 0.5)
     return slow(np.clip(v, -0.6, 3.4), sd, at)[e:-e, e:-e], np.dstack([lum * (1 + warm), lum, lum * (1 - warm)])[e:-e, e:-e]
 
