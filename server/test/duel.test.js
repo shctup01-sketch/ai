@@ -130,6 +130,38 @@ test('one takes from one other at most 18 % of full HP a second and a quarter at
   const F = world(), k = F.add('카', 30, FIELD), l = F.add('타', 30, [-93, 55.44]); k.cap = 1e6; F.hit(k, l, 400, 100); assert.equal(l.hpE, 100, 'the field as it was');
 });
 
+// ---- brought to nothing by the server's count, while a skill of their own may have stopped the blow (live.js HOLD)
+const SH = { ch: 'mage_m', skl: { m_mshield: 1 } }, zero = (W, a, b, t) => { b.hpE = 30; b.hm = 500; b.hb = 750; b.hbT = t; W.hit(a, b, 40, t); }, say = (W, p, h, t, o) => W.live.vit(p, h > 0 ? 0 : 1, h, 500, t, o && 'b' in o ? o.b : p.bs);
+test('without such a skill one falls at once; with one, at their own word, or after a second and a half without any', () => {
+  const W = world(), a = W.add('가', 30, FIELD), b = W.add('나', 30, [-93, 55.44]), T = 1000; zero(W, a, b, T); assert.equal(b.down, 1); assert.equal(last(a, 'pk').f, 0); assert.equal(last(a, 'pa').h, 0);
+  const V = world(), c = V.add('다', 30, FIELD), d = V.add('라', 30, [-93, 55.44], SH), tick = t => { const D = Date.now; Date.now = () => t * 1000; try { V.live.tick(); } finally { Date.now = D; } };
+  zero(V, c, d, T); assert.equal(d.down | 0, 0); assert.equal(last(c, 'pa').h, 1, 'the bar of the striker does not say it is over'); assert.ok(!last(c, 'pk')); assert.equal(V.data(d).exp, 1000); say(V, d, 0, T + 0.2); assert.equal(d.down, 1); assert.equal(d.sawDead, 1, 'seen dead already: it may rise again'); assert.equal(last(c, 'pk').f, 0); assert.equal(last(c, 'pa').h, 0); assert.equal(last(c, 'pa').o, 1); assert.equal(c.al, -3000); assert.ok(V.data(d).exp < 1000);
+  const e = V.add('마', 30, [-94, 55.44], SH); zero(V, c, e, T + 10); tick(T + 11.4); assert.equal(e.down | 0, 0); tick(T + 11.6); assert.equal(e.down, 1, 'no word'); assert.equal(e.sawDead, 0); assert.ok(V.data(e).exp < 1000);
+  /* a word from before the blow is none */
+  const f = V.add('바', 30, [-94, 55], SH); zero(V, c, f, T + 20); say(V, f, 30, T + 20.1, { b: 0 }); say(V, f, 30, T + 20.9, { b: 0 }); assert.ok(f.hold && !f.down); say(V, f, 30, T + 21.6, { b: 0 }); assert.equal(f.down, 1);
+  /* nor does leaving help */
+  const g = V.add('사', 30, [-94, 55], SH); zero(V, c, g, T + 30); assert.ok(g.hold); V.live.leave(g); assert.ok(V.data(g).exp < 1000); assert.equal(last(c, 'pk').v, '사');
+});
+
+test('what a shield stopped is given back, for as long as the skill lasts, and then not before it can be cast again; never more than the healing bank', () => {
+  const T = 1000, W = world(), a = W.add('가', 30, FIELD), b = W.add('나', 30, [-93, 55.44], SH), save = t => { zero(W, a, b, t); assert.ok(b.hold, 'held at ' + (t - T)); say(W, b, 30, t + 0.1); assert.equal(b.down | 0, 0); assert.equal(b.hpE, 30); assert.ok(!b.hold); };
+  save(T); save(T + 5); save(T + 15); zero(W, a, b, T + 16); assert.equal(b.down, 1, 'its time is over');
+  const c = W.add('다', 30, [-93, 55.44], SH); c.hd = { m_mshield: { t: T } }; zero(W, a, c, T + 26); assert.equal(c.down, 1, 'not yet'); const d = W.add('라', 30, [-93, 55.44], SH); d.hd = { m_mshield: { t: T } }; zero(W, a, d, T + 28); assert.ok(d.hold, 'it can be cast again');
+  /* the cast it is told of begins the time; a second one is not believed before the skill can come again; one not learned not at all */
+  const k = id => SKNET.indexOf(id), cast = (p, id) => W.live.onMsg(p, JSON.stringify({ t: 'sk', k: k(id), x: p.x, z: p.z }), false), e = W.add('마', 70, [-93, 55.44], { ch: 'knight_m', skl: { k_wall: 1 } }), n = now(); cast(e, 'k_will'); cast(e, 'k_wall'); assert.deepEqual(Object.keys(e.hd), ['k_wall']); assert.ok(Math.abs(e.hd.k_wall.t - n) < 2); e.hd.k_wall.t = n - 30; cast(e, 'k_wall'); assert.equal(e.hd.k_wall.t, n - 30); e.hd.k_wall.t = n - 55; cast(e, 'k_wall'); assert.ok(e.hd.k_wall.t > n - 2); e.hd.k_wall = { t: n - 3, g: 1 }; cast(e, 'k_wall'); assert.ok(e.hd.k_wall.t > n - 2 && !e.hd.k_wall.g, 'a guess gives way to the cast itself');
+  /* the bank */
+  const f = W.add('바', 30, [-93, 55.44], SH); zero(W, a, f, T + 50); f.hpE = -400; f.hb = 100; f.hbT = T + 50; say(W, f, 500, T + 50.1); assert.equal(f.down, 1, 'more than anyone could have healed');
+  /* the bear-man: only while he is out */
+  const g = W.add('사', 30, [-93, 55.44], { ch: 'druid_m', skl: { n_bform: 1 } }); assert.equal(W.live.holdMay(g, T), false); g.ap.su = 'w1m1'; assert.equal(W.live.holdMay(g, T), true); g.ap.su = 'w1'; assert.equal(W.live.holdMay(g, T), false);
+});
+
+test('who struck, how, and where it was stay as they were at the blow', () => {
+  const T = 1000, W = world(), a = W.add('가', 30, IN), b = W.add('나', 30, IN2, SH), c = W.add('다', 30, [-35, -33]), was = W.data(b); b.hm = 500; b.hpE = 30; b.hb = 750; W.hit(a, b, 40, T); assert.ok(b.hold); W.hit(c, b, 40, T + 0.1); W.live.bitten(b, 5, 'melee', T + 0.2); assert.equal(last(c, 'pa').h, 1); b.x = OUTSIDE[0] * 100; b.z = OUTSIDE[1] * 100;
+  say(W, b, 0, T + 0.3); assert.equal(last(a, 'pk').k, '가'); assert.equal(last(a, 'pk').f, 2, 'a duel'); assert.equal(last(b, 'du').k, 'down'); kept(W, b, was); assert.equal(W.data(a)._sv.pk | 0, 0); assert.equal(a.al, 0);
+  /* saved from the first blow and felled by the next, still on its way: that one's */
+  const V = world(), d = V.add('라', 30, FIELD), e = V.add('마', 30, [-94, 55]), f = V.add('바', 30, [-93, 55.44], SH); zero(V, d, f, T); const one = f.bs; V.hit(e, f, 40, T + 0.1); say(V, f, 30, T + 0.2, { b: one }); assert.ok(f.hold && f.hold.k === e); say(V, f, 0, T + 0.3); assert.equal(last(d, 'pk').k, '마');
+});
+
 test('a scarecrow gives nothing, whatever is claimed', () => { const ops = new Ops({ where: null }), d = { lv: 5, exp: 10, ch: 'knight_m', bag: [], eq: {}, gold: 3, _sv: {} }, r = ops.run('kill', d, { k: [{ s: 1 }, { s: 1 }] }, { cid: 'c', srv: 'draen' }); assert.equal(d.exp, 10); assert.equal(d.gold, 3); assert.equal(d.bag.length, 0); assert.equal(r.r.k.length, 2); });
 
 test('the ground may lie at any angle; its way out is open ground outside it, away from the scarecrows', () => {
