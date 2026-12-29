@@ -31,7 +31,7 @@ def press(a, bright, w):
 
 if __name__ == '__main__':
     src, out = sys.argv[1:3]; rest = sys.argv[3:]; bright = float(rest.pop(0)) if rest and rest[0].replace('.', '').isdigit() else 160; J = json.load(open(f'{src}/npcs.json', encoding='utf8'))
-    for k in rest or [k for k in J if k[0] != '_']:
+    for k in rest or [k for k in J if k[0] != '_' and not J[k].get('join')]:   # "join": made for the new map, already as bright as they should be
         f = J[k]['s'].split('/', 1)[1]; a = np.asarray(Image.open(f'{src}/{f}').convert('RGBA'), np.float64); o = press(a, bright, J[k]['trim'][2]); os.makedirs(os.path.dirname(f'{out}/{f}'), exist_ok=True)
         if o is None: shutil.copyfile(f'{src}/{f}', f'{out}/{f}'); print(f'{k:14s} {top(a):5.0f}  as it was'); continue
         Image.fromarray((o + .5).clip(0, 255).astype(np.uint8), 'RGBA').save(f'{out}/{f}', quality=90, alpha_quality=95, method=6); b = np.asarray(Image.open(f'{out}/{f}').convert('RGBA'), np.float64)
