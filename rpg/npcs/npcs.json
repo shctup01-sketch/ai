@@ -17,16 +17,34 @@
  "merchant": {
   "name": "마을 상인",
   "s": "npcs/merchant/s.webp",
-  "port": "npcs/merchant/port.webp",
   "idle": {
-   "n": 32,
-   "ms": 105
+   "n": 72,
+   "ms": 100
   },
   "talk": {
-   "n": 12,
-   "ms": 133
+   "n": 40,
+   "ms": 100
   },
-  "trim": [47,50,121,119]
+  "trim": [68,30,97,120],
+  "cell": 192,
+  "cols": 38,
+  "join": 1,
+  "port": "npcs/merchant/port.webp",
+  "pc": {
+   "s": "npcs/merchant/b.webp",
+   "idle": {
+    "n": 72,
+    "ms": 100
+   },
+   "talk": {
+    "n": 40,
+    "ms": 100
+   },
+   "trim": [136,62,192,237],
+   "cell": 384,
+   "cols": 19,
+   "join": 1
+  }
  },
  "instructor": {
   "name": "훈련 교관 하겐",
