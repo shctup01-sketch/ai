@@ -5366,8 +5366,7 @@ function draw() {
   ghostHero(HO);
   for (const c of coins) { const X = Math.round(sx(c.x)), Y = Math.round(sy(c.z, c.h)); g.fillStyle = '#5a3a06'; g.fillRect(X - 2, Y - 2, 4, 4); g.fillStyle = (c.t * 12 | 0) % 2 ? '#ffe27a' : '#f2b62a'; g.fillRect(X - 1, Y - 1, 2, 2); }
   drawClouds();
-  drawNight();
-  drawLight();
+  drawLight(); drawNight();
   drawFx();
 }
 // what stands in front of another player at rest, as one picture cut to where the pieces are (at most 24 MB of them all together)
@@ -6579,7 +6578,7 @@ const smt = u => { u = u < 0 ? 0 : u > 1 ? 1 : u; return u * u * (3 - 2 * u); };
 function nightK(t) { if (t >= 7 && t < 17.5) return 0; if (t >= 17.5 && t < 20.5) return smt((t - 17.5) / 3); if (t >= 20.5 || t < 4) return 1; return 1 - smt((t - 4) / 3); }
 const warmK = t => Math.max(0, 1 - Math.abs(t - 18.6) / 1.6, 1 - Math.abs(t - 5.6) / 1.4);
 let NLX = 0; try { NLX = +(new URLSearchParams(location.search).get('nlx') || 0); } catch (e) {}
-let NCR = 0, NM = null, NEL = null, NL = 0, NGLOW = null, NHOLE = null, NWARM = null, FLY = null; const NPOOL = [];
+let NCR = 0, NM = null, NEL = null, NL = 0, NMUL = 0, NGLOW = null, NHOLE = null, NWARM = null, FLY = null; const NPOOL = [];
 function drawNight() {
   // The night is its own small canvas laid between the world and the effects layer and scaled up by the browser's compositor
   // (no extra full-screen pass on the game canvas): navy at night, amber at dusk/dawn, with soft holes where the lantern, fires and
@@ -6588,7 +6587,7 @@ function drawNight() {
   /* the crypt under the graveyard is always dark: a cold black that only the lantern (a short reach down here) and the wall torches push back */
   const CR = WORLD && under() && ZN && !ZN.light && ZN.n.indexOf('지하 묘실') >= 0 ? 1 : 0; NCR = CR;
   const t = tod(), n = CR ? 0.74 : nightK(t), w = CR ? 0 : warmK(t) * 0.85, off = !WORLD || (under() && !CR && !inMkt()) || dunLit() || (NLX & 16) || (n < 0.005 && w < 0.005);
-  if (off) { if (el.style.display !== 'none') el.style.display = 'none'; return; }
+  if (off) { if (el.style.display !== 'none') el.style.display = 'none'; NMUL = 0; lzEl(); return; }
   const mix = (a, b, k) => a + (b - a) * k, cr = CR ? 5 : mix(255, 8, n), cg = CR ? 7 : mix(130, 14, n), cb = CR ? 12 : mix(50, 40, n), ca = lzNight(Math.max(0.17 * w * (1 - n), (CR ? 0.86 : PIXIE.dark) * n), LUM([cr, cg, cb]) / 255);
   const D = 6, ox = Math.floor(cam.x / D) * D - 2 * D, oy = Math.floor(cam.y / D) * D - 2 * D, mw = Math.ceil(VW / D) + 5, mh = Math.ceil(VH / D) + 5;
   if (el.width !== mw || el.height !== mh) { el.width = mw; el.height = mh; el.k = ''; NM = el.getContext('2d'); }
@@ -6605,7 +6604,9 @@ function drawNight() {
     for (const b of WBLK.values()) { if (b.st !== 1 || !b.lights || !b.lights.length || b.x1 < x0 || b.x0 > x1 || b.y1 + 300 < y0 || b.y0 - 300 > y1) continue;
       for (const [X, Y, l, sm] of b.lights) { if (X < x0 || X > x1 || Y < y0 || Y > y1) continue; lit.push([X, Y, l[0] * PPM * fl(X * 0.37 + Y), 0]); if (!sm) NPOOL.push([X, Y - l[1] * CP * PPM, 1]); else lit.push([X, Y - l[1] * CP * PPM, l[0] * PPM * 0.75, 3]);   /* sm: its flame is in a picture of its own (gwDraw): the night opens there too, not on the ground alone */ } }
   }
-  const key = ox + ',' + oy + ',' + (ca * 300 | 0) + ',' + lit.length;
+  /* on a phone the light of the region is multiplied into this layer and its own one stays away: every full-screen layer that blends costs a phone's graphics chip a whole pass, and by night there were two */
+  const mul = LZ.on && !LZ.hi && !CR ? 1 : 0; NMUL = mul; lzEl();
+  const key = ox + ',' + oy + ',' + (ca * 300 | 0) + ',' + lit.length + ',' + mul;
   if (el.k === key && (fno & 1)) return;
   el.k = key; const x = NM;
   x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'copy'; x.globalAlpha = 1; x.fillStyle = `rgba(${cr | 0},${cg | 0},${cb | 0},${ca.toFixed(3)})`; x.fillRect(0, 0, mw, mh);
@@ -6613,6 +6614,8 @@ function drawNight() {
     x.globalCompositeOperation = 'destination-out'; for (const [X, Y, r, , s] of lit) { x.globalAlpha = s ? L * s : L; x.drawImage(NHOLE, X - r, Y - r * SP, r * 2, r * 2 * SP); }
     x.globalCompositeOperation = 'source-over'; for (const [X, Y, r, me] of lit) { if (me === 3) continue; x.globalAlpha = L * (me ? 0.55 : 0.8); const q = r * (me ? 0.5 : 0.8); if (me && !PXB.w) pxGlows(); x.drawImage(me ? PXB.w : NWARM, X - q, Y - q * SP, q * 2, q * 2 * SP); }
     x.globalAlpha = 1; }
+  if (mul) { x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, mw, mh);   /* what is clear lets the ground through: as a factor, white */
+    x.globalCompositeOperation = 'multiply'; x.imageSmoothingEnabled = true; x.drawImage(LZ.el, (LZ.ox - ox) / D, (LZ.oy - oy) / D, LZ.el.width * LZ.at[0] / D, LZ.el.height * LZ.at[0] / D); }
 }
 // flame glows and fireflies, on the fx layer above the night (screen px)
 function drawNightFx(c) {
@@ -6656,11 +6659,13 @@ function zMix(S, z) { const far = !(Math.abs(P.x - S.px) + Math.abs(P.z - S.pz) 
   if (far) W.clear(); else if (!W.size) W.set(null, 1);
   let rest = 0; for (const [q, v] of W) if (q !== z) { const u = v - camDt / 1.5; if (u > 0.004) { W.set(q, u); rest += u; } else W.delete(q); } W.set(z, 1 - Math.min(1, rest));
   if (!z && W.size === 1) { W.clear(); return S.on = 0; } return S.on = 1; }
+// where the darkening layer lies; on a phone at night it is not shown but multiplied into the night's (drawNight, which has the last word every frame)
+const lzEl = () => { if (LZ.on) lzPut(LZ.el, !NMUL, ...LZ.at); };
 function drawLight() {
   const was = LZ.on, W = LZ.w; if (!zMix(LZ, WORLD ? lzOf(ZN) : null)) { if (was) { lzPut(LZ.el, 0); lzPut(LZ.eb, 0); } return; }
   const hi = UI.pc && !lowFx(), D = hi ? 12 : 18, ox = Math.floor(cam.x / D) * D - 2 * D, oy = Math.floor(cam.y / D) * D - 2 * D, mw = Math.ceil(VW / D) + 5, mh = Math.ceil(VH / D) + 5, n = mw * mh, tf = `translate(${((ox - cam.x) * SC).toFixed(2)}px,${((oy - cam.y) * SC).toFixed(2)}px)`;
   if (!LZ.el) { LZ.el = lzCv('multiply'); LZ.x = LZ.el.getContext('2d'); } if (hi && !LZ.eb) { LZ.eb = lzCv('color-dodge'); LZ.xb = LZ.eb.getContext('2d'); }
-  const key = ox + ',' + oy + ',' + mw + ',' + mh + ',' + hi; if (LZ.k === key && fno % (hi ? 2 : 3)) { lzPut(LZ.el, 1, D, mw, mh, tf); lzPut(LZ.eb, hi && LZ.br, D, mw, mh, tf); return; } LZ.k = key;
+  const key = ox + ',' + oy + ',' + mw + ',' + mh + ',' + hi; LZ.hi = hi; LZ.at = [D, mw, mh, tf]; if (LZ.k === key && fno % (hi ? 2 : 3)) { lzPut(LZ.eb, hi && LZ.br, D, mw, mh, tf); return; } LZ.k = key;
   if (!LZ.f || LZ.f.length !== n * 3) { LZ.f = new Float32Array(n * 3); LZ.m = new Float32Array(n); } const f = LZ.f, M = LZ.m; f.fill(0); M.fill(0);
   if (!LZ.F) { LZ.F = new Float32Array(258); for (let i = 0; i < 256; i++) { const q = Math.sqrt(i / 255) * 2.3; LZ.F[i] = smt((2.3 - q) / 2) / (1 + 2.25 * q * q); } }
   // the ground tone of every region that has a say; by night the field's own light and dark draws back, for the night layer already darkens
@@ -6693,7 +6698,7 @@ function drawLight() {
     if (mx > 1.01) br = 1; for (let c = 0; c < 3; c++) { const v = f[o + c] * k; if (v > 1) { a[i + c] = 255; b[i + c] = 255 - 255 / v; } else { a[i + c] = v * 255; b[i + c] = 0; } } }
   else for (let i = 0, o = 0; o < f.length; i += 4, o += 3) { const k = 255 / Math.max(1, f[o], f[o + 1], f[o + 2]); a[i] = f[o] * k; a[i + 1] = f[o + 1] * k; a[i + 2] = f[o + 2] * k; }
   LZ.x.putImageData(LZ.d, 0, 0); if (hi && br) LZ.xb.putImageData(LZ.db, 0, 0); LZ.br = br;
-  lzPut(LZ.el, 1, D, mw, mh, tf); lzPut(LZ.eb, hi && br, D, mw, mh, tf);
+  LZ.ox = ox; LZ.oy = oy; lzPut(LZ.eb, hi && br, D, mw, mh, tf);
 }
 // ================= 빛나는 픽시요정 =================
 // A pixie the size of a hand goes with whoever let her out and lights the night (numbers: PIXIE, by the items). Her body is one small picture (fx/pixie.webp, tools/pixie/make.py: nine headings, four
