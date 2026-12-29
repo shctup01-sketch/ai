@@ -444,15 +444,14 @@
   // A file holds its takes 0.8 s apart, each 0.03 s in; grounds and reeds have eight, the even ones for the left foot. Only the ground trodden is fetched (nothing is heard until it is here), and let go
   // after three minutes. No take comes back within four steps; loudness +-1.2 dB a step, pitch +-4 % a sound. The hall of the reverb is in them already.
   // STB makes them as loud beside the music as the owner heard them. Wet feet for three steps out of the water; the gear at every second or third step.
-  const STB = 0.549, STN = { grass: 8, dirt: 8, leaves: 8, stone: 8, water: 8, reeds: 8, wet: 4, gear_metal: 4, gear_leather: 4, gear_cloth: 4 }, STW = [0.126, 0.224, 0.355], STS = {}, STL = {};
-  const STA = { dry: 'grass', mud: 'dirt', gravel: 'dirt', sand: 'dirt', wood: 'stone' };   // grounds whose own sound is not made yet: the nearest there is
+  const STB = 0.549, STN = { grass: 8, dirt: 8, leaves: 8, stone: 8, water: 8, dry: 8, mud: 8, gravel: 8, sand: 8, wood: 8, reeds: 8, wet: 4, gear_metal: 4, gear_leather: 4, gear_cloth: 4 }, STW = [0.126, 0.224, 0.355], STS = {}, STL = {};
   const stGet = n => { const t = performance.now(); let o = STS[n]; if (!o || o.bad && t - o.bad > 20000) { o = STS[n] = { b: null, bad: 0 }; const q = o; snd('snd/step/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { q.b = b; }).catch(() => { q.bad = performance.now(); }); }
     o.at = t; for (const k in STS) if (t - STS[k].at > 180000) delete STS[k]; return o.b; };
   const stTake = (n, side) => { const L = STL[n] || (STL[n] = []), two = STN[n] === 8, C = []; for (let i = two ? side : 0; i < STN[n]; i += two ? 2 : 1) if (!L.includes(i)) C.push(i); const i = pick(C); L.push(i); if (L.length > (two ? 4 : 2)) L.shift(); return i; };
   const stOne = (n, side, v, dt, rate, pan) => { const b = stGet(n); if (!b) return; const s = A.createBufferSource(), g = chain(SFX, pan); s.buffer = b; s.playbackRate.value = rnd(0.96, 1.04) * rate; g.gain.value = STB * v; s.connect(g); s.start(now() + dt, stTake(n, side) * 0.8 + 0.03, 0.77); };
   let stWet = 0, stGear = 2;
   // o: m the ground, side 0 left 1 right, reed; me with gear (metal, leather, cloth), or x, z of somebody else, who is softer
-  SND.step = o => { if (!A || document.hidden || !pref.sfx) return; const m = STN[o.m] ? o.m : STA[o.m]; if (!m) return; const q = o.me ? { v: 1, pan: 0 } : near(o.x, o.z); if (!o.me) q.v *= 0.45; if (q.v <= 0.01) return;
+  SND.step = o => { if (!A || document.hidden || !pref.sfx) return; const m = o.m; if (!STN[m]) return; const q = o.me ? { v: 1, pan: 0 } : near(o.x, o.z); if (!o.me) q.v *= 0.45; if (q.v <= 0.01) return;
     const v = q.v * Math.pow(10, rnd(-1.2, 1.2) / 20); stOne(m, o.side, v * (o.reed ? 0.794 : 1), 0, o.reed ? 0.95 : 1, q.pan); if (o.reed) stOne('reeds', o.side, v * 0.562, 0, 1, q.pan); if (!o.me) return;
     if (m === 'water') { stWet = 3; stGet('wet'); } else if (stWet) stOne('wet', 0, v * STW[--stWet], 0.004, 1, 0);
     if (--stGear <= 0) { stGear = 2 + (Math.random() * 2 | 0); stOne('gear_' + o.gear, 0, v * 0.126, 0.03, 1, 0); } };
