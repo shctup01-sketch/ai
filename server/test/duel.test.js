@@ -1,0 +1,111 @@
+'use strict';
+// The duelling ground of a town (src/duel.js): who may strike whom there, that nothing is ever lost there, that a fall is the server's from
+// beginning to end, and that everywhere else the rules are what they were.
+const test = require('node:test'), assert = require('node:assert');
+const { Live, SKNET } = require('../src/live'), { Tickets } = require('../src/tickets'), { Bucket } = require('../src/ratelimit'), { Ops } = require('../src/ops'), { ground } = require('./ground'), E = require('../src/econ');
+const BOX = [[-50, -40], [-20, -40], [-20, -28], [-50, -28]], IN = [-40, -34], IN2 = [-30, -34], OUTSIDE = [-40, -26.5], FIELD = [-95.04, 55.44];
+function world(o) {
+  o = o || {}; const rows = {}, db = { char: cid => rows[cid] || null, saveChar: (acc, cid, d) => { rows[cid].data = JSON.stringify(d); rows[cid].n = (rows[cid].n || 0) + 1; return true; } }, T = ground(), t0 = T.world.towns[0];
+  const world = Object.assign({}, T.world, { towns: [Object.assign({}, t0, o.no ? {} : { duel: o.box || BOX, scare: [[-40, -24], [-30, -24]] }), ...T.world.towns.slice(1)] }), ter = Object.assign(Object.create(Object.getPrototypeOf(T)), T, { world });
+  const live = new Live({ cfg: o.cfg || {}, db, tickets: new Tickets(), terrain: ter }); clearInterval(live.tickT); clearInterval(live.cntT); live.R = () => 0.99; const R = live.realm('draen'), fell = []; live.onFall = (...a) => fell.push(a); let n = 0;
+  const add = (nm, lv, at, o) => { o = o || {}; const id = ++n, cid = o.cid || 'c' + id, ch = o.ch || 'knight_m'; if (!rows[cid]) rows[cid] = { cid, acc: 'a' + cid, nm, ch, lv, srv: 'draen', data: JSON.stringify({ lv, exp: 1000, ch, bag: [{ id: 'sw_app', en: 2 }], skl: o.skl || {}, eq: { wpn: { id: 'sw_app', en: 0 } }, st: {}, _sv: { al: o.al || 0 } }) };
+    const got = [], p = { id, sl: id, cid, acc: 'a' + cid, nm, ch, realm: R, x: Math.round(at[0] * 100), z: Math.round(at[1] * 100), d: 0, a: 0, ap: { pk: 0 }, av: 0, mv: 0, sn: new Int32Array(256), mn: new Int32Array(384), seen: new Map(), mseen: new Map(), vwx: 1e9, vwz: 1e9, last: 0, alive: true, drops: 0, dead: false,
+      bucket: new Bucket(1e6, 1e6, 0), chat: new Bucket(1, 4, 0), shout: new Bucket(1, 2, 0), hits: new Bucket(1e6, 1e6, 0), def: { ac: 10, ev: 0, dr: 0 }, hpE: 500, hm: 500, hb: 0, hbT: Date.now() / 1000, got, ws: { readyState: 1, bufferedAmount: 0, send: s => got.push(JSON.parse(String(s))), close() {}, terminate() {} } };
+    live.capSet(p, rows[cid]); R.ps.set(id, p); R.place(p); live.all.add(p); return p; };
+  const hit = (a, b, v, t) => { live.pvpHit(a, { L: [[b.id, v || 40]] }, t || 100); return last(a, 'pn'); }, mv = (p, at, o) => live.onMsg(p, JSON.stringify(Object.assign({ t: 'mv', x: Math.round(at[0] * 100), z: Math.round(at[1] * 100), d: 0, a: 0, f: 0, h: 500, hm: 500 }, o)), false);
+  return { live, R, add, hit, mv, rows, fell, data: p => JSON.parse(rows[p.cid].data), tick: t => live.duel.tick([...R.ps.values()], t) };
+}
+const last = (p, t) => p.got.filter(m => m.t === t).pop(), at = p => [p.x / 100, p.z / 100], now = () => Date.now() / 1000;
+const kept = (W, p, was) => { assert.deepEqual(W.data(p), was, p.nm + ': the save is untouched'); assert.ok(!last(p, 'pl')); };
+
+test('inside, any two may strike each other: any level, one guild; no name turns purple', () => {
+  const W = world(), a = W.add('가', 1, IN), b = W.add('나', 60, IN2), c = W.add('다', 5, [-35, -33]); W.live.gidOf = () => 7;
+  assert.equal(W.hit(a, b), undefined); assert.equal(b.hpE, 460); assert.equal(last(b, 'ph').v, 40); W.hit(b, a); assert.equal(a.hpE, 460); W.hit(c, b); W.hit(b, c); assert.equal(b.hpE, 420); assert.equal(c.hpE, 460, 'three at once');
+  for (const p of [a, b, c]) { assert.equal(p.pk | 0, 0); assert.ok(!p.atkBy, 'nothing is remembered'); } assert.equal(W.live.pur.size, 0);
+});
+
+test('one of a party is never struck', () => {
+  const W = world(), a = W.add('가', 30, IN), b = W.add('나', 30, IN2), c = W.add('다', 30, [-35, -33]); W.live.byName.set('draen:나', b); W.live.party.msg(a, { k: 'inv', n: '나' }, 100); W.live.party.msg(b, { k: 'yes', i: last(b, 'pty').i }, 101);
+  assert.equal(W.hit(a, b).c, 'party'); assert.equal(b.hpE, 500); W.hit(a, c); assert.equal(c.hpE, 460, 'side against side');
+});
+
+test('the line: from inside out, from outside in, and outside both, nothing lands', () => {
+  const W = world(), a = W.add('가', 30, IN), b = W.add('나', 30, OUTSIDE), c = W.add('다', 30, [-38, -26.5]);
+  assert.equal(W.hit(a, b).c, 'line'); assert.equal(W.hit(b, a).c, 'line'); assert.equal(W.hit(b, c, 40, 200).c, 'safe'); for (const p of [a, b, c]) { assert.equal(p.hpE, 500); assert.equal(p.pk | 0, 0); }
+  // an arrow loosed while both were inside counts by where the two are when it lands; four named at once are judged one by one
+  const d = W.add('라', 30, IN2); W.live.pvpHit(a, { L: [[b.id, 40], [d.id, 40], [c.id, 40]] }, 300); assert.equal(d.hpE, 460); assert.equal(b.hpE, 500); assert.equal(c.hpE, 500); W.mv(d, [-30, -27], { h: 460 }); W.hit(a, d, 40, 400); assert.equal(d.hpE, 460);
+  // the client's word for where it is does not help: a spot it cannot have reached is refused
+  const e = W.add('마', 30, FIELD); W.mv(e, IN); assert.deepEqual(at(e), FIELD); assert.notEqual(W.hit(a, e, 40, 500), undefined); assert.equal(e.hpE, 500);
+});
+
+test('a town with no duelling ground, and the other towns, are as safe as ever; the field is as it was', () => {
+  const W = world({ no: 1 }), a = W.add('가', 30, IN), b = W.add('나', 30, IN2); assert.equal(W.hit(a, b).c, 'safe'); a.hpE = 0; W.live.down(a); assert.ok(W.data(a).exp < 1000, 'and a fall there costs what it did'); assert.ok(!last(a, 'du'));
+  const V = world(), c = V.add('다', 30, [600, -300]), d = V.add('라', 30, [603, -300]); assert.equal(V.hit(c, d).c, 'safe');
+  const e = V.add('마', 30, FIELD), f = V.add('바', 30, [-93, 55.44]), g = V.add('사', 15, [-94, 55.44]); V.hit(e, f, 40, 100); assert.equal(e.pk, 1, 'purple'); assert.equal(V.hit(e, g, 40, 200).c, 'guard');
+  f.hpE = 10; V.hit(e, f, 40, 200); assert.equal(e.al, -3000); assert.equal(f.down, 1); assert.ok(V.data(f).exp < 1000); assert.ok(!last(f, 'du')); assert.equal(last(e, 'pk').f, 0);
+  assert.equal(world({ cfg: { PVP: '0' } }).live.pvpNo(a, b, 1), 'off', 'fighting turned off: here too');
+});
+
+test('a fall costs nothing, whoever falls; the winner gains and loses nothing', () => {
+  for (const al of [0, 32767, -20000]) { const W = world(), a = W.add('가', 30, IN), b = W.add('나', 30, IN2, { al }), wa = W.data(a), wb = W.data(b); W.live.R = () => 0; b.def.ev = 0; b.hpE = 10; W.live.R = () => 0.99; W.hit(a, b);
+    assert.equal(b.down, 1); assert.equal(W.fell.length, 0, 'nothing dropped'); kept(W, a, wa); kept(W, b, wb); assert.equal(a.al, 0); assert.equal(a.pk | 0, 0); assert.equal(b.pk, al < 0 ? 2 : 0, 'the name keeps its colour'); assert.equal(last(a, 'pk').f, 2); assert.deepEqual(last(b, 'du'), { t: 'du', k: 'down', s: 3 }); }
+});
+
+test('a purple or a red one inside: struck without blame as anywhere, and their time runs on as it was', () => {
+  const W = world(), a = W.add('가', 30, IN), b = W.add('나', 30, IN2), c = W.add('다', 30, [-35, -33], { al: -500 }); W.live.pur.set(b.cid, 160); W.live.alSet(b, 0, 100); assert.equal(b.pk, 1);
+  W.hit(b, a, 40, 110); W.hit(a, b, 40, 111); W.hit(a, c, 40, 112); assert.equal(W.live.pur.get(b.cid), 160, 'no longer, no shorter'); assert.equal(a.pk | 0, 0); a.hpE = 5; W.hit(c, a, 40, 113); assert.equal(c.al, -500); assert.equal(a.down, 1);
+});
+
+test('a duel is no excuse outside: who struck me inside is still blameless there', () => {
+  const W = world(), a = W.add('가', 30, IN), b = W.add('나', 30, IN2); W.hit(a, b, 40, 100); a.x = b.x = FIELD[0] * 100; a.z = b.z = FIELD[1] * 100; b.x += 200; W.hit(b, a, 40, 110); assert.equal(b.pk, 1, 'purple, as for any first blow'); a.hpE = 5; W.hit(b, a, 40, 200); assert.equal(b.al, -3000);
+});
+
+test('the fallen are the server\'s: three seconds down, then just outside with everything full', () => {
+  const W = world(), a = W.add('가', 30, IN), b = W.add('나', 30, [-30, -30]); b.hpE = 10; const t = now(); W.hit(a, b, 40, t); assert.equal(b.dead, true); assert.equal(b.hpE, 0);
+  // what its client says meanwhile counts for nothing: standing up on the spot, or walking off
+  W.mv(b, [-30, -30], { f: 1, h: 0 }); W.mv(b, [-30, -30], { f: 0, h: 500 }); assert.equal(b.dead, true); W.mv(b, [-35, -30]); assert.deepEqual(at(b), [-30, -30]); assert.equal(W.hit(a, b, 40, t + 2).c, 'down'); assert.equal(W.hit(b, a, 40, t + 2).c, 'down'); assert.equal(a.hpE, 500);
+  W.tick(t + 2.9); assert.equal(last(b, 'du').k, 'down'); W.tick(t + 3.1); const u = last(b, 'du'); assert.equal(u.k, 'up'); const p = [u.x / 100, u.z / 100]; assert.deepEqual(at(b), p); assert.equal(W.live.duel.at(...p), null, 'outside'); assert.ok(W.live.inTown(...p)); assert.ok(Math.hypot(p[0] + 30, p[1] + 30) < 6, 'close by: ' + p); assert.ok(!W.live.terrain.blocked(p[0], p[1], 0.3));
+  // the old messages still on their way do not put it back; then it stands there
+  W.mv(b, [-30, -30], { f: 1, h: 0 }); W.mv(b, [-30, -30], { f: 0 }); assert.equal(b.dead, true); assert.deepEqual(at(b), p); const n = b.got.length; W.tick(t + 4); assert.equal(b.got.length, n); W.tick(t + 5.2); assert.equal(last(b, 'du').k, 'up', 'said again until it is heard');
+  W.mv(b, p, { f: 0, h: 500 }); assert.equal(b.dead, false); assert.equal(b.down, 0); assert.equal(b.hpE, 500); assert.ok(!b.du); W.mv(b, [p[0], p[1] + 0.5]); assert.deepEqual(at(b), [p[0], p[1] + 0.5]); assert.equal(W.hit(a, b, 40, t + 10).c, 'line');
+  W.mv(b, [-30, -29]); W.hit(a, b, 40, t + 11); assert.equal(b.hpE, 460, 'and may go in again');
+});
+
+test('a client that falls by its own count first is treated the same', () => {
+  const W = world(), a = W.add('가', 30, IN), b = W.add('나', 30, IN2), was = W.data(b); W.hit(a, b, 40, now()); W.mv(b, IN2, { f: 1, h: 0 }); assert.equal(b.down, 1); assert.ok(b.du); kept(W, b, was); assert.ok(last(b, 'du'));
+});
+
+test('struck inside and fallen a step outside: still the duel. In the field, or by a monster\'s blow: not', () => {
+  const W = world(), a = W.add('가', 30, IN), b = W.add('나', 30, [-30, -29]), was = W.data(b), t = now(); W.hit(a, b, 40, t); W.mv(b, [-30, -27.5]); W.mv(b, [-30, -27.5], { f: 1, h: 0 }); assert.ok(b.du); kept(W, b, was);
+  const c = W.add('다', 30, IN2); W.hit(a, c, 40, t); c.x = FIELD[0] * 100; c.z = FIELD[1] * 100; W.live.down(c, t + 5); assert.ok(W.data(c).exp < 1000); assert.ok(!c.du);
+  const d = W.add('라', 30, [-30, -29]); W.hit(a, d, 40, t); W.live.duel.other(d); W.mv(d, [-30, -27.5]); W.live.down(d, t + 1); assert.ok(W.data(d).exp < 1000, 'something else struck since');
+  const e = W.add('마', 30, [-30, -29]); W.hit(a, e, 40, t); W.mv(e, [-30, -27.5]); W.live.down(e, t + 11); assert.ok(W.data(e).exp < 1000, 'long after');
+});
+
+test('the line drops while one lies there: nothing is lost then or on coming back', () => {
+  const W = world(), a = W.add('가', 30, IN), b = W.add('나', 30, [-30, -30], { cid: 'cx' }), was = W.data(b), t = now(); b.hpE = 5; W.hit(a, b, 40, t); W.live.leave(b); const lp = W.live.lastPos.get('cx'); assert.equal(W.live.duel.at(lp[0] / 100, lp[1] / 100), null, 'kept outside'); assert.ok(!W.R.ps.has(b.id));
+  for (const p of [[-30, -30], [lp[0] / 100, lp[1] / 100]]) { const c = W.add('나', 30, p, { cid: 'cx' }); c.hpE = null; W.mv(c, p, { f: 1, h: 0 }); assert.ok(c.du, 'it still lies there on its own screen: up again in three seconds'); kept(W, c, was); W.live.leave(c); }
+  assert.equal(a.pk | 0, 0); W.live.leave(a); assert.ok(!W.R.ps.size);
+});
+
+test('no healing across the line; inside it helps as anywhere', () => {
+  const skl = Object.fromEntries(E.GD.SKD.archer.filter(s => s.job === 'd').map(s => [s.id, 1])), W = world(), h = W.add('드', 70, OUTSIDE, { ch: 'druid_m', skl }), q = W.add('가', 30, [-40, -30]), k = id => SKNET.indexOf(id); q.hpE = 100; assert.equal(h.jobS, 'd'); W.live.gidOf = () => 7;
+  W.live.sup.msg(h, { k: k('n_heal'), to: q.id }, 100); assert.equal(last(h, 'fn').c, 'line'); W.live.sup.msg(h, { k: k('n_storm') }, 110); W.live.sup.msg(h, { k: k('n_grove') }, 120); W.live.sup.tick(W.R, 122); assert.equal(q.hpE, 100); assert.ok(!last(q, 'fh'));
+  q.rgS = { v: 20, n: 3, t: 130, by: h, k: 0 }; W.live.sup.tick(W.R, 130); assert.equal(q.hpE, 100, 'nor what was laid on them before they went in'); W.mv(h, [-40, -29]); W.live.sup.msg(h, { k: k('n_heal'), to: q.id }, 200); assert.ok(q.hpE > 100);
+});
+
+test('a scarecrow gives nothing, whatever is claimed', () => { const ops = new Ops({ where: null }), d = { lv: 5, exp: 10, ch: 'knight_m', bag: [], eq: {}, gold: 3, _sv: {} }, r = ops.run('kill', d, { k: [{ s: 1 }, { s: 1 }] }, { cid: 'c', srv: 'draen' }); assert.equal(d.exp, 10); assert.equal(d.gold, 3); assert.equal(d.bag.length, 0); assert.equal(r.r.k.length, 2); });
+
+test('the ground may lie at any angle; its way out is open ground outside it, away from the scarecrows', () => {
+  const s = Math.SQRT1_2, turn = (u, v) => [-25 + (u - v) * s, -20 + (u + v) * s];
+  for (const box of [[turn(-15, -6), turn(15, -6), turn(15, 6), turn(-15, 6)], [turn(-15, 6), turn(15, 6), turn(15, -6), turn(-15, -6)]]) { const W = world({ box }), D = W.live.duel, A = D.L[0]; assert.equal(D.at(...turn(0, 0)), A); assert.equal(D.at(...turn(14.5, 5.5)), A); assert.equal(D.at(...turn(14.5, 6.5)), null); assert.equal(D.at(...turn(-15.5, 0)), null);
+    const L = D.exits(A); assert.ok(L.length > 40, String(L.length)); for (const [x, z] of L) { assert.equal(D.at(x, z), null); assert.ok(W.live.inTown(x, z)); assert.ok(!W.live.terrain.blocked(x, z, 0.35)); for (const q of A.T.scare) assert.ok(Math.hypot(q[0] - x, q[1] - z) >= 1); } }
+});
+
+// what is wrong with a town's duelling ground as the map has it: every corner and all of its floor open and inside the town, a way out on every side, and the scarecrows 3 m clear of the line
+const edge = (P, x, z) => Math.min(...P.map(([ax, az], i) => { const [bx, bz] = P[(i + 1) % P.length], u = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2))); return Math.hypot(ax + (bx - ax) * u - x, az + (bz - az) * u - z); }));
+const faults = live => { const out = [], T = live.terrain; for (const A of live.duel.L) { let shut = 0, off = 0; for (let x = A.x0 + 0.25; x < A.x1; x += 0.5) for (let z = A.z0 + 0.25; z < A.z1; z += 0.5) if (live.duel.at(x, z) === A) { if (T.blocked(x, z, 0.05)) shut++; if (!live.inTown(x, z)) off++; }
+  if (shut) out.push(A.T.n + ': blocked ground inside'); if (off) out.push(A.T.n + ': outside the town'); if (live.duel.exits(A).length < 40) out.push(A.T.n + ': hardly a way out'); for (const q of A.T.scare || []) if (live.duel.at(...q) || edge(A.P, ...q) < 3) out.push(A.T.n + ': a scarecrow too near the line'); } return out; };
+test('the duelling grounds of the real map are laid as they should be, and one laid wrong is told', () => {
+  assert.deepEqual(faults(world().live), []); const bad = (box, w) => assert.ok(faults(world({ box }).live).some(q => q.includes(w)), w); bad([[0, -20], [30, -20], [30, -8], [0, -8]], 'blocked'); bad([[-80, -40], [-50, -40], [-50, -28], [-80, -28]], 'outside'); bad([[-50, -38], [-20, -38], [-20, -26], [-50, -26]], 'scarecrow');
+  const { Terrain } = require('../src/terrain'), live = new Live({ cfg: {}, db: null, tickets: new Tickets(), terrain: new Terrain(undefined, 0) }); clearInterval(live.tickT); clearInterval(live.cntT); assert.deepEqual(faults(live), []); for (const t of live.terrain.world.towns) if (t.duel) assert.ok(live.duel.L.some(A => A.T === t), t.n); });

@@ -3549,7 +3549,7 @@ function hurtPlayer(v, from) {
     if (f < 1) { wardHit(P); if (G) sumHurt(G, Math.max(1, Math.round(v * 0.4 * (wd && !on ? 0.5 : 1))), null, 1); v = Math.max(1, Math.round(v * f)); } } if (P.sb.m_mshield > 0 && P.ms > 0) { const a = Math.min(P.ms, v); P.ms -= a; v -= a; if (P.ms <= 0) { P.sb.m_mshield = 0; log('마나 실드가 깨졌습니다.'); } if (v <= 0) { addNum(P, 0, 'miss'); return; } } if (P.sb.k_will > 0 && P.hp - v < 1) v = Math.max(0, Math.ceil(P.hp) - 1); }
   P.hp -= v; P.hurtT = 4; addNum(P, v, 'taken'); if (P.anim === 'idle' || P.anim === 'walk') { P.anim = 'hit'; P.t = 0; }
   if ((!P.target || P.target.dead) && from && !from.dead && !P.goal) { P.target = from; P.engage = !NOATK() || P.auto; }
-  if (P.hp <= 0) { P.hp = 0; P.dead = true; P.anim = 'death'; P.t = 0; P.auto = false; syncAuto(); P.target = null; SND.play('death'); log('쓰러졌습니다…'); setTimeout(() => $('revive').style.display = 'block', 1500); }
+  if (P.hp <= 0) { P.hp = 0; P.dead = true; P.anim = 'death'; P.t = 0; P.auto = false; syncAuto(); P.target = null; SND.play('death'); log('쓰러졌습니다…'); askRevive(); }
 }
 // ---- skill runtime: buffs (P.sb), timed blows (SKQ), ground objects (traps, rain, tornado, pillars), the dash ----
 const SKQ = [], SOBJ = [];
@@ -3846,7 +3846,7 @@ const healK = () => 1 + spNow() * 0.03;
 /* 다른 유저에게 쓰는 힐 · 버프는 서버가 판정한다 (server/src/support.js): 나는 무엇을 누구에게 썼는지만 알리고(sp), 값은 서버가 정해 두 사람에게 알려 준다 (fr: 쓴 사람, fh · fb: 받은 사람, fn: 거절 — 마나와 재사용 대기를 돌려준다) */
 const SUPQ = new Map(), supOn = () => !!(LIV && LIV.on && SVM.on);
 function supSend(id, o, mp) { const k = SKNET.indexOf(id); if (k < 0 || !supOn()) return; livSend(Object.assign({ t: 'sp', k }, o)); if (o && o.to) SUPQ.set(id, { mp, t: clock }); }
-const SUPNO = { far: '너무 멉니다', wall: '사이가 가로막혀 있습니다', gone: '대상이 곁에 없습니다', down: '쓰러진 사람에게는 쓸 수 없습니다', red: '보라색 · 카오틱 이름에게는 같은 파티나 혈맹일 때만 쓸 수 있습니다', full: '체력이 가득합니다', mp: '마나가 모자랍니다', cd: '아직 다시 쓸 수 없습니다', sk: '아직 배우지 않은 스킬입니다' };
+const SUPNO = { line: '대련장 안팎으로는 쓸 수 없습니다', far: '너무 멉니다', wall: '사이가 가로막혀 있습니다', gone: '대상이 곁에 없습니다', down: '쓰러진 사람에게는 쓸 수 없습니다', red: '보라색 · 카오틱 이름에게는 같은 파티나 혈맹일 때만 쓸 수 있습니다', full: '체력이 가득합니다', mp: '마나가 모자랍니다', cd: '아직 다시 쓸 수 없습니다', sk: '아직 배우지 않은 스킬입니다' };
 function supNo(m) { const id = SKNET[m.k], q = SUPQ.get(id); if (q) { SUPQ.delete(id); if (clock - q.t < 5) { P.mp = Math.min(ST.maxMp, P.mp + q.mp); if (SK[id]) SK[id].t = Math.min(SK[id].t, 0.5); } } log(`${(SKI[id] || {}).n || '스킬'}: ${SUPNO[m.c] || '지금은 쓸 수 없습니다'}`); }
 function supDone(m) { const id = SKNET[m.k], s = SKI[id], e = LIV && LIV.ents.get(m.id); SUPQ.delete(id); if (!s) return; if (e && m.m > 0) { e.max = m.m; e.hp = Math.min(m.m, m.h); if (PV.sel === e) pvBar(e); }
   if (m.v > 0 && e) addNum(e, m.v, 'heal'); if (!m.q) log(m.n > 1 ? `${s.n}: 아군 ${m.n}명 HP +${m.v}` : m.v > 0 ? `${s.n}: ${m.nm || ''} HP +${m.v}` : `${s.n}: ${m.nm || ''}에게 썼습니다.`); }
@@ -4098,6 +4098,7 @@ function updatePlayer(dt) {
       if (s.sb ? P.sb[e] > 0 : !T || ZN.safe) continue;   /* a buff is cast again whenever it has run out, anywhere; an attack only at a target in reach and never in a town */ if (NET && !/^s[123]$/.test(e)) continue;
       AUTOQ = 1; try { if (/^s[123]$/.test(e)) useSkill(e); else castSk(e); } finally { AUTOQ = 0; } if (SK[e].t > 0 || P.wantSkill || P.anim === 'skill') break; } }
   // auto battle: pick targets, fire skills, drink when low
+  if (P.auto && DU.in && P.target && P.target.kind === 'pc') { P.target = null; P.engage = false; }   /* auto battle never strikes a person in a duel */
   if (P.auto && !P.dead && (!P.goal || P.roam) && !P.pick && P.anim !== 'pick') {
     if (P.target && !P.target.dead && !P.engage && !P.dash) P.engage = true;   // a move, a dash (blink, roll) or a hand-picked target dropped the engagement: auto battle takes the target up again instead of standing still
     /* between fights auto battle bends for Ruen lying within 9 m (items stay a hand job: the Z button / clicking them). The golden fox, when out, fetches it instead */
@@ -7035,7 +7036,7 @@ const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 const LGS = { q: 0 }; function log(t) { if (AUTOQ) return; LOG.push(t); while (LOG.length > (UI.pc ? 5 : 3)) LOG.shift(); if (!LGS.q) { LGS.q = 1; requestAnimationFrame(logDraw); } }
 const logLine = l => typeof l === 'string' ? `<b>[시스템]</b> ${l.replace(/</g, '&lt;')}` : l.w != null ? `<b class="cwh">[귓속말] ${l.w ? `→ ${esc(l.w)}` : esc(l.n)}:</b> ${esc(l.m)}` : `<b class="${l.gd ? 'cgd' : l.pt ? 'cpt' : l.g ? 'cg' : 'cl'}">${l.pt ? '[파티] ' : l.g ? '[전체] ' : ''}${esc(l.n)}:</b> ${esc(l.m)}`;
 function logDraw() { LGS.q = 0; const n = LOG.length; $('log').innerHTML = LOG.map((l, i) => `<div style="opacity:${(0.55 + 0.45 * (i + 1) / n).toFixed(2)}">${logLine(l)}</div>`).join(''); }
-let toastT = 0; function toast(t) { if (AUTOQ) return; const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1600); }
+let toastT = 0; function toast(t, ms) { if (AUTOQ) return; const e = $('toast'); e.textContent = t; e.style.fontSize = ''; e.classList.add('on'); if (e.offsetWidth > innerWidth * 0.94) e.style.fontSize = Math.max(11, Math.floor(parseFloat(getComputedStyle(e).fontSize) * innerWidth * 0.92 / e.offsetWidth)) + 'px';   /* a long line is made to fit the screen */ clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), ms || 1600); }
 const nearNpc = id => { let b = null, bd = 1e9; for (const n of npcs) if (n.id === id) { const d = Math.hypot(n.x - P.x, n.z - P.z); if (d < bd) { bd = d; b = n; } } return b; };
 const npcName = id => (npcs.find(n => n.id === id) || {}).name || '';
 function renderParty() { ptPanel($('qBody')); }
@@ -7055,7 +7056,16 @@ const ZONES = [
   { n: '풍차 들판', sub: '곡식 도둑 무리 Lv.5~10', mu: 'mill', gr: 'grass', w: 1, b: 0.9, t: (x, z) => z < -46.5 },
   { n: '하르벤 외곽', sub: '들짐승 출몰', mu: 'field', gr: 'grass', w: 0.7, b: 0.5, t: () => true } ];
 let ZN = ZONES[0], zbT = 0;
-function zoneTick() { let zn; if (!WORLD || inOld(P.x, P.z, 0)) { const [x, z] = T2(P.x, P.z); zn = ZONES.find(o => o.t(x, z)); }
+/* the duelling ground of a town (world.json: the town's "duel", its corners): inside it players may strike each other and lose nothing. The server judges all of it (server/src/duel.js); here it is only known for the words and the buttons.
+   in: the one the hero stands in · dead: until when a fall waits for the server to stand the hero up (no 부활 button meanwhile) */
+const DU = { in: null, dead: 0 };
+function duelAt(x, z) { if (WORLD) for (const T of WORLD.towns) { const P = T.duel; if (!P || Math.abs(T.p[0] - x) > 300 || Math.abs(T.p[1] - z) > 300) continue; let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > z !== P[j][1] > z && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; if (c) return T; } return null; }
+function duelTick() { const A = duelAt(P.x, P.z); if (A === DU.in) return; DU.in = A; if (!LIV || P.dead || DU.dead > clock) return; const t = A ? '대련장입니다. 다른 모험가와 겨룰 수 있고, 쓰러져도 잃는 것이 없습니다.' : '대련장을 나왔습니다.'; toast(t, A ? 3600 : 1800); log(t); if (A && P.target && P.target.kind === 'pc' && P.auto) { P.target = null; P.engage = false; } }
+/* the button that wakes the fallen one up in the town; in a duel only if the server has said nothing for a while */
+function askRevive() { if (DU.in && LIV && LIV.on && DU.dead < clock) DU.dead = clock + 8; const f = () => { if (!P.dead) return; if (DU.dead > clock) return void setTimeout(f, 500); $('revive').style.display = 'block'; }; setTimeout(f, 1500); }
+function duelMsg(m) { if (m.k === 'down') { DU.dead = clock + (+m.s || 3) + 8; $('revive').style.display = 'none'; log('대련에서 쓰러졌습니다. 잠시 뒤 대련장 밖에서 일어납니다.'); return; }
+  LIV.mv[0] = NaN; if (!P.dead) { if (Math.hypot(m.x / 100 - P.x, m.z / 100 - P.z) > 2.5) teleport(m.x / 100, m.z / 100, ''); return; } P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; P.x = m.x / 100; P.z = m.z / 100; P.anim = 'idle'; P.t = 0; P.goal = null; P.path = null; P.target = null; P.engage = false; P.talk = null; $('revive').style.display = 'none'; DU.in = duelAt(P.x, P.z); DU.dead = 0; log('체력과 마나가 가득 찼습니다.'); }
+function zoneTick() { duelTick(); let zn; if (!WORLD || inOld(P.x, P.z, 0)) { const [x, z] = T2(P.x, P.z); zn = ZONES.find(o => o.t(x, z)); }
   else { const Q = wZone(P.x, P.z); if (!Q) return; zn = Q.zo || (Q.zo = { n: Q.n || '험한 산', sub: Q.k === 1 ? '안전 지역 · 마을' : Q.k === 2 ? '안전 지역 · 성' : Q.k === 4 ? `던전 · Lv.${Q.lv}~${Q.lv + 4}` : Q.k === 3 ? '길 없는 산' : `사냥터 · Lv.${Q.lv}~${Q.lv + 4}`, safe: Q.k === 1 || Q.k === 2 ? 1 : 0, mu: Q.k === 1 || Q.k === 2 ? 'town' : Q.k === 4 || Q.lv >= 31 ? 'danger' : 'field', gr: 'grass', w: 0.6, b: 0.4, light: Q.light, fog: Q.fog, dun: Q.k === 4 ? 1 : 0 }); }
   if (zn === ZN) return; ZN = zn; SND.mood(zn.mu || 'field', zn.n); const e = $('zban'); e.querySelector('b').textContent = zn.n; const i = e.querySelector('i'); i.textContent = zn.sub; i.className = zn.safe ? 'safe' : 'war'; e.classList.add('on'); clearTimeout(zbT); zbT = setTimeout(() => e.classList.remove('on'), 2600);
   const zt = $('zoneT'); zt.querySelector('em').textContent = zn.n; zt.classList.toggle('war', !zn.safe); log(`${zn.n}에 들어섰습니다.${zn.safe ? '' : ' (전투 지역)'}`); }
@@ -7778,24 +7788,26 @@ function livConnect() {
 //   draws what the server answers (pa: what my blow took · ph: a blow on me · pn: why not) and shows the names: 평범 · 보라 (struck first) · 카오틱 (red).
 //   Another player is struck only when named: tap them and press 공격 (PC: Ctrl + click). Area skills never touch a player nobody named.
 const PVCOL = ['', '#c98bff', '#ff5a4a'], PKN = ['평범', '보라', '카오틱'], PV = { al: 0, pk: 0, pu: 0, on: 0, ml: 16, sel: null, ctrl: false, bar: null };
-const PVNO = { safe: '마을과 안전지대에서는 싸울 수 없습니다', low: 'Lv{ml}부터 다른 모험가와 싸울 수 있습니다', guard: 'Lv{ml} 미만의 모험가는 보호받고 있습니다', guild: '같은 혈맹원은 공격할 수 없습니다', party: '같은 파티원은 공격할 수 없습니다', far: '너무 멉니다', wall: '사이가 가로막혀 있습니다', off: '지금은 모험가끼리 싸울 수 없습니다' };
-function pvCan() { return !!(LIV && LIV.on && PV.on) && !ZN.safe; }
+const PVNO = { line: '대련장 안에 있는 모험가끼리만 겨룰 수 있습니다', safe: '마을과 안전지대에서는 싸울 수 없습니다', low: 'Lv{ml}부터 다른 모험가와 싸울 수 있습니다', guard: 'Lv{ml} 미만의 모험가는 보호받고 있습니다', guild: '같은 혈맹원은 공격할 수 없습니다', party: '같은 파티원은 공격할 수 없습니다', far: '너무 멉니다', wall: '사이가 가로막혀 있습니다', off: '지금은 모험가끼리 싸울 수 없습니다' };
+function pvCan() { return !!(LIV && LIV.on && PV.on) && (!ZN.safe || !!DU.in); }
+/* why this one may not be struck, as far as can be told here ('': may): on a town's duelling ground neither level counts */
+function pvWhy(e) { if (!PV.on) return 'off'; const A = duelAt(e.x, e.z); if (A && A === DU.in) return ''; if (A || DU.in) return 'line'; return !pvCan() ? 'safe' : (S.lv | 0) < PV.ml ? 'low' : (e.lv | 0) < PV.ml ? 'guard' : ''; }
 function pvAl(m) { const was = PV.pk; PV.al = m.v | 0; PV.pk = m.pk | 0; PV.pu = m.pu ? clock + m.pu : 0; PV.on = m.on ? 1 : 0; PV.ml = m.ml || 16; const d = $('alDf'); if (d) { d.style.display = ''; $('alT').textContent = PV.al; $('alT').style.color = PV.pk ? PVCOL[PV.pk] : PV.al > 0 ? '#9fd0ff' : ''; $('alN').textContent = PV.pk === 1 ? '보라' : PV.pk === 2 ? '카오틱' : '성향'; }
   if (PV.pk !== was) log(PV.pk === 1 ? '먼저 공격해 이름이 보라색이 되었습니다. 그동안은 누구든 죄 없이 반격할 수 있습니다.' : PV.pk === 2 ? '성향이 카오틱이 되었습니다. 누구든 죄 없이 공격할 수 있고, 쓰러지면 경험치를 더 많이 잃고 물건을 반드시 떨어뜨립니다.' : was === 2 ? '성향이 회복되어 카오틱에서 벗어났습니다.' : '보라색 이름이 풀렸습니다.'); }
 function pvBlow(m, mult, kind) { if (m.dead || m.gone || !LIV || !LIV.on) return; const sk = mult >= 2 ? 's1' : mult > 1 ? 's2' : '', r = dmgRoll(m, sk); m.hitT = 0.35; m.pvK = r.crit ? 'crit' : kind === 'skill' ? 'skill' : 'hit'; livSend({ t: 'ph', L: [[m.id, r.v]] }); }
 function pvDealt(m) { const e = LIV.ents.get(m.id); if (!e) return; if (m.m > 0) { e.max = m.m; e.hp = Math.min(m.m, m.h); } addNum(e, m.v, m.v > 0 ? e.pvK || 'hit' : 'miss'); if (PV.sel === e) pvBar(e); }
 function pvTaken(m) { if (P.dead) return; const e = LIV.ents.get(m.id); if (!(m.v > 0)) { addNum(P, 0, 'miss'); return; } hurtPlayer(m.v, null); if (e && clock - (PV.hitT || 0) > 6) log(`${e.name}의 공격을 받고 있습니다!`); PV.hitT = clock; if (P.auto && !P.dead && au('pvp') !== 'go') { if (au('pvp') === 'home' && !ZN.safe && have('tp_home') > 0) auHome('다른 모험가의 공격을 받아 마을로 귀환합니다.'); else auStop('다른 모험가의 공격을 받아 자동 사냥을 멈춥니다.'); } }
 function pvNo(m) { const t = PVNO[m.c]; if (t) toast(t.replace('{ml}', PV.ml)); if (P.target && P.target.kind === 'pc' && P.target.id === m.id && m.c !== 'far' && m.c !== 'wall') { P.target = null; P.engage = false; } }
-function pvFell(m) { log(m.f ? `${m.k}이(가) ${m.v}을(를) 쓰러뜨렸습니다.` : `${m.k}이(가) 죄 없는 ${m.v}을(를) 쓰러뜨렸습니다.`); }
+function pvFell(m) { log(m.f === 2 ? `대련: ${m.k}이(가) ${m.v}을(를) 이겼습니다.` : m.f ? `${m.k}이(가) ${m.v}을(를) 쓰러뜨렸습니다.` : `${m.k}이(가) 죄 없는 ${m.v}을(를) 쓰러뜨렸습니다.`); }
 function pvLost(m) { const L = []; if (m.exp > 0) L.push(`경험치 ${fmt(m.exp)}`); if (m.id && IT[m.id]) L.push(`${IT[m.id].n}${m.n > 1 ? ' ' + m.n + '개' : ''}`); if (L.length) log(`쓰러지면서 ${L.join(', ')}을(를) 잃었습니다.${m.id && !(PV.al < 0) ? ' (성향이 최대가 되면 물건을 떨어뜨리지 않습니다)' : ''}`); save(); }
 // the small bar for a player one tapped: who they are, and the button that names them as the target
 function pvBar(e) { let b = PV.bar; PV.sel = e || null; if (!e) { if (b) b.style.display = 'none'; return; }
   if (!b) { b = PV.bar = document.createElement('div'); b.id = 'pvBar'; b.style.cssText = 'position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:8px;padding:5px 8px 5px 12px;background:linear-gradient(#1c1a17,#0f0e0c);border:1px solid #6b5a3a;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.6);font:700 13px "Noto Sans KR",sans-serif;color:#e8dcc0;white-space:nowrap'; document.body.appendChild(b);
     b.addEventListener('pointerdown', ev => { ev.stopPropagation(); const k = ev.target.dataset && ev.target.dataset.pv, T = PV.sel; if (!k) return; if (k === 'x' || !T || T.gone) return pvBar(null); if (k === 'ft') { ftPick(T); return pvBar(null); } if (k === 'atk') { pvAttack(T); pvBar(null); } if (k === 'pt') { ptInvite(T.name); pvBar(null); } }); }
-  const lowMe = (S.lv | 0) < PV.ml, lowT = (e.lv | 0) < PV.ml, no = ptMate(e) ? '우리 파티' : !pvCan() ? PVNO[!PV.on ? 'off' : 'safe'] : lowMe ? PVNO.low : lowT ? PVNO.guard : '', bt = 'border:1px solid #7a2a20;background:linear-gradient(#8a2a1e,#4a140e);color:#ffe6d8;border-radius:4px;padding:5px 12px;font:800 13px "Noto Sans KR",sans-serif';
+  const no = ptMate(e) ? '우리 파티' : PVNO[pvWhy(e)] || '', bt = 'border:1px solid #7a2a20;background:linear-gradient(#8a2a1e,#4a140e);color:#ffe6d8;border-radius:4px;padding:5px 12px;font:800 13px "Noto Sans KR",sans-serif';
   b.innerHTML = `<span style="color:${PVCOL[e.pk | 0] || '#a8d4ff'}">Lv.${e.lv | 0} ${String(e.name).replace(/[<>&]/g, '')}</span><span style="font-weight:500;color:#a99c80;font-size:11.5px">${PKN[e.pk | 0]}${e.max > 1 ? ' · HP ' + Math.max(0, Math.round(e.hp / e.max * 100)) + '%' : ''}</span>` + (no ? `<span style="font-weight:500;color:#c9a070;font-size:11.5px">${no.replace('{ml}', PV.ml)}</span>` : `<button data-pv="atk" style="${bt}">공격</button>`) + (S.job === 'd' ? `<button data-pv="ft" style="${bt.replace('#7a2a20', '#2f5a2a').replace('#8a2a1e', '#2f6a2a').replace('#4a140e', '#173a14')}">힐·버프 대상</button>` : '') + (!ptMate(e) && ptLead() ? `<button data-pv="pt" style="${bt.replace('#7a2a20', '#6b5a3a').replace('#8a2a1e', '#4a4236').replace('#4a140e', '#221d16')}">파티 초대</button>` : '') + '<button data-pv="x" style="border:0;background:none;color:#a99c80;font:700 15px sans-serif;padding:2px 6px">×</button>'; b.style.display = 'flex'; }
 function pvPick(e) { if (PV.ctrl && pvCan()) { PV.ctrl = false; return pvAttack(e); } if (!(LIV && LIV.on && PV.on)) { if (S.job === 'd') ftPick(e); return; } pvBar(PV.sel === e ? null : e); }
-function pvAttack(e) { if (!e || e.dead || e.gone || P.dead) return; if (!pvCan()) { toast(PVNO[PV.on ? 'safe' : 'off']); return; } if ((S.lv | 0) < PV.ml) { toast(PVNO.low.replace('{ml}', PV.ml)); return; } if ((e.lv | 0) < PV.ml) { toast(PVNO.guard.replace('{ml}', PV.ml)); return; }
+function pvAttack(e) { if (!e || e.dead || e.gone || P.dead) return; const no = PVNO[pvWhy(e)]; if (no) { toast(no.replace('{ml}', PV.ml)); return; }
   P.pick = null; P.target = e; P.engage = !NOATK(); P.goal = null; P.talk = null; if (P.auto) { P.auto = false; syncAuto(); } log(`${e.name}을(를) 공격 대상으로 지정했습니다.`); }
 // ---- 파티 (online only; the server keeps it and judges everything: server/src/party.js, the numbers: server/shared/party.json, sent on entering).
 //   PTY.st: the party as the server last told it (L rows [name, class, level, away, live id]) · PTY.v: row -> [row, hp %, mp %, down, x, z], twice a second what changed
@@ -7890,6 +7902,7 @@ function livMsg(m) {
     case 'fr': return supDone(m); case 'fn': return supNo(m); case 'fh': return supHeal(m); case 'fb': return supBuff(m);
     case 'db': if (DBF[m.k] && !(P.sb && P.sb.m_stop > 0)) dbApply(m.k, m.lv); return;
     case 'hp': return svmHp(m.v);
+    case 'du': return duelMsg(m);
     case 'al': return pvAl(m);
     case 'px': return pxSrv(m);
     case 'ph': return pvTaken(m);
@@ -7905,7 +7918,7 @@ function livMsg(m) {
     case 'pg': return ptLoot(m);
     case 'pty': return ptMsg(m);
     case 'gx': return gdTaken(m);
-    case 'ok': if (ONL) { ONL.mine(); ONL.rq = m.rq ? 1 : 0; } if (m.wild) svmOn(); LIV.id = m.id; LIV.on = true; LIV.tries = 0; svAgain(); LIV.n = m.n; LIV.off = null; livCount(); if (!LIV.joined) { LIV.joined = 1; log(`${(ACC.SRV.find(v => v.id === S.srv) || {}).n || ''} 서버에 접속했습니다. 지금 ${m.n}명이 모험 중이에요.`); } return;
+    case 'ok': if (ONL) { ONL.mine(); ONL.rq = m.rq ? 1 : 0; } if (m.wild) svmOn(); LIV.id = m.id; LIV.on = true; if (P.dead && (DU.in || DU.dead > clock)) LIV.mv[0] = NaN;   /* the line dropped while one lay in a duel: the server is told, and stands them up */ LIV.tries = 0; svAgain(); LIV.n = m.n; LIV.off = null; livCount(); if (!LIV.joined) { LIV.joined = 1; log(`${(ACC.SRV.find(v => v.id === S.srv) || {}).n || ''} 서버에 접속했습니다. 지금 ${m.n}명이 모험 중이에요.`); } return;
     case 'cnt': LIV.n = m.n; return livCount();
     case 'chat': return livHear(m);
     case 'pong': return;
@@ -8006,7 +8019,7 @@ function svmKill(o) { const T = MT[o.ty]; if (!T) return; SV.kq.push({ m: { type
   if (SV.kS) { clearTimeout(SV.kT); SV.kT = 0; } if (!SV.kT) SV.kT = setTimeout(svKillGo, 150); gdKill(T); S.kills = (S.kills || 0) + 1; }
 // the server's count of the hero's HP: never above it, and down when it says so (the client healed faster than it could)
 function svmHp(v) { if (P.dead) return; if (v > 0) { P.hp = Math.min(P.hp, v); return; }
-  P.hp = 0; P.dead = true; P.anim = 'death'; P.t = 0; P.auto = false; syncAuto(); P.target = null; SND.play('death'); log('쓰러졌습니다…'); setTimeout(() => $('revive').style.display = 'block', 1500); }
+  P.hp = 0; P.dead = true; P.anim = 'death'; P.t = 0; P.auto = false; syncAuto(); P.target = null; SND.play('death'); log('쓰러졌습니다…'); askRevive(); }
 function svmTick(dt) {
   for (let i = 0; i < mobs.length; i++) { const m = mobs[i]; m.t += dt * (m.chillT > 0 && !m.dead ? 300 : 1000); m.hitT = Math.max(0, (m.hitT || 0) - dt); mobHark(m);
     if (m.kind === 'scare') { m.flash = Math.max(0, m.flash - dt * 8); const [f, end] = frameOf(NA[m.anim], m.t); m.f = f; if (end) { m.anim = 'scare'; m.t = 0; } continue; }
@@ -8051,9 +8064,10 @@ function livFit() { const w = livSc(); let n = 2; for (const k in SHEETS) { cons
 function livRoom() { if (!LSH.max) LSH.max = (UI.pc ? 768 : 320) * 1048576; return LSH.px + LSH.fl * 5242880 * LSH.sc * LSH.sc + mpPx() <= LSH.max; }
 /* in a safe place (a town, the market) people stand and walk about: their blows and spells are fetched, but unpacked only when somebody is seen at it, a tenth of a second later */
 const livBase = (s, r) => r === s.ka.idle.r || !!s.ka.walk && r === s.ka.walk.r;
-function livMore(s) { if (!livRoom()) return; for (const r of s.L.rows) if (!s.im[r] && !s.go[r]) { if (ZN.safe && !livBase(s, r)) { const p = s.pre || (s.pre = []); if (p[r]) continue; p[r] = 1; const ah = AHEAD; AHEAD = 1; const q = Promise.all(s.L.files(r).map(f => blobOf(f).catch(() => 0))); AHEAD = ah; q.then(() => { if (SHEETS[s.k] === s) livMore(s); }); return; } livRow(s, r, 1); return; } }
+const calm = () => !!ZN.safe && !DU.in;
+function livMore(s) { if (!livRoom()) return; for (const r of s.L.rows) if (!s.im[r] && !s.go[r]) { if (calm() && !livBase(s, r)) { const p = s.pre || (s.pre = []); if (p[r]) continue; p[r] = 1; const ah = AHEAD; AHEAD = 1; const q = Promise.all(s.L.files(r).map(f => blobOf(f).catch(() => 0))); AHEAD = ah; q.then(() => { if (SHEETS[s.k] === s) livMore(s); }); return; } livRow(s, r, 1); return; } }
 /* over the limit: sheets nobody has used for 12 s are let go (they come back from the device's own store when wanted) */
-function livTrim() { const safe = ZN.safe; if (!safe) for (const k in SHEETS) { const s = SHEETS[k]; if (s.L) s.pre = null; }   /* out of the town: everything, as far as there is room */
+function livTrim() { const safe = calm(); if (!safe) for (const k in SHEETS) { const s = SHEETS[k]; if (s.L) s.pre = null; }   /* out of the town: everything, as far as there is room */
   if (LSH.px + LSH.fl * 5242880 * LSH.sc * LSH.sc + mpPx() < LSH.max * 0.85) for (const k in SHEETS) { const s = SHEETS[k]; if (s.L && s.ok === 6 && !s.go.some(Boolean)) livMore(s); }   /* a look that stopped for want of room goes on */
   if (safe) for (const k in SHEETS) { const s = SHEETS[k]; if (s.L) for (const r of s.L.rows) if (s.im[r] && !livBase(s, r) && clock - (s.use[r] || 0) > 12) { const bm = s.im[r]; s.im[r] = undefined; LSH.px -= bm.width * bm.height * 4; shut(bm); } }
   if (livRoom()) return; const L = []; for (const k in MIM) { const o = MIM[k]; if (o.mp) for (let r = 0; r < o.nr; r++) if (o.im[r] && r !== MOB[k].ka.idle.r && clock - (o.use[r] || 0) > 12) L.push([o.use[r] || 0, o, r]); } for (const k in SHEETS) { const s = SHEETS[k]; if (s.L) for (const r of s.L.rows) if (s.im[r] && r !== s.ka.idle.r && clock - (s.use[r] || 0) > 12) L.push([s.use[r] || 0, s, r]); }
@@ -8074,7 +8088,7 @@ function livTick(dt) {
   if (now - LIV.pingT > 25000) { if (LIV.ws && LIV.pgW === LIV.ws && (LIV.rx || 0) < LIV.pingT) { log('서버와의 연결이 끊어졌습니다. 다시 연결하는 중…'); LIV.tries = 0; LIV.on = LIV.up = false; livClear(); livConnect(); return; }   /* nothing at all since the last ping: the line is dead, though nobody said so */
     LIV.pingT = now; LIV.pgW = LIV.ws; livSend({ t: 'ping', c: Date.now() }); }
   if ((fno & 63) === 0) { livCount(); for (const o of others) { const s = SHEETS[o.skey]; if (s) s.seen = clock; } }
-  if ((fno & 255) === 0) for (const k in SHEETS) { const s = SHEETS[k]; if (k[0] === 'L' && k[1] === '|' && clock - s.seen > 30) { delete SHEETS[k]; livDrop(s); } } if (LSH.sf !== !!ZN.safe) { LSH.sf = !!ZN.safe; livTrim(); }   /* out of the town: the fighting sheets at once, not up to two seconds later */
+  if ((fno & 255) === 0) for (const k in SHEETS) { const s = SHEETS[k]; if (k[0] === 'L' && k[1] === '|' && clock - s.seen > 30) { delete SHEETS[k]; livDrop(s); } } if (LSH.sf !== calm()) { LSH.sf = calm(); livTrim(); }   /* out of the town: the fighting sheets at once, not up to two seconds later */
   if ((fno & 127) === 0) { livFit(); livTrim(); }
 }
 // ---- chat: the speech bubble opens it (Enter on PC). /전체 · /귓 이름 · /답 work in any mode; the mode button picks the default

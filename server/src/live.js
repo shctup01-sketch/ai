@@ -18,6 +18,7 @@ const { Terrain } = require('./terrain');
 const PVP = require('./pvp');
 const { Party } = require('./party');
 const { Support, petCut } = require('./support');
+const { Duel } = require('./duel');
 const E = require('./econ');
 const PX = require('./pixie');
 const R = require('../shared/rules');
@@ -107,7 +108,7 @@ class Live {
       this.posQ = { get: db.d.prepare('SELECT x, z FROM char_pos WHERE cid = ? AND map = ?'), set: db.d.prepare('INSERT INTO char_pos (cid, x, z, map) VALUES (?, ?, ?, ?) ON CONFLICT (cid) DO UPDATE SET x = excluded.x, z = excluded.z, map = excluded.map') }; } catch (e) { console.error('[live] positions are not kept:', e.message); } }   /* where each character was last seen, kept over a restart */ this.bossSt = null; if (db && db.d) { try { this.bossSt = new BossState(db); } catch (e) { console.error('[live] boss times are not kept:', e.message); } }
     this.realms = new Map(); this.byAcc = new Map(); this.byName = new Map(); this.all = new Set(); this.nextId = 1; this.slots = []; this.nSl = 0; this.tk = 0;
     this.stats = { joins: 0, msgs: 0, chat: 0, out: 0 };
-    this.pvp = PVP.settings(cfg); this.pur = new Map(); this.R = Math.random; this.party = new Party(this); this.sup = new Support(this); this.gidOf = null; this.onFall = null;   /* player against player and 성향 (pvp.js); pur: cid -> until when the name is purple */
+    this.pvp = PVP.settings(cfg); this.pur = new Map(); this.R = Math.random; this.party = new Party(this); this.sup = new Support(this); this.duel = new Duel(this); this.gidOf = null; this.onFall = null;   /* player against player and 성향 (pvp.js); pur: cid -> until when the name is purple */
     this.pc = { ms: 0, max: 0, maxAll: 0, n: 0, total: 0, over: 0, at: 0 }; this.tickT = setInterval(() => this.beat(), 100); this.tickT.unref && this.tickT.unref();
     this.cntT = setInterval(() => this.counts(), 10000); this.cntT.unref && this.cntT.unref();
   }
@@ -166,7 +167,7 @@ class Live {
     if (m.t === 'ping') return this.send(p, { t: 'pong', c: m.c });
     if (!p.id) { if (m.t === 'hi' && !p.joining) this.hello(p, m); else this.err(p, 'hello_first'); return; }
     if (m.t === 'mv') {
-      const x = num(m.x, 1e8), z = num(m.z, 1e8); if (x == null || z == null) return;
+      const x = num(m.x, 1e8), z = num(m.z, 1e8); if (x == null || z == null || p.du && this.duel.held(p, m, now)) return;
       const jump = Math.hypot(x - p.x, z - p.z) > 2000; if (x !== p.x || z !== p.z) p.mvT = now; if (jump) p.fillT = now + 3;
       // a closed ground (Lv51 and above until the cap is raised): nobody walks, teleports or sends coordinates into it. One who is standing in it (saved there before it closed) goes to the first town
       if (this.terrain && this.terrain.lockLv && p.id && this.terrain.locked(x / 100, z / 100)) { if (this.terrain.locked(p.x / 100, p.z / 100)) { const h = this.terrain.home(); p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); p.realm.place(p); } p.lockN = (p.lockN || 0) + 1; this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 }); return; }
@@ -302,13 +303,14 @@ class Live {
   vit(p, f, h, hm, now) {
     const cap = 150 + (p.lvS || 1) * 45; hm = Math.max(1, Math.min(cap, num(hm, 1e6) || 1)); h = Math.max(0, Math.min(hm, num(h, 1e6) || 0)); const dead = !!(f & 1); p.hpT = now;
     if (p.down) { if (dead) p.sawDead = 1; else if (p.sawDead) { p.down = 0; p.sawDead = 0; p.hpE = h; p.hm = hm; p.hb = hm; } p.dead = !!p.down || dead; return; }
-    if (dead && !p.dead) this.fell(p, now); p.dead = dead; if (dead || p.hpE == null || hm !== p.hm) { p.hpE = h; p.hm = hm; p.hb = hm * 1.5; p.hbT = now; return; }
+    if (dead && !p.dead) { if (this.duel.falls(p, now)) return this.down(p, now); this.fell(p, now); } p.dead = dead; if (dead || p.hpE == null || hm !== p.hm) { p.hpE = h; p.hm = hm; p.hb = hm * 1.5; p.hbT = now; return; }
     p.hb = Math.min(hm * 1.5, p.hb + (now - p.hbT) * (hm * 0.3 + 40)); p.hbT = now;
     if (h > p.hpE) { const g = Math.min(h - p.hpE, p.hb); p.hb -= g; p.hpE += g; } else p.hpE = h;
     if (p.hpE <= 0) this.down(p); else if (h > p.hpE + 1) this.send(p, { t: 'hp', v: Math.floor(p.hpE) }); }
   // a client already lying dead on its own screen has shown it: without that, one put down a second time while it lay there (silent, so
   // its HP went stale) never showed "dead" again after reviving and stayed down - no hits either way - until it reconnected
-  down(p) { if (!p.down && !p.dead) this.fell(p, Date.now() / 1000); p.sawDead = p.dead ? 1 : 0; p.down = 1; p.dead = true; p.hpE = 0; this.send(p, { t: 'hp', v: 0 }); }
+  // a fall of a duel costs nothing, and the server stands them up again (duel.js)
+  down(p, now) { now = now || Date.now() / 1000; const D = p.du ? null : this.duel.falls(p, now); if (!p.down && !p.dead && !D) this.fell(p, now); p.sawDead = p.dead ? 1 : 0; p.down = 1; p.dead = true; p.hpE = 0; if (D) this.duel.lie(p, D, now); this.send(p, { t: 'hp', v: 0 }); }
 
   // ---- player against player and 성향 (the rules and the numbers: pvp.js)
   // the name the others see (ap.pk: 0 평범, 1 보라, 2 카오틱) and the player's own 성향, told whenever either changes
@@ -316,11 +318,11 @@ class Live {
     if (st === p.pk && al === p.al && p.alTold) return; p.al = al; p.pk = st; p.alTold = 1; if (p.ap && (p.ap.pk | 0) !== st) { p.ap.pk = st; p.av++; }
     this.send(p, { t: 'al', v: al, pk: st, pu: st === 1 ? Math.ceil(pu - now) : 0, on: this.pvp.on ? 1 : 0, ml: this.pvp.minLv }); }
   alSave(p, f) { const row = this.db.char(p.cid); if (!row) return null; let d; try { d = JSON.parse(row.data); } catch (e) { return null; } if (!d || typeof d !== 'object') return null; d._sv = d._sv || {}; const out = f(d); this.db.saveChar(row.acc, row.cid, d); return out; }
-  // why this one may not strike that one (null: may). Towns and safe ground by the server's own map; the first levels; one guild; the fallen
+  // why this one may not strike that one (null: may). Towns and safe ground by the server's own map; the first levels; one guild; the fallen. Two on a town's duelling ground (duel.js): any level and one guild, but still not one party
   pvpNo(p, q, now) { const S = this.pvp; if (!S.on || !p.realm.wild) return 'off'; if (!q || q === p || !q.id || q.realm !== p.realm) return 'none'; if (p.dead || p.down || q.dead || q.down || q.hpE == null) return 'down';
-    if ((p.lvS || 1) < S.minLv) return 'low'; if ((q.lvS || 1) < S.minLv) return 'guard'; const px = p.x / 100, pz = p.z / 100, qx = q.x / 100, qz = q.z / 100;
-    if (Math.hypot(px - qx, pz - qz) > S.range) return 'far'; if (this.inTown(px, pz) || this.inTown(qx, qz)) return 'safe';
-    if (this.gidOf) { const g = this.gidOf(p.cid); if (g && g === this.gidOf(q.cid)) return 'guild'; }
+    const D = this.duel.both(p, q); if (!D) { if (this.duel.apart(p, q)) return 'line'; if ((p.lvS || 1) < S.minLv) return 'low'; if ((q.lvS || 1) < S.minLv) return 'guard'; } const px = p.x / 100, pz = p.z / 100, qx = q.x / 100, qz = q.z / 100;
+    if (Math.hypot(px - qx, pz - qz) > S.range) return 'far'; if (!D && (this.inTown(px, pz) || this.inTown(qx, qz))) return 'safe';
+    if (!D && this.gidOf) { const g = this.gidOf(p.cid); if (g && g === this.gidOf(q.cid)) return 'guild'; }
     if (this.party.side(p.cid) === this.party.side(q.cid)) return 'party';
     if (this.terrain && this.terrain.clearLine && !this.terrain.clearLine(px, pz, qx, qz, 0.2)) return 'wall'; return null; }
   // ph {L: [[player id, damage], ...]}: each blow names its target. The damage is bounded as a blow on a monster is (the one-hit bound of the saved
@@ -331,19 +333,19 @@ class Live {
       let v = Math.max(0, Math.min(p.cap || 0, Math.floor(+h[1] || 0)));
       { const R = (p.cap || 0) * DMG_RATE; if (p.dmB == null) { p.dmB = R * DMG_BANK; p.dmT = now; } p.dmB = Math.min(R * DMG_BANK, p.dmB + (now - p.dmT) * R); p.dmT = now; if (v > p.dmB) { v = Math.max(0, Math.floor(p.dmB)); p.dmCut = (p.dmCut || 0) + 1; } p.dmB -= v; }
       /* who started it: a blow on one who is neither 카오틱 nor 보라 and has not struck this player lately turns the striker's name purple */
-      this.pvMark(p, now); this.pvMark(q, now);
+      this.pvMark(p, now); this.pvMark(q, now); const D = this.duel.both(p, q);   /* a duel leaves no mark on either: no purple name, nothing to strike back for later */
       const W = S.purple, mine = p.atkBy && now - (p.atkBy.get(q.cid) || -1e9) < W, qst = PVP.status(q.al || 0, this.pur.get(q.cid) || 0, now);
-      if (qst === 0 && !mine) { this.pur.set(p.cid, now + W); this.alSet(p, p.al || 0, now); }
-      if (!q.atkBy) q.atkBy = new Map(); if (q.atkBy.size > 64) q.atkBy.clear(); q.atkBy.set(p.cid, now);
+      if (D) this.duel.struck(q, D, now); else { this.duel.other(q); if (qst === 0 && !mine) { this.pur.set(p.cid, now + W); this.alSet(p, p.al || 0, now); }
+      if (!q.atkBy) q.atkBy = new Map(); if (q.atkBy.size > 64) q.atkBy.clear(); q.atkBy.set(p.cid, now); }
       v = v > 0 ? this.sup.cut(q, PVP.blow(v, q.def, S, this.R), now) : 0; if (v > 0) q.hpE -= v;
       this.send(q, { t: 'ph', id: p.id, v }); this.send(p, { t: 'pa', id: q.id, v, h: Math.max(0, Math.ceil(q.hpE)), m: Math.round(q.hm || 1) });
-      if (q.hpE <= 0) this.pvpKill(p, q, now, qst !== 0 || mine); } }
+      if (q.hpE <= 0) this.pvpKill(p, q, now, qst !== 0 || mine, D); } }
   // fighting a player: from here on for healT seconds the druid's heals are worth less on this one (told to its client, which counts its own heals; at 1 nothing is cut and nothing is sent)
   pvMark(p, now) { const S = this.pvp; p.pvT = now + S.healT; if (S.heal >= 1 || now - (p.pvS || -1e9) < 1) return; p.pvS = now; this.send(p, { t: 'pv', k: S.heal, s: S.healT + 1 }); }
   // a player fell to a player: the killer's 성향 drops unless the fallen was 카오틱, 보라, or had struck the killer first
-  pvpKill(k, q, now, fair) { const S = this.pvp, al = PVP.afterKill(k.al || 0, fair ? 1 : 0, S);
+  pvpKill(k, q, now, fair, D) { if (D) { this.around(k.realm.id, q.x / 100, q.z / 100, 45, { t: 'pk', k: k.nm, v: q.nm, f: 2 }); return this.down(q, now); } const S = this.pvp, al = PVP.afterKill(k.al || 0, fair ? 1 : 0, S);
     if (al !== (k.al || 0)) { this.alSave(k, d => { d._sv.al = al; d._sv.pk = (d._sv.pk | 0) + 1; }); this.alSet(k, al, now); }
-    this.around(k.realm.id, q.x / 100, q.z / 100, 45, { t: 'pk', k: k.nm, v: q.nm, f: fair ? 1 : 0 }); this.down(q); }
+    this.around(k.realm.id, q.x / 100, q.z / 100, 45, { t: 'pk', k: k.nm, v: q.nm, f: fair ? 1 : 0 }); this.down(q, now); }
   // a fall, by anyone's hand or a monster's: one thing may drop where they fell (카오틱 always, full 라우풀 never: pvp.js), and part of the level's EXP is lost (more for a 카오틱). Once per fall
   fell(p, now) { if (!this.pvp.on || !p.realm || !p.realm.wild || (p.lvS || 1) < this.pvp.minLv || now - (p.fellT || -1e9) < 5) return; p.fellT = now;
     const out = this.alSave(p, d => PVP.fall(d, this.pvp, this.R)); if (!out || (!out.exp && !out.drop)) return;
@@ -383,7 +385,7 @@ class Live {
     if (p.id && p.px && this.all.has(p)) { try { this.pxCount(p); } catch (e) { console.error('[live] pixie:', e.message); } }
     if (!this.all.delete(p)) return; clearTimeout(p.helloT); if (!p.id) return;
     if (this.rec) this.rec.sessEnd(p.cid);
-    this.party.gone(p, Date.now() / 1000); const r = p.realm; r.ps.delete(p.id); r.unplace(p); this.lastPos.set(p.cid, [p.x, p.z]); if (this.posQ) { try { this.posQ.set.run(p.cid, Math.round(p.x), Math.round(p.z), this.mapNo()); } catch (e) {} } if (this.lastPos.size > 50000) this.lastPos.delete(this.lastPos.keys().next().value);
+    this.party.gone(p, Date.now() / 1000); this.duel.gone(p); const r = p.realm; r.ps.delete(p.id); r.unplace(p); this.lastPos.set(p.cid, [p.x, p.z]); if (this.posQ) { try { this.posQ.set.run(p.cid, Math.round(p.x), Math.round(p.z), this.mapNo()); } catch (e) {} } if (this.lastPos.size > 50000) this.lastPos.delete(this.lastPos.keys().next().value);
     if (this.byAcc.get(p.acc) === p) this.byAcc.delete(p.acc);
     const k = r.id + ':' + p.nm.toLowerCase(); if (this.byName.get(k) === p) this.byName.delete(k);
     this.slots.push(p.sl); for (const q of r.ps.values()) if (p.sl << 2 < q.sn.length && q.sn[p.sl << 2] === p.id) q.sn[p.sl << 2] = 0; for (const q of r.ps.values()) if (q.seen.delete(p.id)) (q.gone || (q.gone = [])).push(p.id);
@@ -418,9 +420,9 @@ class Live {
       const now = Date.now() / 1000;
       for (let [q, mob, v, k] of r.wild.tick(0.1, ps)) { if (q.pet) { this.send(q.own, { t: 'mh', id: mob.id, v, k, pt: q.i }); this.petHurt(q, v, now); continue; }
         if (k[0] === 'd' && k[1] === 'b' && k[2] === ':') { const b = LK[k.slice(3)] | 0; (q.afG || (q.afG = {}))[b] = now + DBT; this.send(q, { t: 'db', id: mob.id, k: k.slice(3), lv: mob.lv }); continue; }   /* a debuff that took: the client shows and runs it */
-        v = this.sup.cut(q, v, now); this.send(q, { t: 'mh', id: mob.id, v, k }); if (q.hpE != null && !q.down) q.hpE -= v; }
+        v = this.sup.cut(q, v, now); this.send(q, { t: 'mh', id: mob.id, v, k }); if (q.hpE != null && !q.down) q.hpE -= v; if (v > 0) this.duel.other(q); }
       for (const p of ps) if (p.af && (p.dead || now > p.afT)) this.afSet(p, 0, now);
-      this.sup.tick(r, now);
+      this.sup.tick(r, now); if (this.duel.L.length) this.duel.tick(ps, now);
       for (const p of ps) if (!p.down && !p.dead && p.hpE != null && p.hpE <= 0 && now - (p.hpT || 0) > 1.5) this.down(p); }
     for (const r of this.realms.values()) { const now = this.tk; for (const p of r.ps.values()) {
       let vis = r.near(p, VIEW_X, VIEW_Z);

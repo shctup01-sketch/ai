@@ -40,15 +40,15 @@ class Support {
     // everyone near: party and guild
     if (S.zone) { let Z = this.zones.get(p.realm.id); if (!Z) this.zones.set(p.realm.id, Z = []); if (Z.length < 200) Z.push({ by: p, x: p.x, z: p.z, r: S.r, end: now + S.zone, t: now, v: S.heal(L) * sp, k }); return; }
     if (p.petH) for (const h of p.petH) if (h && h.hp > 0) h.hp = Math.min(this.petMax(p), h.hp + (S.part ? this.petMax(p) * S.part : S.heal(L, R) * sp) * this.pvK(p, now));
-    let n = 0, tot = 0; for (const o of this.live.party.allies(p, { r: S.r + 1, self: false })) { const v = this.heal(o, S.part ? o.hm * S.part : S.heal(L, R) * sp, p, now); this.live.send(o, { t: 'fh', k, v, nm: p.nm }); n++; tot += v; }
+    let n = 0, tot = 0; for (const o of this.live.party.allies(p, { r: S.r + 1, self: false })) { if (this.live.duel.apart(p, o)) continue; const v = this.heal(o, S.part ? o.hm * S.part : S.heal(L, R) * sp, p, now); this.live.send(o, { t: 'fh', k, v, nm: p.nm }); n++; tot += v; }
     if (n) this.live.send(p, { t: 'fr', k, v: tot, n, nm: '아군' }); }
   // why this one cannot be helped (null: can). Anyone standing near with nothing between the two; a 보라 or 카오틱 only by their own party or guild
-  why(p, q) { if (!q || !q.id || q.realm !== p.realm) return 'gone'; if (q.dead || q.down || q.hpE == null) return 'down'; if (q !== p) { const d = Math.hypot(p.x - q.x, p.z - q.z) / 100; if (d > RANGE + SLACK) return 'far';
+  why(p, q) { if (!q || !q.id || q.realm !== p.realm) return 'gone'; if (q.dead || q.down || q.hpE == null) return 'down'; if (q !== p) { const d = Math.hypot(p.x - q.x, p.z - q.z) / 100; if (d > RANGE + SLACK) return 'far'; if (this.live.duel.apart(p, q)) return 'line';
       if ((q.pk | 0) && !this.live.party.kin(p, q)) return 'red'; const T = this.live.terrain; if (T && T.clearLine && d > 1 && !T.clearLine(p.x / 100, p.z / 100, q.x / 100, q.z / 100, 0.2)) return 'wall'; } return null; }
   // healing on one who is fighting a player is worth less (PVP_HEAL, pvp.js); the summons go by their owner
   pvK(q, now) { return q.pvT > now ? this.live.pvp.heal : 1; }
   // HP given: only what was missing. The one healed will report the higher HP in a moment, so the bank that watches for healing too fast (vit) is told of it
-  heal(q, v, by, now) { if (!q || q.dead || q.down || q.hpE == null) return 0; v *= this.pvK(q, now); v = Math.max(0, Math.round(Math.min(v, q.hm - q.hpE))); if (!v) return 0; q.hpE += v; q.hb = Math.min((q.hm || 1) * 2, (q.hb || 0) + v); this.stats.healed += v;
+  heal(q, v, by, now) { if (!q || q.dead || q.down || q.hpE == null || by && by !== q && this.live.duel.apart(by, q)) return 0; v *= this.pvK(q, now); v = Math.max(0, Math.round(Math.min(v, q.hm - q.hpE))); if (!v) return 0; q.hpE += v; q.hb = Math.min((q.hm || 1) * 2, (q.hb || 0) + v); this.stats.healed += v;
     if (by && by !== q && by.realm && by.realm.wild && by.realm.wild.healed) by.realm.wild.healed(by, q, v); return v; }
   petMax(p) { return 70 + 26 * (p.lvS || 1); }
   onPet(p, h, id, S, L, sp, now) { sp *= S.heal || S.hot ? this.pvK(p, now) : 1; if (S.heal) h.hp = Math.min(this.petMax(p), h.hp + S.heal(L, this.live.R) * sp); else if (S.hot) h.hp = Math.min(this.petMax(p), h.hp + S.hot(L) * sp * 5); else if (id === 'n_bark') h.bk = now + S.dur; else if (id === 'n_ward') h.wd = now + S.dur; }

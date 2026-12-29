@@ -27,7 +27,7 @@ class Ops {
     const L = Array.isArray(a.k) ? a.k.slice(0, 40) : [], now = this.now(), sv = d._sv, R = this.R, out = []; let up = 0;
     for (const k of L) {
       if (!k || typeof k !== 'object') continue; let x = num(k.x), z = num(k.z);
-      if (k.s) { if (!bucket(sv, 'sc', 2, 20, 1, now)) { out.push({ no: 'rate' }); continue; } const g = E.gainExp(d, 30); up += g.up; out.push({ exp: g.v }); continue; }
+      if (k.s) { if (!bucket(sv, 'sc', 2, 20, 1, now)) { out.push({ no: 'rate' }); continue; } out.push({ exp: 0 }); continue; }   /* a scarecrow is there to be struck, and gives nothing */
       // stage 3: the monster lived on the server, which handed the top damage dealer a ticket for it; the ticket says what died where
       let tk = null; if (this.tickets) { tk = this.tickets.take(ctx.cid, k.tk); if (!tk) { out.push({ no: 'ticket' }); continue; } k.t = tk.t; k.e = tk.e; k.lv = 0; }
       const T = MT[k.t]; if (!T || T.name == null || /^pet/.test(k.t)) { out.push({ no: 'type' }); continue; }
