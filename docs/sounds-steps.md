@@ -8,23 +8,32 @@
 | feet-in-leaves-s0137 | leaves | CC0 | https://bigsoundbank.com/feet-in-leaves-s0137.html |
 | shoes-in-the-water-s0690 | water | CC0 | https://bigsoundbank.com/shoes-in-the-water-s0690.html |
 | steps-in-the-mud-s0495 | wet | CC0 | https://bigsoundbank.com/steps-in-the-mud-s0495.html |
-| step-shoe-on-stone-staircase-s0606 | stone | CC0 | https://bigsoundbank.com/step-shoe-on-stone-staircase-s0606.html |
+| step-shoe-on-stone-staircase-s0606 | stone, ice | CC0 | https://bigsoundbank.com/step-shoe-on-stone-staircase-s0606.html |
 | footsteps-on-gravels-3-s3202 | dirt | CC0 | https://bigsoundbank.com/footsteps-on-gravels-3-s3202.html |
 | R12-62-Bridle_and_Leather_Foley | gear_leather | CC0 | https://archive.org/details/Red_Library_Foley_Props_1 |
 | R18-14-Heavy_Clothing_Movement_in_Room | gear_cloth | CC0 | https://archive.org/details/Red_Library_Foley_Props_2 |
 | R26-19-Foley_Chains | gear_metal | CC0 | https://archive.org/details/Red_Library_Foley_Props_4 |
-| R19-19-Slow_Footsteps_Deep_Dirt | grass, dirt, leaves, stone, water | CC0 | https://archive.org/details/Red_Library_Footsteps_4 |
+| R19-19-Slow_Footsteps_Deep_Dirt | grass, dirt, leaves, stone, water, snow, ice, ash, lava | CC0 | https://archive.org/details/Red_Library_Footsteps_4 |
 | miscanthus-sinensis-1-s1811 | reeds | CC0 | https://bigsoundbank.com/miscanthus-sinensis-1-s1811.html |
 | miscanthus-sinensis-2-s1812 | reeds | CC0 | https://bigsoundbank.com/miscanthus-sinensis-2-s1812.html |
 | miscanthus-sinensis-3-s1813 | reeds | CC0 | https://bigsoundbank.com/miscanthus-sinensis-3-s1813.html |
 | miscanthus-sinensis-4-s1814 | reeds | CC0 | https://bigsoundbank.com/miscanthus-sinensis-4-s1814.html |
 | miscanthus-sinensis-5-s1815 | reeds | CC0 | https://bigsoundbank.com/miscanthus-sinensis-5-s1815.html |
-| R30-17-Slow_Hard_Footsteps_in_Small_Room | grass, dirt, leaves, stone, water | CC0 | https://archive.org/details/Red_Library_Footsteps_4 |
+| R30-17-Slow_Hard_Footsteps_in_Small_Room | grass, dirt, leaves, stone, water, snow, ice, ash, lava | CC0 | https://archive.org/details/Red_Library_Footsteps_4 |
 | creaking-of-feets-s0769 | wood | CC0 | https://bigsoundbank.com/creaking-of-feets-s0769.html |
 | footsteps-on-gravels-2-s1117 | gravel | CC0 | https://bigsoundbank.com/footsteps-on-gravels-2-s1117.html |
 | steps-in-the-frozen-grass-s0882 | drygrass | CC0 | https://bigsoundbank.com/steps-in-the-frozen-grass-s0882.html |
 | walk-on-pontoon-s1845 | wood | CC0 | https://bigsoundbank.com/walk-on-pontoon-s1845.html |
-| fantozzis-footsteps-grasssand-stone | sand | CC0 | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone |
+| fantozzis-footsteps-grasssand-stone | sand, ash | CC0 | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone |
+| footstep-in-the-snow-2-s2890 | snow | CC0 | https://bigsoundbank.com/footstep-in-the-snow-2-s2890.html |
+| cracking-ice-1-s2205 | ice | CC0 | https://bigsoundbank.com/cracking-ice-1-s2205.html |
+| cracking-ice-2-s2206 | ice | CC0 | https://bigsoundbank.com/cracking-ice-2-s2206.html |
+| cracking-ice-3-s2207 | ice | CC0 | https://bigsoundbank.com/cracking-ice-3-s2207.html |
+| cracking-ice-4-s2208 | ice | CC0 | https://bigsoundbank.com/cracking-ice-4-s2208.html |
+| defrost-6-s2224 | ice | CC0 | https://bigsoundbank.com/defrost-6-s2224.html |
+| fall-of-stone-s1022 | lava | CC0 | https://bigsoundbank.com/fall-of-stone-s1022.html |
+| R10-35-Footsteps_in_Deep_Snow | snow, ash | CC0 | https://archive.org/details/Red_Library_Footsteps_2 |
+| R11-01-Footsteps_on_Gravel | lava | CC0 | https://archive.org/details/Red_Library_Footsteps_3 |
 
 ## 옛 땅의 바닥
 
@@ -37,9 +46,9 @@
 | 모래, 소금 | 모래 |
 | 바위, 자갈돌 길, 판돌, 검은 판돌, 동굴과 던전의 바닥 | 돌 |
 | 늪 | 젖은 흙 |
-| 눈 | 눈 (소리가 올 때까지 모래) |
-| 얼음 | 얼음 (소리가 올 때까지 돌) |
-| 용암 | 용암 (소리가 올 때까지 돌) |
+| 눈 | 눈 |
+| 얼음 | 얼음 |
+| 용암 | 용암 |
 | 물가 | 물 |
 
 옛 하르벤 마을 둘레(361 x 339 m)만 그림이 따로라서 지역으로 정합니다: 마을은 돌, 해안 모래밭은 모래, 나머지는 풀.
@@ -87,12 +96,12 @@
 | 안개 계곡 | 풀 63%, 돌 21%, 흙 16% |
 | 운무 고원 | 풀 74%, 돌 15%, 흙 11% |
 | 수정 들판 | 흙 49%, 풀 43%, 돌 8% |
-| 얼어붙은 산맥 | 눈(지금은 모래) 80%, 돌 19% |
-| 설인 계곡 | 눈(지금은 모래) 83%, 돌 13%, 얼음(지금은 돌) 4% |
-| 서리 요새 폐허 | 눈(지금은 모래) 90%, 돌 6%, 얼음(지금은 돌) 4% |
-| 북풍 고개 | 눈(지금은 모래) 81%, 돌 16%, 얼음(지금은 돌) 3% |
-| 빙설 숲 | 눈(지금은 모래) 88%, 얼음(지금은 돌) 7%, 돌 5% |
-| 거인 묘지 | 눈(지금은 모래) 90%, 얼음(지금은 돌) 7%, 돌 2% |
+| 얼어붙은 산맥 | 눈 80%, 돌 19% |
+| 설인 계곡 | 눈 83%, 돌 13%, 얼음 4% |
+| 서리 요새 폐허 | 눈 90%, 돌 6%, 얼음 4% |
+| 북풍 고개 | 눈 81%, 돌 16%, 얼음 3% |
+| 빙설 숲 | 눈 88%, 얼음 7%, 돌 5% |
+| 거인 묘지 | 눈 90%, 얼음 7%, 돌 2% |
 | 고대 왕의 계곡 | 모래 63%, 돌 27%, 흙 10% |
 | 왕도 세리아 | 풀 35%, 흙 30%, 모래 26%, 돌 8% |
 | 세리아 성 | 모래 63%, 돌 32%, 흙 4% |
@@ -122,7 +131,7 @@
 | 코볼트 심층 굴 (모든 층) | 돌 98% |
 | 망자의 지하 묘실 (모든 층) | 돌 100% |
 | 물안개 탑 (모든 층) | 돌 100% |
-| 빙하 동굴 (모든 층) | 돌 98%, 얼음(지금은 돌) 2% |
+| 빙하 동굴 (모든 층) | 돌 98%, 얼음 2% |
 | 용의 심장 동굴 (모든 층) | 돌 96%, 모래 4% |
 | 성채 지하 감옥 (모든 층) | 돌 100% |
 | 흑룡의 둥지 (모든 층) | 돌 99% |
