@@ -91,7 +91,7 @@ def main():
         G = C['밑그림']; w_, h_ = G['크기']; G['지형 그림'] = {n: np.asarray(Image.open(os.path.join(src, f)).convert('L'), float) / 255 for n, f in G.get('지형 그림', {}).items()}
         for n, q in G['지형 그림'].items():
             if q.shape != (h_ + 1, w_ + 1): sys.exit(f'{n} 그림은 {w_ + 1} x {h_ + 1}점이어야 합니다')
-        v, tint = groundplan.plan(G, w_ + 1, h_ + 1, (x0, z0)); lake = wet(C, G, w_ + 1, h_ + 1, (x0, z0))
+        v, tint = groundplan.plan(G, w_ + 1, h_ + 1, (x0, z0)); tint = tint if '숲 그늘' not in G else tint * (1 - 0.55 * np.asarray(Image.open(os.path.join(src, G['숲 그늘'])).convert('L'), np.float32) / 255)[..., None]; lake = wet(C, G, w_ + 1, h_ + 1, (x0, z0))
         v = v * (len(ord_) - 1) / 3            # (the plan speaks of four)
         if lake is not None and len(ord_) > 3 and '덧바닥' not in C:                  # a block holds four floors. Where there is water it is the fourth, and the barest is left out: the ground wears no further than the next one there, and up to that as it nears such a block
             cap = np.full(v.shape, 9.0, np.float32)
