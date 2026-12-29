@@ -1,5 +1,5 @@
 {
- "_readme": "NPC 스프라이트(게임용 압축본). s.webp 한 줄 = 정면(방향 0) 칸 192x192: 앞 idle.n칸은 대기(반복), 그 뒤 talk.n칸은 대화(대화창 열 때 한 번). 원본 8방향 시트는 tools/autorig/npcsheets.py로 다시 만들 수 있어요.",
+ "_readme": "NPC 스프라이트(게임용 압축본). s.webp 한 줄 = 정면(방향 0) 칸 192x192: 앞 idle.n칸은 대기(반복), 그 뒤 talk.n칸은 대화(대화창 열 때 한 번). 원본 8방향 시트는 tools/autorig/npcsheets.py로 다시 만들 수 있어요. 새로 만든 사람(join)은 칸을 여러 줄로 놓고(cols), 컴퓨터에는 큰 그림(pc, 칸 384)을 써요.",
  "guard": {
   "name": "마을 경비병",
   "s": "npcs/guard/s.webp",
@@ -73,30 +73,66 @@
  "smith": {
   "name": "대장장이",
   "s": "npcs/smith/s.webp",
-  "port": "npcs/smith/port.webp",
   "idle": {
-   "n": 32,
-   "ms": 105
+   "n": 72,
+   "ms": 100
   },
   "talk": {
-   "n": 12,
-   "ms": 244
+   "n": 40,
+   "ms": 100
   },
-  "trim": [63,46,97,121]
+  "trim": [62,33,101,118],
+  "cell": 192,
+  "cols": 39,
+  "join": 1,
+  "port": "npcs/smith/port.webp",
+  "pc": {
+   "s": "npcs/smith/b.webp",
+   "idle": {
+    "n": 72,
+    "ms": 100
+   },
+   "talk": {
+    "n": 40,
+    "ms": 100
+   },
+   "trim": [125,68,200,233],
+   "cell": 384,
+   "cols": 20,
+   "join": 1
+  }
  },
  "teleporter": {
   "name": "순간이동 안내인",
   "s": "npcs/teleporter/s.webp",
-  "port": "npcs/teleporter/port.webp",
   "idle": {
-   "n": 32,
-   "ms": 105
+   "n": 64,
+   "ms": 100
   },
   "talk": {
-   "n": 12,
-   "ms": 244
+   "n": 40,
+   "ms": 100
   },
-  "trim": [60,45,97,111]
+  "trim": [67,34,94,117],
+  "cell": 192,
+  "cols": 42,
+  "join": 1,
+  "port": "npcs/teleporter/port.webp",
+  "pc": {
+   "s": "npcs/teleporter/b.webp",
+   "idle": {
+    "n": 64,
+    "ms": 100
+   },
+   "talk": {
+    "n": 40,
+    "ms": 100
+   },
+   "trim": [136,69,186,232],
+   "cell": 384,
+   "cols": 21,
+   "join": 1
+  }
  },
  "peddler": {
   "name": "떠돌이 상인",

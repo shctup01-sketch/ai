@@ -3229,7 +3229,9 @@ function townNpcs(S2) { if (!OLDT) return;   /* the people of a town made of blo
   const add = (id, p) => { if (!p) return; const d = NPD && NPD[id]; npcs.push({ kind: 'npc', id, name: d ? d.name : id, x: p[0], z: p[1], anim: id === 'merchant' ? 'merchant' : 'guard', t: Math.random() * 4000, r: 0.35 }); };
   add('mkguide', MKG_AT); add('guard', S2.guard); add('merchant', S2.merchant); add('instructor', S2.instructor); add('hunter', S2.hunter); const at = S2.npc || NPC_AT; for (const k in at) if (!/^(guard|merchant|instructor|hunter)$/.test(k)) add(k, at[k]); }
 // loaded when first on screen, let go 20 s after it was last drawn (each strip decodes to about 3 MB)
-function npcImg(id) { let o = NIM[id]; const d = NPD && NPD[id]; if (!d) return null; if (!o) { o = NIM[id] = { im: null, seen: clock }; blobOf(d.s).then(b => createImageBitmap(b)).then(bm => { if (NIM[id] !== o) { bm.close(); return; } o.im = bm; }).catch(() => {}); } o.seen = clock; return o.im; }
+/* somebody with a large strip as well (npcs.json "pc") shows that one on a computer and the small one on a phone; a strip may stand in several rows ("cols" pictures to a row) of cells of its own size ("cell") */
+const npcD = id => { const d = NPD && NPD[id]; return d && d.pc && UI.pc ? d.pc : d; };
+function npcImg(id) { const d = npcD(id); if (!d) return null; let o = NIM[id]; if (o && o.s !== d.s) { if (o.im) o.im.close(); delete NIM[id]; o = null; } if (!o) { o = NIM[id] = { im: null, s: d.s, seen: clock }; blobOf(d.s).then(b => createImageBitmap(b)).then(bm => { if (NIM[id] !== o) { bm.close(); return; } o.im = bm; }).catch(() => {}); } o.seen = clock; return o.im; }
 function sweepNpc() { if (clock - nimSweep < 5) return; nimSweep = clock; for (const k in NIM) if (clock - NIM[k].seen > 20) { if (NIM[k].im) NIM[k].im.close(); delete NIM[k]; } }
 // monster sheets (mobs/mobs.json): five sheets per monster (idle, walk, attack, hit, death), 8 direction rows, loaded when a monster of that kind is near, released 30 s after
 let MOB = {}; const MIM = {}, MKA = { idle: 'idle', walk: 'walk', atk: 'atk', hit: 'hit', die: 'death' }; let mimSweep = 0;
@@ -3298,13 +3300,19 @@ function drawMob0(m, a) { const T = MT[m.type] || MT.grey, J = MOB[T.spr]; if (!
   if (TC.width < sw || TC.height < sh) { TC.width = Math.max(TC.width, sw); TC.height = Math.max(TC.height, sh); }   /* grow only: resizing a canvas for every flashing monster reallocated it many times a frame in a crowd */ TX.globalCompositeOperation = 'source-over'; TX.globalAlpha = 1; TX.clearRect(0, 0, sw, sh); TX.drawImage(im, sxx, syy, sw, sh, 0, 0, sw, sh);
   for (const [op, col, al] of fl ? [['source-atop', '#ffffff', 0.8]] : ch ? (T.tint || []).concat([['source-atop', '#5aa8f0', 0.5 * ch], ['source-atop', '#e4f6ff', 0.16 * ch]]) : tn ? (T.tint || []).concat([['source-atop', tn[0], tn[1]]]) : T.tint) { TX.globalCompositeOperation = op; TX.globalAlpha = al; TX.fillStyle = col; TX.fillRect(0, 0, sw, sh); } TX.globalAlpha = 1; TX.globalCompositeOperation = 'destination-in'; TX.drawImage(im, sxx, syy, sw, sh, 0, 0, sw, sh); TX.globalCompositeOperation = 'source-over';
   g.globalAlpha = a; g.drawImage(TC, 0, 0, sw, sh, dx, dy, dw, dh); g.globalAlpha = 1; return R; }
+/* which picture of a strip is up: [the one drawn, one laid over it, how strongly]. Drawn anew ("join"), the talk begins and ends in the pose the idle begins with: it takes over within a fifth of a second
+   from wherever the idle was, and the idle then goes on from its beginning, so nobody jumps */
+function npcCol(n, d) { const I = d.idle, K = d.talk, at = t => Math.floor(Math.max(0, t) / I.ms) % I.n; if (n.tk == null) return [at(n.t - (n.t0 || 0)), 0, 0]; const e = n.t - n.tk, k = Math.floor(e / K.ms);
+  if (!d.join) { if (k < K.n) return [I.n + k, 0, 0]; n.tk = null; return [at(n.t), 0, 0]; }
+  if (k >= K.n) { n.t0 = n.tk + K.n * K.ms; n.tk = null; return [at(n.t - n.t0), 0, 0]; }
+  const was = at(n.tk - (n.t0 || 0)); return e < 200 && was ? [was, I.n + k, e / 200] : [I.n + k, 0, 0]; }
 function drawNpc(n) { if (n.lot != null) return n.vd ? drawStall(n) : [-1e9, -1e9, -1e9, -1e9]; const W = CELL * HS, X = Math.round((sx(n.x) - AX * HS) * K) / K, Y = Math.round((sy(n.z) - AY * HS) * K) / K; if (X + W < cam.x || X > cam.x + VW || Y + W < cam.y || Y > cam.y + VH) return [X, X + W, Y, Y + W];
-  const d = NPD && NPD[n.id], im = d && npcImg(n.id); if (!im) return [X, X + W, Y, Y + W]; let col = Math.floor(n.t / d.idle.ms) % d.idle.n;
-  if (n.tk != null) { const k = Math.floor((n.t - n.tk) / d.talk.ms); if (k < d.talk.n) col = d.idle.n + k; else n.tk = null; }
-  g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; /* NPC strips are smooth renders (no pixel pass): scaled with filtering */ const q = d.trim && im.height === d.trim[3] ? d.trim : null, u = W / HC, sx0 = q ? col * q[2] : col * HC, sw = q ? q[2] : HC, sh = q ? q[3] : HC, dx = q ? X + Math.round(q[0] * u * K) / K : X, dy = q ? Y + Math.round(q[1] * u * K) / K : Y, dw = sw * u, dh = sh * u;
+  const d = npcD(n.id), im = d && npcImg(n.id); if (!im) return [X, X + W, Y, Y + W]; const f = npcCol(n, d), col = f[0];
+  g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; /* NPC strips are smooth renders (no pixel pass): scaled with filtering */ const q = d.trim && im.height % d.trim[3] === 0 ? d.trim : null, u = W / (d.cell || HC), sw = q ? q[2] : HC, sh = q ? q[3] : HC, nc = d.cols || 1e9, sx0 = col % nc * sw, sy0 = Math.floor(col / nc) * sh, dx = q ? X + Math.round(q[0] * u * K) / K : X, dy = q ? Y + Math.round(q[1] * u * K) / K : Y, dw = sw * u, dh = sh * u;
   /* the mouse resting on an NPC: a warm outline around the figure (its own silhouette, tinted, stamped around it) and a hand cursor */
-  if (npcHover() === n) hovOutline(im, sx0, 0, sw, sh, dx, dy, dw, dh, [255, 233, 168]);
-  if (CSK) n.bl = [im, sx0, 0, sw, sh, dx, dy, dw, dh, sx(n.x), sy(n.z)]; g.drawImage(im, sx0, 0, sw, sh, dx, dy, dw, dh); g.restore(); return [X, X + W, Y, Y + W]; }
+  if (npcHover() === n) hovOutline(im, sx0, sy0, sw, sh, dx, dy, dw, dh, [255, 233, 168]);
+  if (CSK) n.bl = [im, sx0, sy0, sw, sh, dx, dy, dw, dh, sx(n.x), sy(n.z)]; g.drawImage(im, sx0, sy0, sw, sh, dx, dy, dw, dh);
+  if (f[2] > 0) { const c = f[1]; g.globalAlpha *= f[2]; g.drawImage(im, c % nc * sw, Math.floor(c / nc) * sh, sw, sh, dx, dy, dw, dh); } g.restore(); return [X, X + W, Y, Y + W]; }
 let NHO = null, NHV = null, NHT = -1;
 /* what the mouse rests on, worked out once a frame: an NPC (NHV) or a monster (MHV) */
 let MHV = null;
@@ -7152,7 +7160,7 @@ function ipopPlace(d) { const pp = d.querySelector('.ipop'); if (!pp) return; co
     let x = cx + cw + 6; if (x + W > ow - 4) x = cx - W - 6; if (x < 4) x = Math.max(4, Math.min(ow - W - 4, cx + cw / 2 - W / 2));
     let y = cy - 4; y = Math.max(4 + op.scrollTop, Math.min(y, op.scrollTop + op.clientHeight - H - 4)); pp.style.left = x + 'px'; pp.style.top = Math.max(0, y) + 'px'; pp.style.visibility = 'visible'; }); }
 function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CASH.got = CASH.pay = null; kind = 'cash'; } else if (kind === 'cash' && dlgKind !== 'cash') { CASH.pop = CASH.got = CASH.pay = null; }
-  SND.ui('open'); const d = $('dlg'); let h = ''; { const tn = npcs.find(n => n.id === kind); if (tn) tn.tk = tn.t; }
+  SND.ui('open'); const d = $('dlg'); let h = ''; { const tn = npcs.find(n => n.id === kind); if (tn && !(tn.tk != null && (npcD(tn.id) || {}).join)) tn.tk = tn.t; }
   if (kind === 'guard') h = `<h3>마을 경비병</h3><p>마을은 내가 지키고 있소.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'instructor') h = `<h3>훈련 교관 하겐</h3><p>허수아비는 언제든 자네를 기다리고 있네. 배쉬와 체인 바인드를 섞어 초당 대미지를 끌어올려 보게.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   else if (kind === 'hunter') h = `<h3>사냥꾼 에드릭</h3><p>초원은 바람이 좋지. 사냥에 필요한 물약은 여기서도 살 수 있네.</p><div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약</b>체력 45~60 회복 · 보유 ${S.pot}개</div><button class="btn" data-a="buy1">30 루엔</button></div><div class="item">${ICO('pot_hp1')}<div><b>하급 체력 물약 ×10</b>야영지 특가</div><button class="btn" data-a="buy10">300 루엔</button></div><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
