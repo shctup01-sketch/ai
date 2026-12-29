@@ -360,8 +360,8 @@ class Live {
       const D = this.duel.both(p, q); if (!D) { this.pvMark(p, now); this.pvMark(q, now); }   /* a duel leaves no mark on either: no purple name, no fight begun, no healing cut */
       const fair = D ? true : this.fights.strike(p.cid, q.cid, PVP.status(q.al || 0, this.pur.get(q.cid) || 0, now) !== 0, now); if (D) this.duel.struck(q, D, now); else this.duel.other(q);
       if (!fair) { this.pur.set(p.cid, now + S.purple); this.alSet(p, p.al || 0, now); }
-      const stood = q.hpE > 0; v = v > 0 ? this.sup.cut(q, PVP.blow(v, q.def, S, this.R), now) : 0; if (v > 0) { q.hpE -= v; this.struck(q, v, now, p, fair, D); }   /* stood: one a monster has just felled (its client will say so in a moment) is not felled again by this blow */
-      this.send(q, { t: 'ph', id: p.id, v }); this.send(p, { t: 'pa', id: q.id, v, h: Math.max(0, Math.ceil(q.hpE)), m: Math.round(q.hm || 1) });
+      const stood = q.hpE > 0, full = v > 0 ? PVP.blow(v, q.def, S, this.R) : 0; v = D && full > 0 ? this.duel.cap(p, q, full, now) : full; const over = full > 0 && !(v > 0); v = v > 0 ? this.sup.cut(q, v, now) : 0; if (v > 0) { q.hpE -= v; this.struck(q, v, now, p, fair, D); }   /* stood: one a monster has just felled (its client will say so in a moment) is not felled again by this blow */
+      if (!over) this.send(q, { t: 'ph', id: p.id, v }); this.send(p, Object.assign({ t: 'pa', id: q.id, v, h: Math.max(0, Math.ceil(q.hpE)), m: Math.round(q.hm || 1) }, over ? { o: 1 } : null));   /* o: it landed, but a duel lets no more through just now: no number, and no miss either */
       if (stood && q.hpE <= 0) this.pvpKill(p, q, now, fair, D); } }
   // fighting a player: from here on for healT seconds the druid's heals are worth less on this one (told to its client, which counts its own heals; at 1 nothing is cut and nothing is sent)
   pvMark(p, now) { const S = this.pvp; p.pvT = now + S.healT; if (S.heal >= 1 || now - (p.pvS || -1e9) < 1) return; p.pvS = now; this.send(p, { t: 'pv', k: S.heal, s: S.healT + 1 }); }

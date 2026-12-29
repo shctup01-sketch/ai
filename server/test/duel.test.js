@@ -118,6 +118,18 @@ test('no healing across the line; inside it helps as anywhere', () => {
   q.rgS = { v: 20, n: 3, t: 130, by: h, k: 0 }; W.live.sup.tick(W.R, 130); assert.equal(q.hpE, 100, 'nor what was laid on them before they went in'); W.mv(h, [-40, -29]); W.live.sup.msg(h, { k: k('n_heal'), to: q.id }, 200); assert.ok(q.hpE > 100);
 });
 
+test('one takes from one other at most 18 % of full HP a second and a quarter at once; the rest is lost, and the field knows no such thing', () => {
+  const W = world(), a = W.add('가', 30, IN), b = W.add('나', 30, IN2), c = W.add('다', 30, [-35, -33]), d = W.add('라', 30, [-36, -33]), V = 200; for (const p of [a, c, d]) p.cap = 1e6; const lost = () => 500 - b.hpE;
+  W.live.pvpHit(a, { L: [[b.id, 90], [b.id, V], [b.id, V], [b.id, V]] }, 100); assert.equal(lost(), 125, 'a quarter at once'); assert.deepEqual(a.got.filter(m => m.t === 'pa').map(m => [m.v, m.o | 0]), [[90, 0], [35, 0], [0, 1], [0, 1]], 'what went in is what is shown'); assert.deepEqual(b.got.filter(m => m.t === 'ph').map(m => m.v), [90, 35]);
+  W.hit(a, b, V, 100.5); assert.equal(lost(), 170); W.hit(a, b, V, 101); assert.equal(lost(), 215); W.hit(c, b, V, 101); assert.equal(lost(), 340, 'each has a share of their own'); W.hit(d, b, V, 101); assert.equal(lost(), 465); assert.equal(b.down | 0, 0); W.hit(a, b, V, 101.5); assert.equal(b.down, 1, 'three on one'); assert.equal(b.duB, null);
+  /* alone, however fast: four seconds; a slow one is not held back, nor is a wait saved up beyond the quarter */
+  const X = world(), e = X.add('마', 30, IN), f = X.add('바', 30, IN2); e.cap = 1e6; let t = 100; for (; !f.down && t < 120; t += 0.05) X.hit(e, f, V, t); assert.ok(t - 100 > 4.1 && t - 100 < 4.4, String(t - 100));
+  const Y = world(), g = Y.add('사', 30, IN), h = Y.add('아', 30, IN2); g.cap = 1e6; for (let i = 0; i < 5; i++) Y.hit(g, h, 80, 100 + i); assert.equal(h.hpE, 100); h.hpE = 500; Y.hit(g, h, 400, 900); assert.equal(h.hpE, 375);
+  /* a dodge is still a dodge; the grove's ward halves what may go in; leaving the ground and coming back brings no fresh share */
+  const Z = world(), i = Z.add('자', 30, IN), j = Z.add('차', 30, IN2); i.cap = 1e6; j.wdT = 1e9; Z.hit(i, j, 400, 100); assert.equal(j.hpE, 437); const at0 = i.x; i.x = OUTSIDE[0] * 100; Z.hit(i, j, 400, 100.1); i.x = at0; Z.hit(i, j, 400, 100.1); assert.ok(j.hpE >= 432, String(j.hpE)); j.def.ev = 60; Z.live.R = () => 0; Z.hit(i, j, 400, 200); assert.ok(last(i, 'pa').v === 0 && !last(i, 'pa').o); assert.equal(last(j, 'ph').v, 0);
+  const F = world(), k = F.add('카', 30, FIELD), l = F.add('타', 30, [-93, 55.44]); k.cap = 1e6; F.hit(k, l, 400, 100); assert.equal(l.hpE, 100, 'the field as it was');
+});
+
 test('a scarecrow gives nothing, whatever is claimed', () => { const ops = new Ops({ where: null }), d = { lv: 5, exp: 10, ch: 'knight_m', bag: [], eq: {}, gold: 3, _sv: {} }, r = ops.run('kill', d, { k: [{ s: 1 }, { s: 1 }] }, { cid: 'c', srv: 'draen' }); assert.equal(d.exp, 10); assert.equal(d.gold, 3); assert.equal(d.bag.length, 0); assert.equal(r.r.k.length, 2); });
 
 test('the ground may lie at any angle; its way out is open ground outside it, away from the scarecrows', () => {
