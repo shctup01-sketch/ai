@@ -3,7 +3,7 @@
 const G = require('./geom'), R = require('./rules'), { place, covers, inOld, must } = require('./world');
 const B = R.B, N = R.N;
 // 칸의 표시
-const F = { SOLID: 1, NEAR: 2, TREE: 4, PIC: 8, SOFT: 16, FEET: 32 };
+const F = { SOLID: 1, NEAR: 2, TREE: 4, PIC: 8, SOFT: 16, FEET: 32, CLIFF: 64 };
 
 // 서로 이어진 블록 무리 (대륙, 던전 한 층, 시장)
 function pieces(w) { const left = new Set(Object.keys(w.W.blocks)), out = []; for (const k of Object.keys(w.W.blocks)) { if (!left.delete(k)) continue; const p = [k]; for (const q of p) { const [i, j] = q.split('_').map(Number); for (const n of [`${i + 1}_${j}`, `${i - 1}_${j}`, `${i}_${j + 1}`, `${i}_${j - 1}`]) if (left.delete(n)) p.push(n); } out.push(p); } return out; }
@@ -93,8 +93,8 @@ function invisible(w, b, wk, things, inside, area) {
     if (!q.soft) { for (const f of t.f === 1 ? [1] : [1, t.f]) { for (const P of place(t, true, f)) raster(b, P, R.SOLID_GAP, (c, d) => { E[c] |= d <= 0.75 ? F.SOLID | F.NEAR : F.NEAR; }); if (q.parts !== q.full) for (const P of place(t, false, f)) raster(b, P, 0.75, c => { E[c] |= F.SOLID | F.NEAR; }); }
       if (q.tree) raster(b, [[t.x + 0.01, t.z], [t.x, t.z + 0.01], [t.x - 0.01, t.z]].reverse(), R.TREE_GAP, c => { E[c] |= F.TREE; }); }
     else if (q.c === 'bush') for (const P of place(t, true)) raster(b, P, 0.75, c => { E[c] |= F.SOFT; });
-    if (!q.flat && q.m) { const m = q.m, i0 = Math.max(0, Math.floor((t.x + m.x0 * t.f - b.x0) * 2)), j0 = Math.max(0, Math.floor((t.z + m.z0 * t.f - b.z0) * 2)), i1 = Math.min(b.W - 1, Math.floor((t.x + (m.x0 + m.nx / 8) * t.f - b.x0) * 2)), j1 = Math.min(b.H - 1, Math.floor((t.z + (m.z0 + m.nz / 4) * t.f - b.z0) * 2));
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = j * b.W + i; if (!(E[c] & F.PIC) && covers(w, t, b.x0 + (i + 0.5) / 2, b.z0 + (j + 0.5) / 2)) E[c] |= F.PIC; } } }
+    if ((!q.flat || q.cliff) && q.m) { const on = q.cliff ? F.CLIFF : F.PIC; const m = q.m, i0 = Math.max(0, Math.floor((t.x + m.x0 * t.f - b.x0) * 2)), j0 = Math.max(0, Math.floor((t.z + m.z0 * t.f - b.z0) * 2)), i1 = Math.min(b.W - 1, Math.floor((t.x + (m.x0 + m.nx / 8) * t.f - b.x0) * 2)), j1 = Math.min(b.H - 1, Math.floor((t.z + (m.z0 + m.nz / 4) * t.f - b.z0) * 2));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = j * b.W + i; if (!(E[c] & on) && covers(w, t, b.x0 + (i + 0.5) / 2, b.z0 + (j + 0.5) / 2)) E[c] |= on; } } }
   // 밝기의 기준: 그 층에서 사람이 걷는 바닥의 가운데 값 (던전)
   const W = b.W, sum = { blocked: 0, seen: 0, terrain: 0, gap: 0, none: 0, black: 0, edge: 0 }, S = new Uint8Array(b.n), fluid = m => m === 7 || m === 8;       // S: 1 아무것도 없음, 2 물건 사이 틈, 3 바위 땅, 4 검은 바닥을 걷는다, 5 티 안 나는 산 가장자리
   const dark = area.dark, skip = c => { if (!old) return false; const [x, z] = b.pos(c); return Math.abs(x) < 262 && Math.abs(z) < 262 && inOld(x, z, 7); };
@@ -110,8 +110,8 @@ function invisible(w, b, wk, things, inside, area) {
     if (ok) { sum.terrain++; S[c] = 6; continue; }
     S[c] = E[c] & (F.NEAR | F.TREE | F.PIC | F.SOFT) ? 2 : area.kind === 'land' && b.m[c] === 3 ? 3 : 1;
   }
-  // 바위 땅의 큰 덩어리는 산이다. 작으면 안 보이는 벽
-  const st = []; for (let c = 0; c < b.n; c++) if (S[c] === 3) { const L = [c]; S[c] = 7; let edge = false; for (let q = 0; q < L.length; q++) { const k = L[q], i = k % W; for (const d of [-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1]) { const o = k + d; if (o < 0 || o >= b.n || Math.abs(o % W - i) > 1) { edge = true; continue; } if (b.r[o] === 255 || (S[o] === 6 && (b.g[o] === 0 || (w.W.zones[b.g[o] - 1] || {}).k === 3))) edge = true; if (S[o] === 3) { S[o] = 7; L.push(o); } } } const big = L.length > R.TERRAIN || (edge && L.length > 400); for (const k of L) S[k] = big ? 6 : 1; if (big) sum.terrain += L.length; }
+  // 바위 땅의 큰 덩어리는 산이다. 작으면 벼랑 그림이 덮은 칸은 보이는 바위이고, 나머지는 안 보이는 벽
+  const st = []; for (let c = 0; c < b.n; c++) if (S[c] === 3) { const L = [c]; S[c] = 7; let edge = false; for (let q = 0; q < L.length; q++) { const k = L[q], i = k % W; for (const d of [-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1]) { const o = k + d; if (o < 0 || o >= b.n || Math.abs(o % W - i) > 1) { edge = true; continue; } if (b.r[o] === 255 || (S[o] === 6 && (b.g[o] === 0 || (w.W.zones[b.g[o] - 1] || {}).k === 3))) edge = true; if (S[o] === 3) { S[o] = 7; L.push(o); } } } const big = L.length > R.TERRAIN || (edge && L.length > 400); if (big) sum.terrain += L.length; for (const k of L) if (big) S[k] = 6; else if (E[k] & F.CLIFF) { S[k] = 0; sum.seen++; } else S[k] = 1; }
   // 산 가장자리인데 바닥 빛깔이 안쪽과 같아 막힌 줄 모르는 칸
   if (area.kind === 'land' && b.rgb.size) for (let c = 0; c < b.n; c++) { if (S[c] !== 6 || fluid(b.m[c]) || E[c] & (F.PIC | F.TREE | F.NEAR)) continue; let t = false; const i = c % W, j = (c / W) | 0; if (i < 4 || j < 4 || i >= W - 4 || j >= b.H - 4) continue; for (const d of [1, -1, W, -W]) if (!(b.r[c + d] & 1) && b.m[c + d] === b.m[c] && wk.reached(c + d)) { t = true; break; } if (!t || !inside(...b.pos(c))) continue;
     let a = [0, 0, 0, 0], o = [0, 0, 0, 0]; for (let v = -3; v <= 3; v++) for (let u = -3; u <= 3; u++) { const q = c + v * W + u; if (b.r[q] === 255) continue; const s = b.r[q] & 1 ? a : o; for (let h = 0; h < 3; h++) s[h] += b.color(q, h); s[3]++; } if (a[3] && o[3] && Math.hypot(a[0] / a[3] - o[0] / o[3], a[1] / a[3] - o[1] / o[3], a[2] / a[3] - o[2] / o[3]) < R.SAME) S[c] = 5; }
