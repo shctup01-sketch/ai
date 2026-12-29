@@ -39,3 +39,9 @@ test('the old land: every ground it is made of has a sound, and the first town g
   const b = { bi: 1, bj: 2, M }; at(3, 5, 'snow'); at(4, 5, 'swamp'); at(511, 511, 'rock'); M[0] = 99;
   assert.equal(old.footOld(b, W + 1.6, 2 * W + 2.7), 'snow'); assert.equal(old.footOld(b, W + 2.1, 2 * W + 2.7), 'mud'); assert.equal(old.footOld(b, 2 * W - 0.01, 3 * W - 0.01), 'stone'); assert.equal(old.footOld(b, W, 2 * W), 'dirt');
   assert.deepEqual([-60, -30, -5].map(x => old.footOld(b, x, 0)), ['stone', 'sand', 'dirt']); assert.equal(old.footOld({ bi: 1, bj: 2 }, W, 2 * W), null); });
+test('the grounds close by are known before they are trodden, nearest first', () => {
+  const W = 256, old = { bi: 0, bj: 0, st: 1 }, fl = { bi: 1, bj: 0, st: 1, fl: [0, 1, 2], fs: [{ s: [0, 0, 0, 32, 32, 300, 100, 1], p: { fs: 'wood' } }, { s: [0, 0, 0, 32, 32, 400, 100, 1], p: { fs: 'gravel' } }] }, B = new Map([['0,0', old], ['1,0', fl]]);
+  const near = new Function('WBLK', 'WB', 'sx', 'sy', 'PPM', 'WORLD', 'footOld', cut(S, 'function footNear(', '/* reeds one pushes') + 'return footNear;')(B, W, x => x, z => z, 1, { floors: [{ foot: 'grass' }, { foot: 'dirt' }, {}] }, (b, x) => x > 100 ? 'snow' : 'ice');
+  assert.deepEqual([...near(95, 50)], ['ice', 'snow']); assert.deepEqual([...near(20, 50)], ['ice']); assert.deepEqual([...near(310, 90)], ['wood', 'grass', 'dirt']); assert.deepEqual([...near(500, 90)], ['grass', 'dirt']); assert.deepEqual([...near(-5, 90)], []);
+  const got = [], go = (A, sfx) => { got.length = 0; const SND = {}; new Function('SND', 'A', 'document', 'pref', 'STN', 'stGet', cut(U, 'SND.stepNear = ', '\n'))(SND, A, { hidden: false }, { sfx }, { a: 8, b: 8, c: 8, d: 8, e: 8, f: 8, g: 8 }, m => got.push(m)); SND.stepNear(['x', ...'abcdefg']); return got.length; };
+  assert.deepEqual([go({}, 1), go({}, 0), go(null, 1)], [6, 0, 0]); });
