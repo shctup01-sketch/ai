@@ -4792,7 +4792,7 @@ let WTMP = null;
 function wTmp() { const S2 = CS + PAD * 2; if (!WTMP || WTMP.width !== S2) { WTMP = document.createElement('canvas'); WTMP.width = WTMP.height = S2; } return WTMP.getContext('2d'); }
 function* wGroundG(x, ci, cj, wx0, wy0, wx1, wy1) { let ok = true; const gx0 = wx0 / PPM + X0, gx1 = wx1 / PPM + X0, gz0 = (wy0 / PPM - TOP) / SP, gz1 = (wy1 / PPM - TOP) / SP, e = 1 / K, S2 = CS + PAD * 2;
   for (let bj = Math.floor(gz0 / WB); bj <= Math.floor(gz1 / WB); bj++) for (let bi = Math.floor(gx0 / WB); bi <= Math.floor(gx1 / WB); bi++) { const b = wGet(bi, bj); if (b.st === 0) { ok = false; continue; } if (b.st !== 1) continue;
-    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = UI.pc ? 'high' : 'medium'; x.drawImage(b.g, b.x0 - e, b.y0 - e, b.x1 - b.x0 + 2 * e, b.y1 - b.y0 + 2 * e); yield;
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = UI.pc ? 'high' : 'medium'; if (b.fl) { const q = v => Math.round(v * K) / K, l = q(b.x0), a = q(b.y0); x.drawImage(b.g, l, a, q(b.x1) - l, q(b.y1) - a); /* no overlap here: it would lie over the last row of the block painted before it, a hairline on the seam */ } else x.drawImage(b.g, b.x0 - e, b.y0 - e, b.x1 - b.x0 + 2 * e, b.y1 - b.y0 + 2 * e); yield;
     const rx0 = Math.max(wx0, b.x0), ry0 = Math.max(wy0, b.y0), rx1 = Math.min(wx1, b.x1), ry1 = Math.min(wy1, b.y1); if (rx1 <= rx0 || ry1 <= ry0) continue;
     for (const m of b.mats) if (m === 8) matIm('lava');
     if (b.fl) { if (!(yield* flGround(x, b, ci, cj, rx0, ry0, rx1, ry1, e))) ok = false; continue; }
@@ -6864,7 +6864,7 @@ function* mmGen(k, W, H) { const cv = MM.bk; if (cv.width !== W * 2 || cv.height
       const need = Math.ceil((b.x1 - b.x0) * k), mw = Math.min(b.g.width, 2 ** Math.ceil(Math.log2(Math.max(64, need))));
       if (b.g.close && mw < b.g.width && (!b.mini || b.mini.width < need) && !b.minip && window.createImageBitmap) { b.minip = 1; createImageBitmap(b.g, { resizeWidth: mw, resizeHeight: Math.round(mw * b.g.height / b.g.width), resizeQuality: 'high' }).then(m => { b.minip = 0; if (WBLK.get(b.key) !== b) { m.close(); return; } if (b.mini) b.mini.close(); b.mini = m; ARR++; }, () => { b.minip = 0; }); }
       const im = b.mini && b.mini.width >= need ? b.mini : b.g; if (im !== b.mini) ok = false;   // painted from the full picture for now; again once the small one is made
-      c.drawImage(im, b.x0, b.y0, b.x1 - b.x0 + 0.5, b.y1 - b.y0 + 0.5); yield; }
+      const l = Math.round((b.x0 - x0) * k), a = Math.round((b.y0 - y0) * k); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(im, l, a, Math.round((b.x1 - x0) * k) - l, Math.round((b.y1 - y0) * k) - a); c.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); yield; }   // blocks meet on whole pixels, or the sea's colour shows through as a line
     stamp++; const G = []; wQuery(G, x0, x1, y0, y1, -2e9, 1); G.sort((a, b) => a.gk - b.gk || a.z - b.z || a.q - b.q); yield;
     const F = { k, x: -x0 * k, y: -y0 * k }; c.setTransform(1, 0, 0, 1, 0, 0); let n = 0; for (const it of G) if (big(it)) { if (!drawSp(it, c, 0, F)) ok = false; if (++n % 48 === 0) yield; } c.setTransform(k, 0, 0, k, F.x, F.y);      // shadows and what lies flat
     if (OLDT && x1 > 0 && x0 < MAP.W && y1 > 0 && y0 < MAP.H) { for (const [e, al] of [[2, 0.3], [5, 0.4], [8, 0.5], [11, 0.7], [14, 1]]) { c.save(); c.globalAlpha = al; c.beginPath(); for (const [X, Y] of oldPoly(e)) c.lineTo(X, Y); c.closePath(); c.clip(); town(); c.restore(); } yield; }   // the old town's own picture, its edge fading into the land around
