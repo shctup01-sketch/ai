@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 SP = math.sin(0.5); K = 40.84; ID = 'harben'
-SETS = ('하르벤 집과 마당 1', '하르벤 대장간 1', '하르벤 여느 집 셋 1', '하르벤 신전 2', '하르벤 여관 1', '하르벤 촌장 집 1', '하르벤 석상과 우물 1', '하르벤 망루 1')
+SETS = ('하르벤 집과 마당 1', '하르벤 대장간 1', '하르벤 여느 집 셋 2', '하르벤 신전 2', '하르벤 여관 1', '하르벤 촌장 집 1', '하르벤 석상과 우물 1', '하르벤 망루 1')
 HOUSE = {'집1': dict(door=(-7.4, 0.4)), '집2': dict(door=(4.9, 0.6)), '집3': dict(door=(-12.4, 0.8)), '집5': dict(door=(-0.4, -3.4)), '집4': dict(door=(13.6, 1.2), tall=1), '대장간': dict(door=(1.0, 1.4), d=0.5, fl=0.16, wide=[7, 255, 156, 74, 4.5, 0]),
          '신전': dict(door=(0.0, 5.0), tall=1, own=1), '여관': dict(door=(0.3, 1.4), tall=1, own=1), '촌장집': dict(door=(3.5, 0.9), own=1), '석상': dict(own=1), '망루': dict(own=1)}      # the place before the door, in the bundle's own metres
 SHOP = {'신전': '신전', '여관': '여관', '촌장 집': '촌장집', '대장간': '대장간', '무기점': '집5', '창고': '집3'}      # the leather worker stands before the tanner's, the store is the long one
@@ -29,8 +29,6 @@ def groups(ART):
         for p in D['조각']:
             if p.get('맨밑'): continue
             n = p['이름'].split('_')[0] + ('' if p['이름'] in HOUSE else f"|{si}|{p.get('묶음') or p['그림']}"); G.setdefault(n, []).append(p)
-        if '집3' in G:                       # the lanterns of the other two houses came in the first one's bundle
-            for p in [p for p in G['집3'] if p['왼쪽 위(점)'][0] > -100]: G['집3'].remove(p); n = '집5' if p['왼쪽 위(점)'][0] < 340 else '집4'; o = min(G[n], key=lambda o: abs(o['왼쪽 위(점)'][0] - p['왼쪽 위(점)'][0])); G[n].append({**p, 'z': o['z'] + 0.05, 'over': 1})
         for n, L in G.items():
             r = []
             for p in L:
@@ -41,10 +39,6 @@ def groups(ART):
                 e = next((p[k] for p in L if k in p), None)
                 if e: g[m] = [np.array(Image.open(os.path.join(d, k, e['그림'])).convert('RGBA')), *e['왼쪽 위(점)'], e['크기']]
             out[n] = g
-        if '집3' in G:
-            a, X, Y, s = out['집3']['gl']
-            for n, u, v in (('집5', -100, 340), ('집4', 340, 9999)): out[n]['gl'] = [a[:, max(0, u - X):max(0, v - X)].copy(), max(X, u), Y, s]
-            out['집3']['gl'][0] = a[:, :-100 - X].copy(); out['집3']['sh'][0][:, 380:] = 0
     return out
 
 
