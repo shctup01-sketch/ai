@@ -2,7 +2,8 @@
 // node --test tools/mapcheck/test.js      일부러 잘못을 넣은 작은 땅에서 모두 찾는지, 깨끗한 땅에서는 아무 말도 하지 않는지 본다. 땅은 .cache/test-번호 에 만들고 끝나면 지운다
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), zlib = require('zlib');
 const { run, report } = require('./mapcheck'), { World, place, must } = require('./world'), G = require('./geom'), R = require('./rules'), { spine } = require('./ground');
-const REAL = path.join(__dirname, '../../rpg/world'), TMP = path.join(__dirname, '.cache/test-' + process.pid), B = 256, N = 512, MUST = ['overlap', 'walkthrough', 'wall', 'pocket', 'arrival', 'data'];
+const REAL = path.join(__dirname, 'fixture'), LIVE = path.join(__dirname, '../../rpg/world'),        // fixture: 시험이 빌려 쓰는 물건과 던전 여덟 블록. 게임의 땅이 바뀌어도 같은 것을 잰다
+  TMP = path.join(__dirname, '.cache/test-' + process.pid), B = 256, N = 512, MUST = ['overlap', 'walkthrough', 'wall', 'pocket', 'arrival', 'data'];
 
 function rng(a) { return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const crc = b => { let c = ~0; for (const v of b) { c ^= v; for (let k = 0; k < 8; k++) c = c >>> 1 ^ (c & 1 ? 0xEDB88320 : 0); } return ~c >>> 0; };
@@ -96,7 +97,7 @@ test('사냥터의 한도를 넘으면 주의: 숲은 더 빽빽해도 된다', 
 
 test('막힌 입구, 없는 물건 번호를 찾는다', () => { const l = new Land('gate', 51); l.fill(20, SOLID); for (let x = -5; x <= 5; x += 0.5) for (let z = -5; z <= 5; z += 0.5) l.set(256 + x, 128 + z, 1); l.save(); l.check(); assert.ok(l.bad.some(q => q.kind === 'arrival')); const m = new Land('data', 52); m.fill(20, SOLID); m.save(); const f = path.join(m.dir, 'o_0_0.bin'), b = Buffer.alloc(6); b.writeInt16LE(30000); fs.appendFileSync(f, b); const r = run(m.dir, { cache: path.join(m.dir, 'cache') }); assert.equal(r.list.filter(q => q.kind === 'data').length, 1); });
 
-test('던전의 검은 바깥은 갈 수 없는 땅으로 치지 않는다', { skip: !fs.existsSync(path.join(REAL, 'g_40_31.webp')) && '던전이 없다' }, () => { const r = run(REAL, { blocks: '39_31..40_32' }); assert.ok(r.tot.reach.hidden > 1000, '숨은 자리 ' + r.tot.reach.hidden); });
+test('던전의 검은 바깥은 갈 수 없는 땅으로 치지 않는다', () => { const r = run(REAL, { blocks: '39_31..40_32' }); assert.ok(r.tot.reach.hidden > 1000, '숨은 자리 ' + r.tot.reach.hidden); });
 
 test('사냥터의 막는 물건: 답을 아는 땅에서 덩어리, 틈, 주머니, 트인 자리가 맞는다', () => {
   const l = new Land('field', 9), box = (x0, z0, x1, z1) => { for (let z = z0 + 0.25; z < z1; z += 0.5) for (let x = x0 + 0.25; x < x1; x += 0.5) l.set(x, z, 1); };
@@ -124,7 +125,7 @@ test('사냥터의 막는 물건: 답을 아는 땅에서 덩어리, 틈, 주머
   m.save(); const W = JSON.parse(fs.readFileSync(path.join(m.dir, 'world.json'), 'utf8')); W.zones.push({ n: '마을', k: 1 }); fs.writeFileSync(path.join(m.dir, 'world.json'), JSON.stringify(W)); const F = run(m.dir, { cache: path.join(m.dir, 'cache') }).fields; assert.deepEqual(F.map(q => [q.name, q.lumps]), [['들', 1]]);
 });
 
-test('던전의 보이는 바닥을 벽으로 둘러싸면 찾는다', { skip: !fs.existsSync(path.join(REAL, 'g_51_31.webp')) && '던전이 없다' }, () => {
+test('던전의 보이는 바닥을 벽으로 둘러싸면 찾는다', () => {
   const dir = path.join(TMP, 'dun'), re = /_5[12]_3[12]\./; fs.mkdirSync(dir, { recursive: true }); for (const f of fs.readdirSync(REAL)) if (/^(world|props)\.json$|^p\d+\.webp$/.test(f) || (/^[dog]_/.test(f) && re.test(f))) { try { fs.linkSync(path.join(REAL, f), path.join(dir, f)); } catch (e) { fs.copyFileSync(path.join(REAL, f), path.join(dir, f)); } }
   const opt = { blocks: '51_31..52_32', cache: path.join(dir, 'cache') }, r0 = run(dir, opt), old = r0.list.filter(q => q.kind === 'pocket').length, put = [], P = require('../../server/src/png'), M = {}, W = r0.w.W, T = (W.portals || []).map(q => q.to).filter(q => q[0] >= 51 * B && q[0] < 53 * B && q[1] >= 31 * B && q[1] < 33 * B); assert.ok(T.length, '도착 자리');
   const px = (x, z) => { const i = Math.floor(x / B), j = Math.floor(z / B), k = i + '_' + j; if (!M[k]) M[k] = Buffer.from(decode(P, path.join(dir, `d_${k}.png`))); return [M[k], ((Math.floor(z * 2) - j * N) * N + Math.floor(x * 2) - i * N) * 3]; }, open = (x, z) => { const [m, o] = px(x, z); return !(m[o] & 1); };
@@ -132,9 +133,9 @@ test('던전의 보이는 바닥을 벽으로 둘러싸면 찾는다', { skip: !
   assert.ok(put.length >= 2, '넣은 곳 ' + put.length); for (const c of put) for (let x = -3; x <= 3; x += 0.25) for (const s of [-3, 3]) for (const [u, v] of [[x, s], [s, x]]) { const [m, o] = px(c[0] + u, c[1] + v); m[o] |= 1; } for (const k in M) { fs.rmSync(path.join(dir, `d_${k}.png`)); fs.writeFileSync(path.join(dir, `d_${k}.png`), png(M[k])); }
   const k = run(dir, opt).list.filter(q => q.kind === 'pocket'); for (const c of put) assert.ok(k.some(q => Math.hypot(q.x - c[0], q.z - c[1]) < 2), '못 찾음 ' + c); assert.equal(k.length, old + put.length); });
 
-test('진짜 시장 블록에 넣은 잘못: 전부터 있던 것 말고 넣은 것만 늘어난다', { skip: !fs.existsSync(path.join(REAL, 'd_48_48.png')) && '시장이 없다' }, () => {
-  const dir = path.join(TMP, 'market'); fs.mkdirSync(dir, { recursive: true }); for (const f of fs.readdirSync(REAL)) if (/^(world|props)\.json$|^p\d+\.webp$|^[dog]_4[89]_4[89]\./.test(f)) { try { fs.linkSync(path.join(REAL, f), path.join(dir, f)); } catch (e) { fs.copyFileSync(path.join(REAL, f), path.join(dir, f)); } }
-  const W = JSON.parse(fs.readFileSync(path.join(REAL, 'world.json'), 'utf8')); W.blocks = Object.fromEntries(Object.entries(W.blocks).filter(([k]) => /^4[89]_4[89]$/.test(k))); delete W.old; W.towns = []; W.portals = []; W.entrances = []; fs.rmSync(path.join(dir, 'world.json')); fs.writeFileSync(path.join(dir, 'world.json'), JSON.stringify(W)); const opt = { cache: path.join(dir, 'cache') }, r0 = run(dir, opt), key = q => q.kind + '|' + q.x.toFixed(2) + '|' + q.z.toFixed(2) + '|' + (q.a ? q.a.p + ',' + (q.b ? q.b.p : '') : ''), old = new Set(r0.list.map(key)), Rn = rng(61);
+test('진짜 시장 블록에 넣은 잘못: 전부터 있던 것 말고 넣은 것만 늘어난다', { skip: !fs.existsSync(path.join(LIVE, 'd_48_48.png')) && '시장이 없다' }, () => {
+  const dir = path.join(TMP, 'market'); fs.mkdirSync(dir, { recursive: true }); for (const f of fs.readdirSync(LIVE)) if (/^(world|props)\.json$|^p\d+\.webp$|^[dog]_4[89]_4[89]\./.test(f)) { try { fs.linkSync(path.join(LIVE, f), path.join(dir, f)); } catch (e) { fs.copyFileSync(path.join(LIVE, f), path.join(dir, f)); } }
+  const W = JSON.parse(fs.readFileSync(path.join(LIVE, 'world.json'), 'utf8')); W.blocks = Object.fromEntries(Object.entries(W.blocks).filter(([k]) => /^4[89]_4[89]$/.test(k))); delete W.old; W.towns = []; W.portals = []; W.entrances = []; fs.rmSync(path.join(dir, 'world.json')); fs.writeFileSync(path.join(dir, 'world.json'), JSON.stringify(W)); const opt = { cache: path.join(dir, 'cache') }, r0 = run(dir, opt), key = q => q.kind + '|' + q.x.toFixed(2) + '|' + q.z.toFixed(2) + '|' + (q.a ? q.a.p + ',' + (q.b ? q.b.p : '') : ''), old = new Set(r0.list.map(key)), Rn = rng(61);
   const L = r0.w.things('48_48').filter(t => PLAIN({ ...t.q, j: 0 }) && !old.has(key({ kind: 'walkthrough', x: t.x, z: t.z, a: t })) && !r0.list.some(q => q.a === t || q.b === t)), put = [], f = path.join(dir, 'o_48_48.bin'), add = []; for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Rn() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
   for (const t of L.slice(0, 40)) { const b = Buffer.alloc(6); b.writeInt16LE(t.p); b.writeInt16LE(Math.round((t.x - 48 * B) * 16), 2); b.writeInt16LE(Math.round((t.z - 48 * B) * 16), 4); add.push(b); put.push(t); } const src = fs.readFileSync(f); fs.rmSync(f); fs.writeFileSync(f, Buffer.concat([src, ...add]));
   const r1 = run(dir, opt), nw = r1.list.filter(q => MUST.includes(q.kind) && !old.has(key(q))); assert.ok(put.length >= 20, '넣은 것 ' + put.length); for (const t of put) assert.ok(nw.some(q => q.kind === 'overlap' && q.why.includes('두 번') && same(q.a, t) && same(q.b, t)), '못 찾음 ' + t.q.n); assert.equal(nw.length, put.length); });
