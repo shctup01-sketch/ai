@@ -108,7 +108,7 @@ class Live {
   constructor({ cfg, db, ipOf, tickets, terrain }) {
     this.cfg = cfg; this.db = db; this.ipOf = ipOf; this.tickets = tickets || null;
     if (this.tickets && terrain === undefined) { try { terrain = new Terrain(); } catch (e) { console.error('[live] no terrain, monsters stay on the clients:', e.message); terrain = null; this.tickets = null; } }
-    this.terrain = terrain || null; this.lastPos = new Map(); this.posQ = null;
+    this.terrain = terrain || null; this.lastPos = new Map(); this.lay = new Map(); this.posQ = null;   /* lay: who left lying dead, and when */
     if (db && db.d) { try { db.d.exec('CREATE TABLE IF NOT EXISTS char_pos (cid TEXT PRIMARY KEY, x INTEGER NOT NULL, z INTEGER NOT NULL)');
       /* map: which world the place is of (world.json "mapv"; none: 0). A place of another world means nothing here: its hero starts in the first town */ if (!db.d.prepare('PRAGMA table_info(char_pos)').all().some(c => c.name === 'map')) db.d.exec('ALTER TABLE char_pos ADD COLUMN map INTEGER NOT NULL DEFAULT 0');
       this.posQ = { get: db.d.prepare('SELECT x, z FROM char_pos WHERE cid = ? AND map = ?'), set: db.d.prepare('INSERT INTO char_pos (cid, x, z, map) VALUES (?, ?, ?, ?) ON CONFLICT (cid) DO UPDATE SET x = excluded.x, z = excluded.z, map = excluded.map') }; } catch (e) { console.error('[live] positions are not kept:', e.message); } }   /* where each character was last seen, kept over a restart */ this.bossSt = null; if (db && db.d) { try { this.bossSt = new BossState(db); } catch (e) { console.error('[live] boss times are not kept:', e.message); } }
@@ -322,13 +322,14 @@ class Live {
     if (p.down) { if (dead) p.sawDead = 1; else if (p.sawDead) { p.down = 0; p.sawDead = 0; p.hpE = h; p.hm = hm; p.hb = hm; } p.dead = !!p.down || dead; return; }
     if (p.hold && (dead || now - p.hold.t > HOLD_S)) return this.holdEnd(p, now, dead);
     if (dead && !p.dead) { if (this.duel.falls(p, now)) return this.down(p, now); this.fell(p, now); } p.dead = dead; if (dead) { p.hpE = h; p.hm = hm; p.hb = hm * 1.5; p.hbT = now; return; }
-    const alive = h > 0, way = alive ? this.onWay(p, b, h, now) : null; if (way) h -= way.v;
+    if (p.hold && !(b >= p.hold.b)) return;   /* written before that blow, or not to be told: it says nothing of it */
+    if (!dead) p.up = 1; const alive = h > 0, way = alive ? this.onWay(p, b, h, now) : null; if (way) h -= way.v;
     if (p.hpE == null) { p.hpE = h; p.hm = hm; p.hb = hm * 1.5; p.hbT = now; if (!alive || h > 0) return; }
     const up = hm > p.hm; if (hm !== p.hm) { p.hm = hm; p.hpE = Math.min(p.hpE, hm); p.hb = Math.min(p.hb, hm * 1.5); }   /* gear put on or off, a level: the count goes on from where it was */
     p.hb = Math.min(hm * 1.5, p.hb + (now - p.hbT) * (hm * 0.3 + 40)); p.hbT = now;
     if (h - p.hpE > p.hb && (now - (p.lvT || 0) > 1 || up && now - (p.lvU || 0) > 0.2) && this.db && p.cid) { p.lvT = now; if (up) p.lvU = now; const row = this.db.char(p.cid); if (row && (row.lv | 0) > (p.lvS || 1)) this.capSet(p, row); }   /* full at once: a level just reached, perhaps, that is not known here yet */
     if (h > p.hpE) { const g = Math.min(h - p.hpE, p.hb); p.hb -= g; p.hpE += g; } else p.hpE = h;
-    if (alive && h <= 0) { if (p.hold && !(b >= p.hold.b)) return; if (p.hold) this.held(p); if (way.by) this.fall(way.by, p, now, way.fair, way.D); return; }   /* it stands, but what is on its way fells it: by a player's hand, that is a kill; by a monster's, its own screen shows it in a moment (or tick puts it down) */
+    if (alive && h <= 0) { if (p.hold) this.held(p); if (way.by) this.fall(way.by, p, now, way.fair, way.D); return; }   /* it stands, but what is on its way fells it: by a player's hand, that is a kill; by a monster's, its own screen shows it in a moment (or tick puts it down) */
     if (p.hold && p.hpE <= 0) return this.holdEnd(p, now); if (p.hold) this.held(p);
     if (p.hpE <= 0) this.down(p); else if (h > p.hpE + 1) this.send(p, { t: 'hp', v: Math.floor(p.hpE) }); }
   // blows sent to this player that its client answers for in the order they come (all but a monster's arrows and bolts, which fly on its screen first): their sum, and the last few seconds' one by one
@@ -343,7 +344,7 @@ class Live {
   // p.hd: skill -> when it began, by the server's clock: the cast it was told of, or else (g) the blow it is taken to have stopped. While it lasts it may keep them up again and again; then not before it can be cast again
   holdHas(p, id) { return !!p.skl && p.skl.has(id) && (id !== 'n_bform' || /m/.test(p.ap && p.ap.su || '')); }   /* the bear-man must be out, as the others see him */
   holdMay(p, now) { const H = p.hd || {}; for (const id in HOLD) if (this.holdHas(p, id)) { const S = HOLD[id], o = H[id]; if (!o || now - o.t <= S.d + 0.5 || now - o.t >= S.cd * 0.9) return true; } return false; }
-  holdOn(p, id, now) { if (id === 'n_bform') return; const H = p.hd || (p.hd = {}), o = H[id]; if (!o || o.g || now - o.t >= HOLD[id].cd * 0.9) H[id] = { t: now }; }
+  holdOn(p, id, now) { if (id === 'n_bform') return; const H = p.hd || (p.hd = {}), o = H[id]; if (!o || o.g && now - o.t <= 2 || now - o.t >= HOLD[id].cd * 0.9) H[id] = { t: now }; }
   held(p) { const now = p.hold.t, H = p.hd || (p.hd = {}); p.hold = null; let best = null; for (const id in HOLD) if (this.holdHas(p, id)) { const S = HOLD[id], o = H[id]; if (o && now - o.t <= S.d + 0.5) return; if ((!o || now - o.t >= S.cd * 0.9) && (!best || S.d > HOLD[best].d)) best = id; } if (best) H[best] = { t: now, g: 1 }; }
   // a client already lying dead on its own screen has shown it: without that, one put down a second time while it lay there (silent, so
   // its HP went stale) never showed "dead" again after reviving and stayed down - no hits either way - until it reconnected
@@ -386,6 +387,7 @@ class Live {
     this.around(k.realm.id, q.x / 100, q.z / 100, 45, { t: 'pk', k: k.nm, v: q.nm, f: fair ? 1 : 0 }); this.fights.end(k.cid, q.cid); this.down(q, now, null); }
   // a fall, by anyone's hand or a monster's: one thing may drop where they fell (카오틱 always, full 라우풀 never: pvp.js), and part of the level's EXP is lost (more for a 카오틱). Once per fall
   fell(p, now) { if (!this.pvp.on || !p.realm || !p.realm.wild || (p.lvS || 1) < this.pvp.minLv || now - (p.fellT || -1e9) < 5) return; p.fellT = now;
+    if (!p.up) { const t = this.lay.get(p.cid); if (t != null && now - t < 600) return; }   /* back on the line still lying where it fell: that one is paid for */
     const out = this.alSave(p, d => PVP.fall(d, this.pvp, this.R)); if (!out || (!out.exp && !out.drop)) return;
     this.send(p, { t: 'pl', exp: out.exp, id: out.drop ? out.drop.id : '', n: out.drop ? out.drop.n : 0 });
     if (out.drop && this.onFall) this.onFall(p.realm.id, p.x / 100, p.z / 100, out.drop); }
@@ -422,6 +424,7 @@ class Live {
   leave(p) {
     if (p.id && p.px && this.all.has(p)) { try { this.pxCount(p); } catch (e) { console.error('[live] pixie:', e.message); } }
     if (!this.all.delete(p)) return; clearTimeout(p.helloT); if (!p.id) return; if (p.hold) this.holdEnd(p, Date.now() / 1000);
+    if (p.dead || p.down) { this.lay.set(p.cid, Date.now() / 1000); if (this.lay.size > 5000) this.lay.delete(this.lay.keys().next().value); } else if (p.up) this.lay.delete(p.cid);
     if (this.rec) this.rec.sessEnd(p.cid);
     this.party.gone(p, Date.now() / 1000); this.duel.gone(p); const r = p.realm; r.ps.delete(p.id); r.unplace(p); this.lastPos.set(p.cid, [p.x, p.z]); if (this.posQ) { try { this.posQ.set.run(p.cid, Math.round(p.x), Math.round(p.z), this.mapNo()); } catch (e) {} } if (this.lastPos.size > 50000) this.lastPos.delete(this.lastPos.keys().next().value);
     if (this.byAcc.get(p.acc) === p) { this.byAcc.delete(p.acc); this.went(p.acc); }
