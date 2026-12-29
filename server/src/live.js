@@ -23,6 +23,7 @@ const PX = require('./pixie');
 const R = require('../shared/rules');
 
 const VERSION = 1;
+const GONE = (x, z) => z > 7000 && z < 11000 && x < 6000;   // where a later version keeps its first town (metres). This one has nothing there; the page says the same
 const CELL = 40;                 // m, grid cell
 const VIEW_X = 56, VIEW_Z = 72;  // m, half extents of what a client draws (a little over the screen at the widest zoom)
 const MAX_SEEN = 80;             // nearest players sent to one client
@@ -362,6 +363,7 @@ class Live {
     // back in the world: where the server last saw this character, unless the client starts at a place anyone may be sent to
     // A character the server has never seen starts where new characters and arrivals do (the client's word only if it is such a place), else at the first town.
     let lp = this.lastPos.get(row.cid), moved = false; if (!lp && this.posQ) { const r = this.posQ.get.get(row.cid); if (r) lp = [Number(r.x), Number(r.z)]; }
+    if (lp && GONE(lp[0] / 100, lp[1] / 100)) lp = null;   /* saved in the new Harben of a later version, which has no ground here: the hero starts where new ones do */
     if (this.terrain && !this.jumpOk(1e9, 1e9, p.x / 100, p.z / 100)) {
       if (lp) { if (Math.hypot(lp[0] - p.x, lp[1] - p.z) > 3000) { p.x = lp[0]; p.z = lp[1]; moved = true; } }
       else { const h = (this.terrain.town.spawn || {}).hero || (this.terrain.world.towns[0] || {}).p || [0, 0]; p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); moved = true; } }

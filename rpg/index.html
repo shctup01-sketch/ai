@@ -8396,7 +8396,7 @@ pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'
   $('portImg').src = AV(CHR.port);
   buildStatic(); setup();
   /* the character comes back where it was when the game was last closed (kept with the save: every few seconds, and when the page is hidden or closed) */
-  try { if (!NET && !DRAEN && S.px != null && isFinite(S.px) && isFinite(S.pz)) { P.x = S.px; P.z = S.pz; P.path = null; P.goal = null; P.target = null; } } catch (e) {}
+  try { if (!NET && !DRAEN && S.px != null && isFinite(S.px) && isFinite(S.pz) && !(S.pz > 7000 && S.pz < 11000 && S.px < 6000) /* a place in the new Harben of a later version: no ground here, the hero stays at the start (the server does the same: GONE in live.js) */) { P.x = S.px; P.z = S.pz; P.path = null; P.goal = null; P.target = null; } } catch (e) {}
   POSOK = 1; setInterval(() => { if (!document.hidden || LIV) save(); }, 4000); addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
   resize(); setInterval(releasePages, 5000); { const hx = sx(P.x), hy = sy(P.z); for (const s of MAP.spr || []) if (Math.abs(s[5] - hx) < 700 && Math.abs(s[6] - hy) < 500) { AHEAD = 1; pageImg(s[0]); } AHEAD = 0; } paintButtons(); renderParty(); syncAuto(); log('하르벤 마을에 오신 것을 환영합니다.'); { const [x, z] = T2(P.x, P.z); ZN = ZONES.find(o => o.t(x, z)); $('zoneT').querySelector('em').textContent = ZN.n; $('zoneT').classList.toggle('war', !ZN.safe); SND.mood(ZN.mu || 'field', ZN.n); }
   hurry('fx/fx.webp'); hurry('', CHL[LK].dir);   /* the hero's other movements first of all: the village already stands there, softly, and one may be attacked at once */
