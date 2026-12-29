@@ -65,8 +65,10 @@ def main():
     bi0, bj0 = C['블록']; ox, oz = bi0 * B + C.get('가운데', [128, 128])[0], bj0 * B + C.get('가운데', [128, 128])[1]
     pic = lambda n: Image.open(os.path.join(src, n)).convert('RGBA')
     # ---- where every picture lies, on whole points of the bundle (0, 0: the middle of the scene)
-    L = []
+    L = []; off = set(C.get('빼기', [])); miss = off - {p['그림'] for p in D['조각']}
+    if miss: sys.exit(f'빼기에 적은 그림이 자료에 없습니다: {sorted(miss)}')
     for p in D['조각']:
+        if p['그림'] in off: continue      # left out: what stands where a building was set down
         im = pic(os.path.join('조각', p['그림'])); X, Y = p.get('왼쪽 위(점)') or (round(p['x'] * K + p['밀기'][0]), round(p['z'] * K * SP + p['밀기'][1] + C.get('세로 맞춤', 0.34)))
         if not p.get('맨밑'): im = Image.fromarray(crumbs(np.array(im)))
         L.append(dict(im=im, X=X, Y=Y, x=p['x'], z=p['z'], n=p['이름'], q=p.get('막는자리') or None, low=p.get('맨밑'), f=p['그림'], at=(X, Y)))
@@ -82,6 +84,12 @@ def main():
             if '빛' in p: e = p['빛']; glows[g] = (np.array(Image.open(os.path.join(hs, '빛', e['그림'])).convert('RGBA')), e['왼쪽 위(점)'][0] + PX, e['왼쪽 위(점)'][1] + PY, H)
     fl = D['바닥']; gore = D.get('핏자국(뺄 수 있음)'); fw0, fh0 = Image.open(os.path.join(src, fl['그림'])).size; walk = [*fl['왼쪽 위(점)'], fw0, fh0]; fl = D.get(C.get('바닥 자료'), fl)   # walk: the ground one may tread. '바닥 자료': a wider picture of the same floor, so that no black shows at its edge
     floor = pic(gore['바닥'] if gore else fl['그림']); fX, fY = fl['왼쪽 위(점)']
+    if C.get('그늘 지울 곳'):                 # the shade of what was left out is baked into the floor: there the floor without any shade is taken (as large as D['바닥'])
+        q = np.array(pic(C['그늘 없는 바닥'])).astype(float); a = np.array(floor); i, j = walk[0] - fX, walk[1] - fY; b = a[j:j + fh0, i:i + fw0].astype(float); soft = 0.7
+        if q.shape != b.shape: sys.exit('그늘 없는 바닥의 크기가 바닥과 다릅니다')
+        gx = (np.arange(fw0) + walk[0]) / K; gz = (np.arange(fh0) + walk[1]) / K / SP; w = np.zeros(b.shape[:2]); ramp = lambda v, m0, m1: np.clip(np.minimum(v - m0, m1 - v) / soft + 1, 0, 1)
+        for x0, z0, x1, z1 in C['그늘 지울 곳']: w = np.maximum(w, ramp(gz, z0, z1)[:, None] * ramp(gx, x0, x1)[None])
+        a[j:j + fh0, i:i + fw0, :3] = (b + (q - b) * w[..., None])[..., :3].round(); floor = Image.fromarray(a)
     # ---- a wall cut into strips is one picture again, each strip with its own depth: a fifth of the props. Round a corner another one begins: its feet are told as one straight shape
     runs, used = [], set()
     for i, p in enumerate(L):
