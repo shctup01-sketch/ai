@@ -28,3 +28,5 @@ test('the same level asked again and again fills nothing', () => { const W = one
 
 test('a druid whose shape or gear changes the maximum keeps what it has', () => { const W = one(50, 'archer_m', 'd'); let t = 100, hp = 380, hm = 420; W.say(hp, hm, t);
   for (const m of [560, 420, 560, 420]) { t += 0.5; hm = m; hp = Math.min(hp, hm); W.say(hp, hm, t); assert.equal(W.p.hpE, hp); W.live.capSet(W.p, W.row); t += 0.5; hp = Math.min(hm, hp + 60); W.say(hp, hm, t); assert.equal(W.p.hpE, hp); } assert.equal(W.cut().length, 0); });
+
+test('a level reached just after some healing was cut still fills the HP', () => { const W = one(30); W.say(400, 400, 100); W.hurt(380, 100.1); W.say(20, 400, 100.15); W.p.hb = 5; W.say(200, 400, 100.2); assert.ok(W.p.hpE < 60); W.row.lv = 31; W.say(412, 412, 100.6); assert.equal(W.p.hpE, 412); assert.equal(W.p.lvS, 31); });

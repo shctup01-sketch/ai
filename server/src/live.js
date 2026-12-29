@@ -320,9 +320,9 @@ class Live {
     if (dead && !p.dead) { if (this.duel.falls(p, now)) return this.down(p, now); this.fell(p, now); } p.dead = dead; if (dead) { p.hpE = h; p.hm = hm; p.hb = hm * 1.5; p.hbT = now; return; }
     const alive = h > 0, way = alive ? this.onWay(p, b, h, now) : null; if (way) h -= way.v;
     if (p.hpE == null) { p.hpE = h; p.hm = hm; p.hb = hm * 1.5; p.hbT = now; if (!alive || h > 0) return; }
-    if (hm !== p.hm) { p.hm = hm; p.hpE = Math.min(p.hpE, hm); p.hb = Math.min(p.hb, hm * 1.5); }   /* gear put on or off, a level: the count goes on from where it was */
+    const up = hm > p.hm; if (hm !== p.hm) { p.hm = hm; p.hpE = Math.min(p.hpE, hm); p.hb = Math.min(p.hb, hm * 1.5); }   /* gear put on or off, a level: the count goes on from where it was */
     p.hb = Math.min(hm * 1.5, p.hb + (now - p.hbT) * (hm * 0.3 + 40)); p.hbT = now;
-    if (h - p.hpE > p.hb && now - (p.lvT || 0) > 1 && this.db && p.cid) { p.lvT = now; const row = this.db.char(p.cid); if (row && (row.lv | 0) > (p.lvS || 1)) this.capSet(p, row); }   /* full at once: a level just reached, perhaps, that is not known here yet */
+    if (h - p.hpE > p.hb && (now - (p.lvT || 0) > 1 || up && now - (p.lvU || 0) > 0.2) && this.db && p.cid) { p.lvT = now; if (up) p.lvU = now; const row = this.db.char(p.cid); if (row && (row.lv | 0) > (p.lvS || 1)) this.capSet(p, row); }   /* full at once: a level just reached, perhaps, that is not known here yet */
     if (h > p.hpE) { const g = Math.min(h - p.hpE, p.hb); p.hb -= g; p.hpE += g; } else p.hpE = h;
     if (alive && h <= 0) { if (way.by) this.pvpKill(way.by, p, now, way.fair, way.D); return; }   /* it stands, but what is on its way fells it: by a player's hand, that is a kill; by a monster's, its own screen shows it in a moment (or tick puts it down) */
     if (p.hpE <= 0) this.down(p); else if (h > p.hpE + 1) this.send(p, { t: 'hp', v: Math.floor(p.hpE) }); }
