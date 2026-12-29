@@ -11,11 +11,11 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image
 
-# top: where the lightest 3 % go   g: how steeply the light part falls away   d: relief   s: colour of the shade   l: of the light   f: of the feet, and how much
+# top: where the lightest 3 % go   g: how steeply the light part falls away   d: relief   s: colour of the shade   l: of the light   f: of the feet, and how much   lift: below 1 the middle tones come up, the lightest stay
 COLD = dict(top=156, g=1.0, d=.55, s=(.80, .95, 1.15), l=(.985, 1.0, 1.02), k=.9, f=None)
 EARTH = dict(top=152, g=1.1, d=.55, s=(1.09, .985, .83), l=(1.015, 1.0, .96), k=.8, f=((1.06, .965, .83), .34))
 CURVE = ([0, .2, .4, .65, .82, .93, 1, 1.06], [0, .19, .31, .5, .69, .87, 1, 1.02])   # how light a point was (1: the lightest) and is
-LOOK = {'wolf_frost': COLD, 'yeti': COLD, 'boss_tower': dict(COLD, d=.4), 'sheep_wild': dict(EARTH, g=1.6, d=.9), 'wolf_young': EARTH}
+LOOK = {'wolf_frost': COLD, 'yeti': COLD, 'boss_tower': dict(COLD, d=.4), 'sheep_wild': dict(EARTH, g=1.6, d=.9), 'wolf_young': dict(EARTH, top=160, d=.8, lift=.55)}
 
 def blur(a, r):
     for ax in (0, 1):
@@ -29,6 +29,7 @@ def frame(rgb, al, T, hi, up, sz):
     v = rgb @ np.array([.299, .587, .114]); w = (al > .9).astype(float) + 1e-4; r = max(2, round(sz * .035)); b = blur(w, r); m = blur(v * w, r) / b; ed = np.clip((b - .45) / .4, 0, 1)   # less relief at the rim, where the old outline is rough
     x = np.clip(v / hi, 0, 1.06); y = T['top'] * np.interp(x ** T['g'], *CURVE)
     y *= np.exp(np.clip((v - m) / np.maximum(m, 40), -.4, .3) * T['d'] * ed)
+    if T.get('lift'): q = np.maximum(y / T['top'], 0); y = T['top'] * (q + (q ** T['lift'] - q) * np.clip((q - .08) / .22, 0, 1))   # small and met first: as many folds, but seen in the grass at night
     y = np.where(y > T['top'], T['top'] + (y - T['top']) * .15, y); y = np.minimum(y, np.maximum(v, 1) * 1.0)
     sat = rgb.max(-1) - rgb.min(-1); own = np.clip((sat - 24) / 40, 0, 1)      # what has a colour of its own (horn, leather, eyes) keeps it
     dark = np.clip(1 - y / (T['top'] * .92), 0, 1) ** .8; t = np.array(T['l']) * (1 - dark[..., None]) + np.array(T['s']) * dark[..., None]; t = 1 + (t - 1) * (T['k'] * (1 - .8 * own))[..., None]
