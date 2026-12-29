@@ -5,10 +5,11 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 SP = math.sin(0.5); K = 40.84; ID = 'harben'
+TURNED, THINGS = '하르벤 집 다섯 둘째 방향 1', '하르벤 마을 물건 1'
 SETS = ('하르벤 집과 마당 1', '하르벤 대장간 1', '하르벤 여느 집 셋 2', '하르벤 신전 2', '하르벤 여관 1', '하르벤 촌장 집 1', '하르벤 석상과 우물 1', '하르벤 망루 1')
 HOUSE = {'집1': dict(door=(-7.4, 0.4)), '집2': dict(door=(4.9, 0.6)), '집3': dict(door=(-12.4, 0.8)), '집5': dict(door=(-0.4, -3.4)), '집4': dict(door=(13.6, 1.2), tall=1), '대장간': dict(door=(1.0, 1.4), d=0.5, fl=0.16, wide=[7, 255, 156, 74, 4.5, 0]),
-         '신전': dict(door=(0.0, 5.0), tall=1, own=1), '여관': dict(door=(0.3, 1.4), tall=1, own=1), '촌장집': dict(door=(3.5, 0.9), own=1), '석상': dict(own=1), '망루': dict(own=1)}      # the place before the door, in the bundle's own metres
-SHOP = {'신전': '신전', '여관': '여관', '촌장 집': '촌장집', '대장간': '대장간', '무기점': '집5', '창고': '집3'}      # the leather worker stands before the tanner's, the store is the long one
+         '신전': dict(door=(0.0, 5.0), tall=1, own=1), '여관': dict(door=(0.3, 1.4), tall=1, own=1), '촌장집': dict(door=(3.5, 0.9), own=1), '석상': dict(own=1), '망루': dict(own=1),
+         '집1b': dict(door=(-2.0, 4.3)), '집2b': dict(door=(-0.7, 4.6)), '집3b': dict(door=(-0.4, 4.0)), '집5b': dict(door=(0.0, 5.4)), '집4b': dict(door=(1.2, 4.6), tall=1)}      # the place before the door, in the bundle's own metres
 
 
 def crumbs(a):                               # points left over from another piece far off
@@ -39,6 +40,13 @@ def groups(ART):
                 e = next((p[k] for p in L if k in p), None)
                 if e: g[m] = [np.array(Image.open(os.path.join(d, k, e['그림'])).convert('RGBA')), *e['왼쪽 위(점)'], e['크기']]
             out[n] = g
+    for f, end in ((TURNED, 'b'), (THINGS, '')):      # the newer kind of bundle, each thing round the place it is set down at
+        d = os.path.join(ART, f); D = json.load(open(os.path.join(d, '자료.json'), encoding='utf8'))
+        for o in D['물건']:
+            g = dict(r=[dict(a=np.array(Image.open(os.path.join(d, '조각', p['그림'])).convert('RGBA')), X=p['밀기'][0], Y=p['밀기'][1], x=p['x'], z=p['z'], over=None, q=[q for q in p.get('막는자리들') or [p.get('막는자리')] if q]) for p in o['조각']], fd=bool(o.get('옅어짐')), folder=d)
+            for k, m in (('그늘', 'sh'), ('빛', 'gl')):
+                if k in o: e = o[k]; g[m] = [np.array(Image.open(os.path.join(d, k, e['그림'])).convert('RGBA')), *e['밀기'], e['크기']]
+            out[o['이름'] + end] = g
     return out
 
 
@@ -61,37 +69,124 @@ class Plot:                                  # half a metre a cell round the mid
             d = np.subtract(b, a); t = np.clip(((o.x - a[0]) * d[0] + (o.z - a[1]) * d[1]) / max(1e-6, d @ d), 0, 1); o.a |= np.hypot(o.x - a[0] - t * d[0], o.z - a[1] - t * d[1]) < r
 
 
-def layout(V, G, roads, c, wall, fix=(), seed=11):
-    """who stands where, in metres from the middle (z southward): [(group, x, z)] with x, z what is added to the bundle's own places. fix: what already has its place. Houses first, each on its plot and no kind twice among neighbours; then a yard for each, its things chosen anew every time"""
-    r = np.random.default_rng(seed); f = lambda p: (p[0], -p[1]); P = Plot(); Q = Plot(); out = []; stand = []
-    for o in roads:
-        q = [(x - c[0], z - c[1]) for x, z in o['점']]
-        if min(math.hypot(*p) for p in q) < 150: P.road(q, max(o['폭'], 6) / 2 + 1); o['폭'] >= 10 and Q.road(q, o['폭'] / 2)
-    for a in V['광장']: P.disc(*f(a['p']), a['r'] + 1); Q.disc(*f(a['p']), a['r'])
-    for a in V['자리']: P.disc(*f(a['자리']), 2.2); Q.disc(*f(a['자리']), 2)
-    for t in V['큰나무']: P.disc(*f(t), 3)
-    a, b, c, d = V['훈련장']; P.a[P.rect(a - 1, -d - 1, c + 1, -b + 1)] = True
+def by_name(V): o = {}; [o.setdefault(a['이름'], []).append(a['자리']) for a in V['자리']]; return o
+
+
+FIELD = {'밀밭 1': (17, 12), '밀밭 2': (14, 11), '벤 밀밭': (14, 10), '채소밭 1': (11, 8), '채소밭 2': (9, 8)}
+
+
+def feet(solid, ways):
+    """trodden paths from the doors to the nearest road, round what stands in between, in steps of half a metre; not dead straight. Worked out once from the roads outward, so paths that go the same way join. Returns path(x, z)"""
+    import heapq
+    g = np.full(solid.a.shape, np.inf); goal = Plot(solid.R); n = solid.n; back = {}
+    for p, hw in ways: goal.road(p, max(0.6, hw - 1.5))
+    r = np.kron(np.random.default_rng(3).random((n // 8 + 1, n // 8 + 1)), np.ones((8, 8)))[:n, :n] * 0.8 + 0.6; R = r.tolist(); S = solid.a.tolist(); D = np.where(goal.a, 0, np.inf).tolist(); Q = [(0.0, int(a), int(b)) for a, b in np.argwhere(goal.a)]
+    while Q:
+        d, j, i = heapq.heappop(Q)
+        if d > D[j][i] or d > 90: continue
+        for a, b, w in ((0, 1, 1), (0, -1, 1), (1, 0, 1), (-1, 0, 1), (1, 1, 1.414), (1, -1, 1.414), (-1, 1, 1.414), (-1, -1, 1.414)):
+            u, v = j + a, i + b
+            if 0 <= u < n and 0 <= v < n and not S[u][v] and d + w * R[j][i] < D[u][v]: D[u][v] = d + w * R[j][i]; back[(u, v)] = (j, i); heapq.heappush(Q, (D[u][v], u, v))
+    def path(x, z):
+        c = (int((z + solid.R) * 2), int((x + solid.R) * 2)); q = [c]
+        if D[c[0]][c[1]] == math.inf: return None
+        while q[-1] in back: q.append(back[q[-1]])
+        q = [((i + 0.5) / 2 - solid.R, (j + 0.5) / 2 - solid.R) for j, i in q]; q = q[::5] + [q[-1]]; return [tuple(sum(p[m] for p in q[k - 1:k + 2]) / 3 for m in (0, 1)) if 0 < k < len(q) - 1 else q[k] for k in range(len(q))]
+    return path
+
+
+def masks(G):
+    """every house as the screen shows it, small: what covers what (16 points of the picture to one; the lower half is where its door is)"""
+    M = {}
+    for n in HOUSE:
+        a, X, Y = joined(G[n]['r']); q = 16; h, w = (a.shape[0] + q - 1) // q, (a.shape[1] + q - 1) // q; p = np.zeros((h * q, w * q)); p[:a.shape[0], :a.shape[1]] = a[..., 3] > 120; M[n] = (p.reshape(h, q, w, q).mean((1, 3)) > 0.5, X / q, Y / q)
+    return M
+
+
+def covered(M, n, u, v, others):             # how much of the lower half of a house those before it hide; others: [(group, x, z)]
+    m, X, Y = M[n]; low = m.copy(); low[:m.shape[0] // 2] = False; hid = np.zeros_like(low); x0, y0 = round(X + u * K / 16), round(Y + v * K * SP / 16)
+    for k, a, b in others:
+        if b + (box_of[k][3] if k in box_of else 0) <= v + box_of[n][3]: continue
+        p, X2, Y2 = M[k]; i, j = round(X2 + a * K / 16) - x0, round(Y2 + b * K * SP / 16) - y0; i0, i1, j0, j1 = max(0, i), min(low.shape[1], i + p.shape[1]), max(0, j), min(low.shape[0], j + p.shape[0])
+        if i0 < i1 and j0 < j1: hid[j0:j1, i0:i1] |= p[j0 - j:j1 - j, i0 - i:i1 - i]
+    return float((hid & low).sum() / max(1, low.sum()))
+
+
+box_of = {}
+
+
+def arrange(H, V, G, roads, c, wall, fix=(), seed=11):
+    """who stands where, in metres from the middle (z southward), by the plan of the village (island/harben.json): [(group, x, z)] with x, z what is added to the bundle's own places. Houses stand in rows of one to three along the roads, their fronts nearly in line; which house stands where is tried out many times over:
+    none beside its like (26 m, whichever way it is turned), no picture twice on a screen, no front hidden, none on a road, a square, a trader or a field. Then a yard for each, its things chosen anew every time.
+    Returns them, the rows no house could be found for, the doors, and the paths from each door to the nearest road"""
+    r = np.random.default_rng(seed); P = Plot(); out = []; W = [[(x - c[0], z - c[1]) for x, z in o['점']] for o in roads]; near = [(q, o['폭'] / 2) for q, o in zip(W, roads) if min(math.hypot(*p) for p in q) < 150]
+    for n in HOUSE: box_of[n] = box(G[n])
+    for q, hw in near: P.road(q, hw + 1.2)
+    for a in V['광장']: P.disc(a['p'][0], -a['p'][1], a['r'] * 0.86)
+    people = [p for n, L in {**{n: [[p[0], -p[1]] for p in L] for n, L in by_name(V).items()}, **H['사람']}.items() for p in L]
+    for x, z in people: P.disc(x, z, 1.8)
+    for x, z in H['큰나무'] + H['화톳불']: P.disc(x, z, 1.6)
+    for _, x, z in H['물건']: P.disc(x, z, 2.6)
+    for n, x, z in H['밭']: s = FIELD[n]; P.a[P.rect(x - s[0] / 2, z - s[1] / 2, x + s[0] / 2, z + s[1] / 2)] = True
+    for x, z, q in H['밀밭 자리']: P.disc(x, z, q)
+    a, b, d, e = H['훈련장']; P.a[P.rect(a, b, d, e)] = True
     for n, u, v in fix: b = box(G[n]); P.a[P.rect(b[0] + u - 1.5, b[1] + v - 1.5, b[2] + u + 1.5, b[3] + v + 1.5)] = True; out.append((n, u, v))
-    for x, z in wall: P.disc(x, z, 4)
-    ring = np.array(V['둘레']) * (1, -1); a = np.arctan2(P.z, P.x); t = np.arctan2(ring[:, 1], ring[:, 0]); o = np.argsort(t); P.a |= np.hypot(P.x, P.z) > np.interp(a, t[o], np.hypot(*ring[o].T), period=2 * math.pi) - 3
-    field = Plot()
-    for a in V['막지않는밭']: from PIL import ImageDraw; im = Image.new('L', (P.n, P.n)); ImageDraw.Draw(im).polygon([((x + P.R) * 2, (z + P.R) * 2) for x, z in map(f, a['둘레'])], fill=1); field.a |= np.asarray(im) > 0
-    plots = sorted(V['집'], key=lambda h: (h['이름'] not in SHOP, h['이름'] == '살림집', -h['문앞'][1])); lost = []; yard = []; has = []
-    for h in plots:
-        x, z = f(h['문앞']); best = None
-        for n in [SHOP[h['이름']]] if h['이름'] in SHOP else [k for k in HOUSE if k != '대장간' and not HOUSE[k].get('own')]:
-            b = box(G[n]); D = HOUSE[n]['door']; same = sum(max(0, 48 - math.hypot(x - u, z - v)) / 8 for m, u, v in stand if m == n) + 9 * any(m == n and math.hypot(x - u, z - v) < 26 for m, u, v in stand)
-            for dz in (0, -1, -2, 1, -3, -4, 2, -5):
-                for dx in (0, 1.5, -1.5, 3, -3, 4.5, -4.5):
-                    u, v = x + dx - D[0], z + dz - D[1]; s = P.rect(b[0] + u - 0.8, b[1] + v - 0.8, b[2] + u + 0.8, b[3] + v + 0.6)
-                    if (P.a | field.a)[s].any(): continue
-                    if Q.a[Q.rect(b[0] + u, b[1] + v - (12 if HOUSE[n].get('tall') else 5), b[2] + u, b[1] + v)].any(): continue      # nobody stands right behind it
-                    hide = lambda e, p, X, Z: e[0] - 0.5 < X < e[2] + 0.5 and e[1] - (12 if HOUSE[p].get('tall') else 7) < Z < e[3]; hid = sum(hide((b[0] + u, b[1] + v, b[2] + u, b[3] + v), n, X, Z) + hide(e, m, x + dx, z + dz) for (m, X, Z), e in zip(stand, has))      # doors no one could see
-                    c = same + 12 * hid + 0.5 * abs(dx) + 0.6 * abs(dz) + r.random() * 2 + (3 if HOUSE[n].get('tall') and h['문앞'][1] < 60 else 0)
-                    if best is None or c < best[0]: best = (c, n, u, v, x + dx, z + dz)
-        if not best: lost.append((h['이름'], *h['문앞'])); continue
-        _, n, u, v, x, z = best; b = box(G[n]); P.a[P.rect(b[0] + u, b[1] + v, b[2] + u, b[3] + v + 0.5)] = True; P.disc(x, z + 1, 1.8); out.append((n, u, v)); stand.append((n, x, z)); has.append((b[0] + u, b[1] + v, b[2] + u, b[3] + v)); yard.append((n, u, v, b))
-    kinds = {}
+    for x, z in wall: P.disc(x, z, 5)
+    M = masks(G); stand = []; yard = []; KEEP = [(n, x - HOUSE[n]['door'][0], z - HOUSE[n]['door'][1]) for n, (x, z) in H['이름난 집'].items()]
+    for (n, u, v), (x, z) in zip(KEEP, H['이름난 집'].values()):
+        b = box_of[n]; hit = P.a[P.rect(b[0] + u, b[1] + v, b[2] + u, b[3] + v)].mean()
+        if hit > 0.01: print(f'이름난 집 {n}: 길이나 사람과 겹침 {hit:.0%}')
+        P.a[P.rect(b[0] + u - 3, b[1] + v - 1, b[2] + u + 3, b[3] + v + 1)] = True; P.a[P.rect(x - 7, z, x + 7, z + 10)] = True; out.append((n, u, v)); stand.append((n, x, z)); yard.append((n, u, v, b))
+    kindz = [k for k in HOUSE if k[:2] in ('집1', '집2', '집3', '집4', '집5')]; slots = [(i, j) for i, o in enumerate(H['줄']) for j in range(o['수'])]
+    pick = {s: kindz[int(r.integers(len(kindz)))] for s in slots}; gap = {s: 1.6 + 2.2 * r.random() for s in slots}; jit = {s: 2.2 * r.random() - 1.1 for s in slots}
+
+    def row(i):                              # where the houses of a row come to stand
+        o = H['줄'][i]; L = [(i, j) for j in range(o['수'])]; w = [box_of[pick[s]][2] - box_of[pick[s]][0] for s in L]; x = o['x'] - (sum(w) + sum(gap[s] for s in L[1:])) / 2; q = []
+        for m, s in enumerate(L):
+            x += gap[s] if m else 0; b = box_of[pick[s]]; z = o['z'] + o.get('기울기', 0) * (x + w[m] / 2 - o['x']) + jit[s]; q.append((pick[s], x - b[0], z - b[3])); x += w[m]
+        return q
+
+    def bad(i, at):                          # what is wrong with a row as it stands
+        t = 0.0; L = at[i]; rest = [h for k, q in at.items() if k != i for h in q] + KEEP; mid = lambda h: ((box_of[h[0]][0] + box_of[h[0]][2]) / 2 + h[1], (box_of[h[0]][1] + box_of[h[0]][3]) / 2 + h[2])
+        for m, h in enumerate(L):
+            n, u, v = h; b = box_of[n]; t += 60 * P.a[P.rect(b[0] + u, b[1] + v, b[2] + u, b[3] + v)].mean(); x, z = mid(h); by = []
+            for g in rest + L[:m] + L[m + 1:]:
+                X, Z = mid(g)
+                if abs(X - x) > 60 or abs(Z - z) > 60: continue
+                if g[0][:2] == n[:2]: t += 9 * (math.hypot(X - x, Z - z) < 26.5) + 2.2 * (g[0] == n and abs(X - x) < 48 and abs(Z - z) < 56)
+                e = box_of[g[0]]
+                if min(b[2] + u, e[2] + g[1]) - max(b[0] + u, e[0] + g[1]) > -1.2 and min(b[3] + v, e[3] + g[2]) - max(b[1] + v, e[1] + g[2]) > -1.2: t += 12 * (g not in L)
+                by.append(g)
+            t += 30 * max(0, covered(M, n, u, v, by) - 0.04) + 30 * sum(max(0, covered(M, g[0], g[1], g[2], [h]) - 0.04) for g in by if abs(mid(g)[0] - x) < 16)
+        return t
+    at = {i: row(i) for i in range(len(H['줄']))}; N = 0 if '집' in H else 3200
+    if not N: at = {i: [(n, x - HOUSE[n]['door'][0], z - HOUSE[n]['door'][1]) for n, x, z in L] for i, L in enumerate(H['집'])}
+    for turn in range(N):
+        T = 3.0 * (1 - turn / 3200) ** 2 + 0.02; s = slots[int(r.integers(len(slots)))]; i = s[0]; old = (pick[s], gap[s], jit[s], at[i]); was = bad(i, at)
+        if was < 0.3 and r.random() < 0.8: continue
+        u = r.random()
+        if u < 0.7: pick[s] = kindz[int(r.integers(len(kindz)))]
+        elif u < 0.85: gap[s] = 1.6 + 2.2 * r.random()
+        else: jit[s] = 2.4 * r.random() - 1.2
+        at[i] = row(i); now = bad(i, at)
+        if now > was and r.random() > math.exp((was - now) / T): pick[s], gap[s], jit[s], at[i] = old
+    if N: H['집'] = [[[n, round(u + HOUSE[n]['door'][0], 2), round(v + HOUSE[n]['door'][1], 2)] for n, u, v in L] for L in at.values()]      # worked out once (minutes) and kept in the plan: [house, where its door is]
+    lost = []
+    for i, L in at.items():
+        w = bad(i, at)
+        if w > 1: lost.append((i, H['줄'][i]['x'], H['줄'][i]['z'], round(w, 1)))
+        for n, u, v in L: b = box_of[n]; D = HOUSE[n]['door']; P.a[P.rect(b[0] + u, b[1] + v, b[2] + u, b[3] + v + 0.5)] = True; P.disc(u + D[0], v + D[1] + 1, 1.8); out.append((n, u, v)); stand.append((n, u + D[0], v + D[1])); yard.append((n, u, v, b))
+    paths = []
+    solid = Plot()
+    for n, u, v, b in yard: solid.a[solid.rect(b[0] + u - 0.6, b[1] + v - 0.6, b[2] + u + 0.6, b[3] + v + 0.2)] = True
+    for n, x, z in H['밭']: s = FIELD[n]; solid.a[solid.rect(x - s[0] / 2, z - s[1] / 2, x + s[0] / 2, z + s[1] / 2)] = True
+    path = feet(solid, near)
+    for n, x, z in stand:                    # to the road that is nearest on foot
+        q = path(x, z + 0.4) or path(x, z + 0.9) or path(x, z + 1.4)
+        if q: paths.append(q); P.road(q, 0.9)
+        else: lost.append((n, round(x), round(z), '길 없음'))
+    from dress import Same
+    kinds = {}; same = Same()
     for n in G:
         if '|' in n: kinds.setdefault(n.split('|')[0], []).append(n)
     def put(n, x, z):                        # its feet (or, if it has none, the middle of its lower edge) come to lie at x, z
@@ -99,33 +194,38 @@ def layout(V, G, roads, c, wall, fix=(), seed=11):
         if b: u, v = x - (b[0] + b[2]) / 2, z - b[3]; s = P.rect(b[0] + u - 0.3, b[1] + v - 0.3, b[2] + u + 0.3, b[3] + v + 0.3)
         else: p = g['r'][0]; u, v = x - (p['X'] + p['a'].shape[1] / 2) / K, z - p['z']; s = P.rect(x - 0.5, z - 0.5, x + 0.5, z + 0.3)
         if P.a[s].any(): return False
-        P.a[s] = True; out.append((n, u, v)); return True
+        P.a[s] = True; out.append((n, u, v)); same.add(n, x, z); return True
+    def some(k, x, z, m=1):                  # one of a kind, if the place is free: the one whose like stands farthest away, and none nearer than a screen
+        d, n = max((min(1, same.off(n, x, z)) + 0.01 * r.random(), n) for n in kinds[k]); return d >= m and put(n, x, z)
     fence = {'왼': [([n for n in G if n.startswith('울타리|0|') and n[6:8] in ('03', '04', '05', '06')], (-11.8, -0.6)), ([n for n in G if n.startswith('울타리|2|') and n[6:8] in ('04', '05', '06')], (-20.0, 0.4))], '오': [([n for n in G if n.startswith('울타리|0|') and n[6:8] in ('07', '08')], (12.0, 0.0)), ([n for n in G if n.startswith('울타리|2|') and n[6:8] in ('07', '08')], (17.9, 0.7))]}
     for n, u, v, b in yard:
-        L, R_, F = b[0] + u, b[2] + u, b[3] + v; pick = lambda k: kinds[k][int(r.integers(len(kinds[k])))]
+        L, R_, F = b[0] + u, b[2] + u, b[3] + v
         if HOUSE[n].get('own'):              # its own yard as it was baked with it
             i = next(k for k, s in enumerate(SETS) if n[:2] in s)
             for m in G:
                 if f'|{i}|' in m:
                     e = box(G[m]); s = P.rect(e[0] + u, e[1] + v, e[2] + u, e[3] + v) if e else None
                     if e and P.a[s].any(): continue
-                    if e: P.a[s] = True
+                    if e: P.a[s] = True; same.add(m, (e[0] + e[2]) / 2 + u, e[3] + v)
                     out.append((m, u, v))
             continue
         for side in '왼오':
             if r.random() > 0.55: continue
-            names, c = fence[side][int(r.integers(2))]; w, q = (L if side == '왼' else R_) - c[0], F - c[1]; fits = []
+            q = [f for f in fence[side] if same.off(f[0][0], L if side == '왼' else R_, F) >= 1]
+            if not q: continue
+            names, c = q[int(r.integers(len(q)))]; w, q = (L if side == '왼' else R_) - c[0], F - c[1]; fits = []
             for m in names: e = box(G[m]); fits.append(not P.a[P.rect(e[0] + w, e[1] + q, e[2] + w, e[3] + q)].any())
             if all(fits):
+                same.add(names[0], L if side == '왼' else R_, F)
                 for m in names: e = box(G[m]); P.a[P.rect(e[0] + w, e[1] + q, e[2] + w, e[3] + q)] = True; out.append((m, w, q))
         sides = [-1, 1]; r.shuffle(sides); X = lambda s, d: L - d if s < 0 else R_ + d
-        if r.random() < 0.45: put(pick('빨랫줄'), X(sides[0], 3.4), F - 2.5 - 2 * r.random())
+        if r.random() < 0.45: some('빨랫줄', X(sides[0], 3.4), F - 2.5 - 2 * r.random())
         if n == '대장간': put('석탄과 쇠|1|02_석탄과 쇠', u - 4.5, v + 4.7); put('숫돌|1|03_숫돌', u + 8.2, v - 1.1); put('물통|1|09_물통', u + 7.6, v + 0.2)
-        if r.random() < 0.6 or n == '대장간': put(pick('장작터'), X(sides[1], 1.7), F - 1 - 3 * r.random())
-        for k in range(int(r.integers(1, 4))): put(pick('통' if r.random() < 0.6 else '상자'), X(sides[k % 2], 0.9 + 0.3 * r.random()), F - 0.4 - 2.4 * r.random())
+        if r.random() < 0.6 or n == '대장간': some('장작터', X(sides[1], 1.7), F - 1 - 3 * r.random())
+        for k in range(int(r.integers(1, 4))): some('통' if r.random() < 0.6 else '상자', X(sides[k % 2], 0.9 + 0.3 * r.random()), F - 0.4 - 2.4 * r.random())
         for k in ('바구니', '두레박', '물통', '걸상', '삽', '도끼', '부서진 통'):
-            if r.random() < 0.2: put(pick(k), L + (R_ - L) * r.random(), F + 0.7 + 0.5 * r.random())
-    return out, lost, stand
+            if r.random() < 0.2: some(k, L + (R_ - L) * r.random(), F + 0.7 + 0.5 * r.random())
+    return out, lost, stand, paths, [(b[0] + u, b[1] + v, b[2] + u, b[3] + v) for _, u, v, b in yard]
 
 
 def pack(G, W, things, walls, gates, c):
@@ -159,8 +259,9 @@ def pack(G, W, things, walls, gates, c):
             if P2 and P2[-1][1] == u0 and abs(P2[-1][2] - p['z']) < 0.3: P2[-1][1] = u1; P2[-1][2] = max(P2[-1][2], p['z'])
             else: P2.append([u0, u1, p['z']])
         if not P2: return
-        pics[name + '_glow'] = a; new[name + '_glow'] = dict(b=ID + '_glow', c='stone', s=[name + '_glow', 0, 0, a.shape[1], a.shape[0], 0, 0], t=0, ppm=K, jit=0, wd=ID); e['gw'] = dict(of=name + '_glow', at=[r2(X - x * K), r2(Y - z0 * K * SP)], st=[[u, v, round(z - z0, 3)] for u, v, z in P2], d=H.get('d', 0.12), nt=1.35)
+        pics[name + '_glow'] = a; new[name + '_glow'] = dict(b=ID + '_glow', c='stone', s=[name + '_glow', 0, 0, a.shape[1], a.shape[0], 0, 0], t=0, ppm=K, jit=0, wd=ID); e['gw'] = dict(of=name + '_glow', at=[r2(X - x * K), r2(Y - z0 * K * SP)], st=[[u, v, round(z - z0, 3)] for u, v, z in P2], d=H.get('d', 0.12), nt=H.get('nt', 1.35))
         if H.get('fl'): e['gw']['fl'] = H['fl']
+        if 'lts' in g: e['lts'] = [[r2(u - x), r2(v - z0), t] for u, v, t in g['lts']]; return      # its flames are told, not looked for
         v = a[..., :3].max(2) / 255 * (a[..., 3] / 255); spots = []
         for j, i in np.argwhere(v > 0.72):
             for q in spots:
@@ -168,14 +269,16 @@ def pack(G, W, things, walls, gates, c):
             else: spots.append([float(i), float(j), 1])
         LT, WD = [3.4, 255, 190, 112, 1.6, 0], H.get('wide', [3, 255, 176, 92, 1.3, 0]); spots = [(*q, LT) for q in spots if q[2] >= 12 and np.count_nonzero(v[max(0, int(q[1] / q[2]) - 5):int(q[1] / q[2]) + 6, max(0, int(q[0] / q[2]) - 4):int(q[0] / q[2]) + 5] > 0.72) > 40]
         left = np.asarray(Image.fromarray((v * 255).astype(np.uint8)).filter(ImageFilter.BoxBlur(K * 0.3))) / 255.0; left = left.copy(); yy, xx = np.mgrid[:v.shape[0], :v.shape[1]]
-        for q in spots: left[np.hypot(xx - q[0] / q[2], yy - q[1] / q[2]) < K * 0.9] = 0
+        for q in spots: left[np.hypot(xx - q[0] / q[2], yy - q[1] / q[2]) < K * 2.3] = 0      # a window close to its lamp: the lamp's pool is enough
         while left.max() > 0.2: j, i = np.unravel_index(left.argmax(), left.shape); spots.append((float(i), float(j), 1, WD)); left[np.hypot(xx - i, yy - j) < K * 1.6] = 0
         e['lts'] = []
         for q0, q1, k, T in spots: u, w = X + q0 / k, Y + q1 / k; p = min(S, key=lambda p: abs(p['X'] + p['a'].shape[1] / 2 - u)); up = max(0.2, (p['z'] * K * SP - w) / (K * math.cos(0.5))); e['lts'].append([r2(u / K - x), r2(p['z'] + 0.3 - z0), [T[0], r2(up), *T[1:]]])
     seen = {}
     for n, u, v in things:
+        if n == FIRE: G[n]['lts'] = [(0, 0.4, [5.5, 1.5, 255, 170, 90, 1.7, 0])]
         if n not in seen: G[n]['set'] = HOUSE.get(n, {}); k = f'{ID}_{len(seen):02d}'; seen[n] = (k, *thing(k, G[n]))
         k, x, z = seen[n]; place.append((k, round(c[0] + u + x, 3), round(c[1] + v + z, 3)))
+    flames(pics, new, place, [(c[0] + x, c[1] + z) for n, x, z in things if n == FIRE])
     for i, g in enumerate(gates): k = f'{ID}_gate_{i:02d}'; wx, wz = thing(k, g, g['at']); place.append((k, wx, wz))
     for i, (n, a, push, feet, x, z) in enumerate(walls):
         k = f'{ID}_wall_{i:03d}'; wx, wz = round(x * 16) / 16, round(z * 16) / 16; X, Y = round(x * K) + push[0], round(z * K * SP) + push[1]; pics['w' + n] = a      # on whole points of the island, as the baked pieces want it
@@ -194,17 +297,102 @@ def pack(G, W, things, walls, gates, c):
     PR.update(new); json.dump(J, open(f, 'w', encoding='utf8', newline=''), ensure_ascii=False, separators=(',', ':')); return place, len(pages)
 
 
+FIRE = '화톳불 받침'
+
+
+class Fade:                                  # pieces of road that run up to paved ground: their ruts thin out before it
+    def __init__(o, stones): o.s = stones; o.n = 0
+    def near(o, x, z): return any(math.hypot(x - a, z - b) < r + 16 for a, b, r in o.s)
+    def piece(o, add, out, f, a, x, z, KK):
+        im = np.asarray(Image.open(f).convert('RGBA')).copy(); h, w = im.shape[:2]; X = x + (np.arange(w) - a[0])[None] / KK; Z = z + (np.arange(h) - a[1])[:, None] / KK / SP; d = np.min([np.hypot(X - u, Z - v) - r for u, v, r in o.s], 0); t = np.clip((d + 0.5) / 6, 0, 1)
+        im[..., 3] = im[..., 3] * t * t * (3 - 2 * t)
+        if im[..., 3].max() < 8: return
+        o.n += 1; g = os.path.join(out, 'fade.webp'); Image.fromarray(im).save(g, quality=88, method=6, alpha_quality=92); add(f'road_end_{o.n:03d}', g, *a, KK, x, z, 2)
+
+
+def paving(add, ART, H, c, roads, paths, doors):
+    """the stones of the squares, of the first metres of the great roads that leave them, of the ways to the temple and the inn, and a few loose ones farther out"""
+    d = os.path.join(ART, '하르벤 광장 돌바닥 1'); D = json.load(open(os.path.join(d, '포석 자료.json'), encoding='utf8'))['얹는 그림']; r = np.random.default_rng(5); F = os.path.join(ART, '하르벤 밭 1'); E = json.load(open(os.path.join(F, '밭 자료.json'), encoding='utf8'))['얹는 그림']; seen = {}
+    def lay(n, x, z, D=D, d=d):
+        for m, p in enumerate(D[n]): add(f"pave_{list(D).index(n):02d}_{m}" if d != F else f'field_{list(D).index(n)}', os.path.join(d, '조각', p['그림']), -p['밀기'][0], -p['밀기'][1], K, c[0] + x, c[1] + z, 2)
+        seen.setdefault(n, []).append((x, z))
+    def way(q, a0, a1):                      # stones along a line, from a0 to a1 metres
+        s = np.r_[0, np.cumsum([math.dist(a, b) for a, b in zip(q, q[1:])])]; at = lambda t: np.array([np.interp(t, s, [p[k] for p in q]) for k in (0, 1)]); t = a0 + 3.6
+        while t < min(a1, s[-1]): u = at(t + 3) - at(t - 3); g = round(math.degrees(math.atan2(-u[1], u[0])) / 45) * 45 % 180; lay(f'포석 길 {g:03d}', *at(t)); t += {0: 7.6, 90: 6.6}.get(g, 7.2)
+        return at, s[-1]
+    def loose(x, z, m=30):
+        L = [n for n in D if n.startswith('흩은')]; L = [n for n in L if all(math.dist((x, z), p) > m for p in seen.get(n, ()))]
+        if L: lay(L[int(r.integers(len(L)))], x, z)
+    big = [(a, b, 20 if n == '큰 광장' else 10) for n, q in H['돌'].items() for a, b in q]
+    for n, q in H['돌'].items():
+        for x, z in q: lay(n, x, z)
+    for n, x, z in H['밭']: lay(n, x, z, E, F)
+    for o in roads:
+        q = [(x - c[0], z - c[1]) for x, z in o['점']]
+        if not o.get('큰길'): continue
+        q = q if math.hypot(*q[0]) < math.hypot(*q[-1]) else q[::-1]; f = []; s = 0.0
+        for a, b in zip(q, q[1:]):           # half a metre at a time: is it on stone, and how far from it
+            n = max(1, int(math.dist(a, b) * 2)); f += [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n)]
+        on = [min(math.dist(p, b[:2]) - b[2] for b in big) for p in f]; run = []; k = 0
+        while k < len(f):
+            if on[k] > -1:
+                m = k
+                while m < len(f) and on[m] > -1: m += 1
+                run.append((k, m)); k = m
+            k += 1
+        for i, m in run:
+            p = f[i:m]; far = len(p) / 2; first = on[i] < 1; last = m < len(f)      # it leaves a square, it comes to the next
+            if first and last and far < 34: way(p, 0, far); continue
+            if first: at, _ = way(p, 0, 17); [loose(*(at(t) + r.normal(0, 1.2, 2))) for t in (21.5, 29) if t < far - 4]
+            if last: way(p[::-1], 0, 9)
+    for q in paths:
+        if any(math.dist(q[0], (x, z)) < 2 for n, x, z in doors if n in ('신전', '여관')): way(q, -2.5, 40)
+    for n, x, z in doors:
+        if n not in ('신전', '여관') and r.random() < 0.5: loose(x + r.normal(0, 0.6), z + 1.5, 36)
+
+
+def trodden(H, c, stones, roads, paths, boxes, w, h, at, N):
+    """how much of the ground is trodden bare, a point a metre"""
+    import groundplan
+    S = groundplan.S; y, x = np.mgrid[0:h, 0:w].astype(np.float32); x += at[0] - c[0]; y += at[1] - c[1]; r = N(4, 41) - 0.5; m = N(11, 42); a = np.zeros((h, w), np.float32)
+    rect = lambda q: np.hypot(np.maximum(np.maximum(q[0] - x, x - q[2]), 0), np.maximum(np.maximum(q[1] - y, y - q[3]), 0))
+    for q in boxes: d = rect(q); a = np.maximum(a, S(4.4, 1.6, d + 3 * r))
+    for o in roads:                          # the roads themselves: bare in the wheels' way, grass creeping in from the sides
+        q = [(u - c[0], v - c[1]) for u, v in o['점']]
+        if min(math.hypot(*p) for p in q) < 150: hw = o['폭'] / 2; d = groundplan.dist(h, w, (at[0] - c[0], at[1] - c[1]), q, far=hw + 6); a = np.maximum(a, S(hw + 1.6, hw - 1.6, d + 3.2 * r) * (0.84 + 0.3 * S(0.36, 0.6, m)))
+    for q in paths: d = groundplan.dist(h, w, (at[0] - c[0], at[1] - c[1]), q, far=6); a = np.maximum(a, 0.95 * S(1.9, 0.5, d + 1.1 * r))
+    for u, v, q in stones: d = np.hypot(x + c[0] - u, y + c[1] - v) - q; a = np.maximum(a, S(5.5, 1.5, d + 4 * r) * (0.74 + 0.4 * S(0.35, 0.6, m)))
+    q = H['훈련장']; d = rect((q[0] + 3, q[1] + 3, q[2] - 3, q[3] - 3)); a = np.maximum(a, S(5, 0, d + 6 * r) * (0.66 + 0.45 * S(0.36, 0.54, 0.6 * m + 0.4 * N(6, 43))))
+    for _, u, v in H['물건']: a = np.maximum(a, 0.8 * S(3.6, 1.2, np.hypot(x - u, y - v) + 2 * r))
+    return a.clip(0, 1)
+
+
+def flames(pics, new, place, at, up=1.5):
+    """a flame over every brazier (at: island metres): the frames of the game's own fire, small, each fire beginning with another"""
+    from flame import frames
+    F, pad = frames(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'rpg'), 0.72, K); n = len(F); names = [f'{ID}_fire_{m}' for m in range(n)]
+    if not at: return
+    h, w = F[0].shape[:2]
+    for m, a in enumerate(F): pics[names[m]] = a; new[names[m]] = dict(b=ID + '_fire', c='stone', s=[names[m], 0, 0, w, h, round(-w / 2, 2), round(pad - h - up * K * math.cos(0.5) - 0.1 * K * SP, 2)], t=0, ppm=K, jit=0, wd=ID)
+    for i, (x, z) in enumerate(at): k = f'{ID}_fire_at{i}'; o = i * 5 % n; L = names[o:] + names[:o]; new[k] = {**new[L[0]], 'an': L, 'ant': 74 + i * 5 % 13}; place.append((k, x, z + 0.62))
+
+
 def fort(folder, c):
     """the wall and the gates as told in 담 자료.json, set down round c: wall pieces, gates by their parts, and their shadows as one picture (the darkest counts, never the sum), cut into tiles: [(picture, x, z of its corner)] at half the points"""
-    D = json.load(open(os.path.join(folder, '담 자료.json'), encoding='utf8')); pic = lambda k, n: np.array(Image.open(next(q for q in (os.path.join(folder, k, n.replace('.webp', '.png')), os.path.join(folder, k, n)) if os.path.exists(q))).convert('RGBA')); T = D['토막']; T = T if isinstance(T, dict) else {t['이름']: t for t in T}; W = []; gates = []; sh = []; got = {}
+    lit = os.path.join(os.path.dirname(folder), '하르벤 문의 불 1'); LD = {g['이름']: g for g in json.load(open(os.path.join(lit, '문의 불 자료.json'), encoding='utf8'))['문']}; D = json.load(open(os.path.join(folder, '담 자료.json'), encoding='utf8')); pic = lambda k, n: np.array(Image.open(next(q for q in (os.path.join(folder, k, n.replace('.webp', '.png')), os.path.join(folder, k, n)) if os.path.exists(q))).convert('RGBA')); T = D['토막']; T = T if isinstance(T, dict) else {t['이름']: t for t in T}; W = []; gates = []; sh = []; got = {}
     for o in D['하르벤 담']:
         t = T[o['토막']]; n = o['토막']; got.setdefault(n, (pic('조각', t['그림']), pic('그늘', t['그늘']['그림']) if '그늘' in t else None)); x, z = c[0] + o['x'], c[1] + o['z']; W.append((n, got[n][0], t['밀기'], t['막는자리'], x, z))
         if got[n][1] is not None: sh.append((got[n][1], round(x * K) + t['그늘']['밀기'][0], round(z * K * SP) + t['그늘']['밀기'][1]))
     for d in D['문']:
         P = {}; at = (round((c[0] + d['x']) * K) / K, round((c[1] + d['z']) * K * SP) / K / SP)
         for p in d['조각']: P.setdefault(p.get('묶음') or p['그림'], []).append(p)
-        for L in P.values():
-            gates.append(dict(at=at, fd=bool(L[0].get('옅어짐')), r=[dict(a=pic('조각', p['그림']), X=p['밀기'][0], Y=p['밀기'][1], x=p['x'], z=p['z'], q=[p['막는자리']] if p.get('막는자리') else []) for p in L]))
+        for who, L in P.items():
+            who = who.replace(' ', '_'); lamp = LD.get(d['이름'], {}); g = {}; op = lambda k, n: np.array(Image.open(os.path.join(lit, k, n)).convert('RGBA'))
+            for e in lamp.get('빛', []):
+                if e['묶음'] == who:      # the fires of the gate, laid on after its own pieces; each tower has one flame that lights the ground
+                    mine = [q for q in lamp['불'] if min(math.hypot(q['x'] - p['x'], q['z'] - p['z']) for p in L) < 2.6 and '다리' not in who]; g = dict(gl=[op('빛', e['그림']), *e['밀기'], e['크기']], set=dict(d=0.5), lts=[(q['x'], q['z'] + 0.4, [5, q['높이'], 255, 172, 92, 1.6, 0]) for q in mine])
+            more = [dict(a=op('조각', e['그림']), X=e['밀기'][0], Y=e['밀기'][1], x=0, z=max(p['z'] for p in L), over=1, q=[]) for e in lamp.get('겹 그림', []) if e['묶음'] == who]
+            gates.append(dict(**g, at=at, fd=bool(L[0].get('옅어짐')), r=[dict(a=pic('조각', p['그림']), X=p['밀기'][0], Y=p['밀기'][1], x=p['x'], z=p['z'], q=[p['막는자리']] if p.get('막는자리') else []) for p in L] + more))
             for p in L:
                 if '그늘' in p: e = p['그늘']; sh.append((pic('그늘', e['그림']), round(at[0] * K) + e['밀기'][0], round(at[1] * K * SP) + e['밀기'][1]))
     tiles = {}; TW, TH = 512, 256
