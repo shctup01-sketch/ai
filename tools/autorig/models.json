@@ -558,7 +558,7 @@
  },
  "teleporter": {
   "model": "/repo/tools/autorig/models/teleporter.glb",
-  "kind": "humanoid",
+  "headSkin": 1, "headUp": 18, "kind": "humanoid",
   "clips": {
    "idle": "idle",
    "walk": "walk",
@@ -627,7 +627,7 @@
  },
  "cartographer": {
   "model": "/repo/tools/autorig/models/cartographer.glb",
-  "kind": "humanoid",
+  "headSkin": 1, "headUp": 12, "kind": "humanoid",
   "clips": {
    "idle": "idle",
    "walk": "walk",
@@ -672,7 +672,7 @@
  },
  "tailor": {
   "model": "/repo/tools/autorig/models/tailor.glb",
-  "kind": "humanoid",
+  "headUp": 18, "kind": "humanoid",
   "clips": {
    "idle": "idle",
    "walk": "walk",

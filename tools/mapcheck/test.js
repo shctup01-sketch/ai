@@ -58,6 +58,24 @@ test('한 묶음에서 잘라 낸 것끼리 파고들면 주의만 하고, 두 �
   const pj = path.join(l.dir, 'props.json'), go = f => { const J = JSON.parse(fs.readFileSync(pj, 'utf8')), n = Object.keys(J.props); f(i => J.props[n[i]]); fs.writeFileSync(pj, JSON.stringify(J)); const r = run(l.dir, { cache: path.join(l.dir, 'cache') }), c = report(r).counts; return [c.overlap, c.set, c.walkthrough]; };
   assert.deepEqual(go(() => {}).slice(0, 2), [1, 0]); assert.equal(go(P => { P(p).dg = 'one'; P(p2).dg = 'two'; })[0], 1, '묶음이 다르면 겹침'); assert.deepEqual(go(P => { P(p2).dg = 'one'; }), [0, 1, 1], '문은 아직 통째로 적혀 있다'); assert.deepEqual(go(P => { P(pd).foot = foot; }), [0, 1, 0]); assert.deepEqual(go(P => { P(pd).foot = [[[-1.5, -0.4], [1.5, -0.4], [1.5, 0.4], [-1.5, 0.4]]]; }), [0, 1, 1], '가운데까지 적으면 열린 곳을 말한다'); });
 
+test('걸어 들어갈 수 없는 숲 속의 나무끼리만 주의이고, 걸을 수 있는 땅과 바위는 그대로 겹침이다', () => {
+  const l = new Land('thick', 71), tree = Land.names(q => q.tree)[0][1], rock = Land.names(q => PLAIN(q) && q.rock && q.parts.some(P => G.signedDist(P, 0, 0) < -1))[0][1], shut = (x0, x1) => { for (let x = x0 + 0.25; x < x1; x += 0.5) for (let z = 40.25; z < 60; z += 0.5) { l.set(x, z, 1); l.M[0][(Math.floor(z * 2) * N + Math.floor(x * 2)) * 3 + 2] = R.CLOSED; } };
+  const two = (a, b, x, d, own) => { const t = [l.put(a, x, 50), l.put(b, x + d, 50)]; if (own) t.forEach(q => l.stamp(q)); }; shut(20, 40); two(tree, tree, 30, 0.25);          // 숲 속: 주의
+  shut(50, 70); two(tree, tree, 60, 0);                                                                                                                       // 숲 속이라도 같은 자리에 두 번은 잘못
+  shut(80, 100); two(tree, rock, 90, 0);                                                                                                                   // 나무와 바위
+  two(tree, tree, 120, 0.25, 1);                                                                                                                              // 걸을 수 있는 땅
+  shut(140, 160); two(tree, tree, 159.875, 0.25, 1);                                                                                                           // 한 그루는 숲 밖
+  l.check(); const at = k => l.r.list.filter(q => q.kind === k).map(q => Math.round(q.x / 10) * 10).sort((a, b) => a - b); assert.deepEqual(at('thick'), [30]); assert.deepEqual(at('overlap'), [60, 90, 120, 160]); assert.equal(l.o.overlap.closedWood, 1); assert.equal(l.o.overlap.bad, 4); });
+
+test('벼랑 그림이 덮은 막힌 바위 땅은 보이는 바위이고, 그림이 없거나 바위 땅이 아니면 안 보이는 벽이다', () => {
+  const l = new Land('cliff', 72), box = (x0, m) => { for (let x = x0 + 0.25; x < x0 + 4; x += 0.5) for (let z = 50.25; z < 54; z += 0.5) { l.set(x, z, 1); if (m) l.M[0][(Math.floor(z * 2) * N + Math.floor(x * 2)) * 3 + 2] = R.CLOSED; } }; box(54, 1); box(104, 1); box(154, 0); l.save();
+  const f = path.join(l.dir, 'props.json'), J = JSON.parse(fs.readFileSync(f, 'utf8')), n = Object.keys(J.props).length; J.props.test_cliff_a = { b: 'test_cliff_a', c: 'floor', s: [0, 0, 0, N, N, 0, 0], t: 0, ppm: 40.84, jit: 0, im: 'q_test.webp', flat: 1 }; fs.writeFileSync(f, JSON.stringify(J)); fs.writeFileSync(path.join(l.dir, 'q_test.webp'), png(Buffer.alloc(N * N * 3)));
+  const o = Buffer.alloc(12); [50, 150].forEach((x, i) => { o.writeInt16LE(n, i * 6); o.writeInt16LE(x * 16, i * 6 + 2); o.writeInt16LE(45 * 16, i * 6 + 4); }); fs.writeFileSync(path.join(l.dir, 'o_0_0.bin'), o);
+  const w = run(l.dir, { cache: path.join(l.dir, 'cache') }).list.filter(q => q.kind === 'wall').map(q => Math.round(q.x / 10) * 10).sort((a, b) => a - b); assert.deepEqual(w, [110, 160]); });
+
+test('사냥터의 한도를 넘으면 주의: 숲은 더 빽빽해도 된다', () => { const { over } = require('./density'), f = (name, lumpsHa, gaps, free3) => over({ name, lumpsHa, gaps, gapsWall: 0, free3 });
+  assert.deepEqual(f('들', 20, 0, 85), []); assert.deepEqual(f('들', 20.1, 1, 84.9), ['덩어리', '좁은 틈', '트인 땅']); assert.deepEqual(f('거미 숲', 35, 0, 70), []); assert.deepEqual(f('거미 숲', 36, 0, 69), ['덩어리', '트인 땅']); });
+
 test('막힌 입구, 없는 물건 번호를 찾는다', () => { const l = new Land('gate', 51); l.fill(20, SOLID); for (let x = -5; x <= 5; x += 0.5) for (let z = -5; z <= 5; z += 0.5) l.set(256 + x, 128 + z, 1); l.save(); l.check(); assert.ok(l.bad.some(q => q.kind === 'arrival')); const m = new Land('data', 52); m.fill(20, SOLID); m.save(); const f = path.join(m.dir, 'o_0_0.bin'), b = Buffer.alloc(6); b.writeInt16LE(30000); fs.appendFileSync(f, b); const r = run(m.dir, { cache: path.join(m.dir, 'cache') }); assert.equal(r.list.filter(q => q.kind === 'data').length, 1); });
 
 test('던전의 검은 바깥은 갈 수 없는 땅으로 치지 않는다', { skip: !fs.existsSync(path.join(REAL, 'g_40_31.webp')) && '던전이 없다' }, () => { const r = run(REAL, { blocks: '39_31..40_32' }); assert.ok(r.tot.reach.hidden > 1000, '숨은 자리 ' + r.tot.reach.hidden); });

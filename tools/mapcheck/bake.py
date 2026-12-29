@@ -7,16 +7,17 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
 D, C, BL = sys.argv[1], sys.argv[2], json.load(open(sys.argv[3])); os.makedirs(C, exist_ok=True)
-SX = 39.6 / 8; SZ = 39.6 * math.sin(0.5) / 4; VER = 4
+SX = 39.6 / 8; SZ = 39.6 * math.sin(0.5) / 4; VER = 5
 st = lambda f: [os.path.getsize(f), os.stat(f).st_mtime_ns] if os.path.exists(f) else None
 MF = C + '/manifest.json'
 try: M = json.load(open(MF))
 except Exception: M = {}
 J = json.load(open(D + '/props.json')); P = J['props']; pages = {}
-for n, p in P.items(): pages.setdefault(p['s'][0], []).append(n)
-key = [VER, st(D + '/props.json'), {str(g): st('%s/p%d.webp' % (D, g)) for g in sorted(pages)}]
+for n, p in P.items(): pages.setdefault(p.get('im') or p['s'][0], []).append(n)       # im: 제 그림을 따로 가진 땅 조각
+src = lambda g: '%s/%s' % (D, g if isinstance(g, str) else 'p%d.webp' % g); order = sorted(pages, key=str)
+key = [VER, st(D + '/props.json'), {str(g): st(src(g)) for g in order}]
 def page(g):
-    f = '%s/p%d.webp' % (D, g); out = {}
+    f = src(g); out = {}
     im = np.asarray(Image.open(f).convert('RGBA').getchannel('A')) if os.path.exists(f) else None
     for n in pages[g]:
         _, x, y, w, h = p = P[n]['s'][:5]; a = None if im is None else im[y:y + h, x:x + w] >= 128
@@ -32,7 +33,7 @@ def page(g):
     return out
 if M.get('sprites') != key or not os.path.exists(C + '/sprites.bin'):
     R = {}; o = 0; idx = {}
-    with ThreadPoolExecutor(4) as ex: [R.update(q) for q in ex.map(page, sorted(pages))]
+    with ThreadPoolExecutor(4) as ex: [R.update(q) for q in ex.map(page, order)]
     with open(C + '/sprites.bin', 'wb') as f:
         for n in P: nx, nz, b, fr = R[n]; f.write(b); idx[n] = [o, nx, nz, fr]; o += len(b)
     json.dump(idx, open(C + '/sprites.json', 'w'), separators=(',', ':')); M['sprites'] = key

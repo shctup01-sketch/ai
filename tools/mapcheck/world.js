@@ -26,7 +26,7 @@ function kind(n, p, F, sp) {
   k.soft = k.flat || p.c === 'deco' || p.c === 'bush';                          // 풀, 덤불, 자갈: 겹쳐도 되고 지나가도 된다
   const outline = p.poly && p.poly.length > 2 ? p.poly : p.rad ? G.circle(p.rad) : null;
   k.full = outline ? G.convexParts(outline) : [];
-  k.rock = R.ROCK.test(p.b) || p.c === 'crag' || p.c === 'cliff' || p.c === 'rock'; k.tree = p.c === 'tree'; k.wall = R.WALL.test(p.b) || (p.c === 'wall' && !R.JOIN.test(p.b)); k.join = k.wall || R.JOIN.test(p.b);
+  k.rock = R.ROCK.test(p.b) || p.c === 'crag' || p.c === 'cliff' || p.c === 'rock'; k.tree = p.c === 'tree'; k.plant = k.tree || R.BUSH.test(p.b); k.cliff = k.flat && R.CLIFF.test(n); k.wall = R.WALL.test(p.b) || (p.c === 'wall' && !R.JOIN.test(p.b)); k.join = k.wall || R.JOIN.test(p.b);
   if (k.soft) { k.parts = []; k.q = 'none'; k.must = false; return finish(k); }
   const T = F[n];
   if (p.foot) { k.parts = p.foot.flatMap(G.convexParts); k.q = 'exact'; }                                   // 새 맵: 만든 사람이 적은 발자리. 문은 두 기둥만 적는다: 그 사이는 일부러 연 자리다

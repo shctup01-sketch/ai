@@ -31,5 +31,11 @@ const R = module.exports = {
   JOIN: /^(zz_pier|gate|zz_mk_gate|arch|tower|keep|citadel|watchtower|stairs|cavegate|minegate|house|hall_royal|mausoleum)/,       // 벽이 이어져 들어가도 되는 것
   // 발자리 poly / rad 가 실제보다 큰 것: 그림이 덮는 자리만 믿고, 겹침은 0.5 m 넘을 때만 친다
   BOX: /^(zz_lm_|zz_lg_|zz_mk_|zn_|cavegate|minegate|ribcage|boat|cart|stall|board|watchtower|shipwreck|barricade|cage|brazier|signpost|weaponrack|cauldron|eggs|rubble|campfire|spidernest|cocoon|supplies|turtleshell|mesa|treasure|vent|bones|tent|coffin|crates?|barrels?)/,
+  CLIFF: /(^|_)cliff_/,      // 땅 조각으로 깐 벼랑 그림. 그 아래 막힌 바위 땅은 보이는 벼랑과 그 앞의 바위다
+  BUSH: /^wood_1[12]$/,      // 새 맵의 덤불. 막는 물건이라 나무처럼 센다 (통나무 wood_13, 14 는 아니다)
+  CLOSED: 3,                 // d_*.png 의 파랑: 땅 자체가 막힌 자리 (숲 속, 벼랑). 물건 때문에 막힌 칸은 바닥의 번호 그대로다
+
+  // ---- 사냥터의 막는 물건 (주의): 1 ha 에 덩어리 수, 좁은 틈, 3 m 트인 땅 %
+  FIELD: { lumps: 20, gaps: 0, open: 85 }, FOREST: { lumps: 35, gaps: 0, open: 70 }, WOODS: /숲/,
   LOOSE: /^(rubble|campfire|bones|treasure|eggs|cocoon|spidernest)/,   // 흩어진 것: 막을 필요는 없다
 };
