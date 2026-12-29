@@ -23,7 +23,7 @@ def shore(water, sea, at, lake_dir, sea_dir, cache, near=0.10, threads=4, tag='s
         if np.hypot(*(L[0] - L[-1])) > 3 or area(L) < 500: small.append(L); continue
         L = strips.calm(strips.even(L, 1.0), 6, True); g = lambda q: sea[np.clip(int(q[1]), 0, h - 1), np.clip(int(q[0]), 0, w - 1)]; on = np.mean([g(q) for q in L[::5]])
         k = np.array([g(q) for q in L], bool); m = 25; k = np.convolve(np.r_[k[-m:], k, k[:m]].astype(float), np.ones(2 * m + 1) / (2 * m + 1), 'valid') > 0.5      # the open sea has its own shore; it does not change with every bay
-        jobs.append((L, Q, True, dict(want=k.astype(int), near=near)))
+        jobs.append((L, Q, True, dict(want=k.astype(int), near=near, calmly=6)))
     key = hashlib.md5(pickle.dumps([(a[0], a[3]['want'], near) for a in jobs]) + open(strips.__file__, 'rb').read() + open(__file__, 'rb').read() + b''.join(open(os.path.join(d, '물가 자료.json'), 'rb').read() for d in (lake_dir, sea_dir))).hexdigest(); f = os.path.join(cache, tag + '.pkl')
     if os.path.exists(f):
         o = pickle.load(open(f, 'rb'))
@@ -107,9 +107,10 @@ KIND = {'덤불': 'weed', '기운 이정표': 'sign', '돌탑': 'cairn', '부서
 MARK = ('cairn', 'cart', 'skull', 'bones', 'grave', 'camp', 'gibbet', 'shrine')      # seen once, remembered: the same one not again within GAP metres
 GAP = {'log': 62, 'bent': 58, 'stem': 58, 'fallen': 150, 'old': 120}
 WOOD = {'넓은 나무 1': 'big', '넓은 나무 2': 'big', '나무 무리 2': 'big', '굽은 나무 1': 'big', '소나무 1': 'thin', '소나무 2': 'thin', '전나무 1': 'thin', '나무 무리 1': 'thin', '죽은 나무 1': 'dead', '죽은 나무 2': 'dead', '죽은 나무 3': 'dead', '덤불 1': 'bush', '덤불 2': 'bush',
-        '작은 나무 1': 'small', '작은 나무 2': 'lean', '작은 나무 3': 'small', '뿌리째 넘어진 나무 1': 'fallen', '늙은 나무 1': 'old', '늙은 나무 2': 'old', **{f'통나무 {i}': 'log' for i in range(1, 7)}, **{f'바위 {i}': 'stone' for i in range(1, 7)}, **{f'맨흙 바위 {i}': 'earth' for i in range(1, 5)}, **{f'벼랑 앞 바위 {i}': 'face' for i in range(1, 4)}, '갈대 무리 1': 'reed', '갈대 무리 2': 'reed', '갈대 무리 3': 'reed', '마른 갈대 1': 'reed', '마른 갈대 2': 'reed', '갈대 포기 1': 'reed', **{f'{a}바닷가 갈대 {i}': 'dune' for a in ('', '성긴 ') for i in range(1, 4)}, '가시덤불': 'thorn', '넓은 덤불': 'brush', '마른 덤불': 'dry', '높은 건초 더미': 'hay', '헐린 건초 더미': 'hay'}
+        '작은 나무 1': 'small', '작은 나무 2': 'lean', '작은 나무 3': 'small', '뿌리째 넘어진 나무 1': 'fallen', '늙은 나무 1': 'old', '늙은 나무 2': 'old', **{f'통나무 {i}': 'log' for i in range(1, 7)}, **{f'바위 {i}': 'stone' for i in range(1, 7)}, **{f'맨흙 바위 {i}': 'earth' for i in range(1, 5)}, **{f'벼랑 앞 바위 {i}': 'face' for i in range(1, 4)}, '갈대 무리 1': 'reed', '갈대 무리 2': 'reed', '갈대 무리 3': 'reed', '마른 갈대 1': 'reed', '마른 갈대 2': 'reed', '갈대 포기 1': 'reed', **{f'{a}바닷가 갈대 {i}': 'dune' for a in ('', '성긴 ') for i in range(1, 4)}, '가시덤불': 'thorn', '넓은 덤불': 'brush', '마른 덤불': 'dry', '높은 건초 더미': 'hay', '헐린 건초 더미': 'hay',
+        **{f'{a} 들풀 {b}': k for a in ('금빛', '풀빛') for b, k in [('포기 1', 'tuft'), ('무리 1', 'clump')] + [(f'떼 1 층{i}', 'swath') for i in range(6)]}, '등불 기둥 1': 'lamp', '등불 기둥 2': 'post', '히스 1': 'heath', '들꽃 1': 'flower', '고사리 1': 'fern', '키 큰 잡초 1': 'nettle'}
 RARE = {'굽은 나무 1': 'bent', '죽은 나무 1': 'stem', '뿌리째 넘어진 나무 1': 'fallen', '늙은 나무 1': 'old', '늙은 나무 2': 'old', **{f'통나무 {i}': 'log' for i in range(1, 7)}}      # easily known again: one on a screen, and those of one stem count as one
-KITS = (('grove', '나무 여러 방향 1', 1.0), ('log', '통나무 여러 방향 1', 1.0), ('log2', '통나무 여러 방향 2', 1.0), ('crag', '바위 여러 방향 1', 1.0), ('earth', '맨흙 바위 여러 방향 1', 1.0), ('face', '벼랑 앞 바위 1', 1.0), ('elder', '산적 숲 늙은 나무와 바위 1', 1.0), ('reeds', '갈대 1', 1.0), ('camp', '산적 야영지 1', 1.0), ('shore', '바닷가 물건 1', 1.0), ('field', '해안 들 물건 1', 1.0), ('brush', '새 덤불 1', 1.0), ('dune', '해안 바닥 1/바닷가 갈대', 1.0))
+KITS = (('grove', '나무 여러 방향 1', 1.0), ('log', '통나무 여러 방향 1', 1.0), ('log2', '통나무 여러 방향 2', 1.0), ('crag', '바위 여러 방향 1', 1.0), ('earth', '맨흙 바위 여러 방향 1', 1.0), ('face', '벼랑 앞 바위 1', 1.0), ('elder', '산적 숲 늙은 나무와 바위 1', 1.0), ('reeds', '갈대 1', 1.0), ('camp', '산적 야영지 1', 1.0), ('shore', '바닷가 물건 2', 1.0), ('field', '해안 들 물건 1', 1.0), ('brush', '새 덤불 1', 1.0), ('dune', '해안 바닥 1/바닷가 갈대', 1.0), ('straw', '마른 들풀 1', 1.0), ('lamp', '등불 기둥 1', 1.0), ('heath', '들꽃과 히스 1', 1.0), ('fern', '고사리와 잡초 1', 1.0))
 LIKE = {'다': '가', '라': '나'}              # on a phone these ways of a tree are drawn as those, and their pages are never opened
 
 
@@ -129,7 +130,7 @@ def bare(W, used):
     """the things of the kits that stand nowhere leave the table again, those at the end of it first told apart by name: (called before the village is packed, when the kits are the last there)"""
     f = os.path.join(W, 'props.json')
     with open(f, encoding='utf8') as h: J = json.load(h)
-    PR = J['props']; ids = {k for k, *_ in KITS}; need = set(used) | {PR[n]['lo'] for n in used if n in PR and 'lo' in PR[n]} | {m for n in used if n in PR and 'sl' in PR[n] for m in (PR[n]['sl']['of'], PR[n]['sl']['sh']['of'])}; n0 = len(PR)
+    PR = J['props']; ids = {k for k, *_ in KITS}; need = set(used) | {PR[n]['lo'] for n in used if n in PR and 'lo' in PR[n]} | {m for n in used if n in PR and 'sl' in PR[n] for m in (PR[n]['sl']['of'], PR[n]['sl']['sh']['of'])} | {PR[n]['gw']['of'] for n in used if n in PR and 'gw' in PR[n]}; n0 = len(PR)
     for n in [n for n, p in PR.items() if p.get('wd') in ids and n not in need]: del PR[n]
     with open(f, 'w', encoding='utf8', newline='') as h: json.dump(J, h, ensure_ascii=False, separators=(',', ':'))
     return n0 - len(PR)
@@ -144,12 +145,23 @@ def kit(folder, W, ID='wood', light=1.0, skip=()):
     D['물건'] = [o for o in D['물건'] if o.get('같은 물건', o['이름']) not in skip]; code = {}
     for o in [o for o in D['물건'] if '불꽃' in o]:      # a fire between its stones: what lies behind the flame and what lies before it are two things, each set down where it stands
         i = D['물건'].index(o); D['물건'][i:i + 1] = [{**o, '이름': o['이름'] + f' {j}', '조각': [{**p, '밀기': [p['밀기'][0], p['밀기'][1] - round(p['z'] * K * SP)], 'z': 0, '막는자리들': [[[a, b - p['z']] for a, b in q] for q in p.get('막는자리들') or [p.get('막는자리')] if q]}], **({'그늘': {**o['그늘'], '밀기': [o['그늘']['밀기'][0], o['그늘']['밀기'][1] - round(p['z'] * K * SP)]}} if j == 0 else {'그늘': None}), '불': p['z'] if j == 0 else None} for j, p in enumerate(o['조각'])]
+    for o in [o for o in D['물건'] if '들풀 떼' in o['이름']]:      # a wide stand of grass: its blades stand in rows one behind the other, so whoever is in it stands between two of them. Every row is a thing of its own
+        i = D['물건'].index(o); rows = []
+        for p in sorted(o['조각'], key=lambda p: p['z']):
+            q = next((q for q in rows if abs(q[0]['z'] - p['z']) < 0.9 and all(p['밀기'][0] >= e['밀기'][0] + e['크기'][0] - 2 or e['밀기'][0] >= p['밀기'][0] + p['크기'][0] - 2 for e in q)), None)
+            if q is None: rows.append([p])
+            else: q.append(p)
+        cut = []
+        for j, q in enumerate(rows): z0 = sum(p['z'] for p in q) / len(q); up = round(z0 * K * SP); cut.append({**o, '이름': o['이름'] + f' 층{j}', '같은 물건': o['같은 물건'] + f' 층{j}', '앞': z0, '떼': o['이름'], '조각': [{**p, '밀기': [p['밀기'][0], p['밀기'][1] - up], 'z': p['z'] - z0} for p in sorted(q, key=lambda p: p['밀기'][0])], '그늘': {**o['그늘'], '밀기': [o['그늘']['밀기'][0], o['그늘']['밀기'][1] - up]} if j == 0 else None})
+        D['물건'][i:i + 1] = cut
     for i, o in enumerate(D['물건']):
         base, way = o.get('같은 물건', o['이름']), o.get('방향', '가'); code.setdefault(base, len(code)); P = o['조각']; X = min(p['밀기'][0] for p in P); Y = min(p['밀기'][1] for p in P); w = max(p['밀기'][0] + p['크기'][0] for p in P) - X; h = max(p['밀기'][1] + p['크기'][1] for p in P) - Y; im = Image.new('RGBA', (w, h)); st = []
         for j, p in enumerate(P):
             g = Image.open(os.path.join(folder, '조각', p['그림'].replace('.webp', '.png'))).convert('RGBA'); im.alpha_composite(g, (p['밀기'][0] - X, p['밀기'][1] - Y)); im = im if light == 1 else Image.merge('RGBA', [c.point(lambda v: round(v * light)) for c in im.split()[:3]] + [im.getchannel('A')]); st.append([p['밀기'][0] - X if j else 0, P[j + 1]['밀기'][0] - X if j + 1 < len(P) else w, round(p['z'], 3)])
         g = o['그늘'] or {'밀기': [0, 0], '크기': [1, 1]}; sh = Image.open(os.path.join(folder, '그늘', g['그림'])).convert('RGBA') if '그림' in g else Image.new('RGBA', (1, 1)); n = f'{ID}_{code[base]:02d}{"가나다라마바".index(way)}'; k = WOOD.get(base, 'made'); late = int(way in LIKE and k in ('big', 'thin', 'dead', 'small', 'lean', 'bush')); pics += [(n, im, late), (n + 'sh', sh, late)]; lo = f'{ID}_{code[base]:02d}{"가나".index(LIKE[way])}' if late else None; feet = linked([q for p in P for q in p.get('막는자리들') or [p.get('막는자리')] if q])
-        b = dict(b='bush_' + n if k == 'bush' else n, c={'big': 'tree', 'thin': 'tree', 'dead': 'tree', 'small': 'tree', 'lean': 'tree', 'reed': 'bush', 'thorn': 'bush', 'brush': 'bush', 'dry': 'bush'}.get(k, 'stone' if feet else 'deco'), s=[n, 0, 0, w, h, X, Y], t=round(-Y / (K * math.cos(0.5)), 2), ppm=K, jit=0, wd=ID, foot=feet, **({'st': st} if len(P) > 1 else {})); s = [n + 'sh', 0, 0, sh.width, sh.height, g['밀기'][0], g['밀기'][1]]; o.get('불') is not None and b.update(lts=[[0, round(0.3 - o['불'], 2), [7, 1.0, 255, 170, 90, 1.7, 0]]]); fade = {'fd': 1} if o.get('옅어짐') else {}
+        b = dict(b='bush_' + n if k == 'bush' else n, c={'big': 'tree', 'thin': 'tree', 'dead': 'tree', 'small': 'tree', 'lean': 'tree', 'reed': 'bush', 'thorn': 'bush', 'brush': 'bush', 'dry': 'bush', 'tuft': 'bush', 'clump': 'bush', 'swath': 'bush', 'heath': 'bush', 'flower': 'bush', 'fern': 'bush', 'nettle': 'bush'}.get(k, 'stone' if feet else 'deco'), s=[n, 0, 0, w, h, X, Y], t=round(-Y / (K * math.cos(0.5)), 2), ppm=K, jit=0, wd=ID, foot=feet, **({'st': st} if len(P) > 1 else {})); s = [n + 'sh', 0, 0, sh.width, sh.height, g['밀기'][0], g['밀기'][1]]; isinstance(o.get('불'), (int, float)) and b.update(lts=[[0, round(0.3 - o['불'], 2), [7, 1.0, 255, 170, 90, 1.7, 0]]]); fade = {'fd': 1} if o.get('옅어짐') else {}
+        if '빛' in o:                        # a lamp on a post: the light on the wood, and the pool on the ground as the braziers of the village cast it
+            e = o['빛']; im_ = Image.open(os.path.join(folder, '빛', e['그림'])).convert('RGBA'); pics.append((n + '_glow', im_, 0)); new[n + '_glow'] = dict(b=f'{ID}_glow', c='stone', s=[n + '_glow', 0, 0, im_.width, im_.height, 0, 0], t=0, ppm=K, jit=0, wd=ID); lit = dict(gw=dict(of=n + '_glow', at=e['밀기'], st=[[0, im_.width, 0]], d=0.12, nt=1.35), lts=[[u, round(v + 0.3, 2), [6.2, h_, 255, 190, 112, 2.1, 0]] for u, v, h_ in o['불']]); new[n + 'l'] = {**b, **lit, 'sh': s}
         if '날개' in o:                      # the sails of a windmill turn: a picture of their own (one for every way it faces) round the axle, and their shadow on the ground; the client works out how far they have come
             e = o['날개']; q = {}
             for m, c, sub in (('sail', e, '조각'), ('sailsh', e['그늘'], '그늘')):
@@ -161,10 +173,10 @@ def kit(folder, W, ID='wood', light=1.0, skip=()):
         if fade: new[n + 'c'] = {**b, 'sh': s}; new[n + 'd'] = b
         for v in 'abcd':                     # and each a little smaller and a little larger: the same picture with other points a metre, so it costs no room
             e = new.get(n + v)
-            for m, q in (('9', 0.9), ('1', 1.1)) if e and k != 'made' else (): new[n + v + m] = {**e, 'ppm': round(K / q, 3), 't': round(e['t'] * q, 2), 'foot': [[[round(u * q, 3), round(w_ * q, 3)] for u, w_ in f_] for f_ in e['foot']], **({'st': [[s0, s1, round(z_ * q, 3)] for s0, s1, z_ in e['st']]} if 'st' in e else {})}
+            for m, q in (('9', 0.9), ('1', 1.1)) if e and k not in ('made', 'lamp', 'post') else (): new[n + v + m] = {**e, 'ppm': round(K / q, 3), 't': round(e['t'] * q, 2), 'foot': [[[round(u * q, 3), round(w_ * q, 3)] for u, w_ in f_] for f_ in e['foot']], **({'st': [[s0, s1, round(z_ * q, 3)] for s0, s1, z_ in e['st']]} if 'st' in e else {})}
         for m in new:
             if lo and m.startswith(n): new[m]['lo'] = lo + m[len(n):]
-        T.setdefault(k, []).append(dict(n=n + 'a', of=n, like=base, name=o['이름'], foot=feet, bare=n + 'b', firm=n + ('c' if fade else 'a'), both=n + ('d' if fade else 'b'), k=k, rare=RARE.get(base), shade=[g['밀기'][0] / K, g['밀기'][1] / K / SP, g['크기'][0] / K, g['크기'][1] / K / SP], own=1))
+        T.setdefault(k, []).append(dict(n=n + 'a', of=n, like=base, name=o['이름'], foot=feet, bare=n + 'b', firm=n + ('c' if fade else 'a'), both=n + ('d' if fade else 'b'), k=k, rare=RARE.get(base), at=o.get('떼'), dz=o.get('앞', 0), lit=n + 'l' if '빛' in o else None, shade=[g['밀기'][0] / K, g['밀기'][1] / K / SP, g['크기'][0] / K, g['크기'][1] / K / SP], own=1))
     if old and old != list(new): raise SystemExit('나무 묶음의 이름이 달라졌습니다. 번호가 밀리지 않게 새 것은 뒤에 더하세요')
     p0 = min(PR[n]['s'][0] for n in old) if old else J['pages']; pages = []; at = {}; cur = None; last = 0
     for n, im, late in sorted(pics, key=lambda q: (q[2], -q[1].height)):

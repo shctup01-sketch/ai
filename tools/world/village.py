@@ -93,7 +93,7 @@ def sweep(W, c, R=190):
                 if p.get('foot') and p['c'] not in ('deco', 'bush', 'floor') and max(abs(a), abs(b)) < R - 8: [full.put(q, a, b) for q in p['foot'] if len(q) > 2]
     near = groundplan.away(full.a, 6) < 5; h, w = D.shape; y, x = np.nonzero(D); u, v = ((x / 2 + x0 + 0.25 - c[0] + R) * 4).astype(int), ((y / 2 + z0 + 0.25 - c[1] + R) * 4).astype(int); ok = (u >= 40) & (v >= 40) & (u < R * 8 - 40) & (v < R * 8 - 40)
     bare = np.zeros_like(D); bare[y[ok], x[ok]] = ~near[v[ok], u[ok]]; LB = groundblock.label(bare); size = np.bincount(LB.ravel()); O = np.pad(~D, 1); side = O[2:, 1:-1] | O[:-2, 1:-1] | O[1:-1, 2:] | O[1:-1, :-2]
-    out = set(np.unique(LB[side & bare])) - {0}; go = np.isin(LB, [k for k in out if size[k] < 90]); n = 0
+    out = set(np.unique(LB[side & bare])) - {0}; go = np.isin(LB, [k for k in out if size[k] < 140]); n = 0
     for (i, j), a in L.items():
         y, x = (j - j0) * 512, (i - i0) * 512; m = go[y:y + 512, x:x + 512]
         if m.any(): a[..., 0][m] &= 254; Image.fromarray(a).save(f'{W}/d_{i}_{j}.png', optimize=True); n += int(m.sum())

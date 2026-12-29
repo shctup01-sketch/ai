@@ -7,6 +7,9 @@ import numpy as np
 STOP = []; SP = math.sin(0.5); SEE = (47, 55)           # the slant; a PC's screen in metres
 
 
+EASE = (0.4, 7.0)          # along the open sea: how much of the pull towards the line is left, and what each straight piece after the second costs
+
+
 def pieces(folder, data):                    # name -> way in, way out, the step it makes (x, z in metres) and its picture
     with open(os.path.join(folder, data), encoding='utf8') as h: D = json.load(h)
     K = D['점_한미터']; out = []
@@ -31,8 +34,8 @@ def calm(L, m, closed=False):                # bends tighter than about m metres
     q = np.c_[np.convolve(P[:, 0], k, 'valid'), np.convolve(P[:, 1], k, 'valid')]; return q
 
 
-def chain(L, Q, closed=False, width=500, slip=0.25, seed=0, near=0.10, start=None, goal=None, want=None):
-    """L: a point a metre (want: the kind of piece each of them takes); start: the way it sets out; goal: x, z and way it must end with; Q: the pieces. Returns [(piece, x, z of its start)], how far the laid line strays from L, and the slip shared out over the joints"""
+def chain(L, Q, closed=False, width=500, slip=0.25, seed=0, near=0.10, start=None, goal=None, want=None, calmly=0):
+    """L: a point a metre (want: the kind of piece each of them takes); start: the way it sets out; goal: x, z and way it must end with; calmly: what a bend costs that takes back the one before it (pieces of the second kind only: left, right, left, right along the open sea looks like the teeth of a saw; there the line may stray further instead); Q: the pieces. Returns [(piece, x, z of its start)], how far the laid line strays from L, and the slip shared out over the joints"""
     if not closed and len(L) < 8: return [], 0, 0
     r = np.random.default_rng(seed); by = {}; C = [curve(p) for p in Q]; LEN = [np.hypot(*np.diff(c, axis=0).T).sum() for c in C]
     for k, p in enumerate(Q): by.setdefault(p['i'], []).append(k)
@@ -46,12 +49,24 @@ def chain(L, Q, closed=False, width=500, slip=0.25, seed=0, near=0.10, start=Non
                 nx, nz = x + Q[k]['d'][0], z + Q[k]['d'][1]; a = max(0, s + int(LEN[k] * 0.4)); b = min(len(P), s + int(LEN[k] * 1.7) + 2)
                 if a >= b: continue
                 X = np.array([nx + L[0][0], nz + L[0][1]]); d = np.hypot(*(P[a:b] - X).T); j = int(d.argmin()); e = float(d[j]); j += a
-                if e > 12 or (want is not None and Q[k]['kind'] != want[(s + j) // 2 % N]): continue
+                loose = calmly and Q[k].get('kind') == 1
+                if e > (24 if loose else 12) or (want is not None and Q[k]['kind'] != want[(s + j) // 2 % N]): continue
                 mid = C[k][3] + (x + L[0][0], z + L[0][1]); em = float(np.hypot(*(P[s:j + 1] - mid).T).min()) if j > s else 9
-                t = abs((way[min(j, len(way) - 1)] - Q[k]['o'] * 45 + 180) % 360 - 180); cost = c + near * (e * e + em * em + 0.02 * (e ** 4 + em ** 4)) + (t / 45) ** 2 * 0.6 + r.random() * 0.2
-                if link and Q[link[1]]['im'] == Q[k]['im']: cost += 90          # never one beside itself if there is any other way
+                t = abs((way[min(j, len(way) - 1)] - Q[k]['o'] * 45 + 180) % 360 - 180); cost = c + (near * EASE[0] * (e * e + em * em + 0.004 * (e ** 4 + em ** 4)) + (t / 45) ** 2 * 0.5 if loose else near * (e * e + em * em + 0.02 * (e ** 4 + em ** 4)) + (t / 45) ** 2 * 0.6) + r.random() * 0.2
+                if loose and Q[k]['i'] != Q[k]['o']:
+                    q, back, mine = link, 0, (Q[k]['o'] - Q[k]['i'] + 4) % 8 - 4
+                    while q and back < 7:
+                        a_ = (Q[q[1]]['o'] - Q[q[1]]['i'] + 4) % 8 - 4
+                        if a_: cost += calmly * (1 - back / 7) * (1.0 if a_ != mine else 0.25); break
+                        q = q[0]; back += 1
+                even_ = loose and Q[k]['i'] == Q[k]['o']      # straight ones have three pictures (dress.shore chooses among them): up to four may follow one another
+                if even_:
+                    q, back = link, 0
+                    while q and back < 6 and Q[q[1]]['im'] == Q[k]['im']: q = q[0]; back += 1
+                    cost += EASE[1] * max(0, back - 1)
+                if link and not even_ and Q[link[1]]['im'] == Q[k]['im']: cost += 90          # never one beside itself if there is any other way
                 q, back = link, 0          # the same picture again on one screen
-                while q and back < 9:
+                while q and back < 9 and not even_:
                     if Q[q[1]]['im'] == Q[k]['im'] and abs(q[2] - x) < SEE[0] and abs(q[3] - z) < SEE[1]: cost += 16 * (1.25 - math.hypot((q[2] - x) / SEE[0], (q[3] - z) / SEE[1]))
                     q = q[0]; back += 1
                 l2 = (link, k, x, z); o = Q[k]['o']

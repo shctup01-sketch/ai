@@ -123,6 +123,99 @@ def dunes(T, edge, shut, at, seed=77):
     return out
 
 
+def straw(T, L, shut, way, wet, at, keep, dry, much, wide, field, seed=91, fences=(), plants=None):
+    """dry grass, knee high: at the foot of what stands in the open, along the roads, and in long bands that follow the dry patches of the ground. Between two bands the ground is free for fighting. dry (0..1): gold or green; much (0..1): how many; wide (0..1): where the wide stands may be (not where small animals live: they would be lost in them); field: a slow noise the bands run along; plants: how much of the other plants each place has {heath, flower, fern: (0..1)}"""
+    from dress import Same
+    r = np.random.default_rng(seed); K = {}; out = []; h, w = shut.shape; same = Same(); spots = Same()
+    for k in ('tuft', 'clump'):
+        for t in T.get(k, []): K.setdefault((k, t['like'][0]), []).append(t)
+    for t in T.get('swath', []): K.setdefault(('swath', t['like'][0]), {}).setdefault(t['at'], []).append(t)
+    for k in ('heath', 'flower', 'fern', 'nettle'):
+        if T.get(k): K[(k, None)] = T[k]
+    if not K: return out
+    LEAST = {'tuft': 2.2, 'clump': 4.5, 'swath': 8.0, 'heath': 6.0, 'flower': 6.0, 'fern': 5.0, 'nettle': 5.0}; ROOM = {'tuft': 0.5, 'clump': 1.15, 'swath': 2.9, 'heath': 1.7, 'flower': 1.5, 'fern': 1.5, 'nettle': 1.5}; put_ = {}
+    def put(k, c, x, z):
+        a, b = int(z - at[1]), int(x - at[0])
+        if not (2 <= a < h - 2 and 2 <= b < w - 2) or shut[a, b] or wet[a, b] or keep[a, b] or way[a, b] < {'tuft': 0.3, 'clump': 0.9, 'swath': 2.2}.get(k, 1.4): return False
+        i, j = int(x // 4), int(z // 4)
+        if any(math.hypot((x - u) * 0.9, z - v) < (ROOM[k] + q) * 0.62 + 0 for m in (-1, 0, 1) for n in (-1, 0, 1) for u, v, q, e in put_.get((i + m, j + n), ())): return False
+        S = K[(k, c)]; N = list(S) if k == 'swath' else S; of = (lambda t: t) if k == 'swath' else (lambda t: t['of']); t = max(N, key=lambda t: (min(24, same.near(of(t), x, z)), r.random()))
+        if same.near(of(t), x, z) < LEAST[k]: return False
+        same.add(of(t), x, z); put_.setdefault((i, j), []).append((x, z, ROOM[k], k)); f = ('', '9', '1')[int(r.integers(3))] if k != 'swath' else ''
+        for q in S[t] if k == 'swath' else [t]: out.append((q['n'] + f, q, round(float(x), 2), round(float(z + q['dz']), 2)))
+        return True
+    def hue(x, z): a, b = min(h - 1, max(0, int(z - at[1]))), min(w - 1, max(0, int(x - at[0]))); g = '금' if dry[a, b] > 0.5 else '풀'; return g if r.random() < 0.77 else ('풀' if g == '금' else '금')
+    def inn(x, z, a): i, j = int(z - at[1]), int(x - at[0]); return a[i, j] if 0 <= i < h and 0 <= j < w else 0
+    A = [(x, z, max([math.hypot(u, v) for q in t.get('foot') or [] for u, v in q] or [0.7]), t['k']) for _, t, x, z in L if t['k'] in ('stone', 'earth', 'big', 'dead', 'old', 'log', 'fallen', 'small', 'bush', 'cairn', 'grave', 'lamp', 'post')] + [(x, z, 0.8, 'fence') for x, z in fences]
+    # ---- the plant each ground is known by: heath by its stones, ferns and nettles in the shade of rocks and bushes, flowers one or two together in the open grass
+    if plants:
+        F, H, B = plants['fern'], plants['heath'], plants['flower']
+        for i in r.permutation(len(A)):
+            x, z, q = (float(v) for v in A[i][:3]); m = inn(x, z, F); t0 = r.uniform(-0.6, 2.2)
+            if r.random() < m * 0.85:
+                k = 'fern' if r.random() < 0.55 else 'nettle'; turn = r.choice((-1, 1)); d = q * 0.85 + r.uniform(0.9, 1.4)
+                for j in range(int(r.integers(2, 6))):
+                    t = t0 + turn * j * 2.1 / (d + 0.6); put(k, None, x + math.cos(t) * d, z + math.sin(t) * d * 0.85)
+                    if r.random() < 0.35: k = 'nettle' if k == 'fern' else 'fern'
+            elif A[i][3] in ('stone', 'earth') and r.random() < inn(x, z, H) and spots.near('h', x, z) > 15:
+                spots.add('h', x, z)
+                for j in range(int(r.integers(1, 4))): t = t0 + j * r.uniform(1.0, 1.7); d = q * 0.85 + r.uniform(0.9, 2.2); put('heath', None, x + math.cos(t) * d, z + math.sin(t) * d * 0.85)
+        for k, M, gap_ in (('heath', H, 27), ('flower', B, 19)):
+            c = np.argwhere((M > 0.05) & ~shut & (way > 2)); r.shuffle(c)
+            for a, b in c[:len(c) // 12]:
+                x, z = b + at[0] + r.random(), a + at[1] + r.random()
+                if spots.near(k[0], x, z) < gap_ * r.uniform(0.7, 1.5) or r.random() > M[a, b]: continue
+                spots.add(k[0], x, z); t0 = r.random() * 6.28
+                for j in range(int(r.integers(1, 4)) if k == 'heath' else 1 + int(r.random() < 0.45) + int(r.random() < 0.12)): d = 0 if j == 0 else r.uniform(2.0, 3.1); put(k, None, x + math.cos(t0 + 2.0 * j) * d, z + math.sin(t0 + 2.0 * j) * d * 0.85)
+    # ---- bands
+    gz, gx = np.gradient(field.astype(np.float32)); c = np.argwhere(~shut & (np.min([np.abs(field - q) for q in (0.36, 0.5, 0.64)], axis=0) < 0.012) & (way > 3) & (much > 0.05)); r.shuffle(c)
+    for a, b in c[:len(c) // 2]:
+        m = much[a, b]
+        if spots.near('b', b, a) < 24 - 13 * m or r.random() > 0.25 + 0.75 * m: continue
+        x, z = float(b), float(a); s = 1 if r.random() < 0.5 else -1; run = 0.0; long = r.uniform(7, 13 + 11 * m); first = True
+        while run < long:
+            i, j = int(z), int(x)
+            if not (3 <= i < h - 3 and 3 <= j < w - 3): break
+            u, v = gx[i, j], gz[i, j]; n = math.hypot(u, v) or 1; tx, tz = -v / n * s, u / n * s; nx, nz = u / n, v / n; thin = 1 - abs(2 * run / long - 1) ** 2; spots.add('b', x, z); X, Z = x + at[0], z + at[1]; o = r.normal(0, 0.9); mid = thin > 0.35
+            if mid and inn(X, Z, wide) > 0.5 and r.random() < 0.8 and put('swath', hue(X, Z), X + nx * o, Z + nz * o): go = r.uniform(3.3, 4.6)
+            else: put('clump', hue(X, Z), X + nx * o, Z + nz * o); go = r.uniform(1.5, 2.6)
+            if mid and r.random() < 0.75: q = o + r.choice((-1, 1)) * r.uniform(1.5, 2.6); put('clump', hue(X, Z), X + nx * q + tx * go / 2, Z + nz * q + tz * go / 2)
+            for _ in range(int(r.integers(1, 4))): q = r.normal(0, 2.6); e = r.uniform(-1, 1) * go; put('tuft', hue(X, Z), X + nx * q + tx * e, Z + nz * q + tz * e)
+            x += tx * go; z += tz * go; run += go
+        for _ in range(3): put('tuft', hue(x + at[0], z + at[1]), x + at[0] + r.normal(0, 2), z + at[1] + r.normal(0, 1.6))
+    # ---- at the foot of things
+    for i in r.permutation(len(A)):
+        x, z, q = (float(v) for v in A[i][:3]); m = inn(x, z, much)
+        if r.random() > 0.35 + 0.6 * m: continue
+        t0 = r.random() * 6.28; g = hue(x, z)
+        for j in range(int(r.integers(1, 3 + (q > 1.4)))): t = t0 + j * r.uniform(0.7, 1.2); d = q * 0.85 + r.uniform(0.5, 1.0); put('clump', g if r.random() < 0.8 else hue(x, z), x + math.cos(t) * d, z + math.sin(t) * d * 0.85)
+        for j in range(int(r.integers(2, 6))): t = t0 + r.uniform(-0.9, 2.4); d = q * 0.85 + r.uniform(0.3, 2.6); put('tuft', hue(x, z), x + math.cos(t) * d, z + math.sin(t) * d * 0.85)
+    # ---- along the roads, in lots
+    gap = np.asarray(field[::-1, ::-1]) if field.shape == way.shape else field; c = np.argwhere((way > 0.4) & (way < 2.6) & ~shut); r.shuffle(c); here = Same()
+    for a, b in c[:len(c) // 3]:
+        if gap[a, b] < 0.47 or here.near('r', b, a) < 4.8: continue
+        here.add('r', b, a); x, z = b + at[0] + r.random(), a + at[1] + r.random(); r.random() < 0.7 and put('clump', hue(x, z), x, z)
+        for _ in range(int(r.integers(2, 5))): put('tuft', hue(x, z), x + r.normal(0, 1.5), z + r.normal(0, 1.1))
+    return out
+
+
+def lamps(T, roads, shut, way, wet, at, keep, lights, where, seed=95):
+    """old lamp posts beside the roads: sixteen to thirty metres apart, never like the milestones of a highway; of five about one is out and one has lost its lamp. At most three lit ones on a screen and ten lights in all (lights: those that are there already). where (0..1): the grounds that have them"""
+    from dress import Same
+    r = np.random.default_rng(seed); out = []; lit = []; mid = []; K, E = T.get('lamp', []), T.get('post', []); h, w = shut.shape; same = Same()
+    if not K: return out
+    see = lambda P, x, z: sum(abs(u - x) < 48 and abs(v - z) < 56 for u, v in P)
+    for o in roads:
+        P = np.array(o['점'], float); s = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; t = r.uniform(4, 14); side = 1
+        while t < s[-1] - 2:
+            i = min(len(P) - 2, int(np.searchsorted(s, t, 'right')) - 1); e = (P[i + 1] - P[i]) / max(1e-6, s[i + 1] - s[i]); p = P[i] + e * (t - s[i]); side = side if r.random() < 0.35 else -side; t += r.uniform(17, 31)
+            for q in (side, -side):
+                d = o['폭'] / 2 + r.uniform(0.9, 1.7); x, z = p[0] - e[1] * d * q, p[1] + e[0] * d * q; a, b = int(z - at[1]), int(x - at[0])
+                if not (3 <= a < h - 3 and 3 <= b < w - 3) or where[a, b] < 0.5 or r.random() > where[a, b] + 0.2 or shut[a - 1:a + 2, b - 1:b + 2].any() or wet[a, b] or keep[a, b] or way[a, b] < 0.7 or any(math.hypot(x - u, z - v) < 15 for u, v in mid): continue
+                k = r.random(); on = k < 0.62 and see(lit, x, z) < 2 and see(lit + lights, x, z) < 10; S = E if k > 0.8 else K; u = max(S, key=lambda u: (min(60, same.near(u['of'], x, z)), r.random())); same.add(u['of'], x, z); mid.append((x, z)); on and lit.append((x, z)); out.append((u['lit'] if on else u['n'], u, round(float(x), 2), round(float(z), 2))); break
+    return out
+
+
 def wrack(LT, sea, shut, at, seed=83):
     """weed and shells where the tide turned, two to seven metres from the water: long ones only where the shore runs across the screen as they do. [(name, x, z)]"""
     r = np.random.default_rng(seed); names = {n: k for k, n in LT['laid'].items() if n in LT.get('beach', [])}; out = []; put = []; gz, gx = np.gradient(sea)
@@ -164,3 +257,31 @@ def brush(T, L, shut, way, wet, at, keep, seed=57, share=0.4, fences=(), many=No
         a, b = int(r.integers(h)), int(r.integers(w))
         if 1.2 < way[a, b] < 3.4 and not shut[a, b]: put('dry', b + at[0], a + at[1])
     return out
+
+
+def snug(L, spots, kept):
+    """a gap one can hardly pass: the smaller of the two things is pushed up to the other. What finds no room there and belongs to no site is left out. L: [(name, thing, x, z)], changed in place"""
+    def rim(q): t, x, z = q[1:4]; return np.concatenate([np.concatenate([np.linspace(e[i], e[(i + 1) % len(e)], 9)[:-1] for i in range(len(e))]) for e in t['foot'] if len(e) > 2] or [np.zeros((1, 2))]) + (x, z)
+    def gap(a, b): d = np.hypot(*(a[:, None] - b[None]).transpose(2, 0, 1)); i, j = np.unravel_index(d.argmin(), d.shape); return float(d[i, j]), b[j] - a[i]
+    size = lambda q: max(math.hypot(u, v) for e in q[1]['foot'] for u, v in e); moved = gone = 0; left = []
+    for a, b, *out in spots:
+        if out and out[0][0] == '+':   # said by hand: another like the nearest of its kind stands here
+            q = min((q for q in L if q[0].startswith(out[0][1:])), key=lambda q: math.hypot(q[2] - a, q[3] - b)); L.append((q[0], q[1], a, b)); continue
+        if out: L.remove(min((q for q in L if q[0].startswith(out[0])), key=lambda q: math.hypot(q[2] - a, q[3] - b))); gone += 1; continue   # said by hand: this one goes
+        C = [(i, rim(L[i])) for i in range(len(L)) if L[i][1].get('foot') and math.hypot(L[i][2] - a, L[i][3] - b) < 14]; C = sorted([(float(np.hypot(*(R - (a, b)).T).min()), i, R) for i, R in C], key=lambda q: q[0]); two = [q for q in C if q[0] < 1.9][:2]
+        if len(two) < 2: left.append((a, b)); continue
+        two.sort(key=lambda q: size(L[q[1]])); done = False
+        for (_, i, R), (_, j, S) in (two, two[::-1]):
+            d, v = gap(R, S)
+            # a length of a fence stays with its neighbours; one that stands alone may be moved
+            if d > 2.2 or d < 0.3 or ('wall' in L[i][0] or L[i][1].get('c') == 'wall') and any(gap(R, Q)[0] < 0.35 for _, m, Q in C if m != i): continue
+            for w in (v / d * (d - 0.22), -v / d * (2.15 - d)):   # up to it, or if no room is there, clear of it
+                R2 = R + w
+                if all(gap(R2, Q)[0] > 0.12 and not 0.4 < gap(R2, Q)[0] < 1.8 for _, m, Q in C if m not in (i, j) and abs(Q[:, 0] - R2[:, 0].mean()).min() < 6):
+                    n, t, x, z = L[i][:4]; L[i] = (n, t, round(x + float(w[0]), 2), round(z + float(w[1]), 2), *L[i][4:]); moved += 1; done = True; break
+            if done: break
+        if not done:
+            c = [q[1] for q in two if (L[q[1]][0], L[q[1]][2], L[q[1]][3]) not in kept]
+            if c: L.pop(c[0]); gone += 1
+            else: left.append((a, b))
+    print(f'좁은 틈: 붙인 것 {moved}개, 뺀 것 {gone}개, 그대로 둔 자리 {left}')

@@ -1,8 +1,9 @@
 # A village set up from baked houses (GROUND.md, "마을"): houses, yard things, the wall and its gates become things of the game on pages of their own at the end of props.json.
 # island.py calls it. The bundles stay as they were handed over; what is known only here (where a door is, which house may stand where) is in HOUSE.
-import json, math, os
+import itertools, json, math, os
 import numpy as np
 from PIL import Image, ImageFilter
+import groundblock, groundplan
 
 SP = math.sin(0.5); K = 40.84; ID = 'harben'
 TURNED, THINGS, WHEAT = '하르벤 집 다섯 둘째 방향 1', ('하르벤 마을 물건 2', '하르벤 마을 물건 3', '하르벤 마당 물건 1', '하르벤 훈련장 2', '하르벤 묘지 1'), '하르벤 밀밭 2'
@@ -321,7 +322,7 @@ def arrange(H, V, G, roads, c, wall, fix=(), seed=11):
         b = box(G[n])
         if b: have[P.rect(b[0] + u, b[1] + v, b[2] + u, b[3] + v)] = True
     T2, B2 = yards.clumps(G, P, have | (P.a & things_.a), inside, [(x, z) for _, x, z in stand] + people, ring, r, some); print(f'집에 딸린 마당 {len(beds) + len(bare)}곳(밭 {len(beds)}), 나무 {len(trees)}+{len(T2)}, 덤불 {len(bushes)}+{len(B2)}, 집마다 놓은 살림 {sorted(count)}')
-    H['밭'] = H['밭'] + [list(q) for q in beds]; H['마당'] = bare; H['나무 더'] = trees + T2; H['덤불'] = bushes + B2
+    H['밭'] = H['밭'] + [list(q) for q in beds]; H['마당'] = bare; H['나무 더'] = trees + T2; H['덤불'] = bushes + B2 + H.get('덤불 더', [])
     wheat = []
     for n, x, z, *q_ in H['밭']:             # a field with a turn that begins elsewhere in the bundle: its rows in another order, so that two fields are not one picture twice
         L = sorted(m for m in G if m.startswith(n + '|')); k = int(q_[0]) if q_ and n.startswith('밀밭') else 0
@@ -331,6 +332,14 @@ def arrange(H, V, G, roads, c, wall, fix=(), seed=11):
             for _ in range(9): c = int(r.integers(4)); a, b = r.uniform(-0.5, 0.5, 2); wheat.append((f'성긴 밀 {int(r.integers(6))}', x + (a * s[0] * 0.8 if c < 2 else (s[0] / 2 - 1.8 + 1.5 * r.random()) * (1 if c == 2 else -1)), z + (b * s[1] if c > 1 else (s[1] / 2 + 0.2 + 0.9 * r.random()) * (1 if c == 0 else -1))))
     out += wheat
     return out, lost, stand, paths, [(b[0] + u, b[1] + v, b[2] + u, b[3] + v) for _, u, v, b in yard]
+
+
+def apart_(two):
+    """the two halves of one thing (a broken wall) with a gap of a bit under two metres: a walker is let through without scraping, so each half gives way a hand's breadth"""
+    A, B = (np.concatenate([np.linspace(q[i], q[(i + 1) % len(q)], 9)[:-1] for i in range(len(q))]) for q in two); d = np.hypot(*(A[:, None] - B[None]).transpose(2, 0, 1)); i, j = np.unravel_index(d.argmin(), d.shape); g = float(d[i, j])
+    if 1.3 < g < 2.4:
+        v = (B[j] - A[i]) / g * (2.45 - g) / 2
+        for q, s in zip(two, (-1, 1)): q[:] = [[round(float(a + s * v[0]), 2), round(float(b + s * v[1]), 2)] for a, b in q]
 
 
 def pack(G, W, things, walls, gates, c, fires=()):
@@ -352,6 +361,7 @@ def pack(G, W, things, walls, gates, c, fires=()):
         px, py = x * K, z0 * K * SP; pics[name] = a
         e = dict(b=name, c='wall' if len(S) > 1 else 'stone', s=[name, 0, 0, a.shape[1], a.shape[0], r2(X - px), r2(Y - py)], t=r2(max(0.3, (z * K * SP - Y) / (K * math.cos(0.5)))), ppm=K, jit=0, wd=ID, foot=[[[r2(u - x), r2(v - z0)] for u, v in q] for p in g['r'] for q in p['q']])
         if len(st) > 1: e['st'] = st
+        if len(e['foot']) == 2 and not g['fd']: apart_(e['foot'])
         if g['fd']: e['fd'] = 2
         if 'sh' in g and not exact: a2, X2, Y2, s = g['sh']; pics[name + 'sh'] = a2; e['sh'] = [name + 'sh', 0, 0, a2.shape[1], a2.shape[0], r2(X2 - px), r2(Y2 - py)]
         if 'gl' in g: light(name, g, e, S, x, z0)
@@ -385,8 +395,9 @@ def pack(G, W, things, walls, gates, c, fires=()):
     for n, u, v in things:
         if n == FIRE: G[n]['lts'] = [(0, 0.4, [7.2, 1.5, 255, 170, 90, 2.3, 0])]
         if n not in seen: G[n]['set'] = HOUSE.get(n, {}); k = f'{ID}_{len(seen):02d}'; seen[n] = (k, *thing(k, G[n]))
-        k, x, z = seen[n]; place.append((k, round(c[0] + u + x, 3), round(c[1] + v + z, 3)))
-    flames(pics, new, place, [(c[0] + x, c[1] + z) for n, x, z in things if n == FIRE], fires)
+        if n == '천막 좌판': new[seen[n][0]]['lts'] = [[0, 0.5, [4.8, 1.9, 255, 176, 92, 1.7, 0]]]      # a lantern under the awning: the market is not dark at night
+        k, x, z = seen[n]; new[k]['jn'] = 2 if n in HOUSE else int('울타리' in n or '돌담' in n); place.append((k, round(c[0] + u + x, 3), round(c[1] + v + z, 3)))      # jn: a fence may run into a fence and end at a house; nothing else may (tools/mapcheck)
+    of = {q[0]: n for n, q in seen.items()}; place = apart(place, new, of); flames(pics, new, place, [(c[0] + x, c[1] + z) for n, x, z in things if n == FIRE], fires)
     for i, g in enumerate(gates): k = f'{ID}_gate_{i:02d}'; wx, wz = thing(k, g, g['at']); place.append((k, wx, wz))
     for i, (n, a, push, feet, x, z) in enumerate(walls):
         k = f'{ID}_wall_{i:03d}'; wx, wz = round(x * 16) / 16, round(z * 16) / 16; X, Y = round(x * K) + push[0], round(z * K * SP) + push[1]; pics['w' + n] = a      # on whole points of the island, as the baked pieces want it
@@ -529,6 +540,27 @@ def flames(pics, new, place, at, wide=()):
     for i, (x, z) in enumerate(at): k = f'{ID}_fire_at{i}'; o = i * 5 % n; L = names[o:] + names[:o]; new[k] = {**new[L[0]], 'an': L, 'ant': 74 + i * 5 % 13}; place.append((k, x, z + 0.62))
 
 
+def bite(A, B, step=0.05):                    # how much ground two things share, and how much of the lesser one that is
+    P, Q = np.array([p for q in A for p in q]), np.array([p for q in B for p in q]); lo, hi = np.maximum(P.min(0), Q.min(0)), np.minimum(P.max(0), Q.max(0))
+    if (hi <= lo).any(): return 0.0
+    X, Z = np.arange(lo[0], hi[0], step)[None] + step / 2, np.arange(lo[1], hi[1], step)[:, None] + step / 2; f = lambda S: np.any([groundblock.inside(q, X, Z) for q in S if len(q) > 2] or [np.zeros((Z.size, X.size), bool)], axis=0); return float((f(A) & f(B)).sum() * step * step)
+
+
+def apart(place, new, of):
+    """no small thing stands in another one, in a fence or in a house: it is moved by a hand's breadth or two, and goes if there is no room"""
+    at = lambda t, dx=0, dz=0: [[(u + t[1] + dx, v + t[2] + dz) for u, v in q] for q in new[t[0]]['foot'] if len(q) > 2]; L = [list(t) for t in place]; F = [at(t) for t in L]; span = [max([math.hypot(u, v) for q in new[t[0]]['foot'] for u, v in q] or [0]) for t in L]; size = [sum(abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(q, q[1:] + q[:1]))) / 2 for q in f) for f in F]; gone = set(); note = []
+    for i in sorted(range(len(L)), key=lambda i: -size[i]):
+        if new[L[i][0]].get('jn') or not F[i]: continue
+        near = lambda i=i: [j for j in range(len(L)) if j != i and j not in gone and F[j] and math.hypot(L[i][1] - L[j][1], L[i][2] - L[j][2]) < span[i] + span[j] + 1 and (new[L[j][0]].get('jn') or size[j] >= size[i])]
+        N = near(); hit = lambda f: sum(bite(f, F[j]) for j in N)
+        if hit(F[i]) < 0.01: continue
+        for m, k in itertools.product((0.15, 0.3, 0.45, 0.6, 0.8, 1.0), range(16)):
+            d = (round(m * math.cos(k * math.pi / 8) * 16) / 16, round(m * math.sin(k * math.pi / 8) * 16) / 16); f = at(L[i], *d)
+            if hit(f) == 0: L[i][1] += d[0]; L[i][2] += d[1]; F[i] = f; note.append(f'{of[L[i][0]]} {m} m'); break
+        else: gone.add(i); note.append(f'{of[L[i][0]]} 뺌')
+    print(f'서로 파고든 살림 물건 {len(note)}개를 떼어 놓음:', note[:30]); return [tuple(t) for i, t in enumerate(L) if i not in gone]
+
+
 class Ground:
     """closed cells of a quarter metre round the middle of the village, for telling whether a thing's foot is free"""
     def __init__(s, R): s.R, s.a = R, np.zeros((R * 8, R * 8), bool)
@@ -541,6 +573,22 @@ class Ground:
         for (a, b), (u, v) in zip(pts, pts[1:]):
             for k in np.arange(0, 1, 0.5 / max(0.5, math.hypot(u - a, v - b))): s.put([[-r, -r], [r, -r], [r, r], [-r, r]], a + (u - a) * k, b + (v - b) * k)
     def hit(s, foot, x, z): return any((s.a[c] & m[:s.a[c].shape[0], :s.a[c].shape[1]]).any() for c, m in (s.cells(q, x, z) for q in foot))
+
+
+def standing(h, w, at, c, things, G, roads, paths, doors, npcs, HP, fields):
+    """where grass may not grow in the village (a point a metre): under and close by what stands there, on the ways, before doors and people, on the paving, the fields and the ground for practice"""
+    y, x = np.mgrid[0:h, 0:w]; x = x + at[0] - c[0]; y = y + at[1] - c[1]; o = np.zeros((h, w), bool); far = lambda a, b, r: np.hypot(x - a, y - b) < r
+    for n, a, b in things:
+        P = np.array([p for u in G[n]['r'] for q in u['q'] for p in q] or [[0, 0]], float) + [a, b]; i, j = int(P[:, 0].min() - 0.4 - at[0] + c[0]), int(P[:, 1].min() - 0.4 - at[1] + c[1]); k, l = int(P[:, 0].max() + 1.4 - at[0] + c[0]), int(P[:, 1].max() + 1.4 - at[1] + c[1])
+        if max(k - i, l - j) < 26: o[max(0, j):max(0, l), max(0, i):max(0, k)] = True
+    for r in paths: o |= groundplan.dist(h, w, (at[0] - c[0], at[1] - c[1]), r, far=4) < 1.3
+    for r in roads: o |= groundplan.dist(h, w, at, r['점'], far=r['폭'] / 2 + 2) < r['폭'] / 2 + 0.2
+    for a, b in doors: o |= far(a, b + 1, 2.6)
+    for a, b in npcs: o |= far(a, b, 4)
+    for k, r in (('큰 광장', 21), ('작은 광장 1', 13), ('작은 광장 2', 13)):
+        for a, b in HP['돌'][k]: o |= far(a, b, r)
+    for n, a, b, *_ in fields: o |= (abs(x - a) < 9) & (abs(y - b) < 6)
+    a, b, a2, b2 = HP['훈련장']; o |= (x > a) & (x < a2) & (y > b) & (y < b2); return o
 
 
 def bushes(HP, G, HO, wl, gates, L, kinds, doors, VI, PATH, c, near, r_):
