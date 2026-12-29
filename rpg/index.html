@@ -2279,9 +2279,9 @@ function netGear(y) { S.eq = {}; S.bag = []; const off = Array.isArray(y.off) ? 
 const SHOP = { tab: 'use' }, SHOP_USE = ['hp1', 'hp2', 'hp3', 'pw', 'ps', 'tp_home', 'tp_rand', 'pixie', 'bless', 'holy'];   /* 강화 주문서는 팔지 않는다: 우두머리와 정해진 몬스터에게서만 */
 const townN = () => WORLD ? tpHere().n : '하르벤 마을';
 /* the village a ware or a recipe belongs to (TWN), as this map has it. Read from the map, not kept in a list: where there is no such village, or it is closed still, or nobody of that trade lives there, the first village (하르벤) has the ware and the work */
-const TRADE = { smith: 'smith', tailor: 'tailor', jeweler: 'jeweler', shop: 'peddler' };
+const TRADE = { smith: 'smith', tailor: 'tailor', jeweler: 'jeweler', shop: 'peddler merchant' };
 const townHome = () => { const L = WORLD ? WORLD.towns.filter(T => !T.c && !T.lk) : [], T = L.find(T => /^하르벤/.test(T.n)) || L[0]; return T ? T.n : '하르벤 마을'; };
-const townOf = (n, who) => !n || !WORLD || WORLD.towns.some(T => T.n === n && !T.c && !T.lk && (!T.npcs || T.old || !who || T.npcs.some(q => q[0] === TRADE[who]))) ? n || '' : townHome();
+const townOf = (n, who) => !n || !WORLD || WORLD.towns.some(T => T.n === n && !T.c && !T.lk && (!T.npcs || T.old || !who || T.npcs.some(q => TRADE[who].split(' ').includes(q[0])))) ? n || '' : townHome();
 /* what can be had on the land that is open now: the monsters that live on it, what they drop, what the shop sells, and what is made out of these */
 const LAND = { w: null, M: null, I: null, S: new Map() };
 const bossIn = k => !bossLk(k) && (k === 'boss' && !!OLDT || BOSS_AT.some(b => b[0] === k && (!WORLD || !WORLD.blocks || !!WORLD.blocks[Math.floor(b[1] / WB) + '_' + Math.floor(b[2] / WB)])));
