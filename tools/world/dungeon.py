@@ -140,16 +140,18 @@ def main():
             if P2 and P2[-1][1] == u0 and abs(P2[-1][2] - p['z']) < 0.3: P2[-1][1] = u1; P2[-1][2] = max(P2[-1][2], p['z'])
             else: P2.append([u0, u1, p['z']])
         PR[f'{n}_glow'] = dict(b=f'{ID}_glow', c='stone', s=[0, 0, 0, a.shape[1], a.shape[0], 0, 0], t=0, ppm=K, jit=0, dg=ID); PICS.append((f'{n}_glow', a))
-        PR[n]['gw'] = dict(of=f'{n}_glow', at=[round(X - x16 * K, 2), round(Y - z16 * K * SP, 2)], st=[[u, v, round(z - z0, 3)] for u, v, z in P2], d=H.get('낮 빛', 0.12)); fl = H.get('일렁임')
+        PR[n]['gw'] = dict(of=f'{n}_glow', at=[round(X - x16 * K, 2), round(Y - z16 * K * SP, 2)], st=[[u, v, round(z - z0, 3)] for u, v, z in P2], d=H.get('낮 빛', 0.12), nt=H.get('밤 세기', 1.35)); fl = H.get('일렁임')
         if fl: PR[n]['gw']['fl'] = fl
-        v = a[..., :3].max(2) / 255 * (a[..., 3] / 255); hot = np.argwhere(v > 0.72); spots = []
+        v = a[..., :3].max(2) / 255 * (a[..., 3] / 255); hot = np.argwhere(v > 0.72); spots = []; dim = Image.fromarray((v * 255).astype(np.uint8)).filter(ImageFilter.BoxBlur(K * 0.3)); dim = np.asarray(dim) / 255.0
         for j, i in hot:                     # the flames themselves: bright points within a metre of each other are one
             for q in spots:
                 if abs(q[0] / q[2] - i) < K and abs(q[1] / q[2] - j) < K: q[0] += i; q[1] += j; q[2] += 1; break
             else: spots.append([float(i), float(j), 1])
-        LT = H.get('불빛', [3.4, 255, 190, 112, 1.6, 0]); PR[n]['lts'] = []
-        for sx_, sy_, c in spots:
-            if c < 12: continue
+        LT, WD = H.get('불빛', [3.4, 255, 190, 112, 1.6, 0]), H.get('넓은 불빛', [3, 255, 176, 92, 1.3, 0]); PR[n]['lts'] = []; spots = [(*q, LT) for q in spots if q[2] >= 12 and np.count_nonzero(v[int(q[1] / q[2]) - 5:int(q[1] / q[2]) + 6, int(q[0] / q[2]) - 4:int(q[0] / q[2]) + 5] > 0.72) > 40]      # a lantern's glass is all bright; a coal here and there is not one
+        yy, xx = np.mgrid[:v.shape[0], :v.shape[1]]; left = dim.copy()
+        for q in spots: left[np.hypot(xx - q[0] / q[2], yy - q[1] / q[2]) < K * 0.9] = 0
+        while left.max() > 0.2: j, i = np.unravel_index(left.argmax(), left.shape); spots.append((float(i), float(j), 1, WD)); left[np.hypot(xx - i, yy - j) < K * 1.6] = 0      # a lit window, a hearth: wide and dimmer
+        for sx_, sy_, c, LT in spots:
             u, w = X + sx_ / c, Y + sy_ / c; p = min(r, key=lambda p: abs(p['X'] + p['a'].shape[1] / 2 - u)); up = max(0.2, (p['z'] * K * SP - w) / (K * math.cos(0.5))); PR[n]['lts'].append([round(u / K - x16, 2), round(p['z'] + 0.3 - z16, 2), [LT[0], round(up, 2), *LT[1:]]])
     far = min(p['z'] for p in L) - 4
     fa = np.array(floor); cut = math.ceil(fa.shape[1] / 4096)      # a phone takes no picture wider than 4096 points: cut there, two points laid over each other so that no line shows
