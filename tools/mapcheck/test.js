@@ -91,8 +91,8 @@ test('벼랑 그림이 덮은 막힌 바위 땅은 보이는 바위이고, 그�
 
 test('사냥터의 한도를 넘으면 주의: 숲은 더 빽빽해도 된다', () => { const { over } = require('./density'), f = (th, lumpsHa, gaps, free3) => over({ name: '이름은 숲', th, lumpsHa, gaps, gapsWall: 0, free3 });
   for (const th of ['meadow', 'marsh', 'swamp', '', undefined]) { assert.deepEqual(f(th, 20, 0, 85), []); assert.deepEqual(f(th, 20.1, 1, 84.9), ['덩어리', '좁은 틈', '트인 땅']); }
-  for (const th of ['wood', 'deepwood', 'riverwood']) { assert.deepEqual(f(th, 35, 0, 70), []); assert.deepEqual(f(th, 36, 0, 69), ['덩어리', '트인 땅']); }
-  const l = new Land('mood', 91); l.save(); const g = path.join(l.dir, 'world.json'), W = JSON.parse(fs.readFileSync(g, 'utf8')), lim = th => { W.zones[0].th = th; fs.writeFileSync(g, JSON.stringify(W)); return report(run(l.dir, { cache: path.join(l.dir, 'cache') })).fields[0].limit.lumps; }; assert.equal(lim('riverwood'), 35, '땅의 분위기가 셈까지 온다'); assert.equal(lim('marsh'), 20); });
+  for (const th of ['wood', 'deepwood', 'riverwood', 'bloodwood', 'darkwood']) { assert.deepEqual(f(th, 35, 0, 70), []); assert.deepEqual(f(th, 36, 0, 69), ['덩어리', '트인 땅']); }
+  const l = new Land('mood', 91); l.save(); const g = path.join(l.dir, 'world.json'), W = JSON.parse(fs.readFileSync(g, 'utf8')), lim = th => { W.zones[0].th = th; fs.writeFileSync(g, JSON.stringify(W)); return report(run(l.dir, { cache: path.join(l.dir, 'cache') })).fields[0].limit.lumps; }; assert.equal(lim('riverwood'), 35, '땅의 분위기가 셈까지 온다'); assert.equal(lim('marsh'), 20); assert.equal(lim('drowned'), 20); });
 
 test('막힌 입구, 없는 물건 번호를 찾는다', () => { const l = new Land('gate', 51); l.fill(20, SOLID); for (let x = -5; x <= 5; x += 0.5) for (let z = -5; z <= 5; z += 0.5) l.set(256 + x, 128 + z, 1); l.save(); l.check(); assert.ok(l.bad.some(q => q.kind === 'arrival')); const m = new Land('data', 52); m.fill(20, SOLID); m.save(); const f = path.join(m.dir, 'o_0_0.bin'), b = Buffer.alloc(6); b.writeInt16LE(30000); fs.appendFileSync(f, b); const r = run(m.dir, { cache: path.join(m.dir, 'cache') }); assert.equal(r.list.filter(q => q.kind === 'data').length, 1); });
 

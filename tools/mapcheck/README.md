@@ -71,7 +71,7 @@ node --test tools/mapcheck/test.js                           도구의 시험 (1
 | | 1 ha에 덩어리 | 좁은 틈 | 3 m 트인 땅 |
 |---|---|---|---|
 | 들 | 20개까지 | 0 | 85 % 넘게 |
-| 분위기(`th`)가 숲인 곳: `wood`, `deepwood`, `riverwood` | 35개까지 | 0 | 70 % 넘게 |
+| 분위기(`th`)가 숲인 곳: `wood`, `deepwood`, `riverwood`, `bloodwood`, `darkwood` | 35개까지 | 0 | 70 % 넘게 |
 
 | 이름 | 세는 법 |
 |---|---|
