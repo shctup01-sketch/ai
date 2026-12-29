@@ -45,8 +45,8 @@ class Support {
   // why this one cannot be helped (null: can). Anyone standing near with nothing between the two; a 보라 or 카오틱 only by their own party or guild
   why(p, q) { if (!q || !q.id || q.realm !== p.realm) return 'gone'; if (q.dead || q.down || q.hpE == null) return 'down'; if (q !== p) { const d = Math.hypot(p.x - q.x, p.z - q.z) / 100; if (d > RANGE + SLACK) return 'far'; if (this.live.duel.apart(p, q)) return 'line';
       if ((q.pk | 0) && !this.live.party.kin(p, q)) return 'red'; const T = this.live.terrain; if (T && T.clearLine && d > 1 && !T.clearLine(p.x / 100, p.z / 100, q.x / 100, q.z / 100, 0.2)) return 'wall'; } return null; }
-  // healing on one who is fighting a player is worth less (PVP_HEAL, pvp.js); the summons go by their owner
-  pvK(q, now) { return q.pvT > now ? this.live.pvp.heal : 1; }
+  // healing on one who is fighting a player is worth less (PVP_HEAL, pvp.js), but not on a duelling ground (duel.js); the summons go by their owner
+  pvK(q, now) { return q.pvT > now && !this.live.duel.of(q) ? this.live.pvp.heal : 1; }
   // HP given: only what was missing. The one healed will report the higher HP in a moment, so the bank that watches for healing too fast (vit) is told of it
   heal(q, v, by, now) { if (!q || q.dead || q.down || q.hpE == null || by && by !== q && this.live.duel.apart(by, q)) return 0; v *= this.pvK(q, now); v = Math.max(0, Math.round(Math.min(v, q.hm - q.hpE))); if (!v) return 0; q.hpE += v; q.hb = Math.min((q.hm || 1) * 2, (q.hb || 0) + v); this.stats.healed += v;
     if (by && by !== q && by.realm && by.realm.wild && by.realm.wild.healed) by.realm.wild.healed(by, q, v); return v; }

@@ -319,8 +319,8 @@ class Live {
     this.send(p, { t: 'al', v: al, pk: st, pu: st === 1 ? Math.ceil(pu - now) : 0, on: this.pvp.on ? 1 : 0, ml: this.pvp.minLv }); }
   alSave(p, f) { const row = this.db.char(p.cid); if (!row) return null; let d; try { d = JSON.parse(row.data); } catch (e) { return null; } if (!d || typeof d !== 'object') return null; d._sv = d._sv || {}; const out = f(d); this.db.saveChar(row.acc, row.cid, d); return out; }
   // why this one may not strike that one (null: may). Towns and safe ground by the server's own map; the first levels; one guild; the fallen. Two on a town's duelling ground (duel.js): any level and one guild, but still not one party
-  pvpNo(p, q, now) { const S = this.pvp; if (!S.on || !p.realm.wild) return 'off'; if (!q || q === p || !q.id || q.realm !== p.realm) return 'none'; if (p.dead || p.down || q.dead || q.down || q.hpE == null) return 'down';
-    const D = this.duel.both(p, q); if (!D) { if (this.duel.apart(p, q)) return 'line'; if ((p.lvS || 1) < S.minLv) return 'low'; if ((q.lvS || 1) < S.minLv) return 'guard'; } const px = p.x / 100, pz = p.z / 100, qx = q.x / 100, qz = q.z / 100;
+  pvpNo(p, q, now) { const S = this.pvp, D = p.realm.wild && q && q.id && q !== p && q.realm === p.realm ? this.duel.both(p, q) : null;   /* asked first: a duelling ground is open even with PVP 0 */ if (!S.on && !D || !p.realm.wild) return 'off'; if (!q || q === p || !q.id || q.realm !== p.realm) return 'none'; if (p.dead || p.down || q.dead || q.down || q.hpE == null) return 'down';
+    if (!D) { if (this.duel.apart(p, q)) return 'line'; if ((p.lvS || 1) < S.minLv) return 'low'; if ((q.lvS || 1) < S.minLv) return 'guard'; } const px = p.x / 100, pz = p.z / 100, qx = q.x / 100, qz = q.z / 100;
     if (Math.hypot(px - qx, pz - qz) > S.range) return 'far'; if (!D && (this.inTown(px, pz) || this.inTown(qx, qz))) return 'safe';
     if (!D && this.gidOf) { const g = this.gidOf(p.cid); if (g && g === this.gidOf(q.cid)) return 'guild'; }
     if (this.party.side(p.cid) === this.party.side(q.cid)) return 'party';
@@ -333,7 +333,7 @@ class Live {
       let v = Math.max(0, Math.min(p.cap || 0, Math.floor(+h[1] || 0)));
       { const R = (p.cap || 0) * DMG_RATE; if (p.dmB == null) { p.dmB = R * DMG_BANK; p.dmT = now; } p.dmB = Math.min(R * DMG_BANK, p.dmB + (now - p.dmT) * R); p.dmT = now; if (v > p.dmB) { v = Math.max(0, Math.floor(p.dmB)); p.dmCut = (p.dmCut || 0) + 1; } p.dmB -= v; }
       /* who started it: a blow on one who is neither 카오틱 nor 보라 and has not struck this player lately turns the striker's name purple */
-      this.pvMark(p, now); this.pvMark(q, now); const D = this.duel.both(p, q);   /* a duel leaves no mark on either: no purple name, nothing to strike back for later */
+      const D = this.duel.both(p, q); if (!D) { this.pvMark(p, now); this.pvMark(q, now); }   /* a duel leaves no mark on either: no purple name, nothing to strike back for later, no healing cut */
       const W = S.purple, mine = p.atkBy && now - (p.atkBy.get(q.cid) || -1e9) < W, qst = PVP.status(q.al || 0, this.pur.get(q.cid) || 0, now);
       if (D) this.duel.struck(q, D, now); else { this.duel.other(q); if (qst === 0 && !mine) { this.pur.set(p.cid, now + W); this.alSet(p, p.al || 0, now); }
       if (!q.atkBy) q.atkBy = new Map(); if (q.atkBy.size > 64) q.atkBy.clear(); q.atkBy.set(p.cid, now); }

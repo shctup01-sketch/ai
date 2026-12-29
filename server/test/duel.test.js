@@ -43,7 +43,23 @@ test('a town with no duelling ground, and the other towns, are as safe as ever; 
   const V = world(), c = V.add('다', 30, [600, -300]), d = V.add('라', 30, [603, -300]); assert.equal(V.hit(c, d).c, 'safe');
   const e = V.add('마', 30, FIELD), f = V.add('바', 30, [-93, 55.44]), g = V.add('사', 15, [-94, 55.44]); V.hit(e, f, 40, 100); assert.equal(e.pk, 1, 'purple'); assert.equal(V.hit(e, g, 40, 200).c, 'guard');
   f.hpE = 10; V.hit(e, f, 40, 200); assert.equal(e.al, -3000); assert.equal(f.down, 1); assert.ok(V.data(f).exp < 1000); assert.ok(!last(f, 'du')); assert.equal(last(e, 'pk').f, 0);
-  assert.equal(world({ cfg: { PVP: '0' } }).live.pvpNo(a, b, 1), 'off', 'fighting turned off: here too');
+});
+
+test('with fighting turned off on the server the duelling ground stays open, and only that', () => {
+  const W = world({ cfg: { PVP: '0' } }), a = W.add('가', 30, IN), b = W.add('나', 5, IN2), c = W.add('다', 30, OUTSIDE), e = W.add('라', 30, FIELD), f = W.add('마', 30, [-93, 55.44]), was = W.data(b);
+  assert.equal(W.hit(a, b), undefined); assert.equal(b.hpE, 460); assert.equal(W.hit(a, c, 40, 200).c, 'off'); assert.equal(c.hpE, 500); assert.equal(W.hit(e, f, 40, 300).c, 'off'); assert.equal(f.hpE, 500); assert.equal(e.pk | 0, 0);
+  b.hpE = 5; W.hit(a, b, 40, 400); assert.equal(last(b, 'du').k, 'down'); kept(W, b, was);
+});
+
+test('blows of a duel cut no healing, neither there nor afterwards; a fight in the field still does, but not inside', () => {
+  const W = world({ cfg: { PVP_HEAL: '0.5' } }), a = W.add('가', 30, IN), b = W.add('나', 30, IN2), S = W.live.sup; W.hit(a, b, 40, 100);
+  assert.ok(!(a.pvT > 0) && !(b.pvT > 0)); assert.ok(!last(a, 'pv') && !last(b, 'pv'), 'and the client is told of nothing'); assert.equal(S.pvK(b, 101), 1); b.x = FIELD[0] * 100; b.z = FIELD[1] * 100; assert.equal(S.pvK(b, 101), 1);
+  a.x = b.x + 200; a.z = b.z; W.hit(a, b, 40, 200); assert.equal(S.pvK(b, 201), 0.5); assert.equal(last(b, 'pv').k, 0.5); b.x = IN2[0] * 100; b.z = IN2[1] * 100; assert.equal(S.pvK(b, 202), 1, 'as ever inside'); b.hpE = 100; assert.equal(S.heal(b, 60, b, 202), 60);
+});
+
+test('a summon never strikes a player: the only blow on one is its owner\'s own, by name', () => {
+  const W = world(), a = W.add('가', 30, IN, { ch: 'druid_m' }), b = W.add('나', 30, IN2); a.pets = [{ i: 0, x: a.x, z: a.z, own: a, pet: 1 }]; a.petH = [{ hp: 100 }];
+  for (const m of [{ t: 'ph', L: [[b.id, 40, 0]], pt: 0 }, { t: 'mh', L: [[b.id, 40, 0]], pt: 0 }]) { const h = b.hpE; W.live.onMsg(a, JSON.stringify(m), false); assert.ok(b.hpE === h || m.t === 'ph'); } b.x = OUTSIDE[0] * 100; b.z = OUTSIDE[1] * 100; const h = b.hpE; W.live.onMsg(a, JSON.stringify({ t: 'ph', L: [[b.id, 40, 0]], pt: 0 }), false); assert.equal(b.hpE, h);
 });
 
 test('a fall costs nothing, whoever falls; the winner gains and loses nothing', () => {
