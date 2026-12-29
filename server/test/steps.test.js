@@ -14,7 +14,7 @@ test('a foot is heard at the pictures 3.4 and 11.4, and not when the walk begins
   const stepSide = new Function(near3 + 'return stepSide;')(); let was = stepSide(0, 16); const at = [];
   for (let f = 0; f < 32; f += 0.1) { const s = stepSide(f % 16, 16); if (s !== was) { at.push([+(f % 16).toFixed(1), s]); was = s; } }
   assert.deepEqual(at.map(q => q[1]), [1, 0, 1, 0]); at.forEach((q, i) => assert.ok(Math.abs(q[0] - (i % 2 ? 11.4 : 3.4)) < 0.11, String(q))); });
-test('the three nearest who walk are heard, and nobody on the old land', () => {
+test('the three nearest who walk are heard, and nobody where the ground is not here yet', () => {
   const run = foot => { const got = {}, P = { x: 0, z: 0 }, others = [2, 4, 6, 8, 30].map(x => ({ x, z: 0, anim: 'walk', f: 0, wa: { n: 16 } })), w = { t: 1 }; others.push({ x: 1, z: 0, anim: 'idle', f: 0 });
     const f = new Function('P', 'others', 'SND', 'WORLD', 'footAt', 'w', near3 + oth.replace(/clock/g, 'w.t') + 'return stepOthers;')(P, others, { step: o => { assert.ok(!o.me); got[o.x] = (got[o.x] || 0) + 1; } }, {}, () => foot, w);
     for (let i = 0; i < 64; i++) { w.t += 0.09; others.forEach(o => { o.f = i % 16; }); f(); } return got; };
@@ -32,3 +32,11 @@ test('what is mixed: the loudness the owner heard, no take again within four ste
     const q = go(me('grass', 0, { reed: 1 })), f = q.find(s => s.n === 'grass'), h = q.find(s => s.n === 'reeds'); assert.ok(Math.abs(h.v / f.v - 0.562 / 0.794) < 1e-9 && f.r < 1);
     assert.ok(go({ m: 'grass', side: 0, x: 3, z: 0 }).every(s => s.n === 'grass' && s.v < 0.549 * 0.55)); for (const m of ['dry', 'dirt', 'mud', 'leaves', 'gravel', 'stone', 'wood', 'sand']) { go(me(m, 0)); } return new Promise(r => setTimeout(r, 20)).then(() => { for (const m of ['dry', 'dirt', 'mud', 'leaves', 'gravel', 'stone', 'wood', 'sand']) assert.ok(go(me(m, 1)).some(s => s.n === m), m); }); }); });
 test('every sound the mix names is there', () => { for (const m of cut(U, 'STN = {', '}').match(/\w+(?=: \d)/g)) assert.ok(fs.existsSync(path.join(R, 'snd/step', m + '.mp3')), m); });
+test('the old land: every ground it is made of has a sound, and the first town goes by its zones', () => {
+  const MATN = new Function(cut(S, 'const MATN = ', '\n') + ';return MATN;')(), W = 256, M = new Uint8Array(262144), at = (i, j, m) => { M[j * 512 + i] = MATN.indexOf(m); };
+  const old = new Function('MATN', 'WB', 'inOld', 'T2', 'ZONES', cut(S, 'const FOOTM = ', 'function footAt(') + 'return { FOOTM, footOld };')(MATN, W, x => x < 0, (x, z) => [x, z], [{ gr: 'stone', t: x => x < -50 }, { gr: 'sand', t: x => x < -20 }, { t: () => true }]);
+  const known = new Set([...cut(U, 'STN = {', '}').matchAll(/(\w+): 8/g), ...cut(U, 'STA = {', '}').matchAll(/(\w+): '/g)].map(q => q[1])); for (const m of MATN) assert.ok(known.has(old.FOOTM[m]), m);
+  const b = { bi: 1, bj: 2, M }; at(3, 5, 'snow'); at(4, 5, 'swamp'); at(511, 511, 'rock'); M[0] = 99;
+  assert.equal(old.footOld(b, W + 1.6, 2 * W + 2.7), 'snow'); assert.equal(old.footOld(b, W + 2.1, 2 * W + 2.7), 'mud'); assert.equal(old.footOld(b, 2 * W - 0.01, 3 * W - 0.01), 'stone'); assert.equal(old.footOld(b, W, 2 * W), 'dirt');
+  assert.deepEqual([-60, -30, -5].map(x => old.footOld(b, x, 0)), ['stone', 'sand', 'dirt']); assert.equal(old.footOld({ bi: 1, bj: 2 }, W, 2 * W), null); });
+test('a ground without a sound of its own yet borrows one that is there', () => { for (const [, a, b] of cut(U, 'STA = {', '}').matchAll(/(\w+): '(\w+)'/g)) { assert.ok(!fs.existsSync(path.join(R, 'snd/step', a + '.mp3')), a + ' has its own sound now: move it to STN'); assert.ok(fs.existsSync(path.join(R, 'snd/step', b + '.mp3')), b); } });
