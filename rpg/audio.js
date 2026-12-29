@@ -440,6 +440,24 @@
   SND.ui = k => { if (!A || !pref.sfx) return; if (k === 'open') { for (let i = 0; i < 3; i++) noise({ t: now() + i * 0.04, type: 'bandpass', q: 0.8, f: [rnd(3000, 5500)], a: 0.008, d: 0.05, v: 0.08 }); }
     else { tone({ f: [260, 190], a: 0.002, d: 0.04, v: 0.22, lp: 900 }); noise({ type: 'bandpass', q: 1.5, f: [1300], a: 0.001, d: 0.025, v: 0.18 }); } };   // a soft leather/wood tap
 
+  // ---------- footsteps on the new ground: snd/step/<what>.mp3, recorded; chosen by the owner, sound and loudness both ----------
+  // A file holds its takes 0.8 s apart, each 0.03 s in; grounds and reeds have eight, the even ones for the left foot. Only the grounds close by are fetched (nothing is heard until it is here), and let go
+  // three minutes after they were last near. No take comes back within four steps; loudness +-1.2 dB a step, pitch +-4 % a sound. The hall of the reverb is in them already.
+  // STB makes them as loud beside the music as the owner heard them. Wet feet for three steps out of the water; the gear at every second or third step.
+  const STB = 0.549, STN = { grass: 8, dirt: 8, leaves: 8, stone: 8, water: 8, dry: 8, mud: 8, gravel: 8, sand: 8, wood: 8, snow: 8, ice: 8, ash: 8, lava: 8, reeds: 8, wet: 4, gear_metal: 4, gear_leather: 4, gear_cloth: 4 }, STW = [0.126, 0.224, 0.355], STS = {}, STL = {};
+  const stGet = n => { const t = performance.now(); let o = STS[n]; if (!o || o.bad && t - o.bad > 20000) { o = STS[n] = { b: null, bad: 0 }; const q = o; snd('snd/step/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { q.b = b; }).catch(() => { q.bad = performance.now(); }); }
+    o.at = t; for (const k in STS) if (t - STS[k].at > 180000) delete STS[k]; return o.b; };
+  const stTake = (n, side) => { const L = STL[n] || (STL[n] = []), two = STN[n] === 8, C = []; for (let i = two ? side : 0; i < STN[n]; i += two ? 2 : 1) if (!L.includes(i)) C.push(i); const i = pick(C); L.push(i); if (L.length > (two ? 4 : 2)) L.shift(); return i; };
+  const stOne = (n, side, v, dt, rate, pan) => { const b = stGet(n); if (!b) return; const s = A.createBufferSource(), g = chain(SFX, pan); s.buffer = b; s.playbackRate.value = rnd(0.96, 1.04) * rate; g.gain.value = STB * v; s.connect(g); s.start(now() + dt, stTake(n, side) * 0.8 + 0.03, 0.77); };
+  let stWet = 0, stGear = 2;
+  // the grounds close by (index.html: footNear): six at the most, so that the first step on them is heard. Nobody who turned the sounds off fetches anything
+  SND.stepNear = L => { if (!A || document.hidden || !pref.sfx) return; let n = 0; for (const m of L) if (STN[m] && n++ < 6) stGet(m); };
+  // o: m the ground, side 0 left 1 right, reed; me with gear (metal, leather, cloth), or x, z of somebody else, who is softer
+  SND.step = o => { if (!A || document.hidden || !pref.sfx) return; const m = o.m; if (!STN[m]) return; const q = o.me ? { v: 1, pan: 0 } : near(o.x, o.z); if (!o.me) q.v *= 0.45; if (q.v <= 0.01) return;
+    const v = q.v * Math.pow(10, rnd(-1.2, 1.2) / 20); stOne(m, o.side, v * (o.reed ? 0.794 : 1), 0, o.reed ? 0.95 : 1, q.pan); if (o.reed) stOne('reeds', o.side, v * 0.562, 0, 1, q.pan); if (!o.me) return;
+    if (m === 'water') { stWet = 3; stGet('wet'); } else if (stWet) stOne('wet', 0, v * STW[--stWet], 0.004, 1, 0);
+    if (--stGear <= 0) { stGear = 2 + (Math.random() * 2 | 0); stOne('gear_' + o.gear, 0, v * 0.126, 0.03, 1, 0); } };
+
   // ================= the yard of the character screens =================
   // the same foley as the skills: stone, iron, wood, air and fire; no tunes and no beeps. k = what the sound is of (see rpg/sel3d/show.js)
   const YD = { fire: null };
