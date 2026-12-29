@@ -239,29 +239,39 @@ def spread(on, r):                           # everything within r metres of wha
 NPC = {'상인': 'merchant', '창고지기': 'keeper', '순간이동사': 'teleporter', '시장 안내인': 'mkguide', '촌장': 'elder', '카엘': 'kael', '지도 제작자': 'cartographer', '정령 신관': 'spiritpriest', '세리아': 'seria', '경비병': 'guard', '교관': 'instructor', '대장장이': 'smith', '가죽 장인': 'leatherworker', '사냥꾼': 'hunter', '떠돌이 상인': 'peddler', '보석상': 'jeweler', '재단사': 'tailor', '이레네': 'irene'}
 
 
-def village(f, c, roads):
-    """the plan of a village (its own metres, north up) set down round c: its roads and squares, where one starts and wakes, who stands where. The roads of the island end at its gates"""
+def village(f, c, roads, wall):
+    """the plan of a village (its own metres, north up) set down round c: its roads and squares, where one starts and wakes, who stands where. wall: 담 자료.json, whose gates say which way one passes. A great road runs through every gate and ends 14 m outside; there the roads of the island take over"""
     with open(f, encoding='utf8') as h: V = json.load(h)
-    at = lambda p: [round(c[0] + p[0], 1), round(c[1] - p[1], 1)]; gate = [at(p) for p in V['문'].values()]; R = V['반지름'] + 4; out = []; far = lambda p: math.hypot(p[0] - c[0], p[1] - c[1])
-    ways = []
-    for o in V['길'][:4]:                      # from the middle to each gate (the plan goes a little further out)
-        q = [at(p) for p in o['점']]; g = min(gate, key=lambda g: min(math.dist(g, p) for p in q)); k = min(range(len(q)), key=lambda i: math.dist(q[i], g)); ways.append(q[:k + 1])
+    with open(wall, encoding='utf8') as h: D = json.load(h)
+    at = lambda p: [round(c[0] + p[0], 1), round(c[1] - p[1], 1)]; R = V['반지름'] + 4; out = []; far = lambda p: math.hypot(p[0] - c[0], p[1] - c[1]); ways = []; doors = []
+    for g in D['문']:
+        G = (c[0] + g['x'], c[1] + g['z']); t = math.radians(g['담 방향'] * 22.5); n = np.array([-math.sin(t), -math.cos(t)]); n = n if n @ (g['x'], g['z']) > 0 else -n; to = lambda d: [round(float(G[0] + n[0] * d), 1), round(float(G[1] + n[1] * d), 1)]
+        q = [[c[0] + x, c[1] + z] for x, z in D.get('길 고침', {}).get(g['이름'], [])]
+        if not q: q = min(([at(p) for p in o['점']] for o in V['길'][:4]), key=lambda q: min(math.dist(G, p) for p in q)); q = q if far(q[0]) < far(q[-1]) else q[::-1]
+        k = min(range(len(q)), key=lambda i: math.dist(q[i], G)); ways.append([p for p in q[:k] if math.dist(p, G) > 20] + [to(-14), to(-7), to(0), to(7), to(14)]); doors.append((*to(14), n))
+    used = set(); ahead = lambda g, p: float(g[2] @ (p[0] - g[0], p[1] - g[1])) / max(1e-6, math.dist(p, g[:2]))
     for o in roads:
         P = o['점']; run = []; L = []
         for p in P:
-            if far(p) > R + 8: run.append(p)
+            if far(p) > R + 22: run.append(p)
             elif run: L.append(run); run = []
         if run: L.append(run)
         if len(L) == 1 and len(L[0]) == len(P): out.append(o); continue
         for q in L:
             if len(q) < 2: continue
             for end in (0, -1):
-                if far(q[end]) < R + 40:       # it came from the village, or goes there
-                    g = min(gate, key=lambda g: math.dist(g, q[end])); n = max(1, int(math.dist(g, q[end]) // 12)); add = [[q[end][0] + (g[0] - q[end][0]) * k / n, q[end][1] + (g[1] - q[end][1]) * k / n] for k in range(1, n + 1)]; own = [r for r in ways if math.dist(g, r[-1]) < 12]; add += [p for p in own[0][::-1]] if own else []; ways = [r for r in ways if r not in own]; q = add[::-1] + q if end == 0 else q + add
+                if far(q[end]) < R + 54:       # it came from the village, or goes there
+                    g = min(doors, key=lambda g: math.dist(g[:2], q[end])); used.add(g[:2])
+                    while len(q) > 3 and math.dist(g[:2], q[end]) < 100 and ahead(g, q[end]) < 0.5: q = q[1:] if end == 0 else q[:-1]      # one walks up to a gate from its front, not along the wall
+                    n = max(1, int(math.dist(g[:2], q[end]) // 12)); add = [[q[end][0] + (g[0] - q[end][0]) * k / n, q[end][1] + (g[1] - q[end][1]) * k / n] for k in range(1, n + 1)]; q = add[::-1] + q if end == 0 else q + add
             out.append({**o, '점': q})
-    out += [{'점': q, '폭': 10} for q in ways] + [{'점': [at(p) for p in o['점']], '폭': o['폭']} for o in V['길'][4:]]; P = {}
+    for g in doors:                          # a gate no road of the island came to: a path to the nearest that lies before it
+        if g[:2] in used: continue
+        N = [p for o in out for p in o['점'] if math.dist(p, g[:2]) < 170 and ahead(g, p) > 0.6]
+        if N: p = min(N, key=lambda p: math.dist(p, g[:2])); n = max(1, int(math.dist(p, g[:2]) // 12)); out.append({'점': [[g[0] + (p[0] - g[0]) * k / n, g[1] + (p[1] - g[1]) * k / n] for k in range(n + 1)], '폭': 4.5})
+    out += [{'점': q, '폭': 10, '큰길': 1} for q in ways] + [{'점': [at(p) for p in o['점']], '폭': o['폭']} for o in V['길'][4:]]; P = {}
     for a in V['자리']: P.setdefault(a['이름'], []).append(at(a['자리']))
-    return dict(roads=out, squares=[{'x': at(a['p'])[0], 'z': at(a['p'])[1], '반지름': a['r']} for a in V['광장']], s=P['시작 자리'][0], a=P['부활 자리'][0], npcs=[[NPC[n], *p] for n, L in P.items() if n in NPC for p in L], trees=[at(p) for p in V['큰나무']], houses=[at(q['문앞']) + [q['폭'], q['깊이']] for q in V['집']], R=V['반지름'])
+    return dict(c=c, gates=[[c[0] + g['x'], c[1] + g['z']] for g in D['문']], roads=out, squares=[{'x': at(a['p'])[0], 'z': at(a['p'])[1], '반지름': a['r']} for a in V['광장']], s=P['시작 자리'][0], a=P['부활 자리'][0], npcs=[[NPC[n], *p] for n, L in P.items() if n in NPC for p in L], trees=[at(p) for p in V['큰나무']], houses=[at(q['문앞']) + [q['폭'], q['깊이']] for q in V['집']], R=V['반지름'])
 
 
 def piece(im, ax, ay, K): return lambda x, z: (round(x - ax / K, 3), round(z - ay / K / SP, 3))
