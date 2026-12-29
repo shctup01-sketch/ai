@@ -76,19 +76,20 @@ def plan(C, w, h, at, T=512):
     sd = C.get('씨', 1); N = lambda m, k, o=3: noise(h, w, m, sd * 100 + k, o, at)
     big = 0.72 * N(110, 1, 2) + 0.28 * N(55, 2, 2); g = C.get('풀 몫', 0.5)                # wide stands: a whole screen of grass, a whole screen of worn ground
     q = np.interp(big, [0.25, 0.25 + 0.38 * g, 0.40 + 0.38 * g, 0.72], [-0.9, 0.2, 1.7, 3.3])
+    if '들 상한' in C: q = np.minimum(q, C['들 상한'] + 0.5 * (N(13, 19, 2) - 0.5))      # open land never wears bare by itself: only roads, clearings and the feet of cliffs do
     v = q + 1.0 * (N(2.6, 3, 2) - 0.5) + 0.7 * (N(9, 4, 2) - 0.5)
     v += 1.9 * S(0.70, 0.80, N(4.5, 5, 1)) * S(0.45, 0.6, N(40, 6, 2)) - 1.7 * S(0.72, 0.82, N(4, 7, 1)) * S(0.5, 0.62, N(35, 8, 2))      # here and there a small bare spot, or a tuft that held on
     r = N(6, 9, 3) - 0.5; wet = np.zeros((h, w))
     hit = lambda o, m: at[0] - m < o['x'] < at[0] + w + m and at[1] - m < o['z'] < at[1] + h + m      # does it reach this piece at all
     for o in [o for o in C.get('숲', []) if hit(o, o['반지름'] * 1.2 + 4)]: d = np.hypot(np.mgrid[0:h, 0:w][1] + at[0] - o['x'], np.mgrid[0:h, 0:w][0] + at[1] - o['z']); k = S(o['반지름'] * 1.15, o['반지름'] * 0.5, d + 3 * r); v = v * (1 - k) + k * (1.4 + 1.2 * r)
     pic = lambda n: [away((lambda q: q if isinstance(q, Cut) else Cut(q, 0, 0))(C['지형 그림'][n]).pad(h, w, e) > 0.5)] if n in C.get('지형 그림', {}) else []
-    for d in [dist(h, w, at, o['점'], o.get('닫힘', 1)) for o in C.get('물', [])] + pic('물') + pic('얕은 물'): k = S(14, 5, d + 7 * r); v = v * (1 - k) + k * (0.1 + 1.1 * r); wet = np.maximum(wet, S(9, 1, d + 4 * r))
+    for d in [dist(h, w, at, o['점'], o.get('닫힘', 1)) for o in C.get('물', [])] + pic('물') + pic('얕은 물'): k = S(14, 5, d + 7 * r); v = v * (1 - k) + k * (0.1 + 1.1 * r + 1.4 * S(9, 4, d + 3 * r)); wet = np.maximum(wet, S(9, 1, d + 4 * r))
     for d in [dist(h, w, at, o['점']) for o in C.get('벼랑', [])] + pic('벼랑'): k = S(9, 3, d + 5 * r); v = v * (1 - k) + k * np.maximum(v, 1.7 + 1.5 * r); wet = np.maximum(wet, 0.8 * S(6, 1, d + 3 * r))
     for o in [o for o in C.get('빈터', []) if hit(o, o['반지름'] + 20)]: d = np.hypot(np.mgrid[0:h, 0:w][1] + at[0] - o['x'], np.mgrid[0:h, 0:w][0] + at[1] - o['z']); v = np.maximum(v, o.get('닳음', 3.2) - 1.9 * S(28, 45, o['반지름']) * S(0.46, 0.62, 0.65 * N(17, 14, 2) + 0.35 * N(5, 15, 2)) - 4.1 * S(o['반지름'] * 0.7, o['반지름'] * 0.7 + 11, d + 6 * r))      # a wide one is not bare all over: one floor alone shows its 25 m tile
     if C.get('길'):                          # trodden unevenly: here wide and bare, there narrow with the grass coming back over it
         f = 4 + 9 * N(26, 10, 2); wide = 0.35 + 1.05 * S(0.30, 0.68, N(24, 16, 2)); worn = 1.5 * S(0.48, 0.68, N(19, 17, 2)); e2 = N(7, 18, 2) - 0.5
         for o in C['길']: hw = o.get('폭', 4) / 2; d = dist(h, w, at, o['점'], far=hw * 1.5 + 20) + sum((hw * 1.4 + 14) * S(8, 0, np.hypot(np.mgrid[0:h, 0:w][1] + at[0] - p[0], np.mgrid[0:h, 0:w][0] + at[1] - p[1])) for p, e in zip((o['점'][0], o['점'][-1]), o.get('끝', (0, 0))) if e and hit({'x': p[0], 'z': p[1]}, 10)); v = np.maximum(v, o.get('닳음', 3.3) - worn - 4.1 * S(hw * wide, hw * wide + f, d + 2.4 * r + 3 * e2))
-    lum = 1 + C.get('빛깔', 1) * (0.30 * (N(85, 11, 2) - 0.5) + 0.16 * (N(42, 12, 2) - 0.5)); lum = lum * (1 - 0.24 * wet); warm = 0.10 * C.get('빛깔', 1) * (N(70, 13, 2) - 0.5)
+    lum = 1 + C.get('빛깔', 1) * (0.30 * (N(85, 11, 2) - 0.5) + 0.16 * (N(42, 12, 2) - 0.5) + C.get('잔 얼룩', 0) * (N(15, 21, 2) - 0.5)); lum = lum * (1 - 0.24 * wet); warm = 0.10 * C.get('빛깔', 1) * (N(70, 13, 2) - 0.5 + 0.8 * bool(C.get('잔 얼룩')) * (N(23, 22, 2) - 0.5))
     return slow(np.clip(v, -0.6, 3.4), sd, at)[e:-e, e:-e], np.dstack([lum * (1 + warm), lum, lum * (1 - warm)])[e:-e, e:-e]
 
 

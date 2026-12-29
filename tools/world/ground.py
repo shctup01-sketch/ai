@@ -22,6 +22,7 @@ def save(f, j):
 def wet(C, G, w, h, at):                      # how much water lies on every metre
     if '물 바닥' not in C: return None
     a = np.zeros((h, w))
+    if '보이는 물' in G['지형 그림']: return G['지형 그림']['보이는 물']      # drawn as thick as it is meant to be seen
     for n in ('물', '얕은 물'):
         if n in G['지형 그림']: a = np.maximum(a, G['지형 그림'][n])
     for o in G.get('물', []):
@@ -79,7 +80,7 @@ def main():
         for ax, w in ((1, '좌우'), (0, '위아래')):        # does it repeat? the step over the edge beside the steps inside it
             q = a if ax else a.transpose(1, 0, 2); e, i = np.abs(q[:, 0] - q[:, -1]).mean(), np.abs(q[:, 1:] - q[:, :-1]).mean()
             if e > i * 1.6 + 1: bad.append(f'{n}: {w}가 이어지지 않습니다 (이음새 {e:.1f}, 안쪽 {i:.1f})')
-        to = f'f_{f["파일"]}.webp'; k = next((k for k, o in enumerate(FL) if o['im'] == to), None); e = dict(im=to, m=m, c=[int(v) for v in a.mean((0, 1)).round()])
+        to = f'f_{f["파일"]}.webp'; k = next((k for k, o in enumerate(FL) if o['im'] == to and o.get('o') == f.get('밀기')), None); e = dict(im=to, m=m, c=[int(v) for v in a.mean((0, 1)).round()], **({'o': f['밀기']} if '밀기' in f else {}), **({'v': 1} if f.get('비침') else {}))
         if k is None: k = len(FL); FL.append(e)
         else: FL[k] = e
         num[n] = k; s = os.path.join(src, f['그림'])
@@ -105,10 +106,12 @@ def main():
         a = (groundplan.chain(v, len(ord_)) * 255).round().astype(np.uint8)
     else: a = np.asarray(Image.open(os.path.join(src, C['섞는 자료'])).convert('RGB')); lake = None
     more = {n: np.asarray(Image.open(os.path.join(src, f)).convert('L')) for n, f in C.get('덧바닥', {}).items()}      # floors that lie over the chain here and there
+    if '무늬 둘' in C:                       # the greenest floor a second time, its picture shifted: here one, there the other, so that nowhere a whole picture repeats
+        n = groundplan.noise(a.shape[0], a.shape[1], 17, 811, 2, (x0, z0)); more = {C['무늬 둘']: (a[..., len(ord_) - 2] * groundplan.S(0.47, 0.53, n)).astype(np.uint8), **more}
     if not 1 <= len(ord_) <= 4: bad.append('바닥은 한 자리에 네 벌까지입니다')
     if any(v != int(v) for v in (x0, z0)): bad.append('자리는 1 m에 맞아야 합니다')
     if bad: sys.exit('\n'.join(bad))
-    step = lambda q: ((q.astype(int) + 8) // 17 * 17).astype(np.uint8); a = step(a); more = {n: step(q) for n, q in more.items()}; lake = lake if lake is None else step(lake * 255)        # sixteen steps are more than the eye tells apart once the heights have broken the edge, and pack to a third
+    step = lambda q, s=17: ((q.astype(int) + s // 2) // s * s).clip(0, 255).astype(np.uint8); a = step(a); more = {n: step(q) for n, q in more.items()}; lake = lake if lake is None else step(np.asarray(lake) * 255, 5)        # sixteen steps are more than the eye tells apart once the heights have broken the edge, and pack to a third
     bi0, bj0, bi1, bj1 = x0 // B, z0 // B, (x0 + a.shape[1] - 2) // B, (z0 + a.shape[0] - 2) // B; old = {k for k, v in WJ['blocks'].items() if len(v) > 2 and isinstance(v[2], dict) and v[2].get('gr') == ID}   # (dungeon.py writes its own name there)
     for k in (f'{i}_{j}' for j in range(bj0, bj1 + 1) for i in range(bi0, bi1 + 1)):
         if k in WJ['blocks'] and k not in old: sys.exit(f'{k}: 다른 땅이 있는 칸입니다')
@@ -159,7 +162,9 @@ def main():
             if lake is not None:
                 q = np.zeros((257, 257), np.uint8); s = lake[max(0, z):z + 257, max(0, x):x + 257]; q[v0:v0 + s.shape[0], u0:u0 + s.shape[1]] = s
                 if q.any(): lay = (lay[1:] if len(lay) > 3 and not more else lay) + [(C['물 바닥'], q)]
-            use = [(n, q) for n, q in lay[1:] if q.any()]; q = np.zeros((257 if len(use) < 4 else 514, 257, 3), np.uint8)      # more than three over the bottom one: the rest in a second picture under the first
+            use = [(n, q) for n, q in lay[1:] if q.any()]
+            if len(use) > 9: sys.exit(f'{k}: 바닥은 한 칸에 열 벌까지입니다')
+            q = np.zeros((257 * max(1, -(-len(use) // 3)), 257, 3), np.uint8)      # three to a picture, the pictures one under the other
             for c, (_, p) in enumerate(use): q[c // 3 * 257:c // 3 * 257 + 257, :, c % 3] = p
             f = os.path.join(W, f'x_{k}.webp'); L = [num[lay[0][0]]] + [num[n] for n, _ in use]
             if use: put_(q, f, lossless=True, quality=100, method=6)
