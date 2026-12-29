@@ -3,7 +3,7 @@
 // Pictures: monsters rpg/mobs/<spr>/full.webp (tools/codex/mobfull.py), chapters rpg/codex/c1..c7.webp, banner codex/cov.webp.
 window.CDX_MAKE = G => {   // G: the game's tables and helpers (index.html cdxLoad); G.WORLD / G.CID / G.UI are read live
 const MDB = G.MDB || {}, DBF = G.DBF || {};
-const { SHOP_USE, AV, MT, DROP, BOSSDROP, GLVM, BOSS_HR, RCP, DUNG, CPART, MARKP, markDrop, TWN, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg } = G;
+const { SHOP_USE, AV, MT, DROP, BOSSDROP, GLVM, BOSS_HR, RCP, DUNG, CPART, MARKP, markDrop, TWN, townOf, canGet, bossIn, FARLAND, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg } = G;
 const CX = window.CX = { tab: 'story', sel: { story: 0, item: null, mob: null, boss: null, skill: null, craft: null }, cat: { item: 'all', mob: 'all', skill: null, craft: 'all' }, q: '' };
 const OLD = { mill: '풍차 들판', hills: '언덕 목초지', coast: '해안 모래밭', young: '바람결 초원', grey: '초원 안쪽', wolves: '초원 남쪽 끝' };
 const FLOOR = { boss: '바람결 초원 · 잿빛 송곳니의 굴', boss_goblin: '고블린 동굴 2층', boss_kobold: '코볼트 심층 굴 3층', boss_crypt: '망자의 지하 묘실 3층', boss_tower: '물안개 탑 10층',
@@ -110,14 +110,16 @@ function build() {
   ZOF = {}; const w = W(); const byName = {};
   if (w) for (const z of w.zones) for (const k of z.m || []) (ZOF[k] = ZOF[k] || []).push(z);
   const keys = Object.keys(ZOF); for (const k of keys) if (MT[k]) byName[MT[k].name] = k;
-  for (const [mk, list] of Object.entries(SPAWN_MIX || {})) for (const k of new Set(list)) if (MT[k] && !byName[MT[k].name]) { byName[MT[k].name] = k; (ZOF[k] = ZOF[k] || []).push({ n: OLD[mk] || '바람결 영지', lv: MT[k].lv, k: 0, old: 1 }); }
+  for (const [mk, list] of Object.entries(G.OLDT ? SPAWN_MIX || {} : {})) for (const k of new Set(list)) if (MT[k] && !byName[MT[k].name]) { byName[MT[k].name] = k; (ZOF[k] = ZOF[k] || []).push({ n: OLD[mk] || '바람결 영지', lv: MT[k].lv, k: 0, old: 1 }); }
     else if (MT[k] && byName[MT[k].name] !== k && OLD[mk]) { const kk = byName[MT[k].name], L = ZOF[kk] || (ZOF[kk] = []); if (!L.some(z => z.n === OLD[mk])) L.push({ n: OLD[mk], lv: MT[k].lv, k: 0, old: 1 }); }
   MON = Object.values(byName).filter(k => MT[k] && !MT[k].boss).sort((a, b) => MT[a].lv - MT[b].lv || MT[a].name.localeCompare(MT[b].name));
-  BOSSES = Object.keys(FLOOR).filter(k => MT[k]).sort((a, b) => MT[a].lv - MT[b].lv);
+  BOSSES = Object.keys(FLOOR).filter(k => MT[k] && (bossIn(k) || G.bossLk && G.bossLk(k))).sort((a, b) => MT[a].lv - MT[b].lv);
   IDX = {}; for (const k of MON.concat(BOSSES)) for (const r of rows(k)) if (r.ids) for (const id of r.ids) (IDX[id] = IDX[id] || []).push({ k, p: r.p / r.ids.length, n: r.n });
   for (const id in IDX) IDX[id].sort((a, b) => MT[a.k].lv - MT[b.k].lv);
   crBuild();
 }
+/* some monster of the game gives it, though perhaps none on the land that is open */
+let AD = null; const anyDrop = id => { if (!AD) { AD = new Set(); for (const L of Object.values(DROP).map(d => d[2]).concat(Object.values(BOSSDROP))) for (const d of L) if (d && d[0]) { if (d[0][0] === '@') (DPOOL[d[0].slice(1)] || []).forEach(i => AD.add(i)); else AD.add(d[0]); } for (const L of Object.values(XDROP)) for (const d of L) AD.add(d[0]); for (const [k] of DUNG) AD.add('cp_' + k); } return AD.has(id); };
 const dropT = k => BOSSDROP[k] ? [0, 1, BOSSDROP[k]] : DROP[k] || DROP[(MT[k] || {}).drop] || DROP.w01;
 // one monster's table as the game rolls it (loot): chance × elite 1.5 (not for the weekly-share lines: sixth field); pools split evenly among their pieces
 function rows(k) { const T = MT[k], D = dropT(k), em = T.elite ? 1.5 : 1, R = [], put = (ids, p, n, lab, pool) => { ids = ids.filter(id => IT[id]); if (ids.length && p > 0) R.push({ ids, p: Math.min(1, p), n, lab, pool }); };
@@ -181,11 +183,11 @@ function mobDet(k, boss) { const T = MT[k];
 const srcHtml = (src, id) => `<div class="cx-src">${src.map(s => { const T = MT[s.k], z = T.boss ? FLOOR[s.k] : (zonesOf(s.k).map(z => z.n).filter((D => n => !D || n.startsWith(D[1]))(DUNG.find(d => 'cp_' + d[0] === id))).slice(0, 3).join(' · ')); return `<button class="cx-sr" data-a="cxgo_${T.boss ? 'boss' : 'mob'}_${s.k}">${mimg(s.k, 'cx-th', 'port')}<span><b>${esc(T.name)} ${lvTag(T)}</b><i>${esc(z || '')}</i></span></button>`; }).join('')}</div>`;
 function itemDet(id) { const it = IT[id], src = IDX[id] || [], rc = RC[id], use = USE[id];
   return `<div class="cx-ihd">${big(id)}<div><b>${esc(it.n)}</b><span>${esc(ITK[itCat(id, it)])}${it.k && KNAME[it.k] && it.k !== 'wpn' ? ' · ' + KNAME[it.k] : ''}</span></div></div>
-    <div class="cx-desc">${idesc(it)}</div>${it.pr && (it.use ? it.use === 'learn' || SHOP_USE.includes(id) : !it.st) ? `<p class="cx-shop"><img class="ico" src="${AV('icons/gold.webp')}" alt=""> 상점 판매 ${fmt(it.pr)} 루엔${it.tw ? ` · ${esc(it.tw)} 상인` : ' · 모든 마을 상인'}</p>` : ''}
+    <div class="cx-desc">${idesc(it)}</div>${it.pr && (it.use ? it.use === 'learn' || SHOP_USE.includes(id) : !it.st) ? `<p class="cx-shop"><img class="ico" src="${AV('icons/gold.webp')}" alt=""> 상점 판매 ${fmt(it.pr)} 루엔${it.tw ? ` · ${esc(townOf(it.tw, 'shop'))} 상인` : ' · 모든 마을 상인'}</p>` : ''}
     ${rc ? `<p class="cx-shop cx-mk">제작 · ${WHO[rc[0][0]]} · ${rc[0].slice(4).map(([m, n]) => esc(IT[m].n) + ' ×' + n).join(', ')} · 수수료 ${fmt(rc[0][3])} 루엔 <button class="btn" data-a="cxgo_craft_${id}">제작 탭에서 보기</button></p>` : ''}
     ${use ? `<h5>쓰는 곳 <small>${use.length}가지</small></h5><div class="cx-chips">${use.map(u => `<button class="cx-chip" data-a="cxgo_craft_${u}">${esc(IT[u].n)}</button>`).join('')}</div>` : ''}
     ${src.length ? `<h5>주는 몬스터 <small>${src.length}종</small></h5>` + srcHtml(src, id)
-      : `<p class="hint">${it.pr ? '몬스터는 떨어뜨리지 않고, 상점에서 살 수 있습니다.' : rc ? '몬스터가 떨어뜨리지 않고, 제작으로 만듭니다.' : baseBk().has(id) ? '처음부터 주어지는 스킬의 책이라 몬스터가 떨어뜨리지 않습니다.' : bookSet().has(id) || it.k === 'mat' ? '' : '몬스터가 떨어뜨리지 않는 물건입니다 (보상 · 상점 등).'}</p>`.replace('<p class="hint"></p>', '<h5>주는 몬스터 <small>준비 중</small></h5><p class="hint">아직 이 물건을 주는 몬스터가 정해지지 않았습니다.</p>')}`; }   /* a drop-only thing (a skill book, a material) no monster gives yet: 준비 중, never an empty place */
+      : !canGet(id) && !baseBk().has(id) && anyDrop(id) ? `<h5>주는 몬스터</h5><p class="hint">이 물건은 ${FARLAND}.</p>` : `<p class="hint">${it.pr ? '몬스터는 떨어뜨리지 않고, 상점에서 살 수 있습니다.' : rc ? '몬스터가 떨어뜨리지 않고, 제작으로 만듭니다.' : baseBk().has(id) ? '처음부터 주어지는 스킬의 책이라 몬스터가 떨어뜨리지 않습니다.' : bookSet().has(id) || it.k === 'mat' ? '' : '몬스터가 떨어뜨리지 않는 물건입니다 (보상 · 상점 등).'}</p>`.replace('<p class="hint"></p>', '<h5>주는 몬스터 <small>준비 중</small></h5><p class="hint">아직 이 물건을 주는 몬스터가 정해지지 않았습니다.</p>')}`; }   /* a drop-only thing (a skill book, a material) no monster gives yet: 준비 중, never an empty place */
 // ---- 제작 탭: 제작품 → 장인 · 수수료 · 재료, 재료를 누르면 얻는 곳과 쓰는 곳 (확률은 보여 주지 않는다). 게임의 제작 화면과 같은 RCP를 읽는다
 const WHO = { smith: '대장장이', tailor: '재봉사', jeweler: '세공사' }, CRK = { all: '전체', wpn: '무기', arm: '방어구', acc: '장신구', mid: '중간 재료' };
 let RC = {}, USE = {};
@@ -194,7 +196,7 @@ const crCat = id => { const c = itCat(id, IT[id]); return c === 'wpn' || c === '
 const crList = () => Object.keys(RC).sort((a, b) => Object.keys(CRK).indexOf(crCat(a)) - Object.keys(CRK).indexOf(crCat(b)) || RC[a][0][3] - RC[b][0][3] || IT[a].n.localeCompare(IT[b].n));
 const isMid = m => RC[m] && !IDX[m];   /* 몬스터가 주지 않고 만들어야만 하는 재료 (주괴 · 무두질 가죽) */
 function crRaw(id, n, acc, dep) { const r = RC[id][0]; acc.fee += r[3] * n; for (const [m, q] of r.slice(4)) { if (isMid(m) && (dep || 0) < 4) crRaw(m, q * n, acc, (dep || 0) + 1); else acc.m[m] = (acc.m[m] || 0) + q * n; } return acc; }
-const matRow = ([m, n]) => `<button class="cx-dr" data-a="cxgo_craft_m:${m}"><span class="cx-di">${iIcon(m)}</span><b>${esc(IT[m].n)}<small>${isMid(m) ? '중간 재료 · ' + RC[m][0].slice(4).map(([x, q]) => esc(IT[x].n) + ' ×' + q).join(', ') + ' · 수수료 ' + fmt(RC[m][0][3]) : IDX[m] ? '몬스터가 줍니다' : RC[m] ? '제작' : '재료'}</small></b><em>×${n}</em></button>`;
+const matRow = ([m, n]) => `<button class="cx-dr" data-a="cxgo_craft_m:${m}"><span class="cx-di">${iIcon(m)}</span><b>${esc(IT[m].n)}<small>${isMid(m) ? '중간 재료 · ' + RC[m][0].slice(4).map(([x, q]) => esc(IT[x].n) + ' ×' + q).join(', ') + ' · 수수료 ' + fmt(RC[m][0][3]) : IDX[m] ? '몬스터가 줍니다' : RC[m] ? '제작' : canGet(m) ? '재료' : FARLAND}</small></b><em>×${n}</em></button>`;
 /* 제작품의 레벨대: Lv1~40 제작품은 구성안의 국민템 시기(Lv15~25 · Lv30~40) 그대로. 그 밖의 것(중간 재료, Lv41 이상 장비)은 재료를 주는 몬스터로 구한다 —
    재료마다 가장 낮은 레벨의 몬스터를 찾고, 그중 가장 높은 것이 속한 구간 (그 구간에 가야 재료가 다 모인다) */
 const CRB = {}; for (const id of 'sw_kobold bw_harpy st_crystal ar_web ar_wolf ar_chain nk_tooth rg_hunter er_sap ar_fur'.split(' ')) CRB[id] = 'Lv 15~25';
@@ -203,15 +205,15 @@ function crBand(id) { if (CRB[id] !== undefined) return CRB[id]; let lv = 0; for
   return CRB[id] = !lv ? '' : lv > 60 ? 'Lv 61 이상' : `Lv ${Math.floor((lv - 1) / 10) * 10 + 1}~${Math.floor((lv - 1) / 10) * 10 + 10}`; }
 function craftDet(id) { const it = IT[id], W2 = RC[id], raw = crRaw(id, 1, { m: {}, fee: 0 }), deep = W2[0].slice(4).some(([m]) => isMid(m));
   return `<div class="cx-ihd">${big(id)}<div><b>${esc(it.n)}</b><span>${CRK[crCat(id)]} · 제작${crBand(id) ? ' · ' + crBand(id) : ''}</span></div></div>
-    ${W2.map((r, i) => `<h5>만드는 법${W2.length > 1 ? ' ' + (i + 1) : ''} <small>${WHO[r[0]]} · ${r[1] && TWN[r[1]] ? esc(TWN[r[1]]) : '모든 마을'}</small></h5><div class="cx-drops"><div class="cx-dr"><span class="cx-di"><img class="ico" src="${AV('icons/gold.webp')}" alt=""></span><b>수수료<small>${WHO[r[0]]}에게 냅니다</small></b><em>${fmt(r[3])} 루엔</em></div>${r.slice(4).map(matRow).join('')}</div>`).join('')}
+    ${W2.map((r, i) => `<h5>만드는 법${W2.length > 1 ? ' ' + (i + 1) : ''} <small>${WHO[r[0]]} · ${r[1] && TWN[r[1]] ? esc(townOf(TWN[r[1]], r[0])) : '모든 마을'}</small></h5><div class="cx-drops"><div class="cx-dr"><span class="cx-di"><img class="ico" src="${AV('icons/gold.webp')}" alt=""></span><b>수수료<small>${WHO[r[0]]}에게 냅니다</small></b><em>${fmt(r[3])} 루엔</em></div>${r.slice(4).map(matRow).join('')}</div>`).join('')}
     ${deep ? `<h5>처음부터 모으면 <small>중간 재료를 풀어서</small></h5><div class="cx-chips">${Object.entries(raw.m).map(([m, n]) => `<button class="cx-chip" data-a="cxgo_craft_m:${m}">${esc(IT[m].n)} ×${fmt(n)}</button>`).join('')}<span class="tw">수수료 합계 ${fmt(raw.fee)} 루엔</span></div>` : ''}
-    ${it.pr ? `<p class="cx-shop"><img class="ico" src="${AV('icons/gold.webp')}" alt=""> 상점에서도 팝니다 · ${fmt(it.pr)} 루엔${it.tw ? ` · ${esc(it.tw)} 상인` : ''}</p>` : ''}
+    ${it.pr ? `<p class="cx-shop"><img class="ico" src="${AV('icons/gold.webp')}" alt=""> 상점에서도 팝니다 · ${fmt(it.pr)} 루엔${it.tw ? ` · ${esc(townOf(it.tw, 'shop'))} 상인` : ''}</p>` : ''}
     <div class="row"><button class="btn" data-a="cxgo_item_${id}">아이템 탭에서 보기</button></div>`; }
 function matDet(id) { const it = IT[id], src = IDX[id] || [], use = USE[id] || [];
   return `<div class="cx-ihd">${big(id)}<div><b>${esc(it.n)}</b><span>재료</span></div></div>
     <h5>얻는 곳 <small>${src.length ? '몬스터 ' + src.length + '종' : ''}</small></h5>${src.length ? srcHtml(src, id) : ''}
     ${RC[id] ? `<div class="cx-drops"><button class="cx-dr" data-a="cxgo_craft_${id}"><span class="cx-di">${iIcon(id)}</span><b>제작으로 만듭니다<small>${WHO[RC[id][0][0]]} · ${RC[id][0].slice(4).map(([x, q]) => esc(IT[x].n) + ' ×' + q).join(', ')}</small></b><em>만드는 법</em></button></div>` : ''}
-    ${!src.length && !RC[id] ? '<p class="hint">지금은 얻을 수 없습니다.</p>' : ''}
+    ${!src.length && !RC[id] ? canGet(id) ? '<p class="hint">지금은 얻을 수 없습니다.</p>' : `<p class="hint">이 재료는 ${FARLAND}.</p>` : ''}
     <h5>쓰는 곳 <small>${use.length ? use.length + '가지' : ''}</small></h5>${use.length ? `<div class="cx-drops">${use.map(u => `<button class="cx-dr" data-a="cxgo_craft_${u}"><span class="cx-di">${iIcon(u)}</span><b>${esc(IT[u].n)}<small>${CRK[crCat(u)]} · ${WHO[RC[u][0][0]]}</small></b><em>×${(RC[u].map(r => r.slice(4).find(([m]) => m === id)).find(Boolean) || [0, 1])[1]}</em></button>`).join('')}</div>` : '<p class="hint">이 재료를 쓰는 제작법이 없습니다.</p>'}`; }
 const CLS3 = [['knight', '기사', 'knight_m'], ['archer', '레인저', 'archer_f'], ['druid', '드루이드', 'druid_m'], ['mage', '마법사', 'mage_f']];   /* the druid's skills lie in the archers' book of the code (job 'd') and have a page of their own here */
 const clsK = s => s.job === 'd' ? 'druid' : s.cls, clsL = c => (SKD[c === 'druid' ? 'archer' : c] || []).filter(s => clsK(s) === c);
