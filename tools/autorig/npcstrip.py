@@ -53,7 +53,7 @@ def pack(cid):
 
 
 def main():
-    M = json.load(open(NJ, encoding='utf8')); ids = sys.argv[1:] or [k for k in M if not k.startswith('_')]
+    M = json.load(open(NJ, encoding='utf8')); ids = sys.argv[1:] or [k for k in M if not k.startswith('_') and not M[k].get('join')]
     with ThreadPoolExecutor(3) as ex: R = list(ex.map(pack, ids))
     for cid, t in R:
         J = M[cid]; tl = J['talk']['n'] * J['talk']['ms']   # each NPC keeps its own talk length
