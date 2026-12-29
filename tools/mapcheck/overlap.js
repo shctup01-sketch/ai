@@ -18,21 +18,26 @@ function strict(a, b, o) {
   return ['bad', '파고듦'];
 }
 
+// 오목한 발자리는 세모로 나누어 재므로, 조각끼리 잰 깊이는 세모 하나의 크기를 넘지 못한다: 통째로 묻힌 바위도 얕게 나온다.
+// 겹친 곳 전체의 넓이를 가장 긴 길이로 나눈 값(평균 두께)은 볼록한 모양에서 참 깊이를 넘지 않으니, 둘 가운데 큰 쪽을 깊이로 본다
+function thick(S, area) { const H = G.hull(S); let L = 0; for (const a of H) for (const b of H) L = Math.max(L, Math.hypot(a[0] - b[0], a[1] - b[1])); return L ? area / L : 0; }
+
 function overlaps(w, blocks, inside) {
   const L = []; for (const k of blocks) for (const t of w.things(k)) if (t.q.parts.length) L.push(t);
   const grid = new Map(), key = (i, j) => i * 100003 + j;
-  L.forEach((t, n) => { t.P = null; const r = t.q.r * t.f; t.g = [Math.floor((t.x - r) / CELL), Math.floor((t.x + r) / CELL), Math.floor((t.z - r) / CELL), Math.floor((t.z + r) / CELL)]; for (let i = t.g[0]; i <= t.g[1]; i++) for (let j = t.g[2]; j <= t.g[3]; j++) { const q = key(i, j); let a = grid.get(q); if (!a) grid.set(q, a = []); a.push(n); } });
+  L.forEach((t, n) => { t.P = t.A = null; const r = t.q.r * t.f; t.g = [Math.floor((t.x - r) / CELL), Math.floor((t.x + r) / CELL), Math.floor((t.z - r) / CELL), Math.floor((t.z + r) / CELL)]; for (let i = t.g[0]; i <= t.g[1]; i++) for (let j = t.g[2]; j <= t.g[3]; j++) { const q = key(i, j); let a = grid.get(q); if (!a) grid.set(q, a = []); a.push(n); } });
   const out = [], count = { bad: 0, thick: 0, set: 0, lean: 0, joint: 0, ok: 0 }; let pairs = 0;
   for (const [q, a] of grid) for (let u = 0; u < a.length; u++) for (let v = u + 1; v < a.length; v++) {
     const s = L[a[u]], t = L[a[v]], i0 = Math.max(s.g[0], t.g[0]), j0 = Math.max(s.g[2], t.g[2]); if (key(i0, j0) !== q) continue;        // 한 쌍은 한 번만
     if (Math.hypot(s.x - t.x, s.z - t.z) >= s.q.r * s.f + t.q.r * t.f) continue;
-    const P = s.P || (s.P = place(s)), Q = t.P || (t.P = place(t)); let area = 0, dep = 0, cx = 0, cz = 0;
-    for (const p of P) for (const r of Q) { const d = G.depth(p, r); if (d <= 0) continue; const c = G.clip(p, r), m = c.length > 2 ? G.area(c) : 0; if (m <= 0) continue; const o = G.centroid(c); area += m; cx += o[0] * m; cz += o[1] * m; dep = Math.max(dep, d); }
-    if (!area) continue; pairs++;
+    const P = s.P || (s.P = place(s)), Q = t.P || (t.P = place(t)); let area = 0, dep = 0, cx = 0, cz = 0; const S = [];
+    for (const p of P) for (const r of Q) dep = Math.max(dep, G.depth(p, r)); if (!dep) continue; const U = s.A || (s.A = place(s, 'sep')), V = t.A || (t.A = place(t, 'sep'));      // 깊이는 온전한 조각끼리, 넓이는 포개지지 않게 나눈 조각끼리
+    for (const p of U) for (const r of V) { const c = G.clip(p, r), m = c.length > 2 ? G.area(c) : 0; if (m <= 0) continue; const o = G.centroid(c); area += m; cx += o[0] * m; cz += o[1] * m; S.push(...c); }
+    if (!area) continue; pairs++; dep = Math.max(dep, thick(S, area));
     const o = { area, depth: dep, at: [cx / area, cz / area] }; if (!inside(o.at[0], o.at[1])) continue;
     const [g, why] = judge(s, t, o, w); count[g]++; if (g === 'bad' || g === 'thick' || g === 'set' || g === 'lean') out.push({ kind: g === 'bad' ? 'overlap' : g, x: o.at[0], z: o.at[1], depth: dep, area, ratio: o.ratio, why, a: s, b: t, sure: !['box', 'est'].includes(s.q.q) && !['box', 'est'].includes(t.q.q) });
   }
-  for (const t of L) { delete t.P; delete t.g; }
+  for (const t of L) { delete t.P; delete t.A; delete t.g; }
   return { list: out, count, solids: L.length, pairs };
 }
 module.exports = { overlaps };

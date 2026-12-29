@@ -41,7 +41,7 @@ function kind(n, p, F, sp) {
   return finish(k);
 }
 function finish(k) {
-  const all = k.parts.flat(); k.r = all.reduce((m, a) => Math.max(m, Math.hypot(a[0], a[1])), 0); k.R = k.full.flat().reduce((m, a) => Math.max(m, Math.hypot(a[0], a[1])), k.r); k.area = k.parts.reduce((s, q) => s + G.area(q), 0);
+  const all = k.parts.flat(); k.r = all.reduce((m, a) => Math.max(m, Math.hypot(a[0], a[1])), 0); k.R = k.full.flat().reduce((m, a) => Math.max(m, Math.hypot(a[0], a[1])), k.r); k.sep = k.parts.length > 1 ? G.apart(k.parts) : k.parts; k.area = k.sep.reduce((s, q) => s + G.area(q), 0);
   let w = 0; if (all.length) { w = Infinity; const H = G.hull(all); for (let i = 0; i < H.length; i++) { const a = H[i], b = H[(i + 1) % H.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let m = 0; for (const q of H) m = Math.max(m, Math.abs((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0])) / l); w = Math.min(w, m); } }
   k.w = w;     // 가장 좁은 폭
   return k;
@@ -69,8 +69,8 @@ class World {
   rgb(k) { const f = path.join(this.cache, `g_${k}.rgb`); return fs.existsSync(f) ? fs.readFileSync(f) : null; }
   oldBlocked(x, z) { const { GM, A } = this.town, i = Math.floor((x - GM.Xmin) / GM.CELLM), j = Math.floor((z - GM.Zmin) / GM.CELLM); return i < 0 || j < 0 || i >= GM.GW || j >= GM.GH || A[j * GM.GW + i] === 1; }
 }
-// 물건 하나의 발자리를 세상 좌표로. full: 줄이지 않은 가장 넓은 테두리
-const place = (t, full, f) => { const s = f === undefined ? t.f : f; return (full ? t.q.full : t.q.parts).map(P => P.map(a => [t.x + a[0] * s, t.z + a[1] * s])); };
+// 물건 하나의 발자리를 세상 좌표로. full: 줄이지 않은 가장 넓은 테두리, 'sep': 서로 포개지지 않게 나눈 조각 (넓이를 잴 때)
+const place = (t, full, f) => { const s = f === undefined ? t.f : f; return (full === 'sep' ? t.q.sep || t.q.parts : full ? t.q.full : t.q.parts).map(P => P.map(a => [t.x + a[0] * s, t.z + a[1] * s])); };
 // 물건의 그림이 이 땅 자리를 덮나
 function covers(w, t, x, z) { const m = t.q.m; if (!m) return false; const i = Math.floor(((x - t.x) / t.f - m.x0) * 8), j = Math.floor(((z - t.z) / t.f - m.z0) * 4); return i >= 0 && j >= 0 && i < m.nx && j < m.nz && w.sb[m.o + j * m.nx + i] === 1; }
 

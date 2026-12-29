@@ -53,10 +53,10 @@ function measure(w, z, bb) {
   const ll = label(left, W, H), lw = label(open, W, H); let mw = 1; for (let l = 1; l <= lw.n; l++) if (lw.area[l] > lw.area[mw]) mw = l; const room = new Uint8Array(ll.n + 1), seal = new Uint8Array(ll.n + 1), sx = new Float64Array(ll.n + 1), sz = new Float64Array(ll.n + 1), sealed = new Set();
   for (let c = 0; c < n; c++) { const shut = wz[c] && lw.L[c] !== mw && lw.area[lw.L[c]] < 4000; if (shut) sealed.add(lw.L[c]); const l = ll.L[c]; if (!l) continue; if (has[c]) room[l] = 1; if (shut) seal[l] = 1; const p = at(c); sx[l] += p[0]; sz[l] += p[1]; }
   const pockets = []; for (let l = 1; l <= ll.n; l++) if (room[l] && !seal[l]) pockets.push({ x: sx[l] / ll.area[l], z: sz[l] / ll.area[l], m2: ll.area[l] / 4 });
-  return { zone: z, name: Z.n, lv: Z.lv, ha, lumps, lumpsHa: lumps / ha, small, objects, objectsHa: objects / ha, share: 100 * ia / (nw + ia), ...q, gapsHa: (q.gaps + q.gapsWall) / ha, pockets: pockets.length, pocketM2: pockets.reduce((s, p) => s + p.m2, 0), sealed: sealed.size, free3: 100 * f3 / nw, circle: top / 2, circleAt: at(tc), spots: { gaps, pockets } };
+  return { zone: z, name: Z.n, th: Z.th || '', lv: Z.lv, ha, lumps, lumpsHa: lumps / ha, small, objects, objectsHa: objects / ha, share: 100 * ia / (nw + ia), ...q, gapsHa: (q.gaps + q.gapsWall) / ha, pockets: pockets.length, pocketM2: pockets.reduce((s, p) => s + p.m2, 0), sealed: sealed.size, free3: 100 * f3 / nw, circle: top / 2, circleAt: at(tc), spots: { gaps, pockets } };
 }
-// 정한 한도를 넘은 것. 이름에 숲이 든 곳은 나무가 더 서도 된다
-const limits = f => R.WOODS.test(f.name) ? R.FOREST : R.FIELD;
+// 정한 한도를 넘은 것. 분위기가 숲인 곳은 나무가 더 서도 된다
+const limits = f => R.WOODS.test(f.th) ? R.FOREST : R.FIELD;
 function over(f) { const m = limits(f), out = []; if (f.lumpsHa > m.lumps) out.push('덩어리'); if (f.gaps + f.gapsWall > m.gaps) out.push('좁은 틈'); if (f.free3 < m.open) out.push('트인 땅'); return out; }
 // 고른 블록에 땅이 있는 사냥터를 모두 잰다 (사냥터는 언제나 통째로)
 function density(w, sel) { const S = new Set(sel), on = (b) => { for (const k of S) { const [i, j] = k.split('_').map(Number); if (b[0] < i * N + N && b[2] >= i * N && b[1] < j * N + N && b[3] >= j * N) return true; } return false; }, bb = bounds(w), out = []; w.W.zones.forEach((Z, z) => { const b = bb.get(z + 1); if (Z.k === 0 && b && on(b)) out.push(measure(w, z, b)); }); return out; }

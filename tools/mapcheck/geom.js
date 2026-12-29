@@ -54,6 +54,13 @@ function clip(A, B) {
   return out;
 }
 
+// 서로 포개진 볼록 조각들을, 같은 땅을 덮으면서 포개지지 않는 볼록 조각들로 바꾼다 (넓이를 두 번 세지 않게)
+function apart(parts) {
+  const out = [], half = (P, a, b, s) => { const o = []; for (let j = 0; j < P.length; j++) { const p = P[j], q = P[(j + 1) % P.length], u = s * cross(a, b, p), v = s * cross(a, b, q); if (u >= 0) o.push(p); if ((u > 0 && v < 0) || (u < 0 && v > 0)) { const t = u / (u - v); o.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } } return o.length > 2 && area(o) > 1e-7 ? o : null; };
+  parts.forEach((P, n) => { let L = [P]; for (let m = 0; m < n; m++) { const B = parts[m], next = []; for (let A of L) { if (!depth(A, B)) { next.push(A); continue; } for (let i = 0; i < B.length && A; i++) { const a = B[i], b = B[(i + 1) % B.length], o = half(A, a, b, -1); if (o) next.push(o); A = half(A, a, b, 1); } } L = next; } out.push(...L); });
+  return out;
+}
+
 // 떼어 놓으려면 가장 짧게 몇 m 밀어야 하나 (0 이면 안 닿는다). 볼록끼리의 분리축
 function depth(A, B) {
   let best = Infinity;
@@ -75,4 +82,4 @@ function signedDist(P, x, y) {
   return inPoly(P, x, y) ? -d : d;
 }
 
-module.exports = { area, centroid, hull, convexParts, circle, clip, depth, inPoly, signedDist };
+module.exports = { area, centroid, hull, convexParts, circle, clip, apart, depth, inPoly, signedDist };

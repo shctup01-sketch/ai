@@ -36,6 +36,6 @@ const R = module.exports = {
   CLOSED: 3,                 // d_*.png 의 파랑: 땅 자체가 막힌 자리 (숲 속, 벼랑). 물건 때문에 막힌 칸은 바닥의 번호 그대로다
 
   // ---- 사냥터의 막는 물건 (주의): 1 ha 에 덩어리 수, 좁은 틈, 3 m 트인 땅 %
-  FIELD: { lumps: 20, gaps: 0, open: 85 }, FOREST: { lumps: 35, gaps: 0, open: 70 }, WOODS: /숲/,
+  FIELD: { lumps: 20, gaps: 0, open: 85 }, FOREST: { lumps: 35, gaps: 0, open: 70 }, WOODS: /^(wood|deepwood|riverwood)$/,      // 숲인지는 이름이 아니라 사냥터의 분위기(world.json 의 th)로 가린다. 늪은 들이다
   LOOSE: /^(rubble|campfire|bones|treasure|eggs|cocoon|spidernest)/,   // 흩어진 것: 막을 필요는 없다
 };
