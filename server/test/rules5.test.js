@@ -16,6 +16,8 @@ const { Api } = require('../src/api');
 const { tradable } = require('../src/market');
 
 let TER = null; const ter = () => TER || (TER = new Terrain());
+// the lairs of the bosses as they were built (walls and floors round each, nothing else): the game's world may stand without them for a while, their rules are tried all the same
+let LAIR = null; const lair = () => LAIR || (LAIR = new Terrain(require('path').join(__dirname, 'lairs')));
 const { IT, CSP, CNT } = E.GD;
 
 // ---------------------------------------------------------------- 1. taunt
@@ -77,8 +79,8 @@ test('taunt: its hold is the knight\'s alone: a monster that has turned on anoth
 const BOSSES = Object.keys(E.GD.RAID), SITE = t => (E.GD.BOSS_AT || []).find(b => b[0] === t);
 function den(type, n, seed) {
   let a = seed || 5; const R = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const K = { t: Date.UTC(2026, 11, 21, 3) / 1000 }, got = [], L = Object.create(Live.prototype), W = new Wild(ter(), { now: () => Math.round(K.t * 1000), salt: 's', R }), s = W.fixed.find(q => q.type === type); W.ticket = (cid, k) => got.push([cid, k]);
-  const who = cid => ({ cid, x: Math.round((s.x + 28) * 100), z: Math.round(s.z * 100), def: { ac: -5, lv: 70, dr: 0 }, realm: { wild: W }, hits: { take: () => true }, cap: 500, lvS: 70, clsS: 'knight', jobS: null, skl: new Set(['k_taunt']), hpE: 1e6 }), ps = Array.from({ length: n }, (_, i) => who('p' + i)), k = who('k1'), k2 = who('k2'); ps.push(k, k2); L.terrain = ter(); L.send = () => {};
+  const K = { t: Date.UTC(2026, 11, 21, 3) / 1000 }, got = [], L = Object.create(Live.prototype), W = new Wild(lair(), { now: () => Math.round(K.t * 1000), salt: 's', R }), s = W.fixed.find(q => q.type === type); W.ticket = (cid, k) => got.push([cid, k]);
+  const who = cid => ({ cid, x: Math.round((s.x + 28) * 100), z: Math.round(s.z * 100), def: { ac: -5, lv: 70, dr: 0 }, realm: { wild: W }, hits: { take: () => true }, cap: 500, lvS: 70, clsS: 'knight', jobS: null, skl: new Set(['k_taunt']), hpE: 1e6 }), ps = Array.from({ length: n }, (_, i) => who('p' + i)), k = who('k1'), k2 = who('k2'); ps.push(k, k2); L.terrain = lair(); L.send = () => {};
   for (let i = 0; i < 5; i++) { K.t += 1; W.tick(1, ps); } const m = s.mob; assert.ok(m && m.raid, type); const at = (p, dx, dz) => { p.x = Math.round((m.x + dx) * 100); p.z = Math.round((m.z + (dz || 0)) * 100); }; ps.forEach((p, i) => at(p, 1.2, (i % 5) * 0.2));
   const log = [], step = () => { K.t += 0.1; for (const h of W.tick(0.1, ps)) log.push({ t: K.t, to: h[0].cid, v: h[2], k: h[3] }); };
   /* as in the game: the cast (sk) and the blow of no damage that comes with it (mh). true: the skill really was cast */
@@ -145,7 +147,7 @@ test('taunt on a boss that is being fought: only a knight who has done it damage
 });
 
 test('taunt on a boss: not through a wall, neither at the cast nor when its attack is over; nor where it cannot walk up; a knight close against a wall is heard, and other monsters turn as before', () => {
-  const T = ter(), spot = { boss_kobold: [12244.1, 8259.3, 12242.6, 8266.0], boss_glacier: [27651.8, 8285.6, 27652.3, 8291.1], draen: [35868.8, 8245.5, 35861.3, 8242.5] };
+  const T = lair(), spot = { boss_kobold: [12244.1, 8259.3, 12242.6, 8266.0], boss_glacier: [27651.8, 8285.6, 27652.3, 8291.1], draen: [35868.8, 8245.5, 35861.3, 8242.5] };
   for (const type in spot) { const [bx, bz, kx, kz] = spot[type], play = taunts => { const F = den(type, 1, 7), m = F.m, p = F.ps[0]; m.x = bx; m.z = bz; m.home = [bx, bz]; F.k.x = kx * 100; F.k.z = kz * 100; F.k2.x = F.k2.x + 9e5; F.at(p, 1); F.W.hurt(p, m, 5); let n = 0, was = 0, c = 0;
       F.run(60, i => { if (i % 10 === 0) F.W.hurt(p, m, 20); if (i % 72 === 0) F.poke(F.k); if (taunts && F.cast(F.k, 1)) c++; if (m.a === 2 && was !== 2) n++; was = m.a; if (Math.hypot(p.x / 100 - m.x, p.z / 100 - m.z) > 1.2 + m.r) F.at(p, 1); assert.notEqual(m.tgt, F.k, type); }); return [n, c]; };
     const a = play(0), b = play(1); assert.ok(b[1] >= 8, 'cast ' + b[1]); assert.ok(a[0] > 15); assert.equal(b[0], a[0], type + ': as many attacks as with nobody taunting'); }
@@ -161,7 +163,7 @@ test('taunt on a boss: not through a wall, neither at the cast nor when its atta
 });
 
 test('a boss that strikes from afar strikes one close against a wall too; every other boss and every ordinary monster looks as before', () => {
-  const T = ter(), old = Object.assign(Object.create(T), { sight: (...a) => T.clearLine(...a) });
+  const T = lair(), was = T => Object.assign(Object.create(T), { sight: (...a) => T.clearLine(...a) }), old = was(T);
   const play = (type, map, wall) => { let hits = 0, spots = 0; const F = den(type, 1, 11), m = F.m, p = F.ps[0]; F.W.T = map; F.k.x += 9e5; F.k2.x += 9e5; const s = [m.x, m.z];
     for (let i = 0; i < 3000 && spots < 10; i++) { const a = i * 2.4, d = 2 + i % 60 / 5, X = s[0] + Math.sin(a) * d, Z = s[1] + Math.cos(a) * d, x = Math.round((X + Math.sin(a * 1.7) * 4) * 100), z = Math.round((Z + Math.cos(a * 1.7) * 4) * 100); if (T.blocked(X, Z, 0.5) || T.blocked(x / 100, z / 100, 0.05) || T.blocked(x / 100, z / 100, 0.3) !== wall || !T.sight(X, Z, x / 100, z / 100)) continue;
       spots++; Object.assign(m, { x: X, z: Z, tgt: p, st: 'chase', a: 0, aT: 0, cool: 0, path: null, losT: 0, hp: m.max, av: null, home: [X, Z] }); p.x = x; p.z = z; F.log.length = 0; m.swT = F.K.t + 99; F.run(8); if (F.log.length) hits++; } assert.equal(spots, 10); return hits; };
@@ -171,7 +173,7 @@ test('a boss that strikes from afar strikes one close against a wall too; every 
   const crowd = map => { let a = 9; const R = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, K = { t: 1.8e9 }, W = new Wild(map, { now: () => K.t * 1000, R, ticket: () => 'x', salt: 's' }), ps = Array.from({ length: 8 }, (_, i) => ({ cid: 'c' + i, x: -9504 + i * 900, z: 5544 + (i % 3) * 700, def: { ac: 5, lv: 20 }, det: 1, fillT: K.t + 3 })), out = [];
     W.tick(0.1, ps); [...W.mobs.values()].filter(m => m.T.aggro || m.T.rng).concat([...W.mobs.values()]).slice(0, 8).forEach((m, i) => { ps[i].x = Math.round(m.x * 100) + 300; ps[i].z = Math.round(m.z * 100); W.hurt(ps[i], m, 0); });
     for (let i = 0; i < 600; i++) { K.t += 0.1; for (const h of W.tick(0.1, ps)) out.push([i, h[0].cid, h[1].id, h[2], h[3]].join()); } return out; };
-  const x = crowd(T), y = crowd(old); assert.ok(x.length > 50, 'blows ' + x.length); assert.deepEqual(x, y);
+  const x = crowd(ter()), y = crowd(was(ter())); assert.ok(x.length > 50, 'blows ' + x.length); assert.deepEqual(x, y);
 });
 
 test('taunt: the message the game sends (sk) is all it takes', () => {

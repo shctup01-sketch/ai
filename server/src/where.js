@@ -16,7 +16,7 @@ function build(file) {
   for (const z of w.zones || []) { if (!Array.isArray(z.m)) continue; for (const t of z.m) zoned.add(t); const c = z.c || land[z.n]; if (c) for (const t of z.m) put(at, t, c[0], c[1], z.c ? R_ZONE : R_FLOOR); }
   const o = (w.old || w.was || {}).rect, old = new Set(); for (const k in GD.SPAWN_MIX || {}) for (const t of GD.SPAWN_MIX[k]) old.add(t);
   for (const t of ['young', 'grey', 'hungry', 'rat', 'hare', 'snake', 'stray', 'boar', 'treant', 'spider', 'wscout', 'hdog', 'fboar', 'bear', 'raider', 'wpig', 'gspider', 'boss', 'scare']) old.add(t);
-  for (const [t, x, z] of GD.BOSS_AT || []) put(lair, t, x, z, R_BOSS);
+  for (const [t, x, z] of w.bosses || GD.BOSS_AT || []) put(lair, t, x, z, R_BOSS);
   return { at, lair, old, zoned, rect: o ? [Math.min(o[0], o[1]) - 60, Math.max(o[0], o[1]) + 60, Math.min(o[2], o[3]) - 60, Math.max(o[2], o[3]) + 60] : null };
 }
 const within = (L, x, z) => !!L && L.some(([px, pz, r]) => Math.hypot(px - x, pz - z) <= r);

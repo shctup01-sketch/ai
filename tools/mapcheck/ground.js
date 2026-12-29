@@ -68,8 +68,8 @@ function passable(w, b, wk, things, inside, mouths) {
     const hit = (c, x, z, extra) => { all.add(c); if (b.shut(c)) return; if (mouths.some(m => Math.hypot(m.x - x, m.z - z) < m.r + 1)) return; const o = bad.get(c) || {}; bad.set(c, { ...o, ...extra }); };
     for (let n = 0; n < P.length; n++) {
       const p = P[n], c = G.centroid(p), thick = -G.signedDist(p, c[0], c[1]) * (t.q.tree ? 0 : 1);
-      if (thick >= R.THIN) raster(b, p, -R.IN, (k, d, x, z) => { if (own && !covers(w, t, x, z)) return; hit(k, x, z, { size: !G.inPoly(P1[n], x, z) }); });
-      else { // 가는 것: 긴 쪽을 따라 0.25 m 마다, 사람이 그 위에 설 수 있으면 지나가지는 것이다
+      let any = 0; if (thick >= R.THIN) raster(b, p, -R.IN, (k, d, x, z) => { any = 1; if (own && !covers(w, t, x, z)) return; hit(k, x, z, { size: !G.inPoly(P1[n], x, z) }); });
+      if (!any) { // 가는 것(칸 가운데가 하나도 안쪽에 들지 않은 작은 것도): 긴 쪽을 따라 0.25 m 마다, 사람이 그 위에 설 수 있으면 지나가지는 것이다
         let L = 0, u = [1, 0]; for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) { const l = Math.hypot(p[i][0] - p[j][0], p[i][1] - p[j][1]); if (l > L) { L = l; u = [(p[j][0] - p[i][0]) / l, (p[j][1] - p[i][1]) / l]; } }
         for (const [x, z] of spine(p, u)) { if (own && !covers(w, t, x, z)) continue; const k = b.cell(x, z); if (k < 0) continue; if (wk.stands(x, z)) hit(k, x, z, { stand: 1 }); else all.add(k); }
       }

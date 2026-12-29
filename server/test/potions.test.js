@@ -2,7 +2,7 @@
 // 용기 · 신속 · 지혜 · 마나 물약: 물약마다 일반 몬스터 30종, 상 · 중 · 하 10종씩 (tools/drops/potions.py)
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const E = require('../src/econ'), { GD, MT, IT } = E, KEYS = ['pc', 'ps', 'pw', 'pm'], TIER = [...fs.readFileSync(path.join(__dirname, '../../tools/drops/potions.py'), 'utf8').match(/^TIER = \{(.+?)\}/m)[1].matchAll(/'[상중하]': ([\d.]+)/g)].map(m => +m[1]);   /* 확률은 potions.py의 그 한 줄에서 읽는다 */
-const w = JSON.parse(fs.readFileSync(path.join(__dirname, '../../rpg/world/world.json'), 'utf8'));
+const w = JSON.parse(fs.readFileSync(path.join(__dirname, 'lairs/world/world.json') /* every ground there has been, open or not: the rule is of the drop tables, not of what is open today */, 'utf8'));
 const LIVE = new Set(); for (const z of w.zones) for (const k of z.m || []) LIVE.add(k); for (const m in GD.SPAWN_MIX) for (const k of GD.SPAWN_MIX[m]) LIVE.add(k);
 const seeded = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 

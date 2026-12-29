@@ -92,7 +92,8 @@ class Control {
   // ---- bosses: today's hours, who killed it last, the last seven days
   bosses(srv) {
     const t = this.now(), d0 = t - 7 * DAY, out = [], nameOf = cid => { const r = cid && this.db.char(cid); return r ? r.nm : ''; }, gname = gid => { const g = gid && this.one('SELECT n FROM guilds WHERE gid = ?', gid); return g ? g.n : ''; };
-    for (const k in BOSS_HR) { const T = MT[k]; if (!T) continue; const H = BOSS_HR[k];
+    const W = this.live && this.live.terrain && this.live.terrain.world, here = W && W.bosses ? new Set(W.bosses.map(b => b[0])) : null;   /* a boss that does not stand in this world is not waited for */
+    for (const k in BOSS_HR) { const T = MT[k]; if (!T || here && !here.has(k)) continue; const H = BOSS_HR[k];
       const lk = this.one("SELECT * FROM boss_log WHERE srv = ? AND boss = ? AND ev = 'kill' ORDER BY t DESC LIMIT 1", srv, k), ls = this.one("SELECT t FROM boss_log WHERE srv = ? AND boss = ? AND ev = 'spawn' ORDER BY t DESC LIMIT 1", srv, k);
       const K = this.all("SELECT gid, COUNT(*) n FROM boss_log WHERE srv = ? AND boss = ? AND ev = 'kill' AND t >= ? GROUP BY gid", srv, k, d0), n7 = K.reduce((a, r) => a + r.n, 0), top = K.filter(r => r.gid).sort((a, b) => b.n - a.n)[0];
       // the latest hour it was due (the minute within the half hour is the server's secret: "by" = the hour + 30 min)

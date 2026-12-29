@@ -166,7 +166,7 @@ def main():
                 q = np.zeros((257, 257), np.uint8); s = lake[max(0, z):z + 257, max(0, x):x + 257]; q[v0:v0 + s.shape[0], u0:u0 + s.shape[1]] = s
                 if q.any(): lay = (lay[1:] if len(lay) > 3 and not more else lay) + [(C['물 바닥'], q)]
             use = [(n, q) for n, q in lay[1:] if q.any()]
-            if len(use) > 9: sys.exit(f'{k}: 바닥은 한 칸에 열 벌까지입니다')
+            while len(use) > 9: i = min((i for i in range(len(use)) if use[i][0] in more), key=lambda i: use[i][1].astype(int).sum()); print(f'{k}: 바닥은 한 칸에 열 벌까지라 가장 적게 깔린 {use[i][0]}을(를) 뺌'); use.pop(i)
             q = np.zeros((257 * max(1, -(-len(use) // 3)), 257, 3), np.uint8)      # three to a picture, the pictures one under the other
             for c, (_, p) in enumerate(use): q[c // 3 * 257:c // 3 * 257 + 257, :, c % 3] = p
             f = os.path.join(W, f'x_{k}.webp'); L = [num[lay[0][0]]] + [num[n] for n, _ in use]

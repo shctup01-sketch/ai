@@ -75,6 +75,7 @@ def plan(C, w, h, at, T=512):
     e = 24; w += 2 * e; h += 2 * e; at = (at[0] - e, at[1] - e)      # worked out wider than asked and cut: the neighbour region tells the same for the shared edge
     sd = C.get('씨', 1); N = lambda m, k, o=3: noise(h, w, m, sd * 100 + k, o, at)
     big = 0.72 * N(110, 1, 2) + 0.28 * N(55, 2, 2); g = C.get('풀 몫', 0.5)                # wide stands: a whole screen of grass, a whole screen of worn ground
+    dry = (lambda q: (q if isinstance(q, Cut) else Cut(q, 0, 0)).pad(h, w, e) - 0.5)(C['지형 그림']['들 결']) if '들 결' in C.get('지형 그림', {}) else 0.0; big = big + dry      # one ground drier than another
     q = np.interp(big, [0.25, 0.25 + 0.38 * g, 0.40 + 0.38 * g, 0.72], [-0.9, 0.2, 1.7, 3.3])
     if '들 상한' in C: q = np.minimum(q, C['들 상한'] + 0.5 * (N(13, 19, 2) - 0.5))      # open land never wears bare by itself: only roads, clearings and the feet of cliffs do
     v = q + 1.0 * (N(2.6, 3, 2) - 0.5) + 0.7 * (N(9, 4, 2) - 0.5)

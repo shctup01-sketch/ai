@@ -10,15 +10,16 @@ let TER = null; const ter = () => { if (!TER) { TER = new Terrain(); while (TER.
 const { ground, root, FIELD, FLOOR } = require('./ground');
 const NOBODY = { cid: 'a', srv: 's1', pos: null, cash: 0, glv: 0 };
 
-test('every place of the world where a monster comes up counts, and no monster of the game is without a place', () => {
+test('every place of the world where a monster comes up counts, and no monster of the open land is without a place', () => {
   const T = ter(), W = new Where(undefined, T), w = new Wild(T, { salt: 's' }); let n = w.fixed.length; const no = [], live = new Set(w.fixed.map(s => GD.MT[s.type].name));
   for (const s of w.fixed) if (!W.ok(s.type, s.x, s.z)) no.push([s.type, s.x, s.z]);
   for (const k in T.world.blocks) { const [bi, bj] = k.split('_').map(Number);
     for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) for (const s of w.cell(bi * 16 + i, bj * 16 + j).s) { n++; live.add(GD.MT[s.type].name); if (!W.ok(s.type, s.x, s.z)) no.push([s.type, s.x, s.z]); }
     w.cells.clear(); }
-  assert.ok(n > 10000, 'places looked at: ' + n); assert.deepEqual(no, []);
+  const open = !!T.world.bosses, want = open ? [...new Set(T.world.zones.flatMap(z => z.m || []).concat(T.world.bosses.map(b => b[0])))] : [...Object.keys(GD.DROP), ...Object.keys(GD.BOSSDROP)].filter(t => GD.MT[t]);   /* a world that names its bosses opens region by region: only what its grounds say must be there */
+  assert.ok(n > (open ? 40 * T.world.zones.filter(z => z.k === 0 && (z.m || []).length).length : 10000), 'places looked at: ' + n); assert.deepEqual(no, []); for (const t of want) assert.ok(GD.MT[t], 'no such monster: ' + t);
   // a map that leaves one out takes it, and whatever only it drops, out of the game without a word (by name: some kinds of the old town share theirs with one of the open country)
-  assert.deepEqual([...new Set([...Object.keys(GD.DROP), ...Object.keys(GD.BOSSDROP)].filter(t => GD.MT[t]).map(t => GD.MT[t].name))].filter(q => !live.has(q)), []);
+  assert.deepEqual([...new Set(want.map(t => GD.MT[t].name))].filter(q => !live.has(q)), []);
 });
 
 test('a zone counts to its edge and a little over it, whatever its size; beyond that it does not', () => {

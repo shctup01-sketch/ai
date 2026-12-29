@@ -132,7 +132,7 @@ def clumps(G, P, have, inside, fronts, wall, r, some, tall=12.0):
             a, m = q * 2.4, 0.42 * q ** 0.9; u, w = x + m * math.cos(a), z + m * math.sin(a); e = (int((w + P.R) * 2), int((u + P.R) * 2))
             if free[e] > 1.7 and inside[e]: c = (u, w); break
         if c is None: have[max(0, j - 6):j + 7, max(0, i - 6):i + 7] = True; continue      # a road or a square lies there: nothing stands on it
-        u, w = c; dark = any(abs(u - a) < 7.5 and -1 < w - b < 15 for a, b in fronts); edge = min(math.hypot(u - a, w - b) for a, b in wall) < 8.5; e = (int((w + P.R) * 2), int((u + P.R) * 2))
+        u, w = c; dark = any(abs(u - a) < 9 and -1 < w - b < 20 for a, b in fronts); edge = min(math.hypot(u - a, w - b) for a, b in wall) < 8.5; e = (int((w + P.R) * 2), int((u + P.R) * 2))
         if not dark and not edge and all(math.hypot(u - a, w - b) > 17 for a, b in trees): trees.append((u, w)); P.disc(u, w, 1.4); L = [(2.6, 0.5), (2.2, 2.6)]
         else: bushes.append((u, w)); P.disc(u, w, 1.2); L = [(2.3, 0.7)]
         for m, a in L:

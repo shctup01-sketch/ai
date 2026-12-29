@@ -15,7 +15,7 @@ def shore(water, sea, at, lake_dir, sea_dir, cache, near=0.10, threads=4, tag='s
     """water, sea: a point a metre (sea: near the open sea). Every shore is laid with strips; returns the pieces (name, picture, x, z) and the water as it lies now"""
     from island import rings
     h, w = water.shape; A, da = strips.pieces(lake_dir, '물가 자료.json'); B, db = strips.pieces(sea_dir, '물가 자료.json')
-    Q = [{**p, 'kind': k} for k, q in enumerate((A, B)) for p in q if p['n'][4:] not in ('곧음2', '곧음3')]; bank = (da['기슭'], db['기슭']); F = 1 - water.astype(np.float32)
+    Q = [{**p, 'kind': k} for k, q in enumerate((A, B)) for p in q if p['n'][4:] not in (('곧음2',) if k and '띠 3' in sea_dir else ('곧음2', '곧음3'))]; bank = (da['기슭'], db['기슭']); F = 1 - water.astype(np.float32)
     for _ in range(6):
         for ax in (0, 1): F = (np.roll(F, 1, ax) + 2 * F + np.roll(F, -1, ax)) / 4
     F[:2] = F[-2:] = 0; F[:, :2] = F[:, -2:] = 0; jobs = []; small = []; area = lambda L: abs(np.dot(L[:, 0], np.roll(L[:, 1], 1)) - np.dot(L[:, 1], np.roll(L[:, 0], 1))) / 2
@@ -107,9 +107,9 @@ KIND = {'덤불': 'weed', '기운 이정표': 'sign', '돌탑': 'cairn', '부서
 MARK = ('cairn', 'cart', 'skull', 'bones', 'grave', 'camp', 'gibbet', 'shrine')      # seen once, remembered: the same one not again within GAP metres
 GAP = {'log': 62, 'bent': 58, 'stem': 58, 'fallen': 150, 'old': 120}
 WOOD = {'넓은 나무 1': 'big', '넓은 나무 2': 'big', '나무 무리 2': 'big', '굽은 나무 1': 'big', '소나무 1': 'thin', '소나무 2': 'thin', '전나무 1': 'thin', '나무 무리 1': 'thin', '죽은 나무 1': 'dead', '죽은 나무 2': 'dead', '죽은 나무 3': 'dead', '덤불 1': 'bush', '덤불 2': 'bush',
-        '작은 나무 1': 'small', '작은 나무 2': 'lean', '작은 나무 3': 'small', '뿌리째 넘어진 나무 1': 'fallen', '늙은 나무 1': 'old', '늙은 나무 2': 'old', **{f'통나무 {i}': 'log' for i in range(1, 7)}, **{f'바위 {i}': 'stone' for i in range(1, 7)}, **{f'맨흙 바위 {i}': 'earth' for i in range(1, 5)}, **{f'벼랑 앞 바위 {i}': 'face' for i in range(1, 4)}, '갈대 무리 1': 'reed', '갈대 무리 2': 'reed', '갈대 무리 3': 'reed', '마른 갈대 1': 'reed', '마른 갈대 2': 'reed', '갈대 포기 1': 'reed'}
+        '작은 나무 1': 'small', '작은 나무 2': 'lean', '작은 나무 3': 'small', '뿌리째 넘어진 나무 1': 'fallen', '늙은 나무 1': 'old', '늙은 나무 2': 'old', **{f'통나무 {i}': 'log' for i in range(1, 7)}, **{f'바위 {i}': 'stone' for i in range(1, 7)}, **{f'맨흙 바위 {i}': 'earth' for i in range(1, 5)}, **{f'벼랑 앞 바위 {i}': 'face' for i in range(1, 4)}, '갈대 무리 1': 'reed', '갈대 무리 2': 'reed', '갈대 무리 3': 'reed', '마른 갈대 1': 'reed', '마른 갈대 2': 'reed', '갈대 포기 1': 'reed', **{f'{a}바닷가 갈대 {i}': 'dune' for a in ('', '성긴 ') for i in range(1, 4)}, '가시덤불': 'thorn', '넓은 덤불': 'brush', '마른 덤불': 'dry', '높은 건초 더미': 'hay', '헐린 건초 더미': 'hay'}
 RARE = {'굽은 나무 1': 'bent', '죽은 나무 1': 'stem', '뿌리째 넘어진 나무 1': 'fallen', '늙은 나무 1': 'old', '늙은 나무 2': 'old', **{f'통나무 {i}': 'log' for i in range(1, 7)}}      # easily known again: one on a screen, and those of one stem count as one
-KITS = (('grove', '나무 여러 방향 1', 1.0), ('log', '통나무 여러 방향 1', 1.0), ('log2', '통나무 여러 방향 2', 1.0), ('crag', '바위 여러 방향 1', 1.0), ('earth', '맨흙 바위 여러 방향 1', 1.0), ('face', '벼랑 앞 바위 1', 1.0), ('elder', '산적 숲 늙은 나무와 바위 1', 1.0), ('reeds', '갈대 1', 1.0), ('camp', '산적 야영지 1', 1.0))
+KITS = (('grove', '나무 여러 방향 1', 1.0), ('log', '통나무 여러 방향 1', 1.0), ('log2', '통나무 여러 방향 2', 1.0), ('crag', '바위 여러 방향 1', 1.0), ('earth', '맨흙 바위 여러 방향 1', 1.0), ('face', '벼랑 앞 바위 1', 1.0), ('elder', '산적 숲 늙은 나무와 바위 1', 1.0), ('reeds', '갈대 1', 1.0), ('camp', '산적 야영지 1', 1.0), ('shore', '바닷가 물건 1', 1.0), ('field', '해안 들 물건 1', 1.0), ('brush', '새 덤불 1', 1.0), ('dune', '해안 바닥 1/바닷가 갈대', 1.0))
 LIKE = {'다': '가', '라': '나'}              # on a phone these ways of a tree are drawn as those, and their pages are never opened
 
 
@@ -129,7 +129,7 @@ def bare(W, used):
     """the things of the kits that stand nowhere leave the table again, those at the end of it first told apart by name: (called before the village is packed, when the kits are the last there)"""
     f = os.path.join(W, 'props.json')
     with open(f, encoding='utf8') as h: J = json.load(h)
-    PR = J['props']; ids = {k for k, *_ in KITS}; need = set(used) | {PR[n]['lo'] for n in used if n in PR and 'lo' in PR[n]}; n0 = len(PR)
+    PR = J['props']; ids = {k for k, *_ in KITS}; need = set(used) | {PR[n]['lo'] for n in used if n in PR and 'lo' in PR[n]} | {m for n in used if n in PR and 'sl' in PR[n] for m in (PR[n]['sl']['of'], PR[n]['sl']['sh']['of'])}; n0 = len(PR)
     for n in [n for n, p in PR.items() if p.get('wd') in ids and n not in need]: del PR[n]
     with open(f, 'w', encoding='utf8', newline='') as h: json.dump(J, h, ensure_ascii=False, separators=(',', ':'))
     return n0 - len(PR)
@@ -149,7 +149,14 @@ def kit(folder, W, ID='wood', light=1.0, skip=()):
         for j, p in enumerate(P):
             g = Image.open(os.path.join(folder, '조각', p['그림'].replace('.webp', '.png'))).convert('RGBA'); im.alpha_composite(g, (p['밀기'][0] - X, p['밀기'][1] - Y)); im = im if light == 1 else Image.merge('RGBA', [c.point(lambda v: round(v * light)) for c in im.split()[:3]] + [im.getchannel('A')]); st.append([p['밀기'][0] - X if j else 0, P[j + 1]['밀기'][0] - X if j + 1 < len(P) else w, round(p['z'], 3)])
         g = o['그늘'] or {'밀기': [0, 0], '크기': [1, 1]}; sh = Image.open(os.path.join(folder, '그늘', g['그림'])).convert('RGBA') if '그림' in g else Image.new('RGBA', (1, 1)); n = f'{ID}_{code[base]:02d}{"가나다라마바".index(way)}'; k = WOOD.get(base, 'made'); late = int(way in LIKE and k in ('big', 'thin', 'dead', 'small', 'lean', 'bush')); pics += [(n, im, late), (n + 'sh', sh, late)]; lo = f'{ID}_{code[base]:02d}{"가나".index(LIKE[way])}' if late else None; feet = linked([q for p in P for q in p.get('막는자리들') or [p.get('막는자리')] if q])
-        b = dict(b='bush_' + n if k == 'bush' else n, c={'big': 'tree', 'thin': 'tree', 'dead': 'tree', 'small': 'tree', 'lean': 'tree', 'reed': 'bush'}.get(k, 'stone' if feet else 'deco'), s=[n, 0, 0, w, h, X, Y], t=round(-Y / (K * math.cos(0.5)), 2), ppm=K, jit=0, wd=ID, foot=feet, **({'st': st} if len(P) > 1 else {})); s = [n + 'sh', 0, 0, sh.width, sh.height, g['밀기'][0], g['밀기'][1]]; o.get('불') is not None and b.update(lts=[[0, round(0.3 - o['불'], 2), [7, 1.0, 255, 170, 90, 1.7, 0]]]); fade = {'fd': 1} if o.get('옅어짐') else {}
+        b = dict(b='bush_' + n if k == 'bush' else n, c={'big': 'tree', 'thin': 'tree', 'dead': 'tree', 'small': 'tree', 'lean': 'tree', 'reed': 'bush', 'thorn': 'bush', 'brush': 'bush', 'dry': 'bush'}.get(k, 'stone' if feet else 'deco'), s=[n, 0, 0, w, h, X, Y], t=round(-Y / (K * math.cos(0.5)), 2), ppm=K, jit=0, wd=ID, foot=feet, **({'st': st} if len(P) > 1 else {})); s = [n + 'sh', 0, 0, sh.width, sh.height, g['밀기'][0], g['밀기'][1]]; o.get('불') is not None and b.update(lts=[[0, round(0.3 - o['불'], 2), [7, 1.0, 255, 170, 90, 1.7, 0]]]); fade = {'fd': 1} if o.get('옅어짐') else {}
+        if '날개' in o:                      # the sails of a windmill turn: a picture of their own (one for every way it faces) round the axle, and their shadow on the ground; the client works out how far they have come
+            e = o['날개']; q = {}
+            for m, c, sub in (('sail', e, '조각'), ('sailsh', e['그늘'], '그늘')):
+                a_ = f'{ID}_{m}'
+                if a_ not in new: im_ = Image.open(os.path.join(folder, sub, c['그림'])).convert('RGBA'); pics.append((a_, im_, 0)); new[a_] = dict(b=a_, c='stone', s=[a_, 0, 0, im_.width, im_.height, 0, 0], t=0, ppm=K, jit=0, wd=ID)
+                q[m] = dict(of=a_, at=c['축 자리(점)'], m=c['눕히는 값'], ax=c['그림 속 축'])
+            b['sl'] = {**q['sail'], 'z': e['z'], 'sh': q['sailsh']}
         new[n + 'a'] = {**b, 'sh': s, **fade}; new[n + 'b'] = {**b, **fade}
         if fade: new[n + 'c'] = {**b, 'sh': s}; new[n + 'd'] = b
         for v in 'abcd':                     # and each a little smaller and a little larger: the same picture with other points a metre, so it costs no room
@@ -241,13 +248,15 @@ class Feet:                                  # four points a metre: where a foot
     def add(o, c): i0, j0, m = c; y0, x0 = max(0, j0), max(0, i0); s = o.a[y0:j0 + m.shape[0], x0:i0 + m.shape[1]]; s |= m[y0 - j0:y0 - j0 + s.shape[0], x0 - i0:x0 - i0 + s.shape[1]]
 
 
-def woods(T, seed, w, h, at, shut, water, keep, near, main, coast=None, ends=(), forks=(), road=None, walls=None, grove=None, olds=()):
+def woods(T, seed, w, h, at, shut, water, keep, near, main, coast=None, ends=(), forks=(), road=None, walls=None, grove=None, olds=(), field=None):
     """shut, water: a point a metre; keep: places that stay open (roads, clearings, towns); near(x, z) -> how dense the open land is grown (0..1); main: great roads, traders and bosses, before which no tree may stand. Returns [(name, thing, x, z)] and how thick the wood stands over every metre (0..1)
     coast: where the wind comes from the sea (a point every 8 m); ends: where a road ends in the open - something stands there; forks: a signpost each; road: metres to the edge of the nearest road; walls: what else shuts the land (water, cliffs, walls); grove: where the floor is that of a wood, every 8 m; olds: where a great old tree is to stand
     What is shut shows it: along its edge bushes and logs stand shoulder to shoulder, trees and rocks behind them. A wood one may enter has none of that.
     No foot stands in another; on open land a body passes between any two (PASS), and there are no more of them than a hunting ground bears (few in the fields, more in a wood)"""
     from island import rings
     import groundplan
+    # field: (which ground, every 8 m; what each is like: {'양', '큰', '작은', ... '뭉침', '빈곳'}): one hunting ground is not grown as the next (island/sites.json "결")
+    of_ = (lambda c: field[1][field[0][c[0] // 8, c[1] // 8]]) if field else (lambda c: {}); n3 = groundplan.S(0.48, 0.64, groundplan.noise(h, w, 78, 733, 2, at)) if field else None
     PASS = 3.0; r = np.random.default_rng(seed); out = []; open_ = ~shut & ~water; see = spread(open_, 34); see |= np.roll(see, 16, 0); see[:16] = True; n1 = groundplan.noise(h, w, 42, 731, 3, at); G = {}; seen = {}; same = Same(); alike = Same(); dark = np.zeros((h, w), bool); cover = np.zeros((h, w), np.float32); F = Feet(shut | (walls if walls is not None else water)); fails = {}
     def north(on, side):                     # how many metres up the screen the nearest of it lies, side metres to the left and right counted in
         a = spread(on, side) if side > 3 else on; d = np.full((h, w), 99, np.int16); c = np.full(w, 99, np.int16)
@@ -333,12 +342,17 @@ def woods(T, seed, w, h, at, shut, water, keep, near, main, coast=None, ends=(),
             if shut[c]: put('big', x, z, 7.4) if u < 0.42 else put('thin', x, z, 5) if u < 0.8 else put('dead', x, z, 7) if u < 0.88 else put('bush', x, z, 4.4) or put('stone', x, z, 4.4)
             else:
                 W_ = wood(*c); g = (0.28 if W_ else 0.105) * near[c[0] // 8, c[1] // 8] * (0.25 + 2.2 * max(0, n1[c] - 0.42) * 2)
-                if u < 0.07 * g: put('big', x, z, 8)
-                elif u < 0.12 * g: put('lean' if coast is not None and coast[c[0] // 8, c[1] // 8] and r.random() < 0.6 else 'small', x, z, 7)
-                elif u < 0.135 * g: put('dead', x, z, 8)
-                elif u < (0.165 if W_ else 0.18) * g: group('bush', x, z)
-                elif u < (0.18 if W_ else 0.215) * g: (road is None or road[c] > 3) and group('stone', x, z)
-                elif u < (0.192 if W_ else 0.222) * g: put('fallen' if r.random() < 0.25 else 'log', x, z, 8)
+                O = of_(c); m_ = O.get('뭉침', 0); g *= O.get('양', 1) * (1 - m_ + m_ * (0.16 + 2.3 * n3[c]) if O else 1); a_ = 0.0      # groves, and glades between them
+                for k_, s_ in (('큰', 0.07), ('작은', 0.05), ('죽은', 0.015), ('덤불', 0.03 if W_ else 0.045), ('돌', 0.015 if W_ else 0.035), ('통나무', 0.012 if W_ else 0.007)):
+                    a_ += s_ * O.get(k_, 1) * g
+                    if u >= a_: continue
+                    if k_ == '큰': put('big', x, z, 8)
+                    elif k_ == '작은': put('lean' if coast is not None and coast[c[0] // 8, c[1] // 8] and r.random() < 0.6 else 'small', x, z, 7)
+                    elif k_ == '죽은': put('dead', x, z, 8)
+                    elif k_ == '덤불': group('bush', x, z)
+                    elif k_ == '돌': (road is None or road[c] > 3) and group('stone', x, z)
+                    else: put('fallen' if r.random() < 0.25 else 'log', x, z, 8)
+                    break
     tb = [(x - at[0], z - at[1]) for n, t, x, z in out if t['k'] == 'big' and not shut[int(z - at[1]), int(x - at[0])]]
     for x, z in tb:                          # a thin tree only beside a thick one, where the land is wooded
         if near[int(z) // 8, int(x) // 8] >= 1.8 and r.random() < 0.5: t = r.random() * 6.28; put('thin', x + math.cos(t) * 6, z + math.sin(t) * 5, 4)
@@ -349,10 +363,12 @@ def woods(T, seed, w, h, at, shut, water, keep, near, main, coast=None, ends=(),
         for i in range(8, w - 9, 13):
             x, z = i + r.random() * 8, j + r.random() * 8; c = (int(z), int(x))
             if shut[c] or water[c] or keep[c] or not see[c]: continue
+            O = of_(c); FAR = O.get('빈곳', 21)
             if any((x - a) ** 2 + (z - b) ** 2 < FAR ** 2 for u in (-1, 0, 1) for v in (-1, 0, 1) for a, b in E.get((int(x // 30) + u, int(z // 30) + v), ())): continue
             u = r.random(); sea_ = coast is not None and coast[c[0] // 8, c[1] // 8]
-            if u < 0.34: ok = put('big', x, z, 8)
-            elif u < 0.62: ok = put('lean' if sea_ else 'small', x, z, 5)
+            t_ = 0.34 * min(1.5, O.get('큰', 1)); s_ = t_ + 0.28 * min(1.3, O.get('작은', 1))
+            if u < t_: ok = put('big', x, z, 8)
+            elif u < s_: ok = put('lean' if sea_ else 'small', x, z, 5)
             elif u < 0.86: ok = group('stone', x, z)
             else: ok = group('bush', x, z)
             for q in ('small', 'stone', 'dead', 'big', 'bush'): ok = ok or put(q, x, z, 6)
@@ -384,9 +400,9 @@ def litter(ART, W, ID='litter'):
                 for (dx, dy), s, col in (((4, 2), 0.20, 0), ((2, 1), 0.26, 0), ((0, 0), 1, c)): q = im[Y + dy:Y + dy + a.shape[0], X + dx:X + dx + a.shape[1]]; b = al * s; o = b + q[..., 3:] * (1 - b); q[..., :3] = np.where(o > 0, (col * b + q[..., :3] * q[..., 3:] * (1 - b)) / np.maximum(o, 1e-6), 0); q[..., 3:] = o
             im[..., 3] *= 255; ims.append((f'{ID}_{kind}{i}', Image.fromarray(im.clip(0, 255).round().astype(np.uint8)))); T.setdefault(kind, []).append(f'{ID}_{kind}{i}')
     own = {}; T['laid'] = {}
-    for m, folder in enumerate(('산적 숲 바닥 장식 2', '산적 야영지 1')):      # pictures laid on the floor: twigs, ferns, ash, straw, each with a place of its own
+    for m, folder in enumerate(('산적 숲 바닥 장식 2', '산적 야영지 1', '해안 바닥 1/바닥 장식')):      # pictures laid on the floor: twigs, ferns, ash, straw, each with a place of its own
         with open(os.path.join(ART, folder, '장식 자료.json'), encoding='utf8') as h: E = json.load(h)['얹는 그림']
-        for i, (k, q) in enumerate(E.items()): n = f'{ID}_laid{m}_{i}'; im = Image.open(os.path.join(ART, folder, '조각', q[0]['그림'])).convert('RGBA'); ims.append((n, im)); own[n] = q[0]['밀기']; T['laid'][k] = n; T.setdefault('floor' if m == 0 else 'of the camp', []).append(n)
+        for i, (k, q) in enumerate(E.items()): n = f'{ID}_laid{m}_{i}'; im = Image.open(os.path.join(ART, folder, '조각', q[0]['그림'])).convert('RGBA'); ims.append((n, im)); own[n] = q[0]['밀기']; T['laid'][k] = n; T.setdefault(('floor', 'of the camp', 'beach')[m], []).append(n)
     old = [n for n, p in J['props'].items() if p.get('wd') == ID]; p0 = J['props'][old[0]]['s'][0] if old else J['pages']; P = Image.new('RGBA', (1024, 2048)); x = y = hh = 0
     for n, im in sorted(ims, key=lambda q: -q[1].height):
         if x + im.width > 1024: x, y, hh = 0, y + hh + 2, 0
@@ -452,14 +468,15 @@ def reeds(T, seed, w, h, at, wet, stay, much):
     return out
 
 
-def scatter(T, weeds, L, seed, w, h, at, road, shut, water, wet, bare, thick, mud, town, ford):
+def scatter(T, weeds, L, seed, w, h, at, road, shut, water, wet, bare, thick, mud, town, ford, lush=None):
     """what lies about: tufts, small stones and dry stalks, thick beside the roads, at the foot of trees and rocks and in beds of their own, hardly any between. road: metres to the edge of the nearest road (less than nothing: on it); wet: metres into the water; bare: where nothing may lie; mud: wet earth. [(name, x, z)]"""
     import groundplan
     r = np.random.default_rng(seed); N = lambda m, k: groundplan.noise(h, w, m, k, 2, at); bed, gap = N(13, 921), N(8, 922); by = np.zeros((h, w), bool); out = []; open_ = spread(~shut & ~water, 12)
     for n, t, x, z in L:
         a, b = int(z - at[1]), int(x - at[0])
         if t['k'] != 'thin' and 3 < a < h - 4 and 3 < b < w - 4: by[a - 2:a + 4, b - 3:b + 4] = True
-    p = np.where(by, 0.75, 0.05 + 0.6 * groundplan.S(0.53, 0.68, bed)); side = (road > -0.2) & (road < 3.2); p = np.where(side, np.maximum(p, 0.22 + 0.55 * groundplan.S(0.42, 0.6, gap)), p); p = np.where(mud > 0.5, 0.35 * p + 0.1, p); p = np.where(town, p * 0.7, p); p[bare | (road < -0.4) | ~open_] = 0
+    more = (lush if lush is not None else np.zeros((h, w), np.float32)) * ~town; p = np.where(by, 0.75, 0.05 + 0.6 * groundplan.S(0.53, 0.68, bed) + more * (0.10 + 0.34 * groundplan.S(0.40, 0.58, bed)));      # lush: how much more lies on the open ground of this place (0..1)
+    side = (road > -0.2) & (road < 3.2); p = np.where(side, np.maximum(p, 0.22 + 0.55 * groundplan.S(0.42, 0.6, gap)), p); p = np.where(mud > 0.5, 0.35 * p + 0.1, p); p = np.where(town, p * 0.7, p); p[bare | (road < -0.4) | ~open_] = 0
     inn = (wet > 0.6) & (wet < 4); p = np.where(water, np.where(inn, 0.18, 0), p); p = np.where(ford > 0.35, 0.62, p); rock_ = side | (mud > 0.4); same = Same()
     def pick(L, x, z): q = [L[int(i)] for i in r.permutation(len(L))[:8]]; n = max(q, key=lambda n: min(1, same.off(n, x, z))); same.add(n, x, z); return n      # of eight the one whose like lies farthest away
     for j in range(0, h - 4, 3):
@@ -467,7 +484,7 @@ def scatter(T, weeds, L, seed, w, h, at, road, shut, water, wet, bare, thick, mu
             x, z = i + r.random() * 3, j + r.random() * 3; c = (int(z), int(x)); u = r.random()
             if u >= p[c]: continue
             v = r.random(); k = 'sunk' if water[c] and v < 0.8 else 'stones' if water[c] or ford[c] > 0.35 else 'stones' if v < (0.5 if rock_[c] else 0.16) else 'dark' if v > (0.35 if thick[c] > 0.3 else 0.8) else 'grass'
-            if not water[c] and not town[c] and road[c] > 0.5 and r.random() < (0.10 if by[c] or bed[c] > 0.6 else 0.02) and weeds: out.append((pick(weeds, x, z), round(float(x + at[0]), 2), round(float(z + at[1]), 2)))
+            if not water[c] and not town[c] and road[c] > 0.5 and r.random() < (0.10 if by[c] or bed[c] > 0.6 else 0.02) * (1 + 2.6 * more[c]) and weeds: out.append((pick(weeds, x, z), round(float(x + at[0]), 2), round(float(z + at[1]), 2)))
             n = pick(T[k], x, z); out.append((n, round(float(x + at[0]), 2), round(float(z + at[1]), 2)))
     return out
 
