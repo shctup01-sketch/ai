@@ -7,7 +7,10 @@ Made from the team's "full" set, brought down to the size of its "light" one (at
      mobs/<id>/<sheet>.webp    frames 0, 2, 4 ...   every device (the same pictures as "light")
      mobs/<id>/<sheet>b.webp   frames 1, 3, 5 ...   standing, walking and attacking only; the game asks for them on a computer (index.html: mobHalf)
 Both use the same boxes ("trim"). mobs.json gets the full set's frame counts and times and "ab": the sheets that have a b file.
-What belongs to the game (names, size, ranged ...) stays as it is."""
+What belongs to the game (names, size, ranged ...) stays as it is.
+
+On the new map the 128 monsters wear toned colours (light parts pressed down, shadows darker): there <monsters/final> is a folder with the same manifest.json and the "full" sheets of the 3D team's toned set
+("맞춘 색", kept outside the repository). Applying monsters/final itself on that branch would bring the old bright ones back."""
 import json, math, os, sys, glob
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image
