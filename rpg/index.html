@@ -3582,10 +3582,11 @@ const wRoll = m => dmgRoll(m, '');
 /* skills and people (online). A blow of a skill on another player is only told to the server (ph), which says whether it lands and what it takes (pa): nothing of theirs is counted down here and nobody falls here.
    pvFoe: may this one be struck as things stand · foesAt: whom a wide skill reaches - on a duelling ground everybody there who may be fought, elsewhere only the one named as the target, never a bystander; auto battle none · allAt: with the monsters
    pvSkill keeps the blows a moment and pvFlush sends them together, four to a message (the server takes no more), a message or two each quarter of a second. Only damage: no stun, frost, hold, slowing or pull */
-const PVS = { q: [], t: -9, sent: -9 }, pvFoe = e => !!e && !!e.live && !e.dead && !e.gone && !!LIV && LIV.on && !ptMate(e) && pvWhy(e) === '';
-const foesAt = (x, z, r) => { if (GHO || P.auto || !LIV || !LIV.on) return []; const T = P.target; return (DU.in ? others : T && T.kind === 'pc' ? [T] : []).filter(e => pvFoe(e) && Math.hypot(e.x - x, e.z - z) < r + e.r); };
+const PVS = { q: [], t: -9, sent: -9 }, pvFoe = e => !!e && !!e.live && !e.dead && !e.gone && !!LIV && LIV.on && !ptMate(e) && pvWhy(e) === '', PVR = 17.5;   /* PVR: as far as a blow on a person goes (the server: 18) */
+const pvNear = e => Math.hypot(e.x - P.x, e.z - P.z) <= PVR;
+const foesAt = (x, z, r) => { if (GHO || P.auto || !LIV || !LIV.on) return []; const T = P.target; return (DU.in ? others : T && T.kind === 'pc' ? [T] : []).filter(e => pvFoe(e) && pvNear(e) && Math.hypot(e.x - x, e.z - z) < r + e.r); };
 const allAt = (x, z, r) => { const L = foesAt(x, z, r); return L.length ? alive(x, z, r).concat(L) : alive(x, z, r); };
-function pvSkill(m, r) { if (!P.dead && pvFoe(m)) PVS.q.push([m, Math.max(1, Math.round(r.v)), r.crit ? 1 : 0, clock]); }
+function pvSkill(m, r) { if (!P.dead && pvFoe(m) && pvNear(m)) PVS.q.push([m, Math.max(1, Math.round(r.v)), r.crit ? 1 : 0, clock]); }
 function pvFlush() { if (!PVS.q.length || clock - PVS.t < 0.25) return; PVS.t = clock; const q = P.dead ? [] : PVS.q.filter(b => clock - b[3] < 2 && pvFoe(b[0])); PVS.q = q;
   for (let n = 0; n < 2 && q.length; n++) { PVS.sent = clock; livSend({ t: 'ph', L: q.splice(0, 4).map(b => { b[0].pvK = b[2] ? 'crit' : 'skill'; return [b[0].id, b[1]]; }) }); } }
 /* a skill aimed at one person: said beforehand when they may not be fought, so that no mana is lost */
@@ -3726,7 +3727,7 @@ function castSk0(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) re
   if (st.t > 0 || sbOn('m_stop') || P.dash) return false; if (heavy()) return false; const mp = skMp(s); if (P.mp < mp) { log('MP가 부족합니다.'); return false; }
   let T = P.target && !P.target.dead ? P.target : null; const pay = () => { P.mp -= mp; st.t = s.cd; P.cool = Math.max(P.cool, 0.45); };
   if (T && T.kind === 'pc') { if (id === 'a_mark') { toast('사람에게는 쓸 수 없는 스킬입니다'); return false; } if (PVAIM.has(id) && pvBar1(T)) return false; }
-  const needT = r => { if (!T) T = P.target = aimMob(); if (!T || Math.hypot(T.x - P.x, T.z - P.z) > r) { if (T && r < 3) { P.target = T; P.wantSkill = id; P.engage = true; P.goal = null; return null; } log('대상이 없습니다.'); return null; } P.target = T; P.dir = dirOf(T.x - P.x, T.z - P.z); return T; };
+  const needT = r => { if (!T) T = P.target = aimMob(); if (T && T.kind === 'pc' && r > PVR) { r = PVR; if (!pvNear(T)) { toast(PVNO.far); return null; } } if (!T || Math.hypot(T.x - P.x, T.z - P.z) > r) { if (T && r < 3) { P.target = T; P.wantSkill = id; P.engage = true; P.goal = null; return null; } log('대상이 없습니다.'); return null; } P.target = T; P.dir = dirOf(T.x - P.x, T.z - P.z); return T; };
   const swing = (a) => { P.anim = a || 'atk'; P.t = 0; P.done = { 4: 1, 2: 1, 5: 1 }; P.swing = id; };
   if (s.job === 'd') return castNat(id, s, st, pay, swing);
   switch (id) {
@@ -4134,7 +4135,7 @@ function updatePlayer(dt) {
       if (s.sb ? P.sb[e] > 0 : !T || ZN.safe) continue;   /* a buff is cast again whenever it has run out, anywhere; an attack only at a target in reach and never in a town */ if (NET && !/^s[123]$/.test(e)) continue;
       AUTOQ = 1; try { if (/^s[123]$/.test(e)) useSkill(e); else castSk(e); } finally { AUTOQ = 0; } if (SK[e].t > 0 || P.wantSkill || P.anim === 'skill') break; } }
   // auto battle: pick targets, fire skills, drink when low
-  if (P.auto && DU.in && P.target && P.target.kind === 'pc') { P.target = null; P.engage = false; }   /* auto battle never strikes a person in a duel */
+  if (P.auto && P.target && P.target.kind === 'pc' && (DU.in || !pvFoe(P.target))) { P.target = null; P.engage = false; P.wantSkill = null; }   /* auto battle never strikes a person in a duel, nor waits on one who may not be fought */
   if (P.auto && !P.dead && (!P.goal || P.roam) && !P.pick && P.anim !== 'pick') {
     if (P.target && !P.target.dead && !P.engage && !P.dash) P.engage = true;   // a move, a dash (blink, roll) or a hand-picked target dropped the engagement: auto battle takes the target up again instead of standing still
     /* between fights auto battle bends for Ruen lying within 9 m (items stay a hand job: the Z button / clicking them). The golden fox, when out, fetches it instead */
@@ -7846,14 +7847,16 @@ function livConnect() {
 const PVCOL = ['', '#c98bff', '#ff5a4a'], PKN = ['평범', '보라', '카오틱'], PV = { al: 0, pk: 0, pu: 0, on: 0, ml: 16, sel: null, ctrl: false, bar: null };
 const PVNO = { line: '대련장 안에 있는 모험가끼리만 겨룰 수 있습니다', safe: '마을과 안전지대에서는 싸울 수 없습니다', low: 'Lv{ml}부터 다른 모험가와 싸울 수 있습니다', guard: 'Lv{ml} 미만의 모험가는 보호받고 있습니다', guild: '같은 혈맹원은 공격할 수 없습니다', party: '같은 파티원은 공격할 수 없습니다', far: '너무 멉니다', wall: '사이가 가로막혀 있습니다', off: '지금은 모험가끼리 싸울 수 없습니다' };
 function pvCan() { return !!(LIV && LIV.on) && (!!DU.in || !!PV.on && !ZN.safe); }   /* a duelling ground is open even where the server has fighting turned off */
+/* a spot in a town or on safe ground: the same map the server asks */
+function pvSafe(x, z) { if (!WORLD || inOld(x, z, 0)) { const [a, b] = T2(x, z), o = ZONES.find(o => o.t(a, b)); return !!(o && o.safe); } const o = wZone(x, z); return !!o && (o.k === 1 || o.k === 2); }
 /* why this one may not be struck, as far as can be told here ('': may): on a town's duelling ground neither level counts */
-function pvWhy(e) { const A = duelAt(e.x, e.z); if (A && A === DU.in) return ''; if (A || DU.in) return 'line'; return !PV.on ? 'off' : !pvCan() ? 'safe' : (S.lv | 0) < PV.ml ? 'low' : (e.lv | 0) < PV.ml ? 'guard' : ''; }
+function pvWhy(e) { const A = duelAt(e.x, e.z); if (A && A === DU.in) return ''; if (A || DU.in) return 'line'; return !PV.on ? 'off' : !pvCan() || pvSafe(e.x, e.z) ? 'safe' : (S.lv | 0) < PV.ml ? 'low' : (e.lv | 0) < PV.ml ? 'guard' : ''; }
 function pvAl(m) { const was = PV.pk; PV.al = m.v | 0; PV.pk = m.pk | 0; PV.pu = m.pu ? clock + m.pu : 0; PV.on = m.on ? 1 : 0; PV.ml = m.ml || 16; const d = $('alDf'); if (d) { d.style.display = ''; $('alT').textContent = PV.al; $('alT').style.color = PV.pk ? PVCOL[PV.pk] : PV.al > 0 ? '#9fd0ff' : ''; $('alN').textContent = PV.pk === 1 ? '보라' : PV.pk === 2 ? '카오틱' : '성향'; }
   if (PV.pk !== was) log(PV.pk === 1 ? '먼저 공격해 이름이 보라색이 되었습니다. 그동안은 누구든 죄 없이 반격할 수 있습니다.' : PV.pk === 2 ? '성향이 카오틱이 되었습니다. 누구든 죄 없이 공격할 수 있고, 쓰러지면 경험치를 더 많이 잃고 물건을 반드시 떨어뜨립니다.' : was === 2 ? '성향이 회복되어 카오틱에서 벗어났습니다.' : '보라색 이름이 풀렸습니다.'); }
-function pvBlow(m, mult, kind) { if (m.dead || m.gone || !LIV || !LIV.on || kind === 'skill' && !pvFoe(m)) return; const sk = mult >= 2 ? 's1' : mult > 1 ? 's2' : '', r = dmgRoll(m, sk); m.hitT = 0.35; m.pvK = r.crit ? 'crit' : kind === 'skill' ? 'skill' : 'hit'; livSend({ t: 'ph', L: [[m.id, r.v]] }); }
+function pvBlow(m, mult, kind) { if (m.dead || m.gone || !LIV || !LIV.on || kind === 'skill' && !pvFoe(m)) return; const sk = mult >= 2 ? 's1' : mult > 1 ? 's2' : '', r = dmgRoll(m, sk); m.hitT = 0.35; m.pvK = r.crit ? 'crit' : kind === 'skill' ? 'skill' : 'hit'; if (kind === 'skill') PVS.sent = clock; livSend({ t: 'ph', L: [[m.id, r.v]] }); }
 function pvDealt(m) { const e = LIV.ents.get(m.id); if (!e) return; if (m.m > 0) { e.max = m.m; e.hp = Math.min(m.m, m.h); if (m.h <= 0 && DU.in) setTimeout(() => { if (e.hp <= 0) { e.hp = e.max; if (PV.sel === e) pvBar(e); } }, 3000); /* the beaten one stands up whole again */ } addNum(e, m.v, m.v > 0 ? e.pvK || 'hit' : 'miss'); if (PV.sel === e) pvBar(e); }
 function pvTaken(m) { if (P.dead) return; const e = LIV.ents.get(m.id); if (!(m.v > 0)) { addNum(P, 0, 'miss'); return; } hurtPlayer(m.v, null); if (e && clock - (PV.hitT || 0) > 6) log(`${e.name}의 공격을 받고 있습니다!`); PV.hitT = clock; if (P.auto && !P.dead && au('pvp') !== 'go') { if (au('pvp') === 'home' && !ZN.safe && have('tp_home') > 0) auHome('다른 모험가의 공격을 받아 마을로 귀환합니다.'); else auStop('다른 모험가의 공격을 받아 자동 사냥을 멈춥니다.'); } }
-function pvNo(m) { if (m.c === 'down' || clock - PVS.sent < 1 && /^(line|none|safe)$/.test(m.c)) return;   /* a skill that was under way as they left or fell: nothing happens and they stay named */ const t = PVNO[m.c]; if (t) toast(t.replace('{ml}', PV.ml)); if (P.target && P.target.kind === 'pc' && P.target.id === m.id && m.c !== 'far' && m.c !== 'wall') { P.target = null; P.engage = false; } }
+function pvNo(m) { if (m.c === 'down' || clock - PVS.sent < 1 && /^(line|none|safe|far)$/.test(m.c)) return;   /* a skill that was under way as they left or fell: nothing happens and they stay named */ const t = PVNO[m.c]; if (t) toast(t.replace('{ml}', PV.ml)); if (P.target && P.target.kind === 'pc' && P.target.id === m.id && m.c !== 'far' && m.c !== 'wall') { P.target = null; P.engage = false; } }
 function pvFell(m) { log(m.f === 2 ? `대련: ${m.k}이(가) ${m.v}을(를) 이겼습니다.` : m.f ? `${m.k}이(가) ${m.v}을(를) 쓰러뜨렸습니다.` : `${m.k}이(가) 죄 없는 ${m.v}을(를) 쓰러뜨렸습니다.`); }
 function pvLost(m) { const L = []; if (m.exp > 0) L.push(`경험치 ${fmt(m.exp)}`); if (m.id && IT[m.id]) L.push(`${IT[m.id].n}${m.n > 1 ? ' ' + m.n + '개' : ''}`); if (L.length) log(`쓰러지면서 ${L.join(', ')}을(를) 잃었습니다.${m.id && !(PV.al < 0) ? ' (성향이 최대가 되면 물건을 떨어뜨리지 않습니다)' : ''}`); save(); }
 // the small bar for a player one tapped: who they are, and the button that names them as the target

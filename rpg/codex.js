@@ -201,7 +201,7 @@ const matRow = ([m, n]) => `<button class="cx-dr" data-a="cxgo_craft_m:${m}"><sp
    재료마다 가장 낮은 레벨의 몬스터를 찾고, 그중 가장 높은 것이 속한 구간 (그 구간에 가야 재료가 다 모인다) */
 const CRB = {}; for (const id of 'sw_kobold bw_harpy st_crystal ar_web ar_wolf ar_chain nk_tooth rg_hunter er_sap ar_fur'.split(' ')) CRB[id] = 'Lv 15~25';
 for (const id of 'rg_guard ar_steel hm_steel gl_steel bt_steel sd_steel bw_orc ar_ranger ck_ranger sh_ranger st_silver ar_shroud rg_mana ar_bear bl_bear gl_bear bl_warrior sw_orc ax_orc st_orc'.split(' ')) CRB[id] = 'Lv 30~40';
-function crBand(id) { if (CRB[id] !== undefined) return CRB[id]; let lv = 0; for (const m in crRaw(id, 1, { m: {}, fee: 0 }).m) { const src = IDX[m]; if (src && src.length) lv = Math.max(lv, MT[src[0].k].lv || 1); }
+function crBand(id) { if (CRB[id] !== undefined) return CRB[id]; let lv = 0; for (const m in crRaw(id, 1, { m: {}, fee: 0 }).m) { const src = IDX[m]; if (src && src.length) lv = Math.max(lv, MT[src[0].k].lv || 1); else if (!canGet(m)) return CRB[id] = ''; }
   return CRB[id] = !lv ? '' : lv > 60 ? 'Lv 61 이상' : `Lv ${Math.floor((lv - 1) / 10) * 10 + 1}~${Math.floor((lv - 1) / 10) * 10 + 10}`; }
 function craftDet(id) { const it = IT[id], W2 = RC[id], raw = crRaw(id, 1, { m: {}, fee: 0 }), deep = W2[0].slice(4).some(([m]) => isMid(m));
   return `<div class="cx-ihd">${big(id)}<div><b>${esc(it.n)}</b><span>${CRK[crCat(id)]} · 제작${crBand(id) ? ' · ' + crBand(id) : ''}</span></div></div>
@@ -236,7 +236,7 @@ function storyDet(i) { const c = CH[i], w = W(), mobs = [], seen = new Set();
   mobs.sort((a, b) => MT[a].lv - MT[b].lv);
   return `<div class="cx-art"><img src="${art('c' + (i + 1))}" alt=""><div><small>권장 레벨 ${c.lv}</small><b>${esc(c.t)}</b></div></div>${c.p.map(t => `<p class="cx-lore">${esc(t)}</p>`).join('')}
     <h5>지역</h5><div class="cx-chips">${c.town.map(t => `<span class="tw">마을 · ${esc(t)}</span>`).join('')}${c.z.map(t => `<span>${esc(t)}</span>`).join('')}${(c.dg || []).map(t => `<span class="dg">던전 · ${esc(t)}</span>`).join('')}</div>
-    <h5>우두머리</h5><div class="cx-bossr">${c.boss.filter(k => MT[k]).map(k => `<button class="cx-bc" data-a="cxgo_boss_${k}">${mimg(k, 'cx-bimg')}<b>${esc(MT[k].name)}</b><i>Lv${MT[k].lv} · ${esc(FLOOR[k])}</i></button>`).join('')}</div>
+    ${c.boss.some(k => BOSSES.includes(k)) ? `<h5>우두머리</h5><div class="cx-bossr">${c.boss.filter(k => BOSSES.includes(k)).map(k => `<button class="cx-bc" data-a="cxgo_boss_${k}">${mimg(k, 'cx-bimg')}<b>${esc(MT[k].name)}</b><i>Lv${MT[k].lv} · ${esc(FLOOR[k])}</i></button>`).join('')}</div>` : ''}
     ${mobs.length ? `<h5>만나는 몬스터 <small>${mobs.length}종</small></h5><div class="cx-mobs">${mobs.map(k => `<button data-a="cxgo_mob_${k}" title="${esc(MT[k].name)}">${mimg(k, 'cx-th', 'port')}<i>${esc(MT[k].name)}</i></button>`).join('')}</div>` : ''}${i === 0 ? ptRule() + PVRULE() : ''}`; }
 
 window.cdxHtml = function () { if (!MON) build(); const t = CX.tab, q = CX.q;
@@ -246,7 +246,7 @@ window.cdxHtml = function () { if (!MON) build(); const t = CX.tab, q = CX.q;
   else if (t === 'mob') { const c = CX.cat.mob, L = MON.filter(k => c === 'all' || (c === 'dg') === zonesOf(k).some(z => z.dg)); if (!L.includes(CX.sel.mob)) CX.sel.mob = L[0];
     bar = `<div class="cx-cats">${[['all', '전체'], ['fd', '필드'], ['dg', '던전']].map(([k, n]) => `<button class="${c === k ? 'on' : ''}" data-a="cxc_${k}">${n}</button>`).join('')}</div>${search('몬스터 이름')}`;
     list = L.map(k => mobCard(k, k === CX.sel.mob)).join(''); det = CX.sel.mob ? mobDet(CX.sel.mob) : ''; }
-  else if (t === 'boss') { if (!BOSSES.includes(CX.sel.boss)) CX.sel.boss = BOSSES[0]; list = BOSSES.map(k => `<button class="cx-card cx-bcard${k === CX.sel.boss ? ' on' : ''}" data-a="cxs_${k}">${mimg(k, 'cx-th', 'port')}<span><b>${esc(MT[k].name)}</b><i>${lvTag(MT[k])}${esc(FLOOR[k])}</i></span></button>`).join(''); det = mobDet(CX.sel.boss, 1); }
+  else if (t === 'boss') { if (!BOSSES.includes(CX.sel.boss)) CX.sel.boss = BOSSES[0]; list = BOSSES.map(k => `<button class="cx-card cx-bcard${k === CX.sel.boss ? ' on' : ''}" data-a="cxs_${k}">${mimg(k, 'cx-th', 'port')}<span><b>${esc(MT[k].name)}</b><i>${lvTag(MT[k])}${esc(FLOOR[k])}</i></span></button>`).join(''); det = CX.sel.boss ? mobDet(CX.sel.boss, 1) : '<p class="hint">아직 열린 우두머리가 없습니다.</p>'; }
   else if (t === 'item') { const c = CX.cat.item, L = items().filter(id => c === 'all' || itCat(id, IT[id]) === c); if (!L.includes(CX.sel.item)) CX.sel.item = L[0];
     bar = `<div class="cx-cats">${Object.entries(ITK).map(([k, n]) => `<button class="${c === k ? 'on' : ''}" data-a="cxc_${k}">${n}</button>`).join('')}</div>${search('아이템 이름')}`;
     list = L.map(id => `<button class="cx-card cx-it${id === CX.sel.item ? ' on' : ''}" data-a="cxs_${id}" data-n="${esc(IT[id].n)}"><span class="cx-di">${lzI(id)}</span><span><b>${esc(IT[id].n)}</b><i>${esc(ITK[itCat(id, IT[id])])}${IDX[id] ? ` · 드롭 ${IDX[id].length}종` : ''}</i></span></button>`).join(''); det = CX.sel.item ? itemDet(CX.sel.item) : ''; }
