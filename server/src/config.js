@@ -9,7 +9,7 @@ const str = (k, d) => process.env[k] || d;
 module.exports = {
   PORT: num('PORT', 8080),
   HOST: str('HOST', '0.0.0.0'),
-  MAX_PLAYERS: num('MAX_PLAYERS', 40),          // what the control room shows as the limit while its own (시험 운영) is not set
+  MAX_PLAYERS: num('MAX_PLAYERS', 40),          // players in the world at once (live.js limit): this or the control room's own limit (시험 운영), whichever is smaller; 0: no limit
   // a level (e.g. 51) closes the grounds, dungeon floors and bosses of that level and above, and the towns inside them. 0 (the default) leaves everything open.
   ZONE_LOCK_LV: num('ZONE_LOCK_LV', 0),
   DATA_DIR: path.resolve(str('DATA_DIR', path.join(__dirname, '..', 'data'))),

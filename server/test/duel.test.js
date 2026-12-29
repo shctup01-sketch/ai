@@ -21,7 +21,7 @@ const kept = (W, p, was) => { assert.deepEqual(W.data(p), was, p.nm + ': the sav
 test('inside, any two may strike each other: any level, one guild; no name turns purple', () => {
   const W = world(), a = W.add('가', 1, IN), b = W.add('나', 60, IN2), c = W.add('다', 5, [-35, -33]); W.live.gidOf = () => 7;
   assert.equal(W.hit(a, b), undefined); assert.equal(b.hpE, 460); assert.equal(last(b, 'ph').v, 40); W.hit(b, a); assert.equal(a.hpE, 460); W.hit(c, b); W.hit(b, c); assert.equal(b.hpE, 420); assert.equal(c.hpE, 460, 'three at once');
-  for (const p of [a, b, c]) { assert.equal(p.pk | 0, 0); assert.ok(!p.atkBy, 'nothing is remembered'); } assert.equal(W.live.pur.size, 0);
+  for (const p of [a, b, c]) { assert.equal(p.pk | 0, 0); } assert.equal(W.live.fights.M.size, 0, 'nothing is remembered'); assert.equal(W.live.pur.size, 0);
 });
 
 test('one of a party is never struck', () => {
@@ -102,6 +102,14 @@ test('the line drops while one lies there: nothing is lost then or on coming bac
   const W = world(), a = W.add('가', 30, IN), b = W.add('나', 30, [-30, -30], { cid: 'cx' }), was = W.data(b), t = now(); b.hpE = 5; W.hit(a, b, 40, t); W.live.leave(b); const lp = W.live.lastPos.get('cx'); assert.equal(W.live.duel.at(lp[0] / 100, lp[1] / 100), null, 'kept outside'); assert.ok(!W.R.ps.has(b.id));
   for (const p of [[-30, -30], [lp[0] / 100, lp[1] / 100]]) { const c = W.add('나', 30, p, { cid: 'cx' }); c.hpE = null; W.mv(c, p, { f: 1, h: 0 }); assert.ok(c.du, 'it still lies there on its own screen: up again in three seconds'); kept(W, c, was); W.live.leave(c); }
   assert.equal(a.pk | 0, 0); W.live.leave(a); assert.ok(!W.R.ps.size);
+});
+
+test('felled by a blow still on its way to their screen: in a duel that is a fall of the duel, in the field a kill', () => {
+  const W = world(), a = W.add('가', 30, IN), b = W.add('나', 30, IN2), t = now(), was = W.data(b), wa = W.data(a); W.hit(a, b, 40, t); W.mv(b, IN2, { h: 30, b: 0 });   /* its screen shows 30 left and has not heard of the 40 */
+  assert.equal(b.down, 1); assert.equal(last(b, 'du').k, 'down'); assert.equal(last(a, 'pk').f, 2); kept(W, b, was); kept(W, a, wa); assert.equal(a.al, 0); assert.equal(a.pk | 0, 0);
+  const V = world(), c = V.add('다', 30, FIELD), d = V.add('라', 30, [-93, 55.44]); V.hit(c, d, 40, now()); V.mv(d, [-93, 55.44], { h: 30, b: 0 }); assert.equal(d.down, 1); assert.ok(!last(d, 'du')); assert.equal(last(c, 'pk').f, 0); assert.equal(c.al, -3000); assert.ok(V.data(d).exp < 1000);
+  /* up again, with all it was told of behind it: full, and struck as anybody */
+  W.tick(now() + 3.1); const u = last(b, 'du'); assert.equal(u.k, 'up'); W.live.onMsg(b, JSON.stringify({ t: 'mv', x: u.x, z: u.z, d: 0, a: 0, f: 0, h: 500, hm: 500, b: 40 }), false); assert.equal(b.down, 0); assert.equal(b.hpE, 500);
 });
 
 test('no healing across the line; inside it helps as anywhere', () => {

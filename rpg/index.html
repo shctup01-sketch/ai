@@ -2445,10 +2445,10 @@ function gdHtml() { if (ONL) gdSync(); const g = S.gd;
     if (g.own && ONL && (g.app || []).length) h += `<div class="gd-app"><small>가입 신청 ${g.app.length}명</small>${g.app.map((o, i) => `<div class="row"><span><b>${esc(o.n)}</b> · ${CLS[o.c] ? CLS[o.c].name : ''} · Lv${o.lv}</span><button class="btn pri" data-a="gapy_${i}">승인</button><button class="btn" data-a="gapn_${i}">거절</button></div>`).join('')}</div>`;
     if (g.own && !ONL) h += `<div class="row gd-rec"><span class="sm">모집 공고 10,000 루엔 — 새 혈맹원 1~2명이 들어와요 (최대 ${P0.mem}명)</span><button class="btn pri${S.gold >= 10000 && g.mem.length + 1 < P0.mem ? '' : ' off'}" data-a="grec">모집 공고</button></div>`; }
   else if (tab === 'wh') { const B = bagItems().filter(o => o.id[0] === 'b' || o.id.startsWith('c_')), W = g.wh, N = gdWhN();
-    h += `<div class="gd-wh"><section><header><b>내 가방</b><span>눌러서 맡기기</span></header><div class="gd-grid">${B.map(o => `<button class="cell" data-a="gput_${o.id}" title="${esc(o.name)}">${o.icon}${o.n > 1 ? `<i>${fmt(o.n)}</i>` : ''}${o.en ? `<em>+${o.en}</em>` : ''}</button>`).join('')}</div></section>
+    h += `<div class="gd-wh"><section><header><b>내 가방</b><span>눌러서 맡기기</span></header><div class="gd-grid">${B.map(o => { const no = ONL && !gdMay(o.id.startsWith('c_') ? o.id.slice(2) : (S.bag[+o.id.slice(1)] || {}).id); return `<button class="cell${no ? ' gd-nm' : ''}" data-a="gput_${o.id}" title="${esc(o.name)}${no ? ' · 넘길 수 없는 물건이라 맡길 수 없어요' : ''}">${o.icon}${o.n > 1 ? `<i>${fmt(o.n)}</i>` : ''}${o.en ? `<em>+${o.en}</em>` : ''}</button>`; }).join('')}</div></section>
       <section><header><b>혈맹 창고</b><span>${W.length} / ${N}칸 · ${ONL && !g.own ? '내가 맡긴 것만 꺼낼 수 있어요' : '눌러서 꺼내기'}</span></header><div class="gd-grid">${W.map((o, i) => `<button class="cell${ONL && !g.own && !o.mine ? ' gd-nm' : ''}" data-a="gget_${i}" title="${esc(iname(o))}">${iIcon(o.id)}${(o.n || 1) > 1 ? `<i>${fmt(o.n)}</i>` : ''}${!IT[o.id].st && o.en ? `<em>+${o.en}</em>` : ''}</button>`).join('')}${Array.from({ length: Math.max(0, N - W.length) }, () => '<span class="cell e"></span>').join('')}</div></section></div><p class="sm">혈맹 창고는 무게에 들어가지 않아요. 쌓이는 물건은 한 번에 전부 옮겨져요.</p>`; }
   else { h += `<div class="list">${GSHOP.map(([id, n, c, lv], i) => { const ok = g.lv >= lv; return `<div class="item">${iIcon(id)}<div><b>${IT[id].n}${n > 1 ? ' ×' + n : ''}</b>${ok ? IT[id].d || '' : `혈맹 Lv${lv}부터`}</div><button class="btn${ok && g.pt >= c ? '' : ' off'}" data-a="gbuy_${i}">기여도 ${fmt(c)}</button></div>`; }).join('')}</div>`; }
-  if (GD.cf) h += `<div class="gd-cf"><div><b>${g.own ? '혈맹 해산' : '혈맹 탈퇴'}</b><p>${g.own ? `혈맹 「${esc(g.n)}」을(를) 해산할까요? 혈맹 창고의 물건은 가방에 들어가는 만큼 돌아오고, 들어가지 못한 물건은 사라져요.` : `혈맹 「${esc(g.n)}」에서 탈퇴할까요? 쌓인 기여도는 사라지고, 혈맹 창고에 맡긴 물건은 가방에 들어가는 만큼 돌려받아요.`}</p><div class="row"><button class="btn" data-a="gleavex">취소</button><button class="btn pri" data-a="gleave">${g.own ? '해산' : '탈퇴'}</button></div></div></div>`;
+  if (GD.cf) h += `<div class="gd-cf"><div><b>${g.own ? '혈맹 해산' : '혈맹 탈퇴'}</b><p>${g.own ? `혈맹 「${esc(g.n)}」을(를) 해산할까요? 혈맹 창고의 물건은 가방에 들어가는 만큼 돌아오고, 들어가지 못한 물건은 사라져요.${ONL ? ' 넘길 수 없는 물건은 맡긴 사람에게 돌아가요.' : ''}` : `혈맹 「${esc(g.n)}」에서 탈퇴할까요? 쌓인 기여도는 사라지고, 혈맹 창고에 맡긴 물건은 가방에 들어가는 만큼 돌려받아요.${ONL ? ' 넘길 수 없는 물건은 맡긴 사람에게 돌아가요.' : ''}`}</p><div class="row"><button class="btn" data-a="gleavex">취소</button><button class="btn pri" data-a="gleave">${g.own ? '해산' : '탈퇴'}</button></div></div></div>`;
   return h + `</div><button class="x" data-a="close" aria-label="닫기">✕</button>`; }
 // online: the guild is the server's (shared with the other members on the realm); S.gd is the server's view of it
 const GDS = { L: [], t: 0, busy: 0, ap: 0 };   /* ap: the guild I asked to join (waiting for its lord) */
@@ -2456,7 +2456,8 @@ function gdSync(force) { if (!ONL || GDS.busy || (!force && Date.now() - GDS.t <
   const first = !GDS.t; svOp('gls', {}).then(x => { GDS.busy = 0; if (!x.r) return; GDS.t = Date.now(); const was = JSON.stringify([S.gd || null, GDS.L, GDS.ap]); GDS.L = x.r.L; S.gd = x.r.gd; GDS.ap = x.r.ap || 0;
     if (dlgKind === 'guild' && $('modal').classList.contains('on') && (force || first || JSON.stringify([S.gd || null, GDS.L, GDS.ap]) !== was)) openDlg('guild'); }); }
 if (ONL) setTimeout(() => gdSync(1), 4000);
-const GDERR = { lv: `Lv${GLV}부터 혈맹을 만들 수 있어요`, name_taken: '이미 있는 혈맹 이름이에요', bad_name: '혈맹 이름은 한글·영문·숫자 2~10자예요', guild_full: '혈맹원이 가득 찼어요', gone: '이미 사라졌거나 바뀌었어요', done: '오늘은 이미 출석했어요', don_max: '오늘은 더 기부할 수 없어요 (하루 100만 루엔)', wh_full: '혈맹 창고가 가득 찼습니다', pt: '기여도가 부족합니다', glv: '혈맹 레벨이 부족해요', lord: '군주만 할 수 있어요', in_guild: '이미 혈맹에 들어 있어요', no_guild: '혈맹에 들어 있지 않아요', g_wait: '혈맹을 떠난 뒤 하루가 지나야 다시 가입을 신청할 수 있어요', wh_own: '군주가 아니면 자기가 맡긴 물건만 꺼낼 수 있어요' };
+const gdMay = id => { const it = IT[id]; return !!it && (sellP(it) > 0 || it.pr > 0 || it.k === 'mat'); };   // what the guild's warehouse takes in: the server's own rule (tradable, server/src/market.js)
+const GDERR = { lv: `Lv${GLV}부터 혈맹을 만들 수 있어요`, name_taken: '이미 있는 혈맹 이름이에요', bad_name: '혈맹 이름은 한글·영문·숫자 2~10자예요', guild_full: '혈맹원이 가득 찼어요', gone: '이미 사라졌거나 바뀌었어요', done: '오늘은 이미 출석했어요', don_max: '오늘은 더 기부할 수 없어요 (하루 100만 루엔)', wh_full: '혈맹 창고가 가득 찼습니다', pt: '기여도가 부족합니다', glv: '혈맹 레벨이 부족해요', lord: '군주만 할 수 있어요', in_guild: '이미 혈맹에 들어 있어요', no_guild: '혈맹에 들어 있지 않아요', g_wait: '혈맹을 떠난 뒤 하루가 지나야 다시 가입을 신청할 수 있어요', wh_own: '군주가 아니면 자기가 맡긴 물건만 꺼낼 수 있어요', no_trade: '이 물건은 남에게 넘길 수 없어서 혈맹 창고에 맡길 수 없어요', wh_bind: '이 물건은 맡긴 사람만 꺼낼 수 있어요' };
 function gdOnl(k) { const g = S.gd, go = (op, a, ok) => svOp(op, a).then(x => { if (x.err) { toast(GDERR[x.err] || SVERR[x.err] || '서버가 거절했어요'); GDS.t = 0; gdSync(1); return; } if ('gd' in x.r) S.gd = x.r.gd; if (ok) ok(x.r); openDlg('guild'); });
   if (k === 'gmake') { const v = (($('gdName') || {}).value || '').trim(); if (S.lv < GLV) return toast(GDERR.lv); if (S.gold < GCOST) return toast('루엔이 부족합니다'); if (!/^[가-힣A-Za-z0-9]{2,10}$/.test(v)) return toast(GDERR.bad_name);
     return go('gmake', { n: v, cr: GD.mk.cr }, () => { GD.tab = 'info'; log(`혈맹 「${v}」을(를) 창설했습니다. 이제 군주입니다.`); toast('혈맹 창설!'); SND.ui('open'); }); }
@@ -3031,7 +3032,7 @@ const SKD = {
     { id: 'k_shove', mpx: 2, lv: 5, n: '실드 쇼브', k: '제어', mp0: 20, cd: 12, go: 1, d: '무기 대미지 + 1d6, 1.5초 기절 (방패 필요)' },
     { id: 's2', mpx: 3, lv: 10, n: '체인 바인드', k: '제어', mp0: 45, cd: 12, ic: 'skill_k_chain', d: '10m 안의 대상에게 갈고리 사슬을 던져 눈앞까지 끌어당긴다. 무기 대미지 + 1d10, 끌려온 적은 3초간 이동 불가 (우두머리는 끌려오지 않고 잠깐만 묶인다)' },
     { id: 's3', mpx: 3, lv: 15, n: '워 크라이', k: '강화', mp0: 40, cd: 20, ic: 'skill_warcry', sb: 10, d: '10초간 명중 +5, 추가 대미지 +5' },
-    { id: 'k_taunt', mpx: 1, lv: 20, n: '타운트', k: '제어', mp0: 15, cd: 8, d: '반경 6m 몬스터가 6초간 나를 공격' },
+    { id: 'k_taunt', mpx: 1, lv: 20, n: '타운트', k: '제어', mp0: 15, cd: 8, d: '반경 6m 몬스터가 나를 노리고 계속 쫓아온다. 6초 동안은 소환수도 빼앗지 못한다 (보스는 싸우는 중인 기사만)' },
     { id: 'k_def', mpx: 3, lv: 25, n: '디펜스', k: '강화', mp0: 40, cd: 5, sb: 300, add: 1, d: '300초간 AC −8' },
     { id: 'k_wall', mpx: 4, lv: 30, n: '아이언 월', k: '방어', mp0: 50, cd: 60, sb: 8, d: '8초간 받는 피해 −40%' },
     { id: 'k_guard', mpx: 3, lv: 35, n: '실드 워드', k: '방어', mp0: 40, cd: 5, sb: 300, add: 1, d: '300초간 화살·마법 같은 원거리 공격을 30% 확률로 막아낸다 (방패 필요)' },
@@ -3647,6 +3648,8 @@ function chainTick(dt) { for (let i = CHN.list.length - 1; i >= 0; i--) { const 
     q.t += dt; const u = Math.min(1, q.t / q.dur), e = 1 - Math.pow(1 - u, 2.3);   /* a hard jerk at first, easing as it arrives */ m.x = q.x0 + (q.x1 - q.x0) * e; m.z = q.z0 + (q.z1 - q.z0) * e; m.dir = dirOf(q.ux, q.uz); m.path = null; m.stunT = Math.max(m.stunT || 0, 0.06); if (m.anim === 'walk' || m.anim === 'atk') { m.anim = 'hit'; m.t = 0; }
     q.dt += dt; if (q.dt > 0.045 && u < 1) { q.dt = 0; addFx({ t: 'kdust', sd: Math.random() * 6.28, x: m.x - q.ux * 0.25 + (Math.random() - 0.5) * 0.3, z: m.z - q.uz * 0.25 + (Math.random() - 0.5) * 0.3, life: 0.75, r: 0.36 + (m.r || 0.3) * 0.5 }); }
     if (u >= 1) { m.pl = null; CHN.list.splice(i, 1); m.rootT = 3; m.home = m.home && m.state !== 'chase' ? [m.x, m.z] : m.home; if (m.sv) svmHit(m, -1, 1); if (q.F) { q.F.st = 3; q.F.ht = q.F.age; } m.kbU = clock + 3.05; addFx({ t: 'kbind', m, x: m.x, z: m.z, life: 3.05, ux: q.ux, uz: q.uz }); SND.play('chainbind', m.x, m.z); shake = Math.max(shake, 4); for (let j = 0; j < 5; j++) { const an = j * 1.2566; addFx({ t: 'kdust', sd: Math.random() * 6.28, x: m.x + Math.cos(an) * 0.5, z: m.z + Math.sin(an) * 0.5, life: 0.7, r: 0.5 }); } } } }
+const tnOn = m => { m.state = 'chase'; m.prov = clock + 6; m.seek = 1; m.tauntT = 6; }, tnLog = n => log(`타운트! 주변 몬스터 ${n}마리가 나를 노립니다.`);
+function tnAns(m) { const L = Array.isArray(m.L) ? m.L : []; for (const i of L) { const q = SVM.ids.get(i); if (q && !q.dead) tnOn(q); } tnLog(L.length); }
 function castSk(id, inR) { const st = SK[id], t0 = st ? st.t : 0, f0 = fx.length, s0 = SOBJ.length, ok = (SKAT = null, castSk0(id, inR));
   if (ok && LIV && LIV.ws && st && st.t > 0 && !(t0 > 0)) { let x = P.x, z = P.z; const o = SOBJ.length > s0 ? SOBJ[SOBJ.length - 1] : null, T = P.target && !P.target.dead ? P.target : null, f = fx.length > f0 ? fx.slice(f0).find(q => isFinite(q.x) && isFinite(q.z) && Math.hypot(q.x - P.x, q.z - P.z) > 0.5) : null;
     if (o && isFinite(o.x)) { x = o.x + (o.dx || 0) * 6; z = o.z + (o.dz || 0) * 6; } else if (T && Math.hypot(T.x - P.x, T.z - P.z) < 20) { x = T.x; z = T.z; } else if (f) { x = f.x; z = f.z; }
@@ -3700,7 +3703,8 @@ function castSk0(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) re
     case 'k_shove': { if (!eqOf('shield')) { toast('방패를 들어야 쓸 수 있습니다'); return false; } if (!needT(2.4 + (T ? T.r || 0.3 : 0))) return false; pay(); swing(); bladeSnd(true, 0.16);
       skAfter(0.16, () => { if (T.dead) return; const r = wRoll(T); r.v += dice(1, 6); skHit(T, r, { stun: 1.5, big: 1 }); SND.play('shove', T.x, T.z); addFx({ t: 'shove', x: T.x, z: T.z, life: 0.45, dir: P.dir }); shake = 5; }); return true; }
     case 'k_taunt': { pay(); swing('skill'); addFx({ t: 'taunt', x: P.x, z: P.z, life: 1.0 }); SND.play('taunt', P.x, P.z); let n = 0;
-      for (const m of alive(P.x, P.z, 6)) if (m.kind === 'wolf') { m.state = 'chase'; m.prov = clock + 6; m.seek = 1; m.tauntT = 6; n++; } log(`타운트! 주변 몬스터 ${n}마리가 나를 노립니다.`); return true; }
+      /* the server's monsters: it says which of them heed it (tnAns) - a boss does not heed everybody */
+      if (SVM.on && LIV && LIV.ws && LIV.ws.readyState === 1) { for (const m of mobs) if (m.sv && !m.dead) svmHit(m); svmSend(performance.now()); return true; } for (const m of alive(P.x, P.z, 6)) if (m.kind === 'wolf') { tnOn(m); n++; } tnLog(n); return true; }
     case 'k_def': case 'k_berserk': case 'k_guard': { if (id === 'k_guard' && !eqOf('shield')) { toast('방패를 들어야 쓸 수 있습니다'); return false; }
       pay(); P.sb[id] = s.sb; buffFx(id); log(`${s.n}! ${s.d}`); return true; }
     case 'k_wall': case 'k_will': { pay(); P.sb[id] = s.sb; buffFx(id); log(`${s.n}! ${s.d}`); return true; }
@@ -5179,12 +5183,15 @@ KEEP.start();
 const INST = { ev: null, key: 'rpg-inst2', app: HW.__SH ? HW.__SH.app : !!(matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone), ios: /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1),
   can() { return !INST.app && (!!INST.ev || INST.ios); },
   hide(keep) { const d = $('inst'); if (d) d.remove(); if (keep) try { localStorage.setItem(INST.key, '1'); } catch (e) {} },
+  /* never over the test notice (#gClosed), which must always be read: where the two would meet, the card goes under it. Measured, for the notice is as long as its date */
+  place() { const d = $('inst'), c = $('gClosed'); if (!d) return; d.style.top = ''; const a = d.getBoundingClientRect(), b = c ? c.getBoundingClientRect() : a; if (c && b.height && a.left < b.right && a.right > b.left && a.top < b.bottom + 6 && a.bottom > b.top) d.style.top = Math.ceil(b.bottom + 6) + 'px'; },
   card(force) { if (!INST.can() || $('inst')) return; if (!force) { try { if (localStorage.getItem(INST.key)) return; } catch (e) {} }
     /* ?i= in an icon's address: raise it when the pictures change, so that no browser goes on showing the old one it kept */
     const d = document.createElement('div'); d.id = 'inst'; d.innerHTML = '<img src="icons/app192.png?i=2" alt=""><p><b>DRAEN 앱 설치</b>' + (INST.ev ? '주소창 없이 넓게' : '<u>공유</u> → <u>홈 화면에 추가</u>') + '</p>' + (INST.ev ? '<button class="btn pri" data-i="go">설치</button>' : '') + '<button class="x" data-i="x" aria-label="닫기">×</button>';
-    d.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; if (b.dataset.i === 'go') INST.go(); else INST.hide(1); }); document.body.appendChild(d); const t = setInterval(() => { const g = $('gate'); if (!$('inst')) clearInterval(t); else if (!g || getComputedStyle(g).display === 'none') { clearInterval(t); INST.hide(); } }, 1000); },
+    d.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; if (b.dataset.i === 'go') INST.go(); else INST.hide(1); }); document.body.appendChild(d); INST.place(); const t = setInterval(() => { const g = $('gate'); if (!$('inst')) clearInterval(t); else if (!g || getComputedStyle(g).display === 'none') { clearInterval(t); INST.hide(); } else INST.place(); }, 500); },
   go() { const ev = INST.ev; if (!ev) { if (INST.ios && !INST.app) INST.card(1); else toast(INST.app ? FS.app ? '이미 앱으로 열려 있어요' : '홈 화면의 DRAEN 아이콘으로 열어 주세요' : '브라우저 메뉴에서 「홈 화면에 추가」를 누르고 「설치」를 골라 주세요'); return; } INST.ev = null; if (HW.__SH) HW.__SH.ev = null; INST.hide(1); try { ev.prompt(); } catch (e) {} },
   label() { return INST.app ? (FS.app ? '사용 중' : '설치됨') : '앱 설치'; } };
+addEventListener('resize', () => INST.place());
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); INST.ev = e; INST.card(); });
 addEventListener('appinstalled', () => { INST.ev = null; INST.app = true; INST.hide(1); toast('설치했어요. 홈 화면의 DRAEN 아이콘으로 열어 주세요'); });
 if (HW.__SH) { window.__inst = e => { INST.ev = e; if (e) INST.card(); else { INST.app = true; INST.hide(1); toast('설치했어요. 홈 화면의 DRAEN 아이콘으로 열어 주세요'); } }; if (HW.__SH.ev) window.__inst(HW.__SH.ev); }
@@ -7785,7 +7792,7 @@ function updateNet(dt) {
 // The account server's /live socket says who is in view (players within about a screen), where they walk and what they wear;
 // they are drawn like the hero (their own sheets, with their weapons), name plate with guild and title, speech over their head.
 // Monsters and fights are still each player's own until stage 3 moves them to the server.
-const LIV = ONL ? { ws: null, id: 0, up: false, on: false, stop: false, tries: 0, timer: 0, ents: new Map(), mv: [NaN, NaN, -1, -1], mvT: 0, pingT: 0, apT: 0, apK: '',
+const LIV = ONL ? { ws: null, id: 0, up: false, on: false, stop: false, tries: 0, timer: 0, ents: new Map(), mv: [NaN, NaN, -1, -1], took: 0, mvT: 0, pingT: 0, apT: 0, apK: '',
   n: 0, off: null, hist: [], mode: 0, reply: '', swing: 0, lastAt: 0, chip: null, inp: null } : null;
 const LIV_AN = ['idle', 'walk', 'atk', 'skill', 'hit', 'death', 'pick'], LIV_MODE = [['일반', '주변 사람에게 · /전체 /귓 이름 /답'], ['전체', '이 서버 전체에게 (5초에 한 번)'], ['귓속말', '받는 사람 이름, 한 칸 띄우고 메시지'], ['파티', '파티원에게 · /파티 할 말']];
 const livSend = o => { const w = LIV.ws; if (w && w.readyState === 1) w.send(JSON.stringify(o)); };
@@ -7912,7 +7919,8 @@ function livEnd(t) { LIV.stop = true; clearTimeout(LIV.timer); const w = LIV.ws;
 function livMsg(m) {
   switch (m.t) {
     case 's': return livSnap(m);
-    case 'mh': return svmBite(m);
+    case 'mh': if (m.pt == null && m.k !== 'arrow' && m.k !== 'fire' && m.v > 0) LIV.took += m.v; return svmBite(m);   /* arrows and bolts land later: neither side counts them here (live.js struck) */
+    case 'tn': return tnAns(m);
     case 'pd': { const q = SUM[m.i]; if (q && !q.dead) sumHurt(q, q.hp + 1, null); return; }   /* a summon fallen by the server's count */
     case 'pv': PVH.k = Math.max(0, Math.min(1, +m.k)); PVH.t = clock + (+m.s || 0); return;   /* fighting a player: the druid's own heals are worth k for s seconds */
     case 'fr': return supDone(m); case 'fn': return supNo(m); case 'fh': return supHeal(m); case 'fb': return supBuff(m);
@@ -7921,7 +7929,7 @@ function livMsg(m) {
     case 'du': return duelMsg(m);
     case 'al': return pvAl(m);
     case 'px': return pxSrv(m);
-    case 'ph': return pvTaken(m);
+    case 'ph': if (m.v > 0) LIV.took += m.v; return pvTaken(m);
     case 'pa': return pvDealt(m);
     case 'pn': return pvNo(m);
     case 'pk': return pvFell(m);
@@ -7934,7 +7942,7 @@ function livMsg(m) {
     case 'pg': return ptLoot(m);
     case 'pty': return ptMsg(m);
     case 'gx': return gdTaken(m);
-    case 'ok': if (ONL) { ONL.mine(); ONL.rq = m.rq ? 1 : 0; } if (m.wild) svmOn(); LIV.id = m.id; LIV.on = true; if (P.dead && (DU.in || DU.dead > clock)) LIV.mv[0] = NaN;   /* the line dropped while one lay in a duel: the server is told, and stands them up */ LIV.tries = 0; svAgain(); LIV.n = m.n; LIV.off = null; livCount(); if (!LIV.joined) { LIV.joined = 1; log(`${(ACC.SRV.find(v => v.id === S.srv) || {}).n || ''} 서버에 접속했습니다. 지금 ${m.n}명이 모험 중이에요.`); } return;
+    case 'ok': if (ONL) { ONL.mine(); ONL.rq = m.rq ? 1 : 0; } if (m.wild) svmOn(); LIV.id = m.id; LIV.took = 0; LIV.on = true; if (P.dead && (DU.in || DU.dead > clock)) LIV.mv[0] = NaN;   /* the line dropped while one lay in a duel: the server is told, and stands them up */ LIV.tries = 0; svAgain(); LIV.n = m.n; LIV.off = null; livCount(); if (!LIV.joined) { LIV.joined = 1; log(`${(ACC.SRV.find(v => v.id === S.srv) || {}).n || ''} 서버에 접속했습니다. 지금 ${m.n}명이 모험 중이에요.`); } return;
     case 'cnt': LIV.n = m.n; return livCount();
     case 'chat': return livHear(m);
     case 'pong': return;
@@ -8019,6 +8027,8 @@ function svmNo(o) { if (!o.ok && !o.q) toast('우두머리가 닿을 수 없는 
 function svmGone(id) { const m = SVM.ids.get(id); if (!m) return; SVM.ids.delete(id); const i = mobs.indexOf(m); if (i >= 0) mobs.splice(i, 1); if (P.target === m) P.target = null; }
 // what the monster lost since the last look goes to the server, summed per monster for a tenth of a second
 //   [id, damage, stun, slow, pet (-1: the hero), root, frozen stiff, pulled to x, z, what clings to it (AF: only what the server cannot tell from the numbers), for how long]; a pet's blows go apart (they are measured from the pet, and it draws the monster)
+/* the blows gathered since the last time go to the server: every 100 ms, and at once before a taunt (a boss heeds only a knight who has struck it) */
+function svmSend(now) { if (!SVM.hq.size) return; SVM.hT = now; const L = []; for (const q of SVM.hq.values()) if (q[1] > 0 || q[6] || q[7] || q[8]) { const r = [q[0], Math.round(q[1]), +q[2].toFixed(1), +q[3].toFixed(1), q[4], +q[5].toFixed(1)]; if (q[7] || q[8]) { r.push(+q[7].toFixed(1)); if (q[8]) r.push(Math.round(q[8][0] * 100), Math.round(q[8][1] * 100)); } if (q[9]) { while (r.length < 9) r.push(null); r.push(q[9], +q[10].toFixed(1)); } L.push(r); } SVM.hq.clear(); for (let i = 0; i < L.length; i += 24) livSend({ t: 'h', L: L.slice(i, i + 24) }); }   /* the server reads 24 hits a message */
 function svmHit(m, pi, force) { pi = pi == null || pi < 0 ? -1 : pi; if (!(m.hp < m.lhp) && !force) return; const key = m.sv + ':' + pi; let q = SVM.hq.get(key); if (!q) SVM.hq.set(key, q = [m.sv, 0, 0, 0, pi, 0, 0, 0, null, 0, 0]);
   const dm = Math.max(0, m.lhp - Math.max(0, m.hp)); if (dm) (m.sd || (m.sd = [])).push([clock, dm]); q[1] += dm; q[2] = Math.max(q[2], m.stunT || 0); q[3] = Math.max(q[3], m.slowT || 0); q[5] = Math.max(q[5], m.rootT || 0); if (force) q[6] = 1; { const b = (m.frzT > 0 ? AF.ice : 0) | (m.rootT > 0 ? AF[m.rk] | 0 : 0) | (m.poiT > 0 ? m.burnT > 0 && m.poiT < m.burnT + 0.2 ? AF.burn : AF.poison : 0) | (m.bleed ? AF.bleed : 0); if (b) { q[9] |= b; q[10] = Math.max(q[10], m.poiT || 0, m.bleed ? m.bleed.t : 0); } } if (pi < 0) { if (m.chS) { q[7] = Math.max(q[7], m.chS); m.chS = 0; } if (m.plS) { q[8] = m.plS; m.plS = null; } } if (m.nb) m.hp = m.lhp; else m.lhp = Math.max(0, m.hp); m.sentT = clock; }
 function svmDie(m) { m.dead = true; m.deadT = 0; m.hp = 0; m.lhp = 0; if (P.target === m) P.target = null; const T = MT[m.type]; m.anim = 'die'; m.t = 0;
@@ -8050,7 +8060,7 @@ function svmTick(dt) {
     if (m.anim === 'walk' || m.anim === 'idle') { const w = m.code === 1 || d > 0.15; if (w && m.anim !== 'walk') { m.anim = 'walk'; m.t = 0; } else if (!w && m.anim === 'walk') { m.anim = 'idle'; m.t = 0; } }
     m.walkV = mv || pc; let A = mobKA(m, m.anim); if (m.anim === 'walk') { A = m.wa || (m.wa = { r: 0, n: 16, ms: 110, loop: 1 }); const k = mobMoveKA(m, m.walkV); A.r = k.r; A.n = k.n; A.ms = mobWalkMs(m, m.walkV); }
     const [f, end] = frameOf(A, m.t); m.f = f; if (m.anim === 'atk' && m.av && T.dragon) dragonHit(m, f, A.hit != null ? A.hit : 4, A, dt); if (end) { m.anim = m.code === 1 ? 'walk' : 'idle'; m.t = 0; m.av = null; } }
-  const now = performance.now(); if (SVM.hq.size && now - SVM.hT >= 100) { SVM.hT = now; const L = []; for (const q of SVM.hq.values()) if (q[1] > 0 || q[6] || q[7] || q[8]) { const r = [q[0], Math.round(q[1]), +q[2].toFixed(1), +q[3].toFixed(1), q[4], +q[5].toFixed(1)]; if (q[7] || q[8]) { r.push(+q[7].toFixed(1)); if (q[8]) r.push(Math.round(q[8][0] * 100), Math.round(q[8][1] * 100)); } if (q[9]) { while (r.length < 9) r.push(null); r.push(q[9], +q[10].toFixed(1)); } L.push(r); } SVM.hq.clear(); for (let i = 0; i < L.length; i += 24) livSend({ t: 'h', L: L.slice(i, i + 24) }); }   /* the server reads 24 hits a message */
+  const now = performance.now(); if (now - SVM.hT >= 100) svmSend(now);
   if (now - SVM.dfT > 300) { SVM.dfT = now; const df = { ac: acNow(), ev: (ST.ev || 0) + (P.sb && P.sb.a_roll > 0 ? 10 : 0), dr: ST.dr || 0, mr: ST.mr || 0 }, k = JSON.stringify(df); if (k !== SVM.dfK && LIV && LIV.on) { SVM.dfK = k; livSend(Object.assign({ t: 'df' }, df)); } }
   if (LIV && LIV.on && now - (SVM.ptT || 0) > 200) { SVM.ptT = now; const L = []; SUM.forEach((q, i) => { if (!q.dead) L.push([i, Math.round(q.x * 100), Math.round(q.z * 100)]); }); const k = JSON.stringify(L); if (k !== SVM.ptK || L.length && now - (SVM.ptF || 0) > 2000) { SVM.ptK = k; SVM.ptF = now; livSend({ t: 'pt', L }); } }   /* summons, so monsters can go for them */
   if (LIV && LIV.on) { const b = P.dead ? 0 : afPc(P); if (b !== (SVM.afK | 0)) { SVM.afK = b; livSend({ t: 'af', b }); } }   /* a debuff of a monster took hold of the hero or let go: the others see it on the body */
@@ -8096,8 +8106,8 @@ function livTick(dt) {
     o.f = frameN(A, o.t); if (FEND && !A.hold && o.anim !== 'death') { o.anim = (o.code & 7) === 1 ? 'walk' : 'idle'; o.t = 0; } }
   if (!LIV.on) return; ptTick(now);
   if (P.anim === 'atk' && P.t < LIV.lastAt) LIV.swing = (LIV.swing + 1) & 7; LIV.lastAt = P.anim === 'atk' ? P.t : 1e9;
-  if (now - LIV.mvT >= 100) { const x = Math.round(P.x * 100), z = Math.round(P.z * 100), c = P.dead ? 5 : Math.max(0, LIV_AN.indexOf(P.anim)), a = c | (c === 2 || c === 3 ? LIV.swing << 3 : 0), v = LIV.mv, f = (P.dead ? 1 : 0) | (ZN.safe ? 2 : 0), h = Math.ceil(P.hp), hm = Math.round(ST.maxHp);   /* f: down / in a safe area (monsters leave the hero alone) · h, hm: HP for the server's count */
-    if (x !== v[0] || z !== v[1] || P.dir !== v[2] || a !== v[3] || f !== v[4] || h !== v[5] || hm !== v[6]) { v[0] = x; v[1] = z; v[2] = P.dir; v[3] = a; v[4] = f; v[5] = h; v[6] = hm; LIV.mvT = now; livSend({ t: 'mv', x, z, d: P.dir, a, f, h, hm }); } }
+  if (now - LIV.mvT >= 100) { const x = Math.round(P.x * 100), z = Math.round(P.z * 100), c = P.dead ? 5 : Math.max(0, LIV_AN.indexOf(P.anim)), a = c | (c === 2 || c === 3 ? LIV.swing << 3 : 0), v = LIV.mv, f = (P.dead ? 1 : 0) | (ZN.safe ? 2 : 0), h = Math.ceil(P.hp), hm = Math.round(ST.maxHp), b = LIV.took;   /* f: down / in a safe area (monsters leave the hero alone) · h, hm: HP for the server's count · b: all the blows taken since the hero came in, so that the server knows which of its blows this HP does not show yet */
+    if (x !== v[0] || z !== v[1] || P.dir !== v[2] || a !== v[3] || f !== v[4] || h !== v[5] || hm !== v[6] || b !== v[7]) { v[7] = b; v[0] = x; v[1] = z; v[2] = P.dir; v[3] = a; v[4] = f; v[5] = h; v[6] = hm; LIV.mvT = now; livSend({ t: 'mv', x, z, d: P.dir, a, f, h, hm, b }); } }
   /* how far anything is shown here, in cm from the hero: the screen or the minimap (one and a half screens wide), and 6 m. Beyond it the server tells of movement less often */
   if (now - LIV.apT > 1000) { const mc = $('mini'), x = Math.round((VW * 0.75 / PPM + 6) * 100), z = Math.round((Math.max(VH * 0.56, mc.width ? VW * 0.75 * mc.height / mc.width : 1e4) / PPM / SP + 6) * 100), q = x + ',' + z; if (q !== LIV.vwK) { LIV.vwK = q; livSend({ t: 'vw', x, z }); } }
   if (now - LIV.apT > 1000) { LIV.apT = now; const ap = livAp(), k = JSON.stringify(ap); if (k !== LIV.apK) { LIV.apK = k; livSend(Object.assign({ t: 'ap' }, ap)); } }

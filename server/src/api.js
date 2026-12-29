@@ -119,7 +119,7 @@ class Api {
 
   async route(req, res, p, url) {
     const m = req.method, ip = this.ipOf(req), T = this.trial || null;
-    if (T && m === 'GET' && p === '/api/trial') return this.send(res, 200, T.pub());
+    if (T && m === 'GET' && p === '/api/trial') return this.send(res, 200, T.pub(req.headers.authorization ? this.db.auth(String(req.headers.authorization).replace(/^Bearer\s+/i, '')) : null));   /* who is logged in may be let into a full world (live.js full) */
     if (m === 'POST' && (p === '/api/register' || p === '/api/login' || (T && p === '/api/leave'))) {
       if (!this.bucket(this.authIp, ip, 0.2, 10)) return this.send(res, 429, { err: 'slow_down' });
       const b = await this.body(req), id = typeof b.id === 'string' ? b.id.trim().toLowerCase() : '';
