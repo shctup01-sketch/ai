@@ -26,7 +26,8 @@ class Cells:
 
     def poly(s, P, mat=0, slight=True):
         sl, x, z = s.box(P)
-        if sl: s.stamp(sl, inside(P, x, z), mat, slight=slight)
+        q = np.asarray(P, float); a = abs(np.dot(q[:, 0], np.roll(q[:, 1], 1)) - np.dot(q[:, 1], np.roll(q[:, 0], 1))) / 2; m = max(np.hypot(*(q - p).T).max() for p in q)
+        if sl: s.stamp(sl, inside(P, x, z), mat, share=0.12 if a < 0.45 * m else 0.4, slight=slight)      # a thin thing, a fence say, never fills a cell, and must still shut it
 
     def cliff(s, o, edge=1.0):               # "점": its foot, "윗줄": the edge above on the plan (none: right over the foot), "높이": one for all or one a point. Shut: all of the face as it shows, and a strip along both lines
         a = np.asarray(o['점'], float); b = np.asarray(o.get('윗줄', o['점']), float); H = np.broadcast_to(np.asarray(o['높이'], float), len(b)); t = b - np.c_[H * 0, H * RISE]

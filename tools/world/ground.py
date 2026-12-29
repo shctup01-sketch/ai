@@ -4,7 +4,7 @@
 import shutil, json, math, os, re, sys
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 import groundblock, groundplan
 
 HERE = os.path.dirname(os.path.abspath(__file__)); W = os.path.normpath(sys.argv[sys.argv.index('--world') + 1] if '--world' in sys.argv else os.path.join(HERE, '../../rpg/world'))
@@ -50,7 +50,7 @@ def cells(C, w, h, at, PR):                  # what is shut (groundblock.py)
     for o in G.get('벼랑', []):
         if '높이' in o: s.cliff(o)
     s.road = np.zeros_like(s.shut)            # the trodden middle of a road: nothing lives on it (the game: red, bit 1)
-    for o in G.get('길', []): s.pave(o)
+    for o in G.get('길', []): '빈길' in o or s.pave(o)      # 빈길: trodden ground, no road: things live on it
     for q in C.get('그림 없이 막는 자리', []): s.poly(q['막는자리'], kind.get(q['이름'], 0))
     for o in G.get('건널 곳', []): s.open(o)
     for p in C.get('조각', []):
@@ -80,7 +80,7 @@ def main():
         for ax, w in ((1, '좌우'), (0, '위아래')):        # does it repeat? the step over the edge beside the steps inside it
             q = a if ax else a.transpose(1, 0, 2); e, i = np.abs(q[:, 0] - q[:, -1]).mean(), np.abs(q[:, 1:] - q[:, :-1]).mean()
             if e > i * 1.6 + 1: bad.append(f'{n}: {w}가 이어지지 않습니다 (이음새 {e:.1f}, 안쪽 {i:.1f})')
-        to = f'f_{f["파일"]}.webp'; k = next((k for k, o in enumerate(FL) if o['im'] == to and o.get('o') == f.get('밀기')), None); e = dict(im=to, m=m, c=[int(v) for v in a.mean((0, 1)).round()], **({'o': f['밀기']} if '밀기' in f else {}), **({'v': 1} if f.get('비침') else {}))
+        to = f'f_{f["파일"]}.webp'; k = next((k for k, o in enumerate(FL) if o['im'] == to and o.get('o') == f.get('밀기')), None); e = dict(im=to, m=m, c=[int(v) for v in a.mean((0, 1)).round()], **({'o': f['밀기']} if '밀기' in f else {}), **({'v': 1} if f.get('비침') else {}), **({'foot': f['재질']} if '재질' in f else {}))
         if k is None: k = len(FL); FL.append(e)
         else: FL[k] = e
         num[n] = k; s = os.path.join(src, f['그림'])
@@ -138,7 +138,7 @@ def main():
             g = os.path.join(src, p['그림']); im = Image.open(g); f = f'q_{ID}_{p["이름"]}.webp'
             if g.endswith('.webp') and '화질' not in p: shutil.copyfile(g, os.path.join(W, f))      # packed already: once is enough
             else: im.convert('RGBA').save(os.path.join(W, f), quality=p.get('화질', 86), method=6)
-            PR[n] = dict(b=n, c='floor', s=[0, 0, 0, im.width, im.height, 0, 0], t=0, ppm=K, jit=0, gr=ID, im=f, **({'flat': 1} if p.get('겹') == 4 else {'gl': 1}))
+            PR[n] = dict(b=n, c='floor', s=[0, 0, 0, im.width, im.height, 0, 0], t=0, ppm=K, jit=0, gr=ID, im=f, **({'flat': 1} if p.get('겹') == 4 else {'gl': 1}), **({'fs': p['재질']} if '재질' in p else {}))      # fs: what a step on it sounds like ("foot" of a thing is where it stands)
         put.setdefault((math.floor(p['x'] / B), math.floor(p['z'] / B)), []).append((n, p['x'], p['z']))
     for k in [k for k, v in PR.items() if v.get('off')]: sys.exit(f'{k}: 앞서 넣은 조각이 빠졌습니다. 번호가 밀리지 않게 자료에 남겨 두세요')
     for n, px, pz in C.get('놓는 것', []):          # things the game already has, by their names in props.json
@@ -146,6 +146,9 @@ def main():
         put.setdefault((math.floor(px / B), math.floor(pz / B)), []).append((n, px, pz))
     idx = {n: i for i, n in enumerate(PR)}; size = 0; made = []; CE = cells(C, a.shape[1] - 1, a.shape[0] - 1, (x0, z0), PR); rim = C.get('빈 바다'); pool = ThreadPoolExecutor(min(12, os.cpu_count() or 4)); jobs = []
     put_ = lambda a, f, **o: jobs.append((f, pool.submit(lambda: Image.fromarray(a).save(f, **o))))      # packing takes far longer than all the rest: many at once
+    # an amount under a fifth never shows (index.html, flLut: 0.36 less a quarter for the highest points), and of the leaves on open ground only a speck: nothing instead, or the game paints a whole floor there to show none of it
+    faint = lambda b, lim: np.where(np.asarray(Image.fromarray(b).filter(ImageFilter.MaxFilter(5))) < lim, 0, b).astype(np.uint8)
+    a = np.dstack([faint(np.ascontiguousarray(a[..., i]), 52) for i in range(a.shape[2])]); more = {n: faint(np.ascontiguousarray(b), 92 if n == '낙엽' else 52) for n, b in more.items()}
     for bj in range(bj0, bj1 + 1):
         for bi in range(bi0, bi1 + 1):
             k = f'{bi}_{bj}'

@@ -4714,7 +4714,7 @@ const ZLOCK = (() => { if (!ONL) return ZLOCK0; try { const v = localStorage.get
 const zLock = z => !!z && ZLOCK > 0 && ((z.k === 0 || z.k === 4) && z.lv >= ZLOCK || ZLOCKT.includes(z.n)), bossLk = t => ZLOCK > 0 && !!MT[t] && !!MT[t].boss && MT[t].lv >= ZLOCK;
 let WZL = new Uint8Array(1), zlT = 0;
 function zlSay() { if (clock < zlT) return; zlT = clock + 5; toast('아직 열리지 않은 지역입니다 (준비 중)'); }
-function wInit(w, props) { WORLD = w; WZL = new Uint8Array(w.zones.length + 2); w.zones.forEach((z, i) => { z.lk = zLock(z) ? 1 : 0; WZL[i + 1] = z.lk; }); for (const T of w.towns) T.lk = ZLOCK > 0 && ZLOCKT.includes(T.n) ? 1 : 0; for (const p of w.portals) { const z = w.zones.find(o => o.n === p.n); p.lk = z && z.lk ? 1 : 0; } WPR = props.props; WP = Object.values(props.props); WPH = props.ph || null; WPJ = props.jit === 0 ? 0 : 1; for (const p of WP) if (p.an) p.anP = p.an.map(n => props.props[n]).filter(Boolean); for (const p of WP) if (p.im) { let i = WPI.indexOf(p.im); if (i < 0) i = WPI.push(p.im) - 1; p.s[0] = WPQ - 1000 + i; } Object.assign(MT, w.mt); tankApply();   // an: frames the prop cycles (fluttering banners)
+function wInit(w, props) { WORLD = w; WZL = new Uint8Array(w.zones.length + 2); w.zones.forEach((z, i) => { z.lk = zLock(z) ? 1 : 0; WZL[i + 1] = z.lk; }); for (const T of w.towns) T.lk = ZLOCK > 0 && ZLOCKT.includes(T.n) ? 1 : 0; for (const p of w.portals) { const z = w.zones.find(o => o.n === p.n); p.lk = z && z.lk ? 1 : 0; } WPR = props.props; WP = Object.values(props.props); WPH = props.ph || null; WPJ = props.jit === 0 ? 0 : 1; if (!UI.pc) for (const p of WP) { const q = p.lo && WPR[p.lo]; if (q) { p.s = q.s; p.sh = q.sh; p.st = q.st; p.t = q.t; } }   /* lo: a tree seen from another side. A phone draws it as the side it holds already: two pictures a tree, not four */ for (const p of WP) if (p.an) p.anP = p.an.map(n => props.props[n]).filter(Boolean); for (const p of WP) if (p.im) { let i = WPI.indexOf(p.im); if (i < 0) i = WPI.push(p.im) - 1; p.s[0] = WPQ - 1000 + i; } Object.assign(MT, w.mt); tankApply();   // an: frames the prop cycles (fluttering banners)
   /* who attacks first: bosses, elites, and a few hunters per ground (AGGK). Everything else waits to be hit, so a hunting ground no longer mobs the hero all at once */
   for (const k in MT) { const T = MT[k]; if (T.ag0 == null) T.ag0 = T.aggro || 0; if (!T.elite && !T.boss && !(T.lv > 10 && AGGK.test(ruleN(T)))) T.aggro = 0; }
   AHEAD = 1; for (const n of MAT0) matIm(n); AHEAD = 0; setTimeout(() => { AHEAD = 1; MATN.forEach(matIm); AHEAD = 0; }, 15000); }
@@ -5102,7 +5102,7 @@ function drawChunks(T0x, T0y) { AHEAD = 0; if (chunkK !== K) { CHUNKS.clear(); c
       else buildChunk(i, j, c); }
     c.used = clock; if (view) g.drawImage(c.cv, PAD, PAD, CS, CS, i * CS + T0x, j * CS + T0y, CS, CS); }
   if (CJOB) { if (CJOB.c.x1 < cam.x - VW || CJOB.c.x0 > cam.x + 2 * VW || CJOB.c.y1 < cam.y - VH || CJOB.c.y0 > cam.y + 2 * VH) CJOB = null; else cjobRun(4); }   // walked away from it: dropped
-  if (CHUNKS.size > (UI.pc ? 60 : (i1 - i0 + 3) * (j1 - j0 + 3) + 8)) for (const [k, c] of CHUNKS) if (clock - c.used > 2) CHUNKS.delete(k); }
+  if (CHUNKS.size > (UI.pc ? 60 : (i1 - i0 + 3) * (j1 - j0 + 3) + 8)) for (const [k, c] of CHUNKS) if (clock - c.used > 2) { CHUNKS.delete(k); c.cv.width = c.cv.height = 0; } }   /* emptied at once: left to the collector, as many again lay about on a walk */
 const TILES = {};
 let ARR = 0, BMR = 0; const arrive = () => { ARR++; };
 // big pictures are unpacked off the main thread before they count as ready: drawing one that is only downloaded would stall the frame while it decodes
@@ -5189,14 +5189,14 @@ addEventListener('appinstalled', () => { INST.ev = null; INST.app = true; INST.h
 if (HW.__SH) { window.__inst = e => { INST.ev = e; if (e) INST.card(); else { INST.app = true; INST.hide(1); toast('설치했어요. 홈 화면의 DRAEN 아이콘으로 열어 주세요'); } }; if (HW.__SH.ev) window.__inst(HW.__SH.ev); }
 if (INST.ios) setTimeout(() => INST.card(), 1500);
 // atlas pages not needed for a while are let go (each decoded page is 16 MB); they come back from the cache when the hero returns
-const imDrop = im => { im.gone = 1; if (im.bm) { im.bm.close(); im.bm = null; } if (im.ou) { URL.revokeObjectURL(im.ou); im.ou = null; } im.blob = null; };
+const imDrop = im => { im.gone = 1; if (im.bm) { im.bm.close(); im.bm = null; } if (im.ou) { URL.revokeObjectURL(im.ou); im.ou = null; im.onload = null; im.removeAttribute('src'); } im.blob = null; };
 // a jump far away: the unpacked pictures of the place left behind go at once, behind the fade, instead of 8 to 30 s later beside those of the new place (the packed files stay, so coming back only unpacks them)
-function farGone() { for (const L of [PG, Object.values(TILES)]) for (const im of L) if (im && im.bm) { im.bm.close(); im.bm = null; } for (const k in MIM) mimDrop(k); flOld(); }
-const bmOld = (im, t = 8) => { if (im.bm && clock - im.bu > t) { im.bm.close(); im.bm = null; } };
+function farGone() { for (const L of [PG, Object.values(TILES)]) for (const im of L) if (im && im.bm) { im.bm.close(); im.bm = null; } for (const k in MIM) mimDrop(k); flOld(); for (const c of CHUNKS.values()) c.cv.width = c.cv.height = 0; CHUNKS.clear(); CJOB = null; }   /* and the painted ground of that place (1.2 MB a piece, 70 pieces) */
+const bmOld = (im, t = UI.pc ? 8 : 4) => { if (im.bm && clock - im.bu > t) { im.bm.close(); im.bm = null; } };
 /* the market's floor (world/k_*) is used once, when its piece of ground is painted: a walk round the square kept a hundred of its pictures unpacked (1.9 MB each), so these go a second later */
 function releaseFloor() { for (const k in TILES) if (k[0] === 'k') bmOld(TILES[k], 1); for (let i = WPQ; i < PG.length; i++) if (PG[i]) bmOld(PG[i], 1); }
 function releasePages() { for (const k in TILES) { if (clock - (TILES[k].u || 0) > 40) { imDrop(TILES[k]); delete TILES[k]; } else bmOld(TILES[k]); }
-  for (let i = 0; i < PG.length; i++) { if (PG[i] && clock - (PGT[i] || 0) > 40) { imDrop(PG[i]); PG[i] = null; } else if (PG[i]) bmOld(PG[i]); if (i === 0) flOld(); if (PGA[i] && clock - PGA[i].u > 120) PGA[i] = null; }
+  for (let i = 0; i < PG.length; i++) { if (PG[i] && clock - (PGT[i] || 0) > (UI.pc ? 40 : i >= WPQ ? 10 : 20) /* a piece of the ground, painted once: a phone keeps it no longer than it takes to paint what lies beside it */) { imDrop(PG[i]); PG[i] = null; } else if (PG[i]) bmOld(PG[i]); if (i === 0) flOld(); if (PGA[i] && clock - PGA[i].u > 120) PGA[i] = null; }
   for (const [k, t] of TXM) if (clock - t.u > 20) { t.dead = 1; shut(t.im); TXM.delete(k); }
   for (const L of [mobs, npcs]) for (const e of L) if (e.cov && clock - e.cov.u > 3) { shut(e.cov.im); e.cov = null; } for (const o of others) if (o.pcov && clock - o.cu > 3) pcovOff(o); }
 // What is drawn anew every frame (the things standing in front of a walker, doors) used to be cut straight from the atlas pages: a phone then has to keep
@@ -6889,7 +6889,7 @@ function* mmGen(k, W, H) { const cv = MM.bk; if (cv.width !== W * 2 || cv.height
   else { for (const b of WBLK.values()) { if (b.st === 0 || (b.st === 1 && !b.g.naturalWidth)) { ok = false; continue; } if (b.st !== 1 || !(b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1)) continue;
       const need = Math.ceil((b.x1 - b.x0) * k), mw = Math.min(b.g.width, 2 ** Math.ceil(Math.log2(Math.max(64, need))));
       if (b.g.close && mw < b.g.width && (!b.mini || b.mini.width < need) && !b.minip && window.createImageBitmap) { b.minip = 1; createImageBitmap(b.g, { resizeWidth: mw, resizeHeight: Math.round(mw * b.g.height / b.g.width), resizeQuality: 'high' }).then(m => { b.minip = 0; if (WBLK.get(b.key) !== b) { m.close(); return; } if (b.mini) b.mini.close(); b.mini = m; ARR++; }, () => { b.minip = 0; }); }
-      const im = b.mini && b.mini.width >= need ? b.mini : b.g; if (im !== b.mini) ok = false;   // painted from the full picture for now; again once the small one is made
+      const im = b.mini && b.mini.width >= need ? b.mini : b.g; if (im !== b.mini && mw < b.g.width && window.createImageBitmap) ok = false;   // painted from the full picture for now; again once the small one is made (the wide ground's picture is small already: none is made, and waiting for one had the map painted anew without end)
       const l = Math.round((b.x0 - x0) * k), a = Math.round((b.y0 - y0) * k); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(im, l, a, Math.round((b.x1 - x0) * k) - l, Math.round((b.y1 - y0) * k) - a); c.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); yield; }   // blocks meet on whole pixels, or the sea's colour shows through as a line
     stamp++; const G = []; wQuery(G, x0, x1, y0, y1, -2e9, 1); G.sort((a, b) => a.gk - b.gk || a.z - b.z || a.q - b.q); yield;
     const F = { k, x: -x0 * k, y: -y0 * k }; c.setTransform(1, 0, 0, 1, 0, 0); let n = 0; for (const it of G) if (big(it)) { if (!drawSp(it, c, 0, F)) ok = false; if (++n % 48 === 0) yield; } c.setTransform(k, 0, 0, k, F.x, F.y);      // shadows and what lies flat
@@ -6897,9 +6897,10 @@ function* mmGen(k, W, H) { const cv = MM.bk; if (cv.width !== W * 2 || cv.height
     stamp++; const O = []; wQuery(O, x0, x1, y0, y1, -2e9, 0); O.sort((a, b) => a.z - b.z || a.q - b.q); yield;
     n = 0; c.setTransform(1, 0, 0, 1, 0, 0); for (const it of O) if (big(it)) { if (!drawSp(it, c, 0, F)) ok = false; if (++n % 48 === 0) yield; } }                    // what stands, back to front
   c.setTransform(1, 0, 0, 1, 0, 0);
-  const sw = MM.cv; MM.cv = cv; MM.bk = sw; Object.assign(MM, { k, x0, y0, arr, ins, un, t: t0, ok, W }); }
+  if (!ok && !MM.hard && MM.ok && MM.k === k && MM.ins === ins && MM.un === un) { MM.t = clock; return; }   // some page is still being unpacked: the old picture covers the view as well and is whole, so it stays till then
+  MM.hard = 0; const sw = MM.cv; MM.cv = cv; MM.bk = sw; Object.assign(MM, { k, x0, y0, arr, ins, un, t: t0, ok, W }); }
 // run the job for up to ms (Infinity: to the end, when the minimap cannot wait)
-function mmRun(ms) { const j = MM.job; if (!j) return; const t = performance.now(); while (true) { if (j.next().done) { MM.job = null; return; } if (performance.now() - t > ms) return; } }
+function mmRun(ms) { const j = MM.job; if (!j) return; const t = performance.now(), w = BMWAIT; BMWAIT = 1; /* a page that was let go is unpacked beside the game, not in the middle of a frame */ try { while (true) { if (j.next().done) { MM.job = null; return; } if (performance.now() - t > ms) return; } } finally { BMWAIT = w; } }
 function drawMini() {
   const mc = $('mini'), m = mc.getContext('2d'), W = mc.width, H = mc.height; if (!W || !H) return;
   const k = W / (VW * 1.5), hx = sx(P.x), hy = sy(P.z), vx = hx - W / 2 / k, vy = hy - H / 2 / k;   // k: world px -> minimap canvas px
@@ -6908,8 +6909,8 @@ function drawMini() {
   // out of the picture (or a new scale, a door, a floor): it is needed now, so it is painted at once (a teleport, an entrance). On a walk a new one is
   // started early, once the hero is a quarter of the way to its edge, and finished a few ms a frame
   const far = Math.abs(hx - (MM.x0 + MM.W / k)) > W / k / 4 || Math.abs(hy - (MM.y0 + H / k)) > H / k / 4;
-  if (out) { const j = MM.jk; if (!(MM.job && j && j[0] === k && j[1] === INSIDE && j[2] === under() && Math.abs(hx - j[3]) < W / k / 3 && Math.abs(hy - j[4]) < H / k / 3)) { MM.job = mmGen(k, W, H); MM.jk = [k, INSIDE, under(), hx, hy]; } mmRun(Infinity); }
-  else if (!MM.job && (far || (!MM.ok && clock - MM.t > 0.6))) { MM.job = mmGen(k, W, H); MM.jk = [k, INSIDE, under(), hx, hy]; }
+  if (out) { MM.hard = 1; const j = MM.jk; if (!(MM.job && j && j[0] === k && j[1] === INSIDE && j[2] === under() && Math.abs(hx - j[3]) < W / k / 3 && Math.abs(hy - j[4]) < H / k / 3)) { MM.job = mmGen(k, W, H); MM.jk = [k, INSIDE, under(), hx, hy]; } mmRun(Infinity); }
+  else if (!MM.job && clock - MM.t > 0.6 && (far || !MM.ok)) { MM.job = mmGen(k, W, H); MM.jk = [k, INSIDE, under(), hx, hy]; }
   if (MM.job) mmRun(3);
   m.imageSmoothingEnabled = false; m.drawImage(MM.cv, Math.round((vx - MM.x0) * k), Math.round((vy - MM.y0) * k), W, H, 0, 0, W, H);
   if (INSIDE >= 0) { m.fillStyle = 'rgba(0,0,0,.25)'; m.fillRect(0, 0, W, H); }

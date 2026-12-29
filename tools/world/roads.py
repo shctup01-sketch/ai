@@ -52,9 +52,9 @@ def apart(L, laid, near=11.0, cross=40):     # what of this road is not a road a
     return o
 
 
-def lay(R, folder, cache, near=0.35, width=160, still=lambda x, z: 1.0):
+def lay(R, folder, cache, near=0.35, width=160, still=lambda x, z: 1.0, fix=()):
     """[(piece, x, z)], and the roads as they lie: {점, 폭, 끝: [it ends in the grass here, and here]}"""
-    f = os.path.join(cache, 'roads.pkl'); key = hashlib.md5(pickle.dumps([(r['점'], r['폭']) for r in R] + [near, width] + [still(*p) for r in R for p in r['점']]) + open(__file__, 'rb').read() + open(strips.__file__, 'rb').read() + open(os.path.join(folder, '띠 자료.json'), 'rb').read()).hexdigest()
+    f = os.path.join(cache, 'roads.pkl'); key = hashlib.md5(pickle.dumps([(r['점'], r['폭']) for r in R] + [near, width, list(fix)] + [still(*p) for r in R for p in r['점']]) + open(__file__, 'rb').read() + open(strips.__file__, 'rb').read() + open(os.path.join(folder, '띠 자료.json'), 'rb').read()).hexdigest()
     if os.path.exists(f):
         o = pickle.load(open(f, 'rb'))
         if o['key'] == key: return o
@@ -88,7 +88,10 @@ def lay(R, folder, cache, near=0.35, width=160, still=lambda x, z: 1.0):
             if r['cut'][e] and not ends[e] and done:
                 p = L[0] if e == 0 else L[-1]; A = np.vstack([strips.line(c) for c in done]); q = A[np.hypot(*(A - p).T).argmin()]
                 if np.hypot(*(q - p)) > 2: L = np.vstack([q, L]) if e == 0 else np.vstack([L, q])
-        kw = {}
+        kw = {}      # fix: places a road begins or ends at to the point, running straight out of them (the ends of a bridge)
+        for e in (0, 1):
+            p = L[0] if e == 0 else L[-1]
+            if any(math.dist(p, q) < 0.6 for q in fix): v = L[12] - L[0] if e == 0 else L[-1] - L[-13]; k = int(round(math.degrees(math.atan2(-v[1], v[0])) / 45)) % 8; kw.update(start=k) if e == 0 else kw.update(goal=(float(p[0]), float(p[1]), k))
         if ends[0]: e = np.array(ends[0][4]); k = int(np.hypot(*(L - e).T)[:60].argmin()); L = np.vstack([np.linspace(e, L[min(k + 8, len(L) - 1)], 9)[:-1], L[min(k + 8, len(L) - 1):]]); kw['start'] = ends[0][3]['bo']
         if ends[1]: e = np.array(ends[1][4]); k = len(L) - 1 - int(np.hypot(*(L[::-1] - e).T)[:60].argmin()); m = max(1, k - 8); L = np.vstack([L[:m], np.linspace(L[m], e, 9)]); kw['goal'] = (float(e[0]), float(e[1]), (ends[1][3]['bo'] + 4) % 8)
         ring = np.hypot(*(L[0] - L[-1])) < 12 and len(L) > 60 and not any(ends) and not any(r['cut'])      # it comes back to where it set out: closed, and the same way round
