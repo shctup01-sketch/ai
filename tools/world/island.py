@@ -4,7 +4,7 @@
 # What it makes for the ground tool (ground.py) lies in the folder; 벼랑 줄.json there is the list of the cliffs, for those who make their pictures.
 import itertools, json, math, os, shutil, subprocess, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 import dress, groundblock, groundplan, roads as ways, strips
 
 HERE = os.path.dirname(os.path.abspath(__file__)); DATA = os.path.join(HERE, 'island'); RISE = groundblock.RISE
@@ -98,7 +98,7 @@ def main():
     if ART:                                   # the shores lie as the strips do
         s = sea.copy()
         for _ in range(8): s = s | np.roll(s, 1, 0) | np.roll(s, -1, 0) | np.roll(s, 1, 1) | np.roll(s, -1, 1)
-        sh = dress.shore(water, grow(s) > 0.5, at, f'{ART}/물가 띠 1/호수', f'{ART}/물가 띠 1/바다', out); water = sh['water'] > 0.5; mere = groundplan.S(0.36, 0.66, groundplan_blur(grow(wat == 2), 40) + 0.5 * (groundplan.noise(h + 1, w + 1, 11, 71, 3, at) - 0.5)); mere = np.where(water, 0, mere); pool = mere > 0.5; rock &= ~water; print(f"물가 띠 {len(sh['pieces'])}토막, 둘레 {sh['n']}곳, 줄에서 가장 먼 곳 {sh['far']} m, 한 화면에 같은 것 {sh['twice']}번(바로 옆 {sh['beside']}번), 못 이은 둘레 {sh['bad']}, 작아서 뺀 물 {sh['small']}곳")
+        sh = dress.shore(water, grow(s) > 0.5, at, f'{ART}/물가 띠 2/호수', f'{ART}/물가 띠 2/바다', out); water = sh['water'] > 0.5; mere = groundplan.S(0.36, 0.66, groundplan_blur(grow(wat == 2), 40) + 0.5 * (groundplan.noise(h + 1, w + 1, 11, 71, 3, at) - 0.5)); mere = np.where(water, 0, mere); pool = mere > 0.5; rock &= ~water; print(f"물가 띠 {len(sh['pieces'])}토막, 둘레 {sh['n']}곳, 줄에서 가장 먼 곳 {sh['far']} m, 한 화면에 같은 것 {sh['twice']}번(바로 옆 {sh['beside']}번), 못 이은 둘레 {sh['bad']}, 작아서 뺀 물 {sh['small']}곳")
     # ---- which region a metre belongs to, the borders wandering a little; and the borders that are walls
     y, x = np.mgrid[0:h + 1, 0:w + 1]; wx, wz = 9 * N1(26, 905, 2), 9 * N1(26, 906, 2); near = lambda a, by: a[np.clip(((y + wz) / by).astype(int), 0, a.shape[0] - 1), np.clip(((x + wx) / by).astype(int), 0, a.shape[1] - 1)]
     reg = near(rid, 4); RN = [r['이름'] for r in J['지역']]; LV = [[int(v) for v in (r['lv'].split('~') * 2)[:2]] for r in J['지역']]
@@ -170,11 +170,14 @@ def main():
     print(f"벼랑 줄 {len(L)}개 {sum(l['길이'] for l in L) / 1000:.1f} km (앞 {sum(l['길이'] for l in show) / 1000:.1f}, 옆 {sum(l['길이'] for l in L if l['보임'] == '옆') / 1000:.1f}, 뒤 {sum(l['길이'] for l in L if l['보임'] == '뒤') / 1000:.1f}), 그 가운데 물가 {sum(l['길이'] for l in L if l['물가']) / 1000:.1f}; 다리 {len(B)}곳")
     CL = []
     if ART:
-        dry = lambda px, pz: not water[cell((px, pz + 4))]; CL, CD, left = dress.cliffs(L, f'{ART}/벼랑 띠 시험 1', at, dry)
+        q = Image.new('L', (rock.shape[1], rock.shape[0])); d = ImageDraw.Draw(q)      # where neither a face nor its foot may lie: the roads, the clearings
+        for r in roads: d.line([(a - at[0], b - at[1]) for a, b in r['점']], fill=1, width=int(r['폭'] + 5), joint='curve')
+        for c in clear: a, b, r = c['x'] - at[0], c['z'] - at[1], c['반지름']; d.ellipse([a - r, b - r, a + r, b + r], fill=1)
+        way = np.asarray(q) > 0; CL, CD, left = dress.cliffs(L, f'{ART}/벼랑 한 벌 2', at, water | taken | town | pool | way)
         for o in (o for r in CL for o in r):  # the ground before a cliff is open up to its foot
             b = np.array(o['base']); s = np.s_[max(0, int(b[:, 1].min() - at[1]) - 1):int(b[:, 1].max() - at[1]) + 14, max(0, int(b[0, 0] - at[0])):int(b[-1, 0] - at[0]) + 1]; zz = np.interp(x[s][0] + at[0], b[:, 0], b[:, 1]); v = y[s] + at[1] - zz[None]; rock[s] &= ~((v > 0) & (v < 12)) | wall[s]
-            t = np.array(o['top']); s = np.s_[max(0, int(t[:, 1].min() - o['h'] * RISE - at[1]) - 12):max(0, int(b[:, 1].max() - at[1]) + 1), max(0, int(b[0, 0] - at[0]) - 1):int(b[-1, 0] - at[0]) + 2]; zz = np.interp(x[s][0] + at[0], b[:, 0], b[:, 1]); v = zz[None] - y[s] - at[1]
-            rock[s] |= (v > 0) & (v < o['h'] * RISE + 9) & ~taken[s] & ~water[s]      # nobody walks round its end and stands on top
+            t = np.array(o['top']); hh = np.array(o['h']); s = np.s_[max(0, int((t[:, 1] - hh * RISE).min() - at[1]) - 12):max(0, int(b[:, 1].max() - at[1]) + 1), max(0, int(b[0, 0] - at[0]) - 1):int(b[-1, 0] - at[0]) + 2]; zz = np.interp(x[s][0] + at[0], b[:, 0], b[:, 1]); v = zz[None] - y[s] - at[1]
+            rock[s] |= (v > 0) & (v < (np.interp(x[s][0] + at[0], t[:, 0], hh) * RISE + 9)[None]) & ~taken[s] & ~water[s] & ~way[s]      # nobody walks round its end and stands on top
         print(f"벼랑 토막 {sum(map(len, CL))}개를 {len(CL)}줄에 놓음, 그림을 못 놓은 앞 벼랑 {left / 1000:.1f} km")
     for n, a in (('물', water), ('얕은 물', pool), ('벼랑', rock)): Image.fromarray((a * 255).astype(np.uint8)).save(f'{out}/자리_{n}.png')
     if ART: Image.fromarray((sh['deep'] * 255).astype(np.uint8)).save(f'{out}/자리_물.png'); Image.fromarray((np.maximum(sh['drawn'], mere) * 255).astype(np.uint8)).save(f'{out}/자리_얕은 물.png')
@@ -196,7 +199,7 @@ def main():
     PT += [{'p': ps, 'r': 2.6, 'to': np.round(np.array(pe) + un, 1).tolist(), 'n': isle}, {'p': pe, 'r': 2.6, 'to': np.round(np.array(ps) - un, 1).tolist(), 'n': '붉은 사막 나루'}]; WJ['portals'] = PT; clear += [{'x': p[0], 'z': p[1], '반지름': 9} for p in (ps, pe)]
     WJ['spots'] = [{'n': b['곳'], 'p': b['자리'], 'r': b['반지름'], **({'m': b['보스']} if b['보스'] else {})} for b in J['들판 보스 자리']]; WJ['map'] = {**WJ['map'], 'x': at[0], 'z': at[1], 'w': w, 'h': h}; WJ['mapv'] = J.get('맵 번호', 1); save(f'{W}/world.json', WJ)
     K = {'이름표': 'island', **load(f'{DATA}/floors.json'), '자리': list(at), '밑그림': {'크기': [w, h], '씨': 3, '풀 몫': 0.55, '길': roads, '빈터': clear, '건널 곳': B, '지형 그림': {n: f'자리_{n}.png' for n in ('물', '얕은 물', '벼랑')}}, '서는 자리': [home['s'], PT[-2]['to']], '빈 바다': 48, '구역 그림': '자리_구역.png', '구역': Z}
-    if ART: window(K, ART, out, W, sh, RD, CL, CD, VI, rock, water, pool, reg, RN, roads, clear, taken, town, sea)
+    if ART: window(K, ART, out, W, sh, RD, CL, CD, VI, rock, water, pool, reg, RN, roads, clear, taken, town, sea, J['들판 보스 자리'])
     src = sys.argv[sys.argv.index('--바닥') + 1] if '--바닥' in sys.argv else DATA
     for f in K['바닥'].values():
         if os.path.normpath(src) != os.path.normpath(out): shutil.copy(os.path.join(src, f['그림']), out)
@@ -204,7 +207,7 @@ def main():
     save(f'{out}/사냥터.json', {'빈 경계로 준 땅 ha': dict(zip(RN, np.round(lost, 2).tolist())), '사냥터': ha}); sys.exit(r)
 
 
-def window(K, ART, out, W, sh, RD, CL, CD, VI, rock, water, pool, reg, RN, roads, clear, taken, town, sea):
+def window(K, ART, out, W, sh, RD, CL, CD, VI, rock, water, pool, reg, RN, roads, clear, taken, town, sea, spots):
     """a part of the island (--칸 i0,j0,i1,j1: blocks, both ends in) with all its pieces: strips, cliffs, woods, the six floors"""
     i0, j0, i1, j1 = map(int, sys.argv[sys.argv.index('--칸') + 1].split(',')); at = K['자리']; X0, Z0 = i0 * 256, j0 * 256; w, h = (i1 - i0 + 1) * 256, (j1 - j0 + 1) * 256; s = np.s_[Z0 - at[1]:Z0 - at[1] + h + 1, X0 - at[0]:X0 - at[0] + w + 1]; near = lambda px, pz, m=40: X0 - m < px < X0 + w + m and Z0 - m < pz < Z0 + h + m
     for f in list(K['밑그림']['지형 그림'].values()) + [K['구역 그림']]: Image.open(f'{out}/{f}').crop((s[1].start, s[0].start, s[1].stop, s[0].stop)).save(f'{out}/칸_{f}')
@@ -215,34 +218,39 @@ def window(K, ART, out, W, sh, RD, CL, CD, VI, rock, water, pool, reg, RN, roads
         if name not in art: shutil.copy(src, f'{out}/{name}.webp'); art[name] = 1
         q = (px - ax / KK, pz - ay / KK / strips.SP)
         if X0 <= q[0] < X0 + w and Z0 <= q[1] < Z0 + h: P.append({'그림': f'{name}.webp', '이름': name, 'x': round(q[0], 3), 'z': round(q[1], 3), '점_한미터': KK, '겹': lay})
-    Q = [strips.pieces(f'{ART}/물가 띠 1/{k}', '물가 자료.json')[0] for k in ('호수', '바다')]; Q = [{p['n']: p for p in q} for q in Q]; code = {'곧음': 's', '물쪽': 'i', '뭍쪽': 'o'}
-    for k, n, px, pz in sh['pieces']: p = Q[k][n]; add(f"{'lake' if k == 0 else 'coast'}_{n[:3]}{code[n[4:]]}", p['im'], *p['a'], p['K'], px, pz, 2)
+    Q = [strips.pieces(f'{ART}/물가 띠 2/{k}', '물가 자료.json')[0] for k in ('호수', '바다')]; Q = [{p['n']: p for p in q} for q in Q]; code = {'곧음': 's', '곧음2': 't', '곧음3': 'u', '물쪽': 'i', '뭍쪽': 'o'}; lush = np.zeros((h + 1, w + 1), np.float32)
+    for k, n, px, pz in sh['pieces']: p = Q[k][n]; add(f"{'lake' if k == 0 else 'coast'}_{n[:3]}{code[n[4:]]}", p['im'], *p['a'], p['K'], px, pz, 2); c, d = int(px - X0 + 3 * math.cos(math.radians(int(n[:3])))), int(pz - Z0 + 3 * math.sin(math.radians(int(n[:3])))); n[4:] == '곧음2' and lush.__setitem__(np.s_[max(0, d - 7):max(0, d + 8), max(0, c - 6):max(0, c + 7)], 1)      # here the grass comes down to the water
     names = {}
     for n, px, pz, a, im, KK, _ in RD['pieces']: add(f"road_{names.setdefault(n, len(names)):02d}", im, *a, KK, px, pz, 2)
-    G['벼랑'] = []; K['그림 없이 막는 자리'] = []; no = dict(zip(CD, 'abcdefgh')) if CL else {}
+    G['벼랑'] = []; K['그림 없이 막는 자리'] = []; no = dict(zip(CD, 'abcdefghi')) if CL else {}
     for o in (o for r in CL for o in r):
         if not near(o['x'] + 15, o['z']): continue
-        d = CD[o['n']]; add(f"cliff_{no[o['n']]}", f"{ART}/벼랑 띠 시험 1/띠/{d['그림']}", *d['시작점'], 40.84, o['x'], o['z'], 4); G['벼랑'].append({'점': o['base'], '윗줄': o['top'], '높이': o['h']}); K['그림 없이 막는 자리'] += [{'이름': '벼랑', '막는자리': q} for q in o['rocks']]
+        d = CD[o['n']]; add(f"cliff_{no[o['n']]}", f"{ART}/벼랑 한 벌 2/띠/{d['그림']}", *d['시작점'], 40.84, o['x'], o['z'], 4); G['벼랑'].append({'점': o['base'], '윗줄': o['top'], '높이': o['h']}); K['그림 없이 막는 자리'] += [{'이름': '벼랑', '막는자리': q} for q in o['rocks']]
     # ---- woods, trees and rocks
-    PR = load(f'{W}/props.json')['props']; T = dress.things(f'{ART}/들 시험 장면 2', PR, out); wood = ('big', 'small', 'dead'); T = {k: v for k, v in T.items() if '--나무' in sys.argv or k not in wood}; shut = rock[s].copy(); wet = (water | pool)[s]; keep = town[s].copy(); y, x = np.mgrid[0:h + 1, 0:w + 1]; keep |= taken[s]
+    PR = load(f'{W}/props.json')['props']; T = {**dress.things(f'{ART}/들 시험 장면 2', PR, out), **dress.kit(f'{ART}/나무와 덤불 1', W)}; shut = rock[s].copy(); wet = (water | pool)[s]; keep = town[s].copy(); y, x = np.mgrid[0:h + 1, 0:w + 1]; keep |= taken[s]
     for r in G['길']: keep |= groundplan.dist(h + 1, w + 1, (X0, Z0), r['점'], far=r['폭'] / 2 + 5) < r['폭'] / 2 + 2.5
     for c in G['빈터']: keep |= np.hypot(x + X0 - c['x'], y + Z0 - c['z']) < c['반지름']
     face = groundblock.Cells(w, h, (X0, Z0))
     for o in G['벼랑']: face.cliff(o)
     for q in K['그림 없이 막는 자리']: face.poly(q['막는자리'])
     f = np.pad(face.shut.reshape(h, 2, w, 2).any((1, 3)), ((0, 1), (0, 1)), mode='edge'); keep |= dress.spread(f, 4); shut &= ~f; wild = np.array([{'산적 숲': 2.0, '거미 숲': 2.4, '검은 숲 선반': 2.2, '바람막이 해안': 0.8}.get(n, 1.0) for n in RN])
-    L = dress.woods(T, 5, w + 1, h + 1, (X0, Z0), shut, dress.spread(wet, 4), keep, wild[np.clip(reg[s][::8, ::8], 0, len(RN) - 1)])
-    if VI: L += [(T['big'][i % len(T['big'])] if T.get('big') else dict(n=None, k='big'), *p) for i, p in enumerate(VI['trees']) if X0 < p[0] < X0 + w and Z0 < p[1] < Z0 + h]
-    K['놓는 것'] = [[t['n'], px, pz] for t, px, pz in sorted(L, key=lambda q: q[2]) if t['n']]; tree = np.zeros((h + 1, w + 1), np.float32)
-    for t, px, pz in L:
+    q = Image.new('L', (w + 1, h + 1)); d = ImageDraw.Draw(q); dot = lambda px, pz, r: d.ellipse([px - X0 - r, pz - Z0 - r, px - X0 + r, pz - Z0 + r], fill=1)      # before these no tree may stand: great roads, bosses, traders
+    for r in G['길']: r['폭'] >= 7 and d.line([(a - X0, b - Z0) for a, b in r['점']], fill=1, width=int(r['폭']))
+    for b in spots: dot(*b['자리'], b['반지름'])
+    for _, a, b in VI['npcs'] if VI else []: dot(a, b, 3)
+    L, thick = dress.woods(T, 5, w + 1, h + 1, (X0, Z0), shut, dress.spread(wet, 4), keep, wild[np.clip(reg[s][::8, ::8], 0, len(RN) - 1)], np.asarray(q) > 0)
+    if VI:                                   # the great trees of the village; none hides a trader or a road
+        for i, p in enumerate(VI['trees']):
+            if X0 < p[0] < X0 + w and Z0 < p[1] < Z0 + h: t = [t for t in T['big'] if not t['rare']][i % 2]; L.append((t['n'], t, *p))
+    K['놓는 것'] = [[n, px, pz] for n, _, px, pz in sorted(L, key=lambda q: q[3])]; Image.fromarray((np.where(shut, thick, thick * 0.35) * 255).astype(np.uint8)).save(f'{out}/칸_숲 그늘.png'); G['숲 그늘'] = '칸_숲 그늘.png'
+    for _, t, px, pz in L:
         if 'sh' in t: add(t['n'].replace('fd_test', 'shd'), f"{out}/{t['sh']}.webp", 0, 0, t['K'], px + t['d'][0], pz + t['d'][1], 2)
-        if t['k'] in wood: tree[min(h, int(pz - Z0)), min(w, int(px - X0))] += 1 if t['k'] == 'big' else 0.3
     K['조각'] = P
     # ---- where the other floors lie: leaves under trees, wet earth by still water and in the marsh, pebbles by the sea
-    g = lambda a, n: groundplan_blur(a, n); N = lambda m, k: groundplan.noise(h + 1, w + 1, m, k, 2, (X0, Z0)); salt = np.pad(dress.spread(np.repeat(np.repeat(sea, 4, 0), 4, 1), 40), ((0, 1), (0, 1)), mode='edge')[s]; dw = groundplan.away(wet, 16); leaf = np.clip(g(tree, 24) * 125, 0, 1.2) + 1.5 * (N(6, 61) - 0.5)
+    g = lambda a, n: groundplan_blur(a, n); N = lambda m, k: groundplan.noise(h + 1, w + 1, m, k, 2, (X0, Z0)); salt = np.pad(dress.spread(np.repeat(np.repeat(sea, 4, 0), 4, 1), 40), ((0, 1), (0, 1)), mode='edge')[s]; dw = groundplan.away(wet, 16); leaf = 1.25 * thick + 1.5 * (N(6, 61) - 0.5)
     marsh = np.isin(reg[s], [RN.index('버섯 늪')]) * groundplan.S(0.5, 0.62, N(22, 62)); road = np.zeros((h + 1, w + 1), bool)
     for r in G['길']: road |= groundplan.dist(h + 1, w + 1, (X0, Z0), r['점'], far=r['폭'] / 2 + 5) < r['폭'] / 2 + 1
-    for n, a in (('낙엽', groundplan.S(0.2, 1.5, leaf) * 0.8 * ~keep), ('젖은 흙', np.maximum(groundplan.S(7, 2.5, dw + 6 * (N(7, 63) - 0.5)) * ~salt, marsh)), ('바닷가 자갈', groundplan.S(9, 3, dw + 8 * (N(8, 64) - 0.5)) * salt)): a = g(np.where(road & ~wet, 0, a).astype(np.float32), 2); Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).save(f'{out}/덧_{n}.png')
+    for n, a in (('낙엽', groundplan.S(0.2, 1.5, leaf) * 0.8 * ~keep), ('젖은 흙', np.maximum(groundplan.S(7, 2.5, dw + 6 * (N(7, 63) - 0.5)) * ~salt * (1 - groundplan_blur(lush, 5)), marsh)), ('바닷가 자갈', groundplan.S(9, 3, dw + 8 * (N(8, 64) - 0.5)) * salt * (1 - groundplan_blur(lush, 5)))): a = g(np.where(road & ~wet, 0, a).astype(np.float32), 2); Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).save(f'{out}/덧_{n}.png')
     six = f'{ART}/바닥 여섯 벌 1'; shutil.copy(f'{ART}/움직이는 물/되풀이 물 (물결 없음).png', f'{out}/still.png'); K['바닥'] = {n: {'그림': f, '파일': e} for n, f, e in (('닳은 땅', '닳은 땅.webp', 'bare'), ('성긴 풀', '성긴 풀.webp', 'thin'), ('풀', '풀.webp', 'green'), ('낙엽', '낙엽.webp', 'leaves'), ('젖은 흙', '젖은 흙.webp', 'mud'), ('바닷가 자갈', '바닷가 자갈.webp', 'shingle'))}
     for f in K['바닥'].values(): shutil.copy(f"{six}/{f['그림']}", out)
     K['바닥']['물'] = {'그림': 'still.png', '파일': 'still'}; K['차례'] = ['닳은 땅', '성긴 풀', '풀']; K['덧바닥'] = {n: f'덧_{n}.png' for n in ('낙엽', '젖은 흙', '바닷가 자갈')}; K['물 바닥'] = '물'; sys.argv += ['--바닥', out]
