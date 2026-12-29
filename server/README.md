@@ -39,7 +39,7 @@ The ground is read from `../rpg/world` (`world.json` and the block pictures) and
 |---|---|---|
 | `PORT` | 8080 | HTTP + WebSocket port (PaaS sets it) |
 | `HOST` | 0.0.0.0 | bind address |
-| `MAX_PLAYERS` | 40 | the limit the control room shows while its own (시험 운영) is not set; it stops nobody |
+| `MAX_PLAYERS` | 40 | players in the world at once (`/live`; the control room's own limit counts too, the smaller holds) |
 | `DATA_DIR` | ./data | `draen.db` (accounts + characters) location |
 | `DB_FILE` | DATA_DIR/draen.db | account database file |
 | `MAX_MSG_BYTES` | 2048 | max frame size |
@@ -162,7 +162,7 @@ server op online; offline play keeps its single-player simulation (hired sellers
 
 ## 시험 운영 (베타 테스트)
 
-- 운영실의 **시험 운영** 화면에서 기간, 신청 등급, 14세 미만 허용, 참여 인원 상한(기본 20,000), 동시 접속 상한, 기록 보관 기간, 캐시 상점을 정해요. 비워 둔 값은 아무도 막지 않아요. 14세 미만만 예외로, 허용을 고르기 전까지 새로 가입할 수 없어요.
+- 운영실의 **시험 운영** 화면에서 기간, 신청 등급, 14세 미만 허용, 참여 인원 상한(기본 20,000), 동시 접속 상한, 기록 보관 기간, 캐시 상점을 정해요. 비워 둔 값은 아무도 막지 않아요. 다만 동시 접속은 비워 두어도 `MAX_PLAYERS`가 걸리고, 14세 미만은 허용을 고르기 전까지 새로 가입할 수 없어요.
 - `GET /api/trial` 첫 화면이 읽는 시험 정보 (누구나), `POST /api/leave {id, pw, ok:1}` 회원 탈퇴, `POST /api/register`에는 `by`(출생 연도)와 `ok:1`이 필요해요. 예전 계정에는 묻지 않아요.
-- `MAX_PLAYERS`는 아무도 막지 않아요. 실제 게임(`/live`)은 시험 운영의 동시 접속 상한을 따라요.
+- 실제 게임(`/live`)은 `MAX_PLAYERS`와 시험 운영의 동시 접속 상한 가운데 작은 값에서 막혀요. 이미 들어와 있는 사람, 끊긴 지 3분 안에 돌아오는 사람, 운영자 계정은 막지 않아서 잠깐 몇 명 넘을 수 있어요.
 - 정식 오픈 때 시험 자료 지우기: `docs/opening-reset.md`, `tools/reset.js`

@@ -8,8 +8,8 @@ const WebSocket = require('ws');
 const { Db } = require('../src/db');
 const { Live, VERSION, SKNET } = require('../src/live');
 
-async function boot() {
-  const db = new Db(':memory:'), live = new Live({ cfg: {}, db });
+async function boot(cfg) {
+  const db = new Db(':memory:'), live = new Live({ cfg: cfg || {}, db });
   const wss = new WebSocket.Server({ noServer: true }), srv = http.createServer();
   srv.on('upgrade', (req, sock, head) => wss.handleUpgrade(req, sock, head, ws => live.conn(ws, '1.1.1.1')));
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
@@ -128,5 +128,18 @@ test('the shape others see is the one the server saved: not without the book, no
     set(kb, d => { d.mor = 'w27'; }); b.w.send(JSON.stringify({ t: 'ap', lk: 'knight_m', ly: [], lv: 5, mo: 'w70' })); await nap(); assert.equal(pb.ap.mo, 'w27', 'the saved shape, not the one sent');
     b.w.send(JSON.stringify({ t: 'ap', lk: 'knight_m', ly: [], lv: 5, mo: 'draen' })); await nap(); assert.equal(pb.ap.mo, 'w27');
     a.w.close(); b.w.close();
+  } finally { B.stop(); }
+});
+
+test('a full world: MAX_PLAYERS holds here too, the smaller of it and the operator\'s limit; who is in, who dropped out a moment ago and the owner come in all the same', async () => {
+  const B = await boot({ MAX_PLAYERS: 2 }), no = (a, more) => assert.rejects(B.join(a, 0, 0, more), /"c":"full"/), out = async c => { c.ws.close(); await new Promise(r => setTimeout(r, 60)); };
+  try {
+    const A = []; for (let i = 0; i < 5; i++) A.push(await B.acct('full0' + i, 'draen', '가나다라마'[i] + '손님')); B.live.isMaster = acc => acc === 'full04';
+    const a = await B.join(A[0], 0, 0), b = await B.join(A[1], 0, 0); await no(A[2]); assert.equal(B.live.byAcc.size, 2);
+    const a2 = await B.join(A[0], 0, 0); assert.ok(await a.wait(m => m.t === 'bye')); assert.equal(B.live.byAcc.size, 2, 'the same account anew takes its own place');
+    await out(b); const c = await B.join(A[2], 0, 0); await no(A[3]); const b2 = await B.join(A[1], 0, 0, { re: 1 }); assert.equal(B.live.byAcc.size, 3, 'the one whose line broke is back, though somebody took the place'); await no(A[3]);
+    const own = await B.join(A[4], 0, 0); assert.equal(B.live.byAcc.size, 4); await out(own); await out(b2); await out(c); assert.equal(B.live.byAcc.size, 1);
+    for (const k of B.live.wentT.keys()) B.live.wentT.set(k, Date.now() - 181e3); const d = await B.join(A[3], 0, 0); await no(A[1]); await no(A[2]); await out(d); assert.deepEqual([...B.live.wentT.keys()], ['full03'], 'those long gone are forgotten');
+    B.live.wentT.clear(); B.live.cap = () => 1; assert.equal(B.live.limit(), 1); await no(A[3]); B.live.cap = () => 5; assert.equal(B.live.limit(), 2); B.live.cap = () => ''; assert.equal(B.live.limit(), 2); B.live.max = 0; assert.equal(B.live.limit(), 0); await B.join(A[3], 0, 0); await B.join(A[2], 0, 0); assert.equal(B.live.byAcc.size, 3); assert.ok(a2);
   } finally { B.stop(); }
 });

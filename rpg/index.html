@@ -2445,10 +2445,10 @@ function gdHtml() { if (ONL) gdSync(); const g = S.gd;
     if (g.own && ONL && (g.app || []).length) h += `<div class="gd-app"><small>가입 신청 ${g.app.length}명</small>${g.app.map((o, i) => `<div class="row"><span><b>${esc(o.n)}</b> · ${CLS[o.c] ? CLS[o.c].name : ''} · Lv${o.lv}</span><button class="btn pri" data-a="gapy_${i}">승인</button><button class="btn" data-a="gapn_${i}">거절</button></div>`).join('')}</div>`;
     if (g.own && !ONL) h += `<div class="row gd-rec"><span class="sm">모집 공고 10,000 루엔 — 새 혈맹원 1~2명이 들어와요 (최대 ${P0.mem}명)</span><button class="btn pri${S.gold >= 10000 && g.mem.length + 1 < P0.mem ? '' : ' off'}" data-a="grec">모집 공고</button></div>`; }
   else if (tab === 'wh') { const B = bagItems().filter(o => o.id[0] === 'b' || o.id.startsWith('c_')), W = g.wh, N = gdWhN();
-    h += `<div class="gd-wh"><section><header><b>내 가방</b><span>눌러서 맡기기</span></header><div class="gd-grid">${B.map(o => `<button class="cell" data-a="gput_${o.id}" title="${esc(o.name)}">${o.icon}${o.n > 1 ? `<i>${fmt(o.n)}</i>` : ''}${o.en ? `<em>+${o.en}</em>` : ''}</button>`).join('')}</div></section>
+    h += `<div class="gd-wh"><section><header><b>내 가방</b><span>눌러서 맡기기</span></header><div class="gd-grid">${B.map(o => { const no = ONL && !gdMay(o.id.startsWith('c_') ? o.id.slice(2) : (S.bag[+o.id.slice(1)] || {}).id); return `<button class="cell${no ? ' gd-nm' : ''}" data-a="gput_${o.id}" title="${esc(o.name)}${no ? ' · 넘길 수 없는 물건이라 맡길 수 없어요' : ''}">${o.icon}${o.n > 1 ? `<i>${fmt(o.n)}</i>` : ''}${o.en ? `<em>+${o.en}</em>` : ''}</button>`; }).join('')}</div></section>
       <section><header><b>혈맹 창고</b><span>${W.length} / ${N}칸 · ${ONL && !g.own ? '내가 맡긴 것만 꺼낼 수 있어요' : '눌러서 꺼내기'}</span></header><div class="gd-grid">${W.map((o, i) => `<button class="cell${ONL && !g.own && !o.mine ? ' gd-nm' : ''}" data-a="gget_${i}" title="${esc(iname(o))}">${iIcon(o.id)}${(o.n || 1) > 1 ? `<i>${fmt(o.n)}</i>` : ''}${!IT[o.id].st && o.en ? `<em>+${o.en}</em>` : ''}</button>`).join('')}${Array.from({ length: Math.max(0, N - W.length) }, () => '<span class="cell e"></span>').join('')}</div></section></div><p class="sm">혈맹 창고는 무게에 들어가지 않아요. 쌓이는 물건은 한 번에 전부 옮겨져요.</p>`; }
   else { h += `<div class="list">${GSHOP.map(([id, n, c, lv], i) => { const ok = g.lv >= lv; return `<div class="item">${iIcon(id)}<div><b>${IT[id].n}${n > 1 ? ' ×' + n : ''}</b>${ok ? IT[id].d || '' : `혈맹 Lv${lv}부터`}</div><button class="btn${ok && g.pt >= c ? '' : ' off'}" data-a="gbuy_${i}">기여도 ${fmt(c)}</button></div>`; }).join('')}</div>`; }
-  if (GD.cf) h += `<div class="gd-cf"><div><b>${g.own ? '혈맹 해산' : '혈맹 탈퇴'}</b><p>${g.own ? `혈맹 「${esc(g.n)}」을(를) 해산할까요? 혈맹 창고의 물건은 가방에 들어가는 만큼 돌아오고, 들어가지 못한 물건은 사라져요.` : `혈맹 「${esc(g.n)}」에서 탈퇴할까요? 쌓인 기여도는 사라지고, 혈맹 창고에 맡긴 물건은 가방에 들어가는 만큼 돌려받아요.`}</p><div class="row"><button class="btn" data-a="gleavex">취소</button><button class="btn pri" data-a="gleave">${g.own ? '해산' : '탈퇴'}</button></div></div></div>`;
+  if (GD.cf) h += `<div class="gd-cf"><div><b>${g.own ? '혈맹 해산' : '혈맹 탈퇴'}</b><p>${g.own ? `혈맹 「${esc(g.n)}」을(를) 해산할까요? 혈맹 창고의 물건은 가방에 들어가는 만큼 돌아오고, 들어가지 못한 물건은 사라져요.${ONL ? ' 넘길 수 없는 물건은 맡긴 사람에게 돌아가요.' : ''}` : `혈맹 「${esc(g.n)}」에서 탈퇴할까요? 쌓인 기여도는 사라지고, 혈맹 창고에 맡긴 물건은 가방에 들어가는 만큼 돌려받아요.${ONL ? ' 넘길 수 없는 물건은 맡긴 사람에게 돌아가요.' : ''}`}</p><div class="row"><button class="btn" data-a="gleavex">취소</button><button class="btn pri" data-a="gleave">${g.own ? '해산' : '탈퇴'}</button></div></div></div>`;
   return h + `</div><button class="x" data-a="close" aria-label="닫기">✕</button>`; }
 // online: the guild is the server's (shared with the other members on the realm); S.gd is the server's view of it
 const GDS = { L: [], t: 0, busy: 0, ap: 0 };   /* ap: the guild I asked to join (waiting for its lord) */
@@ -2456,7 +2456,8 @@ function gdSync(force) { if (!ONL || GDS.busy || (!force && Date.now() - GDS.t <
   const first = !GDS.t; svOp('gls', {}).then(x => { GDS.busy = 0; if (!x.r) return; GDS.t = Date.now(); const was = JSON.stringify([S.gd || null, GDS.L, GDS.ap]); GDS.L = x.r.L; S.gd = x.r.gd; GDS.ap = x.r.ap || 0;
     if (dlgKind === 'guild' && $('modal').classList.contains('on') && (force || first || JSON.stringify([S.gd || null, GDS.L, GDS.ap]) !== was)) openDlg('guild'); }); }
 if (ONL) setTimeout(() => gdSync(1), 4000);
-const GDERR = { lv: `Lv${GLV}부터 혈맹을 만들 수 있어요`, name_taken: '이미 있는 혈맹 이름이에요', bad_name: '혈맹 이름은 한글·영문·숫자 2~10자예요', guild_full: '혈맹원이 가득 찼어요', gone: '이미 사라졌거나 바뀌었어요', done: '오늘은 이미 출석했어요', don_max: '오늘은 더 기부할 수 없어요 (하루 100만 루엔)', wh_full: '혈맹 창고가 가득 찼습니다', pt: '기여도가 부족합니다', glv: '혈맹 레벨이 부족해요', lord: '군주만 할 수 있어요', in_guild: '이미 혈맹에 들어 있어요', no_guild: '혈맹에 들어 있지 않아요', g_wait: '혈맹을 떠난 뒤 하루가 지나야 다시 가입을 신청할 수 있어요', wh_own: '군주가 아니면 자기가 맡긴 물건만 꺼낼 수 있어요' };
+const gdMay = id => { const it = IT[id]; return !!it && (sellP(it) > 0 || it.pr > 0 || it.k === 'mat'); };   // what the guild's warehouse takes in: the server's own rule (tradable, server/src/market.js)
+const GDERR = { lv: `Lv${GLV}부터 혈맹을 만들 수 있어요`, name_taken: '이미 있는 혈맹 이름이에요', bad_name: '혈맹 이름은 한글·영문·숫자 2~10자예요', guild_full: '혈맹원이 가득 찼어요', gone: '이미 사라졌거나 바뀌었어요', done: '오늘은 이미 출석했어요', don_max: '오늘은 더 기부할 수 없어요 (하루 100만 루엔)', wh_full: '혈맹 창고가 가득 찼습니다', pt: '기여도가 부족합니다', glv: '혈맹 레벨이 부족해요', lord: '군주만 할 수 있어요', in_guild: '이미 혈맹에 들어 있어요', no_guild: '혈맹에 들어 있지 않아요', g_wait: '혈맹을 떠난 뒤 하루가 지나야 다시 가입을 신청할 수 있어요', wh_own: '군주가 아니면 자기가 맡긴 물건만 꺼낼 수 있어요', no_trade: '이 물건은 남에게 넘길 수 없어서 혈맹 창고에 맡길 수 없어요', wh_bind: '이 물건은 맡긴 사람만 꺼낼 수 있어요' };
 function gdOnl(k) { const g = S.gd, go = (op, a, ok) => svOp(op, a).then(x => { if (x.err) { toast(GDERR[x.err] || SVERR[x.err] || '서버가 거절했어요'); GDS.t = 0; gdSync(1); return; } if ('gd' in x.r) S.gd = x.r.gd; if (ok) ok(x.r); openDlg('guild'); });
   if (k === 'gmake') { const v = (($('gdName') || {}).value || '').trim(); if (S.lv < GLV) return toast(GDERR.lv); if (S.gold < GCOST) return toast('루엔이 부족합니다'); if (!/^[가-힣A-Za-z0-9]{2,10}$/.test(v)) return toast(GDERR.bad_name);
     return go('gmake', { n: v, cr: GD.mk.cr }, () => { GD.tab = 'info'; log(`혈맹 「${v}」을(를) 창설했습니다. 이제 군주입니다.`); toast('혈맹 창설!'); SND.ui('open'); }); }
@@ -3031,7 +3032,7 @@ const SKD = {
     { id: 'k_shove', mpx: 2, lv: 5, n: '실드 쇼브', k: '제어', mp0: 20, cd: 12, go: 1, d: '무기 대미지 + 1d6, 1.5초 기절 (방패 필요)' },
     { id: 's2', mpx: 3, lv: 10, n: '체인 바인드', k: '제어', mp0: 45, cd: 12, ic: 'skill_k_chain', d: '10m 안의 대상에게 갈고리 사슬을 던져 눈앞까지 끌어당긴다. 무기 대미지 + 1d10, 끌려온 적은 3초간 이동 불가 (우두머리는 끌려오지 않고 잠깐만 묶인다)' },
     { id: 's3', mpx: 3, lv: 15, n: '워 크라이', k: '강화', mp0: 40, cd: 20, ic: 'skill_warcry', sb: 10, d: '10초간 명중 +5, 추가 대미지 +5' },
-    { id: 'k_taunt', mpx: 1, lv: 20, n: '타운트', k: '제어', mp0: 15, cd: 8, d: '반경 6m 몬스터가 6초간 나를 공격' },
+    { id: 'k_taunt', mpx: 1, lv: 20, n: '타운트', k: '제어', mp0: 15, cd: 8, d: '반경 6m 몬스터가 나를 노리고 계속 쫓아온다. 6초 동안은 소환수도 빼앗지 못한다 (보스는 싸우는 중인 기사만)' },
     { id: 'k_def', mpx: 3, lv: 25, n: '디펜스', k: '강화', mp0: 40, cd: 5, sb: 300, add: 1, d: '300초간 AC −8' },
     { id: 'k_wall', mpx: 4, lv: 30, n: '아이언 월', k: '방어', mp0: 50, cd: 60, sb: 8, d: '8초간 받는 피해 −40%' },
     { id: 'k_guard', mpx: 3, lv: 35, n: '실드 워드', k: '방어', mp0: 40, cd: 5, sb: 300, add: 1, d: '300초간 화살·마법 같은 원거리 공격을 30% 확률로 막아낸다 (방패 필요)' },
@@ -3218,7 +3219,7 @@ function spawnWolf(home) { return spawnMob('hungry', home); }
 const SPAWN_MIX = { mill: ['golem', 'golem', 'crow', 'golem', 'crow', 'golem', 'crow', 'crow', 'golem', 'crow', 'gob', 'gob', 'gob', 'gob', 'gob', 'gob'], hills: ['sheep', 'sheep', 'sheep', 'fox', 'ram', 'sheep', 'sheep', 'sheep', 'fox', 'sheep', 'sheep', 'ram', 'fox', 'sheep'], coast: ['crab', 'gull', 'crab', 'turtle', 'gull', 'crab', 'crab', 'gull', 'turtle', 'crab', 'gull', 'crab', 'turtle', 'gull'], young: ['rat', 'rat', 'hare', 'young', 'rat', 'hare', 'young', 'rat', 'young'], grey: ['snake', 'wpig', 'wpig', 'stray', 'wpig', 'gspider', 'snake', 'wpig'], wolves: ['gspider', 'gob', 'gspider', 'boar', 'gspider', 'gob', 'gspider', 'boar'] };   // the Lv11~15 forest pack (회색 늑대, 나무 정령, 숲 거미, 늑대인간) lives out in 회색 숲 and 거미 숲, away from the starting town
 const mixOf = (k, i) => SPAWN_MIX[k][i % SPAWN_MIX[k].length];
 function spawnWolfOld(home) { return { kind: 'wolf', name: '늑대', size: 'small', ac: -2, hitB: 12, dmg: [3, 10, 10], lv: 35, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp: 140, max: 140, r: 0.38, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
-function spawnScare(p) { return { kind: 'scare', name: '허수아비', size: 'large', ac: 10, lv: 1, x: p[0], z: p[1], home: p, dir: 0, anim: 'scare', t: Math.random() * 1000, f: 0, hp: 400, max: 400, r: 0.34, dead: false, deadT: 0, flash: 0, flip: false }; }
+function spawnScare(p) { return { kind: 'scare', look: p[2], name: '허수아비', size: 'large', ac: 10, lv: 1, x: p[0], z: p[1], home: p, dir: 0, anim: 'scare', t: Math.random() * 1000, f: 0, hp: 400, max: 400, r: 0.34, dead: false, deadT: 0, flash: 0, flip: false }; }
 function free(p) { let [x, z] = p; for (let k = 0; k < 40 && blocked(x, z, 0.5); k++) { x += (Math.random() - 0.5) * 1.5; z += (Math.random() - 0.5) * 1.5; } return [x, z]; }
 // town NPCs: sheets from npcs/npcs.json (one front-facing row: idle loop, then a short talk played when the dialog opens; tools/autorig/npcstrip.py)
 const NPC_AT = { smith: [2.28, 27.22], leatherworker: [-26.73, 11.68], keeper: [18.61, 70.48], elder: [-19.01, 3.56], kael: [5.35, -14.06], spiritpriest: [-11.68, -20.99], seria: [-7.72, -16.83], peddler: [10.89, 22.37], jeweler: [21.38, 66.13], tailor: [-22.77, 12.87], teleporter: [-5.54, -4.36], cartographer: [9.9, 1.19], irene: [-39.6, 85.53] };
@@ -3362,7 +3363,7 @@ function hurtMob(m, mult, kind) {
   if (m.dead) return; if (m.kind === 'wolf') { batT = clock; if (!batOn) { batOn = true; SND.battle(true); } } SND.cls = CID; const sk = mult >= 2 ? 's1' : mult > 1 ? 's2' : '';
   if (!sk && Math.random() > pcHitChance(m)) { addNum(m, 0, 'miss'); if (m.kind === 'wolf') { m.state = 'chase'; m.prov = clock + 8; } return; }
   const r = dmgRoll(m, sk); if (m.markT > 0) r.v = Math.round(r.v * 1.12); if (!NET && known('k_thirst')) P.hp = Math.min(ST.maxHp, P.hp + r.v * 0.04); if (P.sb && P.sb.a_reaper > 0 && !kind && mult === 1) P.mp = Math.min(ST.maxMp, P.mp + r.v * 0.2);   /* 스틸 화살: 평타 대미지의 20%만 MP 흡수 (스킬 제외) */ m.hp -= r.v; m.hitT = 0.35; addNum(m, r.v, r.crit ? 'crit' : kind === 'skill' ? 'skill' : 'hit'); if (!NET) { if (ST.ls) P.hp = Math.min(ST.maxHp, P.hp + r.v * ST.ls / 100); if (ST.mpls && CID === 'mage') P.mp = Math.min(ST.maxMp, P.mp + r.v * ST.mpls / 100); for (const p of ST.pr || []) if (Math.random() < p[0]) { if (p[1] === 'drain') { P.hp = Math.min(ST.maxHp, P.hp + p[2]); addNum(P, p[2], 'heal'); } else if (p[1] === 'stun') { if (!(MT[m.type] || {}).boss) { m.stunT = p[2]; log(`${mname(m)}: ${p[2]}초 기절`); } } else if (p[1] === 'slow') { m.slowT = p[2]; log(`${mname(m)}: ${p[2]}초 둔화`); } else if (p[1] === 'chain') chainBolt(m, p[2], 1); else if (p[1] === 'spell') spellProc(m, p[2]); else if (p[1] === 'poison') { m.poiT = 5; m.poi = p[2]; m.poiA = 0; log(`${mname(m)}: 중독`); } else { m.hp -= p[2]; addNum(m, p[2], 'skill'); } } } if (m.kind === 'scare') { train(r.v); if (m.hp <= 0) m.hp = m.max; } addFx({ t: 'spark', x: m.x, z: m.z, h: m.kind === 'wolf' ? mobC(m) : 1.15, life: 0.22, big: r.crit || kind === 'skill' }); hitFeel(m, r.crit || kind === 'skill', kind !== 'skill');
-  if (m.kind === 'scare') { m.anim = 'scareHit'; m.t = 0; m.flip = m.x < P.x; m.flash = 1; } else if (m.anim !== 'atk' && dragonFlinch(m)) { m.anim = 'hit'; m.t = 0; }
+  if (m.kind === 'scare') scHit(m, P); else if (m.anim !== 'atk' && dragonFlinch(m)) { m.anim = 'hit'; m.t = 0; }
   if (m.kind === 'wolf') { m.state = 'chase'; m.prov = clock + 8; pcAggro(m); }
   if (m.hp <= 0) killMob(m);
 }
@@ -3557,7 +3558,7 @@ function hurtPlayer(v, from) {
     if (f < 1) { wardHit(P); if (G) sumHurt(G, Math.max(1, Math.round(v * 0.4 * (wd && !on ? 0.5 : 1))), null, 1); v = Math.max(1, Math.round(v * f)); } } if (P.sb.m_mshield > 0 && P.ms > 0) { const a = Math.min(P.ms, v); P.ms -= a; v -= a; if (P.ms <= 0) { P.sb.m_mshield = 0; log('마나 실드가 깨졌습니다.'); } if (v <= 0) { addNum(P, 0, 'miss'); return; } } if (P.sb.k_will > 0 && P.hp - v < 1) v = Math.max(0, Math.ceil(P.hp) - 1); }
   P.hp -= v; P.hurtT = 4; addNum(P, v, 'taken'); if (P.anim === 'idle' || P.anim === 'walk') { P.anim = 'hit'; P.t = 0; }
   if ((!P.target || P.target.dead) && from && !from.dead && !P.goal) { P.target = from; P.engage = !NOATK() || P.auto; }
-  if (P.hp <= 0) { P.hp = 0; P.dead = true; P.anim = 'death'; P.t = 0; P.auto = false; syncAuto(); P.target = null; SND.play('death'); log('쓰러졌습니다…'); setTimeout(() => $('revive').style.display = 'block', 1500); }
+  if (P.hp <= 0) { P.hp = 0; P.dead = true; P.anim = 'death'; P.t = 0; P.auto = false; syncAuto(); P.target = null; SND.play('death'); log('쓰러졌습니다…'); askRevive(); }
 }
 // ---- skill runtime: buffs (P.sb), timed blows (SKQ), ground objects (traps, rain, tornado, pillars), the dash ----
 const SKQ = [], SOBJ = [];
@@ -3622,7 +3623,7 @@ function skHit(m, r, o) { if (!m || m.dead) return; o = o || {}; if (m.kind === 
   const b = isBoss(m); if (o.stun) m.stunT = Math.max(m.stunT || 0, b ? o.stun * 0.3 : o.stun); if (o.frz) { m.stunT = Math.max(m.stunT || 0, b ? o.frzB || 0.5 : o.frz); m.frzT = Math.max(m.frzT || 0, b ? o.frzB || 0.5 : o.frz); }
   if (o.slow) { m.slowT = Math.max(m.slowT || 0, o.slow); if (o.icy) m.icyU = Math.max(m.icyU || 0, clock + o.slow); } if (o.root) { m.rootT = Math.max(m.rootT || 0, b ? o.root * 0.3 : o.root); m.rk = o.rk || ''; } if (o.burn) { m.poiT = 3; m.poi = o.burn; m.poiA = 0; m.burnT = 3; }
   if (o.fx !== false) addFx({ t: 'spark', x: m.x, z: m.z, h: m.kind === 'wolf' ? mobC(m) : 1, life: 0.25, big: !!o.big, col: o.col });
-  if (m.kind === 'scare') { train(v); if (m.hp <= 0) m.hp = m.max; m.anim = 'scareHit'; m.t = 0; m.flip = m.x < P.x; m.flash = 1; return; }
+  if (m.kind === 'scare') { train(v); if (m.hp <= 0) m.hp = m.max; scHit(m, P); return; }
   if (m.anim !== 'atk' && !(m.stunT > 0) && dragonFlinch(m)) { m.anim = 'hit'; m.t = 0; } m.state = 'chase'; m.prov = clock + 8; pcAggro(m); if (o.dot) { if (m.kind === 'wolf' && Math.random() < 0.1 && !(m.hp > 0 && mobVoice(m, 'h'))) SND.play('yelp', m.x, m.z, { size: 0 }); } else hitFeel(m, !!o.big); if (m.hp <= 0) killMob(m); }   // dot: many small ticks (tornado, rain) - no hit-stop per tick (it froze the fight nearly non-stop in a crowd)
 // a quick move of the hero (dash, roll, leap): slides along the ground over dur seconds, stopping short of rocks and walls
 function heroDash(dx, dz, dist, dur, done, hop) { let L = 0; for (let s = 0.2; s <= dist + 1e-6; s += 0.2) { if (blocked(P.x + dx * s, P.z + dz * s, P.r)) break; L = s; }
@@ -3655,6 +3656,8 @@ function chainTick(dt) { for (let i = CHN.list.length - 1; i >= 0; i--) { const 
     q.t += dt; const u = Math.min(1, q.t / q.dur), e = 1 - Math.pow(1 - u, 2.3);   /* a hard jerk at first, easing as it arrives */ m.x = q.x0 + (q.x1 - q.x0) * e; m.z = q.z0 + (q.z1 - q.z0) * e; m.dir = dirOf(q.ux, q.uz); m.path = null; m.stunT = Math.max(m.stunT || 0, 0.06); if (m.anim === 'walk' || m.anim === 'atk') { m.anim = 'hit'; m.t = 0; }
     q.dt += dt; if (q.dt > 0.045 && u < 1) { q.dt = 0; addFx({ t: 'kdust', sd: Math.random() * 6.28, x: m.x - q.ux * 0.25 + (Math.random() - 0.5) * 0.3, z: m.z - q.uz * 0.25 + (Math.random() - 0.5) * 0.3, life: 0.75, r: 0.36 + (m.r || 0.3) * 0.5 }); }
     if (u >= 1) { m.pl = null; CHN.list.splice(i, 1); m.rootT = 3; m.home = m.home && m.state !== 'chase' ? [m.x, m.z] : m.home; if (m.sv) svmHit(m, -1, 1); if (q.F) { q.F.st = 3; q.F.ht = q.F.age; } m.kbU = clock + 3.05; addFx({ t: 'kbind', m, x: m.x, z: m.z, life: 3.05, ux: q.ux, uz: q.uz }); SND.play('chainbind', m.x, m.z); shake = Math.max(shake, 4); for (let j = 0; j < 5; j++) { const an = j * 1.2566; addFx({ t: 'kdust', sd: Math.random() * 6.28, x: m.x + Math.cos(an) * 0.5, z: m.z + Math.sin(an) * 0.5, life: 0.7, r: 0.5 }); } } } }
+const tnOn = m => { m.state = 'chase'; m.prov = clock + 6; m.seek = 1; m.tauntT = 6; }, tnLog = n => log(`타운트! 주변 몬스터 ${n}마리가 나를 노립니다.`);
+function tnAns(m) { const L = Array.isArray(m.L) ? m.L : []; for (const i of L) { const q = SVM.ids.get(i); if (q && !q.dead) tnOn(q); } tnLog(L.length); }
 function castSk(id, inR) { const st = SK[id], t0 = st ? st.t : 0, f0 = fx.length, s0 = SOBJ.length, ok = (SKAT = null, castSk0(id, inR));
   if (ok && LIV && LIV.ws && st && st.t > 0 && !(t0 > 0)) { let x = P.x, z = P.z; const o = SOBJ.length > s0 ? SOBJ[SOBJ.length - 1] : null, T = P.target && !P.target.dead ? P.target : null, f = fx.length > f0 ? fx.slice(f0).find(q => isFinite(q.x) && isFinite(q.z) && Math.hypot(q.x - P.x, q.z - P.z) > 0.5) : null;
     if (o && isFinite(o.x)) { x = o.x + (o.dx || 0) * 6; z = o.z + (o.dz || 0) * 6; } else if (T && Math.hypot(T.x - P.x, T.z - P.z) < 20) { x = T.x; z = T.z; } else if (f) { x = f.x; z = f.z; }
@@ -3708,7 +3711,8 @@ function castSk0(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) re
     case 'k_shove': { if (!eqOf('shield')) { toast('방패를 들어야 쓸 수 있습니다'); return false; } if (!needT(2.4 + (T ? T.r || 0.3 : 0))) return false; pay(); swing(); bladeSnd(true, 0.16);
       skAfter(0.16, () => { if (T.dead) return; const r = wRoll(T); r.v += dice(1, 6); skHit(T, r, { stun: 1.5, big: 1 }); SND.play('shove', T.x, T.z); addFx({ t: 'shove', x: T.x, z: T.z, life: 0.45, dir: P.dir }); shake = 5; }); return true; }
     case 'k_taunt': { pay(); swing('skill'); addFx({ t: 'taunt', x: P.x, z: P.z, life: 1.0 }); SND.play('taunt', P.x, P.z); let n = 0;
-      for (const m of alive(P.x, P.z, 6)) if (m.kind === 'wolf') { m.state = 'chase'; m.prov = clock + 6; m.seek = 1; m.tauntT = 6; n++; } log(`타운트! 주변 몬스터 ${n}마리가 나를 노립니다.`); return true; }
+      /* the server's monsters: it says which of them heed it (tnAns) - a boss does not heed everybody */
+      if (SVM.on && LIV && LIV.ws && LIV.ws.readyState === 1) { for (const m of mobs) if (m.sv && !m.dead) svmHit(m); svmSend(performance.now()); return true; } for (const m of alive(P.x, P.z, 6)) if (m.kind === 'wolf') { tnOn(m); n++; } tnLog(n); return true; }
     case 'k_def': case 'k_berserk': case 'k_guard': { if (id === 'k_guard' && !eqOf('shield')) { toast('방패를 들어야 쓸 수 있습니다'); return false; }
       pay(); P.sb[id] = s.sb; buffFx(id); log(`${s.n}! ${s.d}`); return true; }
     case 'k_wall': case 'k_will': { pay(); P.sb[id] = s.sb; buffFx(id); log(`${s.n}! ${s.d}`); return true; }
@@ -3843,7 +3847,7 @@ const allies = () => [P, ...SUM.filter(p => !p.dead), ...others.filter(o => !o.d
 const ftOk = r => FT && !FT.dead && (FT.sum ? SUM.indexOf(FT) >= 0 : others.indexOf(FT) >= 0) && Math.hypot(FT.x - P.x, FT.z - P.z) <= r;
 /* 사람끼리 싸우는 중(서버가 pv로 알린다: 최근 8초 안에 유저를 때렸거나 맞았다)에는 자기와 소환수에게 주는 힐에도 서버와 같은 배수가 걸린다. 남에게 주는 힐은 서버가 이미 줄여서 보낸다. 배수는 서버 설정 PVP_HEAL 하나이고, 1이면 아무것도 오지 않는다 */
 const PVH = { k: 1, t: -1 };
-function healEnt(e, v, quiet) { v = Math.round(v * (clock < PVH.t ? PVH.k : 1)); if (e === P) { v = Math.min(v, Math.ceil(ST.maxHp - P.hp)); P.hp = Math.min(ST.maxHp, P.hp + v); } else { v = Math.min(v, Math.ceil(e.max - e.hp)); e.hp = Math.min(e.max, e.hp + v); } if (v > 0 && !quiet) addNum(e, v, 'heal'); return v; }
+function healEnt(e, v, quiet) { v = Math.round(v * (clock < PVH.t && !DU.in ? PVH.k : 1)); if (e === P) { v = Math.min(v, Math.ceil(ST.maxHp - P.hp)); P.hp = Math.min(ST.maxHp, P.hp + v); } else { v = Math.min(v, Math.ceil(e.max - e.hp)); e.hp = Math.min(e.max, e.hp + v); } if (v > 0 && !quiet) addNum(e, v, 'heal'); return v; }
 const entName = e => e === P ? '자신' : e.name || '아군', entSb = e => e === P ? P.sb : e.sb && !(e.sb instanceof Float64Array) ? e.sb : (e.nsb || (e.nsb = {}));
 const thornHit = (T, an, g) => addFx({ t: 'thornhit', x: T.x, z: T.z, h: T.kind === 'wolf' ? mobC(T) : 1, an, life: 0.62, nos: 1, g }), rootFx = (T, g) => addFx({ t: 'rootspk', x: T.x, z: T.z, m: T.r ? T : null, life: 2.7, nos: 1, g }), rootHold = m => { const o = { t: 'rootspk', x: m.x, z: m.z, m, life: 2.7, age: 0.62, nos: 1, g: 2, vnH: 1 }; fx.push(o); return o; }, stormFx = (e, g) => { addFx({ t: 'nstorm', src: e, ent: e === P ? null : e, x: e.x, z: e.z, life: 2.9, nos: 1, g }); SND.play('nstorm', e.x, e.z); };
 /* the ward and the guard last: a new one on the same body takes the place of the old one; wardHit: the leaves flare when they take a blow */
@@ -3854,7 +3858,7 @@ const healK = () => 1 + spNow() * 0.03;
 /* 다른 유저에게 쓰는 힐 · 버프는 서버가 판정한다 (server/src/support.js): 나는 무엇을 누구에게 썼는지만 알리고(sp), 값은 서버가 정해 두 사람에게 알려 준다 (fr: 쓴 사람, fh · fb: 받은 사람, fn: 거절 — 마나와 재사용 대기를 돌려준다) */
 const SUPQ = new Map(), supOn = () => !!(LIV && LIV.on && SVM.on);
 function supSend(id, o, mp) { const k = SKNET.indexOf(id); if (k < 0 || !supOn()) return; livSend(Object.assign({ t: 'sp', k }, o)); if (o && o.to) SUPQ.set(id, { mp, t: clock }); }
-const SUPNO = { far: '너무 멉니다', wall: '사이가 가로막혀 있습니다', gone: '대상이 곁에 없습니다', down: '쓰러진 사람에게는 쓸 수 없습니다', red: '보라색 · 카오틱 이름에게는 같은 파티나 혈맹일 때만 쓸 수 있습니다', full: '체력이 가득합니다', mp: '마나가 모자랍니다', cd: '아직 다시 쓸 수 없습니다', sk: '아직 배우지 않은 스킬입니다' };
+const SUPNO = { line: '대련장 안팎으로는 쓸 수 없습니다', far: '너무 멉니다', wall: '사이가 가로막혀 있습니다', gone: '대상이 곁에 없습니다', down: '쓰러진 사람에게는 쓸 수 없습니다', red: '보라색 · 카오틱 이름에게는 같은 파티나 혈맹일 때만 쓸 수 있습니다', full: '체력이 가득합니다', mp: '마나가 모자랍니다', cd: '아직 다시 쓸 수 없습니다', sk: '아직 배우지 않은 스킬입니다' };
 function supNo(m) { const id = SKNET[m.k], q = SUPQ.get(id); if (q) { SUPQ.delete(id); if (clock - q.t < 5) { P.mp = Math.min(ST.maxMp, P.mp + q.mp); if (SK[id]) SK[id].t = Math.min(SK[id].t, 0.5); } } log(`${(SKI[id] || {}).n || '스킬'}: ${SUPNO[m.c] || '지금은 쓸 수 없습니다'}`); }
 function supDone(m) { const id = SKNET[m.k], s = SKI[id], e = LIV && LIV.ents.get(m.id); SUPQ.delete(id); if (!s) return; if (e && m.m > 0) { e.max = m.m; e.hp = Math.min(m.m, m.h); if (PV.sel === e) pvBar(e); }
   if (m.v > 0 && e) addNum(e, m.v, 'heal'); if (!m.q) log(m.n > 1 ? `${s.n}: 아군 ${m.n}명 HP +${m.v}` : m.v > 0 ? `${s.n}: ${m.nm || ''} HP +${m.v}` : `${s.n}: ${m.nm || ''}에게 썼습니다.`); }
@@ -3905,7 +3909,7 @@ function sumHit(p, m, mul) { if (p.sum === 'eagle') { if (m.kind === 'wolf') sum
   if (m.kind === 'wolf') { batT = clock; if (!batOn) { batOn = true; SND.battle(true); } }
   if (Math.random() > 0.9 - Math.max(0, (m.lv || 1) - L) * 0.02) { addNum(m, 0, 'miss'); if (m.kind === 'wolf') { m.state = 'chase'; m.prov = clock + 8; if (!m.tgp) m.tgp = p; } return; }
   if (m.sv) svmHit(m); m.hp -= v; if (m.sv) svmHit(m, SUM.indexOf(p)); m.hitT = 0.35; addNum(m, v, crit ? 'crit' : 'hit'); addFx({ t: 'spark', x: m.x, z: m.z, h: m.kind === 'wolf' ? mobC(m) : 1.1, life: 0.2, big: crit });
-  if (m.kind === 'scare') { train(v); if (m.hp <= 0) m.hp = m.max; m.anim = 'scareHit'; m.t = 0; m.flip = m.x < p.x; m.flash = 1; return; }
+  if (m.kind === 'scare') { train(v); if (m.hp <= 0) m.hp = m.max; scHit(m, p); return; }
   if (m.anim !== 'atk' && !(m.stunT > 0) && dragonFlinch(m)) { m.anim = 'hit'; m.t = 0; } m.state = 'chase'; m.prov = clock + 8; if (!MT[m.type].dragon && (D.taunt || !m.tgp || !SUM.includes(m.tgp)) && !(m.pcT > clock && !D.taunt)) m.tgp = p;
   if (m.hp <= 0) killMob(m); }
 // 소환수의 고유 스킬: 마나가 차 있고 쓸 만한 때에 스스로 쓴다 (공격 동작의 타격 순간에 발동)
@@ -4106,6 +4110,7 @@ function updatePlayer(dt) {
       if (s.sb ? P.sb[e] > 0 : !T || ZN.safe) continue;   /* a buff is cast again whenever it has run out, anywhere; an attack only at a target in reach and never in a town */ if (NET && !/^s[123]$/.test(e)) continue;
       AUTOQ = 1; try { if (/^s[123]$/.test(e)) useSkill(e); else castSk(e); } finally { AUTOQ = 0; } if (SK[e].t > 0 || P.wantSkill || P.anim === 'skill') break; } }
   // auto battle: pick targets, fire skills, drink when low
+  if (P.auto && DU.in && P.target && P.target.kind === 'pc') { P.target = null; P.engage = false; }   /* auto battle never strikes a person in a duel */
   if (P.auto && !P.dead && (!P.goal || P.roam) && !P.pick && P.anim !== 'pick') {
     if (P.target && !P.target.dead && !P.engage && !P.dash) P.engage = true;   // a move, a dash (blink, roll) or a hand-picked target dropped the engagement: auto battle takes the target up again instead of standing still
     /* between fights auto battle bends for Ruen lying within 9 m (items stay a hand job: the Z button / clicking them). The golden fox, when out, fetches it instead */
@@ -5226,12 +5231,15 @@ KEEP.start();
 const INST = { ev: null, key: 'rpg-inst2', app: HW.__SH ? HW.__SH.app : !!(matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone), ios: /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1),
   can() { return !INST.app && (!!INST.ev || INST.ios); },
   hide(keep) { const d = $('inst'); if (d) d.remove(); if (keep) try { localStorage.setItem(INST.key, '1'); } catch (e) {} },
+  /* never over the test notice (#gClosed), which must always be read: where the two would meet, the card goes under it. Measured, for the notice is as long as its date */
+  place() { const d = $('inst'), c = $('gClosed'); if (!d) return; d.style.top = ''; const a = d.getBoundingClientRect(), b = c ? c.getBoundingClientRect() : a; if (c && b.height && a.left < b.right && a.right > b.left && a.top < b.bottom + 6 && a.bottom > b.top) d.style.top = Math.ceil(b.bottom + 6) + 'px'; },
   card(force) { if (!INST.can() || $('inst')) return; if (!force) { try { if (localStorage.getItem(INST.key)) return; } catch (e) {} }
     /* ?i= in an icon's address: raise it when the pictures change, so that no browser goes on showing the old one it kept */
     const d = document.createElement('div'); d.id = 'inst'; d.innerHTML = '<img src="icons/app192.png?i=2" alt=""><p><b>DRAEN 앱 설치</b>' + (INST.ev ? '주소창 없이 넓게' : '<u>공유</u> → <u>홈 화면에 추가</u>') + '</p>' + (INST.ev ? '<button class="btn pri" data-i="go">설치</button>' : '') + '<button class="x" data-i="x" aria-label="닫기">×</button>';
-    d.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; if (b.dataset.i === 'go') INST.go(); else INST.hide(1); }); document.body.appendChild(d); const t = setInterval(() => { const g = $('gate'); if (!$('inst')) clearInterval(t); else if (!g || getComputedStyle(g).display === 'none') { clearInterval(t); INST.hide(); } }, 1000); },
+    d.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; if (b.dataset.i === 'go') INST.go(); else INST.hide(1); }); document.body.appendChild(d); INST.place(); const t = setInterval(() => { const g = $('gate'); if (!$('inst')) clearInterval(t); else if (!g || getComputedStyle(g).display === 'none') { clearInterval(t); INST.hide(); } else INST.place(); }, 500); },
   go() { const ev = INST.ev; if (!ev) { if (INST.ios && !INST.app) INST.card(1); else toast(INST.app ? FS.app ? '이미 앱으로 열려 있어요' : '홈 화면의 DRAEN 아이콘으로 열어 주세요' : '브라우저 메뉴에서 「홈 화면에 추가」를 누르고 「설치」를 골라 주세요'); return; } INST.ev = null; if (HW.__SH) HW.__SH.ev = null; INST.hide(1); try { ev.prompt(); } catch (e) {} },
   label() { return INST.app ? (FS.app ? '사용 중' : '설치됨') : '앱 설치'; } };
+addEventListener('resize', () => INST.place());
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); INST.ev = e; INST.card(); });
 addEventListener('appinstalled', () => { INST.ev = null; INST.app = true; INST.hide(1); toast('설치했어요. 홈 화면의 DRAEN 아이콘으로 열어 주세요'); });
 if (HW.__SH) { window.__inst = e => { INST.ev = e; if (e) INST.card(); else { INST.app = true; INST.hide(1); toast('설치했어요. 홈 화면의 DRAEN 아이콘으로 열어 주세요'); } }; if (HW.__SH.ev) window.__inst(HW.__SH.ev); }
@@ -5376,7 +5384,7 @@ function draw() {
   if (tapMark && tapMark.age < 0.6) L.push({ z: -1e9, ring: [tapMark.x, tapMark.z, 0.25 + tapMark.age * 0.6, '#ffe9a0'] });
   if (!P.dead && P.sb && FXT.ok && (P.sb.k_wall > 0 || P.sb.k_berserk > 0 || P.sb.k_cleave > 0 || P.sb.k_def > 0 || P.sb.a_wind > 0 || P.sb.a_reaper > 0 || P.sb.n_bark > 0 || P.sb.n_wild > 0 || P.sb.s3 > 0 && CID !== 'knight')) L.push({ z: -1e9, aura: 1 });   // buff circles lie on the ground under the hero's feet
   for (const d of drops) L.push({ z: d.z - 0.35, dr: d }); if (PET) L.push({ z: PET.z, m: PET }); for (const q of SUM) L.push({ z: q.z, m: q }); for (const q of OSU) L.push({ z: q.z, m: q }); if (FT && !FT.dead) L.push({ z: -1e9, ring: [FT.x, FT.z, (FT.r || 0.3) + 0.28, '#7ef0a0'] });
-  sweepNpc(); sweepMob(); for (const m of mobs) if (Math.abs(m.x - P.x) < 48 && Math.abs(m.z - P.z) < 70) L.push({ z: m.z, m }); for (const n of npcs) if (Math.abs(n.x - P.x) < 60 && Math.abs(n.z - P.z) < 80) L.push({ z: n.z, n }); if (MKT.ents.length && inMkt()) { for (const q of MKT.shop2 || []) L.push({ z: q.z, shp: q }); for (const e of MKT.ents) if (!e.vd && Math.abs(e.x - P.x) < 40 && Math.abs(e.z - P.z) < 40) L.push({ z: -1e9, lotm: e }); } for (const o of others) L.push({ z: o.z, o }); L.push({ z: P.z, me: 1 });
+  sweepNpc(); sweepMob(); for (const m of mobs) if (Math.abs(m.x - P.x) < 48 && Math.abs(m.z - P.z) < 70) L.push({ z: m.z, m }); for (const n of npcs) if (Math.abs(n.x - P.x) < 60 && Math.abs(n.z - P.z) < 80) L.push({ z: n.z, n }); if (MKT.ents.length && inMkt()) { for (const q of MKT.shop2 || []) L.push({ z: q.z, shp: q }); for (const e of MKT.ents) if (!e.vd && Math.abs(e.x - P.x) < 40 && Math.abs(e.z - P.z) < 40) L.push({ z: -1e9, lotm: e }); } for (const o of others) L.push({ z: o.z, o }); L.push({ z: P.z, me: 1 }); for (let i = L.length - 1; i >= 0; i--) { const m = L[i].m; if (m && m.look && !m.dead && scPic(m)) L.push({ z: -1e9, scs: m }); } if (STRAW.length) strawTick(L, camDt);
   CSK = castOf(); if (CSK) { CSN = UI.pc ? 6 : 3; for (let i = L.length - 1; i >= 0; i--) { const q = L[i], e = q.me ? P : q.o || q.n || (q.m && q.m.kind !== 'scare' ? q.m : null); if (e && (q.me || q.o || q.n || q.m)) L.push({ z: -1e9, cs: e, al: q.m ? 1 - (e.spawnT || 0) : 1 }); } }
   pxStep(L); L.sort((a, b) => a.z - b.z);
   // hero body rect, to tell when a building or tree hides him
@@ -5389,6 +5397,8 @@ function draw() {
     else if (it.gw) { gwDraw(it.gw, it.q, it.a); continue; }
     else if (it.dc) R = it.R;
     else if (it.cs) { R = castDraw(it.cs, it.al); if (!R) continue; }
+    else if (it.scs) { R = scDraw(it.scs, 1); if (!R) continue; }
+    else if (it.stw) { R = strawDraw(it.stw); if (!R) continue; }
     else if (it.aura) { R = heroAura(); }
     else if (it.ring) { const [x, z, r, col] = it.ring; ring(x, z, r, col); R = [sx(x) - r * PPM - 1, sx(x) + r * PPM + 1, sy(z) - r * PPM * SP - 1, sy(z) + r * PPM * SP + 1]; }
     else if (it.me) { if (P.ghosts) { for (const q of P.ghosts) { g.globalAlpha = q.a; drawHero(Object.assign({}, P, q)); } g.globalAlpha = 1; } drawFxBack(kx, ky); drawHero(); const o = HW * 0.125; R = [sx(P.x) - AX * HS - o, sx(P.x) - AX * HS + HW + o, sy(P.z) - AY * HS - o, sy(P.z) - AY * HS + HW + o];
@@ -5402,7 +5412,7 @@ function draw() {
     else if (it.shp) { R = vdPerson(it.shp.id, it.shp.x, it.shp.z, it.shp.t, it.shp.a); }
     else if (it.n) { R = drawNpc(it.n); }
     else { const m = it.m;
-      if (m.kind === 'scare') { if (m.dead && m.deadT > 0.5) continue; const a = m.dead ? Math.max(0, 1 - m.deadT * 2) : 1; spr(m.flash > 0.4 ? IMG.npcW : IMG.npc, NA[m.anim].r, m.f, m.x, m.z, a, m.flip, SZ.npc); R = sprRect(m.x, m.z, SZ.npc); }
+      if (m.kind === 'scare') { if (m.dead && m.deadT > 0.5) continue; const a = m.dead ? Math.max(0, 1 - m.deadT * 2) : 1; if (!m.dead && scPic(m)) R = scDraw(m); else { spr(m.flash > 0.4 ? IMG.npcW : IMG.npc, NA[m.anim].r, m.f, m.x, m.z, a, m.flip, SZ.npc); R = sprRect(m.x, m.z, SZ.npc); } }
       else { const a = m.dead ? (MT[m.type] && MT[m.type].dragon ? +(m.deadT < DDT.end) : Math.max(0, Math.min(1, (4 - m.deadT) / 1.5))) : 1 - (m.spawnT || 0); if (a <= 0) continue; if (m.elite && !m.dead) { const X = sx(m.x), Y = sy(m.z, 0), rr = 0.62 * m.sc * PPM * (1 + Math.sin(clock * 4 + m.home[0]) * 0.06); g.save(); g.globalAlpha = 0.55 * a; g.strokeStyle = '#ffc94a'; g.lineWidth = 2; g.beginPath(); g.ellipse(X, Y, rr, rr * SP, 0, 0, 6.283); g.stroke(); g.restore(); } if (m.sum) drawFxBack(kx, ky, m); R = drawMob(m, a); } }
     // every static run in front of this one, drawn again over it, clipped to its rect (snapped to device pixels so the clip edge stays hard)
     if (R[1] < cam.x || R[0] > cam.x + VW || R[3] < cam.y || R[2] > cam.y + VH) continue;
@@ -7085,7 +7095,7 @@ const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 const LGS = { q: 0 }; function log(t) { if (AUTOQ) return; LOG.push(t); while (LOG.length > (UI.pc ? 5 : 3)) LOG.shift(); if (!LGS.q) { LGS.q = 1; requestAnimationFrame(logDraw); } }
 const logLine = l => typeof l === 'string' ? `<b>[시스템]</b> ${l.replace(/</g, '&lt;')}` : l.w != null ? `<b class="cwh">[귓속말] ${l.w ? `→ ${esc(l.w)}` : esc(l.n)}:</b> ${esc(l.m)}` : `<b class="${l.gd ? 'cgd' : l.pt ? 'cpt' : l.g ? 'cg' : 'cl'}">${l.pt ? '[파티] ' : l.g ? '[전체] ' : ''}${esc(l.n)}:</b> ${esc(l.m)}`;
 function logDraw() { LGS.q = 0; const n = LOG.length; $('log').innerHTML = LOG.map((l, i) => `<div style="opacity:${(0.55 + 0.45 * (i + 1) / n).toFixed(2)}">${logLine(l)}</div>`).join(''); }
-let toastT = 0; function toast(t) { if (AUTOQ) return; const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1600); }
+let toastT = 0; function toast(t, ms) { if (AUTOQ) return; const e = $('toast'); e.textContent = t; e.style.fontSize = ''; e.classList.add('on'); if (e.offsetWidth > innerWidth * 0.94) e.style.fontSize = Math.max(11, Math.floor(parseFloat(getComputedStyle(e).fontSize) * innerWidth * 0.92 / e.offsetWidth)) + 'px';   /* a long line is made to fit the screen */ clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), ms || 1600); }
 const nearNpc = id => { let b = null, bd = 1e9; for (const n of npcs) if (n.id === id) { const d = Math.hypot(n.x - P.x, n.z - P.z); if (d < bd) { bd = d; b = n; } } return b; };
 const npcName = id => (npcs.find(n => n.id === id) || {}).name || '';
 function renderParty() { ptPanel($('qBody')); }
@@ -7105,10 +7115,33 @@ const ZONES = [
   { n: '풍차 들판', sub: '곡식 도둑 무리 Lv.5~10', mu: 'mill', gr: 'grass', w: 1, b: 0.9, t: (x, z) => z < -46.5 },
   { n: '하르벤 외곽', sub: '들짐승 출몰', mu: 'field', gr: 'grass', w: 0.7, b: 0.5, t: () => true } ];
 let ZN = ZONES[0], zbT = 0;
-function zoneTick() { let zn; if (!WORLD || inOld(P.x, P.z, 0)) { const [x, z] = T2(P.x, P.z); zn = ZONES.find(o => o.t(x, z)); }
+/* the duelling ground of a town (world.json: the town's "duel", its corners): inside it players may strike each other and lose nothing. The server judges all of it (server/src/duel.js); here it is only known for the words and the buttons.
+   in: the one the hero stands in · dead: until when a fall waits for the server to stand the hero up (no 부활 button meanwhile) */
+const DU = { in: null, dead: 0 };
+function duelAt(x, z) { if (WORLD) for (const T of WORLD.towns) { const P = T.duel; if (!P || Math.abs(T.p[0] - x) > 300 || Math.abs(T.p[1] - z) > 300) continue; let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > z !== P[j][1] > z && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; if (c) return T; } return null; }
+function duelTick() { const A = duelAt(P.x, P.z); if (A === DU.in) return; DU.in = A; if (!LIV || P.dead || DU.dead > clock) return; const t = A ? '대련장입니다. 다른 모험가와 겨룰 수 있고, 쓰러져도 잃는 것이 없습니다.' : '대련장을 나왔습니다.'; toast(t, A ? 3600 : 1800); log(t); if (A && P.target && P.target.kind === 'pc' && P.auto) { P.target = null; P.engage = false; } }
+/* the button that wakes the fallen one up in the town; in a duel only if the server has said nothing for a while */
+function askRevive() { if (DU.in && LIV && LIV.on && DU.dead < clock) DU.dead = clock + 8; const f = () => { if (!P.dead) return; if (DU.dead > clock) return void setTimeout(f, 500); $('revive').style.display = 'block'; }; setTimeout(f, 1500); }
+function duelMsg(m) { if (m.k === 'down') { DU.dead = clock + (+m.s || 3) + 8; $('revive').style.display = 'none'; log('대련에서 쓰러졌습니다. 잠시 뒤 대련장 밖에서 일어납니다.'); return; }
+  LIV.mv[0] = NaN; if (!P.dead) { if (Math.hypot(m.x / 100 - P.x, m.z / 100 - P.z) > 2.5) teleport(m.x / 100, m.z / 100, ''); return; } P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; P.x = m.x / 100; P.z = m.z / 100; P.anim = 'idle'; P.t = 0; P.goal = null; P.path = null; P.target = null; P.engage = false; P.talk = null; $('revive').style.display = 'none'; DU.in = duelAt(P.x, P.z); DU.dead = 0; log('체력과 마나가 가득 찼습니다.'); }
+function zoneTick() { duelTick(); let zn; if (!WORLD || inOld(P.x, P.z, 0)) { const [x, z] = T2(P.x, P.z); zn = ZONES.find(o => o.t(x, z)); }
   else { const Q = wZone(P.x, P.z); if (!Q) return; zn = Q.zo || (Q.zo = { n: Q.n || '험한 산', sub: Q.k === 1 ? '안전 지역 · 마을' : Q.k === 2 ? '안전 지역 · 성' : Q.k === 4 ? `던전 · Lv.${Q.lv}~${Q.lv + 4}` : Q.k === 3 ? '길 없는 산' : `사냥터 · Lv.${Q.lv}~${Q.hi || Q.lv + 4}`, safe: Q.k === 1 || Q.k === 2 ? 1 : 0, mu: Q.k === 1 || Q.k === 2 ? 'town' : Q.k === 4 || Q.lv >= 31 ? 'danger' : 'field', gr: 'grass', w: 0.6, b: 0.4, light: Q.light, fog: Q.fog, dun: Q.k === 4 ? 1 : 0 }); }
   if (zn === ZN) return; ZN = zn; SND.mood(zn.mu || 'field', zn.n); const e = $('zban'); e.querySelector('b').textContent = zn.n; const i = e.querySelector('i'); i.textContent = zn.sub; i.className = zn.safe ? 'safe' : 'war'; e.classList.add('on'); clearTimeout(zbT); zbT = setTimeout(() => e.classList.remove('on'), 2600);
   const zt = $('zoneT'); zt.querySelector('em').textContent = zn.n; zt.classList.toggle('war', !zn.safe); log(`${zn.n}에 들어섰습니다.${zn.safe ? '' : ' (전투 지역)'}`); }
+/* the scarecrows of the new towns: a place in world.json's "scare" may name its look ([x, z, 'a']), and then the pictures harben_scare_a and harben_scare_a_hit of props.json are shown: six
+   frames side by side that give way backwards and spring back once, the foot never moving. A place without a look keeps the old one. Struck again while it sways: from the first frame.
+   A blow also tears out a straw or two (SCS: four of them, cut from the scarecrow itself, in one strip) */
+const SCT = [50, 70, 80, 90, 100, 110], STRAW = [], SCS = { im: null, src: 'data:image/webp;base64,UklGRvwBAABXRUJQVlA4TO8BAAAvX8ADEPVArm3rmFTRfDW0bdu2rTZu9GXPbnAVRU87EQeRJCly/AUs8+HMLH1cO4gkSZHev77vox46ZhwDcKxtO+ZMbds2SnumsiorXoGN2nZSTRm1SWknFReQJfCZAD4iAUjOGAANgDEA1wA+m+xzPx/OAQDALQDayQmVenvezmrkqFGg8HT23QDQASw+16tC9u6QugY02VClQP7pAOD7CSCyCUAUAOc0IucUTZ4DRoMYT05MR+NqsVF2arJPRtqIzN0jeowwhmNQ4W6Hvy3aUJtCrrIazXFXkPj+xE38+BexOvlAr2tPnZz4sivSvgB0jDoPik970BI7ns3mcrnq1usuuzJXz9jNnjexI28zdXJMJ3u5MwAtgIfUNcAQTwiV0Phr0lVWAfc6HGJqsS1V33gtPa14L/8ATl53WSBJoZIh1Znz1mXQX+d+Qzw7hMrAdk2y3jYbGuzoiua4c5WC2xZ7ix0jTGHfFirr3H+TbP+v8sZu5u79O4wnucE250tP22qxPQE4Xa5azz2PB8uLVe91WdWS34+wu7csHn+dofI3hEo/D9rrmu6K/vVFMOy8sKadt9VB83dHGQ9OcJ/mdHzJ7DMrVJJ46L6Iuyu6XiN/qVFM55+uUHvddRTjwa7xoHAvQmUvz+h0Nh28uwIA' };
+const scPic = (m, k) => m.look && WPR && WPR['harben_scare_' + m.look + (k || '')] || null;
+function scHit(m, by) { m.anim = 'scareHit'; m.t = 0; m.flash = 1; m.flip = by ? m.x < by.x : false; if (!scPic(m) || clock - (m.strT || -9) < 0.14 || STRAW.length > 24 || lowFx() || Math.hypot(m.x - P.x, m.z - P.z) > 30) return; m.strT = clock;
+  const a = by ? Math.atan2(m.z - by.z, m.x - by.x) : Math.random() * 6.283; for (let i = UI.pc ? 2 + (Math.random() < 0.5 ? 1 : 0) : 1; i > 0; i--) { const b = a + (Math.random() - 0.5) * 2.2, v = 0.7 + Math.random() * 1.3; STRAW.push({ k: Math.random() * 4 | 0, x: m.x + Math.cos(b) * 0.25, z: m.z + Math.sin(b) * 0.25, h: Math.random() < 0.4 ? 1.6 : 1.05, vx: Math.cos(b) * v, vz: Math.sin(b) * v, vh: 0.8 + Math.random() * 1.3, r: Math.random() * 6.283, w: (Math.random() - 0.5) * 11, gr: 0 }); } }
+/* light and flat, they soon lose their speed, sink slowly, and lie a moment where they come down */
+function strawTick(L, dt) { for (let i = STRAW.length - 1; i >= 0; i--) { const q = STRAW[i]; if (q.h > 0) { const f = Math.exp(-dt * 2.6); q.vx *= f; q.vz *= f; q.vh = Math.max(-1.5, q.vh - 5.5 * dt); q.x += q.vx * dt; q.z += q.vz * dt; q.h += q.vh * dt; q.r += q.w * dt; q.w *= Math.exp(-dt * 0.9); if (q.h <= 0) q.h = 0; } else if ((q.gr += dt) > 1.1) { STRAW.splice(i, 1); continue; } L.push({ z: q.h > 0 ? q.z : -1e9, stw: q }); } }
+function strawDraw(q) { let im = SCS.im; if (!im) { im = SCS.im = new Image(); im.src = SCS.src; } const X = sx(q.x), Y = sy(q.z, q.h), k = PPM / 40.84; if (!im.naturalWidth || X < cam.x - 20 || X > cam.x + VW + 20 || Y < cam.y - 20 || Y > cam.y + VH + 20) return null;
+  g.save(); g.globalAlpha = q.gr > 0.5 ? Math.max(0, 1 - (q.gr - 0.5) / 0.6) : 1; g.imageSmoothingEnabled = true; g.translate(X, Y); if (!q.h) g.scale(1, SP); g.rotate(q.r); g.drawImage(im, q.k * 24, 0, 24, 16, -12 * k, -8 * k, 24 * k, 16 * k); g.restore(); return [X - 9, X + 9, Y - 9, Y + 9]; }
+/* the picture of the moment, set on whole points of the screen; sh: its shadow on the ground, which stays as it is */
+function scDraw(m, sh) { const p = scPic(m), h = !sh && m.anim === 'scareHit' && scPic(m, '_hit'), w = (p.ppm || 39.6) / PPM, at = (s, u, n, v) => { const r = o => Math.round(o * K) / K, X = r(sx(m.x) + s[5] / w), Y = r(sy(m.z) + s[6] / w); drawSp({ s: [1000 + s[0], s[1] + u, s[2], n, s[4], X, Y, v] }); return [X, X + n / v, Y, Y + s[4] / v]; };
+  if (sh) return p.sh ? at(p.sh, 0, p.sh[3], w / 2) : null; if (h) { const N = h.n || 6, n = h.s[3] / N; let t = m.t, i = 0; while (i < N && t >= (SCT[i] || 90)) t -= SCT[i++] || 90; if (i < N) return at(h.s, i * n, n, w); } return at(p.s, 0, p.s[3], w); }
 // ---- training: damage meter while hitting scarecrows ----
 const TR = { t0: 0, last: -9, dmg: 0, hits: 0, best: 0 }; let trT = 0;
 function train(v) { if (clock - TR.last > 4) { TR.t0 = clock; TR.dmg = 0; TR.hits = 0; } TR.last = clock; TR.dmg += v; TR.hits++; TR.best = Math.max(TR.best, v); trT = 1; }
@@ -7758,7 +7791,7 @@ function netEvent(ev) {
       if (T.kind === 'pc') { if (T.anim === 'idle' || T.anim === 'walk') { T.anim = 'hit'; T.t = 0; } break; }
       const mine = src === me; if (mine) addNum(T, v, fl & 1 ? 'crit' : fl & 2 ? 'skill' : 'hit');
       T.hitT = 0.35; addFx({ t: 'spark', x: T.x, z: T.z, h: T.kind === 'wolf' ? mobC(T) : 1.15, life: 0.22, big: !!(fl & 3) }); if (ev[2] === me) { SND.cls = CID; hitFeel(T, !!(fl & 3)); }
-      if (T.kind === 'scare') { if (mine) train(v); const s = mine ? P : E.get(src); T.anim = 'scareHit'; T.t = 0; T.flip = s ? T.x < s.x : false; T.flash = 1; }
+      if (T.kind === 'scare') { if (mine) train(v); scHit(T, mine ? P : E.get(src)); }
       else if (T.anim !== 'atk' && !T.dead) { T.anim = 'hit'; T.t = 0; }
       break; }
     case 'm': { if (ev[2] === me) addNum(P, 0, 'miss'); else if (ev[1] === me) { const T = E.get(ev[2]); if (T) addNum(T, 0, 'miss'); } break; }
@@ -7809,7 +7842,7 @@ function updateNet(dt) {
 // The account server's /live socket says who is in view (players within about a screen), where they walk and what they wear;
 // they are drawn like the hero (their own sheets, with their weapons), name plate with guild and title, speech over their head.
 // Monsters and fights are still each player's own until stage 3 moves them to the server.
-const LIV = ONL ? { ws: null, id: 0, up: false, on: false, stop: false, tries: 0, timer: 0, ents: new Map(), mv: [NaN, NaN, -1, -1], mvT: 0, pingT: 0, apT: 0, apK: '',
+const LIV = ONL ? { ws: null, id: 0, up: false, on: false, stop: false, tries: 0, timer: 0, ents: new Map(), mv: [NaN, NaN, -1, -1], took: 0, mvT: 0, pingT: 0, apT: 0, apK: '',
   n: 0, off: null, hist: [], mode: 0, reply: '', swing: 0, lastAt: 0, chip: null, inp: null } : null;
 const LIV_AN = ['idle', 'walk', 'atk', 'skill', 'hit', 'death', 'pick'], LIV_MODE = [['일반', '주변 사람에게 · /전체 /귓 이름 /답'], ['전체', '이 서버 전체에게 (5초에 한 번)'], ['귓속말', '받는 사람 이름, 한 칸 띄우고 메시지'], ['파티', '파티원에게 · /파티 할 말']];
 const livSend = o => { const w = LIV.ws; if (w && w.readyState === 1) w.send(JSON.stringify(o)); };
@@ -7828,24 +7861,26 @@ function livConnect() {
 //   draws what the server answers (pa: what my blow took · ph: a blow on me · pn: why not) and shows the names: 평범 · 보라 (struck first) · 카오틱 (red).
 //   Another player is struck only when named: tap them and press 공격 (PC: Ctrl + click). Area skills never touch a player nobody named.
 const PVCOL = ['', '#c98bff', '#ff5a4a'], PKN = ['평범', '보라', '카오틱'], PV = { al: 0, pk: 0, pu: 0, on: 0, ml: 16, sel: null, ctrl: false, bar: null };
-const PVNO = { safe: '마을과 안전지대에서는 싸울 수 없습니다', low: 'Lv{ml}부터 다른 모험가와 싸울 수 있습니다', guard: 'Lv{ml} 미만의 모험가는 보호받고 있습니다', guild: '같은 혈맹원은 공격할 수 없습니다', party: '같은 파티원은 공격할 수 없습니다', far: '너무 멉니다', wall: '사이가 가로막혀 있습니다', off: '지금은 모험가끼리 싸울 수 없습니다' };
-function pvCan() { return !!(LIV && LIV.on && PV.on) && !ZN.safe; }
+const PVNO = { line: '대련장 안에 있는 모험가끼리만 겨룰 수 있습니다', safe: '마을과 안전지대에서는 싸울 수 없습니다', low: 'Lv{ml}부터 다른 모험가와 싸울 수 있습니다', guard: 'Lv{ml} 미만의 모험가는 보호받고 있습니다', guild: '같은 혈맹원은 공격할 수 없습니다', party: '같은 파티원은 공격할 수 없습니다', far: '너무 멉니다', wall: '사이가 가로막혀 있습니다', off: '지금은 모험가끼리 싸울 수 없습니다' };
+function pvCan() { return !!(LIV && LIV.on) && (!!DU.in || !!PV.on && !ZN.safe); }   /* a duelling ground is open even where the server has fighting turned off */
+/* why this one may not be struck, as far as can be told here ('': may): on a town's duelling ground neither level counts */
+function pvWhy(e) { const A = duelAt(e.x, e.z); if (A && A === DU.in) return ''; if (A || DU.in) return 'line'; return !PV.on ? 'off' : !pvCan() ? 'safe' : (S.lv | 0) < PV.ml ? 'low' : (e.lv | 0) < PV.ml ? 'guard' : ''; }
 function pvAl(m) { const was = PV.pk; PV.al = m.v | 0; PV.pk = m.pk | 0; PV.pu = m.pu ? clock + m.pu : 0; PV.on = m.on ? 1 : 0; PV.ml = m.ml || 16; const d = $('alDf'); if (d) { d.style.display = ''; $('alT').textContent = PV.al; $('alT').style.color = PV.pk ? PVCOL[PV.pk] : PV.al > 0 ? '#9fd0ff' : ''; $('alN').textContent = PV.pk === 1 ? '보라' : PV.pk === 2 ? '카오틱' : '성향'; }
   if (PV.pk !== was) log(PV.pk === 1 ? '먼저 공격해 이름이 보라색이 되었습니다. 그동안은 누구든 죄 없이 반격할 수 있습니다.' : PV.pk === 2 ? '성향이 카오틱이 되었습니다. 누구든 죄 없이 공격할 수 있고, 쓰러지면 경험치를 더 많이 잃고 물건을 반드시 떨어뜨립니다.' : was === 2 ? '성향이 회복되어 카오틱에서 벗어났습니다.' : '보라색 이름이 풀렸습니다.'); }
 function pvBlow(m, mult, kind) { if (m.dead || m.gone || !LIV || !LIV.on) return; const sk = mult >= 2 ? 's1' : mult > 1 ? 's2' : '', r = dmgRoll(m, sk); m.hitT = 0.35; m.pvK = r.crit ? 'crit' : kind === 'skill' ? 'skill' : 'hit'; livSend({ t: 'ph', L: [[m.id, r.v]] }); }
 function pvDealt(m) { const e = LIV.ents.get(m.id); if (!e) return; if (m.m > 0) { e.max = m.m; e.hp = Math.min(m.m, m.h); } addNum(e, m.v, m.v > 0 ? e.pvK || 'hit' : 'miss'); if (PV.sel === e) pvBar(e); }
 function pvTaken(m) { if (P.dead) return; const e = LIV.ents.get(m.id); if (!(m.v > 0)) { addNum(P, 0, 'miss'); return; } hurtPlayer(m.v, null); if (e && clock - (PV.hitT || 0) > 6) log(`${e.name}의 공격을 받고 있습니다!`); PV.hitT = clock; if (P.auto && !P.dead && au('pvp') !== 'go') { if (au('pvp') === 'home' && !ZN.safe && have('tp_home') > 0) auHome('다른 모험가의 공격을 받아 마을로 귀환합니다.'); else auStop('다른 모험가의 공격을 받아 자동 사냥을 멈춥니다.'); } }
 function pvNo(m) { const t = PVNO[m.c]; if (t) toast(t.replace('{ml}', PV.ml)); if (P.target && P.target.kind === 'pc' && P.target.id === m.id && m.c !== 'far' && m.c !== 'wall') { P.target = null; P.engage = false; } }
-function pvFell(m) { log(m.f ? `${m.k}이(가) ${m.v}을(를) 쓰러뜨렸습니다.` : `${m.k}이(가) 죄 없는 ${m.v}을(를) 쓰러뜨렸습니다.`); }
+function pvFell(m) { log(m.f === 2 ? `대련: ${m.k}이(가) ${m.v}을(를) 이겼습니다.` : m.f ? `${m.k}이(가) ${m.v}을(를) 쓰러뜨렸습니다.` : `${m.k}이(가) 죄 없는 ${m.v}을(를) 쓰러뜨렸습니다.`); }
 function pvLost(m) { const L = []; if (m.exp > 0) L.push(`경험치 ${fmt(m.exp)}`); if (m.id && IT[m.id]) L.push(`${IT[m.id].n}${m.n > 1 ? ' ' + m.n + '개' : ''}`); if (L.length) log(`쓰러지면서 ${L.join(', ')}을(를) 잃었습니다.${m.id && !(PV.al < 0) ? ' (성향이 최대가 되면 물건을 떨어뜨리지 않습니다)' : ''}`); save(); }
 // the small bar for a player one tapped: who they are, and the button that names them as the target
 function pvBar(e) { let b = PV.bar; PV.sel = e || null; if (!e) { if (b) b.style.display = 'none'; return; }
   if (!b) { b = PV.bar = document.createElement('div'); b.id = 'pvBar'; b.style.cssText = 'position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:8px;padding:5px 8px 5px 12px;background:linear-gradient(#1c1a17,#0f0e0c);border:1px solid #6b5a3a;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.6);font:700 13px "Noto Sans KR",sans-serif;color:#e8dcc0;white-space:nowrap'; document.body.appendChild(b);
     b.addEventListener('pointerdown', ev => { ev.stopPropagation(); const k = ev.target.dataset && ev.target.dataset.pv, T = PV.sel; if (!k) return; if (k === 'x' || !T || T.gone) return pvBar(null); if (k === 'ft') { ftPick(T); return pvBar(null); } if (k === 'atk') { pvAttack(T); pvBar(null); } if (k === 'pt') { ptInvite(T.name); pvBar(null); } }); }
-  const lowMe = (S.lv | 0) < PV.ml, lowT = (e.lv | 0) < PV.ml, no = ptMate(e) ? '우리 파티' : !pvCan() ? PVNO[!PV.on ? 'off' : 'safe'] : lowMe ? PVNO.low : lowT ? PVNO.guard : '', bt = 'border:1px solid #7a2a20;background:linear-gradient(#8a2a1e,#4a140e);color:#ffe6d8;border-radius:4px;padding:5px 12px;font:800 13px "Noto Sans KR",sans-serif';
+  const no = ptMate(e) ? '우리 파티' : PVNO[pvWhy(e)] || '', bt = 'border:1px solid #7a2a20;background:linear-gradient(#8a2a1e,#4a140e);color:#ffe6d8;border-radius:4px;padding:5px 12px;font:800 13px "Noto Sans KR",sans-serif';
   b.innerHTML = `<span style="color:${PVCOL[e.pk | 0] || '#a8d4ff'}">Lv.${e.lv | 0} ${String(e.name).replace(/[<>&]/g, '')}</span><span style="font-weight:500;color:#a99c80;font-size:11.5px">${PKN[e.pk | 0]}${e.max > 1 ? ' · HP ' + Math.max(0, Math.round(e.hp / e.max * 100)) + '%' : ''}</span>` + (no ? `<span style="font-weight:500;color:#c9a070;font-size:11.5px">${no.replace('{ml}', PV.ml)}</span>` : `<button data-pv="atk" style="${bt}">공격</button>`) + (S.job === 'd' ? `<button data-pv="ft" style="${bt.replace('#7a2a20', '#2f5a2a').replace('#8a2a1e', '#2f6a2a').replace('#4a140e', '#173a14')}">힐·버프 대상</button>` : '') + (!ptMate(e) && ptLead() ? `<button data-pv="pt" style="${bt.replace('#7a2a20', '#6b5a3a').replace('#8a2a1e', '#4a4236').replace('#4a140e', '#221d16')}">파티 초대</button>` : '') + '<button data-pv="x" style="border:0;background:none;color:#a99c80;font:700 15px sans-serif;padding:2px 6px">×</button>'; b.style.display = 'flex'; }
-function pvPick(e) { if (PV.ctrl && pvCan()) { PV.ctrl = false; return pvAttack(e); } if (!(LIV && LIV.on && PV.on)) { if (S.job === 'd') ftPick(e); return; } pvBar(PV.sel === e ? null : e); }
-function pvAttack(e) { if (!e || e.dead || e.gone || P.dead) return; if (!pvCan()) { toast(PVNO[PV.on ? 'safe' : 'off']); return; } if ((S.lv | 0) < PV.ml) { toast(PVNO.low.replace('{ml}', PV.ml)); return; } if ((e.lv | 0) < PV.ml) { toast(PVNO.guard.replace('{ml}', PV.ml)); return; }
+function pvPick(e) { if (PV.ctrl && pvCan()) { PV.ctrl = false; return pvAttack(e); } if (DU.in && LIV && LIV.on && !ptMate(e) && !e.dead && pvWhy(e) === '') { pvBar(null); return pvAttack(e); }   /* both on the duelling ground: a tap names the opponent at once */ if (!(LIV && LIV.on && PV.on)) { if (S.job === 'd') ftPick(e); return; } pvBar(PV.sel === e ? null : e); }
+function pvAttack(e) { if (!e || e.dead || e.gone || P.dead) return; const no = PVNO[pvWhy(e)]; if (no) { toast(no.replace('{ml}', PV.ml)); return; }
   P.pick = null; P.target = e; P.engage = !NOATK(); P.goal = null; P.talk = null; if (P.auto) { P.auto = false; syncAuto(); } log(`${e.name}을(를) 공격 대상으로 지정했습니다.`); }
 // ---- 파티 (online only; the server keeps it and judges everything: server/src/party.js, the numbers: server/shared/party.json, sent on entering).
 //   PTY.st: the party as the server last told it (L rows [name, class, level, away, live id]) · PTY.v: row -> [row, hp %, mp %, down, x, z], twice a second what changed
@@ -7934,15 +7969,17 @@ function livEnd(t) { LIV.stop = true; clearTimeout(LIV.timer); const w = LIV.ws;
 function livMsg(m) {
   switch (m.t) {
     case 's': return livSnap(m);
-    case 'mh': return svmBite(m);
+    case 'mh': if (m.pt == null && m.k !== 'arrow' && m.k !== 'fire' && m.v > 0) LIV.took += m.v; return svmBite(m);   /* arrows and bolts land later: neither side counts them here (live.js struck) */
+    case 'tn': return tnAns(m);
     case 'pd': { const q = SUM[m.i]; if (q && !q.dead) sumHurt(q, q.hp + 1, null); return; }   /* a summon fallen by the server's count */
     case 'pv': PVH.k = Math.max(0, Math.min(1, +m.k)); PVH.t = clock + (+m.s || 0); return;   /* fighting a player: the druid's own heals are worth k for s seconds */
     case 'fr': return supDone(m); case 'fn': return supNo(m); case 'fh': return supHeal(m); case 'fb': return supBuff(m);
     case 'db': if (DBF[m.k] && !(P.sb && P.sb.m_stop > 0)) dbApply(m.k, m.lv); return;
     case 'hp': return svmHp(m.v);
+    case 'du': return duelMsg(m);
     case 'al': return pvAl(m);
     case 'px': return pxSrv(m);
-    case 'ph': return pvTaken(m);
+    case 'ph': if (m.v > 0) LIV.took += m.v; return pvTaken(m);
     case 'pa': return pvDealt(m);
     case 'pn': return pvNo(m);
     case 'pk': return pvFell(m);
@@ -7955,7 +7992,7 @@ function livMsg(m) {
     case 'pg': return ptLoot(m);
     case 'pty': return ptMsg(m);
     case 'gx': return gdTaken(m);
-    case 'ok': if (ONL) { ONL.mine(); ONL.rq = m.rq ? 1 : 0; } if (m.wild) svmOn(); LIV.id = m.id; LIV.on = true; LIV.tries = 0; svAgain(); LIV.n = m.n; LIV.off = null; livCount(); if (!LIV.joined) { LIV.joined = 1; log(`${(ACC.SRV.find(v => v.id === S.srv) || {}).n || ''} 서버에 접속했습니다. 지금 ${m.n}명이 모험 중이에요.`); } return;
+    case 'ok': if (ONL) { ONL.mine(); ONL.rq = m.rq ? 1 : 0; } if (m.wild) svmOn(); LIV.id = m.id; LIV.took = 0; LIV.on = true; if (P.dead && (DU.in || DU.dead > clock)) LIV.mv[0] = NaN;   /* the line dropped while one lay in a duel: the server is told, and stands them up */ LIV.tries = 0; svAgain(); LIV.n = m.n; LIV.off = null; livCount(); if (!LIV.joined) { LIV.joined = 1; log(`${(ACC.SRV.find(v => v.id === S.srv) || {}).n || ''} 서버에 접속했습니다. 지금 ${m.n}명이 모험 중이에요.`); } return;
     case 'cnt': LIV.n = m.n; return livCount();
     case 'chat': return livHear(m);
     case 'pong': return;
@@ -8040,6 +8077,8 @@ function svmNo(o) { if (!o.ok && !o.q) toast('우두머리가 닿을 수 없는 
 function svmGone(id) { const m = SVM.ids.get(id); if (!m) return; SVM.ids.delete(id); const i = mobs.indexOf(m); if (i >= 0) mobs.splice(i, 1); if (P.target === m) P.target = null; }
 // what the monster lost since the last look goes to the server, summed per monster for a tenth of a second
 //   [id, damage, stun, slow, pet (-1: the hero), root, frozen stiff, pulled to x, z, what clings to it (AF: only what the server cannot tell from the numbers), for how long]; a pet's blows go apart (they are measured from the pet, and it draws the monster)
+/* the blows gathered since the last time go to the server: every 100 ms, and at once before a taunt (a boss heeds only a knight who has struck it) */
+function svmSend(now) { if (!SVM.hq.size) return; SVM.hT = now; const L = []; for (const q of SVM.hq.values()) if (q[1] > 0 || q[6] || q[7] || q[8]) { const r = [q[0], Math.round(q[1]), +q[2].toFixed(1), +q[3].toFixed(1), q[4], +q[5].toFixed(1)]; if (q[7] || q[8]) { r.push(+q[7].toFixed(1)); if (q[8]) r.push(Math.round(q[8][0] * 100), Math.round(q[8][1] * 100)); } if (q[9]) { while (r.length < 9) r.push(null); r.push(q[9], +q[10].toFixed(1)); } L.push(r); } SVM.hq.clear(); for (let i = 0; i < L.length; i += 24) livSend({ t: 'h', L: L.slice(i, i + 24) }); }   /* the server reads 24 hits a message */
 function svmHit(m, pi, force) { pi = pi == null || pi < 0 ? -1 : pi; if (!(m.hp < m.lhp) && !force) return; const key = m.sv + ':' + pi; let q = SVM.hq.get(key); if (!q) SVM.hq.set(key, q = [m.sv, 0, 0, 0, pi, 0, 0, 0, null, 0, 0]);
   const dm = Math.max(0, m.lhp - Math.max(0, m.hp)); if (dm) (m.sd || (m.sd = [])).push([clock, dm]); q[1] += dm; q[2] = Math.max(q[2], m.stunT || 0); q[3] = Math.max(q[3], m.slowT || 0); q[5] = Math.max(q[5], m.rootT || 0); if (force) q[6] = 1; { const b = (m.frzT > 0 ? AF.ice : 0) | (m.rootT > 0 ? AF[m.rk] | 0 : 0) | (m.poiT > 0 ? m.burnT > 0 && m.poiT < m.burnT + 0.2 ? AF.burn : AF.poison : 0) | (m.bleed ? AF.bleed : 0); if (b) { q[9] |= b; q[10] = Math.max(q[10], m.poiT || 0, m.bleed ? m.bleed.t : 0); } } if (pi < 0) { if (m.chS) { q[7] = Math.max(q[7], m.chS); m.chS = 0; } if (m.plS) { q[8] = m.plS; m.plS = null; } } if (m.nb) m.hp = m.lhp; else m.lhp = Math.max(0, m.hp); m.sentT = clock; }
 function svmDie(m) { m.dead = true; m.deadT = 0; m.hp = 0; m.lhp = 0; if (P.target === m) P.target = null; const T = MT[m.type]; m.anim = 'die'; m.t = 0;
@@ -8056,7 +8095,7 @@ function svmKill(o) { const T = MT[o.ty]; if (!T) return; SV.kq.push({ m: { type
   if (SV.kS) { clearTimeout(SV.kT); SV.kT = 0; } if (!SV.kT) SV.kT = setTimeout(svKillGo, 150); gdKill(T); S.kills = (S.kills || 0) + 1; }
 // the server's count of the hero's HP: never above it, and down when it says so (the client healed faster than it could)
 function svmHp(v) { if (P.dead) return; if (v > 0) { P.hp = Math.min(P.hp, v); return; }
-  P.hp = 0; P.dead = true; P.anim = 'death'; P.t = 0; P.auto = false; syncAuto(); P.target = null; SND.play('death'); log('쓰러졌습니다…'); setTimeout(() => $('revive').style.display = 'block', 1500); }
+  P.hp = 0; P.dead = true; P.anim = 'death'; P.t = 0; P.auto = false; syncAuto(); P.target = null; SND.play('death'); log('쓰러졌습니다…'); askRevive(); }
 function svmTick(dt) {
   for (let i = 0; i < mobs.length; i++) { const m = mobs[i]; m.t += dt * (m.chillT > 0 && !m.dead ? 300 : 1000); m.hitT = Math.max(0, (m.hitT || 0) - dt); mobHark(m);
     if (m.kind === 'scare') { m.flash = Math.max(0, m.flash - dt * 8); const [f, end] = frameOf(NA[m.anim], m.t); m.f = f; if (end) { m.anim = 'scare'; m.t = 0; } continue; }
@@ -8071,7 +8110,7 @@ function svmTick(dt) {
     if (m.anim === 'walk' || m.anim === 'idle') { const w = m.code === 1 || d > 0.15; if (w && m.anim !== 'walk') { m.anim = 'walk'; m.t = 0; } else if (!w && m.anim === 'walk') { m.anim = 'idle'; m.t = 0; } }
     m.walkV = mv || pc; let A = mobKA(m, m.anim); if (m.anim === 'walk') { A = m.wa || (m.wa = { r: 0, n: 16, ms: 110, loop: 1 }); const k = mobMoveKA(m, m.walkV); A.r = k.r; A.n = k.n; A.ms = mobWalkMs(m, m.walkV); }
     const [f, end] = frameOf(A, m.t); m.f = f; if (m.anim === 'atk' && m.av && T.dragon) dragonHit(m, f, A.hit != null ? A.hit : 4, A, dt); if (end) { m.anim = m.code === 1 ? 'walk' : 'idle'; m.t = 0; m.av = null; } }
-  const now = performance.now(); if (SVM.hq.size && now - SVM.hT >= 100) { SVM.hT = now; const L = []; for (const q of SVM.hq.values()) if (q[1] > 0 || q[6] || q[7] || q[8]) { const r = [q[0], Math.round(q[1]), +q[2].toFixed(1), +q[3].toFixed(1), q[4], +q[5].toFixed(1)]; if (q[7] || q[8]) { r.push(+q[7].toFixed(1)); if (q[8]) r.push(Math.round(q[8][0] * 100), Math.round(q[8][1] * 100)); } if (q[9]) { while (r.length < 9) r.push(null); r.push(q[9], +q[10].toFixed(1)); } L.push(r); } SVM.hq.clear(); for (let i = 0; i < L.length; i += 24) livSend({ t: 'h', L: L.slice(i, i + 24) }); }   /* the server reads 24 hits a message */
+  const now = performance.now(); if (now - SVM.hT >= 100) svmSend(now);
   if (now - SVM.dfT > 300) { SVM.dfT = now; const df = { ac: acNow(), ev: (ST.ev || 0) + (P.sb && P.sb.a_roll > 0 ? 10 : 0), dr: ST.dr || 0, mr: ST.mr || 0 }, k = JSON.stringify(df); if (k !== SVM.dfK && LIV && LIV.on) { SVM.dfK = k; livSend(Object.assign({ t: 'df' }, df)); } }
   if (LIV && LIV.on && now - (SVM.ptT || 0) > 200) { SVM.ptT = now; const L = []; SUM.forEach((q, i) => { if (!q.dead) L.push([i, Math.round(q.x * 100), Math.round(q.z * 100)]); }); const k = JSON.stringify(L); if (k !== SVM.ptK || L.length && now - (SVM.ptF || 0) > 2000) { SVM.ptK = k; SVM.ptF = now; livSend({ t: 'pt', L }); } }   /* summons, so monsters can go for them */
   if (LIV && LIV.on) { const b = P.dead ? 0 : afPc(P); if (b !== (SVM.afK | 0)) { SVM.afK = b; livSend({ t: 'af', b }); } }   /* a debuff of a monster took hold of the hero or let go: the others see it on the body */
@@ -8101,9 +8140,10 @@ function livFit() { const w = livSc(); let n = 2; for (const k in SHEETS) { cons
 function livRoom() { if (!LSH.max) LSH.max = (UI.pc ? 768 : 320) * 1048576; return LSH.px + LSH.fl * 5242880 * LSH.sc * LSH.sc + mpPx() <= LSH.max; }
 /* in a safe place (a town, the market) people stand and walk about: their blows and spells are fetched, but unpacked only when somebody is seen at it, a tenth of a second later */
 const livBase = (s, r) => r === s.ka.idle.r || !!s.ka.walk && r === s.ka.walk.r;
-function livMore(s) { if (!livRoom()) return; for (const r of s.L.rows) if (!s.im[r] && !s.go[r]) { if (ZN.safe && !livBase(s, r)) { const p = s.pre || (s.pre = []); if (p[r]) continue; p[r] = 1; const ah = AHEAD; AHEAD = 1; const q = Promise.all(s.L.files(r).map(f => blobOf(f).catch(() => 0))); AHEAD = ah; q.then(() => { if (SHEETS[s.k] === s) livMore(s); }); return; } livRow(s, r, 1); return; } }
+const calm = () => !!ZN.safe && !DU.in;
+function livMore(s) { if (!livRoom()) return; for (const r of s.L.rows) if (!s.im[r] && !s.go[r]) { if (calm() && !livBase(s, r)) { const p = s.pre || (s.pre = []); if (p[r]) continue; p[r] = 1; const ah = AHEAD; AHEAD = 1; const q = Promise.all(s.L.files(r).map(f => blobOf(f).catch(() => 0))); AHEAD = ah; q.then(() => { if (SHEETS[s.k] === s) livMore(s); }); return; } livRow(s, r, 1); return; } }
 /* over the limit: sheets nobody has used for 12 s are let go (they come back from the device's own store when wanted) */
-function livTrim() { const safe = ZN.safe; if (!safe) for (const k in SHEETS) { const s = SHEETS[k]; if (s.L) s.pre = null; }   /* out of the town: everything, as far as there is room */
+function livTrim() { const safe = calm(); if (!safe) for (const k in SHEETS) { const s = SHEETS[k]; if (s.L) s.pre = null; }   /* out of the town: everything, as far as there is room */
   if (LSH.px + LSH.fl * 5242880 * LSH.sc * LSH.sc + mpPx() < LSH.max * 0.85) for (const k in SHEETS) { const s = SHEETS[k]; if (s.L && s.ok === 6 && !s.go.some(Boolean)) livMore(s); }   /* a look that stopped for want of room goes on */
   if (safe) for (const k in SHEETS) { const s = SHEETS[k]; if (s.L) for (const r of s.L.rows) if (s.im[r] && !livBase(s, r) && clock - (s.use[r] || 0) > 12) { const bm = s.im[r]; s.im[r] = undefined; LSH.px -= bm.width * bm.height * 4; shut(bm); } }
   if (livRoom()) return; const L = []; for (const k in MIM) { const o = MIM[k]; if (o.mp) for (let r = 0; r < o.nr; r++) if (o.im[r] && r !== MOB[k].ka.idle.r && clock - (o.use[r] || 0) > 12) L.push([o.use[r] || 0, o, r]); } for (const k in SHEETS) { const s = SHEETS[k]; if (s.L) for (const r of s.L.rows) if (s.im[r] && r !== s.ka.idle.r && clock - (s.use[r] || 0) > 12) L.push([s.use[r] || 0, s, r]); }
@@ -8116,15 +8156,15 @@ function livTick(dt) {
     o.f = frameN(A, o.t); if (FEND && !A.hold && o.anim !== 'death') { o.anim = (o.code & 7) === 1 ? 'walk' : 'idle'; o.t = 0; } }
   if (!LIV.on) return; ptTick(now);
   if (P.anim === 'atk' && P.t < LIV.lastAt) LIV.swing = (LIV.swing + 1) & 7; LIV.lastAt = P.anim === 'atk' ? P.t : 1e9;
-  if (now - LIV.mvT >= 100) { const x = Math.round(P.x * 100), z = Math.round(P.z * 100), c = P.dead ? 5 : Math.max(0, LIV_AN.indexOf(P.anim)), a = c | (c === 2 || c === 3 ? LIV.swing << 3 : 0), v = LIV.mv, f = (P.dead ? 1 : 0) | (ZN.safe ? 2 : 0), h = Math.ceil(P.hp), hm = Math.round(ST.maxHp);   /* f: down / in a safe area (monsters leave the hero alone) · h, hm: HP for the server's count */
-    if (x !== v[0] || z !== v[1] || P.dir !== v[2] || a !== v[3] || f !== v[4] || h !== v[5] || hm !== v[6]) { v[0] = x; v[1] = z; v[2] = P.dir; v[3] = a; v[4] = f; v[5] = h; v[6] = hm; LIV.mvT = now; livSend({ t: 'mv', x, z, d: P.dir, a, f, h, hm }); } }
+  if (now - LIV.mvT >= 100) { const x = Math.round(P.x * 100), z = Math.round(P.z * 100), c = P.dead ? 5 : Math.max(0, LIV_AN.indexOf(P.anim)), a = c | (c === 2 || c === 3 ? LIV.swing << 3 : 0), v = LIV.mv, f = (P.dead ? 1 : 0) | (ZN.safe ? 2 : 0), h = Math.ceil(P.hp), hm = Math.round(ST.maxHp), b = LIV.took;   /* f: down / in a safe area (monsters leave the hero alone) · h, hm: HP for the server's count · b: all the blows taken since the hero came in, so that the server knows which of its blows this HP does not show yet */
+    if (x !== v[0] || z !== v[1] || P.dir !== v[2] || a !== v[3] || f !== v[4] || h !== v[5] || hm !== v[6] || b !== v[7]) { v[7] = b; v[0] = x; v[1] = z; v[2] = P.dir; v[3] = a; v[4] = f; v[5] = h; v[6] = hm; LIV.mvT = now; livSend({ t: 'mv', x, z, d: P.dir, a, f, h, hm, b }); } }
   /* how far anything is shown here, in cm from the hero: the screen or the minimap (one and a half screens wide), and 6 m. Beyond it the server tells of movement less often */
   if (now - LIV.apT > 1000) { const mc = $('mini'), x = Math.round((VW * 0.75 / PPM + 6) * 100), z = Math.round((Math.max(VH * 0.56, mc.width ? VW * 0.75 * mc.height / mc.width : 1e4) / PPM / SP + 6) * 100), q = x + ',' + z; if (q !== LIV.vwK) { LIV.vwK = q; livSend({ t: 'vw', x, z }); } }
   if (now - LIV.apT > 1000) { LIV.apT = now; const ap = livAp(), k = JSON.stringify(ap); if (k !== LIV.apK) { LIV.apK = k; livSend(Object.assign({ t: 'ap' }, ap)); } }
   if (now - LIV.pingT > 25000) { if (LIV.ws && LIV.pgW === LIV.ws && (LIV.rx || 0) < LIV.pingT) { log('서버와의 연결이 끊어졌습니다. 다시 연결하는 중…'); LIV.tries = 0; LIV.on = LIV.up = false; livClear(); livConnect(); return; }   /* nothing at all since the last ping: the line is dead, though nobody said so */
     LIV.pingT = now; LIV.pgW = LIV.ws; livSend({ t: 'ping', c: Date.now() }); }
   if ((fno & 63) === 0) { livCount(); for (const o of others) { const s = SHEETS[o.skey]; if (s) s.seen = clock; } }
-  if ((fno & 255) === 0) for (const k in SHEETS) { const s = SHEETS[k]; if (k[0] === 'L' && k[1] === '|' && clock - s.seen > 30) { delete SHEETS[k]; livDrop(s); } } if (LSH.sf !== !!ZN.safe) { LSH.sf = !!ZN.safe; livTrim(); }   /* out of the town: the fighting sheets at once, not up to two seconds later */
+  if ((fno & 255) === 0) for (const k in SHEETS) { const s = SHEETS[k]; if (k[0] === 'L' && k[1] === '|' && clock - s.seen > 30) { delete SHEETS[k]; livDrop(s); } } if (LSH.sf !== calm()) { LSH.sf = calm(); livTrim(); }   /* out of the town: the fighting sheets at once, not up to two seconds later */
   if ((fno & 127) === 0) { livFit(); livTrim(); }
 }
 // ---- chat: the speech bubble opens it (Enter on PC). /전체 · /귓 이름 · /답 work in any mode; the mode button picks the default

@@ -1,14 +1,14 @@
 'use strict';
 // The test run: undecided values stop nobody, the age check is for new accounts only, the head count, the last day, leaving, old records, the closed shop, the reset.
 const test = require('node:test'), assert = require('node:assert'), http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), { spawnSync } = require('child_process');
-const { Db } = require('../src/db'), { Api } = require('../src/api'), { Admin, totp } = require('../src/admin'), { Stats } = require('../src/stats'), { Control } = require('../src/control'), { Tune } = require('../src/tune'), { Invite } = require('../src/invite'), { Trial } = require('../src/trial'), Master = require('../src/master');
+const { Db } = require('../src/db'), { Api } = require('../src/api'), { Admin, totp } = require('../src/admin'), { Stats } = require('../src/stats'), { Control } = require('../src/control'), { Tune } = require('../src/tune'), { Invite } = require('../src/invite'), { Trial } = require('../src/trial'), Master = require('../src/master'), { Live } = require('../src/live');
 const DAY = 86400e3;
 async function boot(o = {}) {
   let now = Date.UTC(2026, 11, 25, 3, 0); const clock = () => now, db = new Db(o.file || ':memory:'), stats = new Stats({ db, every: 0, now: clock });
   if (o.before) await o.before(db);
   const adm = new Admin({ db, ipOf: () => '9.9.9.9', env: { ADMIN_ENABLE: '1', ADMIN_BOOTSTRAP: 'boss_one:long-password-1' }, now: clock }); await adm.boot;
   const cfg = { NO_WHERE: 1, MAX_PLAYERS: 40, CASH_TEST: '1' }, tune = new Tune({ db, now: clock }), api = new Api({ cfg, db, ipOf: () => '1.2.3.4', stats });
-  const live = { byAcc: new Map(), lastPos: new Map(), out: [], kick(a, w) { if (!this.byAcc.delete(a)) return 0; this.out.push([a, w]); return 1; }, health() { return { live: this.byAcc.size }; } };
+  const live = { limit: Live.prototype.limit, full: Live.prototype.full, max: 0, wentT: new Map(), byAcc: new Map(), lastPos: new Map(), out: [], kick(a, w) { if (!this.byAcc.delete(a)) return 0; this.out.push([a, w]); return 1; }, health() { return { live: this.byAcc.size }; } };
   api.invite = new Invite({ cfg, db, admin: adm, now: clock }); const T = api.trial = new Trial({ db, admin: adm, live, stats, now: clock, invite: api.invite, isMaster: o.isMaster }), ctl = new Control({ cfg, db, admin: adm, stats, tune, now: clock, env: {}, trial: T });
   const srv = http.createServer((q, r) => { if (api.handle(q, r) || adm.handle(q, r)) return; r.writeHead(404); r.end(); }); await new Promise(k => srv.listen(0, '127.0.0.1', k)); const base = `http://127.0.0.1:${srv.address().port}`;
   const call = async (m, p, b, h) => { api.authIp.clear(); const r = await fetch(base + p, { method: m, headers: Object.assign({ 'content-type': 'application/json' }, m === 'GET' ? {} : { 'x-requested-with': 'draen-admin' }, h || {}), body: b ? JSON.stringify(b) : undefined }); return { s: r.status, j: await r.json().catch(() => null), h: r.headers }; };
@@ -62,6 +62,9 @@ test('old records: kept while undecided, gone after the set days; the shop is sh
     X.stats.drop('draen', A.cid, 'scrA', 1, 0, 'w1'); await X.set({ keep: 365 }); assert.deepEqual(['drops_log', 'boss_log', 'trades_log', 'alerts'].map(n), [1, 0, 0, 0]);
     for (const o of ['cbuy', 'cpay']) assert.equal((await A.op(o, { i: 0, id: 'bag' })).j.err, 'shop_shut'); await X.set({ shop: 1 }); assert.ok((await A.op('cpay', { i: 0 })).j.r.add > 0);
     assert.equal(X.live.full('q'), false); await X.set({ cap: 2 }); X.live.byAcc.set('a', {}).set('b', {}); assert.deepEqual([X.live.full('q'), X.live.full('a')], [true, false]); assert.equal((await X.call('GET', '/api/trial')).j.busy, 1); await X.set({ cap: '' }); assert.equal(X.live.full('q'), false);
+    const T0 = async () => { const T = (await X.call('GET', '/admin/api/trial', null, X.own)).j; return [T.lim, T.srv]; }; X.live.max = 2; assert.equal(X.live.full('q'), true, 'nothing set by the operator: the server\'s own limit holds'); assert.equal((await X.call('GET', '/api/trial')).j.busy, 1); assert.deepEqual(await T0(), [2, 2]);
+    const mine = async () => (await X.call('GET', '/api/trial', null, X.bear(A.tok))).j.busy; assert.equal(await mine(), 1); X.live.wentT.set('hero01', Date.now()); assert.equal(await mine(), 0, 'one who has just dropped out is not turned away before the door'); X.live.wentT.clear(); X.live.isMaster = a => a === 'hero01'; assert.equal(await mine(), 0, 'nor is the owner'); X.live.isMaster = () => false; assert.equal(await mine(), 1);
+    await X.set({ cap: 5 }); assert.equal(X.live.full('q'), true, 'the smaller of the two'); assert.deepEqual(await T0(), [2, 2]); X.live.max = 9; assert.equal(X.live.full('q'), false); assert.deepEqual(await T0(), [5, 9]);
     assert.equal((await X.set({ start: '2028-02-30' })).s, 400); assert.equal((await X.set({ start: '2028-02-10', end: '2028-02-01' })).j.err, 'bad_dates'); assert.equal((await X.call('POST', '/admin/api/trial', { max: 1 })).s, 401);
     const t2 = new Trial({ db: X.db, now: X.now }); assert.equal(t2.c.keep, 365);   // the values outlive a restart
   } finally { X.stop(); } });

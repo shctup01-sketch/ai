@@ -23,7 +23,7 @@ const jobOf = (ch, job) => tagOf(ch) === 'druid' ? 'd' : tagOf(ch) === 'archer' 
 const pick = (a, R) => a[Math.floor(R() * a.length) % a.length];
 
 // ---- items as a multiset. Gear is keyed by id, enchant level (the old blessed flag only still separates pieces saved before it was removed); stackables and counters by id
-const cGet = (d, id) => { const p = CNT[id]; let o = d; for (const k of p) o = o && o[k]; return int(o); };
+const cGet = (d, id) => { if (!Object.hasOwn(CNT, id)) return 0; const p = CNT[id]; let o = d; for (const k of p) o = o && o[k]; return int(o); };
 const cSet = (d, id, v) => { const p = CNT[id]; let o = d; for (let i = 0; i < p.length - 1; i++) o = o[p[i]] = o[p[i]] && typeof o[p[i]] === 'object' ? o[p[i]] : {}; o[p[p.length - 1]] = Math.max(0, Math.floor(v)); };
 const gkey = b => b.id + '|' + int(b.en);   // a piece of gear is its kind and its enchant level (the old blessed mark is not part of it)
 const ikey = b => IT[b.id].st ? b.id : gkey(b);
@@ -98,6 +98,8 @@ function guardMg(prev, next, fixed) {
   for (const g of G.values()) for (const b of g.open) if (g.mg.length > Math.max(0, g.n)) { b.mg = g.mg.shift(); fixed.push('mg:' + b.id); }   /* g.n: swords of this kind that went away, which may have been the marked ones */
   return bad;
 }
+// the test mark (tw) is put on gear only by the game without a server (?allw=1); the server never gives one. Whatever a save shows was put there by hand, to keep the piece from falling at a death (pvp.js mayFall): it goes, also what older saves hold
+function dropTw(next, fixed) { for (const b of gearOf(next)) if (b.tw !== undefined) { delete b.tw; fixed.push('tw:' + b.id); } }
 const OLDQ = ['qi', 'qa', 'qn', 'qv', 'qGoal', 'qDone'];   // where a character stood in the quests the game had until V387
 const skOf = cls => SKD[cls] || [];
 // which page holds the character: its mark stays in the stored save (_sv.sid). m: { sid: the page's own mark, from: the mark its copy came with }. A page whose copy is older than the last one that played
@@ -141,6 +143,7 @@ function guard(prev, next, cash) {
   for (const id in ps) if (ps[id] && !out[id] && skOf(cls).some(s => s.id === id)) { out[id] = 1; fixed.push('skl:' + id); }   /* what was learned stays learned: an older save, from a device left open, does not know of a book read since - and the book is gone */
   next.skl = out;
   // the spells on the swords; a book that went away for a refused one (a page from before op imbue wrote the mark itself) is given back
+  dropTw(next, fixed);
   for (const m of guardMg(prev, next, fixed)) { const k = 'bk_mage_' + m; if (used[k] > 0) { used[k]--; give(next, k, 1); } }
   // buffs read from a scroll: as much time as the scrolls that went away
   const pb = prev.bss || {}, nb = next.bss && typeof next.bss === 'object' ? next.bss : {}, ob = {};

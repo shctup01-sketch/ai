@@ -9,7 +9,7 @@ const str = (k, d) => process.env[k] || d;
 module.exports = {
   PORT: num('PORT', 8080),
   HOST: str('HOST', '0.0.0.0'),
-  MAX_PLAYERS: num('MAX_PLAYERS', 40),          // what the control room shows as the limit while its own (시험 운영) is not set
+  MAX_PLAYERS: num('MAX_PLAYERS', 40),          // players in the world at once (live.js limit): this or the control room's own limit (시험 운영), whichever is smaller; 0: no limit
   // a level (e.g. 51) closes the grounds, dungeon floors and bosses of that level and above, and the towns inside them. 0 (the default) leaves everything open.
   ZONE_LOCK_LV: num('ZONE_LOCK_LV', 0),
   DATA_DIR: path.resolve(str('DATA_DIR', path.join(__dirname, '..', 'data'))),
@@ -27,7 +27,7 @@ module.exports = {
   H3_MAX: num('H3_MAX', 40),                    // files of the 3D figures sent at the same time (hero3d.js); more wait a moment
   LOG_LEVEL: str('LOG_LEVEL', 'info'),
   WILD: str('WILD', '1'),                       // 0: monsters stay on the clients (stage 2 rules for kills)
-  // player against player and 성향 (src/pvp.js). PVP 0 turns fighting off altogether (성향 still rises with hunting)
+  // player against player and 성향 (src/pvp.js). PVP 0 turns fighting off everywhere but on a town's duelling ground (src/duel.js) (성향 still rises with hunting)
   PVP: str('PVP', '1'),
   INVITE_ONLY: num('INVITE_ONLY', 1),          // 1: a new account needs an invitation code (closed test); 0: anyone may register
   PVP_MIN_LV: num('PVP_MIN_LV', 16),            // below this level nobody strikes or is struck
