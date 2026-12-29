@@ -2,6 +2,7 @@
 #   python tools/world/ground.py <땅 자료.json> [--world rpg/world]      a rerun replaces what this region wrote before
 # The map is cut into the game's 256 m blocks here, each with the points of its edge shared with the next: the floors meet without a seam.
 import json, math, os, re, sys
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
 import groundblock, groundplan
@@ -21,7 +22,8 @@ def save(f, j):
 def wet(C, G, w, h, at):                      # how much water lies on every metre
     if '물 바닥' not in C: return None
     a = np.zeros((h, w))
-    if '물' in G['지형 그림']: a = np.maximum(a, G['지형 그림']['물'])
+    for n in ('물', '얕은 물'):
+        if n in G['지형 그림']: a = np.maximum(a, G['지형 그림'][n])
     for o in G.get('물', []):
         if o.get('닫힘', 1): a = np.maximum(a, groundplan.S(0.8, -0.8, groundplan.dist(h, w, at, o['점'], 1)))
     return a
@@ -46,6 +48,8 @@ def cells(C, w, h, at, PR):                  # what is shut (groundblock.py)
         if o.get('닫힘', 1): s.water(o)
     for o in G.get('벼랑', []):
         if '높이' in o: s.cliff(o)
+    s.road = np.zeros_like(s.shut)            # the trodden middle of a road: nothing lives on it (the game: red, bit 1)
+    for o in G.get('길', []): s.pave(o)
     for q in C.get('그림 없이 막는 자리', []): s.poly(q['막는자리'], kind.get(q['이름'], 0))
     for o in G.get('건널 곳', []): s.open(o)
     for p in C.get('조각', []):
@@ -55,7 +59,7 @@ def cells(C, w, h, at, PR):                  # what is shut (groundblock.py)
         if p['c'] in ('floor', 'deco', 'bush'): continue
         bi, bj = math.floor(x / B), math.floor(z / B); f = size_of(p, round((x - bi * B) * 16), round((z - bj * B) * 16), bi, bj)
         for q in feet(p, x, z, f): s.poly(q)
-    s.found += groundblock.check(s, G); go = C.get('서는 자리') or (C.get('구역') or {}).get('c')
+    s.found += groundblock.check(s, G); go = C.get('서는 자리') or (C['구역'].get('c') if isinstance(C.get('구역'), dict) else None)
     if go:
         _, lost, side = s.close(go)
         for on, name, t in ((lost, '갇힌 땅', '걸어서 못 가는 {} m2를 막았습니다'), (side, '옆 지역에서만 가는 땅', '{} m2는 열어 두었습니다. 옆 지역에서도 못 가는지는 tools/mapcheck가 봅니다')):
@@ -89,12 +93,14 @@ def main():
             if q.shape != (h_ + 1, w_ + 1): sys.exit(f'{n} 그림은 {w_ + 1} x {h_ + 1}점이어야 합니다')
         v, tint = groundplan.plan(G, w_ + 1, h_ + 1, (x0, z0)); lake = wet(C, G, w_ + 1, h_ + 1, (x0, z0))
         if lake is not None:                  # a block holds four floors. Where there is water it is the fourth, and the barest is left out: the ground wears no further than the next one there, and up to that as it nears such a block
-            cap = np.full(v.shape, 9.0); y, x = np.mgrid[0:h_ + 1, 0:w_ + 1]
+            cap = np.full(v.shape, 9.0, np.float32)
             for bj in range(z0 // B, (z0 + h_ - 1) // B + 1):
                 for bi in range(x0 // B, (x0 + w_ - 1) // B + 1):
                     X, Z = bi * B - x0, bj * B - z0
-                    if lake[max(0, Z):Z + 257, max(0, X):X + 257].any(): d = np.hypot(np.maximum(0, np.maximum(X - x, x - X - B)), np.maximum(0, np.maximum(Z - y, y - Z - B))); cap = np.minimum(cap, len(ord_) - 2.15 + 1.6 * groundplan.S(0, 20, d))
-            v = np.minimum(v, cap)
+                    if lake[max(0, Z):Z + 257, max(0, X):X + 257].any():
+                        q = np.s_[max(0, Z - 20):Z + B + 21, max(0, X - 20):X + B + 21]; c = cap[q]; y, x = np.mgrid[0:c.shape[0], 0:c.shape[1]]; x += q[1].start; y += q[0].start
+                        d = np.hypot(np.maximum(0, np.maximum(X - x, x - X - B)), np.maximum(0, np.maximum(Z - y, y - Z - B))); cap[q] = np.minimum(c, len(ord_) - 2.15 + 1.6 * groundplan.S(0, 20, d))
+            v = np.minimum(v, np.where(cap < len(ord_) - 0.551, cap, 9))
         a = (groundplan.chain(v, len(ord_)) * 255).round().astype(np.uint8)
     else: a = np.asarray(Image.open(os.path.join(src, C['섞는 자료'])).convert('RGB')); lake = None
     if not 1 <= len(ord_) <= 4: bad.append('바닥은 한 자리에 네 벌까지입니다')
@@ -104,12 +110,19 @@ def main():
     bi0, bj0, bi1, bj1 = x0 // B, z0 // B, (x0 + a.shape[1] - 2) // B, (z0 + a.shape[0] - 2) // B; old = {k for k, v in WJ['blocks'].items() if len(v) > 2 and isinstance(v[2], dict) and v[2].get('gr') == ID}   # (dungeon.py writes its own name there)
     for k in (f'{i}_{j}' for j in range(bj0, bj1 + 1) for i in range(bi0, bi1 + 1)):
         if k in WJ['blocks'] and k not in old: sys.exit(f'{k}: 다른 땅이 있는 칸입니다')
-    zone = 0
-    if C.get('구역'):
-        Z = C['구역']; zone = next((i for i, z in enumerate(WJ['zones']) if z['n'] == Z['n']), None)
-        if zone is None: zone = len(WJ['zones']); WJ['zones'].append(Z)
-        else: WJ['zones'][zone] = Z
-        zone += 1
+    zone = np.zeros(1, np.uint8); many = isinstance(C.get('구역'), list); lie = None
+    if C.get('구역'):                         # one for all of it, or a list with a picture: a point a metre, its number is the place in the list (0 = none)
+        for Z in C['구역'] if many else [C['구역']]:
+            n = next((i for i, z in enumerate(WJ['zones']) if z['n'] == Z['n']), None)
+            if n is None: n = len(WJ['zones']); WJ['zones'].append(Z)
+            else: WJ['zones'][n] = Z
+            zone = np.append(zone, n + 1)
+        if len(WJ['zones']) > 255: sys.exit(f"구역이 {len(WJ['zones'])}개입니다. 255개까지입니다")
+        zone = zone.astype(np.uint8)
+        if many:
+            lie = np.asarray(Image.open(os.path.join(src, C['구역 그림'])).convert('L'))
+            if lie.shape != a.shape[:2]: sys.exit(f'구역 그림은 {a.shape[1]} x {a.shape[0]}점이어야 합니다')
+            lie = zone[lie]
     # ---- pieces: a picture of its own for a large one; a place is kept to a sixteenth of a metre, and what that loses goes into the picture's own offset
     PR = PJ['props']
     for k in [k for k, v in PR.items() if v.get('gr') == ID]: PR[k]['off'] = 1
@@ -124,11 +137,19 @@ def main():
     for n, px, pz in C.get('놓는 것', []):          # things the game already has, by their names in props.json
         if n not in PR: sys.exit(f'{n}: props.json에 없는 물건입니다')
         put.setdefault((math.floor(px / B), math.floor(pz / B)), []).append((n, px, pz))
-    idx = {n: i for i, n in enumerate(PR)}; size = 0; made = []; CE = cells(C, a.shape[1] - 1, a.shape[0] - 1, (x0, z0), PR)
+    idx = {n: i for i, n in enumerate(PR)}; size = 0; made = []; CE = cells(C, a.shape[1] - 1, a.shape[0] - 1, (x0, z0), PR); rim = C.get('빈 바다'); pool = ThreadPoolExecutor(min(12, os.cpu_count() or 4)); jobs = []
+    put_ = lambda a, f, **o: jobs.append((f, pool.submit(lambda: Image.fromarray(a).save(f, **o))))      # packing takes far longer than all the rest: many at once
     for bj in range(bj0, bj1 + 1):
         for bi in range(bi0, bi1 + 1):
             k = f'{bi}_{bj}'
-            x, z = bi * B - x0, bj * B - z0; m = np.zeros((257, 257, 3), np.uint8); u0, v0 = max(0, -x), max(0, -z); s = a[max(0, z):z + 257, max(0, x):x + 257]; m[v0:v0 + s.shape[0], u0:u0 + s.shape[1]] = s
+            x, z = bi * B - x0, bj * B - z0
+            if rim is not None:              # nothing but closed ground, and so far from any one can stand on that nobody sees it: no block at all
+                q = CE.shut[max(0, (z - rim) * 2):(z + B + rim) * 2, max(0, (x - rim) * 2):(x + B + rim) * 2]
+                if q.all():
+                    for f in (f'x_{k}.webp', f't_{k}.webp', f'd_{k}.png', f'o_{k}.bin'):
+                        if k in old and os.path.exists(os.path.join(W, f)): os.remove(os.path.join(W, f))
+                    continue
+            m = np.zeros((257, 257, 3), np.uint8); u0, v0 = max(0, -x), max(0, -z); s = a[max(0, z):z + 257, max(0, x):x + 257]; m[v0:v0 + s.shape[0], u0:u0 + s.shape[1]] = s
             lay = [(ord_[0], None)] + [(ord_[i], m[..., i - 1]) for i in range(1, len(ord_))]
             if lake is not None:
                 q = np.zeros((257, 257), np.uint8); s = lake[max(0, z):z + 257, max(0, x):x + 257]; q[v0:v0 + s.shape[0], u0:u0 + s.shape[1]] = s
@@ -136,16 +157,17 @@ def main():
             use = [(n, q) for n, q in lay[1:] if q.any()]; q = np.zeros_like(m)
             for c, (_, p) in enumerate(use): q[..., c] = p
             f = os.path.join(W, f'x_{k}.webp'); L = [num[lay[0][0]]] + [num[n] for n, _ in use]
-            if use: Image.fromarray(q).save(f, lossless=True, quality=100, method=6); size += os.path.getsize(f)
+            if use: put_(q, f, lossless=True, quality=100, method=6)
             elif os.path.exists(f): os.remove(f)
             tf = os.path.join(W, f't_{k}.webp'); has = tint is not None
             if has:                          # the wide light and dark: a point every 2 x 4 m, 128 = as it is; the edge points shared as well
-                r, c = np.clip(np.arange(65) * 4 + z, 0, a.shape[0] - 1), np.clip(np.arange(129) * 2 + x, 0, a.shape[1] - 1); Image.fromarray(np.clip(tint[r][:, c] * 128, 0, 255).round().astype(np.uint8)).save(tf, lossless=True, quality=100, method=6); size += os.path.getsize(tf)
+                r, c = np.clip(np.arange(65) * 4 + z, 0, a.shape[0] - 1), np.clip(np.arange(129) * 2 + x, 0, a.shape[1] - 1); put_(np.clip(tint[r][:, c] * 128, 0, 255).round().astype(np.uint8), tf, lossless=True, quality=100, method=6)
             elif os.path.exists(tf): os.remove(tf)
             o = b''.join(np.array([idx[n], round((px - bi * B) * 16), round((pz - bj * B) * 16)], '<i2').tobytes() for n, px, pz in put.get((bi, bj), []))
             open(os.path.join(W, f'o_{k}.bin'), 'wb').write(o)
-            d = np.zeros((514, 514, 3), np.uint8); d[..., 0] = 1; i_, j_ = max(0, -x) * 2, max(0, -z) * 2; s = np.s_[max(0, z) * 2:z * 2 + 512, max(0, x) * 2:x * 2 + 512]; t = CE.shut[s]; p = np.s_[j_:j_ + t.shape[0], i_:i_ + t.shape[1]]; d[..., 0][p] = t; d[..., 1][p] = zone; d[..., 2][p] = CE.mat[s]; d = d[:512, :512]; Image.fromarray(d).save(os.path.join(W, f'd_{k}.png'), optimize=True)
+            d = np.zeros((514, 514, 3), np.uint8); d[..., 0] = 1; i_, j_ = max(0, -x) * 2, max(0, -z) * 2; s = np.s_[max(0, z) * 2:z * 2 + 512, max(0, x) * 2:x * 2 + 512]; t = CE.shut[s]; p = np.s_[j_:j_ + t.shape[0], i_:i_ + t.shape[1]]; d[..., 0][p] = t | CE.road[s].astype(np.uint8) << 1; d[..., 1][p] = zone[-1] if lie is None else np.repeat(np.repeat(lie[max(0, z):z + 256, max(0, x):x + 256], 2, 0), 2, 1); d[..., 2][p] = CE.mat[s]; d = d[:512, :512]; put_(d, os.path.join(W, f'd_{k}.png'), optimize=True)
             WJ['blocks'][k] = [len(o) // 6, [], dict(fl=L, gr=ID, **({'t': 1} if has else {}))]; made.append(k); old.discard(k)
+    for f, j in jobs: j.result(); size += os.path.getsize(f) * (not f.endswith('.png'))
     for k in old: del WJ['blocks'][k]
     save(os.path.join(W, 'world.json'), WJ); save(os.path.join(W, 'props.json'), PJ)
     print(f'{ID}: 칸 {len(made)}개, 섞는 자료 {size / 1024:.0f} KB (한 칸 {size / 1024 / max(1, len(made)):.0f}), 조각 {sum(map(len, put.values()))}곳, 바닥 {len(num)}벌')

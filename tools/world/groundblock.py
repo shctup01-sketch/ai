@@ -44,15 +44,23 @@ class Cells:
         sl, x, z = s.box(o['점'], o['폭'] / 2)
         if sl: h, w = z.size, x.size; k = near(np.asarray(o['점'], float), x, z, o['폭'] / 2).reshape(h // F, F, w // F, F).mean((1, 3)) > 0.5; s.shut[sl] &= ~k; s.mat[sl][k] = FLOOR
 
+    def pave(s, o):                          # "길"
+        for a, b in zip(o['점'], o['점'][1:]):
+            sl, x, z = s.box([a, b], o.get('폭', 4) / 2)
+            if sl: s.road[sl] |= near(np.asarray([a, b], float), x[:, 1::2], z[1::2], o.get('폭', 4) / 2).reshape(z.size // F, F // 2, x.size // F, F // 2).mean((1, 3)) > 0.5
+
     def picture(s, a, mat):                  # a grey picture, a point a metre (the edge points shared): shut where it is more than half
         q = np.clip(np.arange(s.w * 2) / 2 + 0.25, 0, a.shape[1] - 1.001); r = np.clip(np.arange(s.h * 2) / 2 + 0.25, 0, a.shape[0] - 1.001); i, j = q.astype(int), r.astype(int); fx, fz = (q - i)[None], (r - j)[:, None]
         k = (a[j][:, i] * (1 - fx) + a[j][:, i + 1] * fx) * (1 - fz) + (a[j + 1][:, i] * (1 - fx) + a[j + 1][:, i + 1] * fx) * fz > 0.5; s.shut |= k; s.mat[k] = mat; return k
 
     def close(s, start):                     # what the game's own way-finding cannot lead one to from there is shut as well (dungeon.py), but for land that reaches this region's edge: the way in may be the neighbour's. Returns the walkable cells, the lost ones and that land
-        op = np.pad(~s.shut, 1, mode='edge'); nav = op & np.roll(op, 1, 0) & np.roll(op, -1, 0) & np.roll(op, 1, 1) & np.roll(op, -1, 1); nav[[0, -1]] = False; nav[:, [0, -1]] = False; L = label(nav); j, i = int((start[1] - s.at[1]) * 2) + 1, int((start[0] - s.at[0]) * 2) + 1
-        if not L[j, i]: raise SystemExit(f'서는 자리 {start}가 막혀 있습니다')
+        op = np.pad(~s.shut, 1, mode='edge'); nav = op & np.roll(op, 1, 0) & np.roll(op, -1, 0) & np.roll(op, 1, 1) & np.roll(op, -1, 1); nav[[0, -1]] = False; nav[:, [0, -1]] = False; L = label(nav); go = set()
+        for p in start if isinstance(start[0], (list, tuple)) else [start]:      # more than one: an isle one comes to by boat
+            j, i = int((p[1] - s.at[1]) * 2) + 1, int((p[0] - s.at[0]) * 2) + 1
+            if not L[j, i]: raise SystemExit(f'서는 자리 {p}가 막혀 있습니다')
+            go.add(int(L[j, i]))
         def reach(n): return ((n | np.roll(n, 1, 0) | np.roll(n, -1, 0) | np.roll(n, 1, 1) | np.roll(n, -1, 1)) & op)[1:-1, 1:-1]
-        seen = reach(L == L[j, i]); rim = np.unique(np.concatenate([L[1], L[-2], L[:, 1], L[:, -2]])); side = reach(np.isin(L, rim[rim > 0])) & ~seen; lost = ~s.shut & ~seen & ~side; s.shut |= lost; s.mat[lost] = ROCK; return seen, lost, side
+        seen = reach(np.isin(L, list(go))); rim = np.unique(np.concatenate([L[1], L[-2], L[:, 1], L[:, -2]])); side = reach(np.isin(L, rim[rim > 0])) & ~seen; lost = ~s.shut & ~seen & ~side; s.shut |= lost; s.mat[lost] = ROCK; return seen, lost, side
 
 
 def inside(P, x, z):
