@@ -11,7 +11,7 @@ const CS = path.join(__dirname, '../charsprite'), REPO = path.join(__dirname, '.
   const wreg = JSON.parse(fs.readFileSync(path.join(__dirname, 'weapons.json'), 'utf8')); delete wreg._readme;
   const preg = JSON.parse(fs.readFileSync(path.join(__dirname, 'props.json'), 'utf8')); delete preg._readme;   // NPC/monster props (type = kind)
   for (const [id, p] of Object.entries(preg)) if (!wreg[id]) wreg[id] = Object.assign({ type: p.kind }, p);
-  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }); const p = await b.newPage();
+  const b = await chromium.launch(process.env.GPU ? { channel: 'chromium', args: ['--use-angle=' + process.env.GPU, '--enable-gpu', '--ignore-gpu-blocklist'] } : { args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }); const p = await b.newPage();
   await p.route('http://map.local/**', r => { const u = decodeURIComponent(new URL(r.request().url()).pathname);
     if (u.startsWith('/repo/')) return r.fulfill({ path: path.join(REPO, u.slice(6)) });
     if (u === '/wpn/weapons.js') return r.fulfill({ path: path.join(__dirname, 'weapons.js') });

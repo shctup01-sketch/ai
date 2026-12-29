@@ -171,6 +171,9 @@ upright whatever the clip's chest does. The item is mounted on the hand bone (mo
 weapons.js from props.json/weapons.json and baked into the NPC sheets (NPCs have no layer sheets).
 Sway: `--sway skirt` for tabards/aprons (auto detection can read a backpack, vest back or cape as hair/sleeves: check the log);
 elder and teleporter use auto (robe, sleeves, beard/cape or hair bun).
+Faces (models.json, applied while drawing; the .glb stays as it is): the clips bow the head 14 to 17 degrees and the game looks down from 29, so a face under a high forehead of hair or a hat is lost.
+`headUp` raises the head by that many degrees; `headSkin: 1` gives a head back to the head bone when the automatic rig hung it on the collar bones (teleporter 98 % of it, cartographer 43 %: it folds with the
+shoulders and the face is pressed flat). Set on teleporter, tailor and cartographer. After a new rig look at the head from the game's angle first.
 
 ## Monsters (mobsheets.py)
 

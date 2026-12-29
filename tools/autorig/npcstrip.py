@@ -4,6 +4,9 @@ in 192 px cells (the 256 px render scaled down smoothly, no pixel-art pass), tri
 npcs.json keeps each id's name/port; idle and talk get the new frame counts with the same loop / talk length as before.
 
   python3 tools/autorig/npcstrip.py [id ...]        (no ids: every NPC in rpg/npcs/npcs.json)
+
+The strips come out as bright as they are drawn: on the new map run tools/npcs/light.py on them afterwards. GPU=d3d11 (Windows) draws on the graphics card;
+the software renderer now and then gives back an empty picture without an error, so an empty frame stops the run.
 """
 import json, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -14,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.abspath(os.pat
 RAW = os.path.join(CS, 'c2out/raw'); NJ = os.path.join(REPO, 'rpg/npcs/npcs.json'); C, SRC = 192, 256
 IDLE, TALK = 32, 12          # frames (was 16 idle / 6 talk)
 IDLE_MS = 3360   # whole idle loop in ms (kept from the 16 x 210 strips); the talk keeps each NPC's own length
-ENV = dict(os.environ, NODE_PATH=(os.environ.get('NODE_PATH', '') + ':/opt/node22/lib/node_modules').strip(':'))
+ENV = dict(os.environ, NODE_PATH=os.pathsep.join(filter(None, [os.environ.get('NODE_PATH', ''), '/opt/node22/lib/node_modules'])))
 
 
 def render(cid, clip, n):
@@ -29,7 +32,7 @@ def frames(path, n):
     im = Image.open(path).convert('RGBA'); assert im.size == (SRC * n, SRC), (path, im.size)
     L = []
     for f in range(n):
-        c = im.crop((f * SRC, 0, (f + 1) * SRC, SRC))
+        c = im.crop((f * SRC, 0, (f + 1) * SRC, SRC)); assert c.getbbox(), f'empty frame {f} in {path}'
         a = np.array(c).astype(np.float32); a[..., :3] *= a[..., 3:4] / 255   # premultiply so edges don't pick up dark fringes
         s = np.array(Image.fromarray(a.astype(np.uint8), 'RGBA').resize((C, C), Image.LANCZOS)).astype(np.float32)
         al = s[..., 3:4]; s[..., :3] = np.where(al > 0, s[..., :3] * 255 / np.maximum(al, 1), 0)
@@ -50,12 +53,12 @@ def pack(cid):
 
 
 def main():
-    M = json.load(open(NJ)); ids = sys.argv[1:] or [k for k in M if not k.startswith('_')]
+    M = json.load(open(NJ, encoding='utf8')); ids = sys.argv[1:] or [k for k in M if not k.startswith('_')]
     with ThreadPoolExecutor(3) as ex: R = list(ex.map(pack, ids))
     for cid, t in R:
         J = M[cid]; tl = J['talk']['n'] * J['talk']['ms']   # each NPC keeps its own talk length
         J['idle'] = {'n': IDLE, 'ms': round(IDLE_MS / IDLE)}; J['talk'] = {'n': TALK, 'ms': round(tl / TALK)}; J['trim'] = t
-    txt = json.dumps(M, ensure_ascii=False, indent=1); txt = re.sub(r'\[\s+([\d\s,]+?)\s+\]', lambda m: '[' + re.sub(r'\s+', '', m.group(1)) + ']', txt); open(NJ, 'w').write(txt + '\n')
+    txt = json.dumps(M, ensure_ascii=False, indent=1); txt = re.sub(r'\[\s+([\d\s,]+?)\s+\]', lambda m: '[' + re.sub(r'\s+', '', m.group(1)) + ']', txt); open(NJ, 'w', encoding='utf8', newline='\n').write(txt + '\n')
 
 
 if __name__ == '__main__': main()

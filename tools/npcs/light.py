@@ -4,6 +4,7 @@
    python3 tools/npcs/light.py <npcs folder as it was drawn> <npcs folder of the new map> [bright] [ids...]
 
 Always from the pictures as they were drawn (rpg/npcs on the branch of the running game), never from ones already done: a second time would darken them again.
+teleporter, tailor and cartographer were drawn anew for the new map (faces that can be seen): theirs come from tools/autorig/npcstrip.py, not from the running game.
 Brightness alone: a point's red, green and blue go down by the same share, so its colour stays. What is darker than KNEE stays as it is; above it the light is pressed together evenly until
 the lightest 3 % of a person reach "bright" (the houses of Harben: 135 to 168). How far a point goes down is told by the light of the cloth or skin round it (edges kept), not by its own, so
 folds and faces keep their drawing. One curve for a whole strip, so nothing flickers. Whoever is not brighter than that is copied as it is.
