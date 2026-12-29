@@ -214,7 +214,8 @@ const matRow = ([m, n]) => `<button class="cx-dr" data-a="cxgo_craft_m:${m}"><sp
    재료마다 가장 낮은 레벨의 몬스터를 찾고, 그중 가장 높은 것이 속한 구간 (그 구간에 가야 재료가 다 모인다) */
 const CRB = {}; for (const id of 'sw_kobold bw_harpy st_crystal ar_web ar_wolf ar_chain nk_tooth rg_hunter er_sap ar_fur'.split(' ')) CRB[id] = 'Lv 15~25';
 for (const id of 'rg_guard ar_steel hm_steel gl_steel bt_steel sd_steel bw_orc ar_ranger ck_ranger sh_ranger st_silver ar_shroud rg_mana ar_bear bl_bear gl_bear bl_warrior sw_orc ax_orc st_orc'.split(' ')) CRB[id] = 'Lv 30~40';
-function crBand(id) { if (CRB[id] !== undefined) return CRB[id]; let lv = 0; for (const m in crRaw(id, 1, { m: {}, fee: 0 }).m) { const src = IDX[m]; if (src && src.length) lv = Math.max(lv, MT[src[0].k].lv || 1); else if (!canGet(m)) return CRB[id] = ''; }
+function crBand(id) { let lv = 0; for (const m in crRaw(id, 1, { m: {}, fee: 0 }).m) { const src = IDX[m]; if (src && src.length) lv = Math.max(lv, MT[src[0].k].lv || 1); else if (!canGet(m)) return ''; }   /* a material from a land not open yet: no levels, the written ones neither */
+  if (CRB[id] !== undefined) return CRB[id];
   return CRB[id] = !lv ? '' : lv > 60 ? 'Lv 61 이상' : `Lv ${Math.floor((lv - 1) / 10) * 10 + 1}~${Math.floor((lv - 1) / 10) * 10 + 10}`; }
 function craftDet(id) { const it = IT[id], W2 = RC[id], raw = crRaw(id, 1, { m: {}, fee: 0 }), deep = W2[0].slice(4).some(([m]) => isMid(m));
   return `<div class="cx-ihd">${big(id)}<div><b>${esc(it.n)}</b><span>${CRK[crCat(id)]} · 제작${crBand(id) ? ' · ' + crBand(id) : ''}</span></div></div>

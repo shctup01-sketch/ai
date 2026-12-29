@@ -18,7 +18,8 @@ function bout(o) {
   let v = null; v = add('맞는이'); const A = Array.from({ length: o.n || 1 }, (_, i) => add('치는이' + i)), mob = { id: 7 };
   const S = { hp: 200, dead: 0, b: 0, by: '', kills: 0, killer: '', left: 0 }, K = A.map(() => 0); let blow = 100.5 + rnd() * o.gap, i = 0, bite = o.bite ? 100.5 + rnd() * o.bite[0] : 1e9, rep = 100 + rnd() * 0.1, sip = o.sip ? 100.5 + rnd() * o.sip[0] : 1e9;
   const kill0 = live.pvpKill.bind(live); live.pvpKill = (k, q, now, fair) => { S.kills++; S.killer = k.nm; return kill0(k, q, now, fair); };
-  const take = (w, by) => { S.b += w; if (S.dead) return; S.hp -= w; if (S.hp <= 0) { S.hp = 0; S.dead = 1; S.by = by; } };
+  if (o.shield) v.skl = new Set(['m_mshield']); let sh = -1;   /* up once, when little is left */
+  const take = (w, by) => { S.b += w; if (S.dead) return; if (o.shield && sh < 0 && S.hp <= 70) sh = o.shield; if (sh > 0) { const c = Math.min(sh, w); sh -= c; w -= c; } S.hp -= w; if (S.hp <= 0) { S.hp = 0; S.dead = 1; S.by = by; } };
   for (; t < 130; t += 0.01) {
     for (let j = 0; j < Q.length; j++) { const e = Q[j]; if (e[0] > t) continue; Q.splice(j--, 1); const m = e[2];
       if (e[1] === 's') { live.vit(v, m.f, m.h, 200, t, o.old ? undefined : m.b); continue; }
@@ -56,4 +57,8 @@ test('a page that tells no count of blows, or a wrong one, is taken at its word 
   for (const b of [undefined, NaN, 'x', null, {}, 1e30]) { p.hpE = 150; p.hb = 300; live.vit(p, 0, 200, 200, 100.6, b); assert.equal(p.hpE, 200, String(b)); }
   p.hpE = 150; p.hb = 300; live.vit(p, 0, 160, 200, 100.6, -1e9); assert.equal(p.hpE, 60, 'at most the blows of the last seconds'); live.vit(p, 0, 160, 200, 106, 0); assert.equal(p.hpE, 160, 'and only for those seconds');
   assert.ok(!p.down);
+});
+
+test('a shield only their own screen knows of: the server fells nobody who still stands there, and names the striker when they do fall', () => {
+  for (const lag of [0.01, 0.1, 0.25]) for (const gap of [0.15, 0.4]) { const L = many(12, seed => ({ seed, lag, gap, dmg: 45, shield: 130 })); assert.ok(L.every(S => S.dead && S.by === 'player' && S.kills === 1), JSON.stringify([lag, gap, L.filter(S => S.by !== 'player' || S.kills !== 1)[0]])); }
 });

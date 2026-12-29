@@ -207,16 +207,34 @@
  "tailor": {
   "name": "재봉사",
   "s": "npcs/tailor/s.webp",
-  "port": "npcs/tailor/port.webp",
   "idle": {
-   "n": 32,
-   "ms": 105
+   "n": 72,
+   "ms": 100
   },
   "talk": {
-   "n": 12,
-   "ms": 133
+   "n": 40,
+   "ms": 100
   },
-  "trim": [57,47,97,112]
+  "trim": [66,32,91,117],
+  "cell": 192,
+  "cols": 43,
+  "join": 1,
+  "port": "npcs/tailor/port.webp",
+  "pc": {
+   "s": "npcs/tailor/b.webp",
+   "idle": {
+    "n": 72,
+    "ms": 100
+   },
+   "talk": {
+    "n": 40,
+    "ms": 100
+   },
+   "trim": [134,64,179,233],
+   "cell": 384,
+   "cols": 22,
+   "join": 1
+  }
  },
  "spiritpriest": {
   "name": "정령사제",
@@ -277,15 +295,33 @@
  "mkguide": {
   "name": "시장 안내인 로렌",
   "s": "npcs/mkguide/s.webp",
-  "port": "npcs/mkguide/port.webp",
   "idle": {
-   "n": 32,
-   "ms": 105
+   "n": 64,
+   "ms": 100
   },
   "talk": {
-   "n": 12,
-   "ms": 167
+   "n": 40,
+   "ms": 100
   },
-  "trim": [55,44,99,111]
+  "trim": [63,33,103,119],
+  "cell": 192,
+  "cols": 38,
+  "join": 1,
+  "port": "npcs/mkguide/port.webp",
+  "pc": {
+   "s": "npcs/mkguide/b.webp",
+   "idle": {
+    "n": 64,
+    "ms": 100
+   },
+   "talk": {
+    "n": 40,
+    "ms": 100
+   },
+   "trim": [128,67,202,236],
+   "cell": 384,
+   "cols": 19,
+   "join": 1
+  }
  }
 }
