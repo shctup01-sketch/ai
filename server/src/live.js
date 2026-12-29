@@ -104,7 +104,7 @@ class Live {
     this.terrain = terrain || null; this.lastPos = new Map(); this.posQ = null;
     if (db && db.d) { try { db.d.exec('CREATE TABLE IF NOT EXISTS char_pos (cid TEXT PRIMARY KEY, x INTEGER NOT NULL, z INTEGER NOT NULL)');
       /* map: which world the place is of (world.json "mapv"; none: 0). A place of another world means nothing here: its hero starts in the first town */ if (!db.d.prepare('PRAGMA table_info(char_pos)').all().some(c => c.name === 'map')) db.d.exec('ALTER TABLE char_pos ADD COLUMN map INTEGER NOT NULL DEFAULT 0');
-      this.posQ = { get: db.d.prepare('SELECT x, z FROM char_pos WHERE cid = ? AND map = ?'), set: db.d.prepare('INSERT INTO char_pos (cid, x, z, map) VALUES (?, ?, ?, ?) ON CONFLICT (cid) DO UPDATE SET x = excluded.x, z = excluded.z, map = excluded.map') }; } catch (e) { console.error('[live] positions are not kept:', e.message); } }   /* where each character was last seen, kept over a restart */ this.bossSt = null; if (db && db.d) { try { this.bossSt = new BossState(db); } catch (e) { console.error('[live] boss times are not kept:', e.message); } }
+      this.posQ = { get: db.d.prepare('SELECT x, z, map FROM char_pos WHERE cid = ?'), set: db.d.prepare('INSERT INTO char_pos (cid, x, z, map) VALUES (?, ?, ?, ?) ON CONFLICT (cid) DO UPDATE SET x = excluded.x, z = excluded.z, map = excluded.map') }; } catch (e) { console.error('[live] positions are not kept:', e.message); } }   /* where each character was last seen, kept over a restart */ this.bossSt = null; if (db && db.d) { try { this.bossSt = new BossState(db); } catch (e) { console.error('[live] boss times are not kept:', e.message); } }
     this.realms = new Map(); this.byAcc = new Map(); this.byName = new Map(); this.all = new Set(); this.nextId = 1; this.slots = []; this.nSl = 0; this.tk = 0;
     this.stats = { joins: 0, msgs: 0, chat: 0, out: 0 };
     this.pvp = PVP.settings(cfg); this.pur = new Map(); this.R = Math.random; this.party = new Party(this); this.sup = new Support(this); this.gidOf = null; this.onFall = null;   /* player against player and 성향 (pvp.js); pur: cid -> until when the name is purple */
@@ -211,6 +211,8 @@ class Live {
     for (const T of W.towns || []) A.push(T.a || T.p); A.push(this.terrain.start()); if (W.mkt && W.mkt.in) A.push(W.mkt.in);
     const M = W.mkt; if (M) for (const q of W.portals || []) if (q.p[0] >= M.x0 && q.p[0] < M.x0 + (M.w || 256) && q.p[1] >= M.z0 && q.p[1] < M.z0 + (M.w || 256)) A.push(q.to);
     return (this.arr = A); }
+  // where a remembered place leads: one kept before the town there went (no "v"), to the first town
+  tmPlace(m) { const T = this.terrain; return T && !m.v && T.inWas(m.x, m.z) ? T.start() : [m.x, m.z]; }
   mapNo() { return this.terrain && this.terrain.world.mapv | 0; }
   jumpOk(ox, oz, nx, nz) { const W = this.terrain.world, near = (a, x, z, r) => Math.hypot(a[0] - x, a[1] - z) <= r;
     for (const q of W.portals || []) if (near(q.to, nx, nz, 4) && near(q.p, ox, oz, q.r + 3)) return true;
@@ -368,7 +370,7 @@ class Live {
     p.x = num(m.x, 1e8) || 0; p.z = num(m.z, 1e8) || 0; p.d = (m.d | 0) & 7; p.ap = cleanAp(m.ap, row.ch); p.fillT = Date.now() / 1000 + 3; p.ch = row.ch; p.det = this.detOf(row, m.det);
     // back in the world: where the server last saw this character, unless the client starts at a place anyone may be sent to
     // A character the server has never seen starts where new characters and arrivals do (the client's word only if it is such a place), else at the first town.
-    let lp = this.lastPos.get(row.cid), moved = false; if (!lp && this.posQ) { const r = this.posQ.get.get(row.cid, this.mapNo()); if (r) lp = [Number(r.x), Number(r.z)]; }
+    let lp = this.lastPos.get(row.cid), moved = false; if (!lp && this.posQ) { const r = this.posQ.get.get(row.cid); if (r && (this.terrain ? this.terrain.keeps(r.map, r.x / 100, r.z / 100) : !(r.map | 0))) lp = [Number(r.x), Number(r.z)]; }
     if (this.terrain && !this.jumpOk(1e9, 1e9, p.x / 100, p.z / 100)) {
       if (lp) { if (Math.hypot(lp[0] - p.x, lp[1] - p.z) > 3000) { p.x = lp[0]; p.z = lp[1]; moved = true; } }
       else { const h = this.terrain.start(); p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); moved = true; } }

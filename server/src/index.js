@@ -6,6 +6,7 @@ const { Hero3d } = require('./hero3d');
 const { Db } = require('./db');
 const { Api } = require('./api');
 const { Live } = require('./live');
+const MapCopy = require('./mapcopy');
 const { Tickets } = require('./tickets');
 const { Admin } = require('./admin');
 const { Stats } = require('./stats');
@@ -18,6 +19,7 @@ const path = require('path');
 
 async function main() {
   const db = new Db(process.env.DB_FILE || path.join(cfg.DATA_DIR, 'draen.db'));
+  const copied = MapCopy.run(db, MapCopy.mapOf());   /* first of all: a copy of the saves, once for each new map */
   const gw = new Gateway({ cfg });
   gw.live = new Live({ cfg, db, tickets: cfg.WILD === '0' ? null : new Tickets() });
   const stats = new Stats({ db }); gw.live.rec = stats; stats.census = () => gw.live.census();
@@ -34,7 +36,7 @@ async function main() {
     A.route('POST', 'hero3d/clear', 'owner', a => { const was = h3.tag, i = h3.clear(); A.audit(a.id, 'hero3d.clear', '', was, '', '3D 캐릭터 대신 그림으로'); return i; }); }
   gw.api.invite = new Invite({ cfg, db, admin: gw.admin, live: gw.live });
   const trial = gw.api.trial = new Trial({ db, admin: gw.admin, live: gw.live, stats, invite: gw.api.invite });
-  const control = new Control({ cfg, db, admin: gw.admin, stats, tune, skc, weekly: gw.api.weekly, live: gw.live, trial });
+  const control = new Control({ cfg, db, admin: gw.admin, stats, tune, skc, weekly: gw.api.weekly, live: gw.live, trial }); control.mapcopy = copied;
   const ctlT = setInterval(() => { try { control.tick(); } catch (e) { console.error('[control]', e); } try { trial.tick(); } catch (e) { console.error('[trial]', e); } }, 60e3); ctlT.unref();
   gw.startHeartbeat();
   await gw.listen();

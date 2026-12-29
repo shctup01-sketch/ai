@@ -37,7 +37,7 @@ test('terrain: the start is open ground, walls are blocked, paths go round', () 
   const T = ter();
   assert.equal(T.blocked(...START, 0.3), false, 'the start is free'); assert.equal(T.zoneAt(...START).k, 1); assert.equal(T.zoneAt(...FIELD).k, 0);
   assert.equal(T.clearLine(15, 3.96, 27, 3.96), false, 'a wall between'); const w = T.findPath(15, 3.96, 27, 3.96); assert.ok(w && w.length > 1, 'round it'); assert.deepEqual(w.filter(q => T.blocked(q[0], q[1], 0.2)), []);
-  const R = new Terrain(), at = R.start(); assert.equal(R.blocked(at[0], at[1], 0.3), false, 'and on the real map'); let n = 0; for (let i = 0; i < 400; i++) if (R.blocked(at[0] - 200 + i, at[1] + 200, 0.3)) n++; assert.ok(n < 400);
+  const R = new Terrain(), at = R.start(); assert.equal(R.blocked(at[0], at[1], 0.3), false, 'and on the real map'); let n = 0; for (let i = 0; i < 400; i++) if (R.blocked(at[0] - 10 + (i % 20), at[1] - 10 + (i / 20 | 0), 0.3)) n++; assert.ok(n < 200, 'most of the ground round it is open');
 });
 
 test('tickets: one use, owner only', () => {

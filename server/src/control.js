@@ -167,8 +167,8 @@ class Control {
   }
 
   // ---- settings: what is switched on (read only; no keys, no tokens)
-  settings() { const c = this.cfg, E = this.env;
-    return { rows: [
+  settings() { const c = this.cfg, E = this.env, C = this.mapcopy, when = t => new Date(t + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
+    return { rows: [ ...(C ? [{ k: 'MAPCOPY', name: '새 지도 전의 저장 자료 복사', v: C.ok ? `복사함 (${when(C.t)}, 캐릭터 ${C.chars}명)` : '못 함', bad: C.ok ? 0 : 1, why: C.ok ? `새 지도로 처음 켜질 때 서버가 스스로 한 벌 떠서 다시 열어 확인했습니다. 파일: backup/${C.file}` : `새 지도로 처음 켜질 때 저장 자료를 복사하지 못했습니다. 다음에 켜질 때 다시 합니다. (${C.err})` }] : []),
       { k: 'CASH_TEST', name: '시험 결제 (캐시 무료 충전)', v: c.CASH_TEST !== '0' ? '켜짐' : '꺼짐', bad: c.CASH_TEST !== '0' ? 1 : 0, why: '정식으로 열기 전에 꼭 꺼야 합니다. 켜져 있으면 누구나 캐시를 공짜로 채울 수 있어요.' },
       { k: 'PAYMENT', name: '실제 결제 연결', v: '아직 없음', bad: 0, why: '결제 회사와 연결되면 여기에 표시됩니다.' },
       { k: 'WILD', name: '몬스터를 서버가 움직임', v: c.WILD === '0' ? '꺼짐' : '켜짐', bad: c.WILD === '0' ? 1 : 0, why: '꺼져 있으면 사냥 판정을 각자 화면에 맡기게 되어 속임수에 약해집니다.' },

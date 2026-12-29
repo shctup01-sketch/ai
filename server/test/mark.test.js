@@ -12,7 +12,7 @@ test('dunOf: eight dungeons, nothing above ground or in the market', () => {
   assert.equal(E.dunOf(...GOB)[0], 'gob'); assert.equal(E.dunOf(...TOWER)[0], 'tower'); assert.equal(E.dunOf(...FIELD), null); assert.equal(E.dunOf(12300, 12300), null);
   assert.equal(new Set(E.GD.DUNG.map(d => d[0])).size, 8);
   // the strip as the world is built: every stair in it leads to a floor of a known dungeon, and the zones there carry the dungeon's name
-  const W = require('../../rpg/world/world.json'); let n = 0; for (const p of W.portals) for (const q of [p.p, p.to]) if (q[1] > 7000 && q[1] < 12000) { assert.ok(E.dunOf(q[0], q[1]), q.join()); n++; } assert.ok(n > 40);
+  const W = require('../../rpg/world/world.json'); let n = 0; for (const p of W.portals) for (const q of [p.p, p.to]) if (q[0] > 6000 && q[1] > 7000 && q[1] < 12000) { assert.ok(E.dunOf(q[0], q[1]), q.join()); n++; } assert.ok(n > 40);
 });
 
 test('remember, travel, forget: places come from the server, a scroll is used up, a dungeon needs its compass', () => {

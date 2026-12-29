@@ -2,7 +2,7 @@
 // A boss keeps to its lair, and who stands where it cannot get at them cannot hurt it.
 const test = require('node:test'), assert = require('node:assert');
 const { ground, FIELD } = require('./ground'), { Wild } = require('../src/wild'), { GD } = require('../src/econ');
-const BR = GD.BOSS_RULE, D = Math.hypot;
+const BR = GD.BOSS_RULE, D = Math.hypot, ON = BR.on; BR.on = 1;   // the rule is tried here whether or not the game has it on now; last, how it is with the rule off
 // the tests' ground with a few more things in the way: boxes x0, x1, z0, z1
 const walled = L => { const T = Object.create(ground()), hit = (x, z) => L.some(b => x > b[0] && x < b[1] && z > b[2] && z < b[3]), w = T.wBlocked, s = T.solid; T.nav = null; T.wBlocked = function (x, z) { return hit(x, z) || w.call(this, x, z); }; T.solid = function (x, z) { return hit(x, z) || s.call(this, x, z); }; return T; };
 function fight(type, at, boxes) { let now = Date.UTC(2026, 11, 21, 3), sd = 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, b = GD.BOSS_AT.find(q => q[0] === type), s0 = at || [b[1], b[2]], W = new Wild(boxes ? walled(boxes(s0[0], s0[1])) : ground(), { now: () => now, salt: 's', R });
@@ -78,4 +78,18 @@ test('the HP on the screen of one who keeps striking: what the server says less 
     return { low, fell, hp, sent }; };
   const boss = play(84, 280, 80); assert.equal(boss.fell, 0, 'never down before its time'); assert.ok(boss.low <= 280 * 1.3, 'never more than the last second\'s blows under: ' + boss.low);
   const all = play(16800, 280, 60); assert.ok(all.low <= 280 * 1.3 && all.fell === 0); const wolf = play(0, 280, 80); assert.equal(wolf.hp, 0); assert.ok(wolf.sent >= 16800 && wolf.low <= 280 * 0.6, 'the bar does not jump: ' + wolf.low);
+});
+
+test('the rule off: a boss follows as far as it is led, stays where it was left, and a blow counts from anywhere - nothing is worked out about its lair', () => {
+  BR.on = 0; try {
+    const pen = (x, z) => [[x + 5, x + 12, z - 4, z - 3], [x + 5, x + 12, z + 3, z + 4], [x + 5, x + 6.5, z - 4, z + 4], [x + 11, x + 12, z - 4, z + 4]];
+    const L = fight('boss_goblin', null, pen), up = L.add(9, 0), h0 = L.m.hp; assert.equal(L.m.far, 0); assert.ok(L.W.canHit(L.m, up)); assert.notEqual(L.hit(up, 60), false); assert.ok(L.m.hp < h0); assert.equal(L.m.tgt, up); L.run(5); assert.ok(!L.m.site.ar, 'no lair worked out');
+    const F = fight('boss_goblin', FIELD), m = F.m, p = F.add(3, 0); let most = 0; F.hit(p, 50); F.run(60, (t, i) => { const o = Math.min(F.off() + 5, BR.field + 14); F.put(p, o, 0); if (i % 10 === 0) F.hit(p, 40); most = Math.max(most, F.off()); assert.ok(!m.ret); assert.equal(m.tgt, p); });
+    assert.ok(most > BR.field + 5, 'past the limit: ' + most); assert.ok(m.cbT > 0, 'still in the fight'); F.put(p, F.off() + 30, 0); F.run(1); assert.equal(m.st, 'idle'); assert.ok(D(m.home[0] - F.s0[0], m.home[1] - F.s0[1]) > BR.field, 'lives where it was left'); assert.ok(!m.site.ar);
+    F.run(40); assert.equal(m.hp, m.max, 'left alone it is whole again'); assert.ok(!m.cbT);
+  } finally { BR.on = 1; }
+});
+
+test('the page, the server\'s table: the same switch', () => {
+  const h = require('fs').readFileSync(require('path').join(__dirname, '../../rpg/index.html'), 'utf8').match(/const BOSS_RULE = \{ on: (\d)/); assert.equal(+h[1], ON);
 });

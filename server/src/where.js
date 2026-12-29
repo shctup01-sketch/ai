@@ -14,7 +14,7 @@ function build(file) {
   const put = (M, t, x, z, r) => { if (!M.has(t)) M.set(t, []); M.get(t).push([x, z, r]); }, at = new Map(), lair = new Map(), zoned = new Set();
   const land = {}; for (const p of w.portals || []) if (p.n && p.to) land[p.n] = p.to;
   for (const z of w.zones || []) { if (!Array.isArray(z.m)) continue; for (const t of z.m) zoned.add(t); const c = z.c || land[z.n]; if (c) for (const t of z.m) put(at, t, c[0], c[1], z.c ? R_ZONE : R_FLOOR); }
-  const o = w.old && w.old.rect, old = new Set(); for (const k in GD.SPAWN_MIX || {}) for (const t of GD.SPAWN_MIX[k]) old.add(t);
+  const o = (w.old || w.was || {}).rect, old = new Set(); for (const k in GD.SPAWN_MIX || {}) for (const t of GD.SPAWN_MIX[k]) old.add(t);
   for (const t of ['young', 'grey', 'hungry', 'rat', 'hare', 'snake', 'stray', 'boar', 'treant', 'spider', 'wscout', 'hdog', 'fboar', 'bear', 'raider', 'wpig', 'gspider', 'boss', 'scare']) old.add(t);
   for (const [t, x, z] of GD.BOSS_AT || []) put(lair, t, x, z, R_BOSS);
   return { at, lair, old, zoned, rect: o ? [Math.min(o[0], o[1]) - 60, Math.max(o[0], o[1]) + 60, Math.min(o[2], o[3]) - 60, Math.max(o[2], o[3]) + 60] : null };

@@ -286,7 +286,7 @@ def window(K, ART, out, W, sh, RD, CL, CD, VI, rock, water, pool, reg, RN, roads
         if on(px + p['d'][0] / 2, pz + p['d'][1] / 2) or not near(px, pz, 45): continue      # at a ford the bank lies open: shingle and stones, no edge
         add(nm, veil(nm, p['im'], 0.5 if k == 0 else 0.3), *p['a'], p['K'], px, pz, 2); c, d = int(px - X0 + 3 * math.cos(math.radians(int(n[:3])))), int(pz - Z0 + 3 * math.sin(math.radians(int(n[:3])))); n[4:] == '곧음2' and lush.__setitem__(np.s_[max(0, d - 7):max(0, d + 8), max(0, c - 6):max(0, c + 7)], 1)      # here the grass comes down to the water
     names = {}; HP = load(PLAN) if VI else {}; C_ = VI['c'] if VI else (0, 0); HV, PATH, HBOX = [], [], []
-    stones = [(C_[0] + a, C_[1] + b, 20 if n == '큰 광장' else 10) for n, q in HP.get('돌', {}).items() for a, b in q]; fade = homes.Fade(stones)
+    stones = [(C_[0] + a, C_[1] + b, 20 if n == '큰 광장' else 10) for n, q in HP.get('돌', {}).items() for a, b in q]; fade = homes.Fade(stones + homes.FADE)
     dry = groundplan.away((water | pool)[s], 14); shoal = dress.spread(dry < 1, 24)[::8, ::8]
     for n, px, pz, a, im, KK, _ in RD['pieces']:
         if fade.near(px, pz): fade.piece(add, out, im, a, px, pz, KK); continue      # wheels leave no ruts on stone, nor where the road goes into the water
@@ -333,16 +333,22 @@ def window(K, ART, out, W, sh, RD, CL, CD, VI, rock, water, pool, reg, RN, roads
             px, pz = o['base'][i]; c = (int(pz + 2 - Z0), int(px + d - X0))
             if r_.random() < 0.5 and near(px, pz, -8) and not wet[c] and way[c] > 5: t = max(T['face'], key=lambda t: (min(200, same.near(t['of'], px, pz)), r_.random())); same.add(t['of'], px, pz); nf += 1; L.append((t['n'], t, round(px + d * 0.6, 2), round(pz + 0.4, 2)))
     print(f'벼랑 끝의 바위 {nf}개')
-    if VI:                                   # the great trees of the village; none hides a trader or a road
-        for i, p in enumerate(VI['trees']):
+    if VI:                                   # the great trees of the village; none hides a trader or a road. Its houses and yards are set out first: they say where more trees and bushes stand
+        c = VI['c']; wl, gates, dark, FD = homes.fort(max(glob.glob(f'{ART}/하르벤 담과 문 *')), c); HG = homes.groups(ART); HO, lost, doors, PATH, HBOX = homes.arrange(HP, load(f'{ART}/하르벤 배치 1/하르벤 배치.json'), HG, [r for r in VI['roads']], c, [(o[4] - c[0], o[5] - c[1]) for o in wl], [('석상', 0, 0)] + [('망루', a, b + 3.0) for a, b in FD['망루']['자리']])
+        for i, p in enumerate(VI['trees'] + [[c[0] + a, c[1] + b] for a, b in HP['나무 더'][::3] + HP['나무 더'][1::3]]):
             if X0 < p[0] < X0 + w and Z0 < p[1] < Z0 + h: t = max((t for t in T['big'] if not t['rare']), key=lambda t: (min([99] + [max(abs(p[0] - a), abs(p[1] - b) * 0.86) for _, q, a, b in L if q['of'] == t['of']]) > 48, (i * 7 + int(t['of'][-2:])) % 11)); L.append((t['n'], t, *p))
+        near_by = dress.Same(); put_ = lambda K_, q: (lambda t: (near_by.add(t['of'], *q), L.append((t['n'], t, round(q[0], 2), round(q[1], 2)))))(max(T[K_], key=lambda t: (min(200, near_by.near(t['of'], *q)), r_.random())))
+        for a, b in HP['나무 더'][2::3]: put_('small', (c[0] + a, c[1] + b))
+        HO = homes.bushes(HP, HG, HO, wl, gates, L, T['bush'], doors, VI, PATH, c, near_by, r_)
+        for a, b in HP['묘지']['마른나무']: put_('dead', (c[0] + a, c[1] + b))
     grove = np.isin(reg[s][::8, ::8], [i for i, n in enumerate(RN) if n in ('산적 숲', '거미 숲', '검은 숲 선반')]); lush_ = np.isin(reg[s][::8, ::8], [i for i, n in enumerate(RN) if n in ('산적 숲', '거미 숲')]); bank = groundplan.away(np.pad(np.repeat(np.repeat(sea, 4, 0), 4, 1), ((0, 1), (0, 1)), mode='edge')[s], 24) < 22
     RE = dress.reeds(T['reed'], 21, w + 1, h + 1, (X0, Z0), wet, bank | (ford > 0.05) | (way < 4) | town[s] | f, np.where(lush_, 1.0, 0.45)); L += RE; print(f'갈대 {len(RE)}무리')
     print(f'쓰지 않는 나무와 바위 그림 {dress.bare(W, {n for n, *_ in L})}가지를 뺌'); LT = dress.litter(ART, W); BR, BB = dress.bridges(ART, W, near); print(f'다리 {len(BB)}개, 난간과 기둥 {len(BR)}조각')
     if VI:                                   # the village: its wall and gates, its houses and their yards
-        c = VI['c']; wl, gates, dark, FD = homes.fort(max(glob.glob(f'{ART}/하르벤 담과 문 *')), c); HG = homes.groups(ART); HO, lost, doors, PATH, HBOX = homes.arrange(HP, load(f'{ART}/하르벤 배치 1/하르벤 배치.json'), HG, [r for r in VI['roads']], c, [(o[4] - c[0], o[5] - c[1]) for o in wl], [('석상', 0, 0)] + [('망루', a, b + 3.0) for a, b in FD['망루']['자리']]); HO += [(n, a, b) for n, a, b in HP['물건']] + [(homes.FIRE, a, b) for a, b in HP['화톳불']]; HV, np_ = homes.pack(HG, W, HO, wl, gates, c, [(CA['c'][0] + 0.6 + a, CA['c'][1] - 15.4 + b, u, 1.2) for a, b, u in CA['fire']] if CA else ())
+        HO += [(n, a, b) for n, a, b in HP['물건']] + [(homes.FIRE, a, b) for a, b in HP['화톳불']]; HV, np_ = homes.pack(HG, W, HO, wl, gates, c, [(CA['c'][0] + 0.6 + a, CA['c'][1] - 15.4 + b, u, 1.2) for a, b, u in CA['fire']] if CA else ())
         for i, (a, px, pz) in enumerate(dark): Image.fromarray(np.dstack([np.zeros((*a.shape, 3), np.uint8), a])).save(f'{out}/wallsh.webp', quality=80, alpha_quality=80); add(f'wall_shade_{i:02d}', f'{out}/wallsh.webp', 0, 0, 20.42, px, pz, 2)
         homes.paving(add, ART, out, HP, c, VI['roads'], PATH, doors)
+        save(f'{out}/마을 자리.json', {k: HP[k] for k in ('허수아비', '대련장', '밭', '나무 더')})      # for the village's own data
         for r in G['길']:
             if all(math.hypot(a - c[0], b - c[1]) < VI['R'] + 14 for a, b in r['점']): r['번짐'] = 3.5
         print(f'마을: 집과 마당 물건 {len(HO)}개, 담 {len(wl)}토막, 문 조각 {len(gates)}개, 그림 {np_}쪽, 자리를 못 찾은 집 {lost}')

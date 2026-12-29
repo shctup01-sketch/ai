@@ -143,10 +143,10 @@ class Ops {
   //   A dungeon takes part only for one who carries its magic compass: to remember a place in it, to use the scroll in it, to go into it
   tmNo(d, x, z) { const D = E.dunOf(x, z); return !!D && !(E.have(d, 'cmp_' + D[0]) > 0); }
   op_tmset(d, a, ctx) { if (!ctx.pos) return { err: 'net' }; const [x, z] = ctx.pos, L = Array.isArray(d.tpm) ? d.tpm : []; if (this.tmNo(d, x, z)) return { err: 'compass' }; if (x > 12000 && z > 12000) return { err: 'tm_bad' }; if (L.length >= E.GD.MARKN) return { err: 'tm_full' };
-    d.tpm = L.concat({ n: String(a.n || '').replace(/[<>&"'\x00-\x1f]/g, '').slice(0, 40) || '기억한 자리', x, z }); return { r: { n: d.tpm.length } }; }
+    d.tpm = L.concat({ n: String(a.n || '').replace(/[<>&"'\x00-\x1f]/g, '').slice(0, 40) || '기억한 자리', x, z, ...(ctx.map ? { v: ctx.map } : null) }); return { r: { n: d.tpm.length } }; }
   op_tmdel(d, a) { const i = Number(a.i); if (!Array.isArray(d.tpm) || !d.tpm[i]) return { err: 'tm_bad' }; d.tpm.splice(i, 1); return { r: { n: d.tpm.length } }; }
   op_tmgo(d, a, ctx) { const m = Array.isArray(d.tpm) ? d.tpm[Number(a.i)] : null; if (!m) return { err: 'tm_bad' }; if (!ctx.pos || !ctx.jump) return { err: 'net' }; if (this.tmNo(d, ctx.pos[0], ctx.pos[1]) || this.tmNo(d, m.x, m.z)) return { err: 'compass' };
-    if (E.have(d, 'tp_mark') < 1) return { err: 'no_mark' }; if (!ctx.jump(m.x, m.z)) return { err: 'tm_bad' }; E.take(d, 'tp_mark', 1); return { r: { x: m.x, z: m.z } }; }
+    if (E.have(d, 'tp_mark') < 1) return { err: 'no_mark' }; const [x, z] = ctx.place ? ctx.place(m) : [m.x, m.z]; if (!ctx.jump(x, z)) return { err: 'tm_bad' }; E.take(d, 'tp_mark', 1); return { r: { x, z } }; }
 
   // ---- cash: charging (test payments until a real payment provider is wired) and the cash shop
   op_cpay(d, a, ctx) {

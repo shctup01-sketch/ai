@@ -18,6 +18,9 @@ const BLORE = {
   boss_heart: '화산 깊은 곳, 용의 심장 동굴을 지키는 붉은 용. 흑룡 드라엔이 남긴 불씨를 품고 있다는 소문이 있어, 용암 동굴의 비룡들조차 그 곁을 피해 다닌다.',
   boss_jailer: '드라엔 성채 지하 감옥의 열쇠를 쥔 간수장. 성채가 무너진 뒤에도 감옥을 떠나지 않고, 지금도 옛 죄수들의 혼을 쇠사슬로 묶어 두고 있다.',
   draen: '드라엔 대륙의 이름이 된 흑룡. 오래전 성채를 불태우고 둥지를 틀었으며, 비늘 틈으로 새어 나오는 불빛만으로도 주변 땅을 재로 만든다. 물기·앞발 할퀴기·꼬리 휩쓸기·불뿜기·포효를 섞어 쓰는, 이 땅에서 가장 강한 존재.' };
+const CH0 = ['하르벤 마을은 드라엔 대륙 서쪽 끝, 바다와 초원이 맞닿는 곳에 자리한 작은 마을이다. 짐승들이 사나워지자 사람들은 들판의 집을 버리고 돌담을 둘러 마을을 새로 세웠다. 옛 마을이 있던 들에는 이제 짐승과 도둑 고블린만 남았고, 사람들은 그곳을 하르벤 옛터라 부른다.',
+      '돌담 안에서는 상인과 대장장이가 새로 온 모험가를 맞고, 훈련장의 허수아비가 첫 상대가 되어 준다. 짐승들이 날뛰는 까닭은 옛터에 웅크린 늙은 우두머리, 잿빛 송곳니 때문이라고들 한다.',
+      '네 문은 저마다 다른 땅으로 이어진다. 남문과 서문 너머에서 익힌 감각이 앞으로의 모든 여정을 버티게 해 줄 것이다.'];
 const CH = [
   { t: '제1장 · 바람이 머무는 땅', lv: '1 ~ 12', town: ['하르벤 마을', '하르벤 성'], z: ['바람결 초원', '언덕 목초지', '해안 모래밭', '풍차 들판'], old: 1, boss: ['boss'],
     p: ['하르벤 마을은 드라엔 대륙 서쪽 끝, 바다와 초원이 맞닿는 곳에 자리한 작은 마을이다. 풍차가 돌고 양 떼가 풀을 뜯는 평화로운 땅이었지만, 언제부턴가 초원의 짐승들이 사나워지기 시작했다.',
@@ -108,6 +111,8 @@ const W = () => G.WORLD || null;
 let MON = null, BOSSES = null, IDX = null, ZOF = null;
 function build() {
   ZOF = {}; const w = W(); const byName = {};
+  if (w && w.was) { const F = (w.zones.find(z => z.k === 0 && !z.m && z.hi) || {}).n || '옛터'; for (const k in OLD) OLD[k] = F; FLOOR.boss = F;   /* the first town stands elsewhere now ("was"): the grounds that lay round it are one field with a name of its own */
+    CH[0].z = [...new Set(CH[0].z.filter(n => w.zones.some(z => z.n === n)).concat(F))]; CH[0].p = CH0; }
   if (w) for (const z of w.zones) for (const k of z.m || []) (ZOF[k] = ZOF[k] || []).push(z);
   const keys = Object.keys(ZOF); for (const k of keys) if (MT[k]) byName[MT[k].name] = k;
   for (const [mk, list] of Object.entries(SPAWN_MIX || {})) for (const k of new Set(list)) if (MT[k] && !byName[MT[k].name]) { byName[MT[k].name] = k; (ZOF[k] = ZOF[k] || []).push({ n: OLD[mk] || '바람결 영지', lv: MT[k].lv, k: 0, old: 1 }); }

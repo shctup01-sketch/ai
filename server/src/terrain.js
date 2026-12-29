@@ -46,6 +46,10 @@ class Terrain {
   warm() { for (const k2 in this.world.blocks) { const [i, j] = k2.split('_').map(Number); if (!this.blk.has(i * 4096 + j)) { this.block(i, j); return true; } } return false; }
   // [block, index] of a 0.5 m world cell, or null
   cell(x, z) { const bi = Math.floor(x / WB), bj = Math.floor(z / WB), b = this.block(bi, bj); if (!b) return null; return [b, (((z - bj * WB) * 2) | 0) * 512 + (((x - bi * WB) * 2) | 0)]; }
+  // the ground of a town that is gone (world.was): a place kept there before it went means the first town now. As the page: inWas
+  inWas(x, z) { const w = this.world.was && this.world.was.rect; if (!w) return false; const X = (x + z) * C45, Z = (z - x) * C45; return X > w[0] && X < w[1] && Z > w[2] && Z < w[3]; }
+  // does a place kept under another map number still count? Only one from just before, where that map had the same land ("was" says what of it went)
+  keeps(map, x, z) { const v = this.world.mapv | 0; return (map | 0) === v || !!this.world.was && (map | 0) === v - 1 && !this.inWas(x, z); }
   inOld(x, z, m) { return this.old && inOld(x, z, m || 0); }
   wBlocked(x, z) { const bi = Math.floor(x / WB), bj = Math.floor(z / WB), b = this.block(bi, bj); return !b || (b.R[at(b, (((z - bj * WB) * 2) | 0) * 512 + (((x - bi * WB) * 2) | 0))] & 1) === 1; }
   solid(x, z) { const bi = Math.floor(x / WB), bj = Math.floor(z / WB), b = this.block(bi, bj); return !!b && (b.R[at(b, (((z - bj * WB) * 2) | 0) * 512 + (((x - bi * WB) * 2) | 0))] & 1) === 1; }   /* as wBlocked, but where the world has no block nothing stands */
