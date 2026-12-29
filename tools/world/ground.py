@@ -1,7 +1,7 @@
 # The wide ground of a region (GROUND.md): baked floors that repeat, a small map of how much of each lies where, and pieces of ground laid on it -> blocks of the game's world.
 #   python tools/world/ground.py <땅 자료.json> [--world rpg/world]      a rerun replaces what this region wrote before
 # The map is cut into the game's 256 m blocks here, each with the points of its edge shared with the next: the floors meet without a seam.
-import json, math, os, re, sys
+import shutil, json, math, os, re, sys
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
@@ -132,7 +132,9 @@ def main():
     for p in C.get('조각', []):
         K = p.get('점_한미터', 40.84); n = f'{ID}_{p["이름"]}'
         if n not in PR or PR[n].get('off'):
-            im = Image.open(os.path.join(src, p['그림'])).convert('RGBA'); f = f'q_{ID}_{p["이름"]}.webp'; im.save(os.path.join(W, f), quality=p.get('화질', 86), method=6)
+            g = os.path.join(src, p['그림']); im = Image.open(g); f = f'q_{ID}_{p["이름"]}.webp'
+            if g.endswith('.webp') and '화질' not in p: shutil.copyfile(g, os.path.join(W, f))      # packed already: once is enough
+            else: im.convert('RGBA').save(os.path.join(W, f), quality=p.get('화질', 86), method=6)
             PR[n] = dict(b=n, c='floor', s=[0, 0, 0, im.width, im.height, 0, 0], t=0, ppm=K, jit=0, gr=ID, im=f, **({'flat': 1} if p.get('겹') == 4 else {'gl': 1}))
         put.setdefault((math.floor(p['x'] / B), math.floor(p['z'] / B)), []).append((n, p['x'], p['z']))
     for k in [k for k, v in PR.items() if v.get('off')]: sys.exit(f'{k}: 앞서 넣은 조각이 빠졌습니다. 번호가 밀리지 않게 자료에 남겨 두세요')

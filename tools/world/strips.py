@@ -49,6 +49,7 @@ def chain(L, Q, closed=False, width=500, slip=0.25, seed=0, near=0.10, start=Non
                 if e > 12 or (want is not None and Q[k]['kind'] != want[(s + j) // 2 % N]): continue
                 mid = C[k][3] + (x + L[0][0], z + L[0][1]); em = float(np.hypot(*(P[s:j + 1] - mid).T).min()) if j > s else 9
                 t = abs((way[min(j, len(way) - 1)] - Q[k]['o'] * 45 + 180) % 360 - 180); cost = c + near * (e * e + em * em + 0.02 * (e ** 4 + em ** 4)) + (t / 45) ** 2 * 0.6 + r.random() * 0.2
+                if link and Q[link[1]]['im'] == Q[k]['im']: cost += 90          # never one beside itself if there is any other way
                 q, back = link, 0          # the same picture again on one screen
                 while q and back < 9:
                     if Q[q[1]]['im'] == Q[k]['im'] and abs(q[2] - x) < SEE[0] and abs(q[3] - z) < SEE[1]: cost += 16 * (1.25 - math.hypot((q[2] - x) / SEE[0], (q[3] - z) / SEE[1]))
@@ -86,6 +87,9 @@ def line(ch):                                # the laid line, a point every metr
 
 def twice(ch):                               # pairs of the same picture that fit on one screen
     M = [(p['im'], x + p['d'][0] / 2, z + p['d'][1] / 2) for p, x, z in ch]; return sum(a[0] == b[0] and abs(a[1] - b[1]) < SEE[0] and abs(a[2] - b[2]) < SEE[1] for i, a in enumerate(M) for b in M[:i])
+
+
+def beside(ch): return sum(a[0]['im'] == b[0]['im'] for a, b in zip(ch, ch[1:]))      # how often a picture lies next to itself
 
 
 def sheet(ch, lift=0, box=None, K=20.42, under=None):      # a picture of a chain, for a look

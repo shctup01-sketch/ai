@@ -41,7 +41,7 @@ def shore(water, sea, at, lake_dir, sea_dir, cache, near=0.10, threads=4):
     for l, k in poly:                          # shut from where it is half a metre deep
         for i in range(len(l) - 1): a, b = l[i] * 2 + 1, l[i + 1] * 2 + 1; r = 2 * bank[int(k[i])]; e.line([tuple(a), tuple(b)], fill=0, width=int(round(2 * r))); e.ellipse([b[0] - r, b[1] - r, b[0] + r, b[1] + r], fill=0)
         for i in range(len(l) - 1): a, b = l[i] * 2 + 1, l[i + 1] * 2 + 1; r = 2.6; e2.line([tuple(a), tuple(b)], fill=0, width=5); e2.ellipse([b[0] - r, b[1] - r, b[0] + r, b[1] + r], fill=0)      # and drawn from about 1.3 m in: the strips have the edge themselves
-    small_ = lambda im: np.asarray(im.resize((w, h), Image.BOX), np.float32) / 255; o = dict(key=key, pieces=out, water=small_(im), deep=small_(q), drawn=small_(q2), bad=bad, small=len(small), n=len(jobs), far=[None if c is None else round(f_, 1) for c, f_, _ in R], twice=sum(strips.twice(c) for c, _, _ in R if c)); pickle.dump(o, open(f, 'wb')); return o
+    small_ = lambda im: np.asarray(im.resize((w, h), Image.BOX), np.float32) / 255; o = dict(key=key, pieces=out, water=small_(im), deep=small_(q), drawn=small_(q2), bad=bad, small=len(small), n=len(jobs), far=[None if c is None else round(f_, 1) for c, f_, _ in R], twice=sum(strips.twice(c) for c, _, _ in R if c), beside=sum(strips.beside(c) for c, _, _ in R if c)); pickle.dump(o, open(f, 'wb')); return o
 
 
 def cliffs(L, folder, at, ok, low=24.0, step=3.4):
@@ -74,7 +74,7 @@ def cliffs(L, folder, at, ok, low=24.0, step=3.4):
         while link: run.append(link[1]); link = link[0]
         run = run[::-1]; s = max(0, (x1 - x0 - e) / 2)
         out.append([dict(n=n, x=x + s, z=z, base=[[a + x + s, b + z] for a, b in D[n]['밑줄']], top=[[a + x + s, b + z] for a, b in D[n]['윗줄']], h=D[n]['높이'], rocks=[[[a + x + s, b + z] for a, b in q] for q in D[n]['그림 없이 막는 자리']]) for n, x, z in run if ok(x + s + D[n]['길이'] / 2, z + base[n])])
-    return [r for r in out if r], D, left
+    return [r for r in out if len(r) > 1], D, left      # one length alone in a field looks like a stage set
 
 
 def names(link, n):
@@ -83,7 +83,11 @@ def names(link, n):
     return o
 
 
-KIND = {'성근 큰 나무': 'big', '죽은 큰 나무': 'dead', '잎 몇 장 남은 나무': 'dead', '작은 나무': 'small', '덤불': 'bush', '바위': 'rock', '벼랑 앞 바위': 'crag', '쓰러진 나무': 'log'}
+KIND = {'성근 큰 나무': 'big', '죽은 큰 나무': 'dead', '잎 몇 장 남은 나무': 'dead', '작은 나무': 'small', '덤불': 'bush', '바위': 'rock', '쓰러진 나무': 'log'}
+
+
+def cut(f, m=16):                            # was it cut off by the edge of the picture it was taken from? (its foot may be: that stands in the ground)
+    a = np.asarray(Image.open(f).convert('RGBA'))[..., 3] > 60; return max(a[:2].any(0).sum(), a[:, :2].any(1).sum(), a[:, -2:].any(1).sum()) > m
 
 
 def things(scene, PR, out):                  # the trees and rocks of the field scene: their names in props.json, and the shadow each throws, cut out as a piece of ground of its own
@@ -94,7 +98,9 @@ def things(scene, PR, out):                  # the trees and rocks of the field 
     for p in D['조각']:
         k = KIND.get(p['이름']); L = own.get(tuple(p['크기']))
         if not k or not L: continue
-        n = L.pop(0); e = dict(n=n, r=max([math.hypot(a, b) for q in PR[n].get('foot', []) for a, b in q] or [0]))
+        n = L.pop(0)
+        if cut(os.path.join(scene, '조각', p['그림'])): continue
+        e = dict(n=n, k=k, r=max([math.hypot(a, b) for q in PR[n].get('foot', []) for a, b in q] or [0]))
         if '그늘' in p:
             g = p['그늘']; im = Image.open(os.path.join(scene, '그늘', g['그림'])).convert('RGBA'); f = im.width / g['크기'][0]; b = im.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()
             if b:
@@ -112,7 +118,7 @@ def woods(T, seed, w, h, at, shut, water, keep, near):
         i, j = int(x // 4), int(z // 4)
         return all((x - a) ** 2 + (z - b) ** 2 >= max(m, c) ** 2 for u in range(-2, 3) for v in range(-2, 3) for a, b, c in G.get((i + u, j + v), ()))
     def put(k, x, z, m):
-        if far(x, z, m): t = from_(k); out.append((t, round(float(x + at[0]), 2), round(float(z + at[1]), 2))); G.setdefault((int(x // 4), int(z // 4)), []).append((x, z, m * 0.6))
+        if far(x, z, m): t = from_(k) if T.get(k) else dict(n=None, k=k); out.append((t, round(float(x + at[0]), 2), round(float(z + at[1]), 2))); G.setdefault((int(x // 4), int(z // 4)), []).append((x, z, m * 0.6))
     for j in range(0, h - 6, 5):
         for i in range(0, w - 6, 5):
             x, z = i + r.random() * 5, j + r.random() * 5; a, b = int(z), int(x)
@@ -120,7 +126,7 @@ def woods(T, seed, w, h, at, shut, water, keep, near):
             u = r.random()
             if shut[a, b]:                   # nobody walks here: a wood, with rocks where it ends
                 edge = not shut[max(0, a - 4):a + 5, max(0, b - 4):b + 5].all()
-                put(*(('rock', x, z, 2.2) if edge and u < 0.35 else ('crag', x, z, 3.0) if edge and u < 0.45 else ('big', x, z, 6.0) if u < 0.62 else ('dead', x, z, 5.0) if u < 0.68 else ('small', x, z, 3.2) if u < 0.92 else ('bush', x, z, 1.5)))
+                put(*(('rock', x, z, 2.2) if edge and u < 0.4 else ('big', x, z, 6.0) if u < 0.62 else ('dead', x, z, 5.0) if u < 0.68 else ('small', x, z, 3.2) if u < 0.92 else ('bush', x, z, 1.5)))
             else:
                 g = near[a // 8, b // 8] * (0.25 + 2.2 * max(0, n1[a, b] - 0.42) * 2)
                 if u < 0.05 * g: put('big', x, z, 7)
