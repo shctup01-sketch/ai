@@ -487,7 +487,12 @@ test('live: a character starts where the server last saw it, kept over a restart
     const a = await B.join(ka, 250000, 250000, 1), p0 = at(a); assert.ok(Math.hypot(p0[0] - 250000, p0[1] - 250000) > 3000, 'not at the far place it named'); assert.ok(B.live.jumpOk(1e9, 1e9, p0[0] / 100, p0[1] / 100), 'at an arrival place');
     assert.ok(await a.wait(m => m.t === 'pos' && m.j === 1), 'told where it is');
     B.put(a, -9504, 5544); a.ws.close(); await new Promise(r => setTimeout(r, 150)); B.live.lastPos.clear();   /* as after a restart: only the kept table knows */
-    const b = await B.join(ka, 250000, 250000, 1); assert.deepEqual(at(b), [-9504, 5544]); b.ws.close();
+    const b = await B.join(ka, 250000, 250000, 1); assert.deepEqual(at(b), [-9504, 5544]); b.ws.close(); await new Promise(r => setTimeout(r, 150)); B.live.lastPos.clear();
+    // the world is another one now (world.json "mapv"): a place kept in the one before means nothing, the hero starts in the first town; from then on the new world's places count
+    const W = B.live.terrain.world, was = W.mapv; W.mapv = 1; try {
+      const s = B.live.terrain.start().map(v => Math.round(v * 100)), c = await B.join(ka, -9504, 5544, 1); assert.deepEqual(at(c), s); assert.ok(await c.wait(m => m.t === 'pos' && m.j === 1 && m.x === s[0])); B.put(c, -9400, 5544); c.ws.close(); await new Promise(r => setTimeout(r, 150)); B.live.lastPos.clear();
+      const d = await B.join(ka, 250000, 250000, 1); assert.deepEqual(at(d), [-9400, 5544]); d.ws.close(); await new Promise(r => setTimeout(r, 150));
+    } finally { W.mapv = was; }
   } finally { B.stop(); }
 });
 
