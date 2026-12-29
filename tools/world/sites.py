@@ -134,20 +134,20 @@ def straw(T, L, shut, way, wet, at, keep, dry, much, wide, field, seed=91, fence
         if T.get(k): K[(k, None)] = T[k]
     if not K: return out
     LEAST = {'tuft': 2.2, 'clump': 4.5, 'swath': 8.0, 'heath': 6.0, 'flower': 6.0, 'fern': 5.0, 'nettle': 5.0}; ROOM = {'tuft': 0.5, 'clump': 1.15, 'swath': 2.9, 'heath': 1.7, 'flower': 1.5, 'fern': 1.5, 'nettle': 1.5}; put_ = {}
-    def put(k, c, x, z):
+    def put(k, c, x, z, least=None):
         a, b = int(z - at[1]), int(x - at[0])
         if not (2 <= a < h - 2 and 2 <= b < w - 2) or shut[a, b] or wet[a, b] or keep[a, b] or way[a, b] < {'tuft': 0.3, 'clump': 0.9, 'swath': 2.2}.get(k, 1.4): return False
         i, j = int(x // 4), int(z // 4)
         if any(math.hypot((x - u) * 0.9, z - v) < (ROOM[k] + q) * 0.62 + 0 for m in (-1, 0, 1) for n in (-1, 0, 1) for u, v, q, e in put_.get((i + m, j + n), ())): return False
         S = K[(k, c)]; N = list(S) if k == 'swath' else S; of = (lambda t: t) if k == 'swath' else (lambda t: t['of']); t = max(N, key=lambda t: (min(24, same.near(of(t), x, z)), r.random()))
-        if same.near(of(t), x, z) < LEAST[k]: return False
+        if same.near(of(t), x, z) < (least or LEAST[k]): return False
         same.add(of(t), x, z); put_.setdefault((i, j), []).append((x, z, ROOM[k], k)); f = ('', '9', '1')[int(r.integers(3))] if k != 'swath' else ''
         for q in S[t] if k == 'swath' else [t]: out.append((q['n'] + f, q, round(float(x), 2), round(float(z + q['dz']), 2)))
         return True
     def hue(x, z): a, b = min(h - 1, max(0, int(z - at[1]))), min(w - 1, max(0, int(x - at[0]))); g = '금' if dry[a, b] > 0.5 else '풀'; return g if r.random() < 0.77 else ('풀' if g == '금' else '금')
     def inn(x, z, a): i, j = int(z - at[1]), int(x - at[0]); return a[i, j] if 0 <= i < h and 0 <= j < w else 0
     A = [(x, z, max([math.hypot(u, v) for q in t.get('foot') or [] for u, v in q] or [0.7]), t['k']) for _, t, x, z in L if t['k'] in ('stone', 'earth', 'big', 'dead', 'old', 'log', 'fallen', 'small', 'bush', 'cairn', 'grave', 'lamp', 'post')] + [(x, z, 0.8, 'fence') for x, z in fences]
-    # ---- the plant each ground is known by: heath by its stones, ferns and nettles in the shade of rocks and bushes, flowers one or two together in the open grass
+    # ---- the plant each ground is known by: heath by its stones, ferns and nettles in the shade of rocks and bushes, flowers in beds of their own, about one to a screen: thick in the middle, a few strayed ones round it
     if plants:
         F, H, B = plants['fern'], plants['heath'], plants['flower']
         for i in r.permutation(len(A)):
@@ -160,13 +160,24 @@ def straw(T, L, shut, way, wet, at, keep, dry, much, wide, field, seed=91, fence
             elif A[i][3] in ('stone', 'earth') and r.random() < inn(x, z, H) and spots.near('h', x, z) > 15:
                 spots.add('h', x, z)
                 for j in range(int(r.integers(1, 4))): t = t0 + j * r.uniform(1.0, 1.7); d = q * 0.85 + r.uniform(0.9, 2.2); put('heath', None, x + math.cos(t) * d, z + math.sin(t) * d * 0.85)
-        for k, M, gap_ in (('heath', H, 27), ('flower', B, 19)):
+        def bed(k, c, x, z, R, n, least):
+            for j in range(n):
+                q = R * r.random() ** (0.8 if j < n * 0.75 else 0.2) * (1.0 if j < n * 0.75 else 1.35); t = r.random() * 6.28; put(k, c, x + math.cos(t) * q, z + math.sin(t) * q * 0.8, least)
+        for k, M, gap_ in (('flower', B, 31), ('gold', np.where(much > 0.8, 0.85, 0) * (plants['flower'] < 0.05), 34)):
+            c = np.argwhere((M > 0.05) & ~shut & (way > 5)); r.shuffle(c)
+            for a, b in c[:len(c) // 8]:
+                x, z = b + at[0] + r.random(), a + at[1] + r.random(); m = min(1.0, M[a, b] * 1.1)
+                if spots.near(k, x, z) < gap_ * r.uniform(0.85, 1.4) / max(0.45, m) ** 0.7 or r.random() > 0.3 + m: continue
+                spots.add(k, x, z); R = r.uniform(3.0, 5.4)
+                if k == 'flower': bed('flower', None, x, z, R, int(R * R * 1.5), 2.3); bed('tuft', hue(x, z), x, z, R * 1.2, int(R * 2.2), 1.4)
+                else: bed('clump', '금', x, z, R, int(R * R * 1.1), 2.6); bed('tuft', '금', x, z, R * 1.25, int(R * 3), 1.4)
+        for k, M, gap_ in (('heath', H, 27),):
             c = np.argwhere((M > 0.05) & ~shut & (way > 2)); r.shuffle(c)
             for a, b in c[:len(c) // 12]:
                 x, z = b + at[0] + r.random(), a + at[1] + r.random()
                 if spots.near(k[0], x, z) < gap_ * r.uniform(0.7, 1.5) or r.random() > M[a, b]: continue
                 spots.add(k[0], x, z); t0 = r.random() * 6.28
-                for j in range(int(r.integers(1, 4)) if k == 'heath' else 1 + int(r.random() < 0.45) + int(r.random() < 0.12)): d = 0 if j == 0 else r.uniform(2.0, 3.1); put(k, None, x + math.cos(t0 + 2.0 * j) * d, z + math.sin(t0 + 2.0 * j) * d * 0.85)
+                for j in range(int(r.integers(1, 4))): d = 0 if j == 0 else r.uniform(2.0, 3.1); put(k, None, x + math.cos(t0 + 2.0 * j) * d, z + math.sin(t0 + 2.0 * j) * d * 0.85)
     # ---- bands
     gz, gx = np.gradient(field.astype(np.float32)); c = np.argwhere(~shut & (np.min([np.abs(field - q) for q in (0.36, 0.5, 0.64)], axis=0) < 0.012) & (way > 3) & (much > 0.05)); r.shuffle(c)
     for a, b in c[:len(c) // 2]:
@@ -267,7 +278,11 @@ def snug(L, spots, kept):
     for a, b, *out in spots:
         if out and out[0][0] == '+':   # said by hand: another like the nearest of its kind stands here
             q = min((q for q in L if q[0].startswith(out[0][1:])), key=lambda q: math.hypot(q[2] - a, q[3] - b)); L.append((q[0], q[1], a, b)); continue
-        if out: L.remove(min((q for q in L if q[0].startswith(out[0])), key=lambda q: math.hypot(q[2] - a, q[3] - b))); gone += 1; continue   # said by hand: this one goes
+        if out:                              # said by hand: this one goes, if it still stands there (never a numbered thing of the village's bundles: their numbers change)
+            assert not out[0].startswith('harben'); q = min((q for q in L if q[0].startswith(out[0])), key=lambda q: math.hypot(q[2] - a, q[3] - b)); near_ = math.hypot(q[2] - a, q[3] - b) < 5
+            if near_: L.remove(q); gone += 1
+            else: left.append((a, b, out[0]))
+            continue
         C = [(i, rim(L[i])) for i in range(len(L)) if L[i][1].get('foot') and math.hypot(L[i][2] - a, L[i][3] - b) < 14]; C = sorted([(float(np.hypot(*(R - (a, b)).T).min()), i, R) for i, R in C], key=lambda q: q[0]); two = [q for q in C if q[0] < 1.9][:2]
         if len(two) < 2: left.append((a, b)); continue
         two.sort(key=lambda q: size(L[q[1]])); done = False

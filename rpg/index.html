@@ -4269,9 +4269,16 @@ function bossSites(S2) { if (NET) return; if (S2 && S2.boss && MT.boss) { const 
   for (const [type, x, z] of WORLD && WORLD.bosses || BOSS_AT) {   /* world.json "bosses": those that stand in this world and where; without it, the places above */ if (!MT[type] || bossLk(type)) continue; SF.fixed.push({ x, z, type, ready: bossWait(type), mob: null, k: 'boss:' + type, blk: 'boss', boss: 1 }); } }
 function sfTown(S2) { SF.fixed.length = 0; SF.pts = 0; for (const k of Object.keys(SPAWN_MIX)) (S2[k] || []).forEach((h, i) => { SF.pts++; const r = sfRich(h[0], h[1]), n = r < 1 ? 1 : r === 1 ? 2 : r === 2 ? 3 : 4; for (let q = 0; q < n; q++) { const a = sfH(i, q, k.length * 31 + 11) * 6.283, d = q ? 1.5 + sfH(i, q, 13) * 2 : 0; SF.fixed.push({ x: h[0] + Math.cos(a) * d, z: h[1] + Math.sin(a) * d, type: mixOf(k, i + q * 3), ready: 0, mob: null }); } }); bossSites(S2); SF.fillT = clock + 3; }
 // underground the whole floor is paved (crypt / tower / prison rooms), so there paving does not bar a spawn site; on the surface it keeps monsters off town streets
+// flocks: a ground's "fl" { m: kinds, at: [[x, z]..], l } names the grazing animals that keep together, round the pens and hay nearby (within 30 m) or else round one spot in every l x l metres.
+// Only where one is born moves, never how many there are. Null: it stays where it is. The server's wild.js has the same sum
+function sfFlock(F, x, z, a, r) { let c = null, b = 30; for (const p of F.at || []) { const d = Math.hypot(p[0] - x, p[1] - z); if (d < b) { b = d; c = p; } }
+  if (!c) { const l = F.l || 44, i = Math.floor(x / l), j = Math.floor(z / l); c = [(i + 0.25 + 0.5 * sfH(i, j, 31)) * l, (j + 0.25 + 0.5 * sfH(i, j, 37)) * l]; }
+  const t = a * 6.283, d = 2 + 5.5 * Math.sqrt(r); return [c[0] + Math.cos(t) * d, c[1] + Math.sin(t) * d]; }
 function sfCell(cx, cz) { const key = cx + ',' + cz; let c = SF.cells.get(key); if (c) return c; const C = SF.C; if (wCell((cx + 0.5) * C, (cz + 0.5) * C) < 0) return null; c = { cx, cz, s: [] }; const rich = sfRich((cx + 0.5) * C, (cz + 0.5) * C);
   for (let q = 0; q < 20; q++) { const x = (cx + sfH(cx, cz, q * 2 + 1)) * C, z = (cz + sfH(cx, cz, q * 2 + 2)) * C, k = wCell(x, z); if (k < 0 || (wcB.R[k] & (x > 6000 ? 1 : 3))) continue; const Z = WORLD.zones[wcB.G[k] - 1]; if (!Z || !Z.m || Z.lk || inOld(x, z, -12)) continue; const bk = wcB.key;
-    const want = 2 * C * C / (Z.k === 4 ? 80 : 375) * rich * (Z.mo || 1) / SF.MEAN; if (q >= Math.floor(want) + (sfH(cx, cz, 99) < want % 1 ? 1 : 0)) continue; if (!sfRoom(x, z)) continue; const id = key + ':' + q; c.s.push({ x, z, type: Z.m[(sfH(cx, cz, q + 50) * Z.m.length) | 0], ready: SF.rest.get(id) || 0, mob: null, k: id, blk: bk }); }
+    const want = 2 * C * C / (Z.k === 4 ? 80 : 375) * rich * (Z.mo || 1) / SF.MEAN; if (q >= Math.floor(want) + (sfH(cx, cz, 99) < want % 1 ? 1 : 0)) continue; if (!sfRoom(x, z)) continue; const id = key + ':' + q, type = Z.m[(sfH(cx, cz, q + 50) * Z.m.length) | 0]; let X = x, Y = z;
+    if (Z.fl && Z.fl.m.includes(type)) { const p = sfFlock(Z.fl, x, z, sfH(cx, cz, q + 120), sfH(cx, cz, q + 150)), g = wCell(p[0], p[1]); if (g >= 0 && !(wcB.R[g] & 3) && WORLD.zones[wcB.G[g] - 1] === Z && sfRoom(p[0], p[1])) [X, Y] = p; }
+    c.s.push({ x: X, z: Y, type, ready: SF.rest.get(id) || 0, mob: null, k: id, blk: bk }); }
   SF.cells.set(key, c); return c; }
 // a spawn site must leave the monster room to move: clear of walls by its body, and joined to open ground — walking out of the 0.5 m cells
 // a body can stand on (the cell and its four neighbours free) must reach 8 m away or cover 75 m²; pockets between pillars, rocks and walls
@@ -6709,6 +6716,7 @@ function nightK(t) { if (t >= 7 && t < 17.5) return 0; if (t >= 17.5 && t < 20.5
 const warmK = t => Math.max(0, 1 - Math.abs(t - 18.6) / 1.6, 1 - Math.abs(t - 5.6) / 1.4);
 let NLX = 0; try { NLX = +(new URLSearchParams(location.search).get('nlx') || 0); } catch (e) {}
 let NCR = 0, NM = null, NEL = null, NL = 0, NMUL = 0, NGLOW = null, NHOLE = null, NWARM = null, FLY = null; const NPOOL = [];
+const MNEAR = 0.5;   // how much of the night a near monster loses
 function drawNight() {
   // The night is its own small canvas laid between the world and the effects layer and scaled up by the browser's compositor
   // (no extra full-screen pass on the game canvas): navy at night, amber at dusk/dawn, with soft holes where the lantern, fires and
@@ -6734,6 +6742,8 @@ function drawNight() {
     for (const b of WBLK.values()) { if (b.st !== 1 || !b.lights || !b.lights.length || b.x1 < x0 || b.x0 > x1 || b.y1 + 300 < y0 || b.y0 - 300 > y1) continue;
       for (const [X, Y, l, sm] of b.lights) { if (X < x0 || X > x1 || Y < y0 || Y > y1) continue; lit.push([X, Y, l[0] * PPM * fl(X * 0.37 + Y), 0]); if (!sm) NPOOL.push([X, Y - l[1] * CP * PPM, 1]); else lit.push([X, Y - l[1] * CP * PPM, l[0] * PPM * 0.75, 3]);   /* sm: its flame is in a picture of its own (gwDraw): the night opens there too, not on the ground alone */ } }
   }
+  /* the monsters near the hero are made out in the dark: the night opens a little over each body within 12 m, the same soft hole as a lamp's but thin and without its warmth */
+  if (L > 0 && !P.dead) for (const m of nearMobs()) { const d = Math.hypot(m.x - P.x, m.z - P.z), k = smt((14 - d) / 4); if (k > 0) { const s = Math.max(1, (m.T && m.T.sc) || 1), R = 1.7 * PPM * s; lit.push([sx(m.x), sy(m.z) - 0.55 * s * CP * PPM, R, 3, MNEAR * k]); } }
   /* on a phone the light of the region is multiplied into this layer and its own one stays away: every full-screen layer that blends costs a phone's graphics chip a whole pass, and by night there were two */
   const mul = LZ.on && !LZ.hi && !CR ? 1 : 0; NMUL = mul; lzEl();
   const key = ox + ',' + oy + ',' + (ca * 300 | 0) + ',' + lit.length + ',' + mul;

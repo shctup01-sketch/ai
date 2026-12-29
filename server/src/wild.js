@@ -17,6 +17,11 @@ const A = { idle: 0, walk: 1, atk: 2, dead: 3 };
 const AV = { skill: 4, breath: 5, claw: 6, tail: 7 }, DRJ = { fwd: 3.0, sd: 0.45, yaw: 0.45, wash: 3.4, u0: 0.42, u1: 0.84 }, HS = 1.625;
 const sfH = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function sfRich(x, z) { const L = 48, fx = x / L, fz = z / L, i = Math.floor(fx), j = Math.floor(fz), sm = t => t * t * (3 - 2 * t), u = sm(fx - i), v = sm(fz - j), a = sfH(i, j, 7), b = sfH(i + 1, j, 7), c = sfH(i, j + 1, 7), d = sfH(i + 1, j + 1, 7), n = (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; return n < 0.36 ? 0.4 : n < 0.6 ? 1 : n < 0.72 ? 2 : 3; }
+// flocks: a ground's "fl" { m: kinds, at: [[x, z]..], l } names the grazing animals that keep together, round the pens and hay nearby (within 30 m) or else round one spot in every l x l metres.
+// Only where one is born moves, never how many there are. Null: it stays where it is. The page's sfFlock has the same sum
+function sfFlock(F, x, z, a, r) { let c = null, b = 30; for (const p of F.at || []) { const d = Math.hypot(p[0] - x, p[1] - z); if (d < b) { b = d; c = p; } }
+  if (!c) { const l = F.l || 44, i = Math.floor(x / l), j = Math.floor(z / l); c = [(i + 0.25 + 0.5 * sfH(i, j, 31)) * l, (j + 0.25 + 0.5 * sfH(i, j, 37)) * l]; }
+  const t = a * 6.283, d = 2 + 5.5 * Math.sqrt(r); return [c[0] + Math.cos(t) * d, c[1] + Math.sin(t) * d]; }
 const dirOf = (dx, dz) => ((Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) % 8) + 8) % 8;
 const dice = (n, s, R) => { let t = 0; for (let i = 0; i < n; i++) t += 1 + Math.floor(R() * s); return t; };
 const chance = v => Math.max(0.05, Math.min(0.95, v));
@@ -59,7 +64,9 @@ class Wild {
         const Z = T.zoneAt(x, z); if (!Z || !Z.m || Z.lk || T.inOld(x, z, -12)) continue;   /* a closed ground has no monsters */
         const want = 2 * C * C / (Z.k === 4 ? 80 : 375) * rich * (Z.mo || 1) / SF.MEAN;   /* mo: a ground that holds more (or fewer) than others. The page's sfCell has the same sum */
         if (q >= Math.floor(want) + (sfH(cx, cz, 99) < want % 1 ? 1 : 0)) continue; if (!this.room(x, z)) continue;
-        const type = Z.m[(sfH(cx, cz, q + 50) * Z.m.length) | 0]; if (!MT[type]) continue; const id = key + ':' + q; c.s.push({ x, z, type, ready: this.rest.get(id) || 0, mob: null, k: id }); } }
+        const type = Z.m[(sfH(cx, cz, q + 50) * Z.m.length) | 0]; if (!MT[type]) continue; const id = key + ':' + q; let X = x, Y = z;
+        if (Z.fl && Z.fl.m.includes(type)) { const p = sfFlock(Z.fl, x, z, sfH(cx, cz, q + 120), sfH(cx, cz, q + 150)), g = T.red(p[0], p[1]); if (g >= 0 && !(g & 3) && T.zoneAt(p[0], p[1]) === Z && this.room(p[0], p[1])) [X, Y] = p; }
+        c.s.push({ x: X, z: Y, type, ready: this.rest.get(id) || 0, mob: null, k: id }); } }
     this.cells.set(key, c); return c;
   }
   free(x, z) { for (let k = 0; k < 40 && this.T.blocked(x, z, 0.5); k++) { x += (this.R() - 0.5) * 1.5; z += (this.R() - 0.5) * 1.5; } return [x, z]; }
