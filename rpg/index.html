@@ -84,7 +84,7 @@
 button:disabled img { pointer-events: none; }   /* a disabled button tells nobody it is being held, so the picture in it must not be what is held */
 html, body { margin: 0; height: 100%; overflow: hidden; background: #070605; color: var(--bone); font-family: "Noto Sans KR", system-ui, sans-serif; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 canvas { position: fixed; left: 0; top: 0; display: block; }
-#vig { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 78% 72% at 50% 50%, rgba(0,0,0,0) 50%, rgba(6,4,2,.42) 100%); }
+#vig { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 78% 72% at 50% 50%, rgba(0,0,0,0) 35%, rgba(5,4,3,.55) 100%); }
 #fx { pointer-events: none; }
 #night, #cloud { pointer-events: none; display: none; transform-origin: 0 0; will-change: transform; }
 #night { mix-blend-mode: multiply; }   /* the night darkens by multiplying: lights and colours keep their contrast instead of being washed grey */
@@ -6935,7 +6935,7 @@ function lzOf(q) { const l = q && q.light; if (!l || typeof l !== 'object') retu
 const dunLit = () => !!(ZN && ZN.dun && ZN.light), lzBack = q => q.dun || under() ? 0 : nightK(tod()) * 0.7;
 // the night layer lies over this one, and LMIN holds for the two together: in a region with light the night (strength a, tone c) goes only as deep as its darkest patch leaves room for
 function lzNight(a, c) { if (!LZ.on) return a; let s = 0; for (const [q, w] of LZ.w) { if (!q) { s += w * a; continue; } const k = lzBack(q), d = Math.min(LUM(q.amb), LUM(q.top)), v = Math.min(a, Math.max(0, 1 - LMIN / (d + (1 - d) * k)) / (1 - c));
-  s += w * (q.night > 1 ? Math.max(0, 1 - (1 - v * (1 - c)) * (1 + (q.night - 1) * nightK(tod()))) / (1 - c) : v); } return s; }   /* "night": what the night leaves of the ground is that many times brighter there (a dark new ground); the pools round people and fires are cut out of the layer as ever */
+  s += w * (q.night > 1 ? Math.max(0, 1 - (1 - v * (1 - c)) * (1 + (q.night * (UI.pc ? 1 : 1.18) - 1) * nightK(tod()))) / (1 - c) : v); } return s; }   /* "night": what the night leaves of the ground is that many times brighter there (a dark new ground); the pools round people and fires are cut out of the layer as ever */
 function lzPic(n) { let e = LZ.im[n]; if (e) return e.d ? e : null; e = LZ.im[n] = { d: null, w: 0, h: 0 }; const im = new Image();
   im.onload = () => { try { const w = e.w = Math.min(512, im.naturalWidth), h = e.h = Math.min(512, im.naturalHeight), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h); const q = x.getImageData(0, 0, w, h).data, d = new Uint8Array(w * h); for (let i = 0; i < d.length; i++) d[i] = q[i * 4 + 1]; e.d = d; LZ.k = ''; } catch (er) {} };
   blobImg(im, 'world/' + n); return null; }
@@ -6982,7 +6982,7 @@ function drawLight() {
     for (let i = 0, o = 0; i < n; i++, o += 3) { const v = M[i]; if (v) { f[o] += v; f[o + 1] += v * 0.93; f[o + 2] += v * 0.82; } } }
   const pics = LZ.el.width !== mw || LZ.el.height !== mh || !LZ.d; if (pics) { LZ.el.width = mw; LZ.el.height = mh; LZ.d = LZ.x.createImageData(mw, mh); LZ.d.data.fill(255); } if (hi && (LZ.eb.width !== mw || LZ.eb.height !== mh || !LZ.db)) { LZ.eb.width = mw; LZ.eb.height = mh; LZ.db = LZ.xb.createImageData(mw, mh); LZ.db.data.fill(255); }
   const a = LZ.d.data, b = hi ? LZ.db.data : null; let br = 0;
-  if (hi) for (let i = 0, o = 0; o < f.length; i += 4, o += 3) { const mx = Math.max(f[o], f[o + 1], f[o + 2]), k = mx > 1 ? (1.5 - 0.5 * Math.exp((1 - mx) * 2)) / mx : 1;   /* never beyond 1.5 times, and the colour of the light is kept: a pale monster beside a brazier turns warm, not white */
+  if (hi) for (let i = 0, o = 0; o < f.length; i += 4, o += 3) { const mx = Math.max(f[o], f[o + 1], f[o + 2]), k = mx > 1 ? (2.1 - 1.1 * Math.exp((1 - mx) * 0.91)) / mx : 1;   /* never beyond 2.1 times, and the colour of the light is kept: a pale monster beside a brazier turns warm, not white */
     if (mx > 1.01) br = 1; for (let c = 0; c < 3; c++) { const v = f[o + c] * k; if (v > 1) { a[i + c] = 255; b[i + c] = 255 - 255 / v; } else { a[i + c] = v * 255; b[i + c] = 0; } } }
   else for (let i = 0, o = 0; o < f.length; i += 4, o += 3) { const k = 255 / Math.max(1, f[o], f[o + 1], f[o + 2]); a[i] = f[o] * k; a[i + 1] = f[o + 1] * k; a[i + 2] = f[o + 2] * k; }
   LZ.x.putImageData(LZ.d, 0, 0); if (hi && br) LZ.xb.putImageData(LZ.db, 0, 0); LZ.br = br;
