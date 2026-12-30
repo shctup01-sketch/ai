@@ -7536,7 +7536,7 @@ function syncAuto() { $('bAuto').classList.toggle('on', P.auto); document.queryS
 const ICON_SCROLL = '<svg viewBox="0 0 36 36"><rect x="7" y="6" width="22" height="24" rx="2" fill="#e8d8a8" stroke="#4a3418" stroke-width="1.6"/><rect x="5" y="4" width="26" height="5" rx="2.5" fill="#a8743a" stroke="#4a3418" stroke-width="1.4"/><rect x="5" y="27" width="26" height="5" rx="2.5" fill="#a8743a" stroke="#4a3418" stroke-width="1.4"/><path d="M11 14h14M11 18h14M11 22h9" stroke="#8a6a3a" stroke-width="1.6"/></svg>';
 const potIcon = c => ICON_POT.replace('#c8202a', c);
 // painted item / skill icons (rpg/icons, made by tools/icons); the inline SVGs stay as fallbacks for slots without one
-const ICO = n => `<img class="ico" src="${AV(`icons/${n}.webp`)}" alt="" draggable="false">`;
+const ICO = n => `<img class="ico${n.startsWith('skill_') ? ' sk' : ''}" src="${AV(`icons/${n}.webp`)}" alt="" draggable="false">`;
 const BP_ICON = { c: 'pot_courage', h: 'pot_hunter', w: 'pot_wisdom', s: 'pot_swift', m: 'pot_mana' }, SK_ICON = { knight: ['skill_bash', 'skill_k_chain', 'skill_warcry'], archer: ['skill_aim', 'skill_volley', 'skill_hawkeye'], mage: ['skill_fireball', 'skill_firestorm', 'skill_focus'] };
 const ICON_POT = '<svg viewBox="0 0 36 36"><path d="M14 4h8v6c6 2 9 7 8 13-1 7-6 10-12 10S7 30 6 23c-1-6 2-11 8-13z" fill="#c8202a" stroke="#3a0608" stroke-width="1.6"/><path d="M8 20c4 3 16 3 20 0" stroke="#ff8a8a" stroke-width="2" fill="none"/><rect x="13" y="2" width="10" height="4" rx="1" fill="#9a6a3a" stroke="#3a2008"/><ellipse cx="13" cy="17" rx="2" ry="4" fill="#ffd0d0" opacity=".7"/></svg>';
 // enchanting: always succeeds up to the safe level; past it the chance drops with each level and a failure destroys the item (a plain +0 one replaces it)

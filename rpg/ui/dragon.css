@@ -24,7 +24,7 @@ html.dg .wtrk > i { background: linear-gradient(#c98a55, #7a4422 50%, #3c1d0e); 
 html.dg .bufs { gap: 9px 4px; margin-top: 7px; } html.dg .bufs:not(:empty) { padding-bottom: 5px; }
 html.dg .bufs i, html.dg .bufs i.bi { width: 28px; height: 28px; line-height: 28px; border-radius: 0; background: url(dragon/slot.webp?v=394) 0 0 / 100% 100%; box-shadow: none; padding: 3px; box-sizing: border-box; }
 html.dg .bufs i:not(.bi) { background-color: var(--c); }
-html.dg .bufs i.bi .ico { border-radius: 2px; } html.dg .bufs i.bi.sk .ico { filter: var(--tint); } html.dg .bufs i.bi.sk { background-image: url(dragon/sloton.webp?v=394); box-shadow: none; }
+html.dg .bufs i.bi .ico { border-radius: 2px; } html.dg .bufs i.bi.sk { background-image: url(dragon/sloton.webp?v=394); box-shadow: none; }
 html.dg .bufs i.bi.db { box-shadow: 0 0 0 1px #000, 0 0 0 2px #d8281a, 0 0 7px #c8322a; } html.dg .bufs i.bi.px { box-shadow: 0 0 0 1px rgba(143,240,210,.7); } html.dg .bufs i.bi.px.low { box-shadow: 0 0 0 1px #ff5a3c; }
 html.dg .bufs b, html.dg .bufs i.bi b { right: 0; bottom: -5px; left: 0; padding: 0; background: none; text-align: center; font: 700 9.5px/11px "Noto Sans KR", sans-serif; color: var(--txt); text-shadow: 0 0 2px #000, 0 0 2px #000, 0 1px 2px #000, 0 0 4px #000; }
 html.dg .pf b { color: var(--txt); } html.dg .pf i u { background: linear-gradient(#ff8a4a, #c8280e 45%, #5e0b04); } html.dg .pf i.m u { background: linear-gradient(#8fa4ff, #3b46b8); } html.dg .pf i.x u { background: #c98a55; }
@@ -69,6 +69,8 @@ html.dg .qs .cnt, html.dg .qs.hasar .cnt, html.dg body.pc .qs.hasar .cnt { right
 html.dg .qs.empty::before { font: 400 17px/1 serif; color: rgba(255,170,120,.2); }
 html.dg .qs .ar, html.dg body.pc .qs .ar { right: 5%; top: 5%; bottom: auto; width: 15px; height: 15px; padding: 2px; color: #a98a78; background: rgba(8,5,4,.72); box-shadow: none; opacity: .3; } html.dg .qs .ar.on, html.dg body.pc .qs .ar.on { color: #ffb070; opacity: 1; box-shadow: 0 0 5px rgba(255,120,40,.8); } html.dg .qs:hover .ar { opacity: 1; }
 html.dg .rb.press { filter: brightness(1.35); }
+/* a skill has one colour wherever its picture stands */
+html.dg .ico.sk { filter: var(--tint); } html.dg .skc.lk .ico.sk { filter: grayscale(1) brightness(.42); }
 html.dg #bAuto canvas, html.dg #hud .act #bLoot canvas { display: none; } html.dg #bAuto::before, html.dg #bLoot::before { content: ''; position: absolute; inset: 9%; background: url(../icons/skill_auto.webp?v=394) 0 0 / 100% 100%; border-radius: 3px; filter: var(--tint); }
 html.dg #bLoot::before { inset: 12% 12% 20%; background: url(../icons/a_c_gold.webp?v=394) 50% / contain no-repeat; filter: none; }
 html.dg body.dnd [data-slot].dok { outline-color: rgba(255,150,90,.85); } html.dg body.dnd [data-slot].dov { outline-color: var(--acc); }
