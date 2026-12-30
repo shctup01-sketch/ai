@@ -1,7 +1,7 @@
 'use strict';
 // The server's own count of the HP (vital.js): the maximum, what fills it, the two ways to run, what is noted and for how long.
 const test = require('node:test'), assert = require('node:assert');
-const { Sim, GEARS, E, facts, now } = require('./vitalsim'); const { Vital, DAYS, WAIT_S } = require('../src/vital'), { Db } = require('../src/db'), GD = E.GD;
+const { Sim, GEARS, E, facts, now } = require('./vitalsim'); const { Vital, sumOf, endsOf, DAYS, WAIT_S } = require('../src/vital'), { Db } = require('../src/db'), GD = E.GD;
 const CLS = ['knight', 'ranger', 'druid', 'mage'], LVS = [1, 10, 25, 50, 70], LINES = { fast: [0.04, 0.02, 0], slow: [0.15, 0.1, 0], far: [0.5, 0.3, 0], broken: [0.05, 0.05, 0.04] };
 const on = (cls, lv, line, o) => new Sim(Object.assign({ cls, lv, lat: LINES[line][0], jit: LINES[line][1], stall: LINES[line][2], seed: lv * 31 + cls.length, leech: 1, dps: 0.15, on: 1 }, o));
 const clean = (s, what) => { assert.ok(s.on, what + ': in'); assert.deepEqual(s.cut, [], what + ' noted'); assert.equal(s.told, 0, what + ' told'); assert.equal(s.closed, undefined, what); s.end(); };
@@ -56,3 +56,10 @@ test('a page that does not say it knows the count: in while looking, told to loa
 test('what is kept: class, cause and how much, no names; gone after seven days', () => { const db = new Db(':memory:'), v = new Vital(live()).open(db); let t = 1.9e12; v.now = () => t; const p = { nm: '아무개', cid: 'c9', acc: 'a9', clsS: 'archer', jobS: 'd' }; v.note(p, 'potion', 40, 0); v.note(p, 'potion', 60, 0); v.note(p, 'potion', 5, 1); v.tick();
   const row = db.d.prepare('SELECT * FROM hp_look').all(); assert.equal(row.length, 1); assert.deepEqual(Object.keys(row[0]).sort(), ['cls', 'h', 'n', 'soft', 'sum', 'top', 'why']); assert.ok(!/아무개|c9|a9/.test(JSON.stringify(row))); const w = v.view().rows[0]; assert.deepEqual([w.cls, w.why, w.n, w.sum, w.top, w.soft], ['druid', 'potion', 2, 100, 60, 1]);
   t += (DAYS * 24 - 1) * 3600e3; assert.equal(v.view().rows.length, 1); t += 2 * 3600e3; assert.equal(v.view().rows.length, 0); assert.equal(db.d.prepare('SELECT COUNT(*) n FROM hp_look').get().n, 0); db.close(); });
+
+test('the numbers of a report: only finite ones are counted, within their bounds, and every total stays a number', () => {
+  const p = { bs: 120 }; assert.deepEqual([sumOf(p, 50.5), sumOf(p, 500), sumOf(p, -3), sumOf(p, Infinity), sumOf(p, '7'), sumOf(p), sumOf({}, 5)], [50.5, 120, 0, undefined, undefined, undefined, 0]); assert.deepEqual(endsOf([5, 2, 1]), [5, 2, 1]); assert.deepEqual(endsOf([Infinity, -1e300, NaN]), [0, 0, 0]); assert.deepEqual(endsOf([1e300]), [1e9, 0, 0]); assert.equal(endsOf('x'), undefined); assert.equal(endsOf(null), undefined);
+  const odd = JSON.parse('[1e999, -1e999, 1e308, -1e308, null, "9", -1, {}]'); for (const o of [0, 1]) { const s = still({ lv: 40, on: o }); s.hit(5, 'arrow', { id: 1, type: 'w01', x: s.x, z: s.z }); s.run(0.5); const db = new Db(':memory:'), v = s.vt; v.open(db); v.on = o;
+    for (let k = 0; k < 3; k++) for (const x of odd) for (const m of [[s.max, s.max, x, null], [s.max, s.max, s.took, [x, x, x]], [x, s.max, s.took, null], [s.max, x, s.took, null], [x, x, x, [x, x, x]]]) { s.live.vit(s.p, 0, m[0], m[1], now(), m[2], m[3]); for (const n of [s.p.hpE, s.p.hm, s.p.hb, s.p.g.H].filter(n => n != null)) assert.ok(Number.isFinite(n), JSON.stringify([o, String(x), n])); s.run(0.3); }
+    for (const x of [Infinity, NaN, 1e308]) v.note(s.p, 'other', x, 0); for (const r of v.view().rows) for (const k of ['n', 'sum', 'top', 'soft']) assert.ok(Number.isFinite(r[k]) && r[k] >= 0 && r[k] < 1e12, k); assert.ok(v.view().rows.length); s.end(); db.close(); }
+});

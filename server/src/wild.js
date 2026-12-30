@@ -11,9 +11,9 @@ const MT = GD.MT, MIX = GD.SPAWN_MIX || {}, BR = GD.BOSS_RULE || { on: 1, cave: 
 const CROWD_R = 40, CROWD_ACT = 30, MORE = { young: 'young', wolves: 'boar', grey: 'gspider' };   /* the first hunting grounds: one more of these at every hearth of their ground (ten people start there at once) */
 const FGT = 10;   // seconds after the last blow, given or taken, before a monster may mend: nothing heals in the middle of a fight (bosses keep their own rule: raid)
 // Everything here goes by the small map, which is the same for everybody: monsters are there within X, Z (metres to either side) of a player, whatever they look at the game on. They come back only within that and
-// out of everybody's screen (SX, SZ: the widest there is), and those that nobody is within FX, FZ of go: a monster after AWAY seconds, an animal after AWAYA. PLACE: how far from its site one is born.
-// Animals are shown only AX, AZ around a player (a little over the screen). The page has the same numbers (index.html: SF)
-const SF = { C: 16, X: 42, Z: 54, SX: 26, SZ: 31, FX: 52, FZ: 64, AX: 34, AZ: 39, NEAR: 9, PLACE: 8, AWAY: 180, AWAYA: 20, COOL: 3, CORPSE: 6, MEAN: 1.35 };
+// out of everybody's screen (SZ up and down, the same for all; to the sides each one's own half, p.sx: what the page says, SX when it says nothing or less, SXM at most), and those that nobody is within FX, FZ of go: a monster after AWAY seconds, an animal after AWAYA. PLACE: how far from its site one is born.
+// Animals are shown only AX, AZ around a player (a little over the screen; on a wide one a metre beyond its edge). The page has the same numbers (index.html: SF)
+const SF = { C: 16, X: 42, Z: 54, SX: 26, SXM: 37, SZ: 31, FX: 52, FZ: 64, AX: 34, AZ: 39, NEAR: 9, PLACE: 8, AWAY: 180, AWAYA: 20, COOL: 3, CORPSE: 6, MEAN: 1.35 };
 const FLOCK = { R: 15, BACK: 180, MORE: 120, W: 12 };   // an animal is back after BACK to BACK + MORE seconds, within R metres of the middle of its flock and close to those of it that live; places of one kind in a row and within W metres are a flock
 const WX = 70, WZ = 82, SLEEP = 0.62, SLOW = 4, DIRX = [0, 1, 1, 1, 0, -1, -1, -1].map((v, i) => Math.sin(i * Math.PI / 4)), DIRZ = [0, 1, 1, 1, 0, -1, -1, -1].map((v, i) => Math.cos(i * Math.PI / 4));
 const A = { idle: 0, walk: 1, atk: 2, dead: 3 };
@@ -37,7 +37,7 @@ const LOWG = 5;   // a ground is low for a monster when the highest level it is 
 const TNF = 12;   // a knight's blow on a boss counts for the taunt this many seconds
 class Wild {
   // T: Terrain · opts: { R (random), now (ms clock), ticket(cid, kill) }
-  constructor(T, o = {}) {
+  constructor(T, o = {}) { RG.name(T.world && T.world.zones);
     this.T = T; this.R = o.R || Math.random; this.now = o.now || Date.now; this.salt = o.salt === undefined ? String(Math.random()) : o.salt; this.bossT = o.bossT || null; this.openT = o.openT || 0;   /* bossT: Map type -> when it was last killed (ms), from before a restart */ this.onBossDown = o.onBossDown || null;   /* 출몰 분을 화면 쪽 계산으로 미리 알 수 없게 */ this.ticket = o.ticket || (() => null); this.onBoss = o.onBoss || null; this.town = o.town || (() => false); this.side = o.side || null;   /* side(cid): whose damage counts together (a party) */
     this.cells = new Map(); this.rest = new Map(); this.fixed = []; this.mobs = new Map(); this.nid = 1; this.fsl = []; this.nsl = 0; this.scanT = 0; this.sn = 0; this.ev = [];   /* ev: [monster, message]: what a boss is about to do, for those who see it (tech.js) */
     const S2 = T.world.spawn || T.town.spawn || {};   /* world.spawn: the places of the monsters round a town that is gone */
@@ -72,8 +72,8 @@ class Wild {
     this.cells.set(key, c); return c;
   }
   free(x, z) { for (let k = 0; k < 40 && this.T.blocked(x, z, 0.5); k++) { x += (this.R() - 0.5) * 1.5; z += (this.R() - 0.5) * 1.5; } return [x, z]; }
-  // may one be born here now? fill (somebody has just arrived): nobody right beside it; else out of everybody's screen
-  clear(x, z, fill) { return fill ? this.nearD(x, z, SF.NEAR) >= SF.NEAR : !this.anyIn(x, z, SF.SX, SF.SZ); }
+  // may one be born here now? Out of everybody's screen. fill: for those who have just arrived themselves (p.fillT) it is enough that it is not right beside them; the others who are there see nothing come
+  clear(x, z, fill) { return (!fill || this.nearD(x, z, SF.NEAR) >= SF.NEAR) && !this.inView(x, z, fill ? this.now() / 1000 : 0); }
   // how many that attack first live in this 16 m square already
   fierce(x, z) { const C = SF.C, i = Math.floor(x / C), j = Math.floor(z / C); let n = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const c = this.cells.get((i + a) + ',' + (j + b)); if (c) for (const s of c.s) { const m = s.mob; if (m && !m.dead && m.T.aggro && !s.fa && Math.floor(m.born[0] / C) === i && Math.floor(m.born[1] / C) === j) n++; } } return n; }
   // a place of a hunting ground: [kind, x, z] of who is born there this time. Anywhere within PLACE metres on the same ground with room round it, or on the place itself. The kind is drawn (regen.js);
@@ -116,8 +116,8 @@ class Wild {
     if (this.pset.size <= (i1 - i0 + 1) * (j1 - j0 + 1)) { for (const q of this.pset) { const dx = q.x / 100 - x, dz = q.z / 100 - z, d = dx * dx + dz * dz; if (d < bd) { bd = d; b = q; } } }   /* fewer players than squares to look in */
     else for (let i = i0; i <= i1; i++) for (let j = j0, k = i * 65536 + j0; j <= j1; j++, k++) { const c = g.get(k); if (c) for (const q of c) { const dx = q.x / 100 - x, dz = q.z / 100 - z, d = dx * dx + dz * dz; if (d < bd) { bd = d; b = q; } } }
     this.nb = b; const dn = b ? Math.hypot(b.x / 100 - x, b.z / 100 - z) : 1e9; return dn <= r ? dn : 1e9; }
-  // is there a player within hx, hz metres (to either side)?
-  anyIn(x, z, hx, hz) { const C = SF.C, g = this.pg, i0 = Math.floor((x - hx) / C), i1 = Math.floor((x + hx) / C), j0 = Math.floor((z - hz) / C), j1 = Math.floor((z + hz) / C), at = q => Math.abs(q.x / 100 - x) < hx && Math.abs(q.z / 100 - z) < hz;
+  // is this place on anybody's screen? t: leaving out those who have just arrived (their three seconds are not over at t)
+  inView(x, z, t) { const C = SF.C, g = this.pg, hx = SF.SXM, hz = SF.SZ, i0 = Math.floor((x - hx) / C), i1 = Math.floor((x + hx) / C), j0 = Math.floor((z - hz) / C), j1 = Math.floor((z + hz) / C), at = q => Math.abs(q.x / 100 - x) < (q.sx || SF.SX) && Math.abs(q.z / 100 - z) < hz && !(t && t < (q.fillT || 0));
     if (this.pset.size <= (i1 - i0 + 1) * (j1 - j0 + 1)) { for (const q of this.pset) if (at(q)) return true; return false; }
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const c = g.get(i * 65536 + j); if (c) for (const q of c) if (at(q)) return true; } return false; }
   // which part of the way to the edge of where monsters are kept (FX, FZ) the nearest player stands: 0 beside them, 1 at that edge. Looked for only where the one found last has gone; beyond WX, WZ nobody counts (9)
@@ -330,7 +330,7 @@ class Wild {
     return out;
   }
   // is this one (of near) shown to a player? had: they have it already - then a little farther, so that nothing comes and goes at the edge
-  shown(p, m, had) { const x = Math.abs(m.x - p.x / 100), z = Math.abs(m.z - p.z / 100); return m.T.ani ? had ? x < SF.AX + 4 && z < SF.AZ + 4 : x < SF.AX && z < SF.AZ : had || m.T.boss || x < SF.X && z < SF.Z; }
+  shown(p, m, had) { const x = Math.abs(m.x - p.x / 100), z = Math.abs(m.z - p.z / 100); const ax = Math.max(SF.AX, (p.sx || 0) + 1); return m.T.ani ? had ? x < ax + 4 && z < SF.AZ + 4 : x < ax && z < SF.AZ : had || m.T.boss || x < SF.X && z < SF.Z; }
   // the monsters a player is shown, as rows: [id, type, x cm, z cm, dir, anim, hp, max, flags (1 elite, 2 comes in seeking, 4 frozen stiff, 8 after somebody, from 16 on: LK)]
   row(m) { return [m.id, m.type, Math.round(m.x * 100), Math.round(m.z * 100), m.d, this.code(m), Math.ceil(m.hp), m.max, (m.el ? 1 : 0) | (m.seek ? 2 : 0) | (m.chill > 0 ? 4 : 0) | (m.st === 'chase' ? 8 : 0) | (m.lk | 0) << 4].concat(m.T !== MT[m.type] && (m.T.lv !== MT[m.type].lv || m.T.ac !== MT[m.type].ac || m.T.mr !== MT[m.type].mr) ? [[m.T.lv, m.T.ac, m.T.mr]] : []); }   /* the last: one born before the owner changed its kind keeps its numbers */
   near(p) { const px = p.x / 100, pz = p.z / 100, L = [], C = 32; let g = this.mg;
@@ -338,4 +338,5 @@ class Wild {
     const i0 = Math.floor((px - SF.FX) / C), i1 = Math.floor((px + SF.FX) / C), j0 = Math.floor((pz - SF.FZ) / C), j1 = Math.floor((pz + SF.FZ) / C);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = g.get(i * 65536 + j); if (c) for (const m of c) if (!m.gone && Math.abs(m.x - px) < SF.FX && Math.abs(m.z - pz) < SF.FZ) L.push(m); } return L; }
 }
-module.exports = { Wild, SF, sfH, sfRich, A, AV, mrEv, dbChance, LK };
+const halfOf = s => Math.max(SF.SX, Math.min(SF.SXM, s / 100 || 0));   /* half a screen's width: cm as the page says it → metres that count */
+module.exports = { halfOf, Wild, SF, sfH, sfRich, A, AV, mrEv, dbChance, LK };
