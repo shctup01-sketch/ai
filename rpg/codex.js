@@ -325,6 +325,7 @@ window.cdxHtml = function () { if (!MON) build(); const t = CX.tab, q = CX.q;
 const GROW = () => { const [n, k, top] = G.LVSP || [10, 0.05, 7], p = Math.round(k * 100); return `<h5>레벨과 빠르기</h5>
   <p class="hint">· ${n}레벨마다 기사와 레인저는 공격이, 마법사와 드루이드는 스킬을 쓰는 동작이 ${p}%씩 빨라집니다. Lv${n * top}에 모두 ${p * top}%입니다.</p>
   <p class="hint">· 물약과 버프의 공격 속도는 여기에 더해집니다. 스킬을 쓰는 동작은 레벨로만 빨라집니다.</p>
+  <p class="hint">· 마법사의 파이어볼과 드루이드의 쏜 랜스는 재사용 시간도 같은 만큼 짧아집니다. 다른 스킬의 재사용 시간은 그대로입니다.</p>
   <p class="hint">· Lv20부터의 사냥터는 무기 +7, 방어구 +4를 갖춘 모험가에게 알맞습니다.</p>`; };
 // 파티 (서버 게임에서만; 수치는 서버가 알려 준 값: server/shared/party.json)
 const ptRule = () => { const r = Object.assign({ max: 8, range: 40, expBonus: 0.04, graceSec: 120 }, G.ptRu ? G.ptRu() : {}), b = Math.round(r.expBonus * 100); return `<h5>파티 <small>서버 게임</small></h5>
