@@ -177,7 +177,7 @@ def halves(W, WJ, I):
         if len(same) == 1: zs.append(None); same.append(len(zs) - 1)
         b = same[1]
         if b > 254: raise SystemExit('구역 번호가 모자랍니다')
-        zs[b] = {**{k: v for k, v in zs[a].items() if k != 'c'}, 'm': [m for m, c in q['물가'].items() for _ in range(c)]}; zs[a]['m'] = [m for m, c in q['안쪽'].items() for _ in range(c)]
+        zs[b] = {**{k: v for k, v in zs[a].items() if k not in ('c', 'mo')}, 'm': [m for m, c in q['물가'].items() for _ in range(c)]}; zs[a]['m'] = [m for m, c in q['안쪽'].items() for _ in range(c)]; zs[a].update({'mo': q['안쪽 수']} if '안쪽 수' in q else {})
         near = groundplan.away(np.isin(G, [i + 1 for i, z in enumerate(zs) if z and z['n'] in q['이웃']]), q['띠'][1] // 2 + 2) * 2; m = [0, 0, 0]
         if q.get('길목'):      # the straight way there from the village: those of the inland half live on both sides of it down to the water
             (p, r_, w_) = q['길목']; Y, X = np.mgrid[0:near.shape[0], 0:near.shape[1]] * 2.0 + 1; X += x0 * 256; Y += z0 * 256; u, v = r_[0] - p[0], r_[1] - p[1]; t = (((X - p[0]) * u + (Y - p[1]) * v) / (u * u + v * v)).clip(0, 1.15); near = np.minimum(near, q['띠'][0] + np.hypot(X - p[0] - t * u, Y - p[1] - t * v) - w_)
