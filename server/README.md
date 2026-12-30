@@ -74,6 +74,10 @@ Player positions still come from the clients.
 Each realm runs its own monsters (`src/wild.js`) on the ground the client walks on (`src/terrain.js` reads
 `rpg/world/world.json`, the town grid and the 0.5 m world blocks with `src/png.js`). Spawn sites are the offline game's
 (town lists, bosses, the 16 m cells with the same hashes, zone density and ground richness), woken only near players.
+Who stands on a place of a hunting ground is drawn each time one is born there (`src/regen.js`): the kinds of a ground are in
+three classes with 70, 20 and 10 % of the draw (`RGN` in the client, `ownregen.js` for what the control room sets). Monsters are
+there within 42 x 54 m of a player and come back only out of everybody's screen (26 x 31 m); beyond 52 x 64 m of everybody they go after
+three minutes. The animals of `world.json` `fauna` are apart: back after 3 to 5 minutes near their flock, gone after 20 seconds with nobody near.
 The monster AI (idle, wander, chase, go home, attack on its sheet's hit frame, paths round rocks and walls) runs ten
 times a second, and each player gets the monsters within about a screen in the same snapshot as the players
 (`ma` new rows, `mu` moves / HP (a 7th value 1 while it is frozen stiff), `mr` gone). Monster stats, pace and attack timing come from `shared/gamedata.json`
