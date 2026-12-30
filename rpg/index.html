@@ -1419,7 +1419,7 @@ if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL
   async call(m, p, body, keep, nt) { let r; const t = ONL.tok(), ac = !keep && !nt && window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), 25000) : 0;   /* a line gone dead without a word: the operations go one after another, so one that never ended held up every kill and pick-up behind it. nt: a purchase and the like is not given up on, for the server may have done it */
     try { r = await fetch(ONL.api + p, { method: m, headers: Object.assign({ 'content-type': 'application/json' }, t ? { authorization: 'Bearer ' + t } : {}), body: body == null ? undefined : typeof body === 'string' ? body : JSON.stringify(body), keepalive: !!keep, cache: 'no-store', signal: ac ? ac.signal : undefined }); }
     catch (e) { clearTimeout(tm); return { s: 0, j: { err: 'net' } }; }
-    let j = null; try { j = await r.json(); } catch (e) { if (ac && ac.signal.aborted) return { s: 0, j: { err: 'net' } }; } clearTimeout(tm); return { s: r.status, j: j || {} }; },
+    let j = null; try { j = await r.json(); } catch (e) { if (ac && ac.signal.aborted) return { s: 0, j: { err: 'net' } }; } clearTimeout(tm); ONL.mt = r.status === 503 && !!j && j.err === 'maint'; return { s: r.status, j: j || {} }; },   /* mt: the server is up but the game on it is not open yet (server/src/hold.js) */
   // the server's account and characters into this device's mirror
   mirror(p) { const d = ACC.db(), id = p.acc.id, old = d.u[id] || {}, dt = ONL.dirty(), keep = new Set();
     const u = d.u[id] = { id, h: '', c: {}, srv: p.acc.srv || old.srv || null, last: p.acc.last || old.last || null, ct: old.ct || Date.now(), la: Date.now() };
@@ -1452,7 +1452,7 @@ if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL
     else if (!keep && ONL.dirty()[cid] && !ONL.tm) ONL.tm = setTimeout(() => { ONL.tm = 0; ONL.push(cid); }, r.s === 429 ? 8000 : 15000); },
   logout() { if (ONL.tok()) ONL.call('POST', '/logout', null, 1); ONL.setTok(null); } });
 // the test run (server/src/trial.js): what the operator decided, asked once at the start. Until the answer is here, or if none comes, the label shows and the cash shop stays shut
-const TRI = { v: null, p: null, err: { test_over: '시험 기간이 끝나서 지금은 접속할 수 없어요.', test_full: '참여 인원이 모두 차서 지금은 새로 가입할 수 없어요.', birth_need: '출생 연도를 네 자리 숫자로 적어 주세요. (예: 1990)', agree_need: '확인 칸을 모두 눌러 주세요.', master: '이 계정은 탈퇴할 수 없어요.' },
+const TRI = { v: null, p: null, err: { maint: '점검 중입니다. 잠시 뒤 다시 들어와 주세요', test_over: '시험 기간이 끝나서 지금은 접속할 수 없어요.', test_full: '참여 인원이 모두 차서 지금은 새로 가입할 수 없어요.', birth_need: '출생 연도를 네 자리 숫자로 적어 주세요. (예: 1990)', agree_need: '확인 칸을 모두 눌러 주세요.', master: '이 계정은 탈퇴할 수 없어요.' },
   day: d => { const [y, m, n] = d.split('-'); return `${+y}년 ${+m}월 ${+n}일`; }, on: () => !TRI.v || !!TRI.v.on, shop: () => !ONL || !!(TRI.v && TRI.v.shop),
   ask() { return ONL ? (TRI.p = ONL.call('GET', '/trial').then(r => { if (r.s === 200 && r.j && r.j.min != null) { TRI.v = r.j; TRI.show(); } return TRI.v; })) : Promise.resolve(null); },
   show() { if (!ONL) return; const v = TRI.v || {}, $q = i => document.getElementById(i), on = TRI.on(); $q('gClosed').hidden = !on; $q('gLvL').hidden = false; $q('gReg').classList.add('onl'); for (const i of ['gRByL', 'gRAg1L', 'gRAg2L']) $q(i).hidden = false; $q('gRCodeL').hidden = v.inv === 0;
@@ -8009,7 +8009,7 @@ function livBack() { if (!LIV || LIV.stop) return; const w = LIV.ws, go = () => 
 // kills and saves that did not get through wait up to 20 s for their next turn: when the server is there again they go at once
 function svAgain() { if (SV.kq.length || SV.kr.length) { clearTimeout(SV.kT); SV.kT = setTimeout(svKillGo, 300); } if (ONL && ONL.tm) { clearTimeout(ONL.tm); ONL.tm = 0; ONL.later(S.cid, 300); } }
 if (LIV) addEventListener('online', livBack);
-function livRetry() { clearTimeout(LIV.timer); if (LIV.stop) return; const d = Math.min(8000, 1000 * Math.pow(2, LIV.tries++)) * (0.75 + Math.random() * 0.5); livChip('연결 끊김 — 다시 연결하는 중', 1); LIV.timer = setTimeout(livConnect, d); }
+function livRetry() { clearTimeout(LIV.timer); if (LIV.stop) return; const d = Math.min(8000, 1000 * Math.pow(2, LIV.tries++)) * (0.75 + Math.random() * 0.5); livChip(ONL.mt ? TRI.err.maint : '연결 끊김 — 다시 연결하는 중', 1); LIV.timer = setTimeout(livConnect, d); }
 function livChip(t, bad) { const c = LIV.chip; if (!c) return; c.textContent = t || ''; c.style.display = t ? '' : 'none'; c.classList.toggle('bad', !!bad); }
 /* the same account came in somewhere else: that is where the character is played now. This page, left open, went on sending its own old save every minute and laid it over the new one - gear, skill slots,
    even a skill just learned from a book. Now it sends nothing more, until someone comes back to it: then it takes the save as it is on the server and starts anew */
@@ -8596,7 +8596,10 @@ function gLoop(now) { const gate = gq('gate'); if (!gate.classList.contains('on'
 // ----- screens -----
 function gShow(id) { if (id !== 'gMake' && id !== 'gSel') { if (G3.api) G3.api.pause(); SND.yardAmb(0); } for (const s of document.querySelectorAll('#gate .gs')) if (s.id !== id && s.classList.contains('on')) { s.classList.remove('vis'); setTimeout(() => { if (!s.classList.contains('vis')) s.classList.remove('on'); }, 460); }
   const e = gq(id); e.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => { if (GATE.scr === id) e.classList.add('vis'); })); GATE.scr = id; gq('gate').classList.toggle('dim', id !== 'gTitle'); gq('gFoot').style.opacity = id === 'gSel' || id === 'gMake' ? 0 : ''; }
-function gForm(reg) { gq('gLogin').style.display = reg ? 'none' : ''; gq('gReg').style.display = reg ? '' : 'none'; gq('gTitle').classList.add('form'); const f = gq(reg ? 'gRId' : (gq('gId').value ? 'gPw' : 'gId')); if (UI.pc) setTimeout(() => f.focus(), 60); }
+/* the login forms while the game is not open: said there, asked again every 10 s, and taken away once it is */
+function gMaint() { clearTimeout(GATE.mtT); if (!ONL || !ONL.mt) return; const on = () => gq('gate').classList.contains('on') && gq('gTitle').classList.contains('form'), put = t => { for (const k of ['gMsg', 'gRMsg']) { const e = gq(k); if (t ? !e.textContent : e.textContent === TRI.err.maint) gMsg(k, t); } }; put(TRI.err.maint);
+  GATE.mtT = setTimeout(async () => { if (!on()) return; await TRI.ask().catch(() => null); if (ONL.mt) return gMaint(); put(''); }, 10000); }
+function gForm(reg) { gq('gLogin').style.display = reg ? 'none' : ''; gq('gReg').style.display = reg ? '' : 'none'; gq('gTitle').classList.add('form'); gMaint(); const f = gq(reg ? 'gRId' : (gq('gId').value ? 'gPw' : 'gId')); if (UI.pc) setTimeout(() => f.focus(), 60); }
 function gAfterLogin() { const u = ACC.db().u[GATE.s.id]; if (GATE.s.srv && ACC.SRV.some(v => v.id === GATE.s.srv)) gSel(); else { GATE.s.srv = u.srv || null; gSrv(); } }
 function gImport() {   // saves made on this device before accounts existed (one per character kind) move into the first account that logs in
   if (ONL) return; try { if (localStorage.getItem('draen-legacy')) return; } catch (e) { return; }
@@ -8666,7 +8669,7 @@ function gSelPick(i) { GATE.slot = i; const a = GATE.list[i]; document.querySele
 ${eq.length ? `<div class="geq">${eq.map(e => `<span title="${KNAME[e[0]]} · ${gEsc(IT[e[1]].name || '')}">${iIcon(e[1])}${e[2] ? `<u>+${e[2]}</u>` : ''}</span>`).join('')}</div>` : ''}`;
   gq('gInfo').innerHTML = `<dt>루엔</dt><dd class="gold">${(j.gold || 0).toLocaleString('ko-KR')}</dd><dt>처치한 몬스터</dt><dd>${(j.kills || 0).toLocaleString('ko-KR')}</dd><dt>생성일</dt><dd>${j.ct ? new Date(j.ct).toLocaleDateString('ko-KR') : '-'}</dd><dt>최근 접속</dt><dd>${gAgo(j.la)}</dd>`; }
 /* online: is there room in the world right now (the operator may have set how many at once)? No answer: go on, the server decides again at the door */
-async function gGo() { if (!ONL || !GATE.list[GATE.slot]) return gStart(); if (GATE.ask) return; GATE.ask = 1; const v = await TRI.ask().catch(() => null); GATE.ask = 0; if (v && v.over) return gToast(TRI.err.test_over); if (v && v.busy) return gToast('지금은 접속한 사람이 가득 찼어요. 잠시 뒤에 다시 눌러 주세요.'); gStart(); }
+async function gGo() { if (!ONL || !GATE.list[GATE.slot]) return gStart(); if (GATE.ask) return; GATE.ask = 1; const v = await TRI.ask().catch(() => null); GATE.ask = 0; if (ONL.mt) return gToast(TRI.err.maint); if (v && v.over) return gToast(TRI.err.test_over); if (v && v.busy) return gToast('지금은 접속한 사람이 가득 찼어요. 잠시 뒤에 다시 눌러 주세요.'); gStart(); }
 function gStart() { const a = GATE.list[GATE.slot]; if (!a) return gMake(); if (GSTG.sel.go) return; if (gWait(a[0])) return gToast('삭제를 기다리는 캐릭터예요. 「삭제 취소」를 누르면 다시 들어갈 수 있어요');
   const d = ACC.db(); d.u[GATE.s.id].last = a[0]; ACC.put(d); if (ONL) ONL.meta(d.u[GATE.s.id], 1); GATE.s.cid = a[0]; ACC.setSess(GATE.s); SND.ui('open');
   GSTG.sel.go = performance.now(); let T = 700; if (G3.st === 2 && gq('gSel').classList.contains('g3on')) { T = G3.api.depart() * 1000; gq('gate').classList.add('g3go'); } let left = 0; const go = () => { if (left) return; left = 1; gq('gate').classList.add('out'); setTimeout(() => location.reload(), 750); }; setTimeout(go, T); setTimeout(() => gq('gate').addEventListener('pointerdown', go, { once: true }), 350); }   /* a touch goes in at once */
@@ -8746,10 +8749,10 @@ async function gResume(q) { if (!ONL) return gAfterLogin(); if (!ONL.tok()) { gL
   if (r === 403) { gLogout(); gForm(false); return gMsg('gMsg', TRI.err.test_over); }
   /* no answer (the server is being changed for a new version, or the line is out): the login is still good, so it is asked again by itself until it answers - not a form that wants the password typed again.
      Someone who starts to type, or signs in, is left alone */
-  gMsg('gMsg', '서버에 연결하는 중이에요. 연결되면 바로 이어서 들어가요.'); const tk = ONL.tok(); clearTimeout(GATE.rsT);
+  gMsg('gMsg', ONL.mt ? TRI.err.maint : '서버에 연결하는 중이에요. 연결되면 바로 이어서 들어가요.'); const tk = ONL.tok(); clearTimeout(GATE.rsT);
   GATE.rsT = setTimeout(() => { if (gIdle(tk)) gResume(tk); }, r === 429 ? 9000 : 4000 + Math.random() * 2000); }
 const gNetErr = r => r.s === 0 ? '서버에 연결할 수 없어요. 잠시 뒤에 다시 시도해 주세요.' : r.j.err === 'slow_down' ? '요청이 너무 잦아요. 잠시 뒤에 다시 해 주세요.'
-  : r.j.err === 'locked' ? `비밀번호를 여러 번 틀려 잠시 잠겼어요. ${r.j.wait || 60}초 뒤에 다시 해 주세요.` : '서버 오류가 났어요. 잠시 뒤에 다시 시도해 주세요.';
+  : r.j.err === 'maint' ? TRI.err.maint : r.j.err === 'locked' ? `비밀번호를 여러 번 틀려 잠시 잠겼어요. ${r.j.wait || 60}초 뒤에 다시 해 주세요.` : '서버 오류가 났어요. 잠시 뒤에 다시 시도해 주세요.';
 function gLogout() { if (ONL) ONL.logout(); ACC.setSess(null); ACC.setAuto(null); GATE.s = null; gq('gPw').value = ''; gHide(); gMsg('gMsg', ''); gShow('gTitle'); gForm(false); }
 function gHide() { document.querySelectorAll('#gate [data-eye]').forEach(b => { if (b.getAttribute('aria-pressed') === 'true') b.click(); }); }
 function gK() { gq('gate').style.setProperty('--k', Math.max(1, Math.min(1.7, innerHeight / 600, innerWidth / 1150)).toFixed(3)); }
