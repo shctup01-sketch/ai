@@ -114,3 +114,4 @@ body.view .own{display:none}
 label.card.check{align-items:center;margin-bottom:8px}#dlglist{max-height:50vh;overflow:auto}
 .oig{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px 12px;margin:8px 0}.oig label{margin:0}.oig label small{display:block;font-size:12px}.oig .odif{color:var(--ink);font-weight:700}tr.odif td{background:var(--soft)}
 .oiw{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;margin:8px 0}.oiw label.check{margin:0}.oick{width:20px;height:20px;vertical-align:-4px;margin-right:6px}#oil details.ch,#obl details.ch{outline:2px solid var(--y)}
+.rgm.ch{outline:2px solid var(--y);outline-offset:-2px}.rgm .seg button{flex:1;min-height:44px}.rgm .btns{margin-top:6px}.rgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.rgs label{margin:0}.rgs input:not([type=checkbox]){min-width:0;width:100%}#rgz small{font-weight:400}

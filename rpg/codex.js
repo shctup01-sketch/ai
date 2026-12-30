@@ -30,6 +30,7 @@ const MLORE = {
   h_grunt: '큰 산적 무리에서 떨어져 나와 초원에 눌러앉은 졸개. 솜씨는 서툴지만 좀처럼 물러서지 않는다.',
   h_toad: '비가 그친 풀밭을 따라 늪에서 올라온 두꺼비족. 배를 부풀리고 앉아 있다가, 건드린 이에게 느릿느릿 다가온다.',
   h_golem: '비탈의 옛 돌담이 저 혼자 일어선 것. 이끼 낀 몸으로 풀숲을 거닐며, 가까이 오는 이를 돌주먹으로 내려친다.',
+  h_poacher: '언덕 목초지에 덫을 놓고 다니는 밀렵꾼. 양과 토끼를 노리다가, 건드린 이에게는 멀찍이 물러서서 활을 당긴다.',
   golem: '밀짚을 엮어 만든 커다란 허수아비. 누가 무엇을 지키라고 세웠는지는 잊혔고, 지금은 초원을 지나는 모두를 막아선다.',
   gspider: '초원의 키 큰 풀 속에 숨어 사는 거미. 튼튼한 줄은 재봉사들이 값을 쳐주는 재료다.',
   gob: '초원에 천막을 친 고블린. 마을로 가는 수레를 노리며, 빼앗은 단검을 늘 허리에 차고 다닌다.',
@@ -58,7 +59,7 @@ const ALORE = {
   gull: ['바다에 닿은 물가와 부서진 배', '배에 남은 것을 쪼러 서너 마리씩 모여든다.'],
   crab: ['젖은 모래와 갯바위', '물이 빠진 모래밭을 옆으로 기어 다닌다.'],
   turtle: ['젖은 모래와 갯바위', '바다에서 올라와 등을 말리는 거북. 등딱지에 마력석 조각이 박힌 것도 있다.'],
-  wpig: ['고사리와 덤불, 숲 가장자리', '어미를 따라 덤불을 헤집는 줄무늬 새끼.'] };
+  wpig: ['고사리와 덤불, 숲 가장자리', '뿌리를 캐느라 덤불을 헤집는 멧돼지. 건드리면 콧김을 내뿜으며 달아난다.'] };
 const CH0 = ['하르벤 마을은 드라엔 대륙 서쪽 끝, 바다와 초원이 맞닿는 곳에 자리한 작은 마을이다. 짐승들이 사나워지자 사람들은 들판의 집을 버리고 돌담을 둘러 마을을 새로 세웠다. 옛 마을이 있던 들에는 이제 짐승과 도둑 고블린만 남았고, 사람들은 그곳을 하르벤 옛터라 부른다.',
       '돌담 안에서는 상인과 대장장이가 새로 온 모험가를 맞고, 훈련장의 허수아비가 첫 상대가 되어 준다. 짐승들이 날뛰는 까닭은 옛터에 웅크린 늙은 우두머리, 잿빛 송곳니 때문이라고들 한다.',
       '네 문은 저마다 다른 땅으로 이어진다. 남문과 서문 너머에서 익힌 감각이 앞으로의 모든 여정을 버티게 해 줄 것이다.'];
@@ -205,7 +206,7 @@ const ITK = { all: '전체', wpn: '무기', arm: '방어구', acc: '장신구', 
 let BK0 = null; const baseBk = () => BK0 || (BK0 = new Set(Object.values(SKD).flat().filter(s => s.bk && s.src === 'base').map(s => s.bk)));
 let BK = null; const bookSet = () => BK || (BK = new Set(Object.values(SKD).flat().map(s => s.bk).filter(Boolean)));
 const itCat = (id, it) => bookSet().has(id) ? 'book' : it.k === 'wpn' ? 'wpn' : it.acc ? 'acc' : KNAME[it.k] ? 'arm' : it.k === 'mat' ? 'mat' : 'use';
-let ITL = null; const items = () => ITL || (ITL = Object.keys(IT).filter(id => IT[id] && IT[id].n && id !== 'bl_test' && id !== 'gold' && id !== 'pixie1').sort((a, b) => { const A = IT[a], B = IT[b], ca = Object.keys(ITK).indexOf(itCat(a, A)), cb = Object.keys(ITK).indexOf(itCat(b, B)); return ca - cb || (A.pr || 0) - (B.pr || 0) || A.n.localeCompare(B.n); }));
+let ITL = null; const items = () => ITL || (ITL = Object.keys(IT).filter(id => IT[id] && IT[id].n && id !== 'bl_test' && id !== 'gold' && id !== 'pixie1' && id !== 'sw_thunder').sort((a, b) => { const A = IT[a], B = IT[b], ca = Object.keys(ITK).indexOf(itCat(a, A)), cb = Object.keys(ITK).indexOf(itCat(b, B)); return ca - cb || (A.pr || 0) - (B.pr || 0) || A.n.localeCompare(B.n); }));
 
 // ---- pictures ----
 // borrowed models (T.tint: another monster's model painted over) get the same paint as in the field: applied once on a canvas, kept as a blob URL

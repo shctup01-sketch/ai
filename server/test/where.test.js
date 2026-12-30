@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs'), os = require('os'), path = require('path');
-const { Terrain } = require('../src/terrain'), { Wild } = require('../src/wild'), { Where, EDGE } = require('../src/where'), { Ops } = require('../src/ops'), { Tickets } = require('../src/tickets'), { GD } = require('../src/econ');
+const { Terrain } = require('../src/terrain'), { Wild } = require('../src/wild'), { Where, EDGE } = require('../src/where'), { Ops } = require('../src/ops'), { Tickets } = require('../src/tickets'), { GD } = require('../src/econ'), RG = require('../src/regen');
 
 let TER = null; const ter = () => { if (!TER) { TER = new Terrain(); while (TER.warm()); } return TER; };
 const { ground, root, FIELD, FLOOR } = require('./ground');
@@ -14,7 +14,7 @@ test('every place of the world where a monster comes up counts, and no monster o
   const T = ter(), W = new Where(undefined, T), w = new Wild(T, { salt: 's' }); let n = w.fixed.length; const no = [], live = new Set(w.fixed.map(s => GD.MT[s.type].name));
   for (const s of w.fixed) if (!W.ok(s.type, s.x, s.z)) no.push([s.type, s.x, s.z]);
   for (const k in T.world.blocks) { const [bi, bj] = k.split('_').map(Number);
-    for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) for (const s of w.cell(bi * 16 + i, bj * 16 + j).s) { n++; live.add(GD.MT[s.type].name); if (!W.ok(s.type, s.x, s.z)) no.push([s.type, s.x, s.z]); }
+    for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) for (const s of w.cell(bi * 16 + i, bj * 16 + j).s) for (const t of s.Z ? RG.kindsOf(s.Z) : [s.type]) { n++; live.add(GD.MT[t].name); if (!W.ok(t, s.x, s.z)) no.push([t, s.x, s.z]); }   /* whoever may be drawn there */
     w.cells.clear(); }
   const open = !!T.world.bosses, want = open ? [...new Set(T.world.zones.flatMap(z => z.m || []).concat(T.world.bosses.map(b => b[0])))] : [...Object.keys(GD.DROP), ...Object.keys(GD.BOSSDROP)].filter(t => GD.MT[t]);   /* a world that names its bosses opens region by region: only what its grounds say must be there */
   assert.ok(n > (open ? 40 * T.world.zones.filter(z => z.k === 0 && (z.m || []).length).length : 10000), 'places looked at: ' + n); assert.deepEqual(no, []); for (const t of want) assert.ok(GD.MT[t], 'no such monster: ' + t);

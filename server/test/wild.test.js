@@ -357,27 +357,24 @@ test('wild: the first hunting grounds have enough monsters, and a crowded ground
   if (R.old) assert.ok(n('young') >= 12 && n('boar') >= 12 && n('gspider') >= 20, [n('young'), n('boar'), n('gspider')].join());
   let T0 = 1e6; W.now = () => T0;
   const mk = (k, o) => Array.from({ length: k }, (_, i) => Object.assign({ cid: 'p' + i, acc: 'a' + i, ip: '1.1.' + (i >> 8) + '.' + (i & 255), x: -9504 + i * 50, z: 5544, fillT: 0, def: {}, actT: T0 / 1000 }, o ? o(i) : {}));
-  const f = (k, o, type) => { const ps = mk(k, o); W.tick(0.05, ps); return W.crowd(-95.04, 55.44, type); };
+  const f = (k, o) => { const ps = mk(k, o); W.tick(0.05, ps); return W.crowd(-95.04, 55.44); };
   assert.equal(f(1), 1); assert.ok(Math.abs(f(2) - 1 / 1.6) < 1e-9); assert.ok(f(5) > f(10)); assert.equal(f(30), 0.2);
   assert.ok(5 * f(5) > 1 && 5 * f(5) ** -1 * 0 === 0);   /* five hunters: kills come 3.4 times as fast, less than five times - nobody earns more than alone */
   assert.ok(1 / f(5) < 5 && 1 / f(10) <= 5);
-  // only who is at it counts: idle ones do not, nor a second character of one account, walking alone does not count; people behind one address (a PC room) each count; and only the hunting grounds' own monsters fill faster
+  // only who is at it counts: idle ones do not, nor a second character of one account, walking alone does not count; people behind one address (a PC room) each count
   assert.equal(f(10, i => ({ actT: i ? T0 / 1000 - 31 : T0 / 1000 })), 1, 'nine parked characters change nothing');
   assert.equal(f(10, () => ({ acc: 'same' })), 1); assert.ok(Math.abs(f(10, () => ({ ip: '9.9.9.9' })) - f(10)) < 1e-9);
-  assert.ok(f(5, null, 'boar') < 1); assert.equal(f(30, null, 'crow'), 1, 'the others come back as always'); assert.ok(f(5, null, 'w40') < 1, 'the later grounds too (every ground of the story has one)');
-  { const ps = mk(30); W.tick(0.05, ps); assert.equal(Object.keys(E.MT).filter(t => W.crowd(-95.04, 55.44, t) < 1).length, 89, 'the 87 kinds the quests once named, and the two that took the places of 풀숲 거미 and 잿빛 늑대'); }
   { T0 += 5000; const ps = mk(2, () => ({ actT: undefined })); W.tick(0.05, ps); assert.equal(W.crowd(-95.04, 55.44), 1); T0 += 5000; ps[1].x += 300; W.tick(0.05, ps); T0 += 5000; ps[0].x += 300; W.tick(0.05, ps); assert.equal(W.crowd(-95.04, 55.44), 1, 'walking does not count');
     const m = [...W.mobs.values()].find(q => !q.dead && !q.T.boss); for (const q of ps) W.hurt(q, m, 0); assert.ok(W.crowd(-95.04, 55.44) < 1, 'striking counts'); }
 });
 
-test('wild: a ground can say in its data that it holds more monsters (mo), and that all of them come back sooner in a crowd (cr)', () => {
+test('wild: a ground can say in its data that it holds more monsters (mo); on every ground all of them come back sooner in a crowd, but not the animals nor a boss', () => {
   const T = ter(), sites = mo => { const at = T.zoneAt.bind(T), W = new Wild(Object.assign(Object.create(T), { zoneAt: (x, z) => { const Z = at(x, z); return Z && Z.m ? { ...Z, mo } : Z; } }), {}); let n = 0;
     for (const k in T.world.blocks) { const [i, j] = k.split('_').map(Number); for (let a = 0; a < 16; a++) for (let b = 0; b < 16; b++) n += W.cell(i * 16 + a, j * 16 + b).s.length; } return n; };
   const n = sites(undefined), more = sites(1.5) / n; assert.ok(n > 50); assert.equal(sites(1), n); assert.ok(more > 1.3 && more < 1.7, String(more));
-  let cr = 0; const W = new Wild(Object.assign(Object.create(T), { zoneAt: x => ({ n: 'x', k: 0, m: ['crow'], cr: x < 0 ? cr : 0 }) }), {}), el = Object.keys(E.MT).find(t => E.MT[t].elite); W.now = () => 1e6;
+  const W = new Wild(T, {}), Z = T.zoneAt(-95.04, 55.44); W.now = () => 1e6;
   W.tick(0.05, Array.from({ length: 10 }, (_, i) => ({ cid: 'p' + i, acc: 'a' + i, x: -9504 + i * 50, z: 5544, fillT: 0, def: {}, actT: 1e3 })));
-  assert.equal(W.crowd(-95.04, 55.44, 'crow'), 1); cr = 1; assert.equal(W.crowd(300, 300, 'crow', { x: -5, z: 0 }), 1, 'alone it is no faster'); assert.ok(W.crowd(-95.04, 55.44, 'crow') < 0.3); assert.equal(W.crowd(-95.04, 55.44, el), 1, 'not the strong ones');
-  assert.equal(W.crowd(-95.04, 55.44, 'crow', { x: 5, z: 0 }), 1, 'where it was born counts, not where it fell');
+  assert.equal(W.crowd(300, 300, { Z }), 1, 'alone it is no faster'); assert.ok(W.crowd(-95.04, 55.44, { Z }) < 0.3); assert.equal(W.crowd(-95.04, 55.44, { fa: 1 }), 1, 'not the animals'); assert.equal(W.crowd(-95.04, 55.44, { boss: 1 }), 1, 'nor a boss');
 });
 
 test('wild: a chain pull moves the monster to open ground near the puller; frozen stiff it walks and strikes at a fifth; bosses are not dragged', () => {
@@ -400,7 +397,7 @@ test('live: a monster somebody froze looks frozen to everyone who sees it, and t
 test('live: only a cast leaves the right to pull or freeze - class, cooldown and MP by the server, the frost roll by MR, the chain within 10 m with nothing between and never into a town', () => {
   const W = new Wild(ter(), { ticket: () => 'x' }), sent = [], L = Object.create(Live.prototype); L.terrain = ter(); L.send = (p, o) => sent.push(o);
   const p = { cid: 'a', x: -9504, z: 5544, fillT: Date.now() / 1000 + 3, def: {}, realm: { wild: W }, hits: { take: () => true }, cap: 500, lvS: 40, clsS: 'knight', jobS: null, skl: new Set(['s2', 'a_ice', 'k_shove']) };
-  W.tick(0.1, [p]); const pick = () => W.near(p).find(q => !q.T.boss && !q.dead && L.terrain.clearLine(q.x + 6, q.z, q.x, q.z, 0.3)), m = pick(); assert.ok(m); m.hp = m.max = 1e6; m.x = Math.round(m.x * 100) / 100; m.z = Math.round(m.z * 100) / 100;   /* pulls are told in centimetres */
+  W.tick(0.1, [p]); const pick = () => W.near(p).find(q => !q.T.boss && !q.dead && q.x < -80 /* the town begins at -60 */ && L.terrain.clearLine(q.x + 6, q.z, q.x, q.z, 0.3)), m = pick(); assert.ok(m); m.hp = m.max = 1e6; m.x = Math.round(m.x * 4) / 4; m.z = Math.round(m.z * 4) / 4;   /* pulls are told in centimetres; quarters add up exactly */
   const at = (dx) => { p.x = Math.round((m.x + dx) * 100); p.z = Math.round(m.z * 100); }, hit = (now, chill, pull) => L.hits(p, { L: [[m.id, 5, 0, 0, -1, 3, chill || 0].concat(pull ? [Math.round(pull[0] * 100), Math.round(pull[1] * 100)] : [])] }, now);
   at(6); const x0 = m.x; let now = 1000;
   // an ordinary hit that asks for a freeze and a pull: just a hit
@@ -425,7 +422,7 @@ test('live: only a cast leaves the right to pull or freeze - class, cooldown and
 test('live: stun, slow and root only with an allowance - a cast skill that is learned and off cooldown, or the weapon\'s own chance effect; never from a plain hit', () => {
   const W = new Wild(ter(), { ticket: () => 'x' }), L = Object.create(Live.prototype); L.terrain = ter(); L.send = () => {};
   const p = { cid: 'a', x: -9504, z: 5544, fillT: Date.now() / 1000 + 3, def: {}, realm: { wild: W }, hits: { take: () => true }, cap: 500, lvS: 40, clsS: 'archer', jobS: 'r', skl: new Set(['a_trap']) };
-  W.tick(0.1, [p]); const M = W.near(p).filter(q => !q.T.boss && !q.dead), m = M[0], m2 = M[1]; assert.ok(m && m2); for (const q of M) q.hp = q.max = 1e6; p.x = Math.round(m.x * 100) + 300; p.z = Math.round(m.z * 100);
+  W.tick(0.1, [p]); const M = W.near(p).filter(q => !q.T.boss && !q.dead), m = M[0], m2 = M.slice(1).sort((a, b) => Math.hypot(a.x - m.x, a.z - m.z) - Math.hypot(b.x - m.x, b.z - m.z))[0]; assert.ok(m && m2); for (const q of M) q.hp = q.max = 1e6; p.x = Math.round(m.x * 100) + 300; p.z = Math.round(m.z * 100);
   const hit = (q, now, st, sl, ro, pet) => L.hits(p, { L: [[q.id, 5, st, sl, pet == null ? -1 : pet, ro]] }, now), clr = q => { q.stun = q.slow = q.root = 0; };
   let now = 5000;
   // the review's case: a ranger's plain shot that asks for stun 5 s, slow 8 s, root 6 s, once a second - the monster is never held
@@ -562,7 +559,7 @@ test('wild: a strolling monster held up by something stops or turns; its legs mo
   const T = ter(); let walk = 0, still = 0;
   for (const [x, z] of [[99, 142], [-95, 55], [1528, 8], [-200, 584]]) { let now = Date.UTC(2026, 11, 21, 3); const W = new Wild(T, { now: () => now, R: seeded(7) }), p = { cid: 'a', x: x * 100, z: z * 100, def: {}, safe: true, det: 2 };
     for (let i = 0; i < 900; i++) { now += 100; const was = new Map(); for (const m of W.mobs.values()) was.set(m, [m.x, m.z]); W.tick(0.1, [p]);
-      if (i > 50) for (const [m, o] of was) if (!m.dead && !m.gone && m.a === 1) { walk++; if (Math.hypot(m.x - o[0], m.z - o[1]) < m.T.pace * 0.03) still++; } } }
+      if (i > 50) for (const [m, o] of was) if (!m.dead && !m.gone && m.a === 1 && !m.off) { walk++;   /* those off every screen go in longer steps */ if (Math.hypot(m.x - o[0], m.z - o[1]) < m.T.pace * 0.03) still++; } } }
   assert.ok(walk > 1000, 'they do stroll: ' + walk); assert.ok(still < walk * 0.005, 'walking on the spot: ' + still + ' of ' + walk + ' ticks');
 });
 

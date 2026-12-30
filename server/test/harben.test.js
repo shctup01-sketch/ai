@@ -1,7 +1,7 @@
 'use strict';
 // The first hunting grounds of 하르벤: the numbers of the monsters that live there.
 const test = require('node:test'), assert = require('node:assert'), { MT, DROP, IT } = require('../shared/gamedata.json');
-const LV = { h_thief: 1, h_straw: 2, h_kelp: 3, h_spider: 3, h_wreck: 3, h_barnacle: 4, h_lizard: 5, h_grunt: 5, h_toad: 8, h_bandit: 21 };
+const LV = { h_thief: 1, h_straw: 2, h_kelp: 3, h_spider: 3, h_wreck: 3, h_barnacle: 4, h_lizard: 5, h_grunt: 5, h_toad: 8, h_poacher: 11, h_bandit: 21 };
 
 test('the new monsters: their levels, none attacks first, each gives money and has a table of its own', () => {
   for (const k in LV) { const T = MT[k]; assert.equal(T.lv, LV[k], k); assert.equal(T.aggro, 0, k); assert.ok(T.gc >= 1, k); assert.equal(T.elite + T.boss, 0, k); assert.ok(DROP[k], k); for (const r of DROP[k][2]) assert.ok(r[0][0] === '@' || r[0] === '$' || IT[r[0]], k + ' ' + r[0]); }
@@ -9,7 +9,7 @@ test('the new monsters: their levels, none attacks first, each gives money and h
 });
 
 test('HP, experience and money', () => {
-  for (const [k, hp, exp, gold] of [['h_thief', 17, 8, 4], ['h_straw', 24, 12, 5], ['h_kelp', 26, 16, 7], ['h_spider', 18, 15, 6], ['h_wreck', 26, 16, 7], ['h_barnacle', 22, 20, 8], ['h_lizard', 57, 42, 15], ['h_grunt', 118, 88, 16], ['h_toad', 35, 47, 15], ['h_bandit', 128, 171, 36]]) assert.deepEqual([MT[k].hp, MT[k].exp, MT[k].gold], [hp, exp, gold], k);
+  for (const [k, hp, exp, gold] of [['h_thief', 17, 8, 4], ['h_straw', 24, 12, 5], ['h_kelp', 26, 16, 7], ['h_spider', 18, 15, 6], ['h_wreck', 26, 16, 7], ['h_barnacle', 28, 20, 8], ['h_lizard', 57, 42, 15], ['h_grunt', 118, 88, 16], ['h_toad', 35, 47, 15], ['h_poacher', 53, 78, 22], ['h_bandit', 128, 171, 36]]) assert.deepEqual([MT[k].hp, MT[k].exp, MT[k].gold], [hp, exp, gold], k);
 });
 
 test('Lv17~25: how strong they are; EXP and 루엔 as the table has them', () => {
@@ -20,10 +20,10 @@ test('Lv17~25: how strong they are; EXP and 루엔 as the table has them', () =>
 
 test('EXP to the next level: Lv10 to 12 ask more, the rest as before', () => { const { GD } = require('../src/econ'); assert.deepEqual(GD.NEED.slice(8, 15), [2900, 3000, 5000, 8000, 13000, 20900, 30000]); });
 
-test('those that took the places of others: as strong, and worth as much, as those were; what they leave besides the material is the same (the potion goes by the name: tools/drops/potions.py)', () => {
-  const POT = ['pc', 'ps', 'pw', 'pm'], worth = k => DROP[k][2].reduce((a, r) => a + (r[0][0] === '@' || r[0] === '$' || POT.includes(r[0]) ? 0 : r[1] * ((r[2] || 1) + (r[3] || 1)) / 2 * IT[r[0]].sv), 0);
-  for (const [a, b] of [['h_grunt', 'golem'], ['h_toad', 'gspider'], ['h_golem', 'w25'], ['h_kelp', 'h_wreck']]) { const A = MT[a], B = MT[b]; assert.deepEqual([A.lv, A.hp, A.ac, A.hitB, A.dmg, A.gold, A.gc, A.elite, A.aggro, A.re, A.mr], [B.lv, B.hp, B.ac, B.hitB, B.dmg, B.gold, B.gc, B.elite, B.aggro, B.re, B.mr], a);
-    assert.equal(A.exp * (A.tank || 1), B.exp * (B.tank || 1), a); assert.ok(Math.abs(worth(a) - worth(b)) < 1e-9, a + ' ' + worth(a) + ' ' + worth(b)); assert.deepEqual([DROP[a][0], DROP[a][1]], [DROP[b][0], DROP[b][1]]); const rest = k => DROP[k][2].filter(r => !/^m_/.test(r[0]) && !POT.includes(r[0])); assert.deepEqual(rest(a), rest(b), a); }
+test('those that took the places of others: as strong, and worth as much, as those were; what they leave besides the material and the weekly piece is the same (the potion goes by the name: tools/drops/potions.py)', () => {
+  const POT = ['pc', 'ps', 'pw', 'pm'], worth = k => DROP[k][2].reduce((a, r) => a + (r[0][0] === '@' || r[0] === '$' || r[5] === 'L' || POT.includes(r[0]) ? 0 : r[1] * ((r[2] || 1) + (r[3] || 1)) / 2 * IT[r[0]].sv), 0);
+  for (const [a, b] of [['h_grunt', 'golem'], ['h_toad', 'gspider'], ['h_golem', 'w25'], ['h_kelp', 'h_wreck'], ['h_poacher', 'w11']]) { const A = MT[a], B = MT[b]; assert.deepEqual([A.lv, A.hp, A.ac, A.hitB, A.dmg, A.gold, A.gc, A.elite, A.aggro, A.re, A.mr], [B.lv, B.hp, B.ac, B.hitB, B.dmg, B.gold, B.gc, B.elite, B.aggro, B.re, B.mr], a);
+    assert.equal(A.exp * (A.tank || 1), B.exp * (B.tank || 1), a); assert.ok(Math.abs(worth(a) - worth(b)) < 1e-9, a + ' ' + worth(a) + ' ' + worth(b)); assert.deepEqual([DROP[a][0], DROP[a][1]], [DROP[b][0], DROP[b][1]]); const rest = k => DROP[k][2].filter(r => !/^m_/.test(r[0]) && !POT.includes(r[0]) && r[0] !== 'ck_wolf'); assert.deepEqual(rest(a), rest(b), a); }
 });
 
 test('on the grounds of Lv1 to 5 nobody attacks first, whatever a player has chosen about being noticed; 산적 졸개, of the next ground, does', () => {
