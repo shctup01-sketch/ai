@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """The iron of the knight's 체인 바인드, self-made, modelled and rendered with Cycles. python tools/fx/kchain.py <outdir>
-tile_0..3.png: one period (two links) of a taut chain, seamless end to end · hook.png: a grapnel pointing right · pin.png: a ringed stake, point down"""
+tile_0..3.png: one period (two links) of a taut chain, seamless end to end · hook.png: a grapnel pointing right · pin.png: a ringed stake, point down
+python tools/fx/kchain.py <outdir> gleam: the same iron with nothing but what it mirrors of a cold sky above it (g_*.png, for kgleam_pack.py)"""
 import bpy, sys, os, math, random
 from mathutils import Vector, Matrix
-OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True); PITCH = .62                      # distance between link centres (one link is 1 long)
+OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True); GL = 'gleam' in sys.argv; PITCH = .62                      # distance between link centres (one link is 1 long)
 def scene(w, h, scale, cx=0, cy=0):
     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.samples = 64; s.cycles.use_denoising = True; s.render.film_transparent = True; s.render.resolution_x = w; s.render.resolution_y = h; s.view_settings.view_transform = 'Standard'; s.render.image_settings.color_mode = 'RGBA'; s.render.threads_mode = 'FIXED'; s.render.threads = 4
-    W = bpy.data.worlds.new('w'); s.world = W; W.use_nodes = True; T = W.node_tree; b = T.nodes['Background']; c = T.nodes.new('ShaderNodeTexCoord'); v = T.nodes.new('ShaderNodeTexNoise'); v.inputs['Scale'].default_value = 2.4; r = T.nodes.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].position = .42; r.color_ramp.elements[0].color = (.03, .032, .04, 1); r.color_ramp.elements[1].position = .62; r.color_ramp.elements[1].color = (.95, .88, .78, 1); T.links.new(c.outputs['Generated'], v.inputs[0]); T.links.new(v.outputs[0], r.inputs[0]); T.links.new(r.outputs[0], b.inputs[0]); b.inputs[1].default_value = .7
+    W = bpy.data.worlds.new('w'); s.world = W; W.use_nodes = True; T = W.node_tree; b = T.nodes['Background']; c = T.nodes.new('ShaderNodeTexCoord'); v = T.nodes.new('ShaderNodeTexNoise'); v.inputs['Scale'].default_value = 2.4; r = T.nodes.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].position = .42; r.color_ramp.elements[0].color = (.03, .032, .04, 1); r.color_ramp.elements[1].position = .62; r.color_ramp.elements[1].color = (.95, .88, .78, 1); T.links.new(c.outputs['Generated'], v.inputs[0]); T.links.new(v.outputs[0], r.inputs[0]); T.links.new(r.outputs[0], b.inputs[0]); b.inputs[1].default_value = 0 if GL else .7
     cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); cam.data.type = 'ORTHO'; cam.data.ortho_scale = scale; cam.location = (cx, cy, 10); s.collection.objects.link(cam); s.camera = cam
-    for d, e, col in (((-.25, .9, .9), 4.6, (1, .93, .82)), ((.3, -.9, .35), 1.3, (.55, .7, 1))):
-        l = bpy.data.lights.new('l', 'SUN'); l.energy = e; l.color = col; l.angle = .12; o = bpy.data.objects.new('l', l); o.rotation_euler = Vector(d).to_track_quat('Z', 'Y').to_euler(); s.collection.objects.link(o)
+    for d, e, col in (((-.15, .85, .75), 5.2, (.8, .9, 1)),) if GL else (((-.25, .9, .9), 4.6, (1, .93, .82)), ((.3, -.9, .35), 1.3, (.55, .7, 1))):
+        l = bpy.data.lights.new('l', 'SUN'); l.energy = e; l.color = col; l.angle = .7 if GL else .12; o = bpy.data.objects.new('l', l); o.rotation_euler = Vector(d).to_track_quat('Z', 'Y').to_euler(); s.collection.objects.link(o)
     return s
 def iron(seed, shift=0):
-    m = bpy.data.materials.new('i'); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; b = next(n for n in N if n.type == 'BSDF_PRINCIPLED'); b.inputs['Metallic'].default_value = .92; c = N.new('ShaderNodeTexCoord')
+    m = bpy.data.materials.new('i'); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; b = next(n for n in N if n.type == 'BSDF_PRINCIPLED'); b.inputs['Metallic'].default_value = 1 if GL else .92; c = N.new('ShaderNodeTexCoord')
     def noise(sc, d=8, rough=.6):
         n = N.new('ShaderNodeTexNoise'); n.noise_dimensions = '4D'; n.inputs['W'].default_value = seed * 7.3; n.inputs['Scale'].default_value = sc; n.inputs['Detail'].default_value = d; n.inputs['Roughness'].default_value = rough; L.new(c.outputs['Object'], n.inputs['Vector']); return n
     a = noise(5); r = N.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].position = .36; r.color_ramp.elements[0].color = (.10, .045, .022, 1); r.color_ramp.elements[1].position = .56; r.color_ramp.elements[1].color = (.46, .44, .42, 1); L.new(a.outputs[0], r.inputs[0]); L.new(r.outputs[0], b.inputs['Base Color'])
@@ -28,7 +29,7 @@ def link(s, x, roll, mat, r=.078):                                          # a 
     a, b = .26, .20; P = [(a + b * math.cos(t), b * math.sin(t), 0) for t in [(-.5 + i / 14) * math.pi for i in range(15)]] + [(-a + b * math.cos(t), b * math.sin(t), 0) for t in [(.5 + i / 14) * math.pi for i in range(15)]]
     return tube(s, P, r, mat, True, Matrix.Translation((x, 0, 0)) @ Matrix.Rotation(roll, 4, 'X'))
 def bez(a, b, c, d, n=22): return [tuple((1 - t) ** 3 * a[k] + 3 * (1 - t) ** 2 * t * b[k] + 3 * (1 - t) * t * t * c[k] + t ** 3 * d[k] for k in range(3)) for t in [i / (n - 1) for i in range(n)]]
-def go(s, n): s.render.filepath = f'{OUT}/{n}.png'; bpy.ops.render.render(write_still=True)
+def go(s, n): s.render.filepath = f"{OUT}/{'g_' if GL else ''}{n}.png"; bpy.ops.render.render(write_still=True)
 for k in range(4):
     s = scene(248, 144, PITCH * 2, PITCH / 2 + PITCH / 2); m = [iron(k * 2 + 2), iron(1)]     # cut through the middle of the edge-on link, which is the same in every tile
     for i in range(-3, 4): link(s, i * PITCH, math.radians(104 if i % 2 == 0 else 14), m[1 if i % 2 == 0 else 0])
