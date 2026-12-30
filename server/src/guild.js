@@ -52,7 +52,7 @@ class Guild {
 
   // hunting feeds the guild: 5% of each kill's base EXP, and now and then a contribution point
   onKills(cid, types, R) { const x = this.mine(cid); if (!x || !types.length) return; const { m, g } = x;
-    for (const t of types) { const T = E.MT[t]; if (!T || T.ani) continue; g.ex += Math.max(1, Math.round((T.exp || 0) * 0.05)); if (R() < 0.25) { m.pt++; m.ct++; } }
+    for (const t of types) { const T = typeof t === 'string' ? E.MT[t] : t; if (!T || T.ani) continue; g.ex += Math.max(1, Math.round((T.exp || 0) * 0.05)); if (R() < 0.25) { m.pt++; m.ct++; } }
     this.lvUp(g); this.saveG(g); this.saveM(m); }
 
   op_gls(d, a, ctx) { const ap = this.q.appOf.get(ctx.cid); return { r: { L: this.list(ctx.srv), gd: this.view(ctx.cid, d), ap: ap ? ap.gid : 0 } }; }

@@ -41,4 +41,4 @@ class OwnShop {
   more() { return Object.keys(this.bk).filter(id => { const B = this.book(id), d = B.o.def; return B.v.base !== d.base || B.v.shop !== d.shop || B.v.shop && B.v.price !== d.price; }).map(id => { const c = this.skc.m[this.bk[id]] || {}; return { key: id, by: c.by || '', at: c.at || 0 }; }); }
   view() { return { rev: this.own.rev, max: PMAX, items: KEYS.map(id => { const it = IT[id], v = this.own.cur('shop', id), d = this.def(id), B = this.book(id); return { id, n: it.n, k: isBook(id) ? 'book' : it.k === 'mat' ? 'mat' : it.st ? 'use' : it.k === 'wpn' ? 'wpn' : it.acc ? 'acc' : 'arm', lv: B ? B.o.lv : it.st && it.k !== 'mat' ? 0 : LV[id] || 0, on: v.on, pr: v.pr, sv: v.sv, d: [d.on, d.pr, d.sv], base: B && B.v.base ? 1 : 0 }; }) }; }
 }
-module.exports = { OwnShop, KEYS, isKey };
+module.exports = { OwnShop, KEYS, isKey, LV };

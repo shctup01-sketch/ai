@@ -4,7 +4,7 @@
 const RG = require('./regen'), E = require('./econ'), { GD, IT, MT, GEARK } = E, { baseOf, perHour } = require('./owndrop'), { cat } = require('./stats'), { keyOf } = require('./tune');
 const CN = ['상', '중', '하'], CSAY = ['상 (가장 자주 나옴)', '중', '하 (드물게 나옴)'], XDROP = GD.XDROP || {}, DPOOL = GD.DPOOL || {}, SURE = 0.15, num = n => n.toLocaleString('en-US'), split = key => { const i = key.lastIndexOf('|'); return [key.slice(0, i), key.slice(i + 1)]; };
 // what one of a kind is worth: gold (the mean of many rolls, always the same ones) and EXP
-const WORTH = new Map(), worth = k => { let w = WORTH.get(k); if (!w) { let s = 0, a = 7; const R = () => (a = a * 16807 % 2147483647) / 2147483647, N = 20000; for (let i = 0; i < N; i++) s += E.goldRoll({ type: k }, MT[k], 0, 1, R)[0]; WORTH.set(k, w = { g: s / N, e: MT[k].exp * (MT[k].tank || 1) }); } return w; };
+const WORTH = new Map(), worth = k => { let w = WORTH.get(k); if (!w || w.T !== MT[k]) { let s = 0, a = 7; const R = () => (a = a * 16807 % 2147483647) / 2147483647, N = 20000; for (let i = 0; i < N; i++) s += E.goldRoll({ type: k }, MT[k], 0, 1, R)[0]; WORTH.set(k, w = { T: MT[k], g: s / N, e: MT[k].exp * (MT[k].tank || 1) }); } return w; };
 // an hour on a ground where the kinds come up with these chances (Map kind → p): gold and EXP
 function hour(P) { let g = 0, e = 0, t = 0; for (const [k, p] of P) { const w = worth(k); g += p * w.g; e += p * w.e; t += p / perHour(MT[k]); } return t > 0 ? { g: g / t, e: e / t } : { g: 0, e: 0 }; }
 

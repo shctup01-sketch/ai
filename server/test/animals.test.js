@@ -6,9 +6,9 @@ const KIND = { rat: 'm_bone', gull: 'm_bone', hare: 'm_hide', sheep: 'm_hide', f
 const rnd = sd => () => (sd = (sd * 16807) % 2147483647) / 2147483647, P = (x, z, o) => Object.assign({ cid: 'a', id: 1, x: x * 100, z: z * 100, fillT: 0, def: {} }, o);
 const field = (o = {}) => { const K = { t: 1e9 }, W = new Wild(o.T || ground(), { now: () => K.t * 1000, R: rnd(o.sd || 7), salt: 's', town: o.town, ticket: (c, k) => (K.k = k) }); W.scan = () => {}; return { K, W, put: (type, x, z) => W.spawn({ x, z, type, ready: 0, mob: null, k: 'f1' }, null), run: (s, ps, f) => { const out = []; for (let i = 0; i < s * 20; i++) { K.t += 0.05; out.push(...W.tick(0.05, ps)); if (f) f(); } return out; } }; };
 
-test('the nine animals: marked, EXP 1, no 루엔, one material line, and everything else in the game stays a monster', () => {
+test('the nine animals: marked, no EXP, no 루엔, one material line, and everything else in the game stays a monster', () => {
   assert.deepEqual(Object.keys(MT).filter(k => MT[k].ani).sort(), Object.keys(KIND).sort());
-  for (const k in KIND) { const T = MT[k]; assert.deepEqual([T.exp, T.gold, T.gc, T.aggro, T.ag0, T.tank], [1, 0, 0, 0, 0, 0], k); assert.ok(T.hp <= 12, k); assert.deepEqual(GD.DROP[k][2], [[KIND[k], KIND[k] === 'm_shard' ? 0.04 : 0.15, 1, 1]], k); }
+  for (const k in KIND) { const T = MT[k]; assert.deepEqual([T.exp, T.gold, T.gc, T.aggro, T.ag0, T.tank], [0, 0, 0, 0, 0, 0], k); assert.ok(T.hp <= 12, k); assert.deepEqual(GD.DROP[k][2], [[KIND[k], KIND[k] === 'm_shard' ? 0.04 : 0.15, 1, 1]], k); }
 });
 
 test('what they leave: the material alone, about as often as the table says, no money, even where compass parts fall and with every bonus', () => {

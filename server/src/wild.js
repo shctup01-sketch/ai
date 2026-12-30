@@ -48,7 +48,7 @@ class Wild {
        start with every boss already standing there; once that hour has come it stays until killed, restarts or not */
     const back = type => { const t = (this.bossT && this.bossT.get(type)) || this.openT; return t ? bossAt(type, t, 1, this.salt) / 1000 : 0; };
     if (S2.boss && MT.boss) this.fixed.push({ x: S2.boss[0], z: S2.boss[1], type: 'boss', ready: back('boss'), mob: null, k: 'tboss', boss: 1, jit: 1 });
-    for (const [type, x, z] of T.world.bosses || GD.BOSS_AT || []) /* world.json "bosses": those that stand in this world */ if (MT[type] && !(T.lockLv > 0 && MT[type].lv >= T.lockLv)) this.fixed.push({ x, z, type, ready: back(type), mob: null, k: 'boss:' + type, boss: 1 });
+    for (const [type, x, z] of T.world.bosses || GD.BOSS_AT || []) /* world.json "bosses": those that stand in this world */ if (MT[type] && !(T.lockLv > 0 && (MT[type].lv0 || MT[type].lv) >= T.lockLv)) this.fixed.push({ x, z, type, ready: back(type), mob: null, k: 'boss:' + type, boss: 1 });
   }
   // ---- spawn sites (sfCell + sfRoom): up to 20 per 16 m cell, as many as the zone's density and the ground's richness ask
   room(x, z) { const T = this.T; if (T.blocked(x, z, 0.55)) return false; const N = 33, H = 16, ok = new Int8Array(N * N), q = [H * N + H]; ok[H * N + H] = 1; let n = 0;
@@ -200,12 +200,12 @@ class Wild {
     if (m.raid && best) {   /* a boss: everyone who did a fair part (a quarter of one's share among the recommended number) gets the kill's EXP; the spoils fall on the ground once, and the one who hurt it most (with their guild) may take them first (ops.js) */
       let tot = 0; for (const v of m.by.values()) tot += v; const need = tot / (m.raid.n * 4), kid = m.id + ':' + Math.round(this.now());
       const part = new Map(m.by); if (m.hl) for (const [cid, h] of m.hl) part.set(cid, (part.get(cid) || 0) + h.v);   /* a healer's share: what they healed beside what they struck */
-      for (const [cid, v] of part) if (v >= need && v > 0) this.ticket(cid, { t: m.type, e: 0, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id, rd: 1, kid, top: best }); return; }
-    if (best) this.ticket(best, { t: m.type, e: m.el ? 1 : 0, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id });
+      for (const [cid, v] of part) if (v >= need && v > 0) this.ticket(cid, { t: m.type, e: 0, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id, rd: 1, kid, top: best, T: m.T }); return; }
+    if (best) this.ticket(best, { t: m.type, e: m.el ? 1 : 0, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id, T: m.T });
   }
   // the grounds of the first levels lie beside those of high ones. A monster does not set on somebody who stands on ground low for it (by the ground, not by the person's level), wherever it is itself,
   // and lets go of one who goes there, unless that one, their party or their summons have struck it (by) or the knight's taunt holds it. Whoever strikes it is answered as ever. Not for a 우두머리, nor in a dungeon
-  low(m, x, z) { if (m.raid || m.T.boss || m.T.dragon) return false; const Z = this.T.zoneAt(x, z); return !!Z && Z.k === 0 && Z.hi > 0 && m.lv - Z.hi > LOWG; }
+  low(m, x, z) { if (m.raid || m.T.boss || m.T.dragon) return false; const Z = this.T.zoneAt(x, z); return !!Z && Z.k === 0 && Z.hi > 0 && (m.T.lv0 || m.lv) - Z.hi > LOWG; }   /* lv0: the level it shipped with, when the owner gave it another */
   struckBy(m, q) { const hit = c => !(m.tz && m.tz.has(c)); if (m.by.has(q.cid) && hit(q.cid)) return true; if (!this.side || !m.by.size) return false; const s = this.side(q.cid); for (const c of m.by.keys()) if (hit(c) && this.side(c) === s) return true; return false; }
   letGo(m, Q, now) { const o = Q.pet ? Q.own : Q; return this.low(m, Q.x / 100, Q.z / 100) && !(m.tnU > now && m.tnP === o) && !this.struckBy(m, o); }
   // a pet target counts while its owner is here and still has it out; when it goes, the monster turns on the owner
@@ -237,7 +237,7 @@ class Wild {
     for (let j = Math.max(0, j0 - n); j <= Math.min(A.N - 1, j0 + n); j += step) for (let i = Math.max(0, i0 - n); i <= Math.min(A.N - 1, i0 + n); i += step) { if (!is(A.c[j * A.N + i])) continue; const X = A.x0 + (i + 0.5) / 2, Z = A.z0 + (j + 0.5) / 2, d = Math.hypot(X - x, Z - z); if (d <= bd && (!ok || ok(X, Z))) { bd = d; b = [X, Z]; } } return b; }
   // from where a boss could strike somebody: beside them, or - one that shoots - from as far as it shoots with nothing between. null: from nowhere
   spot(m, p) { const x = p.x / 100, z = p.z / 100, A = this.lair(m), T = this.T, b = this.spotBy(A, x, z, 0.8 + m.r, 1, null, Math.hypot(x - m.home[0], z - m.home[1]) > m.far); if (b || !m.T.rng || !T.sight) return b;
-    const k = Math.floor(x * 2) + ',' + Math.floor(z * 2); let s = A.see.get(k); if (s === undefined) { if (A.see.size > 2000) A.see.clear(); A.see.set(k, s = this.spotBy(A, x, z, 6.5, 2, (X, Z) => T.sight(X, Z, x, z))); } return s; }
+    const far = Math.min(12, m.T.rg || 7) - 0.5, k = Math.floor(x * 2) + ',' + Math.floor(z * 2) + ',' + far; let s = A.see.get(k); if (s === undefined) { if (A.see.size > 2000) A.see.clear(); A.see.set(k, s = this.spotBy(A, x, z, far, 2, (X, Z) => T.sight(X, Z, x, z))); } return s; }
   // can a boss get at somebody? Whoever stands where it cannot - on a ledge, behind a wall with no way round, over the water - cannot hurt it either, nor does it strike them.
   // Only that: whoever stands on ground joined to the boss's own can always be got at, however far off they shoot from. In doubt, yes. Other monsters: always yes
   canHit(m, p) { if (!m.far || !Number.isFinite(p.x) || !Number.isFinite(p.z)) return true; const A = this.lair(m), x = p.x / 100, z = p.z / 100, H = A.N / 2; if (x < A.x0 || z < A.z0 || x >= A.x0 + H || z >= A.z0 + H || this.spot(m, p)) return true;
@@ -287,20 +287,20 @@ class Wild {
         else if (!m.hitDone && m.aT * 1000 >= at[0]) { m.hitDone = 1; const d = Q ? Math.hypot(qx - m.x, qz - m.z) : 1e9;
           if (m.av === 'tail') { for (const q of ps) if (!q.dead && Math.hypot(q.x / 100 - m.x, q.z / 100 - m.z) < 5.2 && this.canHit(m, q)) out.push([q, m, this.roll(m, q, 1.35), 'drag']); }
           else if (m.av === 'skill') { }
-          else if (Q && Q.pet) { if (d < (Tt.rng ? 9 : 1.5 + m.r + 0.3)) out.push([Q, m, this.petBite(m), Tt.rng === 1 ? 'arrow' : Tt.rng === 2 ? 'fire' : 'melee']); }
+          else if (Q && Q.pet) { if (d < (Tt.rng ? (Tt.rg || 7) + 2 : (Tt.rg || 1.5) + m.r + 0.3)) out.push([Q, m, this.petBite(m), Tt.rng === 1 ? 'arrow' : Tt.rng === 2 ? 'fire' : 'melee']); }
           else if (Q && Tt.dragon) { if (d < 2.2 + m.r + 0.3) { const v = this.bite(m, Q); out.push([Q, m, v ? this.roll(m, Q, m.av === 'claw' ? 1.15 : 1) : 0, 'drag']); } }
-          else if (Q) { const rg = Tt.rng ? 7 : 0;
-            if (rg ? d < rg + 2 : d < 1.5 + m.r + 0.3) { const k = this.debuff(m, Q, now); if (k) out.push([Q, m, 0, 'db:' + k]); out.push([Q, m, Tt.rng === 2 ? this.spell(m, Q) : this.bite(m, Q), Tt.rng === 1 ? 'arrow' : Tt.rng === 2 ? 'fire' : 'melee']); } } }
+          else if (Q) { const rg = Tt.rng ? Tt.rg || 7 : 0;
+            if (rg ? d < rg + 2 : d < (Tt.rg || 1.5) + m.r + 0.3) { const k = this.debuff(m, Q, now); if (k) out.push([Q, m, 0, 'db:' + k]); out.push([Q, m, Tt.rng === 2 ? this.spell(m, Q) : this.bite(m, Q), Tt.rng === 1 ? 'arrow' : Tt.rng === 2 ? 'fire' : 'melee']); } } }
         if (m.aT * 1000 >= at[1]) { m.a = A.idle; m.aT = 0; m.av = null; m.mv++; if (m.tnW) { const q = m.tnP; if (m.tnU > now && !q.dead && !q.safe && this.pset.has(q) && this.gets(m, q)) this.turn(m, q); m.tnW = 0; } }
         continue; }
       if (m.stun > 0) continue;
       if (m.st === 'flee') this.flee(m, now);
       let sp = 0, vx = 0, vz = 0, lim = 1e9;   /* lim: no farther than where it is going, however long the step */
-      if (m.st === 'chase' && Q) { const dx = qx - m.x, dz = qz - m.z, rg = Tt.rng ? 7 : 0;
+      if (m.st === 'chase' && Q) { const dx = qx - m.x, dz = qz - m.z, rg = Tt.rng ? Tt.rg || 7 : 0, rm = Tt.rng ? 1.5 : Tt.rg || 1.5;
         // the dragon breathes from 5-12 m when the way is open instead of coming in (dragonFar)
         if (Tt.dragon && m.roared && now >= (m.bcd || 0) && dP >= 5 && dP <= 12 && !Q.pet && T.clearLine(m.x, m.z, qx, qz)) { m.d = dirOf(dx, dz); this.breath(m, now, dP); m.a = A.atk; m.aT = 0; m.hitDone = 0; m.mv++; }
-        else if (rg ? dP > rg || !(m.raid ? T.sight(m.x, m.z, qx, qz) : T.clearLine(m.x, m.z, qx, qz)) : dP > 0.9 + m.r + 0.3) { vx = dx / dP; vz = dz / dP; sp = Tt.pace; if (m.seek && dP <= 10) m.seek = 0; }
-        else { const nd = dirOf(dx, dz); if (nd !== m.d) { m.d = nd; m.mv++; } if (m.cool <= 0) { m.a = A.atk; m.aT = 0; m.hitDone = 0; m.av = null; m.cool = (1.7 + this.R() * 0.5) * (m.chill > 0 ? 5 : 1); if (Tt.dragon) this.dpick(m, now, dP); m.mv++; } } }
+        else if (rg ? dP > rg || !(m.raid ? T.sight(m.x, m.z, qx, qz) : T.clearLine(m.x, m.z, qx, qz)) : dP > rm - 0.6 + m.r + 0.3) { vx = dx / dP; vz = dz / dP; sp = Tt.pace; if (m.seek && dP <= 10) m.seek = 0; }
+        else { const nd = dirOf(dx, dz); if (nd !== m.d) { m.d = nd; m.mv++; } if (m.cool <= 0) { m.a = A.atk; m.aT = 0; m.hitDone = 0; m.av = null; m.cool = (1.7 + this.R() * 0.5) * (Tt.cdm || 1) * (m.chill > 0 ? 5 : 1); if (Tt.dragon) this.dpick(m, now, dP); m.mv++; } } }
       else if (m.st === 'home') { const dx = m.home[0] - m.x, dz = m.home[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.5) m.st = 'idle'; else { vx = dx / d; vz = dz / d; sp = Tt.pace; lim = d; } }
       else if (m.st === 'flee') { if (m.wt) { const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.35) m.wt = null; else { vx = dx / d; vz = dz / d; sp = Tt.pace; lim = d; } } }
       else if (m.st === 'wander') { const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.35) { m.st = 'idle'; m.wait = 2 + this.R() * 4; } else { vx = dx / d; vz = dz / d; sp = Tt.cw || Tt.pace * (Tt.ani ? ANI.calm : 1); lim = d; } }
@@ -329,7 +329,7 @@ class Wild {
   // is this one (of near) shown to a player? had: they have it already - then a little farther, so that nothing comes and goes at the edge
   shown(p, m, had) { const x = Math.abs(m.x - p.x / 100), z = Math.abs(m.z - p.z / 100); return m.T.ani ? had ? x < SF.AX + 4 && z < SF.AZ + 4 : x < SF.AX && z < SF.AZ : had || m.T.boss || x < SF.X && z < SF.Z; }
   // the monsters a player is shown, as rows: [id, type, x cm, z cm, dir, anim, hp, max, flags (1 elite, 2 comes in seeking, 4 frozen stiff, 8 after somebody, from 16 on: LK)]
-  row(m) { return [m.id, m.type, Math.round(m.x * 100), Math.round(m.z * 100), m.d, this.code(m), Math.ceil(m.hp), m.max, (m.el ? 1 : 0) | (m.seek ? 2 : 0) | (m.chill > 0 ? 4 : 0) | (m.st === 'chase' ? 8 : 0) | (m.lk | 0) << 4]; }
+  row(m) { return [m.id, m.type, Math.round(m.x * 100), Math.round(m.z * 100), m.d, this.code(m), Math.ceil(m.hp), m.max, (m.el ? 1 : 0) | (m.seek ? 2 : 0) | (m.chill > 0 ? 4 : 0) | (m.st === 'chase' ? 8 : 0) | (m.lk | 0) << 4].concat(m.T !== MT[m.type] && (m.T.lv !== MT[m.type].lv || m.T.ac !== MT[m.type].ac || m.T.mr !== MT[m.type].mr) ? [[m.T.lv, m.T.ac, m.T.mr]] : []); }   /* the last: one born before the owner changed its kind keeps its numbers */
   near(p) { const px = p.x / 100, pz = p.z / 100, L = [], C = 32; let g = this.mg;
     if (!g) { g = this.mg = new Map(); for (const m of this.mobs.values()) { const k = Math.floor(m.x / C) * 65536 + Math.floor(m.z / C); let c = g.get(k); if (!c) g.set(k, c = []); c.push(m); } }   /* built once a tick, used by every player */
     const i0 = Math.floor((px - SF.FX) / C), i1 = Math.floor((px + SF.FX) / C), j0 = Math.floor((pz - SF.FZ) / C), j1 = Math.floor((pz + SF.FZ) / C);
