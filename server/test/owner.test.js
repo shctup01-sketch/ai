@@ -148,3 +148,8 @@ test('a skill book of a given skill is not handed out; one with an automatic pla
   const wk = { p: () => -1, got: null, mul: null, ev: null, bk: (i, b) => t.skc.chance(i, b), auto: () => bk }, got = () => E.loot({ type, lv: 1 }, { lv: 1, ch: 'archer_m' }, 1, () => 0.999, wk)[0].some(x => x[0] === bk); assert.equal(got(), true); t.own.set('drop', [{ key: type + '|' + bk, v: { one: 0 } }], 'o'); assert.equal(got(), false); assert.equal(line(t, type, bk)[1], 0);
   t.own.resetAll(['drop'], 'o'); t.skc.reset(key, 'o'); assert.equal(snap(), FIRST);
 });
+
+test('a boss that stands in no world yet is named nowhere in the control room; once it stands there it is', () => {
+  const t = boot(), W = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../../rpg/world/world.json'), 'utf8')), N = MT.boss_mantipus.name, K = t.own.K, see = w => { K.drop.world = K.mob.world = () => w; return [K.drop.view(), K.mob.view(), t.skc.list ? t.skc.list() : t.skc.view()].map(v => JSON.stringify(v).includes(N)); };
+  assert.deepEqual(see(W), [false, false, false]); assert.deepEqual(see({ ...W, bosses: [['boss_mantipus', 0, 0]] }), [true, true, false]); assert.ok(K.drop.view().mobs.length > 100);
+});
