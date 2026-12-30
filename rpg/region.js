@@ -12,7 +12,7 @@
     const zo = W.zones.length, fo = (W.floors || (W.floors = [])).length, H = { zo, nm: null }; (W.reg || (W.reg = {}))[key] = H;
     for (const z of R.zones) { const q = Object.assign({}, z), m = live(R, z.m); if (z.m) { q.m = m; q.at = z.at; q.rk = z.rk.map(L => { const l = live(R, L); return l.length ? l : m; }); } W.zones.push(q); }
     W.floors.push(...R.floors); for (const k in R.blocks) { const b = R.blocks[k].slice(); b[2] = Object.assign({}, b[2], { fl: b[2].fl.map(i => i + fo), reg: key }); W.blocks[k] = b; }
-    W.portals = W.portals.concat(R.portals); W.calm = (W.calm || []).concat(R.calm); W.nomark = (W.nomark || []).concat(R.nomark || []); W.far = (W.far || []).concat(R.far || []); const B = live(R, R.bosses.filter(Boolean).map(b => b[0])); if (W.bosses) W.bosses = W.bosses.concat(R.bosses.filter(b => b && B.includes(b[0])));
+    W.portals = W.portals.concat(R.portals); W.calm = (W.calm || []).concat(R.calm); W.nomark = (W.nomark || []).concat(R.nomark || []); W.far = (W.far || []).concat(R.far || []); if (P && R.see) W.see = (W.see || []).concat(R.see); const B = live(R, R.bosses.filter(Boolean).map(b => b[0])); if (W.bosses) W.bosses = W.bosses.concat(R.bosses.filter(b => b && B.includes(b[0])));
     if (P) { Object.assign(P.props, R.props); if (P.ph) for (const i in R.ph) P.ph[i] = R.ph[i]; const at = new Map(Object.keys(P.props).map((n, i) => [n, i])); H.nm = R.names.map(n => at.has(n) ? at.get(n) : -1); }
     return H; }
   // the numbers of its monsters go over those of the game. A kind keeps everything the region does not name: what it drops, its size, its voice. rgn: who is 상 · 중 · 하 on its grounds
