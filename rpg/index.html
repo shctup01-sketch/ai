@@ -3339,8 +3339,7 @@ function mobHalf(id, r, dir) { const J = MOB[id], o = MIM[id]; if (!HALF || !UI.
   if (halfB > (late ? HALFMAX * 2 / 3 : HALFMAX)) return null; L[k] = null; halfN++; if (o.use) o.use[k] = clock;
   const ah = AHEAD; AHEAD = 1; const fw = blobOf(J.dir + r + (J.split ? '_' + dir : '') + 'b.webp'); AHEAD = ah;   /* only smoother steps: after what has to be there */
   fw.then(b => createImageBitmap(b)).then(bm => { halfN--; if (MIM[id] !== o || L[k] !== null) { bm.close(); return; } L[k] = bm; halfB += bm.width * bm.height * 4; }).catch(() => { halfN--; setTimeout(() => { if (L[k] === null) delete L[k]; }, 5000); }); return null; }
-/* a phone keeps the sheets of monsters at 0.85 of their size: a quarter less memory, and on its small screen hardly to be told apart. mx, my: how much smaller, mh: how high the sheet was made (drawMob0 reckons with that) */
-const mobPic = b => UI.pc ? createImageBitmap(b) : createImageBitmap(b).then(a => { const w = Math.round(a.width * 0.85), h = Math.round(a.height * 0.85); return createImageBitmap(a, { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' }).then(c => { c.mx = w / a.width; c.my = h / a.height; c.mh = a.height; a.close(); return c; }, () => a); });
+const mobPic = b => createImageBitmap(b);
 let mobNT = 0;
 function sweepMob() { if (clock - mobNT > 0.6 || clock < mobNT) { mobNT = clock; const W = [P]; for (const o of others) if (Math.abs(o.x - P.x) < 50 && Math.abs(o.z - P.z) < 50) W.push(o);
     for (const m of mobs) if (m.kind === 'wolf' && Math.abs(m.x - P.x) < 60 && Math.abs(m.z - P.z) < 60) for (const w of W) { const dx = m.x - w.x, dz = m.z - w.z; if (dx * dx + dz * dz < (UI.pc ? 225 : 144) || m === P.target) { mobSh((MT[m.type] || MT.grey).spr); break; } } }
@@ -3365,7 +3364,8 @@ function drawMob0(m, a) { const T = MT[m.type] || MT.grey, J = MOB[T.spr]; if (!
   let sw = C, sh = C, sxx = fc * C, syy = m.dir * C, dx = X, dy = Y, dw = D, dh = D; if (q) { const i = m.dir * 5, u = D / C; sw = q[i + 2]; sh = q[i + 3]; sxx = fc * sw; syy = J.split ? 0 : q[i + 4]; dx = X + Math.round(q[i] * u * K) / K; dy = Y + Math.round(q[i + 1] * u * K) / K; dw = sw * u; dh = sh * u; }
   if (im.mx) { sxx *= im.mx; syy *= im.my; sw = Math.max(1, Math.floor(sw * im.mx)); sh = Math.max(1, Math.floor(sh * im.my)); }
   if (J.split) m.ld = [im, sxx, syy, sw, sh, dx - X, dy - Y, dw, dh];
-  if (m.dead && T.dragon) { dragonDeathDraw(m, im, sxx, syy, sw, sh, dx, dy, dw, dh); return R; }
+  R.b = [dx - 3, dx + dw + 3, dy - 3, dy + dh + 3];   /* what the picture really fills: only what stands before that is drawn over it again */
+  if (m.dead && T.dragon) { R.b = null; dragonDeathDraw(m, im, sxx, syy, sw, sh, dx, dy, dw, dh); return R; }
   /* the mouse resting on a monster: a red-gold outline around it (its name shows with it, see drawFx) */
   m.bl = [im, sxx, syy, sw, sh, dx, dy, dw, dh, sx(m.x), sy(m.z)];
   if (!m.dead && m.kind === 'wolf' && mobHover() === m) hovOutline(im, sxx, syy, sw, sh, dx, dy, dw, dh, [255, 176, 120]);
@@ -4906,7 +4906,7 @@ function wBuild(b, ms) { const T0 = performance.now(); const ox = b.bi * WB, oz 
     if (p.sh) { const h = p.sh; put(b.gb, -1e9, [1000 + h[0], h[1], h[2], h[3], h[4], X + h[5] * f / WK, Y + h[6] * f / WK, WK / 2 / f], null, 1); }
     if (p.anP && p.anP.length > 1) { const it = put(b.bins, z, ss, null, 0); it.an = p.anP.map(q => [1000 + q.s[0], q.s[1], q.s[2], q.s[3], q.s[4], X + q.s[5] * f / WK, Y + q.s[6] * f / WK, WK / f]); it.ph = ((o[k + 1] * 7 + o[k + 2] * 13) & 1023) / 1024 * it.an.length; it.ant = p.ant || 170; }   /* ant: ms a frame */
     else if (p.gl) put(b.gb, z, ss, null, 0);   /* gl: a piece of the ground itself (a road, a shore, a large picture): under the shadows */
-    else if (p.flat || p.c === 'floor' || (p.c === 'deco' && p.t < 1.3)) put(b.gb, z, ss, null, 2); else { const st = wStrips(p); let fd = null; if (p.fd) fd = fdPut(st, (r) => put(b.bins, r ? z + r[2] * f : z, ss, r, 0), p.fd); if (p.gw) gwPut(b, p.gw, z, X, Y, WK, ss, fd); if (p.sl) slPut(b, p.sl, z, X, Y, WK); if (p.fd) ; else if (st) for (const r of st) put(b.bins, z + r[2] * f, ss, r, 0); else put(b.bins, z, ss, null, 0); } }
+    else if (p.flat || p.c === 'floor' || (p.c === 'deco' && p.t < 1.3)) put(b.gb, z, ss, null, 2); else { const st = wStrips(p); let fd = null; if (p.fd) fd = fdPut(st, (r) => put(b.bins, r ? z + r[2] * f : z, ss, r, 0), p.fd); if (p.gw) gwPut(b, p.gw, z, X, Y, WK, ss, fd); if (p.sl) slPut(b, p.sl, z, X, Y, WK); if (p.fd) ; else if (st) for (const r of st) put(b.bins, z + r[2] * f, ss, r, 0); else { const it = put(b.bins, z, ss, null, 0); if (p.c === 'bush' && p.t < 1.7) it.lo = 1; /* a tuft of grass: a shadow falls on it, not under it */ } } }
   b.o = null; return true; }
 /* ---- footsteps: what lies under a foot. A floor says it (world.json "floors": foot), and so does a piece laid on the ground (props.json: fs - "foot" there is where a thing blocks the way):
    grass, dry, dirt, mud, leaves, gravel, stone, wood, sand, water. Read from the top down, a bridge first, then roads and paving, then the floors one over the other, each hiding as much of what is under it
@@ -5022,7 +5022,7 @@ function* flGround(x, b, ci, cj, rx0, ry0, rx1, ry1, e) { const S2 = CS + PAD * 
     /* what lies here at all: a floor with nothing in this piece is passed over, and nothing is worked out under one that covers all of it */
     const vy = w => cl((w / PPM - TOP) / SP - b.bj * WB), v0 = Math.floor(vy(Math.max(ry0 - e - D / K, (D / 2 - PAD + cj * CS) / K))), v1 = Math.min(256, Math.floor(vy(Math.min(ry1 + e + D / K, ((N - 0.5) * D - PAD + cj * CS) / K))) + 1), LO = [], HI = []; let n0 = 1;
     for (let n = fl.length - 1; n > 0; n--) { let lo = 255, hi = 0; if (a1 >= 0) for (let j = v0; j <= v1; j++) for (let k = (j * 257 + U[a0]) * 4 + flAt(n), z = (j * 257 + U[a1] + 1) * 4 + flAt(n); k <= z; k += 4) { const a = X[k]; if (a < lo) lo = a; if (a > hi) hi = a; } LO[n] = lo; HI[n] = hi; if (hi && lo === 255) { base = n; n0 = n + 1; break; } }
-    for (let n = n0; n < fl.length; n++) { if (!HI[n]) continue; const F = WORLD.floors[fl[n]], H = F.h, hw = F.m[0] * PPM, hh = F.m[1] * PPM * SP, ox = F.o ? F.o[0] / F.m[0] : 0, oy = F.o ? F.o[1] / F.m[1] : 0, thin = F.v, A = new Uint32Array(N * N), HX = new Int32Array(N); let any = 0, all = 255, j0 = N, j1 = 0, i0 = N, i1 = 0; for (let i = 0; i < N; i++) { const q = WX[i] / hw - ox; HX[i] = Math.min(FHW - 1, (q - Math.floor(q)) * FHW | 0); }
+    for (let n = n0; n < fl.length; n++) { if (!HI[n] || HI[n] < 48 && !WORLD.floors[fl[n]].v) continue; /* so thin that no point of it shows (FLUT gives 0 below a fifth) */ const F = WORLD.floors[fl[n]], H = F.h, hw = F.m[0] * PPM, hh = F.m[1] * PPM * SP, ox = F.o ? F.o[0] / F.m[0] : 0, oy = F.o ? F.o[1] / F.m[1] : 0, thin = F.v, A = new Uint32Array(N * N), HX = new Int32Array(N); let any = 0, all = 255, j0 = N, j1 = 0, i0 = N, i1 = 0; for (let i = 0; i < N; i++) { const q = WX[i] / hw - ox; HX[i] = Math.min(FHW - 1, (q - Math.floor(q)) * FHW | 0); }
       for (let j = 0; j < N; j++) { const wy = ((j + 0.5) * D - PAD + cj * CS) / K; if (wy < ry0 - e - D / K || wy > ry1 + e + D / K) continue; const v = cl((wy / PPM - TOP) / SP - b.bj * WB), v0 = Math.min(255, v | 0), fv = v - v0, q = wy / hh - oy, hy = Math.min(FHH - 1, (q - Math.floor(q)) * FHH | 0) * FHW, r0 = v0 * 257 * 4 + flAt(n), r1 = r0 + 1028, was = any; any = 0;
         for (let i = a0; i <= a1; i++) { const u = U[i] * 4, f = FU[i], p = X[r0 + u], s = X[r1 + u], w = p + (X[r0 + u + 4] - p) * f, w2 = s + (X[r1 + u + 4] - s) * f, n8 = (w + (w2 - w) * fv + 0.5) | 0, a = thin ? n8 : FLUT[n8 * 256 + H[hy + HX[i]]]; any |= a; all &= a; if (a) { if (i < i0) i0 = i; if (i >= i1) i1 = i + 1; } A[j * N + i] = a << 24; } if (any) { j0 = Math.min(j0, j); j1 = j + 1; } any |= was; }
       if (all === 255 && any) { base = n; M.length = 0; } else if (any) M.push(n, A, j0, j1, i0, i1); yield; } }
@@ -5586,13 +5586,13 @@ function draw() {
       else { const a = m.dead ? (MT[m.type] && MT[m.type].dragon ? +(m.deadT < DDT.end) : Math.max(0, Math.min(1, (4 - m.deadT) / 1.5))) : 1 - (m.spawnT || 0); if (a <= 0) continue; if (m.elite && !m.dead) { const X = sx(m.x), Y = sy(m.z, 0), rr = 0.62 * m.sc * PPM * (1 + Math.sin(clock * 4 + m.home[0]) * 0.06); g.save(); g.globalAlpha = 0.55 * a; g.strokeStyle = '#ffc94a'; g.lineWidth = 2; g.beginPath(); g.ellipse(X, Y, rr, rr * SP, 0, 0, 6.283); g.stroke(); g.restore(); } if (m.sum) drawFxBack(kx, ky, m); R = drawMob(m, a); } }
     // every static run in front of this one, drawn again over it, clipped to its rect (snapped to device pixels so the clip edge stays hard)
     if (R[1] < cam.x || R[0] > cam.x + VW || R[3] < cam.y || R[2] > cam.y + VH) continue;
-    const o1 = it.o; let O;
+    const o1 = it.o, B = it.m && R.b || R; let O;
     if (o1) {   /* another player who stands still: what lies over them is looked for again only every sixteenth frame, and after a third of a second drawn as one picture (a crowd at rest in the village was hundreds of single pieces a frame) */
       if (o1.cx !== o1.x || o1.cz !== o1.z || o1.ck !== K || o1.cs !== ARR || o1.ci !== INSIDE) { o1.cx = o1.x; o1.cz = o1.z; o1.ck = K; o1.cs = ARR; o1.ci = INSIDE; o1.cO = null; pcovOff(o1); }
       if (!o1.cO || !((fno + o1.id) & 15)) { const n = coverRuns(query(R[0], R[1], R[2], R[3], it.z, 1), R), w = o1.cO; if (w && (n.length !== w.length || !n.every((v, i) => v === w[i]))) pcovOff(o1); o1.cO = n; }
       O = o1.cO; if (!O.length) continue; if (pcovDraw(o1, O, R)) continue; }
-    else { O = query(R[0], R[1], R[2], R[3], it.z, 1); if (!O.length) continue; }
-    const ca = Math.floor(R[0] * K), cb = Math.floor(R[2] * K), cw = Math.ceil(R[1] * K) - ca, ch = Math.ceil(R[3] * K) - cb, ent = it.n || it.m || it.dc || (it.me ? P : null); let cc = null;
+    else { O = query(B[0], B[1], B[2], B[3], it.z, 1); if (it.cs || it.ring) { let n = 0; for (const o of O) if (!o.lo) O[n++] = o; O.length = n; } if (!O.length) continue; }
+    const ca = Math.floor(B[0] * K), cb = Math.floor(B[2] * K), cw = Math.ceil(B[1] * K) - ca, ch = Math.ceil(B[3] * K) - cb, ent = it.n || it.m || it.dc || (it.me ? P : null); let cc = null;
     // a villager at his stall, a monster at rest, the hero swinging on the spot: the same cover every frame
     // the cover snapshot is taken over the rect padded by a third on each side and keyed by the exact list of statics in front (O), so a monster
     // walking a few steps keeps using it (one image blit, no save/clip/redraw per static per frame); it is rebuilt when it leaves the padded area or O changes
@@ -5601,7 +5601,7 @@ function draw() {
       /* only something that has kept the same cover for a third of a second gets a snapshot: one made for a walker is thrown away a few steps later, and in a walled dungeon full of chasing monsters that was a new texture every frame */ if (!cc.im && ++cc.n >= (it.dc ? 2 : 20) && covN > 0 && cc.w * cc.h < 1.5e6) { covN--; let ok = true; const Rp = [cc.a / K, (cc.a + cc.w) / K, cc.b / K, (cc.b + cc.h) / K]; const im = snap(cc.w, cc.h, x => { x.imageSmoothingEnabled = false; const F = { k: K, x: -cc.a, y: -cc.b }; for (const o of O) if (!drawSpR(o, Rp, x, F)) ok = false; }); if (ok) cc.im = im; else { shut(im); cc.n = 0; } } }
     const cim = cc && cc.im; if (cim) { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cim, ca - cc.a, cb - cc.b, cw, ch, ca + T0x, cb + T0y, cw, ch); g.setTransform(K, 0, 0, K, T0x, T0y); } else { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(ca + T0x, cb + T0y, cw, ch); g.clip(); }
     const gm = it.m && !it.m.dead && it.m.kind === 'wolf' && GM2.length < 16 ? it.m : null, w4 = (R[1] - R[0]) * 0.3, mx0 = R[0] + w4, mx1 = R[1] - w4, my0 = R[2] + (R[3] - R[2]) * 0.45, my1 = R[3] - (R[3] - R[2]) * 0.2; let mc = false;
-    for (const o of O) { if (!cim) drawSpR(o, R, g, FG); if (it.me && o.x1 > hx0 && o.x0 < hx1 && o.y1 > hy0 && o.y0 < hy1 && occl(o, hx0, hx1, hy0, hy1)) HO.push(o); if (gm && !mc && o.x1 > mx0 && o.x0 < mx1 && o.y1 > my0 && o.y0 < my1 && occl(o, mx0, mx1, my0, my1)) { mc = true; GM2.push([gm, O]); } }
+    for (const o of O) { if (!cim) drawSpR(o, B, g, FG); if (it.me && o.x1 > hx0 && o.x0 < hx1 && o.y1 > hy0 && o.y0 < hy1 && occl(o, hx0, hx1, hy0, hy1)) HO.push(o); if (gm && !mc && o.x1 > mx0 && o.x0 < mx1 && o.y1 > my0 && o.y0 < my1 && occl(o, mx0, mx1, my0, my1)) { mc = true; GM2.push([gm, O]); } }
     if (!cim) g.restore();
   }
   for (const q of GM2) mobSil(q[0], q[1]);
