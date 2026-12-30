@@ -9,6 +9,8 @@
 //     apply(map)           정한 값 모두를 게임의 표에 얹는다 (늘 처음 값에서 시작한다)
 //     say(key, v)          기록에 적을 한 줄
 //     pub()                게임 화면에 보낼 것
+//     up(key, v, def)      (있으면) 예전 꼴로 저장된 줄을 지금 꼴로 고친다
+//     parts(key)           (있으면) 한 줄이 여러 줄로 나뉘었으면 새 key들, 아니면 null
 //     ext(key, v, by)      (있으면) 다른 곳이 맡은 값은 거기에 넣고, 여기에 남길 것만 돌려준다 (null: 남길 것 없음)
 // 바꾼 것만 저장한다. 바로 적용되고, 다시 켜도 남고, 한 번에 한 줄씩 audit에 남는다. 정한 뒤에 게임의 처음 값이 달라지면 정한 값이 앞서고, 화면에 알린다(moved).
 const { randomInt } = require('crypto');
@@ -20,8 +22,11 @@ class Owner {
     if (db && db.d) { const d = this.d = db.d; d.exec('CREATE TABLE IF NOT EXISTS owner_val (kind TEXT NOT NULL, key TEXT NOT NULL, val TEXT NOT NULL, def TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (kind, key))');
       const q = s => d.prepare(s); this.q = { all: q('SELECT * FROM owner_val WHERE kind = ?'), put: q('INSERT INTO owner_val (kind, key, val, def, by, at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (kind, key) DO UPDATE SET val = excluded.val, def = excluded.def, by = excluded.by, at = excluded.at'), del: q('DELETE FROM owner_val WHERE kind = ? AND key = ?') }; } }
   add(kind, K) { this.K[kind] = K; const m = this.m[kind] = new Map();
-    if (this.q) for (const r of this.q.all.all(kind)) { let v, d; try { v = JSON.parse(r.val); d = JSON.parse(r.def); } catch (e) { continue; } m.set(r.key, { v, def: d, by: r.by, at: r.at }); }
+    if (this.q) for (const r of this.q.all.all(kind)) { let v, d; try { v = JSON.parse(r.val); d = JSON.parse(r.def); } catch (e) { continue; } if (K.up) K.up(r.key, v, d); m.set(r.key, { v, def: d, by: r.by, at: r.at }); }
+    if (K.parts) for (const [k, r] of [...m]) { const L = K.parts(k); if (!L) continue; const put = L.filter(x => !m.has(x)); m.delete(k); for (const x of put) m.set(x, r);
+      if (this.q) this.tx(() => { for (const x of put) this.q.put.run(kind, x, JSON.stringify(r.v), JSON.stringify(r.def), r.by, r.at); this.q.del.run(kind, k); }); }
     K.own = this; K.apply(this.live(kind)); return this; }
+  tx(f) { if (!this.d) return f(); this.d.exec('BEGIN'); try { f(); this.d.exec('COMMIT'); } catch (e) { this.d.exec('ROLLBACK'); throw e; } }
   // what counts now: the kept values whose thing is still in the game and whose form is still right
   live(kind) { const K = this.K[kind], o = new Map(); for (const [k, r] of this.m[kind]) if (K.has(k)) { const v = K.norm(k, r.v, 1); if (v) o.set(k, v); } return o; }
   cur(kind, key) { const K = this.K[kind], r = this.m[kind].get(key), v = r && K.norm(key, r.v, 1), d = K.def(key); return K.join ? K.join(key, v || null) : v || d; }
@@ -33,9 +38,9 @@ class Owner {
     const c = K.check(k => N.has(k) ? N.get(k).v : this.cur(kind, k), ch); return { ch, err: c.err || [], warn: c.warn || [] }; }
   // rev: what the screen had seen (a number that begins anywhere, so that one from before a restart fits nothing). Somebody changed something since: it has to look again
   set(kind, list, by, rev, own) { if (rev !== undefined && Number(rev) !== this.rev) return { err: 'stale' }; const K = this.K[kind], P = this.plan(kind, list, own); if (P.bad) return { err: 'bad_input', key: P.key }; if (P.err.length) return { err: 'refused', why: P.err.slice(0, 20) }; if (!P.ch.length) return { ok: 1, n: 0, rev: this.rev };
-    const t = this.now(), m = this.m[kind], tx = f => { if (!this.d) return f(); this.d.exec('BEGIN'); try { f(); this.d.exec('COMMIT'); } catch (e) { this.d.exec('ROLLBACK'); throw e; } };
+    const t = this.now(), m = this.m[kind];
     const todo = []; for (const c of P.ch) { const keep = K.ext ? K.ext(c.key, c.v, by, c.back) : c.v, def = K.def(c.key); todo.push([c.key, !keep || c.back || same(keep, def) && !(K.auto && K.auto(c.key)) ? null : keep, def]); }
-    tx(() => { for (const [key, v, def] of todo) if (this.q) v ? this.q.put.run(kind, key, JSON.stringify(v), JSON.stringify(def), by, t) : this.q.del.run(kind, key); });
+    this.tx(() => { for (const [key, v, def] of todo) if (this.q) v ? this.q.put.run(kind, key, JSON.stringify(v), JSON.stringify(def), by, t) : this.q.del.run(kind, key); });
     for (const [key, v, def] of todo) if (v) m.set(key, { v, def, by, at: t }); else m.delete(key);
     this.audit(by, 'own.' + kind, P.ch.length === 1 ? P.ch[0].key : P.ch.length + '줄', P.ch.map(c => [c.key, c.was]), P.ch.map(c => [c.key, c.v]), P.ch.slice(0, 6).map(c => K.say(c.key, c.v) + (same(c.was, c.v) ? '' : ` (전에는 ${K.val(c.key, c.was)})`) + (c.back ? ', 처음 값으로' : '')).join(' / ') + (P.ch.length > 6 ? ` … 모두 ${P.ch.length}줄` : ''));
     this.fire(kind); return { ok: 1, n: P.ch.length, rev: this.rev }; }

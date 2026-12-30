@@ -24,6 +24,7 @@ module.exports = {
   IDLE_TIMEOUT_S: num('IDLE_TIMEOUT_S', 90),
   HELLO_TIMEOUT_S: num('HELLO_TIMEOUT_S', 10),
   ORIGINS: str('ORIGINS', ''),                  // comma-separated allowed Origin headers; empty = any
+  GAME_PATH: str('GAME_PATH', '/ai/rpg/'),      // where the game's page is on the first of ORIGINS (pics.js)
   H3_MAX: num('H3_MAX', 40),                    // files of the 3D figures sent at the same time (hero3d.js); more wait a moment
   LOG_LEVEL: str('LOG_LEVEL', 'info'),
   WILD: str('WILD', '1'),                       // 0: monsters stay on the clients (stage 2 rules for kills)

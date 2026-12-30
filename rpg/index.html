@@ -2210,7 +2210,7 @@ const GLVM = T => T.boss || T.lv > 40 ? 1 : T.lv <= 10 ? 0.6 : T.lv <= 20 ? 1 : 
 function goldRoll(m, T, jack, gm) { gm = gm || 1; const O = T.gd, R = O ? O[0] > 0 ? O : null : T.boss && goldC(T) ? [1, 250, 400] : GOLDR[goldC(T)], lm = O ? 1 : GLVM(T), mx = O ? O[3] : GOLDMAX * lm; let g = 0, jg = 0;
   if (R && Math.random() < Math.min(1, (R[0] + (m.elite ? 0.1 : 0)) * (1 + (gm - 1) / 2))) g = (R[1] + (R[2] - R[1]) * Math.pow(Math.random(), T.boss ? 0.7 : 2.2)) * (m.elite && !T.boss ? 1.5 : 1) * gm * lm;
   if (jack) jg = (jack >= 20 ? 150 + Math.random() * 250 : 40 + Math.random() * 160) * (O ? O[4] : lm);   // 루엔 주머니 (대박: 큰 주머니)
-  g = g > 0 ? Math.round(Math.max(20, Math.min(g, mx))) : 0;   /* 떨굴 때는 최소 20 루엔 (안 떨구면 0) */ jg = Math.round(Math.min(jg, mx - g)); return [g, jg]; }
+  g = g > 0 ? Math.round(Math.max(O ? O[5] : 20, Math.min(g, mx))) : 0;   /* 떨굴 때는 최소 20 루엔 (안 떨구면 0) */ jg = Math.round(Math.min(jg, mx - g)); return [g, jg]; }
 // 체력이 큰 몬스터: 곳곳의 사냥터에 이미 사는 몇몇 종을 체력 2~2.5배로 (경험치도 같은 배수). 루엔은 늘 떨어뜨리고 대체로 크게
 const TANK = { '허수아비 골렘': 2, '성난 바다거북': 2, '배불뚝이 두꺼비족': 2, '나무 정령': 2, '돌 정령': 2.5, '갑충 전사': 2, '바위 트롤': 2.5, '프랑켄슈타인': 2, '쇠가죽 황소': 2,
   '엄니뿔 거수': 2.5, '산호 골렘': 2, '바위등 거북 전사': 2, '강철 파수 골렘': 2.5, '얼음 트롤': 2, '설인': 2, '저주받은 나무': 2, '화염 골렘': 2.5 };   /* halved and more (were 4, 5 and 6 times): the early ones took too long to bring down */
@@ -2280,7 +2280,8 @@ function useItem(id) { if (id === 'pixie' || id === 'pixie1') return pxUse(); co
   else return; save(); }
 // ---- 착용: 양손 무기와 방패는 함께 못 든다, 반지는 2칸
 // what is worn is part of the HP the server counts: the save goes up at once instead of a few seconds later (several changes in a row: once)
-let gearT = 0; function gearUp() { if (!ONL || !SVM.on || gearT) return; gearT = setTimeout(() => { gearT = 0; const cid = S.cid; if (!cid) return; saveFlush(); ONL.push(cid); }, 600); }
+/* not while a request is under way: the server would take this one for older than its answer and put the former gear back */
+let gearT = 0; function gearUp(ms) { if (!ONL || !SVM.on || gearT) return; gearT = setTimeout(() => { gearT = 0; const cid = S.cid; if (!cid) return; if (SV.n > 0) return gearUp(100); saveFlush(); ONL.push(cid); }, ms || 600); }
 function gearCh(vis) { ST = stats(); P.hp = Math.min(P.hp, ST.maxHp); P.mp = Math.min(P.mp, ST.maxMp); wUpd(); save(); gearUp(); if (vis) heroComp(); }
 function equip(i) { const b = S.bag[i], it = b && IT[b.id]; if (!it || it.st || P.dead) return; if (!canWear(it)) { toast(it.k === 'wpn' && CID === 'knight' ? '기사는 한손검만 들 수 있습니다' : it.k === 'wpn' ? `${CC.name}은(는) 다룰 수 없는 무기입니다` : `${clsTxt(it)} 장비입니다`); return; } if (wearLv(it)) { toast(`Lv${it.lv}부터 착용할 수 있습니다`); return; }
   let s = it.k; if (s === 'ring') s = !eqOf('ring1') ? 'ring1' : !eqOf('ring2') ? 'ring2' : 'ring1';
@@ -3060,7 +3061,7 @@ const aspd = () => { let a = 1 + ST.as + (NOATK() ? 0 : lvFast(S.lv)) + (P.sb &&
 const mspd = () => { let a = (P.sb && P.sb.m_haste > 0 ? 0.3 : 0) + (P.sb && P.sb.a_wind > 0 ? 0.2 : 0); for (const k in BP) if (S.bf[k] > 0) a += BP[k].mv; return (1 + a + ST.mv / 100) * (dbOn('slow') ? 0.7 : 1); };   // 용기 + 신속: 이동 속도도 공격 속도처럼 더해진다
 /* 직업 전용 물약: 사냥꾼의 물약은 레인저만 마신다 (드루이드는 마실 수 없다) */
 const bpOk = k => { const b = BP[k]; return !!b && (!b.cls || b.cls === CID) && !(k === 'h' && S.job === 'd'); };
-function drink(k) { const b = BP[k]; if (!bpOk(k)) { toast(k === 'h' && CID === 'archer' ? `드루이드는 ${IT.ph.n}을(를) 마실 수 없습니다` : `${CLS[b.cls].name} 전용 물약입니다`); return false; } if (S.bp[k] <= 0) return false; if (NET) return netUse(BP2INV[k]); S.bp[k]--; wUpd(); S.bf[k] = b.dur; log(`${b.name}을 마셨습니다. (${b.dur / 60}분)`); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7 }); save(); return true; }
+function drink(k) { const b = BP[k]; if (!bpOk(k)) { toast(k === 'h' && CID === 'archer' ? `드루이드는 ${IT.ph.n}을(를) 마실 수 없습니다` : `${CLS[b.cls].name} 전용 물약입니다`); return false; } if (S.bp[k] <= 0) return false; if (NET) return netUse(BP2INV[k]); S.bp[k]--; wUpd(); S.bf[k] = b.dur; log(`${b.name}을(를) 마셨습니다. (${b.dur / 60}분)`); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7 }); save(); return true; }
 // ================= 클래스별 스킬 (설계서: 클래스별 스킬 표 + 추가 스킬) =================
 // 직업마다 Lv1 스킬은 기본으로 알고, 나머지는 몬스터가 떨어뜨리는 책(기사 기술서 · 레인저·드루이드 비급서 · 마법사 마법서)을 읽어 배운다.
 // 기사는 MP를 채울 스킬이 없다: 쓰는 MP를 손으로 낮게 정했다 (mpx)
@@ -3195,7 +3196,7 @@ function ownMobs(v, nm) { const F = OWN.m0 || (OWN.m0 = {}); for (const m of mob
   for (const m of mobs) if (m.kind === 'wolf' && MT[m.type]) m.name = (/^정예 /.test(m.name || '') ? '정예 ' : '') + MT[m.type].name; }
 /* a written sentence with the first names of monsters in it, with their names of now (whole words alone: a place or a thing called after one keeps its own) */
 function ntm(s) { if (!s || !Object.keys(OWN.mname).length) return s; const M = new Map(); for (const k in MT) if (MT[k].n0) M.set(MT[k].n0, MT[k].name); const L = [...M.keys()].filter(n => s.includes(n)).sort((a, b) => b.length - a.length); if (!L.length) return s;
-  return s.replace(new RegExp('(?<![가-힣])(' + L.map(n => n.replace(/[^가-힣A-Za-z0-9 ]/g, '\\$&')).join('|') + ')(들(?:이|을|은|의)?|부터|까지|때문|의|에|도|만)?(을|를|이|가|은|는|과|와|으로|로)?(?![가-힣])', 'g'), (m, n, e, p) => M.get(n) + (e || '') + (p ? e ? p : josa(M.get(n), p) : '')); }
+  return s.replace(new RegExp('(^|[^가-힣])(' + L.map(n => n.replace(/[^가-힣A-Za-z0-9 ]/g, '\\$&')).join('|') + ')(들(?:이|을|은|의)?|부터|까지|때문|의|에|도|만)?(을|를|이|가|은|는|과|와|으로|로)?(?![가-힣])', 'g'), (m, b, n, e, p) => b + M.get(n) + (e || '') + (p ? e ? p : josa(M.get(n), p) : '')); }
 /* what is worn and may no longer be goes to the bag, a full one too */
 function ownWear(say) { if (NET || !WOK) return; const off = [], sh = S.eq.wpn; for (const k of SLOTS) { const e = eqOf(k); if (e && (!canWear(IT[e.id]) || wearLv(IT[e.id]))) { delete S.eq[k]; S.bag.push(e); off.push(iname(e)); } }
   ST = stats(); P.hp = Math.min(P.hp, ST.maxHp); P.mp = Math.min(P.mp, ST.maxMp); wUpd(); gearUp(); if (off.length) { log(`장비의 착용 조건이 바뀌어 가방으로 옮겼습니다: ${off.join(', ')}`); toast('장비의 착용 조건이 바뀌어 가방으로 옮겼습니다'); save(); if (S.eq.wpn !== sh || !S.eq.shield) heroComp(); } else if (say) toast('장비의 능력치가 바뀌었습니다'); }
@@ -4333,7 +4334,7 @@ const keyVec = () => [(keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || key
 // 화면 밖(26 x 31 밖)일 때만 나타나고 (오프라인은 캐릭터가 걸을 때만, 2 m마다), 잡힌 자리는 re x 3 초쯤 쉰다. 누가 나올지는 그때마다 새로 뽑는다(RGN).
 // 체력이 가득한 채 52 x 64 밖에 3분 있으면 사라지고 자리는 다시 기다린다. 순간이동·시작 직후 3초는 주변 자리를 바로 채운다(캐릭터 9 m 안은 제외).
 // 동물은 따로다(sfGraze). 보스·허수아비는 자리 없이 예전 그대로.
-const SF = { C: 16, X: 42, Z: 54, SX: 26, SZ: 31, FX: 52, FZ: 64, NEAR: 9, PLACE: 8, AWAY: 180, AWAYA: 20, COOL: 3, STEP: 2, CORPSE: 6, MEAN: 1.35, cells: new Map(), fixed: [], rest: new Map(), walked: 0, lx: null, lz: 0, fillT: 0, scanT: 0, dirty: 0 };
+const SF = { C: 16, X: 42, Z: 54, SX: 26, SXM: 37, SZ: 31, FX: 52, FZ: 64, NEAR: 9, PLACE: 8, AWAY: 180, AWAYA: 20, COOL: 3, STEP: 2, CORPSE: 6, MEAN: 1.35, cells: new Map(), fixed: [], rest: new Map(), walked: 0, lx: null, lz: 0, fillT: 0, scanT: 0, dirty: 0 };
 const sfH = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function sfRich(x, z) { const L = 48, fx = x / L, fz = z / L, i = Math.floor(fx), j = Math.floor(fz), sm = t => t * t * (3 - 2 * t), u = sm(fx - i), v = sm(fz - j), a = sfH(i, j, 7), b = sfH(i + 1, j, 7), c = sfH(i, j + 1, 7), d = sfH(i + 1, j + 1, 7), n = (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; return n < 0.36 ? 0.4 : n < 0.6 ? 1 : n < 0.72 ? 2 : 3; }
 // 던전 최상층 보스: [몬스터 종류, x, z] - 그 던전 마지막 층의 가장 넓은 방. 자리가 고정이고(SF.fixed), 잡으면 다음 출몰 시각(BOSS_HR)에 같은 자리에 다시 나온다.
@@ -4400,7 +4401,8 @@ function sfRoom(x, z) { if (blocked(x, z, 0.55)) return false; const N = 33, H =
   while (q.length) { const c = q.pop(), i = c % N, j = (c / N) | 0; n++; if (n >= 300 || i === 0 || j === 0 || i === N - 1 || j === N - 1) return true;
     for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) { const e = b * N + a; if (ok[e]) continue; ok[e] = 1; if (fr(a, b)) q.push(e); } }
   return false; }
-const sfSeen = (x, z) => Math.abs(x - P.x) < SF.SX && Math.abs(z - P.z) < SF.SZ;   /* the widest screen there is, on a phone too: the same for everybody */
+const sfHalf = () => (VW / 2 / PPM || 0) + 1;   /* half of the screen in metres, and one more: a body reaches over the edge */
+const sfSeen = (x, z) => Math.abs(x - P.x) < Math.max(SF.SX, Math.min(SF.SXM, sfHalf())) && Math.abs(z - P.z) < SF.SZ;   /* SX: the least that counts, on a phone too */
 const sfClear = (x, z, fill) => fill ? Math.hypot(x - P.x, z - P.z) >= SF.NEAR : !sfSeen(x, z);
 // an aggressive monster brought out by the hero's walking has seen who woke it: it comes (m.seek: a trot until it is within 10 m)
 function sfSpawn(s, fill) { if (s.mob && !s.mob.rm) return; if (clock < s.ready) return; if (Math.abs(s.x - P.x) > SF.X || Math.abs(s.z - P.z) > SF.Z || !sfClear(s.x, s.z, fill)) return; let type = s.type, at = null; if (s.Z) { const b = sfBorn(s, fill); if (!b) return; type = b[0]; at = [b[1], b[2]]; } else if (s.fa) { at = sfGraze(s, fill); if (!at) return; at = at.slice(); } const m = spawnMob(type, at || (s.k ? [s.x, s.z] : free([s.x, s.z]))); m.site = s; m.born = [m.x, m.z]; if (s.blk) m.blk = s.blk; if (!fill) m.spawnT = 0.8; s.mob = m; mobs.push(m); }
@@ -5346,19 +5348,25 @@ function chunkArt(ci, cj, far) { let ok = true; BMWAIT = 1; AHEAD = far ? 1 : 0;
 let chunkF = 0;
 /* a piece of ground thrown away gives its memory back at once: left to the collector, a hundred of them (1.2 MB each) lay about whenever the picture quality changed */
 const chOff = c => { c.cv.width = c.cv.height = 0; if (c.nf) c.nf.width = c.nf.height = 0; for (const m in c.fm || {}) c.fm[m].width = c.fm[m].height = 0; }, cjOff = () => { if (CJOB) chOff(CJOB.c); CJOB = null; }, chAll = () => { for (const c of CHUNKS.values()) chOff(c); CHUNKS.clear(); cjOff(); };
-function drawChunks(T0x, T0y) { AHEAD = 0; if (chunkK !== K) { chAll(); chunkK = K; }
-  if (chunkIn !== INSIDE) { for (const bi of [chunkIn, INSIDE]) { const b = MAP.blds[bi]; if (!b || !b.box) continue; for (const [k, c] of CHUNKS) if (c.x1 > b.box[0] && c.x0 < b.box[1] && c.y1 > b.box[2] && c.y0 < b.box[3]) { CHUNKS.delete(k); chOff(c); } } chunkIn = INSIDE; cjOff(); }
+// the pieces of ground on screen are about to go (another picture quality, a house entered or left): they are painted anew two a frame, and until all are there the ground as it was lies underneath, one picture of the view
+const GKP = { cv: null, x: 0, y: 0, w: 0, h: 0, at: 0 }, gkOff = () => { if (GKP.cv) GKP.cv.width = GKP.cv.height = 0; GKP.cv = null; };
+function gkTake() { const k = chunkK, m = 24, x = cam.x - m, y = cam.y - m, w = VW + 2 * m, h = VH + 2 * m, L = []; if (!(k > 0) || COVER) return gkOff(); for (const c of CHUNKS.values()) if (!c.nb && c.x1 > x && c.x0 < x + w && c.y1 > y && c.y0 < y + h) L.push(c); if (!L.length) return;
+  const cv = document.createElement('canvas'), q = cv.getContext('2d', { alpha: false }); cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k); if (GKP.cv) gkDraw(q, k, -x * k, -y * k); for (const c of L) q.drawImage(c.cv, PAD, PAD, CS, CS, Math.round((c.x0 - x) * k), Math.round((c.y0 - y) * k), CS, CS); gkOff(); Object.assign(GKP, { cv, x, y, w: cv.width / k, h: cv.height / k, at: clock }); }
+function gkDraw(q, k, ox, oy) { q.drawImage(GKP.cv, GKP.x * k + ox, GKP.y * k + oy, GKP.w * k, GKP.h * k); }
+function drawChunks(T0x, T0y) { AHEAD = 0; if (chunkK !== K) { gkTake(); chAll(); chunkK = K; }
+  if (chunkIn !== INSIDE) { gkTake(); for (const bi of [chunkIn, INSIDE]) { const b = MAP.blds[bi]; if (!b || !b.box) continue; for (const [k, c] of CHUNKS) if (c.x1 > b.box[0] && c.x0 < b.box[1] && c.y1 > b.box[2] && c.y0 < b.box[3]) { CHUNKS.delete(k); chOff(c); } } chunkIn = INSIDE; cjOff(); }
   const i0 = Math.floor(cam.x * K / CS), i1 = Math.floor((cam.x + VW) * K / CS), j0 = Math.floor(cam.y * K / CS), j1 = Math.floor((cam.y + VH) * K / CS); let budget = (++chunkF % 3 === 0) ? 1 : 0, vb = COVER ? 6 : 2, rb = COVER ? 4 : budget, ck = 6;   // look-ahead chunks and repaints: one every third frame, so walking never paints on consecutive frames
   g.setTransform(1, 0, 0, 1, 0, 0);
+  if (GKP.cv) { let all = 1; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = CHUNKS.get(i + ',' + j); if (!c || c.nb) all = 0; } if (all || COVER || clock - GKP.at > 3) gkOff(); else gkDraw(g, K, T0x, T0y); }
   for (let j = j0 - 1; j <= j1 + 1; j++) for (let i = i0 - 1; i <= i1 + 1; i++) { const k = i + ',' + j, view = i >= i0 && i <= i1 && j >= j0 && j <= j1; let c = CHUNKS.get(k);
     // chunks on screen are built at once; the ring around the view is built ahead, two per frame; unfinished ones (art still loading) are retried
     // a look-ahead chunk whose art is still on its way is left for a later frame (3 s at most); an unfinished one is painted again when its own art is in, not whenever any picture arrives
     if (!c && CJOB && CJOB.k === k) { if (!view) continue; cjobRun(Infinity); c = CHUNKS.get(k); }   // the look-ahead chunk being painted came on screen: finished now
     if (!c && !view) { if (ck-- <= 0) continue; let w = CWAIT.get(k); if (w === undefined) { if (CWAIT.size > 300) CWAIT.clear(); CWAIT.set(k, w = clock); } if (!chunkArt(i, j, 1) && clock - w < 3) continue; }
-    if (!c || (!c.ok && clock - c.at > 0.4 && (clock - c.at > 4 || view && c.nb && wBlksIn(c.x0, c.y0, c.x1, c.y1) /* its ground has come: shown now, not when every tree is here too */ || (c.seq !== ARR + BMR && (chunkArt(i, j, !view) || (c.seq = ARR + BMR, false)))))) { if (c ? rb-- <= 0 : view ? vb-- <= 0 : budget-- <= 0) { if (c) { c.used = clock; if (view) g.drawImage(c.cv, PAD, PAD, CS, CS, i * CS + T0x, j * CS + T0y, CS, CS); } continue; } if (!c && !view && CJOB) continue; if (!c) { const cv = document.createElement('canvas'); cv.width = cv.height = CS + PAD * 2; c = { cv, x0: i * CS / K, x1: (i + 1) * CS / K, y0: j * CS / K, y1: (j + 1) * CS / K };
+    if (!c || (!c.ok && clock - c.at > 0.4 && (clock - c.at > 4 || view && c.nb && wBlksIn(c.x0, c.y0, c.x1, c.y1) /* its ground has come: shown now, not when every tree is here too */ || (c.seq !== ARR + BMR && (chunkArt(i, j, !view) || (c.seq = ARR + BMR, false)))))) { if (c ? rb-- <= 0 : view ? vb-- <= 0 : budget-- <= 0) { if (c) { c.used = clock; if (view && !(GKP.cv && c.nb)) g.drawImage(c.cv, PAD, PAD, CS, CS, i * CS + T0x, j * CS + T0y, CS, CS); } continue; } if (!c && !view && CJOB) continue; if (!c) { const cv = document.createElement('canvas'); cv.width = cv.height = CS + PAD * 2; c = { cv, x0: i * CS / K, x1: (i + 1) * CS / K, y0: j * CS / K, y1: (j + 1) * CS / K };
         if (!view) { if (!CJOB) CJOB = { k, c, g: chunkGen(i, j, c) }; continue; } CHUNKS.set(k, c); CWAIT.delete(k); buildChunk(i, j, c); }
       else buildChunk(i, j, c); }
-    c.used = clock; if (view) g.drawImage(c.cv, PAD, PAD, CS, CS, i * CS + T0x, j * CS + T0y, CS, CS); }
+    c.used = clock; if (view && !(GKP.cv && c.nb)) g.drawImage(c.cv, PAD, PAD, CS, CS, i * CS + T0x, j * CS + T0y, CS, CS); }
   if (CJOB) { if (CJOB.c.x1 < cam.x - VW || CJOB.c.x0 > cam.x + 2 * VW || CJOB.c.y1 < cam.y - VH || CJOB.c.y0 > cam.y + 2 * VH) cjOff(); else cjobRun(4); }   // walked away from it: dropped
   if (CHUNKS.size > (UI.pc ? 60 : (i1 - i0 + 3) * (j1 - j0 + 3) + 8)) for (const [k, c] of CHUNKS) if (clock - c.used > 2) { CHUNKS.delete(k); chOff(c); } }   /* emptied at once: left to the collector, as many again lay about on a walk */
 const TILES = {};
@@ -5452,7 +5460,7 @@ if (INST.ios) setTimeout(() => INST.card(), 1500);
 // atlas pages not needed for a while are let go (each decoded page is 16 MB); they come back from the cache when the hero returns
 const imDrop = im => { im.gone = 1; if (im.bm) { im.bm.close(); im.bm = null; } if (im.ou) { URL.revokeObjectURL(im.ou); im.ou = null; im.onload = null; im.removeAttribute('src'); } im.blob = null; };
 // a jump far away: the unpacked pictures of the place left behind go at once, behind the fade, instead of 8 to 30 s later beside those of the new place (the packed files stay, so coming back only unpacks them)
-function farGone() { for (const L of [PG, Object.values(TILES)]) for (const im of L) if (im && im.bm) { im.bm.close(); im.bm = null; } for (const k in MIM) mimDrop(k); flOld(); chAll(); }   /* and the painted ground of that place (1.2 MB a piece, 70 pieces) */
+function farGone() { for (const L of [PG, Object.values(TILES)]) for (const im of L) if (im && im.bm) { im.bm.close(); im.bm = null; } for (const k in MIM) mimDrop(k); flOld(); gkOff(); chAll(); }   /* and the painted ground of that place (1.2 MB a piece, 70 pieces) */
 const bmOld = (im, t = UI.pc ? 8 : 2) => { if (im.bm && clock - im.bu > t) { im.bm.close(); im.bm = null; } };
 /* the market's floor (world/k_*) is used once, when its piece of ground is painted: a walk round the square kept a hundred of its pictures unpacked (1.9 MB each), so these go a second later */
 function releaseFloor() { for (const k in TILES) if (k[0] === 'k') bmOld(TILES[k], 1); for (let i = UI.pc ? WPQ : 0; i < PG.length; i++) if (PG[i]) bmOld(PG[i], i >= WPQ ? 1 : 1.6); }
@@ -7730,7 +7738,7 @@ btn('qUp', () => qPage(-1)); btn('qDn', () => qPage(1));
 btn('bPg', () => { const a = document.querySelector('.act'), on = a.classList.toggle('pg2'); $('bPg').querySelector('b').textContent = on ? 2 : 1; });
 /* ---- auto battle settings (S.au, kept with the character; AU0 holds what auto battle does when nothing was chosen). The window: auHtml, opened from the settings window or by a right click / long press on the auto battle button */
 const AU0 = { hp: 40, bp: 1, out: 'home', flee: 0, mp: 0, tg: 'near', boss: 0, rng: 0, pg: 1, pp: 0, pm: 0, pe: 0, pb: 0, full: 'stop', pvp: 'home', sum: 0 };
-const au = k => S.au && S.au[k] != null ? S.au[k] : AU0[k];
+const au = k => { const v = S.au && S.au[k] != null ? S.au[k] : AU0[k]; return k === 'rng' && v === 20 ? 30 : v; };   /* 20 m (up to version 391) lies all within one screen, where nothing is born again: it is 30 m now */
 function auStop(msg) { if (!P.auto) return; if (msg) { log(msg); toast(msg.replace(/\.$/, '')); } autoBtn(); P.target = null; P.goal = null; P.path = null; }
 function auHome(msg) { auStop(msg); useItem('tp_home'); }
 /* a monster auto battle leaves alone: an 우두머리 unless chosen (one already fighting the hero is still answered), and anything outside the chosen range from where the hunt began */
@@ -7757,7 +7765,7 @@ function auHtml() { const seg = (k, L) => `<div class="detl">${L.map(([v, t]) =>
   ${row('체력 물약이 다 떨어지면', 'out', [['home', '귀환 후 정지'], ['stop', '그 자리에서 정지'], ['go', '계속 사냥']], jo(`귀환은 ${IT.tp_home.n}이(가) 있어야 합니다. 없으면 그 자리에서 멈춥니다.`))}
   <h5 class="auh">위험할 때</h5>${row('체력이 이만큼 아래면 귀환', 'flee', pc([0, 10, 20, 30]), jo(`${IT.tp_home.n}을(를) 읽고 자동 사냥을 멈춥니다.`))}${row('다른 모험가에게 공격받으면', 'pvp', [['home', '귀환'], ['stop', '정지'], ['go', '계속 사냥']], '자동 사냥은 다른 모험가를 공격 대상으로 잡지 않습니다.')}
   <h5 class="auh">스킬 · 물약 재사용</h5><div class="toggle det"><span>재사용 (알아서 다시 쓰기)</span><div class="detl">${sk.length ? sk.map(e => `<button class="detc${S.ar[e] ? ' on' : ''}" data-a="auar_${e}"><i></i>${esc(qName(e))}</button>`).join('') : '<small>단축 칸에 스킬이나 물약을 올리면 여기서 고를 수 있습니다.</small>'}</div><small>단축 칸 모서리의 재사용 표시와 같은 설정입니다. 자동 사냥이 아니어도 동작합니다: 버프는 끝나면 다시 쓰고, 공격 스킬은 대상이 닿는 거리에 있으면(마을 밖) 쓰고, 체력 물약은 위에서 정한 체력 아래에서 마십니다.</small></div>${row('MP가 이만큼 남았을 때만 스킬 사용', 'mp', [[0, '항상'], [20, '20% 이상'], [40, '40% 이상'], [60, '60% 이상']])}${dru ? row('소환수가 쓰러지면 다시 부르기', 'sum', yn) : ''}
-  <h5 class="auh">사냥 대상</h5>${row('먼저 노릴 몬스터', 'tg', [['near', '가까운 몬스터'], ['aggro', '나를 쫓는 몬스터']])}${row('우두머리(보스) 공격', 'boss', [[0, '안 함'], [1, '함']], '「안 함」이어도 나를 쫓아오는 우두머리에게는 맞서 싸웁니다.')}${row('사냥 범위 (시작한 자리에서)', 'rng', [[0, '제한 없음'], [20, '20m'], [40, '40m']])}
+  <h5 class="auh">사냥 대상</h5>${row('먼저 노릴 몬스터', 'tg', [['near', '가까운 몬스터'], ['aggro', '나를 쫓는 몬스터']])}${row('우두머리(보스) 공격', 'boss', [[0, '안 함'], [1, '함']], '「안 함」이어도 나를 쫓아오는 우두머리에게는 맞서 싸웁니다.')}${row('사냥 범위 (시작한 자리에서)', 'rng', [[0, '제한 없음'], [30, '30m'], [40, '40m']])}
   <h5 class="auh">줍기</h5><div class="toggle det"><span>자동으로 주울 것</span><div class="detl">${[['pg', '루엔'], ['pp', '물약 · 주문서'], ['pm', '재료'], ['pe', '장비'], ['pb', '스킬북']].map(([k, t]) => `<button class="detc${au(k) ? ' on' : ''}" data-a="au_${k}_${au(k) ? 0 : 1}"><i></i>${t}</button>`).join('')}</div><small>싸움이 끝난 뒤 9m 안에 떨어진 것을 줍습니다.</small></div>${row('가방이 가득 차면', 'full', [['stop', '정지'], ['home', '귀환'], ['go', '줍지 않고 계속']])}
   <div class="row" style="margin-top:10px"><button class="btn" data-a="au_reset">처음 값으로</button><button class="btn" data-a="close">닫기</button></div>`; }
 function auAct(k) { S.au = S.au && typeof S.au === 'object' ? S.au : {}; if (k === 'au_reset') S.au = {}; else if (k.startsWith('auar_')) { const e = k.slice(5); if (arOk(e)) { if (S.ar[e]) delete S.ar[e]; else S.ar[e] = 1; qPaint(); } } else { const m = /^au_([a-z]+)_(.+)$/.exec(k); if (!m || !(m[1] in AU0)) return; const v = /^\d+$/.test(m[2]) ? +m[2] : m[2]; if (typeof v !== typeof AU0[m[1]]) return; S.au[m[1]] = v; } P.sumW = null; SND.ui('click'); save(); openDlg('auto'); }
@@ -8032,7 +8040,7 @@ function netEvent(ev) {
       break; }
     case 'l': { const s = ev[1] === me ? P : E.get(ev[1]); if (s) addFx({ t: 'lvup', x: s.x, z: s.z, life: 1.4 }); if (ev[1] === me) { log(`레벨이 올랐습니다! (Lv. ${ev[2]})`); toast('LEVEL UP!'); } else if (s) s.lv = ev[2]; break; }
     case 'hl': { const s = ev[1] === me ? P : E.get(ev[1]); if (!s) break; addFx({ t: 'heal', x: s.x, z: s.z, life: 0.7 }); if (s === P) addNum(P, ev[2], 'heal'); break; }
-    case 'bf': { const s = ev[1] === me ? P : E.get(ev[1]); if (!s) break; addFx({ t: 'heal', x: s.x, z: s.z, life: 0.7 }); if (s === P) { const it = ON.R && ON.R.items[ev[2]]; log(`${ITEM_KO[ev[2]] || ev[2]}을 마셨습니다.${it ? ` (${it.dur / 60}분)` : ''}`); } break; }
+    case 'bf': { const s = ev[1] === me ? P : E.get(ev[1]); if (!s) break; addFx({ t: 'heal', x: s.x, z: s.z, life: 0.7 }); if (s === P) { const it = ON.R && ON.R.items[ev[2]]; log(`${ITEM_KO[ev[2]] || ev[2]}을(를) 마셨습니다.${it ? ` (${it.dur / 60}분)` : ''}`); } break; }
     case 'sp': toast(ntm('잿빛 송곳니 출현')); log(ntm('초원 깊은 곳에서 잿빛 송곳니의 울음소리가 들립니다.')); break;
     case 'gold': log(`루엔을 획득했습니다. (+${fmt(ev[1])})`); break;
     case 'exp': log(`경험치를 획득했습니다. (${ev[1]})`); break;
@@ -8393,7 +8401,7 @@ function livTick(dt) {
   if (now - LIV.mvT >= 100) { const x = Math.round(P.x * 100), z = Math.round(P.z * 100), c = P.dead ? 5 : Math.max(0, LIV_AN.indexOf(P.anim)), a = c | (c === 2 || c === 3 ? LIV.swing << 3 : 0), v = LIV.mv, f = (P.dead ? 1 : 0) | (ZN.safe ? 2 : 0), h = Math.ceil(P.hp), hm = Math.round(ST.maxHp), b = LIV.took;   /* f: down / in a safe area (monsters leave the hero alone) · h, hm: HP for the server's count · b: all the blows taken since the hero came in, so that the server knows which of its blows this HP does not show yet */
     if (x !== v[0] || z !== v[1] || P.dir !== v[2] || a !== v[3] || f !== v[4] || h !== v[5] || hm !== v[6] || b !== v[7] || LIV.sh[0] !== v[8]) { v[7] = b; v[8] = LIV.sh[0]; v[0] = x; v[1] = z; v[2] = P.dir; v[3] = a; v[4] = f; v[5] = h; v[6] = hm; LIV.mvT = now; livSend(LIV.sh[0] ? { t: 'mv', x, z, d: P.dir, a, f, h, hm, b, q: LIV.sh } : { t: 'mv', x, z, d: P.dir, a, f, h, hm, b }); } }   /* q: the arrows and bolts that have come to an end, those a shield stopped, those outrun */
   /* how far anything is shown here, in cm from the hero: the screen or the minimap (one and a half screens wide), and 6 m. Beyond it the server tells of movement less often */
-  if (now - LIV.apT > 1000) { const mc = $('mini'), x = Math.round((VW * 0.75 / PPM + 6) * 100), z = Math.round((Math.max(VH * 0.56, mc.width ? VW * 0.75 * mc.height / mc.width : 1e4) / PPM / SP + 6) * 100), q = x + ',' + z; if (q !== LIV.vwK) { LIV.vwK = q; livSend({ t: 'vw', x, z }); } }
+  if (now - LIV.apT > 1000) { const mc = $('mini'), x = Math.round((VW * 0.75 / PPM + 6) * 100), z = Math.round((Math.max(VH * 0.56, mc.width ? VW * 0.75 * mc.height / mc.width : 1e4) / PPM / SP + 6) * 100), s = Math.round(sfHalf() * 100), q = x + ',' + z + ',' + s; if (q !== LIV.vwK) { LIV.vwK = q; livSend({ t: 'vw', x, z, s }); } }
   if (now - LIV.apT > 1000) { LIV.apT = now; const ap = livAp(), k = JSON.stringify(ap); if (k !== LIV.apK) { LIV.apK = k; livSend(Object.assign({ t: 'ap' }, ap)); } }
   if (now - LIV.pingT > 25000) { if (LIV.ws && LIV.pgW === LIV.ws && (LIV.rx || 0) < LIV.pingT) { log('서버와의 연결이 끊어졌습니다. 다시 연결하는 중…'); LIV.tries = 0; LIV.on = LIV.up = false; livClear(); livConnect(); return; }   /* nothing at all since the last ping: the line is dead, though nobody said so */
     LIV.pingT = now; LIV.pgW = LIV.ws; livSend({ t: 'ping', c: Date.now() }); }

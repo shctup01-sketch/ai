@@ -115,3 +115,11 @@ label.card.check{align-items:center;margin-bottom:8px}#dlglist{max-height:50vh;o
 .oig{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px 12px;margin:8px 0}.oig label{margin:0}.oig label small{display:block;font-size:12px}.oig .odif{color:var(--ink);font-weight:700}tr.odif td{background:var(--soft)}
 .oiw{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;margin:8px 0}.oiw label.check{margin:0}.oick{width:20px;height:20px;vertical-align:-4px;margin-right:6px}#oil details.ch,#obl details.ch{outline:2px solid var(--y)}
 .rgm.ch{outline:2px solid var(--y);outline-offset:-2px}.rgm .seg button{flex:1;min-height:44px}.rgm .btns{margin-top:6px}.rgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.rgs label{margin:0}.rgs input:not([type=checkbox]){min-width:0;width:100%}#rgz small{font-weight:400}
+/* the game's own pictures (own.js) */
+.opic{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:40px;height:40px;margin-right:8px;border-radius:8px;background:#1d1a16;overflow:hidden;flex:none}
+.opic img,.opic canvas{width:100%;height:100%;object-fit:contain}
+.opic.no{background:none;border:1px dashed var(--mute);color:var(--mute);font-size:10px;line-height:1.15;font-weight:400;text-align:center;word-break:keep-all;padding:2px}
+.opic.big{width:128px;height:128px;margin:0;border-radius:12px}.opic.big.no{font-size:14px}
+.obig{display:grid;grid-template-columns:128px minmax(0,1fr);gap:14px;align-items:center;margin-bottom:12px}
+.opcs{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}.opcs figure{margin:0;width:128px;text-align:center;font-size:13px}
+.opi{display:inline-block;margin:2px 6px 2px 0;white-space:nowrap}.opi .opic{width:28px;height:28px;margin-right:4px;border-radius:5px}
