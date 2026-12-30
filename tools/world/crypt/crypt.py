@@ -3,6 +3,7 @@
 #   python tools/world/crypt/crypt.py <방 배치표.json> --art <folder with the finished crypt's rpg/> --floor <folder with the crypt's repeating floors> [--list <file>: what has no picture yet]
 #   python tools/world/crypt/crypt.py <방 배치표.json> ... --check          looks the table over and writes nothing
 #   python tools/world/crypt/crypt.py <방 배치표.json> ... --break          spoils the table in several ways, one after the other: each has to be noticed
+#   --bundles <folder>: where the folders named in crypt5.json "방 묶음" lie
 #   python tools/world/crypt/crypt.py <방 배치표.json> --same               was the region built from this very table?
 # Writes rpg/world/crypt5.json (everything the game adds when the region is opened: rpg/region.js), the blocks, pages and floors it names, and tools/world/crypt/crypt5_check.json (doors, rooms and stairs, for
 # server/test/dungeon5.test.js). world.json is not touched. Nothing is written when the table does not hold together.
@@ -152,7 +153,8 @@ def lay_walls(A, PR, lines, shut, doors, T, skip=()):
         u, out, _ = SIDE[w['변']]; t = T[0] if w['높이'].startswith('높은') else T[1]; who = w['임자']
         for q in w['조각들']:
             half = q['칸'] * T[2] / 2; c = q['가운데']; a = (c[0] - u[0] * half, c[1] - u[1] * half); d = min(doors, key=lambda d: math.dist(d['가운데'], c), default=None); d = d if d and math.dist(d['가운데'], c) < 1.5 else None
-            if d is None and '여는것' not in q: A.draw(shut, quad(a, u, -0.2, 2 * half + 0.2, out, 0, t))
+            if who in skip and d: continue                                                        # a room with pictures of its own brings its walls with it
+            if d is None and '여는것' not in q: who in skip or A.draw(shut, quad(a, u, -0.2, 2 * half + 0.2, out, 0, t))
             elif d is None: A.warn.append(f"{A.name} {who} {q['조각']} {c}: 여는 자리에 맞는 문이나 계단이 표에 없음")
             else:
                 j = max(0, half - d['폭'] / 2)
@@ -166,8 +168,8 @@ def lay_walls(A, PR, lines, shut, doors, T, skip=()):
 def furnish(A, PR, L, shut, skip=()):           # what stands along the walls: only what the finished crypt has a picture of (crypt5.json "세간")
     for s in L:
         c = centre(s['둘레']); who = s.get('방')
-        if s.get('막음'): A.draw(shut, s['둘레'])
         if who in skip: continue
+        if s.get('막음'): A.draw(shut, s['둘레'])
         put = PR.bundle.get(s['물건'], s.get('벽') or '') if PR.bundle else None
         if put: put(A, c, who); PR.used[A.name, s['물건'] + ' (받은 조각)'] += 1; continue
         names = PR.C['세간'].get(s['물건'])
@@ -290,12 +292,15 @@ def spread(A, op, groups, calm, seed):          # a place for every monster of t
 
 
 # ---------------------------------------------------------------- the rooms' own pictures, when they come
-def room_bundle(A, PR, cfg, tag, shut, ground, room):
+def lit(C, d): L = C['층']; return dict(amb=[round(d * v / L['빛 고른 비'][1], 3) for v in L['빛 고른 비']], min=d, me=L['주인공 둘레'])
+
+
+def room_bundle(A, PR, cfg, tag, shut, ground, room, more):
     """one room handed over whole (던전 자료.json): tools/world/dungeon.py reads it into an empty world of its own, and what it made is moved here, its middle on the room's"""
     sys.path.insert(0, os.path.join(HERE, '..')); import dungeon
-    t = tempfile.mkdtemp(prefix='room_', dir=cfg.get('임시') or arg('--tmp')); keep = dungeon.W, sys.argv; C2 = load(os.path.join(HERE, '..', 'dungeons', cfg['설정'])); C2.update(블록=[40, 64], 가운데=[128, 128]); f = os.path.join(t, 'config.json')
+    t = tempfile.mkdtemp(prefix='room_', dir=cfg.get('임시') or arg('--tmp')); keep = dungeon.W, sys.argv; C2 = load(os.path.join(HERE, '..', 'dungeons', cfg['설정'])); C2.update(블록=[40, 64], 가운데=[128, 128], **more); f = os.path.join(t, 'config.json')
     json.dump({'zones': [], 'blocks': {}, 'view': {'PPM': 26.83}}, open(os.path.join(t, 'world.json'), 'w')); json.dump({'props': {}, 'pages': 0, 'ph': []}, open(os.path.join(t, 'props.json'), 'w')); json.dump(C2, open(f, 'w', encoding='utf8'), ensure_ascii=False)
-    try: dungeon.W, sys.argv = t, ['dungeon.py', f, cfg['묶음'], '--art', os.path.join(HERE, '../../../rpg')]; dungeon.main()
+    try: dungeon.W, sys.argv = t, ['dungeon.py', f, os.path.join(arg('--bundles', ''), cfg['묶음']), '--art', os.path.join(HERE, '../../../rpg')]; dungeon.main()
     finally: dungeon.W, sys.argv = keep
     J, w2 = load(os.path.join(t, 'props.json')), load(os.path.join(t, 'world.json')); L = list(J['props']); pg = [np.array(Image.open(os.path.join(t, f'p{i}.webp')).convert('RGBA')) for i in range(J['pages'])]; P0 = 40 * B + 128, 64 * B + 128; cx, cz = cfg.get('자리') or centre(room['둘레']); ren = {n: f'{PR.pre}{tag}_{n}' for n in L}
     for n in L:
@@ -357,8 +362,8 @@ def floor(C, D, PR, i, F, R):
         furnish(A, PR, [{**s, '방': '우두머리방'} for s in U['세간자리']], shut)
     for m, l in enumerate(F['빛']):
         x, z = l['자리']; r = l.get('막는반지름_m')
-        if r: A.disc(shut, x, z, r)
         if l['임자'] in BN: continue
+        if r: A.disc(shut, x, z, r)
         how = Q['불'].get(l['갈래'], '화로' if r != 0 else '작은 불'); L = Q['작은 불'] if how == '작은 불' else Q['화로']
         if how == '화로': b, f = PR.fire(l['색'], L, l['색'][1] > l['색'][0], m); A.place(b, x, z, l['임자']); A.place(f, x, z + 0.1, l['임자'])
         elif how == '작은 불': src = pick(['dg_myo_candle_37', 'dg_myo_candle_38'], x, z); A.place(PR.old(src, f'{src[7:]}_w', lt=[*L[:2], *l['색'], L[2]]), x, z, l['임자'])
@@ -368,7 +373,7 @@ def floor(C, D, PR, i, F, R):
             A.place(PR.pre + n, x, z, l['임자'])
         PR.used[A.name, f"{l['갈래']} → {how}"] += 1
     for r in F['방']:
-        if r['열쇠'] in BN: room_bundle(A, PR, BN[r['열쇠']], f"f{i + 1}{r['열쇠']}", shut, ground, r)
+        if r['열쇠'] in BN: room_bundle(A, PR, BN[r['열쇠']], f"f{i + 1}{r['열쇠']}", shut, ground, r, dict(바탕빛=lit(C, X['가장 어두운 곳'])['amb']))
     # the stairs: a way out of the wall that leads into the dark. The place one goes through lies just inside the line
     way = {}
     for s in F['계단']: u, out, _ = SIDE[s['변']]; c = s['가운데']; h = s['폭_m'] / 2; A.draw(ground, quad(c, u, -h, h, out, -0.5, 1.6)); A.draw(over, quad(c, u, -h - 1, h + 1, out, -0.5, 3.4)); way['위' if s['갈래'].startswith('올') else '아래'] = dict(p=A.at((c[0] - out[0] * 0.3, c[1] - out[1] * 0.3)), at=s['서는자리'])
@@ -382,7 +387,11 @@ def floor(C, D, PR, i, F, R):
     zone = np.where(wide, R['zi'], 0).astype(np.uint8)
     if U: im = A.mask(); A.draw(im, U['둘레']); b = grow(A.cells(im, 0.5), 5); im = A.mask(); A.draw(im, U['통로']['둘레']); b &= ~A.cells(im, 0.5); zone[b & wide] = R['zi'] + 1
     # its floor (crypt5.json "바닥"): the first kind everywhere, the others in wide soft patches
-    im = Image.fromarray(np.maximum(np.asarray(ground), np.asarray(over))); base = soft(A, grow(A.cells(im, 0.5), 5), 1); base = np.clip((base - 90) * 2.2, 0, 255); fl, am = ['흑', X['바닥'][0]], [base]
+    im = Image.fromarray(np.maximum(np.asarray(ground), np.asarray(over)))
+    if A.bundled:                               # a room with a floor of its own has none of this under it, but where the ways begin
+        for r in F['방']: r['열쇠'] in A.bundled and A.draw(im, r['둘레'], 0)
+        for g_ in F['길']: A.draw(im, g_['둘레'])
+    base = soft(A, grow(A.cells(im, 0.5), 5), 1); base = np.clip((base - 90) * 2.2, 0, 255); fl, am = ['흑', X['바닥'][0]], [base]
     for m, (n, wide_, a, b) in enumerate(X['바닥'][1:]): fl.append(n); am.append(np.minimum(base, np.clip((lumps(A, wide_, 11 + i + 60 * m) - a) / (b - a), 0, 1) * 255))
     tint = X['지도색']
 
@@ -539,15 +548,15 @@ def build(C, D, PR, fl):
         p, p2 = way_in(C, e['땅']); m = mouths[e['어귀']]; portals.append(dict(p=[*p], r=2, to=m['at'], n=Q['이름'], s=1)); portals.append(dict(p=m['p'], r=2.5, to=[*p2], n=e['땅'], s=1)); calm.append([*p, 24]); doors.append(p)
     far = [[A.bi * B, A.bj * B, (A.bi + A.nx) * B, (A.bj + A.nz) * B, *[round(v, 1) for v in doors[0]]]] if doors else []; boss, last = [], dict(p=into['p'], at=into['at'], n=Q['이름'])
     for i, F in enumerate(D['층']):
-        A, o, way, U = once([i, F], lambda: floor(C, D, PR, i, F, dict(zi=len(zones) + 1, fl=fl))); made.append((A, o)); name = f"{L['이름']} {i + 1}층"; X = L['층마다'][i]; lit = lambda d: dict(amb=[round(d * v / L['빛 고른 비'][1], 3) for v in L['빛 고른 비']], min=d, me=L['주인공 둘레']); lo, hi = map(int, F['레벨'].split('~')); role = {r['열쇠']: r['구실'] for r in F['방']}
+        A, o, way, U = once([i, F], lambda: floor(C, D, PR, i, F, dict(zi=len(zones) + 1, fl=fl))); made.append((A, o)); name = f"{L['이름']} {i + 1}층"; X = L['층마다'][i]; lo, hi = map(int, F['레벨'].split('~')); role = {r['열쇠']: r['구실'] for r in F['방']}
         # calm ground round the stairs. A room where people only gather has no such rule: nobody is placed there, that is all
         cl = [(*centre(s['둘레']), max(math.dist(centre(s['둘레']), p) for p in s['둘레']) * 0.86) for s in F['안전한곳'] if role.get(s['방']) != '모임'] + [(*s['서는자리'], 20) for s in F['계단']]; calm += [[*A.at(q), round(q[2], 1)] for q in cl]; by = {}
         for m in F['몬스터']: by.setdefault(m['방'], set()).add(nm(m['이름']))
-        z = dict(n=name, k=4, lv=lo, hi=hi, t=0, th=L['th'], sn=F['이름'].split(' ', 1)[-1], light=lit(X['가장 어두운 곳']), wait=1); rgn[name] = settle(A, o['seen'], [(m, tuple(sorted(by[m['방']]))) for m in F['몬스터']], cl, z, F['이름']); zones.append(z); rooms.append([f"{i + 1}층/{r['열쇠']}" for r in F['방'] if r['열쇠'] not in A.bundled])
+        z = dict(n=name, k=4, lv=lo, hi=hi, t=0, th=L['th'], sn=F['이름'].split(' ', 1)[-1], light=lit(C, X['가장 어두운 곳']), wait=1); rgn[name] = settle(A, o['seen'], [(m, tuple(sorted(by[m['방']]))) for m in F['몬스터']], cl, z, F['이름']); zones.append(z); rooms.append([f"{i + 1}층/{r['열쇠']}" for r in F['방'] if r['열쇠'] not in A.bundled])
         if '위' in way and last: portals.append(dict(p=last['p'], r=2, to=way['위']['at'], n=name, s=1)); portals.append(dict(p=way['위']['p'], r=2, to=last['at'], n=last['n'], s=1))
         else: bad.append(f"{F['이름']}: 위층과 이어지는 계단이 없음")
         last = dict(p=way['아래']['p'], at=way['아래']['at'], n=name) if '아래' in way else None
-        if U: q = L['우두머리방']; zones.append(dict(n=q['이름'], k=4, lv=lo, hi=hi, t=0, th=L['th'], sn=U['이름'], light=lit(q['가장 어두운 곳']))); boss.append([q['열쇠'], *A.at(U['보스자리'])])
+        if U: q = L['우두머리방']; zones.append(dict(n=q['이름'], k=4, lv=lo, hi=hi, t=0, th=L['th'], sn=U['이름'], light=lit(C, q['가장 어두운 곳']))); boss.append([q['열쇠'], *A.at(U['보스자리'])])
     if last: bad.append(f"{D['층'][-1]['이름']}: 내려가는 계단이 갈 곳이 없음")
     if not boss: bad.append('우두머리 방이 표에 없음')
     for A, _ in made: bad += A.warn
