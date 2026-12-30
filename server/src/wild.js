@@ -143,7 +143,7 @@ class Wild {
     if (m.raid) {   /* one attacker (their summons with them) takes no more than c a second from a boss, four seconds' worth saved up at most: whatever the client claims, alone it is less than the boss heals */
       const c = m.raid.c; let b = m.rb.get(p.cid); if (!b) m.rb.set(p.cid, b = { v: c * 4, t: now, last: 0 }); b.v = Math.min(c * 4, b.v + (now - b.t) * c); b.t = now; v = Math.max(0, Math.min(Math.floor(v), Math.floor(b.v))); b.v -= v;
       if (v > 0) { b.last = now; if (!m.cbT) { m.cbT = now; m.swT = now + 8; m.rT = 1; (this.fights || (this.fights = new Set())).add(m); } m.lastT = now; } }
-    v = Math.max(0, Math.min(v, m.hp)); m.hp -= v; if (v > 0) m.fgT = now; m.by.set(p.cid, (m.by.get(p.cid) || 0) + v); m.mv++;
+    v = Math.max(0, Math.min(v, m.hp)); m.hp -= v; if (v > 0) m.fgT = now; { const c = p.cid, only = !(v > 0 || stun > 0 || slow > 0 || root > 0 || chill > 0 || pull) && m.tnP === p && m.tnU > now; if (!only) { if (m.tz) m.tz.delete(c); } else if (!m.by.has(c)) (m.tz || (m.tz = new Set())).add(c); m.by.set(c, (m.by.get(c) || 0) + v); } m.mv++;   /* tz: who has only called it (taunt), and not struck it */
     const boss = m.T.boss || m.T.dragon; if (stun > 0) m.stun = Math.max(m.stun, Math.min(boss ? 1.5 : 5, stun)); if (slow > 0) m.slow = Math.max(m.slow, Math.min(8, slow)); if (root > 0) m.root = Math.max(m.root, Math.min(boss ? 1.5 : 6, root));
     if (slow > 0.3) m.lkW = 1; if (lk > 0) { lk &= LKC; if (stun > 0) m.lkS = lk & LK.ice; if (root > 0) m.lkR = lk & (LK.trap | LK.vine); for (const b of LKD) if (lk & b && sec > 0) (m.lkD || (m.lkD = {}))[b] = now + Math.min(6, sec) + 0.15; } else { if (stun > 0) m.lkS = 0; if (root > 0) m.lkR = 0; } m.lk = this.look(m, now);
     if (m.ret) { if (m.hp <= 0) this.kill(m); return; }   /* on its way home it turns on nobody */
@@ -192,7 +192,7 @@ class Wild {
   // the grounds of the first levels lie beside those of high ones. A monster does not set on somebody who stands on ground low for it (by the ground, not by the person's level), wherever it is itself,
   // and lets go of one who goes there, unless that one, their party or their summons have struck it (by) or the knight's taunt holds it. Whoever strikes it is answered as ever. Not for a 우두머리, nor in a dungeon
   low(m, x, z) { if (m.raid || m.T.boss || m.T.dragon) return false; const Z = this.T.zoneAt(x, z); return !!Z && Z.k === 0 && Z.hi > 0 && m.lv - Z.hi > LOWG; }
-  struckBy(m, q) { if (m.by.has(q.cid)) return true; if (!this.side || !m.by.size) return false; const s = this.side(q.cid); for (const c of m.by.keys()) if (this.side(c) === s) return true; return false; }
+  struckBy(m, q) { const hit = c => !(m.tz && m.tz.has(c)); if (m.by.has(q.cid) && hit(q.cid)) return true; if (!this.side || !m.by.size) return false; const s = this.side(q.cid); for (const c of m.by.keys()) if (hit(c) && this.side(c) === s) return true; return false; }
   letGo(m, Q, now) { const o = Q.pet ? Q.own : Q; return this.low(m, Q.x / 100, Q.z / 100) && !(m.tnU > now && m.tnP === o) && !this.struckBy(m, o); }
   // a pet target counts while its owner is here and still has it out; when it goes, the monster turns on the owner
   tgtOf(m, ps) { const q = m.tgt; if (!q) return null; if (q.pet) { const o = q.own; if (!(this.pset ? this.pset.has(o) : ps.includes(o)) || o.dead) return null; if (!q.dead && o.pets && o.pets[q.i] === q) return q; m.tgt = o; return o; } return (this.pset ? this.pset.has(q) : ps.includes(q)) && !q.dead ? q : null; }
