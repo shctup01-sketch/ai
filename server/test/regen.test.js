@@ -13,8 +13,10 @@ const world = (T, seed) => { let now = Date.UTC(2026, 11, 30, 3); const W = new 
 const man = (x, z, o) => Object.assign({ id: 1, cid: 'a', acc: 'a', x: x * 100, z: z * 100, def: {}, det: 2, fillT: 0 }, o);
 
 test('regen: every ground of the map has its classes, and ten thousand draws come out at 70, 20 and 10, equal within a class', () => {
-  assert.deepEqual(RG.RGN.sh, [70, 20, 10]); for (const z of REAL.filter(q => q.k === 0)) { const L = RG.lists(z), all = [...new Set(z.m)].filter(k => !MT[k].ani); assert.deepEqual(L.flat().sort(), all.sort(), z.n); assert.ok(L.every(q => q.length), z.n + ': a class is empty');
-    for (const k of all) assert.ok(RG.RGN.z[z.n].flat().includes(k), z.n + ' ' + k); const n = freq(L, RG.shares()); [0.7, 0.2, 0.1].forEach((p, i) => { for (const k of L[i]) near(n.get(k), p / L[i].length, 0.015, z.n + ' ' + k); }); }
+  assert.deepEqual(RG.RGN.sh, [70, 20, 10]); for (const z of REAL.filter(q => q.k === 0)) { const L = RG.lists(z), all = [...new Set(z.m)].filter(k => !MT[k].ani); assert.deepEqual(L.flat().sort(), all.sort(), z.n);
+    /* a ground may be in two parts with fewer kinds in the one by the village (the beach): all three classes are on the ground, and no part has only one kind */
+    const same = REAL.filter(q => q.k === 0 && q.n === z.n).map(q => RG.lists(q)); assert.ok([0, 1, 2].every(i => same.some(q => q[i].length)), z.n + ': a class is empty'); assert.ok(L.filter(q => q.length).length > 1, z.n + ': a part with one class'); const has = [0.7, 0.2, 0.1].reduce((a, p, i) => a + (L[i].length ? p : 0), 0);
+    for (const k of all) assert.ok(RG.RGN.z[z.n].flat().includes(k), z.n + ' ' + k); const n = freq(L, RG.shares()); [0.7, 0.2, 0.1].forEach((p, i) => { for (const k of L[i]) near(n.get(k), p / has / L[i].length, 0.015, z.n + ' ' + k); }); }
 });
 
 test('regen: the share of an empty class goes to the others in proportion; a class with no share is never drawn; with no share at all everybody is drawn alike', () => {
