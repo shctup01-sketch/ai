@@ -1859,7 +1859,15 @@ const DROP = {
   ram: ["C",1,[["hp1",0.06],["@s",0.02],["pc",0.01],["m_hide",0.04,1,1],["ar_tough",0.003333,0,0,1]]],
   golem: ["J",1,[["hp1",0.06],["@s",0.02],["pm",0.01],["m_shard",0.04,1,1],["scrW",0.000125,1,1,0,"D"]]],
   crow: ["J",1,[["hp1",0.05],["@s",0.02],["pw",0.003],["m_shard",0.04,1,1],["$",0.05,30,50]]],
-  gob: ["G",1,[["hp1",0.075],["@s",0.02],["ps",0.01],["m_moss",0.04,1,1],["dg_gob",0.003333,0,0,1],["$",0.05,8,12]]],
+  gob: ["G",1,[["hp1",0.075],["@s",0.02],["ps",0.01],["m_moss",0.04,1,1],["dg_gob",0.003333,0,0,1],["nk_tooth",0.003333,0,0,1],["$",0.05,8,12]]],
+  h_thief: ["G",1,[["hp1",0.025],["@s",0.02],["ps",0.003],["m_hide",0.04,1,1],["sw_wind",0.003333,0,0,1],["gl_leather",0.003333,0,0,1]]],
+  h_straw: ["J",1,[["hp1",0.03],["@s",0.02],["pm",0.003],["m_hide",0.04,1,1],["ar_sap",0.003333,0,0,1],["st_oak",0.003333,0,0,1]]],
+  h_kelp: ["M",1,[["hp1",0.03],["@s",0.02],["pm",0.003],["m_moss",0.04,1,1],["ar_sap",0.003333,0,0,1]]],
+  h_spider: ["T",1,[["hp1",0.03],["@s",0.02],["ps",0.03],["m_thread",0.05,1,1],["ar_scale",0.003333,0,0,1]]],
+  h_wreck: ["G",1,[["hp1",0.04],["@s",0.02],["ps",0.01],["m_shard",0.04,1,1],["bw_hunter",0.003333,0,0,1],["sd_big",0.003333,0,0,1],["$",0.05,8,12]]],
+  h_barnacle: ["A",1,[["hp1",0.04],["@s",0.02],["pc",0.003],["m_shard",0.04,1,1],["hm_iron",0.003333,0,0,1]]],
+  h_lizard: ["W",1,[["hp1",0.06],["@s",0.02],["pc",0.01],["m_moss",0.04,1,1],["hm_iron",0.003333,0,0,1],["bt_dog",0.003333,0,0,1],["scrA",0.0000625,1,1,0,"Z"]]],
+  h_bandit: ["X",1,[["hp1",0.0268],["@s",0.02],["ps",0.01],["m_silver",0.04,1,1],["$",0.05,8,12]]],
   w01: ["J",1,[["hp1",0.027],["@s",0.02],["ps",0.003],["m_hide",0.04,1,1],["sw_wind",0.003333,0,0,1]]],
   w02: ["P",1,[["hp1",0.029],["@s",0.02],["ps",0.003],["m_hide",0.04,1,1],["gl_leather",0.003333,0,0,1]]],
   w03: ["H",1,[["hp1",0.031],["@s",0.02],["pc",0.003],["m_fang",0.05,1,1],["nk_tooth",0.003333,0,0,1]]],
@@ -1870,7 +1878,7 @@ const DROP = {
   w08: ["G",1,[["hp1",0.041],["@s",0.02],["pc",0.01],["m_moss",0.04,1,1],["bt_swamp",0.003333,0,0,1],["$",0.05,8,12]]],
   w09: ["W",1,[["hp1",0.043],["@s",0.02],["pc",0.003],["m_moss",0.04,1,1],["ar_swamp",0.003333,0,0,1]]],
   w10: ["Z",1,[["hp1",0.045],["@s",0.02],["pw",0.03],["m_shard",0.04,1,1],["st_skull",8.929e-06,0,0,1,"L"]]],
-  w11: ["C",1,[["hp1",0.0188],["@s",0.02],["pc",0.03],["m_hide",0.04,1,1]]],
+  w11: ["C",1,[["hp1",0.0188],["@s",0.02],["pc",0.03],["m_hide",0.04,1,1],["ar_tough",0.003333,0,0,1]]],
   w12: ["H",1,[["hp1",0.0196],["@s",0.02],["pc",0.003],["m_fang",0.05,1,1],["rg_hunter",0.0025,0,0,1]]],
   w13: ["P",1,[["hp1",0.0204],["@s",0.02],["pm",0.03],["m_wood",0.05,1,1],["m_sap",0.04,1,1],["scrA",2.083e-05,1,1,0,"Z"]]],
   w14: ["T",1,[["hp1",0.0212],["@s",0.02],["pw",0.003],["m_thread",0.05,1,1]]],
@@ -3212,6 +3220,16 @@ const MT = {
   golem: { name: '허수아비 골렘', mv: [1.5, 0.45], lv: 5, hp: 84, ac: 4, hitB: 2, dmg: [1, 6, 3], sc: 1.1, aggro: 2.6, exp: 44, gold: 16, pot: 0.12, re: 10, spr: 'scarecrow_golem' },
   crow: { name: '들판 까마귀', mv: [3.9, 1.7], lv: 8, hp: 58, ac: 8, hitB: 3, dmg: [1, 4, 6], sc: 0.7, aggro: 3.0, exp: 68, gold: 15, pot: 0.1, re: 8, spr: 'crow_field' },
   gob: { name: '도둑 고블린', mv: [3.0, 1.0], lv: 10, hp: 82, ac: 8, hitB: 4, dmg: [1, 6, 4], sc: 0.9, aggro: 3.0, exp: 90, gold: 22, pot: 0.15, re: 9, spr: 'goblin_thief' },
+  // 하르벤의 첫 사냥터 (Lv1~5): 이야기의 몬스터를 작게. dsc = 기사의 키에 견준 크기, tap = 눌러 고르는 자리 [옆으로 반, 위로]
+  h_thief: { name: '고블린 좀도둑', mv: [2.6, 1.0], lv: 1, hp: 24, ac: 10, hitB: 0, dmg: [1, 3, 1], sc: 0.75, aggro: 0, exp: 8, gold: 4, gc: 4, pot: 0.05, re: 6, spr: 'goblin_bog', dsc: 0.8, tap: [26, 50] },
+  h_straw: { name: '꼬마 허수아비', mv: [2.0, 0.8], lv: 2, hp: 34, ac: 10, hitB: 1, dmg: [1, 3, 2], sc: 0.7, aggro: 0, exp: 12, gold: 5, gc: 4, pot: 0.06, re: 7, spr: 'scarecrow_golem', dsc: 0.52, tap: [26, 50] },
+  h_kelp: { name: '해초 괴물', mv: [1.8, 0.6], lv: 2, hp: 34, ac: 10, hitB: 1, dmg: [1, 3, 2], sc: 0.75, aggro: 0, exp: 12, gold: 5, gc: 4, pot: 0.06, re: 7, spr: 'kelp_beast', dsc: 1, tap: [26, 50] },
+  h_spider: { name: '새끼 풀거미', mv: [2.5, 0.8], lv: 3, hp: 26, ac: 9, hitB: 2, dmg: [1, 4, 2], sc: 0.6, aggro: 0, exp: 15, gold: 6, gc: 4, pot: 0.06, re: 7, spr: 'spider_forest', dsc: 0.73, tap: [24, 36] },
+  h_wreck: { name: '난파선 고블린', mv: [2.7, 1.0], lv: 3, hp: 37, ac: 10, hitB: 1, dmg: [1, 4, 2], sc: 0.8, aggro: 0, exp: 16, gold: 7, gc: 4, pot: 0.08, re: 7, spr: 'goblin_bog', dsc: 0.87, tap: [28, 54] },
+  h_barnacle: { name: '따개비 괴물', mv: [1.7, 0.5], lv: 4, hp: 32, ac: 9, hitB: 2, dmg: [1, 4, 4], sc: 0.8, aggro: 0, exp: 20, gold: 8, gc: 4, pot: 0.08, re: 7, spr: 'barnacle_beast', dsc: 1, tap: [28, 44] },
+  h_lizard: { name: '해안 리자드맨', mv: [2.6, 0.7], lv: 5, hp: 82, ac: 5, hitB: 2, dmg: [1, 6, 3], sc: 0.9, aggro: 2.6, exp: 42, gold: 15, gc: 4, pot: 0.12, re: 10, spr: 'lizard_bog', dsc: 0.71, tap: [30, 64] },
+  // 하르벤 들길: 끊긴 길의 도적
+  h_bandit: { name: '길목 도적', mv: [2.6, 0.8], lv: 21, hp: 88, ac: 6, hitB: 8, dmg: [2, 6, 6], sc: 0.9, aggro: 3.2, exp: 171, gold: 36, pot: 0.134, re: 10, spr: 'bandit_nomad' },
   boss: { name: '잿빛 송곳니', mv: [3.4, 0.8], lv: 12, hp: 480, ac: 4, hitB: 6, dmg: [1, 8, 5], sc: 1.4, aggro: 4.2, exp: 900, gold: 700, pot: 1, bp: 10, re: 60, boss: 1, spr: 'dreadfang', dsc: 1.0 } };
 MT.pet = { name: '황금 여우', lv: 999, spr: 'fox_field', dsc: 0.72, tint: [['multiply', '#ffc65a', 0.6], ['source-atop', '#fff0b0', 0.12]] };   // 루팅 펫 (임시 모델: 들여우를 금빛으로 칠해 씀) — 몬스터 목록이 아니라 drawMob 그리기용
 // 흑룡 드라엔: 아직 서식지가 없어 시험 링크(?draen=1, 오프라인)로만 마을 옆에 불러낸다 — 능력치는 임시 값.
@@ -3228,6 +3246,9 @@ Object.assign(MT, {
   boss_tower: { name: '물안개 탑의 주인', mv: [2.3, 0.7], lv: 68, hp: 5000, ac: -2, hitB: 28, dmg: [3, 12, 36], sc: 1.5, aggro: 8, exp: 19000, gold: 2100, pot: 1, re: 1800, elite: 1, boss: 1, spr: 'boss_tower', dsc: 1.2, drop: 'w65' } });
 const EASY_LV = 15, EASY_HP = 0.7;   /* the first hunts: ordinary monsters up to Lv15 carry 70 % of the table's HP (bosses keep theirs; exp and drops unchanged) */
 const tankApply = () => { for (const T of Object.values(MT)) if (T && T.hp > 0 && !T.boss && T.lv <= EASY_LV && !T.ez) { T.ez = 1; T.hp = Math.max(1, Math.round(T.hp * EASY_HP)); } if (!NET) for (const T of Object.values(MT)) if (T && TANK[ruleN(T)] && !T.boss && !T.tank) { T.tank = TANK[ruleN(T)]; T.hp = Math.round(T.hp * T.tank); } }; tankApply();   // 체력이 큰 몬스터 (TANK); the world's own table (wInit) is applied again
+// 바람막이 해안에 사는 몬스터만 달라지는 것: 크기(기사의 키를 100으로: 도둑 고블린과 주술사 75, 허수아비 골렘 95)와 누르는 자리
+const HARBT = { gob: { dsc: 1.17, tap: [28, 60] }, w10: { dsc: 0.82, tap: [30, 60] }, golem: { dsc: 0.83, tap: [36, 76] } };
+function landMobs(w) { if (w.region !== '바람막이 해안') return; for (const k in HARBT) if (MT[k]) Object.assign(MT[k], HARBT[k]); }
 const DRAEN = !NET && /[?&]draen=1(&|$)/.test(location.search);
 // 5% of normal spawns come out elite (정예): HP x1.4, hits x1.15, exp and 루엔 x1.5 — types that are elite by design already carry it
 const mobHp = T => T.hp;   // the design table's HP as it is (a raise for Lv1~7 was tried in v95 and made the first hunts too hard)
@@ -4784,7 +4805,7 @@ const ZLOCK = (() => { if (!ONL) return ZLOCK0; try { const v = localStorage.get
 const zLock = z => !!z && ZLOCK > 0 && ((z.k === 0 || z.k === 4) && z.lv >= ZLOCK || ZLOCKT.includes(z.n)), bossLk = t => !!MT[t] && !!MT[t].boss && (ZLOCK > 0 && MT[t].lv >= ZLOCK || !!(WORLD && WORLD.bosses) && !WORLD.bosses.some(b => b[0] === t));
 let WZL = new Uint8Array(1), zlT = 0;
 function zlSay() { if (clock < zlT) return; zlT = clock + 5; toast('아직 열리지 않은 지역입니다 (준비 중)'); }
-function wInit(w, props) { WORLD = w; WZL = new Uint8Array(w.zones.length + 2); w.zones.forEach((z, i) => { z.lk = zLock(z) ? 1 : 0; WZL[i + 1] = z.lk; }); for (const T of w.towns) T.lk = ZLOCK > 0 && ZLOCKT.includes(T.n) ? 1 : 0; for (const p of w.portals) { const z = w.zones.find(o => o.n === p.n); p.lk = z && z.lk ? 1 : 0; } WPR = props.props; WP = Object.values(props.props); WPH = props.ph || null; WPJ = props.jit === 0 ? 0 : 1; if (!UI.pc) for (const p of WP) { const q = p.lo && WPR[p.lo]; if (q) { p.s = q.s; p.sh = q.sh; p.st = q.st; p.t = q.t; } }   /* lo: a tree seen from another side. A phone draws it as the side it holds already: two pictures a tree, not four */ for (const p of WP) if (p.an) p.anP = p.an.map(n => props.props[n]).filter(Boolean); for (const p of WP) if (p.im) { let i = WPI.indexOf(p.im); if (i < 0) i = WPI.push(p.im) - 1; p.s[0] = WPQ - 1000 + i; } Object.assign(MT, w.mt); tankApply();   // an: frames the prop cycles (fluttering banners)
+function wInit(w, props) { WORLD = w; WZL = new Uint8Array(w.zones.length + 2); w.zones.forEach((z, i) => { z.lk = zLock(z) ? 1 : 0; WZL[i + 1] = z.lk; }); for (const T of w.towns) T.lk = ZLOCK > 0 && ZLOCKT.includes(T.n) ? 1 : 0; for (const p of w.portals) { const z = w.zones.find(o => o.n === p.n); p.lk = z && z.lk ? 1 : 0; } WPR = props.props; WP = Object.values(props.props); WPH = props.ph || null; WPJ = props.jit === 0 ? 0 : 1; if (!UI.pc) for (const p of WP) { const q = p.lo && WPR[p.lo]; if (q) { p.s = q.s; p.sh = q.sh; p.st = q.st; p.t = q.t; } }   /* lo: a tree seen from another side. A phone draws it as the side it holds already: two pictures a tree, not four */ for (const p of WP) if (p.an) p.anP = p.an.map(n => props.props[n]).filter(Boolean); for (const p of WP) if (p.im) { let i = WPI.indexOf(p.im); if (i < 0) i = WPI.push(p.im) - 1; p.s[0] = WPQ - 1000 + i; } Object.assign(MT, w.mt); landMobs(w); tankApply();   // an: frames the prop cycles (fluttering banners)
   /* who attacks first: bosses, elites, and a few hunters per ground (AGGK). Everything else waits to be hit, so a hunting ground no longer mobs the hero all at once */
   for (const k in MT) { const T = MT[k]; if (T.ag0 == null) T.ag0 = T.aggro || 0; if (!T.elite && !T.boss && !(T.lv > 10 && AGGK.test(ruleN(T)))) T.aggro = 0; }
   AHEAD = 1; for (const n of MAT0) matIm(n); AHEAD = 0; setTimeout(() => { AHEAD = 1; MATN.forEach(matIm); AHEAD = 0; }, 15000); }
@@ -7494,7 +7515,7 @@ const joyEl = $('joy'), knob = $('knob');
 const joyU = () => joyEl.getBoundingClientRect().width / 136 || 1;
 function joyHome() { const r = joyEl.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
 function toWorld(cx, cy) { const X = cx / SC + cam.x, Y = cy / SC + cam.y; return [X / PPM + X0, (Y / PPM - TOP) / SP]; }
-function pick(cx, cy) { const X = cx / SC + cam.x, Y = cy / SC + cam.y; let best = null, bz = -1e9; const tst = (e, w, h) => { const ex = sx(e.x), ey = sy(e.z); if (Math.abs(X - ex) < w && Y > ey - h && Y < ey + 8 && e.z > bz) { best = e; bz = e.z; } }; for (const m of mobs) if (!m.dead) tst(m, m.kind === 'wolf' ? Math.max(16, Math.min(46, (mobJ(m) ? mobJ(m).size.len : 1) * 13 * ((MT[m.type] || MT.grey).dsc || 1))) : 16, m.kind === 'wolf' ? Math.max(28, mobH(m) * 30 + 8) : 56); for (const n of npcs) { if (n.lot != null) { if (n.vd) tst(n, 46, 105); else if (inMkt()) tst(n, 42, 22); continue; } tst(n, 18, 74); } if (S.job === 'd') { for (const q of SUM) if (!q.dead) tst(q, 18, Math.max(26, mobH(q) * 30 + 6)); } if (S.job === 'd' || pvCan()) { for (const o of others) if (!o.dead) tst(o, 16, 70); } if (!best && LIV && LIV.on) for (const o of others) tst(o, 16, 70);   /* in a town too, but never in front of anything else: to invite them */ if (!best) { let bd = 1e9; for (const d of drops) { if (d.t < DPOP) continue; const k = Math.hypot(X - sx(d.tx), (Y - sy(d.tz) + 8) * 1.2); if (k < 20 && k < bd) { bd = k; best = { kind: 'drop', d }; } } } return best; }
+function pick(cx, cy) { const X = cx / SC + cam.x, Y = cy / SC + cam.y; let best = null, bz = -1e9; const tst = (e, w, h) => { const ex = sx(e.x), ey = sy(e.z); if (Math.abs(X - ex) < w && Y > ey - h && Y < ey + 8 && e.z > bz) { best = e; bz = e.z; } }; for (const m of mobs) if (!m.dead) { const tp = m.kind === 'wolf' && (MT[m.type] || MT.grey).tap; if (tp) { tst(m, tp[0], tp[1]); continue; } tst(m, m.kind === 'wolf' ? Math.max(16, Math.min(46, (mobJ(m) ? mobJ(m).size.len : 1) * 13 * ((MT[m.type] || MT.grey).dsc || 1))) : 16, m.kind === 'wolf' ? Math.max(28, mobH(m) * 30 + 8) : 56); } for (const n of npcs) { if (n.lot != null) { if (n.vd) tst(n, 46, 105); else if (inMkt()) tst(n, 42, 22); continue; } tst(n, 18, 74); } if (S.job === 'd') { for (const q of SUM) if (!q.dead) tst(q, 18, Math.max(26, mobH(q) * 30 + 6)); } if (S.job === 'd' || pvCan()) { for (const o of others) if (!o.dead) tst(o, 16, 70); } if (!best && LIV && LIV.on) for (const o of others) tst(o, 16, 70);   /* in a town too, but never in front of anything else: to invite them */ if (!best) { let bd = 1e9; for (const d of drops) { if (d.t < DPOP) continue; const k = Math.hypot(X - sx(d.tx), (Y - sy(d.tz) + 8) * 1.2); if (k < 20 && k < bd) { bd = k; best = { kind: 'drop', d }; } } } return best; }
 function onPick(e) { if (P.dead) return; if (e.kind === 'drop') { startPick(e.d, 0); return; } if (e.kind === 'pc') { pvPick(e); return; } if (e.sum) { ftPick(e); return; } P.pick = null; if (e.kind === 'npc' && e.lot != null) { P.target = null; P.engage = false; if (Math.hypot(e.x - P.x, e.z + 1.3 - P.z) < 2.2) openDlg(e.id); else { goTo(e.x, e.z + 1.5); P.talk = e; } return; } if (e.kind === 'npc') { P.target = null; P.engage = false; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < 2.4) openDlg(e.id); else { goTo(e.x + 0.3, e.z + 1.0); P.talk = e; } return; } P.target = e; P.engage = !NOATK() || P.auto; P.goal = null; P.talk = null; }
 gc.addEventListener('pointerdown', e => {
   if ($('modal').classList.contains('on')) return;
