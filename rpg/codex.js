@@ -194,7 +194,7 @@ function rows(k) { const T = MT[k], D = dropT(k), em = T.elite ? 1.5 : 1, R = []
   // same single item twice (a table entry and a boss extra) → one row
   const out = []; for (const r of R) { const o = r.ids && r.ids.length === 1 && !r.lab && out.find(x => x.ids && x.ids.length === 1 && !x.lab && x.ids[0] === r.ids[0]); if (o) o.p = Math.min(1, o.p + r.p); else out.push(r); }
   return out.map((r, i) => (r.i = i, r)).sort((a, b) => (b.p >= 1) - (a.p >= 1) || a.i - b.i); }   /* 확정 보상이 먼저, 나머지는 표의 순서대로 (확률은 보여 주지 않는다) */
-function goldOf(k) { const T = MT[k]; if (T.gd) return T.gd[0] > 0 ? { p: Math.min(1, T.gd[0] + (T.elite ? 0.1 : 0)), a: T.gd[1], b: Math.round(Math.min(T.gd[3], T.gd[2] * (T.elite && !T.boss ? 1.5 : 1))) } : null; const R = T.boss && goldC(T) ? [1, 250, 400] : GOLDR[goldC(T)]; const lm = GLVM(T); return R ? { p: Math.min(1, R[0] + (T.elite ? 0.1 : 0)), a: Math.max(20, Math.round(R[1] * lm)), b: Math.round(Math.min(GOLDMAX, R[2] * (T.elite && !T.boss ? 1.5 : 1)) * lm) } : null; }
+function goldOf(k) { const T = MT[k]; if (T.gd) return T.gd[0] > 0 ? { p: Math.min(1, T.gd[0] + (T.elite ? 0.1 : 0)), a: T.gd[5], b: Math.round(Math.min(T.gd[3], T.gd[2] * (T.elite && !T.boss ? 1.5 : 1))) } : null; const R = T.boss && goldC(T) ? [1, 250, 400] : GOLDR[goldC(T)]; const lm = GLVM(T); return R ? { p: Math.min(1, R[0] + (T.elite ? 0.1 : 0)), a: Math.max(20, Math.round(R[1] * lm)), b: Math.round(Math.min(GOLDMAX, R[2] * (T.elite && !T.boss ? 1.5 : 1)) * lm) } : null; }
 const SURE = '<em class="cx-sure">확정</em>';
 const nRng = n => n && (n[0] !== 1 || n[1] !== 1) ? (n[0] === n[1] ? ` ×${n[0]}` : ` ×${n[0]}~${n[1]}`) : '';
 // where it lives: field zones as they are, dungeon floors folded into '<dungeon> 1~3층'

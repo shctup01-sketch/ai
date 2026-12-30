@@ -24,6 +24,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { Bucket } = require('./ratelimit');
+const { origin } = require('./pics');
 
 const SCRYPT = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
 const scrypt = (pw, salt) => new Promise((ok, no) => crypto.scrypt(pw, salt, 32, SCRYPT, (e, k) => e ? no(e) : ok(k)));
@@ -43,7 +44,7 @@ const FAIL_N = 5, ADDR_LOCK = 60e3, ADDR_LOCK_MAX = 3600e3, ID_WIN = 15 * 60e3, 
 class Admin {
   // db: the Db (its SQLite handle is shared) · ipOf(req) · now(): ms clock · env: the process environment (tests pass their own)
   constructor({ cfg, db, ipOf, now, env, dir }) {
-    this.cfg = cfg || {}; this.db = db; this.ipOf = ipOf || (() => '?'); this.now = now || Date.now; const E = env || process.env;
+    this.cfg = cfg || {}; const at = origin(this.cfg); this.picsAt = at && ' ' + at; /* the game's own pictures are shown too */ this.db = db; this.ipOf = ipOf || (() => '?'); this.now = now || Date.now; const E = env || process.env;
     this.on = E.ADMIN_ENABLE === '1'; this.otp = E.ADMIN_OTP !== '0'; this.ips = E.ADMIN_IPS ? new Set(E.ADMIN_IPS.split(',').map(s => s.trim()).filter(Boolean)) : null;
     this.dir = dir || path.join(__dirname, '..', 'admin'); this.tries = new Map(); this.routes = new Map(); this.boot = null;
     const d = this.d = db.d;
@@ -123,7 +124,7 @@ class Admin {
   route(method, name, role, fn, raw) { this.routes.set(method + ' ' + name, { role, fn, raw }); }
 
   head(res, code, type, extra) { res.writeHead(code, Object.assign({ 'content-type': type, 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow, noarchive', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY',
-    'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" }, extra || {})); }
+    'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'self'; img-src 'self' data:" + this.picsAt + "; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" }, extra || {})); }
   send(res, code, obj, extra) { this.head(res, code, 'application/json; charset=utf-8', extra); res.end(JSON.stringify(obj)); }
   cookie(req) { const m = new RegExp('(?:^|;\\s*)' + COOKIE + '=([A-Za-z0-9_-]{20,100})').exec(req.headers.cookie || ''); return m ? m[1] : null; }
   setCookie(tok) { return `${COOKIE}=${tok || ''}; Path=/admin; HttpOnly; Secure; SameSite=Strict; Max-Age=${tok ? Math.floor(MAX_MS / 1000) : 0}`; }
