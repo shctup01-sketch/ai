@@ -73,14 +73,23 @@ def one_floor(D, C, pic, K):                 # the floor told as a list of pictu
     a[..., :3] = np.where(way[..., None], np.minimum(c * up[..., None], 255), c); a[..., 3] = k * 255; return Image.fromarray((a + 0.5).clip(0, 255).astype(np.uint8)), [x0, y0]
 
 
-def squares(D, src, over=4):                 # the floor told as squares with nothing between them ('바닥': more than one row): each is a file of its own. It is carried on under the square to its right and the one below by a few
-    L = D['바닥']; at = {tuple(e['왼쪽 위(점)']): e for e in L}; load_ = lambda e: np.array(Image.open(os.path.join(src, e['그림'])).convert('RGB'))      # points, so that no line shows between two of them at any size. One that is not there is black
-    for e in L:
-        a = load_(e); h, w = a.shape[:2]; x, y = e['왼쪽 위(점)']; b = np.zeros((h + over, w + over, 3), np.uint8); b[:h, :w] = a
-        for dx, dy in ((w, 0), (0, h), (w, h)):
-            q = at.get((x + dx, y + dy))
-            if q: c = load_(q)[:over if dy else h, :over if dx else w]; b[dy:dy + c.shape[0], dx:dx + c.shape[1]] = c
-        yield e, b[:h + (over if (x, y + h) in at else 0), :w + (over if (x + w, y) in at else 0)]      # (nothing is carried on where the floor ends)
+def squares(D, src, over=4):                 # the floor told as pictures of any size ('바닥': where each lies, '왼쪽 위(점)', and how large it is, '크기'; nothing else is asked of them, no common grid). Each is a file of its own. It is carried on
+    L = D['바닥']; R = [(*e['왼쪽 위(점)'], *e['크기']) for e in L]; kept = {}      # under what lies to its right and below by a few points, whoever's they are, so that no line shows between two of them at any size. Where there is no picture it is black
+    if len({os.path.basename(e['그림']) for e in L}) < len(L): sys.exit('바닥: 같은 이름의 그림이 두 번 적혀 있습니다')
+
+    def load_(i):
+        if i not in kept:
+            kept[i] = np.array(Image.open(os.path.join(src, L[i]['그림'])).convert('RGB')); h, w = kept[i].shape[:2]
+            if (w, h) != R[i][2:]: sys.exit(f"바닥 {L[i]['그림']}: 적힌 크기 {R[i][2:]}와 그림 크기 {(w, h)}가 다릅니다")
+            if len(kept) > 12: del kept[next(iter(kept))]
+        return kept[i]
+    for i, (x, y, w, h) in enumerate(R):
+        b = np.zeros((h + over, w + over, 3), np.uint8); right = below = 0
+        for k, (u, v, p, q) in enumerate(R):
+            x0, y0, x1, y1 = max(x, u), max(y, v), min(x + w + over, u + p), min(y + h + over, v + q)
+            if k == i or x0 >= x1 or y0 >= y1: continue
+            b[y0 - y:y1 - y, x0 - x:x1 - x] = load_(k)[y0 - v:y1 - v, x0 - u:x1 - u]; right |= x1 > x + w and y0 < y + h; below |= y1 > y + h and x0 < x + w
+        b[:h, :w] = load_(i); yield L[i], b[:h + (over if below else 0), :w + (over if right else 0)]      # (nothing is carried on where the floor ends)
 
 
 def light_at(D, C, K, X, Y):                 # how bright the page makes a point of the floor (X, Y: points of the bundle), fires at rest: the ground tone and every pool of light, as drawLight in rpg/index.html adds them up, never beyond one and a half
@@ -262,7 +271,7 @@ def main():
     far = min(p['z'] for p in L) - 4
     if tiled:                                # pieces of the ground, each a file of its own ("im"): only those near are held, and they are let go again (GROUND.md)
         for e, a in squares({'바닥': TILES}, src):
-            X, Y = e['왼쪽 위(점)']; n = f"{ID}_{os.path.splitext(os.path.basename(e['그림']))[0].replace('바닥', 'floor')}"; x16, z16 = round((ox + (X + 512) / K) * 16) / 16 - ox, round((oz + Y / K / SP) * 16) / 16 - oz; f = f'q_{n}.webp'
+            X, Y = e['왼쪽 위(점)']; n = f"{ID}_{os.path.splitext(os.path.basename(e['그림']))[0].replace('바닥', 'floor')}"; x16, z16 = round((ox + (X + e['크기'][0] / 2) / K) * 16) / 16 - ox, round((oz + (Y + e['크기'][1] / 2) / K / SP) * 16) / 16 - oz; f = f'q_{n}.webp'
             PR[n] = dict(b=f'{ID}_floor', c='floor', s=[0, 0, 0, a.shape[1], a.shape[0], round(X - x16 * K, 2), round(Y - z16 * K * SP, 2)], t=0, ppm=K, jit=0, dg=ID, im=f, gl=1); Image.fromarray(a).save(os.path.join(W, f), 'WEBP', quality=C.get('화질', 92), method=6); place((n, x16, z16))
     fa = np.array(floor); cut = 0 if tiled else max(C.get('바닥 나눔', 1), math.ceil(fa.shape[1] / 4096))      # a phone takes no picture wider than 4096 points: cut there, two points laid over each other so that no line shows
     for i in range(cut): u = fa.shape[1] * i // cut; place(add('floor' + (f'_{i}' if i else ''), fa[:, u:fa.shape[1] * (i + 1) // cut + (2 if i + 1 < cut else 0)], fX + u, fY, 0, max(far, -100), flat=1, c='floor'))
