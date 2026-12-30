@@ -228,7 +228,7 @@ class Live {
   //  - the two moves a player asks for just before (tp): a mage's blink (up to 8 m, over a wall, onto open ground) and a
   //    teleport scroll (up to 40 m, onto open ground, only with one in the bag).
   arrivals() { if (this.arr) return this.arr; const W = this.terrain.world, A = [];
-    for (const T of W.towns || []) A.push(T.a || T.p); A.push(this.terrain.start()); if (W.mkt && W.mkt.in) A.push(W.mkt.in);
+    for (const T of W.towns || []) A.push(T.a || T.p); for (const T of W.tps || []) A.push(T.a); A.push(this.terrain.start()); if (W.mkt && W.mkt.in) A.push(W.mkt.in);
     const M = W.mkt; if (M) for (const q of W.portals || []) if (q.p[0] >= M.x0 && q.p[0] < M.x0 + (M.w || 256) && q.p[1] >= M.z0 && q.p[1] < M.z0 + (M.w || 256)) A.push(q.to);
     return (this.arr = A); }
   // where a remembered place leads: one kept before the town there went (no "v"), to the first town

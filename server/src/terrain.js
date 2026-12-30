@@ -39,9 +39,9 @@ class Terrain {
     if (b === undefined) { const k2 = bi + '_' + bj; b = null; if (!this.world.blocks[k2]) return null; try { b = this.read(k2); } catch (e) { console.error('[terrain]', k2, e.message); } this.blk.set(key, b); }
     this.lbi = bi; this.lbj = bj; return this.lb = b;
   }
-  read(k2) { const p = readPng(fs.readFileSync(path.join(this.root, `world/d_${k2}.png`))), px = p.px, c = p.ch, R = [], G = [], id = new Int16Array(65536).fill(-1), A = new Uint8Array(262144);
+  read(k2) { const p = readPng(fs.readFileSync(path.join(this.root, `world/d_${REGION.file(this.world, k2)}.png`))), px = p.px, c = p.ch, R = [], G = [], id = new Int16Array(65536).fill(-1), A = new Uint8Array(262144);
     for (let i = 0, o = 0; i < 262144; i++, o += c) { const v = px[o] << 8 | px[o + 1]; let n = id[v]; if (n < 0) { if (R.length > 255) throw new Error('too many kinds of ground'); n = id[v] = R.length; R.push(px[o]); G.push(px[o + 1]); } A[i] = n; }
-    const reg = this.world.blocks[k2][2], H = reg && reg.reg && this.world.reg[reg.reg]; if (H) REGION.zones(H, G);   /* a region's own zone numbers → the world's */
+    const reg = this.world.blocks[k2][2], H = reg && reg.reg && this.world.reg[reg.reg]; if (H) REGION.zones(H, G, reg.mix);   /* a region's own zone numbers → the world's */
     if (R.length > 16) return { w: 1, P: A, R, G }; const P = new Uint8Array(131072); for (let i = 0; i < 131072; i++) P[i] = A[i * 2] | A[i * 2 + 1] << 4; return { w: 0, P, R, G }; }
   // reads one block that is not here yet; false when all are (index.js calls it between two ticks until then)
   warm() { for (const k2 in this.world.blocks) { const [i, j] = k2.split('_').map(Number); if (!this.blk.has(i * 4096 + j)) { this.block(i, j); return true; } } return false; }
