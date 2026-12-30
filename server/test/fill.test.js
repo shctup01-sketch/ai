@@ -35,6 +35,12 @@ test('fill: one that walks past a hunter of another place stays there; one on it
     m.x = f.at[0] + 14; m.z = f.at[1]; m.st = 'home'; m.inn = 1; m.tgt = null; m.path = null; const h = far ? [f.at[0] + 14, f.at[1] + FILL.R + 12] : [f.at[0] + 14, f.at[1] + 12]; m.home = h.slice(); f.w.tick(0.1, [f.p]); assert.equal(Math.hypot(m.home[0] - h[0], m.home[1] - h[1]) > 1, stays, far ? 'stays' : 'goes on'); }
 });
 
+test('fill: one that went after somebody on its way in goes to its own place when it lets go, whoever stands where it was led', () => {
+  const f = field('하르벤 들길', 5); f.p.det = 2; f.run(5, () => { f.p.actT = f.c.t; }); const m = [...f.w.mobs.values()].find(q => !q.T.ani && !q.T.boss && !q.dead); assert.ok(m);
+  m.x = f.at[0] + 14; m.z = f.at[1]; const h = [f.at[0] + 14, f.at[1] + FILL.R + 12]; m.home = h.slice(); m.inn = 1; m.path = null; m.st = 'chase'; m.tgt = f.p; f.w.tick(0.1, [f.p]); assert.equal(m.st, 'chase');
+  m.st = 'home'; m.tgt = null; m.path = null; for (let k = 0; k < 20; k++) { m.x = f.at[0] + 14; m.z = f.at[1]; f.c.t += 0.1; f.w.tick(0.1, [f.p]); assert.deepEqual(m.home, h); if (m.st !== 'home') { m.st = 'home'; m.tgt = null; } }
+});
+
 test('fill: where a ground has a time between two, hunters standing together wait it out', () => {
   const n = Object.keys(FILL.GAP)[0], f = field(n); assert.ok(FILL.GAP[n] > 0); f.run(5); clear(f); f.run(300, () => { f.p.actT = f.c.t; clear(f); f.p.actT = f.c.t; }); for (let i = 1; i < f.came.length; i++) assert.ok(f.came[i].t - f.came[i - 1].t >= FILL.GAP[n] - 1e-6, 'too soon');
   assert.ok(f.came.length, 'some came');
