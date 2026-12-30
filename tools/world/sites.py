@@ -15,12 +15,31 @@ SIZE = {'0.9': '9', '1.1': '1'}
 BEACH = ('부서진 배', '그물 틀', '떠밀려 온')      # they carry sand at their feet: only on the new sand (해안 바닥), never on the pebbles
 
 
-def plan(T, HG, shut, way, sea, at, near, FIELD, sand=True):
+def marks(D, which, zones, at, way, S, seed=64):
+    """what a ground is known by ("상징" in sites.json) stands somewhere on every screen of it: groups out of its own list, a jittered grid over the whole ground, never two of one kind side by side, well away from the sights set down by hand"""
+    r = np.random.default_rng(seed); out = []; put = [tuple(q['터']) for q in S]; h, w = which.shape
+    for name, C in D.items():
+        k = next((i + 1 for i, q in enumerate(zones) if q.get('n') == name), None)
+        if not k: continue
+        g = C['사이']; y, x = np.nonzero(which == k); last = {}
+        if not len(y): continue
+        for j, cz in enumerate(np.arange(y.min(), y.max(), g * 0.87)):
+            for cx in np.arange(x.min() + (j % 2) * g / 2, x.max(), g):
+                u, v = cx + r.uniform(-0.24, 0.24) * g, cz + r.uniform(-0.24, 0.24) * g; a, b = int(v), int(u)
+                if not (0 <= a < h and 0 <= b < w) or which[a, b] != k: continue
+                X, Z = u + at[0], v + at[1]
+                if any(math.hypot(X - p, Z - q) < 0.72 * g for p, q in put): continue
+                L = C['묶음']; i = max(range(len(L)), key=lambda i: min([90] + [math.hypot(X - p, Z - q) for p, q in last.get(i, ())]) + 30 * r.random()); last.setdefault(i, []).append((X, Z)); put.append((X, Z))
+                out.append({'이름': f'{name} 상징 {len(out)}', '터': [X, Z], '가까이': 160, **({'이음': 1} if C.get('이음') else {}), **{e: q for e, q in L[i].items() if e != '설명'}})
+    return out
+
+
+def plan(T, HG, shut, way, sea, at, near, FIELD, sand=True, which=None, zones=()):
     """T: the kits' things by kind; HG: the village's groups; shut: a point a metre, where nothing may stand (closed land, water, cliffs, the village); way: metres to the edge of the nearest road; sea: metres to the open sea (99: far).
     Returns a dict: 'kit' [(name, thing, x, z)], 'town' [(group, x, z)] with x, z as pack() takes them (what is added to the bundle's own places), 'bare' [(x, z, r)], 'open' [(x, z, r)], 'paths' [[(x, z), ..]], 'fields' [[name, x, z, turn]]"""
     from town import box, sized
-    with open(FILE, encoding='utf8') as h: S = json.load(h)['자리']
-    h, w = shut.shape; X0, Z0 = at; by = {}; mark = {}; out = dict(kit=[], town=[], bare=[], open=[], paths=[], fields=[]); use = {}; lost = []; moved = []; done = []
+    with open(FILE, encoding='utf8') as h: S = json.load(h); D = S.get('상징', {}); S = S['자리']; S = S + (marks(D, which, zones, at, way, S) if which is not None else [])
+    h, w = shut.shape; X0, Z0 = at; by = {}; mark = {}; out = dict(kit=[], town=[], bare=[], open=[], paths=[], fields=[], floor=[]); use = {}; lost = []; moved = []; done = []
     for q in T.values():
         for t in q:
             if 'name' in t: by.setdefault(t['name'], t)
@@ -31,6 +50,25 @@ def plan(T, HG, shut, way, sea, at, near, FIELD, sand=True):
         if n in mark or n in by: t = by.get(n) or (mark[n][0] if mark[n] else None); return None if t is None else ([[(u * f, v * f) for u, v in q] for q in t.get('foot') or []], 0, 0)
         if n in HG: g = HG[n]; b = box(g); u, v = ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) if b else (0, 0); return [[(a - u, c - v) for a, c in q] for p in g['r'] for q in p['q']], u, v
         return None
+    def gap(A, B):                           # metres between two things' feet
+        d = 99.0
+        for P, Q in ((a, b) for a in A for b in B):
+            for u, v in ((P, Q), (Q, P)):
+                u, v = np.array(u, float), np.array(v, float); e = np.roll(v, -1, 0) - v
+                for p in np.concatenate([u, (u + np.roll(u, -1, 0)) / 2]): t = (((p - v) * e).sum(1) / np.maximum((e * e).sum(1), 1e-9)).clip(0, 1); d = min(d, float(np.hypot(*(v + e * t[:, None] - p).T).min()))
+        return d
+    ROOMY = {}
+    def roomy(q):                            # the things of a mark stand far enough from each other to walk between them: outward from the middle until there is room
+        k = json.dumps(q['물건']); out = []
+        if k in ROOMY: return ROOMY[k]
+        done_ = []
+        for n, dx, dz in q['물건']:
+            f = feet(n); s = 1.0
+            if f and f[0] and (dx or dz):
+                while s < 4 and done_ and min(gap([[(u * 1.0 + dx * s, v + dz * s) for u, v in e] for e in f[0]], g) for g in done_) < 2.35: s += 0.06
+            if f and f[0]: done_.append([[(u + dx * s, v + dz * s) for u, v in e] for e in f[0]])
+            out.append([n, round(dx * s, 2), round(dz * s, 2)])
+        ROOMY[k] = out; return out
     def free(q, ox, oz, hard):               # every foot on open ground, clear of roads and of the other sites
         for n, dx, dz in q['물건']:
             f = feet(n)
@@ -45,16 +83,16 @@ def plan(T, HG, shut, way, sea, at, near, FIELD, sand=True):
                 for v in np.linspace(-s[1] / 2 - 1, s[1] / 2 + 1, 5):
                     a, b = int(oz + dz + v - Z0), int(ox + dx + u - X0)
                     if not (0 <= a < h and 0 <= b < w) or shut[a, b] or way[a, b] < 1.6: return False
-        return hard or all(math.hypot(ox - a, oz - b) > 26 for a, b in done)
+        return hard or all(math.hypot(ox - a, oz - b) > (20 if '가까이' in q else 26) for a, b in done)
     for q in S:
-        x, z = q['터']
+        x, z = q['터']; q = {**q, '물건': roomy(q)} if '가까이' in q else q
         if not near(x, z, 0): continue
         hard = bool(q.get('막힘')); best = None
-        for i in range(1 if hard else 1500):  # outward in a spiral
+        for i in range(1 if hard else q.get('가까이', 1500)):  # outward in a spiral
             r = 1.05 * math.sqrt(i) * 1.6; a = i * 2.39996; u, v = x + r * math.cos(a), z + r * math.sin(a); c = (int(np.clip(v - Z0, 0, h - 1)), int(np.clip(u - X0, 0, w - 1)))
             if q.get('물가') and abs(sea[c] - q['물가']) > 1.6: continue
             if free(q, u, v, hard): best = (u, v, r); break
-        if not best: lost.append(q['이름']); continue
+        if not best: lost.append(q['이름']) if '가까이' not in q else None; continue
         ox, oz = round(best[0] * 4) / 4, round(best[1] * 4) / 4; done.append((ox, oz)); R = 0
         if best[2] > 8: moved.append((q['이름'], round(best[2])))
         for n, dx, dz in q['물건']:
@@ -65,15 +103,27 @@ def plan(T, HG, shut, way, sea, at, near, FIELD, sand=True):
                 L = [by[base]] if base in by else mark[base]; t = max(L, key=lambda t: min([999] + [math.hypot(px - a, pz - b) for a, b in use.get(t['of'], ())])); use.setdefault(t['of'], []).append((px, pz)); out['kit'].append((t['n'] + SIZE.get(m, ''), t, round(px, 2), round(pz, 2)))
             else: out['town'].append((base, px - f[1], pz - f[2]))
             for e in f[0]:
-                c = [sum(p[k] for p in e) / len(e) for k in (0, 1)]; out['open'].append((px + c[0], pz + c[1], 1.6 + max(math.hypot(p[0] - c[0], p[1] - c[1]) for p in e)))
+                c = [sum(p[k] for p in e) / len(e) for k in (0, 1)]; out['open'].append((px + c[0], pz + c[1], (2.6 if '가까이' in q else 1.6) + max(math.hypot(p[0] - c[0], p[1] - c[1]) for p in e)))
             if not f[0]: out['open'].append((px, pz, 1.6))
         for n, dx, dz, *k in q.get('밭', []): s = FIELD[n]; out['fields'].append([n, round(ox + dx, 2), round(oz + dz, 2), *k]); out['open'] += [(ox + dx + u, oz + dz + v, 4.5) for u in np.arange(-s[0] / 2, s[0] / 2 + 1, 4) for v in np.arange(-s[1] / 2, s[1] / 2 + 1, 4)]
+        if q.get('바닥'): out['floor'].append((q['바닥'], ox, oz, R + 3.5))
+        if q.get('이음'): out.setdefault('knots', []).append((ox, oz, R))
         if q.get('맨땅'): out['bare'].append((ox, oz, q['맨땅']))
         for dx, dz in q.get('길', []):       # a path from here to the road, a little crooked
             a0, b0 = int(oz + dz - Z0), int(ox + dx - X0); r = 60; s = np.s_[max(0, a0 - r):a0 + r, max(0, b0 - r):b0 + r]; c = np.argwhere(way[s] < 0.5)
             if not len(c): continue
             c = c + [s[0].start, s[1].start]; d = np.hypot(c[:, 0] - a0 - 4, c[:, 1] - b0); a1, b1 = c[d.argmin()]; g = np.random.default_rng(int(abs(ox) + abs(oz))); L = max(1.0, math.hypot(a1 - a0, b1 - b0)); bend = 0.16 * L * (1 if g.random() < 0.5 else -1)
             out['paths'].append([(ox + dx + (b1 - b0) * t - (a1 - a0) / L * bend * math.sin(math.pi * t), oz + dz + (a1 - a0) * t + (b1 - b0) / L * bend * math.sin(math.pi * t)) for t in np.linspace(0, 1, 9)])
+    K = out.pop('knots', []); g = np.random.default_rng(77); E = set()      # old cart tracks from one thing to the next, so that no screen of that ground is without a road
+    for i, (a, b, r) in enumerate(K):
+        for j in sorted((j for j in range(len(K)) if j != i), key=lambda j: math.hypot(K[j][0] - a, K[j][1] - b))[:3]:
+            if math.hypot(K[j][0] - a, K[j][1] - b) < 74: E.add((min(i, j), max(i, j)))
+    for i, j in sorted(E):
+        (a, b, r), (c, d, s) = K[i], K[j]; L = math.hypot(c - a, d - b); u, v = (c - a) / L, (d - b) / L; bend = L * g.uniform(0.06, 0.2) * (1 if g.random() < 0.5 else -1); side = (r + 1.8, s + 1.8)      # it passes in front of the things, not through them
+        p = [(a + (c - a) * t - v * bend * math.sin(math.pi * t) + 1.1 * math.sin(7 * t + i), b + side[0] * (1 - t) + side[1] * t + (d - b) * t + u * bend * math.sin(math.pi * t)) for t in np.linspace(0, 1, 12)]
+        cell = [(int(np.clip(z - Z0, 0, h - 1)), int(np.clip(x - X0, 0, w - 1))) for x, z in p]
+        if sum(bool(shut[q]) for q in cell) > 1: continue
+        out['paths'].append(p); out['open'] += [(x, z, 1.9) for x, z in p]
     print(f"볼거리 {len(done)}곳, 물건 {len(out['kit'])}+{len(out['town'])}, 멀리 옮긴 것 {moved}, 못 놓은 것 {lost}"); return out
 
 
@@ -82,7 +132,7 @@ def bare_ground(S, w, h, at, N):
     import groundplan
     y, x = np.mgrid[0:h, 0:w].astype(np.float32); x += at[0]; y += at[1]; r = N(5, 141) - 0.5; m = N(12, 142); a = np.zeros((h, w), np.float32)
     for u, v, q in S['bare']: d = np.hypot(x - u, (y - v) * 1.1) - q; a = np.maximum(a, groundplan.S(2.6, -1.6, d + 5 * r + 3 * (m - 0.5)) * (0.72 + 0.4 * groundplan.S(0.36, 0.62, m)))
-    for q in S['paths']: d = groundplan.dist(h, w, at, q, far=6); a = np.maximum(a, 0.9 * groundplan.S(2.0, 0.5, d + 1.4 * r))
+    for q in S['paths']: d = groundplan.dist(h, w, at, q, far=6); a = np.maximum(a, 1.0 * groundplan.S(2.5, 0.9, d + 1.6 * r + 0.8 * (m - 0.5)))
     return a.clip(0, 1)
 
 
@@ -144,7 +194,7 @@ def straw(T, L, shut, way, wet, at, keep, dry, much, wide, field, seed=91, fence
         same.add(of(t), x, z); put_.setdefault((i, j), []).append((x, z, ROOM[k], k)); f = ('', '9', '1')[int(r.integers(3))] if k != 'swath' else ''
         for q in S[t] if k == 'swath' else [t]: out.append((q['n'] + f, q, round(float(x), 2), round(float(z + q['dz']), 2)))
         return True
-    def hue(x, z): a, b = min(h - 1, max(0, int(z - at[1]))), min(w - 1, max(0, int(x - at[0]))); g = '금' if dry[a, b] > 0.5 else '풀'; return g if r.random() < 0.77 else ('풀' if g == '금' else '금')
+    def hue(x, z): a, b = min(h - 1, max(0, int(z - at[1]))), min(w - 1, max(0, int(x - at[0]))); g = '금' if dry[a, b] > 0.5 or much[a, b] > 0.8 else '풀'; return g if r.random() < 0.77 else ('풀' if g == '금' else '금')
     def inn(x, z, a): i, j = int(z - at[1]), int(x - at[0]); return a[i, j] if 0 <= i < h and 0 <= j < w else 0
     A = [(x, z, max([math.hypot(u, v) for q in t.get('foot') or [] for u, v in q] or [0.7]), t['k']) for _, t, x, z in L if t['k'] in ('stone', 'earth', 'big', 'dead', 'old', 'log', 'fallen', 'small', 'bush', 'cairn', 'grave', 'lamp', 'post')] + [(x, z, 0.8, 'fence') for x, z in fences]
     # ---- the plant each ground is known by: heath by its stones, ferns and nettles in the shade of rocks and bushes, flowers in beds of their own, about one to a screen: thick in the middle, a few strayed ones round it
@@ -163,23 +213,23 @@ def straw(T, L, shut, way, wet, at, keep, dry, much, wide, field, seed=91, fence
         def bed(k, c, x, z, R, n, least):
             for j in range(n):
                 q = R * r.random() ** (0.8 if j < n * 0.75 else 0.2) * (1.0 if j < n * 0.75 else 1.35); t = r.random() * 6.28; put(k, c, x + math.cos(t) * q, z + math.sin(t) * q * 0.8, least)
-        for k, M, gap_ in (('flower', B, 31), ('gold', np.where(much > 0.8, 0.85, 0) * (plants['flower'] < 0.05), 34)):
+        for k, M, gap_ in (('flower', B, 14), ('gold', np.where(much > 0.8, 0.85, 0) * (plants['flower'] < 0.05), 14)):
             c = np.argwhere((M > 0.05) & ~shut & (way > 5)); r.shuffle(c)
             for a, b in c[:len(c) // 8]:
                 x, z = b + at[0] + r.random(), a + at[1] + r.random(); m = min(1.0, M[a, b] * 1.1)
                 if spots.near(k, x, z) < gap_ * r.uniform(0.85, 1.4) / max(0.45, m) ** 0.7 or r.random() > 0.3 + m: continue
-                spots.add(k, x, z); R = r.uniform(3.0, 5.4)
-                if k == 'flower': bed('flower', None, x, z, R, int(R * R * 1.5), 2.3); bed('tuft', hue(x, z), x, z, R * 1.2, int(R * 2.2), 1.4)
+                spots.add(k, x, z); R = r.uniform(3.2, 6.6)
+                if k == 'flower': bed('flower', None, x, z, R, int(R * R * 1.9), 2.0); bed('tuft', hue(x, z), x, z, R * 1.2, int(R * 2.2), 1.4)
                 else: bed('clump', '금', x, z, R, int(R * R * 1.1), 2.6); bed('tuft', '금', x, z, R * 1.25, int(R * 3), 1.4)
-        for k, M, gap_ in (('heath', H, 27),):
+        for k, M, gap_ in (('heath', H, 13), ('fern', F, 13)):
             c = np.argwhere((M > 0.05) & ~shut & (way > 2)); r.shuffle(c)
             for a, b in c[:len(c) // 12]:
                 x, z = b + at[0] + r.random(), a + at[1] + r.random()
                 if spots.near(k[0], x, z) < gap_ * r.uniform(0.7, 1.5) or r.random() > M[a, b]: continue
                 spots.add(k[0], x, z); t0 = r.random() * 6.28
-                for j in range(int(r.integers(1, 4))): d = 0 if j == 0 else r.uniform(2.0, 3.1); put(k, None, x + math.cos(t0 + 2.0 * j) * d, z + math.sin(t0 + 2.0 * j) * d * 0.85)
+                for j in range(int(r.integers(2, 6))): d = 0 if j == 0 else r.uniform(2.0, 4.4); put(k, None, x + math.cos(t0 + 2.0 * j) * d, z + math.sin(t0 + 2.0 * j) * d * 0.85)
     # ---- bands
-    gz, gx = np.gradient(field.astype(np.float32)); c = np.argwhere(~shut & (np.min([np.abs(field - q) for q in (0.36, 0.5, 0.64)], axis=0) < 0.012) & (way > 3) & (much > 0.05)); r.shuffle(c)
+    gz, gx = np.gradient(field.astype(np.float32)); c = np.argwhere(~shut & ((np.min([np.abs(field - q) for q in (0.36, 0.5, 0.64)], axis=0) < 0.012) | (much > 0.8) & (np.min([np.abs(field - q) for q in (0.43, 0.57)], axis=0) < 0.012)) & (way > 3) & (much > 0.05)); r.shuffle(c)
     for a, b in c[:len(c) // 2]:
         m = much[a, b]
         if spots.near('b', b, a) < 24 - 13 * m or r.random() > 0.25 + 0.75 * m: continue

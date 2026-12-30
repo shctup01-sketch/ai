@@ -6,9 +6,9 @@ import numpy as np
 from PIL import Image
 import groundblock, groundplan
 
-HERE = os.path.dirname(os.path.abspath(__file__)); SCREEN, MOST, KINDS = (24, 28), 12, 3        # half a screen (m), the most animals on it, and the most kinds near one place (a phone holds the pictures of all of them)
+HERE = os.path.dirname(os.path.abspath(__file__)); SCREEN, MOST, KINDS = (24, 28), 9, 3        # half a screen (m), the most animals on it, and the most kinds near one place (a phone holds the pictures of all of them)
 #        kind: (how many together, how far apart they stand, how far to the next such group)
-HERD = {'gull': ((3, 4), 5, 62), 'crab': ((2, 3), 3.5, 56), 'turtle': ((1, 2), 4, 96), 'sheep': ((5, 6), 6, 105), 'rat': ((2, 3), 3, 40), 'fox': ((1, 1), 0, 120), 'snake': ((1, 1), 0, 66), 'hare': ((1, 2), 4, 58)}
+HERD = {'gull': ((3, 4), 5, 62), 'crab': ((2, 3), 3.5, 56), 'turtle': ((1, 2), 4, 96), 'sheep': ((5, 6), 6, 105), 'rat': ((2, 3), 3, 52), 'wpig': ((2, 3), 4, 92), 'fox': ((1, 1), 0, 120), 'snake': ((1, 1), 0, 84), 'hare': ((1, 2), 4, 78)}
 BARN, PEN, WRECK = ('건초', '수레', 'cart', '통 ', '짐 더미', '묘비', '돌관', '밀밭'), ('양 우리',), ('부서진 배',)
 
 
@@ -21,7 +21,9 @@ def place(W, WJ, seed=25):
     shut = (D[..., 0] & 1) > 0; grass = (D[..., 0] & 3) == 0; water = D[..., 2] == 7; lab = groundblock.label(water); size = np.bincount(lab.ravel()); size[0] = 0; sea = size[lab] > 40000; out = groundplan.away(shut | water, 14) / 2; dsea = groundplan.away(sea, 100) / 2; wood = groundplan.away(D[..., 2] == 3, 30) / 2
     zone = [{}] + WJ['zones']; name = [z.get('n', '') for z in zone]; kind = [z.get('k', 3) for z in zone]; T = WJ['towns'][0]; c = T['p']; R = np.random.default_rng(seed); A = []; G = {k: [] for k in HERD}
     at = lambda M, x, z: M[min(H - 1, max(0, int((z - Z0) * 2))), min(L - 1, max(0, int((x - X0) * 2)))]
-    def free(x, z, room=1.2): return X0 < x < X0 + L / 2 and Z0 < z < Z0 + H / 2 and at(grass, x, z) and at(out, x, z) >= room and at(D[..., 1], x, z) > 0 and (kind[at(D[..., 1], x, z)] == 0 or kind[at(D[..., 1], x, z)] == 1 and math.hypot(x - c[0], z - c[1]) > 118)
+    gate = [(a, b) for a, b, _ in WJ.get('calm', [])]
+    HOME = {k: [i for i, q in enumerate(name) if q in v] for k, v in {'hare': ('하르벤 앞들', '언덕 목초지'), 'sheep': ('하르벤 앞들', '언덕 목초지'), 'wpig': ('하르벤 앞들', '바람결 초원', '언덕 목초지', '풀숲 비탈', '하르벤 들길'), 'fox': ('바람결 초원', '풀숲 비탈'), 'snake': ('바람결 초원', '풀숲 비탈'), 'rat': ('풍차 들판', '하르벤 마을'), 'gull': ('해안 모래밭',), 'crab': ('해안 모래밭',), 'turtle': ('해안 모래밭',)}.items()}      # each kind belongs to its own grounds
+    def free(x, z, room=1.2): return all(math.hypot(x - a, z - b) > 34 for a, b in gate) and X0 < x < X0 + L / 2 and Z0 < z < Z0 + H / 2 and at(grass, x, z) and at(out, x, z) >= room and at(D[..., 1], x, z) > 0 and (kind[at(D[..., 1], x, z)] == 0 or kind[at(D[..., 1], x, z)] == 1 and math.hypot(x - c[0], z - c[1]) > 118)
     def crowd(x, z): near = [q for q in A if abs(q[1] - x) < 2 * SCREEN[0] and abs(q[2] - z) < 2 * SCREEN[1]]; return max([sum(abs(q[1] - u) < SCREEN[0] and abs(q[2] - v) < SCREEN[1] for q in near) for u in (x - 12, x, x + 12) for v in (z - 14, z, z + 14)] or [0]), {q[0] for q in near}
     def herd(k, x, z, r=5, gap=None):                       # a group round this place, if there is room for it
         (lo, hi), wide, apart = HERD[k]; want = int(R.integers(lo, hi + 1))
@@ -31,11 +33,11 @@ def place(W, WJ, seed=25):
         S = []
         for _ in range(60):
             a, d = R.random() * 6.283, r * math.sqrt(R.random()) if not S else wide * (0.4 + 0.6 * R.random()); u, v = (x if not S else S[0][0]) + math.cos(a) * d, (z if not S else S[0][1]) + math.sin(a) * d
-            if free(u, v, 0.9 if k in ('rat', 'snake', 'crab') else 1.6) and OK[k](u, v) and all(math.hypot(u - p, v - q) > 1.5 for p, q in S): S.append((u, v))
+            if free(u, v, 0.9 if k in ('rat', 'snake', 'crab') else 1.6) and at(D[..., 1], u, v) in HOME[k] and OK[k](u, v) and all(math.hypot(u - p, v - q) > 1.5 for p, q in S): S.append((u, v))
             if len(S) == want: break
         if len(S) < lo: return False
         G[k].append(S[0]); A.extend([[k, round(u, 1), round(v, 1)] for u, v in S]); return True
-    sand = lambda u, v: at(dsea, u, v); OK = {'gull': lambda u, v: sand(u, v) < 38, 'crab': lambda u, v: sand(u, v) < 14, 'turtle': lambda u, v: sand(u, v) < 18, 'sheep': lambda u, v: sand(u, v) > 40, 'rat': lambda u, v: True, 'fox': lambda u, v: sand(u, v) > 30, 'snake': lambda u, v: True, 'hare': lambda u, v: sand(u, v) > 30}
+    sand = lambda u, v: at(dsea, u, v); OK = {'gull': lambda u, v: sand(u, v) < 38, 'crab': lambda u, v: sand(u, v) < 14, 'turtle': lambda u, v: sand(u, v) < 18, 'sheep': lambda u, v: sand(u, v) > 40, 'rat': lambda u, v: True, 'wpig': lambda u, v: sand(u, v) > 30, 'fox': lambda u, v: sand(u, v) > 30, 'snake': lambda u, v: True, 'hare': lambda u, v: sand(u, v) > 30}
     def some(M, n): y, x = np.nonzero(M); q = R.permutation(len(y))[:n]; return [(X0 + x[i] / 2 + 0.25, Z0 + y[i] / 2 + 0.25) for i in q]
     pick = lambda *k: [(o[i][0], o[i][1]) for o in [[p for q in k for p in O.get(q, [])]] for i in R.permutation(len(o))]
     S = load(f'{HERE}/island/sites.json')['자리']; has = lambda q, K: any(k in o[0] for o in q['물건'] for k in K) or '밭' in q and '밀밭' in K
@@ -47,7 +49,7 @@ def place(W, WJ, seed=25):
         if has(q, BARN): herd('rat', x, z + 3, 9, 30)
     edge = grass & (dsea < 12); [herd(k, x, z, 6) for x, z in some(edge, 5000) for k in ('crab',)]; [herd('gull', x, z, 8) for x, z in some(grass & (dsea < 34), 5000)]; [herd('turtle', x, z, 6) for x, z in some(edge, 3000)]
     near = lambda *n: np.isin(D[..., 1], [i for i, q in enumerate(name) if q in n]); [herd('sheep', x, z, 6) for x, z in some(grass & (out > 5) & near('언덕 목초지', '하르벤 앞들'), 900)]
-    [herd('fox', x, z, 5) for x, z in pick('grove', 'brush')[:3000]]; [herd('snake', x, z, 4) for x, z in pick('crag', 'earth', 'face', 'shore')[:4000]]; [herd('hare', x, z, 6) for x, z in some(grass & (out > 5), 4000)]
+    [herd('wpig', x, z, 6) for x, z in some(grass & (wood > 1.5) & (wood < 9), 4000)]; [herd('fox', x, z, 5) for x, z in pick('grove', 'brush')[:3000]]; [herd('snake', x, z, 4) for x, z in pick('crag', 'earth', 'face', 'shore')[:4000]]; [herd('hare', x, z, 6) for x, z in some(grass & (out > 5), 4000)]
     return A
 
 

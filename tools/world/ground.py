@@ -149,6 +149,18 @@ def main():
     # an amount under a fifth never shows (index.html, flLut: 0.36 less a quarter for the highest points), and of the leaves on open ground only a speck: nothing instead, or the game paints a whole floor there to show none of it
     faint = lambda b, lim: np.where(np.asarray(Image.fromarray(b).filter(ImageFilter.MaxFilter(5))) < lim, 0, b).astype(np.uint8)
     a = np.dstack([faint(np.ascontiguousarray(a[..., i]), 52) for i in range(a.shape[2])]); more = {n: faint(np.ascontiguousarray(b), 92 if n == '낙엽' else 52) for n, b in more.items()}
+    # ten floors a block at most. One left out would end in a straight line at the edge of the block: it runs out raggedly in the blocks beside it instead
+    if more:
+        H_, W_ = a.shape[:2]; n1, n2 = groundplan.noise(H_, W_, 9, 391, 2, (x0, z0)), groundplan.noise(H_, W_, 3, 392, 2, (x0, z0)); gone = {}
+        for again in range(3):
+            new_ = 0
+            for bj in range(bj0, bj1 + 1):
+                for bi in range(bi0, bi1 + 1):
+                    x, z = bi * B - x0, bj * B - z0; s = np.s_[max(0, z):max(0, z + 257), max(0, x):max(0, x + 257)]; fix = int(sum(a[s][..., i].any() for i in range(a.shape[2]))) + int(lake is not None and lake[s].any()); on = sorted((int(b[s].astype(int).sum()), n) for n, b in more.items() if b[s].any())
+                    for _, n in on[:max(0, fix + len(on) - 9)]:
+                        new_ += 1; print(f'{bi}_{bj}: 바닥은 한 칸에 열 벌까지라 가장 적게 깔린 {n}을(를) 뺌'); q = np.s_[max(0, z - 16):min(H_, z + 273), max(0, x - 16):min(W_, x + 273)]; v, u = np.mgrid[q]
+                        d = np.hypot(np.maximum(0, np.maximum(x - u, u - x - 256)), np.maximum(0, np.maximum(z - v, v - z - 256))); f_ = groundplan.S(1.0, 8.0, d + 7 * (n1[q] - 0.5) + 4 * (n2[q] - 0.5)) * (d > 0.5); more[n] = more[n].copy(); more[n][q] = faint((more[n][q] * f_).astype(np.uint8), 92 if n == '낙엽' else 52)
+            if not new_: break
     for bj in range(bj0, bj1 + 1):
         for bi in range(bi0, bi1 + 1):
             k = f'{bi}_{bj}'

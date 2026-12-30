@@ -163,7 +163,7 @@ function build() {
   if (w && w.was) { const F = (w.zones.find(z => z.k === 0 && !z.m && z.hi) || {}).n || '옛터'; for (const k in OLD) OLD[k] = F; FLOOR.boss = F;   /* the first town stands elsewhere now ("was"): the grounds that lay round it are one field with a name of its own */
     CH[0].z = [...new Set(CH[0].z.filter(n => w.zones.some(z => z.n === n)).concat(F))]; CH[0].p = CH0; }
   CHS = null; if (w && w.bosses) { const Z = w.zones.filter(z => z.k === 0 && z.m && z.lv > 0 && !z.lk), rg = w.region, c = CHN[rg]; for (const k in FLOOR) { const b = w.bosses.find(b => b[0] === k), z = b && G.zoneAt && G.zoneAt(b[1], b[2]); FLOOR[k] = b ? (z && z.n) || rg || '' : SHUT; }
-    if (c) { Object.assign(CH[0], c, { z: Z.map(z => z.n), dg: [], old: 0, boss: w.bosses.map(b => b[0]).filter(k => MT[k]), lv: `${Math.min(...Z.map(z => z.lv))} ~ ${Math.max(...Z.map(z => z.hi || z.lv + 4))}` }); CHS = [0]; } }
+    if (c) { Object.assign(CH[0], c, { z: [...new Set(Z.map(z => z.n))], dg: [], old: 0, boss: w.bosses.map(b => b[0]).filter(k => MT[k]), lv: `${Math.min(...Z.map(z => z.lv))} ~ ${Math.max(...Z.map(z => z.hi || z.lv + 4))}` }); CHS = [0]; } }
   if (w) for (const z of w.zones) for (const k of z.m || []) (ZOF[k] = ZOF[k] || []).push(z);
   if (w) for (const f of w.fauna || []) if (MT[f[0]] && MT[f[0]].ani && !ZOF[f[0]]) ZOF[f[0]] = [];   /* the animals have places of their own, in no ground's list */
   const keys = Object.keys(ZOF); for (const k of keys) if (MT[k]) byName[MT[k].name] = k;
