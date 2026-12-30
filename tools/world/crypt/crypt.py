@@ -13,7 +13,7 @@
 # Writes rpg/world/crypt5.json (everything the game adds when the region is opened: rpg/region.js), the blocks, pages and floors it names, and tools/world/crypt/crypt5_check.json (doors, rooms and stairs, for
 # server/test/dungeon5.test.js). world.json is not touched. Nothing is written when the table does not hold together.
 # Pieces that have no picture yet are left out, never drawn: they stand in the table, shut the way, and are listed. "조각 묶음" (single pieces) and "방 묶음" (one whole room) in crypt5.json bring the pictures in.
-import copy, hashlib, json, math, os, random, shutil, sys, tempfile
+import copy, hashlib, itertools, json, math, os, random, shutil, sys, tempfile
 from collections import Counter
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -398,6 +398,19 @@ class Pieces:
 
 
 # ---------------------------------------------------------------- the floors under the ground
+def alight(F, Q, own=()):                       # which of the table's lights are laid: in a room no more bowls than "방마다 화로" says [fewest, most, metres], those that stand farthest from each other, so that light and dark take turns. As many as still stand that many metres apart
+    keep = set(); lo, hi, gap = Q.get('방마다 화로', [0, 99, 0])
+    for r in dict.fromkeys(l['임자'] for l in F['빛']):
+        mine = [j for j, l in enumerate(F['빛']) if l['임자'] == r]; fire = [j for j in mine if Q['불'].get(F['빛'][j]['갈래'], '화로' if F['빛'][j].get('막는반지름_m') != 0 else '작은 불') == '화로']; keep.update(set(mine) - set(fire)); best = fire
+        if r not in own and len(fire) > lo:
+            D2 = {(a, b): math.dist(F['빛'][a]['자리'], F['빛'][b]['자리']) for a, b in itertools.combinations(fire, 2)}
+            for n in range(min(hi, len(fire)), lo - 1, -1):
+                best = max(itertools.combinations(fire, n), key=lambda q: (round(min(D2[p] for p in itertools.combinations(q, 2)), 2), round(sum(D2[p] for p in itertools.combinations(q, 2)), 2)))
+                if min(D2[p] for p in itertools.combinations(best, 2)) >= gap: break
+        keep.update(best)
+    return keep
+
+
 def floor(C, D, PR, i, F, R):
     Q = C['층']; X = Q['층마다'][i]; T = (D['높은벽두께_m'], D['낮은벽두께_m'], D['한칸_m']); U = F.get('우두머리방'); every = [r['둘레'] for r in F['방']] + [g['둘레'] for g in F['길']] + ([U['둘레'], U['통로']['둘레']] if U else []); P = [p for q in every for p in q]; box = (min(p[0] for p in P), min(p[1] for p in P), max(p[0] for p in P), max(p[1] for p in P))
     A = Area(F['이름'], Q['블록'][0] + Q['사이'] * i, Q['블록'][1], box); ground, shut, over = A.mask(), A.mask(), A.mask()
@@ -418,9 +431,10 @@ def floor(C, D, PR, i, F, R):
             if put: put(A, w['가운데'], '우두머리방')
             else: PR.none[A.name, '벽', w['조각'], ''] += w['칸']
         furnish(A, PR, [{**s, '방': '우두머리방'} for s in U['세간자리']], shut, own=ours)
+    lit_ = alight(F, Q, BN); A.fires = [[l['임자'], *A.at(l['자리']), int(j in lit_)] for j, l in enumerate(F['빛']) if l['임자'] not in BN and not ours(l['자리']) and Q['불'].get(l['갈래'], '화로' if l.get('막는반지름_m') != 0 else '작은 불') == '화로']
     for m, l in enumerate(F['빛']):
         x, z = l['자리']; r = l.get('막는반지름_m')
-        if l['임자'] in BN or ours((x, z)): continue
+        if l['임자'] in BN or ours((x, z)) or m not in lit_: continue
         if r: A.disc(shut, x, z, r)
         how = Q['불'].get(l['갈래'], '화로' if r != 0 else '작은 불'); L = Q['작은 불'] if how == '작은 불' else Q['화로']
         if how == '화로': b, f = PR.fire(l['색'], L, l['색'][1] > l['색'][0], m); A.place(b, x, z, l['임자']); A.place(f, x, z + 0.1, l['임자'])
@@ -437,7 +451,7 @@ def floor(C, D, PR, i, F, R):
     for s in F['계단']: u, out, _ = SIDE[s['변']]; c = s['가운데']; h = s['폭_m'] / 2; A.draw(ground, quad(c, u, -h, h, out, -0.5, 1.6)); A.draw(over, quad(c, u, -h - 1, h + 1, out, -0.5, 3.4)); way['위' if s['갈래'].startswith('올') else '아래'] = dict(p=A.at((c[0] - out[0] * 0.3, c[1] - out[1] * 0.3)), at=s['서는자리'])
     g, sh = A.cells(ground, 0.5), A.cells(shut); op = g & ~sh; first = way.get('위') or next(iter(way.values()), None)
     if first is None: raise SystemExit(f"{F['이름']}: 계단이 하나도 없습니다")
-    seen = reach(op, [A.cell(*first['at'])]); wide = grow(np.asarray(Image.fromarray((g * 255).astype(np.uint8)).resize((A.gx, A.gz))) > 0, 7); outside = ~wide; look = look_over(A, F, U, op, seen, doors, Q['가장 좁은 문'])
+    seen = reach(op, [A.cell(*first['at'])]); wide = grow(np.asarray(Image.fromarray((g * 255).astype(np.uint8)).resize((A.gx, A.gz))) > 0, 7); outside = ~wide; look = look_over(A, F, U, op, seen, doors, Q['가장 좁은 문']); look['fires'] = A.fires
     for q in way.values():
         at = free_at(A, seen, q['at'])
         if at is None: A.warn.append(f"{F['이름']} 계단 {q['at']}: 닿지 않음"); at = q['at']
