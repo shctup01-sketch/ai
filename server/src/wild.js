@@ -37,7 +37,7 @@ const LOWG = 5;   // a ground is low for a monster when the highest level it is 
 const TNF = 12;   // a knight's blow on a boss counts for the taunt this many seconds
 class Wild {
   // T: Terrain · opts: { R (random), now (ms clock), ticket(cid, kill) }
-  constructor(T, o = {}) {
+  constructor(T, o = {}) { RG.name(T.world && T.world.zones);
     this.T = T; this.R = o.R || Math.random; this.now = o.now || Date.now; this.salt = o.salt === undefined ? String(Math.random()) : o.salt; this.bossT = o.bossT || null; this.openT = o.openT || 0;   /* bossT: Map type -> when it was last killed (ms), from before a restart */ this.onBossDown = o.onBossDown || null;   /* 출몰 분을 화면 쪽 계산으로 미리 알 수 없게 */ this.ticket = o.ticket || (() => null); this.onBoss = o.onBoss || null; this.town = o.town || (() => false); this.side = o.side || null;   /* side(cid): whose damage counts together (a party) */
     this.cells = new Map(); this.rest = new Map(); this.fixed = []; this.mobs = new Map(); this.nid = 1; this.fsl = []; this.nsl = 0; this.scanT = 0; this.sn = 0;
     const S2 = T.world.spawn || T.town.spawn || {};   /* world.spawn: the places of the monsters round a town that is gone */

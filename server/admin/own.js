@@ -103,9 +103,8 @@ window.DRAEN_OWN = ({ $, esc, num, won, pill, api, confirmBox, toast, say, when,
   /* ---- 사냥터 몬스터. rd: 땅|몬스터 → what was chosen and not yet applied, rs: the three shares so */
   let Z = null, rd = {}, rs = null, gn = '';
   async function oregen() { Z = await api('GET', 'own/regen'); if (!Z.grounds.some(g => g.id === gn)) gn = Z.grounds.length ? Z.grounds[0].id : ''; for (const k in rd) { const l = rgL(k); if (!l || l[1] === rd[k]) delete rd[k]; } if (rs && rs.join() === Z.share.join()) rs = null; drawRg(); }
-  /* the line of a key: a class goes with the name of the ground, so that places of one name share it */
-  const rgL = k => { const i = k.lastIndexOf('|'), n = k.slice(0, i), t = k.slice(i + 1); for (const g of Z.grounds) if (g.n === n) { const l = g.L.find(l => l[0] === t); if (l) return l; } };
-  const rgC = (g, l) => { const k = g.n + '|' + l[0]; return k in rd ? rd[k] : l[1]; }, shNow = () => rs && rs.every(n => n !== '') && rs.reduce((a, b) => a + b, 0) === 100 ? rs : Z.share;
+  const rgL = k => { const i = k.lastIndexOf('|'), n = k.slice(0, i), t = k.slice(i + 1); g = Z.grounds.find(g => g.id === n); return g && g.L.find(l => l[0] === t); };
+  const rgC = (g, l) => { const k = g.id + '|' + l[0]; return k in rd ? rd[k] : l[1]; }, shNow = () => rs && rs.every(n => n !== '') && rs.reduce((a, b) => a + b, 0) === 100 ? rs : Z.share;
   /* the same sum as regen.js chances */
   function odds(g, c, sh) { const n = [0, 0, 0]; for (const l of g.L) n[c(l)]++; const sum = sh.reduce((a, s, i) => a + (n[i] ? s : 0), 0), o = {}; for (const l of g.L) o[l[0]] = sum > 0 ? sh[c(l)] / sum / n[c(l)] : 1 / g.L.length;
     /* regen.js real(): of those that attack first few stand together, the others are drawn again among the calm ones */
@@ -116,11 +115,11 @@ window.DRAEN_OWN = ({ $, esc, num, won, pill, api, confirmBox, toast, say, when,
   function drawRg(keep) { const g = Z.grounds.find(g => g.id === gn), s = rs || Z.share, sum = s.reduce((a, b) => a + (+b || 0), 0), bad = sum !== 100 || s.some(n => n === '');
     fill($('rgs'), ['상', '중', '하'].map((n, i) => `<label data-k="${i}">${n} (%)<input type="number" inputmode="numeric" min="0" max="100" step="1" data-s="${i}" value="${s[i]}"${dis()}></label>`).join(''), keep);
     $('rgsum').innerHTML = (bad ? `<b class="err">더하면 ${num(sum)}이에요. 100이 되게 맞춰 주세요.</b>` : '더하면 100이에요.') + (rs ? ' ' + pill('y', '아직 적용 안 됨') : '') + (s.join() !== Z.share0.join() ? ` 처음 값은 ${Z.share0.join(' · ')}` + (isOwner() ? ' <button type="button" class="small" data-s0="1">처음 값으로</button>' : '') : '');
-    $('rgz').innerHTML = Z.grounds.map(z => `<button type="button" data-g="${esc(z.id)}" aria-pressed="${z.id === gn}">${esc(z.id)} <small>Lv${z.lv}${z.hi > z.lv ? '~' + z.hi : ''}</small>${z.L.some(l => z.n + '|' + l[0] in rd) ? ' •' : ''}</button>`).join('');
+    $('rgz').innerHTML = Z.grounds.map(z => `<button type="button" data-g="${esc(z.id)}" aria-pressed="${z.id === gn}">${esc(z.id)} <small>Lv${z.lv}${z.hi > z.lv ? '~' + z.hi : ''}</small>${z.L.some(l => z.id + '|' + l[0] in rd) ? ' •' : ''}</button>`).join('');
     if (!g) { $('rgh').textContent = ''; $('rgl').innerHTML = '<p class="sample">몬스터가 사는 사냥터가 없어요.</p>'; return bar(); }
     const now = odds(g, l => l[1], Z.share), first = rgHour(odds(g, l => l[2], Z.share0)), ofF = (x, y) => { const p = Math.round(y / x * 100); return p === 100 ? '처음 값과 같음' : `처음 값의 ${num(p)}%`; }, o = odds(g, l => rgC(g, l), shNow()), a = rgHour(now), b = rgHour(o), ch = g.L.some(l => rgC(g, l) !== l[1]) || shNow() !== Z.share, r = (x, y) => { const n = Math.round((y / x - 1) * 100); return !ch || !n ? '' : ` (지금보다 ${Math.abs(n)}% ${n > 0 ? '늘어요' : '줄어요'})`; }, tw = Z.grounds.filter(z => z.n === g.n);
-    $('rgh').innerHTML = `${tw.length > 1 ? `이름이 같은 땅이 ${tw.length}곳이고 사는 몬스터가 달라요. 상 · 중 · 하는 함께 바뀌고, 확률과 셈은 땅마다 따로예요.<br>` : ''}${g.lk ? pill('n', '아직 안 열림') + ' ' : ''}혼자 1시간 사냥하면 루엔 약 ${num(Math.round(b[0]))}, <b>${ofF(first[0], b[0])}</b>${r(a[0], b[0])} · 경험치 약 ${num(Math.round(b[1]))}, <b>${ofF(first[1], b[1])}</b>${r(a[1], b[1])}`;
-    fill($('rgl'), g.L.map(l => { const m = Z.mobs[l[0]], c = rgC(g, l), k = g.n + '|' + l[0], e = k in rd;
+    $('rgh').innerHTML = `${tw.length > 1 ? `이름이 같은 땅이 ${tw.length}곳이고 사는 몬스터가 달라요. 상 · 중 · 하는 땅마다 따로 정해요.<br>` : ''}${g.lk ? pill('n', '아직 안 열림') + ' ' : ''}혼자 1시간 사냥하면 루엔 약 ${num(Math.round(b[0]))}, <b>${ofF(first[0], b[0])}</b>${r(a[0], b[0])} · 경험치 약 ${num(Math.round(b[1]))}, <b>${ofF(first[1], b[1])}</b>${r(a[1], b[1])}`;
+    fill($('rgl'), g.L.map(l => { const m = Z.mobs[l[0]], c = rgC(g, l), k = g.id + '|' + l[0], e = k in rd;
       return [l[1], m.lv, m.n, `<div class="card rgm${e ? ' ch' : ''}" data-k="${esc(k)}"><div class="ohd"><b>${esc(m.n)}</b> <small>Lv${m.lv}</small>${m.ag ? ' ' + pill('r', '먼저 덤빔') : ''}${e ? ' ' + pill('y', '아직 적용 안 됨') : l[3] ? ' ' + pill('g', '직접 지정') : ''}</div>
         <div class="seg" role="group" aria-label="${esc(m.n)}">${['상', '중', '하'].map((n, i) => `<button type="button" data-k="${i}" data-c="${i}" aria-pressed="${c === i}"${dis()}>${n}</button>`).join('')}</div><p class="effect">나올 확률 <b>${pct(o[l[0]])}</b></p>
         <p class="sample">${m.d.length ? '좋은 물건: ' + m.d.map(d => `${KD[d[2]] ? KD[d[2]] + ' ' : ''}${esc(d[0])} ${d[1] === 1 ? '반드시' : num(d[1]) + '마리에 하나'}${d[3] ? '<b>*</b>' : ''}`).join(', ') : '눈에 띄는 물건은 없어요.'}</p>
