@@ -3373,7 +3373,8 @@ function mobHalf(id, r, dir) { const J = MOB[id], o = MIM[id]; if (!HALF || !UI.
   if (halfB > (late ? HALFMAX * 2 / 3 : HALFMAX)) return null; L[k] = null; halfN++; if (o.use) o.use[k] = clock;
   const ah = AHEAD; AHEAD = 1; const fw = blobOf(J.dir + r + (J.split ? '_' + dir : '') + 'b.webp'); AHEAD = ah;   /* only smoother steps: after what has to be there */
   fw.then(b => createImageBitmap(b)).then(bm => { halfN--; if (MIM[id] !== o || L[k] !== null) { bm.close(); return; } L[k] = bm; halfB += bm.width * bm.height * 4; }).catch(() => { halfN--; setTimeout(() => { if (L[k] === null) delete L[k]; }, 5000); }); return null; }
-const mobPic = b => createImageBitmap(b);
+/* a phone keeps the sheets of monsters at 0.85 of their size: a quarter less memory, and on its small screen hardly to be told apart. mx, my: how much smaller, mh: how high the sheet was made (drawMob0 reckons with that) */
+const mobPic = b => UI.pc ? createImageBitmap(b) : createImageBitmap(b).then(a => { const w = Math.round(a.width * 0.85), h = Math.round(a.height * 0.85); return createImageBitmap(a, { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' }).then(c => { c.mx = w / a.width; c.my = h / a.height; c.mh = a.height; a.close(); return c; }, () => a); });
 let mobNT = 0;
 function sweepMob() { if (clock - mobNT > 0.6 || clock < mobNT) { mobNT = clock; const W = [P]; for (const o of others) if (Math.abs(o.x - P.x) < 50 && Math.abs(o.z - P.z) < 50) W.push(o);
     for (const m of mobs) if (m.kind === 'wolf' && Math.abs(m.x - P.x) < 60 && Math.abs(m.z - P.z) < 60) for (const w of W) { const dx = m.x - w.x, dz = m.z - w.z; if (dx * dx + dz * dz < (UI.pc ? 225 : 144) || m === P.target) { mobSh((MT[m.type] || MT.grey).spr); break; } } }
