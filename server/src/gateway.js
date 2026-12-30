@@ -35,8 +35,8 @@ class Gateway {
     if (req.method === 'GET' && (url === '/' || url === '/health')) {
       // the outside sees only "it is up" and the game's version (the title screen shows the same number); how many are playing, the timings and the traffic are for this machine itself (curl localhost:PORT/health) and the control room
       const L = this.live ? this.live.health() : { live: 0 }, peer = req.socket.remoteAddress || '', local = LOOP.has(peer) && !req.headers['x-forwarded-for'];
-      const body = JSON.stringify(local ? Object.assign({ ok: true, name: 'draen-server', v: require('./econ').GD.v, max: this.cfg.MAX_PLAYERS, uptime: Math.round(process.uptime()), players: L.live },
-        L, this.live ? Object.assign(this.live.pace(), { net: this.live.stats }) : {}) : { ok: true, name: 'draen-server', v: require('./econ').GD.v });
+      const hold = this.hold ? { maint: 1 } : {}, body = JSON.stringify(local ? Object.assign({ ok: true, name: 'draen-server', v: require('./econ').GD.v, max: this.cfg.MAX_PLAYERS, uptime: Math.round(process.uptime()), players: L.live },
+        L, this.live ? Object.assign(this.live.pace(), { net: this.live.stats }) : {}, hold) : Object.assign({ ok: true, name: 'draen-server', v: require('./econ').GD.v }, hold));
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
       res.end(body);
       return;
@@ -61,6 +61,7 @@ class Gateway {
     sock.on('error', () => {});   /* one who goes away before the answer */
     const reject = code => { sock.write(`HTTP/1.1 ${code}\r\nConnection: close\r\n\r\n`); sock.destroy(); };
     const path = (req.url || '').split('?')[0];
+    if (path === '/live' && this.hold) return reject('503 Service Unavailable');   /* hold.js: the game is not open yet */
     if (path !== '/live' || !this.live) return reject('404 Not Found');
     if (this.origins && !this.origins.has(req.headers.origin)) return reject('403 Forbidden');
     const ip = this.ipOf(req), loop = ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
