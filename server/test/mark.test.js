@@ -27,6 +27,11 @@ test('remember, travel, forget: places come from the server, a scroll is used up
   for (let i = 0; i < 9; i++) assert.ok(!O.run('tmset', d, {}, at(FIELD)).err); assert.equal(O.run('tmset', d, {}, at(FIELD)).err, 'tm_full'); assert.equal(O.run('tmset', d, {}, at(null)).err, 'net');
 });
 
+test('places remembered on another map are forgotten when the character is read, once, and those of this map stay', () => {
+  const { Api } = require('../src/api'), f = Api.prototype.marks, on = v => ({ live: { mapNo: () => v } }), d = mk({ tpm: [{ n: '옛', x: 1, z: 2 }, { n: '새', x: 3, z: 4, v: 1 }] });
+  assert.equal(f.call(on(0), d), false); assert.equal(d.tpm.length, 2); assert.equal(f.call(on(1), d), true); assert.deepEqual(d.tpm, [{ n: '새', x: 3, z: 4, v: 1 }]); assert.equal(d.tpx, 1); delete d.tpx; assert.equal(f.call(on(1), d), false); assert.equal(d.tpx, undefined); assert.equal(f.call(on(1), mk({})), false);
+});
+
 test('a save cannot write places of its own', () => {
   const p = mk({ tpm: [{ n: 'a', x: 1, z: 2 }] }), n = mk({ tpm: [{ n: 'boss', x: 8000, z: 8000 }] }); E.guard(p, n, 0); assert.deepEqual(n.tpm, p.tpm); const n2 = mk({ tpm: [{ n: 'boss', x: 1, z: 1 }] }); E.guard(mk(), n2, 0); assert.equal(n2.tpm, undefined);
 });

@@ -95,7 +95,9 @@ class Api {
   bucket(map, key, rate, burst) { let b = map.get(key); if (!b) map.set(key, b = new Bucket(rate, burst, Date.now() / 1000)); return b.take(Date.now() / 1000); }
 
   // the given (base) skills of a character, learned the moment it is read: one who passed a skill's level before the skill became a given one has it at the next login
-  given(acc, c) { try { const d = JSON.parse(c.data); if (!d || typeof d !== 'object') return c.data; d.ch = d.ch || c.ch; if (!(d.lv >= 1)) d.lv = c.lv; const d2 = Druid2.conv(d, d.ch, Druid2.prices(this.db.d)).any, got = E.baseLearn(d).length, mst = Master.isMaster(acc) && Master.grant(d, d.ch), sw = E.clsOf(d.ch) === 'knight' && E.swordOnly(d); if (!got && !mst && !sw && !d2) return c.data; if (d2) { d._sv = d._sv || { gs: 0 }; d._sv.gs = (d._sv.gs || 0) + 1; d.gs = d._sv.gs; } this.db.saveChar(acc, c.cid, d); return JSON.stringify(d); } catch (e) { return c.data; } }
+  // places remembered on another map (world.json "mapv") are forgotten: their numbers mean something else now. tpx: the page says so once
+  marks(d) { const v = this.live && this.live.mapNo ? this.live.mapNo() : 0; if (!(v > 0) || !Array.isArray(d.tpm)) return false; const L = d.tpm.filter(m => m && (m.v | 0) === v); if (L.length === d.tpm.length) return false; d.tpm = L; d.tpx = 1; return true; }
+  given(acc, c) { try { const d = JSON.parse(c.data); if (!d || typeof d !== 'object') return c.data; d.ch = d.ch || c.ch; if (!(d.lv >= 1)) d.lv = c.lv; const d2 = Druid2.conv(d, d.ch, Druid2.prices(this.db.d)).any | this.marks(d), got = E.baseLearn(d).length, mst = Master.isMaster(acc) && Master.grant(d, d.ch), sw = E.clsOf(d.ch) === 'knight' && E.swordOnly(d); if (!got && !mst && !sw && !d2) return c.data; if (d2) { d._sv = d._sv || { gs: 0 }; d._sv.gs = (d._sv.gs || 0) + 1; d.gs = d._sv.gs; } this.db.saveChar(acc, c.cid, d); return JSON.stringify(d); } catch (e) { return c.data; } }
   payload(id) { this.cdel.sweep();
     const a = this.db.account(id);
     return { acc: { id: a.id, srv: a.meta.srv || null, last: a.meta.last || null, cash: a.cash },

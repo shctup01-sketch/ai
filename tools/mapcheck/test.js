@@ -97,6 +97,10 @@ test('사냥터의 한도를 넘으면 주의: 숲은 더 빽빽해도 된다', 
 
 test('막힌 입구, 없는 물건 번호를 찾는다', () => { const l = new Land('gate', 51); l.fill(20, SOLID); for (let x = -5; x <= 5; x += 0.5) for (let z = -5; z <= 5; z += 0.5) l.set(256 + x, 128 + z, 1); l.save(); l.check(); assert.ok(l.bad.some(q => q.kind === 'arrival')); const m = new Land('data', 52); m.fill(20, SOLID); m.save(); const f = path.join(m.dir, 'o_0_0.bin'), b = Buffer.alloc(6); b.writeInt16LE(30000); fs.appendFileSync(f, b); const r = run(m.dir, { cache: path.join(m.dir, 'cache') }); assert.equal(r.list.filter(q => q.kind === 'data').length, 1); });
 
+test('땅 조각이 없는 쪽이 화면에 보이는 자리를 모두 찾고, 막아서 못 서게 하면 말하지 않는다', () => { const f = (name, region, shut) => { const l = new Land(name, 53); if (shut) for (let z = 0.25; z < 256; z += 0.5) for (let x = 0.25; x < 512; x += 0.5) if (x < 25 || x > 487 || z < 29 || z > 227) l.set(x, z, 1);
+  l.save(); const p = path.join(l.dir, 'world.json'), W = JSON.parse(fs.readFileSync(p, 'utf8')); if (region) W.region = '섬'; fs.writeFileSync(p, JSON.stringify(W)); return run(l.dir, { cache: path.join(l.dir, 'cache') }).list.filter(q => q.kind === 'cut'); };
+  const L = f('cut1', 1); assert.equal(L.length, 2); const all = L.reduce((n, q) => n + q.m2, 0); assert.ok(Math.abs(all - (512 * 256 - 464 * 200)) < 1200, 'm2 ' + all); assert.deepEqual(f('cut2', 1, 1), []); assert.deepEqual(f('cut3', 0), []); });
+
 test('던전의 검은 바깥은 갈 수 없는 땅으로 치지 않는다', () => { const r = run(REAL, { blocks: '39_31..40_32' }); assert.ok(r.tot.reach.hidden > 1000, '숨은 자리 ' + r.tot.reach.hidden); });
 
 test('사냥터의 막는 물건: 답을 아는 땅에서 덩어리, 틈, 주머니, 트인 자리가 맞는다', () => {
