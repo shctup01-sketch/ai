@@ -4,7 +4,7 @@ the way that is added a small lone stone or bush goes, so no more stands in the 
   python gather.py <rpg/world> [ground ...] [x,z ...]"""
 import json, os, sys, numpy as np
 from PIL import Image
-import groundblock
+import groundblock, groundplan
 
 BIG = ['camp_020a', 'harben_58', 'camp_060a', 'harben_27', 'harben_62', 'camp_070a', 'harben_23', 'camp_010a', 'camp_090a', 'camp_050a']
 SMALL = ['harben_66', 'harben_64', 'harben_76', 'harben_61', 'harben_90', 'harben_57', 'harben_74', 'harben_88', 'harben_80']
@@ -56,7 +56,7 @@ def scorch(W, WJ, at, r):                   # trodden bare earth round each fire
             R = np.random.default_rng(int(x * 16) * 7919 + int(z * 16) & 0x7fffffff); p, h = R.uniform(0, 6.283, 2), big * R.uniform(0.8, 1.2); a = np.arctan2(yy - v, xx - u); d = np.hypot((xx - u) * 0.92, yy - v) / (1 + 0.16 * np.sin(2 * a + p[0]) + 0.13 * np.sin(3 * a + p[1])) / h
             w, m = np.clip((4.0 - d) / 2.2, 0, 1), dark * 0.7 * np.clip((2.4 - d) / 1.6, 0, 1)
             for k in range(1, len(fl)): e = A[257 * ((k - 1) // 3):257 * ((k - 1) // 3 + 1), :, (k - 1) % 3]; e *= 1 - w; e += 255 * m * (fl[k] == mud)
-        Image.fromarray(A.round().clip(0, 255).astype(np.uint8)).save(f, lossless=True, method=6)
+        groundplan.keep(Image.fromarray(A.round().clip(0, 255).astype(np.uint8)), f, lossless=True, method=4)
 
 
 def put(W, where=WHERE, seed=31, shun=()):       # shun: places (x, z) mapcheck found a narrow gap at: nothing within 6 m of them
@@ -158,7 +158,7 @@ def put(W, where=WHERE, seed=31, shun=()):       # shun: places (x, z) mapcheck 
         o = O[k]; up = (np.diff(o[:, 2]) >= 0).all(); o = np.r_[np.delete(o, drop.get(k, []), 0), np.array(add.get(k, []), '<i2').reshape(-1, 3)]; o = o[np.argsort(o[:, 2], kind='stable')] if up else o; o.astype('<i2').tofile(f'{W}/o_{k[0]}_{k[1]}.bin'); WJ['blocks'][f'{k[0]}_{k[1]}'][0] = len(o)
     for k in B:
         f = f'{W}/d_{k[0]}_{k[1]}.png'; d = np.asarray(Image.open(f).convert('RGB')).copy()
-        if (d[..., 0] != red[part(k)]).any(): d[..., 0] = red[part(k)]; Image.fromarray(d).save(f, optimize=True)
+        if (d[..., 0] != red[part(k)]).any(): d[..., 0] = red[part(k)]; groundplan.keep(Image.fromarray(d), f, optimize=True)
     json.dump(WJ, open(f'{W}/world.json', 'w', encoding='utf8', newline=''), ensure_ascii=False, separators=(',', ':')); print('불, 무리, 무리의 물건', count, '모두 놓은 것', len(put_), '뺀 것', len(gone), '(불 둘레', cut, ')')
 
 
