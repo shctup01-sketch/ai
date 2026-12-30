@@ -72,7 +72,7 @@ html.dg .rb.press { filter: brightness(1.35); }
 /* a skill has one colour wherever its picture stands */
 html.dg .ico.sk { filter: var(--tint); } html.dg .skc.lk .ico.sk { filter: grayscale(1) brightness(.42); }
 html.dg #bAuto canvas, html.dg #hud .act #bLoot canvas { display: none; } html.dg #bAuto::before, html.dg #bLoot::before { content: ''; position: absolute; inset: 9%; background: url(../icons/skill_auto.webp?v=394) 0 0 / 100% 100%; border-radius: 3px; filter: var(--tint); }
-html.dg #bLoot::before { inset: 12% 12% 20%; background: url(../icons/a_c_gold.webp?v=394) 50% / contain no-repeat; filter: none; }
+html.dg #bLoot::before { inset: 9% 13% 27%; background: url(../icons/a_c_gold.webp?v=394) 50% / contain no-repeat; filter: none; }
 html.dg body.dnd [data-slot].dok { outline-color: rgba(255,150,90,.85); } html.dg body.dnd [data-slot].dov { outline-color: var(--acc); }
 
 html.dg body.pc #hud .act button.rb { width: 46px; height: 46px; margin: 0; pointer-events: auto; } html.dg body.pc #hud .act #bAtk, html.dg body.pc #hud .act #bAuto { width: 60px; height: 60px; }
@@ -218,6 +218,12 @@ html.dg .dgd { position: absolute; right: 0; bottom: -1px; width: calc(50% - 3px
 html.dg .cw .bs .grid { scroll-snap-type: y mandatory; } html.dg .cw .bs .grid > .cell { scroll-snap-align: start; }
 html.dg body .ipop .dghint { font-size: 10.5px; line-height: 1.45; } html.dg body.pc .ipop .dghint { font-size: 12px; }
 html.dg .cx-cls { display: grid; grid-template-columns: 1fr 1fr; } html.dg .cx-cls button { height: 36px; white-space: nowrap; } html.dg .cx-cls img { width: 28px; height: 28px; }
+
+/* three stones take turns, so the same crack does not stand in every cell */
+html.dg .cw .bs .cell:nth-child(5n+2):not(.sel), html.dg .cw .bs .cell:nth-child(7n+4):not(.sel), html.dg .cw .bs .cell:nth-child(11n+9):not(.sel), html.dg #hud .act #qgrid button.rb:nth-child(4n+2):not(.aron), html.dg #hud .act #qgrid button.rb:nth-child(9n+4):not(.aron), html.dg .ib:nth-child(3n+2):not(:hover) svg { background-image: url(dragon/slot2.webp?v=394); }
+html.dg .cw .bs .cell:nth-child(7n+3):not(.sel), html.dg .cw .bs .cell:nth-child(5n+5):not(.sel), html.dg #hud .act #qgrid button.rb:nth-child(5n+3):not(.aron), html.dg #hud .act #qgrid button.rb:nth-child(7n+6):not(.aron), html.dg .ib:nth-child(4n+3):not(:hover) svg { background-image: url(dragon/slot3.webp?v=394); }
+/* the lines of the menu signs: one colour beside the bone */
+html.dg .ib svg circle[fill="#e8c56a"] { fill: var(--acc); stroke: #3a1408; } html.dg .ib svg [stroke="#c84a3a"] { stroke: var(--acc); } html.dg .ib svg [fill="#c84a3a"] { fill: var(--acc); }
 
 /* ---------- windows: what is chosen or pointed at is orange everywhere (the login screens keep their own colours) ---------- */
 html.dg .cx-tabs button.on { color: var(--acc); background: linear-gradient(#3c1c10, #180d09); box-shadow: inset 0 0 0 1px rgba(255,122,54,.75), inset 0 -3px 0 #c8501e, 0 0 10px rgba(255,122,54,.2); } html.dg .cx-cats button.on, html.dg .cx-cls button.on { color: var(--acc); background: rgba(92,38,18,.55); box-shadow: inset 0 0 0 1px rgba(255,122,54,.75); }
