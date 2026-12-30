@@ -8469,7 +8469,8 @@ function svmHp(v) { if (P.dead) return; if (v > 0) { P.hp = Math.min(P.hp, v); r
 // what the server did not grant, or has let go, is taken off the picture too: the row's own word is r[8] (stunned, held by the feet) and r[6] (frozen)
 function svmHeld(m, dt) { const n = m.nh || (m.nh = [0, 0, 0]), no = [m.stunT > 0 && !(m.afs & AF.stun), m.rootT > 0 && !(m.afs & AF.root) && !m.pl, m.chillT > 0.3 && !m.chF]; for (let i = 0; i < 3; i++) n[i] = no[i] ? n[i] + dt : 0; if (n[0] > 0.7) { m.stunT = 0; if (!(m.afs & AF.ice)) m.frzT = 0; } if (n[1] > 0.7) { m.rootT = 0; m.kbU = 0; for (const o of fx) if (o.t === 'kbind' && o.m === m) o.life = Math.min(o.life, (o.age || 0) + 0.1); } if (n[2] > 0.7) m.chillT = 0.3; }
 function svmTick(dt) {
-  for (let i = 0; i < mobs.length; i++) { const m = mobs[i]; m.t += dt * (m.chillT > 0 && !m.dead ? 300 : 1000); m.hitT = Math.max(0, (m.hitT || 0) - dt); mobHark(m);
+  for (let i = 0; i < mobs.length; i++) { const m = mobs[i]; m.t += dt * (m.chillT > 0 && !m.dead ? 300 : 1000) * (m.anim === 'idle' && !m.dead ? m.br || (m.br = 0.88 + Math.random() * 0.24) : 1);   /* br: each one breathes at its own pace: those that stop together do not stay in step */
+    m.hitT = Math.max(0, (m.hitT || 0) - dt); mobHark(m);
     if (m.kind === 'scare') { m.flash = Math.max(0, m.flash - dt * 8); const [f, end] = frameOf(NA[m.anim], m.t); m.f = f; if (end) { m.anim = 'scare'; m.t = 0; } continue; }
     if (!m.sv) continue; svmHit(m);
     if (m.dead) { m.deadT += dt; m.f = frameOf(mobKA(m, 'die'), m.t)[0]; if (MT[m.type].dragon) dragonDying(m, dt); continue; }
