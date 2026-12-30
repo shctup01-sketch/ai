@@ -224,7 +224,7 @@ class Api {
         const on = String(b.op || ''), a = b.a && typeof b.a === 'object' && !Array.isArray(b.a) ? b.a : {}, sv = /^[a-z]+$/.test(on) && this.svc.find(x => typeof x['op_' + on] === 'function');
         const r = T && (on === 'cbuy' || on === 'cpay') && !T.shopOpen() ? { err: 'shop_shut' } : sv ? sv['op_' + on](d, a, ctx) : this.ops.run(on, d, a, ctx);
         if (this.st && !r.err && !/^tr/.test(on)) this.st.ruen(row.srv, on, E.int(d.gold) - g0);   /* 루엔이 생기고 사라진 곳: 1:1 교환은 두 사람 사이를 오갈 뿐이라 세지 않는다 */
-        if (on === 'kill' && r.r) this.guild.onKills(row.cid, (a.k || []).filter((k, i) => k && k.t && r.r.k[i] && !r.r.k[i].no && !r.r.k[i].ps).map(k => k.t), this.ops.R);
+        if (on === 'kill' && r.r) this.guild.onKills(row.cid, (a.k || []).filter((k, i) => k && k.t && r.r.k[i] && !r.r.k[i].no && !r.r.k[i].ps).map(k => ctx.kT && ctx.kT.get(k) || k.t), this.ops.R);
         if (!r.err && !READ_OPS.has(on)) { d._sv.gs = (d._sv.gs || 0) + 1; if (cash !== a0.cash) this.db.setCash(acc, cash); if (meta.cdf) this.db.setMeta(acc, meta); d.gem = cash; }
         if (d.pixie && E.have(d, 'pixie1') < 1) delete d.pixie; this.db.saveChar(acc, row.cid, d); return { r, d, pots };
       }); if (!out) return this.send(res, 409, { err: 'else' }); if (b.rq && !out.r.again && !READ_OPS.has(b.op)) this.done.put(row.cid, b.rq, out.r); this.pxNow(row.cid, out.d, out.pots);

@@ -55,7 +55,8 @@ class SkillCfg {
       if (it) { it.pr = src === 'shop' ? v.price : 0; it.sv = svOf(src, o.lv, v.price); }
     } this.autos(); }
   // the automatic places, by the monsters' levels as they are now
-  autos() { this.auto = Object.create(null); for (const t in MT) for (const o of this.autoAt(t, MT[t].lv)) (this.auto[t] = this.auto[t] || []).push([o.bk, MT[t].boss ? GRADES[this.v[o.key].grade].boss : GRADES[this.v[o.key].grade].mob]); }
+  autos() { this.auto = Object.create(null); for (const t in MT) { const L = this.autoOf(t, MT[t].lv); if (L.length) this.auto[t] = L; } }
+  autoOf(t, lv) { return this.autoAt(t, lv).map(o => [o.bk, GRADES[this.v[o.key].grade][MT[t].boss ? 'boss' : 'mob']]); }
   autoAt(t, lv) { const T = MT[t]; return !(T.boss ? BOSSDROP[t] || DROP[t] : DROP[t] || DROP[T.drop]) ? [] : ALL.filter(o => { if (!o.bk || PLACE[o.bk]) return false; const v = this.v[o.key], b = (T.boss ? GBOSS : GBAND)[v.grade]; return this.srcOf(v) === 'drop' && lv >= b[0] && lv <= b[1]; }); }
   booksAt(t, lv) { return this.autoAt(t, lv).map(o => o.n); }
   // ---- used by the drop rolls
@@ -64,7 +65,8 @@ class SkillCfg {
   // how the weekly goal of a weekly-share book line scales with its grade
   weekMul(bk) { const o = BYBK[bk]; return o ? GRADES[this.v[o.key].grade].week / WEEK0 : 1; }
   // a book from the automatic places of this monster, or null (one roll; mul: the control room's multiplier)
-  roll(type, R, mul) { const L = this.auto[type]; if (!L) return null; let x = R() / (mul > 0 ? mul : 1); for (const [bk, p] of L) { if (x < p) return bk; x -= p; } return null; }
+  // T: the monster's own table, when it was born before its level was changed
+  roll(type, R, mul, T) { const L = T && MT[type] && T.lv !== MT[type].lv ? this.autoOf(type, T.lv) : this.auto[type]; if (!L) return null; let x = R() / (mul > 0 ? mul : 1); for (const [bk, p] of L) { if (x < p) return bk; x -= p; } return null; }
   // ---- what the game gets (no chances): only what differs from the first values
   pub() { const o = {}; for (const k in this.m) { const v = this.m[k]; o[k] = [v.grade, v.base ? 'base' : v.shop ? 'shop' : 'drop', v.price]; } return o; }
   // ---- what the control room shows
