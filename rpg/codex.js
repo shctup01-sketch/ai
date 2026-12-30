@@ -281,7 +281,7 @@ const DRUIDX = s => `<h5>드루이드의 소환과 치유</h5>
 const CXGR = s => (G.SKGR || [])[s.gr] || '일반';
 function skFrom(s) { if (s.src === 'base') return `기본 스킬 — 책 없이 처음부터 가집니다.`; const bn = ((SKBOOK || {})[s.cls] || '스킬북');
   if (s.src === 'shop' && s.bk && IT[s.bk]) return `「${bn}: ${s.n}」 — 마을 상인의 스킬북 칸에서 ${fmt(IT[s.bk].pr || 0)} 루엔.`;
-  if (s.bk && !IDX[s.bk] && !canGet(s.bk)) return `「${bn}: ${s.n}」 — 상점에 없고 ${FARLAND}.`;
+  if (s.bk && !s.auto && !IDX[s.bk] && !canGet(s.bk)) return `「${bn}: ${s.n}」 — 상점에 없고 ${FARLAND}.`;
   const who = s.bk && IDX[s.bk] ? [...new Set(IDX[s.bk].map(x => MT[x.k].name))].slice(0, 4).join(', ') : ''; return s.auto ? `「${bn}: ${s.n}」 — 상점에 없고 등급에 맞는 사냥터의 몬스터와 우두머리가 떨어뜨립니다.` : `「${bn}: ${s.n}」 — 상점에 없고 ${who || '정해진 몬스터'}에게서 나옵니다.`; }
 function skDet(s) { const ca = CLS3.find(c => c[0] === clsK(s)); return `<div class="cx-ihd cx-skh" style="background-image:linear-gradient(90deg, rgba(12,10,8,.96) 40%, rgba(12,10,8,.35)), url(${AV(`chars/art/${ca[2]}.webp`)})">${`<span class="cx-bico">${ICO(s.ic)}</span>`}<div><b>${esc(s.n)}${s.add ? ' <em class="cx-el">비전</em>' : ''}</b><span>${ca[1]} · ${esc(s.k)} · ${(G.SKGR || [])[s.gr] || '일반'} 등급</span></div></div>
   <div class="cx-stats">${[['등급', CXGR(s)], ['소모', s.pas ? '—' : s.hp ? 'HP ' + s.hp : 'MP ' + (s.mp || s.mp0)], ['재사용', s.pas ? '상시' : s.cd ? s.cd + '초' : '없음'], ['지속', s.sb ? s.sb + '초' : '—']].map(([a, b]) => `<span><small>${a}</small><b>${b}</b></span>`).join('')}</div>

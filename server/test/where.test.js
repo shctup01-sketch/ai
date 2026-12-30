@@ -30,6 +30,7 @@ test('a zone counts to its edge and a little over it, whatever its size; beyond 
     assert.ok(W.ok('w01', 5, 5)); assert.ok(W.ok('w01', 1990, 100), 'two kilometres from the middle, still the zone');
     assert.ok(W.ok('w01', 2000 + EDGE - 2, 100), 'followed a little way over the border'); assert.ok(!W.ok('w01', 2000 + EDGE + 4, 100)); assert.ok(W.ok('w02', 2100, 100)); assert.ok(!W.ok('w02', 1900, 100));
     assert.ok(W.ok('w03', 4050, 50)); assert.ok(!W.ok('w04', 100, 100), 'lives nowhere here'); assert.ok(!W.ok('w01', NaN, 5));
+    fs.writeFileSync(file, JSON.stringify({ zones, fauna: [['sheep', 100, 100]] })); const A = new Where(file, { zoneAt: () => zones[0] }); assert.ok(A.ok('sheep', 125, 100), 'an animal, round its own place'); assert.ok(!A.ok('sheep', 180, 100)); assert.ok(!A.ok('hare', 100, 100));
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 

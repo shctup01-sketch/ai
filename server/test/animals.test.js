@@ -12,9 +12,11 @@ test('the nine animals: marked, EXP 1, no 루엔, one material line, and everyth
 });
 
 test('what they leave: the material alone, about as often as the table says, no money, even where compass parts fall and with every bonus', () => {
-  const R = rnd(11), at = (GD.DUNGBOX || [])[0], d = { ch: 'knight_m', lv: 30 };
-  for (const k in KIND) { let n = 0; for (let i = 0; i < 6000; i++) { const m = { type: k, x: 6100, z: 100 }, [L, jack] = E.loot(m, d, 1, R, null); assert.equal(jack, 0); assert.deepEqual(E.goldRoll(m, MT[k], jack, 3, R), [0, 0]); for (const l of L) { assert.equal(l[0], KIND[k]); n += l[1]; } } const p = GD.DROP[k][2][0][1]; assert.ok(Math.abs(n / 6000 - p) < p * 0.25, k + ' ' + n / 6000); }
+  const R = rnd(11), d = { ch: 'knight_m', lv: 30 };
+  for (const k in KIND) { let n = 0; for (let i = 0; i < 6000; i++) { const m = i % 2 ? { type: k, x: 6100, z: 100 } : { type: k, x: 8000, z: 8000 }, [L, jack] = E.loot(m, d, 1, R, null); assert.equal(jack, 0); assert.deepEqual(E.goldRoll(m, MT[k], jack, 3, R), [0, 0]); for (const l of L) { assert.equal(l[0], KIND[k]); n += l[1]; } } const p = GD.DROP[k][2][0][1]; assert.ok(Math.abs(n / 6000 - p) < p * 0.25, k + ' ' + n / 6000); }
 });
+
+test('every monster strikes before its blow is over', () => { for (const k in MT) if (MT[k].at) assert.ok(MT[k].at[0] < MT[k].at[1], k + ' ' + MT[k].at); });
 
 test('every thing the animals used to leave is still left by some monster', () => {
   const of = id => Object.keys(GD.DROP).filter(k => MT[k] && !MT[k].ani && GD.DROP[k][2].some(r => r[0] === id)); for (const id of ['hp1', 'ps', 'pm', 'pw', 'pc', 'm_hide', 'm_shard', 'sw_wind', 'gl_leather', 'ar_scale', 'st_oak', 'sd_big', 'hm_iron', 'ar_sap', 'bw_hunter', 'scrA']) assert.ok(of(id).length, id);

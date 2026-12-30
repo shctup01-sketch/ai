@@ -15,7 +15,7 @@ test('HP, experience and money', () => {
 test('Lv17~25: how strong they are; EXP and 루엔 as the table has them', () => {
   for (const [k, lv, hp, dmg, exp, gold] of [['w17', 17, 80, [2, 6, 5], 128, 29], ['x_ratman', 17, 80, [2, 6, 5], 128, 29], ['w18', 18, 87, [2, 6, 6], 138, 31], ['x_beast_thorn', 19, 130, [2, 6, 6], 164, 35], ['w20', 20, 162, [2, 6, 13], 240, 51], ['h_bandit', 21, 128, [2, 6, 12], 171, 36],
     ['w21', 21, 103, [2, 6, 16], 171, 36], ['w22', 22, 140, [2, 6, 14], 183, 37], ['w23', 23, 470, [2, 6, 11], 215, 43], ['w24', 24, 150, [2, 6, 16], 207, 40], ['w25', 25, 216, [2, 6, 20], 328, 63]]) { const T = MT[k]; assert.deepEqual([T.lv, T.hp, T.dmg, T.exp, T.gold], [lv, hp, dmg, exp, gold], k); }
-  for (const k of ['w16', 'w19', 'w26']) assert.ok(MT[k].hp > 0 && !MT[k].hs, k);
+  for (const [k, hp, dmg] of [['w16', 58, [2, 6, 6]], ['w19', 270, [2, 6, 4]], ['w26', 107, [2, 6, 9]]]) assert.deepEqual([MT[k].hp, MT[k].dmg], [hp, dmg], k);   // these stay as they were
 });
 
 test('EXP to the next level: Lv10 to 12 ask more, the rest as before', () => { const { GD } = require('../src/econ'); assert.deepEqual(GD.NEED.slice(8, 15), [2900, 3000, 5000, 8000, 13000, 20900, 30000]); });

@@ -5,7 +5,7 @@
 // Asked only when the kill carries no ticket of the server's own (WILD=0, or no ground to run the monsters on): see op_kill.
 const fs = require('fs'), path = require('path');
 const { GD } = require('./econ'), { Terrain } = require('./terrain');
-const EDGE = 30, STEP = 2, R_BOSS = 160;
+const EDGE = 30, STEP = 2, R_BOSS = 160, R_FAUNA = 45;
 // used only when the world blocks cannot be read: a circle round each zone's centre and each dungeon floor's arrival point
 const R_ZONE = 520, R_FLOOR = 420;
 const NEAR = []; for (let j = -EDGE; j <= EDGE; j += STEP) for (let i = -EDGE; i <= EDGE; i += STEP) if (i * i + j * j <= EDGE * EDGE) NEAR.push([i, j]); NEAR.sort((a, b) => a[0] * a[0] + a[1] * a[1] - b[0] * b[0] - b[1] * b[1]);
@@ -17,6 +17,7 @@ function build(file) {
   const o = (w.old || w.was || {}).rect, old = new Set(); for (const k in GD.SPAWN_MIX || {}) for (const t of GD.SPAWN_MIX[k]) old.add(t);
   for (const t of ['young', 'grey', 'hungry', 'rat', 'hare', 'snake', 'stray', 'boar', 'treant', 'spider', 'wscout', 'hdog', 'fboar', 'bear', 'raider', 'wpig', 'gspider', 'boss', 'scare']) old.add(t);
   for (const [t, x, z] of w.bosses || GD.BOSS_AT || []) put(lair, t, x, z, R_BOSS);
+  for (const [t, x, z] of w.fauna || []) put(lair, t, x, z, R_FAUNA);   // the animals beside the grounds: round each one's own place
   return { at, lair, old, zoned, rect: o ? [Math.min(o[0], o[1]) - 60, Math.max(o[0], o[1]) + 60, Math.min(o[2], o[3]) - 60, Math.max(o[2], o[3]) + 60] : null };
 }
 const within = (L, x, z) => !!L && L.some(([px, pz, r]) => Math.hypot(px - x, pz - z) <= r);
