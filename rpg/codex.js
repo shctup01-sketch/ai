@@ -206,7 +206,10 @@ const ITK = { all: '전체', wpn: '무기', arm: '방어구', acc: '장신구', 
 let BK0 = null; const baseBk = () => BK0 || (BK0 = new Set(Object.values(SKD).flat().filter(s => s.bk && s.src === 'base').map(s => s.bk)));
 let BK = null; const bookSet = () => BK || (BK = new Set(Object.values(SKD).flat().map(s => s.bk).filter(Boolean)));
 const itCat = (id, it) => bookSet().has(id) ? 'book' : it.k === 'wpn' ? 'wpn' : it.acc ? 'acc' : KNAME[it.k] ? 'arm' : it.k === 'mat' ? 'mat' : 'use';
-let ITL = null; const items = () => ITL || (ITL = Object.keys(IT).filter(id => IT[id] && IT[id].n && id !== 'bl_test' && id !== 'gold' && id !== 'pixie1' && id !== 'sw_thunder').sort((a, b) => { const A = IT[a], B = IT[b], ca = Object.keys(ITK).indexOf(itCat(a, A)), cb = Object.keys(ITK).indexOf(itCat(b, B)); return ca - cb || (A.pr || 0) - (B.pr || 0) || A.n.localeCompare(B.n); }));
+/* a way to come by a thing: a shop, some monster of the game (also one of a land not open yet), a craft whose materials all have one, or a gift (index.html cdxGift). Gear with none at all is not in the list; it is there again as soon as it has one */
+const hasWay = (id, up) => { const it = IT[id]; if (!it || up && up.includes(id)) return false; if (it.pr || anyDrop(id) || window.cdxGift && window.cdxGift(id)) return true; const U = (up || []).concat(id); return (RCP || []).some(r => WHO[r[0]] && r[2] === id && r.slice(4).every(([m]) => hasWay(m, U))); };
+const lost = id => ['wpn', 'arm', 'acc'].includes(itCat(id, IT[id])) && !hasWay(id);
+let ITL = null; const items = () => ITL || (ITL = Object.keys(IT).filter(id => IT[id] && IT[id].n && id !== 'gold' && id !== 'pixie1' && !lost(id)).sort((a, b) => { const A = IT[a], B = IT[b], ca = Object.keys(ITK).indexOf(itCat(a, A)), cb = Object.keys(ITK).indexOf(itCat(b, B)); return ca - cb || (A.pr || 0) - (B.pr || 0) || A.n.localeCompare(B.n); }));
 
 // ---- pictures ----
 // borrowed models (T.tint: another monster's model painted over) get the same paint as in the field: applied once on a canvas, kept as a blob URL

@@ -4,7 +4,7 @@ const { Owner } = require('./owner'), { OwnDrop } = require('./owndrop'), { OwnS
 function ownAll({ db, now, audit, tune, skc, stats, live, weekly } = {}) {
   const own = new Owner({ db, now, audit });
   const world = () => live && live.terrain ? live.terrain.world : null;
-  own.add('drop', new OwnDrop({ tune, weekly, stats, now, world }));
+  own.add('drop', new OwnDrop({ skc, tune, weekly, stats, now, world }));
   own.add('shop', new OwnShop({ skc }));
   own.add('item', new OwnItem({ db }));
   own.add('iname', new OwnName());

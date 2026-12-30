@@ -127,3 +127,24 @@ test('the control room: a viewer looks, the owner sets; a warning has to be answ
 test('how many of one kind are felled in an hour: by the HP it has in the game, also of the big ones', () => {
   const { perHour } = require('../src/owndrop'), { MT } = require('../src/econ'); for (const k of ['w23', 'w13', 'w24']) { const T = MT[k]; assert.equal(perHour(T), perHour({ hp: T.hp, lv: T.lv }), k); }
 });
+
+test('a skill book: any monster may be given it, as rarely as set; the grade of its skill no longer counts for that line, kept after a restart, and a boss that stands nowhere takes it as well', () => {
+  const t = boot(), bk = 'bk_knight_s2', key = 'w10|' + bk, set = (k, one) => t.own.set('drop', [{ key: k, v: one === null ? null : { one } }], 'o'), V = () => t.own.K.drop.view();
+  const wk = b => ({ ...wkOf(b), bk: (id, boss) => b.skc.chance(id, boss), auto: (y, R, boss) => b.skc.roll(y, R, 1, MT[y]) }), hits = (b, type, id, n) => { const R = seeded(11), W = wk(b), lv = MT[type].lv; let c = 0; for (let i = 0; i < n; i++) if (E.loot({ type, lv }, { lv, ch: 'knight_m' }, 1, R, W)[0].some(x => x[0] === id)) c++; return c / n; };
+  assert.equal(V().items[bk].bk, 1); assert.equal(line(t, 'w10', bk), undefined); assert.equal(hits(t, 'w10', bk, 20000), 0);
+  assert.equal(set(key, 200).ok, 1); assert.ok(Math.abs(hits(t, 'w10', bk, 60000) - 1 / 200) < 0.0015); assert.equal(hits(t, 'w12', bk, 5000), 0); assert.deepEqual(t.own.pub().drop, { w10: { [bk]: 1 } });
+  t.skc.set('knight:s2', { grade: 4, base: 0, shop: 0, price: 0 }, 'o'); assert.ok(Math.abs(hits(t, 'w10', bk, 60000) - 1 / 200) < 0.0015, 'the grade changes, the line stays'); assert.equal(line(t, 'w36', bk)[1], 2000000, 'a line nobody set goes by the grade'); t.skc.reset('knight:s2', 'o');
+  for (const n of [200000, 600000, 2000000, 10000000]) { assert.equal(set(key, n).ok, 1); assert.deepEqual(line(t, 'w10', bk).slice(1, 4), [n, 0, 1]); const r = OWN.get('w10').L.find(r => r[0] === bk); assert.equal(r[1], 1 / n);
+    for (const [x, yes] of [[1 / n * 0.99, true], [1 / n * 1.01, false]]) assert.equal(E.loot({ type: 'w10', lv: 10 }, { lv: 10, ch: 'knight_m' }, 1, () => x, { p: () => -1, got: null, mul: null, ev: null, bk: (id, b) => t.skc.chance(id, b), auto: null })[0].some(q => q[0] === bk), yes, `1/${n}`); }
+  const b2 = boot(t.db); assert.deepEqual(line(b2, 'w10', bk).slice(1, 4), [10000000, 0, 1]); assert.equal(b2.own.list().rows[0].moved, 0);
+  const G = 'bk_knight_k_guard', at = 'boss_mantipus|' + G; assert.deepEqual(line(b2, 'boss_mantipus', G).slice(1, 4), [40, 40, 0]); assert.equal(b2.own.set('drop', [{ key: at, v: { one: 4 } }, { key: 'boss_mantipus|' + bk, v: { one: 2 } }], 'o').ok, 1);
+  assert.ok(Math.abs(hits(b2, 'boss_mantipus', G, 20000) - 0.25) < 0.02); assert.ok(Math.abs(hits(b2, 'boss_mantipus', bk, 20000) - 0.5) < 0.02); assert.equal(b2.own.set('drop', [{ key: at, v: { one: 0 } }], 'o').ok, 1); assert.equal(hits(b2, 'boss_mantipus', G, 5000), 0);
+  b2.own.resetAll(['drop'], 'o'); assert.equal(OWN.size, 0); assert.equal(snap(), FIRST);
+});
+
+test('a skill book of a given skill is not handed out; one with an automatic place gives way to the line that is set', () => {
+  const t = boot(), g = Object.keys(IT).find(i => /^bk_/.test(i) && t.skc.chance(i, false) === 0), P = t.own.plan('drop', [{ key: 'w10|' + g, v: { one: 50 } }]); assert.match(P.err[0], /기본 제공/); assert.equal(t.own.set('drop', [{ key: 'w10|' + g, v: { one: 50 } }], 'o').err, 'refused'); assert.equal(t.own.K.drop.view().items[g].given, 1);
+  const key = 'archer:a_reaper', bk = 'bk_archer_a_reaper'; t.skc.set(key, { grade: 0, base: 0, shop: 0, price: 0 }, 'o'); const type = Object.keys(t.skc.auto).find(k => t.skc.auto[k].some(a => a[0] === bk) && !MT[k].boss && t.own.K.drop.has(k + '|' + bk)); assert.ok(type); assert.deepEqual(line(t, type, bk).slice(1, 4), [20000, 20000, 0]);
+  const wk = { p: () => -1, got: null, mul: null, ev: null, bk: (i, b) => t.skc.chance(i, b), auto: () => bk }, got = () => E.loot({ type, lv: 1 }, { lv: 1, ch: 'archer_m' }, 1, () => 0.999, wk)[0].some(x => x[0] === bk); assert.equal(got(), true); t.own.set('drop', [{ key: type + '|' + bk, v: { one: 0 } }], 'o'); assert.equal(got(), false); assert.equal(line(t, type, bk)[1], 0);
+  t.own.resetAll(['drop'], 'o'); t.skc.reset(key, 'o'); assert.equal(snap(), FIRST);
+});
