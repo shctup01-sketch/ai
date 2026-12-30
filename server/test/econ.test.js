@@ -129,6 +129,7 @@ test('shop, sell, enchant, craft, bag', async () => {
     let r = await T.op('buy', { id: 'ar_sage', n: 1 }); assert.equal(r.j.err, 'not_sold');
     r = await T.op('buy', { id: 'hp1', n: 5 }); assert.ok(!r.j.err, JSON.stringify(r.j)); assert.equal(r.j.g.pot, 105); assert.equal(r.j.g.gold, 300 - 5 * E.IT.hp1.pr);
     assert.deepEqual(['scrW', 'scrA'].map(k => [E.IT[k].pr, E.IT[k].sv, E.SHOP_USE.includes(k)]), [[100000, 2000, true], [50000, 800, true]]);   // enchant scrolls: what the shop asks and what it gives back
+    r = await T.op('buy', { id: 'scrW', n: 1 }); assert.equal(r.j.err, 'gold'); { const d = await T.get(), g = d.gold; d.gold = 160000; T.db.saveChar('hero01', T.cid, d); r = await T.op('buy', { id: 'scrW', n: 1 }); assert.equal(r.j.g.gold, 60000); assert.equal(r.j.g.scrW, 1); r = await T.op('buy', { id: 'scrA', n: 1 }); assert.equal(r.j.g.gold, 10000); assert.equal(r.j.g.scrA, 1); r = await T.op('buy', { id: 'scrA', n: 1 }); assert.equal(r.j.err, 'gold'); const e = await T.get(); e.gold = g; T.db.saveChar('hero01', T.cid, e); }
     r = await T.op('buy', { id: 'hp3', n: 99 }); assert.equal(r.j.err, 'gold');
     r = await T.op('sell', { c: 'c_hp1', n: 2, sell: 1 }); assert.equal(r.j.g.pot, 103); assert.equal(r.j.r.gold, 2 * E.IT.hp1.sv);
     // enchant: give scrolls through the db (as if bought), then enchant the weapon up to its safe level
