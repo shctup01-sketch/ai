@@ -4,13 +4,13 @@
 // border. The old town keeps its rectangle and the bosses a circle round their lairs. A kill reported anywhere else earns nothing.
 // Asked only when the kill carries no ticket of the server's own (WILD=0, or no ground to run the monsters on): see op_kill.
 const fs = require('fs'), path = require('path');
-const { GD } = require('./econ'), { Terrain } = require('./terrain');
+const { GD } = require('./econ'), { Terrain } = require('./terrain'), { world } = require('./region');
 const EDGE = 30, STEP = 2, R_BOSS = 160, R_FAUNA = 45;
 // used only when the world blocks cannot be read: a circle round each zone's centre and each dungeon floor's arrival point
 const R_ZONE = 520, R_FLOOR = 420;
 const NEAR = []; for (let j = -EDGE; j <= EDGE; j += STEP) for (let i = -EDGE; i <= EDGE; i += STEP) if (i * i + j * j <= EDGE * EDGE) NEAR.push([i, j]); NEAR.sort((a, b) => a[0] * a[0] + a[1] * a[1] - b[0] * b[0] - b[1] * b[1]);
 function build(file) {
-  let w = null; try { w = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return null; }
+  let w = null; try { w = world(file); } catch (e) { return null; }
   const put = (M, t, x, z, r) => { if (!M.has(t)) M.set(t, []); M.get(t).push([x, z, r]); }, at = new Map(), lair = new Map(), zoned = new Set();
   const land = {}; for (const p of w.portals || []) if (p.n && p.to) land[p.n] = p.to;
   for (const z of w.zones || []) { if (!Array.isArray(z.m)) continue; for (const t of z.m) zoned.add(t); const c = z.c || land[z.n]; if (c) for (const t of z.m) put(at, t, c[0], c[1], z.c ? R_ZONE : R_FLOOR); }

@@ -11,7 +11,7 @@
 //                      craft, bagx, cash charge / buy. Each runs on the stored character and returns what changed.
 //
 // The numbers come from shared/gamedata.json, dumped from the client by tools/gamedata.js, so both sides play by one table.
-const GD = require('../shared/gamedata.json');
+const GD = require('../shared/gamedata.json'); require('./region').rules(GD);   /* the numbers of the monsters of the regions that are open */
 const { IT, MT, DROP, BOSSDROP, DPOOL, XDROP, CNT, NEED, PNEED, SKD, SKG, KIT, RCP, SHOP_USE, CSP, CBOX, CDIA, CBL, BAGX, GOLDR, GOLDMAX, GPERK, GSHOP } = GD;
 
 // the dungeon a place belongs to ([key, name, first floor, last floor]), or null (as the client: dunOf)

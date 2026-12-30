@@ -9,7 +9,9 @@ COPY server/shared ./shared
 COPY server/src ./src
 COPY rpg/town/town.json rpg/town/grid.png /app/rpg/town/
 # the world's ground for the server's monsters and wall checks (world.json + 321 block PNGs, about 4 MB)
-COPY rpg/world/world.json rpg/world/d_*.png /app/rpg/world/
+COPY rpg/world/world.json rpg/world/crypt5.json rpg/world/d_*.png /app/rpg/world/
+# lays the regions that are open over it
+COPY rpg/region.js /app/rpg/
 RUN mkdir -p /app/server/data && chown node:node /app/server/data
 ENV NODE_ENV=production DATA_DIR=/app/server/data PORT=8080
 USER node

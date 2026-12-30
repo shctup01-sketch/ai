@@ -6,7 +6,7 @@
 // damage gets a kill ticket that the kill op turns into EXP and drops.
 // Only sites near players are awake: they spawn as someone comes near and a calm monster left alone long enough goes away.
 const { GD } = require('./econ');
-const { bossAt } = require('./bosstime'), RG = require('./regen'), TC = require('./tech');
+const { bossAt } = require('./bosstime'), RG = require('./regen'), TC = require('./tech'), { REGION } = require('./region');
 const MT = GD.MT, MIX = GD.SPAWN_MIX || {}, BR = GD.BOSS_RULE || { on: 1, cave: 25, field: 40, mend: 0.1, of: {} };   // BR: on: whether bosses keep to their lairs at all (far 0: this one does not); how far from its lair a boss goes (metres; of: one boss's own), and what part of its health it gets back a second on the way home
 const CROWD_R = 40, CROWD_ACT = 30, MORE = { young: 'young', wolves: 'boar', grey: 'gspider' };   /* the first hunting grounds: one more of these at every hearth of their ground (ten people start there at once) */
 const FGT = 10;   // seconds after the last blow, given or taken, before a monster may mend: nothing heals in the middle of a fight (bosses keep their own rule: raid)
@@ -64,13 +64,15 @@ class Wild {
     const key = cx + ',' + cz; let c = this.cells.get(key); if (c) { c.u = this.sn; return c; } const C = SF.C, T = this.T; c = { cx, cz, s: [], u: this.sn };
     if (T.red((cx + 0.5) * C, (cz + 0.5) * C) >= 0) { const rich = sfRich((cx + 0.5) * C, (cz + 0.5) * C);
       for (let q = 0; q < 20; q++) { const x = (cx + sfH(cx, cz, q * 2 + 1)) * C, z = (cz + sfH(cx, cz, q * 2 + 2)) * C, r = T.red(x, z); if (r < 0 || (r & (x > 6000 ? 1 : 3))) continue;
-        const Z = T.zoneAt(x, z); if (!Z || !Z.m || Z.lk || T.inOld(x, z, -12)) continue;   /* a closed ground has no monsters */
+        const Z = T.zoneAt(x, z); if (!Z || !Z.m || Z.lk || Z.at || T.inOld(x, z, -12)) continue;   /* a closed ground has no monsters */
         const want = 2 * C * C / (Z.k === 4 ? 80 : 375) * rich * (Z.mo || 1) / SF.MEAN;   /* mo: a ground that holds more (or fewer) than others. The page's sfCell has the same sum */
         if (q >= Math.floor(want) + (sfH(cx, cz, 99) < want % 1 ? 1 : 0)) continue; if (!this.room(x, z)) continue;
         const id = key + ':' + q; c.s.push({ x, z, Z, type: null, ready: this.rest.get(id) || 0, mob: null, k: id }); } }   /* Z: its ground. Who stands there is drawn when one is born (born) */
+    for (const Z of this.listed()) for (const [x, z, k, i] of REGION.places(Z, C).get(key) || []) { const id = Z.n + ':' + i; c.s.push({ x, z, Z, type: null, ready: this.rest.get(id) || 0, mob: null, k: id, only: k }); }   /* a ground with places of its own (rpg/region.js). The page's sfCell has the same */
     for (const s of this.fauna(key)) c.s.push(s);
     this.cells.set(key, c); return c;
   }
+  listed() { return this.lz || (this.lz = this.T.world.zones.filter(Z => Z.at && !Z.lk)); }   /* the grounds whose places are listed one by one */
   free(x, z) { for (let k = 0; k < 40 && this.T.blocked(x, z, 0.5); k++) { x += (this.R() - 0.5) * 1.5; z += (this.R() - 0.5) * 1.5; } return [x, z]; }
   // may one be born here now? fill (somebody has just arrived): nobody right beside it; else out of everybody's screen
   clear(x, z, fill) { return fill ? this.nearD(x, z, SF.NEAR) >= SF.NEAR : !this.anyIn(x, z, SF.SX, SF.SZ); }
@@ -79,8 +81,8 @@ class Wild {
   // a place of a hunting ground: [kind, x, z] of who is born there this time. Anywhere within PLACE metres on the same ground with room round it, or on the place itself. The kind is drawn (regen.js);
   // none that attacks first stands near a gate (the world's "calm": [[x, z, r]..]) and only one in a 16 m square, so that a few come at once, never a pack: then it is drawn again among the calm ones
   born(s, fill) { const T = this.T, R = this.R, Z = s.Z, in_ = s.x > 6000 ? 1 : 3; let x = s.x, z = s.z;
-    for (let k = 0; k < 6; k++) { const a = R() * 6.2832, d = SF.PLACE * Math.sqrt(R()), X = s.x + Math.cos(a) * d, Y = s.z + Math.sin(a) * d, r = T.red(X, Y); if (r < 0 || (r & in_) || T.zoneAt(X, Y) !== Z || T.inOld(X, Y, -12) || !this.clear(X, Y, fill) || !this.room(X, Y)) continue; x = X; z = Y; break; }
-    const L = RG.lists(Z), sh = RG.shares(); let t = RG.draw(L, sh, R()); if (t && MT[t].aggro && RG.calm(L, sh) && ((T.world.calm || []).some(p => Math.hypot(p[0] - x, p[1] - z) < p[2]) || this.fierce(x, z))) t = RG.draw(L, sh, R(), k => !MT[k].aggro);
+    for (let k = 0; k < 6; k++) { const a = R() * 6.2832, d = (s.only ? REGION.PL : SF.PLACE) * Math.sqrt(R()), X = s.x + Math.cos(a) * d, Y = s.z + Math.sin(a) * d, r = T.red(X, Y); if (r < 0 || (r & in_) || T.zoneAt(X, Y) !== Z || T.inOld(X, Y, -12) || !this.clear(X, Y, fill) || !this.room(X, Y) || s.only && !T.clearLine(s.x, s.z, X, Y, 0.3)) continue; x = X; z = Y; break; }
+    const L = s.only ? REGION.only(RG.lists(Z), s.only) : RG.lists(Z), sh = RG.shares(); let t = RG.draw(L, sh, R()); if (t && MT[t].aggro && RG.calm(L, sh) && ((T.world.calm || []).some(p => Math.hypot(p[0] - x, p[1] - z) < p[2]) || this.fierce(x, z))) t = RG.draw(L, sh, R(), k => !MT[k].aggro);
     return t && [t, x, z]; }
   // an animal: where it was, or - after it was killed - a new place round the middle of its flock, beside one of it that lives. Null: no such place out of sight now
   graze(s, fill) { if (!s.moved) return !s.at ? [s.x, s.z] : this.clear(s.at[0], s.at[1], fill) ? s.at : null; const T = this.T, R = this.R, F = s.F, Z = T.zoneAt(s.x, s.z), tn = this.town(s.x, s.z); let cx = 0, cz = 0; for (const q of F.L) { cx += q.x / F.L.length; cz += q.z / F.L.length; }
