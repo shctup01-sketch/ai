@@ -188,10 +188,10 @@ function gainExp(d, v, pets) { const sh = pets ? petShare(d, v, pets) : 0; d.exp
 // ---- 루엔 and loot (as the client: goldRoll, loot)
 const goldC = T => T.gc;
 const GLV = T => T.boss || T.lv > 40 ? 1 : T.lv <= 10 ? 0.6 : T.lv <= 20 ? 1 : T.lv <= 30 ? 1.4 : 1.8;   // 루엔 레벨 배수 (최대치도 같은 배수)
-function goldRoll(m, T, jack, gm, R) { gm = gm || 1; const O = T.gd, Rr = O ? O[0] > 0 ? O : null : T.boss && goldC(T) ? [1, 250, 400] : GOLDR[goldC(T)], lm = O ? 1 : GLV(T), mx = O ? O[3] : GOLDMAX * lm; let g = 0, jg = 0;   /* gd: set by the owner (ownmob.js), as it is given: no multiplier of the level on top */
+function goldRoll(m, T, jack, gm, R) { gm = gm || 1; const O = T.gd, Rr = O ? O[0] > 0 ? O : null : T.boss && goldC(T) ? [1, 250, 400] : GOLDR[goldC(T)], lm = O ? 1 : GLV(T), mx = O ? O[3] : GOLDMAX * lm; let g = 0, jg = 0;   /* gd: set by the owner (ownmob.js), as it is given: no multiplier of the level on top. [how often, where the roll begins, the most, the cap, for the bags, the least that is given] */
   if (Rr && R() < Math.min(1, (Rr[0] + (m.elite ? 0.1 : 0)) * (1 + (gm - 1) / 2))) g = (Rr[1] + (Rr[2] - Rr[1]) * Math.pow(R(), T.boss ? 0.7 : 2.2)) * (m.elite && !T.boss ? 1.5 : 1) * gm * lm;
   if (jack) jg = (jack >= 20 ? 150 + R() * 250 : 40 + R() * 160) * (O ? O[4] : lm);
-  g = g > 0 ? Math.round(Math.max(O ? Math.min(20, O[1]) : 20, Math.min(g, mx))) : 0; jg = Math.round(Math.min(jg, mx - g)); return [g, jg]; }
+  g = g > 0 ? Math.round(Math.max(O ? O[5] : 20, Math.min(g, mx))) : 0; jg = Math.round(Math.min(jg, mx - g)); return [g, jg]; }
 const GEARK = k => k[0] === '@' ? !['@s', '@z', '@e', '@b'].includes(k) : k !== '$' && IT[k] && !IT[k].st && IT[k].k !== 'use';
 const ITX = { v: null };   /* what the gear gives more than as shipped, when the owner set it so (ownitem.js) */
 function canWear(it, cls, job) { return it.who !== undefined ? it.who.includes(cls === 'archer' ? job === 'd' ? 'd' : 'r' : cls[0]) : it.k !== 'wpn' ? (!it.cls || it.cls.indexOf(cls[0]) >= 0) && (!it.dj || cls !== 'archer' || job === 'd') : cls === 'archer' ? it.wt === (job === 'd' ? 'staff' : 'bow') : cls === 'mage' ? it.wt === 'staff' : it.wt === 's1'; }

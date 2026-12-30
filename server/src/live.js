@@ -13,14 +13,14 @@
 //   ping {c}                                                 cnt  {n}   pong {c}   err {c}   bye {c}
 const { encode, decode } = require('./codec');
 const { Bucket } = require('./ratelimit');
-const { Wild, LK } = require('./wild'), { BossState } = require('./bossstate'), TC = require('./tech');
+const { Wild, LK, halfOf } = require('./wild'), { BossState } = require('./bossstate'), TC = require('./tech');
 const { Terrain } = require('./terrain');
 const PVP = require('./pvp');
 const { Quaff } = require('./quaff');
 const { Party } = require('./party');
 const { Support, petCut } = require('./support');
 const { Duel } = require('./duel');
-const { Vital, facts } = require('./vital');
+const { Vital, facts, sumOf, endsOf } = require('./vital');
 const E = require('./econ');
 const PX = require('./pixie');
 const R = require('../shared/rules');
@@ -162,7 +162,7 @@ class Live {
   // a new socket (already upgraded): it has HELLO_TIMEOUT to say hi
   conn(ws, ip) {
     const now = Date.now() / 1000, c = this.cfg;
-    const p = { ws, ip, id: 0, acc: null, cid: null, nm: '', realm: null, x: 0, z: 0, d: 0, a: 0, ap: null, vwx: 1e9, vwz: 1e9, sn: new Int32Array(256), sl: 0, mv: 0, av: 0, cell: null, seen: new Map(),
+    const p = { ws, ip, id: 0, acc: null, cid: null, nm: '', realm: null, x: 0, z: 0, d: 0, a: 0, ap: null, vwx: 1e9, vwz: 1e9, sx: 0, sn: new Int32Array(256), sl: 0, mv: 0, av: 0, cell: null, seen: new Map(),
       last: now, alive: true, bucket: new Bucket(c.MSG_RATE || 30, c.MSG_BURST || 60, now), chat: new Bucket(1, 4, now), shout: new Bucket(0.2, 2, now), lastChat: '', drops: 0, mseen: new Map(), mn: new Int32Array(384), hits: new Bucket(c.HIT_RATE || 40, c.HIT_BURST || 120, now), def: { ac: 10, ev: 0, dr: 0, mr: 0, lv: 1 }, cap: 0, dead: false, safe: false, mvT: 0, fillT: 0 };
     this.all.add(p);
     p.helloT = setTimeout(() => { if (!p.id) ws.close(4001, 'hello timeout'); }, (c.HELLO_TIMEOUT_S || 10) * 1000);
@@ -202,7 +202,7 @@ class Live {
     if (m.t === 'ap') { const a = cleanAp(m, p.ap.lk); if (a.mo !== (p.morS || '')) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* a new shape: look at what the server saved, never at what the client says */
       if (a.su) { const was = a.su; if (suOk(p, a.su) !== a.su && now - (p.suT || 0) >= 2) { p.suT = now; const row = this.db.char(p.cid); if (row) this.capSet(p, row); } a.su = suOk(p, was); if (!a.su) delete a.su; }   /* one just learned, or a level just gained: look again at what is saved, at most every 2 s */
       a.mo = p.morS || ''; a.pk = p.pk | 0; if (p.px) a.px = 1; if (p.af) a.af = p.af; p.ap = a; p.av++; return; }
-    if (m.t === 'vw') { const x = num(m.x, 1e6), z = num(m.z, 1e6); if (x != null && z != null) { p.vwx = Math.max(3000, x); p.vwz = Math.max(3000, z); } return; }   /* cm, half extents */
+    if (m.t === 'vw') { const x = num(m.x, 1e6), z = num(m.z, 1e6); if (x != null && z != null) { p.vwx = Math.max(3000, x); p.vwz = Math.max(3000, z); } if (m.s !== undefined) p.sx = halfOf(num(m.s, 1e6)); return; }   /* cm, half extents; s: half of the screen alone */
     if (m.t === 'chat') return this.chat(p, m, now);
     if (m.t === 'h') return this.hits(p, m, now);
     if (m.t === 'ph') return this.pvpHit(p, m, now);
@@ -326,7 +326,7 @@ class Live {
   // Down by the server's count: no more hits from them and the monsters leave them, until their client has shown them down and back up
   // A report was written before the blows still on their way to that client: b, the sum of all blows it has taken since it came in, tells which those are, and they are
   // taken off the HP it reports. Without this a blow was given back by the report that crossed it, and quick blows felled a player on their own screen only, by nobody's hand
-  vit(p, f, h, hm, now, b, q) {
+  vit(p, f, h, hm, now, b, q) { b = sumOf(p, b); q = endsOf(q);
     if (p.g && p.V) { if (this.vt.on) return this.vitS(p, f, h, hm, now, b, q); this.vt.beside(p, f | 0, Math.max(0, num(h, 1e6) || 0), Math.max(1, num(hm, 1e6) || 1), now, b, q); }
     const cap = hpTop(p.lvS || 1); hm = Math.max(1, Math.min(cap, num(hm, 1e6) || 1)); h = Math.max(0, Math.min(hm, num(h, 1e6) || 0)); const dead = !!(f & 1); p.hpT = now;
     if (p.down) { if (dead) p.sawDead = 1; else if (p.sawDead) { p.down = 0; p.sawDead = 0; p.hpE = h; p.hm = hm; p.hb = hm; } p.dead = !!p.down || dead; return; }
