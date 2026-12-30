@@ -51,3 +51,19 @@ test('killed, left alone or gone home in the middle of it: the sign is taken bac
   F = pair(10, 0); tell('hook')(F); F.go(() => F.m.tc.s === 'pull', 3); F.p.dead = true; F.go(() => !F.m.tc, 3); assert.ok(!F.ev.slice(-2).some(e => e.k === 'slam'), 'nobody left to strike');
 });
 test('no other boss has any of it', () => { assert.deepEqual(Object.keys(GD.TECH), [K]); const F = room({ type: 'boss_crypt' }), k = F.add(0, 2.2, 'knight_m'), a = F.add(10, 0); F.fight(k); F.run(60, () => { F.hit(k, 1); F.hit(a, 1); assert.ok(!F.m.tc); }); assert.equal(F.ev.length, 0); });
+// the live server: what is told to whom, and whose word counts for the place of one who is being dragged
+test('live: those who see the boss are told, the dragged one stays where the server put it until it is over, one who comes in the middle sees the rest', () => {
+  const { Live } = require('../src/live'), { Tickets } = require('../src/tickets'), { Bucket } = require('../src/ratelimit'), real = Date.now; let now = Date.UTC(2026, 11, 30, 6), n = 0; Date.now = () => now; const rows = {};
+  try { const live = new Live({ cfg: {}, db: { char: c => rows[c] || null, saveChar: () => true }, tickets: new Tickets(), terrain: ground() }); clearInterval(live.tickT); clearInterval(live.cntT); const R = live.realm('draen'), W = R.wild, s = { x: AT[0], z: AT[1], type: K, ready: 0, mob: null, k: 'boss:t', boss: 1 };
+    const add = (x, z, ch) => { const cid = 'c' + (++n); rows[cid] = { cid, acc: 'a' + n, nm: '시험' + n, ch, lv: 30, data: JSON.stringify({ lv: 30, exp: 1000, ch, bag: [], eq: {}, _sv: { al: 0 } }), srv: 'draen' };
+      const p = { id: n, cid, acc: 'a' + n, nm: '시험' + n, realm: R, x: Math.round((AT[0] + x) * 100), z: Math.round((AT[1] + z) * 100), d: 0, a: 0, mv: 0, ap: { pk: 0, lk: ch }, av: 0, ch, def: { ac: -5, ev: 0, dr: 0, lv: 30 }, hits: new Bucket(100, 100, 0), bucket: new Bucket(1000, 1000, 0), seen: new Map(), mseen: new Map(), sn: new Int32Array(256), mn: new Int32Array(384), sl: 0, vwx: 1e9, vwz: 1e9, mvT: 0, fillT: 0, drops: 0, cell: null, hpE: 1000, hm: 1000, hb: 1500, hbT: now / 1000, dead: false, got: [] };
+      p.ws = { readyState: 1, bufferedAmount: 0, send: q => p.got.push(JSON.parse(String(q))), close: () => {} }; live.capSet(p, rows[cid]); R.ps.set(p.id, p); live.all.add(p); R.place(p); return p; };
+    const k = add(0, 2.2, 'knight_m'), a = add(10, 0, 'archer_m'); W.fixed.push(s); W.scan = () => {}; const m = W.spawn(s, null); m.raid = Object.assign({}, m.raid, { min: 1 }); W.hurt(k, m, 5); W.hurt(a, m, 5); m.st = 'chase'; m.tgt = k;
+    const step = () => { now += 100; W.hurt(k, m, 1); W.hurt(a, m, 1); live.tick(); }, bt = (p, f) => p.got.find(q => q.t === 'bt' && f(q)), until = (f, c = 200) => { while (c-- > 0) { if (f()) return true; step(); } return false; };
+    assert.ok(until(() => bt(a, q => q.k === 'hook' && q.s === 'tell'))); assert.ok(bt(k, q => q.s === 'tell'), 'both see it');
+    const c = add(6, 6, 'mage_m'); assert.ok(until(() => bt(c, q => q.s === 'tell'), 3), 'the one who came late'); assert.ok(bt(c, q => q.l < H.t * 1000 && q.l > 0));
+    const old = [a.x, a.z]; assert.ok(until(() => bt(a, q => q.s === 'pull'), 15)); const g = bt(a, q => q.s === 'pull'); assert.equal(g.q, a.id); assert.deepEqual([a.x, a.z], [g.x, g.z]); assert.ok(bt(k, q => q.s === 'pull' && q.q === a.id));
+    const mv = (x, z) => live.onMsg(a, JSON.stringify({ t: 'mv', x, z, d: 0, a: 0 }), false); a.got.length = 0; mv(...old); assert.deepEqual([a.x, a.z], [g.x, g.z], 'a word sent before it knew'); assert.ok(!a.got.some(q => q.t === 'pos'), 'and it is not scolded for it');
+    for (let i = 0; i < 9; i++) step(); mv(g.x + 40, g.z); assert.deepEqual([a.x, a.z], [g.x + 40, g.z], 'free again, from there'); assert.ok(!a.got.some(q => q.t === 'pos')); live.close();
+  } finally { Date.now = real; }
+});
