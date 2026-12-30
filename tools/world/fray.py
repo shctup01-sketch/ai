@@ -1,0 +1,75 @@
+"""The edges of dry sand, of golden grass and of the darker turf, heather and ferns (after beach.py): they ran in smooth round curves, like a rug laid on the ground. Here the change is stretched over some metres and torn by noise of
+one, two and five metres, so one thins out into the other in tongues and islands, and tufts of grass stand along the sand. Wet sand, water and three metres round them stay as they are.
+  python fray.py <rpg/world> clump     before gather.py
+  python fray.py <rpg/world>           after it"""
+import json, os, sys, numpy as np
+from PIL import Image
+import groundplan
+
+TUFT = ('straw_', 'litter_grass')
+
+
+def blur(a, m):
+    k = np.exp(-(np.arange(-int(3 * m), int(3 * m) + 1) / m) ** 2 / 2); k /= k.sum(); p = len(k) // 2
+    for _ in 0, 1: a = np.apply_along_axis(lambda v: np.convolve(np.pad(v, p, 'edge'), k, 'valid'), 0, a).T
+    return a
+
+
+def fray(W, seed=5):
+    WJ = json.load(open(f'{W}/world.json', encoding='utf8')); r = np.random.default_rng(seed)
+    for i, o in enumerate(WJ['floors']):
+        k = dict(f_sand='sand', f_gold='gold', f_green='rest', f_heather='rest', f_bloom='rest', f_fern='rest', f_leaves='rest').get(o['im'][:-5])
+        if k: one(W, WJ, i, r, k)
+    json.dump(WJ, open(f'{W}/world.json', 'w', encoding='utf8', newline=''), ensure_ascii=False, separators=(',', ':'))
+
+
+def one(W, WJ, dry, r, kind):
+    tuft = 0.3 if kind == 'sand' else 0; F = WJ['floors']; wets = [i for i, o in enumerate(F) if o['im'] in ('f_wetsand.webp', 'f_still.webp')]
+    B = {tuple(map(int, k.split('_'))): v[2]['fl'] for k, v in WJ['blocks'].items() if len(v) > 2 and dry in v[2]['fl']}; i0, j0 = min(b[0] for b in B), min(b[1] for b in B); w, h = [(max(b[k] for b in B) - o + 1) * 256 + 1 for k, o in ((0, i0), (1, j0))]
+    X = {b: np.asarray(Image.open(f'{W}/x_{b[0]}_{b[1]}.webp').convert('RGB')).copy() for b in B}; at = lambda b: np.s_[(b[1] - j0) * 256:(b[1] - j0) * 256 + 257, (b[0] - i0) * 256:(b[0] - i0) * 256 + 257]; lay = lambda b, n: X[b][257 * ((n - 1) // 3):257 * ((n - 1) // 3 + 1), :, (n - 1) % 3]
+    S, Q, have = np.zeros((h, w), np.float32), np.zeros((h, w), np.float32), np.zeros((h, w), bool)
+    for b, fl in B.items():
+        have[at(b)] = True; S[at(b)] = lay(b, fl.index(dry))
+        for n in wets:
+            if n in fl: Q[at(b)] = np.maximum(Q[at(b)], lay(b, fl.index(n)))
+    def noise(m): a = np.asarray(Image.fromarray(r.standard_normal((int(h / m) + 3, int(w / m) + 3)).astype(np.float32)).resize((w, h), Image.BICUBIC)); return a / a.std()
+    s = S / 255; k = np.clip((groundplan.away(Q >= 8, 9) - 3) / 4, 0, 1); inner = groundplan.away(~have, 5) > 2; inner[[0, -1]] = inner[:, [0, -1]] = False
+    sand = kind != 'gold'; soft = blur(s, dict(sand=2.6, gold=4.5, rest=1.7)[kind]); rough = 0.16 * noise(1.3) + 0.15 * noise(2.6) + 0.17 * noise(6)
+    t = soft + 4 * soft * (1 - soft) * rough if sand else 0.68 * soft + 0.55 * np.sqrt(soft) * rough             # golden grass is thin all through: green shows between, more in some places than in others
+    new = np.where((soft > 0.03) & ((soft < 0.97) | (not sand)) & inner, s * (1 - k) + np.clip(t, 0, 1) * k, s); new = np.where(new == s, S, (new * 15).round() * 17); put = 0
+    for b, fl in B.items(): lay(b, fl.index(dry))[:] = new[at(b)]; Image.fromarray(X[b]).save(f'{W}/x_{b[0]}_{b[1]}.webp', lossless=True, quality=100, method=6)
+    if tuft:                                     # tufts where the edge is, thinning out both ways
+        P = json.load(open(f'{W}/props.json', encoding='utf8'))['props']; T = [i for i, m in enumerate(P) if m.startswith(TUFT) and not P[m].get('foot')]; thick = np.exp(-((new / 255 - 0.45) / 0.22) ** 2) * (np.abs(soft - 0.5) < 0.45) * (k > 0.5) * inner
+        for b in B:
+            f = f'{W}/o_{b[0]}_{b[1]}.bin'; o = np.fromfile(f, '<i2').reshape(-1, 3); d = np.asarray(Image.open(f'{W}/d_{b[0]}_{b[1]}.png').convert('RGB')); v, u = np.nonzero(r.random((256, 256)) < tuft * thick[at(b)][:256, :256]); x, z = u + r.random(len(u)) * 0.99, v + r.random(len(u)) * 0.99; ok = (d[(z * 2).astype(int), (x * 2).astype(int), 0] & 1) == 0
+            a = np.c_[r.choice(T, ok.sum()), (x[ok] * 16).astype(int), (z[ok] * 16).astype(int)].astype('<i2'); put += len(a)
+            if len(a): up = (np.diff(o[:, 2]) >= 0).all(); o = np.r_[o, a]; o = o[np.argsort(o[:, 2], kind='stable')] if up else o; o.astype('<i2').tofile(f); WJ['blocks'][f'{b[0]}_{b[1]}'][0] = len(o)
+    print(F[dry]['im'], '바뀐 땅', int((np.abs(new - S) > 20).sum()), 'm2, 풀포기', put)
+
+
+def clump(W, seed=9, less=0.55):
+    """Tufts and low bushes stood as evenly as if sown by a machine. More than half of them move beside another of their own ground, so there are thickets and there is open turf; as many as before."""
+    WJ = json.load(open(f'{W}/world.json', encoding='utf8')); P = json.load(open(f'{W}/props.json', encoding='utf8'))['props']; N = list(P); r = np.random.default_rng(seed); low = {i for i, n in enumerate(N) if n.startswith(('straw_', 'fd_test_bush_')) and not P[n].get('foot')}; shade = {i: N.index(m) for i in low if (m := 'island_shd_bush_' + N[i].rsplit('_', 1)[1]) in P and 'bush' in N[i]}
+    G = {}; tot = 0
+    for k in WJ['blocks']:
+        i, j = map(int, k.split('_')); f = f'{W}/o_{i}_{j}.bin'
+        if i > 20 or not os.path.exists(f): continue
+        o = np.fromfile(f, '<i2').reshape(-1, 3).copy(); d = np.asarray(Image.open(f'{W}/d_{i}_{j}.png').convert('RGB')); x, z = (o[:, 1] / 16).clip(0, 255.9), (o[:, 2] / 16).clip(0, 255.9); g = np.nonzero(np.isin(o[:, 0], list(low)))[0]
+        if len(g) < 30: continue
+        A = r.standard_normal((40, 40)).astype(np.float32); A = np.asarray(Image.fromarray(A).resize((257, 257), Image.BICUBIC)); a = A[z[g].astype(int).clip(0, 256), x[g].astype(int).clip(0, 256)]; keep = a > np.quantile(a, less); K = g[keep]; fires = o[o[:, 0] == N.index('harben_141'), 1:] / 16
+        for q in g[~keep]:
+            c = K[np.hypot(x[K] - x[q], z[K] - z[q]) < 26]
+            if not len(c): continue
+            for t in r.choice(c, 6):
+                v, e = r.uniform(0, 6.283), r.uniform(0.5, 1.9); X, Z = x[t] + np.cos(v) * e, z[t] + np.sin(v) * e
+                if not (0.5 < X < 255.4 and 0.5 < Z < 255.4): continue
+                m, n = d[int(Z * 2), int(X * 2)], d[int(z[q] * 2), int(x[q] * 2)]
+                if m[0] & 1 or m[1] != n[1] or m[2] != d[int(z[t] * 2), int(x[t] * 2)][2] or len(fires) and np.hypot(*(fires - (X, Z)).T).min() < 3: continue
+                dx, dz = int(X * 16) - o[q, 1], int(Z * 16) - o[q, 2]; s = shade.get(o[q, 0])
+                if s is not None: h = np.nonzero((o[:, 0] == s) & (np.abs(o[:, 1] - o[q, 1]) < 48) & (np.abs(o[:, 2] - o[q, 2]) < 48))[0]; o[h[:1], 1:] += np.array([dx, dz], '<i2')
+                o[q, 1:] += np.array([dx, dz], '<i2'); tot += 1; break
+        o[:, 1:] = o[:, 1:].clip(0, 4095); o = o[np.argsort(o[:, 2], kind='stable')]; o.tofile(f)
+    print('무리로 옮긴 풀포기와 덤불', tot)
+
+
+if __name__ == '__main__': (clump if sys.argv[2:] == ['clump'] else fray)(sys.argv[1])
