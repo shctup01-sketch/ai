@@ -1837,9 +1837,9 @@ const DROP = {
   young: ["H",1,[["hp1",0.04],["@s",0.02],["pc",0.003],["m_fang",0.05,1,1],["nk_tooth",0.003333,0,0,1]]],
   grey: ["H",1,[["hp1",0.03],["@s",0.02],["pc",0.003],["m_fang",0.05,1,1],["rg_hunter",0.0025,0,0,1]]],
   hungry: ["R",1,[["hp2",0.06],["@s",0.02],["pc",0.003],["m_fang",0.05,1,1],["nk_fang",3.125e-06,0,0,1,"L"]]],
-  rat: ["J",1,[["hp1",0.025],["@s",0.02],["ps",0.003],["m_hide",0.04,1,1],["sw_wind",0.003333,0,0,1]]],
-  hare: ["P",1,[["hp1",0.03],["@s",0.02],["ps",0.003],["m_hide",0.04,1,1],["gl_leather",0.003333,0,0,1]]],
-  snake: ["R",1,[["hp1",0.04],["@s",0.02],["pw",0.003],["m_hide",0.04,1,1],["ar_scale",0.003333,0,0,1]]],
+  rat: ["J",1,[["m_bone",0.15,1,1]]],
+  hare: ["P",1,[["m_hide",0.15,1,1]]],
+  snake: ["R",1,[["m_hide",0.15,1,1]]],
   stray: ["X",1,[["hp1",0.075],["@s",0.02],["pc",0.003],["m_fang",0.05,1,1],["bt_dog",0.003333,0,0,1]]],
   boar: ["C",1,[["hp1",0.03],["@s",0.02],["pc",0.03],["m_hide",0.04,1,1]]],
   treant: ["P",1,[["hp1",0.04],["@s",0.02],["pm",0.03],["m_wood",0.05,1,1],["m_sap",0.04,1,1],["scrA",2.083e-05,1,1,0,"Z"]]],
@@ -1849,25 +1849,25 @@ const DROP = {
   fboar: ["P",1,[["hp2",0.15,1,2],["@s",0.02],["pw",0.003],["m_hide",0.04,1,1]]],
   bear: ["C",1,[["hp2",0.06],["@s",0.02],["pc",0.01],["m_bear",0.05,1,1],["gl_bear",0.002,0,0,1]]],
   raider: ["G",1,[["hp2",0.06],["@s",0.02],["ps",0.01],["m_silver",0.04,1,1],["bk_archer_n_bear",6.25e-06,0,0,1,"B"],["bk_archer_a_rain",6.25e-06,0,0,1,"B"]]],
-  wpig: ["C",1,[["hp1",0.04],["@s",0.02],["pc",0.03],["m_hide",0.04,1,1],["st_oak",0.003333,0,0,1]]],
+  wpig: ["C",1,[["m_hide",0.15,1,1]]],
   gspider: ["T",1,[["hp1",0.045],["@s",0.02],["pm",0.003],["m_thread",0.05,1,1]]],
-  crab: ["A",1,[["hp1",0.025],["@s",0.02],["pm",0.003],["m_shard",0.04,1,1],["sd_big",0.003333,0,0,1]]],
-  gull: ["S",1,[["hp1",0.03],["@s",0.02],["ps",0.01],["m_hide",0.04,1,1],["st_oak",0.003333,0,0,1]]],
-  turtle: ["A",1,[["hp1",0.06],["@s",0.02],["pm",0.003],["m_shard",0.04,1,1],["hm_iron",0.003333,0,0,1],["scrA",6.25e-05,1,1,0,"Z"]]],
-  sheep: ["P",1,[["hp1",0.025],["@s",0.02],["pm",0.003],["m_hide",0.04,1,1],["ar_sap",0.003333,0,0,1]]],
-  fox: ["G",1,[["hp1",0.03],["@s",0.02],["ps",0.03],["m_hide",0.04,1,1],["bw_hunter",0.003333,0,0,1],["$",0.05,8,12]]],
+  crab: ["A",1,[["m_shard",0.04,1,1]]],
+  gull: ["S",1,[["m_bone",0.15,1,1]]],
+  turtle: ["A",1,[["m_shard",0.04,1,1]]],
+  sheep: ["P",1,[["m_hide",0.15,1,1]]],
+  fox: ["G",1,[["m_hide",0.15,1,1]]],
   ram: ["C",1,[["hp1",0.06],["@s",0.02],["pc",0.01],["m_hide",0.04,1,1],["ar_tough",0.003333,0,0,1]]],
   golem: ["J",1,[["hp1",0.06],["@s",0.02],["pm",0.01],["m_shard",0.04,1,1],["scrW",0.000125,1,1,0,"D"]]],
   crow: ["J",1,[["hp1",0.05],["@s",0.02],["pw",0.003],["m_shard",0.04,1,1],["$",0.05,30,50]]],
   gob: ["G",1,[["hp1",0.075],["@s",0.02],["ps",0.01],["m_moss",0.04,1,1],["dg_gob",0.003333,0,0,1],["nk_tooth",0.003333,0,0,1],["$",0.05,8,12]]],
-  h_thief: ["G",1,[["hp1",0.025],["@s",0.02],["ps",0.003],["m_hide",0.04,1,1],["sw_wind",0.003333,0,0,1],["gl_leather",0.003333,0,0,1]]],
+  h_thief: ["G",1,[["hp1",0.025],["@s",0.02],["m_hide",0.04,1,1],["sw_wind",0.003333,0,0,1],["gl_leather",0.003333,0,0,1]]],
   h_straw: ["J",1,[["hp1",0.03],["@s",0.02],["pm",0.003],["m_hide",0.04,1,1],["ar_sap",0.003333,0,0,1],["st_oak",0.003333,0,0,1]]],
   h_kelp: ["M",1,[["hp1",0.03],["@s",0.02],["pm",0.003],["m_moss",0.04,1,1],["ar_sap",0.003333,0,0,1]]],
   h_spider: ["T",1,[["hp1",0.03],["@s",0.02],["ps",0.03],["m_thread",0.05,1,1],["ar_scale",0.003333,0,0,1]]],
   h_wreck: ["G",1,[["hp1",0.04],["@s",0.02],["ps",0.01],["m_shard",0.04,1,1],["bw_hunter",0.003333,0,0,1],["sd_big",0.003333,0,0,1],["$",0.05,8,12]]],
-  h_barnacle: ["A",1,[["hp1",0.04],["@s",0.02],["pc",0.003],["m_shard",0.04,1,1],["hm_iron",0.003333,0,0,1]]],
-  h_lizard: ["W",1,[["hp1",0.06],["@s",0.02],["pc",0.01],["m_moss",0.04,1,1],["hm_iron",0.003333,0,0,1],["bt_dog",0.003333,0,0,1],["scrA",0.0000625,1,1,0,"Z"]]],
-  h_bandit: ["X",1,[["hp1",0.0268],["@s",0.02],["ps",0.01],["m_silver",0.04,1,1],["$",0.05,8,12]]],
+  h_barnacle: ["A",1,[["hp1",0.04],["@s",0.02],["pm",0.003],["m_shard",0.04,1,1],["hm_iron",0.003333,0,0,1]]],
+  h_lizard: ["W",1,[["hp1",0.06],["@s",0.02],["pc",0.03],["m_moss",0.04,1,1],["hm_iron",0.003333,0,0,1],["bt_dog",0.003333,0,0,1],["scrA",0.0000625,1,1,0,"Z"]]],
+  h_bandit: ["X",1,[["hp1",0.0268],["@s",0.02],["m_silver",0.04,1,1],["$",0.05,8,12]]],
   w01: ["J",1,[["hp1",0.027],["@s",0.02],["ps",0.003],["m_hide",0.04,1,1],["sw_wind",0.003333,0,0,1]]],
   w02: ["P",1,[["hp1",0.029],["@s",0.02],["ps",0.003],["m_hide",0.04,1,1],["gl_leather",0.003333,0,0,1]]],
   w03: ["H",1,[["hp1",0.031],["@s",0.02],["pc",0.003],["m_fang",0.05,1,1],["nk_tooth",0.003333,0,0,1]]],
@@ -2215,7 +2215,7 @@ function loot(m) { const T = MT[m.type] || {}, B = BOSSDROP[m.type], D = B ? [0,
     else if (k[0] === '@') { let G = DPOOL[k.slice(1)] || []; const mine = G.filter(id => canWear(IT[id])); if (mine.length && Math.random() < 0.6) G = mine; if (G.length) add(rnd(G), 1); }   // more often than not a piece the hero's class can wear
     else add(k, n); }
   for (const [id, c, n] of XDROP[m.type] || []) if (Math.random() < c) add(id, n || 1);   // 우두머리만의 로망 장비 (표와 따로, 그대로의 확률)
-  { const D = dunOf(m.x, m.z); if (D && Math.random() < CPART) add('cp_' + D[0], 1); if (markDrop(T) && Math.random() < MARKP) add('tp_mark', 1); }   /* 나침반 부품과 축순: 정예·버프 배수 없이 그대로의 확률 */
+  if (!T.ani) { const D = dunOf(m.x, m.z); if (D && Math.random() < CPART) add('cp_' + D[0], 1); if (markDrop(T) && Math.random() < MARKP) add('tp_mark', 1); }   /* 나침반 부품과 축순: 정예·버프 배수 없이 그대로의 확률 */
   return [L.map(([id, n]) => { return [id, n, IT[id].st ? null : { en: IT[id].acc || Math.random() > 0.1 ? 0 : 1 + (Math.random() * 3 | 0) }]; }), jack]; }
 // what lies on the ground. It pops out of the monster, lands within a step of it and waits DLIFE seconds for someone to pick it up
 const drops = [], DLIFE = 180, DPOP = 0.5; let lootOn = false, dropN = 0;
@@ -3181,7 +3181,7 @@ function blocked(x, z, r) {
 let NEAR = [], nearT = -1, pfT = -1, pfN = 0;
 function nearMobs() { if (nearT === clock) return NEAR; nearT = clock; NEAR.length = 0; for (const m of mobs) if (!m.dead && Math.abs(m.x - P.x) < 64 && Math.abs(m.z - P.z) < 84) NEAR.push(m); return NEAR; }
 function bump(e, x, z) { x = +x; z = +z; const er = e.r || 0.3, N = nearMobs(), nm = !e.home || NET ? N.length : 0, n = nm + npcs.length;   /* the hero, the monsters near, then everybody else */
-  for (let i = -1; i < n; i++) { const o = i < 0 ? P : i < nm ? N[i] : npcs[i - nm]; if (o === e || (i >= 0 && i < nm && o.dead)) continue; const rr = (o.r || 0.35) + er, ax = x - o.x; if (ax > rr || ax < -rr) continue; const az = z - o.z; if (az > rr || az < -rr) continue;
+  for (let i = -1; i < n; i++) { const o = i < 0 ? P : i < nm ? N[i] : npcs[i - nm]; if (o === e || (i >= 0 && i < nm && (o.dead || o.ani)) || (i < 0 && e.ani)) continue; const rr = (o.r || 0.35) + er, ax = x - o.x; if (ax > rr || ax < -rr) continue; const az = z - o.z; if (az > rr || az < -rr) continue;
     if (ax * ax + az * az < rr * rr && Math.hypot(e.x - o.x, e.z - o.z) >= rr - 0.01) return true; } return false; }
 function moveEnt(e, dx, dz, r) { const nx = e.x + dx, nz = e.z + dz; if (!blocked(nx, nz, r) && !bump(e, nx, nz)) { e.x = nx; e.z = nz; return true; } if (dx && !blocked(nx, e.z, r) && !bump(e, nx, e.z)) { e.x = nx; return true; } if (dz && !blocked(e.x, nz, r) && !bump(e, e.x, nz)) { e.z = nz; return true; } return false; }
 
@@ -3193,9 +3193,9 @@ const MT = {
   grey: { name: '회색 늑대', mv: [3.1, 0.9], lv: 12, hp: 61, ac: 8, hitB: 5, dmg: [1, 6, 6], sc: 1, aggro: 3.0, exp: 79, gold: 21, pot: 0.15, re: 8, spr: 'wolf_grey' },
   hungry: { name: '굶주린 늑대', mv: [3.3, 0.85], lv: 35, hp: 197, ac: 5, hitB: 14, dmg: [2, 8, 15], sc: 1, aggro: 3.2, exp: 530, gold: 87, elite: 1, pot: 0.3, re: 9, spr: 'wolf_hungry' },
   // 바람결 초원 (Lv1~5), 초원 깊은 곳 (회색 숲 무리, Lv11~15), 굶주린 들판 (Lv31~35). 이름은 설계서(드라엔 게임 설계서) 그대로. 임시 모델 = 그 몬스터 모델이 아직 없어 다른 시트를 칠해 쓰는 것 (spr만 바꾸면 교체)
-  rat: { name: '들쥐', mv: [2.5, 1.2], lv: 1, hp: 24, ac: 10, hitB: 0, dmg: [1, 3, 1], sc: 0.7, aggro: 0, exp: 8, gold: 4, pot: 0.05, re: 6, spr: 'rat_field' },
-  hare: { name: '초원 토끼', mv: [3.4, 1.4], lv: 2, hp: 34, ac: 10, hitB: 1, dmg: [1, 3, 2], sc: 0.6, aggro: 0, exp: 12, gold: 5, pot: 0.06, re: 7, spr: 'hare_meadow' },
-  snake: { name: '뱀', mv: [1.7, 0.5], lv: 4, hp: 32, ac: 9, hitB: 2, dmg: [1, 4, 4], sc: 0.7, aggro: 2.5, exp: 20, gold: 8, pot: 0.08, re: 7, spr: 'snake_grass' },
+  rat: { name: '들쥐', mv: [2.5, 1.2], lv: 1, hp: 6, ac: 10, hitB: 0, dmg: [1, 3, 1], sc: 0.7, aggro: 0, exp: 1, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'rat_field' },
+  hare: { name: '초원 토끼', mv: [3.4, 1.4], lv: 2, hp: 6, ac: 10, hitB: 1, dmg: [1, 3, 2], sc: 0.6, aggro: 0, exp: 1, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'hare_meadow' },
+  snake: { name: '뱀', mv: [1.7, 0.5], lv: 4, hp: 7, ac: 9, hitB: 2, dmg: [1, 4, 4], sc: 0.7, aggro: 0, exp: 1, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'snake_grass' },
   stray: { name: '떠돌이 들개', mv: [2.9, 1.0], lv: 5, hp: 60, ac: 8, hitB: 3, dmg: [1, 6, 3], sc: 0.9, aggro: 3.0, exp: 40, gold: 15, elite: 1, pot: 0.15, re: 9, spr: 'wolf_young', dsc: 1.05, tint: [['multiply', '#b08858', 0.85]] },   // 임시 모델: 들개 모델 업로드 전
   boar: { name: '멧돼지', mv: [2.8, 0.7], lv: 11, hp: 87, ac: 5, hitB: 4, dmg: [1, 6, 5], sc: 1, aggro: 2.5, exp: 70, gold: 19, pot: 0.15, re: 8, spr: 'boar_forest' },
   treant: { name: '나무 정령', mv: [1.4, 0.35], lv: 13, hp: 110, ac: 4, hitB: 5, dmg: [2, 6, 5], sc: 1.4, aggro: 2.5, exp: 110, gold: 26, pot: 0.2, re: 10, spr: 'treant', dsc: 0.72 },
@@ -3206,15 +3206,15 @@ const MT = {
   bear: { name: '굶주린 곰', mv: [2.6, 0.6], lv: 33, hp: 285, ac: 2, hitB: 13, dmg: [2, 8, 14], sc: 1.4, aggro: 3.0, exp: 520, gold: 90, pot: 0.3, re: 11, spr: 'bear_hungry', dsc: 1.0 },
   raider: { name: '들판 약탈자', mv: [2.7, 0.9], lv: 34, hp: 193, ac: 5, hitB: 13, dmg: [2, 8, 13], sc: 1, aggro: 3.4, exp: 500, gold: 95, pot: 0.3, re: 9, spr: 'bandit_grunt', tint: [['multiply', '#a09a78', 0.6]] },   // 임시 모델: 약탈자 모델 업로드 전
   // 초원 안쪽 (Lv6~11): 새끼 멧돼지는 먼저 덤비지 않고, 풀숲 거미는 가까이 오면 덤빈다. 멧돼지(Lv11)가 가장 센 상대
-  wpig: { name: '새끼 멧돼지', mv: [2.6, 0.8], lv: 6, hp: 46, ac: 9, hitB: 2, dmg: [1, 4, 4], sc: 0.8, aggro: 0, exp: 33, gold: 12, pot: 0.08, re: 8, spr: 'boar_forest', dsc: 0.78 },
+  wpig: { name: '새끼 멧돼지', mv: [2.6, 0.8], lv: 6, hp: 10, ac: 9, hitB: 2, dmg: [1, 4, 4], sc: 0.8, aggro: 0, exp: 1, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'boar_forest', dsc: 0.78 },
   gspider: { name: '풀숲 거미', mv: [2.5, 0.8], lv: 8, hp: 50, ac: 9, hitB: 3, dmg: [1, 4, 5], sc: 0.8, aggro: 2.6, exp: 47, gold: 15, pot: 0.09, re: 8, spr: 'spider_forest', dsc: 0.8 },
   // 해안 모래밭 (Lv1~5, 비선공): 모래 게는 단단하고 느리고, 갈매기는 약하고 빠르고, 바다거북은 느린 등껍질 탱커
-  crab: { name: '모래 게', mv: [1.7, 0.6], lv: 1, hp: 30, ac: 7, hitB: 0, dmg: [1, 3, 1], sc: 0.7, aggro: 0, exp: 9, gold: 4, pot: 0.05, re: 6, spr: 'crab_sand' },
-  gull: { name: '갈매기', mv: [3.6, 1.6], lv: 3, hp: 22, ac: 10, hitB: 2, dmg: [1, 4, 2], sc: 0.7, aggro: 2.6, exp: 14, gold: 6, pot: 0.06, re: 7, spr: 'gull_coast' },
-  turtle: { name: '바다거북이', mv: [1.2, 0.35], lv: 5, hp: 88, ac: 4, hitB: 2, dmg: [1, 6, 3], sc: 1.3, aggro: 2.4, exp: 44, gold: 16, pot: 0.12, re: 10, spr: 'turtle_sea' },
+  crab: { name: '모래 게', mv: [1.7, 0.6], lv: 1, hp: 7, ac: 7, hitB: 0, dmg: [1, 3, 1], sc: 0.7, aggro: 0, exp: 1, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'crab_sand' },
+  gull: { name: '갈매기', mv: [3.6, 1.6], lv: 3, hp: 6, ac: 10, hitB: 2, dmg: [1, 4, 2], sc: 0.7, aggro: 0, exp: 1, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'gull_coast' },
+  turtle: { name: '바다거북이', mv: [1.2, 0.35], lv: 5, hp: 12, ac: 4, hitB: 2, dmg: [1, 6, 3], sc: 1.3, aggro: 0, exp: 1, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'turtle_sea' },
   // 언덕 목초지 (Lv1~5, 비선공): 들양은 무리 지어 풀을 뜯고, 들여우는 빠르고 약하고, 늙은 숫양은 느리지만 단단하다
-  sheep: { name: '들양', mv: [2.4, 0.7], lv: 1, hp: 28, ac: 10, hitB: 0, dmg: [1, 3, 1], sc: 0.9, aggro: 0, exp: 8, gold: 4, pot: 0.05, re: 6, spr: 'sheep_wild' },
-  fox: { name: '들여우', mv: [3.5, 1.2], lv: 3, hp: 26, ac: 9, hitB: 2, dmg: [1, 4, 2], sc: 0.8, aggro: 2.8, exp: 15, gold: 6, pot: 0.06, re: 7, spr: 'fox_field' },
+  sheep: { name: '들양', mv: [2.4, 0.7], lv: 1, hp: 9, ac: 10, hitB: 0, dmg: [1, 3, 1], sc: 0.9, aggro: 0, exp: 1, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'sheep_wild' },
+  fox: { name: '들여우', mv: [3.5, 1.2], lv: 3, hp: 8, ac: 9, hitB: 2, dmg: [1, 4, 2], sc: 0.8, aggro: 0, exp: 1, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'fox_field' },
   ram: { name: '늙은 숫양', mv: [2.6, 0.6], lv: 5, hp: 82, ac: 5, hitB: 2, dmg: [1, 6, 3], sc: 1.1, aggro: 2.6, exp: 42, gold: 15, pot: 0.12, re: 10, spr: 'ram_old' },
   // 풍차 들판 (Lv5~10): 허수아비 골렘은 느리고 단단하고, 들판 까마귀는 빠르고 약하고, 도둑 고블린은 먼저 덤빈다 (선공)
   golem: { name: '허수아비 골렘', mv: [1.5, 0.45], lv: 5, hp: 84, ac: 4, hitB: 2, dmg: [1, 6, 3], sc: 1.1, aggro: 2.6, exp: 44, gold: 16, pot: 0.12, re: 10, spr: 'scarecrow_golem' },
@@ -3245,14 +3245,14 @@ Object.assign(MT, {
   boss_jailer: { name: '감옥장', mv: [2.3, 0.65], lv: 68, hp: 5400, ac: -2, hitB: 28, dmg: [3, 12, 38], sc: 2.0, aggro: 6, exp: 19000, gold: 2100, pot: 1, re: 1800, elite: 1, boss: 1, spr: 'boss_jailer', dsc: 1.2, drop: 'w65' },
   boss_tower: { name: '물안개 탑의 주인', mv: [2.3, 0.7], lv: 68, hp: 5000, ac: -2, hitB: 28, dmg: [3, 12, 36], sc: 1.5, aggro: 8, exp: 19000, gold: 2100, pot: 1, re: 1800, elite: 1, boss: 1, spr: 'boss_tower', dsc: 1.2, drop: 'w65' } });
 const EASY_LV = 15, EASY_HP = 0.7;   /* the first hunts: ordinary monsters up to Lv15 carry 70 % of the table's HP (bosses keep theirs; exp and drops unchanged) */
-const tankApply = () => { for (const T of Object.values(MT)) if (T && T.hp > 0 && !T.boss && T.lv <= EASY_LV && !T.ez) { T.ez = 1; T.hp = Math.max(1, Math.round(T.hp * EASY_HP)); } if (!NET) for (const T of Object.values(MT)) if (T && TANK[ruleN(T)] && !T.boss && !T.tank) { T.tank = TANK[ruleN(T)]; T.hp = Math.round(T.hp * T.tank); } }; tankApply();   // 체력이 큰 몬스터 (TANK); the world's own table (wInit) is applied again
+const tankApply = () => { for (const T of Object.values(MT)) if (T && T.hp > 0 && !T.boss && !T.ani && T.lv <= EASY_LV && !T.ez) { T.ez = 1; T.hp = Math.max(1, Math.round(T.hp * EASY_HP)); } if (!NET) for (const T of Object.values(MT)) if (T && TANK[ruleN(T)] && !T.boss && !T.ani && !T.tank) { T.tank = TANK[ruleN(T)]; T.hp = Math.round(T.hp * T.tank); } }; tankApply();   // 체력이 큰 몬스터 (TANK); the world's own table (wInit) is applied again
 // 바람막이 해안에 사는 몬스터만 달라지는 것: 크기(기사의 키를 100으로: 도둑 고블린과 주술사 75, 허수아비 골렘 95)와 누르는 자리
 const HARBT = { gob: { dsc: 1.17, tap: [28, 60] }, w10: { dsc: 0.82, tap: [30, 60] }, golem: { dsc: 0.83, tap: [36, 76] } };
 function landMobs(w) { if (w.region !== '바람막이 해안') return; for (const k in HARBT) if (MT[k]) Object.assign(MT[k], HARBT[k]); }
 const DRAEN = !NET && /[?&]draen=1(&|$)/.test(location.search);
 // 5% of normal spawns come out elite (정예): HP x1.4, hits x1.15, exp and 루엔 x1.5 — types that are elite by design already carry it
 const mobHp = T => T.hp;   // the design table's HP as it is (a raise for Lv1~7 was tried in v95 and made the first hunts too hard)
-function spawnMob(type, home) { const T = MT[type], el = !T.boss && !T.elite && Math.random() < RULE.eliteP, hp = el ? Math.round(mobHp(T) * 1.4) : mobHp(T); return { kind: 'wolf', type, elite: el || !!T.elite, dm: el ? 1.15 : 1, rw: el ? 1.5 : 1, name: (el ? '정예 ' : '') + T.name, size: T.boss || T.sc >= 1.3 ? 'large' : 'small', ac: T.ac, hitB: T.hitB, dmg: T.dmg, lv: T.lv, sc: T.sc, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp, max: hp, r: 0.38 * T.sc, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
+function spawnMob(type, home) { const T = MT[type], el = !T.boss && !T.elite && !T.ani && Math.random() < RULE.eliteP, hp = el ? Math.round(mobHp(T) * 1.4) : mobHp(T); return { kind: 'wolf', type, ani: T.ani ? 1 : 0, elite: el || !!T.elite, dm: el ? 1.15 : 1, rw: el ? 1.5 : 1, name: (el ? '정예 ' : '') + T.name, size: T.boss || T.sc >= 1.3 ? 'large' : 'small', ac: T.ac, hitB: T.hitB, dmg: T.dmg, lv: T.lv, sc: T.sc, x: home[0], z: home[1], home, dir: Math.floor(Math.random() * 8), anim: 'idle', t: Math.random() * 1000, f: 0, hp, max: hp, r: 0.38 * T.sc, state: 'idle', wait: 1 + Math.random() * 3, cool: 0, dead: false, deadT: 0, hitT: 0, done: {} }; }
 function spawnWolf(home) { return spawnMob('hungry', home); }
 // which kind stands on the n-th spawn point of each field list (same table as the server's R.spawnMix)
 const SPAWN_MIX = { mill: ['golem', 'golem', 'crow', 'golem', 'crow', 'golem', 'crow', 'crow', 'golem', 'crow', 'gob', 'gob', 'gob', 'gob', 'gob', 'gob'], hills: ['sheep', 'sheep', 'sheep', 'fox', 'ram', 'sheep', 'sheep', 'sheep', 'fox', 'sheep', 'sheep', 'ram', 'fox', 'sheep'], coast: ['crab', 'gull', 'crab', 'turtle', 'gull', 'crab', 'crab', 'gull', 'turtle', 'crab', 'gull', 'crab', 'turtle', 'gull'], young: ['rat', 'rat', 'hare', 'young', 'rat', 'hare', 'young', 'rat', 'young'], grey: ['snake', 'wpig', 'wpig', 'stray', 'wpig', 'gspider', 'snake', 'wpig'], wolves: ['gspider', 'gob', 'gspider', 'boar', 'gspider', 'gob', 'gspider', 'boar'] };   // the Lv11~15 forest pack (회색 늑대, 나무 정령, 숲 거미, 늑대인간) lives out in 회색 숲 and 거미 숲, away from the starting town
@@ -4007,7 +4007,7 @@ function updateSum(dt) { if (!DRU) { if (SUM.length) SUM.length = 0; return; }
     const dPl = Math.hypot(P.x - p.x, P.z - p.z); if (dPl > (p.tg ? 34 : 20)) { p.x = P.x - 0.8; p.z = P.z + 0.5; p.tg = null; p.spawnT = 0.4; }
     if (p.tg && (p.tg.dead || p.tg.rm || Math.hypot(p.tg.x - P.x, p.tg.z - P.z) > 30 || ZN.safe && p.tg.kind === 'wolf')) p.tg = null;   // 한번 문 상대는 쓰러질 때까지 쫓는다 (주인과 30m 넘게 벌어질 때만 놓는다): 쫓다 돌아오다 하는 와리가리 없이
     if (!p.tg && !P.dead && !ZN.safe && clock > (p.seekT || 0)) { p.seekT = clock + 0.3; let T = P.target && !P.target.dead && (P.target.kind === 'wolf' || P.target.kind === 'scare') && (P.engage || P.target.state === 'chase') ? P.target : null;
-      if (!T) { let bd = 10; for (const m of nearMobs()) { if (m.kind !== 'wolf' || m.state !== 'chase') continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < bd) { bd = d; T = m; } } } p.tg = T; }
+      if (!T) { let bd = 10; for (const m of nearMobs()) { if (m.kind !== 'wolf' || m.ani || m.state !== 'chase') continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < bd) { bd = d; T = m; } } } p.tg = T; }
     if (ZN.safe && P.target && P.target.kind === 'scare' && P.engage && !p.tg) p.tg = P.target;
     const busy = p.anim === 'atk' || p.anim === 'hit'; let v = 0;
     if (!busy) { const T = p.tg; let gx, gz, stop; if (T) { gx = T.x; gz = T.z; stop = (T.r || 0.35) + p.r + 0.5; } else { const k = sI++, a = SUMF.a + (k - (nL - 1) / 2) * (nL > 2 ? 0.82 : 1.5), fr = 2.5 + p.r * 2.6 + (nL > 2 && k % 2 ? 1.0 : 0);   /* 넉넉히 떨어져 부채꼴 두 줄로 */ gx = P.x + Math.sin(a) * fr; gz = P.z + Math.cos(a) * fr * 0.8; stop = p.anim === 'walk' ? 0.25 : SUMF.sp > 0.5 ? 0.7 : 1.5; }
@@ -4056,7 +4056,7 @@ const LEAFC = {}; function leafCv(col) { let cv = LEAFC[col]; if (!cv) { cv = LE
 function leaf(c, X, Y, s, rot, al, col) { if (al <= 0.01 || c === NUL) return; if (ntIm()) { ntS(c, 'leaf', (Math.abs(rot * 1.6) | 0) % 8 + (col[1] === 'f' || col[1] === 'e' ? 8 : 0), X, Y, s * 1.25, al, 0, rot * 0.35); return; } c.save(); c.globalAlpha = Math.min(1, al); c.translate(X, Y); c.rotate(rot); c.scale(1, 0.5 + 0.5 * Math.abs(Math.cos(rot * 1.3))); c.drawImage(leafCv(col), -s / 2, -s / 2, s, s); c.restore(); }
 
 // ================= player actions =================
-function nearestMob(maxD, wolvesOnly, screen) { let best = null, bd = maxD; for (const m of mobs) { if (m.dead || (wolvesOnly && m.kind !== 'wolf') || (P.auto && (m.noT > clock || auSkip(m)))) continue; if (screen) { const [X, Y] = toScr(m.x, m.z, 0.5); if (X < 0 || Y < 0 || X > innerWidth || Y > innerHeight) continue; } const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < bd) { bd = d; best = m; } } return best; }
+function nearestMob(maxD, wolvesOnly, screen, ani) { let best = null, bd = maxD; for (const m of mobs) { if (m.dead || (m.ani && !ani) || (wolvesOnly && m.kind !== 'wolf') || (P.auto && (m.noT > clock || auSkip(m)))) continue; if (screen) { const [X, Y] = toScr(m.x, m.z, 0.5); if (X < 0 || Y < 0 || X > innerWidth || Y > innerHeight) continue; } const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < bd) { bd = d; best = m; } } return best; }
 // auto battle with nothing on screen: walk on and look. First toward the nearest monster the game knows of (within reach of where the
 // hunt began), else a few strides in a fresh direction (keeping the last heading, turning back toward the start when too far out), never
 // out of this hunting ground and never in a town. Any monster that comes on screen ends the walk at once (the target pick above runs each frame).
@@ -4069,7 +4069,7 @@ function roamStep(dt) { const LEASH = au('rng') || ROAM_LEASH;   /* the hunting 
   const zq = WORLD && !inOld(P.x, P.z, 0) ? wZone(P.ahome[0], P.ahome[1]) : null, same = (x, z) => !zq || wZone(x, z) === zq;
   const ok = (x, z) => same(x, z) && !blocked(x, z, 0.4) && Math.hypot(x - P.ahome[0], z - P.ahome[1]) < LEASH;
   let best = null, bd = 70;
-  for (const m of mobs) { if (m.dead || m.kind !== 'wolf' || m.spawnT > 0 || m.noT > clock || m.noR > clock) continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < bd && same(m.x, m.z) && Math.hypot(m.x - P.ahome[0], m.z - P.ahome[1]) < LEASH + 15) { bd = d; best = m; } }
+  for (const m of mobs) { if (m.dead || m.ani || m.kind !== 'wolf' || m.spawnT > 0 || m.noT > clock || m.noR > clock) continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < bd && same(m.x, m.z) && Math.hypot(m.x - P.ahome[0], m.z - P.ahome[1]) < LEASH + 15) { bd = d; best = m; } }
   if (best) { const d = Math.max(bd, 0.01), k = Math.max(0, (d - 4) / d); goTo(P.x + (best.x - P.x) * k, P.z + (best.z - P.z) * k); if (P.noway && WORLD && (inOld(P.x, P.z, 0) || wCell(P.x, P.z) >= 0)) { best.noR = clock + 20; P.goal = null; P.path = null; P.roamT = 0.1; return; } /* no way to that one: look at the next */ P.roam = true; P.roamT = 0.4; return; }
   const away = Math.hypot(P.x - P.ahome[0], P.z - P.ahome[1]), home = Math.atan2(P.ahome[1] - P.z, P.ahome[0] - P.x);
   let h = P.rh != null ? P.rh : Math.random() * 6.283;
@@ -4093,7 +4093,7 @@ function routeTo(tx, tz) { let c = P.cp;
   if (c) { while (c.p.length > 1 && Math.hypot(c.p[0][0] - P.x, c.p[0][1] - P.z) < 0.3) c.p.shift(); if (c.p.length) { const w = c.p[0], d = Math.hypot(w[0] - P.x, w[1] - P.z); if (d > 0.15) return [(w[0] - P.x) / d, (w[1] - P.z) / d]; c.p.shift(); } }
   const dx = tx - P.x, dz = tz - P.z, d = Math.hypot(dx, dz) || 1; return [dx / d, dz / d]; }
 // the attack / skill buttons take the nearest monster anywhere on the screen (a little past its edge too)
-const aimMob = () => nearestMob(1e9, false, true) || nearestMob(Math.max(12, (CC.range || 0) + 1));
+const aimMob = () => nearestMob(1e9, false, true) || nearestMob(Math.max(12, (CC.range || 0) + 1)) || nearestMob(8, false, true, 1);   /* an animal only when no monster is about */
 function attackBtn() { if (P.dead || heavy()) return; P.pick = null; if (!P.target || P.target.dead) P.target = aimMob(); if (P.target) { P.goal = null; P.engage = !NOATK(); } else log('주변에 공격할 대상이 없습니다.'); }
 function useSkill(id) {
   if (P.dead) return; if (id !== 'pot' && !/^s[123]$/.test(id)) { castSk(id); return; } const s = SK[id]; if (s.t > 0) return;
@@ -4325,6 +4325,11 @@ function face8(m, vx, vz) { let e = Math.atan2(vx, vz) - m.dir * Math.PI / 4; e 
 const FGT = 10;   // seconds after the last blow, given or taken, before a monster may mend (server/src/wild.js has the same)
 /* the sellers at the market's five hundred stands breathe only while the hero is there */
 function npcTick(dt) { const d = dt * 1000, mk = inMkt(); for (let i = 0; i < npcs.length; i++) { const n = npcs[i]; if (mk || n.lot == null) n.t += d; } }
+/* 동물 (MT ani): it strikes at nobody. Struck, it runs from the one who struck it for a few seconds, over open ground, not into a town and not far from its place */
+const ANI = { run: 5, far: 20, calm: 0.5, turns: [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3] };
+function aniFlee(m, Q) { if (clock > m.flT) { m.wt = null; m.state = Math.hypot(m.x - m.home[0], m.z - m.home[1]) > 8 ? 'home' : 'idle'; m.wait = 1 + Math.random() * 2; return; }
+  if (m.wt && clock < m.fwT) return; m.wt = null; m.fwT = clock + 0.8; const a0 = Math.atan2(m.x - Q.x, m.z - Q.z), sg = Math.random() < 0.5 ? 1 : -1;
+  for (const d of [5, 2.5]) for (const t of ANI.turns) { const a = a0 + t * sg, x = m.x + Math.sin(a) * d, z = m.z + Math.cos(a) * d; if (Math.hypot(x - m.home[0], z - m.home[1]) > ANI.far || blocked(x, z, 0.5) || !clearLine(m.x, m.z, x, z)) continue; const q = WORLD && !inOld(x, z, 0) ? wZone(x, z) : null; if (q && (q.k === 1 || q.k === 2)) continue; m.wt = [x, z]; return; } m.fwT = clock + 0.4; }
 function updateMobs(dt) {
   if (SVM.on) return svmTick(dt);
   sfTick();
@@ -4342,6 +4347,7 @@ function updateMobs(dt) {
     // first-attackers notice the hero within 1.5x their aggro range, and from much farther (2x + 4 m) if the hero moved in the last 1.5 s and is in plain sight (a monster
     // that gave up or is walking home turns round again); checked a few times a second, not every frame
     const T = MT[m.type], ag = aggOf(T); if (ag && m.state !== 'chase' && !P.dead && !ZN.safe && clock > (m.seeT || 0)) { m.seeT = clock + 0.12 + Math.random() * 0.1; const near = ag * 1.5, far = clock < (P.mvT || 0) || P.anim === 'walk' ? ag * 2 + 4 : near; if (dP < near || dP < far && clearLine(m.x, m.z, P.x, P.z)) { m.state = 'chase'; m.path = null; } }
+    if (m.ani && m.state === 'chase') { m.state = 'flee'; m.flT = clock + ANI.run; m.wt = null; m.path = null; } if (m.state === 'flee') aniFlee(m, Q);
     // no leash: a monster follows as far as it must. It turns back only when the hero dies or reaches a safe area (walks home, healed), and when the hero gets 24 m away it gives up and stays where it is
     if (m.state === 'chase' && (P.dead || ZN.safe && clock > (m.prov || 0))) m.state = 'home';   // no full heal on turning back; a monster that was just hit keeps fighting even at a safe zone's edge
     if (m.state === 'home' && m.hp < m.max && clock - (m.fgT || -99) > FGT) m.hp = Math.min(m.max, m.hp + m.max * 0.06 * dt); m.hpL = m.hp;   /* a wound taken or a blow struck in the last ten seconds is a fight: nothing mends in one */
@@ -4350,7 +4356,8 @@ function updateMobs(dt) {
     if (!busy) {
       if (m.state === 'chase') { const dx = Q.x - m.x, dz = Q.z - m.z, rg = mobRng(m); if (T.dragon && dragonFar(m, dP, dx, dz)) { } else if (rg ? dP > rg || !clearLine(m.x, m.z, Q.x, Q.z) : dP > 0.9 + m.r + Q.r) { vx = dx / dP; vz = dz / dP; mv = mobPace(T); if (m.seek && dP <= 10) m.seek = 0; } else { m.dir = dirOf(dx, dz); if (m.cool <= 0) { m.anim = 'atk'; m.t = 0; m.done = {}; m.cool = (1.7 + Math.random() * 0.5) * (m.chillT > 0 ? 5 : 1); if (T.dragon) dragonPick(m); } } }
       else if (m.state === 'home') { const dx = m.home[0] - m.x, dz = m.home[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.5) m.state = 'idle'; else { vx = dx / d; vz = dz / d; mv = mobPace(T); } }
-      else if (m.state === 'wander') { const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.35) { m.state = 'idle'; m.wait = 2 + Math.random() * 4; } else { vx = dx / d; vz = dz / d; mv = mobPace(T); } }
+      else if (m.state === 'flee') { if (m.wt) { const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.35) m.wt = null; else { vx = dx / d; vz = dz / d; mv = mobPace(T); } } }
+      else if (m.state === 'wander') { const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.35) { m.state = 'idle'; m.wait = 2 + Math.random() * 4; } else { vx = dx / d; vz = dz / d; mv = mobPace(T) * (m.ani ? ANI.calm : 1); } }
       else { m.wait -= dt; if (m.wait <= 0) { /* a stroll goes only where the whole way is open (not just the far end): up to five places are tried, so a monster beside a wall turns toward the open side */ let ok = false; for (let i = 0; i < 5 && !ok; i++) { const a = Math.random() * 6.28, r = 1 + Math.random() * 3; m.wt = [m.home[0] + Math.cos(a) * r, m.home[1] + Math.sin(a) * r]; { const k = dirOf(m.wt[0] - m.x, m.wt[1] - m.z), d = Math.hypot(m.wt[0] - m.x, m.wt[1] - m.z); m.wt = [m.x + DSX[k] * d, m.z + DSZ[k] * d]; } ok = !blocked(m.wt[0], m.wt[1], 0.5) && clearLine(m.x, m.z, m.wt[0], m.wt[1]); } m.state = ok ? 'wander' : 'idle'; m.wait = 1; m.wst = 0; } }
       // a monster going for the hero (or home) that is held up by a rock, a tree or a wall finds its way round: it asks for a path and walks it
       // until it sees its target in a straight line again
@@ -4360,7 +4367,7 @@ function updateMobs(dt) {
       if (go && m.path && clock > m.pathT && (pfT === clock || (pfT = clock, pfN = 1)) && pfN > 0 && !clearLine(m.x, m.z, tx, tz)) { pfN--; const np = findPath(m.x, m.z, tx, tz); m.path = np && np.length ? np : null; m.pathT = clock + 2; }   // the hero moves: the way is looked up again as it goes
       if (go && m.path) { if (!m.path.length || clearLine(m.x, m.z, tx, tz)) m.path = null; else { const w = m.path[0], dx = w[0] - m.x, dz = w[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.4) m.path.shift(); else { vx = dx / d; vz = dz / d; } } } else if (!go) m.path = null;
       if (mv) { const ox = m.x, oz = m.z; face8(m, vx, vz);   // a monster walks straight at where it is going and shows the nearest of its 8 facings (walking only along the 8 directions made it tack left-right toward anything at an in-between angle)
-        let mr = go ? Math.min(m.r, P.r) : m.r; if (go && blocked(m.x, m.z, mr)) mr = 0.02; const mvd = moveEnt(m, vx * mv * dt, vz * mv * dt, mr); if (go && m.path && Math.hypot(m.x - ox, m.z - oz) < mv * dt * 0.5) moveEnt(m, vx * mv * dt, vz * mv * dt, 0.02); else if (m.state === 'wander') { /* held up on its stroll (stopped, or only scraping along something): it does not keep walking into it - a moment later it picks a new, open way */ if (!mvd || Math.hypot(m.x - ox, m.z - oz) < mv * dt * 0.6) { if ((m.wst = (m.wst || 0) + dt) > 0.2) { m.wst = 0; m.state = 'idle'; m.wait = 0.15 + Math.random() * 0.35; } } else m.wst = 0; } m.held = Math.hypot(m.x - ox, m.z - oz) < mv * dt * 0.2 ? (m.held || 0) + dt : 0; { const an = m.held > 0.2 || m.state === 'idle' ? 'idle' : 'walk'; /* the legs move only while the body does */ if (m.anim !== an) { m.anim = an; m.t = 0; } } m.walkV = mv;   // going for its target a big body squeezes through where the hero can (the same width the path and the line of sight are measured with)
+        let mr = go ? Math.min(m.r, P.r) : m.r; if (go && blocked(m.x, m.z, mr)) mr = 0.02; const mvd = moveEnt(m, vx * mv * dt, vz * mv * dt, mr); if (go && m.path && Math.hypot(m.x - ox, m.z - oz) < mv * dt * 0.5) moveEnt(m, vx * mv * dt, vz * mv * dt, 0.02); else if (m.state === 'wander' || m.state === 'flee') { /* held up on its stroll (stopped, or only scraping along something): it does not keep walking into it - a moment later it picks a new, open way */ if (!mvd || Math.hypot(m.x - ox, m.z - oz) < mv * dt * 0.6) { if ((m.wst = (m.wst || 0) + dt) > 0.2) { m.wst = 0; m.state = 'idle'; m.wait = 0.15 + Math.random() * 0.35; } } else m.wst = 0; } m.held = Math.hypot(m.x - ox, m.z - oz) < mv * dt * 0.2 ? (m.held || 0) + dt : 0; { const an = m.held > 0.2 || m.state === 'idle' ? 'idle' : 'walk'; /* the legs move only while the body does */ if (m.anim !== an) { m.anim = an; m.t = 0; } } m.walkV = mv;   // going for its target a big body squeezes through where the hero can (the same width the path and the line of sight are measured with)
         if (go) { const got = Math.hypot(m.x - ox, m.z - oz), dT = Math.hypot(tx - m.x, tz - m.z); m.stk = got < mv * dt * 0.35 ? (m.stk || 0) + dt : Math.max(0, (m.stk || 0) - dt * 2);
           if (clock > (m.chkT || 0)) { if (m.chkT && !m.path && dT > m.chkD - 0.4) m.stk = 1; m.noP = m.chkT && Math.hypot(m.x - m.chkX, m.z - m.chkZ) < 0.3 ? (m.noP || 0) + 1 : 0; m.chkT = clock + 1.5; m.chkD = dT; m.chkX = m.x; m.chkZ = m.z;
             if (m.noP >= 3) { m.noP = 0; m.path = null; if (m.state === 'chase') { m.state = 'home'; m.seek = 0; m.prov = 0; } else { m.home = [m.x, m.z]; m.state = 'idle'; m.wait = 2; } } }   // sliding along a wall without getting nearer counts as held up too
@@ -4766,7 +4773,7 @@ const WB = 256, WBLK = new Map(), WK = 39.6 / 26.83, WK0 = WK, C45 = Math.SQRT1_
 const AGGK = /^(회색 늑대|숲 거미|해골 광부|붉은갈기 하이에나|바위 트롤|묘지 망령|구울|굶주린 곰|오크 늑대 기수|해골 항해사|붉은두건 해적|안개 세이렌|늪악어 전사|리자드맨 창병|사막 미라|사막 전갈|설인|그림자 늑대|마녀의 피조물|용암 사냥개|그림자 암살자|타락한 기사)$/;
 /* the player's own choice (S.det, settings): 1 = every monster notices me, 2 = none does, 0 = each monster's own nature. Bosses always keep theirs */
 const detOk = () => !!((S.cb || {}).look), detV = () => detOk() ? S.det || 0 : 0;   /* only for those who bought the look change ticket */
-const aggOf = T => { const v = detV(); return T.boss ? T.aggro : v === 1 ? T.ag0 || 3 : v === 2 ? 0 : T.aggro; };
+const aggOf = T => { const v = detV(); return T.ani ? 0 : T.boss ? T.aggro : v === 1 ? T.ag0 || 3 : v === 2 ? 0 : T.aggro; };
 /* transformation (the book of forms, cash shop): the hero is drawn as one of these monsters; only the look changes. [group, level needed] */
 const MORF = { w27: ['전사', 1], x_bandit_grunt: ['전사', 1], w36: ['전사', 10], w43: ['전사', 15], x_pirate_captain: ['전사', 20], x_bone_captain: ['전사', 20], w15: ['전사', 25], x_jackal_guard: ['전사', 25], w40: ['전사', 30], x_minotaur: ['전사', 30], w69: ['전사', 35], w60: ['전사', 35], w66: ['전사', 40], w65: ['전사', 40], w70: ['전사', 45],
   x_poacher: ['궁수', 1], w30: ['궁수', 15], w37: ['궁수', 25], w58: ['술사', 1], w44: ['술사', 15], w64: ['술사', 20], x_succubus: ['술사', 25], w67: ['술사', 30], x_gorgon_queen: ['술사', 35], w68: ['술사', 40] };
@@ -7050,7 +7057,7 @@ function drawMini() {
   const dot = (x, z, col, r, ring) => { const a = X(x), b = Y(z); if (!seen(a, b)) return; m.fillStyle = col; m.beginPath(); m.arc(a, b, r * DPR, 0, 7); m.fill(); m.strokeStyle = ring || 'rgba(0,0,0,.75)'; m.lineWidth = ring ? 1.3 * DPR : DPR; m.stroke(); };
   if (WORLD) for (const p of WORLD.portals) { const a = X(p.p[0]), b = Y(p.p[1]); if (!seen(a, b)) continue; m.strokeStyle = '#0a1a24'; m.lineWidth = 3 * DPR; m.beginPath(); m.arc(a, b, 3.2 * DPR, 0, 7); m.stroke(); m.strokeStyle = '#7fe6ff'; m.lineWidth = 1.5 * DPR; m.stroke(); }
   // monsters: red comes at you, amber leaves you alone, a gold ring is an elite, purple the chief
-  for (const o of mobs) { if (o.dead) continue; if (isBoss(o)) dot(o.x, o.z, '#d070ff', 3.2); else if (o.kind !== 'wolf') dot(o.x, o.z, '#e0a040', 1.6); else dot(o.x, o.z, MT[o.type] && aggOf(MT[o.type]) > 0 ? '#ff4a3a' : '#f0b050', o.elite ? 2.4 : 1.9, o.elite ? '#ffe070' : null); }
+  for (const o of mobs) { if (o.dead) continue; if (isBoss(o)) dot(o.x, o.z, '#d070ff', 3.2); else if (o.kind !== 'wolf') dot(o.x, o.z, '#e0a040', 1.6); else if (o.ani) dot(o.x, o.z, '#8f9a78', 1.4); else dot(o.x, o.z, MT[o.type] && aggOf(MT[o.type]) > 0 ? '#ff4a3a' : '#f0b050', o.elite ? 2.4 : 1.9, o.elite ? '#ffe070' : null); }
   for (const o of others) dot(o.x, o.z, ptMate(o) ? '#5af08a' : '#8ad8ff', ptMate(o) ? 2.7 : 2.1); for (const n of npcs) if (n.lot == null) dot(n.x, n.z, '#5ab0ff', 2.3);
   m.save(); m.translate(W / 2, H / 2); m.fillStyle = '#ffe14a'; m.strokeStyle = '#3a2a00'; m.lineWidth = DPR; m.beginPath(); for (let i = 0; i < 10; i++) { const r = (i % 2 ? 2.3 : 5.4) * DPR, a = i * Math.PI / 5 - Math.PI / 2; m.lineTo(Math.cos(a) * r, Math.sin(a) * r); } m.closePath(); m.fill(); m.stroke(); m.restore();
   const [mx, mz] = mapAt(P.x, P.z); setv('xy', `(${Math.round(mx * 2 + 110)}, ${Math.round(mz * 2 + 60)})`, v => $('xyT').textContent = v);
@@ -7581,7 +7588,7 @@ function auStop(msg) { if (!P.auto) return; if (msg) { log(msg); toast(msg.repla
 function auHome(msg) { auStop(msg); useItem('tp_home'); }
 /* a monster auto battle leaves alone: an 우두머리 unless chosen (one already fighting the hero is still answered), and anything outside the chosen range from where the hunt began */
 function auSkip(m) { if (!au('boss') && isBoss(m) && m !== P.target && m.state !== 'chase') return true; const r = au('rng'); return !!(r && P.ahome && Math.hypot(m.x - P.ahome[0], m.z - P.ahome[1]) > r); }
-function auAggro() { let b = null, bd = 30; for (const m of mobs) { if (m.dead || m.kind !== 'wolf' || m.state !== 'chase' || m.noT > clock || auSkip(m)) continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < bd) { bd = d; b = m; } } return b; }
+function auAggro() { let b = null, bd = 30; for (const m of mobs) { if (m.dead || m.ani || m.kind !== 'wolf' || m.state !== 'chase' || m.noT > clock || auSkip(m)) continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < bd) { bd = d; b = m; } } return b; }
 /* what auto battle bends for: Ruen (the golden fox fetches it when out), and the kinds of things chosen */
 function auWant(d) { if (d.id === 'gold') return !!au('pg') && !PET; const it = IT[d.id]; if (!it) return false; return !!au(it.heal || it.mana || it.bp || (it.st && it.use && it.use !== 'learn') ? 'pp' : it.use === 'learn' ? 'pb' : it.st ? 'pm' : 'pe'); }
 function auFull(g) { const f = au('full'); if (f === 'go') { g.no = 1; return null; } if (f === 'home' && !ZN.safe && have('tp_home') > 0) auHome('가방이 가득 차 마을로 귀환합니다.'); else auStop('가방이 가득 차 자동 사냥을 멈춥니다.'); return null; }
@@ -8139,6 +8146,7 @@ function svmAdd(r) { const [id, type, x0, z0, d, a, hp, max, fl] = r, T = MT[typ
   if (fl & 4) m.chF = 1; if (fl & 8) m.on = 1; m.afs = fl >> 4; mobs.push(m); SVM.ids.set(id, m); }
 const SVM_AV = { 4: 'skill', 5: 'breath', 6: 'claw', 7: 'tail' };
 function svmUpd(r) { const m = SVM.ids.get(r[0]); if (!m) return; if (!m.dead) svmHit(m);   /* a blow that landed since the last look goes on its way before the server's HP is taken: the word of a moment ago used to wipe it out, and the bar filled up again in mid-fight */
+  if (m.ani) { const v = Math.hypot(r[1] / 100 - m.nx, r[2] / 100 - m.nz) / Math.max(0.08, clock - (m.uT || 0)); if (v > mobPace(MT[m.type]) * 0.75) m.runT = clock + 0.4; m.uT = clock; }
   m.nx = r[1] / 100; m.nz = r[2] / 100; const a = r[4], hp = r[5];
   // HP: the server's, except that hits sent in the last second (not counted there yet) stay off it: only those. A boss that heals in the fight used never to show it to one who kept striking, and could fall on that screen alone
   while (m.sd && m.sd.length && clock - m.sd[0][0] > 1) m.sd.shift();
@@ -8180,7 +8188,7 @@ function svmTick(dt) {
     if (m.poiT > 0) { m.poiT -= dt; m.poiA += dt; if (m.poiA >= 1) { m.poiA -= 1; m.hp -= m.poi; addNum(m, m.poi, 'skill'); svmHit(m); } }
     if (m.tauntT > 0) { if (!m.tsent) { m.tsent = 1; svmHit(m, -1, 1); } } else m.tsent = 0;   /* 타운트: the server turns it on the hero */
     // the server's place, ten times a second: walked toward at the monster's own pace (a little faster when behind), snapped if far off
-    const T = MT[m.type], dx = m.nx - m.x, dz = m.nz - m.z, d = Math.hypot(dx, dz), pc = mobPace(T); let mv = 0;
+    if (m.ani && m.state === 'chase') m.state = 'idle'; const T = MT[m.type], dx = m.nx - m.x, dz = m.nz - m.z, d = Math.hypot(dx, dz), pc = mobPace(T) * (m.ani && !(m.runT > clock) ? ANI.calm : 1); let mv = 0;
     if (d > 8) { m.x = m.nx; m.z = m.nz; } else if (d > 0.02) { const st = Math.min(d, Math.max(pc, d * 6) * dt); m.x += dx / d * st; m.z += dz / d * st; mv = pc; }
     if (m.anim === 'walk' || m.anim === 'idle') { const w = m.code === 1 || d > 0.15; if (w && m.anim !== 'walk') { m.anim = 'walk'; m.t = 0; } else if (!w && m.anim === 'walk') { m.anim = 'idle'; m.t = 0; } }
     m.walkV = mv || pc; let A = mobKA(m, m.anim); if (m.anim === 'walk') { A = m.wa || (m.wa = { r: 0, n: 16, ms: 110, loop: 1 }); const k = mobMoveKA(m, m.walkV); A.r = k.r; A.n = k.n; A.ms = mobWalkMs(m, m.walkV); }
@@ -8274,7 +8282,7 @@ let fno = 0;
 // ---- sound environment: sea swash in step with the drawn waves (same phase as drawSea), wind/birds per region, the mills' creak ----
 const AENV = { sea: 0, u: 0, amp: 1, wind: 0, birds: 0, gulls: 0, mill: 0, millPan: 0 }; let aScan = 0, aShore = -1, aShoreD = 1e9;
 let batT = -99, batOn = false;
-function battleTick() { let f = false; if (!P.dead && (batOn || NET)) { f = !!(P.engage && P.target && !P.target.dead && P.target.kind === 'wolf'); if (!f) { const N = nearMobs(); for (let i = 0; i < N.length; i++) { const m = N[i]; if (!m.dead && m.kind === 'wolf' && (m.state === 'chase' || m.anim === 'atk') && Math.abs(m.x - P.x) < 12 && Math.abs(m.z - P.z) < 12) { f = true; break; } } } }
+function battleTick() { let f = false; if (!P.dead && (batOn || NET)) { f = !!(P.engage && P.target && !P.target.dead && P.target.kind === 'wolf'); if (!f) { const N = nearMobs(); for (let i = 0; i < N.length; i++) { const m = N[i]; if (!m.dead && !m.ani && m.kind === 'wolf' && (m.state === 'chase' || m.anim === 'atk') && Math.abs(m.x - P.x) < 12 && Math.abs(m.z - P.z) < 12) { f = true; break; } } } }
   if (f) batT = Math.max(batT, clock - 4); const on = !P.dead && clock - batT < 8; if (on !== batOn || (on && SND.battle.length && (clock * 2 | 0) % 4 === 0)) { batOn = on; SND.battle(on); } }   // started by the blow (hurtMob); a fight still going on keeps it, and it ends 4 s after the fighting, 8 s after the last blow at most
 function audioTick(dt) { battleTick(); const sh = MAP.shore || [], E = AENV;
   if ((aScan -= dt) <= 0) { aScan = 0.3; aShore = -1; aShoreD = 1e9; for (let i = 0; i < sh.length; i++) { const d = Math.hypot(sh[i][0] - P.x, sh[i][1] - P.z); if (d < aShoreD) { aShoreD = d; aShore = i; } }

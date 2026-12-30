@@ -4,6 +4,7 @@ const test = require('node:test'), assert = require('node:assert'), fs = require
 const E = require('../src/econ'), { GD, MT, IT } = E, KEYS = ['pc', 'ps', 'pw', 'pm'], TIER = [...fs.readFileSync(path.join(__dirname, '../../tools/drops/potions.py'), 'utf8').match(/^TIER = \{(.+?)\}/m)[1].matchAll(/'[상중하]': ([\d.]+)/g)].map(m => +m[1]);   /* 확률은 potions.py의 그 한 줄에서 읽는다 */
 const w = JSON.parse(fs.readFileSync(path.join(__dirname, 'lairs/world/world.json') /* every ground there has been, open or not: the rule is of the drop tables, not of what is open today */, 'utf8'));
 const LIVE = new Set(); for (const z of w.zones) for (const k of z.m || []) LIVE.add(k); for (const m in GD.SPAWN_MIX) for (const k of GD.SPAWN_MIX[m]) LIVE.add(k);
+for (const k in MT) { if (/^h_/.test(k)) LIVE.add(k); if (MT[k].ani) LIVE.delete(k); }   /* those of 하르벤 come on; an animal gives no potion */
 const seeded = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
 test('potions: each of the four is given by thirty kinds of monster, ten at each of the three chances', () => {
@@ -13,7 +14,7 @@ test('potions: each of the four is given by thirty kinds of monster, ten at each
     for (let b = 0; b < 7; b++) assert.ok([...LIVE].some(k => MT[k].lv > b * 10 && MT[k].lv <= b * 10 + 10 && GD.DROP[k] && GD.DROP[k][2].some(r => r[0] === id && r[1] === TIER[0])), `${IT[id].n}: nobody gives it well at Lv${b * 10 + 1}~${b * 10 + 10}`); }
 });
 test('potions: a monster gives one of them at most, namesakes give the same, and no boss gives any', () => {
-  const by = {}; for (const k in GD.DROP) { const L = GD.DROP[k][2].filter(r => KEYS.includes(r[0])); assert.ok(L.length <= 1, k); const s = JSON.stringify(L), n = MT[k].name; assert.equal(by[n] === undefined ? s : by[n], s, n); by[n] = s; }
+  const by = {}; for (const k in GD.DROP) { if (MT[k].ani) continue; const L = GD.DROP[k][2].filter(r => KEYS.includes(r[0])); assert.ok(L.length <= 1, k); const s = JSON.stringify(L), n = MT[k].name; assert.equal(by[n] === undefined ? s : by[n], s, n); by[n] = s; }
   for (const k in GD.BOSSDROP) assert.ok(!GD.BOSSDROP[k].some(r => KEYS.includes(r[0])), k); for (const k in MT) if (MT[k].boss && GD.DROP[k]) assert.ok(!GD.DROP[k][2].some(r => KEYS.includes(r[0])), k);
 });
 test("potions: the game page and the server read the same drop table", () => {

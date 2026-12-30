@@ -344,7 +344,7 @@ test('a boss gives its fixed reward every time and a luxury piece about once in 
 
 test('big monsters no longer roll the extra gear and scroll lines; plain gear drops at the table chance', () => {
   const R = seeded(12), N = 200000; let scr = 0, helm = 0, other = 0;
-  for (let i = 0; i < N; i++) { const [LT] = E.loot({ type: 'turtle' }, HERO(5), 1, R); for (const l of LT) { if (l[0] === 'scrA' || l[0] === 'scrW') scr++; else if (l[0] === 'hm_iron') helm++; else if (E.IT[l[0]].gear) other++; } }
+  for (let i = 0; i < N; i++) { const [LT] = E.loot({ type: 'h_lizard' }, HERO(5), 1, R); for (const l of LT) { if (l[0] === 'scrA' || l[0] === 'scrW') scr++; else if (l[0] === 'hm_iron') helm++; else if (E.IT[l[0]].gear && l[0] !== 'bt_dog') other++; } }
   assert.equal(other, 0); assert.ok(scr < 40, 'scrolls ' + scr); assert.ok(Math.abs(helm / N - 1 / 300) < 0.15 / 300, 'helm ' + helm / N);
 });
 
@@ -374,11 +374,11 @@ test('weekly share of the enchant scrolls is by level band, and the week turns o
   let t = Date.UTC(2026, 11, 20, 14, 59); const W = new Weekly({ now: () => t });                // Sunday 23:59 KST
   const w0 = W.week(t); assert.equal(W.week(t + 60e3), w0 + 1); assert.equal(W.week(t + 60e3 + 7 * 86400e3 - 1), w0 + 1);
   const zl = k => E.GD.DROP[k][2].find(r => r[5] === 'Z');
-  for (let i = 0; i < 40000; i++) W.count('s', E.MT.turtle, 5, t); for (let i = 0; i < 30000; i++) W.count('s', E.MT.x_toadfolk, 8, t);
-  for (let i = 0; i < 50000; i++) W.count('s', E.MT.turtle, 30, t);                               // far below the hunter's level: not counted
-  t += 60e3; assert.ok(Math.abs(W.p('s', zl('turtle'), E.MT.turtle, t) - 14 / 70000) < 1e-12); assert.ok(Math.abs(W.p('s', zl('x_toadfolk'), E.MT.x_toadfolk, t) - 14 / 70000) < 1e-12);
+  for (let i = 0; i < 40000; i++) W.count('s', E.MT.h_lizard, 5, t); for (let i = 0; i < 30000; i++) W.count('s', E.MT.x_toadfolk, 8, t);
+  for (let i = 0; i < 50000; i++) W.count('s', E.MT.h_lizard, 30, t);                               // far below the hunter's level: not counted
+  t += 60e3; assert.ok(Math.abs(W.p('s', zl('h_lizard'), E.MT.h_lizard, t) - 14 / 70000) < 1e-12); assert.ok(Math.abs(W.p('s', zl('x_toadfolk'), E.MT.x_toadfolk, t) - 14 / 70000) < 1e-12);
   assert.equal(W.p('s', zl('w13'), E.MT.w13, t), zl('w13')[1]);                                   // the next band has no history
-  const W2 = new Weekly({ now: () => t }); W2.count('s', E.MT.turtle, 5, t - 60e3 - 1); t += 0; assert.equal(W2.p('s', zl('turtle'), E.MT.turtle, t), zl('turtle')[1] * 10); assert.equal(W2.p('s', zl('turtle'), E.MT.turtle, t, 2), zl('turtle')[1] * 10); assert.equal(W.p('s', zl('w13'), E.MT.w13, t, 2), zl('w13')[1] * 2);   // the multiplier never lifts a chance over that cap; in a first week it multiplies the table value
+  const W2 = new Weekly({ now: () => t }); W2.count('s', E.MT.h_lizard, 5, t - 60e3 - 1); t += 0; assert.equal(W2.p('s', zl('h_lizard'), E.MT.h_lizard, t), zl('h_lizard')[1] * 10); assert.equal(W2.p('s', zl('h_lizard'), E.MT.h_lizard, t, 2), zl('h_lizard')[1] * 10); assert.equal(W.p('s', zl('w13'), E.MT.w13, t, 2), zl('w13')[1] * 2);   // the multiplier never lifts a chance over that cap; in a first week it multiplies the table value
     // a quiet week: capped at 10 times the table value
 });
 
@@ -399,9 +399,9 @@ test('루엔 scales with the monster level band, cap included', () => {
 
 test('루엔 comes from people-shaped monsters only: beasts, bugs, spirits, golems and the giant ones give none above the first grounds (Lv15), and a little in them', () => {
   const none = k => { const T = E.MT[k], R = seeded(16); assert.ok(T, k); for (let i = 0; i < 3000; i++) assert.equal(E.goldRoll({ type: k, elite: i % 7 === 0 }, T, 0, 1, R)[0], 0, T.name); };
-  const byName = n => Object.keys(E.MT).find(k => E.MT[k].name === n);
+  const byName = n => Object.keys(E.MT).find(k => E.MT[k].name === n && !E.MT[k].ani);
   const some = k => { const T = E.MT[k], R = seeded(17); let s = 0; for (let i = 0; i < 3000; i++) s += E.goldRoll({ type: k }, T, 0, 1, R)[0]; assert.ok(s > 0, T.name); };
-  for (const n of ['들쥐', '어린 늑대', '들여우', '멧돼지', '회색 늑대', '광산 박쥐', '붉은갓 버섯지기', '들판 까마귀', '나무 정령', '허수아비 골렘', '돌 정령', '갑충 전사', '바위 트롤', '프랑켄슈타인', '쇠가죽 황소', '엄니뿔 거수', '협곡 하피', '묘지 망령', '잿빛 송곳니']) { const T = E.MT[byName(n)]; assert.ok(T, n); if (T.lv > 15 || T.boss) none(byName(n)); else { assert.equal(T.gc, 4, n); some(byName(n)); } }
+  for (const n of ['들쥐', '어린 늑대', '멧돼지', '회색 늑대', '광산 박쥐', '붉은갓 버섯지기', '들판 까마귀', '나무 정령', '허수아비 골렘', '돌 정령', '갑충 전사', '바위 트롤', '프랑켄슈타인', '쇠가죽 황소', '엄니뿔 거수', '협곡 하피', '묘지 망령', '잿빛 송곳니']) { const T = E.MT[byName(n)]; assert.ok(T, n); if (T.lv > 15 || T.boss) none(byName(n)); else { assert.equal(T.gc, 4, n); some(byName(n)); } }
   for (const k in E.MT) if (E.MT[k].tank && !/두꺼비족|거북 전사/.test(E.MT[k].name)) assert.equal(E.MT[k].gc, E.MT[k].lv > 15 ? 0 : 4, E.MT[k].name);   // the giant ones (두꺼비족 and 거북 전사 are people-shaped)
   for (const n of ['늪 고블린', '산적 졸개', '코볼트 광부', '해골 병사', '오크 보병', '좀비', '리자드맨']) some(byName(n));
 });

@@ -214,7 +214,7 @@ function loot(m, d, drm, R, wk) {
     else add(k, n); }
   for (const [id, c, n] of XDROP[m.type] || []) if (R() < c) add(id, n || 1);
   if (wk && wk.auto) { const id = wk.auto(m.type, R, !!B); if (id) add(id, 1); }   /* 드랍표에 자리가 없는 드랍 전용 스킬북 */
-  { const D = dunOf(m.x, m.z); if (D && R() < GD.CPART) add('cp_' + D[0], 1); if (T.lv >= 15 && T.gc >= 1 && T.gc <= 3 && R() < GD.MARKP) add('tp_mark', 1); }   /* 나침반 부품과 축순: 정예·버프 배수 없이 */
+  if (!T.ani) { const D = dunOf(m.x, m.z); if (D && R() < GD.CPART) add('cp_' + D[0], 1); if (T.lv >= 15 && T.gc >= 1 && T.gc <= 3 && R() < GD.MARKP) add('tp_mark', 1); }   /* 나침반 부품과 축순: 정예·버프 배수 없이 */
   return [L.map(([id, n]) => { return [id, n, IT[id].st ? null : { en: IT[id].acc || R() > 0.1 ? 0 : 1 + (R() * 3 | 0) }]; }), jack];
 }
 

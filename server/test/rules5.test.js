@@ -26,7 +26,7 @@ function field() {
   const K = { t: 1.8e9 }, W = new Wild(ter(), { now: () => K.t * 1000, R: () => 0.99, ticket: () => 'x' }), L = Object.create(Live.prototype); L.terrain = ter(); L.send = () => {};
   const who = (cid, cls, skl) => ({ cid, id: cid, x: -9504, z: 5544, fillT: K.t + 3, def: {}, realm: { wild: W }, hits: { take: () => true }, cap: 500, lvS: 40, clsS: cls, jobS: null, skl: new Set(skl), hpE: 1e6 });
   const k = who('knight', 'knight', ['k_taunt']), mate = who('mate', 'mage', []), ps = [k, mate]; W.tick(0.1, ps);
-  const M = W.near(k).filter(q => !q.T.boss && !q.T.dragon && !q.raid && !q.dead); assert.ok(M.length >= 3, 'monsters around: ' + M.length); for (const m of M) { m.hp = m.max = 1e7; m.T = Object.assign({}, m.T, { pace: 0, aggro: 0, ag0: 0 }); }
+  const M = W.near(k).filter(q => !q.T.boss && !q.T.dragon && !q.raid && !q.dead); assert.ok(M.length >= 3, 'monsters around: ' + M.length); for (const m of M) { m.hp = m.max = 1e7; m.T = Object.assign({}, m.T, { pace: 0, aggro: 0, ag0: 0, ani: 0 }); }
   const at = (p, m, dx) => { p.x = Math.round((m.x + dx) * 100); p.z = Math.round(m.z * 100); };
   return { K, W, L, k, mate, ps, M, at, hit: (p, m, v, pet) => L.hits(p, { L: [[m.id, v, 0, 0, pet == null ? -1 : pet, 0]] }, K.t), run: s => { for (let i = 0; i < s * 10; i++) { K.t += 0.1; W.tick(0.1, ps); } } };
 }
@@ -170,7 +170,7 @@ test('a boss that strikes from afar strikes one close against a wall too; every 
   for (const type of ['boss_crypt', 'boss_tower']) { assert.equal(play(type, T, true), 10, type); assert.ok(play(type, old, true) < 10, 'the old look: ' + type); assert.equal(play(type, T, false), 10); }
   for (const type of ['boss_goblin', 'boss_glacier', 'draen']) assert.equal(play(type, T, true), play(type, old, true), type);
   /* everything that lives round a town and in the field, blow for blow the same with either look (no boss with a far reach among them) */
-  const crowd = map => { let a = 9; const R = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, K = { t: 1.8e9 }, W = new Wild(map, { now: () => K.t * 1000, R, ticket: () => 'x', salt: 's' }), ps = Array.from({ length: 8 }, (_, i) => ({ cid: 'c' + i, x: -9504 + i * 900, z: 5544 + (i % 3) * 700, def: { ac: 5, lv: 20 }, det: 1, fillT: K.t + 3 })), out = [];
+  const crowd = map => { let a = 9; const R = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, K = { t: 1.8e9 }, W = new Wild(map, { now: () => K.t * 1000, R, ticket: () => 'x', salt: 's' }), ps = Array.from({ length: 8 }, (_, i) => ({ cid: 'c' + i, x: -9504 + i * 900, z: 5544 + (i % 3) * 700, def: { ac: 5, lv: 20 }, det: 1, fillT: K.t + 3 })), out = [], put = W.spawn; W.spawn = function (...q) { const m = put.apply(this, q); m.T = Object.assign({}, m.T, { ani: 0 }); return m; };   /* whoever lives there today: all of them fight */
     W.tick(0.1, ps); [...W.mobs.values()].filter(m => m.T.aggro || m.T.rng).concat([...W.mobs.values()]).slice(0, 8).forEach((m, i) => { ps[i].x = Math.round(m.x * 100) + 300; ps[i].z = Math.round(m.z * 100); W.hurt(ps[i], m, 0); });
     for (let i = 0; i < 600; i++) { K.t += 0.1; for (const h of W.tick(0.1, ps)) out.push([i, h[0].cid, h[1].id, h[2], h[3]].join()); } return out; };
   const x = crowd(ter()), y = crowd(was(ter())); assert.ok(x.length > 50, 'blows ' + x.length); assert.deepEqual(x, y);

@@ -35,7 +35,7 @@ test('a zone counts to its edge and a little over it, whatever its size; beyond 
 
 test('far from where it lives nothing counts: other grounds, other floors, a boss away from its lair', () => {
   const T = ground(), W = new Where(path.join(root(), 'world/world.json'), T), far = [900, 900];
-  assert.ok(W.ok('rat', ...FIELD)); assert.ok(!W.ok('w31', ...FIELD)); assert.ok(W.ok('w31', ...far)); assert.ok(!W.ok('rat', ...far)); assert.ok(!W.ok('rat', 60000, 60000));
+  assert.ok(W.ok('h_thief', ...FIELD)); assert.ok(!W.ok('w31', ...FIELD)); assert.ok(W.ok('w31', ...far)); assert.ok(!W.ok('h_thief', ...far)); assert.ok(!W.ok('h_thief', 60000, 60000));
   assert.ok(W.ok('w10', ...FLOOR[1])); assert.ok(!W.ok('w10', ...FLOOR[0]), 'it lives a floor below');
   const all = new Set(T.world.zones.flatMap(q => q.m || []));
   for (const [t, x, y] of GD.BOSS_AT) { assert.ok(W.ok(t, x, y), t); assert.ok(W.ok(t, x + 100, y), t); if (!all.has(t)) assert.ok(!W.ok(t, x + 400, y), t + ' far from its lair'); }
