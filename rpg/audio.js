@@ -289,7 +289,7 @@
     mstick(o) { const t = now(); sub(o, t, 90, 30, 0.4, 0.8); grit(o, t, 16, 0.3, 700, 3200, 0.3); sample('ch4', { v: 0.95 * o.v, rate: 0.64, pan: o.pan, rev: 0.3 }); },
     maxe(o) { const t = now(); air(o, t + 0.05, 0.7, 120, 420, 260, 0.5, 0.8, 0.3); sample('ch4', { v: 0.35 * o.v, rate: 0.55, pan: o.pan, rev: 0.3, lp: 1800 }); },
     mslam(o) { const t = now(); sub(o, t, 120, 25, 0.8, 1.35); sub(o, t, 56, 24, 1.1, 0.8); nz({ t, type: 'lowpass', q: 0.7, ws: 3, fp: [[0, 3000], [0.4, 180]], g: [[0, 0], [0.002, 1.0], [0.5, 0]], v: o.v, pan: o.pan, rev: 0.45 }); grit(o, t + 0.03, 34, 0.7, 500, 3000, 0.4); sample('ch2', { v: 0.7 * o.v, rate: 0.5, pan: o.pan, rev: 0.4 }); },
-    chainthrow(o) { const t = now(); air(o, t, 0.3, 300, 1100, 500, 0.3, 0.8, 0.1); sample('ch1', { v: 0.65 * o.v, pan: o.pan, rev: 0.08 }); },
+    chainthrow(o) { const t = now(); o = { ...o, v: o.v * 1.585 }; air(o, t, 0.3, 300, 1100, 500, 0.3, 0.8, 0.1); sample('ch1', { v: 0.65 * o.v, pan: o.pan, rev: 0.08 }); },
     chainhit(o) { if (!sample('ch2', { v: 0.9 * o.v, pan: o.pan, rev: 0.14 })) nz({ t: now(), type: 'lowpass', q: 0.6, fp: [[0, 900], [0.1, 160]], g: [[0, 0], [0.002, 0.8], [0.14, 0]], v: o.v, pan: o.pan }); },
     chainpull(o) { sample('ch3', { v: 0.7 * o.v, pan: o.pan, rev: 0.1 }); },
     chainbind(o) { sample('ch4', { v: 0.88 * o.v, pan: o.pan, rev: 0.16 }); },

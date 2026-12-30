@@ -1,5 +1,6 @@
 # The game's world put together out of what island.py built: the open land of the island and the market, and nothing of the land that was there before.
 #   python region.py <rpg/world to write> --땅 <the built world> --일 <its work folder> --장터 <the market's own files: d g o p m props.json world.json> [--쪽 <lossless pages>]
+#   python region.py <a finished rpg/world> --목록만 [--땅 <the built world>]      only what island.json says of the grounds; with --땅 the empty strip of "갈라 삶" may become narrower too
 # What no block shows and no line of the page names is left out: pictures, pages, kinds. The pages are numbered again from nought, and what stands on the blocks with them.
 import glob, json, math, os, re, shutil, sys
 import numpy as np
@@ -169,12 +170,17 @@ def halves(W, WJ, I):
         a = same[0]; L = [tuple(map(int, k.split('_'))) for k in WJ['blocks'] if int(k.split('_')[0]) < 40]; x0, z0 = min(i for i, _ in L), min(j for _, j in L); w, h = max(i for i, _ in L) - x0 + 1, max(j for _, j in L) - z0 + 1
         D = {k: np.array(Image.open(f'{W}/d_{k[0]}_{k[1]}.png').convert('RGB')) for k in L}; G = np.zeros((h * 128, w * 128), np.uint8)
         for d in D.values(): d[..., 1][np.isin(d[..., 1], [i + 1 for i in same[1:]])] = a + 1      # an earlier run is taken back first
+        for (i, j), d in D.items() if arg('--땅') else ():      # and its empty strip: which cells were empty before (the roads) is known by the built world (--땅)
+            f = f"{arg('--땅')}/d_{i}_{j}.png"; m = d[..., 1] == a + 1
+            if m.any() and os.path.exists(f): r = np.asarray(Image.open(f).convert('RGB'))[..., 0] & 2; d[..., 0] = np.where(m, d[..., 0] & 253 | r, d[..., 0]); Image.fromarray(d).save(f'{W}/d_{i}_{j}.png', optimize=True)
         for (i, j), d in D.items(): G[(j - z0) * 128:(j - z0 + 1) * 128, (i - x0) * 128:(i - x0 + 1) * 128] = d[::4, ::4, 1]
         if len(same) == 1: zs.append(None); same.append(len(zs) - 1)
         b = same[1]
         if b > 254: raise SystemExit('구역 번호가 모자랍니다')
         zs[b] = {**{k: v for k, v in zs[a].items() if k != 'c'}, 'm': [m for m, c in q['물가'].items() for _ in range(c)]}; zs[a]['m'] = [m for m, c in q['안쪽'].items() for _ in range(c)]
         near = groundplan.away(np.isin(G, [i + 1 for i, z in enumerate(zs) if z and z['n'] in q['이웃']]), q['띠'][1] // 2 + 2) * 2; m = [0, 0, 0]
+        if q.get('길목'):      # the straight way there from the village: those of the inland half live on both sides of it down to the water
+            (p, r_, w_) = q['길목']; Y, X = np.mgrid[0:near.shape[0], 0:near.shape[1]] * 2.0 + 1; X += x0 * 256; Y += z0 * 256; u, v = r_[0] - p[0], r_[1] - p[1]; t = (((X - p[0]) * u + (Y - p[1]) * v) / (u * u + v * v)).clip(0, 1.15); near = np.minimum(near, q['띠'][0] + np.hypot(X - p[0] - t * u, Y - p[1] - t * v) - w_)
         for (i, j), d in D.items():
             e = np.kron(near[(j - z0) * 128:(j - z0 + 1) * 128, (i - x0) * 128:(i - x0 + 1) * 128], np.ones((4, 4), np.float32)); on = d[..., 1] == a + 1
             if not on.any() and not (d[..., 1] == b + 1).any(): continue
