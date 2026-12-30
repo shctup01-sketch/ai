@@ -103,7 +103,7 @@ window.DRAEN_OWN = ({ $, esc, num, won, pill, api, confirmBox, toast, say, when,
   /* ---- 사냥터 몬스터. rd: 땅|몬스터 → what was chosen and not yet applied, rs: the three shares so */
   let Z = null, rd = {}, rs = null, gn = '';
   async function oregen() { Z = await api('GET', 'own/regen'); if (!Z.grounds.some(g => g.id === gn)) gn = Z.grounds.length ? Z.grounds[0].id : ''; for (const k in rd) { const l = rgL(k); if (!l || l[1] === rd[k]) delete rd[k]; } if (rs && rs.join() === Z.share.join()) rs = null; drawRg(); }
-  const rgL = k => { const i = k.lastIndexOf('|'), n = k.slice(0, i), t = k.slice(i + 1); g = Z.grounds.find(g => g.id === n); return g && g.L.find(l => l[0] === t); };
+  const rgL = k => { const i = k.lastIndexOf('|'), n = k.slice(0, i), t = k.slice(i + 1), g = Z.grounds.find(g => g.id === n); return g && g.L.find(l => l[0] === t); };
   const rgC = (g, l) => { const k = g.id + '|' + l[0]; return k in rd ? rd[k] : l[1]; }, shNow = () => rs && rs.every(n => n !== '') && rs.reduce((a, b) => a + b, 0) === 100 ? rs : Z.share;
   /* the same sum as regen.js chances */
   function odds(g, c, sh) { const n = [0, 0, 0]; for (const l of g.L) n[c(l)]++; const sum = sh.reduce((a, s, i) => a + (n[i] ? s : 0), 0), o = {}; for (const l of g.L) o[l[0]] = sum > 0 ? sh[c(l)] / sum / n[c(l)] : 1 / g.L.length;
