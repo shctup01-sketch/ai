@@ -5,10 +5,10 @@ const test = require('node:test'), assert = require('node:assert'), fs = require
 const { Wild } = require('../src/wild'), { ground } = require('./ground');
 const src = fs.readFileSync(path.join(__dirname, '../../rpg/index.html'), 'utf8').replace(/\r\n/g, '\n');
 const cut = (from, to) => { const i = src.indexOf('\n' + from), j = src.indexOf(to, i + 1); assert.ok(i >= 0 && j > i, from); return src.slice(i + 1, j); };
-const page = T => new Function('T', `const wcB = { R: null, G: null, key: '' }, WORLD = T.world, inOld = (x, z, m) => T.inOld(x, z, m), blocked = (x, z, r) => T.blocked(x, z, r);
+const page = T => new Function('T', 'MT', `const wcB = { R: null, G: null, key: '' }, WORLD = T.world, inOld = (x, z, m) => T.inOld(x, z, m), blocked = (x, z, r) => T.blocked(x, z, r);
   const wCell = (x, z) => { const c = T.cell(x, z); if (!c) return -1; wcB.R = [T.red(x, z)]; wcB.G = [T.world.zones.indexOf(T.zoneAt(x, z)) + 1]; return 0; };
   ${cut('const SF = {', '\n')}\n${cut('const sfH = ', '\n')}\n${cut('function sfRich', '\n')}\n${cut('function sfMild', '// a spawn site must')}\n${cut('function sfRoom', 'const sfSeen')}
-  return sfCell;`)(T);
+  return sfCell;`)(T, require('../src/econ').GD.MT);
 const all = (T, f) => { const L = []; for (const k in T.world.blocks) { const [i, j] = k.split('_').map(Number); for (let a = 0; a < 16; a++) for (let b = 0; b < 16; b++) { const c = f(i * 16 + a, j * 16 + b); if (c) for (const s of c.s) L.push([s.k, s.type, s.x, s.z].join()); } } return L; };
 
 test('sites: the page and the server put the same monsters in the same places, with and without "mo"', () => {
@@ -31,4 +31,10 @@ test('sites: those that attack first are not born by a gate, and one in a square
   const a = of(), b = all(T, page(T)); for (const z of zs) delete z.ag; delete T.world.calm; assert.deepStrictEqual(b, a); assert.equal(a.length, was.length);
   const W = a.map(q => q.split(',')).filter(q => q[2] === wild), n = {}; assert.ok(W.length > 5 && W.length < was.filter(q => q.split(',')[2] === wild).length, 'fewer: ' + W.length);
   for (const q of W) { assert.ok(Math.hypot(q[3] - P[0], q[4] - P[1]) >= 40, 'by the gate: ' + q); const k = q[0] + ',' + q[1].split(':')[0]; assert.ok(!n[k], 'two in ' + k); n[k] = 1; }
+});
+
+test('sites: the animals of the land live where world.json says, beside the ground\'s own monsters and not instead of them; the page and the server agree', () => {
+  const T = ground(), of = () => { const W = new Wild(T, {}); return all(T, (i, j) => W.cell(i, j)); }, was = of(), kind = T.world.zones.find(z => z.m && z.k === 0).m[0], at = [...new Set(was.map(q => q.split(',').slice(3).join()))].slice(0, 30).map(s => s.split(',').map(Number));
+  T.world.fauna = at.map(p => [kind, p[0] + 0.5, p[1]]); const a = of(), b = all(T, page(T)); delete T.world.fauna; assert.deepStrictEqual(b, a); assert.equal(a.length, was.length + 30);
+  assert.deepStrictEqual(a.filter(q => !/^f\d+,/.test(q)), was); assert.equal(new Set(a.filter(q => /^f\d+,/.test(q))).size, 30);
 });

@@ -60,6 +60,8 @@ class Wild {
     while (q.length) { const c = q.pop(), i = c % N, j = (c / N) | 0; n++; if (n >= 300 || i === 0 || j === 0 || i === N - 1 || j === N - 1) return true;
       for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) { const e = b * N + a; if (ok[e]) continue; ok[e] = 1; if (fr(a, b)) q.push(e); } }
     return false; }
+  // the animals that live beside the monsters of the grounds: world.json "fauna" [[kind, x, z]..], a place for each (tools/world/fauna.py). The page's sfFauna has the same places
+  fauna(key) { if (!this.fa) { this.fa = new Map(); (this.T.world.fauna || []).forEach((f, i) => { const k = Math.floor(f[1] / SF.C) + ',' + Math.floor(f[2] / SF.C); let L = this.fa.get(k); if (!L) this.fa.set(k, L = []); L.push([f[0], f[1], f[2], 'f' + i]); }); } return this.fa.get(key) || []; }
   cell(cx, cz) {
     const key = cx + ',' + cz; let c = this.cells.get(key); if (c) { c.u = this.sn; return c; } const C = SF.C, T = this.T; c = { cx, cz, s: [], u: this.sn };
     if (T.red((cx + 0.5) * C, (cz + 0.5) * C) >= 0) { const rich = sfRich((cx + 0.5) * C, (cz + 0.5) * C);
@@ -71,6 +73,7 @@ class Wild {
         if (Z.fl && Z.fl.m.includes(type)) { const p = sfFlock(Z.fl, x, z, sfH(cx, cz, q + 120), sfH(cx, cz, q + 150)), g = T.red(p[0], p[1]); if (g >= 0 && !(g & 3) && T.zoneAt(p[0], p[1]) === Z && this.room(p[0], p[1])) [X, Y] = p; }
         type = sfMild(Z, T.world.calm, type, X, Y, nag, sfH(cx, cz, q + 180)); if (Z.ag && Z.ag.m.includes(type)) nag++;
         c.s.push({ x: X, z: Y, type, ready: this.rest.get(id) || 0, mob: null, k: id }); } }
+    for (const f of this.fauna(key)) if (MT[f[0]]) c.s.push({ x: f[1], z: f[2], type: f[0], ready: this.rest.get(f[3]) || 0, mob: null, k: f[3], fa: 1 });
     this.cells.set(key, c); return c;
   }
   free(x, z) { for (let k = 0; k < 40 && this.T.blocked(x, z, 0.5); k++) { x += (this.R() - 0.5) * 1.5; z += (this.R() - 0.5) * 1.5; } return [x, z]; }
