@@ -170,7 +170,7 @@ function mimg(k, cls, kind) { const T = MT[k], src = AV(`mobs/${T.spr}/${kind ||
   const tk = src + JSON.stringify(T.tint); if (TC[tk] && TC[tk] !== 1) return `<img class="${cls}" src="${TC[tk]}" alt="" draggable="false">`;
   return `<img class="${cls} cx-tn" data-tk="${esc(k)}|${kind || 'full'}" src="${src}" alt="" loading="lazy" draggable="false" style="visibility:hidden">`; }
 function tintPass(root) { for (const im of root.querySelectorAll('img.cx-tn')) { const [k, kind] = im.dataset.tk.split('|'), T = MT[k], src = im.getAttribute('src'), tk = src + JSON.stringify(T.tint);
-  const go = () => { if (!im.naturalWidth) return; const c = document.createElement('canvas'), w = c.width = im.naturalWidth, h = c.height = im.naturalHeight, x = c.getContext('2d'); x.drawImage(im, 0, 0);
+  const go = () => { if (!im.naturalWidth) return; const c = document.createElement('canvas'), w = c.width = im.naturalWidth, h = c.height = im.naturalHeight, x = c.getContext('2d'); for (let i = 0; i < 5; i++) x.drawImage(im, 0, 0);
     for (const [op, col, al] of T.tint) { x.globalCompositeOperation = op; x.globalAlpha = al; x.fillStyle = col; x.fillRect(0, 0, w, h); } x.globalAlpha = 1; x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0);
     c.toBlob(b => { if (!b) { im.style.visibility = ''; return; } const u = URL.createObjectURL(b); TC[tk] = u; im.classList.remove('cx-tn'); im.removeAttribute('loading'); im.src = u; im.style.visibility = ''; }, 'image/webp', 0.9); };
   im.classList.remove('cx-tn'); if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go, { once: true }); } }

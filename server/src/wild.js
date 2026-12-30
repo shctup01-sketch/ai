@@ -17,6 +17,14 @@ const A = { idle: 0, walk: 1, atk: 2, dead: 3 };
 const AV = { skill: 4, breath: 5, claw: 6, tail: 7 }, DRJ = { fwd: 3.0, sd: 0.45, yaw: 0.45, wash: 3.4, u0: 0.42, u1: 0.84 }, HS = 1.625;
 const sfH = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function sfRich(x, z) { const L = 48, fx = x / L, fz = z / L, i = Math.floor(fx), j = Math.floor(fz), sm = t => t * t * (3 - 2 * t), u = sm(fx - i), v = sm(fz - j), a = sfH(i, j, 7), b = sfH(i + 1, j, 7), c = sfH(i, j + 1, 7), d = sfH(i + 1, j + 1, 7), n = (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; return n < 0.36 ? 0.4 : n < 0.6 ? 1 : n < 0.72 ? 2 : 3; }
+// first attackers: a ground's "ag" { m: the kinds that attack first, o: the calm ones }. None is born near a gate (the world's "calm": [[x, z, r]..]) and only one in every 16 m square (n: how many there are in it already), so
+// that a few come at once, never a pack: a calm kind stands there instead. The page's sfMild has the same sum
+function sfMild(Z, CALM, type, x, z, n, r) { const A = Z.ag; if (!A || !A.m.includes(type) || !n && !(CALM || []).some(p => Math.hypot(p[0] - x, p[1] - z) < p[2])) return type; return A.o[(r * A.o.length) | 0]; }
+// flocks: a ground's "fl" { m: kinds, at: [[x, z]..], l } names the grazing animals that keep together, round the pens and hay nearby (within 30 m) or else round one spot in every l x l metres.
+// Only where one is born moves, never how many there are. Null: it stays where it is. The page's sfFlock has the same sum
+function sfFlock(F, x, z, a, r) { let c = null, b = 30; for (const p of F.at || []) { const d = Math.hypot(p[0] - x, p[1] - z); if (d < b) { b = d; c = p; } }
+  if (!c) { const l = F.l || 44, i = Math.floor(x / l), j = Math.floor(z / l); c = [(i + 0.25 + 0.5 * sfH(i, j, 31)) * l, (j + 0.25 + 0.5 * sfH(i, j, 37)) * l]; }
+  const t = a * 6.283, d = 2 + 5.5 * Math.sqrt(r); return [c[0] + Math.cos(t) * d, c[1] + Math.sin(t) * d]; }
 const dirOf = (dx, dz) => ((Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) % 8) + 8) % 8;
 const dice = (n, s, R) => { let t = 0; for (let i = 0; i < n; i++) t += 1 + Math.floor(R() * s); return t; };
 const chance = v => Math.max(0.05, Math.min(0.95, v));
@@ -54,14 +62,20 @@ class Wild {
     while (q.length) { const c = q.pop(), i = c % N, j = (c / N) | 0; n++; if (n >= 300 || i === 0 || j === 0 || i === N - 1 || j === N - 1) return true;
       for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) { const e = b * N + a; if (ok[e]) continue; ok[e] = 1; if (fr(a, b)) q.push(e); } }
     return false; }
+  // the animals that live beside the monsters of the grounds: world.json "fauna" [[kind, x, z]..], a place for each (tools/world/fauna.py). The page's sfFauna has the same places
+  fauna(key) { if (!this.fa) { this.fa = new Map(); (this.T.world.fauna || []).forEach((f, i) => { const k = Math.floor(f[1] / SF.C) + ',' + Math.floor(f[2] / SF.C); let L = this.fa.get(k); if (!L) this.fa.set(k, L = []); L.push([f[0], f[1], f[2], 'f' + i]); }); } return this.fa.get(key) || []; }
   cell(cx, cz) {
     const key = cx + ',' + cz; let c = this.cells.get(key); if (c) { c.u = this.sn; return c; } const C = SF.C, T = this.T; c = { cx, cz, s: [], u: this.sn };
     if (T.red((cx + 0.5) * C, (cz + 0.5) * C) >= 0) { const rich = sfRich((cx + 0.5) * C, (cz + 0.5) * C);
-      for (let q = 0; q < 20; q++) { const x = (cx + sfH(cx, cz, q * 2 + 1)) * C, z = (cz + sfH(cx, cz, q * 2 + 2)) * C, r = T.red(x, z); if (r < 0 || (r & (x > 6000 ? 1 : 3))) continue;
+      let nag = 0; for (let q = 0; q < 20; q++) { const x = (cx + sfH(cx, cz, q * 2 + 1)) * C, z = (cz + sfH(cx, cz, q * 2 + 2)) * C, r = T.red(x, z); if (r < 0 || (r & (x > 6000 ? 1 : 3))) continue;
         const Z = T.zoneAt(x, z); if (!Z || !Z.m || Z.lk || T.inOld(x, z, -12)) continue;   /* a closed ground has no monsters */
         const want = 2 * C * C / (Z.k === 4 ? 80 : 375) * rich * (Z.mo || 1) / SF.MEAN;   /* mo: a ground that holds more (or fewer) than others. The page's sfCell has the same sum */
         if (q >= Math.floor(want) + (sfH(cx, cz, 99) < want % 1 ? 1 : 0)) continue; if (!this.room(x, z)) continue;
-        const type = Z.m[(sfH(cx, cz, q + 50) * Z.m.length) | 0]; if (!MT[type]) continue; const id = key + ':' + q; c.s.push({ x, z, type, ready: this.rest.get(id) || 0, mob: null, k: id }); } }
+        let type = Z.m[(sfH(cx, cz, q + 50) * Z.m.length) | 0]; if (!MT[type]) continue; const id = key + ':' + q; let X = x, Y = z;
+        if (Z.fl && Z.fl.m.includes(type)) { const p = sfFlock(Z.fl, x, z, sfH(cx, cz, q + 120), sfH(cx, cz, q + 150)), g = T.red(p[0], p[1]); if (g >= 0 && !(g & 3) && T.zoneAt(p[0], p[1]) === Z && this.room(p[0], p[1])) [X, Y] = p; }
+        type = sfMild(Z, T.world.calm, type, X, Y, nag, sfH(cx, cz, q + 180)); if (Z.ag && Z.ag.m.includes(type)) nag++;
+        c.s.push({ x: X, z: Y, type, ready: this.rest.get(id) || 0, mob: null, k: id }); } }
+    for (const f of this.fauna(key)) if (MT[f[0]]) c.s.push({ x: f[1], z: f[2], type: f[0], ready: this.rest.get(f[3]) || 0, mob: null, k: f[3], fa: 1 });
     this.cells.set(key, c); return c;
   }
   free(x, z) { for (let k = 0; k < 40 && this.T.blocked(x, z, 0.5); k++) { x += (this.R() - 0.5) * 1.5; z += (this.R() - 0.5) * 1.5; } return [x, z]; }

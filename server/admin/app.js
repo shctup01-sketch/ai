@@ -50,7 +50,7 @@ function tabs() { $('tabs').innerHTML = TABS.map(([k, n, l]) => { const s = l &&
 const cur = () => { const k = location.hash.slice(1); return TABS.some(t => t[0] === k) ? k : 'home'; };
 function mark() { const k = cur(); document.querySelectorAll('#tabs a').forEach(a => a.dataset.k === k ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); const c = document.querySelector('#tabs a[aria-current]'); if (c) $('tabs').scrollLeft = c.offsetLeft - 16; }
 function show() { const k = cur(); for (const [t] of TABS) $(t).hidden = t !== k; mark(); $('pend').hidden = k !== 'drop' || !changes().length; load(k); }
-addEventListener('hashchange', () => { show(); scrollTo(0, 0); });
+addEventListener('hashchange', () => { if (me && me.hold) return; show(); scrollTo(0, 0); });
 const LOAD = { home, drop, boss, skill, econ, people, watch, pay, access, invite, trial };
 async function load(k) { try { await LOAD[k](); } catch (e) { if (e.message !== 'login') toast(say(e.message)); } }
 
@@ -199,7 +199,7 @@ $('skills').addEventListener('click', e => { const d = e.target.dataset.do, card
     async () => { await api('POST', d === 'reset' ? 'skills/reset' : 'skills/set', Object.assign({ key: k }, v)); delete skEd[k]; toast('바꿨어요.'); await skill(); }); });
 
 /* ---- 결제·설정 + 작업 기록 */
-const ACT = { 'server.reset': '시험 자료 초기화', 'trial.set': '시험 운영 설정 바꿈', 'account.delete': '게임 계정 지움', 'account.leave': '이용자 탈퇴', 'hero3d.put': '3D 캐릭터 파일 올림', 'hero3d.clear': '3D 캐릭터 파일 내림', 'account.password': '게임 계정 비밀번호 바꿈', login: '들어옴', 'login.fail': '로그인 실패', logout: '나감', 'admin.create': '관리자 추가', 'skill.set': '스킬 설정 바꿈', 'drop.schedule': '드랍 조정 예약', 'drop.apply': '드랍 조정 적용', 'drop.end': '드랍 조정 끝남', 'drop.revert': '드랍 조정 되돌림', 'event.schedule': '이벤트 예약', 'event.apply': '이벤트 시작', 'event.end': '이벤트 끝남', 'event.off': '이벤트 끔', 'alert.state': '이상 징후 처리', 'totp.enroll': '휴대폰 인증 연결', 'otp.off': '휴대폰 인증 끔', 'otp.on': '휴대폰 인증 켬', 'totp.reset': '휴대폰 인증 다시 연결하게 함', 'admin.delete': '관리자 삭제', 'admin.logout_all': '모든 기기에서 로그아웃', 'admin.password': '비밀번호 바꿈', 'admin.password.fail': '비밀번호 바꾸기 실패', 'alert.memo': '이상 징후 메모 고침', 'alert.reopen': '이상 징후 다시 열림' };
+const ACT = { 'copy.hold': '사본이 없어 게임을 열지 않음', 'copy.fail': '사본 만들기 실패', 'copy.open': '사본을 만들고 게임을 엶', 'server.reset': '시험 자료 초기화', 'trial.set': '시험 운영 설정 바꿈', 'account.delete': '게임 계정 지움', 'account.leave': '이용자 탈퇴', 'hero3d.put': '3D 캐릭터 파일 올림', 'hero3d.clear': '3D 캐릭터 파일 내림', 'account.password': '게임 계정 비밀번호 바꿈', login: '들어옴', 'login.fail': '로그인 실패', logout: '나감', 'admin.create': '관리자 추가', 'skill.set': '스킬 설정 바꿈', 'drop.schedule': '드랍 조정 예약', 'drop.apply': '드랍 조정 적용', 'drop.end': '드랍 조정 끝남', 'drop.revert': '드랍 조정 되돌림', 'event.schedule': '이벤트 예약', 'event.apply': '이벤트 시작', 'event.end': '이벤트 끝남', 'event.off': '이벤트 끔', 'alert.state': '이상 징후 처리', 'totp.enroll': '휴대폰 인증 연결', 'otp.off': '휴대폰 인증 끔', 'otp.on': '휴대폰 인증 켬', 'totp.reset': '휴대폰 인증 다시 연결하게 함', 'admin.delete': '관리자 삭제', 'admin.logout_all': '모든 기기에서 로그아웃', 'admin.password': '비밀번호 바꿈', 'admin.password.fail': '비밀번호 바꾸기 실패', 'alert.memo': '이상 징후 메모 고침', 'alert.reopen': '이상 징후 다시 열림' };
 async function pay() {
   const [S, A] = await Promise.all([api('GET', 'settings'), api('GET', 'audit')]), bad = S.rows.filter(r => r.bad);
   $('setwarn').innerHTML = bad.map(r => `<div class="alert r"><h3>${esc(r.name)}: ${esc(r.v)}</h3><p>${esc(r.why)}</p></div>`).join('');
@@ -276,11 +276,19 @@ function stack() { for (const c of document.querySelectorAll('.stack td:not([dat
 $('no').addEventListener('click', () => $('dlg').close());
 $('yes').addEventListener('click', async () => { const fn = dlgDo; dlgDo = null; $('dlg').close(); if (!fn) return; try { await fn(); } catch (e) { if (e.message !== 'login') toast(say(e.message)); } });
 
+/* the game is not open yet: there is no copy of the saves (server/src/hold.js). Only this is shown, until it is */
+async function hold(H) { H = H || await api('GET', 'hold'); $('holdi').innerHTML = `<div class="alert r"><h3>사본을 만들지 못했어요</h3><p>${esc(H.why)}</p></div><p>마지막으로 해 본 때: ${when(H.t)} · 저장된 캐릭터 ${num(H.chars)}명</p>`;
+  $('holdn').textContent = `스스로도 5분마다 다시 해 봐요. 다음은 ${hm(H.next)}쯤이에요. 사본이 만들어지면 서버를 다시 켜지 않아도 바로 열려요. 여기서 들어오고 나간 기록은 게임이 열릴 때 저장돼요.`; }
+$('holdgo').addEventListener('click', async () => { const b = $('holdgo'); b.disabled = true; try { const r = await api('POST', 'hold/retry', {}); toast(r.ok ? '사본을 만들었어요. 이제 게임에 들어올 수 있어요.' : '아직 만들지 못했어요.'); if (r.ok) await start(); else await hold(r); } catch (e) { if (e.message === 'not_found') await start(); else if (e.message !== 'login') toast(say(e.message)); } b.disabled = false; });
+
 async function start() {
   try { me = await api('GET', 'me'); } catch (e) { return; }
+  $('tabs').hidden = !!me.hold; $('hold').hidden = !me.hold;
+  if (me.hold) { $('login').hidden = true; $('app').hidden = false; $('who').textContent = `${me.id} · ${ROLE[me.role] || me.role}`; for (const [t] of TABS) $(t).hidden = true; $('holdgo').hidden = me.role === 'viewer'; try { await hold(); } catch (e) { }
+    clearInterval(timer); timer = setInterval(async () => { if (document.hidden || $('holdgo').disabled) return; try { const m = await api('GET', 'me'); if (m.hold) await hold(); else await start(); } catch (e) { } }, 15000); return; }
   $('login').hidden = true; $('app').hidden = false; document.body.classList.toggle('view', me.role !== 'owner'); $('who').textContent = `${me.id} · ${ROLE[me.role] || me.role}`;
   tabs(); if (cur() !== 'home') { try { await home(); } catch (e) { } } show();
-  clearInterval(timer); timer = setInterval(() => { if (document.hidden || $('dlg').open) return; const k = cur(); if (k === 'drop' && changes().length) return; if (k === 'watch' && document.activeElement && document.activeElement.tagName === 'TEXTAREA') return; if (k === 'access' || k === 'trial') return; if (k === 'skill' && Object.keys(skEd).length) return; load(k); if (k !== 'home') home().catch(() => { }); }, 60000);
+  clearInterval(timer); timer = setInterval(async () => { if (document.hidden) return; try { if ((await api('GET', 'me')).hold) { if ($('dlg').open) $('dlg').close(); return start(); } } catch (e) { if (e.message === 'login') return; } if ($('dlg').open) return; const k = cur(); if (k === 'drop' && changes().length) return; if (k === 'watch' && document.activeElement && document.activeElement.tagName === 'TEXTAREA') return; if (k === 'access' || k === 'trial') return; if (k === 'skill' && Object.keys(skEd).length) return; load(k); if (k !== 'home') home().catch(() => { }); }, 60000);
 }
 start();
 })();

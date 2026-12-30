@@ -90,8 +90,13 @@ def plan(C, w, h, at, T=512):
     if C.get('길'):                          # trodden unevenly: here wide and bare, there narrow with the grass coming back over it
         F_ = 4 + 9 * N(26, 10, 2); wide = 0.35 + 1.05 * S(0.30, 0.68, N(24, 16, 2)); worn = 1.5 * S(0.48, 0.68, N(19, 17, 2)); e2 = N(7, 18, 2) - 0.5
         for o in C['길']: hw = o.get('폭', 4) / 2; f = o['번짐'] * (0.6 + 0.8 * N(26, 10, 2)) if '번짐' in o else F_; d = dist(h, w, at, o['점'], far=hw * 1.5 + 20) + sum((hw * 1.4 + 14) * S(8, 0, np.hypot(np.mgrid[0:h, 0:w][1] + at[0] - p[0], np.mgrid[0:h, 0:w][0] + at[1] - p[1])) for p, e in zip((o['점'][0], o['점'][-1]), o.get('끝', (0, 0))) if e and hit({'x': p[0], 'z': p[1]}, 10)); v = np.maximum(v, o.get('닳음', 3.3) - worn - 4.1 * S(hw * wide, hw * wide + f, d + 2.4 * r + 3 * e2))
-    lum = 1 + C.get('빛깔', 1) * (0.30 * (N(85, 11, 2) - 0.5) + 0.16 * (N(42, 12, 2) - 0.5) + C.get('잔 얼룩', 0) * (N(15, 21, 2) - 0.5)); lum = lum * (1 - 0.24 * wet); warm = 0.10 * C.get('빛깔', 1) * (N(70, 13, 2) - 0.5 + 0.8 * bool(C.get('잔 얼룩')) * (N(23, 22, 2) - 0.5))
-    return slow(np.clip(v, -0.6, 3.4), sd, at)[e:-e, e:-e], np.dstack([lum * (1 + warm), lum, lum * (1 - warm)])[e:-e, e:-e]
+    lum = 1 + C.get('빛깔', 1) * (0.30 * (N(85, 11, 2) - 0.5) + 0.16 * (N(42, 12, 2) - 0.5) + C.get('잔 얼룩', 0) * (N(15, 21, 2) - 0.5)); sun = 0.0
+    if '큰 얼룩' in C:                       # sunlit rises, dry and yellow, and shaded hollows, dark and green, a part of a screen across; quieter where the place picture says so (the village, the sand)
+        E_ = C['큰 얼룩']; m1, m2 = E_['크기']; far = (lambda q: (q if isinstance(q, Cut) else Cut(q, 0, 0)).pad(h, w, e))(C['지형 그림']['얼룩 자리']) if '얼룩 자리' in C.get('지형 그림', {}) else 1.0
+        sun = E_['세기'] * far * (S(0.34, 0.66, 0.7 * N(m1, 31, 2) + 0.3 * N(m2, 32, 2)) - 0.5); lum = 1 + 0.07 * far + C.get('빛깔', 1) * ((0.30 - 0.18 * far) * (N(85, 11, 2) - 0.5) + 0.12 * (N(42, 12, 2) - 0.5) + 0.36 * (N(15, 21, 2) - 0.5)) + sun
+        lo = 0.88; lum = np.where(lum < lo + 0.12, lo + 0.12 * np.exp(np.minimum(0, lum - lo - 0.12) / 0.12), lum)      # never down to black
+    lum = lum * (1 - 0.24 * wet); warm = 0.10 * C.get('빛깔', 1) * (N(70, 13, 2) - 0.5 + 0.8 * bool(C.get('잔 얼룩')) * (N(23, 22, 2) - 0.5))
+    return slow(np.clip(v, -0.6, 3.4), sd, at)[e:-e, e:-e], np.dstack([lum * (1 + warm) * (1 + 0.2 * sun), lum, lum * (1 - warm) * (1 - 0.24 * np.maximum(sun, 0) - 0.06 * np.maximum(-np.asarray(sun), 0))])[e:-e, e:-e]
 
 
 def chain(v, n):                             # the amounts of the 2nd, 3rd and 4th floor, laid from the most worn (the bottom) to the greenest

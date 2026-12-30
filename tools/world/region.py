@@ -47,6 +47,32 @@ def prune(W, kept, to_):
     save(f'{W}/props.json', J); print(f'종류 {len(N)} -> {len(keep)}, 그림 쪽 {len(pages)}')
 
 
+def deep(W, blocks, far=1.5, faint=0.2):
+    """water farther than far metres in from its visible edge is shut: at the edge the feet get wet, beyond it one would stand on the water"""
+    B = [tuple(map(int, k.split('_'))) for k in blocks]; i0, j0 = min(i for i, _ in B), min(j for _, j in B); H, L = (max(j for _, j in B) - j0 + 1) * 512, (max(i for i, _ in B) - i0 + 1) * 512; D = np.zeros((H, L), np.float32); n = 0
+    for q in load(f'{W}/world.json')['water']['blk'].values():
+        for e in q:
+            x, z, w, h = e[1:5]
+            if (x // 256, z // 256) not in B: continue
+            a = np.asarray(Image.open(f'{W}/{e[5]}').convert('RGBA').getchannel('A').resize((w * 2, h * 2), Image.BILINEAR), np.float32) / 255; s = np.s_[(z - j0 * 256) * 2:(z - j0 * 256 + h) * 2, (x - i0 * 256) * 2:(x - i0 * 256 + w) * 2]; D[s] = np.maximum(D[s], a[:D[s].shape[0], :D[s].shape[1]])
+    D = D > faint
+    for _ in range(round(far * 2)): P = np.pad(D, 1); D = P[1:-1, 1:-1] & P[2:, 1:-1] & P[:-2, 1:-1] & P[1:-1, 2:] & P[1:-1, :-2]
+    for i, j in B:
+        a = np.array(Image.open(f'{W}/d_{i}_{j}.png')); m = D[(j - j0) * 512:(j - j0 + 1) * 512, (i - i0) * 512:(i - i0 + 1) * 512] & ((a[..., 0] & 1) == 0)
+        if m.any(): a[..., 0][m] |= 1; a[..., 2][m] = 7; Image.fromarray(a).save(f'{W}/d_{i}_{j}.png', optimize=True); n += int(m.sum())
+    print(f'깊은 물 위를 막음: {n / 4:.0f} m2')
+
+
+def named(W):
+    """every picture the world itself names must lie beside it: the list of those that do not"""
+    J, WJ = load(f'{W}/props.json'), load(f'{W}/world.json'); L = {f'p{i}.webp' for i in range(J['pages'])} | {f'd_{k}.png' for k in WJ['blocks']} | {f'{a}_{t[0]}_{t[1]}.webp' for a in 'k' for t in ((WJ.get('mkt') or {}).get('gt') or {}).get('t', [])}
+    def walk(o):
+        if isinstance(o, dict): [walk(v) for v in o.values()]
+        elif isinstance(o, list): [walk(v) for v in o]
+        elif isinstance(o, str) and re.search(r'\.(webp|png|bin)$', o) and '/' not in o: L.add(o)
+    walk(WJ); walk(J); return sorted(f for f in L if not os.path.exists(f'{W}/{f}'))
+
+
 def close(W, blocks, home):
     """ground nobody can walk to (a clearing inside the closed wood, the far bank of a river) is closed: a monster or a teleport must not land there"""
     B = [tuple(map(int, k.split('_'))) for k in blocks]; i0, j0 = min(i for i, _ in B), min(j for _, j in B); D = np.ones(((max(j for _, j in B) - j0 + 1) * 512, (max(i for i, _ in B) - i0 + 1) * 512), bool); A = {}
@@ -94,18 +120,58 @@ def solid(W, blocks):
     print(f'물건 속인데 열려 있던 칸을 막음: {n}칸')
 
 
+def temper(WJ, I, at):
+    """who attacks first in each ground, by the game's own table ("ag": wild.js sfMild), and the round by each gate where none of them is born ("calm")"""
+    MT = load(f'{HERE}/../../server/shared/gamedata.json')['MT']; g = I.get('문 둘레 쉬는 땅') or {}; WJ['calm'] = [[*at(p), g['반지름']] for p in g.get('문', [])]
+    for z in WJ['zones']:
+        z.pop('ag', None); k = sorted(set(z.get('m') or [])) if z['k'] == 0 else []; m = [q for q in k if MT[q]['aggro']]
+        if m and len(m) < len(k): z['ag'] = {'m': m, 'o': [q for q in k if q not in m]}
+
+
+def signs(W, I, blocks):
+    """the signposts that name a stronger ground: each by the post that stands nearest to the place told"""
+    N = list(load(f'{W}/props.json')['props']); L = [(i * 256 + a / 16, j * 256 + b / 16) for i, j in (map(int, k.split('_')) for k in blocks) if os.path.exists(f'{W}/o_{i}_{j}.bin') for q, a, b in np.fromfile(f'{W}/o_{i}_{j}.bin', '<i2').reshape(-1, 3) if re.match(r'fd_test_signpost', N[q])]; out = []
+    for n, x, z in I.get('경고 표지', []):
+        p = min(L, key=lambda q: math.hypot(q[0] - x, q[1] - z)); assert math.hypot(p[0] - x, p[1] - z) < 24, f'{n}: 표지가 서지 않았습니다 {p}'; out.append({'n': n, 'p': [round(p[0], 2), round(p[1], 2)]})
+    return out
+
+
+def take(W, I, blocks):
+    """what stands where the check of the map found a gap too narrow in the finished land goes without building it again ("빼기": x, z, how its name begins). The cells it shut are opened by the sweep that follows"""
+    N = list(load(f'{W}/props.json')['props']); n = 0
+    for x, z, k in I.get('빼기', []):
+        b = f'{math.floor(x / 256)}_{math.floor(z / 256)}'; f = f'{W}/o_{b}.bin'; O = np.fromfile(f, '<i2').reshape(-1, 3); i, j = map(int, b.split('_')); L = [(math.hypot(i * 256 + a / 16 - x, j * 256 + c / 16 - z), q) for q, (m, a, c) in enumerate(O) if N[m].startswith(k)]
+        if L and min(L)[0] < 0.6: np.delete(O, min(L)[1], 0).astype('<i2').tofile(f); n += 1
+        else: print('빼기: 이미 없음', x, z, k)
+    print(f'좁은 틈 때문에 뺀 물건 {n}개')
+
+
 def orphans(W):
     """files nothing in the world names any more"""
+    gt = {f'k_{t[0]}_{t[1]}.webp' for t in ((load(f'{W}/world.json').get('mkt') or {}).get('gt') or {}).get('t', [])}      # the floor of the market, laid by the page itself
     J = open(f'{W}/props.json', encoding='utf8').read(); T = open(f'{W}/world.json', encoding='utf8').read(); B = set(load(f'{W}/world.json')['blocks']); out = []
     for f in sorted(os.listdir(W)):
         m = re.match(r'(?:[a-z]+)_(-?\d+_-?\d+)(?:_\w+)?\.(?:webp|png|bin)$', f)
-        if f in ('props.json', 'world.json', 'map.webp') or re.match(r'p\d+\.webp$', f) or f.startswith('m_') or f'"{f}"' in J or f'"{f}"' in T or f'"{f.rsplit(".", 1)[0]}"' in T: continue
+        if f in ('props.json', 'world.json', 'map.webp') or f in gt or re.match(r'p\d+\.webp$', f) or f.startswith('m_') or f'"{f}"' in J or f'"{f}"' in T or f'"{f.rsplit(".", 1)[0]}"' in T: continue
         if m and m[1] in B and not f.startswith('q_'): continue
         out.append(f)
     return out
 
 
+def lists(W):
+    """only what island.json says of the grounds: who lives there, the levels, the first attackers, the signs, the light of the market. No picture and no cell is touched"""
+    I = load(f'{HERE}/island/island.json'); WJ = load(f'{W}/world.json'); H = load(island.PLAN); t = next(q for q in WJ['towns'] if q['n'] == H['이름']); c = t['p']; G = {g['이름']: g for g in I['사냥터']}
+    island.check(I, WJ); WJ['zones'] = [island.ground(G[z['n']], z.get('light'), z.get('c')) if z['n'] in G and z['k'] == 0 else z for z in WJ['zones']]
+    finish(W, WJ, I, lambda p: [round(c[0] + p[0], 2), round(c[1] + p[1], 2)], list(WJ['blocks'])); save(f'{W}/world.json', WJ); print('사는 몬스터', len({m for z in WJ['zones'] for m in z.get('m') or []}), '가지, 표지', len(WJ['signs']))
+
+
+def finish(W, WJ, I, at, blocks):
+    for z in WJ['zones']: z.update({k: v for k, v in I.get('시장 빛', {}).items() if z['n'] == WJ['mkt']['n']})
+    [WJ['mt'][m].update(tint=v) for m, v in I.get('몬스터 빛깔', {}).items()]; temper(WJ, I, at); WJ['signs'] = signs(W, I, blocks)
+
+
 def main():
+    if '--목록만' in sys.argv: return lists(os.path.abspath(sys.argv[1]))
     W, S, work, M = os.path.abspath(sys.argv[1]), arg('--땅'), arg('--일'), arg('--장터'); T = os.path.abspath(work) + '/지역'; shutil.rmtree(T, ignore_errors=True); shutil.copytree(S, T); H = load(island.PLAN); I = load(f'{HERE}/island/island.json')
     for f in os.listdir(M):
         if f not in ('props.json', 'world.json') and (not os.path.exists(f'{T}/{f}') or re.match(r'[od]_4[89]_4[89]\.', f)): shutil.copy(f'{M}/{f}', T)
@@ -113,10 +179,12 @@ def main():
     mk = WJ['mkt']; own = {f'{i}_{j}' for i in range(mk['x0'] // 256, (mk['x0'] + mk['w']) // 256) for j in range(mk['z0'] // 256, (mk['z0'] + mk['w']) // 256)}
     new = [k for k, v in WJ['blocks'].items() if len(v) > 2 and v[2].get('gr') == 'island']; WJ['blocks'] = {k: v for k, v in WJ['blocks'].items() if k in own or k in new}
     for k in ('was', 'old', 'spawn', 'entrances'): WJ.pop(k, None)
+    WJ['water']['blk'] = {k: v for k, v in WJ['water']['blk'].items() if k in WJ['blocks']}
     t.pop('old', None); t.update(scare=[[*at(p[:2]), 'abc'['가나다'.index(p[2])]] for p in V['허수아비']], duel=[at(p) for p in V['대련장']])
     WJ.update(mapv=1, bosses=[], region=I['여는 땅']['지역'][0])
-    live = {m for z in WJ['zones'] for m in z.get('m') or []}; print('사는 몬스터', len(live), '가지'); save(f'{T}/world.json', WJ)
-    q = [tuple(map(int, k.split('_'))) for k in new]; mid = [128 * (min(v) + max(v) + 1) for v in zip(*q)]; village.sweep(T, mid, 128 * max(max(v) - min(v) + 1 for v in zip(*q)) + 16); solid(T, list(WJ['blocks'])); close(T, new, t.get('s') or t.get('a') or c); prune(T, arg('--쪽'), T + ' 쪽'); repack.repack(T, 0, list(WJ['blocks']), T + ' 쪽'); gone = orphans(T); [os.remove(f'{T}/{f}') for f in gone]; print('쓰지 않아 뺀 파일', len(gone), gone[:6])
+    finish(T, WJ, I, at, new); live = {m for z in WJ['zones'] for m in z.get('m') or []}; print('사는 몬스터', len(live), '가지'); save(f'{T}/world.json', WJ)
+    q = [tuple(map(int, k.split('_'))) for k in new]; mid = [128 * (min(v) + max(v) + 1) for v in zip(*q)]; take(T, I, new); village.sweep(T, mid, 128 * max(max(v) - min(v) + 1 for v in zip(*q)) + 16); solid(T, list(WJ['blocks'])); deep(T, new); close(T, new, t.get('s') or t.get('a') or c); prune(T, arg('--쪽'), T + ' 쪽'); repack.repack(T, 0, list(WJ['blocks']), T + ' 쪽'); gone = orphans(T); [os.remove(f'{T}/{f}') for f in gone]; print('쓰지 않아 뺀 파일', len(gone), gone[:6])
+    miss = named(T); assert not miss, f'없는 그림을 가리킵니다: {miss[:9]}'
     os.makedirs(W, exist_ok=True); keep = set(os.listdir(T)); old = [f for f in os.listdir(W) if f not in keep]
     for f in old: os.remove(f'{W}/{f}')
     for f in keep: shutil.copy(f'{T}/{f}', W)

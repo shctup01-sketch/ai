@@ -7,6 +7,7 @@ const { Db } = require('./db');
 const { Api } = require('./api');
 const { Live } = require('./live');
 const MapCopy = require('./mapcopy');
+const { Hold } = require('./hold');
 const { Tickets } = require('./tickets');
 const { Admin } = require('./admin');
 const { Stats } = require('./stats');
@@ -18,14 +19,14 @@ const { Trial } = require('./trial');
 const path = require('path');
 
 async function main() {
-  const db = new Db(process.env.DB_FILE || path.join(cfg.DATA_DIR, 'draen.db'));
-  const copied = MapCopy.run(db, MapCopy.mapOf());   /* first of all: a copy of the saves, once for each new map */
-  const gw = new Gateway({ cfg });
+  const file = process.env.DB_FILE || path.join(cfg.DATA_DIR, 'draen.db'), gw = new Gateway({ cfg }); let stopping = false, shut = () => {};
+  const open = async (copied, hold) => {
+  let db; try { db = new Db(file); MapCopy.note(db, copied); if (hold) hold.carry(db); } catch (e) { if (db) db.close(); if (copied && copied.n && copied.file) e.hold = 1; throw e; }
   gw.live = new Live({ cfg, db, tickets: cfg.WILD === '0' ? null : new Tickets() });
   const stats = new Stats({ db }); gw.live.rec = stats; stats.census = () => gw.live.census();
   /* the settings file may hold the control room's first password: say so when others on the machine can read it */
   try { const st = require('fs').statSync('/etc/draen.env'); if (st.mode & 0o077) console.warn('[admin] /etc/draen.env can be read by other users of this machine. Run: sudo chown root:root /etc/draen.env && sudo chmod 600 /etc/draen.env'); } catch (e) { }
-  gw.admin = new Admin({ cfg, db, ipOf: req => gw.ipOf(req, true) }); if (gw.admin.boot) await gw.admin.boot;
+  gw.admin = new Admin({ cfg, db, ipOf: req => gw.ipOf(req, true) }); if (hold) hold.hand(gw.admin); if (gw.admin.boot) await gw.admin.boot;
   const tune = new Tune({ db, audit: (...x) => gw.admin.audit(...x) });
   const skc = new SkillCfg({ db, audit: (...x) => gw.admin.audit(...x) });
   gw.api = new Api({ cfg, db, ipOf: req => gw.ipOf(req), live: gw.live, stats, tune, skc });
@@ -38,19 +39,23 @@ async function main() {
   const trial = gw.api.trial = new Trial({ db, admin: gw.admin, live: gw.live, stats, invite: gw.api.invite });
   const control = new Control({ cfg, db, admin: gw.admin, stats, tune, skc, weekly: gw.api.weekly, live: gw.live, trial }); control.mapcopy = copied;
   const ctlT = setInterval(() => { try { control.tick(); } catch (e) { console.error('[control]', e); } try { trial.tick(); } catch (e) { console.error('[trial]', e); } }, 60e3); ctlT.unref();
+  gw.hold = null; shut = () => { gw.api.close(); stats.close(); db.close(); };
+  /* the ground of the whole world, a block at a time between the ticks, so that nobody walks onto one that has to be read first */
+  if (gw.live.terrain) { const T = gw.live.terrain, w = () => { if (!stopping && T.warm()) setTimeout(w, 10).unref(); }; setTimeout(w, 10).unref(); }
+  };
+
+  const copied = MapCopy.make(file, MapCopy.mapOf());   /* first of all: a copy of the saves, once for each new map. Without it the game stays shut (hold.js) */
+  let ok = !copied || copied.ok; if (ok) try { await open(copied); } catch (e) { if (!e.hold) throw e; ok = 0; copied.err = MapCopy.say(e); console.error('[mapcopy]', e.message); }
+  if (!ok) { new Hold({ cfg, gw, file, copy: copied, open }); console.error('[hold] the game stays shut until the copy of the saves is made'); }
   gw.startHeartbeat();
   await gw.listen();
   console.log(`[draen] listening on ${cfg.HOST}:${cfg.PORT} (ws path /live), data ${cfg.DATA_DIR}`);
 
-  /* the ground of the whole world, a block at a time between the ticks, so that nobody walks onto one that has to be read first */
-  if (gw.live.terrain) { const T = gw.live.terrain, w = () => { if (!stopping && T.warm()) setTimeout(w, 10).unref(); }; setTimeout(w, 10).unref(); }
-
-  let stopping = false;
   const stop = async sig => {
     if (stopping) return; stopping = true;
     console.log(`[draen] ${sig}: saving and shutting down`);
     await gw.close().catch(() => {});
-    gw.api.close(); stats.close(); db.close();
+    if (gw.hold) gw.hold.stop(); shut();
     process.exit(0);
   };
   process.on('SIGTERM', () => stop('SIGTERM'));

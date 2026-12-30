@@ -31,6 +31,7 @@ function run(dir, opt = {}) {
     const v = GR.invisible(w, b, wk, things, inside, area); for (const k of ['wall', 'gap', 'black', 'edge']) list.push(...v[k]); add(tot.blocked, v.sum); add(tot.small, v.small); add(tot.far, v.far);
     let spots = 0; for (let v2 = 0; v2 < wk.V.length; v2++) if (wk.V[v2] === 2) spots++;
     const po = GR.pockets(whole, wkw, inside, dark); if (dark) for (const q of po.list) q.dark = 1; list.push(...po.list.map(q => ({ ...q, cells: q.cells.map(c => whole.pos(c)) , abs: 1 }))); add(tot.reach, { spots, unreached: po.list.reduce((s, q) => s + q.n, 0) + po.smallN, pockets: po.list.length, small: po.small, smallSpots: po.smallN, hidden: po.hidden });
+    if (kind !== 'dungeon' && w.W.region) list.push(...cutLand(w, whole, wkw, inside));
     for (const q of list) if (q.cells && !q.abs) { q.cells = q.cells.map(c => b.pos(c)); q.abs = 1; }
     parts.push({ kind, blocks: p.length, entrances: wkw.ins.map(s => s.n) });
   }
@@ -39,12 +40,20 @@ function run(dir, opt = {}) {
   const fields = density(w, sel);
   return { w, sel, ring, list, tot, ov, parts, warn, guess, fields, ms: Date.now() - T0 };
 }
+// 걸어서 설 수 있는 자리의 한 화면(가로 48 m, 세로 56 m) 안에 땅 조각이 없으면, 땅이 칼로 자른 듯 끝나 보인다. 블록마다 하나씩 적는다.
+// 땅이 바다와 숲으로 끝나게 지은 세상(world.json 의 region)에서만 잰다
+const VIEW = [24, 28];
+function cutLand(w, whole, wk, inside) { const has = (x, z) => !!w.W.blocks[Math.floor(x / B) + '_' + Math.floor(z / B)], L = {}, [vx, vz] = VIEW;
+  for (let c = 0; c < whole.W * whole.H; c++) { const [x, z] = whole.pos(c), u = x - Math.floor(x / B) * B, v = z - Math.floor(z / B) * B; if (u >= vx && u <= B - vx && v >= vz && v <= B - vz) continue;
+    if (has(x - vx, z - vz) && has(x + vx, z - vz) && has(x - vx, z + vz) && has(x + vx, z + vz) || !inside(x, z) || !wk.reached(c)) continue;
+    const k = Math.floor(x / B) + '_' + Math.floor(z / B), q = L[k] || (L[k] = { kind: 'cut', x, z, n: 0, cells: [], abs: 1 }); q.n++; if (q.cells.length < 400) q.cells.push([x, z]); }
+  return Object.values(L).map(q => ({ ...q, m2: q.n / 4, why: `여기 서면 화면 안에서 땅이 잘려 보인다 (${q.n / 4} m2)` })); }
 // 넓은 땅에서 걸어 본 결과를 작은 판으로 옮긴다
 function cut(w, B0, k0, b) { const W = b.W + 1, H = b.H + 1, V = new Uint8Array(W * H), di = (b.x0 - B0.x0) * 2, dj = (b.z0 - B0.z0) * 2; for (let j = 0; j < H; j++) { const o = (j + dj) * k0.W + di; V.set(k0.V.subarray(o, o + W), j * W); } return { ...k0, V, W, H, reached(c) { const v = ((c / b.W) | 0) * W + c % b.W; return V[v] === 2 || V[v + 1] === 2 || V[v + W] === 2 || V[v + W + 1] === 2; } }; }
 
 // 이름, 꼭 고칠 것인가, 나쁜 정도
 const KIND = {
-  overlap: ['겹침: 파고듦', 1, q => q.area * (0.5 + q.ratio)], walkthrough: ['보이는데 지나가짐', 1, q => q.reach / 4 + q.n / 40], wall: ['안 보이는데 막힘', 1, q => q.m2], pocket: ['걸어서 못 가는 빈 땅', 1, q => q.m2 / 4], arrival: ['입구가 막힘', 1, () => 1e6], data: ['자료가 깨짐', 1, () => 1e6],
+  overlap: ['겹침: 파고듦', 1, q => q.area * (0.5 + q.ratio)], walkthrough: ['보이는데 지나가짐', 1, q => q.reach / 4 + q.n / 40], wall: ['안 보이는데 막힘', 1, q => q.m2], pocket: ['걸어서 못 가는 빈 땅', 1, q => q.m2 / 4], arrival: ['입구가 막힘', 1, () => 1e6], cut: ['땅이 잘려 보임', 1, q => q.m2], data: ['자료가 깨짐', 1, () => 1e6],
   thick: ['막힌 숲 속에서 나무와 덤불이 겹침', 0, q => q.area * (0.5 + q.ratio)],
   graze: ['물건 가장자리 칸이 열림 (들어갈 수는 없음)', 0, q => q.n], set: ['던전 묶음 안에서 파고듦', 0, q => q.area * (0.5 + q.ratio)], lean: ['바위끼리 기댐', 0, q => q.area], walkmaybe: ['지나가질지도 (발자리가 정확하지 않은 물건)', 0, q => q.reach / 4], gap: ['물건 사이 틈이 막힘', 0, q => q.m2], edge: ['산 가장자리가 티 안 남', 0, q => q.m2], black: ['검은 바닥을 걸음', 0, q => q.m2],
 };
@@ -73,7 +82,7 @@ function fieldFiles(out, L) { const e = s => '"' + String(s).replace(/"/g, '""')
   save('field_spots.csv', [['사냥터', '종류', 'x', 'z', '크기'], ...L.flatMap(f => [...f.spots.gaps.map(g => [e(f.name), g.wall ? '좁은 틈 (가장자리와)' : '좁은 틈', n(g.x, 2), n(g.z, 2), n(g.m, 2) + ' m']), ...f.spots.pockets.map(p => [e(f.name), '막다른 주머니', n(p.x, 2), n(p.z, 2), n(p.m2, 2) + ' m2'])])]); }
 function text(o) { const n = v => (v || 0).toLocaleString('en-US'), c = o.collision; return [`맵 검사 결과  블록 ${o.blocks}개, ${o.seconds.toFixed(1)}초`, '',
   `[꼭 고칠 것] 모두 ${n(o.fail)}곳`, `  겹침 (파고듦)          ${n(o.overlap.bad)}쌍  (단단한 물건 ${n(o.overlap.solids)}개, 발자리가 확실한 것 ${n(o.overlap.sure)}쌍)`, ...Object.entries(o.overlap.why).sort((a, b) => b[1] - a[1]).map(([k, v]) => `      ${k}: ${n(v)}`),
-  `  보이는데 지나가짐       ${n(o.counts.walkthrough)}개 물건  (칸 ${n(c.cellsOpen)} / 살핀 칸 ${n(c.cellsChecked)}, 사람이 실제로 들어가는 칸 ${n(c.cellsOpenReached)})`, `  안 보이는데 막힘        ${n(o.counts.wall)}곳  (칸 ${n(c.invisibleCells)}, 그보다 작은 것 ${n((c.smallPieces.wall || [0])[0])}곳)`, `  걸어서 못 가는 빈 땅    ${n(o.counts.pocket)}곳  (${n(o.reach.unreached / 4)} m2, 그보다 작은 것 ${n(o.reach.small)}곳)`, `  입구가 막힘            ${n(o.counts.arrival)}곳`, ...(o.counts.data ? [`  깨진 자료              ${n(o.counts.data)}개`] : []), '',
+  `  보이는데 지나가짐       ${n(o.counts.walkthrough)}개 물건  (칸 ${n(c.cellsOpen)} / 살핀 칸 ${n(c.cellsChecked)}, 사람이 실제로 들어가는 칸 ${n(c.cellsOpenReached)})`, `  안 보이는데 막힘        ${n(o.counts.wall)}곳  (칸 ${n(c.invisibleCells)}, 그보다 작은 것 ${n((c.smallPieces.wall || [0])[0])}곳)`, `  걸어서 못 가는 빈 땅    ${n(o.counts.pocket)}곳  (${n(o.reach.unreached / 4)} m2, 그보다 작은 것 ${n(o.reach.small)}곳)`, `  입구가 막힘            ${n(o.counts.arrival)}곳`, `  땅이 잘려 보임         ${n(o.counts.cut)}곳`, ...(o.counts.data ? [`  깨진 자료              ${n(o.counts.data)}개`] : []), '',
   '[사람이 볼 것]', `  물건 가장자리가 열림     ${n(o.counts.graze)}개 물건 (사람이 그 속에 들어가지는 못함)`, ...(o.overlap.closedWood ? [`  주의: 막힌 숲 속에서 겹침  ${n(o.overlap.closedWood)}쌍 (걸어 들어갈 수 없는 땅의 나무와 덤불끼리)`] : []), ...(o.overlap.set ? [`  주의: 던전 묶음 안에서 파고듦  ${n(o.overlap.set)}쌍 (한 장면으로 만들어 잘라 낸 것끼리. 화면에서 어색한지만 본다)`] : []), `  바위끼리 기댐          ${n(o.overlap.lean)}쌍`, `  지나가질지도           ${n(o.counts.walkmaybe)}개 물건 (발자리 자료가 실제보다 큰 물건)`, `  물건 사이 틈이 막힘     ${n(o.counts.gap)}곳 (칸 ${n(c.gapCells)})`, `  산 가장자리가 티 안 남   ${n(o.counts.edge)}곳 (칸 ${n(c.edgeCells)})`, `  검은 바닥을 걸음        ${n(o.counts.black)}곳 (칸 ${n(c.blackCells)})`, `  바위 그림의 밑동을 밟음  바위 ${n(c.apronRocks)}개 (칸 ${n(c.apronCells)})`, '',
   ...fieldText(o.fields), `[괜찮은 것] 벽 이음매 ${n(o.overlap.joint)}, 닿기만 한 쌍 ${n(o.overlap.touching)}, 막지 않아도 되는 낮은 물건 ${n(c.lowSkipped)}`, ...(Object.keys(o.guessedFeet).length ? [`발자리 자료가 없거나 낡아 어림한 물건 ${Object.keys(o.guessedFeet).length}가지 (report.json 의 guessedFeet)`] : []), ...o.warnings.map(q => '주의: ' + q)].join('\n'); }
 
