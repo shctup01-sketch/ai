@@ -343,4 +343,4 @@ def hull(P):
     return r
 
 
-main()
+if __name__ == '__main__': main()
