@@ -48,7 +48,7 @@ class Support {
   // healing on one who is fighting a player is worth less (PVP_HEAL, pvp.js), but not on a duelling ground (duel.js); the summons go by their owner
   pvK(q, now) { return q.pvT > now && !this.live.duel.of(q) ? this.live.pvp.heal : 1; }
   // HP given: only what was missing. The one healed will report the higher HP in a moment, so the bank that watches for healing too fast (vit) is told of it
-  heal(q, v, by, now) { if (!q || q.dead || q.down || q.hpE == null || by && by !== q && this.live.duel.apart(by, q)) return 0; v *= this.pvK(q, now); v = Math.max(0, Math.round(Math.min(v, q.hm - q.hpE))); if (!v) return 0; q.hpE += v; q.hb = Math.min((q.hm || 1) * 2, (q.hb || 0) + v); this.stats.healed += v;
+  heal(q, v, by, now) { if (!q || q.dead || q.down || q.hpE == null || by && by !== q && this.live.duel.apart(by, q)) return 0; v *= this.pvK(q, now); v = Math.max(0, Math.round(Math.min(v, q.hm - q.hpE))); if (!v) return 0; q.hpE += v; q.hb = Math.min((q.hm || 1) * 2, (q.hb || 0) + v); if (q.g) this.live.vt.given(q, v, now); this.stats.healed += v;
     if (by && by !== q && by.realm && by.realm.wild && by.realm.wild.healed) by.realm.wild.healed(by, q, v); return v; }
   petMax(p) { return 70 + 26 * (p.lvS || 1); }
   onPet(p, h, id, S, L, sp, now) { sp *= S.heal || S.hot ? this.pvK(p, now) : 1; if (S.heal) h.hp = Math.min(this.petMax(p), h.hp + S.heal(L, this.live.R) * sp); else if (S.hot) h.hp = Math.min(this.petMax(p), h.hp + S.hot(L) * sp * 5); else if (id === 'n_bark') h.bk = now + S.dur; else if (id === 'n_ward') h.wd = now + S.dur; }

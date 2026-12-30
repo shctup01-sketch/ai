@@ -18,7 +18,7 @@ async function boot(cfg, aenv) {
   const adm = new Admin({ db, ipOf: () => '9.9.9.9', env: { ADMIN_ENABLE: '1', ADMIN_BOOTSTRAP: 'boss_one:long-password-1', ...aenv }, now: clock }); await adm.boot;
   const tune = new Tune({ db, now: clock, audit: (...x) => adm.audit(...x) }), skc = new SkillCfg({ db, now: clock, audit: (...x) => adm.audit(...x) }), api = new Api({ cfg: Object.assign({ NO_WHERE: 1, MAX_PLAYERS: 40 }, cfg), db, ipOf: () => '1.2.3.4', stats, tune, skc });
   api.ops.R = seeded(3); api.ops.now = clock; api.weekly.now = clock;
-  const ctl = new Control({ cfg: api.cfg, db, admin: adm, stats, tune, skc, weekly: api.weekly, now: clock, env: {} });
+  const ctl = new Control({ cfg: api.cfg, db, admin: adm, stats, tune, skc, weekly: api.weekly, live: cfg && cfg.LIVE_, now: clock, env: {} });
   const srv = http.createServer((req, res) => { if (api.handle(req, res)) return; if (adm.handle(req, res)) return; res.writeHead(404); res.end(); }); await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
   const base = `http://127.0.0.1:${srv.address().port}`;
   const call = async (m, p, body, h) => { const r = await fetch(base + p, { method: m, headers: Object.assign({ 'content-type': 'application/json' }, m === 'GET' ? {} : { 'x-requested-with': 'draen-admin' }, h || {}), body: body ? JSON.stringify(body) : undefined }); return { s: r.status, j: await r.json().catch(() => null), h: r.headers }; };
@@ -149,4 +149,16 @@ test('skills: anyone signed in sees the list, only the owner changes it, the gam
     r = await T.call('POST', '/admin/api/skills/reset', { key: 'knight:k_def' }, T.own); assert.equal(r.s, 200);
     assert.deepEqual((await T.call('GET', '/api/me', null, { authorization: 'Bearer ' + tok })).j.skc, {});
   } finally { await T.stop(); }
+});
+
+test('the HP count: everyone signed in sees it, only the owner switches it, at once and written down', async () => {
+  const { Vital } = require('../src/vital'), L = { all: new Set() }; L.vt = new Vital(L); const T = await boot({ LIVE_: L });
+  try {
+    await T.call('POST', '/admin/api/admins', { id: 'look_only', pw: 'viewer-password-9', role: 'viewer' }, T.own); const v = await T.login('look_only', 'viewer-password-9');
+    assert.equal((await T.call('GET', '/admin/api/hpcount')).s, 401); let r = await T.call('GET', '/admin/api/hpcount', null, v); assert.equal(r.s, 200); assert.equal(r.j.on, 0); assert.deepEqual(r.j.rows, []); assert.equal(r.j.days, 7);
+    assert.equal((await T.call('POST', '/admin/api/hpcount', { on: 1 }, v)).s, 403); assert.equal(L.vt.on, 0); assert.equal((await T.call('POST', '/admin/api/hpcount', { on: 'yes' }, T.own)).s, 400);
+    L.vt.note({ clsS: 'mage' }, 'max', 12, 0); T.ctl.tick(); r = await T.call('POST', '/admin/api/hpcount', { on: 1 }, T.own); assert.equal(r.s, 200); assert.equal(r.j.on, 1); assert.equal(L.vt.on, 1); assert.equal(r.j.rows[0].cls, 'mage');
+    r = await T.call('GET', '/admin/api/audit', null, T.own); assert.ok(r.j.rows.some(x => x.action === 'hp.count' && x.admin === 'boss_one')); r = await T.call('POST', '/admin/api/hpcount', { on: 0 }, T.own); assert.equal(L.vt.on, 0);
+  } finally { await T.stop(); }
+  const T2 = await boot(); try { assert.equal((await T2.call('GET', '/admin/api/hpcount', null, T2.own)).j.off, 1); } finally { await T2.stop(); }
 });

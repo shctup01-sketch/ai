@@ -237,7 +237,7 @@ class Api {
   // afterwards the live world hears how things stand now
   pxPast(cid, d) { const ms = this.live && this.live.pxTake ? this.live.pxTake(cid) : 0; return ms > 0 && PX.spend(d, ms); }
   // pots: the health potions before and after what the page saved (merge), told only once it is kept
-  pxNow(cid, d, pots) { if (this.live && this.live.pxSet) this.live.pxSet(cid, d); if (this.live && this.live.qf) { if (pots) this.live.qf.gone(cid, pots[0], pots[1]); this.live.qf.saved(cid, d); } }
+  pxNow(cid, d, pots) { if (this.live && this.live.pxSet) this.live.pxSet(cid, d); if (this.live && this.live.qf) { if (pots) this.live.qf.gone(cid, pots[0], pots[1]); this.live.qf.saved(cid, d); } if (this.live && this.live.vt) this.live.vt.saved(cid, d); }   /* and what its HP goes by (vital.js) */
 
   // a save from the client over the stored one: identity from the row, guarded fields clamped (or, if it is older than the
   // last op, taken from the stored copy outright)

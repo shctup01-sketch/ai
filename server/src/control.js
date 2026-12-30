@@ -63,6 +63,9 @@ class Control {
     A.route('POST', 'own/reset', own, O((a, b) => this.own.resetAll(Array.isArray(b.kinds) ? b.kinds : [], a.id, b.rev === undefined ? -1 : b.rev)));
     A.route('POST', 'accounts/password', own, (a, b) => this.accPw(a, b));
     A.route('POST', 'alerts/state', 'operator', (a, b) => this.alertState(a, b));
+    this.vt = this.live && this.live.vt ? this.live.vt.open(db, (...x) => admin.audit(...x)) : null;   /* the server's own count of the HP (vital.js) */
+    A.route('GET', 'hpcount', 'viewer', () => this.vt ? this.vt.view() : { off: 1 });
+    A.route('POST', 'hpcount', own, (a, b) => this.vt && (b.on === 0 || b.on === 1) ? this.vt.set(b.on, a.id) : { code: 400, err: 'bad_input' });
   }
   // the password itself is written nowhere: the record says only whose it was and who changed it
   async accPw(a, b) { const id = typeof b.id === 'string' ? b.id.trim().toLowerCase() : ''; if (!/^[a-z0-9_]{4,16}$/.test(id) || !pwOk(b.pw)) return { code: 400, err: 'bad_input' };
@@ -73,7 +76,7 @@ class Control {
   all(sql, ...p) { return this.d.prepare(sql).all(...p); }
   one(sql, ...p) { return this.d.prepare(sql).get(...p); }
   // once a minute (index.js): start and end what is due, and now and then look for trouble and note the day's 루엔 total
-  tick() { const t = this.now(); this.tune.tick(t); if (t - this.lastTotal >= HOUR) { this.lastTotal = t; this.totalSoft(t); } if (t - this.lastScan >= 600e3) { this.lastScan = t; this.scan(t); } }
+  tick() { const t = this.now(); this.tune.tick(t); if (this.vt) this.vt.tick(); if (t - this.lastTotal >= HOUR) { this.lastTotal = t; this.totalSoft(t); } if (t - this.lastScan >= 600e3) { this.lastScan = t; this.scan(t); } }
   total(t) { for (const r of this.all("SELECT srv, COALESCE(SUM(json_extract(data, '$.gold')), 0) s FROM chars GROUP BY srv")) this.d.prepare('INSERT OR REPLACE INTO ruen_total (day, srv, sum) VALUES (?, ?, ?)').run(dayOf(t), r.srv, Math.round(r.s)); }
 
   // the same sum on the running server: a hundred characters at a time with a pause between, so that nobody's game waits for it (every save is opened: 70 ms at 5,000 characters in one go)
