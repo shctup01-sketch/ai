@@ -33,7 +33,7 @@ const mrEv = mr => Math.min(0.4, Math.max(0, mr || 0) * 0.006), dbChance = (mlv,
 const MDB = GD.MDB || {}, DB_CD = GD.DB_CD || 12;
 
 // the monsters of the hunting grounds that fill up faster when crowded: those the old quests asked for, kept as they were when the quests went (the tests hold the count)
-const CROWD_T = new Set(('young boar gspider w06 w07 w08 w09 w10 w12 w13 w14 w15 w17 w18 w19 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39 w40 w41 w42 w43 w44 w45 w46 w47 w48 w49 w50 w51 w52 w53 w54 w55 w56 w57 w58 w59 w60 w61 w62 w63 w64 w65 w66 w67 w68 w69 w70 '
+const CROWD_T = new Set(('young boar gspider h_toad h_golem w06 w07 w08 w09 w10 w12 w13 w14 w15 w17 w18 w19 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39 w40 w41 w42 w43 w44 w45 w46 w47 w48 w49 w50 w51 w52 w53 w54 w55 w56 w57 w58 w59 w60 w61 w62 w63 w64 w65 w66 w67 w68 w69 w70 '
   + 'x_bandit_grunt x_bandit_nomad x_poacher x_ratman x_beetle_war x_plague_mutant x_plague_maw x_bull_iron x_pirate_red x_pirate_deck x_thug_harbor x_bone_sailor x_bone_deck x_bone_mate x_shell_azure x_croc_swamp x_turtle_rock x_shell_conch x_shell_claw x_golem_iron x_jackal_guard x_hound_magma').split(' ').filter(t => MT[t]));
 // what a debuff makes a body look like, one bit each, as the client's AF. LKC: those only the attacker's client knows - the kind of a stun (frozen in ice) or of what holds it by the feet
 // (a trap, roots; neither: chains), and LKD, what it counts itself: fire, poison, bleeding
@@ -256,7 +256,7 @@ class Wild {
       const Tt = m.T; let Q = this.tgtOf(m, ps);
       // first attackers see a player within 1.5x their aggro range, from farther (2x + 4 m) one who is moving and in plain sight
       /* each player's own choice (det): 1 = every monster notices them, 2 = none does (bosses always do), 0 = the monster's own nature */
-      const aAll = Tt.boss ? Tt.aggro : Tt.ani ? 0 : Tt.ag0 || 3, aMax = this.det1 ? Math.max(Tt.aggro, aAll) : Tt.aggro;
+      const aAll = Tt.boss ? Tt.aggro : Tt.ani || Tt.calm ? 0 : Tt.ag0 || 3, aMax = this.det1 ? Math.max(Tt.aggro, aAll) : Tt.aggro;
       if (aMax && m.st !== 'chase' && !m.ret && now > m.seeT) { m.seeT = now + 0.15 + this.R() * 0.1;
         for (const q of this.around(m.x, m.z, aMax * 2 + 4)) { if (q.dead || q.safe) continue; const ag = q.det === 1 ? aAll : q.det === 2 && !Tt.boss ? 0 : Tt.aggro; if (!ag) continue; const d = Math.hypot(q.x / 100 - m.x, q.z / 100 - m.z), nr = ag * 1.5, far = now - (q.mvT || 0) < 1.5 ? ag * 2 + 4 : nr;
           if ((d < nr || (d < far && T.clearLine(m.x, m.z, q.x / 100, q.z / 100))) && (!m.far || (Math.hypot(q.x / 100 - m.home[0], q.z / 100 - m.home[1]) <= m.far && this.canHit(m, q))) && !this.low(m, q.x / 100, q.z / 100)) { m.st = 'chase'; m.tgt = Q = q; m.path = null; break; } } }
@@ -287,7 +287,7 @@ class Wild {
         else { const nd = dirOf(dx, dz); if (nd !== m.d) { m.d = nd; m.mv++; } if (m.cool <= 0) { m.a = A.atk; m.aT = 0; m.hitDone = 0; m.av = null; m.cool = (1.7 + this.R() * 0.5) * (m.chill > 0 ? 5 : 1); if (Tt.dragon) this.dpick(m, now, dP); m.mv++; } } }
       else if (m.st === 'home') { const dx = m.home[0] - m.x, dz = m.home[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.5) m.st = 'idle'; else { vx = dx / d; vz = dz / d; sp = Tt.pace; } }
       else if (m.st === 'flee') { if (m.wt) { const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.35) m.wt = null; else { vx = dx / d; vz = dz / d; sp = Tt.pace; } } }
-      else if (m.st === 'wander') { const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.35) { m.st = 'idle'; m.wait = 2 + this.R() * 4; } else { vx = dx / d; vz = dz / d; sp = Tt.pace * (Tt.ani ? ANI.calm : 1); } }
+      else if (m.st === 'wander') { const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.35) { m.st = 'idle'; m.wait = 2 + this.R() * 4; } else { vx = dx / d; vz = dz / d; sp = Tt.cw || Tt.pace * (Tt.ani ? ANI.calm : 1); } }
       else { m.wait -= dt; if (m.wait <= 0) {   /* a stroll round its own place, and only where the whole way is open: up to five places are tried, so one beside a wall turns to the open side */
           let ok = false; for (let i = 0; i < 5 && !ok; i++) { const a = this.R() * 6.28, r = 1 + this.R() * 3, wx = m.home[0] + Math.cos(a) * r, wz = m.home[1] + Math.sin(a) * r, k = dirOf(wx - m.x, wz - m.z), d = Math.hypot(wx - m.x, wz - m.z); m.wt = [m.x + DIRX[k] * d, m.z + DIRZ[k] * d]; ok = !T.blocked(m.wt[0], m.wt[1], 0.5) && T.clearLine(m.x, m.z, m.wt[0], m.wt[1]); }
           m.st = ok ? 'wander' : 'idle'; m.wait = 1; m.held = 0; } }

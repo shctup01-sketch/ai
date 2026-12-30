@@ -428,9 +428,10 @@
   // SND.mobNeed(id) fetches a kind's files (a pack of ten, about 180 KB) when one is near; they are let go 90 s after the last call.
   // Four files at a time at most, the attacks first: a hero who runs into a field of many kinds must not hold up its pictures.
   let moR = 0; const MOQ = [], moGo = () => { while (moR < 4 && MOQ.length) { const [o, k, f] = MOQ.shift(); if (o.out) continue; moR++; snd(f).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => A.decodeAudioData(b, ok, no))).then(b => { (o.b[k] = o.b[k] || []).push(b); }).catch(() => { o.bad = performance.now(); }).then(() => { moR--; moGo(); }); } };
+  const MOVA = { kelp_tangle: 'leech_bog', hull_barnacle: 'crab_sand' };   // these two have no voice of their own yet: whose they borrow
   const MOV = {}, MOVN = { k: 3, h: 3, d: 2, a: 2 }, MOVD = { ...MOVN, c: 2, t: 2, b: 2, s: 2 }, MOVV = 0.8, MOVG = {};
   SND.mobNeed = id => { if (!A || !pref.sfx) return; const t = performance.now(); let o = MOV[id];
-    if (!o) { o = MOV[id] = { at: t, b: {}, last: {} }; const N = id === 'draen' ? MOVD : MOVN; for (const k in N) for (let i = 1; i <= N[k]; i++) MOQ.push([o, k, 'snd/mob/' + id + '/' + k + i + '.mp3']); moGo(); }
+    if (!o) { o = MOV[id] = { at: t, b: {}, last: {} }; const N = id === 'draen' ? MOVD : MOVN; for (const k in N) for (let i = 1; i <= N[k]; i++) MOQ.push([o, k, 'snd/mob/' + (MOVA[id] || id) + '/' + k + i + '.mp3']); moGo(); }
     o.at = t; for (const k in MOV) if (t - MOV[k].at > 90000 || MOV[k].bad && t - MOV[k].bad > 20000) { MOV[k].out = 1; delete MOV[k]; } };
   // -> false if that voice is not here (yet): the caller plays the old common sound instead. true also when it is left out in a crowd
   SND.mob = (id, k, x, z) => { if (!A || document.hidden || !pref.sfx) return true; const o = MOV[id], L = o && o.b[k]; if (!L || !L.length) return false;
