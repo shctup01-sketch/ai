@@ -422,7 +422,7 @@ test('live: only a cast leaves the right to pull or freeze - class, cooldown and
 test('live: stun, slow and root only with an allowance - a cast skill that is learned and off cooldown, or the weapon\'s own chance effect; never from a plain hit', () => {
   const W = new Wild(ter(), { ticket: () => 'x' }), L = Object.create(Live.prototype); L.terrain = ter(); L.send = () => {};
   const p = { cid: 'a', x: -9504, z: 5544, fillT: Date.now() / 1000 + 3, def: {}, realm: { wild: W }, hits: { take: () => true }, cap: 500, lvS: 40, clsS: 'archer', jobS: 'r', skl: new Set(['a_trap']) };
-  W.tick(0.1, [p]); const M = W.near(p).filter(q => !q.T.boss && !q.dead), m = M[0], m2 = M.slice(1).sort((a, b) => Math.hypot(a.x - m.x, a.z - m.z) - Math.hypot(b.x - m.x, b.z - m.z))[0]; assert.ok(m && m2); for (const q of M) q.hp = q.max = 1e6; p.x = Math.round(m.x * 100) + 300; p.z = Math.round(m.z * 100);
+  W.tick(0.1, [p]); const M = W.near(p).filter(q => !q.T.boss && !q.dead), m = M[0], m2 = M.slice(1).sort((a, b) => Math.hypot(a.x - m.x, a.z - m.z) - Math.hypot(b.x - m.x, b.z - m.z))[0]; assert.ok(m && m2); for (const q of M) q.hp = q.max = 1e6; m2.x = m.x - 4; m2.z = m.z; /* within reach of both spells, wherever it was born */ p.x = Math.round(m.x * 100) + 300; p.z = Math.round(m.z * 100);
   const hit = (q, now, st, sl, ro, pet) => L.hits(p, { L: [[q.id, 5, st, sl, pet == null ? -1 : pet, ro]] }, now), clr = q => { q.stun = q.slow = q.root = 0; };
   let now = 5000;
   // the review's case: a ranger's plain shot that asks for stun 5 s, slow 8 s, root 6 s, once a second - the monster is never held

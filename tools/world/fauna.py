@@ -6,9 +6,9 @@ import numpy as np
 from PIL import Image
 import groundblock, groundplan
 
-HERE = os.path.dirname(os.path.abspath(__file__)); SCREEN, MOST, KINDS = (24, 28), 9, 3        # half a screen (m), the most animals on it, and the most kinds near one place (a phone holds the pictures of all of them)
+HERE = os.path.dirname(os.path.abspath(__file__)); SCREEN, MOST, KINDS = (24, 28), 4, 2        # half a screen (m), the most animals on it, and the most kinds near one place (a phone holds the pictures of all of them)
 #        kind: (how many together, how far apart they stand, how far to the next such group)
-HERD = {'gull': ((3, 4), 5, 62), 'crab': ((2, 3), 3.5, 56), 'turtle': ((1, 2), 4, 96), 'sheep': ((5, 6), 6, 105), 'rat': ((2, 3), 3, 52), 'wpig': ((2, 3), 4, 92), 'fox': ((1, 1), 0, 120), 'snake': ((1, 1), 0, 84), 'hare': ((1, 2), 4, 78)}
+HERD = {'gull': ((2, 3), 5, 95), 'crab': ((1, 2), 3.5, 72), 'turtle': ((1, 1), 4, 110), 'sheep': ((3, 4), 6, 165), 'rat': ((1, 2), 3, 60), 'wpig': ((1, 2), 4, 150), 'fox': ((1, 1), 0, 165), 'snake': ((1, 1), 0, 130), 'hare': ((1, 1), 4, 120)}   # fewer since 2026-12-30: the owner found the land too full of them (502 before)
 BARN, PEN, WRECK = ('건초', '수레', 'cart', '통 ', '짐 더미', '묘비', '돌관', '밀밭'), ('양 우리',), ('부서진 배',)
 
 
