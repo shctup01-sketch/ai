@@ -3397,9 +3397,9 @@ function drawMob0(m, a) { const T = MT[m.type] || MT.grey, J = MOB[T.spr]; if (!
   let fc = f, rk = k.r; if (J.ab) { fc = f >> 1; const b = f & 1 ? mobHalf(T.spr, k.r, m.dir) : null; if (b) { im = b; rk += 20; } }
   let sw = C, sh = C, sxx = fc * C, syy = m.dir * C, dx = X, dy = Y, dw = D, dh = D; if (q) { const i = m.dir * 5, u = D / C; sw = q[i + 2]; sh = q[i + 3]; sxx = fc * sw; syy = J.split ? 0 : q[i + 4]; dx = X + Math.round(q[i] * u * K) / K; dy = Y + Math.round(q[i + 1] * u * K) / K; dw = sw * u; dh = sh * u; }
   if (im.mx) { sxx *= im.mx; syy *= im.my; sw = Math.max(1, Math.floor(sw * im.mx)); sh = Math.max(1, Math.floor(sh * im.my)); }
-  if (J.air && q) { const L = mobLift(m, J), k = 1 - 0.3 * L / (J.air * HS); g.globalAlpha = a * k; g.drawImage(im, sxx, syy + Math.floor((q[38] + q[39]) * (im.my || 1)), sw, sh, dx + L * 0.35 * PPM, dy, dw, dh); g.globalAlpha = 1; dy = Math.round((dy - L * CP * PPM) * K) / K; }
+  let shx = 0, shy = 0; if (J.air && q) { const L = mobLift(m, J), k = 1 - 0.3 * L / (J.air * HS); shx = L * 0.35 * PPM; shy = dy; g.globalAlpha = a * k; g.drawImage(im, sxx, syy + Math.floor((q[38] + q[39]) * (im.my || 1)), sw, sh, dx + L * 0.35 * PPM, dy, dw, dh); g.globalAlpha = 1; dy = Math.round((dy - L * CP * PPM) * K) / K; shy -= dy; }
   if (J.split) m.ld = [im, sxx, syy, sw, sh, dx - X, dy - Y, dw, dh];
-  R.b = [dx - 3, dx + dw + 3, dy - 3, dy + dh + 3];   /* what the picture really fills: only what stands before that is drawn over it again */
+  R.b = [dx - 3, dx + dw + shx + 3, dy - 3, dy + dh + shy + 3];   /* what the picture really fills, with the shadow of a bird on the ground below it: only what stands before that is drawn over it again */
   if (m.dead && T.dragon) { R.b = null; dragonDeathDraw(m, im, sxx, syy, sw, sh, dx, dy, dw, dh); return R; }
   /* the mouse resting on a monster: a red-gold outline around it (its name shows with it, see drawFx) */
   m.bl = [im, sxx, syy, sw, sh, dx, dy, dw, dh, sx(m.x), sy(m.z)];
