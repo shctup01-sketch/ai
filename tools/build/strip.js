@@ -14,5 +14,6 @@ function js(s, sourceType) { const C = []; acorn.parse(s, { ...OPT, sourceType, 
 const css = s => /["'(][^"')]*\/\*/.test(s.replace(/\/\*[\s\S]*?\*\//g, '')) ? s : s.replace(/\/\*[\s\S]*?\*\//g, m => KEEP.test(m) ? m : lines(m));
 for (const f of process.argv.slice(2)) { try { const s = fs.readFileSync(f, 'utf8'); let o;
   if (f.endsWith('.html')) o = s.replace(/<style>([\s\S]*?)<\/style>/g, (m, t) => '<style>' + css(t) + '</style>').replace(/(<script>)([\s\S]*?)(<\/script>)/g, (m, a, t, z) => a + js(t, 'script') + z);
+  else if (f.endsWith('.css')) o = css(s);
   else { let type = 'script'; try { acorn.parse(s, { ...OPT, sourceType: type }); } catch (e) { type = 'module'; } o = js(s, type); }
   fs.writeFileSync(f, o); console.log('comments out: %s %d -> %d KB', f.split('/').pop(), Buffer.byteLength(s) >> 10, Buffer.byteLength(o) >> 10); } catch (e) { console.log('::warning::%s keeps its comments: %s', f, e.message); } }

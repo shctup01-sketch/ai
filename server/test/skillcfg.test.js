@@ -91,7 +91,7 @@ test('the user\'s table is the first value: grades, shop prices, and every drop 
   const perBoss = {}; for (const s of V.skills) { if (s.base || s.shop || s.lock) { assert.strictEqual(s.places.length, 0, s.key + ' is in no drop table'); continue; }
     const lvOf = n => Math.min(...Object.values(E.MT).filter(T => T.name === n).map(T => T.lv)), b = s.places.filter(p => p.boss), m = s.places.filter(p => !p.boss);
     assert.ok(m.length >= 1, s.key + ' at a monster'); assert.strictEqual(b.length, 1, s.key + ' at one boss'); const bl = lvOf(b[0].n), ml = Math.max(...m.map(p => lvOf(p.n)));
-    if (s.grade >= 4) { assert.ok(bl >= 63, s.key + ': a legend book at a high boss'); assert.ok(ml >= 62, s.key + ': a legend book at monsters of Lv62 and above'); } else if (s.grade === 3) assert.ok(bl >= 38, s.key + ': a hero book at the crypt priest or above'); else assert.ok(bl <= 23, s.key + ': a lower book at a lower boss');
+    if (s.grade >= 4) { assert.ok(bl >= 63, s.key + ': a legend book at a high boss'); assert.ok(ml >= 62, s.key + ': a legend book at monsters of Lv62 and above'); } else if (s.grade === 3) assert.ok(bl >= 35, s.key + ': a hero book at 만티푸스 or above'); else assert.ok(bl <= 23, s.key + ': a lower book at a lower boss');
     perBoss[b[0].n] = (perBoss[b[0].n] || 0) + 1; }
   assert.strictEqual(Object.keys(perBoss).length, 9, 'spread over all nine bosses'); for (const n in perBoss) assert.ok(perBoss[n] >= 3 && perBoss[n] <= 5, n + ' ' + perBoss[n]);
 });

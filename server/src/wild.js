@@ -6,7 +6,7 @@
 // damage gets a kill ticket that the kill op turns into EXP and drops.
 // Only sites near players are awake: they spawn as someone comes near and a calm monster left alone long enough goes away.
 const { GD } = require('./econ');
-const { bossAt } = require('./bosstime'), RG = require('./regen');
+const { bossAt } = require('./bosstime'), RG = require('./regen'), TC = require('./tech');
 const MT = GD.MT, MIX = GD.SPAWN_MIX || {}, BR = GD.BOSS_RULE || { on: 1, cave: 25, field: 40, mend: 0.1, of: {} };   // BR: on: whether bosses keep to their lairs at all (far 0: this one does not); how far from its lair a boss goes (metres; of: one boss's own), and what part of its health it gets back a second on the way home
 const CROWD_R = 40, CROWD_ACT = 30, MORE = { young: 'young', wolves: 'boar', grey: 'gspider' };   /* the first hunting grounds: one more of these at every hearth of their ground (ten people start there at once) */
 const FGT = 10;   // seconds after the last blow, given or taken, before a monster may mend: nothing heals in the middle of a fight (bosses keep their own rule: raid)
@@ -18,7 +18,7 @@ const FLOCK = { R: 15, BACK: 180, MORE: 120, W: 12 };   // an animal is back aft
 const WX = 70, WZ = 82, SLEEP = 0.62, SLOW = 4, DIRX = [0, 1, 1, 1, 0, -1, -1, -1].map((v, i) => Math.sin(i * Math.PI / 4)), DIRZ = [0, 1, 1, 1, 0, -1, -1, -1].map((v, i) => Math.cos(i * Math.PI / 4));
 const A = { idle: 0, walk: 1, atk: 2, dead: 3 };
 // the dragon's attacks (dragonPick / dragonHit in the client): roar first, then bite, claw, tail sweep or fire breath; sent as anim codes 4-7
-const AV = { skill: 4, breath: 5, claw: 6, tail: 7 }, DRJ = { fwd: 3.0, sd: 0.45, yaw: 0.45, wash: 3.4, u0: 0.42, u1: 0.84 }, HS = 1.625;
+const AV = { skill: 4, breath: 5, claw: 6, tail: 7, hook: 8, pull: 9, open: 10, slam: 11, rest: 12 }, DRJ = { fwd: 3.0, sd: 0.45, yaw: 0.45, wash: 3.4, u0: 0.42, u1: 0.84 }, HS = 1.625;
 const sfH = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function sfRich(x, z) { const L = 48, fx = x / L, fz = z / L, i = Math.floor(fx), j = Math.floor(fz), sm = t => t * t * (3 - 2 * t), u = sm(fx - i), v = sm(fz - j), a = sfH(i, j, 7), b = sfH(i + 1, j, 7), c = sfH(i, j + 1, 7), d = sfH(i + 1, j + 1, 7), n = (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; return n < 0.36 ? 0.4 : n < 0.6 ? 1 : n < 0.72 ? 2 : 3; }
 const dirOf = (dx, dz) => ((Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) % 8) + 8) % 8;
@@ -30,6 +30,7 @@ const MDB = GD.MDB || {}, DB_CD = GD.DB_CD || 12;
 
 // what a debuff makes a body look like, one bit each, as the client's AF. LKC: those only the attacker's client knows - the kind of a stun (frozen in ice) or of what holds it by the feet
 // (a trap, roots; neither: chains), and LKD, what it counts itself: fire, poison, bleeding
+const HOLD = [6, 10, 0.5], HOLDB = [1.5, 5, 4];   // see held
 const LK = { stun: 1, slow: 2, root: 4, burn: 8, poison: 16, bleed: 32, ice: 64, trap: 128, curse: 256, vine: 512 }, LKD = [LK.burn, LK.poison, LK.bleed], LKC = LK.burn | LK.poison | LK.bleed | LK.ice | LK.trap | LK.vine;
 // 동물 (MT ani): run: seconds it runs after a blow, far: no farther than this from its place, calm: its pace when it strolls, turns: the ways it tries, off the one straight away from who struck it
 const ANI = { run: 5, far: 20, calm: 0.5, turns: [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3] };
@@ -39,7 +40,7 @@ class Wild {
   // T: Terrain · opts: { R (random), now (ms clock), ticket(cid, kill) }
   constructor(T, o = {}) { RG.name(T.world && T.world.zones);
     this.T = T; this.R = o.R || Math.random; this.now = o.now || Date.now; this.salt = o.salt === undefined ? String(Math.random()) : o.salt; this.bossT = o.bossT || null; this.openT = o.openT || 0;   /* bossT: Map type -> when it was last killed (ms), from before a restart */ this.onBossDown = o.onBossDown || null;   /* 출몰 분을 화면 쪽 계산으로 미리 알 수 없게 */ this.ticket = o.ticket || (() => null); this.onBoss = o.onBoss || null; this.town = o.town || (() => false); this.side = o.side || null;   /* side(cid): whose damage counts together (a party) */
-    this.cells = new Map(); this.rest = new Map(); this.fixed = []; this.mobs = new Map(); this.nid = 1; this.fsl = []; this.nsl = 0; this.scanT = 0; this.sn = 0;
+    this.cells = new Map(); this.rest = new Map(); this.fixed = []; this.mobs = new Map(); this.nid = 1; this.fsl = []; this.nsl = 0; this.scanT = 0; this.sn = 0; this.ev = [];   /* ev: [monster, message]: what a boss is about to do, for those who see it (tech.js) */
     const S2 = T.world.spawn || T.town.spawn || {};   /* world.spawn: the places of the monsters round a town that is gone */
     for (const k of Object.keys(MIX)) (S2[k] || []).forEach((h, i) => { const r = sfRich(h[0], h[1]), n = r < 1 ? 1 : r === 1 ? 2 : r === 2 ? 3 : 4;
       for (let q = 0; q < n; q++) { const a = sfH(i, q, k.length * 31 + 11) * 6.283, d = q ? 1.5 + sfH(i, q, 13) * 2 : 0; this.fixed.push({ x: h[0] + Math.cos(a) * d, z: h[1] + Math.sin(a) * d, type: MIX[k][(i + q * 3) % MIX[k].length], ready: 0, mob: null, k: `t:${k}:${i}:${q}`, jit: 1 }); }
@@ -147,6 +148,11 @@ class Wild {
   debuff(m, p, now) { const L = MDB[m.type]; if (!L || now < (m.dbT || 0)) return null; m.dbT = now + DB_CD; const f = p.def || {}; return this.R() < dbChance(m.lv, f.lv || 1, f.mr) ? L[Math.floor(this.R() * L.length)] : null; }
   petBite(m) { if (this.R() > 0.8) return 0; const D = m.T.dmg; return Math.max(1, Math.round((dice(D[0], D[1], this.R) + D[2]) * m.dm)); }
   spell(m, p) { const R = this.R, f = p.def || {}; if (R() > chance(0.9 + (m.lv - (f.lv || 1)) * 0.02 - mrEv(f.mr))) return 0; const D = m.T.dmg; return Math.max(1, Math.round((dice(D[0], D[1], R) + D[2]) * m.dm * 0.75)); }
+  // Stunned, held by the feet or frozen stiff a monster gets at nobody. HOLD[0] seconds of that in all are the most, however many hunters add to it and also with gaps between (one frozen, HOLD[1]); after that nothing holds it for
+  // HOLD[2] times as long. The seconds are forgotten once it has been loose that long, so a hunter alone loses nothing. A boss: HOLDB. Counted on the monster's own clock (tm), as the stun is: a server that beats late must not
+  // give the old endless hold back. Without this three archers who took turns, or ten round a boss, were never once struck. A slow is no hold
+  // returns how many of the L seconds asked for take
+  held(m, now, L, boss, ice) { now = m.tm || 0; const H = boss ? HOLDB : HOLD, on = now < m.hdE; if (!(now < m.hdF)) m.hdU = 0; const s = on ? m.hdE : now, e = Math.min(now + L, s + H[ice && (on || !m.hdU) ? 1 : 0] - m.hdU); if (e - now < 0.05) return 0; if (e > s) { m.hdU += e - s; m.hdE = e; m.hdF = e + m.hdU * H[2]; } return e - now; }
   // ---- a player's hit (already bounded by the caller): takes HP, wakes the monster on them; at 0 the top damage dealer gets the kill
   // pet: the summon that struck (its owner gets the credit); it draws the monster unless the owner hit it in the last 3 s (pcAggro)
   // chill: frozen stiff (the archer's ice arrow) - moves and strikes at a fifth of its speed for that long. pull: [x, z] where a chain drags it to (the knight's chain)
@@ -158,14 +164,15 @@ class Wild {
       const c = m.raid.c; let b = m.rb.get(p.cid); if (!b) m.rb.set(p.cid, b = { v: c * 4, t: now, last: 0 }); b.v = Math.min(c * 4, b.v + (now - b.t) * c); b.t = now; v = Math.max(0, Math.min(Math.floor(v), Math.floor(b.v))); b.v -= v;
       if (v > 0) { b.last = now; if (!m.cbT) { m.cbT = now; m.swT = now + 8; m.rT = 1; (this.fights || (this.fights = new Set())).add(m); } m.lastT = now; } }
     v = Math.max(0, Math.min(v, m.hp)); m.hp -= v; if (v > 0) m.fgT = now; { const c = p.cid, only = !(v > 0 || stun > 0 || slow > 0 || root > 0 || chill > 0 || pull) && m.tnP === p && m.tnU > now; if (!only) { if (m.tz) m.tz.delete(c); } else if (!m.by.has(c)) (m.tz || (m.tz = new Set())).add(c); m.by.set(c, (m.by.get(c) || 0) + v); } m.mv++;   /* tz: who has only called it (taunt), and not struck it */
-    const boss = m.T.boss || m.T.dragon; if (stun > 0) m.stun = Math.max(m.stun, Math.min(boss ? 1.5 : 5, stun)); if (slow > 0) m.slow = Math.max(m.slow, Math.min(8, slow)); if (root > 0) m.root = Math.max(m.root, Math.min(boss ? 1.5 : 6, root));
+    const boss = m.T.boss || m.T.dragon; if (stun > 0) stun = this.held(m, now, Math.min(boss ? 1.5 : 5, stun), boss); if (root > 0) root = this.held(m, now, Math.min(boss ? 1.5 : 6, root), boss); if (chill > 0) chill = this.held(m, now, Math.min(boss ? 5 : 10, chill), boss, 1);
+    if (stun > 0) m.stun = Math.max(m.stun, Math.min(boss ? 1.5 : 5, stun)); if (slow > 0) m.slow = Math.max(m.slow, Math.min(8, slow)); if (root > 0) m.root = Math.max(m.root, Math.min(boss ? 1.5 : 6, root));
     if (slow > 0.3) m.lkW = 1; if (lk > 0) { lk &= LKC; if (stun > 0) m.lkS = lk & LK.ice; if (root > 0) m.lkR = lk & (LK.trap | LK.vine); for (const b of LKD) if (lk & b && sec > 0) (m.lkD || (m.lkD = {}))[b] = now + Math.min(6, sec) + 0.15; } else { if (stun > 0) m.lkS = 0; if (root > 0) m.lkR = 0; } m.lk = this.look(m, now);
     if (m.ret) { if (m.hp <= 0) this.kill(m); return; }   /* on its way home it turns on nobody */
     if (chill > 0) { if (!(m.chill > 0)) m.mv++; m.chill = Math.max(m.chill || 0, Math.min(boss ? 5 : 10, chill)); }
-    if (pull && !boss && Number.isFinite(pull[0]) && Number.isFinite(pull[1]) && Math.hypot(pull[0] - p.x / 100, pull[1] - p.z / 100) <= Math.hypot(m.x - p.x / 100, m.z - p.z / 100) + 0.5 && Math.hypot(pull[0] - m.x, pull[1] - m.z) <= 11.5 && !this.T.blocked(pull[0], pull[1], Math.min(m.r, 0.3)) && (!this.T.clearLine || this.T.clearLine(m.x, m.z, pull[0], pull[1], Math.min(m.r, 0.3))))   /* toward the puller, no farther than the chain, over open ground all the way */ { m.x = pull[0]; m.z = pull[1]; m.path = null; m.wt = null; if (m.st === 'wander') m.st = 'idle'; }
+    if (pull && !boss && Number.isFinite(pull[0]) && Number.isFinite(pull[1]) && Math.hypot(pull[0] - p.x / 100, pull[1] - p.z / 100) <= Math.hypot(m.x - p.x / 100, m.z - p.z / 100) + 0.5 && Math.hypot(pull[0] - m.x, pull[1] - m.z) <= 11.5 && !this.T.blocked(pull[0], pull[1], Math.min(m.r, 0.3)) && (!this.T.clearLine || this.T.clearLine(m.x, m.z, pull[0], pull[1], Math.min(m.r, 0.3))))   /* toward the puller, no farther than the chain, over open ground all the way */ { m.x = pull[0]; m.z = pull[1]; m.path = null; m.wt = null; if (!(m.tnU > now)) { m.st = 'chase'; m.tgt = p; } else if (m.st === 'wander') m.st = 'idle'; }
     if (m.T.ani) { m.st = 'flee'; m.tgt = null; m.path = null; m.wt = null; m.fwT = 0; m.flP = pet || p; m.flT = now + ANI.run; if (m.hp <= 0) this.kill(m); return; }
-    if (pet) { if (m.st !== 'chase' || !m.tgt || m.tgt.dead || (!m.tgt.pet && now > m.pcT && !(m.tnP === m.tgt && m.tnU > now))) { m.st = 'chase'; m.tgt = pet; m.path = null; } }
-    else { m.pcT = now + 3; if (m.st !== 'chase' || !m.tgt || m.tgt.dead || m.tgt.pet) { m.st = 'chase'; m.tgt = p; m.path = null; } } m.prov = Math.max(m.prov || 0, now + 4);
+    if (pet) { if (m.st !== 'chase' || !m.tgt || m.tgt.dead || (!m.tgt.pet && now > m.pcT && !(m.psN > 2) && !(m.tnP === m.tgt && m.tnU > now))) { m.st = 'chase'; m.tgt = pet; m.path = null; } }
+    else { m.pcT = now + 3; if (m.tgt && m.tgt.pet) m.psN = (m.psN | 0) + 1; if (m.st !== 'chase' || !m.tgt || m.tgt.dead || m.tgt.pet) { m.st = 'chase'; m.tgt = p; m.path = null; } } m.prov = Math.max(m.prov || 0, now + 4);
     if (m.hp <= 0) this.kill(m);
   }
   // the knight's taunt (live.js cast has judged the skill): every monster within r metres turns on them, whoever it was after, and nobody's summon draws it away for sec seconds.
@@ -176,8 +183,8 @@ class Wild {
   // A boss on its way home (keep) heeds no taunt either: whoever taunts leads it no farther from its lair than one who runs ahead of it
   // returns the ids of those that heed it
   taunt(p, r, sec) { const now = this.now() / 1000, L = [], foe = m => { const b = m.cbT && m.rb && m.rb.get(p.cid); return !m.cbT || !!(b && b.last && now - b.last <= TNF); };
-    for (const m of this.near(p)) { const boss = m.raid || m.T.boss || m.T.dragon; if (m.dead || m.gone || m.ret || m.T.ani || (boss && p.safe) || Math.hypot(m.x - p.x / 100, m.z - p.z / 100) > r + m.r || (boss && (!foe(m) || !this.gets(m, p)))) continue;
-      L.push(m.id); p.actT = now; m.tnP = p; m.tnU = now + sec; if (!boss) m.prov = Math.max(m.prov || 0, m.tnU); if (boss && m.a === A.atk) m.tnW = 1; else this.turn(m, p); } return L; }
+    for (const m of this.near(p)) { const boss = m.raid || m.T.boss || m.T.dragon; if (m.dead || m.gone || m.ret || m.T.ani || (boss && p.safe) || Math.hypot(m.x - p.x / 100, m.z - p.z / 100) > r + m.r || (boss && (!foe(m) || !this.gets(m, p))) || (m.tnN > 1 && m.tnP !== p && now < m.tnU && !m.tnP.dead)) continue;
+      L.push(m.id); p.actT = now; if (m.tnP !== p) m.tnN = (m.tnN | 0) + 1; m.tnP = p; m.tnU = now + sec; if (!boss) m.prov = Math.max(m.prov || 0, m.tnU); if (boss && m.a === A.atk) m.tnW = 1; else this.turn(m, p); } return L; }
   // one that strikes from afar needs to see the knight; any other must have the way open as it looks for it itself (tick: a walker's width). A knight's place comes rounded to the centimetre: close to a wall the one he really stands on may be a hair beside it
   gets(m, p) { const T = this.T, x = p.x / 100, z = p.z / 100; if (m.T.rng) return T.sight(m.x, m.z, x, z); if (T.clearLine(m.x, m.z, x, z)) return true; if (!T.blocked(x, z, 0.3)) return false;
     for (const a of [-0.01, 0, 0.01]) for (const b of [-0.01, 0, 0.01]) if (T.clearLine(m.x, m.z, x + a, z + b)) return true; return false; }
@@ -185,6 +192,8 @@ class Wild {
   flee(m, now) { if (now > m.flT) { m.wt = null; m.flP = null; m.st = Math.hypot(m.x - m.home[0], m.z - m.home[1]) > 8 ? 'home' : 'idle'; m.wait = 1 + this.R() * 2; return; }
     if (m.wt && now < m.fwT) return; m.wt = null; m.fwT = now + 0.8; const T = this.T, q = m.flP, a0 = Math.atan2(m.x - q.x / 100, m.z - q.z / 100), sg = this.R() < 0.5 ? 1 : -1;
     for (const d of [5, 2.5]) for (const t of ANI.turns) { const a = a0 + t * sg, x = m.x + Math.sin(a) * d, z = m.z + Math.cos(a) * d; if (Math.hypot(x - m.home[0], z - m.home[1]) > ANI.far || T.blocked(x, z, 0.5) || !T.clearLine(m.x, m.z, x, z) || this.town(x, z)) continue; m.wt = [x, z]; return; } m.fwT = now + 0.4; }
+  // the blow is over: it turns on the knight who called it in the middle of it
+  heed(m, now) { if (!m.tnW) return; const q = m.tnP; if (m.tnU > now && !q.dead && !q.safe && this.pset.has(q) && this.gets(m, q)) this.turn(m, q); m.tnW = 0; }
   turn(m, p) { m.tnW = 0; if (m.tgt !== p || m.st !== 'chase') { m.st = 'chase'; m.tgt = p; m.path = null; m.mv++; } }
   // healing counts for a boss's EXP as blows do: only what really came back, to one who has struck this boss, and no faster than one may strike it (c a second).
   // The spoils and the top place go by damage alone
@@ -193,7 +202,7 @@ class Wild {
   // what a monster is seen to suffer from, as bits (LK): its own counts, and what was said of them
   look(m, now) { let b = 0; if (m.stun > 0) b |= LK.stun | (m.lkS | 0); if (m.slow > 0) { if (m.lkW) b |= LK.slow; } else m.lkW = 0; if (m.root > 0) b |= LK.root | (m.lkR | 0); if (m.lkD) { let n = 0; for (const k of LKD) if (m.lkD[k] > now) { b |= k; n++; } if (!n) m.lkD = null; } return b; }
   kill(m) {
-    m.dead = 1; m.lk = 0; m.lkD = null; m.a = A.dead; m.aT = 0; m.deadT = 0; m.mv++; if (m.site && m.site.boss && this.onBossDown) this.onBossDown(m.type, this.now()); let best = null, bv = -1; for (const [cid, v] of m.by) if (v > bv) { bv = v; best = cid; }
+    m.dead = 1; TC.end(this, m, this.now() / 1000, 1); m.lk = 0; m.lkD = null; m.a = A.dead; m.aT = 0; m.deadT = 0; m.mv++; if (m.site && m.site.boss && this.onBossDown) this.onBossDown(m.type, this.now()); let best = null, bv = -1; for (const [cid, v] of m.by) if (v > bv) { bv = v; best = cid; }
     if (this.side && !m.raid && m.by.size > 1) {   /* a party's blows are one: the side that hurt it most, and in it the one who did the most */
       const S = new Map(); for (const [cid, v] of m.by) { const k = this.side(cid); S.set(k, (S.get(k) || 0) + v); } let top = this.side(best); for (const [k, v] of S) if (v > S.get(top)) top = k;
       bv = -1; for (const [cid, v] of m.by) if (v > bv && this.side(cid) === top) { bv = v; best = cid; } }
@@ -213,7 +222,7 @@ class Wild {
   // the dragon's next attack
   dpick(m, now, dP) { if (!m.roared) { m.roared = 1; m.av = 'skill'; m.cool = 2.6; return; } const r = this.R(); if (now >= (m.bcd || 0) && r < 0.3) return this.breath(m, now, dP); m.av = r < 0.58 ? null : r < 0.8 ? 'claw' : 'tail'; m.cool = 2.3 + this.R() * 0.7; }
   breath(m, now, dP) { m.bcd = now + 10 + this.R() * 5; m.av = 'breath'; m.cool = 3.2; m.btk = 0; m.bg = Math.max(DRJ.fwd * HS * (m.T.dsc || 1) + 1.6, Math.min(13, (dP || 6) + 1)); }
-  code(m) { return m.a === A.atk && m.av ? AV[m.av] : m.a; }
+  code(m) { return m.a === A.atk && m.av ? AV[m.av] : m.a === A.walk && m.stun > 0 ? A.idle : m.a; }   /* a stunned one stands: its legs do not go on under it */
   // the fire sweeps from side to side; everyone in front of it, from under its chest to where it washes over the ground, burns
   burn(m, u, ps, out) { const k = HS * (m.T.dsc || 1), sw = Math.sin(6.283 * 2.3 * (u - 0.485)), a = Math.atan2(DIRX[m.d], DIRZ[m.d]) + DRJ.yaw * sw, ux = Math.sin(a), uz = Math.cos(a);
     for (const q of ps) { if (q.dead || Math.abs(q.x / 100 - m.x) > 40 || !this.canHit(m, q)) continue; const px = q.x / 100 - m.x, pz = q.z / 100 - m.z, al = px * ux + pz * uz, off = Math.abs(px * uz - pz * ux);
@@ -226,7 +235,7 @@ class Wild {
     if ((m.rT -= dt) > 0) return; m.rT += 1; let n = 0; for (const b of m.rb.values()) if (now - b.last < 12) n++;
     const enr = now - m.cbT > rd.enr ? 1 : 0; if (enr !== m.enr) { m.enr = enr; m.mv++; } m.lone = n < rd.min ? 1 : 0; m.dm = rd.dm * (m.lone ? 2.5 : 1) * (enr ? 3 : 1);
     if (m.hp < m.max) { m.hp = Math.min(m.max, m.hp + (m.lone ? Math.max(rd.rg * 1.5, rd.min * rd.c) : rd.rg) * (enr ? 2 : 1)); m.mv++; }
-    if (now >= m.swT && m.st === 'chase' && !(m.stun > 0)) { m.swT = now + 8; for (const q of this.around(m.x, m.z, 7.5)) { if (q.dead || q.safe || q.pet || Math.hypot(q.x / 100 - m.x, q.z / 100 - m.z) > 7 + m.r || !this.canHit(m, q)) continue; const D = m.T.dmg, f = q.def || {}; out.push([q, m, Math.max(1, Math.round((dice(D[0], D[1], this.R) + D[2]) * 0.6 * m.dm) - (f.dr || 0)), m.T.dragon ? 'drag' : m.T.rng === 2 ? 'fire' : 'melee']); } } }
+    if (!TC.TECH[m.type] && now >= m.swT && m.st === 'chase' && !(m.stun > 0)) { m.swT = now + 8; for (const q of this.around(m.x, m.z, 7.5)) { if (q.dead || q.safe || q.pet || Math.hypot(q.x / 100 - m.x, q.z / 100 - m.z) > 7 + m.r || !this.canHit(m, q)) continue; const D = m.T.dmg, f = q.def || {}; out.push([q, m, Math.max(1, Math.round((dice(D[0], D[1], this.R) + D[2]) * 0.6 * m.dm) - (f.dr || 0)), m.T.dragon ? 'drag' : m.T.rng === 2 ? 'fire' : 'melee']); } } }
   // ---- where a boss can go: the ground round its lair joined to it, in 0.5 m cells as findPath sees them: 1 what it can walk to without going farther from its lair than it may, 3 the rest that is joined to it (2 closed). The ground does not change, so it is worked out once for each lair
   lair(m) { const s = m.site; if (s.ar) return s.ar; const T = this.T, half = m.far + 22, N = Math.ceil(half * 2) * 2, x0 = Math.floor(m.home[0] - half), z0 = Math.floor(m.home[1] - half), c = new Uint8Array(N * N), q = [], out = [], add = k => { if (c[k]) return; const x = x0 + (k % N + 0.5) / 2, z = z0 + (((k / N) | 0) + 0.5) / 2; if (T.cellBD(x, z)) c[k] = 2; else if (lab === 1 && Math.hypot(x - m.home[0], z - m.home[1]) > m.far + 1) out.push(k); else { c[k] = lab; q.push(k); } }; let lab = 1;
     const i0 = Math.floor((m.home[0] - x0) * 2), j0 = Math.floor((m.home[1] - z0) * 2); for (let r = 0; r < 10 && !q.length; r++) for (let j = -r; j <= r && !q.length; j++) for (let i = -r; i <= r && !q.length; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r) add((j0 + j) * N + i0 + i);
@@ -254,7 +263,7 @@ class Wild {
     let b = null, bd = 24; for (const q of this.around(m.x, m.z, 24)) { const h = m.rb.get(q.cid), d = Math.hypot(q.x / 100 - m.x, q.z / 100 - m.z); if (q.dead || q.safe || !h || !h.last || now - h.last > 12 || d >= bd || Math.hypot(q.x / 100 - m.home[0], q.z / 100 - m.home[1]) > m.far || !this.canHit(m, q)) continue; b = q; bd = d; }
     if (b) { if (b !== Q) { m.tgt = b; m.path = null; } return b; } if (!far && now - m.ng < 3) return Q;
     m.ret = now; m.st = 'home'; m.tgt = null; m.seek = 0; m.path = null; return null; }
-  whole(m) { m.cbT = 0; m.rb.clear(); m.hl = null; m.by.clear(); m.enr = 0; m.dm = m.raid.dm; m.hp = m.max; m.mv++; }
+  whole(m) { TC.end(this, m, this.now() / 1000, 1); m.cbT = 0; m.rb.clear(); m.hl = null; m.by.clear(); m.enr = 0; m.dm = m.raid.dm; m.hp = m.max; m.mv++; }
   // ---- the AI, once per tick for each awake monster (dt in seconds); hits on players come back as [player, monster, v, kind]
   tick(dt0, ps) { let dt = dt0;
     const now = this.now() / 1000, T = this.T, out = []; this.pf = 3; this.det1 = 0; for (const q of ps) if (q.det === 1) { this.det1 = 1; break; }
@@ -268,7 +277,7 @@ class Wild {
       const calm = m.st !== 'chase'; if (calm && m.off && !m.raid && !m.lk && (this.tn + m.id) % SLOW) { m.lag += dt; continue; } const q = this.off(m); if (m.lag) { dt += m.lag; m.lag = 0; } m.off = q > SLEEP ? 1 : 0;
       if (q > 1 && calm && !m.site.boss) { const ani = m.T.ani; if (!ani && m.hp < m.max && now - (m.fgT || 0) <= FGT) ; else if (!ani && m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * 0.05 * dt); else { m.awayT += dt; if (m.awayT > (ani ? SF.AWAYA : SF.AWAY)) { m.site.mob = null; this.mobs.delete(m.id); this.fsl.push(m.sl); m.gone = 1; continue; } } } else m.awayT = 0;
       if (q > (calm ? 1 : 2)) { if (!calm && !m.raid) { m.st = 'home'; m.tgt = null; m.seek = 0; m.path = null; m.np = null; }   /* whoever it was after is gone */ if (m.ret) { m.x = m.home[0]; m.z = m.home[1]; m.ret = 0; m.st = 'idle'; m.path = null; } continue; }
-      m.aT += dt; m.cool = Math.max(0, m.cool - dt); if (m.stun > 0) m.stun -= dt; if (m.slow > 0) m.slow -= dt; if (m.root > 0) m.root -= dt; if (m.chill > 0) { m.chill -= dt; if (!(m.chill > 0)) m.mv++; } if (m.lk) { const b = this.look(m, now); if (b !== m.lk) { m.lk = b; m.mv++; } }
+      m.aT += dt; m.tm = (m.tm || 0) + dt; m.cool = Math.max(0, m.cool - dt); if (m.stun > 0) m.stun -= dt; if (m.slow > 0) m.slow -= dt; if (m.root > 0) m.root -= dt; if (m.chill > 0) { m.chill -= dt; if (!(m.chill > 0)) { m.mv++; m.cool = Math.min(m.cool, 2.2 * (m.T.cdm || 1)); } } if (m.lk) { const b = this.look(m, now); if (b !== m.lk) { m.lk = b; m.mv++; } }
       const Tt = m.T; let Q = this.tgtOf(m, ps);
       // first attackers see a player within 1.5x their aggro range, from farther (2x + 4 m) one who is moving and in plain sight
       /* each player's own choice (det): 1 = every monster notices them, 2 = none does (bosses always do), 0 = the monster's own nature */
@@ -281,6 +290,7 @@ class Wild {
       if (m.far) Q = this.keep(m, now, dt, Q, Q ? Math.hypot(Q.x / 100 - m.x, Q.z / 100 - m.z) : 0);
       const qx = Q ? Q.x / 100 : 0, qz = Q ? Q.z / 100 : 0, dP = Q ? Math.hypot(qx - m.x, qz - m.z) : 1e9;
       if (!m.far && m.st === 'chase' && dP > (m.seek ? 60 : 24)) { m.seek = 0; m.tgt = null; if (this.low(m, m.x, m.z)) { m.st = 'home'; m.path = null; } /* led onto low ground it does not settle there: it goes back to its place */ else { m.st = 'idle'; m.home = [m.x, m.z]; m.wait = 1 + this.R() * 2; } }
+      if (m.raid && TC.step(this, m, now, Q, out)) continue;   /* one of the two things some bosses do beside it (tech.js) */
       // the attack: wind up, land on its hit frame (the sheet's timing), then recover
       if (m.a === A.atk) { const at = (m.av && Tt.avt && Tt.avt[m.av]) || Tt.at || [450, 900];
         if (m.av === 'breath') { const u = m.aT * 1000 / at[1]; if (u >= DRJ.u0 && u < DRJ.u1 && (m.btk -= dt) <= 0) { m.btk = 0.28; this.burn(m, u, ps, out); } }
@@ -291,7 +301,7 @@ class Wild {
           else if (Q && Tt.dragon) { if (d < 2.2 + m.r + 0.3) { const v = this.bite(m, Q); out.push([Q, m, v ? this.roll(m, Q, m.av === 'claw' ? 1.15 : 1) : 0, 'drag']); } }
           else if (Q) { const rg = Tt.rng ? Tt.rg || 7 : 0;
             if (rg ? d < rg + 2 : d < (Tt.rg || 1.5) + m.r + 0.3) { const k = this.debuff(m, Q, now); if (k) out.push([Q, m, 0, 'db:' + k]); out.push([Q, m, Tt.rng === 2 ? this.spell(m, Q) : this.bite(m, Q), Tt.rng === 1 ? 'arrow' : Tt.rng === 2 ? 'fire' : 'melee']); } } }
-        if (m.aT * 1000 >= at[1]) { m.a = A.idle; m.aT = 0; m.av = null; m.mv++; if (m.tnW) { const q = m.tnP; if (m.tnU > now && !q.dead && !q.safe && this.pset.has(q) && this.gets(m, q)) this.turn(m, q); m.tnW = 0; } }
+        if (m.aT * 1000 >= at[1]) { m.a = A.idle; m.aT = 0; m.av = null; m.mv++; this.heed(m, now); }
         continue; }
       if (m.stun > 0) continue;
       if (m.st === 'flee') this.flee(m, now);
@@ -300,7 +310,7 @@ class Wild {
         // the dragon breathes from 5-12 m when the way is open instead of coming in (dragonFar)
         if (Tt.dragon && m.roared && now >= (m.bcd || 0) && dP >= 5 && dP <= 12 && !Q.pet && T.clearLine(m.x, m.z, qx, qz)) { m.d = dirOf(dx, dz); this.breath(m, now, dP); m.a = A.atk; m.aT = 0; m.hitDone = 0; m.mv++; }
         else if (rg ? dP > rg || !(m.raid ? T.sight(m.x, m.z, qx, qz) : T.clearLine(m.x, m.z, qx, qz)) : dP > rm - 0.6 + m.r + 0.3) { vx = dx / dP; vz = dz / dP; sp = Tt.pace; if (m.seek && dP <= 10) m.seek = 0; }
-        else { const nd = dirOf(dx, dz); if (nd !== m.d) { m.d = nd; m.mv++; } if (m.cool <= 0) { m.a = A.atk; m.aT = 0; m.hitDone = 0; m.av = null; m.cool = (1.7 + this.R() * 0.5) * (Tt.cdm || 1) * (m.chill > 0 ? 5 : 1); if (Tt.dragon) this.dpick(m, now, dP); m.mv++; } } }
+        else { const nd = dirOf(dx, dz); if (nd !== m.d) { m.d = nd; m.mv++; } if (m.cool <= 0) { m.a = A.atk; m.aT = 0; m.hitDone = 0; m.av = null; m.tnN = m.psN = 0; m.cool = (1.7 + this.R() * 0.5) * (Tt.cdm || 1) * (m.chill > 0 ? 5 : 1); if (Tt.dragon) this.dpick(m, now, dP); m.mv++; } } }
       else if (m.st === 'home') { const dx = m.home[0] - m.x, dz = m.home[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.5) m.st = 'idle'; else { vx = dx / d; vz = dz / d; sp = Tt.pace; lim = d; } }
       else if (m.st === 'flee') { if (m.wt) { const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.35) m.wt = null; else { vx = dx / d; vz = dz / d; sp = Tt.pace; lim = d; } } }
       else if (m.st === 'wander') { const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.35) { m.st = 'idle'; m.wait = 2 + this.R() * 4; } else { vx = dx / d; vz = dz / d; sp = Tt.cw || Tt.pace * (Tt.ani ? ANI.calm : 1); lim = d; } }
