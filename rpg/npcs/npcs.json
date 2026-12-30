@@ -121,7 +121,7 @@
   }
  },
  "teleporter": {
-  "name": "순간이동 안내인",
+  "name": "순간이동사",
   "s": "npcs/teleporter/s.webp",
   "idle": {
    "n": 64,

@@ -325,7 +325,7 @@ test('1:1 교환: request board, ask/accept, offers, lock, both press 교환 →
     // the other side's next save, older than the swap, cannot undo it
     const old = Object.assign({}, a, { gold: 3000, gs: 0 }); r = await T.call('PUT', '/api/char/' + T.cid, { data: old }, T.tok); assert.equal((await T.get()).gold, 4000);
     // declining a request
-    await op2('trpost', { m: '' }); r = await T.op('trask', { cid: who }); r = await op2('trno', {}); r = await T.op('trls', {}); assert.equal(r.j.r.note, '상대가 교환을 거절했어요'); assert.equal(r.j.r.s, null);
+    await op2('trpost', { m: '' }); r = await T.op('trask', { cid: who }); r = await op2('trno', {}); r = await T.op('trls', {}); assert.equal(r.j.r.note, '상대가 교환을 거절했습니다'); assert.equal(r.j.r.s, null);
   } finally { T.stop(); }
 });
 

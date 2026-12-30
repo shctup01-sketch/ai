@@ -3,7 +3,7 @@
 // Pictures: monsters rpg/mobs/<spr>/full.webp (tools/codex/mobfull.py), chapters rpg/codex/c1..c7.webp, banner codex/cov.webp.
 window.CDX_MAKE = G => {   // G: the game's tables and helpers (index.html cdxLoad); G.WORLD / G.CID / G.UI are read live
 const MDB = G.MDB || {}, DBF = G.DBF || {};
-const { nt, ntm, SHOP_USE, AV, MT, DROP, BOSSDROP, GLVM, BOSS_HR, RCP, DUNG, CPART, MARKP, markDrop, TWN, townOf, canGet, bossIn, FARLAND, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg } = G;
+const { nt, ntm, SHOP_USE, skTx, skSpk, AV, MT, DROP, BOSSDROP, GLVM, BOSS_HR, RCP, DUNG, CPART, MARKP, markDrop, TWN, townOf, canGet, bossIn, FARLAND, DPOOL, XDROP, IT, SKD, GEARK, GOLDR, goldC, GOLDMAX, KNAME, JOBS, SKBOOK, SPAWN_MIX, iIcon, ICO, idesc, petInfo, esc, fmt, $, SND, openDlg } = G;
 const CX = window.CX = { tab: 'story', sel: { story: 0, item: null, mob: null, boss: null, skill: null, craft: null }, cat: { item: 'all', mob: 'all', skill: null, craft: 'all' }, q: '' };
 const OLD = { mill: '풍차 들판', hills: '언덕 목초지', coast: '해안 모래밭', young: '바람결 초원', grey: '초원 안쪽', wolves: '초원 남쪽 끝' };
 const FLOOR = { boss: '바람결 초원 · 잿빛 송곳니의 굴', boss_goblin: '고블린 동굴 2층', boss_kobold: '코볼트 심층 굴 3층', boss_crypt: '망자의 지하 묘실 3층', boss_tower: '물안개 탑 10층',
@@ -20,36 +20,36 @@ const BLORE = {
   draen: '드라엔 대륙의 이름이 된 흑룡. 오래전 성채를 불태우고 둥지를 틀었으며, 비늘 틈으로 새어 나오는 불빛만으로도 주변 땅을 재로 만든다. 물기·앞발 할퀴기·꼬리 휩쓸기·불뿜기·포효를 섞어 쓰는, 이 땅에서 가장 강한 존재.' };
 /* what is told of a monster, and of the animals that live beside them ([where, what]): these are in the world for company and fight nobody (T.ani) */
 const MLORE = {
-  h_thief: '하르벤 앞들의 빈집과 수레를 뒤지는 작은 고블린. 훔친 것을 자루에 담아 다니며, 사람을 보면 싸우기보다 자루부터 챙긴다.',
-  h_straw: '버려진 밭에 남은 작은 허수아비. 주인이 떠난 뒤에도 밭고랑을 오가며, 까마귀를 쫓던 버릇대로 팔을 휘두른다.',
-  h_spider: '풀숲 거미의 새끼. 마른 풀 사이에 가는 줄을 치고 벌레를 기다린다. 다 자라면 사람 허리까지 온다.',
-  h_wreck: '부서진 배에 눌러앉은 고블린 무리. 밀려온 그물과 궤짝을 저희 것이라 여기고, 널빤지를 뜯어 방패로 삼는다.',
-  h_lizard: '갯바위에 사는 리자드맨. 뭍으로 올라와 물고기와 조개를 말리며, 제 자리에 발을 들인 이에게만 창을 겨눈다.',
-  h_kelp: '파도에 밀려온 해초가 엉겨 일어선 괴물. 물기가 마르기 전에 바다로 돌아가려 하지만 길을 찾지 못한다.',
-  h_barnacle: '부서진 뱃머리를 등에 뒤집어쓴 갯벌의 괴물. 온몸에 따개비가 앉아, 난파선 조각인 줄 알고 다가섰다가 놀란 어부가 여럿이다.',
-  h_grunt: '큰 산적 무리에서 떨어져 나와 초원에 눌러앉은 졸개. 솜씨는 서툴지만 좀처럼 물러서지 않는다.',
-  h_toad: '비가 그친 풀밭을 따라 늪에서 올라온 두꺼비족. 배를 부풀리고 앉아 있다가, 건드린 이에게 느릿느릿 다가온다.',
-  h_golem: '비탈의 옛 돌담이 저 혼자 일어선 것. 이끼 낀 몸으로 풀숲을 거닐며, 가까이 오는 이를 돌주먹으로 내려친다.',
-  h_poacher: '언덕 목초지에 덫을 놓고 다니는 밀렵꾼. 양과 토끼를 노리다가, 건드린 이에게는 멀찍이 물러서서 활을 당긴다.',
-  golem: '밀짚을 엮어 만든 커다란 허수아비. 누가 무엇을 지키라고 세웠는지는 잊혔고, 지금은 초원을 지나는 모두를 막아선다.',
-  gspider: '초원의 키 큰 풀 속에 숨어 사는 거미. 튼튼한 줄은 재봉사들이 값을 쳐주는 재료다.',
-  gob: '초원에 천막을 친 고블린. 마을로 가는 수레를 노리며, 빼앗은 단검을 늘 허리에 차고 다닌다.',
-  w10: '고블린 무리를 이끄는 주술사. 해골을 단 지팡이로 불씨를 부르고, 다가오는 이를 먼저 공격한다.',
-  w11: '언덕 목초지의 흙을 파헤치는 멧돼지. 가죽이 두꺼워 어설픈 칼은 튕겨 나온다.',
-  w12: '목초지의 양을 노리는 늑대. 밤낮없이 언덕을 돌며, 낯선 냄새를 맡으면 먼저 달려든다.',
-  w13: '언덕 가장자리의 늙은 나무에 깃든 정령. 느리지만 한번 내려치는 가지에는 나무 한 그루의 무게가 실린다.',
-  w15: '늑대의 머리를 한 사람, 또는 사람의 몸을 한 늑대. 목초지의 늑대들이 길을 비켜 주는 유일한 상대다.',
-  x_ratman: '풍차 들판의 곳간을 터는 쥐인간. 무리보다 앞서 다니며 빈 농가를 살피고, 돌아가 길을 알린다.',
-  w17: '버려진 농가 밑으로 갱도를 파는 코볼트. 이마의 등불 하나에 기대어 하루 종일 곡괭이를 놓지 않는다.',
-  w18: '갱도에서 돌아오지 못한 광부들의 뼈. 죽은 줄도 모르고 캐던 자리를 지키며, 다가오는 이를 도둑으로 안다.',
-  w20: '코볼트들의 연장을 벼리는 대장장이. 불에 달군 망치를 그대로 무기로 쓴다. 풍차 들판에서 가장 조심할 상대다.',
-  h_bandit: '하르벤 들길의 길목을 막고 짐을 빼앗는 도적. 얼굴을 가리고 둘씩 짝지어 서며, 지나는 이의 주머니를 눈으로 잰다.',
-  x_beast_thorn: '등에 굵은 가시가 돋은 들길의 야수. 먼저 덤비지는 않지만, 화가 나면 몸을 돌려 가시부터 들이민다.',
-  w21: '바위틈에 둥지를 튼 하피. 바람을 타고 내려와 발톱으로 할퀴고, 깃털은 활 만드는 이들이 찾는다.',
-  w22: '비탈의 죽은 짐승을 찾아다니는 하이에나. 도적들이 버린 뼈를 먹고 살아 검문소 둘레를 떠나지 않는다.',
-  w23: '바위 같은 살가죽을 두른 트롤. 웬만한 상처는 아랑곳하지 않고 먼저 다가와 주먹을 내리친다.',
-  w24: '비탈의 옛 검문소를 차지한 도적. 병사들이 두고 간 창고의 무기를 나눠 들고 지나는 이에게 통행세를 물린다.',
-  w25: '잿빛 털의 큰 늑대. 비탈 위에서 무리를 부르며, 이 섬에서 지금 만날 수 있는 가장 사나운 짐승이다.' };
+  h_thief: '빈집을 턴다. 솥뚜껑이든 문고리든 손에 잡히는 대로 들고 나온다.',
+  h_straw: '밭 주인은 떠났는데 저만 남아 고랑을 끝까지 갔다가 돌아온다. 까마귀는 이제 피하지도 않는다.',
+  h_spider: '풀숲 거미의 새끼로, 마른 풀 사이에 줄을 친다. 다 자라면 사람 허리까지 오니 작을 때 잡아 두라고들 한다.',
+  h_wreck: '부서진 배에 눌러앉아 산다. 뱃널을 뜯어 방패로 들고, 밀려온 것은 모두 제 것이라 우긴다.',
+  h_lizard: '갯바위에 조개를 널어 말린다. 먼저 때리지 않으면 사람을 건드리지 않는다.',
+  h_kelp: '밀물에 떠밀려 온 해초 더미가 일어섰다. 바다로 돌아가려는 모양인데 늘 반대쪽으로 걷는다.',
+  h_barnacle: '부서진 배의 뱃머리를 뒤집어쓰고 산다. 가만히 있으면 떠밀려 온 땔감으로 보인다.',
+  h_grunt: '큰 패거리에서 쫓겨난 뒤로 초원에 눌러앉았다. 솜씨는 서툴러도 쉽게 물러서지 않는다.',
+  h_toad: '비가 오면 늪에서 올라온다. 배를 부풀리고 앉아 있을 때는 그냥 지나가도 된다.',
+  h_golem: '비탈에 쌓은 돌담이었다. 어느 날 보니 담은 없고 이것이 서 있었다.',
+  h_poacher: '양치기가 떠나자 목초지의 양을 다 제 것으로 여긴다. 건드리면 멀찍이서 활을 쏜다.',
+  golem: '밀짚을 엮어 만든 커다란 허수아비다. 태워 버리자는 말이 해마다 나온다.',
+  gspider: '키 큰 풀 속에 산다. 줄이 질겨서 재봉사들이 값을 쳐준다.',
+  gob: '마을로 가는 수레를 노린다. 등에 진 자루가 제 몸보다 크고, 가득 차기 전에는 돌아가지 않는다.',
+  w10: '어깨에 해골을 매달고 다닌다. 눈에 띄면 저쪽에서 먼저 주문을 던진다.',
+  w11: '목초지를 온통 파헤쳐 놓는다. 가죽이 두꺼워 어설픈 칼은 튕겨 나온다.',
+  w12: '양을 물어 가던 놈들이 이제는 사람에게도 먼저 덤빈다.',
+  w13: '언덕 끝의 늙은 나무 가운데 몇은 어제와 선 자리가 다르다. 걸음은 느리지만 가지에 맞으면 뼈가 남아나지 않는다.',
+  w15: '사람 말을 알아듣는다고도 하고, 알아듣는 척만 한다고도 한다. 늑대들은 길을 비킨다.',
+  x_ratman: '혼자 와서 곳간 문을 재 보고 간다. 며칠 뒤에는 여럿이 온다.',
+  w17: '농가 마루 밑에서 곡괭이 소리가 나면 이놈들이다. 이마에 등불을 달고 하루 종일 판다.',
+  w18: '무너진 갱도에서 나오지 못한 사람들이다. 아직도 캐던 자리를 지키고, 다가가면 도둑인 줄 안다.',
+  w20: '코볼트들의 연장을 벼린다. 달군 망치를 식히지 않고 휘둘러서, 맞으면 멍들고 덴다.',
+  h_bandit: '길을 묻는 척 말을 건다. 대답하는 동안 하나가 뒤로 돈다.',
+  x_beast_thorn: '등을 세우고 들이받는다. 가시 끝이 안으로 휘어 있어 한번 박히면 잘 빠지지 않는다.',
+  w21: '바위틈에 둥지를 튼다. 깃털이 물에 젖지 않아 활 만드는 사람들이 비싸게 산다.',
+  w22: '검문소 뒤에 버린 뼈를 먹고 산다. 도적들이 굶는 날은 이놈들도 굶는다.',
+  w23: '칼이 들어가도 잘 모른다. 한참 지나서야 제 몸을 내려다본다.',
+  w24: '병사들이 떠난 검문소에 들어앉아 지나는 사람에게 통행세를 받는다.',
+  w25: '비탈 위에서 운다. 섬에서 이보다 사나운 짐승을 보았다는 사람은 아직 없다.' };
 const ALORE = {
   rat: ['헛간과 건초 더미, 부서진 수레 곁', '곡식 자루를 쏠아 먹는 작은 쥐.'],
   hare: ['트인 풀밭과 밭 가장자리', '귀를 세우고 풀을 뜯다가 작은 소리에도 달아난다.'],
@@ -65,9 +65,9 @@ const CH0 = ['하르벤 마을은 드라엔 대륙 서쪽 끝, 바다와 초원�
       '네 문은 저마다 다른 땅으로 이어진다. 남문과 서문 너머에서 익힌 감각이 앞으로의 모든 여정을 버티게 해 줄 것이다.'];
 /* a world that names its bosses (world.json "bosses") is one that opens region by region: the codex tells of the open land alone - its chapters, monsters, bosses - and of the rest only that it is not open yet */
 const CHN = { '바람막이 해안': { t: '제1장 · 바람막이 해안', town: ['하르벤 마을'], boss: [], p: [
-  '하르벤 마을은 섬의 서쪽 끝, 바다와 초원이 맞닿는 곳에 있다. 짐승들이 사나워지자 사람들은 들판의 집을 버리고 돌담을 둘러 마을을 새로 세웠다. 훈련장의 허수아비가 새로 온 모험가의 첫 상대가 되어 준다.',
-  '문을 나서면 버려진 밭과 양 우리가 이어지고, 바닷가에는 부서진 배와 그물이 밀려와 있다. 빈집을 뒤지는 고블린과 저 혼자 걷는 허수아비가 첫 적이 되어 준다. 그러나 문에서 멀어질수록 땅은 사나워진다.',
-  '언덕 너머에서는 풍차가 아직 돈다. 하지만 그 아래 농가의 주인은 바뀌었다. 쥐인간이 곳간을 털고, 코볼트들이 마루 밑으로 갱도를 판다. 돌아오지 못한 광부들까지 곡괭이를 들고 일어섰다.',
+  '하르벤 마을은 섬 서쪽 끝, 바다와 풀밭이 만나는 곳에 있다. 짐승들이 사나워지자 사람들은 들판의 집을 버리고 돌담 안으로 들어왔다. 새로 온 사람은 훈련장 허수아비부터 때려 본다.',
+  '문을 나서면 버려진 밭과 양 우리다. 바닷가에는 부서진 배와 그물이 밀려와 있다. 빈집에는 고블린이 들었고, 밭에는 저 혼자 걷는 허수아비가 있다. 문에서 멀어질수록 사나운 것이 나온다.',
+  '언덕 너머에서는 풍차가 아직 돈다. 그 아래 농가는 주인이 바뀌었다. 쥐인간이 곳간을 털고, 코볼트들이 마루 밑으로 갱도를 판다. 돌아오지 못한 광부들까지 연장을 들고 일어섰다.',
   '들길의 길목은 도적들이 막고 있다. 그 너머 비탈의 옛 검문소에도 병사 대신 도적이 선다. 거기서부터는 잘 벼린 무기와 단단한 갑옷 없이는 버티지 못한다.',
   '섬 안쪽으로 가는 길은 모두 끊겼다. 무너진 돌과 쓰러진 나무 너머에 무엇이 있는지 아는 사람은 이제 마을에 없다.'] } }, SHUT = '아직 열리지 않은 땅';
 let CHS = null;   /* the chapters that are told (places in CH) */
@@ -232,7 +232,7 @@ const lvTag = T => `<em class="cx-lv">Lv${T.lv}</em>`;
 function mobCard(k, on) { const T = MT[k], z = zonesOf(k)[0]; return `<button class="cx-card${on ? ' on' : ''}" data-a="cxs_${k}" data-n="${esc(T.name)}">${mimg(k, 'cx-th', 'port')}<span><b>${esc(T.name)}</b><i>${lvTag(T)}${T.ani ? '<em class="cx-an">동물</em>' : T.elite && !T.boss ? '<em class="cx-el">정예</em>' : ''}${T.ani && ALORE[k] ? esc(ALORE[k][0]) : z ? esc(z.n) : ''}</i></span></button>`; }
 const rsp = re => { const s = Math.round(re * 3.3 + 6); return s >= 120 ? `약 ${Math.round(s / 60)}분` : `약 ${s}초`; };   /* how long it really takes on the average: the table's number x 3 x (0.8 ~ 1.4), and 6 seconds lying there */
 function statsHtml(k) { const T = MT[k], rd = G.raidOf ? G.raidOf(k) : null, dk = rd ? rd.dm : 1, lo = (T.dmg[0] + T.dmg[2]) * dk, hi = (T.dmg[0] * T.dmg[1] + T.dmg[2]) * dk, g = goldOf(k);   /* rd: a boss is a fight for many (the server game's numbers) */
-  return `<div class="cx-stats">${[['레벨', T.lv], ['체력', fmt(rd ? rd.hp : T.hp)]].concat(rd ? [['권장 인원', rd.n + '명 이상'], ['체력 회복', '초당 ' + fmt(rd.rg)]] : []).concat([['방어 (AC)', T.ac], ['공격', `${lo}~${hi}`], ['경험치', T.exp ? fmt(Math.round(T.exp * (T.tank || 1))) : '—'], ['성향', T.ani ? '달아남' : T.aggro ? '선공' : '비선공'], ['루엔', g ? `${g.a}~${g.b}` : '없음'], [BOSS_HR[k] ? '출몰' : '재등장', BOSS_HR[k] ? `하루 ${BOSS_HR[k].length}번 · ${BOSS_HR[k].map(h => h + '시').join(' · ')} 무렵` : T.ani ? '약 3~5분' : rsp(T.re)]]).concat(MDB[k] ? [['디버프 마법', MDB[k].map(d => `${DBF[d].n} (${DBF[d].d} · ${DBF[d].dur}초)`).join(' · ')]] : []).map(([a, b]) => `<span><small>${a}</small><b>${b}</b></span>`).join('')}</div>${rd ? `<p class="cx-raid">혼자서는 잡을 수 없는 우두머리입니다. 한 사람이 입힐 수 있는 피해에는 한도가 있고(초당 ${rd.c}), 우두머리는 싸우는 내내 그보다 빠르게 회복합니다. ${rd.min}명보다 적게 덤비면 분노해 더 세게 치고, 넣는 피해보다 빠르게 회복해 절대 쓰러지지 않으며, 8초마다 둘레를 휩쓸고, ${rd.enr / 60}분 안에 쓰러뜨리지 못하면 광폭화합니다. 제자리에서 너무 멀어지면 돌아가며 체력을 되찾고, 우두머리가 닿을 수 없는 자리에서는 공격이 통하지 않습니다. 제 몫을 한 사람은 모두 경험치를 받습니다. 전리품과 루엔은 쓰러진 자리 바닥에 떨어지며, 가장 큰 피해를 준 사람과 그 혈맹이 30초 동안 먼저 주울 수 있고 그 뒤로는 누구나 주울 수 있습니다. 5분이 지나면 사라집니다.</p>` : ''}`; }
+  return `<div class="cx-stats">${[['레벨', T.lv], ['HP', fmt(rd ? rd.hp : T.hp)]].concat(rd ? [['권장 인원', rd.n + '명 이상'], ['HP 회복', '초당 ' + fmt(rd.rg)]] : []).concat([['방어 (AC)', T.ac], ['공격', `${lo}~${hi}`], ['경험치', T.exp ? fmt(Math.round(T.exp * (T.tank || 1))) : '없음'], ['성향', T.ani ? '달아남' : T.aggro ? '선공' : '비선공'], ['루엔', g ? `${g.a}~${g.b}` : '없음'], [BOSS_HR[k] ? '출몰' : '재등장', BOSS_HR[k] ? `하루 ${BOSS_HR[k].length}번 · ${BOSS_HR[k].map(h => h + '시').join(' · ')} 무렵` : T.ani ? '약 3~5분' : rsp(T.re)]]).concat(MDB[k] ? [['디버프 마법', MDB[k].map(d => `${DBF[d].n} (${DBF[d].d} · ${DBF[d].dur}초)`).join(' · ')]] : []).map(([a, b]) => `<span><small>${a}</small><b>${b}</b></span>`).join('')}</div>${rd ? `<p class="cx-raid">혼자서는 잡을 수 없는 우두머리입니다. 한 사람이 입힐 수 있는 피해에는 한도가 있고(초당 ${rd.c}), 우두머리는 싸우는 내내 그보다 빠르게 회복합니다. ${rd.min}명보다 적게 덤비면 분노해 더 세게 치고, 넣는 피해보다 빠르게 회복해 절대 쓰러지지 않으며, 8초마다 둘레를 휩쓸고, ${rd.enr / 60}분 안에 쓰러뜨리지 못하면 광폭화합니다. 제자리에서 너무 멀어지면 돌아가며 체력을 되찾고, 우두머리가 닿을 수 없는 자리에서는 공격이 통하지 않습니다. 제 몫을 한 사람은 모두 경험치를 받습니다. 전리품과 루엔은 쓰러진 자리 바닥에 떨어지며, 가장 큰 피해를 준 사람과 그 혈맹이 30초 동안 먼저 주울 수 있고 그 뒤로는 누구나 주울 수 있습니다. 5분이 지나면 사라집니다.</p>` : ''}`; }
 function dropHtml(k) { const R = rows(k), g = goldOf(k);
   const row = r => { if (r.gold) return `<div class="cx-dr"><span class="cx-di"><img class="ico" src="${AV('icons/gold.webp')}" alt=""></span><b>${r.lab}<small>${r.n[0]}~${r.n[1]} 루엔</small></b></div>`;
     if (r.ids.length === 1) { const id = r.ids[0]; return `<button class="cx-dr" data-a="${IT[id].k === 'mat' ? 'cxgo_craft_m:' : 'cxgo_item_'}${id}"><span class="cx-di">${iIcon(id)}</span><b>${esc(IT[id].n)}${nRng(r.n)}<small>${esc(ITK[itCat(id, IT[id])])}${r.lab ? ' · ' + esc(r.lab) : ''}</small></b>${r.p >= 1 ? SURE : ''}</button>`; }
@@ -241,16 +241,16 @@ function dropHtml(k) { const R = rows(k), g = goldOf(k);
 const zoneChips = k => { const Z = zonesOf(k); return Z.length ? `<div class="cx-chips">${Z.map(z => `<span class="${z.dg ? 'dg' : ''}">${z.dg ? '던전 · ' : ''}${esc(z.n)}${z.lk ? ' <small>준비 중</small>' : z.lv ? ` <small>Lv${z.lv}~</small>` : ''}</span>`).join('')}</div>` : ''; };
 function mobDet(k, boss) { const T = MT[k];
   return `<div class="cx-hero${boss ? ' boss' : ''}">${mimg(k, 'cx-full')}<div class="cx-ht"><b>${esc(T.name)}</b><span>${lvTag(T)}${boss ? '<em class="cx-bs">우두머리</em>' : T.ani ? '<em class="cx-an">동물</em>' : T.elite ? '<em class="cx-el">정예</em>' : ''}${T.tank > 1 ? '<em class="cx-tk">거대</em>' : ''}</span></div></div>
-    ${boss ? `<p class="cx-lore">${esc(ntm(BLORE[k]) || '')}</p><h5>출현 장소</h5><div class="cx-chips"><span class="dg">${esc(FLOOR[k])}${G.bossLk && G.bossLk(k) ? ' <small>준비 중</small>' : ''}</span></div>` : T.ani && ALORE[k] ? `<p class="cx-lore">${esc(ntm(nt(ALORE[k][1])))}</p><p class="hint">들에 함께 사는 동물입니다. 덤비지 않고, 맞으면 달아납니다. 재료만 주며 자동 전투는 고르지 않습니다.</p><h5>사는 곳</h5><div class="cx-chips"><span>${esc(ALORE[k][0])}</span></div>` : `${MLORE[k] ? `<p class="cx-lore">${esc(ntm(MLORE[k]))}</p>` : ''}<h5>출몰 지역</h5>${zoneChips(k) || '<p class="hint">정해진 사냥터가 없습니다.</p>'}`}
+    ${boss ? `<p class="cx-lore">${esc(ntm(BLORE[k]) || '')}</p><h5>출현 장소</h5><div class="cx-chips"><span class="dg">${esc(FLOOR[k])}${G.bossLk && G.bossLk(k) ? ' <small>준비 중</small>' : ''}</span></div>` : T.ani && ALORE[k] ? `<p class="cx-lore">${esc(ntm(nt(ALORE[k][1])))}</p><p class="hint">들짐승입니다. 맞아도 덤비지 않고 달아납니다. 재료만 주며, 자동 사냥에서는 건너뜁니다.</p><h5>사는 곳</h5><div class="cx-chips"><span>${esc(ALORE[k][0])}</span></div>` : `${MLORE[k] ? `<p class="cx-lore">${esc(ntm(MLORE[k]))}</p>` : ''}<h5>출몰 지역</h5>${zoneChips(k) || '<p class="hint">정해진 사냥터가 없습니다.</p>'}`}
     ${statsHtml(k)}${dropHtml(k)}`; }
 const srcHtml = (src, id) => `<div class="cx-src">${src.map(s => { const T = MT[s.k], z = T.boss ? FLOOR[s.k] : T.ani ? '동물 · ' + (ALORE[s.k] || [''])[0] : (zonesOf(s.k).map(z => z.n).filter((D => n => !D || n.startsWith(D[1]))(DUNG.find(d => 'cp_' + d[0] === id))).slice(0, 3).join(' · ')); return `<button class="cx-sr" data-a="cxgo_${T.boss ? 'boss' : 'mob'}_${s.k}">${mimg(s.k, 'cx-th', 'port')}<span><b>${esc(T.name)} ${lvTag(T)}</b><i>${esc(z || '')}</i></span></button>`; }).join('')}</div>`;
 function itemDet(id) { const it = IT[id], src = IDX[id] || [], rc = RC[id], use = USE[id];
   return `<div class="cx-ihd">${big(id)}<div><b>${esc(it.n)}</b><span>${esc(ITK[itCat(id, it)])}${it.k && KNAME[it.k] && it.k !== 'wpn' ? ' · ' + KNAME[it.k] : ''}</span></div></div>
     <div class="cx-desc">${idesc(it)}</div>${it.pr && (SHOP_USE.includes(id) || it.use === 'learn' || !it.use && !it.st) ? `<p class="cx-shop"><img class="ico" src="${AV('icons/gold.webp')}" alt=""> 상점 판매 ${fmt(it.pr)} 루엔${it.tw ? ` · ${esc(townOf(it.tw, 'shop'))} 상인` : ' · 모든 마을 상인'}</p>` : ''}
-    ${rc ? `<p class="cx-shop cx-mk">제작 · ${WHO[rc[0][0]]} · ${rc[0].slice(4).map(([m, n]) => esc(IT[m].n) + ' ×' + n).join(', ')} · 수수료 ${fmt(rc[0][3])} 루엔 <button class="btn" data-a="cxgo_craft_${id}">제작 탭에서 보기</button></p>` : ''}
+    ${rc ? `<p class="cx-shop cx-mk">제작 · ${WHO[rc[0][0]]} · ${rc[0].slice(4).map(([m, n]) => esc(IT[m].n) + ' ×' + n).join(', ')} · 수수료 ${rc[0][3] ? fmt(rc[0][3]) + ' 루엔' : '없음'} <button class="btn" data-a="cxgo_craft_${id}">제작 탭에서 보기</button></p>` : ''}
     ${use ? `<h5>쓰는 곳 <small>${use.length}가지</small></h5><div class="cx-chips">${use.map(u => `<button class="cx-chip" data-a="cxgo_craft_${u}">${esc(IT[u].n)}</button>`).join('')}</div>` : ''}
     ${src.length ? `<h5>주는 몬스터 <small>${src.length}종</small></h5>` + srcHtml(src, id)
-      : !canGet(id) && !baseBk().has(id) && anyDrop(id) ? `<h5>주는 몬스터</h5><p class="hint">이 물건은 ${FARLAND}.</p>` : `<p class="hint">${it.pr ? '몬스터는 떨어뜨리지 않고, 상점에서 살 수 있습니다.' : rc ? '몬스터가 떨어뜨리지 않고, 제작으로 만듭니다.' : baseBk().has(id) ? '처음부터 주어지는 스킬의 책이라 몬스터가 떨어뜨리지 않습니다.' : bookSet().has(id) || it.k === 'mat' ? '' : '몬스터가 떨어뜨리지 않는 물건입니다 (보상 · 상점 등).'}</p>`.replace('<p class="hint"></p>', '<h5>주는 몬스터 <small>준비 중</small></h5><p class="hint">아직 이 물건을 주는 몬스터가 정해지지 않았습니다.</p>')}`; }   /* a drop-only thing (a skill book, a material) no monster gives yet: 준비 중, never an empty place */
+      : !canGet(id) && !baseBk().has(id) && anyDrop(id) ? `<h5>주는 몬스터</h5><p class="hint">이 물건은 ${FARLAND}.</p>` : `<p class="hint">${it.pr ? '몬스터는 떨어뜨리지 않고, 상점에서 살 수 있습니다.' : rc ? '몬스터가 떨어뜨리지 않고, 제작으로 만듭니다.' : baseBk().has(id) ? '처음부터 주어지는 스킬의 책이라 몬스터가 떨어뜨리지 않습니다.' : bookSet().has(id) || it.k === 'mat' ? '' : '몬스터가 떨어뜨리지 않는 물건입니다 (보상 · 상점 등).'}</p>`.replace('<p class="hint"></p>', '<h5>주는 몬스터</h5><p class="hint">아직 구할 수 없는 물건입니다.</p>')}`; }   /* a drop-only thing (a skill book, a material) no monster gives yet: 준비 중, never an empty place */
 // ---- 제작 탭: 제작품 → 장인 · 수수료 · 재료, 재료를 누르면 얻는 곳과 쓰는 곳 (확률은 보여 주지 않는다). 게임의 제작 화면과 같은 RCP를 읽는다
 const WHO = { smith: '대장장이', tailor: '재봉사', jeweler: '세공사' }, CRK = { all: '전체', wpn: '무기', arm: '방어구', acc: '장신구', mid: '중간 재료' };
 let RC = {}, USE = {};
@@ -269,7 +269,7 @@ function crBand(id) { let lv = 0; for (const m in crRaw(id, 1, { m: {}, fee: 0 }
   return CRB[id] = !lv ? '' : lv > 60 ? 'Lv 61 이상' : `Lv ${Math.floor((lv - 1) / 10) * 10 + 1}~${Math.floor((lv - 1) / 10) * 10 + 10}`; }
 function craftDet(id) { const it = IT[id], W2 = RC[id], raw = crRaw(id, 1, { m: {}, fee: 0 }), deep = W2[0].slice(4).some(([m]) => isMid(m));
   return `<div class="cx-ihd">${big(id)}<div><b>${esc(it.n)}</b><span>${CRK[crCat(id)]} · 제작${crBand(id) ? ' · ' + crBand(id) : ''}</span></div></div>
-    ${W2.map((r, i) => `<h5>만드는 법${W2.length > 1 ? ' ' + (i + 1) : ''} <small>${WHO[r[0]]} · ${r[1] && TWN[r[1]] ? esc(townOf(TWN[r[1]], r[0])) : '모든 마을'}</small></h5><div class="cx-drops"><div class="cx-dr"><span class="cx-di"><img class="ico" src="${AV('icons/gold.webp')}" alt=""></span><b>수수료<small>${WHO[r[0]]}에게 냅니다</small></b><em>${fmt(r[3])} 루엔</em></div>${r.slice(4).map(matRow).join('')}</div>`).join('')}
+    ${W2.map((r, i) => `<h5>만드는 법${W2.length > 1 ? ' ' + (i + 1) : ''} <small>${WHO[r[0]]} · ${r[1] && TWN[r[1]] ? esc(townOf(TWN[r[1]], r[0])) : '모든 마을'}</small></h5><div class="cx-drops"><div class="cx-dr"><span class="cx-di"><img class="ico" src="${AV('icons/gold.webp')}" alt=""></span><b>수수료${r[3] ? `<small>${WHO[r[0]]}에게 냅니다</small></b><em>${fmt(r[3])} 루엔` : '</b><em>없음'}</em></div>${r.slice(4).map(matRow).join('')}</div>`).join('')}
     ${deep ? `<h5>처음부터 모으면 <small>중간 재료를 풀어서</small></h5><div class="cx-chips">${Object.entries(raw.m).map(([m, n]) => `<button class="cx-chip" data-a="cxgo_craft_m:${m}">${esc(IT[m].n)} ×${fmt(n)}</button>`).join('')}<span class="tw">수수료 합계 ${fmt(raw.fee)} 루엔</span></div>` : ''}
     ${it.pr ? `<p class="cx-shop"><img class="ico" src="${AV('icons/gold.webp')}" alt=""> 상점에서도 팝니다 · ${fmt(it.pr)} 루엔${it.tw ? ` · ${esc(townOf(it.tw, 'shop'))} 상인` : ''}</p>` : ''}
     <div class="row"><button class="btn" data-a="cxgo_item_${id}">아이템 탭에서 보기</button></div>`; }
@@ -284,17 +284,17 @@ const clsK = s => s.job === 'd' ? 'druid' : s.cls, clsL = c => (SKD[c === 'druid
 const DRUIDX = s => `<h5>드루이드의 소환과 치유</h5>
   <p class="hint">· 드루이드는 지팡이를 들고 싸우며 일반 공격이 없습니다. 쏜 랜스와 루트 스파이크, 그리고 소환수로 사냥합니다.</p>
   ${s.k !== '소환' ? `<p class="hint">· 함께 부를 수 있는 소환수: ${G.PETCAP.map(([lv, n]) => `Lv${lv}부터 ${n}마리`).join(', ')}. 같은 소환수는 한 마리만 부릅니다.</p>` : ''}
-  <p class="hint">· 소환수도 주인이 얻는 만큼 경험치를 얻어 자랍니다. 곁의 다른 모험가에게도 보입니다.</p>
-  <p class="hint">· 치유와 버프는 다른 모험가를 누르고 쓰면 그 사람에게 들어갑니다. 치유량은 레벨과 주문력을 따라 커지고, 주문력은 정신과 지팡이가 올려 줍니다.</p>
-  <p class="hint">· 드루이드가 낀 장비의 지능은 정신으로 칩니다.</p>`;
+  <p class="hint">· 소환수는 곁의 다른 모험가에게도 보입니다.</p>
+  <p class="hint">· 치유와 버프는 다른 모험가를 누르고 쓰면 그 사람에게 들어갑니다. 치유량은 레벨과 주문력을 따라 커집니다. 주문력은 WIS와 지팡이가 올려 줍니다.</p>
+  <p class="hint">· 드루이드가 낀 장비의 INT는 WIS로 칩니다.</p>`;
 const CXGR = s => (G.SKGR || [])[s.gr] || '일반';
-function skFrom(s) { if (s.src === 'base') return `기본 스킬 — 책 없이 처음부터 가집니다.`; const bn = ((SKBOOK || {})[s.cls] || '스킬북');
-  if (s.src === 'shop' && s.bk && IT[s.bk]) return `「${bn}: ${s.n}」 — 마을 상인의 스킬북 칸에서 ${fmt(IT[s.bk].pr || 0)} 루엔.`;
-  if (s.bk && !s.auto && !IDX[s.bk] && !canGet(s.bk)) return `「${bn}: ${s.n}」 — 상점에 없고 ${FARLAND}.`;
-  const who = s.bk && IDX[s.bk] ? [...new Set(IDX[s.bk].map(x => MT[x.k].name))].slice(0, 4).join(', ') : ''; return s.auto ? `「${bn}: ${s.n}」 — 상점에 없고 등급에 맞는 사냥터의 몬스터와 우두머리가 떨어뜨립니다.` : `「${bn}: ${s.n}」 — 상점에 없고 ${who || '정해진 몬스터'}에게서 나옵니다.`; }
-function skDet(s) { const ca = CLS3.find(c => c[0] === clsK(s)); return `<div class="cx-ihd cx-skh" style="background-image:linear-gradient(90deg, rgba(12,10,8,.96) 40%, rgba(12,10,8,.35)), url(${AV(`chars/art/${ca[2]}.webp`)})">${`<span class="cx-bico">${ICO(s.ic)}</span>`}<div><b>${esc(s.n)}${s.add ? ' <em class="cx-el">비전</em>' : ''}</b><span>${ca[1]} · ${esc(s.k)} · ${(G.SKGR || [])[s.gr] || '일반'} 등급</span></div></div>
-  <div class="cx-stats">${[['등급', CXGR(s)], ['소모', s.pas ? '—' : s.hp ? 'HP ' + s.hp : 'MP ' + (s.mp || s.mp0)], ['재사용', s.pas ? '상시' : s.cd ? s.cd + '초' : '없음'], ['지속', s.sb ? s.sb + '초' : '—']].map(([a, b]) => `<span><small>${a}</small><b>${b}</b></span>`).join('')}</div>
-  <div class="cx-desc">${esc(s.d)}</div>${petInfo ? petInfo(s.id) : ''}<h5>배우는 방법</h5><p class="cx-how">${s.bk && IT[s.bk] ? `<span class="cx-di">${iIcon(s.bk)}</span>` : ''}${esc(skFrom(s))}</p>${s.job === 'd' ? DRUIDX(s) : ''}`; }
+function skFrom(s) { if (s.src === 'base') return `기본 스킬입니다. 책 없이 처음부터 가집니다.`; const bn = ((SKBOOK || {})[s.cls] || '스킬북');
+  if (s.src === 'shop' && s.bk && IT[s.bk]) return `「${bn}: ${s.n}」 · 마을 상인이 ${fmt(IT[s.bk].pr || 0)} 루엔에 팝니다.`;
+  if (s.bk && !s.auto && !IDX[s.bk] && !canGet(s.bk)) return `「${bn}: ${s.n}」 · 상점에는 없고 ${FARLAND}.`;
+  const who = s.bk && IDX[s.bk] ? [...new Set(IDX[s.bk].map(x => MT[x.k].name))].slice(0, 4).join(', ') : ''; return s.auto ? `「${bn}: ${s.n}」 · 상점에는 없고 등급에 맞는 사냥터의 몬스터와 우두머리가 떨어뜨립니다.` : `「${bn}: ${s.n}」 · 상점에는 없고 ${who || '정해진 몬스터'}에게서 나옵니다.`; }
+function skDet(s) { const ca = CLS3.find(c => c[0] === clsK(s)); return `<div class="cx-ihd cx-skh" style="background-image:linear-gradient(90deg, rgba(12,10,8,.96) 40%, rgba(12,10,8,.35)), url(${AV(`chars/art/${ca[2]}.webp`)})">${`<span class="cx-bico">${ICO(s.ic)}</span>`}<div><b>${esc(s.n)}${s.add ? ' <em class="cx-el">비전</em>' : ''}</b><span>${ca[1]} · ${esc(s.k)} · ${(G.SKGR || [])[s.gr] || '일반'} 등급${skSpk(s) ? ` · 주문력 1당 +${skSpk(s)}%` : ''}</span></div></div>
+  <div class="cx-stats">${[['등급', CXGR(s)], ['소모', s.pas ? '없음' : s.hp ? 'HP ' + s.hp : 'MP ' + (s.mp || s.mp0)], ['재사용', s.pas ? '없음' : s.cd ? s.cd + '초' : '없음'], ['지속', s.pas ? '늘 적용' : s.sb ? s.sb + '초' : '없음']].map(([a, b]) => `<span><small>${a}</small><b>${b}</b></span>`).join('')}</div>
+  <div class="cx-desc">${esc(skTx(s.d))}</div>${petInfo ? petInfo(s.id) : ''}<h5>배우는 방법</h5><p class="cx-how">${s.bk && IT[s.bk] ? `<span class="cx-di">${iIcon(s.bk)}</span>` : ''}${esc(skFrom(s))}</p>${s.job === 'd' ? DRUIDX(s) : ''}`; }
 function storyDet(i) { const c = CH[i], w = W(), mobs = [], seen = new Set();
   if (w) for (const z of w.zones) { const base = z.n.replace(/ \d+층$/, ''); if (c.z.includes(z.n) || (c.dg || []).includes(base)) for (const k of z.m || []) if (MT[k] && !seen.has(MT[k].name)) { seen.add(MT[k].name); mobs.push(k); } }
   if (c.old) for (const k of MON) if ((ZOF[k] || []).some(z => z.old) && !seen.has(MT[k].name)) { seen.add(MT[k].name); mobs.push(k); }
@@ -315,7 +315,7 @@ window.cdxHtml = function () { if (!MON) build(); const t = CX.tab, q = CX.q;
   else if (t === 'boss') { if (!BOSSES.includes(CX.sel.boss)) CX.sel.boss = BOSSES[0]; list = BOSSES.map(k => `<button class="cx-card cx-bcard${k === CX.sel.boss ? ' on' : ''}" data-a="cxs_${k}">${mimg(k, 'cx-th', 'port')}<span><b>${esc(MT[k].name)}</b><i>${lvTag(MT[k])}${esc(FLOOR[k])}</i></span></button>`).join(''); det = CX.sel.boss ? mobDet(CX.sel.boss, 1) : '<p class="hint">아직 열린 우두머리가 없습니다.</p>'; }
   else if (t === 'item') { const c = CX.cat.item, L = items().filter(id => c === 'all' || itCat(id, IT[id]) === c); if (!L.includes(CX.sel.item)) CX.sel.item = L[0];
     bar = `<div class="cx-cats">${Object.entries(ITK).map(([k, n]) => `<button class="${c === k ? 'on' : ''}" data-a="cxc_${k}">${n}</button>`).join('')}</div>${search('아이템 이름')}`;
-    list = L.map(id => `<button class="cx-card cx-it${id === CX.sel.item ? ' on' : ''}" data-a="cxs_${id}" data-n="${esc(IT[id].n)}"><span class="cx-di">${lzI(id)}</span><span><b>${esc(IT[id].n)}</b><i>${esc(ITK[itCat(id, IT[id])])}${IDX[id] ? ` · 드롭 ${IDX[id].length}종` : ''}</i></span></button>`).join(''); det = CX.sel.item ? itemDet(CX.sel.item) : ''; }
+    list = L.map(id => `<button class="cx-card cx-it${id === CX.sel.item ? ' on' : ''}" data-a="cxs_${id}" data-n="${esc(IT[id].n)}"><span class="cx-di">${lzI(id)}</span><span><b>${esc(IT[id].n)}</b><i>${esc(ITK[itCat(id, IT[id])])}${IDX[id] ? ` · 주는 몬스터 ${IDX[id].length}종` : ''}</i></span></button>`).join(''); det = CX.sel.item ? itemDet(CX.sel.item) : ''; }
   else if (t === 'skill') { const c = CX.cat.skill || (G.DRU ? 'druid' : SKD[G.CID] ? G.CID : 'knight'); CX.cat.skill = c; const L = clsL(c); if (!L.some(s => s.id === CX.sel.skill)) CX.sel.skill = L[0].id;
     bar = `<div class="cx-cls">${CLS3.map(([k, n, a]) => `<button class="${c === k ? 'on' : ''}" data-a="cxc_${k}"><img src="${AV(`chars/art/${a}_face.webp`)}" alt="">${n}</button>`).join('')}</div>`;
     const grp = c === 'druid' ? [['공격', /공격/], ['치유', /치유/], ['강화와 방어', /강화|방어|생존/], ['소환', /소환/]].map(([n, r]) => [n, s => r.test(s.k)]) : [['', () => 1]];
@@ -326,8 +326,8 @@ window.cdxHtml = function () { if (!MON) build(); const t = CX.tab, q = CX.q;
     list = L.map(id => `<button class="cx-card cx-it${id === CX.sel.craft ? ' on' : ''}" data-a="cxs_${id}" data-n="${esc(IT[id].n + ' ' + RC[id].map(r => r.slice(4).map(([m]) => IT[m].n).join(' ')).join(' '))}"><span class="cx-di">${lzI(id)}</span><span><b>${esc(IT[id].n)}</b><i>${WHO[RC[id][0][0]]} · ${CRK[crCat(id)]}${crBand(id) ? ' · ' + crBand(id) : ''}</i></span></button>`).join('');
     det = CX.sel.craft ? (CX.sel.craft.slice(0, 2) === 'm:' ? matDet(CX.sel.craft.slice(2)) : craftDet(CX.sel.craft)) : ''; }
   CX.det = det;
-  const TABS = [['story', '시나리오', art('cov')], ['item', '아이템', null, 'scrW'], ['craft', '제작', null, 'i_steel'], ['mob', '몬스터', null, null, 'wolf_grey'], ['boss', '보스', null, null, 'dreadfang'], ['skill', '스킬', null, null, null, 'skill_bash']];
-  return `<div class="cx-top"><div class="cx-ti"><b>드라엔 백과사전</b><span>이 땅의 이야기와 몬스터, 물건과 기술을 모아 둔 기록</span></div></div>
+  const TABS = [['story', '시나리오', art('cov')], ['item', '아이템', null, 'scrW'], ['craft', '제작', null, 'i_steel'], ['mob', '몬스터', null, null, 'wolf_grey'], ['boss', '우두머리', null, null, 'dreadfang'], ['skill', '스킬', null, null, null, 'skill_bash']];
+  return `<div class="cx-top"><div class="cx-ti"><b>드라엔 백과사전</b><span>보고 들은 것을 적어 둔 책</span></div></div>
   <div class="cx-tabs">${TABS.filter(q => q[0] !== 'boss' || BOSSES.length).map(([k, n, im, it, mob, ic]) => `<button class="${k === t ? 'on' : ''}" data-a="cxt_${k}">${im ? `<img src="${im}" alt="">` : it ? iIcon(it) : mob ? `<img src="${AV(`mobs/${mob}/port.webp`)}" alt="">` : ICO(ic)}<b>${n}</b></button>`).join('')}</div>
   <div class="cx-body cx-${t}"><div class="cx-side">${bar}<div class="cx-list" id="cxL">${list}</div></div><div class="cx-det" id="cxD">${det}</div></div>
   <button class="x" data-a="close" aria-label="닫기">✕</button>`; };
@@ -338,16 +338,16 @@ const GROW = () => { const [n, k, top] = G.LVSP || [10, 0.05, 7], p = Math.round
   <p class="hint">· 마법사의 파이어볼과 드루이드의 쏜 랜스는 재사용 시간도 같은 만큼 짧아집니다. 다른 스킬의 재사용 시간은 그대로입니다.</p>
   <p class="hint">· Lv20부터의 사냥터는 무기 +7, 방어구 +4를 갖춘 모험가에게 알맞습니다.</p>`; };
 // 파티 (서버 게임에서만; 수치는 서버가 알려 준 값: server/shared/party.json)
-const ptRule = () => { const r = Object.assign({ max: 8, range: 40, expBonus: 0.04, graceSec: 120 }, G.ptRu ? G.ptRu() : {}), b = Math.round(r.expBonus * 100); return `<h5>파티 <small>서버 게임</small></h5>
+const ptRule = () => { const r = Object.assign({ max: 8, range: 40, expBonus: 0.04, graceSec: 120 }, G.ptRu ? G.ptRu() : {}), b = Math.round(r.expBonus * 100); return `<h5>파티</h5>
   <p class="hint">· 최대 ${r.max}명이 함께합니다. 왼쪽 위 「파티」를 누르거나 다른 모험가를 눌러 초대합니다. 채팅창에 <b>/초대 이름</b>을 적어도 됩니다. 초대한 사람이 파티장이 되고, 파티장만 초대하고 내보낼 수 있습니다.</p>
   <p class="hint">· 쓰러뜨린 몬스터에게서 ${r.range}m 안에 살아 있는 파티원끼리 경험치를 나눕니다. ${r.expPower === 0 ? '모두 똑같이 나눕니다.' : '레벨이 높을수록 더 많이 받습니다.'}${b > 0 ? ` 나누는 사람이 한 명 늘 때마다 전체 경험치가 ${b}%씩 더해집니다.` : ''}</p>
   <p class="hint">· 자동 분배: 루엔은 똑같이 나누고, 아이템은 무작위로 한 명에게 갑니다. 잡은 사람이 갖기: 가장 큰 피해를 준 사람이 모두 가집니다. 파티를 맺을 때 고르며, 맺은 뒤에는 바꿀 수 없습니다.</p>
-  <p class="hint">· 보스는 파티와 상관없이 예전 규칙 그대로입니다. 저마다 입힌 피해로 경험치를 받고, 전리품은 가장 큰 피해를 준 사람과 그 혈맹이 먼저 줍습니다.</p>
+  <p class="hint">· 우두머리는 파티와 상관없습니다. 저마다 입힌 피해로 경험치를 받고, 전리품은 가장 큰 피해를 준 사람과 그 혈맹이 먼저 줍습니다.</p>
   <p class="hint">· 같은 파티원은 서로 공격할 수 없습니다. 파티원끼리만 보는 말은 <b>/파티 할 말</b>로 보냅니다. 파티장이 떠나면 먼저 들어온 사람이 파티장이 되고, 접속이 끊겨도 ${Math.round(r.graceSec / 60)}분 안에 돌아오면 자리가 남아 있습니다.</p>`; };
 // 모험가끼리의 싸움과 성향 (서버 게임에서만; 규칙과 수치는 서버가 판정한다: server/src/pvp.js). 첫 장 끝에 싣는다
-const PVRULE = () => `<h5>모험가끼리의 싸움과 성향 <small>서버 게임</small></h5>
-  <p class="hint">· 마을과 안전지대에서는 싸울 수 없습니다. Lv15 이하는 공격할 수도, 공격받지도 않습니다. 같은 혈맹원과 파티원도 공격할 수 없습니다.</p>
-${((W() || {}).towns || []).filter(T => T.duel).map(T => `  <p class="hint">· 대련장: ${esc(T.n)}에는 모험가끼리 겨루는 대련장이 있습니다. 둘 다 그 안에 있으면 레벨과 혈맹에 상관없이 겨룰 수 있고, 같은 파티원은 공격할 수 없습니다. 쓰러져도 경험치와 물건, 성향을 잃지 않으며, 잠시 뒤 대련장 밖에서 체력이 가득 찬 채 일어납니다.</p>\n`).join('')}  <p class="hint">· 다른 모험가는 직접 지정해야만 공격됩니다. 상대를 누른 뒤 「공격」을 누르거나(PC는 Ctrl + 클릭), 그 상태에서 스킬을 씁니다. 범위 스킬이 지정하지 않은 모험가에게 번지지 않습니다.</p>
+const PVRULE = () => `<h5>모험가끼리의 싸움과 성향</h5>
+  <p class="hint">· 마을과 안전 지역에서는 싸울 수 없습니다. Lv15 이하는 공격할 수도 공격받을 수도 없습니다. 같은 혈맹원과 파티원도 공격할 수 없습니다.</p>
+${((W() || {}).towns || []).filter(T => T.duel).map(T => `  <p class="hint">· 대련장: ${esc(T.n)}에는 모험가끼리 겨루는 대련장이 있습니다. 둘 다 그 안에 있으면 레벨과 혈맹에 상관없이 겨룰 수 있고, 같은 파티원은 공격할 수 없습니다. 쓰러져도 경험치와 물건, 성향을 잃지 않으며, 잠시 뒤 대련장 밖에서 HP가 가득 찬 채 일어납니다.</p>\n`).join('')}  <p class="hint">· 다른 모험가는 직접 지정해야만 공격됩니다. 상대를 누른 뒤 「공격」을 누르거나(PC는 Ctrl + 클릭), 그 상태에서 스킬을 씁니다. 범위 스킬이 지정하지 않은 모험가에게 번지지 않습니다.</p>
   <p class="hint">· 성향은 0에서 시작합니다. 몬스터를 사냥하면 조금씩 오르고(라우풀), 먼저 공격하지 않은 모험가를 쓰러뜨리면 크게 내려가 0 아래(카오틱)가 됩니다.</p>
   <p class="hint">· 이름 색: 먼저 공격한 모험가는 한동안 <b style="color:#c98bff">보라색</b>, 카오틱은 <b style="color:#ff5a4a">붉은색</b>입니다. 보라색·붉은색 이름은 누가 공격해도 성향이 내려가지 않습니다.</p>
   <p class="hint">· 쓰러지면(몬스터에게 쓰러져도) 가방이나 몸에 지닌 물건 하나를 그 자리에 떨어뜨릴 수 있습니다. 캐시 상점 물건처럼 남에게 넘길 수 없는 물건은 떨어지지 않습니다. 카오틱은 반드시 떨어뜨립니다. 성향이 0 이상이면 낮은 확률로 떨어뜨리며, 성향이 높을수록 확률이 줄어 최대(32767)에 이르면 떨어뜨리지 않습니다. Lv15 이하는 떨어뜨리지 않습니다.</p>

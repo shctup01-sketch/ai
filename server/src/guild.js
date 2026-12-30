@@ -61,7 +61,7 @@ class Guild {
     if (this.mine(ctx.cid)) return { err: 'in_guild' }; if (int(d.lv) < GLV) return { err: 'lv' }; if (int(d.gold) < GCOST) return { err: 'gold' };
     const n = String(a.n || '').trim(), cr = GCR.includes(a.cr) ? a.cr : GCR[0]; if (!NAME.test(n) || /운영자|관리자|^gm|admin/i.test(n)) return { err: 'bad_name' };
     if (this.q.name.get(ctx.srv, n.toLowerCase())) return { err: 'name_taken' };
-    d.gold = int(d.gold) - GCOST; const gid = Number(this.q.add.run(ctx.srv, n, n.toLowerCase(), cr, '혈맹을 창설했습니다. 함께 드라엔을 누빕시다!', ctx.cid, this.now()).lastInsertRowid);
+    d.gold = int(d.gold) - GCOST; const gid = Number(this.q.add.run(ctx.srv, n, n.toLowerCase(), cr, '아직 공지가 없습니다.', ctx.cid, this.now()).lastInsertRowid);
     this.q.join.run(ctx.cid, gid, ctx.nm, ctx.ch, int(d.lv), 4, this.now()); return this.res(ctx.cid, d);
   }
   // joining is asking: the lord says yes or no (op_gapp). One asks one guild at a time; a day must pass after leaving a guild before asking again
