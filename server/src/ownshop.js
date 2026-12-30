@@ -30,7 +30,8 @@ class OwnShop {
   loops(next) { const C = this.cost(next), o = new Map(); for (const r of RCP) { if (r[0] === 'off' || !isKey.has(r[2])) continue; let s = Math.round(r[3] * FEE_MIN); for (const [m, n] of r.slice(4)) s += n * C.go(m); const sv = next(r[2]).sv; if (sv > s) o.set(r[2] + '|' + r.slice(4).join(), { gain: sv - s, s: `${IT[r[2]].n}: 상점에서 산 재료(${r.slice(4).map(([m, n]) => `${IT[m].n} ${n}`).join(', ')})로 만드는 데 ${num(s)}, 사들이는 값 ${num(sv)}. 만들어 되팔면 루엔이 남아요.` }); } return o; }
   check(next, ch) { const err = [], warn = []; for (const c of ch) { const v = c.v; if (v.on && v.sv >= v.pr) err.push(`${IT[c.key].n}: 사들이는 값(${num(v.sv)})은 파는 값(${num(v.pr)})보다 작아야 해요.`); const B = this.book(c.key); if (B && !c.back && v.on && (B.v.base || B.o.lock)) err.push(`${IT[c.key].n}: 기본 제공 스킬이라 책을 팔 수 없어요. 스킬 화면에서 먼저 바꿔 주세요.`); }
     if (!err.length) { const was = this.loops(k => this.own.cur('shop', k)); for (const [k, s] of this.loops(next)) if (!was.has(k) || s.gain > was.get(k).gain || ch.some(c => c.key === k.split('|')[0])) warn.push(s.s); } return { err, warn }; }
-  say(id, v) { return `${IT[id].n}: ${v.on ? '파는 값 ' + num(v.pr) : '상점에서 안 팖'}, 사들이는 값 ${num(v.sv)}`; }
+  val(id, v) { return `${v.on ? '파는 값 ' + num(v.pr) : '상점에서 안 팖'}, 사들이는 값 ${num(v.sv)}`; }
+  say(id, v) { return `${IT[id].n}: ${this.val(id, v)}`; }
   // into the game's own tables, always from the first values
   apply(map) { this.map = map; const S = new Set(SHOP_USE);
     for (const id of KEYS) { const it = IT[id], v = map.get(id); if (this.bk[id]) { const B = this.book(id); it.sv = v ? this.under(B, v.sv) : B.sv; continue; } const x = v || BASE[id]; it.pr = v ? (v.on ? v.pr : 0) : BASE[id].pr; it.sv = x.sv; if (it.st) x.on ? S.add(id) : S.delete(id); }

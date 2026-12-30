@@ -37,7 +37,7 @@ class Owner {
     const todo = []; for (const c of P.ch) { const keep = K.ext ? K.ext(c.key, c.v, by, c.back) : c.v, def = K.def(c.key); todo.push([c.key, !keep || c.back || same(keep, def) && !(K.auto && K.auto(c.key)) ? null : keep, def]); }
     tx(() => { for (const [key, v, def] of todo) if (this.q) v ? this.q.put.run(kind, key, JSON.stringify(v), JSON.stringify(def), by, t) : this.q.del.run(kind, key); });
     for (const [key, v, def] of todo) if (v) m.set(key, { v, def, by, at: t }); else m.delete(key);
-    this.audit(by, 'own.' + kind, P.ch.length === 1 ? P.ch[0].key : P.ch.length + '줄', P.ch.map(c => [c.key, c.was]), P.ch.map(c => [c.key, c.v]), `${K.name} · ` + P.ch.slice(0, 6).map(c => K.say(c.key, c.v) + (c.back ? ' (처음 값으로)' : '')).join(' / ') + (P.ch.length > 6 ? ` … 모두 ${P.ch.length}줄` : ''));
+    this.audit(by, 'own.' + kind, P.ch.length === 1 ? P.ch[0].key : P.ch.length + '줄', P.ch.map(c => [c.key, c.was]), P.ch.map(c => [c.key, c.v]), P.ch.slice(0, 6).map(c => K.say(c.key, c.v) + (same(c.was, c.v) ? '' : ` (전에는 ${K.val(c.key, c.was)})`) + (c.back ? ', 처음 값으로' : '')).join(' / ') + (P.ch.length > 6 ? ` … 모두 ${P.ch.length}줄` : ''));
     this.fire(kind); return { ok: 1, n: P.ch.length, rev: this.rev }; }
   // the first value changed under a kept one: the owner's stays, and is no longer pointed at
   seen(kind, keys, by) { const K = this.K[kind], m = K && this.m[kind]; if (!m || !Array.isArray(keys)) return { err: 'bad_input' }; let n = 0;

@@ -37,7 +37,7 @@ test('a line of a monster: as often as set, that monster alone, kept after a res
   assert.equal(t.own.set('drop', [{ key, v: { one: 20 } }], 'o', t.own.rev).ok, 1); assert.ok(Math.abs(rate(t, type, id, 40000) - 0.05) < 0.006);
   if (b) assert.equal(rate(t, b, id, 5000), 0, 'the monster that has the same table gives what it gave');
   assert.equal(t.said.length, 1); assert.deepEqual(t.said[0].drop, { [type]: { [id]: 1 } });
-  assert.equal(t.A.length, 1); assert.equal(t.A[0][1], 'own.drop'); assert.match(t.A[0][5], /20마리에 하나/);
+  assert.equal(t.A.length, 1); assert.equal(t.A[0][1], 'own.drop'); assert.match(t.A[0][5], /20마리에 하나 \(전에는 .+\)$/);
   assert.equal(t.own.set('drop', [{ key, v: { one: 30 } }], 'o', 1).err, 'stale');
   const t2 = boot(t.db); assert.deepEqual(t2.own.cur('drop', key), { one: 20 }); assert.deepEqual(line(t2, type, id), [id, 20, 0, 1, 0, 0]);
   t2.own.set('drop', [{ key, v: { one: 1 } }], 'o'); assert.equal(rate(t2, type, id, 200), 1); assert.deepEqual(t2.own.pub().drop, { [type]: { [id]: 2 } });

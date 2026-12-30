@@ -25,7 +25,8 @@ class OwnDrop {
   auto(key) { const [t, id] = split(key), w = weeklyLine(t, id); return !!w || id[0] !== '@' && !!keyOf([id], !!MT[t].boss); }
   norm(key, v) { const n = v && typeof v === 'object' ? v.one : NaN; return Number.isInteger(n) && n >= 0 && n <= MAXONE ? { one: n } : null; }
   check(next, ch) { const warn = []; for (const c of ch) { const [t, id] = split(c.key); if (!MT[t].boss && c.v.one > 0 && c.v.one < OFTEN && !c.back) warn.push(`Lv${MT[t].lv} ${MT[t].name} · ${nameOf(id)}: ${c.v.one === 1 ? '잡을 때마다' : num(c.v.one) + '마리에 하나'}. 아주 자주 나와요.`); } return { warn }; }
-  say(key, v) { const [t, id] = split(key), b = MT[t].boss; return `${MT[t].name} Lv${MT[t].lv}: ${nameOf(id)} ${v.one === 0 ? '안 나옴' : v.one === 1 ? '반드시' : `${num(v.one)}${b ? '번' : '마리'}에 하나`}`; }
+  val(key, v) { return v.one === 0 ? '안 나옴' : v.one === 1 ? '반드시' : `${num(v.one)}${MT[split(key)[0]].boss ? '번' : '마리'}에 하나`; }
+  say(key, v) { const [t, id] = split(key); return `${MT[t].name} Lv${MT[t].lv}: ${nameOf(id)} ${this.val(key, v)}`; }
   apply(map) { E.OWN.clear(); this.map = map; const by = new Map(); for (const [key, v] of map) { const [t, id] = split(key); if (!by.has(t)) by.set(t, new Map()); by.get(t).set(id, v.one); }
     for (const [t, M] of by) { const L = baseOf(t).filter(r => !r || !M.has(r[0])); for (const [id, one] of M) if (one > 0) L.push([id, 1 / one, 0, 0, 1, '', 1]); E.OWN.set(t, { L, X: (XDROP[t] || []).filter(r => !M.has(r[0])), M }); } }
   // for the page's encyclopedia: what a monster gives more (2: without fail), and what no longer (0). Never how often
