@@ -40,6 +40,7 @@ const CROWD_T = new Set(('young boar gspider w06 w07 w08 w09 w10 w12 w13 w14 w15
 const LK = { stun: 1, slow: 2, root: 4, burn: 8, poison: 16, bleed: 32, ice: 64, trap: 128, curse: 256, vine: 512 }, LKD = [LK.burn, LK.poison, LK.bleed], LKC = LK.burn | LK.poison | LK.bleed | LK.ice | LK.trap | LK.vine;
 // 동물 (MT ani): run: seconds it runs after a blow, far: no farther than this from its place, calm: its pace when it strolls, turns: the ways it tries, off the one straight away from who struck it
 const ANI = { run: 5, far: 20, calm: 0.5, turns: [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3] };
+const LOWG = 5;   // a ground is low for a monster when the highest level it is for (world.json hi) is more than this below the monster's own
 const TNF = 12;   // a knight's blow on a boss counts for the taunt this many seconds
 class Wild {
   // T: Terrain · opts: { R (random), now (ms clock), ticket(cid, kill) }
@@ -188,6 +189,11 @@ class Wild {
       for (const [cid, v] of part) if (v >= need && v > 0) this.ticket(cid, { t: m.type, e: 0, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id, rd: 1, kid, top: best }); return; }
     if (best) this.ticket(best, { t: m.type, e: m.el ? 1 : 0, x: +m.x.toFixed(1), z: +m.z.toFixed(1), id: m.id });
   }
+  // the grounds of the first levels lie beside those of high ones. A monster does not set on somebody who stands on ground low for it (by the ground, not by the person's level), wherever it is itself,
+  // and lets go of one who goes there, unless that one, their party or their summons have struck it (by) or the knight's taunt holds it. Whoever strikes it is answered as ever. Not for a 우두머리, nor in a dungeon
+  low(m, x, z) { if (m.raid || m.T.boss || m.T.dragon) return false; const Z = this.T.zoneAt(x, z); return !!Z && Z.k === 0 && Z.hi > 0 && m.lv - Z.hi > LOWG; }
+  struckBy(m, q) { if (m.by.has(q.cid)) return true; if (!this.side || !m.by.size) return false; const s = this.side(q.cid); for (const c of m.by.keys()) if (this.side(c) === s) return true; return false; }
+  letGo(m, Q, now) { const o = Q.pet ? Q.own : Q; return this.low(m, Q.x / 100, Q.z / 100) && !(m.tnU > now && m.tnP === o) && !this.struckBy(m, o); }
   // a pet target counts while its owner is here and still has it out; when it goes, the monster turns on the owner
   tgtOf(m, ps) { const q = m.tgt; if (!q) return null; if (q.pet) { const o = q.own; if (!(this.pset ? this.pset.has(o) : ps.includes(o)) || o.dead) return null; if (!q.dead && o.pets && o.pets[q.i] === q) return q; m.tgt = o; return o; } return (this.pset ? this.pset.has(q) : ps.includes(q)) && !q.dead ? q : null; }
   // the dragon's next attack
@@ -253,12 +259,12 @@ class Wild {
       const aAll = Tt.boss ? Tt.aggro : Tt.ani ? 0 : Tt.ag0 || 3, aMax = this.det1 ? Math.max(Tt.aggro, aAll) : Tt.aggro;
       if (aMax && m.st !== 'chase' && !m.ret && now > m.seeT) { m.seeT = now + 0.15 + this.R() * 0.1;
         for (const q of this.around(m.x, m.z, aMax * 2 + 4)) { if (q.dead || q.safe) continue; const ag = q.det === 1 ? aAll : q.det === 2 && !Tt.boss ? 0 : Tt.aggro; if (!ag) continue; const d = Math.hypot(q.x / 100 - m.x, q.z / 100 - m.z), nr = ag * 1.5, far = now - (q.mvT || 0) < 1.5 ? ag * 2 + 4 : nr;
-          if ((d < nr || (d < far && T.clearLine(m.x, m.z, q.x / 100, q.z / 100))) && (!m.far || (Math.hypot(q.x / 100 - m.home[0], q.z / 100 - m.home[1]) <= m.far && this.canHit(m, q)))) { m.st = 'chase'; m.tgt = Q = q; m.path = null; break; } } }
-      if (m.st === 'chase' && (!Q || (Q.safe && now > (m.prov || 0)))) { m.st = 'home'; m.tgt = null; m.seek = 0; m.path = null; Q = null; }
+          if ((d < nr || (d < far && T.clearLine(m.x, m.z, q.x / 100, q.z / 100))) && (!m.far || (Math.hypot(q.x / 100 - m.home[0], q.z / 100 - m.home[1]) <= m.far && this.canHit(m, q))) && !this.low(m, q.x / 100, q.z / 100)) { m.st = 'chase'; m.tgt = Q = q; m.path = null; break; } } }
+      if (m.st === 'chase' && (!Q || (Q.safe && now > (m.prov || 0)) || this.letGo(m, Q, now))) { m.st = 'home'; m.tgt = null; m.seek = 0; m.path = null; Q = null; }
       if (m.a === A.atk) m.fgT = now; if (m.st === 'home' && m.hp < m.max && now - (m.fgT || 0) > FGT) m.hp = Math.min(m.max, m.hp + m.max * 0.06 * dt);
       if (m.far) Q = this.keep(m, now, dt, Q, Q ? Math.hypot(Q.x / 100 - m.x, Q.z / 100 - m.z) : 0);
       const qx = Q ? Q.x / 100 : 0, qz = Q ? Q.z / 100 : 0, dP = Q ? Math.hypot(qx - m.x, qz - m.z) : 1e9;
-      if (!m.far && m.st === 'chase' && dP > (m.seek ? 60 : 24)) { m.st = 'idle'; m.seek = 0; m.tgt = null; m.home = [m.x, m.z]; m.wait = 1 + this.R() * 2; }
+      if (!m.far && m.st === 'chase' && dP > (m.seek ? 60 : 24)) { m.seek = 0; m.tgt = null; if (this.low(m, m.x, m.z)) { m.st = 'home'; m.path = null; } /* led onto low ground it does not settle there: it goes back to its place */ else { m.st = 'idle'; m.home = [m.x, m.z]; m.wait = 1 + this.R() * 2; } }
       // the attack: wind up, land on its hit frame (the sheet's timing), then recover
       if (m.a === A.atk) { const at = (m.av && Tt.avt && Tt.avt[m.av]) || Tt.at || [450, 900];
         if (m.av === 'breath') { const u = m.aT * 1000 / at[1]; if (u >= DRJ.u0 && u < DRJ.u1 && (m.btk -= dt) <= 0) { m.btk = 0.28; this.burn(m, u, ps, out); } }

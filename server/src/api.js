@@ -42,7 +42,7 @@ const STATS = { knight: { str: 18, dex: 12, con: 18, int: 9, wis: 11, cha: 10 },
 const MAX_BODY = 512 * 1024;   // one character save
 const { pwOk } = require('./db');
 
-const PX = require('./pixie'); GUARDED.push('pixie');   /* 빛나는 픽시요정: how much life she has left */
+const { Quaff } = require('./quaff'), PX = require('./pixie'); GUARDED.push('pixie');   /* 빛나는 픽시요정: how much life she has left */
 // The last few answers of each character by the mark of the request. A phone on a bad line may lose the answer to something the server did: it asks again with the same mark and gets that answer,
 // so nothing is bought, enchanted or killed twice. { ask: mark } only asks whether it was done; if not, a late one with that mark does nothing any more
 const RQ = /^[0-9a-z-]{4,40}$/;
@@ -204,7 +204,7 @@ class Api {
       if (m === 'PUT') {
         const b = await bodyOf(), data = b.data;
         if (!data || typeof data !== 'object' || Array.isArray(data)) return this.send(res, 400, { err: 'bad_data' });
-        const out = this.db.tx(() => { const cur = this.db.char(row.cid), prev = JSON.parse(cur.data); if (!E.holds(prev, b)) return null; const px = this.pxPast(row.cid, prev), d = this.merge(prev, data, row, acc); if (px) d.fixed = (d.fixed || []).concat('px'); this.db.saveChar(acc, row.cid, d.d); return d; }); if (!out) return this.send(res, 409, { err: 'else' }); this.pxNow(row.cid, out.d);
+        const out = this.db.tx(() => { const cur = this.db.char(row.cid), prev = JSON.parse(cur.data); if (!E.holds(prev, b)) return null; const px = this.pxPast(row.cid, prev), d = this.merge(prev, data, row, acc); if (px) d.fixed = (d.fixed || []).concat('px'); this.db.saveChar(acc, row.cid, d.d); return d; }); if (!out) return this.send(res, 409, { err: 'else' }); this.pxNow(row.cid, out.d, out.pots);
         return this.send(res, 200, Object.assign({ ok: 1, up: Date.now() }, out.fixed || out.stale ? { g: gpart(out.d), fix: out.fixed } : { gs: (out.d._sv || {}).gs || 0 }));
       }
       if (m === 'DELETE') return this.send(res, 200, this.cdel.ask(acc, row));
@@ -218,7 +218,7 @@ class Api {
         const a0 = this.db.account(acc), prev = JSON.parse(row.data); if (!E.holds(prev, b)) return null;
         const was = this.done.of(row.cid, b.rq || b.ask); if (was || b.ask) { if (!was) this.done.put(row.cid, b.ask, { err: 'net' }); return { r: was ? Object.assign({ again: 1 }, was) : { none: 1 }, d: Object.assign(prev, { gem: a0.cash }) }; }   /* asked before, its answer lost on the way: the same answer, and nothing is done again */
         this.pxPast(row.cid, prev);
-        const { d } = b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? this.merge(prev, b.data, row, acc, a0.cash) : { d: Object.assign(prev, { gem: a0.cash, _sv: prev._sv || {} }) };
+        const { d, pots } = b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? this.merge(prev, b.data, row, acc, a0.cash) : { d: Object.assign(prev, { gem: a0.cash, _sv: prev._sv || {} }) };
         let cash = a0.cash; const meta = a0.meta, lp = this.live && this.live.posOf ? this.live.posOf(row.cid) : null;
         const gm = this.guild.mine(row.cid), ctx = { cid: row.cid, acc, born: a0.created, srv: row.srv, pos: lp, map: this.live && this.live.mapNo ? this.live.mapNo() : 0, place: this.live && this.live.tmPlace ? m => this.live.tmPlace(m) : null, jump: this.live && this.live.jumpTo ? (x, z) => this.live.jumpTo(row.cid, x, z) : null, cash, meta, cashTest: this.cfg.CASH_TEST !== '0', glv: gm ? gm.g.lv : 0, gid: gm ? gm.g.gid : 0, gidOf: c => { const x = this.guild.mine(c); return x ? x.g.gid : 0; }, nm: row.nm, ch: row.ch, tag: E.tagOf(row.ch, d.job), setCash: v => { cash = v; }, setLook: ch => { if (!CHARS.includes(ch) || !this.db.setLook(acc, row.cid, ch)) return false; row.ch = ch; return true; }, st: this.st }; const g0 = E.int(d.gold);
         const on = String(b.op || ''), a = b.a && typeof b.a === 'object' && !Array.isArray(b.a) ? b.a : {}, sv = /^[a-z]+$/.test(on) && this.svc.find(x => typeof x['op_' + on] === 'function');
@@ -226,8 +226,8 @@ class Api {
         if (this.st && !r.err && !/^tr/.test(on)) this.st.ruen(row.srv, on, E.int(d.gold) - g0);   /* 루엔이 생기고 사라진 곳: 1:1 교환은 두 사람 사이를 오갈 뿐이라 세지 않는다 */
         if (on === 'kill' && r.r) this.guild.onKills(row.cid, (a.k || []).filter((k, i) => k && k.t && r.r.k[i] && !r.r.k[i].no && !r.r.k[i].ps).map(k => k.t), this.ops.R);
         if (!r.err && !READ_OPS.has(on)) { d._sv.gs = (d._sv.gs || 0) + 1; if (cash !== a0.cash) this.db.setCash(acc, cash); if (meta.cdf) this.db.setMeta(acc, meta); d.gem = cash; }
-        if (d.pixie && E.have(d, 'pixie1') < 1) delete d.pixie; this.db.saveChar(acc, row.cid, d); return { r, d };
-      }); if (!out) return this.send(res, 409, { err: 'else' }); if (b.rq && !out.r.again && !READ_OPS.has(b.op)) this.done.put(row.cid, b.rq, out.r); this.pxNow(row.cid, out.d);
+        if (d.pixie && E.have(d, 'pixie1') < 1) delete d.pixie; this.db.saveChar(acc, row.cid, d); return { r, d, pots };
+      }); if (!out) return this.send(res, 409, { err: 'else' }); if (b.rq && !out.r.again && !READ_OPS.has(b.op)) this.done.put(row.cid, b.rq, out.r); this.pxNow(row.cid, out.d, out.pots);
       return this.send(res, 200, Object.assign({}, out.r, { g: gpart(out.d) }));
     }
     return this.send(res, 404, { err: 'not_found' });
@@ -236,7 +236,8 @@ class Api {
   // 빛나는 픽시요정: the light that has shone since it was last counted comes off the stored life before anything else happens to the save (true: it ran out);
   // afterwards the live world hears how things stand now
   pxPast(cid, d) { const ms = this.live && this.live.pxTake ? this.live.pxTake(cid) : 0; return ms > 0 && PX.spend(d, ms); }
-  pxNow(cid, d) { if (this.live && this.live.pxSet) this.live.pxSet(cid, d); }
+  // pots: the health potions before and after what the page saved (merge), told only once it is kept
+  pxNow(cid, d, pots) { if (this.live && this.live.pxSet) this.live.pxSet(cid, d); if (this.live && this.live.qf) { if (pots) this.live.qf.gone(cid, pots[0], pots[1]); this.live.qf.saved(cid, d); } }
 
   // a save from the client over the stored one: identity from the row, guarded fields clamped (or, if it is older than the
   // last op, taken from the stored copy outright)
@@ -245,10 +246,10 @@ class Api {
     Object.assign(data, { acc, srv: row.srv, nm: row.nm, ch: row.ch }); delete data.cid;
     if (prev.mst) data.mst = prev.mst; else delete data.mst;
     prev._sv = prev._sv || { gs: 0 }; const stale = (+data.gs || 0) < (prev._sv.gs || 0);
-    if (stale) for (const k of GUARDED) data[k] = prev[k];
+    if (stale) for (const k of GUARDED) data[k] = prev[k]; const was = Quaff.count(prev);
     const sw = E.clsOf(row.ch) === 'knight' && E.swordOnly(data), fixed = E.guard(prev, data, cash === undefined ? this.db.account(acc).cash : cash); if (sw) fixed.push('eq:wpn');   /* the answer then carries the gear as it now is */
     data.gs = prev._sv.gs || 0;
-    return { d: data, fixed: fixed.length ? fixed : null, stale };
+    return { d: data, fixed: fixed.length ? fixed : null, stale, pots: [was, Quaff.count(data)] };
   }
 }
 
