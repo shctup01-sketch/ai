@@ -1546,7 +1546,7 @@ const NEED0 = [0, 100, 300, 320, 600, 1800, 2000, 2400, 2900, 3000, 3400, 4500, 
 /* 오프라인 성장 속도: Lv70까지 약 2년(하루 2시간 · 시간당 같은 레벨 몬스터 600마리 기준 약 1,460시간). 한 레벨에 드는 시간이 레벨마다 12%씩 늘고
    (Lv20 0.6시간 · Lv40 6시간 · Lv50 18시간 · Lv60 57시간 · Lv69 157시간), 필요 경험치 = 그 시간 × 600 × 그 레벨 몬스터 한 마리 경험치(3.45 × Lv^1.344). Lv12까지는 예전 첫 퀘스트에 맞춰 정한 표 */
 /* 경험치 표: Lv50까지 자동사냥 하루 10시간 기준 약 1년 (Lv30 약 1주, Lv40 약 2개월, Lv45 약 5개월). NEED1Y[lv] = lv에서 다음 레벨까지. 최고 레벨 70. Lv51부터는 리니지처럼 길게: 한 레벨에 드는 시간이 Lv49→50(약 560시간)에서 레벨마다 5%씩 늘어난다 (Lv50→51 약 59일, Lv69→70 약 149일 · Lv60 약 2.9년, Lv70 약 6.3년) */
-const NEED1Y = [0, 100, 300, 320, 600, 1800, 2000, 2400, 2900, 3000, 3400, 4500, 5800, 20900, 30000, 42700, 60100, 83900, 116200, 159900, 218500, 296700, 400400, 537200, 716600, 950800, 1254800, 1647500, 2152400, 2798300, 3620800, 4663200, 5978300, 7629900, 9694900, 12265300, 15450700, 19381300, 24210400, 30118100, 37314600, 46044100, 56588700, 69272700, 84466500, 102591300, 124123300, 149597600, 179611900, 214830100, 231780300, 249933500, 269369200, 290172000, 312431900, 336244200, 361710700, 388939300, 418044500, 449148200, 482379900, 517876800, 555785100, 596259700, 639465300, 685576500, 734779000, 787269700, 843257600, 902964700, 966626400, 1034492600, 1106828500, 1183915500, 1266051900, 1353554400, 1446758800, 1546021400, 1651720000, 1764255100, 1884051700, 2011560200, 2147258300, 2291652300, 2445279000, 2608707600, 2782541100, 2967418800, 3164018200, 3373057400, 3595297200, 3831543800, 4082651400, 4349525100, 4633123700, 4934462800, 5254618500, 5594730400, 5956005600, 6339722600, 6747235200], LV_CAP = 70;
+const NEED1Y = [0, 100, 300, 320, 600, 1800, 2000, 2400, 2900, 3000, 5000, 8000, 13000, 20900, 30000, 42700, 60100, 83900, 116200, 159900, 218500, 296700, 400400, 537200, 716600, 950800, 1254800, 1647500, 2152400, 2798300, 3620800, 4663200, 5978300, 7629900, 9694900, 12265300, 15450700, 19381300, 24210400, 30118100, 37314600, 46044100, 56588700, 69272700, 84466500, 102591300, 124123300, 149597600, 179611900, 214830100, 231780300, 249933500, 269369200, 290172000, 312431900, 336244200, 361710700, 388939300, 418044500, 449148200, 482379900, 517876800, 555785100, 596259700, 639465300, 685576500, 734779000, 787269700, 843257600, 902964700, 966626400, 1034492600, 1106828500, 1183915500, 1266051900, 1353554400, 1446758800, 1546021400, 1651720000, 1764255100, 1884051700, 2011560200, 2147258300, 2291652300, 2445279000, 2608707600, 2782541100, 2967418800, 3164018200, 3373057400, 3595297200, 3831543800, 4082651400, 4349525100, 4633123700, 4934462800, 5254618500, 5594730400, 5956005600, 6339722600, 6747235200], LV_CAP = 70;
 const need = lv => NEED1Y[lv] || NEED1Y[NEED1Y.length - 1], lvMax = () => S.lv >= LV_CAP, expPct = (e, lv) => lv >= LV_CAP ? 100 : Math.max(0, Math.min(100, (e || 0) / need(lv || 1) * 100)), expTxt = (e, lv) => lv >= LV_CAP ? '최고 레벨' : `EXP ${expPct(e, lv).toFixed(2)}%`;
 const P = { x: -1, z: -0.5, r: 0.3, dir: 0, anim: 'idle', t: 0, f: 0, hp: 0, mp: 0, target: null, engage: false, auto: false, wantSkill: null, cool: 0, done: {}, dead: false, goal: null, talk: null, buff: 0, hurtT: 0, swing: null };
 // ---- attack / defence: armour class (AC, lower is better), to-hit rolls, weapon dice, enchant levels ----
@@ -1763,8 +1763,8 @@ iU('hp3', '상급 체력 물약', 0.5, 300, 'HP 180~230 회복 · 재사용 1.5�
 iU('pc', '용기의 물약', 0.5, 0, '', { bp: 'c', ic: ['pot_courage'] }); iU('ph', '사냥꾼의 물약', 0.5, 0, '', { bp: 'h', ic: ['pot_hunter'] });
 iU('pw', '지혜의 물약', 0.5, 400, '', { bp: 'w', ic: ['pot_wisdom'] }); iU('ps', '신속 물약', 0.5, 200, '', { bp: 's', ic: ['pot_swift'] });
 iU('pm', '마나 물약', 0.5, 0, '', { bp: 'm', ic: ['pot_mana'] });   /* 상점에서 팔지 않는다: 몬스터에게서만 */
-iU('scrW', '무기 강화 주문서', 0.2, 40000, '무기 +1 · 안전 강화를 넘기면 실패할 때 무기가 사라져요. 무기 칸을 눌러 강화해요 · 내 레벨보다 10 이상 낮은 몬스터에게서는 나오지 않아요', { ic: ['scroll_wpn'], sv: 2000 });
-iU('scrA', '방어구 강화 주문서', 0.2, 15000, '방어구 +1 (AC −1) · 방어구 칸을 눌러 강화해요 · 내 레벨보다 10 이상 낮은 몬스터에게서는 나오지 않아요', { ic: ['scroll_arm'], sv: 800 });
+iU('scrW', '무기 강화 주문서', 0.2, 100000, '무기 +1 · 안전 강화를 넘기면 실패할 때 무기가 사라져요. 무기 칸을 눌러 강화해요 · 내 레벨보다 10 이상 낮은 몬스터에게서는 나오지 않아요', { ic: ['scroll_wpn'], sv: 2000 });
+iU('scrA', '방어구 강화 주문서', 0.2, 50000, '방어구 +1 (AC −1) · 방어구 칸을 눌러 강화해요 · 내 레벨보다 10 이상 낮은 몬스터에게서는 나오지 않아요', { ic: ['scroll_arm'], sv: 800 });
 iU('tp_home', '귀환 주문서', 0.2, 65, '가장 가까운 마을로 돌아간다', { use: 'home', ic: ['scroll_home'] });
 iU('tp_rand', '순간이동 주문서', 0.2, 50, '근처의 무작위 위치로 이동한다', { use: 'rand', ic: ['scroll_tele'] });
 // 빛나는 픽시요정: every number of hers in one place (the server reads price and life from shared/gamedata.json: run server/tools/gamedata.js after a change).
@@ -2284,7 +2284,7 @@ function unequip(s) { const e = eqOf(s); if (!e || P.dead) return; if (bagUsed()
 // online the server owns the class kit (enchant levels and which pieces are off); nothing else is in the bag there yet
 function netGear(y) { S.eq = {}; S.bag = []; const off = Array.isArray(y.off) ? y.off : []; for (const k in y.en || {}) { const id = KIT[KID][k]; if (!id) continue; const b = { id, en: y.en[k] || 0, ns: 1 }; if (off.indexOf(k) >= 0) S.bag.push(b); else S.eq[k] = b; } }
 // ---- 상점 (설계서 상점 규칙): 소모품·기본 장비는 마을 상인, 비싼 것은 적힌 마을에서만. 되팔 때는 구입가의 40%, 재료는 매입가
-const SHOP = { tab: 'use' }, SHOP_USE = ['hp1', 'hp2', 'hp3', 'pw', 'ps', 'tp_home', 'tp_rand', 'pixie', 'bless', 'holy'];   /* 강화 주문서는 팔지 않는다: 우두머리와 정해진 몬스터에게서만 */
+const SHOP = { tab: 'use' }, SHOP_USE = ['hp1', 'hp2', 'hp3', 'pw', 'ps', 'tp_home', 'tp_rand', 'pixie', 'bless', 'holy', 'scrW', 'scrA'];   /* 강화 주문서: 우두머리와 정해진 몬스터가 주고, 상점에서도 판다 */
 const townN = () => WORLD ? tpHere().n : '하르벤 마을';
 /* the village a ware or a recipe belongs to (TWN), as this map has it. Read from the map, not kept in a list: where there is no such village, or it is closed still, or nobody of that trade lives there, the first village (하르벤) has the ware and the work */
 const TRADE = { smith: 'smith', tailor: 'tailor', jeweler: 'jeweler', shop: 'peddler merchant' };
@@ -3248,7 +3248,10 @@ const EASY_LV = 15, EASY_HP = 0.7;   /* the first hunts: ordinary monsters up to
 const tankApply = () => { for (const T of Object.values(MT)) if (T && T.hp > 0 && !T.boss && !T.ani && T.lv <= EASY_LV && !T.ez) { T.ez = 1; T.hp = Math.max(1, Math.round(T.hp * EASY_HP)); } if (!NET) for (const T of Object.values(MT)) if (T && TANK[ruleN(T)] && !T.boss && !T.ani && !T.tank) { T.tank = TANK[ruleN(T)]; T.hp = Math.round(T.hp * T.tank); } }; tankApply();   // 체력이 큰 몬스터 (TANK); the world's own table (wInit) is applied again
 // 바람막이 해안에 사는 몬스터만 달라지는 것: 크기(기사의 키를 100으로: 도둑 고블린과 주술사 75, 허수아비 골렘 95)와 누르는 자리
 const HARBT = { gob: { dsc: 1.17, tap: [28, 60] }, w10: { dsc: 0.82, tap: [30, 60] }, golem: { dsc: 0.83, tap: [36, 76] } };
-function landMobs(w) { if (w.region !== '바람막이 해안') return; for (const k in HARBT) if (MT[k]) Object.assign(MT[k], HARBT[k]); }
+// 바람막이 해안의 Lv17~25 몬스터: 체력과 공격에 곱하는 값 (레벨: 곱). 공격은 평균이 그만큼 커지도록 더하는 수를 올린다. 경험치와 루엔은 그대로
+const HARBS = { 17: 1.05, 18: 1.1, 19: 1.2, 20: 1.35, 21: 1.45, 22: 1.5, 23: 1.5, 24: 1.5, 25: 1.5 }, HARBK = ['x_ratman', 'w17', 'w18', 'w20', 'h_bandit', 'x_beast_thorn', 'w21', 'w22', 'w23', 'w24', 'w25'];
+function landMobs(w) { if (w.region !== '바람막이 해안') return; for (const k in HARBT) if (MT[k]) Object.assign(MT[k], HARBT[k]);
+  for (const k of HARBK) { const T = MT[k], q = T && HARBS[T.lv]; if (!q || T.hs) continue; T.hs = q; T.hp = Math.round(T.hp * q); const [n, d, p] = T.dmg, a = n * (d + 1) / 2; T.dmg = [n, d, Math.round((a + p) * q - a)]; } }
 const DRAEN = !NET && /[?&]draen=1(&|$)/.test(location.search);
 // 5% of normal spawns come out elite (정예): HP x1.4, hits x1.15, exp and 루엔 x1.5 — types that are elite by design already carry it
 const mobHp = T => T.hp;   // the design table's HP as it is (a raise for Lv1~7 was tried in v95 and made the first hunts too hard)
@@ -3876,7 +3879,7 @@ const PETD = {
   bman: { n: '곰인간', sk: 'n_bform', spr: 'df_bear', hp: [70, 26], at: [5, 0.07], as: 2, mv: 0.86, ev: 0.08, r: 0.45, taunt: 1, d: '주인의 곁을 지키는 숲의 수호자 — 체력이 가장 많다', ps: { n: '수호', d: '주인의 체력이 80% 아래로 내려가면 8초 동안 주인이 받는 피해의 40%를 대신 받는다', c: 0.4, cd: 16 } } };
 /* 함께 부를 수 있는 소환수 수: 레벨을 따라 여섯까지 (서버도 같은 표로 막는다: GD.PETCAP) */
 const PCAP = [[5, 1], [20, 2], [30, 3], [45, 4], [55, 5], [65, 6]], petCap = lv => PCAP.reduce((n, q) => lv >= q[0] ? q[1] : n, 0), petNext = lv => (PCAP.find(q => q[0] > lv) || [0])[0];
-const PSTG = lv => lv >= 25 ? 2 : lv >= 10 ? 1 : 0, PSTN = ['아기 ', '어린 ', ''], petNeed = lv => need(lv);   /* 성장에 필요한 경험치는 주인과 같은 표 */
+const PSTG = lv => lv >= 25 ? 2 : lv >= 10 ? 1 : 0, PSTN = ['아기 ', '어린 ', ''], PNEED1 = { 10: 3400, 11: 4500, 12: 5800 }, petNeed = lv => PNEED1[lv] || need(lv);   /* 성장에 필요한 경험치는 주인과 같은 표. 다른 곳은 Lv10~12뿐 */
 MT.f_wolf = { name: '늑대인간', lv: 1, spr: 'df_wolf', dsc: 1 }; MT.f_bear = { name: '곰인간', lv: 1, spr: 'df_bear', dsc: 1 };   /* 늑대인간 · 곰인간의 모습. 그리기용 (몬스터 목록이 아니다) */
 for (const k in PETD) MT['pet_' + k] = { name: PETD[k].n, lv: 1, spr: PETD[k].spr || 'pet_' + k + '_b', dsc: 1 };   /* 그리기용 (몬스터 목록이 아니다): 단계와 레벨에 따라 spr·dsc 를 바꿔 쓴다 */
 if (!S.pets || typeof S.pets !== 'object') S.pets = {}; if (!Array.isArray(S.sum)) S.sum = [];
