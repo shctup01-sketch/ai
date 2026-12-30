@@ -44,7 +44,7 @@ function dlg() { const cw = q('.cw', box); if (!cw || !window.DGB) return; const
   if (!pc()) { if (x.parentNode !== cw) cw.append(x); return; }
   if (!q('.dgt', bs)) { bs.append(x); const n = q('header span', bs); n.textContent = n.textContent.split(' · ')[0];
     const T = el('dgt', TABS.map(t => '<button type="button" data-t="' + t[0] + '"><span>' + t[1] + '</span></button>').join('')); T.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.t; sift(bs); q('.grid', bs).scrollTop = 0; }); q('.grid', bs).before(T);
-    const v = DGB.purse(), F = el('dgft', '<img src="icons/gold.webp" alt="루엔" title="루엔" draggable="false"><b>' + fmt(v.gold) + '</b>' + (q('.pill.gem svg', hud) || { outerHTML: '' }).outerHTML + '<b title="캐시">' + fmt(v.gem) + '</b>' + (v.wt ? '<span class="w' + v.wt[2] + '" title="소지 무게">무게 <b>' + fmt(v.wt[0]) + ' / ' + fmt(v.wt[1]) + '</b></span>' : '')); bs.append(F); }
+    const v = DGB.purse(), F = el('dgft', '<img src="' + (q('.cur .pcoin', hud) || {}).src + '" alt="루엔" title="루엔" draggable="false"><b>' + fmt(v.gold) + '</b>' + (v.wt ? '<span class="w' + v.wt[2] + '" title="소지 무게">무게 <b>' + fmt(v.wt[0]) + ' / ' + fmt(v.wt[1]) + '</b></span>' : '')); bs.append(F); }
   sift(bs); if (pp) facts(pp); }
 new MutationObserver(dlg).observe(box, { childList: true });
 place(); window.DGU = { place, dlg, fill: () => FL.forEach(o => fill(o, 1)) };

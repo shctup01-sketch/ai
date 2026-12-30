@@ -29,7 +29,7 @@ rel = lambda p: os.path.relpath(p, ROOT).replace(os.sep, '/')
 groups = collections.OrderedDict()   # pack path -> [file paths]
 HERE = os.path.dirname(os.path.abspath(__file__))
 # the page and its scripts without their comments; if this cannot run, they are published as they are
-try: subprocess.run(['node', '--expose-internals', os.path.join(HERE, 'strip.js')] + [os.path.join(ROOT, f) for f in ('index.html', 'audio.js', 'codex.js', 'sw.js')], check=True, timeout=120)
+try: subprocess.run(['node', '--expose-internals', os.path.join(HERE, 'strip.js')] + [os.path.join(ROOT, f) for f in ('index.html', 'audio.js', 'codex.js', 'sw.js', 'ui/dragon.js', 'ui/dragon.css') if os.path.exists(os.path.join(ROOT, f))], check=True, timeout=120)
 except Exception as e: print('::warning::comments stay in: %s' % e)
 
 W = os.path.join(ROOT, 'world'); WATERS = sorted(f for f in os.listdir(W) if re.match(r'w[ts]_-?\d+_-?\d+_.*\.webp$', f))
@@ -101,13 +101,13 @@ SKIP = re.compile(r'npcs/[^/]+/port\.webp|icons/(app\d+|draen).*')   # stored by
 idle = {'world/' + f for f in os.listdir(W) if re.fullmatch(r'p\d+\.webp', f) and int(f[1:-5]) not in use}   # map pictures no block shows
 dh = collections.defaultdict(hashlib.sha1)
 loose = {}   # pre.json: every file outside the packs with its size - what the game stores on the device ahead of time (index.html: KEEP)
-def fixed(f, top):
+def fixed(f, top, base=''):
     """the addresses written out in a script or the page (x.webp?v=347): given the address AV gives the file, so the kept copy is used"""
     p = os.path.join(ROOT, f); s = open(p, encoding='utf-8', newline='').read()
     def one(m):
-        r = m.group(2)
-        return m.group(0) if not os.path.exists(os.path.join(ROOT, r)) or r in ('pak.json', 'pre.json') else m.group(1) + r + '?v=' + top(r)
-    s = re.sub(r'(["\'(])([\w./-]+\.(?:webp|png|mp3|js))\?v=\d+', one, s)
+        r = os.path.normpath(os.path.join(base, m.group(2))).replace(os.sep, '/')   # a style sheet names its pictures from its own folder
+        return m.group(0) if not os.path.exists(os.path.join(ROOT, r)) or r in ('pak.json', 'pre.json') else m.group(1) + m.group(2) + '?v=' + top(r)
+    s = re.sub(r'(["\'(])([\w./-]+\.(?:webp|png|mp3|js|css))\?v=\d+', one, s)
     open(p, 'w', encoding='utf-8', newline='').write(s)
 own = lambda r: H(open(os.path.join(ROOT, r), 'rb').read())
 def folder(r):
@@ -117,6 +117,7 @@ def folder(r):
     return h.hexdigest()[:10]
 addr = lambda r: own(r) if os.path.dirname(r) in OWN else folder(r)
 fixed('audio.js', addr)
+if os.path.exists(os.path.join(ROOT, 'ui/dragon.css')): fixed('ui/dragon.css', addr, 'ui')
 for dp, dn, fn in os.walk(ROOT):
     dn.sort()
     for f in sorted(fn):
