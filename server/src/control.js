@@ -19,8 +19,8 @@ let SCRB = 0; for (const k in GD.BOSSDROP || {}) if (GD.BOSSDROP[k].some(r => r[
 // the watched lines: name, why it matters in a few words, this week's target for the whole realm (null: no target)
 const { OWN } = require('./econ');
 const LINES = [
-  { key: 'day_mob', name: '무기 강화 주문서 (일반 몬스터)', goal: Q.D * 4 }, { key: 'zel_mob', name: '방어구 강화 주문서 (일반 몬스터)', goal: Q.Z * 4 },
-  { key: 'day_boss', name: '무기 강화 주문서 (보스 확정)', goal: SCRB, fixed: 1 }, { key: 'zel_boss', name: '방어구 강화 주문서 (보스 확정)', goal: SCRB, fixed: 1 },
+  { key: 'day_mob', get name() { return IT.scrW.n + ' (일반 몬스터)'; }, goal: Q.D * 4 }, { key: 'zel_mob', get name() { return IT.scrA.n + ' (일반 몬스터)'; }, goal: Q.Z * 4 },
+  { key: 'day_boss', get name() { return IT.scrW.n + ' (보스 확정)'; }, goal: SCRB, fixed: 1 }, { key: 'zel_boss', get name() { return IT.scrA.n + ' (보스 확정)'; }, goal: SCRB, fixed: 1 },
   { key: 'lux_boss', name: '명품 (보스)', goal: LUX.size * Q.L }, { key: 'lux_mob', name: '명품 (일반 몬스터)', goal: LUX.size * Q.L },
   { key: 'book_boss', name: '스킬북 (보스)', goal: BOOKS.size * Q.B }, { key: 'book_mob', name: '스킬북 (일반 몬스터)', goal: BOOKS.size * Q.B },
   { key: 'mr', name: 'MR 방어구', goal: null } ];
@@ -56,8 +56,8 @@ class Control {
     // ---- what the owner sets himself (owner.js): the same few calls for every kind
     const O = f => (a, b, u) => { if (!this.own) return { err: 'off' }; b = b || {}; if (b.kind !== undefined && typeof b.kind !== 'string' || Array.isArray(b.kinds) && b.kinds.some(k => typeof k !== 'string')) return { err: 'bad_input', code: 400 }; const r = f(a, b, u); return r.err ? { err: r.err, code: r.err === 'stale' || r.err === 'warn' ? 409 : 400, more: { why: r.why, warn: r.warn, key: r.key } } : r; };
     A.route('GET', 'own', 'viewer', O(() => this.own.list()));
-    for (const k of ['drop', 'shop']) A.route('GET', 'own/' + k, 'viewer', O(() => this.own.K[k].view()));
-    A.route('POST', 'own/plan', own, O((a, b) => { const K = Object.prototype.hasOwnProperty.call(this.own.m, b.kind), p = K ? this.own.plan(b.kind, b.list) : { bad: 1 }; return p.bad ? { err: 'bad_input', key: p.key } : { n: p.ch.length, rows: p.ch.slice(0, 300).map(c => [c.key, c.was, c.v]), err_list: p.err.slice(0, 50), err_n: p.err.length, warn: p.warn.slice(0, 50), warn_n: p.warn.length }; }));
+    for (const k of ['drop', 'shop', 'item', 'iname']) A.route('GET', 'own/' + k, 'viewer', O(() => this.own.K[k].view()));
+    A.route('POST', 'own/plan', own, O((a, b) => { const K = Object.prototype.hasOwnProperty.call(this.own.m, b.kind), p = K ? this.own.plan(b.kind, b.list) : { bad: 1 }; return p.bad ? { err: 'bad_input', key: p.key } : { n: p.ch.length, rows: p.ch.slice(0, 300).map(c => [c.key, c.was, c.v]), err_list: p.err.slice(0, 50), err_n: p.err.length, warn: p.warn.slice(0, 50), warn_n: p.warn.length, info: this.own.K[b.kind].info ? this.own.K[b.kind].info(p.ch) : undefined }; }));
     A.route('POST', 'own/set', own, O((a, b) => { const p = this.own.m[b.kind] ? this.own.plan(b.kind, b.list) : { bad: 1 }; if (p.bad) return { err: 'bad_input', key: p.key }; if (p.warn.length && !p.err.length && b.sure !== 1) return { err: 'warn', warn: p.warn.slice(0, 50) }; return this.own.set(b.kind, b.list, a.id, b.rev === undefined ? -1 : b.rev); }));
     A.route('POST', 'own/keep', own, O((a, b) => this.own.m[b.kind] ? this.own.seen(b.kind, b.keys, a.id) : { err: 'bad_input' }));
     A.route('POST', 'own/reset', own, O((a, b) => this.own.resetAll(Array.isArray(b.kinds) ? b.kinds : [], a.id, b.rev === undefined ? -1 : b.rev)));

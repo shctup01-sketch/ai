@@ -52,7 +52,7 @@ class Owner {
   // the tables were written anew by somebody else (skillcfg.js): ours go on top again
   again() { for (const k in this.K) this.K[k].apply(this.live(k)); this.rev++; if (this.onChange) this.onChange(this.pub()); }
   // ---- the list of what is not as the game shipped it
-  changed(kind) { const K = this.K[kind], L = []; for (const [key, r] of this.m[kind]) { const gone = !K.has(key); L.push({ kind, key, gone: gone ? 1 : 0, say: gone ? key : K.say(key, this.cur(kind, key)), def: gone ? '' : K.say(key, K.def(key)), moved: !gone && !K.still && !same(r.def, K.def(key)) ? 1 : 0, by: r.by, at: r.at }); }
+  changed(kind) { const K = this.K[kind], L = []; for (const [key, r] of this.m[kind]) { const gone = !K.has(key); L.push({ kind, key, gone: gone ? 1 : 0, say: gone ? key : K.say(key, this.cur(kind, key)), def: gone ? '' : K.first ? K.first(key, this.cur(kind, key)) : K.say(key, K.def(key)), moved: !gone && !K.still && !same(r.def, K.def(key)) ? 1 : 0, by: r.by, at: r.at }); }
     if (K.more) for (const x of K.more()) if (!this.m[kind].has(x.key)) L.push(Object.assign({ kind, gone: 0, moved: 0, say: K.say(x.key, this.cur(kind, x.key)), def: K.say(x.key, K.def(x.key)) }, x)); return L; }
   list() { const o = []; for (const k in this.K) o.push(...this.changed(k)); return { rev: this.rev, kinds: Object.fromEntries(Object.keys(this.K).map(k => [k, this.K[k].name])), rows: o.sort((a, b) => b.at - a.at) }; }
   pub() { const o = { r: this.rev }; for (const k in this.K) o[k] = this.K[k].pub(); return o; }

@@ -146,7 +146,7 @@ class Live {
     const F = E.GD.MORF || {}, mor = typeof d.mor === 'string' && d.cb && d.cb.look > 0 && F[d.mor] && lv >= F[d.mor][1] ? d.mor : '';   /* the shape this character really wears: saved by the server, book owned, level reached */
     const job = E.jobOf(row.ch, d.job), wi = w && E.IT[w.id] || null, sp = job === 'd' ? E.spOf(d) : 0;
     const pc = wi && Array.isArray(wi.prc) && PROC[wi.prc[1]] ? Object.assign({ c: +wi.prc[0] || 0 }, PROC[wi.prc[1]](+wi.prc[2] || 0)) : null;
-    return { d, px: PX.isOn(d), lv, skl, mor, sp, pc, cls: E.clsOf(row.ch), job, book: d.cb && d.cb.look > 0 ? 1 : 0, al: PVP.clampAl((d._sv || {}).al), cap: Math.round((60 + lv * 6 + en * 12) * (mage ? 1.5 : 1) * 4) }; }
+    return { d, px: PX.isOn(d), lv, skl, mor, sp, pc, cls: E.clsOf(row.ch), job, book: d.cb && d.cb.look > 0 ? 1 : 0, al: PVP.clampAl((d._sv || {}).al), cap: Math.round((60 + lv * 6 + en * 12 + (E.ITX.v ? E.ITX.v.dmg * 2 : 0)) * (mage ? 1.5 : 1) * (E.ITX.v ? 1 + E.ITX.v.sp / 10 : 1) * 4) }; }
   capSet(p, row) { const c = this.capOf(row); p.cap = c.cap; if (p.lvS && c.lv > p.lvS && p.hm) p.hb = (150 + c.lv * 45) * 1.5;   /* a new level fills the HP */ p.lvS = c.lv; p.skl = c.skl; p.clsS = c.cls; p.jobS = c.job; p.book = c.book; p.spS = c.sp; p.prS = c.pc; if (p.g) this.vt.load(p, c.d, facts(c.d, c.cls, c.job, c.lv)); if (!!p.px !== c.px) this.pxOf(p, c.d); if (p.morS !== c.mor) { p.morS = c.mor; if (p.ap) { p.ap.mo = c.mor; p.av++; } } this.alSet(p, c.al); return c; }
 
   // ---- 빛나는 픽시요정 (pixie.js). p.px = { l: life left (ms), t: when that was counted }, only while she is out and this character is connected.
@@ -191,7 +191,7 @@ class Live {
       // gives (MOVE_MAX): a client that hops from monster to monster is put back. Granted jumps (portals, scrolls, the mage's blink) are outside it
       if (this.terrain && p.realm.wild && p.id && (x !== p.x || z !== p.z)) { const d = Math.hypot(x - p.x, z - p.z) / 100; p.jumped = 0;
         if (!this.moveOk(p, p.x / 100, p.z / 100, x / 100, z / 100, now)) { this.send(p, { t: 'pos', x: p.x, z: p.z, j: jump ? 1 : 0 }); return; }
-        if (d < 20 && !p.jumped) { if (p.mvB == null) { p.mvB = MOVE_MAX * MOVE_BANK; p.mvBT = now; } p.mvB = Math.min(MOVE_MAX * MOVE_BANK, p.mvB + (now - p.mvBT) * MOVE_MAX); p.mvBT = now;
+        if (d < 20 && !p.jumped) { const MM = MOVE_MAX * (E.ITX.v ? 1 + E.ITX.v.mv / 100 : 1); if (p.mvB == null) { p.mvB = MM * MOVE_BANK; p.mvBT = now; } p.mvB = Math.min(MM * MOVE_BANK, p.mvB + (now - p.mvBT) * MM); p.mvBT = now;
           if (d > p.mvB) { p.fastN = (p.fastN || 0) + 1; this.send(p, { t: 'pos', x: p.x, z: p.z, j: 0 }); return; } p.mvB -= d; } }
       { const d = (m.d | 0) & 7, a = Math.max(0, Math.min(ANIMS - 1, m.a | 0)); if (x !== p.x || z !== p.z || d !== p.d || a !== p.a) { p.x = x; p.z = z; p.d = d; p.a = a; p.mv++; p.realm.place(p); } }   /* the message also comes when only the HP changed: nothing the others see did, so nothing goes out to them */
       if (m.f != null) { p.safe = !!(m.f & 2) && this.nearTown(x / 100, z / 100); if (p.realm.wild) this.vit(p, m.f, m.h, m.hm, now, m.b, m.q); else p.dead = !!(m.f & 1); } return;
@@ -261,7 +261,7 @@ class Live {
   afSet(p, b, now) { let v = 0; p.afT = 0; if (b && p.afG && !p.dead) for (const k in p.afG) if (b & k && p.afG[k] > now) { v |= +k; p.afT = Math.max(p.afT, p.afG[k]); } if (v === (p.af | 0)) return; p.af = v; if (p.ap) { if (v) p.ap.af = v; else delete p.ap.af; p.av++; } }
   // a player's defence as their client works it out (AC, evasion, damage reduction, MR), kept inside what their level allows
   defs(p, m) { const lv = p.cap ? p.lvS : 1, n = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v || 0)));
-    p.def = { lv, ac: n(m.ac, -(20 + lv * 2), 10), ev: n(m.ev, 0, 18 + lv / 3), dr: n(m.dr, 0, 6 + lv / 2), mr: n(m.mr, 0, 50 + lv) }; }
+    const X = E.ITX.v || { ac: 0, ev: 0, dr: 0, mr: 0 }; p.def = { lv, ac: n(m.ac, -(20 + lv * 2 + X.ac), 10), ev: n(m.ev, 0, 18 + lv / 3 + X.ev), dr: n(m.dr, 0, 6 + lv / 2 + X.dr), mr: n(m.mr, 0, 50 + lv + X.mr) }; }
   // hits on monsters: [[id, damage, stun s, slow s], ...]. Each must reach (18 m), be within the player's hit size, and the
   // player's rate of hits; the monster's HP is the server's
   // w beside L: the whole of the player's own blows, what went past a monster's last HP included (vital.js dealt)
@@ -511,6 +511,7 @@ class Live {
   }
   counts() { for (const r of this.realms.values()) { const o = encode({ t: 'cnt', n: r.ps.size }); for (const p of r.ps.values()) this.sendText(p, o); } }
   // the owner set something: every page in the world hears of it at once
+  gearSet() { for (const p of this.all) if (p.id && p.cid && this.db) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); } }
   ownSay(o) { const s = encode(Object.assign({ t: 'own' }, o)); for (const p of this.all) if (p.id) this.sendText(p, s); }
   // the world is left at once by everyone of this account (its password was changed)
   kick(acc, why) { const p = this.byAcc.get(acc); if (!p) return 0; this.send(p, { t: 'bye', c: why }); try { p.ws.close(4010, why); } catch (e) {} this.leave(p); return 1; }
