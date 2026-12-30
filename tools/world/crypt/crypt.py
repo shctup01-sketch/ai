@@ -277,7 +277,7 @@ def monsters(C, D):
     return mt, table, {q['열쇠']: q['드랍'] for q in C['몬스터'].values() if '드랍' in q}, G
 
 
-def classes(rooms, kinds, want, human, sh=(70, 20, 10)):   # which kinds are 상 · 중 · 하: the sorting whose draw, room by room, comes nearest to the table's own shares, with 40 of a hundred or more that carry coin
+def classes(rooms, kinds, want, human, least=0.4, sh=(70, 20, 10)):   # which kinds are 상 · 중 · 하: the sorting whose draw, room by room, comes nearest to the table's own shares, with `least` of them or more that carry coin (crypt5.json "루엔 몫")
     best = None; n = len(kinds)
     for code in range(3 ** n):
         c = [code // 3 ** i % 3 for i in range(n)]
@@ -287,7 +287,7 @@ def classes(rooms, kinds, want, human, sh=(70, 20, 10)):   # which kinds are 상
             q = [[k for k, v in zip(kinds, c) if v == i and k in here] for i in range(3)]; s = sum(sh[i] for i in range(3) if q[i])
             for i in range(3):
                 for k in q[i]: got[k] += num * sh[i] / s / len(q[i])
-        t = sum(got.values()); got = {k: v / t for k, v in got.items()}; men = sum(v for k, v in got.items() if human[k]); e = sum((got[k] - want[k]) ** 2 for k in kinds) + (max(0, 0.4 - men) * 3) ** 2 + (men < 0.395)
+        t = sum(got.values()); got = {k: v / t for k, v in got.items()}; men = sum(v for k, v in got.items() if human[k]); e = sum((got[k] - want[k]) ** 2 for k in kinds) + (max(0, least - men) * 3) ** 2 + (men < least - 0.005)
         if best is None or e < best[0] - 1e-9: best = (e, c, got, men)
     return [[k for k, v in zip(kinds, best[1]) if v == i] for i in range(3)], best[2], best[3]
 
@@ -619,9 +619,9 @@ def build(C, D, PR, fl):
     if bad: return None, None, bad, None
     mt, table, drop, G = monsters(C, D); nm = lambda s: key[s.rstrip('*')]; zones, portals, calm, rooms, note, made, doors = [], [], [], [], [], [], []
 
-    def settle(A, seen, groups, cl, z, who, free=()):    # the places of a ground's monsters, and who is 상 · 중 · 하 there
+    def settle(A, seen, groups, cl, z, who, free=(), least=0.4):    # the places of a ground's monsters, and who is 상 · 중 · 하 there
         kinds = sorted({k for _, r in groups for k in r}, key=lambda k: (mt[k]['lv'], k)); rk = sorted({r for _, r in groups}); at, lost = once([who, groups, cl], lambda: spread(A, clear(A, seen, free), [(g, rk.index(r)) for g, r in groups], cl, len(zones) + 3)); tot = sum(g['마리'] for g, _ in groups); want = {k: sum(g['마리'] for g, _ in groups if nm(g['이름']) == k) / tot for k in kinds}; coin = {k: mt[k]['gc'] > 0 for k in kinds}; man = {nm(g['이름']): g['사람형'] for g, _ in groups}
-        cs, got, men = classes([(r, sum(g['마리'] for g, q in groups if q == r)) for r in rk], kinds, want, coin)
+        cs, got, men = classes([(r, sum(g['마리'] for g, q in groups if q == r)) for r in rk], kinds, want, coin, least)
         if lost > tot * 0.03: bad.append(f'{who}: 몬스터 {tot}마리 가운데 {lost}마리가 설 자리를 찾지 못함')
         z.update(m=kinds, at=[[x, y, r] for x, y, r in at], rk=[list(r) for r in rk]); note.append((who, tot, len(at), lost, cs, {mt[k]['name']: (round(want[k], 2), round(got[k], 2)) for k in kinds}, '루엔', round(men, 2), '사람형', round(sum(v for k, v in got.items() if man[k]), 2))); return cs
     # the graveyard
@@ -645,7 +645,7 @@ def build(C, D, PR, fl):
         # calm ground round the stairs. A room without monsters (몬스터없는방) is no such ground: nobody is placed there, that is all, and no calm ground reaches into it
         cl = [(*centre(s['둘레']), max(math.dist(centre(s['둘레']), p) for p in s['둘레']) * 0.86) for s in F['안전한곳']] + [(*s['서는자리'], 20) for s in F['계단']]; calm += [[*A.at(q), round(q[2], 1)] for q in cl]; by = {}
         for m in F['몬스터']: by.setdefault(m['방'], set()).add(nm(m['이름']))
-        z = dict(n=name, k=4, lv=lo, hi=hi, t=0, th=L['th'], sn=F['이름'].split(' ', 1)[-1], light=lit(C, X), wait=1); rgn[name] = settle(A, o['seen'], [(m, tuple(sorted(by[m['방']]))) for m in F['몬스터']], cl, z, F['이름'], free); bad += [f"{F['이름']} 몬스터 없는 방에 안전한 곳이 걸침: {q}" for P in free for q in cl if inside(P, q) or any(math.dist(p, q[:2]) < q[2] for p in P)]; zones.append(z); rooms.append([f"{i + 1}층/{r['열쇠']}" for r in F['방'] if r['열쇠'] not in A.bundled])
+        z = dict(n=name, k=4, lv=lo, hi=hi, t=0, th=L['th'], sn=F['이름'].split(' ', 1)[-1], light=lit(C, X), wait=1); rgn[name] = settle(A, o['seen'], [(m, tuple(sorted(by[m['방']]))) for m in F['몬스터']], cl, z, F['이름'], free, X.get('루엔 몫', 0.4)); bad += [f"{F['이름']} 몬스터 없는 방에 안전한 곳이 걸침: {q}" for P in free for q in cl if inside(P, q) or any(math.dist(p, q[:2]) < q[2] for p in P)]; zones.append(z); rooms.append([f"{i + 1}층/{r['열쇠']}" for r in F['방'] if r['열쇠'] not in A.bundled])
         if '위' in way and last: portals.append(dict(p=last['p'], r=2, to=way['위']['at'], n=name, s=1)); portals.append(dict(p=way['위']['p'], r=2, to=last['at'], n=last['n'], s=1))
         else: bad.append(f"{F['이름']}: 위층과 이어지는 계단이 없음")
         last = dict(p=way['아래']['p'], at=way['아래']['at'], n=name) if '아래' in way else None
