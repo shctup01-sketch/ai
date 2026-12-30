@@ -13,7 +13,7 @@
 //   ping {c}                                                 cnt  {n}   pong {c}   err {c}   bye {c}
 const { encode, decode } = require('./codec');
 const { Bucket } = require('./ratelimit');
-const { Wild, LK } = require('./wild'), { BossState } = require('./bossstate');
+const { Wild, LK, halfOf } = require('./wild'), { BossState } = require('./bossstate');
 const { Terrain } = require('./terrain');
 const PVP = require('./pvp');
 const { Quaff } = require('./quaff');
@@ -162,7 +162,7 @@ class Live {
   // a new socket (already upgraded): it has HELLO_TIMEOUT to say hi
   conn(ws, ip) {
     const now = Date.now() / 1000, c = this.cfg;
-    const p = { ws, ip, id: 0, acc: null, cid: null, nm: '', realm: null, x: 0, z: 0, d: 0, a: 0, ap: null, vwx: 1e9, vwz: 1e9, sn: new Int32Array(256), sl: 0, mv: 0, av: 0, cell: null, seen: new Map(),
+    const p = { ws, ip, id: 0, acc: null, cid: null, nm: '', realm: null, x: 0, z: 0, d: 0, a: 0, ap: null, vwx: 1e9, vwz: 1e9, sx: 0, sn: new Int32Array(256), sl: 0, mv: 0, av: 0, cell: null, seen: new Map(),
       last: now, alive: true, bucket: new Bucket(c.MSG_RATE || 30, c.MSG_BURST || 60, now), chat: new Bucket(1, 4, now), shout: new Bucket(0.2, 2, now), lastChat: '', drops: 0, mseen: new Map(), mn: new Int32Array(384), hits: new Bucket(c.HIT_RATE || 40, c.HIT_BURST || 120, now), def: { ac: 10, ev: 0, dr: 0, mr: 0, lv: 1 }, cap: 0, dead: false, safe: false, mvT: 0, fillT: 0 };
     this.all.add(p);
     p.helloT = setTimeout(() => { if (!p.id) ws.close(4001, 'hello timeout'); }, (c.HELLO_TIMEOUT_S || 10) * 1000);
@@ -202,7 +202,7 @@ class Live {
     if (m.t === 'ap') { const a = cleanAp(m, p.ap.lk); if (a.mo !== (p.morS || '')) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* a new shape: look at what the server saved, never at what the client says */
       if (a.su) { const was = a.su; if (suOk(p, a.su) !== a.su && now - (p.suT || 0) >= 2) { p.suT = now; const row = this.db.char(p.cid); if (row) this.capSet(p, row); } a.su = suOk(p, was); if (!a.su) delete a.su; }   /* one just learned, or a level just gained: look again at what is saved, at most every 2 s */
       a.mo = p.morS || ''; a.pk = p.pk | 0; if (p.px) a.px = 1; if (p.af) a.af = p.af; p.ap = a; p.av++; return; }
-    if (m.t === 'vw') { const x = num(m.x, 1e6), z = num(m.z, 1e6); if (x != null && z != null) { p.vwx = Math.max(3000, x); p.vwz = Math.max(3000, z); } return; }   /* cm, half extents */
+    if (m.t === 'vw') { const x = num(m.x, 1e6), z = num(m.z, 1e6); if (x != null && z != null) { p.vwx = Math.max(3000, x); p.vwz = Math.max(3000, z); } if (m.s !== undefined) p.sx = halfOf(num(m.s, 1e6)); return; }   /* cm, half extents; s: half of the screen alone */
     if (m.t === 'chat') return this.chat(p, m, now);
     if (m.t === 'h') return this.hits(p, m, now);
     if (m.t === 'ph') return this.pvpHit(p, m, now);

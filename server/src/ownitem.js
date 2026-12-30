@@ -17,6 +17,8 @@ const PCS = {}; for (const id of KEYS) if (IT[id].set) (PCS[IT[id].set] = PCS[IT
 const whoOf = g => (g.cls.includes('k') ? 'k' : '') + (g.cls.includes('a') ? (g.dj ? 'd' : 'rd') : '') + (g.cls.includes('m') ? 'm' : ''), CN = { k: '기사', r: '레인저', d: '드루이드', m: '마법사' }, wwho = wt => wt === 's1' ? 'k' : wt === 'bow' ? 'r' : wt === 'staff' ? 'dm' : '';
 // the numbers a thing has, in their order
 const fields = key => { if (setOf(key)) return ['n']; const g = GR[key], it = IT[key], L = it.k === 'wpn' ? ['lo', 'hi', 'hit', 'add'] : g.ac != null ? ['ac', 'mrE'] : []; if (g.o.pr) L.push('prP', 'prV'); if (!it.acc) L.push('safe'); return L.concat('w', 'lv'); };
+// longer reach is the knight's alone (a bow and a staff have their own range)
+const without = key => setOf(key) || !['bow', 'staff'].includes(IT[key].wt) ? [] : ['reach'];
 const opts = (o, v) => { for (const k of OK) if (o[raw(k)]) v[k] = o[raw(k)]; return v; };
 const B = {}; for (const id of KEYS) { const g = GR[id], it = IT[id], v = {}, all = { lo: g.ws && g.ws[0] + g.ws[2], hi: g.ws && g.ws[0] * g.ws[1] + g.ws[2], hit: g.hit, add: g.add, ac: g.ac, mrE: g.mrE != null ? g.mrE : it.mrE != null ? it.mrE : it.k === 'cloak' ? 2 : it.k === 'helm' || it.k === 'armor' ? 1 : 0, prP: g.o.pr && Math.round(g.o.pr[0] * 1000) / 10, prV: g.o.pr && g.o.pr[2], safe: g.safe, w: g.w, lv: g.lv };
   for (const k of fields(id)) v[k] = all[k]; if (it.k !== 'wpn') v.who = whoOf(g); B[id] = opts(g.o, v); }
@@ -62,13 +64,13 @@ class OwnItem {
   has(key) { return isKey.has(key) || !!setOf(key); }
   def(key) { return Object.assign({}, B[key]); }
   // kept: a value from before a number was added to the game takes that one from the first values
-  norm(key, v, kept) { if (!v || typeof v !== 'object' || Array.isArray(v)) return null; const o = {}, int = (k, n) => { const [a, b] = lim(key, k); return typeof n === 'number' && n >= a && n <= b && (Number.isInteger(n) || k === 'prP' && Math.abs(n * 10 - Math.round(n * 10)) < 1e-6); }; const D = B[key];
+  norm(key, v, kept) { if (!v || typeof v !== 'object' || Array.isArray(v)) return null; const o = {}, int = (k, n) => { const [a, b] = lim(key, k); return typeof n === 'number' && n >= a && n <= b && (Number.isInteger(n) || k === 'prP' && Math.abs(n * 10 - Math.round(n * 10)) < 1e-6); }; const D = B[key], no = without(key);
     for (const k of fields(key)) { const n = v[k] === undefined && kept ? D[k] : v[k]; if (!int(k, n)) return null; o[k] = n; } if (o.lo > o.hi) return null;
     if (D.who !== undefined) { const w = typeof v.who === 'string' ? [...'krdm'].filter(c => v.who.includes(c)).join('') : kept ? D.who : ''; if (!w) return null; o.who = w; }
-    for (const k of OK) { if (v[k] === undefined || v[k] === 0) continue; if (!int(k, v[k])) return null; o[k] = v[k]; } return o; }
+    for (const k of OK) { if (v[k] === undefined || v[k] === 0 || kept && no.includes(k)) continue; if (no.includes(k) || !int(k, v[k])) return null; o[k] = v[k]; } return o; }
   check(next, ch) { const err = [], warn = []; for (const c of ch) { if (setOf(c.key)) continue; const v = c.v, id = c.key;
       for (const k in KIT) if (Object.values(KIT[k]).includes(id)) { if (v.lv > 1) err.push(`${IT[id].n}: 처음 주는 장비라 착용 레벨을 1보다 올릴 수 없어요.`); const q = { knight: 'k', archer: 'r', druid: 'd', mage: 'm' }[k]; if (v.who !== undefined && !v.who.includes(q)) err.push(`${IT[id].n}: ${CN[q]}에게 처음 주는 장비라 그 직업을 뺄 수 없어요.`); }
-      if (c.back) continue; const m = main(id, v), m0 = main(id, c.was); if (m == null || m === m0) continue; const over = [], under = [];
+      if (c.back) continue; if (v.mrE !== c.was.mrE && !(v.mr > 0)) warn.push(`${IT[id].n}: 마법 저항 옵션이 없어서 「강화 1당 마법 저항」이 아직 효과가 없어요. 마법 저항을 1 이상 더하면 효과가 나요.`); const m = main(id, v), m0 = main(id, c.was); if (m == null || m === m0) continue; const over = [], under = [];
       for (const q of kin(id)) { if (!LV[id] || LV[q] === LV[id] || ![...'krdm'].some(x => fits(q, x) && fits(id, x))) continue; const a = main(q, this.own ? this.own.cur('item', q) : B[q]), b = main(q, next(q)); if (LV[q] > LV[id] && m > b && m0 <= a) over.push(q); if (LV[q] < LV[id] && m < b && m0 >= a) under.push(q); }
       const say = L => L.slice(0, 3).map(q => `${IT[q].n}(Lv${LV[q]})`).join(', ') + (L.length > 3 ? ` 등 ${L.length}가지` : ''); if (over.length) warn.push(`${IT[id].n}(Lv${LV[id]}): 레벨이 더 높은 ${say(over)}보다 좋아져요.`); if (under.length) warn.push(`${IT[id].n}(Lv${LV[id]}): 레벨이 더 낮은 ${say(under)}보다 나빠져요.`); }
     return { err: [...new Set(err)], warn }; }
@@ -89,7 +91,7 @@ class OwnItem {
       const it = IT[id]; if (Object.keys(o).length) it.op = o; else delete it.op; if (v.prP !== undefined) it.prc = [Math.round(v.prP * 10) / 1000, GR[id].o.pr[1], v.prV]; if (it.wt === 'staff') it.add = v.add; if (v.safe !== undefined) it.safe = v.safe; it.w = v.w; it.lv = v.lv; if (map.has(id) && v.who !== B[id].who) it.who = v.who; else delete it.who; }
     for (const s in top) for (const k in X) X[k] += Math.max(0, top[s].b[k] - top[s].a[k]) * top[s].n; E.ITX.v = map.size ? X : null; }
   pub() { const o = {}; for (const [key, v] of this.map) o[key] = v; return o; }
-  view() { const it = {}; for (const key in B) { const s = setOf(key), v = this.own.cur('item', key); it[key] = s ? { n: nameOf(key), k: 'set', lv: LVOF(key), v, d: B[key], pcs: PCS[s] } : { n: IT[key].n, k: IT[key].k, wt: IT[key].wt || '', lv: LV[key] || 0, set: IT[key].set || '', v, d: B[key] }; it[key].f = fields(key); if (!s && GR[key].o.pr) it[key].pr = PRN[GR[key].o.pr[1]] || '값'; const L = {}; for (const k of fields(key).concat(OK)) { const a = lim(key, k); if (k === 'n' || k === 'prV' || a[1] !== (F[k] || O[k])[2]) L[k] = a; } it[key].lim = L; if (typeof (s ? S0[s].o : GR[key].o).t === 'string') it[key].t = (s ? S0[s].o : GR[key].o).t; }
+  view() { const it = {}; for (const key in B) { const s = setOf(key), v = this.own.cur('item', key); it[key] = s ? { n: nameOf(key), k: 'set', lv: LVOF(key), v, d: B[key], pcs: PCS[s] } : { n: IT[key].n, k: IT[key].k, wt: IT[key].wt || '', lv: LV[key] || 0, set: IT[key].set || '', v, d: B[key] }; it[key].f = fields(key); if (without(key).length) it[key].no = without(key); if (!s && GR[key].o.pr) it[key].pr = PRN[GR[key].o.pr[1]] || '값'; const L = {}; for (const k of fields(key).concat(OK)) { const a = lim(key, k); if (k === 'n' || k === 'prV' || a[1] !== (F[k] || O[k])[2]) L[k] = a; } it[key].lim = L; if (typeof (s ? S0[s].o : GR[key].o).t === 'string') it[key].t = (s ? S0[s].o : GR[key].o).t; }
     return { rev: this.own.rev, F, O, CN, items: it }; }
 }
 module.exports = { OwnItem, B, effect, KEYS, might, kitOf };

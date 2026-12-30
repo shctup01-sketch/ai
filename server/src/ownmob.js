@@ -13,18 +13,21 @@ const num = n => n.toLocaleString('en-US'), r1 = n => Math.round(n * 10) / 10, r
 const F = { lv: ['레벨', 1, 100, 1], hp: ['체력', 1, 10000000, 1], rg: ['1초 회복', 0, 100000, 1], lo: ['공격력 가장 작은 값', 1, 20000, 1], hi: ['공격력 가장 큰 값', 1, 20000, 1], hit: ['명중', 0, 200, 1], ac: ['AC (낮을수록 단단해요)', -60, 10, 1], mr: ['마법 저항', 0, 150, 1],
   cd: ['공격 간격', 0.5, 10, 0.05, '초'], rng: ['공격 거리', 1, 12, 0.1, 'm'], mv: ['걷는 속도', 0.3, 8, 0.01, 'm/초'], ag: ['먼저 덤비는 거리', 0, 15, 0.1, 'm'], re: ['다시 나오는 시간', 10, 7200, 1, '초'], exp: ['경험치', 1, 1000000, 1], gp: ['루엔 줄 확률', 0, 100, 1, '%'], g0: ['루엔 가장 적은 값', 0, 100000, 1], g1: ['루엔 가장 많은 값', 0, 100000, 1] };
 const FK = Object.keys(F), GLV = T => T.boss || T.lv > 40 ? 1 : T.lv <= 10 ? 0.6 : T.lv <= 20 ? 1 : T.lv <= 30 ? 1.4 : 1.8;
-const fields = k => { const T = MT0[k]; return FK.filter(f => f === 'rg' ? RAID0[k] : f === 're' ? !BOSS_HR[k] : T.ani ? !['lo', 'hi', 'hit', 'cd', 'rng', 'ag'].includes(f) : T.dragon ? f !== 'cd' && f !== 'rng' : true); };
-const B = {}; for (const k of KEYS) { const T = MT0[k], R = RAID0[k], D = T.dmg, dm = R ? R.dm : 1, G = T.boss && T.gc ? [1, 250, 400] : GD.GOLDR[T.gc] || [0, 0, 0], m = GLV(T), all = { lv: T.lv, hp: R ? R.hp : T.hp, rg: R && R.rg, lo: (D[0] + D[2]) * dm, hi: (D[0] * D[1] + D[2]) * dm, hit: T.hitB, ac: T.ac, mr: T.mr, cd: 1.95, rng: T.rng ? 7 : 1.5, mv: r2(T.pace), ag: T.aggro, re: Math.round(T.re * RESP[0] + RESP[1]), exp: Math.round(T.exp * (T.tank || 1)), gp: Math.round(G[0] * 100), g0: Math.round(G[1] * m), g1: Math.round(G[2] * m) };
-  const v = B[k] = {}; for (const f of fields(k)) v[f] = all[f]; }
+const fields = k => { const T = MT0[k]; return FK.filter(f => f === 'rg' ? RAID0[k] : f === 're' ? !BOSS_HR[k] && !T.ani /* an animal has its own time: wild.js FLOCK */ : T.ani ? !['lo', 'hi', 'hit', 'cd', 'rng', 'ag'].includes(f) : T.dragon ? f !== 'cd' && f !== 'rng' : true); };
+// g0 is the least that is really given: never under 20 (econ.js goldRoll). The roll itself begins at C0, lower on the first levels; begin: where it begins with another g0
+const C0 = {}, begin = (k, g0) => { const d = B[k].g0, c = C0[k]; return g0 < d ? g0 * c / d : g0 - d + c; };
+const B = {}; for (const k of KEYS) { const T = MT0[k], R = RAID0[k], D = T.dmg, dm = R ? R.dm : 1, G = T.boss && T.gc ? [1, 250, 400] : GD.GOLDR[T.gc] || [0, 0, 0], m = GLV(T), all = { lv: T.lv, hp: R ? R.hp : T.hp, rg: R && R.rg, lo: (D[0] + D[2]) * dm, hi: (D[0] * D[1] + D[2]) * dm, hit: T.hitB, ac: T.ac, mr: T.mr, cd: 1.95, rng: T.rng ? 7 : 1.5, mv: r2(T.pace), ag: T.aggro, re: Math.round(T.re * RESP[0] + RESP[1]), exp: Math.round(T.exp * (T.tank || 1)), gp: Math.round(G[0] * 100), g0: G[1] && Math.max(T.boss ? 1 : 20, C0[k] = Math.round(G[1] * m)), g1: Math.round(G[2] * m) };
+  C0[k] = C0[k] || 0; const v = B[k] = {}; for (const f of fields(k)) v[f] = all[f]; }
 const lim = (k, f) => { let [, a, b] = F[f]; const d = B[k][f], at = MT0[k].at; if (f === 'cd' && at) a = Math.max(a, r2(Math.ceil(at[1] / 50 - 1e-9) * 0.05));   /* no blow before the last one is over */ return [Math.min(a, d), Math.max(b, d)]; };
-const goldAvg = (v, k) => (v.gp || 0) / 100 * ((v.g0 || 0) + ((v.g1 || 0) - (v.g0 || 0)) / (MT0[k].boss ? 1.7 : 3.2));   /* the roll leans to the small side, a boss's to the large (econ.js goldRoll: to the power of 2.2 and 0.7) */
+// the mean of econ.js goldRoll: s + (h - s) x u^p, never under f. It leans to the small side, a boss's to the large
+const goldAvg = (v, k) => { const f = v.g0 || 0, h = v.g1 || 0, s = begin(k, f), p = MT0[k].boss ? 0.7 : 2.2; if (!(v.gp > 0)) return 0; if (h <= f) return v.gp / 100 * f; const u = Math.pow((f - s) / (h - s), 1 / p); return v.gp / 100 * (s + (h - s) / (p + 1) + (f - s) * u - (h - s) * Math.pow(u, p + 1) / (p + 1)); };
 const nameNow = k => MT[k].name;
 
 // ---- both kinds into the game's own tables
 const ST = { v: new Map(), n: new Map(), mk: new Map() };
 function build(k, v) { const T0 = MT0[k], D = B[k], T = Object.assign({}, T0), ch = f => v[f] !== undefined && v[f] !== D[f]; Object.defineProperty(T, 'gid', { value: T0.gid }); Object.defineProperty(T, 'tid', { value: T0.tid });
   T.lv0 = T0.lv; T.lv = v.lv; if (!RAID0[k] && ch('hp')) T.hp = v.hp; if (ch('lo') || ch('hi')) T.dmg = [1, v.hi - v.lo + 1, v.lo - 1]; if (ch('hit')) T.hitB = v.hit; if (ch('ac')) T.ac = v.ac; if (ch('mr')) T.mr = v.mr; if (ch('cd')) T.cdm = v.cd / D.cd; if (ch('rng')) T.rg = v.rng; if (ch('mv')) T.pace = v.mv;
-  if (ch('ag')) { T.aggro = v.ag; if (v.ag > 0) { T.ag0 = v.ag; T.calm = 0; } } if (ch('re')) T.re = (v.re - RESP[1]) / RESP[0]; if (ch('exp')) T.exp = v.exp / (T0.tank || 1); if (ch('gp') || ch('g0') || ch('g1') || GLV(T) !== GLV(T0)) T.gd = [v.gp / 100, v.g0, v.g1, Math.max(GD.GOLDMAX * GLV(T0), v.g1), GLV(T0)]; return T; }
+  if (ch('ag')) { T.aggro = v.ag; if (v.ag > 0) { T.ag0 = v.ag; T.calm = 0; } } if (ch('re')) T.re = (v.re - RESP[1]) / RESP[0]; if (ch('exp')) T.exp = v.exp / (T0.tank || 1); if (ch('gp') || ch('g0') || ch('g1') || GLV(T) !== GLV(T0)) T.gd = [v.gp / 100, begin(k, v.g0), v.g1, Math.max(GD.GOLDMAX * GLV(T0), v.g1), GLV(T0), v.g0]; return T; }
 const raidOf = (k, v) => { const R = RAID0[k], D = B[k]; return R && Object.assign({}, R, { hp: v.hp, rg: v.rg }, v.lo !== D.lo || v.hi !== D.hi ? { dm: 1 } : {}); };
 function put(mob) { for (const k of KEYS) { const v = ST.v.get(k), s = v ? JSON.stringify(v) : '', was = ST.mk.get(k) || ''; if (s !== was) { ST.mk.set(k, s); MT[k] = v ? build(k, v) : MT0[k]; if (RAID0[k]) RAID[k] = v ? raidOf(k, v) : RAID0[k]; } } for (const k of KEYS) MT[k].name = ST.n.get(TWIN[N0[k]][0]) || N0[k]; if (mob) reband(); }
 
@@ -38,6 +41,8 @@ class OwnMob {
   constructor({ skc, world, stats, now } = {}) { this.name = '몬스터 능력치'; this.skc = skc || null; this.world = world || (() => null); this.stats = stats || null; this.now = now || Date.now; }
   has(k) { return isKey.has(k); }
   def(k) { return Object.assign({}, B[k]); }
+  // a line kept from before: the least 루엔 was written as where the roll begins, an animal had a time to come back. As it would be written now
+  up(k, v, d) { if (!isKey.has(k) || !v || !d) return; if (d.g0 === C0[k] && d.g0 !== B[k].g0) { if (v.g0 === d.g0) v.g0 = B[k].g0; d.g0 = B[k].g0; } if (MT0[k].ani) { delete v.re; delete d.re; } }
   norm(k, v, kept) { if (!v || typeof v !== 'object' || Array.isArray(v)) return null; const o = {}, D = B[k];
     for (const f of fields(k)) { let n = v[f] === undefined && kept ? D[f] : v[f]; const [a, b] = lim(k, f), s = F[f][3]; if (typeof n !== 'number' || !(n >= a && n <= b)) return null; if (n !== D[f]) { const q = Math.round(n / s); if (Math.abs(q * s - n) > 1e-6) return null; n = s === 1 ? q : r2(q * s); } o[f] = n; }
     return o.lo > o.hi || o.g0 > o.g1 || o.gp > 0 && !(o.g1 > 0) ? null : o; }

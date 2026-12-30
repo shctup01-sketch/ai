@@ -10,17 +10,19 @@ function hour(P) { let g = 0, e = 0, t = 0; for (const [k, p] of P) { const w = 
 
 class OwnRegen {
   constructor({ tune, weekly, skc, world, now } = {}) { this.name = '사냥터 몬스터'; this.still = 0; this.tune = tune || null; this.weekly = weekly || null; this.skc = skc || null; this.world = world || (() => null); this.now = now || Date.now; }
-  // the grounds that have monsters: name → { n, lv, hi, k, lk, m }. Without a map: those of the first table
-  grounds() { const w = this.world(); if (this.G && this.Gw === w) return this.G; const G = this.G = new Map(); this.Gw = w; for (const z of w ? w.zones || [] : Object.keys(RG.RGN.z).map(n => ({ n, m: RG.RGN.z[n].flat() }))) { const m = RG.kindsOf(z); if (!m.length) continue; const o = G.get(z.n); if (o) o.m = [...new Set(o.m.concat(m))]; else G.set(z.n, { n: z.n, lv: z.lv || 1, hi: z.hi || z.lv || 1, k: z.k | 0, z, m }); } return G; }
+  // the grounds that have monsters: name → { n, m, P }. Without a map: those of the first table. P: the places of that name whose monsters are not the same: { id, n, lv, hi, z, m }, each with its own chances
+  grounds() { const w = this.world(); if (this.G && this.Gw === w) return this.G; const G = this.G = new Map(); this.Gw = w; for (const z of w ? w.zones || [] : Object.keys(RG.RGN.z).map(n => ({ n, m: RG.RGN.z[n].flat() }))) { const m = RG.kindsOf(z); if (!m.length) continue; const g = { n: z.n, lv: z.lv || 1, hi: z.hi || z.lv || 1, z, m }, o = G.get(z.n), as = p => [p.m.slice().sort().join(), p.z.mo || 1, p.z.lk ? 1 : 0].join('|'); if (!o) G.set(z.n, { n: z.n, m, P: [g] }); else { o.m = [...new Set(o.m.concat(m))]; const p = o.P.find(p => as(p) === as(g)); if (p) { p.lv = Math.min(p.lv, g.lv); p.hi = Math.max(p.hi, g.hi); } else o.P.push(g); } }
+    for (const o of G.values()) o.P.forEach((p, i) => p.id = o.P.length > 1 ? `${o.n} (${i + 1})` : o.n); return G; }
+  places() { return [...this.grounds().values()].flatMap(o => o.P); }
   has(key) { if (key === 'share') return true; const [n, k] = split(key), g = this.grounds().get(n); return !!g && g.m.includes(k); }
   def(key) { return key === 'share' ? { s: RG.RGN.sh.slice() } : { c: RG.firstOf(...split(key)) }; }
   norm(key, v) { if (!v || typeof v !== 'object') return null; if (key === 'share') return Array.isArray(v.s) && v.s.length === 3 && v.s.every(n => Number.isInteger(n) && n >= 0 && n <= 100) ? { s: v.s.slice() } : null; return [0, 1, 2].includes(v.c) ? { c: v.c } : null; }
   // the chances of a ground with these values
   odds(g, next) { const L = [[], [], []]; for (const k of g.m) L[next(g.n + '|' + k).c].push(k); return RG.real(L, next('share').s, RG.MATE * (g.z.mo || 1)); }
   check(next, ch) { const err = [], warn = [], sh = next('share').s, all = ch.some(c => c.key === 'share'), cur = k => this.own.cur('regen', k); if (sh[0] + sh[1] + sh[2] !== 100) err.push(`나오는 비율을 모두 더하면 100이어야 해요. 지금은 ${sh[0] + sh[1] + sh[2]}이에요.`);
-    else for (const g of this.grounds().values()) { if (!all && !ch.some(c => split(c.key)[0] === g.n)) continue; const A = this.odds(g, cur), B = this.odds(g, next), a = hour(A), b = hour(B), gone = g.m.filter(k => !(B.get(k) > 0) && A.get(k) > 0);
-      if (gone.length) warn.push(`${g.n}: ${gone.map(k => MT[k].name).join(', ')} - 이제 아예 나오지 않아요. 거기서만 나오는 물건도 함께 안 나와요.`);
-      const say = (w, x, y) => { const r = x > 0 ? y / x - 1 : 0; if (Math.abs(r) > SURE) warn.push(`${g.n}: 1시간 사냥으로 얻는 ${w}이 지금보다 ${Math.round(Math.abs(r) * 100)}% ${r > 0 ? '늘어요' : '줄어요'} (약 ${num(Math.round(x))} → ${num(Math.round(y))}).`); }; say('루엔', a.g, b.g); say('경험치 양', a.e, b.e); }
+    else for (const g of this.places()) { if (!all && !ch.some(c => split(c.key)[0] === g.n)) continue; const A = this.odds(g, cur), B = this.odds(g, next), a = hour(A), b = hour(B), gone = g.m.filter(k => !(B.get(k) > 0) && A.get(k) > 0);
+      if (gone.length) warn.push(`${g.id}: ${gone.map(k => MT[k].name).join(', ')} - 이제 아예 나오지 않아요. 거기서만 나오는 물건도 함께 안 나와요.`);
+      const say = (w, x, y) => { const r = x > 0 ? y / x - 1 : 0; if (Math.abs(r) > SURE) warn.push(`${g.id}: 1시간 사냥으로 얻는 ${w}이 지금보다 ${Math.round(Math.abs(r) * 100)}% ${r > 0 ? '늘어요' : '줄어요'} (약 ${num(Math.round(x))} → ${num(Math.round(y))}).`); }; say('루엔', a.g, b.g); say('경험치 양', a.e, b.e); }
     return { err, warn }; }
   val(key, v) { return key === 'share' ? `상 ${v.s[0]} · 중 ${v.s[1]} · 하 ${v.s[2]}` : CSAY[v.c]; }
   say(key, v) { if (key === 'share') return '나오는 비율: ' + this.val(key, v); const [n, k] = split(key); return `${n} · ${MT[k].name} Lv${MT[k].lv}: ${this.val(key, v)}`; }
@@ -33,7 +35,7 @@ class OwnRegen {
       if (p > 0) L.push([id[0] === '@' ? '장비 묶음 ' + id.slice(1) : IT[id].n, Math.max(1, Math.round(1 / p)), kind, wk ? 1 : 0, svOf(id)]); };
     if (O) { for (const r of O.L) if (r) put(r, 1); for (const r of O.X) put(r); } else { for (const r of baseOf(k)) if (r) put(r); for (const r of XDROP[k] || []) put(r); } if (K && K.auto && K.auto[k]) for (const [id, p] of K.auto[k]) put([id, p]);
     const by = q => L.filter(x => x[2] === q).sort((a, b) => b[4] - a[4]); return [...by('L'), ...by('B'), ...by('S'), ...by('G').slice(0, 3)].map(x => x.slice(0, 4)); }
-  view() { const M = {}, lk = z => z.lk ? 1 : 0, G = [...this.grounds().values()].sort((a, b) => a.lv - b.lv || a.hi - b.hi).map(g => ({ n: g.n, lv: g.lv, hi: g.hi, lk: lk(g.z), w: RG.MATE * (g.z.mo || 1), L: g.m.map(k => { if (!M[k]) { const w = worth(k); M[k] = { n: MT[k].name, lv: MT[k].lv, ag: MT[k].aggro ? 1 : 0, g: Math.round(w.g * 10) / 10, e: w.e, h: perHour(MT[k]), d: this.good(k) }; } const key = g.n + '|' + k; return [k, this.own.cur('regen', key).c, this.def(key).c, this.map.has(key) ? 1 : 0]; }) }));
+  view() { const M = {}, lk = z => z.lk ? 1 : 0, G = this.places().sort((a, b) => a.lv - b.lv || a.hi - b.hi).map(g => ({ id: g.id, n: g.n, lv: g.lv, hi: g.hi, lk: lk(g.z), w: RG.MATE * (g.z.mo || 1), L: g.m.map(k => { if (!M[k]) { const w = worth(k); M[k] = { n: MT[k].name, lv: MT[k].lv, ag: MT[k].aggro ? 1 : 0, g: Math.round(w.g * 10) / 10, e: w.e, h: perHour(MT[k]), d: this.good(k) }; } const key = g.n + '|' + k; return [k, this.own.cur('regen', key).c, this.def(key).c, this.map.has(key) ? 1 : 0]; }) }));
     return { rev: this.own.rev, names: CN, share: this.own.cur('regen', 'share').s, share0: RG.RGN.sh, grounds: G, mobs: M }; }
 }
 module.exports = { OwnRegen, hour, worth };

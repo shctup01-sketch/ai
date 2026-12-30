@@ -9,6 +9,7 @@
 //     apply(map)           정한 값 모두를 게임의 표에 얹는다 (늘 처음 값에서 시작한다)
 //     say(key, v)          기록에 적을 한 줄
 //     pub()                게임 화면에 보낼 것
+//     up(key, v, def)      (있으면) 예전 꼴로 저장된 줄을 지금 꼴로 고친다
 //     ext(key, v, by)      (있으면) 다른 곳이 맡은 값은 거기에 넣고, 여기에 남길 것만 돌려준다 (null: 남길 것 없음)
 // 바꾼 것만 저장한다. 바로 적용되고, 다시 켜도 남고, 한 번에 한 줄씩 audit에 남는다. 정한 뒤에 게임의 처음 값이 달라지면 정한 값이 앞서고, 화면에 알린다(moved).
 const { randomInt } = require('crypto');
@@ -20,7 +21,7 @@ class Owner {
     if (db && db.d) { const d = this.d = db.d; d.exec('CREATE TABLE IF NOT EXISTS owner_val (kind TEXT NOT NULL, key TEXT NOT NULL, val TEXT NOT NULL, def TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (kind, key))');
       const q = s => d.prepare(s); this.q = { all: q('SELECT * FROM owner_val WHERE kind = ?'), put: q('INSERT INTO owner_val (kind, key, val, def, by, at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (kind, key) DO UPDATE SET val = excluded.val, def = excluded.def, by = excluded.by, at = excluded.at'), del: q('DELETE FROM owner_val WHERE kind = ? AND key = ?') }; } }
   add(kind, K) { this.K[kind] = K; const m = this.m[kind] = new Map();
-    if (this.q) for (const r of this.q.all.all(kind)) { let v, d; try { v = JSON.parse(r.val); d = JSON.parse(r.def); } catch (e) { continue; } m.set(r.key, { v, def: d, by: r.by, at: r.at }); }
+    if (this.q) for (const r of this.q.all.all(kind)) { let v, d; try { v = JSON.parse(r.val); d = JSON.parse(r.def); } catch (e) { continue; } if (K.up) K.up(r.key, v, d); m.set(r.key, { v, def: d, by: r.by, at: r.at }); }
     K.own = this; K.apply(this.live(kind)); return this; }
   // what counts now: the kept values whose thing is still in the game and whose form is still right
   live(kind) { const K = this.K[kind], o = new Map(); for (const [k, r] of this.m[kind]) if (K.has(k)) { const v = K.norm(k, r.v, 1); if (v) o.set(k, v); } return o; }
