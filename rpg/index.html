@@ -1178,6 +1178,8 @@ body.pc #game { cursor: default; }
 @media (max-height: 380px) { #gMakeF h4 { display: none; } #gMakeF .gnmin { margin: 3px 0 2px !important; } #gMakeF .gmsg { margin-bottom: 2px !important; min-height: 14px; } }
 #gate .gslot.sel, #gate .gsv.sel { border-image-source: url(sel3d/ui/edge_on.webp); }
 </style>
+<script>var UI_DRAGON = 1;   /* 1: the interface "흑룡의 비늘" (ui/dragon.css, ui/dragon.js), 0: the interface of the style sheet above */
+if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=393">'); }</script>
 </head>
 <body>
 <canvas id="game"></canvas><canvas id="cloud"></canvas><canvas id="night"></canvas><div id="vig"></div>
@@ -7632,6 +7634,11 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'logout') { save(); saveFlush(); if (ONL) { ONL.push(S.cid, 1); ONL.logout(); } ACC.setSess(null); ACC.setAuto(null); location.reload(); } });
 document.querySelector('.port').addEventListener('click', () => openDlg('char'));
 $('modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') closeDlg(); });
+// what ui/dragon.js asks of the game: the hero's name, the item behind a bag cell, the purse
+if (window.UI_DRAGON) { window.DGB = { nm: () => S.nm || CC.name, sel: () => INV.sel, purse: () => ({ gold: S.gold, gem: S.gem, wt: NET ? null : [Math.round(WT.w), WT.cap, Math.max(0, WT.lv)] }),
+  item: k => { const id = k.startsWith('c_') ? k.slice(2) : k.startsWith('eq_') ? (S.eq[k.slice(3)] || {}).id : /^b\d+$/.test(k) ? (S.bag[+k.slice(1)] || {}).id : null, it = id && IT[id]; if (!it) return null;
+    const g = it.heal || it.mana || it.bp || it.st && it.use ? 'use' : it.st ? 'mat' : 'eq'; return { g, ic: iIcon(id), k: g === 'eq' ? '' : it.use === 'learn' ? '비급서' : g === 'use' ? '소비' : '재료' }; } };
+  const e = document.createElement('script'); e.src = 'ui/dragon.js?v=393'; document.head.append(e); }
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
 $('revive').onclick = () => { if (NET) netSend({ t: 'rv' }); P.path = null; P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; if (MAP.spawn) [P.x, P.z] = startAt(); else { P.x = -1; P.z = -0.5; } P.anim = 'idle'; P.t = 0; P.goal = null; P.target = null; $('revive').style.display = 'none'; log('마을에서 부활했습니다.'); };
 
