@@ -44,6 +44,18 @@ test('a line kept from before: the least 루엔 and the time of an animal are re
   try { assert.deepEqual(t.own.cur('mob', 'w05'), Object.assign({}, B.w05, { hp: 77 })); assert.equal(MT.w05.hp, 77); assert.equal(MT.w05.gd, undefined); assert.equal(MT.hare.hp, 9); assert.equal(MT.hare.re, GD.MT.hare.re); assert.equal('re' in B.hare, false); assert.equal(t.own.list().rows.filter(r => r.moved).length, 0); assert.equal(t.own.set('mob', [{ key: 'hare', v: Object.assign({}, B.hare, { hp: 5 }) }], 'o').ok, 1); } finally { t.own.resetAll(['mob'], 'o'); }
 });
 
+test('a line kept from before whose 루엔 the owner had set stands as it was set: not dropped, and nothing paid beyond it', () => {
+  const db = new Db(':memory:'), put = (k, v, d) => db.d.prepare('INSERT INTO owner_val (kind, key, val, def, by, at) VALUES (?, ?, ?, ?, ?, ?)').run('mob', k, JSON.stringify(v), JSON.stringify(d), 'o', 1); assert.ok(boot(db));
+  put('w05', Object.assign({}, B.w05, { g0: 12, g1: 18, hp: 500 }), Object.assign({}, B.w05, { g0: 12 })); const t = boot(db);
+  try { const c = t.own.cur('mob', 'w05'); assert.deepEqual([c.g0, c.g1, c.hp], [12, 18, 500]); assert.equal(MT.w05.hp, 500); assert.ok(MT.w05.gd, 'its own 루엔 counts'); let most = 0; const R = roller(9); for (let i = 0; i < 4000; i++) { const x = E.goldRoll({ type: 'w05' }, MT.w05, 0, 1, R); most = Math.max(most, x[0] || 0); } assert.ok(most > 0 && most <= 18, 'never more than was set: ' + most); } finally { t.own.resetAll(['mob'], 'o'); }
+});
+
+test('a gull in the air is taken hold of where it is seen, and what stands behind it is not the gull', () => {
+  const { ev } = page(); ev(`MOB = ${fs.readFileSync(path.join(__dirname, '../../rpg/mobs/mobs.json'), 'utf8')}; PPM = 26.83; CP = 0.866; SP = 0.5; X0 = TOP = 0; P.x = P.z = cam.x = cam.y = 0; 0`);
+  const at = (lft, up) => ev(`(() => { mobs.length = 0; const m = spawnMob('gull', [6, 6]); m.kind = 'wolf'; m.lft = ${lft}; mobs.push(m); return pick(sx(m.x) * SC, (sy(m.z) - ${lft} * HS * CP * PPM - ${up}) * SC) === m; })()`);
+  assert.equal(at(2.6, 20), true, 'its body in the air'); assert.equal(at(2.6, 34), true); assert.equal(at(2.6, -40), false, 'the empty air below it'); assert.equal(at(0, 15), true, 'and on the ground as ever');
+});
+
 test('two places of one name: chances, the hour and the warning for each', () => {
   const t = boot(), Q = WORLD.zones.filter(z => z.n === '해안 모래밭'), V = t.K.regen.view(), G = V.grounds.filter(g => g.n === '해안 모래밭'); assert.equal(Q.length, 2); assert.deepEqual(G.map(g => g.id), ['해안 모래밭 (1)', '해안 모래밭 (2)']); assert.equal(new Set(V.grounds.map(g => g.id)).size, V.grounds.length);
   try { const P = t.K.regen.places().filter(p => p.n === '해안 모래밭'); P.forEach((p, i) => { assert.deepEqual([...t.K.regen.odds(p, k => t.own.cur('regen', k))], [...RG.real(RG.lists(Q[i]), RG.shares(), RG.MATE)]); assert.ok(hour(t.K.regen.odds(p, k => t.own.cur('regen', k))).g > 0); });
