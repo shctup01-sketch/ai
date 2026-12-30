@@ -19,6 +19,7 @@ const PVP = require('./pvp');
 const { Party } = require('./party');
 const { Support, petCut } = require('./support');
 const { Duel } = require('./duel');
+const { Vital, facts } = require('./vital');
 const E = require('./econ');
 const PX = require('./pixie');
 const R = require('../shared/rules');
@@ -115,7 +116,7 @@ class Live {
     this.realms = new Map(); this.byAcc = new Map(); this.byName = new Map(); this.all = new Set(); this.nextId = 1; this.slots = []; this.nSl = 0; this.tk = 0;
     this.stats = { joins: 0, msgs: 0, chat: 0, out: 0 };
     this.max = cfg.MAX_PLAYERS | 0; this.cap = () => 0; this.isMaster = require('./master').isMaster; this.wentT = new Map();   /* cap: the operator's own limit (trial.js), 0 for none; wentT: account -> when it left */
-    this.pvp = PVP.settings(cfg); this.pur = new Map(); this.fights = new PVP.Fights(this.pvp.purple); this.R = Math.random; this.party = new Party(this); this.sup = new Support(this); this.duel = new Duel(this); this.gidOf = null; this.onFall = null;   /* player against player and 성향 (pvp.js); pur: cid -> until when the name is purple */
+    this.pvp = PVP.settings(cfg); this.pur = new Map(); this.fights = new PVP.Fights(this.pvp.purple); this.R = Math.random; this.party = new Party(this); this.sup = new Support(this); this.duel = new Duel(this); this.vt = new Vital(this); this.gidOf = null; this.onFall = null;   /* player against player and 성향 (pvp.js); pur: cid -> until when the name is purple */
     this.pc = { ms: 0, max: 0, maxAll: 0, n: 0, total: 0, over: 0, at: 0 }; this.tickT = setInterval(() => this.beat(), 100); this.tickT.unref && this.tickT.unref();
     this.cntT = setInterval(() => this.counts(), 10000); this.cntT.unref && this.cntT.unref();
   }
@@ -143,7 +144,7 @@ class Live {
     const job = E.jobOf(row.ch, d.job), wi = w && E.IT[w.id] || null, sp = job === 'd' ? E.spOf(d) : 0;
     const pc = wi && Array.isArray(wi.prc) && PROC[wi.prc[1]] ? Object.assign({ c: +wi.prc[0] || 0 }, PROC[wi.prc[1]](+wi.prc[2] || 0)) : null;
     return { d, px: PX.isOn(d), lv, skl, mor, sp, pc, cls: E.clsOf(row.ch), job, book: d.cb && d.cb.look > 0 ? 1 : 0, al: PVP.clampAl((d._sv || {}).al), cap: Math.round((60 + lv * 6 + en * 12) * (mage ? 1.5 : 1) * 4) }; }
-  capSet(p, row) { const c = this.capOf(row); p.cap = c.cap; if (p.lvS && c.lv > p.lvS && p.hm) p.hb = (150 + c.lv * 45) * 1.5;   /* a new level fills the HP */ p.lvS = c.lv; p.skl = c.skl; p.clsS = c.cls; p.jobS = c.job; p.book = c.book; p.spS = c.sp; p.prS = c.pc; if (!!p.px !== c.px) this.pxOf(p, c.d); if (p.morS !== c.mor) { p.morS = c.mor; if (p.ap) { p.ap.mo = c.mor; p.av++; } } this.alSet(p, c.al); return c; }
+  capSet(p, row) { const c = this.capOf(row); p.cap = c.cap; if (p.lvS && c.lv > p.lvS && p.hm) p.hb = (150 + c.lv * 45) * 1.5;   /* a new level fills the HP */ p.lvS = c.lv; p.skl = c.skl; p.clsS = c.cls; p.jobS = c.job; p.book = c.book; p.spS = c.sp; p.prS = c.pc; if (p.g) this.vt.load(p, c.d, facts(c.d, c.cls, c.job, c.lv)); if (!!p.px !== c.px) this.pxOf(p, c.d); if (p.morS !== c.mor) { p.morS = c.mor; if (p.ap) { p.ap.mo = c.mor; p.av++; } } this.alSet(p, c.al); return c; }
 
   // ---- 빛나는 픽시요정 (pixie.js). p.px = { l: life left (ms), t: when that was counted }, only while she is out and this character is connected.
   // Every operation and save counts what has passed (api.js); one who does neither is counted once a minute, at the end of her life, and on leaving
@@ -190,7 +191,7 @@ class Live {
         if (d < 20 && !p.jumped) { if (p.mvB == null) { p.mvB = MOVE_MAX * MOVE_BANK; p.mvBT = now; } p.mvB = Math.min(MOVE_MAX * MOVE_BANK, p.mvB + (now - p.mvBT) * MOVE_MAX); p.mvBT = now;
           if (d > p.mvB) { p.fastN = (p.fastN || 0) + 1; this.send(p, { t: 'pos', x: p.x, z: p.z, j: 0 }); return; } p.mvB -= d; } }
       { const d = (m.d | 0) & 7, a = Math.max(0, Math.min(ANIMS - 1, m.a | 0)); if (x !== p.x || z !== p.z || d !== p.d || a !== p.a) { p.x = x; p.z = z; p.d = d; p.a = a; p.mv++; p.realm.place(p); } }   /* the message also comes when only the HP changed: nothing the others see did, so nothing goes out to them */
-      if (m.f != null) { p.safe = !!(m.f & 2) && this.nearTown(x / 100, z / 100); if (p.realm.wild) this.vit(p, m.f, m.h, m.hm, now, m.b); else p.dead = !!(m.f & 1); } return;
+      if (m.f != null) { p.safe = !!(m.f & 2) && this.nearTown(x / 100, z / 100); if (p.realm.wild) this.vit(p, m.f, m.h, m.hm, now, m.b, m.q); else p.dead = !!(m.f & 1); } return;
     }
     if (m.t === 'det') { p.det = this.detOf(this.db.char(p.cid), m.v); return; }
     if (m.t === 'ap') { const a = cleanAp(m, p.ap.lk); if (a.mo !== (p.morS || '')) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* a new shape: look at what the server saved, never at what the client says */
@@ -200,6 +201,7 @@ class Live {
     if (m.t === 'chat') return this.chat(p, m, now);
     if (m.t === 'h') return this.hits(p, m, now);
     if (m.t === 'ph') return this.pvpHit(p, m, now);
+    if (m.t === 'qf') { if (p.g) this.vt.drink(p, m.k, now); return; }
     if (m.t === 'pt') return this.petsOf(p, m, now);
     if (m.t === 'sp') return this.sup.msg(p, m, now);
     if (m.t === 'pty') return this.party.msg(p, m, now);
@@ -208,7 +210,7 @@ class Live {
     // what it hits is judged as before). At most a few a second each; the point must be near the caster.
     if (m.t === 'sk') { const k = m.k | 0, x = num(m.x, 1e8), z = num(m.z, 1e8); if (!(k >= 0 && k < 256) || x == null || z == null || p.dead || p.down) return;
       { const id = SKNET[k]; if (!id) return; if (!(p.skl && p.skl.has(id))) { if (now - (p.sklT || 0) < 2) return; p.sklT = now; const row = this.db.char(p.cid); if (row) this.capSet(p, row); if (!p.skl.has(id)) return; } }   /* only a skill this character has learned is shown to the others (one fresh look at most every 2 s, for one just learned) */
-      if (HOLD[SKNET[k]]) this.holdOn(p, SKNET[k], now);
+      if (HOLD[SKNET[k]]) this.holdOn(p, SKNET[k], now); if (p.g) this.vt.cast(p, SKNET[k], now);
       if (!p.skB) p.skB = new Bucket(3, 6, now); if (!p.skB.take(now)) return; if (Math.abs(x - p.x) > 3000 || Math.abs(z - p.z) > 3000) return;
       this.cast(p, SKNET[k], now, x / 100, z / 100); p.cs = [k, Math.round(x), Math.round(z)]; p.csT = this.tk + 1; return; }
     if (m.t === 'df') return this.defs(p, m);
@@ -257,6 +259,7 @@ class Live {
     p.def = { lv, ac: n(m.ac, -(20 + lv * 2), 10), ev: n(m.ev, 0, 18 + lv / 3), dr: n(m.dr, 0, 6 + lv / 2), mr: n(m.mr, 0, 50 + lv) }; }
   // hits on monsters: [[id, damage, stun s, slow s], ...]. Each must reach (18 m), be within the player's hit size, and the
   // player's rate of hits; the monster's HP is the server's
+  // w beside L: the whole of the player's own blows, what went past a monster's last HP included (vital.js dealt)
   // [id, damage, stun s, slow s, pet index (-1: the player), root s, chill s, pull x cm, pull z cm, what clings to it (LK: only a look), for how many s]; a pet's blow is measured from the pet, which stays near its owner
   // The two skills that do more than damage (the knight's chain: a pull; the ranger's frost arrow: frozen stiff) leave a ticket when they are cast:
   // the right class, the skill learned (checked by the caller), its own cooldown over, and MP for it by the server's own count (a pool that fills as fast as
@@ -279,7 +282,7 @@ class Live {
   noBlow(p, mob, now, pt) { const S = p.nbS || (p.nbS = new Set()), say = now > (p.nbT || 0), first = !pt && !S.has(mob.id); if (!say && !first) return; if (say) p.nbT = now + 5; if (first) { if (S.size > 20) S.clear(); S.add(mob.id); }
     const o = { t: 'nb', id: mob.id, h: Math.ceil(mob.hp) }; if (!say) o.q = 1; if (pt) o.pt = 1; this.send(p, o); }
   hits(p, m, now) {
-    const W = p.realm.wild; if (!W || !Array.isArray(m.L) || p.dead) return;
+    const W = p.realm.wild; if (!W || !Array.isArray(m.L) || p.dead) return; if (p.g && m.w > 0) this.vt.dealt(p, Math.min((p.cap || 0) * Math.min(24, m.L.length), num(m.w, 1e8) || 0), now);
     for (const h of m.L.slice(0, 24)) { if (!Array.isArray(h) || !p.hits.take(now)) continue; const mob = W.mobs.get(h[0] | 0); if (!mob || mob.dead) continue;
       const pi = h[4] == null ? -1 : h[4] | 0, pet = pi >= 0 ? (p.pets || [])[pi] : null; if (pi >= 0 && (!pet || pet.dead)) continue; const by = pet || p;
       if (Math.hypot(mob.x - by.x / 100, mob.z - by.z / 100) > 18 + mob.r) continue;
@@ -311,13 +314,14 @@ class Live {
     for (const o of was) if (o && now[o.i] !== o) o.dead = true; p.pets = now; }
   petHurt(q, v, t) { const p = q.own, h = p.petH && p.petH[q.i]; if (!h || q.dead) return; v = petCut(h, v, t); h.hp -= v; if (h.hp <= 0) { q.dead = true; h.back = t + PET_BACK; if (p.pets && p.pets[q.i] === q) p.pets[q.i] = undefined; this.send(p, { t: 'pd', i: q.i }); } }
   // a monster's blow on a player
-  bitten(q, v, k, now) { if (k !== 'arrow' && k !== 'fire') this.struck(q, v, now); if (q.hpE != null && !q.down) q.hpE -= v; if (v > 0) this.duel.other(q); }
+  bitten(q, v, k, now, mob) { if (q.g) this.vt.blow(q, v, k, mob, now); if (k !== 'arrow' && k !== 'fire') this.struck(q, v, now); if (q.hpE != null && !q.down) q.hpE -= v; if (v > 0) this.duel.other(q); }
   // the player's HP as the server sees it: the client's word, less the monsters' blows, and healing no faster than potions, skills and
   // regeneration can (a bank of 1.5x max HP refilled at 30% of max + 40 a second, which also covers shields and damage cuts).
   // Down by the server's count: no more hits from them and the monsters leave them, until their client has shown them down and back up
   // A report was written before the blows still on their way to that client: b, the sum of all blows it has taken since it came in, tells which those are, and they are
   // taken off the HP it reports. Without this a blow was given back by the report that crossed it, and quick blows felled a player on their own screen only, by nobody's hand
-  vit(p, f, h, hm, now, b) {
+  vit(p, f, h, hm, now, b, q) {
+    if (p.g && p.V) { if (this.vt.on) return this.vitS(p, f, h, hm, now, b, q); this.vt.beside(p, f | 0, Math.max(0, num(h, 1e6) || 0), Math.max(1, num(hm, 1e6) || 1), now, b, q); }
     const cap = 150 + (p.lvS || 1) * 45; hm = Math.max(1, Math.min(cap, num(hm, 1e6) || 1)); h = Math.max(0, Math.min(hm, num(h, 1e6) || 0)); const dead = !!(f & 1); p.hpT = now;
     if (p.down) { if (dead) p.sawDead = 1; else if (p.sawDead) { p.down = 0; p.sawDead = 0; p.hpE = h; p.hm = hm; p.hb = hm; } p.dead = !!p.down || dead; return; }
     if (p.hold && (dead || now - p.hold.t > HOLD_S)) return this.holdEnd(p, now, dead);
@@ -332,6 +336,20 @@ class Live {
     if (alive && h <= 0) { if (p.hold) this.held(p); if (way.by) this.fall(way.by, p, now, way.fair, way.D); return; }   /* it stands, but what is on its way fells it: by a player's hand, that is a kill; by a monster's, its own screen shows it in a moment (or tick puts it down) */
     if (p.hold && p.hpE <= 0) return this.holdEnd(p, now); if (p.hold) this.held(p);
     if (p.hpE <= 0) this.down(p); else if (h > p.hpE + 1) this.send(p, { t: 'hp', v: Math.floor(p.hpE) }); }
+  // the same by the server's own count (vital.js), when that is the one that decides: what the client says of its HP holds as far as something can have filled it
+  vitS(p, f, h, hm, now, b, q) {
+    const T = this.vt, dead = !!(f & 1); hm = Math.max(1, num(hm, 1e6) || 1); h = Math.max(0, Math.min(hm, num(h, 1e6) || 0)); p.hpT = now;
+    if (p.down) { if (dead) p.sawDead = 1; else if (p.sawDead && this.nearTown(p.x / 100, p.z / 100)) { p.down = 0; p.sawDead = 0; T.wipe(p.g); p.hm = Math.min(hm, p.V.max); p.hpE = Math.min(h, p.hm); p.z0 = 0; } p.dead = !!p.down || dead; return; }
+    if (p.hold && (dead || now - p.hold.t > HOLD_S)) return this.holdEnd(p, now, dead);
+    if (dead && !p.dead) { if (this.duel.falls(p, now)) return this.down(p, now); this.fell(p, now); } p.dead = dead; if (dead) { T.wipe(p.g); p.hpE = 0; p.hm = Math.min(hm, p.V.max); p.g.dead = 1; p.z0 = 0; return; }
+    if (p.hold && !(b >= p.hold.b)) return;
+    p.up = 1; if (p.g.dead === 1) { p.g.dead = 0; if (this.nearTown(p.x / 100, p.z / 100)) p.hpE = null; else p.g.dead = 2; }
+    const way = h > 0 ? this.onWay(p, b, h, now) : null, o = T.see(p, p.hpE, h, hm, now, b, q), tell = o.tell, air = o.way; p.hm = o.hm; p.hpE = o.H;
+    if (p.hpE > 0) { p.z0 = p.z1 = 0; if (p.hold) this.held(p); if (tell) this.send(p, { t: 'hp', v: Math.max(1, Math.floor(p.hpE + air)) }); return; }
+    if (h > air) { if (p.hold) return this.holdEnd(p, now); }   /* it has taken every blow and says it stands: not by this count */
+    else if (way && way.by) { if (p.hold) this.held(p); return this.fall(way.by, p, now, way.fair, way.D); }
+    if (!p.z0) p.z0 = now; if (h > air) { if (!p.z1) p.z1 = now; if (now - p.z1 > 0.5) this.down(p, now); return; } p.z1 = 0;   /* half a second for the word that explains it */
+    if (T.late(p, b, way ? way.v : 0, now)) this.down(p, now); }   /* blows not yet landed: as long as none is older than WAY_S */
   // blows sent to this player that its client answers for in the order they come (all but a monster's arrows and bolts, which fly on its screen first): their sum, and the last few seconds' one by one
   struck(q, v, now, by, fair, D) { if (!(v > 0)) return; q.bs = (q.bs || 0) + v; const L = q.bl || (q.bl = []); while (L.length && now - L[0][0] > WAY_S) L.shift(); L.push([now, v, by || null, fair, D || null]); }
   // of those, the ones the client had not taken when it wrote b: how much they are together, and whose blow brings h to nothing. A client that tells no b, or one silent about a blow for WAY_S seconds, is believed as it is
@@ -375,7 +393,7 @@ class Live {
       const D = this.duel.both(p, q); if (!D) { this.pvMark(p, now); this.pvMark(q, now); }   /* a duel leaves no mark on either: no purple name, no fight begun, no healing cut */
       const fair = D ? true : this.fights.strike(p.cid, q.cid, PVP.status(q.al || 0, this.pur.get(q.cid) || 0, now) !== 0, now); if (D) this.duel.struck(q, D, now); else this.duel.other(q);
       if (!fair) { this.pur.set(p.cid, now + S.purple); this.alSet(p, p.al || 0, now); }
-      const stood = q.hpE > 0, full = v > 0 ? PVP.blow(v, q.def, S, this.R) : 0; v = D && full > 0 ? this.duel.cap(p, q, full, now) : full; const over = full > 0 && !(v > 0); v = v > 0 ? this.sup.cut(q, v, now) : 0; if (v > 0) { q.hpE -= v; this.struck(q, v, now, p, fair, D); }   /* stood: one a monster has just felled (its client will say so in a moment) is not felled again by this blow */
+      const stood = q.hpE > 0, full = v > 0 ? PVP.blow(v, q.def, S, this.R) : 0; v = D && full > 0 ? this.duel.cap(p, q, full, now) : full; const over = full > 0 && !(v > 0); v = v > 0 ? this.sup.cut(q, v, now) : 0; if (v > 0) { if (q.g) this.vt.blow(q, v, '', null, now); q.hpE -= v; this.struck(q, v, now, p, fair, D); }   /* stood: one a monster has just felled (its client will say so in a moment) is not felled again by this blow */
       const kill = stood && q.hpE <= 0 && !q.hold; if (kill && this.holdMay(q, now)) this.fall(p, q, now, fair, D);
       if (!over) this.send(q, { t: 'ph', id: p.id, v }); this.send(p, Object.assign({ t: 'pa', id: q.id, v, h: Math.max(q.hold ? 1 : 0, Math.ceil(q.hpE)), m: Math.round(q.hm || 1) }, over ? { o: 1 } : null));   /* o: it landed, but a duel lets no more through just now: no number, and no miss either */
       if (kill && !q.hold) this.pvpKill(p, q, now, fair, D); } }
@@ -399,6 +417,7 @@ class Live {
     if (m.v !== VERSION) return this.err(p, 'version');
     const acc = this.db.auth(m.tok); if (!acc) return this.err(p, 'auth');
     const row = typeof m.cid === 'string' ? this.db.char(m.cid) : null; if (!row || row.acc !== acc) return this.err(p, 'no_char'); if (row.del_at > 0) return this.err(p, 'del_wait');   /* it waits to be deleted (chardel.js) */
+    if (this.vt.on && m.hv !== 1) return this.err(p, 'version');   /* a page from before the HP was counted here: it is to be loaded anew */
     if (this.full(acc)) return this.err(p, 'full');
     // one character per account in the world: the older connection makes way
     // a page that only comes back (a phone that wakes) does not push out the one that is being played, nor does one with a copy older than what was played since
@@ -415,6 +434,7 @@ class Live {
       if (lp) { if (Math.hypot(lp[0] - p.x, lp[1] - p.z) > 3000) { p.x = lp[0]; p.z = lp[1]; moved = true; } }
       else { const h = this.terrain.start(); p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); moved = true; } }
     if (this.terrain && this.terrain.lockLv && this.terrain.locked(p.x / 100, p.z / 100)) { const h = this.terrain.home(); p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); moved = true; }   /* enters at a closed ground: the first town */
+    if (m.hv === 1) this.vt.begin(p);
     { p.morS = null; const c = this.capSet(p, row); p.def.lv = c.lv; p.capT = Date.now(); if (p.px) this.send(p, { t: 'px', on: 1, l: p.px.l }); }
     p.realm.ps.set(p.id, p); p.realm.place(p); this.byAcc.set(acc, p); this.byName.set(row.srv + ':' + row.nm.toLowerCase(), p); this.stats.joins++; if (this.rec) this.rec.sessStart(p.cid, row.srv, p.ip);
     this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0, rq: 1 }); if (moved) this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 });
@@ -423,7 +443,7 @@ class Live {
 
   leave(p) {
     if (p.id && p.px && this.all.has(p)) { try { this.pxCount(p); } catch (e) { console.error('[live] pixie:', e.message); } }
-    if (!this.all.delete(p)) return; clearTimeout(p.helloT); if (!p.id) return; if (p.hold) this.holdEnd(p, Date.now() / 1000);
+    if (!this.all.delete(p)) return; clearTimeout(p.helloT); if (!p.id) return; if (p.g) this.vt.out(p); if (p.hold) this.holdEnd(p, Date.now() / 1000);
     if (p.dead || p.down) { this.lay.set(p.cid, Date.now() / 1000); if (this.lay.size > 5000) this.lay.delete(this.lay.keys().next().value); } else if (p.up) this.lay.delete(p.cid);
     if (this.rec) this.rec.sessEnd(p.cid);
     this.party.gone(p, Date.now() / 1000); this.duel.gone(p); const r = p.realm; r.ps.delete(p.id); r.unplace(p); this.lastPos.set(p.cid, [p.x, p.z]); if (this.posQ) { try { this.posQ.set.run(p.cid, Math.round(p.x), Math.round(p.z), this.mapNo()); } catch (e) {} } if (this.lastPos.size > 50000) this.lastPos.delete(this.lastPos.keys().next().value);
@@ -461,10 +481,10 @@ class Live {
       const now = Date.now() / 1000;
       for (let [q, mob, v, k] of r.wild.tick(0.1, ps)) { if (q.pet) { this.send(q.own, { t: 'mh', id: mob.id, v, k, pt: q.i }); this.petHurt(q, v, now); continue; }
         if (k[0] === 'd' && k[1] === 'b' && k[2] === ':') { const b = LK[k.slice(3)] | 0; (q.afG || (q.afG = {}))[b] = now + DBT; this.send(q, { t: 'db', id: mob.id, k: k.slice(3), lv: mob.lv }); continue; }   /* a debuff that took: the client shows and runs it */
-        v = this.sup.cut(q, v, now); this.send(q, { t: 'mh', id: mob.id, v, k }); this.bitten(q, v, k, now); }
+        v = this.sup.cut(q, v, now); this.send(q, { t: 'mh', id: mob.id, v, k }); this.bitten(q, v, k, now, mob); }
       for (const p of ps) if (p.af && (p.dead || now > p.afT)) this.afSet(p, 0, now);
       this.sup.tick(r, now); if (this.duel.L.length) this.duel.tick(ps, now);
-      for (const p of ps) if (p.hold) { if (now - p.hold.t > HOLD_S) this.holdEnd(p, now); } else if (!p.down && !p.dead && p.hpE != null && p.hpE <= 0 && now - (p.hpT || 0) > 1.5) this.down(p); }
+      for (const p of ps) if (p.hold) { if (now - p.hold.t > HOLD_S) this.holdEnd(p, now); } else if (!p.down && !p.dead && p.hpE != null && p.hpE <= 0 && now - (p.hpT || 0) > 1.5 && !(p.g && this.vt.on && this.vt.wait(p, now))) this.down(p); }
     for (const r of this.realms.values()) { const now = this.tk; for (const p of r.ps.values()) {
       let vis = r.near(p, VIEW_X, VIEW_Z);
       if (vis.length > MAX_SEEN) vis = nearest(vis, p, MAX_SEEN, r.ps);

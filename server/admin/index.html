@@ -101,6 +101,11 @@
   <h2>이상 징후</h2>
   <p class="why">왜 보나요: 매크로, 작업장, 버그 악용은 드랍과 시세를 망가뜨려요. 이 화면은 의심만 알려 줘요. 정지 같은 처벌은 여기서 하지 않고, 사람이 확인한 뒤에만 해요.</p>
   <div id="alerts"></div>
+  <div class="card scroll" id="hpc" hidden><h3>체력 셈 <span id="hpon"></span></h3>
+    <p class="why tight">서버가 레벨, 장비, 물약, 치유로 체력을 스스로 셈해요. "보기만"일 때는 게임에 아무 영향이 없고, 켰다면 달라졌을 일만 적어 둬요. 표의 횟수가 0에 가까울 때 켜 주세요. 누구인지는 적지 않고, 7일이 지나면 지워져요.</p>
+    <table class="stack"><thead><tr><th>직업</th><th>까닭</th><th>횟수</th><th>가장 큰 차이</th><th>평균 차이</th><th>저절로 맞은 횟수</th></tr></thead><tbody id="hprows"></tbody></table>
+    <div class="btns own"><button type="button" id="hpsw"></button></div>
+  </div>
 </div></section>
 
 <section id="skill" class="band" hidden><div class="wrap">

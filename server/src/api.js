@@ -234,7 +234,7 @@ class Api {
   // 빛나는 픽시요정: the light that has shone since it was last counted comes off the stored life before anything else happens to the save (true: it ran out);
   // afterwards the live world hears how things stand now
   pxPast(cid, d) { const ms = this.live && this.live.pxTake ? this.live.pxTake(cid) : 0; return ms > 0 && PX.spend(d, ms); }
-  pxNow(cid, d) { if (this.live && this.live.pxSet) this.live.pxSet(cid, d); }
+  pxNow(cid, d) { if (this.live && this.live.pxSet) this.live.pxSet(cid, d); if (this.live && this.live.vt) this.live.vt.saved(cid, d); }   /* and what its HP goes by (vital.js) */
 
   // a save from the client over the stored one: identity from the row, guarded fields clamped (or, if it is older than the
   // last op, taken from the stored copy outright)
@@ -244,7 +244,7 @@ class Api {
     if (prev.mst) data.mst = prev.mst; else delete data.mst;
     prev._sv = prev._sv || { gs: 0 }; const stale = (+data.gs || 0) < (prev._sv.gs || 0);
     if (stale) for (const k of GUARDED) data[k] = prev[k];
-    const sw = E.clsOf(row.ch) === 'knight' && E.swordOnly(data), fixed = E.guard(prev, data, cash === undefined ? this.db.account(acc).cash : cash); if (sw) fixed.push('eq:wpn');   /* the answer then carries the gear as it now is */
+    const sw = E.clsOf(row.ch) === 'knight' && E.swordOnly(data), fixed = E.guard(prev, data, cash === undefined ? this.db.account(acc).cash : cash); if (sw) fixed.push('eq:wpn'); if (this.live && this.live.vt) this.live.vt.gone(row.cid, prev, data, stale);   /* the answer then carries the gear as it now is */
     data.gs = prev._sv.gs || 0;
     return { d: data, fixed: fixed.length ? fixed : null, stale };
   }
