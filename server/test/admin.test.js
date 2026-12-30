@@ -204,10 +204,10 @@ test('review fixes: the last owner stays, an owner removed mid-request does noth
     const o = await signIn(T, 'boss_one', 'long-password-1', () => now);
     await T.call('POST', '/admin/api/admins', { id: 'boss_two', pw: 'long-password-2', role: 'owner' }, { cookie: o.cookie }); now += 31e3; const p = await signIn(T, 'boss_two', 'long-password-2', () => now);
     /* boss_two's request is still on its way (the body arrives late) when boss_one removes boss_two: it must not go through */
-    const late = new Promise(ok => { const u = new URL(T.base + '/admin/api/admins/remove'), body = JSON.stringify({ id: 'boss_one' });
+    let send; const late = new Promise(ok => { const u = new URL(T.base + '/admin/api/admins/remove'), body = JSON.stringify({ id: 'boss_one' });
       const rq = http.request({ host: u.hostname, port: u.port, path: u.pathname, method: 'POST', headers: { 'content-type': 'application/json', 'x-requested-with': 'draen-admin', cookie: p.cookie, 'content-length': Buffer.byteLength(body) } }, rs => { rs.resume(); rs.on('end', () => ok(rs.statusCode)); });
-      rq.flushHeaders(); setTimeout(() => rq.end(body), 300); });
-    await new Promise(r => setTimeout(r, 100)); assert.equal((await T.call('POST', '/admin/api/admins/remove', { id: 'boss_two' }, { cookie: o.cookie })).s, 200);
+      rq.flushHeaders(); send = () => rq.end(body); });
+    await new Promise(r => setTimeout(r, 100)); assert.equal((await T.call('POST', '/admin/api/admins/remove', { id: 'boss_two' }, { cookie: o.cookie })).s, 200); send();   /* only now, however busy the computer is */
     assert.equal(await late, 401); assert.ok(T.adm.q.get.get('boss_one'), 'the last owner is still there');
     /* a lowered owner cannot remove the only one left either */
     T.db.d.prepare("INSERT INTO admins (id, role, salt, hash, totp, created) SELECT 'ghost_own', 'owner', salt, hash, totp, created FROM admins WHERE id = 'boss_one'").run();

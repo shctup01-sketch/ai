@@ -119,7 +119,7 @@ test('the page: the same swords and spells as the server, and online the button 
   const T = await boot(); try { const A = await T.hero('hero01', '용사'); A.set(d => { d.eq.wpn = SW(3); d.bag = [BK('m_chain'), BK('m_meteor'), SW(0)]; });
     const n = []; const pg = page(Object.assign(await A.get(), { cid: A.cid }), async (m, u, body) => { n.push(u); const r = await T.call(m, '/api' + u, JSON.parse(body), A.tok); return { s: r.s, j: r.j }; });
     pg.ENC.w = 'b2'; pg.ENC.b = 'b0'; pg.go(); pg.go(); assert.ok(!pg.S.bag[2].mg, 'nothing before the answer'); await pg.SV.q; await new Promise(r => setTimeout(r, 0));
-    assert.equal(n.length, 1, 'a second press while it is on its way asks nothing'); assert.equal(pg.S.bag[1].mg, 'm_chain'); assert.equal(pg.S.bag.length, 2); assert.equal(pg.ENC.w, 'b1'); assert.equal(pg.ENC.b, ''); assert.match(pg.msg[0], /깃들었습니다/);
+    assert.equal(n.length, 1, 'a second press while it is on its way asks nothing'); assert.equal(pg.S.bag[1].mg, 'm_chain'); assert.equal(pg.S.bag.length, 2); assert.equal(pg.ENC.w, 'b1'); assert.equal(pg.ENC.b, ''); assert.match(pg.msg[0], /새겼습니다/);
     pg.ENC.w = 'eq'; pg.ENC.b = 'b0'; pg.go(); await pg.SV.q; await new Promise(r => setTimeout(r, 0)); assert.equal(marks(await A.get()), 'm_chain m_meteor'); assert.deepEqual((await A.get()).bag, copy(pg.S.bag));
     const r = await T.call('PUT', '/api/char/' + A.cid, { data: copy(pg.S) }, A.tok); assert.ok(!r.j.fix, 'the page then saves what the server has');
     const again = (await T.call('POST', '/api/login', { id: 'hero01', pw: 'abc123' })).j; assert.equal(marks(JSON.parse(again.chars[0].data)), 'm_chain m_meteor', 'there at the next login');

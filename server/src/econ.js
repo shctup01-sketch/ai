@@ -205,7 +205,7 @@ function loot(m, d, drm, R, wk) {
   const add = (id, n) => { if (!IT[id]) return; const o = IT[id].st && L.find(l => l[0] === id); if (o) o[1] += n; else L.push([id, n]); }; let jack = 0;
   const mineOf = G => G.filter(id => IT[id] && canWear(IT[id], cls, d.job));
   const O = OWN.get(m.type); for (const r of O ? O.L : D[2]) { if (!r || !r[0]) continue; const q = r[5]; if (far && (q === 'Z' || q === 'D')) continue; let p = r[1], wm = 0, rr = r;
-    if (wk && wk.bk && r[0][0] === 'b' && r[0][1] === 'k') { const g = wk.bk(r[0], !!B || !!T.boss); if (g === 0) continue; if (g > 0) { rr = r.slice(); rr[1] = p = g; } }   /* 스킬북: 등급이 확률을 정한다 (기본 제공이 된 스킬의 책은 안 나온다) */
+    if (wk && wk.bk && r[0][0] === 'b' && r[0][1] === 'k') { const g = wk.bk(r[0], !!B || !!T.boss); if (g === 0) continue; if (g > 0 && !r[6]) { rr = r.slice(); rr[1] = p = g; } }   /* 스킬북: 등급이 확률을 정한다 (기본 제공이 된 스킬의 책은 안 나온다; 직접 지정한 줄은 정한 확률) */
     if (q) { const w = wk ? wk.p(rr) : -1; if (w >= 0) { p = w; wm = 1; } } else if (p < 1) p *= em * (r[0] === '$' ? 1 : drm);
     if (p < 1 && wk && wk.mul && !wm) p = Math.min(1, p * (r[6] ? wk.ev ? wk.ev(r, !!B) : 1 : wk.mul(r, !!B)));   /* 운영실 배율 · 전체 드랍 이벤트 (확정 드랍은 그대로). 주간 몫 줄은 wk.p가 배율을 이미 넣어 돌려준다(목표 × 배율, 상한 안) */
     if (R() >= p) continue; if (q && wk && wk.got) wk.got(rr);
@@ -215,7 +215,7 @@ function loot(m, d, drm, R, wk) {
     else if (k[0] === '@') { let G = DPOOL[k.slice(1)] || []; const mine = mineOf(G); if (mine.length && R() < 0.6) G = mine; if (G.length) add(pick(G, R), 1); }
     else add(k, n); }
   for (const [id, c, n] of O ? O.X : XDROP[m.type] || []) if (R() < c) add(id, n || 1);
-  if (wk && wk.auto) { const id = wk.auto(m.type, R, !!B); if (id) add(id, 1); }   /* 드랍표에 자리가 없는 드랍 전용 스킬북 */
+  if (wk && wk.auto) { const id = wk.auto(m.type, R, !!B); if (id && !(O && O.M.has(id))) add(id, 1); }   /* 드랍표에 자리가 없는 드랍 전용 스킬북 */
   if (!T.ani) { const D = dunOf(m.x, m.z); if (D && R() < GD.CPART) add('cp_' + D[0], 1); if (T.lv >= 15 && T.gc >= 1 && T.gc <= 3 && R() < GD.MARKP) add('tp_mark', 1); }   /* 나침반 부품과 축순: 정예·버프 배수 없이 */
   return [L.map(([id, n]) => { return [id, n, IT[id].st ? null : { en: IT[id].acc || R() > 0.1 ? 0 : 1 + (R() * 3 | 0) }]; }), jack];
 }

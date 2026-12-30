@@ -23,7 +23,7 @@ class Trade {
   sweep() {
     const t = this.now();
     for (const [cid, p] of this.posts) if (t - p.t > POST_T || !this.online(cid)) this.posts.delete(cid);
-    for (const s of this.ses.values()) if (t - s.t > SES_T || !this.online(s.a.cid) || !this.online(s.b.cid)) this.end(s, '교환이 취소되었어요');
+    for (const s of this.ses.values()) if (t - s.t > SES_T || !this.online(s.a.cid) || !this.online(s.b.cid)) this.end(s, '교환이 취소되었습니다');
   }
   side(d, ctx) { return { cid: ctx.cid, nm: ctx.nm || '', ch: ctx.ch || '', c: ctx.tag || E.tagOf(ctx.ch, d.job), lv: int(d.lv), it: [], g: 0, lk: 0, ok: 0 }; }
   mine(cid) { const s = this.ses.get(this.by.get(cid)); if (!s) return null; return { s, me: s.a.cid === cid ? s.a : s.b, you: s.a.cid === cid ? s.b : s.a }; }
@@ -49,7 +49,7 @@ class Trade {
     this.ses.set(id, s); this.by.set(ctx.cid, id); this.by.set(p.cid, id); return this.res(ctx.cid);
   }
   op_tracc(d, a, ctx) { const m = this.mine(ctx.cid); if (!m || m.s.st !== 'ask' || m.s.a.cid === ctx.cid) return { err: 'gone' }; m.s.st = 'open'; m.s.t = this.now(); m.me.lv = int(d.lv); return this.res(ctx.cid); }
-  op_trno(d, a, ctx) { const m = this.mine(ctx.cid); if (m) this.end(m.s, m.s.st === 'ask' && m.s.a.cid !== ctx.cid ? '상대가 교환을 거절했어요' : '상대가 교환을 취소했어요', ctx.cid); return this.res(ctx.cid); }
+  op_trno(d, a, ctx) { const m = this.mine(ctx.cid); if (m) this.end(m.s, m.s.st === 'ask' && m.s.a.cid !== ctx.cid ? '상대가 교환을 거절했습니다' : '상대가 교환을 취소했습니다', ctx.cid); return this.res(ctx.cid); }
   // my offer: cells of my bag (as the client names them) and 루엔, checked against my save now and again at the swap
   op_trset(d, a, ctx) {
     const m = this.mine(ctx.cid); if (!m || m.s.st !== 'open') return { err: 'gone' };
@@ -69,9 +69,9 @@ class Trade {
   op_trok(d, a, ctx) {
     const m = this.mine(ctx.cid); if (!m || m.s.st !== 'open') return { err: 'gone' }; if (!m.me.lk || !m.you.lk) return { err: 'not_locked' };
     m.me.ok = 1; m.s.t = this.now(); if (!m.you.ok) return this.res(ctx.cid);
-    const row = this.db.char(m.you.cid); if (!row) { this.end(m.s, '교환이 취소되었어요'); return { err: 'gone' }; }
+    const row = this.db.char(m.you.cid); if (!row) { this.end(m.s, '교환이 취소되었습니다'); return { err: 'gone' }; }
     const yd = JSON.parse(row.data), why = this.swap(d, m.me, yd, m.you);
-    if (why) { this.end(m.s, '교환할 물건이 바뀌어 교환이 취소되었어요', ctx.cid); return { err: why }; }
+    if (why) { this.end(m.s, '교환할 물건이 바뀌어 교환이 취소되었습니다', ctx.cid); return { err: why }; }
     yd._sv = yd._sv || {}; yd._sv.gs = (yd._sv.gs || 0) + 1; this.db.saveChar(row.acc, row.cid, yd);
     const got = m.you.it.map(o => ({ b: o.b, n: o.n })), gave = m.me.it.map(o => ({ b: o.b, n: o.n }));
     if (ctx.st) { for (const o of gave) ctx.st.trade(ctx.srv, o.b.id, o.n || 1, 0, 'trade', ctx.cid, m.you.cid); for (const o of got) ctx.st.trade(ctx.srv, o.b.id, o.n || 1, 0, 'trade', m.you.cid, ctx.cid);
