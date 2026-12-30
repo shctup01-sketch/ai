@@ -87,7 +87,7 @@ def wet_line(d, sand, at, Q):
             M = strips.calm(M, 5) + at; t = M[6] - M[0]; h0 = int(round(math.degrees(math.atan2(-t[1], t[0])) / 45)) % 8; ch, far, _ = strips.chain(M, [{**p, 'kind': 0} for p in Q.values()], False, near=0.22, start=h0)
             run = []
             for q in ch + [None]:            # in a sharp bend the chain runs off its line: there no strip lies, for it would cover the clear water, and the ragged floors alone part wet from dry
-                if q and all(3.4 < F[min(F.shape[0] - 1, max(0, int(z - at[1] + 0.5))), min(F.shape[1] - 1, max(0, int(x - at[0] + 0.5)))] < 12.5 for x, z in np.array(q[1:]) + strips.curve(q[0], 8)): run.append(q); continue
+                if q and all(2.2 < F[min(F.shape[0] - 1, max(0, int(z - at[1] + 0.5))), min(F.shape[1] - 1, max(0, int(x - at[0] + 0.5)))] < 12.5 for x, z in np.array(q[1:]) + strips.curve(q[0], 8)): run.append(q); continue
                 if len(run) > 1: out.append((run, far))
                 run = []
     return out
