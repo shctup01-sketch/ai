@@ -3393,7 +3393,7 @@ function mobWalkMs(m, v) { const J = mobJ(m), run = mobRun(m, v), k = mobMoveKA(
 // in a crowd (more than 10 monsters drawn last frame) the sheets are filtered with 'medium' (mipmapped bilinear) instead of 'high' (bicubic):
 // at sprite size the two look the same, and the bicubic filter per pixel was what made a big pack slow on phones
 let MOBN = 0, mobN0 = 0;
-const HITF = ['color-dodge', '#726a60'];   /* how a struck body lights up (drawMob) */
+const HITF = ['soft-light', '#c8c0b4'];   /* how a struck body lights up (drawMob): its shadows and mid tones come up, what is light already stays under white */
 function drawMob(m, a) { mobN0++; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = MOBN > 10 ? 'medium' : 'high'; const ln = leanOn(m), r = drawMob0(m, a); if (ln) g.restore(); g.imageSmoothingEnabled = false; return r; }
 function drawMob0(m, a) { const T = MT[m.type] || MT.grey, J = MOB[T.spr]; if (!J) return sprRect(m.x, m.z, HS); const s = HS * (J.scale || 1) * (T.dsc || 1) * (J.cell || 192) / 192, D = CELL * s, AYm = CELL * (0.5 + 0.25 / ((J.scale || 1) * (J.cell || 192) / 192)), X = Math.round((sx(m.x) - AX * s) * K) / K, Y = Math.round((sy(m.z) - AYm * s) * K) / K, R = [X, X + D, Y, Y + D];
   // AYm: the renderer aims at 0.92 m whatever the zoom, so in a sheet zoomed out rk times the ground point sits at 0.5 + 0.25 / rk of the cell, not 0.75 (every large monster used to be drawn 48 x (rk - 1) px above its spot; the dragon, rk 2.7, would float 1.5 m up)
@@ -7143,6 +7143,12 @@ function pxStep(L) { if (!ONL && S.pixie && S.pixie.on) { S.pixie.l -= camDt * 1
   C.length = 0; for (const o of others) if (o.pxf || o._px) C.push(o); if (!C.length) return;
   if (C.length > 6) { for (const o of C) o._pd = (o.x - P.x) ** 2 + (o.z - P.z) ** 2; C.sort((a, b) => a._pd - b._pd); }
   const full = lowFx() ? 1 : UI.pc ? 8 : 4, some = lowFx() ? 5 : UI.pc ? 30 : 14; for (let i = 0; i < C.length; i++) pxFly(C[i], !!C[i].pxf, dt, i < full ? 0 : i < some ? 1 : 2, L); }
+/* the letters over e's head, on a computer: how far they reach over the point they hang on, half their width and what hangs under it (px of the screen; the same lines as drawFx sets). null: none there */
+function pxLet(e) { if (!UI.pc || e.dead || e === P && !S.names) return null; const f1 = Math.round(9 + SC * 1.6), f2 = Math.round(8 + SC * 1.3), n = e === P ? S.nm || '모험가' : (e.lv ? 'Lv.00 ' : '') + (e.name || ''), g = e === P ? S.gd && !NET ? S.gd.n : '' : e.live && e.gd || '', t = e === P ? CTTL[S.ttl] : e.live ? CTTL[e.ttl] : null;
+  let u = f1 + 1, w = n.length * f1; if (g) { u = f1 + 2 + f2 * 1.55; w = Math.max(w, (g.length + 5) * f2); } if (t) { u = Math.max(u, f1 + 4 + f2 + (g ? f2 + 3 : 0)); w = Math.max(w, (t[0].length + 2) * f2); } return { u: u + 3, w: w / 2 + 3, d: 10 + SC * 1.3 }; }
+/* how high she has to be at z so that her light ends above them; and how much of a streak or a grain of dust at X, Y (r: how far it reaches) is seen: none on the letters */
+const pxHi = (e, l, z) => tagH(e) + ((z - e.z) * SP + l.u / (SC * PPM) + 0.78 * pxBig()) / CP;
+function pxOff(q, X, Y, r) { const l = q.l; if (!l) return 1; const y = sy(q.e.z, tagH(q.e)), k = SC / 5; return cl01(Math.max((Math.abs(X - sx(q.e.x)) - r - l.w / SC) * k, (y - l.u / SC - Y - r) * k, (Y - r - y - l.d / SC) * k)); }
 function pxFly(e, on, dt, lod, L) { let q = e._px; const t = clock, hs = Math.min(1.7, tagH(e) / (2.6 * SZ.hero)), R = Math.random;
   if (!q) { if (Math.abs(e.x - P.x) > 45 || Math.abs(e.z - P.z) > 60) return; q = e._px = { e, x: e.x, z: e.z + 0.05, h: 1.1 * hs, vx: 0, vz: 0, vh: 2.2, k: 0, s: R() * 60, a: R() * 6.28, dr: R() < 0.5 ? -1 : 1, md: 0, mt: 1.2, hd: 0, wp: 0, ro: 0, gl: 0, ex: e.x, ez: e.z, evx: 0, evz: 0, M: [], T: [], me: 0, lod, end: 0 }; }
   q.lod = lod; if (dt <= 0) { L.push({ z: q.z, px: q }); return; }
@@ -7151,10 +7157,10 @@ function pxFly(e, on, dt, lod, L) { let q = e._px; const t = clock, hs = Math.mi
   if ((q.mt -= dt) <= 0) { const r = R(); q.md = run > 1 ? (r < 0.3 ? 2 : 0) : r < 0.16 ? 1 : r < 0.36 ? 2 : 0; q.mt = q.md === 1 ? 0.5 + R() * 0.9 : q.md === 2 ? 0.35 + R() * 0.35 : 1.3 + R() * 2.4; if (R() < 0.4) q.dr = -q.dr; }   /* round about · hang and look · dart */
   q.a += q.dr * dt * (q.md === 1 ? 0.3 : q.md === 2 ? 4.4 : 2.3 * (1 + 0.5 * pxN(t * 0.9, q.s)));
   const r = (q.md === 1 ? 0.9 : 1.02 + 0.26 * pxN(t * 0.7, q.s + 9)) * (run > 1 ? 0.85 : 1) * hs, gx = e.x + Math.cos(q.a) * r * 1.1 - q.evx * 0.16, gz = e.z + Math.sin(q.a) * r * 0.72 - q.evz * 0.16, dead = e.dead ? 0.55 : 1;
-  const top = tagH(e) - 0.62, gh = on || q.end ? (Math.max(top + 1.12, tagH(e) + (18 + (e === P ? S.names ? !!(S.gd && !NET) + !!CTTL[S.ttl] : 0 : e.live ? !!e.gd + !!CTTL[e.ttl] : 0) * (11 + SC * 1.3)) / (SC * PPM * CP)) + 0.22 * pxN(t * 0.83, q.s + 21) + 0.04 * Math.sin(t * 5.3 + q.s) + Math.max(0, gz - e.z) * SP / CP) * dead : 1.0 * hs,   /* top: the crown of the head; clear of the name, too, whose letters keep their size when the view is far away (a phone). In front of one she flies higher by as much as the slanting view takes off, so that she is over the head there too */ st = q.md === 2 ? 46 : 27;
+  const ll = q.l = on || q.end ? pxLet(e) : null, top = tagH(e) - 0.62, gh0 = on || q.end ? (Math.max(top + 1.12, tagH(e) + (18 + (e === P ? S.names ? !!(S.gd && !NET) + !!CTTL[S.ttl] : 0 : e.live ? !!e.gd + !!CTTL[e.ttl] : 0) * (11 + SC * 1.3)) / (SC * PPM * CP)) + 0.22 * pxN(t * 0.83, q.s + 21) + 0.04 * Math.sin(t * 5.3 + q.s) + Math.max(0, gz - e.z) * SP / CP) * dead : 1.0 * hs,   /* top: the crown of the head; clear of the name, too, whose letters keep their size when the view is far away (a phone). In front of one she flies higher by as much as the slanting view takes off, so that she is over the head there too */ gh = ll ? Math.max(gh0, pxHi(e, ll, gz) + 0.16 + 0.12 * pxN(t * 0.83, q.s + 21) + 0.04 * Math.sin(t * 5.3 + q.s)) : gh0, st = q.md === 2 ? 46 : 27;
   if (on || q.end) { q.vx += ((gx - q.x) * st - (q.vx - q.evx * 0.9) * 7.6) * dt; q.vz += ((gz - q.z) * st - (q.vz - q.evz * 0.9) * 7.6) * dt; q.vh += ((gh - q.h) * 24 - q.vh * 7) * dt; }
   else { q.vx += ((e.x - q.x) * 60 - q.vx * 11) * dt; q.vz += ((e.z + 0.05 - q.z) * 60 - q.vz * 11) * dt; q.vh += ((gh - q.h) * 60 - q.vh * 11) * dt; }   /* called back: she slips to one's chest */
-  q.x += q.vx * dt; q.z += q.vz * dt; q.h = Math.max(0.35, q.h + q.vh * dt);
+  q.x += q.vx * dt; q.z += q.vz * dt; q.h = Math.max(0.35, q.h + q.vh * dt); if (!ll || far) q.up = 0; else { const f = pxHi(e, ll, q.z); if (q.h >= f) q.up = 1; else if (q.up) { q.h = Math.min(f, q.h + 8 * dt); q.vh = Math.max(0, q.vh); } }   /* once over the letters she does not dip into them */
   const sp = Math.hypot(q.vx, q.vz), want = sp > 0.85 ? Math.atan2(q.vx, q.vz) : q.md === 1 ? Math.atan2(e.x - q.x, 1.4) : Math.atan2(q.vx, q.vz + 0.8); { let d = want - q.hd; d = Math.atan2(Math.sin(d), Math.cos(d)); q.hd += d * Math.min(1, dt * (4 + sp * 2.4)); q.hd = Math.atan2(Math.sin(q.hd), Math.cos(q.hd)); q.ro += (Math.max(-0.38, Math.min(0.38, d * 0.35 + (q.vx - q.evx) * 0.05)) - q.ro) * Math.min(1, dt * 7); }
   q.gl += ((sp > 2.1 ? 1 : 0) - q.gl) * Math.min(1, dt * 9); q.wp += dt * (11.5 + Math.min(6, sp * 1.2 + Math.max(0, q.vh) * 1.5)) * 6.283 * (0.7 + 0.3 * wk);
   if (q.end) { q.end += dt; q.k = Math.max(0, 1 - (q.end - 1) / 1.5); if (q.k <= 0) q.end = 0; } else q.k = on ? Math.min(1, q.k + dt / 0.55) : Math.max(0, q.k - dt / 0.5);
@@ -7170,7 +7176,7 @@ const pxTrL = q => q.lod > 1 || lowFx() && q.e !== P ? 0 : q.lod ? 0.45 : q.e ==
 const pxBig = () => Math.max(1, Math.min(1.7, 1 / SC));   /* a view from far away (a phone) shows her light larger, or it would be lost */
 function pxTrail(c, q, a) { const T = q.T, l = pxTrL(q), n = T.length; if (!l || !n) return; const W = 0.24 * PPM * pxBig(), k = FG.k; let x1 = sx(q.x), y1 = sy(q.z, q.h), u1 = 0;
   for (let i = n - 1; i >= 0; i--) { const p = T[i], x0 = sx(p[0]), y0 = sy(p[1], p[2]), u0 = Math.min(1, (clock - p[3]) / l), dx = x0 - x1, dy = y0 - y1, d = Math.hypot(dx, dy); if (d < (q.e === P ? 3 : 6) && i) continue; if (d > 1e-3) { const w = W * (1 - 0.72 * (u0 + u1) / 2), ex = dx / d, ey = dy / d, b = Math.min(125, u1 * 126), f = Math.max(1, (u0 - u1) * 126);
-      c.globalAlpha = a; c.setTransform(k * ex * d / f, k * ey * d / f, -k * ey * w / 16, k * ex * w / 16, FG.x + k * x1, FG.y + k * y1); c.drawImage(PXB.t, b, 0, f, 32, 0, -16, f * 1.02, 32); }
+      c.globalAlpha = a * pxOff(q, (x0 + x1) / 2, (y0 + y1) / 2, w * 0.3 + d * 0.5); c.setTransform(k * ex * d / f, k * ey * d / f, -k * ey * w / 16, k * ex * w / 16, FG.x + k * x1, FG.y + k * y1); c.drawImage(PXB.t, b, 0, f, 32, 0, -16, f * 1.02, 32); }
     x1 = x0; y1 = y0; u1 = u0; } c.setTransform(k, 0, 0, k, FG.x, FG.y); }
 /* her picture for the size she is seen at: a sixth of the sheet, made smaller in two steps so that she does not flicker as she turns */
 const pxSmall = im => PXB.b || (PXB.b = snap(48, 114, y => { const h = document.createElement('canvas'); h.width = 144; h.height = 342; const z = h.getContext('2d'); z.imageSmoothingEnabled = y.imageSmoothingEnabled = true; z.imageSmoothingQuality = y.imageSmoothingQuality = 'high'; z.drawImage(im, 0, 0, 144, 342); y.drawImage(h, 0, 0, 48, 114); }));
@@ -7186,7 +7192,7 @@ function pxDraw(q) { const X = sx(q.x), Y = sy(q.z, q.h), D = 1.36 * PXH * PPM, 
   pxTrail(c, q, (0.62 + 0.38 * nl) * Math.min(1, q.k * 2) * (0.5 + 0.5 * wk));
   /* the light about her: a wide faint veil, a close one, and she herself too bright to look at */
   for (const [w, a] of lo === 2 ? [[0.34, 0.7]] : [[1.15, 0.4 + 0.2 * nl], [0.46, 0.85]]) { const r = w * PPM * pu * pxBig() * (0.6 + 0.4 * q.k); c.globalAlpha = a * br; c.drawImage(PXB.h, X - r, Y - r, 2 * r, 2 * r); }
-  if (q.M.length) for (const m of q.M) { const u = m.t / m.l, a = Math.min(1, u * 8) * (1 - u) * (0.62 + 0.38 * Math.sin(clock * 13 + m.p)), r = 0.05 * m.s * PPM, mx = sx(m.x), my = sy(m.z, m.h); c.globalAlpha = a * (0.55 + 0.45 * nl); c.drawImage(PXB.m, mx - r, my - r, 2 * r, 2 * r); }
+  if (q.M.length) for (const m of q.M) { const u = m.t / m.l, a = Math.min(1, u * 8) * (1 - u) * (0.62 + 0.38 * Math.sin(clock * 13 + m.p)), r = 0.05 * m.s * PPM, mx = sx(m.x), my = sy(m.z, m.h); c.globalAlpha = a * (0.55 + 0.45 * nl) * pxOff(q, mx, my, r * 0.6); c.drawImage(PXB.m, mx - r, my - r, 2 * r, 2 * r); }
   c.globalCompositeOperation = 'source-over';
   if (im && lo < 2 && q.k > 0) { const sm = pxSmall(im), ks = 0.35 + 0.65 * smt(q.k), gl = q.gl > 0.5 ? 1 : 0, ah = Math.abs(q.hd), row = Math.min(8, Math.round(ah / 0.3927)), hq = (q.hd < 0 ? -1 : 1) * row * 0.3927, le = gl ? 0.62 : 0.11, ch = Math.cos(hq), sh = Math.sin(hq), cl = Math.cos(le), sl = Math.sin(le), cr = Math.cos(q.ro), sr = Math.sin(q.ro);
     /* a point or direction of the body on the screen: lean, heading, the camera's tilt, roll */
@@ -9175,9 +9181,9 @@ pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'
   MAP = map; PPM = map.PPM; SP = Math.sin(map.PITCH); CP = Math.cos(map.PITCH); X0 = map.X0; TOP = map.TOP; COL = map.col; RIVER = map.river; RW = map.rw; BR = Object.assign({}, map.bridge, { c: Math.cos(map.bridgeYaw), s: Math.sin(map.bridgeYaw) });
   if (WJ[0] && WJ[1]) { wInit(WJ[0], WJ[1]);   // the wide world; where its roads leave the old town, the old grid lets them through
     if (OLDT) for (const pl of WORLD.old.cut) for (let i = 0; i + 1 < pl.length; i++) { const [ax, az] = pl[i], [bx, bz] = pl[i + 1], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.2); for (let q = 0; q <= n; q++) { const x = ax + (bx - ax) * q / n, z = az + (bz - az) * q / n; if (!inOld(x, z, -2)) continue; const ci = Math.floor((x - GM.Xmin) / GM.CELLM), cj = Math.floor((z - GM.Zmin) / GM.CELLM), R = 12; for (let dj = -R; dj <= R; dj++) for (let di = -R; di <= R; di++) if (di * di + dj * dj <= R * R && ci + di >= 0 && cj + dj >= 0 && ci + di < GM.GW && cj + dj < GM.GH) GRID[(cj + dj) * GM.GW + ci + di] = 0; } } }
-  // white flash copies for hit feedback
-  const white = im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(255,250,235,.85)'; x.fillRect(0, 0, c.width, c.height); return c; };
-  IMG.npcW = white(IMG.npc);
+  // the older scarecrow as it is struck: its own colours brightened, as on any other body (HITF)
+  const lit = im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = HITF[0]; x.fillStyle = HITF[1]; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0); return c; };
+  IMG.npcW = lit(IMG.npc);
   $('portImg').src = AV(CHR.port);
   buildStatic(); setup();
   /* the character comes back where it was when the game was last closed (kept with the save: every few seconds, and when the page is hidden or closed) */
