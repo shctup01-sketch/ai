@@ -6986,12 +6986,12 @@ function drawNightFx(c) {
 // cell in every 12 (phones 18) world px and laid between the world and the effects layer, so ground, props, people and monsters get the same light, while names, bars, words on
 // drops and buttons stay as they are. #lit multiplies (darker); #litb, on a PC only, is a colour dodge, which is a multiplication by more than one (brighter than painted: beside a fire,
 // the light patches of a field). On a phone the light stops at the painted brightness and keeps its colour. A region without "light" makes no layer at all.
-const LMIN = 0.34;   // the darkest a place may be made, whatever its data says: a monster must be seen there
+const LMIN = 0.34, LDEEP = 0.08, LDEEPM = 0.18;   // the darkest a place may be made, whatever its data says: a monster must be seen there. A floor of a dungeon (dun) may say its own, "min", down to LDEEP (a phone, looked at by day on a small screen, LDEEPM): what lies outside the light there is hardly seen, and is meant to be
 const LZUP = 1.6;   // how fast light fades up a wall; 1 would be the plain distance, but a face lit from below turns away from the fire as it rises (fitted to the painted preview of the first dungeon)
 const LZ = { on: 0, w: new Map(), el: null, eb: null, x: null, xb: null, im: {}, px: NaN, pz: NaN, k: '', f: null, m: null, F: null }, LUM = c => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
 function lzOf(q) { const l = q && q.light; if (!l || typeof l !== 'object') return null; if (l.z) return l.z;
   const num = (v, a, b, d) => typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : d, col = v => Array.isArray(v) && v.length > 2 ? [0, 1, 2].map(i => num(v[i], 0, 2, 1)) : null;
-  const up = c => { const u = LUM(c); return u >= LMIN ? c : u < 0.02 ? [LMIN, LMIN, LMIN] : c.map(v => v * LMIN / u); };
+  const lo = q.dun ? Math.max(num(l.min, LDEEP, LMIN, LMIN), UI.pc ? 0 : LDEEPM) : LMIN, up = c => { const u = LUM(c); return u >= lo ? c : u < 0.02 ? [lo, lo, lo] : c.map(v => v * lo / u); };
   const amb = up(col(l.amb) || [1, 1, 1]), top = up(col(l.top) || amb), md = LUM(amb) * 0.5 + LUM(top) * 0.5, h = l.shade, m = h && Array.isArray(h.m) ? h.m : [];
   const sh = h && /^[\w-]+\.(webp|png)$/.test(h.im) ? { im: h.im, w: num(m[0], 4, 4096, 64), h: num(m[1], 4, 4096, 64) } : null;
   const fires = (Array.isArray(l.fires) ? l.fires : []).filter(f => Array.isArray(f) && f.length > 2 && f.every(v => typeof v === 'number' && isFinite(v))).map(f => [sx(f[0]), sy(f[1]), [num(f[2], 0.5, 30, 5), 0, num(f[3], 0, 255, 255), num(f[4], 0, 255, 170), num(f[5], 0, 255, 90), num(f[6], 0, 5, 2.5)]]);
