@@ -70,7 +70,7 @@ class OwnMob {
 
 const { nameOk, NAMEMAX } = require('./ownname'), HEAD = KEYS.filter(k => TWIN[N0[k]][0] === k);
 class OwnMobName {
-  constructor() { this.name = '몬스터 이름'; }
+  constructor({ world } = {}) { this.name = '몬스터 이름'; this.world = world || (() => null); }
   has(k) { return isKey.has(k) && TWIN[N0[k]][0] === k; }
   def(k) { return { n: N0[k] }; }
   norm(k, v) { const n = v && typeof v === 'object' ? nameOk(v.n) : null; return n ? { n } : null; }
@@ -80,6 +80,6 @@ class OwnMobName {
   first(k) { return `「${N0[k]}」`; }
   apply(map) { ST.n = new Map([...map].map(([k, v]) => [k, v.n])); put(0); }
   pub() { const o = {}; for (const [k, n] of ST.n) for (const q of TWIN[N0[k]]) o[q] = n; return o; }
-  view() { const mobs = {}; for (const k of HEAD) for (const q of TWIN[N0[k]]) mobs[q] = { h: k, n: MT[k].name, d: N0[k] }; return { rev: this.own.rev, max: NAMEMAX, mobs }; }
+  view() { const mobs = {}, w = this.world(), there = new Set(((w || {}).bosses || []).map(b => b[0])); for (const k of HEAD) for (const q of TWIN[N0[k]]) if (!(w && (GD.TECH || {})[q] && !there.has(q)))   /* as with its numbers (OwnMob.view) */ mobs[q] = { h: k, n: MT[k].name, d: N0[k] }; return { rev: this.own.rev, max: NAMEMAX, mobs }; }
 }
 module.exports = { OwnMob, OwnMobName, B, N0, KEYS, F, fields, means };
