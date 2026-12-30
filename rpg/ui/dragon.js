@@ -47,5 +47,21 @@ function dlg() { const cw = q('.cw', box); if (!cw || !window.DGB) return; const
     const v = DGB.purse(), F = el('dgft', '<img src="' + (q('.cur .pcoin', hud) || {}).src + '" alt="루엔" title="루엔" draggable="false"><b>' + fmt(v.gold) + '</b>' + (v.wt ? '<span class="w' + v.wt[2] + '" title="소지 무게">무게 <b>' + fmt(v.wt[0]) + ' / ' + fmt(v.wt[1]) + '</b></span>' : '')); bs.append(F); }
   sift(bs); if (pp) facts(pp); }
 new MutationObserver(dlg).observe(box, { childList: true });
-place(); window.DGU = { place, dlg, fill: () => FL.forEach(o => fill(o, 1)) };
+
+// ---- the phone's party: columns and rows for the room between the effects, the stick and the hero. Members who find none are counted in the last cell, which opens and closes the list
+const qb = q('#qBody', hud), qp = q('.qp', hud), pets = q('#petHud', hud), joy = q('#joy'), root = D.documentElement; let wide = false;
+const uOf = k => parseFloat(root.style.getPropertyValue(k)) || 1, WID = [0, 170, 226, 326, 372];
+function party() { const l = q('.pt-l', qb); if (!l) return; const M = qa('.pt-m', l), n = M.length, old = q('.dgmore', l); if (old) old.remove(); M.forEach(m => m.classList.remove('dgx')); l.classList.remove('low'); l.style.width = l.style.gridTemplateColumns = ''; if (pc() || !n) return;
+  const t = uOf('--ut') * 1.3333, u = uOf('--u'), room = (innerHeight - 22 - 136 * u - (parseFloat(qp.style.top) || 0)) / t - 25 + (pets.childElementCount ? 3 : 0), far = (innerWidth / 2 - 24) / t - 12;
+  const fits = c => c < 3 || far >= c * 94 - 5, rows = h => Math.max(1, Math.floor((room + 3) / (h + 3))); let c = n < 3 ? 1 : n < 7 ? 2 : 3, low = n > 4; while (c > 2 && !fits(c)) c--;
+  while (c * rows(low ? 25 : 28) < n && c < 4 && fits(c + 1)) c++; if (!low && c * rows(28) < n) low = true;
+  const cap = c * rows(low ? 25 : 28), more = n > cap; if (!more) wide = false; if (more && wide) c = 4;
+  if (more) { const b = el('dgmore tap', wide ? '<b>−</b>접기' : '<b>+' + (n - cap + 1) + '명</b>펴기', 'button'); b.type = 'button'; b.addEventListener('click', e => { e.stopPropagation(); wide = !wide; party(); }); l.append(b); if (!wide) M.slice(cap - 1).forEach(m => m.classList.add('dgx')); }
+  l.classList.toggle('low', low); l.style.width = (c < 3 ? WID[c] : Math.min(WID[c], far)) + 'px'; l.style.gridTemplateColumns = 'repeat(' + c + ', minmax(0, 1fr))'; }
+new MutationObserver(party).observe(qb, { childList: true }); new MutationObserver(party).observe(qp, { attributes: true, attributeFilter: ['style'] }); new MutationObserver(party).observe(root, { attributes: true, attributeFilter: ['style'] }); addEventListener('resize', () => setTimeout(party, 60));
+
+// ---- the phone at rest: the ground behind the chat goes six seconds after the last line and is back with the next one; the stick is pale while no finger is on it
+{ const lg = q('#log'), ch = lg.closest('.chat'), kn = q('#knob'); let h = 0; const wake = () => { ch.classList.remove('rest'); clearTimeout(h); h = setTimeout(() => ch.classList.add('rest'), 6000); }; new MutationObserver(wake).observe(lg, { childList: true }); wake();
+  const st = () => joy.classList.toggle('rest', !kn.style.transform); new MutationObserver(st).observe(kn, { attributes: true, attributeFilter: ['style'] }); st(); }
+place(); party(); window.DGU = { place, dlg, fill: () => FL.forEach(o => fill(o, 1)) };
 })();
