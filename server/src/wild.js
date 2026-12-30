@@ -30,6 +30,7 @@ const MDB = GD.MDB || {}, DB_CD = GD.DB_CD || 12;
 
 // what a debuff makes a body look like, one bit each, as the client's AF. LKC: those only the attacker's client knows - the kind of a stun (frozen in ice) or of what holds it by the feet
 // (a trap, roots; neither: chains), and LKD, what it counts itself: fire, poison, bleeding
+const HOLD = [6, 10, 0.5], HOLDB = [1.5, 5, 4];   // see held
 const LK = { stun: 1, slow: 2, root: 4, burn: 8, poison: 16, bleed: 32, ice: 64, trap: 128, curse: 256, vine: 512 }, LKD = [LK.burn, LK.poison, LK.bleed], LKC = LK.burn | LK.poison | LK.bleed | LK.ice | LK.trap | LK.vine;
 // 동물 (MT ani): run: seconds it runs after a blow, far: no farther than this from its place, calm: its pace when it strolls, turns: the ways it tries, off the one straight away from who struck it
 const ANI = { run: 5, far: 20, calm: 0.5, turns: [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3] };
@@ -147,6 +148,10 @@ class Wild {
   debuff(m, p, now) { const L = MDB[m.type]; if (!L || now < (m.dbT || 0)) return null; m.dbT = now + DB_CD; const f = p.def || {}; return this.R() < dbChance(m.lv, f.lv || 1, f.mr) ? L[Math.floor(this.R() * L.length)] : null; }
   petBite(m) { if (this.R() > 0.8) return 0; const D = m.T.dmg; return Math.max(1, Math.round((dice(D[0], D[1], this.R) + D[2]) * m.dm)); }
   spell(m, p) { const R = this.R, f = p.def || {}; if (R() > chance(0.9 + (m.lv - (f.lv || 1)) * 0.02 - mrEv(f.mr))) return 0; const D = m.T.dmg; return Math.max(1, Math.round((dice(D[0], D[1], R) + D[2]) * m.dm * 0.75)); }
+  // Stunned, held by the feet or frozen stiff a monster gets at nobody. One spell of that, whoever adds to it, lasts HOLD[0] seconds at the most (frozen HOLD[1]), and when it is over nothing holds it for HOLD[2] times as
+  // long as it lasted; a boss: HOLDB. Without this three archers who took turns, or ten round a boss, were never once struck. A slow is no hold
+  // returns how many of the L seconds asked for take
+  held(m, now, L, boss, ice) { const H = boss ? HOLDB : HOLD; if (!(now < m.hdE)) { if (now < m.hdF) return 0; m.hd0 = now; m.hdE = now; } const e = Math.min(now + L, m.hd0 + H[ice ? 1 : 0]); if (e - now < 0.05) return 0; if (e > m.hdE) { m.hdE = e; m.hdF = e + (e - m.hd0) * H[2]; } return e - now; }
   // ---- a player's hit (already bounded by the caller): takes HP, wakes the monster on them; at 0 the top damage dealer gets the kill
   // pet: the summon that struck (its owner gets the credit); it draws the monster unless the owner hit it in the last 3 s (pcAggro)
   // chill: frozen stiff (the archer's ice arrow) - moves and strikes at a fifth of its speed for that long. pull: [x, z] where a chain drags it to (the knight's chain)
@@ -158,7 +163,8 @@ class Wild {
       const c = m.raid.c; let b = m.rb.get(p.cid); if (!b) m.rb.set(p.cid, b = { v: c * 4, t: now, last: 0 }); b.v = Math.min(c * 4, b.v + (now - b.t) * c); b.t = now; v = Math.max(0, Math.min(Math.floor(v), Math.floor(b.v))); b.v -= v;
       if (v > 0) { b.last = now; if (!m.cbT) { m.cbT = now; m.swT = now + 8; m.rT = 1; (this.fights || (this.fights = new Set())).add(m); } m.lastT = now; } }
     v = Math.max(0, Math.min(v, m.hp)); m.hp -= v; if (v > 0) m.fgT = now; { const c = p.cid, only = !(v > 0 || stun > 0 || slow > 0 || root > 0 || chill > 0 || pull) && m.tnP === p && m.tnU > now; if (!only) { if (m.tz) m.tz.delete(c); } else if (!m.by.has(c)) (m.tz || (m.tz = new Set())).add(c); m.by.set(c, (m.by.get(c) || 0) + v); } m.mv++;   /* tz: who has only called it (taunt), and not struck it */
-    const boss = m.T.boss || m.T.dragon; if (stun > 0) m.stun = Math.max(m.stun, Math.min(boss ? 1.5 : 5, stun)); if (slow > 0) m.slow = Math.max(m.slow, Math.min(8, slow)); if (root > 0) m.root = Math.max(m.root, Math.min(boss ? 1.5 : 6, root));
+    const boss = m.T.boss || m.T.dragon; if (stun > 0) stun = this.held(m, now, Math.min(boss ? 1.5 : 5, stun), boss); if (root > 0) root = this.held(m, now, Math.min(boss ? 1.5 : 6, root), boss); if (chill > 0) chill = this.held(m, now, Math.min(boss ? 5 : 10, chill), boss, 1);
+    if (stun > 0) m.stun = Math.max(m.stun, Math.min(boss ? 1.5 : 5, stun)); if (slow > 0) m.slow = Math.max(m.slow, Math.min(8, slow)); if (root > 0) m.root = Math.max(m.root, Math.min(boss ? 1.5 : 6, root));
     if (slow > 0.3) m.lkW = 1; if (lk > 0) { lk &= LKC; if (stun > 0) m.lkS = lk & LK.ice; if (root > 0) m.lkR = lk & (LK.trap | LK.vine); for (const b of LKD) if (lk & b && sec > 0) (m.lkD || (m.lkD = {}))[b] = now + Math.min(6, sec) + 0.15; } else { if (stun > 0) m.lkS = 0; if (root > 0) m.lkR = 0; } m.lk = this.look(m, now);
     if (m.ret) { if (m.hp <= 0) this.kill(m); return; }   /* on its way home it turns on nobody */
     if (chill > 0) { if (!(m.chill > 0)) m.mv++; m.chill = Math.max(m.chill || 0, Math.min(boss ? 5 : 10, chill)); }
