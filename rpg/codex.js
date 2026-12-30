@@ -100,7 +100,8 @@ const CH = [
       '용의 무덤을 지나 성채의 외성벽에 오르면, 비늘 틈으로 새어 나오는 붉은 불빛이 보인다. 둥지 가장 깊은 곳에서 드라엔이 기다린다.',
       '하르벤 마을에서 시작된 여정은 여기서 끝난다 — 혹은, 여기서 비로소 시작된다.'] }];
 
-const ST = document.createElement('style'); ST.textContent = `.dlg.cxd { width: min(980px, 96vw); height: min(780px, 94vh); max-height: none; padding: 0 14px 12px; overflow: hidden; display: flex; flex-direction: column; }
+const ST = document.createElement('style'); ST.textContent = `:where(.dlg.cxd) button { font-family: inherit; }
+.dlg.cxd { width: min(980px, 96vw); height: min(780px, 94vh); max-height: none; padding: 0 14px 12px; overflow: hidden; display: flex; flex-direction: column; }
 .cx-top { display: flex; align-items: center; margin: 4px -10px 8px; padding: 16px 54px 16px 18px; min-height: 86px; border-bottom: 1px solid rgba(212,183,122,.45);
   background: linear-gradient(90deg, rgba(8,6,5,.94) 0%, rgba(8,6,5,.6) 42%, rgba(8,6,5,.15) 70%, rgba(8,6,5,.6) 100%), url(${AV('codex/cov.webp')}) right 45% / cover; box-shadow: inset 0 -12px 18px -10px rgba(0,0,0,.9); }
 .cx-ti b { display: block; font: 800 22px/1.2 "Nanum Myeongjo", "Noto Sans KR", "Malgun Gothic", sans-serif; color: #f6e7c4; text-shadow: 0 0 12px rgba(232,197,106,.35), 0 2px 3px #000; } .cx-ti span { font-size: 12px; color: #d8ccb2; text-shadow: 0 1px 2px #000; }
