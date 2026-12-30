@@ -137,8 +137,8 @@ test('a skill book: any monster may be given it, as rarely as set; the grade of 
   for (const n of [200000, 600000, 2000000, 10000000]) { assert.equal(set(key, n).ok, 1); assert.deepEqual(line(t, 'w10', bk).slice(1, 4), [n, 0, 1]); const r = OWN.get('w10').L.find(r => r[0] === bk); assert.equal(r[1], 1 / n);
     for (const [x, yes] of [[1 / n * 0.99, true], [1 / n * 1.01, false]]) assert.equal(E.loot({ type: 'w10', lv: 10 }, { lv: 10, ch: 'knight_m' }, 1, () => x, { p: () => -1, got: null, mul: null, ev: null, bk: (id, b) => t.skc.chance(id, b), auto: null })[0].some(q => q[0] === bk), yes, `1/${n}`); }
   const b2 = boot(t.db); assert.deepEqual(line(b2, 'w10', bk).slice(1, 4), [10000000, 0, 1]); assert.equal(b2.own.list().rows[0].moved, 0);
-  const G = 'bk_knight_k_guard', at = 'boss_mantipus|' + G; assert.deepEqual(line(b2, 'boss_mantipus', G).slice(1, 4), [40, 40, 0]); assert.equal(b2.own.set('drop', [{ key: at, v: { one: 4 } }, { key: 'boss_mantipus|' + bk, v: { one: 2 } }], 'o').ok, 1);
-  assert.ok(Math.abs(hits(b2, 'boss_mantipus', G, 20000) - 0.25) < 0.02); assert.ok(Math.abs(hits(b2, 'boss_mantipus', bk, 20000) - 0.5) < 0.02); assert.equal(b2.own.set('drop', [{ key: at, v: { one: 0 } }], 'o').ok, 1); assert.equal(hits(b2, 'boss_mantipus', G, 5000), 0);
+  const G = 'bk_knight_k_guard', at = 'boss_crypt|' + G; assert.deepEqual(line(b2, 'boss_crypt', G).slice(1, 4), [40, 40, 0]); assert.equal(b2.own.set('drop', [{ key: at, v: { one: 4 } }, { key: 'boss_crypt|' + bk, v: { one: 2 } }], 'o').ok, 1);
+  assert.ok(Math.abs(hits(b2, 'boss_crypt', G, 20000) - 0.25) < 0.02); assert.ok(Math.abs(hits(b2, 'boss_crypt', bk, 20000) - 0.5) < 0.02); assert.equal(b2.own.set('drop', [{ key: at, v: { one: 0 } }], 'o').ok, 1); assert.equal(hits(b2, 'boss_crypt', G, 5000), 0);
   b2.own.resetAll(['drop'], 'o'); assert.equal(OWN.size, 0); assert.equal(snap(), FIRST);
 });
 
