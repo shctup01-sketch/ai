@@ -212,12 +212,11 @@ html.dg .dgr { display: flex; justify-content: space-between; gap: 10px; } html.
 html.dg body.pc .ipop .acts { gap: 6px; margin-top: 11px; } html.dg body.pc .ipop .acts .btn { flex: 1; min-width: 0; height: 40px; padding: 0; border: solid transparent; border-width: 15px 22px; border-image: url(dragon/btn.webp?v=394) 30 45 fill stretch; font-size: 14.5px; line-height: 10px; white-space: nowrap; }
 
 /* words stay whole; rows in view are whole rows, and a mark below the values tells of more */
-html.dg .dlg { word-break: keep-all; overflow-wrap: anywhere; } html.dg .kv > div:not(.s6) > span { flex: none; white-space: nowrap; margin-right: 8px; } html.dg .kv > div > b { text-align: right; }
+html.dg .dlg { word-break: keep-all; overflow-wrap: anywhere; }
 html.dg .cbody { position: relative; } html.dg .kv[data-whole] { scroll-snap-type: y mandatory; scrollbar-width: none; } html.dg .kv[data-whole]::-webkit-scrollbar { display: none; } html.dg .kv[data-whole] > div { box-sizing: border-box; padding: 0 2px; align-items: center; scroll-snap-align: start; line-height: 1.3; } html.dg .kv[data-whole] .s6 { margin: 0; padding: 5px 0 0; border: 0; grid-template-rows: 1fr 1fr; } html.dg .kv[data-whole] .s6 span { align-items: center; padding: 0 5px; white-space: nowrap; }
 html.dg .dgd { position: absolute; right: 0; bottom: -1px; width: calc(50% - 3px); height: 13px; cursor: pointer; } html.dg .dgd::before { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 24px; } html.dg .dgd::after { content: '▼'; position: absolute; inset: 0; font: 700 9px/13px "Noto Sans KR", "Malgun Gothic", sans-serif; font-style: normal; text-align: center; color: var(--acc); text-shadow: 0 0 5px rgba(255,90,30,.6), 0 1px 2px #000; } html.dg .dgd.up::after { content: '▲'; }
 html.dg .cw .bs .grid { scroll-snap-type: y mandatory; } html.dg .cw .bs .grid > .cell { scroll-snap-align: start; }
 html.dg body .ipop .dghint { font-size: 10.5px; line-height: 1.45; } html.dg body.pc .ipop .dghint { font-size: 12px; }
-html.dg .cx-cls { display: grid; grid-template-columns: 1fr 1fr; } html.dg .cx-cls button { height: 36px; white-space: nowrap; } html.dg .cx-cls img { width: 28px; height: 28px; }
 
 /* three stones take turns, so the same crack does not stand in every cell */
 html.dg .cw .bs .cell:nth-child(5n+2):not(.sel), html.dg .cw .bs .cell:nth-child(7n+4):not(.sel), html.dg .cw .bs .cell:nth-child(11n+9):not(.sel), html.dg #hud .act #qgrid button.rb:nth-child(4n+2):not(.aron), html.dg #hud .act #qgrid button.rb:nth-child(9n+4):not(.aron), html.dg .ib:nth-child(3n+2):not(:hover) svg { background-image: url(dragon/slot2.webp?v=394); }
