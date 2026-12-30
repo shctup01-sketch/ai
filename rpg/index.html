@@ -3750,7 +3750,7 @@ function iceTake(T, sec) { T.chillT = Math.max(T.chillT || 0, sec); T.frzT = Mat
 /* the server's word on a frost arrow: frozen (its damage is already counted there - shown here, not sent again) or dodged */
 function iceAns(o) { const T = SVM.ids.get(o.m), q = T && T.iceQ; if (!q) return; T.iceQ = null; if (T.dead) return;
   if (!o.ok) { addNum(T, 0, 'miss'); log(`${mname(T)}이(가) 서리 화살을 피했습니다.`); return; }
-  skHit(T, q.r, { big: 1, col: '#bfe6ff' }); T.lhp = Math.max(0, T.hp); if (!T.dead) iceTake(T, q.sec); }
+  skHit(T, q.r, { big: 1, col: '#bfe6ff' }); T.lhp = Math.max(0, T.hp); if (!T.dead) { if (o.ok === 2) log(`${mname(T)}이(가) 이번에는 얼지 않았습니다.`); else iceTake(T, q.sec); } }
 function skHit(m, r, o) { if (!m || m.dead) return; if (m.kind === 'pc') return pvSkill(m, r); o = o || {}; if (m.kind === 'wolf') { batT = clock; if (!batOn) { batOn = true; SND.battle(true); } }
   if (o.el) { if (Math.random() > magHit(m)) { if (!o.dot) addNum(m, 0, 'miss'); m.state = 'chase'; m.prov = clock + 8; pcAggro(m); return; } const rs = mobMag(m).res[o.el] || 0; if (rs) r = { v: Math.max(1, Math.round(r.v * (1 - rs / 100))), crit: r.crit }; }   // 속성 마법: 빗나감은 레벨·MR로, 피해는 속성 저항만큼 깎인다
   let v = Math.max(1, Math.round(r.v * (m.markT > 0 ? 1.12 : 1))); m.hp -= v; m.hitT = 0.35; addNum(m, v, r.crit ? 'crit' : 'skill');
@@ -8356,12 +8356,14 @@ function svmKill(o) { const T = MT[o.ty]; if (!T) return; SV.kq.push({ m: { type
 // the server's count of the hero's HP: never above it, and down when it says so (the client healed faster than it could)
 function svmHp(v) { if (P.dead) return; if (v > 0) { P.hp = Math.min(P.hp, v); return; }
   P.hp = 0; P.dead = true; P.anim = 'death'; P.t = 0; P.auto = false; syncAuto(); P.target = null; SND.play('death'); log('쓰러졌습니다…'); askRevive(); }
+// what the server did not grant, or has let go, is taken off the picture too: the row's own word is r[8] (stunned, held by the feet) and r[6] (frozen)
+function svmHeld(m, dt) { const n = m.nh || (m.nh = [0, 0, 0]), no = [m.stunT > 0 && !(m.afs & AF.stun), m.rootT > 0 && !(m.afs & AF.root) && !m.pl, m.chillT > 0.3 && !m.chF]; for (let i = 0; i < 3; i++) n[i] = no[i] ? n[i] + dt : 0; if (n[0] > 0.7) { m.stunT = 0; if (!(m.afs & AF.ice)) m.frzT = 0; } if (n[1] > 0.7) { m.rootT = 0; m.kbU = 0; for (const o of fx) if (o.t === 'kbind' && o.m === m) o.life = Math.min(o.life, (o.age || 0) + 0.1); } if (n[2] > 0.7) m.chillT = 0.3; }
 function svmTick(dt) {
   for (let i = 0; i < mobs.length; i++) { const m = mobs[i]; m.t += dt * (m.chillT > 0 && !m.dead ? 300 : 1000); m.hitT = Math.max(0, (m.hitT || 0) - dt); mobHark(m);
     if (m.kind === 'scare') { m.flash = Math.max(0, m.flash - dt * 8); const [f, end] = frameOf(NA[m.anim], m.t); m.f = f; if (end) { m.anim = 'scare'; m.t = 0; } continue; }
     if (!m.sv) continue; svmHit(m);
     if (m.dead) { m.deadT += dt; m.f = frameOf(mobKA(m, 'die'), m.t)[0]; if (MT[m.type].dragon) dragonDying(m, dt); continue; }
-    if (m.stunT > 0) m.stunT -= dt; if (m.slowT > 0) m.slowT -= dt; if (m.rootT > 0) m.rootT -= dt; if (m.markT > 0) m.markT -= dt; if (m.chF) m.chillT = Math.max(m.chillT || 0, 1); if (m.afs & AF.ice) m.frzT = Math.max(m.frzT || 0, 0.3); if (m.pl) { m.nx = m.x; m.nz = m.z; }   /* dragged on a chain: the server's place is taken again when it lets go */
+    if (m.stunT > 0) m.stunT -= dt; if (m.slowT > 0) m.slowT -= dt; if (m.rootT > 0) m.rootT -= dt; if (m.markT > 0) m.markT -= dt; svmHeld(m, dt); if (m.chF) m.chillT = Math.max(m.chillT || 0, 1); if (m.afs & AF.ice) m.frzT = Math.max(m.frzT || 0, 0.3); if (m.pl) { m.nx = m.x; m.nz = m.z; }   /* dragged on a chain: the server's place is taken again when it lets go */
     if (m.poiT > 0) { m.poiT -= dt; m.poiA += dt; if (m.poiA >= 1) { m.poiA -= 1; m.hp -= m.poi; addNum(m, m.poi, 'skill'); svmHit(m); } }
     if (m.tauntT > 0) { if (!m.tsent) { m.tsent = 1; svmHit(m, -1, 1); } } else m.tsent = 0;   /* 타운트: the server turns it on the hero */
     // the server's place, ten times a second: walked toward at the monster's own pace (a little faster when behind), snapped if far off
