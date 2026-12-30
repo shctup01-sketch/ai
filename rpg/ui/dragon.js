@@ -63,5 +63,11 @@ new MutationObserver(party).observe(qb, { childList: true }); new MutationObserv
 // ---- the phone at rest: the ground behind the chat goes six seconds after the last line and is back with the next one; the stick is pale while no finger is on it
 { const lg = q('#log'), ch = lg.closest('.chat'), kn = q('#knob'); let h = 0; const wake = () => { ch.classList.remove('rest'); clearTimeout(h); h = setTimeout(() => ch.classList.add('rest'), 6000); }; new MutationObserver(wake).observe(lg, { childList: true }); wake();
   const st = () => joy.classList.toggle('rest', !kn.style.transform); new MutationObserver(st).observe(kn, { attributes: true, attributeFilter: ['style'] }); st(); }
+
+// ---- the cells of the dock: each canvas holds as many pixels as the screen shows of it, and is painted again when that number changes (window, 인터페이스 크기, PC or phone)
+let fitN = 0; const cvs = qa('button.rb > canvas', act);
+function fit() { fitN = 0; const W = cvs.map(c => Math.round(c.getBoundingClientRect().width * (devicePixelRatio || 1))); let n = 0; cvs.forEach((c, i) => { const w = W[i]; if (!w || w === c.width) return; c.width = c.height = w; n++; if (c.pic) DGB.pic(c.getContext('2d'), c.pic, w); }); if (n) DGB.paint(); }
+const fitSoon = () => { if (!fitN) fitN = setTimeout(fit, 90); }; addEventListener('resize', fitSoon); new MutationObserver(fitSoon).observe(root, { attributes: true, attributeFilter: ['style'] }); new MutationObserver(fitSoon).observe(B, { attributes: true, attributeFilter: ['class'] }); fitSoon();
+
 place(); party(); window.DGU = { place, dlg, fill: () => FL.forEach(o => fill(o, 1)) };
 })();
