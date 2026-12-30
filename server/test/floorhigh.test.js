@@ -10,3 +10,6 @@ test('the heights of a floor are spread evenly from low to high', () => {
 test('half covered, a floor shows on its high points and not on its low ones; nothing shows at 0, all of it at 1', () => {
   ev('FLUT || flLut(), 0'); const c = (a, h) => ev(`FLUT[${a} * 256 + ${h}]`);
   assert.ok(c(110, 230) > 200 && c(110, 25) < 30, c(110, 230) + ' ' + c(110, 25)); for (const h of [0, 128, 255]) { assert.equal(c(0, h), 0); assert.equal(c(255, h), 255); } });
+test('a floor that is cut ends in one clean line, and only the paving of a dungeon is', () => {
+  const R = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../../rpg/world/crypt5.json'), 'utf8')), W = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../../rpg/world/world.json'), 'utf8')); assert.ok(R.floors.some(f => f.cut)); for (const f of R.floors) assert.equal(!!f.cut, /^f_c5_/.test(f.im), f.im); assert.ok(!W.floors.some(f => f.cut));
+  const s = ev('flImg.toString()'); assert.ok(s.includes('if (F.cut)')); const h = JSON.parse(ev(`(() => { const F = { im: 'cut_test', cut: 1 }, w = WORLD; try { WORLD = { floors: [F] }; TILES['fcut_test'] = { rdy: 1 }; const b = bmOf; flImg(0); return JSON.stringify([F.h && F.h.length, F.h && Math.max(...F.h), F.hw || 0]); } finally { WORLD = w; delete TILES['fcut_test']; } })()`)); assert.deepEqual(h, [256 * 128, 0, 0]); });

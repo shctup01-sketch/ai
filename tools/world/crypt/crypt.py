@@ -658,10 +658,10 @@ def main():
     if '--same' in sys.argv: ok = os.path.exists(see) and load(see)['table'] == sha == load(os.path.join(W, 'crypt5.json')).get('table'); print('지은 땅과 같은 표' if ok else '표가 바뀌었습니다: 다시 지으세요'); sys.exit(not ok)
     C, D = load(os.path.join(HERE, 'crypt5.json')), json.loads(raw); C['묘지']['놓는 자리'] = [float(v) for v in arg('--at').split(',')] if '--at' in sys.argv else C['묘지']['놓는 자리']
     if '--floors' in sys.argv: C['층 묶음'] = {k: dict(zip(('묶음', '설정'), v.split(':'))) for k, v in (q.split('=') for q in arg('--floors').split(','))}
-    new = lambda: Props(C, arg('--art')); PR = new(); fdir = arg('--floor'); wf = {q['im']: q for q in load(os.path.join(W, 'world.json'))['floors'] if 'o' not in q}; FL = {'흑': dict(im='f_c5_dark.webp', c=[0, 0, 0], foot='stone')}
+    new = lambda: Props(C, arg('--art')); PR = new(); fdir = arg('--floor'); wf = {q['im']: q for q in load(os.path.join(W, 'world.json'))['floors'] if 'o' not in q}; FL = {'흑': dict(im='f_c5_dark.webp', c=[0, 0, 0], foot='stone', cut=1)}
     for n, q in C['바닥 그림'].items():
         if q in wf: FL[n] = {k: v for k, v in wf[q].items() if k != 'm'}
-        else: c = np.asarray(Image.open(os.path.join(fdir, q + '.webp')).convert('RGB'), np.float32).mean((0, 1)); FL[n] = dict(im=f'f_c5_{len(FL)}.webp', c=[round(float(v)) for v in c], foot='stone')
+        else: c = np.asarray(Image.open(os.path.join(fdir, q + '.webp')).convert('RGB'), np.float32).mean((0, 1)); FL[n] = dict(im=f'f_c5_{len(FL)}.webp', c=[round(float(v)) for v in c], foot='stone', cut=1)
     fl = {n: i for i, n in enumerate(FL)}
     if '--break' in sys.argv:
         global MEMO
