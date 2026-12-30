@@ -27,7 +27,7 @@ class OwnDrop {
   given(id) { return isBook(id) && !!this.skc && this.skc.chance(id, false) === 0; }
   def(key) { const p = this.firstP(...split(key)); return { one: p > 0 ? Math.max(1, Math.round(1 / p)) : 0 }; }
   /* a line of the week, or one that a multiplier of its kind moves: set to the very number of the table it is still set, for it no longer follows them */
-  auto(key) { const [t, id] = split(key), w = weeklyLine(t, id); return !!w || id[0] !== '@' && !!keyOf([id], !!MT[t].boss); }
+  auto(key) { const [t, id] = split(key), w = weeklyLine(t, id); return this.def(key).one > 0 && (!!w || id[0] !== '@' && !!keyOf([id], !!MT[t].boss)); }
   norm(key, v) { const n = v && typeof v === 'object' ? v.one : NaN; return Number.isInteger(n) && n >= 0 && n <= MAXONE ? { one: n } : null; }
   check(next, ch) { const err = [], warn = []; for (const c of ch) { const [t, id] = split(c.key); if (c.v.one > 0 && !c.back && this.given(id)) err.push(`${nameOf(id)}: 기본 제공 스킬이라 책이 나오지 않아요. 스킬 화면에서 먼저 바꿔 주세요.`); if (!MT[t].boss && c.v.one > 0 && c.v.one < OFTEN && !c.back) warn.push(`Lv${MT[t].lv} ${MT[t].name} · ${nameOf(id)}: ${c.v.one === 1 ? '잡을 때마다' : num(c.v.one) + '마리에 하나'}. 아주 자주 나와요.`); } return { err, warn }; }
   val(key, v) { return v.one === 0 ? '안 나옴' : v.one === 1 ? '반드시' : `${num(v.one)}${MT[split(key)[0]].boss ? '번' : '마리'}에 하나`; }
@@ -35,7 +35,7 @@ class OwnDrop {
   apply(map) { E.OWN.clear(); this.map = map; const by = new Map(); for (const [key, v] of map) { const [t, id] = split(key); if (!by.has(t)) by.set(t, new Map()); by.get(t).set(id, v.one); }
     for (const [t, M] of by) { const L = baseOf(t).filter(r => !r || !M.has(r[0])); for (const [id, one] of M) if (one > 0) L.push([id, 1 / one, 0, 0, 1, '', 1]); E.OWN.set(t, { L, X: (XDROP[t] || []).filter(r => !M.has(r[0])), M }); } }
   // for the page's encyclopedia: what a monster gives more (2: without fail), and what no longer (0). Never how often
-  pub() { const o = {}; for (const [key, v] of this.map) { const [t, id] = split(key), p = baseP(t, id), was = p >= 1 ? 2 : p > 0 ? 1 : 0, is = v.one === 1 ? 2 : v.one > 0 ? 1 : 0; if (was !== is) (o[t] = o[t] || {})[id] = is; } return o; }
+  pub() { const o = {}; for (const [key, v] of this.map) { const [t, id] = split(key), p = baseP(t, id), was = p >= 1 ? 2 : p > 0 ? 1 : 0, is = this.given(id) ? 0 : v.one === 1 ? 2 : v.one > 0 ? 1 : 0; if (was !== is || is && isBook(id)) (o[t] = o[t] || {})[id] = is; } return o; }
   // ---- what the control room shows
   places() { const w = this.world(), Z = {}, open = new Set(); if (w) { for (const z of w.zones || []) if (Array.isArray(z.m) && !z.lk) for (const t of new Set(z.m)) { (Z[t] = Z[t] || []).push(z.n); open.add(t); } for (const b of w.bosses || []) open.add(b[0]); } return { Z, open, known: !!w }; }
   view() { const P = this.places(), srv = 'draen', t = this.now(), kills = {}; if (this.stats) { const { dayOf } = require('./stats'), d1 = dayOf(t); this.stats.flush && this.stats.flush(t); for (const r of this.stats.d.prepare('SELECT mob, SUM(n) n FROM kills_day WHERE day >= ? AND day < ? GROUP BY mob').all(d1 - 7, d1)) kills[r.mob] = r.n; }

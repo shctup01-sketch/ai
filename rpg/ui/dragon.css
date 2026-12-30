@@ -93,14 +93,14 @@ html.dg .ib span { margin-top: 1px; font: 800 11.5px/15px "Nanum Myeongjo", "Not
 html.dg .burger svg { width: 27px; height: 27px; } html.dg .burger path { stroke: var(--acc); }
 /* the row turns to two when the dock leaves it less than its eight cells; the purse above it rises by as much */
 html.dg body.pc { --free: calc((100vw - max(50vw - 406px * var(--s), 362px * var(--s) + 12px) - 812px * var(--s) - 14px * var(--t) - 14px) / var(--t)); }
-html.dg body.pc .menu { flex-wrap: wrap; justify-content: flex-end; width: clamp(181px, var(--free), 369px); top: auto; right: calc(14px * var(--t)); bottom: calc(12px * var(--t)); transform-origin: 100% 100%; gap: 7px; } html.dg body.pc .burger { display: none; }
+html.dg body.pc .menu { flex-wrap: wrap; justify-content: flex-end; width: clamp(181px, var(--free), 369px); top: auto; right: calc(14px * var(--t)); bottom: calc((12px + clamp(0px, (181px - var(--free)) * 1000, 132px)) * var(--t)); z-index: 1; transform-origin: 100% 100%; gap: 7px; } html.dg body.pc .burger { display: none; }
 html.dg body.pc .ib[data-open] span::after { content: none; } html.dg body.pc .ib[data-k]::after { content: attr(data-k); position: absolute; left: 4px; top: 2px; font: 700 9px/11px var(--nf); color: var(--dm); text-shadow: 0 0 2px #000, 0 1px 2px #000; pointer-events: none; }
 
 /* ---------- Ruen and cash ---------- */
 html.dg .cur { left: auto; transform: scale(var(--t)); gap: 14px; }
 html.dg .pill { height: 22px; padding: 0; gap: 5px; border: 0; background: none; box-shadow: none; clip-path: none; } html.dg .pill svg, html.dg .pill .pcoin { width: 18px; height: 18px; } html.dg .pill span, html.dg .pill.gem span { min-width: 0; font-size: 14px; letter-spacing: 0; color: var(--txt); }
 html.dg .pill button { position: relative; width: 18px; height: 18px; border: 0; background: url(dragon/slot.webp?v=394) 0 0 / 100% 100%; box-shadow: none; font-size: 13px; line-height: 17px; color: var(--acc); } html.dg .pill button::before { content: ''; position: absolute; }
-html.dg body.pc .cur { top: auto; right: calc(14px * var(--t)); bottom: calc((80px + clamp(0px, (368px - var(--free)) * 1000, 66px)) * var(--t)); transform-origin: 100% 100%; } html.dg body.pc .pill button::before { left: 50%; bottom: -8px; width: max(36px, 40px / var(--t)); height: max(36px, 40px / var(--t)); transform: translateX(-50%); }
+html.dg body.pc .cur { top: auto; right: calc(14px * var(--t)); bottom: calc((80px + clamp(0px, (368px - var(--free)) * 1000, 66px) + clamp(0px, (181px - var(--free)) * 1000, 132px)) * var(--t)); transform-origin: 100% 100%; } html.dg body.pc .pill button::before { left: 50%; bottom: -8px; width: max(36px, 40px / var(--t)); height: max(36px, 40px / var(--t)); transform: translateX(-50%); }
 
 /* ---------- minimap ---------- */
 html.dg .mini { top: calc(8px * var(--t)); right: calc(8px * var(--t)); width: 326px; height: 224px; padding: 13px; transform: scale(var(--t)); border: 0; border-image: none; background: none; box-shadow: none; }
