@@ -4,7 +4,8 @@
 #   python tools/world/crypt/crypt.py <방 배치표.json> ... --check          looks the table over and writes nothing
 #   python tools/world/crypt/crypt.py <방 배치표.json> ... --break          spoils the table in several ways, one after the other: each has to be noticed
 #   python tools/world/crypt/crypt.py <방 배치표.json> ... --check --at "x,z"   looks at the graveyard laid somewhere else than "놓는 자리" says
-#   --bundles <folder>: where the folders named in crypt5.json "방 묶음" lie
+#   --bundles <folder>: where the folders named in crypt5.json "방 묶음" and "층 묶음" lie
+#   --out <folder>: writes there instead of rpg/world. --floors "1층=<folder>:<settings>.json": "층 묶음" for this one time (both to try a bundle that is not to be kept)
 #   python tools/world/crypt/crypt.py <방 배치표.json> --same               was the region built from this very table?
 # Writes rpg/world/crypt5.json (everything the game adds when the region is opened: rpg/region.js), the blocks, pages and floors it names, and tools/world/crypt/crypt5_check.json (doors, rooms and stairs, for
 # server/test/dungeon5.test.js). world.json is not touched. Nothing is written when the table does not hold together.
@@ -25,6 +26,9 @@ def load(f):
 
 
 def arg(n, d=None): return sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d
+
+
+O = arg('--out', W); os.makedirs(O, exist_ok=True)        # where it is all written
 
 
 def h01(*a):                                    # a fixed number 0..1 for a place: the same picture is chosen there every time
@@ -57,7 +61,7 @@ class Art:                                      # the finished crypt's props and
 
 class Props:
     def __init__(self, C, art):
-        self.bundle = Pieces(self, C['조각 묶음']) if C['조각 묶음'] else None; self.C, self.pre, self.p0 = C, C['앞이름'], C['그림 쪽']; self.P, self.pic, self.same = {}, [], {}; self.A = Art(art); self.W = load(os.path.join(W, 'props.json'))['props']; self.world = set(); self.none = Counter(); self.used = Counter(); self.bowls = {}
+        self.bundle = Pieces(self, C['조각 묶음']) if C['조각 묶음'] else None; self.C, self.pre, self.p0 = C, C['앞이름'], C['그림 쪽']; self.P, self.pic, self.same, self.files = {}, [], {}, {}; self.A = Art(art); self.W = load(os.path.join(W, 'props.json'))['props']; self.world = set(); self.none = Counter(); self.used = Counter(); self.bowls = {}
 
     def add(self, n, a, ox, oy, **o):           # ox, oy: the picture's corner from the place it stands on, points
         n = self.pre + n; self.P[n] = dict(b=n, c=o.pop('c', 'stone'), s=[0, 0, 0, a.shape[1], a.shape[0], round(ox, 2), round(oy, 2)], t=round(max(0, o.pop('t', -oy / (K * math.cos(0.5)))), 2), ppm=K, jit=0, **o); self.pic.append((n, a)); return n
@@ -94,8 +98,10 @@ class Props:
             cur['a'][cur['y']:cur['y'] + h, cur['x']:cur['x'] + w] = a; self.P[n]['s'][0:3] = [self.p0 + len(out) - 1, cur['x'], cur['y']]; cur['x'] += w + 2; cur['h'] = max(cur['h'], h); cur['e'] = cur['y'] + cur['h']
         for n, e in self.P.items():
             if 'of' in e: q = self.P[e.pop('of')]['s']; e['s'][0] = q[0]; e['s'][1] += q[1]; e['s'][2] = q[2]
+        for f, b in self.files.items():
+            with open(os.path.join(O, f), 'wb') as h: h.write(b)
         ph = {}
-        for i, c in enumerate(out): Image.fromarray(c['a'][:c['e']]).save(os.path.join(W, f'p{self.p0 + i}.webp'), 'WEBP', quality=88, method=6, alpha_quality=95); ph[str(self.p0 + i)] = c['e']
+        for i, c in enumerate(out): Image.fromarray(c['a'][:c['e']]).save(os.path.join(O, f'p{self.p0 + i}.webp'), 'WEBP', quality=88, method=6, alpha_quality=95); ph[str(self.p0 + i)] = c['e']
         return ph
 
 
@@ -151,7 +157,7 @@ def quad(p, u, a, b, n, t0, t1): return [(p[0] + u[0] * q + n[0] * t, p[1] + u[1
 
 
 # the walls of one list: what they shut, and the picture of each piece where there is one. T: how thick a high wall and a low one are; doors: how much of an opening lets one through; skip: rooms with pictures of their own
-def lay_walls(A, PR, lines, shut, doors, T, skip=()):
+def lay_walls(A, PR, lines, shut, doors, T, skip=(), own=lambda p: False):      # own: places whose pictures come with a bundle of the whole floor
     for wi, w in enumerate(lines):
         u, out, _ = SIDE[w['변']]; t = T[0] if w['높이'].startswith('높은') else T[1]; who = w['임자']
         for qi, q in enumerate(w['조각들']):
@@ -164,16 +170,17 @@ def lay_walls(A, PR, lines, shut, doors, T, skip=()):
             else:
                 j = max(0, half - d['폭'] / 2)
                 if j > 0.05: A.draw(shut, quad(a, u, -0.1, j, out, 0, t)); A.draw(shut, quad(a, u, 2 * half - j, 2 * half + 0.1, out, 0, t))
+            if own(c): A.walls[wi, qi] = line; continue
             if who in skip: continue
             put = PR.bundle.get(q['조각'], w['변'], q.get('그림')) if PR.bundle else None
             if put: put(A, c, who); A.walls[wi, qi] = line
             else: PR.none[A.name, '벽', q.get('그림') or q['조각'], w['변']] += q['칸']
 
 
-def furnish(A, PR, L, shut, skip=()):           # what stands along the walls: only what the finished crypt has a picture of (crypt5.json "세간")
+def furnish(A, PR, L, shut, skip=(), own=lambda p: False):           # what stands along the walls: only what the finished crypt has a picture of (crypt5.json "세간")
     for s in L:
         c = centre(s['둘레']); who = s.get('방')
-        if who in skip: continue
+        if who in skip or own(c): continue
         if s.get('막음'): A.draw(shut, s['둘레'])
         put = PR.bundle.get(s['물건'], s.get('벽') or '') if PR.bundle else None
         if put: put(A, c, who); PR.used[A.name, s['물건'] + ' (받은 조각)'] += 1; continue
@@ -203,16 +210,16 @@ def write(A, PR, names, zone, seen, outside, kind, fl, amounts, dark, tone):
     for bj in range(A.nz):
         for bi in range(A.nx):
             k = f'{A.bi + bi}_{A.bj + bj}'; s = (slice(bj * S, bj * S + S), slice(bi * S, bi * S + S)); d = np.zeros((S, S, 3), np.uint8); d[..., 0] = np.where(seen[s], 0, np.where(outside[s], 3, 1)); d[..., 1] = zone[s]; d[..., 2] = np.where(outside[s], 15 if dark else 3, kind)
-            Image.fromarray(d).save(os.path.join(W, f'd_{k}.png'), optimize=True)
+            Image.fromarray(d).save(os.path.join(O, f'd_{k}.png'), optimize=True)
             m = np.zeros((257 * math.ceil((len(fl) - 1) / 3), 257, 3), np.uint8)
             for i, a in enumerate(amounts): m[257 * (i // 3):257 * (i // 3) + 257, :, i % 3] = np.where(a > 250, 255, a // 12 * 12)[bj * B:bj * B + 257, bi * B:bi * B + 257]
-            Image.fromarray(m).save(os.path.join(W, f'x_{k}.webp'), 'WEBP', lossless=True, method=6)
+            Image.fromarray(m).save(os.path.join(O, f'x_{k}.webp'), 'WEBP', lossless=True, method=6)
             h = lift[bj * 512:bj * 512 + 512, bi * 1024:bi * 1024 + 1024]; has = h.max() > 0
-            if has: Image.fromarray(np.repeat((h / 4 + 0.5).astype(np.uint8)[..., None] * 4, 3, 2)).save(os.path.join(W, f'h_{k}.webp'), 'WEBP', lossless=True, method=6)
-            elif os.path.exists(os.path.join(W, f'h_{k}.webp')): os.remove(os.path.join(W, f'h_{k}.webp'))
-            g = tone(slice(bj * S, bj * S + S), slice(bi * S, bi * S + S)); Image.fromarray(g).resize((512, 256), Image.BOX).save(os.path.join(W, f'g_{k}.webp'), 'WEBP', quality=60, method=6)
+            if has: Image.fromarray(np.repeat((h / 4 + 0.5).astype(np.uint8)[..., None] * 4, 3, 2)).save(os.path.join(O, f'h_{k}.webp'), 'WEBP', lossless=True, method=6)
+            elif os.path.exists(os.path.join(O, f'h_{k}.webp')): os.remove(os.path.join(O, f'h_{k}.webp'))
+            g = tone(slice(bj * S, bj * S + S), slice(bi * S, bi * S + S)); Image.fromarray(g).resize((512, 256), Image.BOX).save(os.path.join(O, f'g_{k}.webp'), 'WEBP', quality=60, method=6)
             o = [(names.setdefault(n, len(names)), round((x - (A.bi + bi) * B) * 16), round((z - (A.bj + bj) * B) * 16)) for n, x, z, _ in A.put if math.floor(x / B) == A.bi + bi and math.floor(z / B) == A.bj + bj]
-            np.array(o, '<i2').reshape(-1).tofile(os.path.join(W, f'o_{k}.bin')); out[k] = [len(o), [], {'fl': fl}, *([1] if has else [])]
+            np.array(o, '<i2').reshape(-1).tofile(os.path.join(O, f'o_{k}.bin')); out[k] = [len(o), [], {'fl': fl}, *([1] if has else [])]
     return out
 
 
@@ -311,21 +318,37 @@ def spread(A, op, groups, calm, seed):          # a place for every monster of t
 def lit(C, q): L = C['층']; d = round(max(0.08, L['가장 어두운 곳'] * q['어둡기 비']), 2); return dict(amb=[round(d * v / L['빛 고른 비'][1], 3) for v in L['빛 고른 비']], min=d, me=L['주인공 둘레'], hero=L['내 둘레 빛'])      # one number for all of them: how dark the first floor is. The others go by it
 
 
-def room_bundle(A, PR, cfg, tag, shut, ground, room, more):
-    """one room handed over whole (던전 자료.json): tools/world/dungeon.py reads it into an empty world of its own, and what it made is moved here, its middle on the room's"""
-    sys.path.insert(0, os.path.join(HERE, '..')); import dungeon
-    t = tempfile.mkdtemp(prefix='room_', dir=cfg.get('임시') or arg('--tmp')); keep = dungeon.W, sys.argv; C2 = load(os.path.join(HERE, '..', 'dungeons', cfg['설정'])); C2.update(블록=[40, 64], 가운데=[128, 128], **more); f = os.path.join(t, 'config.json')
-    json.dump({'zones': [], 'blocks': {}, 'view': {'PPM': 26.83}}, open(os.path.join(t, 'world.json'), 'w')); json.dump({'props': {}, 'pages': 0, 'ph': []}, open(os.path.join(t, 'props.json'), 'w')); json.dump(C2, open(f, 'w', encoding='utf8'), ensure_ascii=False)
-    try: dungeon.W, sys.argv = t, ['dungeon.py', f, os.path.join(arg('--bundles', ''), cfg['묶음']), '--art', os.path.join(HERE, '../../../rpg')]; dungeon.main()
-    finally: dungeon.W, sys.argv = keep
-    J, w2 = load(os.path.join(t, 'props.json')), load(os.path.join(t, 'world.json')); L = list(J['props']); pg = [np.array(Image.open(os.path.join(t, f'p{i}.webp')).convert('RGBA')) for i in range(J['pages'])]; P0 = 40 * B + 128, 64 * B + 128; cx, cz = cfg.get('자리') or centre(room['둘레']); ren = {n: f'{PR.pre}{tag}_{n}' for n in L}
+def bring(PR, t, tag):                          # the props dungeon.py made in a folder of its own: (their names there, in order; what they are called here)
+    J = load(os.path.join(t, 'props.json')); L = list(J['props']); pg = [np.array(Image.open(os.path.join(t, f'p{i}.webp')).convert('RGBA')) for i in range(J['pages'])]; ren = {n: f'{PR.pre}{tag}_{n}' for n in L}; frames = {q for e in J['props'].values() for q in e.get('an', [])}; kinds = {}
     for n in L:
-        e = J['props'][n]; s = e['s']; a = pg[s[0]][s[2]:s[2] + s[4], s[1]:s[1] + s[3]]; key = (tag, *s[:5]); m = ren[n]
+        e = J['props'][n]; s = e['s']; m = ren[n]
+        if 'im' in e: f = f'q_{m}.webp'; PR.P[m] = {k: v for k, v in {**e, 'b': m, 'im': f}.items() if k != 'dg'}; PR.files[f] = open(os.path.join(t, e['im']), 'rb').read(); continue
+        a = pg[s[0]][s[2]:s[2] + s[4], s[1]:s[1] + s[3]]; key = (tag, *s[:5])
+        if n not in frames:                     # the same picture with the same foot in another place is the same thing (to a quarter of a point)
+            kind = json.dumps([key, round(s[5] * 4), round(s[6] * 4), [[*q[:2], round(q[2], 1)] for q in e.get('st', [])], [[[round(v, 1) for v in p] for p in q] for q in e.get('foot', [])], *(e.get(k) for k in ('fd', 'lt', 'c', 'smk', 'flat', 'add', 'gw'))])
+            if kind in kinds: ren[n] = kinds[kind]; continue
+            kinds[kind] = m
         if key in PR.same: PR.P[m] = {**e, 's': [0, 0, 0, *s[3:]], 'of': PR.same[key]}
         else: PR.P[m] = {**e, 's': [0, 0, 0, *s[3:]]}; PR.pic.append((m, a)); PR.same[key] = m
         PR.P[m].pop('dg', None); PR.P[m]['b'] = ren.get(e['b'], m)
         if 'an' in e: PR.P[m]['an'] = [ren[q] for q in e['an']]
         if 'gw' in e: PR.P[m]['gw'] = {**e['gw'], 'of': ren[e['gw']['of']]}
+    return L, ren
+
+
+def read_bundle(cfg, C2):                       # tools/world/dungeon.py reads a bundle into an empty world: the folder that holds it
+    sys.path.insert(0, os.path.join(HERE, '..')); import dungeon
+    t = tempfile.mkdtemp(prefix='room_', dir=cfg.get('임시') or arg('--tmp')); keep = dungeon.W, sys.argv; f = os.path.join(t, 'config.json')
+    json.dump({'zones': [], 'blocks': {}, 'view': {'PPM': 26.83}}, open(os.path.join(t, 'world.json'), 'w')); json.dump({'props': {}, 'pages': 0, 'ph': []}, open(os.path.join(t, 'props.json'), 'w')); json.dump(C2, open(f, 'w', encoding='utf8'), ensure_ascii=False)
+    try: dungeon.W, sys.argv = t, ['dungeon.py', f, os.path.join(arg('--bundles', ''), cfg['묶음']), '--art', os.path.join(HERE, '../../../rpg')]; dungeon.main()
+    finally: dungeon.W, sys.argv = keep
+    return t
+
+
+def room_bundle(A, PR, cfg, tag, shut, ground, room, more):
+    """one room handed over whole (던전 자료.json): its middle on the room's"""
+    C2 = load(os.path.join(HERE, '..', 'dungeons', cfg['설정'])); C2.update(블록=[40, 64], 가운데=[128, 128], **more); t = read_bundle(cfg, C2)
+    P0 = 40 * B + 128, 64 * B + 128; cx, cz = cfg.get('자리') or centre(room['둘레']); w2 = load(os.path.join(t, 'world.json')); L, ren = bring(PR, t, tag)
     for k in w2['blocks']:
         bi, bj = map(int, k.split('_')); o = np.fromfile(os.path.join(t, f'o_{k}.bin'), '<i2').reshape(-1, 3); d = np.array(Image.open(os.path.join(t, f'd_{k}.png')))
         for i, x, z in o.tolist(): A.put.append((ren[L[i]], A.ox + cx + bi * B + x / 16 - P0[0], A.oz + cz + bj * B + z / 16 - P0[1], room['열쇠']))
@@ -336,6 +359,18 @@ def room_bundle(A, PR, cfg, tag, shut, ground, room, more):
                 for b in range(FINE // 2): px[np.clip(Z + a, 0, px.shape[0] - 1), np.clip(X + b, 0, px.shape[1] - 1)] = 255
             im.paste(Image.fromarray(px))
     shutil.rmtree(t); A.bundled.append(room['열쇠'])
+
+
+def floor_bundle(A, PR, cfg, tag, shut, more):
+    """a whole floor handed over (its floor in squares, its walls and things; in the table's own metres): their pictures take the place of all there is here, where it lies ("덮는 곳" [x0, z0, x1, z1]: only there). The walls of the table still shut the way, and so does what the bundle says. Returns: is a place inside it?"""
+    C2 = load(os.path.join(HERE, '..', 'dungeons', cfg['설정'])); C2.update({'블록': [40, 64], '가운데': [128, 128], '조각만': 1, '번호 차례': 2}, **more); t = read_bundle(cfg, C2); _, ren = bring(PR, t, tag); Q = load(os.path.join(t, 'place.json')); shutil.rmtree(t); x0, z0, x1, z1 = C2.get('덮는 곳') or [-1e4, -1e4, 1e4, 1e4]
+    for n, x, z in Q['place']: A.place(ren[n], x, z, '층')
+    for q in Q['shut']: A.draw(shut, q)
+    for e in Q['lit']:                          # a fire whose bowl or bracket is not among the pieces: its light alone
+        n = f"{tag}_light_{'_'.join(f'{v:g}' for v in e['lt'])}"
+        if PR.pre + n not in PR.P: PR.add(n, np.zeros((2, 2, 4), np.uint8), 0, 0, t=0, lt=e['lt'])
+        A.place(PR.pre + n, *e['자리'], '층'); PR.none[A.name, '불의 그림', e['이름'], ''] += 1
+    own = lambda p: x0 <= p[0] <= x1 and z0 <= p[1] <= z1; own.box = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]; return own
 
 
 class Pieces:
@@ -363,23 +398,25 @@ def floor(C, D, PR, i, F, R):
     Q = C['층']; X = Q['층마다'][i]; T = (D['높은벽두께_m'], D['낮은벽두께_m'], D['한칸_m']); U = F.get('우두머리방'); every = [r['둘레'] for r in F['방']] + [g['둘레'] for g in F['길']] + ([U['둘레'], U['통로']['둘레']] if U else []); P = [p for q in every for p in q]; box = (min(p[0] for p in P), min(p[1] for p in P), max(p[0] for p in P), max(p[1] for p in P))
     A = Area(F['이름'], Q['블록'][0] + Q['사이'] * i, Q['블록'][1], box); ground, shut, over = A.mask(), A.mask(), A.mask()
     for q in every: A.draw(ground, q)
-    BN = {k.split('/')[1]: v for k, v in C['방 묶음'].items() if k.split('/')[0] == f'{i + 1}층'}; doors = [dict(가운데=d['가운데'], 폭=d['지나는폭_m'], 변=d['변'], 곳=f"{d['방']}와 길{d['길']}") for d in F['문']] + [dict(가운데=s['가운데'], 폭=s['폭_m'], 변=s['변'], 곳=s['갈래'], 계단=1) for s in F['계단']]
+    FB = C.get('층 묶음', {}).get(f'{i + 1}층'); ours = floor_bundle(A, PR, FB, f'f{i + 1}', shut, dict(바탕빛=lit(C, X)['amb'])) if FB else lambda p: False
+    BN = {k.split('/')[1]: v for k, v in C['방 묶음'].items() if k.split('/')[0] == f'{i + 1}층' and not ours(centre(next(r['둘레'] for r in F['방'] if r['열쇠'] == k.split('/')[1])))}; doors = [dict(가운데=d['가운데'], 폭=d['지나는폭_m'], 변=d['변'], 곳=f"{d['방']}와 길{d['길']}") for d in F['문']] + [dict(가운데=s['가운데'], 폭=s['폭_m'], 변=s['변'], 곳=s['갈래'], 계단=1) for s in F['계단']]
     if U: a, b = U['문']['끝']; doors.append(dict(가운데=U['문']['가운데'], 폭=U['문']['지나는폭_m'], 변=None, 줄=(b[0] - a[0], b[1] - a[1]), 곳=U['이름']))
-    lay_walls(A, PR, F['벽줄'], shut, doors, T, BN); furnish(A, PR, F['세간자리'], shut, BN)
-    for s in F.get('돌더미', []): A.draw(shut, s['둘레']); PR.none[A.name, '돌더미', s['이름'], f"{s['크기_m'][0]:g} x {s['크기_m'][1]:g} m, 높이 {s['높이_m']:g} m"] += s['낱개수']      # a fallen ceiling: many small heaps on one place, no picture yet
+    lay_walls(A, PR, F['벽줄'], shut, doors, T, BN, ours); furnish(A, PR, F['세간자리'], shut, BN, ours)
+    for s in F.get('돌더미', []): A.draw(shut, s['둘레']); ours(centre(s['둘레'])) or PR.none.update({(A.name, '돌더미', s['이름'], f"{s['크기_m'][0]:g} x {s['크기_m'][1]:g} m, 높이 {s['높이_m']:g} m"): s['낱개수']})      # a fallen ceiling: many small heaps on one place, no picture yet
     if U:                                       # the round hall: the wall runs along its outline, open where its passage comes in
         V, mid = U['둘레'], U['가운데']; own = A.mask()
         for p, q in zip(V, V[1:] + V[:1]):
             o = [(e[0] - mid[0], e[1] - mid[1]) for e in (p, q)]; o = [(e[0] / math.hypot(*e), e[1] / math.hypot(*e)) for e in o]; A.draw(own, [p, q, (q[0] + o[1][0] * T[0], q[1] + o[1][1] * T[0]), (p[0] + o[0][0] * T[0], p[1] + o[0][1] * T[0])])
         gate = U['통로']['둘레']; gc = centre(gate); A.draw(own, [((p[0] - gc[0]) * 1.2 + gc[0], (p[1] - gc[1]) * 1.2 + gc[1]) for p in gate], 0); shut.paste(255, mask=own)
         for w in U['벽']:
+            if ours(w['가운데']): continue
             put = PR.bundle.get(w['조각'], f"{w['방향도']:g}") if PR.bundle else None
             if put: put(A, w['가운데'], '우두머리방')
             else: PR.none[A.name, '벽', w['조각'], ''] += w['칸']
-        furnish(A, PR, [{**s, '방': '우두머리방'} for s in U['세간자리']], shut)
+        furnish(A, PR, [{**s, '방': '우두머리방'} for s in U['세간자리']], shut, own=ours)
     for m, l in enumerate(F['빛']):
         x, z = l['자리']; r = l.get('막는반지름_m')
-        if l['임자'] in BN: continue
+        if l['임자'] in BN or ours((x, z)): continue
         if r: A.disc(shut, x, z, r)
         how = Q['불'].get(l['갈래'], '화로' if r != 0 else '작은 불'); L = Q['작은 불'] if how == '작은 불' else Q['화로']
         if how == '화로': b, f = PR.fire(l['색'], L, l['색'][1] > l['색'][0], m); A.place(b, x, z, l['임자']); A.place(f, x, z + 0.1, l['임자'])
@@ -405,9 +442,11 @@ def floor(C, D, PR, i, F, R):
     if U: im = A.mask(); A.draw(im, U['둘레']); b = grow(A.cells(im, 0.5), 5); im = A.mask(); A.draw(im, U['통로']['둘레']); b &= ~A.cells(im, 0.5); zone[b & wide] = R['zi'] + 1
     # its floor (crypt5.json "바닥"): the first kind everywhere, the others in wide soft patches
     im = Image.fromarray(np.maximum(np.asarray(ground), np.asarray(over)))
+    if FB: A.bundled += [q['열쇠'] for q in F['방'] if ours(centre(q['둘레']))]
     if A.bundled:                               # a room with a floor of its own has none of this under it, but where the ways begin
         for r in F['방']: r['열쇠'] in A.bundled and A.draw(im, r['둘레'], 0)
         for g_ in F['길']: A.draw(im, g_['둘레'])
+    if FB: A.draw(im, ours.box, 0)
     base = soft(A, grow(A.cells(im, 0.5), 5), 1); base = np.clip((base - 90) * 2.2, 0, 255); fl, am = ['흑', X['바닥'][0]], [base]
     for m, (n, wide_, a, b) in enumerate(X['바닥'][1:]): fl.append(n); am.append(np.minimum(base, np.clip((lumps(A, wide_, 11 + i + 60 * m) - a) / (b - a), 0, 1) * 255))
     tint = X['지도색']
@@ -615,9 +654,11 @@ BREAKS = [('문 하나의 폭을 2 m로', lambda D: D['층'][0]['문'][3].update
 
 
 def main():
-    f = sys.argv[1]; raw = open(f, 'rb').read(); sha = hashlib.sha1(raw).hexdigest(); see = os.path.join(HERE, 'crypt5_check.json')
+    f = sys.argv[1]; raw = open(f, 'rb').read(); sha = hashlib.sha1(raw).hexdigest(); see = os.path.join(HERE if O == W else O, 'crypt5_check.json')
     if '--same' in sys.argv: ok = os.path.exists(see) and load(see)['table'] == sha == load(os.path.join(W, 'crypt5.json')).get('table'); print('지은 땅과 같은 표' if ok else '표가 바뀌었습니다: 다시 지으세요'); sys.exit(not ok)
-    C, D = load(os.path.join(HERE, 'crypt5.json')), json.loads(raw); C['묘지']['놓는 자리'] = [float(v) for v in arg('--at').split(',')] if '--at' in sys.argv else C['묘지']['놓는 자리']; new = lambda: Props(C, arg('--art')); PR = new(); fdir = arg('--floor'); wf = {q['im']: q for q in load(os.path.join(W, 'world.json'))['floors'] if 'o' not in q}; FL = {'흑': dict(im='f_c5_dark.webp', c=[0, 0, 0], foot='stone')}
+    C, D = load(os.path.join(HERE, 'crypt5.json')), json.loads(raw); C['묘지']['놓는 자리'] = [float(v) for v in arg('--at').split(',')] if '--at' in sys.argv else C['묘지']['놓는 자리']
+    if '--floors' in sys.argv: C['층 묶음'] = {k: dict(zip(('묶음', '설정'), v.split(':'))) for k, v in (q.split('=') for q in arg('--floors').split(','))}
+    new = lambda: Props(C, arg('--art')); PR = new(); fdir = arg('--floor'); wf = {q['im']: q for q in load(os.path.join(W, 'world.json'))['floors'] if 'o' not in q}; FL = {'흑': dict(im='f_c5_dark.webp', c=[0, 0, 0], foot='stone')}
     for n, q in C['바닥 그림'].items():
         if q in wf: FL[n] = {k: v for k, v in wf[q].items() if k != 'm'}
         else: c = np.asarray(Image.open(os.path.join(fdir, q + '.webp')).convert('RGB'), np.float32).mean((0, 1)); FL[n] = dict(im=f'f_c5_{len(FL)}.webp', c=[round(float(v)) for v in c], foot='stone')
@@ -638,24 +679,24 @@ def main():
     for n in note: print(*n)
     for A, o in made: print(A.name, '블록', A.bi, A.bj, f'{A.nx}x{A.nz}', '원점', A.ox, A.oz, '놓은 것', len(A.put), '걷는 땅', o['look']['area'], '문', len(o['look']['doors']), '가장 좁은 문', min((d[5] for d in o['look']['doors']), default=None), '방', len(o['look']['rooms']))
     if '--check' in sys.argv or '--at' in sys.argv: return
-    keep = {k for k in (load(os.path.join(W, 'crypt5.json')).get('blocks') or {})} if os.path.exists(os.path.join(W, 'crypt5.json')) else set(); names, blocks = {}, {}; ph = PR.pages()
-    Image.new('RGB', (1021, 489)).save(os.path.join(W, 'f_c5_dark.webp'), 'WEBP', quality=10)
+    keep = {k for k in (load(os.path.join(O, 'crypt5.json')).get('blocks') or {})} if os.path.exists(os.path.join(O, 'crypt5.json')) else set(); names, blocks = {}, {}; ph = PR.pages()
+    Image.new('RGB', (1021, 489)).save(os.path.join(O, 'f_c5_dark.webp'), 'WEBP', quality=10)
     for n, q in C['바닥 그림'].items():
-        if q not in wf: shutil.copyfile(os.path.join(fdir, q + '.webp'), os.path.join(W, FL[n]['im']))
+        if q not in wf: shutil.copyfile(os.path.join(fdir, q + '.webp'), os.path.join(O, FL[n]['im']))
     for A, o in made: blocks.update(write(A, PR, names, o['zone'], o['seen'], o['outside'], o['kind'], o['fl'], o['amounts'], o['dark'], o['tone']))
     for k in keep - set(blocks):                # blocks this table no longer has
         for t, e in (('d', 'png'), ('x', 'webp'), ('h', 'webp'), ('g', 'webp'), ('o', 'bin')):
-            if os.path.exists(q := os.path.join(W, f'{t}_{k}.{e}')): os.remove(q)
+            if os.path.exists(q := os.path.join(O, f'{t}_{k}.{e}')): os.remove(q)
     use = {n for n in names if n in PR.P}
     for _ in range(3): use |= {q for n in use for q in PR.P[n].get('an', [])} | {PR.P[n]['b'] for n in use}
-    R.update(table=sha, floors=[dict(m=[25, 25], **v) for v in FL.values()], blocks=blocks, names=list(names), size={n: PR.W[n]['s'][3:5] for n in names if n in PR.W}, ph=ph, props={n: e for n, e in PR.P.items() if n in use}); json.dump(R, open(os.path.join(W, 'crypt5.json'), 'w', encoding='utf8', newline=''), ensure_ascii=False, separators=(',', ':'))
+    R.update(table=sha, floors=[dict(m=[25, 25], **v) for v in FL.values()], blocks=blocks, names=list(names), size={n: PR.W[n]['s'][3:5] for n in names if n in PR.W}, ph=ph, props={n: e for n, e in PR.P.items() if n in use}); json.dump(R, open(os.path.join(O, 'crypt5.json'), 'w', encoding='utf8', newline=''), ensure_ascii=False, separators=(',', ':'))
     json.dump(dict(table=sha, areas=[o['look'] for _, o in made], yard=dict(mouths=[[e['이름'], *made[0][0].at(e['자리'])] for e in D['묘지']['어귀']], closed=[[e['이름'], [made[0][0].at(p) for p in e['둘레']]] for e in D['묘지'].get('막은어귀', [])])), open(see, 'w', encoding='utf8', newline='\n'), ensure_ascii=False, separators=(',', ':'))
     for (lv, el), q in sorted(table.items()): print(f"Lv{lv}{'*' if el else ''} hp {q['hp']} exp {q['exp']} coin {q['gold']} dmg {q['dmg']} ac {q['ac']} hit {q['hitB']} <- {q['of'][:8]}")
     L = ['그림이 아직 없어 비워 둔 것 (곳 | 갈래 | 이름 | 변 | 수. 벽은 칸, 나머지는 개. 벽의 이름은 표의 그림 이름)', ''] + [f'{a} | {b} | {c} | {d} | {v:g}' for (a, b, c, d), v in sorted(PR.none.items())] + ['', '있는 그림으로 세워 둔 것 (곳 | 이름 | 수)', ''] + [f'{a} | {b} | {v}' for (a, b), v in sorted(PR.used.items())]
     if arg('--list'): open(arg('--list'), 'w', encoding='utf8').write('\n'.join(L) + '\n')
     print('비워 둔 것', len(PR.none), '가지: 벽', f"{sum(v for k, v in PR.none.items() if k[1] == '벽'):g}칸", '세간', sum(v for k, v in PR.none.items() if k[1] == '세간'), '묘지 물건', sum(v for k, v in PR.none.items() if k[1] == '물건'))
-    fs = [f'{t}_{k}.{e}' for k in blocks for t, e in (('d', 'png'), ('x', 'webp'), ('h', 'webp'), ('g', 'webp'), ('o', 'bin'))] + [f'p{p}.webp' for p in ph] + ['crypt5.json'] + [v['im'] for v in FL.values() if v['im'].startswith('f_c5')]; sz = {f: os.path.getsize(os.path.join(W, f)) for f in fs if os.path.exists(os.path.join(W, f))}
-    print('파일', len(sz), '개', round(sum(sz.values()) / 1024), 'KB', {t: round(sum(v for f, v in sz.items() if f.startswith(t)) / 1024) for t in ('d_', 'x_', 'h_', 'g_', 'o_', 'p9', 'f_', 'crypt')}, '물건', len(R['props']), '쪽', ph)
+    fs = [f'{t}_{k}.{e}' for k in blocks for t, e in (('d', 'png'), ('x', 'webp'), ('h', 'webp'), ('g', 'webp'), ('o', 'bin'))] + [f'p{p}.webp' for p in ph] + ['crypt5.json'] + [v['im'] for v in FL.values() if v['im'].startswith('f_c5')] + list(PR.files); sz = {f: os.path.getsize(os.path.join(O, f)) for f in fs if os.path.exists(os.path.join(O, f))}
+    print('파일', len(sz), '개', round(sum(sz.values()) / 1024), 'KB', {t: round(sum(v for f, v in sz.items() if f.startswith(t)) / 1024) for t in ('d_', 'x_', 'h_', 'g_', 'o_', 'p9', 'f_', 'q_', 'crypt')}, '물건', len(R['props']), '쪽', ph)
 
 
 if __name__ == '__main__': main()
