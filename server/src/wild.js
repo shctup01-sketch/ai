@@ -14,6 +14,10 @@ const FGT = 10;   // seconds after the last blow, given or taken, before a monst
 // out of everybody's screen (SZ up and down, the same for all; to the sides each one's own half, p.sx: what the page says, SX when it says nothing or less, SXM at most), and those that nobody is within FX, FZ of go: a monster after AWAY seconds, an animal after AWAYA. PLACE: how far from its site one is born.
 // Animals are shown only AX, AZ around a player (a little over the screen; on a wide one a metre beyond its edge). The page has the same numbers (index.html: SF)
 const SF = { C: 16, X: 42, Z: 54, SX: 26, SXM: 37, SZ: 31, FX: 52, FZ: 64, AX: 34, AZ: 39, NEAR: 9, PLACE: 8, AWAY: 180, AWAYA: 20, COOL: 3, CORPSE: 6, MEAN: 1.35 };
+// Round a hunter (someone who struck a monster in the last CROWD_ACT seconds) with fewer than N living monsters within R metres, a place on somebody's screen whose rest is over fills up all the same: its monster is
+// born beside the screen, on the side the hunter heads for first, and walks to its place (scan: enter). OF: a ground with a number of its own, 0: none there. GAP: seconds between two that come in for hunters standing together, on the grounds that have one. Places, rests and shares stay as they are, and a crowd shortens no rest here (full: the whole of it). OUT: metres beyond the screen's edge,
+// NEAR: no place closer to the hunter than this, STOP: one walking past a hunter of another place this near stays where it is, TRY: places looked at in one scan for one hunter, ALL: for all of them together; who found none looks again after WAIT seconds
+const FILL = { N: 4, OF: { '해안 모래밭 (1)': 1, '해안 모래밭 (2)': 1, '하르벤 앞들': 0 }, GAP: { '해안 모래밭 (2)': 15, '하르벤 들길': 6 }, R: 30, OUT: 1.5, NEAR: 6, STOP: 16, TRY: 3, WAIT: 2, ALL: 15 };
 const FLOCK = { R: 15, BACK: 180, MORE: 120, W: 12 };   // an animal is back after BACK to BACK + MORE seconds, within R metres of the middle of its flock and close to those of it that live; places of one kind in a row and within W metres are a flock
 const WX = 70, WZ = 82, SLEEP = 0.62, SLOW = 4, DIRX = [0, 1, 1, 1, 0, -1, -1, -1].map((v, i) => Math.sin(i * Math.PI / 4)), DIRZ = [0, 1, 1, 1, 0, -1, -1, -1].map((v, i) => Math.cos(i * Math.PI / 4));
 const A = { idle: 0, walk: 1, atk: 2, dead: 3 };
@@ -78,8 +82,8 @@ class Wild {
   fierce(x, z) { const C = SF.C, i = Math.floor(x / C), j = Math.floor(z / C); let n = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const c = this.cells.get((i + a) + ',' + (j + b)); if (c) for (const s of c.s) { const m = s.mob; if (m && !m.dead && m.T.aggro && !s.fa && Math.floor(m.born[0] / C) === i && Math.floor(m.born[1] / C) === j) n++; } } return n; }
   // a place of a hunting ground: [kind, x, z] of who is born there this time. Anywhere within PLACE metres on the same ground with room round it, or on the place itself. The kind is drawn (regen.js);
   // none that attacks first stands near a gate (the world's "calm": [[x, z, r]..]) and only one in a 16 m square, so that a few come at once, never a pack: then it is drawn again among the calm ones
-  born(s, fill) { const T = this.T, R = this.R, Z = s.Z, in_ = s.x > 6000 ? 1 : 3; let x = s.x, z = s.z;
-    for (let k = 0; k < 6; k++) { const a = R() * 6.2832, d = SF.PLACE * Math.sqrt(R()), X = s.x + Math.cos(a) * d, Y = s.z + Math.sin(a) * d, r = T.red(X, Y); if (r < 0 || (r & in_) || T.zoneAt(X, Y) !== Z || T.inOld(X, Y, -12) || !this.clear(X, Y, fill) || !this.room(X, Y)) continue; x = X; z = Y; break; }
+  born(s, fill, any) { const T = this.T, R = this.R, Z = s.Z, in_ = s.x > 6000 ? 1 : 3; let x = s.x, z = s.z;
+    for (let k = 0; k < 6; k++) { const a = R() * 6.2832, d = SF.PLACE * Math.sqrt(R()), X = s.x + Math.cos(a) * d, Y = s.z + Math.sin(a) * d, r = T.red(X, Y); if (r < 0 || (r & in_) || T.zoneAt(X, Y) !== Z || T.inOld(X, Y, -12) || !(any || this.clear(X, Y, fill)) || !this.room(X, Y)) continue; x = X; z = Y; break; }
     const L = RG.lists(Z), sh = RG.shares(); let t = RG.draw(L, sh, R()); if (t && MT[t].aggro && RG.calm(L, sh) && ((T.world.calm || []).some(p => Math.hypot(p[0] - x, p[1] - z) < p[2]) || this.fierce(x, z))) t = RG.draw(L, sh, R(), k => !MT[k].aggro);
     return t && [t, x, z]; }
   // an animal: where it was, or - after it was killed - a new place round the middle of its flock, beside one of it that lives. Null: no such place out of sight now
@@ -89,11 +93,12 @@ class Wild {
       if (r < 0 || (r & 3) || Math.hypot(x - cx, z - cz) > FLOCK.R || T.zoneAt(x, z) !== Z || (!tn && this.town(x, z)) || !this.clear(x, z, fill) || !this.room(x, z)) continue; s.at = [x, z]; s.moved = 0; return s.at; }
     if (++s.miss < 20) return null; s.at = null; s.moved = s.miss = 0; return [s.x, s.z]; }   /* no such place time after time: where it was at first */
   // fill: somebody has just arrived there. Returns null when there is no place for it now
-  spawn(s, chase, fill) {
-    let type = s.type, x, z; if (s.Z) { const b = this.born(s, fill); if (!b) return null; [type, x, z] = b; } else if (s.fa) { const b = this.graze(s, fill); if (!b) return null; [x, z] = b; } else [x, z] = s.jit ? this.free(s.x, s.z) : [s.x, s.z];
+  spawn(s, chase, fill, way) {   /* way(x, z): where it comes in from, for a place that is on somebody's screen (enter) */
+    let type = s.type, x, z, w = null; if (s.Z) { const b = this.born(s, fill, way); if (b && way && !(w = way(b[1], b[2]))) return null; if (!b) return null; [type, x, z] = b; } else if (s.fa) { const b = this.graze(s, fill); if (!b) return null; [x, z] = b; } else [x, z] = s.jit ? this.free(s.x, s.z) : [s.x, s.z];
     const T = MT[type], R = this.R, el = !T.boss && !T.elite && !T.ani && R() < (GD.eliteP || 0.05), rd = (GD.RAID || {})[type] || null, hp = rd ? rd.hp : el ? Math.round(T.hp * 1.4) : T.hp;
     const m = { id: this.nid++, sl: this.fsl.length ? this.fsl.pop() : this.nsl++, np: null, q: 0, off: 0, lag: 0, type, T, el, dm: el ? 1.15 : 1, x, z, home: [x, z], born: [x, z], d: Math.floor(R() * 8), a: A.idle, aT: 0, hp, max: hp, r: 0.38 * (T.sc || 1), lv: T.lv,
       st: 'idle', wait: 1 + R() * 3, wt: null, cool: 0, tgt: null, seek: 0, by: new Map(), dead: 0, site: s, awayT: 0, stun: 0, slow: 0, path: null, pathT: 0, losT: 0, seeT: 0, mv: 1, hitDone: 0, av: null, root: 0, pcT: 0 };
+    if (w) { m.x = w[0]; m.z = w[1]; m.st = 'home'; m.inn = 1; }   /* inn: still walking in */
     if (rd) { m.raid = rd; m.dm = rd.dm; m.rb = new Map(); m.cbT = 0; m.lastT = 0; m.rT = 0; m.swT = 0; m.enr = 0; m.ret = 0; const Z = this.T.zoneAt(x, z); m.far = !BR.on ? 0 : (BR.of || {})[type] || (Z && Z.k === 4 ? BR.cave : BR.field); }   /* a boss is a fight for many (raidOf in the game's table) */
     s.mob = m; this.mobs.set(m.id, m); if (s.boss && this.onBoss) this.onBoss(s.type, 'spawn'); return m;
   }
@@ -126,12 +131,28 @@ class Wild {
     if (this.pset.size <= (i1 - i0 + 1) * (j1 - j0 + 1)) { for (const q of this.pset) { const d = of(q); if (d < bd) { bd = d; b = q; } } }
     else for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const c = g.get(i * 65536 + j); if (c) for (const q of c) { const d = of(q); if (d < bd) { bd = d; b = q; } } }
     m.np = b; return b ? bd : 9; }
+  // a hunter with few monsters left round them: one place of those near them whose rest is over gets its monster from beside the screen (FILL). One in a scan at most
+  enter(p, now) { const px = p.x / 100, pz = p.z / 100, hx = p.hx, hz = p.hz; p.hx = (hx || 0) * 0.8 + px - (p.ox === undefined ? px : p.ox); p.hz = (hz || 0) * 0.8 + pz - (p.oz === undefined ? pz : p.oz); p.ox = px; p.oz = pz;   /* where they have been heading these last seconds */
+    if (p.cx === undefined || Math.abs(px - p.cx) > 45 || Math.abs(pz - p.cz) > 45) { p.cx = px; p.cz = pz; } else { p.cx += (px - p.cx) * 0.012; p.cz += (pz - p.cz) * 0.012; }   /* and the middle of where they have been this last minute: what comes in walks to a place round that, and leads nobody away */
+    if (p.dead || p.safe || p.pet || now - (p.actT || -1e9) > CROWD_ACT || now < (p.fillT || 0) || now < (p.enT || 0) || this.enN >= FILL.ALL) return;
+    const T = this.T, Z = T.zoneAt(px, pz); if (!Z || !Z.m || Z.lk) return; const of = FILL.OF[RG.idOf(Z)], gap = FILL.GAP[RG.idOf(Z)] || 0, N = of === undefined ? FILL.N : of; if (!N) return;
+    if (this.round(px, pz, N) >= N) { p.enT = now + 1; return; }
+    const C = SF.C, W = p.sx || SF.SX, L = [], i0 = Math.floor((px - W) / C), i1 = Math.floor((px + W) / C), j0 = Math.floor((pz - SF.SZ) / C), j1 = Math.floor((pz + SF.SZ) / C);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const s of this.cell(i, j).s) { if (s.mob || s.Z !== Z || now < Math.max(s.ready, s.full || 0)) continue; const d = Math.hypot(s.x - px, s.z - pz); if (d >= FILL.NEAR && d < FILL.R && Math.hypot(s.x - p.cx, s.z - p.cz) < FILL.R && !this.clear(s.x, s.z)) L.push(s); }
+    const a = Math.hypot(p.hx, p.hz) || 1, R = this.R;
+    p.enT = now + FILL.WAIT; for (let t = 0; t < FILL.TRY && L.length; t++) { this.enN++; const s = L.splice(Math.floor(R() * L.length), 1)[0];
+      const m = this.spawn(s, null, false, (x, z) => { let b = null, bv = 1e9; for (let k = 0; k < 8; k++) { const q = R() * 6.2832, c = Math.cos(q), e = Math.sin(q), r = Math.min((W + FILL.OUT) / Math.abs(c), (SF.SZ + FILL.OUT) / Math.abs(e)), X = px + c * r, Y = pz + e * r, v = Math.hypot(X - x, Y - z) - 8 * (c * p.hx + e * p.hz) / a;
+        if (v < bv && !T.blocked(X, Y, 0.6) && T.zoneAt(X, Y) === Z && !this.town(X, Y) && this.clear(X, Y) && T.clearLine(X, Y, x, z)) { bv = v; b = [X, Y]; } } return b; });
+      if (m) { const k = Math.floor(m.x / 32) * 65536 + Math.floor(m.z / 32), c = this.mg.get(k); if (c) c.push(m); else this.mg.set(k, [m]); p.enT = 0; if (gap) for (const q of this.pset) if (Math.abs(q.x / 100 - px) < FILL.R && Math.abs(q.z / 100 - pz) < FILL.R) q.enT = now + gap; return; } } }
+  round(px, pz, N) { const g = this.squares(), C = 32, r = FILL.R, w = r + 14, i0 = Math.floor((px - w) / C), i1 = Math.floor((px + w) / C), j0 = Math.floor((pz - w) / C), j1 = Math.floor((pz + w) / C); let n = 0;   /* living monsters round there and those on their way there, N at most */
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const c = g.get(i * 65536 + j); if (c) for (const m of c) if (!m.dead && !m.gone && !m.T.ani && !m.T.boss && (Math.hypot(m.x - px, m.z - pz) < r || Math.hypot(m.home[0] - px, m.home[1] - pz) < r) && ++n >= N) return n; } return n; }
   // wake the sites round each player (X, Z): as one arrives (a jump of over 20 m) everything not right beside somebody fills in, afterwards a site comes back only out of everybody's screen
   scan(ps) {
     const now = this.now() / 1000, C = SF.C, seen = [new Map(), new Map()]; this.sn++; if (!this.pg || this.pgFor !== ps) { this.grid(ps); this.pgFor = ps; }
     const may = (s, p, px, pz, fill) => { if (s.mob || now < s.ready || Math.abs(s.x - px) > SF.X || Math.abs(s.z - pz) > SF.Z) return; const M = seen[fill ? 1 : 0]; let ok = M.get(s); if (ok === undefined) M.set(s, ok = this.clear(s.x, s.z, fill)); if (ok) this.spawn(s, !fill && !p.dead && !p.safe ? p : null, fill); };   /* looked at once for each site and scan */
     for (const p of ps) { const px = p.x / 100, pz = p.z / 100, fill = now < (p.fillT || 0), i0 = Math.floor((px - SF.X) / C), i1 = Math.floor((px + SF.X) / C), j0 = Math.floor((pz - SF.Z) / C), j1 = Math.floor((pz + SF.Z) / C);
       for (const s of this.fixed) may(s, p, px, pz, fill); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const s of this.cell(i, j).s) may(s, p, px, pz, fill); }
+    this.mg = null; this.enN = 0; for (let i = 0, n = ps.length, o = n ? this.sn * 37 % n : 0; i < n; i++) this.enter(ps[(i + o) % n], now);
     /* squares nobody has been near for a minute (120 scans) go. Those round 160 hunters far from each other are more than 4,000: thrown away at every scan, they were worked out anew at the next */
     if (this.cells.size > 4000 && this.sn % 20 === 0) for (const [k, c] of this.cells) if (c.u < this.sn - 120 && !c.s.some(s => s.mob)) this.cells.delete(k);
     if (this.rest.size > 20000) for (const [k, t] of this.rest) if (t < now) this.rest.delete(k);
@@ -261,7 +282,7 @@ class Wild {
     this.grid(ps); this.pgFor = ps; this.mg = null; this.scanT -= dt; if (this.scanT <= 0) { this.scanT = 0.5; this.scan(ps); }
     this.tn = (this.tn || 0) + 1;
     for (const m of this.mobs.values()) { let dt = dt0;
-      if (m.dead) { m.deadT += dt; m.aT += dt; if (m.deadT > SF.CORPSE) { const s = m.site, Tt = m.T; s.ready = s.boss ? bossAt(s.type, now * 1000, 1, this.salt) / 1000 : s.fa ? now + FLOCK.BACK + this.R() * FLOCK.MORE : now + Tt.re * SF.COOL * (0.8 + this.R() * 0.6) * this.crowd(m.x, m.z, s);   /* 우두머리는 다음 출몰 시각에 */ if (s.fa) s.moved = 1; else if (!s.boss && !s.jit) this.rest.set(s.k, s.ready); s.mob = null; this.mobs.delete(m.id); this.fsl.push(m.sl); m.gone = 1; } continue; }
+      if (m.dead) { m.deadT += dt; m.aT += dt; if (m.deadT > SF.CORPSE) { const s = m.site, Tt = m.T; s.ready = s.boss ? bossAt(s.type, now * 1000, 1, this.salt) / 1000 : s.fa ? now + FLOCK.BACK + this.R() * FLOCK.MORE : (s.full = Tt.re * SF.COOL * (0.8 + this.R() * 0.6), now + s.full * this.crowd(m.x, m.z, s)); s.full += now;   /* 우두머리는 다음 출몰 시각에 */ if (s.fa) s.moved = 1; else if (!s.boss && !s.jit) this.rest.set(s.k, s.ready); s.mob = null; this.mobs.delete(m.id); this.fsl.push(m.sl); m.gone = 1; } continue; }
       if (m.raid) this.raid(m, now, dt, out);
       // a calm monster nobody is near heals, and after a while goes (it comes back when someone comes)
       /* one that nobody has on the screen and that is after nobody is looked at once in SLOW ticks, with the time of all of them: it is nearly all there is of the work, and nobody sees it */
@@ -301,7 +322,8 @@ class Wild {
         if (Tt.dragon && m.roared && now >= (m.bcd || 0) && dP >= 5 && dP <= 12 && !Q.pet && T.clearLine(m.x, m.z, qx, qz)) { m.d = dirOf(dx, dz); this.breath(m, now, dP); m.a = A.atk; m.aT = 0; m.hitDone = 0; m.mv++; }
         else if (rg ? dP > rg || !(m.raid ? T.sight(m.x, m.z, qx, qz) : T.clearLine(m.x, m.z, qx, qz)) : dP > rm - 0.6 + m.r + 0.3) { vx = dx / dP; vz = dz / dP; sp = Tt.pace; if (m.seek && dP <= 10) m.seek = 0; }
         else { const nd = dirOf(dx, dz); if (nd !== m.d) { m.d = nd; m.mv++; } if (m.cool <= 0) { m.a = A.atk; m.aT = 0; m.hitDone = 0; m.av = null; m.cool = (1.7 + this.R() * 0.5) * (Tt.cdm || 1) * (m.chill > 0 ? 5 : 1); if (Tt.dragon) this.dpick(m, now, dP); m.mv++; } } }
-      else if (m.st === 'home') { const dx = m.home[0] - m.x, dz = m.home[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.5) m.st = 'idle'; else { vx = dx / d; vz = dz / d; sp = Tt.pace; lim = d; } }
+      else if (m.st === 'home') { if (m.inn && !T.blocked(m.x, m.z, 0.5) && T.zoneAt(m.x, m.z) === m.site.Z && this.around(m.x, m.z, FILL.STOP).some(q => !q.dead && !q.pet && q.cx !== undefined && Math.hypot(m.home[0] - q.cx, m.home[1] - q.cz) > FILL.R && Math.hypot(m.x - q.cx, m.z - q.cz) < FILL.R)) m.home = [m.x, m.z];   /* one walking in that comes upon a hunter whose ground its place is not on stays there: nobody follows it away */
+        const dx = m.home[0] - m.x, dz = m.home[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.5) { m.st = 'idle'; m.inn = 0; } else { vx = dx / d; vz = dz / d; sp = Tt.pace; lim = d; } }
       else if (m.st === 'flee') { if (m.wt) { const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.35) m.wt = null; else { vx = dx / d; vz = dz / d; sp = Tt.pace; lim = d; } } }
       else if (m.st === 'wander') { const dx = m.wt[0] - m.x, dz = m.wt[1] - m.z, d = Math.hypot(dx, dz); if (d < 0.35) { m.st = 'idle'; m.wait = 2 + this.R() * 4; } else { vx = dx / d; vz = dz / d; sp = Tt.cw || Tt.pace * (Tt.ani ? ANI.calm : 1); lim = d; } }
       else { m.wait -= dt; if (m.wait <= 0) {   /* a stroll round its own place, and only where the whole way is open: up to five places are tried, so one beside a wall turns to the open side */
@@ -330,10 +352,10 @@ class Wild {
   shown(p, m, had) { const x = Math.abs(m.x - p.x / 100), z = Math.abs(m.z - p.z / 100); const ax = Math.max(SF.AX, (p.sx || 0) + 1); return m.T.ani ? had ? x < ax + 4 && z < SF.AZ + 4 : x < ax && z < SF.AZ : had || m.T.boss || x < SF.X && z < SF.Z; }
   // the monsters a player is shown, as rows: [id, type, x cm, z cm, dir, anim, hp, max, flags (1 elite, 2 comes in seeking, 4 frozen stiff, 8 after somebody, from 16 on: LK)]
   row(m) { return [m.id, m.type, Math.round(m.x * 100), Math.round(m.z * 100), m.d, this.code(m), Math.ceil(m.hp), m.max, (m.el ? 1 : 0) | (m.seek ? 2 : 0) | (m.chill > 0 ? 4 : 0) | (m.st === 'chase' ? 8 : 0) | (m.lk | 0) << 4].concat(m.T !== MT[m.type] && (m.T.lv !== MT[m.type].lv || m.T.ac !== MT[m.type].ac || m.T.mr !== MT[m.type].mr) ? [[m.T.lv, m.T.ac, m.T.mr]] : []); }   /* the last: one born before the owner changed its kind keeps its numbers */
-  near(p) { const px = p.x / 100, pz = p.z / 100, L = [], C = 32; let g = this.mg;
-    if (!g) { g = this.mg = new Map(); for (const m of this.mobs.values()) { const k = Math.floor(m.x / C) * 65536 + Math.floor(m.z / C); let c = g.get(k); if (!c) g.set(k, c = []); c.push(m); } }   /* built once a tick, used by every player */
+  squares() { let g = this.mg; const C = 32; if (!g) { g = this.mg = new Map(); for (const m of this.mobs.values()) { const k = Math.floor(m.x / C) * 65536 + Math.floor(m.z / C); let c = g.get(k); if (!c) g.set(k, c = []); c.push(m); } } return g; }   /* the monsters in squares of 32 m: built once a tick, used by every player */
+  near(p) { const px = p.x / 100, pz = p.z / 100, L = [], C = 32, g = this.squares();
     const i0 = Math.floor((px - SF.FX) / C), i1 = Math.floor((px + SF.FX) / C), j0 = Math.floor((pz - SF.FZ) / C), j1 = Math.floor((pz + SF.FZ) / C);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = g.get(i * 65536 + j); if (c) for (const m of c) if (!m.gone && Math.abs(m.x - px) < SF.FX && Math.abs(m.z - pz) < SF.FZ) L.push(m); } return L; }
 }
 const halfOf = s => Math.max(SF.SX, Math.min(SF.SXM, s / 100 || 0));   /* half a screen's width: cm as the page says it → metres that count */
-module.exports = { halfOf, Wild, SF, sfH, sfRich, A, AV, mrEv, dbChance, LK };
+module.exports = { halfOf, Wild, SF, FILL, sfH, sfRich, A, AV, mrEv, dbChance, LK };
