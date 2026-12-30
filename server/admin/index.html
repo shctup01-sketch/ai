@@ -108,6 +108,15 @@
   <p class="sample" id="oicount"></p><div id="oil"></div>
 </div></section>
 
+<section id="omob" class="band" hidden><div class="wrap">
+  <h2>몬스터 능력치와 이름</h2>
+  <p class="why">보통 몬스터, 우두머리, 들에 사는 동물의 숫자와 이름을 직접 정해요. 이미 나와 있는 몬스터는 그대로이고, 다음에 나오는 것부터 새 값이에요. 이름은 게임의 모든 곳에 바로 새 이름으로 나와요. 훈련용 허수아비는 여기 없어요.</p>
+  <div class="card"><div class="seg" id="obkind" role="group" aria-label="종류"></div>
+    <div class="ofl top8"><label>레벨부터<input type="number" id="oba" min="1" max="100" value="1" inputmode="numeric"></label><label>레벨까지<input type="number" id="obb" min="1" max="100" value="100" inputmode="numeric"></label><label>사냥터<select id="obz"></select></label><label>이름 찾기<input id="obq" autocomplete="off"></label><label class="check"><input type="checkbox" id="obo"> 직접 바꾼 것만</label><label class="check"><input type="checkbox" id="obs"> 아직 안 열린 곳도</label></div></div>
+  <details class="card own"><summary><b id="obgt">한꺼번에 바꾸기</b></summary><div class="oin"><p class="sample">몬스터 이름 앞의 칸을 눌러 고르면 고른 것만, 고르지 않으면 보이는 것 모두 바뀌어요.</p><div class="ofl"><label>무엇을<select id="obif"></select></label><label>어떻게<select id="obih"><option value="pct">% 올리기 (내리려면 -)</option><option value="add">더하기 (빼려면 -)</option><option value="set">모두 같은 값</option></select></label><label>숫자<input type="number" id="obin" step="any" inputmode="text" placeholder="10"></label></div><div class="btns"><button type="button" id="obgo">값 채우기</button></div><p class="sample">채운 뒤에 적용하기를 눌러야 바뀌어요. 몇 종이 어떻게 바뀌는지 먼저 보여 드려요.</p></div></details>
+  <p class="sample" id="obcount"></p><div id="obl"></div>
+</div></section>
+
 <section id="ochg" class="band" hidden><div class="wrap">
   <h2>바꾼 것: 처음과 다른 값 모두</h2>
   <p class="why">직접 정해서 게임의 처음 값과 달라진 것만 모았어요. 한 줄씩, 또는 한 번에 처음 값으로 돌릴 수 있어요. 누가 언제 바꿨는지는 결제·설정의 작업 기록에 모두 남아요.</p>

@@ -14,7 +14,7 @@ const when = t => { if (!t) return '-'; const d = kst(t); return `${d.getUTCMont
 const dayLabel = day => { const d = new Date(day * DAY); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} (${WD[d.getUTCDay()]})`; };
 const SC = ['g', 'y', 'r'], SN = ['정상', '주의', '위험'];
 const pill = (s, t) => `<span class="pill ${s}">${esc(t)}</span>`;
-const TABS = [['home', '한눈에'], ['drop', '드랍', 'drops'], ['odrop', '장비 드랍'], ['oshop', '상점 값'], ['oitem', '아이템 능력치'], ['ochg', '바꾼 것'], ['boss', '보스', 'boss'], ['skill', '스킬'], ['econ', '경제', 'economy'], ['people', '접속자', 'people'], ['watch', '이상 징후', 'alerts'], ['invite', '초대 코드'], ['trial', '시험 운영'], ['pay', '결제·설정', 'pay'], ['access', '관리자']];
+const TABS = [['home', '한눈에'], ['drop', '드랍', 'drops'], ['odrop', '장비 드랍'], ['oshop', '상점 값'], ['oitem', '아이템 능력치'], ['omob', '몬스터 능력치'], ['ochg', '바꾼 것'], ['boss', '보스', 'boss'], ['skill', '스킬'], ['econ', '경제', 'economy'], ['people', '접속자', 'people'], ['watch', '이상 징후', 'alerts'], ['invite', '초대 코드'], ['trial', '시험 운영'], ['pay', '결제·설정', 'pay'], ['access', '관리자']];
 const GO = { pay: 'pay', drops: 'drop', alerts: 'watch', boss: 'boss', economy: 'econ', people: 'people', server: 'people' };
 const ROLE = { owner: '총괄', operator: '운영자', viewer: '보기 전용' };
 const ERR = { bad_login: '아이디, 비밀번호 또는 인증 숫자가 맞지 않아요.', locked: '여러 번 틀려서 잠시 잠겼어요. 1분 뒤에 다시 해 주세요.', slow_down: '너무 빨리 여러 번 시도했어요. 잠시 뒤에 다시 해 주세요.', need_code: '인증 앱의 숫자 6자리를 넣어 주세요.', role: '이 일을 할 권한이 없어요.', bad_input: '입력한 값을 다시 확인해 주세요.', id_taken: '이미 있는 아이디예요.', event_exists: '이미 예약됐거나 진행 중인 이벤트가 있어요. 먼저 끄고 다시 해 주세요.', forbidden: '요청이 막혔어요. 화면을 새로 고쳐 주세요.', off: '운영실이 꺼져 있어요.' };
@@ -52,7 +52,7 @@ function mark() { const k = cur(); document.querySelectorAll('#tabs a').forEach(
 function show() { const k = cur(); for (const [t] of TABS) $(t).hidden = t !== k; mark(); $('pend').hidden = k !== 'drop' || !changes().length; OW.bar(); load(k); }
 addEventListener('hashchange', () => { if (me && me.hold) return; show(); scrollTo(0, 0); });
 const OW = window.DRAEN_OWN({ $, esc, num, won, pill, api, confirmBox, toast, say, when, isOwner: () => !!me && me.role === 'owner' });
-const LOAD = { odrop: OW.odrop, oshop: OW.oshop, oitem: OW.oitem, ochg: OW.ochg, home, drop, boss, skill, econ, people, watch, pay, access, invite, trial };
+const LOAD = { odrop: OW.odrop, oshop: OW.oshop, oitem: OW.oitem, omob: OW.omob, ochg: OW.ochg, home, drop, boss, skill, econ, people, watch, pay, access, invite, trial };
 async function load(k) { try { await LOAD[k](); } catch (e) { if (e.message !== 'login') toast(say(e.message)); } }
 
 /* ---- 한눈에 */

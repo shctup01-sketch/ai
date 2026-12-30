@@ -44,6 +44,19 @@ function effect(key, was, is) { const out = [], sk = setOf(key), wear = sk ? PCS
 const main = (id, v) => IT[id].k === 'wpn' ? (v.lo + v.hi) / 2 + v.add * (IT[id].wt === 'staff' ? 5 : 1) : v.ac;
 const kin = id => KEYS.filter(q => q !== id && IT[q].k === IT[id].k && IT[q].wt === IT[id].wt && LV[q] > 0);
 
+// the same hero against one monster (ownmob.js): seconds matter here. en: [on the weapon, on every other piece]. Plain blows alone; the mage's fireball and the druid's thorn lance are theirs
+//   dps: damage a second · taken: damage a second from the monster · hp
+const HB = {}, kitOf = (c, lv) => HB[c + lv] || (HB[c + lv] = ['wpn', ...SLOT].map(k => usual(c, k, lv)).filter(Boolean)), CK = { k: 'knight', r: 'archer', d: 'druid', m: 'mage' }, clamp = p => Math.max(0.05, Math.min(0.95, p)), ST1 = { k: { dex: 12, wis: 11 }, r: { dex: 18, wis: 11 }, d: { dex: 12, wis: 18 }, m: { dex: 10, wis: 16 } };   /* a new hero's own; what the class lives by is 18 */
+function might(c, lv, en, foe, mrEv) { const s = { ac: 0, hit: 0, dmg: 0, crit: 5, dr: 0, ev: 0, mr: 0, sp: 0, hp: 0, fire: 0 }, st = { str: 0, dex: 0, con: 0, int: 0, wis: 0 }, cnt = {}; let w = null; const of = key => this_own ? this_own.cur('item', key) : B[key], put = v => { for (const k in st) st[k] += (v[k] || 0) + (v.all || 0); s.hit += v.ohit || 0; s.ac += v.oac || 0; for (const k of ['dmg', 'crit', 'dr', 'ev', 'mr', 'sp', 'hp', 'fire']) s[k] += v[k] || 0; };
+  for (const id of kitOf(c, lv)) { const v = of(id); put(v); if (IT[id].k === 'wpn') w = v; else if (v.ac) { s.ac += v.ac + en[1]; s.mr += (v.mrE || 0) * en[1]; } const S = IT[id].set; if (S) cnt[S] = (cnt[S] || 0) + 1; } for (const S in cnt) { const v = of('set:' + S); if (cnt[S] >= v.n) put(v); } if (c === 'd') st.wis += st.int;
+  const S1 = ST1[c], main = Math.min(40, 18 + st[CMAIN[c]]), sb = Math.max(0, Math.floor((main - 8) / 3)), cr = Math.min(1, s.crit / 100), fast = 1 + 0.05 * Math.min(7, Math.floor(lv / 10)); let dps;
+  if (c === 'k' || c === 'r') { const lo = w ? w.lo : 1, hi = w ? w.hi : 2, H = lv + sb + (w ? w.hit + en[0] : 0) + s.hit, add = sb + (w ? w.add + en[0] : 0) + s.dmg + Math.floor(lv / 7); let n = 1; for (let d = 2; d <= 19; d++) if (d + H - 10 > 10 - foe.ac) n++; dps = n / 20 * ((1 - cr) * ((lo + hi) / 2 + add) + cr * 1.5 * (hi + add)) / ((c === 'k' ? 1.05 : 1.3 / 1.6) / fast); }
+  else { const sp = Math.max(0, Math.floor((main - 18) / 2)) + (w ? w.add + en[0] : 0) + s.sp, base = c === 'm' ? 2 + lv / 8 : 4 + lv / 25, mul = (1 + sp / 10) * (1 + (c === 'm' ? s.fire : 0) / 100); dps = clamp(0.92 + (lv - foe.lv) * 0.02 - foe.mr * 0.006) * mul * ((1 - cr) * (7 + base) + cr * 1.5 * (12 + base)) / ((c === 'm' ? 1.5 : 2) / fast + 0.1); }
+  const ac = 10 - s.ac - Math.floor((st.dex + S1.dex >= 15 ? lv / 6 : st.dex + S1.dex >= 12 ? lv / 7 : lv / 8)), H = foe.lv + Math.round(foe.hitB / 4) - s.ev; let n = 0, p, v = (foe.lo + foe.hi) / 2; if (foe.magic) { p = clamp(0.9 + (foe.lv - lv) * 0.02 - mrEv(s.mr + Math.max(0, S1.wis + st.wis - 10))); v *= 0.75; }
+  else { if (ac >= 0) { for (let d = 2; d <= 19; d++) if (d + H - 1 > 10 - ac) n++; } else { for (let d = 2; d <= 19; d++) n += Math.max(0, Math.min(-ac, d + H - 12)) / -ac; v -= Math.floor(-ac / 4) / 2; } p = (n + 1) / 20; }
+  return { dps, taken: foe.ani ? 0 : p * Math.max(1, v - s.dr) / foe.cd, hp: ((GD.HPL || {})[CK[c]] || [])[lv] + s.hp }; }
+let this_own = null;   /* the numbers of the gear as they are now */
+
 class OwnItem {
   constructor({ db } = {}) { this.name = '아이템 능력치'; this.db = db || null; this.map = new Map(); }
   has(key) { return isKey.has(key) || !!setOf(key); }
@@ -69,7 +82,7 @@ class OwnItem {
   first(key, v) { const D = B[key], L = []; if (v.lo !== D.lo || v.hi !== D.hi) L.push(`공격력 ${D.lo}~${D.hi}`); for (const k of fields(key).concat(OK)) if (k !== 'lo' && k !== 'hi' && (v[k] || 0) !== (D[k] || 0)) L.push(`${label(key, k)} ${num(D[k] || 0)}${unit(k)}`); if (v.who !== D.who) L.push('직업 ' + whoN(D.who)); return L.join(', ') || '지금과 같아요'; }
   say(key, v) { return `${nameOf(key)}: ${this.val(key, v)}`; }
   // into the game's own tables, always from the first values. ITX: how much more the best gear gives than as shipped
-  apply(map) { this.map = map; const X = { ac: 0, ev: 0, dr: 0, mr: 0, dmg: 0, sp: 0, mv: 0, hp: 0, mp: 0, mpr: 0 }, top = {}; const of = key => map.get(key) || B[key];
+  apply(map) { this.map = map; this_own = this.own; const X = { ac: 0, ev: 0, dr: 0, mr: 0, dmg: 0, sp: 0, mv: 0, hp: 0, mp: 0, mpr: 0 }, top = {}; const of = key => map.get(key) || B[key];
     const parts = (v, w) => ({ ac: (v.ac || 0) + (v.oac || 0) + ((v.dex || 0) + (v.all || 0)) / 3, ev: v.ev || 0, dr: v.dr || 0, mr: (v.mr || 0) + 10 * (v.mrE || 0) + 2 * ((v.wis || 0) + (v.all || 0)), mv: v.mv || 0, hp: v.hp || 0, mp: v.mp || 0, mpr: v.mpr || 0, dmg: (w ? v.hi + v.add : 0) + (v.dmg || 0) + ((v.str || 0) + (v.dex || 0) + (v.all || 0)) / 3 + (v.prP ? v.prV : 0), sp: (w ? v.add : 0) + (v.sp || 0) + ((v.int || 0) + (v.wis || 0) + (v.all || 0)) / 2 + (v.fire || 0) / 10 });
     for (const key in B) { const id = setOf(key) ? null : key, v = of(key), slot = id ? IT[id].k : key, a = parts(B[key], id && IT[id].k === 'wpn'), b = parts(v, id && IT[id].k === 'wpn'), t = top[slot] = top[slot] || { n: slot === 'ring' ? 2 : 1, a: {}, b: {} }; for (const k in a) { t.a[k] = Math.max(t.a[k] || 0, a[k]); t.b[k] = Math.max(t.b[k] || 0, b[k]); }
       const o = {}; for (const k of OPK) if (v[k]) o[k] = v[k]; if (!id) { const S = GD.SETS[setOf(key)]; S.n = v.n; S.o = Object.assign({}, S0[setOf(key)].o); for (const k of OK) if (v[k]) S.o[raw(k)] = v[k]; else delete S.o[raw(k)]; continue; }
@@ -79,4 +92,4 @@ class OwnItem {
   view() { const it = {}; for (const key in B) { const s = setOf(key), v = this.own.cur('item', key); it[key] = s ? { n: nameOf(key), k: 'set', lv: LVOF(key), v, d: B[key], pcs: PCS[s] } : { n: IT[key].n, k: IT[key].k, wt: IT[key].wt || '', lv: LV[key] || 0, set: IT[key].set || '', v, d: B[key] }; it[key].f = fields(key); if (!s && GR[key].o.pr) it[key].pr = PRN[GR[key].o.pr[1]] || '값'; const L = {}; for (const k of fields(key).concat(OK)) { const a = lim(key, k); if (k === 'n' || k === 'prV' || a[1] !== (F[k] || O[k])[2]) L[k] = a; } it[key].lim = L; if (typeof (s ? S0[s].o : GR[key].o).t === 'string') it[key].t = (s ? S0[s].o : GR[key].o).t; }
     return { rev: this.own.rev, F, O, CN, items: it }; }
 }
-module.exports = { OwnItem, B, effect, KEYS };
+module.exports = { OwnItem, B, effect, KEYS, might, kitOf };

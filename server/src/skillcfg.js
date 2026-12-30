@@ -50,11 +50,14 @@ class SkillCfg {
   cur(o) { const c = this.m[o.key]; return c ? { grade: c.grade, base: c.base, shop: c.shop, price: c.price } : Object.assign({}, o.def); }
   srcOf(v) { return v.base ? 'base' : v.shop ? 'shop' : 'drop'; }
   // the settings into the game's own tables (what the shop sells, what levelling teaches), and the automatic drop places
-  apply() { this.auto = Object.create(null); this.v = Object.create(null);
+  apply() { this.v = Object.create(null);
     for (const o of ALL) { const v = this.cur(o), src = this.srcOf(v); this.v[o.key] = v; o.s.src = src; const it = o.bk && IT[o.bk];
       if (it) { it.pr = src === 'shop' ? v.price : 0; it.sv = svOf(src, o.lv, v.price); }
-      if (o.bk && src === 'drop' && !PLACE[o.bk]) for (const t in MT) { const T = MT[t], b = (T.boss ? GBOSS : GBAND)[v.grade]; if (T.lv >= b[0] && T.lv <= b[1] && (T.boss ? BOSSDROP[t] || DROP[t] : DROP[t] || DROP[T.drop])) (this.auto[t] = this.auto[t] || []).push([o.bk, T.boss ? GRADES[v.grade].boss : GRADES[v.grade].mob]); } }
-  }
+    } this.autos(); }
+  // the automatic places, by the monsters' levels as they are now
+  autos() { this.auto = Object.create(null); for (const t in MT) for (const o of this.autoAt(t, MT[t].lv)) (this.auto[t] = this.auto[t] || []).push([o.bk, MT[t].boss ? GRADES[this.v[o.key].grade].boss : GRADES[this.v[o.key].grade].mob]); }
+  autoAt(t, lv) { const T = MT[t]; return !(T.boss ? BOSSDROP[t] || DROP[t] : DROP[t] || DROP[T.drop]) ? [] : ALL.filter(o => { if (!o.bk || PLACE[o.bk]) return false; const v = this.v[o.key], b = (T.boss ? GBOSS : GBAND)[v.grade]; return this.srcOf(v) === 'drop' && lv >= b[0] && lv <= b[1]; }); }
+  booksAt(t, lv) { return this.autoAt(t, lv).map(o => o.n); }
   // ---- used by the drop rolls
   // the chance of a book line of a drop table (0: this book does not drop any more)
   chance(bk, boss) { const o = BYBK[bk]; if (!o) return -1; const v = this.v[o.key]; if (v.base) return 0; const g = GRADES[v.grade]; return boss ? g.boss : g.mob; }

@@ -32,7 +32,7 @@ class Ops {
       if (k.s) { if (!bucket(sv, 'sc', 2, 20, 1, now)) { out.push({ no: 'rate' }); continue; } out.push({ exp: 0 }); continue; }   /* a scarecrow is there to be struck, and gives nothing */
       // stage 3: the monster lived on the server, which handed the top damage dealer a ticket for it; the ticket says what died where
       let tk = null; if (this.tickets) { tk = this.tickets.take(ctx.cid, k.tk); if (!tk) { out.push({ no: 'ticket' }); continue; } k.t = tk.t; k.e = tk.e; k.lv = 0; }
-      const T = MT[k.t]; if (!T || T.name == null || /^pet/.test(k.t)) { out.push({ no: 'type' }); continue; }
+      const T = tk && tk.T || MT[k.t]; if (!T || T.name == null || /^pet/.test(k.t)) { out.push({ no: 'type' }); continue; }
       if (tk) { if (!bucket(sv, 'kn', 10, 80, tk.n > 1 ? 1 / tk.n : 1, now)) { out.push({ no: 'rate' }); continue; } x = tk.x; z = tk.z; }
       else {
         if (ctx.pos && Math.hypot(ctx.pos[0] - x, ctx.pos[1] - z) > 60) { out.push({ no: 'far' }); continue; }
@@ -41,7 +41,7 @@ class Ops {
       }
       if (!tk && (E.GD.RAID || {})[k.t]) { out.push({ no: 'boss' }); continue; }   /* a boss is a fight for many, kept by the server's own count: there is no claiming one */
       if (T.boss && !tk) { const bk = ctx.srv + ':' + k.t; const B = this.bossStore; if ((this.boss.get(bk) || (B ? B.get('ops:' + ctx.srv, k.t) : 0) || 0) >= bossAt(k.t, now)) { out.push({ no: 'boss' }); continue; } this.boss.set(bk, now); if (B) B.set('ops:' + ctx.srv, k.t, now); }   // 한 번의 출몰에 한 번만: 잡은 뒤로 다음 출몰 시각이 지나야 한다
-      const mlv = Math.max(T.lv - 3, Math.min(T.lv + 3, int(k.lv) || T.lv)), elite = !!k.e && !T.boss && !T.ani && (tk || bucket(sv, 'el', 0.02, 3, 1, now)), rw = elite ? 1.5 : 1, m = { type: k.t, elite, lv: T.lv, x, z };
+      const mlv = Math.max(T.lv - 3, Math.min(T.lv + 3, int(k.lv) || T.lv)), elite = !!k.e && !T.boss && !T.ani && (tk || bucket(sv, 'el', 0.02, 3, 1, now)), rw = elite ? 1.5 : 1, m = { type: k.t, T, elite, lv: T.lv, x, z };
       const part = tk && tk.sh > 0 ? tk.sh : 1; if (!T.ani) sv.al = PVP.afterHunt(sv.al, T, this.pvp, part);   /* 성향: every monster killed is a step toward 라우풀 (pvp.js) */
       const g = E.gainExp(d, Math.max(1, Math.round(num(T.exp) * rw * (T.tank || 1) * E.expMul(d.lv, mlv) * E.cbm(d, 'xp', now, ctx.glv) * part)), a.pets); up += g.up;
       if (tk && tk.ps) { out.push({ exp: g.v, sh: g.sh, ps: 1, drops: [] }); continue; }   /* a party member's part of a kill someone else of the party earned: EXP alone. The kill itself (counts, spoils, guild) is that one's */
