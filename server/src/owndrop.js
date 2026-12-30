@@ -9,7 +9,7 @@ const { BOSS_HR } = require('./bosstime'), MAXONE = 10000000, OFTEN = 100, DAY =
 const baseOf = t => BOSSDROP[t] || (DROP[t] || DROP[(MT[t] || {}).drop] || DROP.w01 || [0, 0, []])[2];
 // what can be set: every monster that is fought. Not the animals (materials alone), not what is called or put up
 const MOBS = Object.keys(MT).filter(t => MT[t].name && !MT[t].ani && !/^(pet|f_)|^scare/.test(t));
-const TEST = new Set(['bl_test', 'sw_thunder']);   /* for trying things out, never handed out (tools/drops/build.py TEST) */
+const TEST = new Set(['bl_test', 'sw_thunder', ...(GD.HOLD || [])]);   /* for trying things out, never handed out (tools/drops/build.py TEST), and what is kept back for now (index.html HOLD) */
 const isBook = id => Object.prototype.hasOwnProperty.call(IT, id) && /^bk_/.test(id) && IT[id].use === 'learn';
 const isMob = new Set(MOBS), poolOk = id => id[0] === '@' && Array.isArray(DPOOL[id.slice(1)]) && GEARK(id), gearOk = id => id[0] === '@' ? poolOk(id) : Object.prototype.hasOwnProperty.call(IT, id) && !TEST.has(id) && (!!GEARK(id) || isBook(id));
 const split = key => { const i = key.indexOf('|'); return [key.slice(0, i), key.slice(i + 1)]; };
