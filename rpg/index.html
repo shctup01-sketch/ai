@@ -2278,7 +2278,8 @@ function useItem(id) { if (id === 'pixie' || id === 'pixie1') return pxUse(); co
   else return; save(); }
 // ---- 착용: 양손 무기와 방패는 함께 못 든다, 반지는 2칸
 // what is worn is part of the HP the server counts: the save goes up at once instead of a few seconds later (several changes in a row: once)
-let gearT = 0; function gearUp() { if (!ONL || !SVM.on || gearT) return; gearT = setTimeout(() => { gearT = 0; const cid = S.cid; if (!cid) return; saveFlush(); ONL.push(cid); }, 600); }
+/* not while a request is under way: the server would take this one for older than its answer and put the former gear back */
+let gearT = 0; function gearUp(ms) { if (!ONL || !SVM.on || gearT) return; gearT = setTimeout(() => { gearT = 0; const cid = S.cid; if (!cid) return; if (SV.n > 0) return gearUp(100); saveFlush(); ONL.push(cid); }, ms || 600); }
 function gearCh(vis) { ST = stats(); P.hp = Math.min(P.hp, ST.maxHp); P.mp = Math.min(P.mp, ST.maxMp); wUpd(); save(); gearUp(); if (vis) heroComp(); }
 function equip(i) { const b = S.bag[i], it = b && IT[b.id]; if (!it || it.st || P.dead) return; if (!canWear(it)) { toast(it.k === 'wpn' && CID === 'knight' ? '기사는 한손검만 들 수 있습니다' : it.k === 'wpn' ? `${CC.name}은(는) 다룰 수 없는 무기입니다` : `${clsTxt(it)} 장비입니다`); return; } if (wearLv(it)) { toast(`Lv${it.lv}부터 착용할 수 있습니다`); return; }
   let s = it.k; if (s === 'ring') s = !eqOf('ring1') ? 'ring1' : !eqOf('ring2') ? 'ring2' : 'ring1';
@@ -3058,7 +3059,7 @@ const aspd = () => { let a = 1 + ST.as + (NOATK() ? 0 : lvFast(S.lv)) + (P.sb &&
 const mspd = () => { let a = (P.sb && P.sb.m_haste > 0 ? 0.3 : 0) + (P.sb && P.sb.a_wind > 0 ? 0.2 : 0); for (const k in BP) if (S.bf[k] > 0) a += BP[k].mv; return (1 + a + ST.mv / 100) * (dbOn('slow') ? 0.7 : 1); };   // 용기 + 신속: 이동 속도도 공격 속도처럼 더해진다
 /* 직업 전용 물약: 사냥꾼의 물약은 레인저만 마신다 (드루이드는 마실 수 없다) */
 const bpOk = k => { const b = BP[k]; return !!b && (!b.cls || b.cls === CID) && !(k === 'h' && S.job === 'd'); };
-function drink(k) { const b = BP[k]; if (!bpOk(k)) { toast(k === 'h' && CID === 'archer' ? `드루이드는 ${IT.ph.n}을(를) 마실 수 없습니다` : `${CLS[b.cls].name} 전용 물약입니다`); return false; } if (S.bp[k] <= 0) return false; if (NET) return netUse(BP2INV[k]); S.bp[k]--; wUpd(); S.bf[k] = b.dur; log(`${b.name}을 마셨습니다. (${b.dur / 60}분)`); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7 }); save(); return true; }
+function drink(k) { const b = BP[k]; if (!bpOk(k)) { toast(k === 'h' && CID === 'archer' ? `드루이드는 ${IT.ph.n}을(를) 마실 수 없습니다` : `${CLS[b.cls].name} 전용 물약입니다`); return false; } if (S.bp[k] <= 0) return false; if (NET) return netUse(BP2INV[k]); S.bp[k]--; wUpd(); S.bf[k] = b.dur; log(`${b.name}을(를) 마셨습니다. (${b.dur / 60}분)`); addFx({ t: 'heal', x: P.x, z: P.z, life: 0.7 }); save(); return true; }
 // ================= 클래스별 스킬 (설계서: 클래스별 스킬 표 + 추가 스킬) =================
 // 직업마다 Lv1 스킬은 기본으로 알고, 나머지는 몬스터가 떨어뜨리는 책(기사 기술서 · 레인저·드루이드 비급서 · 마법사 마법서)을 읽어 배운다.
 // 기사는 MP를 채울 스킬이 없다: 쓰는 MP를 손으로 낮게 정했다 (mpx)
@@ -3193,7 +3194,7 @@ function ownMobs(v, nm) { const F = OWN.m0 || (OWN.m0 = {}); for (const m of mob
   for (const m of mobs) if (m.kind === 'wolf' && MT[m.type]) m.name = (/^정예 /.test(m.name || '') ? '정예 ' : '') + MT[m.type].name; }
 /* a written sentence with the first names of monsters in it, with their names of now (whole words alone: a place or a thing called after one keeps its own) */
 function ntm(s) { if (!s || !Object.keys(OWN.mname).length) return s; const M = new Map(); for (const k in MT) if (MT[k].n0) M.set(MT[k].n0, MT[k].name); const L = [...M.keys()].filter(n => s.includes(n)).sort((a, b) => b.length - a.length); if (!L.length) return s;
-  return s.replace(new RegExp('(?<![가-힣])(' + L.map(n => n.replace(/[^가-힣A-Za-z0-9 ]/g, '\\$&')).join('|') + ')(들(?:이|을|은|의)?|부터|까지|때문|의|에|도|만)?(을|를|이|가|은|는|과|와|으로|로)?(?![가-힣])', 'g'), (m, n, e, p) => M.get(n) + (e || '') + (p ? e ? p : josa(M.get(n), p) : '')); }
+  return s.replace(new RegExp('(^|[^가-힣])(' + L.map(n => n.replace(/[^가-힣A-Za-z0-9 ]/g, '\\$&')).join('|') + ')(들(?:이|을|은|의)?|부터|까지|때문|의|에|도|만)?(을|를|이|가|은|는|과|와|으로|로)?(?![가-힣])', 'g'), (m, b, n, e, p) => b + M.get(n) + (e || '') + (p ? e ? p : josa(M.get(n), p) : '')); }
 /* what is worn and may no longer be goes to the bag, a full one too */
 function ownWear(say) { if (NET || !WOK) return; const off = [], sh = S.eq.wpn; for (const k of SLOTS) { const e = eqOf(k); if (e && (!canWear(IT[e.id]) || wearLv(IT[e.id]))) { delete S.eq[k]; S.bag.push(e); off.push(iname(e)); } }
   ST = stats(); P.hp = Math.min(P.hp, ST.maxHp); P.mp = Math.min(P.mp, ST.maxMp); wUpd(); gearUp(); if (off.length) { log(`장비의 착용 조건이 바뀌어 가방으로 옮겼습니다: ${off.join(', ')}`); toast('장비의 착용 조건이 바뀌어 가방으로 옮겼습니다'); save(); if (S.eq.wpn !== sh || !S.eq.shield) heroComp(); } else if (say) toast('장비의 능력치가 바뀌었습니다'); }
@@ -7723,7 +7724,7 @@ btn('qUp', () => qPage(-1)); btn('qDn', () => qPage(1));
 btn('bPg', () => { const a = document.querySelector('.act'), on = a.classList.toggle('pg2'); $('bPg').querySelector('b').textContent = on ? 2 : 1; });
 /* ---- auto battle settings (S.au, kept with the character; AU0 holds what auto battle does when nothing was chosen). The window: auHtml, opened from the settings window or by a right click / long press on the auto battle button */
 const AU0 = { hp: 40, bp: 1, out: 'home', flee: 0, mp: 0, tg: 'near', boss: 0, rng: 0, pg: 1, pp: 0, pm: 0, pe: 0, pb: 0, full: 'stop', pvp: 'home', sum: 0 };
-const au = k => S.au && S.au[k] != null ? S.au[k] : AU0[k];
+const au = k => { const v = S.au && S.au[k] != null ? S.au[k] : AU0[k]; return k === 'rng' && v === 20 ? 30 : v; };   /* 20 m (up to version 391) lies all within one screen, where nothing is born again: it is 30 m now */
 function auStop(msg) { if (!P.auto) return; if (msg) { log(msg); toast(msg.replace(/\.$/, '')); } autoBtn(); P.target = null; P.goal = null; P.path = null; }
 function auHome(msg) { auStop(msg); useItem('tp_home'); }
 /* a monster auto battle leaves alone: an 우두머리 unless chosen (one already fighting the hero is still answered), and anything outside the chosen range from where the hunt began */
@@ -7750,7 +7751,7 @@ function auHtml() { const seg = (k, L) => `<div class="detl">${L.map(([v, t]) =>
   ${row('체력 물약이 다 떨어지면', 'out', [['home', '귀환 후 정지'], ['stop', '그 자리에서 정지'], ['go', '계속 사냥']], jo(`귀환은 ${IT.tp_home.n}이(가) 있어야 합니다. 없으면 그 자리에서 멈춥니다.`))}
   <h5 class="auh">위험할 때</h5>${row('체력이 이만큼 아래면 귀환', 'flee', pc([0, 10, 20, 30]), jo(`${IT.tp_home.n}을(를) 읽고 자동 사냥을 멈춥니다.`))}${row('다른 모험가에게 공격받으면', 'pvp', [['home', '귀환'], ['stop', '정지'], ['go', '계속 사냥']], '자동 사냥은 다른 모험가를 공격 대상으로 잡지 않습니다.')}
   <h5 class="auh">스킬 · 물약 재사용</h5><div class="toggle det"><span>재사용 (알아서 다시 쓰기)</span><div class="detl">${sk.length ? sk.map(e => `<button class="detc${S.ar[e] ? ' on' : ''}" data-a="auar_${e}"><i></i>${esc(qName(e))}</button>`).join('') : '<small>단축 칸에 스킬이나 물약을 올리면 여기서 고를 수 있습니다.</small>'}</div><small>단축 칸 모서리의 재사용 표시와 같은 설정입니다. 자동 사냥이 아니어도 동작합니다: 버프는 끝나면 다시 쓰고, 공격 스킬은 대상이 닿는 거리에 있으면(마을 밖) 쓰고, 체력 물약은 위에서 정한 체력 아래에서 마십니다.</small></div>${row('MP가 이만큼 남았을 때만 스킬 사용', 'mp', [[0, '항상'], [20, '20% 이상'], [40, '40% 이상'], [60, '60% 이상']])}${dru ? row('소환수가 쓰러지면 다시 부르기', 'sum', yn) : ''}
-  <h5 class="auh">사냥 대상</h5>${row('먼저 노릴 몬스터', 'tg', [['near', '가까운 몬스터'], ['aggro', '나를 쫓는 몬스터']])}${row('우두머리(보스) 공격', 'boss', [[0, '안 함'], [1, '함']], '「안 함」이어도 나를 쫓아오는 우두머리에게는 맞서 싸웁니다.')}${row('사냥 범위 (시작한 자리에서)', 'rng', [[0, '제한 없음'], [20, '20m'], [40, '40m']])}
+  <h5 class="auh">사냥 대상</h5>${row('먼저 노릴 몬스터', 'tg', [['near', '가까운 몬스터'], ['aggro', '나를 쫓는 몬스터']])}${row('우두머리(보스) 공격', 'boss', [[0, '안 함'], [1, '함']], '「안 함」이어도 나를 쫓아오는 우두머리에게는 맞서 싸웁니다.')}${row('사냥 범위 (시작한 자리에서)', 'rng', [[0, '제한 없음'], [30, '30m'], [40, '40m']])}
   <h5 class="auh">줍기</h5><div class="toggle det"><span>자동으로 주울 것</span><div class="detl">${[['pg', '루엔'], ['pp', '물약 · 주문서'], ['pm', '재료'], ['pe', '장비'], ['pb', '스킬북']].map(([k, t]) => `<button class="detc${au(k) ? ' on' : ''}" data-a="au_${k}_${au(k) ? 0 : 1}"><i></i>${t}</button>`).join('')}</div><small>싸움이 끝난 뒤 9m 안에 떨어진 것을 줍습니다.</small></div>${row('가방이 가득 차면', 'full', [['stop', '정지'], ['home', '귀환'], ['go', '줍지 않고 계속']])}
   <div class="row" style="margin-top:10px"><button class="btn" data-a="au_reset">처음 값으로</button><button class="btn" data-a="close">닫기</button></div>`; }
 function auAct(k) { S.au = S.au && typeof S.au === 'object' ? S.au : {}; if (k === 'au_reset') S.au = {}; else if (k.startsWith('auar_')) { const e = k.slice(5); if (arOk(e)) { if (S.ar[e]) delete S.ar[e]; else S.ar[e] = 1; qPaint(); } } else { const m = /^au_([a-z]+)_(.+)$/.exec(k); if (!m || !(m[1] in AU0)) return; const v = /^\d+$/.test(m[2]) ? +m[2] : m[2]; if (typeof v !== typeof AU0[m[1]]) return; S.au[m[1]] = v; } P.sumW = null; SND.ui('click'); save(); openDlg('auto'); }
@@ -8025,7 +8026,7 @@ function netEvent(ev) {
       break; }
     case 'l': { const s = ev[1] === me ? P : E.get(ev[1]); if (s) addFx({ t: 'lvup', x: s.x, z: s.z, life: 1.4 }); if (ev[1] === me) { log(`레벨이 올랐습니다! (Lv. ${ev[2]})`); toast('LEVEL UP!'); } else if (s) s.lv = ev[2]; break; }
     case 'hl': { const s = ev[1] === me ? P : E.get(ev[1]); if (!s) break; addFx({ t: 'heal', x: s.x, z: s.z, life: 0.7 }); if (s === P) addNum(P, ev[2], 'heal'); break; }
-    case 'bf': { const s = ev[1] === me ? P : E.get(ev[1]); if (!s) break; addFx({ t: 'heal', x: s.x, z: s.z, life: 0.7 }); if (s === P) { const it = ON.R && ON.R.items[ev[2]]; log(`${ITEM_KO[ev[2]] || ev[2]}을 마셨습니다.${it ? ` (${it.dur / 60}분)` : ''}`); } break; }
+    case 'bf': { const s = ev[1] === me ? P : E.get(ev[1]); if (!s) break; addFx({ t: 'heal', x: s.x, z: s.z, life: 0.7 }); if (s === P) { const it = ON.R && ON.R.items[ev[2]]; log(`${ITEM_KO[ev[2]] || ev[2]}을(를) 마셨습니다.${it ? ` (${it.dur / 60}분)` : ''}`); } break; }
     case 'sp': toast(ntm('잿빛 송곳니 출현')); log(ntm('초원 깊은 곳에서 잿빛 송곳니의 울음소리가 들립니다.')); break;
     case 'gold': log(`루엔을 획득했습니다. (+${fmt(ev[1])})`); break;
     case 'exp': log(`경험치를 획득했습니다. (${ev[1]})`); break;
