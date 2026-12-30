@@ -3393,7 +3393,7 @@ function mobWalkMs(m, v) { const J = mobJ(m), run = mobRun(m, v), k = mobMoveKA(
 // in a crowd (more than 10 monsters drawn last frame) the sheets are filtered with 'medium' (mipmapped bilinear) instead of 'high' (bicubic):
 // at sprite size the two look the same, and the bicubic filter per pixel was what made a big pack slow on phones
 let MOBN = 0, mobN0 = 0;
-const HITF = ['color-dodge', '#726a60'];   /* how a struck body lights up (drawMob) */
+const HITF = ['soft-light', '#c8c0b4'];   /* how a struck body lights up (drawMob): its shadows and mid tones come up, what is light already stays under white */
 function drawMob(m, a) { mobN0++; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = MOBN > 10 ? 'medium' : 'high'; const ln = leanOn(m), r = drawMob0(m, a); if (ln) g.restore(); g.imageSmoothingEnabled = false; return r; }
 function drawMob0(m, a) { const T = MT[m.type] || MT.grey, J = MOB[T.spr]; if (!J) return sprRect(m.x, m.z, HS); const s = HS * (J.scale || 1) * (T.dsc || 1) * (J.cell || 192) / 192, D = CELL * s, AYm = CELL * (0.5 + 0.25 / ((J.scale || 1) * (J.cell || 192) / 192)), X = Math.round((sx(m.x) - AX * s) * K) / K, Y = Math.round((sy(m.z) - AYm * s) * K) / K, R = [X, X + D, Y, Y + D];
   // AYm: the renderer aims at 0.92 m whatever the zoom, so in a sheet zoomed out rk times the ground point sits at 0.5 + 0.25 / rk of the cell, not 0.75 (every large monster used to be drawn 48 x (rk - 1) px above its spot; the dragon, rk 2.7, would float 1.5 m up)
@@ -9179,9 +9179,9 @@ pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'
   MAP = map; PPM = map.PPM; SP = Math.sin(map.PITCH); CP = Math.cos(map.PITCH); X0 = map.X0; TOP = map.TOP; COL = map.col; RIVER = map.river; RW = map.rw; BR = Object.assign({}, map.bridge, { c: Math.cos(map.bridgeYaw), s: Math.sin(map.bridgeYaw) });
   if (WJ[0] && WJ[1]) { wInit(WJ[0], WJ[1]);   // the wide world; where its roads leave the old town, the old grid lets them through
     if (OLDT) for (const pl of WORLD.old.cut) for (let i = 0; i + 1 < pl.length; i++) { const [ax, az] = pl[i], [bx, bz] = pl[i + 1], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.2); for (let q = 0; q <= n; q++) { const x = ax + (bx - ax) * q / n, z = az + (bz - az) * q / n; if (!inOld(x, z, -2)) continue; const ci = Math.floor((x - GM.Xmin) / GM.CELLM), cj = Math.floor((z - GM.Zmin) / GM.CELLM), R = 12; for (let dj = -R; dj <= R; dj++) for (let di = -R; di <= R; di++) if (di * di + dj * dj <= R * R && ci + di >= 0 && cj + dj >= 0 && ci + di < GM.GW && cj + dj < GM.GH) GRID[(cj + dj) * GM.GW + ci + di] = 0; } } }
-  // white flash copies for hit feedback
-  const white = im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(255,250,235,.85)'; x.fillRect(0, 0, c.width, c.height); return c; };
-  IMG.npcW = white(IMG.npc);
+  // the older scarecrow as it is struck: its own colours brightened, as on any other body (HITF)
+  const lit = im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = HITF[0]; x.fillStyle = HITF[1]; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0); return c; };
+  IMG.npcW = lit(IMG.npc);
   $('portImg').src = AV(CHR.port);
   buildStatic(); setup();
   /* the character comes back where it was when the game was last closed (kept with the save: every few seconds, and when the page is hidden or closed) */
