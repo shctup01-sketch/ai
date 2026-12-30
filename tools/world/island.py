@@ -39,7 +39,7 @@ def check(J, WJ):
     if bad: sys.exit('\n'.join(bad))
 
 
-OLD = set('rat hare young snake stray boar golem crow gob sheep fox ram crab gull turtle wpig gspider h_thief h_straw h_kelp h_spider h_wreck h_barnacle h_lizard h_bandit h_grunt h_toad h_golem'.split())      # those of old Harben: the page's own table has them, world.json does not
+OLD = set('rat hare young snake stray boar golem crow gob sheep fox ram crab gull turtle wpig gspider h_thief h_straw h_kelp h_spider h_wreck h_barnacle h_lizard h_bandit h_grunt h_toad h_golem h_poacher'.split())      # those of old Harben: the page's own table has them, world.json does not
 
 
 def coast_line(J, D):
