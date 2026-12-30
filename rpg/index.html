@@ -7046,7 +7046,7 @@ function pxFly(e, on, dt, lod, L) { let q = e._px; const t = clock, hs = Math.mi
   if ((q.mt -= dt) <= 0) { const r = R(); q.md = run > 1 ? (r < 0.3 ? 2 : 0) : r < 0.16 ? 1 : r < 0.36 ? 2 : 0; q.mt = q.md === 1 ? 0.5 + R() * 0.9 : q.md === 2 ? 0.35 + R() * 0.35 : 1.3 + R() * 2.4; if (R() < 0.4) q.dr = -q.dr; }   /* round about · hang and look · dart */
   q.a += q.dr * dt * (q.md === 1 ? 0.3 : q.md === 2 ? 4.4 : 2.3 * (1 + 0.5 * pxN(t * 0.9, q.s)));
   const r = (q.md === 1 ? 0.9 : 1.02 + 0.26 * pxN(t * 0.7, q.s + 9)) * (run > 1 ? 0.85 : 1) * hs, gx = e.x + Math.cos(q.a) * r * 1.1 - q.evx * 0.16, gz = e.z + Math.sin(q.a) * r * 0.72 - q.evz * 0.16, dead = e.dead ? 0.55 : 1;
-  const top = tagH(e) - 0.62, gh = on || q.end ? (top + 1.12 + 0.22 * pxN(t * 0.83, q.s + 21) + 0.04 * Math.sin(t * 5.3 + q.s) + Math.max(0, gz - e.z) * SP / CP) * dead : 1.0 * hs,   /* top: the crown of the head. In front of one she flies higher by as much as the slanting view takes off, so that she is over the head there too */ st = q.md === 2 ? 46 : 27;
+  const top = tagH(e) - 0.62, gh = on || q.end ? (Math.max(top + 1.12, tagH(e) + 18 / (SC * PPM * CP)) + 0.22 * pxN(t * 0.83, q.s + 21) + 0.04 * Math.sin(t * 5.3 + q.s) + Math.max(0, gz - e.z) * SP / CP) * dead : 1.0 * hs,   /* top: the crown of the head; clear of the name, too, whose letters keep their size when the view is far away (a phone). In front of one she flies higher by as much as the slanting view takes off, so that she is over the head there too */ st = q.md === 2 ? 46 : 27;
   if (on || q.end) { q.vx += ((gx - q.x) * st - (q.vx - q.evx * 0.9) * 7.6) * dt; q.vz += ((gz - q.z) * st - (q.vz - q.evz * 0.9) * 7.6) * dt; q.vh += ((gh - q.h) * 24 - q.vh * 7) * dt; }
   else { q.vx += ((e.x - q.x) * 60 - q.vx * 11) * dt; q.vz += ((e.z + 0.05 - q.z) * 60 - q.vz * 11) * dt; q.vh += ((gh - q.h) * 60 - q.vh * 11) * dt; }   /* called back: she slips to one's chest */
   q.x += q.vx * dt; q.z += q.vz * dt; q.h = Math.max(0.35, q.h + q.vh * dt);
@@ -7062,7 +7062,8 @@ function pxFly(e, on, dt, lod, L) { let q = e._px; const t = clock, hs = Math.mi
   L.push({ z: q.z, px: q }); }
 /* the streak she leaves: how long it hangs (s), and its picture: along it from just left to gone, across it a thin bright thread in a soft veil. Drawn piece by piece along her way */
 const pxTrL = q => q.lod > 1 || lowFx() && q.e !== P ? 0 : q.lod ? 0.45 : q.e === P ? 1.5 : 0.9;
-function pxTrail(c, q, a) { const T = q.T, l = pxTrL(q), n = T.length; if (!l || !n) return; const W = 0.24 * PPM, k = FG.k; let x1 = sx(q.x), y1 = sy(q.z, q.h), u1 = 0;
+const pxBig = () => Math.max(1, Math.min(1.7, 1 / SC));   /* a view from far away (a phone) shows her light larger, or it would be lost */
+function pxTrail(c, q, a) { const T = q.T, l = pxTrL(q), n = T.length; if (!l || !n) return; const W = 0.24 * PPM * pxBig(), k = FG.k; let x1 = sx(q.x), y1 = sy(q.z, q.h), u1 = 0;
   for (let i = n - 1; i >= 0; i--) { const p = T[i], x0 = sx(p[0]), y0 = sy(p[1], p[2]), u0 = Math.min(1, (clock - p[3]) / l), dx = x0 - x1, dy = y0 - y1, d = Math.hypot(dx, dy); if (d < 0.35 && i) continue; if (d > 1e-3) { const w = W * (1 - 0.72 * (u0 + u1) / 2), ex = dx / d, ey = dy / d, b = Math.min(125, u1 * 126), f = Math.max(1, (u0 - u1) * 126);
       c.globalAlpha = a; c.setTransform(k * ex * d / f, k * ey * d / f, -k * ey * w / 16, k * ex * w / 16, FG.x + k * x1, FG.y + k * y1); c.drawImage(PXB.t, b, 0, f, 32, 0, -16, f * 1.02, 32); }
     x1 = x0; y1 = y0; u1 = u0; } c.setTransform(k, 0, 0, k, FG.x, FG.y); }
@@ -7079,7 +7080,7 @@ function pxDraw(q) { const X = sx(q.x), Y = sy(q.z, q.h), D = 1.36 * PXH * PPM, 
   if (lo < 1 && nl > 0.05) { const r = (e === P ? 3.4 : 2.2) * PPM * pu, Yg = sy(q.z, 0); c.globalAlpha = 0.16 * nl * br; c.drawImage(PXB.h, X - r, Yg - r * SP, 2 * r, 2 * r * SP); }   /* her light on the ground under her */
   pxTrail(c, q, (0.62 + 0.38 * nl) * Math.min(1, q.k * 2) * (0.5 + 0.5 * wk));
   /* the light about her: a wide faint veil, a close one, and she herself too bright to look at */
-  for (const [w, a] of lo === 2 ? [[0.34, 0.7]] : [[1.15, 0.4 + 0.2 * nl], [0.46, 0.85]]) { const r = w * PPM * pu * (0.6 + 0.4 * q.k); c.globalAlpha = a * br; c.drawImage(PXB.h, X - r, Y - r, 2 * r, 2 * r); }
+  for (const [w, a] of lo === 2 ? [[0.34, 0.7]] : [[1.15, 0.4 + 0.2 * nl], [0.46, 0.85]]) { const r = w * PPM * pu * pxBig() * (0.6 + 0.4 * q.k); c.globalAlpha = a * br; c.drawImage(PXB.h, X - r, Y - r, 2 * r, 2 * r); }
   if (q.M.length) for (const m of q.M) { const u = m.t / m.l, a = Math.min(1, u * 8) * (1 - u) * (0.62 + 0.38 * Math.sin(clock * 13 + m.p)), r = 0.05 * m.s * PPM, mx = sx(m.x), my = sy(m.z, m.h); c.globalAlpha = a * (0.55 + 0.45 * nl); c.drawImage(PXB.m, mx - r, my - r, 2 * r, 2 * r); }
   c.globalCompositeOperation = 'source-over';
   if (im && lo < 2 && q.k > 0) { const sm = pxSmall(im), ks = 0.35 + 0.65 * smt(q.k), gl = q.gl > 0.5 ? 1 : 0, ah = Math.abs(q.hd), row = Math.min(8, Math.round(ah / 0.3927)), hq = (q.hd < 0 ? -1 : 1) * row * 0.3927, le = gl ? 0.62 : 0.11, ch = Math.cos(hq), sh = Math.sin(hq), cl = Math.cos(le), sl = Math.sin(le), cr = Math.cos(q.ro), sr = Math.sin(q.ro);
@@ -7090,7 +7091,7 @@ function pxDraw(q) { const X = sx(q.x), Y = sy(q.z, q.h), D = 1.36 * PXH * PPM, 
         c.globalAlpha = q.k * (n > 1 ? 0.62 : 0.86) * (0.55 + 0.45 * wk); c.setTransform(k * a[0] * l, k * a[1] * l, k * d[0] * w, k * d[1] * w, FG.x + k * (X + O[0] - d[0] * W[3] / 2), FG.y + k * (Y + O[1] - d[1] * W[3] / 2)); c.drawImage(sm, 0, 108, 18, 6, 0, 0, 18, 6); } } c.setTransform(FG.k, 0, 0, FG.k, FG.x, FG.y); };
     wings(true); const co = gl ? 3 : [0, 1, 2, 1][Math.floor(clock * 3.3 + q.s) & 3], k = FG.k, m = q.hd < 0 && row > 0 && row < 8 ? -1 : 1, z = D * ks / 12;
     c.globalAlpha = Math.min(1, q.k * 1.5); c.setTransform(k * cr * z * m, k * sr * z * m, -k * sr * z, k * cr * z, FG.x + k * X, FG.y + k * Y); c.drawImage(sm, co * 12, row * 12, 12, 12, -6, -6, 12, 12); c.setTransform(k, 0, 0, k, FG.x, FG.y);
-    wings(false); if (lo) { c.restore(); c.imageSmoothingEnabled = false; return [X - D * 1.5, X + D * 1.5, Y - D * 1.5, Y + D * 1.5]; } c.globalCompositeOperation = 'lighter'; const r = 0.12 * PPM * pu; c.globalAlpha = 0.6 * br; c.drawImage(PXB.m, X - r, Y - r, 2 * r, 2 * r); }
+    wings(false); if (lo) { c.restore(); c.imageSmoothingEnabled = false; return [X - D * 1.5, X + D * 1.5, Y - D * 1.5, Y + D * 1.5]; } c.globalCompositeOperation = 'lighter'; const r = 0.12 * PPM * pu * pxBig(); c.globalAlpha = 0.6 * br; c.drawImage(PXB.m, X - r, Y - r, 2 * r, 2 * r); }
   c.restore(); c.imageSmoothingEnabled = false; return [X - D * 1.5, X + D * 1.5, Y - D * 1.5, Y + D * 1.5]; }
 // the hole one tears into the night: wide and clear round a pixie (its middle leans toward her), else a small dim one round the feet; other players without one just enough to be seen
 function pxLight(lit, e, CR, f) { const q = e._px, k = q ? smt(q.k) * pxWeak(e) * (q.end ? 0.75 + 0.25 * Math.sin(clock * 19) : 1) : 0, me = e === P, b = me ? (CR ? PIXIE.bareC : PIXIE.bare) : 4.5, R0 = b + ((CR ? PIXIE.litC : PIXIE.lit) - b) * k, s0 = me ? PIXIE.bareK : 0.4;
