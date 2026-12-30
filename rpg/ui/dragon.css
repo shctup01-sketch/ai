@@ -4,7 +4,8 @@ html.dg { --acc: #ff7a36; --txt: #f0dcc8; --dm: #b39684; --ink2: rgba(12,8,7,.86
   --s: calc(var(--u, 1) * .7963 * var(--dk, 1)); --t: calc(var(--ut, 1) * .7963 * var(--dk, 1)); }
 html.dg:has(body:not(.pc)) { --s: calc(var(--u, 1) * 1.3333); --t: calc(var(--ut, 1) * 1.3333); }
 @media (max-height: 800px) { html.dg { --dk: 1.12; } }
-html.dg .stroke { text-shadow: 0 1px 2px #000, 0 0 5px #000, 0 0 2px #000; }
+html.dg #gate, html.dg .ovt { --bone: #e6dcc4; --dim: #9c917c; --brass2: #d4b77a; --gold: #d8b468; }
+html.dg .hud .stroke { text-shadow: 0 1px 2px #000, 0 0 5px #000, 0 0 2px #000; }
 html.dg .dgs { display: contents; }
 
 /* ---------- portrait, name, armour, weight, effects ---------- */
