@@ -41,8 +41,9 @@ class OwnMob {
   constructor({ skc, world, stats, now } = {}) { this.name = '몬스터 능력치'; this.skc = skc || null; this.world = world || (() => null); this.stats = stats || null; this.now = now || Date.now; }
   has(k) { return isKey.has(k); }
   def(k) { return Object.assign({}, B[k]); }
-  // a line kept from before: the least 루엔 was written as where the roll begins, an animal had a time to come back. As it would be written now
-  up(k, v, d) { if (!isKey.has(k) || !v || !d) return; if (d.g0 === C0[k] && d.g0 !== B[k].g0) { if (v.g0 === d.g0) v.g0 = B[k].g0; d.g0 = B[k].g0; } if (MT0[k].ani) { delete v.re; delete d.re; } }
+  // a line kept from before: the least 루엔 was written as where the roll begins, an animal had a time to come back. As it would be written now.
+  // Where the owner had changed anything else of its 루엔 the least stays as it was: raised, it could pass the most (and the whole line be dropped), and the monster would give more than it did
+  up(k, v, d) { if (!isKey.has(k) || !v || !d) return; if (d.g0 === C0[k] && d.g0 !== B[k].g0) { if (v.g0 === d.g0 && v.g1 === d.g1 && v.gp === d.gp && GLV(v) === GLV(d)) v.g0 = B[k].g0; d.g0 = B[k].g0; } if (MT0[k].ani) { delete v.re; delete d.re; } }
   norm(k, v, kept) { if (!v || typeof v !== 'object' || Array.isArray(v)) return null; const o = {}, D = B[k];
     for (const f of fields(k)) { let n = v[f] === undefined && kept ? D[f] : v[f]; const [a, b] = lim(k, f), s = F[f][3]; if (typeof n !== 'number' || !(n >= a && n <= b)) return null; if (n !== D[f]) { const q = Math.round(n / s); if (Math.abs(q * s - n) > 1e-6) return null; n = s === 1 ? q : r2(q * s); } o[f] = n; }
     return o.lo > o.hi || o.g0 > o.g1 || o.gp > 0 && !(o.g1 > 0) ? null : o; }
