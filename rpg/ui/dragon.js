@@ -69,9 +69,11 @@ new MutationObserver(party).observe(qb, { childList: true }); new MutationObserv
   const st = () => joy.classList.toggle('rest', !kn.style.transform); new MutationObserver(st).observe(kn, { attributes: true, attributeFilter: ['style'] }); st(); }
 
 // ---- the cells of the dock: each canvas holds as many pixels as the screen shows of it, and is painted again when that number changes (window, 인터페이스 크기, PC or phone)
+// The auto and loot cells show a painted picture on a canvas of their own (dgp)
+const ver = (D.currentScript && D.currentScript.src.split('?')[1]) || ''; for (const [id, f] of [['bAuto', 'skill_auto'], ['bLoot', 'a_c_gold']]) { const b = q('#' + id), c = el('dgp', '', 'canvas'), im = new Image(); c.width = c.height = 1; q('canvas', b).after(c); im.onload = () => { c.pic = im; c.width = c.height = 1; fitSoon(); }; im.src = 'icons/' + f + '.webp?' + ver; }
 let fitN = 0; const cvs = qa('button.rb > canvas', act);
 function fit() { fitN = 0; const W = cvs.map(c => Math.round(c.getBoundingClientRect().width * (devicePixelRatio || 1))); let n = 0; cvs.forEach((c, i) => { const w = W[i]; if (!w || w === c.width) return; c.width = c.height = w; n++; if (c.pic) DGB.pic(c.getContext('2d'), c.pic, w); }); if (n) DGB.paint(); }
-const fitSoon = () => { if (!fitN) fitN = setTimeout(fit, 90); }; addEventListener('resize', fitSoon); new MutationObserver(fitSoon).observe(root, { attributes: true, attributeFilter: ['style'] }); new MutationObserver(fitSoon).observe(B, { attributes: true, attributeFilter: ['class'] }); fitSoon();
+const fitSoon = () => { if (!fitN) fitN = setTimeout(fit, 90); }; addEventListener('resize', fitSoon); new MutationObserver(fitSoon).observe(root, { attributes: true, attributeFilter: ['style'] }); new MutationObserver(fitSoon).observe(B, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(fit).observe(q('#bLoot'), { attributes: true, attributeFilter: ['class'] }); fitSoon();
 
 place(); party(); window.DGU = { place, dlg, fill: () => FL.forEach(o => fill(o, 1)) };
 })();
