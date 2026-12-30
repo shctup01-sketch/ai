@@ -26,3 +26,4 @@ test('a tint or a size does not make it another monster; the same name in two pl
   assert.deepEqual(twice(['a', 'c', 'd'], k => T[k]), []); assert.equal(twice(['a', 'b'], k => T[k]).length, 1);
   assert.equal(twice([...placed(W), 'w25', 'w12'], of).length, 1); assert.equal(twice([...placed(W), 'golem'], of).length, 1); assert.equal(twice([...placed(W), 'wpig', 'fboar'], of).length, 1);
 });
+test('a monster walks at the pace of its own name on the server, as on the page', () => { const { ev } = require('./page').page(), P = JSON.parse(ev('JSON.stringify(Object.fromEntries(Object.keys(MT).filter(k => MT[k].name && !/^pet/.test(k)).map(k => [k, paceOf(MT[k])])))')); const bad = Object.keys(P).filter(k => MT[k] && MT[k].pace !== P[k]).map(k => `${k} ${MT[k].pace} ${P[k]}`); assert.deepEqual(bad, []); });

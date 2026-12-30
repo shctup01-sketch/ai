@@ -98,6 +98,11 @@ times a second, and each player gets the monsters within about a screen in the s
   blows off its own count and lets healing (potions, skills, regeneration, shields) back on only as fast as a bank of 1.5x
   max HP refilled at 30% of max + 40 a second. Below 0 by that count the player is down (`hp {v: 0}`): their hits are
   ignored and monsters leave them until their client shows them down and up again. `hp {v}` also caps a client that runs ahead.
+- **The HP count** (`src/vital.js`): a second count by class, level, worn gear, potions (`qf {k}`), skills, lifesteal (`h`
+  `w`: the whole of the player's own blows) and arrows that did no harm (`mv` `q`). The control room (이상 징후, 체력 셈)
+  sets which of the two decides: *look* (the first value) only notes by hour, class and cause how much the second would
+  have differed, kept 7 days without names; *on* lets it decide, and pages that do not send `hv: 1` with `hi` are asked to
+  load anew (`err version`). A difference alone is told after 8 s (20 s for the maximum) and never fells; blows do.
 - **Walls**: a walk (a move of under 20 m) into or through ground the server holds blocked is refused and the player is
   put back (`pos`); the server's ground matched the client's `blocked()` at every one of 39,000 sampled points (towns,
   fields, dungeons). A short hop is checked too: the landing must be reachable on foot from where the player stood

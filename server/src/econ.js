@@ -132,7 +132,7 @@ function guard(prev, next, cash) {
   if (Array.isArray(next.bag)) next.bag = next.bag.filter(b => b && IT[b.id]);
   for (const s in next.eq) if (!next.eq[s] || !IT[next.eq[s].id] || IT[next.eq[s].id].st) delete next.eq[s];
   { const c0 = clsOf(prev.ch), j0 = jobOf(prev.ch, prev.job);   /* worn gear must be what this class (and path) may wear: anything else goes back to the bag */
-    for (const s in next.eq) if (!canWear(IT[next.eq[s].id], c0, j0)) { if (!Array.isArray(next.bag)) next.bag = []; next.bag.push(next.eq[s]); delete next.eq[s]; fixed.push('eq:' + s); } }   /* a full bag takes it all the same (an item is never destroyed); the bag then holds no more until there is room */
+    for (const s in next.eq) if (!canWear(IT[next.eq[s].id], c0, j0) || IT[next.eq[s].id].lv > int(next.lv)) { if (!Array.isArray(next.bag)) next.bag = []; next.bag.push(next.eq[s]); delete next.eq[s]; fixed.push('eq:' + s); } }   /* a full bag takes it all the same (an item is never destroyed); the bag then holds no more until there is room */
   // skills: what the stored copy had, plus the free ones (base skills up to the level, druid gifts) and books that were read
   const cls = clsOf(prev.ch), lv = int(next.lv), ps = prev.skl && typeof prev.skl === 'object' ? prev.skl : {}, ns = next.skl && typeof next.skl === 'object' ? next.skl : {}, out = {};
   next.job = jobOf(prev.ch, prev.job);   // the path comes with the character (ranger / druid), never from the client
@@ -188,19 +188,20 @@ function gainExp(d, v, pets) { const sh = pets ? petShare(d, v, pets) : 0; d.exp
 // ---- 루엔 and loot (as the client: goldRoll, loot)
 const goldC = T => T.gc;
 const GLV = T => T.boss || T.lv > 40 ? 1 : T.lv <= 10 ? 0.6 : T.lv <= 20 ? 1 : T.lv <= 30 ? 1.4 : 1.8;   // 루엔 레벨 배수 (최대치도 같은 배수)
-function goldRoll(m, T, jack, gm, R) { gm = gm || 1; const Rr = T.boss && goldC(T) ? [1, 250, 400] : GOLDR[goldC(T)], lm = GLV(T), mx = GOLDMAX * lm; let g = 0, jg = 0;
+function goldRoll(m, T, jack, gm, R) { gm = gm || 1; const O = T.gd, Rr = O ? O[0] > 0 ? O : null : T.boss && goldC(T) ? [1, 250, 400] : GOLDR[goldC(T)], lm = O ? 1 : GLV(T), mx = O ? O[3] : GOLDMAX * lm; let g = 0, jg = 0;   /* gd: set by the owner (ownmob.js), as it is given: no multiplier of the level on top */
   if (Rr && R() < Math.min(1, (Rr[0] + (m.elite ? 0.1 : 0)) * (1 + (gm - 1) / 2))) g = (Rr[1] + (Rr[2] - Rr[1]) * Math.pow(R(), T.boss ? 0.7 : 2.2)) * (m.elite && !T.boss ? 1.5 : 1) * gm * lm;
-  if (jack) jg = (jack >= 20 ? 150 + R() * 250 : 40 + R() * 160) * lm;
-  g = g > 0 ? Math.round(Math.max(20, Math.min(g, mx))) : 0; jg = Math.round(Math.min(jg, mx - g)); return [g, jg]; }
+  if (jack) jg = (jack >= 20 ? 150 + R() * 250 : 40 + R() * 160) * (O ? O[4] : lm);
+  g = g > 0 ? Math.round(Math.max(O ? Math.min(20, O[1]) : 20, Math.min(g, mx))) : 0; jg = Math.round(Math.min(jg, mx - g)); return [g, jg]; }
 const GEARK = k => k[0] === '@' ? !['@s', '@z', '@e', '@b'].includes(k) : k !== '$' && IT[k] && !IT[k].st && IT[k].k !== 'use';
-function canWear(it, cls, job) { return it.k !== 'wpn' ? (!it.cls || it.cls.indexOf(cls[0]) >= 0) && (!it.dj || cls !== 'archer' || job === 'd') : cls === 'archer' ? it.wt === (job === 'd' ? 'staff' : 'bow') : cls === 'mage' ? it.wt === 'staff' : it.wt === 's1'; }
+const ITX = { v: null };   /* what the gear gives more than as shipped, when the owner set it so (ownitem.js) */
+function canWear(it, cls, job) { return it.who !== undefined ? it.who.includes(cls === 'archer' ? job === 'd' ? 'd' : 'r' : cls[0]) : it.k !== 'wpn' ? (!it.cls || it.cls.indexOf(cls[0]) >= 0) && (!it.dj || cls !== 'archer' || job === 'd') : cls === 'archer' ? it.wt === (job === 'd' ? 'staff' : 'bow') : cls === 'mage' ? it.wt === 'staff' : it.wt === 's1'; }
 // a knight holding anything but a one-handed sword: it goes to the bag (even a full one) and the best sword carried, or a plain one, takes its place; the same as the client
 const swordOnly = d => { const w = d.eq && d.eq.wpn; if (!w || !IT[w.id] || IT[w.id].wt === 's1') return false; if (!Array.isArray(d.bag)) d.bag = []; d.bag.push(w); let j = -1; d.bag.forEach((b, i) => { if (b && IT[b.id] && IT[b.id].wt === 's1' && (j < 0 || IT[b.id].sv > IT[d.bag[j].id].sv)) j = i; }); d.eq.wpn = j < 0 ? { id: 'sw_app', en: 0 } : d.bag.splice(j, 1)[0]; return true; };
 // 우두머리는 전용 표(BOSSDROP), 그 밖은 DROP. 여섯째 칸이 있는 줄은 주간 몫(명품 L · 스킬북 B · 강화 주문서 Z D):
 // wk.p(줄)이 이번 주 확률을 주면 그 값을, 아니면 표의 첫 주 값을 쓴다. 정예·버프 배수 없음, 강화 주문서는 레벨이 10 이상 낮은 몬스터에게서 안 나온다
 const OWN = new Map();   /* monsters whose gear the owner set (owndrop.js): type → { L: its lines, X: its extra ones } */
 function loot(m, d, drm, R, wk) {
-  const T = MT[m.type] || {}, B = (BOSSDROP || {})[m.type], D = B ? [0, 1, B] : DROP[m.type] || DROP[T.drop] || DROP.w01, L = [], em = m.elite ? 1.5 : 1, cls = clsOf(d.ch), far = int(d.lv) - (T.lv || 1) >= 10;
+  const T = m.T || MT[m.type] || {}, B = (BOSSDROP || {})[m.type], D = B ? [0, 1, B] : DROP[m.type] || DROP[T.drop] || DROP.w01, L = [], em = m.elite ? 1.5 : 1, cls = clsOf(d.ch), far = int(d.lv) - (T.lv || 1) >= 10;
   const add = (id, n) => { if (!IT[id]) return; const o = IT[id].st && L.find(l => l[0] === id); if (o) o[1] += n; else L.push([id, n]); }; let jack = 0;
   const mineOf = G => G.filter(id => IT[id] && canWear(IT[id], cls, d.job));
   const O = OWN.get(m.type); for (const r of O ? O.L : D[2]) { if (!r || !r[0]) continue; const q = r[5]; if (far && (q === 'Z' || q === 'D')) continue; let p = r[1], wm = 0, rr = r;
@@ -235,4 +236,4 @@ function spOf(d) { let wis = 0, sp = 0, add = 0; const sets = {}, put = o => { i
   for (const s in sets) { const S = (GD.SETS || {})[s]; if (S && sets[s] >= S.n) put(S.o); } for (const id in d.bss || {}) if (d.bss[id] > 0 && IT[id]) put(IT[id].op);
   return Math.max(0, Math.floor((Math.min(40, Math.min(18, int((d.st || {}).wis) || 18) + wis) - 18) / 2)) + add + sp; }
 
-module.exports = { holds, spOf, dunOf, baseLearn, GD, IT, MT, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP, items, have, take, give, gkey, ikey, bagN, bagUsed, cGet, cSet, IMB, imbOk, tidyItem, tidySave, guard, gainExp, cbm, expMul, goldRoll, loot, OWN, GEARK, canWear, swordOnly, fresh, clsOf, tagOf, jobOf, num, int, need, LV_CAP, DAY };
+module.exports = { holds, spOf, dunOf, baseLearn, GD, IT, MT, RCP, CSP, CBOX, CDIA, SHOP_USE, BAGX, GSHOP, items, have, take, give, gkey, ikey, bagN, bagUsed, cGet, cSet, IMB, imbOk, tidyItem, tidySave, guard, gainExp, cbm, expMul, goldRoll, loot, OWN, GEARK, canWear, ITX, swordOnly, fresh, clsOf, tagOf, jobOf, num, int, need, LV_CAP, DAY };

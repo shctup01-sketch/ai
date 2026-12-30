@@ -107,6 +107,25 @@
   <p class="sample" id="oscount"></p><div id="osl" class="grid2"></div>
 </div></section>
 
+<section id="oitem" class="band" hidden><div class="wrap">
+  <h2>아이템 능력치와 이름</h2>
+  <p class="why">무기, 방어구, 장신구와 세트 효과의 숫자를 직접 정해요. 바꾸면 이미 가지고 있는 같은 장비도 모두 함께 바뀌고, 접속 중인 사람에게도 바로 적용돼요. 강화 단계는 그대로 남아요. 더는 입을 수 없게 된 장비는 벗겨서 가방에 넣어 드려요. 재료와 물약, 주문서는 이름만 바꿀 수 있어요.</p>
+  <div class="card"><div class="seg" id="oikind" role="group" aria-label="종류"></div>
+    <div class="ofl top8"><label>레벨부터<input type="number" id="oia" min="0" max="100" value="0" inputmode="numeric"></label><label>레벨까지<input type="number" id="oib" min="0" max="100" value="100" inputmode="numeric"></label><label>이름 찾기<input id="oiq" autocomplete="off"></label><label class="check"><input type="checkbox" id="oio"> 직접 바꾼 것만</label></div>
+    <p class="sample">레벨은 그 장비를 주는 몬스터 가운데 가장 낮은 레벨이에요. 상점에서만 파는 것은 레벨이 없어요.</p></div>
+  <details class="card own"><summary><b id="oigt">한꺼번에 바꾸기</b></summary><div class="oin"><p class="sample">장비 이름 앞의 칸을 눌러 고르면 고른 것만, 고르지 않으면 보이는 것 모두 바뀌어요.</p><div class="ofl"><label>무엇을<select id="oif"></select></label><label>어떻게<select id="oih"><option value="add">더하기 (빼려면 -)</option><option value="mul">지금 값의 몇 %</option><option value="set">모두 같은 값</option></select></label><label>숫자<input type="number" id="oin" step="any" inputmode="text" placeholder="1"></label></div><div class="btns"><button type="button" id="oigo">값 채우기</button></div><p class="sample">채운 뒤에 적용하기를 눌러야 바뀌어요. 몇 가지가 어떻게 바뀌는지 먼저 보여 드려요.</p></div></details>
+  <p class="sample" id="oicount"></p><div id="oil"></div>
+</div></section>
+
+<section id="omob" class="band" hidden><div class="wrap">
+  <h2>몬스터 능력치와 이름</h2>
+  <p class="why">보통 몬스터, 우두머리, 들에 사는 동물의 숫자와 이름을 직접 정해요. 이미 나와 있는 몬스터는 그대로이고, 다음에 나오는 것부터 새 값이에요. 이름은 게임의 모든 곳에 바로 새 이름으로 나와요. 훈련용 허수아비는 여기 없어요.</p>
+  <div class="card"><div class="seg" id="obkind" role="group" aria-label="종류"></div>
+    <div class="ofl top8"><label>레벨부터<input type="number" id="oba" min="1" max="100" value="1" inputmode="numeric"></label><label>레벨까지<input type="number" id="obb" min="1" max="100" value="100" inputmode="numeric"></label><label>사냥터<select id="obz"></select></label><label>이름 찾기<input id="obq" autocomplete="off"></label><label class="check"><input type="checkbox" id="obo"> 직접 바꾼 것만</label><label class="check"><input type="checkbox" id="obs"> 아직 안 열린 곳도</label></div></div>
+  <details class="card own"><summary><b id="obgt">한꺼번에 바꾸기</b></summary><div class="oin"><p class="sample">몬스터 이름 앞의 칸을 눌러 고르면 고른 것만, 고르지 않으면 보이는 것 모두 바뀌어요.</p><div class="ofl"><label>무엇을<select id="obif"></select></label><label>어떻게<select id="obih"><option value="pct">% 올리기 (내리려면 -)</option><option value="add">더하기 (빼려면 -)</option><option value="set">모두 같은 값</option></select></label><label>숫자<input type="number" id="obin" step="any" inputmode="text" placeholder="10"></label></div><div class="btns"><button type="button" id="obgo">값 채우기</button></div><p class="sample">채운 뒤에 적용하기를 눌러야 바뀌어요. 몇 종이 어떻게 바뀌는지 먼저 보여 드려요.</p></div></details>
+  <p class="sample" id="obcount"></p><div id="obl"></div>
+</div></section>
+
 <section id="ochg" class="band" hidden><div class="wrap">
   <h2>바꾼 것: 처음과 다른 값 모두</h2>
   <p class="why">직접 정해서 게임의 처음 값과 달라진 것만 모았어요. 한 줄씩, 또는 한 번에 처음 값으로 돌릴 수 있어요. 누가 언제 바꿨는지는 결제·설정의 작업 기록에 모두 남아요.</p>
@@ -144,6 +163,11 @@
   <h2>이상 징후</h2>
   <p class="why">왜 보나요: 매크로, 작업장, 버그 악용은 드랍과 시세를 망가뜨려요. 이 화면은 의심만 알려 줘요. 정지 같은 처벌은 여기서 하지 않고, 사람이 확인한 뒤에만 해요.</p>
   <div id="alerts"></div>
+  <div class="card scroll" id="hpc" hidden><h3>체력 셈 <span id="hpon"></span></h3>
+    <p class="why tight">서버가 레벨, 장비, 물약, 치유로 체력을 스스로 셈해요. "보기만"일 때는 게임에 아무 영향이 없고, 켰다면 달라졌을 일만 적어 둬요. 표의 횟수가 0에 가까울 때 켜 주세요. 누구인지는 적지 않고, 7일이 지나면 지워져요.</p>
+    <table class="stack"><thead><tr><th>직업</th><th>까닭</th><th>횟수</th><th>가장 큰 차이</th><th>평균 차이</th><th>저절로 맞은 횟수</th></tr></thead><tbody id="hprows"></tbody></table>
+    <div class="btns own"><button type="button" id="hpsw"></button></div>
+  </div>
 </div></section>
 
 <section id="skill" class="band" hidden><div class="wrap">

@@ -112,4 +112,6 @@ body.view .own{display:none}
 .ofl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:4px 12px;align-items:end}.ofl label{margin-bottom:4px}
 .osh .skrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin:4px 0}.osh .skrow label{margin:0}.osh .skrow label.check{flex-direction:row;grid-column:1/-1}.osh .skrow input[type=checkbox]{min-width:0}.osh .skrow input:not([type=checkbox]){min-width:0;width:100%}.osh{margin:0}
 label.card.check{align-items:center;margin-bottom:8px}#dlglist{max-height:50vh;overflow:auto}
+.oig{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px 12px;margin:8px 0}.oig label{margin:0}.oig label small{display:block;font-size:12px}.oig .odif{color:var(--ink);font-weight:700}tr.odif td{background:var(--soft)}
+.oiw{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;margin:8px 0}.oiw label.check{margin:0}.oick{width:20px;height:20px;vertical-align:-4px;margin-right:6px}#oil details.ch,#obl details.ch{outline:2px solid var(--y)}
 .rgm.ch{outline:2px solid var(--y);outline-offset:-2px}.rgm .seg button{flex:1;min-height:44px}.rgm .btns{margin-top:6px}.rgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.rgs label{margin:0}.rgs input:not([type=checkbox]){min-width:0;width:100%}#rgz small{font-weight:400}
