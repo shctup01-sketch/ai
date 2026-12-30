@@ -2208,7 +2208,7 @@ const GLVM = T => T.boss || T.lv > 40 ? 1 : T.lv <= 10 ? 0.6 : T.lv <= 20 ? 1 : 
 function goldRoll(m, T, jack, gm) { gm = gm || 1; const O = T.gd, R = O ? O[0] > 0 ? O : null : T.boss && goldC(T) ? [1, 250, 400] : GOLDR[goldC(T)], lm = O ? 1 : GLVM(T), mx = O ? O[3] : GOLDMAX * lm; let g = 0, jg = 0;
   if (R && Math.random() < Math.min(1, (R[0] + (m.elite ? 0.1 : 0)) * (1 + (gm - 1) / 2))) g = (R[1] + (R[2] - R[1]) * Math.pow(Math.random(), T.boss ? 0.7 : 2.2)) * (m.elite && !T.boss ? 1.5 : 1) * gm * lm;
   if (jack) jg = (jack >= 20 ? 150 + Math.random() * 250 : 40 + Math.random() * 160) * (O ? O[4] : lm);   // 루엔 주머니 (대박: 큰 주머니)
-  g = g > 0 ? Math.round(Math.max(20, Math.min(g, mx))) : 0;   /* 떨굴 때는 최소 20 루엔 (안 떨구면 0) */ jg = Math.round(Math.min(jg, mx - g)); return [g, jg]; }
+  g = g > 0 ? Math.round(Math.max(O ? O[5] : 20, Math.min(g, mx))) : 0;   /* 떨굴 때는 최소 20 루엔 (안 떨구면 0) */ jg = Math.round(Math.min(jg, mx - g)); return [g, jg]; }
 // 체력이 큰 몬스터: 곳곳의 사냥터에 이미 사는 몇몇 종을 체력 2~2.5배로 (경험치도 같은 배수). 루엔은 늘 떨어뜨리고 대체로 크게
 const TANK = { '허수아비 골렘': 2, '성난 바다거북': 2, '배불뚝이 두꺼비족': 2, '나무 정령': 2, '돌 정령': 2.5, '갑충 전사': 2, '바위 트롤': 2.5, '프랑켄슈타인': 2, '쇠가죽 황소': 2,
   '엄니뿔 거수': 2.5, '산호 골렘': 2, '바위등 거북 전사': 2, '강철 파수 골렘': 2.5, '얼음 트롤': 2, '설인': 2, '저주받은 나무': 2, '화염 골렘': 2.5 };   /* halved and more (were 4, 5 and 6 times): the early ones took too long to bring down */
@@ -4399,7 +4399,7 @@ function sfRoom(x, z) { if (blocked(x, z, 0.55)) return false; const N = 33, H =
   while (q.length) { const c = q.pop(), i = c % N, j = (c / N) | 0; n++; if (n >= 300 || i === 0 || j === 0 || i === N - 1 || j === N - 1) return true;
     for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) { const e = b * N + a; if (ok[e]) continue; ok[e] = 1; if (fr(a, b)) q.push(e); } }
   return false; }
-const sfHalf = () => VW / 2 / PPM + 1;   /* half of the screen in metres, and one more: a body reaches over the edge */
+const sfHalf = () => (VW / 2 / PPM || 0) + 1;   /* half of the screen in metres, and one more: a body reaches over the edge */
 const sfSeen = (x, z) => Math.abs(x - P.x) < Math.max(SF.SX, Math.min(SF.SXM, sfHalf())) && Math.abs(z - P.z) < SF.SZ;   /* SX: the least that counts, on a phone too */
 const sfClear = (x, z, fill) => fill ? Math.hypot(x - P.x, z - P.z) >= SF.NEAR : !sfSeen(x, z);
 // an aggressive monster brought out by the hero's walking has seen who woke it: it comes (m.seek: a trot until it is within 10 m)

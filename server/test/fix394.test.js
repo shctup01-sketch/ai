@@ -34,6 +34,10 @@ test('루엔 of the first levels: the least that is shown is the least that is g
     let last = 0; for (let g0 = 1; g0 <= 60; g0++) { set({ g0 }); const m = mean(many(k, 3, 20000).filter(g => g > 0)); assert.ok(m >= last - 0.01 && Math.min(...many(k, 3, 5000).filter(g => g > 0)) >= g0, 'g0 ' + g0); last = m; } } finally { t.own.resetAll(['mob'], 'o'); }
 });
 
+test('the page rolls the 루엔 as the server does, with the owner\'s numbers too', () => {
+  const t = boot(), { ev } = page(); try { for (const v of [{ gp: 80 }, { g0: 7 }, { g0: 45, g1: 300 }]) { assert.equal(t.own.set('mob', [{ key: 'w05', v: Object.assign({}, B.w05, v) }], 'o').ok, 1); for (let i = 1; i < 300; i++) { const L = [i / 7 % 1, i / 300]; let a = 0; const T = MT.w05, x = E.goldRoll({ type: 'w05' }, T, 0, 1, () => L[a++ % 2]), y = ev(`(() => { const L = [${L}], was = Math.random; let a = 0; Math.random = () => L[a++ % 2]; try { return goldRoll({ type: 'w05' }, ${JSON.stringify(T)}, 0, 1); } finally { Math.random = was; } })()`); assert.deepEqual([...y], x); } } } finally { t.own.resetAll(['mob'], 'o'); }
+});
+
 test('a line kept from before: the least 루엔 and the time of an animal are read as they are written now', () => {
   const db = new Db(':memory:'), a = boot(db), put = (k, v, d) => db.d.prepare('INSERT INTO owner_val (kind, key, val, def, by, at) VALUES (?, ?, ?, ?, ?, ?)').run('mob', k, JSON.stringify(v), JSON.stringify(d), 'o', 1); assert.ok(a);
   put('w05', Object.assign({}, B.w05, { g0: 12, hp: 77 }), Object.assign({}, B.w05, { g0: 12 })); put('hare', Object.assign({}, B.hare, { re: 50, hp: 9 }), Object.assign({}, B.hare, { re: 105 })); const t = boot(db);
