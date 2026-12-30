@@ -31,6 +31,12 @@ test('one led onto low ground turns on nobody else there: not when who led it fa
     const ps = how === 'gone' ? [b] : [a, b]; if (how === 'dead') a.dead = true; if (how === 'far') a.x -= 6000; hit.push(...G.run(60, ps, () => walk(b, G.K)).filter(r => r[0] === b)); assert.deepEqual(hit, [], how); assert.ok(Math.hypot(m.x - X - 8, m.z - Z) < 6, how + ': back at its place ' + m.x); }
 });
 
+test('one that was only called, not struck, lets go when the call is over, also when the page has answered it; a blow that lands counts', () => {
+  const G = field(), m = G.put('w23', X + 2, Z), p = P('a', X - 2, Z); G.W.taunt(p, 8, 6); G.W.hurt(p, m, 0); G.run(5, [p]); assert.equal(m.st, 'chase'); G.run(5, [p]); assert.notEqual(m.st, 'chase'); assert.deepEqual(G.run(30, [p]), []);
+  const H = field(), n = H.put('w23', X + 2, Z), q = P('a', X - 2, Z); H.W.taunt(q, 8, 6); H.W.hurt(q, n, 0); H.W.hurt(q, n, 5); H.run(12, [q]); assert.equal(n.st, 'chase');
+  const M = field(), o = M.put('w23', X + 2, Z); M.W.hurt(q, o, 0); assert.equal(M.W.struckBy(o, q), true, 'a blow that missed is a blow');
+});
+
 test('the taunt holds it as long as it lasts; a 우두머리 and the floors of a dungeon are as they were', () => {
   const G = field(), m = G.put('w23', X + 2, Z), p = P('a', X - 2, Z); assert.deepEqual(G.W.taunt(p, 8, 6), [m.id]); G.run(5, [p]); assert.equal(m.st, 'chase'); G.run(3, [p]); assert.notEqual(m.st, 'chase');
   const B = field(), b = B.put('boss_kobold', X + 3, Z); b.far = 0; assert.equal(B.W.low(b, X - 3, Z), false); const D = field({ zone: () => ({ k: 4, lv: 1, hi: 3 }) }), d = D.put('w23', X + 2, Z); assert.equal(D.W.low(d, X, Z), false); assert.ok(D.run(20, [P('a', X, Z)]).length > 0);
