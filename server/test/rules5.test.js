@@ -79,7 +79,7 @@ test('taunt: its hold is the knight\'s alone: a monster that has turned on anoth
 const BOSSES = Object.keys(E.GD.RAID), SITE = t => (E.GD.BOSS_AT || []).find(b => b[0] === t);
 function den(type, n, seed) {
   let a = seed || 5; const R = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const K = { t: Date.UTC(2026, 11, 21, 3) / 1000 }, got = [], L = Object.create(Live.prototype), W = new Wild(lair(), { now: () => Math.round(K.t * 1000), salt: 's', R }), s = W.fixed.find(q => q.type === type); W.cell = () => ({ s: [] }); /* nobody else about */ W.ticket = (cid, k) => got.push([cid, k]);
+  const K = { t: Date.UTC(2026, 11, 21, 3) / 1000 }, got = [], L = Object.create(Live.prototype), W = new Wild(lair(), { now: () => Math.round(K.t * 1000), salt: 's', R }), at0 = q => W.fixed.find(f => f.type === q), s = at0(type) || W.fixed[W.fixed.push(Object.assign({}, at0('boss_crypt'), { type, k: 'boss:' + type })) - 1] /* one that has no lair yet stands in another's */; W.cell = () => ({ s: [] }); /* nobody else about */ W.ticket = (cid, k) => got.push([cid, k]);
   const who = cid => ({ cid, x: Math.round((s.x + 28) * 100), z: Math.round(s.z * 100), def: { ac: -5, lv: 70, dr: 0 }, realm: { wild: W }, hits: { take: () => true }, cap: 500, lvS: 70, clsS: 'knight', jobS: null, skl: new Set(['k_taunt']), hpE: 1e6 }), ps = Array.from({ length: n }, (_, i) => who('p' + i)), k = who('k1'), k2 = who('k2'); ps.push(k, k2); L.terrain = lair(); L.send = () => {};
   for (let i = 0; i < 5; i++) { K.t += 1; W.tick(1, ps); } const m = s.mob; assert.ok(m && m.raid, type); const at = (p, dx, dz) => { p.x = Math.round((m.x + dx) * 100); p.z = Math.round((m.z + (dz || 0)) * 100); }; ps.forEach((p, i) => at(p, 1.2, (i % 5) * 0.2));
   const log = [], step = () => { K.t += 0.1; for (const h of W.tick(0.1, ps)) log.push({ t: K.t, to: h[0].cid, v: h[2], k: h[3] }); };
@@ -90,7 +90,7 @@ function den(type, n, seed) {
 }
 
 test('taunt on a boss: every one of them turns from a teammate to the knight, holds six seconds against a summon, and then goes by its ordinary rule', () => {
-  assert.equal(BOSSES.length, 9); for (const type of BOSSES) { const F = den(type, 3), m = F.m; F.W.hurt(F.ps[0], m, 5); F.calm(); m.tgt = F.ps[0]; m.st = 'chase'; const was = [m.max, m.raid.dm, m.raid.rg];
+  assert.equal(BOSSES.length, 10); for (const type of BOSSES) { const F = den(type, 3), m = F.m; F.W.hurt(F.ps[0], m, 5); F.calm(); m.tgt = F.ps[0]; m.st = 'chase'; const was = [m.max, m.raid.dm, m.raid.rg];
     F.cast(F.k); F.calm(); assert.equal(m.tgt, F.k, type); assert.equal(m.st, 'chase');
     const pet = { pet: 1, i: 0, own: F.ps[0], dead: false, def: {}, x: F.ps[0].x, z: F.ps[0].z }; F.ps[0].pets = [pet]; const end = m.tnU; while (F.K.t < end - 0.15) { F.W.hurt(F.ps[0], m, 1, 0, 0, pet); assert.equal(m.tgt, F.k, type + ' held'); F.step(); }
     F.run(0.5); assert.equal(m.tgt, F.k, type + ': it stays on whom it is after, as ever'); F.W.hurt(F.ps[0], m, 1, 0, 0, pet); assert.equal(m.tgt, pet, type + ': and a summon draws it again'); assert.deepEqual([m.max, m.raid.dm, m.raid.rg], was); }
