@@ -20,7 +20,7 @@ const petCut = (h, v, now) => v * (h.bk > now ? 0.8 : 1) * (h.wd > now ? 0.5 : 1
 
 class Support {
   constructor(live) { this.live = live; this.zones = new Map(); this.stats = { n: 0, no: 0, healed: 0 }; }
-  pool(p, now) { const L = p.lvS || 1, cap = 60 + 8.5 * L; if (p.spB == null) { p.spB = cap; p.spT = now; } p.spB = Math.min(cap, p.spB + (now - p.spT) * (2.5 + (2 + L / 10) / 3)); p.spT = now; return p.spB; }
+  pool(p, now) { const L = p.lvS || 1, X = E.ITX.v, cap = 60 + 8.5 * L + (X ? X.mp : 0); if (p.spB == null) { p.spB = cap; p.spT = now; } p.spB = Math.min(cap, p.spB + (now - p.spT) * (2.5 + (2 + L / 10 + (X ? X.mpr : 0)) / 3)); p.spT = now; return p.spB; }
   no(p, k, c) { this.stats.no++; this.live.send(p, { t: 'fn', k, c }); }
   msg(p, m, now) {
     const k = m.k | 0, id = NAMES[k], S = D[id]; if (!S || !p.realm || !p.realm.wild) return; if (p.dead || p.down) return this.no(p, k, 'down');

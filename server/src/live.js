@@ -55,6 +55,7 @@ const CCX = (() => { const D = E.GD.SKD || {}, o = {}, f = (c, id, C) => { const
 // the knight's taunt: the server turns the monsters itself at the cast, within r metres (half a metre more for what moved on the way) for s seconds, as the skill's text says. A blow of no damage takes no monster over
 const TNT = (() => { const k = ((E.GD.SKD || {}).knight || []).find(q => q.id === 'k_taunt'); return k ? { 'knight:k_taunt': { cd: k.cd || 8, mp: k.mp || 1, job: k.job || null, r: 6.5, s: 6 } } : {}; })();
 const DBT = 11;                  // s, the longest a monster's debuff holds a player (the curse: 10), and a moment for the way
+const hpTop = lv => 150 + lv * 45 + (E.ITX.v ? E.ITX.v.hp : 0), mpFill = (p, now) => { const X = E.ITX.v, cap = 120 + (p.lvS || 1) * 20 + (X ? X.mp : 0); if (p.mpB == null) { p.mpB = cap; p.mpT = now; } p.mpB = Math.min(cap, p.mpB + (now - p.mpT) * (4 + (p.lvS || 1) * 0.3 + (X ? X.mpr / 3 : 0))); p.mpT = now; };
 const DMG_RATE = 0.25, DMG_BANK = 10;   /* damage a second on all monsters together = a quarter of the one-hit bound (B); ten seconds of it may be saved up */
 /* every ten levels a hero strikes or casts 5 % quicker (the page's LVSP): the two rates below grow by as much */
 const fastOf = lv => { const [n, k, top] = E.GD.LVSP; return 1 + k * Math.min(top, Math.floor((lv || 1) / n)); };
@@ -147,7 +148,7 @@ class Live {
     const job = E.jobOf(row.ch, d.job), wi = w && E.IT[w.id] || null, sp = job === 'd' ? E.spOf(d) : 0;
     const pc = wi && Array.isArray(wi.prc) && PROC[wi.prc[1]] ? Object.assign({ c: +wi.prc[0] || 0 }, PROC[wi.prc[1]](+wi.prc[2] || 0)) : null;
     return { d, px: PX.isOn(d), lv, skl, mor, sp, pc, cls: E.clsOf(row.ch), job, book: d.cb && d.cb.look > 0 ? 1 : 0, al: PVP.clampAl((d._sv || {}).al), cap: Math.round((60 + lv * 6 + en * 12 + (E.ITX.v ? E.ITX.v.dmg * 2 : 0)) * (mage ? 1.5 : 1) * (E.ITX.v ? 1 + E.ITX.v.sp / 10 : 1) * 4) }; }
-  capSet(p, row) { const c = this.capOf(row); p.cap = c.cap; if (p.lvS && c.lv > p.lvS && p.hm) p.hb = (150 + c.lv * 45) * 1.5;   /* a new level fills the HP */ p.lvS = c.lv; p.skl = c.skl; p.clsS = c.cls; p.jobS = c.job; p.book = c.book; p.spS = c.sp; p.prS = c.pc; if (p.g) this.vt.load(p, c.d, facts(c.d, c.cls, c.job, c.lv)); if (!!p.px !== c.px) this.pxOf(p, c.d); if (p.morS !== c.mor) { p.morS = c.mor; if (p.ap) { p.ap.mo = c.mor; p.av++; } } this.alSet(p, c.al); return c; }
+  capSet(p, row) { const c = this.capOf(row); p.cap = c.cap; if (p.lvS && c.lv > p.lvS && p.hm) p.hb = hpTop(c.lv) * 1.5;   /* a new level fills the HP */ p.lvS = c.lv; p.skl = c.skl; p.clsS = c.cls; p.jobS = c.job; p.book = c.book; p.spS = c.sp; p.prS = c.pc; if (p.g) this.vt.load(p, c.d, facts(c.d, c.cls, c.job, c.lv)); if (!!p.px !== c.px) this.pxOf(p, c.d); if (p.morS !== c.mor) { p.morS = c.mor; if (p.ap) { p.ap.mo = c.mor; p.av++; } } this.alSet(p, c.al); return c; }
 
   // ---- 빛나는 픽시요정 (pixie.js). p.px = { l: life left (ms), t: when that was counted }, only while she is out and this character is connected.
   // Every operation and save counts what has passed (api.js); one who does neither is counted once a minute, at the end of her life, and on leaving
@@ -248,7 +249,7 @@ class Live {
   // a teleport scroll once for each scroll the saved bag holds (a grant counts against the bag until the save shows the scroll gone)
   tpAsk(p, m, now) { if (now < (p.tpT || 0)) return; p.tpT = now + 0.5;
     if (m.k === 'blink') { const S = BLINK; if (p.clsS !== 'mage' || !(p.skl && p.skl.has('m_blink'))) return; const cd = p.cdS || (p.cdS = {}); if (now - (cd.m_blink || -1e9) < S.cd * 0.9) return;
-      const cap = 120 + (p.lvS || 1) * 20; if (p.mpB == null) { p.mpB = cap; p.mpT = now; } p.mpB = Math.min(cap, p.mpB + (now - p.mpT) * (4 + (p.lvS || 1) * 0.3)); p.mpT = now; if (p.mpB < S.mp) return;
+      mpFill(p, now); if (p.mpB < S.mp) return;
       p.mpB -= S.mp; cd.m_blink = now; p.grant = { k: 'blink', t: now + 1.5 }; }
     else if (m.k === 'rand') { const row = this.db.char(p.cid); let d = {}; try { d = JSON.parse(row.data); } catch (e) {} let n = 0; for (const b of d.bag || []) if (b && b.id === 'tp_rand') n += Math.max(1, b.n | 0);
       const O = this.randOwed || (this.randOwed = new Map()); let o = O.get(p.cid); if (!o) { if (O.size > 50000) O.clear(); O.set(p.cid, o = { n, owed: 0 }); }
@@ -271,7 +272,7 @@ class Live {
   // potions and rest can at most). Only a hit that comes with a live ticket may pull or freeze, once - any other hit asking for it is an ordinary hit.
   cast(p, id, now, x, z) { const key = p.clsS + ':' + id, X = SKX[key], C = CCX[key], N = TNT[key], S = X || C || N; if (!S || (S.job && p.jobS !== S.job) || !(p.skl && p.skl.has(id))) return;
     const cd = p.cdS || (p.cdS = {}); if (now - (cd[id] || -1e9) < S.cd * 0.9) return;
-    const cap = 120 + (p.lvS || 1) * 20; if (p.mpB == null) { p.mpB = cap; p.mpT = now; } p.mpB = Math.min(cap, p.mpB + (now - p.mpT) * (4 + (p.lvS || 1) * 0.3)); p.mpT = now; if (p.mpB < S.mp) return;
+    mpFill(p, now); if (p.mpB < S.mp) return;
     p.mpB -= S.mp; cd[id] = now; if (N) { const w = p.realm && p.realm.wild; if (w) this.send(p, { t: 'tn', L: w.taunt(p, N.r, N.s) }); return; } if (X) (p.tkS || (p.tkS = {}))[id] = now + 4;
     if (C) { const L = p.ccS || (p.ccS = []); if (L.length > 12) L.shift(); L.push({ C, n: C.n, until: now + C.w, mob: null, x: Number.isFinite(x) ? x : p.x / 100, z: Number.isFinite(z) ? z : p.z / 100 }); } }
   // how long this hit may stun, slow and root (w: which of the three it asks for): the most that a live allowance of a cast skill gives - each one it
@@ -327,7 +328,7 @@ class Live {
   // taken off the HP it reports. Without this a blow was given back by the report that crossed it, and quick blows felled a player on their own screen only, by nobody's hand
   vit(p, f, h, hm, now, b, q) {
     if (p.g && p.V) { if (this.vt.on) return this.vitS(p, f, h, hm, now, b, q); this.vt.beside(p, f | 0, Math.max(0, num(h, 1e6) || 0), Math.max(1, num(hm, 1e6) || 1), now, b, q); }
-    const cap = 150 + (p.lvS || 1) * 45; hm = Math.max(1, Math.min(cap, num(hm, 1e6) || 1)); h = Math.max(0, Math.min(hm, num(h, 1e6) || 0)); const dead = !!(f & 1); p.hpT = now;
+    const cap = hpTop(p.lvS || 1); hm = Math.max(1, Math.min(cap, num(hm, 1e6) || 1)); h = Math.max(0, Math.min(hm, num(h, 1e6) || 0)); const dead = !!(f & 1); p.hpT = now;
     if (p.down) { if (dead) p.sawDead = 1; else if (p.sawDead) { p.down = 0; p.sawDead = 0; p.hpE = h; p.hm = hm; p.hb = hm; } p.dead = !!p.down || dead; return; }
     if (p.hold && (dead || now - p.hold.t > HOLD_S)) return this.holdEnd(p, now, dead);
     if (dead && !p.dead) { if (this.duel.falls(p, now)) return this.down(p, now); this.fell(p, now); } p.dead = dead; if (dead) { p.hpE = h; p.hm = hm; p.hb = hm * 1.5; p.hbT = now; return; }
@@ -511,7 +512,7 @@ class Live {
   }
   counts() { for (const r of this.realms.values()) { const o = encode({ t: 'cnt', n: r.ps.size }); for (const p of r.ps.values()) this.sendText(p, o); } }
   // the owner set something: every page in the world hears of it at once
-  gearSet() { for (const p of this.all) if (p.id && p.cid && this.db) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); } }
+  gearSet() { const L = this.db ? [...this.all].filter(p => p.id && p.cid) : [], go = () => { for (const p of L.splice(0, 50)) { if (!this.all.has(p)) continue; const row = this.db.char(p.cid); if (row) this.capSet(p, row); } if (L.length) setImmediate(go); }; go(); }   /* fifty at a time: the world goes on in between */
   ownSay(o) { const s = encode(Object.assign({ t: 'own' }, o)); for (const p of this.all) if (p.id) this.sendText(p, s); }
   // the world is left at once by everyone of this account (its password was changed)
   kick(acc, why) { const p = this.byAcc.get(acc); if (!p) return 0; this.send(p, { t: 'bye', c: why }); try { p.ws.close(4010, why); } catch (e) {} this.leave(p); return 1; }
