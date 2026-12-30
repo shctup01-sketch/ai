@@ -12,6 +12,8 @@ const DROP_LIFE = 300e3, ROLLED = 1800e3, PRIO = 30e3, PICK_R = 6, { bossAt } = 
 // a token bucket kept inside the character's server-only state
 function bucket(sv, k, rate, burst, cost, now) { const b = sv[k] || (sv[k] = { v: burst, t: now }); b.v = Math.min(burst, b.v + (now - b.t) / 1000 * rate); b.t = now; if (b.v < cost) return false; b.v -= cost; return true; }
 
+const PR0 = {}, SV0 = {}; for (const id in IT) { PR0[id] = IT[id].pr || 0; SV0[id] = int(IT[id].sv); }   /* the prices the game shipped with: what a page that says none has shown */
+const priced = id => ({ err: 'price', id, pr: IT[id].pr || 0, sv: int(IT[id].sv) });
 class Ops {
   constructor({ where, R, now, tickets, weekly, tune, skc }) { this.weekly = weekly || null; this.tune = tune || null; this.skc = skc || null; this.where = where; this.tickets = tickets || null; this.R = R || Math.random; this.now = now || Date.now; this.drops = new Map(); this.ground = new Map(); this.pvp = PVP.settings(process.env); this.raidLoot = new Map(); this.onGround = null; this.onParty = null; this.boss = new Map(); this.did = 0; this.bossStore = null; }
   // every ten minutes the drops of everyone who has gone are let go too: they used to stay for as long as the server ran
@@ -43,7 +45,7 @@ class Ops {
       const part = tk && tk.sh > 0 ? tk.sh : 1; if (!T.ani) sv.al = PVP.afterHunt(sv.al, T, this.pvp, part);   /* 성향: every monster killed is a step toward 라우풀 (pvp.js) */
       const g = E.gainExp(d, Math.max(1, Math.round(num(T.exp) * rw * (T.tank || 1) * E.expMul(d.lv, mlv) * E.cbm(d, 'xp', now, ctx.glv) * part)), a.pets); up += g.up;
       if (tk && tk.ps) { out.push({ exp: g.v, sh: g.sh, ps: 1, drops: [] }); continue; }   /* a party member's part of a kill someone else of the party earned: EXP alone. The kill itself (counts, spoils, guild) is that one's */
-      const W = this.weekly, U = this.tune, K = this.skc, bkw = r => K && r[5] === 'B' ? K.weekMul(r[0]) : 1, wk = (W || U || K) && { p: W ? r => W.p(ctx.srv, r, T, now, (U ? U.mulFor(r, !!T.boss) : 1) * bkw(r)) : () => -1, got: W ? r => W.got(ctx.srv, r, T, now) : null, mul: U ? (r, boss) => U.mulFor(r, boss) : null,
+      const W = this.weekly, U = this.tune, K = this.skc, bkw = r => K && r[5] === 'B' ? K.weekMul(r[0]) : 1, wk = (W || U || K) && { p: W ? r => W.p(ctx.srv, r, T, now, (U ? U.mulFor(r, !!T.boss) : 1) * bkw(r)) : () => -1, got: W ? r => W.got(ctx.srv, r, T, now) : null, mul: U ? (r, boss) => U.mulFor(r, boss) : null, ev: U ? (r, boss) => U.evFor(r, boss) : null,
         bk: K ? (id, boss) => K.chance(id, boss) : null, auto: K ? (t, R, boss) => K.roll(t, R, U ? U.mult(boss ? 'book_boss' : 'book_mob') : 1) : null }; if (W && !T.boss) W.count(ctx.srv, T, int(d.lv), now); if (ctx.st && !(tk && tk.rd)) ctx.st.kill(ctx.srv, k.t, now);   // 주간 몫: 종별 처치 수를 세고 이번 주 확률을 쓴다
       if (tk && tk.rd) { out.push({ exp: g.v, sh: g.sh, el: 0, drops: this.raidDrops(ctx, tk, m, T, d, wk, x, z, now) }); d.kills = int(d.kills) + 1; continue; }   /* a boss fought by many: the EXP is this one's, the spoils lie on the ground for all */
       const [LT, jack] = E.loot(m, d, E.cbm(d, 'dr', now, 0), R, wk), [gold, jg] = E.goldRoll(m, T, jack, E.cbm(d, 'gd', now, 0), R), drops = [], pt = this.sharers(tk, ctx), G = new Map();
@@ -92,10 +94,11 @@ class Ops {
     return { r: { got } };
   }
 
-  // ---- NPC shop: buy what the shops sell, at their price; sell at the shop's price
+  // ---- NPC shop: buy what the shops sell, at their price; sell at the shop's price. The page says which price it showed (pr · sv): another one now, and nothing happens until it is asked again
   op_buy(d, a) {
     const id = String(a.id), n = Math.min(100, Math.max(1, int(a.n))), it = IT[id]; if (!it) return { err: 'bad_item' };
     if (!(SHOP_USE.includes(id) || (it.pr > 0 && !it.st) || (it.use === 'learn' && it.pr > 0)) || !(it.pr > 0)) return { err: 'not_sold' };
+    if (num(a.pr === undefined ? PR0[id] : a.pr) !== it.pr) return priced(id);
     if (!it.st && n > 1) return { err: 'one' };
     const cost = it.pr * n; if (int(d.gold) < cost) return { err: 'gold' };
     if (!CNT[id] && !(it.st && E.have(d, id) > 0) && E.bagUsed(d) + (it.st ? 1 : n) > E.bagN(d)) return { err: 'full' };
@@ -107,6 +110,7 @@ class Ops {
     if (c.startsWith('c_')) { id = c.slice(2); if (!CNT[id]) return { err: 'bad_cell' }; max = E.cGet(d, id); }
     else { b = /^b\d+$/.test(c) && (d.bag || [])[+c.slice(1)]; if (!b || !IT[b.id] || (a.id && a.id !== b.id)) return { err: 'bad_cell' }; id = b.id; max = IT[id].st ? int(b.n) || 1 : 1; }
     const n = int(a.n) ? Math.min(int(a.n), max) : max, it = IT[id]; if (n <= 0) return { err: 'none' };
+    if (a.sell && num(a.sv === undefined ? SV0[id] : a.sv) !== int(it.sv)) return priced(id);
     if (b) { if (int(b.n) > n) b.n = int(b.n) - n; else d.bag.splice(d.bag.indexOf(b), 1); } else E.cSet(d, id, max - n);
     const g = a.sell ? int(it.sv) * n : 0; d.gold = int(d.gold) + g; return { r: { id, n, gold: g } };
   }

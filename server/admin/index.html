@@ -78,6 +78,32 @@
   </div>
 </div></section>
 
+<section id="odrop" class="band" hidden><div class="wrap">
+  <h2>장비 드랍: 누가 무엇을 주나</h2>
+  <p class="why">어느 몬스터가 어느 장비를 몇 마리에 하나 주는지 여기서 직접 정해요. 바꾸면 바로 적용되고, 서버를 다시 켜거나 새 버전이 나와도 그대로 남아요. 직접 정한 줄은 주간 자동 조정을 받지 않고, 전체 드랍 이벤트는 함께 받아요. 백과사전의 주는 물건도 따라 바뀌어요.</p>
+  <div class="card"><div class="seg" id="omode" role="group" aria-label="보는 방법"></div>
+    <div class="ofl top8" id="ofilt"><label>레벨부터<input type="number" id="ofa" min="1" max="100" value="1" inputmode="numeric"></label><label>레벨까지<input type="number" id="ofb" min="1" max="100" value="100" inputmode="numeric"></label><label>사냥터<select id="ofz"></select></label><label>종류<select id="ofk"><option value="all">모두</option><option value="mob">일반 몬스터</option><option value="boss">우두머리</option></select></label><label>이름 찾기<input id="ofq" autocomplete="off"></label><label class="check"><input type="checkbox" id="ofs"> 아직 안 열린 땅의 몬스터도</label></div>
+    <div class="ofl top8" id="ogq" hidden><label>장비 이름<input id="ogs" list="ogear" autocomplete="off" placeholder="예: 장검"></label></div>
+    <div class="top8 own" id="omany" hidden><p class="sample">1. 위에서 레벨이나 사냥터로 거르고, 아래에서 몬스터를 골라요. 2. 장비와 숫자를 넣고 미리 보기를 눌러요. 몇 줄이 바뀌는지 먼저 보여 드려요.</p><div class="ofl"><label>장비<input id="omg" list="ogear" autocomplete="off" placeholder="장비 이름"></label><label>몇 마리(번)에 하나<input type="number" id="omn" min="1" step="1" inputmode="numeric" placeholder="1000"></label><label class="check"><input type="checkbox" id="omc"> 이 장비를 빼기</label></div><div class="btns"><button type="button" class="main" id="omgo">미리 보기</button></div></div></div>
+  <div id="ogl"></div><p class="sample" id="ocount"></p><div id="odl"></div>
+</div></section>
+
+<section id="oshop" class="band" hidden><div class="wrap">
+  <h2>상점 값: 파는 값과 사들이는 값</h2>
+  <p class="why">상점이 파는 값과 사들이는 값을 물건마다 정해요. 바꾸면 접속 중인 사람의 상점에도 바로 새 값이 나와요. 사들이는 값은 늘 파는 값보다 작아야 해요. 스킬북 값은 스킬 화면과 같은 값이에요. 캐시 상점의 값은 여기에 없어요.</p>
+  <div class="card"><div class="seg" id="oskind" role="group" aria-label="종류"></div>
+    <div class="ofl top8"><label>레벨부터<input type="number" id="osa" min="0" max="100" value="0" inputmode="numeric"></label><label>레벨까지<input type="number" id="osb" min="0" max="100" value="100" inputmode="numeric"></label><label>이름 찾기<input id="osq" autocomplete="off"></label><label class="check"><input type="checkbox" id="oso"> 상점에서 파는 것만</label></div>
+    <p class="sample">장비와 재료의 레벨은 그것을 주는 몬스터 가운데 가장 낮은 레벨이에요. 상점에서만 파는 것은 레벨이 없어요.</p></div>
+  <div class="card own"><h3>보이는 물건 한꺼번에 바꾸기</h3><div class="ofl"><label>무엇을<select id="osf"><option value="sv">사들이는 값</option><option value="pr">파는 값</option></select></label><label>어떻게<select id="osh"><option value="pr">파는 값의 몇 %</option><option value="now">지금 값의 몇 %</option><option value="set">모두 같은 루엔</option></select></label><label>숫자<input type="number" id="osn" min="0" inputmode="decimal" placeholder="5"></label></div><div class="btns"><button type="button" id="osgo">값 채우기</button></div><p class="sample">채운 뒤에 적용하기를 눌러야 바뀌어요.</p></div>
+  <p class="sample" id="oscount"></p><div id="osl" class="grid2"></div>
+</div></section>
+
+<section id="ochg" class="band" hidden><div class="wrap">
+  <h2>바꾼 것: 처음과 다른 값 모두</h2>
+  <p class="why">직접 정해서 게임의 처음 값과 달라진 것만 모았어요. 한 줄씩, 또는 한 번에 처음 값으로 돌릴 수 있어요. 누가 언제 바꿨는지는 결제·설정의 작업 기록에 모두 남아요.</p>
+  <div id="ochl"></div>
+</div></section>
+
 <section id="boss" class="band" hidden><div class="wrap">
   <h2>보스: 오늘 출몰과 처치</h2>
   <p class="why">왜 보나요: 보스는 젤·데이와 명품이 가장 많이 나오는 곳이에요. 안 잡힌 채 오래 남거나 한 혈맹만 계속 잡으면 확인이 필요해요.</p>
@@ -237,9 +263,11 @@
 </main>
 
 <div class="pend" id="pend" hidden><span id="pendtxt"></span><span class="btns flat"><button type="button" class="ghost" id="undo">취소</button><button type="button" id="apply">적용하기</button></span></div>
+<div class="pend" id="opend" hidden><span id="opendt"></span><span class="btns flat"><button type="button" class="ghost" id="oundo">취소</button><button type="button" id="oapply">미리 보고 적용하기</button></span></div>
 <dialog id="dlg"><h3 id="dlgh">이렇게 바꿀까요?</h3><ul id="dlglist"></ul><p class="sample" id="dlgnote"></p><div class="btns"><button type="button" id="no">취소</button><button type="button" class="main" id="yes">적용하기</button></div></dialog>
 <div class="toast" id="toast" hidden role="status"></div>
 </div>
+<script src="own.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

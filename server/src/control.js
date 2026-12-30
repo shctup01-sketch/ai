@@ -17,6 +17,7 @@ const weekStart = t => week(t) * WEEK + MON - KST;
 const BOOKS = new Set(); for (const k in GD.DROP) for (const r of GD.DROP[k][2]) if (r[5] === 'B') BOOKS.add(r[0]);
 let SCRB = 0; for (const k in GD.BOSSDROP || {}) if (GD.BOSSDROP[k].some(r => r[0] === 'scrA' && r[1] >= 1)) SCRB += (BOSS_HR[k] || []).length * 7; for (const k in GD.XDROP || {}) for (const r of GD.XDROP[k]) if (r[0] === 'scrA' && r[1] >= 1) SCRB += (BOSS_HR[k] || []).length * 7 * (r[2] || 1);
 // the watched lines: name, why it matters in a few words, this week's target for the whole realm (null: no target)
+const { OWN } = require('./econ');
 const LINES = [
   { key: 'day_mob', name: '무기 강화 주문서 (일반 몬스터)', goal: Q.D * 4 }, { key: 'zel_mob', name: '방어구 강화 주문서 (일반 몬스터)', goal: Q.Z * 4 },
   { key: 'day_boss', name: '무기 강화 주문서 (보스 확정)', goal: SCRB, fixed: 1 }, { key: 'zel_boss', name: '방어구 강화 주문서 (보스 확정)', goal: SCRB, fixed: 1 },
@@ -29,7 +30,7 @@ const IN_KINDS = { 'pick+': '사냥', 'sell+': '상점에 팔기', 'quest+': '�
 const P2P = /^(mk|vd)/;   // 사람끼리 오간 루엔 (생긴 것도 사라진 것도 아님)
 
 class Control {
-  constructor({ cfg, db, admin, stats, tune, weekly, live, now, env, skc, trial }) { this.skc = skc || null; this.trial = trial || null;
+  constructor({ cfg, db, admin, stats, tune, weekly, live, now, env, skc, trial, own: ownv }) { this.skc = skc || null; this.own = ownv || null; this.trial = trial || null;
     this.cfg = cfg || {}; this.db = db; this.d = db.d; this.admin = admin; this.stats = stats; this.tune = tune; this.weekly = weekly || null; this.live = live || null; this.now = now || Date.now; this.env = env || process.env;
     this.d.exec(`CREATE TABLE IF NOT EXISTS alerts (n INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, kind TEXT NOT NULL, target TEXT NOT NULL, detail TEXT NOT NULL, sev INTEGER NOT NULL DEFAULT 1, state TEXT NOT NULL DEFAULT 'new', memo TEXT NOT NULL DEFAULT '', seen INTEGER NOT NULL DEFAULT 0);
       CREATE TABLE IF NOT EXISTS alert_memo (n INTEGER PRIMARY KEY AUTOINCREMENT, alert INTEGER NOT NULL, t INTEGER NOT NULL, admin TEXT NOT NULL, state TEXT NOT NULL, memo TEXT NOT NULL DEFAULT ''); CREATE INDEX IF NOT EXISTS alert_memo_a ON alert_memo(alert);
@@ -52,6 +53,14 @@ class Control {
     A.route('GET', 'skills', 'viewer', () => this.skc ? this.skc.view() : { err: 'off' });
     A.route('POST', 'skills/set', own, (a, b) => this.skc ? this.skc.set(b.key, b, a.id) : { err: 'off' });
     A.route('POST', 'skills/reset', own, (a, b) => this.skc ? this.skc.reset(b.key, a.id) : { err: 'off' });
+    // ---- what the owner sets himself (owner.js): the same few calls for every kind
+    const O = f => (a, b, u) => { if (!this.own) return { err: 'off' }; const r = f(a, b || {}, u); return r.err ? { err: r.err, code: r.err === 'stale' || r.err === 'warn' ? 409 : 400, more: { why: r.why, warn: r.warn, key: r.key } } : r; };
+    A.route('GET', 'own', 'viewer', O(() => this.own.list()));
+    for (const k of ['drop', 'shop']) A.route('GET', 'own/' + k, 'viewer', O(() => this.own.K[k].view()));
+    A.route('POST', 'own/plan', own, O((a, b) => { const K = Object.prototype.hasOwnProperty.call(this.own.m, b.kind), p = K ? this.own.plan(b.kind, b.list) : { bad: 1 }; return p.bad ? { err: 'bad_input', key: p.key } : { n: p.ch.length, rows: p.ch.slice(0, 300).map(c => [c.key, c.was, c.v]), err_list: p.err.slice(0, 50), warn: p.warn.slice(0, 50), warn_n: p.warn.length }; }));
+    A.route('POST', 'own/set', own, O((a, b) => { const p = this.own.m[b.kind] ? this.own.plan(b.kind, b.list) : { bad: 1 }; if (p.bad) return { err: 'bad_input', key: p.key }; if (p.warn.length && !p.err.length && b.sure !== 1) return { err: 'warn', warn: p.warn.slice(0, 50) }; return this.own.set(b.kind, b.list, a.id, b.rev === undefined ? -1 : b.rev); }));
+    A.route('POST', 'own/keep', own, O((a, b) => this.own.m[b.kind] ? this.own.seen(b.kind, b.keys, a.id) : { err: 'bad_input' }));
+    A.route('POST', 'own/reset', own, O((a, b) => this.own.resetAll(Array.isArray(b.kinds) ? b.kinds.map(String) : [], a.id, b.rev === undefined ? -1 : b.rev)));
     A.route('POST', 'accounts/password', own, (a, b) => this.accPw(a, b));
     A.route('POST', 'alerts/state', 'operator', (a, b) => this.alertState(a, b));
   }
@@ -80,8 +89,9 @@ class Control {
     const t = this.now(), w0 = weekStart(t), el = Math.max(HOUR, t - w0), V = this.tune.view(), got = Object.fromEntries(this.all('SELECT cat, SUM(n) n FROM drops_log WHERE t >= ? AND srv = ? GROUP BY cat', w0, srv).map(r => [r.cat, r.n]));
     const odds = {}, ML = (r, boss) => this.tune.mulFor ? this.tune.mulFor(r, boss) : 1;   // per key: the chances of its lines right now, the operator's multiplier included (a weekly line: target × multiplier, under its cap)
     const put = (k, p) => { if (k && p > 0 && p < 1) (odds[k] || (odds[k] = [])).push(p); };
-    for (const type in GD.DROP) { const T = MT[type]; if (!T || T.name == null) continue; for (const r of GD.DROP[type][2]) { const k = keyOf(r, false); if (!k) continue; let p = r[1], wm = 0; if (r[5] && this.weekly) { const w = this.weekly.p(srv, r, T, t, ML(r, false)); if (w >= 0) { p = w; wm = 1; } } put(k, wm ? p : Math.min(1, p * ML(r, false))); } }
-    for (const type in GD.BOSSDROP || {}) for (const r of GD.BOSSDROP[type]) put(keyOf(r, true), Math.min(1, r[1] * ML(r, true)));
+    for (const type in GD.DROP) { const T = MT[type]; if (!T || T.name == null) continue; for (const r of (OWN.get(type) || { L: GD.DROP[type][2] }).L) { if (r[6]) { put(keyOf(r, !!T.boss), r[1]); continue; } const k = keyOf(r, false); if (!k) continue; let p = r[1], wm = 0; if (r[5] && this.weekly) { const w = this.weekly.p(srv, r, T, t, ML(r, false)); if (w >= 0) { p = w; wm = 1; } } put(k, wm ? p : Math.min(1, p * ML(r, false))); } }
+    for (const type in GD.BOSSDROP || {}) for (const r of (OWN.get(type) || { L: GD.BOSSDROP[type] }).L) put(keyOf(r, true), Math.min(1, r[1] * (r[6] ? 1 : ML(r, true))));
+    for (const [type, O] of OWN) if (!GD.DROP[type] && !(GD.BOSSDROP || {})[type]) for (const r of O.L) if (r[6]) put(keyOf(r, !!MT[type].boss), r[1]);   /* a monster that had the table of another */
     const rows = LINES.map(L => { const n = got[L.key] || 0, v = V.keys[L.key], O = (odds[L.key] || []).sort((a, b) => a - b), mult = v ? v.mult : 1;
       return { key: L.key, name: L.name, goal: L.goal && !L.fixed ? Math.round(L.goal * mult * 10) / 10 : L.goal, goal0: L.goal, sofar: n, forecast: Math.round(n * WEEK / el), fixed: L.fixed ? 1 : 0, can: KEYS.includes(L.key) ? 1 : 0,
         one_in: O.length ? [Math.round(1 / O[O.length - 1]), Math.round(1 / O[0])] : null, mult, mult_name: LNAME[mult], active: v ? v.active : null, scheduled: v ? v.scheduled : null }; });

@@ -53,7 +53,7 @@ class Done {
 }
 
 class Api {
-  constructor({ cfg, db, ipOf, live, ops, stats, tune, skc }) { this.skc = skc || null;
+  constructor({ cfg, db, ipOf, live, ops, stats, tune, skc, own }) { this.skc = skc || null; this.own = own || null;
     this.cfg = cfg; this.db = db; this.ipOf = ipOf; this.live = live || null; this.st = stats || null;
     this.done = new Done(); this.weekly = new Weekly({ db }); this.ops = ops || new Ops({ where: cfg.NO_WHERE ? null : new Where(cfg.WORLD_JSON, live && live.terrain), tickets: live && live.tickets, weekly: this.weekly, tune, skc });
     if (live && !this.ops.onGround) this.ops.onGround = (srv, x, z, o) => live.around(srv, x, z, 45, o);
@@ -101,7 +101,7 @@ class Api {
   payload(id) { this.cdel.sweep();
     const a = this.db.account(id);
     return { acc: { id: a.id, srv: a.meta.srv || null, last: a.meta.last || null, cash: a.cash },
-      chars: this.db.chars(id).map(c => ({ cid: c.cid, srv: c.srv, nm: c.nm, ch: c.ch, lv: c.lv, up: c.up, del: this.cdel.left(c.del), data: this.given(id, c) })), skc: this.skc ? this.skc.pub() : {}, h3: this.h3 ? this.h3.tag : '', zl: require('./config').ZONE_LOCK_LV > 0 ? require('./config').ZONE_LOCK_LV : 0 };
+      chars: this.db.chars(id).map(c => ({ cid: c.cid, srv: c.srv, nm: c.nm, ch: c.ch, lv: c.lv, up: c.up, del: this.cdel.left(c.del), data: this.given(id, c) })), skc: this.skc ? this.skc.pub() : {}, own: this.own ? this.own.pub() : null, h3: this.h3 ? this.h3.tag : '', zl: require('./config').ZONE_LOCK_LV > 0 ? require('./config').ZONE_LOCK_LV : 0 };
   }
 
   // returns true when it handled the request

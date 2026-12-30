@@ -421,7 +421,7 @@ class Live {
     if (this.terrain && this.terrain.lockLv && this.terrain.locked(p.x / 100, p.z / 100)) { const h = this.terrain.home(); p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); moved = true; }   /* enters at a closed ground: the first town */
     { p.morS = null; const c = this.capSet(p, row); p.def.lv = c.lv; p.capT = Date.now(); if (p.px) this.send(p, { t: 'px', on: 1, l: p.px.l }); }
     p.realm.ps.set(p.id, p); p.realm.place(p); this.byAcc.set(acc, p); this.byName.set(row.srv + ':' + row.nm.toLowerCase(), p); this.stats.joins++; if (this.rec) this.rec.sessStart(p.cid, row.srv, p.ip);
-    this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0, rq: 1 }); if (moved) this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 });
+    this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0, rq: 1 }); if (this.ownPub) this.send(p, Object.assign({ t: 'own' }, this.ownPub())); if (moved) this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 });
     this.party.back(p);
   }
 
@@ -489,6 +489,8 @@ class Live {
     { const t = Date.now(); for (const p of this.all) if (p.px && (t - p.px.t >= p.px.l || t - p.px.t > 60000)) this.pxCount(p); }   /* 빛나는 픽시요정: the end of a life, and a count once a minute */
   }
   counts() { for (const r of this.realms.values()) { const o = encode({ t: 'cnt', n: r.ps.size }); for (const p of r.ps.values()) this.sendText(p, o); } }
+  // the owner set something: every page in the world hears of it at once
+  ownSay(o) { const s = encode(Object.assign({ t: 'own' }, o)); for (const p of this.all) if (p.id) this.sendText(p, s); }
   // the world is left at once by everyone of this account (its password was changed)
   kick(acc, why) { const p = this.byAcc.get(acc); if (!p) return 0; this.send(p, { t: 'bye', c: why }); try { p.ws.close(4010, why); } catch (e) {} this.leave(p); return 1; }
   heartbeat(idleS) {

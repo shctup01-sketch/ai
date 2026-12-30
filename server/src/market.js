@@ -8,7 +8,8 @@ const MKFEE = 0.05, MKMAX = 10, MKDUR = 864e5, SHOWN = 200;   // as the client (
 
 // take what a bag cell holds out of the save, for a listing or a stall: a.c is the client's cell key ('c_<id>' for the counted
 // stacks, 'b<i>' for a bag slot, a.id the item it should be), a.n how many. Only what has a value can be traded
-const tradable = id => !!IT[id] && (IT[id].sv > 0 || IT[id].pr > 0 || IT[id].k === 'mat');
+const worth = id => IT[id].sv > 0 || IT[id].pr > 0 || IT[id].k === 'mat', T0 = new Set(Object.keys(IT).filter(worth));   /* the owner may set a shop price to nothing: it can still change hands */
+const tradable = id => !!IT[id] && (T0.has(id) || worth(id));
 function takeCell(d, a) {
   const c = String(a.c || ''); let b, n;
   if (c.startsWith('c_')) { const id = c.slice(2); if (!E.GD.CNT[id]) return { err: 'bad_cell' }; if (!tradable(id)) return { err: 'no_trade' }; n = Math.min(int(a.n) || 1, E.cGet(d, id)); if (n < 1) return { err: 'none' }; E.cSet(d, id, E.cGet(d, id) - n); b = { id, n }; }

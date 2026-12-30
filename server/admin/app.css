@@ -105,3 +105,9 @@ body.view .own{display:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 .skrow{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:8px 0}.skrow label{display:flex;flex-direction:column;gap:4px;font-size:14px}.skrow select,.skrow input{padding:6px 10px;min-width:140px}.sk.ch{outline:2px solid var(--y)}.sk h3{margin:0 0 4px}.scrollx{overflow-x:auto}
+/* 직접 지정 */
+.oln{padding:12px 0;border-top:1px solid var(--line)}.oln.ch,.osh.ch{outline:2px solid var(--y);outline-offset:4px;border-radius:8px}.ohd{margin-bottom:4px}.oin{margin-top:10px}
+.onum{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:16px;margin:4px 0}.onum input:not([type=checkbox]){width:9em;margin:0;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px}
+.ofl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:4px 12px;align-items:end}.ofl label{margin-bottom:4px}
+.osh .skrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin:4px 0}.osh .skrow label{margin:0}.osh .skrow label.check{flex-direction:row;grid-column:1/-1}.osh .skrow input[type=checkbox]{min-width:0}.osh .skrow input:not([type=checkbox]){min-width:0;width:100%}.osh{margin:0}
+label.card.check{align-items:center;margin-bottom:8px}#dlglist{max-height:50vh;overflow:auto}

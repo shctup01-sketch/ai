@@ -43,6 +43,10 @@ class SkillCfg {
       for (const r of this.q.all.all()) if (BY[r.key] && !BY[r.key].lock) this.m[r.key] = { grade: r.grade, base: r.base, shop: r.shop, price: r.price, by: r.by, at: r.at }; }
     this.apply();
   }
+  // for the shop prices set by the owner (ownshop.js): one skill, what its book is bought back for now, and at first
+  of(key) { return BY[key] || null; }
+  svAt(key) { const o = BY[key], v = this.v[key]; return svOf(this.srcOf(v), o.lv, v.price); }
+  svOf0(key) { const o = BY[key]; return svOf(this.srcOf(o.def), o.lv, o.def.price); }
   cur(o) { const c = this.m[o.key]; return c ? { grade: c.grade, base: c.base, shop: c.shop, price: c.price } : Object.assign({}, o.def); }
   srcOf(v) { return v.base ? 'base' : v.shop ? 'shop' : 'drop'; }
   // the settings into the game's own tables (what the shop sells, what levelling teaches), and the automatic drop places
@@ -67,14 +71,14 @@ class SkillCfg {
   view() { return { grades: GRADES.map(g => ({ k: g.k, n: g.n, mob: Math.round(1 / g.mob), week: g.week, boss: Math.round(1 / g.boss) })), bands: GBAND.map((b, i) => `Lv${b[0]}~${b[1]} 몬스터 · Lv${GBOSS[i][0]}~${GBOSS[i][1]} 우두머리`), classes: CLSN, jobs: JOBN,
     skills: ALL.map(o => { const v = this.v[o.key], c = this.m[o.key]; return { key: o.key, cls: o.cls, n: o.n, lv: o.lv, job: o.job, lock: o.lock, grade: v.grade, base: v.base, shop: v.shop, price: v.price, def: o.def, changed: c ? { by: c.by, at: c.at } : null, places: this.places(o, v) }; }) }; }
   // ---- changes (by: the administrator's id)
-  set(key, b, by) { const o = typeof key === 'string' ? BY[key] : null; if (!o || !b || typeof b !== 'object') return { err: 'bad_input' }; if (o.lock) return { err: 'locked' };
+  set(key, b, by, quiet) { const o = typeof key === 'string' ? BY[key] : null; if (!o || !b || typeof b !== 'object') return { err: 'bad_input' }; if (o.lock) return { err: 'locked' };
     const grade = Number(b.grade), base = b.base ? 1 : 0, shop = !base && b.shop ? 1 : 0, price = shop ? Math.round(Number(b.price)) : 0;
     if (!Number.isInteger(grade) || !GRADES[grade] || (shop && !(price >= 1 && price <= PMAX))) return { err: 'bad_input' };
     const was = this.cur(o), v = { grade, base, shop, price }, same = k => was[k] === v[k];
     if (same('grade') && same('base') && same('shop') && same('price')) return { ok: 1, same: 1 };
     const t = this.now(), d = o.def; if (d.grade === grade && d.base === base && d.shop === shop && d.price === price) { delete this.m[o.key]; if (this.q) this.q.del.run(o.key); }
     else { this.m[o.key] = Object.assign({ by, at: t }, v); if (this.q) this.q.put.run(o.key, grade, base, shop, price, by, t); }
-    this.apply(); this.audit(by, 'skill.set', o.key, was, v, `${o.n} · ${GRADES[grade].n} · ${base ? '기본 제공' : shop ? '상점 판매 ' + price.toLocaleString('en') + ' 루엔' : '드랍 전용'}`); return { ok: 1 }; }
+    this.apply(); this.audit(by, 'skill.set', o.key, was, v, `${o.n} · ${GRADES[grade].n} · ${base ? '기본 제공' : shop ? '상점 판매 ' + price.toLocaleString('en') + ' 루엔' : '드랍 전용'}`); if (this.onSet && !quiet) this.onSet(); return { ok: 1 }; }
   reset(key, by) { const o = typeof key === 'string' ? BY[key] : null; if (!o) return { err: 'bad_input' }; return o.lock ? { err: 'locked' } : this.set(key, o.def, by); }
 }
 module.exports = { SkillCfg, GRADES, gradeOf };

@@ -1,0 +1,41 @@
+'use strict';
+// 직접 지정: 어느 몬스터가 어느 장비를 몇 마리에 하나 주는가. key = 몬스터|장비 (또는 몬스터|@묶음), 값 = { one: N } (0: 안 준다, 1: 반드시).
+//   정한 줄은 주간 자동 조정과 묶음 배율을 받지 않는다. 전체 드랍 이벤트와 정예 · 드랍 버프는 다른 줄과 같다.
+//   표를 함께 쓰는 몬스터가 있어, 바꾼 몬스터는 제 표를 따로 갖는다(econ.OWN).
+const { keyOf } = require('./tune');
+const E = require('./econ'), { GD, IT, MT, GEARK } = E, DROP = GD.DROP || {}, BOSSDROP = GD.BOSSDROP || {}, XDROP = GD.XDROP || {}, DPOOL = GD.DPOOL || {};
+const { BOSS_HR } = require('./bosstime'), MAXONE = 10000000, OFTEN = 100, DAY = 86400e3;
+const baseOf = t => BOSSDROP[t] || (DROP[t] || DROP[(MT[t] || {}).drop] || DROP.w01 || [0, 0, []])[2];
+// what can be set: every monster that is fought. Not the animals (materials alone), not what is called or put up
+const MOBS = Object.keys(MT).filter(t => MT[t].name && !MT[t].ani && !/^(pet|f_)|^scare/.test(t));
+const isMob = new Set(MOBS), poolOk = id => id[0] === '@' && Array.isArray(DPOOL[id.slice(1)]) && GEARK(id), gearOk = id => id[0] === '@' ? poolOk(id) : Object.prototype.hasOwnProperty.call(IT, id) && !!GEARK(id);
+const split = key => { const i = key.indexOf('|'); return [key.slice(0, i), key.slice(i + 1)]; };
+const baseP = (t, id) => { let p = 0; for (const r of baseOf(t)) if (r && r[0] === id) p += r[1]; for (const r of XDROP[t] || []) if (r[0] === id) p += r[1]; return p; };
+const weeklyLine = (t, id) => baseOf(t).find(r => r && r[0] === id && r[5]) || null;
+const nameOf = id => id[0] === '@' ? '장비 묶음 ' + id.slice(1) : IT[id].n, num = n => n.toLocaleString('en-US');
+// about how many of one kind a hero of its level fells in an hour (자동 전투로 잰 12-30 값에 맞춘 어림)
+const perHour = T => Math.round(3600 / (Math.max(1, T.hp) * (T.tank || 1) / (6 + 0.23 * T.lv + Math.pow(Math.max(0, T.lv - 25), 1.6) * 0.12) + 4.5));
+
+class OwnDrop {
+  constructor({ tune, weekly, world, stats, now } = {}) { this.name = '장비 드랍'; this.tune = tune || null; this.weekly = weekly || null; this.world = world || (() => null); this.stats = stats || null; this.now = now || Date.now; }
+  has(key) { const [t, id] = split(key); return isMob.has(t) && gearOk(id); }
+  def(key) { const p = baseP(...split(key)); return { one: p > 0 ? Math.max(1, Math.round(1 / p)) : 0 }; }
+  /* a line of the week, or one that a multiplier of its kind moves: set to the very number of the table it is still set, for it no longer follows them */
+  auto(key) { const [t, id] = split(key), w = weeklyLine(t, id); return !!w || id[0] !== '@' && !!keyOf([id], !!MT[t].boss); }
+  norm(key, v) { const n = v && typeof v === 'object' ? v.one : NaN; return Number.isInteger(n) && n >= 0 && n <= MAXONE ? { one: n } : null; }
+  check(next, ch) { const warn = []; for (const c of ch) { const [t, id] = split(c.key); if (!MT[t].boss && c.v.one > 0 && c.v.one < OFTEN && !c.back) warn.push(`Lv${MT[t].lv} ${MT[t].name} · ${nameOf(id)}: ${c.v.one === 1 ? '잡을 때마다' : num(c.v.one) + '마리에 하나'}. 아주 자주 나와요.`); } return { warn }; }
+  say(key, v) { const [t, id] = split(key), b = MT[t].boss; return `${MT[t].name} Lv${MT[t].lv}: ${nameOf(id)} ${v.one === 0 ? '안 나옴' : v.one === 1 ? '반드시' : `${num(v.one)}${b ? '번' : '마리'}에 하나`}`; }
+  apply(map) { E.OWN.clear(); this.map = map; const by = new Map(); for (const [key, v] of map) { const [t, id] = split(key); if (!by.has(t)) by.set(t, new Map()); by.get(t).set(id, v.one); }
+    for (const [t, M] of by) { const L = baseOf(t).filter(r => !r || !M.has(r[0])); for (const [id, one] of M) if (one > 0) L.push([id, 1 / one, 0, 0, 1, '', 1]); E.OWN.set(t, { L, X: (XDROP[t] || []).filter(r => !M.has(r[0])), M }); } }
+  // for the page's encyclopedia: what a monster gives more (2: without fail), and what no longer (0). Never how often
+  pub() { const o = {}; for (const [key, v] of this.map) { const [t, id] = split(key), p = baseP(t, id), was = p >= 1 ? 2 : p > 0 ? 1 : 0, is = v.one === 1 ? 2 : v.one > 0 ? 1 : 0; if (was !== is) (o[t] = o[t] || {})[id] = is; } return o; }
+  // ---- what the control room shows
+  places() { const w = this.world(), Z = {}, open = new Set(); if (w) { for (const z of w.zones || []) if (Array.isArray(z.m) && !z.lk) for (const t of new Set(z.m)) { (Z[t] = Z[t] || []).push(z.n); open.add(t); } for (const b of w.bosses || []) open.add(b[0]); } return { Z, open, known: !!w }; }
+  view() { const P = this.places(), srv = 'draen', t = this.now(), kills = {}; if (this.stats) { const { dayOf } = require('./stats'), d1 = dayOf(t); this.stats.flush && this.stats.flush(t); for (const r of this.stats.d.prepare('SELECT mob, SUM(n) n FROM kills_day WHERE day >= ? AND day < ? GROUP BY mob').all(d1 - 7, d1)) kills[r.mob] = r.n; }
+    const mobs = MOBS.map(k => { const T = MT[k], M = (E.OWN.get(k) || {}).M, ids = new Set(), L = []; for (const r of baseOf(k).concat(XDROP[k] || [])) if (r && gearOk(String(r[0]))) ids.add(r[0]); if (M) for (const id of M.keys()) ids.add(id);
+      for (const id of ids) { const own = M && M.has(id), d = this.def(k + '|' + id).one, wl = weeklyLine(k, id); let one = own ? M.get(id) : d; if (!own && d > 1) { const r = wl || [id], mk = this.tune && keyOf(r, !!T.boss), mul = mk ? this.tune.mult(mk) : 1, p = wl && this.weekly ? this.weekly.p(srv, wl, T, t, mul) : baseP(k, id) * mul; if (p > 0) one = Math.max(1, Math.round(1 / p)); } L.push([id, one, d, own ? 1 : 0, wl ? 1 : 0]); }
+      return { k, n: T.name, lv: T.lv, boss: T.boss ? 1 : 0, z: P.Z[k] || [], open: !P.known || P.open.has(k) ? 1 : 0, kh: T.boss ? 0 : perHour(T), kw: kills[k] || 0, wk: T.boss ? (BOSS_HR[k] || []).length * 7 : 0, L }; }).sort((a, b) => a.lv - b.lv || a.n.localeCompare(b.n, 'ko'));
+    const items = {}; for (const id in IT) if (gearOk(id)) items[id] = { n: IT[id].n, k: IT[id].k, wt: IT[id].wt || '', sv: IT[id].sv, cls: IT[id].cls || '' }; const pools = {}; for (const p in DPOOL) if (poolOk('@' + p)) pools['@' + p] = DPOOL[p].filter(i => IT[i]);
+    return { rev: this.own.rev, often: OFTEN, max: MAXONE, mobs, items, pools, zones: P.known ? (this.world().zones || []).filter(z => (z.m || []).length && !z.lk).map(z => ({ n: z.n, lv: z.lv, hi: z.hi || z.lv })) : [] }; }
+}
+module.exports = { OwnDrop, baseOf, perHour };

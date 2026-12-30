@@ -52,7 +52,7 @@ test('base: learnt at the level for nothing, its book neither sold nor dropped; 
   assert.strictEqual(ops.op_buy(d(), { id: 'bk_knight_k_taunt', n: 1 }).err, 'not_sold');
   a = d(); assert.ok(E.baseLearn ? E.baseLearn(a).includes('k_taunt') : true);
   skc.set('knight:k_charge', { grade: 2, shop: 1, price: 2500000 }, 'o');
-  a = d(); assert.ok(!ops.op_buy(a, { id: 'bk_knight_k_charge', n: 1 }).err); assert.strictEqual(a.gold, 2500000);
+  a = d(); assert.ok(!ops.op_buy(a, { id: 'bk_knight_k_charge', n: 1, pr: E.IT.bk_knight_k_charge.pr }).err); assert.strictEqual(a.gold, 2500000);
   /* mage s3 drops from 안개 세이렌 (w44): as a base skill its book is gone from the table */
   skc.set('mage:s3', { grade: 0 }, 'o'); assert.ok(count(skc, 'x_bone_captain', 'bk_mage_s3', 60000) > 0);
   skc.set('mage:s3', { grade: 0, base: 1 }, 'o'); assert.strictEqual(count(skc, 'x_bone_captain', 'bk_mage_s3', 60000), 0);

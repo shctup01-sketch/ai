@@ -72,7 +72,7 @@ class Admin {
       setPw: q('UPDATE admins SET salt = ?, hash = ? WHERE id = ?'), setTotp: q('UPDATE admins SET totp = ?, totp_ok = 0, totp_step = 0 WHERE id = ?'),
       tokAdd: q('INSERT INTO admin_tokens (hash, admin, created, seen) VALUES (?, ?, ?, ?)'), tokGet: q('SELECT t.admin, t.created, t.seen, a.role FROM admin_tokens t JOIN admins a ON a.id = t.admin WHERE t.hash = ?'),
       tokSeen: q('UPDATE admin_tokens SET seen = ? WHERE hash = ?'), tokDel: q('DELETE FROM admin_tokens WHERE hash = ?'), tokGc: q('DELETE FROM admin_tokens WHERE seen < ? OR created < ?'),
-      audit: q('INSERT INTO audit (t, admin, action, target, before, after, note) VALUES (?, ?, ?, ?, ?, ?, ?)'), auditList: q('SELECT n, t, admin, action, target, before, after, note FROM audit ORDER BY n DESC LIMIT ?') };
+      audit: q('INSERT INTO audit (t, admin, action, target, before, after, note) VALUES (?, ?, ?, ?, ?, ?, ?)'), auditList: q('SELECT n, t, admin, action, target, substr(before, 1, 2000) before, substr(after, 1, 2000) after, note FROM audit ORDER BY n DESC LIMIT ?') };
     // the phone code was switched off or on since the last start: written down; switched on again, every login goes (some were made without a code)
     if (this.on) { const was = d.prepare("SELECT v FROM admin_meta WHERE k = 'otp'").get(), is = this.otp ? '1' : '0';
       if ((was ? was.v : '1') !== is) { d.prepare("INSERT INTO admin_meta (k, v) VALUES ('otp', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v").run(is); if (this.otp) { d.exec('DELETE FROM admin_tokens'); d.exec('DELETE FROM admin_known'); }
@@ -209,7 +209,7 @@ class Admin {
       const body = m === 'GET' ? {} : await this.body(req);
       /* the body took a moment to arrive: look again at who is asking (an administrator removed, logged out or lowered meanwhile does nothing more) */
       const a2 = this.auth(req); if (!a2 || a2.id !== a.id) return this.send(res, 401, { err: 'login' }); if (ROLES.indexOf(a2.role) < ROLES.indexOf(r.role)) return this.send(res, 403, { err: 'role' });
-      const out = await r.fn(a2, body, new URL(req.url, 'http://x')); if (out && out.err) return this.send(res, out.code || 400, { err: out.err });
+      const out = await r.fn(a2, body, new URL(req.url, 'http://x')); if (out && out.err) return this.send(res, out.code || 400, Object.assign({ err: out.err }, out.more));
       return this.send(res, 200, out || { ok: 1 });
     }
     if (req.method !== 'GET') return this.send(res, 405, { err: 'method' });

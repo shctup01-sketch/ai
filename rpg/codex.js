@@ -295,6 +295,7 @@ function storyDet(i) { const c = CH[i], w = W(), mobs = [], seen = new Set();
     ${c.boss.some(k => BOSSES.includes(k)) ? `<h5>우두머리</h5><div class="cx-bossr">${c.boss.filter(k => BOSSES.includes(k)).map(k => `<button class="cx-bc" data-a="cxgo_boss_${k}">${mimg(k, 'cx-bimg')}<b>${esc(MT[k].name)}</b><i>Lv${MT[k].lv} · ${esc(FLOOR[k])}</i></button>`).join('')}</div>` : ''}
     ${mobs.length ? `<h5>만나는 몬스터 <small>${mobs.length}종</small></h5><div class="cx-mobs">${mobs.map(k => `<button data-a="cxgo_mob_${k}" title="${esc(MT[k].name)}">${mimg(k, 'cx-th', 'port')}<i>${esc(MT[k].name)}</i></button>`).join('')}</div>` : ''}${i === 0 && MON.some(k => MT[k].ani) ? `<h5>들의 동물</h5><div class="cx-mobs">${MON.filter(k => MT[k].ani).map(k => `<button data-a="cxgo_mob_${k}" title="${esc(MT[k].name)}">${mimg(k, 'cx-th', 'port')}<i>${esc(MT[k].name)}</i></button>`).join('')}</div>` : ''}${i === 0 ? GROW() + ptRule() + PVRULE() : ''}`; }
 
+window.cdxAgain = () => { MON = null; AD = null; BK0 = null; };   /* what drops or what the shop asks has changed: read anew when it is opened next */
 window.cdxHtml = function () { if (!MON) build(); const t = CX.tab, q = CX.q;
   let list = '', det = '', bar = '';
   const search = ph => `<label class="cx-q"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="#a08452" stroke-width="2"/><path d="M15 15l5 5" stroke="#a08452" stroke-width="2.2" stroke-linecap="round"/></svg><input id="cxQ" placeholder="${ph}" value="${esc(q)}" autocomplete="off"></label>`;
