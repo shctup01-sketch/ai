@@ -150,6 +150,6 @@ test('a skill book of a given skill is not handed out; one with an automatic pla
 });
 
 test('a boss that stands in no world yet is named nowhere in the control room; once it stands there it is', () => {
-  const t = boot(), W = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../../rpg/world/world.json'), 'utf8')), N = MT.boss_mantipus.name, K = t.own.K, see = w => { K.drop.world = K.mob.world = () => w; return [K.drop.view(), K.mob.view(), t.skc.list ? t.skc.list() : t.skc.view()].map(v => JSON.stringify(v).includes(N)); };
-  assert.deepEqual(see(W), [false, false, false]); assert.deepEqual(see({ ...W, bosses: [['boss_mantipus', 0, 0]] }), [true, true, false]); assert.ok(K.drop.view().mobs.length > 100);
+  const t = boot(), W = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../../rpg/world/world.json'), 'utf8')), N = MT.boss_mantipus.name, K = t.own.K, see = w => { K.drop.world = K.mob.world = K.mname.world = () => w; return [K.drop.view(), K.mob.view(), K.mname.view(), t.skc.list ? t.skc.list() : t.skc.view()].map(v => JSON.stringify(v).includes(N)); };
+  assert.deepEqual(see(W), [false, false, false, false]); assert.deepEqual(see({ ...W, bosses: [['boss_mantipus', 0, 0]] }), [true, true, true, false]); assert.ok(K.drop.view().mobs.length > 100);
 });
