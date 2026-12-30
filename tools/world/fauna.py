@@ -8,7 +8,7 @@ import groundblock, groundplan
 
 HERE = os.path.dirname(os.path.abspath(__file__)); SCREEN, MOST, KINDS = (24, 28), 12, 3        # half a screen (m), the most animals on it, and the most kinds near one place (a phone holds the pictures of all of them)
 #        kind: (how many together, how far apart they stand, how far to the next such group)
-HERD = {'gull': ((3, 4), 5, 62), 'crab': ((2, 3), 3.5, 56), 'turtle': ((1, 2), 4, 96), 'sheep': ((5, 6), 6, 105), 'rat': ((2, 3), 3, 40), 'wpig': ((2, 3), 4, 92), 'fox': ((1, 1), 0, 120), 'snake': ((1, 1), 0, 66), 'hare': ((1, 2), 4, 58)}
+HERD = {'gull': ((3, 4), 5, 62), 'crab': ((2, 3), 3.5, 56), 'turtle': ((1, 2), 4, 96), 'sheep': ((5, 6), 6, 105), 'rat': ((2, 3), 3, 40), 'fox': ((1, 1), 0, 120), 'snake': ((1, 1), 0, 66), 'hare': ((1, 2), 4, 58)}
 BARN, PEN, WRECK = ('건초', '수레', 'cart', '통 ', '짐 더미', '묘비', '돌관', '밀밭'), ('양 우리',), ('부서진 배',)
 
 
@@ -35,7 +35,7 @@ def place(W, WJ, seed=25):
             if len(S) == want: break
         if len(S) < lo: return False
         G[k].append(S[0]); A.extend([[k, round(u, 1), round(v, 1)] for u, v in S]); return True
-    sand = lambda u, v: at(dsea, u, v); OK = {'gull': lambda u, v: sand(u, v) < 38, 'crab': lambda u, v: sand(u, v) < 14, 'turtle': lambda u, v: sand(u, v) < 18, 'sheep': lambda u, v: sand(u, v) > 40, 'rat': lambda u, v: True, 'wpig': lambda u, v: sand(u, v) > 30, 'fox': lambda u, v: sand(u, v) > 30, 'snake': lambda u, v: True, 'hare': lambda u, v: sand(u, v) > 30}
+    sand = lambda u, v: at(dsea, u, v); OK = {'gull': lambda u, v: sand(u, v) < 38, 'crab': lambda u, v: sand(u, v) < 14, 'turtle': lambda u, v: sand(u, v) < 18, 'sheep': lambda u, v: sand(u, v) > 40, 'rat': lambda u, v: True, 'fox': lambda u, v: sand(u, v) > 30, 'snake': lambda u, v: True, 'hare': lambda u, v: sand(u, v) > 30}
     def some(M, n): y, x = np.nonzero(M); q = R.permutation(len(y))[:n]; return [(X0 + x[i] / 2 + 0.25, Z0 + y[i] / 2 + 0.25) for i in q]
     pick = lambda *k: [(o[i][0], o[i][1]) for o in [[p for q in k for p in O.get(q, [])]] for i in R.permutation(len(o))]
     S = load(f'{HERE}/island/sites.json')['자리']; has = lambda q, K: any(k in o[0] for o in q['물건'] for k in K) or '밭' in q and '밀밭' in K
@@ -47,7 +47,7 @@ def place(W, WJ, seed=25):
         if has(q, BARN): herd('rat', x, z + 3, 9, 30)
     edge = grass & (dsea < 12); [herd(k, x, z, 6) for x, z in some(edge, 5000) for k in ('crab',)]; [herd('gull', x, z, 8) for x, z in some(grass & (dsea < 34), 5000)]; [herd('turtle', x, z, 6) for x, z in some(edge, 3000)]
     near = lambda *n: np.isin(D[..., 1], [i for i, q in enumerate(name) if q in n]); [herd('sheep', x, z, 6) for x, z in some(grass & (out > 5) & near('언덕 목초지', '하르벤 앞들'), 900)]
-    [herd('wpig', x, z, 6) for x, z in some(grass & (wood > 1.5) & (wood < 9), 4000)]; [herd('fox', x, z, 5) for x, z in pick('grove', 'brush')[:3000]]; [herd('snake', x, z, 4) for x, z in pick('crag', 'earth', 'face', 'shore')[:4000]]; [herd('hare', x, z, 6) for x, z in some(grass & (out > 5), 4000)]
+    [herd('fox', x, z, 5) for x, z in pick('grove', 'brush')[:3000]]; [herd('snake', x, z, 4) for x, z in pick('crag', 'earth', 'face', 'shore')[:4000]]; [herd('hare', x, z, 6) for x, z in some(grass & (out > 5), 4000)]
     return A
 
 

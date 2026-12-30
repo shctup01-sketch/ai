@@ -307,7 +307,7 @@ test('a boss killed before a restart stays away until its next appearance, and t
 test('wild: the detection choice — a calm kind stays calm by default, notices one who chose "all", and a first attacker ignores one who chose "none" (bosses never do)', () => {
   const mk = () => new Wild(ter(), { ticket: () => 'x' }), at = (W, m, det) => ({ cid: 'a' + det, x: Math.round(m.x * 100) + 150, z: Math.round(m.z * 100), fillT: 0, def: {}, det, mvT: W.now() / 1000 });
   const run = (T, det) => { const W = mk(), p0 = { cid: 'z', x: -9504, z: 5544, fillT: Date.now() / 1000 + 3, def: {} }; W.tick(0.1, [p0]); const m = W.near(p0)[0]; m.T = Object.assign({}, m.T, T); m.st = 'idle'; m.seeT = 0; const p = at(W, m, det); for (let i = 0; i < 5; i++) { m.seeT = 0; W.tick(0.1, [p]); } return m.st === 'chase' && m.tgt === p; };
-  assert.equal(run({ aggro: 0, ag0: 3, boss: 0 }, 0), false); assert.equal(run({ aggro: 0, ag0: 3, boss: 0 }, 1), true); assert.equal(run({ aggro: 0, ag0: 0, boss: 0 }, 1), true);
+  assert.equal(run({ aggro: 0, ag0: 3, boss: 0, calm: 0 }, 0), false); assert.equal(run({ aggro: 0, ag0: 3, boss: 0, calm: 0 }, 1), true); assert.equal(run({ aggro: 0, ag0: 0, boss: 0, calm: 0 }, 1), true); assert.equal(run({ aggro: 0, ag0: 0, boss: 0, calm: 1 }, 1), false, 'one of the first ground never does');
   assert.equal(run({ aggro: 3, ag0: 3, boss: 0 }, 0), true); assert.equal(run({ aggro: 3, ag0: 3, boss: 0 }, 2), false); assert.equal(run({ aggro: 3, ag0: 3, boss: 1 }, 2), true);
 });
 
@@ -365,7 +365,7 @@ test('wild: the first hunting grounds have enough monsters, and a crowded ground
   assert.equal(f(10, i => ({ actT: i ? T0 / 1000 - 31 : T0 / 1000 })), 1, 'nine parked characters change nothing');
   assert.equal(f(10, () => ({ acc: 'same' })), 1); assert.ok(Math.abs(f(10, () => ({ ip: '9.9.9.9' })) - f(10)) < 1e-9);
   assert.ok(f(5, null, 'boar') < 1); assert.equal(f(30, null, 'crow'), 1, 'the others come back as always'); assert.ok(f(5, null, 'w40') < 1, 'the later grounds too (every ground of the story has one)');
-  { const ps = mk(30); W.tick(0.05, ps); assert.equal(Object.keys(E.MT).filter(t => W.crowd(-95.04, 55.44, t) < 1).length, 87, 'the same 87 kinds as when the quests named them'); }
+  { const ps = mk(30); W.tick(0.05, ps); assert.equal(Object.keys(E.MT).filter(t => W.crowd(-95.04, 55.44, t) < 1).length, 89, 'the 87 kinds the quests once named, and the two that took the places of 풀숲 거미 and 잿빛 늑대'); }
   { T0 += 5000; const ps = mk(2, () => ({ actT: undefined })); W.tick(0.05, ps); assert.equal(W.crowd(-95.04, 55.44), 1); T0 += 5000; ps[1].x += 300; W.tick(0.05, ps); T0 += 5000; ps[0].x += 300; W.tick(0.05, ps); assert.equal(W.crowd(-95.04, 55.44), 1, 'walking does not count');
     const m = [...W.mobs.values()].find(q => !q.dead && !q.T.boss); for (const q of ps) W.hurt(q, m, 0); assert.ok(W.crowd(-95.04, 55.44) < 1, 'striking counts'); }
 });

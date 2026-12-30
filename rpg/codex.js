@@ -26,7 +26,10 @@ const MLORE = {
   h_wreck: '부서진 배에 눌러앉은 고블린 무리. 밀려온 그물과 궤짝을 저희 것이라 여기고, 널빤지를 뜯어 방패로 삼는다.',
   h_lizard: '갯바위에 사는 리자드맨. 뭍으로 올라와 물고기와 조개를 말리며, 제 자리에 발을 들인 이에게만 창을 겨눈다.',
   h_kelp: '파도에 밀려온 해초가 엉겨 일어선 괴물. 물기가 마르기 전에 바다로 돌아가려 하지만 길을 찾지 못한다.',
-  h_barnacle: '등에 따개비를 가득 얹은 갯벌의 괴물. 바위인 줄 알고 걸터앉았다가 놀란 어부가 여럿이다.',
+  h_barnacle: '부서진 뱃머리를 등에 뒤집어쓴 갯벌의 괴물. 온몸에 따개비가 앉아, 난파선 조각인 줄 알고 다가섰다가 놀란 어부가 여럿이다.',
+  h_grunt: '큰 산적 무리에서 떨어져 나와 초원에 눌러앉은 졸개. 솜씨는 서툴지만 좀처럼 물러서지 않는다.',
+  h_toad: '비가 그친 풀밭을 따라 늪에서 올라온 두꺼비족. 배를 부풀리고 앉아 있다가, 건드린 이에게 느릿느릿 다가온다.',
+  h_golem: '비탈의 옛 돌담이 저 혼자 일어선 것. 이끼 낀 몸으로 풀숲을 거닐며, 가까이 오는 이를 돌주먹으로 내려친다.',
   golem: '밀짚을 엮어 만든 커다란 허수아비. 누가 무엇을 지키라고 세웠는지는 잊혔고, 지금은 초원을 지나는 모두를 막아선다.',
   gspider: '초원의 키 큰 풀 속에 숨어 사는 거미. 튼튼한 줄은 재봉사들이 값을 쳐주는 재료다.',
   gob: '초원에 천막을 친 고블린. 마을로 가는 수레를 노리며, 빼앗은 단검을 늘 허리에 차고 다닌다.',
@@ -231,7 +234,7 @@ function dropHtml(k) { const R = rows(k), g = goldOf(k);
   return `<h5>주는 물건</h5><div class="cx-drops">${g ? `<div class="cx-dr"><span class="cx-di"><img class="ico" src="${AV('icons/gold.webp')}" alt=""></span><b>루엔<small>${g.a}~${g.b} 루엔</small></b>${g.p >= 1 ? SURE : ''}</div>` : ''}${R.map(row).join('') || '<p class="hint">떨어뜨리는 물건이 없습니다.</p>'}</div>`; }
 const zoneChips = k => { const Z = zonesOf(k); return Z.length ? `<div class="cx-chips">${Z.map(z => `<span class="${z.dg ? 'dg' : ''}">${z.dg ? '던전 · ' : ''}${esc(z.n)}${z.lk ? ' <small>준비 중</small>' : z.lv ? ` <small>Lv${z.lv}~</small>` : ''}</span>`).join('')}</div>` : ''; };
 function mobDet(k, boss) { const T = MT[k];
-  return `<div class="cx-hero${boss ? ' boss' : ''}">${mimg(k, 'cx-full')}<div class="cx-ht"><b>${esc(T.name)}</b><span>${lvTag(T)}${boss ? '<em class="cx-bs">우두머리</em>' : T.ani ? '<em class="cx-an">동물</em>' : T.elite ? '<em class="cx-el">정예</em>' : ''}${T.tank ? '<em class="cx-tk">거대</em>' : ''}</span></div></div>
+  return `<div class="cx-hero${boss ? ' boss' : ''}">${mimg(k, 'cx-full')}<div class="cx-ht"><b>${esc(T.name)}</b><span>${lvTag(T)}${boss ? '<em class="cx-bs">우두머리</em>' : T.ani ? '<em class="cx-an">동물</em>' : T.elite ? '<em class="cx-el">정예</em>' : ''}${T.tank > 1 ? '<em class="cx-tk">거대</em>' : ''}</span></div></div>
     ${boss ? `<p class="cx-lore">${esc(BLORE[k] || '')}</p><h5>출현 장소</h5><div class="cx-chips"><span class="dg">${esc(FLOOR[k])}${G.bossLk && G.bossLk(k) ? ' <small>준비 중</small>' : ''}</span></div>` : T.ani && ALORE[k] ? `<p class="cx-lore">${esc(ALORE[k][1])}</p><p class="hint">들에 함께 사는 동물입니다. 덤비지 않고, 맞으면 달아납니다. 재료만 주며 자동 전투는 고르지 않습니다.</p><h5>사는 곳</h5><div class="cx-chips"><span>${esc(ALORE[k][0])}</span></div>` : `${MLORE[k] ? `<p class="cx-lore">${esc(MLORE[k])}</p>` : ''}<h5>출몰 지역</h5>${zoneChips(k) || '<p class="hint">정해진 사냥터가 없습니다.</p>'}`}
     ${statsHtml(k)}${dropHtml(k)}`; }
 const srcHtml = (src, id) => `<div class="cx-src">${src.map(s => { const T = MT[s.k], z = T.boss ? FLOOR[s.k] : T.ani ? '동물 · ' + (ALORE[s.k] || [''])[0] : (zonesOf(s.k).map(z => z.n).filter((D => n => !D || n.startsWith(D[1]))(DUNG.find(d => 'cp_' + d[0] === id))).slice(0, 3).join(' · ')); return `<button class="cx-sr" data-a="cxgo_${T.boss ? 'boss' : 'mob'}_${s.k}">${mimg(s.k, 'cx-th', 'port')}<span><b>${esc(T.name)} ${lvTag(T)}</b><i>${esc(z || '')}</i></span></button>`; }).join('')}</div>`;
