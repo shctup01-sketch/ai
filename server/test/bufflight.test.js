@@ -1,0 +1,14 @@
+'use strict';
+// the moment a lasting buff is used: no wheel of signs under the feet, only a short dim light like the ring that lies there afterwards
+const test = require('node:test'), assert = require('node:assert'), { page } = require('./page');
+const { ev } = page(); ev('PPM = 26.83; CP = 0.866; SP = 0.5; X0 = TOP = 0; 0');
+// all that bfx lays on the ground over the life of buff b, thirty times a second: [name, colour, metres, strength, age]; pic: with the painted pictures or with the older drawing
+const lay = (b, pic, more) => JSON.parse(ev(`(() => { const L = [], G = fxGr, keep = [[KNI, KNI.ok, KNI.im], [NTI, NTI.ok, NTI.im], [GRI, GRI.ok, GRI.im], [RGI, RGI.ok, RGI.im], [N2I, N2I.ok, N2I.im]]; let hoops = 0; for (const [T] of keep) { T.ok = ${pic ? 1 : 0}; T.im = document.createElement('canvas'); }
+  fxGr = (c, n, col, X, Y, R, rot, al) => { if (al > 0.01) L.push([n, col, R / (PPM * SC), al, o.age]); }; const S0 = fxSp, KT = knTint, LF = leaf; fxSp = (c, n) => { if (n === 'ring' && c !== NUL) hoops++; }; knTint = () => document.createElement('canvas'); leaf = () => {}; FXT.ok = 1;
+  const o = Object.assign({ t: 'bfx', b: '${b}', me: 1, x: P.x, z: P.z, life: BFXL['${b}'], rot: 1, age: 0 }, ${JSON.stringify(more || {})}), c = document.createElement('canvas').getContext('2d');
+  try { for (let i = 0; i < Math.min(60, o.life * 30); i++) { o.age = i / 30; clock += 1 / 30; bfx(c, o, o.age / o.life, PPM * SC); } } finally { fxGr = G; fxSp = S0; knTint = KT; leaf = LF; for (const [T, ok, im] of keep) { T.ok = ok; T.im = im; } } return JSON.stringify({ L, hoops }); })()`));
+const ALL = ['k_def', 'k_wall', 'k_guard', 'k_berserk', 'k_will', 'k_cleave', 'cry', 'a_wind', 'a_reaper', 'hawk', 'm_mshield', 'm_haste', 'focus', 'bless', 'holy', 'n_bark', 'n_regen', 'n_wild', 'n_ward'];
+
+test('no lasting buff opens with a wheel of signs, with the pictures or without them', () => { for (const b of ALL) for (const pic of [1, 0]) { const { L } = lay(b, pic); if (b !== 'n_ward' || pic) assert.ok(L.length, b + ' ' + pic); assert.deepEqual([...new Set(L.map(q => q[0]))].filter(n => /^(circle|frost|holy)$/.test(n)), [], b + (pic ? '' : ' without pictures')); } });
+test('defence and bark skin: one dim ring drawn in to the one that stays, gone within half a second, no hoops round the body', () => { for (const [b, col, r] of [['k_def', '#8f9cb0', 0.78], ['n_bark', '#8a9468', 0.8]]) for (const pic of [1, 0]) for (const more of [{}, { me: 0, ent: { x: 3, z: 4 } }]) { const { L, hoops } = lay(b, pic, more), F = L.filter(q => q[0] === 'flare'), t = `${b} ${pic}`; assert.equal(hoops, 0, t); assert.deepEqual([...new Set(L.map(q => q[0]))].filter(n => n !== 'dust'), ['flare'], t);
+  assert.ok(F.every(q => q[1] === col && q[3] <= 0.36 && q[4] < 0.5), t); for (let i = 1; i < F.length; i++) assert.ok(F[i][2] <= F[i - 1][2], t); assert.ok(Math.abs(F[F.length - 1][2] - r) < 0.05, `${t}: ends at ${F[F.length - 1][2]}`); } });
