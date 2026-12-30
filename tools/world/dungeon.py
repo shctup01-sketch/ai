@@ -210,6 +210,7 @@ def main():
         o = dict(t=max(0.3, (z * K * SP - Y) / (K * math.cos(0.5))), c='gate' if r[0]['n'] == C.get('문', '문') else 'wall' if len(r) > 1 or r[0]['n'] in C.get('벽', []) else C.get('종류', {}).get(r[0]['n'], 'stone'))
         o['st'] = st
         if r[0].get('fd'): o['fd'] = 2                             # a whole building thins out as one
+        elif r[0]['n'] in C.get('벽에 걸린 것', []): o['fd'] = 3    # hangs on a wall that thins out, and does so with it
         elif r[0]['n'] in C.get('옅어짐', []): o['fd'] = 1         # thins out while one's own character stands behind it
         q = [v for p in r if p['q'] for v in p['q']]; kind = C.get('이름', {}).get(r[0]['n'], 'thing')
         near = [f for f in fires if math.hypot(f[0] - x, f[1] - z) < 0.9] if (r[0]['n'] in lit if lit else r[0]['n'] == C.get('화로', '화로')) else []
