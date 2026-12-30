@@ -6125,6 +6125,8 @@ function bfx(c, o, k, M) {
   const sm = (a, d, v) => { const u = cl01((v - a) / (d - a)); return u * u * (3 - 2 * u); }, pulse = (a, w) => { const u = (k - a) / w; return u <= 0 || u >= 1 ? 0 : Math.sin(u * Math.PI); }, back = u => 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2);
   // motes climbing a helix round the body
   const helix = (n, col, r, sp, top, sz, name) => { for (let i = 0; i < n; i++) { const u = (k * sp + i / n) % 1, an = i * 2.4 + A * 3.2, [x, y] = at(u * top); fxSp(cs(Math.sin(an)), name || 'sparkle', col, x + Math.cos(an) * r * M, y + Math.sin(an) * r * M * SP, sz * M, sz * M, 0, io * Math.sin(u * Math.PI)); } };
+  /* the light at the feet as a lasting buff begins: the same worn ring that lies there afterwards (heroAura), drawn in from a little wider, dim, gone within half a second */
+  const lit = (col, r) => { const u = A / 0.48; if (u < 1) fxGr(c, 'flare', col, X, Y, r * (1 + 0.8 * (1 - u) * (1 - u)) * M, -clock * 0.1, 0.36 * Math.sin(Math.PI * Math.pow(u, 0.6))); };
   // a flat ring of light at height h; a0/sp give an arc of it
   const hoop = (col, h, R, w, al, a0, sp) => { if (al <= 0.01) return; const [x, y] = at(h); al = Math.min(1, al);
     if (a0 == null) { for (const sd of [-1, 1]) { const q = cs(sd); if (q === NUL) continue; q.save(); q.beginPath(); q.rect(x - R * 2 * M, sd < 0 ? y - R * 2 * M : y, R * 4 * M, R * 2 * M); q.clip(); fxSp(q, 'ring', col, x, y, R * 2.5 * M, R * 2.5 * M * SP, 0, al); fxSp(q, 'ring', '#ffffff', x, y, R * 2.42 * M, R * 2.42 * M * SP, 0, al * 0.55); q.restore(); } return; }
@@ -6143,9 +6145,8 @@ function bfx(c, o, k, M) {
     knDust(c, X, Y, 2.3 * M, hit / 0.75, 0.85); if (hit > 0) { for (let i = 0; i < 10; i++) { const an = i * 0.628 + rot, d = (0.6 + e2 * (2.4 + (i % 3) * 0.6)) * M, cx = Math.cos(an), sy = Math.sin(an) * SP; fxSp(cs(sy), 'streak', i % 2 ? '#ffe2a0' : '#ffb050', Xc + cx * d, Yc + sy * d, 1.9 * M, 0.3 * M, Math.atan2(sy, cx), (1 - u) * 0.8); } fxSp(c, 'flash3', '#fff0c0', Xc, Yc, (1 + e2 * 3) * M, (1 + e2 * 3) * M, rot, (1 - u) * (1 - u)); } }
   else if (kn && b === 'k_def') {   // defence: six iron shields wheel in round the body, close on it and lock
     const cl = sm(0.02, 0.5, k), lock = pulse(0.44, 0.36), fa = sm(0, 0.12, k) * sm(1, 0.78, k), r = (1.75 - 0.95 * cl) * M, sp = A * 3.4 * (1.25 - 0.75 * cl) + rot;
-    fxGr(c, 'circle', '#9fc4ff', X, Y, 1.35 * M, A * 0.6, io * 0.7); fxGr(c, 'ring', '#dcebff', X, Y, (0.4 + 2.2 * sm(0.46, 0.9, k)) * M, 0, lock * 0.8);
-    for (let j = 0; j < 6; j++) { const an = j * 1.0472 + sp, s = Math.sin(an), q = cs(s), x = X + Math.cos(an) * r, y = Y + s * r * SP - (0.85 + 0.12 * Math.sin(A * 6 + j)) * HS * M; if (q === NUL) continue; knS(q, 'shield', 0, x, y, 1.3 * M * (0.94 + 0.1 * s), fa * (s > 0.55 ? 0.8 : 1), 0, 0, Math.max(0.2, Math.abs(s)) * (s < 0 ? -1 : 1)); knS(q, 'shield', 0, x, y, 1.3 * M * (0.94 + 0.1 * s), fa * 0.35 + lock * 0.5, 'lighter', 0, Math.max(0.2, Math.abs(s))); }
-    fxSp(c, 'star', '#ffffff', Xc, Yc, 2.6 * M * lock, 2.6 * M * lock, 0.3, lock * 0.9); hoop('#dcebff', 0.9, 1.0, 0.05, lock); }
+    lit('#8f9cb0', 0.78);
+    for (let j = 0; j < 6; j++) { const an = j * 1.0472 + sp, s = Math.sin(an), q = cs(s), x = X + Math.cos(an) * r, y = Y + s * r * SP - (0.85 + 0.12 * Math.sin(A * 6 + j)) * HS * M; if (q === NUL) continue; knS(q, 'shield', 0, x, y, 1.3 * M * (0.94 + 0.1 * s), fa * (s > 0.55 ? 0.8 : 1), 0, 0, Math.max(0.2, Math.abs(s)) * (s < 0 ? -1 : 1)); knS(q, 'shield', 0, x, y, 1.3 * M * (0.94 + 0.1 * s), (fa * 0.35 + lock * 0.3) * (1 - 0.75 * NL), 'lighter', 0, Math.max(0.2, Math.abs(s))); } }
   else if (kn && b === 'k_wall') {   // iron wall: plates of riveted iron break out of the ground all round and stand
     const n = 9, H = 2.05 * M;
     fxGr(c, 'crack', '#e8d8b8', X, Y, 1.9 * M, rot, out * 0.9); fxGr(c, 'ring', '#dfe6f4', X, Y, (0.5 + e * 2.6) * M, 0, out * 0.6); knDust(cs(-1), X, Y - 0.1 * M, 1.9 * M, k * 1.5, 0.8);
@@ -6153,9 +6154,9 @@ function bfx(c, o, k, M) {
       const Q = KNA.slab, w = H * Q[2] / Q[3], x = X + Math.cos(an) * 1.12 * M, y = Y + s * 1.12 * M * SP, near = s > 0.3; q.globalAlpha = near ? 0.92 : 1; q.globalCompositeOperation = 'source-over'; const wx = w * (0.55 + 0.45 * Math.abs(s)); q.drawImage(KNI.im, Q[0] + j % 4 * Q[2], Q[1], Q[2], Q[3] * v * 0.93, x - wx / 2, y - H * v * 0.93 * (near ? 0.62 : 1), wx, H * v * 0.93 * (near ? 0.62 : 1)); q.globalCompositeOperation = 'lighter'; q.globalAlpha = 0.45 + 0.4 * pulse(0.15, 0.4); q.drawImage(KNI.im, Q[0] + j % 4 * Q[2], Q[1], Q[2], Q[3] * v * 0.93, x - wx / 2, y - H * v * 0.93 * (near ? 0.62 : 1), wx, H * v * 0.93 * (near ? 0.62 : 1));
       if (u < 1) fxSp(q, 'glow', '#ffd890', x, y, 0.8 * M, 0.4 * M, 0, 1 - u); }
     knDust(c, X, Y + 0.25 * M, 2.2 * M, k * 1.4, 0.75); fxSp(c, 'streak', '#ffffff', X, Y - 1.1 * M, 3.4 * M, 0.3 * M, -0.5, pulse(0.26, 0.3) * 0.8); }
-  else if (kn && b === 'k_guard') {   // shield ward: a great shield of light stands before the body, runes turning round it
+  else if (kn && b === 'k_guard') {   // shield ward: a great shield of light stands before the body
     const s = 1 + 0.55 * (1 - sm(0, 0.26, k)), fl = pulse(0.2, 0.34), h = 2.35 * M * s, al = sm(0, 0.18, k) * sm(1, 0.72, k), y = Yc + 0.05 * M;
-    fxGr(c, 'frost', '#7fe0ff', X, Y, 1.5 * M, -A * 1.1, io * 0.85); fxGr(c, 'ring', '#d8f6ff', X, Y, (0.4 + e * 2.1) * M, 0, out * 0.6); fxSp(cs(-1), 'aura', '#4aa8ff', Xc, y, 2.7 * M, 3.4 * M, 0, io * 0.55);
+    lit('#6f94a4', 1); fxGr(c, 'ring', '#d8f6ff', X, Y, (0.4 + e * 2.1) * M, 0, out * 0.6); fxSp(cs(-1), 'aura', '#4aa8ff', Xc, y, 2.7 * M, 3.4 * M, 0, io * 0.55);
     knS(c, 'shield', 0, Xc, y, h, al * 0.75, 0, 0, 1, '#4fb4ff'); knS(c, 'shield', 0, Xc, y, h, al * (0.30 + 0.7 * fl), 'lighter', 0, 1, '#4fb4ff'); hoop('#bff0ff', 0.55, 1.05, 0.045, io * 0.85, A * 5 + 2, 1.7); hoop('#ffffff', 1.55, 0.95, 0.04, io * 0.8, -A * 6, -1.7);
     fxSp(c, 'star', '#ffffff', Xc, y - 0.32 * h, 2.4 * M * fl, 2.4 * M * fl, 0.4, fl); fxSp(c, 'streak', '#e6fbff', Xc, y + (0.5 - k * 1.3) * h, 2.2 * M, 0.4 * M, -0.35, fl * 0.8); }
   else if (kn && b === 'k_berserk') {   // berserk: the ground splits red hot, real flame climbs the body, the horned helm glares over it
@@ -6166,7 +6167,7 @@ function bfx(c, o, k, M) {
     for (let j = 0, jN = nq(9); j < jN; j++) { const u = (k * 1.8 + j / jN) % 1, x = X + Math.cos(j * 2.1) * (0.3 + 0.6 * u) * M + Math.sin(A * 6 + j) * 0.08 * M; fxSp(c, 'ember', j % 3 ? '#ffb040' : '#ff5a20', x, Y - u * 3 * M, 0.2 * M, 0.2 * M, 0, io * (1 - u)); } }
   else if (kn && b === 'k_will') {   // unyielding will: wings of light open behind the back under a halo, a shaft of light comes down
     const op = back(sm(0.02, 0.42, k)), beat = 1 + 0.05 * Math.sin(A * 6), fa = sm(0, 0.2, k) * sm(1, 0.7, k), wh = 2.7 * M, hh = 2.35, [xs, ys] = at(1.42);
-    fxGr(c, 'holy', '#ffe9a8', X, Y, 1.7 * M, A * 0.6, io); fxGr(c, 'ring', '#fff0c0', X, Y, (0.4 + e * 2.8) * M, 0, out * 0.7); { const q = cs(-1); if (CRW === 1) fxSp(q, 'aura', '#ffe0a0', X, Y - 2.5 * M, 1.7 * M, 6.4 * M, 0, io * 0.45);
+    lit('#b0a484', 1); fxGr(c, 'ring', '#fff0c0', X, Y, (0.4 + e * 2.8) * M, 0, out * 0.7); { const q = cs(-1); if (CRW === 1) fxSp(q, 'aura', '#ffe0a0', X, Y - 2.5 * M, 1.7 * M, 6.4 * M, 0, io * 0.45);
       if (q !== NUL) for (const sd of [-1, 1]) { q.save(); q.translate(xs + sd * 0.10 * M, ys); q.scale(sd * (0.22 + 0.78 * op) * beat, 1); q.rotate(0.55 * (1 - op)); knS(q, 'wing', 0, wh * 272 / 336 / 2, -wh * 0.20, wh, fa * 0.95); if (CRW === 1) knS(q, 'wing', 0, wh * 272 / 336 / 2, -wh * 0.20, wh, fa * 0.5, 'lighter'); q.restore(); } }
     if (CRW === 1) hoop('#fff6d0', hh, 0.36, 0.07, io); const [xa, ya] = at(hh); fxSp(c, 'glow', '#fff0c0', xa, ya, 1.5 * M, 0.6 * M, 0, io * 0.6); const p = pulse(0.22, 0.4); if (CRW === 1) { fxSp(c, 'star', '#ffffff', Xc, Yc, 3 * M * p, 3 * M * p, 0.2, p * 0.9); helix(8, '#fff8d8', 0.75, 1.0, 2.5, 0.3); } }
   else if (kn && b === 'k_cleave') {   // blood rush: the knight's own blood whirls up round the body and burns to speed
@@ -6176,7 +6177,7 @@ function bfx(c, o, k, M) {
     for (let j = 0; j < 3; j++) { const u = (k * 2.4 + j / 3) % 1; hoop(j % 2 ? '#fff0b0' : '#ffb840', u * 2.1, 0.80 - 0.2 * u, 0.055, io * Math.sin(u * Math.PI), A * 14 + j * 1.6, 2.6); } fxSp(c, 'flash3', '#ffe0c0', Xc, Yc, (1 + e * 2.8) * M, (1 + e * 2.8) * M, rot, out * out * out); }
   else if (gr && b === 'm_mshield') {   // mana shield: plates of force run together into a shell round the body
     const u = sm(0, 0.34, k), s = 0.4 + 0.6 * (u >= 1 ? 1 : back(u)), h = 3.35 * M * s, al = sm(0, 0.12, k) * sm(1, 0.74, k), i = A * 15 % 10 | 0, y = Y - 1.28 * M;
-    fxGr(c, 'frost', '#8fc0ff', X, Y, 1.35 * M, -A, io * 0.7); fxGr(c, 'ring', '#a8ccff', X, Y, (0.5 + e * 2.2) * M, 0, out * 0.7); if (CRW === 1) fxSp(cs(-1), 'aura', '#4a80ff', X, y, 3.0 * M, 3.8 * M, 0, io * 0.45);
+    lit('#8496b4', 1); fxGr(c, 'ring', '#a8ccff', X, Y, (0.5 + e * 2.2) * M, 0, out * 0.7); if (CRW === 1) fxSp(cs(-1), 'aura', '#4a80ff', X, y, 3.0 * M, 3.8 * M, 0, io * 0.45);
     grS(c, 'shell', i, X, y, h, al * 0.45); grS(c, 'shell', i, X, y, h, al * (0.38 + 0.5 * pulse(0.2, 0.3)), 'lighter'); const p = pulse(0.22, 0.3); fxSp(c, 'star', '#ffffff', X - 0.42 * M, y - 0.75 * M, 2 * M * p, 2 * M * p, 0.2, p); }
   else if (gr && b === 'm_haste') {   // haste: golden wind winds round the body, sparks jumping at the feet
     const fa = sm(0, 0.12, k) * sm(1, 0.72, k), h = 3.0 * M, i = A * 26 % 10 | 0, y = Y - 1.02 * M, col = '#ffc63a';
@@ -6185,17 +6186,17 @@ function bfx(c, o, k, M) {
     for (let j = 0, n = nq(6); j < n; j++) { const u = (k * 2.4 + j / n) % 1, [x, yy] = at(u * 2.4); fxSp(cs(Math.sin(j * 1.9)), 'streak', '#fff8d0', x + Math.cos(j * 1.9) * 0.62 * M, yy, 1.0 * M, 0.16 * M, Math.PI / 2, io * (1 - u) * 0.8); } }
   else if (gr && b === 'focus') {   // arcane focus: violet crystals wheel round the head and pour what they hold into the brow
     const fl = pulse(0.5, 0.42), fa = sm(0, 0.14, k) * sm(1, 0.78, k), r = (1.25 - 0.45 * sm(0.3, 0.7, k)) * M, sp = -A * 2.6;
-    fxGr(c, 'circle', '#b48cff', X, Y, (1.85 - 0.2 * e) * M, A * 0.7, io); fxGr(c, 'ring', '#e0d0ff', X, Y, (0.4 + e * 2.2) * M, 0, out * 0.6); if (CRW === 1) fxSp(cs(-1), 'aura', '#8a5aff', Xc, Yc, 2.2 * M, 3.4 * M, 0, io * 0.5);
+    lit('#a894c8', 0.95); fxGr(c, 'ring', '#e0d0ff', X, Y, (0.4 + e * 2.2) * M, 0, out * 0.6); if (CRW === 1) fxSp(cs(-1), 'aura', '#8a5aff', Xc, Yc, 2.2 * M, 3.4 * M, 0, io * 0.5);
     for (let j = 0; j < 5; j++) { const an = j * 1.2566 + sp, s = Math.sin(an), q = cs(s); if (q === NUL) continue; const [xq, yq] = at(1.45 + 0.12 * Math.sin(A * 4 + j * 2)), x = xq + Math.cos(an) * r, y = yq + s * r * SP, h = 0.82 * M * (0.92 + 0.12 * s); fxSp(q, 'glow', '#a070ff', x, y, 1.0 * M, 1.2 * M, 0, fa * 0.7); grS(q, 'cry', (A * 9 + j * 3) % 8 | 0, x, y, h, fa); if (CRW === 1) grS(q, 'cry', (A * 9 + j * 3) % 8 | 0, x, y, h, fa * 0.4, 'lighter');
       if (fl > 0) fxSp(q, 'streak', '#d8b8ff', (x + Xh) / 2, (y + Yh) / 2, Math.hypot(x - Xh, y - Yh) * 1.25, 0.26 * M, Math.atan2(Yh - y, Xh - x), fl); }
     fxSp(c, 'glow', '#c8a8ff', Xh, Yh, 1.2 * M, 1.2 * M, 0, io * 0.7); fxSp(c, 'star', '#ffffff', Xh, Yh, (0.8 + 2.4 * fl) * M, (0.8 + 2.4 * fl) * M, 0.2, io); }
   else if (gr && (b === 'bless' || b === 'holy')) {   // scrolls of blessing and holy armour: light let down on the bearer, a lotus opening under it
     const hy = b === 'holy', col = hy ? '#9fc0ff' : null, op = sm(0.03, 0.42, k), fa = sm(0, 0.12, k) * sm(1, 0.72, k), i = A * 14 % 8 | 0, h = 5.6 * M;
-    fxGr(c, hy ? 'frost' : 'holy', hy ? '#cfe0ff' : '#ffe8a0', X, Y, 1.55 * M, A * 0.6, io * 0.9); fxGr(c, 'ripple', '#fff4d0', X, Y, (0.5 + e * 1.9) * M, 0, out * 0.6); lotus(cs(-1), -1, X, Y, 2.7 * M, op, fa, col); grS(cs(-1), 'shaft', i, X, Y - h * 0.425, h, fa * 0.8, 'lighter', 0, 1, col); lotus(c, 1, X, Y, 2.7 * M, op, fa * 0.9, col);
+    lit(hy ? '#98a4b8' : '#b0a484', 1); fxGr(c, 'ripple', '#fff4d0', X, Y, (0.5 + e * 1.9) * M, 0, out * 0.6); lotus(cs(-1), -1, X, Y, 2.7 * M, op, fa, col); grS(cs(-1), 'shaft', i, X, Y - h * 0.425, h, fa * 0.8, 'lighter', 0, 1, col); lotus(c, 1, X, Y, 2.7 * M, op, fa * 0.9, col);
     if (CRW === 1) helix(9, '#ffffff', 0.6, 1.1, 2.5, 0.3); const p = CRW === 1 ? pulse(0.28, 0.4) : 0; fxSp(c, hy ? 'flare' : 'flash3', hy ? '#e8f0ff' : '#fffbe0', Xc, Yc, 2.4 * M * p, 2.8 * M * p, 0, p * 0.7); }
   else if (rg && b === 'hawk') {   // hawk eye: a hawk's eye opens over the brow, its pupil draws tight and the sight leaps out of it
     const f = Math.min(7, k / 0.42 * 8 | 0), fa = sm(0, 0.08, k) * sm(1, 0.74, k), h = 1.75 * M * (0.9 + 0.1 * sm(0, 0.4, k)), y = Yh - 1.25 * M, lk = pulse(0.40, 0.36);
-    if (CRW === 1) fxGr(c, 'swirl', '#ffd070', X, Y, 1.3 * M, A * 2.2, io * 0.6); fxGr(c, 'circle', '#ffe08a', X, Y, (1.7 - 0.25 * e) * M, -A * 0.5, io * 0.7); fxGr(c, 'ring', '#ffe9a0', X, Y, (0.4 + e * 2.4) * M, 0, out * 0.6); if (CRW === 1) fxSp(cs(-1), 'aura', '#ffb030', Xc, Yc, 1.6 * M, 2.8 * M, 0, io * 0.35);
+    if (CRW === 1) fxGr(c, 'swirl', '#ffd070', X, Y, 1.3 * M, A * 2.2, io * 0.6); lit('#b4c08c', 0.95); fxGr(c, 'ring', '#ffe9a0', X, Y, (0.4 + e * 2.4) * M, 0, out * 0.6); if (CRW === 1) fxSp(cs(-1), 'aura', '#ffb030', Xc, Yc, 1.6 * M, 2.8 * M, 0, io * 0.35);
     if (CRW === 1) fxSp(c, 'glow', '#ff9a20', X, y, 3.6 * M, 2.4 * M, 0, fa * 0.5); rgS(c, 'eye', f, X, y, h, fa); if (CRW === 1) rgS(c, 'eye', f, X, y, h, fa * (0.18 + 0.6 * lk), 'lighter'); fxSp(c, 'streak', '#fff0b8', X, y, 5.2 * M * lk, 0.34 * M, 0, lk); fxSp(c, 'star', '#ffffff', X, y, 1.9 * M * lk, 1.9 * M * lk, 0.4, lk); fxGr(c, 'ripple', '#ffd870', X, Y, (0.5 + lk * 2.4) * M, 0, lk * 0.7);
     for (let i = 0, n = nq(5); i < n; i++) { const u = (k * 0.9 + i / n) % 1, an = i * 2.4 + A; rgS(cs(Math.sin(an)), 'fea', (A * 7 + i * 3) % 8 | 0, X + Math.cos(an) * (0.7 + 0.25 * (i % 2)) * M, Y - (2.3 - 2.2 * u) * M, 0.62 * M, io * Math.sin(u * Math.PI), 0, i * 0.8, i % 2 ? -1 : 1, '#ffd070'); } }
   else if (rg && b === 'a_wind') {   // wind walk: green wind winds up round the body and bears feathers with it. Wind guide (gd): the wind takes up arrows
@@ -6207,7 +6208,7 @@ function bfx(c, o, k, M) {
     if (!gd && CRW === 1) for (let j = 0; j < 3; j++) { const u = (k * 1.7 + j * 0.33) % 1, [xq, yq] = at(0.45 + j * 0.62); rgAim(c, 'gust', (A * 20 + j * 2) % 8 | 0, xq + (u - 0.2) * 3.4 * M, yq, 0, 2.2 * M, 0.42 * M, io * Math.sin(u * Math.PI) * 0.6, 'lighter', col); } }
   else if (rg && b === 'a_reaper') {   // steal arrow: the archer's own blood whirls up, turns violet and sinks into the arrow held before it
     const fa = sm(0, 0.08, k) * sm(0.90, 0.62, k), t = sm(0.30, 0.55, k), h = 2.7 * M * (1.25 - 0.45 * sm(0.45, 0.85, k)), i = A * 14 % 10 | 0, y = Y - (0.95 + 0.25 * t) * M, tk = pulse(0.62, 0.36), ar = sm(0.22, 0.42, k) * sm(1, 0.86, k);
-    if (CRW === 1) fxGr(c, 'scorch', '#c01828', X, Y, 1.45 * M, rot, io * 0.6); fxGr(c, 'circle', '#a060ff', X, Y, 1.5 * M, A * 1.2, t * Math.min(1, out * 3) * 0.9); fxGr(c, 'ring', '#ff5060', X, Y, (0.4 + e * 2.2) * M, 0, out * 0.6); if (CRW === 1) { fxSp(cs(-1), 'aura', '#ff2030', Xc, Yc, 1.8 * M, 3 * M, 0, pulse(0, 0.55) * 0.5); fxSp(cs(-1), 'aura', '#9a6aff', Xc, Yc, 1.9 * M, 3 * M, 0, pulse(0.4, 0.6) * 0.6); }
+    if (CRW === 1) fxGr(c, 'scorch', '#c01828', X, Y, 1.45 * M, rot, io * 0.6); lit('#9484b0', 1); fxGr(c, 'ring', '#ff5060', X, Y, (0.4 + e * 2.2) * M, 0, out * 0.6); if (CRW === 1) { fxSp(cs(-1), 'aura', '#ff2030', Xc, Yc, 1.8 * M, 3 * M, 0, pulse(0, 0.55) * 0.5); fxSp(cs(-1), 'aura', '#9a6aff', Xc, Yc, 1.9 * M, 3 * M, 0, pulse(0.4, 0.6) * 0.6); }
     if (CRW < 1) { for (const [q, n] of [[cs(-1), 'blb'], [c, 'blf']]) rgS(q, n, i, X, y, h, fa, 0, 0, 1, t > 0.5 ? '#a060ff' : null); } else for (const [q, n] of [[cs(-1), 'blb'], [c, 'blf']]) { rgS(q, n, i, X, y, h, fa * (1 - t)); if (t > 0) { rgS(q, n, i, X, y, h, fa * t, 0, 0, 1, '#a060ff'); rgS(q, n, i, X, y, h, fa * t * 0.8, 'lighter', 0, 1, '#b080ff'); } }
     if (ar > 0) { const yy = Yc - (0.35 + 0.15 * Math.sin(A * 5)) * M, L = 2.3 * M; if (CRW === 1) fxSp(c, 'glow', '#a060ff', X, yy, 2.4 * M, 1.1 * M, -0.5, ar * 0.7); rgAim(c, 'arr', 1, X + 0.44 * L, yy - 0.24 * L, -0.5, L, 0.42 * M, ar, 0, '#a878ff'); if (CRW === 1) rgAim(c, 'arr', 1, X + 0.44 * L, yy - 0.24 * L, -0.5, L, 0.42 * M, ar * (0.3 + 0.7 * tk), 'lighter', '#d0b0ff'); fxSp(c, 'star', '#f0e4ff', X + 0.44 * L, yy - 0.24 * L, 1.8 * M * tk, 1.8 * M * tk, 0.3, tk); } }
   else if (nt && b === 'n_heal') {   // nature's heal: vines climb round the body, put out leaf and flower, and let their light go into it
@@ -6222,10 +6223,10 @@ function bfx(c, o, k, M) {
     ntS(cs(-1), 'galeb', i, X, y, 2.9 * M, fa * 0.9, 'lighter', 0, 1, '#98f0a0'); ntS(c, 'galef', i, X, y, 2.9 * M, fa * 0.9, 'lighter', 0, 1, '#98f0a0'); if (CRW === 1) fxSp(c, 'aura', '#b0ffb8', Xc, Yc, 1.5 * M, 2.7 * M, 0, io * 0.35);
     for (let j = 0, n = nq(9); j < n; j++) { const u = (k * 0.95 + j / n) % 1, an = j * 2.4 + A * 2.2, [xx, yy] = at(0.1 + u * 2.3); leaf(cs(Math.sin(an)), xx + Math.cos(an) * 0.68 * M, yy + Math.sin(an) * 0.68 * M * SP, 0.25 * M, an + A * 2, io * Math.sin(u * Math.PI), j % 3 ? '#b8f890' : '#f4ffb0'); } helix(5, '#f4ffe0', 0.5, 0.9, 2.2, 0.24); }
   else if (nt && b === 'n_bark') {   // bark skin: old roots break the ground and close round the body. As a bear (fm): a great paw's print burns under it
-    const f = Math.min(4, sm(0.02, 0.42, k) * 4.99 | 0), fa = sm(0, 0.05, k) * sm(1, 0.80, k), h = 3.15 * M, y = Y - 0.737 * M, set = pulse(0.38, 0.34), be = o.fm; fxGr(c, 'crack', '#c8a060', X, Y, (1.1 + 0.5 * e) * M, rot, io * 0.8); if (CRW === 1) fxGr(c, 'dust', '#a89878', X, Y, (0.6 + e * 1.4) * M, rot, out * 0.6);
-    if (be) { const s = (3.6 - 0.5 * sm(0, 0.2, k)) * M; ntG(c, 'paw', 0, X, Y, s, fa, 0, 0, 1, '#ff9a30'); if (CRW === 1) ntG(c, 'paw', 0, X, Y, s, fa * (0.4 + 0.6 * set), 'lighter', 0, 1, '#ffb050'); } else fxGr(c, 'circle', '#b0d070', X, Y, 1.5 * M, -A * 0.5, io * 0.7);
-    ntS(cs(-1), 'rootb', f, X, y, h, fa); ntS(c, 'rootf', f, X, y, h, fa); if (CRW === 1) fxSp(c, 'aura', be ? '#ffb060' : '#d0f090', Xc, Yc, 1.8 * M, 2.8 * M, 0, set * 0.7); if (CRW === 1) ntS(c, 'rootf', f, X, y, h, set * 0.25, 'lighter');
-    for (let j = 0, n = nq(8); j < n; j++) { const u = cl01(k * 1.6 - (j % 4) * 0.08), an = j * 0.785 + rot, d = (0.5 + u * 1.0) * M; fxSp(cs(Math.sin(an)), 'chip', '#8a6a44', X + Math.cos(an) * d, Y + Math.sin(an) * d * SP - Math.sin(u * Math.PI) * (0.7 + (j % 3) * 0.35) * M, 0.34 * M, 0.34 * M, an + u * 6, 1 - u); if (j % 2) leaf(cs(Math.sin(an)), X + Math.cos(an) * d * 0.8, Y - (0.6 + 1.6 * u) * M, 0.27 * M, an + A * 3, Math.sin(u * Math.PI), j % 3 ? '#b8f080' : '#f4ffb0'); } if (set > 0) fxGr(c, 'ring', be ? '#ffd090' : '#e0f0b0', X, Y, (0.5 + (1 - set) * 2) * M, 0, set * 0.7); }
+    const f = Math.min(4, sm(0.02, 0.42, k) * 4.99 | 0), fa = sm(0, 0.05, k) * sm(1, 0.80, k), h = 3.15 * M, y = Y - 0.737 * M, set = pulse(0.38, 0.34), be = o.fm; lit('#8a9468', 0.8); if (CRW === 1) fxGr(c, 'dust', '#a89878', X, Y, (0.6 + e * 1.4) * M, rot, out * 0.6);
+    if (be) { const s = (3.6 - 0.5 * sm(0, 0.2, k)) * M; ntG(c, 'paw', 0, X, Y, s, fa, 0, 0, 1, '#ff9a30'); if (CRW === 1) ntG(c, 'paw', 0, X, Y, s, fa * (0.4 + 0.6 * set), 'lighter', 0, 1, '#ffb050'); }
+    ntS(cs(-1), 'rootb', f, X, y, h, fa); ntS(c, 'rootf', f, X, y, h, fa);
+    for (let j = 0, n = nq(8); j < n; j++) { const u = cl01(k * 1.6 - (j % 4) * 0.08), an = j * 0.785 + rot, d = (0.5 + u * 1.0) * M; fxSp(cs(Math.sin(an)), 'chip', '#8a6a44', X + Math.cos(an) * d, Y + Math.sin(an) * d * SP - Math.sin(u * Math.PI) * (0.7 + (j % 3) * 0.35) * M, 0.34 * M, 0.34 * M, an + u * 6, 1 - u); if (j % 2) leaf(cs(Math.sin(an)), X + Math.cos(an) * d * 0.8, Y - (0.6 + 1.6 * u) * M, 0.27 * M, an + A * 3, Math.sin(u * Math.PI), j % 3 ? '#b8f080' : '#f4ffb0'); } }
   else if (nt && b === 'n_wild') {   // blessing of the wild: claws rake the air before the body, a paw's print smoulders under it. As a wolf (fm): the full moon rises behind
     const wo = o.fm, fa = sm(0, 0.06, k) * sm(1, 0.76, k), p1 = cl01((k - 0.05) / 0.52), p2 = cl01((k - 0.26) / 0.56), s = 3.0 * M, col = wo ? '#7ab0ff' : null, gl = wo ? '#8ab8ff' : '#ff9a4a'; if (CRW === 1) fxGr(c, 'spike', wo ? '#a8c8ff' : '#ffb050', X, Y, (0.5 + e * 2.0) * M, rot, out * 0.8); ntG(c, 'paw', 0, X, Y, 3.1 * M, fa, 0, 0, 1, gl); if (CRW === 1) ntG(c, 'paw', 0, X, Y, 3.1 * M, fa * (0.35 + 0.5 * pulse(0.05, 0.5)), 'lighter', 0, 1, gl);
     if (wo) { const u = sm(0, 0.45, k), q = cs(-1), y = Yh - (0.15 + 0.55 * u) * M; fxSp(q, 'glow', '#6a9aff', X, y, 4.8 * M, 4.4 * M, 0, fa * 0.6); ntS(q, 'moon', 0, X, y, 2.9 * M * (0.75 + 0.25 * u), fa * 0.95); ntS(q, 'moon', 0, X, y, 2.9 * M * (0.75 + 0.25 * u), fa * 0.25, 'lighter'); for (let j = 0, n = nq(7); j < n; j++) { const v = (k * 1.1 + j / n) % 1, an = j * 2.4 + A; fxSp(cs(Math.sin(an)), 'smoke', '#5a78c0', X + Math.cos(an) * (0.4 + 0.5 * v) * M, Y - (0.2 + 1.8 * v) * M, 1.1 * M, 0.9 * M, an, io * Math.sin(v * Math.PI) * 0.45); } }
@@ -6249,7 +6250,7 @@ function bfx(c, o, k, M) {
   else if (nt && b === 'n_ward' && n2Im()) {   // 세계수의 가호: the world tree rises behind the one it guards, its great leaves come down and circle them till the ward ends
     if (o.ent && o.ent.live && !(LIV && LIV.ents.get(o.ent.id) === o.ent) || o.ent && o.ent.dead || o.me && P.dead) { o.age = o.life; return; }
     const L = o.life, cast = cl01(A / 2.4), f = Math.min(4, A / 0.13 | 0), ta = Math.min(1, A / 0.12) * (1 - sm(1.25, 2.3, A)), lk = Math.max(0, 1 - Math.abs(A - 0.75) / 0.4), en = cl01((L - A) / 0.9), hitT = Math.max(0, 1 - (clock - (o.hitAt || -9)) / 0.35), pu = 0.5 + 0.5 * Math.sin(A * 1.9), one = CRW === 1 && !o.g, hN = o.hs || 1;
-    n2G(c, 'wreath', 0, X, Y, (2.5 + 2.6 * (1 - sm(0, 0.7, A))) * M, Math.min(1, A * 3) * en * (0.62 + 0.38 * Math.max(ta, hitT)), 0, A * 0.45); fxGr(c, 'holy', '#ffe890', X, Y, 1.35 * M, -A * 0.4, en * (0.30 + 0.12 * pu + 0.5 * ta + 0.5 * hitT)); if (A < 1.4) { fxGr(c, 'ring', '#fff4c0', X, Y, (0.6 + 5.2 * (1 - (1 - cl01(A / 1.2)) ** 2)) * M, 0, 1 - cl01(A / 1.2)); fxGr(c, 'spike', '#e8ff9a', X, Y, (0.6 + 3 * cl01(A / 0.6)) * M, rot, 1 - cl01(A / 0.6)); knDust(c, X, Y, 1.7 * M, A / 0.9, 0.6); }
+    n2G(c, 'wreath', 0, X, Y, (2.5 + 2.6 * (1 - sm(0, 0.7, A))) * M, Math.min(1, A * 3) * en * (0.62 + 0.38 * Math.max(ta, hitT)), 0, A * 0.45); lit('#a8a880', 1); if (A < 1.4) { fxGr(c, 'ring', '#fff4c0', X, Y, (0.6 + 5.2 * (1 - (1 - cl01(A / 1.2)) ** 2)) * M, 0, 1 - cl01(A / 1.2)); fxGr(c, 'spike', '#e8ff9a', X, Y, (0.6 + 3 * cl01(A / 0.6)) * M, rot, 1 - cl01(A / 0.6)); knDust(c, X, Y, 1.7 * M, A / 0.9, 0.6); }
     if (ta > 0.01) { const H = 8.2 * M / hN * (0.96 + 0.04 * sm(0, 0.6, A)), q = cs(-1), y = Y - H * 0.395; fxSp(q, 'aura', '#ffe890', X, Y - 3.6 * M / hN, 6.5 * M / hN, 8.5 * M / hN, 0, ta * 0.5); n2S(q, 'tree', f, X, y, H, ta * 0.95); if (one) n2S(q, 'tree', f, X, y, H, ta * (0.08 + 0.4 * lk), 'lighter'); if (one) for (let j = 0, n = nq(16); j < n; j++) { const u = (A * 0.55 + j * 0.137) % 1, an = j * 2.4 + A * 0.8, rr = (0.6 + (j * 0.618 % 1) * 2.2) * M / hN; leaf(cs(Math.sin(an)), X + Math.cos(an) * rr, Y - (4.6 - 4.4 * u) * M / hN + Math.sin(an) * rr * SP, 0.30 * M / hN, an + A * 3, ta * Math.sin(u * Math.PI), j % 3 ? '#a8f080' : '#ffe890'); } }
     if (one) { fxSp(cs(-1), 'aura', '#d8f090', Xc, Yc, 1.9 * M, 3.0 * M, 0, en * (0.20 + 0.10 * pu + 0.5 * lk + 0.6 * hitT)); if (lk > 0) { fxSp(c, 'star', '#ffffff', Xc, Yc, 3 * M * lk, 3 * M * lk, 0.3, lk); fxSp(c, 'flash3', '#fff8d0', Xc, Yc, 2.6 * M, 2.6 * M, A, lk * lk); } }
     const nL = o.g > 1 ? 3 : 5, cl = sm(0.25, 0.8, A), fall = 1 - en; for (let j = 0; j < nL; j++) { const an = j / nL * 6.283 + A * 1.25 + (1 - cl) * 3, s = Math.sin(an), q = cs(s); if (q === NUL) continue; const r = (0.98 + 2.0 * (1 - cl) + 0.10 * Math.sin(A * 2 + j) + 0.12 * hitT) * M, hh = 1.02 + 0.16 * Math.sin(A * 1.7 + j * 2.1) + (1 - cl) * 2.4 - fall * 0.9, [, yy] = at(hh), x = X + Math.cos(an) * r, y = yy + s * r * SP, i = (((an + Math.PI / 2) / 6.283 * 8) % 8 + 8) % 8 | 0, h = 1.02 * M * (0.92 + 0.10 * s), al = Math.min(1, A * 4) * en * (s > 0.45 ? 0.80 : 0.97); n2S(q, 'gl', i, x, y, h, al, 0, 0.12 * Math.sin(A * 2 + j)); n2S(q, 'gl', i, x, y, h, al * (0.10 + 0.12 * pu + 0.7 * hitT + 0.5 * lk), 'lighter', 0.12 * Math.sin(A * 2 + j)); if (one) fxSp(q, 'glow', '#d8f070', x, y, 1.1 * M, 1.2 * M, 0, al * 0.16); }
@@ -6274,13 +6275,7 @@ function bfx(c, o, k, M) {
     if (k > 0.16) fxGr(c, 'ring', '#ffe6a0', X, Y, (0.3 + e2 * 3.6) * M, 0, (1 - k2) * 0.6);
     for (let i = 0; i < 12; i++) { const an = i * 0.5236 + rot, d = (0.5 + e * (2.6 + (i % 3) * 0.5)) * M, cx = Math.cos(an), sy = Math.sin(an) * SP; fxSp(cs(sy), 'streak', i % 2 ? '#ffe2a0' : '#ffb050', Xc + cx * d, Yc + sy * d, 1.7 * M, 0.36 * M, Math.atan2(sy, cx), out * 0.8); }
     fxSp(c, 'flash1', '#fff0c0', Xc, Yc, (1.2 + e * 2.4) * M, (1.2 + e * 2.4) * M, rot, out * out); fxSp(c, 'aura', '#ffb040', Xc, Yc, 1.9 * M, 3.0 * M, 0, io * 0.55); helix(8, '#fff2c0', 0.55, 1.4, 2.2, 0.3); }
-  else if (b === 'k_def') {   // defence: six blades of light rise in a ring and close on the body, then lock
-    const col = '#9fc4ff', cl = sm(0.05, 0.6, k), up = sm(0, 0.3, k), lock = pulse(0.5, 0.4);
-    fxGr(c, 'frost', col, X, Y, (1.55 - 0.4 * e) * M, A * 0.9, io * 0.9); fxGr(c, 'ring', '#dcebff', X, Y, (0.4 + e * 1.9) * M, 0, out * 0.6);
-    for (let i = 0; i < 6; i++) { const an = i * 1.0472 + A * 1.5, r = (1.5 - 0.92 * cl) * M, x = X + Math.cos(an) * r, y = Y + Math.sin(an) * r * SP, h = 2.0 * HS * up * M;
-      const q = cs(Math.sin(an)); fxSp(q, 'streak', col, x, y - h * 0.5, h * 1.35, 0.55 * M, Math.PI / 2, io * 0.85); fxSp(q, 'streak', '#ffffff', x, y - h * 0.5, h * 1.1, 0.2 * M, Math.PI / 2, io * 0.7); fxSp(q, 'glow', '#eaf4ff', x, y - h, 0.4 * M, 0.4 * M, 0, io * 0.9); }
-    { const u = cl01((k - 0.5) / 0.4); hoop('#eaf4ff', 2.0 - 1.75 * u, 0.6, 0.05, lock * 0.9); for (let i = 0; i < 6; i++) { const an = i * 1.0472 + A * 1.5, [x, y] = at(2.0 - 1.75 * u); fxSp(cs(Math.sin(an)), 'sparkle', '#ffffff', x + Math.cos(an) * 0.6 * M, y + Math.sin(an) * 0.6 * M * SP, 0.4 * M, 0.4 * M, 0, lock); } }
-    fxSp(c, 'flare', '#dcebff', Xc, Yc, (2.9 - 0.7 * sm(0.5, 0.9, k)) * M, (3.3 - 0.7 * sm(0.5, 0.9, k)) * M, 0, lock * 0.75); fxSp(c, 'aura', col, Xc, Yc, 1.7 * M, 2.8 * M, 0, io * 0.45); }
+  else if (b === 'k_def') lit('#8f9cb0', 0.78);   // defence: the light at the feet, until the shields are here
   else if (b === 'k_wall') {   // iron wall: a stamp that cracks the ground and slabs of steel standing up all round
     fxGr(c, 'crack', '#e8e4d8', X, Y, 2.1 * M, rot, out * 0.8); fxGr(c, 'dust', '#c8bca0', X, Y, (0.8 + e * 2.2) * M, rot, out * 0.5); fxGr(c, 'ripple', '#f0f0ff', X, Y, (0.5 + e * 2.8) * M, 0, out * 0.7);
     for (let i = 0; i < 8; i++) { const an = i * 0.7854 + rot, x = X + Math.cos(an) * 1.08 * M, y = Y + Math.sin(an) * 1.08 * M * SP, u = sm(0, 0.26, k - i * 0.018), h = 1.75 * HS * M * (u >= 1 ? 1 : back(u)), w = 0.34 * M, far = Math.sin(an) < 0, c = cs(Math.sin(an)); if (c === NUL) continue;
@@ -6296,7 +6291,7 @@ function bfx(c, o, k, M) {
     fxSp(c, 'flash3', '#ffffff', Xc, Yc, 2.4 * M, 2.4 * M, rot, pulse(0.02, 0.3)); fxSp(c, 'aura', '#b8c8e8', Xc, Yc, 1.8 * M, 2.9 * M, 0, io * 0.4); }
   else if (b === 'k_guard') {   // shield ward: a shield of light forms before the body, arcs circling it to turn missiles aside
     const col = '#7fe0ff', s = (0.92 + 0.55 * (1 - sm(0, 0.3, k))) * M * HS, w = 0.5 * s, h = 1.5 * s;
-    fxGr(c, 'circle', col, X, Y, 1.25 * M, -A * 1.2, io * 0.7); fxGr(c, 'ring', '#d8f6ff', X, Y, (0.4 + e * 1.9) * M, 0, out * 0.6);
+    lit('#6f94a4', 1); fxGr(c, 'ring', '#d8f6ff', X, Y, (0.4 + e * 1.9) * M, 0, out * 0.6);
     c.save(); c.translate(Xc, Yc); c.beginPath(); c.moveTo(-w, -h * 0.5); c.quadraticCurveTo(0, -h * 0.64, w, -h * 0.5); c.lineTo(w, h * 0.04); c.quadraticCurveTo(w * 0.92, h * 0.42, 0, h * 0.62); c.quadraticCurveTo(-w * 0.92, h * 0.42, -w, h * 0.04); c.closePath();
     const g = c.createLinearGradient(0, -h * 0.6, 0, h * 0.6); g.addColorStop(0, 'rgba(170,236,255,.42)'); g.addColorStop(1, 'rgba(60,150,230,.08)'); c.globalAlpha = io; c.fillStyle = g; c.fill();
     c.lineJoin = 'round'; c.globalAlpha = io * 0.22; c.strokeStyle = col; c.lineWidth = 0.26 * M; c.stroke(); c.globalAlpha = io * 0.4; c.lineWidth = 0.13 * M; c.stroke(); c.globalAlpha = io; c.strokeStyle = '#e6fbff'; c.lineWidth = Math.max(1.5, 0.055 * M); c.stroke(); c.globalAlpha = io * 0.7; c.lineWidth = Math.max(1, 0.03 * M); c.beginPath(); c.moveTo(0, -h * 0.5); c.lineTo(0, h * 0.52); c.moveTo(-w * 0.86, -h * 0.14); c.lineTo(w * 0.86, -h * 0.14); c.stroke(); c.restore();
@@ -6309,7 +6304,7 @@ function bfx(c, o, k, M) {
     for (let i = 0; i < 14; i++) { const u = (k * 1.8 + i / 14) % 1, x = X + Math.cos(i * 2.1) * (0.3 + 0.55 * u) * M + Math.sin(A * 6 + i) * 0.08 * M, y = Y - u * 2.9 * M; fxSp(c, 'ember', i % 3 ? '#ffb040' : '#ff5a20', x, y, 0.2 * M, 0.2 * M, 0, io * (1 - u)); } }
   else if (b === 'k_will') {   // unyielding will: a shaft of light comes down, a halo settles over the head
     const col = '#ffe9a8', hh = 2.75 - 0.72 * sm(0.08, 0.6, k);
-    fxGr(c, 'holy', col, X, Y, 1.55 * M, A * 0.8, io * 0.9); fxGr(c, 'ring', '#fff0c0', X, Y, (0.4 + e * 2.6) * M, 0, out * 0.7); shaft('#fff0c4', 1.5, 6.2, io * 0.5);
+    lit('#b0a484', 1); fxGr(c, 'ring', '#fff0c0', X, Y, (0.4 + e * 2.6) * M, 0, out * 0.7); shaft('#fff0c4', 1.5, 6.2, io * 0.5);
     hoop('#fff6d0', hh, 0.4, 0.07, io); hoop('#ffffff', hh, 0.4, 0.025, io); const [xa, ya] = at(hh); fxSp(c, 'glow', '#fff0c0', xa, ya, 1.5 * M, 0.7 * M, 0, io * 0.6);
     fxSp(c, 'star', '#ffffff', Xc, Yc, (1.5 + 1.4 * pulse(0.2, 0.6)) * M, (1.5 + 1.4 * pulse(0.2, 0.6)) * M, A * 0.8, io); fxSp(c, 'aura', col, Xc, Yc, 1.8 * M, 3.0 * M, 0, io * 0.5); helix(11, '#fff8d8', 0.6, 1.2, 2.5, 0.3); }
   else if (b === 'hawk') {   // hawk eye: a reticle narrows onto the eye and locks, a glint crosses it
@@ -6332,7 +6327,7 @@ function bfx(c, o, k, M) {
     fxSp(c, 'aura', '#b8ffc8', Xc, Yc, 1.6 * M, 2.8 * M, 0, io * 0.35); }
   else if (b === 'a_reaper') {   // steal arrow: life thrown out as red drops, coming back as violet motes of mana
     const u1 = cl01(k / 0.42), take = pulse(0.7, 0.3);
-    fxGr(c, 'scorch', '#c01828', X, Y, 1.45 * M, rot, io * 0.7); fxGr(c, 'circle', '#a060ff', X, Y, 1.15 * M, A * 1.5, sm(0.35, 0.65, k) * Math.min(1, out * 3) * 0.8);
+    fxGr(c, 'scorch', '#c01828', X, Y, 1.45 * M, rot, io * 0.7); lit('#9484b0', 1);
     if (u1 < 1) for (let i = 0; i < 10; i++) { const an = i * 0.628 + rot, d = (0.2 + (1 - (1 - u1) * (1 - u1)) * (1.2 + (i % 3) * 0.3)) * M; fxSp(cs(Math.sin(an)), 'glow', i % 2 ? '#ff2030' : '#ff6a50', Xc + Math.cos(an) * d, Yc + Math.sin(an) * d * 0.75 + u1 * u1 * 0.35 * M, 0.3 * M, 0.3 * M, 0, 1 - u1 * u1); }
     for (let i = 0; i < 13; i++) { const u2 = cl01((k - 0.3) / 0.5 - i * 0.022); if (u2 <= 0 || u2 >= 1) continue; const d = (1 - u2) * (1 - u2) * 2.0 * M, an = i * 0.483 + u2 * 2.6 + rot, x = Xc + Math.cos(an) * d, y = Yc + Math.sin(an) * d * 0.8;
       const q = cs(Math.sin(an)); fxSp(q, 'streak', '#b070ff', x, y, 0.8 * M, 0.2 * M, an + 1.9, Math.sin(u2 * Math.PI) * 0.7); fxSp(q, 'glow', i % 2 ? '#c898ff' : '#8f7aff', x, y, 0.32 * M, 0.32 * M, 0, Math.sin(u2 * Math.PI) * 0.95 + 0.05); }
@@ -6340,7 +6335,7 @@ function bfx(c, o, k, M) {
     fxSp(c, 'bolt', '#c090ff', Xc, Yc, 2.3 * M * take, 2.3 * M * take, rot, take * 0.9); fxSp(c, 'flash1', '#e8d8ff', Xc, Yc, 1.6 * M * take, 1.6 * M * take, rot, take); }
   else if (b === 'm_mshield') {   // mana shield: a bubble swells out round the body and settles, light running over its skin
     const col = '#6aa8ff', u = sm(0, 0.38, k), s = 0.35 + 0.65 * (u >= 1 ? 1 : back(u)), w = 2.7 * M * s, h = 3.2 * M * s * HS / 1.25;
-    fxGr(c, 'ripple', col, X, Y, (0.6 + e * 1.6) * M, 0, out * 0.8); fxGr(c, 'frost', '#a8ccff', X, Y, 1.25 * M, -A, io * 0.6);
+    fxGr(c, 'ripple', col, X, Y, (0.6 + e * 1.6) * M, 0, out * 0.8); lit('#8496b4', 1);
     fxSp(c, 'flare', col, Xc, Yc, w, h, 0, io * 0.9); fxSp(c, 'flare', '#d0e6ff', Xc, Yc, w * 0.97, h * 0.97, A * 0.7, io * 0.4); fxSp(c, 'aura', '#4a80ff', Xc, Yc, w * 0.8, h * 0.8, 0, io * 0.25);
     for (let i = 0; i < 8; i++) { const an = i * 0.785 + A * 1.3; fxSp(cs(Math.sin(an)), i % 3 ? 'sparkle' : 'star', '#ffffff', Xc + Math.cos(an) * w * 0.42, Yc + Math.sin(an) * h * 0.42, 0.4 * M, 0.4 * M, 0, io * Math.abs(Math.sin(A * 5 + i * 1.3))); }
     fxSp(c, 'flash1', '#e0eeff', Xc, Yc, 2.2 * M, 2.2 * M, rot, pulse(0, 0.25) * 0.7); }
@@ -6349,19 +6344,19 @@ function bfx(c, o, k, M) {
     for (let i = 0; i < 4; i++) { const u = (k * 1.7 + i / 4) % 1; hoop(i % 2 ? '#ffffff' : '#ffe890', u * 2.1, 0.56 - 0.12 * u, 0.055, io * Math.sin(u * Math.PI)); }
     for (let i = 0; i < 11; i++) { const u = (k * 2.4 + i * 0.091) % 1, [x, y] = at(u * 2.4); fxSp(cs(Math.sin(i * 1.9)), 'streak', '#fff8d0', x + Math.cos(i * 1.9) * 0.62 * M, y + Math.sin(i * 1.9) * 0.62 * M * SP, 1.0 * M, 0.22 * M, Math.PI / 2, io * (1 - u) * 0.9); }
     fxSp(c, 'bolt', '#fff2a0', X, Y - 0.25 * M, 1.7 * M, 1.1 * M, Math.floor(A * 14) * 1.3, pulse(0, 0.45) * 0.8); fxSp(c, 'aura', '#ffd850', Xc, Yc, 1.6 * M, 2.8 * M, 0, io * 0.4); }
-  else if (b === 'focus') {   // arcane focus: a rune circle turns under the feet, motes are drawn into the brow, which flares
+  else if (b === 'focus') {   // arcane focus: motes are drawn into the brow, which flares
     const col = '#b48cff', fl = pulse(0.5, 0.42);
-    fxGr(c, 'circle', col, X, Y, (1.75 - 0.2 * e) * M, A * 0.9, io * 0.95); fxGr(c, 'frost', '#e0d0ff', X, Y, 1.0 * M, -A * 1.6, io * 0.6);
+    lit('#a894c8', 0.95);
     hoop(col, 1.05, 0.72, 0.04, io * 0.75); for (let i = 0; i < 6; i++) { const an = i * 1.047 - A * 2.4, [x, y] = at(1.05); fxSp(cs(Math.sin(an)), 'sparkle', '#ffffff', x + Math.cos(an) * 0.72 * M, y + Math.sin(an) * 0.72 * M * SP, 0.34 * M, 0.34 * M, 0, io); }
     for (let i = 0; i < 14; i++) { const u = (k * 1.5 + i / 14) % 1, d = Math.pow(1 - u, 1.5) * 1.8 * M, an = i * 1.1 + u * 3; fxSp(c, 'glow', i % 2 ? '#d8c0ff' : '#8fd0ff', Xh + Math.cos(an) * d, Yh + Math.sin(an) * d * 0.8, (0.36 - 0.2 * u) * M, (0.36 - 0.2 * u) * M, 0, io * Math.min(1, u * 5)); }
     fxSp(c, 'glow', '#c8a8ff', Xh, Yh, 1.2 * M, 1.2 * M, 0, io * 0.7); fxSp(c, 'star', '#ffffff', Xh, Yh, (0.8 + 2.2 * fl) * M, (0.8 + 2.2 * fl) * M, A, io); fxSp(c, 'aura', col, Xc, Yc, 1.7 * M, 2.8 * M, 0, io * 0.4); }
   else if (b === 'bless') {   // scroll of blessing: light from above, grace drifting down
-    fxGr(c, 'holy', '#ffe8a0', X, Y, 1.4 * M, -A * 0.7, io * 0.85); fxGr(c, 'ripple', '#fff4d0', X, Y, (0.5 + e * 1.8) * M, 0, out * 0.6); shaft('#fff2c8', 1.7, 6.4, io * 0.45);
+    lit('#b0a484', 1); fxGr(c, 'ripple', '#fff4d0', X, Y, (0.5 + e * 1.8) * M, 0, out * 0.6); shaft('#fff2c8', 1.7, 6.4, io * 0.45);
     for (let i = 0; i < 13; i++) { const u = (k * 1.3 + i / 13) % 1, an = i * 2.1, [x, y] = at((1 - u) * 2.9); fxSp(cs(Math.sin(an)), i % 3 ? 'sparkle' : 'star', '#fffbe0', x + Math.cos(an) * 0.55 * M, y + Math.sin(an) * 0.55 * M * SP, 0.36 * M, 0.36 * M, 0, io * Math.sin(u * Math.PI)); }
     const [xa, ya] = at(2.55); fxSp(c, 'flash3', '#fffbe0', xa, ya, 1.7 * M * io, 1.7 * M * io, A * 0.5, io * 0.9); fxSp(c, 'aura', '#fff0c0', Xc, Yc, 1.8 * M, 3.0 * M, 0, io * 0.45); }
   else if (b === 'holy') {   // scroll of holy armour: a ring sweeps up the body, plates of light catching on shoulders, chest and legs
     const sw = sm(0.08, 0.7, k);
-    fxGr(c, 'frost', '#cfe0ff', X, Y, 1.4 * M, A * 0.8, io * 0.85); fxGr(c, 'ring', '#ffffff', X, Y, (0.4 + e * 1.9) * M, 0, out * 0.6);
+    lit('#98a4b8', 1); fxGr(c, 'ring', '#ffffff', X, Y, (0.4 + e * 1.9) * M, 0, out * 0.6);
     hoop('#ffffff', 2.1 * sw, 0.56, 0.06, pulse(0.08, 0.64)); hoop('#bcd4ff', 2.1 * sw - 0.12, 0.6, 0.035, pulse(0.08, 0.64) * 0.7);
     [[-0.2, 0.5], [0.2, 0.5], [0, 1.12], [-0.3, 1.5], [0.3, 1.5]].forEach((q, i) => { const p = pulse(0.14 + i * 0.1, 0.34), [x, y] = at(q[1]); fxSp(c, 'flash3', '#ffffff', x + q[0] * M, y, 1.25 * M * p, 1.25 * M * p, i * 0.7, p); fxSp(c, 'glow', '#cfe0ff', x + q[0] * M, y, 0.6 * M, 0.6 * M, 0, p * 0.8); });
     fxSp(c, 'flare', '#e8f0ff', Xc, Yc, 2.3 * M, 2.9 * M, 0, pulse(0.5, 0.5) * 0.6); fxSp(c, 'aura', '#cfe0ff', Xc, Yc, 1.7 * M, 2.8 * M, 0, io * 0.4); helix(8, '#ffffff', 0.58, 1.2, 2.3, 0.28); }
@@ -6370,15 +6365,13 @@ function bfx(c, o, k, M) {
     for (let i = 0; i < 11; i++) { const u = (k * 1.25 + i / 11) % 1, an = i * 2.4 + A * 2.6, [x, y] = at(u * 2.3), r = 0.62 - 0.2 * u; leaf(cs(Math.sin(an)), x + Math.cos(an) * r * M, y + Math.sin(an) * r * M * SP, 0.3 * M, an * 1.7 + A * 3, io * Math.sin(u * Math.PI), i % 3 ? '#9cf08a' : '#e4ffb0'); }
     helix(7, '#f0ffe0', 0.5, 1.1, 2.2, 0.22); shaft('#b8ffc0', 1.3, 4.2, io * 0.35); fxSp(c, 'aura', '#a8ffb8', Xc, Yc, 1.6 * M, 2.8 * M, 0, io * 0.45); fxSp(c, 'flash3', '#f0ffe8', Xc, Yc, 1.5 * M * fl, 1.5 * M * fl, A, fl * 0.7); }
   else if (b === 'n_regen') {   // rejuvenation: a slow turning circle, leaves drifting up, one band of light climbing
-    fxGr(c, 'swirl', '#a0f0a8', X, Y, 0.95 * M, -A * 1.6, io * 0.7); fxGr(c, 'circle', '#d8ffc8', X, Y, 0.7 * M, A * 0.7, io * 0.5);
+    fxGr(c, 'swirl', '#a0f0a8', X, Y, 0.95 * M, -A * 1.6, io * 0.7); lit('#94a888', 0.9);
     for (let i = 0; i < 8; i++) { const u = (k * 0.9 + i / 8) % 1, an = i * 0.785 + A * 1.5, [x, y] = at(0.2 + u * 1.9); leaf(cs(Math.sin(an)), x + Math.cos(an) * 0.6 * M, y + Math.sin(an) * 0.6 * M * SP, 0.26 * M, an + A * 2, io * Math.sin(u * Math.PI), '#b8f890'); }
     hoop('#d0ffc0', 0.3 + 1.6 * sm(0, 0.9, k), 0.6, 0.04, pulse(0, 0.9) * 0.6, A * 4, 2.6); fxSp(c, 'aura', '#b0ffb8', Xc, Yc, 1.5 * M, 2.6 * M, 0, io * 0.35); }
-  else if (b === 'n_bark') {   // bark skin: bands of bark close round the body from the ground up, chips of bark settle on it
-    fxGr(c, 'crack', '#c8a060', X, Y, 1.2 * M, rot, io * 0.7); fxGr(c, 'circle', '#b0d070', X, Y, 0.8 * M, -A * 0.5, io * 0.6);
-    for (let i = 0; i < 4; i++) hoop(i % 2 ? '#d8b070' : '#a8c868', 0.35 + i * 0.48, 0.62 - i * 0.03, 0.07, sm(0.05 + i * 0.12, 0.4 + i * 0.12, k) * Math.min(1, out * 1.6));
+  else if (b === 'n_bark') {   // bark skin: chips of bark and a few leaves settle on the body
+    lit('#8a9468', 0.8);
     for (let i = 0; i < 6; i++) { const an = i * 1.047 + rot, p = pulse(0.1 + i * 0.07, 0.5), [x, y] = at(0.5 + (i % 3) * 0.55); fxSp(cs(Math.sin(an)), 'chip', '#e0c088', x + Math.cos(an) * 0.6 * M, y + Math.sin(an) * 0.6 * M * SP, 0.34 * M, 0.34 * M, an, p); }
-    for (let i = 0; i < 3; i++) { const an = i * 2.1 + A * 2, p = pulse(0.45 + i * 0.1, 0.45), [x, y] = at(1.9 + i * 0.12); leaf(cs(Math.sin(an)), x + Math.cos(an) * 0.45 * M, y + Math.sin(an) * 0.45 * M * SP, 0.3 * M, an, p, '#b8f080'); }
-    fxSp(c, 'aura', '#c8d890', Xc, Yc, 1.6 * M, 2.7 * M, 0, io * 0.35); }
+    for (let i = 0; i < 3; i++) { const an = i * 2.1 + A * 2, p = pulse(0.45 + i * 0.1, 0.45), [x, y] = at(1.9 + i * 0.12); leaf(cs(Math.sin(an)), x + Math.cos(an) * 0.45 * M, y + Math.sin(an) * 0.45 * M * SP, 0.3 * M, an, p, '#b8f080'); } }
   else if (b === 'n_wild') {   // blessing of the wild: three claw marks of light across the body, a red-gold surge from the ground
     fxGr(c, 'spike', '#ffb050', X, Y, (0.5 + e * 1.6) * M, rot, out * 0.8); fxGr(c, 'swirl', '#ff7a3a', X, Y, 0.9 * M, A * 4, io * 0.6);
     for (let i = 0; i < 3; i++) { const p = pulse(0.08 + i * 0.08, 0.45), [x, y] = at(1.15); fxSp(c, 'streak', i === 1 ? '#fff0c0' : '#ffb060', x + (i - 1) * 0.3 * M, y, 2.0 * M * p, 0.3 * M, -1.0, p * 0.95); }
