@@ -13,7 +13,7 @@
 //   ping {c}                                                 cnt  {n}   pong {c}   err {c}   bye {c}
 const { encode, decode } = require('./codec');
 const { Bucket } = require('./ratelimit');
-const { Wild, LK, halfOf } = require('./wild'), { BossState } = require('./bossstate');
+const { Wild, LK, halfOf } = require('./wild'), { BossState } = require('./bossstate'), TC = require('./tech');
 const { Terrain } = require('./terrain');
 const PVP = require('./pvp');
 const { Quaff } = require('./quaff');
@@ -184,7 +184,7 @@ class Live {
     if (m.t === 'ping') return this.send(p, { t: 'pong', c: m.c });
     if (!p.id) { if (m.t === 'hi' && !p.joining) this.hello(p, m); else this.err(p, 'hello_first'); return; }
     if (m.t === 'mv') {
-      const x = num(m.x, 1e8), z = num(m.z, 1e8); if (x == null || z == null || p.du && this.duel.held(p, m, now)) return;
+      let x = num(m.x, 1e8), z = num(m.z, 1e8); if (p.pullT) { if (now < p.pullT) { x = p.x; z = p.z; } else p.pullT = 0; }   /* dragged by a boss: it stands where the server put it until then (tech.js) */ if (x == null || z == null || p.du && this.duel.held(p, m, now)) return;
       const jump = Math.hypot(x - p.x, z - p.z) > 2000; if (x !== p.x || z !== p.z) p.mvT = now; if (jump) p.fillT = now + 3;
       // a closed ground (Lv51 and above until the cap is raised): nobody walks, teleports or sends coordinates into it. One who is standing in it (saved there before it closed) goes to the first town
       if (this.terrain && this.terrain.lockLv && p.id && this.terrain.locked(x / 100, z / 100)) { if (this.terrain.locked(p.x / 100, p.z / 100)) { const h = this.terrain.home(); p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); p.realm.place(p); } p.lockN = (p.lockN || 0) + 1; this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 }); return; }
@@ -247,7 +247,7 @@ class Live {
     return true; }
   // a jump is granted for what was really done: the mage's blink with the skill learned, its cooldown over and MP for it by the server's count;
   // a teleport scroll once for each scroll the saved bag holds (a grant counts against the bag until the save shows the scroll gone)
-  tpAsk(p, m, now) { if (now < (p.tpT || 0)) return; p.tpT = now + 0.5;
+  tpAsk(p, m, now) { if (now < (p.tpT || 0) || now < (p.pullT || 0)) return; p.tpT = now + 0.5;
     if (m.k === 'blink') { const S = BLINK; if (p.clsS !== 'mage' || !(p.skl && p.skl.has('m_blink'))) return; const cd = p.cdS || (p.cdS = {}); if (now - (cd.m_blink || -1e9) < S.cd * 0.9) return;
       mpFill(p, now); if (p.mpB < S.mp) return;
       p.mpB -= S.mp; cd.m_blink = now; p.grant = { k: 'blink', t: now + 1.5 }; }
@@ -488,6 +488,7 @@ class Live {
       for (let [q, mob, v, k] of r.wild.tick(0.1, ps)) { if (q.pet) { this.send(q.own, { t: 'mh', id: mob.id, v, k, pt: q.i }); this.petHurt(q, v, now); continue; }
         if (k[0] === 'd' && k[1] === 'b' && k[2] === ':') { const b = LK[k.slice(3)] | 0; (q.afG || (q.afG = {}))[b] = now + DBT; this.send(q, { t: 'db', id: mob.id, k: k.slice(3), lv: mob.lv }); continue; }   /* a debuff that took: the client shows and runs it */
         v = this.sup.cut(q, v, now); this.send(q, { t: 'mh', id: mob.id, v, k }); this.bitten(q, v, k, now, mob); }
+      if (r.wild.ev.length) for (const [mob, o] of r.wild.ev.splice(0)) { if (o.s === 'pull') { const q = r.ps.get(o.q); if (q) { q.mv++; r.place(q); q.mvB = 4; q.mvBT = now; q.grant = q.go = null; } } for (const p of ps) if (p.mseen.has(mob.id) || p.id === o.q) this.send(p, o); }   /* what a boss is about to do, and whom it dragged where */
       for (const p of ps) if (p.af && (p.dead || now > p.afT)) this.afSet(p, 0, now);
       this.sup.tick(r, now); if (this.duel.L.length) this.duel.tick(ps, now);
       for (const p of ps) if (p.hold) { if (now - p.hold.t > HOLD_S) this.holdEnd(p, now); } else if (!p.down && !p.dead && p.hpE != null && p.hpE <= 0 && now - (p.hpT || 0) > 1.5 && !(p.g && this.vt.on && this.vt.wait(p, now))) this.down(p); }
@@ -502,11 +503,11 @@ class Live {
         if (q.csT === now) C += (C ? ',' : '') + '[' + q.id + ',' + q.cs[0] + ',' + q.cs[1] + ',' + q.cs[2] + ']'; }
       if (p.seen.size > n) for (const [id, k] of p.seen) if (SN[k + 3] !== now) { p.seen.delete(id); SN[k] = 0; R.push(id); }
       let o = ''; if (A) o += ',"a":[' + A + ']'; if (U) o += ',"u":[' + U + ']'; if (R.length) o += ',"r":[' + R.join() + ']'; if (C) o += ',"c":[' + C + ']';
-      if (r.wild) { let MA = '', MU = '', k = 0, MN = p.mn; const MR = [], W = r.wild;
-        for (const mob of W.near(p)) { const j = mob.sl * 3, had = j < MN.length && MN[j] === mob.id; if (!W.shown(p, mob, had)) continue; k++; if (!had) { if (j >= MN.length) { const b = MN; MN = p.mn = new Int32Array((j + 3) * 2); MN.set(b); } MA += (MA ? ',' : '') + JSON.stringify(W.row(mob)); MN[j] = mob.id; MN[j + 1] = mob.mv; MN[j + 2] = now; p.mseen.set(mob.id, j); } else { MN[j + 2] = now; if (MN[j + 1] !== mob.mv && (((now + mob.id) & FAR_MASK) === 0 || mob.T.boss || Math.abs(mob.x * 100 - p.x) <= p.vwx && Math.abs(mob.z * 100 - p.z) <= p.vwz)) { MU += (MU ? ',' : '') + rowM(mob, W, now); MN[j + 1] = mob.mv; } } }
+      if (r.wild) { let MA = '', MU = '', k = 0, MN = p.mn; const late = [], MR = [], W = r.wild;
+        for (const mob of W.near(p)) { const j = mob.sl * 3, had = j < MN.length && MN[j] === mob.id; if (!W.shown(p, mob, had)) continue; k++; if (!had) { if (j >= MN.length) { const b = MN; MN = p.mn = new Int32Array((j + 3) * 2); MN.set(b); } MA += (MA ? ',' : '') + JSON.stringify(W.row(mob)); MN[j] = mob.id; MN[j + 1] = mob.mv; MN[j + 2] = now; p.mseen.set(mob.id, j); if (mob.tc) late.push(TC.word(mob, Date.now() / 1000)); } else { MN[j + 2] = now; if (MN[j + 1] !== mob.mv && (((now + mob.id) & FAR_MASK) === 0 || mob.T.boss || Math.abs(mob.x * 100 - p.x) <= p.vwx && Math.abs(mob.z * 100 - p.z) <= p.vwz)) { MU += (MU ? ',' : '') + rowM(mob, W, now); MN[j + 1] = mob.mv; } } }
         if (p.mseen.size > k) for (const [id, j] of p.mseen) if (MN[j] !== id || MN[j + 2] !== now) { p.mseen.delete(id); if (MN[j] === id) MN[j] = 0; MR.push(id); }
-        if (MA) o += ',"ma":[' + MA + ']'; if (MU) o += ',"mu":[' + MU + ']'; if (MR.length) o += ',"mr":[' + MR.join() + ']'; }
-      if (o) this.sendText(p, '{"t":"s","tk":' + now + o + '}');
+        if (MA) o += ',"ma":[' + MA + ']'; if (MU) o += ',"mu":[' + MU + ']'; if (MR.length) o += ',"mr":[' + MR.join() + ']'; if (late.length) p.late = late; }
+      if (o) this.sendText(p, '{"t":"s","tk":' + now + o + '}'); for (const q of p.late || []) this.send(p, q); p.late = null;
     } }
     { const t = Date.now(); for (const p of this.all) if (p.px && (t - p.px.t >= p.px.l || t - p.px.t > 60000)) this.pxCount(p); }   /* 빛나는 픽시요정: the end of a life, and a count once a minute */
   }
