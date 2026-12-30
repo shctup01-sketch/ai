@@ -40,12 +40,16 @@ function facts(pp) { const b = q('b', pp), h = q('p.hint', pp), sel = DGB.sel(),
   else for (const line of h.innerHTML.split(/<br\s*\/?>/)) { const w = el('', line); for (const t of w.textContent.split(' · ')) { const s = t.trim(), m = s.match(/^(\D{1,14}?)\s?((?:Lv)?[+−-]?\d[\d.,~]*%?)$/) || s.match(/^(재질) (.+)$/); if (!s) continue;
       if (m && !/[(（]/.test(s)) for (const u of [m]) row(u[1] === '안전' ? '안전 강화' : u[1], u[2]); else if (/클래스|전용$/.test(s) || !kind.length && !/\d/.test(s)) kind.push(s); else if (/, /.test(s) && !/[(（]/.test(s)) s.split(', ').forEach(x => { const y = x.match(/^(.+?)\s?([+−-]?\d[\d.,]*%?)$/); y ? row(y[1], y[2]) : text.push(esc(x)); }); else text.push(esc(s)); } }
   const H = el('dgh', it.ic + '<span></span>'), S = q('span', H), sm = el('', '', 'small'); sm.textContent = kind.join(' · '); b.before(H); S.append(b, sm); H.after(el('dgl')); if (rows.length) h.before(el('dgrs', rows.join(''))); if (text.length) h.innerHTML = text.join('<br>'); else h.remove(); }
+// the list of values and the bag show whole rows only: every row is a multiple of one height, the part in view ends where a row ends, and an arrow below tells of rows further on
+function whole(cw) { const k = q('.kv', cw), G = q('.bs .grid', cw); if (k && k.firstElementChild && !q('.dgd', cw) && k.scrollHeight > k.clientHeight + 1) { const H = k.clientHeight, h = k.firstElementChild.offsetHeight, n = Math.floor((H - 13) / h), R = [...k.children].map(r => r.classList.contains('s6') ? 2 : Math.max(1, Math.round(r.offsetHeight / h)));
+    if (h && n > 1) { [...k.children].forEach((r, i) => { r.style.height = R[i] * h + 'px'; }); k.dataset.whole = 1; if (R.reduce((a, b) => a + b) * h > H) { const cut = () => { let y = 0, a = 0; for (const r of R) { if (y + 1 >= k.scrollTop) { if (a + r > n) break; a += r; } y += r * h; } k.style.maxHeight = a * h + 'px'; }; let tm = 0; cut(); const d = el('dgd', '', 'i'); k.after(d); const s = () => { clearTimeout(tm); tm = setTimeout(cut, 140); d.classList.toggle('up', k.scrollTop + k.clientHeight > k.scrollHeight - h / 2); }; k.addEventListener('scroll', s, { passive: true }); s(); d.addEventListener('click', () => { k.scrollTop = d.classList.contains('up') ? 0 : k.scrollTop + k.clientHeight; }); } } }
+  if (G && !pc() && G.scrollHeight > G.clientHeight + 1) { const c = G.firstElementChild, h = c ? c.offsetHeight + 3 : 0, n = h ? Math.floor((G.clientHeight + 3) / h) : 0; if (n > 1) G.style.maxHeight = n * h - 3 + 'px'; } }
 function dlg() { const cw = q('.cw', box); if (!cw || !window.DGB) return; const bs = q('.bs', cw), x = q('.x', cw), pp = q('.ipop', bs); if (!bs) return;
-  if (!pc()) { if (x.parentNode !== cw) cw.append(x); return; }
+  if (!pc()) { if (x.parentNode !== cw) cw.append(x); whole(cw); return; }
   if (!q('.dgt', bs)) { bs.append(x); const n = q('header span', bs); n.textContent = n.textContent.split(' · ')[0];
     const T = el('dgt', TABS.map(t => '<button type="button" data-t="' + t[0] + '"><span>' + t[1] + '</span></button>').join('')); T.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.t; sift(bs); q('.grid', bs).scrollTop = 0; }); q('.grid', bs).before(T);
     const v = DGB.purse(), F = el('dgft', '<img src="' + (q('.cur .pcoin', hud) || {}).src + '" alt="루엔" title="루엔" draggable="false"><b>' + fmt(v.gold) + '</b>' + (v.wt ? '<span class="w' + v.wt[2] + '" title="소지 무게">무게 <b>' + fmt(v.wt[0]) + ' / ' + fmt(v.wt[1]) + '</b></span>' : '')); bs.append(F); }
-  sift(bs); if (pp) facts(pp); }
+  sift(bs); whole(cw); if (pp) facts(pp); }
 new MutationObserver(dlg).observe(box, { childList: true });
 
 // ---- the phone's party: columns and rows for the room between the effects, the stick and the hero. Members who find none are counted in the last cell, which opens and closes the list
@@ -63,5 +67,13 @@ new MutationObserver(party).observe(qb, { childList: true }); new MutationObserv
 // ---- the phone at rest: the ground behind the chat goes six seconds after the last line and is back with the next one; the stick is pale while no finger is on it
 { const lg = q('#log'), ch = lg.closest('.chat'), kn = q('#knob'); let h = 0; const wake = () => { ch.classList.remove('rest'); clearTimeout(h); h = setTimeout(() => ch.classList.add('rest'), 6000); }; new MutationObserver(wake).observe(lg, { childList: true }); wake();
   const st = () => joy.classList.toggle('rest', !kn.style.transform); new MutationObserver(st).observe(kn, { attributes: true, attributeFilter: ['style'] }); st(); }
+
+// ---- the cells of the dock: each canvas holds as many pixels as the screen shows of it, and is painted again when that number changes (window, 인터페이스 크기, PC or phone)
+// The auto and loot cells show a painted picture on a canvas of their own (dgp)
+const ver = (D.currentScript && D.currentScript.src.split('?')[1]) || ''; for (const [id, f] of [['bAuto', 'skill_auto'], ['bLoot', 'a_c_gold']]) { const b = q('#' + id), c = el('dgp', '', 'canvas'), im = new Image(); c.width = c.height = 1; q('canvas', b).after(c); im.onload = () => { c.pic = im; c.width = c.height = 1; fitSoon(); }; im.src = 'icons/' + f + '.webp?' + ver; }
+let fitN = 0; const cvs = qa('button.rb > canvas', act);
+function fit() { fitN = 0; const W = cvs.map(c => Math.round(c.getBoundingClientRect().width * (devicePixelRatio || 1))); let n = 0; cvs.forEach((c, i) => { const w = W[i]; if (!w || w === c.width) return; c.width = c.height = w; n++; if (c.pic) DGB.pic(c.getContext('2d'), c.pic, w); }); if (n) DGB.paint(); }
+const fitSoon = () => { if (!fitN) fitN = setTimeout(fit, 90); }; addEventListener('resize', fitSoon); new MutationObserver(fitSoon).observe(root, { attributes: true, attributeFilter: ['style'] }); new MutationObserver(fitSoon).observe(B, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(fit).observe(q('#bLoot'), { attributes: true, attributeFilter: ['class'] }); fitSoon();
+
 place(); party(); window.DGU = { place, dlg, fill: () => FL.forEach(o => fill(o, 1)) };
 })();

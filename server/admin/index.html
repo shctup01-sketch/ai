@@ -79,12 +79,12 @@
 </div></section>
 
 <section id="odrop" class="band" hidden><div class="wrap">
-  <h2>장비 드랍: 누가 무엇을 주나</h2>
-  <p class="why">어느 몬스터가 어느 장비를 몇 마리에 하나 주는지 여기서 직접 정해요. 바꾸면 바로 적용되고, 서버를 다시 켜거나 새 버전이 나와도 그대로 남아요. 직접 정한 줄은 주간 자동 조정을 받지 않고, 전체 드랍 이벤트는 함께 받아요. 백과사전의 주는 물건도 따라 바뀌어요.</p>
+  <h2>장비와 스킬북 드랍: 누가 무엇을 주나</h2>
+  <p class="why">어느 몬스터가 어느 장비와 스킬북을 몇 마리에 하나 주는지 여기서 직접 정해요. 바꾸면 바로 적용되고, 서버를 다시 켜거나 새 버전이 나와도 그대로 남아요. 직접 정한 줄은 주간 자동 조정을 받지 않고, 전체 드랍 이벤트는 함께 받아요. 백과사전의 주는 물건도 따라 바뀌어요.</p>
   <div class="card"><div class="seg" id="omode" role="group" aria-label="보는 방법"></div>
     <div class="ofl top8" id="ofilt"><label>레벨부터<input type="number" id="ofa" min="1" max="100" value="1" inputmode="numeric"></label><label>레벨까지<input type="number" id="ofb" min="1" max="100" value="100" inputmode="numeric"></label><label>사냥터<select id="ofz"></select></label><label>종류<select id="ofk"><option value="all">모두</option><option value="mob">일반 몬스터</option><option value="boss">우두머리</option></select></label><label>이름 찾기<input id="ofq" autocomplete="off"></label><label class="check"><input type="checkbox" id="ofs"> 아직 안 열린 땅의 몬스터도</label></div>
-    <div class="ofl top8" id="ogq" hidden><label>장비 이름<input id="ogs" list="ogear" autocomplete="off" placeholder="예: 장검"></label></div>
-    <div class="top8 own" id="omany" hidden><p class="sample">1. 위에서 레벨이나 사냥터로 거르고, 아래에서 몬스터를 골라요. 2. 장비와 숫자를 넣고 미리 보기를 눌러요. 몇 줄이 바뀌는지 먼저 보여 드려요.</p><div class="ofl"><label>장비<input id="omg" list="ogear" autocomplete="off" placeholder="장비 이름"></label><label>몇 마리(번)에 하나<input type="number" id="omn" min="1" step="1" inputmode="numeric" placeholder="1000"></label><label class="check"><input type="checkbox" id="omc"> 이 장비를 빼기</label></div><div class="btns"><button type="button" class="main" id="omgo">미리 보기</button></div></div></div>
+    <div class="ofl top8" id="ogq" hidden><label>장비나 책 이름<input id="ogs" list="ogear" autocomplete="off" placeholder="예: 장검"></label></div>
+    <div class="top8 own" id="omany" hidden><p class="sample">1. 위에서 레벨이나 사냥터로 거르고, 아래에서 몬스터를 골라요. 2. 장비와 숫자를 넣고 미리 보기를 눌러요. 몇 줄이 바뀌는지 먼저 보여 드려요.</p><div class="ofl"><label>장비나 책<input id="omg" list="ogear" autocomplete="off" placeholder="장비나 책 이름"></label><label>몇 마리(번)에 하나<input type="number" id="omn" min="1" step="1" inputmode="numeric" placeholder="1000"></label><label class="check"><input type="checkbox" id="omc"> 이 장비를 빼기</label></div><div class="btns"><button type="button" class="main" id="omgo">미리 보기</button></div></div></div>
   <div id="ogl"></div><p class="sample" id="ocount"></p><div id="odl"></div>
 </div></section>
 

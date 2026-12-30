@@ -295,6 +295,7 @@ class Wild {
       if (m.raid) this.raid(m, now, dt, out);
       // a calm monster nobody is near heals, and after a while goes (it comes back when someone comes)
       /* one that nobody has on the screen and that is after nobody is looked at once in SLOW ticks, with the time of all of them: it is nearly all there is of the work, and nobody sees it */
+      if (m.inn && m.st !== 'home') m.inn = 0;   /* it has gone after somebody: from then on its place is its place, as with any other */
       const calm = m.st !== 'chase'; if (calm && m.off && !m.raid && !m.lk && (this.tn + m.id) % SLOW) { m.lag += dt; continue; } const q = this.off(m); if (m.lag) { dt += m.lag; m.lag = 0; } m.off = q > SLEEP ? 1 : 0;
       if (q > 1 && calm && !m.site.boss) { const ani = m.T.ani; if (!ani && m.hp < m.max && now - (m.fgT || 0) <= FGT) ; else if (!ani && m.hp < m.max) m.hp = Math.min(m.max, m.hp + m.max * 0.05 * dt); else { m.awayT += dt; if (m.awayT > (ani ? SF.AWAYA : SF.AWAY)) { m.site.mob = null; this.mobs.delete(m.id); this.fsl.push(m.sl); m.gone = 1; continue; } } } else m.awayT = 0;
       if (q > (calm ? 1 : 2)) { if (!calm && !m.raid) { m.st = 'home'; m.tgt = null; m.seek = 0; m.path = null; m.np = null; }   /* whoever it was after is gone */ if (m.ret) { m.x = m.home[0]; m.z = m.home[1]; m.ret = 0; m.st = 'idle'; m.path = null; } continue; }

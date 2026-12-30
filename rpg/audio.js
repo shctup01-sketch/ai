@@ -14,7 +14,9 @@
   function init() {
     if (started) { if (A && A.state === 'suspended') A.resume(); if (BG) bgWake(); return; } started = true;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; A = new AC(); const sr = A.sampleRate;
-    const comp = A.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.25; const lim = A.createDynamicsCompressor(); lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.1; comp.connect(lim); lim.connect(A.destination);
+    const comp = A.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.25; const lim = A.createDynamicsCompressor(); lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.1; comp.connect(lim);
+    /* the last step: a blow quicker than the limiter still came out above full scale, where it is cut off flat. Up to 0.85 nothing is touched; what is louder bends over and never passes 0.98 */
+    const half = A.createGain(), cap = A.createWaveShaper(), cv0 = new Float32Array(8193); half.gain.value = 0.5; for (let i = 0; i < 8193; i++) { const y = (i / 4096 - 1) * 2, q = Math.abs(y); cv0[i] = q <= 0.85 ? y : Math.sign(y) * (0.85 + 0.13 * Math.tanh((q - 0.85) / 0.13)); } cap.curve = cv0; lim.connect(half); half.connect(cap); cap.connect(A.destination);
     OUT = A.createGain(); OUT.gain.value = 2.6; OUT.connect(comp);
     // hall reverb: a decaying stereo noise impulse, darker as it fades. Made right after the tap that starts the sound, one ear at a time, not within it (the tap itself waited for all of it)
     const n = Math.floor(sr * 3.2), ir = A.createBuffer(2, n, sr);
@@ -82,7 +84,7 @@
   // the loudspeaker is allowed for. The tail of the cut before gives way to the next. -> { t, stop(all) }: stop() takes back a cut that has not come yet, stop(1) also one still ringing
   const K1 = 0.225, late = () => Math.max(0, Math.min(0.15, (A.outputLatency || A.baseLatency || 0) - 0.02)); let BL = null;
   const hush = (g, src, at) => all => { const q = now(); if (!all && q > at - 0.02) return; g.gain.cancelScheduledValues(q); g.gain.setTargetAtTime(0, q, 0.02); if (src) src.stop(q + 0.2); };
-  function blade(o, a) { const b = SMP.k1; if (!b) return null; const t = now(), r = (a.rate || 1) * rnd(0.96, 1.04), at = Math.max(t, t + a.dt - late()), v = a.v * o.v; let s = at - K1 / r, off = 0; if (s < t) { off = Math.min(K1 - 0.02, (t - s) * r); s = t; }
+  function blade(o, a) { const b = SMP.k1; if (!b) return null; const t = now(), r = (a.rate || 1) * rnd(0.96, 1.04), at = Math.max(t, t + a.dt - late()), v = a.v * o.v * rnd(0.88, 1.06); let s = at - K1 / r, off = 0; if (s < t) { off = Math.min(K1 - 0.02, (t - s) * r); s = t; }
     const src = A.createBufferSource(), g = chain(SFX, o.pan); src.buffer = b; src.playbackRate.value = r; src.connect(g); if (off) { g.gain.setValueAtTime(0.0001, s); g.gain.linearRampToValueAtTime(v, s + 0.012); } else g.gain.setValueAtTime(v, s);
     if (BL && t - BL.t < 1) BL.g.gain.setTargetAtTime(0, Math.max(t, at - 0.08, BL.t + 0.04), 0.035); src.start(s, off); return BL = { t: at, g, stop: hush(g, src, at) }; }
 
@@ -92,7 +94,7 @@
       noise({ t, type: 'lowpass', q: 0.5, f: [900, 260], a: 0.05, d: 0.22 * k, v: 0.5 * o.v, pan: o.pan }); noise({ t, type: 'highpass', q: 0.8, f: [5200, 3000], a: 0.05 * k, d: 0.1, v: 0.16 * o.v, pan: o.pan }); },   // the blade's edge in the air
     // a hit that lands: a chest thump under everything, a sharp crack on top, then what the weapon is made of
     // (SND.cls: knight = steel bite and a ring, archer = the arrow driving in, mage = a burst of fire). big = critical or skill.
-    hit(o, big) { const p = rnd(0.9, 1.1), t = now(), c = SND.cls || 'knight', V = o.v * (big ? 1.25 : 1);
+    hit(o, big) { o = { ...o, v: o.v * rnd(0.86, 1.08) }; const p = rnd(0.9, 1.1), t = now(), c = SND.cls || 'knight', V = o.v * (big ? 1.25 : 1);   /* no two blows quite as loud or as high */
       const S = c === 'archer' ? ['a1', 'a2', 'a3'] : ['m1', 'm2'];
       if (c === 'knight') {   // a blade biting in: a heavy thud, the body taking it and a short dull cut (no ringing or scraping steel)
         tone({ t, f: [150 * p, 44], a: 0.003, d: big ? 0.24 : 0.15, v: 1.0 * V, pan: o.pan });
@@ -119,9 +121,9 @@
       if (big) { tone({ t, f: [72, 30], a: 0.004, d: 0.42, v: 0.75 * o.v, pan: o.pan }); noise({ t, type: 'highpass', q: 0.7, f: [3200], a: 0.002, d: 0.16, v: 0.3 * o.v, pan: o.pan, rev: 0.6 });
         noise({ t: t + 0.07, type: 'bandpass', q: 0.9, f: [800, 300], a: 0.004, d: 0.14, v: 0.28 * o.v, pan: o.pan, rev: 0.5 }); } },
     // a struck / dying monster: the body taking the blow (a dull flesh thud and hide or fur), sized by the monster; no voice of any kind
-    yelp(o, a) { const size = (a && a.size) || 0, die = a && a.die, t = now() + 0.01, k = [0.7, 0.9, 1.15][size] * (die ? 1.25 : 1), v = (die ? 0.34 : 0.22) * o.v;
-      tone({ t, f: [[170, 120, 85][size], [60, 45, 34][size]], a: 0.003, d: 0.12 * k, v: v * 1.1, pan: o.pan });
-      noise({ t, type: 'lowpass', q: 1.2, f: [[1400, 1000, 700][size], 250], a: 0.002, d: 0.08 * k, v: v * 1.2, pan: o.pan });
+    yelp(o, a) { const size = (a && a.size) || 0, die = a && a.die, t = now() + 0.01, k = [0.7, 0.9, 1.15][size] * (die ? 1.25 : 1), v = (die ? 0.34 : 0.22) * o.v * rnd(0.84, 1.1), p = rnd(0.9, 1.1);
+      tone({ t, f: [[170, 120, 85][size] * p, [60, 45, 34][size]], a: 0.003, d: 0.12 * k, v: v * 1.1, pan: o.pan });
+      noise({ t, type: 'lowpass', q: 1.2, f: [[1400, 1000, 700][size] * p, 250], a: 0.002, d: 0.08 * k, v: v * 1.2, pan: o.pan });
       noise({ t: t + 0.01, type: 'bandpass', q: 0.9, f: [2600, 1200], a: 0.006, d: 0.07 * k, v: v * 0.45, pan: o.pan });
       if (die) noise({ t: t + 0.05, type: 'bandpass', q: 1.4, f: [900, 300], a: 0.02, d: 0.25 * k, v: v * 0.45, pan: o.pan, rev: 0.3 }); },
     arrow(o) { noise({ type: 'bandpass', q: 2.5, f: [3800, 2000], a: 0.02, d: 0.05, v: 0.3 * o.v, pan: o.pan }); },   // the arrow's last hiss; the strike itself is 'hit'
@@ -132,7 +134,7 @@
     cast(o, big) { noise({ type: 'lowpass', q: 1.5, f: [250, 2600], a: 0.18, d: 0.25, v: (big ? 0.8 : 0.58) * o.v, pan: o.pan, rev: 0.3 }); tone({ f: [70, 150], a: 0.16, d: 0.2, v: (big ? 0.4 : 0.28) * o.v, pan: o.pan }); crackle(o, 0.35, 8); },
     boom(o, big) { noise({ type: 'lowpass', q: 0.8, f: [2200, 160], a: 0.01, d: big ? 0.9 : 0.5, v: (big ? 0.42 : 0.27) * o.v, pan: o.pan, rev: 0.35 }); tone({ f: [80, 38], a: 0.005, d: big ? 0.6 : 0.35, v: (big ? 0.48 : 0.3) * o.v, pan: o.pan }); crackle(o, big ? 0.9 : 0.5, big ? 14 : 7); },
     whiff(o) { noise({ type: 'bandpass', q: 1.8, f: [1600, 3200], a: 0.03, d: 0.09, v: 0.45 * o.v, pan: o.pan }); },
-    hurt(o) { tone({ f: [95, 45], a: 0.004, d: 0.18, v: 0.6 * o.v }); noise({ type: 'lowpass', q: 0.6, f: [900, 250], a: 0.003, d: 0.15, v: 0.3 * o.v });
+    hurt(o) { o = { ...o, v: o.v * rnd(0.86, 1.08) }; const p = rnd(0.9, 1.1); tone({ f: [95 * p, 45], a: 0.004, d: 0.18, v: 0.6 * o.v }); noise({ type: 'lowpass', q: 0.6, f: [900 * p, 250], a: 0.003, d: 0.15, v: 0.3 * o.v });
       for (let i = 0; i < 5; i++) noise({ t: now() + i * rnd(0.015, 0.03), type: 'bandpass', q: 6, f: [rnd(4200, 6800)], a: 0.001, d: 0.04, v: 0.07 * o.v }); },   // mail rings
     fall(o) { const t = now() + 0.28; tone({ t, f: [80, 36], a: 0.006, d: 0.34, v: 0.5 * o.v, pan: o.pan }); noise({ t, type: 'lowpass', q: 0.6, f: [800, 180], a: 0.01, d: 0.38, v: 0.34 * o.v, pan: o.pan }); noise({ t: t + 0.02, type: 'bandpass', q: 1.2, f: [1800, 700], a: 0.01, d: 0.12, v: 0.14 * o.v, pan: o.pan }); },   // the body coming down
     // picking something up: a hand into a leather pouch — two rustles and the soft pat of it landing; coins add a short close jingle
@@ -290,9 +292,9 @@
     maxe(o) { const t = now(); air(o, t + 0.05, 0.7, 120, 420, 260, 0.5, 0.8, 0.3); sample('ch4', { v: 0.35 * o.v, rate: 0.55, pan: o.pan, rev: 0.3, lp: 1800 }); },
     mslam(o) { const t = now(); sub(o, t, 120, 25, 0.8, 1.35); sub(o, t, 56, 24, 1.1, 0.8); nz({ t, type: 'lowpass', q: 0.7, ws: 3, fp: [[0, 3000], [0.4, 180]], g: [[0, 0], [0.002, 1.0], [0.5, 0]], v: o.v, pan: o.pan, rev: 0.45 }); grit(o, t + 0.03, 34, 0.7, 500, 3000, 0.4); sample('ch2', { v: 0.7 * o.v, rate: 0.5, pan: o.pan, rev: 0.4 }); },
     chainthrow(o) { const t = now(); o = { ...o, v: o.v * 1.585 }; air(o, t, 0.3, 300, 1100, 500, 0.3, 0.8, 0.1); sample('ch1', { v: 0.65 * o.v, pan: o.pan, rev: 0.08 }); },
-    chainhit(o) { if (!sample('ch2', { v: 0.9 * o.v, pan: o.pan, rev: 0.14 })) nz({ t: now(), type: 'lowpass', q: 0.6, fp: [[0, 900], [0.1, 160]], g: [[0, 0], [0.002, 0.8], [0.14, 0]], v: o.v, pan: o.pan }); },
+    chainhit(o) { if (!sample('ch2', { v: 0.82 * o.v, pan: o.pan, rev: 0.14 })) nz({ t: now(), type: 'lowpass', q: 0.6, fp: [[0, 900], [0.1, 160]], g: [[0, 0], [0.002, 0.8], [0.14, 0]], v: o.v, pan: o.pan }); },
     chainpull(o) { sample('ch3', { v: 0.7 * o.v, pan: o.pan, rev: 0.1 }); },
-    chainbind(o) { sample('ch4', { v: 0.88 * o.v, pan: o.pan, rev: 0.16 }); },
+    chainbind(o) { sample('ch4', { v: 0.78 * o.v, pan: o.pan, rev: 0.16 }); },
     // 돌진 (impact): a full-weight collision: a deep crash, crunch, armour clang and the dust settling
     crash(o) { const t = now(); sub(o, t, 110, 26, 0.6, 1.3); sub(o, t, 55, 25, 0.9, 0.7);
       nz({ t, type: 'lowpass', q: 0.8, ws: 4, fp: [[0, 3200], [0.5, 150]], g: [[0, 0], [0.002, 1.0], [0.55, 0]], v: o.v, pan: o.pan, rev: 0.3 });
