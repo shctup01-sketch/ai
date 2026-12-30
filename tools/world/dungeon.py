@@ -116,6 +116,15 @@ def tidy(p, L):                           # and the pictures behind it end there
     return n
 
 
+def cast(p, fires, K, dark=0.85, soft=4.5):   # the shadow a thing throws on the floor: its own outline (its picture), laid down away from the fire nearest to it (x, z, height), and the dark close about its feet (the lowest fifth of the picture). Half the size it is shown at.
+    k = K / 2; x, z = [sum(v[i] for v in p['q']) / len(p['q']) for i in (0, 1)]; f = min(fires, key=lambda q: math.hypot(q[0] - x, q[1] - z)); d = math.hypot(f[0] - x, f[1] - z); u = ((x - f[0]) / d, (z - f[1]) / d)
+    a = np.asarray(p['im'].getchannel('A'), np.float32) / 255; by = z * K * SP; bx = x * K; R = 5.0; w, h = int(2 * R * k), int(2 * R * k * SP); X0, Y0 = round(x * K - R * K), round(z * K * SP - R * K * SP)
+    gy, gx = np.mgrid[:h, :w]; rx, rz = (X0 + (gx + 0.5) * 2) / K - x, (Y0 + (gy + 0.5) * 2) / K / SP - z; s = rx * u[0] + rz * u[1]; v = (-rx * u[1] + rz * u[0]) * d / np.maximum(d + s, 0.1); up = f[2] * s / np.maximum(d + s, 0.1)
+    i, j = np.round(bx + v * K - p['X']).astype(int), np.round(by - up * K * math.cos(0.5) - p['Y']).astype(int); m = np.where((s > 0) & (i >= 0) & (i < a.shape[1]) & (j >= 0) & (j < a.shape[0]), a[np.clip(j, 0, a.shape[0] - 1), np.clip(i, 0, a.shape[1] - 1)], 0)
+    blur = lambda q, r: np.asarray(Image.fromarray((q * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r)), np.float32) / 255; near, wide = blur(m, 0.04 * k), blur(m, 0.16 * k); t = np.clip(s / soft, 0, 1); m = (near * (1 - t) + wide * t) * np.exp(-np.maximum(s, 0) / soft)
+    e = a.copy(); e[:int(a.shape[0] * 0.8)] = 0; feet = Image.new('L', (w * 2, h * 2)); feet.paste(Image.fromarray((e * 255).astype(np.uint8)), (p['X'] - X0, p['Y'] - Y0 + 2)); feet = np.asarray(feet.resize((w, h), Image.BOX), np.float32) / 255
+    foot = Image.new('L', (w, h)); ImageDraw.Draw(foot).polygon([((q[0] * K - X0) / 2, (q[1] * K * SP - Y0) / 2) for q in p['q']], fill=255); m = np.maximum(m * dark, np.maximum(np.minimum(blur(feet, 0.09 * k) * 1.8, 0.85), blur(np.asarray(foot) / 255.0, 0.2 * k) * 0.62)); m[m < 0.012] = 0
+    o = np.zeros((h, w, 4), np.uint8); o[..., 3] = (m * 255).round(); return o, X0, Y0, None
 
 
 def main():
@@ -261,6 +270,9 @@ def main():
     for i, e in enumerate(D.get('젖은 자리의 비친 빛(더하기)', []) if C.get('젖은 빛') else []):      # what shines back from a wet place, added to the floor ("add"). The page lays its light over everything afterwards, so what it will make of it is taken out here; the flicker of the fire stays in
         a = np.array(pic(e['그림']))[..., :3].astype(float); X, Y = e['왼쪽 위(점)']; v, u = np.mgrid[:a.shape[0], :a.shape[1]]; a = (a * C['젖은 빛'] / light_at(D, C, K, X + u + 0.5, Y + v + 0.5)).clip(0, 255); m = a.max(2); m = np.where(m < 2, 0, m)
         place(add(f'wet_{i}', np.dstack([a / np.maximum(m, 1)[..., None] * 255, m]).clip(0, 255).round().astype(np.uint8), X, Y, *((X / K, Y / K / SP) if tiled else (0, max(far, -100) + 0.5 + i / 8)), flat=1, c='floor', add=1))
+    SH = C.get('그림자', []); miss = set(SH) - {p['n'] for p in L}
+    if miss: sys.exit(f'그림자에 적은 이름이 자료에 없습니다: {sorted(miss)}')
+    if SH: shades += [cast(p, [(*e['자리'], e['높이']) for e in D['화로']], K) for p in L if p['n'] in SH and p['q']]
     for i, (a, X, Y, wh) in enumerate(shades):       # half the size it is shown at
         n, x16, z16 = add(f'shade_{i}', a, X, Y, 0, max(far, -100) + 0.125, flat=1, c='floor'); e = PR[n]; e['ppm'] = K / 2; e['s'][5] = round(e['s'][5] / 2, 2); e['s'][6] = round(e['s'][6] / 2, 2); place((n, x16, z16))
     for i, g in enumerate(gore['조각'] if gore else []): place(add(f'gore_{i}', np.array(pic(g['그림'])), *g['왼쪽 위(점)'], (g['왼쪽 위(점)'][0] + g['크기'][0] / 2) / K, max(far, -100) + 1 + i / 8, flat=1, c='floor', gore=1))
