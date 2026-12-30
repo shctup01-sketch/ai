@@ -461,7 +461,7 @@ test('live: no shapes any more; a druid\'s hit allowance is that of its staff; ì
 
 test('live: the damage one player deals in a second is bounded; summons only for a druid who learned them, with HP by the server', () => {
   const W = new Wild(ter(), { ticket: () => 'x' }), sent = [], L = Object.create(Live.prototype); L.terrain = ter(); L.send = (p, o) => sent.push(o);
-  const p = { cid: 'a', x: -9504, z: 5544, fillT: Date.now() / 1000 + 3, def: {}, realm: { wild: W }, hits: { take: () => true }, cap: 400, lvS: 40, clsS: 'archer', jobS: 'r', skl: new Set(['n_wolf', 'n_bear']) };
+  const p = { cid: 'a', x: -9504, z: 5544, fillT: Date.now() / 1000 + 3, def: {}, realm: { wild: W }, hits: { take: () => true }, cap: 400, lvS: 9, clsS: 'archer', jobS: 'r', skl: new Set(['n_wolf', 'n_bear']) };
   W.tick(0.1, [p]); const m = W.near(p).find(q => !q.T.boss && !q.dead); assert.ok(m); m.hp = m.max = 1e7; p.x = Math.round(m.x * 100) + 200; p.z = Math.round(m.z * 100);
   // on one monster: the saved-up 1.5 B (B = cap / 4 = 100) at once, then 0.3 B a second, however many hits are sent
   let t = 1000; const blast = q => L.hits(p, { L: Array.from({ length: 24 }, () => [q.id, 400, 0, 0, -1, 0]) }, t), lost = () => m.max - m.hp;
@@ -471,6 +471,9 @@ test('live: the damage one player deals in a second is bounded; summons only for
   // on many monsters at once: each takes its own 1.5 B until the saved-up 10 B of all damage is spent, then 1 B a second in all
   const M = W.near(p).filter(q => !q.T.boss && !q.dead && q !== m).slice(0, 11); assert.ok(M.length >= 8, 'monsters around: ' + M.length); for (const q of M) { q.x = m.x; q.z = m.z; q.hp = q.max = 1e7; } t += 60;
   const all = () => M.reduce((a, q) => a + q.max - q.hp, 0); for (const q of M) blast(q); assert.equal(all(), Math.min(1000, M.length * 150)); const a0 = all(); for (let i = 0; i < 100; i++) { t += 0.1; for (const q of M) blast(q); } assert.ok(Math.abs(all() - a0 - 1000) <= M.length + 2, 'ten more seconds ' + (all() - a0));
+  // every ten levels a hero is 5 % quicker, up to Lv70, and both rates grow by as much
+  for (const [lv, k] of [[10, 1.05], [19, 1.05], [20, 1.1], [69, 1.3], [70, 1.35], [90, 1.35]]) { p.lvS = lv; t += 60; blast(m); const h1 = m.hp; for (let i = 0; i < 100; i++) { t += 0.1; blast(m); } assert.ok(Math.abs(h1 - m.hp - 300 * k) <= 3, 'Lv' + lv + ' one: ' + (h1 - m.hp));
+    t += 60; for (const q of M) blast(q); for (let i = 0; i < 100; i++) { t += 0.1; for (const q of M) blast(q); } const a1 = all(); for (let i = 0; i < 100; i++) { t += 0.1; for (const q of M) blast(q); } assert.ok(Math.abs(all() - a1 - 1000 * k) <= M.length + 3, 'Lv' + lv + ' all: ' + (all() - a1)); } p.lvS = 40;
   // summons: a ranger has none whatever the client lists; a druid as many as the summoning skills learned
   const list = n => L.petsOf(p, { L: Array.from({ length: n }, (_, i) => [i, p.x + 50, p.z]) }, t), alive = () => (p.pets || []).filter(q => q && !q.dead).length;
   list(6); assert.equal(alive(), 0); p.jobS = 'd'; list(6); assert.equal(alive(), 2); p.skl = new Set(['n_wolf']); list(6); assert.equal(alive(), 1);
