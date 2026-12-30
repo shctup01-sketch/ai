@@ -1,7 +1,7 @@
 'use strict';
 // The two things 만티푸스 does beside its plain blow (src/tech.js, the numbers: BTECH): what is shown is what counts, stepping aside is enough, nobody comes through a wall
 const test = require('node:test'), assert = require('node:assert'), { Wild } = require('../src/wild'), { GD } = require('../src/econ'), { ground } = require('./ground');
-const K = 'boss_mantipus', H = GD.TECH[K].hook, L = GD.TECH[K].slam, AT = [6528, 128], D = Math.hypot, PACE = 3.5;
+const K = 'boss_mantipus', H = GD.TECH[K].hook, L = GD.TECH[K].slam, LATE = GD.TECH[K].late, { word } = require('../src/tech'), AT = [6528, 128], D = Math.hypot, PACE = 3.5;
 const walled = q => { const T = Object.create(ground()), hit = (x, z) => q.some(b => x > b[0] && x < b[1] && z > b[2] && z < b[3]), w = T.wBlocked, s = T.solid; T.nav = null; T.wBlocked = function (x, z) { return hit(x, z) || w.call(this, x, z); }; T.solid = function (x, z) { return hit(x, z) || s.call(this, x, z); }; return T; };
 function room(o = {}) { let now = Date.UTC(2026, 11, 30, 6), sd = o.seed || 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, W = new Wild(o.walls ? walled(o.walls.map(b => [AT[0] + b[0], AT[0] + b[1], AT[1] + b[2], AT[1] + b[3]])) : ground(), { now: () => now, salt: 's', R }), s = { x: AT[0], z: AT[1], type: o.type || K, ready: 0, mob: null, k: 'boss:t', boss: 1 };
   W.fixed.push(s); W.scan = () => {}; const m = W.spawn(s, null); if (!o.few) m.raid = Object.assign({}, m.raid, { min: 1 }); const F = { W, m, ps: [], out: [], ev: [], t: () => now / 1000,
@@ -15,11 +15,11 @@ const tell = k => F => F.go(() => F.m.tc && F.m.tc.k === k && F.m.tc.s === 'tell
 
 test('the hook: shown for a second, then whoever is still in the line is before the boss, held half a second, and free', () => {
   const F = pair(10, 0); assert.ok(tell('hook')(F)); const e = F.last(q => q.k === 'hook'); assert.equal(e.s, 'tell'); assert.equal(e.l, H.t * 1000); assert.equal(e.w, H.w); assert.ok(Math.abs(e.a - Math.atan2(F.at(F.p)[0], F.at(F.p)[1])) < 0.01, 'it points at the one far off, not at the knight');
-  const t0 = F.t(); assert.ok(F.go(() => F.m.tc.s === 'pull', 3)); assert.ok(Math.abs(F.t() - t0 - H.t) < 0.11); const [x, z] = F.at(F.p); assert.ok(Math.abs(D(x, z) - H.to) < 0.3, 'before the boss: ' + D(x, z)); assert.ok(Math.abs(F.p.pullT - F.t() - H.fly - H.free) < 0.01);
+  const t0 = F.t(); assert.ok(F.go(() => F.m.tc.s === 'pull', 3)); assert.ok(Math.abs(F.t() - t0 - H.t - LATE) < 0.11); const [x, z] = F.at(F.p); assert.ok(Math.abs(D(x, z) - H.to) < 0.3, 'before the boss: ' + D(x, z)); assert.ok(Math.abs(F.p.pullT - F.t() - H.fly - H.free) < 0.01);
   const g = F.last(q => q.s === 'pull'); assert.deepEqual([g.q, g.x, g.z], [F.p.id, F.p.x, F.p.z]); assert.equal(g.f, 350); assert.equal(F.out.filter(h => h.p === F.p).length, 0, 'being dragged does not hurt');
 });
 test('stepping out of the line is enough, also with 0.2 s of delay; then the hook is stuck and the boss stands still, struck by nobody\'s leave', () => {
-  const F = pair(10, 0); tell('hook')(F); F.run(0.4, () => { F.busy(); }); let i = 0; F.run(0.7, () => { F.busy(); F.put(F.p, 10, Math.min(1.8, ++i * PACE * 0.1)); }); assert.equal(F.m.tc.s, 'open'); assert.equal(F.p.pullT, undefined); const at = [F.m.x, F.m.z], t0 = F.t(), n = F.out.length;
+  const F = pair(10, 0); tell('hook')(F); F.run(0.4, () => { F.busy(); }); let i = 0; F.run(0.9, () => { F.busy(); F.put(F.p, 10, Math.min(1.8, ++i * PACE * 0.1)); }); assert.equal(F.m.tc.s, 'open'); assert.equal(F.p.pullT, undefined); const at = [F.m.x, F.m.z], t0 = F.last(q => q.s === 'open').at, n = F.out.length;
   F.W.hurt(F.k, F.m, 1, 1.5); assert.ok(F.m.stun > 0, 'it can be stunned'); F.go(() => !F.m.tc, 3); assert.ok(Math.abs(F.t() - t0 - H.miss) < 0.21, 'as long as it says'); assert.deepEqual([F.m.x, F.m.z], at); assert.equal(F.out.length, n, 'no blow while it is stuck');
 });
 test('the nearest in the line is caught, whoever it was meant for; nobody beside it is', () => {
@@ -32,14 +32,14 @@ test('never through a wall, never one who only looks on, who stands close, too f
 });
 test('after the drag the axe falls 1.2 s after they are let go, and the slowest walks out of it, 0.2 s late', () => {
   const F = pair(10, 0); F.m.slT = 0; tell('hook')(F); F.m.slT = F.t(); F.go(() => F.m.tc && F.m.tc.k === 'slam', 4); const t0 = F.t(); assert.ok(t0 >= F.p.pullT - 0.01 && t0 - F.p.pullT < 0.11, 'only when they can move'); const [x, z] = F.at(F.p), a = F.m.tc; assert.ok((x * a.x + z * a.z) / D(x, z) > 0.99, 'aimed at them');
-  F.run(0.2, F.busy); const p0 = F.at(F.p); let i = 0; /* straight back past its shoulder, in the nearest of the eight ways one walks */ const w = Math.round((Math.atan2(a.x, a.z) + Math.PI * 0.75) / (Math.PI / 4)) * Math.PI / 4; F.go(() => { i++; F.put(F.p, p0[0] + F.m.x - AT[0] + Math.sin(w) * PACE * 0.1 * i, p0[1] + F.m.z - AT[1] + Math.cos(w) * PACE * 0.1 * i); return F.m.tc.s === 'rest'; }, 3); assert.ok(Math.abs(F.t() - t0 - L.t) < 0.11); assert.ok(!F.slams().some(h => h.p === F.p)); });
+  F.run(0.2, F.busy); const p0 = F.at(F.p); let i = 0; /* straight back past its shoulder, in the nearest of the eight ways one walks */ const w = Math.round((Math.atan2(a.x, a.z) + Math.PI * 0.75) / (Math.PI / 4)) * Math.PI / 4; F.go(() => { i++; F.put(F.p, p0[0] + F.m.x - AT[0] + Math.sin(w) * PACE * 0.1 * i, p0[1] + F.m.z - AT[1] + Math.cos(w) * PACE * 0.1 * i); return F.m.tc.s === 'rest'; }, 3); assert.ok(Math.abs(F.t() - t0 - L.t - LATE) < 0.11); assert.ok(!F.slams().some(h => h.p === F.p)); });
 test('the axe: everyone in the cone when it falls loses most of all they have (a knight less), nobody beside or behind it', () => {
   const F = room(), k = F.add(0, 2.2, 'knight_f'), far = F.add(1, 7.5), side = F.add(3, 2), back = F.add(0, -2), out = F.add(0, 8.6), l = F.add(0.5, 3); k.def.dr = 7; F.fight(k); F.until(() => { F.hit(k, 1); return F.m.tc && F.m.tc.k === 'slam'; }); assert.equal(F.slams().length, 0); F.m.dm = F.m.raid.dm; F.put(l, 4, 0); F.until(() => F.m.tc.s === 'rest', 3);
   const v = new Map(F.slams().map(h => [h.p, h.v])); assert.equal(v.get(k), 1000 * L.kn - 7); assert.equal(v.get(far), 1000 * L.hit); for (const p of [side, back, out, l]) assert.ok(!v.has(p)); assert.equal(v.size, 2);
 });
 test('few against it, or ten minutes gone: harder, as its other blows', () => { const F = room({ few: 1 }), k = F.add(0, 2.2); F.fight(k); F.until(() => { F.hit(k, 1); return F.slams().length; }); assert.equal(F.m.lone, 1); assert.equal(F.slams()[0].v, Math.round(1000 * L.hit * 2.5)); });
 test('the aim stays where it was shown: a taunt is heeded only after, a stun does not stop it', () => {
-  const F = pair(0.5, 2.4); tell('slam')(F); const a = [F.m.tc.x, F.m.tc.z], t0 = F.t(), n = F.add(-6, 0, 'knight_m'); F.hit(n); F.W.hurt(F.k, F.m, 1, 1.5); assert.deepEqual(F.W.taunt(n, 8, 6), [F.m.id]); F.go(() => { assert.deepEqual(F.m.tc && [F.m.tc.x, F.m.tc.z], a); assert.notEqual(F.m.tgt, n); return F.m.tc.s === 'rest'; }, 3); assert.ok(Math.abs(F.t() - t0 - L.t) < 0.11); F.go(() => !F.m.tc, 3); assert.equal(F.m.tgt, n);
+  const F = pair(0.5, 2.4); tell('slam')(F); const a = [F.m.tc.x, F.m.tc.z], t0 = F.t(), n = F.add(-6, 0, 'knight_m'); F.hit(n); F.W.hurt(F.k, F.m, 1, 1.5); assert.deepEqual(F.W.taunt(n, 8, 6), [F.m.id]); F.go(() => { assert.deepEqual(F.m.tc && [F.m.tc.x, F.m.tc.z], a); assert.notEqual(F.m.tgt, n); return F.m.tc.s === 'rest'; }, 3); assert.ok(Math.abs(F.t() - t0 - L.t - LATE) < 0.11); F.go(() => !F.m.tc, 3); assert.equal(F.m.tgt, n);
 });
 test('each has its own time to come back, there is a pause between them, and no blow without a sign strikes all round', () => {
   const F = pair(10, 0); let n = 0; F.run(90, () => { F.busy(); F.put(F.p, 10, (n++ / 40 | 0) % 2 ? 2 : -2); }); const hk = F.ev.filter(e => e.k === 'hook' && e.s === 'tell').map(e => e.at), sl = F.ev.filter(e => e.k === 'slam' && e.s === 'tell').map(e => e.at); assert.ok(hk.length >= 5 && sl.length >= 6, hk.length + ' ' + sl.length);
@@ -66,4 +66,8 @@ test('live: those who see the boss are told, the dragged one stays where the ser
     const mv = (x, z) => live.onMsg(a, JSON.stringify({ t: 'mv', x, z, d: 0, a: 0 }), false); a.got.length = 0; mv(...old); assert.deepEqual([a.x, a.z], [g.x, g.z], 'a word sent before it knew'); assert.ok(!a.got.some(q => q.t === 'pos'), 'and it is not scolded for it');
     for (let i = 0; i < 9; i++) step(); mv(g.x + 40, g.z); assert.deepEqual([a.x, a.z], [g.x + 40, g.z], 'free again, from there'); assert.ok(!a.got.some(q => q.t === 'pos')); live.close();
   } finally { Date.now = real; }
+});
+test('outside the lines shown is outside: a hand\'s breadth beside it nobody is caught; one who comes while somebody is dragged is told from where to where', () => {
+  for (const [x, z, s] of [[10, 0.75, 'pull'], [10, 0.85, 'open'], [10, -0.95, 'open'], [16.2, 0, 'open']]) { const F = pair(10, 0); tell('hook')(F); F.go(() => { F.put(F.p, x, z); return F.m.tc.s !== 'tell'; }, 3); assert.equal(F.m.tc.s, s, [x, z].join()); }
+  const F = pair(10, 0); tell('hook')(F); F.go(() => F.m.tc.s === 'pull', 3); const w = word(F.m, F.t()), e = F.last(q => q.s === 'pull'); for (const k of ['x', 'z', 'x0', 'z0', 'f', 'q', 'n']) assert.equal(w[k], e[k], k); F.go(() => F.m.tc && F.m.tc.k === 'slam', 4); assert.equal(word(F.m, F.t()).f, undefined);
 });
