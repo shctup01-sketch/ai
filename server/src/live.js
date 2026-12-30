@@ -20,7 +20,7 @@ const { Quaff } = require('./quaff');
 const { Party } = require('./party');
 const { Support, petCut } = require('./support');
 const { Duel } = require('./duel');
-const { Vital, facts } = require('./vital');
+const { Vital, facts, sumOf, endsOf } = require('./vital');
 const E = require('./econ');
 const PX = require('./pixie');
 const R = require('../shared/rules');
@@ -326,7 +326,7 @@ class Live {
   // Down by the server's count: no more hits from them and the monsters leave them, until their client has shown them down and back up
   // A report was written before the blows still on their way to that client: b, the sum of all blows it has taken since it came in, tells which those are, and they are
   // taken off the HP it reports. Without this a blow was given back by the report that crossed it, and quick blows felled a player on their own screen only, by nobody's hand
-  vit(p, f, h, hm, now, b, q) {
+  vit(p, f, h, hm, now, b, q) { b = sumOf(p, b); q = endsOf(q);
     if (p.g && p.V) { if (this.vt.on) return this.vitS(p, f, h, hm, now, b, q); this.vt.beside(p, f | 0, Math.max(0, num(h, 1e6) || 0), Math.max(1, num(hm, 1e6) || 1), now, b, q); }
     const cap = hpTop(p.lvS || 1); hm = Math.max(1, Math.min(cap, num(hm, 1e6) || 1)); h = Math.max(0, Math.min(hm, num(h, 1e6) || 0)); const dead = !!(f & 1); p.hpT = now;
     if (p.down) { if (dead) p.sawDead = 1; else if (p.sawDead) { p.down = 0; p.sawDead = 0; p.hpE = h; p.hm = hm; p.hb = hm; } p.dead = !!p.down || dead; return; }
