@@ -22,7 +22,8 @@ test('the throw: the hand goes up over the head and comes down again; no picture
   const a = J(`kchHand(${JSON.stringify(ent('knight_m', 2, 3, 2))}, 1, 0.5)`), b = grip(ent('knight_m', 2, 3, 2)).h; assert.deepEqual(a, b); });
 test('a boss throws as before: his own hand, whatever is in the table', () => {
   const S = JSON.stringify(ent('knight_m', 2, 3, 2)); assert.deepEqual(J(`kchHand(${S}, 1, 0.5, [3, 1])`).map(v => +v.toFixed(4)), [0.7, 2.825, 0]); });
-test('the gleam: nothing without the picture, never more than 0.8, stronger in the dark than by day', () => {
+test('the gleam: nothing without the picture, never more than 0.65, none by day', () => {
   assert.equal(ev('KGL.ok = 0, kglAt(100, 100)'), 0); const at = v => ev(`(() => { const o = kglLum; kglLum = () => ${v}; KGL.ok = 1; const r = kglAt(0, 0); kglLum = o; return r; })()`);
-  for (const v of [0, 0.1, 0.2, 0.35, 0.5, 0.7, 1, 1.4]) assert.ok(at(v) > 0.1 && at(v) <= 0.8, v + ' ' + at(v)); assert.ok(at(0.35) > 1.8 * at(1)); assert.ok(at(0.02) < at(0.3));   // in full darkness there is less to mirror
+  for (const v of [0, 0.1, 0.2, 0.35, 0.5]) assert.ok(at(v) > 0.4 && at(v) <= 0.65, v + ' ' + at(v)); assert.ok(at(0.35) > at(0.6) && at(0.6) > at(0.9)); assert.ok(at(1) < 0.02 && at(1.4) < 0.02);   // by day nothing is drawn twice: what shines then is in the picture itself
+  assert.ok(at(0.02) <= at(0.3));   // in full darkness there is less to mirror
   assert.deepEqual(size(R + 'fx/kgleam.webp'), [512, 216]); });
