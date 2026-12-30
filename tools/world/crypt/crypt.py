@@ -685,10 +685,10 @@ def main():
     C, D = load(os.path.join(HERE, 'crypt5.json')), json.loads(raw); at = arg('--at') or arg('--place'); C['묘지']['놓는 자리'] = [float(v) for v in at.split(',')] if at else C['묘지']['놓는 자리']
     if '--place' in sys.argv and O == W: sys.exit('--place는 --out 폴더와 함께만 씁니다. 진짜로 옮기려면 crypt5.json의 "놓는 자리"를 고치세요.')
     if '--floors' in sys.argv: C['층 묶음'] = {k: dict(zip(('묶음', '설정'), v.split(':'))) for k, v in (q.split('=') for q in arg('--floors').split(','))}
-    new = lambda: Props(C, arg('--art')); PR = new(); fdir = arg('--floor'); wf = {q['im']: q for q in load(os.path.join(W, 'world.json'))['floors'] if 'o' not in q}; FL = {'흑': dict(im='f_c5_dark.webp', c=[0, 0, 0], foot='stone')}
+    new = lambda: Props(C, arg('--art')); PR = new(); fdir = arg('--floor'); wf = {q['im']: q for q in load(os.path.join(W, 'world.json'))['floors'] if 'o' not in q}; FL = {'흑': dict(im='f_c5_dark.webp', c=[0, 0, 0], foot='stone', cut=1)}
     for n, q in C['바닥 그림'].items():
         if q in wf: FL[n] = {k: v for k, v in wf[q].items() if k != 'm'}
-        else: c = np.asarray(Image.open(os.path.join(fdir, q + '.webp')).convert('RGB'), np.float32).mean((0, 1)); FL[n] = dict(im=f'f_c5_{len(FL)}.webp', c=[round(float(v)) for v in c], foot='stone')
+        else: c = np.asarray(Image.open(os.path.join(fdir, q + '.webp')).convert('RGB'), np.float32).mean((0, 1)); FL[n] = dict(im=f'f_c5_{len(FL)}.webp', c=[round(float(v)) for v in c], foot='stone', cut=1)
     fl = {n: i for i, n in enumerate(FL)}
     if '--break' in sys.argv:
         global MEMO

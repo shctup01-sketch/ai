@@ -7,6 +7,7 @@ const isBook = id => /^bk_/.test(id) && IT[id].use === 'learn';
 const OUT = id => /^(c_|pet_|cp_|cmp_)/.test(id) || id === 'pixie1' || id === 'tp_mark' || !!(CSP || {})[id];
 const KEYS = Object.keys(IT).filter(id => IT[id].n && !OUT(id) && (IT[id].pr > 0 || IT[id].sv > 0 || IT[id].k === 'mat' || (CNT || {})[id]));
 const isKey = new Set(KEYS), sold0 = new Set(SHOP_USE), BASE = {}; for (const id of KEYS) BASE[id] = { on: IT[id].pr > 0 && (sold0.has(id) || !IT[id].st || IT[id].use === 'learn') ? 1 : 0, pr: IT[id].pr || 0, sv: IT[id].sv || 0 };
+const HOLD = new Set(GD.HOLD || []);   /* kept back for now (index.html HOLD): not to be put on sale */
 const num = n => n.toLocaleString('en-US'), money = n => Number.isInteger(n) && n >= 0 && n <= PMAX;
 
 // the level a thing belongs to: the lowest monster that gives it, or for a made thing the highest of what it is made of (0: from the shop alone)
@@ -23,12 +24,12 @@ class OwnShop {
   join(id, v) { const B = this.book(id); if (!B) return v || this.def(id); return { on: B.v.shop ? 1 : 0, pr: B.v.shop ? B.v.price : 0, sv: v ? this.under(B, v.sv) : B.sv }; }
   // the price of a book was lowered on the skill page: it is never bought back for as much as it costs
   under(B, sv) { return B.v.shop ? Math.min(sv, B.v.price - 1) : sv; }
-  norm(id, v, kept) { if (!v || typeof v !== 'object') return null; if (kept && this.bk[id]) return money(v.sv) ? { sv: v.sv } : null; const on = v.on ? 1 : 0, pr = v.pr, sv = v.sv; return money(pr) && money(sv) && !(on && pr < 1) ? { on, pr: this.bk[id] && !on ? 0 : pr, sv } : null; }
+  norm(id, v, kept) { if (!v || typeof v !== 'object') return null; if (kept && this.bk[id]) return money(v.sv) ? { sv: v.sv } : null; const on = v.on && !(kept && HOLD.has(id)) ? 1 : 0, pr = v.pr, sv = v.sv; return money(pr) && money(sv) && !(on && pr < 1) ? { on, pr: this.bk[id] && !on ? 0 : pr, sv } : null; }
   ext(id, v, by, back) { if (!this.bk[id]) return v; const k = this.bk[id], B = this.book(id), c = B.v; if ((c.shop ? 1 : 0) !== v.on || v.on && c.price !== v.pr || back && c.base !== B.o.def.base) this.skc.set(k, { grade: c.grade, base: back ? B.o.def.base : 0, shop: v.on, price: v.pr }, by, 1); return back || v.sv === this.skc.svAt(k) && same(v, this.def(id)) ? null : { sv: v.sv }; }
   // the cheapest way to have a thing when all of it comes from the shop: bought, or made of bought things. Infinity: not that way alone
   cost(next) { const M = new Map(), go = id => { if (M.has(id)) return M.get(id).c; const o = { c: Infinity, r: null }; M.set(id, o); const v = isKey.has(id) && next(id); let c = v && v.on ? v.pr : Infinity, rr = null; for (const r of RCP) { if (r[0] === 'off' || r[2] !== id) continue; let s = Math.round(r[3] * FEE_MIN); for (const [m, n] of r.slice(4)) s += n * go(m); if (s < c) { c = s; rr = r; } } o.c = c; o.r = rr; return c; }; return { go, M }; }
   loops(next) { const C = this.cost(next), o = new Map(); for (const r of RCP) { if (r[0] === 'off' || !isKey.has(r[2])) continue; let s = Math.round(r[3] * FEE_MIN); for (const [m, n] of r.slice(4)) s += n * C.go(m); const sv = next(r[2]).sv; if (sv > s) o.set(r[2] + '|' + r.slice(4).join(), { gain: sv - s, s: `${IT[r[2]].n}: 상점에서 산 재료(${r.slice(4).map(([m, n]) => `${IT[m].n} ${n}`).join(', ')})로 만드는 데 ${num(s)}, 사들이는 값 ${num(sv)}. 만들어 되팔면 루엔이 남아요.` }); } return o; }
-  check(next, ch) { const err = [], warn = []; for (const c of ch) { const v = c.v; if (v.on && v.sv >= v.pr) err.push(`${IT[c.key].n}: 사들이는 값(${num(v.sv)})은 파는 값(${num(v.pr)})보다 작아야 해요.`); const B = this.book(c.key); if (B && !c.back && v.on && (B.v.base || B.o.lock)) err.push(`${IT[c.key].n}: 기본 제공 스킬이라 책을 팔 수 없어요. 스킬 화면에서 먼저 바꿔 주세요.`); }
+  check(next, ch) { const err = [], warn = []; for (const c of ch) { const v = c.v; if (v.on && HOLD.has(c.key)) err.push(`${IT[c.key].n}: 아직 열지 않은 장비라 상점에서 팔 수 없어요.`); if (v.on && v.sv >= v.pr) err.push(`${IT[c.key].n}: 사들이는 값(${num(v.sv)})은 파는 값(${num(v.pr)})보다 작아야 해요.`); const B = this.book(c.key); if (B && !c.back && v.on && (B.v.base || B.o.lock)) err.push(`${IT[c.key].n}: 기본 제공 스킬이라 책을 팔 수 없어요. 스킬 화면에서 먼저 바꿔 주세요.`); }
     if (!err.length) { const was = this.loops(k => this.own.cur('shop', k)); for (const [k, s] of this.loops(next)) if (!was.has(k) || s.gain > was.get(k).gain || ch.some(c => c.key === k.split('|')[0])) warn.push(s.s); } return { err, warn }; }
   val(id, v) { return `${v.on ? '파는 값 ' + num(v.pr) : '상점에서 안 팖'}, 사들이는 값 ${num(v.sv)}`; }
   say(id, v) { return `${IT[id].n}: ${this.val(id, v)}`; }

@@ -89,7 +89,7 @@ test('who may be helped: near, in sight, standing; a 보라 or 카오틱 only by
   for (const o of [{}, { to: {} }, { to: 'x' }, { pt: 0 }, { pt: 99 }, { to: -1 }]) assert.doesNotThrow(() => W.say(a, 'n_heal', o, t())); assert.doesNotThrow(() => { W.live.sup.msg(a, { k: 'x' }, t()); W.live.sup.msg(a, { k: 1e9 }, t()); });
 });
 
-test('blessings reach the one named; 리쥬브네이션 heals five times; 세계수의 가호 halves every blow for 30 seconds, monsters\' and players\', the caster\'s own too', () => {
+test('blessings reach the one named; 리주버네이션 heals five times; 세계수의 가호 halves every blow for 30 seconds, monsters\' and players\', the caster\'s own too', () => {
   const W = world(), a = W.add('druid_m', 60, { skl: ALL }), b = W.add('knight_m', 60, { dx: 300, hp: 100 }), k = id => SKNET.indexOf(id);
   W.say(a, 'n_bark', { to: b.id }, 100); assert.deepEqual(W.last(b, 'fb'), { t: 'fb', k: k('n_bark'), s: 180, nm: a.nm }); W.say(a, 'n_wild', { to: b.id }, 101); assert.equal(W.last(b, 'fb').s, 120);
   W.say(a, 'n_regen', { to: b.id }, 102); let n = 0; for (let t = 102; t < 130; t += 0.1) { const c = b.got.length; W.live.sup.tick(a.realm, t); n += b.got.length - c; } assert.equal(n, 5); const v = Math.round((6 + 36) * (1 + a.spS * 0.03)); assert.equal(b.hpE, 100 + 5 * v);
