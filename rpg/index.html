@@ -2539,7 +2539,7 @@ const MKCAT = [['all', '전체'], ['wpn', '무기'], ['arm', '방어구'], ['acc
 const MK = { tab: 'dx', cat: 'all', sort: 'p', q: '', pg: 0, pop: null, sel: null, sq: 1, sp: 0, tr: null }, MKB = {};
 const mkCatOf = it => it.k === 'mat' ? 'mat' : it.st ? 'use' : it.k === 'wpn' ? 'wpn' : it.acc ? 'acc' : 'arm';
 // 시세의 바탕값: 재료는 상점 매입가의 2.5배 (주괴 · 무두질 가죽은 제작법 재료값 + 수수료), 소모품은 상점가의 75%, 장비는 상점 매입가의 2.6배
-function mkBase(id) { if (MKB[id] != null) return MKB[id]; const it = IT[id]; if (!it) return 0; MKB[id] = 0; let v;
+function mkBase(id) { if (MKB[id] != null) return MKB[id]; let it = IT[id]; if (!it) return 0; MKB[id] = 0; let v; const b0 = OWN.base && OWN.base.it[id]; if (b0) it = { ...it, pr: it.pr || b0[0], sv: it.sv || b0[1] };   /* taken off the shops by the owner: its worth among players goes by the first price */
   if (it.k === 'mat') { if (it.sv) v = it.sv * 2.5; else { const r = RCP.find(r => r[2] === id); v = r ? (r[3] + r.slice(4).reduce((a, m) => a + mkBase(m[0]) * m[1], 0)) * 1.1 : 0; } }
   else if (it.st) v = /^(c_|pet_)/.test(id) ? 0 : (it.pr || 0) * 0.75;
   else v = sellP(it) * 2.6;
@@ -3165,7 +3165,7 @@ function ownSet(o) { if (!o || !o.shop || !o.drop) return; const was = JSON.stri
   const B = OWN.base || (OWN.base = { it: {}, use: SHOP_USE.slice(), d: {}, b: {}, x: {} });
   for (const id in B.it) [IT[id].pr, IT[id].sv] = B.it[id]; for (const [T, K] of [[DROP, 'd'], [BOSSDROP, 'b'], [XDROP, 'x']]) for (const t in B[K]) if (B[K][t]) T[t] = B[K][t]; else delete T[t];
   B.d = {}; B.b = {}; B.x = {}; const S0 = new Set(B.use), S = new Set(B.use);
-  for (const id in o.shop) { const it = IT[id], v = o.shop[id]; if (!it || !Array.isArray(v)) continue; if (!B.it[id]) B.it[id] = [it.pr, it.sv]; it.pr = v[0] ? v[1] : 0; it.sv = v[2]; if (it.use === 'learn') { const s = (SKD[it.cls] || []).find(s => s.bk === id); if (s && s.src !== 'base') { s.src = v[0] ? 'shop' : 'drop'; s.pr = it.pr; } } else if (it.st) v[0] ? S.add(id) : S.delete(id); }
+  for (const id in o.shop) { const it = IT[id], v = o.shop[id]; if (!it || !Array.isArray(v)) continue; if (!B.it[id]) B.it[id] = [it.pr, it.sv]; it.pr = v[0] ? v[1] : 0; it.sv = v[2]; if (it.use === 'learn') { const s = (SKD[it.cls] || []).find(s => s.bk === id); if (s && s.src !== 'base') { s.src = v[0] ? 'shop' : 'drop'; s.pr = it.pr; s.auto = v[0] || (BKPL[it.cls] || {})[s.id] ? 0 : 1; it.d = (v[0] ? '' : '[드랍 전용] ') + it.d.replace('[드랍 전용] ', ''); } } else if (it.st) v[0] ? S.add(id) : S.delete(id); }
   SHOP_USE.length = 0; for (const id of S) if (S0.has(id)) SHOP_USE.push(id); for (const id of S) if (!S0.has(id)) SHOP_USE.push(id);
   for (const t in o.drop) { if (!MT[t]) continue; const M = o.drop[t], bs = BOSSDROP[t], src = bs ? [0, 1, bs] : DROP[t] || DROP[MT[t].drop] || DROP.w01, L = src[2].filter(r => !r || M[r[0]] == null);
     for (const id in M) if (M[id]) L.push([id, M[id] > 1 ? 1 : 0.001, 0, 0, 1]); if (bs) { B.b[t] = bs; BOSSDROP[t] = L; } else { B.d[t] = DROP[t] || 0; DROP[t] = [src[0], src[1], L]; } if (XDROP[t]) { B.x[t] = XDROP[t]; XDROP[t] = XDROP[t].filter(r => M[r[0]] == null); } }
@@ -7453,7 +7453,7 @@ function svShop(k) { let id, n, sell = null;
   const re = () => { if ($('modal').classList.contains('on')) openDlg(dlgKind); };
   if (performance.now() < OWN.hold) return;   /* the prices changed under the finger a moment ago */
   /* the shop has another price now than the one shown here: nothing was bought or sold, the new one is shown and it is for the player to press again */
-  const priced = (x, s) => { const it = x.err === 'price' && IT[x.id]; if (!it) return 0; if (!OWN.base) OWN.base = { it: {}, use: SHOP_USE.slice(), d: {}, b: {}, x: {} }; if (!OWN.base.it[x.id]) OWN.base.it[x.id] = [it.pr, it.sv]; it.pr = x.pr; it.sv = x.sv; for (const k in MKB) delete MKB[k]; toast(s ? `${it.n}: 사들이는 값이 ${fmt(x.sv)} 루엔으로 바뀌었어요. 다시 눌러 주세요` : `${it.n}: 값이 ${fmt(x.pr)} 루엔으로 바뀌었어요. 다시 눌러 주세요`); re(); return 1; };
+  const priced = (x, s) => { const it = x.err === 'price' && IT[x.id]; if (!it) return 0; if (!OWN.base) OWN.base = { it: {}, use: SHOP_USE.slice(), d: {}, b: {}, x: {} }; if (!OWN.base.it[x.id]) OWN.base.it[x.id] = [it.pr, it.sv]; it.pr = x.pr; it.sv = x.sv; OWN.shop[x.id] = [x.pr > 0 ? 1 : 0, x.pr, x.sv]; for (const k in MKB) delete MKB[k]; toast(s ? `${it.n}: 사들이는 값이 ${fmt(x.sv)} 루엔으로 바뀌었어요. 다시 눌러 주세요` : `${it.n}: 값이 ${fmt(x.pr)} 루엔으로 바뀌었어요. 다시 눌러 주세요`); re(); return 1; };
   if (sell) { const c = sell, o = c[0] === 'c' ? null : S.bag[+c.slice(1)]; if (c[0] !== 'c' && (!o || SV.sl)) return; if (o) SV.sl = 1;   /* one bag cell at a time, and by its item too: once one is gone the cells after it move up */
     const nm = o ? iname(o) : IT[c.slice(2)].n; svOp('sell', { c, n, sell: 1, sv: IT[o ? o.id : c.slice(2)].sv, id: o ? o.id : c.slice(2) }).finally(() => { if (o) SV.sl = 0; }).then(x => { if (x.err) { priced(x, 1) || svErr(x); return; } log(`${nm}${x.r.n > 1 ? ' ' + x.r.n + '개' : ''}을(를) 팔았습니다. (+${fmt(x.r.gold)} 루엔)`); INV.sel = ''; re(); }); return; }
   const it = IT[id]; if (!it) return; if (S.gold < it.pr * n) { toast('루엔이 부족합니다'); return; }

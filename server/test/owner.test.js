@@ -39,7 +39,7 @@ test('a line of a monster: as often as set, that monster alone, kept after a res
   assert.equal(t.said.length, 1); assert.deepEqual(t.said[0].drop, { [type]: { [id]: 1 } });
   assert.equal(t.A.length, 1); assert.equal(t.A[0][1], 'own.drop'); assert.match(t.A[0][5], /20마리에 하나/);
   assert.equal(t.own.set('drop', [{ key, v: { one: 30 } }], 'o', 1).err, 'stale');
-  const t2 = boot(t.db); assert.deepEqual(t2.own.cur('drop', key), { one: 20 }); assert.deepEqual(line(t2, type, id), [id, 20, 0, 1, 0]);
+  const t2 = boot(t.db); assert.deepEqual(t2.own.cur('drop', key), { one: 20 }); assert.deepEqual(line(t2, type, id), [id, 20, 0, 1, 0, 0]);
   t2.own.set('drop', [{ key, v: { one: 1 } }], 'o'); assert.equal(rate(t2, type, id, 200), 1); assert.deepEqual(t2.own.pub().drop, { [type]: { [id]: 2 } });
   const was = base(type).find(r => r && GEARK(String(r[0])) && r[0][0] !== '@'); if (was) { t2.own.set('drop', [{ key: type + '|' + was[0], v: { one: 0 } }], 'o'); assert.equal(t2.own.pub().drop[type][was[0]], 0); assert.ok(!OWN.get(type).L.some(r => r[0] === was[0])); }
   const r = t2.own.resetAll(['drop'], 'o', t2.own.rev); assert.equal(r.ok, 1); assert.equal(OWN.size, 0); assert.equal(t2.own.list().rows.length, 0); assert.equal(boot(t.db).own.list().rows.length, 0);
@@ -77,6 +77,27 @@ test('shop: never bought back for as much as it costs; made of bought things and
   assert.equal(t2.own.resetAll(['shop', 'drop'], 'o', t2.own.rev).ok, 1); assert.equal(snap(), FIRST); assert.deepEqual(t2.own.list().rows, []);
 });
 
+test('a screen from before a restart fits nothing; everything goes back at once however much was set, and what is no longer in the game goes with a word in the record', () => {
+  const t = boot(), rev = t.own.rev, ids = Object.keys(IT).filter(i => GEARK(i) && t.own.K.drop.has('w20|' + i)), mobs = Object.keys(MT).filter(k => t.own.K.drop.has(k + '|' + ids[0])), L = []; for (const m of mobs) for (const i of ids) if (L.length < 3000) L.push({ key: m + '|' + i, v: { one: 7777 } });
+  assert.equal(t.own.set('drop', L, 'o').err, 'bad_input', 'too long for one'); assert.equal(t.own.set('drop', L.slice(0, 1500), 'o').ok, 1); assert.equal(t.own.set('drop', L.slice(1500), 'o').ok, 1);
+  const t2 = boot(t.db); assert.equal(t2.own.set('drop', [L[0]], 'o', rev).err, 'stale'); assert.equal(t2.own.set('drop', [L[0]], 'o', rev + 2).err, 'stale');
+  t.db.d.prepare("INSERT INTO owner_val (kind, key, val, def, by, at) VALUES ('drop', 'old_mob|sw_wind', '{\"one\":9}', '{\"one\":0}', 'o', 1)").run(); const t3 = boot(t.db), r = t3.own.resetAll(['drop'], 'o', t3.own.rev); assert.equal(r.ok, 1); assert.equal(r.n, L.length + 1); assert.deepEqual(t3.own.list().rows, []); assert.equal(OWN.size, 0); assert.equal(snap(), FIRST);
+  assert.match(t3.A.at(-1)[5], /게임에 없는 1줄/); assert.deepEqual(t3.A.at(-1)[3], [['old_mob|sw_wind', { one: 9 }]]); assert.equal(boot(t.db).own.list().rows.length, 0);
+});
+
+test('test gear cannot be handed out; a line that follows the week or a multiplier can be held at the number it has now', () => {
+  const t = boot(), V = t.own.K.drop.view(); for (const id of ['bl_test', 'sw_thunder']) { assert.ok(IT[id], id); assert.ok(!V.items[id]); assert.equal(t.own.set('drop', [{ key: 'w20|' + id, v: { one: 5 } }], 'o').err, 'bad_input'); }
+  let m, l; for (const x of V.mobs) if ((l = x.L.find(q => q[5] && q[1] > 1 && !q[3]))) { m = x; break; } const key = m.k + '|' + l[0]; assert.equal(t.own.set('drop', [{ key, v: { one: l[1] } }], 'o').n, 1); assert.deepEqual(line(t, m.k, l[0]).slice(1, 4), [l[1], l[2], 1]); t.own.resetAll(['drop'], 'o'); assert.equal(OWN.size, 0);
+});
+
+test('the prices of made things: a gain that grows is pointed at again; a book keeps the price it is bought back for, and goes back wholly', () => {
+  const t = boot(), K = t.own.K.shop, r = E.RCP.find(r => r[0] !== 'off' && IT[r[2]].sv > r[3] * 0.7 + 5 * r.slice(4).reduce((a, m) => a + m[1], 0) && r.slice(4).every(([m]) => IT[m].k === 'mat' && K.has(m))), mats = [...new Set(r.slice(4).map(m => m[0]))], at = (pr, id) => ({ key: id, v: { on: 1, pr, sv: 0 } });
+  assert.equal(t.own.set('shop', mats.map(m => at(3, m)), 'o').ok, 1); const say = pr => t.own.plan('shop', [at(pr, mats[0])]).warn.some(w => w.startsWith(IT[r[2]].n + ':')); assert.equal(say(4), false, 'less of a gain'); assert.equal(say(1), true, 'more of it');
+  const bk = 'bk_knight_k_taunt', k = 'knight:k_taunt', v0 = t.own.cur('shop', bk), o = t.skc.of(k).def; t.own.set('shop', [{ key: bk, v: { on: 1, pr: 1000, sv: 200 } }], 'o'); t.skc.set(k, { grade: 0, base: 0, shop: 0, price: 0 }, 'o'); assert.equal(IT[bk].sv, 200, 'as the owner set it');
+  assert.equal(t.own.set('shop', [{ key: bk, v: null }], 'o').ok, 1); assert.deepEqual(t.own.cur('shop', bk), v0); t.skc.set(k, { grade: o.grade, base: 1, shop: 0, price: 0 }, 'o'); assert.ok(t.own.list().rows.some(x => x.key === bk)); t.own.set('shop', [{ key: bk, v: null }], 'o'); assert.deepEqual(t.own.cur('shop', bk), v0); assert.equal(t.own.set('shop', [{ key: bk, v: null }], 'o').n, 0);
+  t.own.resetAll(['shop', 'drop'], 'o'); assert.equal(snap(), FIRST); assert.deepEqual(t.own.list().rows, []);
+});
+
 test('at the counter: another price than the one shown, and nothing is taken until it is asked again', () => {
   const t = boot(), O = new Ops({ now: () => 1e12 }), d = { gold: 1000, bag: [], lv: 5, ch: 'knight_m' }, p0 = IT.hp1.pr; t.own.set('shop', [{ key: 'hp1', v: { on: 1, pr: p0 + 10, sv: 1 } }], 'o');
   for (const a of [{ id: 'hp1', n: 2 }, { id: 'hp1', n: 2, pr: p0 }, { id: 'hp1', n: 2, pr: 'x' }]) assert.deepEqual(O.op_buy(d, a), { err: 'price', id: 'hp1', pr: p0 + 10, sv: 1 }); assert.equal(d.gold, 1000);
@@ -95,6 +116,7 @@ test('the control room: a viewer looks, the owner sets; a warning has to be answ
     for (const p of ['own/set', 'own/plan', 'own/keep', 'own/reset']) assert.equal((await call('POST', p, { kind: 'drop', list }, v)).s, 403, p);
     const rev = (await call('GET', 'own', null, me)).j.rev; let r = await call('POST', 'own/set', { kind: 'drop', list, rev }, me); assert.equal(r.s, 409); assert.equal(r.j.err, 'warn');
     assert.equal((await call('POST', 'own/set', { kind: 'drop', list, sure: 1 }, me)).j.err, 'stale'); r = await call('POST', 'own/set', { kind: 'drop', list, rev, sure: 1 }, me); assert.equal(r.s, 200); assert.equal(OWN.get('w20').M.get(id), 50);
+    for (const b of [{ kind: { toString: 1 }, list }, { kind: [1], list }, { kinds: [{ toString: 1 }] }]) for (const p of ['own/plan', 'own/set', 'own/keep', 'own/reset']) assert.equal((await call('POST', p, b, me)).s, 400, p);
     for (const kind of ['__proto__', 'nope', undefined]) assert.equal((await call('POST', 'own/set', { kind, list }, me)).s, 400);
     r = await call('POST', 'own/set', { kind: 'shop', list: [{ key: 'hp1', v: { on: 1, pr: 10, sv: 10 } }], rev: r.j.rev }, me); assert.equal(r.s, 400); assert.equal(r.j.err, 'refused'); assert.match(r.j.why[0], /작아야/);
     const L = (await call('GET', 'own', null, me)).j; assert.equal(L.rows.length, 1); assert.equal((await call('POST', 'own/reset', { kinds: ['drop', 'shop'], rev: L.rev }, me)).j.n, 1); assert.equal((await call('GET', 'own/drop', null, v)).j.mobs.length > 100, true);

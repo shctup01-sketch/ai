@@ -108,6 +108,7 @@ body.view .own{display:none}
 /* 직접 지정 */
 .oln{padding:12px 0;border-top:1px solid var(--line)}.oln.ch,.osh.ch{outline:2px solid var(--y);outline-offset:4px;border-radius:8px}.ohd{margin-bottom:4px}.oin{margin-top:10px}
 .onum{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:16px;margin:4px 0}.onum input:not([type=checkbox]){width:9em;margin:0;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px}
+.opk{display:inline-flex;align-items:center;gap:8px;min-height:32px;margin:0;color:var(--ink);font-size:16px}.opk input{width:20px;height:20px}
 .ofl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:4px 12px;align-items:end}.ofl label{margin-bottom:4px}
 .osh .skrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin:4px 0}.osh .skrow label{margin:0}.osh .skrow label.check{flex-direction:row;grid-column:1/-1}.osh .skrow input[type=checkbox]{min-width:0}.osh .skrow input:not([type=checkbox]){min-width:0;width:100%}.osh{margin:0}
 label.card.check{align-items:center;margin-bottom:8px}#dlglist{max-height:50vh;overflow:auto}

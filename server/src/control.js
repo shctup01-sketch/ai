@@ -54,13 +54,13 @@ class Control {
     A.route('POST', 'skills/set', own, (a, b) => this.skc ? this.skc.set(b.key, b, a.id) : { err: 'off' });
     A.route('POST', 'skills/reset', own, (a, b) => this.skc ? this.skc.reset(b.key, a.id) : { err: 'off' });
     // ---- what the owner sets himself (owner.js): the same few calls for every kind
-    const O = f => (a, b, u) => { if (!this.own) return { err: 'off' }; const r = f(a, b || {}, u); return r.err ? { err: r.err, code: r.err === 'stale' || r.err === 'warn' ? 409 : 400, more: { why: r.why, warn: r.warn, key: r.key } } : r; };
+    const O = f => (a, b, u) => { if (!this.own) return { err: 'off' }; b = b || {}; if (b.kind !== undefined && typeof b.kind !== 'string' || Array.isArray(b.kinds) && b.kinds.some(k => typeof k !== 'string')) return { err: 'bad_input', code: 400 }; const r = f(a, b, u); return r.err ? { err: r.err, code: r.err === 'stale' || r.err === 'warn' ? 409 : 400, more: { why: r.why, warn: r.warn, key: r.key } } : r; };
     A.route('GET', 'own', 'viewer', O(() => this.own.list()));
     for (const k of ['drop', 'shop']) A.route('GET', 'own/' + k, 'viewer', O(() => this.own.K[k].view()));
-    A.route('POST', 'own/plan', own, O((a, b) => { const K = Object.prototype.hasOwnProperty.call(this.own.m, b.kind), p = K ? this.own.plan(b.kind, b.list) : { bad: 1 }; return p.bad ? { err: 'bad_input', key: p.key } : { n: p.ch.length, rows: p.ch.slice(0, 300).map(c => [c.key, c.was, c.v]), err_list: p.err.slice(0, 50), warn: p.warn.slice(0, 50), warn_n: p.warn.length }; }));
+    A.route('POST', 'own/plan', own, O((a, b) => { const K = Object.prototype.hasOwnProperty.call(this.own.m, b.kind), p = K ? this.own.plan(b.kind, b.list) : { bad: 1 }; return p.bad ? { err: 'bad_input', key: p.key } : { n: p.ch.length, rows: p.ch.slice(0, 300).map(c => [c.key, c.was, c.v]), err_list: p.err.slice(0, 50), err_n: p.err.length, warn: p.warn.slice(0, 50), warn_n: p.warn.length }; }));
     A.route('POST', 'own/set', own, O((a, b) => { const p = this.own.m[b.kind] ? this.own.plan(b.kind, b.list) : { bad: 1 }; if (p.bad) return { err: 'bad_input', key: p.key }; if (p.warn.length && !p.err.length && b.sure !== 1) return { err: 'warn', warn: p.warn.slice(0, 50) }; return this.own.set(b.kind, b.list, a.id, b.rev === undefined ? -1 : b.rev); }));
     A.route('POST', 'own/keep', own, O((a, b) => this.own.m[b.kind] ? this.own.seen(b.kind, b.keys, a.id) : { err: 'bad_input' }));
-    A.route('POST', 'own/reset', own, O((a, b) => this.own.resetAll(Array.isArray(b.kinds) ? b.kinds.map(String) : [], a.id, b.rev === undefined ? -1 : b.rev)));
+    A.route('POST', 'own/reset', own, O((a, b) => this.own.resetAll(Array.isArray(b.kinds) ? b.kinds : [], a.id, b.rev === undefined ? -1 : b.rev)));
     A.route('POST', 'accounts/password', own, (a, b) => this.accPw(a, b));
     A.route('POST', 'alerts/state', 'operator', (a, b) => this.alertState(a, b));
   }
@@ -87,11 +87,11 @@ class Control {
   drops(srv) {
     this.stats.flush(this.now());
     const t = this.now(), w0 = weekStart(t), el = Math.max(HOUR, t - w0), V = this.tune.view(), got = Object.fromEntries(this.all('SELECT cat, SUM(n) n FROM drops_log WHERE t >= ? AND srv = ? GROUP BY cat', w0, srv).map(r => [r.cat, r.n]));
-    const odds = {}, ML = (r, boss) => this.tune.mulFor ? this.tune.mulFor(r, boss) : 1;   // per key: the chances of its lines right now, the operator's multiplier included (a weekly line: target × multiplier, under its cap)
+    const odds = {}, ML = (r, boss) => this.tune.mulFor ? this.tune.mulFor(r, boss) : 1, EV = (r, boss) => Math.min(1, r[1] * (this.tune.evFor ? this.tune.evFor(r, boss) : 1));   // per key: the chances of its lines right now, the operator's multiplier included (a weekly line: target × multiplier, under its cap)
     const put = (k, p) => { if (k && p > 0 && p < 1) (odds[k] || (odds[k] = [])).push(p); };
-    for (const type in GD.DROP) { const T = MT[type]; if (!T || T.name == null) continue; for (const r of (OWN.get(type) || { L: GD.DROP[type][2] }).L) { if (r[6]) { put(keyOf(r, !!T.boss), r[1]); continue; } const k = keyOf(r, false); if (!k) continue; let p = r[1], wm = 0; if (r[5] && this.weekly) { const w = this.weekly.p(srv, r, T, t, ML(r, false)); if (w >= 0) { p = w; wm = 1; } } put(k, wm ? p : Math.min(1, p * ML(r, false))); } }
-    for (const type in GD.BOSSDROP || {}) for (const r of (OWN.get(type) || { L: GD.BOSSDROP[type] }).L) put(keyOf(r, true), Math.min(1, r[1] * (r[6] ? 1 : ML(r, true))));
-    for (const [type, O] of OWN) if (!GD.DROP[type] && !(GD.BOSSDROP || {})[type]) for (const r of O.L) if (r[6]) put(keyOf(r, !!MT[type].boss), r[1]);   /* a monster that had the table of another */
+    for (const type in GD.DROP) { const T = MT[type]; if (!T || T.name == null) continue; for (const r of (OWN.get(type) || { L: GD.DROP[type][2] }).L) { if (r[6]) { put(keyOf(r, !!T.boss), EV(r, !!T.boss)); continue; } const k = keyOf(r, false); if (!k) continue; let p = r[1], wm = 0; if (r[5] && this.weekly) { const w = this.weekly.p(srv, r, T, t, ML(r, false)); if (w >= 0) { p = w; wm = 1; } } put(k, wm ? p : Math.min(1, p * ML(r, false))); } }
+    for (const type in GD.BOSSDROP || {}) for (const r of (OWN.get(type) || { L: GD.BOSSDROP[type] }).L) put(keyOf(r, true), r[6] ? EV(r, true) : Math.min(1, r[1] * ML(r, true)));
+    for (const [type, O] of OWN) if (!GD.DROP[type] && !(GD.BOSSDROP || {})[type]) for (const r of O.L) if (r[6]) put(keyOf(r, !!MT[type].boss), EV(r, !!MT[type].boss));   /* a monster that had the table of another */
     const rows = LINES.map(L => { const n = got[L.key] || 0, v = V.keys[L.key], O = (odds[L.key] || []).sort((a, b) => a - b), mult = v ? v.mult : 1;
       return { key: L.key, name: L.name, goal: L.goal && !L.fixed ? Math.round(L.goal * mult * 10) / 10 : L.goal, goal0: L.goal, sofar: n, forecast: Math.round(n * WEEK / el), fixed: L.fixed ? 1 : 0, can: KEYS.includes(L.key) ? 1 : 0,
         one_in: O.length ? [Math.round(1 / O[O.length - 1]), Math.round(1 / O[0])] : null, mult, mult_name: LNAME[mult], active: v ? v.active : null, scheduled: v ? v.scheduled : null }; });
