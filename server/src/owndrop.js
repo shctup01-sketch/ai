@@ -15,7 +15,7 @@ const baseP = (t, id) => { let p = 0; for (const r of baseOf(t)) if (r && r[0] =
 const weeklyLine = (t, id) => baseOf(t).find(r => r && r[0] === id && r[5]) || null;
 const nameOf = id => id[0] === '@' ? '장비 묶음 ' + id.slice(1) : IT[id].n, num = n => n.toLocaleString('en-US');
 // about how many of one kind a hero of its level fells in an hour (자동 전투로 잰 12-30 값에 맞춘 어림)
-const perHour = T => Math.round(3600 / (Math.max(1, T.hp) * (T.tank || 1) / (6 + 0.23 * T.lv + Math.pow(Math.max(0, T.lv - 25), 1.6) * 0.12) + 4.5));
+const perHour = T => Math.round(3600 / (Math.max(1, T.hp) / (6 + 0.23 * T.lv + Math.pow(Math.max(0, T.lv - 25), 1.6) * 0.12) + 4.5));
 
 class OwnDrop {
   constructor({ tune, weekly, world, stats, now } = {}) { this.name = '장비 드랍'; this.tune = tune || null; this.weekly = weekly || null; this.world = world || (() => null); this.stats = stats || null; this.now = now || Date.now; }

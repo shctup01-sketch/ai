@@ -123,3 +123,7 @@ test('the control room: a viewer looks, the owner sets; a warning has to be answ
     assert.ok((await call('GET', 'drops', null, me)).j.rows.length);
   } finally { srv.close(); api.close(); stats.close(); db.close(); }
 });
+
+test('how many of one kind are felled in an hour: by the HP it has in the game, also of the big ones', () => {
+  const { perHour } = require('../src/owndrop'), { MT } = require('../src/econ'); for (const k of ['w23', 'w13', 'w24']) { const T = MT[k]; assert.equal(perHour(T), perHour({ hp: T.hp, lv: T.lv }), k); }
+});
