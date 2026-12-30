@@ -48,7 +48,7 @@ $('out').addEventListener('click', async () => { try { await api('POST', 'logout
 /* ---- tabs */
 function tabs() { $('tabs').innerHTML = TABS.map(([k, n, l]) => { const s = l && lights[l] != null ? lights[l] : null; return `<a href="#${k}" data-k="${k}">${s != null ? `<s style="background:var(--${SC[s]})" title="${SN[s]}"></s>` : ''}${n}</a>`; }).join(''); mark(); }
 const cur = () => { const k = location.hash.slice(1); return TABS.some(t => t[0] === k) ? k : 'home'; };
-function mark() { const k = cur(); document.querySelectorAll('#tabs a').forEach(a => a.dataset.k === k ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); const c = document.querySelector('#tabs a[aria-current]'); if (c) $('tabs').scrollLeft = c.offsetLeft - 16; }
+function mark() { const k = cur(); document.querySelectorAll('#tabs a').forEach(a => a.dataset.k === k ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); const c = document.querySelector('#tabs a[aria-current]'); if (c) { const t = $('tabs'); t.scrollLeft += c.getBoundingClientRect().left - t.getBoundingClientRect().left - 16; } }
 function show() { const k = cur(); for (const [t] of TABS) $(t).hidden = t !== k; mark(); $('pend').hidden = k !== 'drop' || !changes().length; OW.bar(); load(k); }
 addEventListener('hashchange', () => { if (me && me.hold) return; show(); scrollTo(0, 0); });
 const OW = window.DRAEN_OWN({ $, esc, num, won, pill, api, confirmBox, toast, say, when, isOwner: () => !!me && me.role === 'owner' });

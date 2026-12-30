@@ -3249,9 +3249,9 @@ const MT = {
   grey: { name: '회색 늑대', mv: [3.1, 0.9], lv: 12, hp: 61, ac: 8, hitB: 5, dmg: [1, 6, 6], sc: 1, aggro: 3.0, exp: 79, gold: 21, pot: 0.15, re: 8, spr: 'wolf_grey' },
   hungry: { name: '굶주린 늑대', mv: [3.3, 0.85], lv: 35, hp: 197, ac: 5, hitB: 14, dmg: [2, 8, 15], sc: 1, aggro: 3.2, exp: 530, gold: 87, elite: 1, pot: 0.3, re: 9, spr: 'wolf_hungry' },
   // 바람결 초원 (Lv1~5), 초원 깊은 곳 (회색 숲 무리, Lv11~15), 굶주린 들판 (Lv31~35). 이름은 설계서(드라엔 게임 설계서) 그대로. 임시 모델 = 그 몬스터 모델이 아직 없어 다른 시트를 칠해 쓰는 것 (spr만 바꾸면 교체)
-  rat: { name: '들쥐', mv: [2.5, 1.2], lv: 1, hp: 6, ac: 10, hitB: 0, dmg: [1, 3, 1], sc: 0.7, aggro: 0, exp: 1, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'rat_field' },
-  hare: { name: '초원 토끼', mv: [3.4, 1.4], lv: 2, hp: 6, ac: 10, hitB: 1, dmg: [1, 3, 2], sc: 0.6, aggro: 0, exp: 1, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'hare_meadow' },
-  snake: { name: '뱀', mv: [1.7, 0.5], lv: 4, hp: 7, ac: 9, hitB: 2, dmg: [1, 4, 4], sc: 0.7, aggro: 0, exp: 1, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'snake_grass' },
+  rat: { name: '들쥐', mv: [2.5, 1.2], lv: 1, hp: 6, ac: 10, hitB: 0, dmg: [1, 3, 1], sc: 0.7, aggro: 0, exp: 0, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'rat_field' },
+  hare: { name: '초원 토끼', mv: [3.4, 1.4], lv: 2, hp: 6, ac: 10, hitB: 1, dmg: [1, 3, 2], sc: 0.6, aggro: 0, exp: 0, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'hare_meadow' },
+  snake: { name: '뱀', mv: [1.7, 0.5], lv: 4, hp: 7, ac: 9, hitB: 2, dmg: [1, 4, 4], sc: 0.7, aggro: 0, exp: 0, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'snake_grass' },
   stray: { name: '떠돌이 들개', mv: [2.9, 1.0], lv: 5, hp: 60, ac: 8, hitB: 3, dmg: [1, 6, 3], sc: 0.9, aggro: 3.0, exp: 40, gold: 15, elite: 1, pot: 0.15, re: 9, spr: 'wolf_young', dsc: 1.05, tint: [['multiply', '#d8b48c', 0.7]] },   // 임시 모델: 들개 모델 업로드 전
   boar: { name: '멧돼지', mv: [2.8, 0.7], lv: 11, hp: 87, ac: 5, hitB: 4, dmg: [1, 6, 5], sc: 1, aggro: 2.5, exp: 70, gold: 19, pot: 0.15, re: 8, spr: 'boar_forest' },
   treant: { name: '나무 정령', mv: [1.4, 0.35], lv: 13, hp: 110, ac: 4, hitB: 5, dmg: [2, 6, 5], sc: 1.4, aggro: 2.5, exp: 110, gold: 26, pot: 0.2, re: 10, spr: 'treant', dsc: 0.72 },
@@ -3262,15 +3262,15 @@ const MT = {
   bear: { name: '굶주린 곰', mv: [2.6, 0.6], lv: 33, hp: 285, ac: 2, hitB: 13, dmg: [2, 8, 14], sc: 1.4, aggro: 3.0, exp: 520, gold: 90, pot: 0.3, re: 11, spr: 'bear_hungry', dsc: 1.0 },
   raider: { name: '들판 약탈자', mv: [2.7, 0.9], lv: 34, hp: 193, ac: 5, hitB: 13, dmg: [2, 8, 13], sc: 1, aggro: 3.4, exp: 500, gold: 95, pot: 0.3, re: 9, spr: 'bandit_grunt', tint: [['multiply', '#a09a78', 0.6]] },   // 임시 모델: 약탈자 모델 업로드 전
   // 초원 안쪽 (Lv6~11): 멧돼지(wpig)는 들에 함께 사는 동물이고, 풀숲 거미는 가까이 오면 덤빈다. 멧돼지(Lv11)가 가장 센 상대
-  wpig: { name: '멧돼지', mv: [2.6, 0.8], lv: 6, hp: 10, ac: 9, hitB: 2, dmg: [1, 4, 4], sc: 0.8, aggro: 0, exp: 1, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'boar_forest', dsc: 0.85 },
+  wpig: { name: '멧돼지', mv: [2.6, 0.8], lv: 6, hp: 10, ac: 9, hitB: 2, dmg: [1, 4, 4], sc: 0.8, aggro: 0, exp: 0, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'boar_forest', dsc: 0.85 },
   gspider: { name: '풀숲 거미', mv: [2.5, 0.8], lv: 8, hp: 50, ac: 9, hitB: 3, dmg: [1, 4, 5], sc: 0.8, aggro: 2.6, exp: 47, gold: 15, pot: 0.09, re: 8, spr: 'spider_forest', dsc: 0.8 },
   // 해안 모래밭 (Lv1~5, 비선공): 모래 게는 단단하고 느리고, 갈매기는 약하고 빠르고, 바다거북은 느린 등껍질 탱커
-  crab: { name: '모래 게', mv: [1.7, 0.6], lv: 1, hp: 7, ac: 7, hitB: 0, dmg: [1, 3, 1], sc: 0.7, aggro: 0, exp: 1, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'crab_sand' },
-  gull: { name: '갈매기', mv: [3.6, 1.6], lv: 3, hp: 6, ac: 10, hitB: 2, dmg: [1, 4, 2], sc: 0.7, aggro: 0, exp: 1, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'gull_coast' },
-  turtle: { name: '바다거북이', mv: [1.2, 0.35], lv: 5, hp: 12, ac: 4, hitB: 2, dmg: [1, 6, 3], sc: 0.8, aggro: 0, exp: 1, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'turtle_sea', dsc: 0.62 },
+  crab: { name: '모래 게', mv: [1.7, 0.6], lv: 1, hp: 7, ac: 7, hitB: 0, dmg: [1, 3, 1], sc: 0.7, aggro: 0, exp: 0, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'crab_sand' },
+  gull: { name: '갈매기', mv: [3.6, 1.6], lv: 3, hp: 6, ac: 10, hitB: 2, dmg: [1, 4, 2], sc: 0.7, aggro: 0, exp: 0, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'gull_coast' },
+  turtle: { name: '바다거북이', mv: [1.2, 0.35], lv: 5, hp: 12, ac: 4, hitB: 2, dmg: [1, 6, 3], sc: 0.8, aggro: 0, exp: 0, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'turtle_sea', dsc: 0.62 },
   // 언덕 목초지 (Lv1~5, 비선공): 들양은 무리 지어 풀을 뜯고, 들여우는 빠르고 약하고, 늙은 숫양은 느리지만 단단하다
-  sheep: { name: '들양', mv: [2.4, 0.7], lv: 1, hp: 9, ac: 10, hitB: 0, dmg: [1, 3, 1], sc: 0.9, aggro: 0, exp: 1, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'sheep_wild' },
-  fox: { name: '들여우', mv: [3.5, 1.2], lv: 3, hp: 8, ac: 9, hitB: 2, dmg: [1, 4, 2], sc: 0.8, aggro: 0, exp: 1, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'fox_field' },
+  sheep: { name: '들양', mv: [2.4, 0.7], lv: 1, hp: 9, ac: 10, hitB: 0, dmg: [1, 3, 1], sc: 0.9, aggro: 0, exp: 0, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'sheep_wild' },
+  fox: { name: '들여우', mv: [3.5, 1.2], lv: 3, hp: 8, ac: 9, hitB: 2, dmg: [1, 4, 2], sc: 0.8, aggro: 0, exp: 0, gold: 0, gc: 0, ani: 1, pot: 0, re: 30, spr: 'fox_field' },
   ram: { name: '늙은 숫양', mv: [2.6, 0.6], lv: 5, hp: 82, ac: 5, hitB: 2, dmg: [1, 6, 3], sc: 1.1, aggro: 2.6, exp: 42, gold: 15, pot: 0.12, re: 10, spr: 'ram_old' },
   // 풍차 들판 (Lv5~10): 허수아비 골렘은 느리고 단단하고, 들판 까마귀는 빠르고 약하고, 도둑 고블린은 먼저 덤빈다 (선공)
   golem: { name: '허수아비 골렘', mv: [1.5, 0.45], lv: 5, hp: 84, ac: 4, hitB: 2, dmg: [1, 6, 3], sc: 1.1, aggro: 2.6, exp: 44, gold: 16, pot: 0.12, re: 10, spr: 'scarecrow_golem' },
@@ -3482,7 +3482,7 @@ function hurtMob(m, mult, kind) {
 function killMob(m) {
   if (m.sv) { svmHit(m); if (m.nb && m.hp > 0) return; svmDie(m); return; }   /* a server monster: the blow goes to the server, which says whether it died and who gets it */
   m.dead = true; m.deadT = 0; m.hp = 0; if (P.target === m) P.target = null;
-  if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; if (T.dragon) dragonDie(m); else { const own = mobVoice(m, 'd'); if (!own) SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); if (!own) SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); } if (T.boss || clock - (HIT.kT || -9) > 1.2) { HIT.kT = clock; HIT.stop = Math.max(HIT.stop, 0.09); } shake = Math.max(shake, 4);   /* the kill pause at most once per 1.2 s: a crowd dying tick after tick under an area spell froze the fight at every tick */ if (ONL) { svKill(m); gdKill(T); } else { gainExp(Math.max(1, Math.round(T.exp * m.rw * (T.tank || 1) * expMul(m.lv) * cbm('xp')))); gdKill(T); const DR = DROP[m.type], [LT, jack] = NET ? [[], 0] : loot(m), [g, jg] = NET ? [Math.round(T.gold * m.rw * (0.7 + Math.random() * 0.6)), 0] : goldRoll(m, T, jack, cbm('gd')); if (g + jg > 0) { dropItem('gold', g + jg, jg ? 1 : 0, m.x, m.z); SND.play('coins', m.x, m.z, T.boss ? 12 : m.elite ? 8 : 5); }
+  if (m.kind === 'wolf') { const T = MT[m.type]; m.anim = 'die'; m.t = 0; if (T.dragon) dragonDie(m); else { const own = mobVoice(m, 'd'); if (!own) SND.play('fall', m.x, m.z); addFx({ t: 'puff', x: m.x, z: m.z, life: 0.6, r: Math.max(0.5, (m.r || 0.35) * 1.9) }); if (!own) SND.play('yelp', m.x, m.z, { size: T.boss || m.sc >= 1.3 ? 2 : m.sc >= 0.95 ? 1 : 0, die: 1 }); } if (T.boss || clock - (HIT.kT || -9) > 1.2) { HIT.kT = clock; HIT.stop = Math.max(HIT.stop, 0.09); } shake = Math.max(shake, 4);   /* the kill pause at most once per 1.2 s: a crowd dying tick after tick under an area spell froze the fight at every tick */ if (ONL) { svKill(m); gdKill(T); } else { if (T.exp) gainExp(Math.max(1, Math.round(T.exp * m.rw * (T.tank || 1) * expMul(m.lv) * cbm('xp')))); gdKill(T); const DR = DROP[m.type], [LT, jack] = NET ? [[], 0] : loot(m), [g, jg] = NET ? [Math.round(T.gold * m.rw * (0.7 + Math.random() * 0.6)), 0] : goldRoll(m, T, jack, cbm('gd')); if (g + jg > 0) { dropItem('gold', g + jg, jg ? 1 : 0, m.x, m.z); SND.play('coins', m.x, m.z, T.boss ? 12 : m.elite ? 8 : 5); }
     if (g + jg > 0) for (let i = 0; i < (T.boss ? 14 : m.elite ? 8 : 5); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 2.4, vz: (Math.random() - 0.5) * 1.6, vh: 2.5 + Math.random() * 1.5, t: 0 });
     if (jg) { toast(`${jack >= 20 ? '대박!' : '루엔 주머니!'} 루엔 ${jg.toLocaleString()}`); log(`${jack >= 20 ? '대박! ' : ''}묵직한 루엔 주머니가 떨어졌습니다.`); SND.play('coins', m.x, m.z, 12); for (let i = 0; i < (jack >= 20 ? 26 : 12); i++) coins.push({ x: m.x, z: m.z, h: 0.4, vx: (Math.random() - 0.5) * 3.4, vz: (Math.random() - 0.5) * 2.4, vh: 2.5 + Math.random() * 2.5, t: -Math.random() * 0.25 }); }
     for (const [id, n, e] of LT) dropItem(id, n, e, m.x, m.z); if (T.boss) { toast(T.name + ' 처치!'); shake = Math.max(shake, 6); }
@@ -4406,7 +4406,9 @@ function sfScan(fill) { for (const s of SF.fixed) sfSpawn(s, fill); if (!WORLD) 
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = sfCell(i, j); if (c) for (const s of c.s) sfSpawn(s, fill); }
   if (SF.cells.size > 500) for (const [k, c] of SF.cells) if ((Math.abs((c.cx + 0.5) * C - P.x) > 130 || Math.abs((c.cz + 0.5) * C - P.z) > 130) && !c.s.some(s => s.mob && !s.mob.rm)) SF.cells.delete(k);
   if (SF.rest.size > 3000) for (const [k, t] of SF.rest) if (t < clock) SF.rest.delete(k); }
-function sfTick() { if (SF.lx == null) { SF.lx = P.x; SF.lz = P.z; SF.fillT = clock + 3; } const d = Math.hypot(P.x - SF.lx, P.z - SF.lz); SF.lx = P.x; SF.lz = P.z; if (d > 20) SF.fillT = clock + 3; else SF.walked += d;
+/* the ground of the whole window is here (st 0: still on its way). The three seconds of an arrival are counted from then */
+function sfHere() { for (let j = Math.floor((P.z - SF.Z) / WB); j * WB <= P.z + SF.Z; j++) for (let i = Math.floor((P.x - SF.X) / WB); i * WB <= P.x + SF.X; i++) { const b = WBLK.get(i + ',' + j); if (!b || b.st === 0) return false; } return true; }
+function sfTick() { if (SF.lx == null) { SF.lx = P.x; SF.lz = P.z; SF.fillT = clock + 3; } const d = Math.hypot(P.x - SF.lx, P.z - SF.lz); SF.lx = P.x; SF.lz = P.z; if (d > 20 || (clock < SF.fillT && WORLD && !sfHere())) SF.fillT = clock + 3; else SF.walked += d;
   if (clock < SF.fillT) { if (clock > SF.scanT) { SF.scanT = clock + 0.3; sfScan(true); } } else if (SF.walked >= SF.STEP) { SF.walked = 0; sfScan(false); } }
 // ================= monsters =================
 // one pace per monster (offline): it walks at the same speed whether it strolls, comes for the hero or goes home — no speeding up in a chase
