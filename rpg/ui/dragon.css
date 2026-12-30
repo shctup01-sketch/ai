@@ -71,8 +71,8 @@ html.dg .qs .ar, html.dg body.pc .qs .ar { right: 5%; top: 5%; bottom: auto; wid
 html.dg .rb.press { filter: brightness(1.35); }
 /* a skill has one colour wherever its picture stands */
 html.dg .ico.sk { filter: var(--tint); } html.dg .skc.lk .ico.sk { filter: grayscale(1) brightness(.42); }
-html.dg #bAuto canvas, html.dg #hud .act #bLoot canvas { display: none; } html.dg #bAuto::before, html.dg #bLoot::before { content: ''; position: absolute; inset: 9%; background: url(../icons/skill_auto.webp?v=394) 0 0 / 100% 100%; border-radius: 3px; filter: var(--tint); }
-html.dg #bLoot::before { inset: 9% 13% 27%; background: url(../icons/a_c_gold.webp?v=394) 50% / contain no-repeat; filter: none; }
+html.dg #bAuto canvas:not(.dgp), html.dg #hud .act #bLoot canvas:not(.dgp) { display: none; } html.dg #bAuto .dgp { filter: var(--tint); }
+html.dg #hud .act #bLoot .dgp { left: 18%; top: 9%; width: 64%; height: 64%; }
 html.dg body.dnd [data-slot].dok { outline-color: rgba(255,150,90,.85); } html.dg body.dnd [data-slot].dov { outline-color: var(--acc); }
 
 html.dg body.pc #hud .act button.rb { width: 46px; height: 46px; margin: 0; pointer-events: auto; } html.dg body.pc #hud .act #bAtk, html.dg body.pc #hud .act #bAuto { width: 60px; height: 60px; }
@@ -80,7 +80,7 @@ html.dg body.pc #qgrid { gap: 4px; order: 2; } html.dg body.pc #hud .act #bAuto 
 html.dg body.pc #hud .act button::after, html.dg body.pc #hud .act #qgrid button::after { left: 7%; top: 4%; min-width: 0; height: auto; padding: 0; z-index: 2; background: none; border: 0; box-shadow: none; font: 700 11px/12px "Cinzel", "Nanum Myeongjo", "Noto Sans KR", "Malgun Gothic", sans-serif; color: var(--txt); text-shadow: 0 0 3px #000, 0 0 2px #000, 0 1px 2px #000, 0 0 2px #000; text-align: left; }
 html.dg body.pc #bAuto .lab { display: none; }
 html.dg body.pc #hud .act #qHp { position: absolute; left: 0; bottom: 14px; } html.dg body.pc #hud .act #bLoot { position: absolute; right: 0; bottom: 14px; display: block; }
-html.dg body.pc #bLoot:not(.on)::before { filter: grayscale(1) sepia(.5) brightness(.5); } html.dg #bLoot.on { background-image: url(dragon/sloton.webp?v=394); } html.dg body.pc #bLoot .lab { padding-top: 24px; font-size: 10px; color: var(--txt); } html.dg body.pc #bLoot:not(.on) .lab { opacity: .55; }
+html.dg body.pc #bLoot:not(.on) .dgp { filter: grayscale(.75) brightness(.8); } html.dg #bLoot.on { background-image: url(dragon/sloton.webp?v=394); } html.dg body.pc #bLoot .lab { padding-top: 24px; font-size: 10px; color: var(--txt); } html.dg body.pc #bLoot:not(.on) .lab { opacity: .55; }
 html.dg #hud .act .qpg button { position: relative; background: none; box-shadow: none; border-radius: 0; color: var(--acc); text-shadow: 0 0 3px #000, 0 1px 2px #000; } html.dg #hud .act .qpg button::before { content: ''; position: absolute; } html.dg .qpg b { color: var(--txt); font: 700 11px/1 "Cinzel", "Noto Sans KR", "Malgun Gothic", sans-serif; }
 html.dg body.pc .act .qpg { position: absolute; right: 62px; top: 50%; margin-top: -28px; width: 18px; height: 56px; } html.dg body.pc #hud .act .qpg button { width: 18px; height: 18px; font-size: 10px; line-height: 18px; }
 html.dg body.pc #hud .act .qpg button::before { inset: calc(20px - max(42px, 40px / var(--s))) -15px -2px -8px; } html.dg body.pc #hud .act .qpg #qDn::before { inset: -2px -15px calc(20px - max(42px, 40px / var(--s))) -8px; } html.dg body.pc #hud .act .qpg button:hover { color: #ffd0a8; }
