@@ -283,7 +283,13 @@
     rush(o, d) { const t = now(); d = Math.max(0.25, d || 0.4); sub(o, t, 95, 34, 0.2, 0.9); grit(o, t, 12, 0.12, 900, 3500, 0.25); nz({ t, type: 'lowpass', q: 0.6, fp: [[0, 1600], [0.15, 300]], g: [[0, 0], [0.004, 0.4], [0.18, 0]], v: o.v, pan: o.pan });
       air(o, t + 0.02, d + 0.1, 300, 1700, 900, 0.7, 0.9, 0.15); for (let i = 0; i < 8; i++) ring(o, t + 0.05 + i * d / 8 + rnd(0, 0.02), rnd(4200, 6500), 0.05, 0.02, [[1, 1, 1], [2.4, 0.5, 0.6]], 0.1); },
     // 체인 바인드: recordings of real chain (ch1-ch4, tools/fx/chain.py). Nothing here has a pitch; until they are loaded only the blow is heard
-    chainthrow(o) { const t = now(); air(o, t, 0.3, 300, 1100, 500, 0.3, 0.8, 0.1); sample('ch1', { v: 0.65 * o.v, pan: o.pan, rev: 0.08 }); },
+    // 만티푸스: the same recordings, a third slower and heavier. raise: the hook is swung up · throw · bite: it takes hold · stick: it digs into the floor · axe: lifted · slam: it comes down
+    mraise(o) { sample('ch3', { v: 0.55 * o.v, rate: 0.6, pan: o.pan, rev: 0.25, lp: 2600 }); }, mthrow(o) { const t = now(); air(o, t, 0.35, 180, 800, 300, 0.6, 0.8, 0.2); sample('ch1', { v: 0.95 * o.v, rate: 0.64, pan: o.pan, rev: 0.2 }); },
+    mbite(o) { const t = now(); sub(o, t, 105, 34, 0.35, 0.9); sample('ch2', { v: 1.05 * o.v, rate: 0.66, pan: o.pan, rev: 0.25 }); sample('ch3', { v: 0.8 * o.v, rate: 0.68, pan: o.pan, rev: 0.15 }); },
+    mstick(o) { const t = now(); sub(o, t, 90, 30, 0.4, 0.8); grit(o, t, 16, 0.3, 700, 3200, 0.3); sample('ch4', { v: 0.95 * o.v, rate: 0.64, pan: o.pan, rev: 0.3 }); },
+    maxe(o) { const t = now(); air(o, t + 0.05, 0.7, 120, 420, 260, 0.5, 0.8, 0.3); sample('ch4', { v: 0.35 * o.v, rate: 0.55, pan: o.pan, rev: 0.3, lp: 1800 }); },
+    mslam(o) { const t = now(); sub(o, t, 120, 25, 0.8, 1.35); sub(o, t, 56, 24, 1.1, 0.8); nz({ t, type: 'lowpass', q: 0.7, ws: 3, fp: [[0, 3000], [0.4, 180]], g: [[0, 0], [0.002, 1.0], [0.5, 0]], v: o.v, pan: o.pan, rev: 0.45 }); grit(o, t + 0.03, 34, 0.7, 500, 3000, 0.4); sample('ch2', { v: 0.7 * o.v, rate: 0.5, pan: o.pan, rev: 0.4 }); },
+    chainthrow(o) { const t = now(); o = { ...o, v: o.v * 1.585 }; air(o, t, 0.3, 300, 1100, 500, 0.3, 0.8, 0.1); sample('ch1', { v: 0.65 * o.v, pan: o.pan, rev: 0.08 }); },
     chainhit(o) { if (!sample('ch2', { v: 0.9 * o.v, pan: o.pan, rev: 0.14 })) nz({ t: now(), type: 'lowpass', q: 0.6, fp: [[0, 900], [0.1, 160]], g: [[0, 0], [0.002, 0.8], [0.14, 0]], v: o.v, pan: o.pan }); },
     chainpull(o) { sample('ch3', { v: 0.7 * o.v, pan: o.pan, rev: 0.1 }); },
     chainbind(o) { sample('ch4', { v: 0.88 * o.v, pan: o.pan, rev: 0.16 }); },

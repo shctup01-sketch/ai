@@ -13,7 +13,7 @@
 //   ping {c}                                                 cnt  {n}   pong {c}   err {c}   bye {c}
 const { encode, decode } = require('./codec');
 const { Bucket } = require('./ratelimit');
-const { Wild, LK, halfOf } = require('./wild'), { BossState } = require('./bossstate');
+const { Wild, LK, halfOf } = require('./wild'), { BossState } = require('./bossstate'), TC = require('./tech');
 const { Terrain } = require('./terrain');
 const PVP = require('./pvp');
 const { Quaff } = require('./quaff');
@@ -184,7 +184,7 @@ class Live {
     if (m.t === 'ping') return this.send(p, { t: 'pong', c: m.c });
     if (!p.id) { if (m.t === 'hi' && !p.joining) this.hello(p, m); else this.err(p, 'hello_first'); return; }
     if (m.t === 'mv') {
-      const x = num(m.x, 1e8), z = num(m.z, 1e8); if (x == null || z == null || p.du && this.duel.held(p, m, now)) return;
+      let x = num(m.x, 1e8), z = num(m.z, 1e8); if (p.pullT) { if (now < p.pullT) { x = p.x; z = p.z; } else p.pullT = 0; }   /* dragged by a boss: it stands where the server put it until then (tech.js) */ if (x == null || z == null || p.du && this.duel.held(p, m, now)) return;
       const jump = Math.hypot(x - p.x, z - p.z) > 2000; if (x !== p.x || z !== p.z) p.mvT = now; if (jump) p.fillT = now + 3;
       // a closed ground (Lv51 and above until the cap is raised): nobody walks, teleports or sends coordinates into it. One who is standing in it (saved there before it closed) goes to the first town
       if (this.terrain && this.terrain.lockLv && p.id && this.terrain.locked(x / 100, z / 100)) { if (this.terrain.locked(p.x / 100, p.z / 100)) { const h = this.terrain.home(); p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); p.realm.place(p); } p.lockN = (p.lockN || 0) + 1; this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 }); return; }
@@ -247,7 +247,7 @@ class Live {
     return true; }
   // a jump is granted for what was really done: the mage's blink with the skill learned, its cooldown over and MP for it by the server's count;
   // a teleport scroll once for each scroll the saved bag holds (a grant counts against the bag until the save shows the scroll gone)
-  tpAsk(p, m, now) { if (now < (p.tpT || 0)) return; p.tpT = now + 0.5;
+  tpAsk(p, m, now) { if (now < (p.tpT || 0) || now < (p.pullT || 0)) return; p.tpT = now + 0.5;
     if (m.k === 'blink') { const S = BLINK; if (p.clsS !== 'mage' || !(p.skl && p.skl.has('m_blink'))) return; const cd = p.cdS || (p.cdS = {}); if (now - (cd.m_blink || -1e9) < S.cd * 0.9) return;
       mpFill(p, now); if (p.mpB < S.mp) return;
       p.mpB -= S.mp; cd.m_blink = now; p.grant = { k: 'blink', t: now + 1.5 }; }
@@ -292,14 +292,14 @@ class Live {
     for (const h of m.L.slice(0, 24)) { if (!Array.isArray(h) || !p.hits.take(now)) continue; const mob = W.mobs.get(h[0] | 0); if (!mob || mob.dead) continue;
       const pi = h[4] == null ? -1 : h[4] | 0, pet = pi >= 0 ? (p.pets || [])[pi] : null; if (pi >= 0 && (!pet || pet.dead)) continue; const by = pet || p;
       if (Math.hypot(mob.x - by.x / 100, mob.z - by.z / 100) > 18 + mob.r) continue;
-      let v = Math.max(0, Math.min(p.cap || 0, Math.floor(+h[1] || 0))), chill = 0, pull = null;
+      let v = Math.max(0, Math.min(p.cap || 0, Math.floor(+h[1] || 0))), chill = 0, ic = -1, pull = null;
       /* all the damage one player (summons included) may deal in a second: a quarter of the one-hit bound, with ten seconds' worth banked for a burst over many monsters.
          A fair weapon deals about a tenth of this on one target; hits past it count for what is left, then nothing */
       { const R = (p.cap || 0) * DMG_RATE * fastOf(p.lvS); if (p.dmB == null) { p.dmB = R * DMG_BANK; p.dmT = now; } p.dmB = Math.min(R * DMG_BANK, p.dmB + (now - p.dmT) * R); p.dmT = now; const B = (p.cap || 0) / 4, O = mob.pb || (mob.pb = new Map()); let o = O.get(p.cid); if (!o) { onePrune(O, now); O.set(p.cid, o = [B * ONE_BANK, now]); } o[0] = Math.min(B * ONE_BANK, o[0] + (now - o[1]) * B * ONE_RATE * fastOf(p.lvS)); o[1] = now;
         const room = Math.min(p.dmB, o[0]); if (v > room) { v = Math.max(0, Math.floor(room)); p.dmCut = (p.dmCut || 0) + 1; } p.dmB -= v; o[0] -= v; }
       if (!pet && +h[6] > 0) {   /* frost arrow: whether it takes is rolled here, by the monster's MR and the levels (the client's magHit) - dodged altogether, or hit and frozen. The caster is told which */
         const ok = this.ticket(p, 'a_ice', now) && Math.random() < Math.max(0.05, Math.min(0.95, 0.92 + ((p.lvS || 1) - mob.T.lv) * 0.02 - (mob.T.mr || 0) * 0.006));
-        if (ok) chill = 10; else v = 0; this.send(p, { t: 'ice', m: mob.id, ok: ok ? 1 : 0 }); }
+        if (ok) chill = 10; else v = 0; ic = ok ? 1 : 0; }
       if (!pet && h[7] != null && h[8] != null && this.ticket(p, 's2', now)) {   /* chain: within 10 m, nothing between the two, never into a town or onto a caster standing safe */
         const px = p.x / 100, pz = p.z / 100, T = this.terrain;
         if (Math.hypot(mob.x - px, mob.z - pz) <= CHAIN_R + mob.r + 1 && !p.safe && (!T || (T.clearLine(px, pz, mob.x, mob.z, 0.3) && !this.inTown(+h[7] / 100, +h[8] / 100)))) pull = [+h[7] / 100, +h[8] / 100]; }
@@ -307,7 +307,7 @@ class Live {
       let st = Math.min(5, +h[2] || 0), sl = Math.min(8, +h[3] || 0), ro = Math.min(6, +h[5] || 0); if (!(st > (mob.stun || 0) + 0.05)) st = 0; if (!(sl > (mob.slow || 0) + 0.05)) sl = 0; if (!(ro > (mob.root || 0) + 0.05)) ro = 0;
       if (!pet && p.prS) p.prB = Math.min(2, (p.prB == null ? 1 : p.prB) + p.prS.c * 3);
       if (st > 0 || sl > 0 || ro > 0) { if (pet) { st = p.jobS === 'd' && p.skl && p.skl.has('n_bear') ? Math.min(st, 1.5) : 0; sl = ro = 0; } else { const a = this.cc(p, now, { stun: st > 0, slow: sl > 0, root: ro > 0 }, mob); st = Math.min(st, a.stun); sl = Math.min(sl, a.slow); ro = Math.min(ro, a.root); } }
-      if (W.hurt(p, mob, v, st, sl, pet, ro, chill, pull, h[9] | 0, +h[10] || 0) === false) this.noBlow(p, mob, now, pet && W.canHit(mob, p)); else if (!pet && p.nbS && p.nbS.delete(mob.id)) this.send(p, { t: 'nb', id: mob.id, ok: 1 }); }
+      const took = W.hurt(p, mob, v, st, sl, pet, ro, chill, pull, h[9] | 0, +h[10] || 0); if (ic >= 0) this.send(p, { t: 'ice', m: mob.id, ok: ic && !(mob.chill > 0) ? 2 : ic }); if (took === false) this.noBlow(p, mob, now, pet && W.canHit(mob, p)); else if (!pet && p.nbS && p.nbS.delete(mob.id)) this.send(p, { t: 'nb', id: mob.id, ok: 1 }); }
   }
   // the player's summons: [[index, x cm, z cm], ...] — those not listed are gone (fallen or sent away). Within 40 m of their owner
   // Only a druid has them, and no more than the summoning skills learned, nor than its level lets out at once (GD.PETCAP). Each has HP by the server's count (the most a summon of the owner's level can have,
@@ -488,6 +488,7 @@ class Live {
       for (let [q, mob, v, k] of r.wild.tick(0.1, ps)) { if (q.pet) { this.send(q.own, { t: 'mh', id: mob.id, v, k, pt: q.i }); this.petHurt(q, v, now); continue; }
         if (k[0] === 'd' && k[1] === 'b' && k[2] === ':') { const b = LK[k.slice(3)] | 0; (q.afG || (q.afG = {}))[b] = now + DBT; this.send(q, { t: 'db', id: mob.id, k: k.slice(3), lv: mob.lv }); continue; }   /* a debuff that took: the client shows and runs it */
         v = this.sup.cut(q, v, now); this.send(q, { t: 'mh', id: mob.id, v, k }); this.bitten(q, v, k, now, mob); }
+      if (r.wild.ev.length) for (const [mob, o] of r.wild.ev.splice(0)) { if (o.s === 'pull') { const q = r.ps.get(o.q); if (q) { q.mv++; r.place(q); q.mvB = 4; q.mvBT = now; q.grant = q.go = null; } } for (const p of ps) if (p.mseen.has(mob.id) || p.id === o.q) this.send(p, o); }   /* what a boss is about to do, and whom it dragged where */
       for (const p of ps) if (p.af && (p.dead || now > p.afT)) this.afSet(p, 0, now);
       this.sup.tick(r, now); if (this.duel.L.length) this.duel.tick(ps, now);
       for (const p of ps) if (p.hold) { if (now - p.hold.t > HOLD_S) this.holdEnd(p, now); } else if (!p.down && !p.dead && p.hpE != null && p.hpE <= 0 && now - (p.hpT || 0) > 1.5 && !(p.g && this.vt.on && this.vt.wait(p, now))) this.down(p); }
@@ -502,11 +503,11 @@ class Live {
         if (q.csT === now) C += (C ? ',' : '') + '[' + q.id + ',' + q.cs[0] + ',' + q.cs[1] + ',' + q.cs[2] + ']'; }
       if (p.seen.size > n) for (const [id, k] of p.seen) if (SN[k + 3] !== now) { p.seen.delete(id); SN[k] = 0; R.push(id); }
       let o = ''; if (A) o += ',"a":[' + A + ']'; if (U) o += ',"u":[' + U + ']'; if (R.length) o += ',"r":[' + R.join() + ']'; if (C) o += ',"c":[' + C + ']';
-      if (r.wild) { let MA = '', MU = '', k = 0, MN = p.mn; const MR = [], W = r.wild;
-        for (const mob of W.near(p)) { const j = mob.sl * 3, had = j < MN.length && MN[j] === mob.id; if (!W.shown(p, mob, had)) continue; k++; if (!had) { if (j >= MN.length) { const b = MN; MN = p.mn = new Int32Array((j + 3) * 2); MN.set(b); } MA += (MA ? ',' : '') + JSON.stringify(W.row(mob)); MN[j] = mob.id; MN[j + 1] = mob.mv; MN[j + 2] = now; p.mseen.set(mob.id, j); } else { MN[j + 2] = now; if (MN[j + 1] !== mob.mv && (((now + mob.id) & FAR_MASK) === 0 || mob.T.boss || Math.abs(mob.x * 100 - p.x) <= p.vwx && Math.abs(mob.z * 100 - p.z) <= p.vwz)) { MU += (MU ? ',' : '') + rowM(mob, W, now); MN[j + 1] = mob.mv; } } }
+      if (r.wild) { let MA = '', MU = '', k = 0, MN = p.mn; const late = [], MR = [], W = r.wild;
+        for (const mob of W.near(p)) { const j = mob.sl * 3, had = j < MN.length && MN[j] === mob.id; if (!W.shown(p, mob, had)) continue; k++; if (!had) { if (j >= MN.length) { const b = MN; MN = p.mn = new Int32Array((j + 3) * 2); MN.set(b); } MA += (MA ? ',' : '') + JSON.stringify(W.row(mob)); MN[j] = mob.id; MN[j + 1] = mob.mv; MN[j + 2] = now; p.mseen.set(mob.id, j); if (mob.tc) late.push(TC.word(mob, Date.now() / 1000)); } else { MN[j + 2] = now; if (MN[j + 1] !== mob.mv && (((now + mob.id) & FAR_MASK) === 0 || mob.T.boss || Math.abs(mob.x * 100 - p.x) <= p.vwx && Math.abs(mob.z * 100 - p.z) <= p.vwz)) { MU += (MU ? ',' : '') + rowM(mob, W, now); MN[j + 1] = mob.mv; } } }
         if (p.mseen.size > k) for (const [id, j] of p.mseen) if (MN[j] !== id || MN[j + 2] !== now) { p.mseen.delete(id); if (MN[j] === id) MN[j] = 0; MR.push(id); }
-        if (MA) o += ',"ma":[' + MA + ']'; if (MU) o += ',"mu":[' + MU + ']'; if (MR.length) o += ',"mr":[' + MR.join() + ']'; }
-      if (o) this.sendText(p, '{"t":"s","tk":' + now + o + '}');
+        if (MA) o += ',"ma":[' + MA + ']'; if (MU) o += ',"mu":[' + MU + ']'; if (MR.length) o += ',"mr":[' + MR.join() + ']'; if (late.length) p.late = late; }
+      if (o) this.sendText(p, '{"t":"s","tk":' + now + o + '}'); for (const q of p.late || []) this.send(p, q); p.late = null;
     } }
     { const t = Date.now(); for (const p of this.all) if (p.px && (t - p.px.t >= p.px.l || t - p.px.t > 60000)) this.pxCount(p); }   /* 빛나는 픽시요정: the end of a life, and a count once a minute */
   }

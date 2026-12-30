@@ -1,0 +1,13 @@
+'use strict';
+// The interface "흑룡의 비늘" (rpg/ui): every picture its style sheet names is there, small enough, and the switch in the page is one constant.
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
+const R = path.join(__dirname, '../../rpg'), C = fs.readFileSync(path.join(R, 'ui/dragon.css'), 'utf8'), H = fs.readFileSync(path.join(R, 'index.html'), 'utf8'), J = fs.readFileSync(path.join(R, 'ui/dragon.js'), 'utf8');
+const code = C.replace(/\/\*[\s\S]*?\*\//g, '');
+test('interface: every picture of the style sheet exists and carries a build number', () => { const L = [...code.matchAll(/url\(([^)]+)\)/g)].map(m => m[1]); assert.ok(L.length > 30);
+  for (const u of new Set(L)) { assert.match(u, /^[\w./-]+\.webp\?v=\d+$/, u); const f = path.posix.join('ui', u.split('?')[0]), d = path.join(R, path.posix.dirname(f)); if (fs.existsSync(d)) assert.ok(fs.readdirSync(d).includes(path.posix.basename(f)), f); } });
+test('interface: its own pictures are all used, webp only, together under 600 KB', () => { const d = path.join(R, 'ui/dragon'), L = fs.readdirSync(d); let n = 0; for (const f of L) { assert.match(f, /\.webp$/); assert.ok(code.includes('dragon/' + f + '?'), f + ' is named nowhere'); n += fs.statSync(path.join(d, f)).size; } assert.ok(n < 600 * 1024, n); });
+test('interface: every rule stands under html.dg, so nothing shows while UI_DRAGON is 0', () => { let depth = 0, sel = ''; const bad = []; for (const ch of code) { if (ch === '{') { const s = sel.trim(); if (!/^@/.test(s) && !/^(from|to|[\d.]+%)$/.test(s)) for (const x of s.split(/,(?![^(]*\))/)) if (!/^html\.dg\b/.test(x.trim())) bad.push(x.trim()); depth++; sel = ''; } else if (ch === '}') { depth--; sel = ''; } else if (ch === ';') sel = ''; else sel += ch; } assert.equal(depth, 0); assert.deepEqual(bad, []); });
+test('interface: the page loads it by one switch', () => { assert.equal((H.match(/var UI_DRAGON = [01];/g) || []).length, 1); assert.equal((H.match(/ui\/dragon\.css/g) || []).length > 0, true); assert.match(H, /if \(window\.UI_DRAGON\)/); assert.doesNotThrow(() => new Function(J)); });
+test('interface: every build number in the style sheet and on its two addresses is the build number of the page (V)', () => { const V = (H.match(/\bAY = 60, V = (\d+);/) || [])[1]; assert.ok(V, 'V is not found in index.html');
+  const all = [...code.matchAll(/\?v=(\d+)/g)].map(m => m[1]), own = [...H.matchAll(/ui\/dragon\.(?:css|js)\?v=(\d+)/g)].map(m => m[1]); assert.equal(own.length, 2);
+  assert.deepEqual([...new Set([...all, ...own])], [V], 'set ?v= to ' + V + ' in rpg/ui/dragon.css (every picture) and on ui/dragon.css, ui/dragon.js in rpg/index.html'); });

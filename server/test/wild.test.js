@@ -220,7 +220,7 @@ test('wild: a boss that was killed stays away until its next hour, then comes ba
 test('kill op: a boss cannot be claimed - its kill comes only from the server\'s own fight, with a ticket', async () => {
   const { Ops } = require('../src/ops'); let now = Date.UTC(2026, 11, 21, 5); const O = new Ops({ where: null, now: () => now, R: () => 0.5 });
   const d = { ch: 'knight_m', lv: 30, exp: 0, bag: [], _sv: {} }, kill = t => O.run('kill', d, { k: [{ t, x: 0, z: 0 }] }, { cid: 'c', srv: 's', pos: null }).r.k[0];
-  for (const t in E.GD.RAID) assert.equal(kill(t).no, 'boss', t); assert.equal(Object.keys(E.GD.RAID).length, 9); for (const t in E.MT) if (E.MT[t].boss) assert.ok(E.GD.RAID[t], t + ': every boss is a fight for many');
+  for (const t in E.GD.RAID) assert.equal(kill(t).no, 'boss', t); assert.equal(Object.keys(E.GD.RAID).length, 10); for (const t in E.MT) if (E.MT[t].boss) assert.ok(E.GD.RAID[t], t + ': every boss is a fight for many');
 });
 
 // ---- a boss is a fight for many
@@ -233,7 +233,7 @@ function seeded(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math
 
 test('a boss alone: whatever one attacker claims - a full-geared hunter or a cheat - it heals faster than it is hurt, for every boss', () => {
   for (const type in E.GD.RAID) { const rd = E.GD.RAID[type];
-    assert.ok(rd.rg > rd.c * 1.4 && rd.n >= 5 && rd.hp >= 60 * rd.n * rd.c, type + ': the numbers');
+    assert.ok(rd.rg > rd.c * 1.4 && rd.n >= 5 && (rd.hp >= 60 * rd.n * rd.c || E.GD.TECH[type]), type + ': the numbers');   /* one with skills of its own has its own HP too (tech.test.js) */
     let r = raidSim(type, 1, 1e9, 900); assert.ok(!r.dead, type + ' alone, any damage'); assert.ok(r.low > r.m.max * 0.97, type + ': never under 97% (' + (r.low / r.m.max).toFixed(3) + ')'); assert.equal(r.got.length, 0);
     r = raidSim(type, 2, 1e9, 900); assert.ok(!r.dead, type + ': nor two'); }
 });
@@ -245,7 +245,7 @@ test('a boss is never brought down by fewer than ten, whatever they hit for', ()
 });
 
 test('a boss with the recommended number, at half of what one may deal (ordinary gear, no buffs): down in about five minutes; with too few it rages first', () => {
-  for (const type in E.GD.RAID) { const rd = E.GD.RAID[type]; const r = raidSim(type, rd.n, Math.round(rd.c * 0.5), 900);
+  for (const type in E.GD.RAID) { if (E.GD.TECH[type]) continue; const rd = E.GD.RAID[type]; const r = raidSim(type, rd.n, Math.round(rd.c * 0.5), 900);
     assert.ok(r.dead, type + ' with ' + rd.n); assert.ok(r.t > 200 && r.t < 420, type + ': ' + r.t + ' s');
     const few = raidSim(type, Math.ceil(rd.n * 0.6), Math.round(rd.c * 0.5), 900); assert.ok(!few.dead, type + ': six in ten of them cannot'); }
 });
