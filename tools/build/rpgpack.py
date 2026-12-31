@@ -34,7 +34,7 @@ except Exception as e: print('::warning::comments stay in: %s' % e)
 
 W = os.path.join(ROOT, 'world'); WATERS = sorted(f for f in os.listdir(W) if re.match(r'w[ts]_-?\d+_-?\d+_.*\.webp$', f))
 for f in sorted(os.listdir(W)):
-    m = re.fullmatch(r'd_(-?\d+_-?\d+)\.png', f)
+    m = re.fullmatch(r'd_((?:[a-z]\w*?_)?-?\d+_-?\d+)\.png', f)
     if not m: continue
     k = m.group(1); fs = ['world/g_%s.webp' % k, 'world/x_%s.webp' % k, 'world/t_%s.webp' % k, 'world/d_%s.png' % k, 'world/o_%s.bin' % k, 'world/h_%s.webp' % k] + ['world/' + w for w in WATERS if w[3:].startswith(k + '_')]
     groups['world/b_%s.pak' % k] = [x for x in fs if os.path.exists(os.path.join(ROOT, x))]

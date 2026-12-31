@@ -4,16 +4,20 @@
 #   python tools/world/crypt/crypt.py <방 배치표.json> ... --check          looks the table over and writes nothing
 #   python tools/world/crypt/crypt.py <방 배치표.json> ... --break          spoils the table in several ways, one after the other: each has to be noticed
 #   python tools/world/crypt/crypt.py <방 배치표.json> ... --check --at "x,z"   looks at the graveyard laid somewhere else than "놓는 자리" says
+#   python tools/world/crypt/crypt.py <방 배치표.json> ... --out <folder> --place "x,z"   writes it there as well, into a folder of its own
+# Where "놓는 자리" lies on blocks the world has, the graveyard becomes a part of that land (join.py): one road from "가는 길" > "땅" to its mouth instead of the two gates, a sign and a place on the teleporter's list. Set back to a
+# place off the land and run again it is as it was. The world's own files are read, never written.
 #   --bundles <folder>: where the folders named in crypt5.json "방 묶음" and "층 묶음" lie
 #   --out <folder>: writes there instead of rpg/world. --floors "1층=<folder>:<settings>.json": "층 묶음" for this one time (both to try a bundle that is not to be kept)
 #   python tools/world/crypt/crypt.py <방 배치표.json> --same               was the region built from this very table?
 # Writes rpg/world/crypt5.json (everything the game adds when the region is opened: rpg/region.js), the blocks, pages and floors it names, and tools/world/crypt/crypt5_check.json (doors, rooms and stairs, for
 # server/test/dungeon5.test.js). world.json is not touched. Nothing is written when the table does not hold together.
 # Pieces that have no picture yet are left out, never drawn: they stand in the table, shut the way, and are listed. "조각 묶음" (single pieces) and "방 묶음" (one whole room) in crypt5.json bring the pictures in.
-import copy, hashlib, json, math, os, random, shutil, sys, tempfile
+import copy, hashlib, itertools, json, math, os, random, shutil, sys, tempfile
 from collections import Counter
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+import join
 
 HERE = os.path.dirname(os.path.abspath(__file__)); W = os.path.normpath(os.path.join(HERE, '../../../rpg/world')); GD = os.path.normpath(os.path.join(HERE, '../../../server/shared/gamedata.json'))
 K, SP = 40.84, math.sin(0.5); B, S = 256, 512; R2 = math.sqrt(0.5); FINE = 8          # a block, its cells; fine squares: an eighth of a metre
@@ -270,10 +274,11 @@ def monsters(C, D):
             if T['name'] != n: e['n0'] = T['name']
         e.update(q.get('고침', {}))                                                              # its own numbers in place of the middle ones
         mt[k] = e
+    U = C['층']['우두머리방']; mt[U['열쇠']] = dict(U['속성'])                                    # elt: 0 none, 1 fire, 2 water, 3 wind, 4 earth. sil: 1 - silver hurts it more. All its other numbers are the game's own
     return mt, table, {q['열쇠']: q['드랍'] for q in C['몬스터'].values() if '드랍' in q}, G
 
 
-def classes(rooms, kinds, want, human, sh=(70, 20, 10)):   # which kinds are 상 · 중 · 하: the sorting whose draw, room by room, comes nearest to the table's own shares, with 40 of a hundred or more that carry coin
+def classes(rooms, kinds, want, human, least=0.4, sh=(70, 20, 10)):   # which kinds are 상 · 중 · 하: the sorting whose draw, room by room, comes nearest to the table's own shares, with `least` of them or more that carry coin (crypt5.json "루엔 몫")
     best = None; n = len(kinds)
     for code in range(3 ** n):
         c = [code // 3 ** i % 3 for i in range(n)]
@@ -283,7 +288,7 @@ def classes(rooms, kinds, want, human, sh=(70, 20, 10)):   # which kinds are 상
             q = [[k for k, v in zip(kinds, c) if v == i and k in here] for i in range(3)]; s = sum(sh[i] for i in range(3) if q[i])
             for i in range(3):
                 for k in q[i]: got[k] += num * sh[i] / s / len(q[i])
-        t = sum(got.values()); got = {k: v / t for k, v in got.items()}; men = sum(v for k, v in got.items() if human[k]); e = sum((got[k] - want[k]) ** 2 for k in kinds) + (max(0, 0.4 - men) * 3) ** 2 + (men < 0.395)
+        t = sum(got.values()); got = {k: v / t for k, v in got.items()}; men = sum(v for k, v in got.items() if human[k]); e = sum((got[k] - want[k]) ** 2 for k in kinds) + (max(0, least - men) * 3) ** 2 + (men < least - 0.005)
         if best is None or e < best[0] - 1e-9: best = (e, c, got, men)
     return [[k for k, v in zip(kinds, best[1]) if v == i] for i in range(3)], best[2], best[3]
 
@@ -394,6 +399,19 @@ class Pieces:
 
 
 # ---------------------------------------------------------------- the floors under the ground
+def alight(F, Q, own=()):                       # which of the table's lights are laid: in a room no more bowls than "방마다 화로" says [fewest, most, metres], those that stand farthest from each other, so that light and dark take turns. As many as still stand that many metres apart
+    keep = set(); lo, hi, gap = Q.get('방마다 화로', [0, 99, 0])
+    for r in dict.fromkeys(l['임자'] for l in F['빛']):
+        mine = [j for j, l in enumerate(F['빛']) if l['임자'] == r]; fire = [j for j in mine if Q['불'].get(F['빛'][j]['갈래'], '화로' if F['빛'][j].get('막는반지름_m') != 0 else '작은 불') == '화로']; keep.update(set(mine) - set(fire)); best = fire
+        if r not in own and len(fire) > lo:
+            D2 = {(a, b): math.dist(F['빛'][a]['자리'], F['빛'][b]['자리']) for a, b in itertools.combinations(fire, 2)}
+            for n in range(min(hi, len(fire)), lo - 1, -1):
+                best = max(itertools.combinations(fire, n), key=lambda q: (round(min(D2[p] for p in itertools.combinations(q, 2)), 2), round(sum(D2[p] for p in itertools.combinations(q, 2)), 2)))
+                if min(D2[p] for p in itertools.combinations(best, 2)) >= gap: break
+        keep.update(best)
+    return keep
+
+
 def floor(C, D, PR, i, F, R):
     Q = C['층']; X = Q['층마다'][i]; T = (D['높은벽두께_m'], D['낮은벽두께_m'], D['한칸_m']); U = F.get('우두머리방'); every = [r['둘레'] for r in F['방']] + [g['둘레'] for g in F['길']] + ([U['둘레'], U['통로']['둘레']] if U else []); P = [p for q in every for p in q]; box = (min(p[0] for p in P), min(p[1] for p in P), max(p[0] for p in P), max(p[1] for p in P))
     A = Area(F['이름'], Q['블록'][0] + Q['사이'] * i, Q['블록'][1], box); ground, shut, over = A.mask(), A.mask(), A.mask()
@@ -414,9 +432,10 @@ def floor(C, D, PR, i, F, R):
             if put: put(A, w['가운데'], '우두머리방')
             else: PR.none[A.name, '벽', w['조각'], ''] += w['칸']
         furnish(A, PR, [{**s, '방': '우두머리방'} for s in U['세간자리']], shut, own=ours)
+    lit_ = alight(F, Q, BN); A.fires = [[l['임자'], *A.at(l['자리']), int(j in lit_)] for j, l in enumerate(F['빛']) if l['임자'] not in BN and not ours(l['자리']) and Q['불'].get(l['갈래'], '화로' if l.get('막는반지름_m') != 0 else '작은 불') == '화로']
     for m, l in enumerate(F['빛']):
         x, z = l['자리']; r = l.get('막는반지름_m')
-        if l['임자'] in BN or ours((x, z)): continue
+        if l['임자'] in BN or ours((x, z)) or m not in lit_: continue
         if r: A.disc(shut, x, z, r)
         how = Q['불'].get(l['갈래'], '화로' if r != 0 else '작은 불'); L = Q['작은 불'] if how == '작은 불' else Q['화로']
         if how == '화로': b, f = PR.fire(l['색'], L, l['색'][1] > l['색'][0], m); A.place(b, x, z, l['임자']); A.place(f, x, z + 0.1, l['임자'])
@@ -433,7 +452,7 @@ def floor(C, D, PR, i, F, R):
     for s in F['계단']: u, out, _ = SIDE[s['변']]; c = s['가운데']; h = s['폭_m'] / 2; A.draw(ground, quad(c, u, -h, h, out, -0.5, 1.6)); A.draw(over, quad(c, u, -h - 1, h + 1, out, -0.5, 3.4)); way['위' if s['갈래'].startswith('올') else '아래'] = dict(p=A.at((c[0] - out[0] * 0.3, c[1] - out[1] * 0.3)), at=s['서는자리'])
     g, sh = A.cells(ground, 0.5), A.cells(shut); op = g & ~sh; first = way.get('위') or next(iter(way.values()), None)
     if first is None: raise SystemExit(f"{F['이름']}: 계단이 하나도 없습니다")
-    seen = reach(op, [A.cell(*first['at'])]); wide = grow(np.asarray(Image.fromarray((g * 255).astype(np.uint8)).resize((A.gx, A.gz))) > 0, 7); outside = ~wide; look = look_over(A, F, U, op, seen, doors, Q['가장 좁은 문'])
+    seen = reach(op, [A.cell(*first['at'])]); wide = grow(np.asarray(Image.fromarray((g * 255).astype(np.uint8)).resize((A.gx, A.gz))) > 0, 7); outside = ~wide; look = look_over(A, F, U, op, seen, doors, Q['가장 좁은 문']); look['fires'] = A.fires
     for q in way.values():
         at = free_at(A, seen, q['at'])
         if at is None: A.warn.append(f"{F['이름']} 계단 {q['at']}: 닿지 않음"); at = q['at']
@@ -558,7 +577,12 @@ def yard(C, D, PR, R):
         else: x, z = rnd.uniform(min(xs), max(xs)), rnd.uniform(min(zs), max(zs))
         j, i = A.cell(x, z)
         if 0 <= j < A.gz and 0 <= i < A.gx and seen[j, i] and not near[j, i]: A.place(game(pick(GRASS, x, z)), x, z, '풀')
-    chapel = A.mask(); A.draw(chapel, G['예배당']['둘레']); l1, l2 = lumps(A, 21, 5), lumps(A, 33, 9); ramp = lambda v, a, b: np.clip((v - a) / (b - a), 0, 1) * 255; path = np.minimum(soft(A, rd, 1), 60 + ramp(l1, 0.2, 0.5) * 0.76); ch = soft(A, A.cells(chapel, 0.5), 0); out = soft(A, outside, 4)
+    chapel = A.mask(); A.draw(chapel, G['예배당']['둘레']); l1, l2 = lumps(A, 21, 5), lumps(A, 33, 9); ramp = lambda v, a, b: np.clip((v - a) / (b - a), 0, 1) * 255; path = np.minimum(soft(A, rd, 1), 60 + ramp(l1, 0.2, 0.5) * 0.76); rag = soft(A, A.cells(chapel, 0.5), 14) / 255; rag = rag + (lumps(A, 9, 31) * 1.1 + lumps(A, 3.6, 32) * 0.7 - 0.9) * np.minimum(1, 5 * rag * (1 - rag)); ch = ramp(rag, 0.3, 0.7); out = soft(A, outside, 4)
+    own, have = random.Random(23), []                                                          # the paving of the chapel ends in broken stones and tufts, none of them in the way
+    for m in range(4000):
+        x, z = own.uniform(224, 299), own.uniform(200, 275); j, i = A.cell(x, z); v = ch[int(z + A.oz - A.bj * B + 0.5), int(x + A.ox - A.bi * B + 0.5)]; tuft = m % 5 > 2
+        if not 40 < v < 215 or sh[j, i] or tuft and near[j, i] or any(math.dist((x, z), q[:2]) < (3.2 if q[2] == tuft else 1.6) for q in have): continue
+        have.append((x, z, tuft)); A.place(game(pick(GRASS if tuft else SET['깨진 돌'], x, z)), x, z, '마당 끝')
     am = [ramp(l1, 0.48, 0.66), np.maximum(ramp(l2, 0.55, 0.72), out * 0.8), path, np.minimum(ch, 120 + ramp(l2, 0.3, 0.6) * 0.5)]; fl = Q['바닥']
 
     def tone(a, b): o = np.zeros((S, S, 3), np.uint8); o[:] = (34, 32, 24); o[g[a, b]] = (74, 68, 46); o[rd[a, b] & g[a, b]] = (104, 86, 60); o[sh[a, b]] = (52, 48, 42); return o
@@ -601,27 +625,33 @@ def build(C, D, PR, fl):
     if bad: return None, None, bad, None
     mt, table, drop, G = monsters(C, D); nm = lambda s: key[s.rstrip('*')]; zones, portals, calm, rooms, note, made, doors = [], [], [], [], [], [], []
 
-    def settle(A, seen, groups, cl, z, who, free=()):    # the places of a ground's monsters, and who is 상 · 중 · 하 there
+    def settle(A, seen, groups, cl, z, who, free=(), least=0.4):    # the places of a ground's monsters, and who is 상 · 중 · 하 there
         kinds = sorted({k for _, r in groups for k in r}, key=lambda k: (mt[k]['lv'], k)); rk = sorted({r for _, r in groups}); at, lost = once([who, groups, cl], lambda: spread(A, clear(A, seen, free), [(g, rk.index(r)) for g, r in groups], cl, len(zones) + 3)); tot = sum(g['마리'] for g, _ in groups); want = {k: sum(g['마리'] for g, _ in groups if nm(g['이름']) == k) / tot for k in kinds}; coin = {k: mt[k]['gc'] > 0 for k in kinds}; man = {nm(g['이름']): g['사람형'] for g, _ in groups}
-        cs, got, men = classes([(r, sum(g['마리'] for g, q in groups if q == r)) for r in rk], kinds, want, coin)
+        cs, got, men = classes([(r, sum(g['마리'] for g, q in groups if q == r)) for r in rk], kinds, want, coin, least)
         if lost > tot * 0.03: bad.append(f'{who}: 몬스터 {tot}마리 가운데 {lost}마리가 설 자리를 찾지 못함')
         z.update(m=kinds, at=[[x, y, r] for x, y, r in at], rk=[list(r) for r in rk]); note.append((who, tot, len(at), lost, cs, {mt[k]['name']: (round(want[k], 2), round(got[k], 2)) for k in kinds}, '루엔', round(men, 2), '사람형', round(sum(v for k, v in got.items() if man[k]), 2))); return cs
     # the graveyard
-    A, o, into, mouths, _ = once(['yard', Y], lambda: yard(C, D, PR, dict(zi=1, fl=fl))); made.append((A, o)); cl = [(*q['가운데'], q['반지름_m']) for q in Y['안전한곳']]; calm += [[*A.at(q), q[2]] for q in cl]; lo, hi = map(int, Y['레벨'].split('~'))
+    A, o, into, mouths, _ = once(['yard', Y], lambda: yard(C, D, PR, dict(zi=1, fl=fl))); made.append((A, o)); own = load(os.path.join(W, 'world.json'))['blocks']; cl = [(*q['가운데'], q['반지름_m']) for q in Y['안전한곳']]
+    if any(f'{A.bi + a}_{A.bj + b}' in own for a in range(A.nx) for b in range(A.nz)):              # it lies on the land: made a part of it
+        yd = A; A, o, wrong = once(['join', Y, Q['놓는 자리'], Q.get('길 가리는 나무')], lambda: join.prepare(sys.modules[__name__], yd, o, Y, C['가는 길'][0]['땅'], C['묘지'].get('길 가리는 나무') == '치움')); bad += wrong; made[-1] = (A, o)
+    joined = 'land' in o; calm += [[*A.at(q), q[2]] for q in cl]; lo, hi = map(int, Y['레벨'].split('~'))
 
     def near(m): e = min(Y['빈터'], key=lambda e: math.dist(e['가운데'], m['가운데'])); S_ = {nm(k) for k in e['몬스터']} if math.dist(e['가운데'], m['가운데']) < e['반지름_m'] + 8 else set(); S_ |= {nm(q['이름']) for q in sorted(Y['몬스터'], key=lambda q: math.dist(q['가운데'], m['가운데']))[:4]}; return tuple(sorted(S_))
     z = dict(n=Q['이름'], k=0, lv=lo, hi=hi, t=Q['t'], th=Q['th'], light=Q['빛'], c=A.at(centre(Y['둘레']))); rgn = {Q['이름']: settle(A, o['seen'], [(m, near(m)) for m in Y['몬스터']], cl, z, Q['이름'])}; zones.append(z)
     bad += [f"묘지: 어귀 '{n}'가 어디로 이어지는지 crypt5.json 가는 길에 없음" for n in mouths if n not in {e['어귀'] for e in C['가는 길']}]
     for e in C['가는 길']:
         if e['어귀'] not in mouths: bad.append(f"묘지: 어귀 '{e['어귀']}'가 표에 없음"); continue
+        if joined: continue                     # one walks in
         p, p2 = way_in(C, e['땅']); m = mouths[e['어귀']]; portals.append(dict(p=[*p], r=2, to=m['at'], n=Q['이름'], s=1, a=e['이름'])); portals.append(dict(p=m['p'], r=2.5, to=[*p2], n=e['땅'], s=1)); calm.append([*p, 24]); doors.append(p)
+    more = {}
+    if joined: e = C['가는 길'][0]; m = mouths[e['어귀']]; more = dict(signs=[dict(n=Q['이름'], p=o['say']['sign'])], tps=[dict(n=e['이름'], t=Q['t'], a=m['at'], lv=lo, hi=hi)], land=join.stamp(sys.modules[__name__], o['land'].on))
     far = [[A.bi * B, A.bj * B, (A.bi + A.nx) * B, (A.bj + A.nz) * B, *[round(v, 1) for v in doors[0]]]] if doors else []; boss, last = [], dict(p=into['p'], at=into['at'], n=Q['이름'])
     for i, F in enumerate(D['층']):
         A, o, way, U = once([i, F], lambda: floor(C, D, PR, i, F, dict(zi=len(zones) + 1, fl=fl))); made.append((A, o)); name = f"{L['이름']} {i + 1}층"; X = L['층마다'][i]; lo, hi = map(int, F['레벨'].split('~')); free = [s['둘레'] for s in F.get('몬스터없는방', [])]
         # calm ground round the stairs. A room without monsters (몬스터없는방) is no such ground: nobody is placed there, that is all, and no calm ground reaches into it
         cl = [(*centre(s['둘레']), max(math.dist(centre(s['둘레']), p) for p in s['둘레']) * 0.86) for s in F['안전한곳']] + [(*s['서는자리'], 20) for s in F['계단']]; calm += [[*A.at(q), round(q[2], 1)] for q in cl]; by = {}
         for m in F['몬스터']: by.setdefault(m['방'], set()).add(nm(m['이름']))
-        z = dict(n=name, k=4, lv=lo, hi=hi, t=0, th=L['th'], sn=F['이름'].split(' ', 1)[-1], light=lit(C, X), wait=1); rgn[name] = settle(A, o['seen'], [(m, tuple(sorted(by[m['방']]))) for m in F['몬스터']], cl, z, F['이름'], free); bad += [f"{F['이름']} 몬스터 없는 방에 안전한 곳이 걸침: {q}" for P in free for q in cl if inside(P, q) or any(math.dist(p, q[:2]) < q[2] for p in P)]; zones.append(z); rooms.append([f"{i + 1}층/{r['열쇠']}" for r in F['방'] if r['열쇠'] not in A.bundled])
+        z = dict(n=name, k=4, lv=lo, hi=hi, t=0, th=L['th'], sn=F['이름'].split(' ', 1)[-1], light=lit(C, X), wait=1); rgn[name] = settle(A, o['seen'], [(m, tuple(sorted(by[m['방']]))) for m in F['몬스터']], cl, z, F['이름'], free, X.get('루엔 몫', 0.4)); bad += [f"{F['이름']} 몬스터 없는 방에 안전한 곳이 걸침: {q}" for P in free for q in cl if inside(P, q) or any(math.dist(p, q[:2]) < q[2] for p in P)]; zones.append(z); rooms.append([f"{i + 1}층/{r['열쇠']}" for r in F['방'] if r['열쇠'] not in A.bundled])
         if '위' in way and last: portals.append(dict(p=last['p'], r=2, to=way['위']['at'], n=name, s=1)); portals.append(dict(p=way['위']['p'], r=2, to=last['at'], n=last['n'], s=1))
         else: bad.append(f"{F['이름']}: 위층과 이어지는 계단이 없음")
         last = dict(p=way['아래']['p'], at=way['아래']['at'], n=name) if '아래' in way else None
@@ -629,14 +659,16 @@ def build(C, D, PR, fl):
     if last: bad.append(f"{D['층'][-1]['이름']}: 내려가는 계단이 갈 곳이 없음")
     if not boss: bad.append('우두머리 방이 표에 없음')
     for A, _ in made: bad += A.warn
-    own = load(os.path.join(W, 'world.json'))['blocks']
-    for A, _ in made:                           # its blocks are files of their own: none may be one of the world's
+    for A, _ in made[1 if joined else 0:]:       # its blocks are files of their own: none may be one of the world's
         hit = [k for a in range(A.nx) for b in range(A.nz) if (k := f'{A.bi + a}_{A.bj + b}') in own]
         if hit: bad.append(f"{A.name}: 세계에 이미 있는 블록 {', '.join(hit)}에 걸침")
     for p in portals:                           # the levels of the ground a way leads to
         q = next((z for z in zones + load(os.path.join(W, 'world.json'))['zones'] if z['n'] == p['n']), None)
         if q and q.get('hi'): p.update(lv=q['lv'], hi=q['hi'])
-    return dict(v=1, table='', wait=C['기다림'], rooms=sum(rooms, []), far=far, zones=zones, portals=portals, calm=calm, bosses=boss, nomark=[[L['블록'][0] * B, L['블록'][1] * B, (L['블록'][0] + len(D['층']) * L['사이']) * B, (L['블록'][1] + 4) * B]], mt=mt, rgn=rgn, drop=drop, see=[s for A, _ in made for s in getattr(A, 'see', [])]), made, bad, (table, note, G)
+    return dict(**more, v=1, table='', wait=C['기다림'], rooms=sum(rooms, []), far=far, zones=zones, portals=portals, calm=calm, bosses=boss, nomark=[[L['블록'][0] * B, L['블록'][1] * B, (L['블록'][0] + len(D['층']) * L['사이']) * B, (L['블록'][1] + 4) * B]], mt=mt, rgn=rgn, drop=drop, see=[s for A, _ in made for s in getattr(A, 'see', [])]), made, bad, (table, note, G)
+
+
+def FL_OLD(C, fl): return fl[C['묘지']['바닥'][-1]]        # the worn stone under the chapel: the one floor of the graveyard the land has not
 
 
 BREAKS = [('문 하나의 폭을 2 m로', lambda D: D['층'][0]['문'][3].update(지나는폭_m=2.0)),
@@ -656,12 +688,13 @@ BREAKS = [('문 하나의 폭을 2 m로', lambda D: D['층'][0]['문'][3].update
 def main():
     f = sys.argv[1]; raw = open(f, 'rb').read(); sha = hashlib.sha1(raw).hexdigest(); see = os.path.join(HERE if O == W else O, 'crypt5_check.json')
     if '--same' in sys.argv: ok = os.path.exists(see) and load(see)['table'] == sha == load(os.path.join(W, 'crypt5.json')).get('table'); print('지은 땅과 같은 표' if ok else '표가 바뀌었습니다: 다시 지으세요'); sys.exit(not ok)
-    C, D = load(os.path.join(HERE, 'crypt5.json')), json.loads(raw); C['묘지']['놓는 자리'] = [float(v) for v in arg('--at').split(',')] if '--at' in sys.argv else C['묘지']['놓는 자리']
+    C, D = load(os.path.join(HERE, 'crypt5.json')), json.loads(raw); at = arg('--at') or arg('--place'); C['묘지']['놓는 자리'] = [float(v) for v in at.split(',')] if at else C['묘지']['놓는 자리']
+    if '--place' in sys.argv and O == W: sys.exit('--place는 --out 폴더와 함께만 씁니다. 진짜로 옮기려면 crypt5.json의 "놓는 자리"를 고치세요.')
     if '--floors' in sys.argv: C['층 묶음'] = {k: dict(zip(('묶음', '설정'), v.split(':'))) for k, v in (q.split('=') for q in arg('--floors').split(','))}
     new = lambda: Props(C, arg('--art')); PR = new(); fdir = arg('--floor'); wf = {q['im']: q for q in load(os.path.join(W, 'world.json'))['floors'] if 'o' not in q}; FL = {'흑': dict(im='f_c5_dark.webp', c=[0, 0, 0], foot='stone', cut=1)}
     for n, q in C['바닥 그림'].items():
         if q in wf: FL[n] = {k: v for k, v in wf[q].items() if k != 'm'}
-        else: c = np.asarray(Image.open(os.path.join(fdir, q + '.webp')).convert('RGB'), np.float32).mean((0, 1)); FL[n] = dict(im=f'f_c5_{len(FL)}.webp', c=[round(float(v)) for v in c], foot='stone', cut=1)
+        else: c = np.asarray(Image.open(os.path.join(fdir, q + '.webp')).convert('RGB'), np.float32).mean((0, 1)); FL[n] = dict(im=f'f_c5_{len(FL)}.webp', c=[round(float(v)) for v in c], foot='stone')
     fl = {n: i for i, n in enumerate(FL)}
     if '--break' in sys.argv:
         global MEMO
@@ -677,25 +710,28 @@ def main():
     if bad: sys.exit('표를 고친 뒤 다시 돌리세요. 아무것도 쓰지 않았습니다.')
     table, note, G = more
     for n in note: print(*n)
+    if 'land' in made[0][1]: print('땅에 이음', {k: v for k, v in made[0][1]['say'].items()})
     for A, o in made: print(A.name, '블록', A.bi, A.bj, f'{A.nx}x{A.nz}', '원점', A.ox, A.oz, '놓은 것', len(A.put), '걷는 땅', o['look']['area'], '문', len(o['look']['doors']), '가장 좁은 문', min((d[5] for d in o['look']['doors']), default=None), '방', len(o['look']['rooms']))
     if '--check' in sys.argv or '--at' in sys.argv: return
-    keep = {k for k in (load(os.path.join(O, 'crypt5.json')).get('blocks') or {})} if os.path.exists(os.path.join(O, 'crypt5.json')) else set(); names, blocks = {}, {}; ph = PR.pages()
+    stem = lambda bl: {b[2].get('n', k) for k, b in bl.items()}; keep = stem(load(os.path.join(O, 'crypt5.json')).get('blocks') or {}) if os.path.exists(os.path.join(O, 'crypt5.json')) else set(); names, blocks = {}, {}; ph = PR.pages()
     Image.new('RGB', (1021, 489)).save(os.path.join(O, 'f_c5_dark.webp'), 'WEBP', quality=10)
     for n, q in C['바닥 그림'].items():
         if q not in wf: shutil.copyfile(os.path.join(fdir, q + '.webp'), os.path.join(O, FL[n]['im']))
-    for A, o in made: blocks.update(write(A, PR, names, o['zone'], o['seen'], o['outside'], o['kind'], o['fl'], o['amounts'], o['dark'], o['tone']))
-    for k in keep - set(blocks):                # blocks this table no longer has
-        for t, e in (('d', 'png'), ('x', 'webp'), ('h', 'webp'), ('g', 'webp'), ('o', 'bin')):
+    for A, o in made: blocks.update(join.write(sys.modules[__name__], A, PR, names, o, FL_OLD(C, fl)) if 'land' in o else write(A, PR, names, o['zone'], o['seen'], o['outside'], o['kind'], o['fl'], o['amounts'], o['dark'], o['tone']))
+    if 'map' in made[0][1]: R['maps'] = [made[0][1]['map']]
+    elif os.path.exists(os.path.join(O, 'c5_map.webp')): os.remove(os.path.join(O, 'c5_map.webp'))
+    for k in keep - stem(blocks) - set(load(os.path.join(W, 'world.json'))['blocks']):      # blocks this table no longer has
+        for t, e in (('t', 'webp'), ('d', 'png'), ('x', 'webp'), ('h', 'webp'), ('g', 'webp'), ('o', 'bin')):
             if os.path.exists(q := os.path.join(O, f'{t}_{k}.{e}')): os.remove(q)
     use = {n for n in names if n in PR.P}
     for _ in range(3): use |= {q for n in use for q in PR.P[n].get('an', [])} | {PR.P[n]['b'] for n in use}
     R.update(table=sha, floors=[dict(m=[25, 25], **v) for v in FL.values()], blocks=blocks, names=list(names), size={n: PR.W[n]['s'][3:5] for n in names if n in PR.W}, ph=ph, props={n: e for n, e in PR.P.items() if n in use}); json.dump(R, open(os.path.join(O, 'crypt5.json'), 'w', encoding='utf8', newline=''), ensure_ascii=False, separators=(',', ':'))
-    json.dump(dict(table=sha, areas=[o['look'] for _, o in made], yard=dict(mouths=[[e['이름'], *made[0][0].at(e['자리'])] for e in D['묘지']['어귀']], closed=[[e['이름'], [made[0][0].at(p) for p in e['둘레']]] for e in D['묘지'].get('막은어귀', [])])), open(see, 'w', encoding='utf8', newline='\n'), ensure_ascii=False, separators=(',', ':'))
+    json.dump(dict(table=sha, areas=[o['look'] for _, o in made], yard=dict(mouths=[[e['이름'], *made[0][0].at(e['자리'])] for e in D['묘지']['어귀']], closed=[[e['이름'], [made[0][0].at(p) for p in e['둘레']]] for e in D['묘지'].get('막은어귀', [])], **({'on': made[0][1]['say'], 'land': made[0][1]['field']} if 'land' in made[0][1] else {}))), open(see, 'w', encoding='utf8', newline='\n'), ensure_ascii=False, separators=(',', ':'))
     for (lv, el), q in sorted(table.items()): print(f"Lv{lv}{'*' if el else ''} hp {q['hp']} exp {q['exp']} coin {q['gold']} dmg {q['dmg']} ac {q['ac']} hit {q['hitB']} <- {q['of'][:8]}")
     L = ['그림이 아직 없어 비워 둔 것 (곳 | 갈래 | 이름 | 변 | 수. 벽은 칸, 나머지는 개. 벽의 이름은 표의 그림 이름)', ''] + [f'{a} | {b} | {c} | {d} | {v:g}' for (a, b, c, d), v in sorted(PR.none.items())] + ['', '있는 그림으로 세워 둔 것 (곳 | 이름 | 수)', ''] + [f'{a} | {b} | {v}' for (a, b), v in sorted(PR.used.items())]
     if arg('--list'): open(arg('--list'), 'w', encoding='utf8').write('\n'.join(L) + '\n')
     print('비워 둔 것', len(PR.none), '가지: 벽', f"{sum(v for k, v in PR.none.items() if k[1] == '벽'):g}칸", '세간', sum(v for k, v in PR.none.items() if k[1] == '세간'), '묘지 물건', sum(v for k, v in PR.none.items() if k[1] == '물건'))
-    fs = [f'{t}_{k}.{e}' for k in blocks for t, e in (('d', 'png'), ('x', 'webp'), ('h', 'webp'), ('g', 'webp'), ('o', 'bin'))] + [f'p{p}.webp' for p in ph] + ['crypt5.json'] + [v['im'] for v in FL.values() if v['im'].startswith('f_c5')] + list(PR.files); sz = {f: os.path.getsize(os.path.join(O, f)) for f in fs if os.path.exists(os.path.join(O, f))}
+    fs = [f'{t}_{k}.{e}' for k in stem(blocks) for t, e in (('t', 'webp'), ('d', 'png'), ('x', 'webp'), ('h', 'webp'), ('g', 'webp'), ('o', 'bin'))] + [f'p{p}.webp' for p in ph] + ['crypt5.json'] + [v['im'] for v in FL.values() if v['im'].startswith('f_c5')] + list(PR.files); sz = {f: os.path.getsize(os.path.join(O, f)) for f in fs if os.path.exists(os.path.join(O, f))}
     print('파일', len(sz), '개', round(sum(sz.values()) / 1024), 'KB', {t: round(sum(v for f, v in sz.items() if f.startswith(t)) / 1024) for t in ('d_', 'x_', 'h_', 'g_', 'o_', 'p9', 'f_', 'q_', 'crypt')}, '물건', len(R['props']), '쪽', ph)
 
 

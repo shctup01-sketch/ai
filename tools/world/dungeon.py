@@ -5,7 +5,7 @@
 # The config is described in DUNGEON.md. Nothing here makes a way in: portals are written by hand, when the place is to be open.
 import hashlib, json, math, os, re, shutil, sys
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 from groundblock import Cells, ROCK, check
 
 HERE = os.path.dirname(os.path.abspath(__file__)); W = os.path.normpath(os.path.join(HERE, '../../rpg/world'))
@@ -73,14 +73,23 @@ def one_floor(D, C, pic, K):                 # the floor told as a list of pictu
     a[..., :3] = np.where(way[..., None], np.minimum(c * up[..., None], 255), c); a[..., 3] = k * 255; return Image.fromarray((a + 0.5).clip(0, 255).astype(np.uint8)), [x0, y0]
 
 
-def squares(D, src, over=4):                 # the floor told as squares with nothing between them ('바닥': more than one row): each is a file of its own. It is carried on under the square to its right and the one below by a few
-    L = D['바닥']; at = {tuple(e['왼쪽 위(점)']): e for e in L}; load_ = lambda e: np.array(Image.open(os.path.join(src, e['그림'])).convert('RGB'))      # points, so that no line shows between two of them at any size. One that is not there is black
-    for e in L:
-        a = load_(e); h, w = a.shape[:2]; x, y = e['왼쪽 위(점)']; b = np.zeros((h + over, w + over, 3), np.uint8); b[:h, :w] = a
-        for dx, dy in ((w, 0), (0, h), (w, h)):
-            q = at.get((x + dx, y + dy))
-            if q: c = load_(q)[:over if dy else h, :over if dx else w]; b[dy:dy + c.shape[0], dx:dx + c.shape[1]] = c
-        yield e, b[:h + (over if (x, y + h) in at else 0), :w + (over if (x + w, y) in at else 0)]      # (nothing is carried on where the floor ends)
+def squares(D, src, over=4):                 # the floor told as pictures of any size ('바닥': where each lies, '왼쪽 위(점)', and how large it is, '크기'; nothing else is asked of them, no common grid). Each is a file of its own. It is carried on
+    L = D['바닥']; R = [(*e['왼쪽 위(점)'], *e['크기']) for e in L]; kept = {}      # under what lies to its right and below by a few points, whoever's they are, so that no line shows between two of them at any size. Where there is no picture it is black
+    if len({os.path.basename(e['그림']) for e in L}) < len(L): sys.exit('바닥: 같은 이름의 그림이 두 번 적혀 있습니다')
+
+    def load_(i):
+        if i not in kept:
+            kept[i] = np.array(Image.open(os.path.join(src, L[i]['그림'])).convert('RGB')); h, w = kept[i].shape[:2]
+            if (w, h) != R[i][2:]: sys.exit(f"바닥 {L[i]['그림']}: 적힌 크기 {R[i][2:]}와 그림 크기 {(w, h)}가 다릅니다")
+            if len(kept) > 12: del kept[next(iter(kept))]
+        return kept[i]
+    for i, (x, y, w, h) in enumerate(R):
+        b = np.zeros((h + over, w + over, 3), np.uint8); right = below = 0
+        for k, (u, v, p, q) in enumerate(R):
+            x0, y0, x1, y1 = max(x, u), max(y, v), min(x + w + over, u + p), min(y + h + over, v + q)
+            if k == i or x0 >= x1 or y0 >= y1: continue
+            b[y0 - y:y1 - y, x0 - x:x1 - x] = load_(k)[y0 - v:y1 - v, x0 - u:x1 - u]; right |= x1 > x + w and y0 < y + h; below |= y1 > y + h and x0 < x + w
+        b[:h, :w] = load_(i); yield L[i], b[:h + (over if below else 0), :w + (over if right else 0)]      # (nothing is carried on where the floor ends)
 
 
 def light_at(D, C, K, X, Y):                 # how bright the page makes a point of the floor (X, Y: points of the bundle), fires at rest: the ground tone and every pool of light, as drawLight in rpg/index.html adds them up, never beyond one and a half
@@ -88,6 +97,43 @@ def light_at(D, C, K, X, Y):                 # how bright the page makes a point
     for e in D['화로']:
         r, _, *col, much = e['lt']; q = np.hypot(X / K - e['자리'][0], Y / K / SP - e['자리'][1]) / (r * 1.2); v = np.where(q < 2.3, st((2.3 - q) / 2) / (1 + 2.25 * q * q), 0); f += v[..., None] * np.array(col) / 255 * much
     m = f.max(2, keepdims=True); return np.where(m > 1, f * (1.5 - 0.5 * np.exp((1 - m) * 2)) / np.maximum(m, 1e-6), f)
+
+
+
+
+def heal(fa, fX, fY, Q, K):                  # the floor is black under every thing that was cut out of it. Where one of them is left out, that place gets the floor of a place near by in the same picture: the one whose stones go on best at the edge
+    h, w = fa.shape[:2]; big = Image.new('L', (w, h)); ImageDraw.Draw(big).polygon([(x * K - fX, z * K * SP - fY) for x, z in Q], fill=255); big = np.asarray(big.filter(ImageFilter.MaxFilter(25))) > 0; y, x = np.nonzero(big); y0, y1, x0, x1 = y.min() - 14, y.max() + 15, x.min() - 14, x.max() + 15
+    lum = np.asarray(Image.fromarray(fa[..., :3]).convert('L').filter(ImageFilter.BoxBlur(2)), np.float32); hole = grow(big & (lum < 13), 3)[y0:y1, x0:x1]; all_ = grow(hole, 9); ring = all_ & ~hole & (lum[y0:y1, x0:x1] > 16); a = fa[..., :3].astype(np.float32); here = a[y0:y1, x0:x1]; best = None
+    for dy in range(-160, 241, 3):
+        for dx in range(-320, 321, 3):
+            u, v = y0 + dy, x0 + dx
+            if abs(dx) + abs(dy) < 60 or u < 0 or v < 0 or u + y1 - y0 > h or v + x1 - x0 > w: continue
+            if (lum[u:u + y1 - y0, v:v + x1 - x0][all_] < 16).any(): continue
+            t = a[u:u + y1 - y0, v:v + x1 - x0]; g = here[ring].mean() / t[ring].mean(); e = np.abs(t[ring] * g - here[ring]).mean()
+            if best is None or e < best[0]: best = (e, t * g)
+    if best is None: sys.exit('바닥 메움: 가져올 바닥이 가까이에 없습니다')
+    m = np.asarray(Image.fromarray((grow(hole, 2) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.5)), np.float32)[..., None] / 255; fa[y0:y1, x0:x1, :3] = (here * (1 - m) + best[1] * m).clip(0, 255).round(); fa[y0:y1, x0:x1, 3] = np.maximum(fa[y0:y1, x0:x1, 3], m[..., 0] * np.percentile(fa[y0:y1, x0:x1, 3][ring], 90)); return int(hole.sum())
+
+
+def tidy(p, L):                           # and the pictures behind it end there in small black spots under their foot (what the cut left of it): gone, wherever they are dark and thinner than nine points, all of them taken together
+    X, Y = p['왼쪽 위(점)']; w, h = p['im'].size; m = 24; W_, H_ = w + 2 * m, h + 2 * m; near = [q for q in L if q['X'] < X + w + m and q['X'] + q['im'].width > X - m and q['Y'] < Y + h + m and q['Y'] + q['im'].height > Y - m]; al = Image.new('L', (W_, H_)); n = 0
+    for q in near: t = Image.new('L', (W_, H_)); t.paste(q['im'].getchannel('A'), (q['X'] - X + m, q['Y'] - Y + m)); al = Image.fromarray(np.maximum(np.asarray(al), np.asarray(t)))
+    a = np.asarray(al) > 8; thin = a & ~(np.asarray(Image.fromarray((a * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(9)).filter(ImageFilter.MaxFilter(9))) > 0); at = np.zeros((H_, W_), bool); at[m:-m, m:-m] = np.asarray(p['im'].getchannel('A').filter(ImageFilter.MaxFilter(9))) > 0
+    for q in near:
+        b = np.array(q['im']); i, j = q['X'] - X + m, q['Y'] - Y + m; x0, y0, x1, y1 = max(0, -i), max(0, -j), min(b.shape[1], W_ - i), min(b.shape[0], H_ - j); c = b[y0:y1, x0:x1]; go = (thin & at)[y0 + j:y1 + j, x0 + i:x1 + i] & (c[..., :3].max(2) < 18) & (c[..., 3] > 0)
+        if go.any(): c[..., 3][go] = 0; n += int(go.sum()); q['im'] = Image.fromarray(b)
+    return n
+
+
+def cast(p, fires, K, dark=0.85, soft=4.5):   # the shadow a thing throws on the floor: its own outline (its picture), laid down away from the fire nearest to it (x, z, height), and the dark close about its feet (the lowest fifth of the picture). Half the size it is shown at.
+    k = K / 2; x, z = [sum(v[i] for v in p['q']) / len(p['q']) for i in (0, 1)]; f = min(fires, key=lambda q: math.hypot(q[0] - x, q[1] - z)); d = math.hypot(f[0] - x, f[1] - z); u = ((x - f[0]) / d, (z - f[1]) / d)
+    a = np.asarray(p['im'].getchannel('A'), np.float32) / 255; by = z * K * SP; bx = x * K; R = 5.0; w, h = int(2 * R * k), int(2 * R * k * SP); X0, Y0 = round(x * K - R * K), round(z * K * SP - R * K * SP)
+    gy, gx = np.mgrid[:h, :w]; rx, rz = (X0 + (gx + 0.5) * 2) / K - x, (Y0 + (gy + 0.5) * 2) / K / SP - z; s = rx * u[0] + rz * u[1]; v = (-rx * u[1] + rz * u[0]) * d / np.maximum(d + s, 0.1); up = f[2] * s / np.maximum(d + s, 0.1)
+    i, j = np.round(bx + v * K - p['X']).astype(int), np.round(by - up * K * math.cos(0.5) - p['Y']).astype(int); m = np.where((s > 0) & (i >= 0) & (i < a.shape[1]) & (j >= 0) & (j < a.shape[0]), a[np.clip(j, 0, a.shape[0] - 1), np.clip(i, 0, a.shape[1] - 1)], 0)
+    blur = lambda q, r: np.asarray(Image.fromarray((q * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r)), np.float32) / 255; near, wide = blur(m, 0.04 * k), blur(m, 0.16 * k); t = np.clip(s / soft, 0, 1); m = (near * (1 - t) + wide * t) * np.exp(-np.maximum(s, 0) / soft)
+    e = a.copy(); e[:int(a.shape[0] * 0.8)] = 0; feet = Image.new('L', (w * 2, h * 2)); feet.paste(Image.fromarray((e * 255).astype(np.uint8)), (p['X'] - X0, p['Y'] - Y0 + 2)); feet = np.asarray(feet.resize((w, h), Image.BOX), np.float32) / 255
+    foot = Image.new('L', (w, h)); ImageDraw.Draw(foot).polygon([((q[0] * K - X0) / 2, (q[1] * K * SP - Y0) / 2) for q in p['q']], fill=255); m = np.maximum(m * dark, np.maximum(np.minimum(blur(feet, 0.09 * k) * 1.8, 0.85), blur(np.asarray(foot) / 255.0, 0.2 * k) * 0.62)); m[m < 0.012] = 0
+    o = np.zeros((h, w, 4), np.uint8); o[..., 3] = (m * 255).round(); return o, X0, Y0, None
 
 
 def main():
@@ -108,6 +154,7 @@ def main():
     for p in L:
         if p['q'] and isinstance(p['q'][0][0], list): p['qs'] = p['q']; p['q'] = [v for q in p['qs'] for v in q]      # told as a list of shapes
     if C.get('번호 차례') == 1: L.sort(key=lambda p: p['f'])          # the pieces are numbered in the order they were cut, a wall's strips from left to right: told by depth, the strips of two walls lie between each other
+    if C.get('바닥 메움'): [tidy({**p, 'im': pic(os.path.join('조각', p['그림']))}, L) for p in D['조각'] if p['그림'] in off]
     # ---- buildings handed over as bundles of their own (GROUND.md, 건물 묶음), each set down on whole points of this one
     shades, glows = [], {}
     for bn, H in enumerate(C.get('건물 묶음', [])):
@@ -131,6 +178,8 @@ def main():
         gx = (np.arange(fw0) + walk[0]) / K; gz = (np.arange(fh0) + walk[1]) / K / SP; w = np.zeros(b.shape[:2]); ramp = lambda v, m0, m1: np.clip(np.minimum(v - m0, m1 - v) / soft + 1, 0, 1)
         for x0, z0, x1, z1 in C['그늘 지울 곳']: w = np.maximum(w, ramp(gz, z0, z1)[:, None] * ramp(gx, x0, x1)[None])
         a[j:j + fh0, i:i + fw0, :3] = (b + (q - b) * w[..., None])[..., :3].round(); floor = Image.fromarray(a)
+    if C.get('바닥 메움') and off:
+        a = np.array(floor); [heal(a, fX, fY, q, K) for p in D['조각'] if p['그림'] in off for q in p.get('막는자리') or []]; floor = Image.fromarray(a)
     # ---- a wall cut into strips is one picture again, each strip with its own depth: a fifth of the props. Round a corner another one begins: its feet are told as one straight shape
     runs, used = [], set(); JOIN = set(C.get('벽', [])) | set(C.get('이을 것', []))      # '이을 것': things cut into strips that are no walls
     if C.get('번호 차례') == 2:                # told by depth, and one picture may stand in many places: the strips of a wall are looked for by its name, each the next one to the right
@@ -222,7 +271,7 @@ def main():
     far = min(p['z'] for p in L) - 4
     if tiled:                                # pieces of the ground, each a file of its own ("im"): only those near are held, and they are let go again (GROUND.md)
         for e, a in squares({'바닥': TILES}, src):
-            X, Y = e['왼쪽 위(점)']; n = f"{ID}_{os.path.splitext(os.path.basename(e['그림']))[0].replace('바닥', 'floor')}"; x16, z16 = round((ox + (X + 512) / K) * 16) / 16 - ox, round((oz + Y / K / SP) * 16) / 16 - oz; f = f'q_{n}.webp'
+            X, Y = e['왼쪽 위(점)']; n = f"{ID}_{os.path.splitext(os.path.basename(e['그림']))[0].replace('바닥', 'floor')}"; x16, z16 = round((ox + (X + e['크기'][0] / 2) / K) * 16) / 16 - ox, round((oz + (Y + e['크기'][1] / 2) / K / SP) * 16) / 16 - oz; f = f'q_{n}.webp'
             PR[n] = dict(b=f'{ID}_floor', c='floor', s=[0, 0, 0, a.shape[1], a.shape[0], round(X - x16 * K, 2), round(Y - z16 * K * SP, 2)], t=0, ppm=K, jit=0, dg=ID, im=f, gl=1); Image.fromarray(a).save(os.path.join(W, f), 'WEBP', quality=C.get('화질', 92), method=6); place((n, x16, z16))
     fa = np.array(floor); cut = 0 if tiled else max(C.get('바닥 나눔', 1), math.ceil(fa.shape[1] / 4096))      # a phone takes no picture wider than 4096 points: cut there, two points laid over each other so that no line shows
     for i in range(cut): u = fa.shape[1] * i // cut; place(add('floor' + (f'_{i}' if i else ''), fa[:, u:fa.shape[1] * (i + 1) // cut + (2 if i + 1 < cut else 0)], fX + u, fY, 0, max(far, -100), flat=1, c='floor'))
@@ -230,6 +279,9 @@ def main():
     for i, e in enumerate(D.get('젖은 자리의 비친 빛(더하기)', []) if C.get('젖은 빛') else []):      # what shines back from a wet place, added to the floor ("add"). The page lays its light over everything afterwards, so what it will make of it is taken out here; the flicker of the fire stays in
         a = np.array(pic(e['그림']))[..., :3].astype(float); X, Y = e['왼쪽 위(점)']; v, u = np.mgrid[:a.shape[0], :a.shape[1]]; a = (a * C['젖은 빛'] / light_at(D, C, K, X + u + 0.5, Y + v + 0.5)).clip(0, 255); m = a.max(2); m = np.where(m < 2, 0, m)
         place(add(f'wet_{i}', np.dstack([a / np.maximum(m, 1)[..., None] * 255, m]).clip(0, 255).round().astype(np.uint8), X, Y, *((X / K, Y / K / SP) if tiled else (0, max(far, -100) + 0.5 + i / 8)), flat=1, c='floor', add=1))
+    SH = C.get('그림자', []); miss = set(SH) - {p['n'] for p in L}
+    if miss: sys.exit(f'그림자에 적은 이름이 자료에 없습니다: {sorted(miss)}')
+    if SH: shades += [cast(p, [(*e['자리'], e['높이']) for e in D['화로']], K) for p in L if p['n'] in SH and p['q']]
     for i, (a, X, Y, wh) in enumerate(shades):       # half the size it is shown at
         n, x16, z16 = add(f'shade_{i}', a, X, Y, 0, max(far, -100) + 0.125, flat=1, c='floor'); e = PR[n]; e['ppm'] = K / 2; e['s'][5] = round(e['s'][5] / 2, 2); e['s'][6] = round(e['s'][6] / 2, 2); place((n, x16, z16))
     for i, g in enumerate(gore['조각'] if gore else []): place(add(f'gore_{i}', np.array(pic(g['그림'])), *g['왼쪽 위(점)'], (g['왼쪽 위(점)'][0] + g['크기'][0] / 2) / K, max(far, -100) + 1 + i / 8, flat=1, c='floor', gore=1))
