@@ -12,6 +12,9 @@ test('film: one that is still on its way is waited for once and shortly, and ano
   start(); ev('filmPlay(() => { __n += 100; })'); assert.equal(ev('__n'), 1, 'the second touch');
   start(); ev('FILM.st = 2'); tick(); assert.equal(ev('FILM.st'), 3, 'it came: it plays'); assert.equal(ev('__n'), 0); ev('FILM.end()'); assert.equal(ev('__n'), 1); });
 
+test('film: one that nobody waited for is not fetched any further', () => { const { ev } = page();
+  ev('window.__n = 0; FILM.st = 1; FILM.im = null; FILM.ac = { abort() { __n++; } }; filmDrop()'); assert.equal(ev('__n'), 1); assert.equal(ev('FILM.st'), 4); ev('filmDrop()'); assert.equal(ev('__n'), 1); });
+
 test('film: it plays first, a second touch ends it, and what the touch was for is done exactly once', () => { const { ev } = page();
   ev('window.__n = 0; FILM.st = 2; filmPlay(() => __n++)'); assert.equal(ev('__n'), 0); assert.equal(ev('typeof FILM.end'), 'function');
   ev('window.__e = FILM.end; filmPlay(() => { __n += 100; })'); assert.equal(ev('__n'), 1); ev('__e()'); assert.equal(ev('__n'), 1); assert.equal(ev('FILM.end'), null); });

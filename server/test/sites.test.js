@@ -2,10 +2,11 @@
 // Where monsters live is worked out twice, by the server (wild.js cell) and by the page (index.html sfCell): both must come to the same places, also on a ground with "mo". Who stands there is drawn as one is born
 // (regen.js, and rgDraw of the page): the same classes and the same sums on both sides. The page's own lines are cut out of index.html and run here on the server's ground.
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
-const { Wild, SF } = require('../src/wild'), RG = require('../src/regen'), { GD } = require('../src/econ'), { ground } = require('./ground');
+const { Wild, SF } = require('../src/wild'), RG = require('../src/regen'), { GD } = require('../src/econ'), { rules } = require('../src/region'), { ground } = require('./ground');
 const src = fs.readFileSync(path.join(__dirname, '../../rpg/index.html'), 'utf8').replace(/\r\n/g, '\n');
 const cut = (from, to) => { const i = src.indexOf('\n' + from), j = src.indexOf(to, i + 1); assert.ok(i >= 0 && j > i, from); return src.slice(i + 1, j); };
-const page = T => new Function('T', 'MT', `const wcB = { R: null, G: null, key: '' }, WORLD = T.world, P = { x: 0, z: 0 }, mobs = [], VW = 0, PPM = 1, inOld = (x, z, m) => T.inOld(x, z, m), blocked = (x, z, r) => T.blocked(x, z, r);
+const page = T => { const p = page0(T); rules({ MT: { ...GD.MT }, RGN: p.RGN, DROP: {}, BOSS_AT: null }); return p; };   /* rules: what region.js lays over the page's tables too when a land is open */
+const page0 = T => new Function('T', 'MT', `const wcB = { R: null, G: null, key: '' }, WORLD = T.world, P = { x: 0, z: 0 }, mobs = [], RSE = { L: [], t: 0 }, VW = 0, PPM = 1, inOld = (x, z, m) => T.inOld(x, z, m), blocked = (x, z, r) => T.blocked(x, z, r);
   const wCell = (x, z) => { const c = T.cell(x, z); if (!c) return -1; wcB.R = [T.red(x, z)]; wcB.G = [T.world.zones.indexOf(T.zoneAt(x, z)) + 1]; return 0; };
   ${cut('const SF = {', '\n')}\n${cut('const sfH = ', '\n')}\n${cut('function sfRich', '\n')}\n${cut('const RGN = {', '// a spawn site must')}\n${cut('function sfRoom', '// an aggressive monster')}
   return { SF, RGN, FLOCK, P, mobs, cell: sfCell, lists: rgLists, draw: rgDraw, born: sfBorn, graze: sfGraze };`)(T, GD.MT);

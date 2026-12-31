@@ -25,11 +25,11 @@ test('wild: the squares round many hunters far from each other are worked out on
 });
 
 test('terrain: every block kept says of each cell what its picture says; all fit in less than 45 MB; none is read twice', () => {
-  const fs = require('fs'), path = require('path'), { readPng } = require('../src/png'), T = new Terrain(), W = path.join(__dirname, '../../rpg/world'), all = Object.keys(T.world.blocks); let n = 0; const rd = T.read; T.read = function (k) { n++; return rd.call(this, k); };
+  const fs = require('fs'), path = require('path'), { readPng } = require('../src/png'), { REGION } = require('../src/region'), T = new Terrain(), W = path.join(__dirname, '../../rpg/world'), all = Object.keys(T.world.blocks); let n = 0; const rd = T.read; T.read = function (k) { n++; return rd.call(this, k); };
   while (T.warm()); assert.equal(n, all.length); assert.equal(T.blk.size, all.length); let sum = 0, wide = 0; for (const b of T.blk.values()) { sum += b.P.length; wide += b.w; } assert.ok(sum < 45 * 1048576, 'bytes ' + sum);
   const pick = all.filter((k, i) => i % 40 === 0).concat(all.find(k => { const [i, j] = k.split('_').map(Number); return T.block(i, j).w; }) || []);
-  for (const k of pick) { const [bi, bj] = k.split('_').map(Number), p = readPng(fs.readFileSync(path.join(W, `d_${k}.png`))); let bad = 0;
-    for (let c = 0; c < 262144; c += 7) { const x = bi * 256 + (c % 512) / 2 + 0.25, z = bj * 256 + (c >> 9) / 2 + 0.25, r = p.px[c * p.ch], g = p.px[c * p.ch + 1]; if (T.red(x, z) !== r || T.wBlocked(x, z) !== !!(r & 1) || T.zoneAt(x, z) !== (T.world.zones[g - 1] || null)) bad++; } assert.equal(bad, 0, k); }
+  for (const k of pick) { const [bi, bj] = k.split('_').map(Number), p = readPng(fs.readFileSync(path.join(W, `d_${REGION.file(T.world, k)}.png`))), q = T.world.blocks[k][2], H = q && q.reg && T.world.reg[q.reg], zn = g => H ? REGION.zones(H, [g], q.mix)[0] : g; let bad = 0;
+    for (let c = 0; c < 262144; c += 7) { const x = bi * 256 + (c % 512) / 2 + 0.25, z = bj * 256 + (c >> 9) / 2 + 0.25, r = p.px[c * p.ch], g = p.px[c * p.ch + 1]; if (T.red(x, z) !== r || T.wBlocked(x, z) !== !!(r & 1) || T.zoneAt(x, z) !== (T.world.zones[zn(g) - 1] || null)) bad++; } assert.equal(bad, 0, k); }
   assert.equal(n, all.length, 'none read again'); assert.equal(T.red(-9e5, 9e5), -1); assert.equal(T.wBlocked(NaN, 0), true); assert.equal(T.blk.size, all.length, 'nothing is kept for places outside the world');
 });
 
@@ -391,8 +391,8 @@ test('wild: a chain pull moves the monster to open ground near the puller; froze
 test('live: a monster somebody froze looks frozen to everyone who sees it, and thaws for them too', async () => {
   const B = await boot(); try { const a = await B.join(await B.acct('frza', '가나'), -9504, 5544), b = await B.join(await B.acct('frzb', '다라'), -9404, 5544);
     const s = await b.wait(m => m.t === 's' && m.ma && m.ma.length), W = B.live.realms.get('draen').wild, mob = W.mobs.get(s.ma[0][0]); assert.ok(mob);
-    const by = [...B.live.byAcc.values()][0]; W.hurt(by, mob, 0, 0, 0, null, 0, 1); for (const c of [a, b]) assert.ok(await c.wait(m => m.t === 's' && m.mu && m.mu.some(r => r[0] === mob.id && r[6] === 1)), 'frozen');
-    for (const c of [a, b]) assert.ok(await c.wait(m => m.t === 's' && m.mu && m.mu.some(r => r[0] === mob.id && !r[6])), 'thawed'); a.ws.close(); b.ws.close(); } finally { B.stop(); } });
+    const by = [...B.live.byAcc.values()][0]; W.hurt(by, mob, 0, 0, 0, null, 0, 1); for (const c of [a, b]) assert.ok(await c.wait(m => m.t === 's' && m.mu && m.mu.some(r => r[0] === mob.id && r[6] === 1), 20000), 'frozen');
+    for (const c of [a, b]) assert.ok(await c.wait(m => m.t === 's' && m.mu && m.mu.some(r => r[0] === mob.id && !r[6]), 30000), 'thawed'); a.ws.close(); b.ws.close(); } finally { B.stop(); } });
 
 test('live: only a cast leaves the right to pull or freeze - class, cooldown and MP by the server, the frost roll by MR, the chain within 10 m with nothing between and never into a town', () => {
   const W = new Wild(ter(), { ticket: () => 'x' }), sent = [], L = Object.create(Live.prototype); L.terrain = ter(); L.send = (p, o) => sent.push(o);

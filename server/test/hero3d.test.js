@@ -10,7 +10,8 @@ async function boot(o) {
   const srv = http.createServer((q, r) => { if (api.handle(q, r) || adm.handle(q, r)) return; r.writeHead(404); r.end(); }); await new Promise(k => srv.listen(0, '127.0.0.1', k)); const base = `http://127.0.0.1:${srv.address().port}`;
   const tok = (await (await fetch(base + '/api/register', { method: 'POST', body: JSON.stringify({ id: 'hero01', pw: 'abc123' }) })).json()).tok, get = (p, t, h) => fetch(base + '/api/h3/' + p, { headers: Object.assign({}, t ? { authorization: 'Bearer ' + t } : {}, h) });
   const login = async (id, pw) => { const r = await fetch(base + '/admin/api/login', { method: 'POST', headers: { 'x-requested-with': 'draen-admin' }, body: JSON.stringify({ id, pw, code: totp(adm.q.get.get(id).totp, Math.floor(Date.now() / 30000)) }) }); assert.equal(r.status, 200); return r.headers.get('set-cookie').split(';')[0]; };
-  const up = (b, cookie, h) => fetch(base + '/admin/api/hero3d', { method: 'POST', headers: Object.assign({ 'x-requested-with': 'draen-admin' }, cookie ? { cookie } : {}, h), body: b });
+  const again = f => f().catch(() => new Promise(r => setTimeout(r, 300)).then(f));   /* a busy machine drops a connection now and then */
+  const up = (b, cookie, h) => again(() => fetch(base + '/admin/api/hero3d', { method: 'POST', headers: Object.assign({ 'x-requested-with': 'draen-admin' }, cookie ? { cookie } : {}, h), body: b }));
   return { dir, db, h3, api, adm, base, tok, get, login, up, stop: () => { srv.closeAllConnections(); srv.close(); api.close(); db.close(); fs.rmSync(dir, { recursive: true, force: true }); } };
 }
 

@@ -1,0 +1,10 @@
+'use strict';
+// A land opened lately is told of once on a device: never of a land the world does not have, never to whoever is too weak for it
+const test = require('node:test'), assert = require('node:assert');
+const { page } = require('./page');
+function P(zones, lv, kept) { const p = page({ search: '?x=1' }), T = []; p.X.setTimeout = f => { T.push(f); return 1; }; if (kept) p.X.localStorage.setItem('draen-news', kept);
+  p.ev(`WORLD = { zones: ${JSON.stringify(zones)} }; S.lv = ${lv}; LOG.length = 0; 0`); return { ...p, tell: () => { p.ev('newsTell(); 0'); for (const f of T.splice(0)) f(); return p.ev('LOG.length'); } }; }
+const Z = [{ n: '하르벤 마을' }, { n: '하르벤 폐허 묘지' }];
+test('told once, then not again', () => { const a = P(Z, 20); assert.equal(a.tell(), 2); assert.equal(a.tell(), 2); assert.equal(a.X.localStorage.getItem('draen-news'), 'crypt5'); assert.equal(P(Z, 20, 'crypt5').tell(), 0); });
+test('not told while the land is closed, nor to a beginner, who hears of it when he has grown', () => { assert.equal(P(Z.slice(0, 1), 20).tell(), 0); const b = P(Z, 5); assert.equal(b.tell(), 0); assert.equal(b.X.localStorage.getItem('draen-news'), null); b.ev('S.lv = 15; 0'); assert.equal(b.tell(), 2); });
+test('it speaks only of the floors that are open', () => { assert.doesNotMatch(page().ev("NEWS.t.join(' ')"), /[45]층/); });

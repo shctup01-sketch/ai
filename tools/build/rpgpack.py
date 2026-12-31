@@ -34,7 +34,7 @@ except Exception as e: print('::warning::comments stay in: %s' % e)
 
 W = os.path.join(ROOT, 'world'); WATERS = sorted(f for f in os.listdir(W) if re.match(r'w[ts]_-?\d+_-?\d+_.*\.webp$', f))
 for f in sorted(os.listdir(W)):
-    m = re.fullmatch(r'd_(-?\d+_-?\d+)\.png', f)
+    m = re.fullmatch(r'd_((?:[a-z]\w*?_)?-?\d+_-?\d+)\.png', f)
     if not m: continue
     k = m.group(1); fs = ['world/g_%s.webp' % k, 'world/x_%s.webp' % k, 'world/t_%s.webp' % k, 'world/d_%s.png' % k, 'world/o_%s.bin' % k, 'world/h_%s.webp' % k] + ['world/' + w for w in WATERS if w[3:].startswith(k + '_')]
     groups['world/b_%s.pak' % k] = [x for x in fs if os.path.exists(os.path.join(ROOT, x))]
@@ -50,14 +50,22 @@ def pgs(p):
     for n in p.get('an') or []:
         if n in P['props']: s.add(P['props'][n]['s'][0])
     return s
+# a region that world.json opens ("add"): its blocks count the names of its own file (region.js), which are on its own pages
+REG = {}
+WJ = os.path.join(W, 'world.json')
+for key, on in (json.load(open(WJ, encoding='utf-8')).get('add') or {} if os.path.exists(WJ) else {}).items():
+    if not on: continue
+    R = json.load(open(os.path.join(W, key + '.json'), encoding='utf-8')); P['props'].update(R['props']); L = [P['props'].get(n) for n in R['names']]
+    for k, b in R['blocks'].items(): REG[(b[2] or {}).get('n') or k] = L
 use = collections.defaultdict(set)
 for f in sorted(os.listdir(W)):
-    m = re.fullmatch(r'o_(-?\d+_-?\d+)\.bin', f)
+    m = re.fullmatch(r'o_((?:[a-z]\w*?_)?-?\d+_-?\d+)\.bin', f)
     if not m: continue
     b = open(os.path.join(W, f), 'rb').read(); a = memoryview(b).cast('h') if len(b) % 2 == 0 else []
+    L = REG.get(m.group(1), WPS)
     for k in range(0, len(a) - 2, 3):
-        if 0 <= a[k] < len(WPS):
-            for pg in pgs(WPS[a[k]]): use[pg].add(m.group(1))
+        if 0 <= a[k] < len(L) and L[a[k]]:
+            for pg in pgs(L[a[k]]): use[pg].add(m.group(1))
 
 # a hero's sheets (and the n-variant set), each worn item's too: a movement each, so that in a crowd everybody's standing sheet can come before anybody's walk.
 # the attack-motion variants (2st, n2th, w_<it>_2tw ...) stay loose: only the motion of the weapon in hand is ever fetched

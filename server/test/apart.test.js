@@ -15,8 +15,8 @@ test('a place kept in the town that went means the first town, once; everywhere 
   const T = world(), F = page()(T.world, {}, C); for (const [x, z, was] of [[0, 0, true], [100, 100, true], [-100, 100, true], [200, 200, false], [500, -300, false], [9000, 8000, false]]) {
     assert.equal(T.inWas(x, z), was, [x, z].join()); assert.equal(F.inWas(x, z), was); assert.equal(T.keeps(0, x, z), !was); assert.equal(T.keeps(1, x, z), true); assert.equal(T.keeps(7, x, z), false); }
   const K = new Terrain(root()); assert.equal(K.keeps(0, 0, 0), true, 'a world with nothing gone'); K.world = { ...K.world, mapv: 2 }; assert.equal(K.keeps(1, 500, 500), false, 'another world altogether');
-  const cond = /isFinite\(S\.pz\) && (\(\(S\.pm.*?\)) \/\* a place/.exec(src); assert.ok(cond); const f = new Function('S', 'WORLD', 'inWas', 'return !!(' + cond[1].trim() + ')');
-  for (const pm of [undefined, 1, 7]) for (const [px, pz] of [[0, 0], [500, 500]]) assert.equal(f({ pm, px, pz }, T.world, F.inWas), T.keeps(pm | 0, px, pz), [pm, px, pz].join());
+  const cond = /isFinite\(S\.pz\) && (\(\(S\.pm.*?\)) \/\* a place/.exec(src); assert.ok(cond); const f = new Function('S', 'WORLD', 'inWas', 'WB', 'inOld', 'return !!(' + cond[1].trim() + ')');
+  for (const pm of [undefined, 1, 7]) for (const [px, pz] of [[0, 0], [500, 500]]) { assert.equal(f({ pm, px, pz }, T.world, F.inWas, 256, () => true), T.keeps(pm | 0, px, pz), [pm, px, pz].join()); assert.equal(f({ pm, px, pz }, { ...T.world, blocks: {} }, F.inWas, 256, () => false), false, 'no ground there now'); }
 });
 
 test('remembered places: one from before leads to the first town, one remembered since stays where it is', () => {
