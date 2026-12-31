@@ -201,7 +201,7 @@ class Live {
     if (m.t === 'det') { p.det = this.detOf(this.db.char(p.cid), m.v); return; }
     if (m.t === 'ap') { const a = cleanAp(m, p.ap.lk); if (a.mo !== (p.morS || '')) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* a new shape: look at what the server saved, never at what the client says */
       if (a.su) { const was = a.su; if (suOk(p, a.su) !== a.su && now - (p.suT || 0) >= 2) { p.suT = now; const row = this.db.char(p.cid); if (row) this.capSet(p, row); } a.su = suOk(p, was); if (!a.su) delete a.su; }   /* one just learned, or a level just gained: look again at what is saved, at most every 2 s */
-      a.mo = p.morS || ''; a.pk = p.pk | 0; if (p.px) a.px = 1; if (p.af) a.af = p.af; p.ap = a; p.av++; return; }
+      a.mo = p.morS || ''; a.pk = p.pk | 0; if (p.lw) a.lw = p.lw; if (p.px) a.px = 1; if (p.af) a.af = p.af; p.ap = a; p.av++; return; }
     if (m.t === 'vw') { const x = num(m.x, 1e6), z = num(m.z, 1e6); if (x != null && z != null) { p.vwx = Math.max(3000, x); p.vwz = Math.max(3000, z); } if (m.s !== undefined) p.sx = halfOf(num(m.s, 1e6)); return; }   /* cm, half extents; s: half of the screen alone */
     if (m.t === 'chat') return this.chat(p, m, now);
     if (m.t === 'h') return this.hits(p, m, now);
@@ -376,10 +376,10 @@ class Live {
   down(p, now, D) { now = now || Date.now() / 1000; p.hold = null; D = p.du ? null : D === undefined ? this.duel.falls(p, now) : D; if (!p.down && !p.dead && !D) this.fell(p, now); p.sawDead = p.dead ? 1 : 0; p.down = 1; p.dead = true; p.hpE = 0; if (D) this.duel.lie(p, D, now); this.send(p, { t: 'hp', v: 0 }); }
 
   // ---- player against player and 성향 (the rules and the numbers: pvp.js)
-  // the name the others see (ap.pk: 0 평범, 1 보라, 2 카오틱) and the player's own 성향, told whenever either changes
-  alSet(p, al, now) { if (!this.pur) return; now = now || Date.now() / 1000; const pu = this.pur.get(p.cid) || 0; if (pu && pu <= now) this.pur.delete(p.cid); const st = PVP.status(al, pu, now);
-    if (st === p.pk && al === p.al && p.alTold) return; p.al = al; p.pk = st; p.alTold = 1; if (p.ap && (p.ap.pk | 0) !== st) { p.ap.pk = st; p.av++; }
-    this.send(p, { t: 'al', v: al, pk: st, pu: st === 1 ? Math.ceil(pu - now) : 0, on: this.pvp.on ? 1 : 0, ml: this.pvp.minLv }); }
+  // the name the others see (ap.pk: 0 평범, 1 보라, 2 카오틱; ap.lw: its colour, PVP.step, told to them only when the step changes) and the player's own 성향, told whenever either changes
+  alSet(p, al, now) { if (!this.pur) return; now = now || Date.now() / 1000; const pu = this.pur.get(p.cid) || 0; if (pu && pu <= now) this.pur.delete(p.cid); const st = PVP.status(al, pu, now), lw = PVP.step(al, pu, now);
+    if (st === p.pk && lw === p.lw && al === p.al && p.alTold) return; p.al = al; p.pk = st; p.lw = lw; p.alTold = 1; if (p.ap && ((p.ap.pk | 0) !== st || (p.ap.lw | 0) !== lw)) { p.ap.pk = st; p.ap.lw = lw; p.av++; }
+    this.send(p, { t: 'al', v: al, pk: st, lw, pu: st === 1 ? Math.ceil(pu - now) : 0, on: this.pvp.on ? 1 : 0, ml: this.pvp.minLv }); }
   alSave(p, f) { const row = this.db.char(p.cid); if (!row) return null; let d; try { d = JSON.parse(row.data); } catch (e) { return null; } if (!d || typeof d !== 'object') return null; d._sv = d._sv || {}; const out = f(d); this.db.saveChar(row.acc, row.cid, d); return out; }
   // why this one may not strike that one (null: may). Towns and safe ground by the server's own map; the first levels; one guild; the fallen. Two on a town's duelling ground (duel.js): any level and one guild, but still not one party
   pvpNo(p, q, now) { const S = this.pvp, D = p.realm.wild && q && q.id && q !== p && q.realm === p.realm ? this.duel.both(p, q) : null;   /* asked first: a duelling ground is open even with PVP 0 */ if (!S.on && !D || !p.realm.wild) return 'off'; if (!q || q === p || !q.id || q.realm !== p.realm) return 'none'; if (p.dead || p.down || q.dead || q.down || q.hpE == null) return 'down';

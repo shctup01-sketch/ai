@@ -21,7 +21,7 @@ const kept = (W, p, was) => { assert.deepEqual(W.data(p), was, p.nm + ': the sav
 test('inside, any two may strike each other: any level, one guild; no name turns purple', () => {
   const W = world(), a = W.add('가', 1, IN), b = W.add('나', 60, IN2), c = W.add('다', 5, [-35, -33]); W.live.gidOf = () => 7;
   assert.equal(W.hit(a, b), undefined); assert.equal(b.hpE, 460); assert.equal(last(b, 'ph').v, 40); W.hit(b, a); assert.equal(a.hpE, 460); W.hit(c, b); W.hit(b, c); assert.equal(b.hpE, 420); assert.equal(c.hpE, 460, 'three at once');
-  for (const p of [a, b, c]) { assert.equal(p.pk | 0, 0); } assert.equal(W.live.fights.M.size, 0, 'nothing is remembered'); assert.equal(W.live.pur.size, 0);
+  for (const p of [a, b, c]) { assert.equal(p.pk | 0, 0); assert.equal(p.ap.lw | 0, 0); } assert.equal(W.live.fights.M.size, 0, 'nothing is remembered'); assert.equal(W.live.pur.size, 0);
 });
 
 test('one of a party is never struck', () => {

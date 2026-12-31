@@ -54,6 +54,18 @@ test('players see each other, moves, leaves; far and other-realm players are hid
   } finally { B.stop(); }
 });
 
+test('the colour of a name: two see each other in the same one, and hear of it again only when it changes', async () => {
+  const B = await boot();
+  try {
+    const A = await B.acct('aaaa', 'draen', '가나'), C = await B.acct('bbbb', 'draen', '다라'), mk = (k, al) => { const r = B.db.char(k.cid), d = JSON.parse(r.data); d._sv = Object.assign(d._sv || {}, { al }); B.db.saveChar(r.acc, r.cid, d); }; mk(A, 15000); mk(C, -30000);
+    const a = await B.join(A, 0, 0), c = await B.join(C, 300, 0), see = (w, id) => w.wait(m => m.t === 's' && m.a && m.a.some(r => r[0] === id)).then(m => m && m.a.find(r => r[0] === id)[2]);
+    assert.equal((await see(a, c.id)).lw, -3); assert.equal((await see(c, a.id)).lw, 2); assert.equal((await a.wait(m => m.t === 'al')).lw, 2); assert.equal((await c.wait(m => m.t === 'al')).lw, -3);
+    const pa = [...B.live.all].find(p => p.id === a.id); B.live.alSet(pa, 15500); assert.ok(await a.wait(m => m.t === 'al' && m.v === 15500)); assert.equal(await c.wait(m => m.t === 's' && JSON.stringify(m).includes('"lw"'), 700), null, 'the number alone goes to nobody else');
+    B.live.alSet(pa, 32767); assert.ok(await c.wait(m => m.t === 's' && JSON.stringify(m).includes('"lw":3')));
+    a.ws.close(); c.ws.close();
+  } finally { B.stop(); }
+});
+
 test('a client that says how far it shows hears of movement beyond that at a quarter of the pace, and always of where it ended', async () => {
   const B = await boot(); clearInterval(B.live.tickT);
   try {
