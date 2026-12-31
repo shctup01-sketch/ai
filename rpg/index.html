@@ -5780,12 +5780,12 @@ function spImg(s, cut) { let t = s.tx; if (t && !t.dead) { t.u = clock; SOX = SO
   if (!s.nb) { const k = s.tk || (s.tk = s[0] + '_' + s[1] + '_' + s[2]); t = TXM.get(k); if (t) { s.tx = t; t.u = clock; SOX = SOY = 0; return t.im; }
     if (cut && txN > 0) { const pg = pageImg(s[0]); if (!pg) return null; if (s[3] * s[4] > 1.6e6) s.nb = 1; else { txN--; t = { im: snap(s[3], s[4], x => x.drawImage(pg, s[1], s[2], s[3], s[4], 0, 0, s[3], s[4])), u: clock, dead: 0 }; TXM.set(k, t); s.tx = t; SOX = SOY = 0; return t.im; } } }
   SOX = s[1]; SOY = s[2]; return pageImg(s[0]); }
-const PGA = [];
+const PGA = []; let PGAN = 0;   /* goes up when one more page can be looked at: whoever was judged without it is judged again */
 // how solid a sheet of pictures is, at a quarter of its size: { w, d }
 /* made beside the game from the packed file: unpacked in the middle of a frame, a page held up the first moment in a new place (0.2 s each on a slow phone). Until it is there nothing counts as being in front */
 function pgA(n) { let A = PGA[n]; if (A) { A.u = clock; return A.d ? A : null; } const pg = pageImg(n), im = PG[n]; if (!pg) return null; const w = pg.naturalWidth >> 2, h = pg.naturalHeight >> 2; A = PGA[n] = { w, d: null, u: clock };
-  const read = q => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(q, 0, 0, w, h); A.d = x.getImageData(0, 0, w, h).data; };
-  if (!im || !im.blob || !window.createImageBitmap) { read(pg); return A; } createImageBitmap(im.blob, { resizeWidth: w, resizeHeight: h, resizeQuality: 'low' }).then(q => { read(q); q.close(); }, () => { if (PGA[n] === A) read(pg.width ? pg : im); }); return null; }
+  const read = q => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(q, 0, 0, w, h); A.d = x.getImageData(0, 0, w, h).data; PGAN++; };
+  if (!im || !im.blob || !window.createImageBitmap) { read(pg); return A; } createImageBitmap(im.blob, { resizeWidth: w, resizeHeight: h, resizeQuality: 'low' }).then(q => { read(q); q.close(); }, () => { if (PGA[n] !== A) return; try { read(pg.width ? pg : im); } catch (e) { PGA[n] = null; } }); return null; }
 // is the point (x, y) of the world picture under one of these pieces?
 function under1(O, x, y) { for (let i = 0; i < O.length; i++) { const it = O[i]; if (x < it.x0 || x > it.x1 || y < it.y0 || y > it.y1) continue; const s = anS(it), A = pgA(s[0]); if (!A) continue; const u = (x - s[5]) * s[7], v = (y - s[6]) * s[7]; if (u < (it.r ? it.r[0] : 0) || u >= (it.r ? it.r[1] : s[3]) || v < 0 || v >= s[4]) continue; if (A.d[(((s[2] + v) >> 2) * A.w + ((s[1] + u) >> 2)) * 4 + 3] > 128) return true; } return false; }
 function occl(it, hx0, hx1, hy0, hy1, need = 3) { hx0 = +hx0; hx1 = +hx1; hy0 = +hy0; hy1 = +hy1;   /* told to be numbers: otherwise every step of the loops below leaves a number object behind (180 KB a frame in the village) */ const s = it.s, A = pgA(s[0]); if (!A) return false;
@@ -6020,8 +6020,8 @@ function mobSil(m, O) { const b = m.bl; if (!b || !b[0] || !b[0].width) return; 
       sil.pts = P; x.putImageData(D, 0, 0); } catch (e) { return; }
     MSILC.set(key, sil); MSILB += sw * sh * 4; for (const [k, o] of MSILC) { if (MSILB <= 24e6 || o === sil) break; MSILC.delete(k); MSILB -= o.width * o.height * 4; } }
   /* the masked shape is kept per monster and made again only when its frame, its place or what stands in front of it changes: a monster at rest behind a tree costs one picture a frame */
-  const pw = Math.ceil(dw * K) + 2, ph = Math.ceil(dh * K) + 2; let c = m.sl; const same = c && c.sil === sil && c.dx === dx && c.dy === dy && c.k === K && c.O.length === O.length && c.O.every((o, i) => o === O[i]) && !O.some(o => o.an);
-  if (!same) { if (!c) c = m.sl = { cv: document.createElement('canvas') }; c.sil = sil; c.dx = dx; c.dy = dy; c.k = K; c.O = O;
+  const pw = Math.ceil(dw * K) + 2, ph = Math.ceil(dh * K) + 2; let c = m.sl; const same = c && c.sil === sil && c.pn === PGAN && c.dx === dx && c.dy === dy && c.k === K && c.O.length === O.length && c.O.every((o, i) => o === O[i]) && !O.some(o => o.an);
+  if (!same) { if (!c) c = m.sl = { cv: document.createElement('canvas') }; c.sil = sil; c.pn = PGAN; c.dx = dx; c.dy = dy; c.k = K; c.O = O;
     const Q = sil.pts; let hid = 0; for (let i = 0; i < Q.length; i += 2) if (under1(O, dx + Q[i] * dw / sw, dy + Q[i + 1] * dh / sh)) hid++; const on = hid * 2 > Q.length * (c.on ? 0.4 : 0.5); if (!on) c.al = 0; c.on = on; if (!on) return;   /* once shown it stays till less than two fifths are hidden, or it would blink at every step */
     const a = c.cv; if (a.width !== pw || a.height !== ph) { a.width = pw; a.height = ph; }
     /* what stands in front is laid down first, then the shape only where that is (it used to take a second canvas and a copy of it) */
