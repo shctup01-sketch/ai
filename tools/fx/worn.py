@@ -20,7 +20,9 @@ def noise(h, w, cells, seed):   # value noise, 0..1, several sizes laid over one
 def smooth(x, a, b): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 RAMP = np.array([[0.00, 14, 7, 6], [0.14, 58, 12, 5], [0.30, 134, 27, 6], [0.48, 208, 66, 10], [0.66, 244, 122, 24], [0.82, 254, 184, 74], [1.00, 255, 236, 178]], np.float32)
 def ramp(h): return np.stack([np.interp(h, RAMP[:, 0], RAMP[:, i]) for i in (1, 2, 3)], -1) / 255
-def tile(h, w, cy, cx, seed):   # smooth noise that closes on itself both ways
+def tile(h, w, cy, cx, seed):   # smooth noise that closes on itself both ways; three lattices of unlike pitch over one another, or the folds would run in straight courses like bricks
+    return np.clip((lattice(h, w, cy, cx, seed) + lattice(h, w, cy * 0.77, cx * 1.31, seed + 50) + lattice(h, w, cy * 1.29, cx * 0.79, seed + 90) - 1.5) * 0.62 + 0.5, 0, 1)
+def lattice(h, w, cy, cx, seed):
     R = np.random.default_rng(seed); ny, nx = max(2, round(h / cy)), max(2, round(w / cx)); g = R.random((ny, nx)).astype(np.float32); y = np.arange(h) / h * ny; x = np.arange(w) / w * nx
     y0 = y.astype(int); x0 = x.astype(int); fy = (y - y0); fx = (x - x0); fy = (fy * fy * (3 - 2 * fy))[:, None]; fx = (fx * fx * (3 - 2 * fx))[None]; q = lambda j, i: g[np.ix_((y0 + j) % ny, (x0 + i) % nx)]
     return (q(0, 0) * (1 - fx) + q(0, 1) * fx) * (1 - fy) + (q(1, 0) * (1 - fx) + q(1, 1) * fx) * fy
@@ -38,8 +40,10 @@ def fire(a, frames, seed, loop, way='up', hot=1.0, tall=0.4, calm=0):   # loop: 
         ridge = (1 - np.abs(n2 * 2 - 1)) ** 1.35; r3 = (1 - np.abs(n3 * 2 - 1)) ** 1.5; fold = 0.52 * ridge + 0.24 * n1 + 0.24 * r3   # bright strands with dark between them
         ht = 1 - yy / h if up else xx / w * 0; deep = 0.55 * b1 + 0.45 * b2
         t = (deep * 1.18 - 0.10) * (1 - tall * ht) * hot + (fold - 0.52) * 1.45 * min(1, (i + 1) / calm if calm else 1) * (1 - 0.35 * deep) + (m - b1) * 1.2; t = np.clip(t, 0, 1)
-        smoke = 1 - smooth(L, 0.10, 0.30); f[..., :3] = ramp(t) * (1 - smoke[..., None]) + rgb * 0.75 * smoke[..., None]
-        f[..., 3] = al * (1 - fl + fl * smooth(t, 0.05, 0.34))
+        # where the flame opens one sees the smoke that hangs round it, not a hole in the smoke with a pale rim
+        w0 = 1 - fl; ws = blur(w0, 9 * s) + 0.02; sa = np.where(w0 > 0.98, al, blur(al * w0, 9 * s) / ws); sc = np.clip(np.stack([blur(rgb[..., c] * al * w0, 9 * s) for c in range(3)], -1) / np.maximum(blur(al * w0, 9 * s), 0.004)[..., None], 0, 0.22)
+        fa = al * fl * smooth(t, 0.05, 0.34); out = fa + sa * (1 - fa)
+        f[..., :3] = (ramp(t) * fa[..., None] + np.where((w0 > 0.98)[..., None], np.minimum(rgb, 0.25), sc) * 0.75 * (sa * (1 - fa))[..., None]) / np.maximum(out, 0.004)[..., None]; f[..., 3] = out
     return a
 def grid(x0, y0, w, h, nx, ny): return [(x0 + i * w, y0 + j * h, w, h) for j in range(ny) for i in range(nx)]
 def lines(f, seed, wear):   # a drawn mark: worn, broken, swollen here and there, the thin lines nearly gone in places
