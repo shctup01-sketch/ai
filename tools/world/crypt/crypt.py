@@ -274,6 +274,7 @@ def monsters(C, D):
             if T['name'] != n: e['n0'] = T['name']
         e.update(q.get('고침', {}))                                                              # its own numbers in place of the middle ones
         mt[k] = e
+    U = C['층']['우두머리방']; mt[U['열쇠']] = dict(U['속성'])                                    # elt: 0 none, 1 fire, 2 water, 3 wind, 4 earth. sil: 1 - silver hurts it more. All its other numbers are the game's own
     return mt, table, {q['열쇠']: q['드랍'] for q in C['몬스터'].values() if '드랍' in q}, G
 
 
