@@ -355,7 +355,7 @@ body.pc .qs .ar { width: 19px; height: 19px; } .qs.as .ar, body.pc .qs.as .ar { 
 .cbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
 .doll { position: relative; min-height: 0; background: radial-gradient(ellipse at 50% 45%, rgba(90,70,40,.25), transparent 70%); }
 .slot { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; padding: 0; border: 1px solid #000; background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); display: grid; place-items: center; }
-.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=417) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
+.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=418) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
 .slot svg, .cell svg { width: 30px; height: 30px; } .slot img.ico, .cell img.ico { width: min(42px, 100%); height: min(42px, 100%); object-fit: contain; pointer-events: none; } .dlg .item img.ico { width: 40px; height: 40px; flex: none; } .slot.sel, .cell.sel { box-shadow: inset 0 0 0 2px #f0c870, 0 0 8px rgba(240,200,112,.45); }
 .cell .pxl { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 3px; background: rgba(0,0,0,.75); border-radius: 2px; overflow: hidden; pointer-events: none; } .cell .pxl u { display: block; height: 100%; background: #8ff0d2; } .cell .pxt { position: absolute; right: 2px; bottom: 6px; font: 700 9px/1 var(--nf); color: #d8fff2; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; pointer-events: none; } .cell .mid u { background: #f2c14e; } .cell .pxt.mid { color: #ffd98a; } .cell .low u { background: #ff5a3c; } .cell .pxt.low { color: #ff9a86; animation: pxlow 1s ease-in-out infinite; } @keyframes pxlow { 50% { opacity: .45; } }
 .bufs i.bi.px { box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(143,240,210,.75); } .bufs i.bi.px.low { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ff5a3c; animation: pxlow 1s ease-in-out infinite; }
@@ -1192,7 +1192,7 @@ var DGC = { s: 0, f: [], see: null, put: function (on) { document.documentElemen
   then: function (f) { if (DGC.s === 1) f(); else if (!DGC.s) DGC.f.push(f); }, ok: function () { DGC.s = 1; DGC.f.splice(0).forEach(function (f) { f(); }); },
   no: function (e, n) { var u = e.href; e.remove(); if (!n) DGC.put(false); if (n > 6) { DGC.s = -1; DGC.f = []; return; }
     setTimeout(function () { var k = document.createElement('link'); k.rel = 'stylesheet'; k.onload = DGC.ok; k.onerror = function () { DGC.no(k, n + 1); }; k.href = u; document.head.appendChild(k); }, Math.min(6000, 500 * Math.pow(2, n))); } };
-if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=417" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
+if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=418" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
 </head>
 <body>
 <canvas id="game"></canvas><canvas id="cloud"></canvas><canvas id="night"></canvas><div id="vig"></div>
@@ -1330,8 +1330,8 @@ if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=417"></script>
-<script src="element.js?v=417"></script>
+<script src="audio.js?v=418"></script>
+<script src="element.js?v=418"></script>
 <script>
 (() => {
 'use strict';
@@ -1340,7 +1340,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 417;
+const CELL = 80, AX = 40, AY = 60, V = 418;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1450,7 +1450,7 @@ const ACC = { key: 'draen-acc-v1' + (ONL ? ONL.sfx : ''), sk: 'draen-sess' + (ON
 // online: talking to the account server. The token sits in sessionStorage (this tab) or, with auto-login, localStorage.
 // Every character save is written here first, marked unsent, and sent within a few seconds (at once when the page is hidden);
 // a save still unsent when the account next loads (closed tab, no network) wins over the server's copy and is sent then.
-if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL.sfx, tm: 0, lostT: 0,
+if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL.sfx, tm: 0, lostT: 0, pf: 0,
   tok() { try { return sessionStorage.getItem(ONL.tk) || localStorage.getItem(ONL.tk) || ''; } catch (e) { return ''; } },
   setTok(t, keep) { try { sessionStorage.removeItem(ONL.tk); localStorage.removeItem(ONL.tk); if (t) (keep ? localStorage : sessionStorage).setItem(ONL.tk, t); } catch (e) {} },
   dirty() { try { return JSON.parse(localStorage.getItem(ONL.dk) || '{}') || {}; } catch (e) { return {}; } },
@@ -1480,10 +1480,12 @@ if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL
   up: -1e9, upC: '', later(cid, ms) { ONL.tm = setTimeout(() => { ONL.tm = 0; const w = ONL.upC === cid ? 4000 - (performance.now() - ONL.up) : 0; if (w > 20) ONL.later(cid, w); else ONL.push(cid); }, ms); },
   mark(cid) { ONL.setDirty(cid, Date.now() + Math.random()); if (!ONL.tm) ONL.later(cid, 4000); },
   // send one character's save; keep: the page is going away (a keepalive request, which browsers cap at 64 KB)
-  async push(cid, keep) { let raw = null; try { raw = localStorage.getItem(ACC.ck(cid)); } catch (e) {} const v = ONL.dirty()[cid]; if (!raw || !v || !ONL.tok()) return;
+  // It waits while an operation is on its way (that carries the whole save anyway) or an earlier save is: two on the road at once may arrive the other way round, and the older one is then taken for news.
+  // The page going away cannot wait; what comes of that is sorted out in svBase and svPut
+  async push(cid, keep) { let raw = null; const own = S.cid === cid; if (own && !keep && (SV.n || ONL.pf)) { if (!ONL.tm) ONL.later(cid, 500); return; } if (own) saveFlush(); try { raw = localStorage.getItem(ACC.ck(cid)); } catch (e) {} const v = ONL.dirty()[cid]; if (!raw || !v || !ONL.tok()) return;
     if (keep && raw.length > 60000) return;
     if (keep) { clearTimeout(ONL.tm); ONL.tm = 0; }
-    const own = S.cid === cid, sd = own ? { sid: ONL.sid, from: ONL.from } : { sid: ONL.sidOf(raw) }, r = await ONL.call('PUT', '/char/' + cid, JSON.stringify(sd).slice(0, -1) + ',"data":' + raw + '}', keep);
+    const sd = own ? { sid: ONL.sid, from: ONL.from } : { sid: ONL.sidOf(raw) }; if (own) svSent(raw); if (!keep) ONL.pf = 1; let r; try { r = await ONL.call('PUT', '/char/' + cid, JSON.stringify(sd).slice(0, -1) + ',"data":' + raw + '}', keep); } finally { if (!keep) ONL.pf = 0; }
     if (r.s === 409) { if (own) return svElse(); return ONL.setDirty(cid, 0); }
     if (r.s === 200) { if (own) ONL.mine(); if (ONL.dirty()[cid] === v) ONL.setDirty(cid, 0); ONL.lostT = 0; if (r.j && r.j.g && typeof svPut === 'function') svPut(cid, r.j.g, raw); }
     else if (r.s === 404) ONL.setDirty(cid, 0);
@@ -3626,19 +3628,19 @@ const expMul = lv => { const d = S.lv - lv; return d >= 5 ? Math.max(0.1, 1 - 0.
 //   the shop, enchanting, crafting, bag and cash purchases go to /api/op with the save so far; the answer carries the stored
 //   values (lv, exp, 루엔, bag, equipment, skills ...) and the client takes them over. Offline nothing here runs.
 const SVK = ['lv', 'exp', 'gold', 'gem', 'pot', 'scrW', 'scrA', 'bp', 'bag', 'eq', 'skl', 'bss', 'bx', 'cbl', 'cb', 'cbw', 'cdf', 'ttl', 'pets', 'kills', 'job', 'tpm'];
-const SV = { q: Promise.resolve(), n: 0, kq: [], kr: [], kT: 0 };
+const SV = { q: Promise.resolve(), n: 0, kq: [], kr: [], kT: 0, b: [] };
 const SVERR = { tp_far: '순간이동사 가까이에서 다시 골라 주세요',  shop_shut: '시험 기간에는 캐시 상점을 열지 않습니다', compass: '그 던전의 마법나침반이 있어야 합니다', tm_full: '자리를 더 기억할 수 없습니다', tm_bad: '그 자리로는 갈 수 없습니다', get no_mark() { return IT.tp_mark.n + '이(가) 없습니다'; }, no_book: '「변신의 서」를 가진 캐릭터만 쓸 수 있습니다', bad_form: '변신할 수 없는 모습입니다', low_level: '레벨이 부족합니다', gold: '루엔이 부족합니다', full: '가방이 가득 찼습니다', cash: '캐시가 부족합니다', limit: '더 살 수 없는 상품입니다', not_sold: '상점에서 팔지 않는 물건입니다', no_scroll: '강화 주문서가 없습니다', mats: '재료가 부족합니다', recipe: '제작에 드는 것이 바뀌었습니다. 다시 보고 눌러 주세요', max: '가방을 더 늘릴 수 없습니다', net: '서버에 연결할 수 없습니다. 잠시 뒤 다시 해 주세요', auth: '로그인이 만료되었습니다. 다시 로그인해 주세요', del_wait: '삭제를 기다리는 캐릭터입니다' };
 const svErr = r => { if (!SVERR[r.err]) console.warn('server: ' + r.err); toast(SVERR[r.err] || '지금은 할 수 없습니다. 잠시 뒤 다시 해 주세요.'); };
 function svOp(op, a, rq) { if (!ONL || !S.cid || ONL.gone) return Promise.resolve({ err: 'net' }); if (op !== 'pick') PKB = null;   /* what is asked for after this goes after it */ SV.n++; const cid = S.cid;
   /* Each request has a mark (rq). When the line drops, the server may have done it and only the answer was lost: it is asked again with the same mark, and the server does nothing twice.
      Still no answer: it is remembered (SV.lost), and the next press first asks whether that one was done */
-  const own = /^(kill|pick)$|ls$/.test(op), bad = r => r.s === 0 || r.s > 501 && r.s < 505 || r.s === 200 && !(r.j && r.j.g), put = (g, sn, late) => { if (g && S.cid === cid && !(late && (S.gs || 0) >= (g.gs || 0))) svApply(svMine(g, sn)); };
+  const own = /^(kill|pick)$|ls$/.test(op), bad = r => r.s === 0 || r.s > 501 && r.s < 505 || r.s === 200 && !(r.j && r.j.g), put = (g, sn, late) => { if (g && S.cid === cid && !(late && (S.gs || 0) >= (g.gs || 0))) svTake(g, sn); };
   const p = SV.q.then(async () => { try { const on = !!ONL.rq, who = ONL.sid ? ',"sid":"' + ONL.sid + '","from":"' + ONL.from + '"' : '', key = own ? '' : op + JSON.stringify(a), l = SV.lost;
     if (on && l && !own) { if (l.cid !== cid || (S.gs || 0) !== l.gs && !(l.key === key && performance.now() - l.t < 20000)) SV.lost = null; else if (l.ans) { if (l.key === key) { SV.lost = null; return l.ans; } } else { const r = await ONL.call('POST', '/op/' + cid, '{"ask":"' + l.rq + '"' + who + '}'); if (r.s === 409) svElse(); if (bad(r)) return { err: 'net' }; SV.lost = null; if (!r.j.none) { put(r.j.g, l.sn, 1); if (l.key === key) return r.j; l.ans = r.j; l.gs = -1; l.t = performance.now(); SV.lost = l; } } }
-    const t0 = performance.now(), q = JSON.stringify({ op, a }), sn = JSON.stringify(S), gs = S.gs || 0; if (on && !rq) rq = svRq(); const body = q.slice(0, -1) + who + (on ? ',"rq":"' + rq + '"' : '') + ',"data":' + sn + '}', go = () => ONL.call('POST', '/op/' + cid, body, 0, !own && !on);
+    const t0 = performance.now(), q = JSON.stringify({ op, a }), sn = svSent(JSON.stringify(S)), gs = S.gs || 0; if (on && !rq) rq = svRq(); const body = q.slice(0, -1) + who + (on ? ',"rq":"' + rq + '"' : '') + ',"data":' + sn + '}', go = () => ONL.call('POST', '/op/' + cid, body, 0, !own && !on);
     let r = await go(), n = 0; for (const w of [600, 1500]) { if (!on || !bad(r) || ONL.gone || S.cid !== cid) break; await new Promise(f => setTimeout(f, w)); n++; r = await go(); }
     if (on && bad(r) && !ONL.gone && S.cid === cid && (S.gs || 0) !== gs) { n++; r = await go(); }   /* a save got through meanwhile: the line is back */
-    if (r.s === 409) svElse(); if (r.s === 200 && r.j && !(on && bad(r))) { if (ONL.mine) ONL.mine(); ONL.up = t0; ONL.upC = cid; put(r.j.g, sn, n); return r.j; }
+    if (r.s === 409) svElse(); if (r.s === 200 && r.j && !(on && bad(r))) { if (ONL.mine) ONL.mine(); ONL.up = t0; ONL.upC = cid; if (r.j.again && !n) svUnsent(sn);   /* done at an earlier asking: what went up now was not taken in */ put(r.j.g, sn, n); return r.j; }
     if (on && !own && bad(r)) SV.lost = { rq, key, cid, gs, sn, t: performance.now() }; return { err: r.s === 401 ? 'auth' : r.s === 429 ? 'slow' : 'net' }; } finally { SV.n--; } });
   SV.q = p.catch(() => {}); return p; }
 function svRq() { SV.id = (SV.id || 0) + 1; return (ONL.sid || 'p').slice(0, 12) + '-' + SV.id.toString(36); }
@@ -3653,6 +3655,12 @@ function svApply(g) { const lv0 = S.lv, pl = {}; for (const k in S.pets || {}) p
   if (S.lv > lv0) { P.hp = ST.maxHp; P.mp = ST.maxMp; log(`레벨이 ${S.lv}(으)로 올랐습니다.`); toast(`레벨 ${S.lv}`); addFx({ t: 'lvup', x: P.x, z: P.z, life: 1.4 }); for (const q of SUM) sumFit(q); baseLearn(); lvFastSay(lv0); }
   for (const q of SUM) if (S.pets && S.pets[q.sum] && S.pets[q.sum].lv !== pl[q.sum]) sumFit(q);
   save(); }
+/* What the server holds is one of the saves that went up since its last answer was taken over (SV.b, oldest first, that answer the first of them), and no one here can tell which: a save sent by itself
+   and an operation may pass each other on the way. An answer is laid over the newest of them, so that nothing used up here is taken off twice: 65 루엔 spent used to be 130 when the save was slow.
+   At worst a potion drunk in between is still there */
+const svSent = sn => { SV.b.push(sn); if (SV.b.length > 4) SV.b.shift(); return sn; }, svUnsent = sn => { SV.b = SV.b.filter(q => q !== sn); };
+function svBase() { for (let i = SV.b.length; i--;) { try { const w = JSON.parse(SV.b[i]); if (w.cid === S.cid && (w.gs || 0) === (S.gs || 0)) return SV.b[i]; } catch (e) {} } return null; }
+function svTake(g, sn) { const o = svMine(g, svBase() || sn); SV.b = [JSON.stringify(Object.assign({}, g, { cid: S.cid }))]; svApply(o); }
 /* The answer holds the save as it went up (sn) with what the server did to it. What was done here meanwhile - gear put on or taken off, a potion drunk, a book or a scroll read - is not in it,
    and used to be undone when the answer came. So the server's change is laid over what is here now: only less of a thing or another place for it is kept from here, never more than the server gave */
 function svMine(g, sn) { let w; try { w = JSON.parse(sn); } catch (e) { return g; } const J = JSON.stringify, same = k => J(S[k]) === J(w[k]), less = (b, c, a) => Math.max(0, (+b || 0) + Math.min(0, (+c || 0) - (+a || 0))), o = Object.assign({}, g);
@@ -3702,7 +3710,8 @@ function svGot(d, pet, x) { const i = drops.indexOf(d);
     if (x.no === 'far') return; if (i >= 0) drops.splice(i, 1); if (x.no) return;
     log(d.id === 'gold' ? pet ? `[획득] 황금 여우가 루엔 ${d.n.toLocaleString()}을(를) 물어 왔습니다.` : `[획득] 루엔 +${d.n.toLocaleString()}` : `[획득] ${pet ? '황금 여우가 ' : ''}${dropName(d)}을(를) ${pet ? '물어 왔습니다' : '얻었습니다'}.`);
     addFx({ t: 'puff', x: d.tx, z: d.tz, life: 0.3, r: 0.25 }); SND.play('pickup', d.tx, d.tz, d.id === 'gold' ? 'gold' : 'item'); }
-function svPut(cid, g, sn) { if (!S || S.cid !== cid || SV.n || (S.gs || 0) > (g.gs || 0)) return; svApply(svMine(g, sn)); }
+// the answer to a save sent by itself. One that came after an operation done meanwhile was not taken in (old); if that operation's answer is here already, this one says nothing new
+function svPut(cid, g, sn) { let old = 0; try { old = (JSON.parse(sn).gs || 0) < (g.gs || 0); } catch (e) {} if (old) svUnsent(sn); if (!S || S.cid !== cid || SV.n || (S.gs || 0) > (g.gs || 0) || old && (S.gs || 0) === (g.gs || 0)) return; svTake(g, JSON.stringify(S)); }
 function gainExp(v) { const sh = sumExp(v); S.exp += v; log(`[획득] 경험치 +${v}${sh ? ' · 소환수 +' + sh : ''}`); while (S.lv < LV_CAP && S.exp >= need(S.lv)) { S.exp -= need(S.lv); S.lv++; ST = stats(); P.hp = ST.maxHp; P.mp = ST.maxMp; log(`레벨이 ${S.lv}(으)로 올랐습니다.`); toast(`레벨 ${S.lv}`); addFx({ t: 'lvup', x: P.x, z: P.z, life: 1.4 }); for (const q of SUM) sumFit(q); baseLearn(); lvFastSay(S.lv - 1); } save(); }
 // archers and casters among the monsters (mobs.json ranged / cast): they stop 7 m off with a clear line to the hero and shoot; the arrow or
 // fire bolt leaves on the attack's hit frame and the blow (hit roll, damage) lands when it arrives
@@ -7996,7 +8005,7 @@ if (window.UI_DRAGON) { window.DGB = { paint: qPaint, pic: qPic, nm: () => S.nm 
     const g = it.heal || it.mana || it.bp || it.st && it.use ? 'use' : it.st ? 'mat' : 'eq'; return { g, ic: iIcon(id), k: g === 'eq' ? '' : it.use === 'learn' ? '스킬북' : g === 'use' ? '소비' : '재료' }; } };
   // ui/dragon.js begins when its style sheet is here, and sets the class dg itself. One that fails is asked for again with the waits of loadScript; until it comes the older interface stands whole: never the new sheet without its bars
   let was = document.documentElement.classList.contains('dg'); DGC.see = () => { const on = document.documentElement.classList.contains('dg'); if (on === was) return; was = on; resize(); invFit(); };
-  const go = n => loadScript('ui/dragon.js?v=417', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
+  const go = n => loadScript('ui/dragon.js?v=418', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
   DGC.then(() => setTimeout(go, 0, 0)); }
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
 $('revive').onclick = () => { if (NET) netSend({ t: 'rv' }); P.path = null; P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; if (MAP.spawn) [P.x, P.z] = startAt(); else { P.x = -1; P.z = -0.5; } P.anim = 'idle'; P.t = 0; P.goal = null; P.target = null; $('revive').style.display = 'none'; log('마을에서 부활했습니다.'); };
