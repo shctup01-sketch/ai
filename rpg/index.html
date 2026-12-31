@@ -1180,7 +1180,13 @@ body.pc #game { cursor: default; }
 #gate .gslot.sel, #gate .gsv.sel { border-image-source: url(sel3d/ui/edge_on.webp); }
 </style>
 <script>var UI_DRAGON = 1;   /* 1: the interface "흑룡의 비늘" (ui/dragon.css, ui/dragon.js), 0: the interface of the style sheet above */
-if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=395">'); }</script>
+/* DGC: the way of ui/dragon.css to the page. s: 0 on its way, 1 here, -1 it never came (eight tries, the waits of loadScript). While it is missing the class dg is off and the older
+   interface stands whole. then(f): f runs once the sheet is here; see(): told of every change of the class after the game has begun */
+var DGC = { s: 0, f: [], see: null, put: function (on) { document.documentElement.classList.toggle('dg', on); if (DGC.see) DGC.see(); },
+  then: function (f) { if (DGC.s === 1) f(); else if (!DGC.s) DGC.f.push(f); }, ok: function () { DGC.s = 1; DGC.f.splice(0).forEach(function (f) { f(); }); },
+  no: function (e, n) { var u = e.href; e.remove(); if (!n) DGC.put(false); if (n > 6) { DGC.s = -1; DGC.f = []; return; }
+    setTimeout(function () { var k = document.createElement('link'); k.rel = 'stylesheet'; k.onload = DGC.ok; k.onerror = function () { DGC.no(k, n + 1); }; k.href = u; document.head.appendChild(k); }, Math.min(6000, 500 * Math.pow(2, n))); } };
+if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=395" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
 </head>
 <body>
 <canvas id="game"></canvas><canvas id="cloud"></canvas><canvas id="night"></canvas><div id="vig"></div>
@@ -7809,7 +7815,10 @@ $('modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') c
 if (window.UI_DRAGON) { window.DGB = { paint: qPaint, pic: qPic, nm: () => S.nm || CC.name, sel: () => INV.sel, purse: () => ({ gold: S.gold, gem: S.gem, wt: NET ? null : [Math.round(WT.w), WT.cap, Math.max(0, WT.lv)] }),
   item: k => { const id = k.startsWith('c_') ? k.slice(2) : k.startsWith('eq_') ? (S.eq[k.slice(3)] || {}).id : /^b\d+$/.test(k) ? (S.bag[+k.slice(1)] || {}).id : null, it = id && IT[id]; if (!it) return null;
     const g = it.heal || it.mana || it.bp || it.st && it.use ? 'use' : it.st ? 'mat' : 'eq'; return { g, ic: iIcon(id), k: g === 'eq' ? '' : it.use === 'learn' ? '스킬북' : g === 'use' ? '소비' : '재료' }; } };
-  setTimeout(() => loadScript('ui/dragon.js?v=395').catch(() => document.documentElement.classList.remove('dg')), 0);   /* tried again when the network drops it; never the new sheet without its bars */ }
+  // ui/dragon.js begins when its style sheet is here, and sets the class dg itself. One that fails is asked for again with the waits of loadScript; until it comes the older interface stands whole: never the new sheet without its bars
+  let was = document.documentElement.classList.contains('dg'); DGC.see = () => { const on = document.documentElement.classList.contains('dg'); if (on === was) return; was = on; resize(); invFit(); };
+  const go = n => loadScript('ui/dragon.js?v=395', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
+  DGC.then(() => setTimeout(go, 0, 0)); }
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
 $('revive').onclick = () => { if (NET) netSend({ t: 'rv' }); P.path = null; P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; if (MAP.spawn) [P.x, P.z] = startAt(); else { P.x = -1; P.z = -0.5; } P.anim = 'idle'; P.t = 0; P.goal = null; P.target = null; $('revive').style.display = 'none'; log('마을에서 부활했습니다.'); };
 
