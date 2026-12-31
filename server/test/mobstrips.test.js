@@ -34,3 +34,10 @@ for (const pc of [true, false]) test((pc ? 'computer' : 'phone') + ': the limit 
     if (i > 5) for (const k of on.slice(0, -1)) assert.ok(g.ev(`!!MIM['${k}'].sp[2]`), k + ' is still drawn'); assert.ok(g.ev('MJ.n') < max * 1.25, `${Math.round(g.ev('MJ.n') / MB)} MB`); }
   g.ev(`clock = ${t + 1}; mimSweep = 0; sweepMob(); 0`); assert.ok(g.ev('MJ.n') <= max, `${Math.round(g.ev('MJ.n') / MB)} MB in the end`); g.ev(`clock = ${t + 20}; mimSweep = 0; sweepMob(); 0`); assert.equal(g.open.size, 0, 'nothing is left when nobody is near'); assert.equal(g.ev('MJ.n'), 0);
 });
+
+test('the browser has given the canvases new, empty memory: painted strips are let go, unpacked ones stay on the screen, an empty one is unpacked again', async () => { const g = game(true); g.ev("dispatchEvent = () => true; Event = function () { }; g.isContextLost = () => false; mobStrip('troll_stone', 0, 3, 1); 0"); await g.wait();
+  const paint = "MIM.troll_stone.tint = { a: { 3: { width: 4, height: 4, close() { this.width = 0; } } } }; globalThis.__t = MIM.troll_stone.tint.a[3]; ";
+  g.ev(paint + '0'); const got = () => g.ev("!!(MIM.troll_stone && MIM.troll_stone.sp[3])"); assert.ok(got());
+  const H = fs.readFileSync(RPG + 'index.html', 'utf8'), i = H.indexOf('function gpuAgain()'), F = H.slice(i, H.indexOf('function gpuSoon()')); assert.ok(F.includes('farGone(1)') && F.includes('mimAgain()'));
+  g.ev('farGone(1); 0'); assert.ok(got(), 'kept'); g.ev('mimAgain(); 0'); assert.equal(g.ev('__t.width'), 0, 'the painted one is closed'); assert.equal(g.ev('MIM.troll_stone.tint'), null);
+  assert.equal(got(), !g.ev('mobVoid({ width: 4, height: 4 })'), 'an empty one goes, a full one stays'); g.ev('farGone(); 0'); assert.equal(g.ev('Object.keys(MIM).length'), 0, 'leaving a place still lets everything go'); });
