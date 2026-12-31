@@ -266,13 +266,13 @@ function itemDet(id) { const it = IT[id], src = IDX[id] || [], rc = RC[id], use 
     ${src.length ? `<h5>주는 몬스터 <small>${src.length}종</small></h5>` + srcHtml(src, id)
       : !canGet(id) && !baseBk().has(id) && anyDrop(id) ? `<h5>주는 몬스터</h5><p class="hint">이 물건은 ${FARLAND}.</p>` : `<p class="hint">${it.pr ? '몬스터는 떨어뜨리지 않고, 상점에서 살 수 있습니다.' : rc ? '몬스터가 떨어뜨리지 않고, 제작으로 만듭니다.' : baseBk().has(id) ? '처음부터 주어지는 스킬의 책이라 몬스터가 떨어뜨리지 않습니다.' : bookSet().has(id) || it.k === 'mat' ? '' : '몬스터가 떨어뜨리지 않는 물건입니다 (보상 · 상점 등).'}</p>`.replace('<p class="hint"></p>', '<h5>주는 몬스터</h5><p class="hint">아직 구할 수 없는 물건입니다.</p>')}`; }   /* a drop-only thing (a skill book, a material) no monster gives yet: 준비 중, never an empty place */
 // ---- 제작 탭: 제작품 → 장인 · 수수료 · 재료, 재료를 누르면 얻는 곳과 쓰는 곳 (확률은 보여 주지 않는다). 게임의 제작 화면과 같은 RCP를 읽는다
-const WHO = { smith: '대장장이', tailor: '재봉사', jeweler: '세공사' }, CRK = { all: '전체', wpn: '무기', arm: '방어구', acc: '장신구', mid: '중간 재료' };
+const WHO = new Proxy({ smith: '대장장이', tailor: '재봉사', jeweler: '세공사' }, { get: (t, k) => t[k] || k !== 'off' && G.npcName(k) || '' }), CRK = { all: '전체', wpn: '무기', arm: '방어구', acc: '장신구', arr: '화살', mid: '재료 업그레이드', etc: '물약 · 도구' };
 let RC = {}, USE = {};
 function crBuild() { RC = {}; USE = {}; for (const r of RCP || []) { if (!WHO[r[0]] || !IT[r[2]]) continue; (RC[r[2]] = RC[r[2]] || []).push(r); for (const [m] of r.slice(4)) { const L = USE[m] = USE[m] || []; if (!L.includes(r[2])) L.push(r[2]); } } }
-const crCat = id => { const c = itCat(id, IT[id]); return c === 'wpn' || c === 'arm' || c === 'acc' ? c : 'mid'; };
+const crCat = id => { const c = itCat(id, IT[id]); return c === 'wpn' || c === 'arm' || c === 'acc' ? c : IT[id].ar ? 'arr' : c === 'mat' ? 'mid' : 'etc'; };
 const crList = () => Object.keys(RC).sort((a, b) => Object.keys(CRK).indexOf(crCat(a)) - Object.keys(CRK).indexOf(crCat(b)) || RC[a][0][3] - RC[b][0][3] || IT[a].n.localeCompare(IT[b].n));
 const isMid = m => RC[m] && !IDX[m];   /* 몬스터가 주지 않고 만들어야만 하는 재료 (주괴 · 무두질 가죽) */
-function crRaw(id, n, acc, dep) { const r = RC[id][0]; acc.fee += r[3] * n; for (const [m, q] of r.slice(4)) { if (isMid(m) && (dep || 0) < 4) crRaw(m, q * n, acc, (dep || 0) + 1); else acc.m[m] = (acc.m[m] || 0) + q * n; } return acc; }
+function crRaw(id, n, acc, dep) { const r = RC[id][0]; n /= r.n; acc.fee += r[3] * n; for (const [m, q] of r.slice(4)) { if (isMid(m) && (dep || 0) < 4) crRaw(m, q * n, acc, (dep || 0) + 1); else acc.m[m] = (acc.m[m] || 0) + q * n; } return acc; }
 const matRow = ([m, n]) => `<button class="cx-dr" data-a="cxgo_craft_m:${m}"><span class="cx-di">${iIcon(m)}</span><b>${esc(IT[m].n)}<small>${isMid(m) ? '중간 재료 · ' + RC[m][0].slice(4).map(([x, q]) => esc(IT[x].n) + ' ×' + q).join(', ') + ' · 수수료 ' + fmt(RC[m][0][3]) : IDX[m] ? '몬스터가 줍니다' : RC[m] ? '제작' : canGet(m) ? '재료' : FARLAND}</small></b><em>×${n}</em></button>`;
 /* 제작품의 레벨대: Lv1~40 제작품은 구성안의 국민템 시기(Lv15~25 · Lv30~40) 그대로. 그 밖의 것(중간 재료, Lv41 이상 장비)은 재료를 주는 몬스터로 구한다 —
    재료마다 가장 낮은 레벨의 몬스터를 찾고, 그중 가장 높은 것이 속한 구간 (그 구간에 가야 재료가 다 모인다) */
@@ -281,10 +281,10 @@ for (const id of 'rg_guard ar_steel hm_steel gl_steel bt_steel sd_steel bw_orc a
 function crBand(id) { let lv = 0; for (const m in crRaw(id, 1, { m: {}, fee: 0 }).m) { const src = IDX[m]; if (src && src.length) lv = Math.max(lv, MT[src[0].k].lv || 1); else if (!canGet(m)) return ''; }   /* a material from a land not open yet: no levels, the written ones neither */
   if (CRB[id] !== undefined) return CRB[id];
   return CRB[id] = !lv ? '' : lv > 60 ? 'Lv 61 이상' : `Lv ${Math.floor((lv - 1) / 10) * 10 + 1}~${Math.floor((lv - 1) / 10) * 10 + 10}`; }
-function craftDet(id) { const it = IT[id], W2 = RC[id], raw = crRaw(id, 1, { m: {}, fee: 0 }), deep = W2[0].slice(4).some(([m]) => isMid(m));
+function craftDet(id) { const it = IT[id], W2 = RC[id], raw = crRaw(id, W2[0].n, { m: {}, fee: 0 }), deep = W2[0].slice(4).some(([m]) => isMid(m));
   return `<div class="cx-ihd">${big(id)}<div><b>${esc(it.n)}</b><span>${CRK[crCat(id)]} · 제작${crBand(id) ? ' · ' + crBand(id) : ''}</span></div></div>
-    ${W2.map((r, i) => `<h5>만드는 법${W2.length > 1 ? ' ' + (i + 1) : ''} <small>${WHO[r[0]]} · ${r[1] && TWN[r[1]] ? esc(townOf(TWN[r[1]], r[0])) : '모든 마을'}</small></h5><div class="cx-drops"><div class="cx-dr"><span class="cx-di"><img class="ico" src="${AV('icons/gold.webp')}" alt=""></span><b>수수료${r[3] ? `<small>${WHO[r[0]]}에게 냅니다</small></b><em>${fmt(r[3])} 루엔` : '</b><em>없음'}</em></div>${r.slice(4).map(matRow).join('')}</div>`).join('')}
-    ${deep ? `<h5>처음부터 모으면 <small>중간 재료를 풀어서</small></h5><div class="cx-chips">${Object.entries(raw.m).map(([m, n]) => `<button class="cx-chip" data-a="cxgo_craft_m:${m}">${esc(IT[m].n)} ×${fmt(n)}</button>`).join('')}<span class="tw">수수료 합계 ${fmt(raw.fee)} 루엔</span></div>` : ''}
+    ${W2.map((r, i) => `<h5>만드는 법${W2.length > 1 ? ' ' + (i + 1) : ''} <small>${WHO[r[0]]} · ${r[1] && TWN[r[1]] ? esc(townOf(TWN[r[1]], r[0])) : '모든 마을'}${r.n > 1 ? ` · 한 번에 ${fmt(r.n)}개` : ''}</small></h5><div class="cx-drops"><div class="cx-dr"><span class="cx-di"><img class="ico" src="${AV('icons/gold.webp')}" alt=""></span><b>수수료${r[3] ? `<small>${WHO[r[0]]}에게 냅니다</small></b><em>${fmt(r[3])} 루엔` : '</b><em>없음'}</em></div>${r.slice(4).map(matRow).join('')}</div>`).join('')}
+    ${deep ? `<h5>처음부터 모으면 <small>중간 재료를 풀어서</small></h5><div class="cx-chips">${Object.entries(raw.m).map(([m, n]) => `<button class="cx-chip" data-a="cxgo_craft_m:${m}">${esc(IT[m].n)} ×${fmt(Math.ceil(n - 1e-9))}</button>`).join('')}<span class="tw">수수료 합계 ${fmt(Math.ceil(raw.fee - 1e-9))} 루엔</span></div>` : ''}
     ${it.pr ? `<p class="cx-shop"><img class="ico" src="${AV('icons/gold.webp')}" alt=""> 상점에서도 팝니다 · ${fmt(it.pr)} 루엔${it.tw ? ` · ${esc(townOf(it.tw, 'shop'))} 상인` : ''}</p>` : ''}
     ${inBook(id) ? `<div class="row"><button class="btn" data-a="cxgo_item_${id}">아이템 탭에서 보기</button></div>` : ''}`; }
 function matDet(id) { const it = IT[id], src = IDX[id] || [], use = USE[id] || [];

@@ -28,7 +28,7 @@ test('nothing set: the tables of the game are the very same, and nothing but the
   assert.ok(!V.some(i => /^(c_|pet_|cmp_)/.test(i.id)), 'nothing of the cash shop');
   const D = t.own.K.drop.view(); for (const m of D.mobs) for (const l of m.L) { assert.equal(l[3], 0); assert.ok(D.items[l[0]], l[0]); assert.deepEqual(l[6], l[7]); assert.ok(!(MT[m.k].ani && l[0] === '$')); }
   /* whatever the tables hold can be chosen, and every thing stands under a kind */
-  for (const k in GD.DROP) for (const r of GD.DROP[k][2]) if (r && r[0]) assert.ok(D.items[r[0]], r[0]); for (const i in D.items) assert.match(D.items[i].c[0], /^(wpn|arm|acc|book|mat|pot|scr|etc|pool)$/, i); assert.ok(D.mobs.some(m => m.ani));
+  for (const k in GD.DROP) for (const r of GD.DROP[k][2]) if (r && r[0]) assert.ok(D.items[r[0]], r[0]); for (const i in D.items) assert.match(D.items[i].c[0], /^(wpn|arm|acc|arr|book|mat|pot|scr|etc|pool)$/, i); assert.ok(D.mobs.some(m => m.ani));
 });
 
 test('a line of a monster: as often as set, that monster alone, kept after a restart, back to the first value', () => {
