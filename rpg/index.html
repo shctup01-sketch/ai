@@ -3410,7 +3410,12 @@ function mobWalkMs(m, v) { const J = mobJ(m), run = mobRun(m, v), k = mobMoveKA(
 // in a crowd (more than 10 monsters drawn last frame) the sheets are filtered with 'medium' (mipmapped bilinear) instead of 'high' (bicubic):
 // at sprite size the two look the same, and the bicubic filter per pixel was what made a big pack slow on phones
 let MOBN = 0, mobN0 = 0;
-const HITF = ['soft-light', '#c8c0b4'];   /* how a struck body lights up (drawMob): its shadows and mid tones come up, what is light already stays under white */
+const HITF = ['color-dodge', '#726a60'], HITC = ['#f4ece0', 0.4];   /* how a struck body lights up (drawMob), and the most it may come to: that colour laid over it so strongly. Dark and middle tones never reach it; fur, linen and ice stop under white and keep their folds */
+const HITV = document.createElement('canvas'), HITX = HITV.getContext('2d');
+/* x: a canvas with the body laid solid in its corner, w by h. What is still thin there (the soft shadow, the rim) gets black under it, so the light finds nothing to shine through; the caller cuts the shape out again */
+function hitLight(x, w, h, k) { x.globalAlpha = 1; x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#000'; x.fillRect(0, 0, w, h); if (HITV.width < w || HITV.height < h) { HITV.width = Math.max(HITV.width, w); HITV.height = Math.max(HITV.height, h); }
+  HITX.globalAlpha = 1; HITX.drawImage(x.canvas, 0, 0, w, h, 0, 0, w, h); HITX.globalAlpha = HITC[1] * k; HITX.fillStyle = HITC[0]; HITX.fillRect(0, 0, w, h);
+  x.globalAlpha = k; x.globalCompositeOperation = HITF[0]; x.fillStyle = HITF[1]; x.fillRect(0, 0, w, h); x.globalAlpha = 1; x.globalCompositeOperation = 'darken'; x.drawImage(HITV, 0, 0, w, h, 0, 0, w, h); }
 function drawMob(m, a) { mobN0++; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = MOBN > 10 ? 'medium' : 'high'; const ln = leanOn(m), r = drawMob0(m, a); if (ln) g.restore(); g.imageSmoothingEnabled = false; return r; }
 function drawMob0(m, a) { const T = MT[m.type] || MT.grey, J = MOB[T.spr]; if (!J) return sprRect(m.x, m.z, HS); const s = HS * (J.scale || 1) * (T.dsc || 1) * (J.cell || 192) / 192, D = CELL * s, AYm = CELL * (0.5 + 0.25 / ((J.scale || 1) * (J.cell || 192) / 192)), X = Math.round((sx(m.x) - AX * s) * K) / K, Y = Math.round((sy(m.z) - AYm * s) * K) / K, R = [X, X + D, Y, Y + D];
   // AYm: the renderer aims at 0.92 m whatever the zoom, so in a sheet zoomed out rk times the ground point sits at 0.5 + 0.25 / rk of the cell, not 0.75 (every large monster used to be drawn 48 x (rk - 1) px above its spot; the dragon, rk 2.7, would float 1.5 m up)
@@ -3436,11 +3441,12 @@ function drawMob0(m, a) { const T = MT[m.type] || MT.grey, J = MOB[T.spr]; if (!
     if (!ti && tintN > 0) { tintN--; const w = im.width, h = im.height; ti = A[rk] = snap(w, h, x => { for (let i = 0; i < 5; i++) x.drawImage(im, 0, 0); /* laid over itself until it is solid: the paint would otherwise show through the soft shadow and the soft edge */ for (const [op, col, al] of T.tint) { x.globalCompositeOperation = op; x.globalAlpha = al; x.fillStyle = col; x.fillRect(0, 0, w, h); } x.globalAlpha = 1; x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0); }); }
     if (ti) { g.globalAlpha = a; g.drawImage(ti, sxx, syy, sw, sh, dx, dy, dw, dh); g.globalAlpha = 1; return R; } }
   if (TC.width < sw || TC.height < sh) { TC.width = Math.max(TC.width, sw); TC.height = Math.max(TC.height, sh); }   /* grow only: resizing a canvas for every flashing monster reallocated it many times a frame in a crowd */ TX.globalCompositeOperation = 'source-over'; TX.globalAlpha = 1; TX.clearRect(0, 0, sw, sh); const cut = () => { TX.globalAlpha = 1; TX.globalCompositeOperation = 'destination-in'; TX.drawImage(im, sxx, syy, sw, sh, 0, 0, sw, sh); };
-  for (let i = T.tint ? 0 : 4; i < 5; i++) TX.drawImage(im, sxx, syy, sw, sh, 0, 0, sw, sh);
-  if (T.tint) { for (const [op, col, al] of T.tint) { TX.globalCompositeOperation = op; TX.globalAlpha = al; TX.fillStyle = col; TX.fillRect(0, 0, sw, sh); } cut(); }   /* its own paint first, on the solid picture; then the blow, the frost or the glow, as on any other monster */
+  for (let i = T.tint ? 0 : fl ? 2 : 4; i < 5; i++) TX.drawImage(im, sxx, syy, sw, sh, 0, 0, sw, sh);
+  if (T.tint) { for (const [op, col, al] of T.tint) { TX.globalCompositeOperation = op; TX.globalAlpha = al; TX.fillStyle = col; TX.fillRect(0, 0, sw, sh); } if (!fl) cut(); }   /* its own paint first, on the solid picture; then the blow, the frost or the glow, as on any other monster */
   /* the blow: the body's own colours brightened for a tenth of a second, over whatever colour it has just then (HITF), so its skin, cloth and steel stay to be seen */
-  const wash = ch ? [['source-atop', '#5aa8f0', 0.5 * ch], ['source-atop', '#e4f6ff', 0.16 * ch]] : tn ? [['source-atop', tn[0], tn[1]]] : []; if (fl) wash.push([HITF[0], HITF[1], Math.min(1, (m.hitT - 0.22) / 0.08) * (1 - 0.7 * ch)]);   /* ice is bright already */
-  for (const [op, col, al] of wash) { TX.globalCompositeOperation = op; TX.globalAlpha = al; TX.fillStyle = col; TX.fillRect(0, 0, sw, sh); } if (fl || ch || tn) cut(); TX.globalCompositeOperation = 'source-over';
+  const wash = ch ? [['source-atop', '#5aa8f0', 0.5 * ch], ['source-atop', '#e4f6ff', 0.16 * ch]] : tn ? [['source-atop', tn[0], tn[1]]] : [];
+  for (const [op, col, al] of wash) { TX.globalCompositeOperation = op; TX.globalAlpha = al; TX.fillStyle = col; TX.fillRect(0, 0, sw, sh); } if (fl) hitLight(TX, sw, sh, Math.min(1, (m.hitT - 0.22) / 0.08) * (1 - 0.7 * ch));   /* ice is bright already */
+  if (fl || ch || tn) cut(); TX.globalCompositeOperation = 'source-over';
   g.globalAlpha = a; g.drawImage(TC, 0, 0, sw, sh, dx, dy, dw, dh); g.globalAlpha = 1; return R; }
 /* which picture of a strip is up: [the one drawn, one laid over it, how strongly]. Drawn anew ("join"), the talk begins and ends in the pose the idle begins with: it takes over within a fifth of a second
    from wherever the idle was, and the idle then goes on from its beginning, so nobody jumps */
@@ -9201,7 +9207,7 @@ pickChar().then(() => { fxLoad(); LD.step('마을 지도를 불러오는 중…'
   if (WJ[0] && WJ[1]) { wInit(WJ[0], WJ[1]);   // the wide world; where its roads leave the old town, the old grid lets them through
     if (OLDT) for (const pl of WORLD.old.cut) for (let i = 0; i + 1 < pl.length; i++) { const [ax, az] = pl[i], [bx, bz] = pl[i + 1], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.2); for (let q = 0; q <= n; q++) { const x = ax + (bx - ax) * q / n, z = az + (bz - az) * q / n; if (!inOld(x, z, -2)) continue; const ci = Math.floor((x - GM.Xmin) / GM.CELLM), cj = Math.floor((z - GM.Zmin) / GM.CELLM), R = 12; for (let dj = -R; dj <= R; dj++) for (let di = -R; di <= R; di++) if (di * di + dj * dj <= R * R && ci + di >= 0 && cj + dj >= 0 && ci + di < GM.GW && cj + dj < GM.GH) GRID[(cj + dj) * GM.GW + ci + di] = 0; } } }
   // the older scarecrow as it is struck: its own colours brightened, as on any other body (HITF)
-  const lit = im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = HITF[0]; x.fillStyle = HITF[1]; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0); return c; };
+  const lit = im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); for (let i = 0; i < 5; i++) x.drawImage(im, 0, 0); hitLight(x, c.width, c.height, 1); x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0); HITV.width = HITV.height = 0; /* as small again as a monster needs it */ return c; };
   IMG.npcW = lit(IMG.npc);
   $('portImg').src = AV(CHR.port);
   buildStatic(); setup();
