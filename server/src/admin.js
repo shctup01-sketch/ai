@@ -37,7 +37,7 @@ const b32dec = s => { let bits = 0, v = 0; const out = []; for (const c of Strin
 // the 6-digit code of a 30 s step
 function totp(secret, step) { const b = Buffer.alloc(8); b.writeUInt32BE(Math.floor(step / 4294967296), 0); b.writeUInt32BE(step >>> 0, 4);
   const h = crypto.createHmac('sha1', b32dec(secret)).update(b).digest(), o = h[19] & 15; return String(((h.readUInt32BE(o) & 0x7fffffff) % 1e6)).padStart(6, '0'); }
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json; charset=utf-8' };
 const MAX_BODY = 64 * 1024;
 const FAIL_N = 5, ADDR_LOCK = 60e3, ADDR_LOCK_MAX = 3600e3, ID_WIN = 15 * 60e3, ID_WAIT = 10e3, ID_WAIT_MAX = 300e3, QUEUE_MAX = 8, PW_WIN = 15 * 60e3, WAIT_TRIES = 5, KNOWN_MS = 90 * 86400e3, KNOWN_MAX = 20;
 

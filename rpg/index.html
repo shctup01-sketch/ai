@@ -8,12 +8,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#070605">
 <title>드라엔</title>
+<meta name="robots" content="noindex"><meta property="og:type" content="website"><meta property="og:title" content="드라엔"><meta property="og:description" content="혼자 시작한 여정, 흑룡 앞에는 함께 선다."><meta property="og:image" content="https://shctup01-sketch.github.io/ai/rpg/icons/app512.png?i=2">
 <script>
 /* The game is online: the bare address (a home-screen shortcut, a link without its ending) is the live server's. It is written into the address before anything reads it, so
    the frame below, a reload and a shortcut made later all carry it. The practice game (accounts and saves on this device only) opens only when asked for: ?offline, or one
    of the test addresses. On a developer's own machine the bare address stays the practice game (tools and checks open it that way). */
 (function () { try {
-  var LIVE = '3-39-5-16.sslip.io', q = new URLSearchParams(location.search), h = location.hostname;
+  var LIVE = '3-39-5-16.sslip.io', q = new URLSearchParams(location.search), h = location.hostname, iv = q.get('inv');
+  /* an invitation link (?inv=code, made in the control room): the code is kept for the sign-up form and taken out of the address, so that a shortcut or a link passed on does not carry it */
+  if (iv !== null) { try { iv = iv.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 24); if (iv) localStorage.setItem('draen-inv', iv); } catch (e) {} q.delete('inv'); iv = q.toString(); history.replaceState(history.state, '', location.pathname + (iv ? '?' + iv : '') + location.hash); }
   if ((q.get('server') || '').trim() || !h || /^(localhost|127\.|10\.|192\.168\.|\[|.*\.local$)/.test(h)) return;
   if (['offline', 'net', 'play', 'allw', 'draen', 'maxmage', 'maxknight', 'maxarcher', 'maxdruid', 'maxall'].some(function (k) { return q.has(k); })) return;
   q.set('server', LIVE); history.replaceState(history.state, '', location.pathname + '?' + q.toString() + location.hash);
@@ -351,7 +354,7 @@ body.pc .qs .ar { width: 19px; height: 19px; } .qs.as .ar, body.pc .qs.as .ar { 
 .cbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
 .doll { position: relative; min-height: 0; background: radial-gradient(ellipse at 50% 45%, rgba(90,70,40,.25), transparent 70%); }
 .slot { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; padding: 0; border: 1px solid #000; background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); display: grid; place-items: center; }
-.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=408) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
+.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=409) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
 .slot svg, .cell svg { width: 30px; height: 30px; } .slot img.ico, .cell img.ico { width: min(42px, 100%); height: min(42px, 100%); object-fit: contain; pointer-events: none; } .dlg .item img.ico { width: 40px; height: 40px; flex: none; } .slot.sel, .cell.sel { box-shadow: inset 0 0 0 2px #f0c870, 0 0 8px rgba(240,200,112,.45); }
 .cell .pxl { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 3px; background: rgba(0,0,0,.75); border-radius: 2px; overflow: hidden; pointer-events: none; } .cell .pxl u { display: block; height: 100%; background: #8ff0d2; } .cell .pxt { position: absolute; right: 2px; bottom: 6px; font: 700 9px/1 var(--nf); color: #d8fff2; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; pointer-events: none; } .cell .mid u { background: #f2c14e; } .cell .pxt.mid { color: #ffd98a; } .cell .low u { background: #ff5a3c; } .cell .pxt.low { color: #ff9a86; animation: pxlow 1s ease-in-out infinite; } @keyframes pxlow { 50% { opacity: .45; } }
 .bufs i.bi.px { box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(143,240,210,.75); } .bufs i.bi.px.low { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ff5a3c; animation: pxlow 1s ease-in-out infinite; }
@@ -1188,7 +1191,7 @@ var DGC = { s: 0, f: [], see: null, put: function (on) { document.documentElemen
   then: function (f) { if (DGC.s === 1) f(); else if (!DGC.s) DGC.f.push(f); }, ok: function () { DGC.s = 1; DGC.f.splice(0).forEach(function (f) { f(); }); },
   no: function (e, n) { var u = e.href; e.remove(); if (!n) DGC.put(false); if (n > 6) { DGC.s = -1; DGC.f = []; return; }
     setTimeout(function () { var k = document.createElement('link'); k.rel = 'stylesheet'; k.onload = DGC.ok; k.onerror = function () { DGC.no(k, n + 1); }; k.href = u; document.head.appendChild(k); }, Math.min(6000, 500 * Math.pow(2, n))); } };
-if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=408" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
+if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=409" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
 </head>
 <body>
 <canvas id="game"></canvas><canvas id="cloud"></canvas><canvas id="night"></canvas><div id="vig"></div>
@@ -1325,8 +1328,8 @@ if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=408"></script>
-<script src="element.js?v=408"></script>
+<script src="audio.js?v=409"></script>
+<script src="element.js?v=409"></script>
 <script>
 (() => {
 'use strict';
@@ -1335,7 +1338,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 408;
+const CELL = 80, AX = 40, AY = 60, V = 409;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -7888,7 +7891,7 @@ if (window.UI_DRAGON) { window.DGB = { paint: qPaint, pic: qPic, nm: () => S.nm 
     const g = it.heal || it.mana || it.bp || it.st && it.use ? 'use' : it.st ? 'mat' : 'eq'; return { g, ic: iIcon(id), k: g === 'eq' ? '' : it.use === 'learn' ? '스킬북' : g === 'use' ? '소비' : '재료' }; } };
   // ui/dragon.js begins when its style sheet is here, and sets the class dg itself. One that fails is asked for again with the waits of loadScript; until it comes the older interface stands whole: never the new sheet without its bars
   let was = document.documentElement.classList.contains('dg'); DGC.see = () => { const on = document.documentElement.classList.contains('dg'); if (on === was) return; was = on; resize(); invFit(); };
-  const go = n => loadScript('ui/dragon.js?v=408', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
+  const go = n => loadScript('ui/dragon.js?v=409', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
   DGC.then(() => setTimeout(go, 0, 0)); }
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
 $('revive').onclick = () => { if (NET) netSend({ t: 'rv' }); P.path = null; P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; if (MAP.spawn) [P.x, P.z] = startAt(); else { P.x = -1; P.z = -0.5; } P.anim = 'idle'; P.t = 0; P.goal = null; P.target = null; $('revive').style.display = 'none'; log('마을에서 부활했습니다.'); };
@@ -9242,6 +9245,8 @@ function gK() { gq('gate').style.setProperty('--k', Math.max(1, Math.min(1.7, in
 function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); addEventListener('resize', gK); gq('gFoot').textContent = '드라엔  ·  버전 ' + V + (ONL ? '' : '  ·  연습용'); SND.mood('title');
   gStage('sel', gq('gStageS')); gStage('make', gq('gStageM')); g3Touch(); setTimeout(() => g3Load(), 900);
   try { const sid = localStorage.getItem('draen-saveid'); if (sid) { gq('gId').value = sid; gq('gSaveId').checked = true; } gq('gAuto').checked = !!localStorage.getItem(ACC.sk); } catch (e) {}
+  /* came by an invitation link: the code stands in the form already, and somebody without an account on this device begins at the form */
+  if (ONL) try { const iv = localStorage.getItem('draen-inv'); if (iv) { gq('gRCode').value = iv; if (!ACC.sess() && !localStorage.getItem('draen-saveid')) gForm(true); } } catch (e) {}
   gate.addEventListener('keydown', e => e.stopPropagation()); gate.addEventListener('keyup', e => e.stopPropagation());
   gate.addEventListener('click', e => { const b = e.target.closest('[data-g],[data-srv],[data-slot],[data-cls],[data-sex]'); const tl = gq('gTitle');
     if (!b) { if (GATE.scr === 'gTitle' && !tl.classList.contains('form')) { GATE.s = ACC.sess(); if (GATE.s) gResume(); else gForm(false); } return; }
@@ -9282,7 +9287,7 @@ function gateOpen() { const gate = gq('gate'); gate.classList.add('on'); gK(); a
     if (ONL) { const by = gq('gRBy').value.trim(); if (!/^(19|20)\d\d$/.test(by)) return gMsg('gRMsg', TRI.err.birth_need); if (!gq('gRAg1').checked || !gq('gRAg2').checked) return gMsg('gRMsg', TRI.err.agree_need); gMsg('gRMsg', '계정을 만드는 중…', 1); const r = await ONL.call('POST', '/register', { id, pw, code: gq('gRCode').value.trim(), by: +by, ok: 1 });
       if (r.s !== 200) return gMsg('gRMsg', r.j.err === 'id_taken' ? '이미 사용 중인 아이디입니다.' : r.j.err === 'id_banned' || r.j.err === 'bad_id' ? '사용할 수 없는 아이디입니다.' : r.j.err === 'bad_pw' ? '비밀번호는 영문과 숫자를 섞어 6자 이상이어야 합니다.' : r.j.err === 'too_young' ? `만 ${r.j.min || 14}세 이상만 가입할 수 있습니다.` : GINV[r.j.err] || gNetErr(r));
       ONL.setTok(r.j.tok, gq('gAuto').checked); ONL.mirror(r.j); gq('gRBy').value = ''; gq('gRAg1').checked = gq('gRAg2').checked = false;
-      gq('gRPw').value = gq('gRPw2').value = ''; gHide(); gMsg('gRMsg', ''); gq('gId').value = id; GATE.s = { id, srv: null }; ACC.setSess(GATE.s); ACC.setAuto(gq('gAuto').checked ? GATE.s : null); gToast('계정을 만들었습니다'); return gAfterLogin(); }
+      gq('gRPw').value = gq('gRPw2').value = ''; gHide(); gMsg('gRMsg', ''); try { localStorage.removeItem('draen-inv'); gq('gRCode').value = ''; } catch (er) {} gq('gId').value = id; GATE.s = { id, srv: null }; ACC.setSess(GATE.s); ACC.setAuto(gq('gAuto').checked ? GATE.s : null); gToast('계정을 만들었습니다'); return gAfterLogin(); }
     let d = ACC.db(); if (d.u[id]) return gMsg('gRMsg', '이미 사용 중인 아이디입니다.' + gOff()); gMsg('gRMsg', '계정을 만드는 중…', 1);
     const salt = gHex(crypto.getRandomValues(new Uint8Array(16))), h = await gHash(pw, salt); d = ACC.db(); if (d.u[id]) return gMsg('gRMsg', '이미 사용 중인 아이디입니다.');
     d.u[id] = { id, salt, h, c: {}, ct: Date.now(), la: Date.now() }; if (!ACC.put(d)) return gMsg('gRMsg', '저장 공간이 부족해 계정을 만들지 못했습니다.');
