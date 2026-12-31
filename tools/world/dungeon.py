@@ -94,8 +94,8 @@ def squares(D, src, over=4):                 # the floor told as pictures of any
 
 def light_at(D, C, K, X, Y):                 # how bright the page makes a point of the floor (X, Y: points of the bundle), fires at rest: the ground tone and every pool of light, as drawLight in rpg/index.html adds them up, never beyond one and a half
     f = np.zeros((*X.shape, 3)) + np.array(C.get('바탕빛') or D['바탕빛 amb']); st = lambda u: (lambda u: u * u * (3 - 2 * u))(np.clip(u, 0, 1))
-    for e in D['화로']:
-        r, _, *col, much = e['lt']; q = np.hypot(X / K - e['자리'][0], Y / K / SP - e['자리'][1]) / (r * 1.2); v = np.where(q < 2.3, st((2.3 - q) / 2) / (1 + 2.25 * q * q), 0); f += v[..., None] * np.array(col) / 255 * much
+    for e in D['화로'] + D.get('불꽃 없는 빛', []):
+        r, _, *col, much = e['lt'][:6]; q = np.hypot(X / K - e['자리'][0], Y / K / SP - e['자리'][1]) / (r * 1.2); v = np.where(q < 2.3, st((2.3 - q) / 2) / (1 + 2.25 * q * q), 0); f += v[..., None] * np.array(col) / 255 * much
     m = f.max(2, keepdims=True); return np.where(m > 1, f * (1.5 - 0.5 * np.exp((1 - m) * 2)) / np.maximum(m, 1e-6), f)
 
 
@@ -141,6 +141,14 @@ def main():
     look = sys.argv[sys.argv.index('--look') + 1] if '--look' in sys.argv else None
     for q in C.get('더할 비친 빛', []):         # the wet places of a bundle that lies inside this one: its 0, 0 is at this point of it
         wet = '젖은 자리의 비친 빛(더하기)'; D[wet] = D.get(wet, []) + [{**e, '그림': os.path.join('..', q['묶음'], e['그림']), '왼쪽 위(점)': [e['왼쪽 위(점)'][0] + q['점'][0], e['왼쪽 위(점)'][1] + q['점'][1]]} for e in load(os.path.join(src, '..', q['묶음'], '던전 자료.json')).get(wet, [])]
+    if C.get('불 자리로 짝'):                 # many bowls and torches of the same name: each fire is that of the nearest piece of its kind, and the two are told by its number in the list ("돌화로_12"). '꺼 둘 불': those numbers stay cold, the piece stands
+        kind = lambda n: re.sub(r'[ _]\d+$', '', n); free = [p for p in D['조각'] if kind(p['이름']) in {kind(e['이름']) for e in D['화로']}]
+        for i, e in enumerate(D['화로']):
+            p = min((p for p in free if kind(p['이름']) == kind(e['이름'])), key=lambda p: math.hypot(p['x'] - e['자리'][0], p['z'] - e['자리'][1]), default=None)
+            if p is None or math.hypot(p['x'] - e['자리'][0], p['z'] - e['자리'][1]) > 0.9: sys.exit(f"불 {e['이름']} {e['자리']}: 그 자리에 조각이 없습니다")
+            free.remove(p); p['이름'] = e['이름'] = f"{kind(e['이름'])}_{i}"
+        for p in free: p['이름'] = kind(p['이름'])
+        D['화로'] = [e for i, e in enumerate(D['화로']) if i not in set(C.get('꺼 둘 불', []))]
     bi0, bj0 = C['블록']; ox, oz = bi0 * B + C.get('가운데', [128, 128])[0], bj0 * B + C.get('가운데', [128, 128])[1]
     pic = lambda n: Image.open(os.path.join(src, n)).convert('RGBA')
     # ---- where every picture lies, on whole points of the bundle (0, 0: the middle of the scene)
@@ -303,7 +311,7 @@ def main():
         if q: PR[n]['poly'] = [[round(u - x16, 2), round(v - z16, 2)] for u, v in hull(q)]
         PR[n]['foot'] = [[[round(u - x16, 2), round(v - z16, 2)] for u, v in s2] for p in r for s2 in p.get('qs') or [p['q']] if s2]   # where it meets the ground, piece by piece: a doorway is its two feet (tools/mapcheck)
         if r[0].get('g') in glows: glow(n, r, glows[r[0]['g']], x16, z16)
-        if near: PR[n]['lt'] = lit[r[0]['n']]['lt'] if lit else lt; PR[n].update({'smk': C['연기']} if C.get('연기') else {}); done += 1; bowls.append((n, x, z, X, Y, a))
+        if near: PR[n]['lt'] = lit[r[0]['n']]['lt'] if lit else lt; PR[n].update({'smk': C['연기']} if C.get('연기') and r[0]['n'].split('_')[0] not in FL.get('갈래', {}) else {}); done += 1; bowls.append((n, x, z, X, Y, a, r[0]['n'].split('_')[0]))
     if FL:                                   # the flames: frames of a sheet the game already has, with a soft shine round them made of the flame itself, blurred
         sh = Image.open(os.path.join(sys.argv[sys.argv.index('--art') + 1] if '--art' in sys.argv else os.path.join(W, '..'), FL['그림'])).convert('RGBA'); fx, fy, fw, fh, col, cnt = FL['칸']
 
@@ -325,10 +333,12 @@ def main():
             o = []
             for m, f in enumerate(fs): q = f'{ID}_flame_{n}_{m}'; o.append(q); PR[q] = dict(b=f'{ID}_flame', c='stone', s=[0, 0, 0, f.shape[1], f.shape[0], 0, 0], t=0, ppm=K, jit=0, dg=ID); PICS.append((q, plain(f)))
             return o
-        ms = FL.get('한 장', 80); tw = round(FL['넓이'] * K); th = round(tw * fh / fw * FL.get('높이', 1)); fs, pad = frames(tw, th, FL.get('빛 번짐', 0.3) * K, FL.get('빛 번짐 세기', 0.3)); both = [keep('a', fs), keep('b', [f[:, ::-1] for f in fs])] if bowls else []
-        for i, (n, x, z, X, Y, a) in enumerate(bowls):
-            cols = np.nonzero((a[..., 3] > 128)[:max(1, a.shape[0] // 3)].any(0))[0]; cx = X + (cols.min() + cols.max() + 1) / 2 if len(cols) else X + a.shape[1] / 2; top = Y + np.nonzero((a[..., 3] > 128).any(1))[0].min()
-            burn(n, both[i % 2], round(cx - tw / 2) - pad, round(top + FL.get('깊이', 0.16) * K - th * FL.get('밑', 0.98)) - pad, cx / K, z + 0.1, ms + (i * 5) % 13 - 6, (i * 5) % cnt)
+        ms = FL.get('한 장', 80); size_ = {}      # '갈래': a kind of fire with a flame of its own size (a torch on a wall)
+        for i, k in enumerate(dict.fromkeys(b[6] if b[6] in FL.get('갈래', {}) else '' for b in bowls)):
+            F2 = {**FL, **FL.get('갈래', {}).get(k, {})}; tw = round(F2['넓이'] * K); th = round(tw * fh / fw * F2.get('높이', 1)); fs, pad = frames(tw, th, F2.get('빛 번짐', 0.3) * K, F2.get('빛 번짐 세기', 0.3)); m = 'abcdefgh'[i * 2:i * 2 + 2]; size_[k] = F2, tw, th, pad, [keep(m[0], fs), keep(m[1], [f[:, ::-1] for f in fs])]
+        for i, (n, x, z, X, Y, a, k) in enumerate(bowls):
+            F2, tw, th, pad, both = size_[k if k in size_ else '']; cols = np.nonzero((a[..., 3] > 128)[:max(1, a.shape[0] // F2.get('윗동', 3))].any(0))[0]; cx = X + (cols.min() + cols.max() + 1) / 2 if len(cols) else X + a.shape[1] / 2; top = Y + np.nonzero((a[..., 3] > 128).any(1))[0].min()
+            burn(n, both[i % 2], round(cx - tw / 2) - pad, round(top + F2.get('깊이', 0.16) * K - th * F2.get('밑', 0.98)) - pad, cx / K, z + 0.1, ms + (i * 5) % 13 - 6, (i * 5) % cnt)
         CA = C.get('촛불'); tw, th = [max(2, round(v * K)) for v in CA['크기']] if CA else (2, 2); cn = 0
         if CA: tiny, pad = frames(tw, th, CA.get('빛 번짐', 0.08) * K, CA.get('빛 번짐 세기', 0.5))
         for r, a, X, Y in RP:                 # the candles that are to burn, by the piece's picture and the point their wick is at
@@ -361,7 +371,7 @@ def main():
         im = Image.fromarray(a if one else a['a'][:a['e']]); f = os.path.join(W, f'p{p0 + i}.webp'); im.save(f, 'WEBP', quality=C.get('화질', 92), method=6, alpha_quality=100); J['ph'].append(im.height); size += os.path.getsize(f)
     J['pages'] = p0 + len(pages); idx = {n: i for i, n in enumerate(PR)}
     if C.get('조각만'):                       # only the pictures and where they stand: whoever asked knows the cells (crypt/crypt.py)
-        save(os.path.join(W, 'props.json'), J); save(os.path.join(W, 'place.json'), dict(at=[ox, oz], place=PLACE, shut=[q for p in L if p['q'] for q in p.get('qs') or [p['q']]] + [q['막는자리'] for q in D.get('그림 없이 막는 자리', [])], lit=[e for e in lit.values() if e['이름'] not in {r[0]['n'] for r in runs}], fires=[done, len(fires)])); return
+        save(os.path.join(W, 'props.json'), J); save(os.path.join(W, 'place.json'), dict(at=[ox, oz], place=PLACE, shut=[q for p in L if p['q'] for q in p.get('qs') or [p['q']]] + [q['막는자리'] for q in D.get('그림 없이 막는 자리', [])], lit=[e for e in lit.values() if e['이름'] not in {r[0]['n'] for r in runs}], still=D.get('불꽃 없는 빛', []), fires=[done, len(fires)])); return
     # ---- the cells. Fine squares first (an eighth of a metre), then the half-metre cells of the game
     cliffs = [{**q, '점': q.get('밑줄') or q['점']} for q in D.get('벼랑', [])] if C.get('들') else []      # told as a foot, an edge and a height: groundblock.py shuts all of the face as it shows (GROUND.md), and the bundle's own cells for it are not needed
     noart = [q for q in D.get('그림 없이 막는 자리', []) if not (cliffs and q['이름'] == '벼랑')]

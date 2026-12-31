@@ -15,6 +15,9 @@ function spread(x, z, max = 2e6) { const key = (i, j) => i * 1e6 + j + 5e5, c = 
   const near = (X, Y, r = 3) => { let b = null; for (let i = c(X - r); i <= c(X + r); i++) for (let j = c(Y - r); j <= c(Y + r); j++) { const k = key(i, j), d = D((i + 0.5) / 2 - X, (j + 0.5) / 2 - Y); if (from.has(k) && (!b || d < b[0])) b = [d, k]; } return b && b[1]; };
   return { has: (X, Y, r) => near(X, Y, r) !== null, way: (X, Y) => { const L = []; for (let k = near(X, Y); k != null && k !== -1; k = from.get(k)) { const i = Math.floor(k / 1e6), j = k - i * 1e6 - 5e5; L.push([(i + 0.5) / 2, (j + 0.5) / 2]); } return L.reverse(); } }; }
 
+// the things of the region whose name is like this, by name
+const laid = like => { const L = []; for (const q of Object.keys(R.blocks)) { const F = path.join(RPG, `world/o_${(R.blocks[q][2] || {}).n || q}.bin`); if (!fs.existsSync(F)) continue; const b = fs.readFileSync(F); for (let i = 0; i + 6 <= b.length; i += 6) { const n = R.names[b.readInt16LE(i)]; if (like.test(n)) L.push(n); } } return L; };
+
 test('the region was built from the very table its list of doors and rooms came from', () => { assert.match(R.table, /^[0-9a-f]{40}$/); assert.equal(R.table, CK.table); });
 
 test('low headstones stand round the paving of its yard: one walks through them, the way in is clear, no two alike are close', () => {
@@ -22,10 +25,16 @@ test('low headstones stand round the paving of its yard: one walks through them,
   for (const [x, z, n] of S) { assert.ok(!T.blocked(x, z, 0.4) && f.has(x, z, 0.5), `${n} ${x} ${z}`); assert.equal(T.zoneAt(x, z), OWN[0]); for (const p of W.portals) assert.ok(D(p.p[0] - x, p.p[1] - z) > 8); }
   assert.ok(CK.areas[0].stones.road > 3.5, 'six metres and more of the road are free'); for (let i = 0; i < S.length; i++) for (let j = 0; j < i; j++) assert.ok(S[i][2] !== S[j][2] || D(S[i][0] - S[j][0], S[i][1] - S[j][1]) > 12, `${S[i]} ${S[j]}`); });
 
+test('the walls of the chapel: in through both gaps of the low ones at their full width and out again, nowhere through a wall, no stone in them', { skip: CK.areas[0].chapel ? false : 'no walls yet' }, () => {
+  const Q = CK.areas[0].chapel, L = Object.create(require('../src/live').Live.prototype), p = {}, IN = CK.areas[0].rooms.find(q => q[0] === '던전 어귀 둘레').slice(1), go = (x, z, X, Z) => { const n = Math.ceil(D(X - x, Z - z) / 0.5); for (let i = 1; i <= n; i++) if (!L.moveOk(p, x + (X - x) * (i - 1) / n, z + (Z - z) * (i - 1) / n, x + (X - x) * i / n, z + (Z - z) * i / n, 0)) return 0; return 1; }; L.terrain = T; assert.equal(Q.gaps.length, 2);
+  for (const [x, z, w, u, v] of Q.gaps) { assert.ok(w >= 6, String(w)); for (let d = -w / 2 + 1.2; d <= w / 2 - 1.2; d += 0.5) { const X = x + u * d, Z = z + v * d; assert.ok(go(X - v * 4, Z + u * 4, X + v * 4, Z - u * 4), `${X} ${Z}`); assert.ok(go(X + v * 4, Z - u * 4, X - v * 4, Z + u * 4), `${X} ${Z}`); } const way = T.findPath(...IN, x, z); assert.ok(way && D(way.at(-1)[0] - x, way.at(-1)[1] - z) < 1.5); }
+  for (const [x, z] of Q.walls) assert.ok([[1, 1], [1, -1]].some(([u, v]) => T.blocked(x, z, 0.1) || !go(x - u * 1.6, z - v * 1.6, x + u * 1.6, z + v * 1.6)), `${x} ${z}`);
+  const P = laid(/^c5_chapel_/); assert.equal(P.length, Q.n + 1); assert.equal(new Set(P).size, P.length); assert.ok(P.some(q => R.props[q].fd === 1)); for (const [x, z] of CK.areas[0].stones.at) assert.ok(!T.blocked(x, z, 0.2), `${x} ${z}`); });
+
 test('the stairs down: one goes in along the whole of their doorstep, nobody walks over the shaft, and one who comes up stands clear of them', { skip: CF['묘지']['어귀 묶음'] ? false : 'no stairs yet' }, () => {
   const p = W.portals.find(q => q.n === FLOORS[0].n && T.zoneAt(...q.p) === OWN[0]), up = W.portals.find(q => q.n === OWN[0].n && OWN.includes(T.zoneAt(...q.p))).to, f = flood(...up), l = D(up[0] - p.p[0], up[1] - p.p[1]), u = [(p.p[0] - up[0]) / l, (p.p[1] - up[1]) / l], at = (a, b) => [p.p[0] + u[0] * a - u[1] * b, p.p[1] + u[1] * a + u[0] * b], step = b => { for (let a = -l; a < 1; a += 0.1) { const q = at(a, b); if (T.blocked(...q, 0.3)) return false; if (D(q[0] - p.p[0], q[1] - p.p[1]) < p.r) return true; } return false; };
   assert.ok(l > p.r + 2, `${l} ${p.r}`); for (let b = -3; b <= 3; b += 0.5) assert.ok(step(b), `at ${b} m of its middle`); for (let a = -1.5; a < 8; a += 0.5) for (let b = -3.5; b <= 3.5; b += 0.5) assert.ok(T.blocked(...at(a, b), 0), `${a} ${b}`); assert.ok(f.has(...up));
-  const names = R.names, L = []; for (const q of Object.keys(R.blocks)) { const F = path.join(RPG, `world/o_${(R.blocks[q][2] || {}).n || q}.bin`); if (!fs.existsSync(F)) continue; const b = fs.readFileSync(F); for (let i = 0; i + 6 <= b.length; i += 6) { const n = names[b.readInt16LE(i)]; if (/^c5_way_/.test(n)) L.push(n); } }
+  const L = laid(/^c5_way_/);
   assert.equal(L.length, new Set(L).size, 'each once'); assert.ok(L.length === 7 && L.includes('c5_way_shaft') && R.props.c5_way_shaft.c === 'floor'); });
 
 test('while it is shut the world is what world.json says, to the last number', () => {
