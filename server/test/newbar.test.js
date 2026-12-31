@@ -10,6 +10,6 @@ test('a new character has on the bar what it has learned and nothing else; a las
   assert.deepEqual(run({ skl: { n_thorn: 1, n_root: 1, n_heal: 1, n_wolf: 1, n_bark: 1 } }, true, SK3), ['n_thorn', 'n_root', 'n_heal', 'n_wolf', 'n_bark']); });
 test('one made before loses what it never learned; the rest keeps its place', () => assert.deepEqual(run({ skl: { s1: 1 }, qs: ['s2', 's1', null, 'i:tp_home', 's3'] }, false, SK3), [null, 's1', null, 'i:tp_home', null]));
 test('nothing unlearned can be put there by hand, and a book puts its spell on the first free slot', () => { assert.match(line(/^const sOk = /), /!SKI\[e\]\.pas && known\(e\)/);
-  assert.match(line(/take\(id, 1\); S\.skl\[it\.sk\] = 1;/), /if \(!sk\.pas && !S\.qs\.includes\(it\.sk\)\) \{ const f = S\.qs\.indexOf\(null\); if \(f >= 0\) S\.qs\[f\] = it\.sk; \}/); });
+  assert.match(line(/take\(id, 1\); S\.skl\[it\.sk\] = 1;/), /if \(!sk\.pas && !S\.qs\.includes\(it\.sk\)\) \{ const f = S\.qs\.indexOf\(null\); if \(f >= 0\) S\.qs\[f\] = it\.sk; else nof = 1; \}/); });
 test('a new mage or druid starts with the reuse mark on its first spell alone; a knight, a ranger and anyone made before with none', () => { const ar = (S, d, no) => { run(S, d, SK3, no); return Object.keys(S.ar); };
   assert.deepEqual(ar({ skl: { s1: 1, m_frost: 1 } }, false, true), ['s1']); assert.deepEqual(ar({ skl: { n_thorn: 1, n_root: 1 } }, true), ['n_thorn']); assert.deepEqual(ar({ skl: { s1: 1 } }, false, false), []); assert.deepEqual(ar({ skl: { s1: 1 }, qs: ['s1'] }, false, true), []); });

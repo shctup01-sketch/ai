@@ -14,7 +14,7 @@ const when = t => { if (!t) return '-'; const d = kst(t); return `${d.getUTCMont
 const dayLabel = day => { const d = new Date(day * DAY); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} (${WD[d.getUTCDay()]})`; };
 const SC = ['g', 'y', 'r'], SN = ['정상', '주의', '위험'];
 const pill = (s, t) => `<span class="pill ${s}">${esc(t)}</span>`;
-const TABS = [['home', '한눈에'], ['drop', '드랍', 'drops'], ['odrop', '장비 드랍'], ['oregen', '사냥터 몬스터'], ['oshop', '상점 값'], ['oitem', '아이템 능력치'], ['omob', '몬스터 능력치'], ['ochg', '바꾼 것'], ['boss', '보스', 'boss'], ['skill', '스킬'], ['econ', '경제', 'economy'], ['people', '접속자', 'people'], ['watch', '이상 징후', 'alerts'], ['invite', '초대 코드'], ['trial', '시험 운영'], ['pay', '결제·설정', 'pay'], ['access', '관리자']];
+const TABS = [['home', '한눈에'], ['drop', '드랍 현황', 'drops'], ['odrop', '몬스터 드랍'], ['oregen', '사냥터 몬스터'], ['oshop', '상점 값'], ['oitem', '아이템 능력치'], ['omob', '몬스터 능력치'], ['ochg', '바꾼 것'], ['boss', '보스', 'boss'], ['skill', '스킬'], ['econ', '경제', 'economy'], ['people', '접속자', 'people'], ['watch', '이상 징후', 'alerts'], ['invite', '초대 코드'], ['trial', '시험 운영'], ['pay', '결제·설정', 'pay'], ['access', '관리자']];
 const GO = { pay: 'pay', drops: 'drop', alerts: 'watch', boss: 'boss', economy: 'econ', people: 'people', server: 'people' };
 const ROLE = { owner: '총괄', operator: '운영자', viewer: '보기 전용' };
 const ERR = { bad_login: '아이디, 비밀번호 또는 인증 숫자가 맞지 않아요.', locked: '여러 번 틀려서 잠시 잠겼어요. 1분 뒤에 다시 해 주세요.', slow_down: '너무 빨리 여러 번 시도했어요. 잠시 뒤에 다시 해 주세요.', need_code: '인증 앱의 숫자 6자리를 넣어 주세요.', role: '이 일을 할 권한이 없어요.', bad_input: '입력한 값을 다시 확인해 주세요.', id_taken: '이미 있는 아이디예요.', event_exists: '이미 예약됐거나 진행 중인 이벤트가 있어요. 먼저 끄고 다시 해 주세요.', forbidden: '요청이 막혔어요. 화면을 새로 고쳐 주세요.', off: '운영실이 꺼져 있어요.' };
@@ -44,6 +44,15 @@ $('lf').addEventListener('submit', async ev => {
   } catch (e) { if (e.message === 'need_code') { $('lcl').hidden = false; $('lcode').focus(); } $('lerr').textContent = e.message === 'bad_login' && $('lcl').hidden ? '아이디 또는 비밀번호가 맞지 않아요.' : say(e.message); }
 });
 $('out').addEventListener('click', async () => { try { await api('POST', 'logout', {}); } catch (e) { } showLogin(); });
+
+/* ---- the control room as an app, on the phone's home screen or on a PC. Chrome hands over its install prompt; elsewhere the card says where the menu is */
+{ const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone, ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); let ev = null;
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  const ph = ios || /Android/.test(navigator.userAgent); $('inst').hidden = app; if (!ph) $('instgo').textContent = 'PC에 어플로 설치하기';
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; $('inst').hidden = false; });
+  addEventListener('appinstalled', () => { ev = null; $('inst').hidden = true; toast(ph ? '설치했어요. 홈 화면의 "드라엔 운영실"을 누르면 바로 열려요.' : '설치했어요. 시작 메뉴의 "드라엔 운영실"을 누르면 바로 열려요.'); });
+  $('instgo').addEventListener('click', async () => { if (ev) { const e = ev; ev = null; e.prompt(); await e.userChoice; return; }
+    $('insth').textContent = ios ? '사파리 아래쪽의 공유 단추를 누르고 "홈 화면에 추가"를 고르세요.' : !ph ? '크롬이나 엣지로 열고, 주소 칸 오른쪽 끝의 설치 그림을 누르세요. 보이지 않으면 이미 설치되어 있는 거예요. 시작 메뉴에서 "드라엔 운영실"을 찾아보세요.' : '브라우저 오른쪽 위(또는 아래)의 메뉴를 열고 "홈 화면에 추가" 또는 "앱 설치"를 누르세요.'; $('insth').hidden = false; }); }
 
 /* ---- tabs */
 function tabs() { $('tabs').innerHTML = TABS.map(([k, n, l]) => { const s = l && lights[l] != null ? lights[l] : null; return `<a href="#${k}" data-k="${k}">${s != null ? `<s style="background:var(--${SC[s]})" title="${SN[s]}"></s>` : ''}${n}</a>`; }).join(''); mark(); }
@@ -152,8 +161,15 @@ async function people() {
   $('levels').innerHTML = P.levels.map((v, i) => `<div class="hbar"><span>${LVB[i]}</span><div class="bar"><span style="width:${v / lm * 100}%;background:var(--ink)"></span></div><b>${num(v)}명 · ${Math.round(v / tot * 100)}%</b></div>`).join('');
   const C = Object.entries(P.classes).sort((a, b) => b[1] - a[1]), cm = Math.max(...C.map(c => c[1]), 1);
   $('classes').innerHTML = C.length ? C.map(([k, v]) => `<div class="hbar"><span>${esc(CLS[k] || k)}</span><div class="bar"><span style="width:${v / cm * 100}%;background:var(--mute)"></span></div><b>${num(v)}명 · ${Math.round(v / tot * 100)}%</b></div>`).join('') : '<p class="sample">아직 캐릭터가 없어요.</p>';
+  $('pdev').innerHTML = (P.devices || []).length ? P.devices.map(d => devRow(d, P.now)).join('') : '<p class="sample">지금 들어와 있는 사람이 없어요.</p>';
 }
 
+/* how it runs for each: what is wrong comes first, in plain words, and what to do about it */
+const CHIPLESS = /SwiftShader|llvmpipe|softpipe|Basic Render|Software|없음/i;
+function devRow(d, now) { const v = d.dv, bad = []; let c = 'g', say = '매끄러워요'; if (!v) return `<div class="dev"><div class="row"><b>${esc(d.n)}</b>${pill('n', '재는 중')}</div></div>`;
+  if (v.f < 45) { c = 'y'; say = '조금 끊겨요'; } if (v.f < 30) { c = 'r'; say = '많이 끊겨요'; } if (c === 'g' && v.l < 25) { c = 'y'; say = '가끔 끊겨요'; } if (v.r > 300) { bad.push('연결이 느려요. 와이파이와 LTE를 바꿔 보게 해 주세요.'); if (c === 'g') { c = 'y'; say = '연결이 느려요'; } }
+  if (CHIPLESS.test(v.g)) bad.push('그래픽 장치를 쓰지 않고 있어요. 브라우저 설정에서 그래픽 가속(하드웨어 가속)을 켜면 크게 빨라져요.'); if (/ 안$/.test(v.b)) bad.push('다른 앱 안의 창으로 열었어요. 크롬이나 삼성 인터넷으로 열면 더 빨라요.'); if (v.f < 30 && !bad.length) bad.push(v.pc ? '이 컴퓨터가 버거워해요. 게임 설정에서 화질을 낮추면 나아져요.' : '이 휴대폰이 버거워해요. 게임 설정에서 화질을 낮추고, 다른 앱을 닫고, 절전 모드를 꺼 보게 해 주세요.');
+  return `<div class="dev"><div class="row"><span><b>${esc(d.n)}</b> ${pill(c, say)}</span><span class="sample">${d.on ? '접속 중' : when(d.t * 1000) + '에 나감'}</span></div><p>1초에 <b>${num(v.f)}장</b> · 느릴 때 ${num(v.l)}장 · 연결 ${v.r ? num(v.r) + 'ms' : '아직 모름'}</p><p class="sample">${esc([v.pc ? 'PC' : '휴대폰', v.m, v.o, v.b, v.g].filter(Boolean).join(' · '))} · 그림 크기 ${v.w}×${v.h}, 화질 ${v.q}%</p>${bad.map(b => `<p class="effect">${b}</p>`).join('')}</div>`; }
 /* ---- 이상 징후 */
 const AK = { macro: ['쉬지 않고 접속 중 (매크로 의심)', '사람은 보통 서너 시간마다 쉬어요. 12시간 넘게 거의 쉬지 않으면 자동 프로그램일 수 있어요.'], same_ip: ['한 주소에서 여러 캐릭터', '같은 인터넷 주소에서 캐릭터 여러 개가 한꺼번에 들어와 있어요. PC방일 수도, 작업장일 수도 있어요.'], mob_rush: ['한 몬스터에 사냥이 몰림', '귀한 것을 주는 몬스터라면 작업장이 몰렸을 수 있어요. 다음 주 자동 조정이 확률을 낮춰요.'], big_trade: ['큰 루엔을 1:1로 넘김', '현금 거래나 작업장 물건 넘기기일 수 있어요. 같은 혈맹 지원처럼 정상인 경우도 많아요.'] };
 const AST = { new: '새로 뜸', watch: '지켜보는 중', done: '확인 끝남' };
@@ -221,24 +237,31 @@ async function pay() {
 
 /* ---- 관리자 */
 /* invitation codes of the closed test: make, see who used each, switch off (with or without the accounts made with it) */
+let invGame = ''; const invBtns = c => invGame ? `<button type="button" class="main" data-inv="send" data-code="${esc(c)}">링크 보내기</button><button type="button" data-inv="copy" data-code="${esc(c)}">링크 복사</button>` : '';
 async function invite() {
   if (me.role === 'viewer') { $('invstate').innerHTML = ''; $('invf').hidden = true; $('invlist').innerHTML = '<p class="sample">초대 코드는 운영자와 총괄만 볼 수 있어요.</p>'; return; }
-  const I = await api('GET', 'invites'), own = me.role === 'owner'; $('invf').hidden = !own;
+  const I = await api('GET', 'invites'), own = me.role === 'owner'; $('invf').hidden = !own; invGame = I.game || '';
   $('invstate').innerHTML = I.on ? '<div class="alert g"><h3>초대 코드가 있어야 가입할 수 있어요 (켜짐)</h3><p>코드 없이 가입하려는 사람은 서버가 거절해요. 이 스위치는 서버 설정(INVITE_ONLY)에 있어요.</p></div>' : '<div class="alert y"><h3>지금은 누구나 가입할 수 있어요 (초대 전용 꺼짐)</h3><p>서버 설정의 INVITE_ONLY가 0이에요. 비공개 테스트 중이라면 개발 담당에게 1로 바꿔 달라고 말해 주세요.</p></div>';
   const st = r => !r.on ? (r.block ? pill('r', '꺼짐 · 계정도 막음') : pill('y', '꺼짐')) : r.expires && r.expires <= I.now ? pill('y', '기한 지남') : r.used >= r.max ? pill('y', '다 씀') : pill('g', '쓸 수 있음');
-  $('invlist').innerHTML = I.rows.length ? `<table class="stack"><thead><tr><th>코드</th><th>상태</th><th>사용</th><th>기한</th><th>가입한 계정</th><th>메모</th><th>관리</th></tr></thead><tbody>${I.rows.map(r => `<tr><td><b>${esc(r.code)}</b></td><td>${st(r)}</td><td>${r.used} / ${r.max}명</td><td>${r.expires ? when(r.expires) : '없음'}</td><td>${r.users.length ? r.users.map(u => `${esc(u.acc)} <span class="sample">${when(u.t)}</span>`).join('<br>') : '-'}</td><td>${esc(r.note)}<br><span class="sample">${esc(r.by)} · ${when(r.created)}</span></td><td>${own ? `<div class="btns flat">${r.on ? `<button type="button" data-inv="off" data-code="${esc(r.code)}">끄기</button><button type="button" data-inv="shut" data-code="${esc(r.code)}">끄고 계정도 막기</button>` : `<button type="button" data-inv="on" data-code="${esc(r.code)}">다시 켜기</button>${r.block ? '' : `<button type="button" data-inv="shut" data-code="${esc(r.code)}">계정도 막기</button>`}`}</div>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="sample">아직 만든 코드가 없어요.</p>';
+  $('invlist').innerHTML = I.rows.length ? `<table class="stack"><thead><tr><th>코드</th><th>상태</th><th>사용</th><th>기한</th><th>가입한 계정</th><th>메모</th><th>관리</th></tr></thead><tbody>${I.rows.map(r => `<tr><td><b>${esc(r.code)}</b></td><td>${st(r)}</td><td>${r.used} / ${r.max}명</td><td>${r.expires ? when(r.expires) : '없음'}</td><td>${r.users.length ? r.users.map(u => `${esc(u.acc)} <span class="sample">${when(u.t)}</span>`).join('<br>') : '-'}</td><td>${esc(r.note)}<br><span class="sample">${esc(r.by)} · ${when(r.created)}</span></td><td>${own ? `<div class="btns flat">${r.on && r.used < r.max && !(r.expires && r.expires <= I.now) ? invBtns(r.code) : ''}${r.on ? `<button type="button" data-inv="off" data-code="${esc(r.code)}">끄기</button><button type="button" data-inv="shut" data-code="${esc(r.code)}">끄고 계정도 막기</button>` : `<button type="button" data-inv="on" data-code="${esc(r.code)}">다시 켜기</button>${r.block ? '' : `<button type="button" data-inv="shut" data-code="${esc(r.code)}">계정도 막기</button>`}`}</div>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="sample">아직 만든 코드가 없어요.</p>'; stack();
 }
 $('invf').addEventListener('submit', async e => { e.preventDefault(); $('inverr').textContent = '';
-  try { const r = await api('POST', 'invites', { max: $('invmax').value, days: $('invdays').value, n: $('invn').value, note: $('invnote').value.trim() }); $('invnew').innerHTML = `<div class="alert g"><h3>새 코드 ${r.codes.length}개</h3><p>${r.codes.map(esc).join(' &nbsp; ')}</p><p>이 코드를 초대할 분에게만 알려 주세요.</p></div>`; toast('초대 코드를 만들었어요.'); await invite(); } catch (x) { if (x.message !== 'login') $('inverr').textContent = say(x.message); } });
+  try { const r = await api('POST', 'invites', { max: $('invmax').value, days: $('invdays').value, n: $('invn').value, note: $('invnote').value.trim() }); $('invnew').innerHTML = `<div class="alert g"><h3>초대 링크 ${r.codes.length}개</h3>${r.codes.map(c => `<p><b>${esc(c)}</b></p><div class="btns">${invBtns(c)}</div>`).join('')}<p class="top8">초대할 분에게만 보내 주세요. 링크를 가진 사람은 정한 사람 수까지 누구나 가입할 수 있어요.</p></div>`; toast('초대 링크를 만들었어요.'); await invite(); } catch (x) { if (x.message !== 'login') $('inverr').textContent = say(x.message); } });
 const INV = { off: ['코드 끄기', c => [`${c} 코드로는 더 가입할 수 없어요.`, '이미 이 코드로 가입한 계정은 그대로 들어와요.'], { on: 0 }, '코드를 껐어요.'], shut: ['코드 끄고 계정도 막기', c => [`${c} 코드로는 더 가입할 수 없어요.`, '이 코드로 가입한 계정은 로그인이 안 되고, 지금 접속 중이면 바로 끊겨요.', '캐릭터와 아이템은 지워지지 않아요. 코드를 다시 켜면 다시 들어올 수 있어요.'], { on: 0, block: 1 }, '코드를 끄고 계정 접속을 막았어요.'], on: ['코드 다시 켜기', c => [`${c} 코드를 다시 쓸 수 있어요 (남은 자리와 기한 안에서).`, '막혀 있던 계정도 다시 들어올 수 있어요.'], { on: 1 }, '코드를 다시 켰어요.'] };
-$('invlist').addEventListener('click', e => { const k = e.target.dataset.inv, c = e.target.dataset.code, A = INV[k]; if (!A) return;
+/* a link that brings the code along: handed to the phone's own share sheet (카카오톡, 문자), or copied */
+async function invSend(c, copy) { const url = invGame + '?inv=' + c, text = '드라엔 비공개 테스트에 초대합니다. 아래 링크로 들어와 가입하면 됩니다.';
+  if (!copy && navigator.share) { try { await navigator.share({ title: '드라엔', text, url }); } catch (e) { if (e.name !== 'AbortError') return invSend(c, 1); } return; }
+  try { await navigator.clipboard.writeText(text + '\n' + url); toast('링크를 복사했어요. 대화창에 붙여 넣으세요.'); } catch (e) { prompt('아래 주소를 복사하세요.', url); } }
+const invPress = e => { const k = e.target.dataset.inv; if (k !== 'send' && k !== 'copy') return false; invSend(e.target.dataset.code, k === 'copy'); return true; };
+$('invnew').addEventListener('click', invPress);
+$('invlist').addEventListener('click', e => { if (invPress(e)) return; const k = e.target.dataset.inv, c = e.target.dataset.code, A = INV[k]; if (!A) return;
   confirmBox(`${A[0]}: ${c}`, A[1](c), '작업 기록에 남아요.', A[0], async () => { await api('POST', 'invites/state', Object.assign({ code: c }, A[2])); toast(A[3]); await invite(); }); });
 
 /* the test run: dates, ages, head counts, how long records stay; and erasing one account */
 Object.assign(ERR, { bad_dates: '끝나는 날이 시작일보다 빨라요.', bad_input: '넣은 값을 다시 확인해 주세요.', master: '이 계정은 지울 수 없어요. 지우면 다시 만들 수 없는 아이디예요.' });
-const TF = ['on', 'start', 'end', 'grade', 'under14', 'max', 'cap', 'keep', 'shop']; let TC = null;
-const TN = { on: '시험용 표시', start: '시작일', end: '끝나는 날', grade: '신청 등급', under14: '14세 미만 가입', max: '전체 참여 인원 상한', cap: '동시 접속 상한', keep: '기록 보관 기간(일)', shop: '캐시 상점' };
-const TV = (k, v) => v === '' ? '정하지 않음' : k === 'on' ? (+v ? '시험 중' : '끔 (정식 오픈)') : k === 'shop' ? (+v ? '열기' : '닫기') : k === 'under14' ? (+v ? '허용' : '받지 않음') : k === 'grade' ? (v === '19' ? '청소년이용불가' : v + '세이용가') : String(v);
+const TF = ['on', 'start', 'end', 'grade', 'under14', 'max', 'cap', 'keep', 'shop', 'free', 'tpf']; let TC = null;
+const TN = { on: '시험용 표시', start: '시작일', end: '끝나는 날', grade: '신청 등급', under14: '14세 미만 가입', max: '전체 참여 인원 상한', cap: '동시 접속 상한', keep: '기록 보관 기간(일)', shop: '캐시 상점', free: '시험 기간 캐시 무료', tpf: '사냥터 순간이동 값(루엔)' };
+const TV = (k, v) => v === '' ? '정하지 않음' : k === 'on' ? (+v ? '시험 중' : '끔 (정식 오픈)') : k === 'shop' ? (+v ? '열기' : '닫기') : k === 'free' ? (+v ? '무료로 열기' : '끔') : k === 'tpf' ? (+v ? num(v) + ' 루엔' : '무료') : k === 'under14' ? (+v ? '허용' : '받지 않음') : k === 'grade' ? (v === '19' ? '청소년이용불가' : v + '세이용가') : String(v);
 function trialShow(T) { TC = T.cfg; for (const k of TF) $('t_' + k).value = String(T.cfg[k]); const own = me.role === 'owner'; for (const k of TF) $('t_' + k).disabled = !own;
   $('tstate').innerHTML = (T.over ? '<div class="alert r"><h3>시험 기간이 끝났어요</h3><p>지금은 아무도 가입하거나 접속할 수 없어요. 다시 열려면 끝나는 날을 바꾸거나 비워 주세요.</p></div>' : '')
     + (T.todo.length ? `<div class="alert y"><h3>아직 정하지 않은 값이 ${T.todo.length}개 있어요</h3><p>${T.todo.map(esc).join(' · ')}</p></div>` : '') + (T.long ? `<div class="alert y"><h3>시험 기간이 ${T.long}일을 넘어요</h3><p>자료에는 ${T.long}일 이내로 적혀 있어요. 신청 조건을 확인해 주세요.</p></div>` : '');

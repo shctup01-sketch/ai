@@ -17,10 +17,11 @@ const { ownAll } = require('./ownall');
 const { Control } = require('./control');
 const { Invite } = require('./invite');
 const { Trial } = require('./trial');
+const { farewell, inTime } = require('./farewell');
 const path = require('path');
 
 async function main() {
-  const file = process.env.DB_FILE || path.join(cfg.DATA_DIR, 'draen.db'), gw = new Gateway({ cfg }); let stopping = false, shut = () => {};
+  const file = process.env.DB_FILE || path.join(cfg.DATA_DIR, 'draen.db'), gw = new Gateway({ cfg }); let stopping = false, going = false, shut = () => {};
   const open = async (copied, hold) => {
   let db; try { db = new Db(file); MapCopy.note(db, copied); if (hold) hold.carry(db); } catch (e) { if (db) db.close(); if (copied && copied.n && copied.file) e.hold = 1; throw e; }
   gw.live = new Live({ cfg, db, tickets: cfg.WILD === '0' ? null : new Tickets() });
@@ -54,9 +55,10 @@ async function main() {
   console.log(`[draen] listening on ${cfg.HOST}:${cfg.PORT} (ws path /live), data ${cfg.DATA_DIR}`);
 
   const stop = async sig => {
-    if (stopping) return; stopping = true;
-    console.log(`[draen] ${sig}: saving and shutting down`);
-    await gw.close().catch(() => {});
+    if (going) return; going = true;
+    if (sig === 'SIGTERM') { const n = gw.live && !gw.hold ? gw.live.inWorld() : 0; if (n) console.log(`[draen] ${sig}: telling ${n} players, ${cfg.RESTART_NOTICE_S} s`); await farewell(gw.live, n ? cfg.RESTART_NOTICE_S : 0).catch(e => console.error('[farewell]', e)); }   /* a new version (systemctl restart): the players are told first */
+    stopping = true; console.log(`[draen] ${sig}: saving and shutting down`);
+    if (!await inTime(gw.close(), 8000)) { if (gw.live) gw.live.cut(); await inTime(new Promise(r => setTimeout(r, 200)), 500); }
     if (gw.hold) gw.hold.stop(); shut();
     process.exit(0);
   };

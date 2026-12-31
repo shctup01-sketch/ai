@@ -23,6 +23,7 @@ module.exports = {
   TRUSTED_PROXIES: str('TRUSTED_PROXIES', 'loopback'),
   IDLE_TIMEOUT_S: num('IDLE_TIMEOUT_S', 90),
   HELLO_TIMEOUT_S: num('HELLO_TIMEOUT_S', 10),
+  RESTART_NOTICE_S: num('RESTART_NOTICE_S', 60), // the players in the world are told this long before the server goes down for a new version (farewell.js); 70 at most
   ORIGINS: str('ORIGINS', ''),                  // comma-separated allowed Origin headers; empty = any
   GAME_PATH: str('GAME_PATH', '/ai/rpg/'),      // where the game's page is on the first of ORIGINS (pics.js)
   H3_MAX: num('H3_MAX', 40),                    // files of the 3D figures sent at the same time (hero3d.js); more wait a moment

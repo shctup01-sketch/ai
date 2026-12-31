@@ -17,6 +17,7 @@ const { Wild, LK, halfOf } = require('./wild'), { BossState } = require('./bosss
 const { Terrain } = require('./terrain');
 const PVP = require('./pvp');
 const { Quaff } = require('./quaff');
+const { Devices } = require('./device');
 const { Party } = require('./party');
 const { Support, petCut } = require('./support');
 const { Duel } = require('./duel');
@@ -123,7 +124,7 @@ class Live {
     this.realms = new Map(); this.byAcc = new Map(); this.byName = new Map(); this.all = new Set(); this.nextId = 1; this.slots = []; this.nSl = 0; this.tk = 0;
     this.stats = { joins: 0, msgs: 0, chat: 0, out: 0 };
     this.max = cfg.MAX_PLAYERS | 0; this.cap = () => 0; this.isMaster = require('./master').isMaster; this.wentT = new Map();   /* cap: the operator's own limit (trial.js), 0 for none; wentT: account -> when it left */
-    this.pvp = PVP.settings(cfg); this.pur = new Map(); this.fights = new PVP.Fights(this.pvp.purple); this.R = Math.random; this.party = new Party(this); this.sup = new Support(this); this.qf = new Quaff({ char: cid => { const r = this.db && this.db.char(cid); try { return r ? JSON.parse(r.data) : null; } catch (e) { return null; } } }); this.duel = new Duel(this); this.vt = new Vital(this); this.gidOf = null; this.onFall = null;   /* player against player and 성향 (pvp.js); pur: cid -> until when the name is purple */
+    this.pvp = PVP.settings(cfg); this.pur = new Map(); this.fights = new PVP.Fights(this.pvp.purple); this.R = Math.random; this.party = new Party(this); this.dev = new Devices(); this.sup = new Support(this); this.qf = new Quaff({ char: cid => { const r = this.db && this.db.char(cid); try { return r ? JSON.parse(r.data) : null; } catch (e) { return null; } } }); this.duel = new Duel(this); this.vt = new Vital(this); this.gidOf = null; this.onFall = null;   /* player against player and 성향 (pvp.js); pur: cid -> until when the name is purple */
     this.pc = { ms: 0, max: 0, maxAll: 0, n: 0, total: 0, over: 0, at: 0 }; this.tickT = setInterval(() => this.beat(), 100); this.tickT.unref && this.tickT.unref();
     this.cntT = setInterval(() => this.counts(), 10000); this.cntT.unref && this.cntT.unref();
   }
@@ -136,6 +137,9 @@ class Live {
   posOf(cid) { for (const p of this.all) if (p.id && p.cid === cid) return [p.x / 100, p.z / 100]; return null; }
   // one jump to a place the hero had remembered (op tmgo): false if nobody can stand there
   jumpTo(cid, x, z) { const T = this.terrain, p = [...this.all].find(q => q.id && q.cid === cid); if (!p || p.dead || T && (T.blocked(x, z, 0.05) || T.lockLv && T.locked(x, z))) return false; p.go = { x, z, t: Date.now() / 1000 + 6 }; return true; }
+  // the teleporter's trip to a hunting ground (op tpgo): where one lands there ("tp" of the zone in world.json), if the hero stands by a teleporter. null: no such ground, or nobody to take them
+  fieldAt(cid, n) { const T = this.terrain, q = this.posOf(cid); if (!T || !q) return null; const z = T.world.zones.find(o => o.tp && o.n === n && !o.lk); if (!z) return null;
+    for (const t of T.world.towns || []) for (const c of t.npcs || []) if (c[0] === 'teleporter' && Math.hypot(c[1] - q[0], c[2] - q[1]) <= 14) return z.tp; return null; }
   realm(id) { let r = this.realms.get(id); if (!r) this.realms.set(id, r = new Realm(id, this.terrain && this.tickets ? new Wild(this.terrain, { ticket: (cid, k) => this.onKill(id, cid, k), side: cid => this.party.side(cid), town: (x, z) => this.inTown(x, z), ...(this.bossSt ? { salt: this.bossSt.salt(id), bossT: this.bossSt.all(id), openT: this.bossSt.opened(id), onBossDown: (type, t) => this.bossSt.set(id, type, t) } : {}), onBoss: (type, ev) => { if (this.rec) this.rec.boss(id, type, ev); } }) : null)); return r; }
   // the top damage dealer of a monster that died gets a ticket for its kill op
   // in a party (not for a boss: there each one's own part counts) everyone near gets a ticket for their part of the EXP (sh); the one who earned it also rolls the spoils, for all of them (pt)
@@ -201,6 +205,7 @@ class Live {
       if (m.f != null) { p.safe = !!(m.f & 2) && this.nearTown(x / 100, z / 100); if (p.realm.wild) this.vit(p, m.f, m.h, m.hm, now, m.b, m.q); else p.dead = !!(m.f & 1); } return;
     }
     if (m.t === 'qf') { if (p.dead || p.down) return; const v = this.qf.drink(p.cid, m.k, now); if (v > 0 && p.hb != null) p.hb = Math.min(p.hm * 1.5, p.hb + v); if (p.g) this.vt.drink(p, v, now); return; }   /* a potion drunk (quaff.js): the HP may rise by that much more */
+    if (m.t === 'dv') { this.dev.hear(p, m, now); return; }   /* how it runs on the device (device.js) */
     if (m.t === 'det') { p.det = this.detOf(this.db.char(p.cid), m.v); return; }
     if (m.t === 'ap') { const a = cleanAp(m, p.ap.lk); if (a.mo !== (p.morS || '')) { const row = this.db.char(p.cid); if (row) this.capSet(p, row); }   /* a new shape: look at what the server saved, never at what the client says */
       if (a.su) { const was = a.su; if (suOk(p, a.su) !== a.su && now - (p.suT || 0) >= 2) { p.suT = now; const row = this.db.char(p.cid); if (row) this.capSet(p, row); } a.su = suOk(p, was); if (!a.su) delete a.su; }   /* one just learned, or a level just gained: look again at what is saved, at most every 2 s */
@@ -236,7 +241,7 @@ class Live {
     return (this.arr = A); }
   // where a remembered place leads: one kept before the town there went (no "v"), to the first town
   tmPlace(m) { const T = this.terrain; return T && !m.v && T.inWas(m.x, m.z) ? T.start() : [m.x, m.z]; }
-  mapNo() { return this.terrain && this.terrain.world.mapv | 0; }
+  mapNo() { return this.terrain ? this.terrain.world.mapv | 0 : 0; }
   jumpOk(ox, oz, nx, nz) { const W = this.terrain.world, near = (a, x, z, r) => Math.hypot(a[0] - x, a[1] - z) <= r;
     for (const q of W.portals || []) if (near(q.to, nx, nz, 4) && near(q.p, ox, oz, q.r + 3)) return true;
     for (const a of this.arrivals()) if (near(a, nx, nz, 4)) return true; return false; }
@@ -447,16 +452,16 @@ class Live {
     if (m.hv === 1) this.vt.begin(p);
     { p.morS = null; const c = this.capSet(p, row); p.def.lv = c.lv; p.capT = Date.now(); if (p.px) this.send(p, { t: 'px', on: 1, l: p.px.l }); }
     p.realm.ps.set(p.id, p); p.realm.place(p); this.byAcc.set(acc, p); this.byName.set(row.srv + ':' + row.nm.toLowerCase(), p); this.stats.joins++; if (this.rec) this.rec.sessStart(p.cid, row.srv, p.ip);
-    this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0, rq: 1 }); if (this.ownPub) this.send(p, Object.assign({ t: 'own' }, this.ownPub())); if (moved) this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 });
+    this.send(p, { t: 'ok', id: p.id, nm: p.nm, n: p.realm.ps.size, wild: p.realm.wild ? 1 : 0, rq: 1 }); if (this.ownPub) this.send(p, Object.assign({ t: 'own' }, this.ownPub())); if (this.downAt) this.downSay(p); if (moved) this.send(p, { t: 'pos', x: p.x, z: p.z, j: 1 });
     this.party.back(p);
   }
 
   leave(p) {
     if (p.id && p.px && this.all.has(p)) { try { this.pxCount(p); } catch (e) { console.error('[live] pixie:', e.message); } }
-    if (!this.all.delete(p)) return; clearTimeout(p.helloT); if (!p.id) return; if (p.g) this.vt.out(p); if (p.hold) this.holdEnd(p, Date.now() / 1000);
+    if (!this.all.delete(p)) return; clearTimeout(p.helloT); if (!p.id) return; this.dev.left(p, Date.now() / 1000); if (p.g) this.vt.out(p); if (p.hold) this.holdEnd(p, Date.now() / 1000);
     if (p.dead || p.down) { this.lay.set(p.cid, Date.now() / 1000); if (this.lay.size > 5000) this.lay.delete(this.lay.keys().next().value); } else if (p.up) this.lay.delete(p.cid);
     if (this.rec) this.rec.sessEnd(p.cid);
-    this.party.gone(p, Date.now() / 1000); this.duel.gone(p); const r = p.realm; r.ps.delete(p.id); r.unplace(p); this.lastPos.set(p.cid, [p.x, p.z]); if (this.posQ) { try { this.posQ.set.run(p.cid, Math.round(p.x), Math.round(p.z), this.mapNo()); } catch (e) {} } if (this.lastPos.size > 50000) this.lastPos.delete(this.lastPos.keys().next().value);
+    this.party.gone(p, Date.now() / 1000); this.duel.gone(p); const r = p.realm; r.ps.delete(p.id); r.unplace(p); this.lastPos.set(p.cid, [p.x, p.z]); this.posKeep(p); if (this.lastPos.size > 50000) this.lastPos.delete(this.lastPos.keys().next().value);
     if (this.byAcc.get(p.acc) === p) { this.byAcc.delete(p.acc); this.went(p.acc); }
     const k = r.id + ':' + p.nm.toLowerCase(); if (this.byName.get(k) === p) this.byName.delete(k);
     this.slots.push(p.sl); for (const q of r.ps.values()) if (p.sl << 2 < q.sn.length && q.sn[p.sl << 2] === p.id) q.sn[p.sl << 2] = 0; for (const q of r.ps.values()) if (q.seen.delete(p.id)) (q.gone || (q.gone = [])).push(p.id);
@@ -481,7 +486,9 @@ class Live {
 
   // 10 Hz: each client gets who came into its view, who moved, who left
   // one beat, and how it went: how long it took, and whether it came far too late (over a quarter of a second: the machine cannot keep up)
-  beat() { const c = this.pc, t0 = performance.now(); if (c.at && t0 - c.at > 350) c.over++; c.at = t0; this.tick(); const ms = performance.now() - t0; c.n++; c.total += ms; c.ms = c.ms * 0.95 + ms * 0.05; if (ms > c.max) c.max = ms; if (ms > c.maxAll) c.maxAll = ms; }
+  beat() { const c = this.pc, t0 = performance.now(); if (c.at && t0 - c.at > 350) { c.over++; this.slowSay(t0); } c.at = t0; this.tick(); const ms = performance.now() - t0; c.n++; c.total += ms; c.ms = c.ms * 0.95 + ms * 0.05; if (ms > c.max) c.max = ms; if (ms > c.maxAll) c.maxAll = ms; }
+  // the machine cannot keep up (a new version being read, a copy of the saves): three beats that came late within 15 s, and the players are told that it is the server and not their line. Once in ten minutes at most
+  slowSay(t) { const L = this.late || (this.late = []); L.push(t); while (L.length && t - L[0] > 15e3) L.shift(); if (L.length < 3 || this.slowT && t - this.slowT < 600e3) return; this.slowT = t; L.length = 0; for (const p of this.all) if (p.id) this.send(p, { t: 'sl' }); }
   // tickMs: moving average; tickMax: the worst since somebody asked last; tickTotalMs / ticks: the exact average between two calls
   pace() { const c = this.pc, o = { tickMs: +c.ms.toFixed(3), tickMax: +c.max.toFixed(3), tickMaxAll: +c.maxAll.toFixed(3), ticks: c.n, tickTotalMs: Math.round(c.total), overruns: c.over }; c.max = 0; return o; }
   tick() {
@@ -515,7 +522,14 @@ class Live {
     } }
     { const t = Date.now(); for (const p of this.all) if (p.px && (t - p.px.t >= p.px.l || t - p.px.t > 60000)) this.pxCount(p); }   /* 빛나는 픽시요정: the end of a life, and a count once a minute */
   }
-  counts() { for (const r of this.realms.values()) { const o = encode({ t: 'cnt', n: r.ps.size }); for (const p of r.ps.values()) this.sendText(p, o); } }
+  // where everyone stands, written down now and then (every 30 s, those who moved) and all at once before the server goes down: a crash or a hurried stop then loses half a minute of walking at most
+  posKeep(p) { if (!this.posQ || !p.cid) return; const x = Math.round(p.x), z = Math.round(p.z); if (p.pkx === x && p.pkz === z) return; try { this.posQ.set.run(p.cid, x, z, this.mapNo()); p.pkx = x; p.pkz = z; } catch (e) {} }
+  saveAll() { const L = [...this.all].filter(p => p.id); if (!this.posQ || !L.length) return 0; try { this.db.d.exec('BEGIN'); } catch (e) { for (const p of L) this.posKeep(p); return L.length; } try { for (const p of L) this.posKeep(p); } finally { try { this.db.d.exec('COMMIT'); } catch (e) {} } return L.length; }
+  // the server is about to go down for a new version (farewell.js): the seconds left, to everyone or to one who has just come in
+  devices() { const L = []; for (const r of this.realms.values()) for (const p of r.ps.values()) L.push(p); return this.dev.view(L, Date.now() / 1000); }
+  inWorld() { let n = 0; for (const r of this.realms.values()) n += r.ps.size; return n; }
+  downSay(one) { if (!this.downAt) return; const o = encode({ t: 'dn', s: Math.max(0, Math.ceil((this.downAt - Date.now()) / 1000)) }); if (one) return this.sendText(one, o); for (const p of this.all) if (p.id) this.sendText(p, o); }
+  counts() { if ((this.cntN = (this.cntN | 0) + 1) % 3 === 0) this.saveAll(); for (const r of this.realms.values()) { const o = encode({ t: 'cnt', n: r.ps.size }); for (const p of r.ps.values()) this.sendText(p, o); } }
   // the owner set something: every page in the world hears of it at once
   gearSet() { const L = this.db ? [...this.all].filter(p => p.id && p.cid) : [], go = () => { for (const p of L.splice(0, 50)) { if (!this.all.has(p)) continue; const row = this.db.char(p.cid); if (row) this.capSet(p, row); } if (L.length) setImmediate(go); }; go(); }   /* fifty at a time: the world goes on in between */
   ownSay(o) { const s = encode(Object.assign({ t: 'own' }, o)); for (const p of this.all) if (p.id) this.sendText(p, s); }
@@ -528,7 +542,8 @@ class Live {
   // everyone in the world now, for the control room's five-minute count
   census() { const L = []; for (const [id, r] of this.realms) for (const p of r.ps.values()) L.push({ srv: id, lv: p.lvS || 1, ch: p.ch || '' }); return L; }
   health() { let n = 0; for (const r of this.realms.values()) n += r.ps.size; return { live: n, liveRealms: Object.fromEntries([...this.realms].map(([k, r]) => [k, r.ps.size])) }; }
-  close() { clearInterval(this.tickT); clearInterval(this.cntT); for (const p of this.all) { try { this.pxCount(p); } catch (e) {} } for (const p of this.all) p.ws.close(1001, 'server shutdown'); }
+  close() { clearInterval(this.tickT); clearInterval(this.cntT); this.saveAll(); for (const p of this.all) { try { this.pxCount(p); } catch (e) {} } for (const p of this.all) p.ws.close(1001, this.downAt ? 'restart' : 'server shutdown'); }
+  cut() { for (const p of [...this.all]) { try { p.ws.terminate(); } catch (e) {} } }
 }
 
 module.exports = { Live, VERSION, SKNET };
