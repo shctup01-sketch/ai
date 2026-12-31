@@ -762,7 +762,7 @@ def build(C, D, PR, fl):
         if joined: continue                     # one walks in
         p, p2 = way_in(C, e['땅']); m = mouths[e['어귀']]; portals.append(dict(p=[*p], r=2, to=m['at'], n=Q['이름'], s=1, a=e['이름'])); portals.append(dict(p=m['p'], r=2.5, to=[*p2], n=e['땅'], s=1)); calm.append([*p, 24]); doors.append(p)
     more = {}
-    if joined: e = C['가는 길'][0]; z['tp'] = [*m['at']]; more = dict(signs=[dict(n=Q['이름'], p=o['say']['sign'])], land=join.stamp(sys.modules[__name__], o['land'].on))
+    if joined: e = C['가는 길'][0]; m = mouths[e['어귀']]; z['tp'] = [*m['at']]; more = dict(signs=[dict(n=Q['이름'], p=o['say']['sign'])], land=join.stamp(sys.modules[__name__], o['land'].on))
     far = [[A.bi * B, A.bj * B, (A.bi + A.nx) * B, (A.bj + A.nz) * B, *[round(v, 1) for v in doors[0]]]] if doors else []; boss, last = [], dict(p=into['p'], at=into['at'], n=Q['이름'], r=into.get('r', 2))
     for i, F in enumerate(D['층']):
         A, o, way, U = once([i, F], lambda: floor(C, D, PR, i, F, dict(zi=len(zones) + 1, fl=fl))); made.append((A, o)); name = f"{L['이름']} {i + 1}층"; X = L['층마다'][i]; lo, hi = map(int, F['레벨'].split('~')); free = [s['둘레'] for s in F.get('몬스터없는방', [])]
