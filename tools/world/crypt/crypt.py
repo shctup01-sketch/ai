@@ -45,6 +45,20 @@ def h01(*a):                                    # a fixed number 0..1 for a plac
 def pick(L, *a): return L[int(h01(*a) * len(L)) % len(L)]
 
 
+def apart(P, L):
+    """a picture of L for every place of P, so that no two stones near one another are the same: every second picture of the list is the same stone from another side"""
+    o = {}
+    for _ in range(4):                          # later rounds put right what the first could not know
+        for x, z in P:
+            w = [h01(x, z, i) * 1e-4 for i in range(len(L))]
+            for (u, v), j in o.items():
+                d = (u - x) ** 2 + (v - z) ** 2
+                if 0 < d < 400:
+                    for i in range(len(L)): w[i] += (1 if i == j else 0.35 if i % 2 == j % 2 else 0) / d
+            o[x, z] = w.index(min(w))
+    return {k: L[j] for k, j in o.items()}
+
+
 def centre(P): return sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P)
 
 
@@ -621,7 +635,8 @@ def yard(C, D, PR, R):
             n = Q['어귀 막는 그림'].get(q['조각'])
             if n: A.place(game(n), *q['가운데'], '막은어귀'); PR.used[A.name, q['조각']] += 1
             else: PR.none[A.name, '물건', q['조각'], ''] += 1
-    for x, z in G['막지않는비석']: stand(pick(SET['낮은 비석'], x, z), x, z, '비석')
+    low_ = apart([tuple(q) for q in G['막지않는비석']], SET['낮은 비석'])
+    for x, z in G['막지않는비석']: stand(low_[x, z], x, z, '비석')
     for l in G['빛']:
         x, z = l['자리']
         if '화로' in l['갈래'] or '등불' in l['갈래']: b, f = PR.fire(l['색'], [l['반지름_m'], 1.35, l['세기']], False, int(x)); A.place(b, x, z, '빛'); A.place(f, x, z + 0.1, '빛'); A.disc(shut, x, z, 0.5)
@@ -669,7 +684,7 @@ def yard(C, D, PR, R):
             if any(math.dist(c, q[1]) < own.uniform(13, 21) for q in low) or any(not 1.7 < math.dist(L[i], L[j]) < 5 or abs(L[i][1] - L[j][1]) < 0.7 or abs(L[i][0] - L[j][0]) < 1.3 for i in range(m) for j in range(i)) or not all(free(*q, 5) for q in L): continue
             low.append((L, c)); break
         else: raise AssertionError('마당 둘레 비석: 자리가 없음')
-    old = [(x, z, pick(SET['낮은 비석'], x, z)) for x, z in G['막지않는비석']]; twin = {n: SET['낮은 비석'].index(n) % 2 for n in SET['낮은 비석']}; far = lambda S_: min(math.dist(a[:2], b[:2]) * (1 if a[2] == b[2] else 5) for i, a in enumerate(S_) for b in S_[:i] + old if twin[a[2]] == twin[b[2]])      # every second picture of the list is the same stone from another side
+    old = [(x, z, low_[x, z]) for x, z in G['막지않는비석']]; twin = {n: SET['낮은 비석'].index(n) % 2 for n in SET['낮은 비석']}; far = lambda S_: min(math.dist(a[:2], b[:2]) * (1 if a[2] == b[2] else 5) for i, a in enumerate(S_) for b in S_[:i] + old if twin[a[2]] == twin[b[2]])      # every second picture of the list is the same stone from another side
     best = max(([(*q, n) for L, _ in low for q, n in zip(L, own.sample(SET['낮은 비석'], len(L)))] for _ in range(1500)), key=far); look['stones'] = dict(n=len(best), same=round(far(best), 1), road=round(min(to_line(q[:2], w['줄']) for q in best for w in G['길']), 1), at=[[*A.at(q[:2]), q[2]] for q in best])
     for x, z, n in best: stand(n, x, z, '마당 둘레 비석')
     am = [ramp(l1, 0.48, 0.66), np.maximum(ramp(l2, 0.55, 0.72), out * 0.8), path, np.minimum(ch, 120 + ramp(l2, 0.3, 0.6) * 0.5)]; fl = Q['바닥']
