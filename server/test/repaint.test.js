@@ -1,0 +1,25 @@
+'use strict';
+// The ground of rpg/index.html (drawChunks): a piece that is there but was painted before all its pictures had come is painted anew a little at a time beside it, and put in its place when it is done.
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
+const s = fs.readFileSync(path.join(__dirname, '../../rpg/index.html'), 'utf8'), cut = (a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); assert.ok(i > 0 && j > i, a); return s.slice(i, j); };
+const world = () => { const W = { t: 0, steps: 0, most: 0, drawn: [], ready: false, made: 0 };
+  const canvas = () => ({ width: 0, height: 0, id: ++W.made, getContext: () => ({ setTransform() {}, drawImage() {} }) });
+  const box = vm.createContext({ Math, Infinity, Object, W, performance: { now: () => W.t }, document: { createElement: canvas }, camDt: 0.03, clock: 1, UI: { pc: 0 }, COVER: false, INSIDE: -1, chunkIn: -1, chunkK: 1, K: 1, CS: 256, PAD: 8, VW: 500, VH: 250, cam: { x: 0, y: 0 }, ARR: 0, BMR: 0, AHEAD: 0, BMWAIT: 0, MAP: { blds: [] }, CHUNKS: new Map(), CWAIT: new Map(), GPUC: {}, WORLD: {},
+    g: { setTransform() {}, drawImage(c) { W.drawn.push(c); if (!(c.width > 0)) W.gone = 1; } }, wBlksIn: () => W.ready, chunkArt: () => W.ready });
+  vm.runInContext(`function* chunkGen(i, j, c) { const ok = W.ready, seq = ARR + BMR; c.nb = !ok; for (let n = 0; n < 20; n++) { W.t += 2; W.steps++; yield; } c.ok = ok; c.at = clock; c.seq = seq; c.whole = 1; }
+${cut('function buildChunk(', '// a look-ahead chunk')}${cut('let CJOB = null', '// moving water and lava.')}${cut('let chunkF = 0;', 'const TILES = {}')}
+globalThis.frame = () => { W.drawn = []; const n = W.steps; drawChunks(0, 0); W.most = Math.max(W.most, W.steps - n); clock += 0.03; }; globalThis.job = () => RJOB; globalThis.all = chAll;`, box); return { W, box }; };
+
+test('a piece is painted anew a little at a time, and what is on the screen is never empty or half painted', () => {
+  const { W, box } = world(); for (let i = 0; i < 400; i++) box.frame(); const n = [...box.CHUNKS.values()].filter(c => !c.ok).length; assert.ok(n >= 6); const seen = W.drawn.length; assert.ok(seen >= 2);
+  W.ready = true; box.ARR++; W.most = 0; for (let i = 0; i < 900 && [...box.CHUNKS.values()].some(c => !c.ok); i++) { box.frame(); assert.equal(W.drawn.length, seen); assert.ok(!W.gone, 'a piece let go was drawn'); for (const c of box.CHUNKS.values()) assert.ok(c.whole); }
+  assert.ok([...box.CHUNKS.values()].every(c => c.ok)); assert.ok(W.most <= 10, 'steps in one frame: ' + W.most);
+});
+
+test('what is on the screen without its ground is painted before the ring round it', () => {
+  const { W, box } = world(); for (let i = 0; i < 60; i++) box.frame(); W.ready = true; box.ARR++; box.frame(); assert.ok(box.job().v && box.job().w);
+});
+
+test('a job begun is dropped with everything else, and its canvas is given back', () => {
+  const { W, box } = world(); for (let i = 0; i < 60; i++) box.frame(); W.ready = true; box.ARR++; box.frame(); const c = box.job().c; assert.ok(c.cv.width > 0); box.all(); assert.equal(box.job(), null); assert.equal(c.cv.width, 0);
+});
