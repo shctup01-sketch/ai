@@ -371,7 +371,7 @@ def spread(A, op, groups, calm, seed):          # a place for every monster of t
 
 
 # ---------------------------------------------------------------- the rooms' own pictures, when they come
-def lit(C, q): L = C['층']; d = round(max(0.08, L['가장 어두운 곳'] * q['어둡기 비']), 2); return dict(amb=[round(d * v / L['빛 고른 비'][1], 3) for v in L['빛 고른 비']], min=d, me=L['주인공 둘레'], hero=L['내 둘레 빛'])      # one number for all of them: how dark the first floor is. The others go by it
+def lit(C, q): L = C['층']; d = round(max(0.08, L['가장 어두운 곳'] * q['어둡기 비']), 2); return dict(amb=[round(d * v / L['빛 고른 비'][1], 3) for v in L['빛 고른 비']], min=d, me=L['주인공 둘레'], hero=L['내 둘레 빛'], body=L['내 둘레 사람'])      # one number for all of them: how dark the first floor is. The others go by it
 
 
 def bring(PR, t, tag):                          # the props dungeon.py made in a folder of its own: (their names there, in order; what they are called here)
