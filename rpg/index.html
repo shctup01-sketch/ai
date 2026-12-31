@@ -5302,7 +5302,9 @@ function wPath(ax, az, tx, tz) { const d = Math.hypot(tx - ax, tz - az), lim = N
   const n = Math.min(NW, Math.max(96, Math.ceil(Math.min(d, lim) * 2 * 2.4 + 64) & ~1)), N = NAVW; N.W = N.H = n; N.x0 = Math.floor((ax + tx) / 2 - n * 0.25) + 0; N.z0 = Math.floor((az + tz) / 2 - n * 0.25); N.b.fill(0, 0, n * n);   /* 0: not looked at yet, 1: open, 2: shut. findPath looks a cell up when it gets there: most of the window is never reached */
   return [N, tx, tz]; }
 // ================= rendering =================
-const gc = $('game'), g = gc.getContext('2d'), fc = $('fx'), f2 = fc.getContext('2d');
+/* willReadFrequently: false, said out loud. Without it Chrome may move a screen to the processor when its size changes (a phone turned, the address bar folding, the picture quality lowered) and leaves it there:
+   every piece of ground is then read back from the graphics chip in every frame, 60 frames a second become 10, and the quality is lowered again for it */
+const GPUC = { willReadFrequently: false }, gc = $('game'), g = gc.getContext('2d', GPUC), fc = $('fx'), f2 = fc.getContext('2d', GPUC);
 // A picture drawn once and then only shown: handed over as an ImageBitmap where the browser can (it is uploaded to the GPU once and never again).
 const snap = (w, h, fn) => { w = Math.max(1, Math.ceil(w)); h = Math.max(1, Math.ceil(h)); if (window.OffscreenCanvas) { try { const oc = new OffscreenCanvas(w, h), x = oc.getContext('2d'); if (x) { fn(x); return oc.transferToImageBitmap(); } } catch (e) {} } const cv = document.createElement('canvas'); cv.width = w; cv.height = h; fn(cv.getContext('2d')); return cv; };
 const shut = im => { if (im && im.close) im.close(); };
@@ -5488,7 +5490,6 @@ function cjobRun(ms) { const J = CJOB; if (!J) return; const t = performance.now
 // ground, so walking only moves where the second is laid. The ripples used to be cut to the mask over the whole of the screen each frame ('source-in' works on every pixel of
 // the canvas, fluid or not): 20-60 ms a frame on a slow phone for a pool in the corner. Taking away what is not fluid ('destination-out') touches only the squares drawn
 // They are told to stay on the graphics card (GPUC): left to itself the browser moves them to the processor when their masks are read (flMask), and a wide water then costs 150 ms a frame
-const GPUC = { willReadFrequently: false };
 const FL = {}, FLHZ = 20, FLC = 16;   /* FLC: a side of those squares, in the half-size pixels of M and F */
 function flMask(o, C, a0, b0, bw, bh, D = 2) { const H = CS / D, W = bw / FLC, N = bh / FLC;
   if (!o.M) { o.M = document.createElement('canvas'); o.F = document.createElement('canvas'); } if (o.M.width !== bw || o.M.height !== bh) { o.M.width = o.F.width = bw; o.M.height = o.F.height = bh; } else { const f = o.F.getContext('2d', GPUC); f.setTransform(1, 0, 0, 1, 0, 0); f.clearRect(0, 0, bw, bh); }
