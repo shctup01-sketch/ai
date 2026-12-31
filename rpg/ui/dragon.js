@@ -2,6 +2,7 @@
    Every button keeps its own element and handler; pieces are moved, not made anew. The page lends a few values through window.DGB. */
 (function () { 'use strict';
 const D = document, B = D.body, q = (s, r) => (r || D).querySelector(s), qa = (s, r) => [...(r || D).querySelectorAll(s)], el = (c, h, t) => { const e = D.createElement(t || 'div'); e.className = c; if (h) e.innerHTML = h; return e; };
+D.documentElement.classList.add('dg');   /* off when the sheet or this script had to be asked for twice */
 const pc = () => B.classList.contains('pc'), hud = q('#hud'), bars = q('.bars', hud), act = q('.act', hud);
 
 // ---- the hero's name above the armour line
