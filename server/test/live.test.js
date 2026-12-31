@@ -144,7 +144,7 @@ test('the shape others see is the one the server saved: not without the book, no
 });
 
 test('a full world: MAX_PLAYERS holds here too, the smaller of it and the operator\'s limit; who is in, who dropped out a moment ago and the owner come in all the same', async () => {
-  const B = await boot({ MAX_PLAYERS: 2 }), no = (a, more) => assert.rejects(B.join(a, 0, 0, more), /"c":"full"/), out = async c => { c.ws.close(); await new Promise(r => setTimeout(r, 60)); };
+  const B = await boot({ MAX_PLAYERS: 2 }), no = (a, more) => assert.rejects(B.join(a, 0, 0, more), /"c":"full"/), out = async c => { const n = B.live.byAcc.size; c.ws.close(); for (let i = 0; i < 100 && B.live.byAcc.size >= n; i++) await new Promise(r => setTimeout(r, 20)); };
   try {
     const A = []; for (let i = 0; i < 5; i++) A.push(await B.acct('full0' + i, 'draen', '가나다라마'[i] + '손님')); B.live.isMaster = acc => acc === 'full04';
     const a = await B.join(A[0], 0, 0), b = await B.join(A[1], 0, 0); await no(A[2]); assert.equal(B.live.byAcc.size, 2);

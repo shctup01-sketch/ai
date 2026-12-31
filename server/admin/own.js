@@ -21,7 +21,7 @@ window.DRAEN_OWN = ({ $, esc, num, won, pill, api, confirmBox, toast, say, when,
   /* one in so many, as a share: every figure that counts, however small */
   const oddsOf = one => { const p = 100 / one, d = Math.max(0, 2 - Math.floor(Math.log10(p))); return p.toFixed(Math.min(12, d)).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') + '%'; };
   function mean(m, id, v) { const one = v.one; if (!(one > 0)) return '나오지 않아요.'; if (V.items[id] && V.items[id].given) return '기본 제공 스킬이라 책은 나오지 않아요.'; return `확률 ${oddsOf(one)} · ${much(m, id, v)}`; }
-  function much(m, id, v) { const q = (v.n || ONE).reduce((a, b) => a + b, 0) / 2 / v.one, sell = id === '$' ? ' · 한 주머니는 40~200 루엔쯤이고, 몬스터의 레벨과 정한 루엔에 따라 달라요' : svOf(id) > 0 ? x => ` · 상점에 되팔면 1시간에 약 ${won(x * svOf(id))} 루엔` : '';
+  function much(m, id, v) { const q = (v.n || ONE).reduce((a, b) => a + b, 0) / 2 / v.one, sell = id === '$' ? ' · 한 주머니는 보통 40~200 루엔이고, 레벨이 낮은 몬스터는 더 적어요' : svOf(id) > 0 ? x => ` · 상점에 되팔면 1시간에 약 ${won(x * svOf(id))} 루엔` : '';
     if (m.boss) return `이 우두머리는 일주일에 ${num(m.wk)}번 나와요. 다 잡으면 서버 전체에서 일주일에 약 ${few(m.wk * q)}개.`;
     const h = m.kh * q, day = h * 24, w = m.kw * q; return `혼자 계속 잡으면 ${h >= 1 ? `1시간에 약 ${few(h)}개` : `약 ${few(1 / h)}시간에 하나`} · 하루 종일이면 ${day >= 1 ? `약 ${few(day)}개` : `약 ${few(1 / day)}일에 하나`} · ${m.kw ? `지난 7일처럼 잡으면(${num(m.kw)}마리) 서버 전체에서 일주일에 약 ${few(w)}개` : '지난 7일에 잡은 기록이 없어요'}${typeof sell === 'function' ? sell(h) : sell}`; }
   const unit = m => m.boss ? '번에 하나' : '마리에 하나', nSay = n => ones(n) ? '' : `, ${n[0] === n[1] ? n[0] : n.join('~')}개씩`, oneSay = (m, v) => v.one === 0 ? '안 나옴' : (v.one === 1 ? '반드시' : num(v.one) + unit(m)) + nSay(v.n);

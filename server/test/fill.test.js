@@ -26,7 +26,7 @@ test('fill: nobody comes to someone who only stands there, nor on a ground with 
 });
 
 test('fill: many hunters cost the server little', () => {
-  const f = field('하르벤 들길', 3), ps = []; for (let i = 0; i < 300; i++) ps.push({ ...f.p, id: i + 1, cid: 'c' + i, acc: 'a' + i, x: f.p.x + (i % 20) * 900, z: f.p.z + (i / 20 | 0) * 900 }); const go = on => { const t0 = process.hrtime.bigint(); for (let k = 0; k < 40; k++) { f.c.t += 0.5; for (const p of ps) p.actT = on ? f.c.t : -1e9; f.w.scan(ps); } return Number(process.hrtime.bigint() - t0) / 4e7; };
+  const f = field('하르벤 들길', 3), ps = []; for (let i = 0; i < 300; i++) ps.push({ ...f.p, id: i + 1, cid: 'c' + i, acc: 'a' + i, x: f.p.x + (i % 20) * 900, z: f.p.z + (i / 20 | 0) * 900 }); const go = on => { const L = []; for (let k = 0; k < 41; k++) { f.c.t += 0.5; for (const p of ps) p.actT = on ? f.c.t : -1e9; const t0 = process.hrtime.bigint(); f.w.scan(ps); L.push(Number(process.hrtime.bigint() - t0) / 1e6); } return L.sort((a, b) => a - b)[20]; };   /* the middle one: a busy computer stops a few of them for long */
   go(false); const off = go(false), on = go(true); assert.ok(on - off < 60, `a scan ${off.toFixed(1)} ms, with hunters ${on.toFixed(1)} ms`); console.log(`  300 people: a scan ${off.toFixed(2)} ms, all hunting ${on.toFixed(2)} ms`);
 });
 

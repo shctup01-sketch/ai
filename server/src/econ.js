@@ -217,7 +217,8 @@ function loot(m, d, drm, R, wk) {
     const n = r[2] ? r[2] + Math.floor(R() * (r[3] - r[2] + 1)) : 1, k = r[0];
     if (k === '$') jack += n; else if (k === '@s') add(pick(['tp_home', 'tp_rand'], R), 1); else if (k === '@z') add(pick(['bless', 'holy'], R), 1); else if (k === '@e') add(R() < 0.4 ? 'scrW' : 'scrA', 1);
     else if (k === '@b') for (let i = 0; i < n; i++) add(pick(['pc', 'ph', 'pw'], R), 1);
-    else if (k[0] === '@') { let G = DPOOL[k.slice(1)] || []; const mine = mineOf(G); if (mine.length && R() < 0.6) G = mine; if (G.length) add(pick(G, R), 1); }
+    else if (k[0] === '@') { let G = DPOOL[k.slice(1)] || []; if (r[6]) G = G.filter(id => IT[id]);   /* the place of a piece not given out yet stays empty, so that the others do not come more often; on a line the owner set every hit gives something */
+      const mine = mineOf(G); if (mine.length && R() < 0.6) G = mine; if (G.length) add(pick(G, R), 1); }
     else add(k, n); }
   for (const [id, c, n] of O ? O.X : XDROP[m.type] || []) if (R() < c) add(id, n || 1);
   if (wk && wk.auto) { const id = wk.auto(m.type, R, !!B); if (id && !(O && O.M.has(id))) add(id, 1); }   /* 드랍표에 자리가 없는 드랍 전용 스킬북 */
