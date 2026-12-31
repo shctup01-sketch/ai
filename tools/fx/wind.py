@@ -1,5 +1,5 @@
 # fx/wind.webp for the mage's two spells of the wind: six strokes of lightning from the sky with their branches (the top row), a storm cloud's shadow and three scorches,
-# three blades of wind and dry stalks and dust. python -X utf8 tools/fx/wind.py [out.webp]. numpy and PIL only; the same picture every time
+# three blades of wind, dry stalks, leaves and six drifts of dust. python -X utf8 tools/fx/wind.py [out.webp] [folder of the leaf photographs]. numpy and PIL only; the same picture every time
 import sys, math, numpy as np
 from PIL import Image, ImageDraw
 S = 3
@@ -54,10 +54,37 @@ def stalks(n=6, c=40):
         for j in range(13): f = 1 - .45 * j / 13; q = rs.uniform(.80, 1.12); d.line([P[j], P[j + 1]], fill=tuple(int(v * q) for v in col) + (255,), width=int(15 * f) + 3)
         o[:, i * c:(i + 1) * c] = np.asarray(im.resize((c, c), Image.LANCZOS)) / 255
     return o
+def bil(a, y, x):
+    h, w = a.shape; y = np.clip(y, 0, h - 1.001); x = np.clip(x, 0, w - 1.001); i = y.astype(int); j = x.astype(int); f = y - i; g = x - j; return (a[i, j] * (1 - g) + a[i, j + 1] * g) * (1 - f) + (a[i + 1, j] * (1 - g) + a[i + 1, j + 1] * g) * f
+def wisp(seed, w=256, h=128):
+    """dust the wind drags along the ground: a patch of loose earth is let go and carried by a turning, gusting flow, step by step, until it is torn into strands. Its own grey only (the game gives it the colour of the ground), lit from above"""
+    k = 2; W, H = w * k, h * k; y, x = np.mgrid[0:H, 0:W].astype(np.float32); rs = np.random.RandomState(seed); d = np.zeros((H, W), np.float32); src = np.zeros((H, W), np.float32)
+    for _ in range(9): cx, cy, r = rs.uniform(.16, .62) * W, rs.uniform(.40, .72) * H, rs.uniform(.03, .075) * H * 2; src = np.maximum(src, np.exp(-((x - cx) ** 2 / 3 + (y - cy) ** 2) / (r * r)) * rs.uniform(.5, 1))
+    src *= np.clip(.55 + .42 * noise(H, W, 40, seed + 1, .75), 0, 1.4)
+    for t in range(46):
+        if t % 12 == 0: A = noise(H, W, 120, seed * 31 + t, .62) * 15 + noise(H, W, 34, seed * 37 + t, .6) * 3.4; vy, vx = -np.gradient(A, axis=1), np.gradient(A, axis=0)
+        u = 3.0 + 4.6 * (1 - y / H) + vx * 2.0; v = vy * 1.7 - .45; d = bil(d, y - v, x - u) * .994
+        if t < 30: d = d + (1 - np.clip(d, 0, 1)) * src * .16 * (1 - t / 34)
+    n = 13; kx = np.hanning(2 * n + 3)[1:-1]; kx /= kx.sum(); d = .72 * np.apply_along_axis(lambda q: np.convolve(np.pad(q, n, mode='edge'), kx, 'valid'), 1, gf(d, 1.2)) + .28 * gf(d, .9)   # as the eye sees it go by
+    e = np.clip(np.minimum(np.minimum(x, W - 1 - x) / (W * .16), np.minimum(y, H - 1 - y) / (H * .22)), 0, 1); d = d * e * e * (3 - 2 * e); d = np.clip(d / np.percentile(d, 99.3), 0, 1)
+    bend = 26 * k * ((x / W - .5) * 2) ** 2 - 9 * k; d = bil(d, y - bend, x) * (np.abs(y - bend - H / 2) < H / 2)   # bowed as the path it is carried on
+    lum = gf(d, 5) - np.roll(gf(d, 5), 7, 0); lit = np.clip(.84 + 1.6 * lum + .10 * noise(H, W, 18, seed + 5), .42, 1); a = np.clip(d * 1.25, 0, 1) ** .85 * .92; e = np.clip(np.minimum(np.minimum(x, W - 1 - x), np.minimum(y, H - 1 - y)) / (9 * k), 0, 1); a = a * e
+    f = lambda q: np.asarray(Image.fromarray(q.astype(np.float32), 'F').resize((w, h), Image.BOX)); return np.dstack([f(lit)] * 3 + [f(a)])
+def leaves(src, c=40):
+    """dry leaves from photographs (ambientCG LeafSet017 and LeafSet029, CC0): four leaves, each lying flat, turned and nearly on edge, curled a little"""
+    o = np.zeros((c * 2, c * 6, 4), np.float32); B = [('LeafSet029', (840, 1455, 1305, 1950)), ('LeafSet029', (1545, 1500, 1965, 1905)), ('LeafSet017', (1260, 90, 1810, 660)), ('LeafSet017', (120, 740, 850, 1400))]; dry = [(1.0, .86, .62), (.90, .68, .46), (.86, .74, .50), (.74, .66, .44)]; n = 0
+    for (nm, bx), t in zip(B, dry):
+        p = src + '/' + nm + '/' + nm + '_2K-PNG_'; im = np.dstack([np.asarray(Image.open(p + 'Color.png').convert('RGB').crop(bx), np.float32) / 255, np.asarray(Image.open(p + 'Opacity.png').convert('L').crop(bx), np.float32) / 255]); h, w = im.shape[:2]; g = im[..., :3].mean(2, keepdims=True); im[..., :3] = np.clip((im[..., :3] * .35 + g * .65) * np.array(t) * 1.02, 0, 1)
+        for q, (sx, curl) in enumerate(((1, .06), (.62, .16), (.30, .22))):
+            N = 240; yy, xx = np.mgrid[0:N, 0:N] / (N - 1) * 2 - 1; X = xx / sx / .92; Y = yy / .92 + curl * (X * X - .4); m = np.dstack([bil(im[..., j], (Y * .5 + .5) * (h - 1), (X * .5 + .5) * (w - 1)) for j in range(4)]) * ((np.abs(X) < 1) & (np.abs(Y) < 1))[..., None]; m[..., :3] *= np.clip(1 - .30 * X * (q > 0) - .12 * q, .5, 1.25)[..., None]
+            a = m[..., 3:]; z = np.dstack([m[..., :3] * a, a]); z = np.dstack([np.asarray(Image.fromarray(z[..., j].astype(np.float32), 'F').resize((c - 4, c - 4), Image.BOX)) for j in range(4)]); z[..., :3] /= np.maximum(z[..., 3:], 1e-3); o[(n // 6) * c + 2:(n // 6) * c + c - 2, (n % 6) * c + 2:(n % 6) * c + c - 2] = z; n += 1
+    return o
 O = np.zeros((448 + 384 + 160, 1152, 4), np.float32)
 for i in range(6): O[:448, i * 192:(i + 1) * 192] = bolt([3, 11, 29, 41, 58, 86][i])
 O[448:832, :384] = shade()
 for i in range(3): O[448:576, 384 + i * 128:512 + i * 128] = scorch(5 + i)
 O[448:488, 768:1008] = stalks()
+if len(sys.argv) > 2: O[488:568, 768:1008] = leaves(sys.argv[2])
+for i in range(6): O[576 + i // 3 * 128:704 + i // 3 * 128, 384 + i % 3 * 256:640 + i % 3 * 256] = wisp(101 + i)
 for i in range(3): O[832:992, i * 384:(i + 1) * 384] = blade(21 + i)
 out = sys.argv[1] if len(sys.argv) > 1 else 'rpg/fx/wind.webp'; Image.fromarray((np.clip(O, 0, 1) * 255 + .5).astype(np.uint8), 'RGBA').save(out, quality=88, method=6, alpha_quality=90, exact=False); print(out, O.shape)

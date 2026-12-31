@@ -16,3 +16,9 @@ test('a stroke, its light and a blade are drawn without a fault, one\'s own and 
   }
   assert.ok(ev('TBTOP.length') === 6);
 });
+test('템페스트: what the wind carries goes round one way only, stays by the storm, and takes the colour of the ground', () => {
+  const H = require('fs').readFileSync(require('path').join(__dirname, '../../rpg/index.html'), 'utf8'), cut = a => { const i = H.indexOf(a); assert.ok(i > 0, a); return H.slice(i, H.indexOf('\n', i)); };
+  const fly = Function(cut('const bH = ') + '\n' + cut('const tpsFly = ') + '\nreturn tpsFly;')();
+  for (let i = 0; i < 40; i++) for (let k = 0; k < 40; k++) { const o = { x: 5, z: -3, age: k * 0.13 }, a = fly(o, i, 300, 1.2, 8, 1.8, 10.8); o.age += 0.01; const b = fly(o, i, 300, 1.2, 8, 1.8, 10.8); if (b.h !== a.h) continue;
+    assert.ok(b.an > a.an, 'backwards ' + i); assert.ok(Math.hypot(a.x - o.x, a.z - o.z) < 11.5); assert.ok(a.gu > 0 && a.gu <= 1.001); }
+  assert.ok(/wndTint\(\(KDC\[o\.gr\] \|\| KDD\)\[0\]\)/.test(H)); assert.ok(/UI\.pc \? 34 : 17/.test(H) && /UI\.pc \? 20 : 10/.test(H));   /* a phone draws half */ });
