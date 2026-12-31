@@ -1470,7 +1470,8 @@ if (ONL) Object.assign(ONL, { tk: 'draen-tok' + ONL.sfx, dk: 'draen-dirty' + ONL
   // send one character's save; keep: the page is going away (a keepalive request, which browsers cap at 64 KB)
   // It waits while an operation is on its way (that carries the whole save anyway) or an earlier save is: two on the road at once may arrive the other way round, and the older one is then taken for news.
   // The page going away cannot wait; what comes of that is sorted out in svBase and svPut
-  async push(cid, keep) { let raw = null; const own = S.cid === cid; if (own && !keep && (SV.n || ONL.pf)) { if (!ONL.tm) ONL.later(cid, 500); return; } if (own) saveFlush(); try { raw = localStorage.getItem(ACC.ck(cid)); } catch (e) {} const v = ONL.dirty()[cid]; if (!raw || !v || !ONL.tok()) return;
+  // What goes up is what the character has now, not what was last written down: an arrow shot asks for no save of its own, and a save older than the operation sent just before it would be taken for the newer one (save0 writes nothing when nothing has changed)
+  async push(cid, keep) { let raw = null; const own = S.cid === cid; if (own && !keep && (SV.n || ONL.pf)) { if (!ONL.tm) ONL.later(cid, 500); return; } if (own) { if (keep || ONL.dirty()[cid]) SVQ.q = 1; saveFlush(); } try { raw = localStorage.getItem(ACC.ck(cid)); } catch (e) {} const v = ONL.dirty()[cid]; if (!raw || !v || !ONL.tok()) return;
     if (keep && raw.length > 60000) return;
     if (keep) { clearTimeout(ONL.tm); ONL.tm = 0; }
     const sd = own ? { sid: ONL.sid, from: ONL.from } : { sid: ONL.sidOf(raw) }; if (own) svSent(raw); if (!keep) ONL.pf = 1; let r; try { r = await ONL.call('PUT', '/char/' + cid, JSON.stringify(sd).slice(0, -1) + ',"data":' + raw + '}', keep); } finally { if (!keep) ONL.pf = 0; }
