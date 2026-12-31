@@ -8,7 +8,7 @@ from gen_c import togame
 from wreg import hsh
 
 SPR = [('어린 늑대', 'wolf_young'), ('굶주린 늑대|굶주린 들개', 'wolf_hungry'), ('늑대|들개|하이에나', 'wolf_grey'), ('쥐|박쥐', 'rat_field'), ('토끼', 'hare_meadow'), ('뱀|거머리|벌레|도마뱀|히드라', 'snake_grass'), ('개구리|두꺼비', 'turtle_sea'),
-       ('멧돼지', 'boar_forest'), ('곰|트롤|설인|거인', 'bison_ash'), ('골렘|수호자|가고일|돌 정령', 'scarecrow_golem'), ('까마귀|하피|비룡', 'crow_field'), ('거미', 'spider_forest'), ('전갈', 'crab_sand'), ('나무|정령|망령|세이렌', 'treant'), ('고블린|코볼트', 'goblin_thief'), ('', 'bandit_grunt')]
+       ('멧돼지', 'boar_forest'), ('곰|트롤|설인|거인', 'troll_stone'), ('골렘|수호자|가고일|돌 정령', 'scarecrow_golem'), ('까마귀|하피|비룡', 'crow_field'), ('거미', 'spider_forest'), ('전갈', 'crab_sand'), ('나무|정령|망령|세이렌', 'treant'), ('고블린|코볼트', 'goblin_thief'), ('', 'bandit_grunt')]
 TINT = {1: None, 6: '#7fae6a', 11: None, 16: '#b0a48c', 21: '#b8a898', 26: '#9aa6b4', 31: '#c8a070', 36: '#8fae6a', 41: '#7fc0c8', 46: '#e0a060', 51: '#c8e0f4', 56: '#8a70a8', 61: '#ff8a50', 66: '#6a5a7a'}
 def monsters():
     import re
