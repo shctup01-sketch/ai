@@ -349,7 +349,7 @@ body.pc .qs .ar { width: 19px; height: 19px; } .qs.as .ar, body.pc .qs.as .ar { 
 .cbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
 .doll { position: relative; min-height: 0; background: radial-gradient(ellipse at 50% 45%, rgba(90,70,40,.25), transparent 70%); }
 .slot { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; padding: 0; border: 1px solid #000; background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); display: grid; place-items: center; }
-.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=395) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
+.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=396) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
 .slot svg, .cell svg { width: 30px; height: 30px; } .slot img.ico, .cell img.ico { width: min(42px, 100%); height: min(42px, 100%); object-fit: contain; pointer-events: none; } .dlg .item img.ico { width: 40px; height: 40px; flex: none; } .slot.sel, .cell.sel { box-shadow: inset 0 0 0 2px #f0c870, 0 0 8px rgba(240,200,112,.45); }
 .cell .pxl { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 3px; background: rgba(0,0,0,.75); border-radius: 2px; overflow: hidden; pointer-events: none; } .cell .pxl u { display: block; height: 100%; background: #8ff0d2; } .cell .pxt { position: absolute; right: 2px; bottom: 6px; font: 700 9px/1 var(--nf); color: #d8fff2; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; pointer-events: none; } .cell .mid u { background: #f2c14e; } .cell .pxt.mid { color: #ffd98a; } .cell .low u { background: #ff5a3c; } .cell .pxt.low { color: #ff9a86; animation: pxlow 1s ease-in-out infinite; } @keyframes pxlow { 50% { opacity: .45; } }
 .bufs i.bi.px { box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(143,240,210,.75); } .bufs i.bi.px.low { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ff5a3c; animation: pxlow 1s ease-in-out infinite; }
@@ -1180,7 +1180,7 @@ body.pc #game { cursor: default; }
 #gate .gslot.sel, #gate .gsv.sel { border-image-source: url(sel3d/ui/edge_on.webp); }
 </style>
 <script>var UI_DRAGON = 1;   /* 1: the interface "흑룡의 비늘" (ui/dragon.css, ui/dragon.js), 0: the interface of the style sheet above */
-if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=395">'); }</script>
+if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=396">'); }</script>
 </head>
 <body>
 <canvas id="game"></canvas><canvas id="cloud"></canvas><canvas id="night"></canvas><div id="vig"></div>
@@ -1316,7 +1316,7 @@ if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=395"></script>
+<script src="audio.js?v=396"></script>
 <script>
 (() => {
 'use strict';
@@ -1325,7 +1325,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 395;
+const CELL = 80, AX = 40, AY = 60, V = 396;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -3116,7 +3116,7 @@ const SKD = {
     { id: 'a_wind', job: 'r', lv: 60, n: '윈드 워크', k: '강화', mp0: 60, cd: 30, sb: 20, d: '20초간 공격 속도 +20%, 이동 속도 +20%' },
     { id: 'a_reaper', job: 'r', lv: 70, n: '스틸 애로우', k: '강화', mp0: 0, cd: 5, sb: 300, hp: 50, ic: 'skill_a_steal', d: 'HP 50을 바친다. 300초간 기본 공격 대미지의 20%만큼 MP를 빨아들인다 (스킬 공격은 제외)' },
     { id: 'n_thorn', job: 'd', lv: 1, gift: 1, mpx: 2, n: '쏜 랜스', k: '단일 공격', mp0: 2, cd: 2, d: '굵은 가시 창을 날려 꿰뚫는다. 땅 대미지 2d6 + 4 + L/25. 자동 사냥 중에는 저절로 쓴다' },
-    { id: 'n_root', job: 'd', lv: 10, gift: 1, mpx: 10, n: '루트 스파이크', k: '단일 공격', mp0: 10, cd: 8, d: '땅에서 솟은 뿌리가 적을 꿰어 2초 동안 묶는다 (우두머리는 잠깐만). 땅 대미지 3d6 + 2 + L/12. 자동 사냥 중에는 저절로 쓴다' },
+    { id: 'n_root', job: 'd', lv: 10, gift: 1, mpx: 10, n: '루트 스파이크', k: '단일 공격', mp0: 10, cd: 8, d: '땅에서 솟은 뿌리가 적을 꿰어 2초 동안 묶는다 (우두머리는 잠깐만). 땅 대미지 3d6 + 2 + L/12. 단축 칸의 재사용 표시를 켜 두면 알아서 다시 쓴다' },
     { id: 'n_heal', job: 'd', lv: 1, gift: 1, mpx: 20, n: '네이처 힐', k: '치유', mp0: 20, cd: 2, d: '고른 아군의 HP를 3d8 + L×2 회복시킨다. 파티원, 혈맹원, 다른 모험가, 소환수를 고를 수 있고, 고르지 않으면 자신에게 쓴다' },
     { id: 'n_wolf', job: 'd', lv: 5, gift: 1, n: '늑대 소환', k: '소환', mp0: 40, cd: 5, d: '늑대를 부른다. 처음에는 아기 늑대고, 싸우면서 자란다 (다시 쓰면 돌려보낸다)' },
     { id: 'n_wform', job: 'd', lv: 15, n: '늑대인간 소환', k: '소환', mp0: 40, cd: 5, ic: 'skill_n_wform', d: '늑대인간을 부른다. 양 발톱으로 쉬지 않고 할퀸다' },
@@ -3231,7 +3231,7 @@ function ownSet(o) { if (!o || !o.shop || !o.drop) return; const nm = o.iname ||
   const shop = JSON.stringify(OWN.shop) !== JSON.stringify(o.shop), first = !OWN.r; OWN.r = o.r || 1; OWN.shop = o.shop; OWN.drop = o.drop; OWN.item = im; if (ic) ownWear(!first); for (const k in MKB) delete MKB[k]; MKPOOL = null; LAND.M = null; if (window.cdxAgain) window.cdxAgain();
   if (!$('modal').classList.contains('on')) return; const inS = !NET && /^(merchant|shop|peddler)$/.test(dlgKind); if (inS && shop && !first) { OWN.hold = performance.now() + 900; toast('상점 값이 바뀌었습니다'); } if (inS || dlgKind === 'codex' || (ic || nc) && /^(bag|char)$/.test(dlgKind) || nc && (CRAFT_AS[dlgKind] || /^(trade|vend|auto|mark)$/.test(dlgKind)) && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).nodeName)) openDlg(dlgKind); }
 function allwBooks() { if (ALLW && S.ch) { S.allwK = 1; for (const s of SKL) if (s.bk && !S.skl[s.id] && !S.bag.some(b => b.id === s.bk)) S.bag.push({ id: s.bk, n: 1, tw: 1 }); } } allwBooks();   // 시험용 링크: 내 직업 책을 전부 준다 (레벨 제한 없이 읽힘)
-const AUTO1 = ['m_frost', 's1'], AUTOD = ['n_root', 'n_thorn'];   // the single-target spells auto battle may cast by itself: the mage's, the druid's
+const AUTO1 = ['m_frost', 's1'], AUTOD = ['n_thorn'];   // the single-target spells auto battle casts by itself: the mage's; for the druid only the thorn, which stands in for a plain blow. The root spike goes by the reuse mark (S.ar) like any other skill
 const known = id => id === 'pot' || !!(S.skl && S.skl[id]) && (!SKI[id] || jobOk(SKI[id])) || NET && !DRU && /^s[123]$/.test(id) && (SKI[id] || {}).src === 'base';
 const skMp = s => CID === 'mage' && P.sb && P.sb.s3 > 0 && s.id !== 's3' ? Math.ceil(s.mp * 0.5) : s.mp;
 const skPow = () => spNow();   // 주문력 (예전 이름 주력)
@@ -4293,7 +4293,7 @@ function updatePlayer(dt) {
     if (!P.pick && (!P.target || P.target.dead)) { if (!P.ahome && !(ZN && ZN.safe)) P.ahome = P.ahl = [P.x, P.z]; if (P.ahome && (!WORLD || inOld(P.x, P.z, 0) || wZone(P.x, P.z) === wZone(P.ahome[0], P.ahome[1]))) { P.ahl = [P.x, P.z]; P.ahN = 0; }   /* the last place it stood at on the hunt's own ground */ P.target = (au('tg') === 'aggro' && auAggro()) || nearestMob(1e9, true, true); /* TEMP (auto-hunt still under consideration): any monster on screen, was nearestMob(16, true) */ if (P.target) { P.engage = true; if (P.roam) { P.roam = false; P.goal = null; P.path = null; } } else roamStep(dt); }
     if (P.target && P.engage) { const ctr = CC.range ? P.target : P; let near = 0; for (const m of mobs) if (!m.dead && Math.hypot(m.x - ctr.x, m.z - ctr.z) < 3) near++; /* auto battle is plain attacks only; a mage also fires the single-target spells it has on the quick bar (fireball whenever its MP is there, frost bolt with 40 % of the MP or more) */
       if (CID === 'mage' && !P.wantSkill && P.anim !== 'skill' && (P.aqT = (P.aqT || 0) - dt) <= 0) { P.aqT = 0.3; for (const id of AUTO1) { const s = SKI[id]; if (!s || !known(id) || !S.qs.includes(id) || SK[id].t > 0 || P.mp < skMp(s) || P.mp < ST.maxMp * Math.max(id === 's1' ? 0 : 0.4, au('mp') / 100)) continue; if (id === 's1') { P.wantSkill = 's1'; break; } AUTOQ = 1; let ok = false; try { ok = castSk(id); } finally { AUTOQ = 0; } if (ok) break; } }
-      if (DRU && !P.wantSkill && P.anim !== 'skill' && (P.aqT = (P.aqT || 0) - dt) <= 0) { P.aqT = 0.3; for (const id of AUTOD) { if (!known(id) || !S.qs.includes(id) || SK[id].t > 0 || P.mp < skMp(SKI[id]) + ST.maxMp * Math.max(0.2, au('mp') / 100)) continue; AUTOQ = 1; let ok = false; try { ok = castSk(id); } finally { AUTOQ = 0; } if (ok) break; } } }   /* the druid's two spells; a fifth of the MP is kept for a heal */
+      if (DRU && !P.wantSkill && P.anim !== 'skill' && (P.aqT = (P.aqT || 0) - dt) <= 0) { P.aqT = 0.3; for (const id of AUTOD) { if (!known(id) || !S.qs.includes(id) || SK[id].t > 0 || P.mp < skMp(SKI[id]) + ST.maxMp * Math.max(0.2, au('mp') / 100)) continue; AUTOQ = 1; let ok = false; try { ok = castSk(id); } finally { AUTOQ = 0; } if (ok) break; } } }   /* the druid's thorn; a fifth of the MP is kept for a heal */
   }
   if (P.auto && !P.dead && potN() <= 0 && au('out') !== 'go') potOut();   /* no health potion left: auto battle ends, by a return scroll when one is held */
   if (P.auto && !P.dead && au('flee') && P.hp < ST.maxHp * au('flee') / 100 && !ZN.safe && have('tp_home') > 0) auHome('HP가 낮아 마을로 귀환합니다.');
@@ -7809,7 +7809,7 @@ $('modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') c
 if (window.UI_DRAGON) { window.DGB = { paint: qPaint, pic: qPic, nm: () => S.nm || CC.name, sel: () => INV.sel, purse: () => ({ gold: S.gold, gem: S.gem, wt: NET ? null : [Math.round(WT.w), WT.cap, Math.max(0, WT.lv)] }),
   item: k => { const id = k.startsWith('c_') ? k.slice(2) : k.startsWith('eq_') ? (S.eq[k.slice(3)] || {}).id : /^b\d+$/.test(k) ? (S.bag[+k.slice(1)] || {}).id : null, it = id && IT[id]; if (!it) return null;
     const g = it.heal || it.mana || it.bp || it.st && it.use ? 'use' : it.st ? 'mat' : 'eq'; return { g, ic: iIcon(id), k: g === 'eq' ? '' : it.use === 'learn' ? '스킬북' : g === 'use' ? '소비' : '재료' }; } };
-  setTimeout(() => loadScript('ui/dragon.js?v=395').catch(() => document.documentElement.classList.remove('dg')), 0);   /* tried again when the network drops it; never the new sheet without its bars */ }
+  setTimeout(() => loadScript('ui/dragon.js?v=396').catch(() => document.documentElement.classList.remove('dg')), 0);   /* tried again when the network drops it; never the new sheet without its bars */ }
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
 $('revive').onclick = () => { if (NET) netSend({ t: 'rv' }); P.path = null; P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; if (MAP.spawn) [P.x, P.z] = startAt(); else { P.x = -1; P.z = -0.5; } P.anim = 'idle'; P.t = 0; P.goal = null; P.target = null; $('revive').style.display = 'none'; log('마을에서 부활했습니다.'); };
 
