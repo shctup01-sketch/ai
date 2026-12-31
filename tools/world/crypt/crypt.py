@@ -577,7 +577,12 @@ def yard(C, D, PR, R):
         else: x, z = rnd.uniform(min(xs), max(xs)), rnd.uniform(min(zs), max(zs))
         j, i = A.cell(x, z)
         if 0 <= j < A.gz and 0 <= i < A.gx and seen[j, i] and not near[j, i]: A.place(game(pick(GRASS, x, z)), x, z, '풀')
-    chapel = A.mask(); A.draw(chapel, G['예배당']['둘레']); l1, l2 = lumps(A, 21, 5), lumps(A, 33, 9); ramp = lambda v, a, b: np.clip((v - a) / (b - a), 0, 1) * 255; path = np.minimum(soft(A, rd, 1), 60 + ramp(l1, 0.2, 0.5) * 0.76); ch = soft(A, A.cells(chapel, 0.5), 0); out = soft(A, outside, 4)
+    chapel = A.mask(); A.draw(chapel, G['예배당']['둘레']); l1, l2 = lumps(A, 21, 5), lumps(A, 33, 9); ramp = lambda v, a, b: np.clip((v - a) / (b - a), 0, 1) * 255; path = np.minimum(soft(A, rd, 1), 60 + ramp(l1, 0.2, 0.5) * 0.76); rag = soft(A, A.cells(chapel, 0.5), 14) / 255; rag = rag + (lumps(A, 9, 31) * 1.1 + lumps(A, 3.6, 32) * 0.7 - 0.9) * np.minimum(1, 5 * rag * (1 - rag)); ch = ramp(rag, 0.3, 0.7); out = soft(A, outside, 4)
+    own, have = random.Random(23), []                                                          # the paving of the chapel ends in broken stones and tufts, none of them in the way
+    for m in range(4000):
+        x, z = own.uniform(224, 299), own.uniform(200, 275); j, i = A.cell(x, z); v = ch[int(z + A.oz - A.bj * B + 0.5), int(x + A.ox - A.bi * B + 0.5)]; tuft = m % 5 > 2
+        if not 40 < v < 215 or sh[j, i] or tuft and near[j, i] or any(math.dist((x, z), q[:2]) < (3.2 if q[2] == tuft else 1.6) for q in have): continue
+        have.append((x, z, tuft)); A.place(game(pick(GRASS if tuft else SET['깨진 돌'], x, z)), x, z, '마당 끝')
     am = [ramp(l1, 0.48, 0.66), np.maximum(ramp(l2, 0.55, 0.72), out * 0.8), path, np.minimum(ch, 120 + ramp(l2, 0.3, 0.6) * 0.5)]; fl = Q['바닥']
 
     def tone(a, b): o = np.zeros((S, S, 3), np.uint8); o[:] = (34, 32, 24); o[g[a, b]] = (74, 68, 46); o[rd[a, b] & g[a, b]] = (104, 86, 60); o[sh[a, b]] = (52, 48, 42); return o
@@ -689,7 +694,7 @@ def main():
     new = lambda: Props(C, arg('--art')); PR = new(); fdir = arg('--floor'); wf = {q['im']: q for q in load(os.path.join(W, 'world.json'))['floors'] if 'o' not in q}; FL = {'흑': dict(im='f_c5_dark.webp', c=[0, 0, 0], foot='stone', cut=1)}
     for n, q in C['바닥 그림'].items():
         if q in wf: FL[n] = {k: v for k, v in wf[q].items() if k != 'm'}
-        else: c = np.asarray(Image.open(os.path.join(fdir, q + '.webp')).convert('RGB'), np.float32).mean((0, 1)); FL[n] = dict(im=f'f_c5_{len(FL)}.webp', c=[round(float(v)) for v in c], foot='stone', cut=1)
+        else: c = np.asarray(Image.open(os.path.join(fdir, q + '.webp')).convert('RGB'), np.float32).mean((0, 1)); FL[n] = dict(im=f'f_c5_{len(FL)}.webp', c=[round(float(v)) for v in c], foot='stone')
     fl = {n: i for i, n in enumerate(FL)}
     if '--break' in sys.argv:
         global MEMO
