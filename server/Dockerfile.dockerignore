@@ -5,10 +5,7 @@
 !server/package-lock.json
 !server/shared
 !server/src
-!rpg/element.js
 !rpg/town/town.json
 !rpg/town/grid.png
 !rpg/world/world.json
-!rpg/world/crypt5.json
-!rpg/region.js
 !rpg/world/d_*.png

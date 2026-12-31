@@ -21,7 +21,12 @@ test('files: the people of the villages and the sellers of the market', () => {
   assert.ok(L.length > 20, 'names ' + L.length); assert.deepStrictEqual(gone(L), [], say(gone(L)));
 });
 test('files: every monster: its five sheets, its small face and its whole figure; and every monster that lives here has a body', () => {
-  const M = J('mobs/mobs.json'), L = []; for (const [k, v] of Object.entries(M)) if (v && v.dir) for (const f of k === 'draen' ? ['port', 'full'] /* the dragon has sheets of its own */ : /^(pet|df)_/.test(k) ? ['0', '1', '2', '3', '4', 'port'] /* never on a card */ : ['0', '1', '2', '3', '4', 'port', 'full']) L.push(`${v.dir}${f}.webp`);
+  const M = J('mobs/mobs.json'), L = []; for (const [k, v] of Object.entries(M)) if (v && v.dir) for (const f of k === 'draen' ? ['port', 'full'] /* the dragon has sheets of its own */ : /^(pet|df)_/.test(k) ? ['0', '1', '2', '3', '4', 'port'] /* never on a card */ : ['0', '1', '2', '3', '4', 'port', 'full']) L.push(`${v.dir}${f}${v.cut && v.cut[f] ? 's' : ''}.webp`);   /* a sheet cut into its directions: <n>s.webp */
   assert.ok(L.length > 500, 'names ' + L.length); assert.deepStrictEqual(gone(L), [], say(gone(L)));
   const MT = require('../src/econ').GD.MT, live = new Set(W.zones.flatMap(z => z.m || [])); assert.deepStrictEqual([...live].filter(k => !MT[k] || !(M[k] || M[(W.mt[k] || {}).spr] || new RegExp(`\\b${k}: \\{[^\\n]*spr: '`).test(page))), []);
 });
+// The machine the server runs on gets server/ and the world's ground only (deploy/lightsail.sh, sparse-checkout). Code asked for from anywhere else is not there, and the server does not start.
+test('the server asks for no code outside its own folder; the table it shares with the page is the same, byte for byte', () => { const S = path.join(__dirname, '..'), bad = [];
+  for (const d of ['src', 'shared', 'admin']) for (const f of fs.readdirSync(path.join(S, d))) if (f.endsWith('.js')) for (const m of fs.readFileSync(path.join(S, d, f), 'utf8').matchAll(/require\(\s*['"](\.[^'"]+)['"]\s*\)/g)) if (path.relative(S, path.resolve(S, d, m[1])).startsWith('..')) bad.push(d + '/' + f + ' ' + m[1]);
+  assert.deepEqual(bad, []); assert.ok(fs.readFileSync(path.join(R, 'element.js')).equals(fs.readFileSync(path.join(S, 'shared/element.js'))), 'copy rpg/element.js to server/shared/element.js');
+  for (const f of ['region.js', ...Object.keys(W.add || {}).map(k => 'world/' + k + '.json')]) assert.ok(fs.readFileSync(path.join(R, f)).equals(fs.readFileSync(path.join(S, 'shared', path.basename(f)))), `copy rpg/${f} to server/shared`); });

@@ -12,7 +12,7 @@
 //
 // The numbers come from shared/gamedata.json, dumped from the client by tools/gamedata.js, so both sides play by one table.
 const GD = require('../shared/gamedata.json'); require('./region').rules(GD);   /* the numbers of the monsters of the regions that are open */
-const ELEM = require('../../rpg/element.js');   /* 속성: the same file as the page's */
+const ELEM = require('../shared/element.js');   /* 속성: a copy of the page's rpg/element.js, byte for byte (test/files.test.js) - the machine the server runs on gets only server/ and the ground of the world */
 ELEM.lay(GD.MT); for (const id in GD.GR || {}) if (GD.IT[id] && GD.IT[id].k === 'wpn') GD.IT[id].sil = ELEM.silver(GD.GR[id].mat);
 const { IT, MT, DROP, BOSSDROP, DPOOL, XDROP, CNT, NEED, PNEED, SKD, SKG, KIT, RCP, SHOP_USE, CSP, CBOX, CDIA, CBL, BAGX, GOLDR, GOLDMAX, GPERK, GSHOP } = GD;
 

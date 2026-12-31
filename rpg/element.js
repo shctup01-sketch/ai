@@ -10,6 +10,8 @@
   const rel = (a, d) => { a = no(a); d = no(d); return a && d ? BEATS[a] === d ? 1 : BEATS[d] === a ? -1 : 0 : 0; };   /* 1: a wins over d, -1: it loses */
   /* what a blow on a monster of kind T is multiplied by. el: the element of the magic (0: a weapon's blow), silver: struck with a silver weapon, or cast with one in the hand. No kind (a person, a summons, the scarecrow): 1 */
   const mul = (T, el, silver) => { if (!T) return 1; const r = rel(el, T.elt); return 1 + ((r > 0 ? N.up : r < 0 ? -N.down : 0) + (silver && T.sil ? N.sil : 0)) / 100; };
+  /* the most a blow on a monster of kind T can be multiplied by: magic: from one whose spells have an element */
+  const most = (T, magic, silver) => T ? 1 + ((magic && T.elt ? Math.max(0, N.up) : 0) + (silver && T.sil ? N.sil : 0)) / 100 : 1;
   /* what magic of an element is multiplied by for one who wears these steps ([0, 불, 물, 바람, 땅]) */
   const cut = (el, w) => { el = no(el); return el && w ? 1 - Math.min(TOP, Math.max(0, w[el] || 0)) * N.def / 100 : 1; };
   const set = v => { for (const k in N0) N[k] = v && typeof v[k] === 'number' ? v[k] : N0[k]; };
@@ -31,5 +33,5 @@
       + 'x_bone_tyrant w70';
   const T0 = {}; for (const e in ELT) for (const k of ELT[e].split(' ')) (T0[k] = T0[k] || [0, 0])[0] = +e; for (const k of SIL.split(' ')) (T0[k] = T0[k] || [0, 0])[1] = 1;
   const lay = MT => { for (const k in MT) { const T = MT[k]; if (!T || !T.name) continue; const t = T0[k] || [0, 0]; if (T.elt == null) T.elt = t[0]; if (T.sil == null) T.sil = t[1]; } };
-  return { N, N0, TOP, NAME, KEY, DEF, BEATS, T0, SPELL, MAT, no, rel, mul, cut, set, spell, silver, lay };
+  return { N, N0, TOP, NAME, KEY, DEF, BEATS, T0, SPELL, MAT, no, rel, mul, most, cut, set, spell, silver, lay };
 });
