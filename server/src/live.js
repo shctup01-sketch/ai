@@ -240,7 +240,7 @@ class Live {
     const M = W.mkt; if (M) for (const q of W.portals || []) if (q.p[0] >= M.x0 && q.p[0] < M.x0 + (M.w || 256) && q.p[1] >= M.z0 && q.p[1] < M.z0 + (M.w || 256)) A.push(q.to);
     return (this.arr = A); }
   // where a remembered place leads: one kept before the town there went (no "v"), to the first town
-  tmPlace(m) { const T = this.terrain; return T && !m.v && T.inWas(m.x, m.z) ? T.start() : [m.x, m.z]; }
+  tmPlace(m) { const T = this.terrain; return T && (!m.v && T.inWas(m.x, m.z) || !T.ground(m.x, m.z)) ? T.start() : [m.x, m.z]; }
   mapNo() { return this.terrain ? this.terrain.world.mapv | 0 : 0; }
   jumpOk(ox, oz, nx, nz) { const W = this.terrain.world, near = (a, x, z, r) => Math.hypot(a[0] - x, a[1] - z) <= r;
     for (const q of W.portals || []) if (near(q.to, nx, nz, 4) && near(q.p, ox, oz, q.r + 3)) return true;
@@ -445,6 +445,7 @@ class Live {
     // back in the world: where the server last saw this character, unless the client starts at a place anyone may be sent to
     // A character the server has never seen starts where new characters and arrivals do (the client's word only if it is such a place), else at the first town.
     let lp = this.lastPos.get(row.cid), moved = false; if (!lp && this.posQ) { const r = this.posQ.get.get(row.cid); if (r && (this.terrain ? this.terrain.keeps(r.map, r.x / 100, r.z / 100) : !(r.map | 0))) lp = [Number(r.x), Number(r.z)]; }
+    if (lp && this.terrain && !this.terrain.ground(lp[0] / 100, lp[1] / 100)) lp = null;
     if (this.terrain && !this.jumpOk(1e9, 1e9, p.x / 100, p.z / 100)) {
       if (lp) { if (Math.hypot(lp[0] - p.x, lp[1] - p.z) > 3000) { p.x = lp[0]; p.z = lp[1]; moved = true; } }
       else { const h = this.terrain.start(); p.x = Math.round(h[0] * 100); p.z = Math.round(h[1] * 100); moved = true; } }
