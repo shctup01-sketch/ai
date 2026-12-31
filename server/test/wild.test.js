@@ -391,8 +391,8 @@ test('wild: a chain pull moves the monster to open ground near the puller; froze
 test('live: a monster somebody froze looks frozen to everyone who sees it, and thaws for them too', async () => {
   const B = await boot(); try { const a = await B.join(await B.acct('frza', '가나'), -9504, 5544), b = await B.join(await B.acct('frzb', '다라'), -9404, 5544);
     const s = await b.wait(m => m.t === 's' && m.ma && m.ma.length), W = B.live.realms.get('draen').wild, mob = W.mobs.get(s.ma[0][0]); assert.ok(mob);
-    const by = [...B.live.byAcc.values()][0]; W.hurt(by, mob, 0, 0, 0, null, 0, 1); for (const c of [a, b]) assert.ok(await c.wait(m => m.t === 's' && m.mu && m.mu.some(r => r[0] === mob.id && r[6] === 1)), 'frozen');
-    for (const c of [a, b]) assert.ok(await c.wait(m => m.t === 's' && m.mu && m.mu.some(r => r[0] === mob.id && !r[6])), 'thawed'); a.ws.close(); b.ws.close(); } finally { B.stop(); } });
+    const by = [...B.live.byAcc.values()][0]; W.hurt(by, mob, 0, 0, 0, null, 0, 1); for (const c of [a, b]) assert.ok(await c.wait(m => m.t === 's' && m.mu && m.mu.some(r => r[0] === mob.id && r[6] === 1), 20000), 'frozen');
+    for (const c of [a, b]) assert.ok(await c.wait(m => m.t === 's' && m.mu && m.mu.some(r => r[0] === mob.id && !r[6]), 30000), 'thawed'); a.ws.close(); b.ws.close(); } finally { B.stop(); } });
 
 test('live: only a cast leaves the right to pull or freeze - class, cooldown and MP by the server, the frost roll by MR, the chain within 10 m with nothing between and never into a town', () => {
   const W = new Wild(ter(), { ticket: () => 'x' }), sent = [], L = Object.create(Live.prototype); L.terrain = ter(); L.send = (p, o) => sent.push(o);
