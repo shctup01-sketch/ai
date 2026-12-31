@@ -50,6 +50,8 @@ class Terrain {
   inWas(x, z) { const w = this.world.was && this.world.was.rect; if (!w) return false; const X = (x + z) * C45, Z = (z - x) * C45; return X > w[0] && X < w[1] && Z > w[2] && Z < w[3]; }
   // does a place kept under another map number still count? Only one from just before, where that map had the same land ("was" says what of it went)
   keeps(map, x, z) { const v = this.world.mapv | 0; return (map | 0) === v || !!this.world.was && (map | 0) === v - 1 && !this.inWas(x, z); }
+  /* is there anything to stand on here, or within r metres? Nothing where a land has been closed again: whoever was last seen in it starts in the first town */
+  ground(x, z, r = 3) { for (let d = 0; d <= r; d += 0.5) for (let k = d ? 16 : 1; k--;) if (!this.cellB(x + Math.cos(k * Math.PI / 8) * d, z + Math.sin(k * Math.PI / 8) * d)) return true; return false; }
   inOld(x, z, m) { return this.old && inOld(x, z, m || 0); }
   wBlocked(x, z) { const bi = Math.floor(x / WB), bj = Math.floor(z / WB), b = this.block(bi, bj); return !b || (b.R[at(b, (((z - bj * WB) * 2) | 0) * 512 + (((x - bi * WB) * 2) | 0))] & 1) === 1; }
   solid(x, z) { const bi = Math.floor(x / WB), bj = Math.floor(z / WB), b = this.block(bi, bj); return !!b && (b.R[at(b, (((z - bj * WB) * 2) | 0) * 512 + (((x - bi * WB) * 2) | 0))] & 1) === 1; }   /* as wBlocked, but where the world has no block nothing stands */
