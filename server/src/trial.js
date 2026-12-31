@@ -8,17 +8,19 @@
 //   cap      how many characters may be in the world at once, if that is fewer than the server's MAX_PLAYERS. Empty: MAX_PLAYERS alone (live.js limit, full)
 //   keep     days the drop, boss and trade records and the alerts made from them are kept. Empty: they are not erased
 //   shop     1: the cash shop is open during the test
+//   free     1: during the test the shop is open and filling up costs nothing (no money moves). Only while "on" is 1, so the official opening ends it by itself
+//   tpf      what the teleporter asks for a trip to a hunting ground, in ruen (0: nothing). Counts after the test as well
 //   GET  /api/trial                          (anyone)     what the first screen needs to know
 //   POST /api/leave {id, pw, ok: 1}          (the player) the account and everything that points at it is erased; also after the end date
 //   GET  trial · POST trial {...}            (viewer · owner)     GET accounts/look?id= · POST accounts/delete {id}   (owner)
 const { guildOut } = require('./chardel');
 const DAY = 86400e3, KST = 9 * 3600e3, LONG = 60;
-const DEF = { on: 1, start: '', end: '', grade: '', under14: '', max: 20000, cap: '', keep: '', shop: 0 };
+const DEF = { on: 1, start: '', end: '', grade: '', under14: '', max: 20000, cap: '', keep: '', shop: 0, free: 1, tpf: 0 };
 const dateOk = s => /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(Date.parse(s + 'T00:00:00Z')) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
 const at = s => Date.parse(s + 'T00:00:00Z') - KST;   // that day's first moment in Seoul
 const whole = (v, a, b) => { const n = Number(v); return Number.isInteger(n) && n >= a && n <= b ? n : null; };
 const FIELD = {
-  on: v => whole(v, 0, 1), shop: v => whole(v, 0, 1), start: v => v === '' || dateOk(v) ? v : null, end: v => v === '' || dateOk(v) ? v : null,
+  on: v => whole(v, 0, 1), shop: v => whole(v, 0, 1), free: v => whole(v, 0, 1), tpf: v => whole(v, 0, 1e7), start: v => v === '' || dateOk(v) ? v : null, end: v => v === '' || dateOk(v) ? v : null,
   grade: v => ['', '12', '15', '19'].includes(String(v)) ? String(v) : null, under14: v => ['', '0', '1'].includes(String(v)) ? String(v) : null,
   max: v => whole(v, 1, 1e6), cap: v => v === '' ? '' : whole(v, 1, 1e5), keep: v => v === '' ? '' : whole(v, 30, 3650),
 };
@@ -45,14 +47,15 @@ class Trial {
   over(t) { const c = this.c; return !!(c.on && c.end) && (t || this.now()) >= at(c.end) + DAY; }
   taken() { return this.nAcc.get().n + this.left; }
   shut() { return !!this.c.on && this.taken() >= this.c.max; }
-  shopOpen() { return !this.c.on || !!this.c.shop; }
+  shopOpen() { return !this.c.on || !!this.c.shop || this.free(); }
+  free() { return !!(this.c.on && this.c.free); }
   minAge() { const g = +this.c.grade || 0; return this.c.under14 === '1' ? g : Math.max(14, g); }
   // why this person may not sign up (null: they may). by: the year of birth; ok: the box "I am old enough and have read the notice" was ticked. Counted by the calendar year, so the box answers for the birthday
   ageWhy(by, ok) { const y = new Date(this.now() + KST).getUTCFullYear(), b = whole(by, 1900, y); if (b === null) return { err: 'birth_need' }; const min = this.minAge(); if (y - b < min) return { err: 'too_young', min }; return ok === 1 || ok === true ? null : { err: 'agree_need' }; }
   // why nobody may sign up right now
   joinWhy() { return this.over() ? { err: 'test_over' } : this.shut() ? { err: 'test_full' } : null; }
   // acc: who asks, if logged in - busy is whether the door would be shut to this one. top: the world holds as many as it takes
-  pub(acc) { const c = this.c; return { on: c.on, start: c.start, end: c.end, grade: c.grade, min: this.minAge(), over: this.over() ? 1 : 0, full: this.shut() ? 1 : 0, busy: this.live && this.live.full(acc) ? 1 : 0, top: this.live && this.live.full() ? 1 : 0, shop: this.shopOpen() ? 1 : 0, inv: this.invite && this.invite.only ? 1 : 0 }; }
+  pub(acc) { const c = this.c; return { on: c.on, start: c.start, end: c.end, grade: c.grade, min: this.minAge(), over: this.over() ? 1 : 0, full: this.shut() ? 1 : 0, busy: this.live && this.live.full(acc) ? 1 : 0, top: this.live && this.live.full() ? 1 : 0, shop: this.shopOpen() ? 1 : 0, free: this.free() ? 1 : 0, tpf: this.c.tpf, inv: this.invite && this.invite.only ? 1 : 0 }; }
 
   // ---- the control room
   page() { const c = this.c, todo = []; if (!c.start || !c.end) todo.push('시험 시작일과 끝나는 날'); if (!c.grade) todo.push('신청 등급'); if (c.under14 === '') todo.push('14세 미만 허용 여부'); if (c.keep === '') todo.push('기록 보관 기간'); if (c.cap === '') todo.push('동시 접속 상한');

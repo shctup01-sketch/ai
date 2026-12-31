@@ -1,7 +1,7 @@
 'use strict';
 // 직접 지정: 사냥터마다 어느 몬스터가 얼마나 자주 나오나. key = 땅|몬스터, 값 = { c: 0 상 · 1 중 · 2 하 }. key = 'share', 값 = { s: [상, 중, 하] } (합 100).
 //   바꾼 것은 다음에 태어나는 몬스터부터 쓰인다. 뽑는 셈은 regen.js. 동물과 우두머리는 여기에 없다.
-const RG = require('./regen'), E = require('./econ'), { GD, IT, MT, GEARK } = E, { baseOf, perHour } = require('./owndrop'), { cat } = require('./stats'), { keyOf } = require('./tune');
+const RG = require('./regen'), E = require('./econ'), { GD, IT, MT, GEARK } = E, { baseOf, perHour, nameOf } = require('./owndrop'), { cat } = require('./stats'), { keyOf } = require('./tune');
 const CN = ['상', '중', '하'], CSAY = ['상 (가장 자주 나옴)', '중', '하 (드물게 나옴)'], XDROP = GD.XDROP || {}, DPOOL = GD.DPOOL || {}, SURE = 0.15, num = n => n.toLocaleString('en-US'), split = key => { const i = key.lastIndexOf('|'); return [key.slice(0, i), key.slice(i + 1)]; };
 // what one of a kind is worth: gold (the mean of many rolls, always the same ones) and EXP
 const WORTH = new Map(), worth = k => { let w = WORTH.get(k); if (!w || w.T !== MT[k]) { let s = 0, a = 7; const R = () => (a = a * 16807 % 2147483647) / 2147483647, N = 20000; for (let i = 0; i < N; i++) s += E.goldRoll({ type: k }, MT[k], 0, 1, R)[0]; WORTH.set(k, w = { T: MT[k], g: s / N, e: MT[k].exp * (MT[k].tank || 1) }); } return w; };
@@ -33,7 +33,7 @@ class OwnRegen {
   good(k) { const T = MT[k], O = E.OWN.get(k), K = this.skc, U = this.tune, W = this.weekly || this.own && this.own.K.drop && this.own.K.drop.weekly, t = this.now(), L = [], svOf = id => id[0] === '@' ? (P => P.length ? P.reduce((a, i) => a + IT[i].sv, 0) / P.length : 0)((DPOOL[id.slice(1)] || []).filter(i => IT[i])) : IT[id].sv || 0;
     const put = (r, own) => { const id = r[0]; if (!id || id[0] !== '@' && !IT[id]) return; const bk = /^bk_/.test(id), c = cat(id, false), kind = r[5] === 'L' || c === 'lux_mob' ? 'L' : bk ? 'B' : id === 'scrA' || id === 'scrW' ? 'S' : GEARK(id) ? 'G' : ''; if (!kind) return; let rr = r, p = r[1]; const set = own && r[6], wk = !set && r[5];
       if (bk && K) { const g = K.chance(id, false); if (g === 0) return; if (g > 0 && !set) { rr = r.slice(); rr[1] = p = g; } } const key = !set && U ? keyOf(rr, false) : null, mul = (key ? U.mult(key) : 1) * (bk && wk && K ? K.weekMul(id) : 1); if (wk && W) { const q = W.p('draen', rr, T, t, mul); if (q >= 0) p = q; } else p = Math.min(1, p * mul);
-      if (p > 0) L.push([id[0] === '@' ? '장비 묶음 ' + id.slice(1) : IT[id].n, Math.max(1, Math.round(1 / p)), kind, wk ? 1 : 0, svOf(id)]); };
+      if (p > 0) L.push([nameOf(id), Math.max(1, Math.round(1 / p)), kind, wk ? 1 : 0, svOf(id)]); };
     if (O) { for (const r of O.L) if (r) put(r, 1); for (const r of O.X) put(r); } else { for (const r of baseOf(k)) if (r) put(r); for (const r of XDROP[k] || []) put(r); } if (K && K.auto && K.auto[k]) for (const [id, p] of K.auto[k]) if (!(O && O.M.has(id))) put([id, p]);
     const by = q => L.filter(x => x[2] === q).sort((a, b) => b[4] - a[4]); return [...by('L'), ...by('B'), ...by('S'), ...by('G').slice(0, 3)].map(x => x.slice(0, 4)); }
   view() { const M = {}, lk = z => z.lk ? 1 : 0, G = this.places().slice().sort((a, b) => a.lv - b.lv || a.hi - b.hi).map(g => ({ id: g.id, n: g.n, lv: g.lv, hi: g.hi, lk: lk(g.z), w: RG.MATE * (g.z.mo || 1), L: g.m.map(k => { if (!M[k]) { const w = worth(k); M[k] = { n: MT[k].name, lv: MT[k].lv, ag: MT[k].aggro ? 1 : 0, g: Math.round(w.g * 10) / 10, e: w.e, h: perHour(MT[k]), d: this.good(k) }; } const key = g.id + '|' + k; return [k, this.own.cur('regen', key).c, this.def(key).c, this.map.has(key) ? 1 : 0]; }) }));

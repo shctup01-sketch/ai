@@ -153,6 +153,10 @@ class Ops {
   op_tmgo(d, a, ctx) { const m = Array.isArray(d.tpm) ? d.tpm[Number(a.i)] : null; if (!m) return { err: 'tm_bad' }; if (!ctx.pos || !ctx.jump) return { err: 'net' }; if (this.tmNo(d, ctx.pos[0], ctx.pos[1]) || this.tmNo(d, m.x, m.z)) return { err: 'compass' };
     if (E.have(d, 'tp_mark') < 1) return { err: 'no_mark' }; const [x, z] = ctx.place ? ctx.place(m) : [m.x, m.z]; if (!ctx.jump(x, z)) return { err: 'tm_bad' }; E.take(d, 'tp_mark', 1); return { r: { x, z } }; }
 
+  // the teleporter: from the village to a hunting ground, for what the control room says (tpf, 0: free)
+  op_tpgo(d, a, ctx) { if (!ctx.field || !ctx.jump) return { err: 'net' }; const p = ctx.field(String(a.n || '')); if (!p) return { err: 'tp_far' }; const c = int(ctx.tpf); if (int(d.gold) < c) return { err: 'gold' };
+    if (!ctx.jump(p[0], p[1])) return { err: 'tm_bad' }; d.gold = int(d.gold) - c; return { r: { x: p[0], z: p[1], c } }; }
+
   // ---- cash: charging (test payments until a real payment provider is wired) and the cash shop
   op_cpay(d, a, ctx) {
     if (!ctx.cashTest) return { err: 'no_payments' }; const i = int(a.i), c = CDIA[i]; if (!c) return { err: 'bad_pack' };

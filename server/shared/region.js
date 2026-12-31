@@ -12,7 +12,7 @@
     const zo = W.zones.length, fo = (W.floors || (W.floors = [])).length, H = { zo, nm: null }; (W.reg || (W.reg = {}))[key] = H;
     for (const z of R.zones) { const q = Object.assign({}, z), m = live(R, z.m); if (z.m) { q.m = m; q.at = z.at; } W.zones.push(q); }
     W.floors.push(...R.floors); for (const k in R.blocks) { const b = R.blocks[k].slice(); b[2] = Object.assign({}, b[2], { fl: b[2].fl.map(i => i < 0 ? -1 - i : i + fo), reg: key }); W.blocks[k] = b; }
-    for (const q of ['signs', 'tps', 'maps']) if (R[q] && R[q].length) W[q] = (W[q] || []).concat(R[q]);
+    for (const q of ['signs', 'maps']) if (R[q] && R[q].length) W[q] = (W[q] || []).concat(R[q]);
     W.portals = W.portals.concat(R.portals); W.calm = (W.calm || []).concat(R.calm); W.nomark = (W.nomark || []).concat(R.nomark || []); W.far = (W.far || []).concat(R.far || []); if (P && R.see) W.see = (W.see || []).concat(R.see); const B = live(R, R.bosses.filter(Boolean).map(b => b[0])); if (W.bosses) W.bosses = W.bosses.concat(R.bosses.filter(b => b && B.includes(b[0])));
     if (P) { Object.assign(P.props, R.props); if (P.ph) for (const i in R.ph) P.ph[i] = R.ph[i]; const at = new Map(Object.keys(P.props).map((n, i) => [n, i])); H.nm = R.names.map(n => at.has(n) ? at.get(n) : -1); }
     return H; }
