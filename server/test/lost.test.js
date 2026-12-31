@@ -18,3 +18,13 @@ test('world map: a tap on a ground says how to get there, on a town it draws the
   ev('wmTap(104 * FD, 108 * FD)'); assert.match(ev('__S.at(-1)'), /추천 Lv \d+~\d+ · 순간이동사/); assert.ok(ev('__S.at(-1).startsWith(__z.n)'));
   ev('wmTap(250 * FD, 100 * FD)'); assert.equal(ev('__S.at(-1)'), ''); assert.equal(ev('WM.k'), 0.1);
   ev('wmTap(400 * FD, 104 * FD)'); assert.ok(ev('__S.at(-1).startsWith(__t.n)')); assert.ok(ev('WM.k / FD') > 4.2, 'large enough for the people to be drawn'); });
+
+test('arrows that are only made can be laid out in a trade and sold on a stall, at what making them costs', () => { const { ev } = page();
+  for (const id of ['arw_s', 'arw_t']) { assert.ok(ev(`IT.${id}.ar`)); assert.equal(ev(`mkOk('${id}')`), true, id); const v = ev(`mkBase('${id}')`); assert.ok(v >= 1 && v < 100, id + ' ' + v); assert.ok(ev(`mkPool().includes('${id}')`), id); }
+  assert.equal(ev("mkOk('nothing')"), false); });
+
+test('trade: the number written beside a pile is what is laid out, and never more than there is', () => { const { ev } = page();
+  ev("window.__Q = []; $('modal').querySelectorAll = () => __Q; S.bag = [{ id: 'arw_s', n: 1000 }, { id: 'arw_t', n: 300 }]; window.__my = [{ k: 'b0', n: 1000 }, { k: 'b1', n: 300 }]");
+  const put = (...v) => ev(`__Q = ${JSON.stringify(v.map((x, i) => ({ dataset: { tq: String(i) }, value: x })))}; trNums(__my)`), my = () => ev('__my.map(m => m.n).join()');
+  assert.equal(!!put('1000', '300'), false); assert.equal(!!put('100', '300'), true); assert.equal(my(), '100,300'); assert.equal(!!put('', '0'), false, 'an empty box changes nothing'); assert.equal(my(), '100,300');
+  put('5000', '7.9'); assert.equal(my(), '1000,7'); });
