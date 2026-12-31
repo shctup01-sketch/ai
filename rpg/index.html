@@ -349,7 +349,7 @@ body.pc .qs .ar { width: 19px; height: 19px; } .qs.as .ar, body.pc .qs.as .ar { 
 .cbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
 .doll { position: relative; min-height: 0; background: radial-gradient(ellipse at 50% 45%, rgba(90,70,40,.25), transparent 70%); }
 .slot { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; padding: 0; border: 1px solid #000; background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); display: grid; place-items: center; }
-.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=396) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
+.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=397) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
 .slot svg, .cell svg { width: 30px; height: 30px; } .slot img.ico, .cell img.ico { width: min(42px, 100%); height: min(42px, 100%); object-fit: contain; pointer-events: none; } .dlg .item img.ico { width: 40px; height: 40px; flex: none; } .slot.sel, .cell.sel { box-shadow: inset 0 0 0 2px #f0c870, 0 0 8px rgba(240,200,112,.45); }
 .cell .pxl { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 3px; background: rgba(0,0,0,.75); border-radius: 2px; overflow: hidden; pointer-events: none; } .cell .pxl u { display: block; height: 100%; background: #8ff0d2; } .cell .pxt { position: absolute; right: 2px; bottom: 6px; font: 700 9px/1 var(--nf); color: #d8fff2; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; pointer-events: none; } .cell .mid u { background: #f2c14e; } .cell .pxt.mid { color: #ffd98a; } .cell .low u { background: #ff5a3c; } .cell .pxt.low { color: #ff9a86; animation: pxlow 1s ease-in-out infinite; } @keyframes pxlow { 50% { opacity: .45; } }
 .bufs i.bi.px { box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(143,240,210,.75); } .bufs i.bi.px.low { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ff5a3c; animation: pxlow 1s ease-in-out infinite; }
@@ -1180,7 +1180,7 @@ body.pc #game { cursor: default; }
 #gate .gslot.sel, #gate .gsv.sel { border-image-source: url(sel3d/ui/edge_on.webp); }
 </style>
 <script>var UI_DRAGON = 1;   /* 1: the interface "흑룡의 비늘" (ui/dragon.css, ui/dragon.js), 0: the interface of the style sheet above */
-if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=396">'); }</script>
+if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=397">'); }</script>
 </head>
 <body>
 <canvas id="game"></canvas><canvas id="cloud"></canvas><canvas id="night"></canvas><div id="vig"></div>
@@ -1316,7 +1316,7 @@ if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=396"></script>
+<script src="audio.js?v=397"></script>
 <script>
 (() => {
 'use strict';
@@ -1325,7 +1325,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 396;
+const CELL = 80, AX = 40, AY = 60, V = 397;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -5190,9 +5190,9 @@ function* flGround(x, b, ci, cj, rx0, ry0, rx1, ry1, e) { const S2 = CS + PAD * 
     /* what lies here at all: a floor with nothing in this piece is passed over, and nothing is worked out under one that covers all of it */
     const vy = w => cl((w / PPM - TOP) / SP - b.bj * WB), v0 = Math.floor(vy(Math.max(ry0 - e - D / K, (D / 2 - PAD + cj * CS) / K))), v1 = Math.min(256, Math.floor(vy(Math.min(ry1 + e + D / K, ((N - 0.5) * D - PAD + cj * CS) / K))) + 1), LO = [], HI = []; let n0 = 1;
     for (let n = fl.length - 1; n > 0; n--) { let lo = 255, hi = 0; if (a1 >= 0) for (let j = v0; j <= v1; j++) for (let k = (j * 257 + U[a0]) * 4 + flAt(n), z = (j * 257 + U[a1] + 1) * 4 + flAt(n); k <= z; k += 4) { const a = X[k]; if (a < lo) lo = a; if (a > hi) hi = a; } LO[n] = lo; HI[n] = hi; if (hi && lo === 255) { base = n; n0 = n + 1; break; } }
-    for (let n = n0; n < fl.length; n++) { if (!HI[n] || HI[n] < 48 && !WORLD.floors[fl[n]].v) continue; /* so thin that no point of it shows (FLUT gives 0 below a fifth) */ const F = WORLD.floors[fl[n]], E = F.e != null && fl.includes(F.e) && WORLD.floors[F.e].h ? WORLD.floors[F.e] : F, H = E.h, LU = E === F ? FLUT : FLUS, /* "e": sand has no blades of its own to end in: it covers the bare places of that floor first, and the grass stands out of it */ hw = E.m[0] * PPM, hh = E.m[1] * PPM * SP, ox = E.o ? E.o[0] / E.m[0] : 0, oy = E.o ? E.o[1] / E.m[1] : 0, thin = F.v, A = new Uint32Array(N * N), HX = new Int32Array(N); let any = 0, all = 255, j0 = N, j1 = 0, i0 = N, i1 = 0; for (let i = 0; i < N; i++) { const q = WX[i] / hw - ox; HX[i] = Math.min(FHW - 1, (q - Math.floor(q)) * FHW | 0); }
+    for (let n = n0; n < fl.length; n++) { const LEAST = WORLD.floors[fl[n]].v ? 1 : WORLD.floors[fl[n]].e != null ? 20 : 48; if (HI[n] < LEAST) continue; /* so thin that no point of it shows (FLUT gives 0 below 47, FLUS below 21) */ const F = WORLD.floors[fl[n]], E = F.e != null && fl.includes(F.e) && WORLD.floors[F.e].h ? WORLD.floors[F.e] : F, H = E.h, LU = E === F ? FLUT : FLUS, /* "e": sand has no blades of its own to end in: it covers the bare places of that floor first, and the grass stands out of it */ hw = E.m[0] * PPM, hh = E.m[1] * PPM * SP, ox = E.o ? E.o[0] / E.m[0] : 0, oy = E.o ? E.o[1] / E.m[1] : 0, thin = F.v, A = new Uint32Array(N * N), HX = new Int32Array(N); let any = 0, all = 255, j0 = N, j1 = 0, i0 = N, i1 = 0; for (let i = 0; i < N; i++) { const q = WX[i] / hw - ox; HX[i] = Math.min(FHW - 1, (q - Math.floor(q)) * FHW | 0); }
       for (let j = 0; j < N; j++) { const wy = ((j + 0.5) * D - PAD + cj * CS) / K; if (wy < ry0 - e - D / K || wy > ry1 + e + D / K) continue; const v = cl((wy / PPM - TOP) / SP - b.bj * WB), v0 = Math.min(255, v | 0), fv = v - v0, q = wy / hh - oy, hy = Math.min(FHH - 1, (q - Math.floor(q)) * FHH | 0) * FHW, r0 = v0 * 257 * 4 + flAt(n), r1 = r0 + 1028, was = any; any = 0;
-        for (let i = a0; i <= a1; i++) { const u = U[i] * 4, p = X[r0 + u], s = X[r1 + u], p2 = X[r0 + u + 4], s2 = X[r1 + u + 4]; if ((p | s | p2 | s2) < (thin ? 1 : 48)) { all = 0; continue; } const f = FU[i], w = p + (p2 - p) * f, w2 = s + (s2 - s) * f, n8 = (w + (w2 - w) * fv + 0.5) | 0, a = thin ? n8 : LU[n8 * 256 + H[hy + HX[i]]]; any |= a; all &= a; if (a) { if (i < i0) i0 = i; if (i >= i1) i1 = i + 1; } A[j * N + i] = a << 24; } if (any) { j0 = Math.min(j0, j); j1 = j + 1; } any |= was; }
+        for (let i = a0; i <= a1; i++) { const u = U[i] * 4, p = X[r0 + u], s = X[r1 + u], p2 = X[r0 + u + 4], s2 = X[r1 + u + 4]; if ((p | s | p2 | s2) < LEAST) { all = 0; continue; } const f = FU[i], w = p + (p2 - p) * f, w2 = s + (s2 - s) * f, n8 = (w + (w2 - w) * fv + 0.5) | 0, a = thin ? n8 : LU[n8 * 256 + H[hy + HX[i]]]; any |= a; all &= a; if (a) { if (i < i0) i0 = i; if (i >= i1) i1 = i + 1; } A[j * N + i] = a << 24; } if (any) { j0 = Math.min(j0, j); j1 = j + 1; } any |= was; }
       if (all === 255 && any) { base = n; M.length = 0; } else if (any) M.push(n, A, j0, j1, i0, i1); yield; } }
   fill(x, P[base], -1e9, 1e9); CBIG++; yield;
   for (let q = 0; q < M.length; q += 6) { const j0 = Math.max(0, M[q + 2] - 1) * D, jh = Math.min(N, M[q + 3] + 1) * D - j0, i0 = Math.max(0, M[q + 4] - 1) * D, iw = Math.min(N, M[q + 5] + 1) * D - i0;   /* the box it reaches: nothing is painted outside it (the painting is what costs, not the sums) */ if (!FMC) { FMC = document.createElement('canvas'); FMC.width = FMC.height = N; } const f = FMC.getContext('2d'), I = f.createImageData(N, N); new Uint32Array(I.data.buffer).set(M[q + 1]); f.putImageData(I, 0, 0);
@@ -7809,7 +7809,7 @@ $('modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') c
 if (window.UI_DRAGON) { window.DGB = { paint: qPaint, pic: qPic, nm: () => S.nm || CC.name, sel: () => INV.sel, purse: () => ({ gold: S.gold, gem: S.gem, wt: NET ? null : [Math.round(WT.w), WT.cap, Math.max(0, WT.lv)] }),
   item: k => { const id = k.startsWith('c_') ? k.slice(2) : k.startsWith('eq_') ? (S.eq[k.slice(3)] || {}).id : /^b\d+$/.test(k) ? (S.bag[+k.slice(1)] || {}).id : null, it = id && IT[id]; if (!it) return null;
     const g = it.heal || it.mana || it.bp || it.st && it.use ? 'use' : it.st ? 'mat' : 'eq'; return { g, ic: iIcon(id), k: g === 'eq' ? '' : it.use === 'learn' ? '스킬북' : g === 'use' ? '소비' : '재료' }; } };
-  setTimeout(() => loadScript('ui/dragon.js?v=396').catch(() => document.documentElement.classList.remove('dg')), 0);   /* tried again when the network drops it; never the new sheet without its bars */ }
+  setTimeout(() => loadScript('ui/dragon.js?v=397').catch(() => document.documentElement.classList.remove('dg')), 0);   /* tried again when the network drops it; never the new sheet without its bars */ }
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
 $('revive').onclick = () => { if (NET) netSend({ t: 'rv' }); P.path = null; P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; if (MAP.spawn) [P.x, P.z] = startAt(); else { P.x = -1; P.z = -0.5; } P.anim = 'idle'; P.t = 0; P.goal = null; P.target = null; $('revive').style.display = 'none'; log('마을에서 부활했습니다.'); };
 
