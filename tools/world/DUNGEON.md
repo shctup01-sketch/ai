@@ -87,4 +87,5 @@
 - `props.json` 물건의 `lt` 일곱째 값: 낮에도 보일 몫(없으면 1), 여덟째 값이 1이면 흔들리지 않는 빛
 - `props.json` 물건의 `gore`: 핏자국. `world.json` 맨 바깥에 `"gore": 1`이 있을 때만 깔림. 0으로 바꾸면 모두 사라짐
 
-`fm`: 1 in a prop that has `fd`: the wall grows thin as well when a monster or another player stands behind it, not only for one's own figure. crypt/crypt.py gives it to every wall with `fd`.
+- `props.json` 물건의 `fm`: 1이면 몬스터나 다른 사람이 그 뒤에 서도 옅어짐(`fd`가 있는 것에만). crypt/crypt.py는 `fd`가 있는 모든 벽에 붙임.
+- `crypt/lightcheck.py`: 지은 뒤 돌림. 불 둘레의 맨바닥 밝기에 곧은 세로 금이 있거나 `h_*.webp`에 맨바닥이 높다고 적힌 칸이 있으면 1로 끝남.

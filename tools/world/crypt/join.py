@@ -158,7 +158,7 @@ def ground(X, A, o):
 
 def write(X, A, PR, names, o, old):
     """the blocks: those the land has under names of their own, the others as they are called. old: the region's number of the worn stone"""
-    L = o['land']; S, B, O = X.S, X.B, X.O; order, F, T = ground(X, A, o); lift = X.lift_maps(A, PR); out = {}; f = lambda t, n, e: os.path.join(O, f'{t}_{n}.{e}'); ins = ~o['outside']; say = {}
+    L = o['land']; S, B, O = X.S, X.B, X.O; order, F, T = ground(X, A, o); lift = A.lift; out = {}; f = lambda t, n, e: os.path.join(O, f'{t}_{n}.{e}'); ins = ~o['outside']; say = {}
     D = L.d.copy(); new = ~L.has; D[new] = (3, 0, 3); D[new & (o['zone'] > 0), 1] = 256 - int(o['zone'].max()); D[ins, 0] = np.where(o['seen'][ins], 0, 1); D[ins, 1] = 256 - int(o['zone'].max()); D[ins, 2] = o['kind']; assert L.d[..., 1].max() < 200
     gone = {e[:2] for e in o['gone']}
     for bj in range(A.nz):

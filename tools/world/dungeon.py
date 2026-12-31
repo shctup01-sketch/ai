@@ -214,12 +214,11 @@ def main():
         if near: near[0].setdefault('qs', []).append(q['막는자리']); near[0]['q'] = [v for s2 in near[0]['qs'] for v in s2]
     # ---- the pieces were cut out of one picture, so along the edge between two of them each has only a part of a point: the black below showed there as a dark hairline.
     # The one behind is carried on three points under what stands in front of it (never where nothing does). Strips of one wall need none of it: put together, their parts of a point make a whole one
-    stand = [p for r in runs for p in r]
-    for p in stand:
+    stand = [p for r in runs for p in r]; box = np.array([[p['X'], p['Y'], p['X'] + p['a'].shape[1], p['Y'] + p['a'].shape[0], p['z'], p['run']] for p in stand]).reshape(-1, 6)
+    for p, (x0_, y0_, x1_, y1_, z_, run_) in zip(stand, box):
         a = p['a'].copy(); H, V = a.shape[:2]; f = np.zeros((H, V), np.uint8)
-        for o in stand:
+        for o in (stand[j] for j in np.nonzero((box[:, 0] < x1_) & (box[:, 1] < y1_) & (box[:, 2] > x0_) & (box[:, 3] > y0_) & (box[:, 4] > z_) & (box[:, 5] != run_))[0]):
             t, l = o['Y'] - p['Y'], o['X'] - p['X']
-            if l >= V or t >= H or o['z'] <= p['z'] or o['run'] == p['run']: continue
             oh, ow = o['a'].shape[:2]; t0, t1, l0, l1 = max(0, t), min(H, t + oh), max(0, l), min(V, l + ow)
             if t1 > t0 and l1 > l0: np.maximum(f[t0:t1, l0:l1], o['a'][t0 - t:t1 - t, l0 - l:l1 - l, 3], out=f[t0:t1, l0:l1])
         c = a[..., :3].astype(float); al = a[..., 3] > 250; more = np.zeros((H, V), bool)
@@ -368,7 +367,7 @@ def main():
     for n in [n for n in PR if n.startswith(f'{ID}_flame_')]: del PR[n]
     size = 0
     for i, (a, one) in enumerate(pages):
-        im = Image.fromarray(a if one else a['a'][:a['e']]); f = os.path.join(W, f'p{p0 + i}.webp'); im.save(f, 'WEBP', quality=C.get('화질', 92), method=6, alpha_quality=100); J['ph'].append(im.height); size += os.path.getsize(f)
+        im = Image.fromarray(a if one else a['a'][:a['e']]); f = os.path.join(W, f'p{p0 + i}.webp'); im.save(f, 'WEBP', **(dict(lossless=True, quality=0, method=0) if C.get('조각만') else dict(quality=C.get('화질', 92), method=6, alpha_quality=100))); pages[i] = a = None; J['ph'].append(im.height); size += os.path.getsize(f)
     J['pages'] = p0 + len(pages); idx = {n: i for i, n in enumerate(PR)}
     if C.get('조각만'):                       # only the pictures and where they stand: whoever asked knows the cells (crypt/crypt.py)
         save(os.path.join(W, 'props.json'), J); save(os.path.join(W, 'place.json'), dict(at=[ox, oz], place=PLACE, shut=[q for p in L if p['q'] for q in p.get('qs') or [p['q']]] + [q['막는자리'] for q in D.get('그림 없이 막는 자리', [])], lit=[e for e in lit.values() if e['이름'] not in {r[0]['n'] for r in runs}], still=D.get('불꽃 없는 빛', []), fires=[done, len(fires)])); return
