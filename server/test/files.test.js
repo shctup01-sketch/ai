@@ -25,3 +25,7 @@ test('files: every monster: its five sheets, its small face and its whole figure
   assert.ok(L.length > 500, 'names ' + L.length); assert.deepStrictEqual(gone(L), [], say(gone(L)));
   const MT = require('../src/econ').GD.MT, live = new Set(W.zones.flatMap(z => z.m || [])); assert.deepStrictEqual([...live].filter(k => !MT[k] || !(M[k] || M[(W.mt[k] || {}).spr] || new RegExp(`\\b${k}: \\{[^\\n]*spr: '`).test(page))), []);
 });
+// The machine the server runs on gets server/ and the world's ground only (deploy/lightsail.sh, sparse-checkout). Code asked for from anywhere else is not there, and the server does not start.
+test('the server asks for no code outside its own folder; the table it shares with the page is the same, byte for byte', () => { const S = path.join(__dirname, '..'), bad = [];
+  for (const d of ['src', 'shared', 'admin']) for (const f of fs.readdirSync(path.join(S, d))) if (f.endsWith('.js')) for (const m of fs.readFileSync(path.join(S, d, f), 'utf8').matchAll(/require\(\s*['"](\.[^'"]+)['"]\s*\)/g)) if (path.relative(S, path.resolve(S, d, m[1])).startsWith('..')) bad.push(d + '/' + f + ' ' + m[1]);
+  assert.deepEqual(bad, []); assert.ok(fs.readFileSync(path.join(R, 'element.js')).equals(fs.readFileSync(path.join(S, 'shared/element.js'))), 'copy rpg/element.js to server/shared/element.js'); });
