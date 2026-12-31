@@ -5,12 +5,15 @@ from PIL import Image
 A, B = sys.argv[1:3]; os.makedirs(B, exist_ok=True)
 W = lambda s: np.array([int(s[i:i + 2], 16) for i in (0, 2, 4)], 'f4') / 255
 # 어두운 곳, 가운데, 밝은 곳, 가장 밝은 곳의 색과 원래 색을 남기는 만큼
-T = dict(water=(('0a1c30', '2b6095', '80b2d8', 'e8f4fb'), .20), wind=(('16211e', '5f8478', 'b4d2c2', 'f4fff6'), .10), earth=(('241606', '87591f', 'cf9a4c', 'f6dcab'), .12),
-         steel=(('15161a', '6d7078', 'b9bcc2', 'f3f3f0'), .30), arcane=(('17102a', '5f4d80', 'a593c6', 'ece4f6'), .22), leaf=(('121a0d', '50663d', '9cb080', 'e9f0d8'), .20), light=(('2a2418', '9a8c6c', 'e2d8bc', 'fffdf2'), .40))
-G = {'fire': 'fireball firestorm m_pillar m_meteor', 'water': 'm_frost m_tornado m_blizzard m_prison m_shower a_ice a_frost', 'wind': 'm_chain m_judge', 'earth': 'n_thorn n_root',
-     'arcane': 'm_blink m_haste m_hole m_mshield m_stop focus', 'light': 'a_mark m_gheal m_heal m_mheal'}
+T = dict(water=(('0a1c30', '2b6095', '80b2d8', 'e8f4fb'), .20), wind=(('16211e', '5f8478', 'b4d2c2', 'f4fff6'), .10), earth=(('221205', '80501f', 'c98d45', 'f4d6a6'), .12),
+         steel=(('12151a', '5f6873', 'a9b3bd', 'eef2f4'), .12), brass=(('1e1804', '7d6620', 'd9b954', 'fff1bc'), .10), blood=(('1c0407', '80181d', 'cb4f47', 'ffd8c8'), .10),
+         bone=(('1d1912', '7d725c', 'd3c7a8', 'fffbea'), .15), hide=(('17120e', '65554a', 'b39f8d', 'f1e7da'), .12), arcane=(('17102a', '5f4d80', 'a593c6', 'ece4f6'), .22), leaf=(('121a0d', '50663d', '9cb080', 'e9f0d8'), .20), light=(('2a2418', '9a8c6c', 'e2d8bc', 'fffdf2'), .40))
+# 마법은 속성의 색. 속성이 없는 기술은 쓰임의 색: 때리기 쇠빛과 상아, 지키기와 겨누기 놋쇠, 피와 분노 검붉음, 바람을 타는 몸놀림 청록, 치유 풀빛, 부르는 짐승 털빛, 비전 보라
+G = {'fire': 'fireball firestorm m_pillar m_meteor', 'water': 'm_frost m_tornado m_blizzard m_prison m_shower a_ice a_frost', 'wind': 'm_chain m_judge a_guide a_wind a_roll', 'earth': 'n_thorn n_root',
+     'arcane': 'm_blink m_haste m_hole m_mshield m_stop focus a_steal', 'light': 'm_gheal m_heal m_mheal', 'steel': 'bash k_shove k_chain k_charge whirl a_trap', 'brass': 'k_def k_wall k_guard k_will hawkeye a_sharp n_bark n_ward',
+     'blood': 'k_berserk k_thirst k_cleave a_mark a_reaper n_wild n_roar', 'bone': 'warcry k_taunt aim volley a_rain a_pierce', 'leaf': 'n_heal n_regen n_grove n_storm n_breath', 'hide': 'n_wolf n_wform n_bform n_eagle n_bear n_lion'}
 K = {n: g for g, s in G.items() for n in s.split()}
-kind = lambda n: K.get(n) or ('steel' if n[:2] == 'k_' or n in ('bash', 'warcry', 'whirl') else 'leaf' if n[:2] in ('n_', 'a_') or n in ('aim', 'volley', 'hawkeye') else None)
+kind = lambda n: K[n]
 sm = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 for f in sorted(os.listdir(A)):
     n = f[6:-5]

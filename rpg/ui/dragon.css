@@ -71,7 +71,7 @@ html.dg .qs .cnt, html.dg .qs.hasar .cnt, html.dg body.pc .qs.hasar .cnt { right
 html.dg .qs.empty::before { font: 400 17px/1 serif; color: rgba(255,170,120,.2); }
 html.dg .qs .ar, html.dg body.pc .qs .ar { right: 5%; top: 5%; bottom: auto; width: 15px; height: 15px; padding: 2px; color: #a98a78; background: rgba(8,5,4,.72); box-shadow: none; opacity: .3; } html.dg .qs .ar.on, html.dg body.pc .qs .ar.on { color: #ffb070; opacity: 1; box-shadow: 0 0 5px rgba(255,120,40,.8); } html.dg .qs:hover .ar { opacity: 1; }
 html.dg .rb.press { filter: brightness(1.35); }
-/* a skill's picture has the colour of its element (tools/icons/skill_tone.py): 불 red, 물 blue, 바람 pale green, 땅 ochre; no element: steel, violet, leaf */
+/* a skill's picture has the colour of its element, or of what it is for (tools/icons/skill_tone.py) */
 html.dg .ico.sk { filter: none; } html.dg .skc.lk .ico.sk { filter: grayscale(1) brightness(.42); }
 html.dg #bAuto canvas:not(.dgp), html.dg #hud .act #bLoot canvas:not(.dgp) { display: none; } html.dg #bAuto .dgp { filter: var(--tint); }
 html.dg #hud .act #bLoot .dgp { left: 18%; top: 9%; width: 64%; height: 64%; }
