@@ -3,7 +3,7 @@
    A monster has elt (0 무, 1 불, 2 물, 3 바람, 4 땅) and sil (1: weak to silver); a weapon has sil (1: of silver); a piece of gear has ef ew ea ee, 속성 방어 against 불 물 바람 땅.
    물 beats 불, 불 beats 땅, 땅 beats 바람, 바람 beats 물. What the element and the silver give is added together, never multiplied. */
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.ELEM = make(); })(typeof self !== 'undefined' ? self : this, () => {
-  /* the four numbers, in per cent: magic of the winning element, magic of the losing one, silver on what is weak to it, one step of 속성 방어. 0: that part is off. The owner may change them (server/src/ownelem.js) */
+  /* the four numbers, in per cent: magic of the winning element, magic of the losing one, silver on what is weak to it, one step of 속성 방어. 0: that part is off. The owner may change them (server/src/ownmob.js OwnElem) */
   const N0 = { up: 30, down: 30, sil: 30, def: 20 }, N = Object.assign({}, N0), TOP = 2;   /* TOP: no more than two steps count, however much is worn */
   const NAME = ['무', '불', '물', '바람', '땅'], KEY = { fire: 1, water: 2, air: 3, earth: 4 }, DEF = ['', 'ef', 'ew', 'ea', 'ee'], BEATS = [0, 4, 1, 2, 3];
   const no = e => typeof e === 'string' ? KEY[e] || 0 : e | 0;

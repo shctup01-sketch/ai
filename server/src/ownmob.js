@@ -84,7 +84,7 @@ class OwnMobName {
   view() { const mobs = {}, w = this.world(), there = new Set(((w || {}).bosses || []).map(b => b[0])); for (const k of HEAD) for (const q of TWIN[N0[k]]) if (!(w && (GD.TECH || {})[q] && !there.has(q)))   /* as with its numbers (OwnMob.view) */ mobs[q] = { h: k, n: MT[k].name, d: N0[k] }; return { rev: this.own.rev, max: NAMEMAX, mobs }; }
 }
 // ---- 속성: of every creature (elt 0 무 · 1 불 · 2 물 · 3 바람 · 4 땅, sil 1: weak to silver) and, under the key RULE, the four numbers they go by (element.js N). Those of one name have one element
-const RULE = '#', EF = { up: ['이기는 속성의 마법 피해', 0, 100], down: ['지는 속성의 마법 피해 감소', 0, 90], sil: ['은 무기의 피해', 0, 100], def: ['속성 방어 한 단계', 0, 45] };
+const RULE = '#', EF = { up: ['이기는 속성 피해', 0, 100], down: ['지는 속성 피해 감소', 0, 90], sil: ['은 무기의 피해', 0, 100], def: ['속성 방어 한 단계', 0, 45] };
 class OwnElem {
   constructor() { this.name = '속성'; }
   has(k) { return k === RULE || isKey.has(k) && TWIN[N0[k]][0] === k; }
