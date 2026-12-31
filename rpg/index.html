@@ -4696,7 +4696,7 @@ function fireCol(c, X, Yb, Yt, W, sc, al, soft) { if (al <= 0.01 || Yb - Yt < 2)
   x.globalAlpha = 1; x.globalCompositeOperation = 'destination-in'; x.fillStyle = soft ? FX2.mask2 : FX2.mask; x.fillRect(0, 0, 96, 256); c.globalAlpha = Math.min(1, al); c.drawImage(FX2.tmp, X - W / 2, Yt, W, Yb - Yt); }
 function metPos(o, p) { const q = 1 - p; return [o.x - 9 * q, o.z - 4.4 * q, 30 * q]; }   // from 30 m up, on the same slant; p = 1 is the circle's exact centre on the ground
 /* fx/meteor.webp (tools/fx/meteor.py): the hole and its glow, the tumbling rock, cold stones; fetched the first time a meteor is called, and until it is there the painted rock and the soot stand in */
-const METP = { im: null, ok: 0, W: 704, H: 408, m: 11 }; function metIm() { if (!METP.im) { const q = METP.im = new Image(); fxGet(q, 'fx/meteor.webp').then(b => { METP.im = b; METP.ok = 1; }, () => {}); } return METP.ok ? METP.im : null; }
+const METP = { im: null, ok: 0, W: 704, H: 408, m: 11 }; function metIm() { fbIm(); pilIm(); if (!METP.im) { const q = METP.im = new Image(); fxGet(q, 'fx/meteor.webp').then(b => { METP.im = b; METP.ok = 1; }, () => {}); } return METP.ok ? METP.im : null; }
 function metRock(c, X, Y, w, age, al) { const im = metIm(); if (!im || c === NUL) return false; const i = Math.floor(age * 20) % 12; c.globalAlpha = Math.min(1, al); c.drawImage(im, 704 + i % 3 * 112, Math.floor(i / 3) * 112, 112, 112, X - w / 2, Y - w / 2, w, w); return true; }
 function metStone(c, k, X, Y, w, rot, al) { const im = metIm(); if (!im || c === NUL || al <= 0.01) return !!im; const cs = Math.cos(rot), sn = Math.sin(rot); c.globalAlpha = Math.min(1, al); c.transform(cs, sn, -sn, cs, X, Y); c.drawImage(im, 704 + k % 6 * 48, 448 + (k / 6 | 0) * 48, 48, 48, -w / 2, -w / 2, w, w); c.transform(cs, -sn, sn, cs, -(cs * X + sn * Y), sn * X - cs * Y); return true; }
 /* the hole in the ground: sinks in within a tenth of a second, glows and cools, then the earth closes over */
@@ -4720,10 +4720,11 @@ function meteorImpact(c, o, k, M, rot) { const a = o.age, [X, Y] = toScr(o.x, o.
     for (let i = 0, iN = Math.max(CRW < 1 ? 4 : 8, nq(15)); i < iN; i++) { const an = i * (6.283 / iN) + rot, v = 0.7 + 0.3 * Math.sin(i * 5.3 + rot * 3), e = 1 - Math.pow(1 - Math.min(1, a / 1.1), 3), d = 1.8 + e * 5.4 * v, [X1, Y1] = toScr(o.x + Math.cos(an) * d, o.z + Math.sin(an) * d, 0.25 + e * 0.5), r = (0.7 + e * 1.5) * M; fxIm(c, FX2.earth, X1, Y1, 2 * r, 1.25 * r, 0, 0.62 * Math.min(1, a * 14) * Math.pow(1 - a / 1.5, 1.3)); }   /* dust rolling outward along the ground */ }
   if (a > 0.08) { c.globalCompositeOperation = 'source-over'; const s = Math.min(1, (a - 0.08) / 1.4); for (let i = 0, iN = Math.max(CRW < 1 ? 3 : 5, nq(10)); i < iN; i++) { const an = i * (6.28 / iN) + rot, d = (0.5 + s * 2.8) * Q * (0.65 + 0.35 * ((i * 7) % 5) / 4), [Xs, Ys] = toScr(o.x + Math.cos(an) * d, o.z + Math.sin(an) * d, 0.3 + s * (1.0 + (i % 3) * 0.9)), r = (1.0 + s * 2.0) * M * (0.5 + Q / 2); fxIm(c, FX2.smoke, Xs, Ys, 2 * r, 1.7 * r, an, 0.6 * Math.min(1, (a - 0.08) * 6) * (1 - k)); }
     c.globalCompositeOperation = 'lighter'; }
-  if (o.g) { const s = a / 0.45; if (s < 1) fxGr(c, 'ring', '#fff0d0', X, Y, (1 + (1 - Math.pow(1 - s, 3)) * 2.6) * Q * M, 0, (1 - s) * 0.9); }   /* another's: one ring that keeps to the crater; three of thirty metres each were most of its cost */
-  else for (const j of [0, 0.1]) { const s = (a - j) / 0.6; if (s > 0 && s < 1) { const e = 1 - Math.pow(1 - s, 3); fxGr(c, 'ring', j ? '#ff8a40' : '#fff0d0', X, Y, (1 + e * 6.5) * Q * M, 0, (1 - s) * (j ? 0.6 : 0.95)); if (!j) fxGr(c, 'ripple', '#ffb070', X, Y, (0.6 + e * 5) * Q * M, 0, (1 - s) * 0.4); } }
-  if (a < 0.75) fireCol(c, X, Y + 0.3 * M, toScr(o.x, o.z, 4.5 + a * 5)[1], 4.4 * M * (1 - a * 0.5), a * 2.4, 1 - a / 0.75);
-  if (a < 1.1) { const s = a / 1.1, gw = 1 - Math.pow(1 - Math.min(1, a / 0.2), 3); for (let i = 0, iN = Math.max(CRW < 1 ? 3 : 5, nq(10)); i < iN; i++) { const an = i * 0.7 + rot, d = i ? 1.4 * Q * gw * (0.7 + 0.15 * (i % 3)) : 0, [Xb, Yb] = toScr(o.x + Math.cos(an) * d, o.z + Math.sin(an) * d, (i ? 0.6 : 1.0) * gw + s * (1.2 + (i % 2))), r = (i ? 2.4 : 3.2) * M * (0.4 + Q * 0.3) * (0.45 + 0.8 * gw) * (1 - s * 0.3); fxIm(c, FX2.ball, Xb, Yb, r, r * 0.9, an + a * 2, Math.pow(1 - s, 1.6) * 0.75); } }
+  if (o.g) { const s = a / 0.45; if (s < 1) fxGr(c, 'flare', '#c06030', X, Y, (1 + (1 - Math.pow(1 - s, 3)) * 2.6) * Q * M, rot, (1 - s) * 0.12); }   /* another's: one ring that keeps to the crater; three of thirty metres each were most of its cost */
+  else { const s = a / 0.42; if (s < 1) { const e = 1 - Math.pow(1 - s, 3); fxGr(c, 'flare', '#c8683a', X, Y, (1 + e * 4.6) * Q * M, rot, (1 - s) * (1 - s) * 0.14); } }   /* what runs outward is dust; the light only starts it */
+  if (a < 0.22) { const q = 1 - a / 0.22, T = boomTex(), R = (3.4 + 6 * (1 - q)) * M; c.globalCompositeOperation = 'lighter'; c.globalAlpha = q; c.drawImage(T.ball, X - R, Y - 0.7 * M - R * 0.72, R * 2, R * 1.44); }   /* the white moment of the blow */
+  if (a < 0.75) { if (pilIm()) { const f = Math.min(11, Math.floor(a * 30)), w = 5.2 * M; c.globalCompositeOperation = 'source-over'; pilFire(c, f < 11 ? f : 36 + Math.min(11, Math.floor((a - 0.37) * 30)), X, Y + 0.3 * M, w, 1, 0.8); c.globalCompositeOperation = 'lighter'; } else fireCol(c, X, Y + 0.3 * M, toScr(o.x, o.z, 4.5 + a * 5)[1], 4.4 * M * (1 - a * 0.5), a * 2.4, 1 - a / 0.75); }
+  if (a < 1.1) { const s = a / 1.1, gw = 1 - Math.pow(1 - Math.min(1, a / 0.2), 3); for (let i = 0, iN = Math.max(CRW < 1 ? 3 : 5, nq(10)); i < iN; i++) { const an = i * 0.7 + rot, d = i ? 1.4 * Q * gw * (0.7 + 0.15 * (i % 3)) : 0, [Xb, Yb] = toScr(o.x + Math.cos(an) * d, o.z + Math.sin(an) * d, (i ? 0.6 : 1.0) * gw + s * (1.2 + (i % 2))), r = (i ? 2.4 : 3.2) * M * (0.4 + Q * 0.3) * (0.45 + 0.8 * gw) * (1 - s * 0.3); if (fbIm()) { const f = Math.min(12, Math.floor(3 + (i % 3) + (a - (i % 4) * 0.03) * 15)), w = r * (1.2 + 0.35 * ((i * 5) % 4) / 3), up = i % 2 ? 1 : -1; if (a < (i % 4) * 0.03) continue; c.globalCompositeOperation = 'source-over'; c.globalAlpha = Math.min(1, (1 - s) * 3); c.translate(Xb, Yb); if (up < 0) c.scale(-1, 1); c.drawImage(FBI.im, f % 8 * 128, 384 + (f >> 3) * 128, 128, 128, -w / 2, -w * 0.62, w, w); if (up < 0) c.scale(-1, 1); c.translate(-Xb, -Yb); c.globalCompositeOperation = 'lighter'; } else fxIm(c, FX2.ball, Xb, Yb, r, r * 0.9, an + a * 2, Math.pow(1 - s, 1.6) * 0.75); } }
   if (o.rk && a > 0.05 && a < 1.5) { c.globalCompositeOperation = 'source-over';
     for (let i = 0, iN = Math.max(CRW < 1 ? 3 : 6, nq(13)); i < iN; i++) { const an = i * 2.4 + rot, up = 7.5 + 5.5 * Math.abs(Math.sin(i * 3.7 + rot)), sp = 0.8 + 2.4 * ((i * 0.37) % 1); for (let j = 0; j < (CRW < 1 ? 1 : 2); j++) { const b = a - j * 0.06; if (b <= 0) continue; const h = up * b - 5.6 * b * b; if (h < -0.2 || b < 0.03) continue; const [X1, Y1] = toScr(o.x + Math.cos(an) * (1.3 + sp * b), o.z + Math.sin(an) * (1.3 + sp * b), h), r = (0.42 + b * 1.15) * M * (1 - j * 0.2); fxIm(c, FX2.earth, X1, Y1, 1.7 * r, 2.1 * r, an + j, 0.85 * Math.min(1, b * 16) * Math.max(0, 1 - b / 1.35)); } } c.globalCompositeOperation = 'lighter'; }   /* clods of earth going up in jets and falling back */
   for (let di = 0, dN = Math.max(4, Math.ceil(o.deb.length * Math.min(1, FXQ * CRW * 1.5))); di < dN && di < o.deb.length; di++) { const d = o.deb[di];
@@ -4858,7 +4859,7 @@ function pillarFire(c, o, X, Y, M) { const v = o.age - 0.45, L = o.life - 0.45, 
     if (v < 0.7) for (let i = 0, n = Math.max(5, nq(8)); i < n; i++) { const an = i * (6.283 / n) + sd, u = v / 0.7, k = 1 - (1 - u) * (1 - u), [X1, Y1] = toScr(o.x + Math.cos(an) * (0.7 + k * 2.2), o.z + Math.sin(an) * (0.7 + k * 2.2), 0.2 + k * 0.5), r = (0.4 + k * 0.9) * M; fxIm(c, FX2.earth, X1, Y1, 2 * r, 1.3 * r, 0, 0.55 * Math.min(1, v * 14) * (1 - u)); } }
   const e = f - (12 + (L - 0.25) * 24 - 12), loop = 12 + Math.floor(Math.max(0, f - 12)) % 24, A = f < 12 ? Math.max(0, Math.floor(f)) : e < 0 ? loop : 36 + Math.min(11, Math.floor(e)), B = f >= 12 && f < 16 ? 11 : e >= 0 && e < 4 ? loop : -1, q = f < 16 ? (f - 12) / 4 : e / 4, al = cl01((L - v) / 0.13);   /* two frames only where one part hands over to the next */
   if (B >= 0) pilFire(c, B, X, Y, wd, Math.min(1, 2 - 2 * q) * al, st); pilFire(c, A, X, Y, wd, (B >= 0 ? Math.min(1, q * 1.6) : 1) * al, st);
-  c.globalCompositeOperation = 'lighter'; pilFire(c, A, X, Y, wd, 0.38 * al * fk * Math.min(1, v * 5) * (B >= 0 ? q : 1), st);
+  c.globalCompositeOperation = 'lighter'; pilFire(c, A, X, Y, wd, 0.2 * al * fk * Math.min(1, v * 5) * (B >= 0 ? q : 1), st);
   for (let i = 0, n = Math.max(5, nq(10)); i < n; i++) { const ph = (v * (0.7 + (i % 3) * 0.16) + i / n) % 1, an = i * 2.4 + sd + ph * 3.5, d = 0.7 + 0.8 * ph, [X1, Y1] = toScr(o.x + Math.cos(an) * d, o.z + Math.sin(an) * d, 0.6 + ph * 8.5), r = (0.16 - 0.08 * ph) * 2 * M; fxSp(c, 'glow', '#ffb04a', X1, Y1, r, r * 1.5, 0, Math.sin(ph * Math.PI) * live); }   /* sparks winding up round it */
   if (v < 0.14) { const k = 1 - v / 0.14; fxSp(c, 'glow', '#fff0d0', X, Y - 0.8 * M, 5 * M, 3.4 * M, 0, k); } }
 function pillarDraw(c, o, X, Y, M) {
@@ -5073,7 +5074,7 @@ function fxTex(c, o, k, z) { const M = PPM * z, t = o.t, e = 1 - (1 - k) * (1 - 
     for (let i = 0; i < 4; i++) { const an = i * 1.57 + rot, d = R * (0.3 + e * 0.9); fxSp(c, 'smoke', '#bdb29c', X + Math.cos(an) * d, Y + Math.sin(an) * d * SP - e * R * 0.9, R * (1 + e), R * (1 + e), an, (1 - k) * 0.38); } }
   else if (t === 'boom' && o.fb && fbIm()) fireHit(c, o, M);
   else if (t === 'boom') { done = false; const [Xg, Yg] = toScr(o.x, o.z, 0), [X, Y] = toScr(o.x, o.z, o.h || 0.3), ga = o.h ? 0.3 : 1, R = o.r * M;
-    fxGr(c, 'firecrack', '#ff7a28', Xg, Yg, R * 1.25, rot, (1 - k * k) * 0.85 * ga); fxGr(c, 'ring', '#ffc070', Xg, Yg, R * (0.5 + e * 1.5), 0, (1 - k) * 0.8 * ga);
+    fxGr(c, 'firecrack', '#d85418', Xg, Yg, R * 1.25, rot, (1 - k * k) * 0.7 * ga); fxGr(c, 'flare', '#b05a2c', Xg, Yg, R * (0.5 + e * 1.3), rot, (1 - k) * 0.22 * ga);
     fxSp(c, 'flash3', '#ffe6a8', X, Y, R * (1.4 + e * 1.6), R * (1.4 + e * 1.6), rot, (1 - k) * 0.9); }
   else done = false;
   c.restore(); return done; }
@@ -5959,9 +5960,30 @@ function draw() {
   ghostHero(HO);
   for (const c of coins) { const X = Math.round(sx(c.x)), Y = Math.round(sy(c.z, c.h)); g.fillStyle = '#5a3a06'; g.fillRect(X - 2, Y - 2, 4, 4); g.fillStyle = (c.t * 12 | 0) % 2 ? '#ffe27a' : '#f2b62a'; g.fillRect(X - 1, Y - 1, 2, 2); }
   kchWorld(); drawClouds();
-  drawLight(); drawNight();
+  skLit(); drawLight(); drawNight();
   drawFx();
 }
+// ================= 스킬 불빛 =================
+/* A spell lights the land. The effects lie on a sheet of their own above the world, so however bright they were the grass a step away stayed as it was, and they looked pasted on. Each spell throws its light on what is painted
+   already (color-dodge: the ground gets lighter in the colour of the spell and keeps its grain, so do walls and bodies), and by night and in the crypt the dark opens round it. The nearest few count: PC six, phone three.
+   What is laid down: [colour, reach in metres, strength 0..1, height] */
+const GLWC = { fire: '#ff7428', ice: '#6f9ef0', bolt: '#7c92ff', gold: '#e8b45c', dark: '#8a5cf0', leaf: '#86c070' }, FLT = {}, FLN = [];
+const FLK = {
+  pillar: o => o.boom > 0 ? ['fire', 4, 0.3 * (1 - o.boom / 0.45), 0] : ['fire', 10, 0.8 * Math.min(1, (o.age - 0.45) * 9) * cl01((o.life - o.age) / 0.5), 1.2],
+  mimp: o => ['fire', 16, Math.pow(Math.max(0, 1 - o.age / 1.6), 1.5) * Math.min(1, o.age * 30), 0.5], meteor: o => ['fire', 9, 0.34 * Math.min(1, o.age / 0.6) + 0.3 * cl01((o.age - o.life + 0.7) / 0.7), 0],
+  boom: (o, k) => ['fire', o.fb > 1 ? 9 : o.fb ? 7 : 3 + o.r * 2, 0.75 * Math.pow(1 - k, 1.4), o.h || 0.4], iceburst: (o, k) => ['ice', 5, 0.55 * (1 - k), 0.4], frhit: (o, k) => ['ice', 5, 0.55 * (1 - k), 0.4],
+  judge: (o, k) => ['gold', 13, 0.7 * Math.sin(Math.min(1, k * 1.1) * Math.PI), 0.6], bliz: o => ['ice', 12, 0.36 * Math.min(1, o.age * 2) * cl01((o.life - o.age) / 0.6), 0.5], tornado: o => ['ice', 6, 0.4 * Math.min(1, o.age * 4) * cl01((o.life - o.age) / 0.4), 0.8],
+  hole: o => ['dark', 9, 0.5 * Math.min(1, o.age * 3) * cl01((o.life - o.age) / 0.5), 0.5] };
+function skCol(n) { let v = FLT[n]; if (v) return v; v = FLT[n] = document.createElement('canvas'); v.width = v.height = 128; const x = v.getContext('2d'), q = x.createRadialGradient(64, 64, 0, 64, 64, 64), h = parseInt(GLWC[n].slice(1), 16), c = [h >> 16, h >> 8 & 255, h & 255];
+  for (let i = 0; i <= 16; i++) { const t = i / 16, a = 0.82 * (1 - t) * (1 - t) / (1 + 3.2 * t * t); q.addColorStop(t, `rgb(${c.map(u => u * a | 0)})`); } x.fillStyle = '#000'; x.fillRect(0, 0, 128, 128); x.fillStyle = q; x.fillRect(0, 0, 128, 128); return v; }
+function skLit() { FLN.length = 0; if (lowFx() || !(fx.length || SOBJ.length || shots.length)) return;
+  const put = (x, z, L, s) => { if (!L || L[2] < 0.03) return; const X = sx(x), Y = sy(z), r = L[1] * PPM; if (X + r < cam.x || X - r > cam.x + VW || Y + r * SP < cam.y || Y - r * SP > cam.y + VH) return; const a = L[2] * (0.94 + 0.05 * Math.sin(clock * 21 + s) + 0.04 * Math.sin(clock * 37 + s * 2)); for (const q of FLN) if (q[3] === L[0] && Math.abs(q[0] - X) < r * 0.4 && Math.abs(q[1] - Y) < r * 0.3) { if (a > q[4]) q[4] = a; if (r > q[2]) q[2] = r; return; } FLN.push([X, Y, r, L[0], a, L[3]]); };
+  for (const o of SOBJ) if (FLK[o.t] && o.life) put(o.x, o.z, FLK[o.t](o, o.age / o.life), o.x);
+  for (const o of fx) if (o.age >= 0 && FLK[o.t] && typeof o.x === 'number' && !fxThin(o)) put(o.x, o.z, FLK[o.t](o, o.age / o.life), o.x);
+  for (const o of fx) if (o.t === 'chain' && o.age >= 0) for (let i = 1; i < o.pts.length; i++) put(o.pts[i][0], o.pts[i][1], ['bolt', 5.5, 0.6 * (1 - o.age / o.life), 0.8], i);
+  for (const o of shots) if (o.kind === 'fire' && !(o.wait > 0) && typeof o.x === 'number') put(o.x, o.z, ['fire', o.big ? 6.5 : 5, 0.5, 0.8], o.sp);
+  const N = UI.pc ? 6 : 3; if (FLN.length > N) { FLN.sort((a, b) => b[2] * b[4] - a[2] * a[4]); FLN.length = N; } if (!FLN.length) return;
+  const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; g.globalCompositeOperation = 'color-dodge'; for (const [X, Y, r, n, a] of FLN) { g.globalAlpha = Math.min(1, a); g.drawImage(skCol(n), X - r, Y - r * SP, r * 2, r * 2 * SP); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = sm; }
 // what stands in front of another player at rest, as one picture cut to where the pieces are (at most 24 MB of them all together)
 let PCOVB = 0;
 function pcovOff(o) { o.cn = 0; const c = o.pcov; if (c) { PCOVB -= c.w * c.h * 4; shut(c.im); o.pcov = null; } }
@@ -6144,9 +6166,9 @@ function gDecal() { if (!FXT.ok || !FX2.burn) return; const M = PPM; let on = fa
     if (hot > 0) { g.globalCompositeOperation = 'lighter'; const fl = 0.85 + 0.15 * Math.sin(clock * 13 + d.rot * 5); fxGr(g, 'firecrack', '#ff5a10', X, Y, R * 0.95, d.rot, hot * hot * 0.95 * fl); fxGr(g, 'crack', '#ffb050', X, Y, R * 0.85, d.rot + 1.3, hot * hot * hot * 0.8); fxGr(g, 'glow', '#ff4a08', X, Y, R * 0.8, 0, hot * 0.5 * fl); } }
   let nMet = 0; for (const o of fx) { if (o.t !== 'meteor') continue; const few = o.g && ++nMet > 2; beg(); const k = Math.min(1, o.age / o.life), X = sx(o.x), Y = sy(o.z, 0), R = 8 * M;   // landing warning: dark shadow, rune circle, rings closing in, the ground reddening
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.3 * k; g.drawImage(FX2.burn, X - R * 0.7 * k, Y - R * 0.7 * k * SP, 1.4 * R * k, 1.4 * R * k * SP);
-    g.globalCompositeOperation = 'lighter'; fxGr(g, 'circle', '#ff6a2a', X, Y, R, o.age * 1.5, 0.35 + k * 0.5); if (few) continue;   /* other people's third and later: the circle on the ground, without the rest */
-    fxGr(g, 'holy', '#ffa040', X, Y, R * 0.55, -o.age * 2.2, 0.25 + k * 0.45); fxGr(g, 'glow', '#ff4010', X, Y, R * 0.9, 0, k * k * 0.7);
-    for (let i = 0; i < 2; i++) { const ph = (o.age * 1.8 + i * 0.5) % 1; fxGr(g, 'ring', '#ffb070', X, Y, R * (1.15 - ph * 0.85), 0, Math.sin(ph * Math.PI) * 0.6); } }
+    const bk = Math.min(1, o.age * 2.5); fxGr(g, 'circle', '#0c0503', X, Y + 0.05 * M, R * 1.004, o.age * 0.25, 0.75 * bk); g.globalCompositeOperation = 'lighter'; fxGr(g, 'circle', '#c43a10', X, Y, R, o.age * 0.25, (0.38 + k * 0.42) * bk); if (few) continue;   /* the lines are charred first and glow in the char */   /* other people's third and later: the circle on the ground, without the rest */
+    fxGr(g, 'holy', '#d8581c', X, Y, R * 0.55, -o.age * 0.4, 0.16 + k * 0.42); fxGr(g, 'glow', '#c02808', X, Y, R * 0.9, 0, k * k * 0.55);
+    { const ph = o.age * 1.1 % 1; fxGr(g, 'flare', '#b8401a', X, Y, R * (1.1 - ph * 0.8), o.age, Math.sin(ph * Math.PI) * 0.34); } }
   for (const o of SOBJ) { if (o.t !== 'rain') continue; beg(); const X = sx(o.x), Y = sy(o.z, 0), R = o.r * M, A = o.age, fade = Math.min(1, (o.life - A) * 2, Math.max(0, A) * 4 + 0.2);   // arrow rain: the volley's shadow and the hunter's circle, flat on the ground
     g.globalCompositeOperation = 'source-over'; fxGr(g, 'dust', '#2a2418', X, Y, R * 1.05, A * 0.3, 0.22 * fade * Math.min(1, A + 0.4));
     g.globalCompositeOperation = 'lighter'; const few = !o.g || SOBJ.length < 6; if (few) fxGr(g, 'circle', '#e4ffb4', X, Y, R, A * 0.5, 0.45 * fade); fxGr(g, 'ring', '#f2ffd0', X, Y, R * 1.02, -A * 0.3, 0.6 * fade); if (few) fxGr(g, 'circle', '#a8e080', X, Y, R * 0.72, -A * 0.8, 0.16 * fade); }
@@ -7210,6 +7232,7 @@ function drawNight() {
   }
   /* the monsters near the hero are made out in the dark: the night opens a little over each body within 12 m, the same soft hole as a lamp's but thin and without its warmth */
   if (L > 0 && !P.dead) for (const m of nearMobs()) { const d = Math.hypot(m.x - P.x, m.z - P.z), k = smt((14 - d) / 4); if (k > 0) { const s = Math.max(1, (m.T && m.T.sc) || 1), R = 1.7 * PPM * s; lit.push([sx(m.x), sy(m.z) - 0.55 * s * CP * PPM, R, 3, MNEAR * k]); } }
+  if (L > 0) for (const [X, Y, r, , a, h] of FLN) lit.push([X, Y - h * CP * PPM, r * 0.9, 3, Math.min(1, a * 1.25)]);   /* and round a spell */
   /* on a phone the light of the region is multiplied into this layer and its own one stays away: every full-screen layer that blends costs a phone's graphics chip a whole pass, and by night there were two */
   const mul = LZ.on && !LZ.hi && !CR ? 1 : 0; NMUL = mul; lzEl(); KGL.nt = { f: fno, a: ca, c: LUM([cr, cg, cb]) / 255, L, lit };
   const key = ox + ',' + oy + ',' + (ca * 300 | 0) + ',' + lit.length + ',' + mul;
@@ -7307,6 +7330,7 @@ function drawLight() {
     if (l[0] >= 7 && !dunLit()) pool(X, Y, l[0] * 0.5 * PPM * (0.5 + 0.5 * k), (c, v) => { c *= 3; v *= e * 330; f[c] += v; f[c + 1] += v * 0.92; f[c + 2] += v * 0.7; }, l[1] * CP * PPM); };   /* an open fire under the sky is almost white at its heart and orange only farther out */
   if (gf > 0.01 || sf > 0.01) for (const b of WBLK.values()) if (b.st === 1 && b.lights && b.lights.length && b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1) for (const [X, Y, l] of b.lights) fire(X, Y, l, gf);
   for (const [q, w] of W) if (q) for (const [X, Y, l] of q.fires) fire(X, Y, l, q.fire * w);
+  if (gf > 0.01) for (const [X, Y, r, n1, a, h] of FLN) { const q = parseInt(GLWC[n1].slice(1), 16), e = a * 1.5 * gf, u = (q >> 16) / 255 * e, v1 = (q >> 8 & 255) / 255 * e, w1 = (q & 255) / 255 * e; pool(X, Y, r * 0.55, (c, v) => { c *= 3; f[c] += u * v; f[c + 1] += v1 * v; f[c + 2] += w1 * v; }, h * CP * PPM); }   /* a spell down in the crypt */
   if (S) for (let i = 0, o = 0; i < n; i++, o += 3) { const v = S[i]; if (v) { C[i] = v / sf; f[o] += v; f[o + 1] += v * 0.86; f[o + 2] += v * 0.62; } }
   /* a pixie by night: on top of the darkness she takes away (drawNight) the land about her is lit, brighter than painted where the screen can show it (hi). The nearest eight, and two do not make it twice as bright */
   const pn = NCR || under() ? 0 : nightK(tod()); if (pn > 0.01) { const L = []; for (const e of [P, ...PXL.L].filter(e => e._px && !e.dead).slice(0, hi ? 8 : 3)) { const q = e._px, k = smt(q.k) * pxWeak(e) * pn, X = sx(q.x), Y = sy(q.z); if (k > 0.02 && X > x0 && X < x1 && Y > y0 && Y < y1) L.push([X, Y, k]); }
