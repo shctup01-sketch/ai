@@ -228,13 +228,13 @@ def main():
             for dj, di in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):
                 m = np.roll(al, (dj, di), (0, 1)); s += np.roll(c, (dj, di), (0, 1)) * m[..., None]; k += m
             new = ~al & (k > 0) & (f > 0); c[new] = s[new] / k[new][:, None]; al |= new; more |= new
-        p['more'], p['c'] = more, c
+        p['more'], p['c'] = more, c[more]          # of the carried points alone
 
     def join(r):                             # one picture of the strips: every point keeps its own colour, and what was carried on only fills what is still open
         X, Y = min(p['X'] for p in r), min(p['Y'] for p in r); w, h = max(p['X'] + p['a'].shape[1] for p in r) - X, max(p['Y'] + p['a'].shape[0] for p in r) - Y; C3, A, M, E = np.zeros((h, w, 3)), np.zeros((h, w)), np.zeros((h, w, 3)), np.zeros((h, w), bool)
         for p in sorted(r, key=lambda p: p['z']):
             v = (slice(p['Y'] - Y, p['Y'] - Y + p['a'].shape[0]), slice(p['X'] - X, p['X'] - X + p['a'].shape[1])); k = p['a'][..., 3] / 255; was = np.minimum(A[v], 1 - k); C3[v] = C3[v] * was[..., None] + p['a'][..., :3] * k[..., None]; A[v] = was + k
-            C3[v] /= np.maximum(A[v], 1e-6)[..., None]; M[v][p['more']] = p['c'][p['more']]; E[v][p['more']] = True
+            C3[v] /= np.maximum(A[v], 1e-6)[..., None]; M[v][p['more']] = p['c']; E[v][p['more']] = True
         C3 = np.where(E[..., None], C3 * A[..., None] + M * (1 - A[..., None]), C3); A = np.where(E, 1, A); a = np.dstack([C3, A * 255]); a = (a + 0.5).clip(0, 255).astype(np.uint8); ys, xs = np.nonzero(a[..., 3]); t, l = ys.min(), xs.min()
         return a[t:ys.max() + 1, l:xs.max() + 1], X + int(l), Y + int(t)
     J = load(os.path.join(W, 'props.json')); old = [k for k, v in J['props'].items() if v.get('dg') == ID]; p0 = min((J['props'][k]['s'][0] for k in old), default=J['pages'])

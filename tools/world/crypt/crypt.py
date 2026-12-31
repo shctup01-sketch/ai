@@ -59,7 +59,10 @@ class Art:                                      # the finished crypt's props and
 
     def pic(self, n):
         s = self.P[n]['s']; i = s[0]
-        if i not in self.pg: self.pg[i] = np.array(Image.open(os.path.join(self.root, f'world/p{i}.webp')).convert('RGBA'))
+        if i in self.pg: self.pg[i] = self.pg.pop(i)
+        else:
+            if len(self.pg) > 7: del self.pg[next(iter(self.pg))]            # the eight pages used last are held
+            self.pg[i] = np.array(Image.open(os.path.join(self.root, f'world/p{i}.webp')).convert('RGBA'))
         return self.pg[i][s[2]:s[2] + s[4], s[1]:s[1] + s[3]].copy()
 
 
@@ -92,21 +95,24 @@ class Props:
             self.P[self.pre + f].update(an=fr, ant=self.A.P[src + '_f0'].get('ant', 80))
         return b, self.pre + f
 
-    def pages(self, where={}):                  # everything on shelves 2048 points wide. where: the part of a floor a picture stands in, if it stands nowhere else: those of one part lie together, on pages half as high, so that a screen needs few of them
-        PW, out, cur, was = 2048, [], None, 0
-        for n, a in sorted(self.pic, key=lambda q: (where.get(q[0], -1), -q[1].shape[0])):
+    def pages(self, where={}):                  # everything on shelves 2048 points wide. where: the part of a floor a picture stands in, if it stands nowhere else: those of one part lie together, on pages half as high, so that a screen needs few of them. A page is written as soon as it is full
+        PW, out, cur, was, ph, todo = 2048, [], None, 0, {}, sorted(self.pic, key=lambda q: (where.get(q[0], -1), -q[1].shape[0]))[::-1]; self.pic = []
+
+        def full():
+            if out and 'a' in out[-1]: i = self.p0 + len(out) - 1; a = out[-1].pop('a'); Image.fromarray(a[:out[-1]['e']]).save(os.path.join(O, f'p{i}.webp'), 'WEBP', quality=88, method=6, alpha_quality=95); ph[str(i)] = out[-1]['e']
+        while todo:
+            n, a = todo.pop()
             h, w = a.shape[:2]; far = where.get(n, -1) >= 0; PH = 1024 if far else 2048
             if far and not was: cur, was = None, 1
-            if w > PW: out.append(dict(a=a, e=h)); self.P[n]['s'][0:3] = [self.p0 + len(out) - 1, 0, 0]; cur = None; continue   # one wider than a page is a page of its own
-            if cur is None or (cur['x'] + w > PW and cur['y'] + cur['h'] + 2 + h > PH): cur = dict(a=np.zeros((PH, PW, 4), np.uint8), x=0, y=0, h=0); out.append(cur)
-            if cur['x'] + w > PW: cur['y'] += cur['h'] + 2; cur['x'] = cur['h'] = 0
+            if w > PW: full(); out.append(dict(a=a, e=h)); self.P[n]['s'][0:3] = [self.p0 + len(out) - 1, 0, 0]; cur = None; continue   # one wider than a page is a page of its own
+            if cur is None or (cur['x'] + w > PW or cur['y'] + h > PH) and cur['y'] + cur['h'] + 2 + h > PH: full(); cur = dict(a=np.zeros((PH, PW, 4), np.uint8), x=0, y=0, h=0); out.append(cur)
+            if cur['x'] + w > PW or cur['y'] + h > PH: cur['y'] += cur['h'] + 2; cur['x'] = cur['h'] = 0
             cur['a'][cur['y']:cur['y'] + h, cur['x']:cur['x'] + w] = a; self.P[n]['s'][0:3] = [self.p0 + len(out) - 1, cur['x'], cur['y']]; cur['x'] += w + 2; cur['h'] = max(cur['h'], h); cur['e'] = cur['y'] + cur['h']
+        full()
         for n, e in self.P.items():
             if 'of' in e: q = self.P[e.pop('of')]['s']; e['s'][0] = q[0]; e['s'][1] += q[1]; e['s'][2] = q[2]
         for f, b in self.files.items():
             with open(os.path.join(O, f), 'wb') as h: h.write(b)
-        ph = {}
-        for i, c in enumerate(out): Image.fromarray(c['a'][:c['e']]).save(os.path.join(O, f'p{self.p0 + i}.webp'), 'WEBP', quality=88, method=6, alpha_quality=95); ph[str(self.p0 + i)] = c['e']
         return ph
 
 

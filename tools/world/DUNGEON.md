@@ -86,3 +86,5 @@
 - `props.json` 물건의 `smk`: 화로 위 연기의 세기(`fx/bowlsmoke.webp`, 열여섯 장이 돌아감. 1이 그림 그대로, 2는 두 번 겹침). 화로마다 다른 장에서 시작. PC에서만 그리고, 화면이 느려지면 안 그림
 - `props.json` 물건의 `lt` 일곱째 값: 낮에도 보일 몫(없으면 1), 여덟째 값이 1이면 흔들리지 않는 빛
 - `props.json` 물건의 `gore`: 핏자국. `world.json` 맨 바깥에 `"gore": 1`이 있을 때만 깔림. 0으로 바꾸면 모두 사라짐
+
+`fm`: 1 in a prop that has `fd`: the wall grows thin as well when a monster or another player stands behind it, not only for one's own figure. crypt/crypt.py gives it to every wall with `fd`.
