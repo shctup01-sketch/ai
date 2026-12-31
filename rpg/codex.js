@@ -49,7 +49,16 @@ const MLORE = {
   w22: '검문소 뒤에 버린 뼈를 먹고 산다. 도적들이 굶는 날은 이놈들도 굶는다.',
   w23: '칼이 들어가도 잘 모른다. 한참 지나서야 제 몸을 내려다본다.',
   w24: '병사들이 떠난 검문소에 들어앉아 지나는 사람에게 통행세를 받는다.',
-  w25: '비탈 위에서 운다. 섬에서 이보다 사나운 짐승을 보았다는 사람은 아직 없다.' };
+  w25: '비탈 위에서 운다. 섬에서 이보다 사나운 짐승을 보았다는 사람은 아직 없다.',
+  w16: '무너진 지붕과 묘실 천장에 거꾸로 매달려 사는 박쥐. 횃불이 다가오면 한꺼번에 날아올라 머리 위를 맴돈다.',
+  w26: '제 무덤에서 스스로 걸어 나온 주검. 느리지만 지치지 않으며, 산 사람의 발소리를 따라 끝까지 쫓아온다.',
+  w29: '파헤쳐진 무덤 곁을 떠나지 않는 굶주린 것. 네 발로 기어 다니다가, 피 냄새를 맡으면 갑자기 달려든다.',
+  x_beetle_war: '납골당의 돌 틈에서 자란 큰 갑충. 등껍질이 방패보다 단단해, 배를 드러낼 때까지 기다리는 편이 낫다.',
+  x_spider_venom: '관 사이에 푸른 줄을 치는 거미. 독이 천천히 퍼져서, 물린 것을 한참 뒤에야 알아차린다.',
+  x_stitched: '여러 주검을 이어 붙여 만든 거인. 누가 꿰맸는지는 알려지지 않았고, 저도 제 이름을 모른다.',
+  w27: '묘실에 함께 묻힌 병사의 뼈. 살아서 받은 명령을 아직도 지키며, 회랑을 줄지어 돈다.',
+  w28: '이름을 잃은 망자의 혼. 벽을 등지고 서 있다가 불빛이 약해지면 소리 없이 다가온다.',
+  w30: '회랑 끝에서 활을 당기는 해골. 시위는 오래전에 삭았는데도 화살은 빗나가지 않는다.' };
 const ALORE = {
   rat: ['헛간과 건초 더미, 부서진 수레 곁', '곡식 자루를 쏠아 먹는 작은 쥐.'],
   hare: ['트인 풀밭과 밭 가장자리', '귀를 세우고 풀을 뜯다가 작은 소리에도 달아난다.'],
@@ -166,7 +175,8 @@ function build() {
   ZOF = {}; const w = W(); const byName = {};
   if (w && w.was) { const F = (w.zones.find(z => z.k === 0 && !z.m && z.hi) || {}).n || '옛터'; for (const k in OLD) OLD[k] = F; FLOOR.boss = F;   /* the first town stands elsewhere now ("was"): the grounds that lay round it are one field with a name of its own */
     CH[0].z = [...new Set(CH[0].z.filter(n => w.zones.some(z => z.n === n)).concat(F))]; CH[0].p = CH0; }
-  CHS = null; if (w && w.bosses) { const Z = w.zones.filter(z => z.k === 0 && z.m && z.lv > 0 && !z.lk), rg = w.region, c = CHN[rg]; for (const k in FLOOR) { const b = w.bosses.find(b => b[0] === k), z = b && G.zoneAt && G.zoneAt(b[1], b[2]); FLOOR[k] = b ? (z && z.n) || rg || '' : SHUT; }
+  CHS = null; if (w && w.bosses) { const Z = w.zones.filter(z => z.k === 0 && z.m && z.lv > 0 && !z.lk), rg = w.region, c = CHN[rg]; for (const k in FLOOR) { const b = w.bosses.find(b => b[0] === k), z = b && G.zoneAt && G.zoneAt(b[1], b[2]); if (b && w.nomark && REGION.noMark(w, b[1], b[2])) continue;   /* a floor of a region (region.js): its name is the one written above */
+    FLOOR[k] = b ? (z && z.n) || rg || '' : SHUT; }
     if (c) { Object.assign(CH[0], c, { z: [...new Set(Z.map(z => z.n))], dg: [], old: 0, boss: w.bosses.map(b => b[0]).filter(k => MT[k]), lv: `${Math.min(...Z.map(z => z.lv))} ~ ${Math.max(...Z.map(z => z.hi || z.lv + 4))}` }); CHS = [0]; } }
   if (w) for (const z of w.zones) for (const k of z.m || []) (ZOF[k] = ZOF[k] || []).push(z);
   if (w) for (const f of w.fauna || []) if (MT[f[0]] && MT[f[0]].ani && !ZOF[f[0]]) ZOF[f[0]] = [];   /* the animals have places of their own, in no ground's list */

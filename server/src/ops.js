@@ -8,7 +8,7 @@ const SIG0 = new Map(RCP.map(r => [r, E.rcSig(r)]));   /* the recipes as shipped
 const { int, num } = E, CNT = E.GD.CNT;
 
 const HPR = lv => 12 * (30 + 6 * lv);            // monster HP a hero may put down per second, generous (area spells, pets)
-const PVP = require('./pvp'), PX = require('./pixie');
+const PVP = require('./pvp'), PX = require('./pixie'), { REGION } = require('./region');
 const DROP_LIFE = 300e3, ROLLED = 1800e3, PRIO = 30e3, PICK_R = 6, { bossAt } = require('./bosstime');
 // a token bucket kept inside the character's server-only state
 function bucket(sv, k, rate, burst, cost, now) { const b = sv[k] || (sv[k] = { v: burst, t: now }); b.v = Math.min(burst, b.v + (now - b.t) / 1000 * rate); b.t = now; if (b.v < cost) return false; b.v -= cost; return true; }
@@ -148,7 +148,8 @@ class Ops {
   // ---- the blessed teleport scroll: places remembered where the server itself sees the hero standing (never coordinates from the client).
   //   A dungeon takes part only for one who carries its magic compass: to remember a place in it, to use the scroll in it, to go into it
   tmNo(d, x, z) { const D = E.dunOf(x, z); return !!D && !(E.have(d, 'cmp_' + D[0]) > 0); }
-  op_tmset(d, a, ctx) { if (!ctx.pos) return { err: 'net' }; const [x, z] = ctx.pos, L = Array.isArray(d.tpm) ? d.tpm : []; if (this.tmNo(d, x, z)) return { err: 'compass' }; if (x > 12000 && z > 12000) return { err: 'tm_bad' }; if (L.length >= E.GD.MARKN) return { err: 'tm_full' };
+  tmShut(x, z) { const w = this.where && this.where.T && this.where.T.world; return !!w && REGION.noMark(w, x, z); }   /* the floors of a region: no place there is remembered */
+  op_tmset(d, a, ctx) { if (!ctx.pos) return { err: 'net' }; const [x, z] = ctx.pos, L = Array.isArray(d.tpm) ? d.tpm : []; if (this.tmNo(d, x, z)) return { err: 'compass' }; if (x > 12000 && z > 12000 || this.tmShut(x, z)) return { err: 'tm_bad' }; if (L.length >= E.GD.MARKN) return { err: 'tm_full' };
     d.tpm = L.concat({ n: String(a.n || '').replace(/[<>&"'\x00-\x1f]/g, '').slice(0, 40) || '기억한 자리', x, z, ...(ctx.map ? { v: ctx.map } : null) }); return { r: { n: d.tpm.length } }; }
   op_tmdel(d, a) { const i = Number(a.i); if (!Array.isArray(d.tpm) || !d.tpm[i]) return { err: 'tm_bad' }; d.tpm.splice(i, 1); return { r: { n: d.tpm.length } }; }
   op_tmgo(d, a, ctx) { const m = Array.isArray(d.tpm) ? d.tpm[Number(a.i)] : null; if (!m) return { err: 'tm_bad' }; if (!ctx.pos || !ctx.jump) return { err: 'net' }; if (this.tmNo(d, ctx.pos[0], ctx.pos[1]) || this.tmNo(d, m.x, m.z)) return { err: 'compass' };
