@@ -513,6 +513,29 @@ def look_over(A, F, U, op, seen, doors, least):
 
 
 # ---------------------------------------------------------------- the graveyard
+def way_down(A, PR, name, shut):                # the stairs that lead down, as handed over: the shadow of their walls, the shaft as one picture under everybody, then walls and posts among those who walk
+    d = arg('--bundles', ''); d = os.path.join(d, name); q = load(os.path.join(d, '자료.json')); o = q['0,0 의 자리(묘지 배치도 3)']; pic = lambda f: np.array(Image.open(os.path.join(d, f)).convert('RGBA'))
+    six = lambda v: round(v * 16) / 16
+
+    def put(n, a, X, Y, x, z, **e): x0, z0 = six(o[0] + x), six(o[1] + z); A.place(PR.add(n, a, X - (x0 - o[0]) * K, Y - (z0 - o[1]) * K * SP, **e), x0, z0, '어귀'); return z0 - o[1]      # X, Y: its corner from 0, 0 in points. A place is kept to a sixteenth of a metre, the picture makes up for it
+    s, h = q['그늘'], q['구덩이']; put('way_shade', pic('그늘/' + s['그림']), *s['밀기'], 0, -0.1, c='floor', t=0); put('way_shaft', pic('조각/' + h['그림']), *h['밀기'], 0, 0, c='floor', t=0)
+    H, (hx, hy), low = pic('조각/' + h['그림']), h['밀기'], 34                                 # a wall takes the edge of the shaft under it along: so many points of the same picture once more, over the feet of one who stands behind the wall
+    for m, n in enumerate(dict.fromkeys(p['이름'] for p in q['조각'])):                      # the slices of a wall side by side in one picture, each with the depth it stands at
+        L = sorted((p for p in q['조각'] if p['이름'] == n), key=lambda p: p['왼쪽 위(점)'][0]); at = [p['왼쪽 위(점)'] for p in L]; X, Y = at[0][0], min(v[1] for v in at); P = [pic('조각/' + p['그림']) for p in L]; a = np.zeros((max(v[1] - Y + b.shape[0] for v, b in zip(at, P)) + low, at[-1][0] - X + P[-1].shape[1], 4), np.uint8); st = []
+        for p, v, b in zip(L, at, P): a[v[1] - Y:v[1] - Y + b.shape[0], v[0] - X:v[0] - X + b.shape[1]] = b; st.append([v[0] - X, v[0] - X + b.shape[1], p['z']])
+        for i in range(a.shape[1]) if n in ('난간 뒤', '난간 끝') else ():
+            u = X + i - hx; j = np.nonzero(a[:, i, 3])[0]
+            if not (0 <= u < H.shape[1] and len(j)): continue
+            for y in range(max(j[0], j[-1] - 8), j[-1] + low + 1):
+                v = Y + y - hy
+                if not 0 <= v < H.shape[0] or not H[v, u, 3]: continue
+                f, g = a[y, i].astype(float), H[v, u].astype(float); e = f[3] + g[3] * (1 - f[3] / 255)
+                if f[3] < 255: a[y, i] = np.round([*((f[:3] * f[3] + g[:3] * g[3] * (1 - f[3] / 255)) / e), e])
+        a = a[:np.nonzero(a[..., 3].any(1))[0][-1] + 1]; assert all(c[0] == b[1] for b, c in zip(st, st[1:])), n; z = L[0]['z']; z0 = six(o[1] + z) - o[1]; put(f'way_{m}', a, X, Y, L[0]['x'], z, st=[[b, e, round(v - z0, 3)] for b, e, v in st], t=max(-p['밀기'][1] for p in L) / (K * math.cos(0.5)))
+    for r in q['막는 자리']: A.draw(shut, [(o[0] + x, o[1] + z) for x, z in r['막는자리']])
+    return dict(width=q['들어서는 자리']['너비_m'])
+
+
 def yard(C, D, PR, R):
     Q, G = C['묘지'], D['묘지']; xs, zs = [p[0] for p in G['둘레']], [p[1] for p in G['둘레']]; A = Area(G['이름'], 0, 0, (min(xs), min(zs), max(xs), max(zs)), at=Q['놓는 자리']); ground, shut = A.mask(), A.mask(); A.draw(ground, G['둘레']); rnd = random.Random(7)
     for e in G['어귀']: A.disc(ground, *e['자리'], e['폭_m'] / 2)                              # the mouths of its roads
@@ -520,10 +543,12 @@ def yard(C, D, PR, R):
     for P in closed: A.draw(shut, P)                                                           # the old mouths under fallen walls and trees: all of their outline is shut, whatever gaps the pictures have
     T = (D['높은벽두께_m'], D['낮은벽두께_m'], D['한칸_m']); gaps = {(q['조각'], q['칸']): d['지나는폭_m'] for F in D['층'] for w in F['벽줄'] for q in w['조각들'] if '여는것' in q for d in F['문'] if math.dist(d['가운데'], q['가운데']) < 1.5}   # an opening of the chapel is as wide as the same piece is below
     lay_walls(A, PR, G['예배당']['벽줄'], shut, [dict(가운데=q['가운데'], 폭=gaps[q['조각'], q['칸']]) for w in G['예배당']['벽줄'] for q in w['조각들'] if (q['조각'], q['칸']) in gaps], T); E = G['던전어귀']; q = E['둘레']; front = ((q[2][0] + q[3][0]) / 2, (q[2][1] + q[3][1]) / 2); back = ((q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2); l = math.dist(front, back); ins = ((back[0] - front[0]) / l, (back[1] - front[1]) / l)
-    for r in E['난간']: A.draw(shut, r)
-    m3 = 2.6; A.draw(shut, [(q[3][0] + ins[0] * m3, q[3][1] + ins[1] * m3), (q[2][0] + ins[0] * m3, q[2][1] + ins[1] * m3), q[1], q[0]])
+    stairs = way_down(A, PR, Q['어귀 묶음'], shut) if Q.get('어귀 묶음') else None
+    for r in [] if stairs else E['난간']: A.draw(shut, r)
+    m3 = 2.6; stairs or A.draw(shut, [(q[3][0] + ins[0] * m3, q[3][1] + ins[1] * m3), (q[2][0] + ins[0] * m3, q[2][1] + ins[1] * m3), q[1], q[0]])
     put = PR.bundle.get(E['이름'], '') if PR.bundle else None
-    if put: put(A, centre(q), E['이름'])
+    if stairs: PR.used[A.name, E['이름']] += 1
+    elif put: put(A, centre(q), E['이름'])
     else: PR.none[A.name, '물건', E['이름'], ''] += 1
     # what stands on it
     game = PR.game; SET = {k: [n for n in PR.W if any(n[:len(b)] == b for b in L)] for k, L in Q['그림'].items()}; TREE, BARE, ROCK, GRASS = (SET[k] for k in ('둘레 고목', '둘레 마른 나무', '둘레 바위', '풀'))
@@ -583,12 +608,32 @@ def yard(C, D, PR, R):
         x, z = own.uniform(224, 299), own.uniform(200, 275); j, i = A.cell(x, z); v = ch[int(z + A.oz - A.bj * B + 0.5), int(x + A.ox - A.bi * B + 0.5)]; tuft = m % 5 > 2
         if not 40 < v < 215 or sh[j, i] or tuft and near[j, i] or any(math.dist((x, z), q[:2]) < (3.2 if q[2] == tuft else 1.6) for q in have): continue
         have.append((x, z, tuft)); A.place(game(pick(GRASS if tuft else SET['깨진 돌'], x, z)), x, z, '마당 끝')
+    r = Q['마당 둘레 비석']; edge = np.argwhere(ch > 110) + (A.bj * B - A.oz, A.bi * B - A.ox); own, low, tried = random.Random(r['씨']), [], 0      # low headstones in loose heaps of two and three round the paving; one walks through them
+    free = lambda x, z, d: r['띠_m'][0] < np.hypot(edge[:, 0] - z, edge[:, 1] - x).min() < r['띠_m'][1] and all(math.dist((x, z), q[:2]) > 1.1 for q in have) and not sh[A.cell(x, z)[0] - 2:A.cell(x, z)[0] + 3, A.cell(x, z)[1] - 2:A.cell(x, z)[1] + 3].any() and all(to_line((x, z), w['줄']) > r['길 가운데에서_m'] for w in G['길']) and all(math.dist((x, z), q) > d for q in G['막지않는비석'])
+    for m in r['무리']:
+        for tried in range(9000):
+            c = own.uniform(212, 310), own.uniform(190, 287); L = [(c[0] + own.gauss(0, 2.1), c[1] + own.gauss(0, 1.9)) for _ in range(m)]
+            if any(math.dist(c, q[1]) < own.uniform(13, 21) for q in low) or any(not 1.7 < math.dist(L[i], L[j]) < 5 or abs(L[i][1] - L[j][1]) < 0.7 or abs(L[i][0] - L[j][0]) < 1.3 for i in range(m) for j in range(i)) or not all(free(*q, 5) for q in L): continue
+            low.append((L, c)); break
+        else: raise AssertionError('마당 둘레 비석: 자리가 없음')
+    old = [(x, z, pick(SET['낮은 비석'], x, z)) for x, z in G['막지않는비석']]; twin = {n: SET['낮은 비석'].index(n) % 2 for n in SET['낮은 비석']}; far = lambda S_: min(math.dist(a[:2], b[:2]) * (1 if a[2] == b[2] else 5) for i, a in enumerate(S_) for b in S_[:i] + old if twin[a[2]] == twin[b[2]])      # every second picture of the list is the same stone from another side
+    best = max(([(*q, n) for L, _ in low for q, n in zip(L, own.sample(SET['낮은 비석'], len(L)))] for _ in range(1500)), key=far); look['stones'] = dict(n=len(best), same=round(far(best), 1), road=round(min(to_line(q[:2], w['줄']) for q in best for w in G['길']), 1), at=[[*A.at(q[:2]), q[2]] for q in best])
+    for x, z, n in best: stand(n, x, z, '마당 둘레 비석')
     am = [ramp(l1, 0.48, 0.66), np.maximum(ramp(l2, 0.55, 0.72), out * 0.8), path, np.minimum(ch, 120 + ramp(l2, 0.3, 0.6) * 0.5)]; fl = Q['바닥']
 
     def tone(a, b): o = np.zeros((S, S, 3), np.uint8); o[:] = (34, 32, 24); o[g[a, b]] = (74, 68, 46); o[rd[a, b] & g[a, b]] = (104, 86, 60); o[sh[a, b]] = (52, 48, 42); return o
-    into = dict(p=A.at((front[0] + ins[0] * 1.3, front[1] + ins[1] * 1.3)), at=A.at(free_at(A, seen, E['들어서는자리']) or E['들어서는자리'])); mouths = {e['이름']: dict(p=A.at(e['자리']), at=A.at(free_at(A, seen, min((s for s in G['안전한곳']), key=lambda s: math.dist(s['가운데'], e['자리']))['가운데']) or e['자리'])) for e in G['어귀']}
+    into = dict(p=A.at((front[0] + ins[0] * 1.3, front[1] + ins[1] * 1.3)), at=A.at(free_at(A, seen, E['들어서는자리']) or E['들어서는자리']))
+    if stairs:                                  # one goes down at the doorstep, wherever along its width: the ring is laid through both its ends, its middle in the shaft
+        w = stairs['width'] / 2; into = dict(p=A.at((front[0] + ins[0] * 2.4, front[1] + ins[1] * 2.4)), r=round(math.hypot(w, 2.4), 2), at=A.at(free_at(A, seen, (front[0] - ins[0] * 5, front[1] - ins[1] * 5))))
+    mouths = {e['이름']: dict(p=A.at(e['자리']), at=A.at(free_at(A, seen, min((s for s in G['안전한곳']), key=lambda s: math.dist(s['가운데'], e['자리']))['가운데']) or e['자리'])) for e in G['어귀']}
     zone = np.where(g | grow(g, 9), R['zi'], 0).astype(np.uint8)
     return A, dict(seen=seen, zone=zone, outside=outside, kind=16, fl=[R['fl'][n] for n in fl], amounts=am, dark=0, tone=tone, look=look), into, mouths, G
+
+
+def to_line(p, L):                              # how far a place is from a line of places
+    o = []
+    for a, b in zip(L, L[1:]): u = (b[0] - a[0], b[1] - a[1]); f = max(0, min(1, ((p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1]) / max(1e-9, u[0] ** 2 + u[1] ** 2))); o.append(math.dist(p, (a[0] + u[0] * f, a[1] + u[1] * f)))
+    return min(o)
 
 
 def way_in(C, name):                            # where a ground of the present world ends, away from the town: open for three metres round, and one can walk there
@@ -646,7 +691,7 @@ def build(C, D, PR, fl):
         p, p2 = way_in(C, e['땅']); m = mouths[e['어귀']]; portals.append(dict(p=[*p], r=2, to=m['at'], n=Q['이름'], s=1, a=e['이름'])); portals.append(dict(p=m['p'], r=2.5, to=[*p2], n=e['땅'], s=1)); calm.append([*p, 24]); doors.append(p)
     more = {}
     if joined: e = C['가는 길'][0]; m = mouths[e['어귀']]; more = dict(signs=[dict(n=Q['이름'], p=o['say']['sign'])], tps=[dict(n=e['이름'], t=Q['t'], a=m['at'], lv=lo, hi=hi)], land=join.stamp(sys.modules[__name__], o['land'].on))
-    far = [[A.bi * B, A.bj * B, (A.bi + A.nx) * B, (A.bj + A.nz) * B, *[round(v, 1) for v in doors[0]]]] if doors else []; boss, last = [], dict(p=into['p'], at=into['at'], n=Q['이름'])
+    far = [[A.bi * B, A.bj * B, (A.bi + A.nx) * B, (A.bj + A.nz) * B, *[round(v, 1) for v in doors[0]]]] if doors else []; boss, last = [], dict(p=into['p'], at=into['at'], n=Q['이름'], r=into.get('r', 2))
     for i, F in enumerate(D['층']):
         A, o, way, U = once([i, F], lambda: floor(C, D, PR, i, F, dict(zi=len(zones) + 1, fl=fl))); made.append((A, o)); name = f"{L['이름']} {i + 1}층"; X = L['층마다'][i]; lo, hi = map(int, F['레벨'].split('~')); free = [s['둘레'] for s in F.get('몬스터없는방', [])]
         # calm ground round the stairs. A room without monsters (몬스터없는방) is no such ground: nobody is placed there, that is all, and no calm ground reaches into it
@@ -655,7 +700,7 @@ def build(C, D, PR, fl):
             q = m['방']; j = turn[q] = turn.get(q, -1) + 1; n = own_[q][j] if q in own_ else m['이름'].rstrip('*'); put.append({**m, '이름': n, '사람형': man[n]}); a = by.setdefault(q, [set(), 0]); a[0].add(nm(n)); a[1] += m['마리']
         bad += [f"{F['이름']} 방의 종류 {q}: 묶음 {turn.get(q, -1) + 1}개, 적힌 것 {len(v)}개" for q, v in own_.items() if len(v) != turn.get(q, -1) + 1]
         z = dict(n=name, k=4, lv=lo, hi=hi, t=0, th=L['th'], sn=F['이름'].split(' ', 1)[-1], light=lit(C, X), wait=1); rgn[name] = settle(A, o['seen'], [(m, (nm(m['이름']),)) for m in put], cl, z, F['이름'], free, X.get('루엔 몫', 0.4), [(tuple(sorted(a)), c) for a, c in by.values()]); bad += [f"{F['이름']} 몬스터 없는 방에 안전한 곳이 걸침: {q}" for P in free for q in cl if inside(P, q) or any(math.dist(p, q[:2]) < q[2] for p in P)]; zones.append(z); rooms.append([f"{i + 1}층/{r['열쇠']}" for r in F['방'] if r['열쇠'] not in A.bundled])
-        if '위' in way and last: portals.append(dict(p=last['p'], r=2, to=way['위']['at'], n=name, s=1)); portals.append(dict(p=way['위']['p'], r=2, to=last['at'], n=last['n'], s=1))
+        if '위' in way and last: portals.append(dict(p=last['p'], r=last.get('r', 2), to=way['위']['at'], n=name, s=1)); portals.append(dict(p=way['위']['p'], r=2, to=last['at'], n=last['n'], s=1))
         else: bad.append(f"{F['이름']}: 위층과 이어지는 계단이 없음")
         last = dict(p=way['아래']['p'], at=way['아래']['at'], n=name) if '아래' in way else None
         if U: q = L['우두머리방']; zones.append(dict(n=q['이름'], k=4, lv=lo, hi=hi, t=0, th=L['th'], sn=U['이름'], light=lit(C, q))); boss.append([q['열쇠'], *A.at(U['보스자리'])])
