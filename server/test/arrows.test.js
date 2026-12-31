@@ -71,3 +71,12 @@ test('화살의 능력치: the owner sets what they add, for those who have some
   own.resetAll(['item'], 'o'); ev('ownItems({})'); assert.deepEqual([IT.arw_t.ar, IT.arw_t.aud || 0, E.ITX.v], [[1, 5], 0, null]); assert.deepEqual(JSON.parse(ev('JSON.stringify(IT.arw_t.ar)')), [1, 5]);
   /* a sheaf is never bought back for as much as it costs */
   assert.match(own.plan('shop', [{ key: 'arw', v: { on: 1, pr: 20, sv: 1 } }]).err.join(), /100개를 되팔면/); assert.deepEqual(own.plan('shop', [{ key: 'arw', v: { on: 1, pr: 200, sv: 1 } }]).err, []); });
+
+test('a recipe handed to another person: the button and its way back open the workshop, not the exchange', () => {
+  const h = require('fs').readFileSync(require('path').join(__dirname, '../../rpg/index.html'), 'utf8'), m = h.match(/else if \(\/(\^mk[^\n]*?)\/\.test\(k\)\) mkAct\(k\)/), r = new RegExp(m[1]);
+  for (const k of ['mkat_', 'mkat_merchant', 'mkat_smith']) assert.equal(r.test(k), false, k); for (const k of ['mkgo', 'mkt_buy', 'mkq']) assert.equal(r.test(k), true, k); assert.ok(h.includes("else if (k.startsWith('mkat_')) openDlg("));
+});
+
+test('every kind of arrow can change hands, though the shop buys none of the made ones back', () => {
+  const { tradable } = require('../src/market'); for (const id of ['arw', 'arw_s', 'arw_t']) assert.equal(tradable(id), true, id);
+});

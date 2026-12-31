@@ -143,6 +143,13 @@ test('how many of one kind are felled in an hour: by the HP it has in the game, 
   const { perHour } = require('../src/owndrop'), { MT } = require('../src/econ'); for (const k of ['w23', 'w13', 'w24']) { const T = MT[k]; assert.equal(perHour(T), perHour({ hp: T.hp, lv: T.lv }), k); }
 });
 
+test('a kind of gear set by hand gives a piece on every hit, also where the place of a piece not given out yet is empty', () => {
+  const t = boot(), D = E.GD.DPOOL, gap = Object.keys(D).filter(p => D[p].some(i => !IT[i])), type = 'w10'; assert.ok(gap.length > 5);
+  for (const p of gap) { if (!t.own.K.drop.has(type + '|@' + p)) continue; assert.equal(t.own.set('drop', [{ key: type + '|@' + p, v: { one: 1 } }], 'o').ok, 1, p); const S = new Set(D[p]), R = seeded(5);
+    for (let i = 0; i < 800; i++) assert.ok(E.loot({ type, lv: 10 }, { lv: 10, ch: i % 2 ? 'knight_m' : 'mage_f' }, 1, R, wkOf(t))[0].some(x => S.has(x[0])), p); t.own.resetAll(['drop'], 'o'); }
+  assert.equal(snap(), FIRST);
+});
+
 test('a skill book: any monster may be given it, as rarely as set; the grade of its skill no longer counts for that line, kept after a restart, and a boss that stands nowhere takes it as well', () => {
   const t = boot(), bk = 'bk_knight_s2', key = 'w10|' + bk, set = (k, one) => t.own.set('drop', [{ key: k, v: one === null ? null : { one } }], 'o'), V = () => t.own.K.drop.view();
   const wk = b => ({ ...wkOf(b), bk: (id, boss) => b.skc.chance(id, boss), auto: (y, R, boss) => b.skc.roll(y, R, 1, MT[y]) }), hits = (b, type, id, n) => { const R = seeded(11), W = wk(b), lv = MT[type].lv; let c = 0; for (let i = 0; i < n; i++) if (E.loot({ type, lv }, { lv, ch: 'knight_m' }, 1, R, W)[0].some(x => x[0] === id)) c++; return c / n; };
