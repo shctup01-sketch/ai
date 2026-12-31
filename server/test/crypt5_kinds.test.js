@@ -1,9 +1,9 @@
 'use strict';
-// Every place of the five floors keeps to the one kind it was put for, and a kind that brings a coin of its own (crypt5.json "gd") is shown with it in the control room.
+// Who stands on a place of the five floors is drawn from all of the floor each time, and a kind that brings a coin of its own (crypt5.json "gd") is shown with it in the control room.
 const test = require('node:test'), assert = require('node:assert'), { execFileSync } = require('child_process'), path = require('path');
 const R = require('../shared/crypt5.json');
 
-test('a place has one kind, and every kind of the floor has a place', () => { const F = R.zones.filter(z => z.at && z.k === 4); assert.equal(F.length, 5); for (const z of F) { assert.ok(z.rk.every(k => k.length === 1), z.n); assert.deepEqual([...new Set(z.at.map(a => z.rk[a[2]][0]))].sort(), z.m.slice().sort(), z.n); } });
+test('every kind of a floor is in one of its three classes, and its places name none', () => { const F = R.zones.filter(z => z.at && z.k === 4); assert.equal(F.length, 5); for (const z of F) { assert.ok(!z.rk && z.at.every(a => a.length === 2), z.n); assert.deepEqual(R.rgn[z.n].flat().sort(), z.m.slice().sort(), z.n); assert.ok(R.rgn[z.n][0].length, z.n); } });
 test('its own coin: what it drops on the average, and what the control room says it drops', () => { const k = 'c_acolyte', gd = R.mt[k].gd; assert.ok(Array.isArray(gd) && gd.length === 6);
   const say = execFileSync(process.execPath, ['-e', `const fs = require('fs'), rd = fs.readFileSync; fs.readFileSync = (f, ...a) => { const b = rd(f, ...a); if (!/shared[\\\\/]crypt5\\.json$/.test(String(f))) return b; const o = JSON.parse(b); o.wait = []; return JSON.stringify(o); };
     const E = require('./src/econ'), { OwnMob } = require('./src/ownmob'), T = E.GD.MT, m = k => { let q = 99991, a = 0; const r = () => (q = q * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 2e5; i++) a += E.goldRoll({ type: k }, T[k], 0, 1, r)[0]; return a / 2e5; };

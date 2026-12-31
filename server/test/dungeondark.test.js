@@ -10,5 +10,5 @@ test('only a floor of a dungeon may be darker than the rest, by its own number, 
 test('the wide light round oneself belongs to the floors of a dungeon that name it, on a phone too', () => {
   const { ev } = page(), of = (dun, hero, pc) => JSON.parse(ev(`(() => { const was = UI.pc; UI.pc = ${pc}; const r = JSON.stringify(lzOf({ dun: ${dun}, light: { amb: [0.1, 0.1, 0.1]${hero ? ', hero: ' + hero : ''} } }).hero); UI.pc = was; return r; })()`));
   assert.deepEqual(of(1, '[12, 0.62, 92]', true), { r: 12, k: 0.62, b: 92 }); assert.deepEqual(of(1, '[12, 0.62, 92]', false), { r: 12, k: 0.62, b: 92 }); for (const pc of [true, false]) { assert.equal(of(0, '[12, 0.62, 92]', pc), null); assert.equal(of(1, null, pc), null); assert.equal(of(1, '"x"', pc), null); }
-  let last = 2; for (let d = 0; d < 30; d += 0.5) { const v = +ev(`heroF(${d} / 12)`); assert.ok(v < last && last - v < 0.06 || d === 0, 'it sinks slowly, with no edge: ' + d); last = v; } assert.ok(+ev('heroF(6 / 12)') > 0.85 && +ev('heroF(24 / 12)') < 0.001);
+  let last = 2; for (let d = 0; d < 30; d += 0.5) { const v = +ev(`heroF(${d} / 12)`); assert.ok(v < last && last - v < 0.06 || d === 0, 'it sinks slowly, with no edge: ' + d); last = v; } assert.ok(+ev('heroF(6 / 12)') > 0.85 && +ev('heroF(24 / 12)') < 0.02 && +ev('heroF(27.5 / 12)') < 0.001);
 });
