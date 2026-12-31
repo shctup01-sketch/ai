@@ -4350,6 +4350,7 @@ function startSwing(kind) { if (kind === 'atk') P.atkT = clock + 1.6; const T = 
 // 엠틱: 8초마다 한 번 (가만히 · 이동 · 전투 모두 같음, 무게 82% 이상일 때만 멈춤) — 기본 엠틱은 직업마다 정해진 값(MPTICK, 레벨 · WIS와 상관없다)이고 마나 물약 중엔 그 두 배. 지혜의 물약 중엔 + (WIS − 10), 장비 MP 회복은 그대로 더한다 (이 둘은 두 배가 되지 않는다)
 // 무게 50% 초과: 피틱 0 · 82% 이상: 엠틱 0 (마이너스 장비 수치만 남는다) · 버서커 중: 피틱 0
 const MPTICK = { knight: 2, archer: 3, mage: 5, druid: 6 }, mpBase = () => MPTICK[CID === 'archer' && S.job === 'd' ? 'druid' : CID] * (S.bf.m > 0 ? 2 : 1);   /* 직업별 기본 엠틱 (정환님, 12월 28일) */
+const MPUP = { mage: [[29, 0], [45, 32], [70, 42]] }, mpUp = () => { const T = MPUP[CID]; if (!T || S.lv <= T[0][0]) return 0; let i = 1; while (i < T.length - 1 && S.lv > T[i][0]) i++; const [a, x] = T[i - 1], [b, y] = T[i]; return Math.round(x + (y - x) * Math.min(1, (S.lv - a) / (b - a))); };   /* 레벨로 더해지는 엠틱: [레벨, 더하는 MP], 사이는 곧은 줄로 잇는다. 마나 물약은 이것을 두 배로 하지 않는다 */
 const RG = { t: 0, st: 4, hp: 0, mp: 0, x: 0, z: 0 }, RGL = [30, 25, 20, 16, 14, 12, 11, 10, 9, 3, 2];
 function rgTick(dt) {
   if (P.dead) { RG.t = RG.hp = RG.mp = 0; RG.st = 4; RG.x = P.x; RG.z = P.z; return; }
@@ -4362,7 +4363,7 @@ function rgTick(dt) {
       const con = st.con || 0, mb = lv > 11 && con >= 14 ? Math.min(14, con - 12) : 1; let b = 1 + Math.floor(Math.random() * mb), e = ST.hpr || 0;
       if (heavy || P.sb && P.sb.k_berserk > 0) { b = 0; if (e > 0) e = 0; }
       if (b + e && P.hp < ST.maxHp) P.hp = Math.max(1, Math.min(ST.maxHp, P.hp + b + e)); }
-    if (RG.mp >= 32) { RG.mp = 0; const w = st.wis || 0; let b = mpBase(), e = ST.mpr || 0;
+    if (RG.mp >= 32) { RG.mp = 0; const w = st.wis || 0; let b = mpBase() + mpUp(), e = ST.mpr || 0;
       if (S.bf.w > 0) b += Math.max(11, w) - 10;
       if (WT.lv >= 2) { b = 0; if (e > 0) e = 0; }   /* MP는 무게 82% 이상일 때만 멈춘다 */
       if (b + e && P.mp < ST.maxMp) P.mp = Math.max(0, Math.min(ST.maxMp, P.mp + b + e)); } } }
