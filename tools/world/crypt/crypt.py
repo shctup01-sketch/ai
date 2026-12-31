@@ -214,7 +214,9 @@ def lay_walls(A, PR, lines, shut, doors, T, skip=(), own=lambda p: False):      
             half = q['칸'] * T[2] / 2; c = q['가운데']; line = [*A.at(c), round(half * R2, 2), 1 if u[1] > 0 else -1]
             if who in skip: A.walls[wi, qi] = line                                               # the pieces that have a picture
             a = (c[0] - u[0] * half, c[1] - u[1] * half); d = min(doors, key=lambda d: math.dist(d['가운데'], c), default=None); d = d if d and math.dist(d['가운데'], c) < 1.5 else None
-            if who in skip and d: continue                                                        # a room with pictures of its own brings its walls with it
+            if d and (who in skip or own(c) and not d.get('계단')):                                # what comes with pictures of its own says itself how wide its ways in are
+                if own(c): A.walls[wi, qi] = line
+                continue
             if d is None and '여는것' not in q: who in skip or A.draw(shut, quad(a, u, -0.2, 2 * half + 0.2, out, 0, t))
             elif d is None: A.warn.append(f"{A.name} {who} {q['조각']} {c}: 여는 자리에 맞는 문이나 계단이 표에 없음")
             else:

@@ -140,7 +140,7 @@ def main():
     cf = sys.argv[1]; C = load(cf); src = sys.argv[2]; D = load(os.path.join(src, C.get('자료', '던전 자료.json'))); K = D['점_한미터']; ID = C['이름표']
     look = sys.argv[sys.argv.index('--look') + 1] if '--look' in sys.argv else None
     for q in C.get('더할 비친 빛', []):         # the wet places of a bundle that lies inside this one: its 0, 0 is at this point of it
-        wet = '젖은 자리의 비친 빛(더하기)'; D[wet] = D.get(wet, []) + [{**e, '그림': os.path.join('..', q['묶음'], e['그림']), '왼쪽 위(점)': [e['왼쪽 위(점)'][0] + q['점'][0], e['왼쪽 위(점)'][1] + q['점'][1]]} for e in load(os.path.join(src, '..', q['묶음'], '던전 자료.json')).get(wet, [])]
+        wet = '젖은 자리의 비친 빛(더하기)'; D[wet] = D.get(wet, []) + [{**{k: v for k, v in e.items() if k != '화로'}, '그림': os.path.join('..', q['묶음'], e['그림']), '왼쪽 위(점)': [e['왼쪽 위(점)'][0] + q['점'][0], e['왼쪽 위(점)'][1] + q['점'][1]]} for e in load(os.path.join(src, '..', q['묶음'], '던전 자료.json')).get(wet, [])]
     if C.get('불 자리로 짝'):                 # many bowls and torches of the same name: each fire is that of the nearest piece of its kind, and the two are told by its number in the list ("돌화로_12"). '꺼 둘 불': those numbers stay cold, the piece stands
         kind = lambda n: re.sub(r'[ _]\d+$', '', n); free = [p for p in D['조각'] if kind(p['이름']) in {kind(e['이름']) for e in D['화로']}]
         for i, e in enumerate(D['화로']):
@@ -148,7 +148,13 @@ def main():
             if p is None or math.hypot(p['x'] - e['자리'][0], p['z'] - e['자리'][1]) > 0.9: sys.exit(f"불 {e['이름']} {e['자리']}: 그 자리에 조각이 없습니다")
             free.remove(p); p['이름'] = e['이름'] = f"{kind(e['이름'])}_{i}"
         for p in free: p['이름'] = kind(p['이름'])
-        D['화로'] = [e for i, e in enumerate(D['화로']) if i not in set(C.get('꺼 둘 불', []))]
+        wet, cold = '젖은 자리의 비친 빛(더하기)', set(C.get('꺼 둘 불', []))
+
+        def whose(e):                       # the fire a light on the floor comes from: the one nearest to its middle (the numbers in the lists are counted in more than one way)
+            a = np.array(Image.open(os.path.join(src, e['그림'])).convert('RGB')).max(2).astype(float); X, Y = e['왼쪽 위(점)']; v, u = np.mgrid[:a.shape[0], :a.shape[1]]; s = a.sum() or 1; x, z = (X + (u * a).sum() / s) / D['점_한미터'], (Y + (v * a).sum() / s) / D['점_한미터'] / D['깊이_배율']
+            return min(range(len(D['화로'])), key=lambda i: math.hypot(D['화로'][i]['자리'][0] - x, D['화로'][i]['자리'][1] - z))
+        D[wet] = [e for e in D.get(wet, []) if whose(e) not in cold]      # none under a bowl that is cold
+        D['화로'] = [e for i, e in enumerate(D['화로']) if i not in cold]
     bi0, bj0 = C['블록']; ox, oz = bi0 * B + C.get('가운데', [128, 128])[0], bj0 * B + C.get('가운데', [128, 128])[1]
     pic = lambda n: Image.open(os.path.join(src, n)).convert('RGBA')
     # ---- where every picture lies, on whole points of the bundle (0, 0: the middle of the scene)
@@ -284,8 +290,10 @@ def main():
     for i in range(cut): u = fa.shape[1] * i // cut; place(add('floor' + (f'_{i}' if i else ''), fa[:, u:fa.shape[1] * (i + 1) // cut + (2 if i + 1 < cut else 0)], fX + u, fY, 0, max(far, -100), flat=1, c='floor'))
     for i, p in enumerate(p for p in L if p['low']): place(add(f'low_{i}', np.array(p['im']), p['X'], p['Y'], *((p['X'] / K, p['Y'] / K / SP) if tiled else (0, max(far, -100) + 0.25 + i / 8)), flat=1, c='floor'))
     for i, e in enumerate(D.get('젖은 자리의 비친 빛(더하기)', []) if C.get('젖은 빛') else []):      # what shines back from a wet place, added to the floor ("add"). The page lays its light over everything afterwards, so what it will make of it is taken out here; the flicker of the fire stays in
-        a = np.array(pic(e['그림']))[..., :3].astype(float); X, Y = e['왼쪽 위(점)']; v, u = np.mgrid[:a.shape[0], :a.shape[1]]; a = (a * C['젖은 빛'] / light_at(D, C, K, X + u + 0.5, Y + v + 0.5)).clip(0, 255); m = a.max(2); m = np.where(m < 2, 0, m)
-        place(add(f'wet_{i}', np.dstack([a / np.maximum(m, 1)[..., None] * 255, m]).clip(0, 255).round().astype(np.uint8), X, Y, *((X / K, Y / K / SP) if tiled else (0, max(far, -100) + 0.5 + i / 8)), flat=1, c='floor', add=1))
+        a = np.array(pic(e['그림']))[..., :3].astype(float); X, Y = e['왼쪽 위(점)']; v, u = np.mgrid[:a.shape[0], :a.shape[1]]; a = (a * C['젖은 빛'] / light_at(D, C, K, X + u + 0.5, Y + v + 0.5)).clip(0, 255); m = a.max(2); m = np.where(m < 2, 0, m); a = np.dstack([a / np.maximum(m, 1)[..., None] * 255, m]).clip(0, 255).round().astype(np.uint8)
+        if not tiled: place(add(f'wet_{i}', a, X, Y, 0, max(far, -100) + 0.5 + i / 8, flat=1, c='floor', add=1)); continue
+        n = f'{ID}_wet_{i}'; f = f'q_{n}.webp'; h, w = a.shape[:2]; x16, z16 = round((ox + (X + w / 2) / K) * 16) / 16 - ox, round((oz + (Y + h / 2) / K / SP) * 16) / 16 - oz      # as the squares of the ground: each a file of its own, held only while it is near
+        PR[n] = dict(b=f'{ID}_wet', c='floor', s=[0, 0, 0, w, h, round(X - x16 * K, 2), round(Y - z16 * K * SP, 2)], t=0, ppm=K, jit=0, dg=ID, im=f, flat=1, add=1); Image.fromarray(a).save(os.path.join(W, f), 'WEBP', quality=90, method=6); place((n, x16, z16))
     SH = C.get('그림자', []); miss = set(SH) - {p['n'] for p in L}
     if miss: sys.exit(f'그림자에 적은 이름이 자료에 없습니다: {sorted(miss)}')
     if SH: shades += [cast(p, [(*e['자리'], e['높이']) for e in D['화로']], K) for p in L if p['n'] in SH and p['q']]

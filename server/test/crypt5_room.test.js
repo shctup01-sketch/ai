@@ -20,4 +20,4 @@ test('six bowls, five of them burn, each with the light and the flame of its own
   for (const b of lit) assert.equal(F.filter(f => D(f[1] - b[1], f[2] - b[2]) < 1.5).length, 1, b[0]); for (const b of B) if (!lit.includes(b)) { assert.equal(F.filter(f => D(f[1] - b[1], f[2] - b[2]) < 1.5).length, 0); assert.ok(T.blocked(b[1], b[2], 0.2)); } assert.ok(new Set(lit.map(q => R.props[q[0]].lt[5])).size === 5); });
 
 test('nothing stands there twice: every thing in the room is of its own pictures, each laid once', () => { const other = put.filter(q => !/^c5_f1_/.test(q[0]) && inside(ROOM, q[1], q[2])); assert.deepEqual(other.map(q => q[0]), []); assert.equal(new Set(OWN.map(q => q.join())).size, OWN.length);
-  const add = put.filter(q => (R.props[q[0]] || {}).add); assert.equal(add.length, 3); for (const q of add) { assert.equal(R.props[q[0]].flat, 1); assert.ok(D(q[1] - CX, q[2] - CZ) < 40, q.join(' ')); } });
+  const add = put.filter(q => (R.props[q[0]] || {}).add && D(q[1] - CX, q[2] - CZ) < 28); assert.equal(add.length, 3); for (const q of add) assert.equal(R.props[q[0]].flat, 1); });
