@@ -45,16 +45,18 @@ def h01(*a):                                    # a fixed number 0..1 for a plac
 def pick(L, *a): return L[int(h01(*a) * len(L)) % len(L)]
 
 
-def apart(P, L):
-    """a picture of L for every place of P, so that no two stones near one another are the same: every second picture of the list is the same stone from another side"""
-    o = {}
+def apart(P, L, same=None, few=()):
+    """a picture of L for every place of P, so that no two stones near one another are the same: every second picture of the list is the same stone from another side, or `same` says which stone each picture is of. few: pictures only for one place in ten (stones that fell or broke)"""
+    o, same = {}, same or {n: i % 2 for i, n in enumerate(L)}; odd = []
+    for p in sorted(P, key=lambda p: h01(*p, 'few')) if few else []:
+        if len(odd) < len(P) / 10 and all(math.dist(p, q) > 9 for q in odd): odd.append(p)
     for _ in range(4):                          # later rounds put right what the first could not know
         for x, z in P:
-            w = [h01(x, z, i) * 1e-4 for i in range(len(L))]
+            w = [h01(x, z, i) * 1e-4 + 9 * ((n in few) != ((x, z) in odd)) for i, n in enumerate(L)]
             for (u, v), j in o.items():
                 d = (u - x) ** 2 + (v - z) ** 2
                 if 0 < d < 400:
-                    for i in range(len(L)): w[i] += (1 if i == j else 0.35 if i % 2 == j % 2 else 0) / d
+                    for i in range(len(L)): w[i] += (1 if i == j else 0.35 if same[L[i]] == same[L[j]] else 0) / d
             o[x, z] = w.index(min(w))
     return {k: L[j] for k, j in o.items()}
 
@@ -82,7 +84,7 @@ class Art:                                      # the finished crypt's props and
 
 class Props:
     def __init__(self, C, art):
-        self.bundle = Pieces(self, C['조각 묶음']) if C['조각 묶음'] else None; self.C, self.pre, self.p0 = C, C['앞이름'], C['그림 쪽']; self.P, self.pic, self.same, self.files = {}, [], {}, {}; self.A = Art(art); self.W = load(os.path.join(W, 'props.json'))['props']; self.world = set(); self.none = Counter(); self.used = Counter(); self.bowls = {}
+        self.bundle = Pieces(self, C['조각 묶음']) if C['조각 묶음'] else None; self.C, self.pre, self.p0 = C, C['앞이름'], C['그림 쪽']; self.P, self.pic, self.same, self.files = {}, [], {}, {}; self.A = Art(art); self.W = load(os.path.join(W, 'props.json'))['props']; self.world = set(); self.lit = []; self.none = Counter(); self.used = Counter(); self.bowls = {}
 
     def add(self, n, a, ox, oy, **o):           # ox, oy: the picture's corner from the place it stands on, points
         n = self.pre + n; self.P[n] = dict(b=n, c=o.pop('c', 'stone'), s=[0, 0, 0, a.shape[1], a.shape[0], round(ox, 2), round(oy, 2)], t=round(max(0, o.pop('t', -oy / (K * math.cos(0.5)))), 2), ppm=K, jit=0, **o); self.pic.append((n, a)); return n
@@ -92,10 +94,30 @@ class Props:
         if m in self.P: return m
         q = self.A.P[n]; e = {k: v for k, v in q.items() if k in ('st', 'poly', 'foot', 'fd', 'lt')}; self.add(new, self.A.pic(n), q['s'][5], q['s'][6], c=q['c'], t=q['t'], **{**e, **o}); return m
 
-    def game(self, n): assert n in self.W, n; self.world.add(n); return n
+    def game(self, n):
+        if n in self.P: return n                # one of our own
+        assert n in self.W, n; self.world.add(n); return n
 
-    def fire(self, col, L, green, i):           # a bowl with its flame: (bowl, flame)
-        key = (tuple(col), tuple(L)); kinds = self.bowls.setdefault(key, len(self.bowls)); src = pick(['dg_myo_bowl_59', 'dg_myo_bowl_57'], 'bowl', i); b = self.old(src, f'bowl{kinds}_{src[-2:]}', lt=[L[0], L[1], *col, L[2]]); f = f"flame_{'g' if green else 'o'}{src[-2:]}"
+    def lamp(self, A, x, z, lt, i, who, lit=None):        # one more of the lit bowls a floor bundle brought, at another place and with a light of its own; the shade at its foot is its own outline laid flat (the others have theirs in the floor's picture). x, z: in the world
+        lit = lit or self.lit; n, fl, dx, dz = lit[int(h01(i, 'lamp') * len(lit)) % len(lit)]; m = f"{n}_{'_'.join(f'{v:g}' for v in lt)}"; s = self.P[n]['s']
+        if m not in self.P:
+            k = n + '_shade'
+            if k not in self.P:
+                a = Image.fromarray(next(a for q, a in self.pic if q == n)[..., 3]); w, h = round(s[3] * 1.1 / 2), round(s[3] * 0.62 / 2); c = Image.new('L', (w + 16, h + 16)); c.paste(a.resize((w, h), Image.LANCZOS), (8, 8)); c = c.filter(ImageFilter.GaussianBlur(2.6)); b = np.zeros((h + 16, w + 16, 4), np.uint8); b[..., :3] = (8, 7, 6); b[..., 3] = np.asarray(c) * 0.62
+                self.add(k[len(self.pre):], b, 0, 0, t=0)
+            q = self.P[k]['s']; self.P[m] = {**self.P[n], 'b': m, 'lt': lt, 's': [0, 0, 0, *s[3:]], 'of': n, 'shade': [k, round(s[5] + s[3] / 2 - q[3], 1), round(-q[4] * 1.05, 1)]}
+        A.put.append((m, x, z, who)); A.put.append((fl, x + dx, z + dz, who)); return m
+
+    def stones(self, d):                        # more low headstones, handed over like the town's things (자료.json: 물건 [{이름, 같은 물건, 조각, 그늘}]): {picture: which stone it is}
+        o = {}
+        for i, q in enumerate(load(os.path.join(d, '자료.json'))['물건']):
+            p, = q['조각']; g = q['그늘']; a, b = (Image.open(os.path.join(d, k, e['그림'])).convert('RGBA') for k, e in (('조각', p), ('그늘', g))); assert [*a.size] == p['크기'] and [*b.size] == g['크기'], q['이름']
+            b = b.resize([round(v / 2) for v in b.size], Image.LANCZOS)                              # a shadow is kept half as large as it is drawn
+            s = self.add(f'grave_{i}_shade', np.array(b), 0, 0, t=0); n = self.add(f'grave_{i}', np.array(a), *p['밀기'], foot=p['막는자리들'], shade=[s, *g['밀기']]); o[n] = q['같은 물건']
+        return o
+
+    def fire(self, col, L, green, i, day=()):           # a bowl with its flame: (bowl, flame)
+        key = (tuple(col), tuple(L)); kinds = self.bowls.setdefault(key, len(self.bowls)); src = pick(['dg_myo_bowl_59', 'dg_myo_bowl_57'], 'bowl', i); b = self.old(src, f'bowl{kinds}_{src[-2:]}', lt=[L[0], L[1], *col, L[2], *day]); f = f"flame_{'g' if green else 'o'}{src[-2:]}"
         if self.pre + f not in self.P:
             fr = []
             for m, q in enumerate(self.A.P[src + '_f0']['an']):
@@ -125,6 +147,9 @@ class Props:
         full()
         for n, e in self.P.items():
             if 'of' in e: q = self.P[e.pop('of')]['s']; e['s'][0] = q[0]; e['s'][1] += q[1]; e['s'][2] = q[2]
+        under = set()
+        for e in [e for e in self.P.values() if 'shade' in e]: s, x, y = e.pop('shade'); e['sh'] = [*self.P[s]['s'][:5], x, y]; under.add(s)
+        for n in under: del self.P[n]
         for f, b in self.files.items():
             with open(os.path.join(O, f), 'wb') as h: h.write(b)
         return ph
@@ -295,6 +320,7 @@ def monsters(C, D):
             if T['lv'] >= e['lv']: e.update(exp=min(e['exp'], T['exp']), gold=min(e['gold'], T['gold']))   # one that comes down to this level gives no more than it does now
             e['gc'] = 0 if T['gc'] == 4 else T['gc']                                              # 4: the small coin of the beasts up to Lv15
             if T['name'] != n: e['n0'] = T['name']
+        if '경험치 몫' in q: e['exp'] = round(e['exp'] * q['경험치 몫'])
         e.update(q.get('고침', {}))                                                              # its own numbers in place of the middle ones
         mt[k] = e
     U = C['층']['우두머리방']; mt[U['열쇠']] = dict(U['속성'])                                    # elt: 0 none, 1 fire, 2 water, 3 wind, 4 earth. sil: 1 - silver hurts it more. All its other numbers are the game's own
@@ -395,9 +421,15 @@ def floor_bundle(A, PR, cfg, tag, shut, more, F=None, Q_=None, whole=()):
     C2 = load(os.path.join(HERE, '..', 'dungeons', cfg['설정'])); C2.update({'블록': [40, 64], '가운데': [128, 128], '조각만': 1, '번호 차례': 2}, **more); A.fires = []
     if C2.get('불 자리로 짝') and F:
         E = load(os.path.join(arg('--bundles', ''), cfg['묶음'], '던전 자료.json'))['화로']; room = [next((r['열쇠'] for r in F['방'] if inside(r['둘레'], e['자리'])), None) for e in E]; bowl = [j for j, e in enumerate(E) if room[j] and '횃불' not in e['이름']]
-        on = alight({'빛': [{'임자': room[j], '자리': E[j]['자리'], '갈래': '돌화로'} for j in bowl]}, Q_, whole); C2['꺼 둘 불'] = [j for m, j in enumerate(bowl) if m not in on]; A.fires = [[room[j], *A.at(E[j]['자리']), int(m in on)] for m, j in enumerate(bowl) if room[j] not in whole]
+        on = alight({'빛': [{'임자': room[j], '자리': E[j]['자리'], '갈래': '돌화로'} for j in bowl]}, Q_, whole)
+        for r, p in cfg.get('안쪽 화로', {}).items():        # one of the room's bowls stands farther in: where as many burn as may, the one nearest to it is cold
+            m = [m for m in on if room[bowl[m]] == r]; len(m) >= Q_['방마다 화로'][1] and on.remove(min(m, key=lambda m: math.dist(E[bowl[m]]['자리'], p)))
+        C2['꺼 둘 불'] = [j for m, j in enumerate(bowl) if m not in on]; A.fires = [[room[j], *A.at(E[j]['자리']), int(m in on)] for m, j in enumerate(bowl) if room[j] not in whole] + [[r, *A.at(p), 1] for r, p in cfg.get('안쪽 화로', {}).items()]
     t = read_bundle(cfg, C2); _, ren = bring(PR, t, tag); Q = load(os.path.join(t, 'place.json')); shutil.rmtree(t); x0, z0, x1, z1 = C2.get('덮는 곳') or [-1e4, -1e4, 1e4, 1e4]
     for n, x, z in Q['place']: A.place(ren[n], x, z, '층')
+    at_ = {n: (x, z) for n, x, z in Q['place'] if n.endswith('_f0')}; own = {n for n, _ in PR.pic}
+    lit = sorted({(ren[n], ren[n + '_f0'], round(at_[n + '_f0'][0] - x, 4), round(at_[n + '_f0'][1] - z, 4)) for n, x, z in Q['place'] if '_brazier_' in n and n + '_f0' in at_ and ren[n] in own and PR.P[ren[n]].get('lt')}); PR.lit = PR.lit or lit      # the graveyard's are those of the first floor
+    for i, (r, p) in enumerate(cfg.get('안쪽 화로', {}).items()): PR.lamp(A, *A.at(p), cfg['안쪽 불빛'], i, '층', lit); A.disc(shut, *p, 0.75)
     for q in Q['shut']: A.draw(shut, q)
     for e in Q['lit']:                          # a fire whose bowl or bracket is not among the pieces: its light alone
         n = f"{tag}_light_{'_'.join(f'{v:g}' for v in e['lt'])}"
@@ -603,6 +635,39 @@ def chapel_walls(A, PR, name, shut):            # the walls of the ruined chapel
     return dict(n=len(runs), gaps=gaps, walls=[A.at((o[0] + r[3]['x'], o[1] + r[3]['z'])) for r in runs if len(r) > 5])
 
 
+def road_lamps(A, G, q, have, chapel, op):      # bowls of fire beside the roads, every so many metres, now on this side and now on that, and one on either side of the chapel's door: no more than q['한 화면'] of them and of the fires that burn there on any one screen
+    W, H, most = 47, 55, q['한 화면']; out = []; stones = [tuple(p) for p in G['막지않는비석']]
+
+    def few(p):
+        near = [e for e in have + out if abs(e[0] - p[0]) <= W and abs(e[1] - p[1]) <= H]
+        return not any(max(e[0] for e in c) - min(e[0] for e in c) <= W and max(e[1] for e in c) - min(e[1] for e in c) <= H for c in ((*k, p) for k in itertools.combinations(near, most)))
+
+    def free(x, z, r=1.75): j, i = A.cell(x, z); n = int(r * S / B + 0.5); return op[j - n:j + n + 1, i - n:i + n + 1].all()
+    if chapel:
+        X, Z, w, u, v = max(chapel['gaps'], key=lambda e: e[2]); x, z = X - A.ox, Z - A.oz; c = centre(G['예배당']['둘레']); s = 1 if (x - c[0]) * -v + (z - c[1]) * u > 0 else -1
+        for e in (-1, 1):
+            p = next(p for d in np.arange(1.8, 9, 0.4) for a in (1.2, 1.8, 2.6, 3.4, 4.4) if free(*(p := (x + e * u * (w / 2 + a) - s * v * d, z + e * v * (w / 2 + a) + s * u * d)), 1.25)); assert few(p), p; out.append((round(float(p[0]), 2), round(float(p[1]), 2)))
+    lo, hi = q['사이_m']; mid = (lo + hi) / 2
+    for r in G['길']:
+        if '막힘' in r['이름']: continue
+        L = r['줄']; far = [0]
+        for a, b in zip(L, L[1:]): far.append(far[-1] + math.dist(a, b))
+
+        def on(d): i = max(1, min(len(L) - 1, int(np.searchsorted(far, d)))); a, b = L[i - 1], L[i]; t = (d - far[i - 1]) / (far[i] - far[i - 1]); n = math.dist(a, b); return a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (b[0] - a[0]) / n, (b[1] - a[1]) / n
+        d, side = mid / 2, 1
+        while d < far[-1]:
+            best = None
+            for e in np.arange(0, hi - lo + 0.1, 0.5):
+                for sd in (side, -side):
+                    for o in (0, 0.5, -0.5, 1):
+                        if d + e > far[-1]: continue
+                        x, z, u, v = on(d + e); w = q['길 가운데에서_m'] + o; p = (round(float(x - v * w * sd), 2), round(float(z + u * w * sd), 2))
+                        if free(*p) and all(math.dist(p, s) > 1.9 for s in stones) and all(math.dist(p, s) > lo - 3 for s in have + out) and few(p): best = best or (p, d + e, sd)
+            if best: out.append(best[0]); d = best[1] + lo; side = -best[2]
+            else: d += 2
+    return out
+
+
 def yard(C, D, PR, R):
     Q, G = C['묘지'], D['묘지']; xs, zs = [p[0] for p in G['둘레']], [p[1] for p in G['둘레']]; A = Area(G['이름'], 0, 0, (min(xs), min(zs), max(xs), max(zs)), at=Q['놓는 자리']); ground, shut = A.mask(), A.mask(); A.draw(ground, G['둘레']); rnd = random.Random(7)
     for e in G['어귀']: A.disc(ground, *e['자리'], e['폭_m'] / 2)                              # the mouths of its roads
@@ -619,7 +684,8 @@ def yard(C, D, PR, R):
     else: PR.none[A.name, '물건', E['이름'], ''] += 1
     # what stands on it
     game = PR.game; SET = {k: [n for n in PR.W if any(n[:len(b)] == b for b in L)] for k, L in Q['그림'].items()}; TREE, BARE, ROCK, GRASS = (SET[k] for k in ('둘레 고목', '둘레 마른 나무', '둘레 바위', '풀'))
-    def mid(n): e = PR.W[n]; f = [p for r in e.get('foot') or [] for p in r]; return centre([(min(p[0] for p in f), min(p[1] for p in f)), (max(p[0] for p in f), max(p[1] for p in f))]) if f else (0, 0)
+    own_ = PR.stones(os.path.join(arg('--bundles', ''), Q['묘비 묶음'])) if Q.get('묘비 묶음') else {}; LOW = [*SET['낮은 비석'], *own_]; twin = {**{n: i % 2 for i, n in enumerate(SET['낮은 비석'])}, **own_}; few = [n for n, k in own_.items() if k in Q.get('드문 묘비', [])]
+    def mid(n): e = PR.P.get(n) or PR.W[n]; f = [p for r in e.get('foot') or [] for p in r]; return centre([(min(p[0] for p in f), min(p[1] for p in f)), (max(p[0] for p in f), max(p[1] for p in f))]) if f else (0, 0)
     def stand(n, x, z, who): a = mid(n); A.place(game(n), x - a[0], z - a[1], who)
     for m, s in enumerate(G['막는물건']):
         A.draw(shut, s['둘레']); c = s['가운데']; k = s['갈래']; P = s['둘레']
@@ -635,13 +701,17 @@ def yard(C, D, PR, R):
             n = Q['어귀 막는 그림'].get(q['조각'])
             if n: A.place(game(n), *q['가운데'], '막은어귀'); PR.used[A.name, q['조각']] += 1
             else: PR.none[A.name, '물건', q['조각'], ''] += 1
-    low_ = apart([tuple(q) for q in G['막지않는비석']], SET['낮은 비석'])
+    low_ = apart([tuple(q) for q in G['막지않는비석']], LOW, twin, few)
     for x, z in G['막지않는비석']: stand(low_[x, z], x, z, '비석')
+    lights = []
     for l in G['빛']:
         x, z = l['자리']
-        if '화로' in l['갈래'] or '등불' in l['갈래']: b, f = PR.fire(l['색'], [l['반지름_m'], 1.35, l['세기']], False, int(x)); A.place(b, x, z, '빛'); A.place(f, x, z + 0.1, '빛'); A.disc(shut, x, z, 0.5)
+        if [x, z] in Q.get('끌 불', []): continue
+        if '화로' in l['갈래'] or '등불' in l['갈래']: b, f = PR.fire(l['색'], [l['반지름_m'], 1.35, l['세기']], False, int(x), Q.get('낮 몫', [])); lights.append((x, z)); A.place(b, x, z, '빛'); A.place(f, x, z + 0.1, '빛'); A.disc(shut, x, z, 0.5)
+    A.lamps = road_lamps(A, G, Q['길가 화로'], lights, chapel_, A.cells(ground, 0.5) & ~A.cells(shut)) if Q.get('길가 화로') else []
+    for x, z in A.lamps: A.disc(shut, x, z, 0.75)
     g, sh = A.cells(ground, 0.5), A.cells(shut); op = g & ~sh; seen = reach(op, [A.cell(*E['들어서는자리'])]); outside = ~g
-    look = dict(name=A.name, doors=[], rooms=[], area=int(seen.sum() / 4), **({'chapel': chapel_} if chapel_ else {}))
+    look = dict(name=A.name, doors=[], rooms=[], area=int(seen.sum() / 4), **({'chapel': chapel_} if chapel_ else {}), **({'lamps': [A.at(p) for p in A.lamps], 'lit': [A.at(p) for p in lights]} if A.lamps else {}))
     for e in [dict(이름=e['이름'], 가운데=e['자리']) for e in G['어귀']] + G['안전한곳'] + G['빈터']:
         at = free_at(A, seen, e['가운데'])
         if at is None: A.warn.append(f"{A.name} {e['이름']}: 던전 어귀에서 닿지 않음")
@@ -684,8 +754,8 @@ def yard(C, D, PR, R):
             if any(math.dist(c, q[1]) < own.uniform(13, 21) for q in low) or any(not 1.7 < math.dist(L[i], L[j]) < 5 or abs(L[i][1] - L[j][1]) < 0.7 or abs(L[i][0] - L[j][0]) < 1.3 for i in range(m) for j in range(i)) or not all(free(*q, 5) for q in L): continue
             low.append((L, c)); break
         else: raise AssertionError('마당 둘레 비석: 자리가 없음')
-    old = [(x, z, low_[x, z]) for x, z in G['막지않는비석']]; twin = {n: SET['낮은 비석'].index(n) % 2 for n in SET['낮은 비석']}; far = lambda S_: min(math.dist(a[:2], b[:2]) * (1 if a[2] == b[2] else 5) for i, a in enumerate(S_) for b in S_[:i] + old if twin[a[2]] == twin[b[2]])      # every second picture of the list is the same stone from another side
-    best = max(([(*q, n) for L, _ in low for q, n in zip(L, own.sample(SET['낮은 비석'], len(L)))] for _ in range(1500)), key=far); look['stones'] = dict(n=len(best), same=round(far(best), 1), road=round(min(to_line(q[:2], w['줄']) for q in best for w in G['길']), 1), at=[[*A.at(q[:2]), q[2]] for q in best])
+    old = [(x, z, low_[x, z]) for x, z in G['막지않는비석']]; far = lambda S_: min(math.dist(a[:2], b[:2]) * (1 if a[2] == b[2] else 5) for i, a in enumerate(S_) for b in S_[:i] + old if twin[a[2]] == twin[b[2]])
+    best = max(([(*q, n) for L, _ in low for q, n in zip(L, own.sample([n for n in LOW if n not in few], len(L)))] for _ in range(1500)), key=far); look['stones'] = dict(n=len(best), same=round(far(best), 1), road=round(min(to_line(q[:2], w['줄']) for q in best for w in G['길']), 1), at=[[*A.at(q[:2]), q[2]] for q in best])
     for x, z, n in best: stand(n, x, z, '마당 둘레 비석')
     am = [ramp(l1, 0.48, 0.66), np.maximum(ramp(l2, 0.55, 0.72), out * 0.8), path, np.minimum(ch, 120 + ramp(l2, 0.3, 0.6) * 0.5)]; fl = Q['바닥']
 
@@ -841,6 +911,7 @@ def main():
     for m, (A, _) in enumerate(made):           # the part of a floor each picture of a whole-floor bundle stands in: 72 x 80 m, row by row and back
         for n, x, z, *_ in A.put:
             if f'{m}층' in C.get('층 묶음', {}): i, j = int((x - A.bi * B) // 72), int((z - A.bj * B) // 80); at.setdefault(PR.P.get(n, {}).get('of', n), set()).add(m * 10000 + j * 100 + (99 - i if j % 2 else i))
+    for i, (x, z) in enumerate(getattr(made[0][0], 'lamps', [])): PR.lamp(made[0][0], *made[0][0].at((x, z)), C['묘지']['길가 화로']['불빛'], i, '빛')     # on the land only: the bowls come with a floor's bundle
     for A, _ in made: A.lift = lift_maps(A, PR)                     # before the pages: they let the pictures go
     ph = PR.pages({n: min(v) for n, v in at.items() if len(v) == 1})
     Image.new('RGB', (1021, 489)).save(os.path.join(O, 'f_c5_dark.webp'), 'WEBP', quality=10)

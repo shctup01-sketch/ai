@@ -20,6 +20,11 @@ const laid = like => { const L = []; for (const q of Object.keys(R.blocks)) { co
 
 test('the region was built from the very table its list of doors and rooms came from', () => { assert.match(R.table, /^[0-9a-f]{40}$/); assert.equal(R.table, CK.table); });
 
+test('bowls of fire beside its roads: three on a screen at the most, one on either side of the chapel\'s door, dim by day, and one walks round every one', () => { const A = CK.areas[0], L = A.lamps, all = [...L, ...A.lit], q = CF['묘지']['길가 화로']; assert.ok(L.length > 40, String(L.length)); const F = flood(...A.rooms.find(r => r[0] === '던전 어귀 둘레').slice(1));
+  for (const [x] of all) for (const [, z] of all) assert.ok(all.filter(([u, v]) => u >= x && u <= x + 47 && v >= z && v <= z + 55).length <= q['한 화면']); for (const [i, a] of L.entries()) for (const b of L.slice(i + 1)) assert.ok(D(a[0] - b[0], a[1] - b[1]) > 14, `${a} ${b}`);
+  for (const [x, z] of L) { assert.ok(T.blocked(x, z, 0.2)); for (const [u, v] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) assert.ok(F.has(x + u, z + v), `${x} ${z}`); } const g = A.chapel.gaps.reduce((a, b) => a[2] > b[2] ? a : b), near = L.filter(p => D(p[0] - g[0], p[1] - g[1]) < g[2] / 2 + 9); assert.equal(near.length, 2);
+  const P = Object.entries(R.props).filter(([n, p]) => n.includes('_brazier_') && p.lt && p.lt[6] < 1 && !p.lt[7]); assert.ok(P.length > 2 && P.every(([, p]) => p.sh)); });
+
 test('low headstones stand round the paving of its yard: one walks through them, the way in is clear, no two alike are close', () => {
   const S = CK.areas[0].stones.at, r = CF['묘지']['마당 둘레 비석'], IN = CK.areas[0].rooms.find(q => q[0] === '던전 어귀 둘레').slice(1), f = flood(...IN); assert.equal(S.length, r['무리'].reduce((a, b) => a + b)); assert.ok(S.length >= 16 && S.length <= 20);
   for (const [x, z, n] of S) { assert.ok(!T.blocked(x, z, 0.4) && f.has(x, z, 0.5), `${n} ${x} ${z}`); assert.equal(T.zoneAt(x, z), OWN[0]); for (const p of W.portals) assert.ok(D(p.p[0] - x, p.p[1] - z) > 8); }
@@ -79,6 +84,11 @@ test('the places of its monsters: on open ground of their own floor, off the cal
 test('the server fills a floor from those places and nowhere else', () => { let now = 1e12; const z = FLOORS[0], w = new Wild(T, { now: () => now, salt: 's', R: Math.random }), C = SF.C, seen = new Set(); let n = 0; w.scan([]); const S = new Map(z.at.map((a, i) => [z.n + ':' + i, a]));
   for (let i = Math.floor(Math.min(...z.at.map(a => a[0])) / C) - 1, e = Math.max(...z.at.map(a => a[0])) / C + 1; i <= e; i++) for (let j = Math.floor(Math.min(...z.at.map(a => a[1])) / C) - 1, f = Math.max(...z.at.map(a => a[1])) / C + 1; j <= f; j++) for (const s of w.cell(i, j).s) { if (s.Z !== z) continue; assert.ok(S.has(s.k), s.k); seen.add(s.k); const b = w.born(s, true); if (b) { n++; assert.ok(z.m.includes(b[0])); assert.ok(D(b[1] - s.x, b[2] - s.z) <= SF.PLACE + 0.01); } }
   assert.equal(seen.size, z.at.length); assert.ok(n > z.at.length * 0.9, `${n} of ${z.at.length}`); });
+
+test('nobody is born in a wall or where one cannot walk to: every place of the graveyard and of each floor, thirty times over', () => { const now = 1e12, w = new Wild(T, { now: () => now, salt: 's', R: Math.random }), C = SF.C; w.scan([]); let n = 0; const bad = [], Y = OWN[0], G = [Y, ...FLOORS];
+  const cells = new Set(G.flatMap(z => z.at.map(a => Math.floor(a[0] / C) + ',' + Math.floor(a[1] / C)))), F = new Map(G.map((z, i) => [z, flood(...(i ? W.portals.find(p => p.n === z.n && p.to).to : Y.tp))]));
+  for (const c of cells) for (const s of w.cell(...c.split(',').map(Number)).s) if (F.has(s.Z)) for (let k = 0; k < 30; k++) { const b = w.born(s, false, true); if (!b) continue; n++; if (T.blocked(b[1], b[2], 0.25) || !F.get(s.Z).has(b[1], b[2], 0.5)) bad.push(`${s.Z.n} ${b[1].toFixed(1)} ${b[2].toFixed(1)}`); }
+  assert.equal(bad.length, 0, bad.slice(0, 5).join(' | ')); assert.ok(n > 20 * G.reduce((q, z) => q + z.at.length, 0), String(n)); console.log(`  ${n} births`); });
 
 test('its bowls of fire: three to five in a room, no more than ten on a screen, a dark place between them', () => { const [lo, hi, gap] = CF['층']['방마다 화로']; for (const a of CK.areas) { if (!a.fires) continue; const R = {}; for (const [r, x, z, on] of a.fires) { const q = R[r] || (R[r] = [0, []]); q[0]++; if (on) q[1].push([x, z]); }
     for (const r in R) { const [all, L] = R[r]; assert.ok(L.length >= Math.min(lo, all) && L.length <= hi, `${a.name} ${r}: ${L.length} of ${all}`); if (L.length > lo) for (const p of L) for (const q of L) assert.ok(p === q || D(p[0] - q[0], p[1] - q[1]) >= gap - 0.2, `${a.name} ${r}`); }
