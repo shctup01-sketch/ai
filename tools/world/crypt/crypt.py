@@ -396,7 +396,12 @@ def read_bundle(cfg, C2):                       # tools/world/dungeon.py reads a
     sys.path.insert(0, os.path.join(HERE, '..')); import dungeon
     t = tempfile.mkdtemp(prefix='room_', dir=cfg.get('임시') or arg('--tmp')); keep = dungeon.W, sys.argv; f = os.path.join(t, 'config.json')
     json.dump({'zones': [], 'blocks': {}, 'view': {'PPM': 26.83}}, open(os.path.join(t, 'world.json'), 'w')); json.dump({'props': {}, 'pages': 0, 'ph': []}, open(os.path.join(t, 'props.json'), 'w')); json.dump(C2, open(f, 'w', encoding='utf8'), ensure_ascii=False)
-    try: dungeon.W, sys.argv = t, ['dungeon.py', f, os.path.join(arg('--bundles', ''), cfg['묶음']), '--art', os.path.join(HERE, '../../../rpg')]; dungeon.main()
+    src = os.path.join(arg('--bundles', ''), cfg['묶음'])
+    if cfg.get('바닥만'):                       # a later hand-over that brings the ground alone: laid over the bundle, in a folder of our own. Its table has to say the same of everything else
+        new = os.path.join(arg('--bundles', ''), cfg['바닥만']); a, b = load(os.path.join(src, '던전 자료.json')), load(os.path.join(new, '던전 자료.json')); off = [k for k in {*a, *b} - {'바닥', '젖은 자리의 비친 빛(더하기)'} if a.get(k) != b.get(k)]
+        if off: sys.exit(f"{cfg['바닥만']}: 바닥 말고도 다른 칸 {off}")
+        shutil.copytree(src, os.path.join(t, 'src')); src = shutil.copytree(new, os.path.join(t, 'src'), dirs_exist_ok=True)
+    try: dungeon.W, sys.argv = t, ['dungeon.py', f, src, '--art', os.path.join(HERE, '../../../rpg')]; dungeon.main()
     finally: dungeon.W, sys.argv = keep
     return t
 
