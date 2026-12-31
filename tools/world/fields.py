@@ -17,8 +17,6 @@ def feet(W, P):                              # the feet of the stalks: from blac
     for n in WHEAT:
         g, x, y, w, h = P[n]['s'][:5]; a = page.setdefault(g, np.asarray(Image.open(f'{W}/p{g}.webp').convert('RGBA')).astype(np.float32).copy()); c = a[y:y + h, x:x + w]; l = c[..., :3] @ np.float32([.3, .59, .11]); k = np.clip(1 - l / 40, 0, 1)[..., None] * 0.8
         c[..., :3] = c[..., :3] * (1 - k) + (np.float32([47, 36, 19]) * (0.72 + 0.02 * l[..., None])) * k; on = c[..., 3] > 60; low = np.where(on.any(0), h - 1 - on[::-1].argmax(0), 0); up = low[None] - np.arange(h)[:, None]; c[..., 3] *= np.clip((up + 1) / 9, 0.12, 1)
-        if w > 150 and n != 'harben_126':    # the ends of a long row thin out, stalk by stalk
-            q = np.random.default_rng(int(n[7:])); e = np.minimum(np.arange(w), w - 1 - np.arange(w)) / 46; m = np.convolve(q.random(w), np.ones(5) / 5, 'same'); m = (m - m.min()) / np.ptp(m); c[..., 3] *= np.clip((e + 0.15 - m) * 6 + 0.5, 0, 1)[None]
     for g, a in page.items(): groundplan.keep(Image.fromarray(a.round().clip(0, 255).astype(np.uint8)), f'{W}/p{g}.webp', quality=93, alpha_quality=100, method=4)
 
 
@@ -68,6 +66,15 @@ def ghosts(P, O, D, spots):                  # where a thing was taken away, a c
     print('다시 연 빈칸', n)
 
 
+def ears(W, P):                              # a row of wheat was cut off straight at both ends and stood on a dark comb: the ends run out ear by ear, and the comb becomes one soft shade
+    page = {}; wide = lambda b, m: np.stack([np.convolve(np.pad(q, 40, 'edge'), (k := np.exp(-(np.arange(-40, 41) / m) ** 2 / 2)) / k.sum(), 'valid') for q in b])
+    for n in ROW:
+        g, x, y, w, h = P[n]['s'][:5]; a = page.setdefault(g, np.asarray(Image.open(f'{W}/p{g}.webp').convert('RGBA')).astype(np.float32).copy()); c = a[y:y + h, x:x + w]; r = np.random.default_rng(int(n[7:])); A = c[..., 3] / 255; v = np.arange(h)[:, None] / h; u = np.minimum(np.arange(w), np.arange(w)[::-1])[None, :]
+        if w > 150: z = blur(r.standard_normal((h, w)).astype(np.float32), 2.6); z /= z.std(); s = r.uniform(0.75, 1.3, 2); e = np.where(np.arange(w) < w / 2, 46 * s[0], 46 * s[1])[None, :]; A = A * np.where(u < 75, np.clip((wide(A, 4.5) - 0.3) * 5, 0, 1), 1) * np.clip((u / e - 0.55 * (1 - v) * (u < e) - 0.22 + 0.2 * z) * 5, 0, 1)
+        k = np.clip((v - 0.5) / 0.14, 0, 1); dark = np.clip((58 - c[..., :3] @ np.float32([.3, .59, .11])) / 22, 0, 1); A = A * (1 - k * dark) + wide(A * dark, 14) * k * 0.7; A *= np.clip((0.95 - v) / 0.32, 0, 1); c[..., :3] = np.where((c[..., 3] < 60)[..., None], np.float32([34, 25, 13]), c[..., :3]); c[..., 3] = A * 255
+    for g, a in page.items(): groundplan.keep(Image.fromarray(a.round().clip(0, 255).astype(np.uint8)), f'{W}/p{g}.webp', quality=93, alpha_quality=100, method=4)
+
+
 def load(W):
     P = json.load(open(f'{W}/props.json', encoding='utf8'))['props']; WJ = json.load(open(f'{W}/world.json', encoding='utf8')); O, D = {}, {}
     for k in WJ['blocks']:
@@ -96,7 +103,7 @@ def wheat(W, P, WJ, O, r):
 
 
 def walls(P, O, D):
-    N = list(P); id_ = {n: N.index(n) for n in HALF}; S = [[N[i], x, z, b, n] for b, o in O.items() for n, (i, x, z) in enumerate(o) if N[i] in HALF or N[i] in ('harben_24', 'harben_25', 'harben_28')]; gone, new = set(), []; no = joined = 0
+    N = list(P); id_ = {n: N.index(n) for n in HALF}; S = [[N[i], x, z, b, n] for b, o in O.items() for n, (i, x, z) in enumerate(o) if N[i] in HALF or N[i] in ('harben_24', 'harben_25', 'harben_28')]; gone, new, heap = set(), [], []; no = joined = rocks = 0
     solid = [(N[i], x, z, b, n) for b, o in O.items() for n, (i, x, z) in enumerate(o) if P[N[i]].get('foot')]; XZ = np.array([t[1:3] for t in solid])
 
     def cell(u, v): b = (u // 512, v // 512); return D[b][v - b[1] * 512, u - b[0] * 512] if b in D else None
@@ -125,6 +132,17 @@ def walls(P, O, D):
         if not C: return False
         for u, v in C: cell(u, v)[0] |= 1
         own |= set(C); new.append((n, x, z)); return True
+    odd = [t for t in solid if t[0] in ('farm_020a', 'farm_021a')]          # a harrow: seen from above nobody can tell what it is
+    for t in odd: clear(t); gone.add((t[3], t[4]))
+    twin = 0
+    for t in [t for t in solid if t[0] == 'harben_130']:                      # one picture of two lengths of wall set on each other: the whole wall instead
+        own = clear(t)
+        for n in ('harben_24', 'harben_25') if twin % 2 else ('harben_25', 'harben_24'):
+            hit = next((d for d in (-1.05, -0.6, -1.5, 0) if lay(n, t[1], t[2] + d, set())), None)
+            if hit is not None: gone.add((t[3], t[4])); S.append([n, t[1], t[2] + hit, (9999, 0), 0]); twin += 1; break
+        else:
+            for u, v in own: cell(u, v)[0] |= 1
+            S.append([t[0], t[1], t[2] - 0.8, t[3], t[4]])
     near = lambda x, z, t: any(s is not t and (s[3], s[4]) not in gone and (abs(s[1] - x) < HALF.get(s[0], 0.5) + 0.9 and abs(s[2] - z) < (3.2 if s[0] not in HALF else 1.2)) for s in S)
     for t in [t for t in S if t[0] == 'harben_26']:      # its other half stood two metres off, with an end cut straight: it joins
         for s in S:
@@ -144,16 +162,21 @@ def walls(P, O, D):
             if a and c: gone.add((b, q)); own = set(); lay('harben_27', x - 1.12, z, own); lay('harben_23', x + 1.12, z, own); continue
             for u, v in own: cell(u, v)[0] |= 1
         own = set(cells(P[n]['foot'], x, z))
-        if n != 'harben_27' and not left: no += not lay('harben_27', x - h - 1.1, z, own)
-        if n != 'harben_23' and not right: no += not lay('harben_23', x + h + 1.1, z, own)
+        if n != 'harben_27' and not left and not lay('harben_27', x - h - 1.1, z, own): no += 1; heap.append((x - h, z))
+        if n != 'harben_23' and not right and not lay('harben_23', x + h + 1.1, z, own): no += 1; heap.append((x + h, z))
+    heap += [(t[1], t[2] + 2.5) for t in S if t[0] in ('harben_24', 'harben_25', 'harben_130') and ((t[3], t[4]) not in gone or t[3][0] == 9999)]; r = np.random.default_rng(31); low = [n for n in P if n.startswith('island_drill_') and n[13:15] in ('05', '06', '07', '08', '09')]
+    for x, z in heap:                        # an end that has no room to fall down has a few of its stones lying at its foot
+        for n, a in zip(r.permutation(low)[:3], r.permutation(3)):
+            X, Z = x + (a - 1) * 0.55 + r.uniform(-0.15, 0.15), z + r.uniform(0.15, 0.65); c = cell(int(X // 0.5), int(Z // 0.5))
+            if c is not None and c[2] != 7: new.append((str(n), X, Z)); rocks += 1
     was = set(gone)
     for b, q in sorted(gone, key=lambda t: -t[1]): O[b].pop(q)
     for n, x, z in new: O[int(x // 256), int(z // 256)].append([N.index(n), x, z])
-    ghosts(P, O, D, [t[1:3] for t in S if (t[3], t[4]) in was]); print('담: 나눈 것', len(gone) - joined, '이은 것', joined, '붙인 끝', len(new) - joined - 2 * (len(gone) - joined), '자리가 없던 끝', no)
+    ghosts(P, O, D, [t[1:3] for t in solid if (t[3], t[4]) in was]); print('담: 뺀 것', len(gone), '그 가운데 써레', len(odd), '두 토막 담', twin, '이은 것', joined, '새로 놓은 담', len(new) - rocks, '자리가 없던 끝', no, '발치의 돌', rocks)
 
 
 if __name__ == '__main__':
-    W = sys.argv[1]; r = np.random.default_rng(12); P, WJ, O, D = load(W); was = {b: d.copy() for b, d in D.items()}; walls(P, O, D); feet(W, P); plates(W, P); beds(W, P); dunes(W, P); wheat(W, P, WJ, O, r)
+    W = sys.argv[1]; r = np.random.default_rng(12); P, WJ, O, D = load(W); was = {b: d.copy() for b, d in D.items()}; walls(P, O, D); feet(W, P); plates(W, P); beds(W, P); dunes(W, P); wheat(W, P, WJ, O, r); ears(W, P)
     for b, o in O.items():
         for q in [q for q in o if (int(q[1] // 256), int(q[2] // 256)) != b]:
             c = (int(q[1] // 256), int(q[2] // 256))

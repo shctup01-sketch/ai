@@ -8,7 +8,7 @@ from fields import ghosts, load
 from gather import cells, dots, scorch
 
 h = lambda *k: {f'harben_{i:02d}' for i in k}
-FENCE, SMALL = h(*range(9, 18), 72), h(*range(5, 9), *range(50, 72), *range(73, 102)); CART = {'farm_010a', 'farm_011a', 'harben_58', 'camp_070a'}; TOOL = {'farm_020a', 'farm_021a', 'farm_030a', 'farm_031a'}
+FENCE, SMALL = h(*range(9, 18), 72), h(*range(5, 9), *range(50, 72), *range(73, 102)); CART = {'farm_010a', 'farm_011a', 'harben_58', 'camp_070a'}; TOOL = {'farm_030a', 'farm_031a'}
 HOME = ('field_04', 'field_010', 'field_00', 'field_02', 'farm_00', 'camp_0', 'house_') ; WALL = h(21, 22, 23, 27); TOWN, BEACH = '하르벤 마을', '해안 모래밭'
 
 

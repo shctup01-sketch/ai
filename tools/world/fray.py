@@ -6,8 +6,6 @@ import json, os, sys, numpy as np
 from PIL import Image
 import groundplan
 
-TUFT = ('straw_', 'litter_grass')
-
 
 def blur(a, m):
     k = np.exp(-(np.arange(-int(3 * m), int(3 * m) + 1) / m) ** 2 / 2); k /= k.sum(); p = len(k) // 2
@@ -35,18 +33,22 @@ def one(W, WJ, dry, r, kind):
         for n in wets:
             if n in fl: Q[at(b)] = np.maximum(Q[at(b)], lay(b, fl.index(n)))
     def noise(m): a = np.asarray(Image.fromarray(r.standard_normal((int(h / m) + 3, int(w / m) + 3)).astype(np.float32)).resize((w, h), Image.BICUBIC)); return a / a.std()
-    s = S / 255; s = np.where(blur(s, 7) > 0.62, 1, s) if kind == 'sand' else s      # a green speck in the middle of the sand is no meadow
+    s = S / 255; s = np.where(blur(s, 7) > 0.62, 1, s) if kind == 'sand' else s; S = np.where(s == 1, 255, S)      # a green speck in the middle of the sand is no meadow
     k = np.clip((groundplan.away(Q >= 8, 9) - 3) / 4, 0, 1); inner = groundplan.away(~have, 5) > 2; inner[[0, -1]] = inner[:, [0, -1]] = False
-    sand = kind != 'gold'; soft = blur(s, dict(sand=2.2, gold=4.5, rest=2.6)[kind]); rough = 0.17 * noise(6) + (0.05 * noise(1.3) + 0.09 * noise(2.6) if kind == 'sand' else 0.16 * noise(1.3) + 0.15 * noise(2.6))
+    sand = kind != 'gold'; soft = blur(s, dict(sand=2.2, gold=4.5, rest=2.6)[kind]); rough = 0.17 * noise(6) + (0.02 * noise(1.3) + 0.06 * noise(2.6) if kind == 'sand' else 0.16 * noise(1.3) + 0.15 * noise(2.6))
+    veil = np.clip(1.9 * blur(s, 3.5) - 0.3, 0, 0.74) if kind == 'sand' else 0          # a patch of earth left in the sand is half blown over, and no dark stain
     t = soft + 4 * soft * (1 - soft) * rough if sand else 0.68 * soft + 0.55 * np.sqrt(soft) * rough             # golden grass is thin all through: green shows between, more in some places than in others
-    new = np.where((soft > 0.03) & ((soft < 0.97) | (not sand)) & inner, s * (1 - k) + np.clip(t, 0, 1) * k, s); new = np.where(new == s, S, (new * 15).round() * 17); put = 0
+    new = np.where((soft > 0.03) & ((soft < 0.97) | (not sand)) & inner, s * (1 - k) + np.clip(np.maximum(t, veil), 0, 1) * k, s); new = np.where(new == s, S, (new * 15).round() * 17); put = 0
     for b, fl in B.items(): lay(b, fl.index(dry))[:] = new[at(b)]; groundplan.keep(Image.fromarray(X[b]), f'{W}/x_{b[0]}_{b[1]}.webp', lossless=True, quality=100, method=4)
-    if tuft:                                     # tufts where the edge is, thinning out both ways
-        P = json.load(open(f'{W}/props.json', encoding='utf8'))['props']; T = [i for i, m in enumerate(P) if m.startswith(TUFT) and not P[m].get('foot')]; thick = np.clip(1 - np.abs(blur(s, 3.2) - 0.62) / 0.36, 0, 1) ** 2 * (noise(5) > -0.3) * (k > 0.5) * inner
+    if tuft:                                     # it is the number of tufts that thins out, not only the colour of the ground: thick where the turf ends, fewer and smaller the farther out on the sand, none after some five metres
+        P = json.load(open(f'{W}/props.json', encoding='utf8'))['props']; N = list(P); of = lambda *n: [i for i, m in enumerate(N) if m.startswith(n) and not P[m].get('foot')]; far = blur(s, 4.2); clot = noise(3.2); many = np.interp(far, (0.04, 0.3, 0.45, 0.6, 0.8, 0.93), (0, 0.16, 0.34, 0.24, 0.06, 0)); many = np.maximum(many, 0.3 * np.clip((0.62 - blur(s, 1.6)) * 4, 0, 1) * (far > 0.3)) * np.clip(0.75 + 0.7 * clot, 0.08, 2.2) * (k > 0.5) * inner
+        full, mid, thin = of('straw_01', 'straw_07', 'straw_08', 'dune_02'), of('straw_00', 'straw_06', 'dune_04', 'straw_041', 'straw_051'), of('straw_00', 'dune_042', 'straw_031'); smear = of('litter_grass', 'litter_dark'); gone = 0
         for b in B:
-            f = f'{W}/o_{b[0]}_{b[1]}.bin'; o = np.fromfile(f, '<i2').reshape(-1, 3); d = np.asarray(Image.open(f'{W}/d_{b[0]}_{b[1]}.png').convert('RGB')); v, u = np.nonzero(r.random((256, 256)) < tuft * thick[at(b)][:256, :256]); x, z = u + r.random(len(u)) * 0.99, v + r.random(len(u)) * 0.99; ok = (d[(z * 2).astype(int), (x * 2).astype(int), 0] & 1) == 0
-            a = np.c_[r.choice(T, ok.sum()), (x[ok] * 16).astype(int), (z[ok] * 16).astype(int)].astype('<i2'); put += len(a)
-            if len(a): up = (np.diff(o[:, 2]) >= 0).all(); o = np.r_[o, a]; o = o[np.argsort(o[:, 2], kind='stable')] if up else o; o.astype('<i2').tofile(f); WJ['blocks'][f'{b[0]}_{b[1]}'][0] = len(o)
+            f = f'{W}/o_{b[0]}_{b[1]}.bin'; o = np.fromfile(f, '<i2').reshape(-1, 3); q = far[at(b)]; g = q[(o[:, 2] >> 4).clip(0, 256), (o[:, 1] >> 4).clip(0, 256)]; off = np.isin(o[:, 0], smear) & (g > 0.22); gone += int(off.sum()); up = (np.diff(o[:, 2]) >= 0).all(); o = o[~off]      # the small dark smears of the meadow look like mould on sand
+            d = np.asarray(Image.open(f'{W}/d_{b[0]}_{b[1]}.png').convert('RGB')); v, u = np.nonzero(r.random((256, 256)) < many[at(b)][:256, :256]); x, z = u + r.random(len(u)) * 0.99, v + r.random(len(u)) * 0.99; ok = (d[(z * 2).astype(int), (x * 2).astype(int), 0] & 1) == 0; g = q[v, u][ok] + r.normal(0, 0.07, ok.sum())
+            a = np.c_[np.where(g < 0.42, r.choice(full, len(g)), np.where(g < 0.62, r.choice(mid, len(g)), r.choice(thin, len(g)))), (x[ok] * 16).astype(int), (z[ok] * 16).astype(int)].astype('<i2'); put += len(a)
+            o = np.r_[o, a]; o = o[np.argsort(o[:, 2], kind='stable')] if up else o; o.astype('<i2').tofile(f); WJ['blocks'][f'{b[0]}_{b[1]}'][0] = len(o)
+        print('모래 위에서 뺀 검은 얼룩', gone)
     print(F[dry]['im'], '바뀐 땅', int((np.abs(new - S) > 20).sum()), 'm2, 풀포기', put)
 
 
