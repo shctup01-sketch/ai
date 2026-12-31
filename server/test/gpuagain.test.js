@@ -13,3 +13,6 @@ test('it runs in the world and before it, and leaves nothing of the old pictures
   ev('const t0 = TXM.get("a"); globalThis.__t = t0; 0'); ev('gpuAgain()');
   assert.deepStrictEqual(JSON.parse(ev('JSON.stringify([TXM.size, TXC.size, CHUNKS.size, NSC.size, MIST, CLOUD, BOOMT, SNOWTX, Object.keys(LEAFC).length, Object.keys(DIC).length, KCH.a, FL[7].M, FL[7].k.length])')), [0, 0, 0, 0, null, null, null, null, 0, 0, null, null, 0]); });
 test('while the memory is still away it waits', () => { const { ev } = page(); ev('g.isContextLost = () => true'); ev('gpuAgain()'); assert.strictEqual(ev('GPR.n'), 0); });
+test('everybody near is dressed again in their own look', () => {
+  const { X, ev } = page(); X.dispatchEvent = () => true; X.Event = function () { }; ev('g.isContextLost = () => false'); ev(`others.length = 0; others.push({ live: 1, type: 'x_a', ly: [] }, { live: 1, type: 'x_b', ly: [] }); CHL = { x_a: { ka: KA, dir: '' } }; CHL.x_b = CHL.x_a; globalThis.__n = []; const c0 = compPlan; compPlan = t => (__n.push(t), { files: () => [], one: () => new Promise(() => {}) }); 0`);
+  ev('gpuAgain()'); assert.deepStrictEqual(JSON.parse(ev(`JSON.stringify([__n.filter(t => t[0] === 'x'), others.map(o => o.skey)])`)), [['x_a', 'x_b'], ['L|x_a|', 'L|x_b|']]); });
