@@ -35,6 +35,22 @@ test('pvp rules: names, the price of a kill, hunting, the chance to drop', () =>
   assert.equal(PVP.settings({ PVP: '0' }).on, false);
 });
 
+test('the colour of a name: its steps, purple before all, told to the others only when the step changes', () => {
+  for (const [al, n] of [[-32767, -3], [-22000, -3], [-21999, -2], [-10000, -2], [-9999, -1], [-1, -1], [0, 0], [4999, 0], [5000, 1], [13999, 1], [14000, 2], [32766, 2], [32767, 3]]) { assert.equal(PVP.step(al, 0, 10), n, String(al)); assert.equal(PVP.step(al, 20, 10), 4, al + ' purple'); assert.equal(PVP.step(al, 10, 10), n, 'purple is over'); }
+  const W = world(), a = W.add('가', 30, { al: 4990 }), v0 = a.av; assert.equal(a.ap.lw | 0, 0);
+  W.live.alSet(a, 4999, 100); assert.equal(a.av, v0, 'the same step: nothing goes out to the others'); assert.equal(last(a, 'al').v, 4999, 'but one is told of the own number');
+  W.live.alSet(a, 5000, 100); assert.equal(a.av, v0 + 1); assert.equal(a.ap.lw, 1); assert.equal(a.ap.pk, 0); assert.equal(last(a, 'al').lw, 1); W.live.alSet(a, 13999, 100); assert.equal(a.av, v0 + 1);
+  W.live.alSet(a, 32767, 100); assert.equal(a.ap.lw, 3); W.live.alSet(a, 32767, 101); assert.equal(a.av, v0 + 2);
+  // the look a player sends says nothing of it: the server's own step is put in
+  a.bucket = new Bucket(9, 9, 0); W.live.onMsg(a, JSON.stringify({ t: 'ap', lk: 'knight_m', ly: [], lv: 30, lw: -3 }), false); assert.equal(a.ap.lv, 30); assert.equal(a.ap.lw, 3);
+});
+
+test('a purple name shows over every step, a 카오틱 one too, and gives its own colour back', () => {
+  const W = world(), a = W.add('가', 30, { al: 20000 }), b = W.add('나', 30), c = W.add('다', 30, { al: -12000 }), d = W.add('라', 30); W.live.R = () => 0.99; assert.equal(a.ap.lw, 2); assert.equal(c.ap.lw, -2);
+  W.live.pvpHit(a, { L: [[b.id, 10]] }, 100); assert.equal(a.ap.lw, 4); assert.equal(a.ap.pk, 1); assert.equal(b.ap.lw | 0, 0); W.live.alSet(a, a.al, 161); assert.equal(a.ap.lw, 2); assert.equal(a.ap.pk, 0);
+  W.live.pvpHit(c, { L: [[d.id, 10]] }, 100); assert.equal(c.ap.lw, 4); assert.equal(c.ap.pk, 2, 'who may strike it is judged as before'); W.live.alSet(c, c.al, 161); assert.equal(c.ap.lw, -2); assert.equal(c.ap.pk, 2);
+});
+
 test('a blow outside town lands, takes the server\'s HP, and turns the one who struck first purple', () => {
   const W = world(), a = W.add('가', 30), b = W.add('나', 30); W.live.R = () => 0.99;
   W.live.pvpHit(a, { L: [[b.id, 40]] }, 100);

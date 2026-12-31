@@ -35,6 +35,9 @@ function settings(cfg) { cfg = cfg || {}; const n = (k, d) => { const v = +cfg[k
 
 // the name others see: 2 카오틱, 1 보라, 0 평범
 const status = (al, purT, now) => al < 0 ? 2 : purT > now ? 1 : 0;
+// the colour of a name: -3 to 3 by the 성향 (below zero 카오틱, 5000 and above 라우풀), 4 while it is purple, whatever the 성향. Only a look: who may be struck goes by status
+const LAW = [[AL_MAX, 3], [14000, 2], [5000, 1], [0, 0], [-9999, -1], [-21999, -2]];
+const step = (al, purT, now) => { if (purT > now) return 4; for (const [v, n] of LAW) if (al >= v) return n; return -3; };
 // what a kill does to the killer's 성향: only a victim who was neither 카오틱 nor 보라 costs anything
 const afterKill = (al, victimStatus, S) => victimStatus ? clampAl(al) : clampAl(Math.min(al, 0) - S.pkPen);
 // hunting: a monster's level (a boss: ten times) toward 라우풀
@@ -73,4 +76,4 @@ function fall(d, S, R) { const sv = d._sv = d._sv || {}, al = +sv.al || 0, out =
       out.drop = { id: b.id, n, e }; } }
   if (out.exp || out.drop) sv.gs = (sv.gs || 0) + 1; return out; }
 
-module.exports = { Fights, settings, status, afterKill, afterHunt, dropChance, expShare, blow, fall, mayFall, clampAl, AL_MAX };
+module.exports = { Fights, settings, status, step, afterKill, afterHunt, dropChance, expShare, blow, fall, mayFall, clampAl, AL_MAX };
