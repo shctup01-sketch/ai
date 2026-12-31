@@ -354,7 +354,7 @@ body.pc .qs .ar { width: 19px; height: 19px; } .qs.as .ar, body.pc .qs.as .ar { 
 .cbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
 .doll { position: relative; min-height: 0; background: radial-gradient(ellipse at 50% 45%, rgba(90,70,40,.25), transparent 70%); }
 .slot { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; padding: 0; border: 1px solid #000; background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px rgba(160,132,82,.3); display: grid; place-items: center; }
-.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=411) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
+.slot:not(.on)::before { content: ''; position: absolute; inset: 0; background: url(ui/relief.webp?v=412) calc(var(--r, 0) * 100% / 14) 0 / 1500% 100% no-repeat; pointer-events: none; } .slot:not(.on):hover::before { filter: brightness(1.3); } .slot.on { background: linear-gradient(#2a2622, #12100e); box-shadow: inset 0 0 0 1px rgba(212,183,122,.65); }
 .slot svg, .cell svg { width: 30px; height: 30px; } .slot img.ico, .cell img.ico { width: min(42px, 100%); height: min(42px, 100%); object-fit: contain; pointer-events: none; } .dlg .item img.ico { width: 40px; height: 40px; flex: none; } .slot.sel, .cell.sel { box-shadow: inset 0 0 0 2px #f0c870, 0 0 8px rgba(240,200,112,.45); }
 .cell .pxl { position: absolute; left: 3px; right: 3px; bottom: 2px; height: 3px; background: rgba(0,0,0,.75); border-radius: 2px; overflow: hidden; pointer-events: none; } .cell .pxl u { display: block; height: 100%; background: #8ff0d2; } .cell .pxt { position: absolute; right: 2px; bottom: 6px; font: 700 9px/1 var(--nf); color: #d8fff2; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; pointer-events: none; } .cell .mid u { background: #f2c14e; } .cell .pxt.mid { color: #ffd98a; } .cell .low u { background: #ff5a3c; } .cell .pxt.low { color: #ff9a86; animation: pxlow 1s ease-in-out infinite; } @keyframes pxlow { 50% { opacity: .45; } }
 .bufs i.bi.px { box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(143,240,210,.75); } .bufs i.bi.px.low { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ff5a3c; animation: pxlow 1s ease-in-out infinite; }
@@ -1191,7 +1191,7 @@ var DGC = { s: 0, f: [], see: null, put: function (on) { document.documentElemen
   then: function (f) { if (DGC.s === 1) f(); else if (!DGC.s) DGC.f.push(f); }, ok: function () { DGC.s = 1; DGC.f.splice(0).forEach(function (f) { f(); }); },
   no: function (e, n) { var u = e.href; e.remove(); if (!n) DGC.put(false); if (n > 6) { DGC.s = -1; DGC.f = []; return; }
     setTimeout(function () { var k = document.createElement('link'); k.rel = 'stylesheet'; k.onload = DGC.ok; k.onerror = function () { DGC.no(k, n + 1); }; k.href = u; document.head.appendChild(k); }, Math.min(6000, 500 * Math.pow(2, n))); } };
-if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=411" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
+if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<link rel="stylesheet" href="ui/dragon.css?v=412" onload="DGC.ok()" onerror="DGC.no(this,0)">'); }</script>
 </head>
 <body>
 <canvas id="game"></canvas><canvas id="cloud"></canvas><canvas id="night"></canvas><div id="vig"></div>
@@ -1231,6 +1231,7 @@ if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<
     <button class="ib tap" data-open="skills"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h10.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h10.5"/><path d="M11.2 7.2l1 2.1 2.2.3-1.6 1.5.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.5 2.2-.3z"/><path d="M19.5 8v10"/></g></svg><span class="stroke">스킬</span></button><button class="ib tap" data-open="settings"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/></g></svg><span class="stroke">설정</span></button>
     <button class="burger tap" data-open="menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="#d4b77a" stroke-width="2" stroke-linecap="square"/></svg></button>
   </div>
+  <div class="winb" role="group" aria-label="화면 크기"><button class="ib tap" data-w="win" title="창 모드" aria-label="창 모드"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 8.5h11v11h-11z"/><path d="M8.5 8.5v-4h11v11h-4"/></g></svg></button><button class="ib tap" data-w="full" title="전체 화면" aria-label="전체 화면"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9V4.5H9M15 4.5h4.5V9M19.5 15v4.5H15M9 19.5H4.5V15"/></g></svg></button><button class="ib tap" data-w="low" title="내리기" aria-label="내리기"><svg viewBox="0 0 24 24"><g fill="none" stroke="#d4c29a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17.5h14"/></g></svg></button></div>
   <div class="mini plate rivet">
     <header class="stroke"><span class="zone" id="zoneT"><svg viewBox="0 0 16 16"><path d="M8 1C3 4 2 9 4 14c1-4 3-6 7-8-3 3-4 5-5 9 6-1 9-7 2-14z" fill="#8aa86a"/></svg><em style="font-style:normal">안전 지역</em></span><span>채널1</span></header>
     <div class="tod" id="todB" title="시간"><i id="todM"></i><b class="stroke" id="todT"></b></div><canvas id="mini"></canvas><span class="xy num stroke" id="xyT"></span>
@@ -1328,8 +1329,8 @@ if (UI_DRAGON) { document.documentElement.classList.add('dg'); document.write('<
   window.addEventListener('error', function (e) { if (e && e.message) show(e.message + (e.lineno ? ' (' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { show('promise: ' + (e && e.reason && (e.reason.message || e.reason))); }); })();
 </script>
-<script src="audio.js?v=411"></script>
-<script src="element.js?v=411"></script>
+<script src="audio.js?v=412"></script>
+<script src="element.js?v=412"></script>
 <script>
 (() => {
 'use strict';
@@ -1338,7 +1339,7 @@ if (!window.SND) window.SND = { play() { }, ui() { }, mood() { }, battle() { }, 
 let GHO = 0, GHSK = null, GHQ = 1; { const sp0 = SND.play; SND.play = function () { if (GHO === 3) return; return sp0.apply(SND, arguments); }; }   // sound (audio.js); silent if it failed to load
 // ================= assets & map projection =================
 // world positions are metres on the ground (x right, z toward the viewer); sprites were rendered with the same camera as the map
-const CELL = 80, AX = 40, AY = 60, V = 411;
+const CELL = 80, AX = 40, AY = 60, V = 412;
 // on-screen size of each kind against the map (characters a little larger than life so they read at the zoomed-out view; wolves stay below the hero)
 const SZ = { hero: 1.25, npc: 1.3 };
 let MAP, PPM, SP, CP, X0, TOP;
@@ -1514,8 +1515,8 @@ const HW = window.__HOST || window, HD = HW.document, onHost = (o, ev, f) => { o
    - opened as an installed app (FS.app) the screen is the app's own: it is never asked for, so nothing is said;
    - on a computer (UI.pc) the first click or key asks for it, in a tab and in the installed app alike (a computer opens that in a window with a title bar);
    - in a browser tab it is asked for once, at the first touch, and again only after the game was left for another app (the browser ends full screen then).
-     Someone who ends it on purpose is not pulled back; the settings turn it on again. FSM outlives the game's own reloads (it sits on the outer page). */
-const FSM = HW.__FSM = HW.__FSM || { left: 0, vis: 0, said: 0 };
+     Someone who ends it on purpose is not pulled back; the marks at the top right of the screen (.winb) turn it on again. FSM outlives the game's own reloads (it sits on the outer page). */
+const FSM = HW.__FSM = HW.__FSM || { left: 0, vis: 0, said: 0, low: 0 };
 const FS = { app: HW.__SH ? HW.__SH.own : !!(matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches && !HD.fullscreenElement || navigator.standalone), busy: 0,
   own: () => { try { return FS.app && HW.matchMedia('(display-mode: fullscreen)').matches && !FS.on(); } catch (e) { return false; } },   /* the installed app fills the screen by itself */
   on: () => !!(HD.fullscreenElement || HD.webkitFullscreenElement),
@@ -1528,6 +1529,14 @@ const FS = { app: HW.__SH ? HW.__SH.own : !!(matchMedia('(display-mode: standalo
     const r = el.requestFullscreen || el.webkitRequestFullscreen; if (!r) return no();
     const end = () => { FS.busy = 0; }; FS.busy = 1; setTimeout(end, 3000);   /* a tap is a touchend and a click: one asking, not two */
     try { Promise.resolve(r.call(el, { navigationUI: 'hide' })).then(() => { end(); FS.lock(); FS.esc(); }).catch(() => { end(); no(); }); } catch (e) { end(); no(); } },
+  /* the marks at the top right: in a window (kept so from then on), the whole screen, lowered to the task bar. A phone has one for the first two and none for the third */
+  mode(full) { FSM.left = FSM.low = 0; try { localStorage.setItem('rpg-fs', full ? '1' : '0'); } catch (e) { } if (full ? !FS.filled() : FS.on()) FS.toggle(); else if (!full && FS.filled()) toast('F11 키를 누르면 창 모드로 돌아갑니다'); FS.keep(); FS.mark(); },
+  /* a page may lower its own window only as an installed app, and only in browsers that allow it. Elsewhere the whole screen is given up, so that the window's own mark can be
+     pressed; when the game was lowered and is seen again, the next click fills the screen as before */
+  low() { const alt = () => { const was = FS.on(); if (was) { FSM.left = FSM.low = Date.now(); const x = HD.exitFullscreen || HD.webkitExitFullscreen; if (x) x.call(HD); } toast(was ? '창 맨 위의 ─ 를 누르면 내려갑니다. 돌아와서 화면을 누르면 다시 전체 화면이 됩니다' : FS.filled() ? 'F11 키로 창 모드로 바꾼 뒤 맨 위의 ─ 를 누르면 내려갑니다' : '창 맨 위의 ─ 를 누르면 내려갑니다', 5000); };
+    try { if (typeof HW.minimize === 'function') return void Promise.resolve(HW.minimize()).catch(alt); } catch (e) { } alt(); },
+  mark() { const f = FS.filled(), can = !!(HD.documentElement.requestFullscreen || HD.documentElement.webkitRequestFullscreen); for (const b of document.querySelectorAll('.winb [data-w]')) { b.classList.toggle('on', b.dataset.w === (f ? 'full' : 'win')); b.setAttribute('aria-pressed', b.dataset.w === (f ? 'full' : 'win')); }
+    document.body.classList.toggle('fson', f); document.body.classList.toggle('fsno', !can || !UI.pc && FS.own()); },
   /* a phone: the screen is held in landscape where the browser allows it (in full screen, or as an installed app); where it does not, the frame around the game lies on its side */
   lock() { try { const o = HW.screen.orientation; if (o && o.lock && !UI.pc) o.lock('landscape').catch(() => { }); } catch (e) { } },
   /* a computer: Esc also closes the game's windows. Where the browser lets a page have that key without asking the player first, it stays the game's (held down, it still ends full screen) */
@@ -1535,18 +1544,18 @@ const FS = { app: HW.__SH ? HW.__SH.own : !!(matchMedia('(display-mode: standalo
   filled: () => { try { return FS.on() || HW.matchMedia('(display-mode: fullscreen)').matches; } catch (e) { return FS.on(); } },   /* also by the browser's own F11 */
   /* something Esc would close is open */
   win: () => { const v = i => { const o = document.getElementById(i); return !!o && !o.hidden; }, m = document.getElementById('modal'), a = document.activeElement; return !!m && m.classList.contains('on') || WM.on || v('ovN') || v('ovL') || !!a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !a.closest('#gate'); },
-  pc(e) { if (!UI.pc || FS.busy || FSM.left || !FS.want() || FS.filled() || e.target.closest && e.target.closest('[data-a="fs"], #inst, a[target], input[type="file"], select')) return; FS.toggle(true); },
+  pc(e) { if (!UI.pc || FS.busy || FSM.left || !FS.want() || FS.filled() || e.target.closest && e.target.closest('.winb, #inst, a[target], input[type="file"], select')) return; FS.toggle(true); },
   tall: () => { try { return HW.innerHeight > HW.innerWidth; } catch (e) { return false; } } };
-for (const ev of ['click', 'touchend']) addEventListener(ev, e => { if (UI.pc) return; if (FS.on() || FS.app) { if (FS.tall()) FS.lock(); return; } if (FS.busy || FSM.left || !FS.want() || (e.target.closest && e.target.closest('[data-a="fs"], #inst'))) return; FS.toggle(true); }, { capture: true, passive: true });
+for (const ev of ['click', 'touchend']) addEventListener(ev, e => { if (UI.pc) return; if (FS.on() || FS.app) { if (FS.tall()) FS.lock(); return; } if (FS.busy || FSM.left || !FS.want() || (e.target.closest && e.target.closest('.winb, #inst'))) return; FS.toggle(true); }, { capture: true, passive: true });
 addEventListener('click', e => FS.pc(e), { capture: true, passive: true });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (e.isTrusted && UI.pc) FSM.win = FS.win() ? Date.now() : 0; return; }
   if (e.repeat || e.isComposing || e.keyCode === 229 || e.ctrlKey || e.altKey || e.metaKey || !(e.key && e.key.length === 1 || /^(Enter|Arrow)/.test(e.key))) return; FS.pc(e); }, { capture: true, passive: true });   /* not in the middle of a Korean letter, not the browser's own keys */
 addEventListener('load', () => FS.lock()); try { onHost(HW.screen.orientation, 'change', () => FS.lock()); } catch (e) { }
-onHost(HD, 'visibilitychange', () => { const t = Date.now(); if (HD.hidden) { if (t - FSM.left < 1500) FSM.left = 0; } else FSM.vis = t; });
+onHost(HD, 'visibilitychange', () => { const t = Date.now(); if (HD.hidden) { if (t - FSM.left < 1500 || FSM.low) FSM.left = FSM.low = 0; } else FSM.vis = t; });
 for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) onHost(HD, ev, () => { if (FS.on()) FSM.left = 0; else if (UI.pc && (FS.win() || Date.now() - (FSM.win || 0) < 800)) { FSM.win = 0; if (FS.win()) (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); }   /* that Esc was meant for the open window: it closes, and the next click or key fills the screen again */
   else if (!HD.hidden && Date.now() - FSM.vis > 1500 && FS.want()) { FSM.left = Date.now(); if (UI.pc) setTimeout(() => { if (FSM.left && !FS.on() && !HD.hasFocus()) { FSM.left = 0; FS.keep(); } }, 700);   /* a box of the browser's own (a warning about a password) or another window took over: not the player's wish */
-  setTimeout(() => { if (FSM.left && !FSM.said && !FS.on() && !HD.hidden) { FSM.said = 1; toast('전체 화면은 설정에서 다시 켤 수 있습니다'); } }, 1600); } const d = document.getElementById('dlg'); if (d && d.querySelector('[data-a="fs"]')) d.querySelector('[data-a="fs"]').textContent = FS.on() || FS.own() ? '켜짐' : '꺼짐'; FS.keep(); });
-const UI = { pc: false, key: 'rpg-ui', set(v) { UI.pc = v === 'pc'; document.body.classList.toggle('pc', UI.pc); requestAnimationFrame(dockFit); } };
+  setTimeout(() => { if (FSM.left && !FSM.low && !FSM.said && !FS.on() && !HD.hidden) { FSM.said = 1; toast('전체 화면은 오른쪽 위 단추로 다시 켤 수 있습니다'); } }, 1600); } FS.keep(); FS.mark(); });
+const UI = { pc: false, key: 'rpg-ui', set(v) { UI.pc = v === 'pc'; document.body.classList.toggle('pc', UI.pc); FS.mark(); requestAnimationFrame(dockFit); } };
 { let v = null; try { v = new URLSearchParams(location.search).get('ui') || localStorage.getItem(UI.key); } catch (e) {} UI.set(v === 'pc' || v === 'mobile' ? v : (matchMedia('(hover: hover) and (pointer: fine)').matches ? 'pc' : 'mobile')); if (UI.pc) try { if (sessionStorage.getItem('rpg-fsx')) FSM.left = FSM.left || 1; } catch (e) {} }
 const NET = null;   // the town-only online prototype (?net=) is gone, on the server too. What below still asks for NET goes with the old town's own code
 // online, the server owns these: the local save keeps its own offline values for them
@@ -7749,7 +7758,7 @@ function openDlg(kind) { if (kind === 'gems') { CASH.tab = 'dia'; CASH.pop = CAS
   else if (kind === 'look') h = lookHtml();
   else if (kind === 'auto') h = auHtml();
   else if (kind === 'keys') h = kbHtml();
-  else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">자동 사냥 설정 <button class="btn" data-a="autoset">열기</button></div>${UI.pc ? '<div class="toggle">단축키 설정 <button class="btn" data-a="keyset">열기</button></div>' : ''}<div class="toggle">변신 · 외형 <button class="btn" data-a="look">변신의 서</button></div><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">다른 사람의 스킬 · 소환수 <button class="btn" data-a="osk">${OSK.N[OSK.v]}</button></div><div class="toggle">배경음 <button class="btn" data-a="bgm">${SND.label('bgm')}</button></div><div class="toggle">효과음 <button class="btn" data-a="sfx">${SND.label('sfx')}</button></div><div class="toggle det"><span>몬스터 선공</span><div class="detl">${DETN.map((t, i) => `<button class="detc${detV() === i ? ' on' : ''}${detOk() ? '' : ' off'}" data-a="det_${i}"><i></i>${t}</button>`).join('')}</div><small>${detOk() ? '' : '캐시 상점에서 「변신의 서」를 산 캐릭터만 고를 수 있습니다. '}우두머리는 이 설정과 상관없이 늘 먼저 공격합니다. 내가 먼저 때린 몬스터는 언제나 반격합니다.</small></div><div class="toggle">화면 방식 <button class="btn" data-a="ui">${UI.pc ? 'PC' : '모바일'}</button></div><div class="toggle">인터페이스 크기 <span class="uiz"><button class="btn" data-a="uiz_-10" aria-label="작게">−</button><button class="btn" data-a="uiz_0" title="누르면 처음 크기로">${Math.min(UIZ.v, UIZ.top)}%</button><button class="btn" data-a="uiz_10" aria-label="크게">+</button></span></div><div class="toggle">그래픽 품질 <button class="btn" data-a="gq">${GQ.N[GQ.v]}</button></div><div class="toggle">전체 화면 <button class="btn" data-a="fs">${FS.on() || FS.own() ? '켜짐' : '꺼짐'}</button></div><div class="toggle">바로가기 <button class="btn" data-a="inst">${INST.label()}</button></div><div class="toggle">게임 파일 저장 <button class="btn" data-a="keep">${(KEEP.size(), KEEP.label())}</button></div><div class="toggle">캐릭터 선택 <button class="btn" data-a="rechar">${gEsc(S.nm || CHR.name)}</button></div><div class="toggle">계정 ${gEsc(S.acc || '')} <button class="btn" data-a="logout">로그아웃</button></div>${ONL ? '<div class="toggle">시험 안내 <button class="btn" data-a="tnote">보기</button></div><div class="toggle">회원 탈퇴 <button class="btn" data-a="tleave">탈퇴하기</button></div>' : ''}<div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
+  else if (kind === 'settings') h = `<h3>설정</h3><div class="toggle">자동 사냥 설정 <button class="btn" data-a="autoset">열기</button></div>${UI.pc ? '<div class="toggle">단축키 설정 <button class="btn" data-a="keyset">열기</button></div>' : ''}<div class="toggle">변신 · 외형 <button class="btn" data-a="look">변신의 서</button></div><div class="toggle">이름표 표시 <button class="btn" data-a="names">${S.names ? '켜짐' : '꺼짐'}</button></div><div class="toggle">다른 사람의 스킬 · 소환수 <button class="btn" data-a="osk">${OSK.N[OSK.v]}</button></div><div class="toggle">배경음 <button class="btn" data-a="bgm">${SND.label('bgm')}</button></div><div class="toggle">효과음 <button class="btn" data-a="sfx">${SND.label('sfx')}</button></div><div class="toggle det"><span>몬스터 선공</span><div class="detl">${DETN.map((t, i) => `<button class="detc${detV() === i ? ' on' : ''}${detOk() ? '' : ' off'}" data-a="det_${i}"><i></i>${t}</button>`).join('')}</div><small>${detOk() ? '' : '캐시 상점에서 「변신의 서」를 산 캐릭터만 고를 수 있습니다. '}우두머리는 이 설정과 상관없이 늘 먼저 공격합니다. 내가 먼저 때린 몬스터는 언제나 반격합니다.</small></div><div class="toggle">화면 방식 <button class="btn" data-a="ui">${UI.pc ? 'PC' : '모바일'}</button></div><div class="toggle">인터페이스 크기 <span class="uiz"><button class="btn" data-a="uiz_-10" aria-label="작게">−</button><button class="btn" data-a="uiz_0" title="누르면 처음 크기로">${Math.min(UIZ.v, UIZ.top)}%</button><button class="btn" data-a="uiz_10" aria-label="크게">+</button></span></div><div class="toggle">그래픽 품질 <button class="btn" data-a="gq">${GQ.N[GQ.v]}</button></div><div class="toggle">바로가기 <button class="btn" data-a="inst">${INST.label()}</button></div><div class="toggle">게임 파일 저장 <button class="btn" data-a="keep">${(KEEP.size(), KEEP.label())}</button></div><div class="toggle">캐릭터 선택 <button class="btn" data-a="rechar">${gEsc(S.nm || CHR.name)}</button></div><div class="toggle">계정 ${gEsc(S.acc || '')} <button class="btn" data-a="logout">로그아웃</button></div>${ONL ? '<div class="toggle">시험 안내 <button class="btn" data-a="tnote">보기</button></div><div class="toggle">회원 탈퇴 <button class="btn" data-a="tleave">탈퇴하기</button></div>' : ''}<div class="row" style="margin-top:10px"><button class="btn" data-a="close">닫기</button></div>`;
   else h = `<h3>${{ event: '이벤트', gems: '캐시 충전', menu: '메뉴' }[kind] || '알림'}</h3><p>아직 준비 중입니다.</p><div class="row"><button class="btn" data-a="close">닫기</button></div>`;
   // re-rendering the same window keeps every scrolled box (bag grid, item info, shop list…) where it was
   const kk = e => e.tagName + '.' + (e.getAttribute('class') || '').replace(/\b(sel|on)\b/g, '').trim(), same = k => [...d.querySelectorAll(k.split('.')[0])].filter(e => kk(e) === k);   /* counted among its own kind: ui/dragon.js adds rows of its own once a window is drawn */
@@ -7901,7 +7910,6 @@ $('dlg').addEventListener('click', e => { const a = e.target.closest('[data-a]')
   else if (k === 'au_reset' || k.startsWith('au_') || k.startsWith('auar_')) auAct(k);
   else if (k === 'names') { S.names = S.names ? 0 : 1; save(); openDlg('settings'); }
   else if (k === 'osk') { OSK.v = (OSK.v + 1) % 3; try { localStorage.setItem(OSK.key, OSK.v); } catch (e) { } osuPick(); openDlg('settings'); }
-  else if (k === 'fs') { FS.toggle(); }
   else if (k === 'inst') INST.go();
   else if (k === 'keep') { KEEP.press(); KEEP.tick(); }
   else if (k === 'gq') { GQ.v = (GQ.v + 1) & 3; GQ.auto = 1; GQ.a0 = GQ.no = 0; GQ.hold = clock + 5; try { localStorage.setItem(GQ.key, GQ.v); localStorage.removeItem(GQ.key + 'a'); } catch (err) {} resize(); openDlg('settings'); toast(['자동: 기기 성능에 맞춰 해상도를 조절합니다', '높음: 가장 선명합니다. 느린 기기에서는 끊길 수 있습니다', '보통: 조금 덜 선명한 대신 가볍습니다', '낮음: 가장 가볍습니다'][GQ.v]); }
@@ -7918,7 +7926,7 @@ if (window.UI_DRAGON) { window.DGB = { paint: qPaint, pic: qPic, nm: () => S.nm 
     const g = it.heal || it.mana || it.bp || it.st && it.use ? 'use' : it.st ? 'mat' : 'eq'; return { g, ic: iIcon(id), k: g === 'eq' ? '' : it.use === 'learn' ? '스킬북' : g === 'use' ? '소비' : '재료' }; } };
   // ui/dragon.js begins when its style sheet is here, and sets the class dg itself. One that fails is asked for again with the waits of loadScript; until it comes the older interface stands whole: never the new sheet without its bars
   let was = document.documentElement.classList.contains('dg'); DGC.see = () => { const on = document.documentElement.classList.contains('dg'); if (on === was) return; was = on; resize(); invFit(); };
-  const go = n => loadScript('ui/dragon.js?v=411', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
+  const go = n => loadScript('ui/dragon.js?v=412', 7).then(DGC.see, () => { DGC.put(false); if (n < 7) setTimeout(go, Math.min(6000, 500 * 2 ** n), n + 1); });
   DGC.then(() => setTimeout(go, 0, 0)); }
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openDlg(b.dataset.open)));
 $('revive').onclick = () => { if (NET) netSend({ t: 'rv' }); P.path = null; P.dead = false; P.hp = ST.maxHp; P.mp = ST.maxMp; if (MAP.spawn) [P.x, P.z] = startAt(); else { P.x = -1; P.z = -0.5; } P.anim = 'idle'; P.t = 0; P.goal = null; P.target = null; $('revive').style.display = 'none'; log('마을에서 부활했습니다.'); };
@@ -7960,10 +7968,11 @@ gc.addEventListener('pointerup', joyEnd); gc.addEventListener('pointercancel', j
 function joyMove(e) { let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; const r = Math.hypot(dx, dy), U = joy.u || joyU(), JR = 50 * U; joy.far = Math.max(joy.far, r); if (r > JR) { dx *= JR / r; dy *= JR / r; } knob.style.transform = `translate(${dx / U}px, ${dy / U}px)`; joy.dx = dx / JR; joy.dy = dy / JR; }
 /* a window that opens under a finger (a slot held, an empty slot or a person touched) is not pressed by that same touch: the click the browser makes when the finger goes up
    counts inside a window only when the press began in one. Keys and the game's own clicks have no press and pass */
-const PRS = { m: new Map(), l: true, t: 0 }, inDlg = n => !!(n && n.closest && n.closest('#modal'));
-addEventListener('pointerdown', e => { PRS.m.set(e.pointerId, inDlg(e.target)); }, true);
-for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (!PRS.m.has(e.pointerId)) return; PRS.l = PRS.m.get(e.pointerId); PRS.m.delete(e.pointerId); PRS.t = performance.now(); }, true);
-addEventListener('click', e => { if (!e.isTrusted || !e.detail || PRS.l || performance.now() - PRS.t > 700 || !inDlg(e.target)) return; e.preventDefault(); e.stopPropagation(); }, true);
+const TPRS = { m: new Map(), l: true, t: 0 }, inDlg = n => !!(n && n.closest && n.closest('#modal'));
+addEventListener('pointerdown', e => { TPRS.m.set(e.pointerId, inDlg(e.target)); }, true);
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (!TPRS.m.has(e.pointerId)) return; TPRS.l = TPRS.m.get(e.pointerId); TPRS.m.delete(e.pointerId); TPRS.t = performance.now(); }, true);
+addEventListener('click', e => { if (!e.isTrusted || !e.detail || TPRS.l || performance.now() - TPRS.t > 700 || !inDlg(e.target)) return; e.preventDefault(); e.stopPropagation(); }, true);
+document.querySelector('.winb').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (!b) return; SND.ui && SND.ui('click'); b.blur(); if (b.dataset.w === 'low') FS.low(); else FS.mode(b.dataset.w === 'full'); }); FS.mark(); addEventListener('resize', () => FS.mark());
 const btn = (id, fn) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); b.classList.add('press'); fn(); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => b.classList.remove('press')); };
 btn('bAtk', attackBtn);
 // quick slots: a tap uses what is in the slot (an empty one opens the picker); holding a slot, or a right-click on PC, opens the picker to change it
