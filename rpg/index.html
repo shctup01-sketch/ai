@@ -3156,9 +3156,11 @@ const SKD = {
     { id: 's2', lv: 30, n: '파이어스톰', k: '광역', mp0: 70, cd: 10, ic: 'skill_firestorm', d: '던진 불길이 터져 반경 3.5m를 휩쓴다. 불 대미지 3d6 + L/6' },
     { id: 'm_pillar', lv: 35, n: '플레임 필라', k: '광역', mp0: 55, cd: 9, add: 1, d: '고른 자리에 불기둥이 솟는다. 반경 1.8m에 불 대미지 3d6 + L/5. 그 뒤로도 3초 동안 안에 든 적을 태운다' },
     { id: 's3', lv: 40, n: '아케인 포커스', k: '강화', mp0: 0, cd: 40, ic: 'skill_focus', sb: 20, d: '20초간 주문 MP 소모 −50%, 주문력 +3' },
+    { id: 'm_gale', lv: 40, n: '윈드 슬래시', k: '단일 공격', mp0: 50, cd: 7, d: '칼바람 세 줄기가 잇달아 벤다. 줄기마다 바람 대미지 2d8 + L/10' },
     { id: 'm_judge', lv: 45, n: '하늘의 심판', k: '단일 공격', mp0: 70, cd: 8, d: '하늘에서 빛의 검이 떨어진다. 바람 대미지 6d10 + 10 + L/2, 0.5초 기절' },
     { id: 'm_prison', lv: 50, n: '아이스 프리즌', k: '제어', mp0: 60, cd: 25, d: '반경 5m의 몬스터를 2.5초 얼린다 (우두머리는 1초)' },
     { id: 'm_hole', lv: 55, n: '블랙홀', k: '제어', mp0: 100, cd: 30, d: '고른 자리에 6초 동안 검은 구멍이 열려 반경 20m의 적을 천천히 끌어당긴다. 피해는 없다 (우두머리는 덜 끌려온다)' },
+    { id: 'm_tempest', lv: 55, n: '템페스트', k: '광역', mp0: 130, cd: 25, d: '고른 자리에 5초 동안 먹구름이 깔린다. 0.5초마다 반경 10m 안의 적 셋에게 벼락이 떨어진다. 벼락마다 바람 대미지 2d8 + L/7. 한 적은 네 번까지 맞는다' },
     { id: 'm_meteor', lv: 60, n: '메테오', k: '광역', mp0: 150, cd: 20, d: '땅에 마법진을 그린다. 3초 뒤 그 자리에 유성이 떨어진다. 반경 8m에 불 대미지 4d10 + 4 + L/3' },
     { id: 'm_blizzard', lv: 65, n: '블리자드', k: '초광역', mp0: 180, cd: 40, d: '반경 18m에 4초 동안 눈보라가 몰아친다. 0.5초마다 물 대미지 2d6 + L/8, 맞은 적은 느려진다' },
     { id: 'm_stop', lv: 70, n: '타임 스톱', k: '생존', mp0: 100, cd: 180, sb: 3, d: '3초 동안 어떤 공격도 통하지 않는다. 그동안 움직일 수도 없다. 끝나면 MP를 30% 회복한다' } ] };
@@ -3190,7 +3192,7 @@ const BKP = [[1 / 20000, 1 / 4], [1 / 60000, 1 / 7], [1 / 200000, 1 / 15], [1 / 
 const BKPL = { knight: { s2: ['w36', 'boss'], k_berserk: ['w40', 'boss_kobold'], k_guard: ['w55', 'boss_crypt'], k_thirst: ['w60', 'boss_heart'], k_cleave: ['x_gorgon_queen', 'boss_jailer'], k_charge: ['w66', 'boss_jailer'], k_will: ['w70', 'draen'] },
   archer: { a_mark: ['w17', 'boss_goblin'], a_pierce: ['w37', 'boss'], s3: ['w54', 'boss_crypt'], a_frost: ['w51', 'boss_glacier'], a_ice: ['w52', 'boss_glacier'], a_rain: ['w63', 'boss_heart'], a_wind: ['w59', 'boss_jailer'], s2: ['w69', 'boss_tower'],
     n_bear: ['raider w34 *', 'boss_goblin'], n_wild: ['x_bone_mate *', 'boss'], n_grove: ['x_behemoth_tusk', 'boss_kobold'], n_wform: ['w56', 'boss_crypt'], n_bform: ['w57', 'boss_glacier'], n_roar: ['w61', 'boss_heart'], n_lion: ['x_hound_three', 'boss_tower'], n_breath: ['x_bone_tyrant', 'draen'], n_storm: ['x_hound_magma', 'boss_tower'], n_ward: ['x_hound_magma', 'draen'] },
-  mage: { m_chain: ['w23', 'boss_goblin'], s3: ['x_bone_captain', 'boss_kobold'], m_haste: ['w58', 'boss_crypt'], m_pillar: ['w62', 'boss_glacier'], m_prison: ['w53', 'boss_heart'], m_hole: ['x_succubus', 'boss_jailer'], m_judge: ['w65', 'boss_tower'], m_meteor: ['w64', 'boss_tower'], m_blizzard: ['w68', 'draen'], m_stop: ['w67', 'draen'] } };
+  mage: { m_chain: ['w23', 'boss_goblin'], s3: ['x_bone_captain', 'boss_kobold'], m_haste: ['w58', 'boss_crypt'], m_pillar: ['w62', 'boss_glacier'], m_prison: ['w53', 'boss_heart'], m_hole: ['x_succubus', 'boss_jailer'], m_judge: ['w65', 'boss_tower'], m_gale: ['w39', 'boss_kobold'], m_tempest: ['w50', 'boss_jailer'], m_meteor: ['w64', 'boss_tower'], m_blizzard: ['w68', 'draen'], m_stop: ['w67', 'draen'] } };
 const BKBUY = { 15: 100000, 20: 150000, 25: 250000, 30: 400000, 35: 600000, 50: 1200000 };   // 상점에서 사는 값
 const BKSELL = { 15: 500000, 25: 800000, 30: 1000000, 35: 1500000, 40: 2000000, 45: 2500000, 50: 3000000, 55: 4000000, 60: 5000000, 65: 6000000, 70: 8000000 };   // 드랍 전용 책을 상인에게 팔 때 값
 let ZLRL = 0; const ZLOCK_SEEN = () => typeof ZLOCK === 'number' ? ZLOCK : 51;
@@ -3774,7 +3776,7 @@ function pvFlush() { if (!PVS.q.length || clock - PVS.t < 0.25) return; PVS.t = 
   for (let n = 0; n < 2 && q.length; n++) { PVS.sent = clock; livSend({ t: 'ph', L: q.splice(0, 4).map(b => { b[0].pvK = b[2] ? 'crit' : 'skill'; return [b[0].id, b[1], b[4]]; }) }); } }
 /* a skill aimed at one person: said beforehand when they may not be fought, so that no mana is lost */
 function pvBar1(e) { if (!e || e.kind !== 'pc' || pvFoe(e)) return false; const t = PVNO[ptMate(e) ? 'party' : pvWhy(e)]; if (t) toast(t.replace('{ml}', PV.ml)); return true; }
-const PVAIM = new Set(['k_shove', 'k_charge', 'a_ice', 'm_frost', 'm_chain', 'm_judge']);
+const PVAIM = new Set(['k_shove', 'k_charge', 'a_ice', 'm_frost', 'm_chain', 'm_judge', 'm_gale']);
 // 체인 라이트닝: T부터 가장 가까운 몹으로 최대 n대상까지 (한 번에 12m) 튄다. 마법사 스킬과 뇌명의 검(무기 발동)이 함께 쓴다
 function chainBolt(T, n, proc) { if (!T || T.dead) return; SND.play('chain', P.x, P.z); const ho = shotOrg(P, LK), pts = [[ho.x, ho.z, ho.h]], hit = [T]; let cur = T;
   for (let i = 1; i < n; i++) { let best = null, bd = 12; for (const m of allAt(cur.x, cur.z, 12)) { if (hit.includes(m)) continue; const d = Math.hypot(m.x - cur.x, m.z - cur.z); if (d < bd) { bd = d; best = m; } } if (!best) break; hit.push(best); cur = best; }
@@ -3894,6 +3896,8 @@ function ghostCast(r) { const e = LIV.ents.get(r[0]), id = SKNET[r[1]]; if (!e |
       if (lite || !frbIm() || SPJ.length > 40) hit(); else { const o = shotOrg(e, e.type); SPJ.push({ kind: 'frost', T: { x, z }, sp: 26, onHit: hit, x: o.x, z: o.z, h: o.h, age: 0, tr: [], g }); } break; }   /* the lance is seen flying from their hand too */
     case 'm_meteor': metIm(); add({ t: 'meteor', x, z, life: MET_WAIT }); skAfter(MET_WAIT, () => { flash(5.5, 0.8); if (!lite) { meteorLand(x, z, g); GHO = g; fireBurst(x, z, true); GHO = 0; } }); break;
     case 'm_hole': so({ t: 'hole', x, z, r: 20, life: 6, snd: 0.4 }); break;
+    case 'm_gale': { const m = mobs.concat(others).filter(q => !q.dead && Math.hypot(q.x - x, q.z - z) < 2.5).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] || { x, z }, a0 = Math.atan2(dz, dx); GALE.forEach((t, i) => { if (!lite || i === 1) skAfter(t, () => galeFx(m, a0, i, g)); }); break; }
+    case 'm_tempest': so(tempest(x, z)); break;
     case 'm_blizzard': iceTex(); snowTex(); so({ t: 'bliz', x: e.x, z: e.z, r: 18, life: 4.6, tick: 0.45, snd: 1.4 }); break;
     case 's2': if (/^knight/.test(e.type || '') && d > 0.8) { let m = null, bd = 2.5; for (const q of mobs) { if (q.dead || q.kind !== 'wolf') continue; const dd = Math.hypot(q.x - x, q.z - z); if (dd < bd) { bd = dd; m = q; } } const th = 0.1 + d * 0.016; add({ t: 'kchain', src: e, m, x: e.x, z: e.z, x1: x, z1: z, life: th + (lite ? 0.75 : 1.0), th, st: 0, gh: 1 }); } break;
     case 'k_taunt': add({ t: 'taunt', x: e.x, z: e.z, life: 1.0 }); break;
@@ -3977,9 +3981,22 @@ function castSk0(id, inR) { const s = SKI[id], st = SK[id]; if (!s || P.dead) re
     case 'm_blizzard': { if (idle(P.x, P.z, 18, 1)) return false; pay(); swing('skill'); SND.play('cast', P.x, P.z, true); SND.play('frostset', P.x, P.z); SND.play('wind', P.x, P.z, true); iceTex(); snowTex(); SOBJ.push({ t: 'bliz', x: P.x, z: P.z, r: 18, life: 4.6, age: 0, tick: 0.45, snd: 1.4 }); shake = 2; log('블리자드: 눈보라가 몰아칩니다.'); return true; }
     case 'm_meteor': { const ma = mouseAt(13); if (!T && !ma) T = P.target = aimMob(); const [dx, dz] = fwd(), ok = T && Math.hypot(T.x - P.x, T.z - P.z) < 13, x = ma ? ma[0] : ok ? T.x : P.x + dx * 6, z = ma ? ma[1] : ok ? T.z : P.z + dz * 6; if (idle(x, z, 8, 0, ma)) return false; P.dir = dirOf(x - P.x, z - P.z); pay(); swing('skill'); SND.play('cast', P.x, P.z, true);
       meteorAt(x, z); return true; }
+    case 'm_gale': { if (!needT(14)) return false; pay(); swing('skill'); SND.play('cast', P.x, P.z, true); galeAt(T); return true; }
+    case 'm_tempest': { const ma = mouseAt(13); if (!T && !ma) T = P.target = aimMob(); const [dx, dz] = fwd(), ok = T && Math.hypot(T.x - P.x, T.z - P.z) < 13, x = ma ? ma[0] : ok ? T.x : P.x + dx * 6, z = ma ? ma[1] : ok ? T.z : P.z + dz * 6; if (idle(x, z, 10, 0, ma)) return false; P.dir = dirOf(x - P.x, z - P.z); pay(); swing('skill'); SND.play('cast', P.x, P.z, true);
+      SOBJ.push(tempest(x, z)); return true; }
     case 'm_stop': { pay(); P.sb[id] = s.sb; P.goal = null; P.engage = false; buffFx(id, { t: 'stopfx', x: P.x, z: P.z, life: 3 }); log(`${s.n}: 3초 동안 어떤 공격도 통하지 않습니다.`); return true; }
   }
   return false; }
+/* 윈드 슬래시: three blades of wind, one after another. Each is rolled and may miss by itself, and one that has fallen takes no more */
+const GALE = [0.3, 0.45, 0.6];
+function galeAt(T) { const a0 = Math.atan2(T.z - P.z, T.x - P.x); GALE.forEach((t, i) => skAfter(t, () => { if (T.dead || T.gone) return; galeFx(T, a0, i, 0); skHit(T, mRoll(2, 8, S.lv / 10, 'air'), { magic: 1, el: 'air', sk: 'm_gale', big: i === 2 ? 1 : 0, col: '#e6efe6' }); })); }
+/* 템페스트: dark cloud over ten metres, then ten times, half a second apart, a stroke on each of three. Those struck least come first; four strokes for one and no more */
+const TPS = { r: 10, wait: 0.6, gap: 0.5, times: 10, each: 3, most: 4 };
+const tempest = (x, z) => ({ t: 'tempest', x, z, r: TPS.r, life: TPS.wait + TPS.gap * TPS.times + 0.5, age: 0, tick: TPS.wait, n: 0, on: new Map(), B: [] });
+const tpsPick = (M, on, rnd) => M.filter(m => (on.get(m) || 0) < TPS.most).map(m => [on.get(m) || 0, rnd(), m]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, TPS.each).map(q => q[2]);
+function tempestTick(o, dt) { if (o.n >= TPS.times || (o.tick -= dt) > 0) return; o.tick += TPS.gap; o.n++; const M = o.g ? mobs.filter(m => !m.dead && m.kind === 'wolf' && Math.hypot(m.x - o.x, m.z - o.z) < o.r) : allAt(o.x, o.z, o.r).filter(m => m.kind !== 'scare');
+  for (const m of tpsPick(M, o.on, Math.random)) { o.on.set(m, (o.on.get(m) || 0) + 1); tempestBolt(o, m); if (!o.g) skHit(m, mRoll(2, 8, S.lv / 7, 'air'), { magic: 1, el: 'air', sk: 'm_tempest', col: '#dfe6ff', dot: 1 }); } }
+const galeFx = (T, a, i, g) => addFx({ t: 'gale', x: T.x, z: T.z, m: T, a: a + [0.35, -0.5, 0.05][i], i, g, life: 0.55, nos: 1 }), tempestBolt = (o, m) => addFx({ t: 'tbolt', x: m.x, z: m.z, g: o.g, sd: Math.floor(Math.random() * 1e6), life: 0.42, nos: 1 });
 // little projectiles for the frost bolt (the arrows and fire bolts keep their own system)
 const SPJ = [];
 function proj(kind, T, sp, onHit) { const o = shotOrg(P, LK); const q = { kind, T, sp, onHit, x: o.x, z: o.z, h: o.h, age: 0, tr: [] }; SPJ.push(q); return q; }
@@ -4013,6 +4030,7 @@ function updateSkills(dt) {
         if (!blocked(nx, nz, m.r || 0.4)) { m.x = nx; m.z = nz; } else if (!blocked(m.x + ddx / d * st, m.z, m.r || 0.4)) m.x += ddx / d * st; else if (!blocked(m.x, m.z + ddz / d * st, m.r || 0.4)) m.z += ddz / d * st; m.slowT = Math.max(m.slowT || 0, 0.25); } }
     else if (o.t === 'bliz') { if ((o.snd -= dt) <= 0) { o.snd = 1.5; SND.play('wind', o.x, o.z, true); } if (o.age < 4.3 && (o.tick -= dt) <= 0) { o.tick = 0.5; const M = allAt(o.x, o.z, o.r).filter(m => m.kind !== 'scare');
         for (const m of M) { const r = mRoll(2, 6, S.lv / 8, 'water'); skHit(m, r, { magic: 1, el: 'water', sk: 'm_blizzard', slow: 1, col: '#d8f0ff', dot: 1, fx: M.length <= 8 || Math.random() < 8 / M.length }); if (M.length <= 10 || Math.random() < 10 / M.length) addFx({ t: 'iceburst', x: m.x, z: m.z, life: 0.45, r: 0.7, nos: 1 }); } if (M.length) SND.play('frosthit', o.x, o.z); } }
+    else if (o.t === 'tempest') tempestTick(o, dt);
     else if (o.t === 'pillar') { if (o.boom > 0 && (o.boom -= dt) <= 0) { o.boom = -1; shake = 6; SND.play('pillar', o.x, o.z, o.life - o.age); fireBurst(o.x, o.z, true); if (!GHO || DEC.length < 12) DEC.push({ x: o.x, z: o.z, r: 2.0, age: 0, life: 8, hot: 2.2, rot: Math.random() * 6, pil: 1 }); if (!PILP.ok) addFx({ t: 'boom', x: o.x, z: o.z, life: 0.5, r: 1.8, nos: 1 }); for (const m of allAt(o.x, o.z, 1.8)) { const r = mRoll(3, 6, S.lv / 5, 'fire'); skHit(m, r, { magic: 1, el: 'fire', sk: 'm_pillar', big: 1, burn: Math.max(1, Math.round((1 + S.lv / 12) * (1 + spNow() / 10) * elMul(m, 'fire'))) });   /* what burns on is multiplied here, once: its ticks take m.poi as it is */ } }
       else if (o.boom < 0 && (o.tk -= dt) <= 0) { o.tk = 0.5; const bn = Math.max(2, Math.round(S.lv / 3 + skPow() / 2)); if (o.pt = !o.pt) for (const m of foesAt(o.x, o.z, 1.8)) skHit(m, { v: bn, crit: false }, { sk: 'm_pillar' });   /* people: once a second while they stand in it, and no longer */ for (const m of alive(o.x, o.z, 1.8)) if (!(m.burnT > 1)) { m.poiT = 3; m.poi = Math.max(1, Math.round(bn * elMul(m, 'fire'))); m.poiA = m.poiA || 0; m.burnT = 3; if (m.state !== 'chase') { m.state = 'chase'; m.prov = clock + 8; } } }   // the standing pillar keeps setting whatever walks into it alight
       if (o.boom < 0) { let n = dt * 70; while (n > 0) { if (n < 1 && Math.random() > n) break; n--; const a = Math.random() * 6.283, r = Math.random() * 0.8; emberAt(o.x + Math.cos(a) * r, o.z + Math.sin(a) * r, 0.3 + Math.random() * 4.5, Math.cos(a) * 0.6, Math.sin(a) * 0.6, 4 + Math.random() * 3, 0.5 + Math.random() * 0.5); } }
@@ -5324,7 +5342,7 @@ function fxqTick(ms) { if (ms > 250) return; FQ.s += ms; if (++FQ.n < 24) return
   if (FQ.cap && (a > 38 || a < 25)) { FQ.cap = 0; if (a > 38) FQ.no = clock + 600; }
   if (a > (FQ.cap ? 38 : 21)) { if (GHQ > 0 && ghN()) GHQ = Math.max(0, GHQ - 0.5); else FXQ = Math.max(0.3, FXQ * (a > 30 ? 0.7 : 0.85)); if (FXQ <= 0.3 && a > 31 && a < 36 && clock > FQ.no) { if (++FQ.k >= 8) { FQ.k = 0; FQ.cap = 1; FXQ = GHQ = 1; } } else FQ.k = 0; }
   else if (a < (FQ.cap ? 36 : 17.5)) { FQ.k = 0; if (FXQ < 1) FXQ = Math.min(1, FXQ + 0.06); else GHQ = Math.min(1, GHQ + 0.1); } }   /* 느려지면 남의 스킬 효과부터 줄이고(GHQ), 그래도 느릴 때만 내 것(FXQ)을 줄인다 */
-const bigFx = () => SOBJ.some(o => o.t === 'hole' || o.t === 'bliz' || o.t === 'pillar' || o.t === 'tornado') || fx.some(o => o.t === 'judge' || o.t === 'meteor' || o.t === 'mshow');
+const bigFx = () => SOBJ.some(o => o.t === 'hole' || o.t === 'bliz' || o.t === 'pillar' || o.t === 'tornado' || o.t === 'tempest') || fx.some(o => o.t === 'judge' || o.t === 'meteor' || o.t === 'mshow');
 function gqTick(ms) { fxqTick(ms); if (GQ.v || clock < GQ.hold || ms > 250 || bigFx()) { GQ.n = GQ.s = 0; return; } GQ.s += ms; if (++GQ.n < 90) return; const avg = GQ.s / GQ.n; GQ.n = GQ.s = 0;
   if (avg <= 30) GQ.a0 = 0;   /* fast enough: a cut made for it stays */
   else if (GQ.auto <= 0.4 && GQ.a0 && avg > GQ.a0 * 0.9) { GQ.auto = GQ.q0; GQ.a0 = 0; GQ.no = clock + 3600; try { localStorage.setItem(GQ.key + 'a', GQ.auto.toFixed(3)); } catch (e) {} resize(); GQ.hold = clock + 5; }   /* cut to the bottom and no faster: it was never the number of pixels */
