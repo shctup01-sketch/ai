@@ -62,7 +62,7 @@
   /* the notch and the rounded corners, told to the game in its own directions */
   function safe() { try { if (!G) return; var c = getComputedStyle(pr), t = c.paddingTop, R = c.paddingRight, b = c.paddingBottom, l = c.paddingLeft, e = G.document.documentElement.style, v = rot ? [R, b, l, t] : [t, R, b, l]; ['t', 'r', 'b', 'l'].forEach(function (n, i) { e.setProperty('--sa' + n, v[i]); }); } catch (e) {} }
   var soon = function () { fit(); setTimeout(fit, 120); setTimeout(fit, 450); };
-  W.__SH = { app: app, own: app, ev: null, fit: fit, game: function (g) { G = g; safe(); g.addEventListener('focusin', soon); g.addEventListener('focusout', soon); } }; var SH = W.__SH;
+  W.__SH = { app: app, own: app, ev: null, fit: fit, turned: function () { return rot; }, game: function (g) { G = g; safe(); g.addEventListener('focusin', soon); g.addEventListener('focusout', soon); } }; var SH = W.__SH;
   W.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); SH.ev = e; try { if (G && G.__inst) G.__inst(e); } catch (x) {} });
   W.addEventListener('appinstalled', function () { SH.ev = null; SH.app = true; try { if (G && G.__inst) G.__inst(null); } catch (x) {} });
   ['resize', 'orientationchange', 'pageshow', 'focus'].forEach(function (n) { W.addEventListener(n, soon); }); ['visibilitychange', 'fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) { D.addEventListener(n, soon); });
@@ -5396,7 +5396,7 @@ let SC = 2, VW = 0, VH = 0, DPR = 1, FD = 1, K = 4, ZOOM = 0.5;   // K = device 
 // The game draws inside a pixel budget instead; on "자동" the budget is cut whenever frames keep running long, and the cut is remembered for the next visit.
 const GQ = { key: 'rpg_gq', v: 0, auto: 1, N: ['자동', '높음', '보통', '낮음'], B: [0, 1, 0.6, 0.36], n: 0, s: 0, hold: 6, a0: 0, q0: 1, no: 0 };
 try { GQ.v = (+localStorage.getItem(GQ.key) || 0) & 3; GQ.auto = Math.min(1, Math.max(0.4, (+localStorage.getItem(GQ.key + 'a') || 1) * 1.25)); } catch (e) {}
-function dprOf() { const d = devicePixelRatio || 1, bud = (UI.pc ? 4.4e6 : 1.2e6) * (GQ.v ? GQ.B[GQ.v] : GQ.auto); return Math.max(Math.min(1, d), Math.min(3, d, Math.round(Math.sqrt(bud / (innerWidth * innerHeight)) * 8) / 8)); }
+function dprOf(w = innerWidth, h = innerHeight) { const d = devicePixelRatio || 1, bud = (UI.pc ? 4.4e6 : 1.2e6) * (GQ.v ? GQ.B[GQ.v] : GQ.auto); return Math.max(Math.min(1, d), Math.min(3, d, Math.round(Math.sqrt(bud / (w * h)) * 8) / 8)); }
 const lowFx = () => GQ.v === 3 || (!GQ.v && GQ.auto < 0.45);   // 낮음, or 자동 that has had to go all the way down: no cloud shadows or glows
 // effect detail (FXQ, 0.3..1): when frames run slow the spells thin their particles (dust, sparks, snow, streaks) within half a second,
 // and fill back in when there is room again; the screen resolution is left alone while big spells are on screen (a burst of spells
@@ -5451,16 +5451,33 @@ function uizFit() { UIZ.top = UIZ.hi; if (UIZ.v <= 100) { hudScale(); return; } 
   const was = bad(100) + 60; for (let n = want; n > 100; n -= 10) if (bad(n) <= was) return; bad(100); }
 function uizSet(n) { UIZ.v = Math.max(UIZ.lo, Math.min(UIZ.hi, n)); uizFit(); UIZ.v = Math.min(UIZ.v, UIZ.top); dockFit(); qpFit(); }
 function resize() {
-  DPR = dprOf(); FD = Math.min(UI.pc ? 3 : 2, devicePixelRatio || 1); txClear(); const land = innerWidth > innerHeight;   // FD: the crisp layer (names, numbers) is drawn at the screen's own density (at most 2x on phones: sharper is not visible there, and it is a full-screen layer)
+  const [W, H] = rszFull(); DPR = dprOf(W, H); FD = Math.min(UI.pc ? 3 : 2, devicePixelRatio || 1); txClear(); const land = innerWidth > innerHeight;   // FD: the crisp layer (names, numbers) is drawn at the screen's own density (at most 2x on phones: sharper is not visible there, and it is a full-screen layer)
   hudScale(); requestAnimationFrame(() => { uizFit(); dockFit(); });
   // world zoom: about half the old close-up (PC 30 % farther out: the minimap follows, it shows 1.5x the view width), but never so far out that the view runs past the map's edges
-  const want = (land ? Math.max(1.2, innerHeight / 272) : Math.max(1.2, innerWidth / 300)) * ZOOM / (UI.pc ? 1.3 : 1), fit = MAP && MAP.W ? Math.max(innerWidth / MAP.W, innerHeight / MAP.H) * 1.02 : 0; SC = Math.max(want, fit); K = SC * DPR;
-  VW = innerWidth / SC; VH = innerHeight / SC; gc.width = Math.round(innerWidth * DPR); gc.height = Math.round(innerHeight * DPR); gc.style.width = innerWidth + 'px'; gc.style.height = innerHeight + 'px';
-  fc.width = Math.round(innerWidth * FD); fc.height = Math.round(innerHeight * FD); fc.style.width = innerWidth + 'px'; fc.style.height = innerHeight + 'px';
+  const want = (land ? Math.max(1.2, H / 272) : Math.max(1.2, W / 300)) * ZOOM / (UI.pc ? 1.3 : 1), fit = MAP && MAP.W ? Math.max(W / MAP.W, H / MAP.H) * 1.02 : 0; SC = Math.max(want, fit); K = SC * DPR;
+  VW = innerWidth / SC; VH = innerHeight / SC; gc.width = Math.round(W * DPR); gc.height = Math.round(H * DPR); gc.style.width = W + 'px'; gc.style.height = H + 'px';
+  fc.width = Math.round(W * FD); fc.height = Math.round(H * FD); fc.style.width = W + 'px'; fc.style.height = H + 'px';
   const mc = $('mini'); mc.width = Math.round(mc.clientWidth * DPR); mc.height = Math.round(mc.clientHeight * DPR);
+  RSZ.w = RSZ.cw = W; RSZ.h = RSZ.ch = H; RSZ.s = rszState();
 }
-addEventListener('resize', () => { const k = [innerWidth, innerHeight, devicePixelRatio].join(); if (k !== RSZ.k) { RSZ.k = k; resize(); } });   /* some browsers tell of one change several times: every canvas is made anew each time */
-const RSZ = { k: '' };
+addEventListener('resize', () => { const k = [innerWidth, innerHeight, devicePixelRatio].join(); if (k !== RSZ.k) { RSZ.k = k; if (rszBar()) resizeBar(); else resize(); } });   /* some browsers tell of one change several times: every canvas is made anew each time */
+// w, h: the window the zoom was worked out for, cw, ch: the part of it the canvases cover, s: how the device was held then
+const RSZ = { k: '', w: 0, h: 0, cw: 0, ch: 0, s: '' };
+const rszState = () => [devicePixelRatio, HW.innerHeight > HW.innerWidth, !!(HD.fullscreenElement || HD.webkitFullscreenElement), UI.pc].join();
+/* how large the game's window is once the address bar is away (100lvh, measured in the page that holds the game: there it is the height of the held phone, which is the game's width when the phone stands upright). The zoom and
+   the canvases are worked out for that from the start, so a visit begun with the bar there looks the same as any other. A browser that does not know lvh, or a difference no bar makes: the window as it is */
+function rszFull() { const w = innerWidth, h = innerHeight; if (UI.pc) return [w, h]; let l = 0; try { let e = HD.getElementById('lvh'); if (!e && HW.CSS.supports('height', '1lvh')) { e = HD.createElement('div'); e.id = 'lvh'; e.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100lvh;visibility:hidden;pointer-events:none'; HD.body.appendChild(e); } l = e ? e.offsetHeight : 0; } catch (e) {}
+  const t = !!HW.__SH && HW.__SH.turned(), d = l - (t ? w : h); return !(d > 0 && d <= 130 && d <= l * 0.3) ? [w, h] : t ? [l, h] : [w, l]; }
+/* a phone's address bar came or went: one side of the window is a little longer or shorter and nothing else is different. (Held upright it is the game's width that changes.) The zoom stays what it was, so everything
+   painted for it - the ground, the shadows, the names - can stay as well: worked out anew, all of it was painted again at once, a quarter of a second each time. A phone turned round or full screen is a new window */
+function rszBar() { if (UI.pc || !RSZ.w || RSZ.s !== rszState()) return false; const dw = Math.abs(innerWidth - RSZ.w), dh = Math.abs(innerHeight - RSZ.h); if (dw && dh || (innerWidth > innerHeight) !== (RSZ.w > RSZ.h)) return false; const d = dw || dh, of = dw ? RSZ.w : RSZ.h;
+  return d <= 130 && d <= of * 0.3 && !(MAP && MAP.W && Math.max(innerWidth / MAP.W, innerHeight / MAP.H) * 1.02 > SC); }
+function resizeBar() { hudScale(); requestAnimationFrame(() => { uizFit(); dockFit(); }); VW = innerWidth / SC; VH = innerHeight / SC;
+  if (innerWidth > RSZ.cw || innerHeight > RSZ.ch) { const w = RSZ.cw = Math.max(RSZ.cw, innerWidth), h = RSZ.ch = Math.max(RSZ.ch, innerHeight);   /* larger than ever: the canvases grow, once. They never shrink: what hangs over the edge is not seen */
+    for (const [c, d] of [[gc, DPR], [fc, FD]]) { c.width = Math.round(w * d); c.height = Math.round(h * d); c.style.width = w + 'px'; c.style.height = h + 'px'; } }
+  for (const el of [CEL, NEL]) if (el) el.sc = 0;   /* the cloud and the night layer are laid out again: they look only at the zoom */
+  const mc = $('mini'), mw = Math.round(mc.clientWidth * DPR), mh = Math.round(mc.clientHeight * DPR); if (mc.width !== mw || mc.height !== mh) { mc.width = mw; mc.height = mh; } }
+for (const n of ['fullscreenchange', 'webkitfullscreenchange']) onHost(HD, n, () => setTimeout(() => { if (RSZ.w && RSZ.s !== rszState()) resize(); }, 150));   /* told of the new size before the new state: put right here */
 const toScr = (x, z, h) => [(sx(x) - cam.x) * SC, (sy(z, h) - cam.y) * SC];
 
 // ---- town: ground tiles (loaded around the view), sprites cut in vertical runs that each carry their own depth key ----
