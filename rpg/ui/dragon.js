@@ -67,7 +67,7 @@ new MutationObserver(dlg).observe(box, { childList: true });
 const qb = q('#qBody', hud), qp = q('.qp', hud), pets = q('#petHud', hud), joy = q('#joy'), root = D.documentElement; let wide = false;
 const uOf = k => parseFloat(root.style.getPropertyValue(k)) || 1, WID = [0, 170, 226, 326, 372];
 function party() { const l = q('.pt-l', qb); if (!l) return; const M = qa('.pt-m', l), n = M.length, old = q('.dgmore', l); if (old) old.remove(); M.forEach(m => m.classList.remove('dgx')); l.classList.remove('low'); l.style.width = l.style.gridTemplateColumns = ''; if (pc() || !n) return;
-  const t = uOf('--ut') * 1.3333, u = uOf('--u'), room = (innerHeight - 22 - 136 * u - (parseFloat(qp.style.top) || 0)) / t - 25 + (pets.childElementCount ? 3 : 0), far = (innerWidth / 2 - 24) / t - 12;
+  const t = uOf('--ut') * 1.3333, u = uOf('--uj'), top = parseFloat(qp.style.top) || 0, foot = Math.min(innerHeight - 22 - 136 * u, Math.max(innerHeight / 2 - 8, top + 118 * t)),   /* the quarter of the stick stays free where three rows fit above it */ room = (foot - top) / t - 25 + (pets.childElementCount ? 3 : 0), far = (innerWidth / 2 - 24) / t - 12;
   const fits = c => c < 3 || far >= c * 94 - 5, rows = h => Math.max(1, Math.floor((room + 3) / (h + 3))); let c = n < 3 ? 1 : n < 7 ? 2 : 3, low = n > 4; while (c > 2 && !fits(c)) c--;
   while (c * rows(low ? 25 : 28) < n && c < 4 && fits(c + 1)) c++; if (!low && c * rows(28) < n) low = true;
   const cap = c * rows(low ? 25 : 28), more = n > cap; if (!more) wide = false; if (more && wide) c = 4;
