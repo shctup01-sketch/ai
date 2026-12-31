@@ -45,14 +45,14 @@ $('lf').addEventListener('submit', async ev => {
 });
 $('out').addEventListener('click', async () => { try { await api('POST', 'logout', {}); } catch (e) { } showLogin(); });
 
-/* ---- the control room as an app on the phone's home screen. Chrome hands over its install prompt; elsewhere the card says where the menu is */
+/* ---- the control room as an app, on the phone's home screen or on a PC. Chrome hands over its install prompt; elsewhere the card says where the menu is */
 { const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone, ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); let ev = null;
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-  $('inst').hidden = app || !(ios || /Android/.test(navigator.userAgent));
+  const ph = ios || /Android/.test(navigator.userAgent); $('inst').hidden = app; if (!ph) $('instgo').textContent = 'PC에 어플로 설치하기';
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; $('inst').hidden = false; });
-  addEventListener('appinstalled', () => { ev = null; $('inst').hidden = true; toast('설치했어요. 홈 화면의 "드라엔 운영실"을 누르면 바로 열려요.'); });
+  addEventListener('appinstalled', () => { ev = null; $('inst').hidden = true; toast(ph ? '설치했어요. 홈 화면의 "드라엔 운영실"을 누르면 바로 열려요.' : '설치했어요. 시작 메뉴의 "드라엔 운영실"을 누르면 바로 열려요.'); });
   $('instgo').addEventListener('click', async () => { if (ev) { const e = ev; ev = null; e.prompt(); await e.userChoice; return; }
-    $('insth').textContent = ios ? '사파리 아래쪽의 공유 단추를 누르고 "홈 화면에 추가"를 고르세요.' : '브라우저 오른쪽 위(또는 아래)의 메뉴를 열고 "홈 화면에 추가" 또는 "앱 설치"를 누르세요.'; $('insth').hidden = false; }); }
+    $('insth').textContent = ios ? '사파리 아래쪽의 공유 단추를 누르고 "홈 화면에 추가"를 고르세요.' : !ph ? '크롬이나 엣지로 열고, 주소 칸 오른쪽 끝의 설치 그림을 누르세요. 보이지 않으면 이미 설치되어 있는 거예요. 시작 메뉴에서 "드라엔 운영실"을 찾아보세요.' : '브라우저 오른쪽 위(또는 아래)의 메뉴를 열고 "홈 화면에 추가" 또는 "앱 설치"를 누르세요.'; $('insth').hidden = false; }); }
 
 /* ---- tabs */
 function tabs() { $('tabs').innerHTML = TABS.map(([k, n, l]) => { const s = l && lights[l] != null ? lights[l] : null; return `<a href="#${k}" data-k="${k}">${s != null ? `<s style="background:var(--${SC[s]})" title="${SN[s]}"></s>` : ''}${n}</a>`; }).join(''); mark(); }

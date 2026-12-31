@@ -103,7 +103,7 @@
 <section id="oshop" class="band" hidden><div class="wrap">
   <h2>상점 값: 파는 값과 사들이는 값</h2>
   <p class="why">상점이 파는 값과 사들이는 값을 물건마다 정해요. 바꾸면 접속 중인 사람의 상점에도 바로 새 값이 나와요. 사들이는 값은 늘 파는 값보다 작아야 해요. 스킬북 값은 스킬 화면과 같은 값이에요. 캐시 상점의 값은 여기에 없어요.</p>
-  <div class="card"><div class="seg" id="oskind" role="group" aria-label="종류"></div>
+  <div class="card"><div class="seg" id="oskind" role="group" aria-label="종류"></div><div class="seg sub" id="ossub" role="group" aria-label="무기 종류와 입는 부위" hidden></div>
     <div class="ofl top8"><label>레벨부터<input type="number" id="osa" min="0" max="100" value="0" inputmode="numeric"></label><label>레벨까지<input type="number" id="osb" min="0" max="100" value="100" inputmode="numeric"></label><label>이름 찾기<input id="osq" autocomplete="off"></label><label class="check"><input type="checkbox" id="oso"> 상점에서 파는 것만</label></div>
     <p class="sample">장비와 재료의 레벨은 그것을 주는 몬스터 가운데 가장 낮은 레벨이에요. 상점에서만 파는 것은 레벨이 없어요.</p></div>
   <div class="card own"><h3 id="osgt">보이는 물건 한꺼번에 바꾸기</h3><p class="sample">물건 이름 앞의 칸을 눌러 고르면 고른 것만, 고르지 않으면 보이는 것 모두 바뀌어요.</p><div class="ofl"><label>무엇을<select id="osf"><option value="sv">사들이는 값</option><option value="pr">파는 값</option></select></label><label>어떻게<select id="osh"><option value="pr">파는 값의 몇 %</option><option value="now">지금 값의 몇 %</option><option value="set">모두 같은 루엔</option></select></label><label>숫자<input type="number" id="osn" min="0" inputmode="decimal" placeholder="5"></label></div><div class="btns"><button type="button" id="osgo">값 채우기</button></div><p class="sample">채운 뒤에 적용하기를 눌러야 바뀌어요.</p></div>
@@ -113,7 +113,7 @@
 <section id="oitem" class="band" hidden><div class="wrap">
   <h2>아이템 능력치와 이름</h2>
   <p class="why">무기, 방어구, 장신구와 세트 효과의 숫자를 직접 정해요. 바꾸면 이미 가지고 있는 같은 장비도 모두 함께 바뀌고, 접속 중인 사람에게도 바로 적용돼요. 강화 단계는 그대로 남아요. 더는 입을 수 없게 된 장비는 벗겨서 가방에 넣어 드려요. 재료와 물약, 주문서는 이름만 바꿀 수 있어요.</p>
-  <div class="card"><div class="seg" id="oikind" role="group" aria-label="종류"></div>
+  <div class="card"><div class="seg" id="oikind" role="group" aria-label="종류"></div><div class="seg sub" id="oisub" role="group" aria-label="무기 종류와 입는 부위" hidden></div>
     <div class="ofl top8"><label>레벨부터<input type="number" id="oia" min="0" max="100" value="0" inputmode="numeric"></label><label>레벨까지<input type="number" id="oib" min="0" max="100" value="100" inputmode="numeric"></label><label>이름 찾기<input id="oiq" autocomplete="off"></label><label class="check"><input type="checkbox" id="oio"> 직접 바꾼 것만</label></div>
     <p class="sample">레벨은 그 장비를 주는 몬스터 가운데 가장 낮은 레벨이에요. 상점에서만 파는 것은 레벨이 없어요.</p></div>
   <details class="card own"><summary><b id="oigt">한꺼번에 바꾸기</b></summary><div class="oin"><p class="sample">장비 이름 앞의 칸을 눌러 고르면 고른 것만, 고르지 않으면 보이는 것 모두 바뀌어요.</p><div class="ofl"><label>무엇을<select id="oif"></select></label><label>어떻게<select id="oih"><option value="add">더하기 (빼려면 -)</option><option value="mul">지금 값의 몇 %</option><option value="set">모두 같은 값</option></select></label><label>숫자<input type="number" id="oin" step="any" inputmode="text" placeholder="1"></label></div><div class="btns"><button type="button" id="oigo">값 채우기</button></div><p class="sample">채운 뒤에 적용하기를 눌러야 바뀌어요. 몇 가지가 어떻게 바뀌는지 먼저 보여 드려요.</p></div></details>

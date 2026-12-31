@@ -18,6 +18,7 @@ nav a{flex:none;color:var(--ink);text-decoration:none;padding:10px 14px;border-r
 nav a[aria-current]{background:var(--bg);font-weight:700}
 nav a s{width:9px;height:9px;border-radius:50%;display:inline-block;text-decoration:none}
 .scroll{overflow-x:auto}
+@media(min-width:800px){nav .scroll{flex-wrap:wrap;overflow:visible;gap:2px 4px}nav a{padding:6px 12px;min-height:40px}}
 h1{font-size:clamp(26px,5vw,44px);line-height:1.15;margin:0 0 10px;font-weight:700}
 h2{font-size:clamp(23px,3.4vw,34px);line-height:1.15;margin:0 0 6px}
 h3{font-size:18px;margin:0 0 4px}
@@ -66,6 +67,7 @@ label.check input{width:22px;height:22px;flex:none}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{border-width:1px;font-weight:500}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg.sub{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}.seg.sub[hidden]{display:none}.seg.sub button{min-height:36px;padding:4px 12px;font-size:.94em}
 .effect{font-size:15px;margin:6px 0 0}
 .pend{position:sticky;bottom:0;background:var(--yel);color:#111;padding:12px max(5vw,16px);padding-bottom:max(12px,env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;z-index:6;font-weight:700}
 .pend button{border-color:#111;background:#111;color:#ffe600}
