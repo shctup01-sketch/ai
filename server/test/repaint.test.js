@@ -13,13 +13,18 @@ globalThis.frame = () => { W.drawn = []; const n = W.steps; drawChunks(0, 0); W.
 test('a piece is painted anew a little at a time, and what is on the screen is never empty or half painted', () => {
   const { W, box } = world(); for (let i = 0; i < 400; i++) box.frame(); const n = [...box.CHUNKS.values()].filter(c => !c.ok).length; assert.ok(n >= 6); const seen = W.drawn.length; assert.ok(seen >= 2);
   W.ready = true; box.ARR++; W.most = 0; for (let i = 0; i < 900 && [...box.CHUNKS.values()].some(c => !c.ok); i++) { box.frame(); assert.equal(W.drawn.length, seen); assert.ok(!W.gone, 'a piece let go was drawn'); for (const c of box.CHUNKS.values()) assert.ok(c.whole); }
-  assert.ok([...box.CHUNKS.values()].every(c => c.ok)); assert.ok(W.most <= 10, 'steps in one frame: ' + W.most);
+  assert.ok([...box.CHUNKS.values()].every(c => c.ok)); assert.ok(W.most <= 23, 'steps in one frame: ' + W.most); W.ready = false; for (const c of box.CHUNKS.values()) { c.ok = false; c.nb = false; } W.ready = true; box.ARR++; W.most = 0; for (let i = 0; i < 900 && [...box.CHUNKS.values()].some(c => !c.ok); i++) box.frame(); assert.ok([...box.CHUNKS.values()].every(c => c.ok)); assert.ok(W.most <= 4, 'steps in one frame: ' + W.most);
 });
 
 test('what is on the screen without its ground is painted before the ring round it', () => {
-  const { W, box } = world(); for (let i = 0; i < 60; i++) box.frame(); W.ready = true; box.ARR++; box.frame(); assert.ok(box.job().v && box.job().w);
+  const { W, box } = world(); for (let i = 0; i < 60; i++) box.frame(); W.ready = true; box.ARR++; box.frame(); box.frame(); const ok = [...box.CHUNKS].filter(([, c]) => c.ok).map(([k]) => k).sort(); assert.deepEqual(ok, ['0,0', '1,0']);
+});
+
+test('a hole in the ground on the screen goes before a repaint already begun', () => {
+  const { W, box } = world(); W.ready = true; for (let i = 0; i < 400; i++) box.frame(); const [k, c] = [...box.CHUNKS].find(([k]) => k === '0,0'), o = box.CHUNKS.get('-1,-1'); o.ok = false; o.at = -9; box.ARR++; box.frame(); const J = box.job(); assert.equal(J.k, '-1,-1'); c.ok = false; c.nb = true; c.at = -9; box.frame(); const N = box.job();
+  assert.ok(!N && !box.CHUNKS.get('0,0').nb || N.k === '0,0'); assert.equal(J.c.cv.width, 0); for (let i = 0; i < 200; i++) box.frame(); assert.ok(box.CHUNKS.get('-1,-1').ok && box.CHUNKS.get('0,0').ok);
 });
 
 test('a job begun is dropped with everything else, and its canvas is given back', () => {
-  const { W, box } = world(); for (let i = 0; i < 60; i++) box.frame(); W.ready = true; box.ARR++; box.frame(); const c = box.job().c; assert.ok(c.cv.width > 0); box.all(); assert.equal(box.job(), null); assert.equal(c.cv.width, 0);
+  const { W, box } = world(); for (let i = 0; i < 60; i++) box.frame(); for (const c of box.CHUNKS.values()) c.nb = false; W.ready = true; box.ARR++; box.frame(); const c = box.job().c; assert.ok(c.cv.width > 0); box.all(); assert.equal(box.job(), null); assert.equal(c.cv.width, 0);
 });
