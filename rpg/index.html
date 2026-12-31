@@ -5246,7 +5246,7 @@ function wZone(x, z) { const k = wCell(x, z); return k < 0 ? null : WORLD.zones[
 let wHold = 0;
 function wTick() { if (!WORLD) return; wReady(); const bi = Math.floor(P.x / WB), bj = Math.floor(P.z / WB); let near = false;
   for (let j = Math.floor((P.z - 64) / WB); j * WB <= P.z + 64; j++) for (let i = Math.floor((P.x - 64) / WB); i * WB <= P.x + 64; i++) if (wGet(i, j).st === 0) near = true;
-  if (!near) wHold = 0; else if (!wHold) wHold = clock; if (!near || clock - wHold > 3) { AHEAD = nqFast() ? 0 : 1; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) wGet(bi + i, bj + j); AHEAD = 0; }
+  if (!near) wHold = 0; else if (!wHold) wHold = clock; if (!near || clock - wHold > 3) { AHEAD = nqCov() ? 1 : 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) wGet(bi + i, bj + j); AHEAD = 0; }
   if (clock - wT > 1) { wT = clock; let gone = null; const far = (q, v) => Math.max(q * WB - v, v - (q + 1) * WB) > (UI.pc ? 2 * WB : WB + 64);   /* phones keep the nine blocks round the hero, and one just left until he is 64 m further */
     for (const [k, b] of WBLK) if (UI.pc ? Math.abs(b.bi - bi) > 2 || Math.abs(b.bj - bj) > 2 : far(b.bi, P.x) || far(b.bj, P.z)) { WBLK.delete(k); if (b.g && b.g.close) b.g.close(); if (b.wt) for (const w of b.wt) { shut(w.im); shut(w.sh); } if (b.gws) for (const o of b.gws) { shut(o.im); o.im = null; } if (b.mini) { b.mini.close(); b.mini = null; } (gone || (gone = new Set())).add(k); }
     if (gone) { wcB = null; for (let i = mobs.length - 1; i >= 0; i--) if (mobs[i].blk && gone.has(mobs[i].blk)) { if (P.target === mobs[i]) P.target = null; mobs[i].rm = 1; mobs.splice(i, 1); } } }
