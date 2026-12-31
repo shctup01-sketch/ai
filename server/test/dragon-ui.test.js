@@ -21,6 +21,14 @@ test('interface: the style sheet is asked for again when it fails, the script be
   r = run(0, 2); assert.deepEqual([r.dg, r.begun, r.asked, r.log, r.resized], [true, 1, { css: 1, js: 3 }, [true, false, true], 2]);
   r = run(99, 0); assert.deepEqual([r.dg, r.begun, r.asked, r.log], [false, 0, { css: 8, js: 0 }, [false]]); assert.ok(r.t > 25000 && r.t < 27000, r.t);
   r = run(0, 99); assert.deepEqual([r.dg, r.begun, r.asked, r.log], [false, 0, { css: 1, js: 8 }, [true, false]]); });
+test('interface: the bag of a low window keeps whole rows above the edge, the dock and the mana bar, and is left alone where all five fit', () => {
+  const src = (J.replace(/\r/g, '').match(/\nfunction low\(bs, y0\) \{[\s\S]*?px'\); \}/) || [])[0]; assert.ok(src); assert.match(code, /\.bs\[data-rows\] \{ height: calc\(264px \+ 53px \* var\(--rows\)\);/); assert.match(code, /\.modal\.clear \.bs \{[^}]*width: 364px; height: 529px;/);
+  const run = (H, k, left, dock, mana) => { const top = 262 * k, bs = { dataset: {}, offsetWidth: 364, style: { setProperty: (n, v) => { bs[n] = v; } }, getBoundingClientRect: () => ({ left, right: left + 364 * k, top, bottom: top + 529 * k, width: 364 * k }) }, box = b => ({ getBoundingClientRect: () => ({ left: b[0], top: b[1], right: b[2], height: 9 }) }), G = { dataset: {}, scrollTop: 0, addEventListener() { } };
+    new Function('q', 'innerHeight', 'act', 'FL', src + '; return low;')(() => G, H, box(dock), [0, { b: box(mana) }])(bs, 0); const n = +(bs.dataset.rows || 5), t = parseFloat(bs.style.top) || top; return [n, t < top, t + (264 + 53 * n) * k]; };
+  assert.deepEqual(run(1080, 1, 1544, [554, 941, 1366], [1000, 912, 1212]).slice(0, 2), [5, false]);
+  let r = run(650, 0.856, 1044, [335, 531, 1031], [702, 505, 903]); assert.deepEqual(r.slice(0, 2), [4, false]); assert.ok(r[2] <= 650, r[2]);
+  r = run(650, 0.927, 1017, [348, 521, 1101], [743, 493, 960]); assert.deepEqual(r.slice(0, 2), [3, true]); assert.ok(r[2] <= 517.1, r[2]);
+  r = run(650, 0.999, 990, [374, 511, 1185], [828, 482, 1040]); assert.deepEqual(r.slice(0, 2), [3, true]); assert.ok(r[2] <= 478.1, r[2]); });
 test('interface: every build number in the style sheet and on its two addresses is the build number of the page (V)', () => { const V = (H.match(/\bAY = 60, V = (\d+);/) || [])[1]; assert.ok(V, 'V is not found in index.html');
   const all = [...code.matchAll(/\?v=(\d+)/g)].map(m => m[1]), own = [...H.matchAll(/ui\/dragon\.(?:css|js)\?v=(\d+)/g)].map(m => m[1]); assert.equal(own.length, 2);
   assert.deepEqual([...new Set([...all, ...own])], [V], 'set ?v= to ' + V + ' in rpg/ui/dragon.css (every picture) and on ui/dragon.css, ui/dragon.js in rpg/index.html'); });

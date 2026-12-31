@@ -45,12 +45,22 @@ function facts(pp) { const b = q('b', pp), h = q('p.hint', pp), sel = DGB.sel(),
 function whole(cw) { const k = q('.kv', cw), G = q('.bs .grid', cw); if (k && k.firstElementChild && !q('.dgd', cw) && k.scrollHeight > k.clientHeight + 1) { const H = k.clientHeight, h = k.firstElementChild.offsetHeight, n = Math.floor((H - 13) / h), R = [...k.children].map(r => r.classList.contains('s6') ? 2 : Math.max(1, Math.round(r.offsetHeight / h)));
     if (h && n > 1) { [...k.children].forEach((r, i) => { r.style.height = R[i] * h + 'px'; }); k.dataset.whole = 1; if (R.reduce((a, b) => a + b) * h > H) { const cut = () => { let y = 0, a = 0; for (const r of R) { if (y + 1 >= k.scrollTop) { if (a + r > n) break; a += r; } y += r * h; } k.style.maxHeight = a * h + 'px'; }; let tm = 0; cut(); const d = el('dgd', '', 'i'); k.after(d); const s = () => { clearTimeout(tm); tm = setTimeout(cut, 140); d.classList.toggle('up', k.scrollTop + k.clientHeight > k.scrollHeight - h / 2); }; k.addEventListener('scroll', s, { passive: true }); s(); d.addEventListener('click', () => { k.scrollTop = d.classList.contains('up') ? 0 : k.scrollTop + k.clientHeight; }); } } }
   if (G && !pc() && G.scrollHeight > G.clientHeight + 1) { const c = G.firstElementChild, h = c ? c.offsetHeight + 3 : 0, n = h ? Math.floor((G.clientHeight + 3) / h) : 0; if (n > 1) G.style.maxHeight = n * h - 3 + 'px'; } }
+// a window too low for the whole bag: it keeps as many full rows as stand above the lower edge of the screen, and above the dock and the mana bar where it reaches over them (five rows, never under three; the others are
+// scrolled to). When three are still too tall it moves up by what is missing. Where all five have their room nothing is set
+let gy = 0;   /* how far the bag is scrolled: the page puts a redrawn grid back while it still has five rows, which can be too little */
+function low(bs, y0) { const G = q('.grid', bs); if (y0 == null) y0 = G.scrollTop; delete bs.dataset.rows; bs.style.top = ''; const r = bs.getBoundingClientRect(), k = r.width / bs.offsetWidth; if (!k) return; let y = innerHeight, top = r.top;
+  for (const e of [act, FL[1].b]) { const a = e.getBoundingClientRect(); if (a.height && a.left < r.right && a.right > r.left + 6) y = Math.min(y, a.top - 4); }
+  const need = (r.bottom - y) / k; if (need > 0) { const n = Math.max(3, 5 - Math.ceil(need / 53)), over = need - (5 - n) * 53; bs.dataset.rows = n; bs.style.setProperty('--rows', n); if (over > 0) { top = Math.max(4, r.top - over * k); bs.style.top = top + 'px'; } G.scrollTop = y0; }
+  if (!G.dataset.gy) { G.dataset.gy = 1; G.addEventListener('scroll', () => { gy = G.scrollTop; }, { passive: true }); }
+  bs.style.setProperty('--ipm', Math.max(150, Math.min(420, (innerHeight - 6 - top) / k - 96)) + 'px'); }
+const again = () => { const bs = pc() && q('.modal.clear.on .bs'); if (bs) low(bs); }; addEventListener('resize', () => setTimeout(again, 60)); new MutationObserver(again).observe(D.documentElement, { attributes: true, attributeFilter: ['style'] });
 function dlg() { const cw = q('.cw', box); if (!cw || !window.DGB) return; const bs = q('.bs', cw), x = q('.x', cw), pp = q('.ipop', bs); if (!bs) return;
   if (!pc()) { if (x.parentNode !== cw) cw.append(x); whole(cw); return; }
+  const y = q('.grid', bs).scrollTop, y0 = y > 0 ? Math.max(y, gy) : 0;
   if (!q('.dgt', bs)) { bs.append(x); const n = q('header span', bs); n.textContent = n.textContent.split(' · ')[0];
     const T = el('dgt', TABS.map(t => '<button type="button" data-t="' + t[0] + '"><span>' + t[1] + '</span></button>').join('')); T.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.t; sift(bs); q('.grid', bs).scrollTop = 0; }); q('.grid', bs).before(T);
     const v = DGB.purse(), F = el('dgft', '<img src="' + (q('.cur .pcoin', hud) || {}).src + '" alt="루엔" title="루엔" draggable="false"><b>' + fmt(v.gold) + '</b>' + (v.wt ? '<span class="w' + v.wt[2] + '" title="소지 무게">무게 <b>' + fmt(v.wt[0]) + ' / ' + fmt(v.wt[1]) + '</b></span>' : '')); bs.append(F); }
-  sift(bs); whole(cw); if (pp) facts(pp); }
+  sift(bs); low(bs, y0); whole(cw); if (pp) facts(pp); }
 new MutationObserver(dlg).observe(box, { childList: true });
 
 // ---- the phone's party: columns and rows for the room between the effects, the stick and the hero. Members who find none are counted in the last cell, which opens and closes the list
