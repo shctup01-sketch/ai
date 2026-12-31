@@ -26,7 +26,9 @@ test('nothing set: the tables of the game are the very same, and nothing but the
   const P = t.own.pub(); assert.deepEqual(P.drop, {}); for (const id in P.shop) assert.match(id, /^bk_/);
   const V = t.own.K.shop.view().items; assert.ok(V.length > 200); for (const i of V) { assert.deepEqual([i.on, i.pr, i.sv], i.d); assert.ok(!(i.on && i.sv >= i.pr), i.n); }
   assert.ok(!V.some(i => /^(c_|pet_|cmp_)/.test(i.id)), 'nothing of the cash shop');
-  for (const m of t.own.K.drop.view().mobs) { assert.ok(!MT[m.k].ani); for (const l of m.L) assert.equal(l[3], 0); }
+  const D = t.own.K.drop.view(); for (const m of D.mobs) for (const l of m.L) { assert.equal(l[3], 0); assert.ok(D.items[l[0]], l[0]); assert.deepEqual(l[6], l[7]); assert.ok(!(MT[m.k].ani && l[0] === '$')); }
+  /* whatever the tables hold can be chosen, and every thing stands under a kind */
+  for (const k in GD.DROP) for (const r of GD.DROP[k][2]) if (r && r[0]) assert.ok(D.items[r[0]], r[0]); for (const i in D.items) assert.match(D.items[i].c[0], /^(wpn|arm|acc|book|mat|pot|scr|etc|pool)$/, i); assert.ok(D.mobs.some(m => m.ani));
 });
 
 test('a line of a monster: as often as set, that monster alone, kept after a restart, back to the first value', () => {
@@ -39,7 +41,7 @@ test('a line of a monster: as often as set, that monster alone, kept after a res
   assert.equal(t.said.length, 1); assert.deepEqual(t.said[0].drop, { [type]: { [id]: 1 } });
   assert.equal(t.A.length, 1); assert.equal(t.A[0][1], 'own.drop'); assert.match(t.A[0][5], /20마리에 하나 \(전에는 .+\)$/);
   assert.equal(t.own.set('drop', [{ key, v: { one: 30 } }], 'o', 1).err, 'stale');
-  const t2 = boot(t.db); assert.deepEqual(t2.own.cur('drop', key), { one: 20 }); assert.deepEqual(line(t2, type, id), [id, 20, 0, 1, 0, 0]);
+  const t2 = boot(t.db); assert.deepEqual(t2.own.cur('drop', key), { one: 20 }); assert.deepEqual(line(t2, type, id), [id, 20, 0, 1, 0, 0, [1, 1], [1, 1]]);
   t2.own.set('drop', [{ key, v: { one: 1 } }], 'o'); assert.equal(rate(t2, type, id, 200), 1); assert.deepEqual(t2.own.pub().drop, { [type]: { [id]: 2 } });
   const was = base(type).find(r => r && GEARK(String(r[0])) && r[0][0] !== '@'); if (was) { t2.own.set('drop', [{ key: type + '|' + was[0], v: { one: 0 } }], 'o'); assert.equal(t2.own.pub().drop[type][was[0]], 0); assert.ok(!OWN.get(type).L.some(r => r[0] === was[0])); }
   const r = t2.own.resetAll(['drop'], 'o', t2.own.rev); assert.equal(r.ok, 1); assert.equal(OWN.size, 0); assert.equal(t2.own.list().rows.length, 0); assert.equal(boot(t.db).own.list().rows.length, 0);
@@ -54,10 +56,23 @@ test('a set line follows neither the week nor the multiplier of its kind, but th
   t.tune.event(2, 24, 0, 'o'); t.tick(3601e3); t.tune.tick(Date.UTC(2026, 11, 23, 6)); assert.ok(Math.abs(rate(t, type, id, 20000) - 0.2) < 0.015); t.own.resetAll(['drop'], 'o');
 });
 
+test('materials, potions, scrolls and the 루엔 bag: as many at a time as set, from animals too, and what costs money is asked about', () => {
+  const t = boot(), ani = Object.keys(MT).find(k => MT[k].ani), S = (k, v) => t.own.set('drop', [{ key: k, v }], 'o', undefined, 1), many = (type, id, n, lv) => { const R = seeded(3), wk = wkOf(t), C = {}; for (let i = 0; i < n; i++) for (const x of E.loot({ type, lv: MT[type].lv }, { lv: lv || MT[type].lv, ch: 'knight_m' }, 1, R, wk)[0]) if (x[0] === id) C[x[1]] = (C[x[1]] || 0) + 1; return C; };
+  assert.equal(S(ani + '|hp1', { one: 1, n: [2, 4] }).ok, 1); const C = many(ani, 'hp1', 3000); assert.deepEqual(Object.keys(C), ['2', '3', '4']); for (const k in C) assert.ok(Math.abs(C[k] / 3000 - 1 / 3) < 0.05); assert.deepEqual(line(t, ani, 'hp1'), ['hp1', 1, 0, 1, 0, 0, [2, 4], [1, 1]]); assert.deepEqual(t.own.pub().drop[ani], { hp1: [2, 2, 4] });
+  assert.match(t.A.at(-1)[5], /반드시, 한 번에 2~4개/); assert.deepEqual(boot(t.db).own.cur('drop', ani + '|hp1'), { one: 1, n: [2, 4] }); boot();
+  const t2 = boot(); assert.equal(t2.own.set('drop', [{ key: 'w20|m_shard', v: { one: 2, n: [1, 1] } }], 'o').ok, 1); assert.deepEqual(t2.own.cur('drop', 'w20|m_shard'), { one: 2 }); t2.own.resetAll(['drop'], 'o');
+  /* an 강화 주문서 the owner gives keeps the rule of the tables: none for one who stands ten levels above */
+  assert.equal(S('w20|scrW', { one: 1 }).ok, 1); assert.equal(many('w20', 'scrW', 200)[1], 200); assert.deepEqual(many('w20', 'scrW', 200, MT.w20.lv + 10), {});
+  /* the 루엔 bag of the owner, and one of the two scrolls */
+  assert.equal(S('w20|$', { one: 1 }).ok, 1); const j = E.loot({ type: 'w20', lv: 20 }, { lv: 20, ch: 'knight_m' }, 1, seeded(4), wkOf(t))[1]; assert.ok(j >= 8 && j <= 12, j); assert.equal(S('w20|@s', { one: 1 }).ok, 1); assert.ok(many('w20', 'tp_home', 300)[1] > 100 && many('w20', 'tp_rand', 300)[1] > 100);
+  assert.equal(t.own.plan('drop', [{ key: 'w20|c_exp', v: { one: 5000 } }]).warn.length, 1); assert.equal(t.own.plan('drop', [{ key: 'w20|m_shard', v: { one: 10 } }]).warn.length, 0); assert.equal(t.own.plan('drop', [{ key: 'w20|scrA', v: { one: 10 } }]).warn.length, 1); assert.equal(t.own.plan('drop', [{ key: 'w20|$', v: { one: 2 } }]).warn.length, 1);
+  t.own.resetAll(['drop'], 'o'); assert.equal(OWN.size, 0); assert.equal(snap(), FIRST);
+});
+
 test('very often is asked about, a boss may; wrong things are refused', () => {
   const t = boot(), id = Object.keys(IT).find(i => GEARK(i)), w = v => t.own.plan('drop', v);
   assert.equal(w([{ key: 'w20|' + id, v: { one: 99 } }]).warn.length, 1); assert.equal(w([{ key: 'w20|' + id, v: { one: 100 } }]).warn.length, 0); assert.equal(w([{ key: 'boss_goblin|' + id, v: { one: 2 } }]).warn.length, 0);
-  const ani = Object.keys(MT).find(k => MT[k].ani); for (const [k, v] of [[ani + '|' + id, { one: 5 }], ['w20|m_iron', { one: 5 }], ['w20|scrW', { one: 5 }], ['w20|gold', { one: 5 }], ['w20|@s', { one: 5 }], ['nope|' + id, { one: 5 }], ['__proto__|' + id, { one: 5 }], ['w20|' + id, { one: 1.5 }], ['w20|' + id, { one: -1 }], ['w20|' + id, { one: '5' }]]) assert.equal(t.own.set('drop', [{ key: k, v }], 'o').err, 'bad_input', k); assert.equal(OWN.size, 0);
+  const ani = Object.keys(MT).find(k => MT[k].ani); for (const [k, v] of [[ani + '|$', { one: 5 }], ['w20|pixie1', { one: 5 }], ['w20|cp_gob', { one: 5 }], ['w20|' + id, { one: 5, n: [1, 3] }], ['w20|m_iron', { one: 5, n: [3, 1] }], ['w20|m_iron', { one: 5, n: [0, 1] }], ['w20|m_iron', { one: 5, n: [1, 101] }], ['w20|m_iron', { one: 5, n: 3 }], ['w20|gold', { one: 5 }], ['w20|@e', { one: 5 }], ['nope|' + id, { one: 5 }], ['__proto__|' + id, { one: 5 }], ['w20|' + id, { one: 1.5 }], ['w20|' + id, { one: -1 }], ['w20|' + id, { one: '5' }]]) assert.equal(t.own.set('drop', [{ key: k, v }], 'o').err, 'bad_input', k); assert.equal(OWN.size, 0);
 });
 
 test('the shipped value changed since: the owner\'s stays, is pointed at, and can be kept or let go', () => {

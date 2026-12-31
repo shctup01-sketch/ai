@@ -42,7 +42,7 @@ class Tune {
   // the multiplier of one drop line of a monster (boss: an 우두머리's table)
   mulFor(r, boss) { if (r[0] === '$') return 1; const k = keyOf(r, boss), rare = k || /^(zel|day)_/.test(cat(r[0], boss) || ''), e = this.ev; return (k ? this.mult(k) : 1) * (e && !(e.exclude_rare && rare) ? e.mult : 1); }
   // a line the owner set himself: the event alone, never the multiplier of its kind
-  evFor(r, boss) { const e = this.ev; return e && !(e.exclude_rare && (keyOf(r, boss) || /^(zel|day)_/.test(cat(r[0], boss) || ''))) ? e.mult : 1; }
+  evFor(r, boss) { if (r[0] === '$') return 1; const e = this.ev; return e && !(e.exclude_rare && (keyOf(r, boss) || /^(zel|day)_/.test(cat(r[0], boss) || ''))) ? e.mult : 1; }
   // ---- changes (by: the administrator's id)
   schedule(key, mult, dur, by) { mult = Number(mult); if (!KEYS.includes(key) || !LEVELS.includes(mult) || (dur !== 'week' && dur !== 'keep')) return { err: 'bad_input' };
     const t = this.now(); this.tick(t); const cur = this.mult(key);
