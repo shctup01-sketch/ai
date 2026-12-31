@@ -203,21 +203,23 @@ def furnish(A, PR, L, shut, skip=(), own=lambda p: False):           # what stan
             t = (m + 0.5) / n - 0.5; src = 'dg_myo_' + pick(names, c, m); f = PR.A.P[src].get('foot') or [[[0, 0]]]; fx, fz = centre([p for r in f for p in r]); A.place(PR.old(src), c[0] + d[0] * t - fx, c[1] + d[1] * t - fz, who); PR.used[A.name, s['물건']] += 1
 
 
-def lift_maps(A, PR):                           # how far below each point its feet lie, 1024 x 512 to a block (h_*.webp, LIGHT.md), in points of 26.83 a metre
-    H = np.zeros((A.nz * 512, A.nx * 1024), np.float32); K0 = 26.83
+def lift_maps(A, PR):                           # how far below each point its feet lie, 1024 x 512 to a block (h_*.webp, LIGHT.md), in points of 26.83 a metre: only where the thing's picture is, not in the empty corners round it, and along a wall that runs aslant without steps
+    H = np.zeros((A.nz * 512, A.nx * 1024), np.float32); K0 = 26.83; pics = dict(PR.pic); at = (np.arange(4) + 0.5) / 4
     for n, x, z, _ in sorted(A.put, key=lambda q: q[2]):
         e = PR.P.get(n)
-        if not e or e['t'] < 1 or e.get('flat') or 'an' in e or e['c'] not in ('wall', 'stone', 'gate'): continue
-        px, py = x - A.bi * B, z - A.bj * B; s = e['s']; up = e['t'] * math.cos(0.5) / SP
-        for l, r, dz in e.get('st') or [[0, s[3], 0]]:
-            i0, i1 = int((px + (s[5] + l) / K) * 4), int((px + (s[5] + r) / K) * 4) + 1; j1 = int((pz := py + dz) * 2) + 1; j0 = int((pz - up) * 2)
-            for j in range(max(0, j0), min(H.shape[0], j1)): H[j, max(0, i0):min(H.shape[1], i1)] = max(0, (pz - (j + 0.5) / 2) * K0 * SP)
-    return np.minimum(H, 255)
+        if not e or any(e.get(q) for q in ('flat', 'gl', 'im', 'add', 'an')) or e['c'] not in ('wall', 'stone', 'gate'): continue
+        px, py = x - A.bi * B, z - A.bj * B; s = e['s']; k = e.get('ppm', K); a = pics[e.get('of', n)][:s[4], s[1]:s[1] + s[3], 3] > 127
+        i = np.arange(max(0, int((px + s[5] / k) * 4)), min(H.shape[1], int((px + (s[5] + s[3]) / k) * 4) + 1)); j = np.arange(max(0, int((py + s[6] / k / SP) * 2)), min(H.shape[0], int((py + (s[6] + s[4]) / k / SP) * 2) + 1))
+        if not len(i) or not len(j): continue
+        u = np.floor(((i[:, None] + at) / 4 - px) * k - s[5]).astype(int).ravel(); v = np.floor(((j[:, None] + at) / 2 - py) * k * SP - s[6]).astype(int).ravel(); ok = ((v >= 0) & (v < a.shape[0]))[:, None] & ((u >= 0) & (u < a.shape[1]))[None]
+        on = (a[v.clip(0, a.shape[0] - 1)[:, None], u.clip(0, a.shape[1] - 1)[None]] & ok).reshape(len(j), 4, len(i), 4).mean((1, 3)) >= 0.5; st = e.get('st') or [[0, s[3], 0]]
+        foot = py + np.interp(((i + 0.5) / 4 - px) * k - s[5], [(q[0] + q[1]) / 2 for q in st], [q[2] for q in st]); h = ((foot[None] - (j[:, None] + 0.5) / 2) * K0 * SP).clip(0); H[j[0]:j[-1] + 1, i[0]:i[-1] + 1][on] = h[on]
+    return np.minimum(H, 255).astype(np.float16)
 
 
 # writes the blocks of an area. zone: cells → number of the zone in this region (1..), kind: what the ground is
 def write(A, PR, names, zone, seen, outside, kind, fl, amounts, dark, tone):
-    out = {}; lift = lift_maps(A, PR)
+    out = {}; lift = A.lift
     for bj in range(A.nz):
         for bi in range(A.nx):
             k = f'{A.bi + bi}_{A.bj + bj}'; s = (slice(bj * S, bj * S + S), slice(bi * S, bi * S + S)); d = np.zeros((S, S, 3), np.uint8); d[..., 0] = np.where(seen[s], 0, np.where(outside[s], 3, 1)); d[..., 1] = zone[s]; d[..., 2] = np.where(outside[s], 15 if dark else 3, kind)
@@ -517,10 +519,10 @@ def look_over(A, F, U, op, seen, doors, least):
         if part < 0.6: A.warn.append(f"{A.name} {r['열쇠']} {r['이름']}: 계단에서 닿는 땅이 {part:.0%}"); continue
         jj, ii = np.nonzero(seen & q); c = centre(r['둘레']); m = np.argmin(((ii + 0.5) / 2 + A.bi * B - A.ox - c[0]) ** 2 + ((jj + 0.5) / 2 + A.bj * B - A.oz - c[1]) ** 2); out['rooms'].append([r['열쇠'], *A.at(((ii[m] + 0.5) / 2 + A.bi * B - A.ox, (jj[m] + 0.5) / 2 + A.bj * B - A.oz))])
     own = {r['열쇠']: r['둘레'] for r in F['방']}
+    room = {}
     for m in F['몬스터']:
-        im = A.mask()
-        if m['방'] in own: A.draw(im, own[m['방']])
-        j, i = A.cell(*m['가운데']); ok = m['방'] in own and 0 <= j < A.gz and 0 <= i < A.gx and seen[j, i] and A.cells(im, 0.5)[j, i]
+        if m['방'] in own and m['방'] not in room: im = A.mask(); A.draw(im, own[m['방']]); room[m['방']] = A.cells(im, 0.5)
+        j, i = A.cell(*m['가운데']); ok = m['방'] in own and 0 <= j < A.gz and 0 <= i < A.gx and seen[j, i] and room[m['방']][j, i]
         if not ok: A.warn.append(f"{A.name} 몬스터 {m['이름']} {m['방']} {m['가운데']}: 제 방 안에 있지 않음")
     for m in F['몬스터']: m['방'] in out['gather'] and A.warn.append(f"{A.name} {m['이름']} {m['가운데']}: 몬스터 없는 방 {m['방']}에 놓임")
     lost = (op & ~seen).sum() / 4
@@ -802,6 +804,7 @@ def main():
     for m, (A, _) in enumerate(made):           # the part of a floor each picture of a whole-floor bundle stands in: 72 x 80 m, row by row and back
         for n, x, z, *_ in A.put:
             if f'{m}층' in C.get('층 묶음', {}): i, j = int((x - A.bi * B) // 72), int((z - A.bj * B) // 80); at.setdefault(PR.P.get(n, {}).get('of', n), set()).add(m * 10000 + j * 100 + (99 - i if j % 2 else i))
+    for A, _ in made: A.lift = lift_maps(A, PR)                     # before the pages: they let the pictures go
     ph = PR.pages({n: min(v) for n, v in at.items() if len(v) == 1})
     Image.new('RGB', (1021, 489)).save(os.path.join(O, 'f_c5_dark.webp'), 'WEBP', quality=10)
     for n, q in C['바닥 그림'].items():
