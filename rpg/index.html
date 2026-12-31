@@ -5351,7 +5351,18 @@ const bigFx = () => SOBJ.some(o => o.t === 'hole' || o.t === 'bliz' || o.t === '
    a coarser picture. One such frame is a hitch; ten within some fifteen seconds of play are how this phone runs, and the picture goes down two steps at once. A pause of more than 1.5 s (another app, a page asleep) counts for nothing */
 function gqSlow(ms) { if (ms > 1500) return; const s = GQ.sl || (GQ.sl = []), t = performance.now(); s.push(t); while (s.length && t - s[0] > 15000) s.shift(); if (s.length < 10 || t - s[0] < 4000 || COVER) return; GQ.sl = null;
   if (GQ.auto <= 0.4) return; log('기기가 힘들어해서 그래픽 품질을 낮췄습니다. 설정에서 바꿀 수 있습니다.'); GQ.auto = Math.max(0.36, GQ.auto * 0.5); GQ.a0 = 0; GQ.no = 0; try { localStorage.setItem(GQ.key + 'a', GQ.auto.toFixed(3)); } catch (e) {} resize(); GQ.hold = clock + 2; }
-function gqTick(ms) { fxqTick(ms); if (!GQ.v && ms > 250 && clock > GQ.hold) gqSlow(ms); if (GQ.v || clock < GQ.hold || ms > 250 || bigFx()) { GQ.n = GQ.s = 0; return; } GQ.s += ms; if (++GQ.n < (GQ.s > 9000 ? 36 : 90)) return; const avg = GQ.s / GQ.n; GQ.n = GQ.s = 0;
+/* How it runs here, told to the server once a minute, for the control room (server/src/device.js): frames a second in the middle and at the slow end, the way to the server and back, the kind of device, of browser
+   and of graphics chip. So that of one whose game lags it can be seen whether it is the device, the line, or a browser that draws without the chip. Nothing of it is written down */
+const DV = { s: 0, f: 0, L: [], t: 0, who: null };
+function dvTick(ms) { if (ms > 1500 || !LIV || !LIV.on || COVER) { DV.s = DV.f = 0; return; } DV.s += ms; DV.f++; if (DV.s < 1000) return; DV.L.push(DV.f * 1000 / DV.s); DV.s = DV.f = 0; if (DV.L.length < (DV.t ? 60 : 15)) return;
+  const L = DV.L.sort((a, b) => a - b); DV.L = []; DV.t = 1; const f = Math.round(L[L.length >> 1]), l = Math.round(L[L.length / 10 | 0]); (DV.who || (DV.who = dvWho())).then(w => livSend(Object.assign({ t: 'dv', f, l, r: LIV.rtt | 0, q: Math.round((GQ.v ? GQ.B[GQ.v] : GQ.auto) * 100), w: gc.width, h: gc.height, pc: UI.pc ? 1 : 0 }, w))).catch(() => {}); }
+async function dvWho() { const u = navigator.userAgent, d = navigator.userAgentData, v = r => (u.match(r) || [])[1] || ''; let m = '', o = '', g = '';
+  if (/iPhone|iPad/.test(u)) { m = /iPad/.test(u) ? '아이패드' : '아이폰'; o = 'iOS ' + v(/OS (\d+)/); } else if (/Android/.test(u)) { o = '안드로이드 ' + v(/Android (\d+)/); m = v(/Android [^;)]+; ([^;)]+?)(?: Build|\))/); } else o = /Windows/.test(u) ? '윈도' : /Mac/.test(u) ? '맥' : '';
+  if (d && d.getHighEntropyValues) try { const h = await d.getHighEntropyValues(['model', 'platformVersion']); if (h.model) m = h.model; if (/Android/.test(u) && h.platformVersion) o = '안드로이드 ' + parseInt(h.platformVersion); } catch (e) {}
+  if (m === 'K') m = ''; const b = [[/KAKAOTALK/i, '카카오톡 안'], [/NAVER\(/i, '네이버 앱 안'], [/Instagram|FBAN|FBAV/, '인스타 · 페이스북 안'], [/; wv\)/, '다른 앱 안'], [/SamsungBrowser/, '삼성 인터넷'], [/Whale/, '웨일'], [/Edg/, '엣지'], [/Firefox|FxiOS/, '파이어폭스'], [/Chrome|CriOS/, '크롬'], [/Safari/, '사파리']].find(x => x[0].test(u));
+  try { const c = document.createElement('canvas'); c.width = c.height = 1; const l = c.getContext('webgl'), e = l && l.getExtension('WEBGL_debug_renderer_info'); g = l ? String(l.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : l.RENDERER) || '') : '없음'; const x = l && l.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) {}
+  const a = g.match(/ANGLE \([^,]*, ([^,]+?)(?: Direct3D| OpenGL|,)/); return { m, o, b: b ? b[1] : '', g: (a ? a[1] : g).replace(/ \(0x.*/, '').slice(0, 60) }; }
+function gqTick(ms) { dvTick(ms); fxqTick(ms); if (!GQ.v && ms > 250 && clock > GQ.hold) gqSlow(ms); if (GQ.v || clock < GQ.hold || ms > 250 || bigFx()) { GQ.n = GQ.s = 0; return; } GQ.s += ms; if (++GQ.n < (GQ.s > 9000 ? 36 : 90)) return; const avg = GQ.s / GQ.n; GQ.n = GQ.s = 0;
   if (avg <= 30) GQ.a0 = 0;   /* fast enough: a cut made for it stays */
   else if (GQ.auto <= 0.4 && GQ.a0 && avg > GQ.a0 * 0.9) { GQ.auto = GQ.q0; GQ.a0 = 0; GQ.no = clock + 3600; try { localStorage.setItem(GQ.key + 'a', GQ.auto.toFixed(3)); } catch (e) {} resize(); GQ.hold = clock + 5; }   /* cut to the bottom and no faster: it was never the number of pixels */
   else if (GQ.auto > 0.4 && clock > GQ.no) { if (!GQ.a0) { GQ.a0 = avg; GQ.q0 = GQ.auto; } const was = DPR; GQ.auto = Math.max(0.4, GQ.auto * 0.8); try { localStorage.setItem(GQ.key + 'a', GQ.auto.toFixed(3)); } catch (e) {} resize(); GQ.hold = clock + (DPR === was ? 1 : 5); } }
@@ -8556,7 +8567,7 @@ function livMsg(m) {
     case 'chat': return livHear(m);
     case 'dn': return dnSet(m.s);
     case 'sl': return log('서버가 잠시 바빠 움직임이 늦을 수 있습니다. 곧 나아집니다.');
-    case 'pong': return;
+    case 'pong': if (m.c > 0) LIV.rtt = Date.now() - m.c; return;
     case 'bye': if (m.c === 'else') return svElse(); if (m.c === 'dup') return livElse(); return livEnd(m.c === 'shut' ? '이 계정은 지금 접속할 수 없습니다' : m.c === 'over' ? '시험 기간이 끝났습니다. 함께해 주셔서 고맙습니다' : m.c === 'left' ? '탈퇴한 계정입니다' : m.c === 'del' ? '삭제를 기다리는 캐릭터라 연결이 끊어졌습니다' : '서버와의 연결이 끊어졌습니다');
     case 'err': return livErr(m.c);
   }

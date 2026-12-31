@@ -161,8 +161,15 @@ async function people() {
   $('levels').innerHTML = P.levels.map((v, i) => `<div class="hbar"><span>${LVB[i]}</span><div class="bar"><span style="width:${v / lm * 100}%;background:var(--ink)"></span></div><b>${num(v)}명 · ${Math.round(v / tot * 100)}%</b></div>`).join('');
   const C = Object.entries(P.classes).sort((a, b) => b[1] - a[1]), cm = Math.max(...C.map(c => c[1]), 1);
   $('classes').innerHTML = C.length ? C.map(([k, v]) => `<div class="hbar"><span>${esc(CLS[k] || k)}</span><div class="bar"><span style="width:${v / cm * 100}%;background:var(--mute)"></span></div><b>${num(v)}명 · ${Math.round(v / tot * 100)}%</b></div>`).join('') : '<p class="sample">아직 캐릭터가 없어요.</p>';
+  $('pdev').innerHTML = (P.devices || []).length ? P.devices.map(d => devRow(d, P.now)).join('') : '<p class="sample">지금 들어와 있는 사람이 없어요.</p>';
 }
 
+/* how it runs for each: what is wrong comes first, in plain words, and what to do about it */
+const CHIPLESS = /SwiftShader|llvmpipe|softpipe|Basic Render|Software|없음/i;
+function devRow(d, now) { const v = d.dv, bad = []; let c = 'g', say = '매끄러워요'; if (!v) return `<div class="dev"><div class="row"><b>${esc(d.n)}</b>${pill('n', '재는 중')}</div></div>`;
+  if (v.f < 45) { c = 'y'; say = '조금 끊겨요'; } if (v.f < 30) { c = 'r'; say = '많이 끊겨요'; } if (c === 'g' && v.l < 25) { c = 'y'; say = '가끔 끊겨요'; } if (v.r > 300) { bad.push('연결이 느려요. 와이파이와 LTE를 바꿔 보게 해 주세요.'); if (c === 'g') { c = 'y'; say = '연결이 느려요'; } }
+  if (CHIPLESS.test(v.g)) bad.push('그래픽 장치를 쓰지 않고 있어요. 브라우저 설정에서 그래픽 가속(하드웨어 가속)을 켜면 크게 빨라져요.'); if (/ 안$/.test(v.b)) bad.push('다른 앱 안의 창으로 열었어요. 크롬이나 삼성 인터넷으로 열면 더 빨라요.'); if (v.f < 30 && !bad.length) bad.push(v.pc ? '이 컴퓨터가 버거워해요. 게임 설정에서 화질을 낮추면 나아져요.' : '이 휴대폰이 버거워해요. 게임 설정에서 화질을 낮추고, 다른 앱을 닫고, 절전 모드를 꺼 보게 해 주세요.');
+  return `<div class="dev"><div class="row"><span><b>${esc(d.n)}</b> ${pill(c, say)}</span><span class="sample">${d.on ? '접속 중' : when(d.t * 1000) + '에 나감'}</span></div><p>1초에 <b>${num(v.f)}장</b> · 느릴 때 ${num(v.l)}장 · 연결 ${v.r ? num(v.r) + 'ms' : '아직 모름'}</p><p class="sample">${esc([v.pc ? 'PC' : '휴대폰', v.m, v.o, v.b, v.g].filter(Boolean).join(' · '))} · 그림 크기 ${v.w}×${v.h}, 화질 ${v.q}%</p>${bad.map(b => `<p class="effect">${b}</p>`).join('')}</div>`; }
 /* ---- 이상 징후 */
 const AK = { macro: ['쉬지 않고 접속 중 (매크로 의심)', '사람은 보통 서너 시간마다 쉬어요. 12시간 넘게 거의 쉬지 않으면 자동 프로그램일 수 있어요.'], same_ip: ['한 주소에서 여러 캐릭터', '같은 인터넷 주소에서 캐릭터 여러 개가 한꺼번에 들어와 있어요. PC방일 수도, 작업장일 수도 있어요.'], mob_rush: ['한 몬스터에 사냥이 몰림', '귀한 것을 주는 몬스터라면 작업장이 몰렸을 수 있어요. 다음 주 자동 조정이 확률을 낮춰요.'], big_trade: ['큰 루엔을 1:1로 넘김', '현금 거래나 작업장 물건 넘기기일 수 있어요. 같은 혈맹 지원처럼 정상인 경우도 많아요.'] };
 const AST = { new: '새로 뜸', watch: '지켜보는 중', done: '확인 끝남' };
