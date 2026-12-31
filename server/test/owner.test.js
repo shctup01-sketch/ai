@@ -189,3 +189,12 @@ test('where a book comes from, on the page of the skills: as things are, with wh
   // all taken back: as at first
   for (const kind of ['drop']) for (const key of [...t.own.m[kind].keys()]) assert.equal(t.own.set(kind, [{ key, v: null }], 'o').ok, 1); t.skc.reset(sk, 'o'); assert.equal(JSON.stringify(t.skc.view().skills.map(s => s.places)), first);
 });
+test('백과사전: empty at first; what the owner puts on it goes to the game in that order, is kept after a restart, and a thing no longer in the game falls out', () => {
+  const t = boot(), K = 'codex', set = (l, r) => t.own.set(K, [{ key: 'items', v: l && { l } }], 'o', r === undefined ? t.own.rev : r); assert.deepEqual(t.own.pub().codex, []); assert.deepEqual(t.own.list().rows, []);
+  const V = t.own.K.codex.view(); assert.ok(Object.keys(V.items).length > 200); for (const i in V.items) { assert.notEqual(i[0], '@'); assert.ok(V.items[i].n && V.items[i].c[0] !== 'pool', i); } for (const i of ['$', 'gold', 'pixie1', 'bl_test', ...(GD.HOLD || [])]) assert.ok(!V.items[i], i);
+  assert.equal(set(['bw_app', 'hp1', 'sw_app']).ok, 1); assert.deepEqual(t.said.pop().codex, ['bw_app', 'hp1', 'sw_app']); assert.equal(set(['hp1', 'bw_app', 'sw_app']).ok, 1); assert.deepEqual(t.own.pub().codex, ['hp1', 'bw_app', 'sw_app']); assert.equal(set(['hp1', 'bw_app', 'sw_app']).n, 0);
+  for (const bad of [['hp1', 'hp1'], ['nothing'], ['@w1'], ['$'], [1], ['__proto__'], 'hp1', Array(2001).fill('hp1')]) assert.equal(set(bad).err, 'bad_input', String(bad).slice(0, 40)); assert.equal(set(['hp1'], 0).err, 'stale');
+  const R = t.own.list().rows; assert.equal(R.length, 1); assert.match(R[0].say, /3가지/); assert.equal(R[0].moved, 0);
+  /* the ones something was set of are marked for the page that picks them */ t.own.set('iname', [{ key: 'm_iron', v: { n: '쇳돌' } }], 'o', t.own.rev); t.own.set('drop', [{ key: 'w01|hp2', v: { one: 9 } }], 'o', t.own.rev); const v = t.own.K.codex.view().items; assert.equal(v.m_iron.set, 1); assert.equal(v.m_iron.n, '쇳돌'); assert.equal(v.hp2.set, 1); assert.equal(v.sw_app.set, undefined); t.own.resetAll(['iname', 'drop'], 'o');
+  t.db.d.prepare('UPDATE owner_val SET val = ? WHERE kind = ?').run('{"l":["hp1","gone_thing","sw_app"]}', K); const u = boot(t.db); assert.deepEqual(u.own.pub().codex, ['hp1', 'sw_app']); assert.equal(u.own.resetAll([K], 'o').ok, 1); assert.deepEqual(u.own.pub().codex, []); assert.deepEqual(boot(t.db).own.pub().codex, []);
+});

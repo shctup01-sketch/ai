@@ -136,3 +136,9 @@ label.card.check{align-items:center;margin-bottom:8px}#dlglist{max-height:50vh;o
 .oln .ohd{display:flex;align-items:center}.opl summary{cursor:pointer;color:var(--mute);font-size:14px;padding:4px 0}
 @media(min-width:1000px){.oln{display:grid;grid-template-columns:minmax(200px,1fr) 286px minmax(0,1.5fr) 200px;gap:4px 18px;align-items:center;padding:8px 0}.oln .ohd,.oln p{margin:0}.oln .btns{margin:0;justify-content:flex-end}.oln .ons{display:block}}
 .dev{border-top:1px solid var(--line);padding:12px 0}.dev p{margin:4px 0 0}.dev .row{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;align-items:center}
+/* 백과사전 (own.js) */
+.cxw{display:grid;gap:0 16px;align-items:start}#cxl h3 small{color:var(--mute);font-weight:400}
+.cxr{display:flex;align-items:center;gap:4px 8px;padding:8px 0;border-top:1px solid var(--line)}.cxr.at{background:var(--soft)}.cxr .opic{margin:0}.cxr input{width:3.6em;margin:0;padding:6px;text-align:center;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;-moz-appearance:textfield}.cxr input::-webkit-inner-spin-button{display:none}
+.cxn{flex:1;min-width:0;line-height:1.35}.cxn b{font-size:15px;word-break:keep-all;overflow-wrap:anywhere}.cxn small{display:block;color:var(--mute);font-size:12px}.cxb{display:flex;gap:4px;flex:none}.cxb button{min-height:44px;min-width:42px;padding:4px 8px;border-width:1px;font-weight:500;font-size:14px}
+@media(min-width:1000px){.cxw{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}#cxp{position:sticky;top:104px}#cxp .otg{max-height:max(260px,calc(100vh - 590px))}}
+@media(max-width:480px){.cxr{gap:4px 6px}.cxr input{width:2.7em;padding:6px 2px}.cxb{gap:3px}.cxb button{min-width:38px;padding:4px 5px}.cxn b{font-size:14px}}
