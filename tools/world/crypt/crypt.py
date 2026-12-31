@@ -583,12 +583,29 @@ def yard(C, D, PR, R):
         x, z = own.uniform(224, 299), own.uniform(200, 275); j, i = A.cell(x, z); v = ch[int(z + A.oz - A.bj * B + 0.5), int(x + A.ox - A.bi * B + 0.5)]; tuft = m % 5 > 2
         if not 40 < v < 215 or sh[j, i] or tuft and near[j, i] or any(math.dist((x, z), q[:2]) < (3.2 if q[2] == tuft else 1.6) for q in have): continue
         have.append((x, z, tuft)); A.place(game(pick(GRASS if tuft else SET['깨진 돌'], x, z)), x, z, '마당 끝')
+    r = Q['마당 둘레 비석']; edge = np.argwhere(ch > 110) + (A.bj * B - A.oz, A.bi * B - A.ox); own, low, tried = random.Random(r['씨']), [], 0      # low headstones in loose heaps of two and three round the paving; one walks through them
+    free = lambda x, z, d: r['띠_m'][0] < np.hypot(edge[:, 0] - z, edge[:, 1] - x).min() < r['띠_m'][1] and all(math.dist((x, z), q[:2]) > 1.1 for q in have) and not sh[A.cell(x, z)[0] - 2:A.cell(x, z)[0] + 3, A.cell(x, z)[1] - 2:A.cell(x, z)[1] + 3].any() and all(to_line((x, z), w['줄']) > r['길 가운데에서_m'] for w in G['길']) and all(math.dist((x, z), q) > d for q in G['막지않는비석'])
+    for m in r['무리']:
+        for tried in range(9000):
+            c = own.uniform(212, 310), own.uniform(190, 287); L = [(c[0] + own.gauss(0, 2.1), c[1] + own.gauss(0, 1.9)) for _ in range(m)]
+            if any(math.dist(c, q[1]) < own.uniform(13, 21) for q in low) or any(not 1.7 < math.dist(L[i], L[j]) < 5 or abs(L[i][1] - L[j][1]) < 0.7 or abs(L[i][0] - L[j][0]) < 1.3 for i in range(m) for j in range(i)) or not all(free(*q, 5) for q in L): continue
+            low.append((L, c)); break
+        else: raise AssertionError('마당 둘레 비석: 자리가 없음')
+    old = [(x, z, pick(SET['낮은 비석'], x, z)) for x, z in G['막지않는비석']]; twin = {n: SET['낮은 비석'].index(n) % 2 for n in SET['낮은 비석']}; far = lambda S_: min(math.dist(a[:2], b[:2]) * (1 if a[2] == b[2] else 5) for i, a in enumerate(S_) for b in S_[:i] + old if twin[a[2]] == twin[b[2]])      # every second picture of the list is the same stone from another side
+    best = max(([(*q, n) for L, _ in low for q, n in zip(L, own.sample(SET['낮은 비석'], len(L)))] for _ in range(1500)), key=far); look['stones'] = dict(n=len(best), same=round(far(best), 1), road=round(min(to_line(q[:2], w['줄']) for q in best for w in G['길']), 1), at=[[*A.at(q[:2]), q[2]] for q in best])
+    for x, z, n in best: stand(n, x, z, '마당 둘레 비석')
     am = [ramp(l1, 0.48, 0.66), np.maximum(ramp(l2, 0.55, 0.72), out * 0.8), path, np.minimum(ch, 120 + ramp(l2, 0.3, 0.6) * 0.5)]; fl = Q['바닥']
 
     def tone(a, b): o = np.zeros((S, S, 3), np.uint8); o[:] = (34, 32, 24); o[g[a, b]] = (74, 68, 46); o[rd[a, b] & g[a, b]] = (104, 86, 60); o[sh[a, b]] = (52, 48, 42); return o
     into = dict(p=A.at((front[0] + ins[0] * 1.3, front[1] + ins[1] * 1.3)), at=A.at(free_at(A, seen, E['들어서는자리']) or E['들어서는자리'])); mouths = {e['이름']: dict(p=A.at(e['자리']), at=A.at(free_at(A, seen, min((s for s in G['안전한곳']), key=lambda s: math.dist(s['가운데'], e['자리']))['가운데']) or e['자리'])) for e in G['어귀']}
     zone = np.where(g | grow(g, 9), R['zi'], 0).astype(np.uint8)
     return A, dict(seen=seen, zone=zone, outside=outside, kind=16, fl=[R['fl'][n] for n in fl], amounts=am, dark=0, tone=tone, look=look), into, mouths, G
+
+
+def to_line(p, L):                              # how far a place is from a line of places
+    o = []
+    for a, b in zip(L, L[1:]): u = (b[0] - a[0], b[1] - a[1]); f = max(0, min(1, ((p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1]) / max(1e-9, u[0] ** 2 + u[1] ** 2))); o.append(math.dist(p, (a[0] + u[0] * f, a[1] + u[1] * f)))
+    return min(o)
 
 
 def way_in(C, name):                            # where a ground of the present world ends, away from the town: open for three metres round, and one can walk there

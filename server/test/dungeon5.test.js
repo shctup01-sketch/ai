@@ -17,6 +17,11 @@ function spread(x, z, max = 2e6) { const key = (i, j) => i * 1e6 + j + 5e5, c = 
 
 test('the region was built from the very table its list of doors and rooms came from', () => { assert.match(R.table, /^[0-9a-f]{40}$/); assert.equal(R.table, CK.table); });
 
+test('low headstones stand round the paving of its yard: one walks through them, the way in is clear, no two alike are close', () => {
+  const S = CK.areas[0].stones.at, r = CF['묘지']['마당 둘레 비석'], IN = CK.areas[0].rooms.find(q => q[0] === '던전 어귀 둘레').slice(1), f = flood(...IN); assert.equal(S.length, r['무리'].reduce((a, b) => a + b)); assert.ok(S.length >= 16 && S.length <= 20);
+  for (const [x, z, n] of S) { assert.ok(!T.blocked(x, z, 0.4) && f.has(x, z, 0.5), `${n} ${x} ${z}`); assert.equal(T.zoneAt(x, z), OWN[0]); for (const p of W.portals) assert.ok(D(p.p[0] - x, p.p[1] - z) > 8); }
+  assert.ok(CK.areas[0].stones.road > 3.5, 'six metres and more of the road are free'); for (let i = 0; i < S.length; i++) for (let j = 0; j < i; j++) assert.ok(S[i][2] !== S[j][2] || D(S[i][0] - S[j][0], S[i][1] - S[j][1]) > 12, `${S[i]} ${S[j]}`); });
+
 test('while it is shut the world is what world.json says, to the last number', () => {
   assert.equal(RAW.add.crypt5, 0, 'shut in the game'); delete process.env.WORLD_OPEN; try { assert.deepEqual(world(), RAW); const g = freshGD(), was = JSON.stringify(g); rules(g); assert.equal(JSON.stringify(g), was); const t = new Terrain(); assert.equal(t.world.zones.length, N0); assert.equal(Object.keys(t.world.blocks).filter(k => R.blocks[k] && !R.blocks[k][2].n).length, 0); assert.ok(!t.world.tps && !t.world.maps && t.world.signs.length === RAW.signs.length);
     for (const p of R.portals) assert.ok(!t.world.portals.some(q => q.to[0] === p.to[0] && q.to[1] === p.to[1])); } finally { process.env.WORLD_OPEN = 'crypt5'; }
