@@ -57,7 +57,7 @@ class Control {
     // ---- what the owner sets himself (owner.js): the same few calls for every kind
     const O = f => (a, b, u) => { if (!this.own) return { err: 'off' }; b = b || {}; if (b.kind !== undefined && typeof b.kind !== 'string' || Array.isArray(b.kinds) && b.kinds.some(k => typeof k !== 'string')) return { err: 'bad_input', code: 400 }; const r = f(a, b, u); return r.err ? { err: r.err, code: r.err === 'stale' || r.err === 'warn' ? 409 : 400, more: { why: r.why, warn: r.warn, key: r.key } } : r; };
     A.route('GET', 'own', 'viewer', O(() => this.own.list()));
-    for (const k of ['drop', 'shop', 'item', 'iname', 'mob', 'mname', 'elem', 'regen']) A.route('GET', 'own/' + k, 'viewer', O(() => this.own.K[k].view()));
+    for (const k of ['drop', 'shop', 'item', 'iname', 'mob', 'mname', 'elem', 'regen', 'codex']) A.route('GET', 'own/' + k, 'viewer', O(() => this.own.K[k].view()));
     A.route('GET', 'own/pics', 'viewer', () => pics.view(this.cfg));
     A.route('POST', 'own/plan', own, O((a, b) => { const K = Object.prototype.hasOwnProperty.call(this.own.m, b.kind), p = K ? this.own.plan(b.kind, b.list) : { bad: 1 }; return p.bad ? { err: 'bad_input', key: p.key } : { n: p.ch.length, rows: p.ch.slice(0, 300).map(c => [c.key, c.was, c.v]), err_list: p.err.slice(0, 50), err_n: p.err.length, warn: p.warn.slice(0, 50), warn_n: p.warn.length, info: this.own.K[b.kind].info ? this.own.K[b.kind].info(p.ch) : undefined }; }));
     A.route('POST', 'own/set', own, O((a, b) => { const p = this.own.m[b.kind] ? this.own.plan(b.kind, b.list) : { bad: 1 }; if (p.bad) return { err: 'bad_input', key: p.key }; if (p.warn.length && !p.err.length && b.sure !== 1) return { err: 'warn', warn: p.warn.slice(0, 50) }; return this.own.set(b.kind, b.list, a.id, b.rev === undefined ? -1 : b.rev); }));
@@ -145,7 +145,7 @@ class Control {
     const fresh = this.all('SELECT CAST((created + ?) / ? AS INTEGER) day, COUNT(*) n FROM accounts WHERE created >= ? GROUP BY day ORDER BY day', KST, DAY, t - 7 * DAY);
     const W = this.live && this.live.pace ? this.live.pace() : null, over = W ? W.overruns - this.lastOver : 0; if (W) this.lastOver = W.overruns;
     return { now: t, online: H.live || 0, realms: H.liveRealms || {}, cap, peak, series: on, levels: lv, classes: cls, accounts: acc.n, idle7: acc.n ? +((acc.idle || 0) / acc.n).toFixed(3) : 0, fresh, new_today: (fresh.find(r => r.day === dayOf(t)) || { n: 0 }).n,
-      tick: W ? { ms: W.tickMs, max: W.tickMax, overruns: over } : null };
+      devices: this.live && this.live.devices ? this.live.devices() : [], tick: W ? { ms: W.tickMs, max: W.tickMax, overruns: over } : null };
   }
 
   // ---- alerts
