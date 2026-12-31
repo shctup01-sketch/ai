@@ -63,7 +63,10 @@ test('제작: what may not be, and what is pointed at', () => {
   own.set('craft', [{ key: 'x1', v: { on: 1, who: 'smith', out: 'm_mstone', n: 6, fee: 0, m: [['m_hstone', 1]] } }], 'o'); assert.match(own.plan('craft', [{ key: 'm_hstone', v: { ...val(own, 'm_hstone'), on: 1 } }]).warn.join(), /늘어나요/);
   assert.doesNotMatch(own.plan('craft', [{ key: 'm_hstone', v: { ...val(own, 'm_hstone'), on: 1, m: [['m_mstone', 6]] } }]).warn.join(), /늘어나요/);
   /* bought, made and sold with a gain */
-  own.set('shop', [{ key: 'm_wood', v: { on: 1, pr: 10, sv: 1 } }], 'o'); assert.match(plan('x2', { out: 'm_iron', n: 100, m: [['m_wood', 1]] }).warn.join(), /루엔이 남아요/); own.resetAll(['craft', 'shop'], 'o'); assert.ok(same()); });
+  own.set('shop', [{ key: 'm_wood', v: { on: 1, pr: 10, sv: 1 } }], 'o'); assert.match(plan('x2', { out: 'm_iron', n: 100, m: [['m_wood', 1]] }).warn.join(), /루엔이 남아요/); own.resetAll(['craft', 'shop'], 'o'); assert.ok(same());
+  /* worth more at the shop than its materials, though they must be hunted for: said once, and not of what brings nothing */
+  const gain = fee => plan('x1', { out: 'sw_miner', fee, m: [['m_silver', 1]] }).warn.join(), sv = k => own.cur('shop', k).sv; assert.match(gain(0), new RegExp(`되파는 쪽이 한 번에 ${sv('sw_miner') - sv('m_silver')} 루엔 더`)); assert.equal(gain(sv('sw_miner') - sv('m_silver')), '');
+  assert.deepEqual(own.plan('craft', RCP.filter(r => K.has(r.k) && r[0] !== 'off').map(r => ({ key: r.k, v: { ...val(own, r.k), fee: Math.max(0, val(own, r.k).fee - 1) } }))).warn.filter(w => /되파는/.test(w)), [], 'nothing of the game as shipped'); });
 
 test('화살의 능력치: the owner sets what they add, for those who have some too', () => {
   const own = boot(), v = own.cur('item', 'arw_t'); assert.deepEqual(v, { lo: 1, hi: 5, aud: 0 }); own.set('item', [{ key: 'arw_t', v: { lo: 3, hi: 9, aud: 50 } }], 'o'); assert.deepEqual([IT.arw_t.ar, IT.arw_t.aud], [[3, 9], 50]); assert.ok(E.ITX.v.dmg > 0);

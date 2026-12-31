@@ -496,6 +496,19 @@ test('live: a character starts where the server last saw it, kept over a restart
   } finally { B.stop(); }
 });
 
+test('live: a character last seen in a land that has been closed since starts in the first town', async () => {
+  const B = await boot();
+  try {
+    const ka = await B.acct('aaaa', '가나'), T = B.live.terrain, s = T.start().map(v => Math.round(v * 100)), at = c => { for (const r of B.live.realms.values()) for (const q of r.ps.values()) if (q.id === c.id) return [q.x, q.z]; };
+    assert.equal(T.ground(39344, 8300), false, 'no land there'); assert.equal(T.ground(-95.04, 55.44), true); assert.equal(T.ground(s[0] / 100, s[1] / 100), true);
+    assert.deepEqual(B.live.tmPlace({ x: 39344, z: 8300, v: 1 }), T.start(), 'nor does a remembered place lead there'); assert.deepEqual(B.live.tmPlace({ x: -95.04, z: 55.44, v: 1 }), [-95.04, 55.44]);
+    for (const restart of [1, 0]) {
+      const a = await B.join(ka, 250000, 250000, 1); B.put(a, 3934400, 830000); a.ws.close(); await new Promise(r => setTimeout(r, 150)); if (restart) B.live.lastPos.clear();
+      const b = await B.join(ka, 3934400, 830000, 1); assert.deepEqual(at(b), s); assert.ok(await b.wait(m => m.t === 'pos' && m.j === 1 && m.x === s[0] && m.z === s[1])); b.ws.close(); await new Promise(r => setTimeout(r, 150));
+    }
+  } finally { B.stop(); }
+});
+
 test('live: walking has a budget well above any pace of the game - a client hopping about is put back; fair running, buffs and granted jumps pass', async () => {
   const B = await boot();
   try {

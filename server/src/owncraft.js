@@ -31,7 +31,10 @@ class OwnCraft {
     if (err.length) return { err: [...new Set(err)], warn };
     const xs = new Set(this.xs()), was = this.rows(k => this.own.cur('craft', k), xs); for (const c of ch) if (isX(c.key)) xs.add(c.key); const is = this.rows(next, xs), mine = new Set(ch.filter(c => c.v.on).map(c => c.key));
     /* bought at the shop, made and sold again with a gain */
-    if (this.shop) { const S = k => this.own.cur('shop', k), a = this.shop.loops(S, was), b = this.shop.loops(S, is); for (const [k, s] of b) if (!a.has(k) || s.gain > a.get(k).gain) warn.push(s.s); }
+    if (this.shop) { const S = k => this.own.cur('shop', k), a = this.shop.loops(S, was), b = this.shop.loops(S, is); for (const [k, s] of b) if (!a.has(k) || s.gain > a.get(k).gain) warn.push(s.s);
+      /* not endless, for its materials come from hunting, but every one made is worth more at the shop than what went into it */
+      const gain = r => { const sv = k => (S(k) || {}).sv || 0; return sv(r[2]) * r.n - r[3] - r.slice(4).reduce((t, [m, n]) => t + sv(m) * n, 0); }, G0 = new Map(was.map(r => [r.k, gain(r)])), end = new Set([...b.keys()].map(k => k.split('|')[0]));
+      for (const r of is) { const g = gain(r); if (mine.has(r.k) && !end.has(r[2]) && g > 0 && g > Math.max(0, G0.has(r.k) ? G0.get(r.k) : 0)) warn.push(`${nm(r[2])}: 재료를 그냥 파는 것보다 만들어 되파는 쪽이 한 번에 ${num(g)} 루엔 더 남아요. 사냥으로 버는 루엔이 그만큼 늘어요.`); } }
     /* one kind of material that comes back as more of itself */
     const A = more(was), B = more(is); for (const [id, x] of B) if (!A.has(id) || x < A.get(id)) warn.push(`${nm(id)}: 제작을 되풀이하면 ${nm(id)} 1개가 ${num(Math.floor(100 / x) / 100)}개로 늘어나요. 끝없이 불릴 수 있어요.`);
     /* what no one can get */
